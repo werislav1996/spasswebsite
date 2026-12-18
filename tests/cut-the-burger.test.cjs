@@ -85,7 +85,10 @@ function play(index, layout, route, frameTicks) {
   }
   if (e.fields.length) assert.ok(types.includes('field'));
   if (e.portals.length) assert.equal(types.filter(t => t === 'portal').length, 1);
-  if (e.bubbles.length) assert.ok(types.includes('bubbleCatch') && types.includes('bubblePop'));
+  if (index===10 && !route.includes('bubble')) {
+    assert.equal(e.bubbles[0].state,'waiting');
+    assert.equal(e.activationCount,0);
+  } else if(e.bubbles.length) assert.ok(types.includes('bubbleCatch') && types.includes('bubblePop'));
   return { time: e.time, types, burger: { ...e.burger } };
 }
 
@@ -110,6 +113,14 @@ for (const layout of ['portrait','landscape']) {
       assert.deepEqual(play(i,layout,route,12), first, '10 fps retry');
       assert.deepEqual(play(i,layout,route,2), first, '60 fps retry');
     });
+  });
+  test('Küchenumweg · Pendel statt Luftbalg · '+layout,()=>{
+    const route=layout==='portrait'?'a .7b':'a 1.5b';
+    const result=play(10,layout,route,1);
+    assert.equal(result.types.filter(t=>t==='cut').length,2);
+    for(const ticks of [2,12])assert.deepEqual(play(10,layout,route,ticks),result);
+    const e=new CB.Engine(10,layout).start();input(e,'a');
+    assert.deepEqual([...e.getHint(3).ropeIds],['b']);
   });
   test('opposite fork · '+layout, () => play(36,layout,'a 1return',1));
   test('ice cannot be cut before thawing · '+layout, () => {

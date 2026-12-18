@@ -79,6 +79,9 @@
   const escape = (name, exit, blocks, extra) => level(name, 'exit', 1, blocks, { exit, ...extra });
   const switches = (name, pads, exit, blocks, extra) =>
     level(name, 'switch', pads.length, blocks, { pads, exit, ...extra });
+  // A and B are reusable. Their passages only remove cells from the old
+  // walls, so the original route around the furniture always stays available.
+  const gate = (letter, pad, ...cells) => ({ letter, pad, cells });
   const patrol = (type, x, y, dx, dy, range) => ({ type, x, y, dx, dy, range });
   const bot = (...args) => patrol('bot', ...args);
   const ball = (...args) => patrol('ball', ...args);
@@ -230,7 +233,11 @@
     ],
     [15, 2],
     [tub(4, 4, 8, 2), wash(2, 10, 3, 3), wash(10, 10, 3, 3)],
-    { floor: [ice(6, 9, 4, 3), ice(13, 4, 2, 5)], movers: [ball(1, 7, 1, 0, 10)] }
+    {
+      gates: [gate('A', 0, [5, 4], [5, 5]), gate('B', 1, [10, 4], [10, 5])],
+      floor: [ice(6, 9, 4, 3), ice(13, 4, 2, 5)],
+      movers: [ball(1, 7, 1, 0, 10)],
+    }
   );
 
   collect(
@@ -277,7 +284,11 @@
     ],
     [8, 15],
     [rack(3, 3, 1, 10), rack(13, 3, 1, 10), crate(6, 2, 5, 2), crate(6, 12, 5, 2)],
-    { floor: [belt(5, 10, 6, 1), ice(10, 5, 2, 4)], movers: [ball(1, 1, 1, 0, 14)] }
+    {
+      gates: [gate('A', 0, [3, 10]), gate('B', 3, [13, 6])],
+      floor: [belt(5, 10, 6, 1), ice(10, 5, 2, 4)],
+      movers: [ball(1, 1, 1, 0, 14)],
+    }
   );
 
   escape('Wurmloch', [14, 2], [bench(11, 0, 1, 7), bench(12, 6, 5, 1), bench(3, 10, 9, 2)], {
@@ -337,6 +348,7 @@
     [8, 1],
     [bench(4, 1, 1, 6), bench(12, 1, 1, 6), bench(4, 10, 1, 6), bench(12, 10, 1, 6), bench(6, 11, 5, 1)],
     {
+      gates: [gate('A', 2, [4, 4], [12, 13]), gate('B', 5, [12, 4], [4, 13])],
       portals: [
         [2, 5],
         [14, 11],

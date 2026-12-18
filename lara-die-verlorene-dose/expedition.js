@@ -1,4 +1,4 @@
-import { sanctuaries, trials, buildSanctuary } from './sanctuaries.js';
+import { sanctuaries, trials, buildSanctuary, buildSluices } from './sanctuaries.js';
 // Coordinates in metres. North is +z on the plan and -Z in Three.js.
 export const chapters = [
   [
@@ -322,17 +322,29 @@ export function layout(id) {
   const wingAreas = [];
   for (const [j, sign] of [-1, 1].entries()) {
     const z = j ? 28.4 : 17.15;
-    if (!j) wall(sign * 15.5, (z - 1.65) / 2, 1, z - 1.65);
+    if (!j) wall(sign * 15.5, (z - 1.65) / 2, 1, z - 1.65, 7, id === 4 ? -5 : 0);
     else {
-      wall(15.5, 7, 1, 14);
+      wall(15.5, 7, 1, 14, 7, id === 4 ? -5 : 0);
+      if (id === 4) wall(15.5, 16, 1, 4, 0, -5);
       wall(15.5, 18 + (z - 19.65) / 2, 1, z - 19.65);
       wall(15.5, 16, 1, 4, 7, 4, 'lintel');
       gates.push(add(15.5, 16, 0.56, 4, 4, 0, 'gate', { k: -2, side: true }));
     }
-    wall(sign * 15.5, (length + z + 1.65) / 2, 1, length - z - 1.65);
+    if (id === 4) {
+      // The canal mouths lead back into the central halls, never behind a locked main door.
+      const mouth = j ? 64.6 : 36.5;
+      for (const [from, to] of [[z + 1.65, mouth - 2], [mouth + 2, length]])
+        wall(sign * 15.5, (from + to) / 2, 1, to - from, 7, -5);
+      wall(sign * 15.5, mouth, 1, 4, 7, 4, 'lintel');
+    } else wall(sign * 15.5, (length + z + 1.65) / 2, 1, length - z - 1.65);
     wall(sign * 15.5, z, 1, 3.3, 7, 3.3, 'lintel');
     for (const a of [-1, 1]) {
-      wall(sign * 22.25, z + a * 4.35, 13.5, 0.7, 6, -4);
+      if (id === 4 && a === 1) {
+        const mouth = j ? 21 : -18;
+        for (const [from, to] of [[j ? 15.5 : -29, mouth - 2], [mouth + 2, j ? 29 : -15.5]])
+          wall((from + to) / 2, z + 4.35, to - from, 0.7, 6, -4);
+        wall(mouth, z + 4.35, 4, 0.7, 6, 4, 'lintel');
+      } else wall(sign * 22.25, z + a * 4.35, 13.5, 0.7, 6, -4);
       prop('torch', sign * 16.7, z + a * 1.32);
     }
     wall(sign * 29.3, z, 0.6, 9.4, 6, -4);
@@ -346,7 +358,7 @@ export function layout(id) {
       add(26, z, 6, 8, 3.7);
       y = 3.7;
     } else if (basin) {
-      add(-17.5, z, 5, 8, 0);
+      add(-17.5, z, 5, 8, 0, id === 4 ? -4 : -2);
       add(-24.5, z, 9, 8, -3.1, -4);
       water(-24.5, z, 9, 8, -0.24, -0.24);
       y = -3.1;
@@ -399,8 +411,8 @@ export function layout(id) {
     entry(gx, end, -15, 15, k, 9);
     const wet = ['drain', 'flood'].includes(kind);
     if (wet) {
-      add(0, start + 3, 30, 7, 0);
-      add(0, start + 19.5, 30, 7, 0);
+      add(0, start + 3, 30, 7, 0, id === 4 ? -5 : -2);
+      add(0, start + 19.5, 30, 7, 0, id === 4 ? -5 : -2);
       add(0, start + 11.25, 30, 9.5, -3.6, -5);
       water(0, start + 11.25, 30, 9.5, -3.1, 0.1, k);
       for (const sign of [-1, 1]) {
@@ -460,7 +472,7 @@ export function layout(id) {
       wall(x, z + 1.8, 0.8, 0.6, 3, 0.76, 'lintel');
       prop('paw', x, z + 3.1);
     }
-    if (kind === 'gear') item('cog', -side * 9, start + 5, 0, k, 'Bronzerad nehmen');
+    if (kind === 'gear' && id !== 4) item('cog', -side * 9, start + 5, 0, k, 'Bronzerad nehmen');
     if (kind === 'combine') {
       item('half', -10, start + 5, 0, k, 'Linke Siegelhälfte');
       item('half2', 9, start + 17, 0, k, 'Rechte Siegelhälfte');
@@ -490,7 +502,7 @@ export function layout(id) {
     for (let j = 0; j < 6; j++) {
       const s = j % 2 === 0 ? 1 : -1;
       const v = start + 4 + Math.floor(j / 2) * 6;
-      if (Math.abs(v - (s < 0 ? 17 : 28)) > 6)
+      if (Math.abs(v - (s < 0 ? 17 : 28)) > 6 && !(id === 4 && s > 0 && v > 28))
         prop(
           style,
           s * (id === 1 ? 14.42 : 23 + (j % 3) * 2),
@@ -562,7 +574,8 @@ export function layout(id) {
   prop('torch', 28, 19, h);
   item('cache', 26.5, 18, h, 0, 'Verborgenes Fach öffnen');
   item('relic', -11, 51, 0, 3);
-  item('relic', 11, 65, 0, 4);
+  if (id === 4) buildSluices({ wall, add, climb, water, area, item, prop, gates, climbs });
+  else item('relic', 11, 65, 0, 4);
   if (id === 8) {
     add(0, 71.25, 30, 6.5, 0);
     item('open', 0, 72, 0, 0, 'Die goldene Dose öffnen');

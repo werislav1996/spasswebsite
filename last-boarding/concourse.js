@@ -162,6 +162,28 @@ window.buildConcourse=function buildConcourse({T,scene,box,round,orb,block,sign,
   text(mural,'KAFFEE  /  CHF 4.20',384,370,39,'#fff6d2',640);
   face(mural,27.14,2.44,-16.73,4.1,2.24);
   table(22.23,-17.66,true);
+  // A recessed door in the glass bay. The pressure warning remains legible with motion disabled.
+  const service=window.boardingField.service,sx=service.x;
+  put(sx,1.56,-18.84,2.12,3.12,.15,0x14222a);
+  for(const side of [-1,1]){
+    put(sx+side*.98,1.46,-18.61,.15,2.92,.45,steel);
+    glow(sx+side*.98,1.46,-18.37,.065,2.92,.035,gold);
+  }
+  put(sx,2.91,-18.56,2.15,.48,.47,navy);
+  sign('SERVICE   /   TOWER',sx,y+2.91,-18.3,2.04,.38,'#102b36','#ffe6ab');
+  const shutter=new T.Mesh(new T.BoxGeometry(1.85,2.67,.15),new T.MeshLambertMaterial({color:0x486375}));
+  scene.add(shutter);shutter.position.set(sx,y+1.33,-18.5);
+  const locked=sign('CAFÉ-PASS',sx,y+1.5,-18.4,1.55,.35,'#702823','#ffdfb5');
+  const hot=sign('DAMPF!',sx,y+1.77,-18.69,1.53,.36,'#a3341b','#fff4cd');
+  const safe=sign('FREI   ↑',sx,y+1.77,-18.69,1.53,.36,'#07533d','#c6ffdf');
+  const lampMat=new T.MeshBasicMaterial({color:0xf78057});
+  const light=new T.Mesh(new T.BoxGeometry(1.75,.085,.13),lampMat);
+  scene.add(light);light.position.set(sx,y+2.6,-18.39);
+  for(let i=0;i<8;i++)put(sx-.77+i*.22,.025,-18.16,.1,.033,.58,i%2?gold:navy);
+  const jets=new T.Group();scene.add(jets);
+  const fog=new T.MeshBasicMaterial({color:0xffe4c6,transparent:true,opacity:.34,depthWrite:false});
+  const puff=new T.SphereGeometry(1,7,4);
+  for(let i=0;i<7;i++)jets.add(new T.Mesh(puff,fog));
   // Duty-free display islands with clear circulation around all sides.
   wall(27.6,-7.28,.72,4.28,4.22,plum);
   const advert=paper(672,320);
@@ -193,8 +215,17 @@ window.buildConcourse=function buildConcourse({T,scene,box,round,orb,block,sign,
   const steamShape=new T.SphereGeometry(1,7,4);
   for(let j=0;j<3;j++)mist.add(new T.Mesh(steamShape,steamMat));
   let number=141;
-  return function updateConcourse(seconds,player,calm,low){
+  return function updateConcourse(seconds,player,calm,low,stage,story){
     const here=player.x>8&&player.z<-3;
+    const open=service.open(stage,story),danger=open&&service.phase(story,seconds).hot;
+    shutter.visible=locked.visible=!open;hot.visible=danger;safe.visible=open&&!danger;
+    lampMat.color.setHex(!open?0xe44630:danger?0xff8a35:0x76ffd0);
+    jets.visible=here&&danger&&!calm;
+    if(jets.visible)jets.children.forEach((m,i)=>{
+      const k=(seconds*.92+i*.29)%1;
+      m.position.set(sx+Math.sin(i*8)*.68,y+.15+1.96*k,-18.23+.22*k);
+      m.scale.setScalar(.06+.18*Math.sin(Math.PI*k));
+    });
     mist.visible=here&&!calm&&!low;
     if(!here||calm)return;
     const next=141+Math.floor(seconds/5)%8;

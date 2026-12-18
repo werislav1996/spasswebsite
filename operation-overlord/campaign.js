@@ -97,7 +97,15 @@ export const chapters = [
         -82,
         'Munition verteilen',
         'Cole|Da war noch eine Kiste neben dem ausgebrannten Boot.',
-        { supply: true }
+        {
+          supply: true,
+          choice: {
+            id: 'supply',
+            main: 'Kiste im Freien · Munition',
+            detour: 'Sanitäter · Notverband statt Munition',
+            other: goal('Hole die Sanitätstasche am Kieswall', 15, -88, 'Notverband einpacken'),
+          },
+        }
       ),
       goal(
         'Rette den Pionier am Draht',
@@ -155,7 +163,15 @@ export const chapters = [
         -211,
         'Funkposten übernehmen',
         'Ted|Öffnung zum Hinterland sichern!',
-        { clear: 17 }
+        {
+          clear: 17,
+          choice: {
+            id: 'radio',
+            main: 'Funkposten räumen · zusätzlicher MG-Gurt',
+            detour: 'Feldsender · Besatzung bleibt im Rücken',
+            other: goal('Melde dich am westlichen Feldsender', -4, -212, 'Über Ersatzsender melden'),
+          },
+        }
       ),
       goal('Erreiche die Scharte am MG42', 0, -216, '', 'Cole|Bewegung an der Baumlinie! Sie kommen zurück.'),
     ]
@@ -401,7 +417,15 @@ export const chapters = [
         -28,
         -1452,
         'Strom abschalten',
-        'Cole|Der Schalter sitzt am westlichen Mast.'
+        'Cole|Der Schalter sitzt am westlichen Mast.',
+        {
+          choice: {
+            id: 'light',
+            main: 'Westmast · leise durch den Lichtkegel',
+            detour: 'Ostverteiler · Kurzschluss löst Alarm aus',
+            other: goal('Geh zum Verteiler östlich der Gleise', 9, -1424, 'Kurzschluss auslösen'),
+          },
+        }
       ),
       goal(
         'Finde die Fahrpläne im Stellwerk',
@@ -514,6 +538,11 @@ export const mounts = {
 };
 export const difficulty = ['Rekrut', 'Soldat', 'Veteran', 'General Ted'];
 export const active = (s) => s.activity || chapters[s.ch].goals[s.step];
+// Die Wegwahl verändert weder die Kapitel-ID noch den Index des Auftrags.
+export function selectedGoal(s) {
+  const q = active(s);
+  return q.choice && s.detour === q.choice.id ? q.choice.other : q;
+}
 export const timeLabel = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 export const pt = (x, z, dy = 0) => ({ x, z, y: ground(x, z) + dy });
 export const person = (id, side, x, z, role, gun) => ({

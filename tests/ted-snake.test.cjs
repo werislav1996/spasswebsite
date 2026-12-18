@@ -363,6 +363,82 @@ test('The 30 authored levels are winnable with legal inputs', () => {
   assert.ok(solved.every(Number.isInteger));
 });
 
+for (const [level, seed, sequence, routeText] of require('./ted-snake-gate-routes.cjs')) {
+  test('Level ' + level + ' · ' + sequence + ' with a long Ted and an occupied gate', () => {
+    const s = create({ mode: 'campaign', level: level - 1, random: rng(seed) });
+    const c = s.cats[0], original = new Set(s.walls);
+    let pressed = '', passed = '', deferred = 0, closures = 0;
+    assert.equal(s.gates.length, 2);
+    for (const command of routeText.split(' ')) {
+      const dir = 'RDLU'.indexOf(command[0]);
+      for (let i = 0; i < Number(command.slice(1)); i++) {
+        assert.equal(s.status, 'playing');
+        const floor = s.terrain.get(c.body[0]);
+        if (floor !== 'ice' && !(floor === 'belt' && c.dir !== left)) enqueue(c, dir);
+        const points = c.score, before = s.gates.map(g => g.state);
+        tick(s);
+        assert.equal(c.dir, dir);
+        assert.equal(c.dead, null);
+        assert.ok(c.body.every(id => !s.walls.has(id)));
+        for (const [index, gate] of s.gates.entries()) {
+          assert.ok(!s.food.has(gate.pad) && gate.cells.every(id => !s.food.has(id)));
+          assert.ok(gate.cells.every(id => original.has(id) && s.walls.has(id) === (gate.state === 'closed')));
+          if (gate.pad === c.body[0]) {
+            assert.ok(c.body.length >= 20);
+            assert.equal(c.score - points, pressed.includes(gate.letter) ? 0 : 50);
+            assert.equal(gate.state, 'open');
+            assert.ok(!s.pads.has(gate.pad));
+            pressed += gate.letter;
+          }
+          if (gate.cells.includes(c.body[0])) passed += gate.letter;
+          if (gate.state === 'waiting' && c.body.some(id => gate.cells.includes(id))) deferred++;
+          if (gate.state === 'closed' && before[index] === 'waiting') {
+            assert.ok(!c.motion.cells.some(id => gate.cells.includes(id)));
+            closures++;
+          }
+        }
+      }
+    }
+    assert.equal(pressed, sequence);
+    assert.ok(passed.includes('A') && passed.includes('B'));
+    assert.ok(deferred > 0);
+    assert.equal(closures, 2);
+    assert.equal(s.pads.size, 0);
+    assert.equal(s.status, 'won');
+    assert.equal(c.body[0], s.exit);
+    const fresh = create({ mode: 'campaign', level: level - 1 });
+    assert.deepEqual(fresh.walls, original);
+    assert.ok(fresh.gates.every(gate => gate.state === 'closed'));
+  });
+}
+
+test('Reselecting a waiting passage cancels the closure without awarding more points', () => {
+  const s = create({ mode: 'campaign', level: 19, random: rng(2) });
+  const [a, b] = s.gates;
+  for (const gate of s.gates) {
+    for (const id of gate.cells) s.walls.delete(id);
+    s.pads.delete(gate.pad);
+  }
+  a.state = 'waiting';
+  b.state = 'open';
+  const c = put(s, [[3,3], [4,3], [5,3], [5,4], [5,5], [5,6]], left);
+  tick(s);
+  assert.equal(c.body[0], a.pad);
+  assert.equal(c.score, 0);
+  assert.equal(a.state, 'open');
+  assert.equal(b.state, 'closed');
+  assert.ok(a.cells.every(id => !s.walls.has(id)));
+  assert.equal(s.status, 'playing');
+});
+
+test('A shut passage blocks the head, even though the furniture has a shortcut', () => {
+  const s = create({ mode: 'campaign', level: 19 });
+  const c = put(s, [[5, 3], [5, 2], [5, 1]], down);
+  tick(s);
+  assert.equal(c.dead, 'block');
+  assert.equal(s.status, 'lost');
+});
+
 const motion = require('../ted-snake/motion.js');
 test('All five gaits keep a grounded toe fixed and lift it for its return stroke', () => {
   const strides = new Set();

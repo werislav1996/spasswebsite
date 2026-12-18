@@ -7,13 +7,15 @@
       button.onclick=()=>this.stop();this.clear();
     }
     clear(){
-      this.frames=[];this.recording=false;this.playing=false;this.score=0;this.age=0;
+      this.source=null;this.frames=[];this.recording=false;this.playing=false;this.score=0;this.age=0;
       this.button.hidden=true;this.explosions=0;this.damage=0;
     }
-    event(e,enabled){
+    event(e,enabled,game){
       if(!enabled)return;
       if(e.type==='fire'){
         if(!this.recording)this.clear();
+        if(game)this.source={seed:game.seed,theme:game.terrain.theme.id,generator:game.terrain.generator??1,
+          mission:game.mission?.id,edition:game.mission?.edition??1};
         this.recording=true;
         if(['holy','board','meteor','doom'].includes(e.weapon))this.score++;
       }

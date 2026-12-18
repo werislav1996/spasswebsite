@@ -1011,8 +1011,21 @@
         for (let j = -5; j <= 5; j++) rect(c, entry + j * 10, 422, 4, 10, '#89a29a');
         text(c, '↓ SCHACHT', entry, 454, 14, '#ffdf78', 'center');
       }
+      const bridge = world.bypass;
+      if (bridge && inView(bridge.from - 120, bridge.to - bridge.from + 160)) {
+        const x = bridge.from + (bridge.crew ? 167 : 45);
+        plate(c, x - 90, 196, 180, 29, bridge.crew ? '#214437' : '#67342d');
+        text(c, bridge.crew ? '↑ HALTEN · KRANSTEG' : 'STEG GESPERRT', x, 211, 17, bridge.crew ? '#bfff92' : '#ffd897', 'center');
+        if (bridge.crew) {
+          for (const [left, right] of bridge.gaps) {
+            for (const end of [left - 30, right]) stripes(c, end, bridge.y - 11, 30, 12);
+            text(c, '↗', left - 29, bridge.y - 37, 32, '#ffe275', 'center');
+          }
+          text(c, '↓ ELITETRUPP', bridge.to - 71, bridge.y - 37, 17, '#ffe275', 'center');
+        }
+      }
       for (const r of world.routes)
-        if (r.access !== 'grate' && inView(r.from)) {
+        if (r !== bridge && r.access !== 'grate' && inView(r.from)) {
           const title = r.access === 'ladder' ? '↑ HALTEN' : r.access === 'lift' ? '↑ LIFT' : '↗ SPRUNG';
           plate(c, r.from - 104, 348, 96, 24, '#214044');
           text(c, title, r.from - 56, 361, 13, '#ffe698', 'center');
@@ -1306,6 +1319,10 @@
       const { x, y, w, h, type: k, stage = 0 } = q;
       if (!q.destroyed && ['crate', 'barrel', 'cage'].includes(k)) {
         this._prop(c, q);
+        if (q.crew) {
+          plate(c, x - 34, y - h - 28, 68, 23, '#245446');
+          text(c, 'CREW', x, y - h - 16, 16, '#ffe58b', 'center');
+        }
         if (stage)
           line(
             c,

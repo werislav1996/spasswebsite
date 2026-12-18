@@ -186,7 +186,55 @@
       else if (mode === 'rush') this.startBoss(12);
       else if (mode === 'training') this.spawn(0, 800, 200);
       else this.spawn(this.targetType() ?? this.map.types[0], 835, 205);
+      if (mode === 'campaign' && this.map.conveyor) this.startConveyor(this.checkpoint?.belt);
       if (!this.boss) this.say(mode === 'training' ? 11 : level === 0 ? 6 : 7 + (level % 5), true);
+    }
+    startConveyor(saved) {
+      const cfg = this.map.conveyor;
+      const direction = saved?.direction === -1 ? -1 : 1;
+      this.belt = {
+        direction,
+        pending: direction > 0 && Number.isFinite(saved?.pending) ? clamp(saved.pending, 0, cfg.warning) : 0,
+        offset: Number.isFinite(saved?.offset) ? clamp(saved.offset, 0, 80) : 0,
+        dx: 0,
+        changed: 0,
+      };
+      if (Number.isFinite(saved?.eventLeft)) this.eventLeft = clamp(saved.eventLeft, 0, 4);
+      if (Number.isFinite(saved?.eventWait)) this.eventWait = clamp(saved.eventWait, 0, 12);
+      if (saved?.hazardWait > 0 && Number.isFinite(saved.hazardWait))
+        this.hazard = { wait: Math.min(saved.hazardWait, 1.12), x: this.player.x };
+      // The relay flies ahead of Lara's first carrier. It is never an objective unit.
+      if (direction > 0 && !this.belt.pending) {
+        const lead = this.spawn(cfg.leader, 535, 175);
+        lead.leader = true;
+        lead.dir = -1;
+        lead.vx = -lead.def.speed;
+        lead.tx = 165;
+        lead.ty = 175;
+        lead.entry = 1.3;
+        if (Number.isFinite(saved?.hp) && saved.hp > 0) lead.hp = Math.min(saved.hp, lead.max);
+      }
+    }
+    get beltAlert() {
+      if (!this.belt || this.delay) return '';
+      const { pending, changed } = this.belt;
+      if (pending > 0) return 'Bandwechsel nach links in ' + (Math.ceil(pending * 10) / 10).toFixed(1) + ' s';
+      if (changed > 0) return '← Förderband läuft links';
+      return '';
+    }
+    conveyorStep(d) {
+      const belt = this.belt, config = this.map.conveyor;
+      belt.changed = Math.max(0, belt.changed - d);
+      if (belt.pending > 0) {
+        belt.pending = Math.max(0, belt.pending - d);
+        if (!belt.pending) {
+          belt.direction = -1;
+          belt.changed = 1.35;
+          this.emit('switch');
+        }
+      }
+      belt.dx = belt.direction * (this.eventLeft > 0 ? config.surge : config.speed) * d;
+      belt.offset = (belt.offset + belt.dx + 80) % 80;
     }
     get gun() {
       return guns[this.player.gun];
@@ -431,6 +479,16 @@
         gun: p.gun,
         owned: guns.filter((g) => p.bag[g.id].owned).map((g) => g.id),
       };
+      if (this.belt) {
+        const { direction, pending, offset } = this.belt;
+        this.checkpoint.belt = {
+          direction, pending, offset,
+          hp: this.enemies.find((e) => e.leader)?.hp,
+          eventLeft: Math.max(0, this.eventLeft),
+          eventWait: this.eventWait,
+          hazardWait: this.hazard?.wait,
+        };
+      }
       this.emit('checkpoint', this.checkpoint);
       this.alert('Kontrollpunkt gesichert');
       p.hp = Math.min(100, p.hp + 30);
@@ -499,14 +557,16 @@
           wash += (Math.sign(dx) || e.dir) * (1 - Math.abs(dx) / radius) * (1 - gap / 365) * 265 * e.def.size;
       }
       p.wind = approach(p.wind, clamp(wash, -188, 188), dt * 850);
+      if (this.belt) this.conveyorStep(d);
       const drift =
-        this.eventLeft > 0
+        this.eventLeft > 0 && !this.belt
           ? { 0: 128, 5: -112, 6: p.ground && !p.deck ? 187 : 0, 7: this.eventLeft > 2.8 ? 310 : -72 }[
               this.map.id
             ] || 0
           : 0;
-      const push = (p.wind + drift) * (p.crouch ? 0.18 : p.roll ? 0 : 1);
-      p.x = clamp(p.x + p.vx * dt + push * d, 20, 1260);
+      const travel = this.belt && p.ground && !p.deck ? this.belt.dx : 0;
+      const push = ((p.wind + drift) * d + travel) * (p.crouch ? 0.18 : p.roll ? 0 : 1);
+      p.x = clamp(p.x + p.vx * dt + push, 20, 1260);
       p.run += (p.vx * p.face * dt) / 24;
       const grounded = p.ground,
         old = p.y;
@@ -776,10 +836,15 @@
       }
       const survival = this.mode === 'survival';
       const intensity = survival ? Math.floor(this.world / 24) : m.id;
-      const cap = Math.min(9, 3 + Math.floor(intensity / 3));
+      // Sparing the optional pilot must not occupy the last slot for a carrier.
+      const target = this.targetType();
+      const missing = () => target != null && !this.enemies.some((e) => e.def.id === target);
+      const regular = Math.min(9, 3 + Math.floor(intensity / 3)) + Number(this.enemies.some((e) => e.leader));
+      const cap = this.belt && missing() ? Math.min(9, Math.max(regular, this.enemies.length + 1)) : regular;
       for (const slot of this.pending) {
         slot.wait -= d;
-        if (slot.wait <= 0 && this.enemies.length < cap) {
+        const limit = this.belt && slot.id !== target ? Math.min(8, cap) : cap;
+        if (slot.wait <= 0 && this.enemies.length < limit) {
           const e = this.spawn(slot.id, slot.x, slot.y);
           e.dir = slot.side;
           e.vx = e.def.speed * e.dir;
@@ -793,9 +858,7 @@
       if (this.spawnWait <= 0 && !this.pending.length && this.enemies.length < cap) {
         const book = survival ? maps[Math.min(maps.length - 1, intensity)].orders : m.orders;
         const order = book[this.wave % book.length];
-        const key = this.targetType();
-        const missing = key != null && !this.enemies.some((e) => e.def.id === key);
-        const [shape, ...ids] = missing ? m.orders.find(([, ...group]) => group.includes(key)) : order;
+        const [shape, ...ids] = missing() ? m.orders.find(([, ...group]) => group.includes(target)) : order;
         this.formation(shape, ids.slice(0, cap - this.enemies.length));
         this.wave++;
         this.spawnWait =
@@ -808,7 +871,7 @@
       if (this.eventWait <= 0) {
         this.eventWait = 12 + (m.id % 3);
         this.hazard = { wait: 1.12, x: clamp(p.x, 55, 1225) };
-        this.alert(m.event + '  !', 1.45);
+        this.alert(this.belt ? 'Band beschleunigt · Dosen fallen!' : m.event + '  !', 1.45);
         this.emit('warning');
       }
       if (this.hazard && (this.hazard.wait -= d) <= 0) {
@@ -870,9 +933,12 @@
         case 5:
           hazard('snow', 1300, 577, Math.PI, 390, 39, '#d8f6ff');
           break;
-        case 6:
-          for (const at of [160, 760]) hazard('can', at, 0, 1.32, 256, 16, '#ff7949');
+        case 6: {
+          const reverse = this.belt?.direction < 0;
+          for (const at of [160, 760])
+            hazard('can', reverse ? 1280 - at : at, 0, reverse ? Math.PI - 1.32 : 1.32, 256, 16, '#ff7949');
           break;
+        }
         case 7:
           hazard('tire', -16, 588, 0, 342, 26, '#f99b51');
           break;
@@ -1129,7 +1195,8 @@
       };
       const support = (id, n = 1) => {
         if (decoy) return;
-        for (let j = 0; j < n && this.enemies.length < 9; j++) this.spawn(id, e.x + j * 40, e.y + 48);
+        const limit = this.belt ? 8 : 9;
+        for (let j = 0; j < n && this.enemies.length < limit; j++) this.spawn(id, e.x + j * 40, e.y + 48);
       };
       e.attack++;
       this.emit('enemy', f.id);
@@ -1532,6 +1599,10 @@
       if (q.kind === 'ice') e.ice = 2.3;
       if (e.marks.length < 9) e.marks.push([this.rand() * 65 - 32, this.rand() * 27 - 13]);
       if (e.hp <= 0) {
+        if (e.leader && this.belt) {
+          this.belt.pending = this.map.conveyor.warning;
+          this.emit('warning');
+        }
         this.stats.kills++;
         this.combo++;
         this.chain = 5;
@@ -1713,6 +1784,7 @@
             b.ground = true;
           }
         } else if (b.deck) b.x = b.deck.x + b.dx;
+        else if (this.belt) b.x = clamp(b.x + this.belt.dx, 24, 1256);
         if (Math.abs(p.x - b.x) < 44 && b.y > p.y - 95 && b.y < p.y + 18) {
           b.life = 0;
           this.emit('pickup');

@@ -220,6 +220,12 @@
         case 'heal':
           tune([76, 81, 88], 0.1, 0.08);
           break;
+        case 'star':
+          this.bell(t, [0, 76, 81, 85][ev.amount], 0.085, 0.32, b);
+          break;
+        case 'trail':
+          tune([85, 88, 93], 0.075, 0.085);
+          break;
         case 'stitch':
           this.pluck(t + 0.025, [0, 74, 78, 81][ev.amount], 0.135, 0.48, b);
           if (ev.amount === 3) {

@@ -1,0 +1,45 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>NINTENTEDS · Spielcover</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../style.css">
+<style>body{background:#e5d1b0;display:grid;place-items:center}#src{position:absolute;width:1600px;height:900px;visibility:hidden}#art{width:min(100vw,177.78vh)}#links{position:absolute;bottom:0;display:flex;gap:20px}</style>
+<canvas id="src"></canvas><canvas width="1600" height="900" id="art"></canvas><div id="links"></div>
+<script src="../../assets/cast/three.min.js"></script>
+<script type="module">
+import {createWorld} from '../rooms/world.js';
+import {createTed} from '../ted/model.js';
+import {createView} from '../core/view.js';
+import {defaultState} from '../core/storage.js';
+const scene=new THREE.Scene(),world=createWorld(scene),ted=createTed(),state=defaultState();
+const canvas=document.querySelector('#src'),out=document.querySelector('#art'),c=out.getContext('2d');
+state.settings.quality='high';
+scene.add(ted.root);ted.root.position.copy(world.spots.blanket);
+const view=createView(canvas,scene,ted,world,state);
+view.renderer.setPixelRatio(1);view.renderer.setSize(1600,900,false);
+const target=ted.root.localToWorld(new THREE.Vector3(.39,.49,1.3));
+for(let i=0;i<45;i++)ted.update(1/45,{action:'lie',focus:target,quality:'high',light:.81});
+await document.fonts.load('156px Lilita');
+view.draw({dt:1,t:4,hour:14.7,weather:'Sonne',actor:{action:'lie',air:0},play:{},intro:true});
+c.drawImage(canvas,0,0,1600,900);
+const warm=c.createLinearGradient(0,0,1000,280);
+warm.addColorStop(0,'#ffedc0fa');warm.addColorStop(.32,'#fff5d9d9');warm.addColorStop(.88,'#ffe29900');
+c.fillStyle=warm;c.fillRect(0,0,1600,900);
+const light=c.createRadialGradient(170,0,10,170,0,1040);
+light.addColorStop(0,'#fffde1ad');light.addColorStop(1,'#ffda8100');
+c.fillStyle=light;c.fillRect(0,0,1600,900);
+c.save();c.translate(84,489);c.rotate(-.109);c.lineJoin='round';
+c.font='139px Lilita';c.letterSpacing='-4px';c.lineWidth=28;
+c.strokeStyle='#fffaf0';c.shadowColor='#72472152';c.shadowBlur=16;c.shadowOffsetY=14;
+c.strokeText('NINTENTEDS',0,0);c.shadowColor='transparent';
+c.fillStyle='#244e43';c.fillText('NINTEN',0,0);
+c.fillStyle='#c45533';c.fillText('TEDS',c.measureText('NINTEN').width,0);
+c.lineWidth=10;c.lineCap='round';c.strokeStyle='#d68a41';
+for(const [x,y,dx,dy] of [[15,-121,-13,-32],[40,-131,3,-42],[68,-130,17,-30]]){
+ c.beginPath();c.moveTo(x,y);c.lineTo(x+dx,y+dy);c.stroke();
+}
+c.restore();
+for(const w of [1600,720]){
+ const v=document.createElement('canvas');v.width=w;v.height=w*9/16;
+ const pc=v.getContext('2d');pc.imageSmoothingQuality='high';pc.drawImage(out,0,0,w,v.height);
+ const link=document.createElement('a');link.href=v.toDataURL('image/webp',.94);link.download='nintenteds.webp';link.className='button';link.textContent=w+' px';
+ document.querySelector('#links').append(link);
+}
+</script></html>

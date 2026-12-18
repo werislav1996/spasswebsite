@@ -45,11 +45,11 @@
   function decode(input){
     const fail=()=>{throw new Error('Ungültige Karte. Format, Koordinaten und Grösse prüfen.');};
     const range=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
-    if(!input||input.version!==1||theme(input.theme).id!==input.theme||!range(input.seed,0,4294967295)||
+    if(!input||input.version!==1||(input.generator!==undefined&&![1,2].includes(input.generator))||theme(input.theme).id!==input.theme||!range(input.seed,0,4294967295)||
        !range(input.water,380,880)||!Array.isArray(input.strokes)||input.strokes.length>4000||
        !Array.isArray(input.spawns)||input.spawns.length>8||!Array.isArray(input.objects)||input.objects.length>48)fail();
     const point=p=>{if(!p||!range(p.x,0,1599)||!range(p.y,0,899))fail();return {x:p.x,y:p.y};};
-    return {version:1,name:clean(input.name,32,'Eigene Insel'),theme:input.theme,seed:input.seed,water:input.water,
+    return {version:1,generator:input.generator??1,name:clean(input.name,32,'Eigene Insel'),theme:input.theme,seed:input.seed,water:input.water,
       strokes:input.strokes.map(p=>{
         if(!range(p?.r,4,72)||!range(p?.m,0,6))fail();
         return {...point(p),r:p.r,m:p.m};
@@ -60,7 +60,63 @@
         return {...point(p),kind:p.kind};
       })};
   }
+  // Die Generation ist unabhängig von der Revisionsnummer der zerstörbaren Maske.
+  const forms=['Inselkette','Flussarme','Schachtanlage'];
+  function landscape(theme,seed){
+    const key=(seed>>>0)+2*themes.indexOf(theme)+((seed>>>0)>>>6);
+    return forms[key%forms.length];
+  }
   function generate(t){
+    if(t.generator===1){t.form='Brückeninsel';generateOriginal(t);return;}
+    t.form=landscape(t.theme,t.seed);
+    let s=t.seed>>>0;
+    const rand=n=>Math.floor(((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)*n);
+    const heights=t.theme.heights;
+    // Gleich hohe Startpaare, an beiden Ufern je 100 px Abstand zur nächsten Rinne.
+    const deck=heights.slice(0,4).map((h,i)=>Math.min(674,Math.round((h+heights[7-i])/2)+rand(51)-25));
+    deck.push(...deck.slice().reverse());
+    t.structures=[];t.caves=[];t.outline=[[0,806]];
+    for(const [i,y] of deck.entries()){
+      const x=i*200+100,w=53+rand(20);
+      t.outline.push([x-w,y],[x+w,y]);
+    }
+    t._fillPoly([...t.outline,[1600,806],[1600,900],[0,900]],1);
+    const shafts=t.form==='Schachtanlage',river=t.form==='Flussarme';
+    const cuts=shafts?[400,800,1200]:river?[400,1200]:[200,600,1000,1400];
+    for(const x of cuts){
+      const r=shafts?52:river?32+rand(14):46+rand(17);
+      if(shafts){
+        const end=707+rand(39);
+        t._fillRect(x-r,0,2*r,end,0);
+        t._clearEllipse(x,end-19,51,47);
+        for(const side of [-1,1])t._fillRect(x+side*43-12,end-28,24,10,4);
+      }else if(river){
+        const bend=rand(25)-12;
+        t._fillPoly([[x-r-20,325],[x+r+20,325],[x+r+bend,610],[x+r-bend,900],
+          [x-r-bend,900],[x-r+bend,610]],0);
+      }else{
+        t._fillRect(x-r,0,r*2,900,0);
+        t._clearEllipse(x,735,r+3,91);
+      }
+    }
+    // Felskammern bleiben auch bei starken Höhenwechseln unter ihrem eigenen Plateau.
+    const choices=[0,7,2,5,1,6,3,4],count=(shafts?4:river?2:1)+rand(2);
+    for(let i=0;i<count;i++){
+      const j=choices[i],c={x:j*200+100+(shafts||river?[0,-14,14,0,0,-14,14,0][j]:(j%2===0?-14:14)),y:deck[j]+85,rx:36+rand(4),ry:38+rand(8)};
+      t.caves.push(c);t._clearEllipse(c.x,c.y,c.rx,c.ry);
+    }
+    // Zwei gleichwertige erhöhte Startplätze mit thematischer Deckung.
+    const h=84+rand(37);
+    for(const i of [1,6]){
+      const x=i*200+100,y=deck[i]-h;
+      t._fillRect(x-46,y,92,h,shafts?3:2);
+      t._fillRect(x-58,y-12,116,14,4);
+      t._fillRect(x-20,deck[i]-57,40,57,0);
+      t.structures.push({kind:'landmark',x,y:y-12,w:92,h:h+12});
+    }
+    t.version=1;
+  }
+  function generateOriginal(t){
     const {id,heights}=t.theme;
     let s=t.seed>>>0;
     const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
@@ -106,5 +162,5 @@
     }
     t.version=1;
   }
-  root.WarWorld={themes,theme,cast,face,options,teams,decode,generate};
+  root.WarWorld={themes,theme,cast,face,options,teams,decode,generate,landscape};
 })(globalThis);

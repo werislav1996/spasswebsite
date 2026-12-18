@@ -33,6 +33,12 @@ Jedes Kapitel führt durch fünf Räume zum Boss. Nach dem Urburger folgt die Fl
 | Projekt Katzenminze | Probenkammer / Dekontamination | Genarchiv / Quarantäne | P–09 · Prototyp 09 |
 | Die letzte Dose | Rettungstunnel / Kabelschacht | Ursprungsarchiv / Trümmerfeld | Ω–00 · Der Urburger |
 
+### Schleuse vor der Rettung in Kapitel 4
+
+Im Regenüberlauf entscheidest du per Schuss, wohin das Boot fährt. Links lässt du Wasser ab. Am freigelegten Wartungssteg befreist du die Pumpenwartin zuerst aus dem Gitter und gibst dann Deckung. Rechts flutest du die Pumpstation und verteidigst den Wachmann. Ohne Schuss bleibt nach neun Sekunden der Weg zur Wache offen. Die Wahl gilt auch bei einer Wiederholung des Rettungsraums.
+
+Pro Durchlauf ist hier eine Person erreichbar. Gelingt die Rettung, geht es durch den Schmugglerkanal, sonst durchs Abflussrohr. Der spätere Schalter am Fluttor zählt separat. Er führt zur Messstation mit Akte 04 oder bei Zeitablauf ins Faulbecken. Beide Wasserstände erlauben alle drei Enden.
+
 <details>
 <summary>Die drei Schlussvarianten</summary>
 

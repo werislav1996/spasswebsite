@@ -776,3 +776,37 @@ test('both fork signs and the landing stay in place through early and last-insta
     }
   }
 });
+
+test('1.000 Seeds: zwei andere Räume, identische Rückkehr und freie Boost-Landungen',()=>{
+  for(let seed=0;seed<1000;seed++){
+    const left=new Game(seed),right=new Game(seed);
+    left._extend(1800);right._extend(1800);
+    for(const fork of right.turns.filter(t=>t.fork)){
+      const i=right.turns.indexOf(fork);
+      if(!right.turns[i+3])continue;
+      right._balcony(fork);
+      for(const j of [i+1,i+2,i+3]){
+        const room=right.rooms[j];
+        const row=g=>g.obstacles.filter(o=>o.z>=room.z&&o.z<g.turns[j].z);
+        if(j===i+3){
+          assert.deepEqual(room,left.rooms[j]);
+          assert.deepEqual(row(right),row(left));
+        }else{
+          assert.notEqual(room.room,left.rooms[j].room);
+          assert.notDeepEqual(row(right).map(o=>[o.kind,o.lane]),row(left).map(o=>[o.kind,o.lane]));
+          for(const gate of row(right)) {
+            const fish=right.pickups.find(f=>!f.bonus&&Math.abs(f.z-gate.z)<1e-6);
+            assert.equal(fish.lane,gate.openLane);
+          }
+        }
+      }
+    }
+    assert.equal(right._rng,left._rng);assert.equal(right._id,left._id);
+    for(const power of right.powers.filter(p=>p.kind==='boost')){
+      for(const duration of Game.effects.boost){
+        const end=seconds(power.z)+duration*1.3;
+        assert.ok(right.obstacles.every(o=>o.at<end-.2||o.at>end+1.9));
+      }
+    }
+  }
+});

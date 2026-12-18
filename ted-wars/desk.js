@@ -58,6 +58,8 @@
       const last=this.read('island');
       this.theme=W.theme(last?.theme).id;this.seed=Number.isInteger(last?.seed)?last.seed>>>0:seed();
       this.slot=this.maps[last?.slot]?+last.slot:-1;
+      this.generator=this.map?.generator??(last&&last.generator!==2?1:2);
+      this.edition=2;
       this.series=null;
       this.dialog.addEventListener('close',()=>{this.preview=null;this.content.replaceChildren();if($('app').dataset.screen==='menu')this.refresh();});
       $('deskClose').onclick=()=>this.dialog.close();
@@ -101,18 +103,21 @@
     note(s,parent=this.content){const p=el('p',s,'note');parent.append(p);return p;}
     accept(label,fn){this.content.append(button(label,fn,'main-button'));}
     campaign(id){
-      const m=C.missions.find(m=>m.id===id)||C.missions.find(m=>!this.stats.completed.includes(m.id))||C.missions[29];
+      const chosen=C.missions.find(m=>m.id===id)||C.missions.find(m=>!this.stats.completed.includes(m.id))||C.missions[29];
+      const m=C.lookup(chosen.id,this.edition);
       this.content.replaceChildren();
       const top=this.group();
       const chapter=field(top,'Kapitel',select(m.chapter,C.chapters.map((title,i)=>[i,(i+1)+' · '+title])));
       chapter.onchange=()=>this.campaign(+chapter.value*5+1);
+      const edition=field(top,'Missionen 17 & 27',select(this.edition,[[2,'Neue Parcours'],[1,'Original']]));
+      edition.onchange=()=>{this.edition=+edition.value;this.campaign(m.id);};
       top.append(el('strong',this.stats.completed.length+' von 30 geschafft','stamp'));
       const missions=this.group('missionTabs');
       for(const q of C.missions.filter(q=>q.chapter===m.chapter)){
         const b=button((this.stats.completed.includes(q.id)?'✓ ':'')+q.id+' · '+q.title,()=>this.campaign(q.id));
-        b.classList.toggle('chosen',q===m);missions.append(b);
+        b.classList.toggle('chosen',q.id===m.id);missions.append(b);
       }
-      const previewGame=new WarGame({seed:m.seed}).start({mission:m.id});
+      const previewGame=new WarGame({seed:m.seed}).start({mission:m.id,edition:this.edition});
       const row=this.group('briefing'),photo=el('img');photo.src=this.renderer.portrait(W.face(m.hero),190);photo.alt=W.cast[m.hero];row.append(photo);
       const copy=this.group('orders',row);
       copy.append(el('h3',C.description(m)),el('p',m.brief));
@@ -151,6 +156,7 @@
       const row=this.group();
       const island=field(row,'Landschaft',select(this.map?'slot'+this.slot:this.theme,[
         ...W.themes.map(t=>[t.id,t.name]),...this.maps.map((m,i)=>['slot'+i,'Eigene · '+m.name])]));
+      const generation=field(row,'Gelände',select(this.generator,[[2,'Neue Formen'],[1,'Brücken · Original']]));
       const num=field(row,'Seed',input(this.map?.seed??this.seed,10));num.inputMode='numeric';
       const shuffle=button('Würfeln',()=>{num.value=seed();update();});row.append(shuffle);
       const preview=this.makePreview(),caption=this.note('');
@@ -159,10 +165,13 @@
         num.disabled=shuffle.disabled=!!map;
         if(map)num.value=map.seed;
         const theme=W.theme(map?.theme||island.value);
-        caption.textContent=theme.material+' · '+(map?'Eigene Karte':theme.id==='classic'?'Historische Insel mit festen Höhen':'Gelände und Bauwerke aus Seed');
-        preview({terrain:new WarTerrain(+num.value,theme.id,map),waterY:map?.water||826,props:map?.objects||[]});
+        generation.disabled=!!map||theme.id==='classic';
+        if(map)generation.value=map.generator;
+        caption.textContent=theme.material+' · '+(map?'Eigene Karte':theme.id==='classic'?'Historische Insel mit festen Höhen':
+          +generation.value===1?'Brückeninsel':W.landscape(theme,+num.value));
+        preview({terrain:new WarTerrain(+num.value,theme.id,map,+generation.value),waterY:map?.water||826,props:map?.objects||[]});
       };
-      island.onchange=num.onchange=update;update();
+      island.onchange=num.onchange=generation.onchange=update;update();
       const opts=this.group('settingsGrid'),r={...this.rules};
       for(const [key,title,values] of [
         ['count','Lokale Teams',[2,3,4]],['turn','Sekunden pro Zug',[10,15,20,30,45,60]],['hp','Leben pro Figur',[60,100,140,200,250]],
@@ -186,11 +195,11 @@
         }
         r.disabled=guns.filter(([,b])=>!b.checked).map(([w])=>w.id);
         this.rules=validRules(r);this.slot=island.value.startsWith('slot')?+island.value.slice(4):-1;
-        this.theme=this.map?.theme||island.value;this.seed=+num.value;
+        this.theme=this.map?.theme||island.value;this.seed=+num.value;this.generator=+generation.value;
         this.write('rules',this.rules);this.saveIsland();this.dialog.close();
       });
     }
-    saveIsland(){this.write('island',{slot:this.slot,theme:this.theme,seed:this.seed});}
+    saveIsland(){this.write('island',{slot:this.slot,theme:this.theme,seed:this.seed,generator:this.generator});}
     makePreview(edit=false){
       const canvas=el('canvas',null,'mapPreview');canvas.setAttribute('aria-label','Kartenvorschau');
       this.content.append(canvas);
@@ -251,7 +260,7 @@
     }
 
     editor(){
-      const blank=()=>({version:1,name:'Meine Insel',seed:this.seed,theme:this.theme,water:826,objects:[],spawns:[],strokes:[]});
+      const blank=()=>({version:1,generator:this.generator,name:'Meine Insel',seed:this.seed,theme:this.theme,water:826,objects:[],spawns:[],strokes:[]});
       let data=this.map?W.decode(this.map):blank(),terrain,drag=null,frame=0;
       const history=[];
       const head=this.group();
@@ -337,7 +346,7 @@
         const map=validated();let slot=this.maps.findIndex(m=>m.name===map.name);
         if(slot<0){if(this.maps.length>=20)throw new Error('20 Karten belegt. Vergib den Namen einer bestehenden Karte zum Ersetzen.');slot=this.maps.length;}
         if(this.maps[slot]&&JSON.stringify(this.maps[slot])!==JSON.stringify(map)&&!confirm('Die Karte «'+map.name+'» ersetzen?'))return;
-        this.maps[slot]=map;this.slot=slot;this.theme=map.theme;this.seed=map.seed;
+        this.maps[slot]=map;this.slot=slot;this.theme=map.theme;this.seed=map.seed;this.generator=map.generator;
         this.write('maps',this.maps);this.saveIsland();this.dialog.close();
       }));
       load(data);

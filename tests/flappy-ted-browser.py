@@ -130,6 +130,23 @@ def check(page, base):
         page.evaluate("new Promise(requestAnimationFrame)")
     act('close')
     page.set_viewport_size(dict(width=1280,height=720))
+    act('campaign')
+    page.evaluate('''() => {
+        const make=Flight.make;
+        Flight.make=(...args)=>window.run=make(...args);
+    }''')
+    act('level25')
+    page.evaluate('''() => {
+        const taps=[0,22,38,54,78,94,110,119,134,151,160,178,202,220,239,255,273,282,291,300,315,339,356,365,380,400,428,447,456,470,494,509,526];
+        for(let i=0;i<315;i++){
+            if(taps.includes(i))Flight.flap(run);
+            Flight.advance(run,1/30);
+        }
+    }''')
+    page.evaluate('new Promise(requestAnimationFrame)')
+    assert page.evaluate("run.gates.some(g=>g.orbit && Math.abs(g.x)<430) && run.state==='flying'")
+    act('pause')
+    act('menu')
     act('chaos')
     page.keyboard.press('Space')
     page.wait_for_function("document.querySelector('#effects').textContent.length>0")

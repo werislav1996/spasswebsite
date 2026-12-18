@@ -155,6 +155,7 @@
     modal('help','Spielanleitung','Ab zum Napf!',
       '<div class="helptext"><p><b>Ein Feld pro Sprung.</b> Wische in die gewünschte Richtung oder nutze WASD und die Pfeiltasten. Unter Einstellungen findest du Richtungstasten fürs Display.</p>'+
       '<p>Auf Wasser und Bändern fährst du mit. Blasen warnen vor dem Abtauchen. Auf Eis gleitet Ted bis zur Feldmitte. Eine knappe Überquerung bringt am nächsten sicheren Ufer 50 Punkte.</p>'+
+      '<p><b>Rastinseln.</b> Gelbe Pfeile tragen Ted zur grünen Pausemarke in der Mitte oder am Rand. Du kannst unterwegs abspringen oder die nächste Lücke dort abwarten.</p>'+
       '<p><b>Abenteuer.</b> Die türkisfarbene Insel mit dem kleinen Napf speichert deinen Abschnitt. Du hast fünf Leben und erhältst an jeder neuen Insel eines zurück. Die Karte lässt dich am letzten Napf weiterspielen.</p>'+
       '<p>Der markierte Durchgang bleibt frei. Beim Blitz öffnet sich eine Abkürzung. Tritt auf gelbe Druckplatten, um Tore zu öffnen. Bei Maschinen heisst Grün los, Gelb schnell weg und Rot warten. Ampeln gelten für die Autos.</p>'+
       '<p><b>Zeitrennen</b> misst deine Zeit ohne Hilfsdosen. In langen Rennen kostet jeder Unfall drei Sekunden. Bei der <b>Fischli-Jagd</b> geht es erst weiter, wenn du den Fisch auf deiner Insel hast.</p>'+
@@ -407,7 +408,10 @@
     const dx=nearest-Math.round(s.x);
     const guide=nearest!==null && s.row>=s.level.end-1 && !s.jump ?
       (dx===0?'↑ Zum Napf':(dx<0?'← ':'→ ')+Math.abs(dx)+(Math.abs(dx)===1?' Feld':' Felder')+' zum Napf'):'';
-    const msg=stage==='result'?'':alert||guide||sideHint||(s.ticks<265 && !s.furthest && !s.jump?help:'');
+    const island=here.island||s.level.rows[s.row+1]?.island;
+    const restHint=!island?'':here.island && E.restTarget(here,s.x)===s.x?'Sicherer Rastplatz':
+      island==='middle'?'Grüne Rastinsel in der Mitte':'Grüne Rastinseln am Rand';
+    const msg=stage==='result'?'':alert||guide||sideHint||restHint||(s.ticks<265 && !s.furthest && !s.jump?help:'');
     if($('message').textContent!==msg) {
       $('message').textContent=msg;$('message').className=msg && msg===alert?'warn':'';
     }

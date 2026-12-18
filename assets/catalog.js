@@ -181,7 +181,8 @@
     $("#empty p").textContent = noFavorites
       ? "Noch keine Favoriten. Mit dem Herzen auf einer Spielkarte merkst du dir ein Spiel."
       : "Ted hat nichts gefunden. Er hat allerdings auch nicht besonders lange gesucht.";
-    $("#reset-search").textContent = noFavorites ? "Spiele entdecken" : "Suche zurücksetzen";
+    $("#reset-search").textContent = query ? "Suche zurücksetzen"
+      : noFavorites ? "Spiele entdecken" : "Genre zurücksetzen";
     $("#game-search").classList.toggle("filled", Boolean(search.value));
     showSearchJoke(term);
   }
@@ -231,7 +232,7 @@
   }
   for (const button of filters) button.onclick = () => setGenre(button.dataset.filter);
   genreSelect.onchange = () => setGenre(genreSelect.value);
-  $("#reset-search").onclick = $("#reset-filters").onclick = () => navigate("spiele");
+  $("#reset-filters").onclick = () => navigate("spiele");
 
   function openSearch(focus = true) {
     $(".tools").classList.add("expanded");
@@ -250,6 +251,11 @@
   }
   $("#open-search").onclick = () => openSearch();
   $("#close-search").onclick = clearSearch;
+  $("#reset-search").onclick = () => {
+    if (search.value.trim()) return clearSearch();
+    if (view === "favoriten" && !favorites.size) return navigate("spiele");
+    setGenre("alle");
+  };
   search.oninput = () => {
     updateURL();
     window.scrollTo(0, 0);
@@ -292,7 +298,9 @@
   function launch(event) {
     const link = event.target.closest("a.project");
     if (!link || event.defaultPrevented || event.button > 1) return;
-    recordStart(link.closest("[data-game]").dataset.game);
+    const id = link.closest("[data-game]").dataset.game;
+    if (games.get(id).genre === "extras") return;
+    recordStart(id);
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) refresh();
   }
   document.addEventListener("click", launch);

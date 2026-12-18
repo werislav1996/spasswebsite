@@ -298,6 +298,56 @@ def order_safety(page, base):
     page.close()
 
 
+def workshop(page, base):
+    watch(page)
+    page.goto(base + "age-of-ted.html")
+    ready(page)
+    page.tap("#btn-campaign")
+    page.locator("#atlas-tabs button").nth(8).tap()
+    assert "beide Stopps" in page.inner_text("#atlas-detail")
+    page.tap("#atlas-start")
+    ev = page.evaluate
+    # Accelerate simulation only. All troops, upgrades and specials are legal player orders.
+    ev("""() => {
+      let n=0;
+      window.drive=() => {
+        const e=a.engine;
+        for(let i=0;i<110 && e.phase==='playing' && !e.escortInfo()?.available;i++){
+          e.evolve();
+          if(e.units.filter(u=>u.side).length>=3 && (e.sides[0].era===6||e.time<35))e.special();
+          while(e.recruit([5,6,1,2][n%4]))n++;
+          e.step(1);
+        }
+        return [e.routeIndex,e.ward.x,e.winner];
+      };
+    }""")
+    assert ev("drive()")==[0,620,None]
+    page.wait_for_selector("#escort-go")
+    assert "Rad flicken" in page.inner_text("#escort-go")
+    page.tap("#btn-pause")
+    page.keyboard.press("f")
+    assert ev("a.engine.routeIndex===0 && a.paused")
+    page.tap("#btn-resume")
+    page.keyboard.press("f")
+    assert ev("drive()")==[1,865,None]
+    page.wait_for_selector("#escort-go")
+    assert "Feder spannen" in page.inner_text("#escort-go")
+    for w,h in [(1366,768),(320,640),(390,844),(568,320),(844,390)]:
+        page.set_viewport_size({"width":w,"height":h})
+        assert ev("""() => {
+          const b=document.getElementById('escort-go'),r=b.getBoundingClientRect();
+          return r.height>=44 && r.width>=44 && r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
+            b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }"""), (w,h)
+    page.tap("#escort-go")
+    assert ev("drive()")==[2,1150,0]
+    page.wait_for_selector("#results", state="visible")
+    page.reload()
+    ready(page)
+    assert ev("a.progress.campaign.join()==='8'")
+    page.close()
+
+
 def mobile(page, base):
     watch(page)
     page.goto(base + "age-of-ted.html")
@@ -377,6 +427,7 @@ if __name__ == "__main__":
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel="chrome")
+            workshop(browser.new_page(has_touch=True,viewport={"width":390,"height":844},reduced_motion="reduce"),url)
             desktop(browser.new_page(viewport={"width":1366,"height":768}, reduced_motion="reduce"),url)
             order_safety(browser.new_page(has_touch=True,viewport={"width":844,"height":390},reduced_motion="reduce"),url)
             mobile(browser.new_page(has_touch=True,viewport={"width":390,"height":844}),url)

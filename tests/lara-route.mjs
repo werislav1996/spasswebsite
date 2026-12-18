@@ -172,8 +172,25 @@ export function play(g, bridge) {
     }
     if (kind === 'gear' || kind === 'combine') {
       const o = l.items.find((o) => o.k === k && ['cog', 'half'].includes(o.kind));
-      go(o.x, base + 5.3);
-      if (available(g, o)) hit(o.kind);
+      if (id === 4) {
+        go(-12, 28.4);
+        go(-12, 36.5);
+        go(-18, 36.5);
+        go(-18, 30, { crouch: true });
+        run(100, { crouch: true });
+        hit('cog', { crouch: true });
+        go(-18, 25, { crouch: true });
+        go(-18, 23.5);
+        hit('climb');
+        for (let n = 0; n < 240 && (s.p.climb || s.p.pull); n++) run(1, { y: 1 });
+        assert(s.p.ground && s.p.y === 0, 'west canal exit');
+        go(-18, 17.2);
+        go(-4, 17.2);
+        go(-4, 25);
+      } else {
+        go(o.x, base + 5.3);
+        if (available(g, o)) hit(o.kind);
+      }
       go(0, base + 5.6);
     }
     if (kind === 'flood' || kind === 'drain') {
@@ -280,7 +297,27 @@ export function play(g, bridge) {
       if (s.p.hp < 68) heal(g, 'small');
       go(0, 64.7);
       go(11, 64.7);
-      pick(4);
+      if (id === 4) {
+        go(21, 64.6);
+        go(21, 55);
+        pick(4);
+        go(19.9, 55);
+        go(19.9, 51);
+        go(21, 51);
+        go(21, 46, { crouch: true });
+        go(22.1, 46);
+        go(22.1, 42);
+        go(21, 42);
+        go(21, 28.4);
+        assert(s.areas.includes('Östlicher Wartungsgang'), 'dry inspection tunnel');
+        go(0, 28.4);
+        go(0, 37.4);
+        go(4, 37.4);
+        run(1, { defend: true });
+        go(4, 47.4, { run: true });
+        go(10, 51);
+        go(10, 64.7);
+      } else pick(4);
       go(0, 64.7);
     }
     if (s.p.hp < 65 && !heal(g, 'big')) heal(g, 'small');

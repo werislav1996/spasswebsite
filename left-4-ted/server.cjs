@@ -23,7 +23,7 @@ function createService({origins = process.env.L4_ORIGINS || ''}={}) {
     if(!r.players.has(r.host)||!r.host?.channel)r.host=connected(r)[0]||r.host;
   }
   function begin(r, carry=null) {
-    r.game=L4.game({level:r.level,mode:r.mode,difficulty:r.difficulty,
+    r.game=L4.game({level:r.level,mode:r.mode,difficulty:r.difficulty,runSeed:r.runSeed,
       humans:connected(r).map(p=>p.hero),carry});
     r.carry=carry; r.serial++;
     for(const p of r.players){p.queue=[];p.controls=controls(r.game.state.heroes[p.hero]);p.last=-1;}
@@ -50,7 +50,7 @@ function createService({origins = process.env.L4_ORIGINS || ''}={}) {
       if(!data.code){
         if(rooms.size>=24)return fail('Der Server ist belegt.');
         let code=roomCode();while(rooms.has(code))code=roomCode();
-        r={code,level:Math.max(0,norm(data.level,11)|0),mode:data.mode==='survival'?'survival':'campaign',
+        r={code,runSeed:randomBytes(4).readUInt32LE(),level:Math.max(0,norm(data.level,11)|0),mode:data.mode==='survival'?'survival':'campaign',
           difficulty:Math.max(0,norm(data.difficulty,3)|0),players:new Set(),serial:0};
         rooms.set(code,r);
       }

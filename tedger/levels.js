@@ -57,6 +57,9 @@
     '^':'crane','/':'turn','=':'bus',':':'signal','?':'door','+':'gate','*':'press',
     '$':'lift','%':'bridge','&':'escalator','[':'forkLeft',']':'forkRight',
     '(':'leftGap',')':'rightGap','_':'junction' };
+  // Die Bänder führen zur Mittelinsel (|) oder zu zwei getrennten Randinseln (@).
+  // Nur die ursprünglichen, durchgehenden Ufer tragen Fischlis und Dosen.
+  const islands = { '|':'middle', '@':'sides' };
   // Die drei Zahlen setzen die Fischlis auf die Rastplätze, danach folgt das Ziel.
   // . Insel, # Eis, < > Rollband, 1–5 Sonderplattformen, ! Richtungswechsel der nächsten Ziffer.
   const courses = [
@@ -65,18 +68,18 @@
     ['Der gelbe Riese',  'b.cF.1L.g',         [-2,-3, 1], 2],
     ['Ente gut',         'fC.d.bl.Uc',        [ 1, 3,-2],-2],
     ['Mittag bei Lara',  'cU.gl.Fb.lC',       [-2, 1,-3], 0],
-    ['Bellevue',         'eR.bc.Mf.v',        [-1, 2,-2], 2],
-    ['Am Limmatquai',    'rB.1L.eC.s',        [ 3,-1,-2],-1],
+    ['Bellevue',         'e|R.bc.Mf.v',       [-1, 2,-2], 2],
+    ['Am Limmatquai',    'rB.1@L.eC.s',       [ 3,-1,-2],-1],
     ['Umleitung',        'mv.Bt.rE.pC',       [ 1,-3, 2], 3],
     ['Langstrasse',      'uS.q.fR.cH',        [-2, 1, 3],-2],
     ['Letztes Tram',     'BrM.ec.Rv.sP',      [-3, 2,-1], 1],
     ['Milchsträssli',    'wA.l.fW.a',         [ 2,-1, 3],-3],
-    ['Heu am Stecken',   'aF.!2l.wA.v',       [-1, 3,-2], 1],
+    ['Heu am Stecken',   'aF.!2l.w|A.v',      [-1, 3,-2], 1],
     ['Kuhverkehr',       'aW.Bf.3!2.wU',      [-2, 2, 1], 2],
     ['Am Mühlbach',      'wL.1a.gW.!4l',      [ 1,-3,-1],-2],
     ['Alpabzug',         'WaF.2L.aWl.uC',     [ 3, 1,-2],-1],
-    ['Aareschlaufe',     'lI.3!1.2L.i',       [ 1,-2, 3],-2],
-    ['Unter Wasser',     'L4.!1i.4!3.d',      [-2, 1,-3], 0],
+    ['Aareschlaufe',     'l@I.3|!1.2L.i',     [ 1,-2, 3],-2],
+    ['Unter Wasser',     'L|4.!1i.4@!3.d',    [-2, 1,-3], 0],
     ['Schöllenenschlucht','!2lI.1!4.3L.2i',   [-3, 3,-1], 2],
     ['Wildwasser',       'I4.2!3L.!1i.4L',    [ 3,-2, 1],-3],
     ['Rheinfall',        '4!1L.I2.!43i.L!4',  [-2, 2,-3], 1],
@@ -85,12 +88,12 @@
     ['Schnellzug',       'rJ.eZ.j<E.zR',      [ 3,-3, 1],-1],
     ['Perronwechsel',    'z>J.eR.Zj.r<E',     [-2,-1, 3], 2],
     ['Letzter Anschluss','jZr.J>e.zR.Ze',     [ 2,-3, 1],-2],
-    ['Einfahrt A1',      'cT.mV.bS.p',        [ 1,-2, 3], 1],
+    ['Einfahrt A1',      'cT.m@V.b|S.p',      [ 1,-2, 3], 1],
     ['Raststätte',       'vU.sP.gB.tMc',      [-3,-1, 2],-1],
     ['Überholspur',      'sMt.Vh.bC.pS',      [ 2,-2, 1], 3],
     ['Pannenstreifen',   'gV.TmP.sU.vH',      [-1, 3,-3], 0],
     ['Gubrist',          'tMs.Bv.hPc.Sm',     [-2, 2,-1],-3],
-    ['Erster Schnee',    'nC.#f.Ln.b',        [-2, 1, 3], 2],
+    ['Erster Schnee',    'n|C.#@f.L|n.b',     [-2, 1, 3], 2],
     ['Eisfeld',          'b#N.xC.!3l.n#F',    [ 3,-2, 1],-1],
     ['Kehre sieben',     'nX.c#B.lI.xN',      [ 2,-3,-1], 3],
     ['Lawinengalerie',   'Xn.bM.#xC.Ns',      [-1, 3,-2],-2],
@@ -115,8 +118,9 @@
       const dir = inverse || symbol !== symbol.toLowerCase() || symbol === '<' ? -1 : 1;
       inverse = false;
       const row = {key, dir, y, safe:key === '.', ice:key === '#', belt:'<>'.includes(key)||key==='escalator'};
+      if (islands[key]) Object.assign(row,{island:islands[key],safe:true});
       rows.push(row);
-      if (fish && row.safe && y && stop < 3) {
+      if (fish && key === '.' && y && stop < 3) {
         items.push({ y, x:fish[stop], kind:'fish' });
         if (stop === 0 || stop === 2) items.push({y, x:-Math.sign(fish[stop])*(stop ? 2 : 1), kind:'power', id:(seed + stop*2)%6});
         stop++;

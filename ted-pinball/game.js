@@ -529,7 +529,7 @@ function tutorial(starting = false, step = 0) {
     ],
     [
       'Bossduell',
-      'Nach allen vier Missionen wartet der Boss. Triff erst zwei Bumper, danach eine Schleuder oder Rampe und zuletzt die wandernde Zielscheibe. Beim Sieg warten fünf Kugeln und der Neonpass.',
+      'Nach allen vier Missionen wartet der Boss. Folge den gelben Leuchten auf dem Tisch. Jeder Boss verlangt drei andere Treffer vor der wandernden Zielscheibe. Beim Sieg warten fünf Kugeln und der Neonpass.',
     ],
     [
       'Gamepad',
@@ -721,8 +721,8 @@ function start() {
   turn = 0;
   p = players[0];
   layout();
-  Showdown.restore();
   serve();
+  Showdown.restore();
   react(t.host, kits[index].start);
   jingle();
   updateHUD();
@@ -1159,7 +1159,7 @@ function hit(b, w, k = 0) {
     w.lit = 0.115;
     impulse += 500;
     score(500, w.x, w.y, t.a);
-    task(0);
+    task(0, w.x === 250 ? null : Number(w.x > 250));
     cabinetAudio?.play('clink', .37 * data.fx, { x: (w.x - 270) / 470, variant: .14 });
     tone(260 + w.x, 0.23, 'triangle', 0.6, 150);
     if (index === 0 || index === 1 || index === 6) {
@@ -1188,7 +1188,7 @@ function hit(b, w, k = 0) {
   } else if (w.kind === 'sling' && w.lit <= 0 && rel < -55) {
     impulse += 310;
     for (let part of walls) if (part.kind === 'sling' && part.side === w.side) part.lit = 0.22;
-    task(2);
+    task(2, w.side);
     score(350, b.x, b.y, '#ff6aaf');
     tone(390, 0.14, 'sawtooth', 0.19, 120);
   } else if (w.kind === 'target' && w.lit <= 0) {
@@ -1204,7 +1204,7 @@ function hit(b, w, k = 0) {
       jingle();
     }
     impulse += 140;
-    task(1);
+    task(1, w.side);
     score(index === 1 ? 750 : 400, b.x, b.y, t.b);
     tone(620, 0.19, 'triangle', 0.47, 930);
   } else if (-rel > 155 && b.click <= 0) {
@@ -1240,8 +1240,10 @@ function score(base, x, y, color) {
       });
     }
 }
-function task(i) {
-  Showdown.advance(i);
+function task(i, side) {
+  // Only real drop targets count towards a boss plate. Ordinary mission
+  // progress also includes gates, traps and table-specific bonus items.
+  if (side !== undefined) Showdown.advance(i, side);
   if (tilted > 0 || p.won || p.tasks[i] >= t.targets[i]) return;
   p.tasks[i]++;
   if (mode === 1 && !data.wins[index]) {
@@ -1300,7 +1302,7 @@ function lock(b, r) {
   b.awarded = false;
   data.ramps++;
   score(2200, b.x, b.y, t.a);
-  if (b.aimed || !p.tasks[3] || r.bonus) task(3);
+  if (p.boss || b.aimed || !p.tasks[3] || r.bonus) task(3, r.side);
   else if (p.tasks[3] < t.targets[3]) announce('RAMPE MIT FLIPPER TREFFEN', 0.8);
   b.aimed = false;
   tone(240, 0.67, 'sine', 0.55, 1020);
@@ -1510,6 +1512,7 @@ function mechanisms(b, dt) {
   const [sx, sy] = kits[index].spinner;
   if (Math.abs(b.x - sx) < 30 && Math.abs(b.y - sy) < 12 && !(b.spinLock > gameTime)) {
     b.spinLock = gameTime + 0.42;
+    Showdown.advance(5);
     spin = Math.min(52, spin + 16 + Math.abs(b.vy) / 60);
     score(550, sx, sy, t.a);
     tone(1240, 0.12, 'sine', 0.25, 470);
@@ -1708,6 +1711,7 @@ function step(dt) {
       if (g.lit <= 0 && Math.abs(b.x - g.x) < 23 && Math.abs(b.y - g.y) < 14) {
         score(900, g.x, g.y, t.b);
         g.lit = 0.68;
+        Showdown.advance(6);
         tone(840, 0.18);
         task(1);
       }

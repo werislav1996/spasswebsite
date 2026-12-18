@@ -1840,7 +1840,7 @@
       {id:'partners',name:'Partnerbüro',icon:'briefcase',cost:120000,desc:'+12 % Geld aus neuen Büroaufträgen und Kundenverträgen.',order:.12}
     ]}
   ];
-  // SUCHANKER: CUSTOMER_STORIES — three chapters per customer, two ways to fulfil each fixed contract.
+  // SUCHANKER: CUSTOMER_STORIES — three chapters per customer, three ways to fulfil each fixed contract.
   const CUSTOMERS = [
     {id:'bakery',name:'Bäckerei Brösel',initials:'BB',icon:'coffee',intro:'Gute Brötchen. Abenteuerliche Rechnungslisten.',unlock:'5 Mitarbeiter',test:s=>totalStaff(s)>=5,
       chapters:['Rechnungsliste ordnen','Monatsabrechnung vorbereiten','Bestellsystem einrichten'],
@@ -1902,9 +1902,59 @@
   function customerSummary(s){const completed=CUSTOMERS.filter(c=>s.customers[c.id]>=3).length,batch=customerBatch(s);
     return {batch,groups:CUSTOMER_BATCH_COUNT,completed,total:CUSTOMERS.length,chapters:CUSTOMERS.reduce((n,c)=>n+(s.customers[c.id]||0),0),finished:batch>=CUSTOMER_BATCH_COUNT,bonuses:customerBonuses(s)};}
   // SUCHANKER: CUSTOMER_REWARD_SCALING — income snapshot at acceptance, bounded group scaling, no event/Focus windfalls.
-  function customerTerms(id,stage){const c=CUSTOMERS.find(c=>c.id===id),t=CUSTOMER_TERMS[stage];if(!c||!t)return null;
+  function legacyCustomerTerms(id,stage){const c=CUSTOMERS.find(c=>c.id===id),t=CUSTOMER_TERMS[stage];if(!c||!t)return null;
     const effort=1+.04*c.batch,rewardFactor=1+.10*c.batch;
     return {tasks:Math.ceil(t.tasks*effort),activeSeconds:t.activeSeconds*effort,teamSeconds:t.teamSeconds*effort,rewardSeconds:t.rewardSeconds*rewardFactor,floor:t.floor*rewardFactor};
+  }
+  // SUCHANKER: CUSTOMER_BRIEFS — tasks, team effort, order of handover, rush staffing and premium.
+  // A brief is keyed by the permanent customer ID. Quotes predating these briefs retain parallel goals.
+  const BRIEFS={
+    bakery:       ['Morgenlieferung',   .75,1.10,'tasks', 5, 45, 70],
+    pixel:        ['Kundenfreigabe',  1.25, .65,'team',  2, 30, 50],
+    factory:      ['Serienprüfung',    .85,1.35,'both',  4, 60, 95],
+    florist:      ['Frischegarantie',  .90, .90,'both',  3, 40, 55],
+    bicycle:      ['Probefahrt',      1.15, .80,'team',  2, 35, 65],
+    cafe:         ['Schichtwechsel',   .65,1.25,'tasks', 6, 50, 85],
+    bookshop:     ['Vormerkliste',    1.05, .80,'tasks', 2, 25, 35],
+    studio:       ['Abhörtermin',     1.30, .60,'team',  4, 55, 75],
+    garden:       ['Kolonnenplan',     .70,1.40,'both',  8, 65,105],
+    hotel:        ['Check-in',         .95,1.05,'both',  5, 45, 65],
+    tailor:       ['Masskontrolle',   1.40, .65,'tasks', 2, 25, 40],
+    logistics:    ['Tourenabgleich',   .60,1.35,'team', 10, 60,110],
+    museum:       ['Leihschein',      1.25, .85,'tasks', 3, 25, 45],
+    animation:    ['Rohschnitt',      1.20,1.00,'team',  7, 50, 85],
+    cleaning:     ['Schlüsselplan',    .75,1.20,'both',  6, 55, 90],
+    market:       ['Standabnahme',    1.10, .90,'team',  8, 45, 70],
+    architecture: ['Baugesuch',       1.35, .75,'tasks', 5, 35, 55],
+    events:       ['Generalprobe',     .80,1.30,'both', 12, 70,120],
+    travel:       ['Buchungsfenster',  .90,1.15,'tasks', 6, 40, 75],
+    editorial:    ['Redaktionsschluss',1.45,.60,'team',  3, 30, 45],
+    repair:       ['Funktionstest',    .85,1.15,'both',  5, 55, 85],
+    cowork:       ['Raumübergabe',     .80, .95,'both',  4, 35, 50],
+    design:       ['Korrekturabzug',  1.20, .75,'team',  6, 40, 60],
+    training:     ['Kursunterlagen',  1.05,1.10,'tasks', 8, 50, 90],
+    solar:        ['Dachinspektion',   .70,1.25,'team',  9, 60,100],
+    software:     ['Fehlersuche',     1.50, .55,'both',  7, 45, 65],
+    distribution: ['Nachtschicht',     .55,1.50,'tasks',14, 75,130],
+    fair:         ['Hallenöffnung',   1.10,1.20,'both', 10, 65,110],
+    research:     ['Gegenprobe',      1.35, .85,'team',  6, 35, 60],
+    network:      ['Partnerabgleich', 1.15,1.15,'tasks',15, 70,125]
+  };
+  function customerTerms(id,stage){
+    const t=legacyCustomerTerms(id,stage);if(!t)return null;
+    const [brief,tasks,team,sequence,minCrew,share,premium]=BRIEFS[id];
+    return {...t,brief,sequence,minCrew,share,premium,
+      tasks:Math.ceil(t.tasks*tasks),activeSeconds:t.activeSeconds*team,
+      teamSeconds:t.teamSeconds*(team*.75+tasks*.25),
+      rushSeconds:Math.ceil(t.teamSeconds*team*.45)};
+  }
+  function customerSequence(q){
+    return q?.mode==='active'&&q.terms===2?customerTerms(q.id,q.stage).sequence:'both';
+  }
+  function rushCrew(s,q=s.clientOrder){
+    if(q?.mode!=='rush'||s.intermission||q.passiveDone>=q.passiveTarget)return 0;
+    const {minCrew,share}=customerTerms(q.id,q.stage),people=totalStaff(s);
+    return people<minCrew?0:Math.max(minCrew,Math.ceil(people*share/100));
   }
   // SUCHANKER: CAREER_CHALLENGES — optional, selected only before a run; cosmetic rewards only.
   const CHALLENGES=[
@@ -2000,7 +2050,10 @@
     const tempGlobal=reserve+onboarding+(s.buffs.printer>0?.15:0);
     const tempStaff=(has(s,'p4')?Math.min(.2,s.deepTimers.length*.01):0)
       +(has(s,'p5')&&s.focus>=80?.1:0)+(s.buffs.server>0?.5:0);
-    const passive=stable*(1+tempGlobal+tempStaff);
+    // Capacity is derived, never subtracted from hires. No double release on claim, cancellation or reload.
+    // Leave salary, manual tasks, offline income and the stable price base untouched.
+    const crew=rushCrew(s),busyShare=crew?crew/totalStaff(s):0;
+    const passive=(crew?salary+(stable-salary)*(1-busyShare):stable)*(1+tempGlobal+tempStaff);
     const activePool=1+office.active+achievementBonus(s,'active')+(has(s,'p1')?.25:0)
       +(has(s,'p5')&&s.focus>=80?.25:0)+(s.buffs.coffee>0?.5:0)+(has(s,'p19')?.6:0)+pk(s,'mastery')*.25;
     const base=RANKS[rankIndex(s)].task*(1+office.base+pk(s,'routine')*.15)*global;
@@ -2019,7 +2072,8 @@
     else if(type==='event')s.stats.eventCash+=amount;
     else if(type==='order'){s.stats.orderCash+=amount;}
     else {s.stats.passive+=amount;if(type==='offline')s.stats.offlineCash+=amount;}
-    if(type==='passive'&&s.clientOrder)s.clientOrder.passiveDone=Math.min(s.clientOrder.passiveTarget,s.clientOrder.passiveDone+amount);
+    if(type==='passive'&&s.clientOrder&&s.clientOrder.mode!=='rush'&&
+       (customerSequence(s.clientOrder)!=='tasks'||s.clientOrder.tasksDone>=s.clientOrder.tasksTarget))s.clientOrder.passiveDone=Math.min(s.clientOrder.passiveTarget,s.clientOrder.passiveDone+amount);
     if(type==='passive'&&s.order)s.order.passiveDone=Math.min(s.order.passiveTarget,s.order.passiveDone+amount);
     return amount;
   }
@@ -2033,7 +2087,7 @@
       else if(random(s)<chance){amount*=3;critical=true;if(has(s,'p13'))s.focus=Math.min(100,s.focus+10);}
     }
     if(has(s,'p4')){s.deepTimers.push(has(s,'p12')?8:5);if(s.deepTimers.length>20)s.deepTimers.shift();}
-    s.stats.tasks++;s.runTasks++;if(s.clientOrder)s.clientOrder.tasksDone=Math.min(s.clientOrder.tasksTarget,s.clientOrder.tasksDone+(has(s,'p15')?2:1));if(s.order)s.order.tasksDone=Math.min(s.order.tasksTarget,s.order.tasksDone+(has(s,'p15')?2:1));if(has(s,'p6')){s.hyperCount++;const every=has(s,'p18')?20:25;if(s.hyperCount>=every){s.hyperCount-=every;amount+=p.stable*(has(s,'p18')?8:5);}}
+    s.stats.tasks++;s.runTasks++;if(s.clientOrder&&(customerSequence(s.clientOrder)!=='team'||s.clientOrder.passiveDone>=s.clientOrder.passiveTarget))s.clientOrder.tasksDone=Math.min(s.clientOrder.tasksTarget,s.clientOrder.tasksDone+(has(s,'p15')?2:1));if(s.order)s.order.tasksDone=Math.min(s.order.tasksTarget,s.order.tasksDone+(has(s,'p15')?2:1));if(has(s,'p6')){s.hyperCount++;const every=has(s,'p18')?20:25;if(s.hyperCount>=every){s.hyperCount-=every;amount+=p.stable*(has(s,'p18')?8:5);}}
     credit(s,amount,'active',true);return {ok:true,amount,critical};
   }
   function staffDiscount(s) { return Math.min(.65,(has(s,'m2')?.05:0)+(has(s,'f14')?.05:0)+pk(s,'recruit')*.02+s.depts.hr*.02+(personalActive(s,'negotiation')?.3:0)); }
@@ -2248,7 +2302,14 @@
     if(!Number.isFinite(dt)||dt<=0||s.intermission)return {promoted:false,completed:false};
     // Browser passes <=0.25 s; simulation passes <=1 s. Long absences use applyOffline.
     dt=Math.min(dt,1);const oldRank=rankIndex(s),p=production(s);
-    credit(s,p.passive*dt,'passive',true);s.stats.maxRate=Math.max(s.stats.maxRate,p.passive);
+    let income=p.passive*dt;
+    if(rushCrew(s)){
+      const q=s.clientOrder,left=q.passiveTarget-q.passiveDone;
+      q.passiveDone=Math.min(q.passiveTarget,q.passiveDone+dt);
+      // End the reservation at the exact delivery time, including a fractional last tick.
+      if(dt>left)income=p.passive*left+production(s).passive*(dt-left);
+    }
+    credit(s,income,'passive',true);s.stats.maxRate=Math.max(s.stats.maxRate,p.passive);
     s.runSeconds+=dt;s.playSeconds+=dt;s.sinceTask+=dt;s.taskCooldown=Math.max(0,s.taskCooldown-dt);s.deptCooldown=Math.max(0,s.deptCooldown-dt);s.specCooldown=Math.max(0,s.specCooldown-dt);s.orderCooldown=Math.max(0,s.orderCooldown-dt);
     const decayTime=Math.min(dt,Math.max(0,s.sinceTask-CONFIG.focusGrace-p.office.focusGrace));
     if(!personalActive(s,'focus'))s.focus=Math.max(0,s.focus-decayTime*CONFIG.focusDecay*(has(s,'p2')?.7:1)*(has(s,'p14')?.6:1));
@@ -2383,13 +2444,17 @@
   function buyEmployerProject(s,id=s.employer){if(!spend(s,employerProjectCost(s,id)))return false;s.employerProjects[id]=true;if(id===s.employer)s.employerProject=true;return true;}
 
   // SUCHANKER: CUSTOMER_CONTRACTS — terms frozen at acceptance; customer progress is separate from standard order counts.
-  function customerReason(s,id){const c=CUSTOMERS.find(x=>x.id===id);if(!c)return 'Unbekannter Kunde';if(s.intermission)return 'Neuen Job starten';if(s.customers[id]>=3)return 'Alle Kapitel in diesem Gesamtrun abgeschlossen';if(c.batch!==customerBatch(s))return 'Zuerst alle drei Kunden der vorherigen Gruppe abschließen';if(s.clientOrder)return 'Zuerst den laufenden Kundenvertrag abschließen oder abbrechen';if(!c.test(s))return 'Benötigt: '+c.unlock;return '';}
-  function customerQuote(s,id,mode){const c=CUSTOMERS.find(x=>x.id===id),stage=s.customers[id]||0;if(!c||stage>=3||!['active','team'].includes(mode))return null;
+  function customerReason(s,id,mode){const c=CUSTOMERS.find(x=>x.id===id);if(!c)return 'Unbekannter Kunde';if(s.intermission)return 'Neuen Job starten';if(s.customers[id]>=3)return 'Alle Kapitel in diesem Gesamtrun abgeschlossen';if(c.batch!==customerBatch(s))return 'Zuerst alle drei Kunden der vorherigen Gruppe abschließen';if(s.clientOrder)return 'Zuerst den laufenden Kundenvertrag abschließen oder abbrechen';if(!c.test(s))return 'Benötigt: '+c.unlock;
+    if(mode==='rush'&&totalStaff(s)<customerTerms(id,s.customers[id]).minCrew)return 'Mindestens '+customerTerms(id,s.customers[id]).minCrew+' Personen nötig';
+    return '';}
+  function customerQuote(s,id,mode){const c=CUSTOMERS.find(x=>x.id===id),stage=s.customers[id]||0;if(!c||stage>=3||!['active','team','rush'].includes(mode))return null;
     const t=customerTerms(id,stage),auto=automationEffects(s),stable=production(s).stable,taskFactor=(employerActive(s,'agency')?.85:1)*(s.projectBranches.helpdesk==='hotline'?.9:1)*(has(s,'p11')?.8:1)*auto.taskFactor,teamFactor=(has(s,'m12')?.8:1)*auto.teamFactor;
-    return {id,stage,mode,tasksTarget:mode==='active'?Math.ceil(t.tasks*taskFactor):0,passiveTarget:stable*(mode==='active'?t.activeSeconds:t.teamSeconds)*teamFactor,
-      tasksDone:0,passiveDone:0,reward:Math.max(t.floor,production(s,true).stable*t.rewardSeconds)*(1+officeEffects(s).order+auto.rewardBonus)*auto.rewardMult*tedFactor(s),taskFactor,teamFactor};}
-  function acceptCustomer(s,id,mode){if(customerReason(s,id))return false;const q=customerQuote(s,id,mode);if(!q)return false;s.clientOrder=q;return true;}
-  function customerReady(s){return !!s.clientOrder&&s.clientOrder.tasksDone>=s.clientOrder.tasksTarget&&s.clientOrder.passiveDone+1e-7>=s.clientOrder.passiveTarget;}
+    const reward=Math.max(t.floor,production(s,true).stable*t.rewardSeconds)*(1+officeEffects(s).order+auto.rewardBonus)*auto.rewardMult*tedFactor(s);
+    return {id,stage,mode,terms:2,tasksTarget:mode==='active'?Math.ceil(t.tasks*taskFactor):0,
+      passiveTarget:mode==='rush'?Math.ceil(t.rushSeconds*teamFactor):stable*(mode==='active'?t.activeSeconds:t.teamSeconds)*teamFactor,
+      tasksDone:0,passiveDone:0,reward:mode==='rush'?reward*(1+t.premium/100):reward,taskFactor,teamFactor};}
+  function acceptCustomer(s,id,mode){if(customerReason(s,id,mode))return false;const q=customerQuote(s,id,mode);if(!q)return false;s.clientOrder=q;return true;}
+  function customerReady(s){return !!s.clientOrder&&s.clientOrder.tasksDone>=s.clientOrder.tasksTarget&&s.clientOrder.passiveDone+(s.clientOrder.mode==='rush'?0:1e-7)>=s.clientOrder.passiveTarget;}
   function claimCustomer(s){if(s.intermission||!customerReady(s))return 0;const q=s.clientOrder;s.clientOrder=null;const paid=credit(s,q.reward,'order',true);s.personal.manualCustomers++;s.customers[q.id]=q.stage+1;s.customerArchive[q.id]=Math.max(s.customerArchive[q.id],q.stage+1);return paid;}
   function cancelCustomer(s){if(s.intermission||!s.clientOrder)return false;s.clientOrder=null;return true;}
   // SUCHANKER: OPTIONAL_CHALLENGES
@@ -2423,10 +2488,14 @@
     for(const key of ['customers','customerArchive']){const source=obj(raw[key]??{},key);for(const c of CUSTOMERS)s[key][c.id]=num(source[c.id]??0,key+'.'+c.id,3,true);}
     for(const c of CUSTOMERS)if(s.customerArchive[c.id]<s.customers[c.id]||(s.customers[c.id]&&((raw.version<11&&!c.test(s))||c.batch>customerBatch(s))))throw new Error('Ungültiger Kundenfortschritt.');
     if(raw.clientOrder){const q=obj(raw.clientOrder,'Kundenvertrag'),c=CUSTOMERS.find(x=>x.id===q.id);if(!c||(raw.version<11&&!c.test(s))||c.batch!==customerBatch(s))throw new Error('Kunde ist noch gesperrt.');
-      const stage=num(q.stage,'Kundenkapitel',2,true),mode=choose(q.mode,['active','team'],'Vertragsmodus');if(stage!==s.customers[q.id])throw new Error('Kundenkapitel passt nicht zum Auftrag.');
-      const v={id:q.id,stage,mode};for(const k of ['tasksTarget','tasksDone','passiveTarget','passiveDone','reward'])v[k]=num(q[k],'Kundenvertrag.'+k,CONFIG.maxMoney,k.startsWith('tasks'));
-      v.taskFactor=num(q.taskFactor,'Kunden-Aufgabenfaktor',1);v.teamFactor=num(q.teamFactor,'Kunden-Teamfaktor',1);const factors=[1,.85,.9,.765,.8,.68,.72,.612];
-      if(!factorAllowed(v.taskFactor,[.85,.9,.8,.85,.85,.9,.9,.9])||!factorAllowed(v.teamFactor,[.8,.85,.9,.5,.85,.9,.9,.9])||v.tasksTarget!==(mode==='active'?Math.ceil(customerTerms(q.id,stage).tasks*v.taskFactor):0)||v.tasksDone>v.tasksTarget||v.passiveDone>v.passiveTarget+1e-6||v.passiveTarget<=0||v.reward<=0)throw new Error('Ungültige Kundenvertragsbedingungen.');s.clientOrder=v;
+      const stage=num(q.stage,'Kundenkapitel',2,true),mode=choose(q.mode,['active','team','rush'],'Vertragsmodus');if(stage!==s.customers[q.id])throw new Error('Kundenkapitel passt nicht zum Auftrag.');
+      const v={id:q.id,stage,mode};
+      if(q.terms!==undefined)v.terms=choose(q.terms,[2],'Kundenkonditionen');
+      const terms=v.terms===2?customerTerms(q.id,stage):legacyCustomerTerms(q.id,stage);
+      for(const k of ['tasksTarget','tasksDone','passiveTarget','passiveDone','reward'])v[k]=num(q[k],'Kundenvertrag.'+k,CONFIG.maxMoney,k.startsWith('tasks'));
+      v.taskFactor=num(q.taskFactor,'Kunden-Aufgabenfaktor',1);v.teamFactor=num(q.teamFactor,'Kunden-Teamfaktor',1);if(mode==='rush'&&(v.terms!==2||v.passiveTarget!==Math.ceil(terms.rushSeconds*v.teamFactor)))throw new Error('Ungültige Eilauftragsdauer.');
+      if(mode==='active'&&((terms.sequence==='tasks'&&v.tasksDone<v.tasksTarget&&v.passiveDone>0)||(terms.sequence==='team'&&v.passiveDone<v.passiveTarget&&v.tasksDone>0)))throw new Error('Ungültige Reihenfolge im Kundenvertrag.');
+      if(!factorAllowed(v.taskFactor,[.85,.9,.8,.85,.85,.9,.9,.9])||!factorAllowed(v.teamFactor,[.8,.85,.9,.5,.85,.9,.9,.9])||v.tasksTarget!==(mode==='active'?Math.ceil(terms.tasks*v.taskFactor):0)||v.tasksDone>v.tasksTarget||v.passiveDone>v.passiveTarget+1e-6||v.passiveTarget<=0||v.reward<=0)throw new Error('Ungültige Kundenvertragsbedingungen.');s.clientOrder=v;
     }
     s.nextChallenge=choose(raw.nextChallenge??'none',['none',...CHALLENGES.map(c=>c.id)],'Herausforderung');
     if(!Array.isArray(raw.challengeWins??[]))throw new Error('Ungültige Herausforderungserfolge.');s.challengeWins=[...new Set((raw.challengeWins??[]).map(id=>choose(id,[...CHALLENGES.map(c=>c.id),...EMPLOYERS.filter(e=>e.id!=='classic').map(e=>'employer-'+e.id),'ted'],'Herausforderungserfolg')))];
@@ -2698,7 +2767,7 @@
     if(s.intermission&&(s.runEarned!==0||s.processLevel!==0||totalStaff(s)!==0||s.order||s.runOrders||s.runTasks||Object.keys(s.toolSpecs).length||Object.keys(s.teamSpecs).length||PROJECTS.some(p=>s.projects[p.id])||UPGRADES.some(u=>s.upgrades[u.id])||skillSpent(s)>0||DEPTS.some(d=>s.depts[d.id])))throw new Error('Ungültiger Zustand zwischen Jobs.');
     if(!Number.isFinite(production(s).stable))throw new Error('Ungültige Produktionswerte.');unlockStyles(s);return s;
   }
-  return {TED_RATE,tedUnlocked,tedFactor,selectTed,activeEmployers,employerActive,allChallenges,archiveStories,releaseState,releaseSettings,TUTORIAL_STEPS,CONTEXT_HINTS,FINAL_PHASES,guideCurrent,acknowledgeGuide,replayGuide,campaignStories,campaignStatus,startFinalPhase,finishFinalPhase,validateCampaignIntegrity,TRAINING_TRACKS,trainingPoints,milestonePoints,learningMax,departmentPower,focusMultiplier,skillList,skillPurchaseTier,perkList,perkPurchaseTier,PERSONAL_CONFIG,PERSONAL_ABILITIES,personalActive,manualCompletions,personalCompletions,personalPending,personalGain,careerPreview,careerResetQuote,confirmCareerReset,personalSpent,personalReason,buyPersonal,togglePersonal,personalPrestige,manualOrderEligible,automationEffects,customerBonusPower,cpPersonalMultiplier,EMPLOYERS,EMPLOYER_PROJECTS,PROJECT_BRANCHES,CUSTOMERS,CUSTOMER_TERMS,CUSTOMER_BATCH_SIZE,CUSTOMER_BATCH_COUNT,CUSTOMER_FILTERS,customerBatch,customerRoster,customerBonuses,customerSummary,customerTerms,CHALLENGES,OFFICE_STYLES,organizationState,officeLevels,organizationEffects,teamSpecPower,staffLimit,assistantAccess,plannerCapacity,canPinGoal,goalInfo,addGoal,removeGoal,moveGoal,setAssistant,actOnGoal,tickAssistant,branchCost,chooseProjectBranch,employerProjectCost,buyEmployerProject,selectEmployer,customerReason,customerQuote,acceptCustomer,customerReady,claimCustomer,cancelCustomer,selectChallenge,abandonChallenge,checkChallenge,challengeProgress,unlockStyles,setAppearance,CONFIG,PROCESS,LEARNING_MILESTONES,learningPoints,totalSkillPoints,orderSkillReason,STAFF,RANKS,MILESTONES,UPGRADES,UPGRADE_CATEGORIES,UPGRADE_WEIGHTS,TOOL_SPECS,TEAM_SPECS,TEAM_ROLE_SPECS,teamSpecOffers,teamSpecDef,OFFICE_ORDERS,PROJECTS,PROJECT_CATEGORIES,PROJECT_FILTERS,SKILLS,PERKS,DEPTS,EVENTS,ACHIEVEMENTS,
+  return {TED_RATE,tedUnlocked,tedFactor,selectTed,activeEmployers,employerActive,allChallenges,archiveStories,releaseState,releaseSettings,TUTORIAL_STEPS,CONTEXT_HINTS,FINAL_PHASES,guideCurrent,acknowledgeGuide,replayGuide,campaignStories,campaignStatus,startFinalPhase,finishFinalPhase,validateCampaignIntegrity,TRAINING_TRACKS,trainingPoints,milestonePoints,learningMax,departmentPower,focusMultiplier,skillList,skillPurchaseTier,perkList,perkPurchaseTier,PERSONAL_CONFIG,PERSONAL_ABILITIES,personalActive,manualCompletions,personalCompletions,personalPending,personalGain,careerPreview,careerResetQuote,confirmCareerReset,personalSpent,personalReason,buyPersonal,togglePersonal,personalPrestige,manualOrderEligible,automationEffects,customerBonusPower,cpPersonalMultiplier,EMPLOYERS,EMPLOYER_PROJECTS,PROJECT_BRANCHES,CUSTOMERS,CUSTOMER_TERMS,CUSTOMER_BATCH_SIZE,CUSTOMER_BATCH_COUNT,CUSTOMER_FILTERS,customerBatch,customerRoster,customerBonuses,customerSummary,customerTerms,customerSequence,rushCrew,CHALLENGES,OFFICE_STYLES,organizationState,officeLevels,organizationEffects,teamSpecPower,staffLimit,assistantAccess,plannerCapacity,canPinGoal,goalInfo,addGoal,removeGoal,moveGoal,setAssistant,actOnGoal,tickAssistant,branchCost,chooseProjectBranch,employerProjectCost,buyEmployerProject,selectEmployer,customerReason,customerQuote,acceptCustomer,customerReady,claimCustomer,cancelCustomer,selectChallenge,abandonChallenge,checkChallenge,challengeProgress,unlockStyles,setAppearance,CONFIG,PROCESS,LEARNING_MILESTONES,learningPoints,totalSkillPoints,orderSkillReason,STAFF,RANKS,MILESTONES,UPGRADES,UPGRADE_CATEGORIES,UPGRADE_WEIGHTS,TOOL_SPECS,TEAM_SPECS,TEAM_ROLE_SPECS,teamSpecOffers,teamSpecDef,OFFICE_ORDERS,PROJECTS,PROJECT_CATEGORIES,PROJECT_FILTERS,SKILLS,PERKS,DEPTS,EVENTS,ACHIEVEMENTS,
     STAFF_MAP,UPGRADE_MAP,SKILL_MAP,PERK_MAP,DEPT_MAP,freshState,random,clamp,has,pk,focused,totalStaff,rankIndex,skillPoints,skillSpent,
     milestoneMultiplier,nextMilestone,officeEffects,production,credit,work,tick,staffCost,staffDiscount,buyCount,visibleStaff,buyStaff,
     staffBaseRate,upgradeEffects,upgradeCost,visibleUpgrade,buyUpgrade,teamSpecDescription,specChoices,specCost,chooseSpec,orderUnlocked,orderQuote,acceptOrder,orderReady,claimOrder,cancelOrder,completedProjects,projectChecks,projectReason,projectPrice,projectEffects,projectReady,filteredProjects,projectCost,buyProject,processCost,buyProcess,skillReason,buySkill,respecCost,respecSkills,deptCost,buyDept,toggleDept,
@@ -3009,7 +3078,7 @@
     $('global-economy').classList.toggle('is-paused',paused);
     for(const [id,value,display,note] of [
       ['cash-value',state.cash,F.money(state.cash,{mode:state.settings.numberMode,kind:'balance'}),'Dein verfügbares Guthaben.'],
-      ['rate-value',paused?0:production.passive,paused?'Pausiert':rateMoney(production.passive),reason||'Laufendes Einkommen pro Sekunde.'],
+      ['rate-value',paused?0:production.passive,paused?'Pausiert':rateMoney(production.passive),reason||(E.rushCrew(state)?E.rushCrew(state)+' Personen arbeiten im Eildienst.':'Laufendes Einkommen pro Sekunde.')],
       ['task-value',paused?0:production.task,paused?'Pausiert':rateMoney(production.task),reason||'Focus-Multiplikator ×'+decimals(E.focusMultiplier(state),2)+'.']
     ]){
       const el=$(id),exact=fullMoney(value,id==='cash-value'?2:3);
@@ -3254,12 +3323,53 @@
       <div class="assistant-feature"><label for="assistant-repeat"><strong>${icon(access.repeat?'check':'lock')} Auftragsroutine</strong></label><p>${access.repeat?'Wiederholt genau deinen gewählten Büroauftrag. Kein automatischer Wechsel und keine Kundenverträge.':'Ab „Digitale Ablage“, 5 Büroaufträgen, Automationsplatz oder „Persönliche Büroassistenz“. Beim IT-Arbeitgeber auch ab 6 Büro-Ausbaustufen.'}</p><select class="org-input" id="assistant-repeat" ${!access.repeat?'disabled':''}><option value="none">Keine Wiederholung</option>${E.OFFICE_ORDERS.map(o=>`<option value="${o.id}" ${a.repeat===o.id?'selected':''} ${E.orderSkillReason(state,o.id)?'disabled':''}>${o.name}${E.orderSkillReason(state,o.id)?' (Skill benötigt)':''}</option>`).join('')}</select></div>
       <div class="assistant-feature"><strong>${icon(access.process?'server':'lock')} Aufgabenroutine</strong><p>${access.process?'Erledigt '+decimals(E.automationEffects(state).taskRate,1)+' Aufgaben-Schritte/s im laufenden normalen Büroauftrag. Keine Kundenkapitel, kein Geld und kein Focus. Jeder abgeschlossene Auftrag zählt für PP – auch bei automatischer Abholung.':'Benötigt „Aufgabenroutine“ im neuen Automation-Skillast. Bleibt nach dem Freischalten zunächst ausgeschaltet.'}</p><button class="button secondary compact" data-action="assistant-toggle" data-id="process" aria-pressed="${a.process}" ${access.process?'':'disabled'}>${a.process?'Aufgabenarbeit ausschalten':'Aufgabenarbeit einschalten'}</button></div><p class="assistant-timing">Prüftakt: <strong>${decimals(E.automationEffects(state).interval,2)} s</strong> · Keine Offline-Arbeit · Keine Einkäufe</p><p class="assistant-footnote">Kein automatischer Einkauf. Die Assistenz bearbeitet ausschließlich Standard-Büroaufträge im sichtbaren Spiel. Nach beiden Neustartwegen startet sie ausgeschaltet.</p><details class="assistant-log"><summary>Letzte Auftragsaktionen (${a.log.length})</summary>${a.log.map(x=>`<p><time>${clock(x.at)}</time> ${escapeHTML(x.message)}</p>`).join('')||'<p>Noch nichts automatisch ausgeführt.</p>'}</details></aside></div>`;}
   // SUCHANKER: CUSTOMER_BATCH_UI — exactly three current clients, completed clients and stories remain accessible.
+  function customerTarget(q){
+    const terms=E.customerTerms(q.id,q.stage);
+    if(q.mode==='rush'){
+      const crew=E.rushCrew(state,q);
+      return `+${terms.premium} % · ${duration(q.passiveTarget)} online · ${terms.share} % des Teams, mind. ${terms.minCrew} Personen`+
+        (crew?` (jetzt ${crew} von ${E.totalStaff(state)})`:' · zu wenig Personal');
+    }
+    const team=money(q.passiveTarget)+' Teamziel',tasks=q.tasksTarget+' Aufgaben';
+    if(q.mode==='team')return 'Ohne Klicks · '+team;
+    return {tasks:tasks+' → dann '+team,team:team+' → dann '+tasks,both:tasks+' + '+team+' parallel'}[E.customerSequence(q)];
+  }
+  function contractStatus(q){
+    if(q.mode==='rush'){
+      const crew=E.rushCrew(state);
+      if(E.customerReady(state))return 'Geliefert. Das ganze Team arbeitet wieder im Büro.';
+      return crew?`${crew} von ${E.totalStaff(state)} Personen im Eildienst. Ihr Anteil am laufenden Teameinkommen entfällt bis zur Lieferung.`:
+        'Eildienst pausiert. Stelle mindestens '+E.customerTerms(q.id,q.stage).minCrew+' Personen ein oder brich kostenlos ab.';
+    }
+    if(E.customerSequence(q)==='tasks')return q.tasksDone<q.tasksTarget?'Zuerst eigene Aufgaben erledigen. Erst dann zählt das Teameinkommen.':'Freigabe erteilt. Jetzt zählt das Teameinkommen.';
+    if(E.customerSequence(q)==='team')return q.passiveDone<q.passiveTarget?'Zuerst das Teamziel erreichen. Erst dann zählen eigene Aufgaben.':'Vorarbeit erledigt. Jetzt zählen eigene Aufgaben.';
+    return '';
+  }
+  function customerOffer(c,mode){
+    const q=E.customerQuote(state,c.id,mode),rush=mode==='rush',active=mode==='active';
+    const reason=E.customerReason(state,c.id,mode);
+    return `<div class="customer-mode" data-customer-quote="${c.id}" data-mode="${mode}">
+      <span>${active?'Selbst mitarbeiten':rush?'Eilauftrag':'Dem Team überlassen'}</span>
+      <small data-quote-target>${customerTarget(q)}</small>
+      <button class="button compact ${active?'secondary':''}" data-action="${rush?'rush-review':'customer-accept'}" data-id="${c.id}" data-mode="${mode}" ${reason?'disabled':''}>${active?'Annehmen':rush?'Eilauftrag prüfen':'Delegieren'} · <span data-quote-reward>+${money(q.reward)}</span></button></div>`;
+  }
+  function reviewRush(id){
+    if(E.customerReason(state,id,'rush'))return;
+    const q=E.customerQuote(state,id,'rush'),base=E.customerQuote(state,id,'team');
+    const crew=E.rushCrew(state,q),count=E.totalStaff(state),p=E.production(state);
+    const loss=p.passive-E.production({...state,clientOrder:q}).passive;
+    modal('Eilauftrag prüfen',escapeHTML(E.CUSTOMERS.find(c=>c.id===id).name),
+      `<div class="modal-metric"><strong>+${money(q.reward)}</strong><small>${money(q.reward-base.reward)} mehr als bei regulärer Abgabe.</small></div>
+       <p>${customerTarget(q)}. Während dieser Zeit fehlen dem Büro derzeit rund <b>${money(loss)} pro Sekunde</b> (insgesamt etwa ${money(loss*q.passiveTarget)}). Das Grundgehalt bleibt.</p>
+       <p>${crew===count?'Das ganze Team ist damit ausgelastet. ':''}Die Zahl der reservierten Personen passt sich der Teamgrösse an. Offline ruht der Eildienst. Bei Lieferung oder Abbruch wird das Team sofort frei.</p>
+       <div class="modal-actions"><button class="button" data-action="close-modal">Ablehnen</button><button class="button primary" data-action="customer-accept" data-id="${id}" data-mode="rush">Eilauftrag annehmen</button></div>`);
+  }
   function renderCustomerCard(c){const stage=state.customers[c.id],archived=state.customerArchive[c.id],done=stage>=3,current=c.batch===E.customerBatch(state),reason=E.customerReason(state,c.id);
     const canShowQuotes=current&&!done&&state.settings.customerFilter!=='archive';
     return `<article class="org-card customer-card ${done?'customer-completed':''}" id="customer-${c.id}" data-customer-id="${c.id}"><div class="org-card-head"><div class="role-avatar">${escapeHTML(c.initials)}</div><div><span class="eyebrow">GRUPPE ${c.batch+1} · ${done?'STAMMKUNDE':`KAPITEL ${stage+1} VON 3`}</span><h3>${escapeHTML(c.name)}</h3></div></div><p>${escapeHTML(c.intro)}</p>
       <div class="chapter-dots">${c.chapters.map((ch,i)=>`<span class="${i<stage?'done':i===stage&&current?'current':''}" title="${escapeHTML(ch)}">${i<stage?'✓':i+1}</span>`).join('')}</div><h4>${done?'Zusammenarbeit abgeschlossen':escapeHTML(c.chapters[stage])}</h4>
       <p class="org-benefit">${E.customerBonusPower(state)===1?escapeHTML(c.bonusText.replace('Nach Kapitel 3: ',done?'Aktiv: ':'Nach Kapitel 3: ')):(done?'Aktiv: ':'Nach Kapitel 3: ')+effectText(Object.fromEntries(Object.entries(c.bonus).map(([key,value])=>[key,value*E.customerBonusPower(state)])))+' · Stärke ×'+decimals(E.customerBonusPower(state),2)}</p>
-      ${canShowQuotes?['active','team'].map(mode=>{const quote=E.customerQuote(state,c.id,mode);return `<div class="customer-mode" data-customer-quote="${c.id}" data-mode="${mode}"><span>${mode==='active'?'Selbst mitarbeiten':'Dem Team überlassen'}</span><small data-quote-target>${mode==='active'?quote.tasksTarget+' Aufgaben + ':'Keine Klickpflicht · '}${money(quote.passiveTarget)} Teamziel</small><button class="button compact ${mode==='active'?'secondary':''}" data-action="customer-accept" data-id="${c.id}" data-mode="${mode}" ${reason?'disabled':''}>${mode==='active'?'Annehmen':'Delegieren'} · <span data-quote-reward>+${money(quote.reward)}</span></button></div>`;}).join('')+`<p class="customer-reason">${escapeHTML(reason||'Auszahlung wächst mit deinem stabilen Einkommen. Beim Annehmen wird sie fest vereinbart.')}</p>`:done?'<strong class="org-benefit">Bonus bleibt aktiv – auch in allen folgenden Gruppen.</strong>':'<p class="customer-reason">Die Geschichte ist archiviert. Den Bonus verdienst du erneut, sobald diese Gruppe im Job erreicht ist.</p>'}
+      ${canShowQuotes?`<p><b>${escapeHTML(E.customerTerms(c.id,stage).brief)}</b></p>`+['active','team','rush'].map(mode=>customerOffer(c,mode)).join('')+`<p class="customer-reason">${escapeHTML(reason||'Auszahlung wächst mit deinem stabilen Einkommen. Beim Annehmen wird sie fest vereinbart.')}</p>`:done?'<strong class="org-benefit">Bonus bleibt aktiv – auch in allen folgenden Gruppen.</strong>':'<p class="customer-reason">Die Geschichte ist archiviert. Den Bonus verdienst du erneut, sobald diese Gruppe im Job erreicht ist.</p>'}
       <details class="customer-archive"><summary>Kundenakte · ${archived} / 3 entdeckt</summary>${c.chapters.map((ch,i)=>`<div class="archive-chapter"><b>${i+1}. ${escapeHTML(ch)}</b><p>${archived>i?escapeHTML(c.stories[i]):'Noch nicht entdeckt.'}</p></div>`).join('')}</details></article>`;
   }
   function renderCustomers(){const q=state.clientOrder,c=q&&E.CUSTOMERS.find(c=>c.id===q.id),summary=E.customerSummary(state),filter=state.settings.customerFilter;
@@ -3268,16 +3378,18 @@
       <section class="customer-network" aria-label="Kundenfortschritt"><div class="customer-network-top"><div><span class="eyebrow">${summary.finished?'DEIN NETZWERK IST KOMPLETT':`KUNDENGRUPPE ${summary.batch+1} VON ${summary.groups}`}</span><h3>${summary.completed} / ${summary.total} Stammkunden</h3></div><span class="point-chip">${summary.chapters} / 90 Kapitel</span></div><div class="org-track" role="progressbar" aria-label="Abgeschlossene Kundenkapitel" aria-valuemin="0" aria-valuemax="90" aria-valuenow="${summary.chapters}"><i style="width:${summary.chapters/90*100}%"></i></div><p>${summary.finished?'Alle Geschichten abgeschlossen. Deine Kundenboni bleiben bis zum Feierabend aktiv.':`${roster.filter(c=>state.customers[c.id]>=3).length} von 3 Kunden dieser Gruppe abgeschlossen. Erst nach Kapitel 3 aller drei Kunden erscheint die nächste Gruppe.`}</p>
       <div class="customer-bonus-ledger" aria-label="Alle Kundenboni im Gesamtrun">${[['order','Auftragsgeld'],['active','Aufgabenwert'],['staff','Teamproduktion']].map(([key,label])=>`<div><strong data-customer-bonus="${key}">+${percent(summary.bonuses[key],E.customerBonusPower(state)===1?0:2)}</strong><span>${label}</span></div>`).join('')}</div><small>Boni aller abgeschlossenen Kunden in diesem Gesamtrun. Gleiche Boni werden addiert, nicht bei jedem Gruppenwechsel ersetzt.</small></section>
       <div class="customer-filters" role="group" aria-label="Kunden filtern">${[['current','Aktuelle Gruppe',roster.length],['completed','Abgeschlossen',completed.length],['archive','Geschichtenarchiv',archive.length]].map(([id,label,n])=>`<button class="button compact ${filter===id?'secondary':''}" data-action="customer-filter" data-id="${id}" aria-pressed="${filter===id}">${label} <span class="customer-filter-count">${n}</span></button>`).join('')}</div>`;
-    if(q)out+=`<section class="customer-active"><div class="org-card-head"><div class="role-avatar">${escapeHTML(c.initials)}</div><div><span class="eyebrow">KAPITEL ${q.stage+1} · ${q.mode==='active'?'EIGENE MITARBEIT':'AN DAS TEAM DELEGIERT'}</span><h3>${escapeHTML(c.name)} · ${escapeHTML(c.chapters[q.stage])}</h3></div></div><p>Feste Auszahlung: <strong>${moneyMarkup(q.reward,'Kundenvertrag')}</strong>. Ziele und Auszahlung ändern sich nach der Annahme nicht mehr.</p><div class="customer-progress-label"><span>Eigene Aufgaben</span><b id="customer-task-progress"></b></div><div class="org-track"><i id="customer-task-bar"></i></div><div class="customer-progress-label"><span>Online-Teameinkommen</span><b id="customer-passive-progress"></b></div><div class="org-track"><i id="customer-passive-bar"></i></div><div class="org-actions"><button class="button primary" data-action="customer-claim" data-customer-claim ${E.customerReady(state)?'':'disabled'}>Kapitel abschließen & Geld abholen</button><button class="text-button" data-action="customer-cancel">Ohne Strafe abbrechen</button></div></section>`;
+    if(q)out+=`<section class="customer-active"><div class="org-card-head"><div class="role-avatar">${escapeHTML(c.initials)}</div><div><span class="eyebrow">KAPITEL ${q.stage+1} · ${q.mode==='active'?'EIGENE MITARBEIT':q.mode==='rush'?'EILAUFTRAG':'AN DAS TEAM DELEGIERT'}</span><h3>${escapeHTML(c.name)} · ${escapeHTML(c.chapters[q.stage])}</h3></div></div><p>Feste Auszahlung: <strong>${moneyMarkup(q.reward,'Kundenvertrag')}</strong>. Ziele und Auszahlung ändern sich nach der Annahme nicht mehr.</p><p id="contract-status">${contractStatus(q)}</p>
+      ${q.mode==='rush'?'':'<div class="customer-progress-label"><span>Eigene Aufgaben</span><b id="customer-task-progress"></b></div><div class="org-track"><i id="customer-task-bar"></i></div>'}
+      <div class="customer-progress-label"><span>${q.mode==='rush'?'Eildienst online':'Online-Teameinkommen'}</span><b id="customer-passive-progress"></b></div><div class="org-track"><i id="customer-passive-bar"></i></div><div class="org-actions"><button class="button primary" data-action="customer-claim" data-customer-claim ${E.customerReady(state)?'':'disabled'}>Kapitel abschließen & Geld abholen</button><button class="text-button" data-action="customer-cancel">Ohne Strafe abbrechen</button></div></section>`;
     out+=list.length?`<div class="customer-grid">${list.map(renderCustomerCard).join('')}</div>`:`<div class="org-empty">${icon(summary.finished?'award':'file')}<h3>${filter==='completed'?'Noch kein Kunde vollständig abgeschlossen':filter==='archive'?'Dein Geschichtenarchiv beginnt hier':'Alle 30 Kunden abgeschlossen!'}</h3><p>${summary.finished?'Deine Kundenboni wirken weiter. Unter „Abgeschlossen“ findest du alle Stammkunden und ihre Geschichten.':'Jedes abgeschlossene Kapitel bleibt im Archiv. Nach dem dritten Kapitel gibt es den Kundenbonus bis zum Feierabend.'}</p>${filter!=='current'?'<button class="button secondary" data-action="customer-filter" data-id="current">Zur aktuellen Gruppe</button>':''}</div>`;
     return out+`<p class="stats-note">Ein Kundenvertrag zusätzlich zum normalen Büroauftrag. Keine Deadline, kein Kaufpreis, keine Strafe beim Abbrechen. Auszahlungen orientieren sich am stabilen Teameinkommen beim Annehmen; spätere Gruppen bieten größere Verträge. Jobwechsel erhalten Kapitel und Kundenboni. Erst Feierabend setzt sie zurück; das Geschichtenarchiv bleibt dauerhaft erhalten. Offline-Einkommen erfüllt keine Vertragsziele.</p>`;
   }
   // SUCHANKER: CUSTOMER_QUOTE_LIVE — update offer amounts without closing an open story archive.
   function renderCustomerQuotes(){document.querySelectorAll('[data-customer-quote]').forEach(el=>{const id=el.dataset.customerQuote,mode=el.dataset.mode,q=E.customerQuote(state,id,mode);if(!q)return;
-    const target=el.querySelector('[data-quote-target]'),reward=el.querySelector('[data-quote-reward]'),button=el.querySelector('[data-action="customer-accept"]');
-    const text=(mode==='active'?q.tasksTarget+' Aufgaben + ':'Keine Klickpflicht · ')+money(q.passiveTarget)+' Teamziel';if(target.textContent!==text)target.textContent=text;
+    const target=el.querySelector('[data-quote-target]'),reward=el.querySelector('[data-quote-reward]'),button=el.querySelector('button');
+    const text=customerTarget(q);if(target.textContent!==text)target.textContent=text;
     const amount='+'+money(q.reward);if(reward.textContent!==amount)reward.textContent=amount;
-    button.disabled=otherTab||!!E.customerReason(state,id);button.title='Auszahlung: '+fullMoney(q.reward)+' · Teamziel: '+fullMoney(q.passiveTarget);
+    button.disabled=otherTab||!!E.customerReason(state,id,mode);button.title='Auszahlung: '+fullMoney(q.reward)+' · '+text;
   });}
 
   // SUCHANKER: OFFICE_ROOMS_UI — fixed slots grow from actual completed projects.
@@ -3314,7 +3426,7 @@
   function renderOrganizationLive(){$('goal-strip').hidden=state.planner.length===0;const head=state.planner.find(g=>!E.goalInfo(state,g).done),info=head&&E.goalInfo(state,head);setText('goal-strip-title',info?info.name:state.planner.length?'Alle geplanten Ziele erreicht':'Dein nächstes Ziel bleibt im Blick.');setText('goal-strip-copy',info?goalStateText(head,info):'Im Shop und bei Projekten: „Als Ziel merken“. Kein automatischer Kauf.');
     setText('goal-strip-mode','DEIN MANUELLER ZIELPLAN');$('goal-strip').classList.toggle('has-goal',!!head);setText('organization-badge',state.planner.filter(g=>!E.goalInfo(state,g).done).length||'');
     for(const g of state.planner){const n=E.goalInfo(state,g),el=document.querySelector(`[data-goal-status="${g.uid}"]`);if(el)el.textContent=goalStateText(g,n);}
-    const q=state.clientOrder;if(q){setText('customer-task-progress',q.tasksTarget?`${q.tasksDone} / ${q.tasksTarget}`:'Keine eigenen Aufgaben erforderlich');setWidth('customer-task-bar',q.tasksTarget?q.tasksDone/q.tasksTarget*100:100);setText('customer-passive-progress',money(q.passiveDone)+' / '+money(q.passiveTarget));setWidth('customer-passive-bar',q.passiveTarget?q.passiveDone/q.passiveTarget*100:100);}
+    const q=state.clientOrder;if(q){setText('customer-task-progress',q.tasksTarget?`${q.tasksDone} / ${q.tasksTarget}`:'Keine eigenen Aufgaben erforderlich');setWidth('customer-task-bar',q.tasksTarget?q.tasksDone/q.tasksTarget*100:100);setText('contract-status',contractStatus(q));setText('customer-passive-progress',q.mode==='rush'?Math.floor(q.passiveDone)+' / '+q.passiveTarget+' s':money(q.passiveDone)+' / '+money(q.passiveTarget));setWidth('customer-passive-bar',q.passiveTarget?q.passiveDone/q.passiveTarget*100:100);}
     renderCustomerQuotes();
     document.querySelectorAll('[data-customer-claim]').forEach(b=>b.disabled=state.intermission||otherTab||!E.customerReady(state));
     if(state.challenge){setWidth('challenge-bar',E.challengeProgress(state)*100);setText('challenge-live',state.challenge.status==='completed'?(state.challenge.id==='smallTeam'?'Geschafft! Das Teamlimit ist aufgehoben.':'Geschafft! Titel und Büro-Stil gehören dir.'):state.challenge.status==='abandoned'?'Ohne Sonderbedingung weiterspielen.':money(state.runEarned)+' Job-Einkommen · '+(state.challenge.id==='smallTeam'?E.totalStaff(state)+' / 50 Mitarbeiter':E.officeLevels(state)+' / 40 Büro-Ausbaustufen'));}
@@ -3410,6 +3522,7 @@
       `<div class="modal-metric career-reset-metric" id="reset-dialog-summary">${resetDialogNumbers(quote)}</div>
       <p id="reset-dialog-notice" class="notice" role="status" tabindex="-1" ${review?'':'hidden'}>${review?'Beträge aktualisiert. Bitte prüfe die neue Auszahlung und bestätige sie erneut.':''}</p>
       <p>${kind==='career'?'Kundengeschichten, begonnener Kundenvertrag, Übergabeschritte und gesammelte PP bleiben erhalten.':'Der Gesamtrun endet. Kundengeschichten beginnen im nächsten Gesamtrun bei null. Kosten für die letzte Übergabe: '+money(quote.cost)+'.'}</p>
+      ${state.clientOrder?.mode==='rush'&&!E.customerReady(state)?'<p>Der Eilauftrag ruht, bis das neue Team mindestens '+E.customerTerms(state.clientOrder.id,state.clientOrder.stage).minCrew+' Personen hat.</p>':''}
       <p><b>Zurückgesetzt:</b> Guthaben, Mitarbeiter, Büroausbau, Job-Skills/SP, Abteilungen, normale Büroaufträge, Projekte und Zielplan. Die Assistenz wird ausgeschaltet.</p>
       <p><b>Bleibt:</b> Beide permanenten Guthaben, Karrierevorteile, persönliche Fähigkeiten und ihre Schalter, Abschlusszähler samt Restfortschritt, Erfolge, Gesamtstatistiken, Geschichtenarchiv, bereits verdiente Feierabend-Kosmetik sowie Audio- und Tutorial-Einstellungen. Feierabend setzt die Geschichten und Übergabe zurück; Jobwechsel erhält sie.</p>
       <p>Danach ist das Büro pausiert, bis du <b>„Run starten“</b> wählst. Punkte auszugeben ist freiwillig.</p>
@@ -3563,7 +3676,7 @@
   }
   function showHelp(){const sections=[
     ['Geld & Arbeit','Eigene Aufgaben zahlen sofort Geld; Gedrückthalten oder Leertaste erledigt höchstens vier pro Sekunde. Mitarbeiter verdienen passiv. Focus verstärkt eigene Arbeit, ist aber keine Energie, die du nachfüllen musst.','team'],
-    ['Aufträge & Kunden','Normale Büroaufträge sind wiederholbar. Zusätzlich läuft ein Kundenvertrag. Drei abgeschlossene Kapitel geben einen Kundenbonus bis zum Feierabend; nach drei fertigen Kunden erscheint die nächste Gruppe. Preis, Ziele und Auszahlung werden beim Annehmen festgeschrieben.','board'],
+    ['Aufträge & Kunden','Normale Büroaufträge sind wiederholbar. Zusätzlich läuft ein Kundenvertrag. Drei abgeschlossene Kapitel geben einen Kundenbonus bis zum Feierabend; nach drei fertigen Kunden erscheint die nächste Gruppe. Halte bei eigener Mitarbeit die Reihenfolge der Freigaben ein. Eilaufträge bringen mehr Geld, binden dafür online Personal. Der Anteil am Teameinkommen entfällt bis zur Lieferung oder zum Abbruch. Nach einem Jobwechsel wird der Auftrag mit der nötigen Besetzung fortgesetzt. Ziele und Auszahlung werden beim Annehmen festgeschrieben.','board'],
     ['SP · Dein aktueller Spielstil','Beförderungen, Büro-Meilensteine und Praxisziele geben SP. Du kannst Produktivität, Management, Finanzen und Automation kombinieren. Gekauftes steht unter „Gelernt“. Skills und SP werden bei beiden Neustartwegen zurückgesetzt.','skills'],
     ['CP · Deine Karriere','Ab 2,5 Mio. $ Job-Einkommen öffnet ein Jobangebot. CP und Karrierevorteile bleiben dauerhaft. Unter Karriere vergleichst du beide Wege: Jobwechsel zahlt nur CP aus; Feierabend zahlt gesammelte PP und die offenen CP aus. CP-Vorteile kaufst du zwischen Arbeitstagen. Solange die Produktion pausiert, bleibt oben „Run starten“ erreichbar. Punkte auszugeben ist freiwillig. Jobwechsel erhalten gesammelte PP und Kundengeschichten.','career'],
     ['PP · Persönliche Fähigkeiten','25 erfolgreich abgeholte Büroaufträge oder Kundenkapitel ergeben einen einlösbaren PP. Automatische Abschlüsse zählen. PP werden beim Feierabend ausgezahlt. Die erste Auszahlung zählt als persönlicher Durchbruch. Unter Karriere → Persönliche Fähigkeiten werden PP-Guthaben und gesammelte PP getrennt gezeigt, auch zwischen Jobs. Fähigkeiten sind nur an PP gebunden, nicht an Zeit. Gekaufte Fähigkeiten sind frei schaltbar.','personal'],
@@ -3627,7 +3740,12 @@
       case 'goal-step':{const g=state.planner.find(g=>g.uid===Number(id));if(g&&E.actOnGoal(state,g))afterAction('Nächster Zielschritt gekauft.');break;}
       case 'assistant-toggle':{const key=id==='process'?'process':'enabled';if(E.setAssistant(state,key,!state.assistant[key]))afterAction(key==='process'?(state.assistant.process?'Automatische Aufgabenarbeit eingeschaltet. Abgeschlossene Büroaufträge zählen für PP.':'Automatische Aufgabenarbeit ausgeschaltet.'):state.assistant.enabled?'Auftragsassistenz eingeschaltet. Keine automatischen Einkäufe.':'Assistenz pausiert.');break;}
       case 'assistant-claim':if(E.setAssistant(state,'claim',!state.assistant.claim))afterAction();break;
-      case 'customer-accept':if(E.acceptCustomer(state,id,target.dataset.mode))afterAction('Kundenvertrag angenommen. Ziele und Auszahlung sind fest vereinbart.');else toast('Dieser Kundenvertrag ist derzeit nicht verfügbar.','error');break;
+      case 'rush-review':reviewRush(id);break;
+      case 'customer-accept':if(E.acceptCustomer(state,id,target.dataset.mode)){
+        if(target.dataset.mode==='rush')closeModal();
+        afterAction('Kundenvertrag angenommen. Ziele und Auszahlung sind fest vereinbart.');
+        document.querySelector('.customer-active')?.scrollIntoView({block:'center'});
+      }else toast('Dieser Kundenvertrag ist derzeit nicht verfügbar.','error');break;
       case 'customer-claim':{const contract=state.clientOrder&&{...state.clientOrder},oldBatch=E.customerBatch(state);const paid=E.claimCustomer(state);if(paid){officeCue('print');audio.effect('order');afterAction();const c=E.CUSTOMERS.find(x=>x.id===contract.id);modal('Kapitel abgeschlossen',c.name+' · '+c.chapters[contract.stage],`<div class="modal-metric"><strong>+${money(paid)}</strong><small>Die Auszahlung wurde bereits gutgeschrieben. +1 persönlicher Abschluss.</small></div><p>${c.stories[contract.stage]}</p>${contract.stage===2?`<div class="notice">${E.customerBonusPower(state)===1?c.bonusText:effectText(Object.fromEntries(Object.entries(c.bonus).map(([key,value])=>[key,value*E.customerBonusPower(state)])))} Alle bisherigen Kundenboni bleiben aktiv.</div>${E.customerBatch(state)>oldBatch?`<div class="notice customer-group-unlock">${E.customerSummary(state).finished?'Alle 30 Kunden sind abgeschlossen. Dein gesamtes Kundennetzwerk unterstützt dich bis zum nächsten Karriereneustart.':`Gruppe ${E.customerBatch(state)+1} ist da: ${E.customerRoster(state).map(x=>escapeHTML(x.name)).join(', ')}.`}</div>`:''}`:'<p>Das nächste Kapitel ist jetzt in der Kundenakte verfügbar.</p>'}<div class="modal-actions"><button class="button primary" data-action="close-modal">Zurück ins Büro</button></div>`);}break;}
       case 'customer-cancel':if(E.cancelCustomer(state))afterAction('Kundenvertrag ohne Kosten abgebrochen. Bisherige Kapitel bleiben erhalten.');break;
       case 'branch-confirm':{const group=E.PROJECT_BRANCHES.find(g=>g.id===id),o=group?.options.find(o=>o.id===target.dataset.choice);if(!o)break;const cost=E.branchCost(state,id,o.id);modal('Diesen Ausbau festlegen?',group.name+' → '+o.name,`<p>${o.desc}</p><p>Preis: <b>${money(cost,0)}</b>. Diese Entscheidung gilt für den gesamten Job. Die bisherigen Projektboni bleiben aktiv.</p><div class="modal-actions"><button class="button" data-action="close-modal">Zurück</button><button class="button primary" data-action="branch-buy" data-id="${id}" data-choice="${o.id}" data-cost="${cost}">Ausbau bestätigen</button></div>`);updateAffordability();break;}
@@ -3718,10 +3836,13 @@
   document.addEventListener('keydown',e=>{if(e.repeat&&e.target.closest('[data-confirm-token]')&&['Enter',' '].includes(e.key))e.preventDefault();});
   // SUCHANKER: OFFLINE_HANDLING
   function showOffline(result){if(!result||result.seconds<15||result.amount<=0)return;modal('Willkommen zurück.','Dein Büro hat auch ohne dich weitergearbeitet.',`<div class="modal-metric"><strong>+${money(result.amount)}</strong><small>${duration(result.seconds)} bei ${percent(result.efficiency)} Offline-Effizienz</small></div><p>Der Betrag wurde bereits gutgeschrieben. Gezählt wird die stabile Produktion ohne Focus, kurzzeitige Events oder automatisch erledigte Aufträge. Dein aktuelles Offline-Limit liegt bei ${result.capHours} Stunden.</p><div class="modal-actions"><button class="button primary" data-action="close-modal">Zurück an die Arbeit ${icon('arrow')}</button></div>`);}
-  document.addEventListener('visibilitychange',()=>{audio.setHidden(document.hidden||otherTab);if(releasePaused()){lastFrame=performance.now();hiddenAt=0;if(!otherTab)save();return;}if(document.hidden){stopWork();if(!otherTab){hiddenAt=Date.now();save();}}
+  // Chrome can dispatch visibilitychange after pagehide. Never reacquire the released save lease on the way out.
+  let leavingPage=false;
+  window.addEventListener('pageshow',()=>{leavingPage=false;});
+  document.addEventListener('visibilitychange',()=>{audio.setHidden(document.hidden||otherTab);if(leavingPage&&document.hidden)return;if(releasePaused()){lastFrame=performance.now();hiddenAt=0;if(!otherTab)save();return;}if(document.hidden){stopWork();if(!otherTab){hiddenAt=Date.now();save();}}
     else {const owner=readOwner();if(owner&&owner.id!==sessionId&&Date.now()-owner.at<20000){setOtherTab(true);return;}if(!otherTab&&hiddenAt){const result=E.applyOffline(state,Math.max(0,(Date.now()-hiddenAt)/1000));hiddenAt=0;notifications();save(true);renderAll(true);showOffline(result);}lastFrame=performance.now();}});
-  window.addEventListener('pagehide',()=>{stopWork();if(!otherTab&&!hiddenAt)save(true);try{if(readOwner()?.id===sessionId)localStorage.removeItem(OWNER_KEY);}catch{}});
-  window.addEventListener('storage',event=>{if(event.key!==OWNER_KEY||!event.newValue)return;try{const o=JSON.parse(event.newValue);if(o.id!==sessionId)setOtherTab(true);}catch{}});
+  window.addEventListener('pagehide',()=>{leavingPage=true;stopWork();if(!otherTab&&!hiddenAt)save(true);try{if(readOwner()?.id===sessionId)localStorage.removeItem(OWNER_KEY);}catch{}});
+  window.addEventListener('storage',event=>{if(event.key!==OWNER_KEY||!event.newValue)return;const current=readOwner();if(current&&current.id!==sessionId)setOtherTab(true);});
   // SUCHANKER: GAME_LOOP
   function frame(now){let dt=Math.max(0,(now-lastFrame)/1000);lastFrame=now;
     if(!document.hidden&&!otherTab&&!releasePaused()){

@@ -744,6 +744,11 @@ meter::-moz-meter-bar {
   letter-spacing: 0.045em;
   text-transform: uppercase;
 }
+#banner.reversing {
+  border: 2px solid #ffad65;
+  background: #671c0bf5;
+  color: #fff6d0;
+}
 #banner {
   top: 24%;
   font-size: 1.1em;

@@ -215,6 +215,39 @@ def deep_mine(page):
     print("Relief, field logs, five new biomes and sonar OK")
 
 
+def service_shafts(page, touch=False):
+    for i, label in enumerate(("West","Ost")):
+        enter_fixture(page, f"""
+            const f=g.world.shafts(0)[{i}];
+            s.x=f.x+.5; s.y=f.y; s.stats.max=s.y; s.hp=88; s.fuel=55; s.cargo[1]=2;
+        """)
+        expect(button(page, "interact")).to_contain_text("Schachtversorgung")
+        if touch:
+            button(page, "interact").tap()
+        else:
+            page.keyboard.press("e")
+        expect(page.locator("#caption")).to_contain_text("Schachtversorgung")
+        assert not button(page,"returnLift").count()
+        assert page.locator("#body").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        click(page, "repair")
+        click(page, "fuel:0")
+        expect(button(page, "repair")).to_be_disabled()
+        expect(button(page, "fuel:0")).to_be_disabled()
+        click(page, "close")
+        page.keyboard.press("m")
+        expect(page.locator("#body")).to_contain_text(label+" ·")
+        expect(page.locator("#survey")).to_be_visible()
+        shot(page, "versorgung-"+label)
+        click(page, "close")
+        saved=stored(page)
+        assert saved["hp"]==100 and saved["fuel"]>64 and saved["cargo"][1]==2
+        page.reload()
+        click(page, "resume")
+        ready(page)
+        expect(button(page, "interact")).to_contain_text("Schachtversorgung")
+    print("Side shafts, underground purchases, map and reload OK")
+
+
 def final_scene(page):
     enter_fixture(page, """
         s.x=64.5;s.y=Mining.CORE;s.stats.max=s.y;s.locks=3;s.levels[5]=6;
@@ -296,10 +329,13 @@ if __name__ == "__main__":
                 try:
                     if mobile:
                         touch(page,width,height)
+                        if width in (390,844):
+                            service_shafts(page, True)
                     else:
                         keyboard(page)
                         stations(page)
                         deep_mine(page)
+                        service_shafts(page)
                         final_scene(page)
                 finally:
                     if errors:

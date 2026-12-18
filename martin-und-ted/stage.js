@@ -817,10 +817,25 @@
         if (id === 3) prop(g, 'Schneemann', x, z - 1.1, 0.63)
         tube(g, shoe, x, 0.226, z, 1.646, 0.441)
         const light = ball(live, gold, x, 0.587, z, 1.263, 0.671, 1.269)
+        if (id === 7 && type === 'switch') {
+          if (n === 0) {
+            box(g, dark, x, 1.14, z, 1.03, 0.94, 0.18)
+            paw(g, x, 1.13, z + 0.11, 0.7, cream)
+          } else if (n === 1) {
+            const handle = group(live, x, 0.88, z)
+            tube(handle, shoe, 0, 0.38, 0, 0.13, 0.8)
+            ball(handle, red, 0, 0.8, 0, 0.36)
+            anim(() => (handle.rotation.z = MT.lightOn(a, n) ? -0.72 : 0.72))
+          } else {
+            ball(g, gold, x, 1.06, z, 0.82, 0.68, 0.82)
+            tube(g, gold, x, 0.91, z, 1.02, 0.13)
+            ball(g, shoe, x, 1.45, z, 0.19)
+          }
+        }
         anim(
           () =>
             (light.material =
-              MT.paints.get((type === 'lever' ? a.lever : r.can2 || a.switches > n) ? teal : gold) ||
+              MT.paints.get((type === 'lever' ? a.lever : MT.lightOn(a, n)) ? teal : gold) ||
               MT.paints.get(gold)),
         )
       }

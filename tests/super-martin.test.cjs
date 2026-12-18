@@ -54,7 +54,7 @@ function retryAtFlag(g){
     assert(a.player.grounded,cp.id);
   }
 }
-test('Von einem leeren Platz zu 100 % über Eingaben · 55 Ziele, 165 Dosen, 74 Fahnen und 9 Geheimziele',()=>{
+test('Von einem leeren Platz zu 100 % über Eingaben · 55 Ziele, 165 Dosen, 75 Fahnen und 9 Geheimziele',()=>{
   const records={},visited=new Set(),mounts=new Set(),guardians=new Set();
   let flags=0;
   for(const c of S.courses){
@@ -95,7 +95,7 @@ test('Von einem leeren Platz zu 100 % über Eingaben · 55 Ziele, 165 Dosen, 74 
     if(c.id==='7-6')assert(!T.stats(records).bonus);
     if(c.id==='8-6')assert(T.stats(records).bonus);
   }
-  assert.equal(guardians.size,8);assert(mounts.size>1);assert.equal(visited.size,55);assert.equal(flags,74);
+  assert.equal(guardians.size,8);assert(mounts.size>1);assert.equal(visited.size,55);assert.equal(flags,75);
   assert.deepEqual(T.stats(records),{medals:165,exits:55,secret:9,bonus:true,percent:100});
 });
 test('Drei alte Speicherformate, Teilstände, Grenzwerte und getrennte Ausgänge',()=>{
@@ -458,4 +458,25 @@ test('Ältere Fahnen behalten Punkte, Torhinweise und bereits eingesammelte Mün
   assert.deepEqual(s.coinsList.filter(a=>a.collected).map(a=>a.x),[1840,332,332,3602]);
   const copy=newGame('1-4');assert(T.loadFlag(copy,T.saveFlag(s)));
   assert.deepEqual(copy.state.coinsList.map(a=>a.collected),s.coinsList.map(a=>a.collected));
+});
+
+test('1–1 · Letzter Schritt vor der neuen Fahne, Wiederbelebung und alte Fahnen-IDs',()=>{
+  const g=newGame('1-1'),s=g.state;
+  const cross=x=>{s.player.x=x;g.updateCheckpoints()};
+  cross(3000);cross(5699);
+  assert.equal(s.checkpointId,'1-1/flag-3000');retryAtFlag(g);
+  cross(5700);
+  assert.equal(s.checkpointId,'1-1/flag-5700');retryAtFlag(g);
+  g.die('Schlucht');g.retry();
+  assert.equal(s.player.x,5734);
+  for(let i=0;i<240;i++)g.update(step,{});
+  assert.equal(s.mode,'playing');assert.ok(s.player.grounded);
+  for(const x of [3000,7900,10700]){
+    const h=newGame('1-1'),data={id:'1-1',flag:'1-1/flag-'+x,medals:[true,false,false],
+      time:18,score:970,coins:8,secretUsed:true,taken:[0,1]};
+    assert.ok(T.loadFlag(h,data));
+    assert.equal(h.state.player.x,x+34);assert.equal(h.state.score,970);
+    assert.ok(h.state.secretUsed&&h.state.medals[0].collected);
+    assert.equal(h.state.checkpoints.find(cp=>cp.x===5700).active,x>5700);
+  }
 });

@@ -22,6 +22,9 @@
   const indexOf=id=>LEVELS.findIndex(m=>m.id===id);
   const legacyId=i=>Number.isInteger(i)?LEVELS.find(m=>m.legacy===i)?.id:undefined;
   const bossOf=s=>BOSSES[LEVELS[s.levelIndex].boss];
+  // The first encounters share an old actor ID. Their lesson belongs to the map.
+  const teaching=(s,e)=>e.type==='boss'&&e.attackCount<=3&&!!LEVELS[s.levelIndex].lesson;
+  const pistolWindow=e=>e.state==='windup'&&e.attackKind==='projectile'&&e.attackProgress>=.5;
   const BOSSES=[
     {name:'CYBER-LARA',face:'lara',appearance:'lara',variant:'reactor',ending:'REAKTORKERN ZERSTÖRT. EXIT IST FREI.'},
     {name:'BARONIN DIANA',face:'diana',appearance:'baron',variant:'heart',ending:'HÖLLENKERN ZERSTÖRT. EXIT IST FREI.'},
@@ -448,7 +451,15 @@
       }
       this.emit(p.weapon===1?'melee':'shot',{x:p.x,y:p.y,z:p.z+.78,weapon:p.weapon,hit:hits.size>0});if(hits.size)this.state.stats.hits++;
       if(p.weapon===8&&hits.size)this.emit('sawHit',{x:p.x,y:p.y,z:p.z+.78,weapon:8});
-      for(const [target,damage]of hits)if(target.type==='barrel')this._damageBarrel(target,damage);else this._damageEnemy(target,damage);
+      for(const [target,damage]of hits){
+        if(target.type==='barrel'){this._damageBarrel(target,damage);continue;}
+        this._damageEnemy(target,damage);
+        if(target.type==='boss'&&this.state.bossActive&&LEVELS[this.state.levelIndex].counter==='pistol'&&
+           p.weapon===2&&pistolWindow(target)){
+          target.state='recover';target.timer=1.6;target.attackProgress=0;target.attackCooldown=ENEMY.boss.cooldown;
+          this.emit('notice',{message:'LADEHEMMUNG · LARA IST OFFEN!'});
+        }
+      }
     }
     _launchPlayerProjectile(slot,aimAssist=false){
       const p=this.state.player,spec=WEAPONS[slot],type=slot===4?'rocket':slot===6?'plasma':'bfg',speed=slot===4?10.5:slot===6?15:9;
@@ -599,12 +610,30 @@
         this.emit('warp',{x,y});return true;
       }return false;
     }
+    /* SEARCH ANCHOR: TEDOOM_BOSS_LESSONS */
+    bossHint(e){
+      const s=this.state,m=LEVELS[s.levelIndex];
+      if(e?.type!=='boss'||!s.bossActive||s.finisher||e.finisherReady||e.hp<=0)return '';
+      const rushing=e.state==='attack'||e.state==='windup'&&e.attackKind==='charge';
+      if(m.lesson&&!teaching(s,e))return '';
+      if(e.state==='recover')return 'PAUSE · JETZT ZURÜCKSCHIESSEN';
+      if(rushing)return m.counter==='ram'&&s.barrels.some(b=>b.core&&b.hp>0)?
+        'ANSTURM · HINTERS SIEGEL!':'ANSTURM · ZUR SEITE!';
+      if(m.lesson==='fan')return 'FEUERFÄCHER · SEITLICH AUSWEICHEN';
+      if(m.lesson==='burst')return 'SALVE · DECKUNG BRICHT SIE AB';
+      if(m.lesson==='rush')return 'ZWEI FÄCHER, DANN ANSTURM';
+      if(m.counter==='pistol')return pistolWindow(e)?'JETZT · PISTOLE AUF LARA!':'HINTER PFEILER ODER PISTOLE ZÜCKEN';
+      if(!s.barrels.some(b=>b.core&&b.hp>0))return '';
+      if(m.counter==='overload')return 'SALVE AUF AKKU LENKEN · WEG!';
+      if(m.counter==='ram')return 'MARTIN ZUM SIEGEL LOCKEN';
+      return '';
+    }
     _attack(e,p,visible,d){
       const s=this.state,spec=ENEMY[e.type],a=Math.atan2(e.chargeY,e.chargeX);
       const shoot=(kind,spread=[0])=>{if(visible)for(const angle of spread)this._projectile(e,kind,angle,a);};
       const hurt=n=>p===s.player?this._hurt(n,e.x,e.y):this._damageEnemy(p,n);
       const near=(r)=>s.enemies.filter(t=>t!==e&&t.type!=='boss'&&Math.hypot(t.x-e.x,t.y-e.y)<r&&this.lineClear(e.x,e.y,t.x,t.y));
-      e.state='recover';e.timer=.43;e.attackCooldown=spec.cooldown;
+      e.state='recover';e.timer=teaching(s,e)?1.1:.43;e.attackCooldown=spec.cooldown;
       if(e.attackKind==='melee'){
         if(d<(spec.meleeRange||1.45)+.1&&visible&&this._overlapHeight(e,p))hurt(e.type==='diana'?11:spec.damage);
         this.emit('enemyMelee',{x:e.x,y:e.y,z:this._aimZ(e),enemyType:e.type});
@@ -682,7 +711,7 @@
           const heavy=e.type==='boss'&&e.bossForm==='reactor';
           if(visible)this._projectile(e,heavy?'fireball':e.type==='spider'||e.type==='boss'?'cacoBall':'carrot',
             (e.burst%2?1:-1)*(heavy?.14:.023),Math.atan2(e.chargeY,e.chargeX));
-          e.timer=heavy?.28:.13;if(--e.burst<=0||!visible){e.state='recover';e.timer=.32;}
+          e.timer=heavy?.28:.13;if(--e.burst<=0||!visible){e.state='recover';e.timer=teaching(s,e)?1.1:.32;}
           continue;
         }
         if(e.state==='attack'){
@@ -695,15 +724,26 @@
             if(p===s.player){this._hurt(spec.damage,e.x,e.y);this._move(p,e.chargeX*.4,e.chargeY*.4,.22,true);}
             else this._damageEnemy(p,spec.damage);e.timer=0;
           }
-          for(const b of s.barrels)if(!b.core&&b.hp>0&&Math.hypot(b.x-e.x,b.y-e.y)<b.radius+e.radius)this._damageBarrel(b,24);
-          if(e.timer<=0||moved<desired*.45){e.state='recover';e.timer=.8;e.attackCooldown=spec.cooldown;}continue;
+          for(const b of s.barrels){
+            if(b.hp<=0||Math.hypot(b.x-e.x,b.y-e.y)>=b.radius+e.radius)continue;
+            if(!b.core){this._damageBarrel(b,24);continue;}
+            if(e.type==='boss'&&LEVELS[s.levelIndex].counter==='ram'&&!e.chargeHit&&this._overlapHeight(e,b)){
+              // Set recovery first. The exploding last seal can still exhaust Martin.
+              e.state='recover';e.timer=1.6;e.attackCooldown=spec.cooldown;
+              this._damageBarrel(b,b.hp);break;
+            }
+          }
+          if(e.state==='attack'&&(e.timer<=0||moved<desired*.45)){
+            e.state='recover';e.timer=teaching(s,e)?1.1:.8;e.attackCooldown=spec.cooldown;
+          }
+          continue;
         }
         const boss=e.type==='boss';
         if(visible&&d<spec.range&&e.attackCooldown<=0){
           e.attackCount++;e.interrupted=false;
           e.attackKind=(e.type==='diana'||spec.meleeRange)&&d<=(spec.meleeRange||1.4)?'melee':
             spec.charge&&(!boss||e.bossForm!=='heart'&&e.attackCount%3===0)&&e.type!=='lara'?'charge':'projectile';
-          e.windupDuration=(e.attackKind==='melee'?.36:spec.windup)/this.skill.pace;
+          e.windupDuration=(e.attackKind==='melee'?.36:spec.windup)/this.skill.pace+(teaching(s,e)?.65:0);
           e.state='windup';e.timer=e.windupDuration;e.attackProgress=0;
           const a=e.angle+(p.invisible>0?(this.random()-.5)*.8:0);e.chargeX=Math.cos(a);e.chargeY=Math.sin(a);e.chargeZ=(p.z+.65-this._aimZ(e))/Math.max(.4,d);
           this.emit('windup',{x:e.x,y:e.y,z:this._aimZ(e),enemyType:e.type,attackKind:e.attackKind,
@@ -740,7 +780,12 @@
             this.emit('plasmaHit',{x:bullet.x,y:bullet.y,z:bullet.z,hit:!!impact.target});if(impact.target){if(impact.type==='barrel')this._damageBarrel(impact.target,bullet.damage);else this._damageEnemy(impact.target,bullet.damage);s.stats.hits++;}
           }
           else if(impact.type==='player')this._hurt(bullet.damage,bullet.x,bullet.y,bullet.slow||0);
-          else if(impact.type==='barrel')this._damageBarrel(impact.target,bullet.damage);
+          else if(impact.type==='barrel'){
+            // Only Diana's own follow-up shots can overload a battery.
+            const b=impact.target,overload=b.core&&LEVELS[s.levelIndex].counter==='overload'&&
+              bullet.type==='cacoBall'&&bullet.owner==='enemy'&&s.enemies.some(e=>e.type==='boss'&&e.id===bullet.source);
+            this._damageBarrel(b,overload?b.hp:bullet.damage);
+          }
           else if(impact.target)this._friendlyFire(impact.target,bullet);
         }else{
           bullet.x=nx;bullet.y=ny;bullet.z=nz;bullet.life-=dt;if(bullet.life<=0&&(bullet.type==='rocket'||bullet.type==='bfg')){const hits=this._explode(bullet.x,bullet.y,bullet.damage,bullet.blastRadius||2.8,bullet.type==='bfg'?'bfgExplosion':'explosion',bullet.z);if(hits)s.stats.hits++;}

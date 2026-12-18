@@ -147,7 +147,10 @@
       draw(canvas.getContext('2d'));
       const map = new T.CanvasTexture(canvas);
       map.colorSpace = T.SRGBColorSpace;
-      maps.set(key, new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide }));
+      maps.set(
+        key,
+        new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide })
+      );
     }
     return maps.get(key);
   }
@@ -499,78 +502,221 @@
       body = group(g),
       arms = [],
       tail = [];
-    const size = ted ? 0.245 : 0.21;
-    ball(head, black, 0, 0.012, 0, size * 1.1, size * 1.16, size);
-    ball(head, color, 0, 0.081, 0, size * 1.14, size * 0.89, size * 1.06);
-    for (const side of [-1, 1]) {
-      ball(head, ink, side * size * 0.87, -0.01, 0.089, 0.057, 0.13, 0.108);
-      disk(head, steel, side * size * 0.92, 0.006, 0.19, 0.021, 0.024);
-    }
-    box(head, ink, 0.02, -size * 0.74, 0.21, 0.297, 0.054, 0.057);
-    box(head, color, 0.02, -size * 0.79, 0.228, 0.305, 0.041, 0.04);
-    box(head, ink, 0.03, size * 0.64, 0.116, size * 2.45, 0.036, 0.31, 0.056);
-    if (ted)
-      for (let v of [-1, 1]) {
-        const ear = mesh(head, geo.rod, ink, v * 0.144, 0.204, 0, 0.059, 0.164, 0.065);
-        ear.rotation.z = v * -0.32;
-        ball(head, ink, v * 0.17, 0.287, 0, 0.038, 0.049, 0.043);
+    // Open shells leave the full cut-out visible. UVs keep the original aspect;
+    // the edges wrap around the temples rather than projecting across the visor.
+    const martin = index === 0,
+      diana = index === 1,
+      lara = index === 2;
+    const hair = diana ? 0x251921 : lara ? 0x633119 : martin ? 0x522c18 : 0x595556;
+    const width = [0.52, 0.424, 0.484, 0.625][index],
+      height = width / [1, 475 / 711, 1200 / 1350, 346 / 361][index];
+    const radius = width * 0.55,
+      ears = [],
+      locks = [];
+    ball(head, hair, -0.024, 0.017, 0, radius, 0.285, 0.225);
+    if (!ted) {
+      ball(head, lara ? white : color, -0.042, 0.143, -0.025, radius * 1.13, diana ? 0.178 : 0.225, 0.251);
+      ball(head, ink, -0.058, 0.178, 0.038, radius * 1.13, 0.121, 0.185);
+      ball(head, color, -0.058, 0.219, 0.045, radius * 1.05, 0.129, 0.178);
+      for (const side of [-1, 1]) {
+        const x = side * radius - 0.03;
+        disk(head, black, x, 0.064, 0.067, 0.086, 0.117);
+        disk(head, lara ? white : color, x, 0.064, 0.132, 0.067, 0.023);
+        disk(head, ink, x, 0.064, 0.15, 0.027, 0.018);
       }
+    }
+    if (martin) {
+      ball(head, orange, -0.015, 0.279, 0.126, 0.246, 0.088, 0.108);
+      box(head, white, -0.052, 0.356, 0.085, 0.115, 0.02, 0.19);
+      ball(body, orange, -0.03, 0.207, 0, 0.283, 0.115, 0.182);
+      ball(body, ink, -0.029, 0.23, 0, 0.265, 0.062, 0.182);
+      disk(body, black, -0.185, 0.092, 0.147, 0.15, 0.066);
+      sticker(body, burger, -0.185, 0.094, 0.184, 0.35, 0.193);
+    } else if (diana) {
+      panel(
+        head,
+        color,
+        [
+          [-0.49, 0.28],
+          [-0.06, 0.327],
+          [0.11, 0.304],
+          [-0.245, 0.199],
+        ],
+        0.107
+      );
+      panel(
+        head,
+        white,
+        [
+          [-0.43, 0.277],
+          [-0.09, 0.29],
+          [-0.224, 0.25],
+        ],
+        0.015,
+        0.079
+      );
+      ball(head, color, -0.26, 0.108, -0.018, 0.072, 0.071, 0.084);
+      for (let i = 0; i < 7; i++)
+        locks.push(ball(g, hair, 0, 0, 0, 0.105 - 0.007 * i, 0.073 - 0.004 * i, 0.069, -0.24));
+      panel(
+        body,
+        color,
+        [
+          [-0.247, 0.19],
+          [-0.117, 0.183],
+          [-0.174, -0.138],
+          [-0.227, -0.038],
+        ],
+        0.126
+      );
+    } else if (lara) {
+      ball(head, hair, -0.214, 0.008, 0.035, 0.116, 0.269, 0.138, -0.25);
+      ball(head, hair, -0.26, -0.144, 0.019, 0.091, 0.215, 0.098, -0.38);
+      ball(head, white, -0.082, 0.243, 0.04, 0.254, 0.1, 0.196);
+      box(head, color, -0.151, 0.303, 0.165, 0.166, 0.038, 0.071, -0.12);
+      box(body, 0x12535e, -0.204, -0.138, 0.084, 0.203, 0.157, 0.163, -0.21);
+      box(body, color, -0.206, -0.105, 0.172, 0.19, 0.044, 0.03, -0.21);
+      for (let i = 0; i < 3; i++)
+        box(body, steel, -0.251 + i * 0.045, -0.048, 0.112, 0.023, 0.106, 0.025, -0.21);
+    } else {
+      ball(head, hair, 0, -0.045, 0.06, 0.339, 0.231, 0.206);
+      ball(head, 0x354737, -0.01, 0.195, -0.032, 0.273, 0.158, 0.2);
+      for (const side of [-1, 1]) {
+        const o = group(g);
+        panel(
+          o,
+          ink,
+          [
+            [-0.109, -0.023],
+            [0, 0.217],
+            [0.101, 0],
+          ],
+          0.104
+        );
+        panel(
+          o,
+          0xd38c84,
+          [
+            [-0.068, 0.003],
+            [0, 0.154],
+            [0.056, 0.015],
+          ],
+          0.021,
+          0.063
+        );
+        ears.push(o);
+      }
+      for (let i = 0; i < 14; i++)
+        tail.push(ball(g, i % 4 < 2 ? 0x323338 : 0x99928b, 0, 0, 0, 0.064, 0.076, 0.064));
+    }
     if (!maps.has(r.id)) {
       const map = loader.load('../assets/cast/' + r.id + '.webp');
       map.colorSpace = T.SRGBColorSpace;
-      maps.set(r.id, new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.02 }));
+      maps.set(r.id, new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.04 }));
+      const patch = new T.PlaneGeometry(1, 1, 18, 14),
+        pos = patch.attributes.position;
+      for (let j = 0; j < pos.count; j++) {
+        const u = pos.getX(j),
+          v = pos.getY(j);
+        pos.setXYZ(j, u * width, v * height, 0.325 - 0.36 * u * u - 0.22 * v * v);
+      }
+      geo[r.id] = patch;
     }
-    sticker(head, maps.get(r.id), 0.009, 0.005, size * 1.119, size * (index === 1 ? 1.45 : 1.72), size * 1.78);
-    if (!ted) {
-      box(head, color, 0.015, -size * 0.86, 0.119, 0.316, 0.05, 0.205);
-      box(head, ink, 0.022, -size * 0.855, 0.228, 0.138, 0.024, 0.008);
-    }
-    ball(body, black, 0, 0, 0, 0.176, 0.31, 0.14);
-    ball(body, color, 0, 0.103, 0.012, 0.206, 0.202, 0.143);
-    box(body, black, 0, -0.065, 0, 0.34, 0.09, 0.246);
-    ball(body, ink, 0, 0.25, 0, 0.107, 0.096, 0.113);
-    ball(body, ink, 0, -0.24, 0, 0.17, 0.13, 0.143);
+    mesh(head, geo[r.id], maps.get(r.id), ted ? 0.008 : 0.002, ted ? 0.031 : 0.054, 0);
+    if (ted) sticker(head, label('★', '#ffcf32', '', 237), 0, 0.311, 0.34, 0.218, 0.103);
+    ball(body, ted ? 0x46494d : black, 0, 0, 0, martin ? 0.229 : 0.179, 0.308, 0.154);
+    ball(body, ted ? 0x444f39 : color, 0, 0.1, 0.008, lara ? 0.235 : 0.205, 0.206, 0.153);
+    box(body, black, 0, -0.078, 0, 0.343, 0.072, 0.257);
+    ball(body, ink, 0, -0.228, 0, 0.166, 0.119, 0.138);
     for (const side of [-1, 1]) {
-      box(body, white, side * 0.137, 0.083, 0.1, 0.017, 0.207, 0.034, side * -0.18);
-      box(body, color, side * 0.115, -0.128, 0.102, 0.035, 0.095, 0.035, side * 0.2);
+      box(body, ted ? gold : white, side * 0.132, 0.053, 0.109, 0.025, 0.191, 0.043, side * -0.22);
+      ball(body, lara ? white : color, side * 0.157, 0.159, 0, martin ? 0.125 : 0.092, 0.104, 0.15);
     }
-    sticker(body, index === 0 ? burger : label(['', 'D', 'L', '★'][index]), 0, 0.111, 0.165, 0.3, 0.155);
-    sticker(body, label('0' + (index + 1), 'white', '', 200), 0, -0.063, 0.156, 0.114, 0.074);
-    if (ted)
-      for (let i = 0; i < 9; i++) tail.push(ball(g, i % 3 === 0 ? ink : 0x555762, 0, 0, 0, 0.047, 0.057, 0.049));
+    if (!martin) sticker(body, label(['', 'D', 'L', '★'][index]), 0.005, 0.06, 0.173, 0.274, 0.142);
+    const neck = mesh(g, geo.rod, ink, 0, 0, 0);
+    const trophy = group(g);
+    if (martin) sticker(trophy, burger, 0, 0, 0, 0.47, 0.252);
+    if (lara) {
+      disk(trophy, ink, 0, 0, 0, 0.071, 0.038);
+      disk(trophy, color, 0, 0, 0.026, 0.053, 0.024);
+    }
     for (let i = 0; i < 2; i++) {
       const side = [];
       for (let j = 0; j < 4; j++) {
         const limb = group(g),
-          r = [0.08, 0.069, 0.094, 0.079][j];
+          r = [0.082, 0.068, 0.099, 0.08][j] * (martin ? 1.17 : diana ? 0.86 : ted ? 0.92 : 1);
         mesh(limb, geo.rod, j === 0 || j === 3 ? color : black, 0, 0, 0, r, 1, r);
         mesh(limb, geo.rod, j === 2 ? color : white, 0, 0.14, 0, r * 1.024, 0.093, r * 1.024);
         mesh(limb, geo.rod, ink, 0, -0.362, 0, r * 1.068, 0.206, r * 1.068);
         side.push([
           limb,
-          ball(g, j === 1 && ted ? 0x858584 : j === 2 ? color : black, 0, 0, 0, j === 3 ? 0.128 : r, r, r),
+          ball(
+            g,
+            j === 1 && ted ? 0x858584 : j === 2 ? color : black,
+            0,
+            0,
+            0,
+            j === 3 ? 0.128 : ted && j === 1 ? 0.105 : r,
+            r,
+            r
+          ),
         ]);
       }
       arms.push(side);
     }
     batch(body);
     batch(head);
-    function set(pts, time, stand = 0, celebrate = 0, rag = false) {
+    function set(pts, time, stand = 0, celebrate = 0, rag = false, state = null) {
       const [hip, sh, h] = pts;
       const angle = Math.atan2(hip.x - sh.x, sh.y - hip.y);
       body.position.set((hip.x + sh.x) * 0.5, (hip.y + sh.y) * 0.5, 0);
       body.rotation.z = angle;
       body.scale.setScalar(ted ? 0.86 : 1);
-      head.position.set(h.x, h.y, 0);
-      head.rotation.z = rag ? angle : angle * 0.5 + (index === 2 ? 0.014 : 0.038) * Math.sin(time * 3);
-      if (ted)
-        tail.forEach((o, i) =>
-          o.position.set(
-            hip.x - 0.08 - i * 0.042,
-            hip.y - 0.04 + 0.008 * i * i + 0.066 * Math.sin(time * 6 + i * 0.37),
-            0.067
-          )
+      const sink = rag || stand ? 0 : Math.min(1, Math.max(0, (state?.wheels[1].travel - 0.059) * 6 || 0));
+      const tuck = diana && !stand && state ? state.gas * 0.062 : 0;
+      const hx = h.x + tuck,
+        hy = h.y + (ted ? -0.031 : 0.051) - sink * (martin ? 0.102 : 0.049) - tuck;
+      head.position.set(hx, hy, 0.018);
+      link(neck, sh, { x: hx, y: hy }, 0.108, -0.021);
+      head.rotation.z = rag
+        ? angle
+        : angle * 0.36 + 0.03 * Math.sin(time * 3) + (lara && celebrate ? -0.29 : 0);
+      head.rotation.y =
+        stand * 0.012 +
+        (1 - stand) * (lara ? 0.138 : 0.088) -
+        (diana && state?.lastLanding && state.time - state.lastLanding < 0.34 ? 0.33 : 0);
+      body.position.y -= sink * 0.043;
+      body.rotation.z -= tuck;
+      const pitch = state?.a || 0;
+      const trail = (o, x, y, z) =>
+        o.position.set(
+          hip.x + x * Math.cos(pitch) - y * Math.sin(pitch),
+          hip.y + x * Math.sin(pitch) + y * Math.cos(pitch),
+          z
         );
+      tail.forEach((o, i) =>
+        trail(
+          o,
+          -0.105 - i * 0.056,
+          -0.008 +
+            0.0035 * i * i +
+            0.052 * Math.sin(time * 6 + i * 0.32) -
+            (Math.min(0.23, Math.max(-0.23, (state?.w || 0) * 0.05)) * i) / 13,
+          0.014
+        )
+      );
+      ears.forEach((o, i) => {
+        o.position.set(hx + (i ? 0.211 : -0.217), hy + 0.207, 0.078);
+        o.rotation.z = (i ? -0.29 : 0.29) + (state?.air ? 0.63 : 0);
+      });
+      locks.forEach((o, i) =>
+        o.position.set(
+          hx - 0.258 - i * 0.057,
+          hy + 0.105 - i * 0.034 - (0.081 * Math.sin(i * 0.59 + time * 5) * i) / 6 - stand * i * 0.049,
+          -0.045
+        )
+      );
+      trophy.visible = !!celebrate && !rag;
       for (let i = 0; i < 2; i++) {
         const z = i ? 0.18 : -0.18,
           n = 3 + 4 * i;
@@ -581,6 +727,7 @@
           arr[2] = { x: sh.x - 0.16 + amp * Math.sin(time * 15), y: sh.y + 0.45 + amp * 0.65 };
         }
         for (let j = 0; j < 4; j++) {
+          if (j === 1 && i && trophy.visible) trophy.position.set(arr[2].x, arr[2].y, 0.364);
           const off = j > 1 ? j + 1 : j,
             a = arr[off],
             b = arr[off + 1],
@@ -594,10 +741,85 @@
     }
     return { g, set };
   }
-  function actor(parent, who, bike, paint) {
+  // Earned decorations are attached to the rear subframe only.
+  function ornament(moto, id) {
+    if (!(id >= 0)) return;
+    const g = group(moto, -0.755, 0.256, 0.086),
+      colour = TrialData.paints[id];
+    if (id === 0) {
+      bar(g, steel, -0.165, 0.202, 0.085, 0, 0.031);
+      ring(g, gold, -0.17, 0.203, 0, 0.068, 0.023);
+    } else if (id === 1 || id === 6) {
+      panel(
+        g,
+        colour,
+        [
+          [-0.263, 0.226],
+          [0.112, 0.045],
+          [-0.025, -0.023],
+          [-0.27, 0.038],
+          [-0.133, 0.095],
+        ],
+        0.066
+      );
+      bar(g, id === 1 ? orange : white, -0.14, 0.12, 0.053, 0.033, 0.014, 0.042);
+    } else if (id === 2) {
+      box(g, black, 0, 0, 0, 0.249, 0.07, 0.148);
+      ball(g, gold, 0, 0.073, 0, 0.096, 0.12, 0.078);
+    } else if (id === 3) {
+      bar(g, steel, 0, 0, 0, 0.48, 0.016);
+      panel(
+        g,
+        colour,
+        [
+          [0, 0.482],
+          [-0.34, 0.398],
+          [0, 0.31],
+        ],
+        0.035
+      );
+    } else if (id === 4) {
+      ring(g, orange, 0, 0.096, 0, 0.135, 0.041);
+      for (let j = 0; j < 4; j++)
+        box(
+          g,
+          white,
+          0.135 * Math.cos((j * PI) / 2),
+          0.096 + 0.135 * Math.sin((j * PI) / 2),
+          0.009,
+          0.081,
+          0.062,
+          0.081,
+          (j * PI) / 2
+        );
+    } else if (id === 5) {
+      box(g, colour, -0.021, 0.111, 0, 0.327, 0.251, 0.29);
+      box(g, white, -0.021, 0.236, 0, 0.34, 0.039, 0.32);
+      sticker(g, burger, -0.021, 0.118, 0.156, 0.219, 0.113);
+    } else {
+      panel(
+        g,
+        gold,
+        [
+          [-0.14, 0],
+          [-0.18, 0.197],
+          [-0.071, 0.113],
+          [0, 0.246],
+          [0.077, 0.121],
+          [0.17, 0.193],
+          [0.132, 0],
+        ],
+        0.056
+      );
+    }
+    batch(g);
+  }
+  let equipped = -1;
+  function actor(parent, who, bike, paint, gear = equipped) {
     const g = group(parent),
       moto = motorcycle(g, bike, paint),
       driver = rider(g, who);
+    ornament(moto.g, gear);
     const boxFall = group(g);
     if (!who) {
       box(boxFall, 0xbd702c, 0, 0, 0.44, 0.88, 0.41, 0.38);
@@ -613,7 +835,7 @@
       const [r, f] = s.wheels;
       moto.update(r.travel, f.travel, r.angle, f.angle);
       const pts = s.doll ? s.doll.pts : P.skeleton(P.pose(s));
-      driver.set(pts, time, 0, s.finished ? 1 : 0, !!s.doll);
+      driver.set(pts, time, 0, s.finished ? 1 : 0, !!s.doll, s);
       if (s.doll && who === 3 && s.fall > 0.6) driver.g.position.x = 0.022 * Math.sin(time * 52);
       else driver.g.position.x = 0;
       boxFall.visible = !!s.doll && !who && s.fall > 0.38;
@@ -695,6 +917,7 @@
     track,
     camX = 0,
     camY = 0,
+    camWidth = 0,
     quality = 1,
     moving = [],
     markers = [],
@@ -720,7 +943,7 @@
   resize();
   window.addEventListener('resize', () => resize());
   function choose(who, bike, paint) {
-    const id = [who, bike, paint].join('/');
+    const id = [who, bike, paint, equipped].join('/');
     if (id !== identity) {
       if (identity[0] !== id[0]) walk = 1;
       identity = id;
@@ -746,7 +969,7 @@
     const compact = small && ['garage', 'rider', 'options'].includes(mode);
     const w = tall ? (small ? 3.52 : 5) : Math.max(4.52, aspect * 2.69) - zoom * 0.56,
       h = w / aspect;
-    const x = tall ? -w * (small ? 0.049 : 0.188) : -w * 0.189;
+    const x = tall ? -w * (small ? 0.049 : 0.188) : -w * (mode === 'rider' ? 0.212 : 0.189);
     const y = h * (small ? (compact ? -0.185 : 0.065) : tall ? 0.21 : 0.302);
     viewport(w, x, y, 3.05);
     const turn = -0.33 + 0.045 * Math.sin(time * 0.7) - zoom * 0.16;
@@ -758,7 +981,7 @@
     const d = hero.driver;
     d.g.visible = mode !== 'garage' && mode !== 'options';
     walk = Math.max(0, walk - delta * 1.28);
-    const shift = -1.207 - 0.63 * walk - 0.46 * zoom;
+    const shift = (mode === 'rider' ? -1.245 : -1.32) - 0.63 * walk - 0.46 * zoom;
     crew.visible = !small;
     fan.visible = !small;
     d.g.position.set(
@@ -766,7 +989,7 @@
       0.007 + 0.901 * mount + 0.16 * Math.sin(PI * mount),
       -0.29 + 0.26 * mount
     );
-    d.g.rotation.y = turn * mount + 0.12;
+    d.g.rotation.y = turn * mount + 0.044;
     d.g.scale.setScalar(0.98);
     const bob = Math.sin(time * 2.7) * 0.012,
       step = walk * Math.sin(time * 19) * 0.18;
@@ -831,13 +1054,152 @@
     i: 0xa7dce7,
     b: 0x373b41,
     h: 0x1e6876,
+    n: 0xb2502b,
+    q: 0x99603a,
+    u: 0x9a7344,
+    m: 0x823d1f,
+    a: 0xf0f1ff,
+    d: 0x2a7984,
+    z: 0x212630,
+    j: 0x7a4dba,
   };
+  // Structures live in deck coordinates. A moving roof, its golden lane and the
+  // collision segment therefore have the same rotation and time origin.
+  function structure(g, part, w, len, z) {
+    const k = part.type,
+      L = len / 2,
+      sign = part.idx % 2 ? 1 : -1;
+    const rail = (c, y, h, d = 0.99) => box(g, c, 0, y, 0, len, h, d);
+    const stripe = (c, y, h) => box(g, c, 0, y, z + 0.023, len, h, 0.034);
+    const lamp = (x, y, c) => disk(g, c, x, y, z + 0.021, 0.071, 0.027);
+    if (part.lane === 1) {
+      rail(0x232932, -0.285, 0.12);
+      stripe(0x48f7e0, -0.244, 0.056);
+      if (part.star || part.idx === track.forks[part.fork].from + 3)
+        sticker(g, label('▲  OBEN', '#77fff5', '#102835', 125), -L + 0.91, -0.39, z + 0.06, 1.73, 0.45);
+    } else if (k === 'n') {
+      const c = [0xa13126, 0x3e7894, 0xce8929][part.idx % 3];
+      rail(c, -0.86, 0.52);
+      rail(0x142533, -0.43, 0.42);
+      for (let i = -L + 0.34; i < L; i += 1.57) box(g, c, i, -0.442, z, 0.096, 0.531, 0.069, -0.28);
+      for (const s of [-1, 1]) {
+        disk(g, black, s * len * 0.31, -1.07, z, 0.427, 0.132);
+        disk(g, steel, s * len * 0.31, -1.07, z + 0.078, 0.238, 0.06);
+        lamp(s * (L - 0.21), -0.8, s === 1 ? white : orange);
+      }
+      stripe(c, -0.184, 0.111);
+    } else if (k === 'm') {
+      rail(0x872e19, -0.551, 0.7);
+      stripe(gold, -0.46, 0.195);
+      for (const s of [-1, 1]) {
+        bar(g, black, L * s * 0.8, -0.43, 0, 4, 0.046, -0.54);
+        sticker(g, stripes, L * s * 0.63, -0.465, z + 0.05, len * 0.27, 0.204);
+      }
+      box(g, gold, 0, 4, -0.524, 1.18, 0.42, 0.48);
+      bar(g, ink, 0, 4.1, 0, 10, 0.069, -0.55);
+    } else if (k === 'a' || k === 'h' || k === 'd') {
+      const tram = k === 'a';
+      rail(tram ? 0x1566c1 : 0x1a4054, -1.064, 1.71);
+      rail(tram ? white : 0x8d3223, -0.454, 0.55, 1.06);
+      for (let i = -L + 0.53; i < L - 0.21; i += 1.03) {
+        if (tram) box(g, 0x122f42, i, -0.845, z, 0.899, 0.652, 0.058);
+        else {
+          disk(g, ink, i, -0.78, z, 0.236, 0.069);
+          disk(g, 0x85d9e7, i, -0.78, z + 0.047, 0.159, 0.038);
+        }
+      }
+      stripe(white, -1.247, 0.068);
+      if (tram)
+        sticker(g, label('4  |  Zürich', '#fff', '#0e1c32', 107), L - 1.41, -1.585, z + 0.06, 2.36, 0.49);
+      else for (const s of [-1, 1]) ring(g, orange, s * len * 0.32, -1.35, z + 0.08, 0.286, 0.075);
+    } else if ('bz'.includes(k)) {
+      const dir = k === 'z' ? -1 : 1;
+      rail(ink, -0.407, 0.426);
+      for (let i = -L + 0.34; i < L; i += 0.685) {
+        disk(g, black, i, -0.375, z, 0.268, 0.066);
+        disk(g, steel, i, -0.375, z + 0.054, 0.172, 0.064);
+      }
+      rail(black, -0.696, 0.223);
+      const arrows = group(g, 0, 0, z + 0.072);
+      for (let x = -L + 0.82; x < L - 0.6; x += 1.32)
+        for (const s of [-1, 1])
+          box(
+            arrows,
+            dir > 0 ? 0x45ffe7 : 0xff6742,
+            x,
+            -0.703 + s * 0.063,
+            0,
+            0.264,
+            0.063,
+            0.03,
+            -s * dir * 0.53
+          );
+      batch(arrows);
+      moving.push((t) => (arrows.position.x = dir * (((t * 1.7) % 0.86) - 0.43)));
+    } else if (k === 'o' || k === 'u' || k === 'p' || k === 'v') {
+      rail(w === 5 && k === 'u' ? 0x629a22 : ink, -0.263, 0.212);
+      if (k === 'v')
+        for (const s of [-1, 1]) bar(g, gold, -s * len * 0.32, -0.29, s * len * 0.32, -2.61, 0.091, 0.24 * s);
+      else {
+        disk(g, ink, 0, -0.16, z + 0.047, 0.269, 0.134);
+        disk(g, gold, 0, -0.16, z + 0.14, 0.149, 0.059);
+        if (k === 'o')
+          for (const s of [-1, 1]) {
+            lamp(s * (L - 0.13), 0, 0xff2743);
+            ring(g, 0xff2743, s * (L - 0.13), 0, z + 0.06, 0.178, 0.027);
+          }
+      }
+    } else if (k === 'q' || (k === 'w' && w === 3)) {
+      rail(0x532c19, -0.28, 0.17);
+      for (let i = -L + 0.1; i < L; i += 0.35) box(g, 0xbc8855, i, -0.14, z, 0.279, 0.196, 0.066);
+      for (let i = -L; i < L; i += 1.6) {
+        bar(g, ink, i, -0.21, i, 0.86, 0.039, -0.58);
+        bar(g, 0x925329, i, 0.82, Math.min(L, i + 1.6), 0.82, 0.031, -0.58);
+      }
+    } else if (k === 'i' || (w === 3 && 'cr'.includes(k))) {
+      const ice = k === 'i';
+      rail(ice ? 0x548db1 : 0x50484a, -1.32, 2.24);
+      for (let x = -L + 0.42; x < L - 0.22; x += 0.82) {
+        box(g, ice ? 0x9cdbec : 0x696166, x, -0.793 - 0.201 * Math.cos(x), 0.35, 0.73, 0.667, 0.39, x * 0.94);
+        if (ice) bar(g, white, x, -0.18, x - 0.27, -0.72, 0.027, z + 0.042);
+      }
+      stripe(ice ? 0xc5f5ff : 0x9aad80, -0.132, 0.177);
+    } else if (k === 'j') {
+      rail(0x382166, -0.55, 0.76);
+      stripe(0xef408d, -0.54, 0.154);
+      for (let i = -L + 0.35; i < L; i += 0.73) box(g, 0x702e88, i, -0.337, z, 0.053, 0.33, 0.052);
+    } else if (w === 6 && 'csk'.includes(k)) {
+      rail(0x142239, -3.3, 6.18);
+      for (let i = -L + 0.49; i < L - 0.16; i += 1.17)
+        for (let j = 0; j < 4; j++)
+          box(
+            g,
+            Math.sin(i * 6 + j * 13 + part.idx) > 0.27 ? 0xfbca77 : 0x334562,
+            i,
+            -1.16 - j * 1.24,
+            z,
+            0.75,
+            0.702,
+            0.057
+          );
+      stripe(0xf34a99, -0.25, 0.061);
+    } else if (w === 2 || w === 7 || (w === 4 && k === 'k')) {
+      rail(ink, -0.762, 0.184);
+      if (w === 4) rail(part.idx % 2 ? 0xa9412e : 0x23756a, -1.23, 2.136);
+      for (let x = -L + 0.11; x < L; x += 0.85) {
+        if (w === 4) box(g, 0x512d27, x, -1.25, z, 0.052, 1.92, 0.056);
+        else bar(g, w === 2 ? gold : 0x713ea7, x, -0.244, Math.min(x + 0.66, L), -0.77, 0.059, z);
+      }
+      stripe(w === 7 ? 0x76faff : gold, -0.786, 0.064);
+    } else return false;
+    return true;
+  }
   function section(part, world) {
     const g = group(course),
       { x, y, X, Y, type: k } = part,
       len = Math.hypot(X - x, Y - y),
       loop = k === 'l',
-      move = 'hpvo'.includes(k);
+      move = P.mobile.includes(k);
     const depth = loop ? 0.64 : 1.06,
       z = depth / 2,
       light = world === 7 ? 0x1aeaff : world === 6 ? 0xfc4399 : gold;
@@ -851,7 +1213,9 @@
     box(g, world > 5 || move || loop ? light : 0xaaa69a, 0, -0.077, z + 0.012, len, 0.038, 0.022);
     if (!loop) {
       const wood = k === 'k' || k === 'w';
-      if (k === 'c' || k === 'r' || k === 'k') {
+      if (track.version === 2 && structure(g, part, world, len, z)) {
+        // Surface accents below are shared by all decks.
+      } else if (k === 'c' || k === 'r' || k === 'k') {
         const thick = k === 'k' ? 1.18 : world === 6 ? 6 : 2.3;
         box(
           g,
@@ -874,7 +1238,8 @@
         box(g, ink, 0, -0.458, 0, len, 0.082, depth - 0.045);
         for (let i = -len / 2; i < len / 2 - 0.1; i += 0.72) {
           if (k === 't' || k === 'b') ring(g, black, i + 0.32, -0.39, 0, 0.284, 0.092);
-          else bar(g, wood ? 0x865437 : steel, i, -0.211, Math.min(i + 0.7, len / 2), -0.474, 0.035, z - 0.05);
+          else
+            bar(g, wood ? 0x865437 : steel, i, -0.211, Math.min(i + 0.7, len / 2), -0.474, 0.035, z - 0.05);
         }
         if (!move)
           for (const sign of [-1, 1]) {
@@ -893,10 +1258,10 @@
       }
       if (len > 1.4) {
         sticker(g, stripes, len / 2 - 0.54, -0.166, z + 0.027, 0.95, 0.149);
-        if (k === 'o') {
+        if (k === 'o' && track.version !== 2) {
           disk(g, ink, 0, 0, z + 0.07, 0.26, 0.14);
           disk(g, gold, 0, 0, z + 0.15, 0.14, 0.04);
-        } else if (Y - y > 0.7 || move) {
+        } else if (Y - y > 0.7 || (move && !['n', 'o', 'q'].includes(k))) {
           box(g, black, -len * 0.34, 0.57, -0.64, 0.054, 1.36, 0.06);
           sticker(
             g,
@@ -912,7 +1277,27 @@
       }
       batch(g);
     }
-    if (move) moving.push((t) => update(P.platform(part, t)));
+    if (move) moving.push((t, s) => update(P.platform(part, t, s)));
+    if (part.star) {
+      const strip = box(g, gold, 0, -0.045, z + 0.056, len, 0.108, 0.05);
+      const marker = sticker(
+        g,
+        label('★', '#ffdc59', '#33210b', 235),
+        -len * 0.28,
+        0.768,
+        -0.78,
+        0.962,
+        0.607
+      );
+      const tick = label('✓', '#66ffd0', '#092a1f', 230);
+      const normal = marker.material;
+      moving.push((t, s) => {
+        const done = s.hits & part.star;
+        strip.material = mat(done ? 0x48ffc1 : 0xffc337);
+        marker.material = done ? tick : normal;
+        marker.rotation.z = -g.rotation.z;
+      });
+    }
     return g;
   }
   function marker(p, i, finish = false) {
@@ -958,11 +1343,28 @@
   function scenery(t) {
     const w = t.world,
       props = group(course);
-    for (let x = 4; x < t.end.x; x += 13) {
-      const g = group(props, x, -1.36, -3.2);
+    for (let x = 4; x < t.end.x; x += 9 + ((x * 7 + t.id * 3) % 11)) {
+      const g = group(props, x, (t.floor?.[x] ?? 0) - 1.36, -3.2);
       const n = Math.floor(x / 13);
       g.scale.setScalar(0.67 + 0.17 * Math.cos(n * 9 + t.level));
-      if (w === 0 || w === 1) {
+      if (w === 7 && t.version === 2 && n % 2) {
+        const crowd = group(course, x, (t.floor?.[x] ?? 0) - 0.28, -2.7);
+        for (let j = 0; j < 9; j++) {
+          const u = j * 0.438 - 1.78,
+            h = 0.42 + 0.16 * Math.sin(j * 1.3);
+          const tint = [0x525796, 0x792a56, 0x25525a, 0x967532][j % 4];
+          ball(crowd, ink, u, h + 0.24, 0, 0.137, 0.16, 0.127);
+          ball(crowd, tint, u, h - 0.118, 0, 0.206, 0.32, 0.16);
+          for (let d of [-1, 1]) bar(crowd, tint, u, h, u + d * 0.246, h + 0.327, 0.052);
+        }
+        batch(crowd);
+        anim.push((time, s) => {
+          const cheer = (s.lastLanding && s.time - s.lastLanding < 0.72) || s.finished;
+          crowd.position.y =
+            (t.floor?.[x] ?? 0) - 0.33 + (cheer ? 0.39 : 0.037) * Math.abs(Math.sin(time * 10 + n));
+        });
+        box(g, ink, 0, 0.375, 0, 6.55, 0.72, 1.34);
+      } else if (w === 0 || w === 1) {
         for (let j = 0; j < 3; j++) {
           if (w === 0) {
             ring(g, black, 0.33 * j, 0.39, 0, 0.463, 0.108);
@@ -1011,7 +1413,7 @@
           1.024
         );
       }
-      if ((w === 1 || w === 2 || w === 4) && n % 2 === 0) {
+      if (!t.version && (w === 1 || w === 2 || w === 4) && n % 2 === 0) {
         const crane = group(course, x, 6.5, -3.6);
         bar(crane, black, 0, 0, 0, -3, 0.041);
         box(crane, gold, 0, -3.2, 0, 0.85, 0.384, 0.65);
@@ -1019,6 +1421,28 @@
       }
     }
     batch(props);
+  }
+  function wheelSpray() {
+    const flecks = Array.from({ length: 12 }, () => box(course, steel, 0, 0, 0, 0.037, 0.023, 0.026));
+    moving.push((t, s) => {
+      const wheel = s.wheels[0],
+        ax = P.axle(s.bike, 0, wheel.travel),
+        rear = P.point(s, ax.x, ax.y);
+      const on = !s.wreck && wheel.down && s.slip > 1.2 && s.gas > 0.12;
+      for (let i = 0; i < flecks.length; i++) {
+        const bit = flecks[i];
+        bit.visible = on && i < Math.min(12, 2 + s.slip);
+        if (!bit.visible) continue;
+        const u = (t * 3.7 + 0.362 * i) % 1;
+        bit.position.set(
+          rear.x - 0.09 - u * (1 + i * 0.054),
+          rear.y - 0.28 + u * (1 - u) * (1.38 + 0.18 * (i % 5)),
+          0.22 + 0.011 * i
+        );
+        bit.rotation.z = i + u * 8;
+        bit.material = mat(s.surface === 'i' ? 0xb8fbff : 'smn'.includes(s.surface) ? gold : 0xbc9c7b);
+      }
+    });
   }
   function start(t, who, bike, paint, best) {
     track = t;
@@ -1034,7 +1458,7 @@
     anim = [];
     backdrop.style.backgroundImage = 'url(art/' + track.world + '.webp)';
     if (best) {
-      ghost = actor(player, best.who, best.bike, 0x46d9e4);
+      ghost = actor(player, best.who, best.bike, 0x46d9e4, best.gear ?? -1);
       const cache = new Map();
       ghost.g.traverse((o) => {
         if (o.isMesh) {
@@ -1058,9 +1482,23 @@
       if (part.type === 'l') loops.add(seg);
     }
     batch(loops);
+    for (const loop of t.loops) {
+      for (let i = 0; i < 7; i++)
+        sticker(
+          course,
+          label('❯❯', '#56fff2', '#09232b', 209),
+          loop.x - 10 + i * 1.22,
+          loop.y - 0.125,
+          0.579,
+          1.02,
+          0.196
+        );
+    }
     t.cps.forEach((p, i) => marker(p, i));
     marker(t.end, -1, true);
     scenery(t);
+    wheelSpray();
+    camWidth = 0;
     camX = t.cps[0].x + 2.2;
     camY = t.cps[0].y + 1.25;
   }
@@ -1068,9 +1506,11 @@
     hero.update(s, time);
     groundShadow.visible = false;
     if (!s.wreck) {
-      const road = track.parts.find((k) => k.type !== 'l' && s.x >= k.x && s.x < k.X);
+      const road = track.parts.find(
+        (k) => k.type !== 'l' && (!k.lane || k.lane === s.lane) && s.x >= k.x && s.x < k.X
+      );
       if (road && road.type !== 'o') {
-        const p = P.platform(road, s.time),
+        const p = P.platform(road, s.time, s),
           slope = (p.Y - p.y) / (p.X - p.x),
           y = p.y + (s.x - p.x) * slope;
         groundShadow.visible = s.y > y && s.y - y < 1.9;
@@ -1082,8 +1522,8 @@
       ghost.g.visible = !!other;
       if (other) ghost.update(other, time);
     }
-    for (const fn of moving) fn(s.time);
-    for (const fn of anim) fn(time);
+    for (const fn of moving) fn(s.time, s);
+    for (const fn of anim) fn(time, s);
     for (const { bulb, i } of markers) bulb.material = mat(i <= s.cp ? 0x36fa73 : orange);
     finishBits.forEach((o, j) => {
       o.visible = !!celebrate;
@@ -1096,17 +1536,41 @@
     });
     const aspect = innerWidth / innerHeight;
     const target = s.wreck && s.doll ? s.doll.pts[1] : s;
-    const wide = aspect > 1 ? Math.max(10.8, aspect * 6.1) : 8.56;
-    const closeLoop = track.loops?.find((l) => Math.abs(s.x - l.x) < l.r + 4);
-    const width =
-      (wide + Math.min(4, Math.hypot(s.vx, s.vy) * 0.22)) * (celebrate ? 0.83 : closeLoop ? 1.29 : 1);
-    const lead = celebrate ? 0.1 : closeLoop ? 0 : Math.min(0.204 * width, 1.49 + Math.max(-5, s.vx) * 0.113);
-    const k = snap ? 1 : 1 - Math.exp(-dt * 10);
-    camX += (target.x + lead - camX) * k;
-    camY += (target.y + 0.81 - camY) * k;
-    viewport(width, camX, camY, 2.44);
+    const wide = aspect > 1 ? Math.max(8.45, aspect * 5.03) : 6.03;
+    const loop = track.loops?.find((l) => Math.abs(s.x - l.x) < l.r + 5);
+    const ahead = track.high?.[Math.floor(s.x + Math.max(3, s.vx * 0.41))] ?? s.y - 0.72;
+    const slope = P.clamp(ahead + 0.72 - s.y, -1.68, 1.62);
+    // Include the landing and, before the split, the lower catch ramp.
+    // Ease out early. A distant valley must not pull the camera off the bike.
+    const fork = track.forks?.[s.nextFork];
+    const split = fork && !s.lane && s.x > fork.x - 12;
+    const landing = split ? track.floor[Math.floor(fork.x + 4)] : ahead;
+    const drop = track.floor && !s.wreck ? P.clamp(s.y - landing - 0.72, 0, 6.2) : 0;
+    const viewH = Math.max(5.03, drop + 5.1);
+    const want = loop
+      ? Math.max(2 * loop.r + 3, aspect * (2 * loop.r + 3.8))
+      : Math.max(aspect * viewH, wide + Math.min(aspect > 1 ? 3.4 : 2.2, Math.hypot(s.vx, s.vy) * 0.17)) *
+        (celebrate ? 0.81 : 1);
+    const k = snap ? 1 : 1 - Math.exp(-dt * 11);
+    camWidth +=
+      (want - camWidth) *
+      (snap || !camWidth ? 1 : 1 - Math.exp(-dt * (loop ? 7 : want > camWidth ? 6 : 2.6)));
+    const lead = celebrate ? 0.1 : loop ? 0 : Math.min(0.23 * camWidth, 1.04 + Math.max(-5, s.vx) * 0.119);
+    const cy =
+      loop && s.stage ? loop.y + loop.r : target.y + 0.67 + (drop > 0.1 ? -0.46 * drop : slope * 0.435);
+    camX += ((loop && s.stage ? loop.x : target.x + lead) - camX) * k;
+    camY += (cy - camY) * k;
+    viewport(camWidth, camX, camY, 2.44);
     backdrop.style.backgroundPosition = 9 + P.clamp(s.x / track.end.x, 0, 1) * 82 + '% 53%';
     renderer.render(scene, camera);
   }
-  window.TrialView = { garage, start, race, resize };
+  window.TrialView = {
+    garage,
+    start,
+    race,
+    resize,
+    equip(id) {
+      equipped = id ?? -1;
+    },
+  };
 })();

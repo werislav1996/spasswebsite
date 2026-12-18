@@ -173,7 +173,7 @@ function resolveStage(g) {
 }
 function finishSection(g) {
   const i = g.area;
-  for (let k = 0; k < 1700 && g.cleared === i && g.status === 'play'; k++) resolveStage(g);
+  for (let k = 0; k < 1700 && (g.cleared === i || g.flight) && g.status === 'play'; k++) resolveStage(g);
   assert.equal(g.cleared, i + 1, g.id + '/' + i + ' ' + ST.objective(g));
 }
 function cross(g) {
@@ -199,7 +199,9 @@ test('Every campaign script, 24 checkpoints, 16 crossings and eight extractions'
       });
     for (let i = 0; i < 3; i++) {
       assert.equal(g.area, i);
-      assert.equal(saves.length, i + 1);
+      const extra = i === 2 ? (id === 5 ? 3 : id === 6 ? 1 : 0) : 0;
+      assert.equal(saves.length, i + 1 + extra);
+      assert.equal(saves.at(-1).area, i);
       const restored = game({ save: JSON.parse(JSON.stringify(saves.at(-1))) });
       assert.equal(restored.id, id);
       assert.equal(restored.area, i);
@@ -535,4 +537,151 @@ test('The tomb opens only after taking the seal and a closing press hits its act
   update(g, {}, 0.01);
   assert.equal(t.crushed, 1);
   assert.ok(g.p.hp < hp);
+});
+
+// Flood from an actual entry point, using player collision and the current gate limit.
+// A legal coordinate alone is insufficient when two decks do not connect.
+function reachable(map, p, cleared) {
+  const width = 420, queue = [], seen = new Set();
+  const key = (x, z) => x + z * width;
+  function visit(x, z) {
+    const k = key(x, z);
+    if (seen.has(k) || !map.legal(x, z, 0.45, cleared)) return;
+    seen.add(k);
+    queue.push([x, z]);
+  }
+  visit(Math.round(p.x), Math.round(p.z));
+  for (let i = 0; i < queue.length; i++) {
+    const [x, z] = queue[i];
+    visit(x + 1, z); visit(x - 1, z); visit(x, z + 1); visit(x, z - 1);
+  }
+  return (a) => [Math.floor(a.x), Math.ceil(a.x)].some((x) =>
+    [Math.floor(a.z), Math.ceil(a.z)].some((z) => seen.has(key(x, z))));
+}
+test('24 sector starts connect to all 40 closed doorsteps, pickups and exits before the next lock', () => {
+  let doors = 0, sectors = 0;
+  for (const m of ST.missions) {
+    const g = game({ id: m.id });
+    for (let i = 0; i < 3; i++) {
+      const loaded = game({ save: structuredClone(g.save) });
+      assert.equal(loaded.area, i);
+      const walk = reachable(loaded.map, loaded.p, i);
+      assert.ok(walk(loaded.p));
+      for (const a of loaded.map.rooms.filter((a) => a.i === i)) {
+        assert.ok(walk({ x: a.door.x - a.side * 2, z: a.z }), m.name + ' ' + a.name);
+        assert.ok(!walk(a));
+        doors++;
+      }
+      for (const a of loaded.map.items.filter((a) => a.slot === undefined && Math.abs(a.z + 174 * i) < 70))
+        assert.ok(walk(a), m.name + ' ' + a.key);
+      if (i < 2) {
+        assert.ok(!walk(loaded.map.links[i]));
+        assert.ok(!walk(loaded.map.centres[i + 1]));
+      } else assert.ok(walk(loaded.map.exit));
+      sectors++;
+      finishSection(g);
+      if (i < 2) cross(g);
+    }
+  }
+  assert.equal(doors, 40);
+  assert.equal(sectors, 24);
+});
+test('All six sluice orders persist after each defence, including deferred waves and pickups', () => {
+  const initial = game({ id: 5 });
+  finishSection(initial);
+  cross(initial);
+  const walk = reachable(initial.map, initial.p, 1);
+  assert.ok(initial.map.stations.every(walk));
+  for (const order of ['012', '021', '102', '120', '201', '210']) {
+    let g = game({ save: initial.save, limit: 4 });
+    for (const id of order) {
+      const station = g.map.stations[Number(id)];
+      Object.assign(g.p, { x: station.x, z: station.z });
+      update(g, { use: true }, 0.025);
+      assert.equal(g.task.id, station.id);
+      assert.ok(g.task.started && g.reserves.length);
+      const before = g.defended.length;
+      for (let j = 0; j < 300 && g.defended.length === before; j++) {
+        for (const e of g.enemies) assert.ok(walk(e), station.name + ' blocked attacker');
+        resolveStage(g);
+      }
+      assert.equal(g.defended.join(''), order.slice(0, before + 1));
+      assert.equal(g.cleared, before === 2 ? 2 : 1);
+      assert.equal(g.enemies.length + g.reserves.length, 0);
+      const saved = JSON.parse(JSON.stringify(g.save));
+      g = game({ save: saved, limit: 4 });
+      assert.deepEqual(g.defended, saved.defended);
+      assert.equal(g.score, saved.score);
+      assert.deepEqual(g.p.ammo, saved.p.ammo);
+      update(g, { use: true }, 0.025);
+      assert.equal(g.enemies.length, 0, 'No second reward for a secured post');
+    }
+    assert.equal(g.cleared, 2);
+  }
+});
+test('Unattended sluices are damaged by real melee attacks and losing keeps the last good checkpoint', () => {
+  const g = game({ id: 5 });
+  finishSection(g);
+  cross(g);
+  const a = g.map.stations[1];
+  Object.assign(g.p, { x: a.x, z: a.z });
+  update(g, { use: true }, 0.025);
+  g.p.power[3] = 120;
+  g.p.x = g.map.centres[1].x;
+  for (let i = 0; i < 2000 && g.status === 'play'; i++) update(g, {}, 0.025);
+  assert.equal(g.status, 'lost');
+  assert.ok(g.task.hp <= 0 && g.p.hp > 0);
+  assert.deepEqual(game({ save: g.save }).defended, []);
+});
+test('Flight checkpoint restores a fresh pursuit at both caps, open lanes and a real second deadline', () => {
+  const g = game({ id: 6 });
+  finishSection(g);
+  cross(g);
+  resolveStage(g);
+  const first = reachable(g.map, g.p, g.cleared);
+  assert.ok(g.enemies.length && g.enemies.every(first));
+  assert.ok(g.map.runways.every((a) => !first(a)));
+  const kills = g.kills;
+  Object.assign(g.p, { x: g.task.x, z: g.task.z });
+  update(g, {}, 0.025);
+  assert.equal(g.kills, kills);
+  assert.ok(g.flight && g.save.flight);
+  assert.equal(g.save.area, 1);
+  const walk = reachable(g.map, g.p, g.cleared);
+  for (const limit of [3, 128]) {
+    const retry = game({ save: structuredClone(g.save), limit });
+    assert.equal(retry.task.leg, 2);
+    assert.equal(retry.task.deadline - retry.time, 12);
+    assert.ok(retry.enemies.every(walk));
+    assert.ok(retry.map.runways.every(walk));
+    assert.equal(retry.enemies.length, Math.min(limit, 27));
+    assert.equal(retry.score, g.save.score);
+    retry.time = retry.task.deadline;
+    update(retry, {}, 0.025);
+    assert.equal(retry.status, 'lost');
+    assert.ok(retry.save.flight);
+    for (const index of [0, 1]) {
+      const h = game({ save: retry.save, limit });
+      const lane = h.map.runways[index];
+      Object.assign(h.p, { x: lane.x, z: lane.z - 1 });
+      update(h, {}, 0.025);
+      assert.ok(h.task.crossed && walk(h.task));
+      Object.assign(h.p, { x: h.task.x, z: h.task.z });
+      update(h, {}, 0.025);
+      assert.equal(h.enemies.length + h.bullets.length + h.marks.length + h.reserves.length, 0);
+      update(h, {}, 0.025);
+      assert.equal(h.area, 2);
+      assert.equal(h.task.kind, 'generator');
+      assert.ok(!h.flight && !h.save.flight);
+      assert.equal(h.kills, kills);
+    }
+  }
+});
+test('Alternative modes keep their original arena geometry and no campaign state', () => {
+  for (const mode of ['survival', 'rush', 'lab']) for (const id of [5, 6]) {
+    const g = game({ mode, id });
+    assert.equal(g.map.floors.length, 5);
+    assert.equal(g.map.runways.length + g.map.stations.length, 0);
+    assert.equal(g.save, undefined);
+  }
 });

@@ -125,10 +125,11 @@
       check(Number.isInteger(id)&&base);
       const same=(a,b)=>a&&b&&Object.keys(b).every(k=>a[k]===b[k]||
         (['x','y','x1','y1','x2','y2'].includes(k)&&Math.abs(a[k]-b[k])<1e-7));
-      check(same(track.start,base.start)&&base.objects.length===objects.length&&base.objects.every((o,i)=>same(track.objects[i],o)));
+      const expected=challenge===13 && objects.length===base.objects.length+1 ? F.withSpring(base,true) : base;
+      check(same(track.start,base.start)&&expected.objects.length===objects.length&&expected.objects.every((o,i)=>same(track.objects[i],o)));
       check(base.lines.every((l,i)=>same(track.lines[i],l)));
       // Letzte Nachkommastellen von Kreisbögen können je nach Browser abweichen.
-      track.start={...base.start};track.objects=structuredClone(base.objects);
+      track.start={...base.start};track.objects=structuredClone(expected.objects);
       track.lines=structuredClone(base.lines).concat(track.lines.slice(base.lines.length));
       if(challenge){
         Object.assign(track,{challenge,task:base.task,budget:base.budget});

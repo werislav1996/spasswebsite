@@ -660,7 +660,7 @@
       null,
       'Dosenturm',
       'Förderband',
-      'Laras Drohnenträger räumen die Abfüllung leer. Schalte die markierten Träger aus. Das Band reisst dich nach rechts.',
+      'Laras Träger stehlen die Dosen. Schiesse den türkis markierten Vorflieger ab, um die Bänder nach links umzuschalten. Verschonst du ihn, laufen sie weiter nach rechts. Die Plattformen sind sicher.',
       'Zerstöre 4 Drohnenträger.',
       'Ohne Lebensverlust',
       [
@@ -672,10 +672,11 @@
       [237, 747, 1130],
       '#efad38',
       [
-        ['escort', 6, 17, 16],
-        ['swarm', 16, 16, 16, 17],
-        ['pincer', 3, 7],
+        ['dive', 6, 17, 16],
+        ['line', 3, 16, 7],
+        ['pincer', 6, 17],
       ],
+      { leader: 1, speed: 68, surge: 187, warning: 1.8 },
     ],
     [
       'Lieferwagen',
@@ -827,6 +828,7 @@
         boxes,
         color,
         orders,
+        conveyor,
       ],
       id,
     ) => ({
@@ -846,6 +848,7 @@
       boxes,
       color,
       orders,
+      conveyor,
       types: [...new Set(orders.flatMap(([, ...ids]) => ids))],
     }),
   );

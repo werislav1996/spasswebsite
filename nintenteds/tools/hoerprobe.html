@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hörprobe · NINTENTEDS</title>
+<style>
+@font-face{font-family:Nunito;src:url(../../flappy-ted/art/nunito.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#223e36;background:#faf3e5;font:650 16px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:650px;margin:auto;padding:max(22px,env(safe-area-inset-top)) 18px max(32px,env(safe-area-inset-bottom))}
+a{color:#276354;text-underline-offset:.24em}
+nav,.pair{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{font-size:.94rem}
+h1{font-size:clamp(2.2rem,8vw,3.5rem);line-height:1.02;letter-spacing:-.04em;margin:34px 0 13px}
+p{margin:0 0 18px}
+section{margin:20px 0;padding:18px;border-radius:24px;background:#fffcf5;box-shadow:0 5px 20px #79502b10}
+h2{margin:0 0 11px;font-size:1.22rem}
+button,input{font:inherit;min-height:48px;touch-action:manipulation;cursor:pointer}
+button{color:inherit;border:1px solid #d2d9c7;border-radius:13px;background:#f1f4e9;padding:8px;font-weight:800;line-height:1.25}
+button:hover{border-color:#386655}
+button[aria-pressed=true],#listen{color:white;background:#285c4b;border-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #d77a2a;outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+small{font-size:.89rem;color:#536057}
+#listen{width:100%;margin-top:10px}
+#listen.playing{background:#8b452e}
+#strength{width:min(52%,310px);accent-color:#366a55}
+.pair span{font-variant-numeric:tabular-nums}
+.track{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:12px 0 7px;font-size:.85rem;color:#45564c}
+.track i{height:8px;border-radius:8px;background:#ede8d9;overflow:hidden}
+.track b{background:#da864b;display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0)}
+#status{display:block;min-height:1.5em;color:#795032;margin-top:10px}
+#scene{text-wrap:balance;margin:9px 0;min-height:3em}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../index.html">← Zu NINTENTEDS</a><a href="../AUDIO.md">Ton und Lizenzen</a></nav>
+<h1>Wie klingt Ted?</h1>
+<p>Vergleiche dieselbe Schnurrspur aus verschiedenen Entfernungen. Wechsle während der Wiedergabe zwischen den Plätzen.</p>
+<section>
+<h2>Wo sitzt du?</h2>
+<div class="grid" id="distances">
+  <button data-pos="0" aria-pressed="true">Bei Ted</button><button data-pos="1" aria-pressed="false">Auf dem Sofa</button>
+  <button data-pos="2" aria-pressed="false">Im Nebenzimmer</button><button data-pos="3" aria-pressed="false">Beim Einschlafen</button>
+</div>
+<p id="scene"></p>
+<label class="pair" for="strength"><span>Lautstärke <output id="volume">60 %</output></span><input id="strength" type="range" min="0" max="100" value="60"></label>
+<button type="button" id="listen">Schnurren starten</button>
+<output id="status" aria-live="polite">Bereit</output>
+<div class="track" aria-hidden="true"><span>Links</span><i><b></b></i><span>Rechts</span><i><b></b></i></div>
+<small>Die Balken zeigen den relativen Signalpegel beider Kanäle vor der Geräteausgabe.</small>
+</section>
+<section>
+<h2>Einzelne Geräusche</h2>
+<div class="grid" id="samples">
+  <button data-sound="greet">Begrüssung</button><button data-sound="reply">Antworttriller</button>
+  <button data-sound="wet">Nassfutter</button><button data-sound="dry">Trockenfutter</button>
+  <button data-sound="step" data-surface="wood">Parkett</button><button data-sound="step" data-surface="rug">Teppich</button>
+  <button data-sound="step" data-surface="tile">Fliesen</button><button data-sound="step" data-surface="grass">Gras</button>
+</div>
+</section>
+<small>Diese Hörprobe verwendet den Mixer des Spiels. Die Katzenaufnahmen stammen von anderen Katzen. Das Mikrofon bleibt aus. Es werden keine Spielstände geladen oder verändert.</small>
+</main>
+<script type="module">
+import {createAudio} from '../core/audio.js';
+const $=id=>document.getElementById(id), bars=[...document.querySelectorAll('.track b')];
+const choices=[
+  [.68,0,1,'Direkt vor dir, 68 cm entfernt. Das Schnurren folgt Teds Atem.'],
+  [3.1,0,1,'Gleicher Raum, gut drei Meter Abstand. Der Klang wird leiser.'],
+  [6,1,1,'Sechs Meter und eine Wand dazwischen. Die Höhen werden gedämpft.'],
+  [.68,0,.22,'Direkt bei Ted. Seine Atemzüge werden langsamer, das Schnurren leiser.']
+];
+let engine=null,selected=0,running=false,frame=0,origin=0,previous=0;
+function choose(i){
+  selected=i;
+  $('scene').textContent=choices[i][3];
+  for(const el of $('distances').children)el.setAttribute('aria-pressed',String(+el.dataset.pos===i));
+}
+function volume(){
+  $('volume').value=$('strength').value+' %';
+  engine?.setVolumes({master:+$('strength').value/100});
+}
+function draw(now){
+  const t=(now-origin)*.001, [distance,catRoom,intensity]=choices[selected];
+  engine.update({room:0,catRoom,distance,breath:running?.5+.5*Math.sin(t*(selected===3?1.57:2.38)):0,purr:running?intensity:0,music:'off'});
+  if(now-previous>=50){
+    previous=now;
+    const levels=engine.probe().stereo;
+    if(levels)bars.forEach((bar,i)=>{
+      bar.style.transform='scaleX('+Math.max(0,Math.min(1,1+Math.log10(levels[i]||1e-6)/3.4))+')';
+    });
+  }
+  frame=requestAnimationFrame(draw);
+}
+async function enable(){
+  if(!engine){
+    engine=createAudio();
+    engine.setVolumes({music:0,ambience:0,voice:1,purr:1});
+    volume();
+  }
+  if(!await engine.unlock()){$('status').textContent='Web Audio ist hier nicht verfügbar.';return false;}
+  if(!frame){origin=performance.now();draw(origin);}
+  return true;
+}
+$('strength').addEventListener('input',volume);
+$('distances').onclick=e=>{if(e.target.dataset.pos!==undefined)choose(+e.target.dataset.pos);};
+$('listen').onclick=async()=>{
+  if(!await enable())return;
+  running=!running;
+  $('listen').textContent=running?'Schnurren ausklingen lassen':'Schnurren starten';
+  $('listen').classList.toggle('playing',running);
+  $('status').textContent=running?'Schnurren läuft':'Schnurren klingt aus';
+};
+$('samples').onclick=async e=>{
+  const button=e.target;
+  if(!button.dataset.sound||!await enable())return;
+  $('status').textContent=engine.play(button.dataset.sound,{surface:button.dataset.surface})
+    ? button.textContent : 'Bitte warte kurz, bis Ted fertig ist.';
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)engine?.suspend();else engine?.resume();
+});
+window.addEventListener('pagehide',()=>engine?.suspend());
+window.addEventListener('pageshow',()=>{if(!document.hidden)engine?.resume();});
+choose(0);
+</script>
+</body>
+</html>

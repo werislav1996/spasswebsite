@@ -16,6 +16,8 @@ Klicke oder tippe auf sichtbare Figuren. Auf der Tastatur entspricht die oberste
 
 Klassisch, Nur Martin, Nicht den Ted und Chaos haben 60 Sekunden Grundzeit, die Blitzrunde 20. Bei **Nur Martin** kosten Diana und Lara je 150 Punkte. Im **Überleben** läuft die Uhr aufwärts. Jede entkommene Zielfigur kostet eines von drei Leben. Das Tempo steigt. Die drei Herzlampen dienen in den Zeitmodi als Beleuchtung.
 
+**Büro und Autobahn** · Im Büro kündigt Gelb die nächste Kaffeepause an. Zwei Schreibtische schliessen für 2,5 Sekunden. Dort entgeht dir keine Figur. Auf der Autobahn zählt der Schlag auf die Figur zwischen den wandernden gelben Linien. Die Zahlentasten treffen die Mitte.
+
 **Zwei Spieler** spielen nacheinander je 45 Sekunden. Beide erhalten denselben Startwert für den Zufallsgenerator. Jedes Loch bleibt unabhängig vom Treffer bis zum geplanten Ende mit Rücklauf reserviert. Zeitlupe und Zeitgewinn werden im Duell durch den goldenen Hammer ersetzt. Die Ergebnisse lassen sich zwischen den Runden mit drei Initialen eintragen.
 
 Sechs gültige Treffer laden einen Bonus, im Chaos drei. Die Bonusfolge hängt vom Startwert ab. Der Doppelhammer trifft ein weiteres sichtbares Ziel, der Riesenhammer erfasst Ziele in der Nähe. Beide überspringen Ted, geschützte Figuren und falsche Ziele. Weitere Boni geben Zeitlupe, doppelte Punkte, Combo-Schutz, drei zusätzliche Sekunden oder einen goldenen Hammer mit dreifachen Punkten. Zeitgewinn entfällt auch im Überleben. Die Trefferquote zählt erfolgreiche Schläge pro Versuch. Ein Mehrfachtreffer zählt dabei als ein erfolgreicher Schlag.

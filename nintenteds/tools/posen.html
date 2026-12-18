@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6efe1">
+<title>Teds Posenatelier · NINTENTEDS</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Nunito;src:url(../../flappy-ted/art/nunito.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Lilita;src:url(../../flappy-ted/art/lilita.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}
+:root{--ink:#233f37;--muted:#54665d;--green:#255c4d;--paper:#fffaf1;--line:#dedbc9}
+body{margin:0;color:var(--ink);background:#f6efe1;font:700 16px/1.35 Nunito,system-ui,sans-serif}
+main{margin:auto;height:100vh;height:100dvh;max-width:1460px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(12px,2.1vh,24px);
+ padding:max(16px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+header,.row,nav,button,a,label,.brand{display:flex;align-items:center;gap:10px}
+header,.row,label{justify-content:space-between}
+.brand{font:400 clamp(23px,3vw,34px)/1 Lilita,system-ui;letter-spacing:-.02em}
+.brand span{color:#b8542d}
+h1{font:800 1.1rem/1.15 Nunito,system-ui;border-left:1px solid #c8c5b1;margin:0 0 0 5px;padding-left:16px;letter-spacing:0}
+svg{width:21px;height:21px;flex-shrink:0;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+button,a,select{touch-action:manipulation;font:800 1rem/1.15 Nunito,system-ui;cursor:pointer;min-height:48px;color:var(--ink)}
+a{min-height:44px;padding:0 10px;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+button{justify-content:center;background:transparent;border:1px solid #d2d4c2;border-radius:16px;padding:10px 12px}
+button:hover, .pick:hover{background:#e7efde}
+button:active{transform:scale(.975)}
+:focus-visible,.pick:focus-within{outline:3px solid #ba5526;outline-offset:3px}
+section{display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,28vw,398px);gap:clamp(14px,2vw,28px);min-height:0}
+#stage{display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:#2c423c;
+ background-image:radial-gradient(ellipse at 50% 45%,#475e53,#243b35);box-shadow:inset 0 1px 5px #152e273d}
+#stage::after{content:"";position:absolute;inset:10px;border:1px solid #fffef120;border-radius:19px;pointer-events:none}
+#frame{position:absolute;inset:21px;display:grid;place-items:center;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#frame:active{cursor:grabbing}
+canvas{display:block;box-shadow:0 8px 25px -5px #11241eb0;touch-action:none;outline-offset:3px}
+#loading{color:var(--paper);margin:22px;text-align:center;pointer-events:none}
+aside{display:flex;flex-direction:column;justify-content:center;gap:clamp(22px,4.2vh,46px);min-width:0;align-self:center;background:var(--paper);border-radius:24px;
+ padding:clamp(18px,2vw,32px);border:1px solid #e5decb;box-shadow:0 6px 20px -12px #604e3f2b}
+small,.hint{color:var(--muted);font-size:.9rem}
+small{font-weight:850;text-transform:uppercase;letter-spacing:.08em}
+#count,output{font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted)}
+.current{display:grid;gap:12px;min-width:0}
+progress{width:100%;height:5px;border:none;appearance:none;background:#ebe6d7;border-radius:6px;overflow:hidden}
+progress::-webkit-progress-bar{background:#ebe6d7}
+progress::-webkit-progress-value{background:#bc6038;border-radius:6px}
+progress::-moz-progress-bar{background:#bc6038;border-radius:6px}
+nav{min-width:0;gap:7px}
+nav button{flex-shrink:0;width:46px;padding:0}
+.pick{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;
+ border-radius:15px;background:#f2efe1;padding:8px 7px}
+h2{font-weight:850;font-size:clamp(1.02rem,1.45vw,1.3rem);line-height:1.12;text-align:center;overflow-wrap:anywhere;margin:0}
+select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.controls,.range,.actions{display:grid;gap:17px}
+.range{gap:1px}
+label span{display:flex;gap:8px;align-items:center}
+input[type=range]{cursor:pointer;accent-color:var(--green);width:100%;margin:0;min-height:32px}
+.actions{gap:9px}
+#breathe{background:var(--green);color:var(--paper);border-color:var(--green)}
+#breathe:hover{background:#164836}
+#breathe[aria-pressed=true] .play,#breathe[aria-pressed=false] .pause{display:none}
+.hint{margin:0;line-height:1.45;text-align:center}
+[hidden]{display:none!important}
+@media (max-width:760px) and (orientation:portrait){
+ main{padding: max(7px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));height:max(100dvh,635px);gap:8px}
+ section{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(250px,1fr) auto;gap:9px}
+ #stage{border-radius:20px}
+ #stage::after{inset:6px;border-radius:15px}
+ #frame{inset:13px}
+ aside{padding:14px;gap:12px;border-radius:20px}
+ h1{font-size:.94rem;margin:0;padding-left:10px}
+ .brand{gap:10px}
+ a{font-size:.9rem;padding:0;gap:4px}
+ .controls,.actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .actions{gap:7px}
+ .actions button{padding:6px;gap:5px;font-size:.92rem}
+ label,output{font-size:.85rem}
+ label span{gap:4px}
+ label svg{width:17px}
+ .current{gap:7px}
+ .hint{font-size:.81rem}
+}
+@media (max-height:625px) and (orientation:landscape){
+ main{padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));height:max(100dvh,318px);gap:5px}
+ section{grid-template-columns:minmax(0,1fr) clamp(286px,38vw,330px);gap:10px}
+ #frame{inset:11px}
+ #stage::after{inset:5px}
+ aside{padding:9px 12px;gap:8px;border-radius:17px}
+ .controls,.current,.range{gap:3px}
+ .actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .actions button{font-size:.85rem;padding:3px;gap:4px}
+ .actions svg{width:18px}
+ .hint{display:none}
+ .brand{font-size:24px}
+ h1{font-size:.98rem}
+ button,.pick,select{min-height:44px}
+ label,output,small,#count,a{font-size:.84rem}
+ input[type=range]{min-height:26px}
+ h2{font-size:.94rem}
+ .pick{padding-inline:4px;gap:3px}
+ .pick svg{width:15px}
+}
+@media (max-width:805px) and (orientation:landscape){.actions svg{display:none}.actions button{padding-inline:2px}}
+@media (max-height:350px) and (orientation:landscape){
+ .controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ label svg{display:none}
+}
+@media (max-height:640px) and (orientation:portrait){
+ main{height:max(100dvh,540px)}
+ aside{gap:7px;padding:10px}
+ .hint{display:none}
+ h2{font-size:.94rem}
+}
+@media (max-width:360px){h1{display:none}.actions svg,label svg{display:none}}
+</style>
+<script src="../../assets/cast/three.min.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><div>Ninten<span>teds</span></div><h1>Posenatelier</h1></div>
+    <a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7"/></svg>Zum Spiel</a>
+  </header>
+  <section aria-label="Teds Posen">
+    <div id="stage">
+      <div id="frame"><canvas id="portrait" tabindex="0" aria-label="Ted in 3D. Mit den Pfeiltasten drehen, mit Plus und Minus zoomen." hidden></canvas></div>
+      <p id="loading" role="status">Ted macht es sich bequem …</p>
+    </div>
+    <aside>
+      <div class="current">
+        <div class="row"><small>Pose wählen</small><span id="count"></span></div>
+        <progress id="progress" aria-label="Position in der Serie"></progress>
+        <nav aria-label="Posen wechseln">
+          <button id="prev" aria-label="Vorherige Pose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <div class="pick">
+            <h2 id="title" aria-live="polite"></h2>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <select id="poses" aria-label="Pose nach Nummer und Titel auswählen"></select>
+          </div>
+          <button id="next" aria-label="Nächste Pose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </nav>
+      </div>
+      <div class="controls">
+        <div class="range">
+          <label for="zoom"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>Zoom</span><output id="scale" for="zoom"></output></label>
+          <input id="zoom" type="range" min="40" max="220" value="100">
+        </div>
+        <div class="range">
+          <label for="light"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>Licht</span><output id="angle" for="light"></output></label>
+          <input id="light" aria-label="Richtung des Tageslichts" type="range" min="-150" max="150" value="-48">
+        </div>
+      </div>
+      <div class="actions">
+        <button id="breathe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="m6 4 13 8-13 8z"/><path class="pause" d="M8 5v14m8-14v14"/></svg><span>Atmung starten</span></button>
+        <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6m-6 0a8 8 0 1 1 2 7"/></svg>Ausgangsblick</button>
+      </div>
+      <p class="hint">Ziehe das Bild zum Drehen. Zoome mit zwei Fingern oder dem Mausrad.</p>
+    </aside>
+  </section>
+</main>
+<script type="module" src="./posen.js"></script>
+</body>
+</html>

@@ -40,10 +40,7 @@ for (let i = 0; i < 12; i++) {
         !o.motor &&
         !b.motor
       ) {
-        assert(
-          !overlap(o, b),
-          m.theme + ' overlap ' + o.kind + ' #' + o.id + ' and ' + b.kind + ' #' + b.id,
-        );
+        assert(!overlap(o, b), m.theme + ' overlap ' + o.kind + ' #' + o.id + ' and ' + b.kind + ' #' + b.id);
       }
   for (const o of m.blocks) {
     assert([o.x, o.y, o.z, o.w, o.h, o.d].every(Number.isFinite));
@@ -96,10 +93,7 @@ for (let i = 0; i < 12; i++) {
     );
     if (d.back !== undefined) {
       for (const side of [-0.39, 0, 0.39]) {
-        assert(
-          !walk(m.blocks, d.x + side * d.w, d.z - 0.78),
-          m.theme + ' accessible from behind ' + d.title,
-        );
+        assert(!walk(m.blocks, d.x + side * d.w, d.z - 0.78), m.theme + ' accessible from behind ' + d.title);
       }
     }
     for (const side of [-1, 1])
@@ -156,10 +150,7 @@ for (let i = 0; i < 12; i++) {
       for (let x = path[0]; x < path[1]; x += 0.1)
         for (const b of solids) {
           if (b === v || b.kind === 'sill') continue;
-          assert(
-            !overlap({ ...v, x }, b),
-            m.theme + ' vehicle through ' + b.kind + ' #' + b.id + ' at ' + x,
-          );
+          assert(!overlap({ ...v, x }, b), m.theme + ' vehicle through ' + b.kind + ' #' + b.id + ' at ' + x);
         }
     }
   }
@@ -190,7 +181,8 @@ console.log(
 if (process.argv[2]) {
   const states = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   for (const save of states) {
-    assert.equal(save.state.edition, 2);
+    assert([2, 3].includes(save.state.edition));
+    const untouched = JSON.stringify(save);
     const g = new Game(save.index, save.difficulty, () => {}, {}, save);
     assert.equal(g.phase, save.state.phase);
     assert.equal(g.p.hp, save.state.p.hp);
@@ -204,9 +196,18 @@ if (process.argv[2]) {
     }
     assert(walk(g.map.blocks, g.p.x, g.p.z));
     const snap = g.snapshot();
-    assert.equal(snap.state.edition, 3);
+    assert.equal(snap.state.edition, 4);
+    assert.equal(JSON.stringify(save), untouched);
+    assert.deepEqual(g.stats.links, save.state.stats.links);
+    assert.deepEqual(g.p.ammo, save.state.p.ammo);
+    assert.equal(g.p.energy, save.state.p.energy);
+    const route = navigation(g.map, { x: 0, z: -1 });
+    for (const o of [g.p, ...g.active]) {
+      assert(walk(g.map.blocks, o.x, o.z, o === g.p ? 0.39 : 0.36));
+      assert(route.next[route.cell(o.x, o.z)] >= 0, 'stranded in ' + g.index + '/' + g.phase);
+    }
     const restored = new Game(g.index, g.difficulty, () => {}, {}, snap);
     assert.deepEqual(restored.snapshot().state, snap.state);
   }
-  console.log(states.length, 'edition 2 checkpoints migrated and reloaded');
+  console.log(states.length, 'edition', states[0].state.edition, 'checkpoints migrated and reloaded');
 }

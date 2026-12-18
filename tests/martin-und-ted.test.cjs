@@ -785,4 +785,85 @@ assert.ok(!a.ted, 'return through flap')
 console.log(
   'Finale, all 14 skills, ' + dialogs.size + ' lines, all collectibles and JSON roundtrip passed.',
 )
+// Each split shift starts from a real unlocked factory. The first job is restored
+// from the last save event; neither that job nor calling the partner pays a tin.
+for (const first of [0, 1]) for (const meeting of [0, 1, 2]) {
+  const slot = structuredClone(save)
+  slot.world = 7
+  delete slot.checkpoint
+  slot.trained = slot.trained.filter((n) => n !== 10 && n !== 11)
+  for (const key of ['can2', 'shiftTed', 'shiftMartin', 'shiftMeet']) delete slot.records[7][key]
+  let persisted, payments = 0
+  function load(data) {
+    return new Adventure(data, (type, key, n) => {
+      if (type === 'save') persisted = JSON.stringify(data)
+      if (type === 'collect' && key === 'can' && n === 2) payments++
+    })
+  }
+  let shift = load(slot)
+  const station = (n) => shift.map.spots.find((q) => q.type === 'switch' && q.n === n)
+  const walk = (n) => {
+    const q = station(n)
+    for (let step = 0; step < 1200 && D(shift.p, q) > 0.3; step++) {
+      const d = Math.max(1, D(shift.p, q))
+      shift.tick(dt, { x: (q.x - shift.p.x) / d, z: (q.z - shift.p.z) / d, run: true })
+    }
+    for (let i = 0; i < 16; i++) shift.tick(dt)
+    assert.equal(shift.nearest(), q)
+  }
+  for (const n of [first, 1 - first]) {
+    assert.ok(!shift.ted)
+    shift.act('split')
+    if (n === 0) shift.act('split')
+    walk(n)
+    const previous = shift.switches
+    shift.act('use')
+    assert.equal(shift.switches, previous, 'wrong worker')
+    shift.act('split')
+    walk(n)
+    shift.act('use')
+    assert.equal(shift.switches, previous + 1)
+    assert.ok(MT.lightOn(shift, n))
+    assert.equal(MT.found(shift.save), MT.full - 1)
+    assert.equal(payments, 0)
+    if (n === first) {
+      shift.act('use')
+      assert.equal(shift.switches, 1, 'repeated first task')
+      shift = load(MT.restore(JSON.parse(persisted)))
+      assert.equal(shift.switches, 1)
+      assert.ok(MT.lightOn(shift, n) && !MT.lightOn(shift, 1 - n))
+      assert.ok(shift.record.can10 && shift.record.can8)
+      assert.ok(shift.has(10) && shift.has(11))
+    }
+  }
+  // The other character is still at the second station. Call from a different one.
+  if (meeting === 1 - first) {
+    shift.act('split')
+    walk(first)
+    shift.act('split')
+  }
+  walk(meeting)
+  shift.act('use')
+  assert.ok(shift.follow && !shift.record.can2 && payments === 0)
+  for (let i = 0; i < 300; i++) shift.tick(dt)
+  assert.ok(D(shift.ted, station(meeting)) < 3.1 && D(shift.martin, station(meeting)) < 3.1)
+  shift.act('use')
+  assert.equal(shift.record.shiftMeet, meeting)
+  for (let i = 0; i < 180; i++) shift.tick(dt)
+  assert.ok(!shift.ted)
+  assert.equal(MT.found(shift.save), MT.full)
+  for (const n of [meeting, (meeting + 1) % 3]) {
+    walk(n)
+    shift.act('use')
+    assert.equal(payments, 1)
+  }
+  shift = load(MT.restore(JSON.parse(persisted)))
+  assert.equal(shift.record.shiftMeet, meeting)
+  assert.equal(shift.switches, 3)
+  assert.deepEqual([...shift.save.trained].sort(), [...save.trained].sort())
+  walk(meeting)
+  shift.act('use')
+  assert.equal(payments, 1)
+}
+console.log('Factory: both job orders, six meeting routes, saved half-shifts and one tin each')
 if (process.argv.includes('--save')) console.log(JSON.stringify(save))

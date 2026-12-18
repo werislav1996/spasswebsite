@@ -183,11 +183,52 @@
     for (const b of [...s.floor, ...s.blocks]) feature(c, b, m);
     return canvas;
   }
+  function drawGate(c, state, gate) {
+    const ink = '#172e38', tint = gate.letter === 'A' ? '#ffd25e' : '#9ce9ff';
+    const closed = gate.state === 'closed', waiting = gate.state === 'waiting';
+    const rail = waiting ? '#ffb049' : '#48e6a3';
+    c.save();
+    c.font = 'bold 0.62px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (const cell of gate.cells) {
+      const [x, y] = xy(state, cell);
+      c.save();
+      c.translate(x + 0.5, y + 0.5);
+      // Replace the cached furniture beneath the passage, including both
+      // tiles of the bath. The other two levels have horizontal passages.
+      c.fillStyle = closed ? ink : waiting ? '#ffe4ab' : '#d7f3c2';
+      c.fillRect(-0.5, -0.5, 1, 1);
+      c.save();
+      if (gate.cells.includes(cell + state.n) || gate.cells.includes(cell - state.n)) c.rotate(Math.PI / 2);
+      for (const edge of [-0.43, 0.43]) {
+        box(c, -0.5, edge - 0.07, 1, 0.14, 0, ink);
+        if (waiting) {
+          for (let i = 0; i < 3; i++) box(c, -0.45 + i / 3, edge - 0.05, 0.18, 0.1, 0, rail);
+        } else box(c, -0.5, edge - 0.045, 1, 0.09, 0, closed ? tint : rail);
+      }
+      if (closed) for (const x of [-0.4, 0.32]) box(c, x, -0.38, 0.08, 0.76, 0, tint);
+      c.restore();
+      c.fillStyle = closed ? tint : ink;
+      c.fillText(gate.letter, 0, 0.03);
+      c.restore();
+    }
+    const [x, y] = xy(state, gate.pad);
+    const fresh = state.pads.has(gate.pad);
+    c.lineWidth = 0.065;
+    oval(c, x + 0.5, y + 0.5, 0.48, 0.48, ink);
+    oval(c, x + 0.5, y + 0.5, 0.415, 0.415, fresh ? tint : closed ? '#a6b4bf' : rail);
+    c.fillStyle = ink;
+    c.fillText(gate.letter, x + 0.5, y + 0.53);
+    c.restore();
+  }
   function field(c, state, unit, t) {
     c.save();
     c.scale(unit, unit);
     const locate = (id) => xy(state, id).map((v) => v + 0.5);
+    for (const gate of state.gates) drawGate(c, state, gate);
     for (const id of state.pads) {
+      if (state.gates.some((gate) => gate.pad === id)) continue;
       const [x, y] = locate(id);
       c.lineWidth = 0.055;
       box(c, x - 0.42, y - 0.42, 0.84, 0.84, 0.15, '#432853', '#ffe69a');

@@ -27,7 +27,7 @@ class Files(SimpleHTTPRequestHandler):
 # Pause the cabinet's RAF only. The harness advances its normal integration step, keeping
 # pointer events, layout, Gamepad polling, collision tests and all gameplay code in Chrome.
 INIT = """
-let rng=97;Math.random=()=>((rng=Math.imul(1664525,rng)+1013904223>>>0)/4294967296);
+let rng=97;window.resetRng=()=>{rng=97};Math.random=()=>((rng=Math.imul(1664525,rng)+1013904223>>>0)/4294967296);
 const raf = window.requestAnimationFrame;
 window.requestAnimationFrame = fn => fn.name==='draw' ? 1 : raf(fn);
 window.pads=[];
@@ -58,7 +58,7 @@ window.fireAt=(a,p=g.players.find(p=>p.lives))=>{
   if(!aim)return false;
   p.x=aim.x;p.y=aim.y;g.fire(p);return true;
 };
-window.pilot=(route,stop)=>{
+window.pilot=(route,stop,water='high')=>{
   const r=window.run;
   for(let j=0;j<24000;j++){
     const before=g.mode,p=g.players.find(p=>p.lives);
@@ -114,7 +114,7 @@ window.pilot=(route,stop)=>{
         const all=g.actors.filter(a=>!a.dead&&!a.escape&&a.root.visible);
         const targets=[
           ...all.filter(a=>a.role==='civil'&&route==='bad'),
-          ...all.filter(a=>a.role==='item'&&(a.device||(a.id==='crate'&&route!=='bad')||a.id==='lock'||route==='good')),
+          ...all.filter(a=>a.role==='item'&&(a.water?a.water===water:(a.device||(a.id==='crate'&&route!=='bad')||a.id==='lock'||route==='good'))),
           ...all.filter(a=>a.role==='hazard'),
           ...all.filter(a=>a.role==='enemy'&&!a.boss),
           ...all.filter(a=>a.boss&&!a.locked&&!a.submerged&&(route!=='good'||a.warn||r.warned.has(key)))
@@ -253,6 +253,24 @@ def run(browser, base):
         assert page.evaluate("g.mode==='report'&&g.ended")
     assert len(rooms) == 49, rooms
     print('49 sets, 18 phases, 3 endings and 116 local voice clips passed')
+    for level, worker in [('high','security'), ('low','repair')]:
+        for variant,end in [('good',2),('middle',1),('bad',0)]:
+            result = page.evaluate('''([level,route])=>{
+              action('home');fresh();g.start(0);resetRng();
+              const atPump=pilot(route,s=>s.c===3&&s.n===1&&s.mode==='rail',level);
+              const path=[g.rail.side,g.room.name,g.flags.water,JSON.parse(g.checkpoint).flags.water];
+              const result=pilot(route,null,level);
+              return {path,worker:g.pumpWorker,end:result.ending,files:result.files,
+                route:result.route,saved:result.saved,stops:result.stops};
+            }''',[level,variant])
+            assert result['path'] == ([-1,'Pumpstation','high','high'] if level=='high'
+                                      else [1,'Wartungssteg','low','low']), result
+            assert result['end'] == end, result
+            assert result['worker'] == (None if variant=='bad' else worker), result
+            assert ('boat' if variant!='bad' else 'drain') in result['route']
+            assert (3 in result['files']) == (variant=='good')
+            assert result['stops'] == 6 if variant=='good' else result['stops'] < 6
+            print(level, variant, result['path'], result['end'], flush=True)
     page.evaluate("action('home')")
     page.click('nav [data-do=archive]')
     assert page.locator('.specimens button:enabled').count() == 32

@@ -134,6 +134,13 @@ const Mining = (() => {
         b = s.beacons[i];
       return b && Math.hypot(s.x - b[0], s.y - b[1]) < 1.9 ? i : -1;
     }
+    get depot() {
+      const {x, y, escape} = this.s;
+      if (escape || y < 29 || (x > 36 && x < 92)) return null;
+      return this.world.shafts(y).find((f) =>
+        Math.abs(f.x + 0.5 - x) < 1.44 && y <= f.y && y > f.y - 2.25
+      ) || null;
+    }
     get sonar() {
       return this.val(14) * (this.s.scan > 0 ? 2 : 1);
     }
@@ -267,7 +274,7 @@ const Mining = (() => {
     refuel(litres = Infinity) {
       const s = this.s,
         rate = this.fuelRate;
-      if (s.y > 1 && !s.supplies.includes(this.relay)) return 0;
+      if (s.y > 1 && !this.depot && !s.supplies.includes(this.relay)) return 0;
       const amount = Math.min(litres, this.fuelGap, s.money / rate);
       if (amount <= 0 || !this.pay(Math.ceil(amount * rate))) return 0;
       const main = Math.min(this.val(2) - s.fuel, amount);
@@ -277,7 +284,7 @@ const Mining = (() => {
     }
     repair() {
       const rate = this.repairRate;
-      if (this.s.y > 1 && !this.s.supplies.includes(this.relay)) return false;
+      if (this.s.y > 1 && !this.depot && !this.s.supplies.includes(this.relay)) return false;
       const n = Math.min(this.val(4) - this.s.hp, this.s.money / rate);
       if (n <= 0 || !this.pay(Math.ceil(n * rate))) return false;
       this.s.hp += n;
@@ -578,6 +585,7 @@ const Mining = (() => {
       }
       const t = this.target;
       if (t && t.dist < 2.3) return t.name + ' untersuchen';
+      if (this.depot) return 'Schachtversorgung · ' + this.depot.y + ' m';
       if (this.relay >= 0)
         return (
           (s.supplies.includes(this.relay) ? 'Versorgung' : 'Relais ausbauen') +
@@ -609,7 +617,7 @@ const Mining = (() => {
         if (journals[t.i]) this.emit('journal', t.i);
         return;
       }
-      if (this.relay >= 0) {
+      if (this.depot || this.relay >= 0) {
         this.emit('station', stations.length);
         return;
       }

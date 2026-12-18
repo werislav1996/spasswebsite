@@ -270,7 +270,9 @@
         (!task && variants[loadout] && modReady(guns[loadout]) ? ' · ' + mods[guns[loadout].mod].name : '') +
         '</small></div></div>',
       btn(task ? 'challenges' : 'menu', 'Zurück', 'back', 'back') +
-        (restart ? btn('checkpoint', 'Ab Kontrollpunkt', 'map') : '') +
+        (restart ? btn('checkpoint', 'Ab Kontrollpunkt' + (m.conveyor
+          ? cp.belt?.pending > 0 ? ' · Bandwechsel' : cp.belt?.direction === -1 ? ' · Band links' : ' · Band rechts'
+          : ''), 'map') : '') +
         btn('launch', restart ? 'Neu starten' : 'Einsatz starten', 'play', 'primary'),
       task ? 'challenges' : 'menu',
     );
@@ -740,7 +742,7 @@
     put(
       'mission',
       g.mode === 'campaign'
-        ? 'M ' + n2(g.map.id + 1) + '  //  ' + g.map.name
+        ? 'M ' + n2(g.map.id + 1) + '  //  ' + (g.belt ? 'Fabrik · Band ' + (g.belt.direction > 0 ? 'rechts' : 'links') : g.map.name)
         : g.challenge
           ? g.challenge.name
           : { training: 'WAFFENARSENAL', rush: 'BOSS-RUSH', survival: 'SURVIVAL' }[g.mode],
@@ -778,8 +780,10 @@
       put('phase', b.phase + ' / 3 · ' + phases[b.phase - 1]);
       $('bossbar').value = b.hp / b.max;
     }
-    $('banner').hidden = g.notice <= 0;
-    put('banner', g.banner);
+    const beltAlert = g.beltAlert;
+    $('banner').hidden = !beltAlert && g.notice <= 0;
+    $('banner').classList.toggle('reversing', !!g.belt?.pending);
+    put('banner', beltAlert || g.banner);
     $('radio').hidden = g.talk < 0.55 || g.lastLine < 0;
     put('radio', lines[g.lastLine] || '');
   }

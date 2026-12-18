@@ -3,6 +3,28 @@
 window.boardingField=(()=>{
   const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>clamp(v)**2*(3-2*clamp(v));
   const clampTurn=(v,a,b)=>a+(b-a)*ease(v);
+  // The service lift has one pressure valve. Its lamp, HUD and damage share the mission clock.
+  const service={
+    x:19.63,z:-18.19,exitX:-26.17,exitZ:-15.63,
+    open(stage,s){
+      return stage===4&&!s.sector&&s.route==='cafe'&&!!s.pass&&!s.towerDone&&!s.gate&&!s.sorted&&!s.serviceUsed;
+    },
+    phase(s,t){
+      const elapsed=Math.max(0,t-(s.serviceAt||0))%4.6;
+      const hot=elapsed<2;
+      return {hot,left:Math.ceil(((hot?2:4.6)-elapsed)*10)/10,damage:hot?[18,32,46][s.level]:0};
+    },
+    atDoor(p){return Math.abs(p.x-this.x)<.71&&p.z< -17.91&&p.z>=-18.57;},
+    cross(stage,s,p,t){
+      if(!this.open(stage,s)||!this.atDoor(p)||p.hp<=0)return null;
+      const {damage}=this.phase(s,t);
+      p.hp=Math.max(0,p.hp-damage);
+      if(!p.hp)return {damage,lost:true};
+      s.serviceUsed=true;s.staffEntry='service';s.doorGreen=s.doorGreen||t;
+      Object.assign(p,{x:this.exitX,z:this.exitZ,yaw:-Math.PI+.2,pitch:0,vx:0,vz:0,lean:0,moving:0,sprint:0});
+      return {damage,lost:false};
+    }
+  };
   function trolley(s,t,stage,calm){
     if(stage===2){
       const k=calm?1:ease((t-s.alarm-1.3)/6.3);
@@ -92,5 +114,5 @@ window.boardingField=(()=>{
     }
     return false;
   }
-  return {task,courier,obstacles,ridePose,drive,trolley,bagZ};
+  return {task,courier,obstacles,ridePose,drive,trolley,bagZ,service};
 })();

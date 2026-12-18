@@ -170,11 +170,13 @@
     set('line','');
   }
   function roundName(){
-    return g.mode==='endless'?'Schacht '+g.level:GM.levelName(g.level);
+    if(g.mode!=='endless')return GM.levelName(g.level);
+    return 'Schacht '+g.level+(g.belts.length?' · '+GM.shaftName(g.level,g.seed):'');
   }
   function enter(game,checkpoint){
     g=game;mode=g.mode;
     startState=checkpoint || GM.save(g);
+    $('hint').classList.toggle('belt',!!g.belts?.length);
     fx={events:[],turn:0,age:5,mood:'idle',shake:0};
     lastTime=-1;lastBuffs=null;drawnCash=g.money;lineUntil=0;
     $('line').textContent='';
@@ -245,6 +247,8 @@
       hint='Zu schwer? Mit Dynamit, ↑ oder W lösen';
     if(!g.time)hint=g.status==='playing'?'Letzter Schuss zählt!':'';
     if(g.level>1 && !g.shots && $('terrainName').offsetWidth)hint='';
+    if(g.belts?.length && !g.shots && g.elapsed<3.5)
+      hint='Vorhalten! TNT sprengt auch die Ladung.';
     set('hint',$('line').textContent?'':hint);
   }
   function draw(){

@@ -38,6 +38,13 @@
   mission('Schnee von morgen','alps',2848,'escape','Der See verschluckt das Tal. General Ted, sichere die höchste Fahne!',{hero:'general',rise:6.2,x:1430,limit:62});
   mission('Der letzte Karton','space',2931,'defend','Bleib bei jedem Zugende im Karton. Vier Angriffe oder die Kapitulation der Gegenseite.',{rounds:4,foes:2,hp:106,hero:'king',playerHp:200});
   mission('Deckel drauf','pirate',3017,'outnumbered','Das letzte Schiff, die letzte Dose. Ted und Lara gegen vier hungrige Rivalen. Holt das Futter nach Hause!',{foes:4,pair:true,hp:88,playerHp:165,rise:.52});
+  // Alte Einsatzkarten und Lösungswege behalten ihre ursprüngliche Maske.
+  const original=missions.slice();
+  missions[16]={...original[16],edition:2,course:[400,800,1200],anchors:[320,270,335],rings:[555,456,540],
+    brief:'General Ted, die drei Schächte sind offen. Hänge dich unter jeden Kran, senke dich zum Ring und zieh dich vor dem Wechsel hoch.'};
+  missions[26]={...original[26],edition:2,course:[230,600,1000,1380],anchors:[291,335,246,304],rings:[478,520,420,485],
+    brief:'Lara, die Kammer ist geflutet. Schwinge über die vier Wasserläufe. Nur am Seil zählen die Ringe. Wechsle den Anker noch in der Luft!'};
+  const lookup=(id,edition=2)=>(edition===1?original:missions).find(m=>m.id===id);
   const solo=m=>['reach','escape','collect','rescue','rope','precision'].includes(m?.goal);
   const labels={fight:'Besiege das gegnerische Team',limited:'Siege mit begrenztem Gepäck',outnumbered:'Besiege die Übermacht',reach:'Erreiche die Fahne',escape:'Flieh zur Fahne',collect:'Sammle die goldene Dose ein',rescue:'Befreie deinen Verbündeten',rope:'Ringe am Seil passieren',precision:'Scheiben direkt treffen',defend:'Stellung halten'};
   function roster(m){
@@ -52,7 +59,19 @@
   function setup(g,m){
     const t=g.terrain,route=m.course||m.targets;
     const state={progress:0,marks:[],held:false};
-    if(route){
+    if(m.edition===2&&m.course){
+      // Die Schächte und Wasserläufe bleiben offen. Keine durchgehende Decke oder Ersatzboden.
+      t._fillRect(44,0,1512,530,0);
+      t.structures=[];t.outline=[];
+      state.marks=m.course.map((x,i)=>{
+        const y=m.anchors[i],w=m.id===17?188:148;
+        t._fillRect(x-w/2,y-18,w,18,4);
+        t._fillRect(x-14,y-44,28,26,3);
+        t.structures.push({kind:'bridge',x:x-w/2,y:y-18,w,h:18});
+        return {x,y:m.rings[i]};
+      });
+      t.version++;
+    }else if(route){
       // Unobstructed lanes with real destructible ceilings. Each successive ring needs a new anchor or a swing.
       t._fillRect(110,120,1370,550,0);
       t._fillRect(110,620,1370,63,3);
@@ -110,5 +129,5 @@
     const total=m.rounds||m.course?.length||m.targets?.length;
     return labels[m.goal]+(total?' · '+n+'/'+total:'');
   }
-  root.WarCampaign={chapters,missions,roster,setup,evaluate,direct,solo,description};
+  root.WarCampaign={chapters,missions,lookup,roster,setup,evaluate,direct,solo,description};
 })(globalThis);

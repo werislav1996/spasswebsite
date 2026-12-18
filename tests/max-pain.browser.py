@@ -79,6 +79,13 @@ def desktop(browser):
     capture(page, 'start')
     new_game(page)
     assert not page.locator('#touch').is_visible()
+    page.keyboard.press('t')
+    page.wait_for_function("run.timeSwitch && run.clock==='manual' && run.p.pose==='walk'")
+    page.mouse.down(button='right')
+    page.keyboard.press('t')
+    page.wait_for_function("!run.timeSwitch && run.clock==='manual'")
+    page.mouse.up(button='right')
+    page.wait_for_function('run.scale===1')
     page.mouse.down(button='right')
     page.wait_for_function('run.scale<1 && run.p.energy<100')
     page.mouse.up(button='right')
@@ -109,6 +116,17 @@ def desktop(browser):
     page.locator('.slot').nth(1).locator('button').last.click()
     page.wait_for_function('draws>2 && run.stats.air>0')
     assert page.evaluate('run.p.x>3')
+    page.keyboard.press('g')
+    page.wait_for_function("run.p.pose==='jump' && run.p.y>.45")
+    page.wait_for_function("run.p.pose==='walk'")
+    page.keyboard.press('z')
+    page.wait_for_function("run.p.pose==='roll' && document.querySelector('#watch').dataset.mode==='Schutz'")
+    page.wait_for_function("run.p.safe===0 && document.querySelector('#watch').dataset.mode==='Erholung'")
+    page.wait_for_function("run.p.pose==='walk'")
+    page.keyboard.press('t')
+    page.keyboard.press('Tab')
+    page.keyboard.press('Tab')
+    page.wait_for_function('!run.timeSwitch && run.scale===1')
     page.keyboard.press('Escape')
     page.locator('#overlay .list button').last.click()
     # Unlock replay cards in this isolated context only. Enter each via the actual menus.
@@ -340,6 +358,10 @@ def touch(browser):
     new_game(page)
     assert page.locator('#touch').is_visible()
     capture(page, 'portrait')
+    page.locator('[data-act=slow]').tap()
+    page.wait_for_function("run.clock==='manual' && run.timeSwitch")
+    page.locator('[data-act=slow]').tap()
+    page.wait_for_function("run.scale===1")
     page.set_viewport_size({'width': 844, 'height': 390})
     page.wait_for_timeout(400)
     capture(page, 'landscape')
@@ -378,6 +400,114 @@ def touch(browser):
     print('Portrait, landscape, stick, free look, two-finger fire/slow motion, dive, interact, reload, pause')
 
 
+def mobile_actions(browser):
+    for w,h in [(390,844),(844,390)]:
+        page=open_game(browser,True)
+        page.set_viewport_size(dict(width=w,height=h))
+        new_game(page)
+        cdp=page.context.new_cdp_session(page)
+        def send(kind,*points):
+            cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[
+                dict(x=x,y=y,id=i) for i,(x,y) in enumerate(points)]))
+        def center(selector):
+            r=page.locator(selector).bounding_box()
+            return (round(r['x']+r['width']/2),round(r['y']+r['height']/2))
+        def tap(name):
+            page.locator('[data-act='+name+']').tap()
+        tap('slow')
+        x,y=center('#pad')
+        u,v=center('[data-act=fire]')
+        send('Start',(x,y),(u,v))
+        send('Move',(x+26,y),(u-42,v-8))
+        page.wait_for_function("run.timeSwitch && run.stats.shots && run.p.x>.15 && run.p.yaw<-.1")
+        capture(page,'drag-'+str(w))
+        send('Cancel')
+        page.wait_for_timeout(180)
+        shots=page.evaluate('run.stats.shots')
+        page.wait_for_timeout(290)
+        assert page.evaluate('run.stats.shots')==shots
+        assert page.evaluate("run.timeSwitch && document.querySelectorAll('#touch .down').length===0")
+        tap('slow')
+        for action,pose in [('jump','jump'),('roll','roll'),('dive','fly')]:
+            tap(action)
+            page.wait_for_function(f"run.p.pose==='{pose}'")
+            page.wait_for_function("run.p.pose==='walk'")
+        page.close()
+    print('Both touch sizes: latched slow, stick + fire drag, cancel, jump, roll, dive')
+
+
+def controls(browser):
+    page=open_game(browser)
+    page.emulate_media(reduced_motion='reduce')
+    page.reload()
+    page.locator('#sound').click()
+    page.locator('#menu button').nth(6).click()
+    page.get_by_text('Zeitlupe halten',exact=False).locator('input').check()
+    page.get_by_text('G und Leertaste tauschen').locator('input').check()
+    assert page.locator('input[type=checkbox]').last.is_disabled()
+    page.keyboard.press('Escape')
+    page.reload()
+    new_game(page)
+    assert page.evaluate("k=>JSON.parse(localStorage.getItem(k)).options.volume===0",KEY)
+    page.keyboard.down('t')
+    page.keyboard.down('t')
+    page.wait_for_function("run.reduce && !run.timeSwitch && run.clock==='manual'")
+    page.keyboard.up('t')
+    page.wait_for_function("run.scale===1")
+    page.keyboard.press('Space')
+    page.wait_for_function("run.p.pose==='jump'")
+    page.wait_for_function("run.p.pose==='walk'")
+    page.keyboard.press('c')
+    page.keyboard.press('g')
+    page.wait_for_function("run.p.pose==='roll'")
+    page.wait_for_function("run.p.pose==='walk'")
+    page.keyboard.press('y')
+    page.wait_for_function("run.stats.rolls===2")
+    page.wait_for_function("run.p.pose==='walk'")
+    # Both rolls have crossed the carpet. A forward dive now hits the kitchen
+    # wall immediately, so dive back across the room for a sustained camera sample.
+    page.keyboard.down('s')
+    page.keyboard.press('g')
+    page.keyboard.up('s')
+    page.wait_for_function("run.p.pose==='fly' && run.p.poseTime>.15 && !view.camera.rotation.z")
+    page.keyboard.down('t')
+    page.evaluate("window.dispatchEvent(new Event('blur'))")
+    page.keyboard.up('t')
+    assert page.locator('#overlay').is_visible()
+    assert page.evaluate("!run.manual && !run.timeSwitch && !run.shotBuffer")
+    page.close()
+    print('Hold, remapping, C + G, Y, reduced motion, mute, reload, blur')
+
+
+def roll_samples(browser):
+    from base64 import b64decode
+    page=open_game(browser)
+    new_game(page)
+    samples=page.evaluate("""()=>{
+      const rig=view.rigs[0],cam=view.camera,out=[];
+      for (let j=0;j<=100;j++) {
+        const p={...run.p,pose:'roll',poseTime:Pain.motion.roll*j/100,diveYaw:0};
+        rig.pose(p);
+        rig.root.updateMatrixWorld(true);
+        const head=rig.head.getWorldPosition(new THREE.Vector3()).y;
+        const barrel=rig.arms[1].muzzle.localToWorld(new THREE.Vector3(0,0,-.5)).y;
+        if(head<.20 || barrel<.025)throw Error('Bodenkontakt '+[j,head,barrel]);
+        if(j%25)continue;
+        cam.position.set(3.2,1,p.z);
+        cam.lookAt(0,.92,p.z);
+        view.kit.flush();
+        view.renderer.render(view.scene,cam);
+        out.push([j,head,barrel,view.renderer.domElement.toDataURL('image/jpeg',.92).split(',')[1]]);
+      }
+      return out;
+    }""")
+    print('Side roll % / head centre / muzzle (m)',[a[:3] for a in samples])
+    if SHOTS:
+        for j,_,_,data in samples:
+            (Path(SHOTS)/f'rolle-{j}.jpg').write_bytes(b64decode(data))
+    page.close()
+
+
 def offline(browser):
     page = browser.new_page(viewport={'width': 1366, 'height': 768})
     page.on('pageerror', lambda e: ERRORS.append(str(e)))
@@ -399,6 +529,7 @@ def offline(browser):
 
 
 if __name__ == '__main__':
+    ThreadingHTTPServer.request_queue_size = 64
     server = ThreadingHTTPServer(('127.0.0.1', 0), Site)
     Thread(target=server.serve_forever, daemon=True).start()
     base = f'http://127.0.0.1:{server.server_port}/spasswebsite/max-pain/index.html'
@@ -410,6 +541,9 @@ if __name__ == '__main__':
             cases_and_weapons(browser)
             storage(browser)
             touch(browser)
+            mobile_actions(browser)
+            controls(browser)
+            roll_samples(browser)
             offline(browser)
             browser.close()
     finally:

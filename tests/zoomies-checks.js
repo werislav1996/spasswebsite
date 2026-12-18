@@ -138,12 +138,49 @@
     const dash = new Z.Race({ ...Z.levels[0], score: '@bot' });
     while (!dash.done && dash.time < 6) dash.tick({ dir: 1, dash: dash.p.x > 1080 });
     ok(dash.map.items.some((o) => o.kind === 'enemy' && o.gone) && !dash.stats.hits, 'dash vs robot');
+    // Same inputs throughout the ramp and flight. Only the initial sprint differs.
+    function approach(charged, roll = false) {
+      const m = new Z.Race(Z.levels[0], 'endless');
+      const ramp = m.map.sections.find((s) => s.type === 'H');
+      let speed, landing, air = false;
+      while (m.time < 10 && m.p.x < ramp.end) {
+        const p = m.p;
+        if (p.rail && p.x > ramp.x && p.x < ramp.lip) {
+          speed = p.v;
+          check(!p.dash && !p.cooldown && !p.zoom, 'residual speed only');
+        }
+        m.tick(charged && m.time < 0.82 ? { down: true, jump: true } : { dir: 1, down: roll && p.x > ramp.x });
+        if (p.x >= ramp.lip && !p.rail) air = true;
+        if (p.x >= ramp.lip && p.rail && !landing) landing = p.rail.kind;
+      }
+      ok(m.p.x >= ramp.end && !m.stats.respawns && !m.stats.jumps, 'both paths rejoin');
+      return { speed: Math.round(speed / 10), landing, air, gold: m.gold, cans: m.cans, boosts: m.stats.boosts };
+    }
+    const slow = approach(false), fast = approach(true), rolled = approach(true, true);
+    ok(slow.air && fast.air && slow.speed < fast.speed, 'two approach speeds, two real flights');
+    ok(slow.landing === 'low' && slow.cans === 1 && !slow.gold, 'carpet and can catch a short flight');
+    ok(fast.landing === 'high' && fast.gold === 1 && fast.boosts === 1, 'momentum reaches the gold path');
+    ok(!rolled.air && rolled.landing === 'low' && rolled.boosts === 1, 'roll under the ramp');
     const long = new Z.Race(Z.levels[0], 'endless');
-    for (let i = 0; i < 24000; i++) long.tick(Z.steering(long, 1));
-    ok(
-      long.map.laps > 15 && long.map.items.length < 400 && long.map.rails.length < 170,
-      'endless compatibility / retention',
-    );
+    const sequence = [];
+    let lastCheck = 0;
+    while (sequence.length < 106 && long.time < 1650) {
+      long.tick(Z.steering(long, 1));
+      const map = long.map;
+      if (!long.check || long.check.x === lastCheck) continue;
+      const part = map.sections.filter((s) => s.x > lastCheck && s.x <= long.check.x);
+      ok(part.at(-1).token === '!' && part.filter((s) => s.type === 'H').length === 1, 'complete section');
+      sequence.push(part.map((s) => s.token + (s.action ? ':' + s.action : '')).join(' '));
+      lastCheck = long.check.x;
+      ok(map.items.length < 400 && map.rails.length < 170 && map.platforms.length < 8, 'endless retention');
+    }
+    ok(!long.done && !long.stats.respawns && sequence.length === 106, 'full endless cycle and restart');
+    ok(sequence.slice(0, 25).every((score, i) => score !== sequence[i + 25]), 'no replay at section 26');
+    ok(new Set(sequence.slice(0, 105)).size === 105 && sequence[0] === sequence[105], '105 distinct sections');
+    long.reset('Checkpoint');
+    ok(long.p.x === lastCheck && long.map.rails.includes(long.p.rail), 'retained checkpoint after pruning');
+    for (let i = 0; i < 2600 && long.check.x === lastCheck; i++) long.tick(Z.steering(long, 1));
+    ok(long.check.x > lastCheck && long.stats.respawns === 1, 'can continue after restart');
     const store = new Map(),
       storage = { setItem: (k, v) => store.set(k, v), getItem: (k) => store.get(k) };
     const save = Z.read(storage, false),
@@ -427,6 +464,8 @@
     );
     return {
       levels: Z.levels.length,
+      endlessSections: new Set(sequence).size,
+      approaches: [slow, fast],
       attempts,
       routes,
       bosses,

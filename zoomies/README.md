@@ -42,6 +42,12 @@ In der **Schadensjagd** zählen die Kosten bis ins Ziel. Über die mittlere Rout
 
 Der Boss-Rush umfasst die bisher freigeschalteten Schlusslevel mit kurzem Anlauf und gemeinsamer Abrechnung. Zeitrennen führt eine eigene Bestzeit und speichert die Strecke des schnellsten Laufs als Geist. Im Endlosmodus speichert die Pause die Weite.
 
+## Endlos-Zoomies
+
+Auf der Rampe entscheidet der Schwung am Absprung. Der Wegweiser zeigt das ungefähre Tempo für die Hochbahn. Halte die Richtung und nutze bei Bedarf kurz vor der Kante den Dash. Ted hebt von selbst ab. Oben warten ein Goldfischli und ein Laufbooster. Bei einem kurzen Flug landet er unten auf dem Teppich bei der Dose. Wer schon vor der Rampe rollt, kann unten bleiben und den goldenen Rollbooster mitnehmen. Beide Wege treffen sich vor dem nächsten Hindernis.
+
+`Course.extend` kombiniert mit `endlessScore` fünf Anläufe, drei Sprungweiten und sieben Streckenfolgen. Nach 105 verschiedenen Abschnitten beginnt die Folge wieder von vorn. Das Zeichen `H` vor der Weite baut in `Course.springboard` eine Rampe, eine Hochbahn und den Teppich darunter. Die Rampe endet frei. Die Flugbahn folgt der letzten Tangente und Teds tatsächlicher Geschwindigkeit. Das Spiel prüft die Landung wie bei anderen Sprüngen. Jeder Abschnitt endet an einem Checkpoint. Die Pause speichert die Bestweite. Die Zeitrennen behalten ihre bisherigen 32 Strecken und Geister.
+
 ## Booster, Rolltore und Sternflüge
 
 Über **türkise Pfeile mit Blitz** läuft Ted vorwärts. Auf **goldenen Pfeilen mit Drehpfeil** halte die Rolle. Der Schub addiert sich zum mitgebrachten Tempo bis zur Geschwindigkeitsgrenze. Beide Varianten lassen sich überspringen. Sie verbrauchen keinen Dash und geben keinen Schutz vor Treffern.

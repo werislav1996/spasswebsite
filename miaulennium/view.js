@@ -242,6 +242,7 @@
       this.contact.rotation.x = -PI / 2;
       this.contact.scale.set(1.61, 1.38, 1);
       this.guns = new Map();
+      this.gloves = M.gauntlets(this.hand);
       this.shake = 0;
       this.stride = 0;
       this.mats = new Map();
@@ -253,7 +254,10 @@
       if (this.terrain) {
         const resources = new Set();
         this.terrain.traverse((m) => {
+          if (m.isInstancedMesh) m.dispose();
+          m.shadow?.dispose?.();
           if (m.geometry) resources.add(m.geometry);
+          if (m.customDepthMaterial) resources.add(m.customDepthMaterial);
           for (const mat of [].concat(m.material || [])) {
             resources.add(mat);
             for (const v of Object.values(mat)) if (v?.isTexture) resources.add(v);
@@ -266,13 +270,14 @@
       this.r.setClearColor(0x000000, 0);
       this.terrain = null;
       this.game = null;
-      this.updateMap = null;
+      this.updateMap = this.updatePassages = this.updateDecor = null;
       this.actorViews = [];
       this.fxList = [];
       this.beams = [];
       this.flares = [];
       this.streaks.clear();
       this.lastPose = null;
+      this.gloves.clear();
       this.flash.intensity = this.recoil = this.swayX = this.swayY = 0;
       this.watch = null;
       this.missiles = new Map();
@@ -298,11 +303,15 @@
       this.map = map;
       this.game = game;
       this.compact = this.settings.detail === 0 || this.settings.resolution <= 75;
+      this.r.shadowMap.enabled = !this.compact;
+      this.r.shadowMap.type = T.PCFSoftShadowMap;
       this.streaks.limit = this.compact ? 160 : this.streaks.slots.length;
       const scene = this.world;
       this.updateMap =
         map.id === 8 ? M.dominion(scene, map, this.settings) : M.environment(scene, map, this.settings);
-      // Own scenery separately so global model and weapon caches survive a level change.
+      this.updatePassages = M.passages?.(scene, map, this.settings);
+      this.updateDecor = M.decorView?.(scene, map, game, this.settings);
+      // Kartenressourcen getrennt von wiederverwendbaren Waffen und Figuren verwalten.
       this.terrain = new T.Group();
       this.terrain.add(...scene.children.slice());
       scene.add(this.terrain);
@@ -352,6 +361,10 @@
       this.watch = game.player;
       this.actorViews = game.actors.map((a) => {
         const model = M.character(a.index, a.team);
+        if (!this.compact)
+          model.traverse((part) => {
+            if (part.isMesh && /\/(suit|helm)$/.test(part.name)) part.castShadow = true;
+          });
         const halo = this.solid('ring', 0x71dfff);
         halo.rotation.x = PI / 2;
         halo.scale.setScalar(0.69);
@@ -458,6 +471,8 @@
     }
     animate(time, dt) {
       this.updateMap?.(time, this.cam);
+      this.updatePassages?.(time, this.cam, dt);
+      this.updateDecor?.(time, this.cam, dt);
       const g = this.game;
       this.items.forEach((o, j) => {
         o.visible = !(g?.items[j].wait > 0);
@@ -583,7 +598,11 @@
       this.beams.length = 0;
     }
     surface(p, d, color) {
-      const n = d.nx == null ? null : new T.Vector3(d.nx, d.ny, d.nz).normalize();
+      const n = d.normal
+        ? vec(d.normal).normalize()
+        : d.nx == null
+          ? null
+          : new T.Vector3(d.nx, d.ny, d.nz).normalize();
       const pos = vec(p);
       if (n) pos.addScaledVector(n, 0.011);
       const cold = d.material === 'ice' || d.material === 'glass',
@@ -657,6 +676,7 @@
         }
         return;
       }
+      if (type === 'break') return this.surface(p, { ...d, material: 'glass', rebound: true }, color);
       if (type === 'impact') return this.surface(p, d, color);
       if (type === 'kill' || type === 'teleport') {
         const kill = type === 'kill',
@@ -936,7 +956,11 @@
       cam.updateMatrixWorld();
       const inHand = !a.remote && !a.dead && !(a.zoom > 1);
       if (inHand) this.poseHands(a, t, dt, bob, cam.aspect);
-      else this.lastPose = null;
+      else {
+        this.lastPose = null;
+        this.gloves.clear();
+        for (const gun of this.guns.values()) gun.visible = false;
+      }
       this.animate(t, dt);
       this.drawBeams();
       this.r.clear();
@@ -961,6 +985,7 @@
         prev.pitch = a.pitch;
       }
       for (const gun of this.guns.values()) gun.visible = false;
+      this.gloves.clear();
       for (const side of a.dual && a.weapon === 2 ? [1, -1] : [1]) {
         const key = side < 0 ? 13 : a.weapon;
         let m = this.guns.get(key);
@@ -968,19 +993,27 @@
           m = M.weapon(a.weapon, true);
           m.userData.side = side;
           m.scale.x = side;
+          m.userData.gripFrame = this.gloves.bind(m, a.weapon);
           this.guns.set(key, m);
           this.hand.add(m);
         }
         const { x, y, z, rx, ry, rz } = m.userData.pose(side);
         const factor = Math.min(1, aspect / 1.26);
+        const [lift, depth, offset] = this.gloves.placement[a.weapon];
+        const adjust = factor * factor;
         m.visible = true;
         m.position.set(
-          x * factor + this.swayX + Math.sin(this.stride) * bob * 0.012,
-          y + this.swayY - (1 - factor) * 0.097 + Math.cos(this.stride * 2) * bob * 0.009,
-          z,
+          (x + side * offset) * factor + this.swayX + Math.sin(this.stride) * bob * 0.012,
+          y + lift * adjust + this.swayY - (1 - factor) * 0.076 + Math.cos(this.stride * 2) * bob * 0.009,
+          z - depth - (1 - factor) * 0.49,
         );
-        m.rotation.set(rx, ry * (0.15 + 0.85 * factor), rz + Math.sin(this.stride) * bob * 0.021);
+        m.rotation.set(
+          rx - (a.weapon === 11 ? 0.123 : 0.067) * adjust - (1 - factor) * 0.065,
+          ry * (0.15 + 0.85 * factor),
+          rz + Math.sin(this.stride) * bob * 0.021,
+        );
         m.userData.animate({ ...a, fp: true, insta: this.game.mode === 'insta' }, t, dt);
+        this.gloves.pose(m.userData.gripFrame, side, a, t, bob, this.stride, factor, this.settings.calmDamage);
       }
     }
   }

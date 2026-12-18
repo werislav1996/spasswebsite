@@ -43,8 +43,8 @@ def check_layout(page, width, height, theme):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("""() => [...document.querySelectorAll('.project-title, .project, nav a, .hero h2')]
         .every(x => x.scrollWidth <= x.clientWidth + 1)""")
-    assert page.locator(".projects li").count() == 59
-    assert page.locator("#game-results").inner_text() == "58 Spiele"
+    assert page.locator(".projects li").count() == 63
+    assert page.locator("#game-results").inner_text() == "62 Spiele"
     assert page.locator('[data-category="arcade"] [data-game="flappy-ted"] a').get_attribute("href") == "flappy-ted/index.html"
     assert page.locator(".favorite-grid li").count() == 4
     assert page.locator(".project-image").evaluate_all("""imgs => imgs.every(i =>
@@ -69,6 +69,44 @@ def check_layout(page, width, height, theme):
 
 def results(page):
     return page.locator(".projects li:visible").evaluate_all("items => items.map(item => item.dataset.game)")
+
+
+def check_search_reset(page, touch):
+    def activate(selector):
+        target = page.locator(selector)
+        target.tap() if touch else target.click()
+
+    page.goto(base)
+    activate(".projects [data-game=martin-kart] .save")
+    for view in ["spiele", "favoriten"]:
+        activate(f"nav [data-view={view}]")
+        before = results(page)
+        for action in ["#close-search", "#reset-search"]:
+            if page.locator("#open-search").is_visible():
+                activate("#open-search")
+            page.locator("#search-input").fill("keinTreffer927")
+            assert not results(page) and page.locator("#empty").is_visible()
+            assert page.locator("#reset-search").inner_text() == "Suche zurücksetzen"
+            activate(action)
+            assert results(page) == before
+            assert page.locator("#search-input").input_value() == ""
+            assert page.locator("nav [aria-current=page]").get_attribute("data-view") == view
+            assert page.url == base + ("#favoriten" if view == "favoriten" else "")
+            page.reload()
+            assert results(page) == before
+    assert before == ["martin-kart"]
+    # Ein gesetztes Genre überlebt das Leeren der Suche. Eine leere Kategorie bleibt bedienbar.
+    page.goto(base + "?kategorie=sport&suche=keinTreffer927#favoriten")
+    activate("#reset-search")
+    assert results(page) == ["martin-kart"] and page.url == base + "?kategorie=sport#favoriten"
+    page.goto(base + "?kategorie=action#favoriten")
+    assert page.locator("#reset-search").inner_text() == "Genre zurücksetzen"
+    activate("#reset-search")
+    assert results(page) == ["martin-kart"] and page.url == base + "#favoriten"
+    activate(".projects [data-game=martin-kart] .save")
+    assert page.locator("#reset-search").inner_text() == "Spiele entdecken"
+    activate("#reset-search")
+    assert page.url == base and len(results(page)) == 63
 
 
 def check_game_updates(page):
@@ -160,8 +198,10 @@ def check_catalog(page):
     assert page.locator('[data-category="arcade"] [data-game="donkey-ted"] a').get_attribute("href") == "donkey-ted/index.html"
     for category, game, folder in [
         ("raetsel", "feline-rider", "feline-rider"),
+        ("sport", "nassfutter-sports", "nassfutter-sports"),
         ("sport", "trials-and-errors", "trials-and-errors"),
         ("arcade", "gold-meiner", "gold-meiner"),
+        ("arcade", "nassfutter-duels", "nassfutter-duels"),
         ("arcade", "hau-den-martin", "hau-den-martin"),
         ("arcade", "ted-snake", "ted-snake"),
         ("arcade", "ted-invaders", "ted-invaders"),
@@ -173,7 +213,9 @@ def check_catalog(page):
         ("action", "house-of-the-ted", "house-of-the-ted"),
         ("action", "overlord", "operation-overlord"),
         ("action", "max-pain", "max-pain"),
+        ("strategie", "the-last-can", "the-last-can"),
         ("strategie", "motherlode", "motherlode"),
+        ("strategie", "nintenteds", "nintenteds"),
         ("strategie", "talking-ted", "talking-ted"),
         ("abenteuer", "martin-und-ted", "martin-und-ted"),
         ("abenteuer", "lara-die-verlorene-dose", "lara-die-verlorene-dose"),
@@ -194,8 +236,9 @@ def check_catalog(page):
             search.fill(alias)
             expected = ["ted-invaders", "ted-shooter"] if alias == "Ted Invaders" else [item[0]]
             assert results(page) == expected, alias
-    for query, expected in [("Martin", "martin-city"), ("Zombie", "ted-zombies"), ("Left 4 Ted", "left-4-ted"), ("Rätsel", "purrtal"),
+    for query, expected in [("Martin", "martin-city"), ("Zombie", "ted-zombies"), ("Münzschubsen", "nassfutter-duels"), ("Bowling Golf", "nassfutter-sports"), ("Left 4 Ted", "left-4-ted"), ("Rätsel", "purrtal"),
                             ("Kartonphysik", "feline-rider"), ("Gold Miner", "gold-meiner"), ("Dosenrausch", "gold-meiner"),
+                            ("Nintenteds", "nintenteds"), ("Virtuelles Haustier", "nintenteds"),
                             ("Talking Ted", "talking-ted"), ("Telefon Sessel", "talking-ted"),
                             ("Last Boarding", "boarding"), ("PfaDE___unbekannt", None)]:
         search.fill(query)
@@ -244,24 +287,57 @@ def check_catalog(page):
     assert "geweckt" in page.locator("#toast").inner_text()
     assert page.locator("#year").inner_text() == page.evaluate("String(new Date().getFullYear())")
     assert not page.locator("#recent").is_visible()
-    # Only replace the destinations for the history test. The browser still navigates on every click.
+    # Spielziele für den Zähltest abkürzen, die echte Extra-Seite vollständig öffnen.
+    extra = base + "ein-herz-fuer-martin.html"
     page.route("**/*", lambda r: r.fulfill(body="<title>Test</title>", content_type="text/html")
-               if r.request.is_navigation_request() and r.request.url != base else r.continue_())
-    for game in ["tedris", "tedris", "ted-zombies", "teddy", "martin-city", "teddlings", "boarding",
-                 "martin-kart", "tedris", "ted-defense"]:
+               if r.request.is_navigation_request() and r.request.url not in (base, extra) else r.continue_())
+
+    def stored():
+        return page.evaluate("""() => ['starts', 'recent', 'achievement', 'favorites'].map(
+            key => localStorage.getItem('nassfutter.' + key))""")
+
+    for game in ["tedris", "tedris", "ted-snake", "teddy", "martin-city", "teddlings", "boarding",
+                 "martin-kart", "tedris"]:
         page.locator(f".projects [data-game={game}] a").click()
         page.wait_for_url(lambda url: url != base)
         page.goto(base)
+    page.locator(".projects [data-game=martin] .save").click()
+    before = stored()
+    assert before[0] == "9" and before[2] is None
+    page.locator(".projects [data-game=martin] a").click()
+    page.wait_for_url(extra)
+    assert stored() == before
+    page.goto(base)
+    assert stored() == before and "Produktivität" not in page.locator("#toast").text_content()
+    assert page.locator(".projects [data-game=martin] .save").get_attribute("aria-pressed") == "true"
+    page.locator(".projects [data-game=ted-defense] a").click()
+    page.wait_for_url(base + "ted-defense.html")
+    assert stored()[0] == "10" and stored()[2] == "true"
+    page.goto(base)
     assert "Produktivität" in page.locator("#toast").inner_text()
+    assert stored()[2] == "false"
     assert page.locator(".recent-grid li").evaluate_all("els => els.map(x => x.dataset.game)") == [
         "ted-defense", "tedris", "martin-kart", "boarding", "teddlings", "martin-city"]
+    # Das Extra liegt an letzter Stelle im Dokument, darf aber nie im Zufallspool landen.
+    page.evaluate("Math.random = () => 0.999999")
     page.locator("#random").click()
     page.wait_for_url(lambda url: url != base)
-    assert not page.url.endswith("ted-defense.html")
+    assert page.url not in (extra, base + "ted-defense.html")
     page.goto(base)
     page.locator("#clear-history").click()
     page.reload()
     assert not page.locator("#recent").is_visible()
+    # Die neue Karte nutzt dieselbe Herz- und Verlaufslogik wie die übrigen Titel.
+    cat = page.locator(".projects [data-game=nintenteds]")
+    cat.locator(".save").click()
+    page.reload()
+    assert cat.locator(".save").get_attribute("aria-pressed") == "true"
+    cat.locator("a").click()
+    page.wait_for_url(base + "nintenteds/index.html")
+    page.goto(base)
+    assert page.locator(".recent-grid [data-game=nintenteds] .project-title").inner_text() == "NINTENTEDS"
+    cat.locator(".save").click()
+    page.locator("#clear-history").click()
 
 
 if __name__ == "__main__":
@@ -281,6 +357,14 @@ if __name__ == "__main__":
             for theme in ["dark", "light"]:
                 check_layout(page, width, height, theme)
         check_catalog(page)
+        for width, height in [(1366, 768), (390, 844), (844, 390)]:
+            touch = width < 1000
+            search_page = browser.new_page(viewport={"width": width, "height": height},
+                                           has_touch=touch, reduced_motion="reduce")
+            search_page.set_default_timeout(8000)
+            search_page.on("pageerror", lambda err: errors.append(str(err)))
+            check_search_reset(search_page, touch)
+            search_page.close()
         updates = browser.new_page(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
         updates.set_default_timeout(10000)
         updates.on("pageerror", lambda err: errors.append(str(err)))
@@ -298,4 +382,4 @@ if __name__ == "__main__":
         assert not errors, errors
         browser.close()
     server.shutdown()
-    print("Katalog, Suche, Navigation, Speicher, TED INVADERS, TED ’EM UP, beide Jagdmodi und 12 Layouts geprüft.")
+    print("Katalog, beide Suchaktionen, neun Starts plus Extra und Spiel, Navigation, Speicher, TED INVADERS, TED ’EM UP, beide Jagdmodi und 12 Layouts geprüft.")

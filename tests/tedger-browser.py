@@ -180,7 +180,8 @@ def adventures(page):
           simFrame(now);
           window.advance=n=>{now+=.001;for(let i=0;i<n;i++)simFrame(now+=1000/60)};
           window.readSave=()=>JSON.parse(localStorage['tedger.v1']);
-          window.playPath=(stop=100)=>{
+          window.playPath=(stop=100,checkIslands=false)=>{
+            const visited=new Set();
             const solution=TedEngine.route(state.level,0,true,{from:state});
             if(!solution)throw Error('No route from '+state.row);
             window.fast=true;
@@ -192,10 +193,20 @@ def adventures(page):
                 dispatchEvent(new KeyboardEvent('keyup',{key}));
                 advance(TedEngine.HOP);
               }
+              const r=state.level.rows[state.row];
+              if(checkIslands && r.island && !visited.has(state.row) && !state.jump &&
+                  TedEngine.restTarget(r,state.x)===state.x) {
+                visited.add(state.row);
+                renderSample(state,state.t,{age:0,fear:0,relief:0,hat:1});
+                const msg=document.getElementById('message'),box=msg.getBoundingClientRect();
+                if(!msg.textContent || box.left<0 || box.right>innerWidth || box.bottom>innerHeight)
+                  throw Error('Missing or clipped island hint');
+              }
               if(state.checkpoint===stop)break;
             }
             window.fast=false;
             if(stop===100 && !state.win)throw Error('Replay failed at '+state.row+' '+state.reason);
+            return visited.size;
           };
           return document.fonts.ready;
         }""")
@@ -259,6 +270,23 @@ def adventures(page):
         d.hat===1 && d.sound===false && d.legacy==='kept' && d.points[1]===621 &&
         d.marks.slice(0,3).join()==='3,2,1';
     }""")
+    boot()
+    click(page, "fish")
+    world = 0
+    for n, count in [(6, 1), (7, 1), (12, 1), (16, 2), (17, 2), (26, 2), (31, 3)]:
+        while world < (n - 1) // 5:
+            click(page, "next")
+            world += 1
+        width, height = [(390, 844), (844, 390), (1120, 700)][n % 3]
+        page.set_viewport_size(dict(width=width, height=height))
+        click(page, "level" + str(n - 1))
+        assert page.evaluate("playPath(100,true)") == count, n
+        assert page.locator("#count").inner_text() == "3/3"
+        page.evaluate("advance(65)")
+        click(page, "fish")
+    boot()
+    assert page.evaluate("[5,6,11,15,16,25,30].every(i=>readSave().catches[i]===3)")
+    print("Seven fish hunts with 12 island stops, HUD and saved catches passed.")
     # Frame each district at its own safe bank with all live models in view.
     page.evaluate("""() => {
       window.sample=(index,section)=>{

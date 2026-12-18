@@ -17,6 +17,7 @@ Das Spiel läuft ohne Build und benötigt WebGL 2. Für eine lokale Website im R
 - Mit WASD, Pfeiltasten oder einer Wischbewegung springt Ted ein Feld. Der Sprung startet direkt. Während des Sprungs merkt sich das Spiel eine weitere Richtung. Unter Einstellungen lassen sich Touch-Tasten und Wiederholen bei gedrückter Taste zuschalten. Wiederholungen des Betriebssystems lösen keine Sprünge aus.
 - P oder Esc pausiert. R startet den gewählten Modus neu. Beim Verlassen des Fensters pausiert das Spiel automatisch.
 - Stämme, Boote, Stege und Paletten tragen Ted. Blasen und ein blinkender Streifen kündigen das Abtauchen an. Der gelbe Pfeil markiert den Napf. Auf dem letzten Ufer zeigt der Hinweis die fehlenden Seitensprünge.
+- In den Leveln 6, 7, 12, 16, 17, 26 und 31 tragen gelbe Pfeile Ted zu den grünen Rastplätzen. Auf der Mittelinsel wartet er in einer der drei mittleren Spalten. Auf den zwei Randinseln ruht er in den drei äusseren Spalten jeder Seite. Ted kann unterwegs abspringen. Die alten Ufer behalten ihre Fischlis und Dosen.
 - In der Kampagne sind alle 40 Level frei wählbar. Der Napf bringt eine Pfote, mindestens ein Fischli eine zweite und alle drei die dritte. Nach 1, 8 und 40 verschiedenen abgeschlossenen Leveln sind Schleife, Mütze und Krone verfügbar.
 - Die Abenteuerkarte bietet acht frei wählbare Strecken mit insgesamt 57 Abschnitten. Der kleine Napf markiert eine sichere Insel. Die gesamte Reihe aktiviert den Checkpoint. Ted startet mit fünf Leben und bekommt an jedem neuen Checkpoint bis zu diesem Maximum ein Leben zurück. Bei einem Unfall bleibt die Verkehrsuhr erhalten. Die erneute Überquerung bereits gewerteter Felder bringt keine weiteren Wegpunkte. Ein Beinaheunfall bringt einmalig 50 Punkte beim Erreichen des neuen sicheren Ufers.
 - Im Zeitrennen stehen alle 48 Strecken ohne Hilfsdosen und ohne Countdown bereit. Unfälle kosten auf langen Strecken jeweils drei Sekunden. Bei der Fischli-Jagd muss Ted das Fischli auf der jeweiligen Insel holen, bevor er vorwärts springen kann. Die Bestzeiten der Modi zählen getrennt.
@@ -57,6 +58,10 @@ Die Markierung mit dem Blitz kennzeichnet die zeitweise offene Abkürzung. Der b
 | Katalog | [index.html](../index.html) – `data-game="tedger"` in `data-category="arcade"`. [catalog.js](../assets/catalog.js) übernimmt die Karte aus dem DOM. [catalog.css](../assets/catalog.css) regelt das 16:9-Format. |
 
 Das Spiel verwendet die lokale [Three.js-Version r180](../assets/cast/three.min.js). Die Trennung von Kopfvolumen und Gesichtsseite folgt dem Ansatz `KOPF_ORIENTIERUNG` in [Martin Kart](../martin-kart.html). Der Gepäckwagen und die Instanzen greifen `boardingSetpieces.cart` aus [Last Boarding](../last-boarding/setpieces.js) auf. Die Fahrzeugdarstellung in [Martin City](../martin-city/architecture.js) zeichnet auf einem 2D-Canvas. TEDGER verwendet eigene räumliche Modelle und lädt keine Spielskripte der anderen Titel.
+
+## Prüfung der Rastinseln
+
+In `levels.js` steht `|` für eine Mittelinsel und `@` für zwei Randinseln. Die Funktion `restTarget` in `engine.js` liefert der Simulation und dem Modell `restIsland` in `scene.js` dieselben Ruheplätze. `cross` simuliert die Fahrt bis zum Stillstand. Die Tests in `tests/tedger.test.cjs` vergleichen die sicheren Reihen einschliesslich Start und Napf mit den Kursen ohne Zusatzinseln. Das ergibt 27 statt 21 verschiedene Folgen. Level 6 hat jetzt sichere Reihen bei 0, 2, 4, 7, 10, 12 und 13, Level 7 bei 0, 3, 5, 7, 10, 12 und 13. Die Fischli-Prüfung startet jeweils am Anfang und läuft auch ohne Hilfsdosen. `tests/tedger-browser.py` spielt alle sieben veränderten Kurse in der Fischli-Jagd nach.
 
 ## Prüfung der Abenteuer-Erweiterung vom 17. Dezember 2026
 

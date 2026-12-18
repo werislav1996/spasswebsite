@@ -239,6 +239,7 @@
     key = mode + '/' + (mode === 'campaign' ? level : mode === 'daily' ? day : sizeKey);
     if (restart) delete data.saves[key];
     game = M.restore(puzzle.b, puzzle.start, data.saves[key]);
+    if (waitingForLayout()) game.since = null;
     document.querySelectorAll('nav button').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.mode === mode)));
     const label = mode === 'campaign' ? 'Rätsel ' + (level + 1) : mode === 'daily' ? 'Kalender' : sizes[size];
     $('#choose span').textContent = label;
@@ -265,6 +266,12 @@
     Object.assign(data, changes, {mode});
     dialog.close();
     load();
+  }
+
+  // Flags may precede the first reveal, even in a restored game. Only
+  // randomly generated proof boards wait for a layout before timing.
+  function waitingForLayout() {
+    return !game.layout && (data.mode === 'logic' || data.mode === 'daily');
   }
 
   function generate(first) {
@@ -319,6 +326,7 @@
     clearHint();
     if (mark && game.shown[i] < 0) {
       if (!M.mark(game, i)) return status();
+      if (waitingForLayout()) game.since = null;
       paint(i);
       sound(game.flags.has(i) ? 'blob1' : 'blob0', .27);
       ted.wake();
@@ -326,16 +334,14 @@
       header();
       save();
     } else if (M.canOpen(game, i)) {
-      if (!game.layout && (data.mode === 'logic' || data.mode === 'daily')) {
-        M.begin(game);
-        save();
-        generate(i);
-      } else reveal(i, puzzle.layout);
+      if (waitingForLayout()) generate(i);
+      else reveal(i, puzzle.layout);
     } else status();
   }
 
   function reveal(i, layout) {
     const changed = M.open(game, i, layout);
+    if (document.hidden) M.pause(game);
     stats.opened += changed.length;
     for (const j of changed) paint(j);
     if (game.status === 'won' || game.status === 'lost') endGame();
@@ -630,7 +636,7 @@
   }
   function resume() {
     if (data.mode === 'daily' && day !== M.dateKey()) select('daily');
-    if (game.status === 'playing') M.begin(game);
+    if (game.status === 'playing' && !waitingForLayout() && !document.hidden) M.begin(game);
   }
   window.addEventListener('pagehide', suspend);
   window.addEventListener('pageshow', resume);

@@ -306,6 +306,69 @@ def arcade_storage(page):
     action(page,"menu")
 
 
+def factory(browser, mobile):
+    width, height = (390, 844) if mobile else (1366, 768)
+    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=mobile, is_mobile=mobile)
+    watch(page)
+    page.evaluate("""localStorage.setItem('nassfutter.heli-ted.v1',JSON.stringify({
+      unlocked:6,loadout:3,medals:[1,2,3],records:{m1:{score:5432,rank:'B'}},
+      settings:{voice:false}
+    }))""")
+    watch(page)
+    action(page, "start", mobile)
+    assert 'Vorflieger' in page.locator('#panel').text_content()
+    action(page, "launch", mobile)
+    page.wait_for_function("window.run?.belt && run.real>.55")
+    assert page.evaluate("run.enemies.filter(e=>e.leader).length===1")
+    fits(page, "#mission, #objective")
+    snap(page, f"factory-{width}-leader")
+
+    def restart(label):
+        watch(page)
+        action(page, "start", mobile)
+        assert label in page.locator('[data-do="checkpoint"]').text_content()
+        assert page.evaluate("panel.scrollWidth <= innerWidth+1")
+        action(page, "checkpoint", mobile)
+        page.wait_for_function("window.run?.progress===2")
+
+    page.evaluate("run.progress=2")
+    page.wait_for_function("!!run.checkpoint")
+    restart("Band rechts")
+    assert page.evaluate("run.belt.direction===1 && run.enemies.some(e=>e.leader)")
+    page.evaluate("""() => {
+      run.damage(run.enemies.find(e=>e.leader), 150, {kind:'laser'});
+      run.saveCheckpoint();
+    }""")
+    page.wait_for_selector("#banner.reversing:visible")
+    restart("Bandwechsel")
+    page.wait_for_selector("#banner.reversing:visible")
+    assert "nach links" in page.locator("#banner").text_content()
+    assert page.evaluate("run.belt.direction===1 && !run.enemies.some(e=>e.leader)")
+    fits(page, "#banner, #mission, #objective")
+    snap(page, f"factory-{width}-warning")
+    action(page, "pause", mobile)
+    before = page.evaluate("run.belt.pending")
+    page.wait_for_timeout(180)
+    assert page.evaluate("run.belt.pending") == before
+    action(page, "resume", mobile)
+    page.wait_for_function("run.belt.direction===-1 && mission.textContent.includes('links')")
+    if mobile:
+        page.set_viewport_size({"width": 844, "height": 390})
+        page.wait_for_timeout(160)
+    fits(page, "#banner:visible, #mission, #objective")
+    snap(page, f"factory-{width}-reversed")
+    page.evaluate("run.saveCheckpoint()")
+    restart("Band links")
+    assert page.evaluate("run.belt.direction===-1 && !run.enemies.some(e=>e.leader)")
+    assert page.evaluate("JSON.parse(localStorage.getItem('nassfutter.heli-ted.v1')).records.m1.score===5432")
+    action(page, "pause", mobile)
+    action(page, "quit", mobile)
+    action(page, "start", mobile)
+    action(page, "launch", mobile)
+    page.wait_for_function("window.run?.progress===0 && run.belt.direction===1 && run.enemies.some(e=>e.leader)")
+    page.close()
+
+
 def modes(page):
     action(page, "lab")
     assert page.locator("#pick option").count() == 24
@@ -368,6 +431,8 @@ if __name__ == "__main__":
     base=f"http://127.0.0.1:{server.server_port}/"
     with sync_playwright() as api:
         browser=api.chromium.launch(channel="chrome")
+        factory(browser, False)
+        factory(browser, True)
         desktop=browser.new_page()
         for size in [(1920,1080),(1024,768),(1366,768)]:
             layout(desktop,*size,False)

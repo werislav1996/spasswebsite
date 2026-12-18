@@ -138,6 +138,9 @@ def desktop(browser, errors):
     assert check(p, "g.weapon.id==='bow'")
     p.keyboard.press("e")
     assert check(p, "g.weapon.id==='boomerang'")
+    wait(p, "g.special?.preview && g.special.active && g.special.spawned===3")
+    assert 'Vorschau' in p.locator('#event-hint').inner_text()
+    assert check(p, "g.score===300 && g.eventDeck.length===0")
     p.evaluate("""()=>{
       const g=window.__FEDERJAGD_TEST__.engine;
       const t=g.spawn(false,'boss');

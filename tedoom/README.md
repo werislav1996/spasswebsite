@@ -10,6 +10,18 @@ Am Titelbild eine Episode wählen und ein neues Spiel starten. Die drei Episoden
 
 Die oberste Zeile nennt die offenen Ziele. Sammle die farbigen Karten ein, betätige die bezeichneten Konsolen und tritt auf Pfotenplatten. Benannte Wachen gehören zum Auftrag. Übrige Gegner dürfen überleben. Am Ende vor den Napf treten und ihn benutzen. Erschöpfte Bosse brauchen einen Finisher aus der Nähe. In Dianas und Martins letzten Arenen zuerst die leuchtenden Kerne zerstören, damit sich der Kampf beenden lässt.
 
+### Was der erste Kampf verrät
+
+In E1M1, E2M1 und E3M3 kündigt die Zeile unter der Lebensleiste die ersten drei Angriffe an. Die Gegner holen länger aus. In der anschliessenden Pause richten direkte Treffer mit der Pistole oder Flinte 20 % mehr Schaden an.
+
+| Boss | Bewährte Taktik | Zweite Möglichkeit im Finale |
+| --- | --- | --- |
+| Cyber-Lara | Dem Feuerfächer seitlich ausweichen und in E1M8 die Hubpfeiler nutzen. | Sobald «JETZT» erscheint, Lara mit der Maus-Pistole treffen. Sie verliert die Salve und bleibt 1,6 Sekunden offen. |
+| Baronin Diana | Hinter einer Wand reisst die Salve ab. In E2M8 beide Akkus zerschiessen. | Beim Zielen dicht hinter einem Akku stehen und beim ersten Schusspaar wegrennen. Eine der folgenden Salvenkugeln überlädt den Akku sofort. |
+| Titan Martin | Nach zwei Fächern seitlich aus dem Ansturm treten. In E3M8 die drei Siegel zerschiessen. | Martin bis auf wenige Schritte an ein Siegel locken. Hinter dem Siegel warten und beim Ansturm seitlich weg. Martin rammt es selbst. |
+
+## Steuerung
+
 | Aktion | PC | Touch |
 | --- | --- | --- |
 | Gehen, ausweichen und rennen | W/A/S/D, Umschalt zum Rennen | Linken Stick bewegen und zum Rennen weit auslenken |

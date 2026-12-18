@@ -1,6 +1,7 @@
 import {
   chapters,
   active,
+  selectedGoal,
   person,
   ground,
   road,
@@ -223,14 +224,15 @@ export function missions(g) {
       g.input.aim = false;
     });
   }
-  function save() {
+  function save(effect = '') {
     const s = g.s;
     if (s.p.hp <= 0) return;
     g.checkpoint = JSON.stringify(s);
     if (s.activity) return;
     remember(s);
     if (!store(s)) g.notice('Lokaler Speicher nicht verfügbar');
-    else if (s.movie !== 'outro') g.notice('Kontrollpunkt gespeichert', 1.65);
+    else if (s.movie !== 'outro')
+      g.notice(effect ? effect + ' · Kontrollpunkt gespeichert' : 'Kontrollpunkt gespeichert', effect ? 3.2 : 1.65);
   }
   function wreck(v) {
     if (v.destroyed) return;
@@ -323,10 +325,48 @@ export function missions(g) {
     }
     if (s.ch === 9 && s.step === 5) film('final');
   }
+  function resolveChoice(s, q) {
+    const id = q.choice.id,
+      other = s.detour === id;
+    delete s.detour;
+    s.choices ??= {};
+    if (s.choices[id]) return;
+    s.choices[id] = other ? 'other' : 'main';
+    if (id === 'supply') {
+      if (other) {
+        s.p.hp = 100;
+        s.spareDressing = true;
+        return 'Notverband eingepackt';
+      } else {
+        for (const k of s.p.gear) k.reserve = Math.max(k.reserve, weapons[k.id].cap * 6) + weapons[k.id].cap * 2;
+        s.p.grenades = Math.max(s.p.grenades, 3);
+        s.p.hp = Math.max(s.p.hp, 78);
+        return 'Munition verteilt';
+      }
+    } else if (id === 'radio') {
+      if (other) {
+        for (const a of s.actors)
+          if (a.side === 'axis' && a.hp > 0 && !a.retreat && dist(a, q) < q.clear) a.alert = true;
+        return 'Ersatzsender verbunden';
+      }
+      s.guns.nest.reserve += weapons[s.guns.nest.id].cap;
+      return 'Funkposten gesichert · neuer MG-Gurt';
+    } else if (id === 'light') {
+      s.flags.dark = true;
+      if (other) {
+        s.flags.alarm = true;
+        for (const a of s.actors)
+          if (a.group === 'patrol' && dist(a, s.p) < 75) a.alert = true;
+        g.audio.sample('crack');
+        return 'Kurzschluss · Patrouillen alarmiert';
+      }
+      return 'Scheinwerfer abgeschaltet';
+    }
+  }
   function next(alternate = false) {
     const s = g.s,
       q = active(s);
-    if (s.ch === 10 && s.step === 1) s.flags.dark = true;
+    const effect = q.choice ? resolveChoice(s, q) : '';
     if (s.ch === 11 && s.step === 4) {
       s.flags.power = alternate ? 'guns' : 'aid';
       g.say(
@@ -345,7 +385,7 @@ export function missions(g) {
         a.advance = s.ch === 10 ? pt(9, -1794) : pt(-4, -94);
       }
     }
-    if (q.supply || s.step === chapters[s.ch].goals.length - 1) {
+    if (s.step === chapters[s.ch].goals.length - 1) {
       for (const k of s.p.gear) k.reserve = Math.max(k.reserve, weapons[k.id].cap * 6);
       s.p.grenades = Math.max(s.p.grenades, 3);
       s.p.hp = Math.max(s.p.hp, 78);
@@ -383,7 +423,7 @@ export function missions(g) {
       s.journal.push(s.ch);
     }
     enter();
-    save();
+    save(effect);
   }
   function mount(id) {
     const s = g.s,
@@ -433,7 +473,7 @@ export function missions(g) {
   }
   function target() {
     const s = g.s,
-      q = active(s);
+      q = selectedGoal(s);
     if (s.activity) return q;
     if (s.front) return defenceTask(s) || q;
     if (q.mode === 'escort') {
@@ -460,12 +500,15 @@ export function missions(g) {
     if (q.mode === 'relay') return;
     if (s.mount) return s.mount === 'rear' ? null : { text: 'Geschütz verlassen', run: () => mount(s.mount) };
     if (q.action && dist(q, p) < 2.85 && (!q.upper || p.y > 12)) {
+      const objective = active(s);
       return {
         text:
           s.ch === 6 && !s.step && s.t - s.waitForJeep >= 10 && dist(actor('ted'), veh('ride')) > 4
             ? 'Auf den Trupp warten und aufsteigen'
             : q.action,
         run: () => {
+          // Ein früher angezeigtes Angebot ist nach Umwahl, Wiederladen oder Abschluss ungültig.
+          if (objective.choice && (g.s !== s || active(s) !== objective || target() !== q || dist(q, p) >= 2.85)) return;
           if (s.front && q.key) return assist(q.key);
           if (s.ch === 6 && !s.step && dist(actor('ted'), veh('ride')) > 4) {
             s.waitForJeep ??= s.t;
@@ -853,6 +896,11 @@ export function missions(g) {
       drillTick(g);
       return;
     }
+    if (s.spareDressing && p.hp > 0 && p.hp < 40) {
+      s.spareDressing = false;
+      p.hp += 35;
+      g.notice('Notverband vom Kieswall · +35 Gesundheit');
+    }
     stage(g, dt, once, vehicle);
     if (s.ch >= 10) {
       sortieTick(g);
@@ -965,7 +1013,14 @@ export function missions(g) {
   }
   function alternate() {
     const s = g.s;
-    if (s.ch === 11 && s.step === 4 && !s.activity && dist(s.p, active(s)) < 2.85) next(true);
+    if (s.activity || s.movie || s.mount || s.transition || s.finished) return;
+    const q = active(s);
+    if (q.choice) {
+      if (s.detour === q.choice.id) delete s.detour;
+      else s.detour = q.choice.id;
+      g.route = [];
+      g.notice(s.detour ? q.choice.detour : q.choice.main);
+    } else if (s.ch === 11 && s.step === 4 && dist(s.p, q) < 2.85) next(true);
   }
   return { alternate, enter, save, film, movie, nearby, target, tick, mount, transition, wreck, land };
 }

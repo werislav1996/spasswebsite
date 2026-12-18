@@ -13,6 +13,11 @@ DEST = Path(os.environ.get('L4_SHOTS', Path(tempfile.gettempdir()) / 'left-4-ted
 DEST.mkdir(exist_ok=True, parents=True)
 errors = []
 
+class TestServer(ThreadingHTTPServer):
+    # Beim ersten Aufruf lädt Chrome Kartenbilder, Schriften und Skripte
+    # über mehrere Verbindungen gleichzeitig.
+    request_queue_size = 64
+
 class Site(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT.parent, **kwargs)
@@ -39,6 +44,8 @@ def inspect(page):
     # Kein Testmodus im ausgelieferten Spiel. Hier nur die bestehende Instanz
     # beobachten, um Eingabe, Simulationszeit und Anzeige abzugleichen.
     page.evaluate("""()=>{
+      if(typeof L4.game!=='function' || typeof L4.display!=='function')
+        throw Error('Spielskripte unvollständig geladen');
       const game=L4.game;L4.game=options=>window.g=game(options);
       const display=L4.display;L4.display=options=>window.v=display(options);
     }""")
@@ -111,12 +118,18 @@ def desktop(browser, base):
     page.goto(path.as_uri())
     inspect(page)
     assert page.locator('#download').count()==0
+    # Die eingebettete Version muss den neuen Auftrag samt örtlichem Ziel
+    # auch ohne Zugriff auf die im Repository liegenden Skripte enthalten.
+    assert page.evaluate("""()=>[3,7,11].map(level=>{
+        const g=L4.game({level});
+        return [g.map.rescue.kind,g.state.rescue.phase,!!g.map.rescue.point.label];
+    })""")==[[k,'idle',True] for k in ('train','heli','gondola')]
     page.click('#survival')
     page.click('[data-campaign="1"]')
     page.select_option('#chapter','3')
     page.click('#start')
     page.wait_for_function('g.state.wave>=1',timeout=25000)
-    assert page.evaluate("g.state.level===7 && g.state.mode==='survival'")
+    assert page.evaluate("g.state.level===7 && g.state.mode==='survival' && g.state.rescue===null")
     shot(page,'Offline-Ueberleben')
     assert not requested,requested
     offline.close()
@@ -130,6 +143,7 @@ def campaign_flow(browser,path):
     page.add_script_tag(path=str(ROOT/'tests/left-4-ted-driver.js'))
     page.evaluate("""()=>{
         const original=L4.game;
+        L4.newRunSeed=()=>7342;
         L4.game=o=>original({...o,seed:7342+o.level});
     }""")
     for campaign in range(3):
@@ -145,15 +159,17 @@ def campaign_flow(browser,path):
                 for(let i=0;i<30*195&&g.state.status==='playing';i++){
                     g.step(1/30,{0:drive(i).input});
                 }
-                return [g.state.status,g.state.level];
+                return [g.state.status,g.state.level,g.state.rescue?.phase??null,
+                        g.state.events.filter(e=>e.kind==='victory').length];
             }""", 'start' if index%4==0 else 'next')
-            assert result==['won',index],result
+            assert result==['won',index,'depart' if index%4==3 else None,1],result
             page.wait_for_selector('#next')
             page.wait_for_function('!document.pointerLockElement && document.querySelector(".epilogue").naturalWidth>0')
             progress=page.evaluate("JSON.parse(localStorage['left-4-ted.v1'])")
             assert progress['stats']['chapters']==index+1
             if index%4<3:
                 assert progress['save']['level']==index+1
+                assert progress['save']['runSeed']==7342 and progress['save']['variantVersion']==1
                 assert len(progress['save']['carry'])==4
             else:
                 assert progress['save'] is None and progress['stats']['completed']==campaign+1
@@ -245,6 +261,8 @@ def coop(browser,path):
             p=browser.new_page(viewport=dict(width=880,height=500))
             p.goto(path)
             inspect(p)
+            # Erst nach dem Laden der Schriften mit dem kurzen Menüeintrag interagieren.
+            p.evaluate("document.fonts.ready")
             p.click('#coop')
             p.fill('#url','http://127.0.0.1:'+str(port))
             if i==0:
@@ -281,7 +299,7 @@ def coop(browser,path):
         proc.wait(timeout=5)
 
 if __name__=='__main__':
-    with ThreadingHTTPServer(('127.0.0.1',0),Site) as srv, sync_playwright() as api:
+    with TestServer(('127.0.0.1',0),Site) as srv, sync_playwright() as api:
         Thread(target=srv.serve_forever,daemon=True).start()
         base=f'http://127.0.0.1:{srv.server_port}/{ROOT.name}/'
         b=api.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])

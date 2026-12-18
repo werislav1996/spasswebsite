@@ -188,6 +188,7 @@ function play(mode,index,orders) {
   let next=0;
   for(let i=0;i<480&&e.phase==='playing';i++){
     if(orders){
+      if(e.mission?.route)e.dispatchEscort();
       if(!e.mission?.budget)e.evolve();
       if(e.mission?.goal==='research')e.invest('studies');
       else if(e.units.filter(u=>u.side).length>=3&&(e.sides[0].era===6||e.mission?.budget||e.time<35))e.special();
@@ -211,6 +212,43 @@ test('all 14 missions and three challenges can be won by legal orders and lost b
     assert.equal(play(mode,index,orders).winner,0,mode+' '+(index+1));
     assert.equal(play(mode,index,null).winner,1,mode+' '+(index+1));
   }
+});
+
+test('mission 9 needs two separate secured departures, a surviving cart and actual arrival',()=>{
+  const route=()=>{
+    const e=new Engine(13,{mode:'campaign',index:8});e.start();e._nextAI=Infinity;
+    e.units=[e.ward];return e;
+  };
+  const e=route(),w=e.ward;
+  assert.equal(w.x,430);assert.ok(!w.stationary);
+  assert.equal(e.dispatchEscort(),false);
+  e.step(2);assert.ok(w.x>430 && w.x<620);
+  e.step(20);assert.equal(w.x,620);assert.equal(e.dispatchEscort(),false);
+  const guard=spawn(e,2,0,640);
+  e.step(4);assert.equal(w.x,620);assert.equal(e.routeIndex,0);
+  const foe=spawn(e,3,1,660);
+  assert.equal(e.dispatchEscort(),false);foe.hp=0;
+  w.hp=w.maxHp/2;assert.ok(e.dispatchEscort());assert.ok(w.hp>w.maxHp/2);
+  assert.equal(e.dispatchEscort(),false);e.step(25);
+  assert.equal(w.x,865);assert.equal(e.routeIndex,1);assert.equal(e.winner,null);
+  e.step(4);assert.equal(w.x,865);const speed=w.speed;
+  guard.hp=0;assert.equal(e.dispatchEscort(),false);spawn(e,1,0,830);
+  assert.ok(e.dispatchEscort());assert.ok(w.speed>speed);assert.equal(e.dispatchEscort(),false);
+  e.step(2);assert.ok(w.x>865 && w.x<1150);assert.equal(e.winner,null);
+  e.step(20);assert.equal(w.x,1150);assert.equal(e.winner,0);assert.ok(e.time<110);
+  e.reset();e.start();assert.equal(e.routeIndex,0);assert.equal(e.ward.x,430);assert.equal(e.ward.speed,speed);
+  for(const releases of [0,1]){
+    const idle=route();spawn(idle,3,0,625);idle.step(25);
+    if(releases)assert.ok(idle.dispatchEscort());
+    idle.step(60);idle.step(30);assert.equal(idle.winner,1);assert.equal(idle.time,110);
+    assert.equal(idle.ward.x,releases?865:620);assert.ok(idle.ward.hp>0);
+  }
+  const lost=route();lost.step(5);lost._applyHits([{targetId:lost.ward.id,side:1,amount:1e6}]);
+  lost.step(.1);assert.equal(lost.winner,1);assert.ok(!lost.dispatchEscort());
+  const post=new Engine(42,{mode:'campaign',index:3});post.start();post._nextAI=Infinity;
+  post.units=[post.ward];post.step(60);post.step(30);
+  assert.equal(post.ward.x,430);assert.ok(post.ward.stationary);assert.equal(post.winner,0);
+  assert.equal(post.dispatchEscort(),false);
 });
 
 test('objective constraints and restart state are enforced in the engine',()=>{

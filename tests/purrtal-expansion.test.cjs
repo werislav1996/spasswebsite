@@ -233,3 +233,32 @@ test('Zürcher Tageswechsel, Wiederaufnahme und alle Schichtregeln', () => {
   }
   assert.equal(seen.size, 11);
 });
+
+test('Paketstation · Rücksendung über den Boden und das Band ohne Gang ins Lager', () => {
+  for (const order of [[shot(0, 2), shot(1, 3)], [shot(1, 3, 0, 0.8), shot(0, 2)]]) {
+    const sim = T.create(T.secrets[6], 'secret', 'normal', null, C.restore());
+    replay(sim.level, false, [...order, ['wait', 5], exit], false, sim);
+    assert.ok(sim.won && sim.pads[0]);
+    assert.equal(sim.canWarps, 1);
+    assert.equal(sim.player.warps, 0);
+    assert.equal(sim.stats.pickups, 0);
+    assert.equal(sim.stats.beltCans, 1);
+    assert.equal(sim.failures, 0);
+  }
+});
+
+test('Paketstation · Fehlablage, erneutes Greifen und Rückruf ins Lager', () => {
+  const sim = T.create(T.secrets[6], 'secret', 'normal', null, C.restore());
+  const run = (...steps) => replay(sim.level, false, steps, false, sim);
+  run(...cross, grab, enter(1), move(-1, 5));
+  sim.action('use');
+  run(['wait', 1]);
+  assert.ok(!sim.held && !sim.open && !sim.pads[0]);
+  run(grab);
+  sim.action('recall');
+  assert.ok(!sim.held && sim.cans[0].p.equals(sim.cans[0].spawn));
+  run(enter(0), grab, enter(1), drop, exit);
+  assert.ok(sim.won && sim.pads[0]);
+  assert.equal(sim.stats.pickups, 3);
+  assert.equal(sim.failures, 0);
+});

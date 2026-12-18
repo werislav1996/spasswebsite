@@ -37,6 +37,112 @@ for(const t of KART_TRACKS){
  assert.equal(ai.stats.obstacles,1,t.id+' obstacle hits CPU');
 }
 console.log('16 shortcuts and traffic interactions passed');
+// Check the branch and the ordinary road independently at the same ordered gates.
+assert.deepEqual([...new Set(KART_TRACKS.map(t=>t.shortcut.kind).filter(Boolean))].sort(),
+ ['chicane','jump','rail','rough','signal','sprint','wet']);
+for(const t of KART_TRACKS.filter(t=>t.shortcut.lane)){
+ const c=t.shortcut,g=race({trackId:t.id,mode:'trial'}),r=g.player;
+ place(g,r,c.start-6,0);
+ const gate=r._nextGate;
+ // Miss the entrance and steer onto the shortcut late. No pad, award or checkpoint skip.
+ for(let d=-34;d<=30;d++){
+  const q=t.sample(c.centre+d,d<0?0:c.lane(c.centre+d));
+  g._driveCut(r,c.sample(c.centre+d-1).s,q);
+ }
+ assert.equal(r.stats.cuts,0,t.id);
+ assert.equal(r._nextGate,gate,t.id);
+ assert.equal(r._cut,0,t.id);
+ const pad=t.boostPads.find(p=>p.cut);
+ place(g,r,pad.s,pad.offset);g._pickups(.01);
+ assert(!r.boostTime&&!r.airborne,t.id+' missed entry');
+ // Recovery inside the branch must return to the main road at a safe point on the same lap.
+ place(g,r,t.length+c.centre,c.lane(c.centre));r.lap=2;r._completedLaps=1;
+ const expectedGate=r._nextGate;
+ g.rescue();
+ assert(r.progress>=t.length&&r.s<c.start&&r.offset===0&&!r._lower&&!r._cut,t.id+' rescue');
+ assert.equal(r._nextGate,expectedGate,t.id);
+ assert.equal(r._completedLaps,1);
+ // A second forward crossing after reversing over the finish must not award another lap.
+ const lap=race({trackId:t.id}),p=lap.player;
+ place(lap,p,t.length-.25,0);lap.time=80;
+ lap._progress(p,t.sample(.25),.5,.5);
+ lap._progress(p,t.sample(-.25),-.5,.5);
+ lap._progress(p,t.sample(.25),.5,.5);
+ assert.equal(p._completedLaps,1,t.id);
+ assert.equal(p.lapTimes.length,1,t.id);
+}
+{
+ const g=race({trackId:'mine',mode:'trial'}),r=g.player,t=g.track,c=t.shortcut;
+ for(const d of [-38,-25,0,25,38]){
+  const p=c.sample(c.centre+d),q=t.project(p.x,p.z,p.index);
+  assert(Math.abs(p.y-q.y)<.06);
+  assert(Math.abs(t.sample(p.s).y-p.y-(d===0?5:c.drop(p.s)))<1e-8);
+ }
+ // The divider keeps a kart on the road it entered.
+ const at=c.centre;
+ for(const lower of [true,false]){
+  const p=t.sample(at,t.barrierAt(at)+(lower?-1:1));
+  place(g,r,at,p.offset);r._lower=lower;
+  const q=g._railContact(r,t.project(p.x,p.z,p.index));
+  assert.equal(q.offset>t.barrierAt(at),lower);
+  assert(Math.abs(q.y-t.sample(at).y+(lower?5:0))<.08);
+ }
+}
+{
+ const g=race({trackId:'chefetage',mode:'trial'}),c=g.track.shortcut,r=g.player;
+ place(g,r,c.gap[0]+1,c.lane(c.gap[0]+1),10);
+ g.update(1/60,{throttle:1});
+ assert(r.rescueTime&&r.s<c.start&&!r.stats.cuts,'too slow over the gap');
+}
+{
+ const g=race({trackId:'rex',mode:'trial'}),c=g.track.shortcut,r=g.player;
+ r.speed=25;
+ for(let d=-34;d<=30;d++){
+  const q=c.sample(c.centre+d,Math.abs(d-18)<=1?4:0);
+  g._driveCut(r,c.sample(c.centre+d-1).s,q);
+ }
+ assert.equal(r.stats.cuts,0);assert(r.speed<20,'missed the second slalom cone');
+}
+for(const [id,speed,expect] of [['airlines',24,0],['airlines',25,1]]){
+ const g=race({trackId:id,mode:'trial'}),c=g.track.shortcut,r=g.player;
+ r.speed=speed;
+ for(let d=-34;d<=30;d++)g._driveCut(r,c.sample(c.centre+d-1).s,c.sample(c.centre+d));
+ assert.equal(r.stats.cuts,expect);
+}
+{
+ const t=KART_TRACK_BY_ID.burgerhof,c=t.shortcut;
+ const surface=d=>t.surfaceAt(c.centre+d,c.lane(c.centre+d));
+ assert.deepEqual([-27,-15,-5].map(d=>surface(d).id),['grass','cobble','grass']);
+ const wet=KART_TRACK_BY_ID.waschmaschine,f=wet.shortcut;
+ assert(wet.surfaceAt(f.centre,f.lane(f.centre)).grip<.7);
+}
+for(const [time,open] of [[.3,false],[3,true]]){
+ const g=race({trackId:'feierabend',mode:'trial'}),c=g.track.shortcut,r=g.player;
+ g.time=time;
+ for(let d=-34;d<=30;d++){
+  const q=c.sample(c.centre+d);
+  g._driveCut(r,c.sample(c.centre+d-1).s,q);
+ }
+ assert.equal(r.stats.cuts,Number(open));
+ // No second reward if a driver turns around and repeats the branch.
+ g.time=3;
+ for(let d=-34;d<=30;d++)g._driveCut(r,c.sample(c.centre+d-1).s,c.sample(c.centre+d));
+ assert.equal(r.stats.cuts,1);
+}
+{
+ const g=race({trackId:'mine',character:'diana',second:'martin',mirror:true}),c=g.track.shortcut;
+ let split=false;
+ while(g.phase==='racing'&&(!g.player.finished||!g.second.finished)){
+  g.update(1/30,{...g.getAIInput(),second:g.getAIInput(g.second)});
+  if(g.player._lower&&!g.second._lower&&c.open(g.second.s))split=true;
+ }
+ assert(split,'different routes in split-screen');
+ for(const r of [g.player,g.second]){
+  assert(r.finished&&r._nextGate===37&&r._completedLaps===3&&r.lapTimes.length===3);
+  assert(r.stats.cuts<=3);
+ }
+}
+console.log('7 route types, 15 missed entrances, recoveries, lap validation and a mirrored split race passed');
 for(const c of KART_CAST){
  const g=race({character:c.id}),p=g.player;p.position=3;
  const rolled=new Set(Array.from({length:500},()=>g._rollItem(p)));

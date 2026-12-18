@@ -77,12 +77,8 @@
       ],
     ],
     [
-      [group('Über die Stromschnellen', 52, [11, 5, 12, 16]), switchAt('Erste Schleuse', 7, -36)],
-      [
-        switchAt('Zweite Schleuse', -8, 30),
-        group('Steinuhr läuft rückwärts', 100, [5, 11, 23, 28], 'ring'),
-        switchAt('Dritte Schleuse', 0, -37),
-      ],
+      [group('Über die Stromschnellen', 52, [11, 5, 12, 16]), switchAt('Wasser ablassen', 7, -36)],
+      [job('defend', 'E · Schleuse wählen', 0, 0)],
       [group('Motten im Staubfilter', 34, [4, 15, 16]), boss(20)],
     ],
     [
@@ -90,9 +86,8 @@
       [
         switchAt('Abfüllmaschine starten', 0, 30),
         job('escape', 'Raus aus der Presse', 0, -49, { seconds: 14 }),
-        generator(0, -55),
       ],
-      [group('Zwei offene Flanken', 104, [24, 3, 15, 16, 17], 'portals'), portal(-9, -34), portal(9, -34), boss(26)],
+      [generator(0, 29), group('Zwei offene Flanken', 104, [24, 3, 15, 16, 17], 'portals'), portal(-9, -34), portal(9, -34), boss(26)],
     ],
     [
       [
@@ -129,8 +124,8 @@
       g.emit('boom', a, 10);
     }
   }
-  function enlist(g, n, ids, formation) {
-    g.reserves.push({ n, ids, formation, placed: 0 });
+  function enlist(g, n, ids, formation, entry) {
+    g.reserves.push({ n, ids, formation, entry, placed: 0 });
     deploy(g);
   }
   function deploy(g) {
@@ -144,7 +139,11 @@
       for (let retry = 0; retry < 48; retry++) {
         const u = g.rand() - 0.5,
           v = g.rand() - 0.5;
-        if (q.formation === 'ring' || retry > 28) {
+        if (q.entry) {
+          const [dx, dz] = q.entry[(i + Math.floor(retry / 12)) % q.entry.length];
+          x = c.x + dx + u * 12;
+          z = c.z + dz + v * 11;
+        } else if (q.formation === 'ring' || retry > 28) {
           const angle = i * 2.4 + u * 3;
           x = c.x + Math.sin(angle) * c.w * 0.39;
           z = c.z + Math.cos(angle) * c.d * 0.39;
@@ -159,6 +158,14 @@
           z = c.z + (q.formation === 'rear' ? 1 : -1) * (c.d * 0.39 + v * 13);
         }
         if (g.map.legal(x, z, 1.5, g.cleared) && ST.dist(g.p, { x, z }) > 16) break;
+        if (q.entry && retry === 47) {
+          // The pilot can camp on an inlet until reserves deploy. Use the furthest open one.
+          const safe = q.entry.map(([u, v]) => ({ x: c.x + u, z: c.z + v }))
+            .filter((a) => g.map.legal(a.x, a.z, 1.5, g.cleared))
+            .sort((a, b) => ST.dist(g.p, b) - ST.dist(g.p, a))[0];
+          if (!safe) return;
+          ({ x, z } = safe);
+        }
       }
       const e = ST.spawn(g, id, x, z);
       if (!e) break;
@@ -212,13 +219,115 @@
     const t = g.task;
     t.y = g.map.height(t.x, t.z) + 1.9;
     if (t.kind === 'ride') t.y = g.map.platforms[0].h + 1;
+    if (t.kind === 'defend') {
+      selectStation(g, t);
+      if (!t.done) g.radio('lara', 'Drei Schleusen. Du wählst die Reihenfolge. Drück E an einem goldenen Rad und deck es!');
+    }
     if (t.kind === 'escape') {
+      if (g.flight) return startRunways(g, t, true);
       t.deadline = g.time + t.seconds;
       t.next = 0;
-      enlist(g, 14, [3, 28, 12], 'sides');
-      g.radio('diana', 'Die Presse fällt! Durch die Mitte, dann sofort aus dem roten Kreis!');
+      enlist(g, 14, [3, 3, 28, 12], 'pursuit', [[-10, 56], [10, 56], [-38, -34], [38, -34]]);
+      g.radio('diana', 'Die Presse fällt! Übers Band oder durch die Seitengänge. Nicht auf die Nachtschicht warten!');
     }
     if (t.kind === 'bait') g.radio('martin', 'Eine einzige Kalorie. Was soll da schon passieren?');
+  }
+  // Fronts are offsets from the Steinuhr. Attackers cross the same decks as Ted.
+  const fronts = [
+    { callsign: 'Westufer', first: [[-51, -36], [-39, -30]], second: [[-9, 31], [-53, -15]], ids: [5, 5, 11, 28] },
+    { callsign: 'Oststeg', first: [[11, 33], [48, -32]], second: [[36, -15], [52, -27]], ids: [23, 5, 23, 12] },
+    { callsign: 'Nordwehr', first: [[-38, -31], [38, -31]], second: [[-9, 8], [9, 13]], ids: [11, 23, 28, 5] },
+  ];
+  function selectStation(g, t) {
+    const choices = g.map.stations.filter((a) => !g.defended.includes(a.id));
+    if (!choices.length) {
+      t.done = true;
+      return;
+    }
+    const a = choices.reduce((a, b) => ST.dist(g.p, a) <= ST.dist(g.p, b) ? a : b);
+    Object.assign(t, a, { y: g.map.height(a.x, a.z) + 1.9, started: false, reinforced: false });
+  }
+  function defend(g, t, input) {
+    if (t.done) return;
+    if (!t.started) {
+      selectStation(g, t);
+      if (!input.use || ST.dist(g.p, t) >= 4.2) return;
+      const f = fronts[t.id];
+      t.started = true;
+      t.hp = 220;
+      t.next = g.time + 5;
+      g.map.activated[1] = g.world;
+      g.p.power[6] = Math.max(g.p.power[6] || 0, 2);
+      g.emit('gate');
+      g.radio('diana', f.callsign + ' unter Beschuss! Nachschub in fünf Sekunden.');
+      enlist(g, 18, f.ids, 'sluice', f.first);
+    }
+    if (t.hp <= 0) {
+      g.loss = 'Die Schleuse ist gebrochen. Halte die Nahkämpfer vom Rad fern.';
+      g.status = 'lost';
+      return;
+    }
+    if (!t.reinforced && g.time >= t.next) {
+      t.reinforced = true;
+      const f = fronts[t.id];
+      enlist(g, t.id === 2 ? 16 : 15, f.ids, 'sluice', f.second);
+      g.emit('wave', g.wave);
+    }
+    if (!t.reinforced || g.reserves.length || g.enemies.length) return;
+    g.defended.push(t.id);
+    g.bullets.length = g.marks.length = 0;
+    if (t.id === 0) ST.pickup(g, 10);
+    if (t.id === 1) g.p.armor = Math.min(200, g.p.armor + 45);
+    if (t.id === 2) g.p.hp = Math.min(200, g.p.hp + 50);
+    g.p.hp = Math.max(55, g.p.hp);
+    g.notice = ['Munitionslager', 'Panzerung +45', 'Heilquelle'][t.id] + ' · Kontrollpunkt';
+    g.toast = 2.4;
+    g.emit('gate');
+    selectStation(g, t);
+    if (t.done) g.radio('martin', 'Alle Schleusen dicht. Jetzt noch den Staubbeutel leeren!');
+    ST.checkpoint(g);
+  }
+  function escapeCutoff(g) {
+    // The pursuing shift stays behind. No kill credit and no pending waves beyond the lock.
+    g.grave.push(...g.enemies);
+    g.enemies.length = g.reserves.length = g.bullets.length = g.marks.length = 0;
+  }
+  function startRunways(g, t, restoring) {
+    escapeCutoff(g);
+    g.flight = true;
+    g.cleared = 2;
+    if (!restoring) {
+      g.flow = ST.field(g);
+      g.p.hp = Math.max(65, g.p.hp);
+      g.notice = 'Verladestege · Kontrollpunkt';
+      g.toast = 2;
+      ST.checkpoint(g);
+    }
+    const lane = g.map.runways[0];
+    Object.assign(t, { leg: 2, title: 'Flucht · Steg wählen', x: lane.x, z: lane.z, y: 1.9,
+      deadline: g.time + 12, next: 0, crossed: false });
+    enlist(g, 19, [3, 3, 12, 9], 'pursuit', [[-10, -24], [10, -24], [-40, -33]]);
+    enlist(g, 8, [28, 24], 'intercept', [[-52, -116], [6, -116]]);
+    g.radio('diana', 'Links der breite Ladesteg, rechts der kurze Weg unter Beschuss. Durch bis zur gelben Säule!');
+  }
+  function runways(g, t, dt) {
+    const [quick, safe] = g.map.runways;
+    if (!t.crossed && g.p.z <= quick.z) {
+      t.crossed = true;
+      t.title = 'Flucht · Zum Portalkern';
+      t.z = g.map.centres[2].z + 50;
+      t.x = (quick.x + safe.x) / 2;
+    }
+    if (!t.crossed) t.x = g.p.x < (quick.x + safe.x) / 2 ? safe.x : quick.x;
+    if (t.crossed && ST.dist(g.p, t) < 4.5) {
+      escapeCutoff(g);
+      g.flight = false;
+      t.done = true;
+      g.emit('gate');
+    } else if ((t.next -= dt) <= 0) {
+      t.next = 0.92;
+      g.marks.push({ x: quick.x, z: Math.max(quick.z - 16, Math.min(quick.z + 16, g.p.z - 8)), r: 5.4, t: 0.91 });
+    }
   }
   function pressTime(task, index) {
     return task.deadline - (12 - index * 1.8);
@@ -229,6 +338,16 @@
       d = ST.dist(p, t),
       near = d < 4.2;
     if (t.kind === 'generator') return;
+    if (t.kind === 'defend') return defend(g, t, input);
+    if (t.kind === 'escape') {
+      if (g.time >= t.deadline) {
+        g.loss = 'Schichtende. Die Fluchtzeit ist abgelaufen.';
+        g.status = 'lost';
+        return;
+      }
+      if (g.flight) return runways(g, t, dt);
+      if (d < 2.9) return startRunways(g, t, false);
+    }
     if (t.kind === 'position' || t.kind === 'key' || t.kind === 'bait' || t.kind === 'escape') {
       if (d < 2.9) {
         if (t.kind === 'bait') {
@@ -243,10 +362,6 @@
         t.done = true;
         g.emit('pickup', 0);
       } else if (t.kind === 'escape') {
-        if (g.time >= t.deadline) {
-          g.status = 'lost';
-          return;
-        }
         // Each press closes once, in the same order as its animated piston.
         const row = t.crushed ?? 0;
         if (row < 7 && g.time >= pressTime(t, row)) {
@@ -338,14 +453,14 @@
   }
   function beginSection(g) {
     g.script = scripts[g.id][g.area];
-    g.cursor = 0;
+    g.cursor = g.flight ? g.script.findIndex((a) => a.kind === 'escape') : 0;
     g.task = null;
     g.reserves = [];
     g.bridge = false;
     encounter(g);
   }
   function direct(g, input, dt) {
-    if (g.cleared > g.area) {
+    if (g.cleared > g.area && !g.flight) {
       if (g.area === 2) return;
       const link = g.map.links[g.area];
       if (!g.bridge && g.p.z < link.z + 6) {
@@ -398,6 +513,13 @@
     if (t.kind === 'generator') return t.title + ' · ' + Math.max(0, Math.ceil(t.hp / 3.3)) + ' %';
     if (t.kind === 'guard' && t.started)
       return 'Martin · ' + Math.ceil(t.hp) + ' LP · ' + Math.ceil(t.until - g.time) + ' s';
+    if (t.kind === 'defend') {
+      if (t.done) return 'Drei Schleusen gesichert';
+      const count = g.defended.length + '/3';
+      if (!t.started) return 'E · Schleuse ' + t.name + ' · ' + count;
+      const next = t.reinforced ? ' · ' + g.enemies.length + ' Gegner' : ' · +' + Math.ceil(t.next - g.time) + ' s';
+      return t.name + ' · ' + t.hp + ' LP' + next;
+    }
     if (t.kind === 'escape') return t.title + ' · ' + Math.ceil(t.deadline - g.time) + ' s';
     return t.title;
   }
@@ -408,10 +530,12 @@
     if (g.mode === 'survival')
       return 'Jede fünfte Welle bringt einen Boss. Zwischen den Kämpfen bekommst du Nachschub.';
     if (g.cleared === 3) return 'Betritt das goldene Signal am Ende des Gebiets und drücke E.';
+    if (g.flight) return 'Wähle links den breiten Ladesteg oder rechts die direkte Route unter Beschuss. Lass die Nachtschicht zurück.';
     if (g.cleared > g.area) return 'Das Energietor ist aus. Überquere die Brücke und beseitige ihre Wachen.';
     if (!t)
       return 'Bleib in Bewegung. F ruft Diana. Bei fünf oder weniger Gegnern zeigt der Pfeil zur nächsten Gefahr.';
     return {
+      defend: 'Wähle mit E eine goldene Schleuse. Wehre beide Wellen ab. West gibt Munition, Ost Rüstung und Nord heilt. Grün bedeutet gesichert.',
       guard: 'Aktiviere Martins Sender mit E. Halte die Angreifer 19 Sekunden lang von ihm fern.',
       escape: 'Erreiche die goldene Markierung vor Ablauf der Zeit. Lass dich nicht in die roten Kreise drängen.',
       ride: 'Spring auf das leuchtende Deck. E setzt die Plattform in Bewegung. Sie wartet, falls du abspringst.',

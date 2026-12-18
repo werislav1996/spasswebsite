@@ -29,22 +29,28 @@ Prompt zur Umbenennung mit dem bisherigen grossen Cover als Vorlage
 
 Die Geometrien, Materialkarten und Leuchteffekte entstehen in [models.js](models.js), [armory.js](armory.js), [environments.js](environments.js) und [view.js](view.js). Die zwölf zusätzlichen Porträts und 13 Waffensymbole sind Renderings dieser Modelle. [Exportwerkzeug](../tools/miaulennium-model-art.py) und [Galeriewerkzeug](../tools/miaulennium-screens.py) verwenden das lokal eingebundene Three.js und Chrome. Beide sind ausschliesslich für die Entwicklung nötig.
 
+Die [Ego-Hände](gauntlets.js) verwenden lokal modellierte Handschuhe mit animierten Fingergliedern. [Wegmarkierungen](passages.js) und [Instrumente](decor.js) entstehen aus Geometrie und Canvas-Texturen. Der Bruchzustand gehört zur jeweiligen Partie. Die zusätzlichen Armteile werden im Spiel gezeichnet und bleiben ausserhalb der Waffensymbole.
+
 Die Arenen verwenden wiederverwendete Geometrien, berechnete Bodenschatten und animierte Details. Beispiele sind die Seilbahn von Polar Front, die gegenläufigen Lüfter von Reactor Nine und die Flugrouten an Orbital Dominion. Das Wasser von Sunken Temple spiegelt eine berechnete Silhouette der Säulenhalle, Himmel und Sonne. Kämpfer sind darin nicht zu sehen.
 
 Der Raketenwerfer zeigt Trommel und Verschlüsse, die Splitterkanone bewegliche Backen. Die Schienen des Schockgewehrs und der Induktionsring der Fusion Link bilden zwei eigenständige Konturen. Die Modelle und ihr Abrieb entstehen lokal. Die [Richtungsbögen](damage.js) sind SVG-Formen. Die kurzen Signale bei Verlust von Rüstung und Leben entstehen direkt in [sound.js](sound.js).
 
 ## Sprachaufnahmen
 
-AI Voice Generator hat die ersten drei englischen Aufnahmen mit der Stimmoption «deep» synthetisiert. Alle vier Dateien liegen im Spielordner. [sound.js](sound.js) wählt zeitlich abgegrenzte Ausschnitte. Für die letzten Zeitansagen, den Start und das Ergebnis wird die dritte Aufnahme bevorzugt. Im Browser kommen leicht abgesenkte Tonhöhe, Kompression und ein kurzes Echo hinzu.
+Alle Ansagen in dieser Version verwenden dieselbe englische Stimme `am_onyx` aus [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). Für die Produktion liefen [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), NumPy und FFmpeg lokal. Das [Produktionsskript](../tools/miaulennium-voice.py) enthält sämtliche Texte und Zeitgrenzen. Die vier MP3-Dateien ersetzen die früheren Aufnahmen aus zwei verschiedenen Sprachquellen. Das Spiel lädt weder ein Sprachmodell noch einen externen Sprachdienst.
 
-- [arena.mp3](arena.mp3) · Three! ... Two! ... One! ... Fight! ... First blood! ... Double kill! ... Triple kill! ... Multi kill! ... Headshot! ... Killing spree! ... You take the lead! ... You lost the lead! ... One minute remains! ... Ten seconds left! ... Victory! ... Defeat!
-- [teams.mp3](teams.mp3) · Red team has the can! ... Blue team has the can! ... Red can returned! ... Blue can returned! ... Your can has been stolen! ... Defend the can! ... Red team scores! ... Blue team scores! ... Red team takes the lead! ... Blue team takes the lead! ... Overtime! ... Shock combo! ... Five! ... Four! ... Tournament complete!
-- [final.mp3](final.mp3) · Victory! ... Defeat! ... One minute remains! ... Ten seconds left! ... Fight!
-- [league.mp3](league.mp3) · Rampage! ... Unstoppable! ... Arena legend! ... Rival down! ... Final duel! ... Last stand! ... Champion!
+| Datei | Inhalt |
+| --- | --- |
+| [arena.mp3](arena.mp3) | Countdown, erster Abschuss, Mehrfachtreffer, Serien, Führung und Restzeit |
+| [teams.mp3](teams.mp3) | Dosen, Teamwertungen, Führungswechsel, Verlängerung, Schockkombo und Turnierabschluss |
+| [final.mp3](final.mp3) | Sieg und Niederlage sowie die bevorzugten Aufnahmen für Start und letzte Zeitansagen |
+| [league.mp3](league.mp3) | Höhere Serien, Rivalensieg, finales Duell, letztes Leben und Meistertitel |
 
-Für die vierte Aufnahme wurden die sieben englischen Texte lokal mit Microsoft Zira Desktop über die Windows-Sprachausgabe gesprochen. In FFmpeg wurden zwei unterschiedlich tief gestimmte Spuren gefiltert, leicht versetzt und mit Kompression und Echo gemischt. Die sieben Abschnitte beginnen jeweils im Abstand von 1,4 Sekunden. Die Datei ist auch im Einzelspiel enthalten.
+Zum erneuten Rendern dient `python tools/miaulennium-voice.py MODELLORDNER --output ZIELORDNER`. Die Quelldateien `kokoro-v1.0.onnx` und `voices-v1.0.bin` stammen aus der [Modellfreigabe](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0). Bei Änderungen an den Abschnittslängen müssen die zugehörigen Grenzen in [sound.js](sound.js) mitgeändert werden. Die Produktion trennt die Sätze, senkt die Tonhöhe leicht und begrenzt Pegelspitzen. Im Spiel erhalten alle Ansagen denselben Pegel und dasselbe kurze Echo.
 
 ## Musik und Spielgeräusche
+
+Alle 13 Waffen haben eigene kurze Schussimpulse. Sechs prozedurale Schrittklänge stehen im Speicher des Audiokontexts bereit. Die Laufstrecke bestimmt die Folge, die vertikale Geschwindigkeit die Wucht der Landung. Das Spiel dämpft verdeckte Schritte und lässt entfernte Schritte jenseits von 23 Metern aus. Im Modus mit hohen Details nutzt es für nahe, unverdeckte Schritte bis 15 Meter einen HRTF-Panner, sonst Stereoverteilung.
 
 Die Partituren in [sound.js](sound.js) geben das Tempo, Grundtöne, Melodieläufe, Wellenformen und Schlagfolgen vor. Der Sequencer plant die nächsten Sechzehntel auf der Uhr des AudioContext. Rauschen, Tonhöhenverläufe und Hüllkurven erzeugen die Effekte. Entfernung und Richtung relativ zum Blick bestimmen Pegel und Stereoposition. Je nach Arena unterscheiden sich die frühen Reflexionen und die Geräuschkulisse. In der Kathedrale klingt eine Glocke, in der Giesserei die Presse. Einschläge haben eigene Klangfarben für Metall, Stein, Eis, Glas, Wasser, Rüstung und Energiefelder. Das Finale ergänzt im letzten Leben eine schnellere Begleitfigur. Zur Siegerehrung spielt eine kurze Tonfolge. Für die Wiedergabe wird kein Netz- oder Sprachdienst benötigt.
 

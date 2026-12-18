@@ -230,6 +230,9 @@ const UI = (() => {
           ['Esc', 'Pause und Auftragbuch'],
         ]) +
         `<p>Auf dem Touchscreen links fahren, rechts bohren und fliegen. Der runde Radarschalter löst den Impuls aus. Tippe für die Interaktion auf die eingeblendete Aktion.</p>
+      <h2>Die beiden Versorgungsschächte</h2>
+      <p>Auf der Karte stehen die X-Positionen. West führt direkt in den freien Fall. Bremse mit W und folge unten dem Pfeil zu leichten Proben. Im Osten bohrst du zuerst eine Felsdecke auf. Halte für die schweren Funde Platz frei.</p>
+      <p>Am grünen Kreuz gibt es Diesel und Reparaturen. Bohre an der goldenen Markierung nach unten. Fliege beladen zum Quergang hoch und mit Seitenschub zum grünen Schacht zurück. Nur ausgebaute Relais bieten einen Rücklift.</p>
       <h2>Die Basis von West nach Ost</h2>` +
         stations
           .map(([x, name], i) => [x, name, i])
@@ -314,6 +317,11 @@ const UI = (() => {
       <div class="scope">X ${Math.floor(s.x)} · ${Math.max(0, Math.floor(s.y))} m · ${regions[g.zone][1]}</div>
       <canvas id="survey" width="850" height="430" aria-label="Schnitt durch die Mine mit Schächten, Relais und Fahrzeug"></canvas>
       <div class="legend"><b>▲ Fahrzeug</b><span>■ Bohrspur</span><span>◆ Relais</span><span>✚ Versorgung</span><span>● Fundort</span></div>
+      <h2>Versorgungsschächte</h2>
+      ${g.world.shafts(s.y).map(f => row(
+        (f.side < 0 ? 'West · leichte Proben' : 'Ost · schwere Funde') + ' · X ' + f.x,
+        'Offen ab ' + f.top + ' m · Versorgung bei ' + f.y + ' m · ' + (f.side < 0 ? '←' : '→') + ' Ader bei X ' + f.vein,
+      )).join('')}
       <p>${g.sonar ? `Sonar · ${g.sonar} m. Blaue Flächen zeigen Hohlräume, rote Punkte Gefahren.` : 'Baue ein Sonar ein, um auch unberührte Höhlen und Gefahren zu sehen.'} Der Erzscanner zeigt farbige Vorkommen.</p>
       <h2>Schichten · Tiefenrekord ${Math.floor(s.stats.max)} m</h2>` +
         Mining.strata
@@ -547,7 +555,8 @@ const UI = (() => {
   function station(i) {
     const g = game(),
       s = g.s;
-    const title = stations[i]?.[1] ?? 'Relais · ' + (g.relay + 1) * 50 + ' m',
+    const depot = g.depot;
+    const title = depot ? 'Schachtversorgung · ' + depot.y + ' m' : stations[i]?.[1] ?? 'Relais · ' + (g.relay + 1) * 50 + ' m',
       balance = `<strong>${money(s.money)}</strong>`;
     let html = '',
       footer = balance;
@@ -737,9 +746,12 @@ const UI = (() => {
         html =
           speech(
             3,
-            'Die oberirdische Winde liefert Diesel und Ersatzteile. Für den Rücklift bleibt deine ganze Ladung an Bord.',
+            depot
+              ? 'Hier gibt es Diesel und Ersatzteile. Die Ader liegt ' + Math.abs(depot.vein - depot.x) +
+                ' m ' + (depot.side < 0 ? 'links' : 'rechts') + '. Für den Rückflug hier bei X ' + depot.x + ' nach oben.'
+              : 'Die oberirdische Winde liefert Diesel und Ersatzteile. Für den Rücklift bleibt deine ganze Ladung an Bord.',
           ) +
-          (s.supplies.includes(j)
+          (depot || s.supplies.includes(j)
             ? stats([
                 ['Tank · 3 CHF/l', s.fuel.toFixed(1) + ' / ' + g.val(2) + ' l'],
                 ['Reserve', s.reserve.toFixed(1) + ' / ' + g.val(9) + ' l'],
@@ -753,7 +765,7 @@ const UI = (() => {
                   g.fuelGap <= 0 || !s.money,
                 ),
                 repairButton(g),
-                btn('returnLift', 'Zur Basis · 145 CHF', 'primary', s.money < 145),
+                depot ? '' : btn('returnLift', 'Zur Basis · 145 CHF', 'primary', s.money < 145),
               )
             : actions(
                 btn(
@@ -897,6 +909,12 @@ const UI = (() => {
       .filter(([, v]) => v > 0)
       .map(([n, v]) => n + ' ' + Math.ceil(v))
       .join(' · ');
+    const shaft = g.world.shafts(s.y).find((f) =>
+      Math.abs(s.x - f.x - 0.5) < 1.5 && s.y >= f.top - 10 && s.y <= f.y
+    );
+    const shaftTip = shaft && (s.y < shaft.top ? 'Ostschacht · Decke bis ' + shaft.top + ' m' :
+      s.y < shaft.y - 3 ? 'Schacht · Fall bremsen ↑ · ' + shaft.y + ' m' :
+      (shaft.side < 0 ? '←' : '→') + ' Erzader · X ' + shaft.vein);
     $('#guide').textContent = s.escape
       ? touch
         ? 'EXPRESSLIFT · Seitlich ausweichen'
@@ -909,7 +927,7 @@ const UI = (() => {
             : !s.hp
               ? '← Reparaturwerkstatt'
               : 'Zur Tankstelle'
-        : timers ||
+        : timers || shaftTip || (s.y > 8 && s.y < 14 && Math.abs(s.x - 64.5) < 2 ? 'Tiefenkarte · Zwei Seitenschächte' : '') ||
           (near
             ? `${target.name} · X ${Math.floor(target.x)} · ${target.y} m`
             : s.y <= 0

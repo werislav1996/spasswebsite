@@ -76,8 +76,179 @@
  const setHTML=(el,s)=>{if(el._last!==s){el._last=s;el.innerHTML=s;}};
  const setText=(el,s)=>{if(el.textContent!==s)el.textContent=s;};
  const pct=n=>Math.max(0,Math.min(1,n));
- L.hud=function(s,hero,subtitle,hit,photo){
-   const p=s.heroes[hero],w=L.weapons[p.weapon];
+ const controls=Object.fromEntries([...$('touch').querySelectorAll('button')].map(b=>[b.dataset.key,b]));
+ const icon={
+   pause:'M8 5v14M16 5v14',light:'M8 9h8l-2 4v8h-4v-8zM12 2v3M4 4l2 2m14-2-2 2',
+   zoom:'M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M2 12h6m8 0h6M12 2v6m0 8v6',
+   crouch:'M15 5a2 2 0 1 1 4 0 2 2 0 0 1-4 0M14 8l-7 6 8 1-1 6M8 15l-4 5h5m3-10 4 2 5-3',
+   jump:'M13 5a2 2 0 1 1 4 0 2 2 0 0 1-4 0M14 8l-4 6-6 4m6-4 7-2-2 6M5 12l5-4h5l5-6',
+   reload:'M19 9a8 8 0 1 0 0 7M19 4v6h-6M11 9v6h2V9l-1-2z',
+   use:'M8 12V4a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v5-3a1.5 1.5 0 0 1 3 0v4-2a1.5 1.5 0 0 1 3 0v5l-3 6H9l-6-8c-1-2 1-3 2-2l3 3z',
+   shove:'M4 9h7v8H4m8-12 7 7-7 7m4-15 7 8-7 8',
+   heal:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+   toss:'M5 16h6v6H5zM8 13C8 6 14 2 21 6m-5 2 5-2-2-4',
+   warning:'M12 3 1.5 21h21ZM12 9v5m0 3v.2'
+ };
+ const symbol=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icon[k]+'"/></svg>';
+ const crosshair=controls.fire.innerHTML;
+ function label(k,text,symbolKey=k){
+   const b=controls[k];
+   setHTML(b,symbol(symbolKey)+(text?'<span>'+text+'</span>':''));
+ }
+ for(const [k,t] of Object.entries({pause:'',light:'Licht',zoom:'Zoom',crouch:'Ducken',jump:'Sprung',reload:'Laden',use:'Aktion'}))label(k,t);
+ function visible(el,on){if(el.hidden===!!on)el.hidden=!on;}
+ function pressed(el,on){
+   const value=String(!!on);
+   if(el.getAttribute('aria-pressed')!==value)el.setAttribute('aria-pressed',value);
+ }
+ const action=$('use'),caption=action.firstElementChild,meter=action.querySelector('progress');
+ const key=document.createElement('kbd'),description=document.createElement('span');
+ caption.replaceChildren(key,description);
+ const notice=$('notice'),callout=$('callout');
+ const speaker=document.createElement('b'),words=document.createElement('span'),triangle=document.createElement('i');
+ triangle.innerHTML=symbol('warning');
+ notice.replaceChildren(triangle,speaker,words);
+ // Das Ziel bleibt unabhängig von der persönlichen Aktion. Beim Heli
+ // kann die Gruppe die Zone halten, während jemand sein Magazin wechselt.
+ const objective=$('objective'),chapter=document.createElement('small'),goal=document.createElement('span');
+ const zone=document.createElement('progress');
+ zone.max=1;
+ objective.replaceChildren(chapter,goal,zone);
+ function progress(el,value,text){
+   visible(el,value>0);
+   const current=pct(value||0);
+   if(el.value!==current)el.value=current;
+   if(value>0){
+     if(el.getAttribute('aria-label')!==text)el.setAttribute('aria-label',text);
+   }
+ }
+ const threats={springer:'Springer',faenger:'Fänger',blaeh:'Aufgeblähter',koloss:'Koloss',trauernde:'Trauernde',
+   shield:'Schildträger',rammer:'Rammbock',acid:'Ätzer'};
+ const sceneHint=$('siteEvent'),attackSide=$('attackSide');
+ const [arrow,eventName,direction,timer]=sceneHint.children;
+ const bearings=['vorne','vorne rechts','rechts','hinten rechts','hinten','hinten links','links','vorne links'];
+ // Die Meldung zum Raum hat eine eigene Zeile. Ein laufender Hilferuf oder
+ // der Fortschrittsbalken am Schalter dürfen die Frist nie verdrängen.
+ function encounter(s,p,view){
+   const incident=s.incident,warning=s.warning;
+   const local=incident&&['warning','active'].includes(incident.phase)&&s.time<incident.until;
+   const source=local?incident:warning&&s.time<warning.until?warning:null;
+   visible(attackSide,!!view?.danger);
+   if(view?.danger)setText(attackSide,view.danger.text);
+   visible(sceneHint,!!source);
+   if(!source)return;
+   const eye=view?.viewer||p,dx=source.x-eye.x,dz=source.z-eye.z;
+   const angle=Math.atan2(dx,-dz)-(view?.yaw??eye.yaw);
+   const sector=(Math.round(angle*4/Math.PI)%8+8)%8;
+   const close=Math.hypot(dx,dz)<.52;
+   const active=source.phase==='active';
+   const sensor=p.prompt?.includes('Alarm abschalten')?'Sensor aktiv':'Alarm abschalten';
+   const label=source.kind==='blackout'?active?'Notlicht':'Stromausfall':
+     source.kind==='alarm'?active?'Sirene':sensor:source.kind==='flank'?'Zweite Gruppe':'Hinterhalt';
+   const phase=source.kind+(active?'-active':'');
+   if(sceneHint.dataset.phase!==phase)sceneHint.dataset.phase=phase;
+   const remaining=Math.max(.1,Math.ceil((source.until-s.time)*10-1e-7)/10);
+   const action=source.kind==='blackout'&&active&&!eye.light;
+   setText(eventName,label);
+   setText(direction,action?'Lampe an':close?'hier':bearings[sector]);
+   setText(timer,remaining.toFixed(1)+' s');
+   arrow.style.transform='rotate('+angle+'rad)';
+   arrow.classList.toggle('at',close);
+   const duration=Math.max(.1,source.until-(source.at??(source.until-(source.kind==='flank'?1.2:1.5))));
+   sceneHint.style.setProperty('--left',pct((source.until-s.time)/duration));
+ }
+ function warnings(s,p,subtitle,say,kind){
+   const reason=say?.reason;
+   const warning=reason==='warning'||reason==='alarm'||reason==='grab'||reason==='help'||reason==='marked'||
+     (!reason&&Object.values(threats).some(t=>subtitle?.includes(t+'!')));
+   const trapped=s.heroes.find(q=>!q.dead&&q.pinned!=null);
+   const fallen=s.heroes.find(q=>!q.dead&&q.down);
+   let urgent='';
+   if(p.dead)urgent='Ausgeschieden · Warte auf Rettung';
+   else if(p.pinned!=null){
+     const enemy=s.enemies?.find(e=>e.id===p.pinned);
+     urgent=(threats[enemy?.kind]||'Angreifer')+' hält dich fest';
+   }else if(p.down)urgent='Am Boden · Mit der Pistole decken';
+   else if(trapped&&!(reason==='grab'&&say.who===trapped.id))urgent=trapped.name+' befreien!';
+   else if(fallen&&kind!=='revive'&&!(reason==='help'&&say.who===fallen.id))urgent=fallen.name+' braucht Hilfe!';
+   else if(p.marked>0&&reason!=='marked')urgent='Markiert · Horde im Anmarsch';
+   else if(p.critical&&!warning)urgent='Kritisch · Erste Hilfe nötig';
+   setText(callout,urgent);
+   const name=names[say?.speaker],prefix=name&&subtitle?.startsWith(name+': ')?name+': ':'';
+   visible(notice,!!subtitle);
+   visible(triangle,warning);
+   notice.classList.toggle('urgent',warning);
+   setText(speaker,prefix);
+   setText(words,subtitle?.slice(prefix.length)||'');
+   // Während des Rufs verschwindet Beute kurz. Eine dauerhafte Warnung
+   // darf den Hinweis auf ein benötigtes Erste-Hilfe-Set nie sperren.
+   return warning;
+ }
+ // Ältere Koop-Stände enthalten nur den formatierten Hinweis.
+ function useKind(p){
+   if(p.useKind)return p.useKind;
+   const text=p.prompt||'';
+   if(/aufhelfen/.test(text))return 'revive';
+   if(/^E halten/.test(text))return 'task';
+   if(/^E\b/.test(text))return /Molotow|Rohrbombe|Munition|Pistole|Uzi|Gewehr|flinte|Tabletten|Hilfe-Set/i.test(text)?'loot':'use';
+   if(p.weapon==='kit')return 'heal';
+   return '';
+ }
+ function handling(p,w,kind,danger,touch){
+   const awake=!p.dead&&p.pinned==null,free=awake&&!p.down,mobile=free&&p.mounted==null;
+   const canUse=free&&['loot','use','task','revive'].includes(kind);
+   const helping=p.weapon==='kit'&&p.healTarget!=null;
+   const self=p.weapon==='kit'&&p.hp<100,pills=p.weapon==='pills'&&p.hp+p.temp<100;
+   const loading=p.reload>0&&awake;
+   const throwItem=p.weapon==='molotov'||p.weapon==='pipe';
+   const holding=p.progress>0&&(kind==='task'||kind==='revive');
+   const fire=awake&&!holding&&(w&&(p.mag>0||p.reserve!==0)||self||pills||throwItem)&&!p.overheat&&
+     (!loading||w?.pellets>1&&p.mag>0);
+   visible(controls.light,awake);
+   visible(controls.zoom,mobile&&p.weapon==='mini'&&!loading);
+   visible(controls.crouch,mobile);visible(controls.jump,mobile&&!p.progress);
+   visible(controls.shove,mobile&&!holding);visible(controls.fire,fire);
+   visible(controls.reload,awake&&p.mounted==null&&w&&p.mag<w.mag&&p.reserve!==0&&!loading&&!p.progress);
+   visible(controls.use,canUse);
+   visible($('pad'),mobile);
+   pressed(controls.light,p.light);pressed(controls.zoom,p.zoom);pressed(controls.crouch,p.crouch);
+   label('shove',helping?'Helfen':'Stoss',helping?'heal':'shove');
+   if(throwItem)label('fire','Werfen','toss');
+   else if(self||pills)label('fire',self?'Verband':'Nehmen','heal');
+   else setHTML(controls.fire,crosshair);
+   const trigger=throwItem?'Werfen':self?'Verband anlegen':pills?'Tabletten nehmen':'Feuern';
+   if(controls.fire.ariaLabel!==trigger)controls.fire.ariaLabel=trigger;
+
+   let text='',hint='',amount=0,mode=kind;
+   const prompt=(p.prompt||'').replace(/^E(?: halten)?\s*·\s*/,'');
+   if(free&&p.progress>0){
+     text=prompt;
+     amount=p.progress;
+     if(kind==='heal'){
+       const own=prompt==='Verband anlegen';
+       hint=touch?(own?'Verband':'Helfen'):(own?'Feuer':'Stoss');
+     }else hint=touch?'Aktion':'E halten';
+   }else if(free&&(kind==='revive'||kind==='task')){
+     hint=touch?'Aktion halten':'E halten';text=prompt;
+   }else if(loading){
+     mode='reload';text='Nachladen';amount=p.reload;
+   }else if(canUse&&!(kind==='loot'&&danger)){
+     hint=kind==='task'?(touch?'Aktion halten':'E halten'):(touch?'Aktion':'E');text=prompt;
+   }else if(free&&(kind==='wait'||kind==='zone'))text=prompt;
+   else if(free&&kind==='heal'){
+     if(helping){hint=touch?'Helfen halten':'Stoss halten';text=names[p.healTarget]+' versorgen';}
+     else if(self){hint=touch?'Verband halten':'Feuer halten';text='Mich heilen';}
+   }else if(free&&!danger){
+     if(throwItem||pills){hint=touch?'':'Feuer';text=trigger;}
+     else if(!kind&&prompt&&w)text=prompt;
+   }
+   if(action.dataset.kind!==mode)action.dataset.kind=mode;
+   visible(action,!!text);setText(key,hint);setText(description,text);
+   progress(meter,amount,text);
+   return free;
+ }
+ L.hud=function(s,hero,subtitle,hit,say=null,view=null){
+   const p=s.heroes[hero],w=L.weapons[p.weapon],touch=$('hud').classList.contains('touch');
    const cam=$('screen');
    cam.style.filter=p.critical||p.dead?'grayscale(1)':'';
    $('damage').style.opacity=p.dead?0:Math.max(pct(p.hit*4),p.down?.55:health(p)<25?.23:0);
@@ -88,14 +259,15 @@
    $('aim').hidden=p.zoom||p.dead||p.pinned!=null;
    $('aim').style.setProperty('--gap',Math.round(4+(w?.spread||0)*115+p.speed*1.2+140*p.flash)+'px');
    $('confirm').style.opacity=pct(hit*9);
-   $('use').querySelector('progress').value=p.progress||p.reload||0;
-   setText($('use').firstElementChild,(p.prompt&&$('hud').classList.contains('touch')?p.prompt.replace(/^E\b/,'Aktion'):p.prompt)||(p.reload?'Nachladen':p.overheat?'Überhitzt':''));
-   setText($('notice'),subtitle);
-   setText($('callout'),p.dead?'Ausgeschieden · Warte auf Rettung':p.pinned!=null?'Festgehalten · Hilfe nötig!':p.down?'Am Boden · Deckung geben':p.critical?'Kritisch · Erste Hilfe nötig':p.marked>0?'Markiert · Horde im Anmarsch':'');
-   const label=(s.mode==='survival'?'Überleben · Welle '+s.wave:titles[s.level>>2]+' / 0'+(s.level%4+1));
-   const objective=$('objective');
-   if(objective.dataset.label!==label){objective.dataset.label=label;objective.replaceChildren(document.createElement('small'),document.createElement('span'));objective.firstChild.textContent=label;}
-   setText(objective.lastChild,s.objective);
+   const kind=useKind(p);
+   const danger=warnings(s,p,subtitle,say,kind);
+   encounter(s,p,view);
+   const free=handling(p,w,kind,danger,touch);
+   setText(chapter,s.mode==='survival'?'Überleben · Welle '+s.wave:titles[s.level>>2]+' / 0'+(s.level%4+1));
+   setText(goal,s.objective);
+   const landing=s.rescue?.kind==='heli'&&s.rescue.phase==='action';
+   progress(zone,landing?s.rescue.progress:0,s.objective);
+   objective.classList.toggle('contested',!!(landing&&s.rescue.contested));
    const teamKey=s.heroes.map(h=>[h.hp|0,h.temp|0,h.bleed|0,h.dead,h.critical,h.down,h.pinned].join('/')).join('|')+'@'+hero;
    if($('team')._key!==teamKey){
     $('team')._key=teamKey;
@@ -104,8 +276,8 @@
    setHTML($('health'),'<b style="color:'+shade(p)+'">+ '+(p.down?Math.ceil(p.bleed):health(p))+'</b>'+bar(p));
    $('health').style.setProperty('--life',shade(p));
    const slots=[p.primary,p.dual?'dual':'pistol',p.throwable,p.kit?'kit':null,p.pills?'pills':null];
-   setHTML($('slots'),slots.map((key,i)=>'<button data-slot="'+(i+1)+'" aria-label="'+(L.weapons[key]?.name||itemNames[key]||'Leer')+'" aria-pressed="'+(p.slot===i+1)+'" '+(key?'':'disabled')+'><small>'+(i+1)+'</small><svg viewBox="0 0 56 32"><path fill-rule="evenodd" d="'+(paths[key]||'')+'"/></svg></button>').join(''));
+   setHTML($('slots'),slots.map((key,i)=>'<button data-slot="'+(i+1)+'" aria-label="'+(L.weapons[key]?.name||itemNames[key]||'Leer')+'" aria-pressed="'+(p.mounted==null&&p.slot===i+1)+'" '+(key&&free?'':'disabled')+'><small>'+(i+1)+'</small><svg viewBox="0 0 56 32"><path fill-rule="evenodd" d="'+(paths[key]||'')+'"/></svg></button>').join(''));
    const count=p.weapon==='turret'?p.mag+'%':p.mag;
-   setHTML($('ammo'),'<label>'+(p.light?'☼ ':'')+(w?.name||itemNames[p.weapon]||'')+'</label>'+(w?'<strong style="color:'+(p.mag<=3?'#ff9c77':'inherit')+'">'+count+'</strong><small>/ '+(p.reserve<0?'∞':p.reserve)+'</small>':''));
+   setHTML($('ammo'),'<label>'+(p.light?'☼ ':'')+(p.overheat?'Überhitzt':w?.name||itemNames[p.weapon]||'')+'</label>'+(w?'<strong style="color:'+(p.mag<=3?'#ff9c77':'inherit')+'">'+count+'</strong><small>/ '+(p.reserve<0?'∞':p.reserve)+'</small>':''));
  };
 })(L4);

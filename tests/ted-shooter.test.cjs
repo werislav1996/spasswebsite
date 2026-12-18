@@ -241,3 +241,54 @@ test('Zweiter Finger übernimmt die Bewegung nicht, Objektgrenzen halten auch im
   }
   assert.deepEqual([g.threats.length,g.shots.length,g.enemies.length,g.drops.length],[108,155,4,16]);
 });
+
+test('Geladene Schilde erden den Blitz und schirmen die hintere Drohne vor der Kanone ab',()=>{
+  for(const id of ['arc','charge']){
+    const g=salvo(id),s=g.shots[0];
+    const behind=drone(g,'scout',s.x+180,s.y);
+    const shield=drone(g,'shield',s.x,s.y);
+    shield.guarding=true;
+    g._collisions();
+    assert.equal(behind.hp,behind.maxHp);
+    assert.ok(shield.hp<shield.maxHp);
+    if(id==='charge'){
+      assert.equal(s.blocked,shield.id);
+      assert.ok(!shield.guarding&&shield.brokenUntil>g.time);
+      g._collisions();assert.equal(behind.hp,behind.maxHp);
+    }
+  }
+});
+test('Flummi steuert den Winkel und profitiert nur vom ersten Abprall',()=>{
+  const g=salvo('bounce'),s=g.shots[0],direct=s.damage;
+  const h=new TedGame({seed:2});h.setWeapon('bounce');
+  while(!h.shots.length)h.update(dt,{y:-1});
+  assert.ok(Math.abs(h.shots[0].vy)>Math.abs(s.vy));
+  for(let i=0;i<2;i++){
+    s.y=g.bounds.yMin+15;s.vy=-180;g._updateShots(dt);
+    assert.equal(s.damage,direct*1.4);
+  }
+});
+test('Fünf Endlosschichten unterscheiden Begleitschutz, Reihenfolge und Zeiten',()=>{
+  const g=new TedGame({seed:23});g.reset('endless');
+  const observed=[];
+  for(let wave=0;wave<5;wave++){
+    const log=[],seen=new Set();
+    for(let moment=0;moment<40;moment++){
+      g.time=wave*40+moment;g._director();
+      if(moment===0)log.push(g.enemies.find(e=>e.kind==='drone').formation);
+      if(moment===1&&wave===0){
+        const ys=g.enemies.filter(e=>e.path==='wide').map(e=>e.baseY);
+        assert.equal(ys.length,5);
+        assert.ok(Math.max(...ys)-Math.min(...ys)>240);
+      }
+      for(const e of g.enemies)if(e.kind!=='drone'&&!seen.has(e.id)){
+        seen.add(e.id);log.push(e.kind+'@'+moment);
+      }
+    }
+    assert.equal(log[3],'boss@28');
+    assert.equal(log.length,4);
+    observed.push(log.join(','));
+    g.enemies.length=0;g._formationQueue.length=0;
+  }
+  assert.equal(new Set(observed).size,5);
+});

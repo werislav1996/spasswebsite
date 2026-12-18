@@ -18,6 +18,15 @@ const solutions = [
   [[120,0,485,90,1],[665,90,990,33,1]],
   [[200,0,972,0,1],[1534,289,1704,275]]
 ];
+const masteries = {
+  11:[[350,170,592,250]],
+  12:[[120,0,380,0],[380,0,975,0,1]],
+  13:[[35,0,95,-28],[95,-28,213,-28]]
+};
+if (process.argv.includes("--masteries")) {
+  console.log(JSON.stringify(masteries));
+  return;
+}
 if (process.argv.includes("--solutions")) {
   console.log(JSON.stringify(solutions));
   return;
@@ -114,6 +123,53 @@ for (const track of F.challenges) {
     if (track.challenge === 14) assert.ok(s.tick <= 336);
   });
 }
+
+for (const n of [11,12,13]) test("Meisterschaft " + n + " bleibt freiwillig und überlebt den Rücklauf", () => {
+  const simple=finished(draw(n)).atGoal;
+  assert.ok(simple.delivered && !simple.mastery.earned);
+  const track=F.withSpring(draw(n,masteries[n]),true);
+  const s=finished(track).atGoal;
+  assert.ok(s.mastery.earned,s.mastery.detail);
+  assert.ok(s.delivered && s.grounded);
+  if(n===11) {
+    assert.ok(Math.abs(s.touchdown-790)<=25 && Math.hypot(s.box.vx,s.box.vy)<=475);
+    assert.equal(s.collected.length,1);
+  }
+  if(n===12) {
+    assert.ok(s.apex.speed>=390 && s.apex.speed<=480 && s.turns===1);
+    assert.ok(Math.hypot(s.box.vx,s.box.vy)<=900);
+  }
+  if(n===13) {
+    assert.ok(s.springTick<s.tick && Math.abs(s.touchdown-490)<=23);
+    assert.equal(track.objects[s.hitObject].type,"pillow");
+  }
+});
+
+test("Einzelne Teilziele geben keinen Meisterstern und sperren die Fahne nicht",()=>{
+  for(const [n,strokes] of [
+    [11,[[380,230,622,310]]],                       // langsam genug, aber vor dem Goldfeld
+    [12,[[120,0,460,0],[460,0,975,0,1]]],           // Zieltempo stimmt, Scheitel zu langsam
+    [13,[[38,0,95,-28],[95,-28,213,-28]]]           // echter Absprung, Landung am Kissenrand
+  ]){
+    const s=finished(F.withSpring(draw(n,strokes),true)).atGoal;
+    assert.ok(s.delivered && !s.mastery.earned,s.mastery.detail);
+    if(n===13)assert.ok(s.springTick && Math.abs(s.touchdown-490)>23);
+    else assert.ok(Math.hypot(s.box.vx,s.box.vy)<=F.masteries[n].limit);
+  }
+});
+
+test("Federstrecke lässt sich speichern, nur die vorgesehene Feder lässt sich importieren",()=>{
+  const legacy=draw(13),extended=F.withSpring(legacy,true);
+  const restored=F.decode(JSON.parse(JSON.stringify(F.encode(extended))));
+  assert.deepEqual(restored.objects,extended.objects);
+  assert.deepEqual(F.withSpring(restored,false).objects,legacy.objects);
+  assert.ok(!finished(restored).atGoal.mastery.earned,"An der Feder vorbeifahren gibt keinen Stern");
+  restored.objects.at(-1).y+=2;
+  assert.throws(()=>F.decode(F.encode(restored)));
+  const extra=draw(12);
+  extra.objects.push(extended.objects.at(-1));
+  assert.throws(()=>F.decode(F.encode(extra)));
+});
 
 test("Eine berührte Fahne allein löst kein Rätsel", () => {
   for (const [index, strokes, hint] of [

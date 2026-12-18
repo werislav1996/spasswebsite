@@ -352,6 +352,7 @@
           .join('')
     );
   };
+  const gateHelp = '<p><strong>Tore A und B</strong> · Die runden Schalter öffnen alle Tore mit demselben Buchstaben und schliessen die anderen. Beide Reihenfolgen gehen. Lauf erneut über einen Schalter, um den Weg zurück zu öffnen. Gelb gestreifte Tore warten auf Teds Schwanz. Nur der erste Besuch zählt für die Tür und die Punkte.</p>';
   $('guide').onclick = () => {
     const details = [
       '+1 Feld',
@@ -372,6 +373,7 @@
         '<h3>Snake II</h3><p>Am gestrichelten Rand geht es auf der Gegenseite weiter. Wähle die freie Bahn oder eines von drei Labyrinthen.</p>' +
         '<h3>Zwei Spieler</h3><p>Ted nutzt WASD, Milo die Pfeiltasten. Wer übrig bleibt, gewinnt. Kopf an Kopf ist unentschieden. Auf dem Handy gehört Ted das linke Steuerkreuz.</p>' +
         '<h3>Kampagne</h3><p>Drücke alle gelben Schalter und lauf zur grünen Tür, wenn die Mission dies verlangt. Auf Eis und Pfützen rutschst du geradeaus. Förderbänder schieben nach rechts, ausser du läufst direkt dagegen.</p>' +
+        gateHelp +
         '<h3>Chaos</h3><p>Weiche Robotern und Wollknäueln aus. Die violetten Portale sind miteinander verbunden.</p>' +
         Snake.foods
           .map(
@@ -434,7 +436,8 @@
     hud();
     last = performance.now();
     sound([392, 523, 784]);
-    if (mode === 'campaign') notice(worlds[round.mission.world] + ' · ' + round.mission.name, 1.5);
+    if (round.gates.length) notice(round.mission.name + ' · A öffnet A, B öffnet B. Erneut betreten erlaubt!', 3.2);
+    else if (mode === 'campaign') notice(worlds[round.mission.world] + ' · ' + round.mission.name, 1.5);
     else if (mode === 'classic' && !saved.fish) notice(distances[0][1], 1.15);
   }
   $('start').onclick = start;
@@ -496,8 +499,13 @@
         v.meal = { kind, bonus, cell: event.cell, seconds: Snake.interval(round) / 1000 };
         sound([523 + kind * 37, 784 + kind * 31]);
         if (kind) notice((kind === 7 ? 'Dose · ' : '') + Snake.foods[bonus][3], 1.18);
-      } else if (type === 'switch') sound([698, 880, 1046]);
-      else if (type === 'portal') sound([990, 554, 330]);
+      } else if (type === 'switch') {
+        sound(event.first ? [698, 880, 1046] : [698, 880]);
+        if (event.letter) {
+          const waiting = round.gates.find((gate) => gate.state === 'waiting');
+          notice(event.letter + ' offen' + (waiting ? ' · ' + waiting.letter + ' wartet auf Ted' : ''), 1.55);
+        }
+      } else if (type === 'portal') sound([990, 554, 330]);
       else {
         sound([330, 220]);
         notice('Milchschild geplatzt!');
@@ -564,7 +572,10 @@
           ? 'Zwei Katzen, eine Wohnung.'
           : won
             ? round.mission?.name || 'Das ganze Feld gehört Ted.'
-            : reasons[c.dead]) +
+            : c.dead === 'block' && round.gates.some((gate) =>
+                gate.cells.includes(Snake.nextCell(round, c.body[0], c.dir)))
+              ? 'Tor zu! Der runde Schalter mit demselben Buchstaben öffnet es wieder.'
+              : reasons[c.dead]) +
         '</p>' +
         round.cats
           .map((cat, i) => row(i ? 'Milo' : 'Ted', cat.score + ' Punkte · ' + Snake.meters(cat) + ' m'))
@@ -598,6 +609,7 @@
       '<p>' +
         (round.mission ? round.mission.name + ' · ' + Snake.objective(round) : 'Ted hält die Pfoten still.') +
         '</p>' +
+        (round.gates.length ? gateHelp : '') +
         '<button id="resume" class="primary">' +
         icon('play') +
         'Weiter</button>' +

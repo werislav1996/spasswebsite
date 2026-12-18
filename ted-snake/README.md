@@ -22,6 +22,14 @@ Das Spiel läuft ohne Build-Schritt. Aus dem Repository lässt es sich direkt ü
 
 Die ersten drei Rasterfelder zählen als ein Meter. Jedes weitere zählt einen Meter mehr. So ist der 1000-Meter-Spruch auf dem 33×33-Brett erreichbar. Das gewählte Tempo multipliziert die Futterpunkte mit 1 bis 5. Bei grossen Portionen zählt der erste Wachstumsschritt sofort, die restlichen Schritte halten das Körperende jeweils einen Zug lang fest. Ein Milchschild verbraucht sich bei einem Unfall oder läuft nach neun Spielsekunden ab.
 
+## Die Tore in Level 20, 25 und 30
+
+Ted kann die runden Schalter **A** und **B** mehrmals betreten. A öffnet alle Durchgänge mit dem Buchstaben A und schliesst die mit B. Der andere Schalter kehrt das um. Die Reihenfolge ist frei. Für den Ausgang und die 50 Punkte zählt jeweils der erste Besuch. Die übrigen Schalter funktionieren wie bisher.
+
+In der Badewanne verläuft der Durchgang über zwei Felder. Im Fischlager kürzen die Tore den Umweg um die Regale ab. Im Labor schaltet jeder Buchstabe zwei gegenüberliegende Durchgänge gemeinsam. Offene Tore sind grün markiert. Gelbe Streifen zeigen, dass das Tor noch auf Ted wartet. Der bisherige Weg um die Möbel bleibt immer frei.
+
+Die sechs Eingabefolgen in [ted-snake-gate-routes.cjs](../tests/ted-snake-gate-routes.cjs) beginnen mit der normalen Startlänge. Ted wächst über reguläres Futter auf mindestens 20 Felder, bevor er A–B–A oder B–A–B wählt. Bei jedem Lauf liegt sein Körper beim Umschalten noch im Durchgang. Die Tests prüfen auch, dass die Tore nach dem Freigeben schliessen und erneut öffnen.
+
 ## Aufbau und Suchanker
 
 Menü und Spiel nutzen ein hellgrünes LCD mit dunkler Pixelgrafik. [logo.svg](logo.svg) zeichnet den Schriftzug. Die Symbole in [index.html](index.html) liegen auf einem 16-Pixel-Raster. In [game.css](game.css) bestimmen `--lcd`, `--board`, `#hud` und `.dpad` das Display und die Bedienelemente. Die durchgezogene Grenze kennzeichnet feste Wände, die gestrichelte Grenze offene Ränder.

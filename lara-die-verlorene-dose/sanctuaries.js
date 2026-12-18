@@ -111,6 +111,58 @@ export const galleries = [
   'Kornspeicher',
   'Archiv der Namen',
 ];
+// Chapter 4. The western overflow links the coral cave to the clockwork.
+// The eastern inspection tunnel returns to the air chamber after draining.
+export function buildSluices({ wall, add, climb, water, area, item, prop, gates, climbs }) {
+  function sluice(x, z, k, side) {
+    if (side) add(x, z, 1, 4, 0, -4);
+    gates.push(add(x, z, side ? 0.56 : 4, side ? 4 : 0.56, 4, 0, 'gate', { k, side, channel: true }));
+  }
+  sluice(-18, 21.5, 0, false);
+  sluice(-15.5, 36.5, 0, true);
+  area('Westüberlauf', -18, 29.75, 4, 17.5);
+  add(-18, 22.075, 4, 1.85, 0, -4);
+  add(-18, 28, 4, 10, -3.6, -5);
+  water(-18, 28, 4, 10, -3.1, 0.1, 0);
+  add(-18, 35.75, 4, 5.5, 0, -4);
+  wall(-20.35, 30, 0.7, 17.7, 7, -5);
+  wall(-18, 38.85, 4, 0.7, 7, -5);
+  wall(-18, 27, 4, 1.15, 6.5, -1.48, 'lintel');
+  climb('ladder', -18, 23, 0, -3.6);
+  climbs.at(-1).side = -1;
+  climb('ladder', -18, 33, 0, -3.6);
+  item('cog', -18, 29.7, -3.6, 1, 'Bronzerad bergen');
+  for (const z of [25, 29.7, 31.8]) prop('crystal', -19.65, z, -3.6, 0.64);
+  for (const z of [22.4, 34]) prop('torch', -19.68, z);
+  wall(-18, 30, 4, 17.7, 7, 6.6, 'roof');
+
+  sluice(21, 32.75, 2, false);
+  sluice(15.5, 64.6, 2, true);
+  area('Östlicher Wartungsgang', 21, 49.5, 4, 34.2);
+  wall(18.65, 47.5, 0.7, 30.2, 6, -5);
+  wall(23.35, 49.5, 0.7, 34.2, 6, -5);
+  wall(17.5, 62.25, 3, 0.7, 6, -5);
+  wall(19.5, 66.95, 7, 0.7, 6, -5);
+  add(21, 33.7, 4, 2.6, 0, -4);
+  add(21, 48.5, 4, 27, -2.8, -5);
+  water(21, 48.5, 4, 27, -2.65, 0.1, 2);
+  add(21, 64.3, 4, 4.6, 0, -4);
+  add(17.5, 64.6, 3, 4, 0, -4);
+  for (let i = 0; i < 6; i++) {
+    for (const z of [35.5 + i, 61.5 - i]) add(21, z, 4, 1, -0.4 * (i + 1), -2.8, 'step');
+  }
+  // Two inspection baffles alternate sides. The low crossbeam needs a crawl.
+  wall(20.2, 44, 2.4, 1, 5, -2.8);
+  wall(21.8, 53, 2.4, 1, 5, -2.8);
+  wall(21, 48.5, 4, 2, 5, -1.76, 'lintel');
+  wall(21, 49.5, 4, 34.2, 6, 5.6, 'roof');
+  for (const z of [42, 46, 51, 55]) prop('crystal', 22.7, z, -2.8, 0.8);
+  for (const z of [34, 63.4]) prop('torch', 22.6, z);
+  item('relic', 21, 55, -2.8, 4);
+  // Reversing valves are on dry ground, away from all four closing doors.
+  for (const [x, z] of [[7, 18.8], [-10, 32], [8, 49]]) item('pump', x, z, 0, 0);
+}
+
 export function buildSanctuary(id, kit) {
   const { wall, add, climb, water, area, item, prop, entry, statue, locks, traps, gates, climbs } = kit;
   const i = id - 9,

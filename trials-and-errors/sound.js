@@ -71,7 +71,9 @@ window.TrialSound = (() => {
     o.stop(t + duration);
   }
   function effect(id) {
-    if (id === 'finish') {
+    if (id === 'star') {
+      [784, 988, 1318].forEach((hz, i) => note(hz, 0.22, 0.21, i * 0.073));
+    } else if (id === 'finish') {
       for (let i = 0; i < 18; i++) note(418 + i * 35, 1.1, 0.036, i * 0.035, 590 + i * 48);
       note(0, 1.9, 0.24);
       [440, 554, 659, 880].forEach((f, i) => note(f, 0.7, 0.35, 0.19 * i));
@@ -90,24 +92,33 @@ window.TrialSound = (() => {
       note(0, 0.04, 0.13);
     }
   }
-  function update(s, vol = 1) {
+  function update(s, vol = 1, impact = s?.impact, surface = s?.surface) {
     if (!ctx) return;
     const t = ctx.currentTime,
       run = s && !s.wreck && enabled;
     const target = (param, v) => param.setTargetAtTime(v, t, 0.047);
     target(motor.gain, run ? (0.11 + 0.18 * s.gas) * vol : 0);
     target(wind.g.gain, run ? Math.abs(s.vx) * 0.012 * vol : 0);
-    target(rubber.g.gain, run && s.ground ? Math.min(0.23, 0.006 * Math.abs(s.vx) + 0.009 * s.slip) * vol : 0);
+    target(
+      rubber.g.gain,
+      run && s.ground
+        ? Math.min(0.23, 0.006 * Math.abs(s.vx) + (s.surface === 'i' ? 0.025 : 0.009) * s.slip) * vol
+        : 0
+    );
     if (!run) return;
     const rpm = 38 + Math.abs(s.wheels[0].spin) * 1.7 + s.gas * (s.ground ? 37 : 62) + Math.sin(t * 31) * 2;
     target(osc.frequency, rpm);
     target(pulse.frequency, rpm * 0.501);
-    target(rubber.filter.frequency, { w: 660, s: 2500, i: 3400, t: 310 }[s.surface] || 1100);
-    if (s.impact > 2.2 && t > hit + 0.14) {
+    target(
+      rubber.filter.frequency,
+      { r: 1730, n: 2300, w: 660, s: 2500, i: 3400, t: 310 }[s.surface] || 1100
+    );
+    if (impact > 2.2 && t > hit + 0.14) {
       hit = t;
       note(114, 0.19, 0.4, 0, 44);
       note(0, 0.12, 0.25);
-      if ('spvl'.includes(s.surface)) note(1640, 0.23, 0.14, 0, 930);
+      if (surface === 'r') for (let i = 0; i < 4; i++) note(0, 0.052, 0.128, i * 0.036);
+      if ('spvlndmaqu'.includes(surface)) note(1640, 0.23, 0.14, 0, 930);
     }
   }
   return {

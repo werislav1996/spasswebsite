@@ -259,7 +259,7 @@ kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a2
     <section id="stage" class="arena" aria-label="Spielfeld zum Zerschneiden">
       <canvas id="game" tabindex="0" aria-label="Mit gedrückter linker Maustaste ziehen oder direkt mit dem Finger wischen. Teds Bomben, Socken und Stinkefische meiden. Leertaste aktiviert den geladenen Doppelfinger."></canvas>
       <div id="ready-hint" class="ready-hint" hidden><span class="ready-line"></span><strong>WISCH DURCH DEN APFEL</strong></div>
-      <div id="active-bonuses" class="active-bonuses" hidden><span id="double-badge" class="buff double-buff" hidden>2× PUNKTE <b></b></span><span id="slow-badge" class="buff slow-buff" hidden>ZEITLUPE <b></b></span></div>
+      <div id="active-bonuses" class="active-bonuses" hidden><span id="double-badge" class="buff double-buff" hidden>2× PUNKTE <b></b></span><span id="slow-badge" class="buff slow-buff" hidden>ZEITLUPE <b></b></span><span id="challenge-badge" class="buff" hidden></span></div>
       <div id="stage-label" class="stage-label" hidden></div>
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     </section>
@@ -292,7 +292,7 @@ kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a2
 
     <section id="result-screen" class="overlay modal-overlay result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden><div id="result-card" class="modal-card result-card"><p id="result-eyebrow" class="eyebrow">CLASSIC · RUNDE GESCHAFFT</p><h2 id="result-title">SAUBER<br><em>ABGESCHNITTEN.</em></h2><div class="result-hero"><div class="result-score"><span>DEINE PUNKTE</span><strong id="result-score">0</strong><span id="result-record">DEIN ERSTER REKORD</span></div></div><p id="result-description" class="result-description"></p><div class="result-stats"><div><span>GESCHNITTEN</span><strong id="result-sliced">0</strong></div><div><span>BESTE KOMBO</span><strong id="result-combo">0×</strong></div><div><span>VERPASST</span><strong id="result-missed">0</strong></div><div><span>TEDTREFFER</span><strong id="result-penalty-hits">0</strong><small id="result-penalty-points">0 Punkte</small></div></div><p id="result-time" class="result-time"></p><div class="modal-actions"><button id="again-button" class="button button-primary" type="button">NOCH EINE RUNDE</button><button id="result-menu" class="button button-secondary" type="button">MODUS WECHSELN</button></div></div></section>
 
-    <section id="help-screen" class="overlay modal-overlay help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden><div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">KLEINE ANLEITUNG. GROSSE KLAPPE.</p><h2 id="help-title">WISCHEN.<br><em>WEITERLACHEN.</em></h2><div class="help-rule"><span class="rule-symbol"><svg viewBox="0 0 32 32"><use href="#i-slice"/></svg></span><p><strong>Bewegung zählt.</strong> Am Handy direkt durch die Gegenstände wischen. Am PC die linke Maustaste halten und ziehen. Ein ruhender Finger schneidet nichts.</p></div><div class="help-rule"><span class="rule-symbol bomb-symbol"><svg viewBox="0 0 32 32"><use href="#i-bomb"/></svg></span><p><strong>Teds Würfe kosten Punkte.</strong> Bombe: −60. Socke: −25. Stinkefisch: −40. Lass sie vorbeifliegen! Ein Treffer kostet kein Herz, kann aber deinen Punktestand unter null drücken. Nur verpasste normale Gegenstände kosten in Classic und Revenge ein Herz. In Zen wirft Ted nichts, und du verlierst keine Herzen.</p></div><div class="help-rule"><span class="rule-number">3×</span><p><strong>In einem Zug.</strong> Triff mindestens drei normale Gegenstände mit einem schnellen Wischer für eine Kombo. Ein Tedtreffer bricht sie ab. Lange Pausen und verschiedene Finger bilden keine gemeinsame Kombo.</p></div><div class="help-rule"><span class="rule-number">2×</span><p><strong>Laras Geschenke.</strong> Gold bringt zehn Sekunden doppelte Punkte. Eis verlangsamt die Würfe für fünf Sekunden. Teds Abzüge bleiben immer gleich, und die Rundenzeit läuft normal weiter.</p></div><div class="help-rule"><span class="help-fingers"><img data-photo="fingerLeft" alt=""><img data-photo="fingerRight" alt=""></span><p><strong>Double Fuck You.</strong> Nach 18 normalen Treffern ist dein Doppelfinger geladen. Drücke <kbd>Leertaste</kbd> oder <strong>DOUBLE</strong>: alle normalen Gegenstände werden geschnitten. Alle drei Arten von Teds Minuspunkten bleiben unberührt.</p></div><p class="help-small">Die Uhr beginnt erst mit deinem ersten Wischer. <kbd>Esc</kbd> oder <kbd>P</kbd> pausiert. Bei Appwechsel und Gerätedrehung pausiert das Spiel automatisch.</p><button id="help-done" class="button button-primary" type="button">VERSTANDEN. LOS GEHT'S.</button></div></section>
+    <section id="help-screen" class="overlay modal-overlay help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden><div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">KLEINE ANLEITUNG. GROSSE KLAPPE.</p><h2 id="help-title">WISCHEN.<br><em>WEITERLACHEN.</em></h2><div class="help-rule"><span class="rule-symbol"><svg viewBox="0 0 32 32"><use href="#i-slice"/></svg></span><p><strong>Bewegung zählt.</strong> Am Handy direkt durch die Gegenstände wischen. Am PC die linke Maustaste halten und ziehen. Ein ruhender Finger schneidet nichts.</p></div><div class="help-rule"><span class="rule-symbol bomb-symbol"><svg viewBox="0 0 32 32"><use href="#i-bomb"/></svg></span><p><strong>Teds Würfe kosten Punkte.</strong> Bombe: −60. Socke: −25. Stinkefisch: −40. Lass sie vorbeifliegen! Ein Treffer kostet kein Herz, kann aber deinen Punktestand unter null drücken. Nur verpasste normale Gegenstände kosten in Classic und Revenge ein Herz. In Zen wirft Ted nichts, und du verlierst keine Herzen.</p></div><div class="help-rule"><span class="rule-number">3×</span><p><strong>In einem Zug.</strong> Triff mindestens drei normale Gegenstände mit einem schnellen Wischer für eine Kombo. Ein Tedtreffer bricht sie ab. Lange Pausen und verschiedene Finger bilden keine gemeinsame Kombo.</p></div><div class="help-rule"><span class="rule-number">2×</span><p><strong>Laras Geschenke.</strong> Gold bringt zehn Sekunden doppelte Punkte. Eis verlangsamt die Würfe für fünf Sekunden. Acht Sekunden lang gibt DUO für zwei gleiche Ziele in einem Wisch 70 Extrapunkte und MIX für drei verschiedene 120. Nur normale Ziele zählen. Teds Abzüge bleiben immer gleich, und die Rundenzeit läuft normal weiter.</p></div><div class="help-rule"><span class="help-fingers"><img data-photo="fingerLeft" alt=""><img data-photo="fingerRight" alt=""></span><p><strong>Double Fuck You.</strong> Nach 18 normalen Treffern ist dein Doppelfinger geladen. Drücke <kbd>Leertaste</kbd> oder <strong>DOUBLE</strong>: alle normalen Gegenstände werden geschnitten. Alle drei Arten von Teds Minuspunkten bleiben unberührt.</p></div><p class="help-small">Die Uhr beginnt erst mit deinem ersten Wischer. <kbd>Esc</kbd> oder <kbd>P</kbd> pausiert. Bei Appwechsel und Gerätedrehung pausiert das Spiel automatisch.</p><button id="help-done" class="button button-primary" type="button">VERSTANDEN. LOS GEHT'S.</button></div></section>
   </main>
   <noscript><p class="no-script">Aktiviere JavaScript, um Stinkefinger Ninja zu spielen.</p></noscript>
   <script src="assets/audio/clips.js"></script>
@@ -328,6 +328,8 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     paper: { points: 15, color: '#faf0d7', juice: '#fff1dc', ordinary: true },
     gold: { points: 100, color: '#ffe071', juice: '#ffe071', bonus: true },
     ice: { points: 50, color: '#86def5', juice: '#a5ecff', bonus: true },
+    duo: { points: 50, color: '#ff93cb', juice: '#ff93cb', bonus: true, reward: 70, task: '2 GLEICHE' },
+    mix: { points: 50, color: '#adff83', juice: '#adff83', bonus: true, reward: 120, task: '3 VERSCHIEDENE' },
     bomb: { points: -60, color: '#252734', juice: '#ff825c', ordinary: false, penalty: true, bomb: true },
     sock: { points: -25, color: '#a789a2', juice: '#b3bd76', ordinary: false, penalty: true },
     stinkfish: { points: -40, color: '#9cb56c', juice: '#b8cc7b', ordinary: false, penalty: true }
@@ -403,7 +405,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         ((Date.now() >>> 0) ^ Math.floor(Math.random() * 0xffffffff) ^ Math.imul(this.roundSerial, 0x9e3779b9)) >>> 0;
       this.roundSeed = this.seed; this.nextId = 1; this.events = [];
       this._groups = new Map(); this._swipes = new Set(); this._pending = []; this._waveTimer = .5;
-      this._waveCount = 0; this._bonusCount = 0; this._lastBomb = -10;
+      this._waveCount = 0; this._bonusBag = []; this._bonusSeed = Math.imul(this.roundSeed ^ 0xa511e9b3, 0x9e3779b1); this._lastBonus = null; this._lastBomb = -10;
       this._activeThrows = {}; this._lastSources = [];
       this._nextBonus = 12; this._lastSpecial = false; this._pausedFrom = null;
       this._stageIndex = -1; this._fishRage = 0; this._hasStarted = false;
@@ -415,7 +417,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         actors: Object.fromEntries(['lara', 'ted', 'diana', 'martin'].map(id => [id,
           { id, phase: 'idle', progress: 0, kind: null, throws: 0, radius: 0 }])),
         specialFx: null, stage: { name: 'AUFWÄRMEN', subtitle: 'Ein Wisch. Viel Chaos.', index: 0 },
-        rageLeft: 0, slowLeft: 0, doubleLeft: 0, charge: 0, chargeMax: CONFIG.chargeMax,
+        rageLeft: 0, slowLeft: 0, doubleLeft: 0, challenge: null, challengeLeft: 0, charge: 0, chargeMax: CONFIG.chargeMax,
         damageGrace: 0, shake: 0, flash: 0,
         cast: { speaker: 'diana', text: 'Ein Wisch reicht. Dann fliegt hier alles.', time: 5 },
         message: '', messageTime: 0,
@@ -481,7 +483,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     radius(kind, width = this.state.width, height = this.state.height) {
       const base = clamp(Math.min(width * .085, height * .105), 28, 40);
       return kind === 'melon' ? base * 1.14 : ITEMS[kind] && ITEMS[kind].penalty ? Math.max(26, base * .92)
-        : kind === 'gold' || kind === 'ice' ? base * .94 : base;
+        : ITEMS[kind]?.bonus ? base * .94 : base;
     }
     spawnObject(kind, options = {}) {
       if (!ITEMS[kind]) kind = 'apple';
@@ -657,6 +659,19 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       this._lastSources.push(source); if (this._lastSources.length > 3) this._lastSources.shift();
       return source;
     }
+    // A separate stream keeps Lara's order stable across hits, skips and screen sizes.
+    _nextGift() {
+      if (!this._bonusBag.length) {
+        const bag = this._bonusBag = ['gold', 'ice', 'duo', 'mix'];
+        for (let i = bag.length - 1; i > 0; i--) {
+          this._bonusSeed = (Math.imul(this._bonusSeed, 22695477) + 1) >>> 0;
+          const j = Math.floor((this._bonusSeed / 4294967296) * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+        if (bag[3] === this._lastBonus) [bag[3], bag[0]] = [bag[0], bag[3]];
+      }
+      return this._bonusBag.at(-1);
+    }
     _spawnWave() {
       const s = this.state, cap = s.width < 500 ? 8 : 11;
       const activeCount = () => s.objects.filter(o => o.alive).length + this._pending.length +
@@ -679,10 +694,12 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         if (this._queueThrow('ted', kind, this.range(.04, .28))) this._lastBomb = s.time;
       }
       if (!warm && s.elapsed >= this._nextBonus && activeCount() < cap && this._sourceLoad('lara') < 3) {
-        const kind = this._bonusCount++ % 2 === 0 ? 'gold' : 'ice';
+        const kind = this._nextGift();
         if (this._queueThrow('lara', kind, this.range(.05, .2))) {
+          this._lastBonus = this._bonusBag.pop();
           this._nextBonus = s.elapsed + this.range(9, 15);
-          this.say('lara', kind === 'gold' ? 'Goldener Finger! Doppelte Punkte!' : 'Eiswürfel! Kurz durchatmen.', 2.7);
+          this.say('lara', { gold: 'Goldener Finger! Doppelte Punkte!', ice: 'Eiswürfel! Kurz durchatmen.',
+            duo: 'Doppelt hält besser. Zwei gleiche erwischen!', mix: 'Obstsalat! Drei verschiedene in einem Wisch!' }[kind], 2.7);
         }
       }
       this.emit('wave', { count: queued });
@@ -739,6 +756,16 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         group = { hits: 0, sum: 0, start: now, last: now, x: 0, y: 0 };
         this._groups.set(strokeId, group);
       }
+      const s = this.state;
+      if (s.challengeLeft > 0 && ITEMS[item.kind]?.ordinary) {
+        if (group.challenge !== s.challenge) {
+          group.challenge = s.challenge;
+          group.kinds = new Set();
+        }
+        const pair = group.kinds.has(item.kind);
+        group.kinds.add(item.kind);
+        if (s.challenge === 'duo' ? pair : group.kinds.size >= 3) group.earned = s.challenge;
+      }
       group.hits++; group.sum += points; group.last = now;
       group.x = item.x; group.y = item.y;
     }
@@ -746,6 +773,13 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       const group = this._groups.get(String(strokeId));
       if (!group) return;
       this._groups.delete(String(strokeId));
+      // Only pay when the stroke closes. Ted can still interrupt it.
+      if (group.earned) {
+        const def = ITEMS[group.earned];
+        this.state.score += def.reward;
+        this.popup(group.x, group.y + 28, group.earned.toUpperCase() + ' +' + def.reward, def.color, 1.1, 23);
+        this.emit('challenge', { kind: group.earned, points: def.reward });
+      }
       if (group.hits < 3) return;
       const s = this.state, multiplier = Math.min(5, group.hits), points = group.sum * (multiplier - 1);
       s.score += points; s.stats.combos++; s.stats.bestCombo = Math.max(s.stats.bestCombo, group.hits);
@@ -793,6 +827,12 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
           this.say('ted', 'MEIN FISCH! MIAU!', 2.2);
           if (wasQuiet) this.emit('rage');
         }
+      } else if (def.task) {
+        s.challenge = item.kind;
+        s.challengeLeft = 8;
+        this.popup(item.x, item.y - 30, def.task + ' +' + def.reward, def.color, 1.1, 23);
+        this.say('lara', item.kind === 'duo' ? 'Zwei gleiche mit einem Wisch!' : 'Drei verschiedene mit einem Wisch!', 2.7);
+        this.emit('bonus', { kind: item.kind });
       } else if (item.kind === 'gold') {
         s.doubleLeft = 10; this.popup(item.x, item.y - 30, 'DOPPELTE PUNKTE!', '#ffe47c', 1.1, 24);
         this.say('lara', 'Zehn Sekunden doppelte Punkte. Los!', 2.7); this.emit('bonus', { kind: 'gold' });
@@ -919,6 +959,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       s.timeLeft = Math.max(0, s.duration - s.elapsed);
       const slow = s.slowLeft > 0 ? CONFIG.slowScale : 1, physicsDt = activeDt * slow;
       s.damageGrace = Math.max(0, s.damageGrace - activeDt);
+      s.challengeLeft = Math.max(0, s.challengeLeft - activeDt);
       s.doubleLeft = Math.max(0, s.doubleLeft - activeDt); s.slowLeft = Math.max(0, s.slowLeft - activeDt);
       this._fishRage = Math.max(0, this._fishRage - activeDt);
       this._updateStage(true);
@@ -956,7 +997,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       return { mode: s.mode, status: s.status, timeLeft: s.timeLeft, score: s.score,
         lives: s.lives, maxLives: s.maxLives, charge: s.charge, chargeMax: s.chargeMax,
         penaltyHits: s.stats.penaltyHits, penaltyPoints: s.stats.penaltyPoints,
-        stage: s.stage, rageLeft: s.rageLeft, slowLeft: s.slowLeft, doubleLeft: s.doubleLeft,
+        stage: s.stage, rageLeft: s.rageLeft, slowLeft: s.slowLeft, doubleLeft: s.doubleLeft, challenge: s.challenge, challengeLeft: s.challengeLeft,
         stats: s.stats, message: s.message, messageTime: s.messageTime, cast: s.cast };
     }
   }
@@ -1276,10 +1317,10 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         const p=.5+.5*Math.sin(number(state.time,this.clock)*10);
         const color=kind==='bomb'?'255,105,77':'235,113,177';
         ellipse(c,x,y,r+7+p*2,r+7+p*2,'rgba('+color+',.06)','rgba('+color+','+(.24+p*.25)+')',1.8);
-      }else if(kind==='gold'||kind==='ice'){
-        const color=kind==='gold'?'255,218,66':'105,226,255';
+      }else if(SN.ITEMS[kind]?.bonus){
+        const color={gold:'255,218,66',ice:'105,226,255',duo:'255,147,203',mix:'173,255,131'}[kind];
         const halo=c.createRadialGradient(x,y,r*.4,x,y,r*1.8);halo.addColorStop(0,'rgba('+color+',.30)');halo.addColorStop(1,'rgba('+color+',0)');c.fillStyle=halo;c.fillRect(x-r*1.8,y-r*1.8,r*3.6,r*3.6);
-        for(let i=0;i<4;i++){const a=i*TAU/4+number(state.time,this.clock)*.8;this.star(x+Math.cos(a)*(r+10),y+Math.sin(a)*(r+10),3,kind==='gold'?'#ffe688':'#b4f7ff');}
+        for(let i=0;i<4;i++){const a=i*TAU/4+number(state.time,this.clock)*.8;this.star(x+Math.cos(a)*(r+10),y+Math.sin(a)*(r+10),3,SN.ITEMS[kind].color);}
       }
       c.save();c.translate(x,y);c.rotate(number(object.angle));
       c.shadowColor='rgba(0,0,0,.42)';c.shadowBlur=9;c.shadowOffsetX=2;c.shadowOffsetY=5;
@@ -1302,6 +1343,17 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       else if(kind==='paper')this.paper(inside);
       else if(kind==='ice')this.ice();
       else if(kind==='gold')this.gold();
+      else if(kind==='duo'||kind==='mix'){
+        const ink='#292037', pair=kind==='duo';
+        ellipse(c,0,0,36,36,SN.ITEMS[kind].color,ink,4);
+        ellipse(c,-11,-12,8,8,'#ff6451',ink,2.5);
+        if(pair)ellipse(c,11,-12,8,8,'#ff6451',ink,2.5);
+        else{
+          polygon(c,[[0,-5],[8,-21],[16,-5]],'#ffe668',ink,2.5);
+          box(c,17,-12,10,10,2,'#67dfff',ink,2);
+        }
+        c.fillStyle=ink;c.font='900 20px sans-serif';c.textAlign='center';c.fillText(kind.toUpperCase(),0,19);
+      }
       else this.bomb(time);
       c.shadowBlur=0;c.shadowOffsetX=0;c.shadowOffsetY=0;
     }
@@ -1738,7 +1790,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       }
       if(type==='swipe'){this.noise(.12,.085,3200);return}
       if(type==='slice'){
-        const pitches={apple:740,melon:460,banana:860,burger:340,beer:1080,fish:540,paper:1250,gold:1320,ice:1020};
+        const pitches={apple:740,melon:460,banana:860,burger:340,beer:1080,fish:540,paper:1250,gold:1320,ice:1020,duo:1175,mix:1568};
         const f=pitches[event.kind]||650,level=now<this.quietTo ? .38 : 1;
         if(event.kind==='paper'){
           this.noise(.128,.27*level,6200);this.tone(f,.048,'triangle',now,.09*level,null,510);
@@ -1926,6 +1978,13 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     $('charge-fill').style.width=amount*100+'%';ui.special.classList.toggle('is-ready',charged);ui.special.setAttribute('aria-disabled',String(!charged));
     ui.special.setAttribute('aria-label',charged?'Doppelfinger bereit. Jetzt alle normalen Gegenstände schneiden.':'Doppelfinger: '+integer(h.charge)+' von '+integer(h.chargeMax)+' Treffern');
     text('charge-label',charged?'BEREIT!':integer(h.charge)+' / '+integer(h.chargeMax));
+    const challenge=$('challenge-badge'),def=SN.ITEMS[h.challenge];
+    challenge.hidden=!(h.challengeLeft>0);
+    if(!challenge.hidden){
+      challenge.style.background=def.color;
+      const caption=def.task+' +'+def.reward+' · '+Math.ceil(h.challengeLeft)+'s';
+      if(challenge.textContent!==caption)challenge.textContent=caption;
+    }
     $('double-badge').hidden=!(h.doubleLeft>0);$('slow-badge').hidden=!(h.slowLeft>0);
     $('double-badge').querySelector('b').textContent=Math.ceil(h.doubleLeft||0)+'s';$('slow-badge').querySelector('b').textContent=Math.ceil(h.slowLeft||0)+'s';
     text('stage-label',h.stage&&h.stage.name||'');

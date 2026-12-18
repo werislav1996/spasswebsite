@@ -87,3 +87,18 @@ function track(arena, dt, hit) {
 }
 for (let i = 0; i < 8; i++) assert.deepEqual(track(i, 1 / 60, true), track(i, 1 / 23, false));
 console.log('Punkte, Sperren, sieben Boni, Modi, Arenen und acht identische Zweispieler-Pläne geprüft.');
+
+for(let seed=0;seed<50;seed++) {
+  const r = new Round(6,4,seed);
+  assert.equal(r.desk(seed%9,3.2),'warning');
+  assert.equal(r.desk(seed%9,4.1),'closed');
+  assert.equal(r.desk(seed%9,6.6),'');
+  while(!r.over) {
+    r.advance(1/30);
+    for(const {type,a} of r.cues.splice(0)) if(type==='spawn') {
+      for(let t=a.born;t<a.until;t+=1/60) assert.notEqual(r.desk(a.i,t),'closed');
+    }
+  }
+}
+const { laneWindow } = require('../hau-den-martin/rules.js');
+assert.notDeepEqual(laneWindow(4,.3),laneWindow(4,.7));

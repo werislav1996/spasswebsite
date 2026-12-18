@@ -422,6 +422,26 @@
     }
     c.restore();
   }
+  // TEDOODLE_STAR_THREAD · join wrapped coordinates by the shorter arc.
+  function starThread(g, py) {
+    c.save();
+    c.setLineDash([3, 5]);
+    for (const p of g.pads) {
+      if (!p.next || py(p.y) < -20 || py(p.y) > H + 100) continue;
+      const q = g.pads.find((pad) => pad.id === p.next);
+      if (!q || q.vanish) continue;
+      const x = center(p, g.time), delta = dx(center(q, g.time), x);
+      const active = p.id === g.trail?.pad;
+      c.globalAlpha = active ? 1 : p.used ? 0.2 : 0.68;
+      repeat(x, abs(delta) + 8, (u) => {
+        const stitch = (colour, size) =>
+          curve(u, py(p.y), u + delta * 0.57, py(q.y) + 28, u + delta, py(q.y) + 9, colour, size);
+        stitch('#8d4b2e', active ? 5 : 3.7);
+        stitch('#ffd86e', active ? 3.2 : 2);
+      });
+    }
+    c.restore();
+  }
   function platform(p, x, y, g, s) {
     const w = p.w,
       b = p.bonus;
@@ -520,6 +540,11 @@
       } else star(0, 8, 7, paper);
     }
     if (b && ['foam', 'vent', 'box'].includes(kind)) star(0, 6, 6, kind === 'foam' ? '#ce7369' : paper);
+    if (b && p.leg) {
+      // Three small stitches show which landing this is, even without hints.
+      for (let i = 1; i <= 3; i++)
+        blob((i - 2) * 9, 18, 3, 3, i <= p.leg ? gold : paper, teal, 1.3);
+    }
     if (p.amp) line([dir * 17, 3, dir * 23, 7, dir * 17, 11], teal, 2.1);
     if (p.wind) {
       const d = p.wind;
@@ -1022,6 +1047,7 @@
           'fish',
           'heal',
           'stitch',
+          'trail',
           'land',
           'shoo',
           'pop',
@@ -1194,6 +1220,7 @@
         curve(5, 720, 20 + sin(t * 2) * 3, 513, 6, 720 - g.netCharge * 144, shade, 4);
         blob(7, 720 - g.netCharge * 144, 7, 7, shade, teal, 1.5);
       }
+      starThread(g, py);
       let shadow = null;
       // Platforms appear behind Ted so his face stays visible on the way up.
       for (const p of g.pads) {

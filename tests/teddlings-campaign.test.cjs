@@ -93,6 +93,78 @@ for(const [index,l] of TD.STAGES.entries())test((index<3?'Tutorial '+(index+1):i
   assert.deepEqual(e.snapshot(),start);
 });
 
+// Each input cancels the forecast. When it signals danger, resume at 1x
+// until the next order. A changed command starts a fresh forecast.
+function guardedRun(l,script) {
+  const e=new Engine(l).start();
+  const events=[];
+  let cursor=0,fastTicks=0,advance=new TD.SafeAdvance(e);
+  for(let frame=0;e.phase==='running';frame++){
+    while(script[cursor]?.[0]*60===frame){
+      order(e,script[cursor++]);
+      advance=new TD.SafeAdvance(e);
+    }
+    if(advance?.danger()){
+      assert.equal(e.lost,0,l.id+' paused too late');
+      advance=null;
+    }
+    if(advance)fastTicks++;
+    e.step(1/60);
+    for(const event of e.takeEvents()){
+      events.push(event);
+      if(event.type==='fridgeWarn')advance=null;
+    }
+  }
+  assert.equal(cursor,script.length);
+  assert.ok(fastTicks>0,l.id);
+  assert.deepEqual([e.saved,e.lost,e.stars,e.bonusCollected],[l.total,0,3,1],l.id);
+  return {e,events};
+}
+
+test('Safe advance matches all 30 reference rescues, down to the final tick',()=>{
+  for(const [i,l] of LEVELS.entries()){
+    const script=actions[i+1];
+    const normal=new Engine(l).start();
+    for(const action of script){normal.step(action[0]-normal.time);order(normal,action);}
+    normal.step(l.duration);
+    const {e}=guardedRun(l,script);
+    assert.deepEqual(e.snapshot(),normal.snapshot(),l.id);
+  }
+});
+
+test('Forecast sees first falling Ted, active press and timeout without touching live state or events',()=>{
+  for(const [i,time,reason] of [[1,5.3,'plants'],[22,16,'press'],[1,62.1,'time']]){
+    const e=new Engine(LEVELS[i-1]).start();
+    if(reason==='time'){
+      e.step(6.5);order(e,actions[1][0]);
+      e.step(10);order(e,[16.5,5,'stop']);
+    }
+    e.step(time-e.time);
+    const before=e.snapshot(),events=structuredClone(e.events);
+    const guard=new TD.SafeAdvance(e);
+    const warning=guard.danger();
+    assert.equal(warning?.reason,reason);
+    assert.equal(guard.danger(),warning);
+    assert.ok(warning.time>e.time && warning.time<=e.time+3);
+    assert.deepEqual(e.snapshot(),before);
+    assert.deepEqual(e.takeEvents(),events);
+    e.step(3);
+    assert.deepEqual(e.takeEvents().find(evt=>evt.type==='lose'),warning);
+  }
+});
+
+test('22 spring deck and 24 maintenance shaft rescue all via different routes',()=>{
+  const jumps=[12.15,20.25,20.75,28.25,28.5,28.75,36.25].map((t,i)=>[t,i+1,'jump']);
+  const spring=guardedRun(LEVELS[21],jumps);
+  assert.equal(spring.e.bridges.length,0);
+  assert.equal(new Set(spring.events.filter(v=>v.type==='spring').map(v=>v.catId)).size,7);
+  const shaft=guardedRun(LEVELS[23],[[2.5,1,'dig']]);
+  assert.equal(shaft.e.inventory.lure,2);
+  assert.ok(shaft.events.some(v=>v.type==='dug'));
+  assert.equal(shaft.events.filter(v=>v.type==='land' && v.y===210).length,4);
+  assert.ok(shaft.e.devices.some(d=>d.kind==='gate' && d.open));
+});
+
 test('Wrong level, hostile data and invalid commands cannot mutate the game',()=>{
   const e=new Engine(LEVELS[0]).start(),s=e.snapshot();
   assert.ok(!e.assign(1,'climb').ok);

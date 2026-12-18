@@ -657,3 +657,266 @@ for (const [index, x, z] of [
   assert(vehicle.x > at);
 }
 console.log(interiors, 'interior camera samples and braking traffic passed');
+// MP_INPUT_CLOCKS. Transient requests survive fractional frames only in this run.
+{
+  const g = new Game(0, 0),
+    p = g.p;
+  const start = [p.x, p.y, p.z, p.pose, g.stats.dives];
+  g.toggleTime();
+  tick(g, 2, {}, 1 / 240);
+  assert.deepEqual([p.x, p.y, p.z, p.pose, g.stats.dives], start);
+  assert(Math.abs(g.sim - 0.6) < 1e-8 && Math.abs(p.energy - 56) < 1e-8);
+  tick(g, 0.25, { slow: true });
+  assert(Math.abs(p.energy - 50.5) < 1e-8);
+  g.toggleTime();
+  tick(g, 0.25, { slow: true });
+  assert.equal(g.clock, 'manual');
+  tick(g, 0.1);
+  assert.equal(g.scale, 1);
+  g.warp = 0.5;
+  g.toggleTime();
+  const energy = p.energy;
+  tick(g, 0.25);
+  assert.equal(g.clock, 'special');
+  assert.equal(p.energy, energy);
+  g.dive(1, 0);
+  tick(g, 0.5);
+  assert.equal(p.energy, energy);
+  assert.equal(g.clock, 'dive');
+  g.toggleTime();
+  tick(g, 1);
+  assert.equal(g.scale, 1);
+  p.energy = 1;
+  g.toggleTime();
+  tick(g, 0.1, { slow: true });
+  assert(!g.timeSwitch && !p.energy);
+  g.collect(3);
+  tick(g, 0.1, { slow: true });
+  assert.equal(g.scale, 1);
+  tick(g, 0.1);
+  tick(g, 0.1, { slow: true });
+  assert.equal(g.scale, 0.3);
+  g.clearInput();
+  assert(!g.timeSwitch && !g.manual);
+}
+{
+  const g = new Game(0, 0),
+    p = g.p;
+  g.jump();
+  tick(g, 0.4, { fire: true });
+  assert(Math.abs(p.y - 0.8) < 0.001 && p.z === -1.56 && g.stats.shots && g.scale === 1);
+  g.jump();
+  tick(g, 0.45);
+  assert.equal(p.pose, 'walk');
+  assert.equal(g.stats.jumps, 1);
+  g.jump();
+  tick(g, 0.75);
+  g.dive(1, 0, true);
+  tick(g, 0.1, { fire: true });
+  assert.equal(p.pose, 'roll');
+  const n = g.stats.shots;
+  tick(g, 0.25, { fire: true });
+  assert.equal(p.safe, 0);
+  assert.equal(g.stats.shots, n);
+  g.shots.push({ x: p.x, y: 0.45, z: p.z, vx: 0, vy: 0, vz: 4, life: 1, enemy: true, gun: 0, damage: 15 });
+  tick(g, 0.02);
+  assert.equal(p.hp, 85);
+  tick(g, 0.25);
+  assert.equal(p.pose, 'walk');
+  assert.equal(g.stats.rolls, 1);
+}
+for (const tagged of [true, false]) {
+  const g = new Game(0, 0),
+    p = g.p;
+  const obstacle = { x: 0, z: -4.4, y: 0, w: 3, d: 0.28, h: 0.47, support: tagged };
+  g.map.blocks = [obstacle];
+  tick(g, 0.25, { forward: 1 });
+  g.jump();
+  tick(g, 1, { forward: 1 });
+  assert.equal(p.z < -5, tagged);
+  assert.equal(p.pose, 'walk');
+  assert.equal(p.y, 0);
+}
+console.log(
+  'Manual time, priority, depletion, jump, buffered roll, vulnerable recovery and clearance passed',
+);
+
+// A wall stops only the normal component of a diagonal dive.
+for (const side of [0, 1]) {
+  const g = new Game(0, 0);
+  g.map.blocks = [{ x: 0, y: 0, z: -2.06, w: 12, h: 4, d: 0.2 }];
+  g.dive(side, 1);
+  g.p.yaw = Math.PI / 2;
+  tick(g, 0.1);
+  assert.equal(g.p.vz, 0);
+  assert(g.p.brace > 0 && g.p.z >= -1.57);
+  if (side) assert(g.p.x > 0.31 && g.p.pose === 'fly');
+  else assert(g.p.pose === 'slide' && !g.p.y);
+}
+{
+  // The camera sees over the wall and the arm reaches past the near plane.
+  // The projectile still has to hit the wall first.
+  const g = new Game(0, 0);
+  const wall = { kind: 'wall', x: 0, y: 0, z: -2.1, w: 4, h: 1.65, d: 0.18 };
+  g.map.blocks = [wall];
+  g.eye = { x: 0.8, y: 2.1, z: 0 };
+  g.muzzle = () => ({ x: 0.25, y: 1.4, z: -2.45 });
+  g.p.pitch = 0;
+  g.fire();
+  assert(g.shots[0].z > wall.z + wall.d / 2);
+  g.bullets(0.05);
+  assert.equal(g.marks.length, 1);
+  assert.equal(g.shots.length, 0);
+}
+console.log('Frontal impact, glancing wall and obstructed muzzle passed');
+
+// MP_REPLAY. Mid-action saves must resume the same pose, not restart a timer.
+function roundtrip(g) {
+  const save = g.snapshot();
+  const loaded = new Game(g.index, g.difficulty, () => {}, {}, save);
+  assert.equal(save.version, 1);
+  assert.equal(save.state.edition, 4);
+  assert.deepEqual(loaded.snapshot().state, save.state);
+  assert(!loaded.timeSwitch && !loaded.manual && !loaded.buffer);
+  return loaded;
+}
+{
+  let g = roundtrip(new Game(2, 0));
+  g.nav = g.searchField = {};
+  g.impact(g.map.flankPane, g.map.flankPane);
+  assert(!g.nav && !g.searchField && g.map.flankPane.gone);
+  g = roundtrip(g);
+  const id = g.map.tableFour.id,
+    bottle = g.map.blocks.find((o) => o.parent === id);
+  const z = bottle.z;
+  g.impact(g.map.tableFour, g.map.tableFour);
+  tick(g, 0.15);
+  assert(bottle.z < z && bottle.y > 0);
+  g = roundtrip(g);
+  tick(g, 0.4);
+  const plate = g.map.tableFour;
+  assert.equal(plate.tip, 1);
+  assert(Math.abs(plate.d - 0.144) < 1e-6 && Math.abs(plate.h - 1.3) < 1e-6);
+  const shot = (x) => ({ x, y: 0.55, z: -17, vx: 0, vy: 0, vz: -80, life: 1, gun: 0, damage: 23 });
+  const victim = g.enemies[0];
+  Object.assign(victim, { x: 2, z: -21 });
+  g.shots.push(shot(2));
+  g.bullets(0.08);
+  assert.equal(victim.hp, victim.max);
+  assert.equal(plate.hp, 2);
+  victim.x = 3.14;
+  g.shots.push(shot(victim.x));
+  g.bullets(0.08);
+  assert.equal(victim.hp, victim.max - 23);
+  roundtrip(g);
+  for (let i = 0; i < 2; i++) g.impact(plate, plate);
+  assert(plate.gone);
+  roundtrip(g);
+}
+{
+  let g = new Game(0, 0);
+  g.jump();
+  tick(g, 0.38);
+  g = roundtrip(g);
+  tick(g, 0.52);
+  assert.equal(g.p.pose, 'walk');
+  g.dive(1, 0, true);
+  tick(g, 0.09);
+  g = roundtrip(g);
+  assert(g.p.safe < 0.13);
+  tick(g, 0.48);
+  assert.equal(g.p.safe, 0);
+  g.toggleTime();
+  g.dive(-1, 0);
+  tick(g, 0.6, { fire: true });
+  const x = g.p.x;
+  g = roundtrip(g);
+  g.p.yaw += Math.PI / 2;
+  tick(g, 0.58, { fire: true });
+  assert(g.p.x < x - 2 && Math.abs(g.p.z + 1.56) < 0.001 && g.p.pose === 'slide');
+}
+{
+  const g = new Game(1, 0);
+  g.p.energy = 0;
+  g.dive(0.3, 0.7);
+  tick(g, 0.1);
+  assert.equal(g.clock, 'dive');
+  assert(Math.abs(Math.atan2(g.p.vx, -g.p.vz) - Math.atan2(0.3, 0.7)) < 1e-10);
+  const low = g.map.blocks.find((b) => b.support);
+  Object.assign(g.p, { x: low.x, z: low.z, y: low.h, pose: 'walk', vx: 0, vy: 0, vz: 0 });
+  const r = roundtrip(g);
+  tick(r, 0.3);
+  assert.equal(r.p.y, low.h);
+  const obstacle = r.map.blocks[low.id];
+  while (!obstacle.gone) r.impact(obstacle, obstacle);
+  tick(r, 0.5);
+  assert.equal(r.p.y, 0);
+}
+for (let i = 0; i < 12; i++) {
+  const g = new Game(i, 0),
+    gate = g.map.doors[0];
+  Object.assign(g.p, { x: gate.x, z: gate.z + 1.08 });
+  g.jump();
+  tick(g, 1.1, { forward: 1, run: true });
+  assert(g.p.z > gate.z && g.phase === 0, 'locked jump in ' + i);
+}
+{
+  const g = new Game(3, 0);
+  walkTo(g, 4);
+  walkTo(g, 0);
+  assert(g.compare(4, 0));
+  assert(g.arriving);
+  tick(g, 2.7);
+  assert(g.map.carriage.early.gone && !g.progress.chased);
+  assert(!g.map.carriage.gap.gone);
+  assert(walk(g.map.blocks, 2.65, -16));
+  g.damage(g.enemies[0], 999, g.enemies[0]);
+  Object.assign(g.p, { x: 4, z: -21 });
+  tick(g, 0.05);
+  assert(g.progress.platform && g.progress.chased);
+  walkTo(g, 1);
+  walkTo(g, 2);
+  assert(g.ending);
+}
+{
+  const g = new Game(10, 0);
+  walkTo(g, 0);
+  for (const e of g.active) g.damage(e, 999, e);
+  walkTo(g, 1);
+  Object.assign(g.p, { x: 0, z: -53 });
+  g.use();
+  assert.equal(g.progress.waiting, 3);
+  g.toggleTime();
+  tick(g, 2);
+  assert(Math.abs(g.progress.waiting - 2.4) < 1e-7);
+  g.p.x = 3.12;
+  tick(g, 0.1);
+  assert(!g.progress.waiting && !g.ending);
+}
+{
+  const cues = [],
+    g = new Game(0, 0, (k, v) => {
+      if (k === 'whizz') cues.push(v);
+    });
+  g.shots.push({ x: 0.72, y: 1.34, z: -3, vx: 0, vy: 0, vz: 24, gun: 0, life: 2, enemy: true, damage: 9 });
+  tick(g, 0.12);
+  assert.deepEqual(cues, [1]);
+}
+{
+  const cues = [];
+  const g = new Game(11, 0, (kind, name) => {
+    if (kind === 'sound' && name === 'shutdown') cues.push(name);
+  });
+  walkTo(g, 0);
+  walkTo(g, 4);
+  walkTo(g, 1);
+  const bot = g.active.find((e) => e.kind === 'B');
+  assert(bot && g.compare(4, 1));
+  assert(bot.offline && !bot.hp && !g.active.includes(bot));
+  assert(!g.compare(4, 1));
+  assert.deepEqual(cues, ['shutdown']);
+  assert(roundtrip(g).enemies[bot.id].offline);
+}
+console.log(
+  'Edition 4, table face and edge, falling supports, mission barriers, express, antenna, shutdown and fly-by passed',
+);

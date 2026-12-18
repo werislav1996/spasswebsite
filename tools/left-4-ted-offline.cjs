@@ -17,6 +17,20 @@ const html=read('index.html')
    return '<script>\n'+js.replace(/<\/script/gi,'<\\/script')+'\n</script>';
  })
  .replace('</body>',()=>'<script type="text/plain" id="font-licenses">\n'+licenses+'</script>\n</body>');
+// Ressourcen vor dem Schreiben prüfen. Die Sprachbank besteht aus
+// unabhängigen ADPCM-Blöcken, die auch bei file:// synchron verfügbar sind.
+const clips=JSON.parse(read('voices.js').split('L4.clips=')[1].trim().replace(/;$/,''));
+const calls=['springer','faenger','blaeh','koloss','trauernde','help','grab','fallen','marked','alarm',
+  'rescue','revived','move','defend','brake','boarding','depart',
+  ...['action','defend','approach'].flatMap(k=>[k+0,k+1,k+2])];
+if(clips.length!==3||clips.some(bank=>calls.some(key=>{
+  const [words,bytes]=bank[key]||[];
+  return !words||!bytes||Buffer.from(bytes,'base64').length<1800;
+})))throw Error('Unvollständige Sprachbank');
+if(/<script\s+src=|<link rel="stylesheet"/.test(html)||!html.includes('L4.clips=')||
+    !html.includes('L.infected=')||!html.includes('L4.fieldGuide')||
+    !html.includes('L4.teamVoices=')||!html.includes('L.rescuePose=')||!html.includes('L4.score='))
+  throw Error('Die Offline-Datei enthält nicht alle Spielmodule.');
 const out='Left-4-Ted-offline.html';
 if(process.argv.includes('--check')){
   if(read(out)!==html)throw Error('Die Offline-Fassung muss neu erstellt werden.');

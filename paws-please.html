@@ -1391,20 +1391,43 @@ PP.loadAssets=()=>Promise.all(Object.entries(PP.ASSETS).map(([key,src])=>new Pro
     });
   }
 
+  // Enumerate the small authored pools once. No evidence is rewritten and
+  // even a block with four refusals must demonstrate the newly taught rule.
+  const laterBlocks = PP.CASE_POOLS.slice(1).map(function (pool) {
+    const all = pool.valid.concat(pool.invalid);
+    const groups = [[], [], [], []];
+    function extend(block, start) {
+      if (block.length === 4) {
+        if (new Set(block.map(item => item.actor)).size !== 3 || !block.some(teachesNewRule)) return;
+        groups[block.filter(item => pool.valid.includes(item)).length].push(block);
+        return;
+      }
+      for (let i = start; i <= all.length - (4 - block.length); i += 1) {
+        extend(block.concat(all[i]), i + 1);
+      }
+    }
+    extend([], 0);
+    return groups;
+  });
+
   PP.makeShift = function (seed) {
     const random = randomSource(seed === undefined ? 1 : seed);
     const deck = [];
     PP.CASE_POOLS.forEach(function (pool) {
+      if (pool.stage > 1) {
+        // Mean of two admissions, without a fixed quota or a predictable last verdict.
+        const admits = pick([0, 1, 1, 2, 2, 2, 3, 3, 3, 3], random);
+        const block = pick(laterBlocks[pool.stage - 2][admits], random);
+        shuffled(block, random).forEach(item => deck.push(copyCase(item)));
+        return;
+      }
       const firstValid = pick(pool.valid, random);
       const secondValid = pick(pool.valid.filter(function (item) { return item.actor !== firstValid.actor; }), random);
-      // Include all three supplied visitors in each stage. Select at least one
-      // case about the newly introduced rule, while retaining older checks.
+      // Keep the introductory selection and its first clean passport unchanged.
       const firstInvalid = pick(pool.invalid.filter(function (item) { return item.actor !== firstValid.actor && item.actor !== secondValid.actor; }), random);
       const secondCandidates = pool.invalid.filter(function (item) { return item !== firstInvalid && (teachesNewRule(firstInvalid) || teachesNewRule(item)); });
       const secondInvalid = pick(secondCandidates, random);
-      const cases = pool.stage === 1
-        ? [firstValid].concat(shuffled([secondValid, firstInvalid, secondInvalid], random))
-        : shuffled([firstValid, secondValid, firstInvalid, secondInvalid], random);
+      const cases = [firstValid].concat(shuffled([secondValid, firstInvalid, secondInvalid], random));
       cases.forEach(function (item) { deck.push(copyCase(item)); });
     });
     return deck;

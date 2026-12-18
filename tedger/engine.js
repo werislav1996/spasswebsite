@@ -13,6 +13,13 @@
     rocks:'Steinschlag!', vacuum:'Saugroboter im Anflug!', rail:'Gleis frei halten!', dive:'Stamm taucht ab!',
     runway:'Startbahn frei halten!',turn:'Abbieger wechselt die Spur!',light:'Verkehr fährt an!'
   };
+  // Belts feed a stationary refuge. Ted may jump off at any time en route.
+  const BELT_TICKS=32;
+  function restTarget(r,x) {
+    if(r.island==='middle') return clamp(x,-1,1);
+    if(r.island==='sides' && abs(x)<2) return x<0?-2:2;
+    return x;
+  }
   function cycle(r,t) { return mod(t+r.phase,8); }
   // Distance is an integral of speed. Even stopping and restarting leave no phase jumps.
   function travel(r,t) {
@@ -217,6 +224,10 @@
       }
     } else {
       s.x+=carry;
+      if(r.island) {
+        const dt=(s.t-old)*HZ/BELT_TICKS;
+        s.x+=clamp(restTarget(r,s.x)-s.x,-dt,dt);
+      }
       // A short slide stays inside the landing square. The next input cancels it.
       if(s.skid) {
         s.x=clamp(s.x+s.skid,-EDGE,EDGE);
@@ -232,7 +243,7 @@
     if(here.plate && here.safe && s.x===here.plate && s.unlocked<=s.row) {
       s.unlocked=s.row+1;s.plateTick=s.ticks;s.signals.push('plate');
     }
-    if (s.near && here.safe) {
+    if (s.near && here.safe && restTarget(here,s.x)===s.x) {
       if(s.row>s.nearBank && s.row===s.furthest) {
         s.nearBank=s.row;s.nearCount++;s.score+=50;s.signals.push('near');
       }
@@ -270,7 +281,18 @@
         }
       }
     }
-    return !probe.reason && probe.row===next ? {probe,moves} : null;
+    if(probe.reason || probe.row!==next) return null;
+    // Certificates include the ride to solid ground, even under slow motion.
+    const bank=probe.level.rows[next];
+    if(bank.island) {
+      let ride=0;
+      while(restTarget(bank,probe.x)!==probe.x) {
+        if(!step(probe,null,1)) return null;
+        ride++;
+      }
+      if(ride) moves.push(ride);
+    }
+    return {probe,moves};
   }
   // A constructive certificate. Search departures at safe banks and replay each
   // crossing at 60 Hz, including acceleration, drift, diving, power-ups and timers.
@@ -334,7 +356,7 @@
     if (!route(fallback,start,true)) throw Error('Keine geprüfte Route');
     return fallback;
   }
-  const api={HZ,HOP,EDGE,actions,clamp,mod,travel,cycle,depth,center,turn,signal,opening,passage,timed,
+  const api={HZ,HOP,EDGE,actions,clamp,mod,restTarget,travel,cycle,depth,center,turn,signal,opening,passage,timed,
     warning,create,revive,launch,tick,step,route,generate,active,missing};
   if (typeof module !== 'undefined') module.exports=api;
   else root.TedEngine=api;

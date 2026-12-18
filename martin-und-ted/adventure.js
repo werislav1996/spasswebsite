@@ -165,7 +165,7 @@
       this.activeTed = false
       this.radar = 0
       this.inv = 0
-      this.switches = 0
+      this.switches = id === 7 ? MT.shiftCount(this.record) : 0
       this.timeHere = 0
       this.lever = false
       this.carry = false

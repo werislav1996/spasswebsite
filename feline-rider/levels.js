@@ -328,6 +328,44 @@
   }
 
 
+  // Die Zusatzwertung darf weder die Fahne sperren noch Vorlagen verändern.
+  // Die Feder ist ein zuschaltbares, festes Objekt. Alte Blätter bleiben exakt gleich.
+  const masteries = {
+    11: {task:"Lande im Goldfeld. Zieltempo bis 475 px/s.", x:790, y:365, radius:25, limit:475},
+    12: {task:"Oben im Looping 390–480 px/s. Ziel bis 900 px/s.", low:390, high:480, limit:900},
+    13: {task:"Springe mit der Feder auf die Kissenmitte.", x:490, y:300, radius:23}
+  };
+  function withSpring(track,enabled) {
+    if(track.challenge!==13)return track;
+    const objects=structuredClone(challenges[12].objects);
+    if(enabled)objects.push({type:"spring",x:237,y:-21});
+    return {...track,objects};
+  }
+  const speed=s=>Math.hypot(s.box.vx,s.box.vy);
+  function measure(track,s) {
+    const n=track.challenge, b=s.box;
+    if(n===11 && s.landed && b.y>=335 && b.y<=354)s.touchdown=b.x;
+    if(n===12 && b.y<-350 && Math.cos(b.a)<-.995 && b.x>=1250 && b.x<=1370){
+      // Die Messung folgt dem höchsten Punkt, unabhängig von der Bildrate.
+      if(!s.apex || b.y<s.apex.y)s.apex={y:b.y,speed:speed(s)};
+    }
+    if(n===13 && s.landed && track.objects[s.hitObject]?.type==="pillow")s.touchdown=b.x;
+  }
+  function masteryResult(track,s) {
+    const n=track.challenge,m=masteries[n],v=speed(s);
+    const target="Ziel "+Math.ceil(v)+"/"+m.limit+" px/s";
+    if(n===12){
+      const top=s.apex?.speed;
+      const detail=top==null?"Scheitel verfehlt":"Scheitel "+Math.round(top)+" px/s";
+      return {earned:top>=m.low && top<=m.high && v<=m.limit,detail:detail+" · "+target};
+    }
+    const offset=Math.abs(s.touchdown-m.x);
+    const landing=Number.isFinite(offset)?Math.ceil(offset)+" px von der Mitte":"Landung verfehlt";
+    if(n===11)return {earned:offset<=m.radius && v<=m.limit,detail:landing+" · "+target};
+    return {earned:!!s.springTick && offset<=m.radius,
+      detail:(s.springTick?"Federsprung":"Ohne Federsprung")+" · "+landing};
+  }
+
   // Alle während der Fahrt aufgebauten Bedingungen reisen mit dem Physik-Snapshot.
   // Der Stiftvorrat zählt nur eigene tragende Striche, auch bei einem JSON-Import.
   function missing(track, s) {
@@ -358,6 +396,7 @@
   function judge(track, s) {
     if (s.delivered) return true;
     if (s.detached) return false;
+    if (masteries[track.challenge]) measure(track,s);
     if (s.boosted) s.usedBoost = true;
     if (track.objects[s.hitObject]?.type === "spring") s.usedSpring = true;
     if (track.challenge && s.flags.length) s.atFlag ??= s.tick;
@@ -366,6 +405,7 @@
       const flag = track.objects[index];
       if (Math.min(Math.hypot(flag.x-s.box.x,flag.y-s.box.y),
         Math.hypot(flag.x-s.cat.x,flag.y-s.cat.y)) <= 44 && !missing(track,s)) {
+        if(masteries[track.challenge])s.mastery=masteryResult(track,s);
         s.delivered = true;
         return true;
       }
@@ -373,5 +413,5 @@
     return false;
   }
 
-  Object.assign(FR, {demos, challenges, judge, missing});
+  Object.assign(FR, {demos, challenges, judge, missing, masteries, withSpring});
 })();

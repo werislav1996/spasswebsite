@@ -93,6 +93,22 @@ def check_modes(page):
         shot(page, f"arena-{i}")
         begin(page, "#slot" if i == 7 else "#start")
         x, y, rim = setup_actor(page)
+        if i == 3:
+            assert page.evaluate('''() => {
+              const b=stage.actors[0], original=b.lane;
+              for (const t of [.25,1.25]) {
+                const lane=Arcade.laneWindow(b.i,t);
+                const sign=lane.right < -lane.left ? 1 : -1;
+                const edge=b.x+b.size*(sign===1 ? lane.right : lane.left);
+                const y=b.y-54*b.size;
+                b.lane=null;
+                if(!stage.pick(edge+sign,y))return false;
+                b.lane=lane;
+                if(stage.pick(edge+sign,y) || stage.pick(edge-sign,y)!==b.a)return false;
+              }
+              b.lane=original;
+              return true;
+            }''')
         page.mouse.click(x, rim)
         assert page.evaluate("game.round.score") == 0
         page.mouse.click(x, y)

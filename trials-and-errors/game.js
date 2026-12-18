@@ -31,33 +31,63 @@
     clearTimeout(toastHandle);
     toastHandle = setTimeout(() => ($('toast').hidden = true), 2400);
   }
-  function load(key, fallback) {
+  function load(key, fallback, version = 2) {
     try {
-      return JSON.parse(localStorage.getItem('te.1.' + key)) ?? fallback;
+      return JSON.parse(localStorage.getItem('te.' + version + '.' + key)) ?? fallback;
     } catch {
       return fallback;
     }
   }
   function save(key, data) {
     try {
-      localStorage.setItem('te.1.' + key, JSON.stringify(data));
+      localStorage.setItem('te.2.' + key, JSON.stringify(data));
       return true;
     } catch {
       toast('Speicher nicht verfügbar. Der Spielstand bleibt in diesem Tab.');
       return false;
     }
   }
+  // Copy a legacy value once and verify the write. On quota errors the
+  // original remains readable and the in-memory copy still powers this tab.
+  function migrate(key, fallback) {
+    const existing = load(key, null);
+    if (existing != null) return existing;
+    const legacy = load(key, null, 1);
+    if (legacy == null) return fallback;
+    if (save(key, legacy)) {
+      const copy = load(key, null);
+      if (JSON.stringify(copy) === JSON.stringify(legacy)) return copy;
+      toast('Spielstand nur in diesem Tab verfügbar.');
+    }
+    return legacy;
+  }
   const prefs = Object.assign(
     { who: 0, bike: 0, paints: {}, sound: true, ghost: true, quality: 1, touch: false },
-    load('settings', {})
+    migrate('settings', {})
   );
   const records = load('times', {}),
     scores = load('skills', {}),
-    career = load('career', {}),
-    custom = load('custom', []);
+    career = migrate('career', {}),
+    custom = migrate('custom', []),
+    classic = load('times', {}, 1),
+    oldSkills = load('skills', {}, 1);
+  const stars = (w) => tracks.slice(w * 6, w * 6 + 6).filter((t) => records[t.id]?.star).length;
+  const gear = () =>
+    Number.isInteger(prefs.gear) && prefs.gear >= 0 && stars(prefs.gear) >= 3 ? prefs.gear : -1;
+  const compatible = (r) => r?.physicsVersion === 2 && r.trackVersion === 2 && r.trackId === active.id;
+  let inArchive = false,
+    peak = 0,
+    peakSurface = '',
+    unlock = '',
+    hintShown = false;
+  function equip() {
+    V.equip(gear());
+  }
+
   function persist() {
     save('settings', prefs);
     S.set(prefs.sound);
+    equip();
     document.body.classList.toggle('touch', prefs.touch || matchMedia('(pointer:coarse)').matches);
   }
   persist();
@@ -158,12 +188,14 @@
     padControl = [0, 0, 0];
   const clearInput = () => {
     keys = {};
+    padControl = [0, 0, 0];
     touch.clear();
     space = 0;
     document.querySelectorAll('#touch .down').forEach((b) => b.classList.remove('down'));
   };
   function show(name, html = '', cl = 'screen') {
     page = name;
+    document.body.dataset.screen = name;
     ui.innerHTML = cl ? '<main class="' + cl + '">' + html + '</main>' : html;
     ui.scrollTop = 0;
     hud.hidden = !['run', 'replay', 'finish'].includes(name);
@@ -226,6 +258,8 @@
       prefs.who = originalWho;
       originalWho = null;
     }
+    equip();
+    inArchive = false;
     active = null;
     skill = null;
     sim = null;
@@ -274,7 +308,13 @@
           .map((r, i) =>
             btn(
               'who:' + i,
-              pic(i) + '<strong>' + r.name + '</strong>' + (i === prefs.who ? '✓' : ''),
+              pic(i) +
+                '<strong>' +
+                r.name +
+                '<small>' +
+                ['Burgercrew', 'Rennteam', 'Werkstatt', 'Kommandant'][i] +
+                '</small></strong>' +
+                (i === prefs.who ? '✓' : ''),
               'choice ' + (i === prefs.who ? 'on' : '')
             )
           )
@@ -307,7 +347,7 @@
         [
           ['Gewicht', b.mass + ' kg', b.mass / 130],
           ['Leistung', Math.round(b.torque / 6.5) + ' / 100', b.torque / 650],
-          ['Antritt', (b.torque / (b.mass + 72) / P.R).toFixed(1) + ' m/s²', b.torque / (b.mass + 72) / 5],
+          ['0–10 m/s', b.sprint + ' s', 1.1 / Number(b.sprint.replace(',', '.'))],
           ['Federung', b.k / 1000 + ' kN/m', b.k / 22000],
           ['Grip', Math.round(b.grip * 70) + ' / 100', b.grip / 1.43],
         ]
@@ -323,7 +363,15 @@
           )
           .join('') +
         '<div class="kicker">Lackierung</div><div class="row">' +
-        [b.color, '#eeeeeb', '#ec2827', '#27c1c9', '#bdff28', '#875aff']
+        [
+          b.color,
+          '#eeeeeb',
+          '#ec2827',
+          '#27c1c9',
+          '#bdff28',
+          '#875aff',
+          ...D.paints.filter((_, i) => stars(i) === 6),
+        ]
           .map((c, i) =>
             btn(
               'color:' + c,
@@ -334,6 +382,15 @@
           )
           .join('') +
         '</div>' +
+        '<div class="kicker">Tour-Prämien</div><p>3 Sterne pro Welt für ein Extra, 6 für einen Lack. Sprint mit Vollgas und Gewicht vorn.</p>' +
+        (D.rewards.some((_, i) => stars(i) >= 3)
+          ? '<div class="row">' +
+            btn('gear:-1', 'Ohne', gear() < 0 ? 'tab on' : 'tab') +
+            D.rewards
+              .map((v, i) => (stars(i) >= 3 ? btn('gear:' + i, v, gear() === i ? 'tab on' : 'tab') : ''))
+              .join('') +
+            '</div>'
+          : '') +
         btn('home', 'Übernehmen', 'primary') +
         '</div>',
       'screen lite'
@@ -436,6 +493,10 @@
       min = Math.min(...a.map((p) => p.y)),
       max = Math.max(...a.map((p) => p.Y));
     const line = (x, y) => 12 + (x / t.end.x) * 576 + ',' + (187 - ((y - min) / (max - min + 1)) * 98);
+    const zones = a
+      .filter((p) => p.star)
+      .map((p) => 'M' + line(p.x, p.y) + 'L' + line(p.X, p.Y))
+      .join('');
     const d = a.map((p) => 'M' + line(p.x, p.y) + 'L' + line(p.X, p.Y)).join('');
     return (
       '<svg class="preview" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true"><image width="600" height="340" y="-' +
@@ -446,7 +507,9 @@
       d +
       '" fill="none" stroke="#070a0e" stroke-width="12"/><path d="' +
       d +
-      '" fill="none" stroke="#ff8c24" stroke-width="5"/>' +
+      '" fill="none" stroke="#ff8c24" stroke-width="5"/><path d="' +
+      zones +
+      '" fill="none" stroke="#ffe455" stroke-width="8"/>' +
       t.cps
         .map(
           (p) =>
@@ -474,7 +537,7 @@
           .map((v, i) =>
             btn(
               'world:' + i,
-              pad(i + 1) + ' ' + v.replace(/^(Der|Die) /, ''),
+              pad(i + 1) + ' ' + v.replace(/^(Der|Die) /, '') + ' · ' + stars(i) + '★',
               'tab ' + (world === i ? 'on' : '')
             )
           )
@@ -494,6 +557,7 @@
                 ' / ' +
                 levels[track.level] +
                 '</span><div class="spread">' +
+                (rec?.star ? '★ ' : '') +
                 track.name +
                 '<small>' +
                 (!unlocked(track.id) ? 'Gesperrt' : m >= 0 ? medals[m] : '—') +
@@ -516,7 +580,13 @@
         t.name +
         '</h2><p>' +
         t.info +
+        '</p><p class="mission">' +
+        (r?.star ? '✓ ★ ' : '★ ') +
+        t.goal +
         '</p>' +
+        (t.id
+          ? '<p class="tech">Gold und Platin brauchen eine kontrollierte Landung. In der Luft vor- oder zurücklehnen und auf den Rädern aufsetzen.</p>'
+          : '') +
         '<div class="spread"><span>Bestzeit &nbsp; <b>' +
         fmt(r?.time) +
         '</b></span><span>Fehler &nbsp; <b>' +
@@ -535,7 +605,12 @@
           : mode === 'ghost' && !r?.log
             ? '<p>Deine erste Fahrt zeichnet den Geist auf.</p>'
             : '') +
-        btn('start', icon('play') + ' ' + (lock ? 'Gesperrt' : 'Starten'), 'primary', lock ? 'disabled' : '') +
+        btn(
+          'start',
+          icon('play') + ' ' + (lock ? 'Gesperrt' : 'Starten'),
+          'primary',
+          lock ? 'disabled' : ''
+        ) +
         '</div></div>'
     );
   }
@@ -552,9 +627,45 @@
     trackSelect();
   }
   function times() {
+    inArchive = false;
+    equip();
+    skill = null;
+    best = null;
+    const history = tracks.filter((t) => classic[t.id]);
+    const historicScores = tracks
+      .filter((t) => oldSkills['trick-' + t.id] != null)
+      .map((t) => '<p>' + t.name + ' · ' + Number(oldSkills['trick-' + t.id]) + ' Saltos</p>')
+      .join('');
+    const tab =
+      history.length || Object.keys(oldSkills).length
+        ? '<details class="archive"><summary>Frühere Tour · Bestzeiten und Wiederholungen</summary>' +
+          history
+            .map((t) => {
+              const r = classic[t.id];
+              return btn(
+                'archive:' + t.id,
+                t.name +
+                  ' · ' +
+                  fmt(r.time) +
+                  ' · ' +
+                  (medals[r.medal] || 'Ziel') +
+                  (r.log?.length ? ' ▷' : ''),
+                'option',
+                r.log?.length ? '' : 'disabled'
+              );
+            })
+            .join('') +
+          skills
+            .filter(([id]) => oldSkills[id] != null)
+            .map(([id, name, , unit]) => '<p>' + name + ' · ' + Number(oldSkills[id]) + ' ' + unit + '</p>')
+            .join('') +
+          historicScores +
+          '</details>'
+        : '';
     show(
       'times',
       head('Persönliche Rekorde · ' + Object.keys(records).length + ' / 48', 'Bestzeiten') +
+        tab +
         worlds
           .map(
             (name, i) =>
@@ -639,9 +750,15 @@
         .slice(1)
         .map(
           (p) =>
-            '<em style="left:' + ((p.x - active.cps[0].x) / (active.end.x - active.cps[0].x)) * 100 + '%"></em>'
+            '<em style="left:' +
+            ((p.x - active.cps[0].x) / (active.end.x - active.cps[0].x)) * 100 +
+            '%"></em>'
         )
         .join('');
+    $('contract').innerHTML = active.goal
+      ? pic(replay?.r.who ?? prefs.who) + '<div><strong></strong><small></small></div>'
+      : '';
+    $('contract').hidden = !active.goal;
     $('message').textContent = '';
     $('metric').textContent = '';
     notice = 0;
@@ -649,9 +766,22 @@
   function initRun() {
     best = typeof active.id === 'number' ? records[active.id] : null;
     replay = null;
-    sim = P.create(active, bikes[prefs.bike]);
-    run = { who: prefs.who, bike: prefs.bike, paint: paint(), log: [] };
-    ghost = best?.log && (prefs.ghost || mode === 'ghost') ? playback(best) : null;
+    sim = P.create(active, (active.classic ? ClassicTrialData : D).bikes[prefs.bike]);
+    peak = 0;
+    unlock = '';
+    hintShown = false;
+    equip();
+    run = {
+      trackId: active.id,
+      physicsVersion: active.classic ? 1 : 2,
+      trackVersion: active.version ?? 2,
+      gear: gear(),
+      who: prefs.who,
+      bike: prefs.bike,
+      paint: paint(),
+      log: [],
+    };
+    ghost = compatible(best) && best?.log && (prefs.ghost || mode === 'ghost') ? playback(best) : null;
     V.start(active, prefs.who, prefs.bike, paint(), ghost ? best : null);
     lag = 0;
     post = 0;
@@ -674,7 +804,12 @@
     updateHUD();
   }
   function playback(r) {
-    return { s: P.create(active, bikes[r.bike]), r, pos: 0, c: [0, 0, 0] };
+    return {
+      s: P.create(active, (active.classic ? ClassicTrialData : D).bikes[r.bike]),
+      r,
+      pos: 0,
+      c: [0, 0, 0],
+    };
   }
   function replayStep(rec) {
     const { s, r } = rec;
@@ -687,6 +822,7 @@
   }
   function watch() {
     if (!prevRun) return;
+    V.equip(prevRun.gear);
     replay = playback(prevRun);
     sim = replay.s;
     ghost = null;
@@ -695,7 +831,7 @@
     V.start(active, prevRun.who, prevRun.bike, prevRun.paint, null);
     show('replay', '', '');
     buildHUD();
-    message('Wiederholung · Esc beendet', '', Infinity);
+    message((inArchive ? 'Frühere Tour' : 'Wiederholung') + ' · Esc beendet', '', Infinity);
   }
   function message(text, cls = '', seconds = 1.6) {
     $('message').textContent = text;
@@ -713,6 +849,34 @@
     const split = best?.splits?.[s.cp - 1],
       delta = split == null ? null : s.splits[s.cp - 1] - split;
     $('delta').textContent = delta == null ? (best ? 'PB ' + fmt(best.time) : '') : diff(delta);
+    if (active.goal) {
+      const count = s.hits.toString(2).split('1').length - 1;
+      const rule = active.rule,
+        lost = rule === 'safe' && s.faults;
+      const metres = rule === 'roll' || rule === 'coast';
+      const info = lost
+        ? 'Neustart für den Stern'
+        : s.reward
+          ? 'Geschafft'
+          : metres && s.lastZone
+            ? s.distanceOnZone.toFixed(1) + ' m'
+            : rule === 'stop' && s.lastZone
+              ? Math.min(100, Math.floor((s.steady / 0.23) * 100)) + ' %'
+              : active.zones.length > 1
+                ? count + ' / ' + active.zones.length
+                : '';
+      const hud = $('contract');
+      hud.classList.toggle('done', s.reward);
+      hud.querySelector('strong').textContent = (s.reward ? '✓ ' : '★ ') + active.goal;
+      hud.querySelector('small').textContent = [
+        info,
+        s.lane > 0 ? 'Oben' : s.lane < 0 ? 'Unten' : '',
+        active.id && s.tech ? '✓ Landung' : '',
+        Math.max(0, s.vx).toFixed(1) + ' m/s',
+      ]
+        .filter(Boolean)
+        .join('  ·  ');
+    }
     $('progress').firstChild.style.width = p * 100 + '%';
     $('progress').children[1].style.left = p * 100 + '%';
     $('metric').textContent = skill
@@ -745,23 +909,33 @@
       faults: sim.faults,
       splits: [...sim.splits],
       stats: { ...sim.stats },
+      goal: !!sim.reward,
+      tech: !!sim.tech,
     };
     rank = -1;
     isRecord = false;
     if (active.limits) {
-      active.limits.forEach(([t, f], i) => {
-        if (sim.time <= t && sim.faults <= f) rank = i;
-      });
+      rank = P.medal(sim);
       isRecord = !best || sim.time < best.time;
       const medal = Math.max(rank, best?.medal ?? -1);
-      records[active.id] = isRecord ? { ...prevRun, medal } : { ...best, medal };
+      const was = stars(active.world);
+      records[active.id] = { ...(isRecord ? prevRun : best), medal, star: !!(sim.reward || best?.star) };
+      const now = stars(active.world);
+      if (was !== now)
+        unlock =
+          now === 3
+            ? D.rewards[active.world] + ' freigeschaltet'
+            : now === 6
+              ? 'Neuer Lack in der Garage'
+              : '';
       save('times', records);
       if (mode === 'career') {
         career[active.id] = true;
         save('career', career);
       }
     }
-    if (mode === 'local') results.push({ player: turn + 1, who: prefs.who, faults: sim.faults, time: sim.time });
+    if (mode === 'local')
+      results.push({ player: turn + 1, who: prefs.who, faults: sim.faults, time: sim.time });
     if (skill || mode === 'trick') {
       const k = skill ? skill[0] : 'trick-' + index;
       score = +sim.stats[skill ? skill[0] : 'tricks'].toFixed(2);
@@ -773,7 +947,32 @@
     S.effect('finish');
     message(riders[prefs.who].win, 'good', 2);
   }
+  function comparison() {
+    if (!active.goal) return '';
+    if (!best?.splits || best.splits.length !== prevRun.splits.length)
+      return prevRun.goal ? '' : '<p>' + active.info + '</p>';
+    const reference = [0, ...best.splits, best.time],
+      current = [0, ...prevRun.splits, prevRun.time];
+    const sectors = current.slice(1).map((end, i) => ({
+      name: (i ? 'CP ' + i : 'Start') + ' → ' + (i === current.length - 2 ? 'Ziel' : 'CP ' + (i + 1)),
+      time: end - current[i],
+      delta: end - current[i] - (reference[i + 1] - reference[i]),
+    }));
+    sectors.sort((a, b) => b.delta - a.delta);
+    const sector = sectors[0].delta > 0.001 ? sectors[0] : sectors.at(-1);
+    return (
+      '<p>' +
+      sector.name +
+      ' · ' +
+      fmt(sector.time) +
+      ' (' +
+      (Math.abs(sector.delta) < 0.001 ? 'gleich' : diff(sector.delta)) +
+      ' zur bisherigen Bestfahrt)</p>'
+    );
+  }
   function result() {
+    if (inArchive) return times();
+    equip();
     const local = mode === 'local',
       more = local && turn + 1 < players.length;
     show(
@@ -814,7 +1013,23 @@
             scores[skill ? skill[0] : 'trick-' + index] +
             '</h3>'
           : '') +
-        '<p>„' +
+        (active.goal
+          ? '<div class="mission">' +
+            (prevRun.goal ? '✓ ★ ' : '☆ ') +
+            active.goal +
+            ' · ' +
+            stars(active.world) +
+            '/6' +
+            (unlock ? '<br>' + unlock : '') +
+            '</div>' +
+            (rank < 2 && active.id && !prevRun.tech
+              ? '<p>Für Gold und Platin in der Luft das Gewicht verlagern und kontrolliert landen.</p>'
+              : '')
+          : '') +
+        comparison() +
+        '<p class="quote">' +
+        pic(prevRun.who) +
+        ' „' +
         riders[prevRun.who].win +
         '“</p>' +
         (local
@@ -844,6 +1059,7 @@
             : '') +
         '<div class="row">' +
         (!more ? btn('restart', local ? 'Revanche' : 'Wiederholen') : '') +
+        (!local && active.goal ? btn('challenge', 'Gegen Geist') : '') +
         btn('watch', 'Wiederholung ansehen') +
         btn('leave', mode === 'test' ? 'Zum Editor' : 'Zurück') +
         '</div></div>',
@@ -973,6 +1189,11 @@
         persist();
         garage();
         break;
+      case 'gear':
+        prefs.gear = n;
+        persist();
+        garage();
+        break;
       case 'color':
         prefs.paints[prefs.bike] = v;
         persist();
@@ -1026,6 +1247,17 @@
       case 'times':
         times();
         break;
+      case 'archive':
+        if (classic[n]?.log?.length) {
+          inArchive = true;
+          active = { ...ClassicTrialData.tracks[n], classic: true, version: 1 };
+          prevRun = classic[n];
+          best = null;
+          skill = null;
+          ghost = null;
+          watch();
+        }
+        break;
       case 'best':
         index = n;
         selectMode('ghost');
@@ -1067,6 +1299,10 @@
         break;
       case 'leave':
         leave();
+        break;
+      case 'challenge':
+        mode = 'ghost';
+        initRun();
         break;
       case 'watch':
         watch();
@@ -1127,7 +1363,7 @@
     else if (page === 'tracks' && code === 'Enter') action('start');
   }
   window.addEventListener('keydown', (e) => {
-    if (e.target.matches('input,select,textarea')) return;
+    if (e.target.matches?.('input,select,textarea')) return;
     const k = e.code;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Backspace', 'Space', 'Escape'].includes(k))
       e.preventDefault();
@@ -1141,7 +1377,7 @@
         message('Zum Neustart gedrückt halten', '', 0.8);
       }
       if (k === 'Escape') pause();
-    } else if (k === 'Enter' && e.target.closest('button') && e.target.matches(':focus-visible')) return;
+    } else if (k === 'Enter' && e.target.closest?.('button') && e.target.matches(':focus-visible')) return;
     else {
       if (k === 'Enter') e.preventDefault();
       navKey(k);
@@ -1207,17 +1443,24 @@
   function controls() {
     const keysDown = new Set(touch.values()),
       on = (a, b, t) => (keys[a] || keys[b] || keysDown.has(t) ? 1 : 0);
+    const gas = on('ArrowUp', 'KeyW', 'gas') || padControl[0],
+      brake = on('ArrowDown', 'KeyS', 'brake') || padControl[1],
+      right = on('ArrowRight', 'KeyD', 'right'),
+      left = on('ArrowLeft', 'KeyA', 'left');
     return [
-      on('ArrowUp', 'KeyW', 'gas') || padControl[0],
-      on('ArrowDown', 'KeyS', 'brake') || padControl[1],
-      on('ArrowRight', 'KeyD', 'right') - on('ArrowLeft', 'KeyA', 'left') || padControl[2],
+      gas && brake ? 0 : gas,
+      gas && brake ? 0 : brake,
+      left || right ? right - left : padControl[2],
     ].map((v) => Math.round(v * 100) / 100);
   }
   function tick(input) {
     const s = sim;
     if (page === 'replay') {
       replayStep(replay);
-      if (s.ticks >= prevRun.ticks || s.finished) result();
+      if (s.ticks >= prevRun.ticks || s.finished) {
+        updateHUD();
+        result();
+      }
       return;
     }
     const last = run.log.at(-1);
@@ -1225,12 +1468,35 @@
     const cp = s.cp,
       wreck = s.wreck,
       tricks = s.stats.tricks;
+    if (
+      !hintShown &&
+      active.goal &&
+      !best?.star &&
+      s.time > 1 &&
+      !s.wreck &&
+      s.x >= active.zones[0].x - Math.max(10, s.vx * 1.45)
+    ) {
+      hintShown = true;
+      message(active.info, 'tip', 2.1);
+    }
+    const hadGoal = s.reward,
+      hadTech = s.tech;
     P.step(s, ...input);
+    if (s.impact > peak) {
+      peak = s.impact;
+      peakSurface = s.surface;
+    }
+    if (!hadGoal && s.reward) {
+      message('★ Aufgabe geschafft', 'good', 1.1);
+      S.effect('star');
+    } else if (!hadTech && s.tech && active.goal && active.id)
+      message('✓ Kontrollierte Landung', 'good', 0.8);
     if (ghost && !ghost.s.finished && ghost.s.ticks < ghost.r.ticks) replayStep(ghost);
     if (s.cp !== cp) {
       const old = best?.splits?.[s.cp - 1];
       S.effect('cp');
-      message('✓ CP ' + s.cp + '   ' + fmt(s.time) + (old ? '   ' + diff(s.time - old) : ''), 'good');
+      if (notice < clock || $('message').className !== 'tip')
+        message('✓ CP ' + s.cp + '   ' + fmt(s.time) + (old ? '   ' + diff(s.time - old) : ''), 'good');
     }
     if (s.stats.tricks > tricks) message('Salto!   × ' + s.stats.tricks, 'good');
     if (s.wreck && !wreck) {
@@ -1250,7 +1516,7 @@
       finish();
       return;
     }
-    if (s.wreck && s.fall > 1.75) retry();
+    if (s.wreck && s.fall > 1.05) retry();
   }
   let lastFrame = performance.now(),
     lastMenu = 0;
@@ -1260,7 +1526,7 @@
     clock += delta;
     gamepad();
     if (page === 'mount') {
-      phase = Math.min(1, phase + delta * 1.52);
+      phase = Math.min(1, phase + delta * 1.88);
       V.garage(clock, delta, page, prefs.who, prefs.bike, paint(), phase);
       if (phase >= 1) initRun();
     } else if (page === 'run' || page === 'replay') {
@@ -1278,9 +1544,14 @@
         lag -= P.dt;
         tick(input);
       }
+      if (page !== 'run' && page !== 'replay' && page !== 'finish') {
+        requestAnimationFrame(frame);
+        return;
+      }
       updateHUD();
       V.race(sim, clock, delta, ghost?.s);
-      S.update(sim);
+      S.update(sim, 1, peak, peakSurface);
+      peak = 0;
     } else if (page === 'finish') {
       post += delta;
       if (!skill) {

@@ -1,6 +1,11 @@
 'use strict';
 let g=gameState(),record=0,enabled=true,mono=false,synth=null;
-const storageKey='ted-invaders.one-wave.v1';
+const storageKey='ted-invaders.one-wave.v1', arcadeKey='ted-invaders.arcade.v1';
+let arcadeBest=0;
+try{
+  const best=JSON.parse(localStorage.getItem(arcadeKey))?.best;
+  if(Number.isSafeInteger(best)&&best>=0&&best<100000)arcadeBest=best;
+}catch{}
 try{
   // Die identische Ein-Wellen-Probe nur beim ersten Besuch übernehmen.
   const current=localStorage.getItem(storageKey);
@@ -39,11 +44,17 @@ function signal(event,beat=0){
   if(event==='hit')tone(290,54,.13,.06,'sawtooth');
   if(event==='bonus')tone(330,880,.5);
   if(event==='ouch')tone(152,26,.44,.08,'sawtooth');
+  if(event==='between'){tone(235,710,.55);sync()}
   if(event==='lost'||event==='won'){
     tone(event==='won'?320:170,event==='won'?970:23,.75,.072);
     sync();
   }
-  if(g.score>record){record=g.score;save()}
+  if(g.arcade){
+    if(g.score>arcadeBest){
+      arcadeBest=g.score;
+      try{localStorage.setItem(arcadeKey,JSON.stringify({best:arcadeBest}))}catch{}
+    }
+  }else if(g.score>record){record=g.score;save()}
 }
 function sound(){
   enabled=!enabled;$('sound').setAttribute('aria-pressed',String(enabled));
@@ -60,22 +71,26 @@ function sync(){
   const mode=g.state,play=$('play');
   clearInput();
   document.body.dataset.mode=mode;
+  $('variant').hidden=!['ready','won','lost'].includes(mode);
+  $('classic').setAttribute('aria-pressed',String(!g.arcade));
+  $('arcade').setAttribute('aria-pressed',String(g.arcade));
   play.hidden=mode==='playing';$('pause').hidden=mode!=='playing';
-  if(play.hidden){$('status').textContent='Jagd läuft';return}
-  const txt=mode==='ready'?'SPIEL STARTEN':mode==='paused'?'WEITER':'NOCH MAL';
+  if(play.hidden){$('status').textContent=g.arcade?'Welle '+(g.wave+1)+' · '+waves[g.wave].name:'Jagd läuft';return}
+  const txt=mode==='ready'?'SPIEL STARTEN':mode==='between'?'NÄCHSTE WELLE':mode==='paused'?'WEITER':'NOCH MAL';
   play.setAttribute('aria-label',txt);
   const c=play.firstElementChild.getContext('2d');
   c.clearRect(0,0,122,12);
   label(c,txt,68,2,1,'#211735');
   const x=68-Math.floor(txt.length*3)-14;
   for(let i=0;i<6;i++)box(c,x+i,1+i,1,11-i*2,'#211735');
-  const message={ready:'Eine Welle. Schütze Teds Napf.',paused:'Pause',lost:'Napf verloren',won:'Napf gerettet'};
+  const message={ready:g.arcade?'Arcade · drei Wellen':'Eine Welle. Schütze Teds Napf.',between:'Welle geschafft',paused:'Pause',lost:'Napf verloren',won:'Napf gerettet'};
   $('status').textContent=message[mode]+' · '+g.score+' Punkte';
 }
 function play(){
   if(g.state==='playing')return;
   wake();
-  if(g.state!=='paused')g=gameState();
+  if(g.state==='between')g=advanceWave(g);
+  else if(g.state!=='paused')g=gameState(g.arcade);
   g.state='playing';sync();tone(235,510,.22);
 }
 function pause(){
@@ -85,6 +100,10 @@ function pause(){
 }
 $('play').onclick=play;$('sound').onclick=sound;$('pause').onclick=pause;
 $('monitor').onclick=switchDisplay;
+for(const id of ['classic','arcade'])$(id).onclick=()=>{
+  if(!['ready','won','lost'].includes(g.state))return;
+  g=gameState(id==='arcade');sync();$('play').focus({preventScroll:true});
+};
 for(const side of ['left','right','shoot']){
   const b=$(side);
   function press(){
@@ -108,6 +127,7 @@ const movement={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.code==='Enter'&&document.activeElement?.matches('button,a'))return;
+  if(e.code==='Space'&&$('variant').contains(document.activeElement))return;
   if(!movement[e.code]&&!['KeyG','KeyM','KeyP','Escape','Space','Enter'].includes(e.code))return;
   e.preventDefault();if(e.repeat)return;
   if(e.code==='KeyG'){switchDisplay();return}

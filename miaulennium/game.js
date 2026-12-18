@@ -50,6 +50,11 @@
     minutes: mode === 'ctc' ? 12 : 8,
     boss: stage === 7,
   }));
+  // Optional after 08/08. No stage number, rival slot or ninth armour tier.
+  M.assaultFinal = Object.freeze({
+    name: 'Abschlussliga', assaultFinal: true, map: 8, mode: 'assault', count: 8,
+    limit: 3, minutes: 3, skill: 4, friendly: false,
+  });
   // Jede Liga stellt ihre freischaltbare Figur auf die Gegenseite. Bei einer Wiederholung
   // mit derselben Figur tritt ein anderer Ligakämpfer an. Axiom bleibt der Endgegner.
   M.rivalIndex = (stage, index) => {
@@ -66,10 +71,86 @@
     const angle = Math.atan2(source.x, -source.z) - victim.yaw;
     return ((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8;
   }
+  // Wandeinbauten liegen bündig auf vorhandenen Festkörpern. Die Kollisionsform
+  // bleibt erhalten, auch wenn das Schutzglas zerspringt.
+  M.fixtures = function (map) {
+    const fixtures = [];
+    const color = [0x74dbff, 0xffae4c, 0xff7828, 0x77f8df, 0x9afaff, 0x40ebca, 0x70c8ff, 0xffb651, 0x69e6ff][
+      map.id
+    ];
+    const add = (b, nx, nz, height, lamp = false, shift = 0) => {
+      const w = lamp ? 0.68 : 1.58,
+        h = lamp ? 1.32 : 0.92;
+      const y = b.y - b.h / 2 + height;
+      if ((nx ? b.d : b.w) < w || height + h / 2 > b.h + 0.01) return;
+      fixtures.push({
+        x: b.x + (nx * b.w) / 2 + nz * shift,
+        y,
+        z: b.z + (nz * b.d) / 2 - nx * shift,
+        nx,
+        nz,
+        w,
+        h,
+        lamp,
+        color: lamp ? 0xffbd57 : color,
+        broken: false,
+        brokenAt: -1,
+      });
+    };
+    for (const b of map.boxes) {
+      if (b.passage) continue;
+      const x = Math.sign(b.x),
+        z = Math.sign(b.z);
+      switch (b.style) {
+        case 'gate':
+          add(b, x, 0, 1.58, b.z < 0);
+          add(b, -x, 0, 1.65, b.z > 0);
+          break;
+        case 'column':
+        case 'pillar':
+          add(b, 0, -z, b.h > 8 ? 1.84 : 1.55, true);
+          break;
+        case 'screen':
+        case 'vent':
+        case 'antenna':
+        case 'tower':
+          add(b, 0, -z, Math.min(1.58, b.h / 2), b.style === 'tower');
+          break;
+        case 'core':
+          for (const side of [-1, 1]) add(b, side, 0, 4.32, true);
+          break;
+        case 'support':
+          if (map.id === 6) for (const side of [-1, 1]) add(b, 0, side, 1.65);
+          break;
+        case 'crate':
+          if (b.h >= 1.6 && Math.abs(b.z) > 1) add(b, 0, b.y < 0 && b.w < 3 ? z : -z, Math.min(1.35, b.h / 2), b.w < 3);
+          break;
+        case 'armor':
+          if (map.id === 8 && Math.abs(b.x) === 38 && b.y < 4) add(b, x, 0, 1.68, true);
+          break;
+      }
+    }
+    return fixtures;
+  };
+  // Nur die tatsächliche Auflagefläche entscheidet, auch bei gestapelten Wegen.
+  function surfaceUnder(g, a) {
+    if (g.map.waterY != null && a.y < g.map.waterY) return 'water';
+    const style = g.trace({ x: a.x, y: a.y + 0.32, z: a.z }, { x: 0, y: -1, z: 0 }, 0.72)?.style;
+    if (style === 'snow' || style === 'ice') return 'snow';
+    if (style === 'glass') return 'glass';
+    if (style === 'dune' || style === 'sand') return 'sand';
+    if (
+      ['stone', 'rock', 'pillar', 'column', 'apse'].includes(style) ||
+      ([1, 5, 7].includes(g.map.id) && ['deck', 'wall', 'ramp', 'steps'].includes(style))
+    )
+      return 'stone';
+    return 'metal';
+  }
   class Game extends M.World {
     constructor(opts = {}, fx = () => {}) {
       super(M.makeMap(opts.map || 0));
       this.options = opts;
+      this.fixtures = M.fixtures(this.map);
       this.mode = opts.mode || 'ctc';
       this.skill = opts.skill ?? 1;
       this.teams = M.teamModes.includes(this.mode);
@@ -224,6 +305,8 @@
         haste: 0,
         adrenaline: a.adrenaline ?? 0,
         respawn: 0,
+        stride: 0,
+        foot: 0,
         dual: false,
         brain: null,
         deathTime: 0,
@@ -238,6 +321,66 @@
       a.grace = 1;
       delete a.pickWeapon;
       M.resetCombat(a);
+    }
+    breakDecor(p, wall, radius = 0) {
+      if (wall && !wall.nx && !wall.nz) return;
+      for (const panel of this.fixtures) {
+        if (panel.broken) continue;
+        const { nx, nz } = panel,
+          dx = p.x - panel.x,
+          dy = p.y - panel.y,
+          dz = p.z - panel.z;
+        if (radius) {
+          // Eine Explosion auf der anderen Wandseite darf das Glas nicht treffen.
+          if (
+            dx * nx + dz * nz < -0.002 ||
+            dx * dx + dy * dy + dz * dz > radius * radius ||
+            !this.clear(p, { x: panel.x + nx * 0.15, y: panel.y, z: panel.z + nz * 0.15 })
+          )
+            continue;
+        } else if (
+          !wall ||
+          nx !== wall.nx ||
+          nz !== wall.nz ||
+          Math.abs(dx * nx + dz * nz) > 0.018 ||
+          Math.abs(dy) > panel.h / 2 ||
+          Math.abs(dx * nz - dz * nx) > panel.w / 2
+        )
+          continue;
+        panel.broken = true;
+        panel.brokenAt = this.time;
+        this.fx(
+          'break',
+          { x: panel.x + nx * 0.16, y: panel.y, z: panel.z + nz * 0.16 },
+          { normal: { x: nx, y: 0, z: nz }, nx, ny: 0, nz, color: panel.color, material: 'glass' },
+        );
+      }
+    }
+    footfall(a, wasGrounded, x, z, vy) {
+      const travel = Math.hypot(a.x - x, a.z - z);
+      if (
+        a.dead ||
+        a.remote ||
+        a.warp > 0 ||
+        travel > 1.25 ||
+        (!a.grounded && !(this.map.waterY != null && a.y < this.map.waterY))
+      ) {
+        a.stride = 0;
+        return;
+      }
+      const landing = !wasGrounded && a.grounded && vy < -4.3;
+      if (travel < 0.002 && !landing) return;
+      a.stride += travel;
+      if (!landing && a.stride < 2.28) return;
+      a.stride = landing ? 0 : a.stride - 2.28;
+      a.foot = 1 - a.foot;
+      this.fx('foot', a, {
+        actor: a,
+        material: surfaceUnder(this, a),
+        side: a.foot ? 1 : -1,
+        landing,
+        weight: landing ? Math.min(1.8, 0.95 - vy / 26) : Math.min(1, Math.hypot(a.vx, a.vz) / 8),
+      });
     }
     hurt(v, k, n, weapon, head = false, source = null) {
       if (v.dead || this.done || !Number.isFinite(n) || n <= 0) return false;
@@ -531,7 +674,9 @@
           if (i.weapon === undefined) i = { ...i, weapon: a.pickWeapon };
           delete a.pickWeapon;
         }
+        const { grounded, x, z, vy } = a;
         this.move(a, a.remote ? {} : i, dt);
+        this.footfall(a, grounded, x, z, vy);
         if (a.dead) continue;
         M.combat(this, a, i, dt);
         if (a.dead) continue;

@@ -96,7 +96,7 @@ def test_desktop(page):
     page.wait_for_selector(".badge",timeout=30000)
     page.keyboard.up("ArrowUp")
     assert page.locator(".badge").inner_text().lower()=="platin"
-    assert "00:08.862" in page.locator(".dialog").inner_text()
+    assert "00:09.487" in page.locator(".dialog").inner_text()
     press(page,"watch")
     page.wait_for_selector("#hud:visible")
     page.wait_for_selector(".badge",timeout=30000)
@@ -115,7 +115,7 @@ def test_desktop(page):
     press(page,"leave")
     press(page,"quick")
     press(page,"home")
-    print("53 physics replays, menus, controls, checkpoint, crash, medal, unlock, replay and ghost OK")
+    print("288 physics replays, menus, controls, checkpoint, crash, medal, unlock, replay and ghost OK")
 
 
 def test_editor(page):
@@ -125,13 +125,13 @@ def test_editor(page):
     def save_as(name):
         page.locator("input.name").fill(name)
         tool("save")
-        return page.evaluate("JSON.parse(localStorage.getItem('te.1.custom')).at(-1)")
+        return page.evaluate("JSON.parse(localStorage.getItem('te.2.custom')).at(-1)")
     for k in ["w","t","k","v","p"]:
         tool("tool-"+k)
         page.locator("#editor").click(position={"x":450,"y":45})
     tool("undo")
     tool("save")
-    assert page.evaluate("JSON.parse(localStorage.getItem(\'te.1.custom\'))[0].parts.length")==7
+    assert page.evaluate("JSON.parse(localStorage.getItem(\'te.2.custom\'))[0].parts.length")==7
     tool("redo")
     page.locator("[data-field=amp]").fill("0.5")
     page.locator("[data-field=amp]").press("Tab")
@@ -229,6 +229,94 @@ def test_touch(page):
     print("Two simultaneous Chrome touch contacts, touch retry and simulated gamepad OK")
 
 
+def test_tour(browser):
+    # Fresh, isolated browser profiles. Never read a player's actual records.
+    page=browser.new_page(viewport={"width":1366,"height":768})
+    setup(page)
+    old = json.loads((ROOT/"tests/trials-classic-routes.json").read_text(encoding="utf-8"))
+    assert old[0]["ticks"]==2127
+    legacy=page.evaluate("""routes=>{
+      const failures=[];
+      for (const r of routes) {
+        const s=TrialPhysics.create({...ClassicTrialData.tracks[r.id],classic:true},ClassicTrialData.bikes[r.bike]);
+        for (const [n,...cmd] of r.seq)for(let j=0;j<n;j++)TrialPhysics.step(s,...cmd);
+        if(!s.finished||s.faults||s.ticks!==r.ticks)failures.push(r.id);
+      }
+      localStorage.removeItem('te.2.settings'); // setup() visited the new version in this isolated profile
+      const doc=TrialEditor.create().doc;
+      doc.version=1; doc.name='Alte Garage';
+      const old={settings:{who:2,bike:0,paints:{0:'#ec2827'},sound:false},
+        career:{0:true},custom:[doc],skills:{jump:14,'trick-0':4},
+        times:{0:{who:0,bike:0,paint:'#ff690f',medal:3,faults:0,ticks:2127,time:2127/240,log:[[0,1,0,0]]}}};
+      for(const [key,value] of Object.entries(old))localStorage.setItem('te.1.'+key,JSON.stringify(value));
+      return {failures,old};
+    }""",old)
+    assert not legacy["failures"],legacy["failures"]
+    page.reload()
+    page.wait_for_selector(".nav")
+    assert "LARA" in page.locator(".profile").inner_text().upper()
+    assert page.evaluate("""()=>JSON.parse(localStorage['te.2.career'])[0]&&
+      TrialEditor.compile(JSON.parse(localStorage['te.2.custom'])[0]).classic&&
+      !TrialEditor.compile(TrialEditor.create().doc).classic""")
+    press(page,"times")
+    page.locator("summary").click()
+    assert "00:08.862" in page.locator(".archive").inner_text()
+    assert "4 Saltos" in page.locator(".archive").inner_text()
+    press(page,"archive:0")
+    page.wait_for_function("document.body.dataset.screen==='replay'")
+    page.wait_for_selector("summary",timeout=30000)
+    assert page.locator("#timer").text_content()=="00:08.862"
+    assert page.evaluate("""old=>Object.keys(old).every(k=>JSON.stringify(JSON.parse(localStorage['te.1.'+k]))===JSON.stringify(old[k]))""",legacy["old"])
+    assert not page.evaluate("localStorage['te.2.times']")
+    # Earn star number three through the real result screen.
+    page.evaluate("localStorage['te.2.times']=JSON.stringify({1:{star:true},2:{star:true}})")
+    page.reload()
+    press(page,"quick")
+    press(page,"mode:single")
+    press(page,"track:0")
+    press(page,"start")
+    ready(page)
+    page.evaluate("""()=>{for(const code of ['KeyW','KeyS','KeyA','KeyD'])document.body.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true}));}""")
+    page.wait_for_timeout(320)
+    assert page.locator("#timer").text_content()=="00:00.000"
+    for key in ["a","d","s"]:
+        page.keyboard.up(key)
+    page.keyboard.down("w")
+    page.wait_for_selector(".badge",timeout=30000)
+    page.keyboard.up("w")
+    r=page.evaluate("JSON.parse(localStorage['te.2.times'])[0]")
+    assert r["physicsVersion"]==r["trackVersion"]==2 and r["trackId"]==0 and r["star"]
+    assert "Werkstattschlüssel freigeschaltet" in page.locator(".dialog").inner_text()
+    press(page,"challenge")
+    ready(page)
+    page.keyboard.press("Escape")
+    press(page,"leave")
+    press(page,"quick")
+    press(page,"home")
+    press(page,"garage")
+    press(page,"gear:0")
+    assert page.evaluate("JSON.parse(localStorage['te.2.settings']).gear")==0
+    page.evaluate("""()=>{let data=JSON.parse(localStorage['te.2.times']);
+        for(let i=3;i<6;i++)data[i]={star:true};localStorage['te.2.times']=JSON.stringify(data)}""")
+    page.reload()
+    press(page,"garage")
+    assert page.locator(".swatch").count()==7
+    page.close()
+    # Storage failure must allow starting and riding.
+    page=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
+    page.add_init_script("""Object.defineProperty(window,'localStorage',{get(){throw new Error("Blocked")}});""")
+    setup(page)
+    press(page,"career")
+    press(page,"start")
+    ready(page)
+    assert page.locator("#contract").is_visible()
+    page.keyboard.down("w")
+    page.wait_for_function("document.getElementById('timer').textContent>'00:00.350'")
+    page.keyboard.up("w")
+    page.close()
+    print("Classic replays, migration, legacy editor, opposed inputs, rewards, direct ghost and blocked storage OK")
+
+
 if __name__=="__main__":
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Site,directory=str(ROOT)))
     Thread(target=server.serve_forever,daemon=True).start()
@@ -237,6 +325,7 @@ if __name__=="__main__":
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch(channel="chrome",args=["--enable-unsafe-swiftshader"])
+            test_tour(browser)
             desktop=browser.new_page()
             test_desktop(desktop)
             test_editor(desktop)

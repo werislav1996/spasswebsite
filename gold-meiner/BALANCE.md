@@ -2,7 +2,7 @@
 
 ## Wie Ted zieht
 
-[levels.js](levels.js) enthält alle 25 von Hand gesetzten Felder. Pro Fund stehen Mittelpunkt, zwei Halbachsen, Wert und die Einzugszeit für 410 Pixel Seil fest. Ein Beispiel ist `mole:603,456:162,81`. Der Maulwurf fährt auf Höhe 456 vom Startpunkt 603 maximal 162 Pixel nach links und rechts. Er legt 81 Pixel pro Sekunde zurück und pausiert an den Enden kurz. Position, Laufrichtung und Pause sind Teil des Spielstands. Beutel brauchen je nach Lauf und Fundort 1,4 bis 3,0 Sekunden pro 410 Pixel. Ihr Inhalt wird erst beim Abliefern ausgewürfelt.
+[levels.js](levels.js) enthält die 25 von Hand gesetzten Kampagnenfelder und fünf zusätzliche Schächte für den Endlosmodus. Pro Fund stehen Mittelpunkt, zwei Halbachsen, Wert und die Einzugszeit für 410 Pixel Seil fest. Ein Beispiel ist `mole:603,456:162,81`. Der Maulwurf fährt auf Höhe 456 vom Startpunkt 603 maximal 162 Pixel nach links und rechts. Er legt 81 Pixel pro Sekunde zurück und pausiert an den Enden kurz. Position, Laufrichtung und Pause sind Teil des Spielstands. Beutel brauchen je nach Lauf und Fundort 1,4 bis 3,0 Sekunden pro 410 Pixel. Ihr Inhalt wird erst beim Abliefern ausgewürfelt.
 
 [engine.js](engine.js) simuliert 120 Schritte pro Sekunde. Die Kralle pendelt um (600, 168) um bis zu 78 Grad nach beiden Seiten. Die volle Periode beträgt klassisch 3,3 Sekunden, entspannt 4, schwer 2,85 und endlos 3,15. Beim Abschuss stoppt die Pendelphase. Nach dem Auslösen fährt die Kralle mit 850 Pixeln pro Sekunde geradlinig aus. Der Radius der Greifspitze beträgt 5 Pixel.
 
@@ -12,18 +12,18 @@
 
 ## So lässt sich die Prüfung wiederholen
 
-Auf dem lokalen Stand vom 17. Dezember 2026 wurden mit Node.js 24.15.0 im Website-Verzeichnis beide Prüfungen ausgeführt.
+Auf dem lokalen Stand vom 18. Dezember 2026 wurden mit Node.js 24.15.0 im Website-Verzeichnis beide Prüfungen ausgeführt.
 
 ```console
 node --test tests/gold-meiner.test.cjs
 node tests/gold-meiner-routes.cjs
 ```
 
-Alle 19 [Logiktests](../tests/gold-meiner.test.cjs) bestanden. Sie prüfen unter anderem eine Kampagne über die regulären Übergänge mit Einkäufen und erneut geladenen Zwischenständen, den genauen Zielbetrag und einen Franken darunter, die zehn Verbesserungen, die letzten Sekunden eines Fangs und den identischen Simulationsverlauf bei 30, 60 und 120 Aufrufen pro Sekunde. Die gesamte Bewegungsfläche jedes Gegenstands bleibt im Feld. Die Rechtecke um die maximalen Bewegungsflächen haben untereinander mindestens acht Pixel Abstand auf mindestens einer Achse.
+Alle 24 [Logiktests](../tests/gold-meiner.test.cjs) bestanden. Sie prüfen unter anderem eine Kampagne über die regulären Übergänge mit Einkäufen und erneut geladenen Zwischenständen, den genauen Zielbetrag und einen Franken darunter, die zehn Verbesserungen, die letzten Sekunden eines Fangs und den identischen Simulationsverlauf bei 30, 60 und 120 Aufrufen pro Sekunde. Die gesamte Bewegungsfläche jedes Gegenstands bleibt im Feld. Die Rechtecke um die maximalen Bewegungsflächen haben untereinander mindestens acht Pixel Abstand auf mindestens einer Achse.
 
 Der [Routenprüfer](../tests/gold-meiner-routes.cjs) tastet nach 150 Millisekunden Reaktionszeit die nächste volle Pendelbewegung in Schritten von 1/60 Sekunde ab. Er probiert jeden Schuss auf einer Kopie des Spielzustands bis zum ersten Treffer aus. Er akzeptiert einen Fund nur bei mindestens drei direkt aufeinanderfolgenden passenden Auslösezeitpunkten. Deren Mitte liefert den Schuss. Die Auswahl bevorzugt hohe Erträge pro Zeit und breitere Trefferfenster. Zurück im tatsächlichen Lauf wartet der Prüfer die ermittelte Zeit, löst regulär aus und simuliert bis zur Rückkehr. Winkel und Bewegung bleiben dem Spiel überlassen.
 
-Der Testsaldo simuliert eine knapp bestandene Vorrunde mit hohen Ausgaben. Vom Ziel der Vorrunde werden 615 CHF abgezogen, auf Schwer 835 CHF, mindestens bleiben 0 CHF. Das übersteigt selbst den Preis von Dynamit plus den drei teuersten Artikeln bei maximalem Aufschlag. Die Prüfläufe verzichten auf sämtliche Einkaufsvorteile, Dynamit, Beutel, Kisten und Personen. Damit braucht keine der Routen einen bestimmten Zufallsgewinn. Bei den ersten Versuchen blockierten insbesondere in Level 9 Kisten und Beutel den Zugang zu Diamanten. Nach der Überarbeitung der Fundorte und Werteverteilung bestanden alle 95 Prüfungen. Die simulierten Routen belegen die Lösbarkeit. Sie sagen nichts darüber aus, wie oft ein Mensch das Zeitfenster trifft oder wie viele Bilder ein Gerät tatsächlich anzeigt.
+Der Testsaldo simuliert eine knapp bestandene Vorrunde mit hohen Ausgaben. Vom Ziel der Vorrunde werden 615 CHF abgezogen, auf Schwer 835 CHF, mindestens bleiben 0 CHF. Das übersteigt selbst den Preis von Dynamit plus den drei teuersten Artikeln bei maximalem Aufschlag. Die Prüfläufe verzichten auf sämtliche Einkaufsvorteile, Dynamit, Beutel, Kisten und Personen. Damit braucht keine der Routen einen bestimmten Zufallsgewinn. Bei den ersten Versuchen blockierten insbesondere in Level 9 Kisten und Beutel den Zugang zu Diamanten. Die drei Kampagnen und die 40 Endlosvarianten bestanden alle 115 Prüfungen. Die simulierten Routen belegen die Lösbarkeit. Sie sagen nichts darüber aus, wie oft ein Mensch das Zeitfenster trifft oder wie viele Bilder ein Gerät tatsächlich anzeigt.
 
 Für jeden einzelnen Schuss können Wartezeit, Winkel, Gegenstand und Anzahl passender Auslösezeitpunkte ausgegeben werden.
 
@@ -65,4 +65,10 @@ Die ersten drei Zahlenspalten nach dem Level gelten für Klassisch. «Bedarf» u
 
 Im ersten Feld genügen bei dieser Route zwei Fänge. Nach 14/60 Sekunden trifft die Kralle bei −6,15° den Riesennugget. Nach seiner Rückkehr folgen 18/60 Sekunden Wartezeit und die Dose bei +27,00°. Diese Route ergibt zusammen 650 CHF.
 
-Im Endlosmodus verwendet jeder Block die fünf Tiefbohrfelder, jeweils in beiden Ausrichtungen und mit zwei Laufrichtungen der beweglichen Objekte. Eine vom Lauf und Block abhängige Reihenfolge durchläuft alle 20 Kombinationen. Die Zielzunahme steigt von 3'350 auf maximal 4'150 CHF je Schicht. Die Prüfung für die Schichten 21–40 umfasst jede Kombination bei höchster Zielzunahme und 615 CHF zusätzlichem Shopabzug. Die langsamste der 20 erfolgreichen Routen dauerte 44,52 Sekunden.
+## Endlosmodus
+
+Für den Vergleich der beiden Generatoren wurden mit Startwert 1 jeweils die ersten 1'000 Schichten ausgewertet. Für jedes Feld sortiert der Test die Paare aus x- und y-Koordinaten, einmal direkt und einmal an x = 600 gespiegelt. Der lexikografisch kleinere Schlüssel zählt. Fundart, Reihenfolge, Laufrichtung und Tempo spielen dabei keine Rolle. Der lokale Ausgangsstand ergab fünf Grundmuster, der neue zehn. Jeder Zehnerabschnitt enthält alle zehn Grundfelder. Mit Spiegelung und Startlaufrichtung sind es 40 Varianten pro Block.
+
+Auf den fünf neuen Feldern kündigen Pfeile die Bewegung der Ladung an. Alle Funde eines Bandes wenden gemeinsam und halten an beiden Enden kurz an. Bei «Gegenverkehr am Buffet» in Schacht 46 bringt der Schuss bei 4/60 Sekunden 600 CHF. Bei 193/60 Sekunden trifft derselbe Winkel ein TNT-Fass und zerstört auch den Diamanten. In «Freie Fahrt dank Zündschnur» kann eine Kettenreaktion einen Felsbrocken aus dem Weg räumen. Ob dabei auch die vorbeifahrenden Steine verloren gehen, hängt vom Zeitpunkt ab.
+
+Die [gespeicherten Eingabefolgen](../tests/gold-meiner-endlos.json) enthalten je Schacht die Nummer, den erwarteten Verdienst und die Wartezeiten vor jedem Schuss in Sechzigstelsekunden ab Rückkehr der Kralle. Die 20 alten Folgen für die Schichten 21–40 stammen vom lokalen Ausgangsstand, die 40 neuen für die Schichten 41–80 vom erweiterten Spiel. Der Test spielt alle 60 ohne erneute Routensuche ab. Die Zielzunahme steigt wie zuvor von 3'350 auf maximal 4'150 CHF. Mit 615 CHF Shopabzug waren jeweils 4'765 CHF nötig. Die neuen Routen benötigten 23,40 bis 44,52 Sekunden.

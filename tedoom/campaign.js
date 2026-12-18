@@ -11,7 +11,7 @@
       chapter:episodes[episode-1],theme:['base','factory','inferno'][episode-1],next,
       places:places.split('|'),rewards:rewards.split(' '),plan:plan.trim().split(/\s+/),...extra}));
   }
-  map('E1M1','HANGAR 01','Premium-Futter hat ein Portal geöffnet. Und Ted aus dem Mittagsschlaf gerissen.',185,.78,'crate','Hangar|Reaktorkern','backpack berserk','',{legacy:0,boss:0});
+  map('E1M1','HANGAR 01','Premium-Futter hat ein Portal geöffnet. Und Ted aus dem Mittagsschlaf gerissen.',185,.78,'crate','Hangar|Reaktorkern','backpack berserk','',{legacy:0,boss:0,lesson:'fan'});
   map('E1M2','DAS MUNITIONSLAGER','Die Inventur stimmt auf die Patrone genau. Bis Ted das erste Fass trifft.',215,.82,'crate','Palettenlager|Hochregal|Verladekran','shotgun backpack blueArmor',`
     ?##h.%#r..##>
     .m.#-##+h%##R
@@ -111,7 +111,7 @@
     #0+..:.:..+H#
     ##.l..3..p.##
     ##$#..@..####
-  `,{boss:0,arena:true});
+  `,{boss:0,arena:true,counter:'pistol'});
   map('E1M9','MARTINS PAUSENRAUM','Ein doppelter Espresso für Martin. Zwei Läufe für Ted. Niemand stempelt aus.',170,.91,'coffee','Kaffeebar|Mittagstisch|Burgerautomat','super mega bfg',`
     ####$.###>###
     #*.*.h.m.A.*#
@@ -124,7 +124,7 @@
     #*.z.3..z..*#
     #.H.-.@.-.8.#
   `,{music:'break',circuit:'KAFFEEKASSE'});
-  map('E2M1','NASSFUTTERWERK','Der Riss verschlingt die Produktion. Starte das Werk, bevor die Dosen Beine bekommen.',215,.76,'press','Lieferhangar|Abfüllreaktor','heavy visor','',{legacy:1,boss:1});
+  map('E2M1','NASSFUTTERWERK','Der Riss verschlingt die Produktion. Starte das Werk, bevor die Dosen Beine bekommen.',215,.76,'press','Lieferhangar|Abfüllreaktor','heavy visor','',{legacy:1,boss:1,lesson:'burst'});
   map('E2M2','DIE ABFÜLLANLAGE','Die Presse läuft im Takt. Schnapp die Doppelflinte und tritt auf die Stoppplatte.',250,.81,'press','Dosenzufuhr|Stampfwerk|Versand','invuln chainsaw backpack',`
     #.u.g###.b.e#
     #i.+.#$.l.*.#
@@ -227,7 +227,7 @@
     #.4...9H9...4.#
     #?##..5.3..####
     ####...@...####
-  `,{boss:1,arena:true});
+  `,{boss:1,arena:true,counter:'overload'});
   map('E2M9','BÜROKRATISCHE HÖLLE','Passierschein A38 ist beidseitig zu miauen. Die Drucker sind anderer Meinung.',240,.83,'printer','Posteingang|Finanzen|Druckerei','mega bfg invuln',`
     #.a.*.e*-g.*.y#
     #-###########-#
@@ -271,7 +271,7 @@
     ..T.~~.3.~~.0*.
     .H*.~~.@.~~.g.$
   `,{outdoor:true,lake:true});
-  map('E3M3','KATHEDRALE DER DOSEN','Im Lavahof riecht es nach Weihrauch und Thunfisch. Wecke den Altar in der Krypta.',260,.7,'statue','Gruft|Lavahof|Seitenschiff','invuln backpack','',{legacy:2,boss:2});
+  map('E3M3','KATHEDRALE DER DOSEN','Im Lavahof riecht es nach Weihrauch und Thunfisch. Wecke den Altar in der Krypta.',260,.7,'statue','Gruft|Lavahof|Seitenschiff','invuln backpack','',{legacy:2,boss:2,lesson:'rush'});
   map('E3M4','DIE KATAKOMBEN','Folge den Stimmen hinter den Urnen. Die Grabplatte löst die Verriegelung.',330,.43,'torch','Urnengang|Beinhaus|Grabsaal','visor mega berserk',`
     #?..j--#a--.#.>
     ###-##s###-w#B#
@@ -349,7 +349,7 @@
     #.0.#..+.+..#.H.#
     #&..9..7.6..5...#
     ###...H.@.0...###
-  `,{boss:2,arena:true,outdoor:true});
+  `,{boss:2,arena:true,outdoor:true,counter:'ram'});
   map('E3M9','DIE GESCHÄFTSLEITUNG','Jeder hier ist Geschäftsführer. Ted verlangt einen Pfotenabdruck als Beweis.',330,.84,'sofa','Vorzimmer|Katzenrat|Thronsessel','invuln mega bfg',`
     #&.o.*.##>##.*.o.?
     #.v..t.##A##.w..q#

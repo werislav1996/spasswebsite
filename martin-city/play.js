@@ -158,6 +158,10 @@ function contextAction(){
      const choose=key=>()=>{MC.Campaign.act(game,key);resume()};
      dialog('invoice','Zwei Rechnungen','Wer bekommt den Beleg?','Eine Zusage gilt für die nächsten Aufträge.',[
        [MC.Campaign.invoice[0],choose('lara')],[MC.Campaign.invoice[1],choose('diana')],['Zurück',resume]])
+   }else if(s.episode.index===4){
+     const choose=key=>()=>{MC.Campaign.act(game,key);events();resume()};
+     dialog('connection','Die verlorene Schicht','Fähre verpasst','An Bord bleiben '+MC.Campaign.passengers(s.episode).join(', ')+'. Beim Neustart wartet die ganze Schicht wieder am Depot.',[
+       ['Nachtbus nehmen · 700 CHF',choose('bus')],['Ab Depot neu starten · Fähre 1050 CHF',choose('retry')],['Zurück',resume]])
    }else{MC.Campaign.act(game);events()}
    return
  }

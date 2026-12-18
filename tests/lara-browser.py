@@ -127,7 +127,7 @@ def desktop(page):
           if(g.mode!=='report'||g.s.locks.some(a=>a.called&&!a.through))throw Error('chapter end or cat hatch');
           return result
         }""",chapter)
-        assert result["areas"]==6 and result["finds"]==5 and result["solved"]==3, result
+        assert result["areas"]==(8 if chapter==4 else 6) and result["finds"]==5 and result["solved"]==3, result
         print(result,flush=True)
     assert ev("g.profile.collection.length===70 && g.profile.unlocked===14")
     click(page,"villa")
@@ -135,6 +135,26 @@ def desktop(page):
     assert len(result[0])==12 and result[1]>0
     assert ev("JSON.parse(localStorage.getItem('lara.dose.v1.profile')).best>0")
     print("Villa, timed course and collection OK",flush=True)
+    ev("""()=>{
+      g.begin(4);
+      const {go,run,hit}=routes.driver(g);
+      go(0,10,{crouch:true});go(5,10,{crouch:true});go(5,12,{crouch:true});run(70,{crouch:true});
+      hit('flood',{crouch:true});run(330);
+      go(5,14.6);go(0,14.6);go(0,15.43);hit('climb');run(203,{y:1});
+      go(0,17.2);go(-18,17.2);go(-18,25,{crouch:true});run(105,{crouch:true});
+      go(-18,29.7,{crouch:true});
+      if(!g.s.p.dive||g.s.p.air>=100)throw Error('no dive in overflow');
+      const air=g.s.p.air;
+      runtime.draw(.016);g.save(3);g.home();runtime.action(g,'load3');
+      if(!g.s.p.dive||g.s.p.air!==air||!g.s.locks[0].done)throw Error('canal save');
+      const d=routes.driver(g);
+      d.hit('cog',{crouch:true});d.go(-18,32.45);d.hit('climb');
+      for(let n=0;n<240&&(g.s.p.climb||g.s.p.pull);n++)d.run(1,{y:1});
+      d.go(-18,36.5);d.go(-11,36.5);
+      if(!g.s.locks[1].cog||g.s.p.y!==0)throw Error('canal return');
+      runtime.draw(.016);
+    }""")
+    print("Chapter 4 underwater slot, cog and west return OK",flush=True)
     # Save in the middle of pushing, then load through the menu and finish the lock.
     ev("""()=>{
       g.begin(1);const {go,hit,run}=routes.driver(g);

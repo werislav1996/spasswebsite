@@ -54,6 +54,11 @@
         }
     }
   }
+  function onRoute(point, a, b) {
+    const x = b.x - a.x, y = b.y - a.y;
+    const t = clamp(((point.x-a.x)*x + (point.y-a.y)*y) / (x*x+y*y), 0, 1);
+    return hypot(point.x-a.x-t*x, point.y-a.y-t*y) < 108;
+  }
   function makeProps(g) {
     const rng = random(310 + g.arena * 317 + (g.m?.id || 0)),
       a = g.arena;
@@ -63,6 +68,9 @@
         r = [30, 24, 35, 36, 37, 31, 29, 32][a] + rng() * 9;
       if (
         hypot(x, y) < 260 ||
+        g.routes?.some(({gate, exit}) =>
+          onRoute({x,y}, g.p, g.targets[0]) ||
+          onRoute({x,y}, g.targets[0], gate) || onRoute({x,y}, gate, exit)) ||
         g.props.some((o) => dist(o, { x, y }) < 165) ||
         [...g.targets, ...g.enemies].some((o) => dist(o, { x, y }) < 125)
       )
@@ -275,6 +283,49 @@
             });
         if (t !== 'protect') this.targets.push({ ...vec(this.p, a + PI, 820), type: 'Ausgang' });
       }
+      if (t === 'escape' || t === 'escort') {
+        const side = m.arena % 2 ? -1 : 1, cross = a + PI / 2;
+        const at = (forward, across) => vec(vec(this.p, a, forward), cross, across);
+        const reach = 510 + 30 * (m.id % 5);
+        this.routes = [
+          { gate: { ...at(125, side * reach), type: 'Umweg' },
+            exit: { ...at(-760, side * 250), type: 'Notausgang' } },
+          { gate: { ...at(145, -side * 335), type: 'Abkürzung · Wache' },
+            exit: { ...at(-645, -side * 170), type: 'Servicetor' } },
+        ];
+        Object.assign(this.targets[1], at(-445, 0));
+        Object.assign(this.targets[2], at(-820, 0));
+      }
+    }
+    // At the first checkpoint the direct corridor closes. Both side gates
+    // remain live until Ted (and Diana, if present) reach the same one.
+    passGate() {
+      this.targets.shift();
+      this.emit('pickup', this.p);
+      if (this.targets.length === 2) {
+        const a = this.m.id * 1.618;
+        for (let j = -2; j <= 2; j++) {
+          const at = vec(vec({x:0,y:0}, a, 135), a + PI/2, j*62);
+          this.props.push({ ...at, r:35, kind:this.arena, hp:Infinity, max:86,
+            fixed:true, shutter:true, spin:a });
+        }
+        Object.assign(this.targets[0], this.routes[0].gate);
+        this.shortcut = this.routes[1].gate;
+        this.summon({ ...this.shortcut, r:36 }, this.m.focus, 3);
+        this.say('Lara · Tor zu! Umweg oder durch die Wache?', true);
+      } else if (this.targets.length === 1) {
+        Object.assign(this.targets[0], this.routes[this.usedShortcut ? 1 : 0].exit);
+        this.shortcut = null;
+        this.say('Lara · ' + this.targets[0].type + ' ist offen!', true);
+      }
+    }
+    atGate(ally) {
+      const reached = gate => dist(this.p,gate) < (ally ? 83 : 60) && (!ally || dist(ally,gate) < 110);
+      if (this.shortcut && reached(this.shortcut)) {
+        this.usedShortcut = true;
+        return true;
+      }
+      return reached(this.targets[0]);
     }
     message(s, sec = 2) {
       this.notice = s;
@@ -415,9 +466,8 @@
           this.end(false, 'Die Schleuse ist zu.');
           return;
         }
-        if (dist(p, this.targets[0]) < 60) {
-          this.targets.shift();
-          this.emit('pickup', p);
+        if (this.atGate()) {
+          this.passGate();
           if (!this.targets.length) this.end(true, 'Gerade noch entkommen.');
         }
         return;
@@ -435,13 +485,11 @@
         }
         if (t !== 'protect' && (t === 'escort' || this.progress)) {
           if (dist(p, o) > 52) this.move(o, angle(o, p), min(255, 100 + dist(p, o) * 0.8) * dt, true);
-          if (dist(o, this.targets[0]) < 110 && dist(p, this.targets[0]) < 83) {
+          if (this.atGate(o)) {
             if (this.targets.length === 1) this.end(true, o.type + ' ist in Sicherheit.');
             else {
-              this.targets.shift();
-              this.emit('pickup', p);
+              this.passGate();
               this.summon(o, this.m.focus, 4);
-              this.say('Diana · Weiter zum nächsten Punkt!', true);
             }
           }
         }

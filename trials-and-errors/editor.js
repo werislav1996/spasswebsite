@@ -15,12 +15,23 @@ window.TrialEditor = (() => {
     i: 'Eis',
     b: 'Förderband',
   };
+  const extra = {
+    n: 'Autodach',
+    m: 'Magnetlast',
+    q: 'Hängebrücke',
+    u: 'Lastwippe',
+    z: 'Gegenband',
+    j: 'Matte',
+    a: 'Tram',
+    d: 'Schiff',
+    r: 'Fels',
+  };
   const snap = (n) => Math.round(n * 4) / 4;
   function create(data) {
     const doc = data
       ? clone(data)
       : {
-          version: 1,
+          version: 2,
           name: 'Meine Strecke',
           world: 0,
           parts: [
@@ -38,7 +49,7 @@ window.TrialEditor = (() => {
     const number = (v) => Number.isFinite(v) && Math.abs(v) <= 2000;
     if (
       !d ||
-      d.version !== 1 ||
+      ![1, 2].includes(d.version) ||
       typeof d.name !== 'string' ||
       !d.name.trim() ||
       d.name.length > 48 ||
@@ -60,7 +71,7 @@ window.TrialEditor = (() => {
       if (
         !o ||
         typeof o.type !== 'string' ||
-        !Object.hasOwn(kinds, o.type) ||
+        !(Object.hasOwn(kinds, o.type) || (d.version === 2 && Object.hasOwn(extra, o.type))) ||
         ![o.x, o.X, o.y, o.Y, o.rate ?? 1, o.amp ?? 1].every(number) ||
         o.X - o.x < 0.49 ||
         o.X - o.x > 100 ||
@@ -80,7 +91,7 @@ window.TrialEditor = (() => {
         (p) =>
           x >= p.x + (goal ? 0 : 0.76) &&
           x <= p.X - (goal ? 0 : 0.76) &&
-          !['p', 'h', 'v', 'o'].includes(p.type) &&
+          !TrialPhysics.mobile.includes(p.type) &&
           Math.abs(p.Y - p.y) < 0.01
       );
       if (!part) throw Error('Bei ' + x + ' m fehlt eine feste, waagrechte Fläche für die Markierung.');
@@ -89,11 +100,13 @@ window.TrialEditor = (() => {
     return {
       name: d.name,
       id: 'custom',
+      version: d.version,
+      classic: d.version === 1,
       world: d.world,
       level: 0,
       cps: [d.start, ...new Set(d.cps)].sort((a, b) => a - b).map((x) => marker(x)),
       end: marker(d.end, true),
-      parts: clone(d.parts),
+      parts: clone(d.parts).map((part, idx) => ({ ...part, idx })),
       loops: [],
     };
   }
@@ -161,13 +174,19 @@ window.TrialEditor = (() => {
         ctx.translate(X(p.x), Y(p.y));
         ctx.rotate(-Math.atan2(p.Y - p.y, p.X - p.x));
         ctx.fillStyle =
-          { t: '#38404e', k: '#ad6d2a', w: '#b77c4f', p: '#bf4c2b', v: '#8454ad', h: '#168491', i: '#88ddff' }[
-            p.type
-          ] || '#576779';
+          {
+            t: '#38404e',
+            k: '#ad6d2a',
+            w: '#b77c4f',
+            p: '#bf4c2b',
+            v: '#8454ad',
+            h: '#168491',
+            i: '#88ddff',
+          }[p.type] || '#576779';
         ctx.fillRect(0, 0, len, Math.max(17, scale * 0.64));
         ctx.fillStyle = state.selected === i ? '#ff6a15' : '#e2e7e9';
         ctx.fillRect(0, -2, len, 4);
-        if (len > 32) ctx.fillText(kinds[p.type], 4, 15, len - 7);
+        if (len > 32) ctx.fillText(kinds[p.type] || extra[p.type], 4, 15, len - 7);
         if (i === state.selected) {
           ctx.fillRect(-5, -5, 10, 10);
           ctx.fillRect(len - 5, -5, 10, 10);
@@ -221,7 +240,14 @@ window.TrialEditor = (() => {
         ed('test', '▶ Testen', true) +
         '</div>' +
         '<div class="editorbar">' +
-        Object.entries({ move: 'Bewegen', ...kinds, start: 'Start', end: 'Ziel', cp: 'Checkpoint' })
+        Object.entries({
+          move: 'Bewegen',
+          ...kinds,
+          ...(d.version === 2 ? extra : {}),
+          start: 'Start',
+          end: 'Ziel',
+          cp: 'Checkpoint',
+        })
           .map(([id, label]) => ed('tool-' + id, label, k === id))
           .join('') +
         '</div>' +
@@ -233,7 +259,7 @@ window.TrialEditor = (() => {
         ed('fit', 'Übersicht') +
         (o
           ? '<b>' +
-            kinds[o.type] +
+            (kinds[o.type] || extra[o.type]) +
             '</b>' +
             field('x', 'X', o.x, -1900, 1900) +
             field('y', 'Y', o.y, -100, 100) +

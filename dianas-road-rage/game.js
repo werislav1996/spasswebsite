@@ -28,7 +28,7 @@ const tracks = [
   ],
   [
     'Gotthard · Vollgas',
-    'Ted wartet vor dem Tunnel. Gib ihm einen Daumen hoch und folge seinen Zoomies über den Pass!',
+    'Ted wartet an der Verzweigung. Links über den Pass oder rechts durch den Tunnel? Die Pfote zeigt nach oben!',
     'ted',
     2600,
     '#1655ad',
@@ -178,7 +178,16 @@ function migrate(v1) {
 try {
   const current = localStorage.getItem(saveKey);
   const old = localStorage.getItem('diana.rage.v1');
-  if (current) Object.assign(save, JSON.parse(current));
+  if (current) {
+    Object.assign(save, JSON.parse(current));
+    // Unversioned v2 ghosts use the original sinusoidal tour. Keep their
+    // records and inputs intact, separate from the faster/slower new routes.
+    if (!save.roadVersion && (Object.keys(save.records).length || Object.keys(save.ghost).length)) {
+      save.classicTour = { records:save.records, ghost:save.ghost };
+      save.records = {};
+      save.ghost = {};
+    }
+  }
   else if (old) {
     Object.assign(save, migrate(JSON.parse(old)));
     persist();
@@ -186,6 +195,7 @@ try {
 } catch {
   volatile = true;
 }
+save.roadVersion = 2;
 function persist() {
   try {
     localStorage.setItem(saveKey, JSON.stringify(save));
@@ -408,6 +418,7 @@ function brief(mode, index) {
       ' km/h' +
       (assistedModes.includes(mode) ? ' · ' + levels[save.difficulty] : '') +
       '</p>' +
+      (index === 2 ? '<p>Bei 680 m wählst du mit der Fahrspur. Links warten Passkurven und zwei Turbofelder, rechts der ebene Tunnel mit Baustelle. Bei 1740 m treffen sich beide Wege.</p>' : '') +
       (friendly
         ? '<p class="pink">👍 Ted fährt mit! Beide Hände zeigen nur Daumen hoch. Applaus füllt den Turbo.</p>'
         : '') +
@@ -635,6 +646,13 @@ function stats() {
             '</span></div>',
         )
         .join('') +
+      (save.classicTour ? '<h2>Klassik · alte Zeitrennen</h2>' +
+        tracks.map(([name],i) => {
+          const best=save.classicTour.records[i], ghost=save.classicTour.ghost[i];
+          if (!best && !ghost?.length) return '';
+          const title=name+' · '+(best ? displayTime(best) : 'Geist');
+          return ghost?.length ? button(title+' · antreten', "start('time',"+i+",1)") : '<p>'+title+'</p>';
+        }).join('') : '') +
       (save.legacyRecords && Object.keys(save.legacyRecords).length
         ? '<h2>Archiv · Alte Strecken</h2>' +
           Object.entries(save.legacyRecords)
@@ -790,13 +808,16 @@ function updateRaceEnvironment(dt) {
     }
   }
   g.daylight = clamp(district.light + 0.12 * Math.sin(Math.PI * 2 * portion) - 0.26 * portion, 0.05, 1);
+  const course = raceRoad.courses[g.i], modern = raceRoad.modern(g);
+  const metre = (items,n) => items[n % items.length][0] + Math.floor(n/items.length)*course.len;
   if (g.z >= g.nextEvent && g.len - g.z > 200) {
-    const obstacleZ = g.nextEvent + 180;
-    g.nextEvent += 820;
-
-    const side = g.eventIndex++ % 2 === 0 ? 1 : -1;
-    const prop = roadShow.stage(side, obstacleZ);
-    if (prop && prop !== 'cones') {
+    const obstacleZ = g.nextEvent + 180, index=g.eventIndex++;
+    const [,authoredSide,kind,branch] = course.events[index % course.events.length];
+    g.nextEvent = modern ? metre(course.events,g.eventIndex)-180 : g.nextEvent+820;
+    const side = modern ? authoredSide : index % 2 === 0 ? 1 : -1;
+    const prop = modern && branch && raceRoad.side(g.x)!==branch ? null :
+      roadShow.stage(side, obstacleZ, modern ? kind : null, modern ? branch : null);
+    if (prop && prop !== 'cones' && !(modern && branch)) {
       const distance = Math.max(140, g.speed * 2.8);
       const speed = g.i === 4 ? 2 : 10;
       // Only non-construction events have a companion vehicle.
@@ -823,13 +844,18 @@ function updateRaceEnvironment(dt) {
   }
   while (g.nextMarker < g.z + 270 && g.nextMarker < g.len - 48) {
     const n = g.markerIndex++;
-    const kind = ['jump', 'shortcut', 'repair', 'jump', 'repair', 'shortcut'][n % 6];
-    const x = lane((n * 3 + g.i + 1) % 4);
-    g.markers.push({ x, z: g.nextMarker, kind });
-    g.nextMarker += 254;
+    const [,slot,kind,branch] = course.pads[n % course.pads.length];
+    if (modern) {
+      g.markers.push({ x:lane(slot), z:g.nextMarker, kind, branch });
+      g.nextMarker = metre(course.pads,g.markerIndex);
+    } else {
+      const classicKind = ['jump','shortcut','repair','jump','repair','shortcut'][n % 6];
+      g.markers.push({ x:lane((n*3+g.i+1)%4), z:g.nextMarker, kind:classicKind });
+      g.nextMarker += 254;
+    }
   }
   for (const m of g.markers) {
-    if (m.used || m.z < g.z - 4 || m.z > g.z + 3 || Math.abs(g.x - m.x) > 0.51 || g.crash) continue;
+    if (!raceRoad.shared(g,m) || m.used || m.z < g.z - 4 || m.z > g.z + 3 || Math.abs(g.x - m.x) > 0.51 || g.crash) continue;
     m.used = true;
     if (m.kind === 'jump') {
       g.airtime = 1.15;
@@ -960,10 +986,10 @@ function replayStep(dt) {
   hud();
 }
 
-const lane = (n) => n - 1.5,
-  bend = (z, i) => Math.sin(z / 105 + i * 2) * 0.7 + Math.sin(z / 54 + i) * 0.32;
-const tunnel = () => g && [2, 5, 7].includes(g.i) && g.z % 1000 > 650 && g.z % 1000 < 840;
-function start(mode, i) {
+const lane = (n) => n - 1.5;
+const bend = (z, i, x=g?.x) => raceRoad.sample(g || {i,x:0,roadVersion:2,mode:'endless'},z,x).bend;
+const tunnel = () => g && raceRoad.tube(g);
+function start(mode, i, roadVersion=2) {
   clearTouchControls();
   roadAudio?.stop();
   state = 'play';
@@ -973,7 +999,7 @@ function start(mode, i) {
   $('home').hidden = $('modal').hidden = true;
   $('race').hidden = false;
   g = {
-    mode,
+    mode, roadVersion,
     difficulty: assistedModes.includes(mode) ? save.difficulty : 2,
     i,
     z: 0,
@@ -1003,7 +1029,7 @@ function start(mode, i) {
     note: '',
     until: 0,
     trail: [],
-    ghost: mode === 'time' ? save.ghost[i] : null,
+    ghost: mode === 'time' ? (roadVersion===1 ? save.classicTour : save).ghost[i] : null,
     help: 0,
     tips: {},
     passes: 0,
@@ -1020,7 +1046,7 @@ function start(mode, i) {
     daylight: districts[i].light,
     event: '',
     eventIndex: 0,
-    nextEvent: 290,
+    nextEvent: roadVersion===1 ? 290 : raceRoad.courses[i].events[0][0]-180,
     quips: {},
     snacks: 0,
     stunts: 0,
@@ -1029,7 +1055,7 @@ function start(mode, i) {
     weatherIndex: 0,
     features: [],
     markers: [],
-    nextMarker: 180,
+    nextMarker: roadVersion===1 ? 180 : raceRoad.courses[i].pads[0][0],
     markerIndex: 0,
     jump: 0,
     airtime: 0,
@@ -1069,7 +1095,7 @@ function start(mode, i) {
   $('race').dataset.mode = mode;
   $('race').dataset.friendly = String(g.friendly);
   labelHands($('touch'), g.friendly);
-  $('stage').textContent = tracks[i][0];
+  $('stage').textContent = (roadVersion===1 ? 'Klassik · ' : '')+tracks[i][0];
   $('note').textContent = '';
   hud();
   tone(290, 0.12, 0.3);
@@ -1096,7 +1122,7 @@ function pauseMenu() {
   dialog(
     'Boxenstopp',
     button('Weiterfahren', 'resume()', 'primary') +
-      button('Neu starten', g.mode === 'duel' ? 'window.restartDuel()' : 'start(g.mode,g.i)') +
+      button('Neu starten', g.mode === 'duel' ? 'window.restartDuel()' : 'start(g.mode,g.i,g.roadVersion)') +
       radioButton() +
       button('Optionen', 'options()') +
       button('Hauptmenü', 'home()'),
@@ -1120,8 +1146,9 @@ function finish() {
     return (a.finish ?? Infinity) - (b.finish ?? Infinity);
   });
   if (mode === 'chase' && g.caught) order.sort((a, b) => Number(a.id === 'diana') - Number(b.id === 'diana'));
+  const board = g.roadVersion===1 ? save.classicTour : save;
   const won = g.npc.length > 0 && order[0].id === 'diana',
-    best = mode === 'time' && (!save.records[i] || save.records[i] > t);
+    best = mode === 'time' && (!board.records[i] || board.records[i] > t);
   state = 'result';
   save.played++;
   save.distance += z;
@@ -1134,8 +1161,8 @@ function finish() {
   save.coins += prize;
   if (mode === 'endless') save.longest = Math.max(save.longest, Math.floor(z));
   if (best) {
-    save.records[i] = t;
-    save.ghost[i] = g.trail;
+    board.records[i] = t;
+    board.ghost[i] = g.trail;
   }
   if (won && mode === 'career') {
     save.medals |= 1 << i;
@@ -1181,7 +1208,7 @@ function finish() {
       displayTime(t) +
       ' · ' +
       Math.floor(z) +
-      ' m<br>' +
+      ' m' + (g.route ? ' · '+g.route : '') + '<br>' +
       g.passes +
       (g.passes === 1 ? ' knappes Manöver' : ' knappe Manöver') +
       '<br><strong class="pink">+' +
@@ -1213,7 +1240,7 @@ function finish() {
         : won && mode === 'career'
           ? button('Nächste Etappe', "brief('career',g.i+1)", 'primary')
           : '') +
-      button('Noch einmal', 'start(g.mode,g.i)') +
+      button('Noch einmal', 'start(g.mode,g.i,g.roadVersion)') +
       button('Garage', 'home();garage()') +
       button('Hauptmenü', 'home()'),
     null,
@@ -1241,7 +1268,7 @@ function reactToHand(both) {
   let targets = 0;
   for (const a of [...g.npc, ...g.traffic]) {
     const d = a.z - g.z;
-    if (d < -7 || d > 38 || (!both && (a.x < g.x ? -1 : 1) !== g.side)) continue;
+    if (!raceRoad.shared(g,a) || d < -7 || d > 38 || (!both && (a.x < g.x ? -1 : 1) !== g.side)) continue;
     if (!a.id && [6, 7, 9, 14].includes(a.kind)) continue;
     if (a.lastGesture && g.t - a.lastGesture < 2) continue;
     a.lastGesture = g.t;
@@ -1379,7 +1406,7 @@ function action(k) {
     g.tips.horn = true;
     honk();
     for (const a of g.traffic)
-      if (!pickups.includes(a.kind) && a.z > g.z && a.z < g.z + 50) {
+      if (raceRoad.shared(g,a) && !pickups.includes(a.kind) && a.z > g.z && a.z < g.z + 50) {
         roadTraffic.request(g, a, a.x >= g.x ? 1 : -1);
         a.signal = 1;
         a.reaction = a.kind === 9 ? 'MUUUH!' : roadShow.pick('horn');
@@ -1416,7 +1443,7 @@ function impactLabel(r) {
   return { scrape: 'STREIFER', rear: 'AUFFAHRUNFALL', spin: 'DREHER' }[r.crashType] + side;
 }
 function hit(a) {
-  if (g.replay || a.contact || g.hit || g.boost || g.friendTime || g.jump > 0.55 || pickups.includes(a.kind)) return;
+  if (!raceRoad.shared(g,a) || g.replay || a.contact || g.hit || g.boost || g.friendTime || g.jump > 0.55 || pickups.includes(a.kind)) return;
   const dx = a.x - g.x, dz = a.z - g.z;
   const overlap = 1 - Math.abs(dx) / contactWidth(a);
   const relative = g.speed - a.speed, lateral = (g.vx || 0) - (a.vx || 0);
@@ -1460,7 +1487,7 @@ function hit(a) {
   // react directly; normal following distances propagate the brake wave.
   let followers = 0;
   for (const b of [...g.traffic, ...g.npc]) {
-    if (pickups.includes(b.kind) || Math.abs(b.z - g.z) > 16) continue;
+    if (!raceRoad.shared(g,b) || pickups.includes(b.kind) || Math.abs(b.z - g.z) > 16) continue;
     b.contact = true;
     if (b === a || b.z > a.z || Math.abs(b.x - a.x) > 0.85 || followers >= 2) continue;
     b.brakeTime = Math.max(b.brakeTime || 0, 0.88);
@@ -1568,21 +1595,28 @@ function updateRival(a, dt) {
     a.turn * 0.3;
   const bonus = a.skill ? { martin: 7, ted: 11, lara: 8 }[a.id] : 0;
   const burst = bonus * (pro ? 1 : relaxed ? 0.5 : 0.76);
-  const target =
+  let target =
     g.mode === 'chase'
       ? ([0.72, 0.8, 0.86][g.difficulty] * maxSpeed()) / 3.6 + burst + clamp((g.z - a.z - 45) * 0.064, -2, 12)
       : pace + burst + clamp((g.z - a.z) * 0.018, -3, 5);
   let destination = Math.sin(a.z / (a.id === 'ted' ? 49 : 115) + a.turn * 2) * 1.37;
+  if (raceRoad.modern(g)) {
+    const road = raceRoad.sample(g,a.z+25,a.x);
+    destination = destination*.64-road.bend*.73;
+    target *= 1-road.grade*.87-Math.abs(road.bend)*.025;
+  }
   if (a.id === 'lara') {
-    destination = -bend(a.z + 45, g.i) * 1.23;
+    destination = -bend(a.z + 45, g.i, a.x) * 1.23;
     if (a.skill) destination = g.x > 0 ? -1.35 : 1.35;
   }
   if (a.id === 'martin' && a.skill) destination = 1.5;
   a.brakeTime = Math.max(0, (a.brakeTime || 0) - dt);
   let blocked = false;
   if (g.mode === 'chase') {
+    const oldX=a.x;
     a.vx = a.brakeTime ? 0 : (g.x - a.x) * 1.65;
     a.x += a.vx * dt;
+    if (raceRoad.forkAt(g,a.z)) a.x=raceRoad.side(oldX)*Math.max(.22,a.x*raceRoad.side(oldX));
   } else blocked = roadTraffic.rival(g, a, destination, dt);
   a.brake = blocked || a.brakeTime > 0 || a.daze > 0;
   a.brakeAge = a.brake ? (a.brakeAge || 0) + dt : 0;
@@ -1628,6 +1662,8 @@ function simulate(dt) {
   for (const p of ['hit', 'boost', 'hand', 'wheel', 'horn', 'cool', 'crash']) g[p] = Math.max(0, g[p] - dt);
   if (g.lives) updateRaceEnvironment(dt);
   const oldX = g.x;
+  const road = raceRoad.sample(g,g.z);
+  const splitBefore = raceRoad.forkAt(g,g.z);
   const slide = g.crash ? g.crash / g.crashDuration : 0;
   const control = 1 - slide * (g.crashType === 'spin' ? 0.95 : 0.35);
   const steer = Number(held('ArrowRight') || held('KeyD')) - Number(held('ArrowLeft') || held('KeyA'));
@@ -1642,22 +1678,27 @@ function simulate(dt) {
       dt *
         (slide * g.crashDir * (g.crashType === 'spin' ? 0.86 : 0.46) +
           g.lean * control * (4.1 + save.grades[1] * 0.23) * bikes[save.bike][3] * (g.wheel > 1 ? 0.64 : 1) -
-          bend(g.z, g.i) * g.speed * 0.014),
+          road.bend * g.speed * 0.014),
     -2.08,
     2.08,
   );
+  // A continuous median prevents crossing once the two roads have separated.
+  if (splitBefore) {
+    const side = raceRoad.side(oldX);
+    g.x = side*Math.max(.18,side*g.x);
+  }
   g.vx = (g.x - oldX) / dt;
   const braking = held('ArrowDown') || held('KeyS'), off = Math.abs(g.x) > 1.91;
   g.braking = braking;
   const oldSpeed = g.speed;
   // Until the player takes the handlebars, ease off in sharp bends. This
   // keeps the automatic throttle from winning unattended races.
-  const assist = g.difficulty < 2 && !g.help && Math.abs(bend(g.z, g.i)) > 0.52;
+  const assist = g.difficulty < 2 && !g.help && Math.abs(road.bend) > 0.52;
   const vmax =
     (maxSpeed() / 3.6) *
     (g.boost ? 1.42 : g.friendTime ? 1.31 : g.shortcut ? 1.24 : g.near ? 1.1 : 1) *
     (assist ? 0.52 : off ? 0.65 : 1) *
-    (1 - g.damage * 0.012);
+    (1 - g.damage * 0.012) * (1-road.grade*.87);
   g.speed = clamp(
     g.speed +
       dt *
@@ -1675,6 +1716,11 @@ function simulate(dt) {
   }
   g.acceleration = mix(g.acceleration, (g.speed - oldSpeed) / dt, Math.min(1, dt * 12));
   g.z += g.speed * dt;
+  if (!splitBefore && raceRoad.forkAt(g,g.z)) {
+    g.route = g.x<0 ? 'Pass' : 'Tunnel';
+    g.x = raceRoad.side(g.x)*Math.max(.18,Math.abs(g.x));
+    roadShow.say(g.x<0?'Ted, halt die Ohren fest!':'Licht an. Wer hat hier miaut?',g.driver||'diana',2);
+  }
   const engineLoad = (g.speed * 3.6) / maxSpeed();
   g.gear = clamp(Math.floor(engineLoad * 5.8) + 1, 1, 6);
   g.rpm = clamp(0.18 + 0.79 * (engineLoad * 5.8 - g.gear + 1), 0.18, 1);
@@ -1695,6 +1741,7 @@ function simulate(dt) {
   }
   g.near = 0;
   for (const a of [...g.traffic, ...g.npc]) {
+    if (!raceRoad.shared(g,a)) continue;
     const d = a.z - g.z,
       dx = Math.abs(a.x - g.x);
 
@@ -1757,7 +1804,7 @@ function simulate(dt) {
     if (g.z >= g.len) g.finished = g.t;
     return;
   }
-  if (g.mode === 'chase' && g.npc[0].z >= g.z - 1.65) g.caught = true;
+  if (g.mode === 'chase' && raceRoad.shared(g,g.npc[0]) && g.npc[0].z >= g.z - 1.65) g.caught = true;
   if (g.caught || g.z >= g.len) finish();
   else recordFrame(false);
 }
@@ -1785,7 +1832,8 @@ function hud() {
         ? 'ZEITRENNEN'
         : 'Platz ' + rank + '/' + (1 + g.npc.length);
   if (g.mode === 'chase') $('position').textContent = '+' + Math.max(0, Math.round(g.z - g.npc[0].z)) + ' m';
-  if ($('weather')) $('weather').textContent = weatherNames[g.weather];
+  if ($('weather')) $('weather').textContent = tunnel() ? 'Im Tunnel' :
+    (raceRoad.forkAt(g,g.z) && g.route ? g.route+' · ' : '') + weatherNames[g.weather];
   if ($('damage'))
     $('damage').textContent = g.damage
       ? 'Schaden ' + '▰'.repeat(g.damage) + '▱'.repeat(3 - g.damage)

@@ -163,8 +163,71 @@ async function checkCinematic(g) {
   return { deck: seen.size, legacy: 6 };
 }
 
-async function campaignCheckpoints(g) {
-  const { slotKey, active, chapters } = await import('/operation-overlord/campaign.js');
+// The full walks below cover collisions and progression. Here isolate the choice,
+// including a stale interaction kept across a change of plan or checkpoint restore.
+async function routeChoices(g) {
+  const { active, pt, read, dist } = await import('/operation-overlord/campaign.js');
+  const { journal } = await import('/operation-overlord/dossier.js');
+  const check = (ok, reason) => { if (!ok) throw Error(reason); };
+  g.frozen = true;
+  for (const [ch, step] of [[2, 1], [3, 4], [10, 1]]) for (const other of [false, true]) {
+    g.start(ch, 0);
+    if (g.s.movie) g.input.action('Enter');
+    let s = g.s;
+    s.step = step;
+    const q = active(s), id = q.choice.id, startBelt = s.guns.nest.reserve;
+    if (q.clear && !other)
+      for (const a of s.actors) if (a.side === 'axis' && dist(q, a) < q.clear) a.hp = 0;
+    s.p.hp = 52;
+    s.p.gear[0].reserve = 0;
+    s.p.grenades = 1;
+    const original = journal(s);
+    g.input.action('KeyQ');
+    const alt = g.mission.target();
+    check(alt === q.choice.other && dist(q, alt) > 6, 'same route ' + id);
+    Object.assign(s.p, pt(alt.x, alt.z));
+    const stale = g.mission.nearby();
+    check(stale?.text === alt.action, 'missing route ' + id);
+    g.input.action('KeyQ');
+    stale.run();
+    check(active(s) === q && !s.choices && s.p.hp === 52 && !s.flags.dark, 'switch rewarded ' + id);
+    if (other) g.input.action('KeyQ');
+    const goal = g.mission.target();
+    Object.assign(s.p, pt(goal.x, goal.z));
+    const beforeRestore = g.mission.nearby();
+    g.mission.save();
+    g.restore(read());
+    s = g.s;
+    beforeRestore.run();
+    check(active(s) === q && g.mission.target() === goal && !s.choices, 'bad restored selection ' + id);
+    const action = g.mission.nearby();
+    g.input.action('KeyE');
+    const completed = JSON.stringify(s);
+    action.run();
+    check(JSON.stringify(s) === completed && s.step === step + 1 && !s.detour, 'double reward ' + id);
+    check(read().choices[id] === (other ? 'other' : 'main') && original !== journal(s), 'missing record ' + id);
+    if (id === 'supply') {
+      check(s.p.gear[0].reserve === (other ? 0 : 64) && s.p.grenades === (other ? 1 : 3), 'ammo');
+      check(s.p.hp === (other ? 100 : 78), 'first aid');
+      s.p.hp = 26;
+      g.mission.tick(.02);
+      check(s.p.hp === (other ? 61 : 26), 'bandage');
+      s.p.hp = 26;
+      g.mission.tick(.02);
+      check(s.p.hp === 26, 'bandage reused');
+    } else if (id === 'radio') {
+      check(s.guns.nest.reserve === startBelt + (other ? 0 : 100), 'belt');
+      if (other) check(s.actors.some(a => a.side === 'axis' && a.alert && a.hp), 'unsecured radio');
+    } else {
+      check(s.flags.dark && !!s.flags.alarm === other, 'searchlight');
+      if (other) check(s.actors.some(a => a.group === 'patrol' && a.alert), 'patrol');
+    }
+  }
+  return '6 outcomes, route changes, stale interactions, saves and rewards passed';
+}
+
+async function campaignCheckpoints(g, detours = false) {
+  const { slotKey, active, chapters, order } = await import('/operation-overlord/campaign.js');
   const snapshots = [],
     put = Storage.prototype.setItem;
   // Record the bytes actually persisted, including saves made inside a tick.
@@ -177,7 +240,11 @@ async function campaignCheckpoints(g) {
     g.frozen = true;
     g.start(0, 0);
     const log = [];
-    const stats = await driveCampaign(g, (row) => log.push(row));
+    const stats = await driveCampaign(g, (row) => log.push(row), detours);
+    if (g.s.journal.join() !== order.join() || [...new Set([0, ...log.map(row => row[0])])].join() !== order.join())
+      throw Error('wrong chapter order ' + g.s.journal);
+    for (const id of ['supply', 'radio', 'light'])
+      if (g.s.choices[id] !== (detours ? 'other' : 'main')) throw Error('wrong choice ' + id);
     route = {
       stats,
       time: g.s.t,
@@ -191,6 +258,7 @@ async function campaignCheckpoints(g) {
       mission: g.s.flags.nightDone,
       power: g.s.flags.power === 'aid',
       journal: g.s.journal.length,
+      choices: g.s.choices,
     };
   } finally {
     Storage.prototype.setItem = put;

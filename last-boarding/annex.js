@@ -18,6 +18,10 @@ window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gol
     strip(-22.5,3.71,z,13,.094,.23,gold);
   }
   box(-29,4.94,-12,.22,4.58,12.15,navy);
+  const sx=window.boardingField.service.exitX;
+  box(sx,4.03,-17.77,2.02,2.66,.17,steel);
+  for(const side of [-1,1])strip(sx+side*.94,4.03,-17.66,.052,2.66,.06,gold);
+  sign('SERVICE  /  NUR AUSGANG',sx,5.65,-17.63,2.49,.4,'#132d38','#ffdc81');
   for(const z of [-15.19,-7.22]){
     const len=z<-10?5.65:2.5;
     box(-16.07,4.91,z,.22,4.43,len,slate);

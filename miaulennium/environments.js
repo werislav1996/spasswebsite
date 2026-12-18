@@ -251,6 +251,14 @@
        c=mix(c,kind==3?vec3(.19,.08,.19):rim*1.15,smoothstep(.39,.76,f)*.77);
        c+=vec3(.97,.76,.51)*(pow(sun,12.)*.55+pow(sun,290.)*1.2+smoothstep(.997,.998,sun));
        if(kind==3)c*=vec3(.33,.46,.64);
+       if(kind==4){
+         float a=atan(d.x,d.z);
+         float band=d.y-.36-.09*sin(a*4.+tm*.23)-.055*sin(8.*a-tm*.18);
+         float veil=exp(-abs(band)*7.)*(.62+.38*sin(a*45.+d.y*4.+tm*.63));
+         float high=smoothstep(.06,.39,d.y);
+         c*=mix(vec3(1.),vec3(.26,.51,.76),high);
+         c+=vec3(.035,.48,.39)*veil*high;
+       }
        if(kind==7){
           c=planet(c,d,vec3(-.77,.48,.8),.25,vec3(.88,.61,.52));
           c=planet(c,d,vec3(.4,.38,.78),.085,vec3(1.,.8,.53));
@@ -323,7 +331,9 @@
         for (const k of ['position', 'normal', 'color', 'uv'])
           g.setAttribute(k, new T.Float32BufferAttribute(out[k], k === 'uv' ? 2 : 3));
         g.setIndex(out.index);
-        root.add(new T.Mesh(g, materials(key)));
+        const mesh = new T.Mesh(g, materials(key));
+        mesh.userData.finish = key;
+        root.add(mesh);
       }
       data.clear();
     }
@@ -342,8 +352,124 @@
     }
     return { box, tube, orb, cone, crag, ring, beam, add, flush };
   }
+  // Ein Schattenatlas pro Arena. Die Orthoprojektion bleibt auch bei schnellen
+  // Kameradrehungen fest in der Welt. Im Sparmodus entfällt der Tiefenpass.
+  M.arenaSun = function (scene, light, id, frames, lean) {
+    if (lean) return;
+    const span = id === 8 ? 79 : id === 4 || id === 7 ? 58 : 50;
+    light.position.setLength(114);
+    light.castShadow = true;
+    const shadow = light.shadow;
+    Object.assign(shadow.camera, {
+      left: -span,
+      right: span,
+      top: span * 0.8,
+      bottom: -span * 0.8,
+      near: 20,
+      far: 194,
+    });
+    shadow.camera.updateProjectionMatrix();
+    shadow.mapSize.set(id === 8 ? 1536 : 1280, 1024);
+    shadow.bias = -0.00028;
+    shadow.normalBias = 0.044;
+    shadow.autoUpdate = false;
+    let last = null;
+    frames.push((t) => {
+      const next = Math.floor(t * 24);
+      if (next !== last) shadow.needsUpdate = true;
+      last = next;
+    });
+    // Das globale Tiefenmaterial von Three.js kann beim nächsten Kartenwechsel
+    // die zuletzt verwendete Textur erneut hochladen. View.reset() gibt daher
+    // mit jeder Arena auch ihr gemeinsames Tiefenmaterial frei.
+    const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
+    scene.traverse((o) => {
+      const m = o.material;
+      if (!o.isMesh || m?.transparent || !(m?.isMeshPhongMaterial || m?.isMeshLambertMaterial)) return;
+      o.receiveShadow = true;
+      // Bei den geschlossenen Hallen ist die Sonne die Beleuchtung der
+      // Zwischendecke. Das massive Dach würde den gesamten Innenraum abdunkeln.
+      o.castShadow = !o.userData.ceiling;
+      if (o.castShadow) o.customDepthMaterial = depth;
+    });
+  };
+  // Licht auf der tatsächlichen Oberfläche. Jede Arena kompiliert nur ihr
+  // eigenes Muster. Alle Materialien einer Arena teilen sich die Zeit.
+  const lightPatterns = [
+    `float runway=abs(abs(w.z)-1.58);
+      float wave=abs(fract((abs(w.x)-3.4*sec)*.069)-.5);
+      float led=(1.-smoothstep(.02,.16,wave))*(1.-smoothstep(.0,1.43,runway));
+      vec3 hue=mix(vec3(.87,.155,.045),vec3(.024,.45,1.),step(0.,w.x));
+      outgoingLight+=hue*led*.38*flatness;
+      float shade=abs(fract((w.x+.37*w.z-sec*1.55)*.028)-.5);
+      outgoingLight*=.76+.24*smoothstep(.04,.13,shade);`,
+    `float q=w.x+.21*w.z+.42*sin(.43*sec);
+      vec2 pane=vec2(mod(q+5.,10.)-5.,.61*abs(w.z)-4.1);
+      float ray=1.-smoothstep(2.32,4.65,length(pane*vec2(1.,.78)));
+      vec2 cell=fract(vec2(pane.x+pane.y,pane.x-pane.y)*.52);
+      float lead=smoothstep(.025,.16,min(abs(cell.x-.5),abs(cell.y-.5)));
+      float red=step(.5,fract(.05*(q+5.)));
+      vec3 hue=mix(vec3(.08,.31,1.),vec3(.99,.19,.055),red);
+      hue=mix(hue,vec3(1.,.61,.12),.34+.30*cos(6.*length(pane)));
+      outgoingLight+=hue*ray*(.17+.83*lead)*(.27+.056*sin(sec*.81+w.z))*(.09+.91*flatness);`,
+    `vec2 basin=abs(w.xz)-vec2(11.,8.);
+      float glow=1.-smoothstep(1.5,9.6,length(basin));
+      float impact=1.-smoothstep(-1.,-.47,sin(sec*1.85+sign(w.x*w.z)*8.));
+      float hot=.39+.16*sin(w.z*1.39+w.x+.83*sec)+.14*sin(w.x*3.8-sec*2.1);
+      outgoingLight+=vec3(1.,.13,.012)*glow*(.36*hot+.18*impact)*(.35+.65*flatness)*(1.-smoothstep(1.,9.,w.y));`,
+    `vec2 city=w.xz;
+      vec2 local=fract(city*.58)-.5;
+      float age=fract(sec*1.46+dot(floor(city*.58),vec2(.587,.227)));
+      float ripple=(1.-smoothstep(.005,.047,abs(length(local)-age*.43)))*(1.-age);
+      float x=city.x+.075*sin(city.y*12.+sec*3.)+ripple*.14;
+      float lane=abs(mod(x+4.,9.)-4.5);
+      float gleam=(1.-smoothstep(.012,1.72,lane))*(.52+.39*cos(w.z*.52-sec*1.4));
+      vec3 hue=mix(vec3(1.,.027,.48),vec3(.05,.71,1.),step(0.,sin((x+.48)*.349)));
+      outgoingLight+=(hue*gleam*.32+vec3(.09,.23,.34)*ripple*.55)*flatness;`,
+    `float cloud=.5+.32*sin(.13*w.x+.07*w.z-sec*.61)+.23*sin(.26*w.z-.37*sec+.19*w.x);
+      outgoingLight*=mix(vec3(.52,.69,.87),vec3(1.05,1.01,.98),smoothstep(.19,.83,cloud));`,
+    `float line=sin(w.x*3.2+w.z*.8+sec)+.62*cos(3.1*w.z-sec*.89+w.y);
+      float edge=abs(line+.6*sin(w.z*4.6+line*1.7+sec*1.42));
+      float shine=(1.-smoothstep(.02,.22,edge))*(1.-smoothstep(-1.2,.66,w.y));
+      outgoingLight+=shine*vec3(.032,.17,.12);`,
+    `vec2 d=w.xz;
+      float r=length(d);
+      float fan=abs(dot(d,vec2(sin(.73*sec),cos(.73*sec))))/(r+.15);
+      float spill=(1.-smoothstep(.01,.35,fan))*(1.-smoothstep(6.,26.,r));
+      float pulse=1.-smoothstep(.01,.27,abs(fract(.104*r-.52*sec)-.5));
+      outgoingLight+=vec3(.015,.32,.61)*(spill+.29*pulse)*(1.-smoothstep(7.,24.,r));`,
+    `float dune=w.z*.42+w.x*.13-sec*.7;
+      float sand=.5+.5*sin(dune+1.6*sin(w.x*.24-sec*.42));
+      outgoingLight*=.86+.14*sand;
+      outgoingLight+=vec3(.18,.06,.011)*pow(sand,3.)*flatness;`,
+  ];
+  function projectLight(mat, id, clock) {
+    mat.customProgramCacheKey = () => 'arena-light-' + id;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.arenaTime = clock;
+      shader.vertexShader =
+        'varying vec3 arenaWorld;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\narenaWorld=(modelMatrix*vec4(transformed,1.)).xyz;',
+        );
+      shader.fragmentShader =
+        'varying vec3 arenaWorld; uniform float arenaTime;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `{
+          vec3 w=arenaWorld;
+          float sec=arenaTime;
+          float flatness=max(0.,inverseTransformDirection(normal,viewMatrix).y);
+          ${lightPatterns[id]}
+        }
+        #include <opaque_fragment>`,
+        );
+    };
+  }
   M.environment = function (scene, map, settings = {}) {
-    const lean = (settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1)) === 0;
+    const lean =
+      settings.resolution <= 75 || (settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1)) === 0;
     const { id } = map,
       p = palettes[id],
       rand = generator(311 + id),
@@ -420,10 +546,14 @@
           : metalPanel
             ? T.MeshPhongMaterial
             : T.MeshLambertMaterial;
-        mats.set(key, new Type(info));
+        const mat = new Type(info);
+        if (!lean && ['deck', 'plates', 'grid', 'stone', 'snow'].includes(key)) projectLight(mat, id, arenaTime);
+        mats.set(key, mat);
       }
       return mats.get(key);
     };
+    const arenaTime = { value: 0 };
+    frames.push((t) => (arenaTime.value = t));
     const batch = batches(scene, material, lean),
       { box, tube, orb, ring, cone, crag, beam } = batch;
     function dynamic(x, y, z, draw, animate) {
@@ -468,6 +598,7 @@
       s.position.set(x, y, z);
       s.scale.set(w, h, 1);
       scene.add(s);
+      return s;
     }
     function tree(x, y, z, size) {
       tube(0x513d36, x, y + size * 0.35, z, size * 0.09, size * 0.7, size * 0.09);
@@ -1148,6 +1279,59 @@
             },
           );
         }
+        // Magnetische Frachtbahn hinter dem oberen Laufsteg. Kran und
+        // Container haben getrennte Gelenke und bleiben jenseits der Brüstung.
+        const lane = -24.8;
+        for (const j of S) {
+          box(metal, 0, 12.63, lane + j * 1.17, 65, 0.43, 0.48, 'plates');
+          beam(iron, [j * 31, 4.5, -21], [j * 34, 0.09, -18], 0.85, 'plates');
+          beam(iron, [j * 21, 4.5, -21], [j * 18, 4.51, -19.75], 0.78, 'plates');
+          tube(metal, 31 * j, 4.5, -21, 1.4, 4, 1.4, 'plates', 0, 0, PI / 2);
+          box(accent, 0, 12.87, lane + j * 1.17, 65, 0.061, 0.17, 'lit');
+          for (const x of [-31, -21, 21, 31]) {
+            beam(iron, [x, 12.76, lane + j * 1.17], [x, 4.5, -21], 0.58, 'plates');
+            beam(iron, [x, 12.56, lane + j * 1.17], [x + j * 3.7, 8.4, -22.65], 0.36, 'plates');
+          }
+        }
+        const carrier = dynamic(
+          0,
+          13,
+          lane,
+          ({ box, tube }) => {
+            box(iron, 0, 0.47, 0, 6.1, 0.91, 3.41, 'plates');
+            for (const j of S) {
+              box(0xffab4b, 0, 0.66, 1.72 * j, 5.45, 0.45, 0.1, 'lit');
+              tube(metal, 1.85 * j, 0.21, 0, 1.48, 3.82, 1.48, 'plates', PI / 2);
+            }
+          },
+          (o, t) => (o.position.x = 26 * Math.sin(0.24 * t)),
+        );
+        const load = dynamic(
+          0,
+          0,
+          0,
+          ({ box, beam }) => {
+            box(0xbb652c, 0, 0, 0, 5.4, 2.93, 3.18, 'plates');
+            for (const j of S) {
+              box(0xffffff, 0, 1.13, j * 1.62, 5.5, 0.36, 0.095, 'hazard');
+              box(0x74f7ff, 0, -1.22, j * 1.62, 4.21, 0.094, 0.07, 'lit');
+              for (const k of S) {
+                box(iron, k * 2.56, 0, j * 1.54, 0.31, 3.26, 0.37, 'plates');
+                beam(iron, [k * 2.49, -1.41, j * 1.65], [k * 0.21, 1, j * 1.65], 0.14);
+                box(iron, k * 1.79, 4, j * 0.94, 0.13, 5.02, 0.13);
+              }
+            }
+          },
+          (o, t) => {
+            o.position.y = -5.06 + 0.79 * Math.sin(0.72 * t);
+            o.rotation.z = 0.055 * Math.sin(0.24 * t);
+          },
+        );
+        carrier.add(load);
+        if (!lean) {
+          const cargoLight = lamp(0x56c8ff, 0, -2.1, 1.47, 113, 11);
+          load.add(cargoLight);
+        }
         break;
       }
       case 1: {
@@ -1201,7 +1385,10 @@
               box(gold, x, 1, z, 3.1, 0.13, 3.1);
             }
           }
-          lamp(s < 0 ? 0xff5735 : 0x686eff, s * 9, 5, s * 9, 155, 20);
+          const fire = lamp(s < 0 ? 0xff5735 : 0x686eff, s * 9, 5, s * 9, 155, 20);
+          frames.push(
+            (t) => (fire.intensity = 149 + 15 * Math.sin(3.1 * t + s) + 8 * Math.sin(6.2 * t + 0.41 * s)),
+          );
         }
         for (let i = -3; i <= 3; i++) arch(i * 10, 0, 38, 12, 23, false);
         for (const s of S) box(dark, 0, 20.5, s * 11, 75, 0.7, 24, 'stone', s * 0.28);
@@ -1252,6 +1439,37 @@
             box(bronze, x, 11.12, z - s * 1.23, 0.18, 1.13, 0.2);
             cone(0xd4d9cb, x, 9.04, z - s * 1.23, 0.49, 2.88, 0.22, 'mat', PI);
             box(0xffbb66, x, 9.56, z - s * 1.36, 0.056, 1.79, 0.07, 'lit');
+          }
+        // Geschmiedete Leuchter hängen frei an drei Ketten.
+        for (const j of S)
+          for (const s of S) {
+            if (lean && j < 0) continue;
+            dynamic(
+              6.1 * s,
+              18.91,
+              10.6 * j,
+              ({ ring, tube, beam, cone }) => {
+                tube(iron, 0, -1.67, 0, 0.14, 3.44, 0.14);
+                ring(gold, 0, -6.57, 0, 4.31, 4.31, 3.4, 'mat', PI / 2);
+                ring(iron, 0, -6.93, 0, 3.74, 3.74, 2.5, 'mat', PI / 2);
+                cone(gold, 0, -6.98, 0, 0.84, 2, 0.84, 'mat', PI);
+                for (let k = 0; k < 9; k++) {
+                  const a = (k * TAU) / 9,
+                    u = 2.11 * Math.cos(a),
+                    v = 2.11 * Math.sin(a);
+                  if (k % 3 === 0) beam(iron, [0, -3.26, 0], [u, -6.58, v], 0.087);
+                  beam(gold, [0, -6.82, 0], [u, -6.58, v], 0.078);
+                  tube(0xffca8b, u, -6.14, v, 0.18, 0.76, 0.18);
+                  cone(0xffcd65, u, -5.51, v, 0.28, 0.58, 0.26, 'lit', 0, 0, 0.14);
+                }
+              },
+              (o, t) =>
+                o.rotation.set(
+                  0.062 * Math.cos(t * 0.71 + j),
+                  0.18 * Math.sin(0.45 * t),
+                  0.15 * Math.sin(0.82 * t + s + j),
+                ),
+            );
           }
         break;
       }
@@ -1304,7 +1522,11 @@
             for (let q = 0; q < 3; q++)
               piping(u + 2 + q * 1.4, 7, s * 23.26, 21, 0.84, 'y', q === 1 ? 0x947654 : iron);
           }
-          lamp(0xff5518, 9 * s, 2, -5 * s, 125, 17);
+          const fire = lamp(0xff5518, 9 * s, 2, -5 * s, 125, 17);
+          frames.push((t) => {
+            const impact = Math.max(0, -Math.sin(t * 1.85 - 8));
+            fire.intensity = 91 + 131 * impact ** 6;
+          });
           box(iron, 0, 16, 16 * s, 78, 1.3, 1.3, 'deck');
           for (let i = -3; i <= 3; i++) beam(iron, [i * 10, 16, s * 16], [i * 10 + 5, 21, s * 23], 1);
           dynamic(
@@ -1312,7 +1534,7 @@
             16,
             9 * s,
             ({ box, tube }) => {
-              box(0xc38533, 0, 0, -9 * s, 2, 2, 33, 'plates');
+              box(0xc38533, 0, 0, 0, 2, 2, 15.4, 'plates');
               box(0xffffff, 0, -1, 0, 4, 0.5, 5, 'hazard');
               tube(iron, 0, -3, 0, 0.17, 5, 0.17);
               tube(0xdf8434, 0, -5.5, 0, 2, 0.66, 2);
@@ -1396,6 +1618,67 @@
           }
           pos.needsUpdate = true;
         });
+        // Kippbare Giesspfannen laufen entlang der äusseren Schienen. Der
+        // Strahl beginnt genau an der gekippten Lippe und endet im Lavabecken.
+        for (const j of S) {
+          const z = j * 21.37;
+          box(iron, 0, 14.46, z, 64, 0.84, 1.4, 'plates');
+          box(0xffffff, 0, 14.45, z - j * 0.74, 64, 0.37, 0.13, 'hazard');
+          const carriage = dynamic(
+            0,
+            10.86,
+            z,
+            ({ box, tube }) => {
+              box(0xcb8139, 0, 3.02, 0, 5.74, 0.94, 2.28, 'plates');
+              for (const s of S) {
+                box(iron, 0, 1.45, s * 1.45, 0.41, 3.45, 0.46, 'plates');
+                tube(0xda8336, 0, 0, s * 1.64, 1.27, 0.74, 1.27, 'plates', PI / 2);
+                tube(0xffbe69, 0, 0, s * 2.03, 0.72, 0.1, 0.72, 'lit', PI / 2);
+              }
+            },
+            (o, t) => (o.position.x = j * 14.21 * Math.sin(t * 0.32 - j * 0.8)),
+          );
+          const cup = dynamic(
+            0,
+            0,
+            0,
+            ({ tube }) => {
+              tube(0x483c36, 0, 0, 0, 3.98, 3.81, 2.86, 'plates');
+              for (const y of [-1.69, -0.88, 1.71]) tube(0xb66829, 0, y, 0, 4.31, 0.29, 3.16, 'plates');
+              tube(0xffc854, 0, 1.93, 0, 3.92, 0.14, 2.86, 'lit');
+            },
+            (o, t) => (o.rotation.z = -j * (0.15 + 1.19 * Math.max(0, -Math.cos(0.64 * t - 1.6 * j)))),
+          );
+          carriage.add(cup);
+          const spout = lean ? null : radiance(0xff8123, 0, 0, 0, 7.8, 6.8);
+          if (spout) carriage.add(spout);
+          const flow = dynamic(
+            0,
+            0,
+            0,
+            ({ tube }) => {
+              tube(0xff741b, 0, -0.5, 0, 0.78, 1, 0.61, 'lit');
+              tube(0xffe487, 0, -0.5, -0.26 * j, 0.39, 1, 0.21, 'lit');
+              tube(0xff6a14, 0, -0.5, 0, 2.07, 1, 1.6, 'haze');
+            },
+            (o, t) => {
+              const a = cup.rotation.z,
+                k = Math.max(0, Math.abs(a) - 0.69);
+              o.visible = k > 0.016;
+              const x = j * 1.89 * Math.cos(a) - 1.9 * Math.sin(a);
+              const y = j * 1.89 * Math.sin(a) + 1.9 * Math.cos(a);
+              o.position.set(x, y, 0);
+              if (spout) {
+                spout.position.set(x, y, -j * 0.48);
+                spout.material.opacity = k * 1.37;
+                spout.visible = o.visible;
+              }
+              const r = k * (1.36 + 0.16 * Math.sin(10 * t));
+              o.scale.set(r, 14.76 + y, r);
+            },
+          );
+          carriage.add(flow);
+        }
         break;
       }
       case 3: {
@@ -1560,6 +1843,41 @@
           }
           box(c, x, 8.6, z - s * 0.94, 0.81, 0.81, 0.21, 'lit', 0, 0, PI / 4);
         }
+        // Eine zweigleisige Hochbahn fährt aussen zwischen den Dächern.
+        // Der Zug fährt bis hinter die äussere Häuserreihe, ehe er neu einsetzt.
+        for (const s of S) {
+          if (lean && s > 0) continue;
+          const z = s * 26.98,
+            h = s < 0 ? 6.55 : 9.67,
+            c = s < 0 ? 0x9afcff : 0xff79ca;
+          box(iron, 0, h, z, 147, 0.81, 1.86, 'plates');
+          box(c, 0, h - 0.02, z - s * 0.95, 147, 0.11, 0.09, 'lit');
+          for (let k = -4; k <= 4; k++) {
+            tube(dark, 16 * k, h - 13, z, 1.19, 25, 1.31);
+            for (const j of S) beam(iron, [16 * k, h - 3.7, z], [16 * k + 3.3 * j, h - 0.4, z], 0.42);
+          }
+          dynamic(
+            0,
+            h + 2.31,
+            z,
+            ({ box, orb }) => {
+              for (let i = -1; i <= 1; i++) {
+                const x = i * 9.87;
+                box(0xc3cdde, x, 0, 0, 9.54, 2.79, 2.79, 'plates');
+                box(0x13253f, x, 0.22, 0, 9.65, 1.31, 2.86);
+                box(c, x, -0.89, 0, 9.67, 0.24, 2.88, 'lit');
+                box(iron, x, -1.44, 0, 10.07, 0.58, 2.49);
+                for (let k = -3; k <= 3; k++)
+                  box((i + k) % 3 ? c : 0xffdc99, x + 1.26 * k, 0.22, 0, 0.99, 0.89, 2.91, 'lit');
+              }
+              for (const j of S) {
+                orb(0x496c92, j * 14.57, -0.16, 0, 4.14, 2.51, 2.8);
+                box(white, 16.37 * j, -0.31, 0, 0.28, 0.48, 1.65, 'lit');
+              }
+            },
+            (o, t) => (o.position.x = s * (((t * 14.5 + 67 + s * 19) % 218) - 109)),
+          );
+        }
         break;
       }
       case 4: {
@@ -1624,9 +1942,45 @@
                   0.14,
                 );
             }
-          orb(0xf2fdff, u, 15.6, v, 3.2, 3.2, 0.77, 'mat', 0.56, -s * 0.45);
-          tube(iron, u, 17.3, v, 0.32, 4, 0.32);
-          orb(0xff713c, u, 19.3, v, 0.4, 0.4, 0.4, 'lit');
+          // Schwenkspiegel mit offenem Parabolprofil, Rand und Empfänger.
+          tube(iron, u, 17.35, v, 1.12, 1.21, 1.12, 'plates');
+          tube(0xff5928, u, 17.62, v, 1.3, 0.33, 1.3, 'lit');
+          const dish = new T.LatheGeometry(
+            Array.from({ length: 7 }, (_, i) => {
+              const r = 0.09 + 0.413 * i;
+              return new T.Vector2(r, 0.15 * r * r);
+            }),
+            lean ? 16 : 30,
+          );
+          if (!mats.has('reflector'))
+            mats.set(
+              'reflector',
+              new T.MeshPhongMaterial({
+                color: 0xe1effa,
+                vertexColors: true,
+                side: T.DoubleSide,
+                specular: 0x9cb3ca,
+                shininess: 26,
+              }),
+            );
+          const mount = dynamic(
+            u,
+            18.8,
+            v,
+            ({ tube, ring, beam, orb, add }) => {
+              tube(0x5c7082, 0, -0.49, 0, 0.71, 1.32, 0.71);
+              add(dish, 0xf2fbff, 0, 0, 0, 1, 1, 1, 'reflector');
+              ring(0xff6b2f, 0, 1, 0, 5.12, 5.12, 1.88, 'mat', PI / 2);
+              for (let k = 0; k < 4; k++) {
+                const a = (k * PI) / 2;
+                beam(iron, [2.4 * Math.cos(a), 0.91, 2.4 * Math.sin(a)], [0, 2.42, 0], 0.074);
+              }
+              tube(iron, 0, 2.46, 0, 0.46, 0.75, 0.46);
+              orb(0xff6c28, 0, 2.89, 0, 0.32, 0.32, 0.32, 'lit');
+            },
+            (o, t) => o.rotation.set(0.92 + 0.24 * Math.sin(0.72 * t), s * 0.58 * t, 0, 'YXZ'),
+          );
+          mount.scale.setScalar(0.93);
           box(0xeffaff, x, 4.58, 0, 12.5, 0.17, 18.7, 'snow');
           box(metal, x - 1 * s, 5.72, 4, 6, 2.22, 5, 'plates');
           box(0xf1f7ff, x - 1 * s, 6.96, 4, 6.4, 0.28, 5.4, 'snow');
@@ -1745,7 +2099,11 @@
           );
         }
         const snowFog = scene.fog;
-        frames.push((t) => (snowFog.density = 0.0145 + 0.0045 * (1 + Math.sin(t * 0.39))));
+        frames.push((t) => {
+          const storm = 0.5 + 0.5 * Math.sin(t * 0.39);
+          snowFog.density = 0.0128 + 0.0087 * storm;
+          light.intensity = 2.02 - 0.59 * storm;
+        });
         break;
       }
       case 5: {
@@ -1813,7 +2171,8 @@
             box(0x78674d, 20 * s, 16, j * 6, 24, 1.5, 10, 'stone');
             shaft(0xffe8aa, j * 4, 19, s * 4, j * 4 - 8, -2, s * 4 + 7, 6.72);
           }
-          lamp(0x31dfcb, s * 7, -2.4, 6, 45, 12);
+          const waterLight = lamp(0x31dfcb, s * 7, -2.4, 6, 45, 12);
+          frames.push((t) => (waterLight.intensity = 48 + 14 * Math.sin(1.6 * t + s)));
         }
         for (const s of S) {
           for (const j of S) {
@@ -1906,6 +2265,37 @@
             if (i % 6 === 1) cone(0xff963b, x, y + 1.07, z, 0.47, 1.34, 0.44, 'mat', 0.36);
           }
         drift(685, 0xf5d273, 0.061, 0, 0.8, 0, 39, 16, 28, 0.34, 0.89);
+        // Die hoch liegenden Wasserräder lassen den ganzen Tauchweg frei.
+        for (const s of S) {
+          const x = s * 11,
+            z = 20.74;
+          for (const side of S) {
+            box(0x947e59, x + side * 2.37, 7.06, z, 1.01, 4.5, 2.01, 'stone');
+            tube(0xb08a51, x + side * 2.55, 7.65, z, 1.44, 0.66, 1.44, 'mat', 0, 0, PI / 2);
+          }
+          dynamic(
+            x,
+            7.65,
+            z,
+            ({ beam, tube, box, ring }) => {
+              tube(0x5d4134, 0, 0, 0, 1.21, 5.78, 1.21, 'mat', 0, 0, PI / 2);
+              for (const j of S) {
+                ring(0x9a6b37, 1.53 * j, 0, 0, 7.81, 7.81, 5.28, 'mat', 0, PI / 2);
+                ring(0xb8995e, 1.51 * j, 0, 0, 6.64, 6.64, 3.24, 'mat', 0, PI / 2);
+              }
+              for (let k = 0; k < 16; k++) {
+                const a = (k * TAU) / 16,
+                  u = Math.cos(a),
+                  v = Math.sin(a);
+                box(0x916940, 0, 3.83 * u, 3.83 * v, 3.58, 0.89, 0.28, 'mat', a + 0.15);
+                if (k % 2 === 0)
+                  for (const j of S) beam(0xa17743, [1.52 * j, 0, 0], [1.52 * j, 3.64 * u, 3.64 * v], 0.28);
+              }
+            },
+            (o, t) => (o.rotation.x = t * 0.77 + s),
+          );
+          drift(lean ? 40 : 144, 0xcaf9f8, 0.135, x, -0.76, z - 2.09, 3.78, 1.31, 1.44, 1.45, 0.15);
+        }
         break;
       }
       case 6: {
@@ -1961,7 +2351,12 @@
             },
             (o, t) => o.rotation.set(t * 0.28 * j, j + 0.73 * t * j, 0.26 * t),
           );
-          lamp(0x1ce9ff, 0, 4.2, j * 5, 175, 17);
+          const fieldLight = lamp(0x1ce9ff, 0, 4.2, j * 5, 175, 17);
+          frames.push((t) => {
+            fieldLight.position.x = j * 4.9 * Math.sin(0.73 * t);
+            fieldLight.position.z = j * 4.9 * Math.cos(0.73 * t);
+            fieldLight.intensity = 168 + 39 * Math.cos(3.27 * t);
+          });
           box(0xffffff, 8.5 * j, 0.018, 0, 1, 0.03, 6, 'hazard');
           for (let k = -3; k <= 3; k++) box(0x69fbff, 8.5 * j, 0.5, k, 0.11, 0.91, 0.11, 'lit');
           sign(0, 11, j * 30, 'REACTOR   09', 14, 0, '#0b2131', '#67f8ff');
@@ -2083,6 +2478,56 @@
               tube(0x53c1f0, x, yy - 0.52, z, 4.45, 0.12, 4.45, 'lit');
             }
           }
+        }
+        // Der Induktionskolben fährt entlang der Lichtachse. Die beiden
+        // äusseren Spulen heben sich abwechselnd an den Kühlleitungen.
+        dynamic(
+          0,
+          14,
+          0,
+          ({ tube, box, ring }) => {
+            tube(iron, 0, 1.63, 0, 4.31, 4.67, 4.31, 'plates');
+            for (const j of S) {
+              ring(accent, 0, 0.3 * j, 0, 5.34, 5.34, 3.36, 'lit', PI / 2);
+              tube(0x7188a2, 0, 0.62 * j, 0, 5.58, 0.41, 5.58, 'plates');
+            }
+            for (let k = 0; k < 12; k++) {
+              const a = (k * TAU) / 12,
+                x = Math.cos(a),
+                z = Math.sin(a);
+              box(iron, 3.04 * x, 0, 3.04 * z, 0.81, 2.3, 0.94, 'plates', 0, -a);
+              box(0x6ef3ff, 3.48 * x, 0, 3.48 * z, 0.097, 1.54, 0.26, 'lit', 0, -a);
+            }
+          },
+          (o, t) => {
+            o.position.y = 14.8 + 1.92 * Math.sin(1.64 * t);
+            o.rotation.y = 0.32 * t;
+          },
+        );
+        for (const s of S) {
+          for (const j of S) {
+            const x = j * 13,
+              z = s * 25.3;
+            tube(dark, x, 4.31, z, 4.08, 35, 4.08, 'plates');
+            for (let i = 0; i < 5; i++) tube(accent, x, 2 + i * 2.1, z, 4.23, 0.28, 4.23, 'lit');
+            for (const u of S) tube(0xb68853, x + 3.44 * u, 6, z, 0.38, 27, 0.38, 'plates');
+          }
+          dynamic(
+            0,
+            0,
+            s * 25.3,
+            ({ tube, box }) => {
+              for (const j of S) {
+                const x = 13 * j;
+                tube(0x304968, x, 0, 0, 5.89, 3.7, 5.89, 'plates');
+                for (const u of S) {
+                  tube(accent, x, u * 1.74, 0, 6.18, 0.14, 6.18, 'lit');
+                  box(metal, x + u * 3.19, 0, 0, 1.01, 2.45, 1.22, 'plates');
+                }
+              }
+            },
+            (o, t) => (o.position.y = 6 + s * 5.29 * Math.sin(t * 0.92)),
+          );
         }
         break;
       }
@@ -2280,11 +2725,91 @@
           }
           motes.needsUpdate = true;
         });
+        // Wind treibt die beschädigten Turbinen im Wrack an. Bewegliche
+        // Teile liegen in den vorhandenen Triebwerksgehäusen.
+        for (const s of S) {
+          const x = 2.55 * s;
+          dynamic(
+            x,
+            3,
+            22.08,
+            ({ tube, box }) => {
+              tube(0x33353a, 0, 0, 0.06, 1.18, 0.53, 1.18, 'plates', PI / 2);
+              tube(0xe8aa64, 0, 0, 0.36, 0.57, 0.19, 0.57, 'lit', PI / 2);
+              for (let k = 0; k < 13; k++) {
+                const a = (k * TAU) / 13;
+                box(
+                  k % 2 ? 0x929291 : 0x65686c,
+                  1.08 * Math.cos(a),
+                  1.08 * Math.sin(a),
+                  0,
+                  1.27,
+                  0.31,
+                  0.21,
+                  'plates',
+                  0.37,
+                  0,
+                  a - 0.18,
+                );
+              }
+            },
+            (o, t) => (o.rotation.z = s * (2.27 * t + 0.81 * Math.sin(0.77 * t))),
+          );
+        }
+        const smoke = texture((g, n) => {
+          const radial = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+          radial.addColorStop(0, '#fff');
+          radial.addColorStop(0.44, '#ffffff86');
+          radial.addColorStop(1, '#fff0');
+          g.fillStyle = radial;
+          g.fillRect(0, 0, n, n);
+        }, 64);
+        const n = lean ? 19 : 42;
+        const haze = new T.BufferGeometry(),
+          pos = new T.BufferAttribute(new Float32Array(n * 3), 3);
+        haze.setAttribute('position', pos);
+        const plume = new T.Points(
+          haze,
+          new T.PointsMaterial({
+            map: smoke,
+            color: 0x49372a,
+            size: 5.7,
+            opacity: lean ? 0.27 : 0.17,
+            depthWrite: false,
+            transparent: true,
+          }),
+        );
+        plume.frustumCulled = false;
+        scene.add(plume);
+        frames.push((t) => {
+          for (let i = 0; i < n; i++) {
+            const u = (i * 0.618 + t * 0.117) % 1,
+              s = i % 2 === 0 ? 1 : -1;
+            pos.setXYZ(
+              i,
+              2.55 * s + u * (11 + 2 * Math.sin(3 * u + t * 0.83 + i)),
+              4.5 + u * 16,
+              22.46 + u * (4 + 3 * Math.cos(i + t * 0.31)),
+            );
+          }
+          pos.needsUpdate = true;
+        });
         break;
       }
       // Ende der Arenen
     }
     batch.flush();
+    for (const obj of scene.children) {
+      const key = obj.userData.finish;
+      if (
+        (id === 1 && key === 'stone') ||
+        (id === 2 && key === 'plates') ||
+        (id === 6 && key === 'grid') ||
+        (id === 3 && key === 'mat')
+      )
+        obj.userData.ceiling = true;
+    }
+    M.arenaSun(scene, light, id, frames, lean);
     const normalFog = scene.fog;
     const wet = new T.FogExp2(0x126373, 0.075);
     return (time, camera) => {

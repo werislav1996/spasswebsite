@@ -47,10 +47,20 @@ header>*{pointer-events:auto}
 #task{top:calc(var(--gap) + var(--size) + 21px);max-width:min(95vw,720px);width:max-content;background:#fff7d8;border:1px solid #efdb9c;padding:3px 12px 3px 5px}
 #extra:not([hidden])+#task{top:calc(var(--gap) + 2 * var(--size) + 42px)}
 #task b{white-space:nowrap}
+#task:has(#mastery:not([hidden])){flex-wrap:wrap;justify-content:center;row-gap:1px;padding:4px 8px}
+#task:has(#mastery:not([hidden])) #puzzle{min-height:26px}
+#task #mastery,.grid .mastery{color:#784509;font-weight:700;font-size:.83rem}
+#task [data-do=spring]{min-height:34px;background:#ffe29a;color:#50310a}
+@media(pointer:coarse){#task [data-do=spring]{min-height:44px}}
+#medal{display:block;margin-top:3px;font-weight:700;color:#24583d}
 #hint,#arrival{bottom:calc(var(--bot) + 86px);width:max-content;max-width:90vw;justify-content:center}
 #hint{background:#101c30;border:1px solid #7194b6;color:white;padding:10px 17px;font-weight:600;z-index:2;pointer-events:none}
 #arrival{top:var(--gap);bottom:auto;background:#e2faee;border:1px solid #86d5a4;padding:7px 16px}
-#arrival button{background:#236f50;color:white}
+#arrival button{background:#236f50;color:white;flex-shrink:0}
+@media(max-width:520px){
+  #arrival{flex-direction:column;gap:5px;padding:8px 10px}
+  #arrival button{min-height:42px}
+}
 #actions,#view,#transport{bottom:var(--bot)}
 #view{left:var(--gap)}
 #actions{right:var(--gap)}

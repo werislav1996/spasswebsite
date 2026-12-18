@@ -24,7 +24,7 @@ function frames(n,paint=false){
 }
 function snapshot(){
   return {stage,mode,clock,yaw:player.yaw,pitch:player.pitch,hp:player.hp,x:player.x,z:player.z,film:film.name,time:film.time,task:currentTask(),
-    actor:ted.snapshot(),story,stats,seen,visited,route,quality,mobile,calm,muted,
+    actor:ted.snapshot(),story,stats,seen,visited,route,quality,mobile,calm,muted,bonus,
     active:foes.filter(f=>f.mesh.visible&&f.hp>0).map(f=>[f.role,f.x,f.z,f.hp,f.lineClear])};
 }
 function detour(){
@@ -77,7 +77,7 @@ function navigate(goal,attack){
   }else if(!story.ride?.active){p.yaw=walk;p.pitch=0;}
   stick.x=Math.sin(walk-p.yaw)*pace;stick.y=-Math.cos(walk-p.yaw)*pace;
 }
-let restored=false,steps=0,stairs=false,cabin=false,tower=false,ride=false,shotOnTug=false;
+let staffCheck=false,passCheck=false,restored=false,steps=0,stairs=false,cabin=false,tower=false,ride=false,shotOnTug=false;
 const filmChecks=new Map();
 function checkCast(){
   const valid=v=>[v.x,v.y,v.z].every(Number.isFinite);
@@ -119,6 +119,22 @@ function run(which,skip,restoreRide,photos){
       $(which==='cafe'?'goCafe':'goLounge').click();
     }
     const s=story,p=player,a=ted.a;
+    if(stage===4&&s.route==='cafe'&&!s.sector&&!s.towerDone){
+      if(!s.pass)check(!walkable(service.x,service.z),'locked service door');
+      else if(!passCheck){
+        check(bonus&&checkpoint.bonus&&walkable(service.x,service.z),'snack or unlocked service door');
+        check(!$('junction').hidden&&!$('goService').hidden&&!$('goHall').hidden,'return choices');
+        passCheck=true;
+        return {choose:skip?'service':'hall',checkpoint:localStorage.getItem('ted.boarding.profile.2')};
+      }else if(s.staffEntry&&!staffCheck){
+        check(checkpoint.story.staffEntry===(skip?'service':'hall')&&checkpoint.bonus,'arrival checkpoint');
+        check(holdLength()===10&&!s.stealth,'café bonus changed');
+        if(skip)check(!walkable(service.x,service.z)&&s.serviceUsed,'service lift reused');
+        check(walkable(p.x,p.z),'blocked staff exit');
+        staffCheck=true;
+        return {arrived:s.staffEntry,checkpoint:localStorage.getItem('ted.boarding.profile.2')};
+      }
+    }
     if(a.z<4&&a.z>-5)stairs=true;
     if(a.x>-.1&&stage===6)cabin=true;
     if(s.tedRadar)tower=true;
@@ -137,6 +153,7 @@ function run(which,skip,restoreRide,photos){
       }
     }
     let goal=currentTask();
+    if(stage===4&&s.route==='cafe'&&!s.pass&&!bonus)goal=['Snack',24.02,-12,1];
     if(rescues&&stage===0&&!s.found)goal=['Akten',4.2,14.5,1];
     if(rescues&&stage===2&&s.bypass&&!s.evacuated){
       if(!s.helpedMia)goal=['Mia',2.95,9.62,1.3];
@@ -170,6 +187,11 @@ function run(which,skip,restoreRide,photos){
   check(shotOnTug,'no playable shooting on tug');
   check(story.latched,'Ted did not release the cabin latch');
   check(stats.contacts<=foes.length,'double wave');
+  if(which==='cafe'){
+    check(staffCheck&&bonus&&story.staffEntry===(skip?'service':'hall'),'missing café return path');
+    const medals=JSON.parse(localStorage.getItem('ted.boarding.profile.2')).medals;
+    for(const name of ['Stammgast','Crewmitglied'])check(medals.filter(m=>m===name).length===1,name+' missing or doubled');
+  }
   if(which==='lounge')check(story.stealth&&!story['met_'+foes.find(f=>f.cue==='relay').brain.id],'stealth failed');
   if(!calm)check(seen.join(',')===(skip?'':'intro,')+'alarm,pursuit,lift,decoy,boarding,challenge,surrender,ending','missing reel '+seen);
   return {won:true,seen,visited,stats,restored,clock,route:story.route,stealth:story.stealth,latched:story.latched,rescues:assisted(),kitten:!!story.rescued,variant:endingVariant()};

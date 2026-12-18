@@ -25,6 +25,7 @@
     resolution: 100,
     detail: matchMedia('(pointer:coarse)').matches ? 0 : 1,
     cross: 0,
+    damageNumbers: true,
     calmDamage: matchMedia('(prefers-reduced-motion: reduce)').matches,
     skill: 1,
     cupLimit: 5,
@@ -33,6 +34,7 @@
   };
   const stats = {
     stage: 0,
+    assaultWins: 0,
     wins: 0,
     matches: 0,
     bestStreak: 0,
@@ -126,6 +128,15 @@
     openingRemaining = 0;
   const sound = new M.Sound(settings);
   const damageHud = new M.DamageHud($('damage'), settings, sound);
+  const feedback = new M.Feedback({
+    number: $('outgoing'),
+    frag: $('frag'),
+    death: $('down'),
+    face,
+    icon,
+    name,
+    settings,
+  });
   const symbols = {
     left: 'M15 4l-8 8 8 8',
     right: 'M9 4l8 8-8 8',
@@ -262,8 +273,11 @@
       '<path fill="url(#hot)" d="M10 204h602L93 211H7z"/></svg>'
     );
   }
+  function leagueEntries() {
+    return stats.stage === M.ladder.length ? [...M.ladder, M.assaultFinal] : M.ladder;
+  }
   function tournamentOptions() {
-    const entry = M.ladder[stage];
+    const entry = leagueEntries()[stage];
     return { ...entry, skill: Math.min(entry.skill, settings.cupLimit) };
   }
   function difficultyControl(cup) {
@@ -413,6 +427,7 @@
       row('Maus', range('sensitivity', 0.25, 3, 0.05)) +
       row('Wippen', check('bob')) +
       row('Ruhige Trefferanzeige', check('calmDamage')) +
+      (small ? '' : row('Schadenszahlen', check('damageNumbers'))) +
       choice('Details · nächste Runde', 'detail', ['Kompakt', 'Hohe Details'], settings.detail) +
       (small
         ? ''
@@ -507,7 +522,7 @@
           ' Berühre eine verlorene eigene Dose oder warte 18 Sekunden. Der Phasensender lässt deine Beute zurück.</p>' +
           '<h4>Schockgewehr</h4><p>Rechts eine Kugel abfeuern und mit dem linken Strahl in der Luft treffen.</p>' +
           '<h4>Treffer</h4><p>Ein Bogen zeigt, woher der Angriff kam. Oben ist vorne. Ein Schild zeigt verlorene Rüstung, ' +
-          'ein Plus verlorenes Leben. Das weisse Kreuz bestätigt deinen eigenen Treffer. Unter 30 Leben erscheint KRITISCH.</p>',
+          'ein Plus verlorenes Leben. Das weisse Kreuz bestätigt deinen Treffer. Die Zahl daneben zählt den angerichteten Schaden. Gold markiert den Abschuss. Unter 30 Leben erscheint KRITISCH.</p>',
       ) +
       '</div>'
     );
@@ -540,7 +555,8 @@
     );
   }
   function mapList(cup) {
-    const ids = cup ? M.ladder.map((_, i) => i) : arenaOrder;
+    const entries = cup ? leagueEntries() : M.maps;
+    const ids = cup ? entries.map((_, i) => i) : arenaOrder;
     return panel(
       cup ? 'Turnierleiter' : 'Arena wählen',
       '<div class="pane panelList">' +
@@ -550,11 +566,11 @@
               i,
               i === (cup ? stage : cfg.map),
               '<small>' +
-                pad(i + 1) +
+                (entries[i].assaultFinal ? '+' : pad(i + 1)) +
                 '</small><span>' +
-                (cup ? M.ladder : M.maps)[i].name +
+                entries[i].name +
                 '</span>' +
-                (cup && i < stats.stage ? '<b aria-label="Gewonnen">✓</b>' : ''),
+                (cup && (entries[i].assaultFinal ? stats.assaultWins > 0 : i < stats.stage) ? '<b aria-label="Gewonnen">✓</b>' : ''),
               cup && i > stats.stage,
             ),
           )
@@ -564,6 +580,19 @@
     );
   }
   function stagePanel(o) {
+    if (o.assaultFinal) {
+      return panel(
+        'Abschlussliga',
+        '<div class="stageTitle">' + svg('tournament') + '<small>Optional · 08/08 geschafft</small></div>' +
+          '<h4>Orbital Dominion</h4><p>Assault · Mit drei Bots gegen vier. Überlade die drei Anlagen der Reihe nach. ' +
+          'Verteidige sie nach dem Seitenwechsel.</p>' +
+          '<div class="stageFacts"><b>3 Min. je Seite</b><b id="stageSkill">' + M.skillNames[o.skill] + '</b></div>' +
+          choice('Max. Bot-Stufe', 'cupLimit', [...M.skillNames.slice(0, -1), 'Automatisch'], settings.cupLimit) +
+          '<div class="rivalHint"><b>' + (stats.assaultWins ? 'Siege · ' + stats.assaultWins : 'Zugabe') +
+          '</b> Dein Meistertitel und deine Ausrüstung bleiben erhalten.</div>',
+        'panelStage',
+      );
+    }
     const rival = M.rivalIndex(stage, settings.index);
     const unit = { ctc: 'Dosen', lms: 'Leben', dom: 'Punkte' }[o.mode] || 'Frags';
     return panel(
@@ -958,11 +987,17 @@
       return;
     }
     if (!game) return;
+    if (type === 'foot') {
+      sound.fx('foot', p, d, watch || game.player, game);
+      return;
+    }
     if (type === 'hurt') {
+      feedback.hurt(game, d);
       if (d.victim === game.player && !game.player.spectator) damageHud.push(d);
       return;
     }
     if (type === 'kill') {
+      feedback.kill(game, d);
       if (
         Number.isInteger(game.options.stage) &&
         d.attacker === game.player &&
@@ -972,15 +1007,16 @@
         !sound.queue.length
       )
         sound.say('rival', 1);
+      const own = d.attacker === game.player,
+        lost = d.victim === game.player;
+      const wy = d.attacker && M.weapons[d.weapon] ? icon(d.weapon) : ' › ';
       feed.unshift({
-        text: (d.attacker ? name(d.attacker) : 'Arena') + '  ›  ' + name(d.victim) + (d.head ? '  ◎' : ''),
+        kind: lost ? 'lost' : own ? 'own' : '',
+        text: (d.attacker ? name(d.attacker) : 'Arena') + wy + name(d.victim) + (d.head ? ' ◎' : ''),
         expires: time + 4,
       });
       feed = feed.slice(0, 4);
-      if (d.victim.id === game.player.id) {
-        notice = d.attacker && d.attacker !== d.victim ? 'Erwischt von ' + name(d.attacker) : 'Eliminiert';
-        until = time + 1.6;
-      }
+      if (lost) until = 0;
     }
     if (type === 'pickup' && d.actor?.id === game.player.id) {
       note = '+ ' + d.label;
@@ -1011,7 +1047,9 @@
       persona = M.botPersona(rival.index),
       cup = Number.isInteger(g.options.stage);
     const others = g.actors.filter((a) => a !== rival && a !== g.player && (!g.teams || a.team !== g.player.team));
-    const area = cup
+    const area = g.options.assaultFinal
+      ? 'Abschlussliga &nbsp; / &nbsp; Optional'
+      : cup
       ? 'Liga ' + pad(g.options.stage + 1) + ' &nbsp; / &nbsp; ' + g.options.name
       : 'Arena ' + pad(g.map.id + 1) + ' &nbsp; / &nbsp; Sofortspiel';
     const objective =
@@ -1071,6 +1109,7 @@
   });
   function begin(fast = false) {
     releasePodium();
+    feedback.reset();
     damageHud.reset();
     preview = false;
     paused = false;
@@ -1139,7 +1178,7 @@
         '</small>' +
         game.map.name +
         '</div>' +
-        difficultyControl(Number.isInteger(game.options.stage)) +
+        difficultyControl(Number.isInteger(game.options.stage) || game.options.assaultFinal) +
         btn('resume', 'Fortsetzen', 'gold', 'play') +
         btn('options', 'Einstellungen', '', 'settings') +
         btn('retry', 'Neu starten', '', 'spin') +
@@ -1191,6 +1230,7 @@
       stats.wins += Number(g.won);
       stats.seconds += Math.round(g.time);
       for (const k of ['frags', 'deaths', 'headshots', 'captures', 'returns']) stats[k] += a[k];
+      if (g.won && g.options.assaultFinal) stats.assaultWins++;
       if (g.won && cup && stage === stats.stage) {
         if (settings.regalia === stats.stage) settings.regalia++;
         stats.stage++;
@@ -1201,7 +1241,9 @@
     const result = a.spectator
       ? 'Match beendet'
       : g.won
-        ? cup && stage === 7
+        ? g.options.assaultFinal
+          ? 'Abschlussliga gewonnen'
+          : cup && stage === 7
           ? 'Turnier gewonnen'
           : 'Sieg'
         : 'Niederlage';
@@ -1221,7 +1263,7 @@
         '</h2><strong>' +
         line +
         '</strong></div>' +
-        (unlock ? '<p class="unlocked">' + face(stage + 8) + unlock + '</p>' : '') +
+        (unlock ? '<p class="unlocked">' + face(stage + 8) + unlock + (stage === 7 ? ' · Abschlussliga im Turnier verfügbar' : '') + '</p>' : '') +
         awards(g, ranking) +
         '<div class="row">' +
         btn('exit', 'Menü', '', 'back') +
@@ -1357,6 +1399,7 @@
     const g = game,
       a = watch,
       p = g.player;
+    feedback.draw(g, a);
     html('status', hudScore(g, a, p));
     $('duel').hidden = !Number.isInteger(g.options.stage);
     if (!$('duel').hidden)
@@ -1374,7 +1417,7 @@
       'feed',
       feed
         .filter((f) => f.expires > time)
-        .map((f) => '<div>' + f.text + '</div>')
+        .map((f) => '<div class="' + f.kind + '">' + f.text + '</div>')
         .join(''),
     );
     html(
@@ -1594,7 +1637,10 @@
         scroll = list?.scrollTop || 0;
       const area = $('content').querySelector('.columns'),
         offset = area?.scrollTop || 0;
-      if (screen === 'tournament') stage = i;
+      if (screen === 'tournament') {
+        if (!leagueEntries()[i] || i > stats.stage) return;
+        stage = i;
+      }
       else if (screen === 'actor') chosen = i;
       else if (screen === 'weapon') gun = i;
       else cfg.map = i;
@@ -1769,5 +1815,6 @@
     sound,
     watch,
     damageHud,
+    feedback,
   });
 })();

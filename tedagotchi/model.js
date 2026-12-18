@@ -107,7 +107,7 @@
     'Spiele zwei Runden',
     'Kraule Ted zweimal',
     'Putz das Zimmer',
-    'Spiele mit der ganzen WG',
+    'Spiele drei verschiedene Minispiele',
     'Lass Ted ein Nickerchen machen',
   ];
   const targets = [1, 2, 2, 1, 3, 1];

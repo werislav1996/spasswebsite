@@ -176,14 +176,14 @@ function can(c,x,y){
   box(c,x-7,y+5,14,1,'#ffdb80');box(c,x-5,y-2,10,6,'#ff644c');
   box(c,x-1,y-1,3,3,'#fff9b2');box(c,x-3,y-1,1,3,'#fff9b2');
 }
-function logo(c){
+function logo(c,g){
   const orange=['#fff4be','#ffe590','#ffda75','#ffcb63','#ffac4d','#ff9846','#ff8240'];
   const teal=['#ebfffa','#caffef','#99fbe9','#77f2df','#5eead5','#48d5cf','#3ec4ce'];
   for(const [name,x,colors,shadow] of [['TED',58,orange,'#952e45'],['INVADERS',202,teal,'#225278']]){
     label(c,name,x,10,4,shadow);label(c,name,x,8,4,shadow);
     label(c,name,x,6,4,colors);
   }
-  label(c,'DIE LETZTE DOSE',160,45,1,'#f3dc9f');
+  label(c,g.arcade?'ARCADE '+(g.wave+1)+' '+waves[g.wave].name.toUpperCase():'DIE LETZTE DOSE',160,45,1,'#f3dc9f');
   for(const x of [78,211]){box(c,x,48,31,1,'#8d6a6b');sparkle(c,x+15,48,2,'#ffc77b')}
 }
 function hud(c,g){
@@ -191,14 +191,14 @@ function hud(c,g){
   label(c,'LEBEN',280,62,1,'#aeb8dc');
   const pad=n=>String(n).padStart(5,'0');
   label(c,pad(g.score),40,73,1,'#f6f5ff',1);
-  label(c,pad(Math.max(record,g.score)),160,73,1,'#ffe080',1);
+  label(c,pad(Math.max(g.arcade?arcadeBest:record,g.score)),160,73,1,'#ffe080',1);
   for(let k=0;k<3;k++)['0110110','1111111','1111111','0111110','0011100','0001000'].forEach((line,j)=>{
     [...line].forEach((s,i)=>{if(s==='1')box(c,265+k*12+i,73+j,1,1,k<g.lives?(j<2?'#ff97a8':'#ff5374'):'#353754')});
   });
   for(let i=12;i<308;i+=4)box(c,i,85,2,1,'#2b355b');
 }
 function render(g,t){
-  const c=screenCtx;c.clearRect(0,0,320,338);logo(c);hud(c,g);
+  const c=screenCtx;c.clearRect(0,0,320,338);logo(c,g);hud(c,g);
   for(const b of g.shields){
     b.mask.forEach((on,i)=>{
       if(!on)return;
@@ -228,6 +228,12 @@ function render(g,t){
   }
   box(c,9,327,302,1,'#34466a');
   for(let i=9;i<=311;i+=10)box(c,i,328,1,2,'#34466a');
+  if(g.state==='between'){
+    box(c,0,87,320,238,'#07091ac9');
+    label(c,'WELLE '+(g.wave+1)+' GESCHAFFT',160,140,2,'#75f4ca');
+    label(c,'JETZT '+waves[g.wave+1].name.toUpperCase(),160,165,1,'#ffdb67');
+    label(c,g.lives<3?'NEUE DECKUNG +1 LEBEN':'NEUE DECKUNG',160,181,1,'#f2f4ff');
+  }
   if(g.state==='paused'||g.state==='lost'||g.state==='won'){
     const won=g.state==='won',paused=g.state==='paused';
     box(c,0,87,320,238,'#07091ac9');

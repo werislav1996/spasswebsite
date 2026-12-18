@@ -411,13 +411,13 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   ]);
   const WEAPON_FAMILIES = Object.freeze([
     Object.freeze({id: 'pulse', label: 'Pulsblaster', color: '#71fff5', short: 'PULS', description: 'Schnelle, präzise Salven. Stark gegen einzelne Ziele.'}),
-    Object.freeze({id: 'spread', label: 'Splitterpfote', color: '#ffd279', short: 'FÄCHER', description: 'Ein breiter Geschossfächer räumt ganze Formationen ab.'}),
+    Object.freeze({id: 'spread', label: 'Splitterpfote', color: '#ffd279', short: 'FÄCHER', description: 'Ziele zwischen die Gegner. Die Mitte trifft hart, die Flügel durchdringen Drohnen.'}),
     Object.freeze({id: 'rockets', label: 'Fischraketen', color: '#ffb7df', short: 'RAKETEN', description: 'Lenkende Raketen verfolgen Gegner auf gebogenen Bahnen.'}),
     Object.freeze({id: 'rail', label: 'Schnurr-Rail', color: '#c6a5ff', short: 'RAIL', description: 'Ein langsamer, kräftiger Strahl durchdringt mehrere Ziele.'}),
     Object.freeze({id: 'wave', label: 'Miau-Wellen', color: '#9bffad', short: 'WELLEN', description: 'Verschränkte Energiewellen treffen auf kurvigen Bahnen.'}),
-    Object.freeze({id:'arc', label:'Kettenblitz', color:'#81baff', short:'BLITZ', description:'Springt vom ersten Treffer auf nahe Ziele über.'}),
-    Object.freeze({id:'bounce', label:'Flummi', color:'#88e7ff', short:'FLUMMI', description:'Prallt an den Rändern ab und trifft auf dem Rückweg erneut.'}),
-    Object.freeze({id:'charge', label:'Schnurrkanone', color:'#ffeb87', short:'KANONE', description:'Lädt automatisch. Richte den Leitstrahl vor dem Schuss aus.'})
+    Object.freeze({id:'arc', label:'Kettenblitz', color:'#81baff', short:'BLITZ', description:'Springt zwischen nahen Zielen. Blaue Schilde erden den Blitz.'}),
+    Object.freeze({id:'bounce', label:'Flummi', color:'#88e7ff', short:'FLUMMI', description:'Beim Steigen und Sinken steiler. Nach dem Abprall trifft der Flummi härter.'}),
+    Object.freeze({id:'charge', label:'Schnurrkanone', color:'#ffeb87', short:'KANONE', description:'Leitstrahl ausrichten. Blaue Schilde stoppen den Strahl, brechen aber kurz auf.'})
   ]);
   const DRONE_ROLES = Object.freeze({
     scout: {hp: 13, speed: 175, radius: 22, interval: 3.4, score: 100},
@@ -443,6 +443,14 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     {name: 'KRANKENKASSE', shape:'convoy', roles:['shield','medic','gunship']},
     {name: 'MITTAGSDIEBE', shape:'split', roles:['thief','splitter','thief']},
     {name: 'ROHRPOST', shape:'v', roles:['mortar','shield','scout']}
+  ];
+  const wideFlight={name:'QUERFORMAT',shape:'wide',roles:['scout','scout','splitter','scout','scout']};
+  const nightShifts = [
+    ['FUTTERKOLONNE',3,12,'martin',wideFlight],
+    ['KASSE ZU',4,16,'diana',FORMATIONS[6]],
+    ['MINENPAUSE',2,14,'martin',FORMATIONS[3]],
+    ['EXPRESSPOST',6,10,'diana',FORMATIONS[8]],
+    ['BURGERKLAU',3,17,'diana',FORMATIONS[7]]
   ];
   const BOSS_NAMES = ['MARTIANA · FLIEGENDER TRÄGER', 'MARTIANA · SPINNENMECH', 'MARTIANA · HIMMELSFESTUNG',
     'KAFFEEVOLLAUTOMAT 3000', 'LOHNBUCHHALTUNG', 'AKTENVERNICHTER XL'];
@@ -816,6 +824,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         const length = Math.hypot(dx, dy);
         if (length > 1) { dx /= length; dy /= length; }
       }
+      this._climb = Math.min(1,Math.abs(dy)*speed/410);
       if (Math.hypot(dx, dy) > .01) {
         const length = Math.hypot(dx, dy);
         this._moveX = dx / length;
@@ -941,25 +950,32 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       } else {
         const elapsed = this.time - this._endlessStart;
         const wave = Math.floor(elapsed / 40);
+        const [title,first,second,leader,escort]=nightShifts[wave%nightShifts.length];
         if (wave !== this._endlessWave) {
           this._endlessWave = wave;
           this._endlessStage = 0;
           this._setPhase('ENDLESS · WELLE ' + (wave + 1));
-          if (wave > 0) this._emit('warning', {text: 'WELLE ' + (wave + 1) + ' · NOCH MEHR ÄRGER'});
+          this._emit('warning', {text: 'WELLE ' + (wave + 1) + ' · ' + title});
+          this._queueFormation(escort,.5);
+          this._droneClock=this.time+7;
         }
         const t = elapsed % 40;
-        const stages = [3, 12, 28];
+        const stages = [first, second, 28];
         while (this._endlessStage < 3 && t >= stages[this._endlessStage]) {
           const stage = this._endlessStage++;
           if (stage === 2) this._spawnEnemy('boss', 3);
-          else this._spawnEnemy(stage === 0 ? 'martin' : 'diana', Math.min(3, Math.floor(wave / 2)), stage === 0 ? 23 : 15);
+          else this._spawnEnemy(stage === 0 ? leader : leader==='diana'?'martin':'diana',
+            Math.min(3, Math.floor(wave / 2)), 28-stages[stage]);
         }
       }
       if (this.time >= this._droneClock) {
         if (this.time > 16 && this._random() < .09) this._spawnEnemy('drone',0,12,{role:'courier',lane:.5});
         const boss = this.enemies.find(e => e.kind === 'boss' && !e.dead);
         this._droneClock = this.time + (boss ? 8.2 : Math.max(5.2, 8.3 - this.time / 100));
-        if (!boss || boss.bossStyle === 0) this._queueFormation(this.time < 10 ? FORMATIONS[0] : this._formationDeck[this._formationNumber % this._formationDeck.length]);
+        if (!boss || boss.bossStyle === 0) {
+          const wide=this.time>10 && this._formationNumber%4===2;
+          this._queueFormation(wide?wideFlight:this.time<10?FORMATIONS[0]:this._formationDeck[this._formationNumber%this._formationDeck.length],wide ? .5:undefined);
+        }
         else if (this._smallCount() < (this.world.portrait ? 1 : 2)) this._spawnEnemy('drone', 0, 25, {role: 'scout', lane: this._random()});
       }
       this._formationQueue = this._formationQueue.filter(q => q.expires > this.time);
@@ -996,7 +1012,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       const number = this._formationNumber++;
       const lane = forceLane === undefined ? .23 + this._random() * .54 : forceLane;
       for (let i = 0; i < design.roles.length; i++) {
-        this._formationQueue.push({at: this.time + i * .25, expires: this.time + 5,
+        this._formationQueue.push({at: this.time + i * (design.shape==='wide' ? .07 : .25), expires: this.time + 5,
           role: design.roles[i], formation: design.name, shape: design.shape,
           formationId: number, index: i, count: design.roles.length, lane,
           wavePhase: number * .8 + i * .7, spawned: false});
@@ -1028,7 +1044,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       const index = options.index || 0;
       const count = options.count || 1;
       const centered = index - (count - 1) / 2;
-      const offset = kind === 'drone' ? centered * Math.min(72, (range.max - range.min) / 5) : 0;
+      const offset = kind === 'drone' ? centered * (options.shape==='wide' ? (range.max-range.min)/4.6 : Math.min(72, (range.max - range.min) / 5)) : 0;
       const baseY = clamp(range.min + (range.max - range.min) * lane + offset, range.min, range.max);
       const baseRadius = kind === 'drone' ? roleData.radius : kind === 'boss' ? 145 : 83;
       const drawScale = this._enemyScale(kind);
@@ -1151,7 +1167,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       if (e.role === 'shield' || e.role === 'splitter' || e.role === 'shard') {
         e.x -= speed * dt;
         e.y = clamp(e.baseY + Math.sin(e.age * 2.5) * (e.role === 'shard' ? 35 * e.wavePhase : 18), range.min, range.max);
-        e.guarding = e.role === 'shield' && e.age % 3.2 < 1.8;
+        e.guarding = e.role === 'shield' && !(e.brokenUntil>this.time) && e.age % 3.2 < 1.8;
       } else if (e.role === 'medic' || e.role === 'mortar') {
         if (e.age < 7) e.x += (w.width * .86 - e.x) * Math.min(1, dt * 2.4);
         else e.x -= speed * dt * 2;
@@ -1269,8 +1285,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         for (let i = 0; i < count; i++) {
           const angle = (i - (count - 1) / 2) * .102;
           this._addPlayerShot({x: muzzleX, y: muzzleY, vx: Math.cos(angle) * 880 * speedScale,
-            vy: Math.sin(angle) * 880 * speedScale, r: 5.5, damage: dps * baseInterval / (count * .75) * power,
-            kind, color, life: 1.8, length: 17, width: 6, pierce: raging ? 2 : 1});
+            vy: Math.sin(angle) * 880 * speedScale, r: 5.5, damage: dps * baseInterval / (count * .68) * power * (angle===0 ? 1.55 : 1),
+            kind, color, life: 1.8, length: 17, width: 6, pierce: raging ? 3 : angle===0 ? 1 : 2});
         }
       } else if (family.id === 'rockets') {
         kind = 'missile';
@@ -1290,7 +1306,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       } else if (family.id === 'bounce') {
         kind = 'disc';
         for (const side of [-1,1]) this._addPlayerShot({x:muzzleX,y:muzzleY,vx:760*speedScale,
-          vy:side*(230+tier*8),r:9+tier*.6,damage:dps*baseInterval*power*.45,kind,color,
+          vy:side*(132+tier*6+184*(this._climb||0)),r:9+tier*.6,damage:dps*baseInterval*power*.52,kind,color,
           life:raging?2.75:2.25,pierce:6,bounces:raging?6:3,trail:[]});
       } else if (family.id === 'charge') {
         kind = 'beam';
@@ -1366,6 +1382,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
             if (wallX) { s.vx *= -1; s.x = clamp(s.x,14,this.world.width-14); s.hitIds.length=0; }
             if (wallY) { s.vy *= -1; s.y = clamp(s.y,top,bottom); }
             s.bounces--;
+            if(!s.banked){s.banked=true;s.damage*=1.4;}
             this._emit('impact',{x:s.x,y:s.y,color:s.color,weapon:s.weapon});
           }
         }
@@ -1375,6 +1392,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     _chain(s, first) {
       let from = first;
       for (let hop = 0; hop < s.jumps; hop++) {
+        if(from.guarding || from.armour>0)break;
         let next, reach = s.raging ? 420 : 285;
         for (const target of this.enemies) {
           if (target.dead || target.invulnerable || target.x > this.world.width || s.hitIds.includes(target.id)) continue;
@@ -1737,7 +1755,16 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     _collisions() {
       for (const s of this.shots) {
         if (s.dead || s.life <= 0) continue;
+        // Clip before iterating hits: a shield in front must protect an older
+        // enemy even if that enemy comes first in the spawn list.
+        if(s.weapon==='charge'&&!s.blocked){
+          const guard=this.enemies.filter(e=>e.guarding&&!e.dead&&!e.invulnerable&&e.x>=s.x&&
+            e.x<s.x+s.length && Math.abs(e.y+e.hitOffsetY-s.y)<e.radius+s.r)
+            .sort((a,b)=>a.x-b.x)[0];
+          if(guard){s.length=guard.x-s.x;s.blocked=guard.id;}
+        }
         for (const e of this.enemies) {
+          if(s.blocked&&e.x>s.x+s.length)continue;
           if (e.dead || e.x > this.world.width + 65 || s.hitIds.includes(e.id)) continue;
           const ey = e.y + e.hitOffsetY;
           const ax = s.stationary ? s.x : s.prevX, ay = s.stationary ? s.y : s.prevY;
@@ -1750,7 +1777,9 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
               // Hin- und Rückweg treffen grosse Rümpfe oft beide.
               const factor = s.kind==='disc' && e.kind==='boss' ? .72 :
                 s.kind==='missile' && e.kind==='boss' ? .86 : 1;
-              this._damageEnemy(e, s.damage*factor);
+              const grounded=e.kind==='boss'&&e.charge>.45&&['arc','charge'].includes(s.weapon);
+              this._damageEnemy(e, s.damage*factor*(grounded ? .45 : 1));
+              if(e.id===s.blocked){e.guarding=false;e.brokenUntil=this.time+1.5;}
               this._emit('impact', {weapon:s.weapon,x:s.stationary?e.x-e.radius*.72:s.x,y:s.y,
                 color:e.guarding?'#91deff':s.color,raging:s.raging});
               if (s.jumps) this._chain(s,e);
@@ -3125,6 +3154,12 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         for(let i=0;i<3;i++){
           c.globalAlpha=.12;c.fillStyle='#ff9d60';c.beginPath();c.arc(-185+i*18,91-Math.sin(t*5+i)*7,8+i*3,0,TAU);c.fill();c.globalAlpha=1;
         }
+      }
+      if(e.charge>.45){
+        c.save();c.strokeStyle='#91deff';c.lineWidth=5;
+        c.beginPath();c.arc(0,35,e.radius+10,1.85,4.43);c.stroke();
+        c.fillStyle='#bdecff';c.font='bold 17px sans-serif';c.textAlign='center';
+        c.fillText('BLITZ- UND STRAHLSCHUTZ',0,-112);c.restore();
       }
       if (e.charge>0) {
         c.strokeStyle=C.diana;c.globalAlpha=.7;c.lineWidth=3;

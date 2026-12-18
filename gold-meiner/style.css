@@ -72,6 +72,9 @@ h1{position:absolute;left:3.6%;top:76.6%;color:white;text-transform:uppercase;le
 #location,#gauge,#fire{display:none}
 #hint,#line{position:absolute;pointer-events:none;max-width:74%;left:50%;transform:translateX(-50%);border-radius:.5em;color:white;text-align:center;background:#301111e3;font:900 1.65cqw/1.25 Nunito,sans-serif;padding:.26em .8em;white-space:nowrap}
 #hint{bottom:1.25%;color:#fff0b7}
+@media(orientation:landscape){
+  #hint.belt{top:16%;bottom:auto;left:auto;right:1%;max-width:35%;transform:none;white-space:normal}
+}
 #line{top:15.5%;left:auto;right:1%;max-width:36%;white-space:normal;transform:none;color:#321817;background:#fff3bd;border:.16em solid #371514;box-shadow:0 .13em #431511}
 #line:empty,#hint:empty{display:none}
 #shop{background-position:50% 95%}

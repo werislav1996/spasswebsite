@@ -72,6 +72,7 @@
       terrain: new Map(),
       food: new Map(),
       pads: new Set(),
+      gates: [],
       exit: null,
       portals: [],
       movers: [],
@@ -89,6 +90,9 @@
       s.blocks = mission.blocks;
       s.floor = mission.floor || [];
       s.pads = new Set(mission.pads?.map(cell));
+      s.gates = (mission.gates || []).map(({ letter, pad, cells }) => ({
+        letter, pad: cell(mission.pads[pad]), cells: cells.map(cell), state: 'closed',
+      }));
       if (mission.exit) s.exit = cell(mission.exit);
       s.portals = mission.portals?.map(cell) || [];
       s.movers = (mission.movers || []).map((m) => ({ ...m, progress: 0, sign: 1, pos: cell([m.x, m.y]) }));
@@ -117,6 +121,7 @@
       ...s.walls,
       ...s.food.keys(),
       ...s.pads,
+      ...s.gates.flatMap((gate) => [gate.pad, ...gate.cells]),
       ...s.portals,
       s.exit,
       ...s.movers.map((m) => m.pos),
@@ -243,6 +248,52 @@
     if (bonus === 8) c.shield = s.ms + 9000;
     s.events.push({ type: 'eat', i, kind, bonus, cell: p.to });
   }
+  function pressGate(s, selected) {
+    for (const gate of s.gates) {
+      if (gate === selected) {
+        gate.state = 'open';
+        for (const id of gate.cells) s.walls.delete(id);
+      } else if (gate.state === 'open') gate.state = 'waiting';
+    }
+  }
+
+  // Closing is optional until Ted has a way back to a switch or the exit.
+  // Respect forced turns and portals. The current body is a conservative
+  // obstacle, so a tight curl can safely unroll before the shutter drops.
+  function hasWayOut(s, gate) {
+    const c = s.cats[0];
+    const blocked = new Set([...s.walls, ...gate.cells, ...c.body.slice(1), ...s.movers.map((m) => m.pos)]);
+    const queue = [[c.body[0], c.dir]], seen = new Set();
+    for (let i = 0; i < queue.length; i++) {
+      const [from, dir] = queue[i], floor = s.terrain.get(from);
+      const options = floor === 'ice' ? [dir] : floor === 'belt' && dir !== 2 ? [0] :
+        [dir, (dir + 1) % 4, (dir + 3) % 4];
+      for (const d of options) {
+        const entry = nextCell(s, from, d), p = s.portals.indexOf(entry);
+        const to = p < 0 ? entry : s.portals[1 - p], key = to * 4 + d;
+        if (entry < 0 || seen.has(key) || blocked.has(entry) || blocked.has(to)) continue;
+        if (to === gate.pad || s.pads.has(to) || (!s.pads.size && to === s.exit)) return true;
+        seen.add(key);
+        queue.push([to, d]);
+      }
+    }
+    return false;
+  }
+
+  function settleGates(s) {
+    for (const gate of s.gates) {
+      if (gate.state !== 'waiting') continue;
+      // Include the interpolated tail for its last frame and leave a cell
+      // of warning in front of the head. Never cut off half a paired gate.
+      const busy = gate.cells.some((id) => s.cats.some((c) =>
+        c.body.includes(id) || c.motion?.cells.includes(id) || nextCell(s, c.body[0], c.dir) === id
+      ) || s.movers.some((m) => m.pos === id) || s.food.has(id));
+      if (busy || !hasWayOut(s, gate)) continue;
+      for (const id of gate.cells) s.walls.add(id);
+      gate.state = 'closed';
+    }
+  }
+
   function objective(s) {
     const m = s.mission;
     if (!m) return '';
@@ -254,6 +305,12 @@
       case 'collect':
         return 'Fischlis  ' + (m.target - s.food.size) + ' / ' + m.target;
       case 'switch':
+        if (s.gates.length) {
+          const active = s.gates.find((gate) => gate.state === 'open');
+          const waiting = s.gates.some((gate) => gate.state === 'waiting');
+          const goal = s.pads.size ? 'Schalter ' + (m.target - s.pads.size) + '/' + m.target : 'Zur Tür';
+          return goal + (active ? ' · ' + active.letter + ' offen' + (waiting ? ' …' : '') : ' · A/B');
+        }
         if (s.pads.size) return 'Schalter  ' + (m.target - s.pads.size) + ' / ' + m.target;
       // falls through
       case 'exit':
@@ -315,12 +372,14 @@
       c.links = links.slice(0, c.body.length - 1);
       c.growth = p.growth;
       if (p.food !== undefined) eat(s, c, p, i);
-      if (s.pads.delete(p.to)) {
-        c.score += 50;
-        s.events.push({ type: 'switch', i });
-      }
+      const first = s.pads.delete(p.to);
+      const gate = s.gates.find((g) => g.pad === p.to);
+      if (first) c.score += 50;
+      if (gate) pressGate(s, gate);
+      if (first || gate) s.events.push({ type: 'switch', i, letter: gate?.letter, first });
       if (p.portal) s.events.push({ type: 'portal', i });
     });
+    settleGates(s);
     if (s.cats.some((c) => c.dead)) {
       s.status = 'lost';
       if (s.cats.length === 2) {

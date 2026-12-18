@@ -11,6 +11,8 @@
     R = 2.08,
     gravity = 16;
   const finite = (v, lo, hi, fallback = 0) => (Number.isFinite(v) ? clamp(v, lo, hi) : fallback);
+  // The free yarn loop and the blue pulleys share a pivot, only pulleys operate gates.
+  const swivel = (ledge) => ledge.pendulum || ledge.kind === 'wool-loop';
   const mask = (v) => (v | 0) & 255;
 
   class Climb {
@@ -802,7 +804,7 @@
       }
       if (hit) {
         this.grip = hit;
-        if (this.held.pendulum) {
+        if (swivel(this.held)) {
           hit.u = 0;
           this.rx = this.held.x - this.x;
           this.ry = this.held.y + P - this.y;
@@ -816,13 +818,14 @@
         }
         this.up = 0;
         this.emit('grip', {
+          id: this.held.id,
           mat: this.held.mat,
           catchSpeed: max(0, -this.vy),
           speed: min(13, hypot(x - x0, y - y0) / dt),
         });
         const l = this.held,
           ax = l.x + hit.u;
-        if (falling && !l.shortcut && !l.pendulum && l.id && abs(ax - this.x) > 0.45)
+        if (falling && !l.shortcut && !swivel(l) && l.id && abs(ax - this.x) > 0.45)
           this.startSwing(ax, this.topAt(l, ax) + P);
       }
     }
@@ -845,12 +848,12 @@
       }
       const ax = l.x + g.u,
         ay = this.topAt(l, ax) + P;
-      if (l.pendulum && !this.pivot) this.startSwing(ax, ay);
+      if (swivel(l) && !this.pivot) this.startSwing(ax, ay);
       if (this.pivot) {
         this.pendulum(l, ax, ay);
         return;
       }
-      if (l.pendulum) {
+      if (swivel(l)) {
         // A loose handle turns freely. It cannot be used as a rigid step.
         if (hypot(ax - this.x, ay - this.y) > R + 0.22) this.release();
         return;
@@ -1115,7 +1118,7 @@
         for (const l of this.map.ledges) {
           if (
             l.shortcut ||
-            l.pendulum ||
+            swivel(l) ||
             !l.active ||
             abs(l.y - prev) > 0.75 + (l.depth || 0) ||
             abs(this.x - l.x) > l.width * 0.5 + 0.26 + abs(this.x - oldX) + abs(l.dx)

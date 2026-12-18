@@ -74,7 +74,10 @@ def test(browser, url, route, skip, mobile, calm):
     # Asynchronous pointer lock changes would otherwise pause a later chapter.
     page.add_init_script("HTMLElement.prototype.requestPointerLock=()=>Promise.resolve()")
     page.route("**/mission.js*", serve)
-    page.add_init_script("""localStorage.setItem('ted.boarding.quality','0');
+    # A single evaluate call skips several films and opens/closes pause repeatedly.
+    # Use the game's drag fallback so late browser pointer-lock events cannot pause the next batch.
+    page.add_init_script("""Element.prototype.requestPointerLock=undefined;
+    localStorage.setItem('ted.boarding.quality','0');
     Object.defineProperty(navigator,'maxTouchPoints',{value:"""+str(5 if mobile else 0)+"});")
     page.goto(url, wait_until="load")
     def js(expr):
@@ -141,9 +144,26 @@ def test(browser, url, route, skip, mobile, calm):
         if not mobile:
             page.locator('#quality').evaluate("(el)=>{el.value='2';el.onchange()}")
             assert js('b.snapshot().quality')==2
+        arrivals=[]
         while True:
             result=js("b.run("+json.dumps(route)+","+json.dumps(skip)+","+json.dumps(skip)+","+json.dumps(bool(OUT))+")")
-            if result.get('photo'):
+            if result.get('choose'):
+                arrivals.append(result['checkpoint'])
+                if mobile:
+                    for w,h in [(390,844),(844,390)]:
+                        page.set_viewport_size(dict(width=w,height=h))
+                        js("b.frames(1,true)")
+                        assert page.evaluate("""['goHall','goService'].every(id=>{
+                          const btn=document.getElementById(id),r=btn.getBoundingClientRect();
+                          return r.height>=44&&r.left>=0&&r.right<=innerWidth&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                        })""")
+                    page.tap('#goService')
+                else:
+                    page.keyboard.press('1')
+                assert js("b.snapshot().story.returnGuide")==result['choose']
+            elif result.get('arrived'):
+                arrivals.append(result['checkpoint'])
+            elif result.get('photo'):
                 page.screenshot(path=str(Path(OUT)/(result['photo']+'.jpg')),quality=82)
             elif result.get('won'):
                 print(json.dumps(result,ensure_ascii=False),flush=True)
@@ -167,6 +187,33 @@ def test(browser, url, route, skip, mobile, calm):
             js('b.frames(15,true)')
             assert js('b.snapshot().story.ride.elapsed')>.5
             print('resume',expected,flush=True)
+        if route=='cafe':
+            assert len(arrivals)==2
+            before,after=(json.loads(s)['run'] for s in arrivals)
+            travelled=after['stats']['meters']-before['stats']['meters']
+            if skip:
+                assert 2<travelled<9 and after['story']['serviceUsed']
+                assert after['arrivalHP']==before['arrivalHP']-32
+            else:
+                assert travelled>39 and not after['story'].get('serviceUsed')
+            print('cafe to staff',round(travelled,2),'m',flush=True)
+            for i,profile in enumerate(arrivals):
+                saved=json.loads(profile)['run']
+                assert saved['bonus'] and saved['story']['pass']
+                assert (saved['x'] < -16)==bool(i)
+                page.evaluate("p=>localStorage.setItem('ted.boarding.profile.2',p)",profile)
+                page.reload(wait_until="load")
+                js("b.frames(2,true)")
+                page.locator('#resumeRun').click(timeout=5000)
+                loaded=js("b.snapshot()")
+                assert loaded['mode']=='play' and loaded['bonus'] and loaded['story']['route']=='cafe'
+                assert (loaded['x'],loaded['z'])==(saved['x'],saved['z'])
+                assert loaded['hp']==saved.get('arrivalHP',100)
+                assert loaded['story']['found']==saved['story']['found']
+                assert js("b.walkable(19.63,-18.19)")== (not i or not skip)
+                js("b.frames(3,true)")
+                assert js("b.snapshot().mode")== 'play'
+            print('cafe checkpoints', 'service' if skip else 'hall', flush=True)
         assert not errors,errors
     except Exception:
         print(errors,flush=True)

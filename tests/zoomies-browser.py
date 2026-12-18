@@ -271,18 +271,53 @@ def campaign(browser, base):
     click("go")
     page.evaluate("driveGame(0,30)")
     assert page.evaluate("JSON.parse(localStorage['zoomies.ghost.0']).path.length > 200")
+    page.evaluate('''()=>{
+        window.trialGhost=localStorage['zoomies.ghost.0'];
+        window.ghostFrames=0;
+        const draw=Zoomies.ted;
+        Zoomies.ted=(b,p,...args)=>{
+            if(Math.abs(b.c.globalAlpha-.36)<.001 && p.skin===2) ghostFrames++;
+            return draw(b,p,...args);
+        };
+    }''')
     click("retry")
     page.evaluate("advance(50);steer({dir:1});for(let j=0;j<60;j++)advance(50);steer({})")
-    assert page.evaluate("observed.p.x>1900")
+    assert page.evaluate("observed.p.x>1900 && ghostFrames>20")
     click("pause")
     click("quit")
     click("modes")
     click("endless")
+    for charged, expected in [(False,"low"),(True,"high")]:
+        route = page.evaluate('''charged=>{
+            advance(50);
+            const m=observed, h=m.map.sections.find(s=>s.type==='H');
+            let landing, speed, hint=false;
+            while(m.time<10 && m.p.x<h.end){
+                steer(charged && m.time<.82 ? {down:true,jump:true} : {dir:1});
+                advance(1000/40);
+                const hud=document.querySelector('#boss');
+                if(hud.textContent.includes(h.target+' km/h') && hud.getClientRects().length)hint=true;
+                if(m.p.rail && m.p.x>h.x && m.p.x<h.lip)speed=Math.round(m.p.v/10);
+                if(!landing && m.p.x>=h.lip && m.p.rail)landing=m.p.rail.kind;
+            }
+            steer({});
+            return [landing,speed,hint,m.gold,m.cans,m.stats.jumps,m.stats.respawns];
+        }''', charged)
+        assert route[0]==expected and route[2:] == [True,int(charged),int(not charged),0,0],route
+        if not charged:
+            slow=route[1]
+            click("pause")
+            assert "Hochbahn" in page.locator("#dialog").inner_text() or "Goldfischli" in page.locator("#dialog").inner_text()
+            click("retry")
+        else:
+            assert route[1]>slow
+            print("Endless landing, km/h",slow,"low",route[1],"high",flush=True)
     page.evaluate("""()=>{advance(50);for(let j=0;j<510;j++){
         steer(Zoomies.steering(observed,1)); advance(50)
     }steer({})}""")
     click("pause")
     assert page.evaluate("JSON.parse(localStorage['zoomies.save.v1']).endless>1500")
+    assert page.evaluate("trialGhost===localStorage['zoomies.ghost.0'] && !observed.record.length")
     page.close()
 
 

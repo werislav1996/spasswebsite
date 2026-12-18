@@ -311,7 +311,7 @@
     $('#toast').hidden = true;
     textUntil = 0;
     $('#hint h2').textContent = f.plan ? f.plan.number + ' · ' + f.plan.name : modes[mode];
-    $('#hint span').textContent = f.plan ? advice[f.rule] : modeHint[mode];
+    $('#hint span').textContent = f.rule==='satellite' ? 'Tore 7–9 · Oben je +3 Punkte, unten mehr Platz.' : f.plan ? advice[f.rule] : modeHint[mode];
     $('#hint button').hidden = mode !== 'training';
     syncGuide();
     updateHud();
@@ -499,7 +499,7 @@
     }
   }
   function updateHud() {
-    setText($('#score'), String(f.score) + (f.plan ? ' / ' + f.plan.route.length : ''));
+    setText($('#score'), String(f.plan ? f.passed : f.score) + (f.plan ? ' / ' + f.plan.route.length : ''));
     setText($('#best span'), String(stats.best[f.mode]));
     const effects = [];
     if (f.weather >= 0) effects.push(weather[f.weather % weather.length][0]);
@@ -511,6 +511,7 @@
     ]) {
       if (f[key] > 0) effects.push(powers[i] + ' ' + Math.ceil(f[key]) + ' s');
     }
+    if (f.rule==='satellite') effects.push(f.score+' Punkte');
     if (f.shield) effects.push('Luftballon');
     if (f.mode === 'training') effects.push('Fehlversuche ' + f.fails);
     setText($('#effects'), effects.join(' · '));

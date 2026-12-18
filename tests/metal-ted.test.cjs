@@ -440,3 +440,103 @@ test('A harbor crane does not count as landing the boat', () => {
   g._updatePlayer(0.01, { move: 0 });
   assert.equal(g.flags.challenge, true);
 });
+
+test('Finale starts with a rescue. Only the two gate cages can deploy the hangar bridge', () => {
+  const g = fresh('finale'), bridge = g.world.bypass;
+  assert.equal(fresh('chefetage').encounters[0].type, 'stealth');
+  assert.equal(fresh('chefetage').world.bypass, undefined);
+  assert.equal(g.encounters[0].type, 'rescue');
+  assert.ok(g.encounters[0].x <= g.player.x);
+  const decks = () => g.world.platforms.filter(s => s.routeId === bridge.id);
+  const ladders = () => g.world.ladders.filter(l => l.top === bridge.y);
+  const spark = () => g.world.traps.filter(s => s.routeId === bridge.id);
+  const cages = g.props.filter(q => q.crew);
+  assert.equal(cages.length, 2);
+  g._damageProp(g.props.find(q => q.type === 'cage' && !q.crew), 80);
+  assert.equal(g.rescued, 1);
+  assert.equal(bridge.crew, 0);
+  assert.ok(!g.world.routes.includes(bridge) && !ladders().length && !decks().length);
+  g._damageProp(cages[1], 80);
+  const score = g.score;
+  g._damageProp(cages[1], 80);
+  assert.equal(bridge.crew, 1);
+  assert.equal(g.score, score);
+  assert.ok(g.world.routes.includes(bridge));
+  assert.equal(decks().length, 3);
+  assert.equal(ladders().length, 1);
+  assert.equal(spark().length, 1);
+  g._damageProp(cages[0], 80);
+  assert.equal(bridge.crew, 2);
+  assert.equal(spark().length, 0);
+  assert.equal(decks().length, 3);
+  assert.equal(ladders().length, 1);
+  g.start('finale');
+  assert.equal(g.world.bypass.crew, 0);
+  assert.equal(decks().length, 0);
+});
+
+for (const [crew, climb, drop] of [[0,false,false], [1,true,false], [2,true,false], [2,false,false], [2,true,true]]) {
+  test('Finale via actual hangar checkpoint · ' + crew + ' rescued · ' +
+    (drop ? 'fall back to combat' : climb ? 'cross' : 'walker'), () => {
+    const g = fresh('finale');
+    const id = g.world.bypass.id, route = climb ? id : null;
+    play(g, 60, () => {}, route, { crew, stopAt: 2580 });
+    assert.deepEqual(g.saved, [1560, 2580]);
+    assert.equal(g.world.bypass.crew, crew);
+    assert.equal(g.rescued, crew);
+    const saved = g._checkpointData.data;
+    for (let n = 0; n < 2; n++) {
+      // Simulate changes after the checkpoint, then use the same retry as the result screen.
+      const cage = g.props.find(q => q.crew && !q.destroyed);
+      if (cage) g._damageProp(cage, 999);
+      g._finish(false);
+      g.retryCheckpoint();
+      const bridge = g.world.bypass;
+      assert.equal(g.rescued, crew);
+      assert.equal(g.score, saved.score);
+      assert.equal(bridge.crew, crew);
+      assert.equal(g.world.routes.includes(bridge), crew > 0);
+      assert.equal(g.platforms.filter(q => q.routeId === id).length, crew ? 3 : 0);
+      assert.equal(g.world.traps.some(q => q.routeId === id), crew === 1);
+      assert.equal(g.player.routeId === id, climb);
+      assert.equal(!!g.player.vehicle, !climb);
+    }
+    const result = play(g, 160, () => {}, route, { crew, drop });
+    const skipped = climb && !drop, hangar = g.encounters.find(q => q.event === 'hangar');
+    assert.equal(result.state, 'victory', JSON.stringify(result));
+    assert.equal(!!g.flags.hangarBypassed, skipped);
+    assert.equal(hangar.spawned, skipped ? 0 : 4);
+    assert.ok(hangar.done && g.result.won && g.result.missionId === 'finale');
+    assert.equal(g.result.minis, 1);
+    assert.deepEqual(result.phases, ['squad-1','napf-1','napf-2','napf-3','napf-4']);
+    assert.deepEqual(result.vehicles, climb ? [] : ['walker']);
+    assert.ok(g.saved.includes('escape') && g.player.x >= g.mission.length - 95);
+    assert.equal(g.result.rescued, g.rescued);
+    assert.ok(g.rescued >= crew);
+    if (!crew) assert.equal(g.rescued, 0);
+  });
+}
+
+test('All 44 live campaign checkpoints resume through the proper ending', () => {
+  let count = 0;
+  for (const m of missions) {
+    const g = fresh(m.id), snapshots = new Map();
+    g.onEvent = e => {
+      if (e.type === 'checkpoint') snapshots.set(e.key, g._checkpointData);
+    };
+    assert.equal(play(g, 160).state, 'victory');
+    const keys = [...m.checkpoints, m.mini, m.boss];
+    if (m.exit) keys.push('escape');
+    assert.deepEqual(new Set(snapshots.keys()), new Set(keys));
+    for (const [key, data] of snapshots) {
+      const replay = fresh(m.id);
+      replay._checkpointData = data;
+      replay.retryCheckpoint();
+      assert.equal(replay.saved.at(-1), key);
+      assert.equal(play(replay, 160).state, 'victory', m.id + ' at ' + key);
+      assert.equal(replay.result.minis, 1);
+      count++;
+    }
+  }
+  assert.equal(count, 44);
+});

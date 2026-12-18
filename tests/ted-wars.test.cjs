@@ -21,7 +21,7 @@ for(const m of WarCampaign.missions){
 
 
 const step=(g,n,input={})=>{for(let i=0;i<n;i++)g.update(1/60,input);};
-const play=id=>new WarGame({seed:3}).start({mission:id});
+const play=id=>new WarGame({seed:3}).start({mission:id,edition:1});
 const passed=g=>assert.equal(g.winner,0,'Mission '+g.mission.id);
 for(const id of [3,12,23]){
   const g=play(id),u=g.active;
@@ -69,7 +69,28 @@ for(const id of [2,6,8,11,14,18,26,28]){
   }
   passed(g);
 }
-console.log('16 Soloaufträge mit regulärer Steuerung gelöst');
+console.log('16 ursprüngliche Soloaufträge mit regulärer Steuerung gelöst');
+for(const id of [17,27]){
+  const g=new WarGame({seed:3}).start({mission:id}),u=g.active;
+  assert.equal(g.terrain.form,id===17?'Schachtanlage':'Inselkette');
+  assert.equal(play(id).terrain.generator,1);
+  for(const [j,pt] of g.objective.marks.entries()){
+    const bottom=g.terrain.surfaceAt(pt.x,400);
+    assert.ok(id===17?bottom>650&&bottom<g.waterY:bottom>g.waterY);
+    const aim=g.mission.anchors[j]-1;
+    g.setAim(Math.atan2(g._shoulder(u).y-aim,pt.x-u.x)*180/Math.PI);
+    assert(g.selectWeapon('rope')&&g.fire()&&u.rope);
+    const steer=()=>Math.sign(pt.x-u.x-.17*u.vx);
+    for(let i=0;i<320&&!pt.done;i++){
+      step(g,1,{move:steer(),up:u.y>pt.y+32,down:u.y<pt.y+6});
+    }
+    assert(pt.done);
+    for(let i=0;i<245&&g.phase!=='over';i++)step(g,1,{move:steer(),up:u.y>405});
+    if(u.rope)g.fire();
+  }
+  passed(g);
+}
+console.log('Beide neuen Seilparcours mit regulären Eingaben gelöst');
 // Regression routes, in the same simulation as a human against the regular opponent.
 // Rocket power is in thousandths. Targeted actions use world coordinates.
 const rocket=(angle,power)=>['bazooka',angle,power*.001];
@@ -149,10 +170,13 @@ console.log('14 KI-Simulationen der Kampfmissionen abgeschlossen');
   const map=WarWorld.decode({name:'Testinsel',version:1,theme:'space',seed:0,water:775,
     strokes:[{x:190,y:325,m:6,r:36},{x:180,y:330,m:0,r:9}],spawns:[{x:190,y:290}],objects:[{kind:'barrel',x:220,y:250}]});
   const g=new WarGame().start({map:JSON.parse(JSON.stringify(map))});
+  assert.equal(g.terrain.generator,1);
+  const modern=WarWorld.decode({...map,generator:2});
+  assert.equal(new WarGame().start({map:modern}).terrain.generator,2);
   assert.equal(g.waterY,775);assert.equal(g.active.x,190);
   assert.equal(g.terrain.materialAt(190,305),6);assert(!g.terrain.solid(180,330));
   assert.equal(g.props[0].kind,'barrel');
-  for(const bad of [{version:2},{water:-1},{seed:NaN},{strokes:[{r:5000,m:1,x:0,y:0}]},{objects:[{x:1,y:1,kind:'html'}]}])
+  for(const bad of [{version:2},{generator:3},{water:-1},{seed:NaN},{strokes:[{r:5000,m:1,x:0,y:0}]},{objects:[{x:1,y:1,kind:'html'}]}])
     assert.throws(()=>WarWorld.decode({...map,...bad}));
 }
 console.log('Vier Teams, Kartenformat und ungültige Daten bestanden');

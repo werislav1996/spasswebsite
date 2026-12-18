@@ -87,6 +87,21 @@
     can.orb(cream, 0, 0, 0.81, 1.03, 0.63, 0.21);
     can.cone(cream, -0.52, 0, 0.81, 0.64, 0.49, 0.16, 0, 0, -pi / 2);
     const tin = can.build();
+    for (const a of map.stations) {
+      const { x, z, name } = a;
+      b.tube(dark, x, 0.36, z, 2.2, 0.72, 2.2);
+      b.tube(brass, x, 0.66, z, 0.44, 0.62, 0.44);
+      sign(x, 6, z, name.toUpperCase(), 10, '#155552');
+    }
+    for (const lane of map.runways) {
+      const fast = lane === map.runways[0], color = fast ? 0xff7125 : cyan;
+      sign(lane.x, 8, lane.z + 15, fast ? 'EXPRESS' : 'LADESTEG', 14, fast ? '#a13818' : '#146273');
+      for (const side of [-1, 1]) {
+        b.box(color, lane.x + side * (lane.w / 2 - 1.2), 0.063, lane.z, 0.25, 0.025, lane.d);
+        for (let j = -3; j <= 3; j++)
+          b.box(color, lane.x + side * 1.34, 0.066, lane.z + j * 5, 3.5, 0.032, 0.55, 0, -side * 0.61);
+      }
+    }
     for (const c of map.centres) {
       const { x, z, w, i } = c;
       // Architectural shadows stay fixed in the light direction, including on mobile.
@@ -213,7 +228,7 @@
           for (let k = -4; k <= 4; k++) press.box(brass, k * 2, -1, 2.56, 0.8, 2.7, 0.1, 0, 0, 0.39);
           animate(add(press.build(), x, 11, z + 30 - j * 12), (o, t) => {
             const task = map.activeTask;
-            const delta = task?.kind === 'escape' ? map.clock - ST.pressTime(task, j) : Infinity;
+            const delta = task?.kind === 'escape' && task.leg !== 2 ? map.clock - ST.pressTime(task, j) : Infinity;
             const closed = ST.clamp(1 - Math.abs(delta) * 2.5, 0, 1);
             const idle = 11 + Math.sin(t * 2 + j * 0.8) * 3;
             o.position.y = idle + (2.58 - idle) * closed;

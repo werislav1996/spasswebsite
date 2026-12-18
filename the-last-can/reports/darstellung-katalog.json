@@ -1,0 +1,38 @@
+[
+  {
+    "n": 100,
+    "peak": 103,
+    "steps": 31,
+    "frames": 60,
+    "fps": 59.01,
+    "p95ms": 16.9,
+    "phase": "fight"
+  },
+  {
+    "n": 250,
+    "peak": 256,
+    "steps": 30,
+    "frames": 60,
+    "fps": 59.99,
+    "p95ms": 16.9,
+    "phase": "fight"
+  },
+  {
+    "n": 500,
+    "peak": 500,
+    "steps": 30,
+    "frames": 60,
+    "fps": 59.99,
+    "p95ms": 16.8,
+    "phase": "fight"
+  },
+  {
+    "n": 1000,
+    "peak": 1000,
+    "steps": 40,
+    "frames": 60,
+    "fps": 45,
+    "p95ms": 33.6,
+    "phase": "fight"
+  }
+]

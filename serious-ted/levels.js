@@ -188,7 +188,11 @@
   ];
   const treasures = [23, 12, 14, 24, 11, 13, 10, 23];
   const heights = [2.4, 3.6, 4.3, 2, 3.9, 2.8, 2.3, 4.6];
-  function level(id) {
+  function level(id, mode = 'campaign') {
+    const jungle = mode === 'campaign' && id === 5,
+      factory = mode === 'campaign' && id === 6,
+      stations = [],
+      runways = [];
     const m = missions[id],
       floors = [],
       blocks = [],
@@ -214,7 +218,26 @@
         d = [128, 144, 132][i],
         c = { x, z, w, d, i, cut: [18, 24, 15, 12, 23, 17, 14, 28][id] };
       centres.push(c);
-      floors.push(c);
+      // Keep the three save sectors, but build the playable decks independently.
+      // Neighbouring decks overlap by two metres so the collision margin never seals a seam.
+      const deck = (u, v, w, d, raised = false) =>
+        floors.push({ ...rect(x + u, z + v, w, d), i, raised });
+      if (i === 1 && jungle) {
+        deck(0, 0, 44, 144);
+        for (const side of [-1, 1]) {
+          deck(side * 46, 0, 32, 96);
+          for (const end of [-1, 1]) deck(side * 26, end * 31, 12, 20, true);
+        }
+        for (const [name, u, v] of [['West', -46, 30], ['Ost', 46, 30], ['Nord', 0, -48]])
+          stations.push({ name, x: x + u, z: z + v, id: stations.length });
+      } else if (i === 1 && factory) {
+        deck(0, 10, 36, 124);
+        deck(-18, -61, 78, 22, true);
+        for (const side of [-1, 1]) {
+          deck(side * 44, 0, 28, 96);
+          for (const end of [-1, 1]) deck(side * 24, end * 35, 16, 18, true);
+        }
+      } else floors.push(c);
       if (i) {
         const prev = centres[i - 1],
           from = prev.z - prev.d / 2,
@@ -223,6 +246,13 @@
           ...rect((x + prev.x) / 2, (from + to) / 2, [19, 11, 22, 25, 12, 14, 17, 18][id], from - to + 4),
           link: i,
         };
+        if (factory && i === 2) {
+          // Two independent exits. The wider loading ramp takes longer but avoids the barrage.
+          const ramp = { ...gate, x: prev.x - 35, w: 22 };
+          gate.x = prev.x;
+          runways.push(gate, ramp);
+          floors.push(ramp);
+        }
         links.push(gate);
         floors.push(gate);
         item(gate.x - 3, gate.z, 10);
@@ -235,7 +265,11 @@
             blocks.push({ ...rect(x + side * 36, z + dz, 5, 1.9), i, h: 9, tomb: true, coffin: true });
         }
       }
-      const layout = layouts[(id + (i === 1 ? 3 : i === 2 ? 5 : 0)) % 8];
+      const layout = i === 1 && jungle
+        ? [[-40, -4, 5, 5], [40, -4, 5, 5], [12, -22, 5, 5], [-11, 13, 5, 5]]
+        : i === 1 && factory
+          ? [[-46, -10, 8, 8], [46, 10, 8, 8], [-14, 0, 5, 5], [14, 0, 5, 5]]
+          : layouts[(id + (i === 1 ? 3 : i === 2 ? 5 : 0)) % 8];
       for (const [lx, lz, a, b] of layout) {
         const x1 = x + lx * (id % 2 && i === 1 ? -1 : 1);
         blocks.push({
@@ -364,6 +398,8 @@
     return {
       m,
       centres,
+      stations,
+      runways,
       floors,
       links,
       blocks,
@@ -393,10 +429,11 @@
   }
   // One shared flow field per pursuit target. Cells are two world units across.
   function field(g) {
-    const c = g.map.centres[g.area],
+    const c = g.flight ? { ...g.map.links[1], d: 148 } : g.map.centres[g.area],
       n = 95,
       total = n * n,
-      grid = new Int16Array(total),
+      playerGrid = new Int16Array(total),
+      guardGrid = new Int16Array(total),
       todo = new Int16Array(total);
     const cell = (p) =>
       clamp(Math.round((p.x - c.x) / 2) + 47, 0, 94) + n * clamp(Math.round((p.z - c.z) / 2) + 47, 0, 94);
@@ -407,15 +444,18 @@
         (j) =>
           nodes[j] &&
           dist(p, nodes[j]) < 3 &&
-          g.map.legal(nodes[j].x, nodes[j].z, 1.2, g.area) &&
+          g.map.legal(nodes[j].x, nodes[j].z, 1.2, g.cleared) &&
           Math.abs(nodes[j].z - c.z) < c.d / 2 + 12,
       ),
     );
-    let last = -1;
+    const last = [-1, -1];
     return (a, p) => {
+      // Attackers alternate between Ted and a fixed defence objective in the same frame.
+      const slot = p === g.task ? 1 : 0,
+        grid = slot ? guardGrid : playerGrid;
       let start = cell(p);
-      if (last !== start) {
-        last = start;
+      if (last[slot] !== start) {
+        last[slot] = start;
         grid.fill(-1);
         if (!edges[start].length) {
           let best = 1e5;

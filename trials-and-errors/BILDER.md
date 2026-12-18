@@ -2,6 +2,10 @@
 
 Erstellt mit dem integrierten Bildgenerator (imagegen). Die WebP-Dateien werden lokal ausgeliefert.
 
+## Fahrer und Strecken der zweiten Tour
+
+[render.js](render.js) baut die Helme, Kragen, Haarbögen, Ohren, den Schwanz, die Prämien und die befahrbaren Aufbauten mit Three.js. Die vier unveränderten freigestellten Originale aus [assets/cast](../assets/cast/) werden auf gewölbte Gesichtsflächen gelegt. Auswahl, Fahranzeige und Ergebnis verwenden dieselben Porträts. Die acht Hintergrundbilder sowie Garage und Cover bleiben erhalten. Die zusätzlichen Streckensymbole entstehen im Spiel. Für diese Überarbeitung wurden keine neuen Rasterbilder erzeugt.
+
 ## Cover
 
 - `assets/thumbnails/trials-and-errors.webp` (1600 × 900)

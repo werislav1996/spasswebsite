@@ -327,6 +327,58 @@ def saves(p, browser, tmp):
     print("Galerie, Sitzung, JSON, PNG und Einzeldatei ohne Netz geprüft")
 
 
+def masteries(p, cdp):
+    paths=json.loads(subprocess.check_output(["node","tests/feline-levels.test.cjs","--masteries"],cwd=ROOT))
+    assert p.evaluate("g.prefs.mastered.length===0")
+    for label, strokes in paths.items():
+        n=int(label)
+        tap(p,"library")
+        tap(p,"challenges")
+        p.locator(f'article[data-item="{n-1}"] [data-do=open]').click()
+        p.wait_for_function(f"g.track.challenge==={n}")
+        assert "Freiwillig" in p.locator("#mastery").inner_text()
+        if n==13:
+            tap(p,"spring")
+            tap(p,"undo")
+            assert p.evaluate("g.track.objects.length===4")
+            tap(p,"redo")
+            assert p.evaluate("g.track.objects.at(-1).type==='spring'")
+        tap(p,"line")
+        for x,y,X,Y,*red in strokes:
+            tap(p,"red" if red else "blue")
+            a,b=world(p,x,y),world(p,X,Y)
+            if cdp:
+                touch(cdp,"Start",[a])
+                touch(cdp,"Move",[b])
+                touch(cdp,"End",[])
+            else:
+                draw(p,a,b,2)
+        assert world(p,0,-75)[1] >= p.locator("#task").evaluate("el=>el.getBoundingClientRect().bottom")
+        screen(p,f'mastery-{n}-{p.viewport_size["width"]}')
+        tap(p,"play")
+        result=p.evaluate("""()=>{for(let i=0;i<1600&&g.mode==='play';i++)FR.test.tick();
+          const s=g.ride.state;return [s.mastery, s.wonAt, s.detached, g.track.lines.slice(-2)]}""")
+        assert result[0] and result[0]["earned"] and result[1] and not result[2], (n,p.viewport_size,result)
+        assert "Gemeistert" in p.locator("#medal").inner_text()
+        assert p.locator('[data-do=advance]').evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        assert p.locator("#arrival").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        screen(p,f'medal-{n}-{p.viewport_size["width"]}')
+        tap(p,"stop")
+    p.wait_for_timeout(410)
+    saved=p.evaluate("g.track.lines")
+    p.reload()
+    p.wait_for_function("window.FR?.test?.g.track.challenge===13")
+    p.evaluate("window.g=FR.test.g;window.test=FR.test")
+    assert p.evaluate("g.track.lines") == saved
+    assert p.evaluate("g.prefs.mastered.join(',')==='11,12,13' && g.prefs.solved.length===15")
+    assert p.locator('[data-do=spring]').get_attribute("aria-pressed")=="true"
+    tap(p,"library")
+    tap(p,"challenges")
+    assert p.locator("article .mastery",has_text="Gemeistert").count()==3
+    tap(p,"close")
+    print("Meisterschaften 11–13 und gespeicherte Federstrecke geprüft",p.viewport_size)
+
+
 def levels(p, touch_mode=False):
     cdp=p.context.new_cdp_session(p) if touch_mode else None
     solutions=json.loads(subprocess.check_output(["node","tests/feline-levels.test.cjs","--solutions"],cwd=ROOT))
@@ -353,11 +405,13 @@ def levels(p, touch_mode=False):
     assert p.evaluate("g.prefs.solved.length===15")
     print("15 Spielrätsel mit Eingaben gelöst",p.viewport_size)
     tap(p,"stop")
+    masteries(p,cdp)
     if touch_mode:return
     for i in range(9):
         tap(p,"library")
         tap(p,"demos")
         p.locator("article [data-do=open]").nth(i).click()
+        p.locator("dialog[open]").wait_for(state="hidden")
         tap(p,"play")
         assert p.evaluate("""()=>{for(let i=0;i<1950&&g.mode==='play';i++)FR.test.tick();
             return g.ride.state.delivered && !g.ride.state.detached && g.mode==='pause'}"""),i
@@ -473,7 +527,7 @@ if __name__=="__main__":
         editor(p)
         saves(p,b,tmp)
         p.close()
-        for w,h in [(1366,768),(390,844),(844,390)]:
+        for w,h in [(1366,768),(360,800),(390,844),(844,390)]:
             mode=w!=1366
             p=launch(b,base,w,h,mode)
             if mode:mobile(p)

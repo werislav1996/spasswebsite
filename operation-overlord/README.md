@@ -41,10 +41,23 @@ Die **Missionsakten** führen durch alle zwölf Kapitel. Jedes Briefing enthält
 | Shift, Leertaste, C, X | Sprinten, springen, ducken, hinlegen |
 | E | Aktion, Waffe aufnehmen, Geschütz übernehmen oder verlassen |
 | G, F | Granate oder Nahkampf |
+| Q bei einer Wegwahl | Feldkarte und Zielmarke wechseln. E bestätigt am gewählten Ort. |
 | E oder Q am Verteiler | Sanitätswagen oder Munitionswagen für den letzten Einsatz |
 | Tab, Esc, Enter | Feldkarte und Auftrag, Pause, Film überspringen |
 
 Auf Touchgeräten laufen Bewegung und Blick über getrennte Zeiger. Links den Stick ziehen, rechts wischen. „Tief“ schaltet durch die drei Haltungen. „◎“ und „Sprint“ rasten ein. Auf der Jeep-Fahrt bleibt Martin am Browning, bis Mason hält. Bei umkämpften Zielen zeigt die goldene Raute den nächsten zu sichernden Gegner. Bei aktivierter Wegführung bezeichnet ↳ den nächsten errechneten Richtungswechsel. Die Feldkarte zeichnet den lokalen Weg und die anschliessende Richtung zum Ziel ein. Die Suche deckt bis zu 36 Meter pro Aktualisierung ab. Bewegliche Hindernisse und enge Treppen können neue Umwege erfordern.
+
+## Drei Entscheidungen im Feld
+
+Die goldene Raute und **ZIEL** auf der Feldkarte zeigen den gewählten Weg. **WAHL** markiert die Alternative. Mit Q kannst du bis zur Aktion vor Ort beliebig oft umplanen. Erst E schliesst den Auftrag ab. Auf dem Touchscreen erscheinen die beiden Tasten direkt im Spiel.
+
+| Einsatz | Erster Weg | Zweiter Weg |
+| --- | --- | --- |
+| Durch das Feuer | Wer die Kiste auf dem offenen Strand birgt, bekommt Munition für beide Waffen und mindestens drei Granaten. | Beim Sanitäter am Kieswall erhältst du volle Gesundheit und einen Notverband. Er gibt einmalig 35 Punkte zurück, wenn deine Gesundheit unter 40 sinkt. Munition musst du selbst beschaffen. |
+| Die Höhen von Omaha | Sichere den Funkposten. Owen bekommt einen zusätzlichen MG-Gurt für die Verteidigung. | Am westlichen Feldsender kannst du sofort Kontakt aufnehmen. Die verbleibende Besatzung ist gewarnt und du verzichtest auf den Gurt. |
+| Im Schutz der Nacht | Schleiche am Lichtkegel vorbei zum Westmast. Dort kannst du den Strom leise abstellen. | Der Ostverteiler liegt ausserhalb des Lichtkegels. Ein Kurzschluss schaltet das Licht ab und alarmiert die Patrouillen. |
+
+Die gewählte Lösung bleibt im Kontrollpunkt und in Martins Tagebuch erhalten. Die spätere Entscheidung am Deich funktioniert weiterhin direkt mit E oder Q.
 
 ## Kampagne
 
@@ -160,7 +173,7 @@ Der Test benötigt Python, Playwright und lokal installiertes Chrome. Er öffnet
 - Der Browsertest öffnet die 3D-Vorschau per Dateistart und HTTP, wechselt Ansichten und Haltungen und prüft die Bedienelemente in beiden Bildschirmausrichtungen. Im Spiel prüft er vier Pfoten, zwei Ohren, Kiefer- und Schwanzbewegung, das Winken, einen Sprung über ein eigens gesetztes Hindernis sowie Helm und Kopfhaltung beim Essen.
 - Bei angehaltener Uhr wird Teds vollständiger Figurenzustand vor und nach drei Drehungen verglichen. Anschliessend bewegt sich Martin rückwärts und beobachtet Ted 30 simulierte Sekunden. Der Test verlangt Vorwärtsbewegung, Winken und Hilfe am Verwundeten.
 - Die MG-Prüfung umfasst Ein- und Ausstieg, erneute Übernahme, beide Schwenkgrenzen, Überhitzung, Abkühlung, Nachladen, Lieferung, Tod und Fortsetzen nach einem echten Seitenneuladen. Die separate Route erledigt Funkreparatur, Unterstützungsanforderung, Flak, Jeep, Eskortierung, Brücke und Finale.
-- Die Route startet auf Rekrut mit festem Zufallsstartwert, berechnet Wege, setzt Blick und Bewegungseingaben, bedient Waffen und Interaktionen und überspringt Filme. Sie läuft mit normaler Kollision und nutzt die vorgesehenen Ortswechsel zwischen den Kapiteln. Für einige der **separaten** Bildschirmaufnahmen werden Kapitel, Blickpunkt und Ereignis explizit vorbereitet.
+- Die Prüfung fährt alle zwölf Kapitel zweimal in der Reihenfolge 0–8, 10, 11, 9 ab, einmal je Wegvariante. Eine getrennte Prüfung wechselt die Auswahl, lädt den Kontrollpunkt und löst bereits abgeschlossene Aktionen erneut aus. Die Route startet auf Rekrut mit festem Zufallsstartwert, berechnet Wege, setzt Blick und Bewegungseingaben, bedient Waffen und Interaktionen und überspringt Filme. Sie läuft mit normaler Kollision und nutzt die vorgesehenen Ortswechsel zwischen den Kapiteln. Für einige der **separaten** Bildschirmaufnahmen werden Kapitel, Blickpunkt und Ereignis explizit vorbereitet.
 
 ### Bekannte Grenzen
 

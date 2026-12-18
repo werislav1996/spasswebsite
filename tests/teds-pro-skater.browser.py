@@ -192,6 +192,15 @@ def modes(browser, width, height):
         assert page.evaluate("gameTest.player.state==='air'")
         click("#restoreCheckpointButton")
         assert page.evaluate("gameTest.player.state==='roll' && gameTest.player.x") == x
+        if spot == 'bern':
+            old_best = saved(page)["lineBest"]
+            actions = [[0,">"],[80,"<"],[175,"j dosenflip"],[300,"l"],[360,"."],
+                       [405,"pfotenwechsel"],[514,"j sofakante"]]
+            score, falls = replay(page, actions, 1050)
+            assert score > 0 and not falls and page.evaluate("gameTest.stats.bernRetour === 1")
+            click("#restoreCheckpointButton")
+            assert page.evaluate("!gameTest.stats.bernRetour && !gameTest.score && gameTest.goals.every(g=>!g.done)")
+            assert saved(page)["lineBest"] == old_best
         click("#pauseButton")
         click("#pauseGoalsButton")
         assert page.evaluate("appTest.state==='goals' && gameTest.goals.length===18")

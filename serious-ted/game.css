@@ -429,8 +429,9 @@ kbd {
   text-align: center;
 }
 #map {
+  display: block;
   width: 100%;
-  max-height: 47vh;
+  height: 43vh;
 }
 .net .messages img {
   display: inline-block;
@@ -830,6 +831,10 @@ kbd {
     max-width: 82%;
     bottom: 13%;
   }
+  #buffs {
+    top: 15%;
+    bottom: auto;
+  }
   #touch [data-key='fire'] {
     width: 20vmin;
     bottom: 29%;
@@ -859,6 +864,10 @@ kbd {
   }
 }
 @media (pointer: coarse) and (orientation: landscape) {
+  #buffs {
+    top: 16%;
+    bottom: auto;
+  }
   #vitals,
   #weapon {
     bottom: 1%;

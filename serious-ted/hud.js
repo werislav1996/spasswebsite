@@ -219,8 +219,10 @@
       '"/>';
     const dot = (a, c, r) => '<circle cx="' + a.x + '" cy="' + a.z + '" r="' + r + '" fill="' + c + '"/>';
     const goal = ST.waypoint(g);
+    const sluices = g.task?.kind === 'defend' && g.p.z < -92;
+    const bounds = sluices ? '-60 -258 182 168' : g.flight && g.p.z < -135 && g.p.z > -325 ? '-146 -336 225 210' : '-172 -435 355 526';
     return (
-      '<svg id="map" viewBox="-172 -435 355 526">' +
+      '<svg id="map" viewBox="' + bounds + '">' +
       g.map.floors
         .map((a) =>
           a.cut
@@ -263,6 +265,8 @@
         .map((a) => rect(a, '#427475'))
         .join('') +
       g.map.blocks.map((a) => rect(a, '#012d38')).join('') +
+      g.map.stations.map((a) => dot(a, g.defended.includes(a.id) ? '#51fa8c' : '#ffdf48', 7) +
+        (sluices ? '<text x="' + a.x + '" y="' + (a.z - 10) + '" fill="#fff" text-anchor="middle" font-size="10">' + a.name + '</text>' : '')).join('') +
       g.enemies.map((a) => dot(a, '#ff7547', 2.4)).join('') +
       (goal ? dot(goal, '#ffdf48', 5) : '') +
       dot(g.p, '#78fff1', 5) +
@@ -273,7 +277,7 @@
       ') rotate(' +
       g.p.yaw * 57.296 +
       ')" d="M0-13L-4-5H4Z"/></svg>' +
-      '<p>Türkis · Ted　 Orange · Gegner　 Gold · Ziel</p>'
+      '<p>Türkis · Ted　 Orange · Gegner　 Gold · Ziel' + (g.map.stations.length ? '　 Grün · Gesichert' : '') + '</p>'
     );
   }
   Object.assign(ST, { shortName, $, escapeText, icon, gunIcon, hud, mapView: map, pad, time });

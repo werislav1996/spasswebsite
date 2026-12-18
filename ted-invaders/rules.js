@@ -14,15 +14,41 @@ function makeShelter(x){
   }
   return {x:x-19,y:249,mask};
 }
-function gameState(){
-  const fleet=[];
+const waves=[
+  {name:'Keil',cover:[57,160,263],drop:7},
+  {name:'Flanken',cover:[72,128,192,248],drop:9},
+  {name:'Raute',cover:[100,220],drop:10}
+];
+function gameState(arcade=false,wave=0){
+  const fleet=[],pattern=arcade?waves[wave]:null;
   for(let row=0;row<4;row++)for(let col=0;col<9;col++){
-    if(row===0&&(col===0||col===8))continue;
-    fleet.push({row,col,x:36+31*col,y:111+23*row});
+    const offset=Math.abs(col-4);
+    let x=36+31*col,y=111+23*row;
+    if(!arcade){
+      if(row===0&&offset===4)continue;
+    }else if(wave===0){
+      // Eine tiefe Spitze hinter der mittleren Deckung.
+      if(offset===4)continue;
+      y+=10*(3-offset);
+    }else if(wave===1){
+      // Freier Mittelgang, zwei vorstehende Aussenflügel.
+      if(!offset)continue;
+      y+=6*(offset-1);
+    }else{
+      if(offset>[1,3,4,2][row])continue;
+      x=160+(col-4)*29;y+=10;
+    }
+    fleet.push({row,col,x,y});
   }
-  return {state:'ready',fleet,shields:shelters.map(makeShelter),x:160,score:0,lives:3,
+  return {state:'ready',arcade,wave,fleet,shields:(pattern?.cover||shelters).map(makeShelter),x:160,score:0,lives:3,
     dx:1,march:.42,beat:0,fireIn:1.64,incoming:[],shot:null,bonus:null,
     bonusIn:5.5,invul:0,t:0,fx:[],salvo:0};
+}
+function advanceWave(g){
+  if(g.state!=='between'||!g.arcade||!waves[g.wave+1])return g;
+  const next=gameState(true,g.wave+1);
+  next.score=g.score;next.lives=Math.min(3,g.lives+1);next.t=g.t;
+  return next;
 }
 function hitCover(g,x,y){
   for(const b of g.shields){
@@ -49,7 +75,7 @@ function formation(g,emit){
   const edge=g.fleet.some(a=>a.x+g.dx*4<12||a.x+g.dx*4>308);
   if(edge)g.dx*=-1;
   for(const a of g.fleet){
-    if(edge)a.y+=8; else a.x+=g.dx*4;
+    if(edge)a.y+=g.arcade?waves[g.wave].drop:8; else a.x+=g.dx*4;
     if(a.y>=239)for(const b of g.shields){
       if(Math.abs(a.x-b.x-19)>30)continue;
       for(let y=Math.max(0,a.y-b.y-6);y<Math.min(22,a.y-b.y+7);y++)
@@ -100,7 +126,10 @@ function step(g,dt,axis,emit){
       g.score+=points;g.shot=null;
       burst(g,target.x,target.y,foe?'#aaffee':'#ffdc62',.4,points);
       emit('hit');
-      if(!g.fleet.length){g.state='won';emit('won');return}
+      if(!g.fleet.length){
+        g.state=g.arcade&&waves[g.wave+1]?'between':'won';
+        emit(g.state);return;
+      }
       break;
     }
   }

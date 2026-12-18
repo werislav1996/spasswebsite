@@ -56,6 +56,7 @@ def check(page, url, directory):
     page.evaluate("""() => localStorage.setItem('ted-wars-settings-v1',JSON.stringify({
         sound:false,team:1,difficulty:'hard',trajectory:false,mode:'training',unrecognised:42
     }))""")
+    page.evaluate("localStorage.setItem('ted-wars-island-v1',JSON.stringify({theme:'lake',seed:23,slot:-1}))")
     page.reload()
     page.wait_for_selector('#startButton:enabled')
     observe()
@@ -88,6 +89,7 @@ def check(page, url, directory):
     page.click('#helpDone')
     play()
     assert page.evaluate("matchUnderTest.mode==='training'")
+    assert page.evaluate("matchUnderTest.terrain.generator===1 && matchUnderTest.seed===23")
     page.keyboard.down('d')
     page.wait_for_timeout(250)
     page.keyboard.up('d')
@@ -123,6 +125,9 @@ def check(page, url, directory):
     scene = page.locator('#desk select').first
     for theme in page.evaluate('WarWorld.themes.map(t=>t.id)'):
         scene.select_option(theme)
+    terrain = page.locator('#desk select').nth(1)
+    assert terrain.input_value() == '1'
+    terrain.select_option('2')
     page.locator('#desk .settingsGrid select').nth(0).select_option('4')
     page.locator('#desk .settingsGrid select').nth(5).select_option('3')
     page.click('#desk .main-button')
@@ -144,6 +149,7 @@ def check(page, url, directory):
     dest = Path(directory)/'test.json'
     event.value.save_as(dest)
     data = json.loads(dest.read_text(encoding='utf8'))
+    assert data['generator'] == 2
     assert data['spawns'][0] and data['objects'][0]['kind']=='barrel'
     assert len(data['strokes'])>2 and data['strokes'][-1]['m']==0
     page.get_by_text('Neu',exact=True).click()
@@ -159,6 +165,7 @@ def check(page, url, directory):
     page.click('#startButton')
     page.wait_for_selector('#handoffModal:visible')
     assert page.evaluate("matchUnderTest.teams.length===4 && matchUnderTest.active.role==='general'")
+    assert page.evaluate('matchUnderTest.terrain.generator===2')
     assert 'SEEPFOTEN' in page.inner_text('#handoffTitle').upper()
     for team in [0,1,2,3]:
         page.click('#handoffButton')
@@ -215,6 +222,16 @@ def check(page, url, directory):
     page.keyboard.press('q')
     page.wait_for_function("matchUnderTest.stats.shots[1]>0")
     leave()
+    for chapter in [3,5]:
+        for edition in [1,2]:
+            desk('campaign')
+            page.locator('#desk select').first.select_option(str(chapter))
+            page.locator('.missionTabs button').nth(1).click()
+            page.locator('#desk select').nth(1).select_option(str(edition))
+            page.click('#desk .main-button')
+            assert page.evaluate('matchUnderTest.mission.id') == chapter*5+2
+            assert page.evaluate('matchUnderTest.terrain.generator') == edition
+            leave()
     for width,height in [(390,844),(844,390),(1366,768)]:
         page.set_viewport_size({'width':width,'height':height})
         page.wait_for_timeout(160)

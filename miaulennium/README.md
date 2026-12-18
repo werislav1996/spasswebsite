@@ -77,13 +77,41 @@ Die Auswahl lässt sich im **Pausenmenü** während einer Runde ändern. Sie ble
 | R | Supernova | Direkter Abschuss | Aus Projektilsicht lenken und links zünden. Gegner können das Projektil abschiessen. |
 | E | Phasensender | Zielmodul werfen | Zum Modul versetzen, solange es intakt und genügend Platz vorhanden ist |
 
+### Neue Wege und zerstörbare Einbauten
+
+Achte auf die mintgrünen Doppelpfeile und den Namen am Boden. 14 zusätzliche Verbindungen verteilen sich auf die neun Arenen. Die Wege sind in beiden Richtungen begehbar. Auch Bots können sie wählen.
+
+| Arena | Weg | Eingang |
+| --- | --- | --- |
+| Orbital Divide | Schattensteg | Unter der Hochbrücke vom Hauptsteg zum Schutzfeld |
+| Iron Cathedral | Beinhaus | In einer der beiden Krypten unter dem Mittelschiff |
+| Magma Foundry | Gussrinne | Auf der Liftseite unter dem mittleren Rost |
+| Skyline 2099 | Glasfuge | Zwischen Minigun und Raketenwerfer |
+| Polar Front | Gletscherspalt | Vom Tarnfeld durch den Gipfel zum mittleren Sprungfeld |
+| Sunken Temple | Flutstiege | Von der Beute unter Wasser zur Insel |
+| Reactor Nine | Kühlmantel | Zwischen Kern und Stromschienen |
+| Desert Citadel | Fuchsbau | Bei der schweren Rüstung neben dem Felsbogen |
+| Orbital Dominion | Kernschleuse | Im Unterdeck zwischen den beiden Medikits |
+
+Die gelben Wandleuchten und die gerahmten Anzeigen mit der pulsähnlichen Kurve lassen sich zerschiessen. Nahe Explosionen zerstören sie bei freier Sicht. Die Splitter verschwinden, das Gehäuse bleibt für die laufende Partie beschädigt. Die tragende Wand bleibt intakt.
+
+### Waffen und Geräusche
+
+Die Handschuhe greifen an Lauf, Stützgriff und Abzug. Die Hände folgen der Waffe beim Laufen, Wechseln und Schiessen. Mit zwei Pistolen arbeiten die Abzugsfinger abwechselnd. Im Zielfernrohr und beim Steuern der Supernova sind die Hände ausgeblendet.
+
+Schritte und Landungen klingen auf Metall, Glas, Stein, Sand, Schnee und im Wasser unterschiedlich. Die Richtung folgt deiner Blickrichtung. Wände dämpfen fremde Schritte. Für nahe Schritte nutzt die hohe Detailstufe zusätzlich eine räumliche Kopfhörersimulation. **Effekte** regelt Schritte und Waffen gemeinsam. **Ansagen** regelt den englischen Sprecher separat.
+
 ### Trefferanzeige
 
 Ein Bogen nahe dem Fadenkreuz zeigt, woher der Schaden kam. Oben ist vorne, unten ist hinten. Mehrere Richtungen können gleichzeitig erscheinen. Der Bogen wird bei schweren Treffern breiter und bleibt länger stehen. Bei Explosionen zählt das Zentrum der Explosion. Umweltschaden erhält ein Textsignal.
 
-Ein farbiger Rand hebt die zuletzt getroffene Seite hervor. Das blaue Schild zeigt den Rüstungsverlust und das rote Plus den Lebensverlust. Unter 30 Leben erscheint **KRITISCH**. Ein weisses Kreuz in der Mitte bestätigt deinen eigenen Treffer. **Einstellungen → Ruhige Trefferanzeige** schaltet die Kameraerschütterung ab und zeigt kontrastreiche, statische Hinweise. Die Option übernimmt beim ersten Start die Systemeinstellung für reduzierte Bewegung. Der Regler **Effekte** steuert auch die beiden persönlichen Treffertöne.
+Ein farbiger Rand hebt die zuletzt getroffene Seite hervor. Das blaue Schild zeigt den Rüstungsverlust und das rote Plus den Lebensverlust. Unter 30 Leben erscheint **KRITISCH**. Ein weisses Kreuz in der Mitte bestätigt deinen eigenen Treffer. Daneben steht der tatsächlich zugefügte Schaden einschliesslich Rüstung. Kurze Feuerstösse gegen dasselbe Ziel zählen zusammen. Gold markiert den tödlichen Treffer. Unter **Einstellungen → Schadenszahlen** kannst du die Zahlen abschalten.
 
-**Grafik.** Unter Einstellungen regelt «Details · nächste Runde» die Umgebungsdetails in allen neun Arenen. Dazu gehören Wetter, bewegte Maschinen und Beleuchtung. Die Laufwege bleiben auf beiden Stufen gleich. Auf Geräten mit primärer Touchbedienung ist «Kompakt» voreingestellt. Die Auflösung ist unabhängig davon einstellbar. Das HUD zeigt nur aufgenommene Waffen. Beim Hineinlaufen in einen neuen Abschnitt wechselt oben links die Ortsangabe. Auf kleinen Displays bleibt dort Platz für die Bedienung.
+Die Abschussliste nennt die Beteiligten und zeigt die Waffe. Bei einem eigenen Abschuss siehst du zusätzlich die Entfernung. Bis zum Wiedereinstieg zeigt eine Einblendung, wer dich mit welcher Waffe aus welcher Entfernung erwischt hat und wie viel Leben der Gegner beim Abschuss noch hatte.
+
+**Einstellungen → Ruhige Trefferanzeige** schaltet die Kameraerschütterung ab und zeigt kontrastreiche, statische Hinweise. Die Option übernimmt beim ersten Start die Systemeinstellung für reduzierte Bewegung. Der Regler **Effekte** steuert auch die beiden persönlichen Treffertöne.
+
+**Grafik.** Unter Einstellungen regelt «Details · nächste Runde» die Umgebungsdetails in allen neun Arenen. Dazu gehören Wetter, bewegte Maschinen und Beleuchtung. Auf «Kompakt» oder bei einer Auflösung bis 75 % entfallen die bewegten Tiefenschatten. Die Laufwege bleiben auf beiden Stufen gleich. Auf Geräten mit primärer Touchbedienung ist «Kompakt» voreingestellt. Die Auflösung ist unabhängig davon einstellbar. Das HUD zeigt nur aufgenommene Waffen. Beim Hineinlaufen in einen neuen Abschnitt wechselt oben links die Ortsangabe. Auf kleinen Displays bleibt dort Platz für die Bedienung.
 
 ## Turnier und Spielstand
 
@@ -95,6 +123,8 @@ Bei 5, 10, 15 und 20 Abschüssen in einem Leben steigert sich die Serienansage. 
 
 Jeder erste Sieg auf der aktuellen Etappe schaltet die nächste Figur und ein Rüstungsteil frei. Die Brustspange ist die erste Belohnung, die Meisterkrone die letzte. Im Menü **Kämpfer** kannst du zwischen der Grundrüstung und allen verdienten Stufen wechseln. Trägst du die höchste Stufe, wird das nächste Teil automatisch angelegt. Eine bewusst gewählte niedrigere Stufe bleibt bestehen. Bei älteren Spielständen stehen die bereits verdienten Teile sofort zur Verfügung.
 
+Nach dem Sieg über Axiom erscheint unter den acht Turnierstufen die freiwillige **Abschlussliga** auf **Orbital Dominion**. Im Assault greifen zuerst du und drei Bots an. Nach höchstens drei Minuten wechseln die Seiten. Überlade die drei Anlagen in der vorgegebenen Reihenfolge und verteidige sie danach gegen vier Bots. Du kannst den Einsatz beliebig oft wiederholen. Das Spiel zählt die Siege getrennt als `assaultWins`. Auch ein alter Abschlussstand öffnet die Liga direkt.
+
 Die Fortschrittsleiste endet bei 08/08. Bereits gewonnene Etappen sind wiederholbar. Der Speicherwert `nassfutter.miaulennium.v1` enthält abgeschlossene Etappen, Statistik und Optionen. Angefangene Runden werden nicht gespeichert. Browserprofile, unterschiedliche Serveradressen und lokale Dateien können getrennte Speicherbereiche haben. Bei blockiertem Speicher bleibt die Sitzung spielbar.
 
 ## Technik und Quellen
@@ -105,6 +135,7 @@ Die Spielseite verwendet das lokale [Three.js r180](../assets/cast/three.min.js)
 
 - [Karten](maps.js) und [Umgebung](environments.js) trennen Laufgeometrie, Wege und Objektpositionen von Materialkarten, Panorama und Animation. [Physik](physics.js) verwendet Meter, Sekunden und die Fussposition. Der Spieler läuft mit 9,5 m/s, springt mit 8,8 m/s und weicht mit 16,8 m/s aus. Die Erdbeschleunigung beträgt gewöhnlich 23 m/s². Auf Orbital Divide und im Aussenbereich von Orbital Dominion gilt 13 m/s².
 - [Spielregeln](game.js) führen Bewegung, [Bots](bots.js), [Waffen](combat.js), Gegenstände und Wertung in Schritten von 1/60 Sekunde zusammen. Sicht- und Schussprüfung nutzen dieselben Körper. Die KI sucht im gewichteten Wegenetz nach Routen und prüft Sichtlinien vor dem Angriff. Spezialverbindungen tragen Ziel und Art des Übergangs.
+- [Handmodelle](gauntlets.js), [Wandanzeigen](decor.js), [Wegzeichen](passages.js) und [Gefechtsanzeigen](feedback.js) ergänzen die Darstellung. Die [Schadenszahlen und Ergebnisdetails](feedback.css) bleiben vom Fadenkreuz getrennt.
 - [Modelle](models.js) nutzen die vier lokalen [Cast-Porträts](../assets/cast/) auf geformten Kopfoberflächen. [Darstellung](view.js) zeichnet die Spielwelt und ein eigenes Vordergrundmodell mit getrennter Kamera. [Bedienung](controls.js), [Menü und HUD](main.js) sowie [Klang](sound.js) laufen im Browser. Die Ansagen sind eigens synthetisierte englische Sprachclips. Die Musik entsteht aus neun eigenen Sequenzen. [Bild- und Tonnachweis](MEDIEN.md).
 - Für die Referenzanalyse dienten das [GOTY-Handbuch](https://www.mogelpower.de/manuals/Unreal_Tournament_Game_of_the_Year_Edition_Manual_Englisch.pdf) zu Turnier, Luftsteuerung, Doppelanschlag, Feuerfunktionen, Anzeigen und Teamaufgaben sowie [Steven Polges Hinweise zum Leveldesign](https://unrealarchive.org/unreal-tournament/documents/reference/unrealed/unreal-tournament-ai/index.html) zu Wegpunkten und Sonderwegen. Die Abstimmung von Wegen, Geschwindigkeiten, Ladezeiten und Schaden ist eine eigene Spielentscheidung.
 - [Orbital Dominion](dominion.js) setzt auf zwei Hangars mit begehbaren Kommandoständen, einen Kern unter Glas und voneinander getrennte Aussen- und Wartungswege. Die [Waffenmodelle](armory.js) für die Plätze 4, 5, 8 und 9 sind in Menü, Hand und Welt sichtbar. Anregungen für die Teamverbindung und das Zusammenspiel der Feuerarten lieferte das [Handbuch von Unreal Tournament 2004](https://ut2.weba.ru/.ut2004_files/Manual/Manual.pdf#page=24). Die Arena, der Kestrel-Rumpf und das HUD sind eigene Entwürfe.

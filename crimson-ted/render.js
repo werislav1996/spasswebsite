@@ -239,6 +239,7 @@
             line(c, f.x, f.y, f.x + cos((i * tau) / 6) * f.r, f.y + sin((i * tau) / 6) * f.r, k, 1);
       }
       const targets = g.targets.filter((o, j) => !j || !['escape', 'escort'].includes(g.m.type));
+      if (g.shortcut) targets.push(g.shortcut);
       for (const o of targets) {
         const r = o.r || 38;
         oval(c, o.x, o.y, r, r, '#6cffad19', '#72ffbf', 3);
@@ -249,6 +250,10 @@
         if (visible(o)) {
           const r = o.r * 1.36;
           c.drawImage(props[o.kind + (o.fixed ? 8 : 0)], o.x - r, o.y - r, r * 2, r * 2);
+          if (o.shutter) {
+            line(c, o.x-23, o.y-23, o.x+23, o.y+23, '#fd5635', 7);
+            line(c, o.x+23, o.y-23, o.x-23, o.y+23, '#fd5635', 7);
+          }
           if (o.hp < o.max) {
             line(c, o.x - 18, o.y - 21, o.x + 4, o.y, '#14171c', 4);
             line(c, o.x + 4, o.y, o.x - 8, o.y + 19, '#14171c', 3);
@@ -429,7 +434,7 @@
         c.lineTo(-3, 0);
         c.lineTo(-8, 9);
         c.closePath();
-        c.fillStyle = o.ai ? '#ff644c' : '#83ffba';
+        c.fillStyle = o.ai ? '#ff644c' : o === g.shortcut ? amber : '#83ffba';
         c.fill();
         c.restore();
       }

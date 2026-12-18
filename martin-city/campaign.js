@@ -6,10 +6,15 @@ root.installCampaign=function(MC){
  const parts=[{x:508,y:646,label:'Sicherung'},{x:510,y:760,label:'Keilriemen'}];
  const invoice=['Lara prüft die Bücher · stabile Verpackung','Diana bezahlt den Kai · spätere Fähre'];
  const near=(g,v,r)=>distance(g.s.player,v)<r;
+ // The checkpoint already records both pickups. Derive the manifest from its
+ // part so older saves and vehicle changes cannot lose or duplicate a rider.
+ const shiftCrew=['Reto','Mia','Urs'];
+ function passengers(e){return e?.index===4?shiftCrew.slice(0,[0,1,3][e.part]):[]}
  function valid(s){
    if(s.mission.phase!=='episode')return !s.cars.some(v=>v.directed==='episode');
    const e=s.episode;
    return ['deadline','quality','at','strain','found','repair','switchAt'].every(k=>e[k]==null||Number.isFinite(e[k]))&&
+     (e.connection==null||e.index===4&&e.part>0&&['missed','bus'].includes(e.connection)&&s.time>e.deadline)&&
      (e.found==null||Number.isInteger(e.found)&&e.found>=0&&e.found<=2)&&
      (e.quality==null||e.quality>=0&&e.quality<=100)&&
      (!e.original||s.cars.some(v=>v.id===e.original))&&
@@ -65,6 +70,8 @@ root.installCampaign=function(MC){
    if(i===1&&!n)return 'Zu Fuss neben den Postwagen · F für die Platte';
    if(i===2&&n)return (e.second?'Taxi zum Pier · ':'Zweiter Gast am Bahnhof · ')+(s.radio===e.station?'♪':'R → '+(e.station===2?'Nachtwelle':'Alpenfunk'))+' · Komfort '+Math.ceil(e.quality)+' %';
    if(i===3&&n&&!s.assets.cityLife.invoice)return 'F · Rechnung prüfen und Partei wählen';
+   if(i===4&&e.connection==='missed')return 'F · Anschluss wählen · '+passengers(e).length+'/3 an Bord';
+   if(i===4&&e.connection==='bus')return (n===1?'Bahnhof · zwei abholen':MC.Extra.needs.bus.includes(g.currentCar()?.type)?'Hafenwerk · anhalten':'Nachtbus oder Postauto holen')+' · '+passengers(e).length+'/3 · 700 CHF';
    if(i===4&&n)return (n===1?'Schicht am Bahnhof holen':near(g,s.goal,94)&&!MC.Altstadt.ferryOpen(s)?'An der Rampe warten':'Zum Pier · bei offener Rampe halten')+' · '+Math.ceil(e.deadline-s.time)+' s';
    if(i===5&&n)return 'Sanft zum Spital · Pulsreserve '+Math.ceil(e.quality)+' %';
    if(i===6)return ['Zu Fuss das Halsband suchen',e.witness?'Serviette unter der Bank prüfen':'An der Nudelbar Zeugin fragen','Ted am Revier herauslocken'][n];
@@ -75,6 +82,7 @@ root.installCampaign=function(MC){
  function label(g){
    const s=g.s,e=s.episode,c=g.currentCar();if(!e||s.oldTown||s.scene)return '';
    const {index:i,part:n}=e;
+   if(i===4&&e.connection==='missed')return 'Anschluss wählen';
    if(i===3&&n&&!s.assets.cityLife.invoice)return 'Rechnung prüfen';
    if(i===0&&!n&&!c&&parts[e.found]&&near(g,parts[e.found],49))return e.found?'Riemen ausbauen':'Sicherung nehmen';
    if(i===0&&n&&c&&near(g,s.goal,94)&&c.speed<15&&!e.repair)return 'Ersatzteile montieren';
@@ -85,6 +93,15 @@ root.installCampaign=function(MC){
  function act(g,choice){
    if(!label(g))return false;
    const s=g.s,e=s.episode,i=e.index;
+   if(i===4){
+     if(choice==='retry'){retry(g,'Noch eine Schicht. Diesmal schaffen wir die Fähre.');return true}
+     if(choice!=='bus')return false;
+     e.connection='bus';
+     const [id,objective]=MC.Extra.currentStep(s);
+     s.goal=loc(id);s.mission.objective=objective;s.travelGoal=null;
+     g.say('diana','Der Nachtbus fährt direkt zum Hafenwerk. Ted übernimmt die Billettkontrolle.');
+     g.save();return true
+   }
    if(i===0&&!e.part){
      if(++e.found<parts.length){g.emit('item');g.say('lara','Die Sicherung passt. Der Riemen hängt südlich am Kiosk.');g.save();return true}
    }else if(i===0){e.repair=s.time+1.7;g.emit('repair');return true}
@@ -116,7 +133,12 @@ root.installCampaign=function(MC){
      if(!c||c.speed>18||!near(g,s.goal,94)){delete e.repair;g.msg('Montage unterbrochen')}
      else if(s.time>=e.repair){MC.Driving.repair(c);e.done=true;g.emit('repair')}
    }
-   if(i===4&&n&&s.time>e.deadline){retry(g,'Fähre weg. Die Frühschicht wartet wieder am Depot.');return false}
+   if(i===4&&n&&s.time>e.deadline&&e.connection!=='bus'){
+     if(!e.connection){
+       e.connection='missed';g.say('diana','Fähre weg. Der Nachtbus fährt noch. Was machen wir?');g.save()
+     }
+     return false
+   }
    const dt=clamp(s.time-(e.last??s.time),0,.15);e.last=s.time;
    if(n&&[2,5,7].includes(i)&&!(i===7&&n===2)){
      if(c){
@@ -154,7 +176,7 @@ root.installCampaign=function(MC){
  function ready(g){
    const s=g.s,e=s.episode,c=g.currentCar(),{index:i,part:n}=e;
    if(i===0||i===1&&!n||i===6)return e.done;
-   if(i===2&&n&&!e.second||i===3&&n&&!s.assets.cityLife.invoice||i===4&&n===2&&!MC.Altstadt.ferryOpen(s))return false;
+   if(i===2&&n&&!e.second||i===3&&n&&!s.assets.cityLife.invoice||i===4&&n===2&&e.connection!=='bus'&&!MC.Altstadt.ferryOpen(s))return false;
    if(i===8&&n===2&&(!e.switched||c?.id===e.original))return false;
    const kind=MC.Extra.currentStep(s)[2];
    return near(g,s.goal,kind==='foot'?52:94)&&(!c||c.speed<(i===4||i===5||i===7?42:88))
@@ -162,6 +184,7 @@ root.installCampaign=function(MC){
  function finish(g){
    const s=g.s,e=s.episode;
    MC.Life.favour(s,[2,1,3,0,1,2,3,0,3][e.index]);
+   if(e.index===4&&e.connection==='bus')return 700-MC.Extra.episodes[4][3];
    if(e.index===2)return Math.round(e.quality*(e.music>1?2:1));
    if(e.index===5||e.index===7)return Math.round(e.quality*2);
    if(e.index===8)s.cars=s.cars.filter(v=>v.directed!=='episode');
@@ -188,8 +211,8 @@ root.installCampaign=function(MC){
      MC.Night.badge(ctx,{x:q.x+24,y:q.y-50},'Miau?')
    }
    if(e.index===6&&e.part===1&&!e.witness)view.person({...s.goal,angle:1.4,step:0,color:'#dcad66'});
-   if(e.index===4&&e.part&&view.visible(2800,2240,400))MC.Night.badge(ctx,{x:2800,y:2260},'ABFAHRT · '+Math.ceil(e.deadline-s.time)+' s')
+   if(e.index===4&&e.part&&!e.connection&&view.visible(2800,2240,400))MC.Night.badge(ctx,{x:2800,y:2260},'ABFAHRT · '+Math.ceil(e.deadline-s.time)+' s')
  }
- return {invoice,valid,prepare,board,target,task,label,act,impact,tick,ready,finish,draw}
+ return {invoice,passengers,valid,prepare,board,target,task,label,act,impact,tick,ready,finish,draw}
 }
 })(typeof window==='undefined'?module.exports:window);

@@ -258,3 +258,17 @@ test('JSON-Speichern und Fortsetzen bewahrt Start, Pfoten, Zeit und unverändert
   assert.equal(copy.status,'lost');
   assert.equal(M.restore(b,start,{...save,layout:[2]}).status,'ready');
 });
+
+test('8×8 ab Feld 27 bringt verschiedene, vollständig bewiesene dichte Bretter', () => {
+  for (const count of [22,30,42]) {
+    const b = M.board(8,8,count), layouts = new Set();
+    for (let seed=0; seed<50; seed++) {
+      const layout = M.generate(b,27,seed);
+      assert.ok(layout && M.solve(b,27,M.makeReveal(b,layout)));
+      layouts.add(layout.slice().sort((a,b)=>a-b).join(','));
+    }
+    console.log(count, layouts.size, 'verschiedene Felder');
+    assert.ok(layouts.size >= 30);
+  }
+  assert.equal(M.generate(M.board(3,3,7),4,'Mitte'),null);
+});

@@ -1,5 +1,6 @@
 """Optional UI integration test. Needs Python Playwright, Chrome and Node.
 Run with python tests/teddlings-browser.py. Uses an ephemeral loopback server.
+Set TEDDLINGS_TIMING=1 to measure real time from the last order in 24 and 30.
 """
 import json
 import os
@@ -55,6 +56,19 @@ def run(browser, url):
     page.set_viewport_size({"width": 390, "height": 844})
     shot(page, "portrait")
     page.locator("#btn-start").tap()
+    page.locator("#btn-fast").tap()
+    assert page.evaluate("!!teddlings.advance")
+    page.keyboard.press("ArrowLeft")
+    assert page.evaluate("!teddlings.advance && teddlings.speed===1")
+    page.keyboard.press("v")
+    page.wait_for_function("teddlings.paused")
+    assert page.evaluate("!teddlings.advance && !teddlings.overlay && teddlings.engine.lost===0")
+    assert page.evaluate("5.25 < teddlings.engine.time && teddlings.engine.time < 5.32")
+    assert page.locator("#btn-fast").get_attribute("aria-pressed") == "false"
+    shot(page, "forecast")
+    page.wait_for_timeout(150)
+    assert page.evaluate("teddlings.engine.time < 5.32")
+    page.keyboard.press("r")
     page.locator("#btn-speed").tap()
     assert page.evaluate("teddlings.speed") == 2
     page.wait_for_function("teddlings.engine.time>5.25")
@@ -152,11 +166,75 @@ def run(browser, url):
     page.wait_for_function("!!window.teddlings")
     assert page.evaluate("teddlings.campaign.last") == "festmahl"
     assert "90 / 90" in page.locator("#campaign-intro").inner_text()
-    for width, height in [(390,844),(844,390),(320,640)]:
+    # Exercise the optional paths through the same UI command previews.
+    for n, orders in [
+        (22, [[at, i, "jump"] for i, at in enumerate([12.15,20.25,20.75,28.25,28.5,28.75,36.25], 1)]),
+        (24, [[2.5, 1, "dig"]]),
+    ]:
+        page.evaluate("""([n,orders])=>{
+          const a=teddlings;
+          if(!a.start(n+2))throw Error('Locked '+n);
+          const e=a.engine;
+          for(const [at,id,skill] of orders){
+            e.step(at-e.time);
+            a.selectCat(id,skill);
+            if(!a.pending?.preview.valid)throw Error(n+' '+skill);
+            a.confirm();
+          }
+          document.getElementById('btn-fast').click();
+        }""", [n, orders])
+        page.wait_for_timeout(350)
+        shot(page, "detour-" + str(n))
+        page.wait_for_function("teddlings.mode==='result'", timeout=12000)
+        assert page.evaluate("teddlings.engine.stars===3 && teddlings.engine.bonusCollected===1")
+    page.reload()
+    page.wait_for_function("!!window.teddlings")
+    # Use the real frame loop after the last command. Both runs start from
+    # the same input script and include the normal renderer and HUD.
+    if os.environ.get("TEDDLINGS_TIMING"):
+        for n in (24, 30):
+            results = []
+            for fast in (False, True):
+                result = page.evaluate("""async ([n,orders,fast])=>{
+                  const a=teddlings;
+                  if(!a.start(n+2))throw Error('Locked '+n);
+                  const e=a.engine;
+                  for(const [at,id,skill] of orders){
+                    e.step(at-e.time);
+                    if(!e.assign(id,skill).ok)throw Error('Order '+id);
+                  }
+                  const begin=performance.now();
+                  a.lastTime=begin;
+                  if(fast)document.getElementById('btn-fast').click();
+                  while(a.mode==='play'){
+                    await new Promise(requestAnimationFrame);
+                    if(a.paused||performance.now()-begin>150000)throw Error('Stalled '+n);
+                  }
+                  return [(performance.now()-begin)/1000,e.saved,e.lost,e.stars,e.bonusCollected,e.time];
+                }""", [n, scripts[str(n)], fast])
+                results.append(result)
+            normal, fast = results
+            print(f"Stage {n} remaining wait in Chrome: {normal[0]:.2f}s at 1x, {fast[0]:.2f}s at 8x", flush=True)
+            assert normal[1:] == fast[1:] and fast[2:5] == [0, 3, 1]
+            assert fast[0] < normal[0] / 3
+        page.reload()
+        page.wait_for_function("!!window.teddlings")
+    page.locator('[data-world="6"]').click()
+    page.locator('[data-stage="32"]').click()
+    for width, height in [(360,800),(390,844),(844,390),(320,640)]:
         page.set_viewport_size({"width":width, "height":height})
         page.wait_for_timeout(160)
         shot(page,"menu-"+str(width))
         page.locator("#btn-start").tap()
+        advance = page.locator("#btn-fast")
+        bounds = advance.bounding_box()
+        assert bounds["width"]>=44 and bounds["height"]>=44
+        assert advance.evaluate("el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el}")
+        tempo = page.locator("#btn-speed")
+        advance.tap()
+        assert page.evaluate("!!teddlings.advance")
+        tempo.tap()
+        assert page.evaluate("!teddlings.advance && teddlings.speed===2")
         page.locator("#btn-pause").tap()
         page.locator("#btn-plan").tap()
         if width==390:

@@ -71,6 +71,18 @@ export function journal(s) {
     .reverse()
     .map((i) => {
       let entry = files[i][2];
+      if (i === 2 && s.choices?.supply)
+        entry += s.choices.supply === 'other'
+          ? ' Am Wall steckte mir der Sanitäter seinen letzten Verband zu.'
+          : ' Owen und ich haben die Kiste vom offenen Strand geholt.';
+      if (i === 3 && s.choices?.radio)
+        entry += s.choices.radio === 'other'
+          ? ' Wir meldeten uns über den Feldsender. Der Gang hinter uns war noch unsicher.'
+          : ' Beim Funkposten lag noch ein voller Gurt für Owen.';
+      if (i === 10 && s.choices?.light)
+        entry += s.choices.light === 'other'
+          ? ' Der Verteiler knallte. Dann hörten wir die Stiefel der Patrouille.'
+          : ' Am Westmast konnte ich den Scheinwerfer von Hand ausschalten.';
       if (i === 2 && s.rescued.baker)
         entry += ' Baker läuft wieder. Der eine Stiefel hat jetzt zwei Schnürsenkel.';
       if (i === 4 && s.delivery) entry += ' Drei Kerben sind von uns.';

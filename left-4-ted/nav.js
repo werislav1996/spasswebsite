@@ -112,12 +112,18 @@ L4.nav = function nav(map, state) {
   }
   const point=n=>({x:X(n),z:Z(n)});
   function nearest(x,z){const n=snap(x,z,false);return n===-1?null:point(n);}
-  function shortcut(a,b){
+  // Ein temporärer Gefahrenkreis beeinflusst nur die aktuelle Suche.
+  // Geöffnete Türen und der gecachte statische Grundriss bleiben unberührt.
+  function blockedByHazard(x,z,h){
+    return h && (x-h.x)**2+(z-h.z)**2<h.radius**2 &&
+      Math.abs(floor(x,z)-h.y)<.65;
+  }
+  function shortcut(a,b,hazard){
     const dx=b.x-a.x,dz=b.z-a.z,count=Math.ceil(Math.hypot(dx,dz)/.18);
     let y=floor(a.x,a.z);
     for(let i=1;i<=count;i++){
       const x=a.x+dx*i/count,z=a.z+dz*i/count,h=floor(x,z);
-      if(Math.abs(h-y)>.48||!clear(x,z,.345,true,null))return false;
+      if(Math.abs(h-y)>.48||blockedByHazard(x,z,hazard)||!clear(x,z,.345,!hazard,null))return false;
       y=h;
     }
     return true;
@@ -142,12 +148,22 @@ L4.nav = function nav(map, state) {
     return n;
   }
   const offsets=[1,-1,W,-W,W+1,W-1,-W+1,-W-1];
-  function path(a,b){
-    if(shortcut(a,b))return [{x:b.x,z:b.z}];
-    const from=snap(a.x,a.z,true),goal=snap(b.x,b.z,true);
-    if(from<0||goal<0)return [];
+  // Die beiden Verzweigungen jedes Kapitels liegen jeweils vollständig
+  // zwischen zwei Sperren. Kein Ast führt durch ein geschlossenes Auftragstor.
+  const gates=blocks.filter(b=>b.gate!=null);
+  function path(a,b,hazard=null){
+    for(const gate of gates){
+      if(gate.gate>=state.stage && (a.z-gate.z)*(b.z-gate.z)<0)return [];
+    }
+    if(shortcut(a,b,hazard))return [{x:b.x,z:b.z}];
+    const from=snap(a.x,a.z,!hazard),goal=snap(b.x,b.z,!hazard);
+    if(from<0||goal<0||blockedByHazard(X(goal),Z(goal),hazard))return [];
     search++;size=0;gen[from]=search;slots[from]=cost[from]=score[from]=0;enqueue(from);
     const gx=X(goal),gz=Z(goal);
+    // Ein Fluchtweg muss jetzt begehbar sein. Bei der gewöhnlichen Suche
+    // können Bots am nächsten Wegpunkt eine geschlossene Tür öffnen.
+    const walkable=n=>accessible(n) && (!hazard ||
+      (!blockedByHazard(X(n),Z(n),hazard) && free(X(n),Z(n),.36)));
     while(size){
       const u=pop();
       if(u===goal){
@@ -157,17 +173,17 @@ L4.nav = function nav(map, state) {
         let anchor=a;
         for(let i=raw.length-1;i>=0;){
           let end=i;
-          while(end>0&&shortcut(anchor,raw[end-1]))end--;
+          while(end>0&&shortcut(anchor,raw[end-1],hazard))end--;
           anchor=raw[end]; result.push(anchor); i=end-1;
         }
-        if(shortcut(anchor,b)) result.push({x:b.x,z:b.z});
+        if(shortcut(anchor,b,hazard)) result.push({x:b.x,z:b.z});
         return result;
       }
       for(let i=0;i<8;i++){
         const n=u+offsets[i];
-        if(!accessible(n) || (gen[n]===search && slots[n]===-1) ||
+        if(!walkable(n) || (gen[n]===search && slots[n]===-1) ||
            Math.abs(heights[n]-heights[u])>.47) continue;
-        if(i>=4&&(!accessible(u+(i%2?-1:1))||!accessible(u+(i<6?W:-W))))continue;
+        if(i>=4&&(!walkable(u+(i%2?-1:1))||!walkable(u+(i<6?W:-W))))continue;
         const g=cost[u]+(i<4?1:Math.SQRT2)+Math.abs(heights[n]-heights[u])*.4;
         if(gen[n]===search && g>=cost[n])continue;
         if(gen[n]!==search){slots[n]=0;gen[n]=search;}

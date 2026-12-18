@@ -6,7 +6,7 @@ for (const name of ['data', 'levels', 'radio', 'player', 'weapons', 'projectiles
   require('../serious-ted/' + name + '.js');
 const dt = 1 / 40;
 const difficulty = Number(process.argv[2] || 0.55);
-function pilot(g, t) {
+function pilot(g, t, route) {
   const p = g.p,
     c = g.map.centres[g.area],
     to = (e) => ST.dist(p, e);
@@ -19,6 +19,17 @@ function pilot(g, t) {
   if (task && !task.done && !(task.kind === 'guard' && task.started)) {
     x = task.x;
     z = task.z;
+    if (route && task.kind === 'defend' && !task.started) {
+      const station = g.map.stations[Number(route[g.defended.length])];
+      const next = to(station) < 4 ? station : g.flow(p, station);
+      x = next.x;
+      z = next.z;
+    }
+    if (route === 'ramp' && g.flight && !task.crossed) {
+      const ramp = g.map.runways[1];
+      x = ramp.x;
+      z = Math.abs(p.x - x) > 2 ? ramp.z + 28 : ramp.z - 2;
+    }
     if (task.kind === 'generator') {
       target = task;
       if (to(task) < 14 && visible(task)) {
@@ -31,6 +42,10 @@ function pilot(g, t) {
     if (g.area === 2) {
       x = link.x;
       z = link.z;
+    } else if (route && g.map.stations.length && g.area === 1 && p.z > c.z - c.d / 2 + 11) {
+      const next = g.flow(p, { x: link.x, z: c.z - c.d / 2 + 7 });
+      x = next.x;
+      z = next.z;
     } else if (p.z > c.z - c.d / 2 + 8) {
       x = c.x;
       z = c.z - c.d / 2 + 7;
@@ -84,15 +99,28 @@ function pilot(g, t) {
     s: Math.sin(yaw - p.yaw) * move,
     fire: !!target,
     special: !!target && to(target) < 28 && g.enemies.length > 3,
-    use: g.cleared === 3 || (!!task && to(task) < 3.25),
+    use: g.cleared === 3 || (!!task && to(task) < 3.25 &&
+      (!route || task.kind !== 'defend' || task.id === Number(route[g.defended.length]))),
     jump: task?.kind === 'ride' ? !task.started && to(task) < 5 : !!target && to(target) < 4,
   };
 }
-for (let id = 0; id < 8; id++) {
+function play(id, route) {
   let g = ST.game({ id, difficulty });
-  for (let i = 0; i < 40 * 510 && g.status === 'play'; i++) ST.update(g, pilot(g, i * dt), dt);
+  let loaded = false, crossed;
+  for (let i = 0; i < 40 * 510 && g.status === 'play'; i++) {
+    ST.update(g, pilot(g, i * dt, route), dt);
+    if (route && g.flight && !loaded) {
+      g = ST.game({ save: JSON.parse(JSON.stringify(g.save)) });
+      loaded = true;
+    }
+    if (g.flight && g.task.crossed && crossed === undefined)
+      crossed = g.map.runways.findIndex((lane) => g.map.inside(lane, g.p.x, g.p.z));
+  }
+  if (id === 5 && route && g.defended.join('') !== route) process.exitCode = 1;
+  if (id === 6 && route && (!loaded || crossed !== Number(route === 'ramp'))) process.exitCode = 1;
   console.log(
     id + 1,
+    route || '',
     g.status,
     g.round,
     g.kills,
@@ -104,3 +132,7 @@ for (let id = 0; id < 8; id++) {
   );
   if (g.status !== 'won') process.exitCode = 1;
 }
+if (process.argv[3] === 'routes') {
+  for (const route of ['012', '021', '102', '120', '201', '210']) play(5, route);
+  for (const route of ['ramp', 'express']) play(6, route);
+} else for (let id = 0; id < 8; id++) play(id);

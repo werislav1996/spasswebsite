@@ -181,6 +181,8 @@
     ['danger', '!  !  !', '#f15a1d', white],
     ['end', 'ZIEL', '#db0a66', white],
     ['start', 'START', '#1469a8', white],
+    ['pass', '↖ PASS', '#126448', white],
+    ['bore', 'TUNNEL ↗', '#164b9c', white],
     ['jump', '▲ ▲ ▲', '#ffd839', ink3],
     ['shortcut', 'TURBO', '#38ecff', ink3],
     ['repair', '+  SERVICE', '#05764d', white],
@@ -213,26 +215,42 @@
       c.fillText(txt, px, py + 1);
     }
   }
-  // Road centre line is the difference between an analytic curve and the
-  // tangent at the player's current position. All actors share that coordinate system.
-  let cx0, slope0;
-  function curve(z) {
-    return -27 * Math.sin(z / 105 + hero.i * 2) - 5.4 * Math.sin(z / 54 + hero.i);
+  // Geometry is measured relative to the rider’s tangent, including slopes.
+  let roadFrame;
+  function along(d,x=0,y=0) {
+    const at=roadFrame(d,x/laneSize);
+    setOrigin(at.x+x,at.y+y,-d,at.yaw,at.pitch);
   }
-  function slope(z) {
-    return (-27 / 105) * Math.cos(z / 105 + hero.i * 2) - 0.1 * Math.cos(z / 54 + hero.i);
-  }
-  function center(d) {
-    return curve(hero.z + d) - cx0 - slope0 * d;
-  }
-  function yaw(d) {
-    return -Math.atan(slope(hero.z + d) - slope0);
-  }
-  function along(d, x = 0, y = 0) {
-    setOrigin(center(d) + x, y, -d, yaw(d));
-  }
-  function inTunnel(z) {
-    return [2, 5, 7].includes(hero.i) && z % 1000 >= 650 && z % 1000 <= 840;
+  const inTunnel = z => raceRoad.tube(hero,z);
+  function passSection(z,d,j,verge) {
+    for (const side of [-1,1]) {
+      if (raceRoad.forkAt(hero,hero.z) && raceRoad.tube(hero,z,1) && raceRoad.side(hero.x)!==side) continue;
+      const a=roadFrame(d,side), b=roadFrame(d+5,side);
+      const len=Math.hypot(b.x-a.x,5,b.y-a.y)+.16;
+      const inside=raceRoad.tube(hero,z,side), stripe=side<0?yellow:ice;
+      setOrigin((a.x+b.x)/2+laneSize*side,(a.y+b.y)/2,-d-2.5,
+        Math.atan((a.x-b.x)/5),Math.atan((b.y-a.y)/5));
+      const slab=(x,y,w,l,col)=>part(flatPlane,x,y,0,w,l,1,col,-Math.PI/2);
+      slab(0,-.05,7.6,len+.27,inside?'#211d35':'#443b56');
+      if(j%2===0)slab(0,-.012,.15,len*.91,white);
+      for(const edge of [-1,1]) {
+        slab(edge*3.53,0,.22,len+.15,j%2?white:stripe);
+        box(edge*3.73,.35,0,.14,.35,len+.3,silver);
+        light(edge*3.73,.57,0,.16,.09,len+.3,stripe);
+        if(inside) {
+          box(edge*3.97,3,0,.45,6.2,len+.5,j%2?'#433d61':'#37314b');
+          light(edge*3.71,1.75,0,.1,.12,len+.15,ice);
+        }
+      }
+      if(inside) {
+        box(0,6.04,0,8.5,.29,len+.8,'#352e4a');
+        light(0,5.87,0,1.15,.06,3.1,white);
+      } else {
+        slab(side*14,-.17,20.6,len+2.2,side<0?'#d9e8fa':verge);
+        if(j%3===0)pine(6.6*side,0,4.5+hash(j)*3,true);
+        if(j%6===0)part(cone,13*side,3,0,11,18+hash(j)*10,18,'#7883a2');
+      }
+    }
   }
   function flag(s, high = 5) {
     box(0, high / 2, 0, 0.09, high, 0.09, silver);
@@ -353,14 +371,16 @@
     const asphalt = rainy ? '#252445' : night ? '#24213a' : '#41384f';
     const curb = region === 4 ? '#ffca46' : region === 2 ? '#1cdbea' : pink;
     for (let j = start; j < start + (hero.mode === 'chase' ? 57 : density ? 45 : 36); j++) {
-      const z = j * 5,
-        d = z - hero.z,
-        x0 = center(d),
-        x1 = center(d + 5);
-      const a = Math.atan((x0 - x1) / 5),
-        len = Math.hypot(x1 - x0, 5) + 0.11;
+      const z = j*5,d=z-hero.z;
+      if (raceRoad.forkAt(hero,z)) {
+        passSection(z,d,j,verge);
+        continue;
+      }
+      const p=roadFrame(d), q=roadFrame(d+5);
+      const a=Math.atan((p.x-q.x)/5), pitch=Math.atan((q.y-p.y)/5);
+      const len=Math.hypot(q.x-p.x,q.y-p.y,5)+.11;
       const inside = inTunnel(z);
-      setOrigin((x0 + x1) / 2, 0, -d - 2.5, a);
+      setOrigin((p.x+q.x)/2,(p.y+q.y)/2,-d-2.5,a,pitch);
       const plane = (x, y, w, l, color) => part(flatPlane, x, y, 0, w, l, 1, color, -Math.PI / 2);
       plane(0, -0.04, 16.7, len + 0.4, inside ? '#28213c' : asphalt);
       if (j % 2 === 0)
@@ -406,6 +426,13 @@
         }
       }
       if (inside) continue;
+      if (hero.i===2 && raceRoad.modern(hero) && [raceRoad.fork-90,raceRoad.fork-20].includes(raceRoad.local(hero,z))) {
+        for(const s of [-1,1]) {
+          box(7.6*s,3.5,0,.18,7,.2,silver);
+          plate(s<0?'pass':'bore',3.8*s,6.1,.18,7.3,1.85);
+        }
+        box(0,6.1,0,15.4,2,.2,ink3);
+      }
       for (let s of [-1, 1]) {
         const k = j * 8 + s;
         if (d < 84 && (j + s*5) % 18 === 3 && !(lake && s === 1)) supporters(s, j);
@@ -427,7 +454,7 @@
         if ((j + 6 * s) % 23 === 0) {
           along(d, s * 8.96);
           flag(-s, 4.8);
-          setOrigin((x0 + x1) / 2, 0, -d - 2.5, a);
+          setOrigin((p.x+q.x)/2,(p.y+q.y)/2,-d-2.5,a,pitch);
         }
       }
       if (j % 19 === 8) {
@@ -477,7 +504,7 @@
   function powerups() {
     for (const a of hero.markers || []) {
       const d = a.z - hero.z;
-      if (d > 138 || d < -7 || a.used) continue;
+      if (d > 138 || d < -7 || a.used || !raceRoad.shared(hero,a)) continue;
       along(d, a.x * laneSize);
       const color = { jump: yellow, shortcut: ice, repair: '#25e799' }[a.kind] || pink;
       const ramp = a.kind === 'jump';
@@ -521,9 +548,10 @@
   function traffic(a) {
     const d = a.z - hero.z;
     if (d < (a.id ? -97 : -35) || d > 150 || (!a.id && d > 112 && split)) return;
+    if (!raceRoad.shared(hero,a)) return;
     const k = a.kind;
-    const x = center(d) + a.x * laneSize;
-    setOrigin(x, 0, -d, yaw(d) + clamp((a.x - (a.target ?? a.x)) * 0.18, -0.22, 0.22));
+    const at=roadFrame(d,a.x),x=at.x+a.x*laneSize;
+    setOrigin(x,at.y,-d,at.yaw+clamp((a.x-(a.target??a.x))*.18,-.22,.22),at.pitch);
     if (a.prop) {
       const lit = a.prop === 'cones' && Math.floor(hero.t * 3) % 2 === 0;
       const key = 'prop-' + a.prop + lit;
@@ -726,8 +754,8 @@
   }
   function rider(a, main = false, isGhost = false) {
     const d = a.z - hero.z;
-    if (d > 146 || d < -48) return;
-    const bx = center(d) + a.x * laneSize;
+    if (d > 146 || d < -48 || !raceRoad.shared(hero,a)) return;
+    const at=roadFrame(d,a.x),bx=at.x+a.x*laneSize;
     const tint = isGhost ? '#9cdcf3' : a.color || paints[save.paint],
       model = a.bike ?? save.bike;
     const driver = a.driver || 'diana',
@@ -757,8 +785,8 @@
       tag(isGhost ? 'GEIST' : names[driver] || 'Diana', 0, 3.35, 0, ice);
       return;
     }
-    const yawA = yaw(d) - (a.lean || 0) * 0.105;
-    setOrigin(bx, 0, -d, yawA);
+    const yawA = at.yaw - (a.lean || 0) * 0.105;
+    setOrigin(bx, at.y, -d, yawA, at.pitch);
     disc(0, 0.048, 0, 1.83, 3.89, '#0a0a21');
     if (save.neon || burn) {
       for (const s of [-1, 1]) light(s * 0.5, 0.06, 0.16, 0.055, 0.035, 2.22, glow);
@@ -779,7 +807,7 @@
         else box(x, 0.08 + Math.sin(v * Math.PI) * (0.4 + hash(i)), z, 0.14, 0.08, 0.13, i % 2 ? tint : silver, v * 7, i);
       }
     }
-    setOrigin(bx, y, -d, yawA - (impact?.yaw || 0), pitch, lean);
+    setOrigin(bx, at.y+y, -d, yawA - (impact?.yaw || 0), at.pitch+pitch, lean);
     wheel(0, h, -z1, h, 0.29, hub, (a.z || 0) / h);
     wheel(0, h, z1, h, fast ? 0.439 : 0.343, hub, (a.z || 0) / h);
     for (let j = 0; j < 9; j++) {
@@ -1113,8 +1141,7 @@
       }
       for (const batch of pools) batch.count = 0;
       usedLabels.length = 0;
-      cx0 = curve(hero.z);
-      slope0 = slope(hero.z);
+      roadFrame = raceRoad.frame(hero);
       const daylight = hero.daylight ?? 0.75;
       const cloudy = hero.weather === 'fog' || hero.weather === 'snow';
       ambient.intensity = 1.52 + daylight * 0.47;
@@ -1123,7 +1150,7 @@
       scene.fog.color.set(cloudy ? '#b5b7d6' : night ? '#554284' : tracks[hero.i][7]);
       scene.fog.near = cloudy ? 21 : 59;
       scene.fog.far = cloudy ? 92 : 178;
-      roadBend = bend(hero.z, hero.i);
+      roadBend = raceRoad.sample(hero,hero.z).bend;
       cameraPose();
       landscape();
       powerups();

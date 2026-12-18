@@ -265,8 +265,8 @@ House.display = function(g,canvas,coarse,scores){
       for(const a of g.actors)threat(a);
       const e=g.event;
       if(e&&!e.done){
-        const text=e.type==='save'?e.lock?'SCHLOSS TREFFEN':'DECKUNG GEBEN':g.cfg.switch.toUpperCase()+' TREFFEN';
-        tag(w/2,portrait?100:69*u+8,text+' · '+Math.ceil(e.left)+' s',e.type==='save'?mint:gold);
+        const text=e.type==='water'?'PEGEL WÄHLEN':e.type==='save'?e.lock?'SCHLOSS TREFFEN':'DECKUNG GEBEN':g.cfg.switch.toUpperCase()+' TREFFEN';
+        tag(w/2,portrait?100:69*u+8,text+' · '+Math.ceil(e.left)+' s',e.type==='save'?mint:gold,.78);
       }
       if(m==='boss'&&g.boss)bossHud();
       for(const p of g.players)hud(p);

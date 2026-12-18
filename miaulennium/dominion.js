@@ -220,7 +220,8 @@
     };
   };
   M.dominion = (scene, map, settings) => {
-    const lean = (settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1)) === 0;
+    const lean =
+      settings.resolution <= 75 || (settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1)) === 0;
     const frames = [],
       staticBuffers = new Map(),
       loader = new T.TextureLoader(),
@@ -276,6 +277,8 @@
         specular: level,
         ...(map && !lean ? { bumpMap: map, bumpScale: 0.055 } : {}),
       });
+    const stationTime = { value: 0 };
+    frames.push((t) => (stationTime.value = t));
     appearance.deck = brushed(floor, 0x354b65, 37);
     appearance.plate = brushed(armour, 0x637f9a, 27);
     appearance.metal = brushed(null, 0x526982, 34);
@@ -288,11 +291,12 @@
         const mat = appearance[key];
         if (key === 'deck') mat.defines = { ...mat.defines, REACTOR_DECK: 1 };
         mat.onBeforeCompile = (shader) => {
+          shader.uniforms.stationClock = stationTime;
           shader.vertexShader =
             'varying vec3 stationPos;\n' +
             shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nstationPos=position;');
           shader.fragmentShader =
-            'varying vec3 stationPos;\n' +
+            'varying vec3 stationPos;uniform float stationClock;\n' +
             shader.fragmentShader.replace(
               '#include <opaque_fragment>',
               `
@@ -311,6 +315,13 @@
                 float core=height*(1.-smoothstep(1.,24.,miss))*(1.-smoothstep(12.,22.,along));
                 sheen*=.38;
                 sheen+=core*vec3(.047,.47,.82);
+                vec2 p=stationPos.xz;
+                float sweep=abs(dot(p,vec2(cos(stationClock*.47),sin(stationClock*.47))));
+                float rail=1.-smoothstep(.23,1.78,sweep);
+                outgoingLight+=vec3(.02,.18,.41)*rail*(1.-smoothstep(3.,18.,length(p)));
+                vec2 crane=vec2(abs(p.x)-52.,p.y+10.56-4.5*sin(.58*stationClock+sign(p.x)));
+                float amberGlow=1.-smoothstep(.45,6.,length(crane));
+                outgoingLight+=vec3(.44,.147,.022)*amberGlow;
               #endif
               outgoingLight+=sheen*reflectance*clamp(.31+diffuseColor.g*3.,.31,1.);
               #include <opaque_fragment>`,
@@ -864,6 +875,45 @@
             'lit',
           );
       }
+      // Wartungsbrücke über der Kestrel. Laufwagen und Teleskopgreifer
+      // reichen nur in den unbespielten Luftraum über der Parkposition.
+      for (const j of sides) {
+        box(s * 52 + 2.53 * j, 12.94, -10.56, 0.46, 0.63, 17.6, bronze, 'plate');
+        box(s * 52 + 2.53 * j, 12.57, -10.56, 0.15, 0.1, 17.6, white, 'lit');
+      }
+      const crane = new T.Group(),
+        arm = new T.Group(),
+        girder = new T.BoxGeometry(1, 1, 1);
+      crane.add(arm);
+      scene.add(crane);
+      const shell = new T.MeshPhongMaterial({ color: 0xd7a05b, map: armour, shininess: 36 });
+      const darkMat = new T.MeshPhongMaterial({ color: 0x314660, specular: 0x6c9bb3, shininess: 28 });
+      const lightBar = new T.MeshBasicMaterial({ color: amber });
+      const trolley = mesh(girder, shell, 0, 0, 0, crane);
+      trolley.scale.set(6.37, 0.94, 2.08);
+      const socket = mesh(barrel, darkMat, 0, -1.35, 0, crane);
+      socket.scale.set(1.59, 2.33, 1.59);
+      const rod = mesh(barrel, shell, 0, 1.13, 0, arm);
+      rod.scale.set(1.19, 2.73, 1.19);
+      const grabber = mesh(girder, darkMat, 0, 0, 0, arm);
+      grabber.scale.set(3.52, 0.71, 1.91);
+      const strip = mesh(girder, lightBar, 0, -0.41, 0, arm);
+      strip.scale.set(2.72, 0.15, 1.18);
+      for (const j of sides) {
+        const claw = mesh(girder, shell, 1.62 * j, -0.63, 0, arm);
+        claw.scale.set(0.43, 1.81, 1.48);
+        claw.rotation.z = -j * 0.31;
+      }
+      if (!lean) {
+        const glow = sprite(0, -0.57, 0, 5.5, 2.41, amber, 0.75, arm);
+        frames.push((t) => (glow.material.opacity = 0.58 + 0.17 * Math.cos(3.7 * t + s)));
+      }
+      frames.push((t) => {
+        const a = 0.58 * t + s;
+        crane.position.set(s * 52, 11.98, -10.56 + 4.5 * Math.sin(a));
+        arm.position.y = -2.22 - 1.48 * Math.cos(a) ** 4;
+        arm.rotation.y = 0.41 * Math.sin(a * 2);
+      });
       placard(
         'FLIGHT CONTROL',
         'BERTH  ' + unit + '  /  UPPER DECK',
@@ -935,8 +985,6 @@
         fixture.updateMatrix();
         blades.setMatrixAt(n, fixture.matrix);
       }
-      // View.reset() gibt Geometrien frei. Der Instanzpuffer gehört zum Mesh.
-      blades.geometry.addEventListener('dispose', () => blades.dispose());
       blades.position.set(fanX, fanY, fanZ - 0.47);
       scene.add(blades);
       frames.push((t) => (blades.rotation.z = t * s * 1.5));
@@ -1139,6 +1187,7 @@
     }
     staticBuffers.clear();
     geometryCache.clear();
+    M.arenaSun(scene, sun, map.id, frames, lean);
     return (time, camera) => {
       for (const f of frames) f(time, camera);
     };

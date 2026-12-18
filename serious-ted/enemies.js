@@ -134,13 +134,16 @@
         }
     }
   }
+  function protectedTarget(t) {
+    return (t?.kind === 'guard' || t?.kind === 'defend') && t.started && !t.done ? t : null;
+  }
   function attack(g, e) {
     const { id, phase: q, t } = e,
       p = g.p,
       d = dist(e, p);
     e.cool = (t.boss ? 1.72 - q * 0.31 : t.range ? 1.6 + (id % 4) * 0.25 : 0.85) + g.rand() * 0.55;
     e.turn++;
-    if (g.task?.kind === 'guard' && g.task.started && !g.task.done && dist(g.task, e) < e.r + 2.8) {
+    if (protectedTarget(g.task) && dist(g.task, e) < e.r + 2.8) {
       g.task.hp -= id === 9 ? 5 : 11;
       g.emit('impact', g.task, 0xff6421);
       return;
@@ -219,7 +222,7 @@
   function crowd(g, dt) {
     const grid = g.grid,
       p = g.p;
-    const guard = g.task?.kind === 'guard' && g.task.started && !g.task.done ? g.task : null;
+    const guard = protectedTarget(g.task);
     for (const bucket of grid.values()) bucket.length = 0;
     for (let i = g.enemies.length - 1; i >= 0; i--) {
       const e = g.enemies[i];
@@ -285,7 +288,7 @@
       }
       if (e.think <= 0) {
         e.think = d > 32 ? 0.22 + g.rand() * 0.11 : 0.055;
-        const visible = g.map.trace(e, { x: p.x - e.x, y: p.y - e.y, z: p.z - e.z }, 1) === 1;
+        const visible = g.map.trace(e, { x: goalTarget.x - e.x, y: goalTarget.y - e.y, z: goalTarget.z - e.z }, 1) === 1;
         if (id === 12 && e.warp <= 0 && d > 8) {
           const x = p.x - Math.sin(p.yaw) * 8,
             z = p.z + Math.cos(p.yaw) * 8;
@@ -308,7 +311,9 @@
           g.emit('warn', e);
           continue;
         }
-        const path = !t.fly && (!visible || e.stuck > 0.14);
+        // Seeing across a canal does not make it walkable. Use the crossings to approach.
+        const decks = g.area === 1 && (g.map.stations.length || g.map.runways.length);
+        const path = !t.fly && (!visible || e.stuck > 0.14 || (decks && d > 5 && (!t.range || d > t.range)));
         const goal = path ? g.flow(e, goalTarget) : goalTarget,
           gd = dist(e, goal) || 1;
         const avoid = t.range && visible && !path && d < t.range * 0.77;

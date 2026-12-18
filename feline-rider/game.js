@@ -116,7 +116,8 @@ FR.tedReady.then(() => {
     const s=g.ride.state;
     button('editHere').hidden=g.mode!=='pause';
     seek.max=Math.max(1,g.ride.end);seek.value=s.tick;
-    $('#time').textContent=seconds(s.tick);
+    const pace=F.masteries[g.ride.track.challenge]?' · '+Math.round(Math.hypot(s.box.vx,s.box.vy))+' px/s':'';
+    $('#time').textContent=seconds(s.tick)+pace;
     button('back').disabled=s.tick===0;
     button('next').disabled=replayEnd!==null&&s.tick>=replayEnd;
   }
@@ -165,6 +166,16 @@ FR.tedReady.then(() => {
     if(t.challenge){
       $('#puzzle').textContent=t.challenge+' · '+t.name;
       $('#task span').textContent=t.task;
+      const mastery=F.masteries[t.challenge];
+      $('#mastery').hidden=!mastery;
+      if(mastery)$('#mastery').textContent=(g.prefs.mastered.includes(t.challenge)?'★ Gemeistert':'☆ Freiwillig')+' · '+mastery.task;
+      const spring=button('spring');
+      spring.hidden=t.challenge!==13;
+      if(!spring.hidden){
+        const on=t.objects.some(o=>o.type==='spring');
+        spring.setAttribute('aria-pressed',String(on));
+        spring.textContent=on?'Feder entfernen':'Feder einsetzen';
+      }
       $('#task b').textContent=t.budget?Math.floor(t.budget-F.cost(t))+' px':'';
     }
     if(editing)context();else timeline();
@@ -173,6 +184,8 @@ FR.tedReady.then(() => {
     if(s?.wonAt){
       const count=s.collected.length;
       $('#arrival strong').textContent=(run.challenge?'Rätsel gelöst!':'Zugestellt!')+' · '+seconds(s.wonAt)+(count?' · '+count+'× Futter':'');
+      $('#medal').hidden=!s.mastery;
+      if(s.mastery)$('#medal').textContent=(s.mastery.earned?'★ Gemeistert':'☆ Zusatzaufgabe')+' · '+s.mastery.detail;
       button('advance').hidden=!run.challenge;
       button('advance').textContent=run.challenge===F.challenges.length?'Alle Rätsel':'Nächstes Rätsel';
     }
@@ -233,6 +246,12 @@ FR.tedReady.then(() => {
     switch(name){
       case 'fold':document.body.classList.toggle('fold');break;
       case 'item':g.editor.object=b.dataset.type;ui();break;
+      case 'spring':
+        if(g.mode==='edit'&&g.track.challenge===13){
+          g.editor.cancel();
+          commit(F.withSpring(g.track,!g.track.objects.some(o=>o.type==='spring')));
+        }
+        break;
       case 'dir':commit({...g.track,start:{...g.track.start,dir:-g.track.start.dir}});break;
       case 'trash':g.editor.deletion();break;
       case 'reverse':g.editor.reverse();break;
@@ -300,7 +319,12 @@ FR.tedReady.then(() => {
   });
   function stepSimulation(){
     const s=g.ride.step(),n=g.ride.track.challenge;
-    if(s.wonAt===s.tick&&n&&!g.prefs.solved.includes(n)){g.prefs.solved.push(n);g.savePrefs()}
+    if(s.wonAt===s.tick&&n){
+      let changed=false;
+      if(!g.prefs.solved.includes(n)){g.prefs.solved.push(n);changed=true}
+      if(s.mastery?.earned&&!g.prefs.mastered.includes(n)){g.prefs.mastered.push(n);changed=true}
+      if(changed)g.savePrefs();
+    }
     return s;
   }
   function tick(){

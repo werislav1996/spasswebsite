@@ -57,10 +57,20 @@ header>*{pointer-events:auto}
 #task{top:calc(var(--gap) + var(--size) + 21px);max-width:min(95vw,720px);width:max-content;background:#fff7d8;border:1px solid #efdb9c;padding:3px 12px 3px 5px}
 #extra:not([hidden])+#task{top:calc(var(--gap) + 2 * var(--size) + 42px)}
 #task b{white-space:nowrap}
+#task:has(#mastery:not([hidden])){flex-wrap:wrap;justify-content:center;row-gap:1px;padding:4px 8px}
+#task:has(#mastery:not([hidden])) #puzzle{min-height:26px}
+#task #mastery,.grid .mastery{color:#784509;font-weight:700;font-size:.83rem}
+#task [data-do=spring]{min-height:34px;background:#ffe29a;color:#50310a}
+@media(pointer:coarse){#task [data-do=spring]{min-height:44px}}
+#medal{display:block;margin-top:3px;font-weight:700;color:#24583d}
 #hint,#arrival{bottom:calc(var(--bot) + 86px);width:max-content;max-width:90vw;justify-content:center}
 #hint{background:#101c30;border:1px solid #7194b6;color:white;padding:10px 17px;font-weight:600;z-index:2;pointer-events:none}
 #arrival{top:var(--gap);bottom:auto;background:#e2faee;border:1px solid #86d5a4;padding:7px 16px}
-#arrival button{background:#236f50;color:white}
+#arrival button{background:#236f50;color:white;flex-shrink:0}
+@media(max-width:520px){
+  #arrival{flex-direction:column;gap:5px;padding:8px 10px}
+  #arrival button{min-height:42px}
+}
 #actions,#view,#transport{bottom:var(--bot)}
 #view{left:var(--gap)}
 #actions{right:var(--gap)}
@@ -214,7 +224,7 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
     </div>
   </header>
   <div id="extra" class="bar" hidden></div>
-  <aside id="task" hidden><button id="puzzle" data-do="challenges"></button><span></span><b></b></aside>
+  <aside id="task" hidden><button id="puzzle" data-do="challenges"></button><b></b><span></span><small id="mastery" hidden></small><button data-do="spring" hidden></button></aside>
   <div id="view" class="bar">
     <button data-do="out" data-icon="minus" title="Verkleinern"></button>
     <button data-do="zoom" id="percent" title="Originalgrösse">100 %</button>
@@ -249,7 +259,7 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
   </div>
   <div id="rates" class="bar" hidden></div>
   <div id="hint" hidden role="status"></div>
-  <div id="arrival" hidden><strong></strong><button data-do="advance">Nächstes Rätsel</button></div>
+  <div id="arrival" hidden><div><strong></strong><small id="medal" hidden></small></div><button data-do="advance">Nächstes Rätsel</button></div>
   <dialog id="panel" aria-labelledby="heading">
     <div class="top"><h1 id="heading"></h1><button data-do="close" data-icon="close" title="Schliessen"></button></div>
     <div id="content"></div>
@@ -450,6 +460,7 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
       if (e.type !== 'spring' || px < e.x1 || px > e.x2) continue;
       if (py + vy*dt < e.y1-2 || py > e.y1+3) continue;
       b.vy = -450;
+      s.springTick = s.tick; // Nur der tatsächliche Absprung zählt, kein Streifen der Kante.
       b.w *= .25;
       s.hitObject = e.object;
       break;
@@ -1069,6 +1080,44 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
   }
 
 
+  // Die Zusatzwertung darf weder die Fahne sperren noch Vorlagen verändern.
+  // Die Feder ist ein zuschaltbares, festes Objekt. Alte Blätter bleiben exakt gleich.
+  const masteries = {
+    11: {task:"Lande im Goldfeld. Zieltempo bis 475 px/s.", x:790, y:365, radius:25, limit:475},
+    12: {task:"Oben im Looping 390–480 px/s. Ziel bis 900 px/s.", low:390, high:480, limit:900},
+    13: {task:"Springe mit der Feder auf die Kissenmitte.", x:490, y:300, radius:23}
+  };
+  function withSpring(track,enabled) {
+    if(track.challenge!==13)return track;
+    const objects=structuredClone(challenges[12].objects);
+    if(enabled)objects.push({type:"spring",x:237,y:-21});
+    return {...track,objects};
+  }
+  const speed=s=>Math.hypot(s.box.vx,s.box.vy);
+  function measure(track,s) {
+    const n=track.challenge, b=s.box;
+    if(n===11 && s.landed && b.y>=335 && b.y<=354)s.touchdown=b.x;
+    if(n===12 && b.y<-350 && Math.cos(b.a)<-.995 && b.x>=1250 && b.x<=1370){
+      // Die Messung folgt dem höchsten Punkt, unabhängig von der Bildrate.
+      if(!s.apex || b.y<s.apex.y)s.apex={y:b.y,speed:speed(s)};
+    }
+    if(n===13 && s.landed && track.objects[s.hitObject]?.type==="pillow")s.touchdown=b.x;
+  }
+  function masteryResult(track,s) {
+    const n=track.challenge,m=masteries[n],v=speed(s);
+    const target="Ziel "+Math.ceil(v)+"/"+m.limit+" px/s";
+    if(n===12){
+      const top=s.apex?.speed;
+      const detail=top==null?"Scheitel verfehlt":"Scheitel "+Math.round(top)+" px/s";
+      return {earned:top>=m.low && top<=m.high && v<=m.limit,detail:detail+" · "+target};
+    }
+    const offset=Math.abs(s.touchdown-m.x);
+    const landing=Number.isFinite(offset)?Math.ceil(offset)+" px von der Mitte":"Landung verfehlt";
+    if(n===11)return {earned:offset<=m.radius && v<=m.limit,detail:landing+" · "+target};
+    return {earned:!!s.springTick && offset<=m.radius,
+      detail:(s.springTick?"Federsprung":"Ohne Federsprung")+" · "+landing};
+  }
+
   // Alle während der Fahrt aufgebauten Bedingungen reisen mit dem Physik-Snapshot.
   // Der Stiftvorrat zählt nur eigene tragende Striche, auch bei einem JSON-Import.
   function missing(track, s) {
@@ -1099,6 +1148,7 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
   function judge(track, s) {
     if (s.delivered) return true;
     if (s.detached) return false;
+    if (masteries[track.challenge]) measure(track,s);
     if (s.boosted) s.usedBoost = true;
     if (track.objects[s.hitObject]?.type === "spring") s.usedSpring = true;
     if (track.challenge && s.flags.length) s.atFlag ??= s.tick;
@@ -1107,6 +1157,7 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
       const flag = track.objects[index];
       if (Math.min(Math.hypot(flag.x-s.box.x,flag.y-s.box.y),
         Math.hypot(flag.x-s.cat.x,flag.y-s.cat.y)) <= 44 && !missing(track,s)) {
+        if(masteries[track.challenge])s.mastery=masteryResult(track,s);
         s.delivered = true;
         return true;
       }
@@ -1114,7 +1165,7 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
     return false;
   }
 
-  Object.assign(FR, {demos, challenges, judge, missing});
+  Object.assign(FR, {demos, challenges, judge, missing, masteries, withSpring});
 })();
 </script>
   <script>
@@ -1891,10 +1942,11 @@ FR.tedPhotos = {
       check(Number.isInteger(id)&&base);
       const same=(a,b)=>a&&b&&Object.keys(b).every(k=>a[k]===b[k]||
         (['x','y','x1','y1','x2','y2'].includes(k)&&Math.abs(a[k]-b[k])<1e-7));
-      check(same(track.start,base.start)&&base.objects.length===objects.length&&base.objects.every((o,i)=>same(track.objects[i],o)));
+      const expected=challenge===13 && objects.length===base.objects.length+1 ? F.withSpring(base,true) : base;
+      check(same(track.start,base.start)&&expected.objects.length===objects.length&&expected.objects.every((o,i)=>same(track.objects[i],o)));
       check(base.lines.every((l,i)=>same(track.lines[i],l)));
       // Letzte Nachkommastellen von Kreisbögen können je nach Browser abweichen.
-      track.start={...base.start};track.objects=structuredClone(base.objects);
+      track.start={...base.start};track.objects=structuredClone(expected.objects);
       track.lines=structuredClone(base.lines).concat(track.lines.slice(base.lines.length));
       if(challenge){
         Object.assign(track,{challenge,task:base.task,budget:base.budget});
@@ -2449,7 +2501,10 @@ FR.tedPhotos = {
     function fit(){
       const b=bounds(g.track);
       const narrow=g.w<=520,low=g.h<=540;
-      const top=(low?67:narrow?165:g.w<=870?135:100)+(g.track.challenge?(narrow?100:55):0);
+      let top=(low?67:narrow?165:g.w<=870?135:100)+(g.track.challenge?(narrow?100:55):0);
+      if(!exportSize && g.mode==='edit' && F.masteries[g.track.challenge]){
+        top=Math.max(top,document.querySelector('#task').getBoundingClientRect().bottom+6);
+      }
       const bottom=low?65:narrow?100:g.w<=870?140:99;
       const z=scale(Math.min((g.w-(narrow?38:100))/b.width,Math.max(95,g.h-top-bottom)/b.height,2.8));
       g.camera={x:b.x,y:b.y-(top-bottom)/2/z,z};
@@ -2596,6 +2651,14 @@ FR.tedPhotos = {
         }
         if(Math.abs(o.x-x)<g.w/2/z+60&&Math.abs(o.y-y)<g.h/2/z+60)F.drawObject(c,o,time);
       }
+      const target=F.masteries[t.challenge];
+      if(target?.radius){
+        const {x,y,radius}=target;
+        c.save();c.lineWidth=3/z;c.strokeStyle='#ffc44b';
+        c.beginPath();c.moveTo(x-radius,y+4);c.lineTo(x+radius,y+4);c.stroke();
+        for(const end of [x-radius,x+radius])dot(c,end,y+4,3/z,'#ffe8a1','#704d16');
+        c.restore();
+      }
       F.drawTed(c,s,time,g.ride?.world);
       if(editing)editorOverlay(g.editor,t,z);
       const label=(z<.01?(100*z).toPrecision(1):Math.round(z*100))+' %';
@@ -2679,13 +2742,15 @@ FR.tedPhotos = {
   const F=globalThis.FR,$=selector=>document.querySelector(selector);
   const panel=$('#panel'),content=$('#content'), warning=$('#warning');
   const key='nassfutter.feline-rider.settings.v1';
-  const settings={smooth:.48,magnet:true,dark:false,sfx:.58,music:0,solved:[]};
+  const settings={smooth:.48,magnet:true,dark:false,sfx:.58,music:0,solved:[],mastered:[]};
   try{
     const saved=JSON.parse(localStorage.getItem(key));
     if(saved){
       for(const k of ['smooth','sfx','music'])if(Number.isFinite(saved[k])&&saved[k]>=0&&saved[k]<=1)settings[k]=saved[k];
       for(const k of ['magnet','dark'])if(typeof saved[k]==='boolean')settings[k]=saved[k];
       if(Array.isArray(saved.solved))settings.solved=saved.solved.filter(n=>Number.isInteger(n)&&n>=1&&n<=15);
+      if(Array.isArray(saved.mastered))settings.mastered=[...new Set(saved.mastered.filter(n=>
+        Number.isInteger(n)&&F.masteries[n]&&settings.solved.includes(n)))];
     }
   }catch{}
   const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -2804,8 +2869,15 @@ FR.tedPhotos = {
         const card=document.createElement('article');
         const actions=tab==='library'?'<footer><button data-do="copy">Duplizieren</button><button data-do="rename">Umbenennen</button><button data-do="remove">Löschen</button></footer>':'';
         const title=tab==='challenges'?(i+1)+'. '+(settings.solved.includes(i+1)?'✓ ':''):'';
+        const mastery=tab==='challenges'&&F.masteries[i+1];
         card.dataset.item=i;
         card.innerHTML='<button data-do="open"><img alt=""><span>'+title+escape(t.name)+'</span>'+(t.task?'<small>'+escape(t.task)+'</small>':'')+'</button>'+actions;
+        if(mastery){
+          const badge=document.createElement('small');
+          badge.className='mastery';
+          badge.textContent=(settings.mastered.includes(i+1)?'★ Gemeistert':'☆ Freiwillig')+' · '+mastery.task;
+          card.querySelector('button').append(badge);
+        }
         if(tab==='library')card.querySelector('img').src=rows[i].image;
         else{
           if(!images.has(t))images.set(t,F.preview(t));
@@ -3009,7 +3081,8 @@ FR.tedReady.then(() => {
     const s=g.ride.state;
     button('editHere').hidden=g.mode!=='pause';
     seek.max=Math.max(1,g.ride.end);seek.value=s.tick;
-    $('#time').textContent=seconds(s.tick);
+    const pace=F.masteries[g.ride.track.challenge]?' · '+Math.round(Math.hypot(s.box.vx,s.box.vy))+' px/s':'';
+    $('#time').textContent=seconds(s.tick)+pace;
     button('back').disabled=s.tick===0;
     button('next').disabled=replayEnd!==null&&s.tick>=replayEnd;
   }
@@ -3058,6 +3131,16 @@ FR.tedReady.then(() => {
     if(t.challenge){
       $('#puzzle').textContent=t.challenge+' · '+t.name;
       $('#task span').textContent=t.task;
+      const mastery=F.masteries[t.challenge];
+      $('#mastery').hidden=!mastery;
+      if(mastery)$('#mastery').textContent=(g.prefs.mastered.includes(t.challenge)?'★ Gemeistert':'☆ Freiwillig')+' · '+mastery.task;
+      const spring=button('spring');
+      spring.hidden=t.challenge!==13;
+      if(!spring.hidden){
+        const on=t.objects.some(o=>o.type==='spring');
+        spring.setAttribute('aria-pressed',String(on));
+        spring.textContent=on?'Feder entfernen':'Feder einsetzen';
+      }
       $('#task b').textContent=t.budget?Math.floor(t.budget-F.cost(t))+' px':'';
     }
     if(editing)context();else timeline();
@@ -3066,6 +3149,8 @@ FR.tedReady.then(() => {
     if(s?.wonAt){
       const count=s.collected.length;
       $('#arrival strong').textContent=(run.challenge?'Rätsel gelöst!':'Zugestellt!')+' · '+seconds(s.wonAt)+(count?' · '+count+'× Futter':'');
+      $('#medal').hidden=!s.mastery;
+      if(s.mastery)$('#medal').textContent=(s.mastery.earned?'★ Gemeistert':'☆ Zusatzaufgabe')+' · '+s.mastery.detail;
       button('advance').hidden=!run.challenge;
       button('advance').textContent=run.challenge===F.challenges.length?'Alle Rätsel':'Nächstes Rätsel';
     }
@@ -3126,6 +3211,12 @@ FR.tedReady.then(() => {
     switch(name){
       case 'fold':document.body.classList.toggle('fold');break;
       case 'item':g.editor.object=b.dataset.type;ui();break;
+      case 'spring':
+        if(g.mode==='edit'&&g.track.challenge===13){
+          g.editor.cancel();
+          commit(F.withSpring(g.track,!g.track.objects.some(o=>o.type==='spring')));
+        }
+        break;
       case 'dir':commit({...g.track,start:{...g.track.start,dir:-g.track.start.dir}});break;
       case 'trash':g.editor.deletion();break;
       case 'reverse':g.editor.reverse();break;
@@ -3193,7 +3284,12 @@ FR.tedReady.then(() => {
   });
   function stepSimulation(){
     const s=g.ride.step(),n=g.ride.track.challenge;
-    if(s.wonAt===s.tick&&n&&!g.prefs.solved.includes(n)){g.prefs.solved.push(n);g.savePrefs()}
+    if(s.wonAt===s.tick&&n){
+      let changed=false;
+      if(!g.prefs.solved.includes(n)){g.prefs.solved.push(n);changed=true}
+      if(s.mastery?.earned&&!g.prefs.mastered.includes(n)){g.prefs.mastered.push(n);changed=true}
+      if(changed)g.savePrefs();
+    }
     return s;
   }
   function tick(){

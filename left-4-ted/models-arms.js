@@ -24,9 +24,10 @@
             vec3 eye=normalize(vViewPosition);
             float wood=smoothstep(.039,.189,diffuseColor.r-diffuseColor.b);
             float ripple=sin(1.3*die.y+.15*die.z+.48*die.x+1.8*sin(.063*die.z-.041*die.y));
-            float scratches=smoothstep(.965,1.,sin(2.11*die.y+.086*die.z+1.2*die.x+pit*.35));
+            float scratches=smoothstep(.975,1.,sin(2.11*die.y+.086*die.z+1.2*die.x+pit*.35));
+            float polish=smoothstep(.64,.99,abs(dot(eye,normalize(vec3(-.25,.28,1.)))));
             diffuseColor.rgb*=.85+pit*.25+wood*(ripple*.18+.085*sin(ripple*7.6));
-            diffuseColor.rgb+=vec3(.038,.035,.029)*scratches*(1.-wood)*pit;`)
+            diffuseColor.rgb+=vec3(.032,.029,.025)*scratches*(1.-wood)*pit*(.2+.8*polish);`)
           .replace('#include <opaque_fragment>',`
             vec3 V=normalize(vViewPosition);
             vec3 N=normalize(normal);
@@ -492,11 +493,11 @@
     }
     const gun=!!lengths[k], shells=shellGun(k), turret=k==='turret'
     const shot=k==='pistol', prefix=hero+':'+side
-    const main=part(k,b=>gun?ironwork(b,k,true):supplies(b,k))
+    part(k,b=>gun?ironwork(b,k,true):supplies(b,k))
     const bolt=gun&&part('action:'+k,b=>moving(b,k,true))
     const mag=gun&&!shells&&!turret&&part('mag:'+k,b=>magazine(b,k,true))
     const fresh=mag&&mag.clone()
-    if(fresh)model.add(fresh)
+    if(fresh){fresh.userData.replacement=true;model.add(fresh)}
     const slide=shells&&part('slide:'+k,b=>foregrip(b,k))
     const single=shells&&part('round',b=>shell(b,0,0,0))
     const right=part('grasp:'+prefix,b=>glove(b,side,hero,false),polymer(bank))
@@ -540,47 +541,72 @@
     port.position.set(24,7,shot?-56:turret?-16:-92)
     model.add(port)
     const origin=vector(0,0,0)
-    let previous=0, elapsed=9,spin=0, lift=0
-    function pose(p,time,dt,phase,sway,aspect) {
-      const newly=p.shots!==previous&&(p.flash||0)>0
-      previous=p.shots
-      if(newly&&(!dual||((p.shots%2)?1:-1)===side))elapsed=0
-      else elapsed+=dt
-      lift=Math.min(1,lift+dt*5.4)
-      const wind=1-ramp(lift,0,1), off=turret?0:wind*.175
-      const alpha=dual?clamp(2*p.reload-(side===1?0:1)):p.reload||0
+    // Ein echter Schuss startet den mechanischen Zyklus genau einer Waffe.
+    // Der Winkel der Weltkamera bleibt davon unabhängig. Auf der Waffenkamera
+    // federn Schaft, Verschluss und Hand mit unterschiedlicher Trägheit zurück.
+    const cycle={pistol:.106,uzi:.072,m16:.082,auto:.126,mini:.129,pump:.49}[k]||.094
+    const returnTime={pistol:.17,uzi:.104,m16:.119,auto:.212,mini:.19,pump:.29,turret:.078}[k]||.12
+    const strength={pistol:1.26,uzi:.73,m16:.98,auto:1.45,mini:1.28,pump:1.73,turret:.43}[k]||0
+    let elapsed=9, spin=0, lift=0, ready=0, lastReload=0, returning=0, priorTurn=0
+    const fromHand=vector(0,0,0),fromRot=new T.Euler()
+    function pose(p,time,dt,phase,sway,aspect,shotAge,motion=true) {
+      elapsed=shotAge==null?elapsed+dt:shotAge
+      lift=Math.min(1,lift+dt*6.7)
+      const wind=motion?1-ramp(lift,0,1):0, off=turret?0:wind*.158
+      const progress=p.reload||0
+      const alpha=dual?clamp(2*progress-(side===1?0:1)):progress
       const angle=shells?1.11:k==='mini'?.94:k==='uzi'?.87:shot?.82:.966
-      const reload=pulse(alpha,0,.22,.78,1), grip=pulse(alpha,.09,.3,.69,.9)
+      if(shells&&lastReload>0&&!progress){
+        fromHand.copy(left.position)
+        fromRot.copy(left.rotation)
+        priorTurn=ready
+        returning=1
+      }
+      lastReload=progress
+      if(progress)returning=0
+      // Kein Zurückschnappen bei Abbruch. Der Winkel bleibt beim unmittelbar
+      // folgenden Einschub erhöht. Die Patrone selbst folgt nur dem Spielstand.
+      const unwind=returning?ramp(returning,0,1):0
+      returning=Math.max(0,returning-dt*(elapsed<.1?13:8))
+      if(shells)ready=progress?Math.max(ready,ramp(alpha,0,.26)):priorTurn*unwind
+      else ready=pulse(alpha,0,.22,.78,1)
+      const reload=ready, grip=shells?pulse(alpha,0,.22,.81,1):pulse(alpha,.09,.3,.69,.9)
       const punch=Math.sin(PI*(p.shove||0)/.35)
-      const range=shells?.23:k==='mini'?.175:shot?.16:.104
-      const kick=(1-ramp(elapsed,.005,range))*(shells?1.8:shot?1.37:k==='mini'?1.55:1)
-      const jog=clamp((p.speed||0)/4), breath=Math.sin(time*2.1)*.002
+      const kick=(1-ramp(elapsed,.005,returnTime))*strength*(p.crouch?.76:1)*(motion?1:.24)
+      const stable=turret||p.down||p.pinned!=null||!motion
+      const jog=stable?0:clamp((p.speed||0)/4)*(p.crouch?.61:1)
+      const breath=stable?0:Math.sin(time*(p.hp+p.temp<30?3.15:2.1))*(p.crouch?.001:.0023)
       const zoom=p.zoom?1:0,crush=p.pinned!=null?.13:0
       const x=turret?0:shot?(dual?.176:.119):gun?.154:.149
       const y=turret?-.193:k==='m16'?-.168:k==='mini'?-.177:shot?-.104:k==='uzi'?-.126:gun?-.148:-.124
       const z=turret?-.527:shot?-.344:k==='mini'?-.437:gun?-.385:k==='kit'?-.465:-.342
       const portrait=clamp((1.22-aspect)/.66)
       const use=Math.sin(PI*(p.progress||0))
+      // Beim einzelnen Einschieben bleibt die Flinte schussbereit. Den
+      // Ladeschacht durch Rollen öffnen, ohne den Lauf zur Seite zu schwenken.
       mount.position.set(
         side*x*(1-.4*portrait)*(1-zoom)+.009*Math.sin(phase)*jog+sway.x+.012*side*reload-.044*punch,
-        y+breath+.006*Math.sin(2*phase)*jog+sway.y+.011*kick+.084*reload-.022*punch+.067*zoom-off-crush-.037*use,
+        y+breath+.006*Math.sin(2*phase)*jog+sway.y+.011*kick+(shells?.032:.084)*reload-.022*punch+.067*zoom-off-crush-.037*use,
         z+.022*kick-.122*reload-.109*punch-.108*portrait+.05*zoom-.051*use)
       mount.rotation.set(
-        (turret?.059:shot?.118:.104)+.062*kick-.23*wind+.092*reload-.108*punch+.012*jog*Math.sin(phase)+.087*use,
-        side*(turret?0:shot?.154:.173)*(1-.3*portrait)*(1-zoom)+side*.245*reload+.251*punch,
+        (turret?.059:shot?.118:.104)+.062*kick-.23*wind+(shells?-.016:.092)*reload-.108*punch+.012*jog*Math.sin(phase)+.087*use,
+        side*(turret?0:shot?.154:.173)*(1-.3*portrait)*(1-zoom)+side*(shells?.012:.245)*reload+.251*punch,
         -.046-side*angle*reload+.14*wind+.024*Math.sin(phase)*jog-.52*punch-.039*kick-.18*use)
       if(k==='kit')mount.rotation.y=.43-.19*use
       if(turret){
-        spin+=dt*(elapsed<.13?42:Math.max(0,42-(elapsed-.13)*85))
+        spin=(spin+dt*42*(1-ramp(elapsed,.063,.443)))%(2*PI)
         bolt.rotation.z=spin
       } else if(bolt){
         const travel=shot?34:k==='uzi'?91:64
-        bolt.position.z=travel*Math.max(pulse(elapsed,0,.018,.038,.099),pulse(alpha,.71,.779,.82,.9))
+        const action=k==='pump'?pulse(elapsed,.11,.29,.32,.49):pulse(elapsed/cycle,0,.24,.42,1)
+        const catchOpen=shot&&p.mag===0&&alpha<.8?1:0
+        const chamber=mag?pulse(alpha,.75,.805,.84,.92):0
+        bolt.position.z=travel*Math.max(action,chamber,catchOpen)
       }
-      const pump=k==='pump'?78*pulse(elapsed,.094,.266,.312,.482):0
+      const pump=k==='pump'?78*pulse(elapsed,.11,.29,.32,.49):0
       if(slide)slide.position.z=pump
       if(mag) {
-        const gone=ramp(alpha,.147,.405), replacing=1-ramp(alpha,.42,.695)
+        const gone=ramp(alpha,.15,.40), replacing=1-ramp(alpha,.42,.70)
         mag.visible=alpha<.42
         mag.position.set(-29*gone,-278*gone,58*gone)
         mag.rotation.x=.35*gone
@@ -590,9 +616,9 @@
         fresh.rotation.z=.12*replacing
       }
       if(single) {
-        const reach=ramp(alpha,.085,.57), insert=ramp(alpha,.48,.8)
-        single.visible=alpha>.075&&alpha<.798
-        single.position.set(-118*(1-reach),-161+104*reach+23*insert,-45-14*reach-82*insert)
+        const reach=ramp(alpha,.09,.54), insert=ramp(alpha,.62,1)
+        single.visible=alpha>.09&&alpha<1
+        single.position.set(-118*(1-reach),-161+104*reach+24*insert,-45-14*reach-89*insert)
         single.rotation.set(.32*(1-reach)-.17,-.42*(1-reach),0)
       }
       if(left){
@@ -605,18 +631,22 @@
           const zMag=shot||k==='uzi'?21:k==='mini'?-103:-109
           const magY=shot?-144:k==='uzi'?-189:-129
           left.position.set(remove.x+(shells?24:-18),remove.y+(mag?magY+14:-56),remove.z+(mag?zMag:21))
-          left.position.lerp(origin,1-(shells?pulse(alpha,0,.21,.765,1):grip))
+          left.position.lerp(origin,1-grip)
           left.rotation.z=shells?.14+1.05*grip:.14-.53*grip
           left.rotation.x=.13-.34*grip
+          if(unwind){
+            left.position.lerp(fromHand,unwind)
+            left.rotation.x+=(fromRot.x-left.rotation.x)*unwind
+            left.rotation.z+=(fromRot.z-left.rotation.z)*unwind
+          }
         }
       }
       alignRight();if(alignLeft)alignLeft()
-      blast.visible=gun&&elapsed<.055
+      blast.visible=gun&&elapsed<(motion?.051:.031)
       if(blast.visible){
-        blast.scale.setScalar((shells?247:shot?109:164)*(1-elapsed*7.3))
+        blast.scale.setScalar((shells?204:shot?96:139)*(1-elapsed*9.3)*(motion?1:.66))
         blast.rotation.z=Math.random()*PI
       }
-      return newly&&elapsed===0
     }
     return {mount,pose,port,blast}
   }

@@ -363,7 +363,19 @@
     'I164:boost R102:split @dog F166nc:roll T89 ~lift !',
     'J105:stars @cart B150:boost W212y:split L116 D146 !',
     'B115:boost L130:boost S148:stars ~press F165pc:roll @arm !',
+    'V144:stars W204nc:split ~crane L121:boost @feed I152 !',
+    'F148cn:split @vac R111:roll D135:boost L127:boost S161:stars !',
   ];
+  // Five approaches, three gaps and seven finishes give 105 distinct sections.
+  // Geometry is generated ahead of the rider. Only the actual flight decides the route.
+  const approaches = ['D128', 'I185', 'D164:boost', 'T98', 'B133:boost'];
+  const gaps = [470, 570, 670];
+  function endlessScore(lap) {
+    const approach = approaches[lap % approaches.length];
+    const gap = gaps[lap % gaps.length];
+    const finish = endless[(lap * 3 + Math.floor(lap / approaches.length)) % endless.length];
+    return approach + ' H' + gap + ' ' + finish;
+  }
   class Course extends Z.Track {
     constructor(level, mode) {
       super();
@@ -396,7 +408,7 @@
       }
     }
     extend() {
-      this.build(endless[(this.laps * 3 + Math.floor(this.laps / 5)) % endless.length]);
+      this.build(endlessScore(this.laps));
       this.laps++;
       this.goal = Infinity;
     }
@@ -463,6 +475,40 @@
       const arc = starArcs[type] || starArcs.dip;
       const group = { hits: 0 };
       for (const [dx, height] of arc) this.put('star', x + dx, -height, { group }, 100);
+    }
+    // H: the ramp ends in free flight. No pad, minimum launch speed or scripted jump.
+    springboard(segment) {
+      const gap = Number(segment.token.slice(1));
+      const approach = this.flat(310);
+      const start = this.x, run = 352, rise = 110, height = 64;
+      const lip = start + run, span = 2460;
+      const ramp = this.curve((t) => [start + run * t, -rise * t * t], 48, 'wood', 'mid');
+      approach.fork = ramp;
+      ramp.prev = approach;
+      ramp.minSpeed = 0;
+      // Estimate the take-off speed from the last tangent and the first landing point.
+      const { tx, ty } = Z.point(ramp, ramp.len);
+      const speed = Math.sqrt((Z.G * gap * gap) / (2 * tx * tx * (-gap * ty / tx - height)));
+      segment.target = Math.ceil(speed / 10);
+      segment.lip = lip;
+      this.mark(start - 175, 'Hochbahn · ca. ' + segment.target + ' km/h');
+
+      const low = this.wave(run + span, 144, 'carpet', 'low');
+      this.trail(low, 'c', 15, 0.14, 0.92);
+      this.booster(low, 0.7, true);
+      const high = this.curve(
+        (t) => {
+          const x = gap + t * (span - gap);
+          const descent = Math.max(0, (x - (span - 690)) / 690);
+          return [lip + x, -(rise + height) * (1 + Math.cos(Math.PI * descent)) / 2];
+        },
+        90,
+        'cable',
+        'high',
+      );
+      this.trail(high, 'gold', 7, 0.33, 0.91);
+      this.booster(high, 0.76);
+      high.next = this.flat(390);
     }
     interchange(height) {
       const { world, id } = this.level,
@@ -561,7 +607,8 @@
           mat = this.theme.mat;
         const segment = { x, token, type, action };
         this.sections.push(segment);
-        if (type === 'Y') Z.buildBranch(this, segment);
+        if (type === 'H') this.springboard(segment);
+        else if (type === 'Y') Z.buildBranch(this, segment);
         else if (type === 'K') this.interchange(Number(token.slice(1)));
         else if (token === 'X') this.bonusRoom();
         else if (token === '!') {

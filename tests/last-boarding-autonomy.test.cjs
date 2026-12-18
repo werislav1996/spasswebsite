@@ -98,6 +98,36 @@ test('all additional Ted lines have one local, ordered recording and a finite re
   assert.equal(calls.length,new Set(calls).size);assert.equal(calls.length,lines.desk.length);
 });
 
+test('service lift only opens with the café pass and cannot be used twice',()=>{
+  const d=field.service,s={route:'cafe',level:1,serviceAt:10,found:3,sortBonus:true};
+  const p={x:d.x,z:d.z,hp:92};
+  for(const mismatch of [{pass:false},{route:'shop'},{route:'lounge'},{towerDone:true},{sector:'tower'},{gate:true}]){
+    const copy={...s,pass:true,...mismatch};
+    assert.equal(d.open(4,copy),false);assert.equal(d.cross(4,copy,p,12),null);
+  }
+  s.pass=true;
+  assert.equal(d.cross(3,s,p,12),null);assert.equal(d.cross(4,s,{...p,x:23.7,z:-16.7},12),null);
+  assert.equal(d.cross(4,s,p,12.1).damage,0);
+  assert.equal(p.hp,92);assert.equal(p.x,d.exitX);assert.equal(p.z,d.exitZ);assert.ok(s.doorGreen);
+  assert.equal(s.route,'cafe');assert.equal(s.found,3);assert.equal(s.sortBonus,true);
+  assert.equal(d.cross(4,structuredClone(s),{...p,x:d.x,z:d.z},15),null);
+  assert.equal(Math.abs(23.7+16.92).toFixed(2),'40.62');assert.equal(Math.abs(-11+16.92).toFixed(2),'5.92');
+  assert.ok(Math.hypot(d.x-23.7,d.z+16.7)+Math.hypot(d.exitX+27.22,d.exitZ+10.42)<11);
+});
+test('steam damage is timed by mission time and a lethal crossing never consumes the lift',()=>{
+  const d=field.service;
+  for(const level of [0,1,2]){
+    const s={level,route:'cafe',pass:true,serviceAt:30};
+    const p={x:d.x,z:d.z,hp:1};
+    assert.ok(d.phase(s,30.8).hot&&!d.phase(s,32.2).hot&&d.phase(s,35.1).hot);
+    assert.ok(d.cross(4,s,p,30.8).lost);assert.equal(p.hp,0);assert.ok(!s.serviceUsed);
+    p.hp=100;const after=d.cross(4,s,p,30.8);
+    assert.equal(after.damage,[18,32,46][level]);assert.equal(p.hp,100-after.damage);
+    assert.ok(!after.lost&&s.serviceUsed&&s.staffEntry==='service');
+  }
+  assert.ok(d.open(4,{level:1,route:'cafe',pass:true}),'legacy café pass');
+});
+
 test('avoiding gunfire in the lounge cancels the late tower reinforcement',()=>{
   const ready=window.boardingAction.ready;
   assert.ok(ready('relay',{beat:2,stealth:false}));

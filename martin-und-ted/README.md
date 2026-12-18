@@ -45,11 +45,11 @@ Am Touchscreen links steuern und rechts wischen. Den Stick ganz auslenken zum Re
 
 ## Dreizehn Dosen je Welt
 
-Die bisherigen Schlüssel `can0` bis `can9` bleiben erhalten. Die erste Dose gibt es für das westliche Erinnerungsstück beim Auftraggeber. Für die zweite führt ein Weg über sechs Stufen zur Gipfeldose. Die dritte verdient ihr mit drei nummerierten Lichtern. Die vierte findet Ted mit R in der westlichen Grotte. Fünf gerettete Katzen und 70 Fischli bringen je eine weitere Dose. An den zwei Buden könnt ihr je eine Dose gewinnen. Die Teamprüfung im Osten und der Wächter im Norden vervollständigen die bisherigen zehn. In der Spielhalle übt ihr ohne weitere Dosen. Die Küche hat beim Burgerstapeln ein schaukelndes Tablett, in der Fabrik schliesst sich beim Zielwerfen zeitweise die Presse.
+Die bisherigen Schlüssel `can0` bis `can9` bleiben erhalten. Die erste Dose gibt es für das westliche Erinnerungsstück beim Auftraggeber. Für die zweite führt ein Weg über sechs Stufen zur Gipfeldose. Die dritte verdient ihr beim Lichterrätsel. Ausser in der Fabrik gilt die Reihenfolge 1 bis 3. Die vierte findet Ted mit R in der westlichen Grotte. Fünf gerettete Katzen und 70 Fischli bringen je eine weitere Dose. An den zwei Buden könnt ihr je eine Dose gewinnen. Die Teamprüfung im Osten und der Wächter im Norden vervollständigen die bisherigen zehn. In der Spielhalle übt ihr ohne weitere Dosen. Die Küche hat beim Burgerstapeln ein schaukelndes Tablett, in der Fabrik schliesst sich beim Zielwerfen zeitweise die Presse.
 
 Für die drei zusätzlichen Dosen zählen der Weltauftrag (`can10`), die Gebäudeprüfung (`can11`) und der verborgene Bewohner (`can12`). Sprecht mit dem Nachbarn auf dem Weg in die Weltmitte. In der Karte zeigt **A** den Auftrag und die roten Punkte seine Ziele. Unter **Geheimnisse** findet ihr die Aufgaben, nötigen Tricks und Botenwege. Nach jedem Weltauftrag wartet bei der Hauptfigur der nächsten Welt eine Zustellung. Die letzte geht zurück an Rüedi.
 
-| Welt | Weltauftrag und Gebäude | Lichter in der Reihenfolge 1 bis 3 | Östlicher Wasserfall nach R |
+| Welt | Weltauftrag und Gebäude | Lichterrätsel | Östlicher Wasserfall nach R |
 | --- | --- | --- | --- |
 | Bauernwiese | Mit dem Traktor drei Hühner einfangen. Danach öffnet der Mühlenaufwind den Weg zum Gipfel. In der Scheune über bewegliche Ballen springen. | E | Mit X durch die Gischt |
 | Burgerbucht | Bei Piet die Karte holen. Auf dem Schiffsdeck führt die Kanone zur Sandbank. Bei Ebbe R drücken. Im Schiffsbauch drei Bullaugen treffen. | R aktivieren und E drücken | Die Pfotensäule mit E erklimmen |
@@ -57,8 +57,10 @@ Für die drei zusätzlichen Dosen zählen der Weltauftrag (`can10`), die Gebäud
 | Küche | Den Käse auf die Herdplatte schieben. Im Kühlschrank durch die Ringe zur Fotokiste klettern. | Stampfen | Im Karton hinein |
 | Jahrmarkt | Vom Trampolin aus durch drei Ringe gleiten. Im Geisterhaus die Farbfolge nachspielen. | Beim Wirbeln E drücken | Mit Ted solo hinein |
 | Katzenstadt | Die Steinaugen mit R wecken und mit J treffen. Im Sonnentempel auf die drei Zeichen stampfen. | Im Karton E drücken | Mit Ted solo hinein |
-| Fabrik | Mit Ted in neun Sekunden drei Ventile schliessen. Im Leitstand den Kolben verschieben und zum Lift springen. | E als Ted, Martin, Ted | Den Kristall mit J treffen |
+| Fabrik | Mit Ted in neun Sekunden drei Ventile schliessen. Im Leitstand den Kolben verschieben und zum Lift springen. | Ted zum Scanner, Martin zum Hebel. Reihenfolge und Treffpunkt frei. | Den Kristall mit J treffen |
 | Planet | Drei Satelliten über den östlichen Mondsteinen fangen. Im Raketendeck zum Cockpit springen. | Mit J treffen | Auf den Stern stampfen |
+
+**Wechselschicht in der Fabrik.** Mit T steigt Ted aus dem Rucksack. Noch einmal T wechselt zu Martin. Ted scannt mit E seine Pfote am Licht **T**. Martin zieht mit E den Hebel am Licht **M**. Ihr könnt mit beiden beginnen. Jede erledigte Aufgabe bleibt gespeichert und ist im Reisealbum abgehakt. Wählt danach den Scanner, den Hebel oder die Pausenglocke **P** als Treffpunkt. Mit E ruft ihr dort den Partner. Stehen beide am Licht, drückt nochmals E. Auch als vereintes Duo könnt ihr dort abschliessen. Die Wechselschicht bringt einmal die bisherige Dose `can2`. Das Ventilrennen für `can10` bleibt unabhängig davon spielbar.
 
 Beim östlichen Versteck erst mit R schnuppern und danach die jeweilige Fähigkeit einsetzen. Das Siegel bleibt nach dem Öffnen gelöst. Vor dem Eintreten mit G vereinen. In den ersten vier Kammern verwandelt die Beere das Duo in eine Feldmaus, einen Kugelfisch, einen Schneehasen oder einen Krümelkäfer. In den übrigen vier bleibt Martin auf der Platte und Ted läuft durch die Öffnung zum Hebel. Hinter der Wand warten ein Bewohner, eine Verbesserung und ein Tunnel zur nächsten Welt. Auch für den Tunnel gilt die Dosenschwelle der Zielwelt.
 

@@ -29,11 +29,12 @@
       </div>
       <div id="progress"><b></b><i></i></div>
       <div id="message" role="status"></div>
+      <div id="contract" hidden></div>
       <div id="metric"></div>
       <div id="touch">
         <div>
-          <button data-key="left" aria-label="Gewicht zurück">↶</button
-          ><button data-key="right" aria-label="Gewicht vor">↷</button>
+          <button data-key="left" aria-label="Gewicht zurück"><svg viewBox="0 0 44 39" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M14 15l10 10 9 1-7 10m-9-17 11-5 7 3M9 23H2l4-5M2 23l4 5" stroke="currentColor" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button
+          ><button data-key="right" aria-label="Gewicht vor"><svg viewBox="0 0 44 39" aria-hidden="true" style="transform:scaleX(-1)"><circle cx="12" cy="8" r="5"/><path d="M14 15l10 10 9 1-7 10m-9-17 11-5 7 3M9 23H2l4-5M2 23l4 5" stroke="currentColor" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
         <button data-act="retry" aria-label="Checkpoint">↺</button>
         <div><button data-key="brake">Bremse</button><button data-key="gas">Gas</button></div>
@@ -41,8 +42,11 @@
     </div>
     <div id="toast" role="status" hidden></div>
     <script src="../assets/cast/three.min.js"></script>
-    <script src="tracks.js"></script>
+    <script src="classic/tracks.js"></script>
+    <script src="classic/physics.js"></script>
+    <script src="courses.js"></script>
     <script src="physics.js"></script>
+    <script src="tracks.js"></script>
     <script src="render.js"></script>
     <script src="sound.js"></script>
     <script src="editor.js"></script>

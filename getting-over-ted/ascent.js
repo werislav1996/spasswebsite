@@ -279,6 +279,24 @@
     extra('orbit', 7, 3.45, 93.19, 1.45, 'star', 'bounce', 'orbit');
     extra('silk', 7, 1.86, 93.48, 1.46, 'yarn', 'cloth', 'float');
     branch(7, 'mist wool comet orbit silk scratch');
+
+    // Append the fallbacks after the old course. Motion phases and saved ledge IDs
+    // depend on insertion order. The original ascent always remains the first exit.
+    for (const [zone, from, key, x, y, width, kind, material] of [
+      [0, 'cartons', 'packing-box', -2.12, 1.57, 1.4, 'boxes', 'card'],
+      [1, 'novels', 'floor-cushion', -4.4, 12.33, 1.48, 'pillow', 'cloth'],
+      [2, 'drawer', 'cutting-board', -4.85, 28.76, 1.42, 'shelf', 'wood'],
+      [3, 'bench', 'sunshade', 5.55, 38.74, 1.55, 'awning', 'cloth'],
+      [4, 'eaves', 'rain-gutter', -9.10, 53.72, 1.55, 'gutter', 'metal'],
+      [5, 'steel', 'safety-plank', -1.72, 69.1, 1.54, 'plank', 'wood'],
+    ]) {
+      extra(key, zone, x, y, width, kind, material).rescueFrom = from;
+      branch(zone, [from, key, from].join(' '));
+    }
+    // A paw can catch the loose loop on the way down. The box swings freely
+    // towards the star without opening a gate or changing the summit route.
+    extra('wool-loop', 7, -3.42, 95.63, 0.68, 'wool-loop', 'cloth', 'swing');
+    branch(7, 'cloud wool-loop star');
     for (const room of rooms) {
       const start = at(room.entry);
       room.left = Math.min(room.left, start.ox - 0.51);

@@ -267,6 +267,17 @@
           }
         }
         const task = g.task;
+        for (const a of g.map.stations) {
+          const saved = g.defended.includes(a.id),
+            active = task?.kind === 'defend' && task.started && task.id === a.id,
+            col = saved ? 0x49f98e : active ? 0xff7146 : 0xffcc4c;
+          const turn = active ? t * 2 : 0;
+          rings.put(a.x, 0.98, a.z, 1.08, 1.08, 1, col, -Math.PI / 2);
+          for (let i = 0; i < 3; i++) bits.put(a.x, 0.98, a.z, 2.14, 0.14, 0.14, col, 0, turn + i * Math.PI / 3);
+          rings.put(a.x, 0.11, a.z, 4.2, 4.2, 1, col, -Math.PI / 2);
+          if (!saved && task?.kind === 'defend' && ST.dist(a, g.p) > 5)
+            lines.put(a.x, 9, a.z, active ? 0.19 : 0.09, 18, 0.09, col);
+        }
         guardian.visible = task?.kind === 'guard' && !task.done;
         if (guardian.visible) {
           const y = task.y - 1.9;
@@ -327,7 +338,7 @@
               );
         }
         const goal = ST.waypoint(g);
-        if (goal && !goal.t) {
+        if (goal && !goal.t && goal.kind !== 'defend') {
           rings.put(goal.x, g.map.height(goal.x, goal.z) + 2.6, goal.z, 2.62, 2.62, 1, 0xffb124, 0, t * 0.4);
           lines.put(goal.x, 9, goal.z, 0.111, 18, 0.111, 0xffdc4a);
         }

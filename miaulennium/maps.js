@@ -52,6 +52,7 @@
       lifts: [],
       pads: [],
       portals: [],
+      passages: [],
       points: [],
       bases: [],
       spawns: [],
@@ -95,6 +96,12 @@
           i = j;
         }
       }
+    }
+    // Die Markierungen und das Wegenetz nutzen dieselben Fusspositionen.
+    // Einzelne Wendepunkte statt aller interpolierten Knoten reichen zum Beschildern.
+    function passage(name, ...points) {
+      path(...points);
+      m.passages.push({ name, points: points.map(pt) });
     }
     function transit(kind, a, b, from, extra = {}) {
       path(from, a);
@@ -390,7 +397,10 @@
       }
       case 4: {
         bases(43, 18, 4);
-        slab(0, 4, 0, 22, 20, 'snow', 8);
+        // Die alte Gipfelhöhe bleibt erhalten. Zwischen zwei Eisblöcken
+        // ist die Decke dünner, damit unter ihr ein begehbarer Spalt bleibt.
+        for (const s of signs) slab(6.5 * s, 4, 0, 9, 20, 'snow', 8);
+        slab(0, 4, 0, 4, 20, 'snow', 1.2);
         for (const s of signs) {
           slab(31 * s, 0, 0, 12, 18, 'snow', 7);
           slope(18 * s, 2, 0, 14, 18, 4, 'x', -s, 'snow');
@@ -426,7 +436,8 @@
         }
         slab(0, -5, -17, 18, 8, 'grid');
         slab(0, 1, -17, 25, 14, 'snow', 2.5);
-        for (const j of signs) block(0, -5, -17 + 3.8 * j, 21, 4.5, 0.4, 'wall');
+        block(0, -5, -20.8, 21, 4.5, 0.4, 'wall');
+        for (const s of signs) block(6.25 * s, -5, -13.2, 8.5, 4.5, 0.4, 'wall');
         slab(0, 0, 17, 10, 8, 'snow', 6);
         slab(0, 0, 11.5, 6, 3, 'deck');
         jump([0, 0, 14.7], [0, 4, 0], [0, 0, 17], 1.18);
@@ -856,7 +867,7 @@
           path(at(61, 0, 26), at(52, 0, 26), at(38, -6, 26), at(27, -6, 26), at(18, -6, 26), at(10, -6, 26), [0, -6, 26]);
           room(10, -6, 7, 8, 30, 'grate');
           room(10, -1, 7, 8, 30, 'armor', 0.26);
-          wall(6.2, -6, 7, 0.45, 5, 30, 'bulkhead');
+          for (const z of [-1.5, 15.5]) wall(6.2, -6, z, 0.45, 5, 13, 'bulkhead');
           wall(13.8, -6, 3, 0.45, 5, 38, 'bulkhead');
           path(at(10, -6, 26), at(10, -6, 17), at(10, -6, 7), at(10, -6, -2), at(10, -6, -12), [0, -6, -12]);
           port(at(12, -6, -4), at(36, 0, 10), at(10, -6, -2));
@@ -922,6 +933,112 @@
         break;
       }
     }
+    // Die Zusatzwege erst nach dem ursprünglichen Wegnetz einhängen. So
+    // ändern sich keine Lift-, Sprung- und Teleporterziele der anderen Routen.
+    const first = m.boxes.length;
+    switch (id) {
+      case 0:
+        // Im Schatten der Hochbrücke direkt zu den beiden Schutzfeldern.
+        for (const s of signs) {
+          const x = s * 13;
+          slab(x, 0, -8.5, 3.6, 10, 'grid');
+          for (const j of signs) {
+            block(x + j * 1.68, 0, -8.5, 0.24, j === s ? 1.32 : 0.58, 10, 'deck');
+          }
+          path([17 * s, 0, 0], [x, 0, 0]);
+          path([17 * s, 0, -17], [x, 0, -17]);
+          passage('Schattensteg', [x, 0, 0], [x, 0, -8.5], [x, 0, -17]);
+          give([x, 0, -8.5], 'small');
+        }
+        break;
+      case 1:
+        // Über dem Gang liegt weiterhin der vollständig geschlossene Mittelschiffboden.
+        slab(0, -4, 0, 4.8, 30, 'stone');
+        for (const j of signs) {
+          block(2.24 * j, -4, 0, 0.32, 3, 30, 'stone');
+          slab(0, -0.54, 12.5 * j, 4.8, 5, 'stone', 0.46);
+          for (const z of [-12.5, -6, 0, 6, 12.5]) block(1.96 * j, -4, z, 0.36, 2.95, 0.5, 'stone');
+        }
+        passage('Beinhaus', [0, -4, -18], [0, -4, 0], [0, -4, 18]);
+        give([0, -4, 0], 'small');
+        break;
+      case 2:
+        // Die Gussrinne liegt tiefer als der Mittelrost und abseits der beweglichen Pressen.
+        slab(0, -1, -4.1, 22, 3.6, 'grid');
+        block(0, -1, -5.76, 22, 1.1, 0.28, 'deck');
+        block(0, -1, -2.44, 22, 0.62, 0.28, 'deck');
+        for (const s of signs) {
+          slope(s * 13, -0.5, -4.1, 4, 3.6, 1, 'x', s);
+          path([20 * s, 0, 0], [17 * s, 0, -4.1], [15 * s, 0, -4.1]);
+        }
+        passage('Gussrinne', [-15, 0, -4.1], [-11, -1, -4.1], [0, -1, -4.1], [11, -1, -4.1], [15, 0, -4.1]);
+        give([0, -1, -4.1], 'small');
+        break;
+      case 3:
+        for (const s of signs) {
+          const x = 19 * s;
+          slab(x, 0, -7.25 * s, 3.7, 9.5, 'glass', 0.24);
+          for (const j of signs)
+            block(x + j * 1.78, 0, -7.25 * s, 0.14, 1.08, 9.5, 'glass');
+          path([18 * s, 0, 0], [x, 0, 0]);
+          passage('Glasfuge', [x, 0, 0], [x, 0, -7.25 * s], [x, 0, -15 * s]);
+          give([x, 0, -7.25 * s], 'small');
+        }
+        break;
+      case 4:
+        slab(0, -5, -11.5, 4, 3, 'grid');
+        slope(0, -2.5, 0, 4, 20, 5, 'z', 1, 'snow');
+        for (const s of signs) {
+          block(s * 2.18, -5, -11.5, 0.36, 3.5, 3, 'snow');
+          // Die Abzweigung vor dem Sprungfeld ist in beiden Richtungen begehbar.
+          slab(s * 4.5, 0, 11.5, 3, 3, 'snow');
+          path([0, 0, 11.5], [4 * s, 0, 11.5], [4 * s, 0, 17], [0, 0, 17]);
+        }
+        passage('Gletscherspalt', [0, -5, -17], [0, -5, -10], [0, -2.5, 0], [0, 0, 10], [0, 0, 11.5]);
+        give([0, -2.5, 0], 'small');
+        break;
+      case 5:
+        // Zwei versunkene Treppen führen an den Säulen vorbei. Dazwischen
+        // bleibt der alte Schwimmweg unter die Insel vollständig offen.
+        for (const s of signs) {
+          const x = 4.5 * s;
+          slope(x, -2, 10.5, 3.4, 7, 4, 'z', -1, 'stone');
+          path([0, -4, 14], [x, -4, 14], [12 * s, -4, 14]);
+          path([x, 0, 6.3], [2 * s, 0, 5.5], [0, 0, 0]);
+          passage('Flutstiege', [x, -4, 14], [x, 0, 7], [x, 0, 6.3]);
+        }
+        break;
+      case 6:
+        for (const s of signs) {
+          const x = 6.5 * s;
+          slab(x, 0, 0, 3, 14, 'grid');
+          block(5.16 * s, 0, 0, 0.32, 2.25, 14, 'deck');
+          block(7.84 * s, 0, 0, 0.32, 0.82, 10, 'deck');
+          passage('Kühlmantel', [x, 0, -10], [x, 0, 0], [x, 0, 10]);
+          give([x, 0, 0], 'small');
+        }
+        break;
+      case 7:
+        for (const s of signs) {
+          // Die Stützmauer endet vor dem alten Felsbogen. Der Abstieg trifft
+          // die schräge Schluchtsohle auf exakt derselben Höhe.
+          const x = 23 * s, y = -3 * (34 - 23) / 17;
+          slope(x, y / 2, 13.75, 3.6, 9.5, -y, 'z', -1, 'stone');
+          block(x + s * 1.72, -2.2, 13.75, 0.24, 3.1, 9.5, 'stone');
+          path([22 * s, 0, 0], [x, 0, 6]);
+          path([17 * s, -3, 22], [x, y, 22], [34 * s, 0, 22]);
+          passage('Fuchsbau', [x, 0, 6], [x, 0, 9], [x, y, 18.5], [x, y, 22]);
+        }
+        break;
+      case 8:
+        slab(0, -6, 7, 12, 4, 'grate');
+        slab(0, -1, 7, 12, 4, 'armor', 0.26);
+        for (const z of [5, 9]) block(0, -6, z, 12, 5, 0.32, 'bulkhead');
+        passage('Kernschleuse', [-10, -6, 7], [0, -6, 7], [10, -6, 7]);
+        give([0, -6, 7], 'small');
+        break;
+    }
+    for (let i = first; i < m.boxes.length; i++) m.boxes[i].passage = true;
     return m;
   };
 })();

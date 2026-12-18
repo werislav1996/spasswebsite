@@ -93,7 +93,10 @@
     function fit(){
       const b=bounds(g.track);
       const narrow=g.w<=520,low=g.h<=540;
-      const top=(low?67:narrow?165:g.w<=870?135:100)+(g.track.challenge?(narrow?100:55):0);
+      let top=(low?67:narrow?165:g.w<=870?135:100)+(g.track.challenge?(narrow?100:55):0);
+      if(!exportSize && g.mode==='edit' && F.masteries[g.track.challenge]){
+        top=Math.max(top,document.querySelector('#task').getBoundingClientRect().bottom+6);
+      }
       const bottom=low?65:narrow?100:g.w<=870?140:99;
       const z=scale(Math.min((g.w-(narrow?38:100))/b.width,Math.max(95,g.h-top-bottom)/b.height,2.8));
       g.camera={x:b.x,y:b.y-(top-bottom)/2/z,z};
@@ -239,6 +242,14 @@
           if(o.type==='flag'&&s.flags.includes(i))o={...o,reached:true};
         }
         if(Math.abs(o.x-x)<g.w/2/z+60&&Math.abs(o.y-y)<g.h/2/z+60)F.drawObject(c,o,time);
+      }
+      const target=F.masteries[t.challenge];
+      if(target?.radius){
+        const {x,y,radius}=target;
+        c.save();c.lineWidth=3/z;c.strokeStyle='#ffc44b';
+        c.beginPath();c.moveTo(x-radius,y+4);c.lineTo(x+radius,y+4);c.stroke();
+        for(const end of [x-radius,x+radius])dot(c,end,y+4,3/z,'#ffe8a1','#704d16');
+        c.restore();
       }
       F.drawTed(c,s,time,g.ride?.world);
       if(editing)editorOverlay(g.editor,t,z);

@@ -1,4 +1,32 @@
-# Prüfung vom 17. Dezember 2026
+# Prüfung vom 18. Dezember 2026
+
+**Unreal Tedament** · Spiel-ID `miaulennium` · Windows, lokales Chrome 159.0.8154.108 mit SwiftShader und isolierten Playwright-Profilen. Geprüft wurden der [Ordnerstart](index.html), der Start über die Website und der [Offline-Download](MIAULENNIUM.html). Der frühere Stand ist unten getrennt protokolliert.
+
+| Prüfpunkte | Status | Ergebnis und Nachweis |
+| --- | --- | --- |
+| A1–A8, T4–T7 | Bestanden | [Browserlauf](../tests/miaulennium-browser.py), [Menü](../tests/miaulennium-menu.py) und [Turnier](../tests/miaulennium-league.py) mit Start, Eingabe, Pause, Fortsetzen, Wertung, Niederlage, Rückkehr, Profil und Offline-Download. Die Turnierergebnisse wurden für die Prüfung gezielt herbeigeführt. |
+| M1–M4, M6–M9, T8 | Bestanden | 81 Node-Tests bestanden, 0 fehlgeschlagen und ein stillgelegter LAN-Test übersprungen. 2114 gerichtete Laufwege. Der [Routentest](../tests/miaulennium-passages.cjs) prüft alle 14 zusätzlichen Wege mit Bewegungsbefehlen und Bot-Navigation in beide Richtungen. 54 CTC-Partien über neun Karten und sechs Stufen mit insgesamt 405 simulierten Minuten. |
+| M4, P3 · erster Sichtlinientest | Fehlgeschlagen | Bei zwei der 26 Einbauten auf Orbital Dominion traf der Strahl vor der Lampe ein Schott. Das Umdrehen aller tiefen Leuchten und Displays hätte zwei andere Anzeigen verdeckt. |
+| M4, P3 · Nachprüfung | Bestanden | Nur die schmalen Gehäuse im unteren Gang gedreht. [Prüfung der Einbauten](../tests/miaulennium-living.cjs) mit echten Treffern aus zwei Metern auf alle 120 Fronten. Wiederholung, Fehlschuss, Abdeckung, Explosion, Projektile, unberührte Kollision und neuer Matchzustand geprüft. |
+| P1–P3, P5 | Bestanden | [Ego-Modelle](../tests/miaulennium-models.py) mit 13 Waffen und 312 Fadenkreuzkombinationen. Zusätzlich Doppelpistolen, Zoom, Supernova-Steuerung und Tod geprüft. Modellwerkzeug mit 25 Bilddateien und 2496 Modellzuständen. 72 Kartenansichten und ein Zugang je Arena im lokalen Chrome gesichtet. |
+| P3–P4 | Bestanden | [Gefecht und Ton](../tests/miaulennium-feedback.py) in 1440 × 810, 844 × 390 und 390 × 844. Aus- und eingehende Treffer, Abschuss, Restleben beim Tod, Wiedereinstieg, deaktivierte Schadenszahlen und Glasschaden. Alle vier Sprachdateien dekodiert. Die 13 Schusspuffer und sechs Bodenklänge lieferten ein Signal. Nach einer Drehung um 180 Grad wechselte der stärkere Schrittkanal von links nach rechts. Eine Wand reduzierte den gemessenen Effektivwert von 0,0403 auf 0,0122. |
+| P4 · Wortlaut | Bestanden | Für alle englischen Ansagen wurde dieselbe Stimme neu gerendert. Die automatische Transkription verwechselte beim ersten Durchlauf einzelne Wörter der Führungs- und Niederlagenmeldungen. Die Zeitfenster wurden verlängert, die betroffenen Sätze umformuliert und die vier MP3-Dateien erneut transkribiert. «Red team pulls ahead» und «Blue team pulls ahead» wurden getrennt erkannt. |
+| T1–T3 | Bestanden | [Touch](../tests/miaulennium-touch.py) in beiden Ausrichtungen und mit emuliertem Pixel 7, [Hybridsteuerung](../tests/miaulennium-input.py), [Richtungsanzeige](../tests/miaulennium-hud.py), [Orbital Dominion](../tests/miaulennium-dominion.py) und [16 Teilnehmer pro Arena](../tests/miaulennium-render.py). |
+| T6 · Speicherprüfung | Fehlgeschlagen | Mit aktivierten Schatten stieg der Texturzähler beim wiederholten Kartenwechsel. Das zuvor geteilte Tiefenmaterial konnte eine bereits freigegebene Kartentextur erneut laden. |
+| T6 · Nachprüfung | Bestanden | Eigenes Tiefenmaterial je Arena, Freigabe der Schatten und Instanzpuffer beim Zurücksetzen. Vier Durchgänge über alle neun Karten. Nach der Aufwärmphase blieben die Geometrie- und Texturzähler je Karte konstant. |
+| A9, D1–D4 | Bestanden | Ausgangsstand mit Änderungen verglichen. Lokale Anleitungen, Mediennachweise, Skriptliste des Galeriewerkzeugs und Prüfungen ergänzt. Der wiederholte Offline-Bau und die ausgelieferte Kopie enthalten 5 557 796 Bytes mit SHA-256 `788e88cfed3895e7a252faf06b9e40cdaf28ce36992869c020ff978fb9d45af6`. |
+| M5, M10 | Nicht zutreffend | Kein Rätsel und kein aktiver Mehrspielermodus. |
+| P4, T1, T3 | Nicht geprüft | Keine subjektive Hörprobe, keine Bildratenmessung auf echter Mobilhardware oder dedizierter Grafikkarte, keine weiteren Browser und keine Veröffentlichung. |
+
+Zusätzliche Prüfkommandos im Website-Stamm
+
+```powershell
+node --test tests/miaulennium-living.cjs tests/miaulennium-passages.cjs
+python tests/miaulennium-feedback.py
+python tools/miaulennium-screens.py --out ../Unreal-Tedament-Pruefung/Combat-Arenen/Arenen
+```
+
+## Prüfung vom 17. Dezember 2026
 
 Lokale Arbeitskopie von `spasswebsite` unter Windows. Node.js 24.15.0, Python 3.10, Playwright und Chrome 159.0.8154.60. Alle Browserläufe verwendeten eigene Testprofile. Die Angaben beziehen sich auf automatisierte Prüfungen. LAN ist abgeschaltet. Frühere Netzwerkprüfungen beziehen sich auf den damaligen Stand.
 

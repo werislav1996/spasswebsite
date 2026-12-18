@@ -17,6 +17,14 @@ Der gelbe Punkt im weiss-schwarzen [Fadenkreuz](crosshair.svg) zeigt, wo der Sti
 
 Das erste Blatt «Ab die Post!» lässt sich unter **Strecken → Demos** erneut öffnen. Im Hochformat hat es einen steileren Anlauf. Beim Drehen bleibt eine bereits geöffnete Zeichnung unverändert. Unter **Strecken → Rätsel** stehen alle 15 Aufgaben zur Wahl. In den Rätseln bleiben Start, Vorgaben und Gegenstände fest. Ein Stiftbudget gilt nur für neu gezeichnete blaue und rote Linien.
 
+## Freiwillige Meisterschaften
+
+Für die Fahne gelten weiterhin die ursprünglichen Rätselziele. Drei Zusatzaufgaben geben je einen Stern. Der Stern bleibt beim nächsten Versuch erhalten. Die Zahl auf der Zeitleiste zeigt hier auch Teds Fahrtempo in px/s. Das Abspieltempo verändert die Messung nicht.
+
+- **11 · Der letzte Bleistift**. Triff nach dem Flug das goldene Landefeld und fahre mit höchstens 475 px/s über die Ziellinie.
+- **12 · Rollkommando**. Passiere den höchsten Punkt im Looping mit 390 bis 480 px/s und die Fahne mit höchstens 900 px/s. Bestimme mit der Länge der roten Strecke, wie viel Schub Ted erhält.
+- **13 · Kissenpost**. Wähle **Feder einsetzen** und baue einen Anlauf zur erhöhten Platte. Nach dem Federsprung muss die Mitte des Kartons im goldenen Bereich des mittleren Kissens landen. Die Feder gehört zur gespeicherten Strecke. Du kannst sie entfernen oder den letzten Schritt rückgängig machen.
+
 ## Kurven in einem Zug
 
 Wähle **Kurve (K)** und zieh mit der Maus oder dem Finger einen Bogen. Beim Loslassen ist die Strecke fahrbereit. Auch ein gerader Zug ergibt eine leichte Wölbung. Zieh den [gelben Punkt in der Mitte](previews/kurve.png), um die letzte Kurve zu verändern. Beide Enden bleiben dabei an Ort und Stelle. Am Ende der Kurve kannst du direkt weiterzeichnen. Mit **Esc** blendest du den Griff aus. **Rückgängig** nimmt jeweils den letzten Zug zurück.

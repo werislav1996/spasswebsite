@@ -58,16 +58,34 @@
     [[3,'shutter','Garagentor öffnen',12]],
     [[2,'power','Marktsperre entriegeln',13]],
     [[1,'lift','Perronlift rufen',10],[6,'shutter','Notausstieg öffnen',8]],
-    [[2,'power','Notstrom einschalten',14],[4,'radio','Rettungslok anfordern',48]],
+    [[2,'power','Notstrom einschalten',14],[4,'radio','Rettungslok anfordern',54]],
     [[1,'shutter','Werkstatttor heben',11]],
-    [[3,'lift','Warenlift aktivieren',15]],
+    [[3,'lift','Warenlift aktivieren',19]],
     [[3,'power','Notstrom umschalten',14]],
-    [[3,'power','Landefeuer starten',12],[5,'signal','Notsignal senden',48]],
+    [[3,'power','Landefeuer starten',12],[5,'signal','Notsignal senden',62]],
     [[3,'shutter','Schneeschutz öffnen',10]],
     [[3,'bridge','Brücke absenken',16]],
     [[3,'vent','Rauchabzug einschalten',14]],
-    [[3,'power','Antrieb starten',16],[4,'gondola','Gondel abrufen',48]],
+    [[3,'power','Antrieb starten',16],[4,'gondola','Gondel abrufen',42]],
   ];
+  // Zeiten ab Funkspruch in Sekunden. Die Seite bezieht sich auf die
+  // Einfahrt in den Finalraum, unabhängig von der Blickrichtung der Gruppe.
+  const finales={
+    train:{delay:16,first:'faenger',side:-1,waves:[
+      [14,8,'springer',1],[29,6,'blaeh',-1],[38,6,'koloss',1]]},
+    heli:{delay:30,first:'springer',side:-1,waves:[
+      [12,6,'faenger',1],[26,6,'blaeh',-1],[43,7,'koloss',1]]},
+    gondola:{delay:7,first:'blaeh',side:1,waves:[
+      [10,5,'koloss',-1],[25,8,'springer',1]]}
+  };
+  // Zweite Bedienorte in lokalen Raumkoordinaten. Die Vorderkante des
+  // Pults bleibt auf der abgewandten Seite des begehbaren Standpunkts.
+  const relays={
+    1:['fuse',-3,25,'SICHERUNG','Alarm stilllegen'],
+    5:['express',-2,24,'EXPRESS','Expressfahrt starten'],
+    9:['winch',2,15,'WINDE B','Winde B entriegeln'],
+    10:['manual',1,9,'NOTZUG','Notzug · Feuer bleibt']
+  };
   // Seitliche Wege mit zwei unabhängigen Zugängen. Die Trennwand liegt an
   // der alten Strassenkante. Die Seitengänge überbrücken keine Aufgabentore.
   const flanks=[
@@ -84,6 +102,23 @@
     ['tunnel',1,6,'Fluchtstollen','escape'],
     ['winch',-1,7,'Schleusenhaus','service']
   ];
+  // Vorhandene Abschnitte werden an den angegebenen Nähten versetzt. Der
+  // Grundriss des Zwischenraums verbindet zwei um 24–44 m versetzte Eingänge.
+  // Vor Abschnitt, Querstrecke, Tiefe, Bauform, Nutzung, Schild, Boden, innen.
+  const bends=[
+    [[1,-30,21,'court','bakery','Backsteinhof','pavers'],[4,36,24,'hook','garages','Garagenhof','asphalt']],
+    [[1,32,25,'fold','arcades','Gerbergasse','pavers'],[4,-38,22,'fork','market','Fischmarkt','pavers']],
+    [[1,-39,23,'fork','tram','Tramdepot','asphalt'],[5,30,20,'hook','luggage','Gepäckzentrum','tile',1]],
+    [[2,-28,25,'hook','silos','Kohlebunker','gravel'],[4,44,22,'court','freight','Zollfreilager','concrete']],
+    [[1,34,24,'court','wash','Waschstrasse','asphalt'],[3,27,23,'fold','bus','Buswendeschleife','asphalt']],
+    [[2,-34,22,'fork','boutique','Westgalerie','tile',1],[5,30,25,'hook','parking','Parkhaus B','concrete',1]],
+    [[1,27,23,'hook','firstaid','Ambulanzhof','asphalt'],[3,-35,26,'court','isolation','Isolation','tile',1]],
+    [[2,40,21,'court','solar','Solardach','steel'],[5,-32,26,'fold','cooling','Kühltürme','steel']],
+    [[1,-29,26,'fold','barn','Stallgasse','snow'],[4,-36,20,'court','lodge','Kurpark','snow']],
+    [[2,40,25,'court','rocks','Bachbett','grass'],[3,-31,23,'hook','sawmill','Trockenlager','gravel']],
+    [[2,28,21,'hook','fans','Zuluft Nord','concrete',1],[5,-36,25,'fork','control','Werkzentrale','steel',1]],
+    [[1,39,26,'fork','lift','Talblick','snow'],[4,-34,23,'fold','dynamos','Motorenhalle','steel',1]]
+  ];
   const inside = new Set(('flat stairs garage diner pharmacy station subway carriage service works generator workshop grill mall escalator fashion grocery storage reception ward theatre pipes plant inn lounge mill tunnel niche utility bunker wrecks ticket winch cable safe').split(' '));
   const surfaces = {
     asphalt:'avenue street square suburb roundabout petrol hospital portal tunnel wrecks ramp',
@@ -97,17 +132,43 @@
     for (const key in surfaces) if (surfaces[key].split(' ').includes(kind)) return key;
     return 'concrete';
   }
-  function map(level) {
+  // Kennung pro Verzweigung. Die gleiche Grundfläche steuert Wegsuche,
+  // Schusslinie, Deckung und das beidseitig lesbare Modell.
+  const closures={
+    bakery:'works',market:'shutter',tram:'tram',freight:'container',wash:'shutter',
+    boutique:'shutter',isolation:'isolation',solar:'works',lodge:'timber',
+    rocks:'timber',control:'isolation',lift:'works'
+  };
+  const dimensions={works:[1.06,2.74],shutter:[.68,3.58],tram:[2.32,3.18],
+    container:[2.38,2.92],isolation:[.54,3.83],timber:[1.97,2.78]};
+  // Ort, seitlicher Versatz zur Eingangstür und begehbarer Bedienabstand.
+  const sensors={
+    2:['carriage',-1.64,1.21],3:['generator',2.14,2.16],4:['workshop',2.14,2.16],
+    5:['grocery',2.14,2.16],8:['inn',-2.14,2.16],11:['ticket',2.14,2.16]
+  };
+  function map(level,variant=null) {
     const [name, ...plan] = chapters[level];
     const finale = level%4 === 3;
     const zones=[], props=[], blocks=[], spawns=[], route=[], items=[], tasks=[], photos=[];
     const start = {x:0,z:0,yaw:0};
-    let z0=4, y0=0;
-    if (!finale) plan.push(['safe',plan[plan.length-1][1],10,9,'Schutzraum']);
-    for (const [kind,x,w,d,label,rise=0] of plan) {
+    let z0=4, y0=0, shift=0;
+    function section(kind,x,w,d,label,rise,num,style={}){
       const z=z0-d/2;
-      zones.push({kind,x,z,w,d,label,y:y0,rise,front:z0,back:z0-d,left:x-w/2,right:x+w/2,inside:inside.has(kind),surface:surface(kind)});
+      zones.push({kind,x,z,w,d,label,num,y:y0,rise,front:z0,back:z0-d,left:x-w/2,right:x+w/2,inside:inside.has(kind),surface:surface(kind),...style});
       z0-=d; y0+=rise;
+    }
+    if (!finale) plan.push(['safe',plan[plan.length-1][1],10,9,'Schutzraum']);
+    for (const [num,[kind,axis,w,d,label,rise=0]] of plan.entries()) {
+      const curve=bends[level].find(spec=>spec[0]===num);
+      if(curve){
+        const [,dx,depth,form,theme,title,mat,indoor]=curve;
+        const entry=zones.at(-1).x,leave=entry+dx;
+        section('junction',entry+dx/2,Math.abs(dx)+12,depth,title,0,-1,{
+          inside:!!indoor,surface:mat,bend:{entry,leave,sign:Math.sign(dx),form,theme,span:Math.abs(dx),masses:[]}
+        });
+        shift=leave-axis;
+      }
+      section(kind,axis+shift,w,d,label,rise,num);
     }
     const [place,dir,size,sign,theme]=flanks[level];
     const host=zones.find(q=>q.kind===place);
@@ -155,7 +216,7 @@
     for (const [i,q] of zones.entries()) {
       const next=zones[i+1];
       const {x,z,w,d,front,back,left,right,kind}=q;
-      const def=events[level].find(([n])=>n===i);
+      const def=events[level].find(([n])=>n===q.num);
       const outside=!q.inside;
       const barrierH=outside?2.25:5;
       for(const side of [-1,1]){
@@ -199,8 +260,9 @@
         const isSafe=next.kind==='safe';
         const gate=def?tasks.length:undefined;
         const narrow=q.inside||next.inside;
-        const pw=Math.min(b-a-.35,isSafe?3.6:def?5.6:narrow?3.9:11);
-        const px=(a+b)/2;
+        const fixed=q.bend?.leave??next.bend?.entry;
+        const px=fixed??(a+b)/2;
+        const pw=Math.min(2*Math.min(px-a,b-px)-.35,isSafe?3.6:def?5.6:narrow?3.9:fixed!=null?6.4:11);
         const portal=(a,b)=>{
           if(b-a>.04)prop('wall',(a+b)/2,back,b-a,.32,narrow?4.4:2.2,0,narrow?'inside':'fence');
         };
@@ -236,7 +298,75 @@
       const lamp=(u,s)=>add('lamp',u,s,.22,.22,4.7);
       const burn=(u,s)=>items.push({kind:'burn',x:x+u,z:front-s});
       const barrier=(u,s,v=0)=>add('barrier',u,s,3,.6,1,0,v,{low:true,weak:true});
-      const machine=(u,s,v=0)=>add('machine',u,s,2.6,3.1,2.48,0,v);
+      const machine=(u,s,v=0)=>{
+        if(kind==='generator'&&v===2)return add('machine',u,s,3.24,2.6,2.24,0,v);
+        if(kind==='pipes'&&v===3)return add('machine',u,s,3.3,3.9,2.48,0,v);
+        return add('machine',u,s,2.6,3.1,2.48,0,v);
+      };
+      if(q.bend){
+        const b=q.bend,L=b.span;
+        const worldX=u=>b.entry+u*b.sign,off=u=>worldX(u)-x;
+        const pos=(u,s)=>({x:worldX(u),z:front-s});
+        const nature=['rocks','silos','cooling','dynamos','fans'].includes(b.theme);
+        // Alle Bauteile teilen die Kollisionsmasse mit der Darstellung.
+        function solid(a,c,s,t,h){
+          const body={...pos((a+c)/2,(s+t)/2),w:c-a,d:t-s,h};
+          block(body.x,body.z,body.w,body.d,h,nature?'concrete':'metal');
+          b.masses.push(body);
+        }
+        b.loop=b.form==='court'||b.form==='fork';
+        if(b.loop){
+          const offset=b.form==='fork'?2:0;
+          const u=L*(level%2?.58:.44);
+          const gap=b.form==='fork'?2.47:0;
+          solid(5.4,u-gap,5.4+offset,d-5.2,3.65+level%3);
+          solid(u+gap,L-5.4,5.4,d-5.2-offset,3.65+(level+1)%3);
+          if(gap){
+            b.crossing=worldX(u);
+            spawns.push(pos(u,d*.5));
+          }
+          // Versetzte Deckung an den beiden Aussenseiten. Links und rechts
+          // bleiben voneinander unabhängige Wege bis zum Zusammenfluss.
+          if(q.inside){bench(off(1.6),d*.5,Math.PI/2);pallet(off(L-1.65),d*.41);}
+          else if(b.theme==='rocks'||b.theme==='lodge'||b.theme==='lift'){
+            tree(off(-2),d*.34,1);tree(off(L+2.8),d*.67,1);
+            add('stone',off(1.9),d*.61,2.4,2.5,1.65);bench(off(L-2),d*.41,Math.PI/2);
+          }else if(b.theme==='solar'){
+            add('ac',off(1),d*.55,2.4,4.3,2.2);add('ac',off(L-2),d*.36,2.4,4.3,2.2);
+          }else{
+            car(off(1.4),d*.54,b.theme==='tram'?'bus':b.theme==='freight'?'lorry':'van',.17*b.sign);
+            car(off(L-1.1),d*.37,b.theme==='wash'?'estate':'compact',-.36*b.sign);
+          }
+          b.lanes=[2.55,d-2.6].map(s=>[pos(0,2.3),pos(-3,s),pos(L*.5,s),pos(L+3,s),pos(L,d-2.25)]);
+          b.guide=b.lanes[0];
+          item('ammo',worldX(L*.43),front-1.4);item('kit',worldX(L*.57),back+1.4);
+          if(b.theme==='boutique'){
+            item('mini',worldX(L*.37),front-1.5);
+            bench(off(L*.36),d-4.35);
+          }
+        }else{
+          // Zwingende Gegenkehre. Die beiden Gebäuderiegel reichen bis
+          // zur jeweiligen Aussenwand. Man muss zur Eingangsseite zurück.
+          const first=b.form==='hook'?.22:.31,second=b.form==='hook'?.59:.69;
+          const a=L*first,c=L*second;
+          const clear1=b.form==='hook'?5.6:7.2,clear2=b.form==='hook'?6.7:5.1;
+          solid(a-2.2,a+2.25,.04,d-clear1,4.3);
+          solid(c-2.1,c+2.2,clear2,d-.04,4.95);
+          b.guide=[pos(0,d-3),pos((a+c)/2,d-3),pos((a+c)/2,2.6),pos(L,2.6),pos(L,d-2.5)];
+          if(b.theme==='barn'||b.theme==='sawmill'){
+            tree(off(-3),d*.35,1);add('logs',off(L+2.6),d*.52,2.5,6,1.75);
+          }else if(b.theme==='bus'||b.theme==='garages'||b.theme==='firstaid'||b.theme==='parking'){
+            car(off(-2),d*.44,b.theme==='bus'?'bus':b.theme==='firstaid'?'medic':'estate',.08);
+            car(off(L+2.5),d*.53,'saloon',-.25);
+          }else if(b.theme==='arcades'){
+            table(off(-2.6),d*.36,1);bench(off(L+2.5),d*.58,Math.PI/2);
+          }else{machine(off(-2.1),d*.32);machine(off(L+2.35),d*.62,1);}
+          item('pills',worldX((a+c)/2),front-d*.58);
+          item('pipe',worldX(L+2.7),back+3.25);
+        }
+        for(const m of b.guide)spawns.push(nearest(m.x,m.z));
+        for(const u of [-3.8,L+3.8])for(const s of [3,d-3])spawns.push(nearest(worldX(u),front-s));
+      }
       switch(kind){
         case 'avenue':
           lamp(-5.4,4); tree(-7.8,7); car(4.3,9,'police',-.31);
@@ -361,12 +491,24 @@
         tasks.push({...p,kind,label,seconds});
         // Das Bedienfeld steht knapp hinter der erreichbaren Standposition.
         block(p.x,p.z-.7,.96,.44,1.61,'metal',{console:true});
+        if(relays[level]){
+          const [mode,u,s,sign,title]=relays[level];
+          const point=nearest(x+u,front-s,.9);
+          tasks.at(-1).relay={...point,mode,sign,label:title};
+          block(point.x,point.z-.7,.9,.44,1.61,'metal',{console:true});
+        }
       }
     }
+    let loopRoute;
     route.push({...start});
     for(const [i,q] of zones.entries()){
       const {x,z,w,d,front,back,opening}=q;
-      const task=tasks[events[level].findIndex(([n])=>n===i)];
+      const task=tasks[events[level].findIndex(([n])=>n===q.num)];
+      if(q.bend){
+        if(q.bend.loop)loopRoute=route.length;
+        route.push(...q.bend.guide.map(p=>nearest(p.x,p.z,.4)),nearest(opening.x,back-1.4,.4));
+        continue;
+      }
       const p=nearest(x,z+1.4);
       if(q.kind!=='safe'){
         route.push(p);
@@ -389,18 +531,78 @@
     item(level%3?'molotov':'pills',wing.x+dir*.39,wing.front-3.4);
     item('pump',-1.65,-1.8); item('dual',1.65,-1.8);item('ammo',-2.9,.5);
     item('kit',2.65,.5);item(level%2?'pipe':'molotov',2.8,-2.5);
-    const roomy=zones.slice(1).filter(q=>!q.rise&&q.w>=10&&q.kind!=='safe');
+    const roomy=zones.slice(1).filter(q=>!q.rise&&!q.bend&&q.w>=10&&q.kind!=='safe');
     const mid=roomy[Math.floor((roomy.length-1)/2)];
     const before=roomy[roomy.length-1];
     item('rescue',mid.right-1.05,mid.back+3.6);
     item(['m16','auto','mini'][level%3],mid.x-1,mid.front-3.1);
     item(['auto','mini','m16'][level%3],before.x+1.2,before.front-2.4);
     item('ammo',before.x-2.6,before.front-3.1);
+    // Die Aktion nach dem Funkspruch ist ein eigener Auftrag. Tore, die beiden
+    // Verteidigungen und der Startpunkt im Überlebensmodus behalten ihre Indizes.
+    let rescue=null;
     if(finale){
+      const [kind,dx,dz,label]=({
+        3:['train',10,6.9,'Weiche freigeben'],
+        7:['heli',-6.1,6,'Landezone sichern'],
+        11:['gondola',-7,4.5,'Bremse lösen']
+      })[level];
+      const point={x:exit.x+dx,z:exit.z+dz,label};
+      // Das Pult steht seitlich am Bedienplatz, ausserhalb des Laufwegs zum
+      // Einstieg. Auf dem Dach bleiben drei Meter rund ums Leuchtfeld frei.
+      const panel=block(point.x+Math.sign(dx)*(kind==='heli'?3.85:.94),
+        point.z-.69,.88,.62,1.52,'metal',{console:true});
+      rescue={kind,point,panel,plan:finales[kind]};
       item('turret',exit.x-2.8,exit.z+10.8,Math.PI);
       item('kit',exit.x+2.95,exit.z+8.8);item('ammo',exit.x-1.25,exit.z+9.5);item('pipe',exit.x+3,exit.z+10.2);
     }else{
       item('kit',exit.x-2.9,exit.z);item('ammo',exit.x+2.9,exit.z-.9);item('uzi',exit.x+1.8,exit.z-.9);
+    }
+    // Feste Indizes zuerst vergeben. Varianten ergänzen ausschliesslich das
+    // Ende der Listen, damit Tür-, Pult-, Auto- und Objekt-IDs stabil bleiben.
+    let barrier=null,cache=null,sensor=null;
+    const overlaps=(p,w,d,r=0)=>blocks.some(b=>
+      Math.abs(p.x-b.x)<(w+b.w)*.5+r&&Math.abs(p.z-b.z)<(d+b.d)*.5+r);
+    const occupied=(p,w,d)=>items.concat(spawns,route).some(a=>
+      Math.abs(p.x-a.x)<w*.5+.46&&Math.abs(p.z-a.z)<d*.5+.46);
+    if(variant?.lane===0||variant?.lane===1){
+      const q=zones.find(q=>q.bend?.loop),b=q.bend,m=b.masses[0],lane=variant.lane;
+      // Quer zur Laufrichtung, vom Mauerfuss bis zur Fassade. Auch beim
+      // versetzten Vorderhaus der fünf Passagen bleibt kein Spalt.
+      const from=lane?q.back+.16:m.z+m.d/2,to=lane?m.z-m.d/2:q.front-.16;
+      const form=closures[b.theme], [w,h]=dimensions[form],d=to-from;
+      const p={x:b.entry+b.sign*8.2,z:(from+to)/2};
+      if(d>4&&Math.abs(p.x-m.x)+w/2<m.w/2&&!overlaps(p,w,d,-.001)&&!occupied(p,w,d)){
+        const index=block(p.x,p.z,w,d,h,form==='timber'?'wood':'metal',{obstruction:true});
+        barrier={...p,w,d,h,lane,form,index};
+        b.guide=b.lanes[1-lane];
+        route.splice(loopRoute,b.guide.length,...b.guide.map(p=>nearest(p.x,p.z,.4)));
+      }
+    }
+    if(['auto','m16','mini'].includes(variant?.cache)&&['kit','pills'].includes(variant.medical)&&
+        ['molotov','pipe'].includes(variant.throwable)){
+      const x=wing.x+dir*(size/2-.86),z=wing.front-3.13,w=1.04,d=3.04,h=2.29;
+      const p={x,z},point={x:x-dir*1.09,z};
+      const pickups=[variant.cache,variant.medical,variant.throwable].map((kind,i)=>({
+        kind,bonus:true,x:point.x,z:z+[0,1.06,-1.06][i],yaw:dir*(i?.2:1.09)
+      }));
+      if(!overlaps(p,w,d,.08)&&!occupied(p,w,d)&&pickups.every(a=>clear(a.x,a.z,.4)&&
+           items.every(b=>Math.hypot(a.x-b.x,a.z-b.z)>.63))){
+        const index=block(x,z,w,d,h,'metal',{locker:true});
+        cache={...point,index};
+        items.push(...pickups);
+      }
+    }
+    const sensorSite=sensors[level];
+    if(variant?.incident==='alarm'&&sensorSite){
+      const [location,dx,s]=sensorSite;
+      const zone=zones.findIndex(q=>(q.bend?.theme||q.kind)===location);
+      const entry=zones[zone-1].opening,x=entry.x+dx,z=entry.z-s;
+      const p={x,z:z-.73},w=.84,d=.42;
+      if(clear(x,z,.49)&&!overlaps(p,w,d,.18)&&!occupied(p,w,d)){
+        const index=block(x,p.z,w,d,2.18,'metal',{sensor:true});
+        sensor={x,z,zone,index};
+      }
     }
     // Acht begehbare Blickpunkte mit freier Schulter, in Laufrichtung sortiert.
     const shots=zones.filter(q=>q.kind!=='safe'&&!q.rise);
@@ -422,6 +624,13 @@
     }
     for(let j=0;j<8;j++){
       const n=Math.floor(j*shots.length/8), q=shots[n], second=j>0&&Math.floor((j-1)*shots.length/8)===n;
+      if(q.bend){
+        const {entry,sign,span,loop,guide}=q.bend;
+        const target=loop?{x:entry+sign*span*.4,z:q.front-3.5}:guide[1];
+        const p=nearest(entry-sign*2.1,q.front-1.8,.66);
+        photos.push({...p,yaw:Math.atan2(target.x-p.x,p.z-target.z)-sign*(loop?.24:.07),pitch:.04});
+        continue;
+      }
       let best=-Infinity,shot;
       for(const rel of [-.34,-.16,0,.16,.34]){
         const a=nearest(q.x+rel*q.w,q.front-(second?q.d*.73:2.3),.75);
@@ -437,7 +646,8 @@
       }
       photos.push(j===0?{...start,pitch:.033}:shot);
     }
-    return {level,name,start,bounds,zones,wing,flankRoute,props,blocks,spawns,items,tasks,route,exit,photos,floor,zoneAt,
+    return {level,name,start,bounds,zones,wing,flankRoute,props,blocks,spawns,items,tasks,route,exit,rescue,photos,floor,zoneAt,
+      barrier,cache,sensor,
       indoor:(x,z)=>zoneAt(x,z).inside,surface:(x,z)=>zoneAt(x,z).surface};
   }
   L.chapterNames=chapters.map(([name])=>name);

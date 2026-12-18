@@ -193,7 +193,7 @@
       html =
         headline('So geht’s') +
         '<p>Ted rennt von selbst. Wische im Bild oder nutze die Pfeiltasten und WASD.</p>' +
-        '<div class="guide"><b>← →</b><span>Spur wechseln oder der Kurve folgen</span><b>↑</b><span>Über niedrige Hindernisse springen</span><b>↓</b><span>Unter blauen Markierungen durchrutschen</span></div><p>Am Abzweig geht es links gemütlich durchs Wohnzimmer. Rechts bricht die Wand auf. Auf dem Balkon gibt es doppelte Fischlis bei 10 % mehr Tempo.</p>' +
+        '<div class="guide"><b>← →</b><span>Spur wechseln oder der Kurve folgen</span><b>↑</b><span>Über niedrige Hindernisse springen</span><b>↓</b><span>Unter blauen Markierungen durchrutschen</span></div><p>Am Abzweig geht es links gemütlich durchs Wohnzimmer. Rechts bricht die Wand auf. Auf dem Balkon gibt es doppelte Fischlis bei 10 % mehr Tempo. Danach nimmst du den Umweg durch Küche, Waschküche oder Supermarkt. An der nächsten Ecke treffen sich die Wege wieder.</p>' +
         '<p>Ab 300 m zählen Fischlis doppelt, ab 800 m dreifach. Bei einer gelben Richtungshilfe ist der richtige Moment zum Ausweichen gekommen.</p>' +
         '<p>Leuchtende Abzeichen geben dir Power-ups. Im Hauptmenü kannst du sie dauerhaft verbessern. Dem Saugroboter kannst du ausweichen oder über ihn springen. Im Paketflur rollt Dianas Wäschewagen über zwei Spuren.</p>' +
         '<p>Folge den goldenen Fischlis über brüchige Böden. Wechsle auf schmalen Stegen früh die Spur. Springe über kurze Dachlücken und weiche kippenden Schränken seitlich aus. Ein Absturz beendet den Lauf sofort. Geist und Zoomies tragen dich über den Abgrund.</p>' +
@@ -419,7 +419,7 @@
       } else if (ev.type === 'warning') {
         audio.play('warning');
       } else if (ev.type === 'room') {
-        announce(m.risk ? 'Balkon · Tempo +10 % · Fischlis ×2' : rooms[ev.room]);
+        announce(m.risk ? 'Balkon · Tempo +10 % · Fischlis ×2' : (m.section.detour ? 'Umweg · ' : '') + rooms[ev.room]);
         audio.play('confirm');
       } else if (ev.type === 'combo') {
         announce(ev.count + ' in Folge!', 0.88);

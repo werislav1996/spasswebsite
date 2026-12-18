@@ -34,7 +34,7 @@ test('25 eigenständige Felder, freie Fahrwege, keine überlappenden Fundorte od
   const kinds = new Set();
   const maps = new Set();
   for (const mode of ['classic', 'hard', 'endless', 'practice']) {
-    for (let n = 1; n <= (mode === 'practice' ? 1 : 25); n++) {
+    for (let n = 1; n <= (mode === 'practice' ? 1 : mode === 'endless' ? 40 : 25); n++) {
       const { objects } = GM.create(mode, n);
       if (mode === 'classic') maps.add(JSON.stringify(objects));
       for (const a of objects) {
@@ -374,21 +374,21 @@ test('Persönliche Ereignisse zahlen nur bei Ablieferung und niemals zweimal', (
   assert.deepEqual(outcomes, new Set(['martin10', 'martin130', 'diana100', 'diana200', 'winch', 'charge']));
 });
 
-test('Endlosfolge variiert blockweise und verwendet nur die geprüften 20 Kombinationen', () => {
+test('Endlosfolge variiert blockweise und verwendet nur die geprüften 40 Kombinationen', () => {
   const seen = new Set();
   for (const seed of [1, 1021, 0xffffffff]) {
     for (let block = 0; block < 3; block++) {
       const signatures = new Set();
-      for (let i = 1; i <= 20; i++) {
-        const g = GM.create('endless', block * 20 + i, 0, 2, seed);
+      for (let i = 1; i <= 40; i++) {
+        const g = GM.create('endless', block * 40 + i, 0, 2, seed);
         const signature = JSON.stringify(g.objects.map(o => [o.kind, o.x, o.y, o.range, o.vx]));
         signatures.add(signature);
         seen.add(signature);
       }
-      assert.equal(signatures.size, 20);
+      assert.equal(signatures.size, 40);
     }
   }
-  assert.equal(seen.size, 20);
+  assert.equal(seen.size, 40);
 });
 
 test('Fahrweg, Pause und Richtungswechsel lassen sich genau im Bewegungsablauf speichern', () => {
@@ -420,4 +420,128 @@ test('Beschädigter Stand und zu teurer Kauf können den Spielstand nicht übers
   const previous = wire(g);
   assert.equal(GM.buy(g, g.offers[0].id), false);
   assert.deepEqual(wire(g), previous);
+});
+
+test("1'000 Schichten pro Generator, Spiegelung und Reihenfolge der Funde zählen nicht", () => {
+  function sample(version) {
+    return Array.from({ length: 1000 }, (_, i) => {
+      const objects = GM.layout('endless', i + 1, 1, version);
+      const key = mirror => JSON.stringify(objects.map(o => [mirror ? 1200 - o.x : o.x, o.y]).sort());
+      return [key(false), key(true)].sort()[0];
+    });
+  }
+  const before = sample(1), after = sample();
+  // Fingerabdruck aus dem lokalen Stand vor Einführung der Förderbänder.
+  assert.equal(require('node:crypto').createHash('sha256').update(before.join('\n')).digest('hex'),
+    'f1a05a16a0c4d42a5b493c508c4eae1c5e5992146945f2c025bc011751b87d1f');
+  assert.equal(new Set(before).size, 5);
+  assert.equal(new Set(after).size, 10);
+  for (let i = 0; i < after.length; i += 10) assert.equal(new Set(after.slice(i, i + 10)).size, 10);
+  for (const pattern of new Set(before)) assert.ok(after.includes(pattern));
+});
+
+test('Zwei gegenläufige Bänder, gleicher Winkel, einmal Diamant und einmal TNT', () => {
+  const shoot = frames => {
+    const g = GM.create('endless', 46);
+    assert.equal(g.belts.length, 2);
+    GM.step(g, frames / 60);
+    const angle = g.claw.angle;
+    const events = catchOnce(g);
+    return { g, angle, events };
+  };
+  const early = shoot(4), late = shoot(4 + 189);
+  close(early.angle, late.angle);
+  assert.equal(early.g.money, 600);
+  assert.ok(early.events.some(e => e.type === 'deliver' && e.kind === 'diamond'));
+  assert.equal(late.g.money, 0);
+  assert.ok(late.events.some(e => e.type === 'explosion' && e.kind === 'tnt'));
+  assert.deepEqual(late.g.objects.filter(o => o.id === 2 || o.id === 6), []);
+  assert.ok(early.g.objects.some(o => o.id === 2));
+  const copy = GM.restore(wire(early.g));
+  assert.deepEqual(copy.belts, early.g.belts);
+  for (let frame = 0; frame < 600; frame++) {
+    GM.step(copy, 1 / 60);
+    for (const rail of copy.belts) {
+      const [first, ...others] = copy.objects.filter(o => o.belt === rail.id);
+      for (const o of others) {
+        close(first.x - first.homeX, o.x - o.homeX);
+        close(first.vx, o.vx);
+        close(first.pause, o.pause);
+      }
+    }
+  }
+  GM.step(early.g, 10);
+  assert.deepEqual(wire(copy), wire(early.g));
+});
+
+test('Endloskette aus zwei Fässern räumt den Felsen und trifft vorbeifahrende Diamanten', () => {
+  const g = GM.create('endless', 49);
+  GM.step(g, 21 / 60);
+  assert.ok(GM.fire(g));
+  until(g, () => g.chain.length === 1);
+  const copy = GM.restore(wire(g));
+  assert.ok(copy);
+  GM.step(copy, 1);
+  GM.step(g, 1);
+  assert.deepEqual(wire(copy), wire(g));
+  assert.equal(GM.drain(g).filter(e => e.type === 'explosion').length, 2);
+  assert.ok(!g.objects.some(o => o.kind === 'rock2' || (o.belt && o.kind === 'diamond')));
+  assert.ok(g.objects.some(o => o.kind === 'diamond'));
+});
+
+test('Alte Endloskäufe und Wiederholungen gelten bis zum vorgesehenen Feld', () => {
+  const asOld = g => {
+    const data = wire(g);
+    delete data.layoutVersion;
+    delete data.shopVersion;
+    return data;
+  };
+  const g = GM.create('endless', 45, GM.goal('endless', 45), 2, 1, {}, 1);
+  const start = asOld(g);
+  GM.step(g, 60);
+  assert.notDeepEqual(GM.layout('endless', 46, 1, 1), GM.layout('endless', 46, 1));
+  const oldShop = GM.restore(asOld(g));
+  for (const item of oldShop.offers) assert.ok(GM.buy(oldShop, item.id));
+  const loaded = GM.restore(asOld(oldShop));
+  assert.deepEqual(loaded.offers, oldShop.offers);
+  const next = GM.next(GM.restore(wire(loaded)));
+  assert.deepEqual(next.objects, GM.layout('endless', 46, 1, 1));
+  assert.deepEqual(next.upgrades, oldShop.pending);
+  assert.equal(next.shopVersion, 2);
+  const restarted = GM.restore(start);
+  assert.deepEqual(wire(restarted).objects, start.objects);
+  GM.step(restarted, 60);
+  assert.deepEqual(GM.next(restarted).objects, GM.layout('endless', 46, 1));
+  assert.equal(GM.restore({ ...wire(next), layoutVersion: 3 }), null);
+});
+
+test('20 alte und 40 neue Endlos-Replays schaffen die bisherigen Ziele ohne Hilfsmittel', () => {
+  const traces = require('./gold-meiner-endlos.json');
+  for (let i = 1; i <= 80; i++) {
+    assert.equal(GM.goal('endless', i) - GM.goal('endless', i - 1), Math.min(4150, 3350 + (i - 1) * 100));
+  }
+  for (const version of [1, 2]) {
+    const rows = traces['v' + version];
+    assert.equal(new Set(rows.map(([n]) => n)).size, 20 * version);
+    for (const [level, earned, frames] of rows) {
+      const budget = GM.goal('endless', level - 1) - 615;
+      let g = GM.create('endless', level, budget, 0, 1, {}, version);
+      if (version === 1) {
+        const data = wire(g);
+        delete data.layoutVersion;
+        delete data.shopVersion;
+        g = GM.restore(data);
+      }
+      assert.equal(g.target - budget, 4765);
+      for (const wait of frames) {
+        GM.step(g, wait / 60);
+        assert.ok(GM.fire(g));
+        while (!resting(g)) GM.step(g, 1 / 60);
+      }
+      assert.equal(g.money - budget, earned, 'Schacht ' + level);
+      assert.ok(g.elapsed < 60);
+      GM.step(g, 60);
+      assert.equal(g.status, 'won');
+    }
+  }
 });

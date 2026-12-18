@@ -5,16 +5,64 @@
     R = 0.345,
     TAU = 2 * Math.PI,
     clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  // ECMAScript allows different last bits for Math.sin/cos. In long replays
+  // these can change a tyre contact. Use identical binary64 operations for
+  // angles in both the browser and the offline solver (Taylor through x^19).
+  function sin(angle) {
+    let x = angle - TAU * Math.round(angle / TAU);
+    if (x > Math.PI / 2) x = Math.PI - x;
+    if (x < -Math.PI / 2) x = -Math.PI - x;
+    const u = x * x;
+    let p = -1 / 121645100408832000;
+    p = 1 / 355687428096000 + u * p;
+    p = -1 / 1307674368000 + u * p;
+    p = 1 / 6227020800 + u * p;
+    p = -1 / 39916800 + u * p;
+    p = 1 / 362880 + u * p;
+    p = -1 / 5040 + u * p;
+    p = 1 / 120 + u * p;
+    p = -1 / 6 + u * p;
+    return x * (1 + u * p);
+  }
+  const cos = (angle) => sin(angle + Math.PI / 2);
   const grip = { i: 0.46, w: 0.94, s: 0.88, r: 1.05, t: 1.17, b: 0.97, l: 1.28 };
-  function platform(s, time) {
+  const classic = typeof module !== 'undefined' ? require('./classic/physics.js') : root.ClassicTrialPhysics;
+  const mobile = 'ohpvmnudaq';
+  function platform(s, time, state) {
+    if (state) time -= state.phaseStart || 0;
     const { type, x, y, X, Y } = s;
+    if (type === 'm' || type === 'd' || type === 'a') {
+      // Suspended cargo, moving deck or tram. Horizontal speed enters tyre slip.
+      const rate = s.rate ?? (type === 'm' ? 1.32 : 0.84),
+        phase = rate * time + s.idx * 0.72;
+      const arm = type === 'm' ? 0.66 : type === 'd' ? 0.57 : 0.76;
+      const dx = arm * sin(phase),
+        vx = arm * rate * cos(phase);
+      const lift = type === 'm' ? 0.22 : type === 'd' ? 0.19 : 0;
+      const dy = lift * cos(2 * phase),
+        vy = -2 * lift * rate * sin(2 * phase);
+      return { type, x: x + dx, X: X + dx, y: y + dy, Y: Y + dy, vx, VX: vx, vy, VY: vy };
+    }
+    if ('nuq'.includes(type)) {
+      const start = state?.triggers?.[s.idx];
+      if (start == null) return s;
+      const age = Math.max(0, state.time - start),
+        duration = type === 'n' ? 0.58 : 1.18;
+      const t = clamp(age / duration, 0, 1),
+        r = type === 'n' ? 0.135 : type === 'u' ? 0.34 : 0.25;
+      const dy = type === 'n' ? -r * t * t * (3 - 2 * t) : -r * sin(t * Math.PI);
+      const vy =
+        t >= 1 ? 0 : (type === 'n' ? -r * 6 * t * (1 - t) : -r * Math.PI * cos(t * Math.PI)) / duration;
+      if (type === 'u') return { type, x, X, y: y - dy, Y: Y + dy, vy: -vy, VY: vy };
+      return { type, x, X, y: y + dy, Y: Y + dy, vy, VY: vy };
+    }
     if (type === 'o') {
       const speed = s.rate ?? 1.3,
         angle = speed * time + x * 0.31;
       const cx = (x + X) / 2,
         cy = (y + Y) / 2;
-      const dx = ((X - x) * Math.cos(angle) - (Y - y) * Math.sin(angle)) * 0.5;
-      const dy = ((Y - y) * Math.cos(angle) + (X - x) * Math.sin(angle)) * 0.5;
+      const dx = ((X - x) * cos(angle) - (Y - y) * sin(angle)) * 0.5;
+      const dy = ((Y - y) * cos(angle) + (X - x) * sin(angle)) * 0.5;
       return {
         type,
         x: cx - dx,
@@ -31,13 +79,14 @@
     const freq = s.rate ?? (type === 'v' ? 1.55 : 1.15),
       amp = s.amp ?? (type === 'v' ? 0.29 : type === 'h' ? 0.19 : 0.48);
     const a = time * freq + x * 0.27,
-      v = amp * Math.sin(a),
-      dv = amp * freq * Math.cos(a);
+      v = amp * sin(a),
+      dv = amp * freq * cos(a);
     // The pivot rotates around its centre. Its end height is also used by the renderer.
     if (type === 'p') return { x, y: y - v, X, Y: Y + v, vy: -dv, VY: dv, type };
     return { x, y: y + v, X, Y: Y + v, vy: dv, VY: dv, type };
   }
   function reset(s) {
+    if (s.track.classic) return classic.reset(s);
     const p = s.track.cps[s.cp];
     Object.assign(s, {
       x: p.x,
@@ -55,6 +104,19 @@
       wreck: false,
       fall: 0,
       wheelStart: null,
+      phaseStart: s.time,
+      triggers: {},
+      lane: 0,
+      nextFork: (s.track.forks || []).filter((f) => f.merge < p.x).length,
+      aligned: false,
+      tech: false,
+      hits: s.track.rule === 'safe' ? 0 : s.savedHits || 0,
+      steady: 0,
+      lastZone: 0,
+      reward: s.track.rule !== 'safe' && !!s.track.all && s.savedHits === s.track.all,
+      touchTime: -1,
+      choice: 0,
+      distanceOnZone: 0,
       loop: (s.track.loops || []).filter((l) => l.x < p.x).length,
       stage: 0,
       impact: 0,
@@ -67,6 +129,7 @@
     return s;
   }
   function create(track, bike) {
+    if (track.classic) return classic.create(track, bike);
     return reset({
       track,
       bike,
@@ -80,6 +143,7 @@
     });
   }
   function retry(s) {
+    if (s.track.classic) return classic.retry(s);
     if (!s.wreck) s.faults++;
     return reset(s);
   }
@@ -87,8 +151,8 @@
     return (s.lean * 0.42 * 72) / (s.bike.mass + 72) - 0.034;
   }
   function point(s, u, v) {
-    const c = Math.cos(s.a),
-      t = Math.sin(s.a);
+    const c = cos(s.a),
+      t = sin(s.a);
     u -= com(s);
     return { x: s.x + c * u - t * v, y: s.y + t * u + c * v };
   }
@@ -142,8 +206,8 @@
     s.fall = 0;
     const pts = skeleton(pose(s));
     pts.forEach((p, i) => {
-      p.vx = s.vx - (p.y - s.y) * s.w + Math.sin(i * 7) * 1.3;
-      p.vy = s.vy + (p.x - s.x) * s.w + 2.5 + Math.cos(i) * 1.5;
+      p.vx = s.vx - (p.y - s.y) * s.w + sin(i * 7) * 1.3;
+      p.vy = s.vy + (p.x - s.x) * s.w + 2.5 + cos(i) * 1.5;
     });
     s.doll = { pts, lengths: links.map(([a, b]) => Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y)) };
   }
@@ -198,13 +262,34 @@
       }
     }
     const a = s.track.loops?.[s.loop];
-    for (const p of s.track.parts) {
+    const fork = s.track.forks?.[s.nextFork];
+    if (fork) {
+      if (s.x > fork.merge + 1.5) {
+        s.lane = 0;
+        s.nextFork++;
+      } else if (!s.lane && s.x + s.bike.half >= fork.x - 0.24) {
+        const front = point(s, s.bike.half, -0.37);
+        s.lane = front.y >= fork.y + 0.15 && s.y >= fork.y + 0.2 ? 1 : -1;
+        s.choice = s.lane;
+      }
+    }
+    const list = s.track.bins?.[Math.floor(s.x / 5)] || s.track.parts;
+    for (const p of list) {
+      if (p.lane && p.lane !== (p.fork === s.nextFork ? s.lane || -1 : -1)) continue;
       if (Math.min(p.x, p.X) > s.x + 2.5 || Math.max(p.x, p.X) < s.x - 2.5) continue;
       if (p.type === 'l') {
         if (p.loop !== s.loop || (s.stage < 2 && p.j > 53) || (s.stage >= 2 && p.j < 24)) continue;
       } else if (a && Math.abs(p.x - a.x) < 0.01 && s.stage < 3) continue;
       else if (a && Math.abs(p.X - a.x) < 0.01 && s.stage >= 2) continue;
-      near.push(platform(p, s.time));
+      if (mobile.includes(p.type)) {
+        const moved = platform(p, s.time, s);
+        if (moved !== p) {
+          moved.idx = p.idx;
+          moved.star = p.star;
+          moved.lane = p.lane;
+        }
+        near.push(moved);
+      } else near.push(p);
     }
     return near;
   }
@@ -227,11 +312,95 @@
         vx: p.vx ? p.vx + (p.VX - p.vx) * u : 0,
         vy: p.vy ? p.vy + (p.VY - p.vy) * u : 0,
         type: p.type,
+        part: p,
       };
     }
     return best;
   }
+  // A bonus is earned by contacts, never by passing a horizontal coordinate.
+  // Stage-local progress is restored on a retry. Only crossing the finish banks it.
+  function contract(s, zone, rear, front, gas, brake) {
+    const rule = s.track.rule;
+    if (!zone) {
+      s.steady = 0;
+      s.lastZone = 0;
+      s.distanceOnZone = 0;
+      s.touchTime = -1;
+      return;
+    }
+    const start = !(s.lastZone & zone);
+    if (start) {
+      s.distanceOnZone = 0;
+      s.steady = 0;
+      s.touchTime = s.time;
+      s.firstAxle = rear ? 0 : 1;
+    }
+    s.lastZone = zone;
+    s.distanceOnZone += Math.max(0, s.vx) * dt;
+    s.steady += dt;
+    let good = false;
+    switch (rule) {
+      case 'both':
+        good = !!(rear & front);
+        break;
+      case 'rear':
+        good = !!rear;
+        break;
+      case 'rearFirst':
+        good = !!rear && s.firstAxle === 0;
+        break;
+      case 'roll':
+        if (gas > 0.08) s.distanceOnZone = 0;
+        good = s.distanceOnZone >= 5;
+        break;
+      case 'stop':
+        if (Math.abs(s.vx) > 0.7) s.steady = 0;
+        good = s.steady > 0.23;
+        break;
+      case 'coast':
+        if (gas > 0.08 || brake > 0.1) s.distanceOnZone = 0;
+        good = s.distanceOnZone >= 2.5;
+        break;
+      case 'forkLanding':
+        // Judge the first impact, before the suspension settles. Rolling over
+        // a strip or touching it with the other axle later cannot repair a miss.
+        good = start && s.air > 0.12 && s.impact < 10 && cos(s.a) > 0.9;
+        break;
+      case 'upper':
+        good = s.choice === 1;
+        break;
+      case 'fast':
+        good = s.vx > 10;
+        break;
+      case 'gentle':
+        good = s.impact <= 6.5 && start && s.air > 0.045;
+        break;
+      case 'level':
+        good = !!(front && rear) && s.time - s.touchTime <= 0.1;
+        break;
+      case 'air':
+        good = start && s.air > 0.24;
+        break;
+      case 'jump':
+        good = start && s.air > 0.45;
+        break;
+      case 'safe':
+        good = s.faults === 0;
+        break;
+      case 'wheel':
+        good = !!rear && !s.wheels[1].down && sin(s.a) > 0.15;
+        break;
+      case 'touch':
+        good = true;
+        break;
+      default:
+        throw Error('Unknown contract ' + rule);
+    }
+    if (good) s.hits |= zone;
+    s.reward = s.hits === s.track.all;
+  }
   function step(s, gas = 0, brake = 0, lean = 0, coasting = false) {
+    if (s.track.classic) return classic.step(s, gas, brake, lean, coasting);
     if (s.finished && !coasting) return;
     s.time = ++s.ticks * dt;
     const parts = nearby(s),
@@ -246,20 +415,23 @@
     }
     const prev = s.lean,
       oldI = I;
-    s.lean += clamp(lean - s.lean, -4.6 * dt, 4.6 * dt);
+    s.lean += clamp(lean - s.lean, -7.2 * dt, 7.2 * dt);
     const delta = (s.lean - prev) / dt,
       shiftV = (delta * 0.42 * 72) / m;
-    const c = Math.cos(s.a),
-      t = Math.sin(s.a),
+    const c = cos(s.a),
+      t = sin(s.a),
       cx = com(s);
-    s.gas += clamp(gas - s.gas, -dt * 11, dt * 6);
+    s.gas += clamp(gas - s.gas, -dt * 16, dt * 11);
     let fx = -0.48 * s.vx * Math.abs(s.vx) - 1.8 * s.vx,
       fy = -9.81 * m,
       tau = -s.w * 8;
     // Reaction to torso motion. No target pitch or pitch correction.
     tau -= ((delta - s.shift) * 1.7) / dt;
     s.shift = delta;
-    let down = 0;
+    let down = 0,
+      zone = 0,
+      rear = 0,
+      front = 0;
     s.impact = 0;
     s.slip = 0;
     for (let i = 0; i < 2; i++) {
@@ -271,9 +443,15 @@
         ry = t * u + c * v;
       const hit = contact(parts, s.x + rx, s.y + ry, R);
       const inertia = i ? 0.62 : 0.79;
-      const motor = i ? 0 : b.torque * s.gas * clamp(1 - ((Math.max(w.spin, 0) * R) / b.speed) ** 2, 0, 1);
+      const motor = i
+        ? 0
+        : b.torque *
+          (1 + (b.burst || 0) * clamp(1 - Math.abs(s.vx) / 9, 0, 1)) *
+          s.gas *
+          clamp(1 - ((Math.max(w.spin, 0) * R) / b.speed) ** 2, 0, 1);
       const drag = (i ? 0.042 : 0.32 + 1.1 * (1 - s.gas)) * w.spin;
-      const braking = Math.sign(w.spin) * Math.min((Math.abs(w.spin) * inertia) / dt, brake * (i ? 355 : 275));
+      const braking =
+        Math.sign(w.spin) * Math.min((Math.abs(w.spin) * inertia) / dt, brake * (i ? 355 : 275));
       const drive = motor - drag - braking;
       w.spin += (drive / inertia) * dt;
       tau += drive;
@@ -290,8 +468,14 @@
           vy = s.vy + s.w * x - t * shiftV - hit.vy;
         const vn = vx * nx + vy * ny;
         const bump = Math.max(0, depth - 0.17);
-        const normal = clamp(b.k * travel + 105000 * bump - (b.d + 9000 * bump) * vn, 0, 21500);
-        const slip = w.spin * R - vx * ny + vy * nx + (type === 'b' ? 2.5 : 0);
+        const normal = clamp(
+          (type === 'j' ? 0.72 : type === 't' ? 0.93 : 1) * b.k * travel +
+            105000 * bump -
+            (b.d + 9000 * bump) * vn,
+          0,
+          21500
+        );
+        const slip = w.spin * R - vx * ny + vy * nx + (type === 'b' ? 3.7 : type === 'z' ? -2.9 : 0);
         const max = normal * b.grip * (grip[type] || 1);
         const traction = clamp(
           slip / (dt * ((R * R) / inertia + 1 / m + (x * nx + y * ny) ** 2 / I)),
@@ -309,6 +493,15 @@
         w.down = normal > 1;
         if (w.down) {
           down++;
+          const part = hit.part;
+          if (part.star) {
+            zone |= part.star;
+            if (i) front |= part.star;
+            else rear |= part.star;
+          }
+          if ('nuq'.includes(type) && s.triggers[part.idx] == null) {
+            s.triggers = { ...s.triggers, [part.idx]: s.time };
+          }
           s.surface = type;
           s.slip = Math.max(s.slip, Math.abs(slip));
           s.impact = Math.max(s.impact, -vn);
@@ -330,7 +523,7 @@
     const body = pose(s),
       p = s.track.cps[s.cp];
     if (
-      s.y < p.y - 7 ||
+      s.y < (s.track.floor?.[Math.max(0, Math.floor(s.x))] ?? p.y) - 7 ||
       s.x < p.x - 8 ||
       contact(parts, body.head.x, body.head.y, 0.188) ||
       contact(parts, body.shoulder.x, body.shoulder.y, 0.1) ||
@@ -339,6 +532,13 @@
     ) {
       crash(s);
       return;
+    }
+    if (s.track.all) contract(s, zone, rear, front, gas, brake);
+    if (!down && Math.abs(s.lean) > 0.32) s.aligned = true;
+    if (down) {
+      // The rider shifted weight in flight and landed below the hard-impact limit.
+      if (s.aligned && s.air > 0.12 && s.impact < 13 && cos(s.a) > 0.52) s.tech = true;
+      s.aligned = false;
     }
     const stats = s.stats;
     if (!down) {
@@ -351,14 +551,14 @@
           turns = (s.a - s.flight.a) / TAU;
         s.lastLanding = s.time;
         stats.jump = Math.max(stats.jump, length);
-        if (Math.abs(turns) > 0.82 && Math.cos(s.a) > 0.55) {
+        if (Math.abs(turns) > 0.82 && cos(s.a) > 0.55) {
           stats[turns > 0 ? 'back' : 'front'] = Math.max(length, stats[turns > 0 ? 'back' : 'front']);
           stats.tricks += Math.round(Math.abs(turns));
         }
       }
       s.air = 0;
       s.flight = null;
-      if (s.wheels[0].down && !s.wheels[1].down && Math.sin(s.a) > 0.14) {
+      if (s.wheels[0].down && !s.wheels[1].down && sin(s.a) > 0.14) {
         s.wheelStart ??= s.x;
         stats.wheelie = Math.max(stats.wheelie, s.x - s.wheelStart);
       } else s.wheelStart = null;
@@ -368,6 +568,7 @@
     const next = s.track.cps[s.cp + 1];
     if (next && s.x >= next.x && s.y > next.y - 0.1) {
       s.cp++;
+      s.savedHits = s.hits;
       s.splits.push(s.time);
     }
     if (
@@ -380,7 +581,34 @@
       s.finish = s.time;
     }
   }
-  const api = { dt, R, axle, com, point, pose, skeleton, links, platform, step, create, retry, reset, clamp };
+  // Career progression only needs a finish. A medal is independent of the star.
+  function medal(s) {
+    let rank = -1;
+    s.track.limits.forEach(([t, f], i) => {
+      if (s.time <= t && s.faults <= f && (i < 2 || !s.track.id || s.tech)) rank = i;
+    });
+    return rank;
+  }
+  const api = {
+    medal,
+    sin,
+    cos,
+    mobile,
+    dt,
+    R,
+    axle,
+    com,
+    point,
+    pose,
+    skeleton,
+    links,
+    platform,
+    step,
+    create,
+    retry,
+    reset,
+    clamp,
+  };
   if (typeof module !== 'undefined') module.exports = api;
   else root.TrialPhysics = api;
 })(globalThis);

@@ -1,0 +1,52 @@
+<!doctype html><html lang=de><meta charset=utf-8><title>Ted · Lichtprobe</title><style>*{margin:0}canvas{display:block}</style>
+<link rel="icon" href="data:,"><script src="../../assets/cast/three.min.js"></script>
+<script type="module">
+import {createTed} from '../ted/model.js';
+const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(35,innerWidth/innerHeight,.01,45);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});document.body.append(r.domElement);
+r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+scene.background=new T.Color(0xbce0ec);
+scene.add(new T.HemisphereLight(0xfff9ed,0xcab2bd,1.75));
+const sun=new T.DirectionalLight(0xffebc8,2.15);sun.position.set(2,3,1);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{top:1,left:-1,bottom:-1,right:1});sun.shadow.normalBias=.004;
+const fill=new T.DirectionalLight(0xffeee3,.65);fill.position.set(-1,1,2);scene.add(sun,fill);
+function block(x,y,z,w,h,d,c) {
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;
+}
+block(0,-.085,0,4,.16,3,0xd4a885);block(0,.04,-.98,4,.27,.1,0xffedce);
+for(let i=-2;i<=2;i++)block(i*.91,1,-1,.057,2,.08,0xffedce);
+block(0,.72,-1,4,.041,.08,0xffedce);
+const blanket=new T.PlaneGeometry(3,2,180,120);blanket.rotateX(-Math.PI/2);
+const a=blanket.attributes.position;
+for(let i=0;i<a.count;i++){
+ const x=a.getX(i),z=a.getZ(i);a.setY(i,.007*Math.sin(x*35+z*6)+.004*Math.sin(x*67+z*13)+.002*Math.sin(z*150));
+}
+blanket.computeVertexNormals();
+const throwMat=new T.MeshStandardMaterial({color:0xe4ba89,roughness:1});
+const cloth=new T.Mesh(blanket,throwMat);cloth.receiveShadow=true;scene.add(cloth);
+const ted=createTed();scene.add(ted.root);
+let theta=.2,h=.42,d=1.46,action='sit',touch,auto=true,drag=null;
+function draw(dt){
+ ted.update(dt,{action,pet:touch,freezeLook:true});cam.position.set(Math.sin(theta)*d,h+.125,Math.cos(theta)*d);cam.lookAt(0,h,.09);r.render(scene,cam);
+}
+window.pose=(a,az=0,height=.42,dist=1.46,time=1,pet=null)=>{
+ auto=false;action=a;theta=az;h=height;d=dist;touch=pet;
+ ted.time=0; for(let i=0;i<30;i++)ted.update(time/30,{action,pet,freezeLook:true});draw(0);
+};
+const rc=new T.Raycaster();function point(e){
+ rc.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
+ const hit=rc.intersectObjects(ted.hits,false)[0];
+ if(hit){const zone=ted.zone(hit);touch={zone,power:1,dir:hit.point.x<0?-1:1};return true}
+}
+let audio;
+onpointerdown=async e=>{if(!point(e))drag=e.clientX;
+ if(!audio){try{const {createAudio}=await import('../core/audio.js');audio=createAudio();audio.unlock()}catch{}}
+};
+onpointermove=e=>{if(drag!=null){theta+=(drag-e.clientX)*.01;drag=e.clientX}else if(e.buttons)point(e)};
+onpointerup=onpointercancel=()=>{touch=null;drag=null};
+let last=0;
+function frame(now){
+ if(auto){const dt=Math.min(.06,(now-last)/1000);draw(dt);last=now;audio?.update({dt,t:now*.001,room:0,catRoom:0,distance:d,pan:0,purr:touch?.power||0,breath:ted.breath,hour:12,weather:'Sonne'})}
+ requestAnimationFrame(frame)
+}frame(0);
+</script></html>

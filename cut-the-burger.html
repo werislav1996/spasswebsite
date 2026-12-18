@@ -799,11 +799,11 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
     },
     {
       id:'der-kuechenumweg',title:'Der Küchenumweg',subtitle:'Einmal Wellness für die Frikadelle.',
-      idea:'Die Blase kann über der Rutsche einparken.',guide:'a air bubble',
-      tip:'Bringe die Blase über das Brett und lass sie dort platzen.',mechanics:['Fangblase','Luftbalg','Brett'],
-      hint:'In der Blase nach oben. Ein Luftstoß schiebt sie über das Brett. Dort lässt du den Burger fallen.',parCuts:1,ropeDrag:.4,
-      portrait:{w:640,h:920,burger:{x:165,y:270},goal:{x:530,y:710,r:39},ropes:[rope('a',165,95)],boards:[board('rutsche',280,480,410,600)],ted:null,blowers:[blower('air',60,170,1,0,280,470,64)],bubbles:[bubble('bubble',165,420,170)],fries:fries([165,345],[285,170],[440,620])},
-      landscape:{w:1000,h:620,burger:{x:245,y:155},goal:{x:790,y:430,r:39},ropes:[rope('a',245,42)],boards:[board('rutsche',470,285,680,370)],ted:null,blowers:[blower('air',125,105,1,0,435,670,64)],bubbles:[bubble('bubble',245,270,105)],fries:fries([245,220],[425,105],[715,375])}
+      idea:'Links in die Blase oder im Schwung zur Rutsche?',guide:'b a air bubble',
+      tip:'Zuerst A für den Schwung oder B für die Blase.',mechanics:['Pendel','Fangblase','Luftbalg','Brett'],
+      hint:'Erst B und dann A lösen. Oben die Blase nach rechts pusten und über dem Brett platzen lassen.',parCuts:2,ropeDrag:.4,
+      portrait:{w:640,h:920,burger:{x:165,y:270},goal:{x:530,y:710,r:39},ropes:[rope('a',165,95),rope('b',320,80)],boards:[board('rutsche',280,480,410,600)],ted:null,blowers:[blower('air',60,170,1,0,280,470,64)],bubbles:[bubble('bubble',165,420,170)],fries:fries([188,314],[378,526],[462,605])},
+      landscape:{w:1000,h:620,burger:{x:245,y:155},goal:{x:790,y:430,r:39},ropes:[rope('a',245,42),rope('b',440,43)],boards:[board('rutsche',470,285,680,370)],ted:null,blowers:[blower('air',125,105,1,0,435,670,64)],bubbles:[bubble('bubble',245,270,105)],fries:fries([272,195],[560,286],[706,350])}
     },
     {
       id:'grosse-luftnummer',title:'Große Luftnummer',subtitle:'Ted wartet. Martin rollt. Du servierst.',
@@ -1343,6 +1343,17 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
       const bubble=this.bubbles.find(v=>v.state==='carrying'),block=this.boards.find(s=>s.kind==='block');
       const live=this.ropes.filter(r=>!r.cut),cut=id=>this.ropes.some(r=>r.id===id&&r.cut);
       const used=id=>this.actions.includes(id);
+      if(this.level.id==='der-kuechenumweg'){
+        if(live.length===2)return stage===1?answer(idea):
+          answer(stage===2?'Welche Schnur bleibt zuerst hängen?':'A zuerst für den Schwung, B zuerst für die Blase.',['a','b']);
+        if(live.length===1){
+          if(cut('b'))return answer('Löse A. Die Blase wartet direkt darunter.',['a']);
+          const cue=this.layout==='portrait'?'Löse B beim ersten Schwung kurz vor dem Brett.':'Löse B, sobald der Burger das Brett berührt.';
+          return answer(stage===1?'Die zweite Schnur ist dein Pendel.':cue,['b']);
+        }
+        if(this.actions[0]==='a'&&!bubble&&!used('air')&&this.bubbles[0].state==='waiting'&&b.x>this.bubbles[0].x+31)
+          return answer('Lass den Burger die Rutsche hinabrollen.');
+      }
       const together=!swing&&this.ropes.length>1;
       if(swing&&cut(swing)&&live.length)return answer('Für den Schwung muss '+swing.toUpperCase()+' hängen bleiben. Versuche es noch einmal.');
       let id=guide.find((id,i)=>{

@@ -6,7 +6,7 @@ Ein seitliches Motorrad-Trial für den Spielekatalog von Nassfutter Studios. Öf
 python -m http.server 8826 --bind 127.0.0.1
 ```
 
-[Spiel lokal starten](http://127.0.0.1:8826/trials-and-errors/index.html) · [Testergebnisse](#prüfung-vom-17-dezember-2026) · [Bildnachweis und Prompts](BILDER.md)
+[Spiel lokal starten](http://127.0.0.1:8826/trials-and-errors/index.html) · [Testergebnisse](#prüfung-vom-18-dezember-2026) · [Bildnachweis und Prompts](BILDER.md)
 
 Der Browser braucht WebGL 2. Three.js, Schriften, Porträts, Grafiken und die Web-Audio-Synthese liegen im Repository. Es gibt keinen Installationsschritt für das Spiel. HTTP vermeidet die lokalen Dateibeschränkungen für WebGL-Texturen.
 
@@ -18,12 +18,33 @@ Starte in der Karriere mit **Ölwechsel**. Die Uhr beginnt mit der ersten Steuer
 | --- | --- | --- | --- |
 | Gas | W oder ↑ | RT | Gas |
 | Bremsen | S oder ↓ | LT | Bremse |
-| Gewicht nach hinten / vorne | A / D oder ← / → | Linker Stick | ↶ / ↷ |
+| Gewicht nach hinten / vorne | A / D oder ← / → | Linker Stick | Körper nach hinten / vorne |
 | Checkpoint | R oder Rücktaste | A | ↺ |
 | Neu starten | Leertaste 0,8 s halten | Über Pause | Über Pause |
 | Pause | Esc | Start | Ⅱ |
 
 Die Karriere schaltet mit jeder Zielankunft die nächste Strecke frei. Unter **Schnelles Spiel** stehen alle 48 Strecken sofort offen. Beim Zeitrennen beginnt jeder Versuch wieder am Start. Der lokale Wettbewerb ist für zwei bis vier Spieler am gleichen Gerät. Die Wertung vergleicht zuerst die Fehler, dann die Zeit. Die sechs Geschicklichkeitsprüfungen dauern maximal 30 Sekunden. Die Rekordfahrt und die beste Medaille werden getrennt geführt.
+
+## Die neue Tour
+
+**Gold und Platin** verlangen ab Strecke 02 eine kontrollierte Landung sowie die angezeigte Zeit und Fehlerzahl. Verlagere das Gewicht in einer Flugphase von mehr als 0,12 s deutlich nach vorne oder hinten. Lande auf den Rädern mit weniger als 13 m/s Aufprallgeschwindigkeit und ausreichend aufrechter Maschine. Die Anzeige bestätigt die Landung. Nach einem Rücksetzen zählt eine neue Landung. Für den nächsten Karriereabschnitt genügt weiterhin die Zielankunft.
+
+**Sterne** sind freiwillig. In der Vorschau, auf der Strecke und während der Fahrt siehst du die gelbe Markierung. Eine Berührung mit dem richtigen Rad, eine kurze Pause oder der geforderte Sprung färbt die Markierung grün. Bei mehreren Markierungen zeigt die Anzeige den Zähler. Nach einem Sturz bleibt der Stand am letzten Checkpoint erhalten. Eine Aufgabe ohne Sturz verlangt einen neuen Lauf ab Start. Der Stern zählt ab der Zielankunft und bleibt auch dann erhalten, wenn eine spätere Bestzeit ohne Stern gelingt.
+
+**Drei Sterne pro Welt** öffnen in der Garage ein Zubehörteil, **sechs** eine Lackierung. Alle sechs Motorräder und die ursprünglichen Farben sind von Anfang an zugänglich. Das Zubehör beeinflusst weder Masse noch Kontakte. Beim nächsten Versuch zeigt die Auswertung einen Abschnitt mit Zeitverlust oder den grössten Gewinn gegenüber der bisherigen Bestfahrt. «Gegen Geist» startet direkt den Vergleich.
+
+| Welt | Fahrtechnik | Extra |
+| --- | --- | --- |
+| Werkstatt | Palettenkanten, nachgebende Bretter, Hebebühnen | Werkstattschlüssel |
+| Schrotthof | Einsinkende Autodächer und pendelnde Lasten | Flammenblech |
+| Baustelle | Rohrmulden, Gerüste und versetzte Aufstiege | Warnleuchte |
+| Alpen | Auf Fels anfahren, vor Eis bremsen und über Hängebrücken rollen | Gipfelfahne |
+| Hafen | Von Pontons auf bewegliche Decks wechseln | Rettungsring |
+| Burgerfabrik | Mit dem Band springen oder unten gegen die Laufrichtung fahren | Lieferbox |
+| Zürich | Ein Tram treffen und über abschüssige Dächer fahren | Neonflügel |
+| Extrempark | Rotoren, weiche Matten und fünf Loopings | Siegerkrone |
+
+Für einen schnellen Vergleich eignen sich **02 Kistenweise**, **20 Schneeketten** und **35 Doppelstöckig**. Die erste fordert Balance an Paletten, die zweite fünf Meter Rollen ohne Gas auf Eis und die dritte eine Landung auf der oberen Linie. Insgesamt 16 Stellen bieten zwei Wege. Das Vorderrad und die Höhe der Maschine an der Kante entscheiden über die Einfahrt. Beide Linien treffen vor dem nächsten Checkpoint oder dem Ziel zusammen.
 
 ## Eigene Strecken
 
@@ -32,40 +53,44 @@ Die Karriere schaltet mit jeder Zielankunft die nächste Strecke frei. Unter **S
 3. **Testen** fährt die Strecke mit dem gewählten Motorrad. Über Pause geht es zum Entwurf zurück. **Speichern** aktualisiert den Eintrag mit demselben Namen. Ein anderer Name erzeugt eine Kopie.
 4. **Schnelles Spiel → Eigene Strecken** öffnet die lokale Liste. Über **JSON ↓** und **JSON ↑** lassen sich Dateien zwischen Browsern austauschen. Der Import prüft Format, Typen, Koordinaten und Grössenlimits. Die Fahrbarkeit eigener Entwürfe muss man ausprobieren.
 
-Die Browserdaten liegen je Ursprung unter `te.1.settings`, `te.1.times`, `te.1.career`, `te.1.skills` und `te.1.custom`. Bei gesperrtem oder vollem Browserspeicher gilt der aktuelle Stand nur im offenen Tab.
+Neue Entwürfe verwenden Version 2. Dazu gehören etwa Autodach, Lastwippe, Magnetlast, Hängebrücke, Gegenband, Tram und Schiff. Alte JSON-Dateien behalten Version 1 und fahren weiter mit ihrer ursprünglichen Physik.
+
+## Spielstände
+
+Das Spiel liest die fünf bisherigen Schlüssel unter `te.1.` und belässt sie unverändert. Es übernimmt Einstellungen, Freischaltungen und eigene Strecken einmalig nach `te.2.settings`, `te.2.career` und `te.2.custom`. Die Werte werden nach dem Schreiben erneut gelesen. Neue Zeiten und Aufgaben liegen unter `te.2.times`, Prüfungsrekorde unter `te.2.skills`. Bei gesperrtem oder vollem Speicher bleibt die aktuelle Sitzung spielbar. Die Speicherung ist an Browser, Protokoll, Host und Port gebunden.
+
+**Bestzeiten → Frühere Tour** zeigt alte Rekorde, Medaillen und Geschicklichkeitswerte. Gespeicherte Eingaben laufen mit den Strecken und der Simulation in [classic/](classic/). In der neuen Tour werden nur Geister mit passender Strecken-ID, Streckenversion und Physikversion geladen.
 
 ## Aufbau
 
-- `tracks.js` enthält die 48 manuell festgelegten Segmentfolgen mit Auf- und Abstiegen, Lücken, Checkpoints, Material, beweglichen Bauteilen und fünf Loopings. Jedes Profilbild zeichnet die tatsächlichen Segmente über den jeweiligen Welthintergrund.
-- `physics.js` integriert Translation und Drehung mit festen Schritten von 1/240 s. Beide Räder haben getrennte Winkelgeschwindigkeiten und Kontaktkräfte. Der Antrieb wirkt am Hinterrad. Schlupf, Reibgrenze, Federweg, Dämpfung und Anschlag bestimmen die Kräfte. Die Vorderachse folgt der Gabel, die Hinterachse dem Schwingenradius. Das Fahrermodell verschiebt den gemeinsamen Schwerpunkt und verändert das Trägheitsmoment. Die Luftsteuerung liefert Drehmoment ohne Zielwinkel. Ein Looping wechselt an der Kreuzung die aktive Schiene erst nach Durchfahren der oberen und absteigenden Abschnitte.
+- [courses.js](courses.js) enthält die 48 manuell festgelegten Segmentfolgen mit Auf- und Abstiegen, Lücken, Checkpoints, Material, beweglichen Bauteilen und fünf Loopings. `tracks.js` erzeugt daraus Kollisionsabschnitte, Verzweigungen, Höhenprofile und eine lokale Absturzgrenze. Jedes Profilbild zeichnet die tatsächlichen Segmente über den jeweiligen Welthintergrund.
+- `physics.js` integriert Translation und Drehung mit festen Schritten von 1/240 s. Beide Räder haben getrennte Winkelgeschwindigkeiten und Kontaktkräfte. Der Antrieb wirkt am Hinterrad. Schlupf, Reibgrenze, Federweg, Dämpfung und Anschlag bestimmen die Kräfte. Die Vorderachse folgt der Gabel, die Hinterachse dem Schwingenradius. Das Fahrermodell verschiebt den gemeinsamen Schwerpunkt und verändert das Trägheitsmoment. Die Luftsteuerung liefert Drehmoment ohne Zielwinkel. `platform` liefert Position und Geschwindigkeit für Physik und Bild. Beim Rücksetzen beginnen die Bewegungen neu und die Rennzeit läuft weiter. Die trigonometrischen Funktionen der neuen Simulation verwenden in Browser und Node dieselbe Rechenfolge, damit lange Fahrten an Kontaktkanten reproduzierbar bleiben. Ein Looping wechselt an der Kreuzung die aktive Schiene erst nach Durchfahren der oberen und absteigenden Abschnitte.
 - Die Federung ist ein reduziertes Modell mit geometrisch geführten Achsen. Es simuliert keine frei beweglichen Radmassen oder Reifenverformung. Das Fahrergewicht ist für alle vier Figuren gleich. Beim Sturz übernimmt eine Gelenkkette mit elf Punkten. R unterbricht sie sofort. Ein bereits gezählter Sturz wird beim Zurücksetzen nicht doppelt gewertet.
 - `render.js` baut Motorrad, Fahrer, Fahrbahnen, Garage und bewegliche Requisiten mit der lokalen Three.js-Version aus `assets/cast/`. Die 3D-Modelle stehen vor zweidimensionalen Hintergrundbildern. Die Gesichter verwenden die Fotos aus `assets/cast/`. `sound.js` erzeugt Motor, Fahrtwind, Reifen, Kontakte und Jubel. Die 52 Sturzkommentare erscheinen als Text.
 - `game.js` verwaltet Eingaben, Ansichten, Stoppuhr, Wertung und lokale Speicherung. Geist und Wiederholung simulieren die aufgezeichneten Eingaben erneut. `editor.js` übersetzt eigene Entwürfe in dieselbe Streckenstruktur.
 
-## Prüfung vom 17. Dezember 2026
+## Prüfung vom 18. Dezember 2026
 
-Ausgangspunkt war `origin/main` bei `7612d90`. Aus dem Stammverzeichnis lassen sich die Prüfungen wie folgt wiederholen.
+Aus dem Stammverzeichnis von `spasswebsite` mit Node.js, Python, Playwright und lokalem Chrome ausführbar.
 
 ```powershell
+node tests/trials-classic.cjs
 node tests/trials-physics.cjs
 python tests/trials-browser.py
 python tests/catalog-browser.py
 ```
 
-Die Browserprüfungen verwenden Python, Playwright und den installierten Chrome. Für die erneute Suche nach Eingaben dient `node tests/trials-solve.cjs`. Das Programm ersetzt `tests/trials-routes.json` erst, wenn es alle 53 Läufe gefunden hat. Jeder Block enthält Schrittzahl, Gas, Bremse und Neigung. Der Suchlauf verzweigt an erreichten Simulationszuständen. Die unabhängige Prüfung beginnt für jede Fahrt am regulären Start mit Geschwindigkeit null und ruft ausschliesslich `step` mit den Eingaben auf. Sie kontrolliert auch, dass in jedem Schritt die Positionsänderung der integrierten Geschwindigkeit entspricht. Es gibt dabei keine Checkpoint-Rücksetzungen oder gesetzten Erfolgssignale.
+- **Version 2** · 288 fehlerfreie Fahrten ab Start, je eine pro Maschine und Strecke. Die 48 Starter-Fahrten erreichen Platin. Hinzu kommen 48 nachgewiesene Zusatzaufgaben, 126 Neustarts ab Kontrollpunkt und alle 16 unteren Wege bis zur nächsten gemeinsamen Markierung mit der Starter 125. Die Tests fahren die gespeicherten Eingaben erneut. Nur die gesonderten Wiedereinstiegstests starten an einem Kontrollpunkt.
+- **Reaktionszeit in der Simulation** · Gasaufbau von 167 auf 92 ms, vollständiger Gewichtswechsel von 438 auf 279 ms. Die Starter 125 erreicht auf ebener Fläche mit neutraler Haltung 10 m/s nach 1,758 s und die 10-m-Marke nach 1,813 s. Die Garagenwerte vergleichen alle Maschinen bei Vollgas mit Gewicht vorne. Die Zeiten messen die Simulation bei 240 Hz.
+- **Strecken** · 45 Höhenprofile überspannen über vier Meter, ohne Loopings und beweglichen Hub. Die mittlere der sortierten Starter-Zeiten liegt bei 17,83 s. 25 Strecken sind mit durchgehendem Vollgas und neutraler Haltung fahrbar. Nur «Ölwechsel» erreicht so Platin. Der Test vergleicht auch halbes und dreiviertel Gas mit allen sechs Maschinen.
+- **Browser** · Abgleich der Zielschritte in Chrome, Karriere und Bestzeiten, alte Wiederholung, Geist, Zwei-Spieler-Duell, Start der sechs Prüfungen und aller Welten, Editor mit JSON-Rundlauf, Migration, Prämien, gesperrter Speicher, Touch und Gamepad über simulierte Eingaben. Der separate Katalogtest deckt Suche, Navigation und zwölf Layouts ab.
+- **Grenzen** · Die automatisierten Fahrten belegen die Fahrbarkeit. Die Erkennung der Personen durch Bekannte, die persönliche Einschätzung der Schwierigkeit sowie Bildrate und Bedienung auf realen Mobilgeräten und mit einem physischen Controller sind offen.
 
-| Prüfung | Beobachtung |
-| --- | --- |
-| Fahrbarkeit | 48 von 48 Strecken mit Starter 125, einschliesslich 116 Checkpoint-Durchfahrten und fünf Loopings. Alle 53 Testläufe erreichten das Ziel ohne Fehler innerhalb der Platinzeit. |
-| Motorradvergleich | Alle sechs Motorräder durchfuhren Ölwechsel. Die längeren Strecken wurden mit der Starter 125 verifiziert. |
-| Fahrdynamik | Lastwechsel beim Gasgeben und Bremsen, Schwerpunkt, Wheelie, Federung, kontrollierter Vorwärts- und Rückwärtssalto sowie Sturz und sofortiger Wiedereinstieg geprüft. 312 Landungen nach mehr als 0,1 s Flugzeit über alle 53 Läufe. |
-| Hohe Geschwindigkeit | Ted Turbo erreichte im separaten 12-s-Flachtest 23,97 m/s oder rund 86 km/h. Die Position blieb über alle 2880 Schritte stabil. |
-| Chrome | Alle 53 Sequenzen zusätzlich in der Browser-Engine geprüft. Menü, Fahrer, Garage, Pause, Neustart, Karrierefreischaltung, Medaille, Zieldurchfahrt, Wiederholung und Geist getestet. Lokales Duell bis zum Ergebnis gefahren. Alle Welten und sechs Prüfungen gestartet. |
-| Editor | Platzierung, Rückgängig/Wiederholen, Hub, lokales Speichern, JSON-Rundlauf und Probefahrt bis zum Ziel geprüft. |
-| Eingabegeräte | Gleichzeitiges Gasgeben und Zurücklehnen über zwei emulierte Touchkontakte in Chrome, anschliessend Rücksetzen. Gamepad-Eingaben über die simulierte Browser-Schnittstelle geprüft. Keine Messung an physischer Mobil- oder Controller-Hardware. |
-| Katalog | Verlinkung, Suche, Navigation, Speicher und zwölf Kombinationen aus Fenstergrösse und Farbschema geprüft. |
+Der Suchlauf `node tests/trials-solve.cjs AUSGABEVERZEICHNIS bonus 2,20,35 0 deep` schreibt in ein bestehendes Ausgabeverzeichnis. Die Modi heissen `race`, `bonus`, `platin` und `lower`. Strecken sind ab 1, Motorräder ab 0 nummeriert. Das Programm probiert Folgen aus Schritten, Gas, Bremse und Neigung aus. Neue Lösungen werden separat gespeichert.
 
-Die Zeiten in der Tabelle sind auf drei Dezimalstellen gerundet. Das Spiel zeigt die verstrichenen ganzen Millisekunden an. Verbindlich ist die Schrittzahl. Die Tests belegen mögliche Fahrten. Sie enthalten keine Bewertung des Schwierigkeitsgrads durch menschliche Testfahrer.
+## Archiv der Tour vom 17. Dezember 2026
+
+Die folgende Tabelle gehört zur ursprünglichen Tour. Die 53 alten Aufzeichnungen und ihre Zielschritte sind mit `tests/trials-classic.cjs` prüfbar. Das Spiel zeigt ganze Millisekunden an. Die Tabelle rundet auf drei Dezimalstellen.
 
 | Nr. | Strecke | Motorrad | CP | Schritte | Zeit in s | Platin in s |
 | --- | --- | --- | ---: | ---: | ---: | ---: |

@@ -21,6 +21,34 @@ const Showdown = (() => {
     ['Grillmeister', 1, 'GUT DURCH!'],
     ['Passkönigin', 2, 'VOLLGAS!'],
   ];
+  // Stage numbers 0..3 are also the old campaign save format. Each step
+  // stands alone, so a resumed shot never depends on an unsaved combo.
+  const goals = {
+    bump: ['BUMPER', 0], leftBump: ['BUMPER LINKS', 0, 0], rightBump: ['BUMPER RECHTS', 0, 1],
+    plate: ['FALLZIEL', 1], leftPlate: ['FALLZIEL LINKS', 1, 0], rightPlate: ['FALLZIEL RECHTS', 1, 1],
+    sling: ['SCHLEUDER', 2], leftSling: ['SCHLEUDER LINKS', 2, 0], rightSling: ['SCHLEUDER RECHTS', 2, 1],
+    ramp: ['RAMPE', 3], leftRamp: ['RAMPE LINKS', 3, 0], rightRamp: ['RAMPE RECHTS', 3, 1],
+    boss: ['TRIFF DEN BOSS!', 4], rotor: ['ROTOR', 5], gate: ['TOR OBEN', 6],
+    launch: ['SCHLEUDER / RAMPE', 7],
+  };
+  const orders = [
+    ['bump', 'bump', 'launch'],
+    ['leftSling', 'bump', 'rightSling'],
+    ['rotor', 'gate', 'rotor'],
+    ['leftPlate', 'rightPlate', 'ramp'],
+    ['gate', 'bump', 'plate'],
+    ['bump', 'rotor', 'ramp'],
+    ['rightBump', 'leftBump', 'rotor'],
+    ['leftRamp', 'sling', 'rightRamp'],
+  ];
+  function currentGoal() {
+    return goals[orders[index][p.boss.stage] || 'boss'];
+  }
+  function matches(kind, side) {
+    const [, required, bank] = currentGoal();
+    return (required === kind || (required === 7 && (kind === 2 || kind === 3))) &&
+      (bank === undefined || side === bank);
+  }
   const matrixFont = 'pixel, monospace';
   const ledColor = '#ffc361',
     teal = '#5effda',
@@ -226,10 +254,10 @@ const Showdown = (() => {
     if (p.tasks.every((n, i) => n >= t.targets[i]) && !p.won && !p.boss)
       beginBoss(mode === 1 ? data.bossStage[index] : 0);
   }
-  function advance(kind) {
+  function advance(kind, side) {
     const boss = p.boss;
     if (!boss || tilted > 0 || gameTime - lastBreak < 0.1) return;
-    if (boss.stage < 2 ? kind !== 0 : boss.stage === 2 ? kind !== 2 && kind !== 3 : kind !== 4) return;
+    if (!matches(kind, side)) return;
     boss.stage++;
     lastBreak = gameTime;
     boss.flash = gameTime + 0.28;
@@ -250,11 +278,24 @@ const Showdown = (() => {
     }
   }
   function goal() {
-    return p.boss.stage < 2
-      ? 'BUMPER · ' + p.boss.stage + '/2'
-      : p.boss.stage === 2
-        ? 'SCHLEUDER ODER RAMPE'
-        : 'TRIFF DEN BOSS!';
+    return currentGoal()[0];
+  }
+  function markGoals() {
+    const radius = reduceMotion.matches ? 4 : 4 + Math.sin(time * 6);
+    function mark(kind, side, x, y) {
+      if (!matches(kind, side)) return;
+      circle(x, y, radius + 3, '#0c0826', teal, 2);
+      circle(x, y, radius, ledColor);
+    }
+    for (const b of bumpers) if (!(b.restoreAt > gameTime))
+      mark(0, b.x === 250 ? null : Number(b.x > 250), b.x, b.y - b.r);
+    for (const w of walls) {
+      if (w.kind === 'target' && !w.down) mark(1, w.side, w.x + (w.side ? -12 : 12), w.y + 16);
+      if (w.kind === 'sling' && w.y === 578) mark(2, w.side, w.x, w.y);
+    }
+    for (const r of ramps) mark(3, r.side, r.x, r.y);
+    mark(5, null, ...kits[index].spinner);
+    for (const g of gates) mark(6, null, g.x, g.y);
   }
   function target() {
     return [
@@ -296,7 +337,7 @@ const Showdown = (() => {
   function hud() {
     if (!p.boss) return;
     $('hint').textContent = bosses[index][0] + ' · ' + goal();
-    $('timer').textContent = 'BOSS ' + (p.boss.stage < 2 ? 1 : p.boss.stage) + ' / 3';
+    $('timer').textContent = 'BOSS ' + (p.boss.stage + 1) + ' / 4';
   }
   function guard() {
     const host = bosses[index][1],
@@ -338,7 +379,8 @@ const Showdown = (() => {
     for (let i = 0; i < 4; i++)
       box(167 + i * 42, 549, 38, 9, 2, i >= p.boss.stage ? t.a : '#341b32', '#070a12', 2);
     box(111, 510, 278, 34, 7, '#0c0826', t.a, 2);
-    label(goal(), 250, 528, 24, t.b);
+    label(goal(), 250, 528, Math.min(24, 375 / goal().length), t.b);
+    if (p.boss.stage < 3) markGoals();
     if (p.boss.stage === 3) {
       for (let k = 0; k < 4; k++) {
         const a = (k * Math.PI) / 2 + time * 3;

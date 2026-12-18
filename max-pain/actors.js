@@ -154,7 +154,8 @@
     box(chest, 0, 0.01, 0, 0.46, 0.085, 0.345, boots);
     box(chest, 0, 0.01, -0.176, 0.11, 0.06, 0.025, steel);
     oval(hips, 0, 0, 0, 0.415, 0.25, 0.32, denim);
-    const tails = [];
+    const tails = [],
+      indicators = [];
     if (martin) {
       for (const s of [-1, 1]) {
         const tail = group(chest);
@@ -162,7 +163,7 @@
         tails.push(tail);
         bar(tail, 0, -0.274, 0.025, 0.345, 0.644, 0.391, coat, 0.784);
         box(tail, 0, -0.275, 0.177, 0.258, 0.58, 0.051, coat);
-        box(tail, 0, -0.578, 0.182, 0.274, 0.023, 0.055, 0x2b3544);
+        box(tail, 0, -0.578, 0.182, 0.274, 0.023, 0.055, 0x52657b);
         const flap = box(chest, 0.112 * s, 0.43, -0.176, 0.11, 0.37, 0.045, 0x313844);
         flap.rotation.z = -0.36 * s;
         const collar = box(chest, 0.18 * s, 0.62, 0.03, 0.11, 0.167, 0.315, 0x222d3b);
@@ -170,14 +171,15 @@
         box(chest, 0.196 * s, 0.19, -0.1, 0.123, 0.035, 0.14, boots);
         box(chest, 0.14 * s, 0.48, 0.139, 0.26, 0.026, 0.08, 0x38404a);
       }
-      box(chest, 0, 0.318, 0.168, 0.014, 0.56, 0.012, 0x353e4d);
+      box(chest, 0, 0.318, 0.168, 0.014, 0.56, 0.012, 0x4d6075);
       box(chest, 0, 0.25, -0.17, 0.117, 0.4, 0.027, 0x101316);
       const slip = box(chest, 0.231, 0.24, -0.153, 0.08, 0.119, 0.016, 0xe6d8b3);
       slip.rotation.z = -0.23;
       for (let i = 0; i < 3; i++) box(chest, -0.07, 0.13 + i * 0.103, -0.177, 0.029, 0.029, 0.03, steel);
     } else {
       box(chest, 0, 0.34, -0.153, bodyWidth * 0.84, 0.362, 0.099, bot ? steel : 0x242c38);
-      box(chest, 0, 0.43, -0.21, 0.22, 0.055, 0.023, kind === 'M' ? 0x73ffaf : 0xeb4638, true);
+      const badge = box(chest, 0, 0.43, -0.21, 0.22, 0.055, 0.023, kind === 'M' ? 0x73ffaf : 0xeb4638, true);
+      if (bot) indicators.push(badge);
       for (let i = -1; i <= 1; i++) box(chest, 0.13 * i, 0.208, -0.215, 0.109, 0.155, 0.056, coat);
     }
     bar(chest, 0, 0.63, 0, 0.172, 0.19, 0.178, skin);
@@ -208,7 +210,18 @@
     } else {
       oval(head, 0, 0, 0, 0.36, 0.431, 0.383, boots);
       bar(head, 0, 0.105, 0, 0.396, 0.207, 0.416, coat, 0.91);
-      box(head, 0, 0.012, -0.157, 0.305, bot ? 0.105 : 0.067, 0.081, bot ? 0xf64422 : 0xac6245, true);
+      const visor = box(
+        head,
+        0,
+        0.012,
+        -0.157,
+        0.305,
+        bot ? 0.105 : 0.067,
+        0.081,
+        bot ? 0xf64422 : 0xac6245,
+        true,
+      );
+      if (bot) indicators.push(visor);
       box(head, 0, -0.104, -0.153, 0.181, 0.086, 0.097, steel);
     }
     const legs = [],
@@ -218,6 +231,7 @@
         calf = bar(root, 0, 0, 0, 0.16, 1, 0.188, denim, 1.17);
       const foot = group(root);
       box(foot, 0, -0.048, -0.042, 0.197, 0.144, 0.344, boots);
+      if (martin) box(foot, 0, -0.086, 0.132, 0.194, 0.027, 0.016, 0x57657b);
       box(foot, 0, -0.12, -0.05, 0.209, 0.046, 0.371, 0x292724);
       oval(foot, 0, 0.023, 0, 0.185, 0.234, 0.207, boots);
       legs.push({ s, thigh, calf, foot, knee: oval(root, 0, 0, 0, 0.192, 0.194, 0.201, denim) });
@@ -226,7 +240,7 @@
       const hand = group(root),
         weapon = group(hand);
       oval(hand, 0, 0, 0, 0.13, 0.15, 0.164, martin ? skin : boots);
-      const receiver = box(weapon, 0, 0.102, -0.093, 0.091, 0.112, 0.31, 0x343c4b);
+      const receiver = box(weapon, 0, 0.102, -0.093, 0.091, 0.112, 0.31, 0x526177);
       const handle = box(weapon, 0, 0.047, -0.006, 0.084, 0.181, 0.081, boots);
       handle.rotation.x = 0.19;
       const muzzle = box(weapon, 0, 0.108, 0, 0.061, 0.064, 0.17, steel);
@@ -250,6 +264,11 @@
         elbow: oval(root, 0, 0, 0, 0.172, 0.167, 0.172, coat),
       });
     }
+    // Rotate the tucked skeleton about the shoulder in the launch frame.
+    // All limbs and the weapon share this pivot. Keep the world origin at the feet.
+    const pivot = group(root),
+      skeleton = group(pivot);
+    for (const part of [...root.children]) if (part !== pivot) skeleton.add(part);
     const up = new V(0, 1, 0);
     function limb(m, a, b) {
       const v = b.clone().sub(a);
@@ -258,26 +277,38 @@
       m.quaternion.setFromUnitVectors(up, v.normalize());
     }
     function pose(p) {
+      for (const light of indicators) light.visible = !p.offline;
       const state = p.pose,
         t = p.poseTime || 0,
         stride = p.stride || 0,
         walking = (p.moving || 0) * (state && state !== 'walk' ? 0 : 1);
       const dive = Pain.diveBlend(p);
-      const landing = state === 'fly' ? Pain.ease((t - 0.46) / 0.244) : 1;
+      const landing = state === 'fly' ? Pain.ease((t - 0.46) / (Pain.motion.flight - 0.46)) : 1;
       const hit = p.hurt || 0;
-      const roll = state === 'roll' ? Math.sin((pi * t) / 0.51) : 0,
+      const roll = Pain.rollBlend(p),
+        turn = state === 'roll' ? Pain.ease(t / Pain.motion.roll) : 0,
+        jump = state === 'jump' ? Math.max(0, 1 - Math.abs(p.vy) / Pain.motion.jump) : 0,
+        compress = (p.land || 0) / 0.18,
+        impact = (p.brace || 0) / 0.19,
         angle = (p.diveYaw || 0) - p.yaw;
       const sx = Math.sin(angle),
         sz = -Math.cos(angle),
         duck = p.duck ? 1 : 0,
         bob = Math.sin(stride * 2) * walking * 0.032;
-      const height = mix(0.923 + bob - 0.31 * duck - 0.44 * roll, mix(0.68, 0.245, landing), dive);
+      const height = mix(
+        0.923 + bob - 0.31 * duck - 0.42 * roll - 0.16 * compress - 0.08 * jump,
+        mix(0.68, 0.245, landing),
+        dive,
+      );
       const hip = new V(
         -sx * 0.15 * dive,
         height - (p.reaction === 'leg' ? hit * 1.06 : 0),
         -sz * 0.15 * dive,
       );
-      root.rotation.y = -p.yaw;
+      root.rotation.y = -(state === 'roll' ? p.diveYaw : p.yaw);
+      pivot.rotation.set(-2 * pi * turn, 0, -0.28 * roll, 'ZXY');
+      pivot.position.set(0, 0.55, -0.17);
+      skeleton.position.set(0, -0.55, 0.17);
       root.rotation.x = p.dead ? Math.min(1, p.dead * 3) * -1.53 : 0;
       root.rotation.z = p.dead ? 0 : (p.lean || 0) * hit * (p.reaction === 'body' ? 1.4 : 0.48);
       root.scale.setScalar(bot ? 0.82 : heavy ? 1.12 : 1);
@@ -290,28 +321,44 @@
           (p.sprint || 0) * 0.16 +
           sz * dive * 1.24 +
           (p.hurt || 0) * 0.74 +
-          (roll ? (-2 * pi * t) / 0.51 : 0),
-        -0.12 + Math.sin(stride) * walking * 0.08,
+          -0.76 * roll -
+          0.21 * compress -
+          0.19 * jump +
+          0.22 * impact,
+        -0.12 +
+          Math.sin(stride) * walking * 0.08 +
+          0.36 * roll +
+          (p.landing === 2 ? 0.27 : (p.landing || 0) * 0.65) * dive * landing,
         -sx * dive * 1.21 + hit * (p.lean || 0) * 0.63,
         'ZXY',
       );
-      const neck = new V(0, 0.786, -0.022).applyQuaternion(chest.quaternion).add(hip);
+      const neck = new V(0.105 * roll, 0.786 - 0.116 * roll, -0.022 - 0.124 * roll)
+        .applyQuaternion(chest.quaternion)
+        .add(hip);
+      neck.y = Math.max(0.24, neck.y);
       head.position.copy(neck);
       head.rotation.set(
-        (p.reaction === 'head' ? hit * 1.9 : 0) + (p.pitch || 0) * 0.68 + sz * dive * 0.24,
+        (p.reaction === 'head' ? hit * 1.9 : 0) +
+          (p.pitch || 0) * (1 - roll) * 0.68 +
+          sz * dive * 0.24 -
+          1.52 * roll,
         0,
         -sx * dive * 0.44,
       );
-      for (const [i, tail] of tails.entries())
+      for (const [i, tail] of tails.entries()) {
+        tail.scale.y = 1 - 0.65 * roll;
         tail.rotation.set(
           -0.077 -
             (p.sprint || 0) * 0.47 +
             0.17 * walking * Math.sin(stride + i * pi) +
             sz * dive * 0.42 +
-            Math.sin(t * 15 + i) * dive * 0.16,
+            Math.sin(t * 15 + i) * dive * 0.16 -
+            0.42 * jump -
+            0.62 * roll,
           0,
           (i ? 1 : -1) * (0.06 + 0.135 * walking) + sx * dive * 0.4,
         );
+      }
       const forward = martin ? ((p.vx || 0) * Math.sin(p.yaw) - (p.vz || 0) * Math.cos(p.yaw)) / 4.3 : 1;
       const side = martin ? ((p.vx || 0) * Math.cos(p.yaw) + (p.vz || 0) * Math.sin(p.yaw)) / 4.3 : 0;
       for (const { s, thigh, calf, foot, knee } of legs) {
@@ -320,32 +367,40 @@
         const start = hip.clone().add(new V(s * 0.111, 0, 0));
         const end = new V(
           s * 0.14 + 0.22 * step * side,
-          0.148 + lift * 0.2 + 0.11 * roll,
-          -0.285 * step * forward + 0.13 * duck,
+          0.148 + lift * 0.2 + 0.11 * roll + jump * (0.27 + s * 0.1),
+          -0.285 * step * forward + 0.13 * duck + 0.22 * roll + jump * (0.1 + s * 0.19),
         );
         end.lerp(
           new V(-sx * 0.95 + s * 0.169, mix(0.49 + s * 0.104, 0.15, landing), -sz * 0.95 + 0.12 * s),
           dive,
         );
         const bend = start.clone().lerp(end, 0.5);
-        bend.z -= 0.067 + 0.2 * lift + 0.26 * duck + 0.24 * roll;
+        bend.z -= 0.067 + 0.2 * lift + 0.26 * duck + 0.41 * roll + 0.25 * jump + 0.21 * compress;
         bend.y += 0.04 * walking + 0.117 * dive;
         knee.position.copy(bend);
         limb(thigh, start, bend);
         limb(calf, bend, end);
         foot.position.copy(end);
-        foot.rotation.x = lift * 0.39 + dive * sz;
+        foot.rotation.x = lift * 0.39 + dive * sz + jump * 0.41;
+        foot.rotation.z = dive * (0.26 * sx + 0.15 * s);
       }
       const w = guns[p.gun ?? (bot ? 5 : 7)],
         load = p.reload ? Math.sin((pi * p.reload) / w.load) : 0;
       const swing = (p.swing || 0) / w.gap;
-      const aim = (p.pitch || 0) + (w.dual ? 0 : 0.62 * (p.kick || 0)) - 1.1 * load - (p.swap || 0) * 2.9;
+      const ready = p.aiming ? Pain.ease(p.aiming / 0.26) : 0;
+      const aim =
+        (!martin && rolesFor(kind) && !p.kick ? -0.39 * (1 - ready) : 0) +
+        (p.pitch || 0) +
+        (w.dual ? 0 : 0.62 * (p.kick || 0)) -
+        1.1 * load -
+        (p.swap || 0) * 2.9;
       const arc = Math.sin(pi * swing);
       const direction = new V(0, Math.sin(aim), -Math.cos(aim)),
         shoulder = new V(0, 0.49, 0).applyQuaternion(chest.quaternion).add(hip);
       const grip = shoulder.clone().addScaledVector(direction, w.length > 0.52 ? 0.402 : 0.608);
       grip.x += w.dual ? 0.29 : 0.128;
-      grip.y += 0.044;
+      grip.y += 0.044 + dive * 0.045;
+      grip.addScaledVector(direction, 0.08 * dive - 0.23 * impact);
       for (const a of arms) {
         const s = a.s,
           start = new V(s * (bodyWidth * 0.51), 0.504, 0).applyQuaternion(chest.quaternion).add(hip);
@@ -373,6 +428,8 @@
           }
           end.y -= load * 0.2;
         }
+        if (roll) end.lerp(new V(0.08 + s * 0.06, 0.56, -0.35), roll);
+        if (dive) end.y = Math.max(0.16, end.y);
         if (!martin && !rolesFor(kind)) end.copy(start).add(new V(s * 0.067, -0.59, -0.097));
         const elbow = start.clone().lerp(end, 0.5);
         elbow.y -= Math.sqrt(Math.max(0.003, 0.1225 - start.distanceToSquared(end) * 0.25)) * 0.8;
@@ -386,6 +443,10 @@
           w.melee ? p.hand * (swing - 0.5) * arc * 3 : 0,
           w.dual ? -s * load * 0.72 : 0,
         );
+        if (roll) {
+          a.hand.rotation.x *= 1 - roll;
+          a.hand.rotation.y += s * 1.48 * roll;
+        }
         a.detail?.(w, p, s, load);
         a.handle.visible = a.receiver.visible = !w.melee && !w.thrown;
         a.muzzle.visible = a.receiver.visible && ![4, 11, 23, 25].includes(w.id);
@@ -404,8 +465,29 @@
         a.flash.scale.set(0.156 * flare, 0.14 * flare, 0.45 * flare);
         a.flash.visible = (martin ? p.flash > 0 : p.kick > 0.065) && (!w.dual || p.hand === s);
       }
+      if (state === 'roll') {
+        // Lowest contact switches from boots to shoulder, back, then boots.
+        let bottom = Infinity;
+        for (const [pos, radius] of [
+          [neck, 0.244],
+          [hip, 0.18],
+          ...legs.flatMap((l) => [
+            [l.knee.position, 0.12],
+            [l.foot.position, 0.149 + 0.075 * roll],
+          ]),
+          ...arms.flatMap((a) => [
+            [a.elbow.position, 0.11],
+            [a.hand.position, 0.16],
+            [new V(0, 0.108, -w.length).applyQuaternion(a.hand.quaternion).add(a.hand.position), 0.09],
+          ]),
+        ]) {
+          const contact = pos.clone().add(skeleton.position).applyQuaternion(pivot.quaternion);
+          bottom = Math.min(bottom, contact.y - radius);
+        }
+        pivot.position.y = 0.006 - bottom;
+      }
     }
-    return { root, pose };
+    return { root, pose, head, arms };
   }
   function rolesFor(k) {
     return !!Pain.roles[k];

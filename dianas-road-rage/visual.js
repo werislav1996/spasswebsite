@@ -354,12 +354,13 @@ function environment(i, z, turn) {
   }
 }
 function project(d, x = 0) {
-  const k = 10 / Math.max(0.1, d + 10),
-    curve = (roadBend * d * d * 0.0035) / (1 + d / 95);
+  const k=10/Math.max(.1,d+10);
+  const at=arcadeFrame?.(d,x);
+  const curve=at ? at.x/3.68 : (roadBend*d*d*.0035)/(1+d/95);
   const ground = W < H && W <= 740 && g?.mode !== 'duel' ? Math.min(H * 0.83, H - 186) : H * 0.83;
-  return [W / 2 + laneWidth * k * (x - camera + curve), horizon + (ground - horizon) * k, laneWidth * k];
+  return [W / 2 + laneWidth * k * (x - camera + curve), horizon + (ground - horizon) * k - (at?.y||0)*laneWidth*k/3.68, laneWidth * k];
 }
-let camera = 0,
+let arcadeFrame, camera = 0,
   roadBend = 0;
 function mat(a, b, x0, x1, col) {
   poly(
@@ -374,6 +375,12 @@ function mat(a, b, x0, x1, col) {
     b[1] - 0.5,
   );
 }
+// Hide the neighbouring carriageway behind the mountain. Both mouths
+// remain visible where the roads divide and join again.
+function visibleRoad(x,z) {
+  if (!g || !raceRoad.forkAt(g,z) || !raceRoad.forkAt(g,g.z)) return true;
+  return raceRoad.side(x)===raceRoad.side(g.x) || !raceRoad.tube(g,z,1);
+}
 function road(i, z) {
   let n = Math.floor(z / 4),
     b = project((n + 71) * 4 - z);
@@ -381,6 +388,39 @@ function road(i, z) {
   const tramLine = [0, 6].includes(landscapeAt(i, z)) && !tunnel();
   for (let j = n + 70; j >= n - 2; j--) {
     const a = project(j * 4 - z);
+    if(g && raceRoad.forkAt(g,j*4)) {
+      for(const side of [-1,1]) {
+        const d=j*4-z, p=project(d,side), q=project(d+4,side);
+        if (!visibleRoad(side,j*4)) continue;
+        const bore=raceRoad.tube(g,j*4,side);
+        const stripe=side<0?'#ffda50':'#48f2ff';
+        if (!bore) {
+          mat(p,q,side,1.98*side,side<0?'#798bad':'#353755');
+          mat(p,q,1.1*side,1.16*side,j%3?'#bce2fa':'#657192');
+        }
+        mat(p,q,-1,1,bore?'#201c39':j%2?'#403650':'#463c55');
+        if(j%3===0)mat(p,q,-.025,.025,'#fffbea');
+        // Project the roof above the vanishing point at every aspect ratio.
+        const roof=v=>[v[0],horizon-(v[1]-horizon)*.82,v[2]];
+        if (bore) {
+          mat(roof(q),roof(p),-1,1,j%2?'#2a2240':'#302747');
+          if(j%3===0)mat(roof(q),roof(p),-.14,.14,'#fff3ce');
+        }
+        for (const edge of [-1,1]) {
+          mat(p,q,.91*edge,edge,j%2?stripe:'#fff1e4');
+          const px=p[0]+edge*p[2],qx=q[0]+edge*q[2];
+          if (bore) {
+            poly(j%2?'#372950':'#42365f',px,p[1]+1,qx,q[1]+1,qx,roof(q)[1]-1,px,roof(p)[1]-1);
+            line('#50efff',Math.max(1,p[2]*.025),px,p[1]-.72*p[2],qx,q[1]-.72*q[2]);
+          } else {
+            poly('#575369',px,p[1],qx,q[1],qx,q[1]-.14*q[2],px,p[1]-.14*p[2]);
+            line('#e2efff',Math.max(1,p[2]*.025),px,p[1]-.14*p[2],qx,q[1]-.14*q[2]);
+          }
+        }
+      }
+      b=a;
+      continue;
+    }
     mat(a, b, -2.95, 2.95, j % 2 ? '#282138' : '#30253e');
     if (tramLine) {
       for (const offset of [2.31, 2.69]) mat(a, b, offset, offset + 0.022, '#a298ba');
@@ -1196,6 +1236,8 @@ function arcadeWeather() {
 function drawArcade(opponent) {
   const i = g?.i || 0,
     z = g ? g.z : clock * 13;
+  arcadeFrame = g ? (raceRoad.modern(g) ? raceRoad.frame(g) : null) :
+    raceRoad.frame({i,z,x:0,roadVersion:2,mode:'endless'});
   roadBend = bend(z, i);
   camera = g ? g.x * 0.76 : -0.62;
   c.save();
@@ -1216,8 +1258,9 @@ function drawArcade(opponent) {
     c.translate(-W * 0.5, -H * 0.5);
   }
   environment(i, z, roadBend);
+  if (tunnel() && raceRoad.forkAt(g,z)) rect(0,0,W,H,'#29223e');
   road(i, z);
-  if (tunnel()) {
+  if (tunnel() && !raceRoad.forkAt(g,z)) {
     rect(0, 0, W, horizon, '#19152a');
     for (let j = 0; j < 9; j++) {
       const [x, y, u] = project((9 - j) * 10 - (z % 10));
@@ -1229,18 +1272,33 @@ function drawArcade(opponent) {
       }
     }
   }
+  if (g?.i===2 && raceRoad.modern(g)) {
+    for(const m of [raceRoad.fork-20,raceRoad.fork-90]) {
+      const d=m-raceRoad.local(g,z);
+      if(d<0||d>140)continue;
+      const [x,y,u]=project(d);
+      c.save();
+      c.translate(x,y); c.scale(u,u);
+      for(const side of [-1,1]) {
+        rect(side*2.08-.025,-1.72,.05,1.72,'#bbb8ce');
+        rect(side-1,-1.86,2,.52,side<0?'#126448':'#164b9c');
+        label(side<0?'↖ PASS':'TUNNEL ↗',side,-1.52,.33);
+      }
+      c.restore();
+    }
+  }
   const layers = [];
   for (let j = Math.floor(z / 15); j < Math.floor(z / 15) + 19; j++) {
     for (let s of [-1, 1]) {
-      if (tunnel()) continue;
       let d = j * 15 - z + (s === 1 ? 7 : 0);
+      if (g && (!visibleRoad(s,z+d)||raceRoad.tube(g,z+d,s))) continue;
       if (d > -3) layers.push({ d, side: s, j });
     }
   }
   if (g) {
     for (let a of [...g.traffic, ...g.npc, ...g.features]) {
       const d = a.z - z;
-      if (d > -4 && d < 255) layers.push({ d, a });
+      if (d > -4 && d < 255 && visibleRoad(a.x,a.z)) layers.push({ d, a });
     }
     if (g.len - z > -3 && g.len - z < 250) layers.push({ d: g.len - z, finish: true });
     if (g.ghost && g.t >= 0) {
@@ -1250,7 +1308,7 @@ function drawArcade(opponent) {
         b = g.ghost[j + 1];
       if (a && b) {
         let d = mix(a[0], b[0], n - j) - z;
-        if (d > -3 && d < 200) layers.push({ d, ghost: mix(a[1], b[1], n - j) });
+        if (d > -3 && d < 200 && visibleRoad(a[1],z+d)) layers.push({ d, ghost: mix(a[1], b[1], n - j) });
       }
     }
   } else {
@@ -1260,10 +1318,10 @@ function drawArcade(opponent) {
   if (g)
     for (const marker of g.markers || []) {
       let d = marker.z - z;
-      if (d <= -2 || d > 185 || marker.used) continue;
+      if (d <= -2 || d > 185 || marker.used || !visibleRoad(marker.x,marker.z)) continue;
       arcadePad(marker, d);
     }
-  if (opponent && opponent.z >= z - 2 && opponent.z < z + 200)
+  if (opponent && visibleRoad(opponent.x,opponent.z) && opponent.z >= z - 2 && opponent.z < z + 200)
     layers.push({ d: opponent.z - z, ghost: opponent.x, peer: opponent });
   layers.sort((a, b) => b.d - a.d);
   for (let item of layers) {

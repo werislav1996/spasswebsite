@@ -33,11 +33,17 @@ Die sieben Hauptläufe unten erreichten in Chrome den Zustand `victory` und die 
 | 4 · Der Nachtexpress · `express` | Nachtbahnhof, Wechsel auf das erhöhte Gleis des Gegenzugs, Eisentunnel, abgekoppelte Waggons am Blitzviadukt, Lok 13 | 4 | Geländewagen | Sieg in 43 s |
 | 5 · Operation Tiefgekühlt · `frost` | Fischmarkt im Eis, Räucherei, Schollenpass mit aufbrechendem Eis, Heizhalle mit Verteidigung des Kessels, Schockfroster | 4 | Geländewagen | Sieg in 49 s |
 | 6 · Hafen der verdammten Dosen · `hafen` | Schmugglerkai, Sturmfahrt zwischen Minen und Gegnerbooten, Reede, Containerbrücke, Ankerwinde und Trockendock | 4 | Schnellboot | Sieg in 48 s |
-| 7 · Das letzte Abendessen · `finale` | Panzertor, Versorgungstunnel und Zugangskontrolle, Hangar Null, Reservelager, Reaktorkern, spielbare Flucht zum Notausgang | 4 | Laufroboter | Sieg in 63 s |
+| 7 · Das letzte Abendessen · `finale` | Rettung am Panzertor, Versorgungstunnel und Zugangskontrolle, Hangar Null oder Kransteg, Reservelager, Reaktorkern, spielbare Flucht zum Notausgang | 5 | Laufroboter | Sieg in 63 s |
 
-20 Höhenwege und sieben Schächte haben eigene Positionen, Wachen, Gefahren und Beute. Die obere Strecke des Nachtexpresses stellt den Zugwechsel in der Seitenansicht dar. Wer das Boot verliert, kann im Hafen weiterschwimmen. Der Ausgang des Versorgungstunnels liegt vor der Zugangskontrolle. Damit bleibt das Sabotageziel von der richtigen Seite erreichbar.
+21 Höhenwege und sieben Schächte haben eigene Positionen, Wachen, Gefahren und Beute. Die obere Strecke des Nachtexpresses stellt den Zugwechsel in der Seitenansicht dar. Wer das Boot verliert, kann im Hafen weiterschwimmen. Der Ausgang des Versorgungstunnels liegt vor der Zugangskontrolle. Damit bleibt das Sabotageziel von der richtigen Seite erreichbar.
 
 Die 21 Geheimnisse umfassen unter anderem den Kaffeeautomaten über der Baustelle, Laras Passwort, eine Räucherkammer und den Piratensender Schnurr FM. In jeder Mission verbirgt eine rissige Wand einen kleinen begehbaren Raum mit einer zusätzlichen erhöhten Nova-Ladung. Für den Rang zählen unter anderem Präzision, Zeit, Schaden, Rettungen, Geheimnisse und die höchste Combo.
+
+### Der Kransteg im Finale
+
+In Laras Zentrale zählt für die Herausforderung, dass du keinen Alarm auslöst. Im Finale kannst du stattdessen schon am Panzertor zwei Mitglieder der Hangarcrew befreien. Schieß auf die beiden erhöhten Käfige mit der Aufschrift **CREW**. Mit der ersten Rettung hängt die Crew die Leiter und drei Stegstücke hinter der Zugangskontrolle ein. Die zweite Rettung schaltet die Funken auf dem mittleren Stück ab.
+
+Halte an der gelben Leiter vor dem Laufroboter die Sprungtaste. Oben musst du zwei Lücken überspringen. Wenn du den Steg schaffst, bleibt die Hangarwache unten und du bekommst 350 Punkte für „Leise Pfoten“. Wenn du fällst, kommst du auf der normalen Kampfstrecke weiter. Du kannst nach jeder Rettung auch gleich unten bleiben und den Laufroboter benutzen. Die Eliteeinheit, NAPF-0 und die Flucht folgen auf beiden Wegen. Die spätere Rettung im Reservelager zählt wie bisher für Punkte und Rang.
 
 ## Zwischenbosse und Hauptbosse
 
@@ -120,6 +126,12 @@ Die sieben Musikthemen nutzen lokale Web-Audio-Synthese. Kampfdichte, Zwischenbo
 - `ROLES`, `FAMILIES`, `patterns` und `retreats` beschreiben die Figuren. Das Verhalten liegt in `_spawnEnemy`, `_enemyState`, `_updateEnemy`, `_ally`, `_attackEnemy` und `_enemyShoot`.
 - `VEHICLES`, `_interactVehicle`, `_enterVehicle`, `_exitVehicle` und `_special` steuern die Fahrzeuge. `EXTRA_WEAPONS`, `POWER`, `_shoot`, `_updateProjectiles`, `_takePickup` und `_activateNova` steuern Teds Arsenal. Die Kommentare stehen in `QUIPS` und `_say`.
 - `BOSSES`, `_beginBoss`, `_nextBossAttack`, `_updateBoss`, `_machineAttack`, `_breakPart` und `_afterBoss` steuern die Arenen. `_saveCheckpoint`, `retryCheckpoint` und `_finish` halten den Fortschritt fest.
+
+## Finale und Kontrollpunkte vom 18. Dezember 2026
+
+Die neuen Suchanker sind `bypass` und `freeCrew` in [world.js](world.js), `g.crossing` und `hangarBypassed` in [game.js](game.js) sowie `bridge.crew` in [app.js](app.js) und [renderer.js](renderer.js). Leiter, Steg, Funken, Rettungszahl und eingeschlagener Weg liegen im bestehenden Sitzungskontrollpunkt.
+
+Der [Logiktest](../tests/metal-ted.test.cjs) legt die 44 auf den sieben Hauptrouten erreichten Kontrollpunkte einzeln wieder vor und spielt von dort bis zum Sieg. Fünf zusätzliche Läufe prüfen den Hangar nach zweimaligem Wiedereinstieg. Sie umfassen den Laufroboter mit und ohne Rettung, den Steg mit einer und zwei Rettungen sowie den Absturz in den Bodenkampf. Der [Chrome-Test](../tests/metal-ted-browser.cjs) prüft mit frischen Profilen nach dem Wiedereinstieg beide Abschlüsse und liest die Kampagnenrekorde nach dem Neuladen erneut ein. Für die Bedienung wurden Desktop und emulierte Touchgeräte eingesetzt.
 
 ## Tests vom 17. Dezember 2026
 

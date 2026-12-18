@@ -239,6 +239,106 @@ for(const level of ['E2M8','E3M8']){
   assert(boss.hp>boss.maxHp/3);assert(!boss.finisherReady);assert(!s.objectives.boss);
   g._updateProgress();restore(g);
 }
+// TEDOOM_BOSS_LESSONS. Keep real sight lines, projectile heights, cores and columns.
+// The other actors stay on their maps but cannot start an unrelated attack.
+function duel(level,previous=0){
+  const g=new Model({level,pistol:true}),s=g.state,b=s.enemies.find(e=>e.type==='boss');
+  assert.equal(g.bossHint(b),'');
+  for(const e of s.enemies)if(e!==b)e.frozen=true;
+  const face=(x,y,px,py)=>{
+    assert(g.isWalkable(x,y,b.radius)&&g.isWalkable(px,py,.22),level+' duel');
+    Object.assign(b,{x,y,z:g.floorAt(x,y),attackCooldown:0,state:'idle',attackCount:previous});
+    place(g,{x:px,y:py},Math.atan2(y-py,x-px));g._updateProgress();assert(s.bossActive);
+  };
+  face(b.x,b.y,b.x+4,b.y);
+  function windup(){
+    g._updateEnemies(.01);assert.equal(b.state,'windup',level+' sight line');
+  }
+  function release(){
+    for(let n=0;n<60&&b.state==='windup';n++)g._updateEnemies(.05);
+    assert.notEqual(b.state,'windup');
+  }
+  return {g,s,b,face,windup,release};
+}
+const pairs=[
+  ['E1M1','E1M8','reactor',/FEUERFÄCHER/,'fireball',3],
+  ['E2M1','E2M8','heart',/SALVE/,'baronBall',2],
+  ['E3M3','E3M8','cannon',/ZWEI FÄCHER/,'fireball',5]
+];
+assert.deepEqual(levels.filter(m=>m.boss!=null).map(m=>m.id),pairs.flatMap(pair=>pair.slice(0,2)));
+for(const [early,final,form,hint,shot,count] of pairs){
+  const {g,s,b,windup,release}=duel(early),arena=duel(final);
+  assert.equal(b.id,'turbo_lara');assert.equal(b.bossForm,form);assert.equal(arena.b.bossForm,form);
+  windup();arena.windup();assert.match(g.bossHint(b),hint);
+  assert(b.windupDuration>arena.b.windupDuration);
+  const saved=restore(g);assert.match(saved.bossHint(saved.state.enemies.find(e=>e.type==='boss')),hint);
+  release();assert.equal(s.projectiles.filter(p=>p.type===shot).length,count);
+  for(let n=0;n<25&&b.state==='burst';n++)g._updateEnemies(.05);
+  assert.equal(b.state,'recover');assert(b.timer>=1);assert.match(g.bossHint(b),/ZURÜCK/);
+  const normal=duel(early,3);normal.windup();assert.equal(normal.g.bossHint(normal.b),'');
+  assert.equal(normal.b.windupDuration,arena.b.windupDuration);
+}
+{
+  const {g,s,b,windup,release}=duel('E3M3',2);windup();
+  assert.match(g.bossHint(b),/ANSTURM/);release();assert.equal(b.state,'attack');
+  for(let i=0;i<24;i++){g._movePlayer(.05,{strafe:1});g._updateEnemies(.05);}
+  assert.equal(b.state,'recover');assert(!b.chargeHit);assert.equal(s.player.hp,100);
+}
+{
+  // The rising E1M8 pillar still intercepts the fan and cuts off the follow-up.
+  const {g,s,b,face,windup,release}=duel('E1M8');
+  const pillar=s.layout.sectors.find(r=>r.kind==='column'),y=pillar.y+1.5;
+  s.time=.8;g._mechanisms(0);face(pillar.x-1.5,y,pillar.x+4.5,y);windup();release();
+  assert.equal(s.projectiles.length,3);s.time=3.3;g._mechanisms(0);
+  assert(g.floorAt(pillar.x,y)>2);
+  for(let i=0;i<10;i++){g._updateProjectiles(.05);g._updateEnemies(.05);}
+  assert.equal(s.projectiles.length,0);assert.equal(b.state,'recover');assert.equal(s.player.hp,100);
+}
+{
+  // A hit before the signal still deals normal damage. A timed hit cancels only a fan.
+  const {g,s,b,windup}=duel('E1M8');windup();g._fire();
+  assert.equal(b.state,'windup');assert.equal(b.hp,b.maxHp-Model.WEAPONS[2].damage);
+  for(let i=0;i<12;i++)g.step(.05);assert.match(g.bossHint(b),/JETZT · PISTOLE/);
+  const copy=restore(g),boss=copy.state.enemies.find(e=>e.type==='boss');
+  copy.step(.01,{fire:true});assert.equal(boss.state,'recover');assert(boss.timer>1.5);
+  for(let i=0;i<12;i++)copy.step(.05);assert.equal(copy.state.projectiles.length,0);
+  const hp=boss.hp;copy.step(.01,{fire:true});assert.equal(boss.hp,hp-Model.WEAPONS[2].damage*1.2);
+  const rush=duel('E1M8',2);rush.windup();
+  for(let i=0;i<12;i++)rush.g.step(.05);rush.g.step(.01,{fire:true});assert.equal(rush.b.state,'windup');
+  rush.release();assert.equal(rush.b.state,'attack');
+}
+for(const level of ['E2M8','E3M8']){
+  const diana=level==='E2M8';
+  // Both methods must work independently against every intact core.
+  for(const alternative of [false,true]){
+    const {g,s,b,face,windup,release}=duel(level,diana?0:2),cores=s.barrels.filter(a=>a.core);
+    assert.equal(cores.length,diana?2:3);
+    for(const core of cores){
+      assert.equal(core.hp,core.maxHp);
+      face(core.x-4,core.y,core.x+(alternative?1:3),core.y);
+      if(!alternative){
+        for(let n=0;n<3;n++){s.player.weaponCooldown=0;g._fire();}
+      }else{
+        windup();assert.match(g.bossHint(b),diana?/AKKU/:/SIEGEL/);release();
+        if(diana){
+          assert.equal(b.state,'burst');g._updateEnemies(.05);g._updateEnemies(.05);
+          assert.equal(s.projectiles.filter(p=>p.type==='cacoBall').length,1);
+          for(let i=0;i<18;i++)g._updateProjectiles(.05);
+        }else{
+          assert.equal(b.state,'attack');
+          for(let i=0;i<20&&b.state==='attack';i++)g._updateEnemies(.05);
+          assert(!b.chargeHit);assert.equal(b.state,'recover');assert.equal(b.timer,1.6);
+        }
+      }
+      assert.equal(core.hp,0,level+' '+core.id+' alternative '+alternative);assert(core.exploded);
+      assert(!s.objectives.boss);restore(g);
+    }
+    g._damageEnemy(b,b.hp);assert(b.finisherReady);assert.equal(g.bossHint(b),'');
+    assert(approach(g,b,()=>true));assert(g.startFinisher());g._updateFinisher(2.3);assert(s.objectives.boss);
+  }
+}
+console.log('3 early lessons, old and new counters in E1M8, E2M8 and E3M8, all 5 cores and finishers OK');
+
 // Small controlled combat scenes built from ordinary campaign actors.
 const roster=new Map();
 for(const level of levels)for(const e of new Model({level:level.id}).state.enemies)

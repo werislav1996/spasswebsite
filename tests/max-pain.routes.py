@@ -1,0 +1,373 @@
+"""Repeatable Chrome playthroughs. Only the RAF driver and replay menu are staged.
+Movement, fire, interaction and comparison go through the original DOM handlers.
+Run from the website root with PAIN_SHOTS pointing outside the checkout.
+"""
+import os
+from math import pi
+import runpy
+import sys
+from pathlib import Path
+from http.server import ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+common = runpy.run_path(str(Path(__file__).with_name('max-pain.browser.py')))
+root, key, errors = (common[k] for k in ('ROOT', 'KEY', 'ERRORS'))
+capture = common['capture']
+ThreadingHTTPServer.request_queue_size = 64
+server = ThreadingHTTPServer(('127.0.0.1', 0), common['Site'])
+Thread(target=server.serve_forever, daemon=True).start()
+url = f'http://127.0.0.1:{server.server_port}/spasswebsite/max-pain/index.html'
+driver = """
+window.advanceFrames=seconds=>{
+  while(seconds>1e-7){
+    let dt=Math.min(.10,seconds);
+    loop(tick+dt*1000);seconds-=dt;
+  }
+};
+window.state=()=>[mode,game.phase,game.p.x,game.p.z,game.p.hp,game.p.pose,game.p.yaw,game.p.pitch,game.nearest?.clue,game.p.energy,game.sim];
+window.routeTo=([item,x,z])=>{
+ const m=game.map, p=game.p, field=Pain.navigation(m,p);
+ // Probe interactions on a separate object. Neither the player nor objectives are moved.
+ const probe=Object.create(game);probe.p={...p};
+ let best=Infinity,finish=-1;
+ for(let id=0;id<field.next.length;id++){
+   if(field.next[id]<0)continue;
+   const q=field.point(id);
+   if(item!=null){
+     if(Pain.dist(q,m.items[item])>5)continue;
+     Object.assign(probe.p,q,{y:m.height(q.z)});
+     if(probe.nearest!==m.items[item])continue;
+   }
+   const d=Pain.dist(item!=null?p:{x,z},q);
+   if(d<best){best=d;finish=id}
+ }
+ if(finish<0||item==null&&best>.1) throw Error('No route '+[item,x,z]+' '+state());
+ const path=[];
+ while(field.next[finish]!==finish){path.unshift(field.point(finish));finish=field.next[finish]}
+ path.unshift(field.point(finish));
+ return path.filter((q,i)=>i===0||i===path.length-1||
+   path[i-1].x!==path[i+1].x&&path[i-1].z!==path[i+1].z);
+};
+window.run=game;window.view=view;
+"""
+
+
+def boot(browser, chapter):
+    global page, kb, js
+    page = browser.new_page(viewport={'width':1120,'height':630})
+    page.set_default_timeout(5000)
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
+    source = (root/'max-pain/main.js').read_text(encoding='utf8')
+    source = source.replace('requestAnimationFrame(loop);','').replace('    game = g;', '    game = g;'+driver)
+    page.route('**/max-pain/main.js',lambda route:route.fulfill(content_type='application/javascript',body=source))
+    page.add_init_script("localStorage.setItem('"+key+"',JSON.stringify({slots:[],unlocked:11,options:{quality:.65}}))")
+    page.goto(url)
+    js, kb = page.evaluate, page.keyboard
+    page.locator('#menu button').nth(2).click()
+    page.locator('button.file').nth(chapter-1).click()
+    page.locator('#replay button').first.click()
+    page.locator('#content button').first.click()
+    page.locator('.controls button').nth(2).click()
+    step(.3)
+    assert js('run.phase===0 && run.stats.kills===0 && run.enemies.every(e=>e.hp===e.max)')
+
+
+def step(t):
+    js('advanceFrames', t)
+
+
+def shoot():
+    # With pointer lock, click(x,y) would first move the crosshair.
+    page.mouse.down()
+    page.mouse.up()
+
+
+def hold(k,t):
+    kb.down(k)
+    step(t)
+    kb.up(k)
+
+
+def aim(yaw=0,pitch=-.105):
+    _,_,_,_,_,_,a,b,*_ = js('state()')
+    for d,plus,minus,rate in [(yaw-a,'ArrowRight','ArrowLeft',1.86),(pitch-b,'ArrowUp','ArrowDown',1.32)]:
+        if abs(d)>.002:
+            hold(plus if d>0 else minus,abs(d)/rate)
+
+
+def axis(i,goal):
+    for _ in range(3):
+        st=js('state()')
+        d=goal-st[i]
+        if abs(d)<.118:return
+        k=('d' if d>0 else 'a') if i==2 else ('s' if d>0 else 'w')
+        fast=abs(d)>2
+        if fast:kb.down('Shift')
+        rate=(7 if fast else 4.35)*(.72 if js('run.timeSwitch') else 1)
+        hold(k,(abs(d)+(.32 if fast else .11))/rate)
+        if fast:kb.up('Shift')
+        step(.15)
+    assert abs(js('state()')[i]-goal)<.26, (i,goal,js('state()'))
+
+
+def go(x=None,z=None,item=None):
+    aim()
+    for q in js('routeTo',[item,x,z]):
+        axis(2,q['x'])
+        axis(3,q['z'])
+    if item is not None:
+        if js('run.nearest?.clue')!=item:
+            dx,dz=js('i=>[run.map.items[i].x-run.p.x,run.map.items[i].z-run.p.z]',item)
+            hold(('d' if dx>0 else 'a') if abs(dx)>abs(dz) else ('s' if dz>0 else 'w'), .088)
+            step(.13)
+        assert js('run.nearest?.clue')==item, (item,js('state()'))
+        kb.press('e')
+        step(.1)
+
+
+def link(a,b):
+    kb.press('Tab')
+    cards=page.locator('#overlay .pin')
+    cards.nth(a).click()
+    cards.nth(b).click()
+    assert js('run.linked')
+    kb.press('Tab')
+    step(.1)
+
+
+def finish(title):
+    assert js('run.ending>0 && run.p.hp>0 && run.stats.kills===0'), js('state()')
+    print(title,js('[run.elapsed,run.p.hp,run.stats.kills,run.stats.shots,run.active.length,run.enemies.filter(e=>e.hp>0).length]'),flush=True)
+    page.close()
+
+
+def timing(browser):
+    """An entire keypress can occur between two successive frames."""
+    boot(browser, 1)
+    start = js('[run.p.x,run.p.z,run.p.pose,run.stats.dives]')
+    before = js('run.sim')
+    kb.down('t')
+    kb.down('t')  # Auto-repeat
+    kb.up('t')
+    step(2)
+    assert js('[run.p.x,run.p.z,run.p.pose,run.stats.dives]') == start
+    elapsed = js('run.sim') - before
+    energy = js('run.p.energy')
+    assert abs(elapsed - .6) < 1e-8 and abs(energy - 56) < 1e-8
+    kb.press('t')
+    step(.1)
+    assert js('run.scale===1')
+    page.close()
+
+    boot(browser, 1)
+    kb.down('d')
+    step(.08)
+    kb.press('t')
+    shoot()
+    step(.32)
+    kb.up('d')
+    kb.press('r')
+    step(.1)
+    assert js('run.p.reload>0 && run.stats.shots===1 && run.timeSwitch')
+    step(1.45)
+    assert js('run.p.ammo[0][0]===13')
+    z, reserve = js('[run.p.z, run.p.energy]')
+    kb.down('d')
+    kb.press('Space')
+    kb.up('d')
+    page.mouse.down()
+    aim(pi / 2)
+    assert js("run.p.pose==='fly' && run.stats.air>0 && run.timeSwitch")
+    assert js('run.p.energy') == reserve
+    assert abs(js('run.p.z') - z) < .001 and js('run.p.x>3')
+    capture(page, 'drehung')
+    kb.press('t')
+    step(.1)
+    assert js("!run.timeSwitch && run.clock==='dive'")
+    step(1.1)
+    page.mouse.up()
+    assert js("run.p.pose==='prone' && run.stats.shots>run.stats.air+1 && run.scale===1")
+    kb.press('Space')
+    step(.5)
+    assert js("run.p.pose==='walk'")
+    print('Timing, world seconds and energy', elapsed, energy, 'run, fire, reload, 90°, prone, rise')
+    page.close()
+
+
+def diner(browser,cold):
+    boot(browser,3)
+    go(item=0)
+    go(item=4)
+    go(3,-12)
+    step(.4)
+    capture(page,'tuer')
+    if cold:
+        go(6,-17)
+        aim(-.01,-.13)
+        shoot()
+        step(.45)
+        if not js('run.map.flankPane.gone'):
+            shoot()
+            step(.45)
+        assert js('run.map.flankPane.gone')
+        capture(page,'glasweg')
+        go(7,-22)
+        go(3,-24)
+    else:
+        kb.press('t')
+        step(.05)
+        capture(page,'zeit')
+        assert js('run.active.length===2 && !run.map.decoy.gone && run.timeSwitch')
+        kb.press('1')
+        go(3,-16)
+        go(-5,-16)
+        assert js('run.map.decoy.gone')
+        assert js('run.timeSwitch')
+        kb.down('d')
+        kb.press('Space')
+        kb.up('d')
+        x=js('run.p.x')
+        step(.23)
+        capture(page,'quer')
+        # Correct the crosshair using the actual shoulder ray, also in motion.
+        for _ in range(3):
+            a,b=js("""()=>{let p=run.p, e=view.eyeFor(run,p.yaw,p.pitch),t=run.map.tableFour;
+              return [Math.atan2(t.x-e.x,e.z-t.z),Math.atan2(.795-e.y,Math.hypot(e.x-t.x,e.z-t.z))]}""")
+            aim(a,b)
+        assert js("run.p.pose==='fly'"), js('state()')
+        capture(page,'flugziel')
+        shoot()
+        step(.22)
+        capture(page, 'kippen')
+        assert js('run.map.tableFour.tip>0 && run.stats.air>0')
+        while js("run.p.pose==='fly'"):step(1/120)
+        flight=js('run.p.x')-x
+        while js("run.p.pose==='slide'"):step(1/120)
+        distance=js('run.p.x')-x
+        print('Crossing, flight and slide',flight,distance-flight,'total',distance)
+        assert 6.5<distance<7.1 and js('run.timeSwitch')
+        aim(.38,-.04)
+        shoot()
+        step(.15)
+        capture(page,'deckung')
+        assert js("run.p.pose==='prone' && run.stats.shots>=2")
+        kb.press('Space')
+        step(.65)
+        assert js("run.p.pose==='walk' && run.clock==='manual'")
+        capture(page, 'aufstehen')
+        kb.press('t')
+        step(.1)
+        assert js('run.scale===1')
+    go(item=1)
+    link(1,2)
+    go(item=2)
+    finish('Imbiss '+('Kühlraum' if cold else 'Tisch'))
+
+
+def garage(browser,tech):
+    boot(browser,2)
+    go(item=4)
+    go(item=0)
+    link(0,1)
+    go(-5,-10)
+    if tech:
+        go(-7,-16)
+        go(-9,-16)
+        kb.down('w')
+        step(.155)
+        kb.press('g')
+        step(.4)
+        capture(page,'sperre')
+        step(.44)
+        kb.up('w')
+        step(.2)
+        assert js("run.p.z < -19 && run.p.pose==='walk'"),js('state()')
+        go(-8,-23)
+    else:
+        kb.press('Space')
+        step(.64)
+        capture(page,'verkehr')
+        step(.9)
+        kb.press('Space')
+        step(.5)
+        assert js('run.p.z < -14'),js('state()')
+    go(item=1)
+    go(6,-32)
+    capture(page,'rampe')
+    go(item=2)
+    finish('Garage '+('Technik' if tech else 'Fahrbahn'))
+
+
+def metro(browser,express):
+    boot(browser,4)
+    if express:go(item=4)
+    go(item=0)
+    if express:link(0,1)
+    assert js('run.arriving && !run.map.doors[0].gone')
+    step(2.7)
+    go(0,-16)
+    assert js('!!run.map.carriage.early.gone')==express
+    if express:
+        aim(1.09)
+        capture(page,'express')
+        go(4,-16)
+        assert not js('run.progress.chased')
+        go(4,-21)
+        assert js('run.progress.platform && run.progress.chased')
+        capture(page,'perron')
+    else:
+        go(0,-19)
+        go(0,-26)
+        assert js('run.progress.chased && !run.progress.platform')
+        capture(page,'wagen')
+    go(item=1)
+    go(item=2)
+    finish('U-Bahn '+('Perron' if express else 'Wagen'))
+
+
+def roof(browser,service):
+    boot(browser,11)
+    go(item=0)
+    go(0,-13)
+    go(8,-13)
+    go(item=4)
+    link(0,1)
+    go(item=1)
+    go(0,-36)
+    if service:
+        go(-8,-37)
+        capture(page,'wartung')
+        go(-8,-53)
+        go(-2,-54)
+    else:
+        go(0,-38)
+        capture(page,'steg')
+        go(0,-50)
+        go(2,-54)
+    go(item=2)
+    assert js('run.progress.waiting>0 && run.progress.waiting<1')
+    step(1.05)
+    finish('Turm '+('Wartung' if service else 'Steg'))
+
+
+if __name__=='__main__':
+    with sync_playwright() as api:
+        browser=api.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
+        try:
+            if len(sys.argv) == 1 or '1' in sys.argv[1:]:
+                timing(browser)
+            for i,fn in [(3,diner),(2,garage),(4,metro),(11,roof)]:
+                if len(sys.argv)>1 and str(i) not in sys.argv[1:]:continue
+                for alt in ([True] if os.getenv('PAIN_ALT') else [False,True]):
+                    fn(browser,alt)
+        except Exception:
+            if 'page' in globals() and not page.is_closed():
+                capture(page,'problem')
+                print(js('window.state?.()'),errors)
+            raise
+        finally:
+            browser.close()
+            server.shutdown()
+    assert not errors, errors

@@ -8,6 +8,8 @@
       keys: g.keys,
       gravity: g.gravity,
       protectedMartin: g.protectedMartin,
+      ...(g.defended.length ? { defended: g.defended } : {}),
+      ...(g.flight ? { flight: true } : {}),
       id: g.id,
       area: g.area,
       score: g.score,
@@ -80,7 +82,8 @@
   }
   function enter(g, i, restoring = false) {
     g.area = i;
-    g.cleared = i;
+    if (i !== 1) g.flight = false;
+    g.cleared = g.flight ? 2 : i;
     g.wave = 0;
     g.flow = field(g);
     g.hazard = 8;
@@ -98,7 +101,7 @@
       id = save.id;
       difficulty = save.difficulty;
     }
-    const map = level(id);
+    const map = level(id, mode);
     const g = {
       id,
       mode,
@@ -108,6 +111,8 @@
       gravity: 1,
       keys: 0,
       protectedMartin: false,
+      defended: [],
+      flight: false,
       difficulty,
       demo,
       p: player(id, mode !== 'campaign' || demo),
@@ -152,9 +157,15 @@
       g.gravity = s.gravity ?? (id === 7 && g.area > 0 ? 0.34 : 1);
       g.keys = s.keys ?? 0;
       g.protectedMartin = !!s.protectedMartin;
+      if (map.stations.length && g.area > 0) {
+        if (g.area === 2) g.defended = map.stations.map((a) => a.id);
+        else if (Array.isArray(s.defended)) g.defended = [...new Set(s.defended.filter((i) => Number.isInteger(i) && map.stations[i]))];
+      }
+      g.flight = !!map.runways.length && g.area === 1 && s.flight === true;
       const legacy = s.version !== 2;
       const count = legacy ? map.legacyCount : map.items.length;
-      if (legacy) {
+      // A v2 checkpoint can sit at the outer edge of a former arena.
+      if (legacy || !map.legal(g.p.x, g.p.z, 0.45, g.flight ? 2 : g.area)) {
         const c = map.centres[g.area];
         if (g.area) {
           g.p.x = c.x;
@@ -186,6 +197,7 @@
     if (g.mode === 'lab') return 'E  •  Zielgruppe wechseln';
     if (g.mode === 'rush') return 'Boss ' + g.round + ' / ' + ST.bosses.length;
     if (g.mode === 'survival') return 'Überlebe Welle ' + g.round;
+    if (g.flight) return ST.hint(g);
     if (g.cleared === 3) return 'Zum Portal  •  E für Abzug';
     if (g.cleared > g.area) return g.enemies.length ? 'Brücke sichern' : 'Weiter zu ' + g.map.m.areas[g.area + 1];
     return ST.hint(g);
@@ -193,6 +205,8 @@
   function waypoint(g) {
     if (g.mode !== 'campaign') return null;
     if (g.cleared === 3) return g.map.exit;
+    if (g.task?.kind === 'defend' && g.task.started && g.task.reinforced && g.enemies.length <= 5)
+      return g.enemies.reduce((a, b) => (dist(g.p, b) < dist(g.p, a) ? b : a), g.enemies[0] || g.task);
     if (g.task && !g.task.done) return g.task;
     if (g.cleared > g.area && !g.enemies.length) {
       const a = g.map.links[g.area];
@@ -269,5 +283,5 @@
       special: g.time > 6,
     };
   }
-  Object.assign(ST, { game, update, wave, enter, waypoint, objective, training, demoInput });
+  Object.assign(ST, { game, update, wave, enter, checkpoint, waypoint, objective, training, demoInput });
 })();

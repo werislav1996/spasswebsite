@@ -33,7 +33,7 @@ SETUP = """
     const g=L4.game({seed:243,level:0})
     return {...g.state,enemies:[],items:[],events:[],projectiles:[]}
   }
-  let state=x(), weaponScene=null
+  let state=x(), weaponScene=null, sequence=0
   const render=renderer.render.bind(renderer)
   renderer.render=(s,c)=>{ if(s!==scene)weaponScene=s; return render(s,c) }
   window.draw=(kind,arg,frame=0,options={})=>{
@@ -45,6 +45,7 @@ SETUP = """
       p.weapon=arg;p.reload=frame;p.yaw=0;p.pitch=0;p.progress=0
       Object.assign(p,{shots:0,flash:0},options)
       state.heroes=[p];state.enemies=[];state.items=[]
+      state.events=options.flash?[{kind:'shot',who:0,id:++sequence,time:state.time,weapon:arg}]:[]
     }else if(kind==='cast'){
       who=-1
       state=x()
@@ -61,7 +62,11 @@ SETUP = """
       g.step(1/30,{0:{forward:1,yaw:0,pitch:0}})
       state=g.state;const a=state.heroes[0];camera.position.set(a.x,a.y+a.eye,a.z);camera.lookAt(a.x,a.y+a.eye,a.z-1)
     }
-    for(let t=0;t<(options.flash?1:5);t++)models.update(state,who,.06)
+    if(options.flash)models.update(state,who,.001)
+    else if(options.afterShot){
+      state.time+=options.afterShot
+      models.update(state,who,options.afterShot)
+    }else for(let t=0;t<5;t++)models.update(state,who,.06)
     renderer.render(scene,camera);models.render(renderer)
     const invalid=[], figures=[], active=[], photos=[]
     scene.traverse(o=>{
@@ -129,7 +134,13 @@ with sync_playwright() as pw:
             frame(k + "-closed", "gun", k, .96)
         if k in ["pistol", "dual", "uzi", "pump", "m16", "auto", "mini", "turret"]:
             shot = frame(k + "-shot", "gun", k, 0, {"shots": 1, "flash": .085})
-            assert "flash" in shot["active"] and any(s.startswith("case") for s in shot["active"]), shot
+            assert "flash" in shot["active"] and not any(s.startswith("case") for s in shot["active"]), shot
+            if k == "pump":
+                rear = frame("pump-early", "gun", k, 0, {"shots": 1, "afterShot": .18})
+                assert not any(s.startswith("case") for s in rear["active"]), rear
+            ejected = frame(k + "-case", "gun", k, 0, {"shots": 1, "afterShot": .09})
+            assert "flash" not in ejected["active"]
+            assert sum(s.startswith("case") for s in ejected["active"]) == 1, ejected
     frame("fire", "play", 0)
     frame("play", "play", 3)
     results = page.evaluate("window.release()")

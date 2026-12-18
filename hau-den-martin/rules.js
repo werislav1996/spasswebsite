@@ -67,6 +67,14 @@ const Arcade = (() => {
     return { age, height, shield, hit: a.hit == null ? -1 : hit };
   }
 
+  // Time and slot alone determine the moving side edges. A hammer still
+  // has to hit an opaque part of the figure inside those edges.
+  function laneWindow(i, time) {
+    const row = Math.floor(i/3);
+    const swing = Math.sin(time * (2.4 + row * .5) + i * 1.8) * 29;
+    return { left:swing-43, right:swing+43 };
+  }
+
   class Round {
     constructor(mode, arena, seed) {
       Object.assign(this, {
@@ -123,12 +131,23 @@ const Arcade = (() => {
       this.nextEvent += this.mode === 5 ? 7 : this.mode === 1 ? 9 : 13;
       this.emit('event');
     }
+    desk(i, time = this.time) {
+      if (this.arena !== 4 || time < 2.8) return '';
+      const turn = Math.floor((time-2.8)/4.5);
+      const first = (this.seed % 9 + turn*5) % 9;
+      if (i !== first && i !== (first+4)%9) return '';
+      const phase = time - (2.8 + turn*4.5);
+      return phase < 1.2 ? 'warning' : phase < 3.7 ? 'closed' : '';
+    }
     spawn() {
       const r = this.random,
         t = this.next,
         d = this.difficulty;
       // Reservierungen bleiben auch nach einem Treffer bestehen. So sieht Spieler 2 denselben Plan.
-      const open = this.free.flatMap((end, i) => (end <= t ? [i] : []));
+      // Reserve the longest office appearance including Lara's delay
+      // and the hammer animation before a desk is closed.
+      const open = this.free.flatMap((end, i) =>
+        end <= t && !this.desk(i,t) && !this.desk(i,t+2.55) ? [i] : []);
       this.next += (0.64 - d * 0.34) * (0.76 + r() * 0.48) * (this.special === 'Martin-Invasion' ? 0.65 : 1);
       if (!open.length) return;
       const i = open[Math.floor(r() * open.length)];
@@ -221,7 +240,7 @@ const Arcade = (() => {
       this.emit('bonus', { key });
     }
     eligible(a) {
-      if (!a || a.hit != null || this.holes[a.i] !== a || this.over) return false;
+      if (!a || a.hit != null || this.holes[a.i] !== a || this.over || this.desk(a.i) === 'closed') return false;
       const p = pose(a, this.time);
       return p.height > 0.12 && !p.shield;
     }
@@ -279,6 +298,6 @@ const Arcade = (() => {
       }
     }
   }
-  return { modes, arenas, events, powers, Round, pose, clamp, goal, rng };
+  return { modes, arenas, events, powers, Round, pose, clamp, goal, rng, laneWindow };
 })();
 if (typeof module !== 'undefined') module.exports = Arcade;

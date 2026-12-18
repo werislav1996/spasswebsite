@@ -46,7 +46,7 @@ async function run() {
       if (m.type() === 'error') errors.push(m.text());
     });
     await page.addInitScript(() =>
-      localStorage.setItem(
+      !localStorage.getItem('metal-ted-v1') && localStorage.setItem(
         'metal-ted-v1',
         JSON.stringify({ selected: 1, records: { burgerhof: { score: 8321, time: 143, rank: 'B' } } })
       )
@@ -178,6 +178,8 @@ async function run() {
         game.retryCheckpoint();
         if (game.player.x !== x) throw Error('retry ' + m.id);
         for (const a of game.world.routes) {
+          if (a.id === game.world.bypass?.id && !game.world.bypass.crew)
+            game._damageProp(game.props.find(q => q.crew), 80);
           game.player.x = a.from - (a.access === 'grate' ? 90 : 135);
           game.player.y = 420;
           game.cameraX = game.player.x - 150;
@@ -196,7 +198,8 @@ async function run() {
               fire: true,
               aimX: 1,
               aimY: 0,
-              jump: !!climb || (!l && a.access !== 'grate' && p.x > a.from - 125 && p.x < a.from + 88),
+              jump: !!climb || (p.grounded && a.gaps?.some(([left]) => left >= p.x && left < p.x + 40)) ||
+                (!l && a.access !== 'grate' && p.x > a.from - 125 && p.x < a.from + 88),
               crouch: a.access === 'grate' && Math.abs(p.x - a.from) < 42,
             });
             if (p.routeId === a.id && Math.abs(p.y - a.y) < 3 && !reached) {
@@ -251,6 +254,69 @@ async function run() {
     assert.equal(branches, 27);
     console.log(branches + ' full alternate-route victories');
     await page.close();
+    for (const [width, height, crew, cross] of [
+      [1360, 840, 0, false], [1360, 840, 2, true], [390, 844, 1, true], [844, 390, 2, false],
+    ]) {
+      const finale = await open(width, height, width !== 1360);
+      const name = 'finale-' + width + '-crew-' + crew;
+      const saved = await finale.evaluate(async ({ crew, cross }) => {
+        const app = __METAL_APP__;
+        if (app.records.finale.cleared) throw Error('Expected fresh finale slot');
+        await app.start(6);
+        const g = app.game;
+        const phases = {};
+        play(g, 60, g => {
+          const x = g.player.x;
+          const key = x >= 2160 && x < 2220 ? 'fork' : x > 305 && x < 350 ? 'cage' : '';
+          if (!key || phases[key]) return;
+          app.renderer.render(g, 0.025, { mode: 'play', reducedMotion: true });
+          phases[key] = document.getElementById('gameCanvas').toDataURL('image/jpeg', .9).split(',')[1];
+        }, cross ? 'crew-bridge' : null, { crew, stopAt: 2580 });
+        await app.start(6, true);
+        return { keys: g.saved, rescued: g.rescued, active: g.world.routes.includes(g.world.bypass),
+          elevated: g.player.routeId === 'crew-bridge', phases };
+      }, { crew, cross });
+      assert.deepEqual(saved.keys, [1560, 2580]);
+      assert.equal(saved.rescued, crew);
+      assert.equal(saved.active, crew > 0);
+      assert.equal(saved.elevated, cross);
+      for (const [phase, shot] of Object.entries(saved.phases))
+        fs.writeFileSync(path.join(out, name + '-' + phase + '.jpg'), Buffer.from(shot, 'base64'));
+      await finale.waitForTimeout(170);
+      if (cross) {
+        const hint = await finale.locator('#objective').boundingBox(), stage = await finale.locator('#stage').boundingBox();
+        assert.ok(hint && hint.y >= stage.y && hint.y + hint.height <= stage.y + stage.height, name + ' objective clipped');
+        assert.match(await finale.innerText('#objective'), /Kransteg|Lücken/);
+      }
+      await snap(finale, name);
+      const report = await finale.evaluate(({ crew, cross }) => {
+        const app = __METAL_APP__, g = app.game;
+        g.retryCheckpoint();
+        let crossing;
+        const replay = play(g, 160, g => {
+          if (crossing || g.player.x < 2780) return;
+          app.renderer.render(g, .025, { mode: 'play', reducedMotion: true });
+          crossing = document.getElementById('gameCanvas').toDataURL('image/jpeg', .9).split(',')[1];
+        }, cross ? 'crew-bridge' : null, { crew });
+        return { replay, crossing, passed: !!g.flags.hangarBypassed, count: g.result.rescued,
+          spawned: g.encounters.find(q => q.event === 'hangar').spawned, error: g.lastCallbackError };
+      }, { crew, cross });
+      assert.equal(report.replay.state, 'victory');
+      assert.equal(report.passed, cross);
+      assert.equal(report.spawned, cross ? 0 : 4);
+      assert.equal(report.error, undefined);
+      if (!crew) assert.equal(report.count, 0);
+      fs.writeFileSync(path.join(out, name + '-crossing.jpg'), Buffer.from(report.crossing, 'base64'));
+      await finale.waitForFunction(() => __METAL_APP__.screen === 'result');
+      assert.equal(await finale.innerText('#resultRescue'), String(report.count));
+      assert.match(await finale.innerText('#resultStory'), /nicht meine Sorte/);
+      await finale.reload();
+      await finale.evaluate(() => __METAL_APP__.ready);
+      const record = await finale.evaluate(() => __METAL_APP__.records.finale);
+      assert.ok(record.cleared && record.score > 0 && record.time > 0);
+      console.log(name, cross ? 'bridge' : 'walker', 'checkpoint, escape and record OK');
+      await finale.close();
+    }
     for (const [width, height] of [
       [390, 844],
       [844, 390],

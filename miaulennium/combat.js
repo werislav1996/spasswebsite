@@ -209,6 +209,7 @@
     }
   }
   function impact(g, p, b, wall, material) {
+    if (wall && !material && b.kind !== 'beacon') g.breakDecor?.(p, wall);
     g.fx('impact', p, {
       color: b.color, weapon: b.weapon,
       nx: wall?.nx, ny: wall?.ny, nz: wall?.nz, surface: wall?.style,
@@ -234,6 +235,7 @@
   const incoming = (d) => ({ x: -d.x, z: -d.z });
   function blast(g, b, direct, { radius = b.blast, damage = b.damage, combo = false, flight } = {}) {
     remove(b);
+    g.breakDecor?.(b, null, radius);
     g.fx('boom', b, { weapon: b.weapon, radius, color: b.color, combo });
     for (const a of g.actors) {
       if (a.dead || (a !== b.owner && !g.friendly && ally(a, b.owner))) continue;

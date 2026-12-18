@@ -8,6 +8,13 @@ export function target(g) {
   const { level: l, s } = g;
   if (!l.id) return 'Erkunde die Villa. Der geheime Schalter liegt in der Bibliothek.';
   const q = l.locks.find((q) => !s.locks[q.k].done);
+  if (l.id === 4 && !q) {
+    if (s.locks[2].water < 1 && !s.refill) return 'Der Pegel sinkt. Der Ostgang öffnet sich gleich.';
+    if (s.locks[0].water < 1 && s.refill) return 'Die Schleusen füllen sich. Der Westüberlauf öffnet sich gleich.';
+    return (s.refill ? 'Westüberlauf offen' : 'Ostgang offen') + ' · Zum Nordaltar oder an den Rädern den Pegel wechseln.';
+  }
+  if (l.id === 4 && q.kind === 'gear' && !s.locks[1].cog)
+    return 'Tauche im Westüberlauf nach dem Bronzerad.';
   if (!q && l.id >= 9) return 'Überquere die brüchigen Platten bis zum Nordschrein.';
   if (!q)
     return l.id === 8
@@ -49,6 +56,13 @@ export function target(g) {
 export function hint(g) {
   const { level: l, s } = g,
     q = l.locks.find((q) => !s.locks[q.k].done);
+  if (l.id === 4 && !q) return s.refill
+    ? 'An den Rädern in allen drei Hallen ablassen. Der Ostgang verbindet Luftkammer und Flutkammer.'
+    : 'Der Ostgang beginnt östlich des letzten Beckens. Unter dem Querträger kriechen. Die Räder fluten den Westweg erneut.';
+  if (l.id === 4 && q.kind === 'gear' && !s.locks[1].cog)
+    return ['Das Bronzerad wurde in den Überlauf gespült.',
+      'Betritt den Westkanal von der Korallenhöhle oder westlich des Uhrwerks.',
+      'Tauche mit C unter dem Querbogen hindurch. Das Rad liegt am Grund nördlich des Bogens.'][Math.min(2, s.locks[1].help++)];
   if (!q) return target(g);
   const a = s.locks[q.k],
     sign = q.x > 0 ? 'östlich' : q.x < 0 ? 'westlich' : 'mittig';
@@ -156,6 +170,7 @@ export function label(g, o) {
     q = g.level.locks[o.k];
   if (q?.needsKey && !a.key && [q.kind, 'cat', 'block', 'lever2'].includes(o.kind))
     return 'Sternenschloss untersuchen';
+  if (o.kind === 'pump') return g.s.refill ? 'Ablassen · Ostgang öffnen' : 'Fluten · Westüberlauf öffnen';
   if (o.kind === 'relic') return (inscription((g.s.id - 1) * 5 + o.k)?.[0] ?? treasures[o.k]) + ' nehmen';
   if (o.kind === 'climb')
     return { ladder: 'Leiter', rope: 'Seil', wall: 'Felswand' }[o.ref.type] + ' greifen';
@@ -222,6 +237,13 @@ export function use(g, o, pull) {
     return;
   }
   switch (o.kind) {
+    case 'pump':
+      if (s.id !== 4 || !s.locks[2].done) return;
+      s.refill = !s.refill;
+      g.sound('water');
+      tell(s.refill ? 'Fluten · Der Westüberlauf öffnet sich.' : 'Ablassen · Der Ostgang öffnet sich.');
+      g.save();
+      return;
     case 'panel':
       s.bonus = true;
       g.shot = { x: 15.5, z: 16, t: 2.35, side: true };
@@ -407,4 +429,6 @@ export function use(g, o, pull) {
       return;
   }
   solve(g, k);
+  if (s.id === 4 && o.kind === 'flood') tell('Lara · Ein Durchgang in der Korallenhöhle! Dort muss das Bronzerad sein.');
+  if (s.id === 4 && o.kind === 'drain') tell('Diana · Der Ostgang führt zur Luftkammer zurück. An den Rädern kannst du erneut fluten.');
 }

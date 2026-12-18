@@ -78180,7 +78180,7 @@ exports.createCanvasElement = createCanvasElement;
    [[-255,-85],[-254,113],[-199,194],[-107,176],[-39,109],[64,124],[173,202],[251,153],[239,63],[161,8],[167,-94],[105,-139],[-59,-149],[-192,-158]],
    [[0,'Gate 4',25,'smooth',.6],[.17,'Gepäckband',18,'cobble'],[.33,'Terminal B',22,'smooth',.7],[.49,'Vorfeld',30],[.7,'Runway 16',32],[.87,'Zoll',20]],
    [[.414,1.6,6.3],[.803,3.2,9.6]],[[.09,-.2],[.348,.1],[.591,-.22],[.766,0]]),
-  circuit('mine','Nassfuttermine','Unter dem Kristalldom kreuzen Loren. Wenn die Warnlichter blinken, fällt Geröll ins Stollenbett.',3,
+  circuit('mine','Nassfuttermine','Unter dem Kristalldom kreuzen Loren. Biege vor der Weiche auf die Goldader ab. Das untere Gleis spart den Umweg am Schacht.',3,
    '171a34 453868 2e2436 6443b4 39f8ca',
    [[-170,-117,21],[-186,-8,13],[-224,115,3],[-157,193,2],[-72,154,3],[2,114,7],[101,173,14],[191,142,20],[223,47,24],[151,-19,15],[45,-42,8],[74,-132,3],[32,-219,9],[-92,-213,18]],
    [[0,'Förderhaus',23,'cobble',.8],[.15,'Salzader',19,'smooth',.9],[.32,'Kristalldom',25,'asphalt',.85],[.5,'Einsturz',20,'cobble',1],[.68,'Blindschacht',17,'smooth',1],[.84,'Förderband',24,'asphalt',.7]],
@@ -78214,33 +78214,62 @@ exports.createCanvasElement = createCanvasElement;
 
  // Each ribbon follows the inside radius. Progress stays on the same transverse
  // gates on both paths. Only the outside rail moves, never the centre line.
+ // SUCHANKER: ABZWEIGE – Hauptstrecke und Nebenweg verwenden dieselben Quertore.
  function cut(track,name,f,side,grip,extent=82){
   const centre=track.length*f,start=centre-extent,end=centre+extent;
   const barrier=track.barrierAt.bind(track),surface=track.surfaceAt.bind(track),project=track.project.bind(track);
-  const amount=s=>{const u=clamp((extent-Math.abs(s-centre))/(extent*.57),0,1);return u*u*(3-2*u);};
-  const lane=s=>side*(track.widthAt(s)*.31+amount(s)*8.6);
-  const jump=['chefetage','katzenbaum','minze'].includes(track.id);
-  const rough=['burgerhof','dorf','mine'].includes(track.id);
-  const sprint=['airlines','feierabend','boarding'].includes(track.id);
-  const branch=track.shortcut={name,start,end,centre,side,width:6.8,lane,grip,jump,rough,sprint,
-   hint:jump?'Sprungstreifen · Trick in der Luft':rough?'Grasstück · Turbo aufsparen':sprint?'Temposchleuse · ab 90 km/h':grip==='tile'?'Rutschig · früh gegenlenken':'Enger Ausgang · innen bleiben',
-   open:s=>s>start&&s<end,
-   sample:(s,off=0)=>track.sample(s,lane(s)+off),
-   contains:(s,off)=>amount(s)>.48&&Math.abs(off-lane(s))<3.4,
-   edge:s=>barrier(s)+amount(s)*6.5
+  const kind=track.id==='mine'?'rail':['chefetage','katzenbaum','minze'].includes(track.id)?'jump':
+   ['feierabend','boarding'].includes(track.id)?'signal':['martincity','rex'].includes(track.id)?'chicane':
+   ['burgerhof','dorf'].includes(track.id)?'rough':track.id==='airlines'?'sprint':'wet';
+  const hints={rail:['GLEIS −5 M','Unteres Gleis · vor der Weiche einordnen'],
+   jump:['SPRUNG','Ab 72 km/h über die Lücke springen'],signal:['AMPEL','Nur bei Grün durchfahren · bei Rot auf der Hauptspur bleiben'],
+   chicane:['ENGES S','Vor dem S bremsen und zwischen den Hütchen durchlenken'],
+   rough:['GRAS','Zwei Grasstreifen · Turbo für den zweiten aufsparen'],
+   sprint:['90+','Temposchleuse · ab 90 km/h'],wet:['NASS','Nasse Fliesen · früh gegenlenken']};
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+  const amount=s=>smooth((extent-Math.abs(s-centre))/(extent*.57));
+  const jump=kind==='jump',rail=kind==='rail',chicane=kind==='chicane',rough=kind==='rough',sprint=kind==='sprint';
+  const lane=s=>{
+   const w=track.widthAt(s),d=s-centre;
+   const bend=chicane?3.15*Math.sin(d*.081)*smooth((55-Math.abs(d))/31):0;
+   return side*(w*.31+amount(s)*(rail||jump?w*.19+8.4:8.6)+bend);
   };
+  const width=chicane?5.6:6.8;
+  const branch=track.shortcut={name,start,end,centre,side,width,lane,grip,kind,jump,rough,sprint,
+   sign:hints[kind][0],hint:hints[kind][1],
+   open:s=>s>start&&s<end,
+   green:time=>mod(time,6)>=1.65,
+   drop:s=>rail?5*smooth((38-Math.abs(s-centre))/27):0,
+   gap:jump?[centre-9,centre-3]:null,
+   grass:rough?[[centre-32,centre-21],[centre-11,centre+5]]:[],
+   sample:(s,off=0)=>track.sample(s,lane(s)+off),
+   contains:(s,off)=>amount(s)>.48&&Math.abs(off-lane(s))<width/2,
+   edge:s=>Math.max(barrier(s)+amount(s)*(rail||jump?8.5:6.5),Math.abs(lane(s))+width/2)
+  };
+  // Die Schienen liegen erst ausserhalb des Banketts tiefer. Die Fahrbahn darüber bleibt unverändert.
+  if(rail){
+   const sample=track.sample.bind(track);
+   track.sample=(s,off=0)=>{
+    const p=sample(s,off);
+    if(off>barrier(p.s)+.05)p.y-=branch.drop(p.s);
+    return p;
+   };
+  }
   track.project=(x,z,hint)=>{
    const q=project(x,z,hint);
-   if(side*q.offset>0&&branch.open(q.s))q.barrierOffset=branch.edge(q.s);
+   if(side*q.offset>0&&branch.open(q.s)){
+    if(rail&&q.offset>q.barrierOffset)q.y-=branch.drop(q.s);
+    q.barrierOffset=branch.edge(q.s);
+   }
    return q;
   };
   track.surfaceAt=(s,offset=0)=>{
-   if(!branch.open(s)||Math.abs(offset-lane(s))>=3.4)return surface(s,offset);
-   return root.KART_SURFACES[rough&&s>=centre-30&&s<centre-9?'grass':grip];
+   if(!branch.open(s)||Math.abs(offset-lane(s))>=width/2)return surface(s,offset);
+   return root.KART_SURFACES[branch.grass.some(([a,b])=>s>=a&&s<b)?'grass':grip];
   };
-  for(let i=-3;i<=3;i++)track.coinSpots.push({...branch.sample(centre+i*7),id:track.id+'-cut-'+i,radius:1.05});
-  const padS=centre+(jump?-12:13);
-  track.boostPads.push({...branch.sample(padS),id:track.id+'-cutpad',width:5,length:9,duration:sprint?1.65:1.12,cut:true,jump,minSpeed:sprint?25:0});
+  for(let i=-3;i<=3;i++)track.coinSpots.push({...branch.sample(centre+i*7),id:track.id+'-cut-'+i,radius:1.05,cut:true});
+  const padS=centre+(jump?-11.5:chicane?24:13);
+  track.boostPads.push({...branch.sample(padS),id:track.id+'-cutpad',width:5,length:jump?5:9,duration:sprint?1.65:1.12,cut:true,jump,minSpeed:jump?20:sprint?25:0});
  }
  // f, hazard family, lateral travel, period, collision radius, starting lane
  const features={
@@ -78347,7 +78376,7 @@ exports.createCanvasElement = createCanvasElement;
      progress,s:p.s,offset,lap:1,position:index+1,coins:0,item:null,itemRoll:0,driftDir:0,driftCharge:0,driftTier:0,driftState:'idle',driftSlip:0,driftProgress:0,driftBoostReady:false,yawRate:0,
      boostTime:0,boostTier:0,boostKind:'',boostStrength:0,shieldTime:0,stunTime:0,airY:0,airVy:0,airborne:false,trickReady:false,finished:false,finishTime:null,
      wrongWay:false,rescueTime:0,visualLean:0,wheelSpin:0,hitSpin:0,trickRotation:0,offroad:false,
-     score:0,draft:0,dust:0,mint:0,carton:0,fish:0,glance:0,cutLap:0,gasAt:0,remoteSteer:0,stats:{cuts:0,drafts:0,obstacles:0,drifts:0,itemsUsed:0,coinsCollected:0,rescues:0,collisions:0,hits:0,tricks:0},lapTimes:[],bestLap:null,
+     score:0,draft:0,dust:0,mint:0,carton:0,fish:0,glance:0,cutLap:0,_cut:0,_lower:null,gasAt:0,remoteSteer:0,stats:{cuts:0,drafts:0,obstacles:0,drifts:0,itemsUsed:0,coinsCollected:0,rescues:0,collisions:0,hits:0,tricks:0},lapTimes:[],bestLap:null,
      mass:cast.mass,sideSpeed:0,regrip:1,longAccel:0,lateralAccel:0,
      _lastSpeed:0,_spinLock:0,_recover:0,_railLock:0,tunnel:false,
      _cast:cast,_maxSpeed:(30.5+cast.stats.speed*3.1)*({50:.82,100:1,150:1.16}[this.cc]),_acceleration:(11.6+cast.stats.acceleration*2.95)*1.12,_turnBase:1.12+cast.stats.handling*.097,
@@ -78366,7 +78395,9 @@ exports.createCanvasElement = createCanvasElement;
    const surface=r.tunnel?root.KART_SURFACES[Math.abs(r.offset)>6.15?'grass':'asphalt']:this.track.surfaceAt(r.s,r.offset);
    r.surface=surface.id;r.surfaceGrip=surface.grip;r.surfaceRumble=surface.rumble;r.surfaceRolling=surface.rolling;
    const cut=this.track.shortcut?.contains?.(r.s,r.offset);
-   r.sectionId=cut?'cut':zone.id;r.sectionName=cut?this.track.shortcut.name:zone.name;r.zoneRoom=zone.room||0;r.zoneWind=zone.wind??1;
+   r.sectionId=cut?'cut':zone.id;r.sectionName=cut?this.track.shortcut.name:zone.name;
+   if(cut&&this.track.shortcut.kind==='signal')r.sectionName+=this.track.shortcut.green(this.time)?' · GRÜN':' · ROT';
+   r.zoneRoom=zone.room||0;r.zoneWind=zone.wind??1;
    r.localWidth=r.tunnel?this.track.shortcut.width:this.track.widthAt(r.s);r.offroad=!!surface.offroad;
   }
   _canReleaseDrift(r){return !!(r.driftDir&&r.driftTier&&r.speed>16&&r._driftDistance>=12&&r.brake<.08&&!r.stunTime&&!r.rescueTime&&!r.finished);}
@@ -78438,7 +78469,7 @@ exports.createCanvasElement = createCanvasElement;
     r.draft=clamp(r.draft+dt*(behind&&r.speed>18&&!r.stunTime?1:-2.2),0,1);
     if(r.draft>=.86&&!r.boostTime){r.draft=0;this._boost(r,.9,'draft');r.stats.drafts++;}
     const fork=this.track.shortcut;
-    if((r.tunnel||fork?.contains?.(r.s,r.offset))&&r.cutLap!==r.lap){
+    if(r.tunnel&&r.cutLap!==r.lap){
      r.cutLap=r.lap;r.stats.cuts++;this._emit('shortcut',r,{name:fork.name});
     }
    }
@@ -78652,6 +78683,7 @@ exports.createCanvasElement = createCanvasElement;
    if(sink&&q.s>sink.from&&q.s<sink.to&&(!r.airborne||r.y<this.track.samples[q.index].baseY)){
     this._rescue(r,'sink');return;
    }
+   this._driveCut(r,beforeS,q);if(r.rescueTime)return;
    const gateS=q.gateS??q.s;
    const advance=this.track.shortcut?angle((gateS-r._prevS)/this.track.length*TAU)/TAU*this.track.length:ds;
    r._prevS=gateS;
@@ -78662,6 +78694,32 @@ exports.createCanvasElement = createCanvasElement;
    r._offTime=q.distance>q.barrierOffset+6?r._offTime+dt:0;
    r._stuckTime=throttle>.7&&Math.abs(r.speed)<2&&!r.stunTime?r._stuckTime+dt:0;
    if(r._offTime>1.25||r._stuckTime>4||!Number.isFinite(r.x+r.y+r.z))this._rescue(r,'offroad');
+  }
+  // Die Einfahrt, das Hindernis und die Ausfahrt müssen in dieser Reihenfolge passiert werden.
+  _driveCut(r,before,q){
+   const c=this.track.shortcut;
+   if(!c?.lane||!c.open(q.s)||q.s<before||q.s-before>6){r._cut=0;return;}
+   const d=q.s-c.centre,cross=line=>before<c.centre+line&&d>=line;
+   const inside=c.contains(q.s,q.offset);
+   if(cross(-31))r._cut=inside?1:0;
+   if(c.gap&&q.s>=c.gap[0]&&q.s<c.gap[1]&&q.offset>this.track.barrierAt(q.s)&&!r.airborne){
+    this._rescue(r,'gap');return;
+   }
+   if(c.kind==='signal'&&cross(0)&&inside&&!c.green(this.time)){
+    r.speed*=.32;r.boostTime=0;r._cut=0;this._emit('cutMiss',r,{reason:'Rot · Zeit verloren'});return;
+   }
+   if(!r._cut)return;
+   if(c.gap&&cross(-6)&&(!inside||!r.airborne)){r._cut=0;return;}
+   if(c.kind==='chicane'&&(cross(-18)||cross(18))&&!inside){
+    r.speed*=.64;r._cut=0;this._emit('cutMiss',r,{reason:'Hütchen verpasst'});return;
+   }
+   if(cross(0)){
+    if(!inside||c.kind==='rail'&&!r._lower||c.sprint&&r.speed<25){r._cut=0;return;}
+    r._cut=2;
+   }
+   if(cross(25)&&r._cut===2&&inside&&r.cutLap!==r.lap){
+    r.cutLap=r.lap;r.stats.cuts++;this._emit('shortcut',r,{name:c.name});
+   }
   }
   /* Ordered gates validate direction, route order and physically possible travel. */
   _progress(r,q,ds,travel){
@@ -78687,7 +78745,7 @@ exports.createCanvasElement = createCanvasElement;
    if(r.finished||r.rescueTime)return;
    if(this.battle){r._moveYaw=r.yaw=Math.atan2(-r.x,-r.z);r.speed=0;this._clearDrift(r,true);return;}
    const gate=r._nextGate*this.track.length/this.track.checkpointCount,safe=this.track.safeDrop(Math.min(finite(r._legalProgress,-18),gate-2.5)),p=this.track.sample(safe);
-   r.tunnel=false;r._legalProgress=safe;
+   r.tunnel=false;r._cut=0;r._lower=null;r._legalProgress=safe;
    r.x=p.x;r.z=p.z;r.y=p.y+6;r.s=p.s;r.offset=0;r.yaw=p.yaw;r._moveYaw=p.yaw;r._projectIndex=p.index;r._prevS=p.s;r._geometricProgress=safe;r.progress=safe;
    r.speed=0;r.steer=0;r.yawRate=0;r.throttle=0;r.brake=0;r.airY=6;r.airVy=0;r.airborne=false;r.trickReady=false;r.trickRotation=0;r._rampAir=false;r._offTime=0;r._stuckTime=0;r._wrongTime=0;r.wrongWay=false;
    r.boostTime=0;r.boostTier=0;r.boostKind='';r.boostStrength=0;r.stunTime=0;r.hitSpin=0;r.rescueTime=r._rescueDuration;r._invulnerable=2;r._aiDriftUntil=0;r._aiNextDrift=this.time+3;
@@ -78698,8 +78756,9 @@ exports.createCanvasElement = createCanvasElement;
   getAIInput(r=this.player){
    if(!r||r.rescueTime)return{steer:0,throttle:0,brake:0,drift:false};
    if(this.battle)return this._arenaAI(r);
-   const speed=Math.max(0,r.speed),look=(this.track.line?11:14)+speed*.49;
-   const fork=this.track.shortcut;
+   const speed=Math.max(0,r.speed),fork=this.track.shortcut;
+   const slalom=fork?.kind==='chicane'&&fork.open(r.s);
+   const look=slalom?10+speed*.25:(this.track.line?11:14)+speed*.49;
    const takeBore=fork?.atZ&&r.s+look>=fork.start&&r.s<fork.end&&
     (r.tunnel||(r.s<fork.start+80&&(r.index+r.lap)%3!==0));
    const ahead=d=>takeBore&&r.s+d>=fork.start&&r.s+d<=fork.end?fork:this.track;
@@ -78722,7 +78781,10 @@ exports.createCanvasElement = createCanvasElement;
     const choices=[0,-minWidth*.22,minWidth*.22].filter(offset=>!this.track.surfaceAt(r.s+look,offset).offroad);if(choices.length)lane=choices.sort((a,b)=>Math.abs(a-lane)-Math.abs(b-lane))[0];
    }
    const risk=r._cast.risk;
-   if(fork?.lane&&fork.open(r.s+look)&&((r.index+r.lap)%3===0||risk>.75&&r.lap!==2))lane=fork.lane(r.s+look);
+   const signalOK=fork?.kind!=='signal'||fork.green(this.time+(fork.centre-r.s)/Math.max(22,speed));
+   const takeCut=fork?.lane&&fork.open(r.s+look)&&(r._cut||r._lower||
+    (r.s<fork.centre-31&&signalOK&&((r.index+r.lap)%3===0||risk>.75&&r.lap!==2)));
+   if(takeCut)lane=fork.lane(r.s+look);
    if(takeBore)lane=r._aiLane*.34;
    for(const h of this.traffic){
     const d=h.s-r.s;if(d<3||d>Math.max(29,speed*1.5))continue;
@@ -78746,10 +78808,12 @@ exports.createCanvasElement = createCanvasElement;
    if(Math.abs(error)>.65)desiredSpeed=Math.min(desiredSpeed,21);
    if(Math.abs(error)>1.2)desiredSpeed=11;
    if(this.track.sink&&r.s>this.track.sink.reset-15&&r.s<this.track.sink.to)desiredSpeed=Math.max(desiredSpeed,34);
-   if(Math.abs(r.offset)>this.track.widthAt(r.s)*.45)desiredSpeed=Math.min(desiredSpeed,24);
+   if(Math.abs(r.offset)>this.track.widthAt(r.s)*.45)desiredSpeed=Math.min(desiredSpeed,takeCut&&fork.sprint?32:24);
+   if(takeCut&&slalom)desiredSpeed=Math.min(desiredSpeed,19);
+   if(takeCut&&(fork.sprint||fork.jump))desiredSpeed=Math.max(desiredSpeed,fork.sprint?29:23);
    const throttle=speed<desiredSpeed+.2?1:0,brake=speed>desiredSpeed+1.5?clamp((speed-desiredSpeed)/12,.12,.8):0;
    let drift=false;
-   if(!takeBore&&!r.airborne&&!r.stunTime&&!r.finished&&speed>24&&this.time>r._aiNextDrift&&Math.abs(steer)>.3&&Math.abs(steer)<.82&&maxCurve<.037&&minWidth>18.5&&Math.abs(r.offset)<this.track.widthAt(r.s)*.3){
+   if(!takeCut&&!takeBore&&!r.airborne&&!r.stunTime&&!r.finished&&speed>24&&this.time>r._aiNextDrift&&Math.abs(steer)>.3&&Math.abs(steer)<.82&&maxCurve<.037&&minWidth>18.5&&Math.abs(r.offset)<this.track.widthAt(r.s)*.3){
     r._aiDriftUntil=this.time+1.4+(r.index%2)*.25;r._aiNextDrift=this.time+6.6-risk*2;
    }
    if(this.time<r._aiDriftUntil&&!r._rampAir&&!r.stunTime&&Math.abs(error)<.85&&Math.abs(r.offset)<this.track.widthAt(r.s)*.43&&(!r.driftDir||steer*r.driftDir>-.08)){
@@ -78783,6 +78847,23 @@ exports.createCanvasElement = createCanvasElement;
    this._clearDrift(r,true);r.yaw=r._moveYaw;this._emit('spin',r,{kind});
   }
   _railContact(r,q){
+   const fork=this.track.shortcut;
+   if(fork?.kind==='rail'){
+    if(!fork.drop(q.s))r._lower=null;
+    else{
+     const divide=this.track.barrierAt(q.s);
+     r._lower??=q.offset>divide;
+     if(!r._lower){
+      q.barrierOffset=divide;q.y=this.track.sample(q.s).y;
+     }else if(q.offset<divide+RADIUS){
+      // Die Trennwand verhindert einen seitlichen Sprung zwischen den beiden Ebenen.
+      const push=divide+RADIUS-q.offset;
+      r.x+=q.nx*push;r.z+=q.nz*push;r.sideSpeed=0;
+      if(Math.sin(r._moveYaw-q.yaw)<0)r._moveYaw=r.yaw=q.yaw;
+      q=this.track.project(r.x,r.z,q.index);
+     }
+    }
+   }
    const wall=q.barrierOffset-RADIUS;
    if(Math.abs(q.offset)<=wall||q.distance>q.width*2||r.y-q.y>this.track.barrierHeight+.38)return q;
    const side=Math.sign(q.offset),out=Math.abs(q.offset)-wall+.035;
@@ -78832,7 +78913,7 @@ exports.createCanvasElement = createCanvasElement;
    for(const p of this.boxes.concat(this.coins)){if(!p.active){p.respawn-=dt;if(p.respawn<=0){p.active=true;p.respawn=0;}}}
    for(const r of this.racers){
     if(r.finished||r.rescueTime||r.airY>2.3)continue;
-    for(const coin of this.coins)if(coin.active&&Math.abs(r.y-coin.y)<2.5&&distance(r,coin)<RADIUS+coin.radius){
+    for(const coin of this.coins)if(coin.active&&(!coin.cut||r._cut)&&Math.abs(r.y-coin.y)<2.5&&distance(r,coin)<RADIUS+coin.radius){
      coin.active=false;coin.respawn=10;r.coins=Math.min(10,r.coins+1);r.stats.coinsCollected++;this._emit('coin',r,{coins:r.coins});
     }
     if(!r.item&&!r.itemRoll&&!this.projectiles.some(p=>p.owner===r.id&&p.type==='vacuum'))for(const box of this.boxes)if(box.active&&Math.abs(r.y-box.y)<2.5&&distance(r,box)<RADIUS+box.radius){
@@ -78840,10 +78921,13 @@ exports.createCanvasElement = createCanvasElement;
     }
     for(const pad of this.track.boostPads){
      const ds=angle((r.s-pad.s)/this.track.length*TAU)/TAU*this.track.length;
+     if(pad.cut&&(!r._cut||!pad.jump&&r._cut!==2))continue;
      if(!r.tunnel&&Math.abs(ds)<pad.length*.5&&Math.abs(r.offset-pad.offset)<pad.width*.5&&r.airY<1.1&&(r._padCooldown[pad.id]||0)<=this.time){
       r._padCooldown[pad.id]=this.time+2;
-      if(pad.jump&&!r.airborne&&r.speed>12){
-       r.airborne=r._rampAir=true;r._airTime=0;r.airVy=6.6;r._aiTrickAt=this.time+.14;
+      if(pad.jump&&!r.airborne&&r.speed>=pad.minSpeed){
+       r.airborne=r._rampAir=true;r._airTime=0;
+       const rise=this.track.sample(pad.s+3).y-this.track.sample(pad.s-3).y;
+       r.airVy=7.7+Math.max(0,r.speed*rise/6);r._aiTrickAt=this.time+.14;
        this._clearDrift(r);this._emit('hop',r,{ramp:true});
       }else if(!pad.jump&&r.speed>=(pad.minSpeed||0))this._boost(r,pad.duration,'pad');
      }
@@ -80053,12 +80137,12 @@ exports.createCanvasElement = createCanvasElement;
         for(let s=0;s<t.length;s+=6){
           const p=t.sample(s),w=t.barrierAt(s);
           for(const side of [-1,1]){
-            add('lowSphere','#483854',p,side*(w+16),7,0,9,20+hash(s)*9,11);
-            add('crystal',['#81faff','#bd66ff','#43efbd'][s%5%3],p,side*(w+(t.shortcut.open(s)?10:4)),4,0,2.5,4+hash(s)*8,2.7,true,0,side*.26);
+            add('lowSphere','#483854',p,side*(w+(side===1&&t.shortcut.open(s)?23:16)),7,0,9,20+hash(s)*9,11);
+            add('crystal',['#81faff','#bd66ff','#43efbd'][s%5%3],p,side*(w+(side===1&&t.shortcut.open(s)?13:4)),4,0,2.5,4+hash(s)*8,2.7,true,0,side*.26);
           }
           add('lowSphere','#352c4a',p,0,32,0,48,11,17);
           if(s%24===0){
-            for(const k of [-1,1])block(p,k*(w+6),8,0,2,19,2,'#96664c');
+            for(const k of [-1,1])block(p,k*(w+(k===1&&t.shortcut.open(s)?13:6)),8,0,2,19,2,'#96664c');
             block(p,0,17,0,2*w+15,2,2,'#a86c45');glow(p,0,15.7,0,5,.65,1,'#ffca41');
           }
         }
@@ -80169,21 +80253,54 @@ exports.createCanvasElement = createCanvasElement;
 
     _raceProps(t){
       const T=this.T,G=this.trackGroup,cut=t.shortcut;
+      this.cutSignal=null;
       if(cut?.lane){
-        const {start,end,lane,side}=cut;
-        const band=(a,b,lift,mat)=>this._surfaceBand(t,s=>lane(s)+a,s=>lane(s)+b,lift,mat,start,end-start,2);
-        band(-3.4,3.4,.082,this._surfaceMaterial(cut.grip,t));
-        if(cut.rough)this._surfaceBand(t,s=>lane(s)-3.4,s=>lane(s)+3.4,.097,this._surfaceMaterial('grass',t),cut.centre-30,21,2);
+        const {start,end,side,width,centre}=cut,half=width/2;
+        const parts=cut.gap?[[start,cut.gap[0]],[cut.gap[1],end]]:[[start,end]];
+        const band=(a,b,lift,mat)=>{
+          for(const [from,to] of parts)this._surfaceBand(cut,a,b,lift,mat,from,to-from,1.5);
+        };
+        band(-half,half,.082,this._surfaceMaterial(cut.grip,t));
+        for(const [a,b] of cut.grass)this._surfaceBand(cut,-half,half,.097,this._surfaceMaterial('grass',t),a,b-a,2);
         const edge=this._basic('cut-edge','#ffe04a');
-        for(const k of [-1,1])band(k*3.12-.16,k*3.12+.16,.098,edge);
+        for(const k of [-1,1])band(k*(half-.28)-.16,k*(half-.28)+.16,.098,edge);
         const rails=[];
         for(let s=start;s<end;s+=3){
+          if(cut.gap&&s>=cut.gap[0]&&s<cut.gap[1])continue;
           const p=t.sample(s,side*cut.edge(s));
           rails.push({...p,y:p.y+.58,sx:.55,sy:1.13,sz:3.25,color:rails.length%2?'#ffe22d':'#282440'});
         }
         this._instances(G,'box',this._mat('cut-rail','#ffffff'),rails);
+        if(cut.kind==='rail'){
+          const sleepers=[],wall=[];
+          for(let s=start+2;s<end;s+=2){
+            const a=cut.sample(s),b=t.sample(s,t.barrierAt(s)),depth=cut.drop(s);
+            sleepers.push({...a,y:a.y+.105,sx:4.5,sy:.06,sz:.42});
+            if(depth>0)wall.push({...b,y:b.y+.5-depth/2,sx:.38,sy:depth+1.1,sz:2.2});
+          }
+          this._instances(G,'box',this._mat('sleepers','#77462d'),sleepers);
+          this._instances(G,'box',this._mat('shaft-wall','#4b4659'),wall);
+          for(const k of [-1,1])band(k*1.32-.1,k*1.32+.1,.15,this._basic('mine-steel','#ffeabe'));
+        }else if(cut.kind==='chicane'){
+          const cones=[];
+          for(const d of [-18,18])for(const k of [-1,1]){
+            const p=cut.sample(centre+d,k*half);
+            cones.push({...p,y:p.y+.86,sx:.55,sy:1.55,sz:.55});
+          }
+          this._instances(G,'cone',this._basic('chicane-cones','#ff631b'),cones);
+        }else if(cut.kind==='signal'){
+          const p=cut.sample(centre),g=new T.Group();
+          G.add(g);g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;
+          const metal=this._mat('cut-frame','#202b44');
+          for(const k of [-1,1])this._box(g,metal,k*(half+.15),3,0,.35,6,.45);
+          this._box(g,metal,0,6,0,width+1,1.45,.6);
+          const light=this._basic('cut-light','#ff3737');
+          this._box(g,light,0,6,-.34,width-.25,.8,.12);
+          const arm=this._box(g,this._basic('cut-arm','#ff4037'),0,1.1,0,width,.45,.32);
+          this.cutSignal={light,arm,cut};
+        }
         const p=t.sample(start-9,side*(t.barrierAt(start)+2));
-        this._signPost('shortcut',cut.name.toUpperCase()+(cut.sprint?' · 90+':cut.jump?' · AIR':''),p.x,p.y,p.z,'#bd7216',p.yaw+Math.PI,10,2.3);
+        this._signPost('shortcut-'+t.id,cut.name.toUpperCase()+' · '+cut.sign,p.x,p.y,p.z,'#bd7216',p.yaw+Math.PI,11.5,2.4);
       }
       this.trafficModels=t.obstacles.map((h,i)=>{
         const g=new T.Group();G.add(g);g.name=h.type;
@@ -80255,6 +80372,10 @@ exports.createCanvasElement = createCanvasElement;
       const t=this.time;
       this.fanEyes.position.y=this.fanHeads.position.y=this.reducedMotion?0:Math.sin(t*9)*.14;
       this.fanArms.position.y=this.reducedMotion?0:Math.sin(t*9)*.38;
+      if(this.cutSignal){
+        const {cut,light,arm}=this.cutSignal,open=cut.green(game.time||0);
+        light.color.set(open?'#28ff9c':'#ff3737');arm.visible=!open;
+      }
       for(const [i,m] of this.trafficModels.entries()){
         const p=game.traffic?.[i];m.g.visible=!!p;if(!p)continue;
         m.g.position.set(p.x,p.y,p.z);m.g.rotation.y=p.yaw+(p.type==='chair'?t*3:0);
@@ -81979,8 +82100,9 @@ exports.createCanvasElement = createCanvasElement;
    const pane=$('splitHUD').children[i],weapon=game.projectiles.some(p=>p.owner===r.id&&p.type==='vacuum')?'ZÜNDEN':r.itemRoll?'…':itemById[r.item]?.shortName||'—';
    const progress=game.battle?r.score+' Treffer':r.finished?'ZIEL':r.lap+'/3';
    pane.style.background=r.dust?'radial-gradient(transparent,#d8b896cf)':'';
+   const lane=r.sectionId==='cut'?r.sectionName+' · ':'';
    pane.innerHTML='<b>'+(i+1)+'P · '+byId[r.id].name+' · '+r.position+'. · '+progress+' · '+timeString(game.battle?game.remaining:game.time,false)+'</b>'+
-    '<span>'+(r.wrongWay?'UMDREHEN! · ':'')+(r.driftTier?'Turbo '+r.driftTier+' · ':'')+weapon+(r.item==='fish'?' ×'+(r.fish||3):'')+' · '+Math.max(0,Math.round(r.speed*3.6))+' km/h</span>';
+    '<span>'+lane+(r.wrongWay?'UMDREHEN! · ':'')+(r.driftTier?'Turbo '+r.driftTier+' · ':'')+weapon+(r.item==='fish'?' ×'+(r.fish||3):'')+' · '+Math.max(0,Math.round(r.speed*3.6))+' km/h</span>';
   }
  }
  function finishScene(dt){
@@ -82102,7 +82224,7 @@ exports.createCanvasElement = createCanvasElement;
   $('dust').style.opacity=screen==='playing'?Math.min(1,r.dust*2):0;
   $('raceTime').textContent=timeString(game.battle?game.remaining:game.time||0);$('lapValue').innerHTML=game.battle?r.score:clamp(r.lap||1,1,3)+' <small>/ 3</small>';$('coinValue').textContent=String(r.coins||0).padStart(2,'0');$('positionValue').textContent=r.position||4;$('speedValue').textContent=Math.max(0,Math.round((r.speed||0)*3.6));$('wrongWay').hidden=!r.wrongWay||screen!=='playing';
   // SUCHANKER: KART_ABSCHNITT_UND_UNTERGRUND_HUD
-  const surface=r.airborne?'air':r.surface||'asphalt',roadKey=(r.sectionId||'')+':'+surface;
+  const surface=r.airborne?'air':r.surface||'asphalt',roadKey=(r.sectionName||'')+':'+surface;
   if(roadKey!==lastRoadKey){lastRoadKey=roadKey;$('sectionLabel').textContent=r.sectionName||game.track.name;$('surfaceLabel').textContent=r.airborne?'IN DER LUFT':window.KART_SURFACES?.[surface]?.label||'ASPHALT';$('roadInfo').dataset.surface=surface;}
   const remote=game.projectiles.some(p=>p.owner===r.id&&p.type==='vacuum');
   let held=remote?'vacuum':r.item,item=held?itemById[held]:null;if(r.itemRoll>0){const ix=Math.floor(game.time/.085)%items.length;item=items[ix];rouletteIcon=ix;}
@@ -82122,6 +82244,7 @@ exports.createCanvasElement = createCanvasElement;
   else if(e.type==='end'){
    sceneAge=0;game.photo=true;photoPending=true;notice(game.battle?'ZEIT!':e.result.finished?'ZIEL!':'ZEIT VORBEI!',e.result.position+'. PLATZ · '+(game.battle?e.result.score+' TREFFER':timeString(e.result.time)),1.2);setScreen('finish');
   }
+  else if(own&&e.type==='cutMiss')toast(e.reason,1.25);
   else if(own&&e.type==='shortcut')toast(e.name+' · '+game.track.shortcut.hint,1.45);
   else if(own&&e.type==='score')toast(byId[e.target].name+' getroffen!',1);
   else if(own&&e.type==='dust')toast('Katzenstreu! Turbo befreit dich.',1.4);

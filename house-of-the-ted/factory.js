@@ -121,7 +121,16 @@ House.factory = function(canvas, options) {
       const m=mesh(hall,'box',material,x,y,z,w,h,d);panels.push(m);
       obstacles.push(new T.Box3().setFromObject(m));return m;
     }
-    wall(0,-.14,1.22,15,.28,20.5,wet?0x31595a:ice?0x8ea8bf:open?0x38424a:0x6a7375,wet?water:tile);
+    if(room.low){
+      // At low tide the striped inspection deck is exposed.
+      block(0,-.15,1.22,8,.3,20.5,0x494941);
+      for(const side of [-1,1]){
+        bar(side*3.7,.015,1.22,.12,.025,20.5,0xc6a537);
+        for(let z=-8;z<11;z+=2)block(side*4,-.48,z,.23,1.32,.22,steel);
+      }
+      sign('PUMPE 04   /   WARTUNG',0,3.28,-7.9,4,.61,'#ffc745','#29352a');
+    }
+    wall(0,room.low?-1.14:-.14,1.22,15,.28,20.5,wet?0x31595a:ice?0x8ea8bf:open?0x38424a:0x6a7375,wet?water:tile);
     if(!open){
       wall(0,5.95,1.22,15,.25,20.5,0x45494e,panel);
       for(const side of [-1,1]){

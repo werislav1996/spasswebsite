@@ -677,11 +677,16 @@
       mini: 'squad',
       miniName: 'Elite · Schild, Faust & Funk',
       color: '#ff9372',
-      subtitle: 'Knacke die Festung. Leg den Reaktorkern frei und lauf mit der Beute zum Ausgang.',
+      subtitle: 'Schieß die Käfige am Tor auf. Die Crew öffnet den Kransteg über dem Hangar. Oder nimm unten den Laufroboter.',
       length: 8640,
       exit: 1160,
       card: 1770,
       vehicle: ['walker', 2680, 4150],
+      bypass: {
+        id: 'crew-bridge', label: 'Kransteg', access: 'ladder',
+        from: 2470, to: 4070, y: 108, gaps: [[2980, 3070], [3590, 3690]], spark: 3330,
+        cages: [605, 1110],
+      },
       challenge: 'Flucht in 8 Sekunden',
       checkpoints: [1560, 2580, 4160, 5120, 6430],
       sections: [
@@ -728,6 +733,8 @@
       ],
       props: [
         ['power', 535],
+        ['cage', 605, 305],
+        ['cage', 1110, 319],
         ['camera', 780, 315],
         ['door', 1290],
         ['switch', 1700],
@@ -757,7 +764,9 @@
         ['slam', 8030],
       ],
       scenes: [
-        scene(240, 'stealth', 'Das Tor ausschalten', [group(870, 'door', 'turret officer')], { event: 'scan' }),
+        scene(100, 'rescue', 'Käfig treffen · Crew befreien', [group(870, 'door', 'turret officer')], {
+          event: 'crew', target: 605,
+        }),
         scene(1030, 'ambush', 'Alarm im Tunnel', [group(1590, 'lift', 'commander runner')], { condition: 'alarm' }),
         scene(
           1490,
@@ -769,9 +778,9 @@
         scene(
           2650,
           'vehicle',
-          'Kampf im Hangar',
+          'Hangar · Laufroboter oder zu Fuß',
           [group(3280, 'truck', 'exo mechanic'), group(3900, 'drop', 'para jetpack', 3)],
-          { camera: 'lead' }
+          { camera: 'lead', event: 'hangar' }
         ),
         mid(4220),
         scene(
@@ -788,6 +797,47 @@
       ],
     },
   };
+
+  function addDeck(w, x, y, width, type, routeId = null) {
+    const p = {
+      id: 'deck-' + w.platforms.length,
+      x,
+      y,
+      startX: x,
+      startY: y,
+      w: width,
+      h: 14,
+      type,
+      routeId,
+      glass: type === 'glass',
+      material: 'metal',
+      oneWay: true,
+      blockShots: ['roof', 'duct', 'train', 'glass', 'shelf', 'balcony'].includes(type),
+      blockGrenades: true,
+    };
+    w.platforms.push(p);
+    return p;
+  }
+
+  // Die Monteure hängen den Steg erst nach der Rettung ein. Vorher sind auch
+  // über Autodach, Kran und Laufroboter keine unsichtbaren Böden erreichbar.
+  function freeCrew(w) {
+    const r = w.bypass;
+    if (++r.crew === 1) {
+      w.routes.push(r);
+      w.ladders.push({ x: r.from + 45, top: r.y, bottom: GROUND });
+      let start = r.from + 30;
+      for (const [end, next] of r.gaps) {
+        addDeck(w, start, r.y, end - start, 'duct', r.id);
+        start = next;
+      }
+      addDeck(w, start, r.y, r.to - start, 'duct', r.id);
+      w.traps.push({ kind: 'spark', x: r.spark, y: r.y, next: 0, routeId: r.id });
+    } else {
+      w.traps = w.traps.filter(t => t.routeId !== r.id);
+    }
+    return r.crew;
+  }
 
   function build(id) {
     if (!DEFINITIONS[id]) id = 'burgerhof';
@@ -819,6 +869,7 @@
         to: d.sections[i + 1]?.[0] ?? d.length + 1,
       })),
     };
+    if (d.bypass) w.bypass = { ...d.bypass, crew: 0 };
     const [entry, exit, label, guard, prize] = tunnels[id];
     w.tunnel = { entry, exit, label, guard, prize, floor: 604 };
     const zone = (x) => w.sections.find((s) => x < s.to) || w.sections.at(-1);
@@ -851,26 +902,7 @@
         gate: index,
       });
     }
-    function deck(x, y, width, type, routeId = null) {
-      const p = {
-        id: 'deck-' + w.platforms.length,
-        x,
-        y,
-        startX: x,
-        startY: y,
-        w: width,
-        h: 14,
-        type,
-        routeId,
-        glass: type === 'glass',
-        material: 'metal',
-        oneWay: true,
-        blockShots: ['roof', 'duct', 'train', 'glass', 'shelf', 'balcony'].includes(type),
-        blockGrenades: true,
-      };
-      w.platforms.push(p);
-      return p;
-    }
+    const deck = (...args) => addDeck(w, ...args);
     const ladder = (x, top, bottom) => w.ladders.push({ x, top, bottom });
     const trap = (kind, x, y = GROUND) => w.traps.push({ kind, x, y, next: 0 });
     const pickup = (type, x, y = GROUND, weapon) => w.pickups.push({ type, x, y: y - 26, ttl: Infinity, weapon });
@@ -994,6 +1026,7 @@
         destroyed: false,
         loot: type === 'crate' ? { type: 'ammo' } : type === 'metal' ? { type: 'grenade' } : null,
       });
+      if (type === 'cage' && w.bypass?.cages.includes(x)) w.props.at(-1).crew = true;
       if (type === 'wall') {
         const q = w.props.at(-1);
         w.solids.push({
@@ -1011,6 +1044,7 @@
       }
       if (type === 'car') deck(x - width * 0.5, y - h, width, 'carRoof');
     }
+    if (w.bypass) deck(520, 305, 178, 'girder');
     for (const [i, g] of d.scenes.entries()) for (const a of g.groups) if (a.kind === 'door') door(a.x, i);
     pickup(
       'weapon',
@@ -1030,7 +1064,7 @@
     pickup('heal', end - 1040);
     return w;
   }
-  const api = { build, definitions: DEFINITIONS, groundY: GROUND };
+  const api = { build, freeCrew, definitions: DEFINITIONS, groundY: GROUND };
   root.METAL_WORLD = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

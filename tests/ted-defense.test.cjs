@@ -94,6 +94,10 @@ for(const [index,id] of M.CAMPAIGN.entries()){
   }
   const results=[simulate(id),simulate(id,1)];
   if(results.every(s=>s.phase==='won')&&results[0].deck.join()!==results[1].deck.join())alternatives++;
+  if(l.number===30||l.number===35){
+    assert.deepEqual(results.map(s=>[s.phase,s.leaks]),[['won',0],['won',0]]);
+    assert.notDeepEqual(results[0].deck,results[1].deck);
+  }
   const best=results.find(s=>s.phase==='won');
   assert(best,'No victory in '+l.name);
   assert.equal(best.completedWaves,l.waves.length);
@@ -207,3 +211,35 @@ for(const type of Object.keys(M.UNITS)){
   assert.equal(pair[0].s.incomeIn,pair[1].s.incomeIn);
 }
 console.log('All 22 defenders, economy, cooldowns, terrain, rescue, puzzles and mode checks passed.');
+
+// The market and factory finals must remain distinct even after reflection.
+assert.equal(roster.size,22);
+for(const [intro,final,spaces] of [[26,30,15],[31,35,13]]){
+  const first=M.LEVELS[M.CAMPAIGN[intro-1]].cells.split('/');
+  const id=M.CAMPAIGN[final-1],data=M.LEVELS[id];
+  for(const rows of [first,first.slice().reverse()]){
+    for(const mirror of [false,true]){
+      const layout=rows.map(r=>mirror?[...r].reverse().map(t=>t==='>'?'<':t==='<'?'>':t).join(''):r);
+      assert.notEqual(layout.join('/'),data.cells);
+    }
+  }
+  const g=M.create(id,{deck:['mouse']});
+  let valid=0;
+  g.s.tiles.forEach((lane,r)=>{
+    assert.ok(lane.filter(t=>t==='.').length>=1);
+    lane.forEach((tile,c)=>{
+      assert.equal(g.canPlace('mouse',r,c).ok,tile!=='*');
+      if(tile!=='*')valid++;
+    });
+  });
+  assert.equal(valid,spaces);
+  if(final===30){
+    assert.equal(data.cells.split('/')[1],'.<<>>');
+  }else{
+    assert.ok(g.place('mouse',0,1).ok);
+    g.startWave();
+    advance(g,8.25);
+    assert.equal(g.s.units[0].col,2);
+    assert.equal(g.s.feed,40);
+  }
+}

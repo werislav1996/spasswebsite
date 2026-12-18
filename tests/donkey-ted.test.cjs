@@ -378,3 +378,34 @@ test("Die Dose nimmt eine Leiter, Ted kündigt sein festes Wurfziel an",()=>{
   advance(boss,40,{right:true});assert.equal(boss.ted.targetX,target);
   advance(boss,110);assert.ok(boss.shots.some(s=>s.dropTo===boss.ted.targetY));
 });
+
+test("Schneeballprinzip · vom Eis nach dem Ring wieder zur Leiter",()=>{
+  const keys=[],game=create(18);
+  const timed=replay(18,"time",(_,k)=>keys.push(k));
+  const before=create(18,"time");
+  before.devices=before.devices.filter(d=>d.kind!=="flag");
+  for(const k of keys)tick(before,k);
+  const result=g=>[g.state,g.time,g.left,g.gold,g.score,g.hits,g.lives];
+  assert.deepEqual(result(timed),result(before));
+  assert.equal(Math.round(timed.time/step),1018);
+  let ring=false,gondola=false;
+  for(const k of keys){
+    tick(game,k);
+    ring ||= !!game.p.rope;
+    gondola ||= game.p.floor?.kind==="gondola";
+    if(game.checkpoint.floor.row===2)break;
+  }
+  const {p,checkpoint}=game;
+  assert.ok(ring&&gondola&&checkpoint.floor.kind==="ice");
+  assert.equal(game.gold,2);
+  Object.assign(p,{floor:null,y:-70,vy:-100});
+  tick(game);
+  assert.equal(game.lives,2);
+  assert.equal(game.gold,2);
+  for(let i=0;i<90;i++)tick(game);
+  assert.deepEqual([p.x,p.y,p.vx,p.vy],[checkpoint.x,459,0,0]);
+  assert.equal(p.floor,checkpoint.floor);
+  for(let i=0;i<180&&p.floor?.row!==3;i++)tick(game,{up:true,right:p.x<50});
+  assert.equal(p.floor?.row,3);
+  assert.equal(game.hits,1);
+});

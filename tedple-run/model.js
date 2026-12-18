@@ -279,7 +279,7 @@
     }
 
     _balcony(turn) {
-      // Commit only the chosen stretch. Preserve the fish trail and the
+      // Both rooms use the original distance axis. Preserve the fish trail and the
       // generated exit lane, including any reserved boost landing zone.
       const section = this.rooms.find((s) => s.z === turn.z + TURN);
       section.room = 5;
@@ -293,9 +293,43 @@
         const lane = LANES.find((v) => v !== o.lane && v !== o.openLane);
         o.prop = 'breach';
         o.half = speedAt(o.at) * 0.39;
-        extra.push({ ...o, id: ++this._id, lane });
+        extra.push({ ...o, id: -o.id, lane });
       }
       this.obstacles.push(...extra);
+      const [entry, exit] = this.turns.filter(t => t.z > turn.z);
+      const next = this.rooms.find(r => r.z === entry.z + TURN);
+      const shared = this.rooms.find(r => r.z === exit.z + TURN);
+      // The balcony leads to the kitchen, laundry or supermarket, avoiding
+      // the chase, flood or parcel conveyor on the indoor route respectively.
+      const shop = shared.room === 10 ? 1 : 10;
+      const [zone, codes] = {chase:[1,'JS'], flood:[2,'SJ'], parcels:[shop,'JJ']}[next.scene];
+      next.room = zone;
+      next.scene = undefined;
+      next.detour = true;
+      const inside = o => o.z >= next.z && o.z < exit.z;
+      const rows = [...new Map(this.obstacles.filter(inside).map(o => [o.z, o])).values()];
+      this.obstacles = this.obstacles.filter(o => !inside(o));
+      for (const [i, row] of rows.entries()) {
+        const code = codes[i], lane = code ? entry.lane : exit.lane;
+        const prop = propFor(zone, code || 'B', i);
+        if (code) {
+          this.obstacles.push({id:row.id, z:row.z, at:row.at, kind:code==='J'?'jump':'slide',
+            prop, lane:0, openLane:lane, passed:false});
+        } else {
+          // Finish in the original exit lane so all later rooms and items
+          // stay byte-for-byte reproducible without consuming the generator.
+          const blocked = LANES.filter(v => v!==lane);
+          blocked.forEach((v,j)=>this.obstacles.push({id:j?-row.id:row.id, z:row.z,
+            at:row.at, kind:'box', prop, lane:v, openLane:lane, passed:false}));
+        }
+        for (const f of this.pickups) {
+          const offset = timeAt(f.z) - row.at;
+          if (f.bonus || offset < -.801 || offset > .401) continue;
+          f.lane = lane;
+          f.y = code==='J' && Math.abs(offset)<JUMP/2 ? 0.61+heightAt(.5+offset/JUMP)
+            : code==='S' && Math.abs(offset)<SLIDE/2 ? .32 : .61;
+        }
+      }
       this.obstacles.sort((a, b) => a.z - b.z);
     }
 

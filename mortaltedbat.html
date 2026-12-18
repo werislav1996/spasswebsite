@@ -1668,10 +1668,17 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
 #reviewReplay{width:100%;margin-top:9px}
 #reviewReplay[hidden],#practiceReadout[hidden],#drillControls[hidden],.training-setting[hidden]{display:none!important}
 #drillControls{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px;margin:8px 0}
-#guardMode{background:#2d1021;color:#ffe093;width:100%;border:2px ridge #ae6135;font:600 15px system-ui;padding:7px}
+#guardMode,#counterMode{min-width:0;background:#2d1021;color:#ffe093;width:100%;border:2px ridge #ae6135;font:600 15px system-ui;padding:7px}
 #hud #practiceReadout{position:absolute;left:50%;top:clamp(142px,20vh,198px);transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:14px;padding:7px 13px;background:#100916df;border-block:1px solid #ae7344;color:#fff0c5;white-space:pre;font:700 clamp(12px,1.2vw,17px)/1.35 system-ui,sans-serif}
 #practiceGoal{color:#ffd452}#inputHistory{color:#b4edff}#hud #damageLog{font-size:.9em}
 #hud:has(.announcement:not(.hidden)) #practiceReadout,body:has(#toast.is-visible) #practiceReadout{visibility:hidden}
+#hud #practiceReadout.coaching{max-width:min(65vw,640px);white-space:normal;text-align:center;flex-wrap:wrap;gap:2px 10px;width:max-content}
+#hud #practiceReadout.coaching #practiceGoal{width:100%}
+#hud #practiceReadout[data-result="success"] #practiceGoal{color:#7bf4c5}
+#hud #practiceReadout[data-result="retry"] #practiceGoal{color:#ffad77}
+#hud #practiceReadout.coaching{visibility:visible}
+body.playing:has(#practiceReadout.coaching:not([hidden])) #toast:not([data-tone=bookmark]){opacity:0}
+body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookmark]{top:auto;bottom:12%;pointer-events:none}
 #hud #desktopMoves small{overflow-wrap:anywhere}
 #menuOverlay.demo{background:none;pointer-events:auto;cursor:pointer}
 #menuOverlay.demo #cabinet,#menuOverlay.demo #valley{visibility:hidden}
@@ -1689,7 +1696,10 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
  #pauseOverlay .pause-card:has(#trainingTools:not(.hidden)) #pauseTitle,#pauseOverlay .pause-card:has(#trainingTools:not(.hidden))>p{display:none}
  #pauseOverlay #trainingTools{padding:5px}
  #pauseOverlay .training-setting{display:none}
- #pauseOverlay #drillControls{grid-template-columns:auto 1fr 1fr 1fr;margin:2px 0}
+ #pauseOverlay #drillControls{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);margin:2px 0;gap:3px 6px;font-size:11px}
+ #pauseOverlay #drillControls select{font-size:12px;padding:4px 1px}
+ #pauseOverlay #drillControls button{grid-column:span 2}
+ #hud #practiceReadout.coaching{max-width:50vw}
  #pauseOverlay #drillControls button{padding:2px;font-size:9px}
  #pauseOverlay .pause-card{padding:10px}
 
@@ -1704,6 +1714,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
  #modeRack button.hot:before{left:0}#modeRack button.hot:after{right:0}
  #hud #practiceReadout{top:184px;gap:3px 10px;flex-wrap:wrap;max-width:98vw;width:max-content;padding:4px 7px;font-size:11px}
  #hud #practiceGoal{width:100%;text-align:center}
+ #hud #practiceReadout.coaching{max-width:96vw}
  #selectReaction{font-size:13px}
 }
 @media(min-aspect-ratio:4/5) and (max-width:1070px) and (min-height:601px){
@@ -1817,6 +1828,8 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
 
   <section id="pauseOverlay" class="dialog-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
     <div class="modal-card pause-card"><span class="eyebrow">PAUSE</span><h2 id="pauseTitle">DER NAPF<br><span>KANN WARTEN.</span></h2><p>Ein kurzer Moment. Dann geht’s weiter.</p><div id="trainingTools" class="training-tools hidden"><div class="training-setting"><div><strong>Dummy blockt</strong><span>Übe, eine Deckung zu durchbrechen.</span></div><button id="trainingGuardToggle" class="switch-button" type="button" role="switch" aria-checked="false" aria-label="Trainingsgegner blockt"><i></i></button></div><div id="drillControls">
+      <label for="counterMode">Konterübung</label>
+      <select id="counterMode"><option value="off">Freies Training</option><option value="high">Kopftritt</option><option value="low">Feger</option><option value="throw">Wurf</option></select>
       <label for="guardMode">Deckung</label>
       <select id="guardMode"><option value="off">Aus</option><option value="high">Stehend</option><option value="low">Tief</option><option value="after">Nach Treffer</option><option value="random">Zufällig</option></select>
       <button id="savePosition" class="secondary-button">Merken · Z</button>
@@ -1864,10 +1877,11 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       <p>J schlägt hoch, N tief. K tritt zur Mitte, M zum Kopf. S + J ist der Uppercut, S + K der Feger. T provoziert und bringt ungestört 12 Energie. Spieler 2 nutzt auf dem Nummernblock Komma, Plus und Minus für Tiefschlag, Kopftritt und Provokation.</p>
       <p>Halte unten für vier zusätzliche Specials. Die Tasten unten im Kampf wechseln mit. Auf Touch nutzt du Block + Tritt für den Kopftritt, unten + Block + Faust für den Tiefschlag und Block + Ultimate für die Provokation.</p>
       <p>Beim Abschluss löst Faust + Finisher die persönliche Show aus. Tritt + Finisher stiftet Freundschaft. Wer gleichzeitig tief blockt, macht möglicherweise sauber.</p>
-      <p>Im Training speichert Z deine Situation und X stellt sie wieder her. In der Pause stellst du die Deckung ein. Die Combo-Prüfung verlangt drei bestätigte Ketten. R stellt beide Figuren für einen neuen Versuch auf.</p></div>
+      <p>Im Training speichert Z deine Situation und X stellt sie wieder her. In der Pause stellst du die Deckung ein oder übst Konter in Zeitlupe. Blocke den Kopftritt stehend und den Feger tief. Löse den Block und tritt sofort auf derselben Höhe zurück. Den Wurf unterbrichst du beim Ausholen mit der Faust. RESET oder R wiederholt. Die Combo-Prüfung verlangt drei bestätigte Ketten. R stellt beide Figuren für einen neuen Versuch auf.</p></div>
       <div class="fight-rules"><strong>ANGRIFFSKETTEN</strong>
       <p>Beginne im Stand aus der Nähe. Drücke nach jedem Treffer die nächste Taste. Ein Block unterbricht die Kette. Spieler 1 nutzt J und K, Spieler 2 die Tasten 1 und 2 auf dem Zahlenblock.</p>
       <div class="routes"><b>Martin · Gluttritt</b><span>Faust · Faust · Tritt</span><b>Lara · Frostspitze</b><span>Tritt · Faust · Faust</span><b>Diana · Blitzlicht</b><span>Faust · Tritt · Tritt</span><b>Ted · Krallensturm</b><span>Faust · Tritt · Faust</span></div>
+      <p><strong>NACH TREFFER ZWEI</strong> Wähle während des zweiten Treffers eine Alternative. ↓ + Tritt fegt unter dem Hochblock durch und legt den Gegner flach. ↓ + Faust schlägt von oben durch den Tiefblock und kann den Gegner von der Wand abprallen lassen. Eine schnelle Faust kann diesen langsamen Schlag unterbrechen. In der Combo-Prüfung gelten die festen Ketten.</p>
       <p><strong>DASH</strong> Tippe zweimal schnell in dieselbe Richtung, auf der Tastatur oder dem Steuerkreuz. Vom Gegner weg weichst du zurück.</p>
       <p><strong>PERFEKTER BLOCK</strong> Beginne den Block in den letzten 90 ms vor dem Treffer. Dein nächster schneller Konter startet früher. Ein Treffer beim Ausholen verursacht mehr Schaden und betäubt länger.</p>
       <p><strong>LUFTKOMBO</strong> Unten + Faust schleudert den Gegner hoch. Lass unten los und setze mit Faust oder Tritt nach. Maximal zwei Lufttreffer und ein Wandabpraller pro Kombo. Beim Aufstehen bist du kurz geschützt.</p>
@@ -2061,7 +2075,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
     const fields=$('modeSelect').closest('.setup-fields');
     fields?.classList.toggle('has-opponent',!arcade);fields?.classList.toggle('is-versus',local||mode==='training'||mode==='challenge');
     setText('opponentFieldLabel',local?'SPIELER 2':'GEGNER');
-    setText('modeDescription',mode==='challenge'?'Drei Ketten. Starte in Schlagdistanz. R wiederholt die Aufgabe.':mode==='survival'?'Eine Runde pro Gegner. Leben und Energie bleiben. Pro Sieg erhältst du 12 LP.':arcade?'Wähle die erste Arena. Danach folgen zwei Auswärtskämpfe und das Finale in Frost & Neon.':mode==='training'?'Unbegrenzte Energie. Ruhiger Übungsgegner. R setzt das Training zurück.':local?'Zwei Personen, eine Tastatur. Spieler 2 nutzt Pfeile und Nummernblock.':'Ein Duell, zwei Rundensiege. Dein Gegner wartet.');
+    setText('modeDescription',mode==='challenge'?'Drei Ketten. Starte in Schlagdistanz. R wiederholt die Aufgabe.':mode==='survival'?'Eine Runde pro Gegner. Leben und Energie bleiben. Pro Sieg erhältst du 12 LP.':arcade?'Wähle die erste Arena. Danach folgen zwei Auswärtskämpfe und das Finale in Frost & Neon.':mode==='training'?'In der Pause wählst du Konterübungen oder die Deckung. R wiederholt.':local?'Zwei Personen, eine Tastatur. Spieler 2 nutzt Pfeile und Nummernblock.':'Ein Duell, zwei Rundensiege. Dein Gegner wartet.');
     if(ready)setText('startLabel',mode==='challenge'?'PRÜFUNG STARTEN':mode==='survival'?'LAUF STARTEN':mode==='training'?'TRAINING STARTEN':local?'VERSUS · FIGHT!':'FIGHT!');
     syncSetupSummary();
   }
@@ -2278,6 +2292,9 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
     $('trainingBar').classList.toggle('hidden',!training);
     $('practiceReadout').hidden=!training;
     if(!training)return;
+    const drill=state.drill;
+    $('counterMode').value=drill?.kind||'off';
+    $('guardMode').disabled=$('trainingGuardToggle').disabled=!!drill;
     $('guardMode').value=guard;
     $('trainingGuardToggle').setAttribute('aria-checked',String(guard!=='off'));
     $('drillControls').hidden=trial;
@@ -2288,8 +2305,19 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
     const touch=document.body.classList.contains('touch-mode');
     const steps=route?[...route.seq].map((k,i)=>i<prefix.length&&route.seq.startsWith(prefix)?'✓':k==='p'?touch?'Faust':'J':touch?'Tritt':'K').join(' · '):'★ ★ ★';
     setText('chainCoach',trial?exercise.index+' / '+exercise.total:f.chainName||steps);
-    setText('trainingGuardStatus',trial?'PRÜFUNG':$('guardMode').selectedOptions[0].textContent.toUpperCase());
-    setText('practiceGoal',trial?(exercise.complete?'Alle drei geschafft! R startet neu':route.name+'   '+steps):'Eingaben');
+    setText('trainingGuardStatus',trial?'PRÜFUNG':drill?'KONTER':$('guardMode').selectedOptions[0].textContent.toUpperCase());
+    const branch=!trial&&f.action?.confirmed&&f.action.step===2&&state.time<=f.chainUntil;
+    const board=$('practiceReadout');
+    board.classList.toggle('coaching',!!(drill||branch));
+    board.dataset.result=drill?.result||'';
+    if(drill){
+      setText('practiceGoal',drill.cue);
+      setText('inputHistory',drill.wins+' / '+drill.tries+' geschafft');
+      setText('damageLog',drill.result?(touch?'RESET wiederholt':'R wiederholt'):'Zeitlupe · '+(state.history.slice(-3).join('  ')||'—'));
+      return;
+    }
+    setText('practiceGoal',trial?(exercise.complete?'Alle drei geschafft! R startet neu':route.name+'   '+steps):
+      branch?steps+'  ·  ↓ + Tritt gegen Hochblock  ·  ↓ + Faust gegen Tiefblock':'Eingaben');
     setText('inputHistory',state.history.join('  ')||'—');
     const damage=state.lastContact?.damage;
     setText('damageLog',(damage==null?'':damage+' LP  ·  ')+(f.combo>1?f.combo+' Treffer  ·  '+f.comboDamage+' LP':window.TedbatModel.Rig.phaseName(f.action)));
@@ -2511,6 +2539,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
   $('pauseBtn').addEventListener('click',()=>call('pause'));$('resumeBtn').addEventListener('click',()=>call('resume'));
   for(const id of ['trainingResetBtn','trainingQuickResetBtn'])$(id).addEventListener('click',()=>call('resetTraining'));
   $('guardMode').addEventListener('change',e=>call('setTrainingGuard',e.target.value));
+  $('counterMode').addEventListener('change',e=>call('setCounterDrill',e.target.value));
   $('savePosition').addEventListener('click',()=>call('markTraining'));
   $('loadPosition').addEventListener('click',()=>call('restoreTraining'));
   $('trainingGuardToggle').addEventListener('click',()=>call('setTrainingGuard',$('trainingGuardToggle').getAttribute('aria-checked')!=='true'));
@@ -2628,6 +2657,13 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
     ted:[CHAINS.ted,
       {seq:'kpk',name:'Sofakante',kind:'kick',lift:315,push:610},
       {seq:'ppp',name:'Milchtritt',kind:'uppercut',lift:495,push:240}]
+  });
+  // SEARCH ANCHOR: TEDBAT_ROUTE_BRANCHES
+  // A sweep trades damage for a knockdown. The slower overhead can bounce
+  // a cornered opponent but leaves enough time for an interrupting jab.
+  const BRANCHES=freeze({
+    kick:{name:'Napfrutscher',kind:'sweep',sweepOffset:8,level:'low',startup:.286,active:.14,recovery:.33,damage:13,push:215,speed:255,stun:.23,launch:0},
+    punch:{name:'Deckel drauf',kind:'power',level:'overhead',startup:.355,active:.16,recovery:.46,damage:22,push:745,speed:335,stun:.36,launch:0}
   });
   const SHOWS=freeze({martin:'Big Feierabend',diana:'Teams ohne Ende',ted:'Expressversand',lara:'Die letzte Platte'});
   const FRIENDS=freeze({martin:'Pommes für zwei',diana:'Gruppenfoto',ted:'Köpfchen geben',lara:'Schatz geteilt'});
@@ -3279,7 +3315,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
         }
         if(kick)paw=point(paw,[-43+side*18,-9-side*3],v);
         if(active){
-          const strike=low?[clamp(Math.abs(a.targetX-f.x)-41,68,158)+arc*8,a.key==='lowPunch'?(a.aimY===-140?-84:-65):-24]:high?[96+25*reach,-115-109*smooth(u*1.5)]:
+          const strike=low?[clamp(Math.abs(a.targetX-f.x)-(d.sweepOffset??(k==='sweep'&&a.aimY===-140?8:41)),68,158)+arc*8,a.key==='lowPunch'?(a.aimY===-140?-84:-65):-24]:high?[96+25*reach,-115-109*smooth(u*1.5)]:
             royal?[clamp(gap-30,82,158)+arc*9,-195+123*smooth(u)]:[clamp(gap-29,79,139*FIGHTERS[f.id].reach)+arc*7,k==='airPunch'?-68:-131+arc*5];
           const prep=royal?[19,-207]:[28,high?-54:-99];
           if(d.hits>1){
@@ -3426,7 +3462,8 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       p.hip[0]+=hipTurn;
       if(contact){
         const upper=k==='uppercut';
-        const y=upper?-110-135*smooth(active*1.4):k==='airPunch'?-76:k==='rush'?-148:f.action.aimY||-173;
+        const y=k==='power'&&a.level==='overhead'?-207+112*smooth(active*1.7):
+          upper?-110-135*smooth(active*1.4):k==='airPunch'?-76:k==='rush'?-148:f.action.aimY||-173;
         const max=(upper?108:k==='power'?160:k==='rush'?115:139)*FIGHTERS[f.id].reach;
         const reach=clamp(Math.abs((a.targetX??f.x+170)-f.x)-30,upper?77:83,max);
         const pulse=def.hits>1?Math.sin(Math.PI*active*def.active/def.hitInterval)**2:0;
@@ -3675,7 +3712,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
         lastMove:null,frost:0,tether:0,flash:0,guardRead:0,choice:'off',guardZone:null,heavyFace:false,slowRemaining:0,healUsed:false,walk:0,inputBuffer:null,jumpBuffer:0,
         ai:{pattern:null,repeats:0,seenId:0,think:slot>0?CPU_DIFFICULTY[difficulty].reaction:.35,held:emptyInput(),blockTime:0,lastSeen:null,recover:0,wasAttacking:false},deniedAt:-5};
     }
-    const s={mode,practice,tier,history,exercise,guard:trainingGuard,duo,difficulty,bossPhase:duo?1:0,phaseBurst:0,arena:duo?'nexus':Object.hasOwn(ARENAS,options.arena)?options.arena:'pit',fighters:[makeFighter(p1,0),makeFighter(p2,1)],
+    const s={mode,practice,tier,history,exercise,drill:null,guard:trainingGuard,duo,difficulty,bossPhase:duo?1:0,phaseBurst:0,arena:duo?'nexus':Object.hasOwn(ARENAS,options.arena)?options.arena:'pit',fighters:[makeFighter(p1,0),makeFighter(p2,1)],
       phase:'intro',phaseTime:0,round:1,time:0,timer:roundSeconds,roundSeconds,winner:null,roundWinner:null,
       roundReason:null,draw:false,grapple:null,lastContact:null,projectiles:[],effects:[],finisher:null,hitStop:0,shake:0};
 
@@ -3702,7 +3739,10 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       if(s.effects.length>=72)s.effects.shift();
       s.effects.push({id:++effectId,kind,x,y,color,scale,t:0,duration});
     }
-    function emit(type,details={}) {events.push({type,...details});}
+    function emit(type,details={}) {
+      events.push({type,...details});
+      if(s.drill&&!s.drill.result)judgeCounter(type,details);
+    }
     function resetFighter(f) {
       const fresh=makeFighter(f.id,f.slot),wins=f.wins;
       Object.assign(f,fresh);f.wins=wins;
@@ -3786,10 +3826,83 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       if(!advance&&exercise.complete){exercise.index=0;exercise.complete=false;}
       exercise.delay=0;history.length=0;events.length=0;
       s.lastContact=null;s.grapple=null;s.fighters.forEach(f=>{resetFighter(f);f.wins=0;f.meter=100;});
-      if(mode==='challenge')positionDrill();
+      if(mode==='challenge'||s.drill)positionDrill();
+      if(s.drill){
+        const {kind,wins,tries}=s.drill;
+        s.drill={kind,wins,tries,phase:'ready',cue:kind==='throw'?'Wurf · Warte auf die Faust-Aufforderung':
+          kind==='low'?'Feger · Halte ↓ und warte mit Block':'Kopftritt · Warte mit Hochblock',result:null};
+      }
       s.projectiles.length=0;s.effects.length=0;s.finisher=null;s.phase='fight';s.phaseTime=0;
       s.timer=roundSeconds;s.round=1;s.winner=null;s.roundWinner=null;s.hitStop=0;s.shake=0;
       previousInputs=[emptyInput(),emptyInput()];emit('trainingReset');return true;
+    }
+    /* SEARCH ANCHOR: TEDBAT_COUNTER_DRILLS
+       The dummy uses ordinary buffered inputs. Contact, guard and interruption are
+       judged by actual combat events rather than by predicting a hit at startup. */
+    function setCounterDrill(kind){
+      if(mode!=='training'||!['off','high','low','throw'].includes(kind))return false;
+      s.drill=kind==='off'?null:{kind,wins:0,tries:0};
+      return resetTraining();
+    }
+    function counterVerdict(success,reason){
+      const d=s.drill;
+      if(d.result)return;
+      d.tries++;if(success)d.wins++;
+      d.result=success?'success':'retry';d.cue=reason;d.phase='done';
+    }
+    function counterInput(input,pressed,heroInput){
+      const d=s.drill,[hero,dummy]=s.fighters;
+      if(d.result)return;
+      d.block=heroInput.block;d.down=heroInput.down;
+      if(d.phase==='ready'&&s.phaseTime>=1.25){
+        d.phase='windup';
+        if(d.kind==='throw'){pressed.grab=true;d.cue='Jetzt Faust! Wurf im Ansatz stoppen';}
+        else{
+          if(d.kind==='high')pressed.highKick=true;
+          else{input.down=true;pressed.kick=true;}
+          d.cue='Ausholen · noch warten';
+        }
+      }else if(d.phase==='windup'&&dummy.action){
+        const left=dummy.action.definition.startup-dummy.action.t;
+        if(d.kind==='throw'){
+          if(left<=MOVES[hero.id].punch.startup)d.cue='Wurf greift gleich · Faust zu spät';
+        }else if(left<=.09)d.cue=d.kind==='high'?'Jetzt stehend blocken!':'Jetzt ↓ + Block!';
+      }else if(d.phase==='reply'&&!hero.perfectTime&&!hero.action){
+        counterVerdict(false,'Zu spät · nach dem Block sofort treten');
+      }
+      if(s.phaseTime>3&&!d.result)counterVerdict(false,'Ausser Reichweite · bleib in der Nähe');
+    }
+    function judgeCounter(type,e){
+      const d=s.drill,hero=s.fighters[0];
+      const fail=msg=>counterVerdict(false,msg);
+      if(type==='attack'&&e.slot===0){
+        if(d.phase==='ready'&&e.kind!=='parry')return fail('Zu früh · warte auf das Ausholen');
+        if(d.phase==='reply'){
+          if(!hero.action.perfectReply)return fail(d.block?'Block loslassen · dann kontern':'Zu spät oder falsche Technik · Tritt nutzen');
+          d.phase='strike';
+        }
+      }else if(type==='grip'&&e.slot===1){
+        fail(d.block?'Wurf schlägt beide Blocks · nutze Faust':'Zu spät · vor dem Griff zuschlagen');
+      }else if(type==='parry'&&e.slot===0){
+        d.phase='riposte';d.cue='Pariert · erreicht die Antwort ihr Ziel?';
+      }else if(type==='block'&&e.target===0){
+        if(!e.perfect)return fail('Zu früh · Block erst in den letzten 90 ms');
+        d.phase='reply';d.cue=d.kind==='low'?'Perfekt · Block lösen, ↓ + Tritt!':'Perfekt · Block lösen, dann Tritt!';
+      }else if(type==='miss'&&e.slot===1){
+        fail(d.kind==='high'&&hero.crouching?'Ausgewichen · für Hochblock aufstehen':
+          d.kind==='throw'?'Griff verfehlt · versuche ihn zu unterbrechen':'Kein Kontakt · bleib in der Nähe');
+      }else if(type==='miss'&&e.slot===0){
+        fail(d.phase==='strike'?(d.kind==='low'?'Zu hoch · nutze ↓ + Tritt':'Konter verfehlt · nutze den Tritt'):'Verfehlt · achte auf Abstand und Höhe');
+      }else if(type==='hit'&&e.source===1){
+        fail(d.kind==='low'&&d.block&&!d.down?'Hochblock offen · ↓ + Block gegen Feger':
+          hero.lastMove?.kind==='parry'?'Parade daneben · beim Kontakt aktiv sein':
+          hero.lastMove?'Zu früh angegriffen · erst blocken':'Treffer · Block fehlt oder kam zu spät');
+      }else if(type==='hit'&&e.source===0){
+        if(d.kind==='throw'&&e.counter&&d.phase==='windup')counterVerdict(true,'Konter! Wurf beim Ausholen gestoppt');
+        else if(d.phase==='riposte'&&e.counter)counterVerdict(true,'Konter! Parade aktiv, Antwort trifft');
+        else if(d.phase==='strike'&&e.punish)counterVerdict(true,'Konter! Perfekt geblockt und vor der Erholung getroffen');
+        else fail(d.phase==='strike'?'Zu spät · Gegner schon erholt':'Treffer, aber kein Konter · erst blocken');
+      }
     }
     function setTrainingGuard(value){
       trainingGuard=['high','low','after','random'].includes(value)?value:value===true?'high':'off';
@@ -3825,7 +3938,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
     function blendFrom(f,from,duration=.078){
       f.poseFrom=from;f.blendDuration=f.blendTime=duration;
     }
-    function startAction(f,key) {
+    function startAction(f,key,branch=false) {
       if(s.phase!=='fight'||busy(f)||key==='finisher')return false;
       const base=MOVES[f.id][key];if(!base)return false;
       if(base.groundOnly&&!f.grounded)return false;
@@ -3838,15 +3951,20 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       let sequence=basic?prefix+key[0]:'';
       let route=ROUTES[f.id].find(r=>r.seq.startsWith(sequence));
       if(!route&&basic){sequence=key[0];route=ROUTES[f.id].find(r=>r.seq.startsWith(sequence));}
-      const step=route?sequence.length:0;
+      const step=branch?3:route?sequence.length:0;
       f.chain=0;f.route=null;
       if(step===2)Object.assign(def,{startup:.09,recovery:.22,range:205,push:70});
-      if(step===3)Object.assign(def,{kind:route.kind,name:route.name,damage:20,startup:.13,active:.14,
+      if(step===3&&!branch)Object.assign(def,{kind:route.kind,name:route.name,damage:20,startup:.13,active:.14,
         recovery:.38,launch:route.lift,push:route.push,range:236,level:route.kind==='sweep'?'low':'mid',speed:f.id==='diana'?360:105,stun:.4});
       if(f.crouching&&key==='punch')Object.assign(def,{name:f.id==='ted'?'Aufwärtspfote':'Aufwärtshieb',kind:'uppercut',
         damage:12,startup:.15,active:.11,recovery:.35,range:165,level:'mid',launch:470,stun:.26});
       if(f.crouching&&key==='kick')Object.assign(def,{name:f.id==='ted'?'Pfotenfeger':'Beinfeger',kind:'sweep',
         damage:11,startup:.19,active:.13,recovery:.38,range:210,level:'low',stun:.25,push:240});
+      if(branch){
+        Object.assign(def,BRANCHES[key]);
+        if(f.id==='ted'&&key==='punch')def.kind='paw';
+        f.crouching=key==='kick';
+      }
       if(!f.grounded&&(key==='punch'||key==='kick')){
         def.kind=key==='punch'?'airPunch':'airKick';def.level='overhead';def.damage=key==='punch'?9:13;
         def.startup=.12;def.active=.15;def.recovery=.24;
@@ -3859,12 +3977,13 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
         assistLock=def.startup+def.active+({easy:.58,normal:.37,hard:.22}[difficulty])*(s.bossPhase===2?.66:1);
       }
       f.dashTime=0;
-      if(f.perfectTime>0&&basic){
+      const perfectReply=f.perfectTime>0&&(basic||f.grounded&&key==='kick');
+      if(perfectReply){
         def.startup*=.76;def.duration=def.startup+def.active+def.recovery;f.perfectTime=0;
       }
       f.meter=Math.max(0,f.meter-def.cost);f.blocking=false;
       if(!f.poseFrom||f.blendTime<f.blendDuration-.009)blendFrom(f,Rig.pose(f),Math.min(.08,def.startup*.84));
-      f.action={id:++attackId,key,step,sequence,name:def.name,kind:def.kind,t:0,duration:def.duration,phase:'startup',level:def.level,
+      f.action={id:++attackId,key,step,sequence,perfectReply,name:def.name,kind:def.kind,t:0,duration:def.duration,phase:'startup',level:def.level,
         facing:f.facing,definition:def,hitCounts:[0,0,0],nextHit:[0,0,0],spawned:0,released:false,
         targetX:opponentOf(f).x,aimY:opponentOf(f).id==='ted'?-140:-181};
       f.lastMove=def;f.state='attack';f.vx=0;
@@ -3892,7 +4011,13 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       const order=['grab','ultimate','extra4','extra3','extra2','extra1','special4','special3','special2','special1','lowPunch','highKick','kick','punch','taunt'];
       let key=order.find(k=>pressed[k]);
       if(input.down&&key?.startsWith('special'))key='extra'+key.slice(-1);
-      if(key)f.inputBuffer={key,down:input.down,ttl:.19};
+      if(key){
+        // Bind the alternate input to the confirmed second strike. Pressing
+        // before contact cannot preselect a branch or bypass a block.
+        const branch=mode!=='challenge'&&input.down&&f.grounded&&f.action?.confirmed&&
+          f.action.step===2&&s.time<=f.chainUntil&&Object.hasOwn(BRANCHES,key);
+        f.inputBuffer={key,down:input.down,ttl:.19,branchFrom:branch?f.action.id:0};
+      }
     }
     function processQueued(f,input,dt) {
       /* SEARCH ANCHOR: TEDBAT_PERFECT_BLOCK
@@ -3918,11 +4043,12 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       if(f.inputBuffer)f.inputBuffer.ttl-=dt;
       if(f.inputBuffer?.ttl<=0)f.inputBuffer=null;
       const act=f.action;
+      const branch=!!act&&act.id===f.inputBuffer?.branchFrom&&f.grounded&&s.time<=f.chainUntil;
       const cancel=()=>{blendFrom(f,Rig.pose(f),.058);f.action=null;};
       if(act?.launched&&act.phase==='recovery'&&act.t>=act.definition.startup+act.definition.active+.035&&
           (f.jumpBuffer>0||['punch','kick'].includes(f.inputBuffer?.key)))cancel();
       if(act?.confirmed&&act.step<3&&f.inputBuffer&&['punch','kick'].includes(f.inputBuffer.key)&&
-         ROUTES[f.id].some(r=>r.seq.startsWith(act.sequence+f.inputBuffer.key[0]))&&
+         (branch||ROUTES[f.id].some(r=>r.seq.startsWith(act.sequence+f.inputBuffer.key[0])))&&
          act.t>=act.definition.startup+.055&&s.time<=f.chainUntil)cancel();
       // A held guard can take over the final recovery frames of a human move.
       // Startup and active attacks still cannot be canceled into a free block.
@@ -3938,7 +4064,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
         if(f.inputBuffer){
           const key=f.inputBuffer.key;
           if(!MOVES[f.id][key].groundOnly||f.grounded){
-            f.crouching=!!f.inputBuffer.down&&f.grounded;f.inputBuffer=null;startAction(f,key);
+            f.crouching=!!f.inputBuffer.down&&f.grounded;f.inputBuffer=null;startAction(f,key,branch);
           }
         }
       }else{
@@ -4238,6 +4364,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       const combo=target.receivedComboTimer>0&&target.comboFrom===attacker.slot?target.receivedCombo+1:1;
       target.receivedCombo=combo;target.comboFrom=attacker.slot;target.receivedComboTimer=.9;
       if(combo===1&&attacker.action?.step!==3)attacker.chainName=null;attacker.combo=combo;attacker.comboTimer=1.1;
+      const punish=target.action?.phase==='active'||target.action?.phase==='recovery';
       const counter=target.action?.phase==='startup'||!!(attacker.action?.riposte&&hit.attackId===attacker.action.id);
       const airborne=!target.grounded;
       if(combo===1){target.wallUsed=false;target.airHits=0;attacker.comboDamage=0;}
@@ -4285,7 +4412,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       const stop=hit.key==='ultimate' ? .1 : (d.damage>=15||d.launch) ? .075 : d.damage>=10 ? .05 : .033;
       s.hitStop=Math.max(s.hitStop,stop);
       emit('hit',{source:hit.source,target:hit.target,damage,key:hit.key,kind:hit.kind,color:attacker.color,dir:direction,combo,x:hit.x,y:hit.y,
-        counter,zone,airborne,ultimate:hit.key==='ultimate'});
+        counter,punish,zone,airborne,ultimate:hit.key==='ultimate'});
       if(practice&&target.hp<=0){
         target.hp=target.maxHp;target.invulnerable=.6;target.receivedComboTimer=0;
         emit('trainingReset',{slot:target.slot});effect('heal',target.x,target.y-100,target.color,1.5,.6);
@@ -4316,7 +4443,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       ai.think=interval*(.86+random()*.28);
       const distance=Math.abs(target.x-f.x),toward=target.x>f.x?1:-1;
       const observed=ai.lastSeen;
-      ai.lastSeen={x:target.x,y:target.y,action:target.action?.kind||null,level:target.action?.level||null,
+      ai.lastSeen={x:target.x,y:target.y,guard:target.blocking?(target.crouching?'low':'high'):null,action:target.action?.kind||null,level:target.action?.level||null,
         phase:target.action?.phase||null,projectiles:s.projectiles.some(b=>!b.owner&&Math.abs(b.x-f.x)<360)};
       const prefer=f.meter<20?175:f.id==='diana'?350:f.id==='ted'?230:f.id==='lara'?175:185;
       const seen=ai.observation;
@@ -4473,13 +4600,14 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       }else if(practice){
         const dummy=s.fighters[1],hero=s.fighters[0];
         const key=hero.action?.id??0;
-        if(trainingGuard==='random'&&key&&key!==dummy.guardRead){
+        if(!s.drill&&trainingGuard==='random'&&key&&key!==dummy.guardRead){
           dummy.guardRead=key;dummy.choice=['off','low','high'][Math.floor(random()*3)];
         }
-        const guard=trainingGuard==='random'?dummy.choice:trainingGuard;
+        const guard=s.drill?'off':trainingGuard==='random'?dummy.choice:trainingGuard;
         activeInputs[1]=emptyInput();activePressed[1]=emptyInput();
         activeInputs[1].block=guard==='high'||guard==='low'||guard==='after'&&dummy.receivedComboTimer>0;
         activeInputs[1].down=guard==='low';
+        if(s.drill)counterInput(activeInputs[1],activePressed[1],inputs[0]);
         const symbols={up:'↑',down:'↓',left:'←',right:'→',punch:'J',kick:'K',lowPunch:'N',highKick:'M',
           block:'▣',grab:'G',ultimate:'H',taunt:'T',special1:'U',special2:'I',special3:'O',special4:'L'};
         const edge=Object.keys(symbols).filter(k=>activePressed[0][k]);
@@ -4493,7 +4621,14 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
         if(!isComputer(f)&&p.punch&&activeInputs[i].block)p.grab=true;
         if(isComputer(f)&&f.action?.confirmed&&!f.action.linkTried&&difficulty!=='easy'){
           f.action.linkTried=true;
-          if(random()<(difficulty==='hard'?.68:.32))p[ROUTES[f.id].find(r=>r.seq.startsWith(f.route))?.seq[f.chain]==='p'?'punch':'kick']=true;
+          if(random()<(difficulty==='hard'?.68:.32)){
+            const seen=f.ai.lastSeen;
+            const corner=seen&&(seen.x<195||seen.x>WIDTH-195);
+            if(f.chain===2&&(seen?.guard||corner)&&random()<.45){
+              activeInputs[i]={...activeInputs[i],down:true};
+              p[seen.guard==='high'?'kick':'punch']=true;
+            }else p[ROUTES[f.id].find(r=>r.seq.startsWith(f.route))?.seq[f.chain]==='p'?'punch':'kick']=true;
+          }
         }
         if(!isComputer(f)&&p.kick&&activeInputs[i].block)p.highKick=true;
         if(!isComputer(f)&&p.punch&&activeInputs[i].block&&activeInputs[i].down){p.grab=false;p.lowPunch=true;}
@@ -4569,7 +4704,7 @@ body.playing:has(#hud :is(.announcement,.finish-prompt):not(.hidden)) #toast{opa
       }
     }
     emit('round',{stage:'intro',round:1});
-    return {s,events,update,skipIntro,nextRound,resetTraining,markTraining,restoreTraining,setTrainingGuard,setDifficulty,beginFinisher,hurtBox};
+    return {s,events,update,skipIntro,nextRound,resetTraining,markTraining,restoreTraining,setTrainingGuard,setCounterDrill,setDifficulty,beginFinisher,hurtBox};
   }
   root.TedbatModel={Rig,CHAINS,ROUTES,NEW_STAGES,FRIENDS,SHOWS,STAGE_END,ARENAS,WIDTH,HEIGHT,FLOOR_Y,FIGHTERS,MOVES,createMatch,arcadeOpponents};
 })(globalThis);
@@ -8492,7 +8627,7 @@ function stageMotion(g,id,t,rage){
     // Consume the initial model event here. Later intros include retries after a draw.
     if(match.events[0]?.stage==='intro')match.events.shift();
     if(options.mode==='challenge')announce('COMBO-PRÜFUNG','Nächste Taste nach dem Treffer',1100,'training');
-    else if(options.mode==='training')announce(spokenText('ÜBUNGSKAMPF','TRAINING'),'Alle Specials sind frei',1380,'training');
+    else if(options.mode==='training')announce(spokenText('ÜBUNGSKAMPF','TRAINING'),'Pause · Konterübungen und Deckung',1380,'training');
     else roundCall(1);
     audio.round(1);
     if(match.s.practice){match.skipIntro();lastPhase=match.s.phase;}
@@ -8682,10 +8817,14 @@ function stageMotion(g,id,t,rage){
     resetTraining(){if(match?.s.practice){
       match.resetTraining();renderer.resetCamera();clearInput();UI.update(state());UI.toast('Zurück auf Start.');
     }},
-    markTraining(){if(match?.markTraining())UI.toast('Situation gemerkt. X stellt sie wieder her.','success');},
+    markTraining(){if(match?.markTraining())UI.toast('Situation gemerkt. X stellt sie wieder her.','bookmark');},
     restoreTraining(){
-      if(!match?.restoreTraining()){UI.toast('Erst mit Z eine Situation merken.');return;}
-      clearInput();renderer.resetCamera();accumulator=0;UI.update(state());UI.toast('Situation wiederhergestellt.');
+      if(!match?.restoreTraining()){UI.toast('Erst mit Z eine Situation merken.','bookmark');return;}
+      clearInput();renderer.resetCamera();accumulator=0;UI.update(state());UI.toast('Situation wiederhergestellt.','bookmark');
+    },
+    setCounterDrill(value){
+      if(!match?.setCounterDrill(value))return;
+      clearInput();renderer.resetCamera();accumulator=0;UI.clearAnnouncements();UI.update(state());
     },
     setTrainingGuard(value){if(match?.s.practice){trainingGuard=match.setTrainingGuard(value);UI.update(state());}},
     setMuted(value){prefs.muted=!!value;audio.setMuted(prefs.muted);save('muted',prefs.muted);},
@@ -8999,7 +9138,10 @@ function stageMotion(g,id,t,rage){
       const pct=scene?scene.t/scene.duration:0;
       const impact=scene?.stage||scene?.variant ? .76 : scene?({martin:.81,diana:.76,lara:.73,ted:.94}[scene.key]):0;
       const slow=!renderer.reduced&&((phase==='roundover'&&match.s.roundReason==='ko'&&match.s.phaseTime<.26)||(scene&&pct>impact-.075&&pct<impact+.025));
-      accumulator+=elapsed*(slow?.48:1);
+      // Slow the presentation only. Each simulation step keeps the same 90 ms
+      // guard, jab startup, hitstop and recovery as a regular match.
+      const drill=match.s.drill;
+      accumulator+=elapsed*(drill&&!drill.result&&match.s.phaseTime>=1.14?.26:slow?.48:1);
       for(let steps=0;accumulator>=1/60&&steps<6;steps++){
         recordFight();match.update(1/60,inputs());pulse.forEach(set=>set.clear());accumulator-=1/60;processEvents();if(screen!=='playing'||match.s.phase==='matchover')break;
       }

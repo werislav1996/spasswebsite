@@ -176,3 +176,32 @@ test('all accessories unlock via statistics and survive profile validation', () 
   assert.deepEqual(F.profile(null), empty);
   assert.deepEqual(F.profile({ done: ['0', -4, 50, 0, 0], gear: 7, flaps: -2 }), { ...empty, done: [0] });
 });
+
+test('Satellitenslalom: identische Eingaben auf beiden Wegen bei 30, 60 und 120 Hz', () => {
+  const routes = F.levels.map(l => {
+    const r = l.route, mirror = r.replace(/./g, x => 7 - Number(x));
+    return [r,mirror,...[r,mirror].map(v => [...v].reverse().join(''))].sort()[0];
+  });
+  assert.equal(new Set(routes).size, 32);
+  const common = [0,22,38,54,78,94,110,119,134,151,160,178,202,220,239,255,273];
+  for (const high of [false,true]) {
+    const taps = common.concat(high ? [282,291,300,315,339,356,365,380,400,428,447,456,470,494,509,526]
+      : [296,312,336,352,363,380,399,408,422,442,451,465,484,506,522]);
+    function replay(fps) {
+      const f=F.make('campaign',25), path=[], motion=new Set();
+      for(let i=0;i<650;i++){
+        if(taps.includes(i)) F.flap(f);
+        for(let z=0;z<fps/30;z++) F.advance(f,1/fps);
+        const g=f.gates.find(v=>v.i===6);
+        if(g?.orbit) motion.add(g.orbit.top);
+        path.push([f.y,f.vy,f.score,f.items]);
+        if(f.state!=='flying')break;
+      }
+      assert.ok(motion.size>30);
+      assert.deepEqual([f.state,f.passed,f.score,f.items],['won',12,high?21:12,high?3:0]);
+      return path;
+    }
+    const reference=replay(30);
+    for(const fps of [60,120])assert.deepEqual(replay(fps),reference);
+  }
+});

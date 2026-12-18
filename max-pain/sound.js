@@ -74,6 +74,13 @@
       const src = c.createBufferSource();
       src.buffer = rain;
       src.loop = true;
+      // A continuous motor follows the live vehicle instead of retriggering a clip.
+      this.motor = c.createOscillator();
+      this.motor.type = 'triangle';
+      this.engine = c.createGain();
+      this.engine.gain.value = 0;
+      this.motor.connect(this.engine).connect(this.bus);
+      this.motor.start();
       this.rain = c.createGain();
       src.connect(this.rain).connect(this.bus);
       src.start();
@@ -111,7 +118,7 @@
       filter.type = 'highpass';
       filter.frequency.value = 324;
       source.buffer = buffer;
-      source.connect(filter).connect(this.bus);
+      source.connect(filter).connect(this.master);
       source.onended = () => {
         filter.disconnect();
         if (this.voice === source) this.voice = null;
@@ -129,13 +136,24 @@
       const c = this.ctx,
         t = c.currentTime,
         slow = g?.scale < 1;
-      if (this.voice) this.voice.playbackRate.value = paused ? 0 : slow ? 0.85 : 1.07;
+      if (this.voice) this.voice.playbackRate.value = paused ? 0 : 1;
       this.master.gain.setTargetAtTime(opts.volume * (paused ? 0.32 : 0.72), t, 0.055);
       this.music.gain.setTargetAtTime(opts.music ? (this.voice ? 0.31 : 0.79) : 0, t, 0.15);
       this.rain.gain.setTargetAtTime(!g?.map || g.map.outside ? 0.7 : 0.25, t, 0.3);
       this.bus.frequency.setTargetAtTime(slow ? 1250 : 14800, t, 0.1);
+      if (g && !!slow !== !!this.wasSlow) {
+        if (slow) this.chirp(810, 127, 0.17, 0.074);
+        else this.chirp(160, 862, 0.14, 0.06);
+      }
+      this.wasSlow = slow;
       this.foley.duck(slow);
       this.rate = slow ? Math.sqrt(g.scale) : 1;
+      const car = g?.map.traffic,
+        machine = g?.index === 11 && g.active.find((e) => e.kind === 'B');
+      const source = machine || (car && !car.gone && car);
+      const proximity = source ? 1 / (1 + Pain.dist(source, g.p) * 0.17) : 0;
+      this.engine.gain.setTargetAtTime(proximity * (this.voice ? 0.09 : 0.24), t, 0.06);
+      this.motor.frequency.setTargetAtTime((machine ? 89 : 48 + 91 * proximity) * this.rate, t, 0.08);
       this.club = !!g && g.index === 5 && g.phase === 1;
       this.radio = g?.radioOn;
       if (g?.scale !== this.lastScale) {
@@ -156,8 +174,7 @@
         const siren = c.createOscillator(),
           fade = c.createGain();
         siren.frequency.setValueAtTime(550, t);
-        for (let j = 1; j <= 6; j++)
-          siren.frequency.linearRampToValueAtTime(j % 2 ? 733 : 550, t + j * 0.72);
+        for (let j = 1; j <= 6; j++) siren.frequency.linearRampToValueAtTime(j % 2 ? 733 : 550, t + j * 0.72);
         fade.gain.setValueAtTime(0, t);
         fade.gain.linearRampToValueAtTime(0.008, t + 1.85);
         fade.gain.linearRampToValueAtTime(0, t + 4.32);
@@ -189,9 +206,38 @@
       osc.start(t);
       osc.stop(end + 0.01);
     }
+    pass(side) {
+      const c = this.ctx;
+      if (!c) return;
+      const osc = c.createOscillator(),
+        gain = c.createGain(),
+        pan = c.createStereoPanner();
+      const t = c.currentTime,
+        end = t + 0.138 / this.rate;
+      pan.pan.value = side * 0.88;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1840 * this.rate, t);
+      osc.frequency.exponentialRampToValueAtTime(280 * this.rate, end);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.088, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      osc.connect(gain).connect(pan).connect(this.bus);
+      osc.start(t);
+      osc.stop(end);
+    }
     effect(name) {
       if (!this.ctx) return;
-      if (name === 'roller') {
+      if (name === 'bass') this.chirp(105, 36, 0.31, 0.25);
+      else if (name === 'shutdown') {
+        this.chirp(1240, 45, 0.9, 0.125);
+        this.effect('clunk');
+      } else if (name === 'cock') {
+        this.chirp(690, 425, 0.07, 0.035);
+        this.chirp(1170, 720, 0.08, 0.038, 0.07);
+      } else if (name === 'metalLand' || name === 'concreteLand') {
+        this.clips.play(name === 'metalLand' ? 'clunk' : 'wood2', 0.56, { rate: this.rate, room: 0.6 });
+        this.chirp(name === 'metalLand' ? 540 : 102, 48, 0.24, 0.13);
+      } else if (name === 'roller') {
         this.effect('slide');
         for (let i = 0; i < 7; i++) this.chirp(142 + i * 8, 58, 0.14, 0.062, (i * 0.078) / this.rate);
       } else if (name === 'hinge' || name === 'swing') {

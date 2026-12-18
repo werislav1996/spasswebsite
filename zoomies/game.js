@@ -375,6 +375,8 @@
     dialog(modeNames[mode], content + btn('back', 'Spielmodi'), handlers, modes);
   }
   function challenge(l, mode = 'campaign') {
+    if (mode === 'endless')
+      return 'Mit Schwung fliegt Ted zum Goldfischli. Rolle vor der Rampe für die untere Fischlispur.';
     if (mode === 'damage')
       return (
         'Ramme Möbel und Geschirr. Rolle unter dem Bonustunnel durch.<br>Bronze ' +
@@ -532,7 +534,7 @@
           ? m.map.theme.boss
           : modeNames[mode] + ' · ' + m.map.theme.name;
     card.lastElementChild.textContent =
-      mode === 'rush' ? m.map.theme.tip : mode === 'endless' ? 'Kein Ende in Sicht' : l.name;
+      mode === 'rush' ? m.map.theme.tip : mode === 'endless' ? 'Mit Schwung auf die Hochbahn' : l.name;
     card.style.setProperty('--edge', m.map.theme.accent);
     notice('', 0);
     screen(id === 0 && mode === 'campaign' ? 'intro' : 'play');
@@ -552,7 +554,7 @@
     dialog(
       'Pause',
       '<h2>' +
-        m.level.name +
+        (m.mode === 'endless' ? modeNames.endless : m.level.name) +
         '</h2><p>' +
         challenge(m.level, m.mode) +
         '</p>' +
@@ -722,6 +724,9 @@
       !p.passage &&
       map.boxes.some((o) => o.kind === 'gate' && p.x < o.x && o.x - p.x < Math.max(660, p.vx * 1.1));
     const roll = document.querySelector('[data-key=down]');
+    const ramp = m.mode === 'endless' && map.sections.find(
+      (s) => s.type === 'H' && p.x > s.x - 800 && p.x < s.lip,
+    );
     const fork = map.branch?.choosing ? map.branch.prompt : '';
     roll.classList.toggle('prompt', gate || fork.includes('↓'));
     document.querySelector('[data-key=jump]').classList.toggle('prompt', fork.includes('↑'));
@@ -743,7 +748,9 @@
               : [0, 1, 3, 6].includes(m.level.world)
                 ? Math.round((p.x - m.bossPose().front) / 10) + ' m'
                 : (m.level.world === 7 ? boss.damage : boss.count) + ' / 3')
-        : hint || (!inLoop && map.branch?.prompt) || '',
+        : ramp
+          ? 'Absprung ca. ' + ramp.target + ' km/h · Dash hilft'
+          : hint || (!inLoop && map.branch?.prompt) || '',
     );
   }
   function poll() {

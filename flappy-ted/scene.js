@@ -211,7 +211,16 @@ const Scene = (() => {
       sprite(c, 6 + g.pickup, u, g.y, 51 + 5 * sin(t * 6));
     }
     if (px > width + 75) return;
-    pole(g.upper, px, top, -1, t);
+    pole(g.upper, px, g.orbit?.top ?? top, -1, t);
+    if (g.orbit) {
+      const {width:w,bottom:edge,top:rim} = g.orbit;
+      const h=top-edge, mid=(edge+top)/2;
+      box(px-w/2,edge,w,h,'#33437e',5,'#15143a');
+      for(let j=-3;j<=3;j++) line(px+j*11,edge+2,px+j*11,top-2,'#7595c6',2);
+      box(px-11,edge,22,h,'#e3d7ae',4,'#15143a');
+      oval(c,px,mid,7,7,'#e87c37','#fff3b9',2);
+      if (!g.orbit.crossed) sprite(c,9,px,(edge+rim)/2,43+3*sin(t*5));
+    }
     pole(g.lower, px, bottom, 1, t);
     if (g.warn) {
       oval(c, px, top + 23, 19, 19, '#ffdd42', '#9d3419', 3);
@@ -384,7 +393,7 @@ const Scene = (() => {
       }
       landing(f.world, x + min(width * 0.19, 137), false);
     } else if (f.state === 'ready') py += 9 * sin(t * 4);
-    const threat = f.gates.some((g) => g.x > 42 && g.x < 156 && Math.abs(g.y - f.y) > g.gap / 2 - 50);
+    const threat = f.gates.some((g) => g.x > 42 && g.x < 156 && Flight.clearance(f.y,{...g,x:0},f.angle) < 25);
     const mood = crash
       ? p === 1
         ? 'offended'

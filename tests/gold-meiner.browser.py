@@ -275,6 +275,59 @@ def mobile(p, url):
     print('Touch, Drehung, Pause, Nebenmodi und Schutz vor Doppelaktionen bestätigt.')
 
 
+
+def endless(p, url, touch=False):
+    p.add_init_script(CLOCK)
+    p.goto(url)
+    ready(p)
+    # Eigener Speicherbereich. Gleicher Abschusswinkel nach genau einer Pendelperiode.
+    p.evaluate("""key=>{
+      const state=GM.save(GM.create('endless',46,GM.goal('endless',45)-615,0,1));
+      localStorage.setItem(key,JSON.stringify({v:1,mode:'endless',endless:true,
+        runs:{endless:{g:state,start:state}},best:{classic:{money:75600,level:25}}}));
+    }""", KEY)
+    p.reload()
+    ready(p)
+    hook(p)
+    act(p, 'start')
+    p.evaluate('advance(4/60,60)')
+    assert p.evaluate("round.belts.length===2 && document.getElementById('hint').textContent.includes('TNT')")
+    shot(p, 'endlos-hochformat' if touch else 'endlos-desktop')
+    if touch:
+        p.tap('#field')
+    else:
+        p.keyboard.press('Space')
+    p.evaluate('advance(.45,60)')
+    assert p.evaluate("round.claw.item.kind==='diamond' && round.shots===1")
+    act(p, 'pause')
+    saved = p.evaluate("JSON.stringify(GM.save(round))")
+    p.reload()
+    ready(p)
+    hook(p)
+    act(p, 'start')
+    assert saved == p.evaluate("JSON.stringify(GM.save(round))")
+    p.evaluate('advance(3)')
+    assert p.evaluate('round.money-round.startMoney===600')
+    act(p, 'pause')
+    act(p, 'restart')
+    if touch:
+        p.set_viewport_size({'width': 844, 'height': 390})
+    p.evaluate('advance(193/60,60)')
+    if touch:
+        shot(p, 'endlos-querformat')
+        p.tap('#field')
+    else:
+        p.keyboard.press('Space')
+    p.evaluate('advance(.45,60)')
+    assert p.evaluate("""currentFx.events.some(e=>e.type==='explosion') &&
+      round.shots===1 && !round.objects.some(o=>o.id===6) && round.money===round.startMoney""")
+    assert p.evaluate("""['field','cash','clock','blast','tools'].every(id=>{
+        const b=document.getElementById(id).getBoundingClientRect();
+        return b.top>=-1 && b.left>=-1 && b.right<=innerWidth+1 && b.bottom<=innerHeight+1
+    })""")
+    print('Endlos, Förderbänder mit Diamant und TNT, Pause und Neustart geprüft.', 'Touch' if touch else 'Tastatur')
+
+
 def render_checks(p, url):
     # Dieselbe Eingabefolge läuft bei drei simulierten Renderfrequenzen.
     p.add_init_script(CLOCK)
@@ -378,11 +431,17 @@ if __name__ == '__main__':
         campaign(watch(browser.new_page(**options), errors), game)
         mobile(watch(browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
                                       reduced_motion='reduce'), errors), game)
+        endless(watch(browser.new_page(**options), errors), game)
+        endless(watch(browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True,
+                                       is_mobile=True, reduced_motion='reduce'), errors), game, True)
         render_checks(watch(browser.new_page(**options), errors), game)
         page = watch(browser.new_page(**options), errors)
         single = Path(folder) / 'Gold Meiner.html'
         run(['node', str(ROOT / 'tools/gold-meiner-offline.cjs'), str(single)], check=True)
         offline(page, single)
+        packed = watch(browser.new_page(**options), errors)
+        packed.context.set_offline(True)
+        endless(packed, single.as_uri())
         browser.close()
     server.shutdown()
     assert not errors, errors

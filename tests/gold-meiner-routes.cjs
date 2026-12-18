@@ -76,8 +76,8 @@ function check(mode, level, seed = 1) {
 if (require.main === module) {
   const rows = [], traces = [], modes = process.argv.slice(2).filter(arg => arg !== '--json');
   for (const mode of modes.length ? modes : ['classic', 'hard', 'relaxed', 'endless']) {
-    for (let i = 1; i <= (mode === 'endless' ? 20 : 25); i++) {
-      const result = check(mode, mode === 'endless' ? i + 20 : i);
+    for (let i = 1; i <= (mode === 'endless' ? 40 : 25); i++) {
+      const result = check(mode, mode === 'endless' ? i + 40 : i);
       const { steps, ...summary } = result;
       rows.push(summary);
       traces.push(result);

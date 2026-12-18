@@ -240,7 +240,7 @@
       const sea = mesh(new T.PlaneGeometry(840, 950), water);
       sea.rotation.x = -pi / 2;
       sea.position.set(0, -3, -110);
-      if (id === 0 || id === 2 || id === 3 || id === 4 || id === 6) b.box(m.ground, 0, -2, -145, 630, 3, 720);
+      if (id === 0 || id === 2 || id === 3 || id === 4 || id === 6) b.box(m.ground, 0, map.runways.length ? -4.3 : -2, -145, 630, 3, 720);
       for (let j = 0; j < 113; j++) {
         const a = j * 2.39996,
           r = 144 + rand() * 167,
@@ -349,7 +349,7 @@
       } else geo = new T.PlaneGeometry(a.w, a.d);
       const plane = mesh(geo, new T.MeshLambertMaterial({ map: tex }));
       plane.rotation.x = -pi / 2;
-      plane.position.set(a.x, a.link ? 0.018 : 0, a.z);
+      plane.position.set(a.x, a.link ? 0.035 : a.raised ? 0.018 : 0, a.z);
       if (!a.cut) b.box(id >= 6 ? metal : shade, a.x, -1.31, a.z, a.w, 2.58, a.d);
       else {
         const slab = mesh(
@@ -384,7 +384,7 @@
           new T.MeshBasicMaterial({ color: 0x54faff, transparent: true, opacity: 0.32, side: T.DoubleSide }),
         );
         gate.position.set(a.x, 2.5, a.z + a.d / 2 - 2);
-        gates.push(gate);
+        gates.push({ gate, link: a.link });
       }
     }
     for (const c of centres) {
@@ -661,8 +661,8 @@
           gun.position.set(a.x, map.height(a.x, a.z) + 1.05 + 0.14 * Math.sin(t * 3), a.z);
           gun.rotation.y = t * 1.38;
         }
-        gates.forEach((o, i) => {
-          o.visible = cleared <= i;
+        gates.forEach(({ gate: o, link }) => {
+          o.visible = cleared < link;
           o.material.opacity = 0.28 + 0.09 * Math.cos(t * 4);
         });
         doors.forEach((o, i) => (o.visible = !rooms[i].open));

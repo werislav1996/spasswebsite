@@ -19,7 +19,16 @@
     evidence: [],
     links: [],
     cleared: [],
-    options: { volume: 0.65, music: true, look: 1, quality: 1, auto: false, cinema: false },
+    options: {
+      volume: 0.65,
+      music: true,
+      look: 1,
+      quality: 1,
+      auto: false,
+      holdTime: false,
+      swapJump: false,
+      cinema: false,
+    },
   };
   function readable(s) {
     const st = s?.state;
@@ -101,6 +110,7 @@
   };
   function clear() {
     keys.clear();
+    game?.clearInput();
     tapFire = false;
     stick.x = stick.y = 0;
     for (const k in held) delete held[k];
@@ -377,7 +387,10 @@
         [s.kills, 'Gegner'],
         [s.shots, 'Schüsse'],
         [s.hits, 'Treffer'],
-        [s.dives, 'Sprünge'],
+        [s.dives, 'Hechtsprünge'],
+        [s.jumps || 0, 'Sprünge'],
+        [s.rolls || 0, 'Rollen'],
+        [duration(s.manualSeconds || 0), 'Freie Zeitlupe'],
         [s.air, 'im Flug geschossen'],
         [s.found.length + '/12', 'Geheimnisse'],
       ]
@@ -418,6 +431,14 @@
       [-m.w - 1, -m.l - 1, m.w * 2 + 2, m.l + 4].join(' ') +
       '">' +
       bounds +
+      m.routes
+        .map(({ name, x, z, gate }) => {
+          const open = !gate || (gate.gone && (gate.trainZ === undefined || (g.phase && !g.arriving)));
+          const colour = open ? '#94e6bb' : gate.kind === 'glass' ? '#86ceff' : '#ffbd65';
+          return `<text x="${x}" y="${z}" fill="${colour}" text-anchor="middle" stroke="#211b17"
+          stroke-width=".16" paint-order="stroke" font-size=".94" font-weight="bold">${name}</text>`;
+        })
+        .join('') +
       m.zones
         .map(
           ({ name, left, right, start, end }) =>
@@ -632,10 +653,22 @@
       node.append(row);
     }
   }
+  // MP_BINDINGS. Keyboard labels and actions share the same preference.
+  const moves = { dive: 'Hecht', jump: 'Sprung', roll: 'Rolle', slow: 'Zeit' };
+  function bindings() {
+    const dive = opts.swapJump ? 'G' : 'Leertaste',
+      jump = opts.swapJump ? 'Leertaste' : 'G';
+    return { dive, jump, time: (mobile ? moves.slow : 'T') + (opts.holdTime ? ' halten' : ' an/aus') };
+  }
   function help(ret = options) {
     const node = dialog('Steuerung', ret);
-    node.innerHTML =
-      '<div class="record"><div><h3>Bewegung</h3><p>WASD bewegen · Umschalt sprinten · Alt gehen · C ducken · Q Schulter wechseln · V halten für den Blick zurück</p><p>Maus zielen · Linksklick feuern · Rechts halten für Zeitlupe · R nachladen · Mausrad oder Zahlen zum Wechseln</p><p>E untersuchen · F Espresso · X Optik · B Waffen · Tab Fallakte und Spuren vergleichen · Esc Pause</p></div><div><h3>Shootdodge</h3><p>Leertaste und Richtung zum Sprung. Halte die Feuertaste auch im Flug und beim Rutschen. Bewegung oder Leertaste zum Aufstehen. Geduckt rollst du.</p><p>Auf dem Touchscreen links laufen und rechts wischen. Die Uhr verlangsamt die Zeit. Treffer laden sie wieder auf.</p></div></div>';
+    node.innerHTML = `<div class="record"><div><h3>Bewegung</h3>
+       <p>WASD bewegen · Umschalt sprinten · Alt gehen · C ducken · Q Schulter wechseln · V halten für den Blick zurück</p>
+       <p>Maus zielen · Linksklick feuern · R nachladen · Mausrad oder Zahlen für Waffen</p>
+       <p>E untersuchen · F Espresso · X Optik · B Waffen · Tab Fallakte · Esc Pause</p></div>
+       <div><h3>Zeit und Deckung</h3><p>${bindings().time} · rechte Maustaste zusätzlich halten. Treffer laden die Uhr auf.</p>
+       <p>${bindings().dive} + Richtung zum Hechten · ${bindings().jump} springen · Y/Z oder C und ${bindings().dive} rollen.</p>
+       <p>Die Uhr zeigt Schutz und Erholung der Rolle. Feuer hält die Bodenlage. Bewegung oder Hecht zum Aufstehen. Am Handy links laufen und zum Zielen auf Feuer ziehen.</p></div></div>`;
   }
   function options() {
     const node = dialog('Optionen');
@@ -645,6 +678,8 @@
       ['quality', 'Bildauflösung', 0.5, 1],
       ['music', 'Musik'],
       ['auto', 'Comic automatisch abspielen'],
+      ['holdTime', 'Zeitlupe halten · T und Zeit'],
+      ['swapJump', 'G und Leertaste tauschen'],
       ['cinema', 'Filmische Kamera beim letzten Gegner' + (reduce ? ' · reduzierte Bewegung aktiv' : '')],
     ]) {
       const label = document.createElement('label');
@@ -817,13 +852,16 @@
       if (g.index === 1)
         event(
           'hint',
-          mobile ? 'Zeit halten · Sprung + Richtung' : 'Rechts halten · Leertaste + Richtung zum Sprung',
+          bindings().time + ' · ' + (mobile ? moves.dive : bindings().dive) + ' + Richtung zum Hechten',
         );
     }
     resume();
   }
   function event(type, value, d) {
     switch (type) {
+      case 'whizz':
+        audio.pass(value);
+        break;
       case 'sound':
         audio.effect(value);
         break;
@@ -965,12 +1003,18 @@
     $('scope').hidden = !p.focus || g.inspect;
     $('scope').classList.toggle('prism', w.id === 17);
     $('hud').classList.toggle('cinematic', !!g.footage);
-    $('hud').classList.toggle('slow', g.scale < 1);
+    $('hud').classList.toggle('slow', g.clock !== 'normal');
+    const active = g.timeSwitch ? 'Zeit an' : g.manual ? 'Halten' : p.energy <= 0 ? 'Leer' : '';
+    const effect = g.clock === 'special' ? 'Effekt' : g.clock === 'dive' ? moves.dive : '';
+    const roll = p.pose === 'roll' ? (p.safe > 0 ? 'Schutz' : 'Erholung') : '';
+    $('watch').dataset.mode = [effect || roll, active].filter(Boolean).join(' · ');
+    $('watch').classList.toggle('latched', g.timeSwitch);
+    document.querySelector('[data-act=slow]').setAttribute('aria-pressed', String(g.timeSwitch));
     for (const el of document.querySelectorAll('[data-act=focus]')) el.hidden = !w.scope;
     $('watch').style.setProperty('--energy', p.energy + '%');
     $('belt').hidden = p.focus || !!g.footage;
     $('cross').hidden = g.inspect || !!g.footage || p.focus;
-    $('red').style.opacity = p.hurt * 2;
+    $('red').style.opacity = reduce ? 0 : p.hurt * 2;
     $('direction').style.opacity = p.hurt * 4;
     $('direction').style.transform = 'translate(-50%,-50%) rotate(' + ((p.attacker || 0) - p.yaw) + 'rad)';
     $('hit').style.opacity = now < hitUntil ? 1 : 0;
@@ -991,10 +1035,7 @@
       const belt =
         p.owned.length <= 7
           ? p.owned
-          : Array.from(
-              { length: 7 },
-              (_, i) => p.owned[(centre - 3 + i + p.owned.length) % p.owned.length],
-            );
+          : Array.from({ length: 7 }, (_, i) => p.owned[(centre - 3 + i + p.owned.length) % p.owned.length]);
       $('belt').innerHTML = now < beltUntil ? belt.map((i) => icon(i, i === p.gun)).join('') : '';
     }
     $('chapter').innerHTML =
@@ -1003,6 +1044,26 @@
         : '';
     const hand = mobile ? 'Hand' : '[E]';
     if (near && chapterMsg.startsWith('WASD')) hintUntil = 0;
+    if (
+      !g.index &&
+      !g.phase &&
+      !near &&
+      !g.stats.jumps &&
+      !g.stats.dives &&
+      !g.stats.rolls &&
+      g.elapsed > 4 &&
+      g.elapsed < 8 &&
+      p.x > 0.5 &&
+      p.z > -4
+    ) {
+      chapterMsg =
+        bindings().time + ' · ' + (mobile ? 'Sprung · Rolle' : bindings().jump + ' springen · Y/Z rollen');
+      hintUntil = now + 0.1;
+    }
+    if (g.index === 1 && !g.progress.hurdleHint && p.x < -7 && p.z < -14 && p.z > -18) {
+      g.progress.hurdleHint = true;
+      event('hint', (mobile ? 'Sprung' : bindings().jump) + ' über Gelb · links vorbeilaufen');
+    }
     $('hint').textContent =
       g.inspect || p.pose === 'fly' || g.footage
         ? ''
@@ -1043,14 +1104,16 @@
       run: keys.has('ShiftLeft') || stick.y < -0.89,
       walk: keys.has('AltLeft'),
       tap: tapFire,
-      fire: held.fire || tapFire || keys.has('Enter'),
-      slow: held.slow || keys.has('KeyT'),
+      fire: held.fire || held.mouseFire || tapFire || keys.has('Enter'),
+      slow: held.right || (opts.holdTime && (held.slow || keys.has('KeyT'))),
     };
   }
   function action(a) {
     const p = game.p,
       v = input();
-    if (a === 'dive') game.dive(v.side, v.forward, p.duck);
+    if (a === 'slow' && !opts.holdTime) game.toggleTime();
+    if (a === 'dive' || a === 'roll') game.dive(v.side, v.forward, a === 'roll' || p.duck);
+    if (a === 'jump') game.jump();
     if (a === 'swap') game.cycle(1);
     if (a === 'reload') game.reload();
     if (a === 'use') game.use();
@@ -1071,7 +1134,15 @@
     p.pitch = clamp(p.pitch - y * rate, -1.13, 0.95);
   }
   const keyMap = {
-    Space: 'dive',
+    get Space() {
+      return opts.swapJump ? 'jump' : 'dive';
+    },
+    get KeyG() {
+      return opts.swapJump ? 'dive' : 'jump';
+    },
+    KeyY: 'roll',
+    KeyZ: 'roll',
+    KeyT: 'slow',
     KeyR: 'reload',
     KeyE: 'use',
     KeyF: 'heal',
@@ -1109,12 +1180,20 @@
       return;
     }
     if (keyMap[k] || k.startsWith('Arrow') || k === 'AltLeft') e.preventDefault();
+    if (e.repeat || keys.has(k)) return;
     keys.add(k);
-    if (e.repeat) return;
+    if (k === 'KeyT' && held.slow) return;
+    if (k === 'Enter') tapFire = true;
     if (keyMap[k]) action(keyMap[k]);
     else if (/^Digit/.test(k)) game.equip((Number(k.slice(-1)) + 9) % 10);
   });
-  addEventListener('keyup', (e) => keys.delete(e.code));
+  function releaseTime() {
+    if (game && !input().slow) game.slowLock = false;
+  }
+  addEventListener('keyup', (e) => {
+    keys.delete(e.code);
+    if (e.code === 'KeyT') releaseTime();
+  });
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener(
     'wheel',
@@ -1137,13 +1216,15 @@
       document.body.classList.remove('mobile');
     }
     lock();
-    if (e.button === 0) tapFire = held.fire = true;
-    if (e.button === 2) held.slow = true;
+    if (e.button === 0) tapFire = held.mouseFire = true;
+    if (e.button === 2) held.right = true;
   });
   addEventListener('mouseup', (e) => {
-    if (!mobile) {
-      if (e.button === 0) held.fire = false;
-      if (e.button === 2) held.slow = false;
+    if (e.sourceCapabilities?.firesTouchEvents) return;
+    if (e.button === 0) held.mouseFire = false;
+    if (e.button === 2) {
+      held.right = false;
+      releaseTime();
     }
   });
   document.addEventListener('pointerlockchange', () => {
@@ -1158,8 +1239,7 @@
   });
   for (const [id, label] of Object.entries({
     fire: 'Feuer',
-    dive: 'Sprung',
-    slow: 'Zeit',
+    ...moves,
     reload: 'Laden',
     swap: 'Waffe',
     use: 'Hand',
@@ -1177,6 +1257,8 @@
     const t = touch[e.pointerId];
     if (!t || mode !== 'play') return;
     if (t.a === 'pad') {
+      t.x = e.clientX;
+      t.y = e.clientY;
       const r = $('pad').getBoundingClientRect(),
         x = e.clientX - r.x - r.width / 2,
         y = e.clientY - r.y - r.height / 2,
@@ -1200,26 +1282,39 @@
     const el = e.target.closest('button,#pad,canvas');
     if (!el) return;
     const a = el.id === 'pad' ? 'pad' : el.dataset.act || 'look';
-    touch[e.pointerId] = { el, a, x: e.clientX, y: e.clientY };
+    e.preventDefault();
+    const alreadyDown = held[a] || (a === 'slow' && keys.has('KeyT'));
+    touch[e.pointerId] = { id: e.pointerId, el, a, x: e.clientX, y: e.clientY };
     el.setPointerCapture(e.pointerId);
     el.classList.add('down');
     held[a] = true;
     if (a === 'fire') tapFire = true;
     touchMove(e);
-    action(a);
+    if (!alreadyDown) action(a);
   });
   addEventListener('pointermove', touchMove);
   function release(e) {
     const t = touch[e.pointerId];
     if (!t) return;
+    delete touch[e.pointerId];
+    const other = Object.values(touch).find((o) => o.a === t.a);
+    if (other) {
+      if (t.a === 'pad') touchMove({ ...other, pointerId: other.id, clientX: other.x, clientY: other.y });
+      return;
+    }
     t.el.classList.remove('down');
     held[t.a] = false;
+    if (t.a === 'slow') releaseTime();
+    if (t.a === 'fire' && e.type !== 'pointerup' && !held.mouseFire && !keys.has('Enter')) {
+      tapFire = false;
+      game.shotBuffer = 0;
+    }
     if (t.a === 'pad') {
       stick.x = stick.y = 0;
       $('pad').firstChild.style.transform = 'none';
     }
-    delete touch[e.pointerId];
   }
+  addEventListener('lostpointercapture', release);
   addEventListener('pointerup', release);
   addEventListener('pointercancel', release);
   const rain = $('rain'),
@@ -1251,14 +1346,10 @@
     if (mode === 'menu' && !reduce) drizzle(now);
     if (mode === 'play') {
       const p = game.p;
-      game.inspect = keys.has('KeyV') && !held.fire && !keys.has('Enter');
+      game.inspect = keys.has('KeyV') && !held.fire && !held.mouseFire && !keys.has('Enter');
       const aimDt = dt / (p.focus ? guns[p.gun].scope || 1 : 1);
       p.yaw += (+keys.has('ArrowRight') - +keys.has('ArrowLeft')) * aimDt * 1.86;
-      p.pitch = clamp(
-        p.pitch + (+keys.has('ArrowUp') - +keys.has('ArrowDown')) * aimDt * 1.32,
-        -1.13,
-        0.95,
-      );
+      p.pitch = clamp(p.pitch + (+keys.has('ArrowUp') - +keys.has('ArrowDown')) * aimDt * 1.32, -1.13, 0.95);
       game.step(dt, input());
       tapFire = false;
       if (mode === 'play') {

@@ -680,8 +680,12 @@ for (const [mode, timings] of crossings.entries()) {
     assert.equal(m.cleared, 7);
     assert.equal(m.falls, 0);
     assert.ok(m.finished);
-    const trips = m
-      .drain()
+    const events = m.drain();
+    for (const e of events.filter((e) => e.type === 'grip' || e.type === 'arrive')) {
+      const ledge = m.map.ledges[e.id];
+      assert.ok(!ledge.rescueFrom && ledge.kind !== 'wool-loop', 'main ascent used ' + ledge.key);
+    }
+    const trips = events
       .filter((e) => e.type === 'travel')
       .map((e) => e.motion);
     for (const expected of ['line', 'tram', 'ferry']) assert.ok(trips.includes(expected), expected);
@@ -1144,3 +1148,87 @@ test('The 120 Hz sweep catches a fast paw on ice rims and ropes, and a box leavi
     assert.equal(n.held?.key, key);
   }
 });
+
+// Each attempt starts on a genuine fork. From there the player only swipes or waits.
+const recoveries = [
+  ['cartons', 'packing-box'],
+  ['novels', 'floor-cushion'],
+  ['drawer', 'cutting-board'],
+  ['bench', 'sunshade'],
+  ['eaves', 'rain-gutter'],
+  ['steel', 'safety-plank'],
+];
+test('Fallbacks leave the original eight paths first and distribute branches beyond the Alps', () => {
+  const map = new Climb(0, null, 2).map;
+  assert.deepEqual(map.rooms.map((r) => r.alternatives.length), [2, 2, 2, 2, 2, 2, 7, 2]);
+  for (const [zone, [from, key]] of recoveries.entries()) {
+    assert.deepEqual(map.rooms[zone].alternatives.at(-1), [from, key, from]);
+    assert.equal(map.at(key).rescueFrom, from);
+    const path = map.paths[zone];
+    assert.equal(map.ledges[map.at(from).next[0]].key, path[path.indexOf(from) + 1]);
+  }
+  assert.deepEqual(map.rooms[7].alternatives.at(-1), ['cloud', 'wool-loop', 'star']);
+});
+
+for (let mode = 0; mode < 3; mode++) {
+  for (const [from, key] of recoveries) {
+    test('Falling paw catches ' + key + ' and climbs back to ' + from + ', mode ' + mode, () => {
+      const m = startOn(from, mode), a = m.map.at(key);
+      const previous = m.floorHigh;
+      pushAcross(m, Math.sign(a.x - m.x), 1.36);
+      m.step(0.08);
+      m.aim(0, -0.65);
+      for (let i = 0; i < 100 && !m.grip && !m.on; i++) m.step(1 / 120);
+      assert.equal(m.held?.key, key);
+      assert.ok(!m.on && m.vy < -4 && m.peak - m.height > 1.1);
+      m.step(0.2);
+      m.aim(0, 0.45);
+      m.step(0.5);
+      assert.equal(m.on?.key, key);
+      assert.equal(m.floorHigh, previous);
+      assert.equal(m.focus.key, from);
+      const saved = JSON.parse(JSON.stringify(m.save()));
+      for (const sim of [m, new Climb(mode, saved, 2)]) {
+        assert.equal(sim.on?.key, key);
+        climb(sim, sim.map.at(from));
+        assert.equal(sim.on?.key, from);
+        assert.ok(!sim.drain().some((e) => e.type === 'net'));
+      }
+    });
+  }
+  test('Falling from the cloud, swing on the loose yarn and release onto the star, mode ' + mode, () => {
+    const m = startOn('cloud', mode);
+    // The ascent to this cloud has already rung the bell and deployed the star.
+    m.flags |= 128;
+    m.open[7] = 1;
+    m.animate(true);
+    pushAcross(m, -1);
+    m.step(0.23);
+    m.aim(1.44, 0.7);
+    for (let i = 0; i < 95 && !m.pivot; i++) m.step(1 / 120);
+    assert.equal(m.held?.key, 'wool-loop');
+    assert.ok(m.pivot && m.vy < -6 && !m.on);
+    const start = m.x;
+    m.nudge(-0.19, -0.13);
+    m.step(0.3);
+    const events = m.drain();
+    assert.equal(events.filter((e) => e.type === 'swing').length, 1);
+    assert.equal(events.filter((e) => e.type === 'saveGrip').length, 1);
+    const saved = JSON.parse(JSON.stringify(m.save()));
+    for (const sim of [m, new Climb(mode, saved, 2)]) {
+      assert.equal(sim.held?.key, 'wool-loop');
+      assert.ok(sim.pivot);
+      sim.step(mode === 1 ? 0.5 : 0.25);
+      assert.ok(sim.x - start > 2.4 && sim.vy > 2);
+      sim.nudge(0, 0.35);
+      assert.ok(!sim.pivot && !sim.grip);
+      sim.step(0.115);
+      sim.aim(0, 0.21);
+      for (let i = 0; i < 290 && !sim.on; i++) sim.step(1 / 120);
+      assert.equal(sim.on?.key, 'star');
+      assert.equal(sim.cleared, saved.cleared);
+      assert.equal(sim.flags, 255);
+      assert.ok(!sim.drain().some((e) => e.type === 'net' || e.type === 'crux'));
+    }
+  });
+}

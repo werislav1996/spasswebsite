@@ -97,7 +97,7 @@ test('Invoices affect ferry departure and breakage. Deadlines, cargo and patient
  for(const choice of ['lara','diana']){
    const g=fresh(false),s=g.s;s.branch='pier';X.chapter(g,3,1);assert.ok(E.act(g,choice));
    X.chapter(g,4,1);assert.equal(s.episode.deadline,choice==='lara'?51.625:67.625);
-   s.time=68;frame(g);assert.equal(s.episode.index,4);assert.equal(s.episode.part,0);
+   s.time=68;frame(g);assert.equal(s.episode.connection,'missed');assert.ok(E.act(g,'retry'));assert.equal(s.episode.index,4);assert.equal(s.episode.part,0);
    for(const i of [5,7]){
      X.chapter(g,i,1);s.scene=null;E.impact(g,20);
      assert.equal(s.episode.quality,i===7&&choice==='lara'?75:48);
@@ -188,4 +188,35 @@ test('Only the ferry ramp accepts a van, the passenger asks for a second stop an
  assert.ok(s.episode.thanked&&s.episode.second);assert.ok(load(g).episode.second);
  take(g,'park-5');X.chapter(g,4,2);g.s.time=10;place(g,'pier');frame(g);
  assert.equal(g.s.episode.index,4);g.s.time=17;frame(g);assert.equal(g.s.episode.index,5)
+});
+
+test('Schicht: Anschlüsse, Fahrgastliste, alter Zwischenstand und einmaliger Lohn',()=>{
+ for(const late of [0,1,2]){
+   const g=fresh(false);g.s.branch='pier';X.chapter(g,4);g.s.scene=null;
+   take(g,'park-5');place(g,'yard');frame(g);
+   const wallet=g.s.cash;
+   for(const part of [1,2]){
+     const crew=part===1?['Reto']:['Reto','Mia','Urs'];
+     assert.deepEqual(E.passengers(g.s.episode),crew);
+     if(late===part){
+       g.s.time=g.s.episode.deadline+.1;frame(g);
+       assert.equal(load(g).episode.connection,'missed');
+       assert.ok(E.act(g,'bus'));assert.ok(!E.act(g,'retry'));
+       assert.ok(g.restore());assert.equal(g.s.episode.connection,'bus');
+     }
+     assert.deepEqual(E.passengers(load(g).episode),crew);
+     assert.equal(g.s.passenger,'gast');assert.equal(g.s.cash,wallet);
+     if(part===1){place(g,'station');frame(g)}
+   }
+   if(late){
+     assert.equal(g.s.goal.id,'dock');place(g,'pier');frame(g);
+     place(g,'dock');frame(g);assert.equal(g.s.cash,wallet);
+     take(g,late===1?'fleet-20':'park-7');place(g,'dock')
+   }else{g.s.time=17;place(g,'pier')}
+   frame(g);assert.equal(g.s.episode.index,5);assert.ok(g.restore());
+   const payout=late?700:1050;
+   assert.equal(g.s.cash,wallet+payout);assert.equal(g.s.passenger,null);
+   g.pay(10,payout);frame(g);assert.equal(load(g).cash,wallet+payout);
+   assert.deepEqual(g.s.completed.filter(id=>id===10),[10])
+ }
 });

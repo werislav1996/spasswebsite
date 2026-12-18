@@ -204,6 +204,31 @@ test('1,000 courses have a reachable main route, distinct two-way branches and a
     const g = new Game(seed);
     for (let j = 0; j < 140; j++) g.make();
     const route = g.pads.filter((p) => !p.bonus);
+    const bonus = new Map(g.pads.filter((p) => p.bonus).map((p) => [-p.id, p]));
+    assert.ok(bonus.size >= 3 && bonus.size % 3 === 0);
+    for (const entry of route.filter((p) => p.leg === 1)) {
+      const start = entry.id;
+      let previous = route[start - 1];
+      for (let i = 0; i < 3; i++) {
+        const star = bonus.get(start + i);
+        const heart = route[start + i];
+        assert.equal(star.fork, start);
+        assert.equal(star.leg, i + 1);
+        assert.equal(heart.leg, star.leg);
+        assert.equal(star.y, heart.y);
+        assert.equal(star.next, i < 2 ? -start - i - 1 : start + 3);
+        assert.ok(reachable(previous, star), 'star jump on seed ' + seed);
+        assert.ok(!heart.wind && !heart.power);
+        previous = star;
+      }
+      const joined = route[start + 3];
+      assert.equal(joined.join, start);
+      assert.ok(reachable(previous, joined));
+      if (route[start + 4]) {
+        const maxRise = previous.kind === 'vent' ? 144 * 1.04 ** 2 : 144;
+        assert.ok(route[start + 4].y - previous.y > maxRise, 'no pad intercepts the return');
+      }
+    }
     for (const p of route.slice(1)) {
       const prev = route[p.id - 1];
       assert.ok(reachable(prev, p) && p.y - prev.y <= 110);
@@ -220,6 +245,62 @@ test('1,000 courses have a reachable main route, distinct two-way branches and a
         main = route[i];
       assert.ok(reachable(route[i - 1], b) && reachable(b, route[i + 1]));
       assert.ok(Math.abs(dx(b.x, main.x)) >= (b.w + main.w) / 2 + b.amp + main.amp + 14);
+    }
+  }
+});
+
+// The route log records physical landings from the sofa, including seam crossings.
+// No edits to the simulation, jump height, pickups or positions.
+function forkLog(seed, lanes) {
+  const g = new Game(seed);
+  const log = [];
+  let count = 0;
+  for (let frame = 0; frame < 900 && !g.gone && g.highestPad < 19; frame++) {
+    const apex = g.from + g.force ** 2 / (2 * gravity);
+    const target = g.pads.filter((p) => p.y > g.from && p.y <= apex + 0.001 &&
+      (p.fork ? p.bonus === (lanes[p.leg - 1] === 's') : !p.bonus)).at(-1);
+    const delta = dx(center(target, g.time + 0.1), g.x);
+    g.step(1 / 30, Math.abs(delta) < 10 ? 0 : Math.sign(delta));
+    if (count === g.landings) continue;
+    count = g.landings;
+    const p = g.pads.find((q) => q.y === g.from && q.used);
+    if (p.fork || p.join) log.push([p.id, p.x, p.y]);
+  }
+  assert.ok(!g.gone && !g.trail && !g.rescues && g.highestPad === 19, 'return, seed ' + seed);
+  assert.equal(g.trailsFinished, Number(lanes === 'sss'));
+  const rewards = g.drain().filter((e) => e.type === 'trail');
+  assert.equal(rewards.length, g.trailsFinished);
+  if (rewards.length) {
+    const fish = g.fish;
+    g.bounce(g.pads.find((p) => p.join === 16));
+    assert.equal(g.fish, fish, 'return cannot pay twice');
+    assert.equal(rewards[0].amount, 3);
+  }
+  return log;
+}
+
+test('1,000 starts land on both continuations and the common heart, even across a screen edge', (t) => {
+  const opening = new Set();
+  for (let seed = 0; seed < 1000; seed++) {
+    if (seed < 50) opening.add(new Game(seed).pads.slice(1, 8).map((p) => p.x).join(','));
+    const hearts = forkLog(seed, 'hhh');
+    const stars = forkLog(seed, 'sss');
+    assert.deepEqual(hearts.map((row) => row[0]), [16, 17, 18, 19]);
+    assert.deepEqual(stars.map((row) => row[0]), [-16, -17, -18, 19]);
+    assert.deepEqual(stars[3], hearts[3]);
+    if (seed === 0) {
+      t.diagnostic('Seed 0 · [ID, X, Y] · Herzweg ' + JSON.stringify(hearts));
+      t.diagnostic('Seed 0 · [ID, X, Y] · Sternweg ' + JSON.stringify(stars));
+    }
+  }
+  assert.equal(opening.size, 50);
+});
+
+test('A player can change lanes at each step without receiving a full trail reward', () => {
+  for (const lanes of ['shh', 'hss', 'ssh', 'hhs', 'shs', 'hsh']) {
+    for (let seed = 0; seed < 12; seed++) {
+      const log = forkLog(seed, lanes);
+      assert.deepEqual(log.slice(0, 3).map(([id]) => id < 0 ? 's' : 'h').join(''), lanes);
     }
   }
 });

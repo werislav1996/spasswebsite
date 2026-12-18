@@ -43,7 +43,7 @@
   }
   function offers(g) {
     const rng = { rng: (g.seed ^ Math.imul(g.level, 2654435761)) >>> 0 };
-    const field = GM.layout(g.mode, g.level + 1, g.seed);
+    const field = GM.layout(g.mode, g.level + 1, g.seed, g.shopVersion);
     const has = (...kinds) => field.some(o => kinds.includes(o.kind) || kinds.includes(o.cargo));
     const useful = {
       polish: has('diamond'), book: has('rock1', 'rock2'),
@@ -72,10 +72,10 @@
   }
   function next(g) {
     if (g.status !== 'won') return null;
-    return create(g.mode, g.level + 1, g.money, g.dynamite, g.seed, g.pending);
+    return create(g.mode, g.level + 1, g.money, g.dynamite, g.seed, g.pending, g.shopVersion);
   }
 
-  function create(mode = 'classic', level = 1, money = 0, dynamite = 2, seed = 1, upgrades = {}) {
+  function create(mode = 'classic', level = 1, money = 0, dynamite = 2, seed = 1, upgrades = {}, layoutVersion = 2) {
     if (!modes.includes(mode) || !Number.isSafeInteger(level) || level < 1 ||
         (mode !== 'endless' && level > 25)) throw new RangeError('Unbekannte Schicht');
     seed >>>= 0;
@@ -86,11 +86,28 @@
       money, dynamite: practice ? 9 : dynamite, target: goal(mode, level), nextTarget: goal(mode, level + 1),
       startMoney: money, time, elapsed: 0, carry: 0, seed, rng: (seed ^ Math.imul(99173, level)) >>> 0,
       status: 'playing', upgrades: { ...upgrades }, pending: {}, offers: [], events: [], chain: [],
-      objects: GM.layout(mode, level, seed), reaction: '', reactionTime: 0, warning: false,
+      objects: GM.layout(mode, level, seed, layoutVersion), reaction: '', reactionTime: 0, warning: false,
       phase: -.55, period: periods[mode], shots: 0, catches: 0,
       claw: { state: 'PENDULUM', angle: 0, length: REST, x: X, y: Y + REST, open: 1,
         item: null, fuse: -1, age: 0, speed: 0 }
     };
+    if (mode === 'endless') {
+      g.layoutVersion = layoutVersion;
+      g.shopVersion = 2;
+      // Feste Schienenbreite auch nach einem Fang oder Laden mitten im Lauf.
+      g.belts = [];
+      for (const o of g.objects) {
+        if (!o.belt) continue;
+        let rail = g.belts.find(r => r.id === o.belt);
+        if (!rail) {
+          rail = { id: o.belt, left: 1200, right: 0, y: 0 };
+          g.belts.push(rail);
+        }
+        rail.left = Math.min(rail.left, o.homeX - o.range - o.rx);
+        rail.right = Math.max(rail.right, o.homeX + o.range + o.rx);
+        rail.y = Math.max(rail.y, o.y + o.ry);
+      }
+    }
     aim(g);
     return g;
   }
@@ -165,7 +182,7 @@
     if (Math.abs(o.x - o.homeX) >= o.range) {
       o.x = o.homeX + Math.sign(o.vx) * o.range;
       o.vx *= -1;
-      o.pause = .18 + .08 * (o.id % 4);
+      o.pause = o.belt ? .25 : .18 + .08 * (o.id % 4);
     }
   }
 
@@ -442,6 +459,7 @@
     return {
       version: 1, mode, level, startMoney, money, dynamite, seed, rng, time: time === Infinity ? null : time,
       elapsed, carry, status, phase, upgrades: { ...upgrades }, shots, catches, reaction, reactionTime,
+      ...(mode === 'endless' && { layoutVersion: g.layoutVersion, shopVersion: g.shopVersion }),
       bought: g.offers.filter(o => o.bought).map(o => o.id),
       objects: g.objects.map(compact), chain: g.chain.map(compact),
       claw: { ...g.claw, item: g.claw.item ? compact(g.claw.item) : null }
@@ -462,7 +480,14 @@
         !data.upgrades || typeof data.upgrades !== 'object' || Array.isArray(data.upgrades) ||
         !Object.entries(data.upgrades).every(([id, value]) => Object.hasOwn(goods, id) && typeof value === 'boolean') ||
         (data.mode === 'practice' ? data.time !== null || data.status !== 'playing' : !number(data.time, 0, 240))) return null;
-    const g = create(data.mode, data.level, data.startMoney, data.dynamite, data.seed, data.upgrades);
+    // Alte Fänge und TNT-Ketten behalten ihre Objekt-IDs. Bei einem bereits
+    // geöffneten Laden gilt auch noch die alte Folgeschicht samt passender Ware.
+    const legacy = data.mode === 'endless' && data.layoutVersion === undefined;
+    const layoutVersion = legacy ? 1 : data.layoutVersion;
+    const shopVersion = legacy && data.status === 'won' ? 1 : legacy ? 2 : data.shopVersion;
+    if (data.mode === 'endless' && (![1, 2].includes(layoutVersion) || ![1, 2].includes(shopVersion))) return null;
+    const g = create(data.mode, data.level, data.startMoney, data.dynamite, data.seed, data.upgrades, layoutVersion);
+    if (data.mode === 'endless') g.shopVersion = shopVersion;
     const c = data.claw;
     if (!c || !['PENDULUM', 'LAUNCH', 'EXTENDING', 'GRABBING', 'RETRACTING', 'DELIVERING', 'RETURNING'].includes(c.state) ||
         !number(c.angle, -SWEEP, SWEEP) || !number(c.length, 27, 850) || !number(c.speed, 0, 2500) ||

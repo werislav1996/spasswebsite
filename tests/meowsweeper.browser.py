@@ -265,6 +265,35 @@ def check_mobile(page):
     assert page.get_attribute(tile(41), "data-state") == "open"
 
 
+def check_generation(page):
+    page.add_init_script('''if (!localStorage.getItem("nassfutter.meowsweeper.v1"))
+        localStorage.setItem("nassfutter.meowsweeper.v1", JSON.stringify({
+            mode:'logic',size:3,custom:[3,3,2],audio:false
+        }))''')
+    page.goto(base + '/meowsweeper/')
+    before = saved(page)
+    page.click(tile(0), button="right")
+    page.reload()
+    page.click(tile(4))
+    page.wait_for_function("document.querySelector('#message').textContent.includes('Keine sichere')")
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert page.evaluate("Meow.input.game.since === null && Meow.elapsed(Meow.input.game) === 0")
+    assert saved(page)["stats"] == before["stats"] and saved(page)["best"] == before["best"]
+    page.click(tile(0), button="right")
+    page.evaluate('''() => {
+        const WorkerImpl=window.Worker;
+        window.Worker=class extends WorkerImpl {
+          postMessage(data){window.finishProof=()=>super.postMessage(data)}
+        };
+    }''')
+    page.click(tile(0))
+    page.wait_for_selector('#board[aria-busy=true]')
+    assert page.evaluate("Meow.input.game.since === null && !Meow.input.game.layout")
+    page.evaluate("finishProof()")
+    page.wait_for_function("Meow.input.game.layout !== null")
+    assert page.evaluate("Meow.input.game.since !== null || Meow.input.game.status === 'won'")
+
+
 if __name__ == "__main__":
     server = ThreadingHTTPServer(("127.0.0.1",0), partial(Site,directory=ROOT))
     Thread(target=server.serve_forever,daemon=True).start()
@@ -273,7 +302,7 @@ if __name__ == "__main__":
     try:
         with sync_playwright() as api:
             browser = api.chromium.launch(channel="chrome")
-            for mobile, function in [(False,check_desktop), (True,check_mobile)]:
+            for mobile, function in [(False,check_desktop), (True,check_mobile), (False,check_generation)]:
                 page = browser.new_page(viewport={"width":390,"height":844} if mobile else {"width":1366,"height":768},
                                         has_touch=mobile,is_mobile=mobile)
                 page.set_default_timeout(6500)

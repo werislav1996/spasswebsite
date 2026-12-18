@@ -153,10 +153,13 @@
       'Unzustellbares Paket',
       'Leite die falsche Sendung zurück.',
       'Das Paket ist bereits im Lager. Die Waage ist bei dir.',
-      'Geh durch die linke Wand ins Lager. Greife die Dose, bring sie durch dieselbe Verbindung zurück und stelle sie auf die Waage vor dem Band.',
+      'Trage die Dose über die linke Wand und die Rückwand zur Waage. Oder verbinde den Boden unter dem Paket mit der Keramik am Gitter vor dem Förderband. Die Zustellung übernimmt das Band.',
       {
         cargoPads: [0],
         exit: [4.45, 0, 4.9],
+        // Flush with the front of the grate. The parcel lands at the start
+        // of the belt while Ted can stay on the receiving side.
+        panels: [side, back, [1.06, 0, -4.82, '+y', 2.16, 2.6], [-2.54, 1.55, 0.07, '+z', 2.26, 3.1]],
         cans: [[1.06, 0, -4.82]],
         pads: [[2.3, 0, 1.98]],
         machines: [
@@ -164,7 +167,7 @@
             kind: 'belt',
             at: [-0.87, 0, 1.98],
             w: 5.12,
-            d: 1.1,
+            d: 1.46,
             dir: [1, 0, 0],
             speed: 1.55,
             mode: 'standard',

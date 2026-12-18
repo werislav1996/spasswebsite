@@ -23,7 +23,8 @@ const roadTraffic = (() => {
     const z = car.z + car.speed * time;
     const near = b => b !== car && solid(b) && Math.abs(b.z + b.speed * time - z) < 14;
     const group = [...r.traffic, ...r.npc, ...r.features].filter(near);
-    return lanes.some(x => Math.abs(x - target) > 0.74 && Math.abs(x - car.x) > 0.74 &&
+    return lanes.some(x => (!raceRoad.forkAt(r,z) || raceRoad.side(x)===raceRoad.side(target)) &&
+      Math.abs(x - target) > 0.74 && Math.abs(x - car.x) > 0.74 &&
       !group.some(b => occupies(b, x, 0.56)));
   }
   function room(r, a, target) {
@@ -74,6 +75,9 @@ const roadTraffic = (() => {
     if (a.blink || a.target !== a.x || a.kind === 9 || !solid(a) || (!a.id && a.z - r.z < 12)) return false;
     const x = a.x + side;
     const wait = [1.12, 0.93, 0.78][r.difficulty] + (profile(a) === delivery ? 0.17 : 0);
+    // Finish the lane change before the median, including the indicator delay.
+    if (raceRoad.side(x)!==raceRoad.side(a.x) &&
+        (raceRoad.forkAt(r,a.z)||raceRoad.forkAt(r,a.z+(a.speed+12)*(wait+profile(a).cross)))) return false;
     if (!lanes.includes(x) || !clear(r, a, x, wait)) return false;
     a.decided = true;
     a.plan = x;
@@ -82,6 +86,12 @@ const roadTraffic = (() => {
     return true;
   }
   function steer(r, a, dt) {
+    if (raceRoad.forkAt(r,a.z) && (raceRoad.side(a.target)!==raceRoad.side(a.x) ||
+        (a.plan!=null && raceRoad.side(a.plan)!==raceRoad.side(a.x)))) {
+      a.target=raceRoad.side(a.x)*.5;
+      a.plan=undefined;
+      a.blink=0;
+    }
     if (a.plan != null && a.brakeTime > 0.8) {
       a.plan = undefined;
       a.blink = 0;
@@ -170,6 +180,12 @@ const roadTraffic = (() => {
     a.brakeTime = Math.max(0, a.brakeTime - dt);
     a.sprint = Math.max(0, a.sprint - dt);
     let wanted = a.brakeTime ? a.base * 0.51 : a.sprint ? a.base * 1.4 : a.base;
+    if (raceRoad.modern(g) && a.kind!==9) {
+      const road=raceRoad.sample(g,a.z+12,a.x);
+      // Slow on approach only if cruising faster than the corner allows.
+      // Ordinary queue braking remains governed by headway, not road type.
+      wanted = Math.min(wanted,32-6*Math.abs(road.bend)-road.grade*20);
+    }
     const reaction = p.reaction + [0.13, 0.06, 0][g.difficulty];
     if (ahead) {
       const gap = ahead.z - a.z - 7;

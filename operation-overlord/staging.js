@@ -37,7 +37,7 @@ export function stage(g, dt, once, vehicle) {
     once(id, () => g.say(text));
   }
   for (const [at, text] of exchanges[name] || [])
-    if (s.elapsed >= at && s.elapsed < at + 6) line('exchange' + name + '/' + at, text);
+    if (s.detour !== 'supply' && s.elapsed >= at && s.elapsed < at + 6) line('exchange' + name + '/' + at, text);
   const baker = s.actors.find((a) => a.id === 'baker');
   if (s.ch === 2 && baker?.wounded && dist(baker, p) < 18) {
     line('bakerCall', 'Baker|Martin! Am Kieswall, neben dem Sanitäter! Hast du noch einen Verband?');

@@ -1,10 +1,10 @@
 // Pure input replay. No teleports, damage overrides or state writes.
-function play(game, limit = 220, trace = () => {}, routeId = null) {
+function play(game, limit = 220, trace = () => {}, routeId = null, options = {}) {
   const touched = new Set(),
     phases = new Set(),
     vehicles = new Set();
-  const route = game.world.routes.find((r) => r.id === routeId);
-  const access = route && game.world.ladders.find((l) => l.top === route.y && l.x >= route.from && l.x < route.to);
+  const route = game.world.routes.find((r) => r.id === routeId) ||
+    (game.world.bypass?.id === routeId ? game.world.bypass : null);
   const skipRide = route && route.from < game.vehicle.endX && route.to > game.vehicle.x;
   let holdJump = 0,
     prevJump = false,
@@ -19,6 +19,10 @@ function play(game, limit = 220, trace = () => {}, routeId = null) {
       now = game.time;
     if (b) phases.add(b.family + '-' + b.phase);
     if (p.vehicle) vehicles.add(p.vehicle.type);
+    const access = route && game.world.ladders.find((l) => l.top === route.y && l.x >= route.from && l.x < route.to);
+    const rescue = options.crew !== undefined && game.world.bypass && x < 1230;
+    const cage = rescue && game.world.bypass.crew < options.crew &&
+      game.props.find((q) => q.crew && !q.destroyed && q.x > x - 30 && q.x < x + 363);
     const atLadder = access && x > access.x - 22 && x < access.x + 35 && p.y > access.top + 3;
     const ladder =
       atLadder ||
@@ -31,7 +35,9 @@ function play(game, limit = 220, trace = () => {}, routeId = null) {
     const grate = routeId === 'underground' && !game.flags.tunnel && Math.abs(x - game.world.tunnel.entry) < 52;
     const gate = game._activeGate,
       target = !p.underground && gate && game.props.find((q) => !q.destroyed && q.x === gate.target);
-    const gap = game.world.gaps.find((q) => q.from >= x - 2 && q.from < x + (p.vehicle ? 82 : 36));
+    const ledge = !options.drop && route?.gaps && p.routeId === route.id &&
+      route.gaps.some(([start]) => start >= x - 2 && start < x + 39);
+    const gap = ledge || game.world.gaps.find((q) => q.from >= x - 2 && q.from < x + (p.vehicle ? 82 : 36));
     const enemies = game.enemies
       .filter(
         (e) =>
@@ -55,14 +61,14 @@ function play(game, limit = 220, trace = () => {}, routeId = null) {
           : 1;
     if (b?.dead) move = 0;
     const boss = b && !b.dead && b.family !== 'squad';
-    const aim =
+    const aim = cage || (
       enemy && (!boss || Math.abs(enemy.x - x) < 195)
         ? enemy
         : boss
           ? b
           : target && target.x - x < 430
             ? target
-            : game.props.find((q) => !q.destroyed && q.y === 420 && q.x > x + 30 && q.x < x + 215);
+            : game.props.find((q) => !q.destroyed && q.y === 420 && q.x > x + 30 && q.x < x + 215));
     const spot = boss && aim === b ? game.getBossWeakspot() : null;
     const danger = game.hazards.some(
       (h) => Math.abs(h.x - p.x) < h.w / 2 + 40 && h.stage === 'warn' && h.duration - h.timer < 0.33
@@ -98,7 +104,7 @@ function play(game, limit = 220, trace = () => {}, routeId = null) {
       crouch: grate || !!descend,
       jump: !!jump && !grate,
       interact,
-      fire: true,
+      fire: !rescue || !!cage,
       grenade: !!grenade,
       nova: p.nova >= 0.999 && ((boss && b.x - x < 432) || (enemy && Math.abs(enemy.x - x) < 110)),
       aimPointX: spot ? spot.x + spot.w / 2 : (aim?.x ?? x + 220),
@@ -109,6 +115,7 @@ function play(game, limit = 220, trace = () => {}, routeId = null) {
     stuck = move && Math.abs(x - priorX) < 0.05 ? stuck + 0.025 : 0;
     priorX = x;
     if (frame % 4 === 0) trace(game, input);
+    if (options.stopAt && game.saved.includes(options.stopAt)) break;
   }
   return {
     state: game.state,

@@ -1,6 +1,6 @@
 // Run in Playwright on localhost with ?test. Steering uses the game's normal movement and collision.
 // Accelerate the clock between objectives. This tests the route, not a human's completion time.
-async function driveCampaign(g, log) {
+async function driveCampaign(g, log, detours = false) {
   const { active, dist, bearing, angle, clamp, mounts } = await import('/operation-overlord/campaign.js');
   const { navigation } = await import('/operation-overlord/navigation.js');
   const { current, eye } = await import('/operation-overlord/weapons.js');
@@ -80,6 +80,10 @@ async function driveCampaign(g, log) {
       if (s.finished) break;
     }
     startGoal = active(s);
+    if (detours && startGoal.choice && !s.detour) {
+      moves.action('KeyQ');
+      check(g.mission.target() === startGoal.choice.other, 'missing alternate route');
+    }
     const q = g.mission.target();
     log([s.ch, s.step, p.hp.toFixed(0), s.t.toFixed(1), q.text]);
     if (startGoal.mode === 'mg' || startGoal.mode === 'bridge') {
@@ -187,7 +191,7 @@ async function driveCampaign(g, log) {
       }
     } else {
       walk(q, q.upper ? 0.9 : q.action ? 1.9 : 2.42);
-      if (active(s) !== q) continue;
+      if (active(s) !== startGoal) continue;
       if (g.mission.target().enemy) continue;
       if (s.ch === 6 && s.step === 0) wait(9);
       if (q.action) interact();

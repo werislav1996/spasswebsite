@@ -14,8 +14,12 @@
   <canvas id="screen" tabindex="-1" aria-label="Spielwelt" hidden></canvas>
   <div id="hud" hidden>
     <div id="vignette"></div><div id="damage"></div><div id="bile"></div><div id="scope"></div>
-    <div id="objective"></div><div id="callout"></div><div id="notice"></div>
-    <div id="aim"><i></i><i></i><i></i><i></i></div><div id="confirm"></div><div id="bearing"></div>
+    <div id="objective"></div><div id="signals" role="status" aria-live="polite">
+      <div id="callout"></div><div id="notice"></div>
+      <div id="siteEvent" hidden><i aria-hidden="true"></i><b></b><span></span><time aria-hidden="true"></time></div>
+    </div>
+    <div id="attackSide" hidden></div>
+    <div id="aim"><i></i><i></i><i></i><i></i></div><div id="confirm"></div><div id="bearing"></div><div id="threatBearing" hidden aria-hidden="true"></div>
     <div id="use"><span></span><progress value="0" max="1"></progress></div>
     <div id="team"></div>
     <div id="mine"><div id="slots"></div><div id="ammo"></div><div id="health"></div></div>
@@ -46,6 +50,7 @@
       <button id="options">Einstellungen</button>
       <button id="stats">Statistiken</button>
       <button id="help">Steuerung</button>
+      <button id="guide">Infizierte</button>
     </nav>
     <footer>
       <a href="../index.html#spiele" id="studio"><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Nassfutter Studios</a>
@@ -60,6 +65,9 @@
   <script src="world.js"></script>
   <script src="world-art.js"></script>
   <script src="world-details.js"></script>
+  <script src="world-crossings.js"></script>
+  <script src="world-surfaces.js"></script>
+  <script src="world-vehicles.js"></script>
   <script src="world-render.js"></script>
   <script src="nav.js"></script>
   <script src="sim.js"></script>
@@ -68,7 +76,13 @@
   <script src="models-arms.js"></script>
   <script src="models.js"></script>
   <script src="net.js"></script>
+  <script src="audio-score.js"></script>
+  <script src="voices.js"></script>
+  <script src="speech.js"></script>
+  <script src="audio-voices.js"></script>
+  <script src="audio-infected.js"></script>
   <script src="audio.js"></script>
+  <script src="field-guide.js"></script>
   <script src="presentation.js"></script>
   <script src="input.js"></script>
   <script src="play.js"></script>

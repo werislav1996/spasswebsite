@@ -57,6 +57,8 @@ body.touch .action-key{display:none}
 .boss-bar{position:relative;grid-column:1/-1;grid-row:3;width:min(320px,100%);justify-self:center;margin-top:2px;pointer-events:none}
 .boss-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px;color:#e74229;font-size:12px;line-height:1.3}
 .boss-label span:last-child{color:#bba17c;font-size:10px}
+.boss-cue{color:#ffd598;background:#1a0b06dd;font-size:11px;line-height:1.4;text-align:center;padding:2px 4px;overflow-wrap:anywhere}
+.boss-cue:empty{display:none}
 .boss-track{height:7px;background:#1a0705;border:1px solid #a38661;box-shadow:1px 1px #000}
 .boss-track i{height:100%;width:100%;display:block;background:#bd2418;box-shadow:inset 0 1px #ef5033}
 .toast{grid-column:1/-1;grid-row:4;min-width:0;max-width:100%;color:#ed462b;font-size:16px;line-height:1.4;pointer-events:none}
@@ -443,7 +445,7 @@ body.touch #currentObjective{color:#ffe6af;text-shadow:1px 2px #000}
           <button id="mapBtn" class="icon-button" type="button" aria-label="Karte öffnen (Tab)" title="Karte · Tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16"/></svg><span class="action-key" aria-hidden="true">TAB<br>KARTE</span></button>
           <button id="pauseBtn" class="icon-button" type="button" aria-label="Spiel pausieren (Esc)" title="Pause · Esc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span class="action-key" aria-hidden="true">ESC<br>PAUSE</span></button>
         </nav>
-        <div id="bossBar" class="boss-bar" hidden><div class="boss-label"><span id="bossName">CYBER-LARA</span><span>LEBENSKRAFT</span></div><div class="boss-track"><i id="bossFill"></i></div></div>
+        <div id="bossBar" class="boss-bar" hidden><div class="boss-label"><span id="bossName">CYBER-LARA</span><span>LEBENSKRAFT</span></div><div class="boss-track"><i id="bossFill"></i></div><div id="bossCue" class="boss-cue"></div></div>
         <span id="currentObjective" class="current-objective">MISSION · Sichere die Karte und aktiviere den Reaktor.</span>
         <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
       </div>
@@ -2696,6 +2698,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     if($('useBtn')){$('useBtn').hidden=!context;$('useBtn').dataset.type=context?.type||'';setText('useBtn',context?.type==='finisher'?'FINISHER':'BENUTZEN');$('useBtn').setAttribute('aria-label',context?.label||'Benutzen');}
     const boss=state.enemies.find(e=>e.hp>0&&(e.type==='boss'&&state.bossActive||e.leader&&e.active));
     setText('bossName',boss?.label||state.bossName||'');
+    setText('bossCue',game.bossHint(boss));
     if($('bossBar'))$('bossBar').hidden=!boss;
     if(boss&&$('bossFill'))$('bossFill').style.width=clamp(boss.hp/boss.maxHp*100,0,100)+'%';
   }

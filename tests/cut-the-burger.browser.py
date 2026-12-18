@@ -74,7 +74,8 @@ PLAY = r"""
       check(note.scrollHeight <= note.clientHeight+1, 'hint clipped');
     }
     el('btn-hint').click();
-    const [portrait, landscape=portrait] = routes[level.id];
+    const [portrait, landscape=portrait] = i===10 && campaign
+      ? ['a .7b','a 1.5b'] : routes[level.id];
     let elapsed = 0;
     for (const token of (expected === 'portrait' ? portrait : landscape).split(' ')) {
       const [, seconds, id] = token.match(/^([\d.]*)([a-z]+)$/);

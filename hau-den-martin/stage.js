@@ -304,6 +304,7 @@ const Stage = (() => {
       for (let j = this.actors.length - 1; j >= 0; j--) {
         const b = this.actors[j];
         if (Math.abs(x - b.x) > 86 * b.size || y > b.y + 27 * b.size || y < b.y - 224 * b.size) continue;
+        if (b.lane && (x < b.x+b.lane.left*b.size || x > b.x+b.lane.right*b.size)) continue;
         c.setTransform(1, 0, 0, 1, 1.5 - x, 1.5 - y);
         c.clearRect(x - 2, y - 2, 5, 5);
         this.drawActor(c, b);
@@ -459,6 +460,21 @@ const Stage = (() => {
         c.scale(size, size);
         c.drawImage(this.cached.rims[i % this.cached.rims.length], -130, -88, 260, 166);
         c.restore();
+        const desk = round?.desk(i);
+        if (desk) {
+          const closed = desk === 'closed';
+          c.save();
+          c.translate(x,y);
+          c.scale(size,size);
+          const offset = closed ? -24 : 21;
+          rect(c,-86,offset,172,39,6,closed ? '#a41b2f' : '#ffda3c',ink,4);
+          c.font = '900 23px sans-serif';
+          c.fillStyle = closed ? '#fff' : ink;
+          c.textAlign = 'center';
+          c.fillText(closed ? 'GESPERRT' : 'BALD PAUSE',0,offset+28);
+          c.restore();
+          if (closed) continue;
+        }
         let a = round?.holes[i],
           p;
         if (menu && demos[i]) {
@@ -484,6 +500,23 @@ const Stage = (() => {
         }
         this.actors.push(b);
         this.drawActor(c, b);
+        if (round && arena === 3 && p.hit < 0) {
+          b.lane = Arcade.laneWindow(i,time);
+          c.save();
+          c.translate(x,y);
+          c.scale(size,size);
+          const top = -Math.min(134, 108*b.body*p.height);
+          for (const edge of [b.lane.left,b.lane.right]) {
+            const sign = edge < 0 ? -1 : 1;
+            c.fillStyle = '#08122285';
+            c.fillRect(edge,top,sign*85-edge,15-top);
+            c.fillStyle = '#ffec55';
+            c.fillRect(edge-2,top,4,15-top);
+            c.fillRect(edge,top,-sign*11,4);
+            c.fillRect(edge,11,-sign*11,4);
+          }
+          c.restore();
+        }
         if (p.hit >= 0 || a.act === 5 || a.kind === 'gold') {
           const head = y - size * b.body * (113 - (1 - p.height) * 170);
           for (let z = 0; z < 3; z++) {

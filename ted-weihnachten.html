@@ -91,6 +91,8 @@ dialog{color:#254334;font-family:var(--sans);border:1px solid #8e683170;backgrou
 .cover-copy h1 em{font-weight:400;color:#a52236;letter-spacing:-.055em;text-decoration:underline;text-decoration-color:#a5223635;text-decoration-thickness:1px;text-underline-offset:9px}
 .cover-intro{font-size:18px;line-height:1.5;max-width:390px;color:#3b523e}
 .cover-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:27px}
+.cover-actions #resumeButton{flex:1 1 auto;max-width:240px}
+.cover-actions #startButton.button-glass{font-weight:500;padding-inline:12px}
 .cover-note{margin-top:23px;font-size:14px;line-height:1.5;color:#5c6a57}
 .cover-postmark{position:absolute;right:3%;top:-116px;width:104px;height:104px;border:2px solid #a522367d;border-radius:50%;outline:1px solid #a5223647;outline-offset:4px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;color:#8c2738;transform:rotate(-13deg);opacity:.72}
 .cover-postmark>span{font-size:8px;letter-spacing:.07em;white-space:nowrap}
@@ -206,7 +208,7 @@ body:not(.reduce-motion) .ted-answer{animation:tedReply 1.75s ease-out both}
 <section id="coverView" class="cover-view" aria-labelledby="coverTitle">
 <div class="cover-ornaments" aria-hidden="true"><svg class="cover-fir"><use href="#i-fir"/></svg><span class="cover-spark">✦</span><span class="cover-spark small">✧</span></div>
 <div class="cover-photo"><img id="coverImage" alt="Ted in seiner Weihnachtsgeschichte." fetchpriority="high"><span class="photo-inscription">Alles Liebe. Ted.</span><span class="photo-postmark" aria-hidden="true">TED · 24.12.</span></div>
-<div class="cover-copy"><div class="letter-heading"><p class="eyebrow">Besinnlich war der Plan.</p><span class="letter-rule" aria-hidden="true"></span></div><h1 id="coverTitle">Ted rettet<br><em>Weihnachten.</em></h1><p id="coverIntro" class="cover-intro"></p><div class="cover-actions"><button type="button" id="startButton" class="button button-gold">Zu Ted</button><button type="button" id="resumeButton" class="button button-glass" hidden>Weiterspielen</button></div><p class="cover-note">Für Lara &amp; Martin. Mit dem echten Ted.<br>3–5 Minuten · ohne Zeitdruck</p><div class="cover-postmark" aria-hidden="true"><span>WEIHNACHTSPOST</span><strong>Ted</strong><span>MIT LIEBE. MEISTENS.</span></div></div>
+<div class="cover-copy"><div class="letter-heading"><p class="eyebrow">Besinnlich war der Plan.</p><span class="letter-rule" aria-hidden="true"></span></div><h1 id="coverTitle">Ted rettet<br><em>Weihnachten.</em></h1><p id="coverIntro" class="cover-intro"></p><div class="cover-actions"><button type="button" id="resumeButton" class="button button-gold" hidden>Weiterspielen</button><button type="button" id="startButton" class="button button-gold">Zu Ted</button></div><p class="cover-note">Für Lara &amp; Martin. Mit dem echten Ted.<br>3–5 Minuten · ohne Zeitdruck</p><div class="cover-postmark" aria-hidden="true"><span>WEIHNACHTSPOST</span><strong>Ted</strong><span>MIT LIEBE. MEISTENS.</span></div></div>
 </section>
 <!-- SUCHANKER: TED_VOLLBILDBUEHNE – Foto und Hotspots teilen exakt dieselbe Bildfläche. -->
 <section id="sceneView" class="scene-view" aria-labelledby="sceneTitle" hidden>
@@ -424,9 +426,18 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
   function showCover() {
     cleanScene(); view = 'cover'; document.body.dataset.view = 'cover'; $('sceneView').hidden = true; $('coverView').hidden = false;
     syncHearth();
-    $('resumeButton').hidden = !state.started; $('resumeButton').textContent = state.finished ? 'Noch einmal zu Ted' : 'Weiterspielen'; updateHeader(); updateChapters();
+    $('resumeButton').hidden = !state.started;
+    $('startButton').textContent = state.started ? 'Neu starten' : STORY.cover?.cta || 'Zu Ted';
+    $('startButton').classList.toggle('button-glass',state.started);
+    $('startButton').classList.toggle('button-gold',!state.started);
+    updateHeader(); updateChapters();
   }
-  function startAdventure() { const motion = state.motion; state = freshState(motion); renderScene(0); }
+  function startAdventure() {
+    if (state.started && !window.confirm('Wirklich neu starten? Dein bisheriger Fortschritt geht verloren. Das Fotoalbum bleibt erhalten.')) return;
+    closeDialog($('menuDialog'));
+    state = freshState(state.motion);
+    renderScene(0);
+  }
   function nextScene() { if (!isDone(currentScene())) return; if (state.index === scenes.length - 1) startAdventure(); else renderScene(state.index + 1); }
   function replayScene() { closeDialog($('menuDialog')); state.progress[currentScene().id] = {step:0}; state.finished = false; renderScene(state.index); }
 
@@ -812,7 +823,7 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
   function initialise() {
     const cover = STORY.cover || {};
     $('coverIntro').textContent = cover.intro || 'Lara, Martin und Ted. Dieses Weihnachten läuft einiges anders als geplant.';
-    $('startButton').textContent = cover.cta || 'Zu Ted';
+
     setPhoto($('coverImage'),firstPhoto(cover.photoId,'v4_portrait','v4_lights'));
     $('homeButton').addEventListener('click',showCover);
     $('startButton').addEventListener('click',startAdventure);
@@ -824,7 +835,7 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
     $('skipFailedPhoto').addEventListener('click',() => { progressOf().step=countOf(currentScene()); state.finished=scenes.every(isDone); saveState(); if (state.index < scenes.length-1) renderScene(state.index+1); else showCover(); });
     $('menuButton').addEventListener('click',() => { updateChapters(); $('replaySceneButton').disabled=view!=='scene'; openDialog($('menuDialog')); });
     $('replaySceneButton').addEventListener('click',replayScene);
-    $('restartButton').addEventListener('click',() => { closeDialog($('menuDialog')); startAdventure(); });
+    $('restartButton').addEventListener('click',startAdventure);
     $('albumButton').addEventListener('click',openAlbum);
     $('albumChristmas').addEventListener('click',() => { albumMode='christmas'; renderAlbum(); });
     $('albumOriginals').addEventListener('click',() => { albumMode='original'; renderAlbum(); });

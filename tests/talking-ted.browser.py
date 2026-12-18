@@ -236,6 +236,7 @@ def scenes(page):
     assert page.evaluate("!!g.ball.drag")
     page.mouse.up()
     assert page.evaluate("!g.ball.drag && g.ball.active")
+    assert page.evaluate("g.life.memories.get('ball')?.toy===g.ball.material")
     page.wait_for_function("g.ball.cat!==null")
     shot(page, "ball")
     for a in ["photo", "away", "sofa", "pups", "window", "groom", "yawn", "stretch"]:
@@ -339,6 +340,7 @@ def offline(browser):
         page.goto((Path(tmp)/"index.html").as_uri())
         wait(page)
         assert page.locator("#offline").is_hidden()
+        assert page.evaluate("g.life.memories.size===0 && typeof g.life.releaseToy==='function'")
         action(page,"phone")
         page.wait_for_function("g.audio.speech?.el?.currentTime>0.03")
         action(page,"yes")

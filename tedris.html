@@ -429,7 +429,25 @@ function syncMusic(restart=false){
 const W=10,H=15,roundTime=180000,emptyRow=()=>Array(W).fill(null),blank=()=>Array.from({length:H},emptyRow);
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('tedris.'+key))??fallback}catch{return fallback}};
 function storePref(key,v){try{localStorage.setItem('tedris.'+key,JSON.stringify(v))}catch{}}
-let mode=read('mode',0)===1?1:0,state='menu',grid=blank(),active,queue=[],hold=null,swapOK=true;
+// SUCHANKER AUFTRAEGE • Lücken von oben nach unten. Die Markierung wandert mit der Reihe.
+const jobs=[
+ {name:'Doppelnapf',pieces:[1,1,0,2,0],limit:4,gaps:[[1,2,6,7],[1,2,6,7],[3,4,5,6]]},
+ {name:'Viererfang',pieces:[2,0,0,0,1],limit:4,gaps:[[3,4,5],[4],[0,1,2,3],[7],[7],[7],[7],[2,3,4,5]]},
+ {name:'Pfotenwechsel',pieces:[4,3,1,0,0],limit:4,gaps:[[2,3,4],[4],[5,6,7],[5],[2,3],[2,3],[4,5,6,7],[1,2,3,4]]}
+];
+let jobIndex=[1,2].includes(read('job',0))?read('job',0):0,remaining=0,fulfilled=false;
+const targets=()=>grid.filter(row=>row.gaps).length;
+const timeLimit=()=>mode===2?60000:roundTime;
+function prepareJob(){
+ const job=jobs[jobIndex];
+ remaining=job.limit;queue=job.pieces.slice();
+ job.gaps.forEach((gaps,i)=>{
+  const row=grid[H-job.gaps.length+i];
+  row.gaps=gaps;
+  for(let x=0;x<W;x++)if(!gaps.includes(x))row[x]={id:(i+3)%7};
+ });
+}
+let mode=[1,2].includes(read('mode',0))?read('mode',0):0,state='menu',grid=blank(),active,queue=[],hold=null,swapOK=true;
 let levelAt=-5000,bestChain=0;
 let points=0,lines=0,level=1,caught=0,fish=null,fishAge=0,streak=0,elapsed=0,gravity=0,ground=0,resets=0,clear=null,bonus=0,high=0,finishText='',record=false;
 let snack=null,endAt=0,timedOut=false,nextSnore=0;
@@ -441,7 +459,8 @@ let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function react(idx,msg,act='nod',duration=2000){
  mood=idx;words=msg;style=act;moodStart=performance.now();moodUntil=moodStart+duration;
 }
-function best(){return +read('high'+mode,0)||0}
+function recordKey(){return 'high'+mode+(mode===2?'.'+jobIndex:'')}
+function best(){return +read(recordKey(),0)||0}
 function shuffled(){let a=[0,1,2,3,4,5,6];for(let n=6;n>0;n--){let i=rand(n+1);[a[i],a[n]]=[a[n],a[i]]}return a}
 function supply(){if(queue.length<4)queue.push(...shuffled())}
 function shape(p){return shapes[p.id].turns[p.r]}
@@ -456,6 +475,12 @@ function spawn(id){
 }
 function storePiece(p){for(let [x,y] of squares(p))grid[y][x]={p,id:p.id}}
 function aimFish(){
+ if(mode===2){
+  for(let y=0;y<H;y++){
+   const x=grid[y].gaps?.find(x=>!grid[y][x]&&grid.slice(0,y).every(row=>!row[x]));
+   if(x!==undefined){fish={x,y};fishAge=0;return}
+  }
+ }
  let options=[];
  for(let x=0;x<W;x++){let n=grid.findIndex(row=>row[x]);if(n<0)n=H;
  if(n>=4)options.push({x,y:n-1})}
@@ -465,14 +490,17 @@ function aimFish(){
 function start(){
  stopEffects();resetInput();state='play';grid=blank();queue=shuffled();hold=null;swapOK=true;particles=[];
  levelAt=-5000;bestChain=0;snack=clear=pop=flash=fallTrail=null;high=best();record=false;points=lines=caught=streak=elapsed=gameTime=bonus=0;level=1;
- spawn();aimFish();lastInput=performance.now();react(0,'Der Fisch gehört mir.','nod',2500);sfx('start');syncMusic(true);refreshUI()
+ fulfilled=false;if(mode===2)prepareJob();
+ spawn();aimFish();lastInput=performance.now();react(0,mode===2?'Räum die goldenen Lücken!':'Der Fisch gehört mir.','nod',2500);sfx('start');syncMusic(true);refreshUI()
 }
 function finish(reason){
  if(state!=='play')return;
- stopEffects();endAt=performance.now();timedOut=reason==='Zeit ist um!';state='end';finishText=reason;record=points>high;if(record){high=points;storePref('high'+mode,high)}
+ stopEffects();endAt=performance.now();timedOut=reason==='Zeit ist um!'&&mode!==2;state='end';finishText=reason;
+ record=points>high&&(mode!==2||fulfilled);if(record){high=points;storePref(recordKey(),high)}
  react(record?0:timedOut?2:1,record?'Krone steht mir.':timedOut?'Zeit für Futter!':quip('Wer war das?','Pfote gerutscht!','Noch mal?'),record||timedOut?'love':'tilt',Infinity);
- if(!timedOut)sfx('smack');
- resetInput();sfx(record||timedOut?'win':'end');syncMusic();refreshUI()
+ if(fulfilled)react(0,'Napf blitzblank!','love',Infinity);
+ if(!timedOut&&!fulfilled)sfx('smack');
+ resetInput();sfx(record||timedOut||fulfilled?'win':'end');syncMusic();refreshUI()
 }
 function pause(){
  if(state!=='play')return;
@@ -521,6 +549,7 @@ function swap(){
 function fourLineCheer(extra){return extra?'VIER! SCHNURRR!':'VIER! MIAAAU!'}
 function lock(){
  let before=points,p=active;storePiece(p);active=null;swapOK=true;
+ if(mode===2)remaining--;
  let rows=[];for(let y=0;y<H;y++)if(grid[y].every(Boolean))rows.push(y);
  let got=fish&&grid[fish.y][fish.x],special=false;
  if(got){snack={...fish,t:gameTime,count:caught+1};burst(fish.x+.5,fish.y+.5,'#ffdc64',14);caught++;points+=40;special=caught===3;
@@ -561,13 +590,21 @@ function removeRows(){
  }
  clear=null;fish=null;nextTurn()
 }
-function nextTurn(){if(!fish)aimFish();spawn()}
+function nextTurn(){
+ if(mode===2){
+  if(!targets()){fulfilled=true;finish('Auftrag erfüllt!');return}
+  if(elapsed>=timeLimit()){finish('Zeit ist um!');return}
+  if(!remaining){finish('Steine verbraucht!');return}
+ }
+ if(!fish)aimFish();spawn()
+}
 function burst(x,y,color,n){
  if(reduced)return;
  for(let i=0;i<n;i++)particles.push({x,y,dx:(Math.random()-.5)*(n>20?15:5),dy:-Math.random()*5,at:gameTime,color:i%2?color:shapes[rand(7)].color,duration:320+rand(340)})
 }
 function update(dt){
  if(state!=='play')return;
+ if(mode===2)dt=Math.min(dt,timeLimit()-elapsed);
  elapsed+=dt;gameTime+=dt;
  let now=performance.now();
  if(dozing(now)&&now>=nextSnore){nextSnore=now+2850;sfx('snore')}
@@ -576,12 +613,15 @@ function update(dt){
  const nextLevel=Math.min(14,1+Math.floor(lines/6)+Math.floor(elapsed/(mode?85000:37500)));
  if(nextLevel>level)levelAt=gameTime;
  level=nextLevel;
- if(clear){clear.left-=dt;if(clear.left<=0)removeRows();return}
+ const deadline=mode===2&&elapsed>=timeLimit();
+ if(clear){clear.left-=dt;if(clear.left<=0||deadline)removeRows();return}
  if(!active)return;
  repeatInputs(dt);if(!canAct())return;
  gravity+=dt;let delay=Math.max(90,930*Math.pow(.83,level-1));
  if(gravity>=delay){gravity%=delay;down()}
  if(!below(active)){ground+=dt;if(ground>=485)lock()}
+ // A piece settling exactly at zero still clears its rows, including the fish bonus.
+ if(deadline&&state==='play'){if(clear)removeRows();else finish('Zeit ist um!')}
 }
 
 // SUCHANKER SPIELFELD
@@ -675,6 +715,11 @@ function field(t){
  let v=grid[y][x];if(!v)continue;
  if(v.p){if(!drawn.has(v.p)){let q=v.p;piece(G,q.id,q.r,q.x*size,q.y*size,size);drawn.add(q)}}
  else G.drawImage(shapes[v.id].paw,x*size,y*size,size,size)
+ }
+ if(mode===2)for(let y=0;y<H;y++)for(const x of grid[y].gaps||[]){
+  if(grid[y][x])continue;
+  rect(x*size+3,y*size+3,size-6,size-6,size*.14,'#ffc74d35',gold,2);
+  if(!fish||fish.x!==x||fish.y!==y)star(G,(x+.5)*size,(y+.5)*size,size*.16,gold);
  }
  if(active){
  let p=active,s=shapes[p.id],q=state==='play'?landing(p):p;
@@ -875,8 +920,8 @@ function shower(seconds,big){
 function finale(t){
  let sec=(t-endAt)/1000;
  if(reduced||sec<0||help)return;
- if(record||timedOut)shower(sec,true);
- if(!timedOut&&sec<.96){
+ if(record||timedOut||fulfilled)shower(sec,true);
+ if(!timedOut&&!fulfilled&&sec<.96){
   let k=clamp(sec/.33,0,1),r=1-(1-k)**3;
   if(sec>.41)r=1-clamp((sec-.41)/.51,0,1)**2;
   let x=bx+W*size+size*(2.3-4.23*r),y=by+size*(portrait?1.72:2.25);
@@ -893,7 +938,7 @@ function finale(t){
 
 // SUCHANKER LAYOUT • alle Tasten werden auf die gezeichneten Flächen gelegt
 let help=false,uiDirty=true,hitAreas={},held={},touchStart=null;
-const labels={fx:'Klangeffekte',music:'Musik',full:'Vollbild',help:'Anleitung',pause:'Pause',hold:'Ted tauschen',left:'Links',right:'Rechts',soft:'Schneller',drop:'Sofort ablegen',rot:'Rechts drehen',ccw:'Links drehen',pet:'Ted streicheln',play:'Spielen',again:'Neue Runde',resume:'Weiter',menu:'Hauptmenü',back:'Zurück',short:'3 Minuten',endless:'Endlos'};
+const labels={fx:'Klangeffekte',music:'Musik',full:'Vollbild',help:'Anleitung',pause:'Pause',hold:'Ted tauschen',left:'Links',right:'Rechts',soft:'Schneller',drop:'Sofort ablegen',rot:'Rechts drehen',ccw:'Links drehen',pet:'Ted streicheln',play:'Spielen',again:'Neue Runde',resume:'Weiter',menu:'Hauptmenü',back:'Zurück',short:'3 Minuten',endless:'Endlos',contract:'Auftragsmodus',job:'Nächster Auftrag'};
 function refreshUI(){uiDirty=true}
 function resize(){
  const w=$('wrap').clientWidth||innerWidth,h=$('wrap').clientHeight||innerHeight;
@@ -920,19 +965,19 @@ function toolsRow(x,y,w,s){
  let ids=['fx','music',...(document.fullscreenEnabled?['full']:[]),'help',...(['play','pause'].includes(state)?['pause']:[])];
  ids.forEach((id,i)=>key(id,x+i*(w-s)/(ids.length-1),y,s,s,{sz:s*.436,rad:12,muted:id==='fx'&&!fx||id==='music'&&!music,on:id==='pause',ic:id==='pause'&&state==='pause'?'play':id}))
 }
-function clockText(){let secs=mode?Math.floor(elapsed/1000):Math.max(0,Math.ceil((roundTime-elapsed)/1000));return String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0')}
+function clockText(){let secs=mode===1?Math.floor(elapsed/1000):Math.max(0,Math.ceil((timeLimit()-elapsed)/1000));return String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0')}
 function scoreText(n){return String(n).padStart(6,'0').replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
 function hud(t){
- let left=mode?'ENDLOS':'RESTZEIT',sc=scoreText(points),flag=!mode&&roundTime-elapsed<16000,highScore=Math.max(high,points);
+ let left=mode===1?'ENDLOS':'RESTZEIT',sc=scoreText(points),flag=mode!==1&&timeLimit()-elapsed<16000,highScore=Math.max(high,points);
  if(!portrait){
  G.drawImage(logoCanvas,31,26,293,136);
  panel(45,188,268,390);icon(icons.star,80,224,23,gold);text('PUNKTE',103,225,18,lilac,'left');text(sc,69,271,51,gold,'left',224);
  text('Rekord',69,309,17,lilac,'left');text(scoreText(highScore),288,309,18,cream,'right');
  rect(68,332,222,2,0,'#433673');icon(icons.clock,80,366,23,mint);text(left,103,367,18,lilac,'left');
  text(clockText(),69,410,44,flag?rose:cream,'left');
- text('LEVEL '+level,289,405,17,mint,'right');
- for(let j=0;j<16;j++)rect(69+j*14,444,11,8,2,j/16<(mode?(lines%6)/6:1-elapsed/roundTime)?(flag?rose:mint):'#51417c');
- text('REIHEN',70,485,17,lilac,'left');text(lines,289,485,23,cream,'right');
+ text(mode===2?remaining+(remaining===1?' STEIN':' STEINE'):'LEVEL '+level,289,405,17,mint,'right',98);
+ for(let j=0;j<16;j++)rect(69+j*14,444,11,8,2,j/16<(mode===1?(lines%6)/6:1-elapsed/timeLimit())?(flag?rose:mint):'#51417c');
+ text(mode===2?'ZIELREIHEN OFFEN':'REIHEN',70,485,17,lilac,'left');text(mode===2?targets():lines,289,485,23,cream,'right');
  rect(68,509,222,2,0,'#433673');text('FISCHE',70,541,17,lilac,'left');for(let i=0;i<3;i++)fishMeter(i,183+i*44,541,37);
  panel(45,607,268,125);zone('hold',45,607,268,125);text('TAUSCH',68,642,17,swapOK?lilac:'#7c719c','left');rect(69,666,37,34,7,'#392e68','#7b66ac');text('C',87,683,19);
  G.globalAlpha=swapOK?1:.46;showSmall(hold,220,669,137,90);G.globalAlpha=1;
@@ -947,13 +992,13 @@ function hud(t){
  }else{
  G.drawImage(logoCanvas,10,1,124,58);toolsRow(160,7,277,42);
  panel(11,66,426,44,11);
- text(sc,24,89,21,gold,'left',100);text(clockText(),178,89,21,flag?rose:cream);text('Lv. '+level,255,89,16,mint);
+ text(sc,24,89,21,gold,'left',100);text(clockText(),178,89,21,flag?rose:cream);text(mode===2?remaining+(remaining===1?' Stein':' Steine'):'Lv. '+level,255,89,16,mint);
  for(let i=0;i<3;i++)fishMeter(i,328+38*i,88,31);
  panel(356,126,82,97,12);text('DANACH',397,144,13,lilac);showSmall(queue[0],397,186,72,57);
  panel(356,240,82,88,12);zone('hold',356,240,82,88);text('TAUSCH',397,257,13,swapOK?lilac:'#837897');
  G.globalAlpha=swapOK?1:.45;showSmall(hold,397,294,72,48);G.globalAlpha=1;
  mascot(t,354,350,84);zone('pet',352,350,92,178);
- if(!pop||gameTime-pop.t>=1080||state!=='play')text('REIHEN',397,552,14,lilac);if(!pop||gameTime-pop.t>=1080||state!=='play')text(lines,397,579,25,gold);text(mode?'ENDLOS':'3 MIN.',397,609,14,mint);
+ if(!pop||gameTime-pop.t>=1080||state!=='play')text(mode===2?'OFFEN':'REIHEN',397,552,14,lilac);if(!pop||gameTime-pop.t>=1080||state!=='play')text(mode===2?targets():lines,397,579,25,gold);text(mode===2?'ZIELE':mode?'ENDLOS':'3 MIN.',397,609,14,mint);
  let row=641;
  key('left',11,row,92,62,{sz:28});key('right',114,row,92,62,{sz:28});
  key('ccw',242,row,92,62,{on:true,sz:28});key('rot',345,row,92,62,{on:true,sz:28});
@@ -962,17 +1007,20 @@ function hud(t){
  }
 }
 function menuCard(){
- let u=portrait?.755:1,w=406,h=340,cx=bx+size*5,cy=by+size*(state==='menu'?6.45:7.3);
+ let u=portrait?.755:1,w=406,h=state==='menu'?392:340,cx=bx+size*5,cy=by+size*(state==='menu'?6.45:7.3);
  G.save();G.translate(cx-w*u/2,cy-h*u/2);G.scale(u,u);
  function mk(k,x,y,b,d,opts){key(k,x,y,b,d,opts);zone(k,cx+(x-w/2)*u,cy+(y-h/2)*u,b*u,d*u)}
  panel(0,0,w,h,24);
  if(state==='menu'){
-  text('Fischfang bei Nacht',203,45,32,cream);text('Fülle Reihen und fang Fische für Ted.',203,91,20,lilac);
-  text('3 Fische räumen eine Reihe ab.',203,118,20,gold);
-  mk('short',24,155,172,56,{label:'3 Minuten',on:!mode,sz:21});mk('endless',210,155,172,56,{label:'Endlos',on:!!mode,sz:21});
-  mk('play',24,242,358,70,{fancy:true,label:'Spielen',sz:29})
+  text(mode===2?jobs[jobIndex].name:'Fischfang bei Nacht',203,41,32,cream);
+  text(mode===2?'Räume alle goldenen Lücken.':'Fülle Reihen und fang Fische für Ted.',203,80,20,lilac);
+  text(mode===2?'4 Steine · 60 Sekunden · Tausch erlaubt':'3 Fische räumen eine Reihe ab.',203,108,19,gold);
+  mk('short',24,137,172,56,{label:'3 Minuten',on:!mode,sz:21});mk('endless',210,137,172,56,{label:'Endlos',on:mode===1,sz:21});
+  mk('contract',24,207,mode===2?172:358,56,{label:'Aufträge',on:mode===2,sz:21});
+  if(mode===2)mk('job',210,207,172,56,{label:'Auftrag '+(jobIndex+1)+'/3  ›',sz:19});
+  mk('play',24,288,358,76,{fancy:true,label:'Spielen',sz:29})
  }else if(state==='pause'){
-  text('Pause',203,52,40,cream);text(mode?'Endlos':'3 Minuten',203,100,21,lilac);
+  text('Pause',203,52,40,cream);text(mode===2?jobs[jobIndex].name:mode?'Endlos':'3 Minuten',203,100,21,lilac);
   mk('resume',24,137,358,72,{fancy:true,label:'Weiter',sz:25});mk('menu',24,236,358,64,{label:'Hauptmenü'})
  }else{
   text(record?'Neuer Rekord!':finishText,203,record?34:46,record?32:35,record?gold:cream);
@@ -993,7 +1041,7 @@ function guide(){
  'Setz einen Stein auf den Fisch, um ihn zu fangen.',
  'Nach 3 Fischen räumt Ted unten eine Reihe ab.',
  'Der Fisch wechselt nach fünf Steinen den Platz.',
- '3 Minuten für den Rekord oder endlos spielen.',
+ 'Auftrag: Gold markiert die zu räumenden Lücken.',
  'Ist der Startplatz belegt, endet die Runde.',
  'PC','← →   Bewegen       ↑ / X   Drehen       Y / Z   Zurückdrehen',
  '↓   Schneller       Leertaste   Ablegen       C   Tauschen',
@@ -1027,7 +1075,7 @@ function render(t){
 let resumeHelp=false,lastFrame=0,drawAt=0;
 function resetInput(){held={};touchStart=null}
 function home(){
- stopEffects();state='menu';resetInput();high=best();elapsed=lines=points=caught=ground=bonus=gameTime=0;level=1;swapOK=true;
+ stopEffects();state='menu';resetInput();fulfilled=false;remaining=jobs[jobIndex].limit;high=best();elapsed=lines=points=caught=ground=bonus=gameTime=0;level=1;swapOK=true;
  particles=[];snack=clear=flash=pop=fallTrail=null;react(0,'Fang mir einen Fisch!','idle',Infinity);demo();syncMusic();refreshUI()
 }
 function toggleHelp(){
@@ -1047,7 +1095,11 @@ function use(k,continuous=false){
  else if(k==='menu')home();
  else if(k==='play'&&state==='menu'||k==='again'&&state==='end')start();
  else if(k==='pause'||k==='resume'){if(state==='pause')resume();else pause()}
- else if(state==='menu'&&(k==='short'||k==='endless')){mode=+(k==='endless');storePref('mode',mode);high=best();sfx('rotate')}
+ else if(state==='menu'&&['short','endless','contract','job'].includes(k)){
+  if(k==='job'){jobIndex=(jobIndex+1)%jobs.length;storePref('job',jobIndex)}
+  mode=k==='short'?0:k==='endless'?1:2;storePref('mode',mode);
+  high=best();remaining=jobs[jobIndex].limit;sfx('rotate');refreshUI()
+ }
  else if(state==='play'){
  if(k==='hold')swap();
  if(k==='left'||k==='right')shift(k==='left'?-1:1);
@@ -1077,13 +1129,23 @@ function syncButtons(){
  e.preventDefault();unlock();if(b.setPointerCapture)b.setPointerCapture(e.pointerId);use(k,true)
  });
  for(let event of ['pointerup','lostpointercapture','pointercancel'])b.addEventListener(event,()=>delete held[k]);
- b.addEventListener('click',e=>{if(playing&&(e.detail!==0||e.pointerType))return;unlock();use(k);b.blur()});
+ // Chrome can suppress the first synthetic click after a fast board swipe.
+ let lastTouch=-Infinity;
+ if(!playing)b.addEventListener('pointerup',e=>{
+  if(e.pointerType!=='touch'||!e.isPrimary||document.elementFromPoint(e.clientX,e.clientY)!==b)return;
+  lastTouch=performance.now();unlock();use(k);b.blur()
+ });
+ b.addEventListener('click',e=>{
+  if(playing&&(e.detail!==0||e.pointerType))return;
+  if(e.detail&&performance.now()-lastTouch<500)return;
+  unlock();use(k);b.blur()
+ });
  stage.append(b)
  }
  b.disabled=['left','right','rot','ccw','drop','soft','hold'].includes(k)&&state!=='play';
  Object.assign(b.style,{left:x/VW*100+'%',top:y/VH*100+'%',width:w/VW*100+'%',height:h/VH*100+'%'})
  }
- $('live').textContent=help?'Anleitung':state==='play'?'Runde läuft':state==='pause'?'Pause':state==='end'?finishText+' '+points+' Punkte':'Tedris. Drei Minuten oder endlos.'
+ $('live').textContent=help?'Anleitung':state==='play'?'Runde läuft':state==='pause'?'Pause':state==='end'?finishText+' '+points+' Punkte':'Tedris. Drei Minuten, Endlos oder Aufträge.'
 }
 function pointerPos(e){
  let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*VW/r.width,(e.clientY-r.top)*VH/r.height]

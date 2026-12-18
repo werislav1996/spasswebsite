@@ -162,13 +162,68 @@
     ['Schattentanz', 'Im Karton bei jedem Auge E drücken.', (a) => a.p.hidden],
     [
       'Wechselschicht',
-      'Mit E abwechselnd schalten. Ted, Martin, Ted. T wechselt.',
-      (a, n) => a.ted && a.p.cat === (n !== 1),
+      'T wechselt. Mit E scannt Ted seine Pfote und Martin zieht den Hebel. Fangt an, wo ihr wollt. Trefft euch danach an einem der drei Lichter.',
+      () => true,
     ],
     ['Sternenfunk', 'Die drei Lichter in der Reihenfolge 1 bis 3 mit J treffen.', () => false],
   ]
+  // Wechselschicht shares the old can2. The valve race remains an independent can10.
+  const stations = ['Teds Scanner', 'Martins Hebel', 'Pausenglocke']
+  const jobs = ['shiftTed', 'shiftMartin']
+  const shiftCount = (r) =>
+    r.can2 ? 3 : Number(r.shiftTed === true) + Number(r.shiftMartin === true)
+  const lightOn = (a, n) =>
+    a.record.can2 || (a.id === 7 ? n < 2 && a.record[jobs[n]] === true : a.switches > n)
+  const atStation = (p, q) => p.ground && D(p, q) < 3.1 && Math.abs(p.y - q.y) < 1
+  function shiftNote(r) {
+    if (r.can2) return [0, 1, 2].includes(r.shiftMeet) ? 'Feierabend bei „' + stations[r.shiftMeet] + '“' : 'Feierabend!'
+    return jobs.map((key, i) => (r[key] === true ? '✓ ' : '○ ') + stations[i]).join(' · ') +
+      (shiftCount(r) === 2 ? ' · Jetzt zusammen bei einem Licht E drücken.' : '')
+  }
+  function shiftPrompt(a, q) {
+    const r = a.record
+    if (r.can2) return 'Wechselschicht geschafft!'
+    if (shiftCount(r) === 2) {
+      const partner = a.activeTed ? a.martin : a.ted
+      return !partner || atStation(partner, q)
+        ? 'E · Gemeinsam Feierabend bei „' + q.label + '“'
+        : 'E · ' + (partner.cat ? 'Ted' : 'Martin') + ' zu „' + q.label + '“ rufen'
+    }
+    if (q.n === 2 || lightOn(a, q.n))
+      return shiftCount(r) ? 'Noch offen · ' + (r.shiftTed === true ? stations[1] : stations[0]) :
+        'Ted zum Scanner, Martin zum Hebel · Reihenfolge frei'
+    if (!a.ted || a.p.cat !== (q.n === 0))
+      return (q.n === 0 ? 'Ted solo · T' : 'Martin solo · ' + (a.ted ? 'T' : 'zweimal T')) + ' zum Wechseln'
+    return q.n === 0 ? 'E · Teds Pfote scannen' : 'E · Walze mit dem Hebel sichern'
+  }
+  function factoryLight(a, n) {
+    const r = a.record, q = a.map.spots.find((s) => s.type === 'switch' && s.n === n)
+    if (!q || !atStation(a.p, q)) return a.hint('Stell dich direkt ans Licht.')
+    if (shiftCount(r) < 2) {
+      if (n === 2 || lightOn(a, n) || !a.ted || a.p.cat !== (n === 0))
+        return a.hint(shiftPrompt(a, q))
+      r[jobs[n]] = true
+      a.switches = shiftCount(r)
+      a.event('save')
+      a.sound('light')
+      a.hint(a.switches === 2 ? 'Schicht fertig! Trefft euch bei einem der drei Lichter und drückt E.' :
+        (n === 0 ? 'Pfote erkannt! Jetzt ist Martin am Hebel dran.' : 'Walze gesichert! Ted fehlt noch am Scanner.'))
+      return
+    }
+    const partner = a.activeTed ? a.martin : a.ted
+    if (partner && !atStation(partner, q)) {
+      a.follow = true
+      return a.hint((partner.cat ? 'Ted' : 'Martin') + ' kommt. Drückt zusammen am Licht nochmals E.')
+    }
+    // Require both at the chosen station. A remote call alone earns nothing.
+    if (a.ted) a.act('join')
+    r.shiftMeet = n
+    a.switches = 3
+    a.award('can', 2)
+  }
   function switchLight(a, n) {
     if (a.record.can2) return
+    if (a.id === 7) return factoryLight(a, n)
     a.switches = n === a.switches ? n + 1 : n === 0 ? 1 : 0
     a.sound('light')
     a.hint(a.switches ? 'Lichter · ' + a.switches + ' / 3' : 'Reihenfolge 1 → 2 → 3')
@@ -238,6 +293,7 @@
         m.targets = [-6, 0, 6].map((x) => point(x, 22))
         break
       case 7:
+        for (const q of m.spots) if (q.type === 'switch') q.label = stations[q.n]
         m.targets = [-14, -8, -2].map((x, i) => spot([x, 16, 0.32], 'valve', 'Ventil ' + (i + 1), i))
         break
       case 8:
@@ -457,6 +513,10 @@
   }
   Object.assign(MT, {
     journeys,
+    lightOn,
+    shiftCount,
+    shiftNote,
+    shiftPrompt,
     switchLight,
     extendMap,
     block,

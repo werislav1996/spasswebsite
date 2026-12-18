@@ -227,7 +227,8 @@ root.installMartinExtras=function(MC){
    ['Eine Nacht zu viel','diana','Die drei Gruppen wollen die Kasse. Wir treffen uns am Hintereingang.',1500,1,[
      ['club','Hol Diana am Club ab.','car','diana'],['case','Hol zu Fuss die Vereinskasse.','foot','bag'],['phone','Die kennen unser Nummernschild. Anderen Wagen nehmen, dann zum Telefon!','car']]]
  ];
- const needs={taxi:[3,17],large:[5,7,13,20],medic:[16],van:[5,13]};
+ const busStep=['dock','Fahr die Schicht im Nachtbus oder Postauto zum Hafenwerk.','bus'];
+ const needs={bus:[7,20],taxi:[3,17],large:[5,7,13,20],medic:[16],van:[5,13]};
  const place=(s,id)=>id==='branch'?s.branch:id==='other'?(s.branch==='garage'?'pier':'garage'):id;
  function chapter(game,index=0,part=0){
    const s=game.s,[title,who,line,,faction,steps]=episodes[index],step=steps[part];s.travelGoal=null;
@@ -237,11 +238,15 @@ root.installMartinExtras=function(MC){
    if(!part){
      s.scene={title,line,left:3.3,who,faction};
      game.say(who,line);game.emit('mission')
-   }else game.say(who,step[1]);
+   }else{
+     const next=currentStep(s);
+     if(next!==step){s.goal=loc(next[0]);s.mission.objective=next[1]}
+     game.say(who,next[1])
+   }
    if(index===8&&part===2){game.gang(995,787);game.setWanted(Math.max(3,s.wanted))}
    game.save()
  }
- function currentStep(s){return episodes[s.episode.index][5][s.episode.part]}
+ function currentStep(s){return s.episode.index===4&&s.episode.connection==='bus'&&s.episode.part===2?busStep:episodes[s.episode.index][5][s.episode.part]}
  function episodeTarget(game){
    const s=game.s,kind=currentStep(s)[2],types=needs[kind],c=game.currentCar();
    const special=MC.Campaign.target(game);if(special)return special;

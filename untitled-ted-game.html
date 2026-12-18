@@ -280,6 +280,7 @@
           <p><strong>Die WG schlägt zurück.</strong> Starte über die Streichliste eine Aufgabe oder alle sechs im freien Spiel. Beides geht ohne Uhr. „Weiter“ wechselt den Tipp. Wähle in der Liste einen neuen Versuch. Im freien Spiel setzt ↺ nur einen Streich zurück. In der Pause kannst du neu beginnen.</p>
           <p><strong>Aktion</strong> zeigt dir vorab, was Ted vorhat. Bring den Becher zum Wäschekorb und wirf ihn hinein. Buddle bei den Pflanzen und verteile Erde auf dem rosa Teppich. Verstecke den Hausschuh im Karton.</p>
           <p>Besetze die Tastatur zwei Sekunden. Miaue direkt an der Haustür und bleib sitzen, bis Diana da ist. Bewegung oder Aufstehen bricht ab. Für den WG-Alarm löse Eieruhr, Giesskanne und Telefon rasch nacheinander aus. Auch Miau zählt.</p>
+          <p><strong>Rechts liegt der Wintergarten.</strong> Oben geht es leise hinein. Unten klappern die Dosen, auch wenn du schleichst. Versteck dich unter den beiden Tischen. Mit der Aktion an der Durchreiche schiebst du deine Beute auf die andere Seite. Ted läuft aussen herum.</p>
           <p><strong>Chaos</strong> steigt, wenn jemand Ted beim Streich sieht. Ab 60 suchen alle länger. Beim Schleichen übersieht dich die WG aus der Ferne leichter. Bleib unauffällig, dann beruhigt sie sich. Ohne Beute kannst du dich im Karton verstecken und mit Bewegung oder Aktion wieder aussteigen.</p>
           <p><strong>Am Handy:</strong> links den Joystick ziehen, rechts schnappen oder miauen. Du kannst alles gleichzeitig bedienen.</p><p><strong>Die Beute:</strong> Sandwich und Handy kommen in den Karton. Laras Schlüssel gehören in den markierten Blumentopf. Du trägst immer nur einen Gegenstand und kannst ihn frei ablegen.</p><p><strong>Miau!</strong> Bewohner in deiner Nähe untersuchen die Stelle vier Sekunden lang. Nutze die Anzeige zum Schnappen und Weglaufen. Wenn dich jemand gerade mit der eigenen Beute sieht, reagiert die Person erst wieder, wenn du entkommst. Nach sechs Sekunden ist das nächste Miau bereit.</p><p><strong>Erwischt?</strong> Du lässt die Beute fallen und kannst sie wieder aufnehmen. Erledigte Aufgaben bleiben erledigt. Der niedrige Durchlass ist nur für Katzen.</p><p><strong>Zum Schluss:</strong> Wenn alle drei Häkchen da sind, geh zum Karton und drück noch einmal die Aktionstaste. Bei Zeitablauf darfst du ohne Zeitdruck weiterspielen.</p></div>
         <button id="help-done" class="button button-primary" type="button">ALLES KLAR. MIAU.</button>
@@ -304,7 +305,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   'use strict';
   const UT = root.UT = root.UT || {};
   const C = UT.CONFIG = Object.freeze({
-    width: 1280, height: 900, duration: 180, step: 1 / 60,
+    width: 1880, height: 900, duration: 180, step: 1 / 60,
     walk: 190, carry: 165, reach: 58, meowRadius: 260, meowCooldown: 6, meowDistraction: 4, prankRadius: 245,
     sight: 260, sightAngle: 110 * Math.PI / 180, grid: 20,
     chase: 6, grace: 3, stumble: 0.6
@@ -342,11 +343,19 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
 
   // @UT:WORLD — Hand-authored short routes, reachable edges and one cat-only hatch.
   function makeWorld(routine = 'breakfast', plan = null) {
+    // @UT:WINTERGARTEN — two open sight lines separated by an object-only serving hatch.
+    const annex = {
+      divider: 1264, top: {x:1264, y:385}, shortcut: {x:1264, y:676},
+      ports: [{x:1205, y:526}, {x:1323, y:526}], rattled: false
+    };
     const walls = [
-      { id: 'north', x: 0, y: 0, w: 1280, h: 32 },
-      { id: 'south', x: 0, y: 868, w: 1280, h: 32 },
+      { id: 'north', x: 0, y: 0, w: C.width, h: 32 },
+      { id: 'south', x: 0, y: 868, w: C.width, h: 32 },
       { id: 'west', x: 0, y: 32, w: 32, h: 836 },
-      { id: 'east', x: 1248, y: 32, w: 32, h: 836 },
+      { id: 'east', x: C.width - 32, y: 32, w: 32, h: 836 },
+      { id: 'garden-top', x: 1248, y: 32, w: 32, h: 300 },
+      { id: 'serving-hatch', x: 1248, y: 438, w: 32, h: 177 },
+      { id: 'garden-bottom', x: 1248, y: 737, w: 32, h: 131 },
       { id: 'divider-top', x: 608, y: 32, w: 24, h: 163 },
       { id: 'divider-middle', x: 608, y: 335, w: 24, h: 275 },
       { id: 'divider-bottom', x: 608, y: 750, w: 24, h: 118 },
@@ -369,6 +378,12 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       { id: 'coffee-table', type: 'coffee', x: 850, y: 280, w: 160, h: 65, catPass: true, color: '#efbc80' },
       { id: 'bookcase', type: 'shelf', x: 1120, y: 92, w: 90, h: 220, color: '#9baeb5' },
       { id: 'living-sideboard', type: 'shelf', x: 670, y: 70, w: 255, h: 70, color: '#d09f80' },
+      { id: 'tea-rug', type: 'mat', x: 1344, y: 95, w: 305, h: 202, solid: false, color: '#98c4b8' },
+      { id: 'tea-table', type: 'table', x: 1404, y: 161, w: 185, h: 87, catPass: true, color: '#f0c478' },
+      { id: 'garden-palm', type: 'plant', x: 1704, y: 122, w: 104, h: 91, color: '#76aa7b' },
+      { id: 'garden-bench', type: 'sofa', x: 1480, y: 458, w: 220, h: 106, color: '#77ad99' },
+      { id: 'garden-fern', type: 'plant', x: 1345, y: 756, w: 99, h: 76, color: '#76aa7b' },
+      { id: 'potting-table', type: 'coffee', x: 1564, y: 722, w: 174, h: 81, catPass: true, color: '#dfa16e' },
       { id: 'box-rug', type: 'mat', x: 885, y: 638, w: 285, h: 185, solid: false, color: '#e8cc88' }
     ];
     const box = { x: 1070, y: 730, r: 65, safeRadius: 100 };
@@ -422,6 +437,11 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         { x: 760, y: 390, face: 0, wait: 2.1 }
       ]
     };
+    // Preserve the initial timing of the door, telephone and three distraction puzzles.
+    const patrol = evening ? routes.lara : routes.diana;
+    const north = {x: 1420, y: annex.top.y, face: Math.PI, wait: 2.4};
+    const south = {x: 1420, y: annex.shortcut.y, face: Math.PI, wait: 2.1};
+    patrol.push(...(evening ? [south, north] : [north, south]));
     const names = { martin: 'Martin', lara: 'Lara', diana: 'Diana' };
     const npcs = Object.keys(routes).map((id, i) => {
       const home = copyPoint(routes[id][0]);
@@ -437,7 +457,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       { id: 'paper', kind: 'paper', x: evening ? 748 : 1084, y: evening ? 378 : 532, resident: 'diana', reaction: 'Meine Unterlagen! Wo ist das letzte Blatt?', done: false, noticed: false },
       { id: 'soil', kind: 'soil', x: 290, y: 555, resident: 'lara', reaction: 'Pfotenspuren? Wer war an der Erde?', done: false, noticed: false }
     ];
-    if (!plan) return { walls, furniture, box, pot, items, tasks, npcs, pranks };
+    if (!plan) return { walls, furniture, box, pot, items, tasks, npcs, pranks, annex };
     const list = (plan === 'free' ? Object.keys(PLANS) : [plan]).map(id => ({
       id, name: PLANS[id][0], done: false, progress: 0
     }));
@@ -448,7 +468,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     };
     const loot = [makeItem('cup','martin',450,350),makeItem('slipper','lara',250,745)]
       .filter(i=>list.some(t=>t.id===i.id));
-    return { walls, furniture, box, pot, npcs, props, items:loot, tasks:list, pranks:[], focus:list[0].id };
+    return { walls, furniture, box, pot, npcs, props, annex, items:loot, tasks:list, pranks:[], focus:list[0].id };
 
   }
   UT.makeWorld = makeWorld;
@@ -828,11 +848,41 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       return this.walkable(p.x, p.y, p.r) ? copyPoint(p) : null;
     }
 
+    // @UT:DURCHREICHE — only loose objects travel through the shutter.
+    passTarget() {
+      const s=this.state, ports=s.annex.ports;
+      const source=ports.findIndex(port=>this.near(port,46));
+      if(source<0) return null;
+      const far=ports[1-source];
+      for(const dy of [0,-38,38]) {
+        const spot={x:far.x,y:far.y+dy};
+        if(this.walkable(spot.x,spot.y,s.player.r) && this.clearLine(far,spot) &&
+           !s.items.some(i=>['home','ground'].includes(i.status) && dist(i,spot)<33)) return spot;
+      }
+      return null;
+    }
+    // The cans only rattle when Ted crosses the lower threshold, once per crossing.
+    checkShortcut(oldX) {
+      const s=this.state, p=s.player, wing=s.annex, gate=wing.shortcut;
+      if(Math.abs(p.x-gate.x)>30) wing.rattled=false;
+      if(wing.rattled || p.y<615 || p.y>737 || (oldX<gate.x)===(p.x<gate.x)) return;
+      wing.rattled=true;
+      const heard=s.npcs.filter(n=>this.hear(n,gate,'shortcut',1450));
+      this.sound(gate.x,gate.y,'clatter',220);
+      this.emit('clatter',{id:'shortcut',heard:heard.map(n=>n.id)});
+      this.popup(gate.x,gate.y-68,'KLONK!','#a24c2d');
+      this.message(heard.length?'Die Dosen! '+heard.map(n=>n.name).join(', ')+' auf der Spur.':'Die Dosen! Zum Glück hört gerade niemand hin.',2.4);
+    }
+
     // @UT:MISSIONS — One object, one owner/location, one action and one score award.
     refreshAction() {
       const s = this.state, p = s.player;
       s.target = null;
       if (p.inBox) { s.action={kind:'stand',label:'RAUS'}; return; }
+      if (p.carrying && this.passTarget()) {
+        s.action={kind:'pass',label:'DURCHREICHEN',itemId:p.carrying};
+        return;
+      }
       if (s.plan) { s.action=this.planAction(); return; }
       if (p.carrying) {
         const goal = this.goalFor(p.carrying), keys = p.carrying === 'keys';
@@ -848,6 +898,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
           s.action = { label: 'REIN IN DEN KARTON', kind: 'finish', ...copyPoint(s.box) }; return;
         }
       }
+      const passed=s.items.find(i=>i.status==='ground' && i.passed);
+      if(passed) s.target={...copyPoint(passed),label:passed.name,kind:'passed'};
       const possible = s.items.filter(i => (i.status === 'home' || i.status === 'ground') && dist(i, p) <= C.reach && this.clearLine(p, i, true));
       possible.sort((a, b) => dist(p, a) - dist(p, b));
       let focus = possible[0];
@@ -871,7 +923,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       else if (action.kind === 'pickup') {
         const item = this.item(action.itemId);
         if (!item || p.carrying || !['home', 'ground'].includes(item.status)) return;
-        item.status = 'carried'; p.carrying = item.id; this._focusItem = null;
+        item.status = 'carried'; item.passed=false; p.carrying = item.id; this._focusItem = null;
         if (s.plan) { s.focus=item.id; this.task(item.id).progress=.5; }
         const owner=s.npcs.find(n=>n.id===item.owner);
         if(owner&&this.canSee(owner,p)&&owner.distractedUntil<=s.time){
@@ -883,6 +935,13 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         this._phoneTimer = 4;
         this.message(s.plan ? this.planHint() : item.id === 'keys' ? 'Schlüssel geschnappt! Zum markierten Blumentopf.' : item.name + ' geschnappt! Ab in deinen Karton.', 3.2);
         this.emit('pickup', { item: item.id }); this.burst(p.x, p.y - 24, '#ffe17a', 6);
+      } else if (action.kind === 'pass') {
+        const spot=this.passTarget(), item=this.item(p.carrying);
+        if(spot && item && this.drop(false,spot)){
+          item.passed=true;
+          this.burst(spot.x,spot.y,'#ffe17a',8);
+          this.message(item.name+' durchgereicht! Oben leise herum oder unten über die Dosen?',3.2);
+        }
       } else if (action.kind === 'drop') {
         this.drop(false);
       } else if (s.plan) {
@@ -908,10 +967,10 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       } else if (s.messageTime <= 0.4) this.message('Geh näher an Sandwich, Schlüssel oder Handy.', 1.8);
       this.refreshAction();
     }
-    drop(caught) {
+    drop(caught, destination = null) {
       const s = this.state, p = s.player, item = this.item(p.carrying);
       if (!item) return false;
-      const spot = this.safeDrop();
+      const spot = destination || this.safeDrop();
       if (!spot) { this.message('Hier ist es zu eng zum Ablegen.', 1.8); return false; }
       item.status = 'ground'; item.x = spot.x; item.y = spot.y; p.carrying = null; this._phoneTimer = 4;
       if (s.plan) this.task(item.id).progress=0;
@@ -990,7 +1049,12 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
     hear(n, point, kind, radius = C.meowRadius, duration = 0) {
       const s = this.state;
-      if (!this.audible(n,point,radius)) return false;
+      if (!this.audible(n,point,radius)) {
+        // Clanging cans carry around open doorways. Ordinary calls still stop at walls.
+        if(kind!=='shortcut' || dist(n,point)>radius) return false;
+        const path=this.findPath(n,point,false);
+        if(!path.length || path.reduce((d,q,i)=>d+dist(i?path[i-1]:n,q),0)>radius) return false;
+      }
       if (['chase', 'discovered'].includes(n.state) && this.ownItemVisible(n)) return false;
       if (kind !== 'meow' && n.distractedUntil > s.time && duration<=n.distractedUntil-s.time) return false;
       const reply = { martin: 'Klingelt der Ofen?', lara: 'Ted? Wo steckst du?', diana: 'Was liegt denn da?' };
@@ -1001,7 +1065,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         n.distractedUntil = Math.max(n.distractedUntil, s.time + duration);
         n.distractionLength = n.distractedUntil - s.time;
       }
-      this.bubble(n, kind === 'keyboard' ? 'Wer tippt denn da?' : kind === 'phone' ? 'Mein Handy klingelt!' : kind === 'meow' ?
+      this.bubble(n, kind === 'shortcut' ?
+        {martin:'Das waren meine Dosen!',lara:'Ted, lass die Pfoten davon!',diana:'Wer scheppert da?'}[n.id] : kind === 'keyboard' ? 'Wer tippt denn da?' : kind === 'phone' ? 'Mein Handy klingelt!' : kind === 'meow' ?
         {martin:'Hast du etwa Hunger?',lara:'Komm, mein Kleiner!',diana:'Ja, ich komme!'}[n.id] : reply[n.id], 2);
       n.angle = Math.atan2(point.y - n.y, point.x - n.x); n.alert = 0.45;
       return true;
@@ -1217,7 +1282,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
           p.angle = Math.atan2(y, x);
           p.sneaking=!!input.sneak || length<=.55;
           const speed = (p.carrying ? C.carry : C.walk)*(input.sneak ? .48 : 1);
+          const oldX=p.x;
           const moved = this.moveActor(p, x * scale * speed * dt, y * scale * speed * dt, true);
+          this.checkShortcut(oldX);
           p.anim += moved;
         }
       }
@@ -1329,7 +1396,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     check(s.chaos===34,'one incident');
     g.pause();const frozen=JSON.stringify(s);g.update(.1,{moveX:1,meowPressed:true});
     check(JSON.stringify(s)===frozen,'pause');g.resume();
-    for(const [x,y] of [[50,50],[1230,850],[273,220],[920,300],[322,448]]){
+    for(const [x,y] of [[50,50],[1230,850],[273,220],[920,300],[322,448],[1205,526],[1323,526],[1490,204],[1651,760],[1830,850]]){
       Object.assign(p,{x,y});
       for(let j=0;j<8;j++){
         p.angle=j*Math.PI/4;const drop=g.safeDrop();
@@ -1351,6 +1418,27 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     f.update(C.step,{meowPressed:true});f.update(C.step,{moveX:-1});
     for(let i=0;i<60*8;i++)f.update(C.step);
     check(!f.task('door').done && !free.player.sitting,'door interrupted');
+    for(const routine of Object.keys(ROUTINES)){
+      const wing=new Game({routine}), world=wing.start(), ted=world.player, a=world.annex;
+      const observer=world.npcs[0];
+      for(const y of [a.top.y,a.shortcut.y,a.ports[0].y]) for(const sign of [-1,1]){
+        Object.assign(observer,{x:a.divider-95*sign,y,angle:sign>0?0:Math.PI});
+        Object.assign(ted,{x:a.divider+95*sign,y});
+        check(wing.canSee(observer)===(y!==a.ports[0].y),routine+' sight lines');
+      }
+      Object.assign(observer,observer.home);
+      Object.assign(ted,{x:a.divider-1,y:a.shortcut.y});
+      wing.update(C.step,{moveX:1});
+      check(world.npcs.every(n=>n.source==='shortcut' && n.state==='attention'),routine+' cans');
+      const key=wing.item('keys');
+      Object.assign(key,a.ports[0],{status:'ground'});
+      for(const side of [0,1]){
+        Object.assign(ted,a.ports[side]);
+        for(let i=0;i<2;i++){wing.update(C.step,{actionPressed:true});wing.update(C.step);}
+        check(!ted.carrying && key.status==='ground' && dist(key,a.ports[1-side])<1,routine+' hatch');
+      }
+      passed.push(routine+'/wintergarten');
+    }
     return [...passed,'wall','caught','chaos','pause','drops','hide','return','reset','door interruption'];
   };
   UT.DISTRACTORS = DISTRACTORS;
@@ -1601,7 +1689,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     drawStatic(state) {
       const key = (state.worldWidth || 1280) + ':' + (state.worldHeight || 900) + ':' + (state.furniture || []).length;
       if (key !== this.staticKey) {
-        this.staticKey = key; this.staticLayer = this.makeLayer(1400, 1040);
+        this.staticKey = key; this.staticLayer = this.makeLayer(state.worldWidth + 120, state.worldHeight + 140);
         if (this.staticLayer) {
           const old = this.ctx; this.ctx = this.staticLayer.getContext('2d'); this.ctx.translate(60, 90);
           this.paintApartment(state); this.ctx = old;
@@ -1636,6 +1724,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         ctx.strokeStyle = '#b9cba8'; ctx.lineWidth = 1; ctx.strokeRect(x, y, 72, 68);
         ellipse(ctx, x + 36, y + 34, 1.4, 1.4, 'rgba(91,121,83,.15)');
       }
+      if(state.annex) this.drawWinterGarden(state);
       for (const f of state.furniture || []) if (f.type === 'mat') this.rug(f.x, f.y, f.w, f.h, f.color || '#a4b49b', PAPER);
       // Light falls onto the floors, never hiding a necessary route.
       polygon(ctx, [[110, 36], [275, 36], [490, 403], [300, 403]], 'rgba(255,255,230,.21)');
@@ -1644,6 +1733,10 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       // Fine inner skirting leaves the collision outline legible.
       rect(ctx, 30, 30, ww - 60, wh - 60, null, '#698575', 2, 4);
       this.window(145, 23, 170, 48); this.window(885, 23, 180, 48);
+      if(state.annex) {
+        this.window(1398,23,210,48); this.window(1638,23,156,48);
+        text(ctx,'WINTERGARTEN',1470,838,17,'#587967','left','900');
+      }
       this.wallPoster(470, 63, 80, 99, '#f6d266', 'GUTEN', 'APPETIT');
       this.wallPoster(70, 498, 78, 99, '#b8d59b', 'MEHR', 'GRÜN!');
       this.wallPoster(1134, 80, 76, 102, '#ceb7d8', 'HIER', 'WOHNT TED');
@@ -1654,6 +1747,31 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       ellipse(ctx, 704, 82, 28, 28, '#fff7df', '#697c65', 4);
       line(ctx, [[704, 64], [704, 82], [717, 88]], '#536b58', 3);
       for (let i = 0; i < 12; i++) ellipse(ctx, 704 + Math.cos(i * TAU / 12) * 21, 82 + Math.sin(i * TAU / 12) * 21, 1.3, 1.3, '#6e826a');
+    }
+
+    drawWinterGarden(state) {
+      const ctx=this.ctx, a=state.annex, {x,y}=a.shortcut;
+      for(let r=0;r<14;r++) for(let c=0;c<10;c++){
+        const tx=1280+c*60, ty=32+r*60;
+        rect(ctx,tx,ty,60,60,(c+r)%2?'#c9ded2':'#d3e5d8','#b3cebc',1,1);
+        if(!(c%3 || r%3)) polygon(ctx,[[tx+25,ty+30],[tx+30,ty+25],[tx+35,ty+30],[tx+30,ty+35]],'#a6c8b6');
+      }
+      for(const dx of [0,108,252,339]) polygon(ctx,[[1390+dx,32],[1481+dx,32],[1336+dx,330],[1245+dx,330]],'rgba(255,254,205,.29)');
+      for(const port of a.ports) {
+        ellipse(ctx,port.x,port.y,31,45,'#d7a35c','#fff4cc',3);
+        paw(ctx,port.x,port.y,25,'#8f5b34',port.x<x?Math.PI/2:-Math.PI/2);
+      }
+      text(ctx,'DURCHREICHE',x+70,453,15,'#426859','left','900');
+      text(ctx,'LEISE',x+69,a.top.y,16,'#426859','left','900');
+      for(let i=-1;i<=1;i++) paw(ctx,x+i*28,a.top.y+i%2*6,17,'#699c89',Math.PI/2);
+      rect(ctx,x-25,y-61,50,122,'#e7ab71','#aa7042',6,2);
+      for(let i=-2;i<=2;i++){
+        ctx.save();ctx.translate(x+i%2*7,y+i*22);ctx.rotate(i*.37);
+        rect(ctx,-13,-9,26,18,i%2?'#d5855c':'#72a995','#554837',3,1.6);
+        ellipse(ctx,12,0,4,9,'#b2bfba','#554837',1.6);
+        paw(ctx,-1,0,9,'#fff6d8',0);ctx.restore();
+      }
+      text(ctx,'DOSENALARM!',x+69,y,16,'#92452b','left','900');
     }
 
     rug(x, y, w, h, fill, edge) {
@@ -1701,7 +1819,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         for (let i = 0; i < 3; i++) paw(ctx, w.x + 23 + i * 26, w.y + w.h / 2, 13, 'rgba(243,225,179,.65)', .15);
         return;
       }
-      const isOuter = w.x < 32 || w.y < 32 || w.x + w.w > 1250 || w.y + w.h > 870;
+      const isOuter = w.x < 32 || w.y < 32 || w.x + w.w > state.worldWidth - 32 || w.y + w.h > state.worldHeight - 32;
       const p = state.player;
       const nearHead = p && p.x > w.x - 30 && p.x < w.x + w.w + 30 && p.y > w.y + w.h - 15 && p.y < w.y + w.h + 85;
       ctx.save(); if (nearHead && !isOuter) ctx.globalAlpha = .48;
@@ -1709,6 +1827,12 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       rect(ctx, w.x, w.y - 9, w.w, w.h + 9, '#e3d7b9', '#5b7763', 3, 2);
       rect(ctx, w.x, w.y - 9, w.w, Math.max(9, w.h - 2), '#faf0d7', null, 2);
       line(ctx, [[w.x + 2, w.y + w.h], [w.x + w.w - 2, w.y + w.h]], '#76917b', 3);
+      if(w.id==='serving-hatch'){
+        const x=state.annex.divider, y=state.annex.ports[0].y;
+        rect(ctx,x-21,y-45,42,90,'#815235','#5b422a',5,3);
+        rect(ctx,x-18,y-31,36,62,'#41594b','#e6c48a',4,2);
+        for(const sign of [-1,1]) line(ctx,[[x+sign*4,y-9],[x+sign*12,y],[x+sign*4,y+9]],'#ffdf82',3);
+      }
       ctx.restore();
     }
 
@@ -2400,7 +2524,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if (dy > .001) distances.push((margins.bottom - p.y) / dy); else if (dy < -.001) distances.push((margins.top - p.y) / dy);
       const reach = Math.max(0, Math.min(...distances.filter(n => n >= 0)));
       const x = clamp(p.x + dx * reach, margins.left, margins.right), y = clamp(p.y + dy * reach, margins.top, margins.bottom);
-      const ctx = this.ctx, name = state.plan ? state.target.label : state.player.carrying === 'keys' ? 'Zum Topf' : 'Zum Karton';
+      const ctx = this.ctx, name = state.plan || state.target.kind==='passed' ? state.target.label : state.player.carrying === 'keys' ? 'Zum Topf' : 'Zum Karton';
       rect(ctx, x - 61 + 2, y - 18 + 3, 122, 36, 'rgba(37,48,29,.15)', null, 18);
       rect(ctx, x - 61, y - 18, 122, 36, '#fff2c1', '#b79848', 18, 2);
       ctx.save(); ctx.translate(x - 43, y); ctx.rotate(angle);
@@ -2411,7 +2535,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     drawRoomChip(state) {
       if (this.view.overview || state.mode === 'menu' || !state.player || this.height < 190) return;
       const p = state.player;
-      const room = p.x > 620 ? 'WOHNZIMMER' : p.y < 450 ? 'KÜCHE' : 'PFLANZENECKE';
+      const room = p.x > state.annex.divider ? 'WINTERGARTEN' : p.x > 620 ? 'WOHNZIMMER' : p.y < 450 ? 'KÜCHE' : 'PFLANZENECKE';
       const ctx = this.ctx; ctx.save(); ctx.globalAlpha = .85;
       ctx.font = '800 11px "Trebuchet MS", "Arial", sans-serif';
       const w = ctx.measureText(room).width + 22;
@@ -2736,7 +2860,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
           break;
         case 'discovered': this.tone(294,.13,'square',now,.13,null,660);this.tone(660,.15,'triangle',now+.12,.25);break;
         case 'caught': this.sequence([67,64,60],.08,'triangle',.35);this.tone(95,.14,'sine',now,.35,null,38);break;
-        case 'clatter': this.scene?.play({timer:'bell',can:'water',call:'switch'}[event.id],.54);this.sequence([76,83],.11);break;
+        case 'clatter': this.scene?.play({timer:'bell',can:'water',call:'switch',shortcut:'cup'}[event.id],.54);this.sequence([76,83],.11);break;
         case 'achievement': this.scene?.play(event.id==='cup'?'cup':event.id==='slipper'?'drawer':'bell',.48);this.sequence([69,76,81],.12);break;
         case 'prank': this.tone(180,.12,'triangle',now,.4,null,60);this.tone(920,.09,'sine',now+.05,.17,null,430);break;
         case 'win': this.sequence([60,64,67,72,0,72,76,79,76,84],.12,'triangle',.5);break;
@@ -3080,7 +3204,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if(sub)sub.textContent=done?'Gesichert':h.carrying===id?'Du trägst es':destinations[id];
     }
     const label=h.actionLabel||'Schnappen',short=s.action&&s.action.kind==='finish'?'IN DEN KARTON':label.toLocaleUpperCase('de-CH');
-    text('action-label',short);text('desktop-action',label);
+    text('action-label',s.action?.kind==='pass'?'DURCH\\u00adREICHEN':short);text('desktop-action',label);
     $('action-button').setAttribute('aria-label',label);
     $('action-button').classList.toggle('is-finish',!!(s.action&&s.action.kind==='finish'));
     const cooldown=Math.max(0,Number(h.meowCooldown)||0);

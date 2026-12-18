@@ -68,3 +68,11 @@ kbd{background:#12162d;border:1px solid #4e5678;border-bottom:3px solid #41456a;
  body[data-mode=playing] #monitor{display:none}
 }
 @media(prefers-reduced-motion:reduce){.glass{display:none}}
+
+#variant:not([hidden]){display:flex;gap:2px}
+#variant button{width:auto;padding:0 7px;font-size:11px;text-transform:uppercase}
+#variant button[aria-pressed=true]{background:var(--ice);color:#11132e}
+@media(max-width:475px){body:has(#variant:not([hidden])) .studio span{display:none}.actions{gap:5px}}
+@media(max-height:570px) and (orientation:landscape){
+ #variant{position:absolute;top:49px;right:0;flex-direction:column}
+}

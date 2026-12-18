@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1627" />
+    <title>Nassfutter Duels · Nassfutter Studios</title>
+    <link rel="icon" href="../assets/studio/favicon.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="arena">
+      <header>
+        <nav>
+          <a href="../index.html" aria-label="Zurück zu Nassfutter Studios"
+            ><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7" /></svg
+          ></a>
+          <button id="settings" aria-label="Einstellungen">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h2m5 0h11" />
+              <circle cx="12" cy="6" r="2" />
+              <circle cx="17" cy="12" r="2" />
+              <circle cx="7" cy="18" r="2" />
+            </svg>
+          </button>
+        </nav>
+        <svg viewBox="0 0 300 132" id="logo" role="img" aria-label="Nassfutter Duels">
+          <defs>
+            <path id="arc" d="M19 61 Q150 26 281 61" />
+            <linearGradient id="brass" x2="0" y2="1">
+              <stop stop-color="#ffefac" />
+              <stop offset="1" stop-color="#ee942e" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M14 32 Q150 -2 286 32 L270 74 240 76 234 107 150 129 66 107 60 76 30 74Z"
+            fill="#10203a"
+            stroke="#efa950"
+            stroke-width="3"
+          />
+          <g fill="url(#brass)" stroke="#0d1b2c" stroke-width="4" paint-order="stroke">
+            <path d="m150 0 5 10 11 2-8 8 2 10-10-5-10 5 2-10-8-8 11-2Z" />
+            <text font-size="31" letter-spacing="1">
+              <textPath href="#arc" startOffset="50%" text-anchor="middle">NASSFUTTER</textPath>
+            </text>
+          </g>
+          <g
+            transform="skewX(-8)"
+            text-anchor="middle"
+            font-size="76"
+            stroke="#10192c"
+            paint-order="stroke"
+            stroke-width="7"
+          >
+            <text x="163" y="114" fill="#e85949">DUELS</text>
+            <text x="163" y="108" fill="#fff0c9">DUELS</text>
+          </g>
+          <path
+            d="M26 75h33l-4 8H32zm248 0h-32l-3 8h29zM39 88h16l-3 6H45zm222 0h-23l-2 6h19z"
+            fill="#5aedcb"
+          />
+        </svg>
+        <div id="scores"></div>
+      </header>
+      <section class="bar">
+        <h1>Spielarena</h1>
+        <button id="random">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-1 4-3m4-6c1-2 2-3 4-3h3m-3-3 3 3-3 3"
+            /></svg
+          >Zufallsspiel
+        </button>
+      </section>
+      <section id="cards" aria-label="13 Duelle"></section>
+      <footer>
+        <button id="reset">Neue Begegnung</button><a href="../index.html">Zurück zu Nassfutter Studios</a>
+      </footer>
+    </main>
+    <section id="play" hidden>
+      <canvas id="field" aria-label="Spielbrett"></canvas
+      ><button class="pause" aria-label="Pause oben"></button
+      ><button class="pause" aria-label="Pause unten"></button>
+    </section>
+    <dialog id="sheet"></dialog>
+    <script src="main.js" type="module"></script>
+  </body>
+</html>

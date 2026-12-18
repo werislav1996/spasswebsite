@@ -1,4 +1,4 @@
-import { dist, ground, road, clamp, mounts } from './campaign.js';
+import { dist, ground, road, clamp, mounts, active } from './campaign.js';
 // Local field sketch derived from the playable terrain and surviving cover.
 export function fieldMap(canvas, g) {
   const c = canvas.getContext('2d'),
@@ -6,9 +6,16 @@ export function fieldMap(canvas, g) {
     p = s.p,
     q = g.mission.target(),
     ted = s.actors[0];
-  const scale = Math.min(6.3, 244 / (dist(q, p) + 14));
+  const order = active(s);
+  const other = order.choice && (s.detour === order.choice.id ? order : order.choice.other);
   const ox = (p.x + q.x) / 2,
     oz = (p.z + q.z) / 2;
+  const scale = Math.min(
+    6.3,
+    244 / (dist(q, p) + 14),
+    other ? 365 / (Math.abs(other.x - ox) + 1) : Infinity,
+    other ? 130 / (Math.abs(other.z - oz) + 1) : Infinity
+  );
   const X = (x) => 440 + (x - ox) * scale,
     Y = (z) => 168 + (z - oz) * scale;
   const width = (canvas.width = 880),
@@ -80,6 +87,7 @@ export function fieldMap(canvas, g) {
   for (const [key, m] of Object.entries(mounts)) if (key !== 'rear') dot(m, '', '#2b3132', 5);
   dot(ted, 'TED', '#395b34');
   dot(p, 'MARTIN', '#29476c');
+  if (other) dot(other, 'WAHL', '#65502a', 7);
   dot(q, 'ZIEL', '#8a3128', 10);
   c.fillStyle = '#433925';
   c.font = 'bold 19px monospace';

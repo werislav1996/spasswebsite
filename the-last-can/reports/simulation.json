@@ -1,0 +1,58 @@
+{
+  "node": "v24.15.0",
+  "cpu": "AMD Ryzen 7 7445HS w/ Radeon 740M Graphics     ",
+  "steps": 300,
+  "warmup": 60,
+  "towers": 6,
+  "evolutions": 6,
+  "rows": [
+    {
+      "n": 100,
+      "peak": 105,
+      "shots": 30,
+      "hazards": 52,
+      "meanMs": 0.324,
+      "medianMs": 0.243,
+      "p95Ms": 0.736,
+      "overBudget": 0,
+      "heapSampleMiB": 12.809,
+      "damage": 47628
+    },
+    {
+      "n": 250,
+      "peak": 269,
+      "shots": 19,
+      "hazards": 140,
+      "meanMs": 0.445,
+      "medianMs": 0.375,
+      "p95Ms": 0.915,
+      "overBudget": 0,
+      "heapSampleMiB": 15.733,
+      "damage": 74463
+    },
+    {
+      "n": 500,
+      "peak": 500,
+      "shots": 9,
+      "hazards": 259,
+      "meanMs": 0.811,
+      "medianMs": 0.7,
+      "p95Ms": 1.623,
+      "overBudget": 0,
+      "heapSampleMiB": 22.503,
+      "damage": 117464
+    },
+    {
+      "n": 1000,
+      "peak": 1000,
+      "shots": 11,
+      "hazards": 379,
+      "meanMs": 1.508,
+      "medianMs": 1.338,
+      "p95Ms": 2.712,
+      "overBudget": 0,
+      "heapSampleMiB": 32.831,
+      "damage": 195280
+    }
+  ]
+}

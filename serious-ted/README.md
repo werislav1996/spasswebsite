@@ -35,7 +35,7 @@ Eine Superbombe liegt im letzten Gebiet jedes Kapitels. Sie räumt im Umkreis vo
 
 ## Kampagne
 
-Drei zusammenhängende Gebiete pro Mission bleiben die Grenzen für Kontrollpunkte. Innerhalb der Gebiete bestimmen die 68 Einträge in [encounters.js](encounters.js) den Ablauf, darunter 40 Kampfgruppen einschliesslich der sieben Bosse. Nachschub kann bereits während eines Gefechts eintreffen. Ein Schlüssel wird durch Berührung aufgenommen, ein roter Generator braucht Beschuss. An einem türkisfarbenen Pult oder im violetten Portal E drücken. Tab zeigt die aktuelle Aufgabe und die Karte.
+Die drei bisherigen Speichergebiete bleiben pro Mission erhalten. In der Dschungelstadt und in der Nassfutterzentrale gibt es zusätzliche Kontrollpunkte. Die Kampagne nutzt 66 Skripteinträge in [encounters.js](encounters.js), darunter die sieben Bosse. Nachschub kann bereits während eines Gefechts eintreffen. Ein Schlüssel wird durch Berührung aufgenommen, ein roter Generator braucht Beschuss. An einem türkisfarbenen Pult oder im violetten Portal E drücken. Tab zeigt die aktuelle Aufgabe und die Karte.
 
 | Einsatz | Gebiete | Besonderheiten |
 | --- | --- | --- |
@@ -44,11 +44,15 @@ Drei zusammenhängende Gebiete pro Mission bleiben die Grenzen für Kontrollpunk
 | Die Pyramiden des Thunfischs | Sonnenhof, Obelisken, Fischtempel | Sonnensiegel, Grabhalle, Generator und Pharao der letzten Dose |
 | Martins letztes Burgerrestaurant | Marktplatz, Einkaufszentrum, Burgerfabrik | Martin 19 Sekunden verteidigen, Grill anwerfen und den Burger Colossus bis zur Burgergottheit bekämpfen |
 | Der alpine Widerstand | Talstation, Eissee, Gipfelpass | Auf die Plattform springen, mit E losfahren, den Pass gegen 212 Angreifer und Nachschub sichern |
-| Die verlorene Dschungelstadt | Stromschnellen, Steinuhr, Moospalast | Drei Schleusen und Staubsauger Omega mit Dysonator-Finale |
-| Invasion der Nassfutterzentrale | Anlieferung, Abfülllinie, Portalkern | Pressen in 14 Sekunden entkommen, zwei Portale schliessen und den Trockenfutter-General stoppen |
+| Die verlorene Dschungelstadt | Stromschnellen, Steinuhr, Moospalast | Drei Schleusen in freier Reihenfolge verteidigen, danach Staubsauger Omega mit Dysonator-Finale |
+| Invasion der Nassfutterzentrale | Anlieferung, Abfülllinie, Portalkern | Über das Band oder die Seitengänge fliehen, einen von zwei Stegen überqueren und den Trockenfutter-General stoppen |
 | Das Mutterschiff | Aussendeck, Reaktorring, Kommandobrücke | Schwerkraft senken, Plattformfahrt, Dosendestroyer und das lebendige Mutterschiff |
 
-In jedem Kapitel gibt es fünf benannte Kammern mit eigenen Fundberichten. Suche die Pfoten an den Seitenwänden. Zwischen den beiden ersten Kammern führt ein Geheimgang. In den anderen findest du eine Miniaturwelt, ein Katapult und ein bewachtes Riesenobjekt. Funde zählen im Ergebnis für den aktuellen Lauf und im Hauptmenü über mehrere Läufe hinweg. Bei einer Niederlage beginnt die laufende Sektion wieder am Gebietseingang.
+**Dschungelstadt** — Zwei Inseln und das Nordwehr sind über vier Stege erreichbar. Die Karte im T.E.D.-NET zeigt alle drei Schleusen. Wähle mit E ein goldenes Rad und halte Nahkämpfer davon fern. Fünf Sekunden nach dem ersten Angriff kommt Verstärkung aus anderer Richtung. Sind beide Gruppen besiegt, wird das Rad grün und ein Kontrollpunkt gespeichert. West liefert Munition, Ost Rüstung und Nord Lebenspunkte. Die Reihenfolge bestimmt, wann du welchen Nachschub bekommst.
+
+**Nassfutterzentrale** — E an der Abfüllmaschine startet die Flucht. Die Mitte ist schnell, dort schliessen aber sieben Pressen. Über die Seitenstege kannst du ausweichen. Am Signal nach 79 Metern endet die erste Frist von 14 Sekunden. Der neue Kontrollpunkt startet mit zwölf Sekunden für den zweiten Teil. Auf dem direkten Expresssteg schlagen Granaten ein. Der breite Ladesteg links ist länger. Lauf durch die gelbe Säule hinter den Stegen, auch wenn die Nachtschicht noch lebt. Zurückgelassene Gegner zählen nicht als Abschüsse. Zerstöre den Generator im Portalkern und schliesse beide Portale.
+
+In jedem Kapitel gibt es fünf benannte Kammern mit eigenen Fundberichten. Suche die Pfoten an den Seitenwänden. Zwischen den beiden ersten Kammern führt ein Geheimgang. In den anderen findest du eine Miniaturwelt, ein Katapult und ein bewachtes Riesenobjekt. Funde zählen im Ergebnis für den aktuellen Lauf und im Hauptmenü über mehrere Läufe hinweg. Bei einer Niederlage kannst du den letzten erreichten Kontrollpunkt laden.
 
 ### Bosse
 
@@ -91,6 +95,20 @@ Die Umsetzung verwendet die lokale Three.js-Ausgabe r180, `boardingPlume` aus [e
 Als technische Vorbilder dienten `TeddyAudio`, `TeddyMouseController`, `createEnemy`, `reload`, `switchWeapon`, `fire` und `renderWeapon` in [Call of Teddy](../callofteddy.html), `_fire` in [TEDOOM](../tedoom.html) und die Schrotverteilung in [Ted Zombies](../ted-zombies/game.js). Aus Last Boarding wurden `pointCamera` und `poseView` in [mission.js](../last-boarding/mission.js), die Geometriebündelung in [view.js](../last-boarding/view.js), der Porträtaufbau in [general.js](../last-boarding/general.js) und die Audiotrennung in [soundtrack.js](../last-boarding/soundtrack.js) geprüft. Ted schiesst hier direkt aus dem Munitionsvorrat. Es gibt keine Nachladepflicht.
 
 [Grafikquellen und genaue Prompts](BILDER.md) dokumentieren Cover, Menüfigur und Schriftzug. Die Katalogkarte hat den Suchanker `data-game="serious-ted"` in [../index.html](../index.html).
+
+## Prüfung der Missionsrouten am 18. Dezember 2026
+
+Die Logiktests prüfen die 24 Gebietseinstiege und vier zusätzlichen Kontrollpunkte. Eine Wegsuche kontrolliert die Verbindung von den Einstiegen zu allen 40 Kammertüren und zu den neuen Angriffspositionen. Die bisherigen Interaktionstests öffnen und betreten die Räume. Weitere Tests lassen unbeaufsichtigte Schleusen tatsächlich fallen und prüfen Reserven, Zeitablauf und Neustart. Die Pilotläufe verwenden den Parameter `routes` zusätzlich zum Schwierigkeitsgrad. Sie spielen sechs Verteidigungsreihenfolgen und beide Stege mit erneut geladenem Fluchtkontrollpunkt bis zum Missionsende.
+
+```powershell
+node tests/serious-ted.test.cjs
+node tests/serious-ted-route.cjs 0.55 routes
+node tests/serious-ted-route.cjs 1 routes
+node tests/serious-ted-route.cjs 1.55 routes
+python tests/serious-ted.browser.py
+```
+
+Die Chrome-Prüfung bereitet die beiden Szenen über die Testschnittstelle vor. Die Bedienung, die T.E.D.-NET-Karte, das Neuladen des Browsers und das Fortsetzen nach einer Niederlage laufen mit separaten Speicherständen. Touch und Bildschirmdrehung sind emuliert. Die Tests ersetzen keinen menschlichen Schwierigkeitsvergleich.
 
 ## Prüfung der Überarbeitung am 17. Dezember 2026
 

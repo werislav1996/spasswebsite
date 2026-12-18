@@ -7,7 +7,7 @@ const js=readFileSync(join(__dirname,'../ted-invaders/rules.js'),'utf8');
 let seed=142;
 const math=Object.create(Math);
 math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-const {gameState,step,fire,formation,STEP}=runInNewContext(js+';({gameState,step,fire,formation,STEP})',{Math:math});
+const {gameState,step,fire,formation,STEP,advanceWave}=runInNewContext(js+';({gameState,step,fire,formation,STEP,advanceWave})',{Math:math});
 function start(){
   const g=gameState();g.state='playing';return g;
 }
@@ -64,9 +64,8 @@ function route(g){
  if(Math.abs(gap)<=7||g.x<17&&gap<0||g.x>303&&gap>0)shoot(g);
  return Math.abs(gap)<2?0:Math.sign(gap);
 }
-function run(key){
- seed=key;
- const g=start();
+function run(key,g=start()){
+ seed=key;g.state='playing';
  let axis=0;
  for(let n=0;n<24000&&g.state==='playing';n++){
   if(n%5===0)axis=route(g);
@@ -79,4 +78,37 @@ test('Die ganze Formation lässt sich mit Richtung und Feuer besiegen',()=>{
   assert.equal(g.state,'won');assert.equal(g.fleet.length,0);
   assert.equal(g.score,820);assert.ok(g.lives>0);
   const score=g.score;tick(g,600);assert.equal(g.score,score);
+});
+
+test('Klassik, Keil, Flanken und Raute mit demselben Piloten und 50 gleichen Seeds',()=>{
+  for(const wave of [-1,0,1,2]){
+    const times=[];
+    for(let key=1;key<=50;key++){
+      const g=run(key,gameState(wave>=0,Math.max(0,wave)));
+      if(g.state===([0,1].includes(wave)?'between':'won'))times.push(g.t);
+    }
+    console.log(wave,times.length,Math.min(...times).toFixed(2),Math.max(...times).toFixed(2));
+    assert.equal(times.length,50);
+    const g=gameState(wave>=0,Math.max(0,wave));g.state='playing';
+    assert.equal(g.shields.length,[4,3,4,2][wave+1]);
+    for(const b of g.shields){
+      const amount=solid(b);g.x=b.x+19;shoot(g);tick(g,32);
+      assert.ok(solid(b)<amount);
+      const dent=solid(b);g.incoming.push({x:g.x,y:244});tick(g,20);
+      assert.ok(solid(b)<dent);
+    }
+  }
+});
+test('Arcade trägt Punkte und Leben weiter und räumt die alten Geschosse ab',()=>{
+  let g=gameState(true);
+  for(let wave=0;wave<3;wave++){
+    const score=g.score;
+    run(84,g);
+    assert.ok(g.score>score);
+    if(wave===2){assert.equal(g.state,'won');break}
+    assert.equal(g.state,'between');
+    const next=advanceWave(g);
+    assert.equal(next.score,g.score);assert.equal(next.lives,Math.min(g.lives+1,3));
+    assert.equal(next.incoming.length,0);assert.equal(next.shot,null);g=next;
+  }
 });

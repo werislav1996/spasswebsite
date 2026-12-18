@@ -93,6 +93,11 @@
     t = clamp(t, 0, 1);
     return t * t * (3 - 2 * t);
   };
+  const motion = { roll: 0.51, rise: 0.39, flight: 0.704, jump: Math.sqrt(2 * 9.81 * 0.8) };
+  function rollBlend(p) {
+    const t = p.poseTime / motion.roll;
+    return p.pose === 'roll' ? ease(Math.min(t, 1 - t) * 4.8) : 0;
+  }
   function diveBlend(p) {
     switch (p.pose) {
       case 'fly':
@@ -101,7 +106,7 @@
       case 'slide':
         return 1;
       case 'rise':
-        return 1 - ease(p.poseTime / 0.39);
+        return 1 - ease(p.poseTime / motion.rise);
       default:
         return 0;
     }
@@ -111,15 +116,43 @@
     let h = o.duck ? 1.15 : o.kind === 'B' ? 1.48 : o.kind === 'H' ? 2.05 : 1.86;
     h += (0.68 - h) * tilt;
     if (o.pose === 'fly') h += 0.39 * tilt * (1 - ease((o.poseTime - 0.48) / 0.224));
-    if (o.pose === 'roll') h -= 0.96 * Math.sin((Math.PI * o.poseTime) / 0.51);
+    if (o.pose === 'roll') h -= 0.67 * rollBlend(o);
+    if (o.pose === 'jump') h -= 0.11 * Math.min(1, o.poseTime * 7);
+    if (o.land) h -= (0.14 * o.land) / 0.18;
     return { x: o.x, y: o.y, z: o.z, w: 0.75 + tilt * 0.27, h, d: 0.75 + tilt * 0.27 };
+  }
+  // MP_TABLE. The slab rotates about X. World bounds drive navigation,
+  // inverse rotation gives projectiles the actual face, including the edge.
+  function tablePose(b) {
+    const angle = (ease(b.tip || 0) * Math.PI) / 2,
+      sin = Math.sin(angle),
+      cos = Math.cos(angle);
+    const [, h, d] = Pain.sizes.table;
+    return { sin, cos, angle, y: b.y + (sin * d) / 2, z: b.restZ + (sin * h) / 2 };
+  }
+  function tipTable(b) {
+    const { sin, cos } = tablePose(b),
+      [, h, d] = Pain.sizes.table;
+    b.d = d * cos + 0.144 * sin;
+    b.z = b.restZ - (h / 2 - 0.072) * sin;
+    b.h = h * cos + d * sin;
+  }
+  function plateHit(a, v, b, pad) {
+    const { sin, cos, y, z } = tablePose(b);
+    const local = (x, y, z) => ({ x, y: y * cos - z * sin, z: y * sin + z * cos });
+    return segment(
+      local(a.x - b.x, a.y - y, a.z - z),
+      local(v.x, v.y, v.z),
+      { x: 0, y: 0.736, z: 0, w: b.w, h: 0.144, d: Pain.sizes.table[2] },
+      pad,
+    );
   }
   function trace(blocks, a, d, pad = 0, ignore = null) {
     let t = 1,
       target = null;
     for (const b of blocks) {
       if (b.gone || b === ignore) continue;
-      const u = segment(a, d, b, pad);
+      const u = b.tip && b.kind === 'table' ? plateHit(a, d, b, pad) : segment(a, d, b, pad);
       if (u < t) {
         target = b;
         t = u;
@@ -136,13 +169,37 @@
     Math.abs(x - b.x) < b.w * 0.5 + r &&
     Math.abs(z - b.z) < b.d * 0.5 + r;
   const walk = (blocks, x, z, r = 0.39) => !blocks.some((b) => inside(b, x, z, r));
-  function move(blocks, o, dx, dz, r = 0.39) {
+  // MP_FOOTING. The flow field still sees every solid from ground level.
+  // Only explicitly load-bearing props can be crossed or stood on.
+  const over = (b, x, z, r) => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r;
+  function support(m, p, x = p.x, z = p.z) {
+    let floor = m.height(z);
+    for (const b of m.blocks)
+      if (b.support && !b.gone && over(b, x, z, 0.39) && b.y + b.h <= p.y + 0.001)
+        floor = Math.max(floor, b.y + b.h);
+    return floor;
+  }
+  function ceiling(m, x, z) {
+    let top = m.high + m.height(z);
+    if (m.carriage && Math.abs(x) < 3 && z < -10.5 && z > -34) top = 3.1;
+    for (const b of m.blocks) if (b.overhead && !b.gone && over(b, x, z, 0.39)) top = Math.min(top, b.y);
+    return top;
+  }
+  function clearBody(m, p, x, z) {
+    const feet = Math.max(p.y, m.height(z));
+    return (
+      feet + hitbox(p).h <= ceiling(m, x, z) + 0.0001 &&
+      !m.blocks.some((b) => inside(b, x, z, 0.39) && !(b.support && feet >= b.y + b.h - 0.001))
+    );
+  }
+  function move(blocks, o, dx, dz, r = 0.39, map) {
+    const free = map ? (x, z) => clearBody(map, o, x, z) : (x, z) => walk(blocks, x, z, r);
     const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.12) || 1;
     let flags = 0;
     for (let i = 0; i < n; i++) {
-      if (walk(blocks, o.x + dx / n, o.z, r)) o.x += dx / n;
+      if (free(o.x + dx / n, o.z)) o.x += dx / n;
       else flags |= 1;
-      if (walk(blocks, o.x, o.z + dz / n, r)) o.z += dz / n;
+      if (free(o.x, o.z + dz / n)) o.z += dz / n;
       else flags |= 2;
     }
     return flags;
@@ -222,12 +279,21 @@
     shots: 0,
     hits: 0,
     dives: 0,
+    jumps: 0,
+    rolls: 0,
+    manualSeconds: 0,
     air: 0,
     found: [],
     notes: [],
     links: [],
     best: 0,
   });
+  const clocks = {
+    special: [0.14, 0.58, 0],
+    dive: [0.235, 0.62, 0],
+    manual: [0.3, 0.72, 22],
+    normal: [1, 1, 0],
+  };
   class Game {
     constructor(index, difficulty, emit = () => {}, run = {}, save = null) {
       this.map = build(index);
@@ -240,6 +306,9 @@
         z: -1.56,
         vx: 0,
         vz: 0,
+        vy: 0,
+        land: 0,
+        brace: 0,
         yaw: 0,
         pitch: -0.105,
         pose: 'walk',
@@ -274,7 +343,7 @@
       this.warp = 0;
       this.remainder = 0;
       this.cameraEnabled = false;
-      this.shotBuffer = 0;
+      this.clearInput();
       this.footage = null;
       this.timed = !!run.timed;
       this.phase = 0;
@@ -286,6 +355,7 @@
       this.ending = 0;
       this.shots = [];
       this.effects = [];
+      this.spares = [];
       this.marks = [];
       this.enemies = this.map.enemies.map((e, i) => {
         const [hp, speed, rate, dmg] = roles[e.kind];
@@ -339,13 +409,14 @@
       if (save) {
         // A stepped wall can strand an old, non-overlapping position on the
         // locked side. Restrict migration to the region reached from spawn.
-        const reachable = save.state.edition === 3 ? null : navigation(this.map, { x: 0, z: -1 });
+        const reachable = save.state.edition === 4 ? null : navigation(this.map, { x: 0, z: -1 });
         for (const body of [p, ...this.enemies]) {
           const m = this.map,
             r = body === p ? 0.39 : 0.36;
           const needsPath = reachable && (body === p || body.zone < this.phase);
           const connected = (x, z) => !needsPath || reachable.next[reachable.cell(x, z)] >= 0;
-          if (body.hp <= 0 || (walk(m.blocks, body.x, body.z, r) && connected(body.x, body.z))) continue;
+          const free = body === p ? clearBody(m, p, p.x, p.z) : walk(m.blocks, body.x, body.z, r);
+          if (body.hp <= 0 || (free && connected(body.x, body.z))) continue;
           // Find the closest free point if a newly added prop overlaps an old save.
           let best = Infinity,
             clear;
@@ -358,7 +429,10 @@
                 clear = { x, z, y: m.height(z) };
               }
             }
-          if (clear) Object.assign(body, clear);
+          if (clear) {
+            Object.assign(body, clear);
+            if (body === p) Object.assign(p, { pose: 'walk', poseTime: 0, vx: 0, vy: 0, vz: 0, safe: 0 });
+          }
         }
       }
       this.initialStats = save?.state.initialStats || structuredClone(this.stats);
@@ -383,13 +457,22 @@
       ])
         if (state[key] !== undefined) this[key] = state[key];
       Object.assign(this.p, state.p);
-      state.enemies.forEach((e, i) => Object.assign(this.enemies[i], e));
+      state.enemies.forEach((e, i) => {
+        const target = this.enemies[i];
+        if (!target) return;
+        Object.assign(target, e);
+        if (state.edition !== 4) target.cover = null;
+      });
+      if (state.edition !== 4) {
+        if (this.p.pose === 'fly') this.p.vy = 3.45 - 9.81 * this.p.poseTime;
+        if (this.p.pose === 'roll') this.p.safe = Math.max(0, 0.21 - this.p.poseTime);
+      }
       state.blocks.forEach((v, i) => {
         const b = m.blocks[i];
         if (!b || (b.trainZ !== undefined && !state.edition)) return;
         // Keep the new building, mount and doorway coordinates when loading
         // older editions. Only objects that could actually move keep a pose.
-        if (state.edition === 3) Object.assign(b, v);
+        if (state.edition === 4) Object.assign(b, v);
         else {
           const { x, y, z, h, ...flags } = v;
           Object.assign(b, flags);
@@ -405,8 +488,10 @@
           )
             Object.assign(b, { x, z, y: m.height(z) });
           if (b.fall !== undefined && b.parent !== undefined) b.y = y ?? m.height(b.z);
+          if (b === m.getaway && Number.isFinite(x)) b.x = clamp(x, -7.13, 10.1);
         }
       });
+      for (const b of m.blocks) if (b.tip && b.kind === 'table') tipTable(b);
       m.doors.forEach((b, i) => (b.unlocked = i < this.phase && !this.arriving));
       if (!state.edition) {
         // Historical saves have neither case notes nor moving fixtures.
@@ -431,7 +516,7 @@
       const { index, difficulty, p, stats, timed, phase, elapsed, sim, trigger, enemies, shots, marks } =
         this;
       const blocks = this.map.blocks.map(
-        ({ hp, gone, x, y, z, tip, fall, leak, broken, on, alarm, used, h, aperture }) => ({
+        ({ hp, gone, x, y, z, tip, fall, driftX, driftZ, leak, broken, on, alarm, used, h, aperture }) => ({
           aperture,
           hp,
           gone,
@@ -440,6 +525,8 @@
           z,
           tip,
           fall,
+          driftX,
+          driftZ,
           leak,
           broken,
           on,
@@ -455,7 +542,7 @@
           difficulty,
           date: Date.now(),
           state: {
-            edition: 3,
+            edition: 4,
             progress: this.progress,
             fires: this.fires,
             warp: this.warp,
@@ -519,7 +606,12 @@
       )
         return false;
       this.stats.links.push(this.index);
-      if (this.map.shutter) this.map.shutter.gone = true;
+      if (this.map.shutter) {
+        this.map.shutter.gone = true;
+        this.progress.escape = 0;
+      }
+      this.pathsChanged();
+      this.syncScenery();
       this.emit('link', this.index);
       this.p.energy = 100;
       this.emit('sound', 'keys');
@@ -527,7 +619,10 @@
         for (const e of this.active)
           if (e.kind === 'B') {
             e.hp = 0;
-            this.burst(e, 'spark', 14);
+            e.offline = true;
+            e.kick = 0;
+            this.burst({ ...e, y: e.y + 1 }, 'spark', 14);
+            this.emit('sound', 'shutdown');
           }
       if (this.index === 8)
         for (const e of this.active) {
@@ -558,7 +653,13 @@
       const m = this.map;
       if (this.arriving) return m.doors[0];
       if (this.index === 3 && this.phase === 1 && !this.progress.chased)
-        return this.progress.gapOpen ? { x: 0, z: -26 } : m.carriage.gap;
+        return this.linked
+          ? this.p.x > 3
+            ? { x: 4, z: -22 }
+            : m.carriage.early
+          : this.progress.gapOpen
+            ? { x: 0, z: -26 }
+            : m.carriage.gap;
       return m.items[this.required];
     }
     get objective() {
@@ -567,9 +668,15 @@
       if (this.ending) return 'Spur gesichert';
       if (this.arriving) return 'Zug fährt ein · hinter der Glastür warten';
       if (this.index === 3 && this.phase === 1 && !f.chased)
-        return this.enemies[0].hp > 0
-          ? 'Dem Kurier durch den Wagen folgen'
-          : 'Durch den Wagen zur hinteren Tür';
+        return this.linked
+          ? this.p.x > 3
+            ? 'Am Perron Richtung Nord zur Notbremse'
+            : 'Expressausstieg rechts · weiter am Perron'
+          : this.enemies[0].hp > 0
+            ? 'Dem Kurier durch den Wagen folgen'
+            : 'Durch den Wagen zur hinteren Tür';
+      if (this.index === 10 && this.phase === 2 && !f.waiting)
+        return 'Antenne · Mittelsteg oder links hinter die Lüfter';
       if (this.index === 0 && this.required === 4) return 'Ted befragen oder Wachsspur sichern';
       if (this.index === 6 && this.required === 4)
         return f.observed ? 'Standbild an der Kamera sichern' : 'Überwachungskamera beobachten';
@@ -640,7 +747,7 @@
       if (!b) return this.emit('hint', this.objective);
       if (b.kind === 'room') {
         b.gone = true;
-        this.nav = null;
+        this.pathsChanged();
         this.emit('sound', 'hinge');
         this.noise(8, b);
         return;
@@ -649,10 +756,11 @@
       if (b.kind === 'lift' && this.phase === 2) {
         if (m.elevator && !this.linked)
           return this.emit('hint', 'Schlüsselbrett und Gästebuch in der Akte vergleichen');
-        const z = -m.b - 6.65,
-          x = m.elevator ? 7 : m.h;
+        const z = m.elevator ? -46.85 : -m.b - 6.65,
+          x = m.elevator ? 1.16 : m.h;
         if (walk(m.blocks, x, z)) {
-          Object.assign(p, { x, z, y: m.height(z), vx: 0, vz: 0, safe: 0.55 });
+          Object.assign(p, { x, z, y: m.height(z), vx: 0, vz: 0, vy: 0, safe: 0.55 });
+          this.buffer = null;
           this.pose('walk');
           this.emit('sound', 'bell');
           this.emit('hint', m.elevator ? 'Edelweiss · Dachterrasse' : 'Revision · Konferenzetage');
@@ -709,10 +817,7 @@
         (this.index === 3 && this.phase === 1 && !f.chased)
       )
         return this.emit('hint', this.objective);
-      if (
-        (this.index === 10 && this.phase === 2) ||
-        (this.index === 5 && this.phase === 1 && !this.linked)
-      ) {
+      if ((this.index === 10 && this.phase === 2) || (this.index === 5 && this.phase === 1 && !this.linked)) {
         f.waiting = this.linked ? 1 : 3;
         this.emit('sound', 'relay');
         this.emit('hint', 'In Reichweite bleiben');
@@ -747,11 +852,14 @@
         this.emit('event', m.event);
         if (m.balcony) m.balcony.gone = true;
         if (m.shutter) {
-          this.progress.escape = 12;
+          this.progress.escape = this.linked ? 0 : 12;
           // The second van follows the upper lane to the loading bay.
           this.progress.departure = this.sim;
         }
-        if (m.event === 'dream') this.warp = 2.65;
+        if (m.event === 'dream') {
+          this.progress.freezeAt = this.sim;
+          this.emit('sound', 'frost');
+        }
       }
       if (this.index === 3 && this.phase === 1) {
         this.progress.trainAt = this.sim;
@@ -759,11 +867,22 @@
       } else this.openDoor(this.phase - 1);
       this.emit('checkpoint');
     }
+    pathsChanged() {
+      this.nav = this.searchField = null;
+      this.routes?.clear();
+      for (const e of this.enemies) e.cover = null;
+    }
+    route(goal) {
+      this.routes ??= new Map();
+      const key = goal.x + '/' + goal.z;
+      if (!this.routes.has(key)) this.routes.set(key, navigation(this.map, goal));
+      return this.routes.get(key);
+    }
     openDoor(i) {
       this.map.doors[i].unlocked = true;
       this.map.doors[i].gone = true;
       this.doorTimers[i] = 3.8;
-      this.nav = null;
+      this.pathsChanged();
       this.doorSound(this.map.doors[i]);
     }
     doorSound(b) {
@@ -813,7 +932,7 @@
         } else if (door.gone && (this.doorTimers[i] -= dt) <= 0) {
           door.gone = false;
           if (dist(this.p, door) < 9) this.emit('sound', 'clunk');
-          this.nav = null;
+          this.pathsChanged();
         }
       }
     }
@@ -854,13 +973,27 @@
         this.emit('sound', 'cup');
       }
     }
+    clearInput() {
+      this.heldFire = this.timeSwitch = this.manual = this.slowLock = false;
+      this.shotBuffer = 0;
+      this.buffer = null;
+      this.clock = 'normal';
+      this.scale = 1;
+    }
+    toggleTime() {
+      if (this.p.energy > 0 && !this.ending) this.timeSwitch = !this.timeSwitch;
+    }
     // MP_DIVE. The velocity is in world space. Camera and arms remain independent.
     dive(side, forward, roll = false) {
       const p = this.p;
       if (this.ending) return;
       this.footage = null;
-      if (p.pose === 'prone' || p.pose === 'slide') {
+      if (!roll && (p.pose === 'prone' || p.pose === 'slide')) {
         this.pose('rise');
+        return;
+      }
+      if (p.pose === 'jump') {
+        this.buffer = { action: roll ? 'roll' : 'dive', side, forward, left: 0.1 };
         return;
       }
       if (p.pose !== 'walk') return;
@@ -872,13 +1005,60 @@
       p.duck = false;
       p.focus = false;
       p.sprint = 0;
-      if (roll) p.safe = 0.51;
+      p.landing = Math.abs(side) > Math.abs(forward) ? Math.sign(side) : forward < 0 ? 2 : 0;
+      p.land = 0;
+      p.vy = roll ? 0 : 3.45;
+      if (roll) {
+        p.safe = Math.max(p.safe, 0.21);
+        this.stats.rolls++;
+        this.shotBuffer = 0;
+      }
       this.pose(roll ? 'roll' : 'fly');
       if (!roll) this.stats.dives++;
       this.emit('sound', 'cloth');
     }
+    jump() {
+      const p = this.p;
+      if (this.ending) return;
+      this.footage = null;
+      if (p.pose === 'jump') {
+        this.buffer = { action: 'jump', left: 0.1 };
+        return;
+      }
+      if (p.pose !== 'walk') return;
+      p.duck = false;
+      p.land = 0;
+      p.vy = motion.jump;
+      this.pose('jump');
+      this.stats.jumps++;
+      this.emit('sound', 'cloth');
+    }
+    land(dive) {
+      const p = this.p;
+      p.vy = 0;
+      this.pose(dive ? 'slide' : 'walk');
+      p.land = 0.18;
+      const finish = this.map.zones.find(
+        (r) => p.x > r.left && p.x < r.right && -p.z > r.start && -p.z < r.end,
+      )?.finish;
+      this.emit(
+        'sound',
+        ['wood', 'rug'].includes(finish)
+          ? 'wood'
+          : [3, 8, 10].includes(this.index)
+            ? 'metalLand'
+            : 'concreteLand',
+      );
+      this.noise(dive ? 11 : 7);
+      const next = this.buffer;
+      this.buffer = null;
+      if (!dive && next) {
+        if (next.action === 'jump') this.jump();
+        else this.dive(next.side, next.forward, next.action === 'roll');
+      }
+    }
     pose(k) {
-      if (k === 'rise') this.p.safe = 0.39;
+      if (k === 'rise') this.p.safe = Math.max(this.p.safe, motion.rise);
       if (k === 'prone' || k === 'rise') this.p.vx = this.p.vz = 0;
       this.p.pose = k;
       this.p.poseTime = 0;
@@ -894,12 +1074,14 @@
         b = input.forward || 0;
       p.poseTime += dt;
       const t = p.poseTime;
-      let lift = 0;
+      p.land = Math.max(0, p.land - dt);
+      p.brace = Math.max(0, p.brace - dt);
+      if (this.buffer && (this.buffer.left -= 1 / 120) < -1e-9) this.buffer = null;
       if (p.pose === 'walk') {
         const sprint = input.run && !p.duck && !input.fire,
           pace = (p.duck ? 2.4 : sprint ? 7 : input.walk ? 2 : 4.35) / Math.max(1, Math.hypot(a, b));
         this.gait.steer(p, dt, (s * b + c * a) * pace, (s * a - c * b) * pace, sprint);
-        const blocked = move(blocks, p, p.vx * dt, p.vz * dt);
+        const blocked = move(blocks, p, p.vx * dt, p.vz * dt, 0.39, this.map);
         if (blocked & 1) p.vx = 0;
         if (blocked & 2) p.vz = 0;
         const travel = Math.hypot(p.x - x, p.z - z);
@@ -913,34 +1095,63 @@
       } else if (p.pose === 'prone') {
         if ((t > 1.8 && !input.fire) || (t > 0.16 && Math.hypot(a, b) > 0.1)) this.pose('rise');
       } else if (p.pose === 'rise') {
-        if (t > 0.39) {
+        if (t >= motion.rise) {
           this.pose('walk');
           p.vx = p.vz = 0;
         }
       } else {
-        const flags = move(blocks, p, p.vx * dt, p.vz * dt);
+        if (p.pose === 'jump') {
+          const steer = (6 * dt) / Math.max(1, Math.hypot(a, b));
+          p.vx += (s * b + c * a) * steer;
+          p.vz += (s * a - c * b) * steer;
+          const cap = Math.max(1, Math.hypot(p.vx, p.vz) / 7);
+          p.vx /= cap;
+          p.vz /= cap;
+        }
+        const flags = move(blocks, p, p.vx * dt, p.vz * dt, 0.39, this.map);
         if (flags && Math.hypot(p.vx, p.vz) > 2) this.noise(7);
         if (flags & 1) p.vx = 0;
         if (flags & 2) p.vz = 0;
-        if (p.pose === 'fly') {
-          lift = Math.max(0, 3.45 * t - 4.905 * t * t);
-          if (t >= 0.704) {
-            this.pose('slide');
-            this.emit('sound', 'wood');
-            this.noise(11);
+        if (p.pose === 'fly' || p.pose === 'jump') {
+          const fly = p.pose === 'fly';
+          if (fly && flags) {
+            p.brace = 0.19;
+            if (Math.hypot(p.vx, p.vz) < 2.1) p.vy = Math.min(-3, p.vy);
+          }
+          const floor = support(this.map, p);
+          const top = ceiling(this.map, p.x, p.z) - hitbox(p).h - 0.005;
+          p.y += dt * (p.vy - 4.905 * dt);
+          p.vy -= 9.81 * dt;
+          if (p.y > top) {
+            p.y = top;
+            p.vy = Math.min(0, p.vy);
+          }
+          if (p.y <= floor && p.vy <= 0) {
+            p.y = floor;
+            this.land(fly);
           }
         } else if (p.pose === 'slide') {
           p.vx *= Math.exp(-dt * 8);
           p.vz *= Math.exp(-dt * 8);
           if (t > 0.3) this.pose('prone');
-        } else if (t >= 0.51) {
+        } else if (t >= motion.roll) {
           // A full roll already finishes upright. Entering the prone rise here
           // would snap the model to the floor and lock movement a second time.
           this.pose('walk');
           p.vx = p.vz = 0;
         }
       }
-      p.y = height(p.z) + lift;
+      if (p.pose !== 'jump' && p.pose !== 'fly') {
+        const floor = support(this.map, p);
+        if (p.y > floor + 0.045) {
+          p.vy -= dt * 9.81;
+          p.y = Math.max(floor, p.y + p.vy * dt);
+          if (p.pose === 'walk') this.pose('jump');
+        } else {
+          p.y = floor;
+          p.vy = 0;
+        }
+      }
       for (const k of ['swap', 'cool', 'hurt', 'kick', 'swing', 'safe']) p[k] = Math.max(0, p[k] - dt);
       if (p.reload) {
         p.reload = Math.max(0, p.reload - dt);
@@ -1037,12 +1248,20 @@
       this.noise(35);
       this.emit('bang', w.id);
       const side = (p.hand = w.dual && a[0] % 2 ? -1 : 1);
-      const from = {
+      const from = (!w.thrown && this.muzzle?.(side)) || {
         x: p.x + 0.22 * side * Math.cos(p.yaw),
         y: p.y + hitbox(p).h * 0.76,
         z: p.z + 0.22 * side * Math.sin(p.yaw),
       };
-      const eye = this.inspect || this.orbiting ? from : this.eye || from,
+      // Trace the shoulder as well. A close wall must not fall between body and muzzle.
+      const shoulder = { x: p.x, y: p.y + hitbox(p).h * 0.76, z: p.z };
+      const reach = trace(this.map.blocks, shoulder, delta(shoulder, from), 0.015);
+      if (reach.target) {
+        // Back up along the gun to the near side of the obstruction.
+        const t = Math.max(0, reach.t - 0.015);
+        for (const k of ['x', 'y', 'z']) from[k] = shoulder[k] + (from[k] - shoulder[k]) * t;
+      }
+      const eye = this.inspect || this.orbiting ? from : this.aimEye?.() || this.eye || from,
         f = vector(p.yaw, p.pitch),
         ray = { x: f.x * 90, y: f.y * 90, z: f.z * 90 };
       let u = trace(this.map.blocks, eye, ray).t;
@@ -1078,19 +1297,28 @@
     }
     burst(point, kind, n) {
       for (let i = 0; i < n; i++) {
-        if (this.effects.length >= 128) this.effects.shift();
-        const life = kind === 'flash' ? 0.072 : kind === 'smoke' ? 1.38 : 0.3 + Math.random() * 0.72;
-        this.effects.push({
-          x: point.x,
-          y: point.y,
-          z: point.z,
-          kind,
-          life,
-          max: life,
-          vx: (Math.random() - 0.5) * 6,
-          vy: Math.random() * 4,
-          vz: (Math.random() - 0.5) * 6,
-        });
+        const part = this.effects.length >= 128 ? this.effects.shift() : this.spares.pop() || {};
+        const life =
+          kind === 'spark'
+            ? 0.13 + Math.random() * 0.14
+            : kind === 'flash'
+              ? 0.072
+              : kind === 'smoke'
+                ? 1.38
+                : 0.3 + Math.random() * 0.72;
+        this.effects.push(
+          Object.assign(part, {
+            x: point.x,
+            y: point.y,
+            z: point.z,
+            kind,
+            life,
+            max: life,
+            vx: (Math.random() - 0.5) * 6,
+            vy: Math.random() * 4,
+            vz: (Math.random() - 0.5) * 6,
+          }),
+        );
       }
     }
     damage(e, amount, point) {
@@ -1147,6 +1375,7 @@
       }
       if (['chair', 'table'].includes(b.kind) && !b.tip) {
         b.tip = 0.001;
+        this.pathsChanged();
         this.drop(b);
       }
       this.burst(point, glass ? 'glass' : b.kind === 'wall' ? 'dust' : 'spark', glass ? 16 : 6);
@@ -1155,7 +1384,7 @@
         b.hp--;
         if (!b.hp) {
           b.gone = true;
-          this.nav = null;
+          this.pathsChanged();
           this.drop(b);
           this.noise(25, b);
           this.burst(point, b.kind === 'ext' ? 'smoke' : glass ? 'glass' : 'debris', 18);
@@ -1183,7 +1412,7 @@
                 c.x += dx;
                 c.z += dz;
               }
-            this.nav = null;
+            this.pathsChanged();
           }
         }
       } else if (!b.gone) {
@@ -1192,7 +1421,12 @@
       }
     }
     drop(b) {
-      for (const c of this.map.blocks) if (!c.gone && c.parent === b.id && c.fall === undefined) c.fall = 0;
+      for (const c of this.map.blocks)
+        if (!c.gone && c.parent === b.id && c.fall === undefined) {
+          c.fall = b.tip ? -0.72 : 0;
+          c.driftX = b.tip ? 1.65 * Math.sign(c.x - b.x || 1) : 0;
+          c.driftZ = b.tip ? -2.7 : 0;
+        }
     }
     explode(point, amount) {
       this.burst(point, 'spark', 30);
@@ -1201,8 +1435,7 @@
       for (const e of this.active)
         if (dist(point, e) < 4.6) {
           const d = delta(point, { x: e.x, y: e.y + 1, z: e.z });
-          if (!trace(this.map.blocks, point, d).target)
-            this.damage(e, amount * (1 - dist(e, point) / 6), e);
+          if (!trace(this.map.blocks, point, d).target) this.damage(e, amount * (1 - dist(e, point) / 6), e);
         }
     }
     bullets(dt) {
@@ -1224,6 +1457,20 @@
           if (u < t) {
             t = u;
             victim = e;
+          }
+        }
+        q.trail = (q.trail || 0) + Math.hypot(d.x, d.y, d.z) * t;
+        if (q.enemy && !q.whizz && !victim) {
+          const dx = p.x - q.x,
+            dz = p.z - q.z;
+          const u = (dx * d.x + dz * d.z) / (d.x * d.x + d.z * d.z || 1);
+          if (u >= 0 && u <= t) {
+            const x = d.x * u - dx,
+              z = d.z * u - dz;
+            if (Math.hypot(x, z, q.y + d.y * u - p.y - hitbox(p).h * 0.72) < 1.65) {
+              q.whizz = true;
+              this.emit('whizz', Math.sign(x * Math.cos(p.yaw) + z * Math.sin(p.yaw)));
+            }
           }
         }
         q.x += d.x * t;
@@ -1263,9 +1510,12 @@
           b.z =
             b.trainZ -
             (docked ? 0 : 24 * Math.pow(1 - clamp((this.sim - (f.trainAt ?? this.sim)) / 2.6, 0, 1), 2));
-          b.gone =
+          const open =
             !docked ||
-            (b.kind === 'gate' && (b === m.carriage.gap ? !!f.gapOpen : !!f.chased || this.linked));
+            (b.kind === 'gate' &&
+              (b === m.carriage.gap ? !!f.gapOpen : !!f.chased || (b === m.carriage.early && this.linked)));
+          if (open !== b.gone) this.pathsChanged();
+          b.gone = open;
         }
       }
       if (m.event === 'belt' && this.phase === 2 && !this.has(4))
@@ -1290,19 +1540,38 @@
       if (m.carriage && this.phase && !this.arriving) {
         if (!m.doors[0].unlocked) {
           this.openDoor(0);
-          this.emit('hint', 'Durch den Zug · dem Kurier nach!');
+          this.emit(
+            'hint',
+            this.linked ? 'Erster Ausstieg rechts · Perron Nord' : 'Durch den Zug · dem Kurier nach!',
+          );
           this.emit('sound', 'bell');
         }
         if (!f.gapOpen && p.z < -17.3 && Math.abs(p.x) < 2.66) {
           f.gapOpen = true;
-          this.nav = null;
+          this.pathsChanged();
           this.emit('sound', 'slide');
         }
-        if (!f.chased && p.z < -24 && Math.abs(p.x) < 2.66) {
+        const platform = this.linked && p.z < -20.4 && p.x > 3.12;
+        if (!f.chased && (platform || (p.z < -24 && Math.abs(p.x) < 2.66))) {
+          f.platform = platform;
           f.chased = true;
-          this.nav = null;
+          this.pathsChanged();
           this.emit('sound', 'slide');
-          this.emit('hint', 'Rechts aussteigen · Notbremse ziehen');
+          this.emit(
+            'hint',
+            platform ? 'Perron Nord · Notbremse voraus' : 'Rechts aussteigen · Notbremse ziehen',
+          );
+        }
+      }
+      if (m.event === 'dream' && f.freezeAt !== undefined && sim - f.freezeAt >= 0.64) {
+        delete f.freezeAt;
+        this.warp = 2.65;
+      }
+      if (m.event === 'beat' && this.phase === 1) {
+        const beat = Math.floor((sim + 0.25) / 1.6);
+        if (beat !== f.beat) {
+          f.beat = beat;
+          this.emit('sound', 'bass');
         }
       }
       if (m.event === 'van' && !f.observed) {
@@ -1335,16 +1604,14 @@
           [p, ...this.active].some((o) => Math.abs(o.z - m.shutter.z) < 0.93 && Math.abs(o.x) < 3.24);
         if (m.shutter.gone !== clear) {
           m.shutter.gone = clear;
-          this.nav = null;
+          this.pathsChanged();
           this.emit('sound', 'roller');
         }
       }
       if (m.getaway && f.departure !== undefined && m.getaway.x < 10.1) {
         const x = Math.min(10.1, m.getaway.x + dt * 8);
         if (
-          ![p, ...this.enemies].some(
-            (o) => o.hp > 0 && inside(m.getaway, o.x - (x - m.getaway.x), o.z, 0.52),
-          )
+          ![p, ...this.enemies].some((o) => o.hp > 0 && inside(m.getaway, o.x - (x - m.getaway.x), o.z, 0.52))
         )
           m.getaway.x = x;
       }
@@ -1370,11 +1637,16 @@
       }
       for (const b of m.blocks) {
         if (b.gone) continue;
-        if (b.tip) {
+        if (b.tip && b.tip < 1) {
+          const before = b.tip;
           b.tip = Math.min(1, b.tip + dt * 2.6);
-          b.h = Pain.sizes[b.kind][1] + (b.d - Pain.sizes[b.kind][1]) * ease(b.tip);
+          if (b.kind === 'table') tipTable(b);
+          else b.h = Pain.sizes[b.kind][1] + (b.d - Pain.sizes[b.kind][1]) * ease(b.tip);
+          if (b.tip === 1 || Math.floor(before * 4) !== Math.floor(b.tip * 4)) this.pathsChanged();
         }
         if (b.fall !== undefined && b.y > m.height(b.z)) {
+          b.x += (b.driftX || 0) * dt;
+          b.z += (b.driftZ || 0) * dt;
           b.fall += dt * 9.81;
           b.y = Math.max(m.height(b.z), b.y - b.fall * dt);
           if (b.y === m.height(b.z)) this.emit('sound', 'clink');
@@ -1430,14 +1702,19 @@
           continue;
         }
         if (e.ambush && !e.hot) {
-          if (p.z > -32 && !e.search) continue;
+          if (p.z > -31.4 && !e.search) continue;
+          e.wait = Math.max(1.35, e.wait);
+          this.progress.headlight = this.sim;
           e.hot = true;
           this.emit('sound', 'engine');
         }
+        const diner = m.tableFour && this.index === 2 && !e.zone;
+        if (diner && !e.hot && p.z > -10.2 && !e.hurt) continue;
         if (!block && d < 29) e.hot = true;
+        if (diner && p.z < -11.4) e.hot = true;
         if (m.roomDoor && !m.roomDoor.gone && dist(e, m.roomDoor) < 1.74 && (e.hot || e.search)) {
           m.roomDoor.gone = true;
-          this.nav = null;
+          this.pathsChanged();
           this.emit('sound', 'door');
         }
         if (!e.hot && e.search) {
@@ -1506,19 +1783,38 @@
             e.heal = 5;
           }
         }
+        // A reserved position must still be shielded from Martin's current angle.
+        const protects = (v) => {
+          const cover = m.blocks[v.id];
+          return (
+            cover &&
+            !cover.gone &&
+            trace(m.blocks, to, delta(to, { x: v.x, y: m.height(v.z) + 0.96, z: v.z })).target === cover
+          );
+        };
+        if (e.cover && !protects(e.cover)) e.cover = null;
         if (e.think < 0) {
           e.think = 0.85 + Math.random() * 1.15;
           e.side *= -1;
           e.cover = null;
-          if ((low || r === 'M' || r === 'S' || Math.random() < 0.28) && !block && d < 16) {
+          if (!diner && (low || r === 'M' || r === 'S' || Math.random() < 0.28) && !block && d < 16) {
             let best = 9;
             for (const b of m.blocks) {
               if (b.gone || b.h < 1 || b.h > 4 || b.parent !== undefined) continue;
               const v = {
-                x: b.x + Math.sign(b.x - p.x) * (b.w * 0.5 + 0.68),
+                id: b.id,
+                x: b.x + Math.sign(b.x - p.x) * Math.min(0.32, b.w * 0.25),
                 z: b.z + Math.sign(b.z - p.z) * (b.d * 0.5 + 0.68),
               };
-              if (dist(v, e) < best && walk(m.blocks, v.x, v.z) && dist(v, p) > d * 0.75) {
+              if (
+                dist(v, e) < best &&
+                walk(m.blocks, v.x, v.z) &&
+                dist(v, p) > d * 0.75 &&
+                !all.some((a) => a.cover?.id === b.id) &&
+                protects(v)
+              ) {
+                const field = this.route(v);
+                if (field.next[field.cell(e.x, e.z)] < 0) continue;
                 best = dist(v, e);
                 e.cover = v;
               }
@@ -1534,13 +1830,31 @@
         }
         let mx = 0,
           mz = 0;
-        if (e.cover || block) {
+        // One guard holds the aisle. The runner cuts right and can use the
+        // broken pane, or go around the partition if Martin gets there first.
+        const flank = diner && e.id === 1 && !e.flanked && p.z > -21;
+        if (flank) {
+          const goal = !e.wide ? { x: 7, z: -18 } : m.flankPane.gone ? { x: 7, z: -22 } : { x: 4, z: -22 };
+          const next = this.route(goal).toward(e);
+          mx = next.x - e.x;
+          mz = next.z - e.z;
+          if (dist(e, goal) < 0.65) {
+            if (e.wide) e.flanked = true;
+            else e.wide = true;
+          }
+        } else if (diner && e.id === 0 && !block && d > 4 && !low) {
+          mx = mz = 0;
+        } else if (e.cover || block) {
           const key = Math.round(p.x) + '/' + Math.round(p.z);
           if (!this.nav || key !== this.navKey) {
             this.nav = navigation(m, p);
             this.navKey = key;
           }
-          const goal = e.cover || this.nav.toward(e);
+          const goal = e.cover
+            ? dist(e, e.cover) < 1.1
+              ? e.cover
+              : this.route(e.cover).toward(e)
+            : this.nav.toward(e);
           mx = goal.x - e.x;
           mz = goal.z - e.z;
         } else {
@@ -1561,13 +1875,27 @@
         e.y = m.height(e.z);
         e.stride += dist(old, e) * 2.4;
         e.moving = clamp(dist(old, e) / (dt * 1.4), 0, 1);
-        if (!block && p.safe <= 0 && e.wait <= 0 && e.hurt < 0.12 && d < 33) {
-          const precision =
-            (r === 'S' ? 0.02 : r === 'E' ? 0.05 : 0.105) * [1.35, 1, 0.85, 0.68][this.difficulty];
+        const ready = !block && d < 33 && e.hurt < 0.12 && e.wait <= 0.41;
+        if (ready && !e.aiming) this.emit('sound', 'cock');
+        e.aiming = ready ? (e.aiming || 0) + dt : 0;
+        if (e.aiming >= 0.31 && p.safe <= 0 && e.wait <= 0 && this.sim >= (this.progress.nextVolley || 0)) {
+          this.progress.nextVolley = this.sim + 0.24;
+          e.aiming = 0;
+          const bottle = m.decoy;
+          // The exposed bottle catches the opening warning shot only if it
+          // is still there, next to the player and actually visible.
+          const warning = diner && !e.id && !e.warned && !bottle.gone && dist(p, bottle) < 3.7;
+          e.warned = true;
+          if (warning) {
+            const aimAt = delta(from, { ...bottle, y: bottle.y + 0.27 });
+            if (trace(m.blocks, from, aimAt).target === bottle) Object.assign(ray, aimAt);
+          }
+          const precision = warning
+            ? 0
+            : (r === 'S' ? 0.02 : r === 'E' ? 0.05 : 0.105) * [1.35, 1, 0.85, 0.68][this.difficulty];
           const speed = r === 'S' ? 54 : 28,
             aim = (v) =>
-              speed *
-              (v / Math.max(1, Math.hypot(ray.x, ray.y, ray.z)) + (Math.random() - 0.5) * precision);
+              speed * (v / Math.max(1, Math.hypot(ray.x, ray.y, ray.z)) + (Math.random() - 0.5) * precision);
           this.shots.push({
             ...from,
             vx: aim(ray.x),
@@ -1578,7 +1906,16 @@
             enemy: true,
             damage: e.dmg * [0.42, 0.8, 1.14, 1.6][this.difficulty],
           });
-          e.wait = e.rate * (0.92 + Math.random() * 0.22) * [1.25, 1, 0.86, 0.74][this.difficulty];
+          const lit =
+            m.event === 'beat' &&
+            p.z < -12.77 &&
+            p.z > -22.5 &&
+            Math.abs(p.x - (Math.floor(this.sim / 1.6) % 2 ? 2.5 : -2.5)) < 2.4;
+          e.wait =
+            (lit ? 0.76 : 1) *
+            e.rate *
+            (0.92 + Math.random() * 0.22) *
+            [1.25, 1, 0.86, 0.74][this.difficulty];
           e.kick = 0.13;
           this.emit('bang', 0, d);
           this.burst(from, 'flash', 1);
@@ -1588,8 +1925,9 @@
     // MP_CLOCKS. Fixed wall-clock ticks preserve short clicks, shot cadence,
     // contact times and AI decisions across fractional display refresh rates.
     step(real, input = {}) {
-      if (input.tap || (input.fire && !this.heldFire)) this.shotBuffer = 0.115;
+      if (this.p.pose !== 'roll' && (input.tap || (input.fire && !this.heldFire))) this.shotBuffer = 0.115;
       this.heldFire = !!input.fire;
+      if (!input.slow) this.slowLock = false;
       this.remainder += clamp(real, 0, 0.25);
       const h = 1 / 120;
       while (this.remainder + 1e-10 >= h && this.p.hp > 0 && !this.complete) {
@@ -1601,18 +1939,31 @@
           (!this.cameraEnabled || input.tap || input.side || input.forward || (this.footage.left -= h) <= 0)
         )
           this.footage = null;
-        const slow = !!(input.slow && p.energy > 0);
-        const special = this.warp > 0 || this.footage;
-        this.scale = special ? 0.14 : fly ? 0.235 : slow ? 0.3 : 1;
-        const sim = h * this.scale,
-          control = h * (special ? 0.58 : fly ? 0.62 : slow ? 0.72 : 1);
+        if (p.energy <= 0 || this.ending) {
+          this.timeSwitch = false;
+          this.slowLock = !!input.slow;
+        }
+        this.manual = p.energy > 0 && !this.ending && (this.timeSwitch || (!!input.slow && !this.slowLock));
+        this.clock =
+          this.warp > 0 || this.footage ? 'special' : fly ? 'dive' : this.manual ? 'manual' : 'normal';
+        const [world, player, drain] = clocks[this.clock];
+        this.scale = world;
+        const sim = h * world,
+          control = h * player;
         this.warp = Math.max(0, this.warp - h);
         this.elapsed += h;
         this.stats.time += h;
         this.sim += sim;
         this.animateDoors(sim);
         p.flash = Math.max(0, p.flash - sim);
-        if (!special && !fly && slow) p.energy = Math.max(0, p.energy - h * 22);
+        if (drain) {
+          this.stats.manualSeconds += h;
+          p.energy = Math.max(0, p.energy - h * drain);
+          if (!p.energy) {
+            this.timeSwitch = this.manual = false;
+            this.slowLock = !!input.slow;
+          }
+        }
         if (this.ending) {
           this.ending += h;
           if (this.ending > 3.5) {
@@ -1636,6 +1987,7 @@
           const f = this.effects[i];
           f.life -= sim;
           if (f.life <= 0) {
+            this.spares.push(f);
             this.effects.splice(i, 1);
             continue;
           }
@@ -1654,6 +2006,7 @@
       }
       if (this.p.hp <= 0 && !this.complete) {
         this.complete = true;
+        this.clearInput();
         this.emit('dead');
       }
     }
@@ -1672,6 +2025,12 @@
     dist,
     hitbox,
     diveBlend,
+    motion,
+    rollBlend,
+    support,
+    ceiling,
+    clearBody,
+    tablePose,
     ease,
   });
 })();

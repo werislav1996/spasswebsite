@@ -416,7 +416,7 @@
       a.map.pads.some((tile) => tile.kind === 'climb' && MT.inside(a.p, tile, 0.9) && a.p.y < tile.y)
     const prompt =
       q?.type === 'switch' && !a.record.can2
-        ? q.label + ' · ' + MT.journeys[a.id].lights[1]
+        ? a.id === 7 ? MT.shiftPrompt(a, q) : q.label + ' · ' + MT.journeys[a.id].lights[1]
         : a.driving
           ? 'E · Absteigen'
           : a.ride
@@ -523,7 +523,7 @@
           q.type === 'portal'
             ? q.n
             : q.type === 'switch'
-              ? q.n + 1
+              ? a.id === 7 ? (MT.lightOn(a, q.n) ? '✓' : ['T', 'M', 'P'][q.n]) : q.n + 1
               : q.type === 'secret'
                 ? '?'
                 : q.type === 'mini'
@@ -568,6 +568,7 @@
       j.lights[0] +
       ' · ' +
       j.lights[1] +
+      (id === 7 ? '<br>' + MT.shiftNote(r) : '') +
       '</p><p>' +
       check('can10') +
       j.job +
@@ -661,7 +662,8 @@
       l =
         '<h3>' +
         w.title +
-        '</h3><canvas id="chart" width="420" height="420"></canvas><small>● Du · ★ Spiel · ! Boss · ? Geheimnis · A Auftrag</small>'
+        '</h3><canvas id="chart" width="420" height="420"></canvas><small>● Du · ★ Spiel · ! Boss · ? Geheimnis · A Auftrag' +
+        (id === 7 && !a.map.room ? '<br>T Scanner · M Hebel · P Pausenglocke · ✓ erledigt' : '') + '</small>'
       right = id
         ? '<h3>' +
           w.entry +

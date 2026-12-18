@@ -162,8 +162,9 @@
       for (let x = 0; x < 1310; x += 80) {
         path(c, [x, 627, x - 18, 661, x + 63, 661, x + 80, 627], null, '#121915', 2);
         bolt(c, x + 9, 633, 2);
-        if (m.id === 6) hazard(c, x + ((t * 40) % 80), 627, 65, 9);
+        if (m.id === 6 && !g.belt) hazard(c, x + ((t * 40) % 80), 627, 65, 9);
       }
+      if (g.belt) this.conveyor(c, g);
       if (m.id === 1 || m.id === 7) this.convoy(c, g);
       for (const b of g.boxes) this.cover(c, b, m);
       if (g.marked) this.ally(c, g);
@@ -213,6 +214,13 @@
           rect(c, e.x - w / 2, e.y - 51 * e.def.size, w, 5, black);
           rect(c, e.x - w / 2, e.y - 51 * e.def.size, (w * e.hp) / e.max, 4, gold);
         }
+        if (e.leader) {
+          const x = clamp(e.x, 94, 1186), y = e.y + 55;
+          oval(c, e.x, e.y, 70, 41, null, '#56fff0', 3);
+          path(c, [e.x, e.y + 40, x, y - 6], null, '#56fff0', 3);
+          rect(c, x - 88, y - 10, 176, 32, '#072327ed', '#56fff0', 2);
+          label(c, 'VORFLIEGER', x, y + 6, 25, '#88fff6', 'center', 'Stencil');
+        }
         if (e.def.id === g.targetType()) {
           const y = e.y - 62 * e.def.size + sin(t * 6) * 4;
           path(c, [e.x - 10, y - 10, e.x + 10, y - 10, e.x, y], gold, black);
@@ -246,6 +254,26 @@
       }
       if (p.shock) rect(c, 0, 0, 1280, 720, '#f83c2524');
       this.reticle(c, g, input);
+    }
+    conveyor(c, g) {
+      const { direction, pending, offset } = g.belt;
+      const light = pending ? '#ff6a39' : direction < 0 ? '#56fff0' : gold;
+      rect(c, -12, FLOOR + 6, 1304, 28, '#121c1f', black);
+      for (let x = offset - 80; x < 1360; x += 80) {
+        const y = FLOOR + 20;
+        rect(c, x, y - 11, 74, 22, '#344447');
+        for (const u of [25, 45])
+          path(c, [x + u - direction * 5, y - 8, x + u + direction * 5, y, x + u - direction * 5, y + 8], null, light, 5);
+        bolt(c, x + 7, y);
+      }
+      if (pending > 0 || g.hazard) {
+        const next = pending > 0 ? -1 : direction;
+        for (let x = 40; x < 1280; x += 80) {
+          const y = FLOOR - 13, tip = x + 10 * next;
+          path(c, [x - 11 * next, y - 9, tip, y, x - 11 * next, y + 9], null, black, 9);
+          path(c, [x - 11 * next, y - 9, tip, y, x - 11 * next, y + 9], null, sin(g.world * 10) > 0 ? '#fffced' : light, 5);
+        }
+      }
     }
     convoy(c, g) {
       const train = g.map.id === 1,

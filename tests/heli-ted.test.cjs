@@ -574,3 +574,137 @@ test('medals distinguish completion, bonus and accuracy and keep scores independ
   g.finish(false);
   assert.equal(g.report().medal, 0);
 });
+
+// Campaign inputs only. Ignore the optional relay and avoid shooting through it on the right route.
+
+function flyFactory(g, reverse) {
+  let warning = false, changed = false, firstAt = null;
+  for (let k = 0; k < 120*120 && !g.over; k++) {
+    const lead = g.enemies.find((e) => e.leader);
+    const a = (reverse && lead) || g.enemies.find((o) => o.def.id === g.targetType());
+    const input = pilot(g, k);
+    input.fire = !!a;
+    input.grenade = false;
+    if (a) {
+      const distance = Math.hypot(a.x - g.player.x, a.y - g.player.y);
+      const aim = distance / g.gun.speed;
+      input.x = a.x + a.vx * aim;
+      input.y = a.y + a.vy * aim;
+      if (lead && !reverse) {
+        const theta = Math.atan2(input.y - g.player.y, input.x - g.player.x);
+        const delta = theta - Math.atan2(lead.y - g.player.y, lead.x - g.player.x);
+        if (Math.abs(Math.sin(delta)) < 0.27) input.fire = false;
+      }
+    }
+    g.step(dt, input);
+    if (g.belt.pending > 0) {
+      warning = true;
+      firstAt ??= g.world;
+    }
+    if (g.belt.direction === -1) changed = true;
+  }
+  return { warning, changed, firstAt };
+}
+test('Factory: both choices win with controls only, including checkpoints before, during and after reversal', () => {
+  const stages = new Set();
+  for (const seed of [17, 18, 43, 108, 761]) {
+    for (const [weapon, reverse] of [[13, false], [13, true], [0, true]]) {
+      const g = create({ level: 6, unlocked: 6, rand: seeded(seed), weapon });
+      const path = flyFactory(g, reverse);
+      assert.ok(g.win && g.progress === 4);
+      assert.equal(path.warning, reverse);
+      assert.equal(path.changed, reverse);
+      assert.equal(g.enemies.some((e) => e.leader), !reverse);
+      const cp = JSON.parse(JSON.stringify(g.checkpoint));
+      assert.equal(cp.progress, 2);
+      stages.add(cp.belt.pending ? 'warning' : cp.belt.direction);
+      const h = create({ level: 6, unlocked: 6, rand: seeded(seed), checkpoint: cp });
+      near(h.belt.offset, cp.belt.offset);
+      near(h.belt.pending, cp.belt.pending);
+      near(h.belt.direction, cp.belt.direction);
+      assert.equal(h.enemies.some((e) => e.leader), !reverse);
+      flyFactory(h, reverse);
+      assert.ok(h.win && h.progress === 4);
+      assert.equal(h.belt.direction, reverse ? -1 : 1);
+    }
+  }
+  assert.deepEqual([...stages].sort(), [-1, 1, 'warning']);
+});
+test('Only the marked pilot warns once, the countdown follows world time, drops and Ted ride together', () => {
+  const calls = [];
+  const g = create({ level: 6, emit: (k) => calls.push(k) });
+  const leader = g.enemies.find((e) => e.leader);
+  assert.notEqual(leader.def.id, g.targetType());
+  g.damage(g.spawn(leader.def.id, 140, 161), 500, { kind: 'laser' });
+  assert.equal(g.belt.pending, 0);
+  g.damage(leader, 500, { kind: 'laser' });
+  g.damage(leader, 500, { kind: 'laser' });
+  assert.equal(g.progress, 0);
+  assert.equal(calls.filter((k) => k === 'warning').length, 1);
+  g.alert('Andere Meldung');
+  assert.match(g.beltAlert, /nach links/);
+  g.enemies = [];
+  g.spawnWait = 50;
+  g.drops = [{ x: 250, y: FLOOR - 17, kind: 'shield', ground: true, life: 10 }];
+  const start = g.player.x;
+  advance(g, 1, { slow: true });
+  near(g.belt.pending, g.map.conveyor.warning - .28);
+  near(g.player.x - start, g.map.conveyor.speed * .28);
+  near(g.drops[0].x - 250, g.player.x - start);
+  advance(g, 1.5);
+  assert.ok(g.belt.pending > 0 && g.belt.direction === 1);
+  advance(g, .04);
+  assert.match(g.beltAlert, /läuft links/);
+  assert.equal(g.belt.direction, -1);
+  const x = g.player.x, box = g.drops[0].x;
+  advance(g, .25);
+  near(g.player.x - x, -g.map.conveyor.speed / 4);
+  near(g.drops[0].x - box, g.player.x - x);
+  const deck = g.decks[0];
+  Object.assign(g.player, { deck, x: deck.x + 25, y: deck.y, vy: 0, ground: true });
+  advance(g, .25);
+  near(g.player.x, deck.x + 25);
+  assert.equal(g.belt.direction, -1);
+});
+test('Factory preserves boost, mirrored cans, live relay damage, old saves and a slot for the next carrier', () => {
+  const g = create({ level: 6 });
+  const leader = g.enemies.find((e) => e.leader);
+  g.damage(leader, 41, { kind: 'rifle' });
+  g.eventWait = 0;
+  g.step(dt);
+  g.saveCheckpoint();
+  const before = JSON.parse(JSON.stringify(g.checkpoint));
+  const loaded = create({ level: 6, checkpoint: before });
+  near(loaded.hazard.wait, g.hazard.wait);
+  near(loaded.enemies.find((e) => e.leader).hp, leader.hp);
+  advance(loaded, 1.2);
+  assert.ok(loaded.eventLeft > 0);
+  const rightCans = loaded.bullets.filter((q) => q.hazard);
+  assert.ok(rightCans.length === 2 && rightCans.every((q) => q.vx > 0));
+  loaded.damage(loaded.enemies.find((e) => e.leader), 500, { kind: 'laser' });
+  advance(loaded, 2);
+  assert.equal(loaded.belt.direction, -1);
+  loaded.saveCheckpoint();
+  const again = create({ level: 6, checkpoint: JSON.parse(JSON.stringify(loaded.checkpoint)) });
+  near(again.eventLeft, loaded.eventLeft);
+  again.step(dt);
+  near(again.belt.dx, -again.map.conveyor.surge * dt);
+  again.environment();
+  const cans = again.bullets.filter((q) => q.hazard);
+  assert.ok(cans.length === 2 && cans.every((q) => q.vx < 0));
+  assert.equal(before.belt.direction, 1);
+  delete before.belt;
+  const legacy = create({ level: 6, checkpoint: before });
+  assert.equal(legacy.belt.direction, 1);
+  assert.equal(legacy.enemies.filter((e) => e.leader).length, 1);
+  legacy.enemies = legacy.enemies.filter((e) => e.leader);
+  for (let j = 0; j < 7; j++) legacy.spawn(16, 250, 330);
+  legacy.formation('line', [16]);
+  advance(legacy, .65);
+  assert.ok(legacy.enemies.some((e) => e.def.id === legacy.targetType()));
+  for (const options of [{ level: 1 }, { level: 6, mode: 'survival' }, { level: 6, mode: 'training' }]) {
+    const h = create(options);
+    assert.ok(!h.belt && !h.enemies.some((e) => e.leader));
+  }
+  assert.notDeepEqual(maps[1].orders.map(([key]) => key), maps[6].orders.map(([key]) => key));
+});

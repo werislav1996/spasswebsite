@@ -424,6 +424,9 @@ body[data-mode=finishing] .topbar{top:auto;bottom:calc(10px + var(--safe-bottom)
 #queue-progress{width:100%;height:10px;grid-column:1/-1;border-radius:8px;background:#284942;border:2px solid #332716;box-shadow:0 1px #fff1bf;--meter-color:#ffc957}
 #objective,.toast,#order-tip{color:#fff4cd;background:#243b32f5;border:1px solid #fcdf99;box-shadow:0 2px 4px #19191748;border-radius:18px 12px 19px 14px;padding:7px 13px;text-align:center;font:bold 14px/1.3 "Trebuchet MS",Arial,sans-serif}
 #objective{max-width:100%;overflow-wrap:anywhere}
+#objective:has(#escort-go:not([hidden])){padding:0;border:0}
+#escort-go{display:block;min-height:44px;min-width:44px;max-width:100%;background:#ffdc84;color:#382714;border:2px solid #6e4621;border-radius:inherit;box-shadow:inset 0 -3px #c68c43;font:inherit;padding:3px 7px;white-space:pre-line}
+#escort-go:active{background:#ffbf52}
 .command-deck{position:relative;justify-self:end;width:397px;margin:-5px -4px 0 0}
 .orders{border-radius:28px 20px 30px 37px/19px 23px 32px 23px;padding-top:11px}
 .order-head{display:flex;align-items:center;justify-content:space-between;margin:0 3px 5px;min-height:26px;gap:5px}
@@ -582,6 +585,7 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
   .dispatch{justify-self:stretch}.training-line{gap:3px}.order-head{margin-inline:5px}
   #queue-list{max-width:100%}#objective{position:absolute;top:83px;left:6px;right:6px;width:fit-content;max-width:calc(100% - 12px)}
   .battle-hud:has(#objective:not([hidden])){grid-template-rows:123px auto}
+  .battle-hud:has(#escort-go:not([hidden])){grid-template-rows:133px auto}
   .order-key{font-size:13px}.order-key b{font-size:12px}#order-options{gap:3px}
   body[data-mode=play] .topbar{display:grid;grid-template-columns:auto 1fr auto;gap:4px;bottom:calc(4px + var(--safe-bottom));width:min(356px,calc(100% - 12px - var(--safe-left) - var(--safe-right)))}
   .battle-nav{display:contents}.utility-group{grid-area:1/1}.zoom-buttons{grid-area:1/3}
@@ -670,7 +674,7 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
           </div>
           <button id="btn-express" type="button" hidden></button>
         </div>
-        <div id="objective" hidden></div>
+        <div id="objective" hidden><span id="objective-status"></span><button type="button" id="escort-go" aria-keyshortcuts="F" hidden></button></div>
       </div>
       <div class="command-deck">
         <section class="wood orders" aria-labelledby="order-title">
@@ -959,6 +963,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     {title:'Der Sparritter', era:3, goal:'budget', tactic:'rush', budget:1280, fort:2150, raiders:[0,3,1],
       story:'Martin hat die Kriegskasse in Pommes angelegt. Diana findet noch ein paar Münzen im Sattel.'},
     {title:'Die Werkstatt', era:4, goal:'escort', tactic:'research', seconds:110, ally:2, raiders:[4,3,3],
+      route:[{x:620,action:'Rad flicken'},{x:865,action:'Feder spannen'},{x:1150}],
       story:'Lara erfindet den automatischen Futterspender. Ted möchte ihn sofort einem Dauertest unterziehen.'},
     {title:'Druckerschwärze', era:4, goal:'research', tactic:'rush', target:5, seconds:150, raiders:[1,3],
       story:'Diana druckt den ersten Fahrplan. Ted hat bei allen Abfahrten „nach dem Essen“ eingetragen.'},
@@ -985,7 +990,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       case 'survive': return 'Halte dein Lager ' + m.seconds + ' s.';
       case 'defend': return 'Halte dein Lager ' + m.seconds + ' s über ' + Math.round(m.floor*100) + ' % Leben.';
       case 'research': return 'Erreiche ' + eras[m.target].name + ' in ' + m.seconds + ' s.';
-      case 'escort': return 'Beschütze Lara am Außenposten für ' + m.seconds + ' s.';
+      case 'escort': return m.route ? 'Begleite Lara in ' + m.seconds + ' s zur Werkstatt. Schick Truppen voraus. Sichere beide Stopps und tippe jeweils auf den goldenen Auftrag oder drücke F.' : 'Beschütze Lara am Außenposten für ' + m.seconds + ' s.';
       case 'budget': return 'Zerstöre das Lager mit ' + m.budget + ' Gold. Beide Seiten haben keinen Nachschub.';
       case 'capture': return 'Halte die Mitte ' + m.seconds + ' s ohne Gegner im Kreis.' + (m.deadline ? ' Zeitlimit ' + m.deadline + ' s.' : '');
       case 'boss': return 'Besiege alle fünf Mitglieder der goldenen Garde.';
@@ -1079,7 +1084,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       this.difficulty = ['easy','normal','hard'].includes(options.difficulty) ? options.difficulty : 'normal';
       this.tactic = AT.TED_TACTICS.find(t => t.id === (this.mission?.tactic || options.tactic)) || tacticForSeed(this.seed);
       this.strategy = this.tactic.id;
-      this.held = 0; this.wave = 0; this.nextWave = 0; this.outcome = ''; this.ward = null;
+      this.held = 0; this.wave = 0; this.nextWave = 0; this.outcome = ''; this.ward = null; this.routeIndex = 0;
       this._waveOrders = []; this._nextStrategy = 0;
       this.phase = 'ready'; this.time = 0; this.winner = null;
       this.sides = [makeSide(), makeSide()]; this.units = []; this.shots = [];
@@ -1115,7 +1120,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           u.boss = true; u.hp = u.maxHp = Math.round(u.hp * 1.6); u.damage = Math.round(u.damage*1.12);
         });
         if (m.ally !== undefined) {
-          this.ward = deploy(m.ally,0,430); this.ward.stationary = true;
+          this.ward = deploy(m.ally,0,430); this.ward.stationary = !m.route;
+          if (m.route) this.ward.speed = 12;
           this.ward.hp = this.ward.maxHp = Math.round(this.ward.hp * 4);
         }
         if (m.tower !== undefined) this.buyTurret(0,1,m.tower);
@@ -1427,6 +1433,14 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         u.attackAge += dt; u.attackCooldown = Math.max(0, u.attackCooldown - dt);
         if (u.stationary || u.stunUntil > this.time) { u.anim = u.attackAge < .38 ? 'attack' : 'idle'; continue; }
         const enemy = this._nearest(u), enemyBase = W.baseX[1 - u.side];
+        if (u === this.ward && this.mission.route) {
+          // The cart follows its own lane. It stops for close combat and cannot skip a workshop.
+          const next = this.mission.route[this.routeIndex].x;
+          const moving = u.x < next && (!enemy || Math.abs(enemy.x-u.x) > 75);
+          u.anim = moving ? 'walk' : u.attackAge < .38 ? 'attack' : 'idle';
+          if (moving) moves.push({u,x:Math.min(next,u.x + u.speed*dt*(u.slowUntil > this.time ? .55 : 1))});
+          continue;
+        }
         const targetX = enemy ? enemy.x : enemyBase;
         // Advance inside maximum weapon range so a readable second/third rank can also fire.
         // Stopping every archer at maximum range would leave all following archers idle forever.
@@ -1441,7 +1455,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       for (const m of moves) m.u.x = clamp(m.x, W.baseX[0] + 30, W.baseX[1] - 30);
       // Members of the same role queue neatly. Other roles may pass to reach their own range.
       for (let side = 0; side < 2; side++) for (let kind = 0; kind < C.units.length; kind++) {
-        const line = this.units.filter(u => u.side === side && u.kind === kind && u.hp > 0 && !u.stationary)
+        const line = this.units.filter(u => u.side === side && u.kind === kind && u.hp > 0 && !u.stationary && u !== this.ward)
           .sort((a, b) => side === 0 ? b.x - a.x || a.id - b.id : a.x - b.x || a.id - b.id);
         for (let i = 1; i < line.length; i++) {
           const gap = kind === 0 ? 31 : 35;
@@ -1615,9 +1629,33 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       this._event('end',{winner, side:winner, era:this.sides[winner].era, reason});
     }
 
+    escortInfo() {
+      const stop = this.mission?.route?.[this.routeIndex], w = this.ward;
+      if (!stop?.action || !w || w.hp <= 0 || !this.units.includes(w) || w.x !== stop.x || this.phase !== 'playing') return null;
+      const blocked = this.units.some(u => u.side && u.hp > 0 && Math.abs(u.x-w.x) <= 75);
+      const guarded = this.units.some(u => !u.side && u !== w && u.hp > 0 && u.x >= w.x-100);
+      const reason = blocked ? 'Weg freikämpfen' : !guarded ? 'Trupp vorschicken' : '';
+      return {action:stop.action,reason,available:!reason};
+    }
+
+    dispatchEscort() {
+      if (!this.escortInfo()?.available) return false;
+      const w = this.ward;
+      if (this.routeIndex === 0) w.hp = Math.min(w.maxHp,w.hp + Math.ceil(w.maxHp*.25));
+      else w.speed *= 1.5;
+      this.routeIndex++;
+      return true;
+    }
+
     _objectiveStep() {
       const m = this.mission, p = this.sides[0];
       if (!m || this.phase !== 'playing') return;
+      if (m.route) {
+        if (!this.ward || this.ward.hp <= 0 || !this.units.includes(this.ward)) this._end(1,'Teds Truppen haben Laras Wagen zerlegt.');
+        else if (this.routeIndex === m.route.length-1 && this.ward.x >= m.route[this.routeIndex].x) this._end(0,'Lara erreicht die Werkstatt. Ted meldet schon Hunger an.');
+        else if (this.time >= m.seconds) this._end(1,'Zu spät! Die Werkstatt hat Feierabend.');
+        return;
+      }
       switch (m.goal) {
         case 'research':
           if (p.era >= m.target) this._end(0,'Die Forschung ist abgeschlossen.');
@@ -1658,7 +1696,13 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           ' · nächste in ' + Math.ceil(this.nextWave-this.time) + ' s');
         case 'defend': return 'Lager über ' + Math.round(m.floor*100) + ' % · ' + left + ' s';
         case 'survive': return 'Durchhalten · ' + left + ' s';
-        case 'escort': return 'Lara ' + (this.ward ? Math.ceil(this.ward.hp/this.ward.maxHp*100) : 100) + ' % · ' + left + ' s';
+        case 'escort': {
+          const health = 'Lara ' + (this.ward ? Math.ceil(this.ward.hp/this.ward.maxHp*100) : 100) + ' % · ' + left + ' s';
+          if (!m.route) return health;
+          const info = this.escortInfo(), i = this.routeIndex;
+          if (info?.available) return health + '\n' + (i+1) + ' · ' + info.action + ' [F]';
+          return health + ' · ' + (info?.reason || (i < m.route.length-1 ? '→ Stopp ' + (i+1) : '→ Werkstatt'));
+        }
         case 'budget': return this.sides[0].gold < this.unitInfo(3).cost && !this._count(0) && !this.sides[0].queue.length ?
           'Verkaufe einen Turm für Nachschub.' : 'Restbudget ' + Math.floor(this.sides[0].gold) + ' G · Lager zerstören';
         case 'research': return ERAS[m.target].name + ' erreichen · ' + left + ' s';
@@ -2058,6 +2102,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     }
 
     _front(engine) {
+      if (engine?.mission?.route && engine.ward) return engine.ward.x + this.camera.span * .16;
       const units = engine && Array.isArray(engine.units) ? engine.units : [];
       let player = null, enemy = null;
       for (const u of units) {
@@ -2894,6 +2939,18 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     }
 
     _drawUnits(c, engine) {
+      if (engine.mission?.route) {
+        c.save(); c.font = 'bold 21px Arial'; c.textAlign = 'center';
+        engine.mission.route.forEach(({x,action},i)=>{
+          const passed = i < engine.routeIndex, active = i === engine.routeIndex;
+          const color = passed ? '#8febbe' : active ? '#ffda71' : '#fff1c4';
+          oval(c,x,2,60,18,active ? '#ffe48652' : '#49382122',color,3);
+          line(c,[[x,0],[x,-225]],'#60492f',4);
+          round(c,x-40,-258,80,37,10,color,INK,3);
+          c.fillStyle=INK; c.fillText(passed ? '✓' : action ? String(i+1) : 'Ziel',x,-232);
+        });
+        c.restore();
+      }
       if (engine.mission?.goal === 'capture') {
         const progress = clamp(engine.held/engine.mission.seconds,0,1);
         oval(c,800,1,115,32,'#ffe48642',progress ? '#84f9bd' : '#ffe486',3);
@@ -2914,10 +2971,10 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           }
           c.globalAlpha = 1;
         }
-        const scale = u.boss ? 1.1 : u.stationary ? 1 : .89 + finite(u.lane,0)*.016;
+        const scale = u.boss ? 1.1 : u.stationary || u === engine.ward ? 1 : .89 + finite(u.lane,0)*.016;
         c.scale(scale,scale);
         this._figure(c, u, { time: finite(engine.time, 0) });
-        if (u.boss || u.stationary) {
+        if (u.boss || u.stationary || u === engine.ward) {
           const color = u.boss ? '#ffd468' : '#7dffe6';
           oval(c,0,3,48,10,null,color,3);
           poly(c,[[-18,-185],[-23,-203],[-8,-193],[0,-208],[8,-193],[23,-203],[18,-185]],color,INK,2);
@@ -5296,7 +5353,9 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const e=A.engine,p=e.sides[0],enemy=e.sides[1],on=active();
       const tactic=AT.TED_TACTICS.find(t=>t.id===e.strategy)||e.tactic;
       text('campaign-score',A.progress.campaign.length+' / '+AT.MISSIONS.length);
-      text('objective',e.objectiveStatus());show('objective',!!e.mission);
+      const dispatch = !!e.escortInfo()?.available;
+      text(dispatch?'escort-go':'objective-status',e.objectiveStatus());
+      show('objective-status',!dispatch);show('escort-go',dispatch);show('objective',!!e.mission);
       text('gold-rate','+'+e.income().toFixed(1).replace('.',',')+'/s');
       $('gold').parentElement.title='Gold pro Sekunde inklusive Ausbau und Aufholbonus. Kopfgeld bisher '+p.stats.bounty+' G.';
       $('enemy-name').title=tactic.name+' · '+tactic.description;
@@ -5472,6 +5531,13 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       navigate(A.order.page==='training'?'base':'training');
     });
     bind('btn-special',special);
+    function dispatchEscort(){
+      if(!active() || !A.engine.dispatchEscort())return;
+      notify(A.engine.routeIndex===1?'Rad geflickt! Bis zu 25 % repariert.':'Feder gespannt! Der Wagen fährt 50 % schneller.');
+      sound({type:'purchase',side:0,kind:2,era:A.engine.ward.era,x:A.engine.ward.x});
+      syncHUD();
+    }
+    bind('escort-go',dispatchEscort);
     for(const book of Object.keys(books))bind('btn-'+book,()=>openAtlas(book));
     bind('atlas-close',closeOverlay);
     bind('atlas-start',()=>{if(A.overlay==='atlas'&&['campaign','challenge','survival'].includes(A.book))start(undefined,{mode:A.book,index:A.page});});
@@ -5548,7 +5614,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if(ev.repeat)return;
       if(ev.key==='Escape'){if(A.overlay==='help'){ev.preventDefault();closeOverlay();}else if(A.paused){ev.preventDefault();setPause(false);}else if(A.overlay){ev.preventDefault();closeOverlay();}else if(active()&&A.order.page!=='home'){ev.preventDefault();backOrder();}else if(A.mode==='play'){ev.preventDefault();setPause(true);}return;}
       if(ev.key===' '&&A.mode==='play'&&A.overlay!=='help'){ev.preventDefault();setPause(!A.paused);return;}
-      if(!active())return;const key=ev.key.toLowerCase();if(/^[1-7]$/.test(key)){ev.preventDefault();recruit(Number(key)-1);}else if(key==='e'){ev.preventDefault();evolve();}else if(key==='s'){ev.preventDefault();special();}else if(key==='d'){ev.preventDefault();navigate('towers',null,null,'btn-tower-kind-0');}
+      if(!active())return;const key=ev.key.toLowerCase();if(key==='f'&&A.engine.mission?.route){ev.preventDefault();dispatchEscort();}else if(/^[1-7]$/.test(key)){ev.preventDefault();recruit(Number(key)-1);}else if(key==='e'){ev.preventDefault();evolve();}else if(key==='s'){ev.preventDefault();special();}else if(key==='d'){ev.preventDefault();navigate('towers',null,null,'btn-tower-kind-0');}
     });
     g.addEventListener('blur',()=>{
       clearPointers();clearHold();inspectButton(null);

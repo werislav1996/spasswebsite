@@ -946,7 +946,7 @@ STOSS</span></button>
           <article class="help-ability" data-type="heavy"><svg class="ability-icon" aria-hidden="true"><use href="#i-heavy"/></svg><div><h4>Stampf-Ted <span>STAMPFEN</span></h4><p>Über der Festung einmal im Flug aktivieren: Ted stürzt steil nach unten.</p></div></article>
         </div>
       </section>
-      <div class="help-footer"><strong>BIS ZU FÜNF STERNE FÜR TED.</strong><p>Wirf alle Laras um. Nur im Finale musst du zusätzlich den Futterautomaten öffnen. Das Schussziel bringt 5 Sterne. Jeder weitere Schuss kostet einen Stern. Bleiben nach drei Schüssen Laras stehen, gibt es 2 Sterne für mindestens die Hälfte, sonst 1. Nur mit allen Laras geht’s weiter. Beutel bringen Extrapunkte.</p></div>
+      <div class="help-footer"><strong>BIS ZU FÜNF STERNE FÜR TED.</strong><p>Wirf alle Laras um. Nur im Finale musst du zusätzlich den Futterautomaten öffnen. Für 5 Sterne zählt das Schussziel. In Level 15, 18, 22 und 23 musst du dazu die angezeigte Kette auslösen. Ein direkter Sieg ohne Kette bringt bis zu 4 Sterne. Bleiben nach drei Schüssen Laras stehen, gibt es 2 Sterne für mindestens die Hälfte, sonst 1. Nur mit allen Laras geht’s weiter. Beutel bringen Extrapunkte.</p></div>
     </div>
   </section>
 
@@ -1015,8 +1015,8 @@ STOSS</span></button>
     mechanic: data.mechanic || 'Ein Pfotenstoß pro Schuss.' });
   const ROOMS = Object.freeze(['Wohnzimmer','Küche','Waschküche','Hobbykeller','Wintergarten','Futterzentrale']);
   const TYPES = { P:'classic', B:'bomb', T:'split', S:'heavy' };
-  function stage(name, code, par, difficulty, subtitle, hint, focus, alternative) {
-    return defineLevel({name, shots:[...code].map(k=>TYPES[k]),par,difficulty,subtitle,hint,mechanic:subtitle,focus,
+  function stage(name, code, par, difficulty, subtitle, hint, focus, alternative, mastery) {
+    return defineLevel({name, mastery:mastery && Object.freeze(mastery), shots:[...code].map(k=>TYPES[k]),par,difficulty,subtitle,hint,mechanic:subtitle,focus,
       alternative:alternative && Object.freeze([...alternative].map(k=>TYPES[k]))});
   }
   const LEVELS = Object.freeze([
@@ -1034,15 +1034,15 @@ STOSS</span></button>
     stage('Grosse Wäsche','TBB',2,3,'Der Korb versperrt das Fach.','Trio löst die Klammern. Dann Boom im offenen Fach zünden.',485),
     stage('Deckel drauf','SSS',1,1,'Der Kistendeckel federt seitliche Treffer ab.','Hoch fliegen und direkt über dem breiten Deckel stampfen.',862),
     stage('Katzenwippe','SSS',1,2,'Je weiter aussen, desto höher fliegt die Dose.','Aufs linke Ende stampfen, damit die Dose rechts hochspringt.',731),
-    stage('Das falsche Brett','PSB',1,2,'Keil und Trittbrett bewegen dieselbe Stütze.','Triff den Keil mit Schub oder den Hebel von oben.',660,'SPB'),
+    stage('Das falsche Brett','PSB',1,2,'Brett entriegeln','5 ★ · Flach mit Schub an den Keil oder von oben auf den Tritt stampfen.',530,'SPB',{y:460,aim:[14,.77],alternateAim:[50,.95]}),
     stage('Feierabend','TSS',2,3,'Unter der Werkbank steckt eine Werkzeugkiste.','Trio löst die Werkbank. Danach mit Stampf die Werkzeugkiste kippen.',470),
     stage('Minze im Topf','PPB',1,1,'Ein kleiner Schubs genügt.','Stoss den Topf an und lass ihn die Dosen umwerfen.',585),
-    stage('Hängematte','TPT',1,2,'Ein Seil lässt den Korb pendeln. Zwei lassen ihn fallen.','Mit Trio eine Klammer zum Schaukeln lösen oder gleich beide zum Fallen.',510),
+    stage('Hängematte','TPT',1,2,'Beide Seile kappen','5 ★ · Teile Ted so, dass er beide Klammern trifft. Eine lässt den Korb nur pendeln.',590,null,{y:430,aim:[42,.88]}),
     stage('Giesskannenpost','BPB',1,2,'Die Kanne schwingt am Haken.','Schub gegen den Griff oder Boom links neben der Kanne.',740,'PBP'),
     stage('Glasdach','STB',2,3,'Durchs Glas oder an den Leinen vorbei?','Stampf durchs Dach. Oder mit Trio beide Klammern links lösen.',900,'TBS'),
     stage('Nachtschalter','PTP',1,2,'Ein schwerer Riegel oder zwei leichte Laschen.','Schub am unteren Griff oder die oberen Laschen gleichzeitig lösen.',580,'TPB'),
-    stage('Dosensalat','BSB',1,2,'Die Dose steckt im Schacht.','Boom links neben der Dose oder Stampf von oben löst den Stopper.',774,'SBB'),
-    stage('Noch zehn Sekunden','TPB',1,2,'Das Brett kippt auch ohne Zeitdruck.','Trio an die Klammern oder Pfotenschub gegen den Riegel.',537,'PBT'),
+    stage('Dosensalat','BSB',1,2,'Mit der Dose klingeln','5 ★ · Im Schacht zünden oder auf den Deckel stampfen. Die Dose muss klingeln.',790,'SBB',{y:510,aim:[41,.90],alternateAim:[50,.95]}),
+    stage('Noch zehn Sekunden','TPB',1,2,'Mit der Wippe den Knopf drücken','5 ★ · Wippe auf den Knopf kippen. Früh teilen oder mit Schub den Riegel treffen.',420,'PBT',{y:400,aim:[24,.85],alternateAim:[15,.80]}),
     stage('Punkt sechs','TSS',2,3,'Oben über die Klammern oder unten durch die Schublade.','Oben mit Trio und Stampf. Unten mit Pfote und Boom.',510,'PBB')
   ]);
 
@@ -1056,6 +1056,8 @@ STOSS</span></button>
 
   function create(levelIndex = 0) {
     const level = clamp(Math.floor(finite(levelIndex, 0)), 0, LEVELS.length - 1);
+    const stageData = LEVELS[level];
+    const sling = stageData.mastery ? { x:SLING.x, y:stageData.mastery.y } : SLING;
     const engine = Engine.create({ enableSleeping: true, positionIterations: 8, velocityIterations: 8, constraintIterations: 2 });
     engine.gravity.x = 0; engine.gravity.y = GRAVITY; engine.gravity.scale = .001;
     const events = [], objects = [], pendingBreaks = new Set();
@@ -1064,7 +1066,7 @@ STOSS</span></button>
     let lastStructureChange = -10;
     const targetAges = new Map();
     let lastImpactAt = -10;
-    const s = { level, levelName: LEVELS[level].name, par: LEVELS[level].par, phase: 'ready', time: 0, score: 0, stars: 0,
+    const s = { level, sling, levelName: LEVELS[level].name, par: LEVELS[level].par, phase: 'ready', time: 0, score: 0, stars: 0,
       shotsLeft: MAX_SHOTS, shotsUsed: 0, pouchesCollected: 0, pouchesTotal: 0,
       shotTypes: [...LEVELS[level].shots], currentTedType: LEVELS[level].shots[0], abilityAvailable: false, boostAvailable: false, fuseRemaining: null,
       bodies: objects, target: null, targets: [], targetsTotal: 0, targetsDown: 0, projectile: null, projectiles: [] };
@@ -1148,7 +1150,8 @@ STOSS</span></button>
       const m=meta(b);
       if(!m?.device||m.locked||m.done)return;
       const source=meta(by), ted=source?.kind==='ted';
-      const accepted=m.kind==='clip' ? (ted && !source.clipped) || blast :
+      const accepted=m.striker ? source?.kind===m.striker :
+        m.kind==='clip' ? (ted && !source.clipped) || blast :
         m.kind==='handle' ? ted || blast :
         m.kind==='flap' ? blast :
         m.kind==='key' ? ted&&source.boosted&&velocity>3 :
@@ -1301,9 +1304,10 @@ STOSS</span></button>
         }
         case 15:{
           const drop=suspended(1090,356,289);
-          const ramp=fixture('lever',829,395,302,23,-.23);
+          const ramp=fixture('lever',814,390,281,23,-.23);
+          wall(613,333,28,170);
           const release=()=>{if(ramp.isStatic)free(ramp,1,1,.12);drop();};
-          device('key',699,491,65,82,release);device('lid',887,335,132,30,release);
+          device('key',680,519,55,72,release);device('lid',870,327,132,30,release);
           pouch(848);pouch(1122);break;
         }
         case 16:{
@@ -1330,7 +1334,7 @@ STOSS</span></button>
           for(const side of [-1,1]){
             const x=966+side*158;
             const pin=link(hammock,x,146,side*158,0);
-            device('clip',x,251,35,68,()=>{unlink(pin);s.released=true;});
+            device('clip',x,side<0?194:262,35,68,()=>{unlink(pin);s.released=links.length===0;});
           }
           lara(915,391);lara(1025,391);pouch(972,368);pouch(860);break;
         }
@@ -1353,11 +1357,12 @@ STOSS</span></button>
           fixture('drawer',826,483,143,56);pouch(933);pouch(1110);break;
         }
         case 22:{
-          const tin=ball(826,365,37,'can',true);
+          const tin=ball(910,365,37,'can',true);
+          wall(735,434,29,218);
           chute(892,453,268);
           function unjam(){if(tin.isStatic)free(tin,7,0,.23);}
-          device('lid',825,308,144,22,b=>{removePart(b);unjam();});
-          device('flap',748,370,47,60,unjam);
+          device('lid',914,308,144,22,b=>{removePart(b);unjam();});
+          device('flap',844,365,47,60,unjam);
           device('bell',1050,499,52,93,suspended(1135,313,231));
           pouch(1165);pouch(910);break;
         }
@@ -1366,10 +1371,11 @@ STOSS</span></button>
           const tin=ball(941,332,30,'can',true);
           link(beam,864,373,0,0,true);
           const tilt=()=>{if(beam.isStatic){free(beam,0,0,.125);free(tin,6,.5,.2);}};
-          clips(713,[263,428],tilt);
-          device('key',657,519,72,86,tilt);
-          device('bell',1072,459,54,116,suspended(1141,272,228));
-          pouch(1011);pouch(883);break;
+          clips(706,[202,482],tilt);
+          device('key',638,524,64,75,tilt);
+          const button=device('handle',1002,517,76,108,suspended(1141,272,228));
+          meta(button).striker='lever';
+          pouch(1103);pouch(883);break;
         }
         case 24:feeder();break;
       }
@@ -1604,7 +1610,8 @@ STOSS</span></button>
       s.phase = 'won'; setAbility(false); s.fuseRemaining = null;
       // Combination puzzles allow two shots for a perfect solution.
       // Food remains a point bonus and never changes the star rating.
-      s.stars = clamp(5 + s.par - s.shotsUsed, 3, 5);
+      // Direct clears still unlock the next stage. The fifth star rewards the mechanism.
+      s.stars = clamp(5 + s.par - s.shotsUsed, 3, stageData.mastery && !s.released ? 4 : 5);
       const bonus = 600 + s.shotsLeft * 180; s.score += bonus;
       emit('win', { x: s.target.position.x, y: s.target.position.y, score: s.score, stars: s.stars });
     }
@@ -1612,7 +1619,7 @@ STOSS</span></button>
       setAbility(false); s.fuseRemaining = null;
       if (s.shotsLeft <= 0) {
         s.phase = 'lost'; s.stars = s.targetsDown >= Math.ceil(s.targetsTotal / 2) ? 2 : 1;
-        emit('lose', { x: s.target.position.x, y: s.target.position.y, score: s.score, stars: s.stars });
+        emit('lose', { x: s.target.position.x, y: s.target.position.y, sling, score: s.score, stars: s.stars });
       } else {
         // Keep the setup Ted for a second attempt if the first part is still locked.
         if (s.shotsUsed===1 && [11,15,23].includes(level) && !s.laundry && !(s.route?s.sideOpen:s.topOpen)) {
@@ -1626,7 +1633,7 @@ STOSS</span></button>
           updateDevices();
           s.lastChance=true;
         }
-        s.phase = 'ready'; s.currentTedType = s.shotTypes[s.shotsUsed]; emit('ready', { x: SLING.x, y: SLING.y });
+        s.phase = 'ready'; s.currentTedType = s.shotTypes[s.shotsUsed]; emit('ready', { x: sling.x, y: sling.y });
       }
     }
     function stepSub() {
@@ -1686,14 +1693,14 @@ STOSS</span></button>
       }
       s.currentTedType = s.shotTypes[s.shotsUsed];
       const radius = s.currentTedType === 'heavy' ? 40 : TED_RADIUS;
-      const ted = Bodies.circle(SLING.x, SLING.y, radius, { friction: .56, restitution: .2,
+      const ted = Bodies.circle(sling.x, sling.y, radius, { friction: .56, restitution: .2,
         frictionAir: AIR, density: .0017, slop: .025, sleepThreshold: 45 });
       Body.setMass(ted, s.currentTedType === 'heavy' ? 10.5 : 6.2);
       ted.plugin.game = { id: level + '-ted-' + (s.shotsUsed + 1), kind: 'ted', tedType: s.currentTedType, r: radius, w: radius * 2, h: radius * 2 };
       objects.push(ted); Composite.add(engine.world, ted); Body.setVelocity(ted, { x: v.x, y: v.y });
       s.projectile = ted; s.projectiles = [ted]; s.shotsLeft--; s.shotsUsed++; s.phase = 'flying'; setAbility(true); s.fuseRemaining = null;
       shotAge = 0; contactAge = -1; quietAge = 0; structureHitEmitted = false; armed = true;
-      emit('launch', { x: SLING.x, y: SLING.y, strength: v.power }); return true;
+      emit('launch', { x: sling.x, y: sling.y, strength: v.power }); return true;
     }
     function activateAbility() {
       if (disposed || !s.abilityAvailable || !s.projectile) return false;
@@ -1729,10 +1736,10 @@ STOSS</span></button>
     }
     const boost = () => activateAbility();
     function trajectory(angle, power, count = 30) {
-      const v = shotVector(angle, power), pts = [{ x: SLING.x, y: SLING.y }];
+      const v = shotVector(angle, power), pts = [{ x: sling.x, y: sling.y }];
       // Matter's velocity unit is pixels per 1/60 second. Integrate its exact
       // air damping and gravity at our fixed substep; dots are 1/12 s apart.
-      let x = SLING.x, y = SLING.y, vx = v.x * .5, vy = v.y * .5;
+      let x = sling.x, y = sling.y, vx = v.x * .5, vy = v.y * .5;
       const damping = 1 - AIR * STEP_MS / BASE_MS, gravity = GRAVITY * .001 * STEP_MS * STEP_MS;
       count = clamp(Math.floor(finite(count, 30)), 2, 60);
       for (let i = 1; i < count; i++) {
@@ -1756,7 +1763,7 @@ STOSS</span></button>
 /* SEARCH ANCHOR: ANGRY_TED_RENDERER */
 (() => {
   'use strict';
-  const W=1280,H=720,FLOOR=610,SLING={x:205,y:490},TAU=Math.PI*2,DETAIL_DURATION=3.8;
+  const W=1280,H=720,FLOOR=610,SLING=window.AngryTedModel.SLING,TAU=Math.PI*2,DETAIL_DURATION=3.8;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const finite=(n,f=0)=>Number.isFinite(n)?n:f;
   const poly=(g,points,fill,stroke,width=1)=>{g.beginPath();points.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke();}};
@@ -1856,7 +1863,7 @@ STOSS</span></button>
         const x=finite(e.x,e.type==='launch'?SLING.x:W*.72),y=finite(e.y,FLOOR-60);
         const strength=clamp(finite(e.strength,1),.1,6),r=randomFrom(++this.serial*4127);
         if(e.type==='ready'){this.snapAge=1;this.closeDetail();this.trail.length=0;this.lastProjectileId=null;continue;}
-        if(e.type==='lose'){this.pulses.push({x:SLING.x,y:SLING.y,r:36,age:0,duration:.55,color:'#a2bbc3'});continue;}
+        if(e.type==='lose'){this.pulses.push({x:e.sling.x,y:e.sling.y,r:36,age:0,duration:.55,color:'#a2bbc3'});continue;}
         const ability=['explosion','split','land','latch','feed'].includes(e.type);
         let count=e.type==='win'?40:e.type==='explosion'?28:e.type==='burst'?28:e.type==='split'?15:e.type==='slam'?12:e.type==='break'?17:e.type==='laraDown'?10:e.type==='pouch'?12:e.type==='boost'?13:e.type==='launch'?6:Math.min(10,Math.ceil(3+strength*2));
         if(this.reduced)count=ability?0:Math.min(5,count);
@@ -2340,29 +2347,30 @@ STOSS</span></button>
       }
     }
     sling(g,aim,state,front=false){
+      const {x,y}=state.sling;
       const pull=aim?.active?{x:finite(aim.pullX),y:finite(aim.pullY)}:{x:0,y:0};
       const maxPull=110,length=Math.hypot(pull.x,pull.y),factor=length>maxPull?maxPull/length:1;
-      const ball={x:SLING.x+pull.x*factor,y:SLING.y+pull.y*factor};
+      const ball={x:x+pull.x*factor,y:y+pull.y*factor};
       if(!this.reduced&&state.phase!=='ready'&&this.snapAge<.36){
         const t=this.snapAge/.36;
         const snap=Math.sin(t*4*Math.PI)*(1-t)**2*this.releasePower;
         ball.x+=snap*45;ball.y-=snap*19;
       }
       if(!front){
-        ellipse(g,SLING.x-1,FLOOR+1,48,8,'#172e2e44');
-        line(g,[[SLING.x+2,FLOOR-4],[SLING.x+2,548],[SLING.x-27,488]],'#563d30',21);
-        line(g,[[SLING.x+2,FLOOR-4],[SLING.x+2,548],[SLING.x-27,488]],'#ba8451',15);
-        line(g,[[SLING.x-1,FLOOR-9],[SLING.x-1,548],[SLING.x-27,491]],'#e4b572',4);
-        line(g,[[SLING.x-28,490],[ball.x,ball.y+7]],'#522f2d',9);line(g,[[SLING.x-28,488],[ball.x,ball.y+5]],'#c79b74',3);
-        for(let i=0;i<4;i++)line(g,[[SLING.x-7,568+i*6],[SLING.x+12,564+i*6]],'#6b5240',2);
+        ellipse(g,x-1,FLOOR+1,48,8,'#172e2e44');
+        line(g,[[x+2,FLOOR-4],[x+2,y+58],[x-27,y-2]],'#563d30',21);
+        line(g,[[x+2,FLOOR-4],[x+2,y+58],[x-27,y-2]],'#ba8451',15);
+        line(g,[[x-1,FLOOR-9],[x-1,y+58],[x-27,y+1]],'#e4b572',4);
+        line(g,[[x-28,y],[ball.x,ball.y+7]],'#522f2d',9);line(g,[[x-28,y-2],[ball.x,ball.y+5]],'#c79b74',3);
+        for(let i=0;i<4;i++)line(g,[[x-7,y+78+i*6],[x+12,y+74+i*6]],'#6b5240',2);
         if(state?.phase==='ready'){
           const type=tedType(state.currentTedType||state.shotTypes?.[state.shotsUsed]);
           g.save();g.translate(ball.x,ball.y);g.rotate(aim?.active?-.1:0);this.ted(g,type==='heavy'?40:34,finite(state.time),0,true,type,null,{tension:Math.min(1,length/maxPull)});g.restore();
-          if(aim?.active){g.strokeStyle='#f8db9e77';g.lineWidth=1.5;g.beginPath();g.arc(SLING.x,SLING.y,maxPull,-Math.PI*.95,-Math.PI*.45);g.stroke();}
+          if(aim?.active){g.strokeStyle='#f8db9e77';g.lineWidth=1.5;g.beginPath();g.arc(x,y,maxPull,-Math.PI*.95,-Math.PI*.45);g.stroke();}
         }
       }else{
-        line(g,[[SLING.x+2,548],[SLING.x+28,485]],'#563d30',20);line(g,[[SLING.x+2,548],[SLING.x+28,485]],'#cb965d',14);line(g,[[SLING.x+5,541],[SLING.x+28,491]],'#f5c987',3);
-        line(g,[[SLING.x+28,487],[ball.x+6,ball.y+8]],'#57312d',8);line(g,[[SLING.x+28,485],[ball.x+6,ball.y+6]],'#d2a982',2.5);
+        line(g,[[x+2,y+58],[x+28,y-5]],'#563d30',20);line(g,[[x+2,y+58],[x+28,y-5]],'#cb965d',14);line(g,[[x+5,y+51],[x+28,y+1]],'#f5c987',3);
+        line(g,[[x+28,y-3],[ball.x+6,ball.y+8]],'#57312d',8);line(g,[[x+28,y-5],[ball.x+6,ball.y+6]],'#d2a982',2.5);
         round(g,ball.x-9,ball.y+2,19,13,4,'#675346','#c4a685',1);
       }
       return ball;
@@ -2578,7 +2586,7 @@ STOSS</span></button>
     }
     readyCue(g,state,time,view){
       if(state.phase!=='ready'||view.screen!=='play'||view.aim?.active||view.fineAimOpen||state.level!==0||state.shotsUsed)return;
-      const p=this.screenPoint(SLING.x,SLING.y);
+      const p=this.screenPoint(state.sling.x,state.sling.y);
       const x=p.x-24-(this.reduced?0:5*Math.sin(time*4)),y=p.y+14;
       line(g,[[x+12,y-9],[x-7,y+6],[x-6,y-3],[x-7,y+6],[x+3,y+7]],'#fff2c6',3);
     }
@@ -2850,7 +2858,11 @@ STOSS</span></button>
     setText('angleValue',Math.round(angle*180/Math.PI)+'°');setText('powerValue',Math.round(power*100)+' %');
     trajectory=match.trajectory(angle,power,34);if(preview)aimVisible=true;
   }
-  function resetAim(){angle=35*Math.PI/180;power=.78;aimVisible=false;updateAim();}
+  function resetAim(){
+    const goal=Model.LEVELS[level].mastery;
+    const [degrees,strength]=(match.s.route?goal?.alternateAim:goal?.aim)||[35,.78];
+    angle=degrees*Math.PI/180;power=strength;aimVisible=false;updateAim();
+  }
   function finishDrag(launch) {
     audio.releaseBand();
     const active=drag;
@@ -2959,11 +2971,11 @@ STOSS</span></button>
       const label=document.createElement('strong');label.className='level-number';label.textContent=String(i+1);
       const difficulty=document.createElement('small');difficulty.className='level-difficulty';difficulty.textContent=['LEICHT','MITTEL','KNIFFLIG'][(data.difficulty||1)-1]||'MITTEL';
       const name=document.createElement('span');name.className='level-title';name.textContent=data.name;
-      const targets=document.createElement('span');targets.className='level-targets';targets.textContent='5 ★ · '+data.par+' SCHUSS';
+      const targets=document.createElement('span');targets.className='level-targets';targets.textContent=data.mastery?'1 SCHUSS + KETTE':'5 ★ · '+data.par+' SCHUSS';
       const meta=document.createElement('span');meta.className='level-meta';meta.append(targets,difficulty);
       const loadout=document.createElement('span');loadout.className='level-loadout';loadout.setAttribute('aria-hidden','true');
       for(const type of shotTypes(i)){const chip=document.createElement('span');chip.className='loadout-type';chip.dataset.type=type;chip.textContent=tedData(type).short;loadout.append(chip);}
-      const tactic=document.createElement('span');tactic.className='level-tactic';tactic.textContent=data.subtitle;
+      const tactic=document.createElement('span');tactic.className='level-tactic';tactic.textContent=data.mastery?'5 ★ · '+data.subtitle:data.subtitle;
       const stars=document.createElement('span');stars.className='level-stars';stars.textContent='★'.repeat(progress[i].stars)+'☆'.repeat(5-progress[i].stars);stars.setAttribute('aria-hidden','true');
       b.append(label,preview,name,meta,loadout,tactic,stars);b.addEventListener('click',()=>startLevel(i));grid.append(b);
     });
@@ -2979,7 +2991,9 @@ STOSS</span></button>
     setText('resultScore',s.score.toLocaleString('de-DE'));setText('resultPouches',s.pouchesCollected+' / '+s.pouchesTotal);setText('resultShots',s.shotsUsed+' / '+Model.MAX_SHOTS);
     setText('resultLaras',s.targetsDown+' / '+s.targetsTotal);
     if(!won&&s.requiresRelease&&!s.released)setText('resultSubtitle','Der Automat ist noch zu. '+taskHint(s));
-    setText('resultGoals','5 ★ bis '+s.par+' Schuss · '+(s.par===1?'4 ★ mit 2 · 3 ★ mit 3':'4 ★ mit 3 Schüssen')+' · Beutel zählen als Bonus.');
+    const data=Model.LEVELS[level];
+    if(data.mastery)setText('resultGoals','5 ★ · 1 Schuss und Kette · '+data.subtitle+(s.released?' ✓':'. Ohne Kette höchstens 4 ★.'));
+    else setText('resultGoals','5 ★ bis '+s.par+' Schuss · '+(s.par===1?'4 ★ mit 2 · 3 ★ mit 3':'4 ★ mit 3 Schüssen')+' · Beutel zählen als Bonus.');
     hide('story',!won||level!==23);
     if(won&&level===23){$('lastLara').src=photos.lara;$('lastTed').src=photos.ted;}
     hide('nextBtn',!won);setText('nextBtn',nextLevel()<0?'FINALE ANSEHEN':level===Model.LEVELS.length-1?'WEITER MIT LEVEL '+(nextLevel()+1):'NÄCHSTES LEVEL');
@@ -2988,10 +3002,10 @@ STOSS</span></button>
   function finish(){finishedRun=true;setText('finishScore',progress.reduce((a,b)=>a+b.score,0).toLocaleString('de-DE'));setText('finishStars',progress.reduce((a,b)=>a+b.stars,0)+' / '+Model.LEVELS.length*5);show('finish','finishRetryBtn');audio.event({type:'win'});}
   function focusPoint(s){
     const type=s.currentTedType;
-    if(type==='heavy')return ({12:847,13:730,14:884,15:849,19:916,21:803,23:892})[s.level]||850;
+    if(type==='heavy')return ({12:847,13:730,14:884,15:849,19:916,21:896,23:892})[s.level]||850;
     if(type==='split')return s.level===19?495:Model.LEVELS[s.level].focus;
-    if(type==='bomb')return ({4:790,5:836,7:805,11:900,18:703,21:753,23:818})[s.level]||775;
-    return s.level===7?544:Math.min(565,Model.LEVELS[s.level].focus);
+    if(type==='bomb')return ({4:790,5:836,7:805,11:900,18:703,21:790,23:818})[s.level]||775;
+    return s.level===7?544:s.level===22?530:Math.min(565,Model.LEVELS[s.level].focus);
   }
   function timing(s){
     return s.level>=3 && s.abilityAvailable && s.phase==='flying' && s.projectile &&
@@ -3000,7 +3014,8 @@ STOSS</span></button>
   $('switchTed').onclick=()=>{
     const s=match.s;
     if(screen==='play'&&match.setRoute(1-s.route)){
-      updateAim();syncHUD();toast(s.shotTypes.map(t=>TED_UI[t].badge+' '+tedData(t).short).join(' · '),1300);
+      if(Model.LEVELS[level].mastery)resetAim();else updateAim();
+      syncHUD();toast(s.shotTypes.map(t=>TED_UI[t].badge+' '+tedData(t).short).join(' · '),1300);
     }
   };
   function taskHint(s){
@@ -3035,7 +3050,8 @@ STOSS</span></button>
     setText('levelLabel',(level+1)+' / 24 · '+s.room);setText('levelName',s.levelName);setText('shotsCount',s.shotsLeft+' / '+Model.MAX_SHOTS);
     setText('scoreValue',Math.round(s.score).toLocaleString('de-DE'));setText('pouchCount',s.pouchesCollected+' / '+s.pouchesTotal);setText('levelHint',taskHint(s));
     setText('laraCount',s.targetsDown+' / '+s.targetsTotal);$('laraCount')?.setAttribute('aria-label',s.targetsDown+' von '+s.targetsTotal+' Laras erwischt');
-    setText('levelProgress','5 ★ · '+s.par+' Schuss');$('levelProgress')?.setAttribute('aria-label','Fünf Sterne bis '+s.par+' Schuss. Bestwert '+progress[level].stars+' von fünf Sternen.');
+    setText('levelProgress','5 ★ · '+s.par+' Schuss'+(data.mastery?(s.released?' ✓':' + Kette'):''));
+    $('levelProgress')?.setAttribute('aria-label','Fünf Sterne bis '+s.par+' Schuss.'+(data.mastery?' '+data.subtitle+'.':'')+' Bestwert '+progress[level].stars+' von fünf Sternen.');
     $('controls').dataset.phase=s.phase;$('controls').dataset.ability=String(!!canBoost);$('fireBtn').disabled=!canFire;$('aimAngle').disabled=!canFire;$('aimPower').disabled=!canFire;$('boostBtn').disabled=!canBoost;
     hide('boostBtn',!canBoost);hide('fineAimBtn',!canFire);$('boostBtn').classList.toggle('available',canBoost);
     $('boostBtn').dataset.type=type;$('boostBtn').setAttribute('aria-label',ted.label+' – Fähigkeit von '+ted.name);$('boostBtn').title=ted.label+' · Leertaste';
@@ -3070,8 +3086,8 @@ STOSS</span></button>
     if(screen!=='play'||event.button>0||event.isPrimary===false||drag)return;
     if(['flying','settling'].includes(match.s.phase)){if(activateAbility())event.preventDefault();return;}
     if(match.s.phase!=='ready')return;
-    const rect=canvas.getBoundingClientRect(),at=renderer.screenPoint(Model.SLING.x,Model.SLING.y),dx=event.clientX-rect.left-at.x,dy=event.clientY-rect.top-at.y;
-    const scale=Math.abs(renderer.screenPoint(Model.SLING.x+110,Model.SLING.y).x-at.x);
+    const rect=canvas.getBoundingClientRect(),at=renderer.screenPoint(match.s.sling.x,match.s.sling.y),dx=event.clientX-rect.left-at.x,dy=event.clientY-rect.top-at.y;
+    const scale=Math.abs(renderer.screenPoint(match.s.sling.x+110,match.s.sling.y).x-at.x);
     if(Math.hypot(dx,dy)>Math.max(42,scale*.59))return;
     event.preventDefault();audio.unlock();setFineAim(false);canvas.focus({preventScroll:true});
     drag={id:event.pointerId,angle,power,startX:event.clientX,startY:event.clientY,unit:clamp(scale,76,130),moved:false,valid:false};

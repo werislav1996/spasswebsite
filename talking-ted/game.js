@@ -131,7 +131,7 @@
   });
   canvas.addEventListener('pointerup',e=>{
     if(e.pointerId!==drag?.id)return;
-    if(drag.ball){const {x,y}=position(e);ball.up(x,y);}
+    if(drag.ball){const {x,y}=position(e);life.releaseToy(x,y);}
     drag=null;
   });
   for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{

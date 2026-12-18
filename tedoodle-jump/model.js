@@ -26,6 +26,14 @@
     for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
     return h >>> 0;
   }
+  // TEDOODLE_FORKS · offsets from one fixed origin. A lane lasts for the
+  // entry and two more jumps. Even the cross-lane jumps are within reach.
+  const forks = [
+    { hearts: [47, 76, 41], stars: [-57, -29, -64] },
+    { hearts: [55, -49, 31], stars: [-49, 56, -74] },
+    { hearts: [68, 42, -55], stars: [-36, -63, 49] },
+    { hearts: [41, -62, -38], stars: [-63, 43, 66] },
+  ];
   function zone(y, seed) {
     const h = y / 100;
     if (h < 500) return [40, 100, 180, 300, 450, 500].findIndex((v) => h < v);
@@ -226,6 +234,10 @@
       this.meowWait = 0;
       this.net = null;
       this.nextItem = 8;
+      this.nextFork = 16;
+      this.fork = null;
+      this.trail = null;
+      this.trailsFinished = 0;
       this.clearUntil = 0;
       this.bag = [];
       this.stand = null;
@@ -286,7 +298,32 @@
       }
       return this.bag.pop();
     }
+    // Keep the landing above the sofa under Ted. Vary the direction, the
+    // turning point and stride of the first six steps without a global RNG.
+    opening(id) {
+      const roll = hash(this.seed + '/sofa/' + id);
+      if (id === 1) return (roll % 25) - 12;
+      const pattern = hash(this.seed + '/turn');
+      const direction = (pattern & 1 ? -1 : 1) * (id >= 3 + (pattern % 3) && id < 6 ? -1 : 1);
+      return direction * (40 + (roll % 38));
+    }
+    startFork(id, last) {
+      const roll = hash(this.seed + '/stars/' + id);
+      this.fork = {
+        id,
+        origin: wrap(last.x + (roll % 29) - 14),
+        side: roll & 16 ? -1 : 1,
+        pattern: forks[(roll >>> 8) % forks.length],
+        exit: ((roll >>> 16) % 81) - 40,
+      };
+      this.nextFork = id + 10 + ((roll >>> 24) % 6);
+    }
     make() {
+      // Publish all three pairs and their common landing together. Generation
+      // can stop after any call without leaving a star pointing into empty air.
+      do this.makeRow(); while (this.fork);
+    }
+    makeRow() {
       const last = this.last,
         id = last.id + 1,
         difficulty = Math.min(last.y / 100000, 1);
@@ -294,18 +331,29 @@
       // A normal jump reaches 144 units. Keep the row above an item beyond that
       // apex so it cannot intercept a player on the way down to the item.
       const spacing = id <= 8 ? 74 + this.int(5) : 52 + Math.round(difficulty * 31) + this.int(27);
-      const up = gift || last.power ? Math.max(74, spacing) : spacing;
+      // A four-row window contains no pickups, gusts or active flight exits.
+      if (id >= this.nextFork && this.nextItem > id + 3 && !last.power && !last.wind &&
+          !last.amp && (id === 16 || last.y >= this.clearUntil)) this.startFork(id, last);
+      const fork = this.fork;
+      const step = fork ? id - fork.id : -1;
+      // The entry clears the previous jump's apex. The common landing above a
+      // chimney must also be the first pad crossed on the way back down.
+      const up = fork ? (step === 0 ? 94 : step === 3 ? 86 : 76 + spacing % 7)
+        : gift || last.power || last.join ? Math.max(74, spacing) : spacing;
       const y = last.y + up,
         z = zone(y, this.seed);
-      const calm = id < 9 || gift || id % 13 === 0 || y < this.clearUntil || z !== last.zone;
+      const calm = !!fork || id < 9 || gift || id % 13 === 0 || y < this.clearUntil || z !== last.zone;
       const horizontal =
-        id < 7
-          ? [0, 0, 52, 61, -66, -72, 49][id]
+        fork
+          ? dx(fork.origin + fork.side * (step === 3 ? fork.exit : fork.pattern.hearts[step]), last.x)
+          : id < 7
+          ? this.opening(id)
           : (this.int(2) ? 1 : -1) * (40 + this.int(52 + Math.floor(18 * difficulty)));
       const moving = !calm && (z === 1 || z === 2) && this.int(3) === 0;
       let kind = moving ? (z === 1 ? 'plant' : 'basket') : this.int(4) === 0 ? 'board' : 'soft';
       let amp = moving ? 12 + this.int(9) : 0;
       let w = calm ? 124 : 104 - Math.round(difficulty * 23) - this.int(12);
+      if (fork && step < 3) w = 100 - Math.round(difficulty * 18);
       const pad = this.pad(id, wrap(last.x + horizontal), y, w, kind, amp);
       pad.safe = true;
       if (!reachable(last, pad)) {
@@ -329,41 +377,23 @@
       }
       this.pads.push(pad);
       if (id > 1 && !gift && id % 3 !== 0) this.fishes.push({ pad, y: y + 27, offset: 0, value: 1 });
-      if (!calm && id % 3 === 1 && !moving && !pad.wind) {
-        const side = horizontal > 0 ? -1 : 1;
-        const bonusKind =
-          z === 4 ? 'foam' : z === 3 ? 'vent' : z === 2 ? 'box' : z === 1 ? 'plant' : 'soft';
-        const b = this.pad(-id, wrap(last.x + side * 94), y, 69, bonusKind, bonusKind === 'plant' ? 13 : 0);
-        b.bonus = true;
-        // A side route is admitted one row later, after both neighbours are known.
-        this.branch = { start: last, alt: b };
+      if (fork && step < 3) {
+        pad.fork = fork.id;
+        pad.leg = step + 1;
+        const type = z === 4 ? 'foam' : z === 3 && step === 2 ? 'vent' :
+          z === 2 ? 'box' : z === 1 && step === 1 ? 'plant' : 'soft';
+        const x = wrap(fork.origin + fork.side * fork.pattern.stars[step]);
+        const bonus = this.pad(-id, x, y, 64, type, type === 'plant' ? 6 : 0);
+        Object.assign(bonus, { bonus: true, fork: fork.id, leg: step + 1, next: step === 2 ? id + 1 : -id - 1 });
+        this.pads.push(bonus);
+        for (let i = -1; i <= 1; i++)
+          this.fishes.push({ pad: bonus, y: y + (i ? 30 : 40), offset: i * 19, value: 1 });
+      } else if (fork) {
+        pad.join = fork.id;
+        this.fork = null;
       }
-      if (this.branch && this.branch.alt.y < y) {
-        const { start, alt } = this.branch;
-        const preferred = alt.x;
-        let found = false;
-        for (let i = 0; i < 80; i++) {
-          alt.x = wrap(preferred + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 5);
-          if (Math.abs(dx(alt.x, last.x)) < (alt.w + last.w) / 2 + alt.amp + last.amp + 14) continue;
-          if (!reachable(start, alt) || !reachable(alt, pad)) continue;
-          found = true;
-          break;
-        }
-        if (found) {
-          this.pads.splice(this.pads.length - 1, 0, alt);
-          for (let i = -1; i <= 1; i++)
-            this.fishes.push({
-              pad: alt,
-              y: alt.y + 30 + (1 - Math.abs(i)) * 10,
-              offset: i * 19,
-              value: 1,
-            });
-        }
-        this.branch = null;
-      }
-      // Consume exactly the phase draw used by the original two enemies. Additional
-      // choices depend only on seed and row, preserving all course and power-up draws.
-      const oldSlot = !calm && z >= 3 && id % 7 === 2 && !pad.wind && !moving && !this.branch;
+      // The classic and six-opponent versions use the same course stream.
+      const oldSlot = !calm && z >= 3 && id % 7 === 2 && !pad.wind && !moving;
       const roll = oldSlot ? this.random() : hash(this.seed + '@' + id) / 4294967296;
       const side = horizontal > 0 ? -1 : 1;
       if (this.classic && oldSlot) {
@@ -372,13 +402,12 @@
         legacy.x = wrap(pad.x + side * 168);
         this.foes.push(legacy);
       } else if (!this.classic) {
-        // The branch on row n+2 is only known after generating n+3.
+        // Check the full swept corridor, including approaching forks.
         while (this.pending.length && this.pending[0].pad.id <= id - 3) this.placeFoe(this.pending.shift());
         if (
           !calm &&
           !pad.wind &&
           !moving &&
-          !this.branch &&
           (oldSlot || z === 2 || y >= 50000)
         )
           this.pending.push({ pad, side, roll, oldSlot });
@@ -533,6 +562,25 @@
       }
       this.emit('power', { kind: k });
     }
+    // TEDOODLE_STAR_TRAIL · only actual landings count. A player may switch
+    // lanes or skip a step at any time, keeping all collected fish.
+    followTrail(p, first) {
+      const before = this.trail;
+      if (p.fork) {
+        if (!first && before?.pad === p.id) return;
+        const linked = p.leg === 1 || (before?.fork === p.fork && before.stars === p.leg - 1);
+        const stars = first && p.bonus && linked ? p.leg : 0;
+        this.trail = { pad: p.id, fork: p.fork, leg: p.leg, stars, bonus: p.bonus };
+        if (stars) this.emit('star', { amount: stars });
+        return;
+      }
+      this.trail = null;
+      if (first && p.join && before?.fork === p.join && before.stars === 3) {
+        this.trailsFinished++;
+        this.fish += 3;
+        this.emit('trail', { amount: 3, x: this.x, y: p.y });
+      }
+    }
     bounce(p) {
       const first = !p.used;
       this.y = p.y;
@@ -570,6 +618,7 @@
         }
         if (p.id === 4) this.emit('martin');
       } else this.combo = 0;
+      this.followTrail(p, first);
       this.emit('land', { x: this.x, y: this.y, kind: p.kind, mid: first && mid });
       if (first && p.power) {
         this.used |= 1 << powers.indexOf(p.power);
@@ -577,7 +626,8 @@
         this.activate(p.power);
       }
       if (p.kind === 'vent') {
-        this.vy = this.force = jump * 1.3;
+        // A short chimney lift reaches 156 units, below the next two rows (160+).
+        this.vy = this.force = jump * (p.fork ? 1.04 : 1.3);
         this.emit('vent');
       }
     }

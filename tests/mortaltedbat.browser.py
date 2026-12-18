@@ -139,6 +139,34 @@ def smoke(browser):
     assert ev('statusNow().fighters[1].crouching && statusNow().fighters[1].blocking')
     page.keyboard.press('r')
     assert ev('!statusNow().projectiles.length && statusNow().history.length===0')
+
+    # Wait for the actual HUD, since the trainer runs its own slow motion.
+    ev("""void (window.until=predicate=>{
+      for(let i=0;i<260&&!predicate();i++)step(1,20);
+      if(!predicate())throw Error(JSON.stringify(statusNow().drill));
+    })""")
+    page.keyboard.press('Escape')
+    page.select_option('#counterMode','high')
+    assert page.is_disabled('#guardMode')
+    page.click('#resumeBtn')
+    page.keyboard.down('Space')
+    ev("until(()=>by('practiceGoal').textContent.includes('Zu früh'))")
+    assert page.is_visible('#practiceGoal')
+    page.keyboard.up('Space')
+    page.keyboard.press('r')
+    ev("until(()=>by('practiceGoal').textContent.includes('Jetzt stehend'))")
+    page.keyboard.down('Space')
+    ev("until(()=>by('practiceGoal').textContent.includes('Perfekt'))")
+    page.keyboard.up('Space')
+    page.keyboard.press('k')
+    ev("until(()=>by('practiceReadout').dataset.result==='success')")
+    assert ev("statusNow().drill.tries===2 && statusNow().drill.wins===1")
+    page.keyboard.press('Escape')
+    page.select_option('#counterMode','off')
+    assert not page.is_disabled('#guardMode')
+    page.click('#resumeBtn')
+    ev('step(5)')
+    assert ev("statusNow().fighters[1].crouching && statusNow().fighters[1].blocking")
     ev("game.start({mode:'challenge',fighter:'ted',arena:'mine'});step(5)")
     assert ev("by('practiceGoal').textContent.includes('Krallensturm')")
     ev("game.start({mode:'local',fighter:'lara',opponent:'ted',arena:'lounge'});readyFight()")
@@ -188,10 +216,44 @@ def touch(browser):
         page.evaluate("TedbatGame.menu()")
     page.close()
 
+
+def touch_counters(browser):
+    for width,height in [(390,844),(844,390)]:
+        page=browser.new_page(viewport={'width':width,'height':height},has_touch=True,is_mobile=True)
+        errors=[]
+        page.on('pageerror',lambda e:errors.append(e.stack))
+        page.add_init_script(CLOCK)
+        page.goto(HTML.as_uri())
+        page.wait_for_function('window.TedbatGame?.getReady()',polling=80)
+        ev=page.evaluate
+        ev(SETUP)
+        ev("game.start({mode:'training',fighter:'ted',opponent:'diana',arena:'mine'});step(5)")
+        page.tap('#pauseBtn')
+        page.select_option('#counterMode','throw')
+        page.tap('#resumeBtn')
+        ev("""for(let i=0;i<150&&!by('practiceGoal').textContent.includes('Jetzt Faust');i++)step(1,20)""")
+        assert ev("by('practiceGoal').textContent.includes('Jetzt Faust')")
+        page.tap('#touchPunch')
+        ev('step(37,20)')
+        assert ev("statusNow().drill.result==='success'"),ev('statusNow().drill')
+        assert ev("""() => {
+          const b=by('practiceReadout').getBoundingClientRect();
+          return b.width>0&&b.left>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1&&
+            ['trainingBar','touchPunch','touchBlock','pauseBtn'].every(id=>{
+              const c=by(id).getBoundingClientRect();
+              return b.left>=c.right||b.right<=c.left||b.top>=c.bottom||b.bottom<=c.top;
+            });
+        }"""),(width,height)
+        page.tap('#trainingQuickResetBtn')
+        assert ev("statusNow().drill.phase==='ready' && statusNow().drill.wins===1")
+        assert not errors,errors[:2]
+        page.close()
+
 if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(channel='chrome',headless=True)
         smoke(browser)
         touch(browser)
+        touch_counters(browser)
         browser.close()
     print('Mortal Tedbat browser checks passed.')

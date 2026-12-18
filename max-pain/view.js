@@ -61,9 +61,13 @@
         geo[key] =
           key === 'box'
             ? new T.BoxGeometry()
-            : key === 'oval'
-              ? new T.SphereGeometry(0.5, 12, 9)
-              : new T.CylinderGeometry(0.5 * taper, 0.5, 1, 10);
+            : key === 'shard'
+              ? new T.TetrahedronGeometry(0.65)
+              : key === 'puff'
+                ? new T.IcosahedronGeometry(0.5)
+                : key === 'oval'
+                  ? new T.SphereGeometry(0.5, 12, 9)
+                  : new T.CylinderGeometry(0.5 * taper, 0.5, 1, 10);
       const id = key + (glow ? '*' : '');
       if (!batches.has(id)) batches.set(id, { shape: geo[key], mat: glow ? flat : lit, parts: [] });
       o.tint = new T.Color(c);
@@ -73,6 +77,33 @@
     const box = (...args) => primitive('box', ...args),
       oval = (...args) => primitive('oval', ...args);
     const bar = (p, x, y, z, w, h, d, c, t = 1) => primitive('bar' + t, p, x, y, z, w, h, d, c, false, t);
+    function effectPool() {
+      // 128 simultaneous effects, batched by geometry. No meshes per shot.
+      const pool = Array.from({ length: 128 }, () => {
+        const part = group();
+        part.tint = new T.Color();
+        return part;
+      });
+      const fx = {};
+      for (const name of ['shard', 'puff', 'bar1', 'box']) {
+        const glow = name !== 'puff';
+        const sample = primitive(name, root, 0, 0, 0, 1, 1, 1, ivory, glow);
+        root.remove(sample);
+        const batch = batches.get(name + (glow ? '*' : ''));
+        batch.parts.pop();
+        fx[name] = batch.dynamic = [];
+      }
+      return {
+        clear() {
+          for (const list of Object.values(fx)) list.length = 0;
+        },
+        get(name, index) {
+          const part = pool[index];
+          fx[name].push(part);
+          return part;
+        },
+      };
+    }
     function plane(parent, map, x, y, z, w, h, rot = 0, alpha = 1) {
       const mat = new T.MeshBasicMaterial({
         map,
@@ -134,7 +165,7 @@
       root.updateMatrixWorld(true);
       for (const b of batches.values()) {
         if (!b.mesh) {
-          b.mesh = new T.InstancedMesh(b.shape, b.mat, b.parts.length);
+          b.mesh = new T.InstancedMesh(b.shape, b.mat, b.parts.length + (b.dynamic ? 128 : 0));
           b.mesh.frustumCulled = false;
           scene.add(b.mesh);
         }
@@ -144,12 +175,17 @@
           b.mesh.setMatrixAt(n, o.matrixWorld);
           b.mesh.setColorAt(n++, o.tint);
         }
+        if (b.dynamic)
+          for (const o of b.dynamic) {
+            b.mesh.setMatrixAt(n, o.matrixWorld);
+            b.mesh.setColorAt(n++, o.tint);
+          }
         b.mesh.count = n;
         b.mesh.instanceMatrix.needsUpdate = true;
         if (n) b.mesh.instanceColor.needsUpdate = true;
       }
     }
-    return { root, group, box, bar, oval, plane, face, label, flush };
+    return { effectPool, root, group, box, bar, oval, plane, face, label, flush };
   }
   // MP_PASSAGES. The structural frame stays in place while individual leaves
   // pivot, slide into a pocket or wind into a roller housing.
@@ -221,9 +257,7 @@
       box(p, w / 2 + 0.176, 1.27, 0.263, 0.198, 0.342, 0.064, rail);
       const light = box(p, w / 2 + 0.176, 1.33, 0.304, 0.114, 0.054, 0.026, red, true);
       box(p, w / 2 + 0.176, 1.195, 0.317, 0.08, 0.071, 0.038, ivory);
-      animated.push(() =>
-        light.tint.setHex(b.unlocked || b.gone || b.aperture > 0.1 ? 0x89f8bc : 0xff322a),
-      );
+      animated.push(() => light.tint.setHex(b.unlocked || b.gone || b.aperture > 0.1 ? 0x89f8bc : 0xff322a));
     }
     if (b.facade) {
       const canopy = b.facade + 0.28;
@@ -291,8 +325,7 @@
             box(leaf, 0, y, 0.087, size * 0.745, 0.803, 0.032, enamel);
             for (const s of [-1, 1]) box(leaf, s * size * 0.338, y, 0.11, 0.014, 0.721, 0.015, edge);
           }
-          for (const y of [0.24, h - 0.31])
-            bar(leaf, side * size * 0.48, y, 0.066, 0.06, 0.179, 0.06, gold);
+          for (const y of [0.24, h - 0.31]) bar(leaf, side * size * 0.48, y, 0.066, 0.06, 0.179, 0.06, gold);
           if (style === 'room' || style === 'splinter') {
             label(
               leaf,
@@ -323,8 +356,7 @@
             }
           }
           if (style === 'velvet')
-            for (let j = 0; j < 5; j++)
-              bar(leaf, (j - 2) * 0.17, 1.22, 0.115, 0.053, 2.19, 0.053, 0x911931);
+            for (let j = 0; j < 5; j++) bar(leaf, (j - 2) * 0.17, 1.22, 0.115, 0.053, 2.19, 0.053, 0x911931);
         } else if (style === 'swing' || style === 'fire') {
           if (style === 'swing') {
             for (const [z, d, c] of [
@@ -336,8 +368,7 @@
           } else {
             box(leaf, 0, h * 0.68, 0.081, 0.36, 0.62, 0.037, rail);
             box(leaf, 0, h * 0.68, 0.109, 0.29, 0.55, 0.027, 0x587889);
-            for (let i = 0; i < 3; i++)
-              box(leaf, 0, h * 0.62 + i * 0.143, 0.127, 0.29, 0.014, 0.016, steel);
+            for (let i = 0; i < 3; i++) box(leaf, 0, h * 0.62 + i * 0.143, 0.127, 0.29, 0.014, 0.016, steel);
           }
           box(leaf, 0, 0.31, 0.07, size * 0.93, 0.43, 0.033, edge);
           box(leaf, 0, 0.988, 0.129, size * 0.83, 0.1, 0.117, ivory);
@@ -527,16 +558,7 @@
       bar(root, 3.67, 0.127, -4.141, 0.389, 0.027, 0.389, 0x774526);
       // A charcoal line of paw prints from the open window to the lino.
       for (let i = 0; i < 6; i++)
-        oval(
-          root,
-          -7.4 + i * 0.192,
-          0.009,
-          -1.81 + 0.09 * Math.cos(i * 3.1),
-          0.091,
-          0.012,
-          0.126,
-          0x354157,
-        );
+        oval(root, -7.4 + i * 0.192, 0.009, -1.81 + 0.09 * Math.cos(i * 3.1), 0.091, 0.012, 0.126, 0x354157);
       for (let j = 0; j < 7; j++)
         box(root, -6.48 + j * 0.89, 1.29, -6.935, 0.879, 1.333, 0.039, j % 2 ? 0xd1c4ac : 0xaeab93);
       box(root, -3.7, 1.39, -6.728, 5.99, 0.062, 0.447, oak);
@@ -741,6 +763,22 @@
         g.fillRect(-1, -1, 2, 2);
         g.restore();
       }
+      if (m.traffic) {
+        // Broken reflections directly below the headlamps, along the driving axis.
+        for (const car of m.cars)
+          for (const side of [-1, 1]) {
+            const x = (car.x + m.w + side * car.w * 0.31) * density;
+            const y = (m.l + car.z + car.d / 2) * density;
+            const glow = g.createLinearGradient(0, y, 0, y + 4.8 * density);
+            glow.addColorStop(0, '#ffd99788');
+            glow.addColorStop(1, '#ffd99700');
+            g.fillStyle = glow;
+            for (let j = 0; j < 115; j++) {
+              const width = density * (0.16 + 0.45 * Math.abs(Math.sin(j * 17)));
+              g.fillRect(x - width / 2, y + (j * density) / 24, width, 1.8);
+            }
+          }
+      }
       // Pools of light, streaked wet reflections and blinds.
       for (const bay of m.apertures) {
         const y = (m.l - bay) * density;
@@ -799,9 +837,14 @@
     const pos = floorGeo.attributes.position;
     for (let i = 0; i < pos.count; i++) pos.setY(i, m.height(pos.getZ(i) + 1 - m.l / 2));
     floorGeo.computeVertexNormals();
+    const warmFloor = (m) => ['home', 'hotel', 'diner'].includes(m.theme);
     const floor = new T.Mesh(
       floorGeo,
-      new T.MeshPhongMaterial({ map: floorMap(m), specular: 0x65758b, shininess: 27 }),
+      new T.MeshPhongMaterial({
+        map: floorMap(m),
+        specular: m.traffic ? 0x8795a3 : warmFloor(m) ? 0x393237 : 0x536679,
+        shininess: m.traffic ? 48 : 26,
+      }),
     );
     floor.position.z = 1 - m.l / 2;
     scene.add(floor);
@@ -843,6 +886,7 @@
         }
       }
     }
+    k.emitters = lights;
     fittings(k, m, animated);
     for (const s of [-1, 1]) {
       for (const z of m.apertures) {
@@ -1024,6 +1068,47 @@
         box(books, x, 2 + h * 0.78, -7.85, 0.13, 0.023, 0.016, gold);
       }
     }
+    // MP_ROUTE_LIGHTS. Physical signs remain visible with sound or motion disabled.
+    if (m.shutter) {
+      label(root, '←   FLUCHTWEG', -6.2, 2.78, -49.54, 4.1, 0.63, ivory, 0x1d604d);
+      for (let i = 0; i < 12; i++) {
+        const lamp = box(root, (i - 5.5) * 0.414, 3.53, -49.35, 0.32, 0.1, 0.12, amber, true);
+        animated.push((s, g) => {
+          lamp.visible = !g.linked && g.phase === 2;
+          lamp.tint.setHex(i < Math.ceil(g.progress.escape) ? amber : 0x662123);
+        });
+      }
+    }
+    if (m.theme === 'dream') {
+      for (let i = 0; i < 27; i++) {
+        const chip = box(
+          root,
+          (i % 2 ? 1 : -1) * (1.1 + 0.59 * Math.sin(i)),
+          0,
+          -26 - (i % 8),
+          0.033,
+          0.41,
+          0.097,
+          i % 3 ? 0xb5e4ff : ivory,
+          true,
+        );
+        animated.push((s, g) => {
+          const tm = g.progress.freezeAt ?? s;
+          chip.position.y = 0.38 + ((i * 0.83 + tm * 1.7) % 3.45);
+          chip.rotation.z = i + tm;
+          chip.visible = g.phase === 1 || g.progress.freezeAt !== undefined;
+        });
+      }
+    }
+    if (m.theme === 'roof') {
+      label(root, '←   WARTUNG', -4.65, 1.02, -39.03, 2.51, 0.46, ink, amber);
+      for (const x of [-2.08, 2.08]) {
+        bar(root, x, 1, -39.44, 0.09, 2, 0.09, steel);
+        const beacon = bar(root, x, 2.06, -39.44, 0.197, 0.24, 0.197, red);
+        animated.push((s, g) => beacon.tint.setHex(g.reduce || Math.sin(s * 4) > 0 ? 0xff624a : 0x9e2110));
+        box(root, x, 1.18, -43.1, 0.21, 0.045, 7.4, amber, true);
+      }
+    }
     if (m.theme === 'garage' || m.theme === 'park') {
       for (const post of m.blocks.filter((o) => o.kind === 'pillar')) {
         label(
@@ -1045,6 +1130,10 @@
       }
     }
     if (m.theme === 'diner') {
+      const grill = m.items[4];
+      box(root, grill.x, 2.88, grill.z, 3.25, 0.3, 1.36, steel);
+      box(root, grill.x, 2.69, grill.z, 2.92, 0.081, 0.88, 0xffb056, true);
+      box(root, 6.6, 2.96, -21.36, 3.5, 0.104, 0.32, 0xa8eeff, true);
       label(root, '01   /   HAUSBURGER     14.50', -5.6, 2.18, -11.72, 4.24, 0.69, ivory, ink);
       label(root, '02   /   KAFFEE      4.80', -5.6, 2.92, -11.72, 4.24, 0.69, ivory, ink);
       const trays = group(),
@@ -1072,6 +1161,16 @@
       label(root, '307', 5.15, 2.55, -20 + 0.15, 1.55, 0.46, gold);
     }
     if (m.theme === 'club') {
+      label(root, 'BAR   ←', -4.9, 2.11, -16, 1.96, 0.42, ivory, 0x711e33);
+      for (const side of [-1, 1]) {
+        const pool = plane(root, rad, side * 2.5, 0.026, -17.6, 5, 10, 0, 0.32);
+        pool.rotation.x = -pi / 2;
+        pool.material.color.setHex(side > 0 ? 0xf73f64 : 0x52cfef);
+        animated.push((s, g) => {
+          const active = Math.floor(s / 1.6) % 2 ? 1 : -1;
+          pool.material.opacity = active === side ? (g.reduce ? 0.26 : 0.53) : 0.054;
+        });
+      }
       label(root, 'R O T L I C H T', -0.91, 3.03, -9.69, 6.7, 1.14, 0xff4551, 0x1c0a14);
       for (let j = 0; j < 9; j++) {
         const beam = box(root, -4.52 + j * 0.88, 1.36, -9.59, 0.048, 1.27, 0.064, red, true);
@@ -1082,7 +1181,8 @@
         lamp.position.set(x, 4.35, -21);
         bar(lamp, 0, 0, 0, 0.62, 0.6, 0.62, ink);
         const disc = oval(lamp, 0, -0.32, 0, 0.46, 0.06, 0.46, red, true);
-        animated.push((s) => {
+        animated.push((s, g) => {
+          if (g.reduce) return;
           lamp.rotation.z = 0.54 * Math.sin(s * 2 + x);
           disc.tint.setHSL((s * 0.08 + x + 10) % 1, 0.86, 0.55);
         });
@@ -1097,6 +1197,8 @@
         for (const z of [-12, -16, -23, -26, -31]) bar(coach, x, 1.52, z, 0.061, 3, 0.061, amber);
       }
       label(coach, '04   HAUPTBAHNHOF', 0, 2.64, -10.8, 3.36, 0.55, amber);
+      const express = label(coach, 'EXPRESS   →', 0.8, 2.5, -15.02, 2.34, 0.39, ivory, 0x156b55);
+      animated.push((s, g) => (express.visible = !!g.linked && !g.arriving));
       label(coach, 'AUSSTIEG   →', 0, 2.49, -26.94, 2.62, 0.42, ivory, 0x125998);
       for (const x of [-1, 1]) {
         box(root, x * 3.3, 0.02, -22, 0.22, 0.027, 23, amber, true);
@@ -1111,7 +1213,8 @@
       const p = group();
       p.position.set(b.x, b.y, b.z);
       props.push(p);
-      const { kind: t, w, h, d } = b;
+      const { kind: t, w } = b;
+      const [, h, d] = t === 'table' ? Pain.sizes.table : [w, b.h, b.d];
       const cube = (c, glow = false) => box(p, 0, h / 2, 0, w, h, d, c, glow);
       const front = (txt, c = ink, fg = ivory) =>
         label(p, txt, 0, h * 0.72, d / 2 + 0.019, Math.min(w * 0.89, 2.4), Math.min(h * 0.29, 0.44), fg, c);
@@ -1215,6 +1318,10 @@
         cube(0xb72524);
         box(p, 0, h * 0.5, 0, 0.12, h + 0.02, d + 0.02, ivory);
         front('17');
+        for (const side of [-1, 1]) {
+          label(p, '17', side * (w / 2 + 0.012), h * 0.57, 0, 0.69, 0.28, ivory, ink, (side * pi) / 2);
+          box(p, side * (w / 2 + 0.014), h * 0.84, 0, 0.018, 0.042, d, 0xff8055, true);
+        }
       } else if (t === 'pc' || t === 'camera' || t === 'mirror') {
         box(p, 0, h * 0.26, 0, w, h * 0.52, d, ink);
         box(p, 0, h * 0.76, -0.11, w, h * 0.48, 0.21, steel);
@@ -1275,13 +1382,16 @@
         box(p, -0.35, 1.57, 0, 3.1, 0.105, 1.96, steel);
         for (const side of [-1, 1]) {
           for (const x of [-1.37, 1.37]) bar(p, x, 0.38, side, 0.79, 0.22, 0.79, ink).rotation.x = pi / 2;
+          const beam = plane(p, rad, w / 2 + 2.75, 0.033, side * 0.65, 8.2, 1.76, 0, 0.55);
+          beam.material.color.setHex(0xffd995);
+          beam.rotation.x = -pi / 2;
+          beam.rotation.z = side * 0.099;
           box(p, w * 0.5, 0.83, side * 0.67, 0.1, 0.22, 0.49, amber, true);
           box(p, -w * 0.5, 0.83, side * 0.67, 0.1, 0.22, 0.49, red, true);
         }
       } else if (['car', 'van'].includes(t)) {
         const paint =
-          b.paint ||
-          (t === 'van' ? 0xacaeab : [0x304457, 0x702e2a, 0x59635b, 0x393643, 0x856644][b.id % 5]);
+          b.paint || (t === 'van' ? 0xacaeab : [0x304457, 0x702e2a, 0x59635b, 0x393643, 0x856644][b.id % 5]);
         box(p, 0, 0.59, 0, w, 0.7, d, paint);
         box(p, 0, 0.54, d / 2 + 0.025, w * 0.375, 0.247, 0.085, ink);
         for (let z = 0; z < 4; z++)
@@ -1313,7 +1423,9 @@
           for (const j of [-1, 1])
             bar(p, s * w * 0.46, 0.394, j * d * 0.31, 0.79, 0.31, 0.79, ink).rotation.z = pi / 2;
           const lamp = box(p, s * w * 0.31, 0.72, d / 2, 0.51, 0.21, 0.065, 0xffecbd, true);
-          animated.push((s) => lamp.tint.setHex(b.alarm > 0 && Math.sin(s * 16) > 0 ? 0xff3611 : 0xffecbd));
+          animated.push((s, g) =>
+            lamp.tint.setHex(!g.reduce && b.alarm > 0 && Math.sin(s * 16) > 0 ? 0xff3611 : 0xffecbd),
+          );
         }
         label(p, 'ZH  ' + String(50172 + b.id * 1711), 0, 0.362, d / 2 + 0.099, 0.83, 0.176, ink, ivory);
       } else if (t === 'glass') {
@@ -1349,6 +1461,23 @@
         box(p, 0, h - 0.072, 0, w, 0.144, d, oak);
         for (const x of [-1, 1])
           for (const z of [-1, 1]) box(p, x * w * 0.415, h / 2, z * d * 0.389, 0.135, h, 0.135, ink);
+        if (b.number) {
+          box(p, 0.69, h + 0.18, 0.31, 0.045, 0.36, 0.045, steel);
+          // Keep the digit legible from the door at the smallest render scale.
+          const number = canvasMap(128, 128, (c) => {
+            c.fillStyle = '#ffebbd';
+            c.fillRect(0, 0, 128, 128);
+            c.fillStyle = '#8c1e1e';
+            c.fillRect(5, 5, 118, 118);
+            c.fillStyle = '#fff7db';
+            c.font = '900 121px Arial';
+            c.textAlign = 'center';
+            c.fillText(String(b.number), 64, 108);
+          });
+          plane(p, number, 0.69, h + 0.34, 0.34, 0.44, 0.44);
+          box(p, 0, h - 0.03, d / 2, w, 0.05, 0.024, 0xdba878);
+          for (const s of [-1, 1]) box(p, 0.76 * s, h - 0.16, 0, 0.09, 0.06, d * 0.97, steel);
+        }
         if (t === 'counter') box(p, 0, h * 0.45, 0, w * 0.92, h * 0.87, d * 0.9, 0x724232);
       } else if (['diana', 'lara', 'cook'].includes(t)) {
         const rig = actor(k, t);
@@ -1433,16 +1562,23 @@
         box(p, 0, h / 2, 0, w * 0.21, h + 0.02, d + 0.02, t === 'box' ? 0xc7ab7c : red);
       } else if (t === 'belt') {
         cube(ink);
-        for (let j = 0; j < 19; j++) box(p, 0, h, -d * 0.5 + j * 0.7, w, 0.046, 0.087, steel);
-        if (b.x > 0) continue;
+        for (let j = 0; j * 0.7 < d; j++) box(p, 0, h, -d * 0.5 + j * 0.7, w, 0.046, 0.087, steel);
+        if (b.x > 0 || d < 2) continue;
         const load = box(p, 0, h + 0.44, 0, 1, 0.88, 1, 0xb58963);
-        animated.push(
-          (s, g) => (load.position.z = g.trigger < 0 ? 0 : (((s - g.trigger) * 2) % d) - d / 2),
-        );
+        animated.push((s, g) => (load.position.z = g.trigger < 0 ? 0 : (((s - g.trigger) * 2) % d) - d / 2));
       } else if (t === 'pillar' || t === 'vent' || t === 'barrier') {
         cube(steel);
         for (let i = 0; i < 4; i++)
-          box(p, 0, h * 0.42 + i * 0.109, 0, w + 0.027, 0.068, d + 0.027, i % 2 ? ink : amber);
+          box(
+            p,
+            0,
+            h * 0.42 + i * Math.min(0.109, h * 0.14),
+            0,
+            w + 0.027,
+            0.068,
+            d + 0.027,
+            i % 2 ? ink : amber,
+          );
       } else if (t === 'basin' || t === 'bath') {
         if (t === 'basin') {
           box(p, 0, 0.51, 0, w * 0.94, 0.98, d * 0.87, 0x375058);
@@ -1574,16 +1710,7 @@
         for (const s of [-1, 1]) {
           box(p, s * w * 0.242, 0.048, 0, w * 0.472, 0.051, d * 0.947, ivory);
           for (let i = 0; i < 6; i++)
-            box(
-              p,
-              s * w * 0.244,
-              0.076,
-              (i - 2.5) * 0.062,
-              w * (i === 1 ? 0.23 : 0.34),
-              0.006,
-              0.015,
-              steel,
-            );
+            box(p, s * w * 0.244, 0.076, (i - 2.5) * 0.062, w * (i === 1 ? 0.23 : 0.34), 0.006, 0.015, steel);
         }
         box(p, 0.128, 0.093, 0.11, 0.031, 0.032, 0.32, red).rotation.y = 0.34;
       } else if (t === 'case') {
@@ -1742,11 +1869,19 @@
         const b = m.blocks[i];
         o.visible = !!b.style || !b.gone;
         o.position.set(b.x, b.y, b.z);
-        if (b.tip) {
+        if (b.kind === 'table' && b.tip) {
+          const plate = Pain.tablePose(b);
+          o.rotation.x = -plate.angle;
+          o.position.set(b.x, plate.y, plate.z);
+        } else if (b.tip) {
           o.rotation.x = (-Pain.ease(b.tip) * pi) / 2;
           if (b.fallen) o.rotation.y = -1.08;
           o.position.y += -Math.sin(o.rotation.x) * b.d * 0.5;
           o.position.z += -Math.sin(o.rotation.x) * Pain.sizes[b.kind][1] * 0.5;
+        }
+        if (b.fall !== undefined) {
+          o.rotation.z = Math.min(pi * 0.46, Math.max(0, b.fall * 0.35));
+          o.position.y += (Math.sin(o.rotation.z) * b.w) / 2;
         }
         if (b.trainZ !== undefined) o.visible = !!g.phase && (g.arriving || !b.gone);
       });
@@ -1763,7 +1898,14 @@
       low = p.pose === 'slide' || p.pose === 'prone' || p.pose === 'roll',
       fly = p.pose === 'fly';
     const v = Pain.vector(heading, pitch),
-      a = { x: p.x, y: p.y + (pivot ?? (low ? 0.91 : fly ? 1.15 : p.duck ? 1.36 : 1.79)), z: p.z };
+      a = {
+        x: p.x,
+        y: Math.min(
+          Pain.ceiling(g.map, p.x, p.z) - 0.2,
+          p.y + (pivot ?? (low ? 0.91 : fly ? 1.15 : p.duck ? 1.36 : 1.79)),
+        ),
+        z: p.z,
+      };
     const d = {
       x: -v.x * distance + Math.cos(heading) * shoulder * p.shoulder,
       y: -v.y * distance + 0.17,
@@ -1791,7 +1933,7 @@
       }
       t = lo;
     }
-    return { x: a.x + d.x * t, y: a.y + d.y * t, z: a.z + d.z * t, t };
+    return { x: a.x + d.x * t, y: a.y + d.y * t, z: a.z + d.z * t, t, pivotY: a.y };
   }
   class View {
     constructor(canvas) {
@@ -1858,7 +2000,7 @@
         rig.shadow.rotation.x = -pi / 2;
         return rig;
       });
-      this.fx = Array.from({ length: 128 }, () => box(root, 0, 0, 0, 1, 1, 1, ivory, true));
+      this.fx = k.effectPool();
       this.burgers = Array.from({ length: 10 }, () => {
         const bun = k.group();
         for (const [y, c] of [
@@ -1890,6 +2032,31 @@
       this.offset = 0.71;
       this.follow = 1.79;
       this.orbit = 0;
+      g.aimEye = () => this.eyeFor(g, g.p.yaw, g.p.pitch);
+      g.muzzle = (side) => {
+        const rig = this.rigs[0];
+        rig.pose({ ...g.p, kick: 0 });
+        const hand = rig.arms[side > 0 ? 1 : 0].hand;
+        const point = hand.localToWorld(new V(0, 0.108, -Pain.guns[g.p.gun].length));
+        return { x: point.x, y: point.y, z: point.z };
+      };
+    }
+    eyeFor(g, yaw, pitch) {
+      const eye = boom(
+        g,
+        this.distance - this.orbit * 0.5,
+        this.offset * (1 - this.orbit / pi),
+        this.follow - this.orbit * 0.086,
+        yaw,
+        pitch,
+      );
+      const k = eye.t ? Math.min(1, this.avoid / eye.t) : 1;
+      return {
+        x: g.p.x + (eye.x - g.p.x) * k,
+        z: g.p.z + (eye.z - g.p.z) * k,
+        y: eye.pivotY + (eye.y - eye.pivotY) * k,
+        t: Math.min(this.avoid, eye.t),
+      };
     }
     draw(g, dt) {
       const { p, map: m, sim: s } = g,
@@ -1905,61 +2072,91 @@
       if (!g.reduce && m.blocks.some((b) => b.alarm > 0))
         this.ambient.color.setHex(Math.sin(s * 13) > 0 ? 0xff9483 : 0xc2d9fa);
       else this.ambient.color.setHex(0xc2d9fa);
-      this.neon.position.set(Math.sin(s * 0.56) * 3, p.y + 3, p.z - 6);
-      this.neon.intensity =
-        m.event === 'beat' && !g.reduce
-          ? 66 + Math.sin(s * 8) * 45
-          : event && m.event === 'alarm'
-            ? 96 + Math.sin(s * 12) * 82
-            : 52;
-      this.rim.position.set(p.x + 2, p.y + 2.8, p.z + 0.4);
-      this.rim.color.setHex(p.kick > 0.07 ? 0xffac51 : 0x91cdff);
-      this.rim.intensity = 21 + p.kick * 260;
+      // MP_PRACTICALS. Select existing fixtures on either side of this bay.
+      const lamps = this.kit.emitters;
+      for (const [light, side] of [
+        [this.neon, -1],
+        [this.rim, 1],
+      ]) {
+        let best = Infinity;
+        for (const lamp of lamps) {
+          const d = Math.abs(lamp.position.z - p.z + 2);
+          if (lamp.position.x * side > 0 && d < best) {
+            light.position.copy(lamp.position);
+            best = d;
+          }
+        }
+        light.position.y -= 0.19;
+        light.intensity = best > 10 ? 0 : 44;
+      }
+      if (m.theme !== 'club') this.neon.color.setHex(0xffcf96);
+      this.rim.color.setHex(0x96cfff);
+      if (m.theme === 'diner') {
+        this.neon.position.set(m.items[4].x, 2.55, m.items[4].z);
+        this.neon.color.setHex(0xff8837);
+        this.neon.intensity = 62;
+        this.rim.position.set(6.6, 2.76, -21.36);
+        this.rim.color.setHex(0x69cfff);
+        this.rim.intensity = 59;
+      }
+      if (m.carriage && g.phase && !g.arriving && Math.abs(p.x) < 3 && p.z < -10 && p.z > -34) {
+        for (const [light, side] of [
+          [this.neon, -1],
+          [this.rim, 1],
+        ]) {
+          light.position.set(1.46 * side, 2.86, clamp(p.z - 2.2, -33, -11));
+          light.intensity = 6.5;
+        }
+      }
+      if (m.traffic && !m.traffic.gone) {
+        this.neon.position.set(m.traffic.x + 2.39, 0.82, m.traffic.z);
+        this.neon.color.setHex(0xffdfae);
+        this.neon.intensity = 12;
+      }
+      if (g.progress.headlight !== undefined && s - g.progress.headlight < 1.45) {
+        const van = m.cars.find((b) => b.kind === 'van' && b.z === -42);
+        if (van) {
+          this.rim.position.set(van.x - van.w * 0.31, van.y + 0.76, van.z + van.d / 2 + 0.12);
+          this.rim.color.setHex(0xffdfae);
+          this.rim.intensity = g.reduce ? 24 : 18 + 38 * Math.sin((s - g.progress.headlight) * 2.15);
+        }
+      }
+      if (m.event === 'beat' && !g.reduce) this.neon.intensity = 55 + 22 * Math.sin(s * 8);
       const zoom = p.focus && !g.inspect ? Pain.guns[p.gun].scope : 0;
       this.distance +=
-        ((zoom ? 1.76 : fly ? 4.36 : g.scale < 1 ? 2.94 : 3.57) + p.sprint * 0.39 - this.distance) * smooth;
+        ((zoom ? 1.76 : g.reduce ? 3.57 : fly ? 4.46 : g.scale < 1 ? 3.18 : 3.57) +
+          (g.reduce ? 0 : p.sprint * 0.39) -
+          this.distance) *
+        smooth;
       this.offset += ((innerWidth < innerHeight ? 0.39 : 0.73) - this.offset) * smooth;
       this.follow +=
-        ((['slide', 'roll', 'prone'].includes(p.pose) ? 0.91 : fly ? 1.15 : p.duck ? 1.36 : 1.79) -
+        ((p.pose === 'roll'
+          ? 1.79 - 0.6 * Pain.rollBlend(p)
+          : 1.79 - 0.88 * Pain.diveBlend(p) + (fly ? 0.24 : 0) - (p.duck ? 0.43 : 0)) -
+          (g.reduce ? 0 : p.land * 0.84) -
           this.follow) *
         smooth;
       this.orbit += ((g.inspect ? pi : 0) - this.orbit) * smooth;
       const yaw = p.yaw + this.orbit;
       const pitch = p.pitch + (-0.11 - p.pitch) * (this.orbit / pi);
       g.orbiting = this.orbit > 0.075;
-      let eye = boom(
-        g,
-        this.distance - this.orbit * 0.5,
-        this.offset * (1 - this.orbit / pi),
-        this.follow - this.orbit * 0.086,
-        yaw,
-        pitch,
-      );
-      // Retract immediately, ease back out of corners. Always stay on the
-      // already traced segment, including when changing shoulders.
-      this.avoid = Math.min(eye.t, this.avoid + dt * 2.8);
-      if (this.avoid < eye.t) {
-        const k = this.avoid / eye.t;
-        eye = {
-          x: p.x + (eye.x - p.x) * k,
-          z: p.z + (eye.z - p.z) * k,
-          y: eye.y * k + (p.y + this.follow - this.orbit * 0.086) * (1 - k),
-          t: this.avoid,
-        };
-      }
+      this.avoid += dt * 2.8;
+      const eye = this.eyeFor(g, yaw, pitch);
+      this.avoid = eye.t;
       g.eye = eye;
       cam.position.set(eye.x, eye.y, eye.z);
       const tilt = m.event === 'dream' && !g.reduce ? Math.sin(s) * 0.084 : 0;
       cam.rotation.set(
         pitch,
         -yaw,
-        g.reduce ? 0 : tilt + g.gait.roll + (fly ? 0.052 * Math.sin(p.diveYaw - p.yaw) : 0),
+        g.reduce || p.pose === 'roll'
+          ? 0
+          : tilt + g.gait.roll + (fly ? 0.052 * Math.sin(p.diveYaw - p.yaw) : 0),
         'YXZ',
       );
       cam.fov +=
-        ((zoom ? 58 / zoom : g.scale < 1 ? 53 : 59) +
-          p.sprint * 5 +
-          p.kick * 13 +
+        ((zoom ? 58 / zoom : g.reduce ? 59 : fly ? 64 : g.scale < 1 ? 54 : 59) +
+          (g.reduce ? 0 : p.sprint * 5 + p.kick * 13) +
           (innerHeight > innerWidth ? 9 : 0) -
           cam.fov) *
         smooth;
@@ -1987,7 +2184,18 @@
         rig.root.visible = i ? o.dead < 3.5 && !(o.ambush && !o.hot) : eye.t > 0.27 && !zoom && !g.footage;
         rig.pose(!i && g.orbiting ? { ...o, pitch } : o);
         rig.shadow.visible = rig.root.visible;
-        rig.shadow.position.set(o.x, m.height(o.z) + 0.028, o.z);
+        const floor = i ? m.height(o.z) : Pain.support(m, o);
+        rig.shadow.position.set(o.x, floor + 0.028, o.z);
+        rig.shadow.material.opacity = 0.88 / (1 + 2.4 * Math.max(0, o.y - floor));
+        if (!i) rig.shadow.scale.set(1 + Pain.diveBlend(o) * 0.4, 1 + Pain.diveBlend(o) * 0.55, 1);
+        for (const arm of rig.arms) {
+          if (g.reduce) arm.flash.visible = false;
+          if (arm.flash.visible && arm.weapon.visible && !g.reduce) {
+            arm.flash.getWorldPosition(this.rim.position);
+            this.rim.color.setHex(0xffb663);
+            this.rim.intensity = i ? 4.5 : 7;
+          }
+        }
       });
       const colors = {
         shell: gold,
@@ -2002,17 +2210,22 @@
         aid: 0x78ffa0,
         debris: oak,
       };
-      this.fx.forEach((o, i) => {
-        const f = g.effects[i];
-        o.visible = !!f;
-        if (!f) return;
-        const l =
-          f.kind === 'smoke' ? 0.34 : f.kind === 'flash' ? 0.28 : f.kind === 'debris' ? 0.155 : 0.047;
+      this.fx.clear();
+      g.effects.forEach((f, i) => {
+        if (g.reduce && f.kind === 'flash') return;
+        const shape =
+          { smoke: 'puff', dust: 'puff', shell: 'bar1', glass: 'shard', can: 'bar1' }[f.kind] || 'box';
+        const o = this.fx.get(shape, i),
+          life = f.life / f.max;
         o.position.set(f.x, f.y, f.z);
-        o.rotation.set(f.life * 11, 0, i + f.life * 7);
-        o.scale.set(l * 0.58, l * 1.6, l * 0.6);
-        if (f.kind === 'flame') o.scale.set(0.11, 0.39 * (f.life / f.max), 0.12);
-        if (f.kind === 'can') o.scale.set(0.11, 0.18, 0.11);
+        o.rotation.set(f.life * 11, i * 1.37 + f.life * 4, i + f.life * 7);
+        if (f.kind === 'glass') o.scale.set(0.095, 0.14, 0.013);
+        else if (f.kind === 'shell') o.scale.set(0.037, 0.096, 0.037);
+        else if (shape === 'puff') o.scale.setScalar((f.kind === 'smoke' ? 0.49 : 0.16) * Math.sqrt(life));
+        else if (f.kind === 'spark') o.scale.set(0.014, 0.21 * life, 0.014);
+        else if (f.kind === 'flame') o.scale.set(0.11, 0.39 * life, 0.12);
+        else if (f.kind === 'can') o.scale.set(0.11, 0.18, 0.11);
+        else o.scale.setScalar(f.kind === 'debris' ? 0.12 : f.kind === 'flash' ? 0.16 : 0.043);
         o.tint.setHex(colors[f.kind]);
       });
       this.marks.forEach((o, i) => {
@@ -2044,7 +2257,7 @@
         o.lookAt(q.x + q.vx, q.y + q.vy, q.z + q.vz);
         const big = Pain.guns[q.gun].arc;
         const r = big ? 0.19 : g.scale < 1 ? 0.034 : 0.021;
-        const len = big ? 0.22 : Math.min((3 - q.life) * Pain.guns[q.gun].speed, g.scale < 1 ? 1.53 : 0.57);
+        const len = big ? 0.22 : Math.min(q.trail || 0.01, g.scale < 1 ? 1.53 : 0.57);
         o.scale.set(r, r, len);
         o.translateZ(-len * 0.5);
         o.tint.setHex(q.enemy ? 0xff6141 : q.gun === 22 ? 0xff731e : q.gun === 21 ? blue : 0xffe7a0);
@@ -2056,11 +2269,11 @@
           x = ((i * 3.827) % (2 * m.w)) - m.w,
           z = -m.b - ((i * 7.33) % (m.l - m.b));
         o.position.set(
-          x + Math.sin(s + i) * 0.58,
+          x + Math.sin(s + i) * (m.event === 'snow' ? 1.33 : 0.58),
           m.rise + 9 - ((i * 0.917 + s * (snow ? 1.4 : 14)) % 9),
           z,
         );
-        o.rotation.z = 0.11;
+        o.rotation.z = m.event === 'snow' ? 0.71 : 0.11;
       });
       this.kit.flush();
       this.renderer.render(this.scene, cam);

@@ -355,9 +355,9 @@ kbd{font-family:"Courier New",monospace;display:inline-block;min-width:18px;bord
  .clock-meter{min-width:64px;gap:0}.clock-meter>svg{display:none}#hud-time{font-size:25px}
  .bonus-meter{flex-direction:column;gap:0;min-width:32px}.bonus-meter>svg{width:22px;height:18px}.bonus-copy{gap:0}.bonus-copy>.hud-label{display:none}#hud-bonus{font-size:16px;line-height:1.1;letter-spacing:0}
  .utilities{gap:2px;margin:0}.utility{width:48px;height:48px}
- #btn-speed,#btn-help{position:absolute;top:var(--head-h);width:48px;height:48px;display:grid;border:0;border-left:1px solid #33515e;box-shadow:none;background:#102934}
- #btn-speed{right:56px}#btn-help{right:7px}
- .scene-navigation{justify-content:center;padding:0 104px 0 6px;gap:0}.scene-navigation .level-label,.scene-navigation .minor-stats{display:none}
+ #btn-speed,#btn-fast,#btn-help{position:absolute;top:var(--head-h);width:48px;height:48px;display:grid;border:0;border-left:1px solid #33515e;box-shadow:none;background:#102934}
+ #btn-speed{right:105px}#btn-fast{right:56px}#btn-help{right:7px}
+ .scene-navigation{justify-content:center;padding:0 153px 0 6px;gap:0}.scene-navigation .level-label,.scene-navigation .minor-stats{display:none}
  .room-picker{width:100%}.room-button{flex:1;min-width:0;padding:0 5px;min-height:48px;font-size:14px}.room-button:first-child{flex:1.3}.room-button>svg{width:18px;height:18px}
 }
 @media(max-width:650px){
@@ -469,6 +469,12 @@ body:not([data-mode="play"]) .world-action{display:none}
 body[data-lesson]{--deck-h:calc(68px + env(safe-area-inset-bottom))}
 body[data-lesson] .scene-navigation{justify-content:flex-start;gap:12px;padding:0 12px}
 body[data-lesson] .level-label{display:flex;flex-shrink:0}
+#btn-fast{font:bold 20px 'Courier New',monospace}
+body:not([data-mode=play]) #btn-fast,body[data-lesson] #btn-fast{display:none}
+@media(max-width:350px) and (orientation:portrait){
+  #app .room-button{font-size:12px;padding:0 1px}
+  #app .room-button:first-child{flex-basis:36px}
+}
 body[data-lesson] :is(.room-picker,.minor-stats,.clock-meter,.bonus-meter,#btn-speed,#btn-plan,.camera-controls,.deck-status,.deck-label){display:none}
 body[data-lesson] .command-deck{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
 body[data-lesson] .skill-rack{grid-column:1;grid-template-columns:minmax(0,260px);justify-content:center}
@@ -657,6 +663,7 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
       <div class="utilities">
         <button id="btn-pause" class="utility" type="button" aria-label="Spiel pausieren" aria-pressed="false" title="Pause · Leertaste"><svg class="pause-symbol" aria-hidden="true"><use href="#icon-pause"/></svg><svg class="resume-symbol" aria-hidden="true"><use href="#icon-play"/></svg><span class="sr-only" data-label>PAUSE</span></button>
         <button id="btn-speed" class="utility speed-button" type="button" aria-label="Doppeltes Tempo" aria-pressed="false" title="Spieltempo"><span class="sr-only" data-label>TEMPO 1×</span></button>
+        <button id="btn-fast" class="utility" type="button" aria-label="Sicherer Vorlauf 8×" aria-pressed="false" aria-keyshortcuts="V" title="Sicherer Vorlauf · V · stoppt bei Gefahr oder Eingabe">8×</button>
         <button id="btn-sound" class="utility sound-button" type="button" aria-label="Ton ausschalten" aria-pressed="false" title="Ton an oder aus"><svg aria-hidden="true"><use href="#icon-speaker"/></svg><span class="mute-mark" aria-hidden="true"></span><span class="sr-only" data-label>TON AN</span></button>
         <button id="btn-help" class="utility help-button" type="button" aria-label="Spielanleitung" title="So geht's"><svg aria-hidden="true"><use href="#icon-help"/></svg></button>
       </div>
@@ -751,6 +758,7 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
       <div class="modal-card help-card"><button id="btn-help-close" class="modal-close" type="button" aria-label="Anleitung schließen"><svg aria-hidden="true"><use href="#icon-close"/></svg></button><h2 id="help-title">PFOTENBUCH</h2>
         <div id="guide-tabs" role="group" aria-label="Kapitel"><button type="button">Start</button><button type="button">Werkzeug</button><button type="button">Küche</button><button type="button">Tricks</button></div>
         <div class="guide-page"><p id="guide-level"></p><p class="help-intro">Die Teds laufen von selbst. <strong>Werkzeug wählen, Ted antippen – der Auftrag startet sofort.</strong> Halte den Finger oder die Maustaste für eine Vorschau gedrückt. Loslassen erteilt den Auftrag. Ziehen bricht ab und verschiebt die Ansicht.</p>
+        <p><strong>8× · Sicherer Vorlauf (V)</strong> beschleunigt die Wartezeit. Eine Eingabe beendet den Vorlauf. Droht ein Verlust, hält die Runde zum Planen an. Mit WEITER läuft sie in normalem Tempo.</p>
         <p class="help-selection-note">Nur beim Einstieg und bei mehreren Teds auf derselben Stelle erscheint eine Auswahl. In der Planungspause kannst du in Ruhe Aufträge verteilen.</p>
         <div class="help-note camera-note"><strong><svg aria-hidden="true"><use href="#icon-zoom-out"/></svg>Mehr Überblick auf dem Handy.</strong><span>Ziehe mit einem Finger und zoome mit zwei Fingern. Die Lupenknöpfe vergrößern oder verkleinern die Ansicht. <b>Alles</b> zeigt die ganze Karte bei 100 %. In der Übersicht einen Bereich antippen, um näher heranzugehen. Am PC kannst du auch das Mausrad nutzen.</span></div>
         </div><div class="guide-page" id="skill-guide" hidden>
@@ -1809,6 +1817,26 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     }
   }
 
+  // One detached simulation runs ahead. Both clocks use the normal tick and
+  // receive no more orders until the player cancels the advance.
+  class SafeAdvance {
+    constructor(engine) {
+      this.live=engine;
+      this.probe=Object.assign(new Engine(engine.level),engine.snapshot().state);
+      this.probe._refreshSolids();
+      this.warning=null;
+    }
+    danger() {
+      const p=this.probe;
+      if(!this.warning && p.phase==='running'){
+        p.step(this.live.time+3-p.time);
+        this.warning=p.takeEvents().find(event=>event.type==='lose')||null;
+      }
+      return this.warning;
+    }
+  }
+
+  TD.SafeAdvance = SafeAdvance;
   TD.Engine = Engine;
   TD.RULES = Object.freeze({ tick:TICK, speed:SPEED, jumpSpeed:JUMP_SPEED, jumpUp:JUMP_UP, glideSpeed:GLIDE_SPEED, treatRadius:TREAT_RADIUS, bridgeSteps: BRIDGE_STEPS, bridgeRun: BRIDGE_RUN, bridgeRise: BRIDGE_RISE, buildBeat: BUILD_BEAT, scratchTime: SCRATCH_TIME, rushTime: RUSH_TIME, rushMultiplier: RUSH_MULTIPLIER, bowlCooldown: BOWL_COOLDOWN });
 })(globalThis);
@@ -3242,7 +3270,34 @@ async function init(){
   function toast(message,duration=4){text('toast',message);show('toast',true);A.toastUntil=performance.now()+duration*1000;}
   function isNarrow(){return canvas.clientWidth<760||canvas.clientHeight<420;}
   function activeCats(){return A.engine.cats.filter(alive);}
+  function endAdvance(){
+    if(!A.advance)return;
+    A.advance=null;A.acc=0;
+    $('btn-fast').setAttribute('aria-pressed','false');
+  }
+  function toggleAdvance(){
+    if(A.advance){endAdvance();return;}
+    if(A.mode!=='play'||lesson()||A.engine.phase!=='running'||A.paused||A.pending||A.overlay||A.pointer||A.gestureActive)return;
+    A.speed=1;A.acc=0;
+    A.advance=new TD.SafeAdvance(A.engine);
+    toast('Vorlauf 8× · Eingabe stoppt, Gefahr pausiert.',2);
+    updateHUD();
+  }
+  function pauseForDanger(event){
+    endAdvance();
+    A.paused=true;
+    const cat=findCat(event.catId);
+    if(cat){
+      A.renderer.focusPoint(cat.x,cat.y,true);
+      if(A.follow)A.followId=cat.id;
+    }
+    const message=event.reason==='time'?'Die Zeit läuft ab!':'Ted '+event.catId+' ist in Gefahr!';
+    text('status-text',message+' Plane jetzt in Ruhe.');
+    toast('Vorlauf pausiert · '+message+' Jetzt planen oder WEITER.',6);
+    updateHUD();
+  }
   function resetInput(){
+    endAdvance();
     const ids=[...A.pointers.keys()];A.pointers.clear();A.pointer=null;A.gesture=null;A.gestureActive=false;A.aim=null;A.hover=null;A.worldAim=null;A.worldHover=null;A.lastPointer=null;A.acc=0;
     for(const id of ids)try{if(canvas.hasPointerCapture?.(id))canvas.releasePointerCapture?.(id);}catch{}
   }
@@ -3530,6 +3585,7 @@ async function init(){
   function closeHelp(){A.overlay=null;show('help-panel',false);if(A.mode==='play')canvas.focus({preventScroll:true});else A.helpOrigin?.focus({preventScroll:true});}
   function findCat(id){return A.engine.cats.find(c=>c.id===id);}
   function openCommand(id,skill,guide=false){
+    endAdvance();
     const cat=findCat(id);if(!cat||!alive(cat)||A.mode!=='play')return;
     const requestedSkill=skill;
     if(cat.state==='block')skill='stop';
@@ -3595,6 +3651,7 @@ async function init(){
     return targets.filter(t=>t.kind!=='fridge'||A.engine.level.apartment).find(t=>{const p=A.renderer.worldToScreen(t.x,t.y);return Math.abs(p.x-x)<=Math.max(24,t.rx*A.renderer.scale)&&Math.abs(p.y-y)<=Math.max(24,t.ry*A.renderer.scale);})?.kind||null;
   }
   function interactWorld(kind){
+    endAdvance();
     if(A.mode!=='play'||A.overlay||A.pending||A.gestureActive||$('pause-panel')?.hidden===false||!A.engine.interact)return false;
     const result=A.engine.interact(kind);if(!result.ok){toast(result.reason||'Das geht gerade nicht.',2.6);return false;}
     captureHistory(true);drainEvents();updateHUD();return true;
@@ -3627,7 +3684,7 @@ async function init(){
       if(Number.isFinite(evt.x))evt.pan=(r.worldToScreen(evt.x,evt.y).x/r.width-.5)*1.04;
       A.audio.event(evt);
       if(evt.type==='fridgeWarn'){
-        A.speed=1;const round=A.engine.fridge.round||1;
+        endAdvance();A.speed=1;const round=A.engine.fridge.round||1;
         toast(round>1?'Martin: „Okay. Einen noch.“':'Martin: „Ich hol nur kurz was.“',4);
       }
       if(evt.type==='save'&&!lesson()&&A.engine.saved===A.engine.target)toast('Rettungsziel erreicht! Jetzt die übrigen Teds holen.',4);
@@ -3695,6 +3752,8 @@ async function init(){
     label('btn-pause',A.paused?'WEITER':'PAUSE');label('btn-speed',A.speed===2?'TEMPO 2×':'TEMPO 1×');label('btn-sound',A.audio.muted?'TON AUS':'TON AN');
     $('btn-sound')?.setAttribute('aria-pressed',String(A.audio.muted));$('btn-sound')?.classList.toggle('is-muted',A.audio.muted);
     $('btn-speed')?.setAttribute('aria-pressed',String(A.speed===2));
+    $('btn-fast').disabled=A.mode!=='play'||!!lesson()||A.paused||!!A.pending||!!A.overlay;
+    $('btn-fast').setAttribute('aria-pressed',String(!!A.advance));
     $('btn-pause')?.setAttribute('aria-pressed',String(A.paused));
     canvas.dataset.phase=A.mode;canvas.dataset.elapsed=e.time.toFixed(1);canvas.dataset.saved=String(e.saved);canvas.dataset.camera=A.follow?'follow':'free';canvas.dataset.bonus=String(e.bonusCollected||0);
     const zoom=A.renderer.getZoomInfo?.();if(zoom){text('zoom-label',Math.round(zoom.ratio*100)+'%');canvas.dataset.zoom=zoom.scale.toFixed(3);if($('btn-zoom-out'))$('btn-zoom-out').disabled=!canMoveCamera()||zoom.scale<=zoom.min+.0001;if($('btn-zoom-in'))$('btn-zoom-in').disabled=!canMoveCamera()||zoom.scale>=zoom.max-.0001;}
@@ -3740,7 +3799,7 @@ async function init(){
       A.bonusHint=true;toast('BONUS: Eine zusätzliche Brücke bringt Ted zum Goldfisch über dem Regal.',5);
     }
     if(!A.finishOffer&&e.saved>0&&e.released===e.total&&e.cardboards.every(b=>b.removed)){
-      A.finishOffer=true;if(A.speed===1)toast('Die ersten Teds sind satt! Mit TEMPO 2× kommen die Nachzügler schneller an.',4.5);
+      A.finishOffer=true;if(A.speed===1&&!A.advance)toast('Die ersten Teds sind satt! Mit 8× warten die Nachzügler bei Gefahr auf dich.',4.5);
     }
     if(!A.bowlHint&&e.canInteract?.('bowl').ok){A.bowlHint=true;toast('Tippe FUTTERRUF am Napf: Nahe Teds laufen kurz schneller.',4);}
   }
@@ -3757,9 +3816,18 @@ async function init(){
     const dt=Math.min(.05,Math.max(0,(now-(A.lastTime||now))/1000));A.lastTime=now;A.visualTime+=dt;
     const running=A.mode==='play'&&A.engine.phase==='running'&&!A.paused&&!A.pending&&!A.overlay&&!A.aim&&!A.worldAim&&!A.gestureActive;
     if(running){
-      A.acc+=dt*A.speed;
-      while(A.acc>=1/60){A.engine.step(1/60);A.acc-=1/60;tutorialHints();if(A.pending||A.engine.phase!=='running'){A.acc=0;break;}}
-      drainEvents();captureHistory();checkFailure();
+      A.acc+=dt*(A.advance?8:A.speed);
+      let warning;
+      while(A.acc>=1/60){
+        warning=A.advance?.danger();
+        if(warning)break;
+        A.engine.step(1/60);A.acc-=1/60;
+        captureHistory();tutorialHints();
+        if(A.pending||A.engine.phase!=='running'){A.acc=0;break;}
+      }
+      drainEvents();
+      if(warning)pauseForDanger(warning);
+      checkFailure();
     }
     if(A.mode==='play'&&!A.overlay&&['won','lost'].includes(A.engine.phase))finishRound();
     updateCamera(dt);
@@ -3815,6 +3883,15 @@ async function init(){
   bind('btn-failure-restart',()=>startGame());bind('btn-failure-continue',()=>{A.overlay=null;show('failure-panel',false);A.acc=0;});
   bind('btn-result-view',()=>{A.resultAt=0;show('results',false);show('btn-show-results',true);setRoom(2,true);A.renderer.focusWorld?.(A.engine.goal.x,A.engine.goal.y,true);});
   bind('btn-show-results',()=>{if(A.mode==='result'){A.resultAt=0;show('results',true);show('btn-show-results',false);$('btn-again')?.focus();}});
+  bind('btn-fast',toggleAdvance);
+  // Capture the input before a command can diverge from the forecast.
+  for(const type of ['pointerdown','click','keydown','wheel'])document.addEventListener(type,ev=>{
+    if(!A.advance)return;
+    if(ev.target.closest?.('#btn-fast')&&(type==='pointerdown'||type==='click'||(type==='keydown'&&[' ','Enter'].includes(ev.key))))return;
+    if(type==='keydown'&&ev.key.toLowerCase()==='v'&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey)return;
+    endAdvance();
+  },true);
+  g.addEventListener('blur',endAdvance);
   bind('btn-speed',()=>{A.speed=A.speed===1?2:1;toast(A.speed===2?'Doppeltes Tempo – auch die Uhr läuft schneller.':'Normales Tempo.',2);});
   bind('btn-sound',()=>{A.audio.unlock();A.audio.setMuted(!A.audio.muted);safeSet('teddlings.muted',A.audio.muted);updateHUD();});
   bind('event-banner',focusFridge);
@@ -3870,6 +3947,7 @@ async function init(){
     if((/^(BUTTON|A)$/.test(ev.target.tagName)||ev.target.getAttribute?.('role')==='button')&&(ev.key===' '||ev.key==='Enter'))return;
     if(ev.key==='Escape'){if(A.overlay==='failure'){A.overlay=null;show('failure-panel',false);}else if(A.overlay)closeHelp();else if(A.pending&&!lesson())cancelCommand();else if(A.mode==='play')setPause(!A.paused);return;}
     if(A.overlay)return;
+    if(ev.key.toLowerCase()==='v'&&A.mode==='play'){ev.preventDefault();if(!ev.repeat)toggleAdvance();return;}
     if(ev.key==='Enter'&&A.pending){ev.preventDefault();confirmCommand();return;}
     if(ev.key===' '&&A.mode==='play'){ev.preventDefault();if(!ev.repeat)setPause(!A.paused);return;}
     if(A.mode==='play'&&/^[1-8]$/.test(ev.key)){ev.preventDefault();selectSkill(Object.keys(SKILLS)[Number(ev.key)-1]);}

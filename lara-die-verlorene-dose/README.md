@@ -60,6 +60,8 @@ Die Karte zeigt Norden oben. Ein grosser Pfeil zeigt Laras Position und Blickric
 | 13 · Die Pyramide des ewigen Hungers | Mühle, Sanduhr mit Steinlawine, Doppelwaage | Mehlkammer, Kornspeicher |
 | 14 · Die Grabkammer des ersten Katers | Kronenhälften, Doppelwaage, Zeichenfolge | Kronengruft, Archiv der Namen |
 
+In Kapitel 4 hebt das Flutventil die Tore des Westüberlaufs zwischen Korallenhöhle und Uhrwerk. Tauche dort unter dem Querbogen hindurch und nimm das Bronzerad am nördlichen Beckenboden. Am anderen Ende führt eine Leiter hinaus. Nach dem Ablassen liegt der östliche Wartungsgang zwischen Flutkammer und Luftkammer frei. Gehe an den versetzten Mauern vorbei und krieche unter dem Querträger durch. Die türkis markierten Räder in den drei Haupthallen wechseln den Pegel danach beliebig oft. Die Haupttore und alle Funde bleiben erhalten. Der Plan zeigt den offenen Rückweg. Unter Wasser werden auch der Luftvorrat und der aktuelle Pegel gespeichert.
+
 In Kapitel 1 bis 8 öffnet eine lose Steinpfote im zweiten Seitenflügel einen Rückweg in eine zusätzliche Kammer des ersten Saals. Kapitel 8 führt nach dem Öffnen der Dose über fünf zusammenbrechende Platten zurück zum Team. Im Deckel verbirgt sich die Karte der zweiten Reise. In Kapitel 9 bis 14 öffnet der zweite Mechanismus die Sternentür im Westflügel des ersten Hofs. Den Schlüssel braucht Lara am dritten Mechanismus. Neue Funde landen in der gemeinsamen Sammlung. Beim Kapitelwechsel ergänzt Martin eine leere Verbandskategorie um ein Paket. Innerhalb eines Kapitels werden Vorräte beim Laden oder Wiederaufstehen nicht aufgefüllt.
 
 Q betäubt patrouillierende Gegner und unterbricht kurz den Puls des Wächters. In der Katzenstadt steigt auf der Flucht der Wasserstand. Ausstiege gibt es an beiden Enden des Flutbeckens. Bei einem Absturz stellt der Kontrollpunkt alle brüchigen Platten wieder her.
@@ -74,7 +76,7 @@ Alle folgenden Dateien liegen in `lara-die-verlorene-dose/`, soweit kein anderer
 | `style.css` | Menü, Rucksack, Tagebuchseiten und responsive Darstellung über `pointer: coarse` und Seitenverhältnis |
 | `game.js` | `game.begin`, `save`, `movie`, `skip`, `report`, Eingaben, `gamepad`, `step`, `draw` und `frame`. Eine Animationsschleife, fester Simulationsschritt von 1/90 s |
 | `expedition.js` | `chapters`, `routes`, `layout`, `wingAreas`. Positionen, Höhen, Kollisionskörper, Wasser, Sammelobjekte, Türen, Fallen, Aufzug und Villa |
-| `sanctuaries.js` | `buildSanctuary`, `trials`, `crossings`. Geometrie, Kletterstellen, Nebenwege und Hindernisse der Kapitel 9 bis 14 |
+| `sanctuaries.js` | `buildSluices` für die neuen Seitenkanäle im vierten Kapitel. `buildSanctuary`, `trials`, `crossings`. Geometrie, Kletterstellen, Nebenwege und Hindernisse der Kapitel 9 bis 14 |
 | `terrain.js` | `indexTerrain`, `floor`, `blocked`. Räumlicher Index mit Referenzen auf bewegliche Kollisionskörper |
 | `companion.js` | `command`, `path`, `segment`, `regroup`, `companion`. Wegsuche mit Sprungprüfung, Ortsprüfung und Pfotenbewegung |
 | `temple.js` | `court`, `approach`, `temple`. Gewölbe, Kapitelsilhouetten, Inschriften, Licht, Wasserfälle und Abschlussinszenierung |
@@ -110,6 +112,10 @@ Die Logik verwendet positive Z-Werte nach Norden. Im Renderer entspricht das der
 `localStorage` trennt das Profil `lara.dose.v1.profile` mit Optionen, Bestzeit, Sammlung und Freischaltungen von der Automatik `lara.dose.v1.0` und den manuellen Plätzen `.1` bis `.3`. Der Zustand enthält Spielzeit, Inventar, Position, Begleiter, Wasserfortschritt, Schalter, Blöcke, Türzustände, Hinweise und besuchte Räume. Beim Laden rekonstruiert `enter` die Welt aus der Kapitelnummer und `sync` überträgt die gespeicherten Werte. Im Training bleibt der automatische Kampagnenspielstand erhalten. Eine neue Expedition oder Kapitelwiederholung ersetzt den automatischen Stand. Manuelle Stände bleiben erhalten. Die Daten sind an Browserprofil, Protokoll, Host und Port gebunden.
 
 Die neuen Kapitel belegen die Nummern 9 bis 14 und die neuen Artefakte die Nummern 40 bis 69. Ein alter Abschlussbericht aus Kapitel 8 bietet „Weiterreisen“ an. Die Wegsuche speichert keine Objektverweise im Spielstand. `enter` erstellt den räumlichen Index und baut einen Weg aus dem gespeicherten Auftrag neu auf. Der Zeitwert älterer Ted-Aufträge hat keine Wirkung auf Schalter.
+
+## Prüfung der Wasserwege in Kapitel 4
+
+`node tests/lara-waterworks.mjs` prüft beide Wege, fallende und steigende Pegel, alte Spielstände und das erneute Fluten. `node tests/lara-route.mjs` führt mit Bewegungseingaben über beide Rückwege zu allen fünf Funden und dem Geheimfach. `python tests/lara-browser.py` lädt den Tauchgang wieder aus dem lokalen Speicher.
 
 ## Prüfung am 17. Dezember 2026
 

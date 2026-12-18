@@ -346,6 +346,11 @@ def run(browser, url):
     cd.send("Input.dispatchTouchEvent", {"type":"touchEnd", "touchPoints":[]})
     assert evaluate("return g.s.p.z<19.9&&g.s.p.yaw>.1")
     screenshot("12-mobil")
+    evaluate("g.frozen=true;g.start(2,0);g.input.action('Enter');g.s.step=1;g.draw(.02)")
+    page.tap("#powerChoice")
+    assert evaluate("g.draw(.02);return g.s.detour==='supply' && document.querySelector('#task').innerText.includes('Sanitätstasche')")
+    page.tap("#powerChoice")
+    assert evaluate("return !g.s.detour && !g.s.choices")
     page.set_viewport_size({"width":390,"height":844})
     page.wait_for_timeout(170)
     page.tap("[data-code=Escape]")
@@ -438,6 +443,7 @@ def run(browser, url):
 
     page = open_game(1120, 665)
     page.add_script_tag(path=str(ROOT / "tests/operation-overlord-cinematic.js"))
+    print("Decisions", evaluate("return await routeChoices(g)"), flush=True)
     print("Cinematic", evaluate('''
         let n=543; Math.random=()=>((n=Math.imul(n,1664525)+1013904223)>>>0)/4294967296;
         return await checkCinematic(g)
@@ -456,21 +462,22 @@ def run(browser, url):
     assert not errors, errors
     page.close()
 
-    # A fresh page isolates deterministic AI randomness from the renderer and screenshots.
-    page = open_game(960,540)
-    page.add_script_tag(path=str(ROOT / "tests/operation-overlord-route.js"))
-    page.add_script_tag(path=str(ROOT / "tests/operation-overlord-cinematic.js"))
-    result = evaluate('''
-        let n=543; Math.random=()=>((n=Math.imul(n,1664525)+1013904223)>>>0)/4294967296;
-        return await campaignCheckpoints(g)
-    ''')
-    print("Route", result, flush=True)
-    assert all(result[k] for k in ["finished","radio","support","bridge","family","railway","mission","power"])
-    assert result["stats"]["planes"] >= 3
-    assert result["visited"] == 64 and result["journal"] == 12
-    assert result["goals"] == 66 and result["phases"] == 9
-    assert not errors, errors
-    page.close()
+    for detours in ("false", "true"):
+        # A fresh page isolates deterministic AI randomness from the renderer and screenshots.
+        page = open_game(960,540)
+        page.add_script_tag(path=str(ROOT / "tests/operation-overlord-route.js"))
+        page.add_script_tag(path=str(ROOT / "tests/operation-overlord-cinematic.js"))
+        result = evaluate('''
+            let n=543; Math.random=()=>((n=Math.imul(n,1664525)+1013904223)>>>0)/4294967296;
+            return await campaignCheckpoints(g, DETOURS)
+        '''.replace('DETOURS', detours))
+        print("Route", result, flush=True)
+        assert all(result[k] for k in ["finished","radio","support","bridge","family","railway","mission","power"])
+        assert result["stats"]["planes"] >= 3
+        assert result["visited"] == 64 and result["journal"] == 12
+        assert result["goals"] == 66 and result["phases"] == 9
+        assert not errors, errors
+        page.close()
 
 
 if __name__ == "__main__":

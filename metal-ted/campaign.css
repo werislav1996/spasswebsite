@@ -309,9 +309,11 @@
     font: 15px var(--body);
     padding: 8px 2px;
   }
+  /* #objective is inside the clipped stage. Keep the mission hint above its route bar. */
   #objective {
-    bottom: auto;
-    top: calc(var(--stage-y) + var(--stage-h) - 27px);
+    bottom: 53px;
+    max-width: 92%;
+    width: max-content;
     font-size: 13px;
   }
   #combo {

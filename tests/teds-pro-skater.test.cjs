@@ -243,3 +243,30 @@ test('Übungspunkt reproduziert die lokale Wertung samt Trickfolge und Wiederhol
   assert.equal(g.score,140);
   assert.equal(flip(),second);
 });
+
+const retour=[[0,'>'],[80,'<'],[175,'j dosenflip'],[300,'l'],[360,'.'],[405,'pfotenwechsel'],[514,'j sofakante']];
+test('Bern → Zürich · durchgehender Manual mit vollendetem Pfotenwechsel',()=>{
+  const opts={mode:'free',spot:'bern'};
+  for(const character of cast){
+    const {g,events}=ride(retour,1050,{...opts,character:character.id});
+    assert.equal(g.stats.bernRetour,1);
+    assert.equal(g.goals.length,18);
+    assert.equal(g.stats.bails,0);
+    assert.equal(count(events,'retour'),1);
+    assert.ok(events.find(e=>e.type==='retour').practice);
+    assert.ok(events.find(e=>e.type==='bank').names.includes('Bern → Zürich'));
+    g.start({mode:'session',character:character.id});
+    assert.equal(g.stats.bernRetour,0);
+    assert.ok(g.goals.every(goal=>!goal.done&&!goal.progress));
+    assert.equal(g.score,0);
+  }
+});
+test('Bern → Zürich · Wechsel durch Absprung unterbrochen oder Manual ausgelassen',()=>{
+  for(const route of [[...retour.slice(0,-1),[451,'j sofakante']],retour.filter(a=>a[1]!=='l')]){
+    const {g,events}=ride(route,1050,{mode:'free',spot:'bern'});
+    assert.equal(count(events,'retour'),0);
+    assert.equal(g.stats.bernRetour,0);
+    assert.ok(g.score>0);
+    assert.ok(events.some(e=>e.id==='sofakante'&&e.type==='trickComplete'));
+  }
+});

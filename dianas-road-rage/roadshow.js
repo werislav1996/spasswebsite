@@ -78,10 +78,10 @@ const roadShow = (() => {
     else if (a.id === 'lara') say(mild ? 'Kratzer protokolliert.' : 'Unfallrapport. Jetzt.', 'lara', 4);
     else say(key, g.driver || 'diana', 4);
   }
-  function stage(side, z) {
+  function stage(side, z, authored, branch) {
     const n = g.eventIndex - 1;
     const route = routes[g.i],
-      prop = route[n % route.length];
+      prop = authored || route[n % route.length];
 
     if (z > g.len - 38) return;
     const x = side * (prop === 'cones' ? 1.25 : 0.5);
@@ -98,7 +98,7 @@ const roadShow = (() => {
     const gift = [6, 7, 14][(n + g.i) % 3];
     for (let j = 0; j < 3; j++) {
       const at = z - 43 + j * 15;
-      const laneX = -side * 1.5;
+      const laneX = branch ? branch*(prop==='cones' ? .5 : 1.5) : -side * 1.5;
       if (
         !g.traffic.some(
           (a) =>
@@ -122,11 +122,14 @@ const roadShow = (() => {
     g.features = g.features.filter((a) => !a.collected && a.z > g.z - 5);
   }
   function hint(r) {
+    const fork = raceRoad.hint(r);
+    if (fork) return fork;
     const obstacle = r.features.find(
       (a) => a.prop && !a.decor && !a.passed && a.z > r.z && a.z - r.z < Math.max(60, r.speed * 2.1),
     );
     if (!obstacle) return '';
-    return calls[obstacle.prop][0].toUpperCase() + (obstacle.x > 0 ? ' · ◀ LINKS' : ' · RECHTS ▶');
+    const goLeft=raceRoad.forkAt(r,obstacle.z) ? obstacle.x>raceRoad.side(obstacle.x) : obstacle.x>0;
+    return calls[obstacle.prop][0].toUpperCase() + (goLeft ? ' · ◀ LINKS' : ' · RECHTS ▶');
   }
   function resolve(a, d, dx) {
     if (a.decor || a.passed || d > 1.2 || d < -3) return;

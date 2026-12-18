@@ -115,6 +115,15 @@ with sync_playwright() as w:
               times.sort((a,b)=>a-b);return [S.cars.length,S.pedestrians.length,times[50],times[95]]
             }""")
             print("cars, pedestrians, JS ms (p50, p95)",samples)
+        p.evaluate('''() => {
+          G.start(false); S=G.s; S.branch='pier'; MC.Extra.chapter(G,4,2);
+          S.scene=null; S.passenger='gast'; S.time=S.episode.deadline+1; step(4);
+        }''')
+        press('f')
+        assert 'Mia' in p.locator('#veil').inner_text()
+        tap('#choices button:first-child')
+        p.evaluate('step(3)')
+        assert p.evaluate("S.goal.id==='dock' && S.episode.connection==='bus' && G.restore() && G.s.goal.id==='dock'")
         assert not errors, errors
         print("OK", width, height, flush=True)
         p.close()

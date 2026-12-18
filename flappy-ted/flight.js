@@ -50,7 +50,7 @@ const Flight = (() => {
     ['Rollfeld',          '454323456534',     217,224,286,'shutters'],
     ['Startfreigabe',     '46543212456754',   210,228,292,'wind'],
     ['Mondspaziergang',   '43223456654',      224,210,312,'orbit'],
-    ['Satellitenslalom',  '453234565434',     216,216,304,'bob'],
+    ['Satellitenslalom',  '453244565434',     216,216,304,'satellite'],
     ['Sternenstaub',      '4654321234564',    211,218,310,'orbit'],
     ['Rückkehr zur Erde', '42123456543234',   207,222,304,'orbit'],
     ['Wolke sieben',      '4356765432123',    212,222,300,'bob'],
@@ -134,13 +134,18 @@ const Flight = (() => {
     return [g.y - g.gap / 2, g.y + g.gap / 2];
   }
   function clearance(y, g, angle = 0) {
-    const [top, bottom] = limits(g);
+    const [lowerTop, bottom] = limits(g);
+    const top = g.orbit ? g.orbit.top : lowerTop;
     const c = Math.cos(angle),
       s = Math.sin(angle);
     let space = Infinity;
     for (const [x0, y0, r] of body) {
       const dx = Math.abs(x0 * c - y0 * s - g.x),
         cy = y + x0 * s + y0 * c;
+      if (g.orbit) {
+        const edge = Math.max(0, dx - g.orbit.width/2);
+        space = Math.min(space, Math.hypot(edge, Math.max(0,g.orbit.bottom-cy,cy-lowerTop))-r);
+      }
       for (let side = 0; side < 2; side++) {
         const id = side ? g.lower : g.upper;
         const dy = side ? bottom - cy : cy - top;
@@ -220,6 +225,8 @@ const Flight = (() => {
         passed: false,
         hit: false,
         near: Infinity,
+        orbit: f.rule === 'satellite' && i>=6 && i<=8
+          ? {top:base-324, bottom:base-156, width:84, crossed:false} : null,
         pickup,
         upper: 2 * theme + Number(swap),
         lower: 2 * theme + Number(!swap),
@@ -271,7 +278,12 @@ const Flight = (() => {
     g.x -= d;
     const wave = Math.sin(f.t * 2.25 + g.i * 2);
     const rule = f.rule;
-    if (['bob', 'snow', 'orbit', 'chaos', 'dream'].includes(rule))
+    if (g.orbit) {
+      const drift = 18*Math.sin(f.t*2.65 + g.i*1.25);
+      g.orbit.top = g.base - 324 + drift;
+      g.orbit.bottom = g.base - 156 + drift;
+    }
+    if (['bob', 'snow', 'orbit', 'chaos', 'dream','satellite'].includes(rule))
       g.y = g.base + wave * (rule === 'chaos' ? 30 : 17);
     if (rule === 'shutters' || rule === 'dream' || (rule === 'chaos' && g.i % 2)) g.gap = f.gap - 12 * (1 + wave);
     if ((rule === 'bolt' || rule === 'storm') && g.i % 2 === 1) {
@@ -336,6 +348,7 @@ const Flight = (() => {
           impact(f, g);
           if (f.state !== 'flying') return;
         }
+        if (g.orbit && g.x<=0 && f.y < g.orbit.bottom) g.orbit.crossed = true;
         if (Math.abs(g.x) < 35) g.near = Math.min(g.near, space);
       }
       if (g.x < -radius - 6 - Math.max(cap[g.upper], cap[g.lower], stem[g.upper], stem[g.lower])) {
@@ -343,6 +356,7 @@ const Flight = (() => {
         if (!g.hit) {
           f.score++;
           f.passed++;
+          if (g.orbit?.crossed) pickup(f,3);
           const close = g.near > 0 && g.near < 12;
           if (close) f.close++;
           f.events.push(close ? 'near' : 'point');

@@ -575,7 +575,8 @@
       toast(name.toUpperCase());
       updateControls();
     } else if (e.type === 'weaponEmpty') toast('DIENSTPISTOLE', 0.9);
-    else if (e.type === 'rescue') toast('KATZE GERETTET!', 1.25);
+    else if (e.type === 'rescue')
+      toast(e.crew === 2 ? 'CREW 2/2 · FUNKEN AUS!' : e.crew ? 'CREW 1/2 · KRANSTEG FREI!' : 'KATZE GERETTET!', 1.6);
     else if (e.type === 'checkpoint') toast('KONTROLLPUNKT', 1.2);
     else if (e.type === 'vehicleEnter') {
       toast(
@@ -848,6 +849,15 @@
         '  ·  ' +
         Math.ceil(p[active === 'grenades' ? 'grenadesXL' : active]) +
         ' s';
+    const bridge = game.world.bypass;
+    if (bridge && !game.rush && !game._activeGate) {
+      if (p.x < 1280)
+        task = bridge.crew === 2 ? 'Crew komplett · Steg frei' :
+          bridge.crew ? '2. Käfig stoppt die Funken' : 'Käfig treffen · Steg öffnen';
+      else if (p.x >= 2140 && p.x < 2650 && !p.vehicle)
+        task = bridge.crew ? '↑ Kransteg · → Laufroboter' : 'Steg zu · Crew am Tor';
+      else if (missionTask?.crossing) task = 'Lücken überspringen';
+    }
     text('objective', task);
     show('objective', !!task && !game.boss);
     text('combo', game.combo + '× COMBO');

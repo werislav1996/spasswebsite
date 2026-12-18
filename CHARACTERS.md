@@ -4,6 +4,12 @@ Die Originale in [assets/cast/](assets/cast/) sind der erste visuelle Massstab. 
 
 ## Die vier Porträts
 
+In [THE LAST CAN](the-last-can/README.md) hält Martin die Front mit der Schulterramme. Diana feuert in raschen Salven, Lara markiert Ziele und General Ted befehligt eine Drohnenstaffel. [Gelenke, Ausrüstung und Mimik](the-last-can/art/actors.js) verwenden die Ausdrucksbögen aus Nassfutter Duels. Im [Funk](the-last-can/voice.js) reagieren die vier auf dieselben Ereignisse mit eigenen Kommentaren.
+
+In [Nassfutter Duels](nassfutter-duels/README.md) stehen Martin, Diana, Lara und General Ted für beide Plätze zur Wahl. [Vier Gesichtsblätter und bewegliche Körper](nassfutter-duels/characters/actors.js) zeigen unter anderem Martins Faustjubel, Dianas Augenrollen, Laras skeptischen Blick und Teds Fauchen mit angelegten Ohren. Mint und Koralle kennzeichnen die Plätze. Die [Bewegungen](nassfutter-duels/characters/motion.js) unterscheiden Martins Doppelsprung, Dianas stampfenden Fuss, Laras Verbeugung und Teds Schwanzschlag. Die [224 Kommentare](nassfutter-duels/characters/comments.js) sind mit vier lokalen [synthetischen Stimmen](nassfutter-duels/TON.md) vertont. [Posen und Ausrüstung prüfen](nassfutter-duels/characters/index.html).
+
+In [Nassfutter Sports](nassfutter-sports/README.md) tragen Martin, Diana, Lara und General Ted orange, pinke, violette und blaue Trikots. Die [Sportkörper](nassfutter-sports/characters/athlete.js) binden die modellierten Köpfe aus MARTIN & TED ein. Haltungen, Ohren, Gelenke, Pfoten und Geräte folgen der Aktion. Martin nimmt auf dem Podest einen Bissen vom Burger. Diana nickt, Lara springt und Ted salutiert. Die [Duellsprüche](nassfutter-sports/SOUND.md) berücksichtigen Sieger und Gegenüber. Der sportliche Trefferraum ist für alle Figuren gleich. [Figurenwahl](nassfutter-sports/previews/figuren.jpg).
+
 In [GOLD MEINER!](gold-meiner/README.md) bedient Ted mit Pfotenschützern die Winde. Er folgt der Kralle mit den Augen und duckt sich vor Karotten. Martin hängt am Gurt und hält seinen Burger fest. Diana hebt beim Greifen die rechte Hand. Lara verkauft Ausrüstung und kann bei ihrer eigenen Bergung die Winde reparieren. [Kran, Mimik und Posen](gold-meiner/actors.js) verwenden die vier Originale und die rechte Hand. Bei der Befreiung lösen sich die Gurte am Fallschirm.
 
 In [MARTIN & TED](martin-und-ted/faces.js) haben alle vier Figuren eigene Kopfkonturen mit den Originalgesichtern. Im Vergleich (lokal unter `planung/martin-und-ted/index.html`) lassen sich die Köpfe drehen und beim Sprechen ansehen. Ted behält beim Wechsel zwischen Rucksack und Solo-Spiel denselben Kopf. Diana und Lara verwenden im Garten und in TEDLAND jeweils dasselbe Modell. Bauer Rüedi, die Katzenfreunde und die Verwandlungen behalten ihre eigenen Gesichter.
@@ -16,6 +22,8 @@ In [MARTIN & TED](martin-und-ted/faces.js) haben alle vier Figuren eigene Kopfko
 Nutze die freigestellten Bilder mit ihrem Seitenverhältnis. Ein Porträt ist eine Ansicht. Zusätzliche Profile, Körper, Kostüme oder Bewegungen aus Modellen sind gestaltete Interpretationen. Ersetze persönliche Originale nie ungefragt durch generische Figuren. Vor einer Neuzeichnung die spielabhängigen Varianten im [Asset-Verzeichnis](ASSET_GUIDE.md) und die konkreten Rollen im [Spieleverzeichnis](GAME_REFERENCES.md) vergleichen.
 
 ## Ted
+
+In [NINTENTEDS](nintenteds/README.md) lässt sich Ted von allen Seiten beobachten. Seine honiggelben Augen, die kurze dunkle Nase, das blaugraue Fell mit hellerem Fang und der kräftige Schwanz folgen der [Sichtung von 33 CATGPT-Motiven](nintenteds/TED_REFERENCE.md). Beim Kraulen hebt er das Kinn, beim Einschlafen sinken die Lider. Die [Gesichtsbewegungen](nintenteds/ted/face.js) und die [Körperhaltung](nintenteds/ted/model.js) aufeinander abstimmen.
 
 In [TALKING TED](talking-ted/README.md) behandelt Ted seine Menschen als Servicepersonal. Ein Ohr dreht sich zum Telefon, ehe er den Hörer nimmt. Der Appetit auf Sauce, die Furcht vor der Karotte, sein kurzes Interesse an Nähe und der anschliessende Ortswechsel tragen die Szene auch ohne Text. [Seine Fotos](talking-ted/BILDER.md) bestimmen Blick und Körperhaltung. Die Sprecherstimme ist E2. Beim freien Nachsprechen bleibt die Stimme der spielenden Person erhalten.
 
@@ -103,7 +111,13 @@ Lara öffnet in der Geschichte den Weg zu den Kammern und gibt Hinweise zu Schal
 
 Alle vier sind in [LEFT 4 TED](left-4-ted/README.md) einzeln wählbar. Martin trägt eine ockerfarbene Arbeitsjacke, Jeans und einen Rucksack, Diana eine dunkle Einsatzjacke und Lara rote Rettungskleidung. Teds Kopf und seine Ohren bleiben über der kompakten Rüstung sichtbar. Mechanische Glieder halten Waffe und Ausrüstung. Seine Augenhöhe liegt bei 1,42 m, jene der anderen bei 1,62 m. Die Rollen im Team können wechseln.
 
+Die drei menschlichen Figuren warnen mit [synthetischen Rollenstimmen](left-4-ted/STIMMEN.md). Diana spricht ruhiger und tiefer als Lara. Beide verwenden dasselbe Grundmodell. Ted reagiert mit Katzenlauten. Sein Untertitel benennt die Gefahr auch bei stummgeschaltetem Ton.
+
 [portraits.js](left-4-ted/portraits.js) enthält die vier unveränderten WebP-Porträts in der Reihenfolge Martin, Diana, Lara, Ted. [models-actors.js](left-4-ted/models-actors.js) legt sie mit individuellen Bildmitten auf gewölbte Flächen. Die gemalte Titelillustration ist getrennt davon entstanden. Zur Abnahme Gesichter, Profile und Rückansichten im Stehen, Laufen, Humpeln und am Boden sowie die jeweilige Egoansicht vergleichen.
+
+## Die Fahrer von TRIALS & ERRORS
+
+In [der Garage und in Fahrt](trials-and-errors/render.js) haben die vier Figuren offene Helmfronten und eigene Umrisse. Martin trägt den breiten orangen Kragen und ein Burgerabzeichen. Dianas pinke Finne und dunkler Zopf folgen ihrer tiefen Haltung. Lara hat eine helle Helmschale, einen seitlichen Haarbogen und ein Werkzeugfach. General Ted hat freie Ohren, breite Wangen, Pfoten und einen beweglichen Ringelschwanz. Alle vier verwenden ihre Originalporträts. Grösse und Haltung der sichtbaren Modelle ändern weder Fahrgewicht noch Kollisionspunkte.
 
 ## Weitere Rollen und Grenzen
 
@@ -125,5 +139,7 @@ Alle vier sind in [LEFT 4 TED](left-4-ted/README.md) einzeln wählbar. Martin tr
 In [Unreal Tedament](miaulennium/README.md) sitzt Teds grauer Kopf über der schweren Panzerung der Napflegion. Martin trägt die Ausrüstung eines Sprengmeisters, Diana die Schulterplatten der Vorhut und Lara den Umhang der Fernkämpferin. Die [Modelle](miaulennium/models.js) legen die vier freigestellten Originale auf geformte Gesichtsflächen. Kopfprofil, Panzerung und die Körper unter dem Gesicht sind eigene Ausarbeitungen. Rot und Blau kennzeichnen im Teamspiel die Zugehörigkeit.
 
 Zwölf weitere Turnierfiguren haben [eigene Porträts](miaulennium/portraits/). Die acht Siege der Leiter schalten nacheinander Orun, Bastion, Wisp, Schlacke, Nyx, Kardinal, Argos und Axiom frei. Im Finale von Reactor Nine sucht Axiom den Schocktreffer auf die eigene Energiekugel. Bei wenig Gesundheit bevorzugt er auf mittlere Entfernung Raketen. Im letzten Leben versucht er, den Spieler von der Seite zu erreichen. Die konkreten Entscheidungen und 16 Kampfprofile stehen in [bots.js](miaulennium/bots.js).
+
+Aus der Ego-Perspektive zeigen [gegliederte Handschuhe und Armplatten](miaulennium/gauntlets.js) die Teamfarbe. Im Einzelkampf übernehmen sie die Farbe der Figur. Rechte und linke Hand greifen je nach Waffe an unterschiedliche Stellen. Bei zwei Pistolen bewegt sich jeweils der schiessende Zeigefinger.
 
 Die acht freigespielten Teile ergänzen die Rüstung schrittweise von der Brustspange bis zur Meisterkrone. Im Menü **Kämpfer** ist jede verdiente Stufe wählbar. Die vier Hauptfiguren haben je eine eigene Siegergeste. Die zwölf weiteren Turnierfiguren teilen sich diese vier Bewegungen. Platz zwei grüsst, Platz drei legt die Hand ans Herz.

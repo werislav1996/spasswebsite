@@ -273,7 +273,7 @@
       ],
       [],
       [
-        [-3, 15, 0.25, 5],
+        [-3, 13.35, 0.25, 2.45],
         [3, 32, 0.3, 5],
       ],
       [
@@ -400,7 +400,7 @@
       traffic.motor = true;
       traffic.gone = true;
       if (theme === 'garage') {
-        add('pillar', -9, -15);
+        add('pillar', -9, -14.75);
         add('pillar', 9, -47);
       }
     }
@@ -547,7 +547,7 @@
         1.22,
         -9.39,
       );
-      zone('Salon', 1.4, 6.86, 2.8, 7.02, 'rug');
+      zone('Salon', -0.74, 6.86, 0.55, 7.02, 'rug');
       zone('Bad', 4.8, 7.96, 11, 16.1, 'tile');
       zone('Schlafzimmer', -7.9, -2.12, 16, 22.5, 'rug');
       zone('Flur', -1.52, 1.59, 10.4, 21.8, 'runner');
@@ -590,7 +590,8 @@
       resize(extra, -10, -7, 0.37, 0.19, 0.12, 1.15);
       attached(extra, meter, 0, 0.48, 1.15);
     } else if (theme === 'diner') {
-      divide(0, 'swing', 'Küche', 2.18, 2.39, -12, -10.3);
+      place(doors[0], 3.3, -12);
+      divide(0, 'swing', 'Gastraum', 4.2, 2.64, -12, -10.3);
       divide(1, 'fire', 'Hof', 1.86, 2.48, -27, -25.8);
       terminal('splinter', 'Lieferanteneingang', 1.83, 2.43);
       zone('Grill', -9, -3.8, 3, 11.85, 'tile');
@@ -599,13 +600,19 @@
       zone('Kühlraum', 4.66, 8.94, 19.42, 25.62, 'frost');
       along(-3.84, 8.1, 12);
       across(-9, -5.8, -22.66);
-      along(-2.1, 22.66, 26.24);
-      across(4.55, 9, -19.26);
+      along(-2.1, 24.83, 26.24);
+      across(4.55, 5.23, -19.26);
       along(4.55, 19.25, 21.07);
       prop('coldcase', 7.75, 24.74, 1.92, 2.48, 1.3);
       prop('bin', -6.52, 32.5, 0.82, 1.04, 0.82);
       along(5.7, 32.6, 38.9, 2.45);
-      for (const chair of blocks.filter((o) => o.kind === 'chair' && o.z === -14)) chair.x += 0.13;
+      // Keep the landing strip between the booths and the numbered table clear.
+      for (const o of blocks.filter((o) => o.z === -14)) {
+        if (o.kind === 'chair') o.x += 0.13;
+        o.z = -13.53;
+      }
+      place(enemies[0], 1.55, -21.4);
+      place(enemies[1], 4.5, -17.95);
     } else if (theme === 'metro') {
       divide(0, 'train', 'Gleis 04', 3.65, 3.25, -8.85, -10);
       divide(1, 'glass', 'Ausgang · Nord', 3.1, 2.87, -34, -34);
@@ -827,6 +834,129 @@
         lanes.push({ x: panel.x, z: -distance, side: s, span: 2 * half });
       }
     }
+    // MP_EDITION4. Append only, including fragments of existing walls.
+    let tableFour, flankPane, decoy;
+    if (theme === 'diner') {
+      tableFour = blocks.find((o) => o.kind === 'table' && o.z === -19);
+      tableFour.number = 4;
+      flankPane = add('glass', 6.68, -19.26, [2.9, 2.92, 0.09, 1]);
+      across(8.13, 9, -19.26);
+      across(5.23, 8.13, -19.26, high - 2.92, 0.26, 2.92).overhead = true;
+      const shelf = blocks.find((o) => o.kind === 'table' && o.x === 5.75);
+      decoy = add('bottle', 5.15, shelf.z, [0.19, 0.52, 0.19, 1], shelf.h);
+      decoy.parent = shelf.id;
+    }
+    // MP_ROUTES. Route markers belong to this map, shared by signs and dossier.
+    const routes = [];
+    const mark = (name, x, z, gate) => routes.push({ name, x, z, gate });
+    if (theme === 'home') {
+      place(items[4], 5.18, -3.29);
+      mark('Teppich', 2, -1.7);
+    }
+    if (theme === 'garage') {
+      const hurdle = add('barrier', -9, -18.35, [2.44, 0.47, 0.31, 5]);
+      hurdle.support = true;
+      place(
+        blocks.find((o) => o.kind === 'box' && o.x === -8 && o.z === -21),
+        -7.79,
+        -20.41,
+      );
+      prop('pillar', -3.26, 17.58, 1.15, high, 1.15);
+      mark('Sprung', hurdle.x, hurdle.z, hurdle);
+      mark('Rampe', 6, -32.5);
+    }
+    if (theme === 'diner') {
+      mark('Glas', flankPane.x, flankPane.z, flankPane);
+      mark('4', tableFour.x, tableFour.z, tableFour);
+    }
+    if (theme === 'metro') {
+      // Retain the old right wall ID and split its front bay between the seats.
+      const side = carriage.parts[1];
+      side.d = 10.2;
+      side.trainZ = side.z = -21.9;
+      const front = add('wall', 2.65, -13.1, [0.17, 3.15, 4.2]);
+      const early = (carriage.early = add('gate', 2.65, -16, [0.17, 3.1, 1.6]));
+      for (const part of [front, early]) {
+        part.trainZ = part.z;
+        part.gone = true;
+        carriage.parts.push(part);
+      }
+      for (const s of [-1, 1]) along(2.65 * s, s < 0 ? 8.85 : 9.98, 11, 3.15, 0.17);
+      zone('Perron', 3.4, 10.74, 11.1, 30.5, 'runner');
+      mark('Express', 3.92, -16, early);
+      mark('Bremse', 5.6, -29);
+    }
+    if (theme === 'hotel') {
+      prop('desk', 0.32, 38.97, 3.63, 1.31, 1.02);
+      place(enemies[4], 0.2, -40.65);
+      mark('West', -7.55, -32.8, balcony);
+      mark('Barlift', 6.7, -26.7);
+    }
+    if (theme === 'club') {
+      prop('bar', -4.87, 17.38, 1.08, 1.43, 3.36);
+      mark('Bar', -6.7, -18.15);
+    }
+    if (theme === 'park') {
+      place(
+        blocks.find((o) => o.kind === 'box' && o.x === -4),
+        -6.4,
+        -53.8,
+      );
+      mark('Flucht', -11.3, -49);
+    }
+    if (theme === 'dream') {
+      place(
+        blocks.find((o) => o.kind === 'burger' && o.z === -24),
+        -7.76,
+        -24,
+      );
+      zone('Bruch', -5.65, 5.65, 21, 26, 'frost');
+    }
+    if (theme === 'depot') {
+      // Split both conveyor runs at the same cross aisle; the red crate
+      // occupies the unbroken middle stretch, visible from either side.
+      for (const belt of blocks.filter((o) => o.kind === 'belt')) {
+        resize(belt, belt.x, -47.33, 2.4, 1, 12.34);
+        prop('belt', belt.x, 38.4, 2.4, 1, 1.33);
+      }
+      place(
+        blocks.find((o) => o.kind === 'tyre'),
+        11.43,
+        -43.17,
+      );
+      zone('Querweg', -11, 11, 39.16, 41.03, 'runner');
+    }
+    if (theme === 'office') {
+      flankPane = blocks.find((o) => o.kind === 'glass' && o.x === -6);
+      resize(flankPane, -6.28, -22, 2.64, 2.91, 0.095);
+      mark('Glas', -6.28, -22, flankPane);
+    }
+    if (theme === 'roof') {
+      // Maintenance lane runs behind the western bank of fan housings.
+      const rail = blocks.find((o) => o.kind === 'barrier');
+      resize(rail, -4.65, -39.2, 2.83, 1.27, 0.29);
+      const vents = blocks.filter((o) => o.kind === 'vent');
+      place(vents[1], -4.77, -47.65);
+      prop('vent', -4.78, 42.43, 3, 2.23, 4.42);
+      prop('vent', -4.78, 51.23, 3, 2.15, 2.95);
+      place(
+        blocks.find((o) => o.kind === 'ext'),
+        -9.56,
+        -39.4,
+      );
+      place(enemies[5], -3.24, -38.1);
+      place(enemies[7], -5, -54.1);
+      zone('Wartung', -9.43, -6.35, 37.5, 53.4, 'runner');
+      mark('Antenne', -1.7, -54);
+    }
+    if (theme === 'hq') {
+      tableFour = add('table', 4.53, -37.24);
+      tableFour.number = 4;
+      const bottle = add('bottle', 4.83, tableFour.z, [0.18, 0.46, 0.18, 1], tableFour.h);
+      bottle.parent = tableFour.id;
+      mark('4', tableFour.x, tableFour.z, tableFour);
+    }
+    for (const b of blocks) if (b.kind === 'table') b.restZ = b.z;
     // Select where a facade can actually face the street. Service buildings
     // have concrete, porcelain tile or ventilation panels in these bays.
     const apertures = [
@@ -848,6 +978,10 @@
     }
     return {
       wings,
+      tableFour,
+      flankPane,
+      decoy,
+      routes,
       zones,
       passages,
       lanes,

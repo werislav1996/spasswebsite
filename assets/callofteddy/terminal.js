@@ -313,7 +313,7 @@ const foes=[
   ['elite',-6,-25,.68,5,5,3,1.68],
   ['captain',8,jetZ,.44,6,6,8,1.65]
 ].map(([role,x,z,range,stage,end,maxHp,tempo])=>({
-  role,x,z,range,stage,end,maxHp,tempo,start:x,mesh:character(role),
+  role,x,z,range,stage,end,maxHp,tempo,start:x,homeZ:z,mesh:character(role),
   shade:shadow(x,floorAt(z),z,1.6,.93),captain:role==='captain',goal:new T.Vector3()
 }));
 const captain=foes.find(f=>f.captain);
@@ -486,18 +486,41 @@ function chapterCue(){
   $('ribbon').textContent='0'+(i+1)+'   /   '+chapters[i];
   $('ribbon').hidden=false;chime();
 }
+// Chapter progress belongs to this tab. Validate the spawn against the
+// checkpoint's own stage before using it, including the boarding gate.
+const progressKey='ted.terminal.chapter.v1';
+function readChapter(){
+  try{
+    const c=JSON.parse(sessionStorage.getItem(progressKey));
+    if(!c||![1,2,5,6,8].includes(c.stage)||![0,1].includes(c.weapon)||
+      ![c.x,c.z,c.yaw,c.clock].every(Number.isFinite)||c.clock<0||
+      !Array.isArray(c.health)||c.health.length!==foes.length||
+      !c.health.every((hp,i)=>Number.isInteger(hp)&&hp>=0&&hp<=foes[i].maxHp)||
+      typeof c.bonus!=='boolean'||(c.stage===8&&c.health.at(-1)!==0)||
+      ![c.stats?.hits,c.stats?.shots,c.stats?.retries].every(n=>Number.isSafeInteger(n)&&n>=0)||
+      !walkable(c.x,c.z,c.stage))return null;
+    return c;
+  }catch{return null;}
+}
+function forgetChapter(){
+  checkpoint=null;
+  try{sessionStorage.removeItem(progressKey);}catch{}
+}
 function saveProgress(){
   checkpoint={stage,x:player.x,z:player.z,yaw:player.yaw,weapon:player.weapon,bonus,
-    health:foes.map(f=>f.hp)};
+    health:foes.map(f=>f.hp),clock,stats:{...stats}};
+  try{sessionStorage.setItem(progressKey,JSON.stringify(checkpoint));}catch{}
 }
 function restoreProgress(){
   const c=checkpoint;
-  search=false;action=0;gateTime=clock-2;caseMesh.visible=true;
+  if(mode==='intro'){clock=c.clock;stats={...c.stats};}
+  search=false;action=0;gateTime=clock-2;caseMesh.visible=c.stage!==8;
+  returnStart=clock-1;bagView.visible=c.stage===8;
   clearEffects();clear();aimMix=0;hurt=hit=regenDelay=0;secondAct=false;bonus=c.bonus;stage=c.stage;
   Object.assign(player,{x:c.x,z:c.z,yaw:c.yaw,pitch:0,hp:100,ammo:loadout[c.weapon].capacity,weapon:c.weapon,next:c.weapon,
     clips:loadout.map(s=>s.capacity),cooldown:0,swap:0,reload:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0});
   foes.forEach((f,i)=>{
-    f.nextSight=0;f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
+    resetPatrol(f);f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
     f.mesh.visible=f.shade.visible=false;
   });
   stats.retries++;updateObjective();chapterCue();message('Kontrollpunkt · '+currentTask()[0]);
@@ -510,7 +533,7 @@ function reset(){
   view.reset();bagView.visible=false;aimMix=0;stage=0;clock=0;hurt=hit=noticeUntil=0;
   for(const f of foes){
     f.hp=f.maxHp;f.mesh.visible=f.shade.visible=false;f.wait=1.4;f.flash=f.shot=f.fall=0;f.x=f.start;
-    f.nextSight=0;f.spoken=false;f.locked=false;f.alert=false;f.burst=0;
+    resetPatrol(f);f.spoken=false;f.locked=false;f.alert=false;f.burst=0;
   }
   clearEffects();
   $('impact').style.opacity=0;$('notice').textContent='';$('boss').hidden=true;
@@ -539,19 +562,20 @@ function advance(){
     player.reload=player.swap=player.cooldown=0;firing=queued=false;
   }
   if(stage===tasks.length-1){
-    caseMesh.visible=false;bagView.visible=false;finishTime=performance.now();view.reset();chime();overlay('won');return;
+    forgetChapter();caseMesh.visible=false;bagView.visible=false;finishTime=performance.now();view.reset();chime();overlay('won');return;
   }
   stage++;updateObjective();
   const chapter=chapterAt[stage]!==chapterAt[stage-1];
   if(chapter){chapterCue();saveProgress();}else sound(440,880,.22);
+  if(stage===8)saveProgress();
   message(calls[stage],stage===4?4:2.7);
 }
-function walkable(x,z){
+function walkable(x,z,atStage=stage){
   if(z>19.62||x< -15.6||x>27.6)return false;
   if(x>15.6&&(z< -18.64||z> -5.35))return false;
   if(z<4.31&&z>-5.32&&(Math.abs(x)>1.86||Math.abs(x)<.31))return false;
-  if(stage<5&&z< -18.57)return false;
-  if(stage>=6&&z>-28.3&&z<-27.6)return false;
+  if(atStage<5&&z< -18.57)return false;
+  if(atStage>=6&&z>-28.3&&z<-27.6)return false;
   if(z<-18.64){
     const bridge=Math.abs(x+6)<1.21&&z>=jetZ-.45;
     const cabin=Math.abs(z-jetZ)<.56&&x>=-11.5&&x<=10.41;
@@ -609,6 +633,7 @@ function move(dt){
   p.stepDistance+=distance;p.stride+=distance*pi/cadence;
   if(p.stepDistance>=cadence){
     p.stepDistance-=cadence;
+    if(p.sprint>.55)hearNoise(8);
     const soft=p.z<-28,metal=p.z<-19||p.z<4&&p.z>-5;
     sound(soft?98:metal?220:149,soft?44:metal?87:59,.086,soft?.027:.04);
     if(metal)sound(520,180,.042,.009);
@@ -631,6 +656,7 @@ function fire(){
   const p=player;
   if(stage===8||p.cooldown>0||p.reload||p.swap)return;
   if(!p.ammo){reload();return;}
+  hearNoise(p.weapon===0?18:14);
   stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=loadout[p.weapon].delay;burst(p.weapon);
   ray.setFromCamera({x:0,y:0},camera);
   let best=Infinity,victim=null;
@@ -673,6 +699,44 @@ function emit(f,dist){
   a.v.multiplyScalar(20);burst(2,dist);
 }
 const segment=new T.Line3(),closest=new T.Vector3();
+// A patrol follows a remembered point, never a hidden player's live position.
+function resetPatrol(f){
+  f.x=f.start;f.z=f.homeZ;f.nextSight=0;f.lineClear=false;f.memory=null;
+  f.facing=0;f.pace=0;f.behaviour='patrol';
+}
+function hearNoise(radius){
+  for(const f of foes){
+    if(!f.hp||f.captain||stage<f.stage||stage>f.end||f.lineClear)continue;
+    const distance=Math.hypot(player.x-f.x,player.z-f.z);
+    if(distance>radius)continue;
+    f.memory={x:player.x,z:player.z,until:clock+2.8};
+    f.nextSight=0;
+  }
+}
+function patrol(f,dt){
+  const dx=player.x-f.x,dz=player.z-f.z,dist=Math.hypot(dx,dz);
+  if(f.memory&&clock>=f.memory.until)f.memory=null;
+  if(clock>=f.nextSight){
+    const ahead=dx*Math.sin(f.facing)+dz*Math.cos(f.facing);
+    f.lineClear=dist<=16&&(dist<3||ahead>.24*dist)&&sight(f.x,f.z,player.x,player.z);
+    f.nextSight=clock+.07;
+  }
+  if(f.lineClear)f.memory={x:player.x,z:player.z,until:clock+3.3};
+  const m=f.memory;
+  f.behaviour=f.lineClear?'engage':m?'search':'patrol';
+  // Patrol the existing lane, investigate a noise to either side and close
+  // some distance on contact. Avoid scenery, stair rails and the cabin wall.
+  const tx=m?clamp(m.x,f.start-f.range,f.start+f.range):f.start+Math.sin(clock*f.tempo+f.stage)*f.range;
+  const tz=m?clamp(m.z,f.homeZ-1.6,f.homeZ+1.6):f.homeZ;
+  const step=dt*(f.lineClear?1.8:m?2.55:f.tempo*f.range);
+  const ox=f.x,oz=f.z;
+  const x=f.x+clamp(tx-f.x,-step,step),z=f.z+clamp(tz-f.z,-step,step);
+  if(walkable(x,f.z))f.x=x;
+  if(walkable(f.x,z))f.z=z;
+  f.pace=Math.min(1,Math.hypot(f.x-ox,f.z-oz)/Math.max(.001,dt));
+  if(m)f.facing=Math.atan2(m.x-f.x,m.z-f.z);
+  else f.facing=Math.cos(clock*f.tempo+f.stage)*1.1;
+}
 function enemies(dt){
   const p=player;
   for(const f of foes){
@@ -687,18 +751,21 @@ function enemies(dt){
       f.z=jetZ+Math.sin(clock*f.tempo)*f.range;
       f.x=f.start-(secondAct?Math.min(2.8,Math.max(0,clock-phaseStart)*.9):0);
     }
-    else f.x=f.start+Math.sin(clock*f.tempo+f.stage)*f.range;
+    else patrol(f,dt);
     f.shade.position.set(f.x,floorAt(f.z)+.034,f.z);
     const mesh=f.mesh;
     mesh.position.set(f.x,floorAt(f.z)+1.02,f.z);
-    mesh.rotation.y=Math.atan2(p.x-f.x,p.z-f.z);
+    mesh.rotation.y=f.captain?Math.atan2(p.x-f.x,p.z-f.z):f.facing;
     f.flash=Math.max(0,f.flash-dt);f.shot=Math.max(0,f.shot-dt);
     const dist=Math.hypot(f.x-p.x,f.z-p.z);
-    if(!f.nextSight||clock>=f.nextSight){
+    if(f.captain&&clock>=f.nextSight){
       f.lineClear=dist<=16&&sight(p.x,p.z,f.x,f.z);
       f.nextSight=clock+.07;
     }
     if(!f.lineClear){
+      // A sound alone draws attention but cannot authorise a shot. On
+      // breaking contact cancel any burst, then telegraph a fresh attack.
+      if(f.memory)f.wait=Math.min(f.wait,1.1);
       f.wait=Math.max(.72,f.wait);f.locked=f.alert=false;f.burst=0;continue;
     }
     f.wait-=dt;f.alert=f.wait<.51;
@@ -730,7 +797,7 @@ function enemies(dt){
 }
 function animateActors(dt){
   for(const f of foes)if(f.mesh.visible){
-    f.mesh.pose({time:clock*f.tempo,move:Math.abs(Math.cos(clock*f.tempo+f.stage)),
+    f.mesh.pose({time:clock*f.tempo,move:f.captain?Math.abs(Math.cos(clock*f.tempo+f.stage)):f.pace,
       alert:f.alert,hit:f.flash/.13,shot:f.shot/.105,fall:f.fall,calm});
   }
   updateSparks(dt);
@@ -858,8 +925,8 @@ function overlay(next){
 }
 function play(){
   if(mode==='error')return;
-  const first=mode!=='pause'&&!(mode==='lost'&&checkpoint);
-  if(first)reset();else if(mode==='lost')restoreProgress();
+  const first=mode!=='pause'&&!checkpoint;
+  if(first)reset();else if(mode==='lost'||mode==='intro')restoreProgress();
   try{if(!context&&window.AudioContext)context=new AudioContext();}catch(e){/* audio is optional */}
   context?.resume().catch(()=>{});
   mode='play';$('brief').hidden=true;
@@ -871,7 +938,7 @@ function play(){
 function lock(){
   try{$('look').requestPointerLock?.()?.catch(()=>{});}catch(e){/* drag also works */}
 }
-$('restart').onclick=()=>{mode='intro';play();};
+$('restart').onclick=()=>{forgetChapter();mode='intro';play();};
 $('go').onclick=play;$('pause').onclick=()=>overlay('pause');
 $('exit').onclick=()=>document.exitPointerLock?.();
 window.addEventListener('keydown',e=>{
@@ -1022,6 +1089,12 @@ window.addEventListener('resize',()=>{sampleTime=samples=0;resize();renderer.ren
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();live=false;mode='error';unavailable();});
 window.addEventListener('pageshow',e=>{if(e.persisted&&mode==='play')overlay('pause');});
 $('go').disabled=false;$('go').textContent='Mission starten   →';
-$('help').textContent=mobile?'Links laufen · rechts umsehen · Ziele durch Annähern erreichen':'WASD laufen · Maus umsehen · Klick feuern · C zielen · Q wechseln · R laden · Esc Pause und Zurück';
-reset();resize();requestAnimationFrame(draw);
+$('help').textContent=mobile?'Links laufen · rechts umsehen · Sprint und Schüsse locken Wachen an':'WASD laufen · Maus umsehen · Klick feuern · C zielen · Q wechseln · R laden · Esc Pause · Sprint und Schüsse locken Wachen an';
+reset();checkpoint=readChapter();
+if(checkpoint){
+  $('go').textContent=checkpoint.stage===8?'Mit Koffer weiter  →':'Ab Kontrollpunkt  →';
+  $('intro').textContent='Weiter bei «'+tasks[checkpoint.stage][0]+'».';
+  $('restart').hidden=false;
+}
+resize();requestAnimationFrame(draw);
 })();

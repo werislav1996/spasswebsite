@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Figurenprobe · Nassfutter Duels</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="icon" href="../../assets/studio/favicon.png" />
+    <style>
+      main {
+        padding-top: 12px;
+      }
+      .controls {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .controls > * {
+        font-size: 14px;
+        min-height: 42px;
+      }
+      h1 {
+        font-size: 30px;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+      }
+      a {
+        color: var(--mint);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Figurenprobe</h1>
+      <div class="controls">
+        <select id="pose" aria-label="Ausdruck"></select>
+        <select id="role" aria-label="Ausrüstung"></select>
+        <button id="again">Nochmals abspielen</button>
+      </div>
+      <canvas width="1000" height="440" aria-label="Martin, Diana, Lara und General Ted"></canvas>
+      <a href="../">Zur Arena</a>
+    </main>
+    <script type="module">
+      import { actor, poses, names } from './actors.js'
+      import { loadImage, txt } from '../core/paint.js'
+      import { games } from '../games/catalog.js'
+      await Promise.all(
+        ['cast', 'victory', 'defeat', 'shock'].map((k) => loadImage(k, '../assets/' + k + '.webp')),
+      )
+      const pose = document.querySelector('#pose'),
+        role = document.querySelector('#role')
+      const words = [
+        'Ruhe',
+        'Blinzeln',
+        'Konzentration',
+        'Bereit',
+        'Aktion',
+        'Erfolg',
+        'Fehlschlag',
+        'Überraschung',
+        'Freude',
+        'Ärger',
+        'Nervosität',
+        'Rundensieg',
+        'Rundenniederlage',
+        'Sieg',
+        'Niederlage',
+        'Putzen',
+      ]
+      poses.forEach((k, i) => pose.add(new Option(words[i], k)))
+      role.add(new Option('Freizeit', ''))
+      const costumes = ['quickdraw', 'battleships', 'tanks', 'archery', 'pong']
+      for (const g of games) if (costumes.includes(g.id)) role.add(new Option(g.name, g.id))
+      const c = document.querySelector('canvas').getContext('2d')
+      let tracks,
+        replay = false
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+      function reset() {
+        tracks = names.map(() => ({}))
+      }
+      reset()
+      document.querySelector('#again').onclick = () => {
+        reset()
+        replay = true
+      }
+      role.onchange = () => {
+        reset()
+        replay = false
+      }
+      pose.onchange = () => {
+        replay = false
+      }
+      const narrow = matchMedia('(max-width: 620px) and (orientation: portrait)')
+      function layout() {
+        c.canvas.width = narrow.matches ? 530 : 1000
+        c.canvas.height = narrow.matches ? 800 : 440
+      }
+      layout()
+      narrow.addEventListener('change', layout)
+      function loop(t) {
+        c.lineCap = c.lineJoin = 'round'
+        c.clearRect(0, 0, c.canvas.width, c.canvas.height)
+        names.forEach((name, i) => {
+          const x = narrow.matches ? 132 + (i % 2) * 265 : 125 + 245 * i
+          const y = narrow.matches ? 198 + Math.floor(i / 2) * 395 : 217
+          actor(c, i, i % 2, x, y, 1.94, t / 1000, pose.value, role.value, {
+            track: tracks[i],
+            ceremony: !role.value && ['win', 'loss'].includes(pose.value),
+            reduced: reduced.matches && !replay,
+          })
+          txt(c, name, x, y + 174, 28)
+        })
+        requestAnimationFrame(loop)
+      }
+      requestAnimationFrame(loop)
+    </script>
+  </body>
+</html>

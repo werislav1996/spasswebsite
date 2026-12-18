@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#077ec0" />
+    <title>Nassfutter Sports · Nassfutter Studios</title>
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="Sportarena"></canvas>
+    <div id="touch"></div>
+    <main id="menu"><p class="loading">Das Stadion öffnet …</p></main>
+    <div id="hud" hidden>
+      <div id="score"></div>
+      <div id="call" role="status"></div>
+      <div id="tools"></div>
+      <div id="hint"></div>
+      <div id="zones"></div>
+    </div>
+    <output id="comment" aria-live="polite" hidden></output>
+    <nav id="nav"></nav>
+    <div id="turn" hidden>
+      <div class="phone"></div>
+      <h2>Bitte quer drehen</h2>
+      <p>So haben alle Hände Platz.</p>
+      <button data-do="home">Hauptmenü</button>
+    </div>
+    <noscript>Zum Spielen bitte JavaScript einschalten.</noscript>
+    <script src="../assets/cast/three.min.js"></script>
+    <script>
+      window.MT = {}
+    </script>
+    <script src="../martin-und-ted/models.js"></script>
+    <script src="../martin-und-ted/ted.js"></script>
+    <script src="../martin-und-ted/faces.js"></script>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

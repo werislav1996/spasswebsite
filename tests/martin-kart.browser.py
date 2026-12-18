@@ -113,6 +113,29 @@ with sync_playwright() as pw:
         click("#resumeButton")
         page.evaluate("__KART_APP__.menu()")
     click("#toTitle")
+    # Two real WebGL viewports at the same transverse gate, five metres apart in height.
+    click("#singleMode")
+    click("#radauCup")
+    click("[data-track=mine]")
+    click("#two")
+    click("#startButton")
+    click("#skipScene")
+    heights = page.evaluate("""()=>{
+      const g=__KART_APP__.game,c=g.track.shortcut;
+      g.phase='racing';g.pause(true);
+      for(const [r,p] of [[g.player,c.sample(c.centre)],[g.second,g.track.sample(c.centre)]]){
+        Object.assign(r,p);r._moveYaw=r.yaw;
+        g._syncSurface(r);
+      }
+      return [g.second.y-g.player.y,g.player.sectionName,g.second.sectionName];
+    }""")
+    assert heights[0]==5 and heights[1]=='Goldader' and heights[2]!='Goldader',heights
+    page.wait_for_function("document.querySelector('#splitHUD div').innerText.includes('Goldader')")
+    frame()
+    assert 'Goldader' not in page.locator('#splitHUD div').nth(1).inner_text()
+    assert page.evaluate("__KART_APP__.renderer.metrics.drawCalls") > 30
+    page.evaluate("__KART_APP__.menu()")
+    click("#toTitle")
     for width,height in [(390,844),(360,760),(844,390),(1366,768)]:
         page.set_viewport_size({"width":width,"height":height})
         frame()

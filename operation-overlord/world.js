@@ -489,7 +489,8 @@ export function world(scene) {
   block(-5, -202, 0.46, 2.8, 6);
   crate(-9, -203);
   crate(5, -212, '', true);
-  crate(-4, -213);
+  crate(-4, -213, '', true);
+  sign('RESERVE', -4, -213.5, 1.86, 2.3);
   for (let i = 0; i < 4; i++) {
     cube(0x48483b, -11.7, 13.55, -197 - i * 2.8, 1, 0.58, 2.25);
     cube(0xb5ae90, -11.7, 13.89, -197 - i * 2.8, 0.88, 0.18, 0.4);
@@ -818,6 +819,7 @@ export function world(scene) {
     }
     for (const [x, z] of [
       [-28, -1452],
+      [9, -1424],
       [24, -1600],
       [-26, -1750],
       [9, -1794],

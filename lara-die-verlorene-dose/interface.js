@@ -93,9 +93,9 @@ function map(g) {
     c.fillRect(x - (b.w * scale) / 2, y - (b.d * scale) / 2, b.w * scale, b.d * scale);
   }
   for (const b of l.walls) if (b.top <= 0) rect(b, '#937b4c40');
-  for (const b of l.pools) rect(b, '#38727688');
+  for (const b of l.pools) rect(b, l.id === 4 && b.y < -2 ? '#937b4c33' : '#38727688');
   for (const b of l.walls)
-    if (b.top > 0 && b.base < 3)
+    if (b.top > 0 && b.base < 3 && !(b.type === 'gate' && b.lift > 0.5))
       rect(b, b.type === 'gate' ? '#952c1f' : b.type === 'wall' ? '#624428' : '#78491759');
   for (const o of l.items)
     if (s.marker && !['relic', 'panel', 'key', 'cache'].includes(o.kind) && available(g, o)) {
@@ -113,7 +113,15 @@ function map(g) {
     for (const a of l.areas) c.fillText(a.name, ...point(a.x, a.z));
   } else {
     c.font = 'bold 19px Georgia';
-    for (let i = 0; i < 3; i++) c.fillText('0' + (i + 1), ...point(-19, l.areas[i].z));
+    for (let i = 0; i < 3; i++) c.fillText('0' + (i + 1), ...point(l.id === 4 ? -29 : -19, l.areas[i].z));
+    if (l.id === 4) {
+      c.font = 'bold 14px Georgia';
+      for (const [k, x, z, name] of [[0, -28, 28, 'West'], [2, 28, 47, 'Ost']]) {
+        const open = l.gates.find(b => b.channel && b.k === k).lift > 0.5;
+        c.fillStyle = open ? '#18705c' : '#952c1f';
+        c.fillText(name + (open ? ' offen' : ' zu'), ...point(x, z));
+      }
+    }
   }
   c.fillStyle = '#245953';
   c.beginPath();

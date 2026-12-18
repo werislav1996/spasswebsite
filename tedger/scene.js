@@ -220,10 +220,27 @@
       }
     }
 
+    function restIsland(r,t) {
+      const z=-r.y;
+      box(0,-.23,z,36,.46,1.002,ink);
+      for(let x=-4;x<=4;x++) {
+        const dir=Math.sign(E.restTarget(r,x)-x);
+        if(dir) {
+          box(x,.008,z,.98,.018,.92,0x35485a);
+          const a=x+dir*.07*sin(2*Math.PI*1.875*t);
+          for(const side of [-1,1]) box(a,.029,z+.128*side,.407,.027,.096,gold,0,side*dir*.76);
+        } else {
+          box(x,.012,z,.988,.041,.96,0x258164);
+          box(x,.036,z,.91,.018,.80,0x6bdc86);
+          for(const side of [-1,1]) box(x+side*.104,.049,z,.106,.015,.346,milk);
+        }
+      }
+    }
     function ground(r,w,t,night,playerX) {
       const z=-r.y, field=fields[w], rail=r.act==='rail', path=r.safe||'ewqd'.includes(r.key);
       at();
-      if(r.water||r.act==='bridge') stream(z,t,16);
+      if(r.island) restIsland(r,t);
+      else if(r.water||r.act==='bridge') stream(z,t,16);
       else if(r.act==='lift')box(0,-1.28,z,36,.35,1.01,ink);
       else {
         const color=r.ice?0xa4e6f5:r.belt||r.platform?0x465162:rail?0x736769:path?field:0x515b6e;

@@ -21,20 +21,45 @@ setup = """()=>{
   document.querySelector('#backdrop').hidden=true;
   document.querySelector('#screen').hidden=false;
   document.body.dataset.screen='photos';
-  window.v=L4.display({motion:false,quality:'high'});
-  window.loadLevel=async ({level,frames,combat})=>{
+  // Auch eine einfarbige Fläche mit ungültigen UV-Werten kann ohne WebGL-Fehler
+  // gerendert werden. Jede Bodenplatte muss in beiden Richtungen texturiert sein.
+  const buildWorld=L4.world;
+  L4.world=(scene,map,options)=>{
+    const world=buildWorld(scene,map,options);
+    let floors=0;
+    scene.traverse(node=>{
+      if(node.geometry?.type!=='PlaneGeometry')return;
+      if(!node.material?.isMeshLambertMaterial || !node.material.map)return;
+      const uv=node.geometry.attributes.uv;
+      for(const get of ['getX','getY']){
+        const values=Array.from({length:uv.count},(_,i)=>uv[get](i));
+        if(!values.every(Number.isFinite) || Math.max(...values)<=Math.min(...values))
+          throw Error(map.name+' · Ungültige Texturkoordinaten bei '+node.position.toArray());
+      }
+      floors++;
+    });
+    if(floors<map.zones.length+1)throw Error(map.name+' · Bodenplatte fehlt');
+    return world;
+  };
+  window.options={motion:false,quality:'high'};
+  window.v=L4.display(options);
+  window.loadLevel=async ({level,frames,combat,finale})=>{
+    window.finalFrames=finale;
+    options.quality='high';
     window.replay=frames.concat(combat);
-    window.map=L4.map(level);
+    window.map=L4.map(level,frames[0].variant);
     v.load(map,frames[0]);
     await document.fonts.ready;
     return map.name;
   };
-  window.paint=(n)=>{
-    const s=window.replay[n];
-    document.querySelector('#hud').hidden=n<8;
-    if(n<8){
+  window.paint=(n,light=false,quality='high')=>{
+    const still=typeof n==='number'&&n<8;
+    const s=typeof n==='number'?replay[n]:finalFrames[n];
+    options.quality=quality;
+    document.querySelector('#hud').hidden=still;
+    if(still){
       const a=map.photos[n];
-      const h={...s.heroes[0],...a,eye:1.62,y:map.floor(a.x,a.z),zoom:false};
+      const h={...s.heroes[0],...a,light,eye:1.62,y:map.floor(a.x,a.z),zoom:false};
       v.draw({...s,heroes:[h,...s.heroes.slice(1)]},0,1/60,null,true);
     }else v.draw(s,0,1/60);
     return v.renderer.getContext().getError();
@@ -63,13 +88,17 @@ def contact(page,i,chapters):
 
 with tempfile.TemporaryDirectory() as out,sync_playwright() as api:
     subprocess.run(['node','tests/left-4-ted-sim-route.cjs','all','0','7342'],cwd=ROOT,check=True,env={**os.environ,'L4_CAPTURE':out})
+    subprocess.run(['node','tests/left-4-ted-plans.cjs',out,str(target)],cwd=ROOT,check=True)
     browser=api.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
     page=browser.new_page(viewport=dict(width=1280,height=720),device_scale_factor=1)
     page.on('pageerror',lambda e:errors.append(e.stack))
     page.on('console',lambda m:errors.append(m.text[:300]) if m.type=='error' else None)
     page.goto((ROOT/'left-4-ted/index.html').as_uri())
     page.evaluate(setup)
-    sheet=browser.new_page()
+    sheet=browser.new_page(viewport=dict(width=1280,height=1920))
+    sheet.goto((target/'wege.svg').as_uri())
+    assert sheet.locator('svg polyline').count()>=48
+    sheet.screenshot(path=target / 'wege.png')
     chapters=[]
     for level in range(12):
         folder=target/f'{level//4+1}-{level%4+1}'
@@ -79,11 +108,27 @@ with tempfile.TemporaryDirectory() as out,sync_playwright() as api:
         chapters.append(title)
         assert len(frames['frames'])==8
         for n in range(9):
+            # Das Gefecht kann vor dem letzten Architektur-Bild liegen.
+            # Neu laden, damit keine Türen oder Treffer aus der Zukunft bleiben.
+            if n==8:
+                page.evaluate('()=>v.load(map,replay[8])')
             assert page.evaluate('n=>paint(n)',n)==0
             page.wait_for_timeout(60)
             assert page.evaluate('n=>paint(n)',n)==0
             page.screenshot(path=folder/f'{n+1:02d}.jpg',quality=92)
-        print(title,'8 Ansichten und ein Kampf',flush=True)
+        # Identischer Blick auf eine Verzweigung oder einen Schalter mit drei
+        # Lichteinstellungen. Auch das Umschalten ohne neuen Szenenaufbau prüfen.
+        focus=[5,4,6,7,4,5,6,7,5,5,4,7][level]
+        for light,quality,label in [(True,'high','Lampe'),(False,'low','Sparsam')]:
+            assert page.evaluate('args=>paint(...args)',[focus,light,quality])==0
+            page.screenshot(path=folder/f'{label}.jpg',quality=92)
+        if level%4==3:
+            for phase in ('action','approach','boarding'):
+                assert frames['finale'][phase]['rescue']['phase']==phase
+                page.evaluate('phase=>v.load(map,finalFrames[phase])',phase)
+                assert page.evaluate('phase=>paint(phase)',phase)==0
+                page.screenshot(path=folder/f'{phase}.jpg',quality=92)
+        print(title,'8 Ansichten, Kampf und Lichtvergleich',flush=True)
         if level%4==3:contact(sheet,level//4,chapters[-4:])
     page.evaluate('v.dispose()')
     browser.close()

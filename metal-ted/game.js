@@ -1850,7 +1850,11 @@
             this._beginBoss(g);
             return;
           }
-          this._emit('notice', { label: g.objective });
+          if (g.event === 'hangar' && w.bypass.crew && p.routeId === w.bypass.id && p.y <= w.bypass.y + 4) {
+            g.crossing = true;
+            this.objective = 'Kransteg · Lücken überspringen';
+          }
+          this._emit('notice', { label: this.objective });
           if (['machine', 'sabotage', 'climb', 'defend'].includes(g.type)) {
             this._activeGate = g;
             this.gate = { active: true, x: g.target || g.x + 445, label: g.objective };
@@ -1880,12 +1884,30 @@
               break;
           }
         }
+        // Auf dem Steg bleibt die Hangarwache in Bereitschaft. Wer abspringt
+        // oder zurückklettert, löst den unveränderten Bodenkampf aus.
+        if (g.crossing) {
+          const r = w.bypass;
+          if (p.routeId === r.id && p.y <= r.y + 12) {
+            if (p.x >= r.to - 65) {
+              g.done = this.flags.hangarBypassed = true;
+              g.crossing = false;
+              this.cue = null;
+              this._bonus(350, p.x, p.y - 42, 'LEISE PFOTEN');
+            }
+            continue;
+          }
+          g.crossing = false;
+          this.objective = g.objective;
+          this._emit('notice', { label: g.objective });
+        }
         g.elapsed += dt;
         while (g.groups[g.groupIndex]?.delay <= g.elapsed) this._spawnGroup(g);
         const live = this.enemies.filter((e) => e.gate === g.index && !e.dead);
         const target = g.target && this.props.find((q) => q.x === g.target);
         const cleared = !live.length && g.groupIndex === g.groups.length;
         let success = target ? target.destroyed : cleared;
+        if (g.event === 'crew') success = w.bypass.crew > 0;
         if (g.type === 'climb') success = p.x > g.target - 80 && p.y <= g.top;
         if (g.type === 'defend') {
           const b = g.beacon;
@@ -3240,7 +3262,10 @@
         this.rescued++;
         this._bonus(800, x, y - 50, 'RETTUNG');
         this.player.nova = clamp(this.player.nova + 0.15, 0, 1);
-        this._emit('rescue', { x, y: y - 22 });
+        const crew = prop.crew ? WORLD.freeCrew(this.world) : 0;
+        if (crew === 2)
+          this.hazards = this.hazards.filter(h => h.kind !== 'spark' || h.x !== this.world.bypass.spark);
+        this._emit('rescue', { x, y: y - 22, crew });
         this._say('rescue', 2);
         this._addPickup('shield', x + 35, y - 20, { ttl: 60 });
       }

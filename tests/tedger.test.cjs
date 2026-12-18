@@ -47,6 +47,53 @@ test('40 distinct authored crossings, three reachable fish, departure tolerance 
   assert.equal(powers.size,6);
   console.log({maxRouteSeconds:max,minSuccessfulOffsetsOf13:min,types:seen.size});
 });
+test('seven different pauses, with all 120 fish reachable from spawn without power-ups',()=>{
+  const altered=[6,7,12,16,17,26,31];
+  const pauses=l=>l.rows.filter(r=>r.safe).map(r=>r.y).join('-');
+  const before=new Set(),after=new Set(),changed={};
+  for(const [index,[name,map,fish,goal]] of L.courses.entries()) {
+    const original=L.build(name,map.replace(/[|@]/g,''),fish,goal,Math.floor(index/5),index/39,4110+index*137);
+    const level=L.challenge('race',index);
+    before.add(pauses(original));after.add(pauses(level));
+    if(altered.includes(index+1)) {
+      assert.equal(pauses(original),'0-3-6-9-11-12');
+      changed[index+1]=pauses(level);
+      const lanes=l=>l.rows.filter(r=>!r.safe).map(({key,dir,offset,phase})=>[key,dir,offset,phase]);
+      assert.deepEqual(lanes(level),lanes(original));
+    } else assert.equal(pauses(original),pauses(level));
+    for(const delay of altered.includes(index+1)?[0,47,131,238]:[0]) {
+      const proof=E.route(level,0,true,{delay,think:90});
+      assert.ok(proof,name);
+      const s=replay(level,proof.path);
+      assert.ok(s.win && s.mask===7 && s.fish===3 && s.ticks<original.limit*E.HZ,name);
+    }
+  }
+  assert.equal(before.size,21);
+  assert.equal(after.size,27);
+  assert.equal(new Set(Object.values(changed)).size,7);
+  console.log('Safe rows from start to bowl',changed);
+});
+test('middle and twin islands carry to different columns, allow early exit and safe waits',()=>{
+  for(const symbol of ['|','@']) for(let x=-4;x<=4;x++) {
+    const l=L.build('Rastinsel',symbol,null,0,0,0,11),s=E.create(l,x);
+    const target=symbol==='|'?Math.max(-1,Math.min(1,x)):x<0?Math.min(-2,x):Math.max(2,x);
+    s.near=true;
+    assert.ok(E.step(s,'up'));
+    assert.equal(s.nearCount,Number(x===target));
+    assert.ok(E.step(s,null,2*E.HZ));
+    assert.equal(s.x,target);
+    assert.equal(s.nearCount,1);
+    assert.ok(E.step(s,null,16*E.HZ));
+    assert.equal(s.x,target);
+    assert.ok(E.step(s,'down'));
+    assert.equal(s.row,0);
+    const early=E.create(l,x);
+    E.step(early,'up');E.step(early,null,5);
+    assert.ok(E.step(early,'up'));
+    assert.equal(early.x,x);
+    assert.equal(early.row,2);
+  }
+});
 test('every bowl in 16 classical rounds is reachable',()=>{
   for(let i=0;i<16;i++) for(const column of [-3,0,3]) {
     const l=L.classic(i);l.goals=[column];

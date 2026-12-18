@@ -19,6 +19,8 @@ Probier den **Pfandwerfer**. Schiesse an einer Gruppe vorbei und bewege dich sei
 
 Öffne die Spielkarte unter **Action & Kampf** oder starte [index.html](index.html) direkt. Es gibt keinen Build-Schritt. Bei statischem Hosting müssen die relativen Pfade zu `../assets/` und `../index.html` erhalten bleiben. Für einen lokalen Test im Repository-Stamm genügt `python -m http.server 8000 --bind 127.0.0.1` und der Pfad `/crimson-ted/`.
 
+Bei Flucht und Eskorte sperren rote Kreuze nach der ersten Station den direkten Weg. Grün führt über den Umweg, Gelb durch die Wache zu einem anderen Ausgang. Diana muss mit dir am selben Tor ankommen.
+
 Wähle in der Kampagne den ersten Einsatz oder in Survival eine Arena. Die Stufen Locker, Normal und Brutal verändern Gegnerdruck und Schaden. Das Fadenkreuz folgt der Maus. Bleib in Bewegung und öffne mit dem Impuls einen Fluchtweg, wenn die Gruppe zu dicht wird. Ausweichen schützt kurz. Leere Magazine laden automatisch nach.
 
 | Aktion | PC | Touch | Gamepad mit Standardbelegung |

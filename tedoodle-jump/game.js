@@ -158,7 +158,8 @@
           quote('martin', 'Ich habe den Kratzbaum falsch aufgebaut. Jetzt reicht er bis zum Mond!') +
           '<p>Ted hüpft von selbst. Halte links oder rechts im Bild gedrückt oder nutze ← → und A D. Am Rand kommst du auf der anderen Seite heraus.</p>' +
           '<p><strong>Drei Leben.</strong> Jeder Treffer kostet ein Herz. Danach bist du 1,5 Sekunden geschützt. Fünf mittige Landungen auf neuen Herzablagen geben dir ein Herz zurück. Ohne Herzen oder bei einem Sturz ohne Netz endet der Lauf.</p>' +
-          '<p><strong>Wollnetz.</strong> Drei Landungen im mittleren Drittel neuer Herzablagen fangen dich bei einem Sturz einmal auf. Die Ablagen mit Sternen bringen zusätzliche Fischlis.</p>' +
+          '<p><strong>Wollnetz.</strong> Drei Landungen im mittleren Drittel neuer Herzablagen fangen dich bei einem Sturz einmal auf. Die breiten Herzablagen bleiben der sichere Weg.</p>' +
+          '<p><strong>Sternweg.</strong> Folge dem goldenen Faden über drei schmale Sterne und lande dann wieder auf dem gemeinsamen Herz für drei extra Fischlis. Du kannst jederzeit wechseln. Bereits gesammelte Fischlis bleiben bei dir.</p>' +
           '<p><strong>Gezielt miauen.</strong> Tipp kurz über Ted auf einen Fisch oder ein Hindernis. Die Musiknote sammelt Fischlis und verscheucht Tauben. Mit der Pfote oder der Leertaste fliegt sie gerade nach oben. Das Miau wirkt auch rings um Ted.</p>' +
           '<h3>Wer ärgert Ted?</h3><p>Tippe auf eine Figur und probiere das Miau aus. Im Spiel warnt die gestrichelte Linie vor dem Angriff. Ted kann auch ausweichen.</p>' +
           Object.entries(enemies)
@@ -451,6 +452,9 @@
           note(names[ev.stage] + ' · ' + text, 2.5, who);
           break;
         }
+        case 'trail':
+          note('Sternweg geschafft! +' + ev.amount + ' Fischlis', 1.3);
+          break;
         case 'martin':
           note('Der Napf war doch eben noch hier!', 1.45, 'martin');
           break;
@@ -546,6 +550,8 @@
     const warning = run.foes.find((o) => o.phase === 'warn');
     const stopped = run.foes.find((o) => o.stop > 0 && !o.gone);
     let hint = '';
+    const choice = s.hints && !run.flight && run.pads.some((p) =>
+      p.leg === 1 && p.bonus && p.y > run.from && p.y - run.from <= 144);
     if (s.hints && run.height < 8 && !run.flight && run.y - run.camera > 193) {
       const target = run.pads.find((p) => p.id > run.highestPad && !p.bonus);
       if (target) {
@@ -557,13 +563,24 @@
               ? '← Links halten'
               : 'Rechts halten →';
       }
-    } else if (s.hints && run.height >= 9 && run.height < 12 && !run.meowWait && !run.flight)
+    } else if (s.hints && run.height >= 9 && run.height < 12 && !run.meowWait && !run.flight && !choice && !run.trail)
       hint = 'Für ein Miau oben antippen';
     else if (s.hints && warning)
       hint = warning.practice ? 'Socki kitzelt nur · Probier Miau!' : enemies[warning.kind].hint;
     else if (s.hints && stopped)
       hint = stopped.kind === 'cream' ? 'Schäumli · Ein Sprung frei!' : 'Brummli steht · Oben drauf!';
     else if (run.wind) hint = run.wind < 0 ? '← Seitenwind' : 'Seitenwind →';
+    else if (s.hints && !run.flight && run.trail && run.from === run.pads.find(p => p.id === run.trail.pad)?.y) {
+      const { fork, stars, leg, bonus } = run.trail;
+      const next = leg === 3 ? fork + 3 : (fork + leg) * (bonus ? -1 : 1);
+      const target = run.pads.find(p => p.id === next);
+      if (target) {
+        const diff = dx(center(target, run.time + 0.12), run.x);
+        const direction = abs(diff) < target.w / 4 ? '↑' : diff < 0 ? '←' : '→';
+        const label = stars ? '★ ' + stars + '/3' : bonus ? 'Sternweg' : 'Herzweg';
+        hint = label + (leg === 3 ? ' · zurück zum Herz ' : '  ') + direction;
+      }
+    } else if (choice) hint = '♥ Wollnetz oder ★ Fischlis?';
     cue.hidden = !hint || mode === 'fall';
     if (hint) cue.textContent = hint;
     $('meow').classList.toggle('wait', run.meowWait > 0);

@@ -6,7 +6,7 @@ Wer die letzte Dose will, muss zuerst am Rest der WG vorbei. Im schnellen Gefech
 
 ## Erste Runde
 
-1. Öffne «Karte & Regeln». Für die historische Insel sind die Hügel fest vorgegeben. Bei den 15 neuen Welten verändert der Seed auch den Boden. Gleicher Bauplan und gleicher Seed ergeben die gleiche Karte. «Würfeln» erzeugt eine andere Variante.
+1. Öffne «Karte & Regeln». Für die historische Insel sind die Hügel fest vorgegeben. Bei den 15 neuen Welten verändert der Seed auch den Boden. Unter «Gelände» erzeugt «Neue Formen» eine Inselkette, Flussarme oder eine Schachtanlage. «Brücken · Original» stellt Karten aus früheren Partien wieder her. Bauplan, Gelände und Seed bestimmen gemeinsam die Karte. «Würfeln» erzeugt eine andere Variante.
 2. Wähle im Gefecht eine Figurengruppe und die KI-Stufe. Unter «Teamverwaltung» kannst du die Personen umstellen, Namen und Farben ändern und Musik, Grabstein, Sprachstil und Kopfbedeckung festlegen.
 3. Prüfe den Wind. Die Fahne zeigt die Richtung, die Zahl die Stärke. Ziele mit der Maus oder den Pfeilen. Halte die Leertaste gedrückt und lass sie für den Schuss los. Auf dem Handy tippst du auf das Ziel, verschiebst den Stärkeregler und tippst auf «Feuer».
 4. Nach vielen Angriffen bleiben zwei Sekunden für den Rückzug. Die Uhr zeigt dann einen Rückpfeil. Lass Geschosse, Kettenreaktionen und Stürze auslaufen. Der nächste Zug geht an das nächste lebende Team und darin an die nächste lebende Figur.
@@ -40,13 +40,15 @@ Jede Figur hat 28 gemeinsame und sechs persönliche Einträge vor Regelfiltern. 
 
 Alle sechs Kapitel mit je fünf Aufträgen sind direkt wählbar. Ein Haken steht für einen gewonnenen Einsatz. Das Heft öffnet beim ersten offenen Auftrag. Nach einem Sieg führt der orange Knopf zur nächsten Mission, nach einem Fehlschlag zum erneuten Versuch.
 
+Für Mission 17 und 27 kannst du im Einsatzheft «Neue Parcours» oder «Original» wählen. Auf der Baustelle hängen einzelne Träger über drei tiefen Schächten. Im Tempel musst du über die Wasserläufe schwingen. Ziehe dich nach jedem Ring hoch und hake nach dem Lösen gleich wieder ein. Beide Fassungen zählen für denselben Missionshaken.
+
 Bei Rettung, Sammelauftrag und Flucht musst du auf trockenem Boden am Ziel stehen. Auf dem Seilparcours zählt der nächste nummerierte Ring nur am befestigten Seil. Du kannst das Seil zwischen zwei Ringen wechseln. Zielscheiben verlangen direkte Treffer. In der Verteidigung prüft das Spiel die Stellung am Ende des eigenen Zugs und nach dem Gegenangriff. Du gewinnst auch, wenn die Gegner ausscheiden. Missionszeit, Ausrüstung und Wasseranstieg stehen über den freien Regeln.
 
 ## Karten und lokale Daten
 
 Zeichne im Landschaftseditor Boden, Holz, Streu oder Mauerwerk. «Gelände entfernen» schneidet Tunnel, Höhlen und Lücken. Wähle Start 1 und 2 für Team eins, 3 und 4 für Team zwei und entsprechend weiter. Die Markierungen rasten an einem trockenen Standplatz ein. Freie Plätze werden automatisch besetzt. Kisten, Minen und Fässer kannst du setzen und mit «Objekt entfernen» wieder aufnehmen. «Rückgängig» merkt sich bis zu 24 Bearbeitungsschritte.
 
-«Speichern & wählen» übernimmt die Karte. «Karte & Regeln» bietet die lokalen Karten am Ende der Liste an. Für eine Kopie verwende einen neuen Namen. Das Spiel fragt vor dem Ersetzen einer anders bearbeiteten Karte gleichen Namens nach. Export und Import verwenden JSON, Version 1. Der Editor nimmt bis zu 20 lokale Karten mit je 4000 Pinselabdrücken, 48 Objekten und acht Startpunkten an. Die Importgrenze liegt bei 500 000 Bytes.
+«Speichern & wählen» übernimmt die Karte. «Karte & Regeln» bietet die lokalen Karten am Ende der Liste an. Für eine Kopie verwende einen neuen Namen. Das Spiel fragt vor dem Ersetzen einer anders bearbeiteten Karte gleichen Namens nach. Export und Import verwenden JSON, Version 1. Das Feld `generator` bestimmt die Geländeform. Alte Karten und gespeicherte Seeds ohne dieses Feld verwenden automatisch die ursprüngliche Generation 1. Neue Formen tragen die Nummer 2. Der Editor nimmt bis zu 20 lokale Karten mit je 4000 Pinselabdrücken, 48 Objekten und acht Startpunkten an. Die Importgrenze liegt bei 500 000 Bytes.
 
 | Schlüssel | Inhalt |
 | --- | --- |
@@ -64,6 +66,8 @@ Der [HTML-Einstieg](../ted-wars.html) bleibt für Dateistart und statisches Host
 - [world.js](world.js) enthält Kader, Kartenformat und Geländegenerator. `WarTerrain` hält Maske und Materialwerte. `WarRenderer._updateTerrain` schneidet die Zeichnung mit derselben Maske aus.
 - `WarGame` führt Eingaben, KI, Geschosse und Reaktionen in Schritten von 1/60 Sekunde aus. `_advanceShot` ist die gemeinsame Flugberechnung für Vorschau, KI und Gefecht. `_carve` prüft Stand und Seilanker nach der Zerstörung.
 - [campaign.js](campaign.js) enthält die 30 stabilen Missions-IDs, feste Seeds und die Zielauswertung. [desk.js](desk.js) bedient Einsatzheft, Editor und Speicher. [party.css](party.css) ergänzt die Darstellung.
-- [art.js](art.js) zeichnet Symbole, Schauplätze und Kostüme. [replay.js](replay.js) hält bis zu 36 verkleinerte Bilder. Beim Abspielen ruht die Simulation. Schalte die Effekte aus, um Wiederholungen zu unterdrücken.
+- [art.js](art.js) zeichnet Symbole, Schauplätze und Kostüme. [replay.js](replay.js) hält bis zu 36 verkleinerte Bilder mit Angaben zu Seed, Geländegeneration und Missionsfassung. Die Wiedergabe braucht keine neue Berechnung der Karte. Beim Abspielen ruht die Simulation. Schalte die Effekte aus, um Wiederholungen zu unterdrücken.
+
+Mit `node tests/ted-wars.test.cjs` lassen sich alle 30 ursprünglichen Lösungen und die zwei neuen Seilparcours prüfen. `node tests/ted-wars-topology.test.cjs` vergleicht die Masken aus 15 Themen und je 50 Seeds in beiden Generationen.
 
 Die [Prüfnotizen](PRUEFUNG.md) erläutern die automatisierten Läufe und ihre Grenzen.

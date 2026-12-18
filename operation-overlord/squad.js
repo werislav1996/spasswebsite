@@ -1,4 +1,4 @@
-import { dist, bearing, clamp, angle, active, chapters, person, pt, ground, seeded } from './campaign.js';
+import { dist, bearing, clamp, angle, selectedGoal, chapters, person, pt, ground, seeded } from './campaign.js';
 import { navigation } from './navigation.js';
 import { eye, weapons } from './weapons.js';
 const roles = [
@@ -182,7 +182,7 @@ export function squad(g) {
   }
   function orders(a, s) {
     const ted = a.id === 'ted',
-      goal = active(s),
+      goal = selectedGoal(s),
       idx = s.actors.indexOf(a),
       cycle = Math.floor(s.t / 5 + idx) % 3;
     if (a.static || a.wounded) return;
@@ -249,7 +249,8 @@ export function squad(g) {
       a.intent = dist(a, goal) < 3 ? 'watch' : 'lead';
     }
     if (a.id === 'cole' && s.ch === 1 && s.step >= 3) return point(-34, -75);
-    if (a.id === 'owen' && s.ch === 2 && s.step <= 1) return point(27.5, -82);
+    if (a.id === 'owen' && s.ch === 2 && s.step <= 1)
+      return s.detour === 'supply' ? point(16.5, -87) : point(27.5, -82);
     if (a.id === 'baker' && s.ch === 2) return point(-23, -114);
     if (a.id === 'baker' && s.ch === 10 && s.step === 3) return point(-9, -1549);
     if (a.id === 'cole' && s.ch === 7 && s.step === 1) return point(16, -940);

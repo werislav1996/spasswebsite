@@ -236,6 +236,49 @@ def desktop(p):
     print('World, calls, triangles, textures, geometries',stats,flush=True)
     assert max(x[3] for x in stats)<55
     assert max(x[4] for x in stats)<30
+    # The first action must already be on disk when the next page opens.
+    ev("""() => {
+      delete a.record.can2;
+      a.enter(7);
+      window.station=n=>a.map.spots.find(q=>q.type==='switch'&&q.n===n);
+      Object.assign(a.p,MT.point(station(1).x,station(1).z))
+    }""")
+    key('t')
+    key('t')
+    key('e')
+    assert ev("""() => {
+      const r=JSON.parse(localStorage.getItem('tedland.v1.slot0')).records[7]
+      return r.shiftMartin && !r.shiftTed && !r.can2
+    }""")
+    p.reload()
+    p.wait_for_selector('#boot',state='hidden')
+    button(p,'continue').click()
+    p.wait_for_function("MT.runtime.mode==='play'")
+    assert ev("""() => {
+      window.a=MT.runtime.game; window.s=MT.runtime.stage;
+      window.station=n=>a.map.spots.find(q=>q.type==='switch'&&q.n===n);
+      return a.id===7 && a.switches===1 && MT.lightOn(a,1) && !MT.lightOn(a,0)
+    }""")
+    key('Tab')
+    button(p,'page7').click()
+    entry=p.locator('.entry').first.inner_text()
+    assert '✓ Martins Hebel' in entry and '○ Teds Scanner' in entry,entry
+    button(p,'resume').click()
+    key('t')
+    ev("Object.assign(a.p,MT.point(station(0).x,station(0).z))")
+    key('e')
+    assert ev("a.record.shiftTed && !a.record.can2 && a.switches===2")
+    ev("Object.assign(a.p,MT.point(station(2).x,station(2).z))")
+    key('e')
+    assert ev("a.follow && !a.record.can2")
+    p.wait_for_function("MT.distance(a.martin,station(2))<2",timeout=25000)
+    before=ev("MT.total(a.save,'can')")
+    key('e')
+    p.wait_for_function("a.record.can2 && !a.ted")
+    key('e')
+    assert ev("MT.total(a.save,'can')")==before+1
+    assert ev("JSON.parse(localStorage.getItem('tedland.v1.slot0')).records[7].shiftMeet===2")
+    print('Factory shift, first task on disk, album, reunion and one reward OK',flush=True)
     ev("""() => {
       for(let i=1;i<=8;i++){
         a.enter(i,'house');s.draw(1,.05)

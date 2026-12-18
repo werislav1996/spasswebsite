@@ -165,6 +165,37 @@
     'premium:132,576 box:322,554 rock1:498,551 burger:769,545 golden:995,574',
     'gold4:201,676 cheese:454,681 mole:745,671:147,88 tnt:1114,678'];
 
+  // Drittes Wegfeld A/B: Ein Antrieb pro Förderband. Die Ladung wendet
+  // gleichzeitig, auch wenn die Kralle schon ein Stück herausgepickt hat.
+  const shafts = [
+    ...fields.slice(20),
+    ['Nachschub für die Chefetage', '',
+      'diamond:175,297:94,122,A golden:461,297:94,122,A diamond:749,297:94,122,A ruby:1024,297:94,122,A',
+      'golden:94,422 ruby:307,429 tnt:510,422 rock2:635,431 diamond:879,413 golden:1095,432',
+      'diamond:238,544 mole:632,557:172,154 carrot:889,557 diamond:1060,546',
+      'ruby:104,669 golden:387,681 diamond:623,689 gold4:855,667 golden:1105,686'],
+    ['Gegenverkehr am Buffet', '',
+      'golden:171,308:86,99,A diamond:435,308:86,99,A tnt:733,308:86,99,A golden:1021,308:86,99,A',
+      'diamond:211,425:81,153,B ruby:469,425:81,153,B diamond:749,425:81,153,B golden:1022,425:81,153,B',
+      'diamond:106,549 martin:338,566 box:521,545 tnt:680,541 rock1:803,553 ruby:992,566',
+      'gold4:164,677 golden:444,692 diamond:651,670 golden:873,681 diamond:1114,684'],
+    ['Freie Fahrt dank Zündschnur', '',
+      'cart:246,301:134,140 golden:503,288 diamond:729,311 ruby:913,291 golden:1102,301',
+      'diamond:126,410 tnt:392,401 tnt:530,405 rock2:663,410 diamond:897,436 bag:1102,440',
+      'golden:168,531:96,154,A diamond:438,531:96,154,A diamond:702,531:96,154,A golden:989,531:96,154,A',
+      'ruby:92,665 diamond:286,692 golden:489,666 lara:659,674 golden:853,688 diamond:1097,667'],
+    ['Rüebli auf der Überholspur', '',
+      'carrot:186,296:105,165,B diamond:468,296:105,165,B carrot:742,296:105,165,B golden:1022,296:105,165,B',
+      'diamond:91,424 golden:267,422 tnt:484,421 diamond:654,398 rock1:851,415 golden:1081,444',
+      'mole:272,550:152,103 ruby:565,536 tnt:748,542 cart:979,558:111,161',
+      'golden:107,676 diamond:331,691 golden:567,679 diamond:794,659 ruby:980,695 diamond:1121,676'],
+    ['Die geteilte Nachtschicht', '',
+      'ruby:124,291 diamond:333,309 rock1:542,284 golden:773,316 bird:1000,301:124,137',
+      'golden:146,406:80,95,A diamond:392,406:80,95,A tnt:590,429 diamond:792,458:83,151,B golden:1050,458:83,151,B',
+      'diamond:100,534 diana:295,547 ruby:472,538 tnt:614,570 golden:796,571 diamond:990,580',
+      'gold4:147,680 golden:352,677 diamond:580,694 ruby:760,682 golden:940,697 diamond:1111,680']
+  ];
+
   // Reihenfolge, Spiegelung und Laufrichtung wechseln nur zwischen geprüften
   // Varianten. Keine zufällig blockierten Fundorte im Endlosbetrieb.
   function mix(value) {
@@ -172,34 +203,39 @@
     n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
     return (n ^ (n >>> 16)) >>> 0;
   }
-  function endlessVariant(level, seed) {
-    // Die Schrittweiten sind teilerfremd zu 20. Jeder Block enthält jede
-    // Variante genau einmal, seine Reihenfolge hängt vom Lauf und Block ab.
-    const block = Math.floor((level - 1) / 20);
+  function endlessVariant(level, seed, count) {
+    // Alle Schrittweiten sind sowohl zu 20 (alte Spielstände) als auch
+    // zu 40 teilerfremd. Jedes Grundfeld kommt vor der ersten Wiederholung.
+    const span = 4 * count;
+    const block = Math.floor((level - 1) / span);
     const order = mix(seed + block);
     const stride = [3, 7, 13, 17][order % 4];
-    return (seed % 5 + (level - 1) % 20 * stride + (order >>> 2) % 4 * 5) % 20;
+    return (seed % count + (level - 1) % span * stride + (order >>> 2) % 4 * count) % span;
   }
-  function layout(mode, level, seed = 1) {
+  function layout(mode, level, seed = 1, layoutVersion = 2) {
     const endless = mode === 'endless';
-    const variant = endless ? endlessVariant(level, seed) : 0;
-    const field = mode === 'practice' ? training : fields[endless ? 20 + variant % 5 : level - 1];
+    const count = layoutVersion === 1 ? 5 : shafts.length;
+    const variant = endless ? endlessVariant(level, seed, count) : 0;
+    const field = mode === 'practice' ? training : endless ? shafts[variant % count] : fields[level - 1];
     const entries = field.slice(mode === 'hard' ? 1 : 2).join(' ').split(' ');
     return entries.map((entry, id) => {
       const [kind, coords, track] = entry.split(':');
       const [rx, ry, value, basePull] = items[kind];
       const pull = kind === 'bag' ? (14 + mix(seed + level * 129 + id) % 17) / 10 : basePull;
       let [x, y] = coords.split(',').map(Number);
-      if (variant % 10 >= 5) x = 1200 - x;
-      const [range, speed] = track ? track.split(',').map(Number) : [0, 0];
-      const vx = speed * ((id % 2 ? 1 : -1) * (variant >= 10 ? -1 : 1));
+      if (variant % (2 * count) >= count) x = 1200 - x;
+      const [distance = 0, speed = 0, belt] = track ? track.split(',') : [];
+      const range = Number(distance);
+      const direction = belt ? (belt === 'A' ? 1 : -1) : (id % 2 ? 1 : -1);
+      const vx = speed * direction * (variant >= 2 * count ? -1 : 1);
       const cargo = kind === 'cart' || kind === 'mole' ? 'diamond' : '';
-      return { id, kind, x, y, rx, ry, value, pull, homeX: x, range, vx, pause: 0, cargo };
+      return { id, kind, x, y, rx, ry, value, pull, homeX: x, range, vx, pause: 0, cargo, ...(belt && { belt }) };
     });
   }
 
   Object.assign(GM, {
     items, hulls, layout,
+    shaftName: (level, seed) => shafts[endlessVariant(level, seed, shafts.length) % shafts.length][0],
     worldName: world => worlds[world - 1],
     levelName: level => fields[level - 1]?.[0] || 'Schacht ' + level
   });

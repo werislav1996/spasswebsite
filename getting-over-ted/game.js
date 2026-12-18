@@ -665,7 +665,12 @@
     const task = m.map.switches[m.zone];
     if (mode === 'run' && prefs.guide) {
       const gate = m.map.gates.find((g) => !(m.cleared & (1 << g.index)));
-      if (m.on?.key === 'soft-bank') hint = 'Greif oben ans rote Schild und zieh dich aus dem Schnee.';
+      if (m.held?.kind === 'wool-loop')
+        hint = 'Wollschwung · nach links ziehen, zum Stern schwingen und nach oben loslassen.';
+      else if (m.on?.rescueFrom) {
+        const direction = m.map.at(m.on.rescueFrom).x > m.x ? 'rechts' : 'links';
+        hint = 'Aufgefangen! Greif ' + direction + ' oben an die Kante und zieh dich zurück.';
+      } else if (m.on?.key === 'soft-bank') hint = 'Greif oben ans rote Schild und zieh dich aus dem Schnee.';
       else if (m.on?.key === 'chute' && m.x > -5 && m.glide < 1.55)
         hint = 'Über dir sind raue Felskanten. Pfote darüberlegen und ziehen.';
       else if (m.on?.smooth)

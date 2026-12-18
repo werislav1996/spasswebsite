@@ -16,6 +16,10 @@
         next:range(7,12),manual:-10,sign:0,lastTouch:-10,patTime:0,touch:null,wait:0,
         sight:{x:0,y:0,until:0},glance:0,callCount:0,open:false,air:0,ambient:0,
         greeted:false,past:[],bell:0,weather:random()<.49,nightClock:0,firstPhoto:true});
+      // Session only. Keep a toy name or a hang-up, never microphone data.
+      this.memories=new Map();
+      this.reminders={ball:0,phone:0};
+      this.remindAfter=0;
       this.mood={hunger:.72,tired:.38,cuddle:range(.42,.9),play:.32,curiosity:.62,
         patience:.86,content:.54,attention:.73,hour:new Date().getHours()};
       this.likes={sauce:.94,quiet:range(.35,.66),company:range(.48,.88)};
@@ -36,6 +40,7 @@
     point(x,y){this.sight={x,y,until:this.time+2.4};this.mood.attention=1;}
     micChanged(state){
       const was=this.mic;
+      if(state!=='off')this.remindAfter=max(this.remindAfter,this.time+5);
       this.mic=['asking','listening','playing','recording'].includes(state)?state:'off';
       if(was==='playing'&&state==='off'&&this.scene==='idle'&&random()<.3)this.echoAt=this.time+.68;
       this.status();
@@ -61,8 +66,38 @@
       else if(r<.975)this.fx(pick(['purr','sigh','laugh']));
       this.eyeRoll=this.age;
     }
+    remember(kind,toy){
+      if(this.reminders[kind]>=2)return;
+      const due=this.memories.get(kind)?.due??this.time+12;
+      this.memories.set(kind,{kind,toy,due});
+    }
+    releaseToy(x,y){
+      if(!this.ball.drag)return;
+      this.ball.up(x,y);
+      if(this.ball.power>80)this.remember('ball',this.ball.material);
+    }
+    recall(){
+      if(!this.memories.size||this.time<this.remindAfter||this.age<2||this.touch||
+         this.time-this.lastTouch<2||this.time-this.manual<3||this.audio.busy||this.mic!=='off')return;
+      for(const [kind,memory] of this.memories){
+        if(this.time<memory.due)continue;
+        const phone=kind==='phone',again=this.reminders[kind]++>0;
+        const text=phone
+          ? (again?'Schon wieder aufgelegt. Ich war noch beim Miau.':'Du hast vorhin aufgelegt. Ich hätte Ja gesagt.')
+          : (again?memory.toy+'? Diesmal holst du das Ding.':memory.toy+' von vorhin? Ich weiss genau, wer geworfen hat.');
+        this.memories.delete(kind);
+        this.remindAfter=this.time+24;
+        this.recollection={kind,at:this.time};
+        this.next=max(this.next,this.age+4);
+        this.fx(phone?'sigh':'chirp',phone?-.45:.35,.62);
+        this.ui.caption(text,3.4);
+        break;
+      }
+    }
     enter(scene) {
       const old=this.scene;
+      if(old==='phone'&&scene!=='phone'&&this.age<this.maxCall)this.remember('phone');
+      this.recollection=null;
       if(old==='phone'&&scene!=='hang')this.fx('hang',-.45);
       if(old==='ball'&&scene!=='ball')this.ball.stop();
       if(old==='fly')this.audio.loop('fly',false);
@@ -220,6 +255,14 @@
         case 'idle':
           if(this.pose==='curl')v.close=.98;
           if(this.mic!=='off')v.pose='lean';
+          this.recall();
+          if(this.recollection && now-this.recollection.at<2.6 && this.mic==='off' &&
+             !this.touch && now-this.manual>2.6){
+            const call=this.recollection.kind==='phone';
+            v.pose='sit';v.close=0;v.focus=.85;
+            if(call){look(phone.x,phone.y);v.ear0=-.4;v.tilt=-.14;}
+            else{look(this.ball.x,this.ball.y);v.paw1=.6;v.tail=.45;}
+          }
           if(t>=this.next)this.autonomous();
           break;
         case 'phone':case 'hang': {

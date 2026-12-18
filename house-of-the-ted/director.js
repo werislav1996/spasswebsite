@@ -27,7 +27,7 @@ House.director = function(world,cast,audio,options) {
   }
   function start(c=0,duo=false,rush=false){
     world.general.hide();cast.clear();muteRadio();
-    Object.assign(g,{c,n:0,duo,warnedEmpty:false,players:duo?[player(0),player(1)]:[player(0)],rescues:0,files:[],stops:0,credits:9,used:0,
+    Object.assign(g,{c,n:0,duo,warnedEmpty:false,players:duo?[player(0),player(1)]:[player(0)],rescues:0,pumpWorker:null,files:[],stops:0,credits:9,used:0,
       rush,difficulty:House.difficulties[options.level]||House.difficulties[1],grades:[],survivors:[],
       campaign:options.campaign,paused:false,ended:false,ending:-1,slow:0,damage:0,noticeTime:0,labels:[],routeLog:[],time:0});
     chapter(c,true);
@@ -43,7 +43,7 @@ House.director = function(world,cast,audio,options) {
     muteRadio();mode('card');audio.sting(g.c);say(g.cfg.start);
   }
   function checkpoint(){
-    g.checkpoint=JSON.stringify({n:g.n,flags:g.flags,rescues:g.rescues,files:g.files,stops:g.stops,
+    g.checkpoint=JSON.stringify({n:g.n,flags:g.flags,rescues:g.rescues,pumpWorker:g.pumpWorker,files:g.files,stops:g.stops,
       players:g.players,routeLog:g.routeLog,survivors:g.survivors,grades:g.grades});
   }
   function revive(repeat){
@@ -87,7 +87,14 @@ House.director = function(world,cast,audio,options) {
       duration:(run?2.67:turn?3.74:3.25)+(boat?.57:0)+(lift?1.18:0),
       end,side,run,lift,turn};
   }
+  function lowWater(){
+    return g.c===3 && g.flags.water==='low';
+  }
+  function rescueName(){
+    return lowWater()?g.cfg.lowWater.rescue:g.cfg.rescue;
+  }
   function routeAt(n){
+    if(n===1&&lowWater())return {room:g.cfg.lowWater.room,branch:true};
     const route=g.cfg.route[n],branch=!!(n===2?g.flags.saved:n===4&&g.flags.switched);
     return {room:Array.isArray(route)?route[Number(branch)]:route,branch};
   }
@@ -104,7 +111,7 @@ House.director = function(world,cast,audio,options) {
     if(n===5)battle.create();
   }
   function depart(){
-    const x=g.event?(g.event.ok?4.36:-4.36):0,r=g.rail;
+    const x=g.event?.type==='water'?(lowWater()?-4.36:4.36):g.event?(g.event.ok?4.36:-4.36):0,r=g.rail;
     const {room,branch}=routeAt(g.n+1);
     world.connect(g.c,room,g.n+1,branch,x);world.fx.leaving=true;
     r.exitX=x;r.from=camera.position.clone();r.outTime=g.c===5?2.64:3.24;
@@ -210,9 +217,14 @@ House.director = function(world,cast,audio,options) {
       muteRadio();mode('dossier');audio.sting(g.c+4);say(g.cfg.boss.taunt);return;
     }
     g.approach=true;const {n,c,cfg}=g;
+    if(c===3&&n===0){
+      g.event={type:'water',left:9,done:false};
+      item('switch',-1.74,1.31,-1.13,'Ablassen · Wartin').water='low';
+      item('switch',1.74,1.31,-1.13,'Fluten · Wache').water='high';
+    }
     if(n===1){
-      const person=make(employees[c],'civil');
-      const lock=['cage','door'].includes(cfg.event);
+      const person=make(lowWater()?cfg.lowWater.worker:employees[c],'civil');
+      const lock=lowWater()||['cage','door'].includes(cfg.event);
       person.root.position.set(-2.36,0,-1.49);pose(person,g.time);
       g.event={type:'save',left:11.5*g.difficulty.time,person,lock,done:false};
       if(lock)item('lock',-.94,1.11,-.47,'Schloss');
@@ -221,7 +233,8 @@ House.director = function(world,cast,audio,options) {
         for(const s of [-1,1])world.mesh(rail,'box',0x797e78,s*.5,.88,.48,.071,lock?2.73:1.72,.081);
         for(const y of (lock?[.56,1.17,2.11]:[.68,1.34]))world.mesh(rail,'box',0xd59639,0,y,.48,1.17,.064,.09);
       }
-      say(House.calls[c],cfg.help);
+      if(lowWater())notify('Wartungssteg · Schloss aufschiessen!',2.4);
+      else say(House.calls[c],cfg.help);
     }
     if(n===3){g.event={type:'switch',left:7.7,done:false};item('switch',2.35,1.56,-.71,cfg.switch);}
     if(n===4&&g.flags.switched)item('file',-2.21,1.35,-.31,'Akte 0'+(c+1));
@@ -236,14 +249,22 @@ House.director = function(world,cast,audio,options) {
       item('tank',n===4?2.95:-1.96,.84,-2.09,'');
     }
     if(n===2&&g.flags.saved){
-      const guide=make(employees[c],'civil');guide.guide=true;guide.escape=1;guide.run=0;
+      const guide=make(c===3&&g.pumpWorker||employees[c],'civil');guide.guide=true;guide.escape=1;guide.run=0;
       guide.root.position.set(-2.59,0,-3.93);pose(guide,g.time);g.open=1.4;
-      notify(cfg.rescue+' öffnet den Personalweg',2.2);
+      notify(rescueName()+' öffnet den Personalweg',2.2);
     }
     if(n===0&&c===0)say(House.extra[1]);
     if(n===0&&(c===1||c===4))say(House.announcements[c===1?0:1]);
     if(n===4&&c===5)say(House.extra[3]);
     nextWave();
+  }
+  function setWater(level){
+    if(g.event?.type!=='water'||g.event.done)return;
+    g.flags.water=level;g.event.done=true;
+    world.fx.route=lowWater()?-1:1;
+    for(const a of actors.slice())if(a.water)remove(a);
+    audio.clip('relay');
+    notify(lowWater()?'Pegel sinkt · Zum Wartungssteg':'Pegel steigt · Zur Pumpstation',2.4);
   }
   function resolve(ok,p=g.players.find(p=>p.lives)){
     const e=g.event;if(!e||e.done)return;e.done=true;e.ok=ok;
@@ -252,11 +273,12 @@ House.director = function(world,cast,audio,options) {
     if(saving){
       g.flags.saved=ok;
       if(ok){
+        if(g.c===3)g.pumpWorker=e.person.id;
         g.rescues++;g.survivors.push(g.c);
         for(const q of g.players)if(q.lives)q.lives=Math.min(5,q.lives+1);
-        notify(cfg.rescue+' gerettet  +1500',2.4);
+        notify(rescueName()+' gerettet  +1500',2.4);
       }else notify('Rettung gescheitert');
-      muteRadio();say(ok?cfg.saved:cfg.lost);
+      muteRadio();if(!lowWater()||!ok)say(ok?cfg.saved:cfg.lost);
       e.person.escape=ok?1:-1;e.person.run=0;
     }else{
       world.resolveCrisis(ok);g.flags.switched=ok;
@@ -419,6 +441,7 @@ House.director = function(world,cast,audio,options) {
       return;
     }
     if(a.role==='item'){
+      if(a.water){setWater(a.water);burst(point,0x65eac5);return;}
       if(a.device){battle.device(a,p,point);return;}
       if(a.id==='tank'){
         audio.clip('crack');audio.tone(112,.6,.32,'sawtooth',.19);
@@ -479,7 +502,7 @@ House.director = function(world,cast,audio,options) {
       if(h){
         const a=h.object.userData.actor;
         // Stray pellets must not detonate a hidden bonus or carry damage across a phase.
-        if(i>0&&a.role==='civil')continue;
+        if(i>0&&(a.role==='civil'||a.water))continue;
         const phase=a.boss&&a.phase;
         if(award(p,h,w,hit)!==false&&a.role!=='civil')hit=true;
         if(a.id==='cache'||a.id==='tank'||a.id==='lock'||a.boss&&phase!==a.phase)break;
@@ -518,7 +541,7 @@ House.director = function(world,cast,audio,options) {
             a.root.position.y=-.32+.074*Math.sin(g.time*5);
             a.rail.rotation.z=-.22-.42*(1-g.event.left/10.5);
           }else if(g.cfg.event==='chase')a.root.position.z=-1.49-4.4*(1-smooth(g.t/3));
-          else if(g.cfg.event==='guard')a.root.position.x=-2.04+.36*Math.sin(g.t*1.47);
+          else if(g.cfg.event==='guard'&&!lowWater())a.root.position.x=-2.04+.36*Math.sin(g.t*1.47);
         }
         pose(a,g.time);
       }else if(a.role==='item')pose(a,g.time);
@@ -539,7 +562,8 @@ House.director = function(world,cast,audio,options) {
     const e=g.event;
     if(e&&!e.done){
       e.left-=dt;
-      if(e.left<=0)resolve(false);
+      if(e.left<=0&&e.type==='water')setWater('high');
+      else if(e.left<=0)resolve(false);
       else if(e.type==='save'&&!e.lock&&!foes&&!g.queue.length)resolve(true);
     }
     if(!foes&&g.mode==='live'){
@@ -627,7 +651,7 @@ House.director = function(world,cast,audio,options) {
           grade();g.ended=true;g.ending=g.rescues>=5&&g.files.length===6&&g.stops===6?2:g.rescues>=3?1:0;
           world.fx.ending=g.ending;
           g.survivors.forEach((chapter,i)=>{
-            const person=make(employees[chapter],'civil');
+            const person=make(chapter===3&&g.pumpWorker||employees[chapter],'civil');
             person.startX=(i%2?1:-1)*(1.36+Math.floor(i/2)*.81);person.escape=1;
             person.root.position.set(person.startX,0,-1.61);pose(person,g.time);
           });

@@ -846,6 +846,27 @@
         }
         return;
       }
+      if (k === 'wool-loop') {
+        const x = (l.ox - l.x) * 100;
+        const y = (l.y - l.oy) * 100 - 84;
+        this.line('#732d52', 7, x, y, 0, -20);
+        this.line('#ffc3bb', 3, x, y, 0, -20);
+        this.dot(x, y, 25, 22, ink);
+        this.dot(x, y, 23, 20, '#b83c70');
+        for (let j = -2; j <= 2; j++)
+          this.line('#ffb0c2', 3, x + j * 6 - 9, y + 12 - abs(j) * 2, x + j * 6 + 9, y - 12 + abs(j) * 2);
+        const r = w * 0.5;
+        this.glow(0, 0, r * 1.7, '#ffc58788');
+        c.beginPath();
+        c.ellipse(0, 0, r, 21, 0, 0, 2 * PI);
+        for (const [width, color] of [[12, ink], [8, m.held === l ? gold : '#ff94ab'], [2, '#ffe8d8']]) {
+          c.lineWidth = width;
+          c.strokeStyle = color;
+          c.stroke();
+        }
+        this.star(r, -4, 4 + sin(t * 3), snow);
+        return;
+      }
       if (l.shortcut) {
         this.line('#49353b', 5, 0, -49, 0, -11);
         this.box(-18, -57, 36, 9, '#61413d', 3, ink);

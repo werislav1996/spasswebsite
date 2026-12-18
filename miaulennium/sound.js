@@ -20,16 +20,85 @@
   sheet(
     'arena',
     'three two one fight first double triple multi head spree lead lost minute ten',
-    [0, 0.54, 1.18, 1.76, 2.34, 3.41, 4.44, 5.45, 6.55, 7.35, 8.26, 9.18, 10.12, 11.2, 12.34],
+    [0, 0.54, 1.18, 1.76, 2.34, 3.41, 4.44, 5.45, 6.55, 7.35, 8.26, 9.81, 11.13, 12.5, 13.8],
   );
   sheet(
     'teams',
     'redCan blueCan redBack blueBack stolen defend redScore blueScore redLead blueLead overtime shock five four complete',
-    [0, 1.46, 3.07, 4.28, 5.48, 6.97, 8, 9.18, 10.55, 12.29, 13.82, 14.71, 15.73, 16.3, 16.94, 18.19],
+    [0, 1.72, 3.44, 4.9, 6.36, 8.11, 9.4, 10.85, 12.3, 14.25, 16.2, 17.3, 18.55, 19.25, 19.95, 21.45],
   );
   sheet('league', 'rampage unstoppable legend rival duel laststand champion', [0, 1.4, 2.8, 4.2, 5.6, 7, 8.4, 9.8]);
-  sheet('final', 'victory defeat minute ten fight', [0, 0.615, 1.3, 2.395, 3.49, 4.32]);
+  sheet('final', 'victory defeat minute ten fight', [0, 1.02, 2.69, 4.12, 5.54, 6.37]);
   const pitch = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  // Je ein kurzer Schussimpuls pro Waffe und ein Sohlenklang je Bodenbelag.
+  // Die Puffer werden einmal pro Audiokontext erzeugt, nicht für jedes Projektil.
+  const attacks = [
+    [119, 48, 0.24, 0.6, 0.19],
+    [196, 82, 0.12, 0.23, 0.19],
+    [137, 49, 0.19, 0.56, 0.29],
+    [203, 62, 0.25, 0.34, 0.12],
+    [181, 43, 0.29, 0.5, 0.16],
+    [228, 94, 0.11, 0.23, 0.09],
+    [137, 51, 0.2, 0.35, 0.16],
+    [130, 55, 0.115, 0.41, 0.27],
+    [108, 37, 0.31, 0.68, 0.42],
+    [96, 31, 0.41, 0.72, 0.31],
+    [160, 45, 0.35, 0.65, 0.45],
+    [80, 26, 0.57, 0.75, 0.27],
+    [376, 120, 0.16, 0.24, 0.12],
+  ];
+  function sample(c, duration, fill) {
+    const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * duration), c.sampleRate),
+      samples = buffer.getChannelData(0);
+    let seed = 49153;
+    for (let i = 0; i < samples.length; i++) {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      samples[i] = fill(i / c.sampleRate, seed / 2147483648 - 1);
+    }
+    return buffer;
+  }
+  function attack(c, [start, end, d, weight, bite]) {
+    const k = d * 0.082;
+    let last = 0;
+    return sample(c, d, (t, noise) => {
+      const click = noise - last * 0.7;
+      last = noise;
+      const phase = 2 * Math.PI * (end * t + (start - end) * k * (1 - Math.exp(-t / k)));
+      const kick = Math.sin(phase) + 0.14 * Math.sin(phase * 2.02);
+      return (
+        Math.tanh((weight * kick * Math.exp((-5.1 * t) / d) + bite * click * Math.exp((-13 * t) / d)) * 1.38) *
+        Math.min(1, t * 1500)
+      );
+    });
+  }
+  function stepSample(c, material) {
+    const [resonance, decay, rough, air] = {
+      metal: [873, 25, 0.32, 0.29],
+      glass: [1782, 22, 0.31, 0.2],
+      stone: [357, 55, 0.43, 0.12],
+      sand: [170, 61, 0.24, 0.36],
+      snow: [318, 56, 0.24, 0.46],
+      water: [572, 35, 0.46, 0.31],
+    }[material];
+    let low = 0,
+      body = 0;
+    return sample(c, 0.31, (t, noise) => {
+      const t2 = Math.max(0, t - 0.062),
+        splash = material === 'water';
+      low += Math.min(1, 10500 / c.sampleRate) * (noise - low);
+      body += Math.min(1, 2100 / c.sampleRate) * (noise - body);
+      const heel = Math.sin(2 * Math.PI * (68 * t + 1.2 * (1 - Math.exp(-68 * t)))) * Math.exp(-36 * t);
+      const toe = Math.sin(2 * Math.PI * (splash ? 380 * t2 + 1260 * t2 * t2 : 128 * t2)) * Math.exp(-41 * t2);
+      const ring = Math.sin(2 * Math.PI * resonance * t) * Math.exp(-decay * t);
+      const grit = low * rough * 3 * Math.exp(-33 * t) + body * air * 5 * Math.exp(-17 * t2) * Math.min(1, t2 * 45);
+      const crunch = material === 'snow' || material === 'sand' ? Math.abs(Math.sin(160 * t)) : 0.3;
+      return (
+        (0.58 * heel + 0.27 * toe + 0.27 * ring + grit + air * noise * crunch * Math.exp(-20 * t)) *
+        Math.min(1, t * 700) *
+        Math.min(1, (0.31 - t) * 60)
+      );
+    });
+  }
   class Sound {
     constructor(settings) {
       this.settings = settings;
@@ -62,6 +131,10 @@
       this.worldFx.connect(this.room).connect(filter).connect(this.reflection);
       this.reflection.connect(this.sfx);
       this.reflection.connect(this.room);
+      this.attacks = attacks.map((spec) => attack(c, spec));
+      this.steps = Object.fromEntries(
+        ['metal', 'glass', 'stone', 'snow', 'sand', 'water'].map((m) => [m, stepSample(c, m)]),
+      );
       this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -128,9 +201,9 @@
       this.queue.shift();
       const src = (this.call = c.createBufferSource());
       src.buffer = buf;
-      src.playbackRate.value = 0.915;
+      src.playbackRate.value = 0.97;
       const gain = c.createGain();
-      gain.gain.value = bank === 'league' ? 2.3 : 1.9;
+      gain.gain.value = 1.52;
       const delay = c.createDelay(),
         echo = c.createGain();
       delay.delayTime.value = 0.088;
@@ -143,7 +216,7 @@
       src.onended = () => {
         if (this.call === src) this.call = null;
       };
-      src.start(0, t, bank === 'league' ? 1.15 : d);
+      src.start(0, t, d);
     }
     tone(type, f, end, d, vol, at, bus = this.sfx, pan = 0) {
       if (!this.ctx || vol < 0.0005) return;
@@ -186,8 +259,62 @@
       const back = kind === 'back';
       this.tone('sine', back ? 440 : 660, back ? 330 : 990, 0.135, 0.064, t + 0.027);
     }
-    fx(type, p, d, listener) {
+    buffered(buffer, vol, rate, pan, position = null) {
+      if (!buffer || vol < 0.008) return;
+      const c = this.ctx,
+        src = c.createBufferSource(),
+        amp = c.createGain();
+      src.buffer = buffer;
+      src.playbackRate.value = rate;
+      amp.gain.value = vol;
+      src.connect(amp);
+      let last = amp;
+      // Ortsvektor relativ zur Blickrichtung. Auf kleinen Geräten reicht Stereo.
+      if (position && this.settings.detail !== 0 && c.createPanner) {
+        const loc = c.createPanner();
+        loc.panningModel = 'HRTF';
+        loc.rolloffFactor = 0;
+        loc.positionX.value = position.x;
+        loc.positionY.value = position.y;
+        loc.positionZ.value = position.z;
+        last.connect(loc);
+        last = loc;
+      } else if (pan && c.createStereoPanner) {
+        const stereo = c.createStereoPanner();
+        stereo.pan.value = pan;
+        last.connect(stereo);
+        last = stereo;
+      }
+      last.connect(this.worldFx);
+      src.start();
+    }
+    foot(p, d, listener, game) {
+      const self = d.actor === listener,
+        x = p.x - listener.x,
+        y = p.y - listener.y - 1.5,
+        z = p.z - listener.z;
+      const range = Math.hypot(x, y, z);
+      if (!self && (range > 23 || (d.actor.invis > 0 && range > 6))) return;
+      const c = Math.cos(listener.yaw),
+        s = Math.sin(listener.yaw);
+      const pos = { x: x * c + z * s, y, z: -x * s + z * c };
+      const occluded =
+        !self &&
+        game &&
+        !game.clear({ x: listener.x, y: listener.y + 1.58, z: listener.z }, { x: p.x, y: p.y + 0.36, z: p.z });
+      const volume = d.weight * (self ? 0.235 : 0.73 / (1 + (range / 6.7) ** 2)) * (occluded ? 0.28 : 1);
+      const rate = (d.landing ? 0.77 : 1) * (1 + d.side * 0.045) * (occluded ? 0.85 : 1);
+      this.buffered(
+        this.steps?.[d.material],
+        volume,
+        rate,
+        self ? d.side * 0.115 : pos.x / range,
+        !self && range < 15 && !occluded ? pos : null,
+      );
+    }
+    fx(type, p, d, listener, game) {
       if (!this.ctx || !this.settings.sfx) return;
+      if (type === 'foot') return this.foot(p, d, listener, game);
       if (type === 'hurt') {
         // Ein Klang pro Einschlag, auch wenn gleichzeitig Rüstung und Leben verloren gehen.
         const t = this.ctx.currentTime;
@@ -213,12 +340,30 @@
       const f = (w, h, e, t, v, delay = 0) =>
         this.tone(w, h, e, t, v * vol, this.ctx.currentTime + delay, this.worldFx || this.sfx, pan);
       const id = d.weapon;
+      if (type === 'break') {
+        f('noise', 8600, 810, 0.29, 0.49);
+        f('triangle', 615, 103, 0.32, 0.33);
+        for (let i = 0; i < 4; i++) f('sine', 1850 + i * 622, 1530 + 540 * i, 0.19, 0.125, 0.029 + i * 0.036);
+        return;
+      }
       if (type === 'fire') {
+        this.buffered(this.attacks?.[id], (d.actor === listener ? 0.9 : 0.67) * vol, d.alt ? 0.865 : 1, pan);
         const hz = [95, 142, 240, 580, 1430, 830, 344, 132, 189, 122, 366, 76, 1200][id] * (d.alt ? 0.77 : 1),
           metal = [0, 1, 2, 6, 7, 8, 9, 10].includes(id);
         f(metal ? 'triangle' : 'sine', hz, hz * (metal ? 0.22 : 0.19), id === 10 ? 0.65 : 0.24, 0.39);
         f('noise', metal ? 2900 : 980, metal ? 210 : 1200, id === 7 ? 0.09 : 0.28, metal ? 0.53 : 0.2);
-        if (id === 4) {
+        if (id === 0) {
+          f('noise', 440, 145, 0.24, 0.32);
+          f('triangle', 305, 85, 0.085, 0.25, 0.13);
+        } else if (id === 1) {
+          f('sawtooth', d.alt ? 148 : 122, 64, 0.17, 0.113);
+        } else if (id === 3) {
+          f('sine', 143, 590, 0.19, 0.16, 0.048);
+          f('noise', 267, 1790, 0.2, 0.18, 0.062);
+        } else if (id === 6) {
+          f('triangle', 1542, 763, 0.09, 0.17);
+          f('sine', 2110, 1230, 0.26, 0.052, 0.047);
+        } else if (id === 4) {
           f('sine', d.alt ? 254 : 2100, d.alt ? 925 : 590, 0.37, 0.19);
           f('triangle', 188, 37, 0.31, 0.26);
           f('sine', 980, 162, 0.37, 0.08, 0.092);

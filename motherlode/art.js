@@ -769,6 +769,39 @@ const Art = (() => {
     stripes(press - u * 0.57, base - u * 0.55, u * 1.14, 0.32 * u);
   }
 
+  function drawShaft(f, u, X, Y, t) {
+    const x = X(f.x + 0.5), b = Y(f.y), lip = Y(f.top);
+    if (x < -9 * u || x > w + 9 * u) return;
+    const mint = '#70f7bb', amber = '#ffcd52';
+    if (f.y < 100) {
+      const ground = Y(0);
+      box(x - 1.36 * u, ground - 1.4 * u, u * .1, 1.4 * u, '#70838a');
+      box(x - 1.45 * u, ground - 1.5 * u, 2.9 * u, .55 * u, '#14232b', mint);
+      text((f.side < 0 ? 'WEST' : 'OST') + '  X ' + f.x, x, ground - 1.23 * u, u * .27, mint);
+    }
+    if (b < 0 || lip > h) return;
+    for (const dir of [-1, 1]) {
+      const rail = x + dir * u * 1.38;
+      box(rail - .045 * u, lip, .09 * u, b - lip, '#42585d', '#172931', 1);
+      for (let d = f.top; d < f.y; d += 3) {
+        const a = Y(d + .33);
+        if (a < -u || a > h) continue;
+        box(rail - u * .11, a, .22 * u, .16 * u, '#81969c', '#202c33', 1);
+        dot(rail, a, u * .048, mint);
+      }
+    }
+    const vein = X(f.vein + .5);
+    stripes(x - 1.4 * u, lip, 2.8 * u, u * .12);
+    box(x - .78 * u, b - 2.38 * u, 1.56 * u, .65 * u, '#10282b', mint);
+    text('✚  ' + f.y + ' m', x, b - 2.06 * u, .27 * u, mint);
+    glow(x, b - 2 * u, u * (.7 + .08 * sin(t * 3)), '#73ffbe42');
+    for (let d = 2; d < Math.abs(f.vein - f.x); d++)
+      text(f.side < 0 ? '←' : '→', x + u * d * f.side, b - 1.55 * u, .48 * u, amber);
+    box(vein - u * .59, b - 1.97 * u, 1.18 * u, .49 * u, '#312317', amber);
+    text('X ' + f.vein, vein, b - 1.72 * u, .26 * u, amber);
+    text('▼', vein, b - .9 * u, u * .35, amber);
+  }
+
   function draw(game, t, dt, launch = 1) {
     time = t;
     c = scene;
@@ -885,6 +918,7 @@ const Art = (() => {
       }
     }
     if (s.y > CORE - 10 && s.y < CORE + 9) drawCore(game, t, u, X, Y);
+    for (const f of game.world.shafts(s.y)) drawShaft(f, u, X, Y, t);
     const relayIndex = Math.round(s.y / 50) - 1;
     const beacon = s.beacons[relayIndex];
     if (beacon && Math.abs(s.y - beacon[1]) < h / u) {
@@ -1090,6 +1124,14 @@ const Art = (() => {
       c.stroke();
     }
     const inside = (x, y) => Math.abs(x - cx) <= dx && y >= top && y <= top + 2 * R;
+    for (const f of game.world.shafts(s.y)) {
+      if (Math.abs(f.x - cx) <= dx && f.y >= top && f.top <= top + 2 * R) {
+        const roof = Y(Math.max(f.top, top)), bottom = Y(Math.min(f.y, top + 2 * R + 1));
+        box(X(f.x + .5) - 2, roof, 4, bottom - roof, '#65ffab95');
+        if (inside(f.x, f.y)) text('✚', X(f.x + .5), Y(f.y), 22, '#65ffab');
+      }
+      if (inside(f.vein, f.y)) text('▼', X(f.vein + .5), Y(f.y), 17, '#ffcf58');
+    }
     for (const [i, [x, y]] of s.beacons.entries())
       if (inside(x, y)) {
         const supply = s.supplies.includes(i);

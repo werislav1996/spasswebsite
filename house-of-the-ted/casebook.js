@@ -158,6 +158,11 @@ window.House = (() => {
     },
     {
       title:'Die Kanalisation',site:'Siel 4 · Unterwerk',time:'00:39',tint:0x68e7ae,wall:0x405d51,weapon:4,
+      lowWater: {
+        room:{...room('Wartungssteg','pump','rat crawl / armor leap',''),low:true,
+          clue:'Niedrigwasser · Das Schloss am Steg treffen'},
+        rescue:'Pumpenwartin',worker:'repair'
+      },
       rescue:'Wachmann',event:'guard',switch:'Schleuse',danger:'Flutwelle',file:'Ted hat eine Tonspur hinterlassen. Die Katzenminze bindet den Erreger.',
       start:'L|Das Boot hat ein Loch. Ich nehme die Seite mit dem Motor.',help:'D|Der Wachmann hält die Schleuse. Helft ihm!',
       saved:'W|Ins Boot mit euch. Ich öffne den alten Verbindungskanal.',lost:'M|Das Wasser zieht uns zum Abfluss!',

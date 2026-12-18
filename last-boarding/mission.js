@@ -553,6 +553,19 @@ function chooseRoute(route){
 }
 $('goLounge').onclick=()=>chooseRoute('lounge');
 $('goCafe').onclick=()=>chooseRoute('shop');
+const service=boardingField.service;
+function chooseReturn(path){
+  if(mode!=='play'||film.name||story.returnGuide||!service.open(stage,story))return;
+  story.returnGuide=path;
+  $('junction').hidden=true;updateObjective();
+  if(path==='hall')order('west');
+}
+$('goHall').onclick=()=>chooseReturn('hall');
+$('goService').onclick=()=>chooseReturn('service');
+// A second touch while steering may not produce a synthetic click.
+$('junction').addEventListener('pointerup',e=>{
+  if(e.pointerType==='touch'&&e.target.matches('button')&&document.elementFromPoint(e.clientX,e.clientY)===e.target)e.target.click();
+});
 function endingVariant(){
   if(story.rescued)return 'Thunfisch für zwei. Die Kleine bleibt bei mir.';
   if(story.found===63)return 'Sechs Akten. Und keine einzige Speisekarte.';
@@ -601,7 +614,10 @@ function startFilm(id){
 $('skipFilm').onclick=()=>film.skip();
 function fieldHUD(){
   const a=ted.a,f=foes[a.mark],tag=$('tedMark');
-  $('junction').hidden=training||stage!==4||!!story.route||!!story.sector||!!film.name;
+  const choose=service.open(stage,story)&&!story.returnGuide&&player.x>18&&player.z< -14.5;
+  $('junction').hidden=training||stage!==4||!!story.sector||!!film.name||!!story.route&&!choose;
+  $('goHall').hidden=$('goService').hidden=!choose;
+  $('goLounge').hidden=$('goCafe').hidden=choose;
   $('bearingHit').hidden=hurt<=0||!Number.isFinite(player.hitBearing);
   if(!$('bearingHit').hidden)$('bearingHit').style.transform='translate(-50%,-50%) rotate('+(player.hitBearing-player.yaw)+'rad)';
   tag.hidden=true;
@@ -630,6 +646,7 @@ function newStory(){
 }
 const escortTask=['Begleite Ted und die Reisenden zum Ausgang',4,7.18,6.8];
 const routeTasks={
+  service:['Servicetür zum Tower · bei Grün eintreten',service.x,service.z,.58],
   westExit:['Die Ladenzeile verlassen',15.24,-16.74,1.07],
   westHall:['In die Abflughalle zurückkehren',10.2,-10.48,1.45],
   staff:['Zum Personalbereich hinter der Lounge',-16.92,-10.42,1.12],
@@ -665,6 +682,9 @@ function currentTask(){
   }
   if(stage===4){
     if(!story.route)return routeTasks.desk;
+    // A route selection only changes guidance. Both physical exits stay usable.
+    if(service.open(stage,story)&&player.x>18&&player.z< -14.5&&
+       story.returnGuide==='service')return routeTasks.service;
     if(story.pass&&!story.towerDone&&player.x>15.6&&player.z< -12)return routeTasks.westExit;
     if(story.pass&&!story.towerDone&&player.x>14.3&&player.z< -12)return ['Zwischen den Sitzreihen nach Süden',15,-10.42,1.2];
     if(story.pass&&!story.towerDone&&player.x>12)return routeTasks.westHall;
@@ -895,10 +915,32 @@ function missionTick(dt,near){
       if(story.route==='shop'){story.route='cafe';story.shelfAt=clock;order('mole');}
       else if(approach(dt,near,.64)){
         story.pass=true;story.stealth=story.route==='lounge'&&stats.shots===story.entryShots;
-        stride.grab('ticket');order('west');
+        stride.grab('ticket');
+        if(story.route==='cafe'){
+          story.serviceAt=clock;
+          message('Lara · Servicetür zum Tower! Bei Rot kommt heisser Dampf. Oder nimm die Halle.',4.8);
+        }else order('west');
         chapterCue();saveProgress();
       }
       updateObjective();return true;
+    }
+    if(service.open(stage,story)){
+      if(player.x<=18||player.z>=-14.5)story.returnGuide='hall';
+      const trip=service.cross(stage,story,player,clock);
+      if(trip){
+        if(trip.damage){
+          hurt=.43;regenDelay=5;presence.impact(.75);sound(1130,122,.43);
+          stamp('HEISSDAMPF   /   −'+trip.damage+' HP',2.5);
+        }
+        if(trip.lost){overlay('lost');return true;}
+        // Ted takes the concourse independently. His continuous route and world state stay intact.
+        clearEffects();stride.reset();gait.reset();focus(false);action=aimMix=0;
+        transit('SERVICE   /   PERSONALTRAKT');sound(185,57,.45);pointCamera();updateObjective();
+        saveProgress(false,true);return true;
+      }
+      if(!story.staffEntry&&player.x< -16.65){
+        story.staffEntry='hall';saveProgress(false,true);
+      }
     }
     if(story.sorted){
       if(task===routeTasks.hallway)return true;
@@ -955,8 +997,10 @@ function campaignHUD(){
   const hold=stage===4&&story.gate,escort=stage===2&&!story.evacuated&&(!story.chase||story.bypass)&&clock-story.alarm>2.75;
   const remaining=timeToDeparture();
   const timed=Number.isFinite(remaining);
-  $('timer').hidden=!(hold||escort||timed);
-  $('timer').classList.toggle('urgent',timed&&remaining<=15);
+  const valve=currentTask()===routeTasks.service&&$('junction').hidden?service.phase(story,clock):null;
+  $('timer').hidden=!(hold||escort||timed||valve);
+  $('timer').classList.toggle('urgent',timed&&remaining<=15||!!valve?.hot);
+  if(valve)label('timer',(valve.hot?'DAMPF −'+valve.damage+' HP':'FREI')+'   /   '+valve.left.toFixed(1)+' s');
   if(timed)label('timer',(stage===5?'BRÜCKE   /   ':'ABHEBEN   /   ')+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'));
   if(escort){
     const far=Math.hypot(player.x-escortTask[1],player.z-escortTask[2])>=escortTask[3];
@@ -1414,13 +1458,17 @@ function chapterCue(){
   $('ribbon').hidden=false;chime();
   if(!calm)$('ribbon').animate([{opacity:0,letterSpacing:'.42em'},{opacity:1,letterSpacing:'.13em'}],{duration:460});
 }
-function saveProgress(chapterStart=false){
+function saveProgress(chapterStart=false,returnStop=false){
   checkpoint={drops:drops.snapshot(),ted:ted.snapshot(),actors:airportAI.snapshot(),pitch:player.pitch,standby:player.clips.slice(),
     allyYaw:ally.rotation.y,gear:equipped.slice(),fieldMods:loadout.map(item=>({...item.mods})),clock,stats:{...stats},stage,story:structuredClone(story),x:player.x,z:player.z,yaw:player.yaw,weapon:player.weapon,bonus,
     health:foes.map(f=>f.hp)};
   const startsStage=!story.sector&&!story.beltJam&&!(stage===4&&story.beltReady&&!story.sorted)&&!(stage===4&&story.towerPart&&!story.towerDone)&&[2,4,5,6].includes(stage)&&!(stage===2&&story.evacuated)&&
     !(stage===4&&story.route&&!story.pass)&&!(stage===4&&story.gate)&&!(stage===6&&story.boarding);
-  const chapter=(startsStage||chapterStart)&&!(stage===4&&story.gate&&story.entered)?chapterFor(stage,story):0;
+  // The entrance checkpoint must not replace the chapter's route choice.
+  if(returnStop||service.open(stage,story)){
+    checkpoint.arrivalHP=player.hp;checkpoint.recovery=regenDelay;
+  }
+  const chapter=!returnStop&&(startsStage||chapterStart)&&!(stage===4&&story.gate&&story.entered)?chapterFor(stage,story):0;
   const stored=book.checkpoint(checkpoint,chapter);
   label('saved',stored?'✓ KONTROLLPUNKT GESPEICHERT':'✓ KONTROLLPUNKT');
   saveUntil=clock+1.7;
@@ -1434,7 +1482,9 @@ function restoreProgress(resume=false){
   for(const key of ['pop','star'])if(![0,1,2].includes(story[key]))story[key]=2;stampEnd=0;
   search=false;action=0;caseMesh.visible=true;
   clearEffects();clear();aimMix=0;hurt=hit=regenDelay=0;secondAct=!!story.turbulence;bonus=c.bonus;stage=c.stage;
-  Object.assign(player,{x:c.x,z:c.z,yaw:c.yaw,pitch:Number.isFinite(c.pitch)?c.pitch:0,hp:100,ammo:loadout[c.weapon].capacity,weapon:c.weapon,next:c.weapon,
+  const hp=Number.isFinite(c.arrivalHP)?clamp(c.arrivalHP,1,125):100;
+  if(Number.isFinite(c.recovery))regenDelay=clamp(c.recovery,0,7);
+  Object.assign(player,{x:c.x,z:c.z,yaw:c.yaw,pitch:Number.isFinite(c.pitch)?c.pitch:0,hp,ammo:loadout[c.weapon].capacity,weapon:c.weapon,next:c.weapon,
     clips:loadout.map(s=>s.capacity),series:0,recover:0,recoil:0,cooldown:0,swap:0,reload:0,inspect:0,loadSpan:0,emptyReload:false,moving:0,sprint:0,stride:0,stepDistance:0,lean:0,vx:0,vz:0});
   foes.forEach((f,i)=>{
     f.arrived=0;f.reaction=-1;f.x=f.start;f.z=f.originZ;f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
@@ -1542,6 +1592,7 @@ function walkable(x,z,stepping=false){
     if(x> -16.52?(z< -11.93||z> -8.95):(z< -17.52||z> -6.44))return false;
   }
   if(x>15.6&&(z< -18.64||z> -5.35))return false;
+  if(z< -17.91&&Math.abs(x-service.x)<.93&&(!service.open(stage,story)||Math.abs(x-service.x)>=.71))return false;
   if(z<4.31&&z>-5.32&&(Math.abs(x)>1.86||Math.abs(x)<.31))return false;
   if((stage<2||stage===2&&!story.evacuated)&&z<4.31)return false;
   if(stage===5&&z< -28.3&&Math.abs(x+6)>1.21)return false;
@@ -2015,6 +2066,7 @@ function step(dt){
   }
   if(player.hp>0&&!bonus&&player.x>22.5&&Math.abs(player.z+12)<1.85){
     bonus=true;player.hp=Math.min(125,player.hp+25);chime();stamp('RATION GEFUNDEN');stride.grab();line('burger');story.snackCue=clock+2.7;
+    if(service.open(stage,story))saveProgress(false,true);
   }
   if(stage===6&&story.boarding===2&&captain.hp<=4&&captain.hp>0&&!secondAct){
     secondAct=true;captain.wait=Math.max(captain.wait,1.1);
@@ -2190,8 +2242,11 @@ window.addEventListener('keydown',e=>{
     if(['Space','Enter','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();film.skip();}
     return;
   }
-  if(e.code==='Digit1'&&!$('junction').hidden){chooseRoute('lounge');return;}
-  if(e.code==='Digit2'&&!$('junction').hidden){chooseRoute('shop');return;}
+  if(!$('junction').hidden&&(e.code==='Digit1'||e.code==='Digit2')){
+    if(story.pass)chooseReturn(e.code==='Digit1'?'hall':'service');
+    else chooseRoute(e.code==='Digit1'?'lounge':'shop');
+    return;
+  }
   if(e.code==='Tab'){e.preventDefault();recall();return;}
   if(e.code==='KeyC')focus(!aim);
   if(e.code==='KeyR')reload();
@@ -2390,7 +2445,7 @@ function draw(ms){
     if(cabinDoor.visible)cabinDoor.position.x=-6+3.23*(1-clamp((separation-.51)*2.05,0,1));
     updateBoard(clock,stage);if(!calm)escalator(clock);
     staffWing(story.pass&&stage===4,player,calm,dt,ted.a,story,sound,clock);
-    lobby(clock,player,calm,quality===0,search,stage>=5,ted.a);shops(clock,player,calm,quality===0);apron(clock+film.time,player,calm,quality===0,film.name==='intro'?Math.min(1,film.time/2.3):-1);
+    lobby(clock,player,calm,quality===0,search,stage>=5,ted.a);shops(clock,player,calm,quality===0,stage,story);apron(clock+film.time,player,calm,quality===0,film.name==='intro'?Math.min(1,film.time/2.3):-1);
     let rest=dt;while(rest>0&&mode==='play'){const tick=Math.min(rest,.02);step(tick);rest-=tick;}
     if(mode!=='play'){requestAnimationFrame(draw);return;}
     effect();animateActors(dt);flightDeck(stage,story,clock,calm,dt);

@@ -89,6 +89,26 @@ Die Welt ist 128 Spalten breit. Ein Feld entspricht einem Meter. `World.build` g
 
 Die zwölf Fundorte stehen im Auftragsbuch. Fünf enthalten dauerhaft lesbare Logbücher. Die übrigen sieben liefern goldene Teile. 92 regionale Funktexte ergänzen die ereignisabhängigen Gespräche. Im Tresor bei 1’798 m die Siegel bei X 59, 69 und 64 der Reihe nach freibohren und jeden Antrieb mit E bestätigen. Die Dose startet den Expresslift. Seitlich den roten Pressen ausweichen. Alle sieben Teile zusammen schalten sie ab. Für die drei optionalen blauen Signale bei 1’620, 1’020 und 420 m kurz in die Mitte steuern. Alle drei zusammen ergeben einen anderen Funkschluss und 12’000 CHF Finderlohn. Aktivierte Antriebe und Signale überstehen eine abgebrochene Fahrt. Nach dem Finale öffnet sich der Tresorboden. Das freie Spiel hat keine festgelegte letzte Schicht.
 
+### Versorgungsschächte und seitliche Adern
+
+Pro 100 Tiefenmetern legt `World.shafts` je einen westlichen und einen östlichen Schacht an. Die Tiefenkarte nennt die Positionen für den aktuellen Abschnitt. Beim ersten Westschacht öffnet S das Gitter direkt über dem freien Fall. Mit W rechtzeitig abbremsen. Im Osten liegt eine 7 bis 10 m dicke Decke über dem ersten Schacht. Die Westadern bevorzugen leichte, wertvolle Proben, die Ostadern hohe Stückpreise bei mehr Gewicht. Die normale Erzverteilung nach Tiefenstufe gilt weiterhin.
+
+Am grünen Kreuz bietet `Game.depot` über E Diesel für 3 CHF/l und Reparaturen für 2 CHF/TP an. Ein Quergang führt zum goldenen Pfeil über der Ader. Beim Rückflug durch den Quergang zurück zum grünen Kreuz steuern. Ein kostenpflichtiger Rücklift bleibt den selbst ausgebauten Relais vorbehalten. Die Weltberechnung öffnet zusätzliche Hohlräume und lässt natürliche Höhlen, abgebaute Felder, lose Proben und die Mittelachse frei von neuen Sperren. Das Speicherformat bleibt unverändert.
+
+### Vergleich der Routen
+
+Die Auftragsdatei nennt 50 Expeditionen ohne Seedliste. Im lokalen Routenprogramm waren die drei Seeds 1, 42 und 9773 dokumentiert. Für einen reproduzierbaren Vergleich liefen auf der unveränderten lokalen Kopie und danach auf dem neuen Stand jeweils dieselben 50 Seeds von 1 bis 49 plus 9773. Seed 42 verwendet in der Kampagne den Dosenbrecher, 9773 das Tiefenmonster und alle übrigen die Berggeiss. In allen 50 Kampagnen blieben die Zeiten, Verkaufserlöse, Kontostände und Blockzahlen bis zum Finale gleich. Die anschliessende Fahrt bis 2’200 m gelang jedes Mal ohne Bergung.
+
+Für die erste Schicht steuert der Test die Berggeiss mit Startausrüstung auf allen drei Wegen bis 50 m. Sie speichert unter Tage, fliegt beladen zurück und verkauft bei Ted. Die angegebenen Mittelwerte für Diesel enthalten auch den unter Tage nachgekauften und verbrauchten Kraftstoff. Der Nettoerlös berücksichtigt die Kosten für die Schachtfüllung, das Auffüllen an der Basis und die Reparatur.
+
+| Weg | Erlös in CHF | Diesel in l | Netto in CHF | Fracht in kg | Dauer in s | Sichere Rückkehr |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mitte | 537,00 | 42,43 | 439,96 | 23,48 | 50,38 | 50/50 |
+| West | 1’053,06 | 27,87 | 988,82 | 16,92 | 45,91 | 50/50 |
+| Ost | 1’554,20 | 33,10 | 1’476,08 | 22,02 | 55,80 | 50/50 |
+
+West brachte in 50 Fällen mehr Umsatz als die Mitte, Ost in 49. Die Ergebnisse gelten für die Eingaben des Testpiloten. `node tests/motherlode-detours.test.cjs --campaign` wiederholt alle drei Wege und die 50 Kampagnen. `tests/motherlode-baseline.json` enthält je Zeile Seed, Fahrzeug-ID, Sekunden, Erlös, Guthaben, Blockzahl bis zum Finale und für die erste direkte Tour Erlös, Milliliter und Kilogramm. `python tests/motherlode.browser.py` prüft beide Versorgungsstellen, Bedienung, Karte und Neuladen in Chrome mit isolierten Profilen.
+
 ## Spielstände
 
 Die IndexedDB-Datenbank `nassfutter.motherlode` behält Datenbankversion 1 und die drei Plätze im Object Store `slots`. Die JSON-Nutzdaten haben Version 2. `Saves.decode` erweitert vollständige v1-Datensätze im Speicher und validiert vor dem Import. Die bisherigen Erz-, Zonen- und Upgrade-IDs bleiben stabil. Neue IDs sind angehängt. `strata` legt die Reihenfolge nach Tiefe fest. Die bisherigen offenen Wege und abgebauten Zellen bleiben offen. Zusätzliche Kammern und Erze können das noch nicht abgebaute Gestein verändern. Ein v2-Export lässt sich mit dem alten Spielcode nicht öffnen.

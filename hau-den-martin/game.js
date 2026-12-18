@@ -346,7 +346,8 @@ function choose(isMode) {
             (isMode ? '' : picture) +
             name +
             '<small>' +
-            (isMode ? hint : arenas[i][5]) +
+            (isMode ? hint : i === 3 ? 'Zwischen die gelben Linien schlagen' :
+              i === 4 ? 'Achtung, Tische schliessen!' : arenas[i][5]) +
             '</small></button>'
           );
         })

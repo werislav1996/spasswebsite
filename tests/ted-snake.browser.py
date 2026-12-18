@@ -1,5 +1,7 @@
 """Chrome integration checks. Set TED_SNAKE_SHOTS for reproducible full-size previews."""
 import os
+import json
+import subprocess
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -49,7 +51,9 @@ CLOCK = """() => {
 CAPTURE = """() => {
   const make=Snake.create,rand=()=>.68;
   Snake.create = args => {
-    window.state=make({...args,random:rand});
+    let seed=window.routeSeed;
+    const random=seed ? ()=> (seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296 : rand;
+    window.state=make({...args,random});
     return state;
   };
 }"""
@@ -237,6 +241,67 @@ def play(page):
     assert page.evaluate("JSON.parse(localStorage['ted-snake.v1']).high.classic")>=20
 
 
+def gates(page):
+    runs=json.loads(subprocess.check_output(
+        ["node","-p","JSON.stringify(require('./tests/ted-snake-gate-routes.cjs'))"],cwd=ROOT))
+    page.locator('[data-mode=campaign]').click()
+    press(page,'sound')
+    page.evaluate("""()=>{
+      const tick=Snake.tick;
+      Snake.tick=s=>{
+        tick(s);
+        const c=s.cats[0];
+        for(const g of s.gates){
+          if(c.body[0]===g.pad){
+            if(c.body.length<20)throw Error('Ted too short');
+            window.order+=g.letter;
+          }
+          if(g.state==='waiting'&&g.cells.some(id=>c.body.includes(id)))window.waiting++;
+          if(c.body.some(id=>s.walls.has(id)))throw Error('Gate closed on Ted');
+        }
+      };
+    }""")
+    for n,seed,order,path in runs:
+        w,h={20:(1366,768),25:(360,800),30:(844,390)}[n]
+        page.set_viewport_size(dict(width=w,height=h))
+        press(page,'levels')
+        page.locator(f'[data-level="{n-1}"]').click()
+        page.evaluate("seed=>{window.routeSeed=seed;window.order='';window.waiting=0}",seed)
+        press(page,'start')
+        snapped=False
+        for command in path.split():
+            d='RDLU'.index(command[0])
+            if page.evaluate('state.cats[0].dir')!=d:
+                if w==1366:
+                    page.keyboard.press(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'][d])
+                else:
+                    page.locator('.dpad button').nth(d).tap()
+            status=page.evaluate("""count=>{
+              for(let i=0;i<count;i++){
+                // The ice fish extends a tick beyond the frame's 250 ms cap.
+                const before=state.ticks;
+                window.advance(Snake.interval(state));
+                if(state.ticks!==before+1)throw Error('Clock drift at '+before);
+              }
+              const info=document.querySelector('#info');
+              if(info.scrollWidth>info.clientWidth+1)throw Error('Gate HUD overflow');
+              return [state.status,state.ticks,window.order,window.waiting];
+            }""",int(command[1:]))
+            assert status[0]!='lost',(n,command,status)
+            if status[3] and not snapped:
+                snapped=True
+                shot(page,'gate-'+str(n)+'-'+order)
+                press(page,'pause')
+                assert 'Tore A und B' in page.locator('#content').inner_text()
+                press(page,'resume')
+        assert status[0]=='won' and status[2]==order and snapped,(n,order,status)
+        advance(page,900)
+        press(page,'backMenu')
+    page.reload()
+    assert page.evaluate("[19,24,29].every(i=>JSON.parse(localStorage['ted-snake.v1']).completed.includes(i))")
+    print('Six long-Ted gate routes, occupied passages, pause and progress passed.')
+
+
 def animation(page):
     # Observe the real menu hit area and oscillator creation without a test API in the game.
     page.evaluate("""() => {
@@ -361,6 +426,9 @@ if __name__=='__main__':
         print('Chrome',browser.version)
         page=open_game(browser,base,errors)
         play(page)
+        page.close()
+        page=open_game(browser,base,errors)
+        gates(page)
         page.close()
         page=open_game(browser,base,errors)
         animation(page)

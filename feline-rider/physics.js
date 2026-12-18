@@ -191,6 +191,7 @@
       if (e.type !== 'spring' || px < e.x1 || px > e.x2) continue;
       if (py + vy*dt < e.y1-2 || py > e.y1+3) continue;
       b.vy = -450;
+      s.springTick = s.tick; // Nur der tatsächliche Absprung zählt, kein Streifen der Kante.
       b.w *= .25;
       s.hitObject = e.object;
       break;

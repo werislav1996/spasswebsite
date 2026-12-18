@@ -995,7 +995,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this.hitstop=0; this.stopReadyAt=0;
       this.stats={accurate:0,gold:0,boss:0,objects:0,bonus:0,events:0,multi:0};
       this.pendingShots=new Map(); this.tauntAt=0;
-      this.special=null; this.eventDeck=[]; this.nextEventAt=Infinity;
+      this.special=null; this.eventDeck=[]; this.nextEventAt=Infinity; this.previewAt=Infinity;
       this.props=[{id:'bell',points:15,readyAt:0},{id:'sign',points:20,readyAt:0}];
       this.aim = {x:this.width*.5,y:this.height*.4,active:false};
       this.reducedMotion = false;
@@ -1135,7 +1135,10 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       if(this.classic)return;
       while(this.unlocked+1<WEAPONS.length&&this.score>=WEAPONS[this.unlocked+1].unlockScore) {
         this.unlocked++;
-        if(this.unlocked===WEAPONS.length-1){this.endlessSince=this.elapsed;this.nextEventAt=this.elapsed+14;}
+        if(this.unlocked===1)this.previewAt=this.elapsed+3;
+        if(this.unlocked===WEAPONS.length-1){
+          this.previewAt=Infinity;this.endlessSince=this.elapsed;this.nextEventAt=this.elapsed+14;
+        }
         this.ted.react('unlock');
         this.equip(this.unlocked,true);
         this.spawnIn=Math.min(this.spawnIn,this.spawnInterval());
@@ -1622,15 +1625,21 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     // Shuffle a full set before repeating. Announcements take no challenge time.
     beginSpecial(id) {
       if(this.classic)return false;
-      if(this.mode!=='playing'||this.endlessSince===null||this.special||!SPECIAL_EVENTS[id])return false;
-      const spec=SPECIAL_EVENTS[id];
-      this.special={...spec,id,active:false,start:this.elapsed+2.1,end:this.elapsed+2.1+spec.seconds,
+      const preview=this.endlessSince===null;
+      if(this.mode!=='playing'||this.special||!SPECIAL_EVENTS[id])return false;
+      if(preview&&(id!=='formation'||this.elapsed<this.previewAt))return false;
+      if(preview)this.previewAt=Infinity;
+      const spec=preview?{...SPECIAL_EVENTS.formation,hint:'Vorschau · je +30'}:SPECIAL_EVENTS[id];
+      this.special={...spec,id,preview,active:false,start:this.elapsed+2.1,end:this.elapsed+2.1+spec.seconds,
         next:0,spawned:0,streak:0,won:false,dir:Math.random()<.5?1:-1};
       this.emit('special',{id,name:spec.name,hint:spec.hint});return true;
     }
     updateSpecial() {
-      if(this.endlessSince===null)return;
       if(!this.special){
+        if(this.endlessSince===null){
+          if(this.elapsed>=this.previewAt)this.beginSpecial('formation');
+          return;
+        }
         if(this.elapsed<this.nextEventAt)return;
         if(!this.eventDeck.length){
           this.eventDeck=Object.keys(SPECIAL_EVENTS);
@@ -1645,7 +1654,9 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       }
       const e=this.special, now=this.elapsed;
       if(now>=e.end){
-        this.special=null;this.nextEventAt=now+rand(18,27);
+        this.special=null;
+        // The preview neither consumes a card nor delays a newly unlocked deck.
+        if(!e.preview)this.nextEventAt=now+rand(18,27);
         return;
       }
       if(now<e.start)return;

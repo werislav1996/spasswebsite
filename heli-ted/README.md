@@ -58,12 +58,20 @@ Die Kampagne speichert etwa auf halbem Weg und erneut vor einem Boss. Beim Wiede
 | 04 | Ölplattform | 4 Versorgungskisten | Brecher |
 | 05 | Martin City | 43 Sekunden überleben | Sturzflüge und Rotorwind |
 | 06 | Schneeberg | Wagen 40 Sekunden schützen | Lawine, Diana |
-| 07 | Nassfutterfabrik | 4 Drohnenträger | Förderband und fallende Dosen |
+| 07 | Nassfutterfabrik | 4 Drohnenträger | Vorflieger, umkehrbare Förderbänder und fallende Dosen |
 | 08 | Lieferwagen | Evakuierung 48 Sekunden sichern | Vollbremsung und Reifen |
 | 09 | Hafen | 4 Futtertransporter | Doppelte Kranlast, Lara |
 | 10 | Nachtmission | 6 Versorgungskisten | Suchscheinwerfer beschleunigt feindliche Angriffe |
 | 11 | Gewitterfront | 4 Kommandostände | Blitzschlag in der markierten Spalte |
 | 12 | Finale über der Stadt | 9 Abschüsse | Trümmerregen, Mother of All Dosen |
+
+### Mission 07 – Wer hat den Rückwärtsgang bestellt?
+
+Die orange markierten Drohnenträger sind dein Ziel. Der türkis markierte Vorflieger ist optional. Verschonst du ihn, laufen die Bänder nach rechts. Schiesst du ihn ab, kündigen ein Warnton, ein Countdown und blinkende Pfeile den einmaligen Wechsel nach links an. Die Vorwarnung dauert 1,8 Spielsekunden und wird in Zeitlupe länger. Die laufenden Pfeile zeigen die aktuelle Richtung an.
+
+Das Band verschiebt Ted und die Kisten am Boden. Auf den Plattformen spürst du keinen Bandschub. Ducken bremst ihn. Bei der Dosenlieferung beschleunigt das Band für vier Sekunden und die Dosen fliegen in der aktuellen Richtung. Der Kontrollpunkt nach dem zweiten Träger merkt sich die Richtung, die restliche Vorwarnung, die Bandposition, die Lieferphase und den Zustand des Vorfliegers. Ältere Kontrollpunkte beginnen mit Rechtslauf und intaktem Vorflieger. Ein ganz neuer Versuch startet ebenfalls mit Rechtslauf.
+
+Die Funktionen startConveyor, conveyorStep und beltAlert in [game.js](game.js) steuern nur die Fabrikkampagne. Die Funktion conveyor in [render.js](render.js) zeichnet die Pfeile mit demselben Versatz, der auch Ted und Kisten verschiebt. Der Vorflieger belegt keinen benötigten Trägerplatz.
 
 ## Dateien und Suchanker
 
@@ -102,8 +110,8 @@ python tests/heli-ted.browser.py
 python tests/catalog-browser.py
 ```
 
-- [Simulation](../tests/heli-ted.test.cjs) prüft 35 Fälle. Der Eingabespieler `pilot` absolviert die zwölf Missionen vom Start und von allen 16 gespeicherten Zwischenständen aus. Auch Boss-Rush und die vier Herausforderungen laufen mit regulären Eingaben. Getrennte Mechaniktests setzen gezielte Ausgangszustände für alle 24 Waffen, jeweils 24 Zielwinkel im Stehen und Ducken, alle Fluggeräte, Einfluggruppen, Bossphasen, Module, Gefahren, Geschosse, Zeitlupe, Sprünge, Deckung, alte Speicherstände, Medaillen, Varianten und Survival.
-- [Chrome-Test](../tests/heli-ted.browser.py) benötigt Python, Playwright und Chrome. Er prüft 1920×1080, 1366×768, 1024×768, 768×1024, 844×390, 667×375, 390×844 und 360×800. Er nutzt Maus, Tastatur und emulierte Mehrfingereingaben in beiden Ausrichtungen. Er prüft Modi, Waffenmodelle, unterschiedliche Klangparameter, Pausen, Berichte, lokalen Speicher mit einem alten Spielstand, Kataloglink und Cover. Er rendert alle Schauplätze und Fluggeräte und decodiert die 60 MP3-Dateien. Für schnelle Bildschirmwechsel setzt er einzelne Fortschritts- und Bosszustände direkt. Mit `HELI_TED_SHOTS` als Ausgabeordner entstehen zusätzliche Bildschirmfotos und eine Übersicht der zwölf Schauplätze.
+- [Simulation](../tests/heli-ted.test.cjs) prüft 38 Fälle. Für die Fabrik spielen fünf Zufallsfolgen beide Entscheidungen sowie den Wiedereinstieg vor, während und nach dem Wechsel durch. Weitere Prüfungen messen den Schub von Ted und Kisten, den Alarm, die Dosenflugbahn und die Verfügbarkeit des nächsten Trägers. Der Eingabespieler `pilot` absolviert die zwölf Missionen vom Start und von allen 16 gespeicherten Zwischenständen aus. Auch Boss-Rush und die vier Herausforderungen laufen mit regulären Eingaben. Getrennte Mechaniktests setzen gezielte Ausgangszustände für alle 24 Waffen, jeweils 24 Zielwinkel im Stehen und Ducken, alle Fluggeräte, Einfluggruppen, Bossphasen, Module, Gefahren, Geschosse, Zeitlupe, Sprünge, Deckung, alte Speicherstände, Medaillen, Varianten und Survival.
+- [Chrome-Test](../tests/heli-ted.browser.py) benötigt Python, Playwright und Chrome. Er prüft 1920×1080, 1366×768, 1024×768, 768×1024, 844×390, 667×375, 390×844 und 360×800. Er nutzt Maus, Tastatur und emulierte Mehrfingereingaben in beiden Ausrichtungen. In der Fabrik kontrolliert er zusätzlich Richtungsanzeige, Pause, Neuladen und vollständigen Neustart. Abschuss und Kontrollpunkte werden für die Browserprüfung gezielt vorbereitet. Er prüft Modi, Waffenmodelle, unterschiedliche Klangparameter, Pausen, Berichte, lokalen Speicher mit einem alten Spielstand, Kataloglink und Cover. Er rendert alle Schauplätze und Fluggeräte und decodiert die 60 MP3-Dateien. Für schnelle Bildschirmwechsel setzt er einzelne Fortschritts- und Bosszustände direkt. Mit `HELI_TED_SHOTS` als Ausgabeordner entstehen zusätzliche Bildschirmfotos und eine Übersicht der zwölf Schauplätze.
 - [Katalogtest](../tests/catalog-browser.py) ist eine separate Prüfung für die gesamte Website.
 
 Die Mobilprüfung verwendet Chrome-Emulation. Physische Telefone, andere Browser, subjektive Klangqualität und eine öffentliche Bereitstellung sind damit nicht geprüft.

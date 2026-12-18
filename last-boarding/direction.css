@@ -1,7 +1,9 @@
 #controls #skipFilm,#junction button{color:#ffe29b;background:#071a26ec;border:1px solid #ffca658c;border-radius:5px;min-height:40px;padding:8px 15px;font:700 13px system-ui;pointer-events:auto}
 #controls #skipFilm{position:absolute;right:calc(var(--r,12px) + 64px);top:calc(var(--t,12px) + 6px)}
-#junction{position:absolute;top:31%;left:50%;transform:translateX(-50%);display:flex;gap:10px;white-space:nowrap}
-#junction button{position:static;min-width:112px;width:auto}
+#junction{position:fixed;pointer-events:none;top:31%;left:50%;transform:translateX(-50%);display:flex;gap:10px;white-space:nowrap}
+#junction button{position:static;min-width:112px;width:auto;min-height:44px}
+#junction #goService{color:#ffdab0;border-color:#f09762;background:#40211af2}
+@media(max-width:370px){#junction button{padding:7px;min-width:90px}}
 #junction button:hover,#controls #skipFilm:hover{background:#28504e;color:white}
 #bearingHit,#tedMark,#phase{position:absolute;pointer-events:none}
 #bearingHit{top:50%;left:50%;width:105px;height:105px;border-radius:50%;background:conic-gradient(from -35deg,#ff533400,#ffb793 35deg,#ff533400 70deg);mask:radial-gradient(transparent 58%,black 60% 69%,transparent 71%)}

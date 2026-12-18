@@ -24,7 +24,7 @@ Dynamit löst einen Fang ohne Lohn und spart bei schweren Steinen Zeit. Menschen
 - **Entspannt** gibt dir 90 Sekunden, ein ruhigeres Pendel und rund 26 Prozent tiefere Ziele.
 - **Schwer** kombiniert raschere Richtungswechsel, zusätzliche Hindernisse, teurere Ware und rund 12 Prozent höhere Ziele.
 - **Übung** läuft ohne Uhr und Rekord. Beim Einzug siehst du Wert und Vergleichsdauer. Ein leeres Feld füllt sich wieder.
-- **Endlos** wird nach Level 25 in einem der drei Kampagnenmodi frei. Du startest einen eigenen Lauf. Jeder Block ordnet 20 geprüfte Varianten der Tiefbohrung neu an.
+- **Endlos** wird nach Level 25 in einem der drei Kampagnenmodi frei. Du startest einen eigenen Lauf. Jeder Block ordnet 40 geprüfte Varianten von zehn Grundfeldern neu an. Auf fünf Feldern zeigen Pfeile an, wohin die Förderbänder fahren. Ziele etwas vor den Diamanten. Wenn zwei Bänder aneinander vorbeifahren, kann sich auf derselben Schussbahn gleich ein TNT-Fass vor den Diamanten schieben.
 
 Alle fünf Level wechselt das Revier. Über den Vorgarten und Martins Keller geht es in die Schweizer Goldmine. Im geheimen Futterlager kommen TNT-Fässer dazu. In Teds Tiefbohrung kreuzen sich die Wege von Diamantenträgern und der WG.
 
@@ -57,6 +57,12 @@ Die [zeitgenössische Besprechung bei Jay Is Games](https://jayisgames.com/revie
 | [sound.js](sound.js) und [Tonbank](audio/bank.js) | Eigene Partitur, Effekte und gelegentliche Kommentare |
 | [game.js](game.js) | Ein Animationszyklus, Eingaben, Zustandswechsel, Kaufvorschau, Fortschritt und Rekorde |
 | [style.css](style.css) und [index.html](index.html) | Menü, Anzeigen, Dialoge und Bedienung in beiden Ausrichtungen |
+
+## Endlosprüfung vom 18. Dezember 2026
+
+Das Spiel lädt angefangene Schichten aus dem bisherigen Spielstand mit den zugehörigen Fundorten. Bei einem bereits geöffneten Laden bleiben die bisherige Auslage und die dazu passende nächste Schicht erhalten. Ab dem nächsten neu bestückten Laden gilt die erweiterte Abfolge.
+
+Die [Routenprüfung](BALANCE.md) umfasst nun 115 Felder. In Chrome 159.0.8154.108 wurde «Gegenverkehr am Buffet» mit Tastatur, emuliertem Touch in Hoch- und Querformat sowie im neu gebauten Offline-Spiel geprüft. Ein Schuss brachte den Diamanten nach erneutem Laden mitten im Fang an die Oberfläche. Nach dem Neustart traf derselbe Winkel eine volle Pendelperiode später das Fass.
 
 ## Prüfung vom 17. Dezember 2026
 

@@ -25,6 +25,11 @@ SOURCES = [
     "miaulennium/models.js",
     "miaulennium/armory.js",
     "miaulennium/combat.js",
+    "miaulennium/physics.js",
+    "miaulennium/game.js",
+    "miaulennium/gauntlets.js",
+    "miaulennium/passages.js",
+    "miaulennium/decor.js",
     "miaulennium/view.js",
 ]
 

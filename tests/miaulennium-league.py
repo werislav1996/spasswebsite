@@ -59,6 +59,7 @@ def check(browser, width, height):
     click('home')
     click('tournament')
     shot('Liga')
+    assert page.locator('[data-pick="8"]').count() == 0
     click('begin')
     shot('Einflug')
     assert page.evaluate("""()=>{const s=MIA.session();
@@ -148,6 +149,41 @@ def check(browser, width, height):
     page.keyboard.press('Escape')
     click('exit')
     assert page.evaluate("MIA.session().screen==='home' && !MIA.session().playing")
+    # A completed v1 profile from before the optional league, without assaultWins.
+    page.evaluate("""key=>{
+      const profile=JSON.parse(localStorage.getItem(key));
+      delete profile.stats.assaultWins;
+      localStorage.setItem(key,JSON.stringify(profile));
+    }""",key)
+    page.reload()
+    click('tournament')
+    page.locator('[data-pick="8"]').click()
+    assert page.evaluate("MIA.session().stats.stage===8 && MIA.session().stats.assaultWins===0")
+    click('begin')
+    for won, victories in [(False, 0), (True, 1), (True, 2)]:
+        assert page.evaluate("""()=>{
+          const g=MIA.session().game;
+          return g.options.assaultFinal && g.mode==='assault' && g.map.id===8 &&
+            g.skill===0 && !g.done && !g.attack && g.actors.filter(a=>a.bot).length===7;
+        }""")
+        page.evaluate("""won=>{
+          const s=MIA.session(),g=s.game,draw=s.view.draw;
+          s.view.draw=()=>{};advance(28);s.view.draw=draw;
+          g.suddenWinner=won?0:1;g.check();advance(2);
+        }""",won)
+        result(3)
+        assert page.evaluate("""n=>{
+          const s=MIA.session();
+          return s.stats.stage===8 && s.settings.regalia===8 && s.stats.assaultWins===n &&
+            !document.querySelector('.unlocked');
+        }""",victories)
+        if victories<2:
+            click('retry')
+    click('exit')
+    page.reload()
+    assert page.evaluate("MIA.session().stats.stage===8 && MIA.session().stats.assaultWins===2")
+    click('tournament')
+    assert '✓' in page.locator('[data-pick="8"]').inner_text()
     assert not errors, errors
     print(width, height, 'Spielstand, Einflug, Pause, sechs Ligen, Podest und Rüstungen bestanden.', flush=True)
     page.close()

@@ -76,8 +76,12 @@ function mechanism(o, r, l) {
       cyl(m, 0x98e4e6, 0, 0, 0, 1.14, 0.13, 1.14, 'metal').rotation.x = pi / 2;
       beam = group(base, 0, 1, 0);
       box(beam, light, 0, 0, -2.45, 0.047, 0.047, 4.9, 'glow');
-    } else if (k === 'gear' || k === 'flood' || k === 'drain') {
+    } else if (k === 'gear' || k === 'flood' || k === 'drain' || k === 'pump') {
       add('gear');
+      if (k === 'pump') {
+        ring(base, jade, 0, 1.34, -0.12, 1.66);
+        glow(base, 0, 1.34, 0, 2.1, jade, 0.42);
+      }
       m.position.y = 1.34;
     } else if (k === 'rope') {
       add('hook');
@@ -424,6 +428,11 @@ export class World {
     for (const { o, base, m, beam, dial } of this.objects) {
       const a = s.locks[o.k];
       base.visible = distance(o, p) < 40 || !!g.shot;
+      if (o.kind === 'pump') {
+        base.visible &&= available(g, o);
+        m.rotation.z = a.water * pi * 2;
+        continue;
+      }
       if (o.kind === 'block') {
         base.position.x += (o.x + a.dial - base.position.x) * Math.min(1, dt * 12);
         continue;

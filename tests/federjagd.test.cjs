@@ -369,3 +369,32 @@ test('Classic cover, mail reaction, panning and resize use the visible coordinat
   const x=t.x;g.pan(100);
   assert.equal(t.x,x);
 });
+
+test('Bumerang zeigt einmal die Dreierstaffel, ohne Punkte oder Endloskarten zu verdoppeln',()=>{
+  const g=new GameEngine();
+  g.start();
+  g.score=299;g.checkUnlocks();advance(g,5);
+  assert.equal(g.special,null);
+  g.awardBonus(1,100,100);g.checkUnlocks();
+  advance(g,5.3);
+  assert.ok(g.special.preview && g.special.active);
+  assert.equal(g.score,300);
+  const trio=g.targets.filter(t=>t.event==='formation');
+  assert.equal(trio.length,3);
+  for(const [i,t] of trio.entries()){
+    const before=g.stats.bonus;
+    g.hit(t,i,'boomerang');
+    const once=g.score;
+    assert.equal(g.hit(t,i,'boomerang'),false);
+    assert.equal(g.score,once);assert.equal(g.stats.bonus-before,30);
+  }
+  advance(g,40);
+  assert.equal(g.special,null);assert.equal(g.stats.events,1);assert.equal(g.eventDeck.length,0);
+  g.start();g.score=300;g.checkUnlocks();advance(g,5.3);
+  g.score=WEAPONS.at(-1).unlockScore;g.checkUnlocks();
+  const due=g.elapsed+14;
+  advance(g,11);assert.equal(g.nextEventAt,due);
+  advance(g,3.2);assert.ok(g.special&&!g.special.preview);assert.equal(g.eventDeck.length,6);
+  g.start('classic');g.score=300;g.checkUnlocks();advance(g,25);
+  assert.equal(g.special,null);assert.equal(g.score,300);assert.equal(g.stats.events,0);
+});

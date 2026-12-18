@@ -240,7 +240,8 @@
   'use strict';
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   class WarTerrain{
-    constructor(seed=1,theme="classic",map=null){
+    constructor(seed=1,theme="classic",map=null,generator=2){
+      this.generator=theme==='classic'?1:map?(map.generator??1):generator;
       this.width=1600;this.height=900;this.seed=Number(seed)>>>0;this.theme=WarWorld.theme(theme);
       this.data=new Uint8Array(this.width*this.height);
       this.materials=new Uint8Array(this.data.length);
@@ -584,8 +585,8 @@
     }
 
     // SUCHANKER: PARTIE_STARTEN
-    start({mode='ai',playerTeam=0,difficulty='normal',seed,theme='classic',teams,rules={},map,mission}={}){
-      const m=this.mission=WarCampaign.missions.find(q=>q.id===mission)||null;
+    start({mode='ai',playerTeam=0,difficulty='normal',seed,theme='classic',teams,rules={},map,mission,edition=2,generator=2}={}){
+      const m=this.mission=WarCampaign.lookup(mission,edition)||null;
       this.mode=m?'campaign':['ai','hotseat','training'].includes(mode)?mode:'ai';
       this.playerTeam=!m&&playerTeam===1?1:0;
       this.difficulty=m?(m.chapter<2?'easy':m.chapter===5?'hard':'normal'):['easy','normal','hard'].includes(difficulty)?difficulty:'normal';
@@ -596,19 +597,19 @@
       map=map&&!m?WarWorld.decode(map):null;
       this.seed=m?.seed??map?.seed??(seed!==undefined?seedOf(seed):this._explicitSeed?this._seed:(this._seed+Math.imul(this._starts,0x9e3779b9))>>>0);
       this._trajectoryCache=null;this._rng=this.seed||12345;this._id=1;this._attackId=0;this._accum=0;
-      this.terrain=new root.WarTerrain(this.seed,m?.theme||map?.theme||theme,map);
+      this.terrain=new root.WarTerrain(this.seed,m?.theme||map?.theme||theme,map,m?m.edition||1:generator);
       this.waterY=this.startWater=map?.water||826;
       this.gravity=1;this.target=null;this._retreatDir=0;
       this.objective=m?WarCampaign.setup(this,m):null;
       this.units=[];this.props=[];
-      const positions=[[282,478],[1329,1179,1030,1460],[100,650],[1480,925]];
+      const positions=this.terrain.generator===2?[[300,500],[1300,1100],[100,700],[1500,900]]:[[282,478],[1329,1179,1030,1460],[100,650],[1480,925]];
       const ids=new Set();
       for(let j=0;j<4;j++)this.teams.forEach((t,team)=>{
         const member=t.members[j];if(!member)return;
         const role=member.role,character=WarWorld.face(role),id=ids.has(character)?team+'-'+j+'-'+role:character;
         ids.add(id);
         const spawn=map?.spawns[team*2+j];
-        const px=m?.course||m?.targets?200:positions[team][j]+(this._random()-.5)*16;
+        const px=m?.edition===2?112:m?.course||m?.targets?200:positions[team][j]+(this._random()-.5)*16;
         const x=spawn?.x??px,y=spawn?.y??this.terrain.surfaceAt(x,m?.course?400:0);
         const spot=this._safeSpot(x,y,spawn?48:145)||(!spawn&&this._safeSpot(x,y,1550));
         if(!spot)throw new Error('Kein trockener Startplatz für '+member.name+'. Im Editor Boden oder Wasserstand ändern.');
@@ -631,8 +632,13 @@
       if(map){
         for(const p of map.objects)this._addProp(p.kind,p.x,p.y,{ammo:true});
       }else if(!WarCampaign.solo(m)){
-        for(const [kind,x] of [['barrel',550+this._random()*24],['barrel',811+this._random()*18],['barrel',1090+this._random()*25],['crate',393],['crate',1440]]){
-          const spot=this._safeSpot(x,this.terrain.surfaceAt(x),64);
+        // Neue Karten haben freie Übergänge an anderen Stellen. Keine Kiste direkt am Start aufsammeln.
+        const modern=this.terrain.generator===2,islands=this.terrain.form==='Inselkette';
+        const barrel=islands?400:200,crate=islands?40:600;
+        const supplies=modern?[['barrel',barrel],['barrel',800],['barrel',1600-barrel],['crate',crate],['crate',1600-crate]]:
+          [['barrel',550+this._random()*24],['barrel',811+this._random()*18],['barrel',1090+this._random()*25],['crate',393],['crate',1440]];
+        for(const [kind,x] of supplies){
+          const spot=this._safeSpot(x,this.terrain.surfaceAt(x),modern?8:64);
           if(spot)this._addProp(kind,spot.x,spot.y,{ammo:kind==='crate',
             souvenir:kind==='crate'&&this.terrain.theme.id!=='classic'?this.terrain.theme.motif:null});
         }
@@ -3167,7 +3173,7 @@ $('crewIntro').addEventListener('click',()=>{if(introEnd)introEnd=1;});
  function refreshMenu(){
    desk.updateMenu();syncSettings();
    menuGame=new WarGame({seed:desk.seed});
-   menuGame.terrain=new WarTerrain(desk.seed,desk.theme,desk.map);
+   menuGame.terrain=new WarTerrain(desk.seed,desk.theme,desk.map,desk.generator);
    menuGame.waterY=desk.map?.water??826;menuGame.props=desk.map?.objects||[];menuGame.units=[];
  }
  function setupTeams(){
@@ -3203,7 +3209,7 @@ $('crewIntro').addEventListener('click',()=>{if(introEnd)introEnd=1;});
      desk.series={best:desk.rules.best,score:Array(desk.rules.count).fill(0),done:false};
    const next=new WarGame({onEvent,seed:desk.seed}),previous=game;
    next._suppress=true;
-   try{next.start({mode,playerTeam,difficulty,seed:desk.seed,teams:desk.teams,rules:desk.rules,map:desk.map,theme:desk.theme,mission:missionId});}
+   try{next.start({mode,playerTeam,difficulty,seed:desk.seed,teams:desk.teams,rules:desk.rules,map:desk.map,theme:desk.theme,generator:desk.generator,mission:missionId,edition:desk.edition});}
    catch(e){game=previous;toast(e.message,4200);return;}
    game=next;game._suppress=false;started=true;setupTeams();
    introEnd=game.mode==='ai'&&effects&&!matchMedia('(prefers-reduced-motion: reduce)').matches?performance.now()+1450:0;
@@ -3246,7 +3252,7 @@ $('crewIntro').addEventListener('click',()=>{if(introEnd)introEnd=1;});
   $('againButton').focus({preventScroll:true});
  }
  function onEvent(e){
-  if(!booted)return;renderer?.event(e);audio.event(e);replay?.event(e,effects);
+  if(!booted)return;renderer?.event(e);audio.event(e);replay?.event(e,effects,game);
   if(e.type==='fire'&&!(overview&&!effects))setCameraView('follow');
   if(e.type==='turn'&&game.mission?.rise&&e.turnNumber===1)toast('Vorsicht, das Wasser steigt bereits!',2400);
   if(e.type==='turn'){

@@ -46,6 +46,23 @@ def run(pw, url):
             Path(SHOTS).mkdir(exist_ok=True, parents=True)
             p.screenshot(path=Path(SHOTS) / (name + ".png"))
 
+    def boss_cue(p, index, expected):
+        p.evaluate('''async i=>{
+            await TEDOOM_API.begin(false,i);
+            const s=TEDOOM_API.state,b=s.enemies.find(e=>e.type==='boss');
+            Object.assign(s.player,{x:b.x+4,y:b.y,angle:Math.PI});
+            for(const e of s.enemies)if(e!==b)e.frozen=true;
+            b.attackCooldown=0;
+            if(i===25)b.attackCount=2;
+        }''',index)
+        p.wait_for_function("hint=>document.querySelector('#bossCue').textContent.includes(hint)", arg=expected)
+        assert p.is_visible("#bossCue")
+        assert p.locator("#bossCue").evaluate('''el=>{
+            const r=el.getBoundingClientRect();
+            return r.left>=0 && r.right<=innerWidth && r.bottom<innerHeight/2 && el.scrollWidth<=el.clientWidth;
+        }''')
+        capture(p,"boss"+str(index)+"-"+str(p.viewport_size['width']))
+
     # Follow the catalogue's actual relative link and the game's return link.
     p=browser.new_page(viewport={"width":1366,"height":768})
     p.set_default_timeout(15000)
@@ -163,7 +180,12 @@ def run(pw, url):
         if i in [0, 4, 6, 11, 19, 22, 24, 25]:
             capture(p, f"spawn{i}")
     assert not errors, errors
+    for i, hint in [(0,"FEUERFÄCHER"),(9,"SALVE"),(20,"ZWEI FÄCHER"),
+                    (7,"JETZT · PISTOLE"),(16,"AKKU"),(25,"HINTERS SIEGEL")]:
+        boss_cue(p,i,hint)
+    print("3 early lessons and 3 finale cues in the live HUD OK")
     p.evaluate("TEDOOM_API.begin(false,10)")
+    assert not p.is_visible("#bossCue")
     # Pistol Start owns neither shotgun. Collect both before trying the toggle.
     p.evaluate("""() => {
       const s=TEDOOM_API.state,p=s.player,w=s.pickups.find(a=>a.type==='shotgun');
@@ -277,6 +299,7 @@ def run(pw, url):
         p.tap("#mapBtn")
         p.tap("#mapCloseBtn")
         assert p.evaluate("TEDOOM_API.active")
+        boss_cue(p,0,"FEUERFÄCHER")
         p.set_viewport_size({"width":h,"height":w})
         p.wait_for_timeout(250)
         assert p.is_visible("#movePad") or p.is_visible("#resumeBtn")

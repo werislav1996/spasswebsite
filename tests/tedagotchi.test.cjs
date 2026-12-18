@@ -281,12 +281,15 @@ test('meal journal records the actual feeder, checks a bluff once and expires it
   assert.equal(M.askAgain(a), false);
   assert.equal(M.distract(a, now + 70000), undefined);
 });
-test('the WG daily challenge accepts any three distinct games including both new ones', () => {
+test('the daily challenge names and counts three distinct minigames', () => {
   const s = fresh();
   s.task.type = 4;
-  play(s, 4);
-  play(s, 4);
-  play(s, 3);
+  assert.equal(M.goals[s.task.type], 'Spiele drei verschiedene Minispiele');
+  assert.equal(play(s, 4).result.daily, false);
+  assert.equal(s.task.count, 1);
+  assert.equal(play(s, 4).result.daily, false);
+  assert.equal(s.task.count, 1);
+  assert.equal(play(s, 3).result.daily, false);
   assert.equal(s.task.count, 2);
   assert.equal(play(s, 0).result.daily, true);
   assert.equal(play(s, 1).result.daily, false);

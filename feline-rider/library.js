@@ -3,13 +3,15 @@
   const F=globalThis.FR,$=selector=>document.querySelector(selector);
   const panel=$('#panel'),content=$('#content'), warning=$('#warning');
   const key='nassfutter.feline-rider.settings.v1';
-  const settings={smooth:.48,magnet:true,dark:false,sfx:.58,music:0,solved:[]};
+  const settings={smooth:.48,magnet:true,dark:false,sfx:.58,music:0,solved:[],mastered:[]};
   try{
     const saved=JSON.parse(localStorage.getItem(key));
     if(saved){
       for(const k of ['smooth','sfx','music'])if(Number.isFinite(saved[k])&&saved[k]>=0&&saved[k]<=1)settings[k]=saved[k];
       for(const k of ['magnet','dark'])if(typeof saved[k]==='boolean')settings[k]=saved[k];
       if(Array.isArray(saved.solved))settings.solved=saved.solved.filter(n=>Number.isInteger(n)&&n>=1&&n<=15);
+      if(Array.isArray(saved.mastered))settings.mastered=[...new Set(saved.mastered.filter(n=>
+        Number.isInteger(n)&&F.masteries[n]&&settings.solved.includes(n)))];
     }
   }catch{}
   const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -128,8 +130,15 @@
         const card=document.createElement('article');
         const actions=tab==='library'?'<footer><button data-do="copy">Duplizieren</button><button data-do="rename">Umbenennen</button><button data-do="remove">Löschen</button></footer>':'';
         const title=tab==='challenges'?(i+1)+'. '+(settings.solved.includes(i+1)?'✓ ':''):'';
+        const mastery=tab==='challenges'&&F.masteries[i+1];
         card.dataset.item=i;
         card.innerHTML='<button data-do="open"><img alt=""><span>'+title+escape(t.name)+'</span>'+(t.task?'<small>'+escape(t.task)+'</small>':'')+'</button>'+actions;
+        if(mastery){
+          const badge=document.createElement('small');
+          badge.className='mastery';
+          badge.textContent=(settings.mastered.includes(i+1)?'★ Gemeistert':'☆ Freiwillig')+' · '+mastery.task;
+          card.querySelector('button').append(badge);
+        }
         if(tab==='library')card.querySelector('img').src=rows[i].image;
         else{
           if(!images.has(t))images.set(t,F.preview(t));

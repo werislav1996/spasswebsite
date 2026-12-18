@@ -117,6 +117,19 @@
     const x = first % b.w, y = Math.floor(first / b.w);
     const protect = b.cells.length - b.count > b.near[first].length;
     const pool = b.cells.filter(i => first !== i && (!protect || !b.near[first].includes(i)));
+    // Keep the day-v1 sequence intact. For dense custom boards grow a
+    // safe area with four independent slopes and an irregular shoreline.
+    if (b.count * 3 >= b.cells.length && !String(seed).startsWith('meow-day-v1/')) {
+      for (let n = 0; n < 40; n++) {
+        const slopes = Array.from({length:4}, () => .35 + 1.6 * rng());
+        const score = pool.map(i => {
+          const dx = i % b.w - x, dy = Math.floor(i / b.w) - y;
+          return {i, d: Math.abs(dx) * slopes[dx < 0 ? 0 : 1] +
+            Math.abs(dy) * slopes[dy < 0 ? 2 : 3] + rng() * 1.6};
+        });
+        yield score.sort((a,c) => c.d - a.d).slice(0,b.count).map(cell => cell.i);
+      }
+    }
     for (const [sx, sy] of [[1, 1], [2, 1], [1, 2], [5, 1], [1, 5], [0, 1], [1, 0]]) {
       const distance = i => sx * Math.abs(x - i % b.w) + sy * Math.abs(y - Math.floor(i / b.w));
       yield pool.slice().sort((a, c) => distance(c) - distance(a)).slice(0, b.count);

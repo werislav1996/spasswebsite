@@ -122,17 +122,39 @@
     }
     c.save();c.translate(x,y);
     if (swing) c.rotate(swing);
-    if(moving && !lowMotion) {
+    if(moving && !o.belt && !lowMotion) {
       if(k==='ball') c.rotate((x-o.homeX)/rx);
       else if(k!=='cart') c.translate(0,sin(t*(k==='bird'?11:22))*1.9);
     }
-    if(k==='fish' && o.id%2 || o.range && o.vx<0) c.scale(-1,1);
+    if(k==='fish' && o.id%2 || o.range && !o.belt && o.vx<0) c.scale(-1,1);
     const s=sprite(k);
     c.drawImage(s,-rx-4,-ry-4,2*rx+8,2*ry+8);
     if(!lowMotion && (k.startsWith('gold')||['diamond','ruby','cart','mole'].includes(k))){
       const phase = t*(k==='diamond'?3.7:2.1) + o.id*9.73;
       const r = max(0,cos(phase))**15;
       glint(c,-.46*rx,-.58*ry,(rx*.31+7)*r,phase*.57);
+    }
+    c.restore();
+  }
+  function conveyor(c,rail,load) {
+    const {left,right,y}=rail;
+    const direction=Math.sign(load.vx);
+    c.save();c.translate(left,y+5);
+    const width=right-left;
+    c.beginPath();c.moveTo(0,0);c.lineTo(width,0);
+    c.strokeStyle='#241426';c.lineWidth=19;c.stroke();
+    c.strokeStyle='#795440';c.lineWidth=13;c.stroke();
+    c.strokeStyle='#ffce6e';c.lineWidth=3.5;
+    const offset=lowMotion?0:(load.x-load.homeX)%36;
+    c.beginPath();
+    for(let x=18+offset;x<width-11;x+=36) {
+      if(x<11)continue;
+      c.moveTo(x-direction*5,-4);c.lineTo(x+direction*2,0);c.lineTo(x-direction*5,4);
+    }
+    c.stroke();
+    for(const x of [0,width]) {
+      c.beginPath();c.arc(x,0,6,0,2*PI);c.fillStyle='#b7a48b';c.fill();
+      c.beginPath();c.arc(x,0,2.5,0,2*PI);c.fillStyle='#352236';c.fill();
     }
     c.restore();
   }
@@ -147,7 +169,11 @@
       c.drawImage(img.worlds,left,top+h,791,493-h,0,168,1200,592);
     }
     c.lineCap='round';
-    for(const o of g.objects) if(o.range) {
+    for(const rail of g.belts || []) {
+      const load=g.objects.find(o=>o.belt===rail.id);
+      if(load)conveyor(c,rail,load);
+    }
+    for(const o of g.objects) if(o.range && !o.belt) {
       const l=o.homeX-o.range-o.rx, r=o.homeX+o.range+o.rx, y=o.y, h=o.ry;
       if (o.kind==='cart') {
         for(let x=l+5;x<r;x+=27){

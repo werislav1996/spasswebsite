@@ -4,10 +4,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const source = ['roadshow.js', 'traffic.js', 'game.js', 'duel.js']
+const source = ['routes.js', 'roadshow.js', 'traffic.js', 'game.js', 'duel.js']
   .map(name => readFileSync(join(__dirname, name), 'utf8')).join('\n');
 
-function setup() {
+function setup(profile) {
   const noop = () => {};
   const node = {
     style: { setProperty: noop }, dataset: {}, classList: { add: noop, remove: noop, toggle: noop },
@@ -17,13 +17,14 @@ function setup() {
     window: {}, document: { getElementById: () => node, createElement: () => node, querySelectorAll: () => [], addEventListener: noop },
     MutationObserver: class { observe() {} }, matchMedia: () => ({ matches: false }),
     addEventListener: noop, requestAnimationFrame: noop, castCue: noop, calmArcade: { matches: false },
-    localStorage: { getItem: noop, setItem: noop },
+    localStorage: { getItem:key=>key==='diana.rage.v2'&&profile?JSON.stringify(profile):null, setItem: noop },
   };
   dom.endDuel = () => dom.window.endDuel();
   return new Function(...Object.keys(dom), source + `
     return {
       get r() { return g }, get peer() { return window.duelPeer }, get state() { return state },
-      get profile() { return save }, hit, action, start, watchReplay, replayStep, stopReplay,
+      get profile() { return save }, road:raceRoad, tracks,
+      steer(side) { keys.ArrowLeft=side<0; keys.ArrowRight=side>0; }, hit, action, start, watchReplay, replayStep, stopReplay,
       request: (a, s) => roadTraffic.request(g, a, s), updateTraffic,
       duel: window.restartDuel, finish, snapshot, impactPose,
       step(n = 1) { while (n-- && state === 'play') simulate(1/120) },
@@ -254,4 +255,129 @@ test('All eight career routes leave a lane at both sight distances on each diffi
       if (game.state === 'replay') game.stopReplay();
     }
   }
+});
+
+test('Eight distinct bend, elevation, straight and hazard programmes, including endless seam',()=>{
+  const {road,tracks}=setup();
+  const curves=new Set(), heights=new Set(), schedules=new Set();
+  for (const [i,course] of road.courses.entries()) {
+    assert.equal(course.len,tracks[i][3]);
+    const r={i,x:1,z:0,mode:'endless',roadVersion:2};
+    let path=[], grades=[];
+    for(let z=0;z<course.len;z+=20) {
+      const p=road.sample(r,z);
+      path.push(p.bend.toFixed(2));
+      grades.push(p.grade.toFixed(2));
+    }
+    assert.ok(path.includes('0.00')&&path.some(n=>+n>.45)&&path.some(n=>+n<-.45));
+    assert.ok(grades.some(n=>+n>0)&&grades.some(n=>+n<0));
+    curves.add(path.slice(0,77).join('/'));
+    heights.add(grades.slice(0,77).join('/'));
+    schedules.add(course.events.map(e=>e.slice(0,3).join(':')).join('/'));
+    for(const items of [course.events,course.pads]){
+      assert.ok(items.every((a,n)=>a[0]>0&&a[0]<course.len-48&&(!n||items[n-1][0]<a[0])));
+      assert.ok(new Set(items.slice(1).map((e,n)=>e[0]-items[n][0])).size>=2);
+    }
+    r.z=course.len-.01;
+    assert.ok(Math.abs(road.frame(r)(.02).x)<.01);
+  }
+  assert.deepEqual([curves.size,heights.size,schedules.size],[8,8,8]);
+});
+
+test('Gotthard separates traffic and collisions, closes the median, joins without a jump',()=>{
+  for(const side of [-1,1]) {
+    const game=setup(),r=game.race('time',2),road=game.road;
+    Object.assign(r,{z:679.98,x:side*.23,speed:40});
+    game.step();
+    assert.equal(r.route,side<0?'Pass':'Tunnel');
+    game.steer(-side);
+    game.step(180);
+    assert.equal(Math.sign(r.x),side);
+    game.steer(0);
+    r.z=1120;
+    const other=car(-side*.5,1180);
+    assert.equal(game.request(other,side),false);
+    assert.equal(road.tube(r,r.z),side>0);
+    const view=road.frame(r);
+    assert.ok(Math.abs(view(0,-side).x)>20&&Math.abs(view(0,-side).y)>10);
+    game.hit(car(-r.x,r.z));
+    assert.equal(r.damage,0);
+    game.hit(car(r.x,r.z));
+    assert.equal(r.damage,1);
+    for (const z of [680,1740]) {
+      const left=road.sample(r,z,-1),right=road.sample(r,z,1);
+      assert.ok(Math.abs(left.x-right.x)+Math.abs(left.y-right.y)<.001);
+      assert.ok(Math.abs(left.dir-right.dir)<.001);
+    }
+    Object.assign(r,{z:1740,x:.18*side,hit:0});
+    game.hit(car(-r.x,r.z));
+    assert.equal(r.damage,2);
+  }
+});
+
+test('Both roads complete a live 120 Hz time trial with distinct hazards, times and the same finish',()=>{
+  const finishes=[];
+  for(const side of [-1,1]){
+    const game=setup();
+    game.start('time',2);
+    const r=game.r,events=new Set();
+    let joined=false,previous=0;
+    for(let n=0;n<30000 && game.state==='play';n++){
+      const target=(r.z>=480&&r.z<1740)?side*1.33:.5;
+      game.steer(Math.abs(r.x-target)<.15?0:Math.sign(target-r.x));
+      game.step();
+      assert.ok(r.z>=previous);
+      previous=r.z;
+      if(r.z>700&&r.z<1740){
+        assert.equal(Math.sign(r.x),side);
+        for(const a of r.features)if(a.prop&&!a.decor&&a.z>800&&a.z<1720)events.add(a.prop);
+      }
+      if(r.z>1810&&Math.abs(r.x-.5)<.25)joined=true;
+    }
+    assert.equal(game.state,'result');
+    assert.equal(r.route,side<0?'Pass':'Tunnel');
+    assert.ok(joined&&r.z>=2600&&r.z<2601);
+    assert.deepEqual([...events],side<0?['ice']:['cones','water']);
+    assert.equal(game.profile.records[2],r.t);
+    assert.equal(game.profile.ghost[2],r.trail);
+    const profile=JSON.stringify(game.profile);
+    game.watchReplay();
+    assert.equal(game.r.roadVersion,2);
+    assert.equal(game.r.route,r.route);
+    game.replayStep(20);
+    assert.equal(JSON.stringify(game.profile),profile);
+    finishes.push(r.t);
+  }
+  assert.notEqual(finishes[0],finishes[1]);
+  console.log('Gotthard 2600 m – Pass / Tunnel in s:', finishes.map(t=>t.toFixed(3)).join(' / '));
+});
+
+test('Classic v2 ghost, unversioned clips and current best time never change one another',()=>{
+  const ghost=[[0,.1],[1,.25],[2,.4]];
+  const game=setup({records:{2:88},ghost:{2:ghost},coins:73,level:4,medals:15});
+  assert.equal(game.profile.coins,73);
+  assert.equal(game.profile.level,4);
+  assert.equal(game.profile.medals,15);
+  game.start('time',2,1);
+  const r=game.r;
+  assert.deepEqual(r.ghost,ghost);
+  for(const z of [15,165,730,1789,2587]){
+    const p=game.road.sample(r,z);
+    assert.ok(Math.abs(p.bend-(Math.sin(z/105+4)*.7+Math.sin(z/54+2)*.32))<1e-12);
+    assert.equal(game.road.tube(r,z),z%1000>650&&z%1000<840);
+  }
+  game.step(500);
+  game.finish();
+  for(const f of r.recording)delete f.rider.roadVersion;
+  game.watchReplay();
+  assert.equal(game.state,'replay');
+  assert.equal(game.road.modern(game.r),false);
+  game.replayStep(30);
+  const before=JSON.stringify(game.profile.classicTour);
+  game.start('time',2);
+  assert.equal(game.r.ghost,undefined);
+  game.step(500);
+  game.finish();
+  assert.equal(JSON.stringify(game.profile.classicTour),before);
+  assert.ok(game.profile.ghost[2].length>2);
 });

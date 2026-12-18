@@ -185,6 +185,7 @@ export function hud(g) {
           [['ShiftLeft', 'Space'].map((k) => keyName(g, k)).join(' · '), 'Sprint · Springen und Überwinden'],
           [['KeyC', 'KeyX'].map((k) => keyName(g, k)).join(' · '), 'Ducken · Hinlegen'],
           [['KeyE'].map((k) => keyName(g, k)).join(' · '), 'Interagieren · Geschütz ein/aus'],
+          [keyName(g, 'KeyQ'), 'Weg wechseln · am Deich Munitionswagen wählen'],
           [['KeyG', 'KeyF'].map((k) => keyName(g, k)).join(' · '), 'Granate · Nahkampf'],
           ['Tab · Esc', 'Auftrag · Pause'],
           ['Enter', 'Film überspringen'],
@@ -418,7 +419,8 @@ export function hud(g) {
       frames = 0;
       start = now;
     }
-    $('powerChoice').hidden = !(s.ch === 11 && s.step === 4 && dist(p, q) < 3);
+    const choice = active(s).choice;
+    $('powerChoice').hidden = !!movie || (!choice && !(s.ch === 11 && s.step === 4 && dist(p, q) < 2.85));
     $('chapter').textContent = s.activity ? drills[mode] : num(s.ch) + '   /   ' + chapters[s.ch].name;
     $('task').textContent = movie && movie !== 'intro' ? '' : q.text;
     let text = '',
@@ -462,6 +464,10 @@ export function hud(g) {
     }
     if (s.ch === 10 && s.step < 2)
       text = s.flags.alarm ? 'Alarm ausgelöst' : 'Suchscheinwerfer meiden · hinlegen';
+    if (choice && !movie) {
+      const other = s.detour === choice.id ? choice.main : choice.detour;
+      text = [text, '[' + (g.touch ? 'Q' : keyName(g, 'KeyQ')) + '] Wechsel zu ' + other].filter(Boolean).join(' · ');
+    }
     sub.textContent = text;
     prog.hidden = !progress;
     prog.value = progress;

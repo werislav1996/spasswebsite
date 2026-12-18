@@ -88,6 +88,8 @@ export function available(g, o) {
   const { s } = g,
     a = s.locks[o.k];
   switch (o.kind) {
+    case 'pump':
+      return s.id === 4 && s.locks[2].done;
     case 'panel':
       return !s.bonus;
     case 'cache':
@@ -127,6 +129,14 @@ export function available(g, o) {
 function sync(g, dt) {
   const { s, level: l } = g,
     p = s.p;
+  // Update the actuator only once, even when two basins share its water level.
+  // Old saves have no refill flag. Preserve their intermediate levels and continue towards the solved state.
+  for (const q of l.locks) {
+    if (q.kind !== 'flood' && q.kind !== 'drain') continue;
+    const a = s.locks[q.k];
+    const reversed = s.id === 4 && s.locks[2].done && (q.kind === 'flood' ? !s.refill : s.refill);
+    a.water = clamp(a.water + (a.done ? (reversed ? -1 : 1) * dt * 0.35 : 0), 0, 1);
+  }
   for (const b of l.gates) {
     const a = s.locks[b.k];
     if (!b.side && a?.time > 0) {
@@ -136,7 +146,9 @@ function sync(g, dt) {
         s.check = [b.x, b.z + 1.2];
       } else if (!inside(b, p.x, p.z, 0.5)) a.time = Math.max(0, a.time - dt);
     }
-    const open = b.k === -2 ? s.bonus : b.k === -1 ? s.secret : a.done || (!b.side && a.time > 0);
+    const open = b.channel
+      ? a.done && a.water >= 0.96 && (b.k === 0 ? !s.locks[2].done || s.refill : !s.refill)
+      : b.k === -2 ? s.bonus : b.k === -1 ? s.secret : a.done || (!b.side && a.time > 0);
     b.lift = clamp((b.lift ?? (open ? 1 : 0)) + (open ? dt * 2 : -dt * 2), 0, 1);
     b.base = b.lift * 4;
     b.top = b.base + 4;
@@ -154,7 +166,6 @@ function sync(g, dt) {
       pool.y = pool.low;
       continue;
     }
-    a.water = clamp(a.water + (a.done ? dt * 0.35 : 0), 0, 1);
     pool.y = pool.low + (pool.high - pool.low) * (q.kind === 'flood' ? a.water : 1 - a.water);
   }
   for (const b of l.walls) if (b.type === 'drawbridge') b.disabled = !s.locks[0].done;

@@ -15,7 +15,11 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.path.startswith("/spasswebsite/"):
             return self.send_error(404)
         self.path = self.path.removeprefix("/spasswebsite")
-        return super().do_GET()
+        try:
+            return super().do_GET()
+        except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+            # Chrome cancels pending catalogue thumbnails when it follows the game link.
+            return
 
     def log_message(self, *args):
         pass
@@ -224,6 +228,91 @@ def encounters(browser):
     p.close()
 
 
+def new_routes(browser, mobile=False):
+    p = open_game(browser, mobile)
+    for mission in (5, 6):
+        click(p, "campaign")
+        click(p, f"brief-{mission}")
+        click(p, "launch")
+        ready(p, "play")
+        p.evaluate("""() => {
+          const g = seriousTed.g, c = g.map.centres[1];
+          g.enemies.length = 0;
+          g.p.power[3] = 90;
+          Object.assign(g.p, {x:c.x,z:c.z+40,y:1.68});
+          ST.enter(g,1);
+          const target = g.map.stations[1] || g.task;
+          Object.assign(g.p, {x:target.x,z:target.z+2});
+        }""")
+        if mobile:
+            p.locator('[data-key="use"]').tap()
+        else:
+            p.keyboard.press("e")
+        if mission == 5:
+            p.wait_for_function("seriousTed.g.task.started && seriousTed.g.task.id === 1")
+            p.wait_for_function("document.getElementById('mission').innerText.includes('LP')")
+            shot(p, "sluice-"+str(mobile))
+            p.evaluate("""() => {
+              const g=seriousTed.g;
+              for(let j=0;j<280&&!g.defended.length;j++){
+                for(const e of [...g.enemies])ST.hit(g,e,1e5);
+                ST.update(g,{},.025);
+              }
+            }""")
+            label = "1/3 Schleusen"
+        else:
+            p.wait_for_function("seriousTed.g.task.kind === 'escape'")
+            p.evaluate("""() => {
+              const g=seriousTed.g;
+              Object.assign(g.p,{x:g.task.x,z:g.task.z});
+              ST.update(g,{},.025);
+            }""")
+            p.wait_for_function("seriousTed.g.flight")
+            label = "Verladestege"
+        p.reload()
+        ready(p, "home")
+        click(p, "single")
+        assert label in p.locator("#dialog").text_content(), p.locator("#dialog").inner_text()
+        click(p, "continue")
+        ready(p, "play")
+        if mission == 5:
+            assert p.evaluate("seriousTed.g.defended.join() === '1' && !seriousTed.g.task.started")
+            if mobile:
+                p.locator('[data-key="net"]').tap()
+            else:
+                p.keyboard.press("Tab")
+            ready(p, "net")
+            click(p, "tab-1")
+            assert p.locator('#map circle[fill="#51fa8c"]').count() == 1
+            assert p.locator("#map").bounding_box()["height"] >= p.viewport_size["height"] * .4
+            assert p.locator("#map text").count() == 3
+            shot(p, "sluice-map-"+str(mobile))
+            click(p, "back")
+        else:
+            assert p.evaluate("seriousTed.g.flight && seriousTed.g.task.leg===2")
+            p.wait_for_function("document.getElementById('mission').textContent.includes('Steg')")
+            shot(p, "runways-"+str(mobile))
+            p.evaluate("seriousTed.g.task.deadline=seriousTed.g.time")
+            ready(p, "result")
+            assert "Fluchtzeit" in p.locator("#dialog").inner_text()
+            click(p, "retry")
+            ready(p, "play")
+            assert p.evaluate("seriousTed.g.flight && seriousTed.g.task.deadline-seriousTed.g.time>9")
+        if mobile:
+            p.set_viewport_size({"width": 390, "height": 844})
+            p.wait_for_timeout(240)
+            shot(p, f"portrait-route-{mission}")
+            p.set_viewport_size({"width": 844, "height": 390})
+        assert p.evaluate("""() => {
+          const r=document.getElementById('mission').getBoundingClientRect();
+          return r.x>=0 && r.right<=innerWidth && r.bottom<=innerHeight;
+        }""")
+        p.evaluate("seriousTed.pause()")
+        click(p, "home")
+    assert not errors, errors
+    p.close()
+
+
 def mobile_input(browser):
     p = open_game(browser, True)
     p.set_viewport_size({"width": 390, "height": 844})
@@ -323,6 +412,8 @@ if __name__ == "__main__":
     try:
         with sync_playwright() as api:
             b = api.chromium.launch(channel="chrome", args=["--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"])
+            new_routes(b)
+            new_routes(b, True)
             desktop(b)
             encounters(b)
             mobile_input(b)

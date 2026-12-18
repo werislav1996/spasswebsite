@@ -270,3 +270,146 @@ test('Every arena has a distinct audible score and the new German calls decode o
     assert.ok(peak>.5&&peak<1);
   }
 });
+
+function counterDrill(hero,rival,kind,control){
+  const m=duel(hero,rival,135,'training');
+  assert.equal(m.setCounterDrill(kind),true);
+  for(let i=0;i<240&&!m.s.drill.result;i++){
+    const d=m.s.drill;
+    run(m,1,control(d,i,m));
+  }
+  return m;
+}
+function counterButtons(d){
+  if(d.phase==='windup'&&d.cue.startsWith('Jetzt')){
+    return d.kind==='throw'?{punch:true}:{block:true,down:d.kind==='low'};
+  }
+  return d.phase==='reply'?{kick:true,down:d.kind==='low'}:{};
+}
+
+test('Counter drills require real contact for all 16 matchups and explain early, wrong and late inputs',()=>{
+  for(const hero of ids)for(const rival of ids)for(const kind of ['high','low','throw']){
+    const label=[hero,rival,kind].join(' / ');
+    const m=counterDrill(hero,rival,kind,counterButtons);
+    const d=m.s.drill;
+    assert.equal(d.result,'success',label+' '+d.cue);
+    assert.equal(d.wins,1);assert.equal(d.tries,1);
+    const hit=events(m,'hit')[0];
+    assert.equal(hit.source,0,label);
+    if(kind==='throw')assert.equal(hit.counter,true,label);
+    else{
+      assert.equal(hit.punish,true,label);
+      assert.equal(events(m,'block')[0].perfect,true,label);
+    }
+    m.resetTraining();
+    assert.equal(m.s.drill.phase,'ready');assert.equal(m.s.drill.wins,1);
+    const early=counterDrill(hero,rival,kind,(_,i)=>kind==='throw'?{punch:i===52}:{block:true,down:kind==='low'});
+    assert.equal(early.s.drill.result,'retry',label);
+    assert.match(early.s.drill.cue,/Zu früh/,label);
+    if(kind!=='throw')assert.equal(events(early,'block')[0].perfect,false);
+    const wrong=counterDrill(hero,rival,kind,()=>({block:true,down:kind==='high'}));
+    assert.match(wrong.s.drill.cue,kind==='high'?/Ausgewichen/:kind==='low'?/Hochblock offen/:/beide Blocks/,label);
+    const late=counterDrill(hero,rival,kind,d=>d.phase==='reply'||kind==='throw'?{}:counterButtons(d));
+    assert.equal(late.s.drill.result,'retry',label);
+    assert.match(late.s.drill.cue,/Zu spät/,label);
+    if(hero!=='ted'&&kind!=='throw'){
+      const parry=counterDrill(hero,rival,kind,d=>d.cue.startsWith('Jetzt')?{down:true,special3:true}:{});
+      assert.equal(parry.s.drill.result,'success',label);
+      assert.equal(events(parry,'parry').length,1);
+    }
+  }
+});
+
+test('Throws beat either guard and miss a jumping opponent. Only training can script the dummy',()=>{
+  for(const hero of ids)for(const rival of ids)for(const down of [false,true]){
+    const m=duel(hero,rival);
+    assert.equal(m.setCounterDrill('low'),false);
+    run(m,55,{grab:true},{block:true,down});
+    assert.equal(events(m,'hit')[0].kind,'throw');
+    assert.equal(events(m,'block').length,0);
+    const jumping=duel(hero,rival);
+    run(jumping,55,{grab:true},{up:true});
+    assert.equal(events(jumping,'grip').length,0);
+  }
+  const m=duel('ted','martin',135,'training');
+  m.setTrainingGuard('low');
+  m.setCounterDrill('high');run(m,78);
+  assert.equal(m.s.drill.phase,'windup');
+  m.markTraining();
+  run(m,60);
+  const before=JSON.stringify(m.s);
+  m.setCounterDrill('off');
+  run(m,1);assert.ok(m.s.fighters[1].blocking&&m.s.fighters[1].crouching);
+  m.restoreTraining();run(m,60);
+  assert.equal(JSON.stringify(m.s),before);
+  assert.equal(duel('ted','martin',135,'challenge').setCounterDrill('throw'),false);
+});
+
+function branchDuel(hero,rival,route,side,button,guard,corner=false){
+  const m=duel(hero,rival,135*side);
+  const [a,b]=m.s.fighters;
+  if(corner){b.x=side>0?1185:95;a.x=b.x-135*side;}
+  let next=0,interrupt=false;
+  for(let i=0;i<96;i++){
+    const count=events(m,'hit').length;
+    const p={},q={};
+    if(next<3&&count===next){
+      if(next===2){p.down=true;p[button]=true;}
+      else p[route.seq[next]==='p'?'punch':'kick']=true;
+      next++;
+    }
+    if(count>=2&&guard==='jab'&&!interrupt&&b.stun<=.12){q[button==='kick'?'lowPunch':'punch']=true;interrupt=true;}
+    if(count>=2&&['low','high'].includes(guard)){q.block=true;q.down=guard==='low';}
+    run(m,1,p,q);
+    if(events(m,'block').length||events(m,'hit').length>=3&&(!corner||events(m,'wallBounce').length))break;
+  }
+  return m;
+}
+
+test('Every confirmed two-hit prefix can branch under or over a guard on both sides',()=>{
+  for(const hero of ids)for(const rival of ids)for(const dir of [-1,1])for(const r of ROUTES[hero]){
+    for(const button of ['kick','punch'])for(const guard of ['high','low']){
+      const label=[hero,rival,r.seq,dir,button,guard].join(' / ');
+      const m=branchDuel(hero,rival,r,dir,button,guard);
+      const blocked=guard===(button==='kick'?'low':'high');
+      assert.equal(events(m,'block').length,+blocked,label);
+      assert.equal(events(m,'hit').length,blocked?2:3,label);
+      assert.equal(events(m,'chain').length,blocked?0:1,label);
+      if(!blocked){
+        assert.equal(events(m,'chain')[0].name,button==='kick'?'Napfrutscher':'Deckel drauf',label);
+        assert.equal(m.s.fighters[1].juggled,button==='kick',label);
+      }
+    }
+    for(const button of ['kick','punch']){
+      const jab=branchDuel(hero,rival,r,dir,button,'jab');
+      const hit=events(jab,'hit')[2];
+      assert.ok(hit?.source===1&&hit.counter,[hero,rival,r.seq,dir,button].join(' / '));
+      assert.equal(events(jab,'chain').length,0);
+    }
+  }
+});
+
+test('Overheads bounce at the wall. Early or unconfirmed inputs cannot earn the branch',()=>{
+  for(const hero of ids)for(const r of ROUTES[hero]){
+    const m=branchDuel(hero,'ted',r,1,'punch','low',true);
+    assert.equal(events(m,'wallBounce').length,1,hero+' '+r.seq);
+    const early=duel(hero,'ted');
+    let second=false,earlyPress=false;
+    for(let frame=0;frame<75;frame++){
+      const p={};
+      if(!frame)p[r.seq[0]==='p'?'punch':'kick']=true;
+      if(!second&&events(early,'hit').length===1){p[r.seq[1]==='p'?'punch':'kick']=true;second=true;}
+      if(!earlyPress&&early.s.fighters[0].action?.step===2){
+        assert.equal(events(early,'hit').length,1);
+        p.down=true;p.kick=true;earlyPress=true;
+      }
+      run(early,1,p);
+    }
+    assert.ok(earlyPress);
+    assert.equal(events(early,'chain').length,0);
+    const guarded=duel(hero,'ted');
+    run(guarded,20,{[r.seq[0]==='p'?'punch':'kick']:true},{block:true});
+    run(guarded,25,{down:true,kick:true});
+    assert.equal(events(guarded,'chain').length,0);
+  }
+});
