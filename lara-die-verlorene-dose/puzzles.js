@@ -5,16 +5,21 @@ export const pattern = (n) => [n, (n + 2) % 4, (n + 1) % 4];
 export const inscription = (i) => inscriptions[Math.floor(i / 5) - 8]?.[i % 5];
 export const relicName = (i) => inscription(i)?.[0] ?? treasures[i % 5] + ' · ' + (1 + Math.floor(i / 5));
 export function target(g) {
+  const local = g.level.target?.(g);
+  if (local !== undefined) return local;
   const { level: l, s } = g;
   if (!l.id) return 'Erkunde die Villa. Der geheime Schalter liegt in der Bibliothek.';
   const q = l.locks.find((q) => !s.locks[q.k].done);
   if (l.id === 4 && !q) {
     if (s.locks[2].water < 1 && !s.refill) return 'Der Pegel sinkt. Der Ostgang öffnet sich gleich.';
-    if (s.locks[0].water < 1 && s.refill) return 'Die Schleusen füllen sich. Der Westüberlauf öffnet sich gleich.';
-    return (s.refill ? 'Westüberlauf offen' : 'Ostgang offen') + ' · Zum Nordaltar oder an den Rädern den Pegel wechseln.';
+    if (s.locks[0].water < 1 && s.refill)
+      return 'Die Schleusen füllen sich. Der Westüberlauf öffnet sich gleich.';
+    return (
+      (s.refill ? 'Westüberlauf offen' : 'Ostgang offen') +
+      ' · Zum Nordaltar oder an den Rädern den Pegel wechseln.'
+    );
   }
-  if (l.id === 4 && q.kind === 'gear' && !s.locks[1].cog)
-    return 'Tauche im Westüberlauf nach dem Bronzerad.';
+  if (l.id === 4 && q.kind === 'gear' && !s.locks[1].cog) return 'Tauche im Westüberlauf nach dem Bronzerad.';
   if (!q && l.id >= 9) return 'Überquere die brüchigen Platten bis zum Nordschrein.';
   if (!q)
     return l.id === 8
@@ -54,15 +59,20 @@ export function target(g) {
   );
 }
 export function hint(g) {
+  const local = g.level.hint?.(g);
+  if (local !== undefined) return local;
   const { level: l, s } = g,
     q = l.locks.find((q) => !s.locks[q.k].done);
-  if (l.id === 4 && !q) return s.refill
-    ? 'An den Rädern in allen drei Hallen ablassen. Der Ostgang verbindet Luftkammer und Flutkammer.'
-    : 'Der Ostgang beginnt östlich des letzten Beckens. Unter dem Querträger kriechen. Die Räder fluten den Westweg erneut.';
+  if (l.id === 4 && !q)
+    return s.refill
+      ? 'An den Rädern in allen drei Hallen ablassen. Der Ostgang verbindet Luftkammer und Flutkammer.'
+      : 'Der Ostgang beginnt östlich des letzten Beckens. Unter dem Querträger kriechen. Die Räder fluten den Westweg erneut.';
   if (l.id === 4 && q.kind === 'gear' && !s.locks[1].cog)
-    return ['Das Bronzerad wurde in den Überlauf gespült.',
+    return [
+      'Das Bronzerad wurde in den Überlauf gespült.',
       'Betritt den Westkanal von der Korallenhöhle oder westlich des Uhrwerks.',
-      'Tauche mit C unter dem Querbogen hindurch. Das Rad liegt am Grund nördlich des Bogens.'][Math.min(2, s.locks[1].help++)];
+      'Tauche mit C unter dem Querbogen hindurch. Das Rad liegt am Grund nördlich des Bogens.',
+    ][Math.min(2, s.locks[1].help++)];
   if (!q) return target(g);
   const a = s.locks[q.k],
     sign = q.x > 0 ? 'östlich' : q.x < 0 ? 'westlich' : 'mittig';
@@ -165,6 +175,8 @@ export function hint(g) {
   return guide[q.kind][Math.min(2, a.help++)] + '  ·  ' + sign + ' im Bereich ' + (q.k + 1);
 }
 export function label(g, o) {
+  const local = g.level.label?.(g, o);
+  if (local !== undefined) return local;
   if (!o) return '';
   const a = g.s.locks[o.k],
     q = g.level.locks[o.k];
@@ -192,7 +204,10 @@ export function solve(g, k) {
   g.pose('relief', 0.75);
   g.sound('solve');
   g.say(l.id ? discovery[l.id] : 'Der Stein sitzt. Noch einmal?');
-  if (l.id) {
+  if (l.custom) {
+    l.solved?.(g, k);
+    g.save();
+  } else if (l.id) {
     const q = l.locks[k];
     s.check = [q.gx, q.end - 1.6];
     g.shot = { x: q.gx, z: q.end, t: 1.55 };
@@ -229,6 +244,7 @@ export function use(g, o, pull) {
     k = o.k,
     a = s.locks[k],
     q = l.locks[k];
+  if (l.use?.(g, o, pull)) return;
   const tell = (t) => g.say(t);
   g.sound('switch');
   g.pose('lever', 0.55);
@@ -429,6 +445,8 @@ export function use(g, o, pull) {
       return;
   }
   solve(g, k);
-  if (s.id === 4 && o.kind === 'flood') tell('Lara · Ein Durchgang in der Korallenhöhle! Dort muss das Bronzerad sein.');
-  if (s.id === 4 && o.kind === 'drain') tell('Diana · Der Ostgang führt zur Luftkammer zurück. An den Rädern kannst du erneut fluten.');
+  if (s.id === 4 && o.kind === 'flood')
+    tell('Lara · Ein Durchgang in der Korallenhöhle! Dort muss das Bronzerad sein.');
+  if (s.id === 4 && o.kind === 'drain')
+    tell('Diana · Der Ostgang führt zur Luftkammer zurück. An den Rädern kannst du erneut fluten.');
 }

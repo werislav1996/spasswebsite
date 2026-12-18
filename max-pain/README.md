@@ -4,13 +4,13 @@
 
 Überarbeitung vom 18. Dezember 2026 auf Basis des lokalen Commits `eae0a05`. Alle elf Schauplätze und der bereits spielbare Einschub «Der Albtraum» bleiben in drei Akten erhalten. Das ergibt weiterhin zwölf anwählbare Kapitel und einen Epilog.
 
-[Neue Einrichtung und optionale Glocke im Imbiss](#raumgestaltung-vom-18-dezember-2026) · [Prüfung und Vergleichswerte](#prüfung-der-eingerichteten-räume)
+[Hechtsprünge und Missionswege](#hechtsprünge-räume-und-missionswege) · [Aktuelle Abnahme](#abnahme-des-raumumbaus) · [Oberflächen und Bildvergleich](#oberflächen-vom-18-dezember-2026) · [Neue Einrichtung und optionale Glocke im Imbiss](#raumgestaltung-vom-18-dezember-2026) · [Prüfung und Vergleichswerte](#prüfung-der-eingerichteten-räume)
 
 ## Räume, Türen und Fahrzeuge
 
 Die zwölf Kapitel behalten ihre Reihenfolge und die beiden Fortschrittsschritte pro Schauplatz. Die Grundrisse haben versetzte Zugänge, Seitentrakte und verschieden breite Durchgänge. Die Fallakte zeigt die Namen der Bereiche. Einige führen zu zusätzlichen Spuren, andere bieten Deckung oder Raum zum Erkunden.
 
-- In der Wohnung führen die Pfotenabdrücke vom Fenster weg. Neben der Küche stehen Teds Napf und der gestürzte Stuhl. Hinter der beschädigten Tür liegen Bad, Schlafzimmer und Hausflur. Die rote Feuerschutztür führt zum Keller.
+- In der Wohnung führen die Pfotenabdrücke vom Fenster weg. Neben der Küche stehen Teds Napf und der gestürzte Stuhl. Durch die private Diele geht es zu Bad, Schlafzimmer und Anrufbeantworter. Hinter der Wohnungstür von 4B liegen Briefkästen, Velos und die rote Kellertür.
 - In der Tiefgarage stehen Parkscheinautomat, Technikbereich, Querfahrbahn und die Rampe nach B1 an getrennten Stellen. Untersuche mit E das Ende des linken Reifenprofils vor dem Wagen. Beide Abdrücke beginnen an den Rädern. In Dianas Parkhaus liegt das Handschuhfach am blauen Wagen auf der gegenüberliegenden Seite von Diana.
 - Im Imbiss verbinden die Pendeltüren Küche und Gastraum. Kasse, Kühlraum und Lieferhof liegen in eigenen Bereichen. Die U-Bahn besitzt einen Schalterbereich und ein Fundbüro. Im Hotel stehen das Gästebuch am Empfang und der Koffer im Gästezimmer. Treppe, Balkon und Lift führen auf die Terrasse.
 - Garderobe, Tanzfläche, WC und Backstagebereich gliedern den Nachtclub. Ins Parkhaus fährt Querverkehr durch Wandöffnungen. Der zweite Lieferwagen bremst auf dem oberen Deck vor Figuren. Ein seitlicher Durchgang bleibt bei geschlossenem Rolltor frei.
@@ -32,7 +32,7 @@ Auf Martins Ermittlungsboard zwei Karten auswählen. Ein falscher Vergleich ist 
 | Zielen und feuern | Maus und linke Taste, alternativ Pfeile und Eingabe | Rechts wischen, Feuer halten und ziehen |
 | Freie Zeitlupe | T antippen, zum Ausschalten nochmals T | Zeit antippen |
 | Kurze Zeitlupe | Rechte Maustaste halten | In den Optionen «Zeitlupe halten» wählen und Zeit gedrückt halten |
-| Hecht | Richtung und Leertaste, ohne Richtung vorwärts | Stick und Hecht |
+| Hecht und Überflug | Richtung und Leertaste, ohne Richtung vorwärts. An gelben Bodenstrichen zur Kante hechten. | Stick und Hecht |
 | Im Hecht nachlenken | Quer zum Absprung drücken. Nach D + Leertaste führt W tiefer in den Raum und S zurück. | Stick quer zur ursprünglichen Bewegung ziehen. Zum Zielen rechts wischen oder auf Feuer ziehen. |
 | Sprung auf die Füsse | G aus Stand, Lauf oder Sprint | Sprung |
 | Schulterrolle | Y oder Z, auch C zum Ducken und dann die Hechttaste | Rolle |
@@ -91,29 +91,29 @@ Ein neuer Lauf oder eine Kapitelwiederholung ersetzt den automatischen Kontrollp
 | Akt | Kapitel | Schauplatz und spielerische Besonderheit |
 | --- | --- | --- |
 | I | 01 Die Wohnung | Auf dem Teppich Bewegungen ausprobieren, dann Kühlschrank, Ted oder Wachs und Anrufbeantworter untersuchen. |
-| I | 02 Die Tiefgarage | Motor und Lichtkegel warnen vor dem Querverkehr. Über die Fahrbahn hechten oder hinter den Säulen die gelbe Sperre überspringen oder umlaufen. Reifenprofil und Parkschein vergleichen. |
-| I | 03 Der letzte Imbiss | Tisch vier als Deckung nutzen oder die innere Scheibe rechts zum Kühlraum zerschiessen. Bon 441 mit der Kasse vergleichen und durch den Hof gehen. |
-| I | 04 Die U-Bahn | Billett und Abfahrtsuhr öffnen nach dem Halt den ersten Ausstieg rechts. Am Perron nordwärts laufen oder im Wagen dem Kurier folgen. Beide Wege führen zu Notbremse und Hotelschlüssel. |
+| I | 02 Die Tiefgarage | Motor und Lichtkegel warnen vor dem Querverkehr. Über die Fahrbahn hechten oder hinter den Säulen über die gelbe Sperre hechten, springen oder daran vorbeilaufen. Reifenprofil und Parkschein vergleichen. |
+| I | 03 Der letzte Imbiss | Tisch vier als Deckung nutzen oder die innere Scheibe rechts zum Kühlraum zerschiessen. Bon 441 mit der Tagesabrechnung vergleichen und durch den Hof gehen. |
+| I | 04 Die U-Bahn | Billett und Abfahrtsuhr öffnen nach dem Halt den ersten Ausstieg rechts. Am Perron nordwärts laufen oder im Wagen dem Kurier folgen. Beide Wege führen zur Abfahrtsperre und zum Fundzettel für den Hotelschlüssel. |
 | II | 05 Hotel Edelweiss | Auf dem Westbalkon die Deckung des schweren Gegners umgehen. Schlüsselbrett und Gästebuch schalten den Personalaufzug zur Dachbar frei. |
-| II | 06 Der Nachtclub | Der Bass warnt vor dem nächsten Lichtwechsel. Links hinter der Bar zum Mischpult vorstossen und dort bleiben oder den Takt entschlüsseln. |
+| II | 06 Der Nachtclub | Der Bass warnt vor dem nächsten Lichtwechsel. Am Mischpult bis zum vierten Balken bleiben oder den Takt mit dem Funkvergleich entschlüsseln. |
 | II | 07 Dianas Parkhaus | Kamera zwei Weltsekunden beobachten und Standbild sichern. Nach dem Dosenfund zählen zwölf Lampen bis zum Torschluss herunter, falls der Vergleich fehlt. Links bleibt der Fluchtweg frei. |
 | II | 08 Der Albtraum | Im Spiegelgang zwischen den Engstellen quer hechten. Stehen bleibende Eissplitter zeigen den Zeitbruch am Schalter. |
 | III | 09 Das Lagerhaus | Zwischen den Bändern die Seite wechseln, die rote Fracht verfolgen und mit dem Frachtbrief abgleichen. |
-| III | 10 Laras Bürokomplex | Im Archiv durch die Trennscheibe eine neue Schusslinie öffnen. Mails prüfen, Lift rufen, mit E zur Konferenzetage fahren. |
-| III | 11 Der Turm der Geschäftsleitung | Direkt über den markierten Steg oder links hinter den Lüftern zur Antenne. Drei Weltsekunden übertragen, mit Signatur aus Funk und Protokoll eine. Über 3,1 m Abstand bricht die Übertragung ab. |
+| III | 10 Laras Bürokomplex | Über die Treppe direkt zur Konferenzetage. Alternativ den Lift mit E rufen und nehmen. Der Vergleich mit Laras Mail hält den Lift unter Beschuss benutzbar. |
+| III | 11 Der Turm der Geschäftsleitung | Direkt über den markierten Steg oder links hinter den Lüftern zur Antenne. Drei Weltsekunden übertragen, mit Signatur aus Funk und Protokoll eine. Die Deckung auf dem letzten Dachabschnitt lässt sich wechseln. Der Rückweg über die Bodenmarkierung bricht die Übertragung ab. |
 | III | 12 Der letzte Bissen | In der Betriebsküche wieder einen Tisch umwerfen. Haupt- und Hilfssicherung vergleichen, um die Wachmaschine stillzulegen. Durch die Doppeltür zum Epilog. |
 
 ### Tisch vier nachspielen
 
 1. Mit E den Koch befragen und am Grill links Bon 441 holen. Rechts durch die Pendeltür gehen. An der Schwelle T antippen. Der erste Schütze kann die nahe Flasche treffen, wenn Martin dort bleibt und die Sicht frei ist.
 2. Die Pistole mit 1 wählen. Auf dem ersten freien Querstreifen des karierten Bodens nach links laufen. Gerade in den Gastraum schauen, mit D und Leertaste nach rechts hechten. D lösen und mit W kurz Richtung Tisch lenken. Dabei frei auf die Platte unter der roten 4 zielen und schiessen.
-3. Hinter die Platte rutschen, rechts an der Kante vorbeifeuern und mit Leertaste aufstehen. «Zeit an» bleibt stehen, bis T erneut gedrückt wird oder die Reserve leer ist. An der Kasse E drücken, in der Fallakte Bon und Kasse verbinden und zum Hof gehen. Der Weg durch die Scheibe rechts funktioniert ohne Hecht und Zeitlupe.
+3. Hinter die Platte rutschen, rechts an der Kante vorbeifeuern und mit Leertaste aufstehen. «Zeit an» bleibt stehen, bis T erneut gedrückt wird oder die Reserve leer ist. An der Kasse im Büro E drücken, in der Fallakte Bon und Abrechnung verbinden und zum Hof gehen. Der Weg durch die Scheibe rechts funktioniert ohne Hecht und Zeitlupe.
 
 ### Speicherformat
 
 `nassfutter.maxpain.v1`, `version: 1`, automatischer Kontrollpunkt und drei manuelle Plätze bleiben erhalten. Neue Zustände tragen `state.edition = 4`. Die Reihenfolge bestehender Blöcke und Gegner bleibt stabil. Die neue Wagenwand verwendet die alte ID für ein Teilstück, zusätzliche Körper folgen am Ende. Bei älteren Ständen stammen feste Koordinaten aus dem neuen Grundriss. Bewegliche Objekte behalten zulässige Positionen. Beschädigungen, Spuren, Gegner, Munition, Timer und Fortschritt werden übernommen. Die Migration prüft Platz und Erreichbarkeit für Martin und aktive Gegner. Bei Konflikten sucht sie eine freie, zur Phase passende Position.
 
-Pose, Fluggeschwindigkeit, Restzeit des festen Takts, Schutzzeit, Türöffnung, Geschosse, Feuer und kippende Objekte gehören zum Spielstand. Edition 4 enthält jetzt zusätzlich Absprungachse, Lenkwinkel, Wandkontakt, laufende Schussvorbereitung und den Zufallszustand für Streuung und KI. Die Geometrie und die Reihenfolge der Objekte sind gegenüber der ersten Edition 4 unverändert. Bei früheren Ständen ergänzt das Spiel die fehlenden Lenkinformationen aus Blick, Flugrichtung und Restgeschwindigkeit. Schalter, gehaltene Eingaben, Aktionspuffer, Partikel, Ton und Schlusskamera starten beim Laden nicht erneut. Die gespeicherte Waffenoptik ist unabhängig vom Zeitwunsch.
+Pose, Fluggeschwindigkeit, Restzeit des festen Takts, Schutzzeit, Türöffnung, Geschosse, Feuer und kippende Objekte gehören zum Spielstand. Edition 4 enthält jetzt zusätzlich Absprungachse, Lenkwinkel, Wandkontakt, laufende Schussvorbereitung und den Zufallszustand für Streuung und KI. Bestehende Objekt-IDs bleiben erhalten. Die Paletten stehen am Ende der bisherigen Blocklisten. Wände, Fenster und Pfeiler verwenden auch beim Laden eines früheren Stands der Edition 4 die aktuelle Geometrie. Schäden bleiben gespeichert. Laufende Überflüge speichern die gewählte Flugbahn und den bereits ausgelösten Überflugton in `p.vault`. Nach der Landung entfällt dieser Eintrag. Auch die gewählte Büroroute, die Sendefrist und ein freigegebener Zollgang überstehen das Laden. Bei früheren Ständen ergänzt das Spiel die fehlenden Lenkinformationen aus Blick, Flugrichtung und Restgeschwindigkeit. Schalter, gehaltene Eingaben, Aktionspuffer, Partikel, Ton und Schlusskamera starten beim Laden nicht erneut. Die gespeicherte Waffenoptik ist unabhängig vom Zeitwunsch.
 
 ### Code und Daten
 
@@ -142,6 +142,108 @@ Die Website liefert Three.js r180 aus `assets/cast/three.min.js`. `last-boarding
 Die ursprüngliche Entwicklung berücksichtigte ausserdem die getrennten Bewegungs- und Zielrichtungen in `martin-city/combat.js`, die Stadtansicht in `martin-city/view.js` und `TEDDY_PROJECTILE_PHYSICS` in `callofteddy.html`. Die Segmentprüfung wurde hier um die Höhe erweitert. In Last Boarding dienten `mission.js` und `view.js` als Referenzen für Schleife und Ausrüstung, `sequence.js` für zeitabhängige Szenen, `general.js` für gegliederte Figuren mit Cast-Porträt und `effects96.js` für die Sicht um das Fadenkreuz. Die Flughafenmission und ihre First-Person-Kamera werden nicht gestartet.
 
 Die 3D-Welt ist stilisiert. Kollisionskörper, Mantelbewegungen und Objektimpulse sind vereinfachte Spielphysik. Der Zug fährt hinter einer gesperrten Tür ein und wird beim Halt begehbar. Die Querverkehrsfahrzeuge bremsen vor Figuren. Der zweite Lieferwagen hält an der Ladebucht. Spiegelungen bestehen aus Lichtstreifen, Texturen und Glanzlichtern. Die Bilder und Suchanker zu allen Prompts stehen in [BILDER.md](BILDER.md).
+
+## Hechtsprünge, Räume und Missionswege
+
+Stand vom 18. Dezember 2026. Die Prüfungen unter «Abnahme des Raumumbaus» gelten für diesen Umbau. Die später im Dokument aufgeführten Messreihen zu den Oberflächen und der ersten Einrichtung beschreiben frühere Arbeitsstände.
+
+### Über die gelbe Kante
+
+In Kapitel 2 links in den Technikgang von B2 laufen. An der abgeriebenen gelben Linie die Bewegungsrichtung halten und **Leertaste** drücken. Mit dem linken Stick und **Hecht** geht es auf Touchgeräten ebenso. Die Flugzeitlupe setzt selbst ein. Im Flug quer nachlenken und unabhängig mit Maus oder Finger zielen und schiessen. Nach dem Rutschen kann Martin im Liegen feuern. Mit der Hechttaste steht er wieder auf.
+
+| Kapitel | Hindernis | Höhe | Abstand von der Linie zur Mitte |
+| --- | --- | ---: | ---: |
+| 02 · Tiefgarage B2 | Gelbe Sperre im Technikgang | 47 cm | 2,30 m |
+| 02 · Obere Ebene | Sperre nach der Rampe | 74 cm | 3,00 m |
+| 03 · Imbiss | Verzurrte Palette im Lieferhof | 40 cm | 2,30 m |
+| 09 · Lagerhaus | Palette im Gang zum Zoll | 43 cm | 2,30 m |
+
+Die Markierung dient zur Orientierung. Die Hilfe prüft beim Absprung Anflugwinkel, beide Kanten, Höhe, Decke, Landung und Auslauf. Sie passt den Bogen nur bei passender Bahn an und lässt die gewählte Richtung stehen. Die eigentliche Kollision läuft bei jedem festen Schritt weiter. Auch eine nachträglich versperrte Bahn kann den Hecht stoppen. Auf freier Strecke bleiben Flug und Rutschen unverändert.
+
+Die **85-cm-Sperre** an der Wand, Fahrzeuge, Glas, Türen und Tisch vier erhalten keine Absprunghilfe. Die gelbe Sperre in B2 trägt weiterhin einen normalen Sprung mit **G**. Die Paletten lassen sich zu Fuss umgehen. Alle vier Hechte sind freiwillig.
+
+### Was den nächsten Schritt zeigt
+
+- **Wohnung und Garage.** Küche und Salon gehen in die private Diele mit Bad, Schlafzimmer und Telefon über. Erst die beschädigte Tür von 4B führt auf den gemeinsamen Absatz. Briefkästen, Velos und Kellerpfeil weisen zur Tiefgarage. Dort verbindet ZH 70441 den Parkschein, den Stellplatzplan und die Fahrzeuge mit dem Reifenprofil.
+- **Imbiss.** Am Personalzugang sieht Martin die Arbeitszeile. Der Koch weist auf den Bon am Grill. Die Glocke zieht den Läufer von der rechten Route weg. Die doppelte 441 in der Tagesabrechnung führt über die ausgedruckte Abholnotiz zu Gleis 04. Bei der Warenannahme liegt das Rezeptbuch. Die Rollspuren folgen dem Nachschub an den Sitznischen vorbei. Die Kühlwarenklappe ist geschlossen. Zur spielbaren Abkürzung gehört die zerstörbare Scheibe am Kühlraum.
+- **U-Bahn bis Parkhaus.** Die Abfahrtsperre und der Fundzettel verknüpfen Wagen vier mit Zimmer 307. Der Koffer im Hotel enthält die Clubkarten. Am Mischpult zeigt der vierte Balken den richtigen Schlag auch ohne Ton. Diana blickt zur Kamera. Nach der Aufnahme weist das Standbild nach P3 West.
+- **Albtraum bis Büro.** 4B und Bon 441 kehren im Eis wieder. Im Lager entspricht die Nummer auf der roten Lieferung dem Zollgang. Der richtige Frachtvergleich bewegt die Wachen aus dem Weg. Beschuss kann sie wieder alarmieren. Im Büro führt die Treppe ohne Liftruf zur Konferenzetage. Mit dem Mailvergleich ist auch der Lift unter Beschuss benutzbar.
+- **Turm und Finale.** Nach dem Aktivieren der Antenne kann Martin auf den letzten zehn Metern des Dachs die Deckung wechseln. Der markierte Übergang zurück zum Steg unterbricht die Sendung. Mit Signatur genügt eine Weltsekunde, sonst sind es drei. Im Finale führen zwei getrennt abschaltbare Leitungen zur Wachmaschine. Die Betriebsküche greift Tisch vier wieder auf.
+
+Vor dem Alarm schauen Wachen zu ihrem Arbeitsplatz oder zum Zugang. Wo Gefahr die Bedienung sperrt, zählen alarmierte Gegner in Sichtweite bis elf Meter um Martin am Ziel. Entfernte Wachen hinter Wänden sperren die Aktion nicht. Nahe Einschläge bewegen Papier, Flaschen, Tabletts und Pendellampen kurz in Spielzeit. Bei reduzierter Bewegung entfallen das Nachschwingen und die zusätzliche Kamerabewegung im Hecht.
+
+### Geänderte Dateien und Suchanker
+
+| Dateien | Einstieg |
+| --- | --- |
+| `maps.js`, `floors.js` | `MP_DELIVERY`, `MP_APPROACH`, `takeoff`, `vault` und `support` trennen Hindernis, Absprunglinie und begehbare Oberfläche. |
+| `game.js`, `actors.js` | `MP_VAULT`, `planVault`, `clearBody`, `restore` und `MP_CLEARANCE` steuern Bogen, Kollision, Spielstände und angezogene Beine. |
+| `game.js`, `story.js`, `main.js` | `MP_WATCH`, `MP_LOCAL_RISK`, `MP_DELIVERY`, `clubBeat`, `sendProgress`, `officeRoute`, `chapters[9].stairs`, `MP_BINDINGS` und `MP_HUD` verbinden Wachverhalten, Dialoge, Wege und Bedienung. |
+| `interiors.js`, `kitchens.js`, `locations.js` | `MP_FLAT`, `MP_LANDING`, `MP_STAFF`, `MP_PREP`, `MP_DUPLICATE`, `MP_RECEIVING` und `m.items[1].plate` ordnen Räume und Hinweise einander zu. |
+| `index.html`, `scenery.js`, `view.js`, `sound.js` | Das lokale Skript `scenery.js` lädt vor der Ansicht. `MP_WAYFINDING`, `Pain.pendant`, `MP_SIGN_PASS`, `p.vault?.amount`, `MP_SHAKE` in `game.js` sowie `vault`, `channel` und `rattle` in der Tonsteuerung verbinden Bild und Ton. |
+| `../tests/max-pain.flight.cjs`, `../tests/max-pain.routes.py` | `garageRun`, `flatHurdle`, `cross` und `hurdle` prüfen die Geometrie und den Weg mit aktiven Gegnern. |
+| `../tests/max-pain.missions.cjs`, `../tests/max-pain.test.cjs` | Wachposten, Sicht, Fracht, Treppe und Lift, Mischpult, Sendung und alte Spielstände. Die Erwartungen zu Gegnern am Ziel und zum Verlassen des Dachs folgen den neuen räumlichen Grenzen. |
+
+### Abnahme des Raumumbaus
+
+- Alle acht Node-Prüfungen `tests/max-pain.{surfaces,test,architecture,rooms,flight,tactics,migration,missions}.cjs` bestanden. Der Eingabetest schloss alle zwölf Kapitel mit aktiver KI ab. Die Flugprüfung isoliert die Geometrie und deckt acht Richtungen bei 30, 60 und 120 Hz, Lenken, freies Feuern, niedrige Decken, bewegliche Hindernisse und blockierte Ausläufe ab. In B2 gelangen alle 21 Kombinationen aus Bildrate und Abstand von 2,00 bis 2,60 m in 10-cm-Schritten. Getestet wurden auch die vier tatsächlichen Bodenmarkierungen, Speichern über der Kante und erneutes Laden nach dem Rutschen.
+- 108 alte Spielstände wurden geladen und erneut gespeichert. Je 36 stammen aus `7677bb4`, aus Edition 3 von `eae0a05` und aus der lokalen Edition 4 direkt vor dieser Änderung. Die beiden jüngeren Serien stammen aus simulierten Kampagnen mit Eingaben. Für den Abgleich erhielt `node tests/max-pain.architecture.cjs` den jeweiligen Pfad zur JSON-Datei als Argument. Alle Serien decken zwölf Kapitel mit je drei Phasen ab.
+- `python -X utf8 tests/max-pain.routes.py` nutzte Tastatur und Maus mit aktiver KI für je zwei Wege in Imbiss, Tiefgarage, U-Bahn und Turm. Die Glocke blieb nutzbar. An Tisch vier ergaben 5,86 m Flug und 0,97 m Rutschen zusammen 6,83 m. Martin schoss im Flug, landete hinter der Platte, feuerte erneut und stand auf. Beim B2-Hecht lagen Absprung und Ende des Rutschens 2,39 m vor und 3,54 m hinter der Mitte. Der zusätzliche Touch-Lauf nutzt die Tastatur für den Anmarsch und emulierte Finger für Richtung, Hecht, Zielen und Schuss.
+- `python -X utf8 tests/max-pain.browser.py` prüfte HTTP, direkten Dateistart, alle Kapitel, elf Übergänge, Epilog, Touch mit 390 × 844 und 844 × 390, stummen Ton und reduzierte Bewegung. Seiten-, Netzwerk- und Konsolenfehler im abgeschlossenen Testlauf blieben aus. Eine separate Touchprobe betätigte die Glocke und erreichte die Pendeltür in beiden Ausrichtungen.
+- Die Sichtprüfung ohne Zielanzeige umfasst unter anderem die Wohnung, die Treppenhaustür, die Küche und die Abrechnung. Bei 81 Bildpaaren wurden die gespeicherten Kameraparameter vor und nach dem Umbau verglichen. Alle Paare stimmen überein. Die Galerie zeigt 32 ausgewählte Paare aus allen zwölf Kapiteln. Die Seitenansichten von B2 zeigen gezielt gesetzte Prüfpositionen mit pausierter Gegnerlogik. Die echten Spielwege wurden getrennt davon getestet. Eine Orientierungserprobung mit neuen Spielern, ein Hörtest und Messungen auf physischen Mobilgeräten stehen aus.
+
+### Bilddauer und Zeichenaufrufe
+
+Ausgangsbasis war der bereits texturierte lokale Arbeitsbaum direkt vor diesem Raumumbau. Chrome 159.0.8154.108, gleiches Gerät, je 1120 × 630 CSS-Pixel bei 728 × 409 internen Pixeln. Pro Szene und Stand drei Läufe von jeweils drei Sekunden nach 60 Aufwärmbildern. Die Tabelle zeigt Mittelwerte der drei Bildraten, der drei 95. Perzentile der Bilddauer sowie der mittleren Zeichenaufrufe pro Bild.
+
+| Szene | Bilder/s vorher → nachher | 95. Perzentil in ms | Zeichenaufrufe |
+| --- | ---: | ---: | ---: |
+| Imbiss mit Feuer, Glas und Zeitlupe | 59,49 → 59,66 | 16,93 → 17,20 | 96,19 → 95,19 |
+| Eingang zum Lagerhaus | 60,06 → 60,00 | 16,90 → 16,93 | 74,00 → 64,00 |
+| Finale mit Rauch und Glas bis 128 Effekten | 60,00 → 60,00 | 16,90 → 16,90 | 61,78 → 61,03 |
+
+Die erste Fassung des Umbaus brauchte im Imbiss 104,19 Zeichenaufrufe und 19,50 ms im 95. Perzentil. Seit der Umstellung flacher Beschriftungen auf einen Zeichendurchgang sind es dort neun Aufrufe weniger. Die kurzen, auf rund 60 Bilder/s begrenzten Läufe zeigen die lokale Belastung. Der getrennte Stresstest in `max-pain.browser.py` erreichte im Finale mit neun Gegnern und 128 Effekten 54,23 Bilder/s. Dabei liefen weitere Prüfungen parallel. Dieser Einzelwert gehört nicht zur obigen Vergleichsreihe.
+
+## Oberflächen vom 18. Dezember 2026
+
+Die Boden- und Wandbeläge aller zwölf Kapitel sowie die sichtbaren Materialien der Einrichtung wurden überarbeitet. Die Holzmaserung folgt den Küchenfronten und der kippenden Platte von Tisch vier. Polster haben gesteppte Bahnen, die Decken schmale Fugen und Lochungen. Im Parkhaus bleiben die Reifenabdrücke für die Spurensuche frei. Die Lichtstreifen auf Autoscheiben sind stilisierte Reflexe. Beschriftungen, Gesichter und Leuchtelemente behalten ihre eigenen Materialien.
+
+### Dateien und Suchanker der Texturen
+
+| Datei und Suchanker | Änderung |
+| --- | --- |
+| `index.html` · `surfaces.js` | Lädt die drei lokalen Skripte vor `view.js`. Der Start über Datei und HTTP nutzt dieselben Texturen. |
+| `surfaces.js` · `MP_SURFACES`, `create`, `describe`, `shader` | Eine Textur mit elf Ebenen je Spielansicht für Eiche, Stahl, Lack, Polsterleder, Stoff, Beton, Karton, Decke, Eis, Gummi und Glas. Die vier Kanäle enthalten Helligkeit, zwei Richtungen des Reliefs und Glanz. Die Erzeugung nutzt einen eigenen Zufallsgenerator. |
+| `floors.js` · `MP_FLOORS`, `surface`, `wallFeet` | Zeichnet beim Szenenaufbau Dielen, Teppiche, Keramik, Stein, Metall und Gebrauchsspuren in die vorhandene Bodentextur. |
+| `walls.js` · `MP_WALL_FINISH`, `ceramic`, `paper`, `concrete` | Verarbeitet den passenden Ausschnitt aus `art/wand.webp` pro Kapitel. Die Wandabschnitte teilen sich ein Raster von 4,6 × 5 Metern. |
+| `view.js` · `painSurface`, `floorDetail`, `wallFinish`, `this.patterns` | Führt Material und Objekt beim Ausblenden und Kippen gemeinsam nach. Passt die sichtbaren Abschlüsse von Tischbeinen, Sitzflächen, Autofenstern und Wagenpfosten an. |
+| `interiors.js` · `towel`, `kitchens.js` · `paper.finish`, `steelFront` | Weist Tüchern, Schürze, Zeitung und Ausgabemöbeln eigene Materialien zu. |
+| `actors.js` · `cape.finish`, `tail.finish`, `upper.finish` | Webstruktur an Oberkörper, Ärmeln und Mantelschössen. |
+| `../tests/max-pain.surfaces.cjs` · `finishes`, `ShaderLib.lambert` | Prüft die elf Ebenen, Wiederholbarkeit, Ausnahmen für Figuren und die Einbindung in den lokalen Three-Shader. |
+
+**Steuerung und Spielstände.** Die Belegung und [Tisch vier](#tisch-vier-nachspielen) bleiben wie beschrieben. Das [Speicherformat](#speicherformat) bleibt bei Edition 4. Geänderte Oberflächen und sichtbare Abschlüsse verändern keine Kollisionskörper, Missionsziele oder Speicherfelder.
+
+### Prüfungen der Oberflächen
+
+**Messung.** Ausgangspunkt war der lokale Arbeitsstand mit eingerichteten Räumen unmittelbar vor der Texturänderung. Chrome 159.0.8154.108, Fenster 1120 × 630, Zeichenfläche 728 × 409, Qualität 0,65. Je Szene und Fassung drei Läufe von mindestens drei Sekunden nach je 60 Aufwärmbildern. Angegeben sind die Mittelwerte der Bildraten, der 95. Perzentile der Bilddauer und der Zeichenaufrufe pro Bild.
+
+| Szene | Bilder/s vorher → nachher | Bilddauer p95 in ms vorher → nachher | Zeichenaufrufe vorher → nachher |
+| --- | ---: | ---: | ---: |
+| Imbiss mit Schüssen und Splittern | 59,63 → 60,00 | 16,97 → 17,07 | 96,19 → 96,19 |
+| Lager | 60,00 → 60,00 | 16,83 → 16,83 | 74,00 → 74,00 |
+| Finale mit Glas und Rauch | 60,00 → 60,01 | 17,30 → 17,00 | 61,79 → 61,79 |
+
+Ein separater instrumentierter Chrome-Lauf erfasste bei zwölf Kapiteln und erneutem Laden des Imbisses genau eine Erzeugung der Textur mit elf Ebenen. Diese dauerte in diesem Lauf 90,6 ms. Alle elf Ebenen kamen zum Einsatz. Beim Kippen von Tisch vier um 0°, 45° und 90° blieben Material, Massstab und Versatz der Platte gleich, auch als ihr Platz in der Zeichenliste von 143 auf 138 wechselte.
+
+**Bildprüfung.** 49 Bildpaare aus dem Spiel mit jeweils identischen Kameradaten. Bei den 14 Detailansichten mit 1280 × 720 stimmten auch die Anzahl der Dreiecke und Zeichenaufrufe überein. Im direkten Vergleich sind die Brettkanten unter der Zeitung, die gebürsteten Lamellen am Lagertor und das Lochmuster an der Garagendecke sichtbar. Die Vergleichsbilder stammen aus kontrollierten Szenen. Die folgenden Wege wurden separat über Spielereingaben geprüft.
+
+**Ausgeführte Tests.**
+
+- Die sieben Node-Läufe `node tests/max-pain.<Name>.cjs` mit `surfaces`, `test`, `architecture`, `rooms`, `flight`, `tactics` und `migration` bestanden. Dazu gehören die Kampagne mit aktiver KI sowie 36 historische Spielstände aus `7677bb4` einschliesslich erneutem Laden.
+- `python -X utf8 tests/max-pain.browser.py` bestand über HTTP und mit lokalem Dateistart. Alle zwölf Kapitel, elf Übergänge und der Epilog, Speicherplätze, Waffen, emulierte Touchsteuerung in beiden Ausrichtungen, reduzierte Bewegung und Stummschaltung wurden geprüft. Keine Seiten-, Netzwerk- oder Konsolenfehler. Der separate Belastungstest im Hauptquartier erreichte 57,79 Bilder/s bei 128 Effekten und neun Gegnern.
+- `python -X utf8 tests/max-pain.routes.py` bestand auf je zwei Wegen durch Imbiss, Garage, U-Bahn und Turm sowie über die Glocke zum Grillbon. Der Querhecht inklusive Rutschen mass 6,83 m. Zusätzlich gelang das Klingeln über «Hand» bei 390 × 844 und 844 × 390. Der Weg zum Tresen erfolgte dabei über die Tastatur.
+
+**Grenzen.** Die Bildrate ist eine kurze Messung am lokalen Rechner bei rund 60 Hz. Dauerlast und physische Mobilgeräte wurden hier nicht geprüft. Sehr kleine Teile, Effekte und einzelne stilisierte Flächen bleiben bewusst einfarbig.
 
 ## Raumgestaltung vom 18. Dezember 2026
 

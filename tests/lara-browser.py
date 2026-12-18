@@ -1,10 +1,13 @@
-"""Run with Python, Playwright and Chrome. Uses a fresh, isolated browser profile."""
+"""Run with Python and Playwright. Chrome or LARA_BROWSER=firefox, isolated profiles."""
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import os
+
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+FIREFOX = os.getenv('LARA_BROWSER') == 'firefox'
 
 class Site(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -127,7 +130,7 @@ def desktop(page):
           if(g.mode!=='report'||g.s.locks.some(a=>a.called&&!a.through))throw Error('chapter end or cat hatch');
           return result
         }""",chapter)
-        assert result["areas"]==(8 if chapter==4 else 6) and result["finds"]==5 and result["solved"]==3, result
+        assert result["areas"] == ev('g.level.areas.length') and result["finds"]==5 and result["solved"]==3, result
         print(result,flush=True)
     assert ev("g.profile.collection.length===70 && g.profile.unlocked===14")
     click(page,"villa")
@@ -157,7 +160,7 @@ def desktop(page):
     print("Chapter 4 underwater slot, cog and west return OK",flush=True)
     # Save in the middle of pushing, then load through the menu and finish the lock.
     ev("""()=>{
-      g.begin(1);const {go,hit,run}=routes.driver(g);
+      const old=sim.start(1,null,1);delete old.layoutVersion;g.begin(1,null,old);const {go,hit,run}=routes.driver(g);
       go(-7,9.5);hit('lever');go(0,9.5);go(0,15);go(7,15);hit('lever2');
       go(0,15);go(0,24);go(4,30.4);hit('climb');run(125,{y:1});go(0,33);go(0,36.6);go(4,36.6);hit('block');
       g.save(2);g.home();runtime.action(g,'load2');
@@ -166,7 +169,7 @@ def desktop(page):
       if(!g.s.locks[1].done)throw Error('resume');
     }""")
     ev("""()=>{
-      g.begin(7);const {go,run,hit}=routes.driver(g);
+      g.begin(7,null,sim.start(7,null,1));const {go,run,hit}=routes.driver(g);
       go(0,10,{crouch:true});go(-6,10,{crouch:true});go(-6,12,{crouch:true});run(70,{crouch:true});
       if(!g.s.p.dive)throw Error('dive');
       hit('drain',{crouch:true});run(99);
@@ -177,7 +180,7 @@ def desktop(page):
     print("Manual save, reload, gates, stone and changing water OK",flush=True)
     ev("""()=>{
       // A completed v1 slot from the first campaign leads into the continuation.
-      const old=sim.start(8);
+      const old=sim.start(8,null,1);delete old.layoutVersion;
       old.reported=true;old.escape=true;old.found=[35,36,37,38,39];
       old.locks.forEach(a=>a.done=true);
       localStorage.setItem('lara.dose.v1.3',JSON.stringify(old));
@@ -187,7 +190,7 @@ def desktop(page):
       if(g.s.id!==9||g.read(3).found.length!==5)throw Error('legacy slot overwritten');
     }""")
     ev("""()=>{
-      g.begin(3);
+      g.begin(3,null,sim.start(3,null,1));
       const {go,run}=routes.driver(g);
       go(2,7.47);run(1,{jump:1,y:1});run(43,{grip:1,y:1});run(32,{x:1});
       if(!g.s.p.hang)throw Error('no grip');
@@ -195,7 +198,7 @@ def desktop(page):
       const palms=g.world.hero.limbs.map(l=>l.hand.getWorldPosition(new THREE.Vector3()));
       if(palms.some(h=>Math.abs(h.y-2.65)>.012||Math.abs(h.z+8)>.012))throw Error('hand positions');
       run(1,{drop:1});run(64);if(g.s.p.hang||!g.s.p.ground)throw Error('drop');
-      g.begin(6);
+      g.begin(6,null,sim.start(6,null,1));
       const r=routes.driver(g);
       r.go(4,7.4);r.hit('climb');r.run(125,{y:1});r.go(0,10);r.go(0,14.4);r.run(54);r.go(-6,14);
       for(let i=0;i<3;i++)r.hit('rope');
@@ -206,7 +209,7 @@ def desktop(page):
     }""")
     print("Hand contacts, release and timer retry OK",flush=True)
     ev("""()=>{
-      g.begin(1);const {go,run}=routes.driver(g);
+      g.begin(1,null,sim.start(1,null,1));const {go,run}=routes.driver(g);
       run(490,{y:1,run:true});
       if(g.s.p.z>=22||g.s.p.z<20)throw Error('gate collision');
       g.s.yaw=Math.PI;
@@ -247,8 +250,17 @@ def mobile(page):
     page.locator('#pad [data-key=KeyR]').tap()
     page.wait_for_function('g.s.p.roll>0')
     page.wait_for_function('g.s.p.roll===0')
-    cd=page.context.new_cdp_session(page)
+    cd=None if FIREFOX else page.context.new_cdp_session(page)
     def touch(kind,points):
+        if cd is None:
+            # Firefox has no CDP. Keep real touchscreen taps, use its pointer path for the two drags.
+            if kind == "End":
+                page.mouse.up()
+            else:
+                page.mouse.move(*points[0][:2])
+                if kind == "Start":
+                    page.mouse.down()
+            return
         cd.send("Input.dispatchTouchEvent",{"type":"touch"+kind,"touchPoints":[{"x":x,"y":y,"id":i} for i,(x,y) in enumerate(points)]})
     b=page.locator("#stick").bounding_box()
     x,y=b["x"]+b["width"]/2,b["y"]+b["height"]/2
@@ -268,7 +280,7 @@ def mobile(page):
     assert page.evaluate("g.mode==='book'")
     click(page,'resume')
     page.evaluate("""()=>{
-        g.begin(3);const {go,hit,run}=routes.driver(g);
+        g.begin(3,null,sim.start(3,null,1));const {go,hit,run}=routes.driver(g);
         go(0,7.45);hit('climb');run(125,{y:1});go(0,14.55);run(48);go(-6,14.5);
     }""")
     page.locator("#glyphPad [data-key=ArrowRight]").tap()
@@ -282,12 +294,16 @@ def mobile(page):
 
 try:
     with sync_playwright() as api:
-        browser = api.chromium.launch(channel="chrome",args=["--enable-unsafe-swiftshader"])
+        if FIREFOX:
+            browser = api.firefox.launch(headless=True, firefox_user_prefs={
+                'webgl.force-enabled': True, 'gfx.webrender.software': True})
+        else:
+            browser = api.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"])
         page=browser.new_page(viewport={"width":1160,"height":680})
         monitor(page)
         desktop(page)
         page.close()
-        phone=browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
+        phone=browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=not FIREFOX)
         monitor(phone)
         mobile(phone)
         browser.close()

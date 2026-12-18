@@ -172,8 +172,9 @@
       }
       const cancel = answerKeys(act, dialog, () => menu(false));
       $('#context').addEventListener('click', () => {
-        const { stuck, away, night } = this.state;
-        if (stuck || away || night) act(stuck ? 'help' : away ? 'call' : 'night');
+        menu(false);
+        const { stuck, away } = this.state;
+        act(stuck ? 'help' : away ? 'call' : 'night');
       });
 
       $('#testMic').addEventListener('click', () => act('testMic'));
@@ -241,6 +242,7 @@
       const state = this.state;
       const { phone, mic, night, away, stuck, ball, raised } = next;
       if (state.raised !== raised) $('.dock').classList.toggle('raised', raised);
+      if (state.feeding !== next.feeding) $('.dock').classList.toggle('feeding', next.feeding);
       if (state.phone !== phone) {
         icon(control('phone'), phone ? 'hang' : 'phone');
         label(control('phone'), phone ? 'Auflegen' : 'Ted anrufen');
@@ -268,14 +270,20 @@
       }
       if (state.night !== night) {
         icon(control('night'), night ? 'day' : 'night');
-        control('night').querySelector('span').textContent = night ? 'Wohnzimmer' : 'Nacht';
+        control('night').querySelector('span').textContent = night ? 'Wohnzimmer' : 'Schlafzimmer';
       }
       if (state.ball !== ball) {
         control('ball').querySelector('span').textContent = ball ? 'Ball wechseln' : 'Ball';
       }
-      if (state.away !== away || state.stuck !== stuck || state.night !== night) {
-        $('#context').textContent = stuck ? 'Pfote lösen' : away ? 'Ted rufen' : night ? 'Zum Sessel' : '';
-        $('#context').hidden = !stuck && !away && !night;
+      if (state.away !== away || state.stuck !== stuck || state.night !== night ||
+          state.phone !== phone || state.mic !== mic) {
+        const context = $('#context');
+        const route = !stuck && !away && !phone && mic === 'off';
+        context.hidden = !route && !stuck && !away;
+        context.parentElement.classList.toggle('route', route);
+        context.querySelector('span').textContent = stuck ? 'Pfote lösen' : away ? 'Ted rufen' :
+          night ? 'Zum Sessel' : 'Schlafzimmer';
+        if (route) icon(context, night ? 'back' : 'bedroom');
       }
       Object.assign(state, next);
     }

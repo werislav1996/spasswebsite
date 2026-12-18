@@ -4,7 +4,24 @@ import { pattern, combine } from '../lara-die-verlorene-dose/puzzles.js';
 import { crossings } from '../lara-die-verlorene-dose/sanctuaries.js';
 import { command } from '../lara-die-verlorene-dose/companion.js';
 
+import { monasteryRoute } from './lara-monastery.mjs';
+import { cavernsRoute } from './lara-caverns.mjs';
+import { journeyRoute } from './lara-journey.mjs';
 export function expedition(g, inventory) {
+  if (g.level.custom) {
+    if (g.s.id === 11) return monasteryRoute(g);
+    if (g.s.id === 12) {
+      cavernsRoute(g);
+      return {
+        id: 12,
+        finds: g.s.found.length,
+        areas: g.s.areas.length,
+        solved: g.s.locks.filter((a) => a.done).length,
+        hp: g.s.p.hp,
+      };
+    }
+    return journeyRoute(g, inventory);
+  }
   const { run, go, hit, jump, assert } = driver(g);
   const { s, level: l } = g,
     id = s.id,

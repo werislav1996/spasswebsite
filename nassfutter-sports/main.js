@@ -18,9 +18,21 @@ const prefs = {
   voice: 2,
   level: 80,
   captions: false,
+  scoreVolume: 80,
+  impactVolume: 85,
+  crowdVolume: 70,
+  uiVolume: 75,
   muted: saved.sound === false && saved.music === false,
   ...saved,
 }
+const faders = {
+  scoreVolume: 'Musik',
+  impactVolume: 'Treffer',
+  crowdVolume: 'Publikum',
+  uiVolume: 'Menü',
+}
+for (const key of Object.keys(faders))
+  if (!Number.isFinite(prefs[key]) || prefs[key] < 0 || prefs[key] > 100) prefs[key] = 80
 if (![0, 1, 2].includes(prefs.voice)) prefs.voice = 2
 if (!Number.isFinite(prefs.level) || prefs.level < 0 || prefs.level > 100) prefs.level = 80
 if (![0, 1, 2].includes(prefs.q)) prefs.q = 1
@@ -76,7 +88,6 @@ let w,
   callTime = 0,
   mode,
   count,
-  names = [],
   P = [],
   sport,
   option,
@@ -102,7 +113,7 @@ function leave(keepVoice = false) {
   cancel()
   if (game) audio.silence(keepVoice)
   else audio.announcer.stop()
-  $('comment').hidden = true
+  if (!keepVoice) $('comment').hidden = true
   token++
   game?.dispose?.()
   game = null
@@ -116,81 +127,102 @@ function leave(keepVoice = false) {
   for (const id of ['score', 'call', 'hint', 'tools', 'zones']) $(id).replaceChildren()
 }
 function show(key, body, first = back, type = 'normal', ranks = []) {
-  const reuse = type === 'normal' && display?.type === type ? display : null
+  const reuse = ['normal', 'lobby'].includes(type) && display?.type === type ? display : null
   leave(screen === 'play' && ['standing', 'between', 'result', 'tie'].includes(key))
   screen = key
+  if (key !== 'result') $('comment').hidden = true
   navBar(first)
   menu.innerHTML = body
   menu.scrollTop = 0
-  display = reuse || stage(w, type, P, ranks)
+  display = reuse || stage(w, type, type === 'lesson' ? active : P, ranks, sport?.key)
   display.type = type
   display(clock)
 }
 function sheet(title, body) {
   return `<section class="sheet"><h2>${title}</h2>${body}</section>`
 }
+// Namen und Figuren bleiben nur für die laufende Sitzung erhalten.
+// Das Solotraining hat eine eigene Besetzung und verändert das Team nicht.
+const group = [0, 1, 2, 3].map((id) => ({ id, name: '' }))
+const solo = [{ id: 0, name: '' }]
+let teamSize = 2,
+  choosing = -1
+function roster() {
+  return training() ? solo : group
+}
+function lineup() {
+  count = training() ? 1 : teamSize
+  P = roster()
+    .slice(0, count)
+    .map(({ id, name }) => ({ id, name: name || cast[id].name, color: cast[id].color }))
+}
 function home() {
   const endPractice = screen === 'paused' && training()
-  P = []
-  cup = null
-  playoff = null
-  show(
-    'home',
-    `<section class="home">${logo}${button('play', icon('play') + 'Spielen', 'primary')}${button('training', icon('tennis') + 'Training')}${button('cup', icon('cup') + 'Gesamtturnier')}<div class="row">${button('stats', icon('stats') + 'Statistiken')}${button('settings', icon('gear') + 'Einstellungen')}</div></section>`,
-    studio,
-  )
+  mode = 'play'
+  select('home')
   if (endPractice) audio.announcer.after('finale', 'training', 0.24)
 }
-function participants() {
+function select(page = 'sports') {
+  if (mode === 'cup') mode = 'play'
+  cup = playoff = null
+  lineup()
+  const tile = (id, key, title, sub) =>
+    `<button class="sportTile" data-do="${id}"><span class="art">${icon(key)}</span><b>${title}</b><small>${sub}</small></button>`
+  const tiles = sports.map((s, i) =>
+    tile('sport' + i, s.key, s.name, training() ? s.training[0] : s.time),
+  )
+  const sixth = training()
+    ? tile('play', 'cup', 'Mehrspieler', 'Zurück zur Gruppe')
+    : tile('cup', 'cup', 'Meisterschaft', 'Alle 5 Sportarten')
   show(
-    'count',
-    sheet(
-      mode === 'cup' ? 'Nassfutter Meisterschaft' : 'Wer spielt mit?',
-      `<p>Wie viele spielen an diesem Gerät?</p><div class="row">${[2, 3, 4].map((i) => button('count' + i, i + ' Spieler')).join('')}</div>`,
-    ),
+    page,
+    `<section class="dashboard">
+    <div class="sportHead"><h2>${training() ? 'Training' : 'Sport wählen'}</h2>
+      <button class="trainToggle" role="switch" aria-checked="${training()}" data-do="training">Solo</button>
+    </div>
+    <div class="sportsGrid">${tiles.join('')}${sixth}</div>
+    <div class="sportFooter">${button('stats', icon('stats') + 'Statistik')}${button('settings', icon('gear') + 'Einstellungen')}</div>
+    </section>`,
+    page === 'home' ? studio : back,
+    'lobby',
   )
 }
-function naming() {
-  show(
-    'names',
-    sheet(
-      'Eure Namen',
-      `<div class="names">${Array.from({ length: count }, (_, i) => `<input maxlength="12" autocomplete="off" aria-label="Spieler ${i + 1}" placeholder="Spieler ${i + 1}" value="${names[i] || ''}">`).join('')}</div>${button('pick', 'Figuren wählen', 'primary')}`,
-    ),
-  )
-}
-function choose() {
-  const head = `<div class="pickhead">${names[P.length] || 'Spieler ' + (P.length + 1)} ist dran</div>`
-  show(
-    'pick',
-    head +
-      `<div class="picklist">${cast
-        .map((a, id) => {
-          const who = P.find((p) => p.id === id)
-          return `<button style="--c:${a.color}" data-do="cast${id}" ${who ? 'disabled' : ''}>${a.name}${who ? '<small>' + short(who) + '</small>' : ''}</button>`
-        })
-        .join('')}</div>`,
-    back,
-    'pick',
-  )
-}
-function select() {
-  cup = null
-  playoff = null
-  show(
-    'sports',
-    `<h2 class="pickhead">${training() ? 'Training' : 'Sport wählen'}</h2><div class="cards">${sports.map((s, i) => `<button class="card" data-do="sport${i}" style="--delay:-${i * 0.43}s;--c:${['#3253c7', '#009b7a', '#049bcb', '#d85130', '#962e89'][i]}"><span class="art">${icon(s.key)}</span><b>${s.name}</b><small>${training() ? 'Solo · Training' : '2–4 · ' + s.time}</small><span>${s.desc}</span></button>`).join('')}</div>`,
-  )
-}
+const face = (id) =>
+  `<img src="../assets/cast/${cast[id].face.toLowerCase()}.webp" alt="" draggable="false">`
 function options() {
-  const modes = training() ? sport.training : sport.options
-  const tennis = sport.key === 'tennis' && count === 4
+  lineup()
+  const league = mode === 'cup'
+  const modes = league ? [] : training() ? sport.training : sport.options
+  const tennis = !league && sport.key === 'tennis' && count === 4
+  const slots = P.map(
+    ({ id }, i) => `<div class="slot" style="--c:${cast[id].color}">
+    <button data-do="seat${i}" aria-label="Figur ${i + 1} ändern, ${cast[id].name}" aria-expanded="${choosing === i}">
+    <span>${face(id)}</span><b>${cast[id].name}</b></button>
+    <input type="text" autocomplete="off" maxlength="12" data-seat="${i}" aria-label="Name Spieler ${i + 1}" placeholder="Eigener Name" value="${roster()[i].name}">
+    ${tennis && doubles ? '<small>' + ['↖ Links oben', '↗ Rechts oben', '↙ Links unten', '↘ Rechts unten'][i] + '</small>' : ''}
+    </div>`,
+  ).join('')
+  const picker =
+    choosing < 0
+      ? ''
+      : `<div class="choices" role="group" aria-label="Figur wählen">${cast
+          .map((a, i) => {
+            const taken = P.findIndex((p, j) => j !== choosing && p.id === i)
+            const swap = taken >= 0 && count === 4
+            return `<button data-do="cast${i}" ${taken >= 0 && !swap ? 'aria-disabled="true"' : ''} class="${P[choosing].id === i ? 'active' : ''}" ${swap ? `aria-label="Mit ${a.name} tauschen"` : ''}>${swap ? '⇄ ' : ''}${a.name}</button>`
+          })
+          .join('')}</div>`
+  const size = training()
+    ? '<b>Solo</b>'
+    : `<div class="row sizes" aria-label="Spielerzahl">${[2, 3, 4].map((i) => button('count' + i, i + (i === count ? ' Spieler' : ''), i === count ? 'active' : '')).join('')}</div>`
   show(
     'options',
-    sheet(
-      sport.name,
-      `<p>${training() ? 'Wähle eine Übung' : sport.desc}</p><div class="row">${modes.map((v, i) => button('opt' + i, v, i === option ? 'active' : '')).join('')}</div>${tennis ? '<div class="row">' + button('double', 'Doppel', doubles ? 'active' : '') + button('single', 'Einzelturnier', !doubles ? 'active' : '') + '</div>' : ''}${button('begin', 'Weiter', 'primary')}`,
-    ),
+    `<section class="lineup">
+    <header><h2>${league ? 'Meisterschaft' : sport.name}</h2>${size}</header>
+    <div class="seats">${slots}</div>
+    ${picker || `<div class="choices">${league ? '<b>Fünf Sportarten · Eine Gesamtwertung</b>' : modes.map((v, i) => button('opt' + i, v, i === option ? 'active' : '')).join('')}${tennis ? button('double', 'Doppel', doubles ? 'active' : '') + button('single', 'Einzelturnier', !doubles ? 'active' : '') : ''}</div>`}
+    <div class="row startRow">${button('begin', icon('play') + (training() ? 'Zur Übung' : 'Weiter'), 'primary')}${button('quick', 'Direkt starten')}</div>
+  </section>`,
   )
 }
 function settings() {
@@ -206,8 +238,25 @@ function settings() {
 <label class="setting volume">Stimme <input id="level" type="range" min="0" max="100" value="${prefs.level}" aria-label="Lautstärke der Stimme"></label>
 <div class="setting">Grafik ${button('quality', ['Sparsam', 'Normal', 'Hoch'][prefs.q])}</div>
 </div>
-<div class="row">${button('sampleVoice', 'Hörprobe', 'primary')}${button('keys', 'Tastaturbelegung')}</div>
+<div class="row">${button('sampleVoice', 'Hörprobe', 'primary')}${button('mix', 'Mischung')}${button('keys', 'Tastatur')}</div>
 <output id="sample" class="small" aria-live="polite">${voiceHint()}</output>`,
+    ),
+  )
+}
+function mix() {
+  const controls = Object.entries(faders)
+    .map(
+      ([key, title]) =>
+        `<label class="setting volume">${title}<input type="range" min="0" max="100" data-level="${key}" aria-label="${title}" value="${prefs[key]}"></label>`,
+    )
+    .join('')
+  show(
+    'mix',
+    sheet(
+      'Mischung',
+      `<div class="controls">${controls}</div>
+    <div class="row">${button('listen', 'Klang testen', 'primary')}${button('settings', 'Fertig')}</div>
+    <p class="small">Die Schalter für Musik und Geräusche gelten auch hier.</p>`,
     ),
   )
 }
@@ -245,7 +294,7 @@ function intro() {
     ? [
         'Triff die Pins. Das Training läuft bis zur Pause.',
         'Mit «Gleicher Ball» übst du dasselbe Zuspiel.',
-        'Teste Distanz und Präzision ohne Gegenspieler.',
+        'Unten loslassen zum Probeschwung. Auf dem Grün zeigt die Linie den Lauf des Balls.',
         'Je höher du wischst, desto höher fliegt der Ball.',
         'Übe links. Bei der Reaktion die angezeigte Bewegung ausführen.',
       ][sports.indexOf(sport)]
@@ -274,7 +323,8 @@ function intro() {
   show(
     'intro',
     `<section class="options"><h2>${title}</h2><h3>${matchTitle}</h3><div class="gesture ${sport.key}"></div><p>${zones}${how}</p><p class="small">${playoff ? 'Ein Wurf pro Person. Wer die meisten Pins trifft, gewinnt.' : tip}</p>${button('start', training() ? 'Übung starten' : 'Spiel starten', 'primary')}</section>`,
-    round('home', 'back', 'Hauptmenü'),
+    cup || roundIndex > 0 ? round('home', 'back', 'Hauptmenü') : back,
+    'lesson',
   )
   audio.announcer.prepare(sport.key)
   if (playoff) audio.announcer.say('finale', 'tiebreak', { priority: 2 })
@@ -320,10 +370,12 @@ async function start() {
       flash,
       score,
       tools: $('tools'),
-      sound: (k, pan) => {
+      roll: (x, speed, distance) => audio.roll(x, speed, distance),
+      quiet: () => audio.announcer.stop(),
+      sound: (k, pan, strength) => {
         if (k === 'tennis') audio.announcer.stop()
-        w.react(k)
-        audio.play(k, pan)
+        w.react(k, strength)
+        audio.play(k, pan, strength)
       },
       say: (event, options) => audio.announcer.say(sport.key, event, options),
       stat: (i, k, n) => {
@@ -356,7 +408,7 @@ function pause() {
   game.pause?.()
   menu.innerHTML = sheet(
     'Pause',
-    `<p>${sport.how}</p>${button('resume', 'Weiterspielen', 'primary')}<div class="row">${mode === 'cup' ? '' : button('switch', 'Sportart wechseln')}${button('home', training() ? 'Training beenden' : 'Hauptmenü')}</div>`,
+    `<p>${sport.how}</p><details><summary>Steuerung & Tipps</summary><p class="small">${sport.tip}</p></details>${button('resume', 'Weiterspielen', 'primary')}<div class="row">${mode === 'cup' ? '' : button('switch', 'Sportart wechseln')}${button('home', training() ? 'Training beenden' : 'Hauptmenü')}</div>`,
   )
   navBar(studio)
 }
@@ -485,7 +537,7 @@ function result(v, details, title) {
     'podium',
     r,
   )
-  audio.play('victory')
+  audio.play('victory', 0, cup ? 1.25 : 1)
   let event = ['martin', 'diana', 'lara', 'ted'][P[top].id]
   if (cup) event = 'cup'
   else if (doubles) event = 'team'
@@ -528,21 +580,16 @@ function championship() {
 function goBack() {
   if (screen === 'play') return pause()
   if (screen === 'paused') return resume()
-  if (screen === 'names' && !training()) return participants()
-  if (screen === 'pick') {
-    if (P.length) {
-      P.pop()
-      return choose()
+  if (screen === 'options') {
+    if (choosing >= 0) {
+      choosing = -1
+      return options()
     }
-    return naming()
+    return select('home')
   }
-  if (screen === 'sports') {
-    P.pop()
-    return choose()
-  }
-  if (screen === 'options') return select()
+  if (screen === 'intro' && !cup && roundIndex === 0) return options()
   if (screen === 'confirm') return statistics()
-  if (screen === 'keys') return settings()
+  if (screen === 'keys' || screen === 'mix') return settings()
   if (screen !== 'title') home()
 }
 const actions = {
@@ -558,21 +605,21 @@ const actions = {
     ),
   play: () => {
     mode = 'play'
-    participants()
+    select('home')
   },
   cup: () => {
     mode = 'cup'
-    participants()
+    choosing = -1
+    doubles = false
+    options()
   },
   training: () => {
-    mode = 'training'
-    count = 1
-    naming()
+    mode = training() ? 'play' : 'training'
+    select('home')
   },
-  pick: () => {
-    names = [...menu.querySelectorAll('input')].map((e) => clean(e.value))
-    P = []
-    choose()
+  quick: () => {
+    actions.begin()
+    start()
   },
   double: () => {
     doubles = true
@@ -582,7 +629,14 @@ const actions = {
     doubles = false
     options()
   },
-  begin,
+  begin: () => {
+    choosing = -1
+    if (screen === 'options') {
+      lineup()
+      if (mode === 'cup') return championship()
+    }
+    begin()
+  },
   start,
   pause,
   resume,
@@ -593,6 +647,11 @@ const actions = {
     select()
   },
   again: () => (cup ? championship() : begin()),
+  mix,
+  listen: () => {
+    audio.play('tennis')
+    audio.play('cheer')
+  },
   stats: statistics,
   settings,
   confirm: () =>
@@ -618,10 +677,18 @@ const actions = {
     } catch {}
   },
 }
+menu.addEventListener('focusin', (e) => {
+  if (e.target.matches('.sportTile:focus-visible')) audio.play('focus')
+})
+menu.addEventListener('pointerover', (e) => {
+  const tile = e.target.closest('.sportTile')
+  if (e.pointerType === 'mouse' && tile && !tile.contains(e.relatedTarget)) audio.play('focus')
+})
 document.addEventListener('click', (e) => {
   const id = e.target.closest('[data-do]')?.dataset.do
   if (!id) return
   audio.unlock()
+  if (e.target.closest('[aria-disabled=true]')) return audio.play('locked')
   if (id === 'sampleVoice') {
     if (!audio.announcer.enabled || !audio.ctx) {
       $('sample').textContent = audio.ctx ? voiceHint() : 'Audio ist hier nicht verfügbar.'
@@ -630,19 +697,32 @@ document.addEventListener('click', (e) => {
     audio.announcer.preview()
     return
   }
-  audio.play(id.startsWith('cast') || id.startsWith('sport') ? 'select' : 'click')
+  audio.play(
+    ['back', 'switch', 'home'].includes(id)
+      ? 'back'
+      : /^(seat|cast|sport|opt|count)/.test(id)
+        ? 'select'
+        : 'click',
+  )
   if (actions[id]) return actions[id]()
   const i = Number(id.at(-1))
   if (id.startsWith('count')) {
-    count = i
-    naming()
+    teamSize = i
+    doubles = mode !== 'cup' && sport.key === 'tennis' && i === 4
+    choosing = -1
+    options()
+  } else if (id.startsWith('seat')) {
+    choosing = choosing === i ? -1 : i
+    options()
   } else if (id.startsWith('cast')) {
-    if (P.some((p) => p.id === i)) return
-    P.push({ id: i, name: names[P.length] || cast[i].name, color: cast[i].color })
-    if (P.length < count) choose()
-    else if (mode === 'cup') championship()
-    else select()
+    const seats = roster()
+    const slot = seats.findIndex((p) => p.id === i)
+    if (slot >= 0) seats[slot].id = seats[choosing].id
+    seats[choosing].id = i
+    choosing = -1
+    options()
   } else if (id.startsWith('sport')) {
+    choosing = -1
     sport = sports[i]
     option = !training() && [0, 3].includes(i) ? 1 : 0
     doubles = i === 1 && count === 4
@@ -675,6 +755,17 @@ document.addEventListener('click', (e) => {
   }
 })
 document.addEventListener('input', (e) => {
+  const key = e.target.dataset.level
+  if (Object.hasOwn(faders, key)) {
+    prefs[key] = Number(e.target.value)
+    audio.update()
+    save('options', prefs)
+    return
+  }
+  if (e.target.hasAttribute('data-seat')) {
+    roster()[Number(e.target.dataset.seat)].name = clean(e.target.value)
+    return
+  }
   if (e.target.id !== 'level') return
   prefs.level = +e.target.value
   audio.update()
@@ -705,9 +796,7 @@ function frame(now) {
       if (screen === 'play') game.draw?.(dt)
     } else display?.(clock)
     w.draw(dt, clock)
-    audio.step(
-      ['title', 'home', 'pick', 'sports', 'settings', 'names', 'count', 'options'].includes(screen),
-    )
+    audio.step(['title', 'home', 'sports', 'settings', 'mix', 'options'].includes(screen))
   }
   requestAnimationFrame(frame)
 }
@@ -730,7 +819,7 @@ async function init() {
       if (document.hidden) {
         pause()
         audio.silence()
-        audio.ctx?.suspend()
+        audio.ctx?.suspend().catch(() => {})
       } else audio.ctx?.resume().catch(() => {})
     })
     requestAnimationFrame(frame)

@@ -1,4 +1,4 @@
-"""Lokaler Integrationstest mit Playwright und installiertem Chrome. Kein echtes Mikrofon."""
+"""Lokaler Integrationstest mit Playwright und Chrome oder Firefox. Kein echtes Mikrofon."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 SIZES = [(1920, 1080), (1366, 768), (360, 800), (390, 844), (412, 915), (844, 390), (768, 1024)]
 parser = argparse.ArgumentParser()
+parser.add_argument("--browser", choices=["chrome", "firefox"], default="chrome")
 parser.add_argument("--shots", type=Path)
 parser.add_argument("--zip", action="store_true")
 parser.add_argument("--minutes", type=float, default=1)
@@ -41,7 +42,7 @@ def shot(page, name):
 
 
 def observe(page):
-    page.set_default_timeout(8500)
+    page.set_default_timeout(30000 if args.browser == "firefox" else 8500)
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.on("console", lambda m: errors.append((m.location.get("url"), m.text)) if m.type == "error" else None)
     page.on("response", lambda r: errors.append(str((r.status, r.url))) if r.status >= 400 else None)
@@ -70,7 +71,7 @@ def tap_prop(page, prop, touch=False):
         balcony:{x:l.half*.737,y:l.vertical?391:435},
         ball:{x:g.ball.x,y:g.ball.y}
       }[prop]||l[prop];
-      const dy=['food','dry','water'].includes(prop)?-w*.25:prop==='phone'?-w*.5:0;
+      const dy=['food','water'].includes(prop)?-w*.25:prop==='phone'?-w*.5:0;
       return [innerWidth/2+x*innerHeight/1000,(y+dy)*innerHeight/1000];
     }""", prop)
     assert page.evaluate("([x,y])=>document.elementFromPoint(x,y).id==='stage'", [x,y]), (prop,x,y)
@@ -95,13 +96,69 @@ def action(page, name, touch=False):
 
 def controls(page):
     assert page.evaluate("""()=>{
-        const controls=[...document.querySelectorAll('.controls button,header .key, #context, #extra button')]
+        const controls=[...document.querySelectorAll('.controls button,header .key, header h1, #context, #extra button')]
           .map(b=>b.getBoundingClientRect()).filter(b=>b.width);
         return controls.length>=9&&controls.every((a,i)=>a.x>=-.1&&a.y>=-.1&&a.bottom<=innerHeight+.2
           &&a.right<=innerWidth+.2&&controls.slice(i+1).every(b=>Math.min(a.right,b.right)-Math.max(a.x,b.x)<.2
           ||Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)<.2))
           &&document.scrollingElement.scrollWidth===innerWidth&&document.scrollingElement.scrollHeight===innerHeight;
     }"""), page.viewport_size
+
+
+def bedroom(page, touch):
+    route = page.locator("#context")
+    assert route.is_visible() and route.inner_text() == "Schlafzimmer"
+    # Firefox liefert bei 1,6-facher Pixeldichte für 44 CSS-Pixel teils 43,999999.
+    assert round(route.bounding_box()["height"], 3) >= 44
+    assert page.locator('[data-action="night"]').text_content() == "Schlafzimmer"
+    press = route.tap if touch else route.click
+    press()
+    page.wait_for_function("g.life.scene==='night' && g.room.night>.93")
+    assert route.inner_text() == "Zum Sessel"
+    controls(page)
+    press()
+    page.wait_for_function("g.life.scene==='idle' && g.room.night<.03")
+    assert route.inner_text() == "Schlafzimmer"
+
+
+def body_motion(page, touch):
+    # Die Spieluhr vor den jeweiligen Übergang setzen, danach läuft die Figur in Echtzeit.
+    route = page.locator("#context")
+    press = route.tap if touch else route.click
+    press()
+    page.wait_for_function("g.cat.s.knead0>.7")
+    page.wait_for_function("g.cat.s.knead1>.7")
+    page.evaluate("g.life.age=4.15")
+    page.wait_for_function("g.life.view.turn>.9 && g.life.view.yaw>1.1")
+    assert page.evaluate("""g.room.art.turn.naturalWidth===1024 && g.room.art.walk.naturalWidth===768 &&
+        ['head','paw0','paw1','tail'].every(name=>g.cat.zones.some(z=>z.kind===name))""")
+    page.evaluate("g.life.age=9.24")
+    page.wait_for_function("g.cat.prone>.98 && g.life.napping && g.cat.s.close>.93")
+    x,y=page.evaluate("""()=>{const z=g.cat.zones.find(z=>z.kind==='head');
+         return [innerWidth/2+z.x*innerHeight/1000,z.y*innerHeight/1000]}""")
+    if touch:
+        page.touchscreen.tap(x,y)
+    else:
+        page.mouse.click(x,y)
+    page.wait_for_function("g.life.view.bedPhase==='wake' && !g.life.napping")
+    press()
+    page.wait_for_function("g.room.night<.02")
+    action(page,"phone",touch)
+    page.evaluate("g.life.age=8.5")
+    page.wait_for_function("g.cat.s.lift>.98 && g.cat.s.hand>.35 && g.cat.s.hand<.65")
+    page.wait_for_function("g.cat.s.hand>.99 && g.cat.receiver.x>g.cat.s.x")
+    assert page.evaluate("""()=>{const paw=g.cat.zones.find(z=>z.kind==='paw1');
+        return Math.hypot(paw.x-g.cat.receiver.x,paw.y-g.cat.receiver.y)<35;}""")
+    page.evaluate("g.life.age=12.15")
+    page.wait_for_function("g.cat.s.glance>.8")
+    action(page,"phone",touch)
+    page.wait_for_function("g.life.scene==='idle' && g.cat.s.lift<.01 && g.cat.s.hand<.01")
+    page.evaluate("g.life.enter('wet');g.life.seed=.1;g.life.age=1.42")
+    page.wait_for_function("g.cat.s.push>.35")
+    page.wait_for_function("g.cat.s.jump>60")
+    page.wait_for_function("g.cat.s.land>.35")
+    page.wait_for_function("g.cat.s.chew>.6 && g.life.view.morsel")
+    page.evaluate("g.life.enter('idle');g.audio.stop(g.audio.speech)")
 
 
 def direct_objects(page, touch):
@@ -116,6 +173,15 @@ def direct_objects(page, touch):
         page.wait_for_function("g.life.view.scene==='idle' && g.life.age>.13")
         tap_prop(page, prop, touch)
         assert page.evaluate("g.life.scene") == scene, (page.viewport_size,prop,page.evaluate("g.life.scene"))
+        if prop in ("dry", "packet", "water"):
+            assert page.evaluate("""()=>{
+                const {dry,packet,food}=g.room.l;
+                g.ui.caption("Den Beutel bitte ganz ausdrücken.", 2, true);
+                const caption=document.querySelector('#caption').getBoundingClientRect();
+                g.ui.caption('');
+                const top=Math.min(dry.y-dry.h/2,packet.y-packet.h/2,food.y-food.w*1.72);
+                return caption.height>0 && caption.bottom<top*innerHeight/1000;
+            }"""), (page.viewport_size,prop)
     action(page,'random',touch)
     assert page.evaluate("g.life.phone && !!g.audio.speech?.line?.audio")
     page.wait_for_function("g.audio.frame().open>.01")
@@ -128,21 +194,31 @@ def direct_objects(page, touch):
 def layouts(browser):
     for w, h in SIZES:
         touch = w < 900
-        page = browser.new_page(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch,
+        page = browser.new_page(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch if args.browser == "chrome" else None,
                                 device_scale_factor=1.6 if touch else 1)
         observe(page)
         page.goto(url)
         wait(page)
         controls(page)
         shot(page, f"start-{w}x{h}")
+        bedroom(page, touch)
+        assert page.evaluate("""()=>{
+            const {half,dry,packet,food}=g.room.l;
+            return dry.x-dry.w/2>=-half && dry.x+dry.w/2<packet.x-packet.w/2 &&
+                packet.x+packet.w/2<food.x-food.w/2 &&
+                [dry,packet].every(p=>g.room.art[p.key].naturalHeight>0 &&
+                    [1,-1].every(d=>g.room.hit(p.x+d*p.w*.43,p.y-d*p.h*.43,g.life.view)
+                      ===(p===dry?'dry':'wet')));
+        }"""), (w,h)
         page.locator("#more").click()
         controls(page)
         page.locator("#more").click()
         action(page, "yes", touch)
         action(page, "no", touch)
-        assert page.evaluate("lines.join(',')==='ja_01,nein_01'")
+        assert page.evaluate("lines.slice(-2).join(',')==='ja_01,nein_01'")
         action(page, "phone", touch)
         page.wait_for_function("g.cat.s.lift>.94&&lines.some(s=>s.startsWith('anruf'))")
+        assert page.locator("#context").is_hidden()
         controls(page)
         assert page.evaluate("""()=>{const {packet}=g.room.l;
             return document.querySelector('#caption').getBoundingClientRect().bottom <
@@ -158,6 +234,8 @@ def layouts(browser):
         action(page, "phone", touch)
         page.wait_for_function("g.life.scene==='idle'&&g.room.lift<.001")
         direct_objects(page,touch)
+        if w in (390, 1366):
+            body_motion(page,touch)
         assert not errors, errors
         print("Layout, Gegenstände, Sprüche, Anruf und Rückkehr", w, h, flush=True)
         page.close()
@@ -205,6 +283,10 @@ def scenes(page):
             action(page, a)
             target = a
             assert page.evaluate("g.life.scene") == target, (a, page.evaluate("g.life.scene"))
+            if a in ("wet", "dry") and not rep:
+                page.wait_for_function("g.life.view.pour && g.life.view.fill>0 && g.life.view.fill<1")
+                shot(page, a + "-pour")
+                page.wait_for_function("g.life.view.packLift===0 && g.life.view.fill===1")
             if target == "ball":
                 page.wait_for_timeout(510)
                 continue
@@ -340,7 +422,9 @@ def offline(browser):
         page.goto((Path(tmp)/"index.html").as_uri())
         wait(page)
         assert page.locator("#offline").is_hidden()
+        bedroom(page, False)
         assert page.evaluate("g.life.memories.size===0 && typeof g.life.releaseToy==='function'")
+        assert page.evaluate("g.room.art.walk.complete && g.room.art.turn.complete && !!TedMotion.bed")
         action(page,"phone")
         page.wait_for_function("g.audio.speech?.el?.currentTime>0.03")
         action(page,"yes")
@@ -361,7 +445,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),Site) as server, sync_playwright() as p
     base=f"http://127.0.0.1:{server.server_port}/spasswebsite/"
     url=base+"talking-ted/index.html"
     Thread(target=server.serve_forever,daemon=True).start()
-    browser=pw.chromium.launch(channel="chrome",headless=True)
+    browser=(pw.chromium.launch(channel="chrome",headless=True) if args.browser=="chrome"
+             else pw.firefox.launch(headless=True))
     print(browser.version,flush=True)
     layouts(browser)
     page=browser.new_page(viewport={"width":1366,"height":768})

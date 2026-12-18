@@ -265,8 +265,8 @@
       head = group(root),
       hips = group(root);
     const bodyWidth = heavy ? 0.66 : bot ? 0.61 : kind === 'R' ? 0.46 : martin ? 0.55 : 0.51;
-    bar(chest, 0, 0.29, 0, bodyWidth, 0.61, 0.335, coat, 0.81);
-    oval(chest, 0, 0.5, 0, bodyWidth + 0.11, 0.25, 0.36, coat);
+    bar(chest, 0, 0.29, 0, bodyWidth, 0.61, 0.335, coat, 0.81).finish = 'cloth';
+    oval(chest, 0, 0.5, 0, bodyWidth + 0.11, 0.25, 0.36, coat).finish = 'cloth';
     box(chest, 0, 0.01, 0, 0.46, 0.085, 0.345, boots);
     box(chest, 0, 0.01, -0.176, 0.11, 0.06, 0.025, steel);
     oval(hips, 0, 0, 0, 0.415, 0.25, 0.32, denim);
@@ -287,6 +287,7 @@
       box(hips, -0.229, 0.019, 0.145, 0.107, 0.035, 0.023, bronze);
       for (const s of [-1, 1]) {
         const cape = group(cowl);
+        cape.finish = 'cloth';
         cape.position.set(s * 0.155, 0, 0);
         cape.rotation.z = s * 0.16;
         box(cape, 0, -0.084, 0.037, 0.31, 0.195, 0.077, 0x2c3e55).rotation.x = -0.18;
@@ -295,6 +296,7 @@
         const tail = group(chest),
           hem = group(tail);
         tail.position.set(0.126 * s, 0.042, 0.013);
+        tail.finish = 'cloth';
         hem.position.set(0.013 * s, -0.333, 0.013);
         tails.push({ tail, hem, s });
         bar(tail, 0, -0.153, 0.024, 0.329, 0.38, 0.383, coat, 0.784);
@@ -388,6 +390,7 @@
       legs.push({ s, thigh, calf, foot, knee: oval(root, 0, 0, 0, 0.192, 0.194, 0.201, denim) });
       const upper = bar(root, 0, 0, 0, 0.173, 1, 0.184, coat, 1.26),
         lower = bar(root, 0, 0, 0, 0.153, 1, 0.161, coat, 1.08);
+      upper.finish = lower.finish = 'cloth';
       const hand = group(root),
         weapon = group(hand);
       oval(hand, 0, 0, 0, 0.13, 0.15, 0.164, martin ? skin : boots);
@@ -472,6 +475,9 @@
         forward = ((p.vx || 0) * Math.sin(p.yaw) - (p.vz || 0) * Math.cos(p.yaw)) / speed,
         side = ((p.vx || 0) * Math.cos(p.yaw) + (p.vz || 0) * Math.sin(p.yaw)) / speed;
       const dive = Pain.diveBlend(p);
+      // MP_CLEARANCE. The physical lift comes from the trajectory. Draw the
+      // trailing boots in and up in launch space as the thigh clears the lip.
+      const clearance = state === 'fly' ? p.vault?.amount || 0 : 0;
       const flight = state === 'fly' || state === 'jump' ? Pain.airPhase(p) : 1,
         landing = state === 'fly' ? Pain.ease((flight - 0.65) / 0.35) : 1,
         hit = (p.hurt || 0) * (1 - fall),
@@ -630,6 +636,10 @@
             mix(0.427 + s * 0.118 + 0.115 * Math.sin(flight * pi), 0.214, landing),
             -sz * extension + sx * s * split,
           );
+          const draw = clearance * (0.31 + 0.043 * s);
+          target.x += sx * draw;
+          target.z += sz * draw;
+          target.y += clearance * (0.29 - 0.056 * s);
           end.lerp(target, dive);
         }
         if (fall)
@@ -654,12 +664,20 @@
           0.137 * heal;
         bend.y += 0.04 * walking + 0.117 * dive + 0.158 * tuck * (1 + 0.41 * lead) + 0.09 * fall;
         bend.x += s * (0.075 * brace + 0.056 * dive * landing);
+        if (clearance) {
+          bend.x += clearance * (0.16 * sx - s * sz * 0.091);
+          bend.z += clearance * (0.16 * sz + s * sx * 0.091);
+          bend.y += clearance * (0.085 + 0.033 * s);
+        }
         knee.position.copy(bend);
         limb(thigh, start, bend);
         limb(calf, bend, end);
         foot.position.copy(end);
         foot.rotation.x =
-          lift * 0.39 + dive * sz * (1 - 0.79 * landing) - tuck * (0.51 - 0.27 * lead) + 0.08 * fall;
+          lift * 0.39 +
+          dive * sz * (1 - 0.79 * landing - 0.5 * clearance) -
+          tuck * (0.51 - 0.27 * lead) +
+          0.08 * fall;
         foot.rotation.y = s * (0.093 * ready + 0.312 * fall) - 0.31 * side * walking;
         foot.rotation.z = dive * (0.26 * sx + 0.15 * s) + fall * 0.32 * s;
       }

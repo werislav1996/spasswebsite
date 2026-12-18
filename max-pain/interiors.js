@@ -71,15 +71,15 @@
       }
     }
     function towel(p, x, y, z, tint, width) {
-      box(p, x, y, z, width, 0.77, 0.045, tint);
+      box(p, x, y, z, width, 0.77, 0.045, tint).finish = 'cloth';
       for (const off of [-0.29, -0.22]) box(p, x, y + off, z + 0.025, width, 0.036, 0.009, porcelain);
-      box(p, x - width * 0.31, y + 0.012, z + 0.021, 0.057, 0.762, 0.041, tint);
+      box(p, x - width * 0.31, y + 0.012, z + 0.021, 0.057, 0.762, 0.041, tint).finish = 'cloth';
     }
     if (m.theme === 'home') {
       // A record corner in the opening sightline, above the playable radio.
       const radio = find('radio'),
         stereo = props[radio.id];
-      const shelf = at(root, 0.95, 1.61, -9.71);
+      const shelf = at(root, 0.95, Math.min(1.61, m.high - 1.693), -9.71);
       box(shelf, 0, 0, 0, 2.02, 0.089, 0.26, honey);
       for (const x of [-0.79, 0.78]) box(shelf, x, -0.099, -0.039, 0.059, 0.19, 0.15, brass);
       box(shelf, -0.26, 0.779, -0.031, 1.41, 1.46, 0.079, ink);
@@ -145,8 +145,8 @@
       const rack = at(root, 4.22, 1.898, -23.73);
       box(rack, 0, 0.023, 0, 4.555, 0.115, 0.284, honey);
       for (const side of [-1, 1]) box(rack, side * 2.083, -0.163, -0.012, 0.081, 0.333, 0.12, brass);
-      const clock = at(rack, -0.153, 0.97, -0.029);
-      clock.scale.setScalar(0.681);
+      const clock = at(rack, -0.153, 0.68, -0.029);
+      clock.scale.setScalar(0.509);
       clockFace(clock, porcelain, ink);
       for (let i = 0; i < 6; i++) {
         const h = 0.477 + (i % 3) * 0.068,
@@ -171,9 +171,175 @@
         box(phone, 0, y, 0.372, 0.948, 0.198, 0.032, 0x955135);
         box(phone, 0, y, 0.401, 0.311, 0.032, 0.047, brass);
       }
+      // MP_FLAT. The shopping list is pinned to the freezer, above the
+      // hinged compartment. The blue crosses echo the wax on the sill.
+      const note = at(props[find('fridge').id], 0.227, 1.754, 0.547);
+      note.rotation.z = 0.14;
+      print(note, 0, 0, 0, 0.397, 0.332, (c, w, h) => {
+        c.fillStyle = '#ffedbc';
+        c.fillRect(0, 0, w, h);
+        for (const [i, item] of ['Brot', 'Milch', 'Gurken'].entries()) {
+          const y = 175 + 147 * i;
+          c.strokeStyle = '#a58d70';
+          c.lineWidth = 7;
+          c.strokeRect(35, y - 73, 63, 63);
+          c.fillStyle = '#35292c';
+          c.font = 'italic bold 114px Georgia';
+          c.fillText(item, 147, y);
+          if (i === 2) continue;
+          c.beginPath();
+          c.moveTo(38, y - 47);
+          c.lineTo(63, y - 14);
+          c.lineTo(127, y - 104);
+          c.strokeStyle = '#275577';
+          c.lineWidth = 16;
+          c.stroke();
+        }
+      });
+      // A drying pair of gloves and loose keys beneath the coat hooks.
+      const hall = at(root, 2.164, 1.49, -12.89, Math.PI / 2);
+      box(hall, 0, 0, 0, 1.81, 0.196, 0.046, wood);
+      for (let i = -2; i <= 2; i++) {
+        const x = i * 0.372;
+        disk(hall, x, 0, 0.062, 0.069, brass);
+        if (i < 0) {
+          const glove = at(hall, x, 0, 0.068);
+          glove.rotation.z = i === -2 ? 0.22 : -0.15;
+          glove.finish = 'cloth';
+          box(glove, 0, -0.117, 0, 0.155, 0.304, 0.056, wine);
+          box(glove, 0, -0.046, 0, 0.172, 0.063, 0.069, honey);
+          oval(glove, 0.079, -0.159, 0, 0.09, 0.12, 0.06, wine).rotation.z = 0.44;
+        } else if (i !== 1) {
+          for (const side of [-1, 1]) {
+            const key = at(hall, x, -0.025, 0.067 + side * 0.011);
+            key.rotation.z = side * 0.32;
+            box(key, 0, -0.071, 0, 0.024, 0.159, 0.014, brass);
+            box(key, 0.021, -0.138, 0, 0.047, 0.036, 0.014, brass);
+          }
+        }
+      }
+      // Light from the answering machine is visible from the end of
+      // the private corridor and extinguishes after Diana's message.
+      const answer = box(phone, 0.167, 1.009, 0.311, 0.364, 0.06, 0.018, 0xff6739, true);
+      animated.push((s, g) => {
+        answer.visible = !g.has(1);
+        answer.scale.x = g.reduce ? 0.364 : 0.297 + 0.066 * Math.sin(4 * s);
+      });
+
+      // MP_LANDING. The letter boxes are recessed into the west face of
+      // the central return. The open flap is always inside the wall margin.
+      const mail = at(root, 0.867, 1.701, -30.11, -Math.PI / 2);
+      mail.finish = 'enamel';
+      box(mail, 0, 0, 0, 3.89, 1.694, 0.102, ink);
+      for (let row = 0; row < 3; row++)
+        for (let col = 0; col < 5; col++) {
+          const x = (col - 2) * 0.758,
+            y = (1 - row) * 0.54;
+          box(mail, x, y, 0.069, 0.73, 0.511, 0.083, row === 1 && col === 2 ? wine : teal);
+          box(mail, x, y + 0.112, 0.114, 0.579, 0.062, 0.018, ink);
+          box(mail, x, y + 0.149, 0.137, 0.613, 0.069, 0.056, brass).rotation.x = -0.44;
+          box(mail, x - 0.092, y - 0.103, 0.12, 0.352, 0.085, 0.021, porcelain);
+          disk(mail, x + 0.23, y - 0.104, 0.13, 0.079, steel);
+        }
+      const post = at(mail, 0, 0.088, 0.127);
+      post.rotation.x = -0.67;
+      post.rotation.z = 0.086;
+      box(post, 0, -0.071, 0, 0.426, 0.153, 0.012, porcelain).finish = 'carton';
+      box(post, 0.138, -0.047, 0.011, 0.062, 0.065, 0.013, wine);
+      for (const y of [-0.083, -0.108]) box(post, -0.058, y, 0.008, 0.193, 0.009, 0.005, teal);
+      box(mail, 0, 0.915, 0.074, 3.89, 0.098, 0.233, steel);
+      box(mail, 0, 0.851, 0.128, 3.64, 0.037, 0.044, 0xffce88, true);
+      // Thin spokes on a common print, handlebar, frame, chain and
+      // pedal crank in the existing 3D kit. No invisible floor obstacle.
+      const bikes = at(root, 3.39, 0, -32.791);
+      const wheels = canvasMap(768, 320, (c) => {
+        for (const x of [165, 603]) {
+          for (const [radius, width, colour] of [
+            [139, 25, '#111824'],
+            [124, 6, '#bbbfab'],
+          ]) {
+            c.beginPath();
+            c.arc(x, 160, radius, 0, Math.PI * 2);
+            c.strokeStyle = colour;
+            c.lineWidth = width;
+            c.stroke();
+          }
+          c.beginPath();
+          for (let k = 0; k < 18; k++) {
+            const a = (k * Math.PI) / 9;
+            c.moveTo(x, 160);
+            c.lineTo(x + 125 * Math.cos(a), 160 + 125 * Math.sin(a));
+          }
+          c.lineWidth = 2.8;
+          c.strokeStyle = '#8a98a6';
+          c.stroke();
+        }
+      });
+      box(bikes, 0, 1.032, 0.039, 4.27, 0.093, 0.079, steel);
+      for (const side of [-1, 1]) {
+        const bike = at(bikes, side * 1.022, 0.4, 0.161);
+        const frame = side === 1 ? 0xcb4a32 : 0x60a89b;
+        const wheelset = plane(bike, wheels, 0, 0, -0.013, 1.824, 0.76);
+        wheelset.material.side = THREE.FrontSide;
+        wheelset.material.alphaTest = 0.35;
+        wheelset.material.depthWrite = true;
+        wheelset.material.transparent = false;
+        function tube(ax, ay, bx, by, diameter, colour) {
+          const dx = bx - ax,
+            dy = by - ay;
+          box(
+            bike,
+            (ax + bx) / 2,
+            (ay + by) / 2,
+            0,
+            Math.hypot(dx, dy) + 0.019,
+            diameter,
+            diameter,
+            colour,
+          ).rotation.z = Math.atan2(dy, dx);
+        }
+        tube(-0.52, 0, -0.108, 0.426, 0.032, frame);
+        tube(-0.52, 0, -0.036, -0.049, 0.03, frame);
+        tube(-0.036, -0.049, -0.135, 0.573, 0.052, frame);
+        tube(-0.036, -0.049, 0.415, 0.385, 0.053, frame);
+        tube(-0.109, side > 0 ? 0.42 : 0.18, 0.39, 0.48, 0.048, frame);
+        tube(0.52, 0, 0.355, 0.643, 0.042, steel);
+        tube(0.355, 0.643, 0.482, 0.711, 0.044, steel);
+        box(bike, 0.482, 0.711, 0, 0.054, 0.055, 0.288, ink);
+        box(bike, -0.128, 0.583, 0, 0.246, 0.064, 0.12, ink);
+        disk(bike, -0.036, -0.049, 0.041, 0.191, steel);
+        disk(bike, -0.036, -0.049, 0.059, 0.119, ink);
+        box(bike, -0.058, -0.11, 0.082, 0.035, 0.18, 0.03, brass).rotation.z = -0.485;
+        box(bike, -0.101, -0.183, 0.092, 0.125, 0.04, 0.09, ink);
+        box(bike, -0.104, 0.625, -0.079, 0.04, 0.244, 0.141, steel);
+      }
+      // A lit enamel direction sign over the bicycles points left to B.
+      box(bikes, 0, 2.086, 0.045, 3.104, 0.74, 0.075, ink);
+      print(bikes, 0, 2.086, 0.088, 3.027, 0.662, (c, w, h) => {
+        c.fillStyle = '#12524c';
+        c.fillRect(0, 0, w, h);
+        c.strokeStyle = c.fillStyle = '#f3dcad';
+        c.lineWidth = 5;
+        c.strokeRect(6, 6, w - 12, h - 12);
+        c.beginPath();
+        c.moveTo(32, 70);
+        c.lineTo(92, 24);
+        c.lineTo(92, 54);
+        c.lineTo(163, 54);
+        c.lineTo(163, 86);
+        c.lineTo(92, 86);
+        c.lineTo(92, 117);
+        c.closePath();
+        c.fill();
+        c.font = '900 83px Arial';
+        c.fillText('KELLER B', 192, 100, 420);
+      });
+      box(bikes, 0, 2.502, 0.07, 3.132, 0.114, 0.242, steel);
+      box(bikes, 0, 2.445, 0.152, 2.851, 0.036, 0.073, 0x97deeb, true);
       dressBed(find('bed'), 0x6b3136, 0xd7a465);
       // Shutters and a sliver of dawn on the bedroom wall.
-      const shutters = at(root, -5.92, 2.21, -22.346);
+      const shutters = at(root, -5.92, 2.017, -22.346);
+      shutters.scale.y = 0.931;
       box(shutters, 0, 0, 0, 3.16, 2.18, 0.131, wood);
       box(shutters, 0, 0, 0.079, 2.98, 1.98, 0.014, 0x7798b6, true);
       for (let i = 0; i < 10; i++)

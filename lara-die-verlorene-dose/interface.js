@@ -36,7 +36,10 @@ export function bag(g) {
       kind,
       name: gear[kind][0] + (qty > 1 ? ' × ' + qty : ''),
       description: gear[kind][1],
-      origin: gear[kind][2],
+      origin:
+        kind === 'key' && g.level.custom
+          ? ['Hohler Stamm', 'Hafenkran', 'Bremsrad', 'Messkasten', 'Wiegebuch', 'Waage der Seelen'][s.id - 9]
+          : gear[kind][2],
     });
   switch (g.cat) {
     case 0:
@@ -79,10 +82,26 @@ function map(g) {
   const c = $('plan').getContext('2d'),
     l = g.level,
     s = g.s;
-  const scale = l.id >= 9 ? 5.22 : l.id ? 6 : 9;
+  const bodies = l.walls.filter((b) => !b.noMap && !b.disabled && b.type !== 'roof');
+  const bounds = (axis, size) => [
+    Math.min(...bodies.map((b) => b[axis] - b[size] / 2)),
+    Math.max(...bodies.map((b) => b[axis] + b[size] / 2)),
+  ];
+  const [west, east] = bounds('x', 'w'),
+    [south, north] = bounds('z', 'd');
+  const scale = l.custom
+    ? Math.min(404 / (east - west), 550 / (north - south))
+    : l.id >= 9
+      ? 5.22
+      : l.id
+        ? 6
+        : 9;
   c.resetTransform();
   c.clearRect(0, 0, 436, 658);
-  const point = (x, z) => [218 + x * scale, 633 - z * scale];
+  const point = (x, z) =>
+    l.custom
+      ? [218 + (x - (west + east) / 2) * scale, 330 - (z - (north + south) / 2) * scale]
+      : [218 + x * scale, 633 - z * scale];
   c.fillStyle = '#663d26';
   c.textAlign = 'center';
   c.font = '24px Georgia';
@@ -92,13 +111,36 @@ function map(g) {
     c.fillStyle = col;
     c.fillRect(x - (b.w * scale) / 2, y - (b.d * scale) / 2, b.w * scale, b.d * scale);
   }
-  for (const b of l.walls) if (b.top <= 0) rect(b, '#937b4c40');
-  for (const b of l.pools) rect(b, l.id === 4 && b.y < -2 ? '#937b4c33' : '#38727688');
-  for (const b of l.walls)
-    if (b.top > 0 && b.base < 3 && !(b.type === 'gate' && b.lift > 0.5))
-      rect(b, b.type === 'gate' ? '#952c1f' : b.type === 'wall' ? '#624428' : '#78491759');
+  if (l.custom) {
+    const y = s.p.y,
+      isWall = (b) => ['wall', 'gate', 'lintel', 'statue', 'block'].includes(b.type);
+    const floors = bodies.filter((b) => !isWall(b)).sort((a, b) => Math.abs(b.top - y) - Math.abs(a.top - y));
+    for (const b of floors) if (Math.abs(b.top - y) < 2.3 || b.slope) rect(b, '#8366387a');
+    for (const b of l.pools) if (b.y > y - 1.3) rect(b, '#2c778fa1');
+    for (const b of bodies)
+      if (isWall(b) && b.base < y + 1.6 && b.top > y + 0.28)
+        rect(b, b.type === 'gate' ? '#b43725' : '#573b24');
+    c.font = 'bold 15px Georgia';
+    c.fillStyle = '#553116';
+    c.fillText('Höhe ' + y.toFixed(1).replace('.', ',') + ' m  ·  aktuelle Ebene', 218, 620);
+    for (const a of l.areas)
+      if (s.areas.includes(a.name) && y >= (a.minY ?? -Infinity) && y <= (a.maxY ?? Infinity)) {
+        c.fillText(a.name, ...point(a.x, a.z), Math.max(55, Math.min(a.w * scale, 115)));
+      }
+  } else {
+    for (const b of l.walls) if (b.top <= 0) rect(b, '#937b4c40');
+    for (const b of l.pools) rect(b, l.id === 4 && b.y < -2 ? '#937b4c33' : '#38727688');
+    for (const b of l.walls)
+      if (b.top > 0 && b.base < 3 && !(b.type === 'gate' && b.lift > 0.5))
+        rect(b, b.type === 'gate' ? '#952c1f' : b.type === 'wall' ? '#624428' : '#78491759');
+  }
   for (const o of l.items)
-    if (s.marker && !['relic', 'panel', 'key', 'cache'].includes(o.kind) && available(g, o)) {
+    if (
+      (!l.custom || Math.abs(o.y - s.p.y) < 2.3) &&
+      s.marker &&
+      !['relic', 'panel', 'key', 'cache'].includes(o.kind) &&
+      available(g, o)
+    ) {
       const [x, y] = point(o.x, o.z);
       c.fillStyle = '#895224';
       c.font = '19px Georgia';
@@ -111,13 +153,16 @@ function map(g) {
   if (!l.id) {
     c.font = '14px DM';
     for (const a of l.areas) c.fillText(a.name, ...point(a.x, a.z));
-  } else {
+  } else if (!l.custom) {
     c.font = 'bold 19px Georgia';
     for (let i = 0; i < 3; i++) c.fillText('0' + (i + 1), ...point(l.id === 4 ? -29 : -19, l.areas[i].z));
     if (l.id === 4) {
       c.font = 'bold 14px Georgia';
-      for (const [k, x, z, name] of [[0, -28, 28, 'West'], [2, 28, 47, 'Ost']]) {
-        const open = l.gates.find(b => b.channel && b.k === k).lift > 0.5;
+      for (const [k, x, z, name] of [
+        [0, -28, 28, 'West'],
+        [2, 28, 47, 'Ost'],
+      ]) {
+        const open = l.gates.find((b) => b.channel && b.k === k).lift > 0.5;
         c.fillStyle = open ? '#18705c' : '#952c1f';
         c.fillText(name + (open ? ' offen' : ' zu'), ...point(x, z));
       }

@@ -668,6 +668,7 @@
        <p>E untersuchen · F Espresso · X Optik · B Waffen · Tab Fallakte · Esc Pause</p></div>
        <div><h3>Zeit und Deckung</h3><p>${bindings().time} · rechte Maustaste zusätzlich halten. Treffer laden die Uhr auf.</p>
        <p>${bindings().dive} + Richtung zum Hechten · ${bindings().jump} springen · Y/Z oder C und ${bindings().dive} rollen.</p>
+       <p>Gelbe Kanten und gesicherte Flachpaletten im Hecht überqueren. Vom gelben Bodenstrich abspringen und Platz zum Rutschen lassen.</p>
        <p>Im Flug quer nachlenken. Beim Hecht nach rechts führt W tiefer in den Raum. Frei zielen, am Handy auf Feuer ziehen.</p>
        <p>Feuer hält dich am Boden. Zum Aufstehen erneut bewegen oder hechten. Die Uhr zeigt Schutz und Erholung der Rolle.</p></div></div>`;
   }
@@ -1065,7 +1066,13 @@
     }
     if (g.index === 1 && !g.progress.hurdleHint && p.x < -7 && p.z < -14 && p.z > -18) {
       g.progress.hurdleHint = true;
-      event('hint', (mobile ? 'Sprung' : bindings().jump) + ' über Gelb · links vorbeilaufen');
+      event(
+        'hint',
+        (mobile ? 'Hecht' : bindings().dive) +
+          ' am gelben Strich · ' +
+          (mobile ? 'Sprung' : bindings().jump) +
+          ' springen · links vorbei',
+      );
     }
     const prone = p.pose === 'prone';
     $('hint').classList.toggle('ground', prone);

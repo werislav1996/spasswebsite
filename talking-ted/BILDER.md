@@ -80,6 +80,37 @@ Use case: stylized-concept. A PRODUCTION SPRITE SHEET of separate CAT ANIMATION 
 Use case: stylized-concept. A single beautiful plump overstuffed rectangular ochre cushion on transparent alpha, wide landscape composition, isolated game prop front view, for a cosy Alpine living room. Front side facing the viewer and both upper corners visible, middle a little squashed. A subtly embroidered pattern of tiny warm ivory golden alpine flowers woven into the ochre mustard gold velvet, neatly stitched thinner lighter golden piping round edge, small folds at corners. Sunlight grazing right side, detailed beautifully textural tactile cinematic 3D animated movie render, soft illumination. No other objects, no characters, no text, no surrounding scene. No ground or cast shadow. Entire cushion visible including all four corners.
 ```
 
+### turn.webp und walk.webp
+
+Für die beiden Runden auf der Bettdecke erzeugte das integrierte Bildwerkzeug Imagegen zwei transparente Bildtafeln. Die Referenz für beide war [Teds vorhandener Kopf](art/head.webp). [turn.webp](art/turn.webp) enthält acht Kopfansichten vom leicht gedrehten Gesicht bis zum Hinterkopf in vier Spalten und zwei Reihen. [walk.webp](art/walk.webp) enthält Rumpf und Hinteransicht sowie einen Hinterlauf und ein Vorderbein. Die lokalen WebP-Fassungen messen 1024 × 512 und 768 × 768 Pixel. [TedCat.circle](cat.js) projiziert die vier Auftrittspunkte und die Gelenke, sortiert die Teile nach Tiefe und setzt die passende Kopfansicht ein. Zwischen den einzelnen Blickwinkeln kann der Wechsel sichtbar bleiben.
+
+```text
+Use case: stylized-concept. Asset type: a single transparent character turnaround sprite atlas for an existing game, EXACTLY FOUR COLUMNS BY TWO ROWS, 8 identical-size square cells, landscape wide 2:1. Use the supplied portrait as the strict identity and rendering reference. Show ONLY the round detached furry head of the very same heavy British Shorthair grey cat with smoky graphite grey plush fur, small rounded upright triangular ears, huge cheeks, short black-grey muzzle, stern drowsy amber eyes. Render like the same detailed softly lit 3D illustration, quiet neutral exposure, medium grey fur, no blue tint. Keep the head level, looking slightly down, same size throughout and centered in each cell with a clear gutter, transparent background, no ground shadow, no frames, no labels, no neck, chest, collar or body. Include whole ears and chin.
+One smooth YAW rotation of the rigid head on a turntable turning toward image RIGHT, from almost front to full rear. Use this specific arrangement left to right:
+TOP ROW: 1. Slightly turned right (22 degrees from front). 2. Right three-quarter front (45 degrees). 3. Almost right profile (68 degrees, one eye visible). 4. Exact RIGHT side profile (90 degrees, nose points right).
+BOTTOM ROW: 5. Just past profile toward the back (112 degrees, edge of cheek on right, very little muzzle). 6. Rear three-quarter view (135 degrees, absolutely no eyes). 7. Almost entirely back of the head (158 degrees, just rear fur and both ears). 8. Straight back of head (180 degrees, symmetrical ear backs and pure grey fur).
+These are eight views of one identical compact round head, aligned on an evenly spaced regular grid. Absolutely no body parts below the jaw. All 8 sprites fully isolated from one another on genuine transparency.
+```
+
+```text
+Use case: stylized-concept. Transparent game sprite sheet of interchangeable parts for a 2.5D character rig. The reference is the head of the same smoky charcoal grey British Shorthair cat. Precisely match that reference's realistic short plush grey fur, color, soft golden rim light, high-end cinematic 3D quality. No head on this sheet. Exactly 4 isolated parts in a SQUARE 2 by 2 grid, each in its own square with large clear transparent gutters. No grid lines. Orthographic, seen slightly from above. All parts smoothly rounded at their endpoints, continuous grey fur everywhere like a plush toy, no exposed joints, skin or seams.
+TOP LEFT quadrant: ONLY a plump grey cat's horizontal torso seen from the side facing right, like a furry oval loaf, uninterrupted arched back and belly, a hint of shoulder at right and a rounded hip at left. No head, neck stump, tail, legs or feet. Width about 1.65 times height.
+TOP RIGHT quadrant: ONLY the same torso seen from directly BEHIND with camera just slightly above, round furry haunches curving into shoulders in the distance at the top. Round convex uninterrupted grey fur surface, NO legs, paws, tail, neck, face, or genital detail.
+BOTTOM LEFT quadrant: A single entire cat hind leg in walking stance seen in PROFILE facing RIGHT. Plump rounded muscular thigh at the top, bent hock, soft paw at bottom with toes pointing right. Whole leg covered in the same smooth grey fur.
+BOTTOM RIGHT quadrant: A single entire cat foreleg in walking stance seen in PROFILE facing RIGHT. Rounded shoulder, gently tapering down to neat grey paw, toes pointing right.
+All four separate subjects centered and complete, nothing cropped. No text, numbers, symbols, floor, casts or shadows. Genuine transparent background.
+```
+
+### kibble.webp und pouch.webp
+
+Das integrierte Bildwerkzeug Imagegen erzeugte ein gemeinsames transparentes Bild mit zwei getrennten Motiven. Die Vorlage [props.webp](art/props.webp) gab Farben, Licht und Fischmotiv vor. Die beiden Ausschnitte sind als [Trockenfutterbox](art/kibble.webp) mit 283 × 384 Pixeln und [Nassfutterbeutel](art/pouch.webp) mit 306 × 384 Pixeln gespeichert. Die Alpha-Kanäle blieben beim WebP-Export erhalten. Das Spiel zeichnet die Bodenschatten und die fallenden Futterstücke im Canvas. Die ältere Fischpackung auf dem Requisitenbild wird nicht mehr angezeigt.
+
+```text
+Use case: stylized-concept. Asset type: one two-cell transparent game sprite sheet, landscape 3:2, for Talking Ted. The supplied image is a reference ONLY for the warm realistic storybook game art, vintage palette and the fish motif. Create exactly TWO freestanding objects, each isolated, at matching scale, seen from very slightly above in gentle afternoon light from upper right. Put each object fully within its half of the sheet, with an empty transparent gutter between them and generous transparent edge padding. Same baseline. Crisp cutout edges, no ground, no cast shadows, no loose pieces outside the containers, no lettering, no logo or watermark, no other props.
+LEFT HALF: An upright, rigid rectangular paperboard box of dry cat kibble. Deep petrol blue folded carton with bright golden yellow top flap and golden trim. Show front, narrow left side panel and top plane clearly, square straight edges like a cereal box. Large ivory cat paw print high on front and a generously sized printed picture of a mound of small dry crunchy brown kibble pellets below, very legible when tiny.
+RIGHT HALF: A clearly flexible, slightly shorter stand-up single-serve wet cat food pouch, rich vermilion orange foil with a wide crimped gold sealed top seam, tear notch, gently pinched waist, soft crinkled edges with lustrous foil highlights and a plump gusseted bottom. Large simple blue and silver fish graphic above glossy wet chunks in gravy printed on the pouch. Distinct silhouette from the rigid blue box. Not a tin. Make both charming objects detailed and dimensional, with bold simple features readable at 50 pixels. True transparent background.
+```
+
 ### props.webp
 
 ```text

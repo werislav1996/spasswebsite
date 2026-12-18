@@ -12,16 +12,19 @@ export function fighter() {
     combo: 0,
     last: -5,
     taps: 0,
+    counter: -1,
   }
 }
-export function contact(a, b, zone, kind) {
+export function contact(a, b, zone, kind, time = Infinity) {
   if (b.dodge > 0.06) return 'Daneben'
   if (b.guard && b.energy > 6) {
     b.energy -= 6
     b.blocks++
+    if (Number.isFinite(time)) b.counter = time + 0.45
     return 'Block'
   }
-  const counter = b.attack && b.attack.age > 0.18
+  const counter = a.counter > time || (b.attack && b.attack.age > 0.18)
+  a.counter = b.counter = -1
   const power = kind === 'jab' ? 8 : kind === 'hook' ? 13 : 15
   b.health -= power + Math.min(3, a.combo) + (counter ? 4 : 0)
   if (zone === 'body') b.energy = Math.max(0, b.energy - 9)
@@ -50,6 +53,7 @@ export function countOut(b, elapsed) {
 export function bell(round, limit, boxers) {
   if (round >= limit) return 'Punktsieg'
   for (const f of boxers) {
+    f.counter = -1
     f.energy = 100
     f.health = Math.min(100, f.health + 24)
     f.attack = null

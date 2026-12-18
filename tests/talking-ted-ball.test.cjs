@@ -1,6 +1,7 @@
 // node --test tests/talking-ted-ball.test.cjs
 const test = require('node:test');
 const assert = require('node:assert/strict');
+require('../talking-ted/motion.js');
 require('../talking-ted/ball.js');
 
 function setup(half = 850, seed = 96) {

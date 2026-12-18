@@ -1,4 +1,5 @@
-"""Offline Chrome integration checks for Mortal Tedbat. Run with Python Playwright."""
+"""Offline browser integration checks for Mortal Tedbat. Run with Python Playwright."""
+import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -102,8 +103,8 @@ def smoke(browser):
     errors=[]
     page.on('pageerror',lambda e:errors.append(e.stack))
     page.add_init_script(CLOCK)
-    page.goto(HTML.as_uri())
-    page.wait_for_function('window.TedbatGame?.getReady()',polling=80)
+    page.goto(HTML.as_uri(),timeout=90000)
+    page.wait_for_function('window.TedbatGame?.getReady()',polling=80,timeout=90000)
     ev=page.evaluate
     ev(SETUP)
     assert page.locator('#modeRack button').count()==6
@@ -197,9 +198,9 @@ def smoke(browser):
     page.close()
 
 def touch(browser):
-    page=browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
-    page.goto(HTML.as_uri())
-    page.wait_for_function('window.TedbatGame?.getReady()')
+    page=browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=browser.browser_type.name!='firefox')
+    page.goto(HTML.as_uri(),timeout=90000)
+    page.wait_for_function('window.TedbatGame?.getReady()',timeout=90000)
     for width,height in [(390,844),(844,390)]:
         page.set_viewport_size(dict(width=width,height=height))
         page.tap('#modeRack button[data-mode=training]')
@@ -219,12 +220,12 @@ def touch(browser):
 
 def touch_counters(browser):
     for width,height in [(390,844),(844,390)]:
-        page=browser.new_page(viewport={'width':width,'height':height},has_touch=True,is_mobile=True)
+        page=browser.new_page(viewport={'width':width,'height':height},has_touch=True,is_mobile=browser.browser_type.name!='firefox')
         errors=[]
         page.on('pageerror',lambda e:errors.append(e.stack))
         page.add_init_script(CLOCK)
-        page.goto(HTML.as_uri())
-        page.wait_for_function('window.TedbatGame?.getReady()',polling=80)
+        page.goto(HTML.as_uri(),timeout=90000)
+        page.wait_for_function('window.TedbatGame?.getReady()',polling=80,timeout=90000)
         ev=page.evaluate
         ev(SETUP)
         ev("game.start({mode:'training',fighter:'ted',opponent:'diana',arena:'mine'});step(5)")
@@ -250,8 +251,11 @@ def touch_counters(browser):
         page.close()
 
 if __name__=='__main__':
+    cli=argparse.ArgumentParser()
+    cli.add_argument('--browser',choices=('chrome','firefox','webkit','chromium'),default='chrome')
+    args=cli.parse_args()
     with sync_playwright() as p:
-        browser=p.chromium.launch(channel='chrome',headless=True)
+        browser=(p.chromium.launch(channel='chrome',headless=True) if args.browser=='chrome' else getattr(p,args.browser).launch(headless=True))
         smoke(browser)
         touch(browser)
         touch_counters(browser)

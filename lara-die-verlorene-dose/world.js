@@ -26,6 +26,10 @@ import { floor, available, blocked, clamp, distance } from './simulation.js';
 import { horizon, landmarks } from './landmarks.js';
 import { chapters, glyphs } from './expedition.js';
 import { temple, hangingBell } from './temple.js';
+import { monasteryArt } from './monastery-art.js';
+import { cavernsArt } from './caverns-art.js';
+import { estateArt } from './estate-art.js';
+import { journeyArt } from './journey-art.js';
 function mechanism(o, r, l) {
   const k = o.kind;
   const base = group(r, o.x, o.y, -o.z),
@@ -36,6 +40,7 @@ function mechanism(o, r, l) {
     m.add(shape);
     return shape;
   };
+  let actor;
   let beam = null,
     dial = null;
   if (k === 'relic' || ['half', 'half2', 'cog', 'key', 'cache'].includes(k)) {
@@ -51,11 +56,11 @@ function mechanism(o, r, l) {
     box(m, 0x7d6655, 0, -0.25, 0, 1.48, 1.49, 1.48, 'wall');
     paw(m, 0, -0.25, 0.75, 0.88);
     for (const j of [-1, 1]) box(m, gold, 0, -0.25 + j * 0.6, 0, 1.52, 0.053, 1.52);
-    const pad = group(r, o.x + 3, 0.022, -o.z);
+    const pad = group(r, o.x + 3, o.y + 0.022, -o.z);
     box(pad, gold, 0, 0, 0, 1.85, 0.065, 1.85);
     paw(pad, 0, 0.041, 0, 1.2, ink).rotation.x = -pi / 2;
   } else if (k === 'diana' || k === 'martin') {
-    const h = human(m, k);
+    const h = (actor = human(m, k));
     h.root.position.y = -1;
     h.root.rotation.y = 1.23;
   } else {
@@ -108,7 +113,7 @@ function mechanism(o, r, l) {
     }
     if (!['diana', 'martin', 'note', 'secret'].includes(k)) ring(base, gold, 0, 0.05, 0, 1.53, true);
   }
-  return { o, m, base, dial, beam };
+  return { o, m, base, dial, beam, actor };
 }
 export class World {
   constructor(g) {
@@ -137,14 +142,21 @@ export class World {
     const sections = (this.sections = Array.from({ length: 6 }, () => group(scene)));
     const section = (z) => sections[clamp(Math.floor(z / 20), 0, 5)];
     this.perimeter = group(scene);
-    this.scenic = temple(l, section, scene, c);
+    if (l.custom) {
+      const build = id === 11 ? monasteryArt : id === 12 ? cavernsArt : journeyArt;
+      this.scenic = build(group(scene), l);
+    } else {
+      this.legacyScenic = temple(l, section, scene, c);
+      if ((id === 0 || id === 4) && g.s.layoutVersion >= 2) this.scenic = estateArt(group(scene), l);
+    }
     this.gates = [];
     this.tiles = [];
     this.lifts = [];
+    this.moving = [];
     this.fires = [];
     this.pads = [];
     for (const b of l.walls) {
-      if (['statue', 'block'].includes(b.type)) continue;
+      if (b.hidden || ['statue', 'block'].includes(b.type)) continue;
       if (b.type === 'drawbridge') {
         const bridge = (this.bridge = group(scene, b.x, 0, -b.z - b.d / 2));
         for (let j = 0; j < 14; j++)
@@ -177,10 +189,16 @@ export class World {
             box(m, light, 0, 2, 0.37, 0.08, 1.82, 0.07, 'glow').rotation.z = (j * pi) / 4;
         }
         batch(m);
+        if (l.custom) m.scale.set((b.side ? b.d : b.w) / 4, 1, (b.side ? b.w : b.d) / 0.56);
         this.gates.push({ m, b });
         continue;
       }
-      const r = ['break', 'lift'].includes(b.type) ? group(scene) : b.d > 30 ? this.perimeter : section(b.z);
+      const r =
+        ['break', 'lift'].includes(b.type) || b.pontoon || b.shortcut !== undefined
+          ? group(scene)
+          : b.d > 30
+            ? this.perimeter
+            : section(b.z);
       const wall = b.type === 'wall' || b.type === 'lintel',
         wood = ['wood', 'bridge', 'beam'].includes(b.type);
       if ([0, 2, 3, 5, 6].includes(id) && b.type === 'wall' && b.top === 7 && Math.abs(b.x) > 14.8 && b.d > 5)
@@ -200,7 +218,7 @@ export class World {
         for (let j = 0; j < nz; j++) {
           box(
             r,
-            color,
+            b.color ?? color,
             b.x + ((i + 0.5 - nx / 2) * b.w) / nx,
             (top + b.base) / 2,
             -b.z + ((j + 0.5 - nz / 2) * b.d) / nz,
@@ -210,6 +228,7 @@ export class World {
             wall ? 'wall' : 'tile'
           );
         }
+      if (b.shortcut !== undefined || b.pontoon) this.moving.push({ r, b, home: top });
       if (b.type === 'break') {
         this.tiles.push({ r, b });
         for (let j = 0; j < 6; j++) {
@@ -234,24 +253,29 @@ export class World {
         }
         box(r, ink, b.x, -0.215, -b.z, 3.14, 0.333, 8);
       }
-      if ((b.top > 1.7 && b.type === 'floor') || wood || b.type === 'break')
+      if (
+        !l.custom &&
+        !(id === 0 && g.s.layoutVersion >= 2) &&
+        ((b.top > 1.7 && b.type === 'floor') || wood || b.type === 'break')
+      )
         box(r, gold, b.x, b.top - 0.09, -b.z + b.d / 2, 0.998 * b.w, 0.095, 0.054, 'metal');
-      if (wall && b.w > 3 && b.base === 0) {
+      if (!l.custom && !(id === 0 && g.s.layoutVersion >= 2) && wall && b.w > 3 && b.base === 0) {
         for (const j of [1, b.top - 0.35]) box(r, bronze, b.x, j, -b.z, b.w, 0.17, b.d + 0.062);
         for (let i = 1; i < b.w / 2; i++) paw(r, b.x - b.w / 2 + i * 2, 2.4, -b.z + b.d / 2 + 0.017, 0.56);
       }
     }
     for (const o of l.props) {
+      if (o.hidden) continue;
       if (o.kind === 'torch') {
         this.fires.push(fire(scene, o.x, o.y, -o.z));
         continue;
       }
       if (o.kind === 'paw') {
         const q = l.locks.find((q) => q.hatch && q.hatch.x === o.x && Math.abs(q.hatch.z + 3.1 - o.z) < 0.01);
-        const pad = group(scene, o.x, 0, -o.z);
+        const pad = group(scene, o.x, o.y, -o.z);
         decorate(pad, 'paw');
         const aura = glow(pad, 0, 0.13, 0, 1.9, jade, 0);
-        this.pads.push({ pad, aura, k: q.k });
+        if (q) this.pads.push({ pad, aura, k: q.k, y: o.y });
         continue;
       }
       const r = group(section(o.z), o.x, o.y, -o.z);
@@ -299,11 +323,13 @@ export class World {
         section(52).add(m);
       }
     }
-    landmarks(l, section, scene, c);
+    if (!l.custom) landmarks(l, section, scene, c);
     batch(this.perimeter);
     for (const s of sections) batch(s);
-    this.objects = l.items.map((o) => mechanism(o, scene, l));
-    this.water = l.pools.map((b) => ({ b, m: liquid(scene, b.w, b.d, b.x, b.y, -b.z) }));
+    this.objects = l.items.filter((o) => !o.hidden).map((o) => mechanism(o, scene, l));
+    this.water = l.pools
+      .filter((b) => !b.hidden)
+      .map((b) => ({ b, m: liquid(scene, b.w, b.d, b.x, b.y, -b.z) }));
     this.foes = l.enemies.map((b) => {
       const r = group(scene);
       if (b.type === 'rival') human(r, 'rival');
@@ -317,7 +343,7 @@ export class World {
     });
     this.hazards = l.traps.map((b) => {
       const r = group(scene),
-        mark = ring(scene, 0xff7e2f, b.x, 0.06, -b.z, 2.41, true);
+        mark = ring(scene, 0xff7e2f, b.x, (b.y || 0) + 0.06, -b.z, 2.41, true);
       if (b.type === 'poison') {
         for (let j = 0; j < 10; j++) {
           glow(
@@ -332,7 +358,9 @@ export class World {
           part(r, 'cone', 0x5c8b34, Math.cos(j * 1.8) * 1.5, 0.13, Math.sin(j * 1.8) * 1.5, 0.33, 0.26, 0.4);
         }
         mark.scale.multiplyScalar(1.82);
-      } else if (b.type === 'ice') part(r, 'cone', 0xa8eaff, 0, 0.9, 0, 0.95, 2.9, 0.97).rotation.x = pi;
+      } else if (l.custom && [10, 12, 14].includes(id) && b.type === 'fall')
+        part(r, 'rock', 0x596977, 0, 1, -0.12, 2.45, 2.3, 2.17);
+      else if (b.type === 'ice') part(r, 'cone', 0xa8eaff, 0, 0.9, 0, 0.95, 2.9, 0.97).rotation.x = pi;
       else if (b.type === 'rock' || b.type === 'avalanche') part(r, 'rock', 0x6b5844, 0, 0, 0, 2.4);
       else if (b.type === 'fire') {
         for (let j = -2; j <= 2; j++)
@@ -385,14 +413,19 @@ export class World {
       { s, level: l } = g,
       p = s.p,
       view = this.scene;
-    this.scenic(g, t);
-    for (const { pad, aura, k } of this.pads) {
+    this.legacyScenic?.(g, t);
+    this.scenic?.(g, dt);
+    for (const { pad, aura, k, y } of this.pads) {
       const a = s.locks[k],
         pressed = a.done || a.pressed ? 1 : clamp((a.paw || 0) * 1.2, 0, 1);
-      pad.position.y = -pressed * 0.083;
+      pad.position.y = y - pressed * 0.083;
       aura.material.opacity = 0.72 * pressed;
     }
-    this.sections.forEach((r, i) => (r.visible = Math.abs(p.z - 10 - 20 * i) < 54 || !!g.shot));
+    this.sections.forEach((r, i) => (r.visible = l.custom || Math.abs(p.z - 10 - 20 * i) < 54 || !!g.shot));
+    this.moving.forEach(({ r, b, home }) => {
+      r.visible = !b.disabled;
+      r.position.y = b.top - home;
+    });
     this.lifts.forEach(({ r, b }) => (r.position.y = b.top));
     this.gates.forEach(({ m, b }) => {
       m.position.y = b.base;
@@ -424,8 +457,8 @@ export class World {
       this.warm.position.y += 1.8;
       this.warm.intensity = 12 + 2 * Math.sin(t * 11);
     }
-    this.motes.position.set(Math.sin(t * 0.28), Math.sin(t * 0.41) * 0.56, -p.z);
-    for (const { o, base, m, beam, dial } of this.objects) {
+    this.motes.position.set(p.x + Math.sin(t * 0.28), p.y + Math.sin(t * 0.41) * 0.56, -p.z);
+    for (const { o, base, m, beam, dial, actor } of this.objects) {
       const a = s.locks[o.k];
       base.visible = distance(o, p) < 40 || !!g.shot;
       if (o.kind === 'pump') {
@@ -437,7 +470,14 @@ export class World {
         base.position.x += (o.x + a.dial - base.position.x) * Math.min(1, dt * 12);
         continue;
       }
-      if (['diana', 'martin'].includes(o.kind)) continue;
+      if (actor) {
+        animate(actor, distance(p, o) < 3 ? 'look' : 'idle', t, t, dt);
+        const angle = distance(p, o) < 4 ? Math.atan2(p.x - o.x, o.z - p.z) : 1.23;
+        actor.root.rotation.y +=
+          Math.atan2(Math.sin(angle - actor.root.rotation.y), Math.cos(angle - actor.root.rotation.y)) *
+          Math.min(1, dt * 4);
+        continue;
+      }
       if (o.kind === 'guardian') {
         base.visible = !a.done;
         m.rotation.z = t;
@@ -477,7 +517,7 @@ export class World {
       if (o.kind === 'pylon') m.visible = available(g, o);
     }
     for (const { r, b } of this.foes) {
-      r.position.set(b.x, 0, -b.z);
+      r.position.set(b.x, b.groundY ?? 0, -b.z);
       r.rotation.y = Math.sin(s.time);
       r.rotation.z = s.stun ? 0.92 : 0;
     }
@@ -493,7 +533,7 @@ export class World {
       if (b.type === 'swing') r.rotation.z = Math.asin((b.offset || 0) / 6);
       r.position.set(
         b.x + (b.offset || 0),
-        (b.height || 0) + (['rock', 'blade', 'avalanche'].includes(b.type) ? 1 : 0),
+        (b.y || 0) + (b.height || 0) + (['rock', 'blade', 'avalanche'].includes(b.type) ? 1 : 0),
         -b.z - (b.dz || 0)
       );
       if (b.type === 'avalanche') {
@@ -509,8 +549,8 @@ export class World {
       this.pulse.scale.setScalar((s.time % 4) * 6);
       this.lightBeam.visible = g.film === 'final' || s.escape;
     }
-    this.sun.position.set(p.x + 8 + 0.9 * Math.sin(t * 0.32), 17, -p.z + 7);
-    this.sun.target.position.set(p.x, 0, -p.z);
+    this.sun.position.set(p.x + 8 + 0.9 * Math.sin(t * 0.32), p.y + 17, -p.z + 7);
+    this.sun.target.position.set(p.x, p.y, -p.z);
     this.lamp.visible = p.light;
     this.lamp.position.set(p.x, p.y + 1.64, -p.z);
     this.lamp.target.position.set(p.x + Math.sin(p.yaw) * 5, p.y + 1, -p.z - Math.cos(p.yaw) * 5);
@@ -531,8 +571,9 @@ export class World {
     b.root.rotation.y = pi - d.yaw;
     catPose(b, t, d.moving, d.sleep, d.pose);
     if (g.film === 'end14') {
+      const z = l.ending?.z ?? 111;
       const u = clamp((g.elapsed - 1.3) / 2.6, 0, 1);
-      b.root.position.set(1.1 + 2 * u, Math.sin(u * pi) * 0.95 + 0.26 * u, -110.5 - u * 0.9);
+      b.root.position.set(1.1 + 2 * u, Math.sin(u * pi) * 0.95 + 0.26 * u, -z + 0.5 - u * 0.9);
       b.root.rotation.y = 1.94 - 2.22 * u;
       catPose(b, t, u < 1, g.elapsed > 10.45, u === 1 && g.elapsed < 6.2 ? 'groom' : 'sit');
       b.head.rotation.y = 0.06 * Math.sin(t);
@@ -580,14 +621,16 @@ export class World {
       );
     if (catView) {
       const h = catView.hatch;
-      look.set(h.x, 0.34, -h.z - 2.98);
-      goal.set(h.x + 0.87, 1.06, -h.z - 5.1);
+      look.set(h.x, (h.y || 0) + 0.34, -h.z - 2.98);
+      goal.set(h.x + 0.87, (h.y || 0) + 1.06, -h.z - 5.1);
     }
     if (g.shot) {
       const shot = g.shot;
       look.set(shot.x, shot.y ?? 1.86, -shot.z);
       if (shot.side) goal.copy(look).add(new T.Vector3(-Math.sign(shot.x) * 5.5, 1.15, 1.4 - shot.t));
-      else if (shot.opening) {
+      else if (shot.opening && l.opening) {
+        goal.set(p.x - 2.5 * dx + Math.sin(shot.t) * 0.62, p.y + 2.2 + shot.t * 0.9, -p.z + 2.5 * dz);
+      } else if (shot.opening) {
         const offset = [0, 0, -2, 3, 0, 2, -1, -2, 1, -2, 1.5, -1, 2.8, -3, 0][s.id];
         goal.set(
           offset + Math.sin(shot.t) * 1.2,
@@ -608,11 +651,15 @@ export class World {
       goal.set(-2.5, 2.35, -92);
     }
     if (g.film?.startsWith('end')) {
-      const z = s.id >= 9 ? 111 : 73,
+      const z = l.ending?.z ?? (s.id >= 9 ? 111 : 73),
         u = g.elapsed;
       if (g.film === 'end14' && u > 3.05) {
-        look.set(3.1, 0.55, -111.4);
-        goal.set(2.26, 1.48, -109.48);
+        look.set(3.1, 0.55, -z - 0.4);
+        goal.set(2.26, 1.48, -z + 1.52);
+      } else if (l.ending) {
+        const a = l.ending;
+        look.set(a.x, a.y, -a.z);
+        goal.set(a.x + 3.4 * Math.cos(u * 0.5), a.y + 1.3, -a.z + (a.cameraZ ?? 4.8));
       } else {
         look.set(0, 2.5, -z - 1);
         goal.set(4 * Math.cos(u * 0.7), 1.4 + Math.min(u, 3) * 0.7, -z + 6);

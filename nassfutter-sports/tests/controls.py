@@ -4,7 +4,7 @@ from browser import browser, click, errors, page, pw, run, select, server, shot,
 
 def observe(route):
     response = route.fetch()
-    source = response.text()
+    source = response.text().replace('\r\n','\n')
     sport = route.request.url.split("/")[-1]
     probe = {
         "tennis.js": """window.restartPoint = () => {Object.assign(s,match(option+1));setup()}
@@ -14,7 +14,7 @@ def observe(route):
         "bowling.js": "window.read = () => ({start, aim, phase, x:b.x, z:b.z, trace:trace.length})",
         "boxing.js": """window.read = () => fighters.map(a=>({
           guard:a.guard,attack:a.attack?.kind || null, dodge:a.dodge}))""",
-        "golf.js": "window.read = () => ({phase, angle, force, club, shots:players[who].shots})",
+        "golf.js": "window.read = () => ({phase, angle, force, club, path:guide.length, shots:players[who].shots})",
         "baseball.js": """window.read = () => ({phase, flight, timer,
           zone:aim.visible, angle:Math.atan2(dx,dz)})""",
     }.get(sport)
@@ -161,7 +161,23 @@ def other_sports():
     shot("baseball-timing")
     run("qa.stroke(1,.21,.075)")
     assert run("read().phase==='hit' && read().angle>0")
-    print("Bowling, Golf, Boxen und Baseball OK", flush=True)
+    for i in range(4):
+        for duration in (.09,.27):
+            click("pause","switch")
+            start(3)
+            page.locator('[aria-label="Wurfart"]').select_option(index=i)
+            run("""()=>{
+                qa.stroke()
+                waitBall(a=>a.phase==='pitch' && a.timer>=a.flight-.14)
+                window.gestureTest={id:2,u:.75,v:.48,age:0,dist:0,dx:0,dy:0}
+                qa.game.input('down',gestureTest)
+                ticks(8)
+                qa.game.input('move',Object.assign(gestureTest,{age:.067,dy:.105,dist:.105}))
+            }""")
+            run(f"ticks({round((duration-.067)*120)})")
+            run(f"qa.game.input('up',Object.assign(gestureTest,{{age:{duration},dy:.4,dist:.4}}))")
+            assert run("read().phase==='hit'"),(i,duration,run("read()"))
+    print("Bowling, Golf, Boxen und vier Baseballwürfe mit kurzen und langen Gesten OK", flush=True)
 
 
 def doubles():
@@ -213,6 +229,13 @@ def training():
     click("pause", "switch")
     click("sport2", "opt1", "begin", "start")
     wait("play")
+    page.mouse.move(340, 140)
+    page.mouse.down()
+    page.mouse.move(340, 195, steps=5)
+    assert run("read().path>1 && !read().shots")
+    page.mouse.up()
+    assert run("!read().shots && read().phase==='ready' && !read().path")
+    assert "Probeschwung" in page.locator("#hint").text_content()
     for meters, dy in [(4,.17),(2,.105),(6,.23),(8,.27)]:
         assert f"{meters}.0 m" in page.locator("#score").inner_text()
         run(f"qa.stroke(0,0,{dy},.09)")

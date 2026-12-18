@@ -12,7 +12,9 @@ def spoken(prefix):
 def check():
     page.locator('.hero button').tap()
     page.wait_for_function("qa.audio.ctx?.state==='running'")
-    click('settings', 'captions')
+    click('settings','mix')
+    page.locator('[data-level="crowdVolume"]').fill('53')
+    click('listen','settings','captions')
     size(667, 375)
     click('sampleVoice')
     page.wait_for_function("document.querySelector('#sample').textContent==='Neun!'")
@@ -21,6 +23,7 @@ def check():
     shot('stimme-klein')
     assert run("qa.audio.announcer.active.size===1")
     page.wait_for_function("qa.audio.bed.gain.value<.5")
+    assert run('qa.audio.room.gain.value>.60 && qa.audio.room.gain.value<.71 && qa.audio.impact.gain.value>.87')
     click('sound')
     assert run("qa.audio.announcer.active.size===0 && qa.audio.p.muted")
     click('sampleVoice')
@@ -37,7 +40,7 @@ def check():
     assert run("qa.audio.p.level===65")
     page.reload()
     page.locator('.hero button').tap()
-    assert run("qa.audio.p.level===65 && qa.audio.p.captions && qa.audio.p.voice===2")
+    assert run("qa.audio.p.level===65 && qa.audio.p.crowdVolume===53 && qa.audio.p.captions && qa.audio.p.voice===2")
     size(844, 390)
     run("qa.freeze()")
     stats=run("""async()=>{
@@ -64,12 +67,21 @@ def check():
       return [a.raw.size,cues,cuts,quietest]
     }""")
     print('Dateien, Ereignisse, Clips, kleinster Effektivwert',stats,flush=True)
-    assert stats[:3]==[6,98,195],stats
+    assert stats[:3]==[6,102,218],stats
     select()
     start(0)
-    run("qa.stroke(0,.35);qa.step(6.7)")
+    run("qa.stroke(0,.35);qa.step(.4)")
+    assert run("!!qa.audio.lane")
+    click("pause")
+    assert run("!qa.audio.lane")
+    click("resume")
+    run("qa.step(.06)")
+    assert run("!!qa.audio.lane")
+    run("qa.step(6.24)")
+    assert run("!qa.audio.lane")
     spoken('In der Rinne!')
-    spoken('In der Rinne! Schön gerade.')
+    assert run('qa.audio.announcer.active.size===1')
+    assert run('qa.audio.announcer.until - qa.audio.ctx.currentTime < 1.26')
     shot('kommentar')
     assert not run("qa.audio.announcer.say('bowling','gutter')")
     click('pause')
@@ -83,14 +95,19 @@ def check():
     click('pause','switch')
     start(3)
     run("qa.stroke(0);qa.step(1);qa.stroke(1,0,.54);qa.step(2.38)")
-    spoken('Home Run!')
-    run("qa.stroke(1);qa.step(.01)")
-    assert run("qa.audio.announcer.history.get('baseball/home').take===0")
+    page.wait_for_function('''()=>{
+        if(!document.querySelector('#comment').textContent.startsWith('Home Run!'))return false
+        qa.stroke(1);qa.step(.01)
+        return true
+    }''',polling=15)
+    assert run("qa.audio.announcer.history.get('baseball/home').take===-1 && !qa.audio.announcer.active.size")
+    assert run('qa.audio.announcer.lastJoke===-Infinity')
     click('pause','switch')
     start(4)
     spoken('Erste Runde!')
     run("qa.step(60.2)")
     spoken('Pause!')
+    spoken('Pause! Wovon?')
     run("qa.step(2)")
     spoken('Zweite Runde!')
     assert not run("qa.audio.announcer.say('boxing','combo',{priority:0})")
@@ -118,7 +135,7 @@ def check():
     wait('play')
     run("qa.stroke(0,0,.17,.09);qa.step(2.45)")
     spoken('Schöner Putt!')
-    spoken('Schöner Putt! Und ganz')
+    assert run('qa.audio.announcer.active.size===1')
     shot('kommentar-golf')
     click('pause','home')
     spoken('Training beendet!')
@@ -133,6 +150,24 @@ def check():
     }""")
     assert not run("qa.audio.announcer.say('golf','sand',{preview:true})")
     assert run("qa.audio.announcer.say('golf','sand',{preview:true})")
+    # Ein verspäteter Ruf darf keinen Text hinterlassen. Die Revanche
+    # nutzt einen anderen Nachsatz, auch wenn dieselbe Figur gewinnt.
+    assert run('''async()=>{
+      const a=qa.audio.announcer
+      a.stop()
+      const ok=await a.say('golf','out',{budget:.12})
+      if(ok || a.active.size || !document.querySelector('#comment').hidden)return false
+      const lines=[]
+      for(const rival of ['duel10','duel10']){
+        if(!await a.say('finale','diana',{rival,priority:3}))return false
+        lines.push(a.tail.line)
+        const playFor=a.tail.start-qa.audio.ctx.currentTime+.15
+        await new Promise(resolve=>setTimeout(resolve,playFor*1000))
+        a.stop()
+        if(!a.recent.has(lines.at(-1)))return false
+      }
+      return lines[0]!==lines[1]
+    }''')
     # Einstellungen aus der ersten Version mit gemeinsamem Stummschalter.
     run("localStorage.setItem('nfs.1.options', JSON.stringify({music:false,sound:false,q:0}))")
     page.reload()

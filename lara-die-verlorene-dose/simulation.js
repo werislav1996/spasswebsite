@@ -38,21 +38,24 @@ const newLock = () => ({
   through: false,
   gate: 0,
 });
-export function start(id, old) {
+export function start(id, old, version = 2) {
+  const l = layout(id, version),
+    a = l.spawn || { x: 0, z: 3, y: 0, yaw: 0 };
   return {
+    layoutVersion: version,
     id,
-    p: fresh(0, 3),
-    yaw: 0,
+    p: { ...fresh(a.x, a.z), ...a },
+    yaw: a.yaw || 0,
     pitch: 0.13,
-    check: [0, 3],
+    check: l.spawn ? [a.x, a.z, a.y, a.yaw || 0] : [0, 3],
     time: 0,
     found: [],
     areas: [],
-    locks: layout(id).locks.map(newLock),
+    locks: l.locks.map(newLock),
     small: Math.max(1, old?.small ?? 3),
     big: Math.max(1, old?.big ?? 1),
     used: 0,
-    ted: { ...point(id ? 1 : -3, id ? 2 : 18, id ? 0 : 0.75), yaw: 0, sleep: !id, wait: 0 },
+    ted: { ...point(id ? 1 : -3, id ? 2 : 18, id ? 0 : 0.75), yaw: 0, sleep: !id, wait: 0, ...l.tedSpawn },
     fallen: {},
     flags: [],
     race: 0,
@@ -71,13 +74,21 @@ export function enter(g, s) {
   g.nav = {};
   s.bonus ??= false;
   s.ted.idle ??= 0;
-  g.level = layout(s.id);
+  g.level = layout(s.id, s.layoutVersion ?? 1);
   g.shot = g.pick = g.near = null;
   g.notice = null;
   const l = g.level;
   for (const q of l.locks)
     if (['block', 'duet'].includes(q.kind)) {
-      q.solid = { x: q.x + s.locks[q.k].dial, z: q.z, top: 1.5, base: 0, w: 1.48, d: 1.48, type: 'block' };
+      q.solid = {
+        x: q.x + s.locks[q.k].dial,
+        z: q.z,
+        top: (q.y || 0) + 1.5,
+        base: q.y || 0,
+        w: 1.48,
+        d: 1.48,
+        type: 'block',
+      };
       l.walls.push(q.solid);
     }
   if (!l.id) for (const [i, b] of l.walls.filter((b) => b.top === 2.6).entries()) b.flag = i;
@@ -85,6 +96,8 @@ export function enter(g, s) {
   sync(g, 0);
 }
 export function available(g, o) {
+  const local = g.level.available?.(g, o);
+  if (local !== undefined) return local;
   const { s } = g,
     a = s.locks[o.k];
   switch (o.kind) {
@@ -139,18 +152,22 @@ function sync(g, dt) {
   }
   for (const b of l.gates) {
     const a = s.locks[b.k];
-    if (!b.side && a?.time > 0) {
-      if (p.z > b.z + 0.55) {
+    if ((!b.side || b.crossed) && a?.time > 0) {
+      if (b.crossed ? b.crossed(p) : p.z > b.z + 0.55) {
         a.time = 0;
         solve(g, b.k);
-        s.check = [b.x, b.z + 1.2];
+        if (!l.custom) s.check = [b.x, b.z + 1.2];
       } else if (!inside(b, p.x, p.z, 0.5)) a.time = Math.max(0, a.time - dt);
     }
     const open = b.channel
       ? a.done && a.water >= 0.96 && (b.k === 0 ? !s.locks[2].done || s.refill : !s.refill)
-      : b.k === -2 ? s.bonus : b.k === -1 ? s.secret : a.done || (!b.side && a.time > 0);
+      : b.k === -2
+        ? s.bonus
+        : b.k === -1
+          ? s.secret
+          : a.done || ((!b.side || b.crossed) && a.time > 0);
     b.lift = clamp((b.lift ?? (open ? 1 : 0)) + (open ? dt * 2 : -dt * 2), 0, 1);
-    b.base = b.lift * 4;
+    b.base = (b.sill ?? 0) + b.lift * 4;
     b.top = b.base + 4;
   }
   for (const pool of l.pools) {
@@ -195,6 +212,7 @@ function sync(g, dt) {
       b.disabled = b.drop > 0;
     }
   for (const q of l.locks) if (q.solid) q.solid.x = q.x + s.locks[q.k].dial;
+  l.sync?.(g, dt);
 }
 function lineClear(l, p, o) {
   for (let t = 0.1; t < 0.96; t += 0.1)
@@ -250,6 +268,7 @@ function grab(g, down = false, automatic = false) {
   for (const b of l.walls) {
     if (
       b.disabled ||
+      b.slope ||
       b.type === 'gate' ||
       b.type === 'lintel' ||
       b.type === 'statue' ||
@@ -504,7 +523,7 @@ function locomotion(g, i, dt) {
       p[axis] = old;
   }
   const b = floor(l, p.x, p.z, Math.max(oldY, p.y), 0.315);
-  if (b && p.vy <= 0 && p.y <= b.top + 0.035) {
+  if (b && p.vy <= 0 && p.y <= b.top + (p.ground && b.slope ? 0.11 : 0.035)) {
     if (!p.ground && p.vy < -5 && !p.swim) {
       if (p.vy < -14) hurt(g, 28);
       g.pose(i.run && p.vy < -10 ? 'roll' : 'land', i.run && p.vy < -10 ? 0.48 : 0.2);
@@ -529,7 +548,7 @@ function locomotion(g, i, dt) {
     grab(g, false, !i.grip && !i.hit);
     if (p.hang) return 'hang';
   }
-  if (p.y < -6 || !p.hp) {
+  if (p.y < (l.killY ?? -6) || !p.hp) {
     recover(g);
     return 'startled';
   }
@@ -545,9 +564,9 @@ function locomotion(g, i, dt) {
 }
 export function recover(g) {
   const { s } = g;
-  const [x, z] = s.check;
-  s.p = fresh(x, z);
-  s.yaw = 0;
+  const [x, z, y = 0, yaw = 0] = s.check;
+  s.p = { ...fresh(x, z), y, yaw };
+  s.yaw = yaw;
   s.pitch = 0.31;
   s.fallen = {};
   s.race = 0;
@@ -560,7 +579,8 @@ export function recover(g) {
       a.paw = 0;
       a.through = false;
     }
-  Object.assign(s.ted, { x: x + 0.75, z, y: 0, leap: null, sleep: false, wait: 0 });
+  Object.assign(s.ted, { x: x + 0.75, z, y, leap: null, sleep: false, wait: 0 });
+  g.level.recover?.(g);
   sync(g, 0);
   g.shot = null;
   g.say('Zurück am Kontrollpunkt');
@@ -647,14 +667,20 @@ export function danger(g, dt) {
     }
     if (h.warn && !h.sounded && distance(p, h) < 8) g.sound(h.type === 'poison' ? 'water' : 'creak');
     h.sounded = h.warn;
-    if (Math.hypot(p.x - h.x - h.offset, p.z - h.z - h.dz) < radius && p.y < 1.6 && h.active) hurt(g, 22);
+    if (
+      Math.hypot(p.x - h.x - h.offset, p.z - h.z - h.dz) < radius &&
+      (l.custom ? Math.abs(p.y - (h.y || 0)) : p.y) < 1.6 &&
+      h.active
+    )
+      hurt(g, 22);
   }
   s.stun = Math.max(0, s.stun - dt);
   s.attack = Math.max(0, s.attack - dt);
   for (const e of l.enemies) {
-    e.x = 4 * Math.sin(now * 0.87);
-    e.y = e.type === 'beetle' ? 0.28 : 0.8;
-    if (distance(e, p) < 1.38 && Math.abs(p.y) < 1.2 && !s.stun) hurt(g, 18);
+    const ground = e.groundY ?? 0;
+    e.x = (e.origin ?? 0) + (e.span ?? 4) * Math.sin(now * 0.87);
+    e.y = ground + (e.type === 'beetle' ? 0.28 : 0.8);
+    if (distance(e, p) < 1.38 && Math.abs(p.y - ground) < 1.2 && !s.stun) hurt(g, 18);
   }
   if (s.id === 8 && !s.locks[2].done && !s.stun && Math.abs(p.z - 61) < 8) {
     const r = Math.hypot(p.x, p.z - 61);
@@ -667,7 +693,7 @@ export function tick(g, i, dt) {
     p = s.p;
   s.time += dt;
   if (s.race) s.race += dt;
-  if (s.id >= 9 && p.z > 87 && s.locks[2].done && !s.escape) {
+  if (!l.custom && s.id >= 9 && p.z > 87 && s.locks[2].done && !s.escape) {
     s.escape = true;
     s.check = [0, 89];
     g.sound('crack');
@@ -683,7 +709,7 @@ export function tick(g, i, dt) {
     );
     g.save();
   }
-  if (s.escape && s.id >= 9) {
+  if (!l.custom && s.escape && s.id >= 9) {
     s.surge = (s.surge || 0) + dt;
     if (s.id === 10 && s.surge >= 6 && s.surge < 6 + dt) {
       g.sound('water');
@@ -714,13 +740,16 @@ export function tick(g, i, dt) {
   }
   companion(g, dt);
   danger(g, dt);
-  const area = l.areas.find((a) => inside(a, p.x, p.z));
+  l.afterStep?.(g, dt);
+  const area = l.areas.find(
+    (a) => inside(a, p.x, p.z) && p.y >= (a.minY ?? -Infinity) && p.y <= (a.maxY ?? Infinity)
+  );
   if (s.p !== p) return;
   const name = !s.id && p.y > 2.8 && p.z < 6 ? 'Dachboden' : area?.name;
   if (name && !s.areas.includes(name)) {
     s.areas.push(name);
     g.area = { name, t: 3.3 };
-    if (s.id && l.areas.indexOf(area) < 3) {
+    if (s.id && !l.custom && l.areas.indexOf(area) < 3) {
       const k = l.areas.indexOf(area);
       g.line(k);
       if (!g.shot && k > 0 && !s.locks[k].done && !s.locks.some((a) => a.time > 0)) {
@@ -728,7 +757,7 @@ export function tick(g, i, dt) {
         g.shot = { x: q.x, y: (q.y || 0) + 1.2, z: q.z, t: 1.75, overview: true };
       }
     }
-    if (s.id && area && l.areas.indexOf(area) < 3 && s.locks[l.areas.indexOf(area) - 1]?.done) {
+    if (s.id && !l.custom && area && l.areas.indexOf(area) < 3 && s.locks[l.areas.indexOf(area) - 1]?.done) {
       const q = l.locks[l.areas.indexOf(area) - 1];
       if (!s.escape) s.check = [q.gx, q.end + 1.4];
       g.save();

@@ -26,7 +26,7 @@ function setup(profile) {
       get profile() { return save }, road:raceRoad, tracks,
       steer(side) { keys.ArrowLeft=side<0; keys.ArrowRight=side>0; }, hit, action, start, watchReplay, replayStep, stopReplay,
       request: (a, s) => roadTraffic.request(g, a, s), updateTraffic,
-      duel: window.restartDuel, finish, snapshot, impactPose,
+      duel: window.restartDuel, finish, snapshot, impactPose, wheeliePose, replayRider,
       step(n = 1) { while (n-- && state === 'play') simulate(1/120) },
       race(mode = 'endless', i = 0) {
         start(mode, i);
@@ -39,6 +39,41 @@ function car(x, z = 102, speed = 14, kind = 0) {
   return { x, target: x, z, speed, kind, base: speed, blink: 0, signal: 0, brakeTime: 0,
     sprint: 0, personality: 0, eventRoll: 0.5, decided: true, uid: z };
 }
+
+test('Wheelie lift follows the scoring window, settles on landing and cancels on impact', () => {
+  const game = setup(), r = game.race();
+  r.speed = 12;
+  game.action('KeyW');
+  assert.equal(game.wheeliePose(r), null);
+  r.speed = 36;
+  r.x = .4;
+  const before = game.snapshot(r);
+  game.action('ArrowUp');
+  assert.equal(game.wheeliePose(r).lift, 0);
+  game.step(15);
+  const early = game.snapshot(r);
+  assert.equal(game.replayRider(before, early, .5).wheel, 0);
+  assert.ok(game.wheeliePose(r).lift > 0 && game.wheeliePose(r).lift < 1);
+  game.step(45);
+  assert.equal(game.wheeliePose(r).lift, 1);
+  assert.equal(game.wheeliePose(r).side, -1);
+  const mid = game.snapshot(r);
+  assert.equal(game.replayRider(early, mid, .5).wheel, (early.wheel + mid.wheel) / 2);
+  game.step(67);
+  assert.equal(game.wheeliePose(r).lift, 0);
+  assert.ok(game.wheeliePose(r).compression > 0);
+  game.step(20);
+  assert.equal(game.wheeliePose(r), null);
+  game.action('KeyW');
+  assert.ok(r.wheel < 1);
+  game.step(100);
+  game.action('KeyW');
+  game.step(40);
+  assert.equal(game.wheeliePose(r).lift, 1);
+  game.hit(car(r.x, r.z + 2));
+  assert.equal(game.wheeliePose(r), null);
+  assert.equal(game.wheeliePose(mid).lift, 1);
+});
 
 test('Side, overlap and closing speed decide damage and motion without consuming the traffic seed', () => {
   const game = setup();

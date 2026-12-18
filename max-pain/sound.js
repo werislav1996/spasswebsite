@@ -348,6 +348,18 @@
       } else if (name === 'cock') {
         this.chirp(880, 470, 0.066, 0.056, 0, this.alerts, amount);
         this.chirp(1530, 970, 0.079, 0.059, 0.065, this.alerts, amount);
+      } else if (name === 'vault') {
+        // Cloth above the edge, then a short reflective tail below the body.
+        this.air(2180, 420, 0.29, 0.53);
+        this.air(610, 147, 0.23, 0.36, 0, 0.055);
+        this.chirp(159, 69, 0.16, 0.064, 0.018, this.detail);
+      } else if (name === 'channel') {
+        this.air(4600, 1430, 0.18, 0.37);
+        for (const [i, hz] of [880, 660, 990].entries())
+          this.chirp(hz, hz * 0.993, 0.112, 0.067, i * 0.074, this.detail);
+      } else if (name === 'rattle') {
+        this.air(3600, 890, 0.16, 0.21, amount);
+        this.chirp(630, 419, 0.095, 0.047, 0.019, this.detail, amount);
       } else if (name === 'takeoff' || name === 'push') {
         const long = name === 'takeoff';
         this.chirp(145, 54, 0.128, 0.14, 0, this.detail);

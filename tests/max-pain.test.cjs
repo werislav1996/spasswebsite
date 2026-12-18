@@ -519,6 +519,8 @@ for (const id of [12, 13]) {
   walkTo(g, 4);
   walkTo(g, 0);
   walkTo(g, 1);
+  // The shortcut bypasses actual danger at the barrier, not a distant sentry.
+  Object.assign(g.active[0], { x: 7, z: -48, y: g.map.height(-48), hot: true });
   walkTo(g, 2);
   assert(!g.ending && g.blocked);
   assert(g.compare(4, 0));
@@ -574,8 +576,11 @@ for (const id of [12, 13]) {
   assert.equal(g.progress.waiting, 1);
   g.p.x = 4;
   tick(g, 0.05);
-  assert(!g.ending && !g.progress.waiting);
-  g.p.x = 0;
+  assert(!g.ending && g.progress.waiting > 0 && g.sendProgress > 0);
+  g.p.z = -44;
+  tick(g, 0.05);
+  assert(!g.ending && !g.progress.waiting && g.sendProgress === 0);
+  Object.assign(g.p, { x: 0, z: -53 });
   g.use();
   tick(g, 1.05);
   assert(g.ending);
@@ -902,6 +907,9 @@ for (let i = 0; i < 12; i++) {
   tick(g, 2);
   assert(Math.abs(g.progress.waiting - 2.4) < 1e-7);
   g.p.x = 3.12;
+  tick(g, 0.1);
+  assert(Math.abs(g.progress.waiting - 2.37) < 1e-7);
+  g.p.z = -44;
   tick(g, 0.1);
   assert(!g.progress.waiting && !g.ending);
 }

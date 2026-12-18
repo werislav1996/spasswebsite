@@ -247,7 +247,7 @@
       return box;
     }
     const outside = [2, 4, 6, 10].includes(index),
-      high = theme === 'dream' ? 10 : 5;
+      high = { home: 3.32, diner: 3.85, dream: 10 }[theme] || 5;
     for (let s of [-1, 1]) {
       add('wall', s * (w + 0.2), -(b - 2) / 2, [0.4, high, b + 2], 0);
       add('wall', s * (w + 0.2), -(b + l) / 2, [0.4, outside ? 1.1 : high + rise, l - b], 0);
@@ -402,7 +402,7 @@
       traffic.motor = true;
       traffic.gone = true;
       if (theme === 'garage') {
-        add('pillar', -9, -14.75);
+        add('pillar', -10.68, -14.75);
         add('pillar', 9, -47);
       }
     }
@@ -432,7 +432,7 @@
       blocks.find((o) => o.kind === 'bench' && o.z === -18).x = 6;
     }
     for (const s of [-1, 1]) {
-      const pane = add('window', s * (w - 0.22), -7, [0.08, 2.1, 3.42, 1], 1.45);
+      const pane = add('window', s * (w - 0.22), -7, [0.08, 2.1, 3.42, 1], theme === 'home' ? 0.99 : 1.45);
       pane.fixture = true;
       if (theme !== 'dream') add('pipe', s * (w - 0.38), -a - 2, [0.31, 3.8, 0.31, 2]);
     }
@@ -539,8 +539,8 @@
       mark.profile = { sign, length, wheelX, wheelZ };
     }
     if (theme === 'home') {
-      divide(0, 'splinter', '4B · Hausflur', 1.65, 2.45, -10, -8.75);
-      divide(1, 'oak', 'Treppenhaus', 1.7, 2.42, -22.6, -24);
+      divide(0, 'oak', 'Diele', 1.65, 2.45, -10, -8.75);
+      divide(1, 'splinter', '4B · Treppenhaus', 1.7, 2.42, -22.6, -24);
       terminal('fire', 'Keller · B', 1.68, 2.45);
       zone('Küche', -7.97, 0.2, 5.15, 9.95, 'tile');
       across(-7.2, -0.32, -7.09, 3.36, 0.28);
@@ -552,7 +552,7 @@
       zone('Salon', -0.74, 6.86, 0.55, 7.02, 'rug');
       zone('Bad', 4.8, 7.96, 11, 16.1, 'tile');
       zone('Schlafzimmer', -7.9, -2.12, 16, 22.5, 'rug');
-      zone('Flur', -1.52, 1.59, 10.4, 21.8, 'runner');
+      zone('Diele', -1.52, 1.59, 10.4, 21.8, 'runner');
       along(-2, 10, 12.5);
       along(4.68, 10, 13.1);
       across(4.68, 8, -16.2);
@@ -585,7 +585,7 @@
       across(-12, -8.6, -23.1);
       zone('Technik', -12, -7, 18, 23, 'hazard');
       prop('switchboard', -10.3, 22.74, 2.85, 2.3, 0.5);
-      prop('barrier', -1.2, 43, 4.5, 0.74, 0.5);
+      prop('barrier', -1.2, 43, 4.5, 0.74, 0.5).vault = true;
       place(cars[0], -2.05, -6.13);
       profile(items[0], cars[0], 1, 2.35);
       const meter = prop('machine', -10, 7.52, 1.32, 2.1, 0.83);
@@ -859,13 +859,14 @@
     if (theme === 'garage') {
       const hurdle = add('barrier', -9, -18.35, [2.44, 0.47, 0.31, 5]);
       hurdle.support = true;
+      hurdle.vault = true;
       place(
         blocks.find((o) => o.kind === 'box' && o.x === -8 && o.z === -21),
         -7.79,
         -20.41,
       );
       prop('pillar', -3.26, 17.58, 1.15, high, 1.15);
-      mark('Sprung', hurdle.x, hurdle.z, hurdle);
+      mark('Hecht', hurdle.x, hurdle.z, hurdle);
       mark('Rampe', 6, -32.5);
     }
     if (theme === 'diner') {
@@ -887,7 +888,7 @@
       for (const s of [-1, 1]) along(2.65 * s, s < 0 ? 8.85 : 9.98, 11, 3.15, 0.17);
       zone('Perron', 3.4, 10.74, 11.1, 30.5, 'runner');
       mark('Express', 3.92, -16, early);
-      mark('Bremse', 5.6, -29);
+      mark('Abfahrtsperre', 5.6, -29);
     }
     if (theme === 'hotel') {
       prop('desk', 0.32, 38.97, 3.63, 1.31, 1.02);
@@ -959,6 +960,32 @@
       bottle.parent = tableFour.id;
       mark('4', tableFour.x, tableFour.z, tableFour);
     }
+    // MP_DELIVERY. Append new solids after all legacy objects. A secured
+    // load can be cleared by diving, but is not a platform or a shortcut.
+    if (theme === 'diner' || theme === 'depot') {
+      const pallet =
+        theme === 'diner'
+          ? prop('pallet', -1.15, 34.6, 2.12, 0.4, 0.78)
+          : prop('pallet', -7.25, 46.9, 2.28, 0.43, 0.81);
+      pallet.vault = true;
+      mark('Palette', pallet.x, pallet.z, pallet);
+    }
+    if (theme === 'home') {
+      for (const o of blocks)
+        if (o.z < -24 && ['table', 'tv', 'sofa', 'bottle'].includes(o.kind)) o.landingProp = true;
+      mark('Keller', -2, -33.55);
+    }
+    if (theme === 'diner') {
+      mark('Annahme', 7.1, -34.24);
+      mark('Personal', 0, 0);
+    }
+    if (theme === 'garage') {
+      items[1].plate = 'ZH 70441';
+      cars[0].plate = items[1].plate;
+    }
+    if (theme === 'office') mark('Treppe', doors[1].x, doors[1].z + 2.2);
+    // MP_APPROACH. B1 needs a longer run-up to clear the higher rail.
+    for (const b of blocks) if (b.vault) b.takeoff = b.h > 0.5 ? 3 : 2.3;
     // MP_SURFACES. The platform bench, room 307 cabinet and club booth
     // moved after their loose contents were created. Resolve their final pose.
     for (const b of blocks) if (b.kind === 'table') b.restZ = b.z;

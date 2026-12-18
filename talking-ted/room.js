@@ -1,9 +1,9 @@
 (() => {
   'use strict';
-  const {clamp,ease,shadow,piece,oval,mix}=TedDraw;
-  const {sin,cos,PI,min,max,abs,hypot}=Math;
+  const {clamp,shadow,piece,oval,mix}=TedDraw;
+  const {sin,cos,PI,min,max,abs}=Math;
   const sprites={
-    base:[37,50,437,451],receiver:[520,184,496,190],wet:[1095,43,369,443],
+    base:[37,50,437,451],receiver:[520,184,496,190],
     bowl:[17,619,472,316],carrot:[530,541,463,443],bird:[1036,592,487,369]
   };
   const TAU=PI*2;
@@ -24,7 +24,7 @@
       return this.pending.get(key);
     }
     async ready(){
-      await Promise.all(['head','seated','lying','pillow','body','props','boss','tilt','director',this.l.back].map(key=>this.load(key)));
+      await Promise.all(['head','seated','lying','pillow','body','turn','walk','props','kibble','pouch','night','boss','tilt','director',this.l.back].map(key=>this.load(key)));
     }
     layout(quality=1){
       const {clientWidth:w,clientHeight:h}=this.canvas;
@@ -35,7 +35,9 @@
       this.ctx.imageSmoothingEnabled=true;
       const bottom=min(877,document.querySelector('.controls').getBoundingClientRect().top*1000/h-16);
       const floor=bottom-13,baseWidth=vertical?2*half:max(1410,2*half);
-      const scale=vertical?clamp(half/267,.78,1.04):1.025;
+      // Im schmalen Hochformat liegt der Zimmerwechsel in einer eigenen Zeile über Teds Ohren.
+      const headroom=vertical&&w<700?(565-120*1000/h)/446:1.04;
+      const scale=vertical?clamp(half/267,.78,min(1.04,headroom)):1.025;
       const back=vertical?'mobile':'room';
       const tableX=vertical?-half*.763:max(-half+115,-baseWidth*.284);
       const phone={x:tableX,y:vertical?625:554,w:vertical?min(half*.363,146):185};
@@ -45,8 +47,13 @@
       const r=vertical?min(half*.36,118):min(half*.19,142);
       const food={x:vertical?-half*.211:-min(342,half*.395),y:floor-12,w:r};
       const water={x:vertical?half*.17:food.x+r*1.08,y:floor-1,w:r*.9};
-      const dry={x:vertical?-half*.83:food.x-r*1.82,y:floor-4,w:r*.85};
-      const packet={x:vertical?-half*.54:food.x-r*.93,y:floor-r*.49,w:r*.63};
+      // Unterkante auf dem Teppich. Dieselben Masse gelten für Bild, Griff und Ausgiessen.
+      const pack=(key,x,w)=>{
+        const h=w*384/(key==='kibble'?283:306);
+        return {key,x,y:floor-5-h*.5,w,h};
+      };
+      const dry=pack('kibble',vertical?-half*.837:food.x-r*1.82,r*.72);
+      const packet=pack('pouch',vertical?-half*.54:food.x-r*.93,r*.65);
       const carrot={x:vertical?half*.46:min(154,half*.19),y:floor-(vertical?59:37),w:r*.79};
       const lamp={x:vertical?-half*.818:-min(half*.91,baseWidth*.409),y:vertical?282:144};
       const pillow={x:vertical?-half*.903:-min(half*.908,baseWidth*.451),y:vertical?454:419};
@@ -81,9 +88,13 @@
       if(abs(x-phone.x)<phone.w*.72&&y>phone.y-phone.w*1.35&&y<phone.y+11)return 'phone';
       if(v.scene!=='ball'){
         const limited=['fly','distance'].includes(v.scene);
-        if(!limited&&near(packet,packet.w*.61,packet.w*.78))return 'wet';
-        if(!limited&&near(carrot,carrot.w*.59,carrot.w*.45))return 'carrot';
-        if(!limited&&abs(x-dry.x)<dry.w*.53&&abs(y-dry.y+dry.w*.26)<max(31,dry.w*.42))return 'dry';
+        if(!limited){
+          const finger=22000/this.canvas.clientHeight,limit=(packet.x-dry.x)/2;
+          const onPack=p=>near(p,min(limit,max(finger,p.w*.58)),max(finger,p.h*.56));
+          if(onPack(dry))return 'dry';
+          if(onPack(packet))return 'wet';
+          if(near(carrot,carrot.w*.59,carrot.w*.45))return 'carrot';
+        }
         for(const [b,action] of [[food,'wet'],[water,'water']]){
           if(abs(x-b.x)<b.w*.53 && abs(y-b.y+b.w*.26)<max(31,b.w*.42))return action;
         }
@@ -155,9 +166,8 @@
         const w=max(half*2,1080);
         c.drawImage(this.art.sofa,-w/2,0,w,1000);c.restore();
       }
-      if(v.night)this.load('night');
       if(v.outside)this.load('balcony');
-      this.night=mix(this.night,this.art.night?(v.night||0):0,1-Math.exp(-dt*6));
+      this.night=mix(this.night,v.night||0,1-Math.exp(-dt*(v.night?12:6)));
       this.out=mix(this.out,this.art.balcony?(v.outside||0):0,1-Math.exp(-dt*8));
       if(this.out>.005){
         c.save();c.globalAlpha=this.out;
@@ -173,16 +183,16 @@
         c.save(); c.globalAlpha=this.night;c.drawImage(img,-w/2-shift,0,w,1000);
         // Kontakt der beiden Vorderpfoten mit der Bettdecke. Die Falten sinken zur Pfote hin ein.
         const s=cat.s;
-        for(const d of [-1,1]){
-          const x=s.x+d*58*s.scale,y=s.y-3;
-          const depth=4+clamp(s.run)*5*(1+sin(t*14)*d);
+        if(v.turn<=.4&&cat.prone<.93&&s.flight<.1)for(const foot of cat.feet){
+          const x=s.x+foot.x*s.scale,y=s.y-3+foot.load*7;
+          const depth=clamp(1+foot.y/38)*(4+foot.load*15+clamp(s.run)*6);
           c.save();c.beginPath();c.ellipse(x,y,58,29,0,0,TAU);c.clip();
           for(let j=-5;j<5;j++){
-            const px=x+j*12,shift=depth*(1-(j+.5)**2/30);
+            const px=x+j*12,dent=depth*(1-(j+.5)**2/30);
             c.drawImage(img,((px+shift)/w+.5)*img.width,(y-30)*img.height/1000,12.3/w*img.width,60*img.height/1000,
-              px,y-30,12.4,60+shift);
+              px,y-30,12.4,60+dent);
           }c.restore();
-          shadow(c,x,y,61,21,.56);
+          shadow(c,x,y,61,21,min(.73,depth*.085));
         }
         c.restore();
       }
@@ -213,7 +223,7 @@
     }
     telephone(v,end) {
       const c=this.ctx,{x,y,w}=this.l.phone;
-      const f=this.lift, a=mix(0,-1.29,f)+(v.ring||0);
+      const f=this.lift,a=mix(0,-1.29-end.hand*.56,f)+(v.ring||0);
       const rx=mix(x,end.x,f),ry=mix(y-w*.937,end.y,f)-sin(PI*f)*85;
       const len=mix(w*1.22,211*this.l.scale,f),sx=rx-cos(a)*len*.421,sy=ry-sin(a)*len*.421;
       c.save();c.globalAlpha*=clamp(1-this.out-this.night-this.sofa);
@@ -231,7 +241,9 @@
       }
       shadow(c,x,y-2,w*.72,w*.14,.78);
       this.icon('base',x,y-w*.51,w,w*1.03);
-      this.icon('receiver',rx,ry,len,len*.38,a);
+      // Auf der rechten Seite zeigen die beiden Muscheln nach links zum Kopf.
+      const right=end.hand>.5;
+      this.icon('receiver',rx,ry,len,len*.38,right?a+PI:a,right?-1:1);
       c.restore();
     }
     bowl(b,water,v) {
@@ -247,7 +259,7 @@
         c.strokeStyle='#f3fffb';c.lineWidth=1.3;
         for(let j=1;j<=2;j++){
           const p=(v.clock*(v.scene==='water'?2.7:.25)+j*.5)%1;
-          c.globalAlpha=1-p;c.beginPath();c.ellipse(0,0,w*.41*p,w*.11*p,0,0,TAU);c.stroke();
+          c.save();c.globalAlpha*=1-p;c.beginPath();c.ellipse(0,0,w*.41*p,w*.11*p,0,0,TAU);c.stroke();c.restore();
         }
       }else if(v.fill&&v.scene!=='water'){
         const dry=v.scene==='dry';
@@ -258,6 +270,28 @@
           oval(c,a-1,b-1,w*.032,w*.017,dry?'#ba7440':'#e39c63',i);
         }
       }c.restore();
+    }
+    drawPack(pack,v,selected){
+      const c=this.ctx,img=this.art[pack.key],b=this.l.food;
+      const lift=selected&&!v.reduce?v.packLift:0,tilt=selected&&!v.reduce?v.packTilt:0;
+      const w=pack.w*(1+lift*.15),h=pack.h*(1+lift*.15);
+      const x=mix(pack.x,b.x-w*.46,lift);
+      const y=mix(pack.y,b.y-b.w*1.72,lift)-sin(PI*lift)*b.w*.43;
+      const angle=tilt*2.16;
+      shadow(c,x,pack.y+pack.h*.49,w*(.78+lift*.38),w*.17,.85-.65*lift);
+      piece(c,img,[0,0,img.width,img.height],x,y,w,h,angle);
+      if(!lift||!v.pour)return;
+      // Flugbahn ab der gekippten oberen Ecke bis zur Innenkante des Napfs.
+      const sx=x+w*.37*cos(angle)+h*.45*sin(angle),sy=y+w*.37*sin(angle)-h*.45*cos(angle);
+      const dry=pack.key==='kibble',count=dry?26:12;
+      for(let i=0;i<count;i++){
+        const p=(v.pour.elapsed-v.pour.duration*i/(count-1))/v.pour.fall;
+        if(p<0||p>1)continue;
+        const tx=b.x+b.w*.24*sin(i*7.1),ty=b.y-b.w*(.36+.05*cos(i*4));
+        const px=mix(sx,tx,p),py=mix(sy,ty,p*p),r=b.w*(dry?.034:.054);
+        oval(c,px,py,r,r*(dry?.84:1.33),dry?'#783b16':'#a44820',i+p*3);
+        oval(c,px+r*.18,py-r*.32,r*.66,r*.41,dry?'#d9954b':'#f2ae6c',i+p*3);
+      }
     }
     foreground(v,cat,ball) {
       const c=this.ctx,l=this.l,{half,food,water,seat,scale}=l;
@@ -297,32 +331,30 @@
       if(!ball.active&&this.night<.98&&this.out<.97&&v.scene!=='sofa'){
         c.save();c.globalAlpha=clamp(1-this.night-this.out-this.sofa);
         this.bowl(food,false,v);this.bowl(water,true,v);
+        if(v.morsel){
+          const {x,y,alpha,spin}=v.morsel,w=food.w;
+          c.save();c.globalAlpha*=alpha;
+          const px=food.x+x*w,py=food.y+y*w;
+          shadow(c,px,food.y+w*.09,w*.12,w*.035,.7);
+          oval(c,px,py,w*.067,w*.05,'#67331b',spin);
+          oval(c,px,py-w*.019,w*.054,w*.032,v.scene==='dry'?'#d79854':'#c36c3e',spin);
+          c.restore();
+        }
         if(!['fly','distance'].includes(v.scene)){
           const {packet:p,carrot:k,dry}=l;
-          this.bowl(dry,false,{scene:'dry',fill:v.scene==='dry'?1-v.fill:1});
-          if(!v.packet){
-            shadow(c,p.x,p.y+p.w*.58,p.w*.81,p.w*.15,.86);
-            this.icon('wet',p.x,p.y,p.w,p.w*1.21,-.105);
-          }
+          this.drawPack(dry,v,v.scene==='dry');
+          this.drawPack(p,v,v.scene==='wet');
           if(!v.carrot){
             shadow(c,k.x,k.y+k.w*.23,k.w*.82,k.w*.17,.61);
             this.icon('carrot',k.x,k.y,k.w,k.w*.93,.57);
           }
         }
-        if(v.packet){
-          c.globalAlpha*=v.packet;
-          const x=food.x-38,y=food.y-221,tilt=2.6*ease((v.t-.35)/.63);
-          this.icon('wet',x,y,106,132,tilt+sin(v.t*23)*.047);
-          if(v.pouring){
-            for(let i=0;i<17;i++){
-              const p=(v.t*2.5+i/17)%1;
-              oval(c,x+32+sin(i*4)*5,y+51+p*117,5,10,'#b36b2d');
-            }
-          }
-        }c.restore();
+        c.restore();
       }
-      if(this.night<.37&&this.out<.3&&!v.net&&!['sofa','distance','fly'].includes(v.scene))ball.draw(c);
-      const dim=v.dark*(1-this.night*.62);
+      if(this.night<.98&&this.out<.3&&!v.net&&!['sofa','distance','fly'].includes(v.scene)){
+        c.save();c.globalAlpha*=1-this.night;ball.draw(c);c.restore();
+      }
+      const dim=mix(v.dark,.38,this.night);
       if(dim>0){
         c.fillStyle='rgba(29,28,81,'+dim*.54+')';c.fillRect(-half,0,half*2,1000);
       }

@@ -157,18 +157,6 @@ export function shadow(p, size) {
   m.castShadow = false;
   return m;
 }
-export function face(p, name, w, h, z) {
-  const tex = load('../assets/cast/' + name + '.webp');
-  const b = new T.PlaneGeometry(w, h, 24, 24),
-    a = b.attributes.position;
-  for (let i = 0; i < a.count; i++) {
-    const u = a.getX(i) / w,
-      v = a.getY(i) / h;
-    a.setZ(i, -w * (0.84 * u * u + 0.3 * v * v) + 0.017 * Math.exp(-90 * (u * u + (v + 0.15) ** 2)));
-  }
-  b.computeVertexNormals();
-  return part(p, b, new T.MeshBasicMaterial({ map: tex, alphaTest: 0.48 }), 0, 0, z);
-}
 export function paw(p, x, y, z, s, col = gold) {
   const g = group(p, x, y, z);
   g.scale.setScalar(s);

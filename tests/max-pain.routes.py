@@ -306,6 +306,76 @@ def diner(browser,cold):
     finish('Imbiss '+('Kühlraum' if cold else 'Tisch'))
 
 
+def hurdle(browser, touch=False):
+    """Reach B2 from spawn and dive across the low rail in full view of the guards."""
+    boot(browser, 2, touch=touch)
+    if touch:
+        page.set_viewport_size(dict(width=844,height=390))
+    go(item=4)
+    go(item=0)
+    link(0,1)
+    go(-5,-10)
+    go(-7,-16)
+    go(-9,-16)
+    # Look across the lane, then dive left. Aiming stays independent of travel.
+    aim(pi/2, -.39)
+    start=js('state()')
+    rear=js('run.map.blocks.find(b=>b.vault && b.support)')
+    distance=start[3]-rear['z']
+    assert 2 <= distance <= 2.6 and js('run.active.length>0 && run.stats.kills===0'), start
+    if touch:
+        pad=page.locator('#pad').bounding_box()
+        button=page.locator('[data-act=dive]').bounding_box()
+        cdp=page.context.new_cdp_session(page)
+        def point(bounds, i, offset=0):
+            return dict(id=i,x=bounds['x']+bounds['width']/2+offset,y=bounds['y']+bounds['height']/2)
+        def send(kind,*points):
+            cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=list(points)))
+        send('Start',point(pad,1))
+        send('Move',point(pad,1,-55))
+        send('Start',point(pad,1,-55),point(button,2))
+        send('End')
+    else:
+        kb.down('a')
+        kb.press('Space')
+        kb.up('a')
+    assert js('run.p.vault?.id')==rear['id'],js('state()')
+    if touch:
+        send('Start', dict(id=1,x=401,y=140))
+        send('Move', dict(id=1,x=256,y=140))
+        send('End')
+        step(.39)
+    else:
+        hold('ArrowLeft',.39)
+    assert js('run.p.yaw<1.05 && run.p.vz<0'),js('state()')
+    assert js("run.p.pose==='fly' && run.clock==='dive' && !run.timeSwitch")
+    if not touch:
+        capture(page,'hecht-absprung')
+    # Fire on the approach through the game's normal input handlers.
+    if touch:
+        page.locator('[data-act=fire]').tap()
+    else:
+        shoot()
+    crossing=distance/js('run.p.vault.speed')/.52
+    step(crossing-.39)
+    assert js("run.p.vault?.crossed && run.p.vault.amount>.95 && run.stats.air>0"),js('state()')
+    assert abs(js('run.p.z')-rear['z'])<.12 and js('run.p.y')>rear['y']+rear['h']
+    capture(page,'hecht-touch' if touch else 'hecht-kante')
+    for _ in range(90):
+        if not js("run.p.pose==='fly'"):
+            break
+        step(1/60)
+    assert js("run.p.pose==='slide' && !run.p.vault && !run.p.steerBlocked"),js('state()')
+    step(.088)
+    if not touch:
+        capture(page,'hecht-landung')
+    step(.32)
+    assert js("run.p.pose==='prone' && run.p.hp>0 && run.stats.kills===0")
+    assert js('run.p.z')<rear['z']-2.5 and abs(js('run.p.x')-start[2])<.1
+    print('B2-Hecht', 'Touch' if touch else 'Maus', 'Absprung, Auslauf (m)',distance,rear['z']-js('run.p.z'),flush=True)
+    page.close()
+
+
 def garage(browser,tech):
     boot(browser,2)
     go(item=4)
@@ -510,6 +580,9 @@ if __name__=='__main__':
                 timing(browser)
             if len(sys.argv) == 1 or 'glocke' in sys.argv[1:]:
                 bell(browser)
+            if len(sys.argv) == 1 or 'hecht' in sys.argv[1:]:
+                for touch in (False,True):
+                    hurdle(browser,touch)
             for i,fn in [(3,diner),(2,garage),(4,metro),(11,roof)]:
                 if len(sys.argv)>1 and str(i) not in sys.argv[1:]:continue
                 for alt in ([True] if os.getenv('PAIN_ALT') else [False,True]):

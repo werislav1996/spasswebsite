@@ -66,9 +66,20 @@
       this.upper=cut(body,[817,0,252,410],c=>{
         c.beginPath();c.roundRect(817,0,252,410,122);c.clip();c.drawImage(body,0,0);
       });
+      // Die Ansätze der Laufbeine gehen ohne harte Kante ins Rückenfell über.
+      const leg=(img,rect)=>cut(img,rect,c=>{
+        const [x,y,w,h]=rect;
+        c.drawImage(img,0,0);c.globalCompositeOperation='destination-in';
+        const g=c.createLinearGradient(x,y,x,y+h*.48);
+        g.addColorStop(0,'transparent');g.addColorStop(1,'#000');
+        c.fillStyle=g;c.fillRect(x,y,w,h);
+      });
+      this.legs={front:leg(body,[817,0,252,620]),side:leg(art.walk,[446,396,218,356]),
+        back:leg(art.walk,[60,396,228,356])};
       this.zones=[];
       this.time=0; this.blinkAt=1.65; this.blinkStart=-2; this.blinkTime=.3;
-      this.nextEar=2.4; this.flick=-2;
+      this.flicks=[{at:1.6,start:-2},{at:2.9,start:-2}];
+      this.tailPhase=0;
       const head=art.head;
       this.ears=[0,1].map(i=>cut(head,[0,0,1254,510],c=>{
         if(i){c.translate(1254,0);c.scale(-1,1);}
@@ -95,12 +106,15 @@
         this.blinkStart=t; this.blinkTime=Math.random()<.22 ? .75+Math.random()*.65 : .16+Math.random()*.19;
         this.blinkAt=t+this.blinkTime+1.65+Math.random()*5.6;
       }
-      if(t>this.nextEar){this.earSide=Math.random()<.5?-1:1;this.flick=t;this.nextEar=t+1.3+Math.random()*7;}
+      for(const ear of this.flicks)if(t>ear.at){
+        ear.start=t;ear.at=t+2.2+Math.random()*6+v.calm*2;
+      }
       const b=(t-this.blinkStart)/this.blinkTime;
       const blink=b>=0&&b<1?min(ease(b*3.3),ease((1-b)*1.8)):0;
       for(const [k,value] of Object.entries(v)) {
         if(typeof value!=='number') continue;
-        const speed=k==='close'?11:k==='x'||k==='y'||k==='scale'?12:k==='lookX'||k==='lookY'?10:15;
+        const speed=k==='close'?11:k==='x'||k==='y'||k==='scale'?12:
+          k==='pupil'?3:k==='lookX'||k==='lookY'?10:k==='chew'||k==='push'||k==='land'?28:15;
         if(k==='roll'&&s[k]<-PI&&value>-.5)s[k]+=tau;
         s[k]=mix(s[k]??value,value,1-exp(-dt*speed));
       }
@@ -109,15 +123,29 @@
       for(let i=0;i<r.length;i++)r[i]=mix(r[i],target[i],1-exp(-dt*(v.quick?10:5.6)));
       const breath=(sin(t*2.08+.44*sin(t*.69))+.2*sin(t*3.52))*(1+s.close*.5);
       const pace=sin(t*14)*s.run, amount=v.reduce?.32:1;
-      const lean=s.lookX*11 + s.press*16 + sin(.75*t)*2*amount;
+      const weight=s.knead1-s.knead0;
+      this.sink=43*s.push+36*s.land+6*abs(weight);
+      this.tailPhase+=dt*(1.12+.7*s.alert+3.15*s.irritation)*(1-.61*s.calm);
+      const lean=s.lookX*11+s.press*16+sin(.75*t)*2*amount+weight*14;
       this.rhythm={breath,pace,amount,blink};
       const answer = v.sign*Math.sin(v.answer*PI*3.6)*sin(v.answer*PI);
       this.headX=r[0]+lean+pace*3+(v.sign<0?answer*21:0)+s.shake*6*sin(t*28);
       this.headY=r[1]-breath*3+s.lookY*7+s.dip*55-s.chin*18+(v.sign>0?answer*17:0)+abs(pace)*5+v.voice.open*2;
-      this.headA=r[2]+s.tilt + s.lookX*.068 + s.press*.12 + (v.sign<0?answer*.15:0)+sin(t*1.48)*.014*amount;
+      this.headY+=this.sink+8*s.chew-17*s.flight;
+      this.headA=.055*weight+.064*s.chewSide+.067*s.extension+r[2]+s.tilt + s.lookX*.068 + s.press*.12 + (v.sign<0?answer*.15:0)+sin(t*1.48)*.014*amount;
       this.headScale=(.255+s.focus*.018-s.close*.006)*(1-.06*abs(s.lookX));
       this.ground=s.y-s.jump;
-      this.receiver={x:s.x+(this.headX-151)*s.scale,y:this.ground+(this.headY+12)*s.scale};
+      // Dieselbe Bahn für die Mitte des Griffs, die tragende Pfote und die Telefonschnur.
+      const pass=sin(PI*s.hand);
+      this.receiver={x:s.x+(this.headX+(2*s.hand-1)*151)*s.scale,
+        y:this.ground+(this.headY+12+pass*174)*s.scale,hand:s.hand};
+      this.feet=[0,1].map(i=>{
+        const side=i?1:-1,load=s['knead'+i],lift=s['knead'+(1-i)];
+        const x=r[8+i*2]+side*(pace*38+s['paw'+i]*37+load*8+14*s.flight);
+        const y=r[9+i*2]-max(0,side*pace)*48-s['paw'+i]*90+load*13-lift*43
+          -s.flight*41+74*s.extension;
+        return {x,y,load};
+      });
       this.s=s;
     }
     hit(x,y) {
@@ -131,7 +159,7 @@
       const s=this.s, k=s.scale;
       this.zones.push({kind,x:s.x+x*k,y:this.ground+y*k,w:w*k,h:h*k,a});
     }
-    eye(c,i,closed,wide,mood) {
+    eye(c,i,closed,wide) {
       const d=i?1:-1,x=i?840:433,y=i?607:609, s=this.s;
       c.save(); c.translate(x,y); c.rotate(-d*.235); c.scale(d,1);
       const top=-36+closed*46-wide*12;
@@ -143,8 +171,8 @@
       g.addColorStop(0,'#c6ad66');g.addColorStop(.52,'#96814b');g.addColorStop(.94,'#483519');g.addColorStop(1,'#16120d');
       c.fillStyle=g;c.fillRect(-100,-70,200,150);
       c.globalAlpha=.28; c.drawImage(this.eyeTexture[i],-96,-50,192,111);c.globalAlpha=1;
-      const px=s.lookX*d*39-2,py=-11+s.lookY*23;
-      oval(c,px,py,24+clamp(.04+s.wide*.43+mood*.47)*33,48,'#0d090a');
+      const px=(s.lookX*39+s.glanceX*36)*d-2,py=-11+s.lookY*23-31*s.glance;
+      oval(c,px,py,18+s.pupil*40,48+7*s.pupil,'#0d090a');
       oval(c,px-8*d,py-10,5.9,5.3,'#fff9e9');
       oval(c,px+3*d,py-14,2.7,2.7,'#f9f9ff9c');
       const shade=c.createLinearGradient(0,-38,0,24);
@@ -166,21 +194,24 @@
       const s=this.s,t=this.time,{blink,amount}=this.rhythm,k=this.headScale;
       c.save(); c.translate(this.headX,this.headY); c.rotate(this.headA); c.scale(k,k);
       c.translate(-627,-627);
-      const cheek=v.voice.open, open=max(cheek,s.yawn,s.lick*.4), look=s.lookX;
+      const chew=s.chew*(1-v.voice.open);
+      const open=max(v.voice.open,s.yawn,s.lick*.4,chew*.6),look=s.lookX;
       const closed=clamp(max(blink,s.close,s.yawn*.91));
       for(let i=0;i<2;i++){
         const d=i?1:-1, x=i?959:295;
-        const twitch=this.earSide===d?sin(clamp((t-this.flick)*4)*tau)*.135:0;
-        const ear=d*(twitch*amount + s.fear*.42-s.focus*.12 + .021*sin(t*1.72+d)+s['ear'+i]*.29);
+        const twitch=sin(clamp((t-this.flicks[i].start)*3.2)*tau)*.19;
+        const listen=s.alert*max(0,d*s.lookX)*.11;
+        const ear=d*((twitch+listen+.026*sin(t*(i?1.69:1.32)+d))*amount+
+          s.fear*.42-s.focus*.12+s['ear'+i]*.29);
         c.save(); c.translate(x,347);c.rotate(ear);c.translate(-x,-347);
         c.drawImage(this.ears[i],0,0);c.restore();
       }
       c.drawImage(this.skull,0,0);
-      for(let i=0;i<2;i++)this.eye(c,i,closed,s.wide,v.dark);
+      for(let i=0;i<2;i++)this.eye(c,i,closed,s.wide);
       const sniff=2.5*sin(t*3)+s.sniff*10*sin(21*t);
       const jaw=88*open+58*s.yawn;
       if(open>.015){
-        c.drawImage(this.jaw,362,877+jaw*.56);
+        c.drawImage(this.jaw,362+chew*s.chewSide*21,877+jaw*.56);
         c.save();c.translate(643,916);
         const w=116-46*v.voice.round+33*s.yawn;
         c.beginPath(); c.moveTo(-w,34); c.quadraticCurveTo(-28,29,0,0); c.quadraticCurveTo(28,28,w,34);
@@ -190,13 +221,15 @@
         oval(c,-12,38+jaw*.74-v.voice.tongue*17,w*.35,jaw*.19,'#dc8e8d'); c.restore(); c.restore();
       }
       for(let i=0;i<2;i++){
-        const d=i?1:-1, off=d*open*12;
+        const d=i?1:-1, off=d*(open*12+chew*13)+s.chewSide*7;
         c.drawImage(this.cheeks[i],(i?640:300)+off,740-open*11+sniff*.37);
         c.lineCap='round';
         for(let n=0;n<6;n++){
           const x=642+d*(160+(n%2)*41)+off, y=834+n*17;
-          const dy=(n-2)*43+sin(t*2+n*.43+d)*9+open*34+s.sniff*sin(t*17)*13;
-          c.beginPath(); c.moveTo(x,y);c.quadraticCurveTo(x+d*192,y+dy*.18,x+d*(357+n%3*30),y+dy+55);
+          const fan=(chew*58+s.chewSide*d*24+s.sniff*14)*amount;
+          const dy=(n-2)*43+sin(t*2+n*.43+d)*9+open*34+s.sniff*sin(t*17)*13-fan;
+          c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+d*(192+fan*.6),y+dy*.18-fan*.28,
+            x+d*(357+n%3*30+fan*.41),y+dy+55);
           c.lineWidth=1.8;c.strokeStyle='rgba(255,247,224,'+(.28+n*.033)+')';c.stroke();
         }
       }
@@ -220,14 +253,17 @@
     }
     tail(c,front) {
       const r=this.rig,s=this.s,t=this.time, curl=r[15];
-      const swing=(sin(t*1.42+.72*sin(t*.56))*23+s.tail*53*sin(t*8))*this.rhythm.amount;
+      const phase=this.tailPhase,relax=1-.8*s.calm;
+      const swing=(sin(phase+.48*sin(t*.56))*(23+38*s.irritation)*relax+s.tail*53*sin(t*8))*this.rhythm.amount;
+      const tip=(s.irritation*37*sin(phase*2.3)+s.alert*17*sin(phase*1.4))*this.rhythm.amount;
       let ox,oy;
       // Ringsegmente folgen einer Kurve vom Becken bis zur frei schwingenden Spitze.
       const n=30;
       for(let i=0;i<=n;i++){
         const u=i/n, a=u*PI*.99;
-        const x=mix(93+107*sin(a*.83)+swing*u*u,135+76*sin(a*1.4)-211*u*u,curl);
-        const y=mix(-110+(211-88*s.floorContact)*u+41*sin(a)+swing*u*.32,-87+104*sin(a*.58)+swing*u*.16,curl);
+        const x=mix(93+107*sin(a*.83)+swing*u*u,135+76*sin(a*1.4)-211*u*u,curl)+tip*u**4;
+        const y=mix(-110+(211-88*s.floorContact)*u+41*sin(a)+swing*u*.32,
+          -87+104*sin(a*.58)+swing*u*.16,curl)-(s.alert*36+s.flight*60)*u*u+tip*.48*u**3;
         if(i && ((i>12)===front)){
           const w=63-19*u;
           const seg=i===n?100:21, sy=i===n?1153:650+Math.floor(i*16);
@@ -237,24 +273,100 @@
         ox=x;oy=y;
       }
     }
-    limb(c,side,x,y,toX,toY,bend,front) {
+    limb(c,side,x,y,toX,toY,front) {
       const d=hypot(toX-x,toY-y);
       const a=atan2(x-toX,toY-y);
       const coat=this.art.body;
-      if(!bend&&d>133){
+      const flex=ease((190-d)/90);
+      if(!front&&!flex){
         piece(c,coat,[817,0,252,620],(x+toX)/2,(y+toY)/2,93,d+17,a);
       } else {
         // Zweigliedrige Kette. Schulter und Pfote sind die Ziele, der Ellbogen knickt aussen ab.
-        const ex=mix(x,toX,.56)+side*(bend?32:15),ey=max(y,toY-53)+min(72,abs(toY-y)*.63+18);
+        // Erst beim hohen Greifen beugt sich das Handgelenk nach oben.
+        const ex=mix(x,toX,.5)+side*(front?32:43*flex);
+        const ey=front?max(y,toY-53)+min(72,abs(toY-y)*.63+18):
+          mix(y,toY,.48)+52*ease(1-(toY-y)/95);
         const upper=atan2(x-ex,ey-y),lower=atan2(ex-toX,toY-ey);
         const arm=(img,angle,px,py,H,W)=>{
           c.save();c.translate(px,py);c.rotate(angle);c.drawImage(img,-W/2,-H/2,W,H);c.restore();
         };
         arm(this.upper,upper,(x+ex)/2,(y+ey)/2,hypot(x-ex,y-ey)+47,90);
-        const forearm=()=>arm(this.forearm,lower,(ex+toX)/2,(ey+toY)/2,hypot(ex-toX,ey-toY)+56,88);
+        const offset=front?0:19;
+        const forearm=()=>arm(this.forearm,lower,(ex+toX)/2+sin(lower)*offset,
+          (ey+toY)/2-cos(lower)*offset,hypot(ex-toX,ey-toY)+56,88);
         if(front)front.push(forearm);else forearm();
       }
       this.zone(side<0?'paw0':'paw1',toX,toY-15,47,50,a);
+    }
+    circle(c,v){
+      // Das Gewicht wandert um die vier Auftrittspunkte. Während des Bodenkontakts
+      // bleibt der Winkel jeder Pfote stehen, danach holt sie zur nächsten Stütze aus.
+      const yaw=v.yaw,dir=sin(yaw),forward=cos(yaw),step=PI/4;
+      const project=(side,z,h,angle=yaw)=>{
+        const depth=z*cos(angle)-side*sin(angle);
+        return {x:side*cos(angle)+z*sin(angle),y:depth*.29-30-h,depth};
+      };
+      const legs=[];
+      for(const side of [-1,1])for(const fore of [false,true]){
+        const phase=(side>0?.5:0)+(fore?.25:0),p=yaw/step+phase;
+        const cycle=p-Math.floor(p),swing=ease((cycle-.42)/.58);
+        const angle=(Math.floor(p)-phase+.21+swing)*step;
+        const foot=project(side*62,fore?97:-97,33*sin(PI*swing),angle);
+        const joint=project(side*59,fore?88:-91,fore?174:191);
+        legs.push({side,fore,foot,joint});
+      }
+      legs.sort((a,b)=>a.joint.depth-b.joint.depth);
+      const leg=({side,fore,joint,foot})=>{
+        const sideView=abs(dir)>.43;
+        const dx=joint.x-foot.x,dy=foot.y-joint.y;
+        const img=sideView?(fore?this.legs.side:this.legs.back):this.legs.front;
+        const w=fore?99:125;
+        if(sideView){
+          // Die Zehen stehen im Profil vor dem Sprunggelenk.
+          const facing=Math.sign(dir),ankle=dx+facing*21;
+          piece(c,img,[0,0,img.width,img.height],(joint.x+foot.x)/2-facing*12,(joint.y+foot.y)/2-6,
+            w,hypot(ankle,dy)+22,atan2(ankle,dy),facing);
+        }else{
+          piece(c,img,[0,0,img.width,img.height],(joint.x+foot.x)/2,(joint.y+foot.y)/2,
+            fore?76:94,hypot(dx,dy)+15,atan2(dx,dy));
+        }
+        if(fore)this.zone(side<0?'paw0':'paw1',foot.x,foot.y-15,43,36);
+      };
+      const tail=()=>{
+        let prev=project(0,-112,186);
+        for(let j=1;j<=22;j++){
+          const u=j/22;
+          const node=project(92*sin(u*2.15)+sin(yaw*2-.7)*29*u,-112-137*u,
+            186-133*sin(u*2.23)+11*sin(v.t*4-u*3)*u,yaw-u*.42);
+          piece(c,this.art.body,[855,j===22?1153:653+j*22,170,j===22?100:25],
+            (prev.x+node.x)/2,(prev.y+node.y)/2,58-16*u,hypot(prev.x-node.x,prev.y-node.y)+(j===22?23:6),
+            atan2(prev.x-node.x,node.y-prev.y));
+          this.zone('tail',node.x,node.y,30,30);prev=node;
+        }
+      };
+      const head=()=>{
+        const a=yaw+.15*sin(yaw);
+        const theta=Math.acos(clamp(cos(a),-1,1)),flip=sin(a)<0?-1:1;
+        const index=clamp(Math.round(theta*8/PI)-1,0,7);
+        const h=project(0,145,209+sin(yaw*8)*5);
+        const w=266+13*forward;
+        if(theta<.19)piece(c,this.art.head,[0,0,1254,1254],h.x,h.y,w,w);
+        else piece(c,this.art.turn,[index%4*256,Math.floor(index/4)*256,256,256],h.x,h.y,w,w,.07*dir,flip);
+        this.zone('head',h.x,h.y,w*.44,w*.45);
+        for(const side of [-1,1])this.zone(side<0?'ear0':'ear1',h.x+side*74*forward,h.y-88,45,43);
+        if(forward>.1)this.zone('nose',h.x+dir*103,h.y+38,32,24);
+      };
+      for(const {foot} of legs)shadow(c,foot.x,foot.depth*.29-27,44,12,.65);
+      if(forward>=0)tail();
+      for(const l of legs)if(l.joint.depth<0)leg(l);
+      if(forward<-.38)head();
+      const w=241+127*dir*dir,h=216+4*cos(yaw*8);
+      if(abs(dir)>.56)piece(c,this.art.walk,[3,77,382,249],0,-174,w,h,.035*sin(2*yaw),Math.sign(dir));
+      else piece(c,this.art.walk,[422,47,313,306],0,-167,w,h);
+      this.zone('belly',0,-152,w*.4,100);
+      for(const l of legs)if(l.joint.depth>=0)leg(l);
+      if(forward<0)tail();
+      if(forward>=-.38)head();
     }
     draw(c,v,handset) {
       this.zones.length=0;
@@ -265,21 +377,24 @@
       shadow(c,s.x,s.y+1,178*s.scale,16*s.scale,.88/(1+s.jump/22));
       c.translate(s.x,this.ground);c.scale(s.scale,s.scale);
       c.translate(0,-113);c.rotate(s.roll);c.translate(0,113);
+      if(v.turn>.4){this.circle(c,v);c.restore();return;}
       const {breath,pace}=this.rhythm;
       const wiggle=s.wiggle*sin(t*15)*14;
       this.tail(c,false);
       const prone=this.prone;
       // Beim Hinlegen verlagert sich das Gewicht zuerst auf den Hinterlauf, dann auf die Brust.
-      if(s.run>.035){
+      if(s.run>.035||s.flight>.04){
         for(const side of [-1,1]){
-          const x=r[3]+96*side+wiggle;
+          const x=r[3]+(96-19*s.flight)*side+wiggle;
           const stride=side*pace;
-          piece(c,this.art.body,[817,0,252,620],x-stride*29,-83-abs(stride)*11,79,156-stride*17,-stride*.29);
+          piece(c,this.art.body,[817,0,252,620],x-stride*29,-83-abs(stride)*11-39*s.flight,
+            79,156-stride*17-32*s.flight,-stride*.29+side*.23*s.flight);
         }
       }
       if(prone<.997){
         c.save();c.globalAlpha*=1-prone;
-        const w=r[6]*1.32+breath*4, h=r[7]*1.11+breath*5;
+        const w=r[6]*1.32+breath*4+this.sink*.35, h=r[7]*1.11+breath*5-this.sink;
+        c.translate((s.knead1-s.knead0)*10,-s.flight*24);
         c.translate(r[3]+wiggle*.57,-h*.49-24*s.run); c.rotate(r[5]*.19);
         c.drawImage(this.art.seated,-w/2,-h/2,w,h);c.restore();
       }
@@ -293,27 +408,28 @@
       shadow(c,this.headX,this.headY+122,147,61,.74);
       const paws=[];
       for(let i=0;i<2;i++){
-        const side=i?1:-1, j=8+2*i;
+        const side=i?1:-1;
         const reach=s['paw'+i];
-        let x=r[j]+pace*side*38+side*reach*37,y=r[j+1]-max(0,side*pace)*48-reach*90;
-        const ax=side*65+r[3]*.22+r[0]*.28, ay=min(-128,r[4]-63);
+        let {x,y}=this.feet[i];
+        const ax=side*65+r[3]*.22+r[0]*.28,ay=min(-128,r[4]-63)+this.sink;
         if(prone>.98&&reach<.02){
           this.zone(i?'paw1':'paw0',i?-61:-162,-10,52,30);continue;
         }
-        if(i===0){
-          if(v.phone){
-            const f=s.lift, grip=max(f,s.reach);
-            const px=(v.phone.x-s.x+v.phone.w*.22)/s.scale, py=(v.phone.y-.937*v.phone.w-this.ground)/s.scale;
-            const targetX=mix(px,this.headX-155,f),targetY=mix(py,this.headY+22,f)-sin(PI*f)*85/s.scale;
-            x=mix(x,max(-299,targetX),grip);y=mix(y,targetY,grip);
-          }
-        } else {
+        let grip=0;
+        if(v.phone){
+          const f=s.lift;
+          grip=max(f,s.reach)*(i?ease((s.hand-.12)/.32):1-ease((s.hand-.56)/.32));
+          const px=mix(v.phone.x+v.phone.w*.16,this.receiver.x,f);
+          const py=mix(v.phone.y-.937*v.phone.w,this.receiver.y,f)-sin(PI*f)*85;
+          x=mix(x,max(-299,(px-s.x)/s.scale)+side*23*sin(PI*s.hand),grip);
+          y=mix(y,(py-this.ground)/s.scale+14+side*16*sin(PI*s.hand),grip);
+        }else if(i===1){
           x=mix(x,this.headX+53,s.groom);y=mix(y,this.headY+110,s.groom);
         }
-        if(y>-8)shadow(c,x,4,61,14,.8);
-        const front=i===0&&(s.lift>.06||s.reach>.24)||i===1&&s.groom>.15;
+        if(y>-8&&s.flight<.08)shadow(c,x,4,61,14,.8);
+        const front=grip>.12||i===1&&s.groom>.15;
         c.save();c.globalAlpha*=clamp(1-prone*(1-reach));
-        this.limb(c,side,ax,ay,x,y,front||reach>.6,front?paws:null);
+        this.limb(c,side,ax,ay,x,y,front?paws:null);
         c.restore();
       }
       this.tail(c,true);

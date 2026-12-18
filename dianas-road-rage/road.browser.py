@@ -30,6 +30,37 @@ try:
                 JSON.stringify({level:3,medals:7,coins:125,records:{2:72.4},ghost:{2:[[0,0],[1,.1],[2,.2]]}}))""")
             page.goto(url)
             page.wait_for_function("typeof drawScene==='function' && frame>2")
+            if not mobile:
+                page.get_by_role("button",name="Garage",exact=True).click()
+                for kind in (1,2,0):
+                    page.get_by_role("button",name="Hupe",exact=False).click()
+                    assert page.evaluate("save.horn") == kind
+                # Render the actual Web Audio graph without using a microphone.
+                levels = page.evaluate("""async () => {
+                  const real = audio, noise = buffer, fx = save.fx;
+                  const levels = [];
+                  try {
+                    silenceHorns();
+                    for (const kind of [0,1,2,'chase',null]) {
+                      save.fx = kind === null ? 0 : 1;
+                      audio = new OfflineAudioContext(1,48000,48000);
+                      buffer = audio.createBuffer(1,96000,48000);
+                      buffer.copyToChannel(noise.getChannelData(0),0);
+                      honk(kind ?? 0);
+                      const data = (await audio.startRendering()).getChannelData(0);
+                      levels.push(Array.from({length:20},(_,i) =>
+                        Math.max(...data.slice(i*2400,(i+1)*2400).map(Math.abs))));
+                    }
+                  } finally {
+                    activeHorns.clear(); audio = real; buffer = noise; save.fx = fx;
+                  }
+                  return levels;
+                }""")
+                city, post, pip, warning, muted = levels
+                assert all(.1 < max(v) < .7 for v in levels[:4]) and max(muted)==0, levels
+                assert city[7]>.1 and city[10]<.005 and post[16]>.1, levels
+                assert pip[3]<.1 and pip[5]>.1 and pip[9]<.005 and warning[8]>.1, levels
+                page.evaluate("home()")
             page.evaluate("stats()")
             page.get_by_role("button",name="Gotthard",exact=False).click()
             assert page.evaluate("g.roadVersion===1 && g.ghost.length===3 && !raceRoad.forkAt(g,1110)")
@@ -47,7 +78,27 @@ try:
             page.wait_for_function("g.route==='Pass'")
             page.evaluate("""()=>{pause();persist();window.requestAnimationFrame=()=>0}""")
             page.wait_for_timeout(120)
-            page.evaluate("()=>{resume();save.high=true;save.fx=save.motor=save.music=0}")
+            page.evaluate("()=>{resume();save.high=true;save.motor=save.music=0;g.speed=36;g.wheel=g.horn=0}")
+            if mobile:
+                page.locator('[data-key=KeyH]').tap()
+                page.locator('[data-key=KeyW]').tap()
+            else:
+                page.keyboard.press('h')
+                page.keyboard.press('w')
+            assert page.evaluate("g.horn>0 && g.wheel===2 && g.tips.horn && g.tips.wheel")
+            assert page.evaluate("""() => {
+              Object.assign(g,{x:0,lean:0,traffic:[],npc:[],features:[],markers:[]});
+              for (const three of [false,true]) {
+                save.use3D=three;
+                for (const wheel of [2,1.87,1.5,.94,0]) {
+                  g.wheel=wheel;
+                  if (three && !drawRace3D(g,null)) return false;
+                  if (!three) drawScene();
+                }
+              }
+              save.fx=0;
+              return true;
+            }""")
             for name,z,x in [('fork',570,-.45),('pass',1090,-.5),('bore',1090,.5),('merge',1690,.75)]:
                 for three in [False,True]:
                     result=page.evaluate("""({z,x,three})=>{

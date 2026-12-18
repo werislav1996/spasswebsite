@@ -329,10 +329,11 @@
       c.lookY = this.y;
       c.pawSide = this.x < c.x ? -1 : 1;
       c.wiggle = c.paw = c.run = c.rest = c.crouch = c.jump = 0;
+      c.flight = c.push = c.land = c.extension = 0;
       if (this.mode === 'leap' || this.mode === 'return') {
         const back = this.mode === 'return';
         const t = unit(this.timer / (back ? 1 : .66));
-        const f = ease((t - .19) / .81);
+        const { f, air, push, land, reach } = TedMotion.leap(t);
         if (back) {
           // Mit der letzten Pfotenbewegung rollt das Spielzeug an seinen Platz.
           const remain = max(h, 1 - this.timer + h);
@@ -345,11 +346,11 @@
           this.z = max(0, this.z - 1000 * h);
         }
         for (const key of ['x', 'y', 'scale']) c[key] = this.from[key] + f * (this.to[key] - this.from[key]);
-        c.crouch = sin(PI * unit(t / .33));
-        c.jump = 92 * sin(PI * f);
-        c.paw = sin(PI * f);
+        c.push = push; c.land = land; c.flight = air; c.extension = reach;
+        c.jump = (back ? 126 : 102) * air;
+        c.paw = .27 * air;
+        if (t >= .78 && this.timer - h < .78 * (back ? 1 : .66)) this.audio.fx('thud', c.x / this.half, .42);
         if (t === 1) {
-          this.audio.fx('thud', c.x / this.half, .53);
           if (this.mode === 'return') this.stop();
           else this.switch(this.hidden ? 'search' : 'stalk');
         }

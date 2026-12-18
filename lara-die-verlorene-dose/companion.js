@@ -18,13 +18,13 @@ function hazard(l, p) {
 // Sample the actual arc, including the landing. Never step up a wall by sampling its roof.
 function segment(l, a, b, jump, cautious) {
   const d = distance(a, b),
-    n = Math.ceil(d / 0.18);
+    n = Math.ceil(d / (jump ? 0.13 : 0.095));
   for (let j = 1; j <= n; j++) {
     const t = j / n,
       x = a.x + (b.x - a.x) * t,
       z = a.z + (b.z - a.z) * t;
     const y = a.y + (b.y - a.y) * t + (jump ? Math.sin(t * Math.PI) * 0.95 : 0);
-    if (blocked(l, x, z, y, 0.55, 0.18) || (cautious && hazard(l, { x, z }))) return false;
+    if (blocked(l, x, z, y, 0.55, jump ? 0.18 : 0.208) || (cautious && hazard(l, { x, z }))) return false;
     if (!jump && Math.abs((floor(l, x, z, y, 0.04)?.top ?? -100) - y) > 0.1) return false;
   }
   return true;
@@ -103,7 +103,7 @@ export function command(g, mode) {
         !s.locks[q.k].pressed &&
         !s.locks[q.k].done &&
         distance(s.p, q.hatch) < 4 &&
-        Math.abs(s.p.y) < 1
+        Math.abs(s.p.y - (q.hatch.y || 0)) < 1
     );
     if (!q) {
       g.say('Lara · Zeig Ted zuerst den kleinen Durchlass.');
@@ -197,7 +197,7 @@ export function companion(g, dt) {
     const a = s.locks[q.k],
       h = q.hatch;
     // The two aligned points force the path through the hatch even if a detour exists.
-    goal = { x: h.x, z: h.z + [0.78, 1.8, 3.1][a.stage || 0], y: 0 };
+    goal = { x: h.x, z: h.z + [0.78, 1.8, 3.1][a.stage || 0], y: h.y || 0 };
     if (near(t, goal) && safe(l, goal.x, goal.z, goal.y)) {
       if ((a.stage || 0) < 2) {
         a.stage = (a.stage || 0) + 1;
@@ -237,7 +237,9 @@ export function companion(g, dt) {
     t.refused = false;
     const gate = l.gates.find((b) => !b.side && !b.lift && distance(p, b) < 3.6 && p.z < b.z);
     interestPoint =
-      t.inspect || interest(g, 4.6) || (gate && { x: gate.x, z: gate.z - 0.75, y: 0, kind: 'gate' });
+      t.inspect ||
+      interest(g, 4.6) ||
+      (gate && { x: gate.x, z: gate.z - 0.75, y: gate.sill || 0, kind: 'gate' });
     if (interestPoint) {
       goal = interestPoint;
       if (distance(t, goal) < 0.61 && Math.abs(t.y - goal.y) < 0.28) {
@@ -312,7 +314,6 @@ export function companion(g, dt) {
     }
     return;
   }
-  n.stuck = 0;
   n.alarm = false;
   const d = distance(t, b),
     f = d ? Math.min(1, (dt * (q ? 6.6 : 5.55)) / d) : 1;
@@ -324,11 +325,16 @@ export function companion(g, dt) {
   }
   const x = t.x + (b.x - t.x) * f,
     z = t.z + (b.z - t.z) * f;
-  if (!safe(l, x, z, t.y + 0.06)) {
+  const step = safe(l, x, z, t.y + 0.06);
+  if (!step || Math.abs(step.y - t.y) > 0.12) {
+    n.stuck = (n.stuck || 0) + dt;
+    if (n.stuck > 2.4) regroup(g);
     n.route = null;
     return;
   }
+  n.stuck = 0;
   t.x = x;
+  t.y = step.y;
   t.z = z;
   t.moving = true;
   t.pose = blocked(l, x, z, t.y, 0.86, 0.17) ? 'crawl' : 'walk';

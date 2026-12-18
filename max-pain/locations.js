@@ -29,6 +29,10 @@
       text(c, 'B2', 12, 120, 107, '#17202b');
       text(c, 'PARKDECK', 17, 162, 27, '#17202b');
       text(c, 'WEST', 17, 194, 27, '#17202b');
+      c.fillStyle = '#1f2e36';
+      c.fillRect(5, 219, 169, 67);
+      text(c, m.items[1].plate, 12, 247, 27, '#fff2c6', 'monospace');
+      text(c, 'C · 07', 15, 274, 22, '#efb14d', 'monospace');
       text(c, 'FREI', 58, 333, 28, '#17202b');
       disc(c, 33, 323, 12, '#206e54');
       for (let i = 0; i < 4; i++) {
@@ -38,9 +42,10 @@
           c.strokeStyle = '#728392';
           c.lineWidth = 3;
           c.strokeRect(x, y, 34, 65);
-          const free = (j * 5 + 2 * i) % 7 < 2;
-          c.fillStyle = free ? '#56d6a6' : '#a24c42';
-          c.fillRect(x + 5, y + 5, 24, free ? 55 : 13);
+          const match = i === 2 && j === 6;
+          const free = !match && (j * 5 + 2 * i) % 7 < 2;
+          c.fillStyle = match ? '#ffd35d' : free ? '#56d6a6' : '#a24c42';
+          c.fillRect(x + 5, y + 5, 24, free || match ? 55 : 13);
         }
       }
       c.fillStyle = '#e1aa67';

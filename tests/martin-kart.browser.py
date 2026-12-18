@@ -14,8 +14,10 @@ with sync_playwright() as pw:
       localStorage.setItem("seeded","1");
       localStorage.setItem('martin-kart-v1',JSON.stringify({
        character:'ted',trackId:'chefetage',custom:123,autoGas:false,
-       bests:{'chefetage:ted:route4':{time:42},'chefetage:ted:route3':{time:64}}
+       bests:{'burgerhof:ted:route4:trial':{time:81},'chefetage:ted:route4':{time:42},'chefetage:ted:route3':{time:64}}
       }));
+      localStorage.setItem('martin-kart-v1:ghost:burgerhof:ted:route4:trial',
+        JSON.stringify({time:81,run:[1,2,3,4,5,6,7,8]}));
     }""")
 
     def load():
@@ -74,6 +76,8 @@ with sync_playwright() as pw:
     click("#burgerCup")
     click("[data-track=burgerhof]")
     click("#startButton")
+    assert page.evaluate("__KART_APP__.game.ghost?.length") == 8
+    assert page.locator("#mapCaption").inner_text() == "FRÜHERER GEIST"
     # Complete a real three-lap trial using the same controller as the CPUs.
     result = page.evaluate("""()=>{
       const g=__KART_APP__.game;
@@ -87,6 +91,9 @@ with sync_playwright() as pw:
     click("#trialMode")
     click("#startButton")
     assert page.evaluate("__KART_APP__.game.ghost.length") == result[2]
+    assert page.evaluate("__KART_APP__.prefs.bests['burgerhof:ted:route4:trial'].time") == 81
+    assert page.evaluate("JSON.parse(localStorage.getItem('martin-kart-v1:ghost:burgerhof:ted:route4:trial')).run.length") == 8
+    assert page.locator("#mapCaption").inner_text() == "GEIST AKTIV"
     page.evaluate("""()=>{let g=__KART_APP__.game;g.phase='racing';g.update(.1,{throttle:1})}""")
     frame()
     assert page.evaluate("__KART_APP__.renderer.ghostKart.visible")
@@ -146,7 +153,37 @@ with sync_playwright() as pw:
         assert page.locator("#menu").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         click("#toTitle")
     assert not errors, errors
-    print("Trial, ghost, saves, challenges, split-screen and responsive menu passed.")
+    print("Trial, old/new ghosts, saves, challenges, split-screen and responsive menu passed.", flush=True)
+    # Inspect the live race and reduced-motion renderers using the same prepared state.
+    click("#singleMode")
+    click("#burgerCup")
+    click("[data-track=burgerhof]")
+    click("#startButton")
+    animated = page.evaluate("""()=>{
+      const a=__KART_APP__,g=a.game,v=a.renderer,t=g.track,z=t.encounter;
+      g.phase='racing';g.sectorLap=3;g.time=92;
+      g.traffic=t.obstacles.map(h=>kartObstacle(t,h,g.time,3));
+      for(const r of g.racers){
+        const s=z.start+12+r.index*8,p=t.sample(s,t.sectorAt(s,3,g.time).lane);
+        Object.assign(r,{s,yaw:p.yaw,_moveYaw:p.yaw,x:p.x,y:p.y,z:p.z,offset:p.offset,
+          lap:3,speed:37,boostTime:1,perfectExit:.8,driftCombo:2,boostStrength:1,boostTier:3});
+        g._syncSurface(r);
+        for(const type of ['overtake','nearMiss','itemReady'])v.event({type,racerId:r.id});
+      }
+      for(let i=0;i<3;i++)v.render(g,.05);
+      const ok=v.airLines.visible&&v.raceLines.length===3&&v.raceLines.every(o=>o.pos.array.every(Number.isFinite))&&
+        [...v.models.values()].every(m=>m.kit.springs.length===4&&m.kit.outlets.length&&m.fx.near>0&&m.fx.pass>0&&m.fx.pickup>0);
+      let finite=true;v.kartGroup.traverse(o=>{finite&&=o.matrixWorld.elements.every(Number.isFinite)});
+      g.pause(true);v.render(g,0,{reducedMotion:true});
+      return ok&&finite&&!v.airLines.visible;
+    }""")
+    assert animated, errors
+    page.wait_for_function("document.querySelector('#roadInfo').dataset.cue==='line'")
+    assert "SENFDUELL" in page.locator("#sectionLabel").inner_text().upper()
+    assert page.locator("#driftText").inner_text()=="PERFEKT!"
+    assert not errors, errors
+    page.evaluate("__KART_APP__.menu()")
+    print("Chassis, motion cues, lap event and reduced motion passed.",flush=True)
     # Touch targets in a separate profile and graceful recovery from malformed storage.
     mobile = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, reduced_motion="reduce")
     mobile.on("pageerror", lambda error: errors.append(str(error)))

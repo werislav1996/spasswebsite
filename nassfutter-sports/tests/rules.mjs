@@ -292,3 +292,75 @@ test('Golf · Spielfeld und Vorschau verwenden den gleichen Balllauf', () => {
   assert.equal(advanceBall(h, b, 1 / 120), 'penalty')
   assert.equal(advanceBall(h, { ...b, x: 90 }, 1 / 120), 'penalty')
 })
+
+import { selectLine, speechWindow } from '../core/commentary.js'
+import { clips } from '../core/stimmen.js'
+
+test('Tennis · diagonale Wischer springen nicht über den Platz', () => {
+  for (const side of [-1, 1])
+    for (const serve of [false, true]) {
+      for (const x of [-0.2, 0.2])
+        for (const y of [-0.2, 0.2]) {
+          const target = (dy) => placement({ dx: x, dy, age: 0.2 }, serve, side, 0.65, 4.115).goalZ
+          for (const delta of [-0.001, 0.001])
+            assert.ok(Math.abs(target(y) - target(y + delta)) < 0.1)
+        }
+    }
+})
+test('Ansage · freie Zeit, Sicherheitsabstand, Ersatz und verspäteter Start', () => {
+  for (const [bank, id, expected, budget] of [
+    ['bowling', 'strike', 1],
+    ['bowling', 'lastStrike', 2, 2.85],
+    ['tennis', 'net', 1],
+    ['golf', 'putt', 1],
+    ['boxing', 'rest', 2],
+    ['baseball', 'home', 2, 3.6],
+  ]) {
+    const [call, ...lines] = clips[bank][id]
+    const room = (budget ?? speechWindow(bank, id, 2)) - (bank === 'bowling' ? 0.18 : 0.1)
+    const gap = bank === 'boxing' ? 0.22 : 0.26
+    const chosen = selectLine(call, lines, room, gap)
+    assert.equal(chosen.length, expected, bank + '/' + id)
+    assert.ok(chosen.reduce((n, c) => n + c[2], 0.15 + (chosen.length - 1) * gap) <= room)
+    assert.deepEqual(selectLine(call, lines, call[2] + 0.14, gap), [])
+  }
+  assert.deepEqual(
+    selectLine(
+      ['A', 0, 0.5],
+      [
+        ['B', 0, 2],
+        ['C', 0, 0.25],
+      ],
+      1.2,
+      0.23,
+    ).map((c) => c[0]),
+    ['A', 'C'],
+  )
+})
+test('Boxen · nach einem Block bleibt ein kurzes Zeitfenster für den Konter', () => {
+  for (const delay of [0.25, 0.55]) {
+    const attacker = fighter(),
+      defender = fighter()
+    defender.guard = true
+    assert.equal(contact(attacker, defender, 'head', 'jab', 3), 'Block')
+    defender.guard = false
+    assert.equal(
+      contact(defender, attacker, 'head', 'jab', 3 + delay),
+      delay < 0.45 ? 'Konter' : 'Kopftreffer',
+    )
+    assert.equal(contact(defender, attacker, 'head', 'jab', 3 + delay + 0.02), 'Kopftreffer')
+  }
+})
+test('Bowling · erster Pin meldet Ort und Impuls bei Kugelkontakt', () => {
+  const hit = (speed) => {
+    const pins = rack()
+    const ball = { x: 0, z: -18, vx: 0, vz: -speed, dir: 0, m: 6.5, r: 0.108, hook: 0 }
+    for (let i = 0; i < 15; i++)
+      if (simulate(ball, pins, 1 / 120)) {
+        assert.equal(ball.impactX, 0)
+        return ball.impact
+      }
+    assert.fail('kein Kontakt')
+  }
+  assert.ok(hit(11) > hit(7))
+})

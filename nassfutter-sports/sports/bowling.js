@@ -122,6 +122,7 @@ export function create({
   score,
   tools,
   sound,
+  roll,
   say,
   stat,
   done,
@@ -254,9 +255,12 @@ export function create({
     else if (!n) cue = 'miss'
     else if (n >= 7) cue = 'close'
     last.gutter = b.gutter
-    if (cue) say(cue, { priority: r.strike || r.spare ? 2 : 1 })
-    rigs[who].react(n >= 7 || r.spare ? 'win' : 'loss', t + 0.12)
-    if (r.strike || r.spare) sound('badge')
+    roll(0, 0)
+    const finalThrow = r.done && who === P.length - 1
+    if (finalThrow && r.strike && cue !== 'perfect') cue = 'lastStrike'
+    if (cue) say(cue, { priority: r.strike || r.spare ? 2 : 1, budget: finalThrow ? 2.85 : 1.4 })
+    rigs[who].react(r.spare ? 'relief' : n === 9 ? 'near' : n >= 7 ? 'win' : 'loss', t + 0.12)
+    if (!finalThrow && (r.strike || r.spare)) sound('badge')
     sound(n >= 6 || r.spare ? 'cheer' : 'miss')
     phase = 'settled'
     age = 0
@@ -265,11 +269,15 @@ export function create({
       [
         P[who].name,
         n + ' Pins',
-        ...(training || tie ? [] : [scorecard(frames[who], limit).sum + ' Pkt.']),
+        ...(training
+          ? [(b.angle || 0).toFixed(1) + '° · ' + pins.filter((p) => !p.off).length + ' übrig']
+          : tie
+            ? []
+            : [scorecard(frames[who], limit).sum + ' Pkt.']),
       ],
       '',
     )
-    end = r.done && who === P.length - 1
+    end = finalThrow
     b.result = r
   }
   function input(type, s) {
@@ -318,13 +326,20 @@ export function create({
       if (phase === 'release' && age > 0.22) {
         phase = 'roll'
         age = 0
-        sound('roll')
+        sound('roll', b.x, -b.vz / 10)
       }
       if (phase === 'roll') {
         const step =
           dt * (b.z < -17.55 && b.z > -20 && !b.gutter && Math.abs(b.x) < 0.28 ? 0.42 : 1)
         const inGutter = b.gutter
-        if (simulate(b, pins, step)) sound('pin', b.x)
+        if (simulate(b, pins, step)) {
+          sound(b.contact ? 'pin' : 'firstPin', b.impactX, clamp(0.43 + b.impact / 15, 0.45, 1.2))
+          b.contact = true
+        }
+        if (!b.contact && !b.gutter && b.z > -19.45) {
+          b.angle = (Math.atan2(b.vx, -b.vz) * 180) / Math.PI
+          roll(b.x, -b.vz, -b.z)
+        } else roll(0, 0)
         if (training && trace.length < pathDots.length && -b.z >= (trace.length + 1) * 0.6)
           trace.push([b.x, b.z])
         if (b.gutter && !inGutter) sound('gutter', b.x)
@@ -366,13 +381,14 @@ export function create({
       const lift = phase === 'roll' ? Math.min(1, age * 3.2) : phase === 'settled' ? 1 : 0
       const result = phase === 'settled'
       const recover = result ? 1 : phase === 'roll' ? clamp((age - 0.45) * 1.55, 0, 1) : 0
-      const step = Math.sin(swing * PI * 0.5) * (1 - recover)
+      const step = Math.sin(swing * PI * 0.5) ** 2 * (1 - recover)
       rig.root.position.set(start + 0.4, 0, 0.69 - 0.29 * step)
       rig.root.rotation.y = PI
       rig.pose(t, {
         shift: -0.86 * step,
         step: -step,
-        bend: 0.12 + back * 0.24 * (1 - swing) + step * 0.49,
+        nod: 0.14 * step * (1 - lift),
+        bend: 0.12 + 0.09 * Math.sin(PI * swing) ** 2 + back * 0.24 * (1 - swing) + step * 0.49,
         twist: step * 0.31 - back * 0.22 * (1 - swing),
         lean: step * 0.11,
         look: result ? 0 : -0.09,

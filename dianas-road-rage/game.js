@@ -215,6 +215,11 @@ const displayTime = (v) => {
   );
 };
 let roadAudio, announcedRace;
+const activeHorns = new Map();
+function silenceHorns() {
+  for (const out of activeHorns.values()) out.gain.setTargetAtTime(0, audio.currentTime, .008);
+  activeHorns.clear();
+}
 const stationCalls = ['zurich','bern','gotthard','lucerne','emmental','ticino','basel','race'];
 let state = 'home',
   g = null,
@@ -242,6 +247,7 @@ const syncFocus = () => {
 };
 new MutationObserver(syncFocus).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
 function home() {
+  silenceHorns();
   clearTouchControls();
   roadAudio?.stop();
   if (g?.mode === 'duel') window.endDuel?.();
@@ -960,6 +966,8 @@ function replayRider(a, b, u) {
   if (!b) return r;
   for (const field of ['x', 'z', 'lean', 't', 'jump', 'hand', 'glance'])
     r[field] = mix(a[field], b[field], u);
+  // Only interpolate the countdown, never a new stunt or a crash cancellation.
+  if (b.wheel <= a.wheel && a.crashAt === b.crashAt) r.wheel = mix(a.wheel, b.wheel, u);
   // Discrete contact, light and damage changes happen on the recorded tick.
   if (a.crashAt === b.crashAt) {
     r.crash = mix(a.crash, b.crash, u);
@@ -990,6 +998,7 @@ const lane = (n) => n - 1.5;
 const bend = (z, i, x=g?.x) => raceRoad.sample(g || {i,x:0,roadVersion:2,mode:'endless'},z,x).bend;
 const tunnel = () => g && raceRoad.tube(g);
 function start(mode, i, roadVersion=2) {
+  silenceHorns();
   clearTouchControls();
   roadAudio?.stop();
   state = 'play';
@@ -1112,6 +1121,7 @@ function pause() {
   if (state === 'play') {
     clearTouchControls();
     state = 'paused';
+    silenceHorns();
     roadAudio?.stop();
     keys = {};
     pad = {};
@@ -1332,6 +1342,19 @@ function reactToHand(both) {
 const handRest = 1.3;
 const touchHands = matchMedia('(pointer: coarse)');
 const calmHands = matchMedia('(prefers-reduced-motion: reduce)');
+// The stunt counts during the first second. The rest of the timer is recovery.
+function wheeliePose(rider) {
+  if (!rider.wheel || rider.wheel <= .82) return null;
+  const t = 2 - rider.wheel;
+  const f = clamp(Math.min(t / .26, (1 - t) / .29), 0, 1);
+  const lift = f * f * (3 - 2 * f);
+  const landing = clamp((t - 1) / .18, 0, 1);
+  return {
+    lift,
+    side: rider.wheelSide || 1,
+    compression: calmHands.matches ? 0 : Math.sin(Math.PI * landing) * (1 - landing),
+  };
+}
 function handLift(rider) {
   if (!rider.hand || calmHands.matches) return rider.hand ? 1 : 0;
   const f = clamp(Math.min((.9 - rider.hand) / .13, rider.hand / .18), 0, 1);
@@ -1414,6 +1437,7 @@ function action(k) {
   }
   if ((k === 'KeyW' || k === 'ArrowUp') && !g.wheel && g.speed > 12) {
     g.wheel = 2;
+    g.wheelSide = g.x > 0 ? -1 : 1;
     g.tips.wheel = true;
     anger(8);
     notice('WHEELIE!', 0.8);
@@ -1796,8 +1820,7 @@ function simulate(dt) {
     if (gap < 25 && !g.warned) {
       g.warned = true;
       notice('MARTIN HOLT AUF!', 0.85);
-      tone(192, 0.22, 0.16, 'square');
-      tone(236, 0.16, 0.14, 'square', 0.28);
+      honk('chase');
     } else if (gap > 45) g.warned = false;
   }
   if (g.mode === 'duel') {
@@ -1893,6 +1916,7 @@ addEventListener('blur', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    silenceHorns();
     roadAudio?.stop();
     pause();
   }
@@ -2061,10 +2085,70 @@ function noise(dur, amp, pan = 0, music = false) {
   o.start(t);
   o.stop(t + dur);
 }
-function honk() {
-  let h = [385, 241, 575][save.horn];
-  tone(h, 0.34, 0.14, 'square');
-  tone(h * 1.24, 0.29, 0.11, 'sawtooth');
+// Each horn has its own diaphragm spectrum and timing. Two slightly staggered
+// trumpets sound together in the city, while the air horn plays three calls.
+const hornParts = {
+  0: [[400, 0, .42], [503, .013, .39]],
+  1: [[330, 0, .24], [415, .263, .22], [277, .51, .39]],
+  2: [[523, 0, .138], [523, .202, .165]],
+  chase: [[305, 0, .21], [381, .01, .20], [305, .3, .17], [381, .31, .16]],
+};
+const hornSpectra = {
+  0: [0, 1, .66, .48, .28, .39, .16, .09, .07, .04],
+  1: [0, .65, 1, .83, .54, .42, .32, .26, .17, .09, .06, .04],
+  2: [0, 1, .29, .65, .16, .23, .11, .06],
+};
+function honk(kind = save.horn) {
+  if (!audio || !save.fx || document.hidden) return;
+  const t = audio.currentTime, out = audio.createGain();
+  const air = kind === 1, warning = kind === 'chase';
+  const spectrum = hornSpectra[kind] || hornSpectra[0];
+  const wave = audio.createPeriodicWave(new Float32Array(spectrum.length), new Float32Array(spectrum));
+  out.gain.value = save.fx * (air ? .42 : kind === 2 ? .26 : warning ? .15 : .21);
+  out.connect(audio.destination);
+  if (state === 'play') out.connect(echo);
+  // A new preview replaces the old one. Duel riders can sound independently.
+  const channel = state !== 'play' ? 'garage' : warning ? 'warning' : g.driver || 'diana';
+  activeHorns.get(channel)?.gain.setTargetAtTime(0, t, .008);
+  activeHorns.set(channel, out);
+  const parts = hornParts[kind] || hornParts[0];
+  let remaining = parts.length;
+  for (const [hz, delay, duration] of parts) {
+    const start = t + delay, end = start + duration;
+    const reed = audio.createOscillator(), level = audio.createGain();
+    reed.setPeriodicWave(wave);
+    reed.frequency.setValueAtTime(hz * (air ? .93 : .964), start);
+    reed.frequency.exponentialRampToValueAtTime(hz * 1.006, start + (air ? .043 : .016));
+    reed.frequency.linearRampToValueAtTime(hz * .997, end);
+    reed.frequency.exponentialRampToValueAtTime(hz * .966, end + .05);
+    level.gain.setValueAtTime(0, start);
+    level.gain.linearRampToValueAtTime(1, start + (air ? .035 : .011));
+    level.gain.linearRampToValueAtTime(.84, start + .062);
+    level.gain.linearRampToValueAtTime(.89, end);
+    level.gain.exponentialRampToValueAtTime(.001, end + (air ? .12 : .068));
+    reed.connect(level).connect(out);
+    reed.onended = () => {
+      if (--remaining) return;
+      out.disconnect();
+      if (activeHorns.get(channel) === out) activeHorns.delete(channel);
+    };
+    reed.start(start);
+    reed.stop(end + .13);
+
+    // A short filtered breath or contact rasp precedes the sustained note.
+    const breath = audio.createBufferSource(), band = audio.createBiquadFilter(), hiss = audio.createGain();
+    breath.buffer = buffer;
+    band.type = 'bandpass';
+    band.frequency.value = hz * (air ? 4 : 6);
+    band.Q.value = 1.4;
+    hiss.gain.setValueAtTime(0, start);
+    hiss.gain.linearRampToValueAtTime(air ? .42 : .24, start + .004);
+    hiss.gain.exponentialRampToValueAtTime(air ? .071 : .022, start + .056);
+    hiss.gain.exponentialRampToValueAtTime(.001, end + .03);
+    breath.connect(band).connect(hiss).connect(out);
+    breath.start(start, delay);
+    breath.stop(end + .04);
+  }
 }
 // A short, panned filtered sweep follows a car passing the rider.
 function flyBy(dx, speed) {

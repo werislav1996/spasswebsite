@@ -9,13 +9,14 @@
   const defaults={pose:'lounge',x:0,y:580,scale:1,jump:0,roll:0,alpha:1,run:0,wiggle:0,
     close:0,focus:0,tilt:0,press:0,wide:0,fear:0,sniff:0,dip:0,chin:0,shake:0,tail:0,
     paw0:0,paw1:0,ear0:0,ear1:0,lick:0,lickDir:0,drink:0,yawn:0,groom:0,lift:0,reach:0,
-    lookX:0,lookY:0,sign:0,answer:0,quick:false};
+    ring:0,hand:0,glance:0,glanceX:0,knead0:0,knead1:0,turn:0,yaw:0,chew:0,chewSide:0,
+    push:0,land:0,flight:0,extension:0,lookX:0,lookY:0,sign:0,answer:0,quick:false};
   class TedLife {
     constructor(audio,ui,ball) {
       Object.assign(this,{audio,ui,ball,time:0,age:0,scene:'idle',pose:'lounge',mic:'off',
         next:range(7,12),manual:-10,sign:0,lastTouch:-10,patTime:0,touch:null,wait:0,
         sight:{x:0,y:0,until:0},glance:0,callCount:0,open:false,air:0,ambient:0,
-        greeted:false,past:[],bell:0,weather:random()<.49,nightClock:0,firstPhoto:true});
+        greeted:false,past:[],bell:0,weather:random()<.49,napping:false,firstPhoto:true});
       // Session only. Keep a toy name or a hang-up, never microphone data.
       this.memories=new Map();
       this.reminders={ball:0,phone:0};
@@ -29,7 +30,7 @@
     get away(){return this.scene==='away'&&this.age>1.1&&this.age<8.3;}
     status(){
       this.ui.status({phone:this.phone,mic:this.mic,night:this.scene==='night',away:this.away,
-        stuck:this.stuck,ball:this.ball.active,
+        stuck:this.stuck,ball:this.ball.active,feeding:['wet','dry','water'].includes(this.scene),
         raised:['idle','phone','hang','sleep','wake','groom','stretch','yawn','carrot','bird','pups'].includes(this.scene)});
     }
     fx(name,pan=0,gain=1){this.audio.fx(name,pan,gain);}
@@ -102,7 +103,7 @@
       if(old==='ball'&&scene!=='ball')this.ball.stop();
       if(old==='fly')this.audio.loop('fly',false);
       if(old==='sleep')this.audio.loop('snore',false);
-      if(old==='night')this.audio.loop('wind',this.open);
+      if(old==='night'){this.audio.loop('wind',this.open);this.audio.loop('snore',false);}
       if(old==='balcony')this.audio.loop('wind',this.open);
       if(scene!==old&&this.mic!=='off')this.audio.listen(null);
       this.echoAt=this.replyAt=0;
@@ -110,13 +111,12 @@
       this.stopPet();
       switch(scene) {
         case 'idle':this.next=range(6,13);break;
-        case 'phone':this.wait=range(6.2,9);this.maxCall=range(58,103);this.callCount++;this.fx('ring',-.56);break;
+        case 'phone':this.eyeRoll=0;this.wait=range(6.2,9);this.maxCall=range(58,103);this.callCount++;this.fx('ring',-.56);break;
         case 'hang':if(this.time-this.manual>.55)this.audio.say('auflegen');break;
-        case 'night':this.audio.loop('wind',false);this.nightClock=0;break;
+        case 'night':this.audio.loop('wind',false);this.napping=false;break;
         case 'sleep':this.audio.loop('snore',true);break;
         case 'wake':this.fx('spring');this.mood.tired=.2;break;
         case 'wet':this.fx('rustle',-.3);break;
-        case 'dry':this.fx('pour',-.35);break;
         case 'water':this.fx('pour',-.1,.52);break;
         case 'bird':this.fx('bird',.78);break;
         case 'balcony':this.weather=!this.weather;this.fx('window',.73);this.audio.loop('wind',true);break;
@@ -156,7 +156,7 @@
         this.audio.listen(this.phone?'phone':'echo');return;
       }
       if(a==='phone') {
-        this.hangLift=this.view?.lift||0;
+        this.hangLift=this.view?.lift||0;this.hangHand=this.view?.hand||0;
         this.enter(this.phone?'hang':'phone');return;
       }
       if(a==='window'){
@@ -179,6 +179,9 @@
     }
     pet(part,style,x) {
       if(!part||this.stuck||this.away)return;
+      if(this.scene==='night'&&this.view?.bedPhase==='curl'&&style==='tap'){
+        this.age+=22.85-this.age%46;this.audio.loop('snore',false);this.napping=false;
+      }
       if(this.scene==='sleep'&&part!=='cheek'&&part!=='chin')this.enter('wake');
       if(this.scene==='distance'&&this.age<5)return;
       const m=this.mood,soft=['cheek','head','chin'].includes(part);
@@ -249,9 +252,16 @@
         v.lookX=clamp((x-v.x)/(max(145,half*.58)),-1,1);
         v.lookY=clamp((y-v.y+285*v.scale)/294,-1,1);
       };
-      const travel=(x,y,k,p,h=0)=>{
+      const leap=(from,to,height)=>{
+        const duration=to-from,u=clamp((t-from)/duration);
+        const {f,air,push,land,reach}=TedMotion.leap(u);
+        v.jump=height*air;v.push=push;v.land=land;v.flight=air;v.extension=reach;
+        if(at(from+duration*.78))this.fx('step',0,.64);
+        return f;
+      };
+      const trip=(a,b,c,d,h)=>t<c?leap(a,b,h):1-leap(c,d,h*1.38);
+      const travel=(x,y,k,p)=>{
         v.x=x*p;v.y=mix(seat,y,p);v.scale=mix(scale,k,p);
-        v.jump=sin(PI*p)*h;v.run=sin(PI*p);
       };
       const end=(after,pose='lounge')=>{if(t>after){this.pose=pose;this.enter('idle');}};
       if(now<this.sight.until&&m.attention>.25)look(this.sight.x,this.sight.y);
@@ -278,6 +288,7 @@
           v.pose=active||t<.8?'phone':'lounge';
           v.lift=active?span(1.26,2.07):this.hangLift*(1-span(.43,1.23));
           v.phone=phone;
+          TedMotion.call(v,active,this.hangHand||0);
           v.reach=active?beat(.83,2.29,.37):this.hangLift*beat(.28,1.67,.38);
           v.x=-max(0,abs(phone.x)-247*scale)*v.reach*(1-v.lift);
           v.tilt=-.14*v.reach*(1-v.lift);
@@ -291,11 +302,12 @@
             if(t>2.35){
               v.tilt=.085*sin(t*1.1)+.04*sin(t*2.12);
               if(sin(t*.92)>.84)look(win.x,win.y);
-              if(this.eyeRoll&&t-this.eyeRoll<1.15)v.lookY=-sin(PI*(t-this.eyeRoll)/1.15);
+              if(this.eyeRoll&&t-this.eyeRoll<1.15&&!v.glance)v.lookY=-.48*sin(PI*(t-this.eyeRoll)/1.15);
+              if(v.glance){v.lookY=-.11;v.lookX=0;v.tilt-=.065*v.glance;}
               if(this.mic==='recording'){v.lookX=0;v.lookY=-.12;v.tilt=-.135;}
               if(this.replyAt&&t>this.replyAt){this.replyAt=0;this.reply(true);}
               if(t>this.wait&&this.mic==='off'){this.wait=t+range(5,10);this.reply();}
-              if(t>this.maxCall){this.hangLift=1;this.enter('hang');}
+              if(t>this.maxCall){this.hangLift=1;this.hangHand=v.hand;this.enter('hang');}
             }
           }else{
             if(t<1.5)look(phone.x,phone.y);
@@ -317,8 +329,8 @@
           v.pose='sit';v.quick=true;v.focus=v.wide=beat(0,1.24,.13);end(1.5,'sit');break;
         case 'distance':case 'away':case 'return':{
           const away=scene==='away',back=scene==='return';
-          const p=back?1-span(.03,1.82):away?span(.16,1.54)-span(8.28,10.66):span(.62,1.82)-span(7.6,9.2);
-          travel(away||back?-half-219:min(half*.51,390),floor,.64,p,74);
+          const p=back?1-leap(.03,1.82,115):away?trip(.16,1.54,8.28,10.66,85):trip(.62,1.82,7.6,9.2,82);
+          travel(away||back?-half-219:min(half*.51,390),floor,.64,p);
           v.pose=p>.99?'loaf':'stand';v.lookX=v.lookY=0;v.tilt=.07;
           if(away&&(at(2.13)||at(5.44)))this.fx('distant',-.88,.8);
           if(!away&&!back&&at(2.62)&&this.seed>.56)this.say('abstand');
@@ -335,9 +347,9 @@
           v.photo=beat(0,6.8,.29);look(-half*.6,180);
           if(at(3.46))this.say('baum','baum_04');end(6.92);break;
         case 'sofa':{
-          const drop=span(2.63,3.48),p=span(0,1)-span(6.23,7.53);
+          const drop=span(2.63,3.48),p=trip(0,1,6.23,7.53,59);
           const perch=min(half*.18,166),landing=l.vertical?0:-155;
-          travel(mix(perch,landing,drop),mix(554,floor-17,drop),min(.83,scale*.84),p,59);
+          travel(mix(perch,landing,drop),mix(554,floor-17,drop),min(.83,scale*.84),p);
           v.sofa=p;v.close=beat(.85,2.68,.42);
           v.pose='side';v.roll=-PI*2*drop;v.wide=beat(2.74,3.56,.15);v.pillow=p;
           if(at(3.38))this.fx('thud',-.7);if(at(4.16))this.say('sofa');end(7.6);break;
@@ -349,6 +361,7 @@
           v.focus=.75;v.pose='lean';v.quick=true;
           if(a){
             Object.assign(v,{x:a.x,y:a.y,scale:a.scale*min(scale,1),jump:a.jump,run:a.run,
+              flight:a.flight,push:a.push,land:a.land,extension:a.extension,
               wiggle:a.wiggle,pose:a.rest>.06?'curl':a.crouch>.34?'prowl':'stand',close:a.rest});
             v[a.pawSide===1?'paw1':'paw0']=a.paw;v.dip=a.crouch*.76;
           }
@@ -356,22 +369,32 @@
         }
         case 'wet':case 'dry':case 'water':{
           const wet=scene==='wet',water=scene==='water',dry=scene==='dry';
-          const p=span(1.47,2.31)-span(5.67,6.72);
+          const p=trip(1.47,2.31,5.67,6.72,89);
           const bowl=water?l.water:food;
-          travel(bowl.x+10,bowl.y-7,min(.71,scale*.85),p,79);
+          travel(bowl.x+10,bowl.y-7,min(.71,scale*.85),p);
           v.pose=t<1.53?'lean':t<2.16?'stand':t<5.68?'loaf':'sit';
           v.quick=wet&&m.hunger>.45;v.focus=wet?1:.43;v.wide=wet?beat(.04,2.14):0;
           v.ear0=v.ear1=-beat(.01,.81)*.65;
           look(bowl.x,bowl.y);v.paw0=wet?beat(.31,1.46)*abs(sin(t*8)):dry?beat(2.1,2.71):0;
-          v.packet=wet?beat(.03,1.98,.32):0;v.pouring=wet?beat(.82,1.81,.17):0;
-          v.fill=span(wet?.89:.03,wet?1.68:.68)*(1-span(dry?5.45:2.46,dry?6.7:4.83));
+          if(!water){
+            const pack=dry?l.dry:l.packet,start=.78,duration=.62,fall=.24;
+            v.packLift=beat(.02,2.13,.65);v.packTilt=beat(.32,1.94,.45);
+            if(!v.reduce&&t<1.48){
+              const raisedY=mix(pack.y,bowl.y-bowl.w*1.72,v.packLift);
+              look(mix(pack.x,bowl.x,v.packLift),mix(raisedY,bowl.y,span(start,1.48)));
+            }
+            if(t>=start&&t<=start+duration+fall)v.pour={elapsed:t-start,duration,fall};
+            v.fill=span(start+fall,start+fall+duration)*(1-span(dry?5.45:2.46,dry?6.7:4.83));
+            if(at(start))this.fx('pour',dry?-.35:0);
+          }
           v.sniff=dry?beat(1.85,3.51):beat(4.71,5.45);
-          v.dip=dry?beat(2.25,3.48)*.75:beat(2.04,4.93,.39)*(.78+.18*sin(t*11));
-          v.drink=water||wet?beat(2.13,4.78):0;
-          v.lick=v.drink*max(0,sin(t*(water?17:12)))+beat(4.86,5.6,.22);
+          if(water){
+            v.dip=beat(2.04,4.93,.39)*(.78+.18*sin(t*11));
+            v.drink=beat(2.13,4.78);v.lick=v.drink*max(0,sin(t*17));
+          }else TedMotion.meal(v,this.seed);
+          v.lick+=beat(4.86,5.6,.22);
           v.lickDir=beat(4.89,5.6)*.48;
           if(wet&&at(.62))this.fx('tear');
-          if(wet&&at(.95))this.fx('pour');
           if(wet&&at(.21))this.say(random()<.72?'nass':'acht');
           if(wet&&at(1.29)&&!this.audio.busy)this.fx('beg');
           if(dry&&at(3.41)&&this.seed<.69)this.fx('crunch');
@@ -406,10 +429,10 @@
           end(5.84,'sit');break;
         }
         case 'fly':{
-          const p=span(1.13,1.97)-span(6.51,7.52);
-          travel(min(half*.51,481)*(.46+.54*span(2.25,3.8)),floor-47,.69,p,97);
-          v.jump+=beat(2.17,3.39,.53)*86;
-          v.pose=t<1.19?'prowl':'stand';v.wiggle=beat(.09,1);v.run+=beat(1.2,3.56);
+          const p=trip(1.13,1.97,6.51,7.52,97);
+          travel(min(half*.51,481)*(.46+.54*span(2.25,3.8)),floor-47,.69,p);
+          if(t>=2.17&&t<3.39)leap(2.17,3.39,86);
+          v.pose=t<1.19?'prowl':'stand';v.wiggle=beat(.09,1);v.run=beat(1.98,3.56)*(1-v.flight);
           const f=span(3.05,3.96);
           const x=mix(sin(t*4.81)*half*.47+cos(t*12)*23,win.x+span(4.3,5.33)*half,f);
           const y=mix(281+sin(t*7)*85+cos(t*15.73)*27,floor-261,f);
@@ -427,16 +450,16 @@
           end(7.75,'sit');break;
         }
         case 'window':{
-          const p=span(.16,1.19)-span(5.37,6.79);
-          travel(min(half*.68,half-102),floor-155,.55,p,72);
+          const p=trip(.16,1.19,5.37,6.79,72);
+          travel(min(half*.68,half-102),floor-155,.55,p);
           v.pose='sit';v.lookX=.72+.23*sin(t*2);v.lookY=-.38+.22*sin(t*3);
           v.ear1=.17*cos(t*3.1);v.focus=.66;
           if(at(2.25))this.say('beobachten');end(6.96,'sit');break;
         }
         case 'balcony':{
           const warm=this.weather,until=warm?10:4;
-          const p=span(.03,1.33)-span(until,until+1.38);
-          travel(min(half*.34,262)*sin(PI*p),floor-12,.78,p,68);
+          const p=trip(.03,1.33,until,until+1.38,76);
+          travel(min(half*.34,262)*sin(PI*p),floor-12,.78,p);
           v.outside=p;v.pose=t>2&&warm?'side':'stand';v.paw1=beat(1.16,2.36);
           v.sniff=beat(1.36,2.56);v.tilt=warm?.05:-.16;
           v.lookX=sin(t*1.83)*.83;v.lookY=-.63;v.cold=!warm;
@@ -450,21 +473,30 @@
           end(until+1.48,'loaf');break;
         }
         case 'night': {
-          v.night=span(0,.73);v.dark=1;
-          const a=t%22,west=a<11,u=a%11;
+          v.night=span(0,.73);v.close=.72*beat(.08,.56,.21);
+          const a=TedMotion.bed(v,l);
+          if(at(.84))this.say('nacht');
+          if(a<0){
+            if(v.bedPhase==='knead'&&now-this.lastStep>.51){this.fx('step',0,.18);this.lastStep=now;}
+            const asleep=v.bedPhase==='curl'&&t%46>10.8;
+            if(asleep!==this.napping){this.audio.loop('snore',asleep);this.napping=asleep;}
+            break;
+          }
+          const west=a<11,u=a%11;
           const walk=pulse(u,0,4.3,.56)+pulse(u,7.78,10.97,.53);
           const dir=west?-1:1,p=pulse(u,0,10.97,3.9);
           v.x=dir*p*min(half-106,727);
           v.pan=dir*p;
-          v.y=floor-36-p*125+sin(u*2.24)*18*walk;
-          v.scale=min(scale,.75)-p*.18;v.pose=walk>.04?'stand':'sit';v.run=walk;
+          v.y=mix(seat,floor-36-p*125+sin(u*2.24)*18*walk,v.night);
+          v.scale=mix(scale,min(scale,.75)-p*.18,v.night);
+          v.pose=walk>.04?'stand':'sit';v.run=walk*v.night;
           v.lookX=dir*walk;v.focus=.64;
           const scratch=pulse(u,5.09,7.67,.31);
           if(scratch>0){
             v[west?'paw0':'paw1']=scratch*(1.32+.57*sin(u*26));v.lookX=dir;v.lookY=-.69;
             if(now-this.lastStep>.32){this.fx('scratch',dir*.65,.61);this.lastStep=now;}
           }
-          if(at(1.25)||Math.floor((t+1)/11)>Math.floor((last+1)/11))this.say('nacht');
+          if(u>=1.25&&u-dt<1.25)this.say('nacht');
           if(u>5.15&&u-dt<=5.15)this.say('kratzen');
           break;
         }
@@ -487,6 +519,7 @@
         if(part==='tail'){v.tail=amt;v.lookX=v.lookY=0;}
       }
       if(now-this.manual<1.12){v.close=0;v.lookX=v.lookY=0;}
+      TedMotion.expression(v,m,this.purring);
       if(v.reduce){v.roll*=.09;v.jump*=.28;v.wiggle*=.22;v.shake=0;v.ring*=.2;}
       v.floorContact=clamp((v.y-seat)/120);
       if(l.vertical&&['side','curl'].includes(v.pose)&&scene==='idle')v.scale*=.9;

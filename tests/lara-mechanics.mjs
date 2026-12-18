@@ -15,7 +15,10 @@ import { command, path } from '../lara-die-verlorene-dose/companion.js';
 
 function setup(id) {
   const g = harness();
-  enter(g, start(id));
+  // These exhaustive coordinate fixtures cover the unversioned layout used by existing saves.
+  const saved = start(id, null, 1);
+  delete saved.layoutVersion;
+  enter(g, saved);
   command(g, 'wait');
   return g;
 }

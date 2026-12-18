@@ -2,6 +2,26 @@
 
 **17. Dezember 2026** · Lokale Arbeitskopie von `spasswebsite` · [Spiel](index.html) · [Anleitung](README.md) · [Vorschau auf dem Smartphone](previews/telefon-390.jpg) · [Offline-Spiel](../talking-ted.zip)
 
+## Update vom 18. Dezember 2026 · Teds Körperbewegungen
+
+Die [Spielaufnahme ohne Ton](previews/ted-bewegungen.webm) zeigt den Wechsel des Hörers, das Augenrollen, den Sprung zum Napf, Kauen und Einschlafen. Für die Aufnahme wurde ein Teil der Wartezeit am Telefon übersprungen und eine Fütterung mit herausfallendem Futterstück gewählt. Im Spiel beginnt die [Übergabe](previews/uebergabe.jpg) nach neun Sekunden. Ab der zwölften Sekunde verdreht Ted die Augen.
+
+Im Bett [knetet Ted die Decke](previews/kneten.jpg), läuft [zwei Runden](previews/drehen.jpg) und [rollt sich ein](previews/eingerollt.jpg). Ein Tipp weckt ihn. Die Drehung verwendet acht gezeichnete Kopfansichten. Beim Wechsel der Perspektive können die einzelnen Schritte sichtbar sein. Die Ohren reagieren getrennt, die Pupillen auf Licht und Interesse und die Schwanzspitze auf Teds Geduld. Die Vorderpfoten federn bei der Landung ab. Beim [Kauen](previews/kauen.jpg) folgen Wangen und Schnurrhaare dem Kiefer.
+
+Alle 15 Node-Tests für Bewegungen, Verhalten und Ballphysik bestanden. Firefox 155 prüfte unter Windows in zwei Teilläufen die sieben unten genannten Bildschirmgrössen. Der Ablauf mit Kneten, Drehen, Schlafen, Wecken, Hörerwechsel, Blick, Sprung und Kauen wurde bei 1366 × 768 per Maus und bei 390 × 844 per emulierter Touch-Eingabe geprüft. Der erste Querformattest zeigte einen Rundungsunterschied bei der Messung der 44 CSS-Pixel hohen Taste. Nach einem Zeitlimit beim erneuten Laden bestanden Querformat und Tablet mit längerer Wartezeit. Szenen, Berührungsflächen und die entpackte Offline-Version mit gesperrtem Netz bestanden ebenfalls. Im 15-Sekunden-Lauf wurden 597 Bilder und höchstens eine gleichzeitige Sprechstimme gemessen. Beim Seitenwechsel meldete der lokale Server einzelne abgebrochene Übertragungen. Der Browser erfasste keine Konsolen-, HTTP- oder Skriptfehler.
+
+Der abschliessende Chrome-Lauf scheiterte schon beim Start des Browsers mit dem Windows-Fehlercode 0xC000001D. Die früheren Chrome-Ergebnisse unten betreffen die jeweils dort beschriebenen Versionen. Ein physisches Mobilgerät wurde für dieses Update nicht geprüft. Das Archiv stimmt mit den lokalen Spieldateien überein. Der Stand wurde nicht veröffentlicht.
+
+## Update vom 18. Dezember 2026 · Schlafzimmer und Fütterung
+
+Oben im [Wohnzimmer](previews/start-390x844.jpg) führt der Wegweiser mit Bett und Mond direkt ins [Schlafzimmer](previews/night.jpg). Am selben Ort geht es mit «Zum Sessel» zurück. Die Lampe und das Menü bleiben weitere Zugänge. Bei Telefon und Mikrofon, am Fliegennetz oder bei Teds Rückzug hat die jeweilige Anzeige oder Hilfe Vorrang. Teds Wechsel zur Bettdecke und die Beleuchtung blenden gemeinsam über. Beim Schwenken stammen die Falten unter den Pfoten aus dem sichtbaren Ausschnitt der Decke.
+
+Die [blaue Box](previews/dry-pour.jpg) und der [orange Beutel](previews/wet-pour.jpg) besitzen eigene Berührungsflächen auf dem Teppich. Die gewählte Packung bewegt sich zum Napf, kippt und kehrt zurück. Ausschüttgeräusch, Fallzeit und Füllstand folgen der Spieluhr. Mit «Weniger Bewegung» bleiben die Packungen stehen und der Napf füllt sich trotzdem. Die erhobene Vorderpfote beugt sich in Abhängigkeit vom Abstand zur Schulter. Im [Hochformat](previews/mobile-pour.jpg) bleiben Napf und Futter trotz Untertiteln sichtbar.
+
+Chrome 159.0.8154.108 unter Windows prüfte in den sieben unten aufgeführten Grössen den direkten Hin- und Rückweg, die Menübeschriftung, die Trefferflächen beider Packungen, den Abstand der Untertitel zu den Näpfen, die 14 direkten Ziele im Zimmer und das Verhalten während eines Telefonats. Der Szenentest prüfte Ausgiessen und Rückkehr beider Packungen. Die entpackte ZIP startete ohne Netz und der Download aus den Einstellungen war bytegleich. Der Testserver protokollierte einzelne abgebrochene Übertragungen. Im abgeschlossenen Browserlauf gab es keine erfassten Konsolen-, HTTP- oder Skriptfehler. Die neun Node-Tests für Verhalten und Ball bestanden. Ein virtueller WAV-Eingang bestätigte die automatische und manuelle Mikrofonwiedergabe, den messbaren Ausgabepegel und den Stopp im Desktop- und Mobiltest sowie aus der entpackten ZIP.
+
+Ergänzend wurden kleine Ansichten bis 320 × 568 und 568 × 320, die Drehung im Schlafzimmer und die Fütterung mit reduzierter Bewegung geprüft. In einem separaten Durchgang lehnte der lokale Testserver eine Verbindung ab. Die Wiederholung mit grösserer Warteschlange lief fehlerfrei. Die Touch-Eingaben waren emuliert. Der Stand wurde lokal geprüft und nicht veröffentlicht.
+
 ## Update vom 18. Dezember 2026 · Zweiter Tipp beim Nachsprechen
 
 Vor der Änderung verwarf ein zweiter Tipp im Sessel bereits aufgenommene Sprache. Beim Nachstellen über HTTP und aus der entpackten ZIP blieb der Ausgang stumm. Jetzt beendet das Dreieck die Aufnahme und spielt den bisherigen Satz einmal ab. Ein Tipp auf das Quadrat stoppt das Echo und unterdrückt den spontanen Nachsatz. Die automatische Sprechpause, der Telefonmodus und der separate Mikrofontest bleiben erhalten.
@@ -58,15 +78,16 @@ Die Sichtprüfung zeigte zunächst eine vor Teds Auge liegende Telefonpfote, zu 
 
 ### Reproduzieren
 
-Im Stammverzeichnis der Arbeitskopie mit Python, Playwright, Chrome und Node.js ausführen. Die Tests ändern keine persönlichen Browserprofile.
+Im Stammverzeichnis der Arbeitskopie mit Python, Playwright, Chrome, dem Firefox-Browser von Playwright und Node.js ausführen. Die Tests ändern keine persönlichen Browserprofile.
 
 ```sh
-node --test tests/talking-ted-ball.test.cjs
+node --test tests/talking-ted-ball.test.cjs tests/talking-ted-life.test.cjs tests/talking-ted-motion.test.cjs
 python -X utf8 tests/catalog-browser.py
 python -X utf8 tools/talking-ted-audio-test.py
 python -X utf8 tests/talking-ted-mic.browser.py --zip
 python -X utf8 tools/talking-ted-offline.py --check
 python -X utf8 tests/talking-ted.browser.py --minutes 3 --zip
+python -X utf8 tests/talking-ted.browser.py --browser firefox --minutes 0.25 --zip
 ```
 
 Mit `--shots` und einem Verzeichnis schreibt der letzte Test zusätzliche Screenshots. Für die reine Wiedergabe werden diese Werkzeuge nicht benötigt.
@@ -82,8 +103,8 @@ Mit `--shots` und einem Verzeichnis schreibt der letzte Test zusätzliche Screen
 
 | Bereich | Pfade |
 | --- | --- |
-| Spiel | `talking-ted/index.html`, `style.css`, `ui.js`, `game.js`, `life.js`, `cat.js`, `room.js`, `ball.js`, `audio.js` und `lines.js` im Spielordner |
+| Spiel | `talking-ted/index.html`, `style.css`, `ui.js`, `game.js`, `life.js`, `motion.js`, `cat.js`, `room.js`, `ball.js`, `audio.js` und `lines.js` im Spielordner |
 | Material | `talking-ted/art/`, `audio/`, `credits/`, `previews/`, `assets/thumbnails/talking-ted.webp` und `assets/thumbnails/720/talking-ted.webp` |
 | Katalog und Dokumentation | `index.html`, `GAME_REFERENCES.md`, `GAME_DESIGN.md`, `CHARACTERS.md`, `ASSET_GUIDE.md` sowie `README.md`, `AUDIO.md`, `BILDER.md` und `PRUEFBERICHT.md` im Spielordner |
-| Tests und Werkzeuge | `tests/catalog-browser.py`, `tests/talking-ted.browser.py`, `tests/talking-ted-mic.browser.py`, `tests/talking-ted-ball.test.cjs`, `tools/talking-ted-audio.py`, `tools/talking-ted-audio-produce.py`, `tools/talking-ted-audio-test.py` und `tools/talking-ted-offline.py` |
-| Download | `talking-ted.zip` im Repository-Stamm, 310 Dateien, 24 098 049 Bytes, SHA-256 `3ddcab7523b4b304176dc3f905218c1cc63b15ea569f8cbdff97d710a98b4463` |
+| Tests und Werkzeuge | `tests/catalog-browser.py`, `tests/talking-ted.browser.py`, `tests/talking-ted-mic.browser.py`, `tests/talking-ted-ball.test.cjs`, `tests/talking-ted-life.test.cjs`, `tests/talking-ted-motion.test.cjs`, `tools/talking-ted-audio.py`, `tools/talking-ted-audio-produce.py`, `tools/talking-ted-audio-test.py` und `tools/talking-ted-offline.py` |
+| Download | `talking-ted.zip` im Repository-Stamm, 315 Dateien, 24 560 319 Bytes, SHA-256 `85abf0d6b78d6c22095f617322e6b38fca60a00429c580b5f77ff1a63a575099` |

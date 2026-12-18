@@ -908,6 +908,41 @@ function impactTrail(r, pose) {
   }
   c.restore();
 }
+function stuntTyre(rider, x, y, width, rim) {
+  c.save();
+  c.translate(x, y);
+  c.scale(width, 1);
+  oval(0, 0, 42, 42, ink);
+  oval(0, 0, 32, 32, rim);
+  oval(0, 0, 27, 27, '#282139');
+  c.rotate(calmArcade.matches ? 0 : rider.z * 1.2);
+  for (let i = 0; i < 3; i++) {
+    c.rotate(Math.PI / 3);
+    line(rim, 4, 0, -28, 0, 28);
+  }
+  c.restore();
+}
+// Reveal the far wheel in three-quarter view as the fork comes up.
+function liftedFrontWheel(rider, lift, side, rim, accent) {
+  c.save();
+  c.scale(side, 1);
+  c.globalAlpha *= Math.min(1, lift * 4);
+  const x = 145 * lift, y = -42 - 120 * lift;
+  c.lineCap = 'round';
+  line(ink, 29, 0, -51, x * .62, y + 44 * lift, x * .73, y - 25);
+  line(accent, 18, 0, -51, x * .62, y + 44 * lift, x * .73, y - 25);
+  line('#fff1dc', 4, 12, -56, x * .62, y + 39 * lift);
+  stuntTyre(rider, x, y, .35 + .54 * lift, rim);
+  poly(ink, x - 41, y - 9, x - 35, y - 36, x - 10, y - 49, x + 23, y - 43, x + 31, y - 32, x - 6, y - 36);
+  poly(accent, x - 36, y - 18, x - 31, y - 33, x - 9, y - 44, x + 18, y - 39, x - 8, y - 40);
+  const grip = 68 + 25 * lift, bar = -116 - 66 * lift;
+  line(ink, 16, x, y, grip, bar, 0, bar + 12);
+  line('#cbd5eb', 8, x, y, grip, bar, 0, bar + 12);
+  line(accent, 10, x, y, mix(x, grip, .48), mix(y, bar, .48));
+  oval(x, y, 9, 9, ink);
+  oval(x, y, 5, 5, '#fff5cc');
+  c.restore();
+}
 function bike(x, y, u, hero = false, ghost = false, peer = null) {
   const rider = peer || g;
   const live = !hero && (!ghost || !!peer);
@@ -919,13 +954,14 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   const lean = hero ? -0.14 + 0.02 * Math.sin(clock * 2) : live ? rider.lean * 0.27 + (pose?.roll || 0) : 0;
   const accent = peer?.color || (ghost ? '#7dfff8' : g?.color || paints[save.paint]),
     boost = !hero && !ghost && g.boost;
-  const wheel = !hero && !ghost && g.wheel > 1 ? Math.sin((g.wheel - 1) * Math.PI) : 0;
+  const stunt = live && wheeliePose(rider);
+  const wheel = stunt?.lift || 0, side = stunt?.side || 1;
   const hand = hero ? $('modal').hidden : !ghost && (g.hand || g.boost > 4.15);
   c.save();
   c.translate(x, y);
   c.scale(u, u);
   if (ghost && !peer) c.globalAlpha = 0.42;
-  const portraitBasis = pose && c.getTransform();
+  const portraitBasis = (pose || wheel) && c.getTransform();
   oval(0, -4, 88, 12, '#10092180');
   if (pose) {
     // The front wheel swings out while the rear contact patch stays planted.
@@ -953,6 +989,7 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   // Keep the tyre in contact with the road as the fork compresses.
   const time = hero ? (performance.now() - careerBounceAt) / 440 : 1;
   const compression = time >= 0 && time < 1 ? 19 * Math.sin(time * 2 * Math.PI) * (1 - time) ** 2 : 0;
+  if (wheel) liftedFrontWheel(rider, wheel, side, rim, accent);
   // Tyre and polished forks
   c.save();
   c.scale([0.72, 0.9, 1, 1.2, 1.35][model], 1);
@@ -966,10 +1003,19 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   }
   for (let s of [-1, 1]) line(rim, 3, s * 19, -18, s * 21, -47 + compression);
   c.restore();
+  if (wheel) {
+    c.save();
+    c.globalAlpha *= wheel;
+    stuntTyre(rider, 0, -39, .87, rim);
+    line(ink, 16, 0, -39, side * 52, -81);
+    line('#cbd5eb', 7, 0, -39, side * 52, -81);
+    c.restore();
+  }
   c.translate(0, compression);
   for (const s of [-1, 1]) {
     c.save();
     c.scale(s, 1);
+    c.translate(-s * side * 29 * wheel, 0);
     if (save.exhaust === 0 && s === -1 && model < 2) {
       c.restore();
       continue;
@@ -999,26 +1045,47 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     if (boost) oval(37, -40, 8, 5, '#fff7bd');
     c.restore();
   }
-  c.translate(0, b - 17 * wheel);
+  c.translate(0, b + 16 * (stunt?.compression || 0));
+  if (wheel) {
+    // The tank and saddle connect the tail to the exposed steering head.
+    c.save();
+    c.scale(side * wheel, 1);
+    c.globalAlpha *= wheel;
+    poly(ink, -62, -93, -4, -119, 42, -165, 89, -174, 98, -139, 67, -87, 22, -61, -40, -60);
+    poly(accent, -56, -89, 0, -109, 51, -160, 83, -165, 91, -141, 54, -98, -30, -70);
+    poly('#fff3cd', 42, -139, 60, -156, 81, -159, 84, -153);
+    poly('#83175b', -32, -81, 66, -124, 53, -105, 17, -77);
+    line('#403355', 12, -47, -93, -6, -109, 12, -131);
+    oval(29, -88, 20, 20, ink);
+    oval(29, -88, 14, 14, '#766d8d');
+    for (let j = 0; j < 3; j++) line(ink, 3, 20, -87 + j * 5, 37, -94 + j * 5);
+    c.restore();
+  }
   // Seated rider and coloured panels
   for (const s of [-1, 1]) {
     c.save();
     c.scale(s, 1);
+    c.save();
+    c.translate(s * side * 19 * wheel, -9 * wheel);
     line(ink, 29, 23, -125, 56, -81, 56, -47);
     line('#432661', 18, 24, -125, 55, -81, 55, -47);
     poly(ink, 40, -58, 68, -60, 72, -36, 45, -35);
     rect(48, -46, 21, 5, accent);
+    c.restore();
     const level = live && (s < 0 ? rider.leftDamage : rider.rightDamage);
     if (level) {
       c.translate(52, -119);
       c.rotate(level >= 2 ? 0.92 : 0.38);
       c.translate(-52, 119);
     }
+    c.translate(s * side * 25 * wheel, -66 * wheel);
     line(ink, 9, 52, -119, 75, -145);
     oval(78, -146, 15, 9, ink);
     oval(78, -147, 11, 5, level > 1 ? '#433249' : '#8bc1de');
     c.restore();
   }
+  c.save();
+  c.translate(-side * 12 * wheel, -23 * wheel);
   poly(ink, -45, -155, -25, -171, 25, -171, 45, -155, 30, -97, -30, -97);
   poly(accent, -39, -151, -22, -166, 22, -166, 39, -151, 26, -101, -26, -101);
   poly('#461551', -34, -143, 0, -127, 34, -143, 27, -114, 0, -102, -27, -114);
@@ -1036,9 +1103,9 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     c.scale(s, 1);
     const up = hand && (hero || g.boost > 4.15 || g.side === s || g.side === 2);
     const lift = up ? (hero || g.boost > 4.15 ? 1 : handLift(g)) : 0;
-    const endX = 68 + lift * 28,
-      endY = -116 + lift * (-67 + 7 * Math.sin(clock * 4 + s));
-    const elbow = 51 + 25 * lift;
+    const endX = 68 + lift * 28 + s * side * 37 * wheel * (1 - lift),
+      endY = -116 - 43 * wheel * (1 - lift) + lift * (-67 + 7 * Math.sin(clock * 4 + s));
+    const elbow = 51 + 25 * lift + s * side * 16 * wheel;
     c.lineCap = 'round';
     c.lineJoin = 'round';
     line(ink, 30, 29, -150, elbow, -130, endX, endY);
@@ -1050,6 +1117,11 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     }
     c.restore();
   }
+  c.restore();
+  c.save();
+  c.translate(-side * 26 * wheel, 6 * wheel);
+  c.scale(1 - .22 * wheel, 1);
+  c.rotate(-side * .28 * wheel);
   // The five silhouettes run from a small scooter to a wide electric hyperbike.
   c.save();
   c.scale([0.73, 0.94, 1.05, 1.12, 1.2][model], 1);
@@ -1117,8 +1189,9 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   rect(-24, -72, 48, 17, ink);
   rect(-22, -70, 44, 13, '#fff7e5');
   label(save.plate || 'ZH 1', 0, -59, (save.plate || '').length > 7 ? 10 : 12, ink);
-  c.translate(19 * twist, -199 - 3 * Math.sin((hero ? clock : rider.t) * 3) + 5 * Math.abs(twist));
-  if (pose) {
+  c.restore();
+  c.translate(19 * twist - side * 12 * wheel, -199 - 23 * wheel - 3 * Math.sin((hero ? clock : rider.t) * 3) + 5 * Math.abs(twist));
+  if (portraitBasis) {
     // Keep the portrait round even in a side view of the bike.
     const { a, b, c: skew, d } = portraitBasis;
     const { e, f } = c.getTransform();

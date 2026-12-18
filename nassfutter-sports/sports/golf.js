@@ -113,6 +113,7 @@ export function create({
     ball3,
     dot,
     dots,
+    guide = [],
     map,
     who,
     club,
@@ -191,6 +192,7 @@ export function create({
     rigs.forEach((o, i) => {
       o.root.visible = i === who
     })
+    guide = []
     force = 0
     grip = null
     meter.value = 0
@@ -212,6 +214,7 @@ export function create({
       return
     }
     if (g.id !== grip) return
+    guide = []
     if (type === 'cancel') {
       grip = null
       angle = g.aim
@@ -252,13 +255,22 @@ export function create({
       const preview = { ...b, ...launch }
       // Dieselbe Bahn wie der Schlag, bis zum ersten Bodenkontakt oder Puttende.
       for (let i = 0; i < 1680; i++) {
-        if (advanceBall(h, preview, 1 / 120)) break
+        const ended = advanceBall(h, preview, 1 / 120)
+        if (
+          training &&
+          club === 4 &&
+          guide.length < dots.length &&
+          Math.hypot(preview.x - b.x, preview.z - b.z) >= (guide.length + 1) * 0.32
+        )
+          guide.push([preview.x, preview.z])
+        if (ended) break
         if (club !== 4 && preview.vy <= 0 && preview.y <= height(h, preview.x, preview.z) + 0.087)
           break
       }
       const length = Math.hypot(preview.x - b.x, preview.z - b.z)
       info(
-        Math.round(force * 100) +
+        (training && swing < 0.036 ? 'Probe · ' : '') +
+          Math.round(force * 100) +
           ' % · ' +
           (club === 4 ? 'Putt' : 'Flug') +
           ' ≈ ' +
@@ -269,7 +281,7 @@ export function create({
     }
     if (swing < 0.036) {
       force = meter.value = 0
-      info()
+      info('Probeschwung · Vorwärts wischen zum Schlag')
       return
     }
     Object.assign(b, launch)
@@ -299,7 +311,10 @@ export function create({
     const surface = lie(h, b.x, b.z)
     const remaining = distance(h, b)
     if (holed || penalty || surface === 'Sand' || remaining < 0.95)
-      rigs[who].react(holed ? 'win' : 'loss', t + 0.22)
+      rigs[who].react(
+        holed ? (a.shots > h.par ? 'relief' : 'win') : remaining < 0.95 ? 'near' : 'loss',
+        t + 0.22,
+      )
     if (penalty) {
       if (surface === 'Wasser') sound('water')
       sound('miss')
@@ -312,21 +327,50 @@ export function create({
       else if (a.shots === 1) result = 'ace'
       else if (overPar <= -2) result = 'eagle'
       else if (overPar <= 1) result = ['birdie', 'par', 'bogey'][overPar + 1]
-      say(result, { priority: 2, delay: 0.14 })
+      const lastHole = !training && hole + 1 === limit && players.every((p) => p.finished)
+      const finalPutt = lastHole && club === 4 && result === 'over'
+      say(finalPutt ? 'finishPutt' : result, {
+        priority: 2,
+        delay: 0.14,
+        budget: lastHole ? 3.2 : 1.4,
+      })
     } else if (a.finished) say('limit')
     else if (surface === 'Sand') {
-      sound('sand')
+      if (!b.sandContact) sound('sand')
       say('sand')
     } else if (remaining < 0.95) say('near')
     else if (club === 4 && d < 1.3 && remaining > 2) say('short')
     else if (surface === 'Grün' && club !== 4) say('green')
     else if (d > 100 && surface === 'Fairway') say('nice')
-    flash(msg, 1.3)
+    const feedback =
+      training && club === 4 && !penalty && !holed
+        ? (b.z < h.z - 0.3
+            ? 'Zu kurz'
+            : b.z > h.z + 0.3
+              ? 'Zu lang'
+              : b.x < h.x
+                ? 'Links vorbei'
+                : 'Rechts vorbei') +
+          ' · ' +
+          remaining.toFixed(1) +
+          ' m übrig'
+        : msg
+    flash(feedback, 1.3)
     phase = 'rest'
     timer = 0
   }
   function physics(dt) {
+    const falling = -b.vy
     const result = advanceBall(h, b, dt)
+    if (!result && falling > 1 && b.vy >= 0) {
+      const sand = lie(h, b.x, b.z) === 'Sand'
+      b.sandContact = sand
+      sound(
+        sand ? 'sand' : 'grass',
+        clamp((b.x - h.x) / 35, -0.72, 0.72),
+        clamp(falling / 15, 0.26, 1.1),
+      )
+    }
     if (result) return resolve(result === 'penalty', result === 'cup')
     if (timer > 14) resolve(false, false)
   }
@@ -337,7 +381,8 @@ export function create({
       t += dt
       timer += dt
       if (phase === 'strike' && timer > 0.19) {
-        sound(club === 4 ? 'putt' : 'golf')
+        sound(club === 4 ? 'putt' : club === 0 ? 'golf' : 'iron', 0, 0.52 + force * 0.66)
+        if (lie(h, b.x, b.z) === 'Sand') sound('sand', 0, 0.78)
         phase = 'flight'
         timer = 0
         info()
@@ -388,7 +433,8 @@ export function create({
         step: 0.29,
         tilt: 0.09 * arc,
         bend: 0.24 - 0.095 * Math.max(0, arc),
-        look: 0.44,
+        nod: 0.31 - 0.35 * (follow ? clamp((timer - 0.07) * 3.8, 0, 1) : 0),
+        look: 0.44 + (follow ? 0.24 * clamp(timer * 3, 0, 1) : 0),
         twist: arc * 0.63,
         hands: [
           [-0.05 - 0.27 * arc, 0.17 + 0.47 * arc * arc, 0.34],
@@ -419,9 +465,9 @@ export function create({
       dot.position.set(b.x, height(h, b.x, b.z) + 0.043, -b.z)
       dots.forEach((o, i) => {
         const n = (i + 1) * (putting ? 0.54 : 1.36),
-          x = b.x + dx * n,
-          z = b.z + dz * n
-        o.visible = ready
+          path = training && putting && force > 0,
+          [x, z] = (path && guide[i]) || [b.x + dx * n, b.z + dz * n]
+        o.visible = ready && (!path || !!guide[i])
         o.position.set(x, height(h, x, z) + 0.1, -z)
       })
       ctx.drawImage(map, 0, 0, 154, 210)

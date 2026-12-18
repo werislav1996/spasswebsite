@@ -43,7 +43,10 @@ export function driver(g) {
   const run = (frames, input = {}) => {
     for (let j = 0; j < frames; j++) {
       if (g.shot) g.shot = null;
-      tick(g, { x: 0, y: 0, ...input }, 1 / 90);
+      const { x = 0, y = 0 } = input,
+        c = Math.cos(s.yaw),
+        sn = Math.sin(s.yaw);
+      tick(g, { ...input, x: x * c - y * sn, y: y * c + x * sn }, 1 / 90);
       if (g.s.p !== initial) throw Error('unexpected checkpoint ' + trace());
     }
   };
@@ -79,7 +82,9 @@ export function driver(g) {
   }
   return { run, go, hit, jump, assert };
 }
+import { journeyRoute } from './lara-journey.mjs';
 export function play(g, bridge) {
+  if (g.level.custom) return journeyRoute(g, bridge);
   const { run, go, hit, jump, assert } = driver(g),
     l = g.level,
     s = g.s;

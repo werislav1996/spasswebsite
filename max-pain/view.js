@@ -40,11 +40,12 @@
   }
   // MP_NOIR. Grade lit surfaces in linear space. Lettering, HUD and emissive
   // sights remain on their original materials. No colour pass or depth copy.
-  function noirMaterial(material, exposure, actors = false) {
-    material.customProgramCacheKey = () => (actors ? 'pain-figures' : 'pain-room');
+  function noirMaterial(material, exposure, patterns = null) {
+    material.customProgramCacheKey = () => (patterns ? 'pain-figures' : 'pain-room');
     material.onBeforeCompile = (shader) => {
       shader.uniforms.painTime = exposure;
-      if (actors) {
+      if (patterns) {
+        Pain.surfaces.shader(shader, patterns);
         shader.vertexShader =
           'attribute float painRole; varying float vRole;\n' +
           shader.vertexShader.replace(
@@ -55,7 +56,7 @@
       }
       // A cool key from camera right catches leather folds and the edges of
       // a raised gun. The other shoulder picks up warm light from the street.
-      const edge = actors
+      const edge = patterns
         ? `
         if (vRole > 0.0) {
           float edge = 1.0 - abs(dot(normal, normalize(vViewPosition)));
@@ -85,14 +86,14 @@
     return material;
   }
   // One instanced draw per material / primitive, including articulated actors.
-  function kitFor(scene) {
+  function kitFor(scene, patterns) {
     const geo = {},
       batches = new Map(),
       tex = new Map(),
       loader = new T.TextureLoader();
     const exposure = { value: 0 };
     const flat = new T.MeshBasicMaterial(),
-      lit = noirMaterial(new T.MeshLambertMaterial(), exposure, true);
+      lit = noirMaterial(new T.MeshLambertMaterial(), exposure, patterns);
     const root = new T.Group();
     scene.add(root);
     function group(parent = root) {
@@ -117,6 +118,7 @@
                   : new T.CylinderGeometry(0.5 * taper, 0.5, 1, 10);
       const id = key + (glow ? '*' : '');
       if (!batches.has(id)) batches.set(id, { shape: geo[key], mat: glow ? flat : lit, parts: [] });
+      o.shapeKey = key;
       o.tint = new T.Color(c);
       batches.get(id).parts.push(o);
       return o;
@@ -206,7 +208,11 @@
             g.fillText(text.toUpperCase(), 256, 82, 468);
           }),
         );
-      return plane(p, tex.get(key), x, y, z, w, h, rot);
+      // MP_SIGN_PASS. A printed panel is flat. One pass shows either
+      // side, including the back of a swaying sign seen from the hall.
+      const panel = plane(p, tex.get(key), x, y, z, w, h, rot);
+      panel.material.forceSinglePass = true;
+      return panel;
     }
     function flush() {
       root.updateMatrixWorld(true);
@@ -216,6 +222,11 @@
           if (b.mat === lit) {
             b.roles = new T.InstancedBufferAttribute(new Float32Array(b.mesh.count), 1);
             b.shape.setAttribute('painRole', b.roles);
+            b.surfaces = new T.InstancedBufferAttribute(new Float32Array(b.mesh.count * 4), 4);
+            b.shape.setAttribute('painSurface', b.surfaces);
+            b.parts.forEach((part, index) => {
+              part.surface = Pain.surfaces.describe(part, index);
+            });
           }
           b.mesh.frustumCulled = false;
           scene.add(b.mesh);
@@ -227,17 +238,26 @@
             if (!u.visible) continue outer;
             if (u.actorRole) role = u.actorRole === 'martin' ? 1 : 0.84;
           }
-          if (b.roles) b.roles.setX(n, role);
+          if (b.roles) {
+            b.roles.setX(n, role);
+            // Visibility compacts each batch. Move the finish with its matrix.
+            const f = o.surface;
+            if (f) b.surfaces.setXYZW(n, f[0], f[1], f[2], f[3]);
+            else b.surfaces.setXYZW(n, 0, 0, 0, 0);
+          }
           b.mesh.setMatrixAt(n, o.matrixWorld);
           b.mesh.setColorAt(n++, o.tint);
         }
         if (b.dynamic)
           for (const o of b.dynamic) {
-            if (b.roles) b.roles.setX(n, 0);
+            if (b.roles) {
+              b.roles.setX(n, 0);
+              b.surfaces.setXYZW(n, 0, 0, 0, 0);
+            }
             b.mesh.setMatrixAt(n, o.matrixWorld);
             b.mesh.setColorAt(n++, o.tint);
           }
-        if (b.roles) b.roles.needsUpdate = true;
+        if (b.roles) b.roles.needsUpdate = b.surfaces.needsUpdate = true;
         b.mesh.count = n;
         b.mesh.instanceMatrix.needsUpdate = true;
         if (n) b.mesh.instanceColor.needsUpdate = true;
@@ -315,7 +335,11 @@
       box(p, w / 2 + 0.176, 1.27, 0.263, 0.198, 0.342, 0.064, rail);
       const light = box(p, w / 2 + 0.176, 1.33, 0.304, 0.114, 0.054, 0.026, red, true);
       box(p, w / 2 + 0.176, 1.195, 0.317, 0.08, 0.071, 0.038, ivory);
-      animated.push(() => light.tint.setHex(b.unlocked || b.gone || b.aperture > 0.1 ? 0x89f8bc : 0xff322a));
+      animated.push((s, g) =>
+        light.tint.setHex(
+          b.unlocked || b.gone || b.aperture > 0.1 || (style === 'lift' && g.linked) ? 0x89f8bc : 0xff322a,
+        ),
+      );
     }
     if (b.facade) {
       const canopy = b.facade + 0.28;
@@ -385,7 +409,7 @@
             for (const s of [-1, 1]) box(leaf, s * size * 0.338, y, 0.11, 0.014, 0.721, 0.015, edge);
           }
           for (const y of [0.24, h - 0.31]) bar(leaf, side * size * 0.48, y, 0.066, 0.06, 0.179, 0.06, gold);
-          if (style === 'room' || style === 'splinter') {
+          if (style === 'room' || (style === 'splinter' && b.title.startsWith('4B'))) {
             label(
               leaf,
               style === 'room' ? '306' : '4B',
@@ -625,8 +649,8 @@
         bar(root, -5.6 + i * 0.338, 1.54, -6.58, 0.16, 0.254, 0.16, i % 2 ? 0x87322c : ivory);
       box(root, -3.7, 1.98, -6.734, 6.04, 0.09, 0.438, oak);
       for (let x = -6.49; x < -1.56; x += 0.89) {
-        box(root, x, 2.62, -6.72, 0.865, 1.18, 0.5, 0x563a30);
-        box(root, x, 2.62, -6.456, 0.81, 1.114, 0.045, 0xa16542);
+        box(root, x, 2.62, -6.72, 0.865, 1.18, 0.5, 0x563a30).finish = 'oak';
+        box(root, x, 2.62, -6.456, 0.81, 1.114, 0.045, 0xa16542).finish = 'oak';
         box(root, x + 0.28, 2.19, -6.411, 0.051, 0.217, 0.05, ivory);
       }
     }
@@ -640,7 +664,8 @@
     if (m.theme === 'depot') label(root, 'ZOLL', -11.04, 2.2, -52.99, 3.57, 0.68, ink, amber);
   }
   function floorMap(m) {
-    const density = 42;
+    const density = 42,
+      random = Pain.surfaces.rng(3219 + m.index);
     return canvasMap(2 * m.w * density, (m.l + 2) * density, (g, w, h) => {
       const tile = [0.28, 2, 0.68, 1, 0.48, 0.9, 2, 1.2, 1.5, 0.86, 1, 1][m.index] * density;
       g.fillStyle = colour(palette[m.index][1]);
@@ -651,15 +676,11 @@
         for (let i = -1; i < w / d; i++) {
           const x = i * d + (wood ? (j % 3) * tile * 2 : 0),
             y = j * tile;
-          g.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.24 + 0.08) + ')';
+          g.fillStyle = 'rgba(0,0,0,' + (random() * 0.24 + 0.08) + ')';
           g.fillRect(x, y, d - 1, tile - 1);
           g.fillStyle = 'rgba(255,255,255,.12)';
           g.fillRect(x, y, d, 1);
         }
-      }
-      for (let i = 0; i < 80000; i++) {
-        g.fillStyle = Math.random() < 0.5 ? '#080e192a' : '#bdccdd12';
-        g.fillRect(Math.random() * w, Math.random() * h, Math.random() * 7 + 1, Math.random() * 2);
       }
       const finishes = {
         rug: ['#601f22', '#a97d50'],
@@ -838,6 +859,7 @@
             }
           }
       }
+      Pain.floorDetail(g, m, density, tile);
       // MP_SPILL. Bake broken ribbons of light into the floor, clipped to
       // the real rooms. The stripe pattern never changes with the camera.
       function spill(x, z, width, length, rgb, strength) {
@@ -900,7 +922,7 @@
         g.restore();
         for (let j = 0; j < 420; j++) {
           g.fillStyle = j % 2 ? '#ff9e5219' : '#ffb5870e';
-          g.fillRect(w - x + (Math.random() - 0.5) * 67, y + Math.random() * 282, Math.random() * 34, 2);
+          g.fillRect(w - x + (random() - 0.5) * 67, y + random() * 282, random() * 34, 2);
         }
       }
     });
@@ -953,8 +975,9 @@
     scene.add(floor);
     const ceiling = m.outside || m.rise ? m.b : m.l;
     if (m.rise && !m.outside)
-      box(root, 0, m.high + m.rise + 0.15, -(m.l + m.b) / 2, 2 * m.w, 0.3, m.l - m.b, ink);
-    box(root, 0, m.high + 0.12, 1 - ceiling / 2, 2 * m.w, 0.24, ceiling + 2, 0x202733);
+      box(root, 0, m.high + m.rise + 0.15, -(m.l + m.b) / 2, 2 * m.w, 0.3, m.l - m.b, 0x26313d).finish =
+        'ceiling';
+    box(root, 0, m.high + 0.12, 1 - ceiling / 2, 2 * m.w, 0.24, ceiling + 2, 0x323d4a).finish = 'ceiling';
 
     const warm = ['home', 'hotel', 'hq'].includes(m.theme);
     const industrial = ['depot', 'garage', 'park', 'metro'].includes(m.theme);
@@ -1032,29 +1055,31 @@
           }
           continue;
         }
-        box(root, x, y + 2.56, -z, 0.12, 2.24, 3.54, 0x182638);
-        const pane = plane(root, city, x - 0.08 * s, y + 2.55, -z, 3.42, 2.04, (-s * pi) / 2);
+        const windowY = y - (m.theme === 'home' ? 0.46 : 0);
+        box(root, x, windowY + 2.56, -z, 0.12, 2.24, 3.54, 0x182638);
+        const pane = plane(root, city, x - 0.08 * s, windowY + 2.55, -z, 3.42, 2.04, (-s * pi) / 2);
         pane.material.color.setHex(m.theme === 'garage' || m.theme === 'metro' ? 0x7789a3 : 0xd9e6ff);
         pane.material.transparent = false;
         pane.material.depthWrite = true;
         const uv = pane.geometry.attributes.uv;
         for (let i = 0; i < uv.count; i++)
           uv.setXY(i, uv.getX(i) * 0.55 + z * 0.107, 0.125 + 0.71 * uv.getY(i));
-        for (let j of [-1, 1]) box(root, x - 0.102 * s, y + 2.55, -z + j * 0.57, 0.045, 2.06, 0.053, ink);
+        for (let j of [-1, 1])
+          box(root, x - 0.102 * s, windowY + 2.55, -z + j * 0.57, 0.045, 2.06, 0.053, ink);
         for (let i = 0; i < (m.theme === 'office' ? 9 : 2); i++)
           box(
             root,
             x - 0.12 * s,
-            y + 1.52 + i * (m.theme === 'office' ? 0.244 : 2.02),
+            windowY + 1.52 + i * (m.theme === 'office' ? 0.244 : 2.02),
             -z,
             0.095,
             0.048,
             3.47,
             ink,
           );
-        box(root, x - 0.067 * s, y + 1.28, -z, 0.19, 0.14, 4.95, steel);
-        box(root, x - 0.17 * s, y + 2.92, -z + 2.12, 0.25, 0.81, 0.16, accent, true);
-        const glow = plane(root, rad, x - 0.23 * s, y + 2.92, -z + 2.12, 2.5, 3, (-s * pi) / 2, 0.46);
+        box(root, x - 0.067 * s, windowY + 1.28, -z, 0.19, 0.14, 4.95, steel);
+        box(root, x - 0.17 * s, windowY + 2.92, -z + 2.12, 0.25, 0.81, 0.16, accent, true);
+        const glow = plane(root, rad, x - 0.23 * s, windowY + 2.92, -z + 2.12, 2.5, 3, (-s * pi) / 2, 0.46);
         glow.material.color.setHex(accent);
         glow.material.blending = T.AdditiveBlending;
       }
@@ -1100,6 +1125,7 @@
           512,
           512,
         );
+      Pain.wallFinish(diff.image, m);
       diff.needsUpdate = true;
     };
     image.src = window.painOffline?.wand || 'art/wand.webp';
@@ -1147,14 +1173,13 @@
       box(root, 6.07, 2.38, -8.52, 3.16, 1.87, 0.11, ink);
       box(root, 6.07, 2.38, -8.451, 3.052, 1.769, 0.032, ivory);
       plane(root, print, 6.07, 2.38, -8.427, 2.914, 1.62);
-      bar(root, 4, 3.96, -5, 0.031, 2.06, 0.031, ink);
-      bar(root, 4, 2.92, -5, 1.05, 0.47, 1.05, 0x903629, 0.35);
-      oval(root, 4, 2.68, -5, 0.49, 0.14, 0.49, 0xffda94, true);
-      const pool = plane(root, rad, 4, 2.57, -5, 2.25, 2.2, 0, 0.38);
+      Pain.pendant(k, animated, 4, m.high, -5, 0.68, 0x903629);
+      const pool = plane(root, rad, 4, 2.36, -5, 2.25, 2.2, 0, 0.38);
       pool.material.color.setHex(amber);
       pool.material.blending = T.AdditiveBlending;
       const cushions = group(),
         books = group();
+      books.finish = 'carton';
       const shelf = m.blocks.find((o) => o.kind === 'shelf'),
         sofa = m.blocks.find((o) => o.kind === 'sofa');
       animated.push(() => {
@@ -1163,6 +1188,7 @@
       });
       for (const x of [-5, -4]) {
         const pillow = box(cushions, x, 0.86, -4.22, 0.64, 0.51, 0.21, x === -5 ? 0xac7863 : 0x896356);
+        pillow.finish = 'cloth';
         pillow.rotation.set(-0.36, 0, x === -5 ? 0.19 : -0.21);
       }
       for (let i = 0; i < 14; i++) {
@@ -1237,10 +1263,7 @@
       // Cut-brass pendants and a bent neon tube above the booths. A hot
       // reflection anchors the warm side opposite the cooler's blue strip.
       for (const x of [-6.9, -1.9]) {
-        bar(root, x, 4.22, -18.7, 0.036, 1.56, 0.036, ink);
-        bar(root, x, 3.34, -18.7, 0.99, 0.36, 0.99, 0x822c21, 0.28);
-        bar(root, x, 3.145, -18.7, 1.02, 0.064, 1.02, gold);
-        oval(root, x, 3.125, -18.7, 0.92, 0.104, 0.92, 0xffdf97, true);
+        Pain.pendant(k, animated, x, m.high, -18.7, 0.86, 0x822c21);
       }
       const tube = canvasMap(448, 320, (c) => {
         c.lineCap = c.lineJoin = 'round';
@@ -1259,8 +1282,8 @@
           }
         }
       });
-      plane(root, tube, 0.6, 3.05, -25.59, 3.62, 2.56);
-      const bounce = plane(root, rad, 0.6, 2.92, -25.58, 6, 4, 0, 0.64);
+      plane(root, tube, 0.6, 2.614, -25.59, 3.08, 2.18);
+      const bounce = plane(root, rad, 0.6, 2.614, -25.58, 6, 4, 0, 0.64);
       bounce.material.color.setHex(0xff3224);
       bounce.material.blending = T.AdditiveBlending;
       for (const y of [0.99, 1.19, 1.32]) {
@@ -1346,6 +1369,7 @@
     for (const b of m.blocks) {
       const p = group();
       p.position.set(b.x, b.y, b.z);
+      p.finish = Pain.surfaces.forBlock(b, m.theme);
       props.push(p);
       const { kind: t, w } = b;
       const [, h, d] = t === 'table' ? Pain.sizes.table : [w, b.h, b.d];
@@ -1353,12 +1377,14 @@
       const front = (txt, c = ink, fg = ivory) =>
         label(p, txt, 0, h * 0.72, d / 2 + 0.019, Math.min(w * 0.89, 2.4), Math.min(h * 0.29, 0.44), fg, c);
       if (b.style === 'train') passage(k, b, p, animated);
-      if (b.style && b.style !== 'train') passage(k, b, p, animated);
+      if (b.landingProp) Pain.stairwellProp(k, b, p, animated);
+      else if (t === 'pallet') Pain.pallet(k, p, b);
+      else if (b.style && b.style !== 'train') passage(k, b, p, animated);
       else if (b.trainZ !== undefined && t === 'wall') {
         box(p, 0, 0.55, 0, w, 1.1, d, 0x8d2323);
         box(p, 0, 2.7, 0, w, 0.9, d, ivory);
-        box(p, 0, 1.65, 0, w * 0.55, 1.18, d, 0x294155);
-        for (let i = 0; i < d; i += 2) box(p, 0, 1.68, i - d * 0.5, w, 1.32, 0.115, steel);
+        box(p, 0, 1.65, 0, w * 0.55, 1.18, d, 0x294155).finish = 'glass';
+        for (let i = 0; i < d; i += 2) box(p, 0, 1.675, i - d * 0.5, w, 1.15, 0.115, steel);
         for (const y of [0.17, 1, 2.28]) box(p, 0, y, 0, w + 0.05, 0.047, d, amber);
       } else if (t === 'gate' && (b.trainZ !== undefined || (m.carriage && b === m.doors[0]))) {
         const panels = [],
@@ -1432,7 +1458,7 @@
         for (let i = 0; i < 12; i++)
           box(p, 0.094 + (i % 3) * 0.09, 1.1, Math.floor(i / 3) * 0.083 - 0.08, 0.07, 0.058, 0.061, ivory);
         const led = box(p, 0.11, 1.104, -0.22, 0.33, 0.051, 0.104, red, true);
-        animated.push((s, g) => (led.visible = !g.has(b.clue) && Math.sin(s * 6) > 0));
+        animated.push((s, g) => (led.visible = !g.has(b.clue) && (g.reduce || Math.sin(s * 6) > 0)));
       } else if (t === 'record' || t === 'mixer') {
         box(p, 0, 0.48, 0, w, 0.96, d, 0x291e26);
         box(p, 0, 1, 0, w, 0.11, d, steel);
@@ -1491,9 +1517,16 @@
         Pain.serviceHatch(k, p, b, canvasMap);
       } else if (t === 'wall') {
         const shape = new T.BoxGeometry(w, h, d),
-          uv = shape.attributes.uv;
-        for (let i = 0; i < uv.count; i++)
-          uv.setXY(i, (uv.getX(i) * (i < 8 ? d : w)) / 4.6, uv.getY(i) * Math.max(1, h / 5));
+          { uv, position, normal } = shape.attributes;
+        // Keep a continuous dado across wall segments and over door openings.
+        const base = b.y + h / 2 - m.height(b.z);
+        for (let i = 0; i < uv.count; i++) {
+          const x = b.x + position.getX(i),
+            z = b.z + position.getZ(i);
+          const y = base + position.getY(i);
+          if (normal.getY(i)) uv.setXY(i, x / 4.6, z / 5);
+          else uv.setXY(i, (normal.getZ(i) * x - normal.getX(i) * z) / 4.6, y / 5);
+        }
         const surface = new T.Mesh(shape, wallMat);
         surface.position.y = h / 2;
         p.add(surface);
@@ -1529,10 +1562,14 @@
         }
       } else if (b.motor) {
         box(p, 0, 0.63, 0, w, 0.78, d, b.paint || 0x753339);
-        box(p, -0.35, 1.18, 0, 2.93, 0.74, 1.85, 0x182933);
+        box(p, -0.35, 1.18, 0, 2.93, 0.74, 1.85, 0x253f51).finish = 'glass';
         box(p, -0.35, 1.57, 0, 3.1, 0.105, 1.96, steel);
         for (const side of [-1, 1]) {
-          for (const x of [-1.37, 1.37]) bar(p, x, 0.38, side, 0.79, 0.22, 0.79, ink).rotation.x = pi / 2;
+          for (const x of [-1.37, 1.37]) {
+            const tyre = bar(p, x, 0.38, side, 0.79, 0.22, 0.79, ink);
+            tyre.rotation.x = pi / 2;
+            tyre.finish = 'rubber';
+          }
           const beam = plane(p, rad, w / 2 + 2.75, 0.033, side * 0.65, 8.2, 1.76, 0, 0.55);
           beam.material.color.setHex(0xffd995);
           beam.material.blending = T.AdditiveBlending;
@@ -1556,7 +1593,7 @@
         box(p, 0, 0.413, -d / 2, w, 0.2, 0.13, ink);
         for (const s of [-1, 1]) {
           box(p, s * w * 0.34, 0.78, -d / 2, 0.476, 0.19, 0.088, red, true);
-          box(p, s * w * 0.46, h / 2 + 0.44, -0.16, 0.093, h - 0.84, 0.127, paint);
+          box(p, s * w * 0.46, h / 2 + 0.41, -0.16, 0.093, h - 0.94, 0.127, paint);
           box(p, s * w * 0.51, 0.972, d * 0.196, 0.266, 0.137, 0.193, paint);
           box(p, s * w * 0.502, 0.824, 0.42, 0.074, 0.044, 0.24, ivory);
           for (const j of [-1, 1]) {
@@ -1569,17 +1606,30 @@
           box(p, 0, 1.59, -d * 0.164, w * 0.98, 1.54, d * 0.645, paint);
           label(p, 'KÜHLBUND', 0, 1.64, -d * 0.493, 1.98, 0.412, ivory, 0x21416a, pi);
         }
-        box(p, 0, h / 2 + 0.46, -0.15, w * 0.92, h - 0.9, d * 0.64, 0x15232e);
+        box(p, 0, h / 2 + 0.42, -0.15, w * 0.92, h - 0.96, d * 0.64, 0x284453).finish = 'glass';
         box(p, 0, h - 0.061, -0.15, w * 0.96, 0.12, d * 0.68, paint);
         for (const s of [-1, 1]) {
-          for (const j of [-1, 1])
-            bar(p, s * w * 0.46, 0.394, j * d * 0.31, 0.79, 0.31, 0.79, ink).rotation.z = pi / 2;
+          for (const j of [-1, 1]) {
+            const tyre = bar(p, s * w * 0.46, 0.394, j * d * 0.31, 0.79, 0.31, 0.79, ink);
+            tyre.rotation.z = pi / 2;
+            tyre.finish = 'rubber';
+          }
           const lamp = box(p, s * w * 0.31, 0.72, d / 2, 0.51, 0.21, 0.065, 0xffecbd, true);
           animated.push((s, g) =>
             lamp.tint.setHex(!g.reduce && b.alarm > 0 && Math.sin(s * 16) > 0 ? 0xff3611 : 0xffecbd),
           );
         }
-        label(p, 'ZH  ' + String(50172 + b.id * 1711), 0, 0.362, d / 2 + 0.099, 0.83, 0.176, ink, ivory);
+        label(
+          p,
+          b.plate || 'ZH  ' + String(50172 + b.id * 1711),
+          0,
+          0.362,
+          d / 2 + 0.099,
+          0.83,
+          0.176,
+          ink,
+          ivory,
+        );
       } else if (t === 'glass') {
         const mesh = new T.Mesh(
           new T.BoxGeometry(w, h, d),
@@ -1610,10 +1660,10 @@
       } else if (['sofa', 'booth', 'bed', 'bench', 'chair', 'seat'].includes(t)) {
         const colour = t === 'bed' ? ivory : t === 'chair' ? ink : 0x763536;
         const seatH = b.tip ? Pain.sizes[t][1] : h;
-        box(p, 0, seatH * 0.4, 0, w, seatH * 0.51, d, colour);
-        box(p, 0, seatH * 0.57, -d * 0.43, w, seatH * 0.86, 0.24, t === 'bed' ? oak : colour);
+        box(p, 0, seatH * 0.4, 0, t === 'bed' ? w : w * 0.81, seatH * 0.51, d, colour);
+        box(p, 0, seatH * 0.57, -d * 0.43, w * 0.99, seatH * 0.86, 0.24, t === 'bed' ? oak : colour);
         if (t === 'bed') for (let x of [-0.57, 0.57]) oval(p, x, 0.62, -0.78, 0.96, 0.34, 0.73, ivory);
-        else for (let s of [-1, 1]) box(p, s * w * 0.45, h * 0.43, 0, w * 0.1, h * 0.63, d, oak);
+        else for (let s of [-1, 1]) box(p, s * w * 0.45, h * 0.43, 0, w * 0.1, h * 0.63, d * 1.012, oak);
         if (t === 'chair') {
           if (m.theme === 'home' || m.theme === 'diner') {
             for (const s of [-1, 1])
@@ -1623,7 +1673,8 @@
       } else if (['desk', 'counter', 'table', 'conference'].includes(t)) {
         box(p, 0, h - 0.072, 0, w, 0.144, d, oak);
         for (const x of [-1, 1])
-          for (const z of [-1, 1]) box(p, x * w * 0.415, h / 2, z * d * 0.389, 0.135, h, 0.135, ink);
+          for (const z of [-1, 1])
+            box(p, x * w * 0.415, (h - 0.08) / 2, z * d * 0.389, 0.135, h - 0.08, 0.135, ink);
         if (b.number) {
           box(p, 0.69, h + 0.18, 0.31, 0.045, 0.36, 0.045, steel);
           // Keep the digit legible from the door at the smallest render scale.
@@ -1648,11 +1699,25 @@
         p.add(rig.root);
         animated.push((s, g) => {
           const conversation = t === 'cook' && !g.has(4) ? g.progress.cookAt : undefined;
+          const camera = t === 'diana' && g.has(0) && !g.has(4);
+          const directing = t === 'cook' && conversation !== undefined && !g.has(4);
           const escape = t === 'diana' && g.progress.escape > 0;
           const time = escape ? 12 - g.progress.escape : s - (conversation ?? -5);
-          const point = time < 0 || time > 2 ? 0 : g.reduce ? 1 : Math.sin((pi * time) / 2);
+          const point = camera
+            ? 0.88
+            : directing
+              ? g.reduce
+                ? 1
+                : Pain.ease(time / 0.48) * (0.84 + 0.16 * Math.sin(time * 3))
+              : time < 0 || time > 2
+                ? 0
+                : g.reduce
+                  ? 1
+                  : Math.sin((pi * time) / 2);
           const towardPlayer = pi - Math.atan2(g.p.x - b.x, g.p.z - b.z);
-          const direction = escape ? Math.atan2(-11.3 - b.x, b.z + 49) : Math.atan2(-6, 3);
+          const direction = escape
+            ? Math.atan2(-11.3 - b.x, b.z + 49)
+            : Math.atan2(m.items[4].x - b.x, b.z - m.items[4].z);
           const turn = direction - towardPlayer;
           rig.pose({
             x: 0,
@@ -1746,6 +1811,7 @@
         for (let j = 0; j * 0.7 < d; j++) box(p, 0, h, -d * 0.5 + j * 0.7, w, 0.046, 0.087, steel);
         if (b.x > 0 || d < 2) continue;
         const load = box(p, 0, h + 0.44, 0, 1, 0.88, 1, 0xb58963);
+        load.finish = 'carton';
         animated.push((s, g) => (load.position.z = g.trigger < 0 ? 0 : (((s - g.trigger) * 2) % d) - d / 2));
       } else if (t === 'pillar' || t === 'vent' || t === 'barrier') {
         cube(steel);
@@ -1982,7 +2048,7 @@
         const glowing = oval(
           p,
           0,
-          Math.min(h + 0.22, 1.87),
+          t === 'antenna' ? 2.76 : Math.min(h + 0.22, 1.87),
           d / 2 + 0.094,
           0.122,
           0.122,
@@ -2003,6 +2069,8 @@
           t !== 'diana' &&
           t !== 'lara' &&
           t !== 'cook' &&
+          t !== 'brake' &&
+          t !== 'antenna' &&
           t !== 'ted' &&
           t !== 'wax' &&
           t !== 'track'
@@ -2025,6 +2093,7 @@
     Pain.interiors(k, m, animated, canvasMap, props);
     Pain.locations(k, m, animated, canvasMap, props);
     Pain.kitchens(k, m, animated, canvasMap, props, rad);
+    Pain.scenery(k, m, animated, canvasMap, props);
 
     if (m.event === 'dream') {
       const giant = group();
@@ -2182,9 +2251,10 @@
         });
         res.forEach((o) => o.dispose());
       }
+      this.patterns ??= Pain.surfaces.create(T);
       const scene = (this.scene = new T.Scene()),
         m = g.map,
-        k = (this.kit = kitFor(scene)),
+        k = (this.kit = kitFor(scene, this.patterns)),
         { box, oval, root, plane } = k;
       scene.background = new T.Color(m.theme === 'dream' ? 0x27132d : 0x152639);
       scene.fog = new T.FogExp2(scene.background, 0.029);
@@ -2375,7 +2445,8 @@
       this.offset += ((innerWidth < innerHeight ? 0.39 : 0.73) - this.offset) * smooth;
       // Give the leading shoulder room beneath the reticle while extending.
       // Keep the horizontal boom steady as the player turns past cover.
-      const clearance = fly && !g.reduce ? 0.32 * Pain.diveBlend(p) : 0;
+      const vault = g.reduce ? 0 : p.vault?.amount || 0;
+      const clearance = fly && !g.reduce ? 0.32 * Pain.diveBlend(p) + 0.115 * vault : 0;
       this.follow +=
         ((p.pose === 'roll'
           ? 1.79 - 0.6 * Pain.rollBlend(p)
@@ -2405,7 +2476,7 @@
         'YXZ',
       );
       cam.fov +=
-        ((zoom ? 58 / zoom : g.reduce ? 59 : fly ? 64 : g.scale < 1 ? 54 : 59) +
+        ((zoom ? 58 / zoom : g.reduce ? 59 : fly ? 64 + 2.2 * vault : g.scale < 1 ? 54 : 59) +
           (g.reduce ? 0 : p.sprint * 5 + p.kick * 13) +
           (innerHeight > innerWidth ? 9 : 0) -
           cam.fov) *
@@ -2549,6 +2620,12 @@
           m.rise + 9 - ((i * 0.917 + s * (snow ? 1.4 : 14)) % 9),
           z,
         );
+        if (m.theme === 'diner') {
+          const { x, y } = o.position;
+          o.visible =
+            !(x > 5.7 && x < 8.96 && z > -37.83 && z < -33.67 && y < 2.44) &&
+            !(x > -8.92 && x < -4.52 && z > -29.67 && y < 3.59);
+        }
         o.rotation.z = m.event === 'snow' ? 0.71 : 0.11;
       });
       this.kit.flush();

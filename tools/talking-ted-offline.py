@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "talking-ted"
 DEST = ROOT / "talking-ted.zip"
-scripts = ["index.html","style.css","game.js","ui.js","cat.js","room.js",
+scripts = ["index.html","style.css","game.js","ui.js","motion.js","cat.js","room.js",
            "life.js","ball.js","audio.js","lines.js","AUDIO.md"]
 fonts = ["lilita.woff2", "nunito.woff2", "lilita-one-OFL.txt", "nunito-OFL.txt"]
 

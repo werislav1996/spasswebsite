@@ -499,9 +499,9 @@ Filmischer Militär-Ego-Shooter · Three.js · Speicheranker `ted.boarding.profi
 Duell-Kampfspiel · Canvas 2D · Speicheranker `mortaltedbat.`
 
 - **Referenz** · Mortal Kombat II und Ultimate Mortal Kombat 3 · Automaten der 1990er, ergänzend Turnierleitern.
-- **Bestand** · Ted, Martin, Diana und Lara treten mit eigenen Manövern an. Arcade, Einzelkampf, zwei Spieler, Training, Kombo-Prüfung und Überleben. Persönliche Gesten gehören zum Duell. Über Pause und «Konterübung» lassen sich im Training Kopftritt, Feger und Wurf in Zeitlupe üben. R oder RESET wiederholt den Versuch.
+- **Bestand** · Ted, Martin, Diana und Lara treten mit eigenen Manövern an. [Version 3.1](docs/mortaltedbat.md) verbindet die englischen Onyx-Rufe und die deutschen Ansagen mit dem Rundenergebnis. Martins bestätigter Gluttritt zieht Feuer am Fuss. Normale Tritte lassen den Boden frei. Bei niedrigem Leben ändern sich Haltung, Musik und Publikum. Arcade, Einzelkampf, zwei Spieler, Training, Kombo-Prüfung und Überleben. Persönliche Gesten gehören zum Duell. Über Pause und «Konterübung» lassen sich im Training Kopftritt, Feger und Wurf in Zeitlupe üben. R oder RESET wiederholt den Versuch.
 - **Gestaltungsziel** · Dunkler Automat mit digitalisiert wirkenden Kämpfern, Porträts, dramatischem Versus-Bild und Turnierleiter. Seitliche Arena, zwei Lebensbalken und Rundensignale. Eigene Ansagen, Trefferakzente und druckvolle Kampfmusik.
-- **Erhalten und prüfen** · Eingabefolgen bei Seitenwechsel, Blockfenster, Trefferzonen, Rundenende und gleichzeitige lokale Eingaben prüfen. Persönliche Porträts und Musikeinstellungen bewahren. Kombos und Steuerung (lokal unter `docs/mortaltedbat.md`) abgleichen.
+- **Erhalten und prüfen** · Eingabefolgen bei Seitenwechsel, Blockfenster, Trefferzonen, Rundenende und gleichzeitige lokale Eingaben prüfen. Persönliche Porträts und Musikeinstellungen bewahren. Kombos und Steuerung mit der [Anleitung](docs/mortaltedbat.md) abgleichen. Das lokale Prüfprotokoll für Sprecher, Kontaktzeiten und Effekte beachten.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
 
@@ -695,7 +695,7 @@ Grab- und Flüssigkeitsrätsel · Canvas 2D · Speicheranker `nassfutter.progres
 `nassfutter-sports` · [Spiel](nassfutter-sports/index.html) · [Cover](assets/thumbnails/nassfutter-sports.webp) · [Anleitung und Prüfstand](nassfutter-sports/README.md)
 
 - **Referenz** · Wii Sports (2006) für kurze Gesten, leichte Zugänglichkeit und gemeinsames Spielen an einem Gerät. Eigene Sportplätze am See, eigene Modelle, Grafik und Musik.
-- **Bestand** · Bowling, Tennis, Golf, Baseball und Boxen für zwei bis vier Personen. Solotraining, Rundenturniere, Tennisdoppel und Meisterschaft mit Stechen. Der [Platzkommentar](nassfutter-sports/SOUND.md) kombiniert kurze Sportausrufe mit eigenen trockenen Nachsätzen und zwölf persönlichen Duellkommentaren. Beim Baseball laufen Feldspieler zum Ball und decken die Bases. Beim Bowling greift der Drall auf den letzten Metern stärker. Die [Steuerungsprüfung](nassfutter-sports/tests/controls.py) misst Ballwechsel, Eingabefenster und die Übereinstimmung von Start und Abwurf. Einstellungen und Figurenstatistiken unter `nfs.1.options` und `nfs.1.stats`.
+- **Bestand** · Bowling, Tennis, Golf, Baseball und Boxen für zwei bis vier Personen. Solotraining, Rundenturniere, Tennisdoppel und Meisterschaft mit Stechen. Der [Platzkommentar](nassfutter-sports/SOUND.md) kombiniert kurze Sportausrufe mit eigenen trockenen Nachsätzen und 16 persönlichen Nachsätzen für zwölf Duelle. Die [Sprachsteuerung](nassfutter-sports/core/commentary.js) berücksichtigt den nächsten Einsatz. Die [Aufstellung](nassfutter-sports/tests/lineup.py) bleibt beim Sportwechsel erhalten. Beim Baseball laufen Feldspieler zum Ball und decken die Bases. Beim Bowling greift der Drall auf den letzten Metern stärker. Die [Steuerungsprüfung](nassfutter-sports/tests/controls.py) misst Ballwechsel, Eingabefenster und die Übereinstimmung von Start und Abwurf. Einstellungen und Figurenstatistiken unter `nfs.1.options` und `nfs.1.stats`.
 - **Gestaltungsziel** · Schwung, Richtung und Treffmoment sollen die sichtbare Bewegung erklären. Die Spielerfelder bleiben bei gleichzeitigen Eingaben getrennt.
 - **Erhalten und prüfen** · Übergaben, Wiederanlauf nach Rotation, Bonuswürfe, Unentschieden, Podest und Revanche. [Regeltests](nassfutter-sports/tests/rules.mjs) und [Browserprüfung](nassfutter-sports/tests/browser.py).
 
@@ -742,7 +742,9 @@ Motorrad-Arcaderennen · Canvas und Three.js · Speicheranker `diana.rage.v2`
 - **Referenz** · Mario Kart 64 und Mario Kart: Double Dash · späte 1990er bis frühe 2000er, ergänzend Zeitfahren gegen den eigenen Geist.
 - **Bestand** · Martin, Ted, Diana und Lara fahren um Pokale und Burger. Grand Prix mit vier Cups und 16 Strecken, Einzelrennen, Zeitfahren mit Geist und Battle. Lokales Spiel zu zweit.
 - **Gestaltungsziel** · Farbenfrohe Verfolgeransicht. Animierte Fahrerwahl, drehbare Karts, Pokale und Streckenvorschau. Itemroulette, Runde und Position pro Bildhälfte. Motoren, Streckenmelodien und persönliche Siegerehrung.
-- **Erhalten und prüfen** · Runden nur nach richtiger Durchfahrt zählen. Drift, Items, Geist und geteilte Ansicht getrennt testen. Beide Fahrer brauchen dieselbe Übersicht.
+- **Fahrweise** · Vor engen Kurven Gas lösen oder kurz bremsen, mit Tempo einlenken und die Drifttaste halten. Am Kurvenausgang ausrichten und lösen. Ein sauberer Ausgang gibt 0,36 Sekunden zusätzlichen Schub. Bei einem weiteren geladenen Drift in die Gegenrichtung innerhalb von 3,2 Sekunden wächst die Kombo. 50 ccm verzeiht weite Linien, 100 und 150 ccm verlangen mehr Kurvenkontrolle.
+- **Strecken** · Drei markierte Abschnitte pro Kurs. Die grüne Spur gibt Schub. Abseits wirken je nach Abschnitt Seitenwind, Rutschen oder Bremswirkung. Einer der drei Abschnitte wechselt je nach Runde der Spitze. Ein fahrendes Kart in der Zone oder unmittelbar davor verzögert den Wechsel für alle. Die gelben Abkürzungen bleiben eigenständige Wege.
+- **Erhalten und prüfen** · Runden nur nach richtiger Durchfahrt zählen. Drift, Items, Geist und geteilte Ansicht getrennt testen. Beide Fahrer brauchen dieselbe Übersicht. Mit `node tests/martin-kart.test.cjs --classes --balance` die Fahrklassen sowie Linienwahl, Drift und Dauergas vergleichen. Der automatisierte Vergleich benutzt für beide Fahrweisen die eingebaute Lenklogik. Für Menüs, Cups, 3D, Touch und alte Spielstände `python tests/martin-kart.browser.py` mit Playwright und Chrome ausführen.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
 
@@ -818,11 +820,11 @@ Virtuelles Haustier · 3D mit Three.js und WebGL 2 · Speicheranker `nintenteds.
 Der Herr im Sessel · interaktives Haustier auf Canvas · Speicheranker `talking-ted.settings.v1`
 
 - **Referenz** · Talking-Pet-Spiele der frühen Android-Jahre. Ted entscheidet selbst, wie viel Nähe er möchte. Ein Besuch braucht weder Zeitlimit noch Punktestand.
-- **Bestand** · Ted kraulen, den Ball direkt werfen, den Napf oder die Packung antippen. Die Sprechblase wählt einen der 250 Sprüche, auch im Gespräch. Die drei Punkte öffnen weitere Aktionen. Das Telefon funktioniert auch ohne Mikrofon. J und N oder die beiden Antworttasten geben kurze Antworten, ab 550 Millisekunden wählt Ted eine längere Variante. Im Sessel spielt ein zweiter Tipp während der Aufnahme oder eine Sprechpause den Satz lokal ab. Die gleiche Taste stoppt die Wiedergabe. Gesprochene feste Antworten verwenden die vorbereitete deutsche E2-Stimme.
+- **Bestand** · Ted kraulen, den Ball direkt werfen oder auf die blaue Trockenfutterbox, den orangen Nassfutterbeutel und die Näpfe tippen. «Schlafzimmer» am oberen Bildrand, die Lampe und das Menü führen ans Bett. Über «Zum Sessel» geht es zurück. Ted knetet die Decke, dreht sich vor dem Schlafen zweimal und wacht auf Berührung auf. Bei längeren Anrufen wechselt der Hörer die Pfote. Die Sprechblase wählt einen der 250 Sprüche, auch im Gespräch. Die drei Punkte öffnen weitere Aktionen. Das Telefon funktioniert auch ohne Mikrofon. J und N oder die beiden Antworttasten geben kurze Antworten, ab 550 Millisekunden wählt Ted eine längere Variante. Im Sessel spielt ein zweiter Tipp während der Aufnahme oder eine Sprechpause den Satz lokal ab. Die gleiche Taste stoppt die Wiedergabe. Gesprochene feste Antworten verwenden die vorbereitete deutsche E2-Stimme.
 - **Gestaltungsziel** · Warme Wohnzimmerbeleuchtung, dichtes graublaues Fell, prüfender Blick und ein roter Hörer am Ohr. Das Gesicht frei halten. Teds Geduld zeigt sich am Abstand, den er selbst wählt.
 - **Erhalten und prüfen** · Telefon abheben, auflegen und sofort wieder anrufen. Kurze, gehaltene und abgebrochene Eingaben auch im Gespräch prüfen. Mikrofon nur nach bewusster Freigabe öffnen, beim Verlassen beenden und bei Ablehnung weiterspielen. Fokuswechsel beim Berechtigungsdialog, Pegelanzeige und den dreisekündigen Test in den Einstellungen prüfen. Einstellungen separat speichern. [Offline-ZIP](talking-ted.zip) über die Spieleinstellungen laden und entpackt mit dem lokalen Einstieg testen.
 
-**Code** · [talking-ted/](talking-ted/) · `style.css`, `lines.js`, `audio.js`, `cat.js`, `room.js`, `ball.js`, `life.js`, `ui.js`, `game.js` · **Mitbenutzt** `flappy-ted/art/lilita.woff2` und `flappy-ted/art/nunito.woff2`
+**Code** · [talking-ted/](talking-ted/) · `style.css`, `lines.js`, `audio.js`, `motion.js`, `cat.js`, `room.js`, `ball.js`, `life.js`, `ui.js`, `game.js` · **Mitbenutzt** `flappy-ted/art/lilita.woff2` und `flappy-ted/art/nunito.woff2`
 
 <a id="spiel-ladder"></a>
 
@@ -940,6 +942,8 @@ Die 3D-Köpfe von Martin, Ted, Diana und Lara tragen die vier Originalporträts.
 `lara-die-verlorene-dose` · [lara-die-verlorene-dose/index.html](lara-die-verlorene-dose/index.html) · [Cover](assets/thumbnails/lara-die-verlorene-dose.webp)
 
 3D-Action-Adventure · Three.js · Speicheranker `lara.dose.v1.`
+
+- **Karten und Figuren** · [Elf Kapitel](lara-die-verlorene-dose/journey.js), [Kloster](lara-die-verlorene-dose/monastery.js) und [Kristallhöhlen](lara-die-verlorene-dose/caverns.js) verwenden eigene Grundrisse. Die Villa und das Wasserwerk behalten ihre Wege. Die lokalen Spielansichten zeigen die modellierten Figuren und die Ankünfte. [Tests und Speicherstände](lara-die-verlorene-dose/README.md) dokumentieren den Wechsel der Kartenversion beim Kapitelübergang.
 
 - **Referenz** · Tomb Raider 1, 2 und 3 · zweite Hälfte der 1990er, ergänzend Expeditions- und Relikträtsel.
 - **Bestand** · General Ted findet eine Karte im Karton. Lara erkundet Tempel, hält Kanten, kombiniert Mechanismen und sucht die Dose. Villa, Artefakte, Martin beim Proviant und Diana in der Garage geben der Reise einen eigenen Rahmen.

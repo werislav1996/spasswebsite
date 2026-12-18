@@ -1,6 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 globalThis.TedDraw={clamp,ease:clamp,mix:(a,b,t)=>a+(b-a)*t};
+require('../talking-ted/motion.js');
 require('../talking-ted/ball.js');
 require('../talking-ted/life.js');
 const layout={half:850,seat:610,scale:1,floor:810,win:{x:310,y:220},phone:{x:-320,y:430}};

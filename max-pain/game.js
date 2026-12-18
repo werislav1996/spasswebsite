@@ -188,7 +188,7 @@
   // Vertical velocity also reflects a clipped ascent and an early wall impact.
   function airPhase(p) {
     if (p.pose !== 'fly' && p.pose !== 'jump') return 1;
-    const lift = p.pose === 'jump' ? motion.jump : motion.lift;
+    const lift = p.pose === 'jump' ? motion.jump : (p.vault?.lift ?? motion.lift);
     return clamp((1 - (p.vy ?? lift - 9.81 * p.poseTime) / lift) / 2, 0, 1);
   }
   function steerFlight(p, side, forward) {
@@ -202,8 +202,9 @@
       target = phase < 0.1 ? 0 : intent * motion.steering * ease((0.94 - phase) / 0.085),
       change = motion.steering / (0.08 * 120);
     p.steerAngle += clamp(target - p.steerAngle, -change, change);
-    p.vx = Math.sin(p.diveYaw + p.steerAngle) * motion.diveSpeed;
-    p.vz = -Math.cos(p.diveYaw + p.steerAngle) * motion.diveSpeed;
+    const speed = p.vault?.speed ?? motion.diveSpeed;
+    p.vx = Math.sin(p.diveYaw + p.steerAngle) * speed;
+    p.vz = -Math.cos(p.diveYaw + p.steerAngle) * speed;
   }
   function rollBlend(p) {
     const t = p.poseTime / motion.roll;
@@ -271,22 +272,21 @@
     }
     return { t, target };
   }
+  const solid = (b) => !b.gone && !b.fixture && !b.overhead && b.h > 0.15 && b.parent === undefined;
   const inside = (b, x, z, r) =>
-    !b.gone &&
-    !b.fixture &&
-    !b.overhead &&
-    b.h > 0.15 &&
-    b.parent === undefined &&
-    Math.abs(x - b.x) < b.w * 0.5 + r &&
-    Math.abs(z - b.z) < b.d * 0.5 + r;
+    solid(b) && Math.abs(x - b.x) < b.w * 0.5 + r && Math.abs(z - b.z) < b.d * 0.5 + r;
   const walk = (blocks, x, z, r = 0.39) => !blocks.some((b) => inside(b, x, z, r));
   // MP_FOOTING. The flow field still sees every solid from ground level.
-  // Only explicitly load-bearing props can be crossed or stood on.
+  // A dive-only obstacle never becomes a general-purpose step. If a moving
+  // blocker stops the player directly above it, keep his feet on the top
+  // until he moves clear, including after loading a save in that position.
+  const canStand = (b, p) =>
+    b.support || (b.vault && b.id !== undefined && (b.id === p.vault?.id || b.id === p.bracedOn));
   const over = (b, x, z, r) => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r;
   function support(m, p, x = p.x, z = p.z) {
     let floor = m.height(z);
     for (const b of m.blocks)
-      if (b.support && !b.gone && over(b, x, z, 0.39) && b.y + b.h <= p.y + 0.001)
+      if (canStand(b, p) && !b.gone && over(b, x, z, 0.39) && b.y + b.h <= p.y + 0.001)
         floor = Math.max(floor, b.y + b.h);
     return floor;
   }
@@ -300,8 +300,77 @@
     const feet = Math.max(p.y, m.height(z));
     return (
       feet + hitbox(p).h <= ceiling(m, x, z) + 0.0001 &&
-      !m.blocks.some((b) => inside(b, x, z, 0.39) && !(b.support && feet >= b.y + b.h - 0.001))
+      !m.blocks.some((b) => inside(b, x, z, 0.39) && !(canStand(b, p) && feet >= b.y + b.h - 0.001))
     );
+  }
+  // MP_VAULT. Only the launch can adjust the parabola. The normal sweep
+  // still resolves every steering tick against the current solid geometry.
+  function planVault(m, p) {
+    if (Math.abs(p.y - m.height(p.z)) > 0.01 || !m.blocks.some((b) => b.vault && solid(b))) return;
+    const dx = Math.sin(p.diveYaw),
+      dz = -Math.cos(p.diveYaw);
+    // Reserve the normal slide plus one integration tick before the next wall.
+    const reach = motion.diveSpeed * motion.flight,
+      runout = 1.08,
+      length = reach + runout;
+    const ray = { x: dx * length, y: 0, z: dz * length };
+    let first,
+      contact = Infinity,
+      room = length;
+    for (const b of m.blocks) {
+      if (!solid(b)) continue;
+      // Horizontal footprint sweep: the vertical clearance is checked below.
+      const d = length * segment({ x: p.x, y: b.y, z: p.z }, ray, b, 0.39);
+      if (d < contact) {
+        room = Math.min(room, contact);
+        contact = d;
+        first = b;
+      } else room = Math.min(room, d);
+    }
+    if (
+      !first?.vault ||
+      first.id === undefined ||
+      first.h < 0.3 ||
+      first.h > 0.75 ||
+      first.motor ||
+      first.style
+    )
+      return;
+    const alongX = first.w < first.d;
+    const normal = alongX ? dx : dz,
+      depth = alongX ? first.w : first.d;
+    const range = room - runout;
+    if (Math.abs(normal) < 0.55 || depth > 0.95 || range < 4.6) return;
+    const centre = (alongX ? first.x - p.x : first.z - p.z) / normal;
+    // Exclude grazing an end, with enough slack for the last fixed step.
+    const tangent = alongX ? dz : dx,
+      width = alongX ? first.d : first.w;
+    const miss = (alongX ? p.z - first.z : p.x - first.x) + centre * tangent;
+    if (Math.abs(miss) + (depth / 2) * Math.abs(tangent / normal) > width / 2 - 0.05) return;
+    const half = (depth / 2 + 0.48) / Math.abs(normal);
+    const start = (centre - half) / range,
+      end = (centre + half) / range;
+    if (start < 0.16 || end > 0.84) return;
+    // A level ballistic arc reaches height 4 H t (1 - t) at fraction t.
+    // Set only enough lift to clear BOTH lips. Gravity stays unchanged.
+    const required = first.y + first.h - p.y + 0.065;
+    const apex = required / (4 * Math.min(start * (1 - start), end * (1 - end)));
+    if (apex > 0.98 || required <= 0) return;
+    const lift = Math.max(motion.lift, Math.sqrt(2 * 9.81 * apex));
+    const speed = (range * 9.81) / (2 * lift);
+    // Include the landing and room to get up. Samples are closer together
+    // than the collision radius, so thin lintels are covered as well.
+    const steps = Math.ceil(room / 0.12);
+    for (let i = 0; i <= steps; i++) {
+      const d = (room * i) / steps,
+        x = p.x + dx * d,
+        z = p.z + dz * d;
+      const t = Math.min(1, d / range);
+      const y = p.y + ((2 * lift * lift) / 9.81) * t * (1 - t);
+      const h = t < 1 ? hitbox({ pose: 'fly', vy: motion.lift * (1 - 2 * t) }).h : 1.86;
+      if (Math.abs(m.height(z) - p.y) > 0.03 || y + h + 0.04 > ceiling(m, x, z)) return;
+    }
+    return { id: first.id, start, end, lift, speed, amount: 0, crossed: false };
   }
   function move(blocks, o, dx, dz, r = 0.39, map) {
     const free = map ? (x, z) => clearBody(map, o, x, z) : (x, z) => walk(blocks, x, z, r);
@@ -399,6 +468,33 @@
     links: [],
     best: 0,
   });
+  // MP_WATCH. Each post has a task on its side of the next door.
+  // The second point is the entrance, which the guard checks between jobs.
+  // These references belong to the map. Only the actual guard pose is saved.
+  const duties = {
+    home: ['switchboard', 'bench'],
+    garage: ['van', 'car'],
+    diner: ['coldcase', 'box'],
+    metro: ['seat', 'locker'],
+    hotel: ['case', 'bar'],
+    club: ['mixer', 'locker'],
+    park: ['camera', 'van'],
+    dream: ['fridge', 'ice'],
+    depot: ['rack', 'belt'],
+    office: ['desk', 'copier'],
+    roof: ['conference', 'antenna'],
+    hq: ['switch', 'table'],
+  };
+  function postFor(m, e, id) {
+    const gate = m.doors[e.zone];
+    if (m.serviceBell && !e.zone && !id) return m.serviceBell;
+    const kind = duties[m.theme][e.zone];
+    let best = null;
+    for (const b of m.blocks)
+      if (b.kind === kind && !b.motor && (!best || dist(e, b) < dist(e, best))) best = b;
+    return best || gate;
+  }
+  const locks = [[], [2], [2], [], [], [2], [], [1], [2], [1], [1], [2]];
   const clocks = {
     special: [0.14, 0.58, 0],
     dive: [0.16, 0.52, 0],
@@ -423,6 +519,7 @@
           d: 0.27,
         };
       }
+      this.posts = this.map.enemies.map((e, i) => postFor(this.map, e, i));
       this.index = index;
       this.difficulty = difficulty;
       this.emit = emit;
@@ -572,7 +669,11 @@
             }
           if (clear) {
             Object.assign(body, clear);
-            if (body === p) Object.assign(p, { pose: 'walk', poseTime: 0, vx: 0, vy: 0, vz: 0, safe: 0 });
+            if (body === p) {
+              Object.assign(p, { pose: 'walk', poseTime: 0, vx: 0, vy: 0, vz: 0, safe: 0 });
+              delete p.vault;
+              delete p.bracedOn;
+            }
           }
         }
       }
@@ -623,8 +724,13 @@
         if (state.edition === 4) {
           // An intact loose prop belongs on its original support, even in a
           // save from before MP_SURFACES. Fallen props keep their trajectory.
-          if (b.reattached && v.fall === undefined && !v.gone) {
-            const { x, y, z, ...flags } = v;
+          // Static architecture also keeps the current ceiling, sill and
+          // pillar positions. Restore broken windows and all damage flags.
+          if (
+            ['wall', 'pillar', 'window'].includes(b.kind) ||
+            (b.reattached && v.fall === undefined && !v.gone)
+          ) {
+            const { x, y, z, h, ...flags } = v;
             Object.assign(b, flags);
           } else Object.assign(b, v);
         } else {
@@ -781,22 +887,44 @@
             this.burst({ ...e, y: e.y + 1 }, 'spark', 14);
             this.emit('sound', 'shutdown');
           }
-      if (this.index === 8)
-        for (const e of this.active) {
-          e.hot = false;
-          e.wait = 4;
-          e.search = null;
-          lowerWeapon(e);
-        }
+      if (this.index === 8) this.clearFreightLane();
+      if (this.index === 10 && this.progress.waiting) {
+        this.progress.sendDuration = 1;
+        this.progress.waiting = Math.min(this.progress.waiting, 1);
+      }
       this.reward();
       this.emit('checkpoint');
       return true;
     }
-    // Combat only locks selected actions. Clues, lift and escape routes remain usable under fire.
+    // MP_LOCAL_RISK. Don't make Martin hunt a forgotten guard two rooms back.
+    // Test from eye to body, so closed partitions and full cover count.
+    threatsAt(target) {
+      const p = this.p;
+      if (this.linked || dist(p, target) > 4.5) return 0;
+      const body = { x: p.x, y: p.y + hitbox(p).h * 0.59, z: p.z };
+      let n = 0;
+      for (const e of this.active) {
+        if (!e.hot || e.clearing || dist(e, p) > 11) continue;
+        const eye = { x: e.x, y: e.y + 1.365 * enemyScale(e), z: e.z };
+        if (!trace(this.map.blocks, eye, delta(eye, body)).target) n++;
+      }
+      return n;
+    }
+    get threats() {
+      return locks[this.index].includes(this.phase) ? this.threatsAt(this.map.items[this.phase]) : 0;
+    }
     get blocked() {
-      if (!this.active.length || this.linked) return false;
-      const locks = [[], [2], [2], [], [], [2], [], [1], [2], [1], [1], [2]];
-      return locks[this.index].includes(this.phase);
+      return this.threats > 0;
+    }
+    // The existing bass accent and the booth lights share this downbeat.
+    get clubBeat() {
+      return 1 + ((Math.floor((this.sim + 0.25) / 0.4) + 3) % 4);
+    }
+    get sendProgress() {
+      if (this.index !== 10) return 0;
+      if (this.ending) return 1;
+      const f = this.progress;
+      return f.waiting ? clamp(1 - f.waiting / (f.sendDuration || (this.linked ? 1 : 3)), 0, 1) : 0;
     }
     get required() {
       const f = this.progress;
@@ -818,6 +946,7 @@
           : this.progress.gapOpen
             ? { x: 0, z: -26 }
             : m.carriage.gap;
+      if (m.event === 'lift' && this.phase === 1 && !this.linked) return m.doors[1];
       return m.items[this.required];
     }
     get objective() {
@@ -828,7 +957,7 @@
       if (this.index === 3 && this.phase === 1 && !f.chased)
         return this.linked
           ? this.p.x > 3
-            ? 'Am Perron Richtung Nord zur Notbremse'
+            ? 'Perron Nord · zur Abfahrtsperre'
             : 'Expressausstieg rechts · weiter am Perron'
           : this.enemies[0].hp > 0
             ? 'Dem Kurier durch den Wagen folgen'
@@ -843,10 +972,20 @@
           ? 'Flucht zur Reifenspur · Tor schliesst in ' + Math.ceil(f.escape) + ' s'
           : 'Tor zu · seitlich ausweichen oder Spuren verbinden';
       if (f.waiting)
-        return (
-          (this.index === 10 ? 'Sende Beweise' : 'Höre den Funk ab') + ' · ' + Math.ceil(f.waiting) + ' s'
-        );
-      if (this.blocked) return this.active.length + ' Gegner · kämpfen oder Spuren verbinden';
+        return this.index === 10
+          ? 'Sende Beweise · ' + Math.floor(this.sendProgress * 100) + ' % · oben in Deckung bleiben'
+          : 'Kanal trennen · Schlag ' + this.clubBeat + ' / 4';
+      const threats = this.threats;
+      if (threats && this.index === 9) return 'Lift unter Beschuss · Treppe oder Laras Mail vergleichen';
+      if (threats) return threats + ' Gegner in Sicht · Deckung suchen oder Spuren verbinden';
+      if (this.index === 9 && this.phase === 1)
+        return this.linked
+          ? 'Konferenzetage · Lift freigegeben oder Treppe'
+          : 'Zur Konferenzetage · Treppe oder Lift';
+      if (this.index === 8 && this.phase === 2 && this.linked)
+        return 'Liefergang frei · Kassenbuch beim Zoll';
+      if (this.index === 2 && this.phase === 1 && this.has(4))
+        return 'Zweitbon bei der Abrechnung im Büro prüfen';
       return c.cards[this.required];
     }
     get nearest() {
@@ -897,7 +1036,8 @@
         .sort((a, b) => range(a) - range(b))[0];
     }
     actionName(b) {
-      if (b.kind === 'lift' && this.phase === 2) return 'Aufzug nehmen';
+      if (b.kind === 'lift') return this.phase === 2 ? 'Aufzug nehmen' : 'Aufzug rufen';
+      if (b.kind === 'mixer') return this.linked ? 'Funkkanal trennen' : 'Auf Schlag vier schalten';
       if (b.kind === 'vending') return 'Espresso ziehen';
       if (b.kind === 'radio' && (b.clue === undefined || this.has(b.clue)))
         return b.on ? 'Radio ausschalten' : 'Radio einschalten';
@@ -934,6 +1074,8 @@
       if (b.kind === 'lift' && this.phase === 2) {
         if (m.elevator && !this.linked)
           return this.emit('hint', 'Schlüsselbrett und Gästebuch in der Akte vergleichen');
+        if (m.event === 'lift' && this.threatsAt(b))
+          return this.emit('hint', 'Lift unter Beschuss · Treppe oder Laras Mail vergleichen');
         const z = m.elevator ? -46.85 : -m.b - 6.65,
           x = m.elevator ? 1.16 : m.h;
         if (walk(m.blocks, x, z)) {
@@ -995,12 +1137,20 @@
         (this.index === 3 && this.phase === 1 && !f.chased)
       )
         return this.emit('hint', this.objective);
-      if ((this.index === 10 && this.phase === 2) || (this.index === 5 && this.phase === 1 && !this.linked)) {
-        f.waiting = this.linked ? 1 : 3;
+      if (this.index === 10 && this.phase === 2) {
+        f.waiting = f.sendDuration = this.linked ? 1 : 3;
         this.emit('sound', 'relay');
-        this.emit('hint', 'In Reichweite bleiben');
+        this.emit('hint', 'Verbindung steht · hinter den Lüftern in Deckung gehen');
         return;
       }
+      if (this.index === 5 && this.phase === 1 && !this.linked && this.clubBeat !== 4) {
+        // Arm once. Release on the next bass accent, even in slow motion.
+        f.waiting = 1.6 - ((this.sim + 0.25) % 1.6);
+        this.emit('sound', 'relay');
+        this.emit('hint', 'Am Mischpult bleiben · Funk auf Schlag vier');
+        return;
+      }
+      if (m.event === 'lift' && this.phase === 1) f.officeRoute = 'lift';
       this.advance();
     }
     advance() {
@@ -1015,10 +1165,14 @@
       const replies = chapters[this.index].diner;
       if (replies && this.phase === 0 && this.has(4)) this.emit('line', replies.ordered);
       else if (replies && this.phase === 1 && !this.has(4)) this.emit('line', replies.single);
+      else if (m.event === 'lift' && this.phase === 1 && this.progress.officeRoute === 'stairs')
+        this.emit('line', chapters[this.index].stairs);
       else this.say(3 + this.phase);
       if (Pain.recordings[this.index] === this.phase) this.emit('message', this.index);
       const used = m.items[this.phase];
-      if (used.style) this.doorSound(used);
+      if (used.kind === 'mixer') this.emit('sound', 'channel');
+      else if (used.kind === 'lift' && this.progress.officeRoute === 'stairs') this.emit('sound', 'latch');
+      else if (used.style) this.doorSound(used);
       else if (used.kind === 'phone') this.emit('sound', 'bell');
       else if (m.serviceBell && used.kind === 'till') {
         this.emit('sound', 'receipt', panTo(p, used));
@@ -1109,6 +1263,15 @@
     // MP_AUTODOOR. Once unlocked, the sensor admits the player and pursuing
     // guards from either side, never closing across a body or an ongoing dive.
     sensors(dt) {
+      // A stair approach is an independent route, even under fire. The
+      // lift panel stays out of this trigger on the other side of the lobby.
+      if (this.map.event === 'lift' && this.phase === 1) {
+        const door = this.map.doors[1];
+        if (Math.abs(this.p.x - door.x) < door.w / 2 + 0.4 && Math.abs(this.p.z - door.z) < 2.15) {
+          this.progress.officeRoute = 'stairs';
+          this.advance();
+        }
+      }
       for (let i = 0; i < this.phase; i++) {
         if (i === 0 && this.arriving) continue;
         const door = this.map.doors[i];
@@ -1211,7 +1374,16 @@
         this.shotBuffer = 0;
       }
       this.pose(roll ? 'roll' : 'fly');
-      if (!roll) this.stats.dives++;
+      if (!roll) {
+        this.stats.dives++;
+        const vault = planVault(this.map, p);
+        if (vault) {
+          p.vault = vault;
+          p.vy = vault.lift;
+          p.vx = Math.sin(angle) * vault.speed;
+          p.vz = -Math.cos(angle) * vault.speed;
+        }
+      }
       this.emit('sound', roll ? 'cloth' : 'takeoff');
     }
     jump() {
@@ -1234,6 +1406,10 @@
       const p = this.p;
       p.landImpact = clamp(-p.vy / 4 + (dive ? 0.12 : 0), 0.22, 1);
       p.vy = 0;
+      if (p.vault) {
+        if (p.y > this.map.height(p.z) + 0.01) p.bracedOn = p.vault.id;
+        delete p.vault;
+      }
       this.pose(dive ? 'slide' : 'walk');
       p.land = 0.18;
       const finish = this.map.zones.find(
@@ -1284,6 +1460,10 @@
         z = p.z,
         a = input.side || 0,
         b = input.forward || 0;
+      if (p.bracedOn !== undefined) {
+        const b = blocks[p.bracedOn];
+        if (!b || b.gone || !over(b, p.x, p.z, 0.39)) delete p.bracedOn;
+      }
       p.poseTime += dt;
       const t = p.poseTime;
       // A correction held through touchdown is not a fresh command to stand.
@@ -1346,6 +1526,19 @@
           if (p.y > top) {
             p.y = top;
             p.vy = Math.min(0, p.vy);
+          }
+          if (fly && p.vault) {
+            const v = p.vault,
+              b = blocks[v.id],
+              phase = airPhase(p);
+            v.amount =
+              !b || b.gone || p.steerBlocked
+                ? Math.max(0, v.amount - dt * 9)
+                : ease(1 + (phase - v.start) / 0.19) * ease(1 + (v.end - phase) / 0.19);
+            if (!v.crossed && b && !b.gone && over(b, p.x, p.z, 0.39) && p.y >= b.y + b.h) {
+              v.crossed = true;
+              this.emit('sound', 'vault');
+            }
           }
           if (p.y <= floor && p.vy <= 0) {
             p.y = floor;
@@ -1571,7 +1764,7 @@
         e.patient = null;
         e.heal = 1.5;
       }
-      e.search = null;
+      e.clearing = e.search = null;
       e.hot = true;
       this.stats.hits++;
       this.emit('hit');
@@ -1600,6 +1793,29 @@
       }
     }
     impact(b, point) {
+      // MP_SHAKE. Only the position and world tick survive the callback.
+      // Do not retain a pooled projectile or persist an acoustic transient.
+      const { x, y, z } = point;
+      this.shock = { x, y, z, time: this.sim };
+      if (this.sim - (this.lastClatter ?? -1) > 0.31) {
+        const nearby = (kind, radius) =>
+          this.map.blocks.some(
+            (o) => o.kind === kind && !o.gone && Math.hypot(o.x - x, o.y + o.h - y, o.z - z) < radius,
+          );
+        const trays = this.map.serviceBell && (nearby('booth', 2.62) || nearby('counter', 2.35));
+        if (
+          trays ||
+          nearby('bottle', 2.16) ||
+          nearby('papers', 2.94) ||
+          nearby('paper', 2.94) ||
+          nearby('wrap', 2.94) ||
+          (this.index === 0 && Math.hypot(x - 4, z + 5) < 3.2) ||
+          (this.index === 2 && Math.abs(z + 18.7) < 2.9 && x < 0)
+        ) {
+          this.lastClatter = this.sim;
+          this.emit('sound', trays ? 'tray' : 'rattle', panTo(this.p, point));
+        }
+      }
       const glass = ['glass', 'window', 'bottle', 'lamp', 'monitor', 'tv'].includes(b.kind);
       this.noise(glass ? 23 : 13, point);
       if (['car', 'van'].includes(b.kind) && !(b.alarm > 0)) {
@@ -1775,13 +1991,23 @@
     environment(dt) {
       const { map: m, progress: f, p, sim } = this;
       if (f.waiting) {
-        if (dist(p, m.items[this.phase]) > 3.1) {
+        const roof = this.index === 10;
+        const receiver = m.items[this.phase];
+        // The last ten metres include the western fans and the eastern
+        // freight box. Crossing back to the bridge drops the radio link.
+        const outside = roof ? p.z > receiver.z + 10 : dist(p, receiver) > 3.1;
+        if (outside) {
           f.waiting = 0;
-          this.emit('hint', 'Abgebrochen · zurück zum Gerät');
-        } else if ((f.waiting -= dt) <= 0) {
+          this.emit('hint', roof ? 'Signal verloren · zurück zur Antenne' : 'Zurück zum Mischpult');
+        } else if (roof) {
+          const before = Math.ceil(f.waiting);
+          f.waiting = Math.max(0, f.waiting - dt);
+          if (Math.ceil(f.waiting) !== before) this.emit('sound', 'relay');
+          if (!f.waiting) this.advance();
+        } else if (this.clubBeat === 4 || this.linked) {
           f.waiting = 0;
           this.advance();
-        }
+        } else f.waiting = 1.6 - ((sim + 0.25) % 1.6);
       }
       if (m.carriage && this.phase && !this.arriving) {
         if (!m.doors[0].unlocked) {
@@ -1805,7 +2031,7 @@
           this.emit('sound', 'slide');
           this.emit(
             'hint',
-            platform ? 'Perron Nord · Notbremse voraus' : 'Rechts aussteigen · Notbremse ziehen',
+            platform ? 'Perron Nord · Abfahrtsperre voraus' : 'Rechts aussteigen · Abfahrt sperren',
           );
         }
       }
@@ -2053,12 +2279,91 @@
       if (Math.floor(stride / Math.PI) !== Math.floor(e.stride / Math.PI))
         this.emit('sound', 'runnerStep', panTo(this.p, e));
     }
+    // MP_DELIVERY. The matched waybill tells the shift to stand aside.
+    // Assign distinct bays beside the belts. Travel uses the same nav grid,
+    // solid collision and stride tracking as a search. Damage interrupts it.
+    clearFreightLane() {
+      const bays = [
+        { x: 12, z: -46 },
+        { x: 11, z: -50 },
+        { x: -12, z: -45 },
+        { x: -11, z: -48 },
+        { x: 2, z: -38 },
+        { x: -2, z: -49 },
+      ].filter((v) => walk(this.map.blocks, v.x, v.z));
+      this.progress.trackClear = true;
+      for (const e of this.active) {
+        e.hot = false;
+        e.wait = 4;
+        e.search = e.cover = null;
+        e.treating = 0;
+        lowerWeapon(e);
+        if (!e.zone) continue;
+        bays.sort((a, b) => dist(e, a) - dist(e, b));
+        const i = bays.findIndex((v) => {
+          const route = this.route(v);
+          return route.next[route.cell(e.x, e.z)] >= 0;
+        });
+        if (i >= 0) e.clearing = { ...bays.splice(i, 1)[0], until: this.sim + 9 };
+      }
+    }
+    standAside(e, dt) {
+      const goal = e.clearing;
+      if (this.sim >= goal.until) {
+        e.clearing = null;
+        e.moving = e.vx = e.vz = 0;
+        return;
+      }
+      if (dist(e, goal) < 0.52) {
+        e.moving = e.vx = e.vz = 0;
+        facePoint(e, { x: this.p.x, z: this.p.z, y: this.p.y + 1.25 }, dt);
+        return;
+      }
+      const mark = this.route(goal).toward(e),
+        x = e.x,
+        z = e.z;
+      e.yaw = Math.atan2(mark.x - x, z - mark.z);
+      const stride = dt * Math.min(e.speed, 2.75);
+      move(this.map.blocks, e, Math.sin(e.yaw) * stride, -Math.cos(e.yaw) * stride, 0.36);
+      e.y = this.map.height(e.z);
+      trackFeet(e, x, z, dt);
+    }
+    watchPost(e, dt) {
+      const station = this.posts[e.id];
+      if (!station) return;
+      const cycle = (this.sim + e.id * 1.23) % 6.2;
+      const checking = cycle < 4.2 && !station.gone;
+      const look = checking ? station : this.map.doors[e.zone];
+      const y = look.y + Math.min(checking ? 0.9 : 1.45, look.h * 0.75);
+      facePoint(e, { x: look.x, y, z: look.z }, dt);
+      e.pitch = clamp(e.pitch, -0.42, 0.18);
+      // Away from a counter a walking sentry takes a few steps up to
+      // their station and back. Special ambush and chase starts stay put.
+      const home = this.map.enemies[e.id];
+      if (!home || this.map.serviceBell || e.zone >= this.phase || e.kind !== 'W') return;
+      const reach = Math.min(1.3, Math.max(0, dist(home, station) - 1.3));
+      const k = checking ? reach / Math.max(0.1, dist(home, station)) : 0;
+      const dx = home.x + (station.x - home.x) * k - e.x;
+      const dz = home.z + (station.z - home.z) * k - e.z;
+      const d = Math.hypot(dx, dz),
+        x = e.x,
+        z = e.z;
+      if (d > 0.035 && d < 2.5) {
+        const stride = (dt * 0.84) / d;
+        move(this.map.blocks, e, dx * stride, dz * stride, 0.36);
+        e.y = this.map.height(e.z);
+      }
+      trackFeet(e, x, z, dt);
+    }
     // MP_TACTICS. Exposure, retreat and support use simulated seconds.
     ai(dt) {
       const p = this.p,
         m = this.map,
         all = this.active;
-      for (const e of this.enemies) if (e.hp <= 0) e.dead += dt;
+      for (const e of this.enemies) {
+        if (e.hp <= 0) e.dead += dt;
+        else if (!e.hot && !e.ambush && !e.courier && e.zone >= this.phase) this.watchPost(e, dt);
+      }
       for (const e of all) {
         const d = dist(e, p),
           r = e.kind,
@@ -2067,6 +2372,10 @@
           to = { x: p.x, y: p.y + hitbox(p).h * 0.59, z: p.z };
         const ray = delta(from, to),
           block = trace(m.blocks, from, ray).target;
+        if (e.clearing) {
+          this.standAside(e, dt);
+          continue;
+        }
         if (e.courier && !this.progress.chased) {
           const z = e.z;
           if (p.z < -9 && e.z > -29) move(m.blocks, e, 0, -dt * 3.95, 0.36);
@@ -2084,9 +2393,11 @@
         const diner = m.tableFour && this.index === 2 && !e.zone;
         if (diner && !e.hot && p.z > -10.2 && !e.hurt) {
           if (e.id === 1 && this.progress.bellAt !== undefined && !e.flanked) this.followBell(e, dt);
+          else if (!e.flanked) this.watchPost(e, dt);
           continue;
         }
-        if (!block && d < 29) e.hot = true;
+        const facing = (p.x - e.x) * Math.sin(e.yaw) - (p.z - e.z) * Math.cos(e.yaw);
+        if (!block && d < 29 && (diner || e.search || d < 5 || facing > 0.1 * d)) e.hot = true;
         if (diner && p.z < -11.4) e.hot = true;
         if (m.roomDoor && !m.roomDoor.gone && dist(e, m.roomDoor) < 1.74 && (e.hot || e.search)) {
           m.roomDoor.gone = true;
@@ -2113,7 +2424,10 @@
             trackFeet(e, oldX, oldZ, dt);
           }
         }
-        if (!e.hot) continue;
+        if (!e.hot) {
+          if (!e.search) this.watchPost(e, dt);
+          continue;
+        }
         if (e.name && !e.intro) {
           e.intro = true;
           e.wait = Math.max(e.wait, 1.1);

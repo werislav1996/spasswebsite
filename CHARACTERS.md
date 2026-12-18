@@ -4,6 +4,8 @@ Die Originale in [assets/cast/](assets/cast/) sind der erste visuelle Massstab. 
 
 ## Die vier Porträts
 
+In [LARA – Die verlorene Dose](lara-die-verlorene-dose/README.md) formen [Gesichtsnetze](lara-die-verlorene-dose/portrait.js) Laras Wellen und Nasenring, Martins Bart, Dianas gebundenes Haar und Teds Schnauze. Die Porträts dienen als Gestaltungsvorlage. Das Spiel berechnet Blick, Blinzeln, Ohren und Körperhaltung in der Szene. Die lokale Modellstudie zeigt Vorderansicht, Dreiviertelansicht, Profil und Rücken.
+
 In [BLACK, WHITE & TED](black-white-ted/characters/README.md) trägt Martin Arbeitshandschuhe und Vorschlaghammer. Diana führt zwei Werkzeuge, Lara nutzt ihre mechanische Ausrüstung für Luftangriffe. General Ted sitzt mit beweglichen Ohren und Pfoten im offenen Cockpit. Die [Skelette](black-white-ted/characters/models.js) sind eigenständige Tuscheinterpretationen der Porträts. Jede Figur hat einen eigenen Griffabschluss und kann ihre Spezialaktion mit schnellen, schweren oder fliegenden Angriffen variieren. Die drei [Folgen je Figur](black-white-ted/characters/routes.js) setzen auf Schulter und Hammer, zwei Werkzeuge, Beinarbeit oder Mechkolben. Das HUD zeigt das bewegte Modell. Bei Stürzen folgen die Glieder der Wachen einer Gelenksimulation. [Ausrüstung und acht Bossabgänge](black-white-ted/characters/curtain.js) verwenden die Pose beim Ablösen als Ausgangspunkt.
 
 In [THE LAST CAN](the-last-can/README.md) hält Martin die Front mit der Schulterramme. Diana feuert in raschen Salven, Lara markiert Ziele und General Ted befehligt eine Drohnenstaffel. [Gelenke, Ausrüstung und Mimik](the-last-can/art/actors.js) verwenden die Ausdrucksbögen aus Nassfutter Duels. Im [Funk](the-last-can/voice.js) reagieren die vier auf dieselben Ereignisse mit eigenen Kommentaren.
@@ -27,7 +29,7 @@ Nutze die freigestellten Bilder mit ihrem Seitenverhältnis. Ein Porträt ist ei
 
 In [NINTENTEDS](nintenteds/README.md) lässt sich Ted von allen Seiten beobachten. Seine honiggelben Augen, die kurze dunkle Nase, das blaugraue Fell mit hellerem Fang und der kräftige Schwanz folgen der [Sichtung von 33 CATGPT-Motiven](nintenteds/TED_REFERENCE.md). Beim Kraulen hebt er das Kinn, beim Einschlafen sinken die Lider. Die [Gesichtsbewegungen](nintenteds/ted/face.js) und die [Körperhaltung](nintenteds/ted/model.js) aufeinander abstimmen.
 
-In [TALKING TED](talking-ted/README.md) behandelt Ted seine Menschen als Servicepersonal. Ein Ohr dreht sich zum Telefon, ehe er den Hörer nimmt. Der Appetit auf Sauce, die Furcht vor der Karotte, sein kurzes Interesse an Nähe und der anschliessende Ortswechsel tragen die Szene auch ohne Text. [Seine Fotos](talking-ted/BILDER.md) bestimmen Blick und Körperhaltung. Die Sprecherstimme ist E2. Beim freien Nachsprechen bleibt die Stimme der spielenden Person erhalten.
+In [TALKING TED](talking-ted/README.md) behandelt Ted seine Menschen als Servicepersonal. Ein Ohr dreht sich zum Telefon, ehe er den Hörer nimmt. Bei längeren Gesprächen wechselt er die Pfote und verdreht die Augen. Vor dem Schlafen knetet er die Decke und dreht sich zweimal. Die Ohren reagieren einzeln, die Pupillen auf Licht und Aufmerksamkeit. Mit sinkender Geduld schlägt die Schwanzspitze schneller aus. Der Appetit auf Sauce, die Furcht vor der Karotte, sein kurzes Interesse an Nähe und der anschliessende Ortswechsel tragen die Szene auch ohne Text. [Seine Fotos](talking-ted/BILDER.md) bestimmen Blick und Körperhaltung. Die Sprecherstimme ist E2. Beim freien Nachsprechen bleibt die Stimme der spielenden Person erhalten.
 
 In [MARTIN & TED](martin-und-ted/ted.js) hat Ted das Fell seines Originalporträts, leicht schräge Lider und rosa Pfotenballen. Seine senkrechten Pupillen (lokal unter `planung/martin-und-ted/ted-augen.png`) weiten sich im Dunkeln und bei Aufregung. Im Garten lässt er sich kraulen. Im Rucksack und solo putzt er sich, döst ein und jubelt über Futter. Zehn Ansichten (lokal unter `planung/martin-und-ted/ted.png`) und bewegliche Posen (lokal unter `planung/martin-und-ted/index.html#ted`) zeigen seine Gesten.
 
@@ -118,6 +120,10 @@ Alle vier sind in [LEFT 4 TED](left-4-ted/README.md) einzeln wählbar. Martin tr
 Die drei menschlichen Figuren warnen mit [synthetischen Rollenstimmen](left-4-ted/STIMMEN.md). Diana spricht ruhiger und tiefer als Lara. Beide verwenden dasselbe Grundmodell. Ted reagiert mit Katzenlauten. Sein Untertitel benennt die Gefahr auch bei stummgeschaltetem Ton.
 
 [portraits.js](left-4-ted/portraits.js) enthält die vier unveränderten WebP-Porträts in der Reihenfolge Martin, Diana, Lara, Ted. [models-actors.js](left-4-ted/models-actors.js) legt sie mit individuellen Bildmitten auf gewölbte Flächen. Die gemalte Titelillustration ist getrennt davon entstanden. Zur Abnahme Gesichter, Profile und Rückansichten im Stehen, Laufen, Humpeln und am Boden sowie die jeweilige Egoansicht vergleichen.
+
+## Die vier Karts in [Martin Kart](martin-kart.html)
+
+Die eingebetteten Fotoporträts sitzen auf modellierten Köpfen. In der Verfolgeransicht unterscheiden sich die Fahrer auch durch Karosserie und Bewegung. Martin stemmt sich im schweren Burger GT ab. Beim Antritt wippen die Burgerschichten über den breiten Hinterrädern. Ted fährt in der gefederten Thunfischdose mit Schwanz, Schal und beweglichem Deckel. Diana lehnt sich im pinken Radau Roadster in den Drift und gestikuliert beim Überholen. Lara lenkt mit kleineren Bewegungen. Am Executive RS fährt bei hohem Tempo der goldene Heckflügel aus. Für die Prüfung zwischen Fahrerwahl und Rennen wechseln, unter Last bremsen, springen, überholen und die Reaktionen im Ziel ansehen.
 
 ## Die Fahrer von TRIALS & ERRORS
 

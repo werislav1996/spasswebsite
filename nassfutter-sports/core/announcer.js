@@ -1,3 +1,4 @@
+import { selectLine, speechWindow } from './commentary.js'
 import { clips } from './stimmen.js'
 
 // The referee gets the first word. A quip is optional and must never delay
@@ -6,6 +7,7 @@ export class Announcer {
   constructor(bus, caption) {
     this.bus = bus
     this.caption = caption
+    this.recent = new Map()
     this.raw = new Map()
     this.banks = new Map()
     this.history = new Map()
@@ -57,23 +59,35 @@ export class Announcer {
     clearTimeout(this.followup)
     this.followup = setTimeout(() => this.say(bank, id, { priority: 2, rival }), wait * 1000)
   }
+  // Beim Überspringen der Wiederholung zählt eine noch stumme Pointe
+  // nicht als gehört. Auch die nächste Sportart behält ihren ersten Spruch.
+  finishTail() {
+    const tail = this.tail
+    this.tail = null
+    if (!tail || this.bus.ctx.currentTime < tail.start) return
+    this.history.get(tail.key).take = tail.take
+    this.recent.set(tail.line, tail.start)
+    if (tail.bank !== 'finale') this.lastJoke = tail.start
+  }
   stop() {
+    this.finishTail()
     clearTimeout(this.followup)
     this.sequence++
     for (const source of this.active) {
-      source.onended = null
-      source.stop()
-      source.disconnect()
+      const time = this.bus.ctx.currentTime
+      source.fade.gain.setTargetAtTime(0, time, 0.004)
+      source.stop(time + 0.022)
     }
     this.active.clear()
     this.caption('')
     this.until = 0
     this.priority = 0
+    this.loading = false
     this.bus.duck(false)
   }
   reset() {
     this.stop()
-    this.lastAside = this.lastJoke = -Infinity
+    this.lastAside = -Infinity
   }
   preview() {
     const samples = [
@@ -86,15 +100,29 @@ export class Announcer {
       ['finale', 'diana', 'duel10'],
       ['finale', 'lara', 'duel21'],
       ['finale', 'martin', 'duel03'],
+      ['bowling', 'lastStrike'],
+      ['bowling', 'spare'],
+      ['golf', 'putt'],
     ]
     const [bank, id, rival] = samples[this.previewIndex++ % samples.length]
     return this.say(bank, id, { preview: true, rival })
   }
-  async say(bank, id, { priority = 1, brief = false, preview = false, delay = 0.045, rival } = {}) {
+  async say(
+    bank,
+    id,
+    {
+      priority = 1,
+      brief = false,
+      preview = false,
+      delay = bank === 'bowling' ? 0.18 : 0.1,
+      budget,
+      rival,
+    } = {},
+  ) {
     const variants = clips[bank]?.[id],
       ctx = this.bus.ctx
     if (!variants || !ctx || !this.enabled) return false
-    const personal = bank === 'finale' && clips.finale[rival]?.[0]
+    const personal = bank === 'finale' && clips.finale[rival]
     const now = ctx.currentTime,
       key = bank + '/' + (personal ? rival : id)
     const prior = this.history.get(key)
@@ -102,36 +130,48 @@ export class Announcer {
     if (!preview && !referee) {
       if (priority === 0 && now - this.lastAside < 7) return false
       if (prior && now - prior.time < (priority === 0 ? 12 : 2)) return false
-      if (now < this.until && priority <= this.priority) return false
+      if ((this.loading || now < this.until) && priority <= this.priority) return false
     }
     this.stop()
     this.priority = priority
+    this.loading = true
     const seq = this.sequence
     const buffer = await this.prepare(bank)
-    if (seq !== this.sequence || !this.enabled) return false
+    if (seq !== this.sequence) return false
+    this.loading = false
+    if (!this.enabled) return false
     if (!buffer || ctx.currentTime - now > (preview ? 10 : 1.15)) {
       if (preview) this.caption('Keine Hörprobe verfügbar. Bitte erneut versuchen.')
       return false
     }
     const time = ctx.currentTime
     const take = preview ? 0 : (prior?.take ?? -1) + 1
-    const joke =
+    const room = preview
+      ? Infinity
+      : (budget ?? speechWindow(bank, id, priority)) - (time - now) - delay
+    const gap = bank === 'boxing' ? 0.22 : bank === 'finale' ? 0.34 : 0.26
+    const tails = variants.slice(1)
+    const rotate = (lines) => lines.map((_, i) => lines[(i + take) % lines.length])
+    let choices = []
+    if (
       this.bus.p.voice === 2 &&
       !brief &&
-      variants.length > 1 &&
-      (preview ||
-        bank === 'finale' ||
-        (time - this.lastJoke >= 4.4 && (!prior || time - prior.joke >= 16)))
-    const parts = [variants[0]]
-    if (joke)
-      parts.push(personal && take % 2 === 0 ? personal : variants[1 + (take % (variants.length - 1))])
+      (preview || bank === 'finale' || time - this.lastJoke >= 12)
+    ) {
+      choices = [...rotate(personal || []), ...rotate(tails)].filter(
+        ([line]) => preview || time - (this.recent.get(line) ?? -Infinity) >= 60,
+      )
+    }
+    const parts = selectLine(variants[0], choices, room, gap)
+    if (!parts.length) {
+      this.priority = 0
+      return false
+    }
     if (!preview) {
-      this.history.set(key, {
-        time,
-        take: joke ? take : (prior?.take ?? -1),
-        joke: joke ? time : (prior?.joke ?? -Infinity),
-      })
-      if (joke && bank !== 'finale') this.lastJoke = time
+      this.history.set(key, { time, take: prior?.take ?? -1 })
+      if (parts.length === 2) {
+        this.tail = { bank, key, take, line: parts[1][0], start: time + delay + parts[0][2] + gap }
+      }
       this.lastAside = time
     }
     this.bus.duck(true)
@@ -140,25 +180,28 @@ export class Announcer {
     for (const [, offset, length] of parts) {
       const source = ctx.createBufferSource()
       source.buffer = buffer
-      source.connect(this.bus.voice)
+      source.fade = ctx.createGain()
+      source.connect(source.fade).connect(this.bus.voice)
       this.active.add(source)
       source.onended = () => {
         source.disconnect()
+        source.fade.disconnect()
         this.active.delete(source)
         if (seq !== this.sequence) return
         // Die Pointe erst in der Sprechpause einblenden.
         if (this.active.size) {
           this.caption(parts.map((v) => v[0]).join(' '))
         } else {
+          this.finishTail()
           this.until = 0
           this.bus.duck(false)
           this.caption('')
         }
       }
       source.start(when, offset, length)
-      when += length + 0.155
+      when += length + gap
     }
-    this.until = when - 0.155
+    this.until = when - gap
     return true
   }
 }

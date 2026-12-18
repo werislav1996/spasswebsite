@@ -115,7 +115,8 @@ const game = {
     }
     if (!saved) {
       this.save();
-      if (id > 1) this.shot = { x: 0, y: 2.4, z: id >= 9 ? 14 : 11, t: 2.25, opening: true };
+      if (id > 1)
+        this.shot = { x: 0, y: 2.4, z: id >= 9 ? 14 : 11, ...this.level.opening, t: 2.25, opening: true };
     }
     this.manual = 0;
     this.idleLook = 0;
@@ -455,7 +456,7 @@ function step(dt) {
     const b = g.level.gates.find((b) => b.x === g.shot.x && b.z === g.shot.z);
     if (b) {
       b.lift = clamp(b.lift + dt * 1.18, 0, 1);
-      b.base = 4 * b.lift;
+      b.base = (b.sill || 0) + 4 * b.lift;
       b.top = 4 + b.base;
     }
   }

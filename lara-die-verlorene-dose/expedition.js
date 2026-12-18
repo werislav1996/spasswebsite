@@ -172,7 +172,10 @@ export const discovery = [
   'Auf der Waage wiegt eine einzige Katze so viel wie ein Steinblock. Ted bestreitet das.',
   'Die erste Dose war ein Versprechen. Kein Kater sollte allein zu Abend essen.',
 ];
-export function layout(id) {
+import { buildMonastery } from './monastery.js';
+import { buildCaverns } from './caverns.js';
+import { buildJourney } from './journey.js';
+export function layout(id, version = 2) {
   const walls = [],
     items = [],
     climbs = [],
@@ -209,6 +212,41 @@ export function layout(id) {
     prop('cat', x, z, 0, s);
     wall(x, z, 1.75 * s, 1.45 * s, 3.3 * s, 0, 'statue');
   };
+  // Keep the original builders reachable for unversioned saves, including mid-jump positions.
+  if (version >= 2 && id !== 0 && id !== 4) {
+    const level = {
+      id,
+      walls,
+      items,
+      props,
+      gates,
+      areas,
+      climbs,
+      pools,
+      traps,
+      locks,
+      enemies,
+      custom: true,
+    };
+    const build = id === 11 ? buildMonastery : id === 12 ? buildCaverns : buildJourney;
+    build(
+      Object.assign(level, {
+        wall,
+        add,
+        climb,
+        water,
+        area,
+        item,
+        prop,
+        entry,
+        statue,
+        bound,
+        routes: routes[id],
+        meta: chapters[id],
+      })
+    );
+    return level;
+  }
   if (!id) {
     bound(42, 54);
     add(0, 12, 42, 24, 0);
@@ -333,7 +371,10 @@ export function layout(id) {
     if (id === 4) {
       // The canal mouths lead back into the central halls, never behind a locked main door.
       const mouth = j ? 64.6 : 36.5;
-      for (const [from, to] of [[z + 1.65, mouth - 2], [mouth + 2, length]])
+      for (const [from, to] of [
+        [z + 1.65, mouth - 2],
+        [mouth + 2, length],
+      ])
         wall(sign * 15.5, (from + to) / 2, 1, to - from, 7, -5);
       wall(sign * 15.5, mouth, 1, 4, 7, 4, 'lintel');
     } else wall(sign * 15.5, (length + z + 1.65) / 2, 1, length - z - 1.65);
@@ -341,7 +382,10 @@ export function layout(id) {
     for (const a of [-1, 1]) {
       if (id === 4 && a === 1) {
         const mouth = j ? 21 : -18;
-        for (const [from, to] of [[j ? 15.5 : -29, mouth - 2], [mouth + 2, j ? 29 : -15.5]])
+        for (const [from, to] of [
+          [j ? 15.5 : -29, mouth - 2],
+          [mouth + 2, j ? 29 : -15.5],
+        ])
           wall((from + to) / 2, z + 4.35, to - from, 0.7, 6, -4);
         wall(mouth, z + 4.35, 4, 0.7, 6, 4, 'lintel');
       } else wall(sign * 22.25, z + a * 4.35, 13.5, 0.7, 6, -4);

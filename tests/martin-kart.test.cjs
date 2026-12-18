@@ -131,12 +131,18 @@ for(const [time,open] of [[.3,false],[3,true]]){
 }
 {
  const g=race({trackId:'mine',character:'diana',second:'martin',mirror:true}),c=g.track.shortcut;
- let split=false;
+ // Start both karts level with the switch. A full race need not have both on the
+ // same short section at the same instant, especially with different chassis.
+ const gate=race({trackId:'mine',character:'diana',second:'martin',mirror:true});
+ place(gate,gate.player,c.centre,c.lane(c.centre));place(gate,gate.second,c.centre,0);
+ gate.update(1/60,{throttle:1,second:{throttle:1}});
+ assert(gate.player._lower&&!gate.second._lower&&gate.second.y-gate.player.y>4.8,'two simultaneous levels');
+ const routes=[new Set(),new Set()];
  while(g.phase==='racing'&&(!g.player.finished||!g.second.finished)){
   g.update(1/30,{...g.getAIInput(),second:g.getAIInput(g.second)});
-  if(g.player._lower&&!g.second._lower&&c.open(g.second.s))split=true;
+  for(const [i,k] of [g.player,g.second].entries())if(Math.abs(k.s-c.centre)<3)routes[i].add(!!k._lower);
  }
- assert(split,'different routes in split-screen');
+ assert(routes.every(paths=>paths.size)&&new Set([...routes[0],...routes[1]]).size===2,'different routes in split-screen');
  for(const r of [g.player,g.second]){
   assert(r.finished&&r._nextGate===37&&r._completedLaps===3&&r.lapTimes.length===3);
   assert(r.stats.cuts<=3);
@@ -189,6 +195,57 @@ for(const arena of KART_ARENAS){
  for(const r of g.racers)assert.ok(Math.hypot(r.x,r.z)<=arena.radius);
  console.log(arena.name,g.result.rankings.map(r=>r.score));
 }
+// The line, traffic, feedback and CPU drive on the same physical map.
+for(const t of KART_TRACKS){
+ const g=race({trackId:t.id,mode:'trial'}),r=g.player;
+ assert.equal(t.sectors.length,3);
+ const actor=t.obstacles.find(h=>h.encounter);
+ assert(actor&&t.encounter.actor===actor.type,t.id);
+ assert.equal(new Set([1,2,3].map(lap=>t.sectorAt(actor.s,lap,0).name)).size,3,t.id);
+ for(const lap of [1,2,3]){
+  g.sectorLap=lap;
+  for(const z of t.sectors){
+   assert(t.sectorAt(z.start-38,lap,0,42).distance>0,t.id+' warning');
+   for(let j=1;j<16;j++){
+    const s=z.start+(z.end-z.start)*j/16,line=t.sectorAt(s,lap,j*.61);
+    assert(line.half>=2.65&&Math.abs(line.lane)+line.half<t.widthAt(s)*.5,t.id+' width');
+    assert(Number.isFinite(line.grip+line.push+line.drive+line.drag)&&line.drive>0,t.id);
+   }
+   const s=(z.start+z.end)/2,line=t.sectorAt(s,lap,g.time);
+   place(g,r,s,line.lane);assert(r.lineDrive>0&&r.lineError===0,t.id+' line');
+   place(g,r,s,line.lane+(line.lane>0?-1:1)*(line.half+2));
+   assert(!r.lineDrive&&r.lineError>.9,t.id+' missed line');
+  }
+  for(let j=0;j<=60;j++){
+   const time=j/10,h=kartObstacle(t,actor,time,lap),line=t.sectorAt(h.s,lap,time);
+   if(h.active)assert(Math.abs(h.offset-line.lane)-line.half>h.radius+1.05,t.id+' free lane');
+  }
+ }
+}
+{
+ const g=race({trackId:'burgerhof',second:'ted'}),z=g.track.encounter;
+ place(g,g.second,z.start+12,0,24);g.player.lap=2;
+ g._step(1/120,{throttle:1,second:{throttle:1}});
+ assert.equal(g.sectorLap,1,'no switch while occupied');
+ place(g,g.second,z.end+8,0,24);g._step(1/120,{throttle:1,second:{throttle:1}});
+ assert.equal(g.sectorLap,2,'switch after leaving');
+ g._nextSample=0;g.history=[];g._record();g.sectorLap=3;
+ assert.equal(g.replayAt(0).sectorLap,2);
+}
+{
+ const log=[],g=new KartGame({onEvent:e=>log.push(e)}).start({trackId:'burgerhof'});
+ g.phase='racing';g.time=10;
+ const r=g.player,o=g.racers[0];g.racers=[r,o];
+ place(g,r,55,0,36);place(g,o,56,4,29);g._traffic(1/120);
+ place(g,r,57,0,36);g._traffic(1/120);g._traffic(1/120);
+ assert.equal(log.filter(e=>e.type==='overtake'&&e.racerId===r.id).length,1);
+ place(g,o,36,0,30);place(g,r,56,0,30);o.item='rocket';
+ assert(g.useItem(o));g._updateItems(.01);g._updateItems(.01);
+ assert.equal(log.filter(e=>e.type==='incoming'&&e.racerId===r.id).length,1);
+ assert(r.threatUntil>g.time);r.item='shield';assert(g.useItem());
+ assert(!g._hit(r,'rocket',o.id)&&!r.threatUntil);
+}
+console.log('48 driving sectors, lap changes, replay, overtaking and warnings passed');
 const summary=kartChecks();
 console.log(summary.passed+' built-in checks passed',summary.times);
 
@@ -202,4 +259,28 @@ if(process.argv.includes('--classes')){
   }
   console.log(cc+' ccm, all circuits completed');
  }
+}
+
+// Optional reproducible handling benchmark. Same steering controller and seed,
+// no player items. This is a regression check, not a sample of human drivers.
+if(process.argv.includes('--balance')){
+ const drive=(t,mode,skill)=>{
+  const g=race({trackId:t.id,character:'martin',cc:100,mode,seed:1731});
+  while(g.phase==='racing'){
+   const c=g.getAIInput();
+   if(skill&&g.player._rampAir&&g.player._airTime>.11)g.trick();
+   g.update(1/30,skill?c:{steer:c.steer,throttle:1,brake:0,drift:false});
+  }
+  assert(g.result.finished,t.id+' benchmark completion');
+  return g.result;
+ };
+ let wins=0,total=0;
+ for(const t of KART_TRACKS){
+  const flat=drive(t,'trial',false),skill=drive(t,'trial',true),raceResult=drive(t,'single',false);
+  const gain=1-skill.time/flat.time;
+  console.log(t.id,flat.time.toFixed(2),skill.time.toFixed(2),(100*gain).toFixed(1)+'%',raceResult.position);
+  total+=gain;wins+=Number(raceResult.position===1);
+ }
+ console.log('Mean time saved',(100*total/KART_TRACKS.length).toFixed(2)+'%','flat wins',wins);
+ assert(total/KART_TRACKS.length>.06&&wins<KART_TRACKS.length/2);
 }

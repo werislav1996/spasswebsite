@@ -5,177 +5,214 @@ export const clips = {
       [
         "Strike!",
         0.1,
-        0.6097
+        0.5378
+      ],
+      [
+        "War das Absicht?",
+        0.7138,
+        0.8863
       ],
       [
         "Wusstest du, dass du das kannst?",
-        0.7857,
-        1.3576
+        1.6761,
+        1.2895
       ],
       [
         "Und wir wollten gerade die Bande hochklappen.",
-        2.2192,
-        1.9254
+        3.0417,
+        1.9021
       ],
       [
         "So war das übrigens von Anfang an gedacht.",
-        4.2206,
-        2.2252
+        5.0198,
+        2.1741
       ]
     ],
     "double": [
       [
         "Zweiter Strike!",
-        6.5218,
-        0.8845
+        7.2699,
+        0.8477
       ],
       [
         "Gut. Den ersten nehme ich jetzt auch ernst.",
-        7.4823,
-        2.2369
+        8.1936,
+        2.1078
       ]
     ],
     "turkey": [
       [
         "Drei Strikes in Folge!",
-        9.7951,
-        1.1876
+        10.3774,
+        1.2262
       ],
       [
         "Die anderen würden auch gern mal spielen.",
-        11.0588,
-        1.8823
+        11.6796,
+        1.8038
       ]
     ],
     "spare": [
       [
         "Spare!",
-        13.0171,
-        0.5698
+        13.5594,
+        0.5094
+      ],
+      [
+        "Na also.",
+        14.1448,
+        0.6572
       ],
       [
         "Gut, dass wir dir zwei Würfe geben.",
-        13.6629,
-        1.7493
+        14.8779,
+        1.6246
       ],
       [
         "Beim zweiten Mal sah es fast geplant aus.",
-        15.4881,
-        2.1318
+        16.5785,
+        2.0699
       ]
     ],
     "nine": [
       [
         "Neun!",
-        17.696,
-        0.5419
+        18.7244,
+        0.4572
       ],
       [
         "Der letzte hat sich für dich gefreut.",
-        18.3139,
-        1.6413
+        19.2577,
+        1.5315
+      ],
+      [
+        "Fast.",
+        20.8652,
+        0.4849
       ],
       [
         "Einer glaubt noch an dich.",
-        20.0312,
-        1.167
+        21.4261,
+        1.1766
       ]
     ],
     "one": [
       [
         "Ein Pin!",
-        21.2742,
-        0.5324
+        22.6787,
+        0.5071
+      ],
+      [
+        "Immerhin.",
+        23.2618,
+        0.4756
       ],
       [
         "Die anderen neun erzählen noch davon.",
-        21.8826,
-        2.0372
+        23.8133,
+        1.8796
       ],
       [
         "Möchtest du sie einzeln kennenlernen?",
-        23.9959,
-        1.5781
+        25.769,
+        1.5647
       ]
     ],
     "gutter": [
       [
         "In der Rinne!",
-        25.6499,
-        0.644
+        27.4097,
+        0.5777
+      ],
+      [
+        "Sauber.",
+        28.0634,
+        0.5553
       ],
       [
         "Schön gerade. Nur halt neben der Bahn.",
-        26.3699,
-        1.9363
+        28.6948,
+        1.9894
       ],
       [
         "Dort unten stört dich auch kein Pin.",
-        28.3823,
-        1.5861
+        30.7602,
+        1.5482
       ],
       [
         "Die Mitte kostet übrigens nicht extra.",
-        30.0444,
-        1.9702
+        32.3844,
+        1.8818
       ]
     ],
     "again": [
       [
         "Wieder die Rinne!",
-        32.0906,
-        0.7777
+        34.3423,
+        0.7261
       ],
       [
         "Die kennen dich da unten schon.",
-        32.9443,
-        1.4586
+        35.1444,
+        1.3406
       ]
     ],
     "miss": [
       [
         "Vorbei!",
-        34.4789,
-        0.5889
+        36.561,
+        0.5285
       ],
       [
         "Keiner der Pins hat sich auch nur erschreckt.",
-        35.1438,
-        2.0973
+        37.1655,
+        2.1344
       ],
       [
         "Immerhin. Wir müssen nichts aufstellen.",
-        37.3171,
-        1.8394
+        39.3759,
+        1.7973
       ]
     ],
     "close": [
       [
         "Schöner Wurf!",
-        39.2325,
-        0.6399
+        41.2493,
+        0.6568
       ],
       [
         "Für deine Verhältnisse.",
-        39.9484,
-        1.223
+        41.982,
+        1.2375
       ],
       [
         "Wir sagen das heute einfach mal.",
-        41.2473,
-        1.659
+        43.2956,
+        1.6758
+      ]
+    ],
+    "lastStrike": [
+      [
+        "Strike!",
+        45.0473,
+        0.5478
+      ],
+      [
+        "War das Absicht?",
+        45.6712,
+        0.851
       ]
     ],
     "perfect": [
       [
         "Dreihundert Punkte!",
-        42.9823,
-        1.0555
+        46.5981,
+        0.9749
       ],
       [
         "Wir haben nachgezählt. Leider stimmt’s.",
-        44.1138,
-        2.0961
+        47.649,
+        1.9804
       ]
     ]
   },
@@ -184,388 +221,432 @@ export const clips = {
       [
         "Aus!",
         0.1,
-        0.4331
+        0.4066
+      ],
+      [
+        "Knapp daneben.",
+        0.5826,
+        0.7972
       ],
       [
         "Auf dem Platz nebenan wäre der drin.",
-        0.6091,
-        1.846
+        1.4559,
+        1.835
       ],
       [
         "Soll ich die Linie ein Stück verschieben?",
-        2.5311,
-        1.7672
+        3.3669,
+        1.6751
       ]
     ],
     "net": [
       [
         "Netz!",
-        4.3743,
-        0.4979
+        5.118,
+        0.4594
+      ],
+      [
+        "Schon wieder.",
+        5.6534,
+        0.6788
       ],
       [
         "Das steht da seit Spielbeginn.",
-        4.9482,
-        1.4595
+        6.4082,
+        1.3172
       ],
       [
         "Genau in die Mitte. Vom Netz.",
-        6.4837,
-        1.6057
+        7.8014,
+        1.5658
       ]
     ],
     "fault": [
       [
         "Zweiter Aufschlag!",
-        8.1654,
-        1.0542
+        9.4431,
+        1.031
       ],
       [
         "Den ersten behandeln wir vertraulich.",
-        9.2955,
-        1.8455
+        10.5501,
+        1.7906
       ]
     ],
     "double": [
       [
         "Doppelfehler!",
-        11.2171,
-        0.7512
+        12.4167,
+        0.7086
       ],
       [
         "Schön, dass du dir treu bleibst.",
-        12.0442,
-        1.5735
+        13.2014,
+        1.4838
       ],
       [
         "Zwei Versuche. Eine Idee.",
-        13.6937,
-        1.6477
+        14.7612,
+        1.5523
       ]
     ],
     "deuce": [
       [
         "Einstand!",
-        15.4174,
-        0.653
+        16.3895,
+        0.5802
       ],
       [
         "Wir haben ja alle Zeit.",
-        16.1464,
-        1.1513
+        17.0458,
+        1.0961
       ],
       [
         "So lernen wir uns wenigstens kennen.",
-        17.3737,
-        1.6315
+        18.2179,
+        1.6526
       ]
     ],
     "advantage": [
       [
         "Vorteil!",
-        19.0813,
-        0.6556
+        19.9464,
+        0.6393
       ],
       [
         "Jetzt bloss nichts draus machen.",
-        19.8128,
-        1.318
+        20.6617,
+        1.3228
       ]
     ],
     "ace": [
       [
         "Ass!",
-        21.2068,
-        0.3889
+        22.0605,
+        0.3413
       ],
       [
         "Da hätte man sich fast bewegen müssen.",
-        21.6718,
-        1.6596
+        22.4778,
+        1.5723
       ]
     ],
     "late": [
       [
         "Zweimal auf!",
-        23.4074,
-        0.8725
+        24.1261,
+        0.8674
       ],
       [
         "Der erste wäre deiner gewesen.",
-        24.3559,
-        1.4613
+        25.0695,
+        1.3796
       ]
     ],
     "miss": [
       [
         "Vorbei!",
-        25.8932,
-        0.623
+        26.5251,
+        0.503
       ],
       [
         "Du darfst den Schläger ruhig benutzen.",
-        26.5922,
-        1.6789
+        27.1042,
+        1.7042
       ]
     ],
     "point": [
       [
         "Punkt!",
-        28.3471,
-        0.4387
+        28.8844,
+        0.3857
+      ],
+      [
+        "Tatsächlich.",
+        29.3461,
+        0.7796
       ],
       [
         "Schön, dass du dich auch beteiligst.",
-        28.8618,
-        1.6909
+        30.2017,
+        1.5772
+      ]
+    ],
+    "matchBall": [
+      [
+        "Matchball!",
+        31.855,
+        0.6141
       ]
     ],
     "rally": [
       [
         "Was für ein Ballwechsel!",
-        30.6288,
-        1.0099
+        32.545,
+        1.035
       ],
       [
         "Man vergisst fast, wer hier spielt.",
-        31.7146,
-        1.8199
+        33.6561,
+        1.6758
       ]
     ],
     "game": [
       [
         "Spiel!",
-        33.6105,
-        0.5539
+        35.4079,
+        0.5433
       ],
       [
         "Den Punkt lassen wir genau so im Protokoll.",
-        34.2404,
-        2.1533
+        36.0272,
+        2.0557
       ]
     ],
     "target": [
       [
         "Volltreffer!",
-        36.4697,
-        0.6801
+        38.1589,
+        0.7121
       ],
       [
         "Die Maschine wirkt verunsichert.",
-        37.2257,
-        1.4915
+        38.947,
+        1.3342
       ]
     ]
   },
   "golf": {
+    "finishPutt": [
+      [
+        "Eingelocht!",
+        0.1,
+        0.6353
+      ],
+      [
+        "Der war ja auch nicht zu übersehen.",
+        0.8113,
+        1.3998
+      ]
+    ],
     "water": [
       [
         "Im Wasser!",
-        0.1,
-        0.6615
+        2.2871,
+        0.5917
       ],
       [
         "Der See war eigentlich schon voll.",
-        0.8375,
-        1.4053
+        2.9547,
+        1.3316
       ],
       [
         "Die Fische hätten gern noch einen.",
-        2.3187,
-        1.4118
+        4.3624,
+        1.4235
       ],
       [
         "Sehr schön. Jetzt noch das Seepferdchen.",
-        3.8066,
-        1.8901
+        5.8619,
+        1.8609
       ]
     ],
     "sand": [
       [
         "Im Bunker!",
-        5.7727,
-        0.6848
+        7.7988,
+        0.6385
       ],
       [
         "Soll ich dir noch ein Förmchen bringen?",
-        6.5335,
-        1.4981
+        8.5133,
+        1.3663
       ],
       [
         "Hast du wenigstens Sonnencreme dabei?",
-        8.1076,
-        1.7396
+        9.9556,
+        1.6472
       ]
     ],
     "out": [
       [
         "Im Aus!",
-        9.9231,
-        0.6163
+        11.6788,
+        0.6012
       ],
       [
         "Von dort ist die Heimfahrt kürzer.",
-        10.6155,
-        1.7946
+        12.356,
+        1.6853
       ]
     ],
     "near": [
       [
         "Oh, wie knapp!",
-        12.4861,
-        0.9125
+        14.1172,
+        0.8215
+      ],
+      [
+        "Bitter.",
+        15.0147,
+        0.4133
       ],
       [
         "Soll ich das Loch zu dir schieben?",
-        13.4746,
-        1.3697
+        15.5041,
+        1.2704
       ],
       [
         "Das Loch war wohl zu plötzlich da.",
-        14.9203,
-        1.6606
+        16.8505,
+        1.5338
       ]
     ],
     "nice": [
       [
         "Schöner Schlag!",
-        16.6568,
-        0.7558
+        18.4604,
+        0.6965
       ],
       [
         "Siehst du? Es geht doch.",
-        17.4887,
-        1.4332
+        19.2328,
+        1.283
       ],
       [
         "Das sah jetzt sogar von hier gut aus.",
-        18.9978,
-        1.738
+        20.5918,
+        1.6589
       ]
     ],
     "green": [
       [
         "Auf dem Grün!",
-        20.8118,
-        0.7275
+        22.3267,
+        0.794
       ],
       [
         "Jetzt musst du nur noch das kleine Loch treffen.",
-        21.6154,
-        1.8093
+        23.1967,
+        1.7637
       ]
     ],
     "short": [
       [
         "Zu kurz!",
-        23.5007,
-        0.603
+        25.0365,
+        0.5833
+      ],
+      [
+        "Nur Mut.",
+        25.6957,
+        0.4259
       ],
       [
         "Du hattest Angst, ihn zu wecken. Lieb.",
-        24.1797,
-        1.9944
+        26.1976,
+        1.8723
       ]
     ],
     "ace": [
       [
         "Hole-in-One!",
-        26.2501,
-        0.7066
+        28.1459,
+        0.6864
       ],
       [
         "Und das ausgerechnet ohne Kamerateam.",
-        27.0327,
-        1.9747
+        28.9083,
+        1.8244
       ]
     ],
     "eagle": [
       [
         "Unter Par!",
-        29.0833,
-        0.6778
+        30.8087,
+        0.6266
       ],
       [
         "Wir zählen zur Sicherheit noch einmal nach.",
-        29.8371,
-        2.0442
+        31.5112,
+        1.9554
       ]
     ],
     "birdie": [
       [
         "Birdie!",
-        31.9574,
-        0.5237
+        33.5426,
+        0.4872
       ],
       [
         "Du darfst jetzt ganz beiläufig erwähnen, wie selten du spielst.",
-        32.5571,
-        3.0777
+        34.1059,
+        3.0948
       ]
     ],
     "par": [
       [
         "Par!",
-        35.7107,
-        0.38
+        37.2766,
+        0.3762
       ],
       [
         "Genau wie vorgesehen. Das ist ja mal was.",
-        36.1667,
-        2.3049
+        37.7288,
+        2.1074
       ]
     ],
     "bogey": [
       [
         "Einer über Par!",
-        38.5476,
-        0.8064
+        39.9122,
+        0.7867
       ],
       [
         "Dafür hast du mehr vom Platz gesehen.",
-        39.43,
-        1.6416
+        40.7749,
+        1.5982
       ]
     ],
     "over": [
       [
         "Eingelocht!",
-        41.1477,
-        0.6258
+        42.4491,
+        0.6079
       ],
       [
         "Wir hatten die Fahne schon fast abgebaut.",
-        41.8494,
-        1.8292
+        43.1329,
+        1.7735
       ],
       [
         "Schön, dass du auch noch da bist.",
-        43.7546,
-        1.5364
+        44.9824,
+        1.3695
       ]
     ],
     "putt": [
       [
         "Schöner Putt!",
-        45.367,
-        0.6087
+        46.428,
+        0.6898
       ],
       [
         "Und ganz ohne fremde Hilfe.",
-        46.0517,
-        1.3562
+        47.1938,
+        1.2944
       ]
     ],
     "limit": [
       [
         "Wir nehmen auf!",
-        47.484,
-        0.8152
+        48.5642,
+        0.8194
       ],
       [
         "Der Platz schliesst irgendwann.",
-        48.3752,
-        1.4086
+        49.4596,
+        1.3625
       ]
     ]
   },
@@ -574,200 +655,215 @@ export const clips = {
       [
         "Strike!",
         0.1,
-        0.5889
+        0.5317
       ],
       [
         "Du darfst beim nächsten ruhig mitmachen.",
-        0.7649,
-        1.6764
+        0.7077,
+        1.5687
       ],
       [
         "Der Schläger ist schon ausgepackt.",
-        2.5173,
-        1.5174
+        2.3524,
+        1.5095
       ]
     ],
     "ball": [
       [
         "Ball!",
-        4.1107,
-        0.4232
+        3.9379,
+        0.3644
       ],
       [
         "Das Ziel ist der kleine Rahmen.",
-        4.6099,
-        1.5318
+        4.3783,
+        1.5681
       ]
     ],
     "foul": [
       [
         "Foul!",
-        6.2177,
-        0.5859
+        6.0224,
+        0.495
+      ],
+      [
+        "Mutig.",
+        6.5934,
+        0.5321
       ],
       [
         "Die Tribüne ist jetzt wach.",
-        6.8795,
-        1.4449
+        7.2015,
+        1.386
       ],
       [
         "Da drüben spielt gerade niemand.",
-        8.4004,
-        1.6742
+        8.6635,
+        1.6132
       ]
     ],
     "out": [
       [
         "Aus!",
-        10.1506,
-        0.46
+        10.3527,
+        0.3796
       ],
       [
         "Der hatte schon Zeit, sich drunterzustellen.",
-        10.6866,
-        2.0016
+        10.8083,
+        2.0285
       ]
     ],
     "ground": [
       [
         "Aus!",
-        12.7642,
-        0.4204
+        12.9128,
+        0.4
       ],
       [
         "Der Ball war zu Fuss schneller.",
-        13.2606,
-        1.3747
+        13.3888,
+        1.2847
       ]
     ],
     "force": [
       [
         "Aus an der zweiten!",
-        14.7112,
-        0.952
+        14.7495,
+        0.9441
       ],
       [
         "Der Platz an der ersten ist jetzt wieder frei.",
-        15.7392,
-        1.9807
+        15.7696,
+        1.936
       ]
     ],
     "doubleplay": [
       [
         "Zwei aus!",
-        17.7959,
-        0.7295
+        17.7816,
+        0.7174
       ],
       [
         "Wie schön, dass ihr aufeinander wartet.",
-        18.6014,
-        1.7848
+        18.575,
+        1.7645
       ]
     ],
     "strikeout": [
       [
         "Drei Strikes! Aus!",
-        20.4622,
-        1.3368
+        20.4155,
+        1.2443
       ],
       [
         "War schön, dich kurz am Schlag zu haben.",
-        21.875,
-        1.8323
+        21.7358,
+        1.8303
       ],
       [
         "Du kannst den Schläger unbenutzt zurückgeben.",
-        23.7834,
-        1.9428
+        23.642,
+        1.9017
       ]
     ],
     "walk": [
       [
         "Freilauf!",
-        25.8021,
-        0.6372
+        25.6197,
+        0.5729
       ],
       [
         "Am besten klappt es, wenn du gar nichts machst.",
-        26.5153,
-        2.1495
+        26.2687,
+        2.1421
       ]
     ],
     "single": [
       [
         "Erste Base!",
-        28.7409,
-        0.7858
+        28.4868,
+        0.7646
+      ],
+      [
+        "Geht doch.",
+        29.3274,
+        0.5449
       ],
       [
         "Siehst du? Dafür ist der Schläger da.",
-        29.6027,
-        1.9595
+        29.9483,
+        1.9616
       ]
     ],
     "double": [
       [
         "Zweite Base!",
-        31.6382,
-        0.8725
+        31.9859,
+        0.836
       ],
       [
         "Und schon lohnt sich das Umziehen.",
-        32.5867,
-        1.4352
+        32.8979,
+        1.4485
       ]
     ],
     "triple": [
       [
         "Dritte Base!",
-        34.0979,
-        0.8003
+        34.4224,
+        0.7015
       ],
       [
         "Der Rest wäre jetzt wirklich nicht mehr weit.",
-        34.9741,
-        1.994
+        35.1998,
+        1.9007
       ]
     ],
     "home": [
       [
         "Home Run!",
-        37.0442,
-        0.5828
+        37.1766,
+        0.5989
+      ],
+      [
+        "Der gehört jetzt dem Nachbarn.",
+        37.8515,
+        1.3364
       ],
       [
         "Den holst du nachher aber selber.",
-        37.7029,
-        1.4961
+        39.2639,
+        1.419
       ],
       [
         "Den Ball ziehen wir dir vom Lohn ab.",
-        39.275,
-        1.7223
+        40.7589,
+        1.6163
       ]
     ],
     "slam": [
       [
         "Vier Runs!",
-        41.0733,
-        0.7532
+        42.4512,
+        0.6669
       ],
       [
         "Die Geschäftsleitung möchte plötzlich auch ins Team.",
-        41.9024,
-        2.4165
+        43.194,
+        2.3707
       ]
     ],
     "change": [
       [
         "Seitenwechsel!",
-        44.395,
-        0.8976
+        45.6407,
+        0.8402
       ],
       [
         "Jetzt dürfen die anderen mal danebenhauen.",
-        45.3685,
-        1.9972
+        46.5569,
+        1.9054
       ]
     ]
   },
@@ -776,204 +872,211 @@ export const clips = {
       [
         "Erste Runde!",
         0.1,
-        0.7254
+        0.7029
       ]
     ],
     "second": [
       [
         "Zweite Runde!",
-        0.9014,
-        0.8257
+        0.8789,
+        0.814
       ]
     ],
     "final": [
       [
         "Letzte Runde!",
-        1.8031,
-        0.8291
+        1.7689,
+        0.8164
       ]
     ],
     "block": [
       [
         "Gut geblockt!",
-        2.7082,
-        0.7176
+        2.6613,
+        0.6481
       ],
       [
         "Die Hände oben. Wer hätte das gedacht?",
-        3.5018,
-        1.8999
+        3.3854,
+        1.8513
       ]
     ],
     "counter": [
       [
         "Konter!",
-        5.4777,
-        0.488
+        5.3128,
+        0.4271
       ],
       [
         "Mit dem Feiern warst du etwas früh dran.",
-        6.0417,
-        1.9931
+        5.8159,
+        1.9113
       ]
     ],
     "combo": [
       [
         "Schöne Kombination!",
-        8.1108,
-        1.1025
+        7.8032,
+        1.0649
       ],
       [
         "Da hat jemand die Anleitung gelesen.",
-        9.2893,
-        1.5772
+        8.9441,
+        1.6036
       ]
     ],
     "rest": [
       [
         "Pause!",
-        10.9426,
-        0.5754
+        10.6238,
+        0.4811
       ],
       [
-        "Wovon denn?",
-        11.594,
-        0.7066
+        "Wovon?",
+        11.1809,
+        0.5152
       ]
     ],
     "up": [
       [
         "Weiter!",
-        12.3766,
-        0.5302
+        11.772,
+        0.4933
       ],
       [
         "Ach, du machst doch noch mit.",
-        12.9828,
-        1.288
+        12.3413,
+        1.1999
       ]
     ],
     "knockout": [
       [
         "K. o.!",
-        14.3468,
-        0.5116
+        13.6172,
+        0.4511
       ],
       [
         "Du kannst jetzt in Ruhe liegen bleiben.",
-        14.9344,
-        1.6367
+        14.1443,
+        1.6274
+      ]
+    ],
+    "clean": [
+      [
+        "Klarer Treffer!",
+        15.8477,
+        0.8081
       ]
     ],
     "technical": [
       [
         "Technischer K. o.!",
-        16.6472,
-        0.8911
+        16.7318,
+        0.8322
       ],
       [
         "Der Ringrichter hat genug gesehen.",
-        17.6142,
-        1.6252
+        17.64,
+        1.5725
       ]
     ],
     "points": [
       [
         "Punktsieg!",
-        19.3155,
-        0.5503
+        19.2885,
+        0.4771
       ],
       [
         "Gut, dass wenigstens einer mitgezählt hat.",
-        19.9417,
-        2.0174
+        19.8415,
+        1.9742
       ]
     ],
     "draw": [
       [
         "Unentschieden!",
-        22.0351,
-        0.7301
+        21.8917,
+        0.678
       ],
       [
         "Wir schreiben einfach beiden eine Teilnahmebestätigung.",
-        22.8412,
-        2.6308
+        22.6458,
+        2.6486
       ]
     ],
     "extra": [
       [
         "Verlängerung!",
-        25.5481,
-        0.7521
+        25.3704,
+        0.7003
       ],
       [
         "Offenbar haben wir noch Zeit.",
-        26.3761,
-        1.357
+        26.1467,
+        1.3271
       ]
     ],
     "1": [
       [
         "Eins!",
-        27.8092,
-        0.5308
+        27.5498,
+        0.4759
       ]
     ],
     "2": [
       [
         "Zwei!",
-        28.416,
-        0.5185
+        28.1017,
+        0.5034
       ]
     ],
     "3": [
       [
         "Drei!",
-        29.0105,
-        0.4806
+        28.6811,
+        0.4235
       ]
     ],
     "4": [
       [
         "Vier!",
-        29.567,
-        0.5017
+        29.1806,
+        0.5001
       ]
     ],
     "5": [
       [
         "Fünf!",
-        30.1447,
-        0.5124
+        29.7567,
+        0.5048
       ]
     ],
     "6": [
       [
         "Sechs!",
-        30.7331,
-        0.5362
+        30.3375,
+        0.4981
       ]
     ],
     "7": [
       [
         "Sieben!",
-        31.3453,
-        0.5216
+        30.9116,
+        0.4329
       ]
     ],
     "8": [
       [
         "Acht!",
-        31.9429,
-        0.4163
+        31.4205,
+        0.3992
       ]
     ],
     "9": [
       [
         "Neun!",
-        32.4352,
-        0.5401
+        31.8957,
+        0.5055
       ]
     ]
   },
@@ -982,204 +1085,224 @@ export const clips = {
       [
         "Martin gewinnt!",
         0.1,
-        0.834
+        0.8432
       ],
       [
         "Endlich mal etwas, das er sich nicht liefern liess.",
-        1.01,
-        2.319
+        1.0192,
+        2.4268
       ]
     ],
     "diana": [
       [
         "Diana gewinnt!",
-        3.405,
-        0.8334
+        3.522,
+        0.7256
       ],
       [
         "Sie hatte den Termin ja schon eingetragen.",
-        4.3144,
-        1.8415
+        4.3236,
+        1.7927
       ]
     ],
     "lara": [
       [
         "Lara gewinnt!",
-        6.2319,
-        0.6607
+        6.1923,
+        0.6571
       ],
       [
         "Den zweiten Platz hat sie euch grosszügig überlassen.",
-        6.9686,
-        2.5464
+        6.9254,
+        2.4686
       ]
     ],
     "ted": [
       [
         "General Ted gewinnt!",
-        9.591,
-        1.0716
+        9.47,
+        1.049
       ],
       [
         "Wie vor Spielbeginn schriftlich festgehalten.",
-        10.7386,
-        2.2501
+        10.595,
+        2.1164
       ]
     ],
     "duel01": [
       [
         "Diana, den Einspruch hat Martin schon für dich ausgedruckt.",
-        13.0647,
-        2.8116
+        12.7874,
+        2.8071
+      ],
+      [
+        "Diana, den zweiten Versuch bitte auch ins Protokoll.",
+        15.6705,
+        2.6474
       ]
     ],
     "duel02": [
       [
         "Lara, die Abkürzung zum zweiten Platz war wirklich gut.",
-        15.9523,
-        2.8464
+        18.3939,
+        2.6988
       ]
     ],
     "duel03": [
       [
         "Ted, für den Sieger bitte einen Burger. Diesmal ohne Fisch.",
-        18.8747,
-        2.9544
+        21.1687,
+        2.8561
       ]
     ],
     "duel10": [
       [
+        "Martin, das zählt auch ohne deine Unterschrift.",
+        24.1008,
+        2.3292
+      ],
+      [
         "Martin, deine Ausrede steht noch vom letzten Mal im Protokoll.",
-        21.9051,
-        3.1074
+        26.506,
+        2.9834
       ]
     ],
     "duel12": [
       [
         "Lara, Diana hat dir den Rückweg zum Start markiert.",
-        25.0885,
-        2.5545
+        29.5654,
+        2.6404
       ]
     ],
     "duel13": [
       [
         "Ted, Diana hat das Ergebnis bereits an die Geschäftsleitung geschickt.",
-        27.719,
-        3.4444
+        32.2818,
+        3.2902
       ]
     ],
     "duel20": [
       [
         "Martin, Lara war schon im Ziel, als du noch die Karte gefaltet hast.",
-        31.2394,
-        3.2816
+        35.648,
+        3.2087
       ]
     ],
     "duel21": [
       [
         "Diana, trag dir ruhig ein, wann Lara dich überholt hat.",
-        34.5969,
-        2.9734
+        38.9327,
+        2.9551
       ]
     ],
     "duel23": [
       [
+        "Ted, die Führung war nur ausgeliehen.",
+        41.9637,
+        1.7682
+      ],
+      [
         "Ted, Lara hat sogar die Dose gefunden, die du als Pokal versteckt hast.",
-        37.6463,
-        3.6775
+        43.8079,
+        3.4658
       ]
     ],
     "duel30": [
       [
         "Martin, der General erwartet dich zur Siegerehrung. Mit dem Dosenöffner.",
-        41.3998,
-        3.807
+        47.3497,
+        3.6397
       ]
     ],
     "duel31": [
       [
         "Diana, der General hat deine Beschwerde unter Katzenstreu abgelegt.",
-        45.2828,
-        3.2967
+        51.0654,
+        3.2849
       ]
     ],
     "duel32": [
       [
+        "Lara, die Geschäftsleitung nennt das jetzt Teamarbeit.",
+        54.4263,
+        2.6644
+      ],
+      [
         "Lara, der General dankt dir für die Führung. Bis kurz vor dem Ziel.",
-        48.6555,
-        3.2437
+        57.1666,
+        3.2713
       ]
     ],
     "training": [
       [
         "Training beendet!",
-        51.9752,
-        0.8922
+        60.5139,
+        0.8566
       ],
       [
         "Das hier bleibt unter uns.",
-        52.9434,
-        1.3333
+        61.4465,
+        1.3132
       ]
     ],
     "team": [
       [
         "Sieg im Doppel!",
-        54.3527,
-        0.7861
+        62.8357,
+        0.7138
       ],
       [
         "Ihr könnt später klären, an wem es lag.",
-        55.2148,
-        2.0674
+        63.6254,
+        2.0186
       ]
     ],
     "win": [
       [
         "Gewonnen!",
-        57.3582,
-        0.5463
+        65.72,
+        0.5014
       ],
       [
         "Die anderen waren eine grosse Hilfe.",
-        57.9805,
-        1.7452
+        66.2974,
+        1.7343
       ]
     ],
     "tie": [
       [
         "Gleichstand!",
-        59.8017,
-        0.6635
+        68.1077,
+        0.6173
       ],
       [
         "So muss wenigstens niemand Grösse zeigen.",
-        60.5412,
-        1.8793
+        68.801,
+        1.9016
       ]
     ],
     "tiebreak": [
       [
         "Stechen!",
-        62.4966,
-        0.5494
+        70.7786,
+        0.5039
       ],
       [
         "Ein Wurf. Wir trauen euch das zu.",
-        63.122,
-        1.7925
+        71.3585,
+        1.7372
       ]
     ],
     "cup": [
       [
         "Die Meisterschaft ist entschieden!",
-        64.9904,
-        1.5479
+        73.1717,
+        1.4723
       ],
       [
         "Beschwerden bitte direkt ins Katzenklo.",
-        66.6143,
-        2.0844
+        74.72,
+        1.9551
       ]
     ]
   }

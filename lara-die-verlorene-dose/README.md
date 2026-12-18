@@ -62,7 +62,17 @@ Die Karte zeigt Norden oben. Ein grosser Pfeil zeigt Laras Position und Blickric
 
 In Kapitel 4 hebt das Flutventil die Tore des Westüberlaufs zwischen Korallenhöhle und Uhrwerk. Tauche dort unter dem Querbogen hindurch und nimm das Bronzerad am nördlichen Beckenboden. Am anderen Ende führt eine Leiter hinaus. Nach dem Ablassen liegt der östliche Wartungsgang zwischen Flutkammer und Luftkammer frei. Gehe an den versetzten Mauern vorbei und krieche unter dem Querträger durch. Die türkis markierten Räder in den drei Haupthallen wechseln den Pegel danach beliebig oft. Die Haupttore und alle Funde bleiben erhalten. Der Plan zeigt den offenen Rückweg. Unter Wasser werden auch der Luftvorrat und der aktuelle Pegel gespeichert.
 
-In Kapitel 1 bis 8 öffnet eine lose Steinpfote im zweiten Seitenflügel einen Rückweg in eine zusätzliche Kammer des ersten Saals. Kapitel 8 führt nach dem Öffnen der Dose über fünf zusammenbrechende Platten zurück zum Team. Im Deckel verbirgt sich die Karte der zweiten Reise. In Kapitel 9 bis 14 öffnet der zweite Mechanismus die Sternentür im Westflügel des ersten Hofs. Den Schlüssel braucht Lara am dritten Mechanismus. Neue Funde landen in der gemeinsamen Sammlung. Beim Kapitelwechsel ergänzt Martin eine leere Verbandskategorie um ein Paket. Innerhalb eines Kapitels werden Vorräte beim Laden oder Wiederaufstehen nicht aufgefüllt.
+In den ersten acht Kapiteln öffnet eine verborgene Steinpfote ein Geheimfach. Der kurze Kameraschwenk zeigt, wo es liegt. In Kapitel 8 führt der Weg nach dem Öffnen der Dose über die einstürzende Brücke zum Team. Im Deckel steckt die Karte der zweiten Reise. Ab Kapitel 9 gehört zu jedem Ort ein eigener Fundplatz für den Sternenschlüssel. Neue Funde landen in der gemeinsamen Sammlung. Beim Kapitelwechsel ergänzt Martin eine leere Verbandskategorie um ein Paket. Innerhalb eines Kapitels werden Vorräte beim Laden oder Wiederaufstehen nicht aufgefüllt.
+
+### Wege lesen
+
+- **Keller und Alpen** · Im Keller führen Fassrampe und Buchbinderei um das Kartenarchiv herum. Über dem Weinkeller liegt der Speicher. In den Alpen folgen die Höhen dem Gletscherbach, der Bergstation und dem Grat. Das Gegengewicht öffnet einen direkten Rückweg ins Tal.
+- **Festung und Markt** · In der Festung führt der Weg über die Zugbrücke, die Westtreppe und den Wehrgang zurück ins Innere. Nach dem Ablassen des Kanals in der Katzenstadt kann Lara zur Marktgasse hochklettern. Der Palast ist über die Dächer erreichbar.
+- **Kloster** · Von der Anlieferung führen Küche und Westkapelle zum Glockenturm. Die Lastplatte im Refektorium löst die Bremse. Den Aufzug an der Etage rufen, in die Mitte treten und mit E zur nächsten Haltestelle fahren. C und E wählen die Gegenrichtung. Mit derselben Kombination lässt sich hier auch der Wappenstein zurückziehen.
+- **Kristallhöhlen** · Der Einstieg liegt hoch über dem Schwarzen See. Das Prisma entriegelt die Ablaufwinde am Ostufer. Der ablaufende See legt die Salzbank und einen Messkasten frei. Den Bohrer unter dem Einstieg einziehen und den Förderkorb im Südwesten zum Lichtkamin nehmen.
+- **Mühle und Grabkammer** · Der Weg durch die Mühle folgt dem Getreide vom oberen Mahlwerk bis zur Abfüllung. In der Grabkammer führen die zwei Trauerwege an den Seiten zurück zur zentralen Waage.
+
+Die lokal abgelegten Spielansichten und die Modellstudie zeigen die Ankunft in jedem Gebiet und vier Ansichten pro Figur.
 
 Q betäubt patrouillierende Gegner und unterbricht kurz den Puls des Wächters. In der Katzenstadt steigt auf der Flucht der Wasserstand. Ausstiege gibt es an beiden Enden des Flutbeckens. Bei einem Absturz stellt der Kontrollpunkt alle brüchigen Platten wieder her.
 
@@ -75,8 +85,13 @@ Alle folgenden Dateien liegen in `lara-die-verlorene-dose/`, soweit kein anderer
 | `index.html` | Einstieg, WebGL-Canvas, Wappen, `#wheel`, `#touch`, `#glyphPad`, HUD und Filmrahmen |
 | `style.css` | Menü, Rucksack, Tagebuchseiten und responsive Darstellung über `pointer: coarse` und Seitenverhältnis |
 | `game.js` | `game.begin`, `save`, `movie`, `skip`, `report`, Eingaben, `gamepad`, `step`, `draw` und `frame`. Eine Animationsschleife, fester Simulationsschritt von 1/90 s |
-| `expedition.js` | `chapters`, `routes`, `layout`, `wingAreas`. Positionen, Höhen, Kollisionskörper, Wasser, Sammelobjekte, Türen, Fallen, Aufzug und Villa |
-| `sanctuaries.js` | `buildSluices` für die neuen Seitenkanäle im vierten Kapitel. `buildSanctuary`, `trials`, `crossings`. Geometrie, Kletterstellen, Nebenwege und Hindernisse der Kapitel 9 bis 14 |
+| `expedition.js` | `chapters`, `routes`, `layout`, `wingAreas`. Auswahl über die Kartenversion, Grundbauteile, Trainingsvilla, Wasserstadt und ältere Karten |
+| `sanctuaries.js` | `buildSluices` für die neuen Seitenkanäle im vierten Kapitel. `buildSanctuary`, `trials`, `crossings`. Bisherige Geometrie der Kapitel 9 bis 14 für ältere Spielstände |
+| `journey.js` und `journey-art.js` | `buildJourney`, `journeyArt`. Elf Grundrisse mit Etagen, Rückwegen, Gefahren, Hinweisen, Schaltern und ortsgebundener Architektur |
+| `monastery.js` und `monastery-art.js` | `buildMonastery`. Glocken, Sakristeien, Lastplatte, dreistöckiger Aufzug und Klosterbauten |
+| `caverns.js` und `caverns-art.js` | `buildCaverns`. Höhenabhängige Gebiete, See, Winde, Bohrer, Förderkorb und Felsformen |
+| `estate-art.js` und `shrine-art.js` | Villa, Aquädukt und Grabarchitektur |
+| `sculpt.js`, `portrait.js`, `wardrobe.js`, `ted-model.js` | Körperformen, modellierte Gesichtszüge, Augenbewegung, Kleidung und Teds Anatomie |
 | `terrain.js` | `indexTerrain`, `floor`, `blocked`. Räumlicher Index mit Referenzen auf bewegliche Kollisionskörper |
 | `companion.js` | `command`, `path`, `segment`, `regroup`, `companion`. Wegsuche mit Sprungprüfung, Ortsprüfung und Pfotenbewegung |
 | `temple.js` | `court`, `approach`, `temple`. Gewölbe, Kapitelsilhouetten, Inschriften, Licht, Wasserfälle und Abschlussinszenierung |
@@ -85,7 +100,7 @@ Alle folgenden Dateien liegen in `lara-die-verlorene-dose/`, soweit kein anderer
 | `world.js` | `mechanism`, `World.update`, `World.camera` und `World.dispose`. Perspektive, Kollisionsabstand, Mechanik, Schatten, Lichtstrahl und Figuren |
 | `landmarks.js` | `landmarks`, `frieze`, `horizon`. Kapitelarchitektur, Fenster, Bewuchs, Fernsilhouetten und Reliefbänder |
 | `scenery.js` | `decorate`, `fire`, `liquid`, `ripple`, `motes`, `sign`. Wiederverwendbare Kulissen und Effekte |
-| `art.js` | `surface`, `face`, `model`, `idol`, `batch`, `dispose`. Geometrien, Texturen, Instancing, Inventarmodelle und Freigabe |
+| `art.js` | `surface`, `model`, `idol`, `batch`, `dispose`. Geometrien, Texturen, Instancing, Inventarmodelle und Freigabe |
 | `actors.js` | `human`, `animate`, `ted`, `catPose`. Gelenkhierarchie, Expeditionskleidung, prozedurale Posen und Fixierung der Handschuhe am Kontaktpunkt |
 | `stage.js` | `Stage`, `intro`, `choices`, `Wheel.pick` und `Wheel.draw`. Kamerafahrt, Karton und Karte sowie räumliche Objektwahl mit Strahltest |
 | `story.js` | `films`, `dialogue`, `inscriptions`. Überspringbare Szenen, Gespräche, Kapitelabschlüsse und Fundbeschreibungen |
@@ -103,13 +118,13 @@ Alle folgenden Dateien liegen in `lara-die-verlorene-dose/`, soweit kein anderer
 
 ### Übernommene Technik und eigener Zustand
 
-Die lokal vorhandene Three.js r180 in `assets/cast/three.min.js` und die vier WebP-Porträts aus `assets/cast/` werden direkt geladen. Die Gesichter liegen auf gekrümmten Flächen am jeweiligen Kopf. Die Körper und die Kleidung sind neu modelliert. `assets/audio/clips.js` und `assets/audio/scene.js` liefern lokale Geräusche und den Mixer `TedScene`. Die Zuordnung der CC0-Aufnahmen steht in `assets/audio/CREDITS.txt`.
+Das Spiel verwendet die lokale Three.js r180 in `assets/cast/three.min.js`. Lara, Ted, Martin und Diana bestehen aus beleuchteten 3D-Netzen. Kopf, Profil, Augenlider, Haare, Katzenohren, Schnauze und Ausrüstung sind räumlich modelliert. Die Figuren laden keine Bildporträts. Die WebP-Bilder bleiben als Referenzen für die Gestaltung und das separate Cover erhalten. `assets/audio/clips.js` und `assets/audio/scene.js` liefern lokale Geräusche und den Mixer `TedScene`. Die Zuordnung der CC0-Aufnahmen steht in `assets/audio/CREDITS.txt`.
 
 Bei der Sichtung dienten `last-boarding/mission.js` und `sequence.js` als Vorbild für gruppierte Instanzen und Szenenwechsel. `general.js` und `cast.js` zeigen die Bindung von Porträts an animierte Köpfe. `mobility.js`, `foley.js` und `soundtrack.js` lieferten Ansätze für gedämpfte Bewegung und Klänge. Für Zeitsteuerung und Spielzustand waren `martin-city/game.js` und `view.js` relevant. Die eingebettete Technik von `martin-kart.html` und die Porträt- und Menülogik von `mortaltedbat.html` wurden zum Vergleich gesichtet. Die anderen Spiele laufen unabhängig.
 
-Die Logik verwendet positive Z-Werte nach Norden. Im Renderer entspricht das der negativen Z-Achse. Das aktuelle Kapitel wird beim Betreten aufgebaut. Die statische Geometrie wird in Abschnitten von 20 Metern gebündelt und nach Abstand und Sichtfeld ausgeblendet. Die Kamera prüft den Weg von der Figur zur gewünschten und zur geglätteten Position. Hohe Qualität aktiviert einen begrenzten Schattenbereich, die beiden anderen Stufen senken das Pixelbudget. Beim Kapitelwechsel werden Weltgeometrien, Instanzpuffer, individuelle Materialien und Lichtressourcen freigegeben. Gemeinsame Geometrien und Texturen bleiben im Cache.
+Die Logik verwendet positive Z-Werte nach Norden. Im Renderer entspricht das der negativen Z-Achse. Das aktuelle Kapitel wird beim Betreten aufgebaut. Für die bisherigen Längskarten gilt die Distanzprüfung in 20-Meter-Abschnitten. Auf den neuen, mehrfach gefalteten Wegen bleiben auch seitliche und übereinanderliegende Abschnitte für die Sichtfeldprüfung verfügbar. Die Kamera prüft den Weg von der Figur zur gewünschten und zur geglätteten Position. Hohe Qualität aktiviert einen begrenzten Schattenbereich, die beiden anderen Stufen senken das Pixelbudget. Beim Kapitelwechsel werden Weltgeometrien, Instanzpuffer, individuelle Materialien und Lichtressourcen freigegeben. Gemeinsame Geometrien und Texturen bleiben im Cache.
 
-`localStorage` trennt das Profil `lara.dose.v1.profile` mit Optionen, Bestzeit, Sammlung und Freischaltungen von der Automatik `lara.dose.v1.0` und den manuellen Plätzen `.1` bis `.3`. Der Zustand enthält Spielzeit, Inventar, Position, Begleiter, Wasserfortschritt, Schalter, Blöcke, Türzustände, Hinweise und besuchte Räume. Beim Laden rekonstruiert `enter` die Welt aus der Kapitelnummer und `sync` überträgt die gespeicherten Werte. Im Training bleibt der automatische Kampagnenspielstand erhalten. Eine neue Expedition oder Kapitelwiederholung ersetzt den automatischen Stand. Manuelle Stände bleiben erhalten. Die Daten sind an Browserprofil, Protokoll, Host und Port gebunden.
+`localStorage` trennt das Profil `lara.dose.v1.profile` mit Optionen, Bestzeit, Sammlung und Freischaltungen von der Automatik `lara.dose.v1.0` und den manuellen Plätzen `.1` bis `.3`. Der Zustand enthält Spielzeit, Inventar, Position, Begleiter, Wasserfortschritt, Schalter, Blöcke, Türzustände, Hinweise und besuchte Räume. Beim Laden rekonstruiert `enter` die Welt aus Kapitelnummer und `layoutVersion`. Neue Reisen und neu betretene Kapitel verwenden Version 2. Ein Stand ohne Versionsangabe verbleibt bis zum Kapitelwechsel auf der ursprünglichen Karte. So bleiben auch Sprünge, Tauchgänge und Positionen auf beweglichen Plattformen räumlich zugeordnet. `sync` überträgt die gespeicherten Werte. Im Training bleibt der automatische Kampagnenspielstand erhalten. Eine neue Expedition oder Kapitelwiederholung ersetzt den automatischen Stand. Manuelle Stände bleiben erhalten. Die Daten sind an Browserprofil, Protokoll, Host und Port gebunden.
 
 Die neuen Kapitel belegen die Nummern 9 bis 14 und die neuen Artefakte die Nummern 40 bis 69. Ein alter Abschlussbericht aus Kapitel 8 bietet „Weiterreisen“ an. Die Wegsuche speichert keine Objektverweise im Spielstand. `enter` erstellt den räumlichen Index und baut einen Weg aus dem gespeicherten Auftrag neu auf. Der Zeitwert älterer Ted-Aufträge hat keine Wirkung auf Schalter.
 
@@ -117,7 +132,27 @@ Die neuen Kapitel belegen die Nummern 9 bis 14 und die neuen Artefakte die Numme
 
 `node tests/lara-waterworks.mjs` prüft beide Wege, fallende und steigende Pegel, alte Spielstände und das erneute Fluten. `node tests/lara-route.mjs` führt mit Bewegungseingaben über beide Rückwege zu allen fünf Funden und dem Geheimfach. `python tests/lara-browser.py` lädt den Tauchgang wieder aus dem lokalen Speicher.
 
-## Prüfung am 17. Dezember 2026
+## Prüfung der neuen Karten und Figuren
+
+Aus dem Stammordner ausführen. Die Browsertests benötigen Python, Playwright und den passenden Browser. Standard ist Chrome. Für Firefox in PowerShell vorher `$env:LARA_BROWSER='firefox'` setzen.
+
+```powershell
+node tests/lara-layouts.mjs
+node tests/lara-route.mjs
+node tests/lara-sanctuaries.mjs
+node tests/lara-monastery.mjs
+node tests/lara-caverns.mjs
+node tests/lara-waterworks.mjs
+node tests/lara-mechanics.mjs
+python tests/lara-actors.py
+python tests/lara-browser.py
+```
+
+`lara-layouts.mjs` prüft alle 15 alten Einstiege ohne Versionsfeld, die Patrouillen und die Rücksetzpunkte aus den Eingaberouten. `lara-journey.mjs` liefert die Wege durch die elf Karten von `buildJourney`. Die beiden Spezialtests decken unter anderem Aufzugfahrten, Umkehr und Wiederladen ab. `lara-mechanics.mjs` prüft gezielt die ältere Geometrie. Mit `--output VERZEICHNIS` speichert der Figurentest die Ansichten der Modelle.
+
+Die automatisierte Kampagne umfasst 42 Hauptaufgaben, 70 Funde und acht Geheimfächer. Die Firefox-Prüfung verwendet emulierte Touch-Tipps, Zeigereingaben für die beiden Ziehgesten und ein simuliertes Gamepad. Die Eingaberouten prüfen ausgewählte Wege. Andere Sprungwinkel, physische Mobilgeräte und Controller sowie ein vollständiger manueller Echtzeitdurchlauf sind damit nicht abgedeckt.
+
+## Historische Prüfung am 17. Dezember 2026
 
 Aus dem Stammordner von `spasswebsite` ausführen.
 
@@ -132,7 +167,7 @@ python tests/lara-browser.py
 - Der Mechaniktest setzt gezielt einzelne Ausgangslagen. Geprüft wurden 79 Aufstiege einschliesslich Laden während des Kletterns, 13 Wasserbecken sowie 106 Start- und Kontrollpunktfälle. Dazu kommen Sprungrichtungen, Anlauf, Rollen, Warten, Körperpflege, Schlaf, Untersuchen, Umwege, Sprungbögen und Abgründe. Jede der sechs Katzenöffnungen wurde für mehr als neun Sekunden verschlossen und danach wieder freigegeben. Vor der Freigabe durfte keine Pfotenplatte auslösen. Ein nachgebildeter Altstand und das Speichern während der Pfotenbewegung sind eigene Fälle.
 - Der Browsertest verwendet ein isoliertes Chrome-Profil mit Playwright. Er reist über die Abschlussberichte durch die ganze Kampagne, kombiniert Siegel im Rucksack und prüft unter anderem Laden nach einem Seitenwechsel, Block- und Wasserzustand, Handschuhkontakte an der Kante, Kamerakollision, Wiederholung eines Zeittors, Touchbedienung in Hoch- und Querformat und simulierte Gamepad-Eingaben.
 
-### Grenzen
+### Grenzen der Fassung vom 17. Dezember
 
 Die Kapitel verwenden wiederkehrende Bauteile, Grundrisse und Fluchtmechaniken mit angepassten Raumfolgen und Hindernissen. Die Körperanimationen sind prozedural, die Gesichter verwenden die vorhandenen Porträts. Dialoge erscheinen als Untertitel. Die automatisierten Routen belegen einen durchgängigen Weg und gezielte Grenzfälle. Sie decken weder jeden Sprungwinkel noch jede mögliche Eingabefolge ab. Ein kompletter manueller Echtzeitdurchlauf, physische Mobilgeräte, echte Controller, Safari, Firefox und eine veröffentlichte Website wurden nicht geprüft. Die Tests greifen nicht auf persönliche Browserprofile zu.
 

@@ -24,7 +24,7 @@
     for (const side of [-1, 1]) {
       box(p, 0, 2, side * (span / 2 + 0.17), b.w, top - sill, 0.34, ink);
       box(p, 0, 2, (side * span) / 2, b.w + 0.045, top - sill, 0.051, nickel);
-      box(p, 0, 2.5, side * (b.d / 2 + 0.005), b.w + 0.05, 5, 0.032, petrol);
+      box(p, 0, b.h / 2, side * (b.d / 2 + 0.005), b.w + 0.05, b.h, 0.032, petrol);
     }
     for (const y of [sill, top]) box(p, 0, y, 0, 0.42, 0.081, b.d, nickel);
     box(p, 0, 2.77, 0, 0.21, 0.035, span, amber, true);
@@ -122,12 +122,25 @@
       light.material.color.setHex(color);
       return light;
     }
-    function rattle(tray, area) {
-      const rest = tray.position.y;
+    function rattle(tray, area, host) {
+      const rest = tray.position.y,
+        radius = host.kind === 'booth' ? 2.62 : 2.35;
+      let shockAt;
       animated.push((s, g) => {
-        const t = age(s, g.progress.trayAt);
-        const shake =
-          !g.reduce && area === g.progress.trayArea && t < 0.52 ? Math.exp(-8 * t) * Math.sin(t * 48) : 0;
+        // A shot shakes only the nearby stack. A heavy landing keeps
+        // the original room-wide rattle. Both use the slowed world clock.
+        const hit = g.shock;
+        if (
+          hit &&
+          hit.time !== shockAt &&
+          Math.hypot(hit.x - host.x, hit.y - host.y - host.h, hit.z - host.z) < radius
+        )
+          shockAt = hit.time;
+        const t = Math.min(
+          age(s, shockAt),
+          area === g.progress.trayArea ? age(s, g.progress.trayAt) : Infinity,
+        );
+        const shake = !g.reduce && t < 0.52 ? Math.exp(-8 * t) * Math.sin(t * 48) : 0;
         tray.position.y = rest + 0.06 * Math.abs(shake);
         tray.rotation.z = 0.084 * shake;
       });
@@ -180,6 +193,7 @@
     function steelFront(b) {
       const p = props[b.id],
         { w, h, d } = b;
+      p.finish = 'enamel';
       box(p, 0, h - 0.068, 0, w + 0.015, 0.15, d + 0.015, nickel);
       box(p, 0, h * 0.457, 0, w - 0.09, h * 0.87, d * 0.84, ink);
       for (const side of [-1, 1]) {
@@ -212,7 +226,8 @@
         0.036,
         ink,
       ).rotation.z = -0.15;
-    for (const y of [3.07, 4.15, 4.91]) box(hood, 0, y, 0, grill.w * 0.69, 0.084, grill.d * 0.81, shade);
+    for (const y of [3.07, (3.07 + m.high) / 2, m.high - 0.09])
+      box(hood, 0, y, 0, grill.w * 0.69, 0.084, grill.d * 0.81, shade);
     for (const x of [-0.82, -0.33, 0.17]) bar(hood, x, grill.h + 0.075, -0.1, 0.385, 0.096, 0.385, 0x78361f);
     const plume = halo(hood, -0.43, 1.89, -0.08, 0.78, 1.28, 0xffe2b3, 0.26);
     animated.push((s, g) => {
@@ -360,6 +375,77 @@
       tapDrop.position.y = 0.515 - 0.43 * Math.min(t * t, 1);
     });
 
+    // MP_PREP. The magnetic rail and produce bins run along the kitchen
+    // wall between the dish pit and grill. The splashback clears the
+    // window frame and its fittings stay within the wall collision margin.
+    const prep = at(root, -8.782, 0, -7.456, pi / 2);
+    prep.scale.z = 0.54;
+    for (const x of [-1.742, 1.742]) box(prep, x, 1.638, -0.151, 0.061, 1.362, 0.488, nickel);
+    prep.finish = 'steel';
+    box(prep, 0, 1.614, 0.031, 3.604, 1.297, 0.061, shade);
+    for (const y of [1.124, 2.293]) {
+      box(prep, 0, y, 0.155, 3.608, 0.072, 0.293, nickel);
+      box(prep, 0, y - 0.019, 0.283, 3.627, 0.121, 0.044, petrol);
+    }
+    box(prep, 0, 2.219, 0.205, 3.4, 0.048, 0.112, 0xffe1ab, true);
+    for (let i = 0; i < 5; i++) {
+      const x = i * 0.693 - 1.377;
+      box(prep, x, 1.272, 0.164, 0.641, 0.246, 0.222, nickel);
+      box(prep, x, 1.383, 0.164, 0.673, 0.034, 0.243, ink);
+      for (let j = -2; j <= 2; j++)
+        oval(
+          prep,
+          x + j * 0.111,
+          1.391,
+          0.18,
+          0.136,
+          0.113 + 0.038 * Math.cos(j * 7 + i),
+          0.127,
+          [0x93b05b, red, 0xeac86c, 0x80943d, 0x9e443d][i],
+        );
+    }
+    box(prep, -0.798, 1.804, 0.091, 1.862, 0.098, 0.065, ink);
+    for (let j = 0; j < 4; j++) {
+      const x = -1.519 + j * 0.385;
+      box(prep, x, 1.75, 0.143, 0.137 + 0.032 * j, 0.384, 0.022, nickel);
+      box(prep, x - 0.029, 2.045, 0.14, 0.068, 0.216, 0.041, j === 0 ? red : ink);
+    }
+    for (const [i, colour] of [mint, cream, red].entries()) {
+      const x = 0.476 + i * 0.47;
+      box(prep, x, 1.814, 0.095, 0.422, 0.643, 0.052, colour).finish = 'enamel';
+      box(prep, x, 2.061, 0.124, 0.199, 0.03, 0.014, shade);
+    }
+    // The nickel basket sits over the rightmost hotplate.
+    const fryer = at(hood, 0.855, grill.h + 0.1, -0.04);
+    box(fryer, 0, 0, 0, 0.809, 0.146, 0.81, nickel);
+    box(fryer, 0, 0.082, 0, 0.737, 0.021, 0.732, 0x58311d);
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 0.098;
+      box(fryer, x, 0.104, 0, 0.024, 0.031, 0.691, nickel);
+      box(fryer, x, 0.153, 0.331, 0.024, 0.122, 0.029, nickel);
+      box(fryer, x, 0.167, 0.015, 0.047, 0.18 + 0.093 * Math.cos(i * 9), 0.054, 0xffb94e).rotation.z =
+        i * 0.106;
+    }
+    box(fryer, 0, 0.218, 0.331, 0.682, 0.031, 0.036, nickel);
+    box(fryer, 0, 0.271, 0.478, 0.134, 0.08, 0.371, ink).rotation.x = -0.38;
+
+    // Narrow flush lockers on the entry wall, away from the window,
+    // the apron and the wide route towards the swinging door.
+    const lockers = at(root, 8.969, 0, 0.398, -pi / 2);
+    lockers.scale.x = 0.9;
+    box(lockers, 0, 0.058, 0.063, 3.06, 0.116, 0.152, ink);
+    lockers.finish = 'enamel';
+    box(lockers, 0, 1.245, 0.044, 3.118, 2.35, 0.127, ink);
+    for (let i = 0; i < 4; i++) {
+      const x = (i - 1.5) * 0.766;
+      box(lockers, x, 1.247, 0.125, 0.732, 2.277, 0.069, i === 1 ? mint : petrol);
+      for (const y of [0.389, 1.889])
+        for (const j of [-1, 0, 1]) box(lockers, x, y + j * 0.077, 0.166, 0.399, 0.033, 0.019, ink);
+      box(lockers, x, 1.58, 0.166, 0.288, 0.088, 0.016, cream);
+      box(lockers, x - 0.253, 1.149, 0.19, 0.057, 0.279, 0.067, nickel);
+    }
+    box(lockers, 0, 2.47, 0.128, 3.159, 0.113, 0.289, nickel);
+
     // The ticket faces the cook as well as players arriving directly at the grill.
     const hatch = m.blocks.find((b) => b.serviceHatch);
     const hook = at(props[hatch.id], 0.518, 2.182, 1.28, 0.57);
@@ -393,7 +479,7 @@
     const trays = at(pass, 0.865, counter.h, -0.096);
     for (let j = 0; j < 4; j++)
       box(trays, 0, 0.037 + j * 0.054, 0, 0.483, 0.051, 0.54, j % 2 ? cream : oxblood);
-    rattle(trays, 'kitchen');
+    rattle(trays, 'kitchen', counter);
 
     // A hand-lettered menu behind the cook. Cream ceramic tiles and a red
     // belt line meet the door jambs, not the glass or the running lane.
@@ -403,7 +489,7 @@
       [-6.49, -11.806, 4.93],
     ]) {
       box(root, x, 0.779, z, w, 1.347, 0.035, petrol);
-      for (const y of [1.33, 1.49, 3.92])
+      for (const y of [1.33, 1.49, m.high - 0.09])
         box(root, x, y, z + 0.033, w, 0.061, 0.052, y === 1.33 ? red : cream);
       for (let i = 0.26; i < w; i += 0.42)
         box(root, x - w / 2 + i, 0.743, z + 0.023, 0.017, 1.08, 0.02, mint);
@@ -449,6 +535,7 @@
     board(root, 7.5, 2.29, -10.031, 2.18, 'DIENSTPLAN');
     const breakTable = byKind('table').find((b) => b.x === 5);
     const paper = at(props[breakTable.id], -0.31, top + 0.013, 0.079, -0.19);
+    paper.finish = 'carton';
     box(paper, 0, 0, 0, 0.69, 0.024, 0.74, cream);
     box(paper, 0, 0.014, -0.231, 0.61, 0.009, 0.147, oxblood);
     for (let j = 0; j < 6; j++) box(paper, 0, 0.016, -0.071 + j * 0.069, 0.542, 0.01, 0.022, shade);
@@ -457,10 +544,10 @@
     // Apron and a row of enamelled coat hooks.
     box(root, 8.91, 2.13, -7.57, 0.086, 0.164, 3.81, brass);
     for (const z of [-6.18, -7, -7.82, -8.64]) box(root, 8.82, 2.149, z, 0.23, 0.078, 0.083, shade);
-    box(root, 8.784, 1.336, -7.82, 0.071, 1.024, 0.64, cream);
+    box(root, 8.784, 1.336, -7.82, 0.071, 1.024, 0.64, cream).finish = 'cloth';
     for (const side of [-1, 1])
       box(root, 8.78, 1.978, -7.82 + 0.107 * side, 0.056, 0.449, 0.054, cream).rotation.x = -side * 0.47;
-    box(root, 8.74, 1.21, -7.82, 0.04, 0.21, 0.413, oxblood);
+    box(root, 8.74, 1.21, -7.82, 0.04, 0.21, 0.413, oxblood).finish = 'cloth';
 
     // MP_BOOTHS. Ribbed upholstery and a tray within the existing cover.
     for (const b of byKind('booth')) {
@@ -474,14 +561,22 @@
       box(p, 0, 1.226, 0.12, 1.931, 0.096, 0.91, 0xb28158);
       box(p, 0, 1.191, 0.593, 1.956, 0.064, 0.052, brass);
       for (const x of [-0.59, 0.59]) box(p, x, 1.052, 0.13, 0.096, 0.274, 0.084, shade);
+      const tray = at(p, -0.309, 1.293, 0.114, b.z === -16 ? 0.09 : -0.071);
+      box(tray, 0, 0, 0, 0.927, 0.052, 0.677, b.z === -16 ? red : petrol);
+      box(tray, 0, 0.031, 0, 0.849, 0.012, 0.595, cream);
+      rattle(tray, 'booth', b);
       if (b.z === -16) {
-        const tray = at(p, -0.309, 1.293, 0.114, 0.09);
-        box(tray, 0, 0, 0, 0.927, 0.052, 0.677, red);
-        box(tray, 0, 0.031, 0, 0.849, 0.012, 0.595, cream);
         bar(tray, -0.134, 0.096, -0.038, 0.38, 0.117, 0.38, 0x8b4622);
         box(tray, -0.134, 0.159, -0.038, 0.352, 0.042, 0.313, 0xeeba33).rotation.y = 0.44;
         oval(tray, -0.134, 0.194, -0.038, 0.39, 0.151, 0.394, 0xdc8a3f);
-        rattle(tray, 'booth');
+      } else {
+        bar(tray, -0.234, 0.186, -0.086, 0.201, 0.293, 0.201, cream, 1.124);
+        bar(tray, -0.234, 0.343, -0.086, 0.243, 0.029, 0.243, red);
+        bar(tray, -0.215, 0.436, -0.086, 0.019, 0.179, 0.019, cream).rotation.z = -0.211;
+        box(tray, 0.108, 0.044, 0.043, 0.338, 0.016, 0.295, 0xb03929).rotation.y = 0.27;
+        for (let j = 0; j < 4; j++)
+          box(tray, 0.079 + j * 0.042, 0.067, -0.039, 0.032, 0.034, 0.231, 0xfec25e).rotation.y =
+            0.198 * (j - 2);
       }
       // Wall panels stay after a booth is destroyed.
       box(root, -8.94, 1.61, b.z, 0.092, 2.92, 3.52, 0x632c28);
@@ -531,7 +626,106 @@
       receipt.position.y = 0.313 + 0.204 * f;
       drawer.position.z = 0.092 + 0.401 * f;
     });
-    board(root, -7.01, 2.207, -26.743, 2.913, 'ABRECHNUNG');
+    // MP_DUPLICATE. A visual link between the order in the kitchen,
+    // the signed ledger in the office and the rail delivery in the yard.
+    const ledger = at(root, -6.96, 2.067, -26.748);
+    const daybook = canvasMap(896, 478, (c, w, h) => {
+      c.fillStyle = '#f2ddb1';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#124d50';
+      c.fillRect(0, 0, w, 101);
+      c.fillStyle = '#fff6db';
+      c.font = '900 68px Arial';
+      c.fillText('TAGESABRECHNUNG', 36, 75, w - 72);
+      for (const [i, text] of [
+        '439   2 × Burger',
+        '440   1 × Pommes',
+        '441   4 × Burger',
+        '441   4 × Burger',
+      ].entries()) {
+        const y = 175 + i * 86;
+        if (i >= 2) {
+          c.fillStyle = '#ecc176';
+          c.fillRect(0, y - 59, w, 71);
+        }
+        c.fillStyle = i >= 2 ? '#882a22' : '#2b3c41';
+        c.font = 'bold 55px monospace';
+        c.fillText(text, 32, y);
+        c.textAlign = 'right';
+        c.fillText(['29.00', '6.00', '58.00', '58.00'][i], w - 38, y);
+        c.textAlign = 'left';
+        c.fillStyle = '#af8c67';
+        c.fillRect(20, y + 12, w - 40, 3);
+      }
+      c.beginPath();
+      c.ellipse(83, 391, 73, 81, -0.12, 0, 2 * pi);
+      c.strokeStyle = '#bd3226';
+      c.lineWidth = 8;
+      c.stroke();
+    });
+    box(ledger, 0, 0, 0, 3.241, 1.799, 0.096, 0x624231).finish = 'oak';
+    plane(ledger, daybook, 0, 0, 0.054, 3.072, 1.639);
+    box(ledger, 0, 0.936, 0.065, 3.31, 0.107, 0.285, petrol);
+    box(ledger, 0, 0.872, 0.142, 3.078, 0.039, 0.061, 0xffd687, true);
+    const dispatch = canvasMap(512, 244, (c, w, h) => {
+      c.fillStyle = '#ffe4ab';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#932c27';
+      c.fillRect(0, 0, w, 65);
+      c.fillStyle = '#fff5d3';
+      c.font = '900 43px Arial';
+      c.fillText('ABHOLUNG   441', 21, 49);
+      c.fillStyle = '#202a38';
+      c.font = '900 97px Arial';
+      c.fillText('GLEIS 04', 21, 166, w - 40);
+      c.fillStyle = '#922d23';
+      c.font = 'bold 39px monospace';
+      c.fillText('HOF   /   NORD', 25, 221);
+    });
+    const release = at(ledger, 0.854, 0.151, 0.08);
+    release.rotation.z = 0.061;
+    plane(release, dispatch, 0, 0, 0, 1.246, 0.594);
+    oval(release, 0.02, 0.259, 0.01, 0.069, 0.07, 0.044, red);
+    animated.push((s, g) => {
+      // Pin the dispatch slip above the two matching lines.
+      const ageOfPrint = age(s, g.progress.printAt);
+      release.visible = g.has(1) && (g.reduce || ageOfPrint > 0.45);
+      release.rotation.z = 0.061 + (!g.reduce && ageOfPrint < 1.4 ? 0.036 * Math.sin(13 * ageOfPrint) : 0);
+    });
+
+    // MP_RECEIVING. A shallow loading canopy is cantilevered from the
+    // existing divider. The log, binder and pen follow the destructible
+    // desk and the paper prop rather than floating when either is lost.
+    const divider = m.blocks.find((b) => b.kind === 'wall' && b.x === 5.7 && b.z < -30);
+    const bay = at(props[divider.id], 0, 0, 0, pi / 2);
+    box(bay, 0, 2.494, 1.624, 4.156, 0.092, 3.26, petrol).finish = 'steel';
+    for (const x of [-2.013, 2.013]) {
+      box(bay, x, 2.429, 1.624, 0.119, 0.162, 3.26, nickel);
+      box(bay, x, 2.243, 0.436, 0.091, 0.092, 0.742, nickel).rotation.x = -0.527;
+    }
+    box(bay, 0, 2.354, 1.264, 3.268, 0.037, 0.191, 0xffe7bc, true);
+    box(bay, 0, 1.769, 0.142, 2.963, 0.794, 0.064, ink);
+    plane(bay, dispatch, 0, 1.769, 0.186, 1.524, 0.727);
+    for (const x of [-1.078, 1.078])
+      for (let j = -1; j <= 1; j++) box(bay, x, 1.773 + j * 0.18, 0.19, 0.412, 0.064, 0.024, amber);
+    label(bay, 'WARENANNAHME', 0, 1.625, -0.144, 3.565, 0.63, cream, petrol, pi);
+    const book = m.items[3],
+      paperDesk = props[book.mount],
+      recipe = props[book.id];
+    box(recipe, 0, 0.005, 0, 0.594, 0.018, 0.447, oxblood).finish = 'cloth';
+    box(recipe, 0, 0.075, 0, 0.594, 0.017, 0.447, oxblood).finish = 'cloth';
+    box(recipe, -0.285, 0.041, 0, 0.032, 0.074, 0.446, oxblood);
+    const cover = at(recipe, 0, 0.086, 0);
+    cover.rotation.x = -pi / 2;
+    label(cover, 'REZEPTE', 0, 0, 0, 0.503, 0.134, cream, oxblood);
+    box(paperDesk, 0.463, 0.859, -0.11, 0.313, 0.059, 0.479, cream).finish = 'carton';
+    box(paperDesk, 0.461, 0.898, -0.299, 0.183, 0.02, 0.077, nickel);
+    box(paperDesk, 0.518, 0.902, -0.064, 0.028, 0.027, 0.257, oxblood).rotation.y = -0.23;
+    for (const s of [-1, 1]) {
+      box(paperDesk, -0.492, 0.943, s * 0.119, 0.239, 0.219, 0.182, petrol);
+      box(paperDesk, -0.492, 1.055, s * 0.119, 0.246, 0.029, 0.186, cream);
+    }
+
     // Delivery returns fit under the canopy behind the existing bin and crate.
     box(root, -6.721, 3.58, -28.365, 4.39, 0.218, 2.6, petrol);
     box(root, -6.721, 3.448, -29.597, 4.41, 0.119, 0.142, brass);
