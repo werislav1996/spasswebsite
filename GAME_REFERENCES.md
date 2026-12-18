@@ -1,10 +1,10 @@
 # Spielverzeichnis von Nassfutter Studios
 
-**Katalogstand vom 17. Dezember 2026** · [Katalog](index.html) · [Gestaltungsgrundsätze](GAME_DESIGN.md) · [Figuren](CHARACTERS.md) · [Assets und Technik](ASSET_GUIDE.md) · [Abnahme](QUALITY_CHECKLIST.md)
+**Katalogstand vom 18. Dezember 2026** · [Katalog](index.html) · [Gestaltungsgrundsätze](GAME_DESIGN.md) · [Figuren](CHARACTERS.md) · [Assets und Technik](ASSET_GUIDE.md) · [Abnahme](QUALITY_CHECKLIST.md)
 
 ## Bestand und Geltung
 
-Der Katalog enthält **57 lokale Spiele**, den externen Spieleintrag **CATGPT** und **ein Extra**. Das sind 58 katalogisierte Spiele in sechs Kategorien und insgesamt 59 Karten. Massgeblich für Titel, Schreibweise, `data-game`, Kategorie, Cover und URL ist die Karte in `index.html`. IDs wie `ladder`, `teddy` und `martin` sind absichtlich kürzer als der Titel. Alte Namen bleiben über `data-alias` auffindbar. Browser-Titel, Szenarien und Kurzformen im Auftrag können abweichen, etwa «Operation Katzenkalypse», «Die Jagd nach der goldenen Dose» und «Flucht vor dem Staubsauger» als Teile der Katalogtitel. MEOWSWEEPER steht im Katalog unter Rätsel & Physik. Alle Titel der Vorgabe sind zugeordnet.
+Der Katalog enthält **58 lokale Spiele**, den externen Spieleintrag **CATGPT** und **ein Extra**. Das sind 59 katalogisierte Spiele in sechs Kategorien und insgesamt 60 Karten. Massgeblich für Titel, Schreibweise, `data-game`, Kategorie, Cover und URL ist die Karte in `index.html`. IDs wie `ladder`, `teddy` und `martin` sind absichtlich kürzer als der Titel. Alte Namen bleiben über `data-alias` auffindbar. Browser-Titel, Szenarien und Kurzformen im Auftrag können abweichen, etwa «Operation Katzenkalypse», «Die Jagd nach der goldenen Dose» und «Flucht vor dem Staubsauger» als Teile der Katalogtitel. MEOWSWEEPER steht im Katalog unter Rätsel & Physik. Alle Titel der Vorgabe sind zugeordnet.
 
 | Status | Einordnung |
 | --- | --- |
@@ -12,6 +12,8 @@ Der Katalog enthält **57 lokale Spiele**, den externen Spieleintrag **CATGPT** 
 | Neu seit `7677bb4` | Die sieben neuen Katalogeinträge tragen unten die Kennzeichnung **Neu im Katalog**. Sie beschreibt den Vergleich mit dem vorherigen Commit. |
 | Geplant | Kein weiterer ausschliesslich geplanter eigenständiger Titel nachgewiesen. Entwürfe unter planung/ (lokal unter `planung/`) behandeln bestehende Spiele. Geplante Erweiterungen erst nach Implementierung unter «Bestand» führen. |
 | Referenz noch zu bestätigen | Unabhängig von der Spielbarkeit. Bei Diana’s Road Rage, Corporate Ladder, CATGPT und Ted rettet Weihnachten ist die Richtung ableitbar, ein konkretes Vorbild bleibt offen. Ted Wars hat mit Worms einen dokumentierten Bezug. Das Extra hat bewusst keine fremde Vorlage. |
+
+**Ergänzung vom 18. Dezember 2026.** Nassfutter Sports erweitert Rennen & Sport um eine Karte. Die folgende Aufzählung der sieben Zugänge beschreibt weiterhin den früheren Stand.
 
 **Änderungen gegenüber `7677bb4`.** Hinzugekommen sind TED INVADERS, GOLD MEINER!, Crimson Ted, LEFT 4 TED, Unreal Tedament, FELINE RIDER und TALKING TED. Alle 52 bisherigen Karten behalten ID und Ziel. «Ted Invaders» findet auch den bisherigen Namensträger TED ’EM UP. Die gespeicherten Favoriten und der Verlauf unterscheiden beide über ihre IDs.
 
@@ -34,7 +36,7 @@ Der Katalog enthält **57 lokale Spiele**, den externen Spieleintrag **CATGPT** 
 
 **Rätsel & Physik** · [FELINE RIDER](#spiel-feline-rider) · [MEOWSWEEPER](#spiel-meowsweeper) · [Getting Over Ted](#spiel-getting-over-ted) · [Purrtal – Die Dose ist eine Lüge](#spiel-purrtal) · [Tedris](#spiel-tedris) · [Angry Ted](#spiel-angry-ted) · [Cut the Burger](#spiel-cut-the-burger) · [Teddlings](#spiel-teddlings) · [Where’s My Nassfutter?](#spiel-where-is-my-nassfutter)
 
-**Rennen & Sport** · [TRIALS & ERRORS](#spiel-trials-and-errors) · [Diana’s Road Rage](#spiel-dianas-road-rage) · [Martin Kart](#spiel-martin-kart) · [Ted’s Pro Skater](#spiel-teds-pro-skater)
+**Rennen & Sport** · [Nassfutter Sports](#spiel-nassfutter-sports) · [TRIALS & ERRORS](#spiel-trials-and-errors) · [Diana’s Road Rage](#spiel-dianas-road-rage) · [Martin Kart](#spiel-martin-kart) · [Ted’s Pro Skater](#spiel-teds-pro-skater)
 
 **Strategie & Simulation** · [Motherlode – Operation Thunfisch](#spiel-motherlode) · [Tedagotchi](#spiel-tedagotchi) · [TALKING TED](#spiel-talking-ted) · [Corporate Ladder](#spiel-ladder) · [Ted Wars](#spiel-ted-wars) · [Ted vs. Staubsauger](#spiel-ted-defense) · [Paws, Please](#spiel-paws-please) · [Age of Ted](#spiel-age-of-ted)
 
@@ -646,6 +648,18 @@ Grab- und Flüssigkeitsrätsel · Canvas 2D · Speicheranker `nassfutter.progres
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/bowl.js`, `assets/audio/scene.js`
 
 ## Rennen & Sport
+
+<a id="spiel-nassfutter-sports"></a>
+### Nassfutter Sports
+
+`nassfutter-sports` · [Spiel](nassfutter-sports/index.html) · [Cover](assets/thumbnails/nassfutter-sports.webp) · [Anleitung und Prüfstand](nassfutter-sports/README.md)
+
+- **Referenz** · Wii Sports (2006) für kurze Gesten, leichte Zugänglichkeit und gemeinsames Spielen an einem Gerät. Eigene Sportplätze am See, eigene Modelle, Grafik und Musik.
+- **Bestand** · Bowling, Tennis, Golf, Baseball und Boxen für zwei bis vier Personen. Solotraining, Rundenturniere, Tennisdoppel und Meisterschaft mit Stechen. Einstellungen und Figurenstatistiken unter `nfs.1.options` und `nfs.1.stats`.
+- **Gestaltungsziel** · Schwung, Richtung und Treffmoment sollen die sichtbare Bewegung erklären. Die Spielerfelder bleiben bei gleichzeitigen Eingaben getrennt.
+- **Erhalten und prüfen** · Übergaben, Wiederanlauf nach Rotation, Bonuswürfe, Unentschieden, Podest und Revanche. [Regeltests](nassfutter-sports/tests/rules.mjs) und [Browserprüfung](nassfutter-sports/tests/browser.py).
+
+**Code** · [Einstieg](nassfutter-sports/main.js), `core/`, `characters/`, `ui/` und `sports/` · **Mitbenutzt** `assets/cast/`, `assets/fonts/` und die Modell- und Kopfbausteine aus `martin-und-ted/`.
 
 <a id="spiel-trials-and-errors"></a>
 

@@ -4,6 +4,8 @@ Die Originale in [assets/cast/](assets/cast/) sind der erste visuelle Massstab. 
 
 ## Die vier Porträts
 
+In [Nassfutter Sports](nassfutter-sports/README.md) tragen Martin, Diana, Lara und General Ted orange, pinke, violette und blaue Trikots. Die [Sportkörper](nassfutter-sports/characters/athlete.js) binden die modellierten Köpfe aus MARTIN & TED ein. Haltungen, Ohren, Gelenke, Pfoten und Geräte folgen der Aktion. Der sportliche Trefferraum ist für alle Figuren gleich. [Figurenwahl](nassfutter-sports/previews/figuren.jpg).
+
 In [GOLD MEINER!](gold-meiner/README.md) bedient Ted mit Pfotenschützern die Winde. Er folgt der Kralle mit den Augen und duckt sich vor Karotten. Martin hängt am Gurt und hält seinen Burger fest. Diana hebt beim Greifen die rechte Hand. Lara verkauft Ausrüstung und kann bei ihrer eigenen Bergung die Winde reparieren. [Kran, Mimik und Posen](gold-meiner/actors.js) verwenden die vier Originale und die rechte Hand. Bei der Befreiung lösen sich die Gurte am Fallschirm.
 
 In [MARTIN & TED](martin-und-ted/faces.js) haben alle vier Figuren eigene Kopfkonturen mit den Originalgesichtern. Im Vergleich (lokal unter `planung/martin-und-ted/index.html`) lassen sich die Köpfe drehen und beim Sprechen ansehen. Ted behält beim Wechsel zwischen Rucksack und Solo-Spiel denselben Kopf. Diana und Lara verwenden im Garten und in TEDLAND jeweils dasselbe Modell. Bauer Rüedi, die Katzenfreunde und die Verwandlungen behalten ihre eigenen Gesichter.

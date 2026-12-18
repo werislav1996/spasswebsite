@@ -43,8 +43,8 @@ def check_layout(page, width, height, theme):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("""() => [...document.querySelectorAll('.project-title, .project, nav a, .hero h2')]
         .every(x => x.scrollWidth <= x.clientWidth + 1)""")
-    assert page.locator(".projects li").count() == 59
-    assert page.locator("#game-results").inner_text() == "58 Spiele"
+    assert page.locator(".projects li").count() == 60
+    assert page.locator("#game-results").inner_text() == "59 Spiele"
     assert page.locator('[data-category="arcade"] [data-game="flappy-ted"] a').get_attribute("href") == "flappy-ted/index.html"
     assert page.locator(".favorite-grid li").count() == 4
     assert page.locator(".project-image").evaluate_all("""imgs => imgs.every(i =>
@@ -160,6 +160,7 @@ def check_catalog(page):
     assert page.locator('[data-category="arcade"] [data-game="donkey-ted"] a').get_attribute("href") == "donkey-ted/index.html"
     for category, game, folder in [
         ("raetsel", "feline-rider", "feline-rider"),
+        ("sport", "nassfutter-sports", "nassfutter-sports"),
         ("sport", "trials-and-errors", "trials-and-errors"),
         ("arcade", "gold-meiner", "gold-meiner"),
         ("arcade", "hau-den-martin", "hau-den-martin"),
@@ -194,7 +195,7 @@ def check_catalog(page):
             search.fill(alias)
             expected = ["ted-invaders", "ted-shooter"] if alias == "Ted Invaders" else [item[0]]
             assert results(page) == expected, alias
-    for query, expected in [("Martin", "martin-city"), ("Zombie", "ted-zombies"), ("Left 4 Ted", "left-4-ted"), ("Rätsel", "purrtal"),
+    for query, expected in [("Martin", "martin-city"), ("Zombie", "ted-zombies"), ("Bowling Golf", "nassfutter-sports"), ("Left 4 Ted", "left-4-ted"), ("Rätsel", "purrtal"),
                             ("Kartonphysik", "feline-rider"), ("Gold Miner", "gold-meiner"), ("Dosenrausch", "gold-meiner"),
                             ("Talking Ted", "talking-ted"), ("Telefon Sessel", "talking-ted"),
                             ("Last Boarding", "boarding"), ("PfaDE___unbekannt", None)]:
