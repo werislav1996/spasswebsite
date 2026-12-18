@@ -55,7 +55,7 @@ with sync_playwright() as w:
             p.screenshot(path=out / f"{name}-{width}.png")
             assert p.evaluate("!document.querySelector('#veil:not([hidden])') || panel.scrollWidth<=panel.clientWidth+1"), name
         if not mobile:
-            p.goto(base+"index.html")
+            p.goto(base+"index.html#spiele")
             tap(p.locator('[data-game="martin-city"] a.project').last)
             p.wait_for_url("**/martin-city.html")
         else:

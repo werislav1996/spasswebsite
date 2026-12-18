@@ -69,7 +69,7 @@ def run(pw, url):
     catalogue=url.replace("tedoom.html","index.html")
     # Only the catalogue link is under test. Skip unrelated cover downloads.
     p.route("**/assets/thumbnails/**", lambda route: route.abort())
-    p.goto(catalogue,wait_until="domcontentloaded")
+    p.goto(catalogue+"#spiele",wait_until="domcontentloaded")
     link=p.locator('[data-game="tedoom"] a.project')
     assert link.get_attribute("href")=="tedoom.html"
     link.click()

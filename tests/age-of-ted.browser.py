@@ -42,7 +42,7 @@ def platform(page, slot=0):
 
 def desktop(page, base):
     watch(page)
-    page.goto(base)
+    page.goto(base + '#spiele')
     link = page.locator('[data-game="age-of-ted"] a.project').first
     assert link.get_attribute("href") == "age-of-ted.html"
     page.evaluate("""() => {

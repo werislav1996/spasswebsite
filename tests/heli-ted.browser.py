@@ -419,7 +419,7 @@ def modes(page):
     action(page, "menu")
     action(page, "exit")
     page.wait_for_url("**/index.html#spiele")
-    target=page.locator('[data-category="action"] [data-game="heli-ted"]')
+    target=page.locator('.projects [data-category="action"][data-game="heli-ted"]')
     assert target.count()==1
     assert target.locator("img").evaluate("async i=>{i.loading='eager';await i.decode();const bitmap=await createImageBitmap(i);return bitmap.width/bitmap.height===16/9}")
     assert target.locator("a").get_attribute("href")=="heli-ted/index.html"

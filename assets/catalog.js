@@ -3,11 +3,9 @@
 
   const $ = selector => document.querySelector(selector);
   const search = $("#search-input");
-  const genreSelect = $(".select-filter select");
-  const filters = [...document.querySelectorAll("[data-filter]")];
-  const views = [...document.querySelectorAll("[data-view]")];
+  const views = [...document.querySelectorAll("nav [data-view]")];
   const sections = [...document.querySelectorAll("[data-category]")];
-  const recommendations = ["martin-city", "martin-kart", "moorhuhn", "boarding"];
+  const recommendations = ["martin-city", "martin-kart", "moorhuhn", "boarding", "feline-rider", "miaulennium"];
   const games = new Map();
   const memory = new Map();
 
@@ -61,26 +59,53 @@
       .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   }
 
-  // Die statischen Links sind auch ohne JavaScript nutzbar und die einzige Spieldatenquelle.
+  // Die statischen Links bleiben auch ohne JavaScript spielbar.
+  const genres = new Map();
+  const results = document.createElement("ul");
+  results.className = "projects";
+  results.setAttribute("role", "list");
+  $("#spiele").append(results);
   for (const section of sections) {
+    const genre = section.dataset.category;
+    const label = section.querySelector("h3").textContent;
+    genres.set(genre, label);
     for (const item of section.querySelectorAll("[data-game]")) {
-      const title = item.querySelector(".project-title").textContent;
-      const haystack = [item.textContent, item.dataset.tags, item.dataset.alias,
-        section.querySelector("h3").textContent].join(" ");
+      const { game: id, local, release, tags, alias } = item.dataset;
+      const title = item.querySelector(".project-title").textContent.trim().replace(/\s+/g, " ");
+      const haystack = [item.textContent, tags, alias, label, local && "Mehrspieler lokal"].join(" ");
       const link = item.querySelector("a");
+      item.dataset.category = genre;
       const actions = $("#actions").content.cloneNode(true);
-      item.querySelector(".project-copy").append(actions.querySelector(".project-arrow"));
+      const info = actions.querySelector(".info");
+      info.setAttribute("aria-label", "Infos zu " + title);
+      info.title = "Spielinfos";
+      item.querySelector(".project-copy").append(info);
       item.append(actions);
-      games.set(item.dataset.game, {
-        item, title, link, genre: section.dataset.category,
-        aliases: (item.dataset.alias || "").split("|").map(value => normalize(value)),
+      if (local) {
+        const count = document.createElement("span");
+        count.className = "players";
+        count.textContent = local + " Spieler";
+        item.querySelector(".project-copy").append(count);
+      }
+      games.set(id, {
+        id, item, title, link, genre, local, release: Number(release) || 0,
+        aliases: (alias || "").split("|").map(value => normalize(value)),
         terms: normalize(haystack) + " " + normalize(haystack, true)
       });
     }
+    section.remove();
   }
+  const newest = [...games.values()].sort((a, b) => b.release - a.release);
+  const collator = new Intl.Collator("de-CH", { numeric: true, sensitivity: "base" });
+  const alphabetic = [...games.values()].sort((a, b) => collator.compare(a.title, b.title));
+  const library = newest.filter(game => game.genre !== "extras");
+  const ids = entries => entries.slice(0, 6).map(game => game.id);
+  const rails = new Map();
 
-  function fillRail(list, ids, prefix) {
-    const cards = ids.map((id, index) => {
+  function fillRail(list, names, prefix) {
+    if (list.dataset.entries === names.join("|")) return;
+    list.dataset.entries = names.join("|");
+    const cards = names.map((id, index) => {
       const card = games.get(id).item.cloneNode(true);
       card.hidden = false;
       for (const attr of ["aria-labelledby", "aria-describedby"]) {
@@ -89,17 +114,17 @@
         target.id = prefix + "-" + target.id;
         link.setAttribute(attr, target.id);
       }
-      if (prefix === "ted") {
-        const image = card.querySelector("img");
-        image.loading = index < 3 || innerWidth >= 1200 ? "eager" : "lazy";
-        if (index < 2) image.fetchPriority = "high";
-        image.sizes = "(max-width: 650px) 88vw, (max-width: 999px) 46vw, (max-width: 1299px) 32vw, 380px";
-      }
+      if (prefix === "new" && index < 2) card.querySelector("img").loading = "eager";
       return card;
     });
     list.replaceChildren(...cards);
+    list.closest(".rail").hidden = !cards.length;
+    list.scrollLeft = 0;
+    rails.get(list)?.();
   }
   fillRail($(".favorite-grid"), recommendations, "ted");
+  fillRail($(".new-grid"), ids(library), "new");
+  fillRail($(".together-grid"), ids(library.filter(g => g.local)), "together");
 
   for (const rail of document.querySelectorAll(".rail")) {
     const list = rail.querySelector("ul");
@@ -115,6 +140,7 @@
       const gap = parseFloat(getComputedStyle(list).columnGap);
       list.scrollBy({ left: step * (list.firstElementChild.offsetWidth + gap) });
     }
+    rails.set(list, syncRail);
     prev.onclick = () => move(-1);
     next.onclick = () => move(1);
     list.addEventListener("scroll", syncRail);
@@ -123,9 +149,11 @@
 
   let favorites = new Set(storedGames("favorites"));
   let recent = storedGames("recent").slice(0, 6);
-  let genre = "alle";
-  let view = "spiele";
+  let view, genre, order, localOnly;
+  let layout = read("layout", "grid") === "list" ? "list" : "grid";
+
   function syncHearts() {
+    fillRail($(".saved-grid"), [...favorites].reverse().slice(0, 6), "saved");
     for (const button of document.querySelectorAll(".save")) {
       const id = button.closest("[data-game]").dataset.game;
       const active = favorites.has(id);
@@ -144,136 +172,169 @@
     const query = search.value.trim();
     const term = normalize(query);
     const words = term.split(" ");
-    // Ein früherer Name kann inzwischen der Titel eines zweiten Spiels sein.
-    const exactAlias = term && [...games.values()].some(game => game.aliases.includes(term));
-    const home = view === "spiele" && !query && genre === "alle";
-    $(".hero").hidden = $(".favorites").hidden = !home;
-    $("#recent").hidden = !home || !recent.length;
+    const exactAlias = term && newest.some(game => game.aliases.includes(term));
+    const home = view === "start" && !query;
+    const current = view === "start" && query ? "spiele" : view;
+    $("#start").hidden = !home;
+    $("#spiele").hidden = home;
     $("#series").hidden = view !== "spielereihen";
-    $("#library-controls").hidden = view === "extras" || view === "spielereihen";
-    $("#games-title span").textContent = views.find(a => a.dataset.view === view).textContent;
-    for (const nav of views) {
-      if (nav.dataset.view === view) nav.setAttribute("aria-current", "page");
+    $("#library-controls").hidden = ["extras", "spielereihen"].includes(view);
+    $("#local-hint").hidden = !localOnly;
+    $("#multiplayer").setAttribute("aria-pressed", localOnly);
+    for (const nav of document.querySelectorAll("nav a, .genres a")) {
+      const active = genre ? nav.dataset.genre === genre : nav.dataset.view === current;
+      if (active) nav.setAttribute("aria-current", "page");
       else nav.removeAttribute("aria-current");
     }
+    for (const button of document.querySelectorAll("[data-order]")) {
+      button.setAttribute("aria-pressed", button.dataset.order === order);
+    }
+    for (const button of document.querySelectorAll("[data-layout]")) {
+      button.setAttribute("aria-pressed", button.dataset.layout === layout);
+    }
+    results.classList.toggle("list", layout === "list");
+    results.classList.toggle("local", localOnly);
+    if (results.dataset.sortedBy !== order) {
+      results.dataset.sortedBy = order;
+      results.replaceChildren(...(order === "abc" ? alphabetic : newest).map(g => g.item));
+    }
+
     let total = 0;
-    for (const [id, game] of games) {
-      const matchesView = view === "spiele" || (view === "favoriten" && favorites.has(id))
-        || (view === "spielereihen" && game.item.dataset.series === "teddy")
-        || (view === "extras" && game.genre === "extras");
+    for (const game of games.values()) {
+      const matchesView = current === "favoriten" ? favorites.has(game.id)
+        : current === "spielereihen" ? game.item.dataset.series === "teddy"
+        : current === "extras" ? game.genre === "extras" : game.genre !== "extras" || !!query;
       const matchesSearch = exactAlias
         ? game.aliases.includes(term) || normalize(game.title) === term
         : words.every(word => game.terms.includes(word));
-      const visible = matchesView && (genre === "alle" || genre === game.genre) && matchesSearch;
-      game.item.hidden = !visible;
-      if (visible && !(home && game.genre === "extras")) total++;
+      game.item.hidden = !matchesView || !matchesSearch || (genre && genre !== game.genre)
+        || (localOnly && !game.local);
+      if (!game.item.hidden) total++;
     }
-    for (const section of sections) {
-      section.hidden = !section.querySelector("li:not([hidden])");
-      section.querySelector("h3").hidden = view === "extras" || view === "spielereihen";
-    }
-    genreSelect.value = genre;
-    for (const button of filters) button.setAttribute("aria-pressed", button.dataset.filter === genre);
-    $("#game-results").textContent = home ? total + " Spiele" : total === 1 ? "1 Treffer" : total + " Treffer";
-    $("#reset-filters").hidden = home || !total;
+    const label = $("nav [data-view=" + current + "]").textContent;
+    $("#games-title span").textContent = genres.get(genre) || (current === "spiele"
+      ? query ? "Suchergebnisse" : localOnly ? "Mehrspieler" : "Alle Spiele" : label);
+    $("#game-results").textContent = query ? total + " Treffer" : current === "extras" ? "" : total;
     $("#empty").hidden = total !== 0;
     const noFavorites = view === "favoriten" && !favorites.size;
     $("#empty p").textContent = noFavorites
-      ? "Noch keine Favoriten. Mit dem Herzen auf einer Spielkarte merkst du dir ein Spiel."
+      ? "Noch keine Favoriten. Mit dem Herzen auf dem Cover merkst du dir ein Spiel."
+      : localOnly ? "Keine passenden Spiele für mehrere Personen an einem Gerät."
       : "Ted hat nichts gefunden. Er hat allerdings auch nicht besonders lange gesucht.";
-    $("#reset-search").textContent = query ? "Suche zurücksetzen"
-      : noFavorites ? "Spiele entdecken" : "Genre zurücksetzen";
+    $("#reset-search").textContent = query ? "Suche zurücksetzen" : noFavorites
+      ? "Spiele entdecken" : localOnly ? "Mehrspieler ausschalten" : "Alle Spiele anzeigen";
     $("#game-search").classList.toggle("filled", Boolean(search.value));
     showSearchJoke(term);
   }
 
   function updateURL(push = false) {
     const url = new URL(location.href);
-    const params = url.searchParams;
-    if (genre === "alle") params.delete("kategorie");
-    else params.set("kategorie", genre);
-    if (search.value.trim()) params.set("suche", search.value.trim());
-    else params.delete("suche");
-    url.hash = view === "spiele" ? "" : view;
+    for (const [key, value] of Object.entries({
+      kategorie: genre, suche: search.value.trim(), sort: order === "abc" ? "abc" : "", lokal: localOnly ? "1" : ""
+    })) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    url.hash = view === "start" ? "" : view;
     if (url.href !== location.href) {
       try { history[push ? "pushState" : "replaceState"](null, "", url); } catch { /* Lokale Vorschau */ }
     }
     updateCatalog();
   }
-  function fromURL() {
-    const params = new URLSearchParams(location.search);
-    view = views.find(a => a.hash === location.hash)?.dataset.view || "spiele";
-    genre = filters.some(b => b.dataset.filter === params.get("kategorie")) &&
-      !["extras", "spielereihen"].includes(view) ? params.get("kategorie") : "alle";
+  function fromURL(url = new URL(location.href)) {
+    const params = url.searchParams;
+    const target = url.hash.slice(1);
+    const origin = [...games.values()].find(g => g.link.getAttribute("aria-labelledby") === target);
+    view = views.find(a => a.dataset.view === target)?.dataset.view ||
+      (origin?.genre === "extras" ? "extras" : origin || ["kategorie","sort","lokal"].some(k => params.has(k))
+        ? "spiele" : "start");
+    const browse = ["spiele", "favoriten"].includes(view);
+    genre = browse && genres.has(params.get("kategorie")) && params.get("kategorie") !== "extras"
+      ? params.get("kategorie") : "";
+    localOnly = browse && params.get("lokal") === "1";
+    order = browse && params.get("sort") === "abc" ? "abc" : "neu";
     search.value = params.get("suche") || "";
-    if (search.value) openSearch(false);
-    else closeSearch();
     updateCatalog();
+    if (origin) requestAnimationFrame(() => origin.item.scrollIntoView({block:"center"}));
   }
-  function navigate(target) {
-    view = target;
-    search.value = "";
-    genre = "alle";
-    closeSearch();
+  function navigate(url) {
+    fromURL(url);
     updateURL(true);
-    $("#spiele").focus({ preventScroll: true });
-    $("#spiele").scrollIntoView();
+    window.scrollTo(0, 0);
+    if (view !== "start") $("#spiele").focus({preventScroll:true});
   }
-  for (const link of views) link.addEventListener("click", event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    navigate(link.dataset.view);
-  });
-  window.addEventListener("popstate", fromURL);
-  function setGenre(value) {
-    genre = value;
+  for (const link of document.querySelectorAll("a[data-view], a[data-route]")) {
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigate(new URL(link.getAttribute("href"), location.href.split(/[?#]/)[0]));
+    });
+  }
+  window.addEventListener("popstate", () => fromURL());
+  $('a[href="#oben"]').onclick = event => { event.preventDefault(); window.scrollTo(0, 0); $("#brand").focus(); };
+  for (const button of document.querySelectorAll("[data-order]")) button.onclick = () => {
+    if (view === "start") view = "spiele";
+    order = button.dataset.order;
     updateURL();
-    $("#spiele").scrollIntoView();
-  }
-  for (const button of filters) button.onclick = () => setGenre(button.dataset.filter);
-  genreSelect.onchange = () => setGenre(genreSelect.value);
-  $("#reset-filters").onclick = () => navigate("spiele");
-
-  function openSearch(focus = true) {
-    $(".tools").classList.add("expanded");
-    $("#open-search").setAttribute("aria-expanded", "true");
-    if (focus) search.focus();
-  }
-  function closeSearch() {
-    $(".tools").classList.remove("expanded");
-    $("#open-search").setAttribute("aria-expanded", "false");
-  }
+  };
+  $("#multiplayer").onclick = () => {
+    if (view === "start") view = "spiele";
+    localOnly = !localOnly;
+    updateURL();
+  };
+  for (const button of document.querySelectorAll("[data-layout]")) button.onclick = () => {
+    layout = button.dataset.layout;
+    save("layout", layout);
+    updateCatalog();
+  };
   function clearSearch() {
     search.value = "";
     updateURL();
-    closeSearch();
-    ($("#open-search").offsetWidth ? $("#open-search") : search).focus();
+    search.focus();
   }
-  $("#open-search").onclick = () => openSearch();
+  $("#open-search").onclick = () => { window.scrollTo(0,0); search.focus(); };
   $("#close-search").onclick = clearSearch;
   $("#reset-search").onclick = () => {
     if (search.value.trim()) return clearSearch();
-    if (view === "favoriten" && !favorites.size) return navigate("spiele");
-    setGenre("alle");
-  };
-  search.oninput = () => {
+    if (view === "favoriten" && !favorites.size) return navigate(new URL("#spiele", location.href.split(/[?#]/)[0]));
+    localOnly = false;
+    genre = "";
     updateURL();
-    window.scrollTo(0, 0);
   };
+  search.oninput = () => { updateURL(); window.scrollTo(0, 0); };
   $("#game-search").onsubmit = event => {
     event.preventDefault();
     search.blur();
-    $("#spiele").scrollIntoView();
+    window.scrollTo(0, 0);
   };
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && ($(".tools").classList.contains("expanded") || document.activeElement === search)) clearSearch();
+    if ($("#details").open) return;
+    if (event.key === "Escape" && document.activeElement === search) clearSearch();
     if (event.key === "/" && document.activeElement !== search && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
-      openSearch();
+      search.focus();
     }
   });
 
+  const details = $("#details");
+  $("#dismiss").onclick = () => details.close();
+  details.onclick = event => {
+    if (event.target === details) details.close();
+  };
   document.addEventListener("click", event => {
+    const info = event.target.closest(".info");
+    if (info) {
+      const game = games.get(info.closest("[data-game]").dataset.game);
+      $("#detail-image").src = game.item.querySelector("img").src;
+      $("#detail-name").textContent = game.title;
+      $("#detail-text").textContent = game.item.querySelector(".project-description").textContent;
+      $("#detail-tag").textContent = [genres.get(game.genre), game.item.querySelector(".tag").textContent,
+        game.local && game.local + " Spieler am selben Gerät"].filter(Boolean).join(" · ");
+      $("#detail-play").href = game.link.href;
+      $("#detail-play").dataset.id = game.id;
+      details.showModal();
+      return;
+    }
     const button = event.target.closest(".save");
     if (!button) return;
     const id = button.closest("[data-game]").dataset.game;
@@ -283,7 +344,7 @@
     syncHearts();
     if (view === "favoriten") {
       updateCatalog();
-      const other = [...document.querySelectorAll(".category .save")].find(b => b.offsetWidth);
+      const other = [...results.querySelectorAll(".save")].find(b => b.offsetWidth);
       (other || $("#reset-search")).focus();
     }
   });
@@ -296,9 +357,10 @@
     if (count === 10) save("achievement", true);
   }
   function launch(event) {
-    const link = event.target.closest("a.project");
+    const link = event.target.closest("a.project, #detail-play");
     if (!link || event.defaultPrevented || event.button > 1) return;
-    const id = link.closest("[data-game]").dataset.game;
+    const id = link.dataset.id || link.closest("[data-game]").dataset.game;
+    if (link.id === "detail-play") details.close();
     if (games.get(id).genre === "extras") return;
     recordStart(id);
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) refresh();
@@ -314,7 +376,7 @@
     save("recent", []);
     syncRecent();
     updateCatalog();
-    $("#spiele").focus();
+    $("#random").focus();
   };
 
   let noticeTimer;
@@ -326,6 +388,7 @@
     noticeTimer = setTimeout(() => { toast.hidden = true; }, 4700);
   }
   function refresh() {
+    if (details.open) details.close();
     favorites = new Set(storedGames("favorites"));
     recent = storedGames("recent").slice(0, 6);
     syncRecent();
@@ -349,6 +412,8 @@
     animationTimer = setTimeout(() => { delete brand.dataset.effect; }, 850);
   }
   brand.onclick = () => {
+    if (view !== "start" || search.value) navigate(new URL(location.href.split(/[?#]/)[0]));
+    window.scrollTo(0, 0);
     if (++clicks < 5) return;
     clicks = 0;
     react("wake");

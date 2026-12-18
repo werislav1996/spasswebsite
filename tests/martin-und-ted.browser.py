@@ -160,8 +160,8 @@ def start(p,touch=False):
 
 def desktop(p):
     watch(p)
-    p.goto(base)
-    card=p.locator('[data-category="abenteuer"] [data-game="martin-und-ted"]')
+    p.goto(base + '#spiele')
+    card=p.locator('.projects [data-category="abenteuer"][data-game="martin-und-ted"]')
     assert card.count()==1
     card.locator('a').click()
     check_faces(p)

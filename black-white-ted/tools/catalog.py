@@ -18,7 +18,7 @@ def test(page, width):
     page.on('response',lambda r: run.errors.append(r.url) if r.status>=400 else None)
     page.set_default_timeout(12000)
     page.goto(url+'?kategorie=action&suche=Black+White+Ted')
-    card=page.locator('[data-category=action] .projects [data-game=black-white-ted]')
+    card=page.locator('.projects [data-category=action][data-game=black-white-ted]')
     card.wait_for(state='visible')
     card.scroll_into_view_if_needed()
     card.locator('img').evaluate('el=>el.decode()')

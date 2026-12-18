@@ -252,7 +252,7 @@ def touch_and_storage(browser, base):
     page.set_default_timeout(8000)
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
-    page.goto(base)
+    page.goto(base + '#spiele')
     page.locator('.projects [data-game="ted-wars"] a').tap()
     page.wait_for_url('**/ted-wars.html')
     page.tap('[data-mode=training]')

@@ -295,7 +295,7 @@ def real_time(browser):
     page.goto(base)
     page.keyboard.press("/")
     page.fill("#search-input", "Hau den Martin")
-    card = page.locator('[data-category=arcade] [data-game=hau-den-martin]')
+    card = page.locator('.projects [data-category=arcade][data-game=hau-den-martin]')
     card.locator("img").evaluate("img=>img.decode()")
     card.locator("a").click()
     page.wait_for_url("**/hau-den-martin/index.html")

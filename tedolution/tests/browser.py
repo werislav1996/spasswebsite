@@ -53,14 +53,14 @@ def saved(s):
 
 def test_catalog(s):
     s.goto(base)
-    card = s.locator('.category[data-category=action] [data-game=tedolution]')
+    card = s.locator('.projects [data-category=action][data-game=tedolution]')
     assert card.count() == 1
     s.locator('#search-input').fill("Aurelis IX")
     card.wait_for(state="visible")
     card.locator(".save").click()
     assert s.evaluate("JSON.parse(localStorage['nassfutter.favorites']).includes('tedolution')")
     card.scroll_into_view_if_needed()
-    s.wait_for_function("document.querySelector('.category [data-game=tedolution] img').naturalWidth>0")
+    s.wait_for_function("document.querySelector('.projects [data-game=tedolution] img').naturalWidth>0")
     shot(s,"katalog")
     card.locator("a").click()
     s.wait_for_url(base+"tedolution/index.html")

@@ -34,8 +34,8 @@ def menu(page, name, action):
 
 
 def check_desktop(page):
-    page.goto(base + "/index.html")
-    card = page.locator('[data-category="raetsel"] [data-game="meowsweeper"]')
+    page.goto(base + "/index.html#spiele")
+    card = page.locator('.projects [data-category="raetsel"][data-game="meowsweeper"]')
     assert card.count() == 1
     assert card.locator("img").evaluate("""async img => {
         img.loading='eager'; await img.decode();

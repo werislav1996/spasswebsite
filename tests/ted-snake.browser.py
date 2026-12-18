@@ -454,8 +454,8 @@ if __name__=='__main__':
         start(page,'classic')
         advance(page,680)
         assert page.evaluate('state.cats[0].score')==20
-        page.goto(base)
-        link=page.locator('[data-category=arcade] [data-game=ted-snake] a')
+        page.goto(base + '#spiele')
+        link=page.locator('.projects [data-category=arcade][data-game=ted-snake] a')
         assert link.get_attribute('href')=='ted-snake/index.html'
         link.click()
         assert page.url.endswith('/ted-snake/index.html')

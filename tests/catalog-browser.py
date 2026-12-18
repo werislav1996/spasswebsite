@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = os.getenv("CATALOG_SHOTS")
-VIEWPORTS = [(1920, 1080), (1366, 768), (768, 1024), (390, 844), (360, 800), (844, 390)]
+VIEWPORTS = [(320, 680), (1024, 768), (1920, 1080), (1366, 768), (768, 1024), (390, 844), (360, 800), (844, 390)]
 
 
 class Site(SimpleHTTPRequestHandler):
@@ -31,40 +31,100 @@ class Site(SimpleHTTPRequestHandler):
         pass
 
 
+LOCAL = {"nassfutter-duels", "hau-den-martin", "ted-snake", "ted-pinball", "house-of-the-ted",
+         "mortal-tedbat", "nassfutter-sports", "trials-and-errors", "dianas-road-rage", "martin-kart", "ted-wars"}
+
+
 def check_layout(page, width, height, theme):
     page.set_viewport_size({"width": width, "height": height})
     page.emulate_media(color_scheme=theme)
     page.goto(base)
-    page.evaluate("""async () => {
-      await document.fonts.ready;
-      await Promise.all([...document.images].filter(i => i.width && i.getBoundingClientRect().top < innerHeight)
-        .map(i => i.decode()));
+    page.evaluate("document.fonts.ready")
+    assert page.locator("#start").is_visible() and not page.locator("#spiele").is_visible()
+    assert page.locator("#search-input").is_visible()
+    assert page.locator("#open-search").is_visible() == (width <= 880)
+    assert page.locator(".new-grid li").count() == 6
+    assert page.locator(".favorite-grid li").count() == 6
+    assert page.locator("#theme").get_attribute("title").startswith("Helles" if theme == "dark" else "Dunkles")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if SHOTS:
+        page.screenshot(path=file_name(width,height,theme,"start"),quality=93)
+    if width == 390:
+        page.locator("#new .next").click()
+        page.wait_for_function("document.querySelector('.new-grid').scrollLeft > 100")
+        page.locator("#open-search").click()
+        assert page.evaluate("document.activeElement.id === 'search-input'")
+    page.locator(".hero [data-view=spiele]").click()
+    assert page.locator("#spiele").is_visible() and len(results(page)) == 64
+    assert page.locator("#game-results").inner_text() == "64"
+    assert page.locator(".projects li").count() == 65
+    assert page.locator(".projects li:visible").evaluate_all("""cards => {
+      const first = cards[0].offsetTop;
+      const count = cards.filter(c => c.offsetTop === first).length;
+      return count === (innerWidth <= 650 ? 2 : innerWidth <= 1020 ? 3 : innerWidth <= 1260 ? 4 : innerWidth < 1520 ? 5 : 6)
+        && cards.every(c => c.scrollWidth <= c.clientWidth + 1);
     }""")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    assert page.evaluate("""() => [...document.querySelectorAll('.project-title, .project, nav a, .hero h2')]
-        .every(x => x.scrollWidth <= x.clientWidth + 1)""")
-    assert page.locator(".projects li").count() == 65
-    assert page.locator("#game-results").inner_text() == "64 Spiele"
-    assert page.locator('[data-category="arcade"] [data-game="flappy-ted"] a').get_attribute("href") == "flappy-ted/index.html"
-    assert page.locator(".favorite-grid li").count() == 4
-    assert page.locator(".project-image").evaluate_all("""imgs => imgs.every(i =>
-        Math.abs(i.width / i.height - 16/9) < 0.03)""")
-    assert page.evaluate("""() => [...document.querySelectorAll('.projects li')].every(item =>
-        item.querySelector('.save').getBoundingClientRect().bottom <=
-        item.querySelector('.project-description').getBoundingClientRect().top + 1)""")
-    assert page.locator("#theme").get_attribute("title").startswith("Helles" if theme == "dark" else "Dunkles")
+    assert page.locator(".projects img").evaluate_all("""imgs=>imgs.every(i=>!i.width || Math.abs(i.width/i.height-16/9)<.04)""")
     if SHOTS:
-        file = Path(SHOTS) / f"{width}x{height}-{'dunkel' if theme == 'dark' else 'hell'}.jpg"
-        page.screenshot(path=file, quality=93)
-    if width == 390:
-        page.locator(".favorites .next").click()
-        page.wait_for_function("document.querySelector('.favorite-grid').scrollLeft > 100")
-        page.locator("#open-search").click()
-        page.locator("#search-input").fill("Burger")
-        page.locator(".select-filter select").select_option("sport")
-        assert results(page) == ["martin-kart"]
-        page.locator("#close-search").click()
-        page.locator("nav [data-view=spiele]").click()
+        page.screenshot(path=file_name(width,height,theme,"spiele"),quality=93)
+    page.locator("[data-layout=list]").click()
+    assert page.locator(".projects.list").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("[data-layout=grid]").click()
+
+
+def file_name(width, height, theme, mode):
+    return Path(SHOTS) / f"{width}x{height}-{theme}-{mode}.jpg"
+
+
+def check_library(page, touch=False):
+    page.goto(base)
+    activate = lambda selector: page.locator(selector).tap() if touch else page.locator(selector).click()
+    page.fill("#search-input","Ted")
+    activate("#multiplayer")
+    activate("#close-search")
+    assert set(results(page)) == LOCAL and page.url.endswith("?lokal=1#spiele")
+    activate("nav [data-view=start]")
+    activate("#new .more")
+    assert page.url == base + "#spiele"
+    assert results(page)[:6] == ["tedolution","black-white-ted","nassfutter-sports","nassfutter-duels","nintenteds","the-last-can"]
+    assert len(set(page.locator(".projects li").evaluate_all("items=>items.map(i=>i.dataset.release)"))) == 65
+    activate("[data-order=abc]")
+    assert page.locator(".projects li:visible .project-title").evaluate_all("""items=>{
+      const titles=items.map(i=>i.textContent.trim().replace(/\\s+/g," "));
+      const byName=new Intl.Collator("de-CH",{numeric:true,sensitivity:"base"});
+      return titles.every((t,i)=>!i||byName.compare(titles[i-1],t)<=0);
+    }""")
+    activate("#multiplayer")
+    assert set(results(page)) == LOCAL
+    assert page.locator(".projects .players:visible").count() == len(LOCAL)
+    activate("[data-layout=list]")
+    page.reload()
+    assert set(results(page)) == LOCAL and page.locator(".projects.list").is_visible()
+    assert page.locator("[data-order=abc]").get_attribute("aria-pressed") == "true"
+    page.fill("#search-input","Left 4 Ted")
+    assert not results(page)
+    activate("#reset-search")
+    assert set(results(page)) == LOCAL
+    activate("[data-order=neu]")
+    assert results(page)[:2] == ["nassfutter-sports","nassfutter-duels"]
+    activate("#multiplayer")
+    activate("[data-layout=grid]")
+    activate(".projects [data-game=ted-wars] .info")
+    assert "am selben Gerät" in page.inner_text("#detail-tag")
+    assert page.locator("#detail-play").get_attribute("href").endswith("/ted-wars.html")
+    page.keyboard.press("Escape")
+    assert not page.locator("#details").is_visible()
+    activate("nav [data-view=start]")
+    activate("#together .more")
+    assert set(results(page)) == LOCAL
+    page.go_back()
+    assert page.locator("#start").is_visible()
+    activate("#start [data-genre=sport]")
+    assert len(results(page)) == 5
+    page.goto(base + "index.html#the-last-can-title")
+    assert page.locator(".projects [data-game=the-last-can]").is_visible()
 
 
 def results(page):
@@ -76,7 +136,7 @@ def check_search_reset(page, touch):
         target = page.locator(selector)
         target.tap() if touch else target.click()
 
-    page.goto(base)
+    page.goto(base + "#spiele")
     activate(".projects [data-game=martin-kart] .save")
     for view in ["spiele", "favoriten"]:
         activate(f"nav [data-view={view}]")
@@ -91,7 +151,7 @@ def check_search_reset(page, touch):
             assert results(page) == before
             assert page.locator("#search-input").input_value() == ""
             assert page.locator("nav [aria-current=page]").get_attribute("data-view") == view
-            assert page.url == base + ("#favoriten" if view == "favoriten" else "")
+            assert page.url == base + "#" + view
             page.reload()
             assert results(page) == before
     assert before == ["martin-kart"]
@@ -100,13 +160,13 @@ def check_search_reset(page, touch):
     activate("#reset-search")
     assert results(page) == ["martin-kart"] and page.url == base + "?kategorie=sport#favoriten"
     page.goto(base + "?kategorie=action#favoriten")
-    assert page.locator("#reset-search").inner_text() == "Genre zurücksetzen"
+    assert page.locator("#reset-search").inner_text() == "Alle Spiele anzeigen"
     activate("#reset-search")
     assert results(page) == ["martin-kart"] and page.url == base + "#favoriten"
     activate(".projects [data-game=martin-kart] .save")
     assert page.locator("#reset-search").inner_text() == "Spiele entdecken"
     activate("#reset-search")
-    assert page.url == base and len(results(page)) == 65
+    assert page.url == base + "#spiele" and len(results(page)) == 64
 
 
 def check_game_updates(page):
@@ -132,7 +192,7 @@ def check_game_updates(page):
     page.wait_for_url(base + "ted-shooter.html")
     page.wait_for_selector("#startMission:enabled")
     assert page.locator("#gameTitle").text_content() == "TED ’EM UP"
-    page.goto(base)
+    page.goto(base+"#spiele")
     page.locator(".projects [data-game=moorhuhn] a").click()
     page.wait_for_url(base + "federjagd/")
     for button, variant in [("#start-classic", "classic"), ("#start", "redemption")]:
@@ -151,15 +211,15 @@ def check_game_updates(page):
     page.keyboard.press("/")
     page.locator("#search-input").fill("Ted Invaders")
     page.reload()
-    assert results(page) == ["ted-invaders", "ted-shooter"]
-    page.locator("[data-filter=action]").click()
+    assert set(results(page)) == {"ted-invaders", "ted-shooter"}
+    page.goto(base+"?kategorie=action&suche=Ted+Invaders#spiele")
     assert results(page) == ["ted-shooter"]
-    page.locator("[data-filter=arcade]").click()
+    page.goto(base+"?kategorie=arcade&suche=Ted+Invaders#spiele")
     assert results(page) == ["ted-invaders"]
     assert invaders.locator(".save").get_attribute("aria-pressed") == "false"
     invaders.locator(".save").click()
     page.locator("nav [data-view=favoriten]").click()
-    assert results(page) == ["ted-invaders", "ted-shooter"]
+    assert set(results(page)) == {"ted-invaders", "ted-shooter"}
     page.evaluate("""() => localStorage.setItem('ted-invaders.preview.v1',
         JSON.stringify({best: 5, sound: false, mono: true}))""")
     invaders.locator("a").click()
@@ -178,6 +238,7 @@ def check_game_updates(page):
     page.wait_for_url(base + "index.html#spiele")
     assert page.locator(".recent-grid li").evaluate_all("els => els.map(x => x.dataset.game)") == [
         "ted-invaders", "moorhuhn", "ted-shooter"]
+    page.locator("nav [data-view=start]").click()
     page.locator(".recent-grid [data-game=ted-invaders] .save").click()
     assert invaders.locator(".save").get_attribute("aria-pressed") == "false"
     assert shooter.locator(".save").get_attribute("aria-pressed") == "true"
@@ -186,16 +247,17 @@ def check_game_updates(page):
 def check_catalog(page):
     page.set_viewport_size({"width": 1366, "height": 768})
     page.goto(base)
-    assert page.locator('[data-category="raetsel"] [data-game="meowsweeper"] a').get_attribute("href") == "meowsweeper/index.html"
-    page.evaluate("Promise.all([...document.images].map(img => {img.loading='eager'; return img.decode()}))")
+    page.locator("nav [data-view=spiele]").click()
+    assert page.locator('.projects [data-category="raetsel"][data-game="meowsweeper"] a').get_attribute("href") == "meowsweeper/index.html"
+    page.evaluate("Promise.all([...document.images].filter(img=>img.hasAttribute('src')).map(img => {img.loading='eager'; return img.decode()}))")
     assert page.evaluate("""() => {
       const ids = [...document.querySelectorAll('[id]')].map(el => el.id);
       return ids.length === new Set(ids).size && [...document.querySelectorAll('.project')].every(a =>
         a.closest('li').querySelector('img').alt === '' && a.querySelector('.project-title').id === a.getAttribute('aria-labelledby'));
     }""")
     assert len(set(page.locator(".projects a").evaluate_all("links => links.map(a => a.href)"))) == page.locator(".projects li").count()
-    assert page.locator('[data-category="arcade"] [data-game="tedger"] a').get_attribute("href") == "tedger/index.html"
-    assert page.locator('[data-category="arcade"] [data-game="donkey-ted"] a').get_attribute("href") == "donkey-ted/index.html"
+    assert page.locator('.projects [data-category="arcade"][data-game="tedger"] a').get_attribute("href") == "tedger/index.html"
+    assert page.locator('.projects [data-category="arcade"][data-game="donkey-ted"] a').get_attribute("href") == "donkey-ted/index.html"
     for category, game, folder in [
         ("raetsel", "feline-rider", "feline-rider"),
         ("sport", "nassfutter-sports", "nassfutter-sports"),
@@ -237,7 +299,7 @@ def check_catalog(page):
         for alias in item[1].split("|"):
             search.fill(alias)
             expected = ["ted-invaders", "ted-shooter"] if alias == "Ted Invaders" else [item[0]]
-            assert results(page) == expected, alias
+            assert set(results(page)) == set(expected), alias
     for query, expected in [("Aurelis IX", "tedolution"), ("Black White Ted", "black-white-ted"), ("Martin", "martin-city"), ("Zombie", "ted-zombies"), ("Münzschubsen", "nassfutter-duels"), ("Bowling Golf", "nassfutter-sports"), ("Left 4 Ted", "left-4-ted"), ("Rätsel", "purrtal"),
                             ("Kartonphysik", "feline-rider"), ("Gold Miner", "gold-meiner"), ("Dosenrausch", "gold-meiner"),
                             ("Nintenteds", "nintenteds"), ("Virtuelles Haustier", "nintenteds"),
@@ -251,24 +313,24 @@ def check_catalog(page):
         search.fill(word)
         assert page.locator("#search-joke").is_visible()
     assert {"cut-the-burger", "martin-kart"}.issubset(results(page))
-    page.locator("[data-filter=sport]").click()
+    page.goto(base+"?kategorie=sport&suche=Burger#spiele")
     assert results(page) == ["martin-kart"]
     page.reload()
     assert results(page) == ["martin-kart"]
-    page.locator("#reset-filters").click()
+    page.locator("nav [data-view=spiele]").click()
     page.locator("nav [data-view=spielereihen]").click()
-    assert results(page) == ["ted-zombies", "teddy", "overlord", "boarding"]
+    assert set(results(page)) == {"ted-zombies", "teddy", "overlord", "boarding"}
     page.locator("nav [data-view=extras]").click()
     assert results(page) == ["martin"]
-    page.locator("nav [data-view=spiele]").click()
+    page.locator("nav [data-view=start]").click()
     # The stretched link covers the artwork and action. The heart remains a separate button.
     assert page.evaluate("""() => {
         const card = document.querySelector('.favorite-grid li');
         card.scrollIntoView({block: 'center'});
-        return ['img', '.project-description', '.project-arrow', '.save'].every(selector => {
+        return ['img', '.project-title', '.info', '.save'].every(selector => {
             const box = card.querySelector(selector).getBoundingClientRect();
             const target = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-            return target.closest(selector === '.save' ? 'button' : 'a') !== null;
+            return target.closest(['.save','.info'].includes(selector) ? 'button' : 'a') !== null;
         });
     }""")
     heart = page.locator(".favorite-grid [data-game=martin-kart] .save")
@@ -285,6 +347,7 @@ def check_catalog(page):
     page.locator(".projects .save:visible").click()
     assert not results(page) and page.locator("#empty").is_visible()
     page.locator("#reset-search").click()
+    page.locator("nav [data-view=start]").click()
     page.locator("#brand").click(click_count=5)
     assert "geweckt" in page.locator("#toast").inner_text()
     assert page.locator("#year").inner_text() == page.evaluate("String(new Date().getFullYear())")
@@ -300,9 +363,11 @@ def check_catalog(page):
 
     for game in ["tedris", "tedris", "ted-snake", "teddy", "martin-city", "teddlings", "boarding",
                  "martin-kart", "tedris"]:
+        page.locator("nav [data-view=spiele]").click()
         page.locator(f".projects [data-game={game}] a").click()
-        page.wait_for_url(lambda url: url != base)
+        page.wait_for_url(lambda url: url.split("#")[0] != base)
         page.goto(base)
+    page.locator("nav [data-view=extras]").click()
     page.locator(".projects [data-game=martin] .save").click()
     before = stored()
     assert before[0] == "9" and before[2] is None
@@ -312,6 +377,7 @@ def check_catalog(page):
     page.goto(base)
     assert stored() == before and "Produktivität" not in page.locator("#toast").text_content()
     assert page.locator(".projects [data-game=martin] .save").get_attribute("aria-pressed") == "true"
+    page.locator("nav [data-view=spiele]").click()
     page.locator(".projects [data-game=ted-defense] a").click()
     page.wait_for_url(base + "ted-defense.html")
     assert stored()[0] == "10" and stored()[2] == "true"
@@ -323,13 +389,14 @@ def check_catalog(page):
     # Das Extra liegt an letzter Stelle im Dokument, darf aber nie im Zufallspool landen.
     page.evaluate("Math.random = () => 0.999999")
     page.locator("#random").click()
-    page.wait_for_url(lambda url: url != base)
+    page.wait_for_url(lambda url: url.split("#")[0] != base)
     assert page.url not in (extra, base + "ted-defense.html")
     page.goto(base)
     page.locator("#clear-history").click()
     page.reload()
     assert not page.locator("#recent").is_visible()
     # Die neue Karte nutzt dieselbe Herz- und Verlaufslogik wie die übrigen Titel.
+    page.locator("nav [data-view=spiele]").click()
     cat = page.locator(".projects [data-game=nintenteds]")
     cat.locator(".save").click()
     page.reload()
@@ -338,7 +405,7 @@ def check_catalog(page):
     page.wait_for_url(base + "nintenteds/index.html")
     page.goto(base)
     assert page.locator(".recent-grid [data-game=nintenteds] .project-title").inner_text() == "NINTENTEDS"
-    cat.locator(".save").click()
+    page.locator(".saved-grid [data-game=nintenteds] .save").click()
     page.locator("#clear-history").click()
 
 
@@ -365,6 +432,7 @@ if __name__ == "__main__":
                                            has_touch=touch, reduced_motion="reduce")
             search_page.set_default_timeout(8000)
             search_page.on("pageerror", lambda err: errors.append(str(err)))
+            check_library(search_page, touch)
             check_search_reset(search_page, touch)
             search_page.close()
         updates = browser.new_page(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
@@ -384,4 +452,4 @@ if __name__ == "__main__":
         assert not errors, errors
         browser.close()
     server.shutdown()
-    print("Katalog, beide Suchaktionen, neun Starts plus Extra und Spiel, Navigation, Speicher, TED INVADERS, TED ’EM UP, beide Jagdmodi und 12 Layouts geprüft.")
+    print("Katalog, beide Suchaktionen, neun Starts plus Extra und Spiel, Navigation, Speicher, TED INVADERS, TED ’EM UP, beide Jagdmodi und 16 Layouts geprüft.")

@@ -53,7 +53,9 @@ def check(page):
     row = page.locator('.projects li:visible')
     assert row.count() == 1 and row.get_attribute('data-game') == 'crimson-ted'
     assert row.locator('a').inner_text() == 'Crimson Ted'
-    assert 'Unzählige Waffen' in row.inner_text()
+    row.locator('.info').click()
+    assert 'Unzählige Waffen' in page.inner_text('#detail-text')
+    page.locator('#dismiss').click()
     row.locator('a').click()
     page.wait_for_url(url)
     page.locator('a').click()

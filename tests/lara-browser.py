@@ -46,8 +46,8 @@ def click(page, act):
     page.locator('[data-act="'+act+'"]:visible').first.click()
 
 def desktop(page):
-    page.goto(base)
-    card = page.locator('[data-category="abenteuer"] [data-game="lara-die-verlorene-dose"]')
+    page.goto(base + '#spiele')
+    card = page.locator('.projects [data-category="abenteuer"][data-game="lara-die-verlorene-dose"]')
     assert card.count() == 1
     card.locator("a").click()
     connect(page)

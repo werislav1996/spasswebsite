@@ -412,8 +412,8 @@ def run(browser, base):
 
     # The catalogue link must open the actual game and the large cover must decode.
     page = browser.new_page(viewport=dict(width=1366,height=768))
-    page.goto(base)
-    card = page.locator('[data-category="action"] [data-game="house-of-the-ted"]')
+    page.goto(base + '#spiele')
+    card = page.locator('.projects [data-category="action"][data-game="house-of-the-ted"]')
     assert card.count()==1
     assert page.evaluate("""async ()=>{const img=new Image();img.src='assets/thumbnails/house-of-the-ted.webp';
         await img.decode();return img.naturalWidth===1600&&img.naturalHeight===900;}""")

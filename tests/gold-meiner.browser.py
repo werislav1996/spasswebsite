@@ -414,7 +414,7 @@ def catalogue(p, base):
     p.wait_for_url(base + 'index.html?kategorie=arcade#spiele')
     assert p.locator('.recent-grid li').first.get_attribute('data-game') == 'gold-meiner'
     assert card.locator('.save').get_attribute('aria-pressed') == 'true'
-    assert p.locator('[data-filter=arcade]').get_attribute('aria-pressed') == 'true'
+    assert p.locator('.genres [data-genre=arcade]').get_attribute('aria-current') == 'page'
 
 
 if __name__ == '__main__':
