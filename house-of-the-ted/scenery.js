@@ -2,7 +2,7 @@
 // Mechanical set pieces live and die with their room. Times are simulation seconds.
 House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,bar,sign,pipe,glow,anim,mat,own,room,cfg}){
   const steel=0x52606a,dark=0x131922,red=0xff3824,gold=0xf8b032,white=0xe0debf,pi=Math.PI;
-  const fx={heat:0,wake:0,wakeX:0,fall:0,motor:1,lift:0,evacuate:0};
+  const fx={barriers:[],heat:0,wake:0,wakeX:0,fall:0,motor:1,lift:0,evacuate:0};
   const sides=[-1,1];
   // A broken revolving beacon, a trail to the exit and somebody on the other side.
   if(!roof){
@@ -10,14 +10,34 @@ House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,ba
     const watcher=group(hall,0,0,-9.5);
     mesh(watcher,'ball',dark,0,1.21,0,.72,1.39,.39);
     mesh(watcher,'ball',dark,0,2,0,.45,.55,.42);
-    for(const s of sides)mesh(watcher,'ball',red,.083*s,2.07,.19,.067,.045,.05,true);
+    for(const s of sides){
+      mesh(watcher,'tube',dark,.186*s,.471,0,.178,.961,.185).rotation.z=s*.116;
+      mesh(watcher,'tube',dark,.413*s,1.334,.119,.166,.81,.182).rotation.z=s*.241;
+    }
     anim.push(t=>{watcher.position.x=Math.sin(t*.83+index)*5.7;watcher.visible=fx.leaving!==true;});
     const siren=glow(2.29,3.56,-7.97,3,2,red);
     anim.push(t=>siren.material.opacity=.13+.65*Math.pow(Math.max(0,Math.sin(6*t)),5));
-    for(let i=0;i<19;i++){
-      const x=.86+Math.cos(i*.28+c)*.67+Math.sin(i*7)*.32,z=4.3-i*.56;
-      block(x,.025,z,.15+(i%4)*.065,.012,.31+.24*Math.sin(i*7),i%3?0x731622:0x42141e,'rock',0,i*.66);
-      if(i%3===0)block(x-.16,.024,z,.11,.01,.85,0x6d1e22,'box',0,.18);
+    if(!wet){
+      // One transparent stain per room. A fixed seed keeps the trail in place
+      // across retries without consuming the game's random numbers.
+      const sheet=document.createElement('canvas');sheet.width=384;sheet.height=1024;
+      const ink=sheet.getContext('2d');let seed=147+c*53+index*191;
+      const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+      for(let step=0;step<15;step++){
+        const x=186+82*Math.sin(step*.34+c)+random()*47,y=24+step*69;
+        ink.save();ink.translate(x,y);ink.rotate(random()*.51-.31);
+        for(let j=0;j<75;j++){
+          const drop=j>42,dx=(random()-.5)*(drop?132:27),dy=(random()-.5)*(drop?89:27);
+          const r=drop?.53+random()*1.92:1.1+random()*6;
+          ink.fillStyle='rgba(71,11,10,'+(.16+random()*.59)+')';
+          ink.beginPath();ink.ellipse(dx,dy,r,r*(drop?1.3:1.82),0,0,2*pi);ink.fill();
+          if(!drop&&j%4===0)ink.fillRect(dx,dy,random()*2,random()*69);
+        }
+        ink.restore();
+      }
+      const stain=own(new T.CanvasTexture(sheet));stain.colorSpace=T.SRGBColorSpace;
+      const film=own(new T.MeshBasicMaterial({map:stain,transparent:true,opacity:.84,depthWrite:false}));
+      mesh(hall,'plane',film,(index%2?-1:1)*.61,.015,.16,3.31,8.76,1).rotation.x=-pi/2;
     }
     for(const s of sides){
       const cable=group(hall,3.12*s,5.04,-2.25);
@@ -127,20 +147,34 @@ House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,ba
     block(0,.05,-5.35,1.5,.06,.36,white);
     const chopper=group(hall,0,2,-6.8);
     const carrier=group(hall,-2.19,0,-3.81);
-    mesh(carrier,'tube',0x952c1f,0,.43,0,.61,.81,.61);
-    for(const s of sides)mesh(carrier,'ball',red,s*.12,.61,.28,.091,.078,.09,true);
+    // The escapees leave the contaminated respirator behind on the roof.
+    mesh(carrier,'rock',0x5a5745,0,.13,0,.436,.266,.375);
+    for(const s of sides)mesh(carrier,'tube',dark,s*.169,.121,.116,.125,.141,.125).rotation.x=pi/2;
+    mesh(carrier,'tube',steel,0,.13,.222,.068,.327,.068).rotation.z=pi/2;
     const cure=[];
     for(let i=0;i<28;i++)cure.push(mesh(hall,'box',0x78ffe2,Math.sin(i*2.1)*3,4,-i%6,.023,.33,.028,true));
     anim.push(t=>{
       carrier.visible=fx.ending===0||fx.ending===1;
-      carrier.position.x=fx.ending===0?-2.15+fx.evacuate*1.25:1.92;
-      carrier.position.y=fx.ending===0?Math.abs(Math.sin(t*6))*.55:Math.sin(t*13)*.046;
+      carrier.position.x=fx.ending===0?-2.15:1.92;
+      carrier.rotation.z=.17;carrier.rotation.y=-.367;
       cure.forEach((m,i)=>{m.visible=fx.ending===2;m.position.y=5-((i*.36+t*4)%5);});
     });
     mesh(chopper,'ball',0x958249,0,0,0,2.26,1.89,3.8);
     mesh(chopper,'ball',0x153c48,0,.15,.51,2.14,1.48,2.94);
     mesh(chopper,'box',0xab873a,0,.22,-2.8,.47,.45,3.81);
     mesh(chopper,'box',red,0,.61,-4.54,.18,1.4,.59);
+    const tailFan=group(chopper,.171,.91,-4.52);
+    for(let i=0;i<3;i++)mesh(tailFan,'box',steel,0,0,0,.046,.109,1.57).rotation.x=i*pi/3;
+    mesh(chopper,'box',dark,0,.343,1.759,.07,1.03,.079).rotation.x=-.417;
+    for(const s of sides){
+      mesh(chopper,'box',steel,s*.79,.12,.951,.083,1.22,.126).rotation.x=-.337;
+      mesh(chopper,'tube',dark,s*.483,.787,-.65,.484,1.95,.484).rotation.x=pi/2;
+      mesh(chopper,'tube',steel,s*.483,.787,-1.63,.408,.128,.408).rotation.x=pi/2;
+      mesh(chopper,'box',dark,s*1.073,.023,-.219,.072,1.21,1.014);
+      mesh(chopper,'box',0x355762,s*1.119,.227,-.219,.066,.578,.882);
+      mesh(chopper,'box',gold,s*1.123,-.285,-.514,.064,.077,.21);
+      mesh(chopper,'ball',white,s*.356,-.36,1.63,.218,.149,.19,true);
+    }
     mesh(chopper,'tube',steel,0,1.09,0,.16,.51,.16);
     for(const s of sides){
       mesh(chopper,'tube',dark,s*.91,-1.27,0,.14,3.62,.14).rotation.x=pi/2;
@@ -150,40 +184,68 @@ House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,ba
     const rotor=group(chopper,0,1.34,0);
     for(let j=0;j<3;j++)mesh(rotor,'box',dark,0,0,0,8.1,.046,.15).rotation.y=j*pi/3;
     anim.push(t=>{
-      sky.material.opacity=.57+.16*Math.sin(t*3);rotor.rotation.y=t*24;
+      sky.material.opacity=.57+.16*Math.sin(t*3);rotor.rotation.y=t*24;tailFan.rotation.x=-t*36;
       chopper.rotation.y=-.83+.09*Math.sin(t);
       chopper.position.y=1.43+.19*Math.sin(t*2)+fx.evacuate*4;
     });
   }
   // Each entrance has a short physical cue. The director drives it with the actor's age.
-  fx.appear=(kind,side)=>{
-    const prop=group(hall,side*3.1,0,-4.91);
-    const bits=[];
+  const stations=new Map();
+  fx.appear=({kind,x,y,z,side})=>{
+    if(['sky','rise','water'].includes(kind))return null;
+    const key=[kind,x,z].join(':');
+    if(stations.has(key))return stations.get(key);
+    const arch=group(hall,x,0,z+.28),bits=[];
+    const metal=(x,y,z,w,h,d,color=steel)=>mesh(arch,'box',color,x,y,z,w,h,d);
     if(kind==='vent'){
-      prop.position.set(side*1.85,4.59,-4.91);
-      mesh(prop,'box',dark,0,.18,0,1.71,.48,1.71);
-      for(let j=-3;j<=3;j++)bits.push(mesh(prop,'box',steel,j*.21,-.11,0,.12,.11,1.57));
+      metal(0,4.91,0,1.62,.42,1.74,dark);
+      for(let i=-3;i<=3;i++)bits.push(metal(i*.213,4.67,0,.139,.085,1.61));
+    }else if(kind==='chain'){
+      metal(0,5,0,2.24,.32,.47);metal(0,4.8,0,.39,.42,.39,gold);
     }else if(kind==='rail'){
-      for(const i of sides)mesh(prop,'box',gold,i*.82,.64,0,.085,1.31,.09);
-      for(const y of [.56,1.23])mesh(prop,'box',gold,0,y,0,1.69,.069,.09);
+      for(const s of sides)metal(s*.872,.54,0,.081,1.09,.078);
+      for(const h of [.49,1.04])metal(0,h,0,1.81,.061,.067,gold);
     }else if(kind==='cover'){
-      mesh(prop,'box',steel,0,1,0,1.43,2,1.18);
-      for(let j=0;j<6;j++)mesh(prop,'box',dark,0,1.74-j*.21,.6,1.28,.087,.08);
-      mesh(prop,'box',gold,0,.31,.61,1.23,.11,.08,true);
-    }else if(kind==='window'||kind==='door'){
-      for(const s of sides)mesh(prop,'box',steel,s*.87,1.29,0,.16,2.58,.21);
-      mesh(prop,'box',steel,0,2.58,0,1.91,.19,.31);
-      for(let j=0;j<8;j++)bits.push(mesh(prop,'box',kind==='window'?0x7fb9cd:j===3?gold:0x853527,0,.16+.31*j,0,1.59,.298,.076));
+      for(const s of sides)metal(s*.863,.721,0,.167,1.46,1.61);
+      metal(0,1.29,0,1.87,.413,1.73,dark);
+      for(let j=0;j<8;j++)mesh(arch,'tube',steel,0,1.53,-.728+j*.204,.189,1.82,.191).rotation.z=pi/2;
+      for(let j=0;j<5;j++)bits.push(metal(0,.116+j*.213,.825,1.64,.19,.049));
+    }else if(kind==='ice'||kind==='tank'){
+      for(const s of sides)metal(s*.753,1.39,0,.161,2.78,1.13,dark);
+      metal(0,2.713,0,1.65,.133,1.2);
+      for(let j=-3;j<=3;j++)bits.push(mesh(arch,kind==='ice'?'rock':'box',kind==='ice'?0x98b7c9:0x739585,
+        j*.198,1.29,.53,kind==='ice'?.57:.196,2.599,.21));
+    }else{
+      for(const s of sides)metal(s*.879,1.35,0,.178,2.71,.356,dark);
+      metal(0,2.689,0,1.94,.191,.36);
+      for(const s of sides){
+        metal(s*.89,1.34,-.63,.181,2.72,1.42,steel);
+        metal(s*.872,.592,.193,.071,.84,.034,gold);
+      }
+      metal(0,2.706,-.623,1.94,.204,1.52,dark);
+      metal(0,2.697,.195,.54,.064,.043,red);
+      if(kind==='window')metal(0,.34,0,1.65,.68,.176);
+      for(let i=0;i<8;i++)bits.push(metal(0,(kind==='window'?.739:.151)+i*(kind==='window'?.239:.318),0,
+        1.597,kind==='window'?.238:.313,.078,kind==='window'?0x6b858e:i===4?gold:0x5a3934));
     }
-    return f=>{
-      if(f>=1){prop.removeFromParent();return;}
-      const v=Math.max(0,(f-.14)/.86);
+    arch.traverse(o=>{if(o.isMesh)fx.barriers.push(o);});
+    const home=bits.map(o=>o.position.clone());
+    let retreat=0;
+    anim.push((t,dt)=>{
+      if(fx.leaving){retreat=Math.min(1,retreat+dt*1.2);arch.position.x=x+side*3.91*retreat;}
+    });
+    let last=0;
+    const open=f=>{
+      last=Math.max(last,f);
+      const v=T.MathUtils.smoothstep(last,.14,.68);
       bits.forEach((bit,i)=>{
+        bit.position.copy(home[i]);
+        if(kind==='cover'||kind==='door'){const top=kind==='cover'?1.05:2.67;bit.position.y+=(top-home[i].y)*v;bit.visible=v<.97;return;}
         bit.rotation.x=v*(2+i);bit.rotation.z=v*(i-3)*.67;
-        bit.position.y=(kind==='vent'?-.11:.16+.31*i)+Math.sin(v*pi)*.28-4.7*v*v;
-        bit.position.z=v*(1.1+i%3);bit.scale.x=(kind==='vent'?.12:1.59)*(1-v);
+        bit.position.y+=Math.sin(v*pi)*.31-4.73*v*v;bit.position.z+=v*(.58+i%3);bit.visible=v<.97;
       });
     };
+    stations.set(key,open);return open;
   };
   return fx;
 };

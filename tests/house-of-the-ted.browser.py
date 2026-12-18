@@ -1,4 +1,5 @@
 """Native Chrome, real Three renderer and real hit detection. No external server required."""
+from base64 import b64decode
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -9,9 +10,20 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = os.getenv("HOUSE_SHOTS")
 
 
+class GameServer(ThreadingHTTPServer):
+    # Allow parallel script and asset requests on the loopback interface.
+    request_queue_size = 64
+
+
 class Files(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def translate_path(self, path):
+        # Same static tree as a project published at /spasswebsite/.
+        return super().translate_path(path.removeprefix('/spasswebsite') if path.startswith('/spasswebsite/') else path)
 
     def copyfile(self, source, outputfile):
         try:
@@ -147,6 +159,497 @@ fresh();
 """
 
 
+def resize_view(page, width, height):
+    # The fixed-step driver suppresses the normal draw callback. Wait for the
+    # actual canvas resize before drawing the first picture at the new size.
+    page.set_viewport_size(dict(width=width, height=height))
+    page.wait_for_function("""()=>document.querySelector('#hud').width===
+      Math.floor(innerWidth*Math.min(devicePixelRatio,1.65))""")
+    page.evaluate('frame(0)')
+
+
+def remaster(page, shot):
+    """Exercise live puppet transforms, contact, vulnerability and attack timelines."""
+    page.evaluate("""()=>{
+      window.one=(id,c=0,n=0,branch=false)=>{
+        g.inspectRoom(c,n,branch);
+        g.queue=[[id]];
+        while(!g.approach)frame(.025,false);
+        return g.actors.find(a=>a.id===id&&a.role==='enemy');
+      };
+      window.authored=id=>{
+        const has=r=>r.wave.split(' ').includes(id);
+        const c=House.chapters.findIndex(ch=>ch.route.flat().some(has));
+        const rooms=House.chapters[c].route,n=rooms.findIndex(r=>[r].flat().some(has));
+        return one(id,c,n,Array.isArray(rooms[n])&&has(rooms[n][1]));
+      };
+      window.atZone=(a,zone)=>{
+        for(const m of a.zones.filter(o=>o.userData.zone===zone)){
+          if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+          const q=m.localToWorld(m.geometry.boundingBox.getCenter(new THREE.Vector3()));
+          const v=world.curve(q.project(world.camera),true),x=.5+.5*v.x,y=.5-.5*v.y;
+          if(x<0||x>1||y<0||y>1)continue;
+          const obj=g.intersect(x,y)?.object.userData;
+          if(obj?.actor===a&&obj.zone===zone)return {x,y};
+        }
+      };
+    }""")
+    stats = page.evaluate("""()=>{
+      const verify=(ok,msg)=>{if(!ok)throw Error(msg)};
+      const routes=House.chapters.flatMap(c=>c.route.flat());
+      const waves=routes.filter(r=>r.wave).flatMap(r=>r.wave.split(' / '));
+      const roster=waves.flatMap(w=>w.split(' ')),humans=new Set(),profiles=new Set(),locations=new Set();
+      let samples=0,contacts=0;
+      for(const r of routes){
+        verify(!locations.has(r.kit),'duplicate location');locations.add(r.kit);
+        for(const id of r.wave.split(/[ /]+/).filter(Boolean)){
+          const e=House.origin(id,r,1,1,false);
+          verify(e.kind&&[e.x,e.y,e.z].every(Number.isFinite),'invalid entry '+r.kit);
+          if(id==='spider')verify(e.kind==='vent'&&e.y>4,r.kit+' ceiling');
+          if(id==='crawl')verify(e.kind==='cover',r.kit+' machine');
+          if(id==='snow')verify(e.kind==='ice',r.kit+' frost');
+          if(id==='hook')verify(e.kind==='chain',r.kit+' suspension');
+        }
+      }
+      const entries=new Set(),animations=new Set(),weak=new Set();
+      for(const s of House.species){
+        const id=s.id,a=authored(id);
+        entries.add(a.entry);profiles.add(JSON.stringify(House.profiles[id]));
+        verify(a.entryLocked&&!aimAt(a),'premature shot '+id);
+        verify(a.zones.some(o=>o.userData.zone===s.weak),'missing target '+id);
+        verify(a.zones.some(o=>o.geometry.attributes.uv&&o.material.map),'no material '+id);
+        if(a.human){
+          humans.add(id);
+          verify(a.legs.length===2&&a.legs.every(l=>l.knee&&l.foot)&&a.arms.every(l=>l.elbow&&l.wrist),id+' skeleton');
+          for(const z of ['head','body','shoulder','leg','arm'])verify(a.zones.some(m=>m.userData.zone===z),id+' '+z);
+        }
+        const motion=new Set();
+        for(let j=0;j<140&&a.age<a.duration&&!a.retreat;j++){
+          frame(.05,false);samples++;animations.add(a.state);motion.add(a.state);
+          verify(a.zones.every(m=>m.matrixWorld.elements.every(Number.isFinite)),'bad rig '+id);
+          if(!a.air&&!a.airborne&&a.age>1.31){
+            const y=cast.floor(a);
+            verify(Math.abs(y-a.root.position.y)<.035,'ground '+id+' '+y);
+            if(id==='bun')verify(Math.abs(a.root.position.y)<1e-6,'hopping');
+            contacts++;
+          }
+          if(j%5===0&&a.age>1.28&&!weak.has(id)&&atZone(a,s.weak))weak.add(id);
+        }
+        verify(motion.has('windup')&&motion.has('attack')&&a.retreat>0,'attack sequence '+id+' '+[...motion]);
+      }
+      const ratio=roster.filter(id=>humans.has(id)).length/roster.length;
+      verify(ratio>=.58&&ratio<=.62,'humanoid ratio '+ratio);
+      verify(profiles.size===26&&locations.size===49&&contacts>500,'coverage');
+      verify(weak.size===26,'not targetable '+House.species.filter(s=>!weak.has(s.id)).map(s=>s.id));
+      return {roster:roster.length,humans:roster.filter(id=>humans.has(id)).length,
+        samples,contacts,targets:weak.size,states:[...animations],entries:[...entries]};
+    }""")
+    print("Rig checks", stats, flush=True)
+    page.evaluate("""()=>{
+      const test=(ok,msg)=>{if(!ok)throw Error(msg)};
+      for(const zone of ['head','shoulder','leg','body']){
+        const a=one('shift');step(2.42,false);
+        const target=atZone(a,zone);test(target,'no shot '+zone);
+        const p=g.players[0];Object.assign(p,target);
+        const before=a.age,pitch=a.head.rotation.x,twist=a.chest.rotation.y;
+        g.fire(p);step(.075,false);
+        test(a.struck===zone&&p.hits===1,'wrong hit '+zone);
+        if(zone==='head'){
+          test(a.dead&&a.state==='collapse'&&a.head.rotation.x<pitch-.2,'head recoil');
+          step(.62,false);test(a.state==='dead'&&Math.abs(cast.floor(a,true))<.025,'death contact');
+          step(.32,false);test(!g.actors.includes(a),'remove fallen actor');
+        }else if(zone==='leg')test(a.state==='stagger'&&a.age===before,'interrupted gait');
+        else if(zone==='body')test(a.body.position.z<-.025,'pushback');
+        else test(Math.abs(a.chest.rotation.y-twist)>.19,'shoulder turn');
+      }
+      const a=one('guard',4);step(2.11,false);
+      const p=g.players[0];p.gun=1;p.ammo=16;g.fire(p);
+      test(p.hands[1]>0&&!p.hands[0],'left pistol');step(.14,false);g.fire(p);
+      test(p.hands.every(h=>h>0),'independent slides');
+      step(.4,false);p.gun=3;g.fire(p);test(p.casings.length===1,'ejection');
+      step(.56,false);test(!p.casings.length,'spent case lifetime');
+      const b=one('shift');step(3.16,false);g.swivel=4;step(1.91,false);
+      test(g.players[0].lives===5&&b.exposure===0,'swivel safety');
+      action('home');
+    }""")
+    for chapter in range(6):
+        page.evaluate("""c=>{fresh();g.inspectRoom(c,5);step(g.rail.duration*.76)}""", chapter)
+        shot(f"boss-{chapter+1}-1")
+        page.evaluate("step(g.rail.duration*.24+.08)")
+        assert page.evaluate("g.mode==='dossier'&&g.boss.intro===0")
+        shot(f"boss-{chapter+1}-2")
+        page.evaluate("""()=>{
+          g.skip();const b=g.boss;
+          for(let i=0;i<230&&b.drawBack<.37;i++)step(.04,false);
+          if(b.drawBack<.37)throw Error('attack cue '+b.id);
+          step(0);
+        }""")
+        shot(f"boss-{chapter+1}-3")
+        page.evaluate("""()=>{
+          const b=g.boss;for(let i=0;i<40&&b.follow<.5;i++)step(.025,false);
+          if(b.follow<.5||!b.sent.size)throw Error('missing release '+b.id);step(0);
+        }""")
+        shot(f"boss-{chapter+1}-4")
+        assert page.evaluate("""()=>{
+          pilot('good',g=>g.mode==='after');step(.44);
+          return g.mode==='after'&&g.defeated.state==='collapse'&&run.phases.size===3;
+        }""")
+        shot(f"boss-{chapter+1}-5")
+        assert page.evaluate("""()=>{
+          const a=g.defeated;
+          return a.beat===2&&a.impactPoint.toArray().every(Number.isFinite)&&
+            world.camera.position.distanceTo(g.deathCam)>.1&&
+            (!['mill','cook','mech','ice'].includes(a.id)||cast.fragments.length>0);
+        }""")
+        page.evaluate("step(.67)")
+        shot(f"arcade-boss-{chapter+1}-impact")
+        page.evaluate("step(.65)")
+        assert page.evaluate("""()=>{
+          const a=g.defeated;
+          if(a.id==='rat'&&a.root.position.y> -2.5)return false;
+          if(['mill','colony'].includes(a.id)&&(Math.abs(a.body.position.y)>.2||
+              Math.abs(cast.floor(a,true)-a.root.position.y)>.025))return false;
+          return a.state==='dead'&&a.zones.every(m=>m.matrixWorld.elements.every(Number.isFinite));
+        }""")
+        shot(f"boss-{chapter+1}-6")
+        assert page.evaluate("""()=>{
+          const a=g.defeated;
+          if(a.beat!==4)return false;
+          if(a.id==='cook')return a.tool.severed;
+          if(a.id==='mill')return a.rotors.filter(r=>r.severed).length===2;
+          if(a.id==='ice')return a.zones.some(m=>m.severed);
+          // The fourth mount is the exposed weak spot, with no plate to eject.
+          if(a.id==='mech')return a.plates.length===4&&a.plates.filter(m=>m.severed).length===3&&
+            a.plates.every(m=>!m.visible);
+          return true;
+        }""")
+        page.evaluate("step(.95)")
+        if chapter < 5:
+            assert page.evaluate("""g.grades.length===1&&g.tallied===1&&
+              g.grades[0].score===g.report().score&&g.grades[0].kills===g.report().kills&&
+              g.grades[0].score===Object.values(g.grades[0].points).reduce((a,b)=>a+b,0)""")
+            shot(f"arcade-tally-{chapter+1}-rolling")
+            if chapter == 1:
+                resize_view(page, 390, 844)
+                page.evaluate("step(1.67)")
+                shot('arcade-mobile-tally')
+                resize_view(page, 1120, 630)
+            else:
+                page.evaluate("step(1.67)")
+            assert page.evaluate("g.tallied===5&&g.grades[0].score===g.report().score")
+            shot(f"arcade-tally-{chapter+1}-final")
+            assert page.evaluate("""()=>{
+              const before=g.report().score;g.skip();step(.1);
+              return g.grades.length===1&&g.report().score===before&&g.mode!=='after';
+            }""")
+        else:
+            assert page.evaluate("g.grades.length===0")
+            shot('arcade-evacuation')
+        page.evaluate("action('home')")
+    print("Six boss introductions, attack cues and collapses passed", flush=True)
+    if not OUT:
+        return
+    # Archive portraits and motion strips come from the same meshes as ray picking.
+    names = page.evaluate("""()=>[...House.species.map(s=>s.id),...House.chapters.map(c=>c.boss.model)]""")
+    for i, name in enumerate(names):
+        jpeg = page.evaluate("""i=>{
+          const b=House.chapters[i-26]?.boss;
+          return photo(b?.model||House.species[i].id,b).toDataURL('image/jpeg',.94).split(',')[1];
+        }""", i)
+        (Path(OUT) / f"model-{i+1:02}-{name}.jpg").write_bytes(b64decode(jpeg))
+    for chapter in range(6):
+        rooms = page.evaluate("""c=>House.chapters[c].route.flatMap((r,n)=>[r].flat().map((v,i)=>[n,!!i,v.kit]))""", chapter)
+        for n, branch, name in rooms:
+            page.evaluate("""([c,n,branch])=>{
+              g.inspectRoom(c,n,branch);step(g.rail.duration+.08,false);
+              if(g.mode==='dossier'){g.skip();step(c===3?3.62:.87);}
+              else step(1.12);
+            }""", [chapter, n, branch])
+            shot(f"room-{chapter+1}-{name}")
+    for name in names[:26]:
+        page.evaluate("""id=>{window.subject=authored(id);g.options.weapon=false;}""", name)
+        for j, fraction in enumerate([.08,.24,.44,.64,.84,.967]):
+            page.evaluate("f=>step(Math.max(0,subject.duration*f-subject.age))", fraction)
+            shot(f"motion-{name}-{j+1}")
+    for zone in ["head", "shoulder", "body", "leg"]:
+        page.evaluate("""zone=>{
+          const a=one('shift');step(2.42);const p=g.players[0];
+          Object.assign(p,atZone(a,zone));g.fire(p);
+        }""", zone)
+        for j, dt in enumerate([.04, .072, .088, .12, .154, .216]):
+            page.evaluate("dt=>step(dt)", dt)
+            shot(f"hit-{zone}-{j+1}")
+    page.evaluate("g.options.weapon=true;one('shift');step(1.76)")
+    for i in range(7):
+        page.evaluate("""i=>{const p=g.players[0];p.gun=i;p.ammo=House.guns[i].cap;p.delay=0;
+          p.x=.51;p.y=.23;g.fire(p);step(.041)}""", i)
+        shot(f"weapon-{i+1}")
+        page.evaluate("step(.14)")
+        shot(f"mechanism-{i+1}")
+    page.evaluate("action('home')")
+
+
+def weapon_checks(page, shot):
+    """Sample the rendered gun joints without changing the simulation's hit ray."""
+    page.evaluate("""()=>{
+      window.gunPose=()=>display.weapons.inspect(0);
+      window.practice=id=>{
+        one('shift');step(1.29,false);
+        const p=g.players[0];
+        Object.assign(p,{gun:id,ammo:House.guns[id].cap,x:.44,y:.4});
+        step(.31);
+      };
+      g.options.weapon=true;practice(0);
+    }""")
+    positions = []
+    for name, x, y in [('left', 194, 284), ('right', 906, 284), ('high', 540, 95), ('low', 540, 469)]:
+        page.mouse.move(x, y)
+        positions.append(page.evaluate("()=>{step(.18);return gunPose()[0]}"))
+        shot("aim-" + name)
+    left, right, high, low = positions
+    for part in ('grip', 'muzzle'):
+        assert right[part]['x'] - left[part]['x'] > .25, positions
+        assert low[part]['y'] - high[part]['y'] > .09, positions
+    assert left['angle'] != right['angle'] and high['angle'] != low['angle']
+
+    # Real pointer events with no frame in between the last move and the trigger.
+    page.evaluate("practice(0)")
+    target = page.evaluate("aimAt(g.actors.find(a=>a.role==='enemy'),'body')")
+    page.mouse.click(round(target['x'] * 1120), round(target['y'] * 630))
+    page.evaluate("step(.026)")
+    anchor = page.evaluate("[display.weapons.tracer(0),g.players[0].shot]")
+    assert page.evaluate("g.players[0].hits===1&&g.players[0].ammo===7")
+    page.mouse.move(973, 173)
+    page.evaluate("step(.035)")
+    assert anchor == page.evaluate("[display.weapons.tracer(0),g.players[0].shot]")
+    assert page.evaluate("g.players[0].x>.86")
+
+    for i in range(7):
+        poses = page.evaluate("""id=>{
+          practice(id);
+          const p=g.players[0],gun=House.guns[id],before=gunPose(),hand=id===1?1:0;
+          g.fire(p);step(.033);
+          const peak=gunPose();
+          step(gun.cycle*.51-.033);
+          const middle=gunPose();
+          step(gun.cycle*.49+.046);
+          const rest=gunPose();
+          g.reload(p);step(gun.load*.315);
+          return {before,peak,middle,rest,load:gunPose(),hand,ammo:p.ammo,remaining:p.load};
+        }""", i)
+        hand = poses['hand']
+        before, peak, mid, rest, load = [poses[k][hand] for k in ('before','peak','middle','rest','load')]
+        assert peak['muzzle']['y'] < before['muzzle']['y'] - .012, (i, poses)
+        assert abs(before['muzzle']['y'] - rest['muzzle']['y']) < .012, (i, poses)
+        assert poses['remaining'] > 0 and load['angle'] != rest['angle']
+        if i in (0, 1, 3):
+            assert peak['slide'] > 1 and rest['slide'] == 0
+            if i == 1:
+                assert len(poses['peak']) == 2 and poses['peak'][0]['slide'] == 0
+                assert poses['load'][0]['mag'] < -10 and poses['load'][1]['mag'] == 0
+            else:
+                assert load['mag'] < -6
+        if i == 2:
+            assert mid['pump'] > 8 and rest['pump'] == 0
+        if i == 4:
+            assert mid['hammer'] != rest['hammer'] and mid['drum'] != rest['drum']
+            assert abs(load['crane']) > 1 and rest['crane'] == 0
+        if i in (5, 6):
+            assert abs(load['rail']) > abs(rest['rail']) + 2 and load['cell'] > rest['cell'] + 10
+            assert peak['coil'] != rest['coil']
+        if i == 6:
+            assert mid['rotor'] != rest['rotor']
+        shot(f'reload-{i+1}')
+        assert page.evaluate("""()=>{
+          const p=g.players[0];step(p.load+.02);
+          return !p.load&&p.ammo===House.guns[p.gun].cap&&world.renderer.autoClear;
+        }""")
+    page.evaluate("""()=>{
+      practice(1);g.join();const [a,b]=g.players;
+      Object.assign(a,{x:.25,y:.34});Object.assign(b,{gun:1,ammo:16,x:.81,y:.6});
+      step(.32);g.fire(a);step(.037);
+    }""")
+    shot('four-pistols')
+    assert page.evaluate("""()=>{
+      const [a,b]=[gunPose(),display.weapons.inspect(1)];
+      return a.length===2&&b.length===2&&a[1].slide>0&&!b.some(h=>h.slide)&&
+        Math.max(...a.map(h=>h.grip.x))<Math.min(...b.map(h=>h.grip.x));
+    }""")
+    assert page.evaluate("""()=>{
+      g.options.weapon=false;frame(0);
+      const off=!gunPose().length&&world.renderer.autoClear;
+      g.options.weapon=true;g.options.calm=true;practice(0);
+      const a=gunPose()[0];g.players[0].x=.81;g.players[0].y=.83;frame(0);
+      const b=gunPose()[0];g.options.calm=false;
+      return off&&b.grip.x>a.grip.x+.12&&b.grip.y>a.grip.y+.06;
+    }""")
+    page.evaluate("action('home')")
+    print('First-person view passed for 7 weapons, both axes, recoil, reload, four pistols and fixed shot origin', flush=True)
+
+
+def arcade_checks(page, shot):
+    """Exercise shots, rewards, the local profile and real decoded announcer cues."""
+    page.click('nav [data-do=arsenal]')
+    assert page.locator('#sample canvas').bounding_box()['height'] > 95
+    assert page.locator('[data-do=equip]').count() == 0
+    shot('arcade-arsenal-locked')
+    page.keyboard.press('Escape')
+    page.evaluate("""()=>{
+      window.single=(count=0,id='shift')=>{
+        g.inspectRoom(0,0);g.queue=[[id]];
+        while(!g.approach)frame(.025,false);
+        step(2.42,false);
+        window.foe=g.actors.find(a=>a.role==='enemy');window.p1=g.players[0];
+        p1.combo=count;Object.assign(p1,aimAt(foe,'head'));frame(0);
+      };
+      single();g.fire(p1);step(.12);
+    }""")
+    assert page.evaluate("""()=>p1.score===490&&p1.headshots===1&&p1.kills===1&&
+      p1.points.combat===110&&p1.points.head===150&&p1.points.kills===230&&
+      g.finish.actor===foe&&!g.slow&&p1.power===1""")
+    shot('arcade-head')
+    assert page.evaluate("""()=>{
+      g.reload(p1);const load=p1.load;step(.08);
+      const t=g.time,left=foe.fall;
+      g.pause(true);step(.5);g.pause(false);
+      return t===g.time&&foe.fall===left&&foe.fallTime-left<.13&&Math.abs(p1.load-load+.08)<.001;
+    }""")
+    page.evaluate("step(1.04)")
+    assert page.evaluate("!g.finish&&!g.actors.includes(foe)&&p1.ammo===g.weapon(p1).cap")
+    assert page.evaluate("""()=>{
+      single();g.queue.push(['shift']);g.fire(p1);if(g.finish)return false;
+      single();foe.hp=200;p1.gun=2;g.fire(p1);
+      return !g.finish&&foe.hp<200&&p1.hits===1&&p1.shots===1&&p1.headshots===1&&
+        p1.combo===1&&p1.points.head===150&&p1.kills===0;
+    }""")
+    page.evaluate("single(9);g.fire(p1);step(.13)")
+    assert page.evaluate("""p1.combo===10&&p1.headTag.bonus===450&&p1.score===1010&&
+      p1.top===10&&p1.bestHere===10&&g.unlocked.id===0&&g.weapon(p1)===House.guns[0]""")
+    shot('arcade-combo')
+    page.evaluate("step(.15);p1.x=p1.y=.02;g.fire(p1);step(.1)")
+    assert page.evaluate("!p1.combo&&p1.broken.count===10&&p1.top===10")
+    shot('arcade-break')
+    page.evaluate("""()=>{
+      single(24);g.join();const p2=g.players[1];
+      foe.hp=100;g.fire(p1);Object.assign(p2,aimAt(foe,'head'));p2.combo=4;g.fire(p2);step(.14);
+    }""")
+    assert page.evaluate("""p1.combo===25&&p1.points.head===750&&g.players[1].combo===5&&
+      g.players[1].points.head===300&&g.report().headshots===2""")
+    shot('arcade-duo')
+    page.evaluate("single();foe.hp=1;Object.assign(p1,aimAt(foe,'body'));g.fire(p1)")
+    for j, dt in enumerate([.055, .105, .109, .161, .183, .17]):
+        page.evaluate("dt=>step(dt)", dt)
+        shot(f'arcade-finish-{j+1}')
+    assert page.evaluate("!p1.headshots&&g.finish.actor===foe&&p1.kills===1")
+    resize_view(page, 390, 844)
+    page.evaluate("single(24);g.fire(p1);step(.13)")
+    shot('arcade-mobile-head')
+    resize_view(page, 1120, 630)
+    # Every regular room including the alternate water level. A scatter shot may
+    # open the cover, but collecting the token must require a second trigger.
+    found = page.evaluate("""()=>{
+      const found=[];
+      for(let c=0;c<6;c++)for(let n=0;n<5;n++){
+        const branches=c===3&&n===1?2:[House.chapters[c].route[n]].flat().length;
+        for(let i=0;i<branches;i++){
+          g.inspectRoom(c,n,!!i);while(!g.approach)frame(.05,false);step(.95,false);
+          const d=g.actors.find(a=>a.breakable),p=g.players[0];p.combo=4;
+          if(!d||!fireAt(d)||p.score!==180||g.actors.includes(d)||!cast.fragments.length)
+            throw Error('cover '+g.room.kit);
+          const token=g.actors.find(a=>a.id==='token');
+          if(d.mark!==!!token||p.combo!==4||p.marks)throw Error('hidden token '+g.room.kit);
+          if(token){
+            step(.34,false);
+            if(!fireAt(token)||g.actors.includes(token)||p.marks!==1||p.points.secrets!==2500||
+                p.score!==2680||p.combo!==4)throw Error('collection '+g.room.kit);
+          }
+          found.push([c,g.room.kit,!!token,g.room.name]);
+        }
+      }
+      return found;
+    }""")
+    assert len({(r[1],r[3]) for r in found}) == 43 and len({r[1] for r in found}) == 42, found
+    assert [r[0] for r in found if r[2]] == [0,0,1,1,2,3,4,5,5]
+    page.evaluate("""()=>{
+      g.inspectRoom(0,2);while(!g.approach)frame(.05,false);step(.95);
+      window.cover=g.actors.find(a=>a.breakable);window.p1=g.players[0];
+      p1.gun=2;Object.assign(p1,aimAt(cover));step(.16);
+    }""")
+    shot('arcade-cover')
+    page.evaluate("g.fire(p1);step(.28)")
+    assert page.evaluate("p1.marks===0&&p1.score===180&&g.actors.some(a=>a.id==='token')")
+    shot('arcade-token')
+    assert page.evaluate("()=>{step(.52);fireAt(g.actors.find(a=>a.id==='token'));step(.17);return p1.score===2680}")
+    shot('arcade-bonus')
+    page.evaluate("action('home')")
+    page.click('nav [data-do=arsenal]')
+    for i in range(7):
+        page.click(f'[data-do=mod{i}]')
+        page.click('[data-do=equip]')
+        assert page.locator('#sample canvas').bounding_box()['width'] > 220
+        shot(f'arcade-variant-{i+1}')
+    resize_view(page, 390, 844)
+    page.click('[data-do=mod0]')
+    shot('arcade-mobile-arsenal')
+    resize_view(page, 1120, 630)
+    page.reload()
+    page.evaluate(HARNESS)
+    assert page.evaluate("""()=>{
+      g.start(0,true);g.skip();g.skip();step(3.62);
+      if(g.players.some(p=>p.ammo!==10)||!fireAt(g.actors.find(a=>a.id==='crate')))return false;
+      const p=g.players[0];return p.gun===1&&p.ammo===12&&g.weapon(p)===House.mods[1];
+    }""")
+    for i in range(7):
+        assert page.evaluate("""i=>{
+          g.inspectRoom(0,0);step(3.19,false);
+          const p=g.players[0],mod=House.mods[i];Object.assign(p,{gun:i,ammo:mod.cap,x:.43,y:.32});
+          step(.29);const hands=display.weapons.inspect(0);
+          if(!hands.length||hands.some(h=>!h.variant||h.id!==i)||g.weapon(p)!==mod)return false;
+          g.fire(p);if(p.ammo!==mod.cap-1||p.delay!==mod.rate)return false;
+          g.reload(p);if(p.load!==mod.load)return false;
+          step(mod.load+.1,false);return p.ammo===mod.cap&&!p.load;
+        }""", i), i
+    page.evaluate("action('home')")
+    page.click('nav [data-do=arsenal]')
+    page.click('[data-do=mod0]')
+    page.click('[data-do=equip]')
+    page.reload()
+    page.evaluate(HARNESS)
+    assert page.evaluate("()=>{g.start();return !g.equipped(0)&&g.equipped(1)&&g.players[0].ammo===8}")
+    page.evaluate("action('home')")
+    page.evaluate("""()=>{
+      window.announcementsPlayed=0;window.decoded=[];
+      const decode=AudioContext.prototype.decodeAudioData,play=AudioBufferSourceNode.prototype.start;
+      AudioContext.prototype.decodeAudioData=function(...args){
+        const promise=decode.apply(this,args);
+        promise.then(data=>decoded.push(data));return promise;
+      };
+      AudioBufferSourceNode.prototype.start=function(...args){
+        if(decoded.includes(this.buffer)&&Math.abs(this.playbackRate.value-.93)<.0001)announcementsPlayed++;
+        return play.apply(this,args);
+      };
+      audio.unlock();
+    }""")
+    page.wait_for_function("decoded.length>=11")
+    assert page.evaluate("""async ()=>{
+      const clips=Object.values(House.announcer),ctx=new AudioContext();
+      for(const clip of clips){
+        const b=await ctx.decodeAudioData(Uint8Array.from(atob(clip),ch=>ch.charCodeAt(0)).buffer);
+        if(b.duration<.2||b.duration>3.5||!b.getChannelData(0).some(v=>Math.abs(v)>.08))return false;
+      }
+      await ctx.close();return clips.length===11;
+    }""")
+    page.evaluate("audio.call('head');audio.tick(.01,0)")
+    assert page.evaluate("announcementsPlayed===1")
+    page.click('nav [data-do=options]')
+    page.uncheck('[data-key=announcer]')
+    page.evaluate("audio.call('ten',2);audio.tick(.01,0)")
+    assert page.evaluate("announcementsPlayed===1&&g.options.voice&&g.options.sound")
+    page.reload()
+    assert page.evaluate("!cabinet.g.options.announcer&&cabinet.g.options.voice")
+    print('Headshots, combos, finisher, 43 breakables, 9 token sites, 7 variants and 11 local calls passed', flush=True)
+
+
 def run(browser, base):
     errors = []
 
@@ -155,10 +658,13 @@ def run(browser, base):
                                 is_mobile=mobile, has_touch=mobile)
         page.set_default_timeout(15000)
         page.on('pageerror', lambda exc: errors.append(str(exc)))
+        page.on('requestfailed', lambda req: errors.append(f'{req.url} {req.failure}')
+                if req.resource_type == 'script' else None)
         page.on('console', lambda msg: errors.append(msg.text[:400]) if msg.type == 'error' else None)
         if freeze:
             page.add_init_script(INIT)
         page.goto(((ROOT / "house-of-the-ted/index.html").as_uri() if local else base + 'house-of-the-ted/') + '?test')
+        assert not errors, errors
         page.wait_for_function("!!window.cabinet||!document.getElementById('overlay').hidden", polling=100, timeout=30000)
         assert page.evaluate('!!window.cabinet'), (page.inner_text('#sheet'), errors)
         page.evaluate('document.fonts.ready')
@@ -173,6 +679,45 @@ def run(browser, base):
     page = open_page()
     assert 'SCHIESSEN' in page.inner_text('#prompt').upper()
     shot('menu')
+    remaster(page, shot)
+    weapon_checks(page, shot)
+    page.close()
+    page = open_page()
+    arcade_checks(page, shot)
+    page.close()
+
+    # Save data written by earlier versions still addresses the same IDs.
+    page = browser.new_page(viewport=dict(width=1120, height=630))
+    requests = []
+    page.on("request", lambda req: requests.append(req.url))
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.add_init_script(INIT)
+    page.add_init_script("""localStorage.setItem('house.ted.options',JSON.stringify({weapon:false,level:1}));
+      localStorage.setItem('house.ted.archive',JSON.stringify(['bun','Ω–00']));
+      localStorage.setItem('house.ted.scores',JSON.stringify([{mode:0,name:'ALT',score:45678,grade:'A'}]));""")
+    page.goto(base+'spasswebsite/house-of-the-ted/?test')
+    page.evaluate("document.fonts.ready")
+    assert page.evaluate("cabinet.g.options.weapon===false&&House.surfaces.length===20")
+    assert '0045678' in page.inner_text('#high')
+    for panel in ['select', 'rush', 'options', 'scores', 'archive']:
+        page.click(f'nav [data-do={panel}]')
+        if panel == 'scores':
+            assert 'ALT' in page.inner_text('#sheet')
+        shot('menu-'+panel)
+        if panel == 'archive':
+            assert page.locator('.specimens button:enabled').count()==2
+            for index, name in [(10, 'Brutkriecher'), (31, 'Die Mutterkultur')]:
+                page.click(f'[data-do=entry{index}]')
+                assert page.inner_text('#sheet h2').lower() == name.lower()
+                page.click('#sheet [data-do=archive]')
+        page.click('#sheet [data-do=back]')
+    page.evaluate("""()=>{const {g,frame}=cabinet;g.inspectRoom(4,2,true);
+        for(let i=0;i<120;i++)frame(.05,false);frame(0);}""")
+    assert page.evaluate("!!cabinet.world.renderer.shadowMap.enabled&&cabinet.g.mode==='live'")
+    assert all(url.startswith((base+'spasswebsite/', 'data:', 'blob:')) for url in requests), requests[:35]
+    page.close()
+    print('Project subpath, local requests, settings, old scores and archive IDs passed', flush=True)
+    page = open_page()
     page.evaluate('step(30)')
     assert page.evaluate("g.mode==='attract'")
     page.evaluate('step(32)')
@@ -195,6 +740,7 @@ def run(browser, base):
     assert page.evaluate('g.slow>0')
     page.keyboard.press("Escape")
     assert page.evaluate('g.paused')
+    shot('pause')
     page.click('[data-do=resume]')
     page.evaluate('pads=[pad()];pads[0].buttons[9].pressed=true;step(.06)')
     assert page.evaluate('g.players.length===2'), page.evaluate('[g.mode,g.paused,g.players.length,navigator.getGamepads(),document.querySelector("#overlay").hidden]')
@@ -233,7 +779,13 @@ def run(browser, base):
     }""")
     rooms = set()
     for variant, end in [('good', 2), ('middle', 1), ('bad', 0)]:
-        result = page.evaluate("""route=>{action('home');fresh();g.start(0);return pilot(route);}""", variant)
+        page.evaluate("""route=>{action('home');fresh();g.start(0);pilot(route,s=>s.mode==='tally');step(.7)}""", variant)
+        assert page.evaluate("g.mode==='tally'&&g.grades.length===6&&g.grades[5].chapter===5")
+        if variant == 'bad':
+            shot('arcade-tally-6-rolling')
+            page.evaluate("step(1.5)")
+            shot('arcade-tally-6-final')
+        result = page.evaluate("route=>pilot(route)", variant)
         print(variant, result, flush=True)
         assert result['mode'] == 'ending'
         assert result['ending'] == end
@@ -249,8 +801,32 @@ def run(browser, base):
             assert page.evaluate("g.actors.filter(a=>a.role==='civil').length===6")
         assert len(result['grades']) == 6 and all(g['hits'] > 0 for g in result['grades'])
         rooms.update(result['route'])
+        grades, report = result['grades'], result['report']
+        assert all(sum(ch['points'].values()) == ch['score'] for ch in grades)
+        for key in ('headshots','marks','kills','score'):
+            assert sum(ch[key] for ch in grades) == report[key], (variant, key)
+        if variant == 'good':
+            assert report['marks'] == 6 and all(ch['marks'] == 1 for ch in grades)
+        if variant == 'bad':
+            assert grades[-1]['grade'] == 'A' and report['grade'] == 'S'
+        drawn = page.evaluate("""()=>{
+          const ctx=document.querySelector('#hud').getContext('2d'),old=ctx.fillText,labels=[];
+          ctx.fillText=function(text,...rest){labels.push(String(text));return old.call(this,text,...rest)};
+          try{frame(0);}finally{ctx.fillText=old;}
+          return labels.filter(text=>text.includes('GESAMTRANG'));
+        }""")
+        assert len(drawn) == 1 and drawn[0].endswith('GESAMTRANG '+report['grade']), drawn
+        if variant == 'bad':
+            shot('arcade-ending-rank')
         page.evaluate('step(22)')
         assert page.evaluate("g.mode==='report'&&g.ended")
+        assert page.inner_text('#sheet small').upper().endswith('GESAMTRANG '+report['grade'])
+        if variant == 'bad':
+            shot('arcade-report-rank')
+            page.fill('#initials', 'RANK')
+            page.click('[data-do=save]')
+            saved = page.evaluate("JSON.parse(localStorage.getItem('house.ted.scores')).find(s=>s.name==='RANK')")
+            assert (saved['grade'],saved['score']) == (report['grade'],report['score'])
     assert len(rooms) == 49, rooms
     print('49 sets, 18 phases, 3 endings and 116 local voice clips passed')
     for level, worker in [('high','security'), ('low','repair')]:
@@ -276,7 +852,7 @@ def run(browser, base):
     assert page.locator('.specimens button:enabled').count() == 32
     page.click('[data-do=entry31]')
     assert page.locator('#photo canvas').count() == 1
-    shot('archive-burger')
+    shot('archive-colony')
     page.reload()
     page.click('nav [data-do=archive]')
     assert page.locator('.specimens button:enabled').count() == 32
@@ -382,6 +958,7 @@ def run(browser, base):
     # Touch and rotation on the actual offline entry point, unlimited campaign and CRT toggle.
     page = open_page(mobile=True, local=True)
     assert "TIPPEN" in page.inner_text("#prompt").upper()
+    shot('touch-menu')
     page.tap('[data-do=options]')
     page.check('[data-key=retro]')
     page.check('[data-key=campaign]')
@@ -398,6 +975,7 @@ def run(browser, base):
     assert page.evaluate("g.players[0].load>0")
     page.evaluate("step(1.1)")
     assert page.evaluate("g.players[0].ammo===8")
+    assert page.evaluate("display.weapons.inspect(0).length===1&&world.renderer.getRenderTarget()===null")
     shot("touch")
     page.set_viewport_size(dict(width=844, height=390))
     page.wait_for_function("Math.abs(world.camera.aspect-844/390)<.01", polling=50)
@@ -431,6 +1009,7 @@ def run(browser, base):
         pads[0].buttons[7].pressed=true;pads[1].buttons[7].pressed=true;step(.1);
         pads[0].buttons[2].pressed=true;step(.1)}""")
     assert page.evaluate("g.players[0].load>0&&!g.players[1].load&&g.players[1].ammo===7&&g.players[0].x<.5&&g.players[1].x>.62")
+    assert page.evaluate("display.weapons.inspect(0)[0].grip.x<display.weapons.inspect(1)[0].grip.x")
     shot("pads")
     page.close()
 
@@ -441,11 +1020,11 @@ def run(browser, base):
     page.tap('#skip')
     page.wait_for_function("g.mode==='live'")
     stats = page.evaluate("""async () => {
-      const now=performance.now(),first=world.renderer.info.render.frame;
+      const now=performance.now(),first=cabinet.rendered;
       await new Promise(resolve=>setTimeout(resolve,2500));
-      const elapsed=performance.now()-now,frames=world.renderer.info.render.frame-first;
+      const elapsed=performance.now()-now,frames=cabinet.rendered-first;
       return {frames,elapsed,fps:Math.round(frames*10000/elapsed)/10,
-        size:[world.renderer.domElement.width,world.renderer.domElement.height],calls:world.renderer.info.render.calls};
+        size:[world.renderer.domElement.width,world.renderer.domElement.height],calls:world.calls};
     }""")
     print('Mobile emulation', stats, flush=True)
     assert stats['frames']>0
@@ -454,7 +1033,7 @@ def run(browser, base):
 
 
 if __name__ == '__main__':
-    with ThreadingHTTPServer(('127.0.0.1', 0), Files) as server, sync_playwright() as api:
+    with GameServer(('127.0.0.1', 0), Files) as server, sync_playwright() as api:
         Thread(target=server.serve_forever, daemon=True).start()
         browser = api.chromium.launch(channel='chrome', args=['--enable-unsafe-swiftshader'])
         try:
