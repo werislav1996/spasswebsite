@@ -14,160 +14,159 @@ for (const anchor of ['matter-js 0.20.0 by', 'ANGRY_TED_PHYSICS']) {
   new Function('window', 'module', 'exports', js).call(browser, browser);
 }
 const model = browser.AngryTedModel;
+const routes = require('./angry-ted.routes.json');
+const populations = [2,2,3,3, 3,3,4,4, 4,4,4,5, 5,5,5,6, 6,6,6,7, 7,7,8,9];
+const choice = [8,15,19,20,21,22,23,24];
+const miss = [75,20,0];
+const meta = body => body.plugin.game;
 
-// [angle in degrees, power in %, first x at which to activate]. Each row is
-// one room. Shots use the public inputs, never direct changes to the bodies.
-const normal = [
-  [[35,85,620]], [[35,85,600]], [[35,85,630]], [[35,85,500]],
-  [[30,85,740]], [[40,85,800]], [[30,75,500]], [[60,70,680]],
-  [[35,85,480]], [[35,95,840]], [[30,85,560]], [[35,85,485],[35,85,866]],
-  [[45,85,862]], [[35,85,731]], [[10,85,530]], [[35,85,470],[50,100,884]],
-  [[25,85,585]], [[45,85,650]], [[35,85,740]], [[55,95,900]],
-  [[20,85,580]], [[40,90,750]], [[20,90,460]], [[35,85,455],[40,95,884]]
-];
-const alternate = {
-  8:[[30,85,745]], 15:[[50,95,875]], 19:[[35,85,540]], 20:[[35,85,495]],
-  21:[[40,85,580]], 22:[[50,95,860]], 23:[[15,80,530]], 24:[[35,85,510],[35,85,838]]
-};
-const miss = [10,20,0];
+function make(id) {
+  const match = model.create(parseInt(id, 10) - 1);
+  if (String(id).endsWith('b')) assert.ok(match.setRoute(1));
+  return match;
+}
 
-function fire(match, angle, power, trigger) {
+// Recorded inputs are [angle in degrees, power in %, first x for tapping].
+// A zero in the third field leaves Ted alone, including Boom's automatic fuse.
+function fire(match, [angle, power, trigger]) {
   const s = match.s;
   assert.ok(match.launch(angle * Math.PI / 180, power / 100));
   assert.equal(match.setRoute(1 - s.route), false);
-  for (let i = 0; i < 1000 && ['flying', 'settling'].includes(s.phase); i++) {
+  const start = s.time;
+  let lastFall = 0;
+  for (let i = 0; i < 1200 && ['flying', 'settling'].includes(s.phase); i++) {
     if (trigger && s.abilityAvailable && s.projectile?.position.x >= trigger) {
       assert.ok(match.activateAbility());
       assert.equal(match.activateAbility(), false);
     }
+    const before = s.targetsDown;
     match.step(1 / 60);
+    if (s.targetsDown > before) lastFall = s.time - start;
+    assert.equal(s.open, s.level === 23 && s.targetsDown === s.targetsTotal);
   }
   assert.ok(s.bodies.every(b => Number.isFinite(b.position.x + b.position.y + b.angle)));
   assert.ok(['ready', 'won', 'lost'].includes(s.phase));
+  return lastFall;
 }
 
-function play(number, route, shots, stars, verify) {
-  const match = model.create(number - 1);
-  const s = match.s;
+function play(id, shots, stars, verify) {
+  const match = make(id);
+  const { s, events } = match;
+  const queue = [...s.shotTypes];
+  const lastFalls = [];
   try {
-    if (route) assert.ok(match.setRoute(route));
-    for (const [angle, power, trigger] of shots) {
-      fire(match, angle, power, trigger);
+    for (const shot of shots) {
+      assert.equal(s.currentTedType, queue[s.shotsUsed]);
+      lastFalls.push(fire(match, shot));
+      assert.deepEqual(s.shotTypes, queue);
+      assert.equal(s.shotsLeft, 3 - s.shotsUsed);
+      if (shot === miss) assert.equal(s.targetsDown, 0);
+      if (s.phase === 'ready') assert.equal(match.setRoute(1 - s.route), false);
     }
-    assert.equal(s.phase, stars >= 3 ? 'won' : 'lost');
-    assert.equal(s.stars, stars);
-    if (verify) verify(s, match.events);
-    if (stars >= 3) {
-      assert.equal(s.targetsDown, s.targetsTotal);
-      if (s.requiresRelease) assert.ok(s.released);
-      if (number === 24) assert.ok(s.open && (route ? s.sideOpen : s.topOpen));
-    }
+    assert.equal(s.phase, stars >= 3 ? 'won' : 'lost', String(id));
+    assert.equal(s.stars, stars, String(id));
+    const down = events.filter(e => e.type === 'laraDown');
+    assert.equal(new Set(down.map(e => e.targetId)).size, s.targetsDown);
+    assert.deepEqual(down.map(e => e.remaining), Array.from({length:s.targetsDown}, (_,i) => s.targetsTotal-i-1));
+    assert.equal(events.filter(e => e.type === 'feed').length, s.open ? 1 : 0);
+    if (s.open) assert.ok(events.findIndex(e => e.type === 'feed') > events.lastIndexOf(down.at(-1)));
+    if (stars >= 3) assert.equal(s.targetsDown, s.targetsTotal);
+    assert.equal(events.filter(e => e.type === 'win' || e.type === 'lose').length, 1);
+    verify?.(s, events, lastFalls);
   } finally {
     match.dispose();
   }
 }
 
-test('six rooms of four levels, each stable before the first shot', () => {
+test('six rooms, 118 Laras on real supports, stable starts and all 32 loadouts covered', () => {
   assert.equal(model.ROOMS.length, 6);
-  assert.equal(model.LEVELS.length, 24);
-  model.LEVELS.forEach((stage, i) => {
-    const match = model.create(i);
-    assert.equal(!!stage.alternative, !!alternate[i + 1]);
-    assert.equal(match.s.room, model.ROOMS[Math.floor(i / 4)]);
-    const initial = match.s.bodies.map(b => ({ ...b.position }));
-    for (let k = 0; k < 120; k++) match.step(.1);
-    match.s.bodies.forEach(({ position: p }, j) => {
-      assert.ok(Math.hypot(initial[j].x - p.x, initial[j].y - p.y) < 3, stage.name);
+  assert.equal(model.LEVELS.length, populations.length);
+  assert.equal(Object.keys(routes).length, 32);
+  assert.equal(populations.reduce((a,b) => a+b), 118);
+  for (const [i, stage] of model.LEVELS.entries()) {
+    const n = i+1, match = make(n), s = match.s;
+    assert.ok(routes[n]);
+    assert.equal(!!stage.alternative, choice.includes(n));
+    assert.equal(!!routes[n+'b'], !!stage.alternative);
+    assert.equal(s.par, n <= 6 || n === 9 ? 1 : 2);
+    assert.equal(s.room, model.ROOMS[Math.floor(i/4)]);
+    assert.equal(s.targetsTotal, populations[i]);
+    assert.ok(s.bodies.every(b => !meta(b).hanging));
+    const parts = s.bodies.filter(b => !b.isStatic && ['wood','box','glass'].includes(meta(b).kind));
+    assert.ok(parts.length >= (n === 24 ? 21 : n >= 15 ? 12 : 6), stage.name);
+    const initial = s.bodies.map(b => ({ ...b.position }));
+    for (let k=0; k<120; k++) match.step(.1);
+    s.bodies.forEach(({position:p}, j) => {
+      assert.ok(Math.hypot(initial[j].x-p.x, initial[j].y-p.y) < 3, stage.name);
     });
-    assert.equal(match.s.score, 0);
-    assert.equal(match.s.phase, 'ready');
+    assert.equal(s.phase,'ready');
+    assert.equal(s.score,0);
+    assert.equal(match.events.length,0);
     match.dispose();
-  });
+  }
 });
-for (const [i, shots] of normal.entries()) {
-  const n = i + 1;
-  test('five stars in level ' + n, () => play(n, 0, shots, 5));
-  if (alternate[n]) test('second route in level ' + n, () => play(n, 1, alternate[n], 5));
+
+for (const [id, route] of Object.entries(routes)) {
+  test('castle ' + id + ' clears at par, recovers a miss and loses after three misses', () => {
+    play(id, route.win, 5);
+    play(id, [miss, ...route.recover], 4);
+    play(id, [miss, miss, miss], 1);
+    if (route.other) play(id, route.other, 5);
+  });
 }
-test('first missed shot is recoverable in the combination levels', () => {
-  for (const n of [12, 16, 24]) play(n, 0, [miss, ...normal[n - 1]], 4);
-  play(24, 1, [miss, ...alternate[24]], 4);
-});
-test('automatic opening of the first tin, and loss after three misses', () => {
-  play(5, 0, [[35,78,0]], 5);
-  play(24, 0, [miss, miss, miss], 1);
-});
 
-test('drawer: ordinary hits around the default aim drop the shelf, even without a boost', () => {
-  for (const angle of [32,35,38]) for (const power of [75,78,81]) {
-    play(7, 0, [[angle,power,0]], 5, (s, events) => {
-      assert.ok(events.some(e => e.type === 'latch' && e.kind === 'handle'));
-      assert.ok(s.released);
-      assert.ok(s.bodies.find(b => b.plugin.game.kind === 'tray').position.y > 520);
+test('optional shortcuts, on-contact fuse, direct hits, and the last reserve', () => {
+  play(5, routes[5].win, 5, (_, events) => assert.equal(events.filter(e => e.type==='explosion').length,1));
+  for (const key of ['win','other']) {
+    play(7, routes[7][key], 5, (_, events) => {
+      assert.equal(events.some(e => e.type==='latch' && e.kind==='handle'), key==='win');
     });
   }
-  play(7, 0, [[35,100,705]], 5, (s, events) => {
-    assert.ok(events.some(e => e.type === 'latch' && e.kind === 'bell'));
-    assert.ok(s.bodies.some(b => b.plugin.game.kind === 'handle'));
+  play(14, routes[14].other, 5, (_, events) => {
+    assert.equal(events.filter(e => e.type==='land').length,1);
+    assert.equal(events.filter(e => e.type==='slam').length,1);
   });
+  play(18, routes[18].win, 5, s => {
+    assert.ok(s.links.every(pin => s.bodies.includes(pin.bodyA) && s.bodies.includes(pin.bodyB)));
+  });
+  play(1, [miss, miss, ...routes[1].win], 3);
+  play(20, routes[20].win, 5, (_, __, delays) => assert.ok(delays[1] > 5));
 });
 
-test('a direct clear counts even with intact supports outside the feeder', () => {
-  for (const [level, shot] of [[6,[35,95,0]], [12,[35,100,810]], [16,[25,95,470]]]) {
-    play(level, 0, [shot], 5, s => assert.ok(!s.released));
+test('pilot openings tolerate small errors in angle and strength', () => {
+  for (const id of ['8','8b','16','24','24b']) {
+    const [a,p,x] = routes[id].win[0];
+    let openings = 0;
+    for (const da of [-2,0,2]) for (const dp of [-3,0,3]) {
+      const match = make(id);
+      fire(match,[a+da,p+dp,x]);
+      if (match.s.targetsDown || match.events.some(e => e.type==='break')) openings++;
+      match.dispose();
+    }
+    assert.ok(openings >= 6, id + ' had only ' + openings + ' effective openings');
   }
 });
 
-test('the final attempt is still playable after two misses', () => {
-  for (const [level, shot] of [[6,[40,85,836]], [7,[35,78,0]], [9,[35,85,480]], [10,[35,95,791]]]) {
-    play(level, 0, [miss, miss, shot], 3);
-  }
-  play(24, 0, [miss, miss, normal[23][1]], 4, s => assert.ok(s.lastChance));
-  play(24, 1, [miss, miss, alternate[24][1]], 4, s => assert.ok(s.lastChance));
-});
-
-test('mastery follows real latch sequences, including all alternate loadouts', () => {
-  for (const [n, route, sequence] of [
-    [15,0,['key']], [15,1,['lid']], [18,0,['clip','clip']],
-    [22,0,['flap','bell']], [22,1,['lid','bell']],
-    [23,0,['clip','clip','handle']], [23,1,['clip','key','handle']]
-  ]) {
-    play(n, route, route ? alternate[n] : normal[n - 1], 5, (s, events) => {
-      assert.equal(s.released, true);
-      assert.deepEqual(events.filter(e => e.type === 'latch').map(e => e.kind), sequence);
-      assert.equal(events.find(e => e.type === 'launch').y, s.sling.y);
-    });
-  }
-});
-
-test('a creative direct win still clears a mastery stage, without the fifth star', () => {
-  for (const [n, shot] of [[18,[15,100,650]], [23,[55,90,600]]]) {
-    play(n, 0, [shot], 4, s => assert.ok(!s.released));
-  }
-  play(18, 0, [[35,85,650]], 4, s => assert.equal(s.links.length, 1));
-});
-
-test('432 first shots, including the former twelve-stage shortcut', () => {
-  // Only 35° / 85% / x >= 650 is specified in the audit summary.
-  // This reproducible 6 × 3 grid gave 113 perfect shots on the local baseline.
-  const shortcut = [];
-  let perfect = 0;
-  for (let n = 1; n <= 24; n++) {
+test('432 first shots measure difficulty across rooms and check the former shortcut', t => {
+  const shortcut = [], perfect = Array(6).fill(0);
+  for (let n=1; n<=24; n++) {
     for (const angle of [15,25,35,45,55,65]) for (const power of [70,85,100]) {
-      const match = model.create(n - 1);
+      const match = make(n);
       try {
-        const points = match.trajectory(angle * Math.PI / 180, power / 100);
-        assert.deepEqual(points[0], match.s.sling);
-        fire(match, angle, power, 650);
-        if (match.s.stars === 5) {
-          perfect++;
-          if (angle === 35 && power === 85) shortcut.push(n);
+        const points = match.trajectory(angle * Math.PI / 180, power/100);
+        assert.deepEqual(points[0],match.s.sling);
+        fire(match,[angle,power,650]);
+        if (match.s.stars===5) {
+          perfect[Math.floor((n-1)/4)]++;
+          if (angle===35 && power===85) shortcut.push(n);
         }
       } finally {
         match.dispose();
       }
     }
   }
-  assert.deepEqual(shortcut, [1,2,3,4,7,10,14,17]);
-  assert.equal(perfect, 88);
+  t.diagnostic('Perfect openings by room: ' + perfect + '. Standard shot: ' + shortcut);
+  assert.ok(perfect[5] < perfect[0]);
+  assert.ok(!shortcut.includes(24));
+  assert.ok(shortcut.length < 12);
 });

@@ -633,12 +633,12 @@ Fallblockrätsel · Canvas 2D · Speicheranker `tedris.`
 
 `angry-ted` · [angry-ted.html](angry-ted.html) · [Cover](assets/thumbnails/angry-ted.webp)
 
-Schleuder-Physikrätsel · Canvas 2D · Speicheranker `angryTed.`
+Schleuderspiel · Canvas 2D mit eingebettetem Matter.js · Speicheranker `angryTed.progress.v4` und `angryTed.muted`
 
-- **Referenz** · Angry Birds · Mobilspiele ab 2009, ergänzend Kettenreaktionsrätsel.
-- **Bestand** · Ted will Zmorge und fliegt gegen Laras Festungen. Drei Schüsse je Versuch, 24 Level und Fähigkeiten wie Schub, Trio und Stampf machen Zeitpunkt und Winkel entscheidend.
-- **Gestaltungsziel** · Gezeichnete Seitenansicht, Porträtstreit vor der Levelwahl, Flugbahn und verbleibende Schüsse sichtbar. Spannen, Krach und Laras Reaktion in spielerische Musikpausen setzen.
-- **Erhalten und prüfen** · Zugrichtung, Freigabe und Aktivierung im Flug trennen. Nach dem letzten Schuss die Kettenreaktion auslaufen lassen, bevor Sieg oder Scheitern feststeht.
+- **Referenz** · Angry Birds · Klassische Schleuderspiele ab 2009.
+- **Bestand** · Drei Schüsse pro Burg. In sechs Zimmern schützen zwei bis neun Laras Teds Zmorge. Karton, Holz und Glas tragen 24 Festungen mit insgesamt 118 Laras. Pfoten-Ted gibt Schub, Boom-Ted sprengt Stützen, Dreifach-Ted teilt sich und Stampf-Ted stürzt aufs Dach. Acht Level erlauben einen Wechsel der Startfolge.
+- **Wertung** · Alle Laras umwerfen gewinnt. Das Schussziel für fünf Sterne liegt bei einem oder zwei Schüssen. Griff und Wippe sind freiwillig. Nach der letzten Lara im Finale öffnet sich der Futterautomat. Futterbeutel geben Zusatzpunkte.
+- **Erhalten und prüfen** · Schleuderzug, Freigabe und Einsatz im Flug trennen. Der zweite Schuss richtet sich nach den verbliebenen Zielen. Späte Einstürze, V3-Archiv, bisherige Bestwerte und die feste Übersicht im Hochformat sind in den [Modelltests](tests/angry-ted.test.cjs) und im [Chrome-Test](tests/angry-ted.browser.py) abgedeckt. Die [Offline-Fassung](angry-ted.zip) enthält den Ton direkt in der HTML-Datei.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
 

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#255e61">
-  <meta name="description" content="Angry Ted. Lara hat das Futter! 24 Level in sechs Zimmern und vier Teds mit eigenen Fähigkeiten. Alle Laras umwerfen, Nassfutterbeutel zurückholen und bis zu fünf Sterne pro Level holen.">
-  <meta name="angry-ted-version" content="4.0">
+  <meta name="description" content="Angry Ted. Lara hat das Futter! 24 Burgen mit bis zu neun Laras, sechs Zimmer und vier Teds mit eigenen Fähigkeiten. Alle Laras umwerfen, Nassfutterbeutel zurückholen und bis zu fünf Sterne pro Level holen.">
+  <meta name="angry-ted-version" content="5.0">
   <title>Angry Ted · Nassfutter Studios</title>
   <style>/* SEARCH ANCHOR: ANGRY_TED_ARCADE_THEME */
 :root {
@@ -162,7 +162,6 @@ kbd {display:inline-flex;align-items:center;justify-content:center;min-width:29p
 .shot-token[data-type] {border-color:var(--ted-color,var(--gold));box-shadow:0 0 0 1px var(--border),0 3px 0 #173c44a6}
 .shot-token.current[data-type] {background:var(--ted-color,var(--gold));box-shadow:0 0 0 2px var(--border),0 4px 0 #153d46}
 .shot-token.used[data-type] {box-shadow:none}
-.shot-type-badge {position:absolute;right:-3px;bottom:-3px;z-index:2;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--border);border-radius:50%;background:var(--ted-color,var(--gold));color:var(--ink);font:900 .875rem/1 var(--font);text-shadow:none;letter-spacing:0;pointer-events:none}
 .shot-hint {position:absolute;left:50%;bottom:29px;transform:translateX(-50%);width:max-content;max-width:min(550px,calc(100% - 420px));padding:6px 13px;border-radius:18px;background:#163c47ad;color:var(--cream);font-size:.875rem;line-height:1.3;font-weight:800;text-align:center;text-shadow:0 1px #14353e}
 .ted-ability-info {position:absolute;left:50%;bottom:max(25px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 8px;width:max-content;max-width:min(560px,calc(100% - 420px));padding:7px 13px;border:1px solid #dbe8bd44;border-radius:18px;background:#163c47e0;color:var(--cream);font-size:.875rem;line-height:1.25;text-align:center;pointer-events:none}
 .ted-ability-info>strong {color:var(--ability-accent,var(--gold));font-size:.875rem;font-weight:900;letter-spacing:.025em;white-space:nowrap}
@@ -798,6 +797,59 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
   #house b{font-size:9px}
 }
 
+/* A readable silhouette at every size, including 33 px on a short screen. */
+.shot-token img {object-position:center;border-radius:0}
+.shot-token.current[data-type] {outline:2px solid #fff6d9;outline-offset:2px}
+.boost-button>img.ability-icon {width:43px;height:43px;object-fit:contain;transform:none}
+.help-ability>img.ability-icon {width:54px;height:54px;padding:2px}
+.menu-skills img.ability-icon {width:23px;height:23px}
+#levelGrid .loadout-type {padding:1px 4px}
+.loadout-type img {width:30px;height:30px;object-fit:contain}
+.level-population {position:absolute;right:7px;top:6px;border-radius:8px;padding:3px 6px;background:#213d42;color:#fff5d4;font-size:12px;font-weight:900}
+#resultTed {position:absolute;top:12px;left:16px;width:65px;height:65px;object-fit:contain}
+.result-card:has(#story:not(.hidden)) #resultTed {display:none}
+@media(max-height:540px),(max-width:760px){
+  .loadout-type img {width:24px;height:24px}
+  .level-population {padding:2px 4px;top:4px;right:4px;font-size:10px}
+  #resultTed {width:42px;height:42px;left:8px;top:6px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .boost-button>img.ability-icon {width:40px;height:40px}
+}
+@media(max-width:410px){
+  .menu-skills img.ability-icon {width:18px;height:18px}
+  .help-ability>img.ability-icon {width:43px;height:43px}
+}
+/* Keep the reserve visible behind the sling. Short windows use the existing
+   action strip for transient advice so the top storey stays in view. */
+@media (orientation:landscape),(min-width:761px) {
+  #switchTed {position:fixed;left:max(16px,env(safe-area-inset-left));top:max(106px,calc(env(safe-area-inset-top) + 94px));bottom:auto}
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #switchTed {top:max(64px,calc(env(safe-area-inset-top) + 54px));left:max(12px,env(safe-area-inset-left))}
+}
+@media (max-width:760px) and (max-height:780px) and (orientation:portrait) {
+  #switchTed {position:fixed;left:auto;right:15px;top:max(148px,calc(env(safe-area-inset-top) + 132px));bottom:auto}
+}
+@media (max-width:389px) and (orientation:portrait) {
+  .level-hint {top:max(106px,calc(env(safe-area-inset-top) + 95px));font-size:12px}
+}
+body[data-aim-open=true] .toast {display:none}
+#gameCanvas.is-aiming ~ #controls #switchTed {visibility:hidden}
+body[data-screen=play]:has(.toast.visible) .ted-ability-info {visibility:hidden}
+body[data-screen=play] .toast {
+  top:auto;bottom:max(20px,env(safe-area-inset-bottom));max-width:calc(100% - 395px);
+  text-align:center;padding:7px 12px;font-size:14px
+}
+@media (max-width:760px) and (orientation:portrait){
+  body[data-screen=play] .toast {bottom:max(85px,calc(env(safe-area-inset-bottom) + 70px));max-width:calc(100% - 20px)}
+}
+@media(max-height:540px) and (orientation:landscape){
+  body[data-screen=play] .toast {bottom:10px;max-width:calc(100% - 302px);font-size:13px;padding:5px}
+}
+@media(max-width:510px) and (orientation:landscape) {
+  body[data-screen=play] .toast {bottom:66px;max-width:85%}
+}
 </style>
 </head>
 <body>
@@ -854,7 +906,7 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
             <button id="levelSelectBtn" class="button secondary-button level-select-button" type="button"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>LEVELS</span></button>
           </div>
           <p id="loadingNotice" class="loading-notice" role="status" aria-live="polite"><span class="loading-spinner" aria-hidden="true"></span>Ted macht sich bereit …</p>
-          <p class="menu-meta">24 LEVEL <span aria-hidden="true">·</span> 3 SCHÜSSE</p>
+          <p class="menu-meta">24 BURGEN <span aria-hidden="true">·</span> 3 SCHÜSSE</p>
         </div>
       </section>
       <footer class="menu-footer">
@@ -886,15 +938,14 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
   </header>
 
   <!-- SEARCH ANCHOR: ANGRY_TED_FOLDING_AIM -->
-  <section id="controls" class="aim-controls hidden" aria-label="Zielen und schießen" data-phase="ready">
-    <div class="shot-status"><button id="switchTed" class="hidden" type="button"></button><div class="shot-counter"><span>SCHÜSSE</span><strong id="shotsCount">3 / 3</strong></div><div id="shotQueue" class="shot-queue" aria-label="Teds verbleibende Schüsse"></div></div>
+  <section id="controls" class="aim-controls hidden" aria-label="Zielen und schiessen" data-phase="ready">
+    <div class="shot-status"><button id="switchTed" class="hidden" type="button"></button><div class="shot-counter"><span>SCHÜSSE</span><strong id="shotsCount">3 / 3</strong></div><div id="shotQueue" role="img" class="shot-queue" aria-label="Teds verbleibende Schüsse"></div></div>
     <p id="shotHint" class="shot-hint visually-hidden">Ted zurückziehen und loslassen.</p>
     <button id="fineAimBtn" class="button fine-aim-toggle" type="button" aria-expanded="false" aria-controls="fineAimPanel" title="Winkel und Stärke einstellen"><svg class="icon" aria-hidden="true"><use href="#i-aim"/></svg><span>FEINZIELEN</span></button>
-    <button id="boostBtn" class="button boost-button hidden" type="button" data-type="classic" aria-label="Pfotenstoß im Flug auslösen" title="Pfotenstoß · Leertaste" disabled><svg class="paw-icon ability-icon" aria-hidden="true"><use id="abilityIcon" href="#i-paw"/></svg><span id="abilityLabel">PFOTEN
-STOSS</span></button>
+    <button id="boostBtn" class="button boost-button hidden" type="button" data-type="classic" aria-label="Pfotenstoss im Flug auslösen" title="Pfotenstoss · Leertaste" disabled><img id="abilityIcon" class="paw-icon ability-icon" alt=""><span id="abilityLabel">SCHUB</span></button>
     <div class="ted-ability-info" role="group" aria-labelledby="tedTypeName" aria-describedby="tedTypeHint"><strong id="tedTypeName">PFOTEN-TED</strong><span id="tedTypeHint">Im Flug antippen: Schub nach vorn.</span></div>
     <section id="fineAimPanel" class="fine-aim-panel hidden" aria-labelledby="fineAimTitle">
-      <div class="fine-aim-heading"><strong id="fineAimTitle">FEINZIELEN</strong><button id="closeFineAimBtn" class="icon-button" type="button" aria-label="Feinzielen schließen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="fine-aim-heading"><strong id="fineAimTitle">FEINZIELEN</strong><button id="closeFineAimBtn" class="icon-button" type="button" aria-label="Feinzielen schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
       <div class="aim-field"><label for="aimAngle"><span>WINKEL</span><output id="angleValue" for="aimAngle">35°</output></label><input id="aimAngle" type="range" min="10" max="75" step="1" value="35" aria-label="Abschusswinkel in Grad"></div>
       <div class="aim-field"><label for="aimPower"><span>STÄRKE</span><output id="powerValue" for="aimPower">78 %</output></label><input id="aimPower" type="range" min="0.2" max="1" step="0.01" value="0.78" aria-label="Abschussstärke"></div>
       <button id="fireBtn" class="button primary-button fire-button" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-sling"/></svg><span>SCHUSS</span></button>
@@ -903,7 +954,7 @@ STOSS</span></button>
 
   <section id="levelOverlay" class="dialog-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelsTitle">
     <div class="dialog-card level-map-card">
-      <div class="dialog-heading"><div><span class="eyebrow">24 LEVEL · 4 FÄHIGKEITEN</span><h2 id="levelsTitle">TEDS HAUS</h2></div><button id="closeLevelsBtn" class="icon-button close-button" type="button" aria-label="Levelauswahl schließen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="dialog-heading"><div><span class="eyebrow">24 LEVEL · 4 FÄHIGKEITEN</span><h2 id="levelsTitle">TEDS HAUS</h2></div><button id="closeLevelsBtn" class="icon-button close-button" type="button" aria-label="Levelauswahl schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
       <p class="dialog-description">Wähle ein Zimmer. In acht Leveln kannst du vor dem ersten Schuss den Start-Ted wechseln.</p>
       <nav id="house" aria-label="Zimmer wählen"></nav>
       <div id="levelGrid" class="level-grid" aria-label="Level auswählen"></div>
@@ -925,28 +976,28 @@ STOSS</span></button>
 
   <section id="helpOverlay" class="dialog-overlay help-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="dialog-card help-card">
-      <div class="dialog-heading"><div><span class="eyebrow">SCHNELL DRIN. SCHNELL DRAUF.</span><h2 id="helpTitle">SO FLIEGT TED.</h2></div><button id="closeHelpBtn" class="icon-button close-button" type="button" aria-label="Anleitung schließen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-      <div class="help-mission"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg><p><strong>Bring alle Laras von ihrer Festung.</strong> Treffer an den Halterungen lassen ganze Regale fallen. Gelbe Klammern trennen, Griffe mit Schub bewegen, Laschen mit Boom öffnen und Trittplatten von oben stampfen. Umgeworfene Nassfutterbeutel bringen Extrapunkte.</p></div>
+      <div class="dialog-heading"><div><span class="eyebrow">SCHNELL DRIN. SCHNELL DRAUF.</span><h2 id="helpTitle">SO FLIEGT TED.</h2></div><button id="closeHelpBtn" class="icon-button close-button" type="button" aria-label="Anleitung schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="help-mission"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg><p><strong>Bring alle Laras von ihrer Festung.</strong> Brich die blauen Glasstützen, schieb Kartons weg oder lass ein Dach auf den Nachbarturm kippen. Eine Wippe oder ein Griff kann dir dabei helfen. Futterbeutel bringen Extrapunkte.</p></div>
       <div class="help-columns">
         <section><h3>MAUS & TOUCH</h3>
           <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-sling"/></svg><p><strong>Zurückziehen. Loslassen.</strong>Ted in der Schleuder greifen, nach hinten ziehen und die Flugbahn prüfen. Mehr ziehen gibt mehr Kraft.</p></div>
-          <div class="help-step"><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg><p><strong>Die Fähigkeit im Flug.</strong>Tippe auf die Taste oder ins Spielfeld. Bei den neuen Rätseln wird der Flug kurz langsamer, wenn ein guter Moment naht.</p></div>
+          <div class="help-step"><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg><p><strong>Die Fähigkeit im Flug.</strong>Tippe auf die Taste oder ins Spielfeld. Die kurze Zeitlupe hilft beim Zielen. Du kannst die Fähigkeit auch früher oder später einsetzen.</p></div>
           <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-aim"/></svg><p><strong>Lieber mit Reglern?</strong>FEINZIELEN öffnen, Winkel und Stärke einstellen und SCHUSS drücken.</p></div>
-          <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><p><strong>Treffer groß sehen.</strong>Im Hochformat siehst du das Ziel vor dem Schuss und beim Treffer vergrössert.</p></div>
+          <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><p><strong>Treffer gross sehen.</strong>Im Hochformat siehst du das Ziel vor dem Schuss und beim Treffer vergrössert.</p></div>
         </section>
-        <section><h3>TASTATUR</h3><dl class="key-list"><div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Winkel einstellen</dd></div><div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Stärke einstellen</dd></div><div><dt><kbd>ENTER</kbd></dt><dd>Ted abschießen</dd></div><div><dt><kbd>LEERTASTE</kbd></dt><dd>Fähigkeit auslösen</dd></div><div><dt><kbd>F</kbd></dt><dd>Feinzielen öffnen / schließen</dd></div><div><dt><kbd>R</kbd></dt><dd>Level neu starten</dd></div><div><dt><kbd>ESC</kbd></dt><dd>Feinzielen schließen / Pause</dd></div></dl></section>
+        <section><h3>TASTATUR</h3><dl class="key-list"><div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Winkel einstellen</dd></div><div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Stärke einstellen</dd></div><div><dt><kbd>ENTER</kbd></dt><dd>Ted abschiessen</dd></div><div><dt><kbd>LEERTASTE</kbd></dt><dd>Fähigkeit auslösen</dd></div><div><dt><kbd>F</kbd></dt><dd>Feinzielen öffnen / schliessen</dd></div><div><dt><kbd>R</kbd></dt><dd>Level neu starten</dd></div><div><dt><kbd>ESC</kbd></dt><dd>Feinzielen schliessen / Pause</dd></div></dl></section>
       </div>
       <section class="help-abilities" aria-labelledby="abilitiesTitle">
         <h3 id="abilitiesTitle">VIER TEDS. VIER FÄHIGKEITEN.</h3>
-        <p class="ability-intro">Die Schussleiste zeigt deine drei Teds von links nach rechts. Antippen oder die Leertaste löst ihre Fähigkeit aus.</p>
+        <p class="ability-intro">Die Schussleiste zeigt deine Teds von links nach rechts. In acht Burgen kannst du vor dem ersten Schuss die Reihenfolge wechseln.</p>
         <div class="ability-grid">
-          <article class="help-ability" data-type="classic"><svg class="ability-icon" aria-hidden="true"><use href="#i-paw"/></svg><div><h4>Pfoten-Ted <span>PFOTENSTOSS</span></h4><p>Einmal im Flug aktivieren: Ted bekommt einen kräftigen Schub nach vorn.</p></div></article>
-          <article class="help-ability" data-type="bomb"><svg class="ability-icon" aria-hidden="true"><use href="#i-bomb"/></svg><div><h4>Boom-Ted <span>ZÜNDEN</span></h4><p>Im Flug antippen und zünden. Ohne Antippen explodiert Ted kurz nach dem ersten Kontakt automatisch.</p></div></article>
-          <article class="help-ability" data-type="split"><svg class="ability-icon" aria-hidden="true"><use href="#i-split"/></svg><div><h4>Dreifach-Ted <span>TEILEN</span></h4><p>Einmal im Flug aktivieren: Aus Ted werden drei kleinere Teds. Das zählt weiterhin als ein Schuss.</p></div></article>
-          <article class="help-ability" data-type="heavy"><svg class="ability-icon" aria-hidden="true"><use href="#i-heavy"/></svg><div><h4>Stampf-Ted <span>STAMPFEN</span></h4><p>Über der Festung einmal im Flug aktivieren: Ted stürzt steil nach unten.</p></div></article>
+          <article class="help-ability" data-type="classic"><svg class="ability-icon" aria-hidden="true"><use href="#i-paw"/></svg><div><h4>Pfoten-Ted <span>PFOTENSTOSS</span></h4><p>Die goldenen Pfoten geben Ted einmal im Flug Schub. Damit schiebt er ein Brett in den nächsten Turm.</p></div></article>
+          <article class="help-ability" data-type="bomb"><svg class="ability-icon" aria-hidden="true"><use href="#i-bomb"/></svg><div><h4>Boom-Ted <span>ZÜNDEN</span></h4><p>Die Dose im Flug zünden. Nach dem ersten Kontakt bleiben 0,7 Sekunden, dann springt der Deckel von selbst auf.</p></div></article>
+          <article class="help-ability" data-type="split"><svg class="ability-icon" aria-hidden="true"><use href="#i-split"/></svg><div><h4>Dreifach-Ted <span>TEILEN</span></h4><p>Ein Tipp teilt das Trio in drei kleine Teds. Je früher du teilst, desto breiter wird der Fächer. Das zählt als ein Schuss.</p></div></article>
+          <article class="help-ability" data-type="heavy"><svg class="ability-icon" aria-hidden="true"><use href="#i-heavy"/></svg><div><h4>Stampf-Ted <span>STAMPFEN</span></h4><p>Hoch über das Dach fliegen und antippen. Ted saust mit beiden Stiefeln voraus nach unten.</p></div></article>
         </div>
       </section>
-      <div class="help-footer"><strong>BIS ZU FÜNF STERNE FÜR TED.</strong><p>Wirf alle Laras um. Nur im Finale musst du zusätzlich den Futterautomaten öffnen. Für 5 Sterne zählt das Schussziel. In Level 15, 18, 22 und 23 musst du dazu die angezeigte Kette auslösen. Ein direkter Sieg ohne Kette bringt bis zu 4 Sterne. Bleiben nach drei Schüssen Laras stehen, gibt es 2 Sterne für mindestens die Hälfte, sonst 1. Nur mit allen Laras geht’s weiter. Beutel bringen Extrapunkte.</p></div>
+      <div class="help-footer"><strong>BIS ZU FÜNF STERNE FÜR TED.</strong><p>Wirf alle Laras mit höchstens drei Schüssen um. Schaffst du das angezeigte Schussziel, bekommst du fünf Sterne. Jeder zusätzliche Schuss kostet einen Stern. Bleiben Laras stehen, gibt es für mindestens die Hälfte zwei Sterne, sonst einen. Nach der letzten Lara in der Futterzentrale öffnet sich der Automat von selbst.</p></div>
     </div>
   </section>
 
@@ -955,7 +1006,7 @@ STOSS</span></button>
       <div class="result-sunburst" aria-hidden="true"></div>
       <span class="eyebrow">TEDS BEUTE</span>
       <div id="resultStars" class="result-stars" aria-label="0 von 5 Sternen"><span class="empty">☆</span><span class="empty">☆</span><span class="empty">☆</span><span class="empty">☆</span><span class="empty">☆</span></div>
-      <h2 id="resultTitle">FUTTER FREI!</h2>
+      <img id="resultTed" alt=""><h2 id="resultTitle">FUTTER FREI!</h2>
       <p id="resultSubtitle" class="dialog-description">Alle Laras sind gefallen. Das Futter gehört Ted.</p>
       <div class="result-stats"><div><strong id="resultScore">0</strong><span>PUNKTE</span></div><div aria-label="Umgeworfene Laras"><strong id="resultLaras">0 / 0</strong><span>LARAS</span></div><div><strong id="resultPouches">0 / 0</strong><span>BEUTEL</span></div><div><strong id="resultShots">0 / 3</strong><span>SCHÜSSE</span></div></div>
       <div id="story" class="hidden"><img id="lastLara" alt="Lara"><span>POULET</span><img id="lastTed" alt="Ted"><p>Lara · «Was isch jetzt scho wieder?!»<br>Ted schiebt die Dose zurück. Er wollte Fisch.</p></div>
@@ -1006,44 +1057,48 @@ STOSS</span></button>
   const normalizedAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
   const TED_TYPES = Object.freeze({
     classic: Object.freeze({ name: 'Pfoten-Ted', short: 'PFOTE', label: 'PFOTENSTOSS', color: '#f4bd45', description: 'Ein kräftiger Schub nach vorne. Einmal im freien Flug.' }),
-    bomb: Object.freeze({ name: 'Boom-Ted', short: 'BOOM', label: 'ZÜNDEN', color: '#f07450', description: 'Im Flug zünden oder nach dem Aufprall kurz warten. Der Druckstoß knackt nahe Stützen.' }),
+    bomb: Object.freeze({ name: 'Boom-Ted', short: 'BOOM', label: 'ZÜNDEN', color: '#f07450', description: 'Im Flug zünden oder nach dem Aufprall kurz warten. Der Druckstoss knackt nahe Stützen.' }),
     split: Object.freeze({ name: 'Dreifach-Ted', short: 'TRIO', label: 'TEILEN', color: '#69cfd2', description: 'Im freien Flug in drei kleinere Teds teilen. Der Fächer erwischt mehrere Etagen.' }),
     heavy: Object.freeze({ name: 'Stampf-Ted', short: 'STAMPF', label: 'STAMPFEN', color: '#aa91de', description: 'Hoch über das Ziel fliegen und dann senkrecht auf das Dach stampfen.' })
   });
-  const defineLevel = data => Object.freeze({ ...data,
-    shots: Object.freeze([...(data.shots || ['classic', 'classic', 'classic'])]),
-    mechanic: data.mechanic || 'Ein Pfotenstoß pro Schuss.' });
   const ROOMS = Object.freeze(['Wohnzimmer','Küche','Waschküche','Hobbykeller','Wintergarten','Futterzentrale']);
   const TYPES = { P:'classic', B:'bomb', T:'split', S:'heavy' };
-  function stage(name, code, par, difficulty, subtitle, hint, focus, alternative, mastery) {
-    return defineLevel({name, mastery:mastery && Object.freeze(mastery), shots:[...code].map(k=>TYPES[k]),par,difficulty,subtitle,hint,mechanic:subtitle,focus,
-      alternative:alternative && Object.freeze([...alternative].map(k=>TYPES[k]))});
+  const loadout = code => Object.freeze([...code].map(k => TYPES[k]));
+  // The timing cue is only a suggestion. Each route can attack either side of the castle.
+  function stage(name, code, par, difficulty, subtitle, hint, focus, alternative, alternateFocus, alternateHint) {
+    return Object.freeze({ name, shots:loadout(code), par, difficulty, subtitle, hint, focus,
+      alternative:alternative && loadout(alternative), alternateFocus, alternateHint });
   }
   const LEVELS = Object.freeze([
-    stage('Doppel-Depot','PPP',1,1,'Zwei Etagen teilen sich ein Fundament.','Triff die breite untere Etage.',620),
-    stage('Glasresidenz','PPP',1,1,'Glas knistert vor dem Bruch.','Ziele auf die blauen Stützen.',600),
+    stage('Doppel-Depot','PPP',1,1,'Eine Stütze für zwei Etagen.','Triff den Karton unter dem langen Brett.',620),
+    stage('Glasresidenz','PPP',1,1,'Die blauen Stützen brechen leicht.','Ziele auf das Glas unter der ersten Etage.',600),
     stage('Zwillingsbrücke','PPP',1,2,'Drei Laras auf einer Brücke.','Triff das linke Ende der langen Brücke.',630),
-    stage('Sofafalle','PPP',1,1,'Das Kissen federt Ted nach oben.','Flach aufs Kissen oder mit Schub gegen die Lehne.',500),
-    stage('Minz-Fabrik','BBB',1,1,'Die Minzdose steckt in der Schublade.','Lass Boom im Fach landen. Die Dose öffnet sich auch von allein.',740),
-    stage('Kühlschrankspalt','BBB',1,2,'Die Kühlschranktür schirmt den Druck ab.','Über die Tür und im Spalt ploppen lassen. Öffne beide Laschen auf einmal.',800),
-    stage('Besteckschublade','PPB',1,1,'Ein Treffer auf den roten Griff genügt.','Triff den roten Griff oder die Klingel oben. Schub ist freiwillig.',495),
-    stage('Doppelter Boden','PBP',1,2,'Unter dem Abtropfbrett klemmt ein Keil.','Stoss den Keil weg oder öffne die Klammer mit Boom.',680,'BPB'),
-    stage('Drei Klammern','TTT',1,1,'Drei Klammern halten die Leine.','Früh teilen. Die Mini-Teds treffen oben, mittig und unten.',480),
-    stage('Sockentunnel','TTB',1,2,'Der Korb fängt breite Fächer ab.','Durch die Lücke fliegen, am Korbrand teilen.',791),
-    stage('Trockengang','PPB',1,2,'Das Bügelbrett lenkt Ted ab.','Flach unter das Tuch zielen. Ein Treffer ins Brett springt hoch.',560),
-    stage('Grosse Wäsche','TBB',2,3,'Der Korb versperrt das Fach.','Trio löst die Klammern. Dann Boom im offenen Fach zünden.',485),
-    stage('Deckel drauf','SSS',1,1,'Der Kistendeckel federt seitliche Treffer ab.','Hoch fliegen und direkt über dem breiten Deckel stampfen.',862),
-    stage('Katzenwippe','SSS',1,2,'Je weiter aussen, desto höher fliegt die Dose.','Aufs linke Ende stampfen, damit die Dose rechts hochspringt.',731),
-    stage('Das falsche Brett','PSB',1,2,'Brett entriegeln','5 ★ · Flach mit Schub an den Keil oder von oben auf den Tritt stampfen.',530,'SPB',{y:460,aim:[14,.77],alternateAim:[50,.95]}),
-    stage('Feierabend','TSS',2,3,'Unter der Werkbank steckt eine Werkzeugkiste.','Trio löst die Werkbank. Danach mit Stampf die Werkzeugkiste kippen.',470),
-    stage('Minze im Topf','PPB',1,1,'Ein kleiner Schubs genügt.','Stoss den Topf an und lass ihn die Dosen umwerfen.',585),
-    stage('Hängematte','TPT',1,2,'Beide Seile kappen','5 ★ · Teile Ted so, dass er beide Klammern trifft. Eine lässt den Korb nur pendeln.',590,null,{y:430,aim:[42,.88]}),
-    stage('Giesskannenpost','BPB',1,2,'Die Kanne schwingt am Haken.','Schub gegen den Griff oder Boom links neben der Kanne.',740,'PBP'),
-    stage('Glasdach','STB',2,3,'Durchs Glas oder an den Leinen vorbei?','Stampf durchs Dach. Oder mit Trio beide Klammern links lösen.',900,'TBS'),
-    stage('Nachtschalter','PTP',1,2,'Ein schwerer Riegel oder zwei leichte Laschen.','Schub am unteren Griff oder die oberen Laschen gleichzeitig lösen.',580,'TPB'),
-    stage('Dosensalat','BSB',1,2,'Mit der Dose klingeln','5 ★ · Im Schacht zünden oder auf den Deckel stampfen. Die Dose muss klingeln.',790,'SBB',{y:510,aim:[41,.90],alternateAim:[50,.95]}),
-    stage('Noch zehn Sekunden','TPB',1,2,'Mit der Wippe den Knopf drücken','5 ★ · Wippe auf den Knopf kippen. Früh teilen oder mit Schub den Riegel treffen.',420,'PBT',{y:400,aim:[24,.85],alternateAim:[15,.80]}),
-    stage('Punkt sechs','TSS',2,3,'Oben über die Klammern oder unten durch die Schublade.','Oben mit Trio und Stampf. Unten mit Pfote und Boom.',510,'PBB')
+    stage('Sofafalle','PPP',1,2,'Vom Sofa in den Nachbarturm.','Flach aufs Kissen oder direkt gegen den Turm.',490),
+
+    stage('Minz-Fabrik','BBB',1,1,'Eine Lücke für Boom-Ted.','Zwischen den Regalen zünden oder den Aufprall abwarten.',865),
+    stage('Kühlschrankspalt','BBB',1,2,'Eine hohe Wand und ein tiefer Anbau.','Über die Kante fliegen und im Spalt zünden.',865),
+    stage('Besteckschublade','PPB',2,2,'Die Schublade trägt den Vorbau.','Griff oder Glas? Bring eine Seite zum Kippen.',420),
+    stage('Doppelter Boden','PBP',2,2,'Zwei Regale, eine schmale Fuge.','Schieb das vordere Brett ins zweite Regal.',430,'BPB',870,'Zünde zwischen den beiden Regalen.'),
+
+    stage('Drei Zinnen','TTT',1,1,'Drei Höhen für den Fächer.','Früh teilen, damit die Teds mehrere Etagen treffen.',425),
+    stage('Sockentunnel','TTB',2,2,'Zwei Türme mit einer Durchfahrt.','Teile im Durchgang oder direkt vor dem ersten Turm.',715),
+    stage('Trockengang','PPB',2,2,'Ein Wäscheständer kippt in den nächsten.','Flach gegen die Füsse oder übers Bügelbrett.',430),
+    stage('Grosse Wäsche','TBB',2,3,'Eine Brücke zwischen zwei Türmen.','Teile vor dem Korbturm. Wo fällt der Steg hin?',400),
+
+    stage('Deckel drauf','SSS',2,1,'Zwei Stapel unter einem Deckel.','Hoch fliegen und über dem breiten Dach stampfen.',755),
+    stage('Katzenwippe','SSS',2,2,'Eine Dose als Wurfgeschoss.','Stampfe auf das Dach oder links auf die Wippe.',750),
+    stage('Das falsche Brett','PSB',2,2,'Ein Erker mit Überhang.','Stoss das lange Brett zur Seite.',400,'SPB',590,'Stampfe auf das überstehende Brett.'),
+    stage('Feierabend','TSS',2,3,'Sechs Laras an der Werkbank.','Öffne mit dem Fächer die Seite der Werkbank.',385),
+
+    stage('Minze im Topf','PPB',2,2,'Drei Gewächshäuser in einer Reihe.','Schubs den Topf an oder ziel auf den ersten Rahmen.',450),
+    stage('Hängematte','TPT',2,2,'Zwei Laras zwischen den Türmen.','Triff eine Aufhängung oder die tragenden Füsse.',440),
+    stage('Giesskannenpost','BPB',2,2,'Eine Kanne pendelt über dem Hof.','Zünde an den inneren Stützen des Hofs.',570,'PBP',450,'Stoss die Kanne gegen den Balkon.'),
+    stage('Glasdach','STB',2,3,'Ein Glasturm zwischen zwei Anbauten.','Hoch über die Burg und durchs Glas stampfen.',735,'TBS',430,'Früh teilen und die Glasfelder von der Seite treffen.'),
+
+    stage('Nachtschalter','PTP',2,2,'Zwei Glasfüsse unter der Theke.','Schiesse flach durch die Glasfüsse.',450,'TPB',405,'Öffne die oberen Balkone mit dem Fächer.'),
+    stage('Dosensalat','BSB',2,3,'Das Silo ist bis oben voll.','Spreng die Seitenwand des Silos auf.',490,'SBB',600,'Öffne das Silo von oben.'),
+    stage('Noch zehn Sekunden','TPB',2,3,'Der letzte Steg vor dem Zmorge.','Teile vor der oberen Galerie.',415,'PBT',415,'Stoss den Ladesteg in den Nachbarturm.'),
+    stage('Punkt sechs','TSS',2,3,'Neun Laras vor dem Futterautomaten.','Teile flach vor der ersten Glasstütze.',425,'PBB',425,'Mit Schub in die Mitte der Burg.')
   ]);
 
 
@@ -1054,10 +1109,9 @@ STOSS</span></button>
     return { angle, power, x: Math.cos(angle) * speed, y: -Math.sin(angle) * speed };
   }
 
-  function create(levelIndex = 0) {
+  function create(levelIndex = 0, {forPreview = false} = {}) {
     const level = clamp(Math.floor(finite(levelIndex, 0)), 0, LEVELS.length - 1);
-    const stageData = LEVELS[level];
-    const sling = stageData.mastery ? { x:SLING.x, y:stageData.mastery.y } : SLING;
+    const sling = SLING;
     const engine = Engine.create({ enableSleeping: true, positionIterations: 8, velocityIterations: 8, constraintIterations: 2 });
     engine.gravity.x = 0; engine.gravity.y = GRAVITY; engine.gravity.scale = .001;
     const events = [], objects = [], pendingBreaks = new Set();
@@ -1104,7 +1158,7 @@ STOSS</span></button>
 
     // Moving parts share the same collision world as Ted. Latches only change
     // supports, never the score or a target's state.
-    const links=[], devices=[], pending=new Set();
+    const links=[], pending=new Set();
     s.links=links;
     s.room=ROOMS[Math.floor(level/4)];
     s.route=0;
@@ -1114,9 +1168,9 @@ STOSS</span></button>
     };
     const wall=(x,y,w,h,angle=0)=>fixture('stone',x,y,w,h,angle);
     const pad=(x,y,w,a)=>put('pad',x,y,w,36,{isStatic:true,restitution:1.04,friction:.04,angle:a});
-    function ball(x,y,r=28,style='can',locked=false){
+    function ball(x,y,r=28,style='can'){
       const b=Bodies.circle(x,y,r,{friction:.42,frictionAir:.002,restitution:.22,slop:.025});
-      Body.setMass(b,4); if(locked)Body.setStatic(b,true);
+      Body.setMass(b,4);
       b.plugin.game={id:level+'-'+(++serial),kind:style,w:2*r,h:2*r,r};
       Composite.add(engine.world,b);objects.push(b);return b;
     }
@@ -1132,255 +1186,221 @@ STOSS</span></button>
     }
     function removePart(b){
       if(!objects.includes(b))return;
-      for(const pin of [...links])if(pin.bodyB===b)unlink(pin);
-      removeTed(b);wake();
+      for(const pin of [...links])if(pin.bodyA===b || pin.bodyB===b)unlink(pin);
+      removeBody(b);wake();
     }
-    function free(b,vx=0,vy=0,spin=0){
-      Body.setStatic(b,false);Sleeping.set(b,false);
+    function launchCan(b,vx,vy,spin){
+      Sleeping.set(b,false);
       Body.setVelocity(b,{x:vx,y:vy});Body.setAngularVelocity(b,spin);wake();
     }
-    function device(kind,x,y,w,h,fn,enabled=()=>true){
-      const b=fixture(kind,x,y,w,h);
-      // Clips can be cut through. Buttons, lids and drawers are solid.
-      if(kind==='clip')b.isSensor=true;
-      const d={b,fn,enabled}; devices.push(d);meta(b).device=true;
-      meta(b).locked=!enabled();return b;
-    }
-    function press(b,by,velocity,blast=false){
-      const m=meta(b);
-      if(!m?.device||m.locked||m.done)return;
-      const source=meta(by), ted=source?.kind==='ted';
-      const accepted=m.striker ? source?.kind===m.striker :
-        m.kind==='clip' ? (ted && !source.clipped) || blast :
-        m.kind==='handle' ? ted || blast :
-        m.kind==='flap' ? blast :
-        m.kind==='key' ? ted&&source.boosted&&velocity>3 :
-        m.kind==='lid' ? (ted&&source.slammed&&by.velocity.y>6) :
-        m.kind==='bell' ? (m.direct&&(ted||blast))||source?.kind==='can'||source?.kind==='pot'||source?.kind==='jug' :
-        velocity>3;
-      if(accepted){
-        if(m.kind==='clip'&&ted)source.clipped=true;
-        pending.add(b);
-      }
-    }
-    function updateDevices(){
-      for(const b of pending){
-        const d=devices.find(v=>v.b===b),m=meta(b);
-        if(m.done||!d.enabled())continue;
-        m.done=true;
-        emit('latch',{kind:m.kind,x:b.position.x,y:b.position.y,strength:1});
-        if(['clip','key','flap','handle'].includes(m.kind))removePart(b);
-        d.fn(b);wake();
+    function releaseHandles(){
+      for(const handle of pending){
+        emit('latch',{kind:'handle',x:handle.position.x,y:handle.position.y,strength:1});
+        removePart(meta(handle).foot);
+        removePart(handle);
       }
       pending.clear();
-      for(const {b,enabled} of devices)meta(b).locked=!enabled();
-    }
-    function suspended(x,top,w,count=2,style='tray'){
-      const b=fixture(style,x,top+10,w,20);
-      for(let j=0;j<count;j++)lara(x+(j-(count-1)/2)*Math.min(113,(w-82)/Math.max(1,count-1)),top);
-      meta(b).hanging=true;
-      return ()=>{if(b.isStatic){s.released=true;meta(b).hanging=false;free(b,1,2,.045);}};
-    }
-    function clips(x,ys,fn,kind='clip'){
-      let left=ys.length;
-      for(const y of ys)device(kind,x,y,kind==='clip'?36:44,kind==='clip'?72:55,()=>{if(!--left)fn();});
     }
     function rocker(x,y,length){
       const plank=put('lever',x,y,length,22,{density:.0013});
       link(plank,x,y,0,0,true);
       return plank;
     }
-    function domino(x,top=460){
-      glass(x-75,(top+630)/2,22,590-top);glass(x+75,(top+630)/2,22,590-top);
-      plank(x,top+10,186,20);lara(x,top);
-    }
-    function chute(x,y,w){
-      const ramp=wall(x,y,w,18,.28);meta(ramp).rail=true;return ramp;
-    }
-    function feeder(){
-      // The feeder is the only extra objective. Elsewhere a direct clear counts too.
-      s.requiresRelease=true;
-      const drop=suspended(1090,400,292,2);
-      const lidX=904;
-      const shield=fixture('basket',lidX,220,206,34);
-      const drawer=fixture('drawer',790,494,126,62);
-      const unlock=()=>{
-        if(s.open)return;
-        s.open=true;s.openTime=s.time;drop();
-        emit('feed',{x:1090,y:390,strength:1});
-        free(tin,1,0,.18);
-      };
-      const tin=ball(1154,193,26,'can',true);
-      chute(1124,251,206);
-      function uncover(){
-        if(s.topOpen)return;
-        s.topOpen=true;removePart(shield);
-        emit('break',{x:lidX,y:220,kind:'wood',strength:1});
-      }
-      clips(680,[263,398],uncover);
-      device('lid',lidX,340,166,28,unlock,()=>!!s.topOpen);
-      device('key',686,482,58,94,()=>{s.sideOpen=true;removePart(drawer);});
-      device('flap',900,493,48,64,unlock,()=>!!s.sideOpen);
-      wall(1000,547,32,124); // right-hand leg, below the folding shelf
-      pouch(1136);pouch(1200);
+    // A storey consists of three independent Matter bodies. The board rests
+    // on its posts. Adjacent buildings only interact through real contacts.
+    function deck(x, y, width, left, right, lower, offset) {
+      const h = lower - y - 18;
+      left(x - offset, lower - h / 2, 24, h);
+      right(x + offset, lower - h / 2, 24, h);
+      return plank(x, y + 9, width, 18);
     }
     function buildRoom(n){
       switch(n){
         case 4:
-          pad(693,565,226,-.22);fixture('sofa',820,537,78,146);
-          domino(982,461);domino(1177,387);pouch(566);break;
-        case 5:{
-          const drop=suspended(1052,412,306);
-          wall(830,534,325,23);wall(981,456,24,140);
-          put('catnip',808,481,75,82);
-          device('flap',889,474,40,68,drop);
-          pouch(1040);pouch(1140);break;
-        }
-        case 6:{
-          wall(670,496,40,228);wall(841,531,304,21);
-          const drop=suspended(1102,366,275);
-          for(const x of [763,921])device('flap',x,451,44,88,()=>{
-            if(devices.every(d=>meta(d.b).done))drop();
-          });
-          pouch(1060);pouch(1150);break;
-        }
+          pad(569,567,226,-.18);fixture('sofa',725,569,70,82);
+          deck(865,475,209,glass,box,610,79);lara(865,475);
+          deck(886,312,207,box,glass,475,69);lara(886,312);
+          deck(1116,514,216,glass,glass,610,84);lara(1116,514);
+          pouch(861);pouch(1080);pouch(1179,491);break;
+        case 5:
+          deck(697,476,231,box,glass,610,90);lara(686,476);
+          deck(1090,438,296,glass,box,610,119);lara(1028,438);lara(1151,438);
+          put('catnip',878,569,76,82);
+          pouch(742);pouch(1043);pouch(1123);break;
+        case 6:
+          deck(735,466,222,box,glass,610,83);lara(734,466);
+          deck(752,308,197,glass,box,466,72);lara(751,308);
+          wall(891,555,30,110);
+          deck(1071,509,256,glass,box,610,104);lara(1056,509);
+          pouch(718);pouch(1119);pouch(1156,486);break;
         case 7:{
-          const drop=suspended(1104,377,266);
-          const drawer=fixture('drawer',808,447,224,88);
-          const spoon=rocker(807,354,208);
-          const can=ball(882,315,27,'can',true);
-          // The handle opens the catch itself. The drawer falls away from the
-          // shelf, and the flying can still rings the upper bell.
-          device('handle',655,419,76,108,()=>{
-            free(drawer,-4,3,-.06);
-            free(can,5,-9,.22);
-            Body.setAngularVelocity(spoon,-.075);
-            drop();
-          });
-          const bell=device('bell',976,230,76,100,drop);
-          meta(bell).direct=true;
-          pouch(750);pouch(889);break;
+          const foot=box(647,556,40,108);
+          glass(849,556,24,108);plank(748,493,261,18);lara(744,484);
+          meta(fixture('handle',598,556,56,108)).foot=foot;
+          deck(755,326,240,box,glass,484,91);lara(766,326);
+          deck(1095,455,225,glass,box,610,90);lara(1092,455);
+          deck(1077,295,184,glass,glass,455,70);lara(1077,295);
+          pouch(694);pouch(786);pouch(1091);break;
         }
-        case 8:{
-          const drop=suspended(1009,392,374,3);
-          const wedge=fixture('drawer',800,491,125,54);
-          device('key',708,493,58,58,()=>{free(wedge,9);drop();});
-          device('flap',907,462,40,57,drop);wall(793,550,225,24);
-          pouch(1040);pouch(1120);break;
-        }
-        case 9:{
-          const drop=suspended(1016,389,374,3,'basket');
-          clips(808,[215,348,481],drop);wall(868,464,22,246);
-          pouch(991);pouch(1132);break;
-        }
+        case 8:
+          // The left shelves overhang the lower right shelves, with a clear vertical seam.
+          deck(713,466,322,box,glass,610,115);lara(703,466);
+          deck(744,304,286,glass,box,466,97);lara(746,304);
+          deck(1018,520,312,plank,box,610,114);lara(1038,520);
+          deck(1011,358,296,glass,plank,520,110);lara(1014,358);
+          pouch(644);pouch(782);pouch(948);pouch(1120,335);break;
+        case 9:
+          deck(631,509,173,glass,glass,610,66);lara(631,509);
+          deck(847,434,220,glass,box,610,87);lara(843,434);
+          deck(847,276,201,glass,glass,434,74);lara(853,276);
+          deck(1096,371,219,glass,glass,610,85);lara(1095,371);
+          pouch(650);pouch(825);pouch(1052);pouch(1139);break;
         case 10:{
-          fixture('basket',690,142,128,118);fixture('basket',690,534,128,152);
-          clips(940,[271,399],suspended(1102,386,231,2,'basket'));
-          pouch(1142);pouch(1033);break;
+          const hamper=put('basket',658,177,239,92);
+          for(const dx of [-64,64])link(hamper,658+dx,91,dx,0);
+          deck(648,513,249,box,plank,610,102);lara(595,513);lara(694,513);
+          deck(1085,452,249,plank,glass,610,100);lara(1084,452);
+          deck(1064,298,224,glass,box,452,82);lara(1052,298);
+          pouch(642);pouch(1044);pouch(1124);break;
         }
         case 11:
-          pad(652,529,289,-.17);fixture('towel',730,201,62,246);
-          domino(946,412);domino(1152,498);pouch(1060);break;
-        case 12:{
-          const cover=fixture('basket',875,414,160,123);
-          clips(690,[263,402],()=>{free(cover,-5,2,.15);s.laundry=true;});
-          const drop=suspended(1111,336,265,2,'basket');
-          device('flap',957,484,45,62,drop,()=>s.laundry);
-          wall(1000,533,28,154);pouch(1152);pouch(882,329);break;
-        }
-        case 13:{
-          const drop=suspended(1107,405,246);
-          const crate=fixture('drawer',834,495,227,154);
-          device('lid',834,399,244,33,b=>{removePart(b);free(crate,4,1,.1);drop();});
-          pouch(1084);pouch(1178);break;
-        }
+          pad(503,566,174,-.24);
+          for(const [x,y] of [[672,510],[823,475],[1024,439],[1179,407]]){
+            deck(x,y,148,x<900?glass:plank,box,610,56);lara(x,y);pouch(x);
+          }
+          break;
+        case 12:
+          deck(701,488,242,glass,box,610,95);lara(699,488);
+          deck(701,325,243,box,glass,488,94);lara(670,325);
+          deck(1073,471,258,box,glass,610,102);lara(1079,471);
+          deck(1073,325,246,glass,plank,471,95);lara(1096,325);
+          plank(884,316,238,18);lara(884,307);
+          put('basket',701,580,115,60);pouch(1028);pouch(1119);break;
+        case 13:
+          for(const x of [658,871]){
+            deck(x,493,198,box,glass,610,75);lara(x,493);
+            box(x-72,425,28,136);box(x+72,425,28,136);pouch(x);
+          }
+          plank(765,348,453,18);lara(644,339);lara(880,339);
+          deck(1112,506,213,glass,box,610,78);lara(1106,506);pouch(1134);break;
         case 14:{
-          const beam=rocker(860,476,390);
-          const can=ball(1006,436,28,'can',true);
-          const drop=suspended(1156,343,198);
-          device('bell',1050,243,92,68,drop);
-          meta(beam).onTip=()=>free(can,2.2,-13,.2);
-          pouch(730);pouch(985);break;
+          deck(608,507,250,box,glass,610,103);lara(559,507);lara(656,507);
+          deck(611,347,239,glass,box,507,103);lara(611,347);
+          const beam=rocker(870,513,247);
+          wall(957,567,46,86);
+          const can=ball(965,474,28);
+          meta(beam).onTip=()=>{if(Math.hypot(can.position.x-965,can.position.y-474)<35)launchCan(can,15,-2,.2);};
+          deck(1127,477,241,glass,box,610,100);lara(1075,477);lara(1181,477);
+          pouch(608);pouch(1129);break;
         }
         case 15:{
-          const drop=suspended(1090,356,289);
-          const ramp=fixture('lever',814,390,281,23,-.23);
-          wall(613,333,28,170);
-          const release=()=>{if(ramp.isStatic)free(ramp,1,1,.12);drop();};
-          device('key',680,519,55,72,release);device('lid',870,327,132,30,release);
-          pouch(848);pouch(1122);break;
+          // The left end of the worktop is cantilevered above the glass bay.
+          deck(558,464,180,glass,glass,FLOOR,68);lara(558,464);
+          deck(800,450,286,box,plank,FLOOR,112);lara(800,450);
+          deck(775,282,432,glass,box,450,94);lara(658,282);lara(873,282);
+          deck(1164,502,170,plank,box,FLOOR,67);lara(1164,502);
+          pouch(533);pouch(782);pouch(1160);break;
         }
         case 16:{
-          const bench=fixture('lever',815,282,314,24);
-          const toolbox=fixture('drawer',855,489,219,176);
-          const drop=suspended(1114,314,256);
-          clips(656,[260,393],()=>{
-            s.topOpen=true;free(bench,-9,1,.18);
-          });
-          device('lid',851,382,229,30,lid=>{
-            removePart(lid);free(toolbox,5,-3,.19);drop();
-          },()=>!!s.topOpen);
-          pouch(1053);pouch(1170);break;
+          // The centre has two lower bays, a narrow loft and a high worktop.
+          deck(564,421,180,glass,box,FLOOR,71);lara(564,421);
+          deck(819,531,292,glass,box,FLOOR,117);lara(763,531);lara(875,531);
+          deck(819,371,274,box,glass,531,114);lara(819,371);
+          deck(819,210,180,glass,box,371,70);lara(819,210);
+          deck(1091,490,208,box,glass,FLOOR,76);lara(1091,490);
+          pouch(550);pouch(802);pouch(1120);break;
         }
         case 17:{
-          chute(789,405,298);
-          const pot=ball(685,335,44,'pot',true);
-          meta(pot).pushable=true;
-          for(let j=0;j<4;j++)put('tin',943+j*44,536,32,148,{density:.00052});
-          domino(1180,470);lara(1020,462);pouch(728);break;
+          // Three descending greenhouses form a run for the rolling pot.
+          for(const [x,y] of [[590,351],[850,421],[1106,493]]){
+            deck(x,y,244,glass,box,FLOOR,101);
+            lara(x-44,y);lara(x+44,y);
+            glass(x-101,y-68,18,136);glass(x+101,y-68,18,136);
+            plank(x,y-145,242,18);
+            pouch(x);
+          }
+          ball(579,160,37,'pot');break;
         }
         case 18:{
-          const hammock=put('basket',966,405,382,28);
-          for(const side of [-1,1]){
-            const x=966+side*158;
-            const pin=link(hammock,x,146,side*158,0);
-            device('clip',x,side<0?194:262,35,68,()=>{unlink(pin);s.released=links.length===0;});
+          // Both ends travel with the towers. A shattered beam releases its rope.
+          const tops=[];
+          for(const x of [597,1123]){
+            deck(x,469,266,glass,box,FLOOR,113);lara(x,469);
+            tops.push(deck(x,307,280,box,glass,469,118));lara(x,307);pouch(x);
           }
-          lara(915,391);lara(1025,391);pouch(972,368);pouch(860);break;
+          // Heavy cap beams carry a light fabric sling without chattering at rest.
+          for(const top of tops)Body.setMass(top,10);
+          const slingBed=put('basket',860,433,252,24,{density:.00015});
+          for(const [i,side] of [[0,-1],[1,1]]){
+            const pin=Matter.Constraint.create({bodyA:tops[i],pointA:{x:-side*135,y:0},
+              bodyB:slingBed,pointB:{x:side*125,y:0},stiffness:.93,damping:.08});
+            Composite.add(engine.world,pin);links.push(pin);
+          }
+          lara(805,421);lara(915,421);pouch(860);break;
         }
         case 19:{
-          const jug=put('jug',785,403,114,92,{density:.00042});
-          link(jug,785,136,0,-38);
-          device('bell',989,327,46,98,suspended(1126,408,237));
-          wall(1007,523,27,171);pouch(832);pouch(1154);break;
+          // A swinging watering can can relay a high shot across the courtyard.
+          deck(612,503,290,box,glass,FLOOR,116);lara(560,503);lara(664,503);
+          deck(612,346,284,glass,glass,503,116);lara(612,346);
+          const jug=put('jug',861,349,114,92,{density:.00042});
+          link(jug,861,133,0,-38);
+          deck(1103,458,275,glass,plank,FLOOR,112);lara(1103,458);
+          deck(1103,303,280,box,glass,458,104);lara(1053,303);lara(1153,303);
+          pouch(612);pouch(864);pouch(1112);break;
         }
         case 20:{
-          fixture('glass',923,264,274,24);wall(790,353,24,154);
-          const drop=suspended(1108,414,266);
-          device('lid',910,386,193,26,drop);
-          clips(685,[268,382],drop);
-          pouch(970);pouch(1060);break;
+          // The glass roof is a real floor. A stomp can punch through it.
+          deck(562,462,219,box,glass,FLOOR,91);lara(516,462);lara(608,462);
+          deck(824,533,250,glass,plank,FLOOR,96);lara(824,533);
+          deck(839,372,216,glass,box,533,85);lara(839,372);
+          glass(755,301,24,142);glass(900,301,24,142);
+          glass(824,221,218,18);lara(824,212);
+          deck(1110,505,246,glass,box,FLOOR,97);lara(1061,505);lara(1159,505);
+          pouch(568);pouch(843);pouch(1100);break;
         }
         case 21:{
-          const drop=suspended(1064,384,329,3);
-          clips(822,[203,321],drop);device('key',708,465,80,98,drop);
-          fixture('drawer',826,483,143,56);pouch(933);pouch(1110);break;
+          // Knock out the short glass legs to open a line below the counter.
+          deck(587,431,255,glass,glass,FLOOR,102);lara(540,431);lara(634,431);
+          deck(854,525,234,box,glass,FLOOR,94);lara(854,525);
+          deck(854,367,253,glass,plank,525,93);lara(854,367);
+          deck(830,211,224,box,glass,367,76);lara(830,211);
+          deck(1126,509,235,glass,box,FLOOR,95);lara(1079,509);lara(1173,509);
+          pouch(855);pouch(1130);break;
         }
         case 22:{
-          const tin=ball(910,365,37,'can',true);
-          wall(735,434,29,218);
-          chute(892,453,268);
-          function unjam(){if(tin.isStatic)free(tin,7,0,.23);}
-          device('lid',914,308,144,22,b=>{removePart(b);unjam();});
-          device('flap',844,365,47,60,unjam);
-          device('bell',1050,499,52,93,suspended(1135,313,231));
-          pouch(1165);pouch(910);break;
+          // Two loose cans occupy the silo between its upper and lower galleries.
+          deck(593,514,247,box,glass,FLOOR,99);lara(593,514);
+          deck(593,359,242,glass,box,514,96);
+          ball(553,328,31);ball(629,328,31);
+          deck(593,255,244,glass,glass,359,97);lara(593,255);
+          deck(854,449,239,glass,box,FLOOR,93);lara(809,449);lara(899,449);
+          deck(1116,512,260,box,glass,FLOOR,106);lara(1068,512);lara(1164,512);
+          deck(1116,356,250,glass,box,512,106);lara(1116,356);
+          pouch(593);pouch(837);pouch(1116);break;
         }
         case 23:{
-          const beam=fixture('lever',864,373,349,20);
-          const tin=ball(941,332,30,'can',true);
-          link(beam,864,373,0,0,true);
-          const tilt=()=>{if(beam.isStatic){free(beam,0,0,.125);free(tin,6,.5,.2);}};
-          clips(706,[202,482],tilt);
-          device('key',638,524,64,75,tilt);
-          const button=device('handle',1002,517,76,108,suspended(1141,272,228));
-          meta(button).striker='lever';
-          pouch(1103);pouch(883);break;
+          // The loose loading pier bridges the gap between two double towers.
+          deck(586,447,255,glass,box,FLOOR,104);lara(586,447);
+          deck(586,284,260,box,glass,447,92);lara(536,284);lara(636,284);
+          deck(849,506,242,box,glass,FLOOR,99);lara(802,506);lara(896,506);
+          deck(1117,499,263,glass,plank,FLOOR,108);lara(1069,499);lara(1165,499);
+          deck(1117,341,274,box,glass,499,108);lara(1117,341);
+          pouch(574);pouch(836);pouch(1113);break;
         }
-        case 24:feeder();break;
+        case 24: {
+          // Separate foundations leave a second approach if the forecourt falls first.
+          deck(563,513,178,glass,box,FLOOR,68); lara(563,513);
+          deck(563,351,168,box,glass,513,66); lara(563,351);
+          deck(820,535,276,box,glass,FLOOR,113); lara(770,535); lara(870,535);
+          deck(820,378,272,glass,box,535,113); lara(820,378);
+          deck(820,221,192,box,glass,378,77); lara(820,221);
+          deck(1115,510,268,plank,glass,FLOOR,113); lara(1067,510); lara(1163,510);
+          deck(1115,355,264,box,glass,510,113); lara(1115,355);
+          pouch(545); pouch(1150);
+          break;
+        }
       }
     }
-
 
     if (level === 0) {
       box(770, 555, 78, 110); box(1060, 555, 78, 110);
@@ -1410,9 +1430,11 @@ STOSS</span></button>
       box(650, 570, 72, 80); pouch(650, 507);
     } else buildRoom(level+1);
 
-    // Settle first, then record the exact resting positions. Setup impacts never
-    // damage objects, award food, or create a win. No object is frozen in mid-air.
-    for (let i = 0; i < 240; i++) Engine.update(engine, STEP_MS);
+    // Record resting positions before enabling impacts, points and the targets.
+    // Room cards only read the initial geometry and immediately dispose it.
+    if (!forPreview) {
+      for (let i = 0; i < 240; i++) Engine.update(engine, STEP_MS);
+    }
     for (const b of objects) {
       const g = meta(b); g.startX = b.position.x; g.startY = b.position.y; g.startAngle = b.angle;
       if (!b.isStatic && b.speed < .15 && Math.abs(b.angularVelocity) < .01) Sleeping.set(b, true);
@@ -1436,8 +1458,7 @@ STOSS</span></button>
         const moving = Math.max(a.speed || 0, b.speed || 0, relative);
         for(const [part,striker] of [[a,b],[b,a]]){
           const m=meta(part),h=meta(striker);
-          if(m.device)press(part,striker,moving);
-          if(m.pushable && part.isStatic && h.kind==='ted'&&moving>2)free(part,6,-2,.14);
+          if(m.kind==='handle' && h.kind==='ted')pending.add(part);
           if(m.onTip && h.slammed && striker.position.x<part.position.x-64){
             m.onTip();m.onTip=null;
           }
@@ -1505,7 +1526,7 @@ STOSS</span></button>
         if (g.maxHp) { g.hp = Math.max(0, g.hp - 68 * falloff); if (!g.hp) pendingBreaks.add(b); }
       }
     }
-    function removeTed(body) {
+    function removeBody(body) {
       Composite.remove(engine.world, body);
       const index = objects.indexOf(body); if (index >= 0) objects.splice(index, 1);
       meta(body).destroyed = true;
@@ -1527,7 +1548,7 @@ STOSS</span></button>
       if (!p || !s.abilityAvailable || s.currentTedType !== 'bomb') return false;
       const center = { ...p.position }, radius = 225;
       setAbility(false); s.fuseRemaining = null; meta(p).exploded = true;
-      removeTed(p); s.projectile = null; s.projectiles = [];
+      removeBody(p); s.projectile = null; s.projectiles = [];
       if (contactAge < 0) contactAge = 0;
       s.phase = 'settling'; quietAge = 0;
       emit('explosion', { x: center.x, y: center.y, radius, strength: 1.8, kind: 'bomb' });
@@ -1539,7 +1560,7 @@ STOSS</span></button>
         if (objects.some(w=>meta(w).kind==='stone' && w!==b &&
           (w.position.x-center.x)*(w.position.x-b.position.x)<0 &&
           Math.abs(center.y+(b.position.y-center.y)*(w.position.x-center.x)/(b.position.x-center.x)-w.position.y)<meta(w).h/2))continue;
-        if(distance<150)press(b,p,20,true);
+        if(distance<150 && g.kind==='handle')pending.add(b);
         const falloff = 1 - distance / radius;
         // A blast that only reaches empty ground or food cannot open the camera.
         if (!structureHitEmitted && ['box', 'wood', 'glass', 'stone', 'catnip', 'lara'].includes(g.kind)) {
@@ -1564,6 +1585,7 @@ STOSS</span></button>
       const broken = pendingBreaks.size > 0;
       for (const b of pendingBreaks) {
         const g = meta(b); if (!objects.includes(b)) continue;
+        for (const pin of [...links]) if (pin.bodyA === b || pin.bodyB === b) unlink(pin);
         g.destroyed = true; Composite.remove(engine.world, b);
         objects.splice(objects.indexOf(b), 1);
         const points = s.phase === 'won' || s.phase === 'lost' ? 0 : g.kind === 'box' ? 35 : g.kind === 'glass' ? 30 : g.kind === 'catnip' ? 80 : 45; s.score += points;
@@ -1608,10 +1630,8 @@ STOSS</span></button>
     function finishWin() {
       if (s.phase === 'won' || s.phase === 'lost') return;
       s.phase = 'won'; setAbility(false); s.fuseRemaining = null;
-      // Combination puzzles allow two shots for a perfect solution.
-      // Food remains a point bonus and never changes the star rating.
-      // Direct clears still unlock the next stage. The fifth star rewards the mechanism.
-      s.stars = clamp(5 + s.par - s.shotsUsed, 3, stageData.mastery && !s.released ? 4 : 5);
+      // Mechanisms and recovered food are optional. Direct clears earn full stars.
+      s.stars = clamp(5 + s.par - s.shotsUsed, 3, 5);
       const bonus = 600 + s.shotsLeft * 180; s.score += bonus;
       emit('win', { x: s.target.position.x, y: s.target.position.y, score: s.score, stars: s.stars });
     }
@@ -1621,32 +1641,33 @@ STOSS</span></button>
         s.phase = 'lost'; s.stars = s.targetsDown >= Math.ceil(s.targetsTotal / 2) ? 2 : 1;
         emit('lose', { x: s.target.position.x, y: s.target.position.y, sling, score: s.score, stars: s.stars });
       } else {
-        // Keep the setup Ted for a second attempt if the first part is still locked.
-        if (s.shotsUsed===1 && [11,15,23].includes(level) && !s.laundry && !(s.route?s.sideOpen:s.topOpen)) {
-          s.shotTypes[1]=s.shotTypes[0];
-        }
-        // A final Stampf/Boom cannot operate the entry catch. After two
-        // misses let the spring release the cover, leaving the real target.
-        if (s.requiresRelease && s.shotsLeft===1 && !(s.route?s.sideOpen:s.topOpen)) {
-          const catchKind=s.route?'key':'clip';
-          for(const {b} of devices)if(meta(b).kind===catchKind&&!meta(b).done)pending.add(b);
-          updateDevices();
-          s.lastChance=true;
-        }
         s.phase = 'ready'; s.currentTedType = s.shotTypes[s.shotsUsed]; emit('ready', { x: sling.x, y: sling.y });
       }
     }
     function stepSub() {
       s.time += PHYSICS_STEP;
+      // The layout has already settled. Waiting to aim must not change the
+      // tension of a hanging bridge or make a recorded opening time-dependent.
+      if (!armed) return;
       Engine.update(engine, STEP_MS);
       if (s.fuseRemaining !== null && ['flying', 'settling'].includes(s.phase)) {
         s.fuseRemaining = Math.max(0, s.fuseRemaining - PHYSICS_STEP);
         if (s.fuseRemaining <= 1e-9) explodeTed();
       }
-      updateDevices();flushBreaks(); scoreFood();
-      if (!armed || s.phase === 'won' || s.phase === 'lost') return;
+      releaseHandles(); flushBreaks(); scoreFood();
+      if (s.phase === 'won' || s.phase === 'lost') return;
       scoreTargets();
-      if (s.targetsDown === s.targetsTotal && (!s.requiresRelease||s.released) && winDelay < 0) winDelay = 1.1;
+      if (s.targetsDown === s.targetsTotal && winDelay < 0) {
+        winDelay = 1.1;
+        s.phase = 'settling';
+        setAbility(false);
+        s.fuseRemaining = null;
+        if (level === LEVELS.length - 1) {
+          s.open = true;
+          s.openTime = s.time;
+          emit('feed', {x:1130, y:515, strength:1});
+        }
+      }
       if (winDelay >= 0) {
         winDelay -= PHYSICS_STEP;
         if (winDelay <= 0) finishWin();
@@ -1659,22 +1680,23 @@ STOSS</span></button>
         if (contactAge < 0) contactAge = 0;
         s.phase = 'settling'; if (s.fuseRemaining === null) setAbility(false);
       }
+      // A moving support below a standing Lara can still decide the shot.
+      // Ignore stray debris after five seconds, but never a falling target.
       const activeMotion = objects.some(b => {
-        if (b.isStatic || b.isSleeping) return false;
+        if (b.isStatic || b.isSleeping || b.bounds.min.y > FLOOR + 100) return false;
         const g = meta(b);
-        // Grounded spent cats and sliding food do not keep a completed turn
-        // alive. An airborne pouch and a slowly tipping storey still can.
-        if (s.projectiles.includes(b) && b.position.y >= FLOOR - (g.r || TED_RADIUS) - 3) return b.speed > 1.25;
+        if (s.projectiles.includes(b) && b.position.y >= FLOOR - (g.r || TED_RADIUS) - 3 && b.speed <= 1.25) return false;
         if (g.kind === 'pouch' && b.position.y >= FLOOR - 27) return false;
-        return b.speed > .12 || Math.abs(b.angularVelocity) > .003;
+        if (b.speed <= .12 && Math.abs(b.angularVelocity) <= .003) return false;
+        if (shotAge < 5 || (g.kind === 'lara' && !g.defeated)) return true;
+        // The empty laundry basket can swing safely above the tunnel for many seconds.
+        if (g.kind === 'basket' && links.some(pin => !pin.bodyA && pin.bodyB === b)) return false;
+        return s.targets.some(t => !meta(t).defeated &&
+          b.bounds.min.x < t.bounds.max.x + 65 && b.bounds.max.x > t.bounds.min.x - 65);
       });
       quietAge = activeMotion ? 0 : quietAge + PHYSICS_STEP;
-      // Bigger shared floors need time to cascade. A fresh break or defeated
-      // Lara always buys another second before a remaining shot or final loss.
-      if (s.phase === 'settling' && shotAge>5 && s.time-lastStructureChange>1.6 &&
-          objects.filter(b=>meta(b).kind==='lara').every(b=>meta(b).defeated||b.speed<.15))quietAge=1;
-      if (s.phase === 'settling' && s.fuseRemaining === null && shotAge > 1.1 && contactAge > .85 && s.time - lastStructureChange > 1.2
-        && (quietAge > .9 || shotAge > 14)) finishShot();
+      if (s.phase === 'settling' && s.fuseRemaining === null && shotAge > 1.1 && contactAge > .85 &&
+          s.time - lastStructureChange > 1.2 && (quietAge > .9 || shotAge > 14)) finishShot();
     }
     function step(dt) {
       if (disposed) return s;
@@ -1712,7 +1734,7 @@ STOSS</span></button>
       if (s.currentTedType === 'split') {
         const center = { ...p.position }, velocity = { ...p.velocity }, angle = Math.atan2(velocity.y, velocity.x);
         const speed = Math.hypot(velocity.x, velocity.y) * 1.1;
-        meta(p).split = true; removeTed(p);
+        meta(p).split = true; removeBody(p);
         s.projectiles = [-1, 0, 1].map((side, index) => {
           const r = 22, heading = angle + side * .22;
           const child = Bodies.circle(center.x - Math.sin(angle) * side * 48, center.y + Math.cos(angle) * side * 48, r,
@@ -1796,6 +1818,7 @@ STOSS</span></button>
       this.targetIdentity=null;this.targetBounds=null;this.detailFrame=null;this.portrait=false;this.flat=false;
       this.detailVisible=false;this.detailPending=false;this.detailUntil=null;this.detailHitSeen=false;
       this.detailBounds=null;this.detailClock=null;
+      this.portraits=new Map();
       this.ready=Promise.all(['ted','lara'].map(id=>this.loadPortrait(id,assets[id])));
       this.resize(W,H,1);
     }
@@ -1849,7 +1872,7 @@ STOSS</span></button>
     screenPoint(x,y){return{x:finite(x)*this.scale+this.offsetX,y:finite(y)*this.scale+this.offsetY};}
     consume(events=[]){
       for(const e of events){
-        if(!e||!['launch','impact','break','pouch','boost','burst','win','lose','ready','structureHit','laraDown','explosion','split','slam'].includes(e.type))continue;
+        if(!e||!['launch','impact','break','pouch','boost','burst','win','lose','ready','structureHit','laraDown','explosion','split','slam','land','latch','feed'].includes(e.type))continue;
         if(e.type==='structureHit'){
           // Generic impacts, falling food and the floor are intentionally not
           // camera triggers. Model emits this event only for Ted's first real
@@ -2047,81 +2070,198 @@ STOSS</span></button>
       if(w>70){g.font='700 '+w*.065+'px system-ui,sans-serif';g.fillText('NASSFUTTER',0,h*.3);}
       if(scored){g.strokeStyle='#d6f2bd';g.lineWidth=1.8;g.beginPath();g.moveTo(w*.19,-h*.41);g.lineTo(w*.25,-h*.34);g.lineTo(w*.39,-h*.48);g.stroke();}
     }
-    lara(g,w,h,time,state,meta={}){
-      const s=h/116;g.save();g.scale(s,s);
-      // Sneakers and a small violet hoodie support the portrait.
+    // Advance poses once per simulation frame, even when portrait mode draws a second view.
+    updatePoses(s){
+      const now=s.time, p=this.pose;
+      if(p.time===now && p.phase===s.phase && p.shot===s.shotsUsed)return;
+      if(p.shot!==s.shotsUsed){
+        p.shot=s.shotsUsed;p.launch=now;p.down=s.targetsDown;p.reaction=-10;p.boost=null;
+      }
+      if((s.phase==='ready'&&p.phase!=='ready')||s.targetsDown>p.down){
+        p.pleased=s.targetsDown>p.startDown;
+        if(s.shotsUsed)p.reaction=now;
+        p.down=s.targetsDown;
+      }
+      if(s.phase==='ready')p.startDown=s.targetsDown;
+      p.time=now;p.phase=s.phase;
+      for(const b of s.projectiles||[]){
+        const last=this.motion.get(b),v=b.velocity;
+        if(b.plugin.game.boosted&&p.boost==null)p.boost=now;
+        const touched=s.phase==='settling' && (!b.plugin.game.splitChild ||
+          (last && Math.hypot(v.x-last.vx,v.y-last.vy)>1.7));
+        const hit=last?.hit??(touched?now:null);
+        this.motion.set(b,{vx:v.x,vy:v.y,hit,heading:hit===null?Math.atan2(v.y,v.x):(last?.heading||0)});
+      }
+      for(const b of s.targets||[]){
+        const m=b.plugin.game, x=b.position.x, feet=b.position.y+m.h/2;
+        const pose=this.motion.get(b)||{lift:-10,look:0};
+        let moving=b.speed>.45 || Math.abs(b.angularVelocity)>.02,dist=Infinity;
+        pose.look=0;
+        if(s.phase==='flying'||s.phase==='settling'){
+          for(const part of s.bodies){
+            const data=part.plugin.game;
+            if(['floor','lara','pouch','ted'].includes(data.kind))continue;
+            const dx=part.position.x-x,dy=part.bounds.min.y-feet;
+            if(Math.abs(dx)>170||dy < -24||dy>155)continue;
+            const shifts=part.speed>.45||Math.abs(part.angularVelocity)>.02;
+            if(shifts&&Math.abs(dy)<13&&part.bounds.min.x<x+30&&part.bounds.max.x>x-30)moving=true;
+            const range=Math.abs(dx)+Math.abs(dy);
+            if(range<dist&&(shifts||(data.maxHp&&data.hp<data.maxHp))){
+              dist=range;pose.look=dx<0?-1:1;
+            }
+          }
+        }
+        if(!moving||m.defeated)pose.lift=-10;
+        else if(pose.lift<0)pose.lift=now;
+        this.motion.set(b,pose);
+      }
+    }
+    lara(g,b,time){
+      const meta=b.plugin.game,pose=this.motion.get(b),s=meta.h/116;
+      g.save();g.scale(s,s);
       line(g,[[-12,24],[-15,49]],'#263e4e',15);line(g,[[12,24],[18,49]],'#32495c',15);
       round(g,-24,47,25,11,5,'#ede3cc','#33474a',2);round(g,8,47,28,11,5,'#ede3cc','#33474a',2);line(g,[[-22,55],[-2,55]],'#9dafaa',1.3);line(g,[[11,55],[33,55]],'#9dafaa',1.3);
-      const nervous=!meta.defeated && this.nervous && !this.reduced;
-      const raise=nervous ? -30+Math.sin(time*18)*3 : meta.defeated||state==='won'?5:Math.sin(time*1.7)*.5;
-      if(nervous){
-        for(const d of [-1,1])line(g,[[d*39,-36],[d*46,-48]],'#ffdf75',4);
-        g.rotate(.045*Math.sin(time*13));
+      // A cracking support gets a glance. Arms react only to movement here.
+      const alarm=!meta.defeated && pose?.lift>=0;
+      const raise=alarm?-40*(this.reduced?1:clamp((time-pose.lift-.035)/.12,0,1)):meta.defeated?5:0;
+      const look=meta.defeated?0:pose?.look||0;
+      if(raise < -20)for(const d of [-1,1])line(g,[[d*39,-36],[d*45,-46]],'#ffdf75',4);
+      for(const d of [-1,1]){
+        const hand=[d*(31-raise*.24),22+raise],arm=[[20*d,-9],[d*(32-raise*.16),10+raise*.25],hand];
+        line(g,arm,'#343b59',14);line(g,arm,'#a092c6',10);ellipse(g,...hand,6.3,7.4,'#c89479','#695965',1);
       }
-      line(g,[[-20,-9],[-32,11],[-31,22+raise]],'#343b59',14);line(g,[[20,-9],[32,8],[28,20+raise]],'#343b59',14);
-      line(g,[[-20,-9],[-32,11],[-31,22+raise]],'#a092c6',10);line(g,[[20,-9],[32,8],[28,20+raise]],'#a092c6',10);
-      ellipse(g,-31,23+raise,6.3,7.4,'#c89479','#695965',1);ellipse(g,28,21+raise,6.3,7.4,'#c89479','#695965',1);
       const hoodie=g.createLinearGradient(-26,-20,26,32);hoodie.addColorStop(0,'#b4a9d6');hoodie.addColorStop(.4,'#9589b6');hoodie.addColorStop(1,'#766a9c');
-      g.beginPath();g.moveTo(-14,-23);g.quadraticCurveTo(-25,-18,-26,-5);g.lineTo(-24,30);g.quadraticCurveTo(0,37,24,30);g.lineTo(26,-5);g.quadraticCurveTo(25,-18,14,-23);g.closePath();g.fillStyle=hoodie;g.fill();g.strokeStyle='#344155';g.lineWidth=2;g.stroke();
-      round(g,-18,14,36,14,6,'#8f80ae','#c6bad933',1);line(g,[[-6,-12],[-7,5]],'#ddd0dd',1.2);line(g,[[6,-12],[9,4]],'#ddd0dd',1.2);round(g,-24,28,48,7,2,'#756890');
-      if(this.photos.lara){const ph=94,pw=ph*this.photos.lara.width/this.photos.lara.height;g.drawImage(this.photos.lara,-pw/2,-78,pw,ph);}
+      g.beginPath();g.moveTo(-14,-23);g.quadraticCurveTo(-25,-18,-26,-5);g.lineTo(-24,30);g.quadraticCurveTo(0,37,24,30);g.quadraticCurveTo(25,-18,14,-23);g.closePath();g.fillStyle=hoodie;g.fill();g.strokeStyle='#344155';g.lineWidth=2;g.stroke();
+      round(g,-18,14,36,14,6,'#8f80ae','#c6bad933',1);line(g,[[-6,-12],[-7,5]],'#ddd0dd',1.2);line(g,[[6,-12],[7,5]],'#ddd0dd',1.2);round(g,-24,28,48,7,2,'#756890');
+      if(this.photos.lara){
+        const ph=94,pw=ph*this.photos.lara.width/this.photos.lara.height;
+        g.translate(look*3,-8+(look?3:0));g.rotate(.14*look+(this.reduced||meta.defeated?0:Math.sin(time*1.8+meta.startX*.04)*.024));
+        g.drawImage(this.photos.lara,-pw/2,-70,pw,ph);
+      }
       g.restore();
     }
-    /* SEARCH ANCHOR: ANGRY_TED_TYPES — marks surround the unmodified photo. */
-    // The cat stays photographic. Accessories, fabric seams and hardware belong to the illustrated house.
-    ted(g,r,time,angle=0,ready=false,type='classic',fuse=null,m={}){
-      const ink='#233e42', brass='#f5ba52', red='#c54a32', cream='#fff1c8';
-      const wave=this.reduced?0:Math.sin(time*7);
-      g.save();g.scale(r/34,r/34);
-      if(m.slammed)g.rotate(-angle);
-      const stripe=m.splitChild?['#ee9651','#3bb9be','#a68acc'][m.pieceIndex]:red;
-      if(type==='bomb'){
-        g.save();g.translate(-22,1);g.rotate(-.23);
-        round(g,-23,-33,38,52,9,'#814631',ink,3);
-        round(g,-22,-38,34,46,6,'#d0d9bd',ink,3);
-        round(g,-22,-30,34,31,2,red,ink,1.7);
-        poly(g,[[-18,-14],[-9,-21],[-9,-7]],cream);ellipse(g,-5,-14,8,5,cream);
-        const lift=fuse===null?0:(1-fuse/.7);
-        g.translate(-22,-37);g.rotate(-lift*.65+wave*.035);
-        round(g,-2,-4,38,7,3,cream,ink,2);ellipse(g,20,-7,7,4,null,brass,4);
+    /* SEARCH ANCHOR: ANGRY_TED_TYPES — original portrait, articulated ears and illustrated equipment. */
+    tedPortrait(type,mood='ready'){
+      type=tedType(type);
+      const key=type+'-'+mood;
+      if(!this.portraits.has(key)){
+        const c=makeCanvas(192,192),g=c.getContext('2d');
+        g.translate(type==='bomb'?112:96,type==='heavy'?112:116);
+        this.ted(g,type==='split'?53:61,0,0,true,type,null,{portrait:true,mood});
+        this.portraits.set(key,c.toDataURL('image/png'));
+      }
+      return this.portraits.get(key);
+    }
+    tedHead(g,tension,ear,blink,look){
+      const im=this.photos.ted;
+      if(!im)return;
+      // Isolate the face and both ears in the 480 × 800 source, with the hinge at y=112.
+      g.save();g.scale(.19,.19);g.translate(-171,-165);
+      g.save();g.beginPath();
+      g.moveTo(34,110);g.lineTo(305,110);g.quadraticCurveTo(350,174,293,240);
+      g.bezierCurveTo(220,328,80,311,47,186);g.closePath();g.clip();
+      g.drawImage(im,0,110,345,195,0,110,345,195);g.restore();
+      for(const side of [-1,1]){
+        const left=side<0,src=left?0:162,w=left?162:157;
+        g.save();g.translate(left?90:245,112);
+        g.scale(1,1-.39*tension-(left?ear:0)*.1);
+        g.transform(1,0,-side*(.27*tension+(left?.18*ear:0)),1,0,0);
+        g.drawImage(im,src,0,w,113,src-(left?90:245),-112,w,113);
         g.restore();
       }
-      if(type==='split'&&!m.splitChild){
-        for(const dir of [-1,1]){
-          g.save();g.translate(dir*31,-9+wave*dir*2);g.rotate(dir*.27);
-          round(g,-17,-6,34,38,8,'#427c79',ink,3);
-          if(this.photos.ted)g.drawImage(this.photos.ted,-14,-32,28,46);
-          round(g,-17,0,34,22,5,'#53b5ac',ink,3);
-          line(g,[[-13,4],[0,11],[13,4]],cream,2);ellipse(g,0,11,3,3,brass);g.restore();
+      for(const [x,y] of [[120,160],[217,150]]){
+        if(blink>.08){
+          ellipse(g,x,y-14*(1-blink),23,15*blink,'#73665d');
+          line(g,[[x-20,y-10+blink*10],[x,y-8+blink*13],[x+20,y-10+blink*10]],'#312a29',5);
+        }else{
+          ellipse(g,x+4+look*6,y-4-look*4,3.7,3.7,'#ffe2aaba');
         }
       }
-      const length=m.boosted?58:42;
-      poly(g,[[-15,-15],[-length,-19+wave*5],[-length+8,-9],[-length-3,0],[-16,-3]],stripe,ink,2);
-      if(this.photos.ted){
-        const tension=m.tension||0;
-        if(tension>0&&!this.reduced){
-          // Fold only the ear tips, keeping Ted's face and body at full scale.
-          const im=this.photos.ted,cut=im.height*.16;
-          g.drawImage(im,0,0,im.width,cut,-30,-65+tension*7,60,16-tension*7);
-          g.drawImage(im,0,cut,im.width,im.height-cut,-30,-49,60,84);
-        }else g.drawImage(this.photos.ted,-30,-65,60,100);
+      g.restore();
+    }
+    tedPaw(g,x,y,angle){
+      g.save();g.translate(x,y);g.rotate(angle);
+      const outline=this.pawShape??=new Path2D('M-14 1 Q-19 -10 -10 -10 Q-6 -20 0 -14 Q8 -19 10 -10 Q19 -9 14 2 Q14 14 0 15 Q-14 14 -14 1Z');
+      g.fillStyle='#ffe592';g.fill(outline);g.strokeStyle='#18383d';g.lineWidth=3;g.stroke(outline);
+      for(const d of [-1,0,1])ellipse(g,9*d,-8+Math.abs(d)*3,3.1,3.8,'#b36628');
+      ellipse(g,0,5,6.7,5.3,'#b36628');g.restore();
+    }
+    ted(g,r,time,angle=0,ready=false,type='classic',fuse=null,m={}){
+      const ink='#18383d',cream='#fff1c8',stripe=tedColor(type);
+      const still=this.reduced||m.portrait,t=still?0:time,wait=ready&&!still,mini=m.splitChild;
+      const pull=m.tension||0,free=wait&&!pull,wave=still?0:Math.sin(t*7);
+      const pleased=m.mood==='won',wash=m.mood==='lost';
+      const stretch=m.stretch||0,hit=m.hit||0;
+      g.save();g.scale(r/34,r/34);
+      if(m.slammed)g.rotate(-angle);
+      else if(!ready&&m.heading!=null)g.rotate(-angle+clamp(m.heading,-.8,.8)*.65);
+      if(stretch||hit)g.scale(1+.15*stretch-.12*hit,1-.09*stretch+.08*hit);
+      if(!m.front){
+        // The tail follows the ear flick. The scarf and equipment keep the type legible at rest.
+        if(!mini&&!m.portrait){
+          const twitch=free?Math.max(0,1-Math.abs((t%3.4)-1.68)/.26):0;
+          const tail=new Path2D('M-14 24 Q-44 35 -43 '+(7-twitch*12)+' Q-46 '+(-2-twitch*12)+' -51 '+(3-twitch*17));
+          g.lineCap='round';g.strokeStyle=ink;g.lineWidth=11;g.stroke(tail);g.strokeStyle='#76848b';g.lineWidth=7;g.stroke(tail);
+        }
+        if(type==='bomb'){
+          const lift=fuse===null?0:clamp(1-fuse/.7,0,1);
+          g.save();g.translate(-28,-15);g.rotate(-.31);
+          round(g,-15,-25,32,62,6,'#e1e2ce',ink,3);
+          round(g,-15,-18,32,48,1,'#f76835',ink,3);
+          poly(g,[[-11,4],[-4,0],[-4,9]],cream,ink,2);ellipse(g,2,4,7,5,cream,ink,2);
+          g.translate(-18,-25);g.rotate(-lift*1.15+(free?wave*.06:0));
+          round(g,-2,-4,38,8,3,cream,ink,3);
+          g.translate(13,-11);g.rotate(free?wave*.19:0);
+          ellipse(g,0,0,10,8,null,ink,8);ellipse(g,0,0,10,8,null,'#ffe390',4.5);
+          g.restore();
+        }
+        if(type==='split'&&!mini){
+          for(const d of [-1,1]){
+            const peep=free?Math.sin(t*3.6-d*1.2)*4:0;
+            g.save();g.translate(d*(36+5*pull),-12+peep-6*pull);g.rotate(.23*d);
+            g.save();g.scale(.68,.68);this.tedHead(g,pull,0,0,0);g.restore();
+            poly(g,[[-17,13],[17,13],[13,37],[-16,35]],'#36b7b1',ink,3);
+            line(g,[[-14,15],[0,21],[15,15]],cream,2);g.restore();
+          }
+        }
+        round(g,-24,-11,48,43,17,'#63727e',ink,3);
+        ellipse(g,4,14,15,15,'#b6baba');
+        const length=type==='split'&&!mini?28:m.boosted?62:46+stretch*13;
+        poly(g,[[-15,-7],[-length,-12+wave*3],[-length+8,-4],[-length-2,3],[-14,3]],stripe,ink,3);
+        const blink=free?Math.max(0,1-Math.abs((t%3.4)-1.1)/.11):0;
+        const ear=free?Math.max(0,1-Math.abs((t%3.4)-1.35)/.17):0;
+        g.save();g.translate(pull*3, -29+pull*4+(free?Math.sin(t*3)*1.2:0)+(wash?5:pleased?-4:0));
+        g.rotate(wash?.23:pleased?-.14:-(m.aim||0)*.18*pull);
+        this.tedHead(g,pull,ear,Math.max(blink,pleased?.8:wash?.95:0),pull);g.restore();
+        poly(g,[[-24,-8],[0,-3],[23,-8],[24,1],[0,7],[-24,1]],stripe,ink,3);
+        ellipse(g,0,1,4.3,4.3,'#fff19b',ink,2.5);
       }
-      round(g,-18,-13,36,9,4,stripe,ink,1.8);
-      ellipse(g,3,-3,5,5,brass,ink,1.5);
+      if(m.behind){g.restore();return;}
       if(type==='heavy'){
-        for(const dir of [-1,1]){
-          g.save();g.translate(dir*16,m.slammed?28:19+dir*wave*2);g.rotate(m.slammed?0:dir*.18);
-          round(g,-16,-10,32,20,7,'#714062',ink,3);round(g,-17,-13,34,9,4,'#efc286',ink,2);
-          round(g,-19,5,38,9,4,'#633d35',ink,2);
-          for(let j=-12;j<15;j+=8)line(g,[[j,7],[j,11]],'#bd8355',3);g.restore();
+        const lean=free?Math.sin(t*3):0;
+        for(const d of [-1,1]){
+          g.save();g.translate(d*21,m.slammed?24:18+d*lean*3-5*pull);g.rotate(m.slammed?0:-d*.16);
+          round(g,-18,-10,36,24,9,'#9273cf',ink,3);
+          round(g,-17,-13,34,8,3,'#d8c1ff',ink,3);
+          round(g,-21,6,42,11,3,'#503866',ink,3);
+          for(let k=-15;k<=15;k+=8)line(g,[[k,12],[k,15]],'#efdefb',2.5);
+          g.restore();
         }
-      }else if(type==='classic'||m.splitChild){
-        for(const side of [-1,1]){
-          const px=m.boosted?39:side*15,py=m.boosted?side*10:10+wave*side*2;
-          if(m.boosted)line(g,[[6,6],[px,py]],'#96918b',12);
-          ellipse(g,px,py,9,8,'#e6ded1',ink,2);
-          for(let k=-1;k<=1;k++)ellipse(g,px+4,py+k*3,2,1.3,'#805d55');
+      }else if(type==='classic'){
+        for(const d of [-1,1]){
+          const knead=free?d*wave*3:0;
+          if(m.boosted){
+            const x=43+d*9-18*hit-(m.windup||0)*23;
+            line(g,[[3,11],[x,d*12]],ink,16);line(g,[[3,11],[x,d*12]],'#85949e',11);
+            this.tedPaw(g,x,d*12,.9);
+          }else if(!wash||d===-1)this.tedPaw(g,d*(20+pull*3),10+knead-5*pull+5*hit,d*.35);
         }
+      }else{
+        for(const d of [-1,1])if(!wash||d===-1)ellipse(g,d*12,25,10,7,'#dedbcf',ink,2.8);
+      }
+      if(wash){
+        g.save();g.translate(12,-6+(still?0:Math.sin(t*14)*3));g.rotate(-.45);
+        ellipse(g,0,9,8,16,'#98a3a7',ink,2.6);ellipse(g,0,-2,9,7,'#dfdacf',ink,2.5);g.restore();
       }
       g.restore();
     }
@@ -2131,15 +2271,8 @@ STOSS</span></button>
     }
     prop(g,b,m,t){
       const w=m.w,h=m.h,x=-w/2,y=-h/2,k=m.kind,ink='#203d41',pale='#ffefbf',red='#d85939',
-        accent=m.locked?'#74807e':m.done?'#86bf80':'#ffbd42',wood='#cb8650';
-      if(k==='tin'){
-        round(g,x,y,w,h,6,'#a7bdb8',ink,2.5);
-        for(let i=-1;i<=1;i++){
-          round(g,x+1,i*48-19,w-2,38,3,i?'#bf5842':'#478879',ink,1.7);
-          ellipse(g,2,i*48,8,5,pale);
-          poly(g,[[-10,i*48-6],[-3,i*48],[-10,i*48+6]],pale);
-        }
-      }else if(k==='can'||k==='pot'){
+        wood='#cb8650';
+      if(k==='can'||k==='pot'){
         const r=m.r;
         ellipse(g,0,0,r,r,k==='pot'?'#b35134':'#a5bdb5',ink,3);
         ellipse(g,0,0,r-5,r-5,k==='pot'?'#704036':red,pale,2);
@@ -2152,57 +2285,29 @@ STOSS</span></button>
         poly(g,[[20,15],[65,-49],[78,-40],[37,38]],'#84ab8c',ink,3);
         round(g,-45,-39,87,83,17,'#60b2a6',ink,4);round(g,-49,-45,96,12,5,pale,ink,3);
         for(let i=-1;i<=1;i++)line(g,[[i*18,-19],[i*18,26]],'#9de1cb',5);
-      }else if(k==='clip'){
-        g.rotate(.13*Math.sin(t*3+b.id)*(this.reduced?0:1));
-        for(const a of [-1,1]){
-          g.save();g.rotate(a*.15);round(g,a*6-6,y,12,h,4,accent,ink,2);g.restore();
-        }
-        ellipse(g,0,1,8,8,pale,ink,2.5);ellipse(g,0,1,3,3,ink);
       }else if(k==='handle'){
         round(g,x,y,w,h,17,'#833428',ink,4);
         round(g,x+2,y+2,w-8,h-12,15,'#e04e34','#ffd394',3);
         for(const dir of [-1,1])ellipse(g,-3,dir*36,6,6,'#ffcd77',ink,2);
         for(const dx of [-13,4])line(g,[[dx-6,-17],[dx+8,0],[dx-6,17]],pale,7);
-      }else if(m.device){
-        round(g,x,y,w,h,8,ink,ink,3);round(g,x+3,y+3,w-6,h-8,6,accent,'#673b27',2);
-        g.save();g.translate(0,-1);
-        if(m.locked){ellipse(g,0,-3,6,7,null,ink,3);round(g,-9,-2,18,12,2,ink);}
-        else if(k==='bell'){ellipse(g,0,0,18,18,red,ink,2);ellipse(g,0,0,9,9,pale);}
-        else if(k==='flap'){ellipse(g,0,0,12,17,red,ink,2);ellipse(g,0,-4,6,8,pale,ink,1.5);}
-        else{
-          if(k==='key')g.rotate(-Math.PI/2);
-          for(let i=-1;i<=1;i++)line(g,[[i*22-7,-4],[i*22,3],[i*22+7,-4]],ink,4);
-        }
-        g.restore();
-      }else if(k==='pad'||k==='sofa'||k==='towel'){
+      }else if(k==='pad'||k==='sofa'){
         round(g,x,y,w,h,Math.min(16,h/2),'#bc605a',ink,4);
         round(g,x+5,y+5,w-10,h-10,10,'#de8870','#ffc391',2);
         for(let j=16;j<w;j+=26)ellipse(g,x+j,0,3,3,'#974538');
-        if(k==='towel')for(let i=-1;i<=1;i++)round(g,x+5,-y-28+i*8,w-10,4,1,pale);
       }else if(k==='basket'){
         round(g,x,y,w,h,9,'#398882',ink,4);
         for(let j=16;j<w-9;j+=22)for(let i=12;i<h-3;i+=18)round(g,x+j-5,y+i,12,8,3,'#1c535d');
         round(g,x-2,y-3,w+4,10,4,'#b6e5b0',ink,2.5);
       }else{
         round(g,x,y,w,h,6,wood,ink,3);round(g,x+4,y+3,w-8,5,2,'#ffd394');
-        if(k==='drawer'){
-          round(g,x+6,y+9,w-12,h-15,4,'#b16940','#794631',2);
-          round(g,-26,-7,52,14,6,pale,ink,3);
-        }else for(const dir of [-1,1])ellipse(g,dir*(w/2-13),0,4,4,pale,ink,2);
+        for(const dir of [-1,1])ellipse(g,dir*(w/2-13),0,4,4,pale,ink,2);
       }
     }
     rig(g,s,time){
       const ink='#213c41',cream='#fee0a0';
-      for(const b of s.bodies){
-        const m=b.plugin.game,p=b.position;
-        if(m.kind==='clip'||m.hanging){
-          for(const dx of m.hanging?[-m.w*.42,m.w*.42]:[0]){
-            line(g,[[p.x+dx,0],[p.x+dx,p.y]],'#294d4f',5);line(g,[[p.x+dx,0],[p.x+dx,p.y]],cream,2);
-          }
-        }
-      }
       for(const q of s.links){
-        const a=q.pointA,b=q.bodyB,p=b.position;
+        const b=q.bodyB,p=b.position;
+        const a=q.bodyA ? {x:q.bodyA.position.x+q.pointA.x,y:q.bodyA.position.y+q.pointA.y} : q.pointA;
         if(q.length===0){
           poly(g,[[a.x-45,610],[a.x-11,a.y],[a.x+11,a.y],[a.x+45,610]],'#986449',ink,4);
           ellipse(g,a.x,a.y,19,19,cream,ink,4);
@@ -2232,7 +2337,7 @@ STOSS</span></button>
         const p=s.projectile.position,v=s.projectile.velocity;
         if(s.currentTedType==='heavy'){
           const x=p.x+v.x*.65;
-          const tops=s.bodies.filter(b=>['lid','lever','glass','stone'].includes(b.plugin.game.kind)&&x>b.bounds.min.x&&x<b.bounds.max.x&&b.bounds.min.y>p.y);
+          const tops=s.bodies.filter(b=>['wood','box','lara','lever','glass','stone'].includes(b.plugin.game.kind)&&x>b.bounds.min.x&&x<b.bounds.max.x&&b.bounds.min.y>p.y);
           const y=Math.min(605,...tops.map(b=>b.bounds.min.y));
           ellipse(g,x,y-4,32,6,'#311f32ab');
           line(g,[[x-10,y-27],[x,y-17],[x+10,y-27]],'#fff5c1',4);
@@ -2334,16 +2439,22 @@ STOSS</span></button>
     }
 
 
-    waitingCats(g,s){
-      const remaining=s.shotsLeft-(s.phase==='ready'?1:0);
-      for(let i=0;i<remaining;i++){
-        const excited=s.phase==='won'||s.phase==='flying';
-        const t=this.reduced?0:s.time*7+i*1.4;
-        const hop=excited&&!this.reduced?Math.max(0,Math.sin(t))*11:0;
-        g.save();g.translate(123-61*i,FLOOR-4-hop);g.scale(.58,.58);
-        g.rotate(this.reduced?0:.05*Math.sin(t*.64)+(excited ? .14 : 0));
-        this.ted(g,31,s.time,0,true,s.shotTypes[s.shotsUsed+(s.phase==='ready'?1:0)+i],null,{});
-        g.restore();
+    tedMood(s){
+      if(s.phase==='won')return 'won';
+      if(s.phase==='lost')return 'lost';
+      if(s.time-this.pose.reaction<1.12)return this.pose.pleased?'won':'lost';
+      return 'ready';
+    }
+    waitingCats(g,s,aim){
+      const next=s.shotsUsed+(s.phase==='ready'?1:0);
+      for(let i=next;i<s.shotTypes.length;i++){
+        const slot=i-next,mood=slot===0&&s.phase!=='ready'?this.tedMood(s):'ready';
+        const t=s.time+slot*.43,hop=!this.reduced&&mood==='won'?Math.max(0,Math.sin(t*9))*8:0;
+        // Leave room for deep downward pulls without moving the grab point.
+        const pull=aim?.active?finite(aim.pullY):0;
+        g.save();g.globalAlpha*=clamp((68-pull)/32,0,1);
+        g.translate(123-63*slot,FLOOR-17-hop);g.scale(.58,.58);
+        this.ted(g,31,t,0,true,s.shotTypes[i],null,{mood});g.restore();
       }
     }
     sling(g,aim,state,front=false){
@@ -2356,6 +2467,14 @@ STOSS</span></button>
         const snap=Math.sin(t*4*Math.PI)*(1-t)**2*this.releasePower;
         ball.x+=snap*45;ball.y-=snap*19;
       }
+      const renderTed=()=>{
+        const type=tedType(state.currentTedType||state.shotTypes?.[state.shotsUsed]);
+        g.save();g.translate(ball.x,ball.y);
+        this.ted(g,type==='heavy'?40:34,state.time,0,true,type,null,{
+          front,behind:!front,aim:aim?.angle||0,tension:Math.min(1,length/maxPull),mood:aim?.active?'ready':this.tedMood(state)
+        });
+        g.restore();
+      };
       if(!front){
         ellipse(g,x-1,FLOOR+1,48,8,'#172e2e44');
         line(g,[[x+2,FLOOR-4],[x+2,y+58],[x-27,y-2]],'#563d30',21);
@@ -2364,14 +2483,14 @@ STOSS</span></button>
         line(g,[[x-28,y],[ball.x,ball.y+7]],'#522f2d',9);line(g,[[x-28,y-2],[ball.x,ball.y+5]],'#c79b74',3);
         for(let i=0;i<4;i++)line(g,[[x-7,y+78+i*6],[x+12,y+74+i*6]],'#6b5240',2);
         if(state?.phase==='ready'){
-          const type=tedType(state.currentTedType||state.shotTypes?.[state.shotsUsed]);
-          g.save();g.translate(ball.x,ball.y);g.rotate(aim?.active?-.1:0);this.ted(g,type==='heavy'?40:34,finite(state.time),0,true,type,null,{tension:Math.min(1,length/maxPull)});g.restore();
+          renderTed();
           if(aim?.active){g.strokeStyle='#f8db9e77';g.lineWidth=1.5;g.beginPath();g.arc(x,y,maxPull,-Math.PI*.95,-Math.PI*.45);g.stroke();}
         }
       }else{
         line(g,[[x+2,y+58],[x+28,y-5]],'#563d30',20);line(g,[[x+2,y+58],[x+28,y-5]],'#cb965d',14);line(g,[[x+5,y+51],[x+28,y+1]],'#f5c987',3);
         line(g,[[x+28,y-3],[ball.x+6,ball.y+8]],'#57312d',8);line(g,[[x+28,y-5],[ball.x+6,ball.y+6]],'#d2a982',2.5);
         round(g,ball.x-9,ball.y+2,19,13,4,'#675346','#c4a685',1);
+        if(state.phase==='ready')renderTed(); // Hold the sling between Ted and his paws.
       }
       return ball;
     }
@@ -2386,8 +2505,15 @@ STOSS</span></button>
       else if(kind==='glass')this.glass(g,w,h,meta);
       else if(kind==='catnip')this.catnip(g,w,h,meta);
       else if(kind==='pouch')this.pouch(g,w,h,body.id||0,!!meta.scored);
-      else if(kind==='lara')this.lara(g,w,h,time,state.phase,meta);
-      else if(kind==='ted')this.ted(g,finite(meta.r,34),time,angle,false,meta.tedType,state.fuseRemaining,meta);
+      else if(kind==='lara')this.lara(g,body,state.time);
+      else if(kind==='ted'){
+        const motion=this.motion.get(body);
+        const stretch=this.reduced?0:Math.max(0,1-(state.time-this.pose.launch)/.1);
+        const hit=this.reduced||motion?.hit==null?0:Math.max(0,1-(state.time-motion.hit)/.15);
+        const windup=this.reduced||this.pose.boost==null?0:Math.max(0,1-(state.time-this.pose.boost)/.07);
+        this.ted(g,finite(meta.r,34),state.time,angle,false,meta.tedType,state.fuseRemaining,
+          {...meta,stretch,hit,windup,heading:motion?.heading});
+      }
       else if(kind==='stone'){
         const stone=g.createLinearGradient(0,-h/2,0,h/2);stone.addColorStop(0,'#b1c6c7');stone.addColorStop(1,'#799a9f');round(g,-w/2,-h/2,w,h,5,stone,'#345f69',3);line(g,[[-w/2+5,-h/2+4],[w/2-5,-h/2+4]],'#e3eddbbb',2);line(g,[[-w*.3,-h*.08],[-w*.15,h*.08],[w*.12,-h*.04],[w*.26,h*.1]],'#557a8588',1.2);
         for(let y=-h/2+39;y<h/2-6;y+=43)line(g,[[-w/2+3,y],[w/2-3,y+2]],'#53778277',2);
@@ -2434,6 +2560,8 @@ STOSS</span></button>
             for(let j=-1;j<=1;j++)ellipse(g,x+14-Math.abs(j)*3,y+j*10,4,4,'#ffe6b7','#815235',1.5);
           }
         }else if(fx.type==='explosion'||fx.type==='feed'){
+          if(fx.type==='explosion')ellipse(g,0,0,radius,radius,null,'#ffe9a5',4*(1-t));
+          if(this.reduced){g.restore();continue;}
           for(let i=0;i<15;i++){
             const a=i*2.4,d=radius*(.38+.58*(i%4)/3);
             g.save();g.translate(Math.sin(a)*d,Math.cos(a)*d*.67+80*t*t);g.rotate(a+t*6);
@@ -2486,12 +2614,18 @@ STOSS</span></button>
       if(p.y>=minY&&p.x>=18&&p.x<=this.width-18&&!occluded)return;
       const x=clamp(p.x,28,this.width-28),y=occluded?f.y+f.h+27:clamp(p.y,minY,this.height-this.bottomSafe-28);
       g.save();g.translate(x,y);ellipse(g,0,0,22,22,'#173d3bea',tedColor(body.plugin?.game?.tedType),1.5);
-      if(this.photos.ted){g.save();g.beginPath();g.arc(0,0,20,0,TAU);g.clip();g.drawImage(this.photos.ted,-16,-24,32,53.333);g.restore();}
+      const meta=body.plugin.game;
+      g.save();g.translate(meta.tedType==='bomb'?3:0,4);
+      this.ted(g,meta.tedType==='split'?11:13,s.time,0,true,meta.tedType,null,{portrait:true,splitChild:meta.splitChild});
+      g.restore();
       if(p.y<minY||occluded)poly(g,[[-5,-26],[0,-32],[5,-26]],'#efd6a0');g.restore();
     }
     configureLevel(state){
       if(this.targetIdentity===state.target)return;
       this.targetIdentity=state.target;
+      this.motion=new WeakMap();
+      this.pose={shot:0,phase:'ready',time:-1,launch:-10,reaction:-10,startDown:0,down:0,pleased:false};
+      this.lastTime=null;
       this.particles.length=0;this.pulses.length=0;this.floats.length=0;this.abilityFx.length=0;this.trail.length=0;this.shake=0;this.lastProjectileId=null;this.trailShot=null;
       this.closeDetail();this.detailHitSeen=false;
       const objects=(state.bodies||[]).filter(b=>b.plugin?.game&&!['floor','ted'].includes(b.plugin.game.kind));
@@ -2591,8 +2725,10 @@ STOSS</span></button>
       line(g,[[x+12,y-9],[x-7,y+6],[x-6,y-3],[x-7,y+6],[x+3,y+7]],'#fff2c6',3);
     }
     draw(state,time=0,view={}){
-      if(!state)return;time=finite(time);
+      if(!state)return;
+      time=finite(state.time,time);
       this.configureLevel(state);
+      this.updatePoses(state);
       this.updateDetailState(state,view);
       this.reduced=!!view.reducedMotion;
       const dt=this.lastTime===null?0:clamp(time-this.lastTime,0,.05);this.lastTime=time;
@@ -2607,10 +2743,8 @@ STOSS</span></button>
       if(state.phase==='ready'&&view.screen==='play'&&(view.aimVisible||aim.active))this.trajectory(g,view.trajectory||[],time,!!aim.active,state.currentTedType,view.focus);
       const bodies=Array.isArray(state.bodies)?state.bodies:[];
       for(const body of bodies)if(body.plugin?.game?.kind!=='floor')this.shadow(g,body);
-      this.nervous=(state.phase==='settling'||state.phase==='flying')&&
-        bodies.some(b=>b.position.x>610&&b.speed>.58&&b.plugin?.game?.kind!=='floor');
       this.roomMotion(g,state,time);this.rig(g,state,time);
-      if(view.screen==='play')this.waitingCats(g,state);
+      if(['play','pause','help'].includes(view.screen))this.waitingCats(g,state,aim);
       if(this.snapAge<.36&&view.screen==='play')this.snapAge+=dt;
       this.sling(g,aim,state,false);
       const projectiles=(Array.isArray(state.projectiles)?state.projectiles:state.projectile?[state.projectile]:[]).filter(p=>p&&!p.plugin?.game?.destroyed);
@@ -2795,10 +2929,10 @@ STOSS</span></button>
   const PROGRESS_KEY='progress.v4';
   /* SEARCH ANCHOR: ANGRY_TED_ABILITIES_UI — one action for each queued Ted. */
   const TED_UI={
-    classic:{icon:'i-paw',badge:'P',ready:'Im Flug antippen: extra Schub.',active:'Antippen: Pfotenstoß!'},
-    bomb:{icon:'i-bomb',badge:'✹',ready:'Bei der Lasche antippen oder Aufprall abwarten.',active:'Antippen: zünden!'},
-    split:{icon:'i-split',badge:'3',ready:'Im Flug antippen: drei Teds im Fächer.',active:'Antippen: teilen!'},
-    heavy:{icon:'i-heavy',badge:'S',ready:'Direkt über dem Ziel stampfen.',active:'Antippen: stampfen!'}
+    classic:{ready:'Im Flug antippen: extra Schub.',active:'Antippen: Pfotenstoss!'},
+    bomb:{ready:'Bei den Stützen zünden oder Aufprall abwarten.',active:'Antippen: zünden!'},
+    split:{ready:'Im Flug antippen: drei Teds im Fächer.',active:'Antippen: teilen!'},
+    heavy:{ready:'Direkt über dem Ziel stampfen.',active:'Antippen: stampfen!'}
   };
   const shotTypes=index=>Model.LEVELS[index].shots||['classic','classic','classic'];
   const currentType=()=>match.s.currentTedType||shotTypes(level)[Math.min(match.s.shotsUsed,Model.MAX_SHOTS-1)]||'classic';
@@ -2817,11 +2951,11 @@ STOSS</span></button>
   const audio=new root.AngryTedAudio({muted:!!read('muted',false)});
   const canvas=$('gameCanvas'),renderer=new root.AngryTedRenderer(canvas,root.ANGRY_TED_ASSETS);
   const overlays=['menuOverlay','levelOverlay','pauseOverlay','helpOverlay','resultOverlay','finishOverlay'];
-  const photos={},previews=[],targetCounts=[];
+  const photos={},portraits={},previews=[],targetCounts=[];
   let screen='loading',match=Model.create(0),level=0,ready=false,helpReturn='menu';
   let angle=35*Math.PI/180,power=.78,drag=null,lastTime=0,accumulator=0,hudTime=0,resultWait=null;
-  let toastTimer=null,trajectory=[],firstShotHint=true,finishedRun=false,fineAimOpen=false,aimVisible=false;
-  const reduced=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
+  let toastTimer=null,trajectory=[],finishedRun=false,fineAimOpen=false,aimVisible=false;
+  const motion=root.matchMedia('(prefers-reduced-motion: reduce)');
   function setText(id,text){const el=$(id);if(el&&el.textContent!==String(text))el.textContent=String(text);}
   function hide(id,value=true){$(id)?.classList.toggle('hidden',value);}
   function toast(message,duration=2100){setText('toast',message);$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),duration);}
@@ -2835,6 +2969,7 @@ STOSS</span></button>
     setText('pauseSoundBtn',label);
   }
   function setFineAim(open,focus=false){
+    if(open){clearTimeout(toastTimer);$('toast').classList.remove('visible');}
     fineAimOpen=!!open&&screen==='play'&&match.s.phase==='ready';
     hide('fineAimPanel',!fineAimOpen);$('fineAimBtn')?.setAttribute('aria-expanded',String(fineAimOpen));
     document.body.dataset.aimOpen=String(fineAimOpen);aimVisible=fineAimOpen||!!drag;
@@ -2847,6 +2982,7 @@ STOSS</span></button>
   function show(next,focusId){
     if(next==='menu'||next==='result'||(next==='play'&&!match.s.shotsUsed))root.removeEventListener('beforeunload',warnBeforeLeaving);
     screen=next;document.body.dataset.screen=next;
+    clearTimeout(toastTimer);$('toast').classList.remove('visible');
     if(next!=='play')setFineAim(false);
     for(const id of overlays)hide(id);
     const map={menu:'menuOverlay',levels:'levelOverlay',pause:'pauseOverlay',help:'helpOverlay',result:'resultOverlay',finish:'finishOverlay'};
@@ -2864,9 +3000,10 @@ STOSS</span></button>
     trajectory=match.trajectory(angle,power,34);if(preview)aimVisible=true;
   }
   function resetAim(){
-    const goal=Model.LEVELS[level].mastery;
-    const [degrees,strength]=(match.s.route?goal?.alternateAim:goal?.aim)||[35,.78];
-    angle=degrees*Math.PI/180;power=strength;aimVisible=false;updateAim();
+    const type=currentType();
+    angle=(type==='heavy'?49:35)*Math.PI/180;
+    power=type==='heavy'?.93:.78;
+    aimVisible=false;updateAim();
   }
   function finishDrag(launch) {
     audio.releaseBand();
@@ -2892,9 +3029,8 @@ STOSS</span></button>
     if(!ready)return;
     level=clamp(Math.floor(Number(index)||0),0,Model.LEVELS.length-1);cancelDrag();audio.suspend();renderer.snapAge=1;match.dispose();match=Model.create(level);match.setRoute(route);audio.room=Math.floor(level/4);
     resultWait=null;accumulator=0;finishedRun=false;setFineAim(false);resetAim();audio.unlock();show('play');canvas.focus({preventScroll:true});
-    announce('Level '+(level+1)+': '+match.s.levelName+'. '+match.s.targetsTotal+' Laras, drei Schüsse. Zuerst '+tedData(currentType()).name+'. '+(Model.LEVELS[level].hint||''));
-    if(level===0||level>=3||firstShotHint){readyHint();firstShotHint=false;}
-    else toast(Model.LEVELS[level].hint||Model.LEVELS[level].subtitle,2700);
+    announce('Level '+(level+1)+': '+match.s.levelName+'. '+match.s.targetsTotal+' Laras, drei Schüsse. Zuerst '+tedData(currentType()).name+'. '+taskHint(match.s));
+    readyHint();
   }
   function menu(){cancelDrag();resultWait=null;audio.suspend();show('menu','startBtn');}
   function pause(){if(screen!=='play')return;cancelDrag();audio.suspend();show('pause','resumeBtn');announce('Spiel pausiert.');}
@@ -2918,19 +3054,24 @@ STOSS</span></button>
   const svgNode=(tag,attrs={})=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [name,value] of Object.entries(attrs))node.setAttribute(name,String(value));return node;};
   function levelPreview(index){
     if(previews[index])return previews[index].cloneNode(true);
-    const preview=Model.create(index),bodies=preview.s.bodies.filter(b=>!['floor','ted'].includes(b.plugin?.game?.kind));
+    const preview=Model.create(index,{forPreview:true}),bodies=preview.s.bodies.filter(b=>!['floor','ted'].includes(b.plugin?.game?.kind));
     targetCounts[index]=bodies.filter(b=>b.plugin.game.kind==='lara').length;
     const minX=Math.min(...bodies.map(b=>b.position.x-b.plugin.game.w/2))-35,maxX=Math.max(...bodies.map(b=>b.position.x+b.plugin.game.w/2))+35;
-    const minY=Math.min(...bodies.map(b=>b.position.y-b.plugin.game.h/2))-30;
+    const minY=Math.min(...bodies.map(b=>b.position.y-b.plugin.game.h/2),...preview.s.links.map(p=>(p.bodyA?.position.y||0)+p.pointA.y))-30;
     const svg=svgNode('svg',{class:'level-preview',viewBox:[minX,minY,maxX-minX,Model.FLOOR-minY+14].join(' '),'aria-hidden':'true',focusable:'false'});
     svg.append(svgNode('path',{d:'M'+minX+' '+Model.FLOOR+'H'+maxX,stroke:'#26434a','stroke-width':9,'stroke-linecap':'round'}));
-    const colors={handle:'#e04e34',clip:'#f8b737',flap:'#dd6338',lid:'#ffb247',key:'#ef7833',pad:'#df9080',basket:'#68baaf',tray:'#e69b55',can:'#be5340',bell:'#ffc74d',box:'#e6a65d',wood:'#a66b37',glass:'#a8e5e6',stone:'#667c85',pouch:'#f4c04f',catnip:'#99bf56'};
+    for(const pin of preview.s.links){
+      const a=pin.pointA,b=pin.pointB;
+      svg.append(svgNode('line',{x1:(pin.bodyA?.position.x||0)+a.x,y1:(pin.bodyA?.position.y||0)+a.y,
+        x2:pin.bodyB.position.x+b.x,y2:pin.bodyB.position.y+b.y,stroke:'#395c5a','stroke-width':7}));
+    }
+    const colors={handle:'#e04e34',pad:'#df9080',basket:'#68baaf',tray:'#e69b55',can:'#be5340',pot:'#be5340',jug:'#45847b',box:'#e6a65d',wood:'#a66b37',glass:'#a8e5e6',stone:'#667c85',pouch:'#f4c04f',catnip:'#99bf56'};
     for(const b of [...bodies.filter(b=>b.plugin.game.kind!=='lara'),...bodies.filter(b=>b.plugin.game.kind==='lara')]){const m=b.plugin.game,x=b.position.x-m.w/2,y=b.position.y-m.h/2;
       if(m.kind==='lara'){
         svg.append(svgNode('rect',{x:x+7,y:y+46,width:m.w-14,height:m.h-46,rx:17,fill:'#aa6eaa',stroke:'#293c49','stroke-width':3}));
         svg.append(svgNode('image',{href:photos.lara||root.ANGRY_TED_ASSETS.lara,x:x-5,y:y-15,width:m.w+10,height:95,preserveAspectRatio:'xMidYMid meet'}));
       }else{
-        const shape=svgNode('rect',{x,y,width:m.w,height:m.h,rx:m.kind==='pouch'?5:2,fill:colors[m.kind]||'#d49b59',stroke:'#33464b','stroke-width':m.kind==='glass'?3:4});
+        const shape=svgNode('rect',{x,y,width:m.w,height:m.h,rx:m.r||(m.kind==='pouch'?5:2),fill:colors[m.kind]||'#d49b59',stroke:'#33464b','stroke-width':m.kind==='glass'?3:4});
         if(b.angle)shape.setAttribute('transform','rotate('+(b.angle*180/Math.PI)+' '+b.position.x+' '+b.position.y+')');svg.append(shape);
         if(m.kind==='box')svg.append(svgNode('path',{d:'M'+b.position.x+' '+y+'V'+(y+m.h),stroke:'#ffe1a3','stroke-width':5}));
         if(m.kind==='pouch')svg.append(svgNode('path',{d:'M'+(x+4)+' '+(y+10)+'H'+(x+m.w-4),stroke:'#fff2c7','stroke-width':5}));
@@ -2980,16 +3121,46 @@ STOSS</span></button>
       const label=document.createElement('strong');label.className='level-number';label.textContent=String(i+1);
       const difficulty=document.createElement('small');difficulty.className='level-difficulty';difficulty.textContent=['LEICHT','MITTEL','KNIFFLIG'][(data.difficulty||1)-1]||'MITTEL';
       const name=document.createElement('span');name.className='level-title';name.textContent=data.name;
-      const targets=document.createElement('span');targets.className='level-targets';targets.textContent=data.mastery?'1 SCHUSS + KETTE':'5 ★ · '+data.par+' SCHUSS';
+      const targets=document.createElement('span');targets.className='level-targets';targets.textContent='5 ★ · '+data.par+' SCHUSS';
       const meta=document.createElement('span');meta.className='level-meta';meta.append(targets,difficulty);
       const loadout=document.createElement('span');loadout.className='level-loadout';loadout.setAttribute('aria-hidden','true');
-      for(const type of shotTypes(i)){const chip=document.createElement('span');chip.className='loadout-type';chip.dataset.type=type;chip.textContent=tedData(type).short;loadout.append(chip);}
-      const tactic=document.createElement('span');tactic.className='level-tactic';tactic.textContent=data.mastery?'5 ★ · '+data.subtitle:data.subtitle;
+      for(const type of shotTypes(i)){const chip=document.createElement('span');chip.className='loadout-type';chip.dataset.type=type;chip.title=tedData(type).name;chip.append(portrait(type));loadout.append(chip);}
+      const tactic=document.createElement('span');tactic.className='level-tactic';tactic.textContent=data.subtitle;
       const stars=document.createElement('span');stars.className='level-stars';stars.textContent='★'.repeat(progress[i].stars)+'☆'.repeat(5-progress[i].stars);stars.setAttribute('aria-hidden','true');
-      b.append(label,preview,name,meta,loadout,tactic,stars);b.addEventListener('click',()=>startLevel(i));grid.append(b);
+      const population=document.createElement('span');population.className='level-population';
+      population.textContent=count+' Laras';
+      b.append(label,preview,population,name,meta,loadout,tactic,stars);b.addEventListener('click',()=>startLevel(i));grid.append(b);
     });
   }
-  function makeQueue(){const queue=$('shotQueue');if(!queue)return;queue.replaceChildren();for(let i=0;i<Model.MAX_SHOTS;i++){const token=document.createElement('span');token.className='shot-token';token.setAttribute('aria-hidden','true');const img=document.createElement('img');img.src=photos.ted;img.alt='';img.draggable=false;const badge=document.createElement('span');badge.className='shot-type-badge';token.append(img,badge);queue.append(token);}}
+  function portrait(type){
+    const img=new Image();
+    img.src=portraits[type];img.alt='';img.draggable=false;return img;
+  }
+  function makeQueue(){
+    const queue=$('shotQueue');
+    queue.replaceChildren();
+    for(let i=0;i<Model.MAX_SHOTS;i++){
+      const token=document.createElement('span');
+      token.className='shot-token';
+      token.setAttribute('aria-hidden','true');
+      queue.append(token);
+    }
+  }
+  function syncQueue(s,canFire){
+    const queue=$('shotQueue');
+    const names=s.shotTypes.slice(s.shotsUsed).map(t=>tedData(t).name);
+    queue.setAttribute('aria-label',s.shotsLeft+' Schüsse übrig'+(names.length?' · '+names.join(', '):''));
+    for(const [i,token] of Array.from(queue.children).entries()){
+      const type=s.shotTypes[i];
+      if(token.dataset.type!==type){
+        token.dataset.type=type;
+        token.title=tedData(type).name;
+        token.replaceChildren(portrait(type));
+      }
+      token.classList.toggle('used',i<s.shotsUsed);
+      token.classList.toggle('current',canFire&&i===s.shotsUsed);
+    }
+  }
   function recordResult(){const s=match.s;progress[level].stars=Math.max(progress[level].stars,s.stars);progress[level].score=Math.max(progress[level].score,s.score);progress[level].cleared=progress[level].cleared||s.phase==='won';save(PROGRESS_KEY,progress);renderLevels();}
   function nextLevel(){return level<Model.LEVELS.length-1?level+1:progress.findIndex(entry=>!entry.cleared);}
   function result(){
@@ -2999,56 +3170,50 @@ STOSS</span></button>
     const stars=$('resultStars');stars.replaceChildren();for(let i=0;i<5;i++){const star=document.createElement('span');star.className=i<s.stars?'earned':'empty';star.textContent=i<s.stars?'★':'☆';star.style.setProperty('--star-index',String(i));star.setAttribute('aria-hidden','true');stars.append(star);}stars.setAttribute('aria-label',s.stars+' von 5 Sternen');
     setText('resultScore',s.score.toLocaleString('de-DE'));setText('resultPouches',s.pouchesCollected+' / '+s.pouchesTotal);setText('resultShots',s.shotsUsed+' / '+Model.MAX_SHOTS);
     setText('resultLaras',s.targetsDown+' / '+s.targetsTotal);
-    if(!won&&s.requiresRelease&&!s.released)setText('resultSubtitle','Der Automat ist noch zu. '+taskHint(s));
-    const data=Model.LEVELS[level];
-    if(data.mastery)setText('resultGoals','5 ★ · 1 Schuss und Kette · '+data.subtitle+(s.released?' ✓':'. Ohne Kette höchstens 4 ★.'));
-    else setText('resultGoals','5 ★ bis '+s.par+' Schuss · '+(s.par===1?'4 ★ mit 2 · 3 ★ mit 3':'4 ★ mit 3 Schüssen')+' · Beutel zählen als Bonus.');
+    $('resultTed').src=renderer.tedPortrait(s.currentTedType,won?'won':'lost');
+    setText('resultGoals','5 ★ bis '+s.par+' Schuss · '+(s.par===1?'4 ★ mit 2 · 3 ★ mit 3':'4 ★ mit 3 Schüssen')+' · Beutel zählen als Bonus.');
     hide('story',!won||level!==23);
-    if(won&&level===23){$('lastLara').src=photos.lara;$('lastTed').src=photos.ted;}
+    if(won&&level===23){$('lastLara').src=photos.lara;$('lastTed').src=$('resultTed').src;}
     hide('nextBtn',!won);setText('nextBtn',nextLevel()<0?'FINALE ANSEHEN':level===Model.LEVELS.length-1?'WEITER MIT LEVEL '+(nextLevel()+1):'NÄCHSTES LEVEL');
     show('result',won?'nextBtn':'retryBtn');announce(won?'Alle Laras erwischt. '+s.stars+' von 5 Sternen.':s.targetsDown+' von '+s.targetsTotal+' Laras erwischt. '+s.stars+' von 5 Sternen. Versuche es noch einmal.');
   }
   function finish(){finishedRun=true;setText('finishScore',progress.reduce((a,b)=>a+b.score,0).toLocaleString('de-DE'));setText('finishStars',progress.reduce((a,b)=>a+b.stars,0)+' / '+Model.LEVELS.length*5);show('finish','finishRetryBtn');audio.event({type:'win'});}
   function focusPoint(s){
-    const type=s.currentTedType;
-    if(type==='heavy')return ({12:847,13:730,14:884,15:849,19:916,21:896,23:892})[s.level]||850;
-    if(type==='split')return s.level===19?495:Model.LEVELS[s.level].focus;
-    if(type==='bomb')return ({4:790,5:836,7:805,11:900,18:703,21:790,23:818})[s.level]||775;
-    return s.level===7?544:s.level===22?530:Math.min(565,Model.LEVELS[s.level].focus);
+    const stage=Model.LEVELS[s.level];
+    if(!s.shotsUsed || (s.shotsUsed===1 && s.phase!=='ready'))return s.route?stage.alternateFocus:stage.focus;
+    // The second shot is aimed at the ruins. Guide it towards surviving targets
+    // instead of the former position of a lock that may no longer be there.
+    const standing=s.targets.filter(b=>!b.plugin.game.defeated);
+    if(!standing.length)return stage.focus;
+    const front=Math.min(...standing.map(b=>b.position.x));
+    const offset={classic:205,split:190,bomb:85,heavy:20}[s.currentTedType];
+    return clamp(front-offset,345,1190);
   }
   function timing(s){
     return s.level>=3 && s.abilityAvailable && s.phase==='flying' && s.projectile &&
-      Math.abs(s.projectile.position.x-focusPoint(s))<(s.currentTedType==='heavy'?82:98);
+      Math.abs(s.projectile.position.x-focusPoint(s))<(s.currentTedType==='heavy'?155:98);
   }
   $('switchTed').onclick=()=>{
     const s=match.s;
     if(screen==='play'&&match.setRoute(1-s.route)){
-      if(Model.LEVELS[level].mastery)resetAim();else updateAim();
-      syncHUD();toast(s.shotTypes.map(t=>TED_UI[t].badge+' '+tedData(t).short).join(' · '),1300);
+      resetAim();syncHUD();
+      const sequence=s.shotTypes.map(t=>tedData(t).short).join('  ·  ');
+      toast(sequence,1300);
+      announce(sequence+'. '+taskHint(s));
+      canvas.focus({preventScroll:true});
     }
   };
   function taskHint(s){
-    if(s.lastChance&&!s.open&&s.phase==='ready')
-      return s.route?'Letzte Chance! Die Schublade springt auf. Boom ins Fach!':'Letzte Chance! Die Abdeckung springt auf. Auf den Deckel stampfen!';
-    if(s.targetsDown===s.targetsTotal && !s.requiresRelease)return 'Geschafft!';
-    if(s.requiresRelease && !s.released && s.targetsDown===s.targetsTotal)
-      return 'Noch den Automaten öffnen! '+(s.sideOpen?'Boom ins Fach.':s.topOpen?'Auf den Deckel stampfen.':s.route?'Pfote an den Griff.':'Trio an die Klammern.');
-    if(s.level===17&&s.links.length===1)return 'Der Korb schwingt! Triff die letzte Klammer oder die übrigen Laras.';
-    if(s.released)return s.targetsDown===s.targetsTotal?'Geschafft!':'Wirf die übrigen Laras um.';
-    if(s.phase==='ready'&&s.shotsUsed){
-      if(s.level===6)return 'Feinzielen mit 35° und 78 % trifft den Griff. Kein Schub nötig.';
-      if(s.level===9&&s.currentTedType==='split')return 'Versuch 35° und 95 %. Am rechten Korbrand teilen.';
-      if(s.level===8)return 'Versuch 35° und 85 %. Teile auf halbem Weg zur Leine.';
-      if(s.level===5)return 'Versuch 40° und 85 %. Zünde zwischen den Laschen.';
+    if(s.targetsDown===s.targetsTotal)return s.open?'Sechs Uhr. Futter frei!':'Geschafft!';
+    if(s.phase==='ready' && s.shotsUsed && s.targetsDown){
+      const count=s.targetsTotal-s.targetsDown;
+      const left=count===1?'Eine Lara steht noch.':'Noch '+count+' Laras.';
+      const tip={heavy:'Stampfe von oben.',classic:'Schieb die Stütze weg.',split:'Teile vor dem Turm.',bomb:'Zünde nahe am Fundament.'};
+      return left+' '+tip[s.currentTedType];
     }
-    if(s.level===23){
-      if(s.route && s.sideOpen)return 'Die Schublade ist offen. Boom bei der roten Lasche zünden.';
-      if(!s.route && s.topOpen)return 'Der Deckel ist frei. Direkt über den Pfeilen stampfen.';
-      return s.route?'Mit Pfotenschub den unteren Griff treffen. Dann Boom ins Fach.':'Trio an die zwei Klammern. Dann auf den Deckel stampfen.';
-    }
-    if(s.laundry)return 'Der Korb ist weg. Boom an der roten Lasche zünden.';
-    if(s.topOpen)return 'Die Werkbank ist weg. Auf den Deckel der Kiste stampfen.';
-    return Model.LEVELS[s.level].hint;
+    const data=Model.LEVELS[s.level];
+    if(s.shotsUsed && s.phase==='ready')return 'Versuch einen anderen Winkel oder eine andere Stütze.';
+    return s.route?data.alternateHint:data.hint;
   }
   function syncHUD(){
     const s=match.s,data=Model.LEVELS[level],type=currentType(),ted=tedData(type),ui=TED_UI[type]||TED_UI.classic;
@@ -3059,20 +3224,32 @@ STOSS</span></button>
     setText('levelLabel',(level+1)+' / 24 · '+s.room);setText('levelName',s.levelName);setText('shotsCount',s.shotsLeft+' / '+Model.MAX_SHOTS);
     setText('scoreValue',Math.round(s.score).toLocaleString('de-DE'));setText('pouchCount',s.pouchesCollected+' / '+s.pouchesTotal);setText('levelHint',taskHint(s));
     setText('laraCount',s.targetsDown+' / '+s.targetsTotal);$('laraCount')?.setAttribute('aria-label',s.targetsDown+' von '+s.targetsTotal+' Laras erwischt');
-    setText('levelProgress','5 ★ · '+s.par+' Schuss'+(data.mastery?(s.released?' ✓':' + Kette'):''));
-    $('levelProgress')?.setAttribute('aria-label','Fünf Sterne bis '+s.par+' Schuss.'+(data.mastery?' '+data.subtitle+'.':'')+' Bestwert '+progress[level].stars+' von fünf Sternen.');
+    setText('levelProgress','5 ★ · '+s.par+' Schuss');
+    $('levelProgress').setAttribute('aria-label','Fünf Sterne bis '+s.par+' Schuss. Bestwert '+progress[level].stars+' von fünf Sternen.');
     $('controls').dataset.phase=s.phase;$('controls').dataset.ability=String(!!canBoost);$('fireBtn').disabled=!canFire;$('aimAngle').disabled=!canFire;$('aimPower').disabled=!canFire;$('boostBtn').disabled=!canBoost;
     hide('boostBtn',!canBoost);hide('fineAimBtn',!canFire);$('boostBtn').classList.toggle('available',canBoost);
     $('boostBtn').dataset.type=type;$('boostBtn').setAttribute('aria-label',ted.label+' – Fähigkeit von '+ted.name);$('boostBtn').title=ted.label+' · Leertaste';
-    $('abilityIcon')?.setAttribute('href','#'+ui.icon);setText('abilityLabel',type==='classic'?'PFOTEN\nSTOSS':ted.label);setText('tedTypeName',ted.name);
-    const queue=$('shotQueue');if(queue){const types=s.shotTypes;queue.setAttribute('aria-label',s.shotsLeft+' Schüsse übrig. '+types.slice(s.shotsUsed).map(t=>tedData(t).name).join(', '));[...queue.children].forEach((token,i)=>{const t=types[i]||'classic';token.dataset.type=t;token.title=tedData(t).name;token.querySelector('.shot-type-badge').textContent=TED_UI[t].badge;token.classList.toggle('used',i<s.shotsUsed);token.classList.toggle('current',canFire&&i===s.shotsUsed);});}
-    const hint=level===0&&!fineAimOpen&&canFire?'Ted zurückziehen und loslassen.':level===0&&canBoost?'Für Schub tippen.':s.phase==='ready'&&level===6&&!fineAimOpen?'Ein normaler Treffer reicht.':s.phase==='ready'?(fineAimOpen?'Winkel wählen. Kraft dosieren. Schuss!':ui.ready):canBoost?(type==='bomb'&&Number.isFinite(s.fuseRemaining)?'Antippen: jetzt zünden!':ui.active):s.phase==='won'?'ALLE LARAS ERWISCHT!':s.phase==='lost'?'Neuer Versuch, neues Glück.':'Die Kettenreaktion läuft …';
+    const icon=$('abilityIcon');
+    if(portraits[type]&&icon.dataset.type!==type){
+      icon.dataset.type=type;icon.src=portraits[type];
+    }
+    setText('abilityLabel',type==='classic'?'SCHUB':ted.label);
+    setText('tedTypeName',ted.name);
+    syncQueue(s,canFire);
+    let hint='Die Kettenreaktion läuft …';
+    if(s.phase==='ready'){
+      hint=fineAimOpen?'Winkel wählen. Kraft dosieren. Schuss!':level===0?'Ted zurückziehen und loslassen.':ui.ready;
+    }else if(canBoost){
+      hint=Number.isFinite(s.fuseRemaining)?'Jetzt zünden!':ui.active;
+    }else if(s.phase==='won')hint='ALLE LARAS ERWISCHT!';
+    else if(s.phase==='lost')hint='Neuer Versuch, neues Glück.';
     setText('shotHint',hint);setText('tedTypeHint',hint);
   }
   function events(){
     const list=match.events.splice(0);if(!list.length)return;renderer.consume(list);
     let lastLara=null;
-    for(const e of list){audio.event(e);
+    for(const e of list){
+      if(e.type!=='laraDown')audio.event(e);
       if(e.type==='latch'||e.type==='feed')syncHUD();
       if(e.type==='win'||e.type==='lose')resultWait=e.type==='win'?1.15:.65;
       else if(e.type==='ready'){readyHint();updateAim();aimVisible=false;announce('Nächster Schuss: '+tedData(currentType()).name+'. Noch '+match.s.shotsLeft+' Versuche.');syncHUD();}
@@ -3084,10 +3261,14 @@ STOSS</span></button>
       else if(e.type==='pouch')announce('Nassfutterbeutel eingesammelt.');
       else if(e.type==='laraDown')lastLara=e;
     }
-    if(lastLara&&match.s.requiresRelease&&!match.s.released&&match.s.targetsDown===match.s.targetsTotal){
-      toast(taskHint(match.s),2200);
+    if(lastLara){
+      audio.event(lastLara);
+      const remaining=lastLara.remaining;
+      // Keep the current total visible, even when several floors collapse together.
+      toast(!remaining?'ALLE LARAS ERWISCHT!':remaining===1?'Noch eine Lara!':'Noch '+remaining+' Laras!',1250);
+      announce(match.s.targetsDown+' von '+match.s.targetsTotal+' Laras erwischt.');
+      syncHUD();
     }
-    if(lastLara&&(!match.s.requiresRelease||match.s.released||match.s.targetsDown<match.s.targetsTotal)){const remaining=lastLara.remaining;toast(remaining>0?'ERWISCHT! Noch '+remaining+' '+(remaining===1?'Lara':'Laras')+'.':'ALLE LARAS ERWISCHT!',1300);announce(match.s.targetsDown+' von '+match.s.targetsTotal+' Laras erwischt.');syncHUD();}
   }
 
   /* SEARCH ANCHOR: ANGRY_TED_POINTER — forgiving touch pull, never charge cancelled gestures. */
@@ -3163,13 +3344,18 @@ STOSS</span></button>
     if(screen==='play' && !audio.muted && audio.flight==='flying' && match.s.projectile?.position.x>620){
       audio.scene?.play('oops',.46,{speech:true,gap:6,x:.29});
     }
-    const pull=110*power;renderer.draw(match.s,ms/1000,{focus:focusPoint(match.s),aim:{angle,power,pullX:-Math.cos(angle)*pull,pullY:Math.sin(angle)*pull,active:!!drag?.valid},trajectory:match.s.phase==='ready'&&screen==='play'&&aimVisible?trajectory:[],screen,reducedMotion:reduced,fineAimOpen,aimVisible});
+    const pull=110*power;renderer.draw(match.s,match.s.time,{focus:focusPoint(match.s),aim:{angle,power,pullX:-Math.cos(angle)*pull,pullY:Math.sin(angle)*pull,active:!!drag?.valid},trajectory:match.s.phase==='ready'&&screen==='play'&&aimVisible?trajectory:[],screen,reducedMotion:motion.matches,fineAimOpen,aimVisible});
     hudTime+=elapsed;if(hudTime>.07){syncHUD();hudTime=0;}
   }
   renderer.ready.then(()=>{
     ready=true;hide('loadingNotice');
     for(const id of ['ted','lara']){const photo=renderer.photos?.[id];photos[id]=photo?.toDataURL?photo.toDataURL('image/png'):root.ANGRY_TED_ASSETS[id];$('hero'+id[0].toUpperCase()+id.slice(1)).src=photos[id];}
 
+    for(const type of Object.keys(TED_UI))portraits[type]=renderer.tedPortrait(type);
+    for(const item of document.querySelectorAll('.help-ability,.menu-skills [data-type]')){
+      const img=portrait(item.dataset.type);img.className='ability-icon';
+      item.querySelector('svg').replaceWith(img);
+    }
     $('startBtn').disabled=false;makeQueue();renderLevels();soundState();resize();updateAim();show('menu');
   }).catch(error=>{console.error('Angry Ted konnte nicht starten.',error);setText('loadingNotice','Das Spiel konnte nicht geladen werden. Bitte lade die Seite neu.');$('startBtn').disabled=true;});
   root.AngryTedGame={startLevel,restart:()=>startLevel(level,match.s.route),pause,resume,shoot,boost,activateAbility,getState:()=>({screen,level,ready,angle,power,fineAimOpen,aimVisible,model:match.s,finishedRun,progress:progress.map(p=>({...p}))})};
