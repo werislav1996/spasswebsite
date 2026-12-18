@@ -690,235 +690,310 @@ test('Alternative modes keep their original arena geometry and no campaign state
 // Exercise the actual local Three.js meshes and pivots without a browser or a mock scene.
 global.window = global;
 require('../assets/cast/three.min.js');
-for(const name of ['models','weapon-parts','arsenal','weapon-animation'])
-  require('../serious-ted/'+name+'.js');
-const nearValue=(actual,expected,epsilon=1e-7)=>assert.ok(Math.abs(actual-expected)<epsilon,actual+' != '+expected);
-const worldPoint=node=>node.getWorldPosition(new THREE.Vector3());
+for (const name of ['models', 'weapon-parts', 'arsenal', 'weapon-animation']) require('../serious-ted/' + name + '.js');
+const nearValue = (actual, expected, epsilon = 1e-7) =>
+  assert.ok(Math.abs(actual - expected) < epsilon, actual + ' != ' + expected);
+const worldPoint = (node) => node.getWorldPosition(new THREE.Vector3());
 function armed(id) {
-  const g=fresh();
-  g.p.weapon=id;
-  return {g,p:g.p,gun:ST.weaponModel(id)};
+  const g = fresh();
+  g.p.weapon = id;
+  return { g, p: g.p, gun: ST.weaponModel(id) };
 }
-test('Main weapon balance and live cooldowns are unchanged for both modes and overdrive',()=>{
+test('Main weapon balance and live cooldowns are unchanged for both modes and overdrive', () => {
   // Pool, nominal cadence, damage, projectiles, speed, splash from 93820b7.
-  const original=[[-1,.37,135,1,0,3.8],[-1,.144,38,1,0,0],[1,.72,22,14,0,0],[1,.235,15,8,0,0],
-    [0,.066,23,1,0,0],[0,.113,48,1,0,0],[2,.045,29,1,0,0],[3,.69,255,1,35,8],[3,.48,185,1,32,9],
-    [4,.094,66,1,94,0],[4,.19,82,1,39,4.7],[4,.38,100,1,0,12],[4,.156,47,1,47,5],[5,.74,320,1,32,3],
-    [6,1.05,690,1,36,18],[-1,.19,112,1,0,3.2],[-1,.065,51,1,0,3.8],[-1,.31,118,1,0,0],
-    [1,.49,22,10,0,0],[4,.068,38,1,0,16],[0,.86,455,1,0,0],[5,.82,350,1,51,0],[7,1.4,1250,1,0,74],
-    [6,.68,110,6,32,3],[3,.82,165,3,28,6],[-1,.174,70,1,0,0]];
-  assert.deepEqual(ST.weapons.map(w=>[w.pool,w.delay,w.damage,w.pellets,w.speed,w.blast]),original);
-  const g=fresh(),p=g.p;
-  g.mode='campaign';
-  for(const w of ST.weapons)for(const alt of [false,true])for(const fast of [false,true]){
-    p.weapon=w.id;p.cool=0;p.spin=.72;p.power[9]=fast?2:0;
-    p.ammo.fill(500);
-    const before=g.shots;
-    fire(g,alt);
-    if(alt&&w.id===20){assert.equal(g.shots,before);continue;}
-    const secondary=alt&&w.id!==22;
-    nearValue(p.cool,(w.id===6?.12-.082*.72:w.delay)*(secondary?1.55:1)*(fast?.54:1));
-    if(w.pool>=0)assert.equal(p.ammo[w.pool],500-(secondary?2:1));
-    fire(g,alt);
-    assert.equal(g.shots,before+1);
-  }
-});
-test('All 26 rigs have connected grips and muzzles, finite transforms and a real stroke at four frame rates',()=>{
-  const isChild=(child,parent)=>{for(let a=child;a;a=a.parent)if(a===parent)return true;return false;};
-  for(const w of ST.weapons){
-    const {g,p,gun}=armed(w.id),units=gun.userData.units;
-    assert.equal(units.length,[1,25].includes(w.id)?2:1);
-    ST.weaponPose(gun,g,0);
-    const before=units.map(u=>worldPoint(u.muzzles[0]));
-    if(w.id===21)p.charge=1;
-    fire(g);
-    const count=g.shots;
-    let reference;
-    for(const fps of [30,60,120,144]){
-      let t=0;
-      const snapshot=[];
-      for(const part of [.058,.21,.45,.66,.87,1]){
-        const end=p.cycleLength*part;
-        while(t<end-1e-10){
-          const dt=Math.min(1/fps,end-t);
-          g.time=t+=dt;
-          ST.weaponPose(gun,g,dt,16/9,false);
+  const original = [
+    [-1, 0.37, 135, 1, 0, 3.8],
+    [-1, 0.144, 38, 1, 0, 0],
+    [1, 0.72, 22, 14, 0, 0],
+    [1, 0.235, 15, 8, 0, 0],
+    [0, 0.066, 23, 1, 0, 0],
+    [0, 0.113, 48, 1, 0, 0],
+    [2, 0.045, 29, 1, 0, 0],
+    [3, 0.69, 255, 1, 35, 8],
+    [3, 0.48, 185, 1, 32, 9],
+    [4, 0.094, 66, 1, 94, 0],
+    [4, 0.19, 82, 1, 39, 4.7],
+    [4, 0.38, 100, 1, 0, 12],
+    [4, 0.156, 47, 1, 47, 5],
+    [5, 0.74, 320, 1, 32, 3],
+    [6, 1.05, 690, 1, 36, 18],
+    [-1, 0.19, 112, 1, 0, 3.2],
+    [-1, 0.065, 51, 1, 0, 3.8],
+    [-1, 0.31, 118, 1, 0, 0],
+    [1, 0.49, 22, 10, 0, 0],
+    [4, 0.068, 38, 1, 0, 16],
+    [0, 0.86, 455, 1, 0, 0],
+    [5, 0.82, 350, 1, 51, 0],
+    [7, 1.4, 1250, 1, 0, 74],
+    [6, 0.68, 110, 6, 32, 3],
+    [3, 0.82, 165, 3, 28, 6],
+    [-1, 0.174, 70, 1, 0, 0],
+  ];
+  assert.deepEqual(
+    ST.weapons.map((w) => [w.pool, w.delay, w.damage, w.pellets, w.speed, w.blast]),
+    original,
+  );
+  const g = fresh(),
+    p = g.p;
+  g.mode = 'campaign';
+  for (const w of ST.weapons)
+    for (const alt of [false, true])
+      for (const fast of [false, true]) {
+        p.weapon = w.id;
+        p.cool = 0;
+        p.spin = 0.72;
+        p.power[9] = fast ? 2 : 0;
+        p.ammo.fill(500);
+        const before = g.shots;
+        fire(g, alt);
+        if (alt && w.id === 20) {
+          assert.equal(g.shots, before);
+          continue;
         }
-        gun.traverse(obj=>{
-          assert.ok(obj.matrixWorld.elements.every(Number.isFinite),w.name+' '+obj.name);
-          if(obj.isGroup)snapshot.push(...obj.matrixWorld.elements);
+        const secondary = alt && w.id !== 22;
+        nearValue(p.cool, (w.id === 6 ? 0.12 - 0.082 * 0.72 : w.delay) * (secondary ? 1.55 : 1) * (fast ? 0.54 : 1));
+        if (w.pool >= 0) assert.equal(p.ammo[w.pool], 500 - (secondary ? 2 : 1));
+        fire(g, alt);
+        assert.equal(g.shots, before + 1);
+      }
+});
+test('All 26 rigs have connected grips and muzzles, finite transforms and a real stroke at four frame rates', () => {
+  const isChild = (child, parent) => {
+    for (let a = child; a; a = a.parent) if (a === parent) return true;
+    return false;
+  };
+  for (const w of ST.weapons) {
+    const { g, p, gun } = armed(w.id),
+      units = gun.userData.units;
+    assert.equal(units.length, [1, 25].includes(w.id) ? 2 : 1);
+    ST.weaponPose(gun, g, 0);
+    const before = units.map((u) => worldPoint(u.muzzles[0]));
+    if (w.id === 21) p.charge = 1;
+    fire(g);
+    const count = g.shots;
+    let reference;
+    for (const fps of [30, 60, 120, 144]) {
+      let t = 0;
+      const snapshot = [];
+      for (const part of [0.058, 0.21, 0.45, 0.66, 0.87, 1]) {
+        const end = p.cycleLength * part;
+        while (t < end - 1e-10) {
+          const dt = Math.min(1 / fps, end - t);
+          g.time = t += dt;
+          ST.weaponPose(gun, g, dt, 16 / 9, false);
+        }
+        gun.traverse((obj) => {
+          assert.ok(obj.matrixWorld.elements.every(Number.isFinite), w.name + ' ' + obj.name);
+          if (obj.isGroup) snapshot.push(...obj.matrixWorld.elements);
         });
-        if(part===.21)assert.ok(units.some((u,i)=>worldPoint(u.muzzles[0]).distanceTo(before[i])>.0001),w.name);
-        for(const u of units){
-          assert.ok(u.grips.length&&u.muzzles.length,w.name);
-          for(const anchor of [...u.muzzles,...u.grips,...u.ports]){
-            assert.ok(isChild(anchor,u.root),w.name+' '+anchor.name);
-            const p=worldPoint(anchor);
-            assert.ok(p.length()<4&&p.length()>.02,w.name+' '+anchor.name);
+        if (part === 0.21)
+          assert.ok(
+            units.some((u, i) => worldPoint(u.muzzles[0]).distanceTo(before[i]) > 0.0001),
+            w.name,
+          );
+        for (const u of units) {
+          assert.ok(u.grips.length && u.muzzles.length, w.name);
+          for (const anchor of [...u.muzzles, ...u.grips, ...u.ports]) {
+            assert.ok(isChild(anchor, u.root), w.name + ' ' + anchor.name);
+            const p = worldPoint(anchor);
+            assert.ok(p.length() < 4 && p.length() > 0.02, w.name + ' ' + anchor.name);
           }
         }
       }
-      if(reference)snapshot.forEach((v,i)=>nearValue(v,reference[i]));
-      reference=snapshot;
+      if (reference) snapshot.forEach((v, i) => nearValue(v, reference[i]));
+      reference = snapshot;
     }
-    assert.equal(g.shots,count);
-    assert.equal(p.cool,p.cycleLength);
+    assert.equal(g.shots, count);
+    assert.equal(p.cool, p.cycleLength);
   }
 });
-test('Break action, pump, breeches, ejectors and indexing use their own local pivots',()=>{
-  for(const id of [2,3,4,5,8,17,18,20]){
-    const {g,p,gun}=armed(id),u=gun.userData.units[0],n=u.nodes;
-    const sample=t=>{g.time=t*p.cycleLength;ST.weaponPose(gun,g,.01);};
-    fire(g);sample(id===2||id===18||id===20?.478:.218);
-    if(id===2){
-      assert.equal(n.support.parent,n.hinge);
-      assert.equal(n.shells.parent,n.hinge);
-      assert.ok(n.hinge.rotation.x<-.6);
+test('Break action, pump, breeches, ejectors and indexing use their own local pivots', () => {
+  for (const id of [2, 3, 4, 5, 8, 17, 18, 20]) {
+    const { g, p, gun } = armed(id),
+      u = gun.userData.units[0],
+      n = u.nodes;
+    const sample = (t) => {
+      g.time = t * p.cycleLength;
+      ST.weaponPose(gun, g, 0.01);
+    };
+    fire(g);
+    sample(id === 2 || id === 18 || id === 20 ? 0.478 : 0.218);
+    if (id === 2) {
+      assert.equal(n.support.parent, n.hinge);
+      assert.equal(n.shells.parent, n.hinge);
+      assert.ok(n.hinge.rotation.x < -0.6);
       assert.ok(!n.shells.visible);
-      assert.ok(u.ports.length===2&&u.ports.every(a=>a.parent===n.hinge));
-      assert.ok(u.muzzles.length===2&&u.muzzles.every(a=>a.parent===n.hinge));
-      sample(.58);assert.ok(n.shells.visible&&n.shells.position.z>n.shells.userData.rest.z);
-      sample(1);nearValue(n.hinge.rotation.x,0);
+      assert.ok(u.ports.length === 2 && u.ports.every((a) => a.parent === n.hinge));
+      assert.ok(u.muzzles.length === 2 && u.muzzles.every((a) => a.parent === n.hinge));
+      sample(0.58);
+      assert.ok(n.shells.visible && n.shells.position.z > n.shells.userData.rest.z);
+      sample(1);
+      nearValue(n.hinge.rotation.x, 0);
     }
-    if(n.bolt){
-      assert.ok(n.bolt.position.z>n.bolt.userData.rest.z+.05);
-      assert.equal(u.ports[0].parent,n.bolt);
-      if(id===18){
-        assert.equal(n.support.parent,n.pump);
-        assert.ok(n.pump.position.z>n.pump.userData.rest.z+.16);
-        const grip=worldPoint(n.support);
-        nearValue(n.pump.worldToLocal(grip).distanceTo(n.support.userData.rest),0);
+    if (n.bolt) {
+      assert.ok(n.bolt.position.z > n.bolt.userData.rest.z + 0.05);
+      assert.equal(u.ports[0].parent, n.bolt);
+      if (id === 18) {
+        assert.equal(n.support.parent, n.pump);
+        assert.ok(n.pump.position.z > n.pump.userData.rest.z + 0.16);
+        const grip = worldPoint(n.support);
+        nearValue(n.pump.worldToLocal(grip).distanceTo(n.support.userData.rest), 0);
       }
-      sample(1);nearValue(n.bolt.position.z,n.bolt.userData.rest.z);
+      sample(1);
+      nearValue(n.bolt.position.z, n.bolt.userData.rest.z);
     }
-    if(id===8||id===17){
-      if(id===17){assert.ok(n.hammer.rotation.x>.5&&n.trigger.rotation.x<0);assert.equal(u.ports.length,0);}
-      for(let j=1;j<=6;j++){
-        if(j>1){p.cool=0;fire(g);}
-        g.time+=p.cycleLength;ST.weaponPose(gun,g,.025);
-        nearValue(n.drum.rotation.z,j*Math.PI/3);
+    if (id === 8 || id === 17) {
+      if (id === 17) {
+        assert.ok(n.hammer.rotation.x > 0.5 && n.trigger.rotation.x < 0);
+        assert.equal(u.ports.length, 0);
+      }
+      for (let j = 1; j <= 6; j++) {
+        if (j > 1) {
+          p.cool = 0;
+          fire(g);
+        }
+        g.time += p.cycleLength;
+        ST.weaponPose(gun, g, 0.025);
+        nearValue(n.drum.rotation.z, (j * Math.PI) / 3);
       }
     }
   }
 });
-test('Dual slides and revolvers alternate independently, even across an interrupted draw',()=>{
-  for(const id of [1,25]){
-    const {g,p,gun}=armed(id),units=gun.userData.units;
-    for(let i=0;i<4;i++){
-      const prev=p.hand;p.cool=0;fire(g);assert.equal(p.hand,-prev);
-      g.time+=p.cool*.18;ST.weaponPose(gun,g,.016);
-      const a=units.find(u=>u.side===p.hand),b=units.find(u=>u.side!==p.hand);
-      assert.ok(a.root.rotation.x>b.root.rotation.x);
-      if(id===1)assert.ok(a.nodes.slide.position.z>b.nodes.slide.position.z);
+test('Dual slides and revolvers alternate independently, even across an interrupted draw', () => {
+  for (const id of [1, 25]) {
+    const { g, p, gun } = armed(id),
+      units = gun.userData.units;
+    for (let i = 0; i < 4; i++) {
+      const prev = p.hand;
+      p.cool = 0;
+      fire(g);
+      assert.equal(p.hand, -prev);
+      g.time += p.cool * 0.18;
+      ST.weaponPose(gun, g, 0.016);
+      const a = units.find((u) => u.side === p.hand),
+        b = units.find((u) => u.side !== p.hand);
+      assert.ok(a.root.rotation.x > b.root.rotation.x);
+      if (id === 1) assert.ok(a.nodes.slide.position.z > b.nodes.slide.position.z);
       else {
-        assert.ok(a.nodes.hammer.rotation.x>b.nodes.hammer.rotation.x);
-        assert.ok(units.every(u=>u.ports.length===0));
+        assert.ok(a.nodes.hammer.rotation.x > b.nodes.hammer.rotation.x);
+        assert.ok(units.every((u) => u.ports.length === 0));
       }
-      g.time+=p.cool;
+      g.time += p.cool;
     }
-    const count=g.shots;
-    ST.equip(g,18);ST.weaponPose(gun,g,.02);
-    assert.equal(p.previous,id);assert.ok(p.swap>0);
-    ST.equip(g,id);
-    ST.weaponPose(gun,g,.02);
-    for(const u of units)assert.equal(ST.weaponAction(g,id,u.side).age,Infinity);
-    assert.equal(g.shots,count);
-    if(id===25)for(const u of units)nearValue(u.nodes.drum.rotation.z,2*Math.PI/3);
+    const count = g.shots;
+    ST.equip(g, 18);
+    ST.weaponPose(gun, g, 0.02);
+    assert.equal(p.previous, id);
+    assert.ok(p.swap > 0);
+    ST.equip(g, id);
+    ST.weaponPose(gun, g, 0.02);
+    for (const u of units) assert.equal(ST.weaponAction(g, id, u.side).age, Infinity);
+    assert.equal(g.shots, count);
+    if (id === 25) for (const u of units) nearValue(u.nodes.drum.rotation.z, (2 * Math.PI) / 3);
   }
 });
-test('Six spinning muzzle anchors, coast and heat use elapsed simulation time',()=>{
+test('Six spinning muzzle anchors, coast and heat use elapsed simulation time', () => {
   let ref;
-  for(const fps of [30,60,120,144]){
-    const {g,p,gun}=armed(6),u=gun.userData.units[0];
-    assert.equal(u.muzzles.length,6);
-    assert.ok(u.muzzles.every(a=>a.parent===u.nodes.barrels));
-    for(let i=0;i<fps;i++)ST.trigger(g,{fire:true},1/fps);
-    assert.equal(p.spin,1);assert.ok(p.heat>0);
-    ST.weaponPose(gun,g,.01);
-    const initial=worldPoint(u.muzzles[0]);
-    for(let i=0;i<fps;i++)ST.trigger(g,{},1/fps);
-    ST.weaponPose(gun,g,.01);
-    assert.equal(p.spin,0);assert.ok(initial.distanceTo(worldPoint(u.muzzles[0]))>.03);
-    if(ref!=null)nearValue(p.barrelAngle,ref);
-    ref=p.barrelAngle;
+  for (const fps of [30, 60, 120, 144]) {
+    const { g, p, gun } = armed(6),
+      u = gun.userData.units[0];
+    assert.equal(u.muzzles.length, 6);
+    assert.ok(u.muzzles.every((a) => a.parent === u.nodes.barrels));
+    for (let i = 0; i < fps; i++) ST.trigger(g, { fire: true }, 1 / fps);
+    assert.equal(p.spin, 1);
+    assert.ok(p.heat > 0);
+    ST.weaponPose(gun, g, 0.01);
+    const initial = worldPoint(u.muzzles[0]);
+    for (let i = 0; i < fps; i++) ST.trigger(g, {}, 1 / fps);
+    ST.weaponPose(gun, g, 0.01);
+    assert.equal(p.spin, 0);
+    assert.ok(initial.distanceTo(worldPoint(u.muzzles[0])) > 0.03);
+    if (ref != null) nearValue(p.barrelAngle, ref);
+    ref = p.barrelAngle;
   }
 });
-test('Each invader and boss has independent geometry and an animated silhouette in both detail tiers',()=>{
-  const digest=require('node:crypto').createHash;
-  for(const low of [false,true]){
-    const seen=new Set();
-    for(const t of ST.types){
-      const parts=ST.monster(t.id,low);
-      assert.ok(parts.length>=3,t.name);
-      const hash=digest('sha256');
-      for(const geo of parts){
-        assert.ok(geo.index.count>0&&geo.attributes.position.array.every(Number.isFinite),t.name);
+test('Each invader and boss has independent geometry and an animated silhouette in both detail tiers', () => {
+  const digest = require('node:crypto').createHash;
+  for (const low of [false, true]) {
+    const seen = new Set();
+    for (const t of ST.types) {
+      const parts = ST.monster(t.id, low);
+      assert.ok(parts.length >= 3, t.name);
+      const hash = digest('sha256');
+      for (const geo of parts) {
+        assert.ok(geo.index.count > 0 && geo.attributes.position.array.every(Number.isFinite), t.name);
         hash.update(geo.attributes.position.array);
       }
-      const key=hash.digest('hex');
-      assert.ok(!seen.has(key),t.name);
+      const key = hash.digest('hex');
+      assert.ok(!seen.has(key), t.name);
       seen.add(key);
-      if(t.boss){
-        assert.equal(parts.filter(g=>g.userData.role==='breakaway').length,2);
-        assert.ok(parts.some(g=>g.userData.role==='weak'));
+      if (t.boss) {
+        assert.equal(parts.filter((g) => g.userData.role === 'breakaway').length, 2);
+        assert.ok(parts.some((g) => g.userData.role === 'weak'));
       }
     }
-    assert.equal(seen.size,29);
+    assert.equal(seen.size, 29);
   }
 });
-test('Gravity sockets break independently and cannot be triggered through the opposite side',()=>{
-  for(const id of [20,27]){
-    const g=fresh(),e=spawn(g,id,0,0);
-    const y=e.y+(id===20?-.456:.024)*(e.t.fly?e.r:e.t.y);
-    const right=ST.socket(e,e.x+.7*e.r,y,e.z);
-    assert.equal(right,1);
-    hit(g,e,e.max*.084,false,false,1,right);
-    assert.ok(e.nodes[1]<=0&&e.nodes[0]>0);
-    assert.equal(ST.socket(e,e.x+.7*e.r,y,e.z),-1);
-    assert.equal(ST.socket(e,e.x-.7*e.r,y,e.z),0);
+test('Gravity sockets break independently and cannot be triggered through the opposite side', () => {
+  for (const id of [20, 27]) {
+    const g = fresh(),
+      e = spawn(g, id, 0, 0);
+    const y = e.y + (id === 20 ? -0.456 : 0.024) * (e.t.fly ? e.r : e.t.y);
+    const right = ST.socket(e, e.x + 0.7 * e.r, y, e.z);
+    assert.equal(right, 1);
+    hit(g, e, e.max * 0.084, false, false, 1, right);
+    assert.ok(e.nodes[1] <= 0 && e.nodes[0] > 0);
+    assert.equal(ST.socket(e, e.x + 0.7 * e.r, y, e.z), -1);
+    assert.equal(ST.socket(e, e.x - 0.7 * e.r, y, e.z), 0);
   }
 });
-test('Survey footprints, roof headroom, projectile stops and v2 arrivals match all eight maps',()=>{
-  const plans=new Set();
-  for(const m of ST.missions){
-    const g=game({id:m.id}),map=g.map;
-    for(const c of map.centres){
-      plans.add([c.x,c.z,c.w,c.d].join('/'));
-      const old=structuredClone(g.save);
+test('Survey footprints, roof headroom, projectile stops and v2 arrivals match all eight maps', () => {
+  const plans = new Set();
+  for (const m of ST.missions) {
+    const g = game({ id: m.id }),
+      map = g.map;
+    for (const c of map.centres) {
+      plans.add([c.x, c.z, c.w, c.d].join('/'));
+      const old = structuredClone(g.save);
       delete old.survey;
-      const slot=game({save:old});
-      assert.ok(slot.map.legal(slot.p.x,slot.p.z,.45,c.i),m.name);
-      assert.deepEqual(slot.p.ammo,old.p.ammo);
-      assert.deepEqual(slot.p.owned,old.p.owned);
-      assert.equal(slot.score,old.score);
-      const walk=reachable(slot.map,slot.p,c.i);
-      for(const a of slot.map.items.filter(a=>a.slot===undefined&&Math.abs(a.z-c.z)<c.d/2))
-        assert.ok(walk(a),m.name+' pickup '+a.key);
-      for(const roof of slot.map.canopies.filter(r=>r.i===c.i)){
-        let samples=0;
+      const slot = game({ save: old });
+      assert.ok(slot.map.legal(slot.p.x, slot.p.z, 0.45, c.i), m.name);
+      assert.deepEqual(slot.p.ammo, old.p.ammo);
+      assert.deepEqual(slot.p.owned, old.p.owned);
+      assert.equal(slot.score, old.score);
+      const walk = reachable(slot.map, slot.p, c.i);
+      for (const a of slot.map.items.filter((a) => a.slot === undefined && Math.abs(a.z - c.z) < c.d / 2))
+        assert.ok(walk(a), m.name + ' pickup ' + a.key);
+      for (const roof of slot.map.canopies.filter((r) => r.i === c.i)) {
+        let samples = 0;
         // Roof centres may sit directly on the barn, garage or a support.
-        for(let x=roof.x-roof.w/2+1;x<roof.x+roof.w/2;x+=4)
-          for(let z=roof.z-roof.d/2+1;z<roof.z+roof.d/2;z+=4){
-            if(!slot.map.legal(x,z,.45,c.i))continue;
-            const y=slot.map.datum(roof.z)+roof.base-.5;
-            assert.ok(!slot.map.solid(x,y,z),m.name+' headroom '+x+'/'+z);
-            assert.equal(slot.map.solid(x,y+1,z),roof);
-            nearValue(slot.map.trace({x,y,z},{x:0,y:1,z:0},2),.5);
+        for (let x = roof.x - roof.w / 2 + 1; x < roof.x + roof.w / 2; x += 4)
+          for (let z = roof.z - roof.d / 2 + 1; z < roof.z + roof.d / 2; z += 4) {
+            if (!slot.map.legal(x, z, 0.45, c.i)) continue;
+            const y = slot.map.datum(roof.z) + roof.base - 0.5;
+            assert.ok(!slot.map.solid(x, y, z), m.name + ' headroom ' + x + '/' + z);
+            assert.equal(slot.map.solid(x, y + 1, z), roof);
+            nearValue(slot.map.trace({ x, y, z }, { x: 0, y: 1, z: 0 }, 2), 0.5);
             samples++;
           }
-        assert.ok(samples>0,m.name+' has no accessible roof span');
+        assert.ok(samples > 0, m.name + ' has no accessible roof span');
       }
-      if(c.i<2){finishSection(g);cross(g);}
+      if (c.i < 2) {
+        finishSection(g);
+        cross(g);
+      }
     }
   }
-  assert.equal(plans.size,24);
+  assert.equal(plans.size, 24);
 });
-test('Flying units cannot tunnel through a tall facade while walking paths route around it',()=>{
-  const g=game({id:0}),wall=g.map.blocks.find(b=>b.site==='home');
-  const e=spawn(g,6,wall.x,wall.z+wall.d/2+2);
-  e.y=3;
-  move(g,e,0,-2,.7,true);
-  assert.ok(e.z>wall.z+wall.d/2+1);
-  const next=g.flow(e,{x:wall.x,z:wall.z-wall.d/2-2});
-  assert.ok(g.map.legal(next.x,next.z,.45,0));
+test('Flying units cannot tunnel through a tall facade while walking paths route around it', () => {
+  const g = game({ id: 0 }),
+    wall = g.map.blocks.find((b) => b.site === 'home');
+  const e = spawn(g, 6, wall.x, wall.z + wall.d / 2 + 2);
+  e.y = 3;
+  move(g, e, 0, -2, 0.7, true);
+  assert.ok(e.z > wall.z + wall.d / 2 + 1);
+  const next = g.flow(e, { x: wall.x, z: wall.z - wall.d / 2 - 2 });
+  assert.ok(g.map.legal(next.x, next.z, 0.45, 0));
 });
