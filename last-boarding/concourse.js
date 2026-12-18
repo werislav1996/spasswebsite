@@ -150,6 +150,39 @@ window.buildConcourse=function buildConcourse({T,scene,box,round,orb,block,sign,
   }
   for(let i=0;i<4;i++)cup(25.16,1.155,-17.05+i*.32);
   put(25.48,1.44,-18.01,.5,.55,.8,steel);put(25.2,1.47,-18.01,.08,.18,.73,navy);
+  // Recessed espresso machine and a glass pastry case. Details rest on the
+  // existing counter so the narrow zone in front of the pass remains playable.
+  put(25.211,1.294,-18.017,.128,.124,.69,0x334149);
+  for(const v of [-18.19,-17.89]){
+    round(25.095,y+1.394,v,.114,.077,.114,steel);
+    put(25.028,1.38,v,.168,.032,.035,navy);
+    round(25.08,y+1.26,v,.132,.146,.132,0xebdbc2);
+    round(25.08,y+1.337,v,.114,.013,.114,0x5a3627);
+    glow(25.15,1.502,v,.033,.029,.068,0xb2ffd7);
+  }
+  const pastry=paper(512,188);
+  pastry.fillStyle='#132f2c';pastry.fillRect(0,0,512,188);
+  for(const [i,item] of ['ESPRESSO','LATTE','GIPFELI'].entries()){
+    const row=40+i*55;
+    text(pastry,item,24,row,30,'#ffedbe',298,'left');
+    text(pastry,['3.60','5.20','2.80'][i],485,row,30,'#d0e7cf',144,'right');
+    pastry.fillStyle='#bc9451';pastry.fillRect(22,row+24,466,2);
+  }
+  face(pastry,24.906,.68,-16.921,1.606,.589);
+  for(const h of [1.183,1.405,1.637])put(25.341,h,-15.559,.705,.03,1.165,0x4a4a44);
+  for(const s of [-1,1]){
+    put(25.024,1.41,-15.559+s*.55,.046,.46,.038,0xbe9b62);
+    for(let i=0;i<3;i++){
+      const z=-15.906+i*.34;
+      round(25.19,y+(s<0?1.213:1.436),z,.294,.017,.294,cream);
+      if(s<0){
+        for(const k of [-1,0,1])orb(25.203+.036*Math.abs(k),y+1.271,z+k*.062,.151,.103,.081,k?0xc96a23:0xe99939);
+      }else{
+        round(25.19,y+1.493,z,.19,.085,.19,0x80462b);
+        round(25.19,y+1.548,z,.188,.035,.188,i===1?0xa85535:0xd5a45b);
+      }
+    }
+  }
   const mural=paper(768,420);
   mural.fillStyle='#ddbd80';mural.fillRect(0,0,768,420);disk(mural,523,150,102,'#ffe9ae');
   for(let j=0;j<3;j++){
@@ -195,20 +228,42 @@ window.buildConcourse=function buildConcourse({T,scene,box,round,orb,block,sign,
   text(advert,'TRAVEL EDITION',460,195,27,'#f1cc9e',350);
   face(advert,27.21,2.66,-7.26,4.04,1.93);
   const colours=[0xc86956,teal,0x8e779e,0x929eb0,0x854631];
-  function shelf(x,z,width){
+  function shelf(x,z,width,kind){
     wall(x,z,.8,width,.47,plum);
+    const names=['PARFUM   /   50 ML','CHOCOLAT','VOYAGE'];
+    const banner=paper(512,72);
+    banner.fillStyle='#271632';banner.fillRect(0,0,512,72);
+    text(banner,names[kind],256,36,42,'#ebce95',480);
+    face(banner,x-.405,.264,z,width-.055,.161);
     for(const h of [.49,1.02,1.55]){
       put(x,h,z,.9,.064,width,cream);glow(x-.457,h,z,.024,.037,width,0xffdeaf);
       for(let i=0;i<Math.floor(width/.27);i++){
         const v=z-width/2+.16+i*.27,c=colours[(i+Math.round(h*4))%5];
-        put(x-.18,h+.181,v,.19,.29,.185,c);
-        put(x-.18,h+.357,v,.12,.073,.114,gold);
-        put(x-.28,h+.18,v,.012,.113,.132,cream);
+        if(kind===0){
+          // Faceted bottles, brass collars and a row of low perfume flasks.
+          const tall=(i+Math.round(h*2))%3!==0;
+          const neck=h+(tall?.318:.232);
+          if(tall)put(x-.18,h+.177,v,.19,.282,.185,c);
+          else round(x-.18,y+h+.134,v,.224,.199,.224,c);
+          round(x-.18,y+neck+.023,v,.087,.057,.087,gold);
+          put(x-.18,neck+.076,v,.095,.066,.113,plum);
+          put(x-(tall?.28:.292),h+.162,v,.012,.078,.139,cream);
+        }else if(kind===1){
+          for(let k=0;k<2+i%3;k++){
+            put(x-.088,h+.077+k*.082,v,.392,.069,.229,k%2?c:plum);
+            put(x-.292,h+.077+k*.082,v,.019,.055,.053,gold);
+          }
+        }else{
+          const bagHeight=i%2?.299:.238;
+          put(x-.149,h+.04+bagHeight/2,v,.241,bagHeight,.212,c);
+          put(x-.149,h+.055+bagHeight,v,.082,.052,.125,navy);
+          for(const side of [-1,1])put(x-.278,h+.04+bagHeight/2,v+side*.077,.017,bagHeight,.016,gold);
+        }
       }
     }
     for(const side of [-1,1])put(x+.34,.99,z+side*(width/2-.05),.058,1.6,.085,plum);
   }
-  shelf(26.33,-7.31,3.23);shelf(22.25,-6.33,1.49);shelf(22.25,-8.69,1.03);
+  shelf(26.33,-7.31,3.23,0);shelf(22.25,-6.33,1.49,1);shelf(22.25,-8.69,1.03,2);
   plant(17.51,y,-18.29);plant(17.51,y,-5.71);
   const mist=new T.Group();scene.add(mist);
   const steamMat=new T.MeshBasicMaterial({color:0xfff6d6,transparent:true,opacity:.29,depthWrite:false});

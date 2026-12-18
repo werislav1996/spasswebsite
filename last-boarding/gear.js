@@ -296,6 +296,7 @@
           <section class="gear-skins" data-panel="skins" aria-label="Design wählen" hidden></section>
           <section class="gear-compare" data-panel="stats" aria-label="Spielwerte im Vergleich" hidden>
             <div class="gear-legend"><strong></strong><span></span></div>
+            <div class="gear-distance" role="group" aria-label="Entfernung für maximalen Körperschaden"><span>Distanz</span></div>
             <div class="gear-metrics"></div>
           </section>
           <section class="gear-profiles" data-panel="presets" aria-label="Ausrüstungsprofile" hidden>
@@ -358,8 +359,13 @@
       const sample=document.createElement('i'),hint=document.createElement('small');
       b.prepend(sample);b.append(hint);
     }
+    const flight=window.boardingBallistics;
+    let distance=flight.ranges[0];
+    const ranges=choices('.gear-distance','metres',Object.fromEntries(flight.ranges.map(d=>[d,d+' m'])),d=>{
+      distance=Number(d);drawStats();
+    });
     const metrics=[
-      ['Stärke',s=>s.power,3],
+      ['Rumpf-TP',s=>Number((flight.damage(s,distance)*flight.pellets(s)).toFixed(2)),3],
       ['Schuss/s',s=>Math.round(10/(s.delay+s.pause/3))/10,13],
       ['Zielen',s=>Math.round(s.ads*1000),350,' ms'],
       ['Rückstoss',s=>Math.round(s.kick*50),105],
@@ -373,9 +379,12 @@
       find('.gear-metrics').append(row);return row;
     });
     function drawStats(){
+      ranges.forEach(b=>set(b,Number(b.dataset.metres)===distance));
+      rows[0].title='Trefferpunkte bei vollem Körpertreffer auf '+distance+' m';
       const other=draft[1-slot],specs=[kit.spec(selected,mods[selected]),kit.spec(other,mods[other])];
-      find('.gear-legend strong').textContent=compact(selected);
-      find('.gear-legend span').textContent=compact(other);
+      const caption=s=>compact(s.id)+(s.kind==='shotgun'?' ×'+flight.pellets(s):'');
+      find('.gear-legend strong').textContent=caption(specs[0]);
+      find('.gear-legend span').textContent=caption(specs[1]);
       rows.forEach((row,i)=>{
         const [,value,max,suffix='']=metrics[i];
         specs.forEach((spec,j)=>{

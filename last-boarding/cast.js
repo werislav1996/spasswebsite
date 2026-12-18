@@ -1,6 +1,6 @@
 // Original Terminal T.E.D. cast. Geometry is built once per role in model space.
 // Each solid vertex belongs to a single joint, preserving the hard costume edges.
-window.createTerminalCast=function createTerminalCast(T,scene,portrait){
+window.createTerminalCast=function createTerminalCast(T,scene,portrait,contacts){
   'use strict';
   const uniforms={
     // jacket, trim, trousers, headwear
@@ -67,6 +67,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     const officer=role==='commander',spy=role==='undercover'||vip;
     const crew=role==='crew'||role==='attendant',captain=role==='captain',formal=crew||captain||officer||pilot||customs||vip;
     const armored=heavy||elite||police;
+    const bodyHits=cameo?null:contacts.actor();
     const group=new T.Group(),joints=[],centers=[];
     group.scale.set(heavy?1.16:crew?.93:1,ground?.94:captain?1.055:1,heavy?1.09:1);
     const coords=[],normal=[],colors=[],ids=[],weights=[],indices=[];
@@ -81,6 +82,15 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       if(typeof rx==='number')rot.setFromEuler(euler.set(rx,ry,rz));
       else rot.copy(rx);
       matrix.compose(p.set(x,y,z),rot,uvw.set(w,h,d));
+      // Record the solid costume and limbs, excluding fine trim, hats' brims,
+      // ornament, the weapon and transparent corners of the face portrait.
+      if(bodyHits&&Math.min(w,h,d)>=.055&&Math.max(w,h,d)>=.14){
+        const form=geo===sphere?'sphere':geo===box?'box':geo===taper?'taper':'cylinder';
+        const zone=bone===head?'head':legs.some(l=>l.thigh===bone||l.shin===bone)?'leg':
+          arms.some(a=>a.shoulder===bone)?(y>.33?'shoulder':'arm'):
+          arms.some(a=>a.elbow===bone)?'arm':'torso';
+        bodyHits.part(joints[bone],centers[bone],matrix,form,zone);
+      }
       normals.getNormalMatrix(matrix);
       const start=coords.length/3,a=geo.attributes.position,b=geo.attributes.normal;
       for(let i=0;i<a.count;i++){
@@ -281,22 +291,26 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     const prop=joint(body,-.08,.3,.31),kit=new T.Group();
     kit.add(window.createGearProp(T,gearId));
     const span=kit.children[0].userData.size.z;
-    const length=[1.04,.89,1.24,1.25,1.17,.94,.76,1.13][gearId];
+    const length=[1.04,.89,1.24,1.25,1.17,.94,.38,1.13][gearId];
     kit.scale.setScalar(length/span);
     kit.rotation.order='YXZ';
     kit.rotation.set(.042,Math.PI+Math.atan2(.377,length*.68),0);
     kit.position.set(.018,.322,.305+length*.18).sub(centers[prop]);
     joints[prop].add(kit);
+    const flash=new T.Mesh(flareShape,flareMaterial);
+    function placeFlash(){
+      kit.updateMatrix();
+      flash.position.copy(kit.children[0].userData.muzzle).applyMatrix4(kit.matrix);
+    }
+    placeFlash();
     let worn;
     group.userData.outfit=mods=>{
       if(worn&&window.boardingKit.same(worn,mods))return;
       worn=mods;
       const next=window.createGearProp(T,gearId,mods);
       kit.remove(kit.children[0]);kit.add(next);
-      kit.scale.setScalar(length/next.userData.size.z);
+      kit.scale.setScalar(length/next.userData.size.z);placeFlash();
     };
-    const flash=new T.Mesh(flareShape,flareMaterial);
-    flash.position.set(0,0,-length*.52).applyQuaternion(kit.quaternion).add(kit.position);
     flash.visible=false;joints[prop].add(flash);
     group.userData.plumeAt=out=>flash.getWorldPosition(out);
     const geo=new T.BufferGeometry();
@@ -313,6 +327,11 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     group.add(model);group.visible=false;scene.add(group);
     const phase=Object.keys(uniforms).indexOf(role)*1.17+index*1.481;
     const headBone=joints[head],jawBone=joints[lip];
+    // A detachable spare follows the support hand from the belt to the receiver.
+    const spare=new T.Mesh(box,new T.MeshLambertMaterial({color:0x354250}));
+    spare.visible=false;spare.scale.set(.066,.176,.082);
+    spare.position.set(.17,.018,.237);joints[arms[0].elbow].add(spare);
+    if(bodyHits)group.userData.hitAt=(ray,limit)=>bodyHits.hit(group,ray,limit);
     group.userData.headPoint=out=>{
       headBone.updateWorldMatrix(true,false);
       return out.set(0,.199,.03).applyMatrix4(headBone.matrixWorld);
@@ -320,7 +339,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     jawBone.scale.setScalar(.001);
     for(const lid of lids)lid.scale.setScalar(.001);
     let walkMix=0,previous=-1,cycle=phase,expression=0,attention=0;
-    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null,entrance=10,reach=0,reaction=10,reactSide=1,health=1,listen=false,flinchTeam=0,recover=0})=>{
+    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null,zone='torso',reload=0,groundAt=null,compact=false,entrance=10,reach=0,reaction=10,reactSide=1,health=1,listen=false,flinchTeam=0,recover=0})=>{
       const delta=Math.min(.16,Math.max(0,time-previous));
       walkMix=previous<0||time<previous?move:walkMix+(move-walkMix)*(1-Math.exp(-delta*12));
       if(previous<0||time<previous||time-previous>.6){cycle=phase;attention=expression=0;}
@@ -345,7 +364,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       const breath=calm?0:sin(time*2.7+phase),ready=calm?Number(alert):attention;
       const drop=fall*fall*(3-2*fall),flinch=calm?0:hit;
       const h=joints[hips],chest=joints[body];
-      h.position.y=centers[hips].y+.034*Math.abs(lift)+breath*.006-.74*drop;
+      h.position.x=0;h.position.y=centers[hips].y+.034*Math.abs(lift)+breath*.006-.74*drop;
       h.rotation.set(-drop*1.42,-stride*.088,drop*.21+stride*.042+flinch*.085);
       chest.rotation.set(-flinch*.15+.04*ready,.095*stride-.075*ready,.067*flinch);
       joints[head].rotation.set(-.025+breath*.022-.09*flinch,calm?0:.104*sin(time*1.84+phase)*(1-ready),.031*stride);
@@ -430,7 +449,22 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       if(!calm&&drop===0&&!cameo){
         const flinch= Math.sin(pi*Math.min(1,reaction/.39))*(captain||officer?1.25:1);
         const tired=(captain||officer)?Math.max(0,.77-health):0;
-        chest.rotation.x+=.18*flinch+.19*tired;
+        const armHit=zone==='arm'||zone==='shoulder',legHit=zone==='leg';
+        if(armHit){
+          const arm=arms[reactSide>0?1:0];
+          joints[arm.shoulder].rotation.z+=reactSide*(zone==='shoulder'?.91:.46)*flinch;
+          joints[arm.elbow].rotation.x-=(zone==='arm'?.74:.37)*flinch;
+          joints[prop].rotation.z-=reactSide*.31*flinch;
+        }
+        if(legHit){
+          for(const leg of legs){
+            const bend=flinch*(leg.side===reactSide?.97:.52);
+            joints[leg.thigh].rotation.x-=bend;
+            joints[leg.shin].rotation.x+=1.87*bend;
+          }
+        }
+        if(zone==='head'){headBone.rotation.x-=.38*flinch;headBone.rotation.y+=.29*reactSide*flinch;}
+        chest.rotation.x+=(zone==='torso'?.31:legHit?.27:.13)*flinch+.19*tired;
         chest.rotation.z+=reactSide*.21*flinch;
         h.position.y-=.083*flinch+tired*(.048+.014*breath);
         joints[head].rotation.x+=.16*tired-.23*flinch;
@@ -460,6 +494,64 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         }
         h.rotation.z+=drop*(variant===1?-.7:variant===2?.24:ground?-.44:.04);
         chest.rotation.y+=drop*(variant-1)*.25;
+      }
+      // Ease into a reload or duck, preserving a readable silhouette in reduced motion.
+      spare.visible=reload>.22&&reload<.8&&drop===0&&!cameo;
+      if(!cameo&&!drop){
+        const duck=brain?.duck||0;
+        if(duck>0){
+          for(const leg of legs){
+            joints[leg.thigh].rotation.x-=duck*1.29;
+            joints[leg.shin].rotation.x+=duck*2.47;
+          }
+          chest.rotation.x+=duck*.61;
+          joints[head].rotation.x-=duck*.28;
+        }
+        if(reload>0&&reload<1){
+          const reloadMix=sin(pi*reload),pull=Math.max(0,sin(pi*Math.min(1,reload/.66)));
+          const arm=arms[0];
+          joints[arm.shoulder].rotation.z-=.41*reloadMix;
+          joints[arm.shoulder].rotation.x+=.76*pull;
+          joints[arm.elbow].rotation.x+=1.09*pull-.37*reloadMix;
+          joints[prop].rotation.x+=.44*reloadMix;
+          joints[prop].rotation.z-=.61*reloadMix;
+          joints[head].rotation.x+=.36*reloadMix;
+        }
+      }
+      if(drop&&!compact){
+        // Let the trailing leg extend as the shoulders reach the floor.
+        h.rotation.x-=drop*.15;
+        for(const leg of legs){
+          joints[leg.thigh].rotation.x+=drop*.22;
+          joints[leg.shin].rotation.x-=drop*.49;
+        }
+      }
+      if(drop&&compact){
+        // In a narrow passage, fold at the knees rather than tipping into a wall.
+        h.rotation.x=-.12*drop;h.rotation.z*=1-drop;
+        chest.rotation.x+=1.07*drop;
+        for(const leg of legs){
+          joints[leg.thigh].rotation.x-=drop*.87;
+          joints[leg.shin].rotation.x+=1.61*drop;
+        }
+      }
+      if(groundAt&&!cameo){
+        // Match the lowest boot corner to the supporting floor, including the ramp.
+        // Recompute from bind-space each frame so the correction cannot accumulate.
+        group.updateWorldMatrix(true,true);
+        let up=-Infinity;
+        for(const leg of legs){
+          const m=joints[leg.shin].matrixWorld;
+          for(const sx of [-.1,.1])for(const sz of [-.12,.19]){
+            p.set(sx,-1.0175-centers[leg.shin].y,sz).applyMatrix4(m);
+            up=Math.max(up,groundAt(p.z,p.x)-p.y);
+          }
+        }
+        if(drop){
+          p.set(0,.2,0).applyMatrix4(headBone.matrixWorld);
+          up=Math.max(up,groundAt(p.z,p.x)+.2-p.y);
+        }
+        h.position.y+=up/group.scale.y;
       }
       flash.visible=!worn?.silenced&&shot>.42&&!calm&&drop===0;
       if(flash.visible){const pulse=shot*(.98+.2*Math.sin(time*103));

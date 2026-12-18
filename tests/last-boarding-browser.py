@@ -14,6 +14,12 @@ class Files(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def copyfile(self,src,dst):
+        try:
+            super().copyfile(src,dst)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass  # Navigation cancels pending sound requests.
+
     def log_message(self, *args):
         pass
 
@@ -79,7 +85,7 @@ def test(browser, url, route, skip, mobile, calm):
     page.add_init_script("""Element.prototype.requestPointerLock=undefined;
     localStorage.setItem('ted.boarding.quality','0');
     Object.defineProperty(navigator,'maxTouchPoints',{value:"""+str(5 if mobile else 0)+"});")
-    page.goto(url, wait_until="load")
+    page.goto(url, wait_until="load",timeout=90000)
     def js(expr):
         return page.evaluate("()=>{const b=boardingTest;return "+expr+";}")
     try:
@@ -115,9 +121,19 @@ def test(browser, url, route, skip, mobile, calm):
                 page.set_viewport_size(dict(width=390,height=844))
                 js('b.frames(2,true)')
                 assert page.locator('#pad').is_visible()
-                touch=page.context.new_cdp_session(page)
+                touch=page.context.new_cdp_session(page) if browser.browser_type.name=='chromium' else None
                 def finger(event,x=0,y=0):
-                    touch.send("Input.dispatchTouchEvent",dict(type=event,touchPoints=[] if event=="touchEnd" else [dict(x=x,y=y)]))
+                    if touch:
+                        touch.send("Input.dispatchTouchEvent",dict(type=event,touchPoints=[] if event=="touchEnd" else [dict(x=x,y=y)]))
+                        return
+                    # Firefox has no CDP. Exercise the game's pointer handlers in
+                    # the touch viewport, including movement beyond the pad's edge.
+                    kind={'touchStart':'pointerdown','touchMove':'pointermove','touchEnd':'pointerup'}[event]
+                    page.evaluate("""([type,x,y])=>{
+                        if(type==='pointerdown')window.testFinger=document.elementFromPoint(x,y);
+                        window.testFinger.dispatchEvent(new PointerEvent(type,{pointerId:93,pointerType:'touch',
+                          bubbles:true,cancelable:true,clientX:x,clientY:y,buttons:type==='pointerup'?0:1}));
+                    }""",[kind,x,y])
                 pad=page.locator('#pad').bounding_box()
                 x,y=pad['x']+pad['width']/2,pad['y']+pad['height']/2
                 before=js('b.snapshot()')
@@ -167,6 +183,8 @@ def test(browser, url, route, skip, mobile, calm):
                 page.screenshot(path=str(Path(OUT)/(result['photo']+'.jpg')),quality=82)
             elif result.get('won'):
                 print(json.dumps(result,ensure_ascii=False),flush=True)
+                if not skip and not OUT:
+                    assert js("b.repeatAlarm()")
                 if OUT:
                     js('b.frames(2,true)')
                     page.screenshot(path=str(Path(OUT)/('report-'+route+'.jpg')),quality=84)
@@ -227,7 +245,11 @@ if __name__=="__main__":
     ThreadingHTTPServer.request_queue_size=128
     with ThreadingHTTPServer(('127.0.0.1',0),Files) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever,daemon=True).start()
-        browser=pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'])
+        if '--firefox' in sys.argv:
+            sys.argv.remove('--firefox')
+            browser=pw.firefox.launch(firefox_user_prefs={'webgl.force-enabled':True,'media.autoplay.default':0})
+        else:
+            browser=pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'])
         if len(sys.argv)==1 or 'audio' in sys.argv:
             sound_test(browser,f'http://127.0.0.1:{server.server_port}/last-boarding/')
         for case in [('cafe',False,False,False),('lounge',False,False,False),('lounge',True,True,False),('cafe',True,True,True)]:

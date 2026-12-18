@@ -79,12 +79,17 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
     stepUp+=(top-stepUp)*Math.min(1,dt*17);
     if(!top&&stepUp<.002)stepUp=0;
   }
-  function pose(dt,action,hide){
+  function pose(dt,action,hide,point=null){
     const want=hide?0:Math.max(gesture>0?Math.sin(gesture/(use==='ticket'?.89:.42)*Math.PI):0,action?Math.min(1,action*5):0);
     reach=calm?0:reach+(want-reach)*Math.min(1,dt*15);
     hand.visible=reach>.035&&!hide;
     if(hand.visible){
       hand.position.set(-.102-(1-reach)*.09,-.066-(1-reach)*.34,-.36-.095*reach);
+      if(point){
+        hand.position.x+=(point.x-.035-hand.position.x)*reach;
+        hand.position.y+=(point.y-.03-hand.position.y)*reach;
+        hand.position.z+=(Math.min(-.2,point.z+.12)-hand.position.z)*reach;
+      }
       pass.visible=use==='ticket'&&gesture>0;
       hand.rotation.set(.24,-.28,.43+.14*reach);
       if(pass.visible)hand.rotation.z=.11;
@@ -172,13 +177,13 @@ window.boardingLayout=function($){
 };
 
 // Use the browser's standard gamepad mapping, including menus and the two stations.
-window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,pause,extra,inspect,talk}){
+window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,pause,extra,inspect,talk,peek}){
   const axis=v=>Math.abs(v||0)>.17?Math.sign(v)*(Math.abs(v)-.17)/.83:0;
   let old=[],held=false,seen=false;
   function release(){
     if(held){trigger(false);held=false;}
     if(old[6])aim(false);
-    old=[];step(0,0,0,0);
+    old=[];step(0,0,0,0);peek?.(0);
   }
   return dt=>{
     if(!navigator.getGamepads||document.hidden)return;
@@ -190,6 +195,7 @@ window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,p
     const running=state()==='play'&&!document.querySelector('dialog[open]');
     if(running){
       step(axis(pad.axes[0]),axis(pad.axes[1]),axis(pad.axes[2])*dt,axis(pad.axes[3])*dt);
+      peek?.(Number(!!press[11])-Number(!!press[10]));
       if(hit(0))jump();if(hit(1))duck();if(hit(2))load();if(hit(3))swap();
       if(hit(4))take();
       if(hit(5))extra?.('pop');

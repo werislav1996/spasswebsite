@@ -1,8 +1,9 @@
 'use strict';
 // Two reusable batches for the current room. Clock values come from the checkpoint.
-window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm){
+window.boardingSetpieces=function({T,scene,contacts,rise,jetZ,navy,cream,teal,gold},calm){
   const cube=new T.BoxGeometry(),m=new T.Object3D(),paint=new T.Color();
   const solid=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),310);
+  const cover=[];contacts.track(solid,cover);
   const lit=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),110);
   for(const batch of [solid,lit]){
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -10,9 +11,10 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
   }
   const clamp=t=>Math.max(0,Math.min(1,t)),sin=Math.sin,cos=Math.cos,pi=Math.PI;
   const red=0xff522d,black=0x19242c,white=0xe9fcff,yellow=0xffc72d;
-  let y0=0,z0=0,light=false;
+  let y0=0,z0=0,light=false,shield=false;
   function part(x,y,z,w,h,d,c,rx=0,ry=0,rz=0,glow=false){
     const batch=glow?lit:solid;
+    if(shield&&!glow&&h>.07)cover.push(solid.count);
     m.position.set(x,y+y0,z+z0);m.rotation.set(rx,ry,rz);m.scale.set(w,h,d);m.updateMatrix();
     batch.setMatrixAt(batch.count,m.matrix);batch.setColorAt(batch.count++,paint.setHex(c));
   }
@@ -58,6 +60,7 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
         .33,.014,.29,i%3===0?white:0x92cbda,(1-u)*pi/2+sin(u*pi)*a*.25,u*a,u*(1-u)*14,true);
     }
   }
+  const product=new T.Vector3();
   function shop(s,t,low){
     const f=s.shelfAt?(calm?3:t-s.shelfAt):0;
     const a=clamp(f*1.17)**2*1.54,cs=cos(a),sn=sin(a);
@@ -66,8 +69,14 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
     for(let i=0;i<4;i++)shelf(.13+i*.46,.47,.082,cream);
     for(let i=0;i<(low?6:12);i++){
       const h=.31+Math.floor(i/4)*.46,k=clamp((f-.19-(i%4)*.05)/.95);
-      part(20.73-k*(1.14+.76*sin(i*1.42)),.11+h*(1-k*k)+k*(1-k)*1.48,-10.5+i%4*.29+k*cos(i)*.58,
-        .2,.24,.17,[red,gold,teal][i%3],k*i,k*2.5,k*5.4);
+      const x=20.73-k*(1.14+.76*sin(i*1.42)),y=.143+h*(1-k*k)+k*(1-k)*1.48,z=-10.5+i%4*.29+k*cos(i)*.58;
+      const rx=k*i,ry=k*2.5,rz=k*5.4;
+      part(x,y,z,.2,.24,.17,[red,gold,teal][i%3],rx,ry,rz);
+      // Caps and paper bands stay in the local frame while the shelf tips.
+      product.set(0,.145,0).applyQuaternion(m.quaternion);
+      part(x+product.x,y+product.y,z+product.z,.108,.053,.102,navy,rx,ry,rz);
+      product.set(-.102,-.019,0).applyQuaternion(m.quaternion);
+      part(x+product.x,y+product.y,z+product.z,.009,.083,.121,cream,rx,ry,rz);
     }
   }
   function tower(s,t,low){
@@ -126,6 +135,20 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
         part(-3.82+side*(.88+a*1.49),1.69,-17.69,1.71,3.35,.13,navy);
         part(-3.82+side*(.88+a*1.49),1.88,-17.59,1.69,.17,.08,gold);
         beacon(-3.82+side*2,3.54,-17.6,light);
+      }
+    }
+    if(!calm){
+      // A service shuttle runs beyond the perimeter fence, never through the
+      // crossing reserved for the player's convoy. It carries no navigation cue.
+      const x=64-((age+10)*4.76)%128,z=-25.7;
+      part(x,1.28,z,8.51,1.91,2.55,0xcbd5cf);
+      part(x,.745,z,8.55,.27,2.58,teal);
+      part(x,1.797,z,8.506,.651,2.612,navy);
+      part(x,2.31,z,8.64,.11,2.64,cream);
+      if(!low)for(let i=-3;i<=3;i++)part(x+i*1.043,1.805,z+1.324,.074,.673,.069,steelColor);
+      for(const side of [-1,1]){
+        part(x+side*2.64,.427,z,.87,.86,2.61,black);
+        part(x+side*3.95,1.04,z+1.31,.228,.21,.072,side<0?white:red,0,0,0,true);
       }
     }
     if(low||calm)return;
@@ -206,7 +229,7 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
   function service(t,s,stage,low){
     const o=boardingField.trolley(s,t,stage,calm);
     if(o&&!s.sector&&stage>=4){
-      const {x,z}=o;
+      const {x,z}=o;shield=true;
       part(x,.59,z,.64,.98,.54,steelColor);
       part(x,1.09,z,.71,.08,.62,cream);
       for(const sign of [-1,1]){
@@ -215,19 +238,24 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
       }
       for(let j=0;j<5;j++)part(x,.24+.16*j,z+.28,.55,.026,.02,black);
     }
+    shield=false;
     if(stage===6&&s.challenged&&!s.turbulence&&s.guardX!=null){
       const elapsed=(t-s.challenged)%4.4;
       const z=jetZ+.99*(calm?Number(!s.cover):clamp((elapsed-1.23)*3)*clamp((4.4-elapsed)*3));
       const x=s.guardX-.52;
       part(x,.71,z,.55,1.21,.86,steelColor);
       part(x,1.32,z,.65,.09,.95,teal);
-      for(let j=0;j<7;j++)part(x-.29,.22+.15*j,z,.022,.035,.72,black);
+      for(const side of [-1,1]){
+        for(let j=0;j<7;j++)part(x+side*.29,.22+.15*j,z,.022,.035,.72,black);
+        part(x+side*.303,1.211,z,.048,.093,.663,0xdcaa45);
+      }
+      part(x,1.392,z,.44,.057,.647,cream);
       for(const side of [-1,1])part(x,.11,z+.36*side,.24,.22,.12,black);
     }
     if(stage===4&&s.sector==='apron'){
       tug(s,t);
       for(let i=0;i<(low?2:4);i++)person(10+i*.91,-6.23+1.32*sin(calm?i:t*.84+i),0,calm?0:t*6+i,gold,Number(!!s.commandAt));
-      const truck=-12.5;
+      shield=true;const truck=-12.5;
       part(truck,1.12,10.1,2.28,1.81,6.1,cream);
       part(truck,1.35,6.6,2.35,2.21,1.94,teal);
       part(truck,1.78,6.6,2.38,.59,1.96,navy);
@@ -240,10 +268,20 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
     }else if(stage===2){
       y0=0;
       if(s.chase){
+        shield=true;
         const closed=s.bypass?1-clamp((t-s.bypass)*2.2):clamp((t-s.alarm-1.14)*1.36);
         for(let i=0;i<11;i++)part(0,3.16-(i+.5)*.25*closed,4.65,4.34,.16,.081,steelColor);
         part(1.73,1.21,5.04,.56,.89,.24,navy);
+        // Fix the release panel to the end post without narrowing the passage.
+        part(2.117,1.21,5.029,.263,.162,.178,steelColor);
+        part(2.246,1.21,4.544,.131,.19,1.108,steelColor);
+        shield=false;
+        part(1.73,1.27,5.166,.416,.429,.028,steelColor);
         part(1.73,1.27,5.2,.32,.33,.1,s.bypass?teal:0x91ff74,0,0,0,true);
+        for(const side of [-1,1]){
+          part(1.73+side*.224,1.587,5.173,.04,.04,.023,cream);
+          for(let i=0;i<3;i++)part(1.73+side*(.036+i*.071),.917,5.17,.032,.091,.018,gold,0,0,-.31);
+        }
         if(!s.documents&&s.fileX!=null){
           part(s.fileX,s.fileY,6.38,.48,.33,.081,yellow,0,0,.23);
           part(s.fileX,s.fileY,6.43,.27,.13,.013,cream,0,0,.23);
@@ -268,11 +306,12 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
     }
   }
   return function(t,stage,s,quality,p){
-    solid.count=lit.count=0;
+    cover.length=solid.count=lit.count=0;shield=false;
     light=calm||sin(t*5.6)>0;
     y0=rise;z0=boardingOperation.base[s.sector]||0;
     const low=quality===0;
     if(stage>=2)service(t,s,stage,low);
+    shield=false;
     if(stage===2&&!calm){y0=0;lobby(t-s.alarm,low);}
     if(stage===4){
       if(s.sector==='tower')tower(s,t,low);

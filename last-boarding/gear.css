@@ -392,3 +392,10 @@
   .gear-caption strong{font-size:17px}
   #gearDialog .gear-list small{top:2px;right:2px}
 }
+/* Range selector and feedback in training use the same distances. */
+.gear-compare{grid-template-rows:auto auto minmax(0,1fr)}
+.gear-distance{display:flex;align-items:center;gap:4px;font:var(--mono);color:var(--other)}
+.gear-distance>span{margin-right:auto}
+#gearDialog .gear-distance button{padding:4px 7px;min-height:24px;font:inherit;letter-spacing:0}
+#trainResult:not(:empty){display:block;padding-top:3px;letter-spacing:0;font-size:12px;color:#d8e6e5}
+@media(max-height:490px){#gearDialog .gear-distance button{padding:1px 6px;min-height:25px}.gear-distance{font-size:10px}}

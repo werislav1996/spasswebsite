@@ -65,7 +65,7 @@ test('light and smoke pools respect suppression, motion preference and graphics 
   const group=new T.Group(),fx=window.boardingPlume(T,group);
   const cloud=group.getObjectByName('Rauch'),flash=group.getObjectByName('Lichtschein');
   function frame(quiet=false,tier=2,skip=false){
-    return fx.update(.016,{kind:'ar',end:-.9},{silenced:quiet},1,1,tier,skip);
+    return fx.update(.016,{kind:'ar',muzzle:new T.Vector3(0,-.15,quiet?-1.154:-.903)},{silenced:quiet},1,1,tier,skip);
   }
   fx.shot();assert.ok(frame()>0&&flash.visible&&cloud.visible);
   fx.shot();assert.equal(frame(true),0);assert.ok(!flash.visible&&cloud.count===2);

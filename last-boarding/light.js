@@ -166,6 +166,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     grain.beginPath();grain.moveTo(x,y);
     grain.quadraticCurveTo(x+length*.45,y+.43,x+length,y-.47-random()*1.7);grain.stroke();
   }
+  const finishes={value:boardingSurfaces(T)},emergency={value:0};
   const finish=new T.CanvasTexture(grain.canvas);finish.wrapS=finish.wrapT=T.RepeatWrapping;
 
   // Pick the large static box batch, not the separately animated luggage.
@@ -173,18 +174,26 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     o.geometry.type==='BoxGeometry'&&o.material.isMeshLambertMaterial).sort((a,b)=>b.count-a.count)[0];
   if(architecture){
     const mat=architecture.material;
-    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v5';
+    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v7';
     mat.onBeforeCompile=shader=>{
-      shader.uniforms.tedFloor={value:shadows};
+      shader.uniforms.tedFloor={value:shadows};shader.uniforms.tedFinish=finishes;
       shader.uniforms.tedGrain={value:finish};
       shader.uniforms.tedQuality=quality;shader.uniforms.rainTime=rainTime;shader.uniforms.stormMix=stormMix;
-      shader.uniforms.tedRise={value:rise};
-      shader.vertexShader='varying vec3 tedPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      shader.uniforms.tedRise={value:rise};shader.uniforms.b7Emergency=emergency;
+      shader.vertexShader='varying vec3 tedPosition,tedSpan; varying vec2 vB7Pad,b7Plane;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
         tedPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+        vB7Pad=position.xy;
+        tedSpan=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+        // Local dimensions keep paint, edges and rivets on the moving bridge.
+        vec3 local=position*tedSpan;
+        b7Plane=abs(normal.y)>.66?local.xz:vec2(abs(normal.x)>.65?local.z:local.x,local.y);
       `);
       shader.fragmentShader=`
-        varying vec3 tedPosition;
+        varying vec3 tedPosition,tedSpan;
+        varying vec2 vB7Pad,b7Plane;
+        uniform float b7Emergency;
+        uniform sampler2D tedFinish;
         uniform sampler2D tedFloor;
         uniform sampler2D tedGrain;
         uniform float tedQuality;
@@ -195,9 +204,52 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
         vec3 w=tedPosition;
         bool ground=abs(w.y)<.024 && abs(w.x)<16. && w.z>=4. && w.z<=20.;
         bool level=abs(w.y-tedRise)<.024 && w.x>=-16. && w.x<=28. && w.z>=-19. && w.z<=-5.;
-        if(ground||level){
+        // Project in metres, including on the low tier. All patterns use mipmaps.
+        vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
+        vec2 faceUV=N.y>.66?w.xz:vec2(N.x>.65?w.z:w.x,w.y);
+        vec3 dye=diffuseColor.rgb;
+        bool pad=tedSpan.x>.73&&tedSpan.x<.77&&tedSpan.y>.76&&tedSpan.z<.12;
+        bool planks=level&&w.x>20.&&tedSpan.x<.42&&tedSpan.z>12.;
+        bool timber=planks||(dye.r>dye.b*1.58&&dye.g<dye.r*.78&&dye.r<.69);
+        bool textile=dye.b>dye.r*1.35&&tedSpan.y<1.4&&max(tedSpan.x,tedSpan.z)<1.16;
+        bool stone=!planks&&(ground||level||(N.y>.66&&w.y<2.75&&tedSpan.x>1.5));
+        bool lining=w.z< -28.&&abs(w.y-tedRise)<.06;
+        vec2 tileUV=stone?faceUV*.67:timber?faceUV*vec2(.56,1.4):b7Plane*1.14;
+        if(planks)tileUV=vec2(w.z*.43,w.x*1.77);
+        vec4 detail=texture2D(tedFinish,tileUV)-.5;
+        float finish=lining||textile?detail.b:stone?detail.r:timber?detail.a:detail.g;
+        outgoingLight*=1.+finish*(stone?.86:timber?.93:.65);
+        if(pad){
+          vec2 st=vB7Pad;
+          float welt=abs(length(st)-.407);
+          float rim=1.-smoothstep(.002,.018,welt);
+          float seam=1.-smoothstep(.006,.027,abs(abs(st.x)-.259));
+          float dash=smoothstep(-.1,.3,cos(st.y*146.));
+          outgoingLight*=1.-.32*seam-.27*rim;
+          outgoingLight+=vec3(.043,.061,.069)*seam*dash;
+        }
+        // Fade subpixel seams. Upstairs slabs start at z = -19, downstairs at +4.
+        vec2 pixel=max(fwidth(faceUV),vec2(.0001));
+        float fineFade=1.-smoothstep(.018,.085,max(pixel.x,pixel.y));
+        if(planks){
+          float end=abs(fract(w.z*.41+.37*floor(w.x*2.5))-.5);
+          outgoingLight*=1.-.19*fineFade*(1.-smoothstep(.001,.014,end));
+        }else if(ground||level){
+          vec2 grid=(w.xz+vec2(0.,level?1.:0.))*.5;
+          vec2 slab=floor(grid);
+          float value=fract(dot(slab,vec2(.4264,.6823)));
+          outgoingLight*=.928+.13*value;
+          vec2 joint=abs(fract(grid+.5)-.5);
+          float edge=min(joint.x,joint.y);
+          float bevel=smoothstep(.002,.007,edge)*(1.-smoothstep(.007,.016,edge));
+          outgoingLight*=1.+fineFade*(.12*bevel-.34*(1.-smoothstep(0.,.008,edge)));
           vec3 daylight=texture2D(tedFloor,(w.xz+vec2(16.,19.))/vec2(44.,39.)).rgb;
           float sun=daylight.r;
+          // Reflect the existing red emergency strips without another light pass.
+          float gap=abs(w.z-(level?-18.79:4.14));
+          float spill=1.-smoothstep(0.,3.65,gap);
+          float bank=1.-smoothstep(2.12,2.78,abs(fract(w.x/6.+.5)-.5)*6.);
+          outgoingLight+=vec3(.20,.029,.01)*b7Emergency*bank*spill;
           outgoingLight*=mix(vec3(.46,.57,.71),vec3(1.31,1.19,1.03),sun);
           if(tedQuality>.5){
             vec3 v=normalize(cameraPosition-w);
@@ -207,10 +259,22 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
             outgoingLight+=vec3(.46,.32,.145)*spec*sun;
           }
         }
+        if(w.y>8.7&&N.y>.92&&tedSpan.x>8.){
+          vec2 cell=abs(fract(faceUV*vec2(.8,1.6)+.5)-.5);
+          float d=min(cell.x,cell.y);
+          outgoingLight*=1.-.37*fineFade*(1.-smoothstep(.001,.021,d));
+          outgoingLight+=vec3(.043,.052,.061)*fineFade*smoothstep(.021,.035,d)*(1.-smoothstep(.036,.055,d));
+        }
         if(tedQuality>.5){
           vec3 ray=normalize(w-cameraPosition);
-          vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
-          vec2 faceUV=N.y>.66?w.xz:vec2(N.x>.65?w.z:w.x,w.y);
+          if(tedSpan.y>1.7&&max(tedSpan.x,tedSpan.z)>2.2&&N.y<.1){
+            vec2 seams=abs(fract(b7Plane/vec2(1.2,.8)+.5)-.5);
+            float edge=min(seams.x,seams.y);
+            float fade=fineFade*(1.-smoothstep(5.,15.,length(vViewPosition)));
+            outgoingLight*=1.-.49*(1.-smoothstep(.002,.011,edge))*fade;
+            vec2 rivet=(seams-vec2(.034,.055))*vec2(1.2,.8);
+            outgoingLight+=vec3(.058,.064,.069)*(1.-smoothstep(.005,.013,length(rivet)))*fade;
+          }
           vec2 uv=faceUV*.54;
           vec3 grainSample=texture2D(tedGrain,uv).rgb;
           float fine=grainSample.r;
@@ -219,7 +283,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
           outgoingLight*=.82+.20*fine+.16*haze;
           if(tedQuality>1.5){
             float closeUp=1.-smoothstep(1.,5.,distance(cameraPosition,w));
-            float fabric=step(.04,diffuseColor.g-diffuseColor.r)*step(.08,diffuseColor.b);
+            float fabric=textile?1.:0.;
             vec2 thread=cos(faceUV*vec2(392.,320.));
             float weave=thread.x*thread.y;
             float glint=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);
@@ -331,7 +395,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
       before.call(this,shader,engine);
       Object.assign(shader.uniforms,{shadowsRGB,lightsRGB,chroma});
       if(sector){
-        Object.assign(shader.uniforms,{tedGrain:{value:finish},tedContact:{value:contact},tedQuality:quality});
+        Object.assign(shader.uniforms,{tedGrain:{value:finish},tedContact:{value:contact},tedFinish:finishes,tedQuality:quality});
         shader.vertexShader='varying vec3 b7Local;\n'+shader.vertexShader.replace('#include <project_vertex>',`
           #include <project_vertex>
           b7Local=(instanceMatrix*vec4(transformed,1.)).xyz;
@@ -339,9 +403,15 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
         shader.fragmentShader=`
           varying vec3 b7Local;
           uniform sampler2D tedContact;
+          uniform sampler2D tedFinish;
           uniform sampler2D tedGrain;
           uniform float tedQuality;
         `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+          vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
+          vec2 uv=N.y>.66?b7Local.xz:vec2(N.x>.65?b7Local.z:b7Local.x,b7Local.y);
+          vec4 pattern=texture2D(tedFinish,uv*.67)-.5;
+          bool freight=diffuseColor.r>diffuseColor.b*1.3&&diffuseColor.r<.66;
+          outgoingLight*=1.+(N.y>.66?.86*pattern.r:freight?.87*pattern.a:.69*pattern.g);
           if(tedQuality>.5 && abs(b7Local.y)<.04){
             vec2 slab=b7Local.xz;
             float wear=texture2D(tedGrain,slab*.44).r;
@@ -390,11 +460,16 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     glass.fillStyle='#eefbffce';glass.fillRect(x-r*.4,y-r*.76,r,.7);
     if(n%11===0){glass.fillStyle='#b8e0ff44';glass.fillRect(x,y,.88,random()*24);}
   }
+  // An etched strip at waist height gives clear glass a readable boundary.
+  glass.fillStyle='#efffffe8';
+  for(let i=0;i<16;i++)glass.fillRect(i*16+2,169,10,3);
+  glass.fillStyle='#9dcfe295';glass.fillRect(0,175,256,1);
   const reflection=new T.CanvasTexture(glass.canvas);reflection.colorSpace=T.SRGBColorSpace;
+  reflection.wrapS=reflection.wrapT=T.RepeatWrapping;reflection.anisotropy=2;
   const glazing=[];
   for(const mesh of scene.children){
     const m=mesh.material;
-    if(!mesh.isMesh||!m?.transparent||m.map||mesh.geometry.type!=='PlaneGeometry'||m.opacity!==.12)continue;
+    if(!mesh.userData.curtainWall||!m?.transparent)continue;
     m.color.setHex(0xffffff);m.map=reflection;m.opacity=.31;m.needsUpdate=true;
     glazing.push(mesh);
   }
@@ -450,6 +525,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     const stormAge=stage>=2&&stage<6?(calm?1:Math.max(0,Math.min(1,age/8))):0;
     const breakThrough=story.sector==='apron'?(calm?.6:Math.max(0,Math.min(1,(time-(story.entered||0))/29))):0;
     stormMix.value=stormAge*(1-breakThrough*.49);
+    emergency.value=stage>=2&&stage<5?(calm?1:.75+.25*Math.sin(time*4)):0;
     dawnMix.value=stage>=6?(story.lastCall||stage>=8?1:.63):breakThrough*.65;
     rainTime.value=calm?0:time;
     const offsite=!!story.sector;
@@ -471,7 +547,9 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     if(tier!==previous){
       previous=tier;quality.value=tier;
       if(overlay)overlay.classList.toggle('film',tier>=2&&!mobile&&!calm);
-      for(const pane of glazing)pane.visible=tier>0;
+      // Visibility belongs to the scene and damage state. A quality change must
+      // not disable a physical pane or resurrect glass already shot out.
+      for(const pane of glazing)pane.material.opacity=tier===0?.20:.31;
     }
   };
 };

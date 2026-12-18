@@ -1,16 +1,16 @@
 // Baggage reclaim, departure desks and the B7 boarding doors.
-window.buildLobby=function({T,scene,box,round,block,sign,picture,paper,shadow,lamp,steel,cream,navy,teal,gold,rise}){
+window.buildLobby=function({T,scene,contacts,box,round,block,sign,picture,paper,shadow,lamp,steel,cream,navy,teal,gold,rise}){
   const cube=new T.BoxGeometry(),mat=new T.MeshLambertMaterial(),dummy=new T.Object3D();
   const tags=[];
   for(let i=0;i<4;i++){
     const x=-11+i*2.43;
     box(x-.36,1.4,9.22,.65,.39,.018,0x153c52);
-    for(let j=0;j<5;j++)box(x-.4,1.51-j*.056,9.235,.3+(j%2)*.17,.017,.012,j===1?gold:0x82ced7);
+    box(x-.36,1.21,9.21,.084,.17,.09,steel);
     box(x-.36,1.17,9.52,.64,.043,.23,navy);
     box(x+.68,1.2,9.23,.73,.08,.72,steel);
     box(x+.68,1.26,9.23,.58,.055,.59,0xaab5b9);
     for(let j=0;j<3;j++)box(x+.03,1.17+j*.024,9.62,.24,.025,.26,j===2?gold:cream,0,.22*j);
-    if(i===2)sign('TED   141',x,.74,9.82,1.52,.44,'#fabe3f','#0a293b');
+    if(i===2)sign('TED   141',x,.74,9.825,1.52,.44,'#fabe3f','#0a293b');
   }
   for(let x of [-12,-9.5,-3.7]){
     for(const z of [11.8,13.1]){
@@ -26,7 +26,7 @@ window.buildLobby=function({T,scene,box,round,block,sign,picture,paper,shadow,la
   for(let i=0;i<36;i++)box(-13.45+i*.224,.53,15.6,.019,.01,2.25,steel);
   sign('01    GEPÄCKAUSGABE',-9.5,2.97,15.6,5.5,.81);
   for(let x of [-11.8,-7.2])box(x,5.9,15.55,.036,5,.036,steel);
-  const bags=new T.InstancedMesh(cube,mat,8*5);
+  const bags=new T.InstancedMesh(cube,mat,8*5);contacts.track(bags);
   bags.frustumCulled=false;scene.add(bags);
   const colors=[0xcb562c,0x19656f,0xe3b745,0x29557c,0x8e4233,0x733947,0x424955,0x22928c];
   for(let i=0;i<8;i++)[colors[i],navy,cream,steel,steel].forEach((c,j)=>bags.setColorAt(i*5+j,new T.Color(c)));
@@ -80,7 +80,7 @@ window.buildLobby=function({T,scene,box,round,block,sign,picture,paper,shadow,la
   // Lightweight knock-over props on the upper concourse.
   for(const [x,z] of [[-4.4,-9],[-7.68,-12.8],[1.2,-14.8],[-3.6,-17.6]]){
     const m=new T.Mesh(new T.CylinderGeometry(.055,.165,.53,8),new T.MeshLambertMaterial({color:0xe77731}));
-    m.position.set(x,rise+.268,z);scene.add(m);tags.push(m);
+    m.position.set(x,rise+.268,z);scene.add(m);contacts.track(m);tags.push(m);
   }
   let last=-1;
   const update=(time,p,calm,low,search,gateOpen,ted)=>{

@@ -181,6 +181,7 @@ function run(which,skip,restoreRide,photos){
   if(rescues)check(story.found&&story.rescued&&assisted()===2,'optional rescues');
   else check(!story.rescued&&assisted()<2&&endingVariant().includes('Lounge'),'alternate ending');
   check(story.route===which&&story.towerDone&&story.sorted&&story.rideDone,'missing events');
+  check(story.dianaTag&&story.dianaPass===which,'missing Diana clues');
   check(!film.name&&!$('brief').classList.contains('closing')&&!$('report').hidden,'report locked');
   check(new Set(seen).size===seen.length,'duplicate films');
   check(!/Infinity|NaN|undefined/.test($('report').textContent),'invalid report value');
@@ -205,7 +206,47 @@ function cameraTrace(spin){
   }
   return points;
 }
-window.boardingTest={snapshot,frames,idle,detour,run,cameraTrace,skip:()=>film.skip(),start:()=>play(),pause:()=>overlay('pause'),
+// Reuse the campaign navigator to compare the same path and two distinct
+// weapon classes across builds. No teleportation or health overrides here.
+function evacuate(id,help,trial){
+  mode='intro';starting[0]=id;starting[1]=1;preferred=0;
+  practice=false;restoring=null;muted=true;
+  if(trial)$('raceGo').click();else play();
+  film.skip();prevPoint=null;navGoal='';route=[];steps=0;
+  const visited=[],base=stats.shots;let resumed=false;
+  for(let i=0;i<1700&&stage<3&&mode==='play';i++){
+    if(film.name){film.skip();continue;}
+    if(!resumed&&story.bypass&&story.escort>.45){
+      const key=trial?'trial':'run',slot=JSON.parse(localStorage.getItem('ted.boarding.profile.2'))[key];
+      check(!!slot.story.bypass&&slot.gear[0]===id,'evacuation slot');
+      overlay('lost');play();prevPoint=null;resumed=true;continue;
+    }
+    let goal=currentTask();steps++;
+    if(help&&stage===2&&story.bypass&&!story.evacuated){
+      if(!story.helpedMia)goal=['Mia',2.95,9.62,1.3];
+      else if(!story.helpedLeo)goal=['Leo',-2.42,11.43,1.3];
+      else if(!story.rescued)goal=['Katze',-5.35,10.73,1.3];
+    }
+    if(visited.at(-1)!==goal[0])visited.push(goal[0]);
+    navigate(goal,true);
+    if(firing&&stage===2&&!player.reload&&player.cooldown<=0)queued=true;
+    frames(1,!(steps%100));
+  }
+  check(mode==='play'&&stage===3&&story.evacuated&&resumed,'check-in ended '+JSON.stringify([id,stage,mode,visited,player.hp]));
+  check(stats.shots>base&&!!story.race===trial,'weapon and game mode');
+  if(help)check(assisted()===2&&story.rescued,'three rescues');
+  if(trial)check(!story.ammoStock,'race must have no restricted reserve');
+  return {id,trial,visited,rescued:assisted(),cat:!!story.rescued,seconds:clock,shots:stats.shots,hits:stats.hits,hp:player.hp};
+}
+function repeatAlarm(){
+  check(book.hasChapter(1),'alarm chapter unlocked');
+  const before=localStorage.getItem('ted.boarding.profile.2');
+  book.repeat(1);prevPoint=null;frames(2,true);
+  check(story.practice&&!story.race&&mode==='play'&&stage===2,'chapter practice');
+  check(localStorage.getItem('ted.boarding.profile.2')===before,'practice mutated profile');
+  return true;
+}
+window.boardingTest={snapshot,frames,evacuate,repeatAlarm,idle,detour,run,cameraTrace,skip:()=>film.skip(),start:()=>play(),pause:()=>overlay('pause'),
  restart:()=>{prevPoint=null;$('restart').click();},clear:()=>{prevPoint=null;},walkable};
 
 }

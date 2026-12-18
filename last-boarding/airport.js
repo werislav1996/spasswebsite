@@ -4,7 +4,24 @@ window.boardingTravellers=[
   {x:2.95,z:9.62,key:'helpedMia',name:'MIA'},
   {x:-2.42,z:11.43,key:'helpedLeo',name:'LEO'}
 ];
-window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream,rise},calm){
+// The outside lanes pass either side of the planter at (-3,7). The desk front
+// starts at z=8.60. Keep half a metre for a person carrying a bag. The current
+// scene is enough to rebuild the route when a checkpoint is restored.
+window.boardingEvacuationLane=function(x,side,foes){
+  let drift=0,weight=0;
+  for(const f of foes){
+    if(!f.mesh.visible||f.hp<=0||f.cue==='runner'||f.z<3.58)continue;
+    const dz=7.12-f.z,dist=Math.hypot(x-f.x,dz);
+    if(dist>=5.25)continue;
+    const influence=1-dist/5.25;
+    weight+=influence;drift+=dz/Math.max(.65,dist)*influence;
+  }
+  const avoid=Math.max(0,Math.min(1,(2.32-Math.abs(x+3))/1.31));
+  const shift=.79*drift/Math.max(1,weight);
+  const lane=7.12+side*.46+shift;
+  return Math.max(5.63,Math.min(8.04,lane+((7+side*.99)-lane)*avoid*avoid*(3-2*avoid)));
+};
+window.airportEvents=function({T,scene,contacts,box,sign,round,orb,navy,teal,steel,gold,cream,rise},calm){
   const cube=new T.BoxGeometry(),unit=new T.Object3D(),pi=Math.PI;
   const crowd=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),200);
   const people=new T.InstancedMesh(new T.SphereGeometry(.5,9,7),crowd.material,470);
@@ -25,14 +42,34 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
   const shutters=[];
   for(let i=0;i<4;i++){
     const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:0x506676}));
-    m.position.set(-11+i*2.43,2.65,9.28);scene.add(m);shutters.push(m);
+    m.position.set(-11+i*2.43,2.65,9.28);scene.add(m);shutters.push(m);contacts.track(m);
   }
   sign('←   AUSGANG',-13.86,2.57,6.89,3.84,.68,'#006343','#edfff3',Math.PI/2);
   const lounge=sign('B   /   CATGPT LOUNGE',-11,5.55,-16.84,6,.8,'#152d3c','#ffe598');
   for(let i=-1;i<=1;i++){
-    box(-11+i*1.5,3.04,-16.81,1.44,.66,.92,teal);
-    box(-11+i*1.5,3.56,-17.19,1.44,.88,.25,navy);
+    const x=-11+i*1.5;
+    box(x,3.04,-16.81,1.44,.66,.92,teal);
+    box(x,3.56,-17.19,1.44,.88,.25,navy);
+    // Club seats within the existing lounge footprint. The central card
+    // reader and both approaches to the west service corridor remain free.
+    for(const side of [-1,1]){
+      box(x+side*.342,3.384,-16.77,.656,.093,.761,0x357a7e);
+      box(x+side*.342,3.693,-17.007,.653,.573,.183,0x24606a,-.13);
+      box(x+side*.66,3.49,-16.78,.108,.243,.81,0x90502c);
+      box(x+side*.66,3.628,-16.78,.117,.029,.818,0xe1b976);
+    }
+    box(x,3.035,-16.341,1.394,.085,.045,0xb88253);
+    if(i){
+      // Brass reading lamp and a pair of small cushions.
+      round(x+i*.63,4.08,-17.107,.039,1.32,.039,0xc5a667);
+      round(x+i*.63,4.545,-17.107,.439,.294,.439,0x9b6b40);
+      round(x+i*.63,4.404,-17.107,.448,.03,.448,0xffe4a6,0,0,0,false);
+      orb(x+i*.3,3.574,-16.796,.428,.394,.239,i<0?0xc98347:0xb19a65,-.26,.41,i*.3);
+    }
   }
+  for(let i=0;i<23;i++)box(-13.64+i*.24,6.14,-16.97,.116,.091,1.48,0x995633);
+  box(-11,6.22,-16.97,5.69,.097,1.53,navy);
+  box(-11,6.067,-16.384,5.57,.037,.053,0xffd999,0,0,0,false);
   const relay=sign('B7    /    SCAN',-4.25,4.43,-18.31,1.36,.45,'#38272e','#ffc071');
   for(const [x,z] of [[-11,-16.16],[20.5,-7.44],[-4.25,-18.41]]){
     round(x,rise+.6,z,.25,1.2,.25,steel);
@@ -68,7 +105,7 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
     const tag=sign(name+'   /   HILFE',x,2.27,z,1.97,.35,'#154757','#ffdb7f');
     tag.visible=false;return tag;
   });
-  function crowdAt(time,alarm,escort,p,story){
+  function crowdAt(time,alarm,escort,p,story,foes){
     const dt=Math.max(0,Math.min(.1,time-lastTime));
     walking+=((escort>lastEscort?1:0)-walking)*(1-Math.exp(-dt*11));
     lastTime=time;lastEscort=escort;
@@ -83,25 +120,31 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
       const join=calm?1:Math.min(1,Math.max(0,(alarm-.18-i*.14)/2.15));
       const blend=join*join*(3-2*join);
       const startZ=9+i%3*1.43+(i%4<2?0:.83*Math.sin((time-alarm)*.87+i));
-      let x=worker?Math.sin(time*.33)*4.2+5:line?(-.65+i*1.1)*(1-blend)+(4.92-escort*.925+Math.floor(i/2)*.88)*blend:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
-      let z=worker?14.94:line?startZ*(1-blend)+(7.18+dir*.52)*blend:(i<6?9:-13)+i%3*1.43+(alarm<0?wave*speed:Math.min(14,alarm*2.8)*(base?-1:1));
+      const muster=worker&&alarm>=0?Math.min(1,alarm/3.24):0;
+      const post=worker?Math.sin((alarm<0?time:time-alarm)*.33)*2.1+2.1:0;
+      let x=worker?post+(4.33-post)*muster:line?(-.65+i*1.1)*(1-blend)+(4.92-escort*.925+Math.floor(i/2)*.88)*blend:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
+      let z=worker?14.94-4.31*muster:line?startZ*(1-blend)+window.boardingEvacuationLane(x,dir,foes)*blend:(i<6?9:-13)+i%3*1.43+(alarm<0?wave*speed:Math.min(14,alarm*2.8)*(base?-1:1));
       const sheltered=base>0&&z<=-17.82;
       if(sheltered)z=-17.82;
-      let yaw=worker?pi/2*Math.tanh(Math.cos(time*.33)*9):line?Math.atan2(4.92+Math.floor(i/2)*.88+.65-i*1.1,7.18+dir*.52-startZ)*(1-blend)-pi/2*blend:phone?.6:chat?-1.9:alarm>=0?pi:pi*(.5-.5*Math.tanh(Math.cos(time*.87+i)*7));
+      const signal=worker&&alarm>=3.24;
+      const heading=signal?-pi/2:alarm>=0?Math.atan2(4.33-post,-4.31):pi/2*Math.tanh(Math.cos(time*.33)*9);
+      let yaw=worker?heading:line?Math.atan2(4.92+Math.floor(i/2)*.88+.65-i*1.1,7.18+dir*.52-startZ)*(1-blend)-pi/2*blend:phone?.6:chat?-1.9:alarm>=0?pi:pi*(.5-.5*Math.tanh(Math.cos(time*.87+i)*7));
       const helped=guest&&story[guest.key];
       if(guest){
         const t=helped?Math.max(0,story.evacClock-helped):0;
         const tag=help[i-6];
         tag.visible=alarm>2.6&&!helped&&!story.evacuated;
-        const target=guest.z-6.43;
+        const target=guest.z-6.02;
         z=guest.z-Math.min(target,t*2.35);
         x=Math.max(-12.6,guest.x-Math.max(0,t*2.35-target));
-        yaw=helped?(z>6.44?pi:-pi/2):Math.atan2(p.x-x,p.z-z);
+        // Leo clears the end of the check-in counter before turning for the exit.
+        if(guest.key==='helpedLeo')x+=.43*Math.max(0,1-Math.abs(z-9.46)/1.95);
+        yaw=helped?(z>6.03?pi:-pi/2):Math.atan2(p.x-x,p.z-z);
         tag.rotation.y=yaw;
       }
       positions[i].x=x;positions[i].z=z;
       const c=Math.cos(yaw),s=Math.sin(yaw),scale=.91+i%5*.032;
-      const gait=sheltered?0:guest?Number(helped&&x> -12.6||0):line?Math.max(walking,Math.sin(join*pi)):Math.min(1,speed);
+      const gait=sheltered||signal?0:guest?Number(helped&&x> -12.6||0):line?Math.max(walking,Math.sin(join*pi)):Math.min(1,speed);
       const pace=calm?0:Math.sin(time*(alarm<0?5:8.2+i%3*.57)+i)*gait;
       const glance=calm?0:line?.38*dir*(1-gait):chat?.14*Math.sin(time*2+i):.12*wave;
       const bob=Math.abs(pace)*.038,build=.96+i%3*.06;
@@ -142,6 +185,13 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
         limb(side*.101,.618+bob,swing*.18,.21,.52,.248,navy,-swing);
         limb(side*.105,.283+raise,swing*.39-.026,.164,.482,.188,navy,-swing*.66);
         limb(side*.105,.076+raise,swing*.53+.04,.18,.147,.315,0x252d35);
+        if(signal&&side===1){
+          const wave=calm?0:Math.sin(time*4.4)*.12;
+          limb(.246,1.316,.173,.148,.162,.4,col,-.13);
+          limb(.246,1.365+wave*.5,.5,.116,.12,.316,skin,-.14-wave*3);
+          limb(.246,1.39+wave,.686,.107,.14,.166,skin);
+          continue;
+        }
         const call=phone&&side===1;
         const gesture=guest&&alarm>0&&!helped&&side===1?.91+.19*Math.sin(time*6):line&&side===dir?.5*(1-gait):worker?.73:chat&&side===-1?.42+.18*Math.sin(time*3):0;
         limb(side*.233,1.154+bob,-swing*.13,.148,.395,.172,col,swing*.8,side*.13);
@@ -150,15 +200,17 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
       }
       if(i%4===0)limb(.205,phone?1.51+bob:-15,.133,.064,.21,.091,0x1d2424);
       if(worker){
-        const cart=x+s*.86;
+        // Leave the baggage cart parked during the evacuation.
+        const facing=alarm<0?s:Math.tanh(Math.cos((time-alarm)*.33)*9),cart=post+facing*.86;
+        x=post;z=14.94;
         part(cart,.22,z,1.16,.08,.63,steel);
         part(cart,.45,z,.63,.39,.48,teal);
         part(cart,.74,z,.75,.24,.47,0xbd6446);
         for(const side of [-1,1]){
-          part(x+s*.38,.61,z+side*.27,.043,.91,.042,steel);
+          part(x+facing*.38,.61,z+side*.27,.043,.91,.042,steel);
           for(const q of [-1,1])part(cart+q*.41,.13,z+side*.235,.139,.2,.1,navy);
         }
-        part(x+s*.38,1.02,z,.08,.05,.62,navy);
+        part(x+facing*.38,1.02,z,.08,.05,.62,navy);
         continue;
       }
       const ux=x+c*.399-s*.21,uz=z-s*.399-c*.21;
@@ -181,14 +233,14 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
   }
   let last=-1;
   const positions=Array.from({length:13},()=>({x:0,z:0}));
-  const paintWorld=({time,stage,p,alarm,escort,gate,opening,boarding,interlude,low,story})=>{
+  const paintWorld=({time,stage,p,alarm,escort,gate,opening,boarding,interlude,low,story,foes=[]})=>{
     const active=stage>=2,plane=stage>=6,a=calm?0:time;
     const flash=calm?1:.75+.25*Math.sin(time*4);
     const t=active?(calm?10:time-alarm):-1;
     people.visible=crowd.visible=!active||stage===2&&escort<16;
     if(!crowd.visible)for(const tag of help)tag.visible=false;
     if(crowd.visible&&(!low||last!==Math.floor(time*15))){
-      crowdAt(a,t,escort,p,story);last=Math.floor(time*15);
+      crowdAt(a,t,escort,p,story,foes);last=Math.floor(time*15);
     }
     shutters.forEach((m,i)=>{
       const f=active?Math.max(0,Math.min(1,(t-i*.31)*.77)):0;

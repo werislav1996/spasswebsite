@@ -38,7 +38,8 @@ window.boardingAction=(()=>{
   function allow(f,s,p,t,count){
     if(f.arrived)return true;
     if(!ready(f.cue,s,p,t)||count>=[3,4,5][s.level])return false;
-    if(Math.hypot(f.x-p.x,f.z-p.z)<1.6)return false;
+    const from=f.approach?.[0];
+    if(Math.hypot((from?from[0]:f.x)-p.x,(from?from[1]:f.z)-p.z)<1.6)return false;
     f.arrived=t;return true;
   }
   const reinforcements=[
@@ -48,5 +49,13 @@ window.boardingAction=(()=>{
     ['security',.45,-295.63,1,4,4,2,1.1,'tower',0,'relay'],
     ['elite',5.92,-907.45,.8,4,4,3,1.33,'apron',0,'convoy']
   ];
-  return {extras,reinforcements,ready,allow};
+  // A patrol may start behind an opaque divider or outside the horizontal
+  // field of view. Test a head as well as the torso above low fixtures.
+  function concealed(x,z,p,halfView,visible){
+    const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+    if(d<2.2)return false;
+    if(Math.cos(Math.atan2(dx,-dz)-p.yaw)<Math.cos(halfView+Math.atan2(.42,d)))return true;
+    return !visible(p.x,p.z,x,z,1.39)&&!visible(p.x,p.z,x,z,1.84);
+  }
+  return {extras,reinforcements,ready,allow,concealed};
 })();

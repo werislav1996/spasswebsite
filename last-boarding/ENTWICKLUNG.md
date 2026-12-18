@@ -4,6 +4,14 @@ Stand 17. Dezember 2026. Grundlage ist `werislav1996/spasswebsite`, Branch `main
 
 Ergänzung vom 18. Dezember 2026 · [Waffen, Werkstatt, Bildvergleich und Abnahme](WAFFEN.md). Die folgenden Missions- und Testnotizen beziehen sich weiterhin auf den oben genannten Stand.
 
+Nachtrag vom 18. Dezember 2026 · [Mündungsblitz, Evakuierung, Oberflächen und Trefferprüfung mit Vergleichsbildern und Tests](TERMINAL.md).
+
+**Stand der Überarbeitung vom 18. Dezember 2026** · [Spieltest und Bedienung](SPIELTEST.md) · [Aufgaben und Abnahme](AUFGABEN.md) · [Ballistik und Reservemunition](WAFFEN-TEST.md) · [Gegner und Anmarschwege](GEGNER-TEST.md) · [Flughafen im Bildvergleich](FLUGHAFEN-TEST.md)
+
+Zum Lehnen hältst du **V** und **A** oder **D**. Auf einem Controller drückst du den linken oder rechten Stick. Auf einem Touchscreen ziehst du die Taste **Zielen** zur Seite. Zum Überwinden einer gelben Barriere mit Pfeilen drückst du davor die Sprungtaste. Ist die andere Seite belegt, bleibt der Weg gesperrt.
+
+Während der Evakuierung in der regulären Kampagne gibt es Reservemunition an den Schaltern 01 und 04. Der Schiessstand, das Kapiteltraining und das Zeitrennen behalten ihre bisherigen Nachladeregeln. Einen Vergleich bei 3, 6 und 12 Metern bietet die Werkstatt.
+
 ## Spielen und Missionsablauf
 
 Die zehn Abschnitte verteilen sich auf die acht bestehenden Kapitelplätze des Flugbuchs. So behalten alte Kapitelstände ihre Zuordnung. Die internen Werte von `stage` sind ebenfalls keine fortlaufenden Kapitelnummern. Tower, Frachthalle und Vorfeld teilen sich `stage === 4` und wechseln über `story.sector` und `story.beat`.
