@@ -53,11 +53,33 @@ test('trigger, reset, attachment switch and reduced motion cannot leave a stale 
   assert.ok(!visible('Lichtschein')&&!visible('Feuerstrahl')&&visible('Dämpferfahne'));
   for(let i=0;i<17;i++)frame(0,{mods,aim:1,quality:0});
   assert.ok(visible('Rauch')&&visible('Dämpferfahne'));
-  view.clearFX();assert.ok(!visible('Rauch')&&!visible('Dämpferfahne'));
+  view.shot();frame(0,{mods});assert.ok(visible('Dämpferfunken'));
+  view.clearFX();assert.ok(!visible('Rauch')&&!visible('Dämpferfahne')&&!visible('Dämpferfunken'));
   view.shot();frame(0,{mods,calm:true});
-  assert.ok(!visible('Rauch')&&!visible('Dämpferfahne'));
+  assert.ok(!visible('Rauch')&&!visible('Dämpferfahne')&&!visible('Dämpferfunken'));
   view.shot();view.reset();frame(0);
   assert.ok(!visible('Feuerstrahl'));
+});
+test('suppressed sparks start with the shot, cool before the smoke and retrigger on every tier',()=>{
+  const parent=new T.Group(),fx=win.boardingPlume(T,parent);
+  const sparks=parent.getObjectByName('Dämpferfunken'),smoke=parent.getObjectByName('Dämpferfahne');
+  const model={...win.boardingGear[21],muzzle:new T.Vector3(0,-.15,-.97)};
+  assert.ok(sparks.material.depthTest&&!sparks.material.depthWrite);
+  for(const tier of [0,1,2]){
+    const frame=(dt,skip=false)=>fx.update(dt,model,{silenced:true},1,16/9,tier,skip);
+    fx.shot();frame(.042);
+    assert.ok(sparks.visible&&smoke.visible);
+    frame(model.delay);
+    assert.ok(sparks.visible&&sparks.material.uniforms.sparkTime.value>.8);
+    fx.shot();frame(.02);
+    assert.equal(sparks.material.uniforms.sparkTime.value,0);
+    frame(.16);
+    assert.ok(!sparks.visible&&smoke.visible);
+    fx.shot();frame(.01,true);
+    assert.ok(!sparks.visible&&!smoke.visible);
+    frame(.01);
+    assert.ok(!sparks.visible);
+  }
 });
 test('automatic bursts have a dark interval and a capped pool, even at the fastest cyclic rate',()=>{
   const fx=win.boardingPlume(T,new T.Group()),gun=win.boardingGear[21];

@@ -71,6 +71,7 @@ test('all 29 first-person models emit on the bore at any focus and at the fitted
   const view=window.createTerminalView(T,scene,camera);
   const feel={x:0,y:0,weight:1,roll:0,shock:0};
   const flash=scene.getObjectByName('Lichtschein'),smoke=scene.getObjectByName('Rauch');
+  const sparks=scene.getObjectByName('Dämpferfunken');
   const pose=new T.Matrix4();
   for(const {id} of window.boardingGear){
     let standard;
@@ -83,6 +84,8 @@ test('all 29 first-person models emit on the bore at any focus and at the fitted
         view.update({weapon:id,mods,feel,aim});
         view.clearFX();view.shot();view.update({weapon:id,mods,feel,aim});
         assert.equal(flash.visible,!silenced);
+        assert.equal(sparks.visible,silenced);
+        if(silenced)close(sparks.position.distanceTo(flash.position),0);
         close(flash.position.x,0);close(flash.position.y,-.15);
         close(flash.position.z,barrel.boundingBox.min.z);
         if(!silenced)standard=flash.position.z;
