@@ -1,6 +1,7 @@
 import {roomNames,centers,plan,roomAt} from './plan.js'
 import {navigation} from './navigation.js'
 import {furniture} from './furniture.js'
+import {basicFor} from './basics.js'
 import {workshop} from './workshop.js'
 import {furnishings} from './interior.js'
 import {shell} from './architecture.js'
@@ -39,9 +40,98 @@ function particles(T,root) {
   return {draw,dispose(){geom.dispose();mat.dispose()}}
 }
 
+// Eigene Geometrie für die Auswahl, da mehrere Möbel dieselben Materialien
+// nutzen. Das Häkchen bleibt sichtbar, falls ein Stuhl den Rahmen verdeckt.
+function furnitureMarker(T,root){
+  const pin=document.createElement('canvas')
+  pin.width=pin.height=128
+  const c=pin.getContext('2d')
+  c.lineCap=c.lineJoin='round'
+  c.beginPath()
+  c.moveTo(51,98);c.arc(64,55,43,1.88,Math.PI*2+.4*Math.PI)
+  c.lineTo(64,115);c.closePath()
+  c.lineWidth=9;c.strokeStyle='#fffaf0';c.stroke()
+  c.fillStyle='#285d50';c.fill()
+  c.beginPath();c.moveTo(45,56);c.lineTo(59,70);c.lineTo(83,43);c.stroke()
+  const map=new T.CanvasTexture(pin)
+  map.colorSpace=T.SRGBColorSpace
+  const badge=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}))
+  badge.renderOrder=10;badge.visible=false
+  root.add(badge)
+  const rim=new T.MeshBasicMaterial({color:0xfffaf0,side:T.DoubleSide})
+  const ink=new T.MeshBasicMaterial({color:0x276351,side:T.DoubleSide})
+  const frame=new T.Group()
+  root.add(frame)
+  const top=new T.Vector3(),up=new T.Vector3()
+  let time=0,owner
+  function clear(){
+    for(const m of frame.children)m.geometry.dispose()
+    frame.clear()
+    badge.visible=false
+    owner=null
+  }
+  function show(props){
+    if(props[0]===owner)return
+    clear()
+    owner=props[0]
+    if(!owner)return
+    const wall=owner.type==='art',oval=owner.id==='floor0'||owner.id==='floor3'
+    const box=new T.Box3(),actual=new T.Box3()
+    for(const prop of props){
+      box.union(prop.bounds)
+      actual.expandByObject(prop.g)
+    }
+    const size=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3())
+    function outline(path,pad){
+      const w=size.x/2+pad,h=(wall?size.y:size.z)/2+pad,r=Math.min(.2,w,h)
+      if(oval)path.absellipse(0,0,w,h,0,2*Math.PI)
+      else path.moveTo(-w+r,-h).lineTo(w-r,-h).quadraticCurveTo(w,-h,w,-h+r)
+        .lineTo(w,h-r).quadraticCurveTo(w,h,w-r,h)
+        .lineTo(-w+r,h).quadraticCurveTo(-w,h,-w,h-r)
+        .lineTo(-w,-h+r).quadraticCurveTo(-w,-h,-w+r,-h)
+      return path
+    }
+    function ring(material,inner,outer){
+      const shape=outline(new T.Shape(),outer)
+      shape.holes.push(outline(new T.Path(),inner))
+      return new T.Mesh(new T.ShapeGeometry(shape,oval?48:8),material)
+    }
+    const line=ring(ink,.048,.102)
+    line.position.z=.002
+    frame.add(ring(rim,.024,.126),line)
+    frame.rotation.x=wall?0:-Math.PI/2
+    // Der Teppichrahmen bleibt unter überlappenden Möbeln und Kartonböden.
+    const y=owner.type==='mat'?.003:box.min.y+.044
+    frame.position.set(mid.x,wall?mid.y:y,wall?box.max.z+.012:mid.z)
+    top.set(mid.x,actual.max.y,mid.z)
+    badge.visible=true
+    time=0
+  }
+  function tick(dt,camera,height){
+    if(!badge.visible)return
+    time+=dt
+    // Auch in der steilen Draufsicht auf kleinen Bildschirmen sitzt das
+    // Häkchen oberhalb des Möbels und verdeckt keine kleinen Gegenstände.
+    const pixels=Math.min(46,.1*height*camera.aspect,.11*height)
+    const size=2*camera.position.distanceTo(top)*Math.tan(camera.fov*Math.PI/360)*pixels/height
+    up.setFromMatrixColumn(camera.matrixWorld,1)
+    badge.position.copy(top).addScaledVector(up,size*(.46+.05*Math.sin(time*3.4)))
+    badge.scale.setScalar(size)
+  }
+  function dispose(){
+    clear()
+    frame.removeFromParent();badge.removeFromParent()
+    rim.dispose();ink.dispose();map.dispose();badge.material.dispose()
+  }
+  function hit(raycaster){
+    return badge.visible&&raycaster.camera&&raycaster.intersectObject(badge,false).length>0
+  }
+  return {show,clear,tick,hit,dispose}
+}
+
 export function createWorld(scene) {
   const T=globalThis.THREE, a=workshop(), f=furnishings(a), root=a.group(scene)
-  let lastPortion=0
+  let lastPortion=0,editing=null,selected='',marker
   const rooms=new Map(),custom=new Map(), live={}, weatherFx=particles(T,root), portions=serving(a,root)
   const world=navigation((id,entry)=>{
     const old=custom.get(id)
@@ -80,7 +170,9 @@ export function createWorld(scene) {
     const X=x+centers[r.i].x,Z=z+centers[r.i].z
     const bounds=new T.Box3(new T.Vector3(X-w/2,low,Z-d/2),new T.Vector3(X+w/2,h,Z+d/2))
     g.name='Wohnung · '+key
-    r.props.set(key,{g,bounds,x:X,z:Z,w,d,h,type})
+    const id=basicFor(key)?.id||(custom.has(key)?key:null)
+    g.userData.propKey=key
+    r.props.set(key,{g,id,bounds,x:X,z:Z,w,d,h,type})
   }
   function getRoom(i) {
     if(rooms.has(i))return rooms.get(i)
@@ -88,6 +180,11 @@ export function createWorld(scene) {
     const r={root:a.group(root,center.x,0,center.z),i,walls:[],props:new Map(),panes:[],curtains:[]}
     rooms.set(i,r)
     shell(a,f,r)
+    if(r.floorMat){
+      const area=new T.Box3().setFromObject(r.floorMat)
+      const mid=area.getCenter(new T.Vector3()),size=area.getSize(new T.Vector3())
+      register(r,'floor'+i,r.floorMat,mid.x-center.x,mid.z-center.z,size.x,size.z,area.max.y,area.min.y,'mat')
+    }
     for(const [key,x,z,w,d,h] of plan[i]){
       const g=a.group(r.root,x,0,z)
       if(i===5&&key!=='terrace')gardenObject(a,f,g,key,w,d,h)
@@ -105,10 +202,38 @@ export function createWorld(scene) {
   const p=new T.Vector3(), goal=new T.Vector3(), ray=new T.Ray(),hit=new T.Vector3()
   const clearance=new T.Box3(),margin=new T.Vector3(.2,.185,.2)
   const aliases={lamp:'curtain',shelf:'box',fridge:'kitchen',toyShelf:'carton',apple:'grass',flowers:'butterfly',shed:'bird',dining:'chair',dresser:'laundry',nightstand:'bed',tub:'mat',bathbasket:'towel'}
+  function editRoom(room,id=''){
+    if(room===editing&&id===selected)return
+    editing=room
+    selected=id
+    marker?.clear()
+  }
+  // Beim Einrichten zählt die sichtbare Oberfläche. Auch auf die Wiese
+  // zwischen den Tischbeinen oder durch einen Schatten kann man tippen.
+  function pickFurniture(raycaster){
+    const bay=rooms.get(editing)
+    if(!bay?.root.visible)return null
+    if(marker?.hit(raycaster))return selected
+    const meshes=[]
+    bay.root.updateWorldMatrix(true,true)
+    for(const [key,prop] of bay.props){
+      if(world.isStored(key))continue
+      prop.g.traverseVisible(m=>{if(m.isMesh&&!m.material.transparent)meshes.push(m)})
+    }
+    let node=raycaster.intersectObjects(meshes,false)[0]?.object
+    while(node&&!node.userData.propKey)node=node.parent
+    if(!node)return null
+    const key=node.userData.propKey
+    // Futter und Wasser bleiben eigene Objekte im gewählten Napfset.
+    if(key==='food'||key==='water'){
+      for(const prop of bay.props.values())if(prop.type==='bowls')return prop.id
+    }
+    return bay.props.get(key).id
+  }
   function pick(raycaster) {
     let name=null,nearest=Infinity,height=0
     for(const r of rooms.values())if(r.root.visible)for(const [key,o] of r.props){
-      if(!o.g.visible||o.exposure<.28||o.type==='bowls'||!world.spots[aliases[key]||key])continue
+      if(!o.g.visible||o.exposure<.28||o.type==='bowls'||world.isStored(key)||!world.spots[aliases[key]||key])continue
       if(!raycaster.ray.intersectBox(o.bounds,hit))continue
       const dist=hit.distanceTo(raycaster.ray.origin)
       if(dist<nearest){name=aliases[key]||key;nearest=dist;height=hit.y}
@@ -117,7 +242,7 @@ export function createWorld(scene) {
     if(name==='sofa'&&height>.52)return 'pillow'
     if(name==='bed'&&height<.64)return 'underBed'
     if(name==='bed'&&height>.94)return 'duvet'
-    if(!name&&rooms.get(0)?.root.visible&&raycaster.ray.direction.z<-.001){
+    if(!name&&world.spots.window&&rooms.get(0)?.root.visible&&raycaster.ray.direction.z<-.001){
       const depth=(-2.83-raycaster.ray.origin.z)/raycaster.ray.direction.z
       if(depth>0){
         raycaster.ray.at(depth,hit)
@@ -126,8 +251,8 @@ export function createWorld(scene) {
     }
     return name
   }
-  function update({t=0,dt=1/60,hour=12,weather='Sonne',room,camera,cat,food=0,water=0,fill=null,foodType=lastPortion,litter=1,quality='high',target}) {
-    const i=room??roomAt(cat), mid=centers[i], r=getRoom(i)
+  function update({t=0,dt=1/60,hour=12,weather='Sonne',room,camera,cat,food=0,water=0,fill=null,foodType=lastPortion,litter=1,quality='high',target,viewportHeight}) {
+    const i=editing??room??roomAt(cat), mid=centers[i], r=getRoom(i)
     const day=Math.max(0,Math.sin((hour-6)*Math.PI/12)), clear=weather==='Sonne'
     const inView=new Set([i])
     p.copy(camera.position)
@@ -139,7 +264,7 @@ export function createWorld(scene) {
     camera.updateMatrixWorld()
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(projection)
-    for(const {next,dx,dz,portal} of r.walls){
+    if(editing===null)for(const {next,dx,dz,portal} of r.walls){
       if(next===null)continue
       const visible=frustum.intersectsBox(portal)
       const near=dx*(goal.x-mid.x)+dz*(goal.z-mid.z)>(dx?2.46:1.96)
@@ -169,6 +294,16 @@ export function createWorld(scene) {
       }
       for(const [key,prop] of bay.props){
         const {bounds,x,z,w,d,h,type}=prop
+        // Nach dem Neuladen eines Raums gilt die Lagerung auch für alle
+        // Schatten und beweglichen Teile der betreffenden Möbelgruppe.
+        if(world.isStored(key)){
+          fadeProp(prop,0,0)
+          continue
+        }
+        if(editing===j||type==='mat'){
+          fadeProp(prop,1,0)
+          continue
+        }
         if(type==='art'){
           fadeProp(prop,bay.walls[0].g.visible?1:0,dt)
           continue
@@ -198,6 +333,11 @@ export function createWorld(scene) {
       bay.sun.material.opacity=.52*day
       bay.flyby?.(t,day)
       bay.wildlife?.(t)
+    }
+    if(editing!==null&&selected){
+      marker??=furnitureMarker(T,root)
+      marker.show([...r.props.values()].filter(prop=>prop.id===selected&&prop.g.visible))
+      marker.tick(dt,camera,viewportHeight||window.innerHeight)
     }
     a.tex.shade('halo').opacity=.15+.8*(1-day)
     const sky=a.tex.lake()
@@ -233,11 +373,12 @@ export function createWorld(scene) {
     weatherFx.draw(t,mid,weather,quality,day)
   }
   function dispose(){
+    marker?.dispose()
     portions.dispose()
     weatherFx.dispose()
     a.release(root)
     rooms.clear()
     a.dispose()
   }
-  return Object.assign(world,{update,pick,dispose})
+  return Object.assign(world,{update,pick,editRoom,pickFurniture,dispose})
 }

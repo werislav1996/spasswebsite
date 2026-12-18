@@ -484,3 +484,24 @@ test('Aufstehen, Drehung, Abbremsen und Ausrichtung am Spielzeug sind bildratenu
     assert.ok(cat.distanceTo(goal)<1e-6);
   }
 });
+
+test('Ohne Fensterbank startet Ted sicher und wählt nur noch vorhandene Ziele',()=>{
+  for(const hidden of [['blanket'],['blanket','floor0','tree','sofa','box','bed','step','cave','tunnel','table']]){
+    const world=navigation(),state=defaultState();
+    world.restore([],hidden);
+    const audio={mouth:0,play(){}},ted={root:new THREE.Group(),update(){}};
+    const actor=createActor({world,ted,state,audio,notify(){}});
+    assert.equal(actor.cat.y,0);
+    assert.ok(world.free(actor.cat));
+    assert.ok(world.route(actor.cat,world.spots.food).length>0);
+    const context={spots:world.spots,room:0,recent:[],hour:13,weather:'Regen'};
+    for(let i=0;i<500;i++){
+      const id=choose(state,context,()=>(i+.5)/500);
+      const key=events[id][1];
+      assert.ok(!key||world.spots[key],key);
+    }
+    assert.ok(!actor.sleep('blanket'));
+    actor.event(11);
+    assert.equal(actor.action,'look');
+  }
+});

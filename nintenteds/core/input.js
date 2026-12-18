@@ -75,7 +75,7 @@ export function installInput(g){
     project(e);
     current={x,y,startX:x,startY:y,time:performance.now(),startTime:e.timeStamp,moved:false,type:'orbit'};
     if(e.button===2||e.shiftKey){current.type='pan';return;}
-    if(g.placement)return;
+    if(g.editor.active)return;
     if(!g.paused&&play.pointer('down',ray,x,y,e.timeStamp)){
       current.type=play.mode===7?'photoTap':'game';
       return;
@@ -89,7 +89,7 @@ export function installInput(g){
     if(g.mode!=='game')return;
     const x=e.clientX,y=e.clientY;
     if(!pointers.has(e.pointerId)){
-      if(e.pointerType==='mouse'&&!g.panels.current&&!play.active&&!g.paused){
+      if(e.pointerType==='mouse'&&!g.panels.current&&!g.editor.active&&!play.active&&!g.paused){
         project(e);actor.focus=ray.ray.at(Math.max(.1,view.camera.position.distanceTo(actor.cat)-.55),V());g.focusFor=.84;
       }
       return;
@@ -131,7 +131,7 @@ export function installInput(g){
         }else priorTap={time:e.timeStamp,x:e.clientX,y:e.clientY};
       }else if(current.type==='orbit'&&tap){
         const p=ray.ray.intersectPlane(floor,V());
-        if(g.placement&&p)g.place(p);
+        if(g.editor.active)g.editor.tap(ray,p);
         else if(!play.active&&!g.paused&&view.mode!=='photo'&&!g.hidden){
           const key=world.pick(ray);
           if(key)g.visitSpot(key);

@@ -18,8 +18,18 @@ Ziehe neben Ted, um die Kamera zu drehen. Zwei Finger verschieben und zoomen. Am
 - **Bürsten** bietet zwei Bürsten, Waschen der Näpfe, Pflege des Katzenklos, Schlafplätze und Aufräumen. Das × beendet eine Bürsten- oder Spielaktion.
 - **Spielen** enthält 20 Beschäftigungen, acht Minispiele und fünf Fotomissionen. Ziehe die Feder, wirf den Ball, suche Ted im Karton, verstecke Leckerli, zeige den Weg durch den Parcours oder locke Ted zu einer Seifenblase. Das Tricktraining nennt die Geste. Nach drei Erfolgen ist der Trick gelernt. Ein trainierter Ted kann den Ball zurückbringen.
 - **Rufen** funktioniert ohne Mikrofon. In den Einstellungen lässt sich auf Wunsch die lokale Erkennung lauter Geräusche einschalten. Sie erkennt keine Wörter. Es entsteht keine Sprachaufnahme.
-- **Wohnung → Einrichten** zeigt Kosten, bereits gekaufte Stücke und Möglichkeiten zum Umstellen und Einlagern. Filtere die 65 Stücke nach Art oder **Im Besitz**. Für die 50 frei beweglichen Stücke tippst du in der Raumansicht auf freien Boden. Für die fünf Wandbilder über dem Sofa, fünf Napfsets in der Küche und fünf Fensterliegen im Schlafzimmer gibt es feste Plätze. Beim Wechsel wandert die vorherige Variante ins Lager. Die Münzen werden erst nach einer gültigen Platzierung abgezogen. Warte, bis Ted an seinem Ziel ist.
+- **Räume → Einrichten** öffnet die Wohnung von oben. Wähle ein Möbelstück direkt im Zimmer oder über sein Bild und tippe auf **Einlagern**.
 - **Kamera** bietet Folge-, Raum-, Nah-, Katzen-, Frei-, Foto- und Ruheansicht. Im Fotomodus lassen sich Zeit, Filter, Zoom und Pause wählen. Der Auslöser speichert nur die Spielszene. In **Fotoalbum** kannst du Bilder betiteln, favorisieren, als PNG herunterladen und nach Bestätigung löschen. **Sammlung** zeigt Erinnerungen und Vorlieben.
+
+## Die Wohnung einrichten
+
+Mit den Pfeilen neben dem Raumnamen wechselst du das Zimmer. Du kannst den Raum drehen und zoomen. Das Fadenkreuz setzt die Ansicht zurück. Ein grüner Rahmen und ein Häkchen zeigen deine Auswahl.
+
+- **Im Raum** zeigt auch die Möbel, mit denen Ted eingezogen ist. Du kannst 40 Stücke aus der Wohnung und dem Garten wegnehmen. Die Kletterlandschaft bleibt zusammen. Küchenzeile, Waschbecken, Badewanne, Näpfe und Katzenklo haben feste Plätze. Sitzt Ted im Weg, tippe auf **Ted weglocken**.
+- **Lager** enthält deine weggeräumten Stücke. Die Erstausstattung kommt mit **Zurückstellen** kostenlos an ihren bisherigen Platz. Ist dort inzwischen ein anderes Möbelstück, kannst du es zuerst versetzen oder einlagern. Direkt nach dem Einlagern ist auch **Rückgängig** verfügbar.
+- **Katalog** enthält 65 Artikel. Filtere nach Art oder **Im Besitz**. Bei 50 frei beweglichen Stücken wählst du einen Platz auf dem Boden. Auch ein Wechsel in ein anderes Zimmer ist dabei möglich. Die fünf Wandbilder, fünf Napfsets und fünf Fensterliegen haben feste Plätze. Beim Wechsel landet die vorherige Variante im Lager. Du zahlst nur beim ersten erfolgreichen Aufstellen.
+
+Die Wohnung wird bei jeder Änderung gespeichert. **Fertig** bringt dich zurück zu Ted. Braucht ein Spiel ein eingelagertes Stück, kannst du es direkt vor dem Start zurückstellen.
 
 ## Ted auf den Fotos
 

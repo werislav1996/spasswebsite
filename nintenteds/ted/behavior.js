@@ -60,6 +60,7 @@ export function choose(s,ctx,random=Math.random){
   }
   const scores=events.map((e,i)=>{
     const [,place,pose]=e;
+    if((place&&!ctx.spots[place])||(i===38&&!ctx.spots.sofa))return 0;
     if(ctx.recent.includes(i)|| (i===18&&!['Regen','Gewitter'].includes(ctx.weather)))return 0;
     const sleepy=['sleep','sideSleep','backSleep','dream','nap','cover','coil','turnSleep','pawPillow','dreamTail'].includes(pose);
     let priority=1;

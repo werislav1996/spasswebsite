@@ -1,10 +1,18 @@
 # NINTENTEDS · Entwicklungs- und Prüfstand
 
-Stand vom 18. Dezember 2026. Die Änderungen an Schwanz und Beinansätzen bauen auf dem veröffentlichten Spielstand im Commit `70a4862` auf. Die Website bleibt statisch. Der lokale Arbeitsbaum von spasswebsite enthält weitere Änderungen ausserhalb des Spiels.
+Stand vom 18. Dezember 2026. Das neue Einrichtungsmenü baut auf dem veröffentlichten Stand `823086d` auf. Die Website bleibt statisch. Der lokale Arbeitsbaum von spasswebsite enthält weitere Änderungen ausserhalb des Spiels.
 
 **Spielbar** · Ted wecken, besuchen, berühren, zum Essen oder Spielen holen, in der Wohnung begleiten und fotografieren. Die [Anleitung](README.md) erklärt die Bedienung. Die 33 [Fotoposen](tools/posen.html?id=15) und die [Hörprobe](tools/hoerprobe.html) öffnen sich getrennt vom Spielstand. Die Einschätzung durch Menschen, die Ted kennen, sowie Geräte- und Hörtests bleiben offen.
 
-## Gebogener Schwanz und weichere Beinansätze
+## Möbel auswählen, einlagern und zurückstellen
+
+Die [Raumansicht](ui/decorate.js) und die [Möbelbilder](ui/furniture-art.js) verwenden die gleichen IDs. Während der Einrichtung gehen Berührungen der Spielszene aus [input.js](core/input.js) direkt an die Möbelauswahl oder die Platzierung. [world.js](rooms/world.js) prüft die sichtbaren 3D-Objekte unabhängig von Teds Laufzielen. Einlagerung gilt auch für Schatten und beim erneuten Laden eines Zimmers. [main.js](main.js) wartet vor Änderungen auf laufende Wege und Sprünge. Geht Ted auf Wunsch zur Seite, prüft das Menü den Abstand des neuen Standorts zum Möbel.
+
+Die [40 Grundmöbel](rooms/basics.js) umfassen fünf Teppiche und Matten sowie eine zusammenhängende Kletterlandschaft. Im [Spielstand](core/storage.js) enthält `stored` nur gültige IDs der eingelagerten Erstausstattung. Bei älteren Spielständen ist die Liste leer. Gekaufte Möbel bleiben in `unlocked`. Im Lager stehen davon die Artikel ohne Eintrag in `layout`. [navigation.js](rooms/navigation.js) räumt zuerst die Erstausstattung weg und lädt anschliessend die gekauften Stücke. So bleiben auch Neuanschaffungen am früheren Standort des Sofas erhalten. Nach einer Änderung prüft das Wegraster die Erreichbarkeit der Ziele und verwirft unzulässige Änderungen.
+
+76 Node-Prüfungen in 13 Dateien bestanden. Die [Tests zur Grundausstattung](tests/basics.test.mjs) prüfen alle 40 Einträge, blockierte Rückstellplätze und die Wege zur Fensterliege ohne Wäschekorb. Der [Touch-Test](tests/shop.py) verwendet einen eigenen Spielstand und prüft Einlagern, Neuladen, Kauf und den kostenlosen Wechsel früher gekaufter Varianten. Der [3D-Test](tests/decorate.py) trifft das Sofa direkt in der Szene, belegt den freien Platz, lockt Ted von der Fensterbank, ruft den eingelagerten Tunnel für den Parcours zurück und prüft die Ansichten in sieben Fenstergrössen. Die Touch-Eingaben sind in Chrome unter Windows emuliert.
+
+## Voriger Stand mit gebogenem Schwanz und weicheren Beinansätzen
 
 Beim Gehen steigt der [Schwanz](ted/tail.js) vom Kreuzbein aus an. Höhe, Wendepunkt und Krümmung der Spitze ändern sich zeitversetzt. Beim Sprint und beim Lauern verläuft der Bogen tiefer und die Spitze zeigt wieder nach oben. In Ruhe legt sich der Schwanz neben die Pfoten. Das Atelier behält die aufgezeichneten Silhouetten.
 
@@ -49,7 +57,7 @@ Die [Bildprüfung](tests/visuals.py) durchlief 90 Bewegungszustände bei 15, 30,
 | 7 · Interaktion | 15 Trefferzonen, zwei Bürsten, sieben Portionen inkl. Wasser, Füttern und Verweigern, Rufen, Schlafen, Klo, Näpfe, Decke und Aufräumen | [Eingaben](core/input.js), [Spiel](main.js), [Portionen](rooms/serving.js). Die Bewegungsrichtung und das Tempo wirken auf die Reaktion. Sichtbarkeit einzelner Zonen hängt von der Pose ab. |
 | 9 · Spielen | 20 von 20 Spielzeugen, 8 von 8 Minispielen, 12 Tricks, 5 Fotomissionen | [Regeln und Namen](toys/mechanics.js), [freies Spiel](toys/free.js), [Aktivitäten](toys/activities.js), [Runden](toys/play.js). Ergebnisse nach programmierten Eingaben, keine vollständige Handprüfung aller Kombinationen. |
 | 10 · Klang | 25 lokale MP3-Dateien, 55 anspielbare Ereignisse, dynamisches Schnurren, acht Musiksituationen und zwei kurze Belohnungsmotive | [Audio und Lizenzen](AUDIO.md), [Mixer](core/audio.js). Andere Katzenaufnahmen und Synthese. Teds echte Stimme ist nicht belegt. |
-| 11 · Fortschritt | 65 kaufbare Einrichtungsstücke in 13 Familien mit je fünf Varianten, Münzen, Gestenlernen, Bestleistungen, Erinnerungen, Album und Sicherung | [Katalog](rooms/furniture.js), [Daten](core/storage.js). Formen und Materialien werden innerhalb der Familien wiederverwendet. |
+| 11 · Fortschritt | 40 wegnehmbare Stücke der Erstausstattung, 65 kaufbare Einrichtungsstücke in 13 Familien mit je fünf Varianten, Münzen, Gestenlernen, Bestleistungen, Erinnerungen, Album und Sicherung | [Katalog](rooms/furniture.js), [Daten](core/storage.js). Formen und Materialien werden innerhalb der Familien wiederverwendet. |
 | 12 · Oberfläche | Start, Hauptmenü, Besuch, sieben Kameramodi, Einstellungsdialoge, Album mit PNG-Ausgabe, Fotomodus und Werkstatt | [Dialoge](ui/panels.js), [Kamera](core/view.js), [Werkstatt](tools/dev.js). Werkstatt nur über den URL-Parameter dev mit eigenen Versuchsdaten. |
 | 13 · Überarbeitung | Gesicht, Ohrwinkel, Iris, Augenlider, Schnauze, Schultern, Hüfte, Schwanz und Pfoten mehrfach mit Originalen und Serien verglichen | [Vergleichsnotizen](TED_REFERENCE.md). Die Wiedererkennung durch eine Person, die Ted kennt, steht aus. |
 | 14 · Tests | Node, lokales Chrome, isolierter Albumtest in WebKit, Bildfolgen und kurze Messungen | Prüfprotokoll unten. Geräte- und Hörtests bleiben offen. |
@@ -141,6 +149,7 @@ Aus dem Stammverzeichnis von spasswebsite in PowerShell mit Node, Python, Playwr
     python -B nintenteds/tests/atlas.py --output ../Ted-Vergleich/bewegungen
     python -B nintenteds/tests/mobile_touch.py --output ../Ted-Vergleich/mobil/final
     python -B nintenteds/tests/mobile_resume.py --output ../Ted-Vergleich/mobil/lifecycle
+    python -B nintenteds/tests/decorate.py --output ../Ted-Vergleich/einrichten
     python -B nintenteds/tests/shop.py --output ../Ted-Vergleich/einkauf
     python -B nintenteds/tests/furnishings.py --output ../Ted-Vergleich/wohnung
     python -B nintenteds/tests/limb_views.py --output ../Ted-Vergleich/pfoten

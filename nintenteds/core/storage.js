@@ -1,4 +1,5 @@
 // Spielstand und Album bleiben auf diesem Gerät und diesem Web-Ursprung.
+import {basics} from '../rooms/basics.js';
 import {furniture} from '../rooms/furniture.js';
 
 const furnitureById = new Map(furniture.map(item => [item.id, item]));
@@ -16,7 +17,7 @@ export function defaultState(now = Date.now()) {
     version: 2, visits: 1, lastVisit: now, coins: 25, trust: 0,
     needs: {hunger: 32, thirst: 25, energy: 86, play: 65, curiosity: 76, social: 75, comfort: 82},
     preferences: {food: {}, toys: {}, spots: {}},
-    tricks: {}, unlocked: [], layout: [], achievements: [], memories: [], scores: {},
+    tricks: {}, unlocked: [], layout: [], stored: [], achievements: [], memories: [], scores: {},
     food: 0, foodType: 0, water: 1, litter: 1,
     settings: {
       quality: 'auto', time: 'real', weather: 'Sonne',
@@ -54,6 +55,9 @@ export function validate(input) {
   for (const k of ['tricks', 'scores']) s[k] = counts(input[k]);
   for (const k of Object.keys(s.preferences)) s.preferences[k] = counts(input.preferences?.[k]);
   s.unlocked = ids(input.unlocked ?? (input.version === 1 ? input.items : null));
+  // Alte Spielstände haben die ganze Erstausstattung. Nur bekannte
+  // Grundmöbel dürfen durch den Import aus dem Grundriss verschwinden.
+  s.stored = ids(input.stored).filter(id => basics.some(item => item.id === id));
   s.achievements = ids(input.achievements);
   if (Array.isArray(input.layout)) {
     const seen = new Set(), mounted = new Set();

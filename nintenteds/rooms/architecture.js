@@ -109,6 +109,9 @@ export function shell(a,f,room){
   if(i===4)for(let j=0;j<6;j++)for(let k=0;k<5;k++)round(floor,[0x83aca6,0x9cbaaf,0xf2cf8f,0xeee0bb,0xd88a72][(j+k*3)%5],(j-2.5)*.958,.003,(k-2)*.871,.951,.017,.865,.008)
   if(i===5)for(let k=0;k<12;k++)cube(floor,0xcf975e,-2.21,.013,1.023+k*.153,2.38,.034,.145)
   merge(floor)
+  // Teppiche und Matten bleiben als Ganzes auswählbar. Der darunterliegende
+  // Zimmerboden und die Terrassendielen gehören weiterhin zum Grundriss.
+  if(i<5)room.floorMat=floor
   const mid=centers[i]
   for(let side=0;side<4;side++){
     const [dx,dz]=[[0,-1],[1,0],[0,1],[-1,0]][side]

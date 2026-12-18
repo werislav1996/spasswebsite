@@ -33,13 +33,13 @@ export function createView(canvas,scene,ted,world,state){
     view.pitch=mode==='room'?.67:mode==='close'?.11:.29;
     if(mode==='free')pivot.copy(target);
   }
-  function orbit(dx,dy){if(!manual){view.angle+=restAngle;restAngle=0;}manual=true;view.angle-=dx*.008;view.pitch=clamp(view.pitch+dy*.006,-.19,1.38);}
+  function orbit(dx,dy){if(!manual){view.angle+=restAngle;restAngle=0;}manual=true;view.angle-=dx*.008;view.pitch=clamp(view.pitch+dy*.006,view.decorating?.24:-.19,1.38);}
   function slide(dx,dy){
     const k=camera.position.distanceTo(target)*.00093;
     pan.x=clamp(pan.x-k*(dx*Math.cos(view.angle)+dy*Math.sin(view.angle)),-3.1,3.1);
     pan.z=clamp(pan.z+k*(dx*Math.sin(view.angle)-dy*Math.cos(view.angle)),-2.55,2.55);
   }
-  function zoomBy(ratio){view.zoom=clamp(view.zoom*ratio,.51,3.3);}
+  function zoomBy(ratio){view.zoom=clamp(view.zoom*ratio,view.decorating?.35:.51,view.decorating?1.35:3.3);}
   function resize(){
     const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
     const q=state.settings.quality;
@@ -57,13 +57,15 @@ export function createView(canvas,scene,ted,world,state){
     if(next!==view.scale){view.scale=next;resize();}
   }
   function draw({dt,t,hour,weather,actor,play,intro,menu,dev}){
-    const m=view.mode,serving=actor.fill&&!intro&&!menu,room=serving?1:view.room??world.roomAt(cat),aspect=camera.aspect;
+    const m=view.mode,editing=view.decorating,serving=!editing&&actor.fill&&!intro&&!menu,room=serving?1:view.room??world.roomAt(cat),aspect=camera.aspect;
     const day=clamp(Math.sin((hour-6)*PI/12)),cloud=weather==='Sonne'?1:.62;
     const warmth=1-Math.abs(day-.36);
     scene.background.copy(nightColor).lerp(dayColor,.3+.7*day);
+    if(editing)scene.background.setHex(0xe7ead8);
     sky.intensity=1.15+day*.6;sun.intensity=(.57+1.67*day)*cloud;
     fill.intensity=.74+.28*(1-day);sun.color.setRGB(1,.91-.125*warmth,.82-.25*warmth);
-    sun.target.position.copy(cat);sun.position.copy(cat).add(offset.set(4.8*Math.sin((hour-12)*.26)+1.4,3.6+day*3,-2.6));
+    const lit=editing?world.centers[room]:cat;
+    sun.target.position.copy(lit);sun.position.copy(lit).add(offset.set(4.8*Math.sin((hour-12)*.26)+1.4,3.6+day*3,-2.6));
     const surfaceY=cat.y<.02&&world.surface(cat)==='carpet'?.018:.006;
     shadow.visible=actor.air<.1;shadow.material.opacity=.88;shadow.position.y=surfaceY+.001;
     for(let i=0;i<contacts.length;i++){
@@ -91,7 +93,11 @@ export function createView(canvas,scene,ted,world,state){
     }else if(m==='free')ideal.copy(pivot);
     else if(m==='room'){
       ideal.copy(world.centers[room]);ideal.y=.53;
-      dist=7.45*Math.max(1,.93/aspect);
+      if(editing){
+        ideal.y=.98;
+        dist=Math.max(13.2+clamp((590-canvas.clientHeight)/260)*1.38,15.75/aspect);
+        alpha=1;
+      }else dist=7.45*Math.max(1,.93/aspect);
     }else if(m==='close'){
       ted.head.getWorldPosition(ideal);dist=.81*Math.max(1,.85/aspect);
     }else if(m==='quiet'){
@@ -102,7 +108,7 @@ export function createView(canvas,scene,ted,world,state){
     }else if(play.framing&&room===play.framing.room&&m!=='photo'){
       const f=play.framing;ideal.copy(f);pitch=Math.max(pitch,.51);
       dist=Math.max(2.1,f.radius*2.56/Math.min(1,aspect));
-      if(play.mode===4&&Math.abs(f.x-world.spots.tunnel.x)<.08){
+      if(play.mode===4&&world.spots.tunnel&&Math.abs(f.x-world.spots.tunnel.x)<.08){
         // The first marker sits beyond the tube. Aim through its open end.
         angle-=.20;pitch=clamp(view.pitch-.235,.035,.42);
         dist=Math.max(3.68,2.36/aspect);
@@ -139,8 +145,8 @@ export function createView(canvas,scene,ted,world,state){
       eye.y=Math.max(.095,eye.y);
     }
     camera.position.lerp(eye,alpha);lookAt.copy(target);camera.lookAt(lookAt);camera.updateMatrixWorld();
-    world.update({dt:dev?.snap?0:dt,t,hour,weather,room,camera,target,cat,fill:actor.fill,foodType:state.foodType,litter:state.litter,food:state.food,water:state.water,quality:view.quality});
-    ted.root.visible=m!=='eyes'||intro||menu;
+    world.update({viewportHeight:canvas.clientHeight,dt:dev?.snap?0:dt,t,hour,weather,room,camera,target,cat,fill:actor.fill,foodType:state.foodType,litter:state.litter,food:state.food,water:state.water,quality:view.quality});
+    ted.root.visible=editing?world.roomAt(cat)===room:m!=='eyes'||intro||menu;
     renderer.render(scene,camera);first=false;view.frame++;
     view.currentRoom=room;
   }

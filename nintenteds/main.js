@@ -9,6 +9,8 @@ import {createAudio} from './core/audio.js';
 import {save,load,defaultState,addPhoto} from './core/storage.js';
 import {installInput} from './core/input.js';
 import {icon,button as btn} from './ui/icons.js';
+import {createDecorator} from './ui/decorate.js';
+import {basicFor} from './rooms/basics.js';
 import {createPanels} from './ui/panels.js';
 const $=id=>document.getElementById(id);
 const T=THREE;
@@ -22,17 +24,18 @@ async function init(){
   if(!canvas.getContext('webgl2',{antialias:true}))throw Error('Ted braucht WebGL 2. Aktiviere die Hardwarebeschleunigung oder öffne das Spiel in einem aktuellen Browser.');
   const state=debug?defaultState():load(),scene=new T.Scene(),audio=createAudio(),ted=createTed();
   scene.add(ted.root);audio.setVolumes(state.settings.volumes);
-  const world=createWorld(scene);world.restore(state.layout);
+  const world=createWorld(scene);world.restore(state.layout,state.stored);
   const view=createView(canvas,scene,ted,world,state);
   const actor=createActor({world,ted,state,audio,notify});
   const updateGifts=gifts(scene,actor,ted);
   const play=createPlay({scene,world,cat:actor.cat,yaw:actor.yaw,go:actor.go,act:actor.act,ted,state,
     reward(coins,trust,reason){actor.reward(coins,trust,reason);remember(state,'play','Unser erster Spielmoment');if(play.mode===6)remember(state,'trick','Das erste Kunststück');},audio,notify,camera:view.camera});
-  const g={state,canvas,scene,world,view,audio,actor,ted,play,mode:'intro',hidden:false,brush:'',placement:'',paused:false,
+  const g={state,canvas,scene,world,view,audio,actor,ted,play,mode:'intro',hidden:false,brush:'',paused:false,
     filter:'none',filters:{none:'none',warm:'sepia(.24) saturate(1.16)',cool:'hue-rotate(14deg) saturate(.83)',mono:'grayscale(1)'},
     photoHour:-1,saving:!debug,focusFor:0,dev:debug?{snap:false,speed:1,noAI:true,hour:null,purr:0}:null,
-    notify,visit,call,place,visitSpot,save:persist,shot,command};
+    notify,visit,call,arrange,visitSpot,save:persist,shot,command};
   const panels=g.panels=createPanels(g),input=installInput(g);
+  const editor=g.editor=createDecorator(g,()=>{mode('follow');ui();});
   g.cancelInput=input.cancel;
   let saveWarn=false,t=0,last=0,saveAt=12,frameDt=0;
   const home=$('home'),welcome=$('welcome'),dock=$('dock'),top=$('top'),hud=$('hud'),status=$('status');
@@ -53,20 +56,21 @@ async function init(){
   function ui(){
     const game=g.mode==='game',photo=view.mode==='photo';
     home.hidden=g.mode!=='menu';welcome.hidden=g.mode!=='intro';
-    hud.hidden=!game||g.hidden;$('return').hidden=!game||!g.hidden;
+    hud.hidden=!game||g.hidden||editor.active;$('return').hidden=!game||!g.hidden;
     top.hidden=dock.hidden=photo;$('photoBar').hidden=!photo;
     dock.firstElementChild.classList.toggle('selected',!g.brush&&!play.active);
     dock.querySelector('[data-value=care]').classList.toggle('selected',!!g.brush);
     if(photo)bar();
   }
   function persist(){
-    if(!g.saving||g.mode==='intro')return;
     state.layout=world.layout;
+    state.stored=world.stored;
+    if(!g.saving||g.mode==='intro')return;
     if(!save(state)&&!saveWarn){saveWarn=true;notify('Speichern nicht möglich. Die Sitzung läuft weiter.');}
   }
   function stop(){
-    if(play.active||g.placement){actor.stop();play.stop();}
-    g.placement=g.brush='';input.cancel();
+    if(play.active){actor.stop();play.stop();}
+    g.brush='';input.cancel();
   }
   function wake(){
     if(g.mode!=='intro')return;
@@ -101,20 +105,16 @@ async function init(){
     if(!actor.go(p,pose,isSleeping(pose)?50:7,()=>{if(pose==='chatter')audio.play('chatter');if(pose==='scratch')audio.play('tree');}))notify('Der Weg ist gerade versperrt.');
     else mode('follow');
   }
-  function place(p){
-    const f=furniture.find(it=>it.id===g.placement);if(!f)return;
-    const has=state.unlocked.includes(f.id);
-    if(!has&&state.coins<f.price)return;
-    if((!f.mount&&world.roomAt(p)!==view.currentRoom)||!world.place(f.id,p,actor.cat)){
-      if(f.mount)g.placement='';
-      notify(f.mount?'Ted braucht etwas Abstand. Ruf ihn zuerst zu dir.':'Hier ist zu wenig Platz. Versuche es mit etwas Abstand zur Tür.');
-      return;
-    }
-    if(!has){state.coins-=f.price;state.unlocked.push(f.id);audio.play('unlock');}
-    g.placement='';
-    if(f.mount)mode('room',f.mount.room);
-    actor.inspect(f);
-    notify(f.name+' · '+(f.mount?.label||'Eingerichtet'));persist();
+  function arrange(stored=false,item=null){
+    const room=item?.room??view.currentRoom??world.roomAt(actor.cat);
+    visit();stop();mode('room',room);
+    clearTimeout(notify.timer);$('toast').hidden=true;
+    editor.open(room,stored,item);ui();
+  }
+  function required(cmd,val){
+    if((cmd==='toy'&&+val===7)||(cmd==='game'&&+val===4))return 'tunnel';
+    if(cmd==='mission'&&+val===4)return 'box';
+    if((cmd==='mission'&&+val===2)||(cmd==='clean'&&val==='make'))return 'blanket';
   }
   async function shot(){
     const frame=document.createElement('canvas');
@@ -145,11 +145,22 @@ async function init(){
   async function command(cmd,val=''){
     if(cmd==='wake'){wake();return;}
     if(await panels.action(cmd,val))return;
+    if(cmd==='warehouse'){arrange(true,panels.current==='missing'?g.need.item:null);return;}
+    if(cmd==='bringBack'){
+      const {item,command:next,value}=g.need;
+      if(actor.route.length||actor.air||!world.restoreBasic(item.id,actor.cat)){
+        arrange(true,item);return;
+      }
+      persist();cmd=next;val=value;
+    }
+    const need=required(cmd,val);
+    if(need&&world.isStored(need)){
+      g.need={item:basicFor(need),command:cmd,value:val};panels.show('missing');return;
+    }
     if(cmd==='home'){stop();mode('follow');panels.close();g.mode='menu';ui();return;}
     visit();
     if(cmd==='visit'){if(state.visits===1)notify('Streiche langsam über Teds Wange.');return;}
     if(cmd==='call'){call();return;}
-    if(g.placement&&['mode','photo','hide'].includes(cmd))stop();
     if(cmd==='mode'){
       if(val==='focus'){mode('photo');view.zoom=.62;view.angle=ted.root.rotation.y;return;}
       mode(val||'photo');return;
@@ -178,15 +189,6 @@ async function init(){
       case 'clean':clean(val);break;
       case 'room':actor.go(world.centers[+val],'sit',9);break;
       case 'see':mode('room',+val);break;
-      case 'place':{
-        if(actor.route.length||actor.air){notify('Warte, bis Ted angekommen ist.');break;}
-        const item=furniture.find(f=>f.id===val);
-        if(!item||(!state.unlocked.includes(val)&&state.coins<item.price))break;
-        g.placement=val;actor.act('sit',1.5);
-        if(item.mount)place(item.mount);else mode('room',view.currentRoom);
-        break;
-      }
-      case 'remove':if(actor.route.length||actor.air){notify('Warte, bis Ted angekommen ist.');break;}if(world.remove(val,actor.cat)){persist();notify('Eingelagert.');}else notify('Ted sitzt zu nah am Möbelstück.');panels.show('shop');break;
     }
     ui();persist();
   }
@@ -198,8 +200,9 @@ async function init(){
   welcome.addEventListener('click',e=>{if(!e.target.closest('button'))wake();});
   document.addEventListener('keydown',e=>{
     if(panels.current||e.target.closest('input,select,textarea'))return;
+    if(editor.active&&e.key==='Escape'){editor.back();return;}
     if(e.key==='Escape'){
-      if(g.hidden)command('restore');else if(view.mode==='photo')command('leavePhoto');else if(play.active||g.brush||g.placement)command('cancel');else if(g.mode==='game')panels.show('menu');
+      if(g.hidden)command('restore');else if(view.mode==='photo')command('leavePhoto');else if(play.active||g.brush)command('cancel');else if(g.mode==='game')panels.show('menu');
     }
     if(g.mode!=='game')return;
     if(e.key==='+'||e.key==='=')view.zoomBy(.86);
@@ -217,17 +220,18 @@ async function init(){
   function frame(now){
     if(document.hidden){requestAnimationFrame(frame);return;}
     const raw=last?(now-last)*.001:1/60;last=now;frameDt=Math.min(.095,raw);
-    const intro=g.mode==='intro',menu=g.mode==='menu',dt=g.paused||(play.active&&panels.current)||(panels.current==='shop'&&!actor.route.length)?0:frameDt*(g.dev?.speed??1);
+    const intro=g.mode==='intro',menu=g.mode==='menu',dt=g.paused||(play.active&&panels.current)||(editor.active&&!actor.route.length&&!actor.air&&!actor.fill)?0:frameDt*(g.dev?.speed??1);
     t+=dt;view.adapt(raw);
     const local=new Date(),real=local.getHours()+local.getMinutes()/60;
-    const hour=g.dev?.hour??(g.photoHour>=0?g.photoHour:intro||menu?14.2:state.settings.time==='real'?real:(9+t/60)%24);
+    const hour=editor.active?14:g.dev?.hour??(g.photoHour>=0?g.photoHour:intro||menu?14.2:state.settings.time==='real'?real:(9+t/60)%24);
     const weather=state.settings.weather,light=Math.max(.19,Math.sin((hour-6)*Math.PI/12));
     input.update(dt);g.focusFor-=dt;if(g.focusFor<=0)actor.focus=null;
     if(dt>0){
       play.update(dt);
-      actor.update(dt,{hour,weather,active:play.active,noAI:!!g.dev?.noAI||menu||intro||panels.current==='shop'||!!g.placement,light,
+      actor.update(dt,{hour,weather,active:play.active,noAI:!!g.dev?.noAI||menu||intro||editor.active,light,
         focus:play.focus||(menu||actor.greeting?view.camera.position:null),quality:view.quality,menu:intro||menu});
     }
+    if(editor.active)editor.update();
     updateGifts();g.dev?.tick?.(dt);
     view.draw({dt:frameDt,t,hour,weather,actor,play,intro,menu,dev:g.dev});
     if(!intro){
@@ -237,7 +241,7 @@ async function init(){
     }
     const label=roomNames[view.currentRoom];
     if(roomLabel.textContent!==label)roomLabel.textContent=label;
-    const msg=play.status||(g.brush?'Streiche langsam über Teds Fell.':g.placement?'Tippe zum Platzieren auf den Boden.':'');
+    const msg=play.status||(g.brush?'Streiche langsam über Teds Fell.':'');
     status.hidden=!msg;if(status.firstElementChild.textContent!==msg)status.firstElementChild.textContent=msg;
     if(t>saveAt){persist();saveAt=t+12;}
     requestAnimationFrame(frame);

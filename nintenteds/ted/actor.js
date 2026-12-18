@@ -8,8 +8,9 @@ const lying=new Set(['lie','side','cuddle','roll','curlPaws','bellyUp','openEyes
 const wrap=rad=>Math.atan2(Math.sin(rad),Math.cos(rad));
 export function createActor({world,ted,state:s,audio,notify}){
   const cat=ted.root.position,rot=ted.root.rotation, recent=[],n=s.needs;
-  cat.copy(world.spots.blanket);
-  const a={cat,spot:'blanket',action:'sleep',focus:null,pet:null,purr:0,time:0,left:1e7,
+  const start=world.spots.blanket?'blanket':world.spots.rug?'rug':'';
+  cat.copy(world.spots[start]||world.centers[0]);
+  const a={cat,spot:start,action:'sleep',focus:null,pet:null,purr:0,time:0,left:1e7,
     go,act,feed,stroke,call,inspect,event,update,reward:earn,stop:clear,sleep,route:[],yaw:()=>rot.y};
   let goal,arrival,then,leap,queued,interest,unfold=0,land=0,speed=0,heading=0,air=0,food=-1,rested=false;
   let turning=0,aligning=false,strokeDir=0,strokeAlong=0,tailTouch=0;
@@ -143,7 +144,7 @@ export function createActor({world,ted,state:s,audio,notify}){
           };
         }
       }
-      if(id===5)then=()=>go({...world.spots.rug,gait:'run'},'stretch',4);
+      if(id===5)then=()=>go({...(world.spots.rug||world.centers[0]),gait:'run'},'stretch',4);
       if(id===30)then=()=>{audio.play('query');pose('tilt',3)};
       if(id===18||id===0)heading=PI-.17;
       if(id===25||id===4)n.play=clamp(n.play+9,0,100);
@@ -152,6 +153,7 @@ export function createActor({world,ted,state:s,audio,notify}){
     if(id===38&&go({x:-2.48,z:-.38,y:0,room:0,yaw:PI},action,duration,arrive))return;
     const own=id<36||id>38?familiarSpot(key):null;
     if(own&&go({...own,gait},action,duration,arrive))return;
+    if(key&&!world.spots[key]){act('look',3);return;}
     if(key&&go({...world.spots[key],gait},action,duration,arrive))return;
     act(action,duration);arrive();
   }
@@ -313,7 +315,7 @@ export function createActor({world,ted,state:s,audio,notify}){
       sequence=leap.time<0?'pounce':a.route[0].y>leap.from.y?'ascend':'descend';
       phase=leap.time<0?.55+leap.time*2:.2+.44*leap.time/leap.duration;
     }else if(a.action==='sniff'&&(a.spot==='food'||a.spot==='water'))sequence='foodSniff';
-    else if(a.action==='run'&&world.roomAt(cat)===4&&Math.abs(cat.x+2.32)<.41&&Math.abs(cat.z-6)<1){
+    else if(a.action==='run'&&world.spots.tunnel&&world.roomAt(cat)===4&&Math.abs(cat.x+2.32)<.41&&Math.abs(cat.z-6)<1){
       sequence='tunnelRun';phase=clamp(1-Math.abs(cat.z-6))*.57+.26;
     }else if(a.action==='catch'&&active&&focus?.y>cat.y+.21)sequence='feather';
     const bell=a.surprise?.kind===13?a.surprise:null;

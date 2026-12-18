@@ -1,0 +1,151 @@
+/* The canvas occupies the free part of the screen. The same bounds feed
+   camera projection and touch picking, including after device rotation. */
+.arranging{--tray:clamp(356px,30vw,436px);--work:calc(100vw - var(--tray));--stage:100dvh}
+.arranging #scene,.worktop{width:var(--work);height:var(--stage);inset:0 auto auto 0}
+#decor,.worktop,.cupboard,.roomBar,#itemAction{position:absolute}
+#decor{inset:0;--mint:#dcebdc;--line:#e8ddc9}
+#decor h2{font:clamp(26px,2.4vw,34px)/1 Lilita,sans-serif;color:var(--sage);margin:0}
+.cupboard{inset:0 0 0 auto;width:var(--tray);z-index:2;display:flex;flex-direction:column;background:var(--paper);box-shadow:-5px 0 22px #5f451c1c;border-left:2px solid #fffdf8;pointer-events:auto;overflow:hidden;padding:var(--top) max(16px,env(safe-area-inset-right)) 0 16px}
+.shopTitle,.balance,.roomPicker,.roomBar,.actionBody,.picked,.editHint,.actionBody.success>span,.piece small,.cupboard nav{display:flex;align-items:center}
+.shopTitle{justify-content:space-between;padding:4px 2px 16px}
+.balance{gap:7px;padding:6px 13px 6px 7px;background:#faeac6;border-radius:30px;color:#775124;font-size:18px;font-weight:950}
+.coin{background:#ffc95b;box-shadow:inset 0 0 0 2px #ffda7b,0 2px #c68025;border:1px solid #e6a03b;color:#9e601a;width:24px;height:24px;display:inline-grid;place-content:center;border-radius:50%;flex:none}
+.coin svg{width:16px;height:16px;fill:currentColor;stroke-width:.65}
+.cupboard nav{gap:3px;background:#eee7d9;border-radius:18px;padding:4px;margin-bottom:5px}
+.cupboard nav button{gap:5px;flex:1;font-size:14px;line-height:1.1;background:transparent;border-radius:15px;min-height:46px;padding:6px 2px;white-space:nowrap}
+.cupboard nav button svg{width:18px;height:19px}
+.cupboard nav button[aria-pressed=true]{background:var(--sage);box-shadow:inset 0 -3px #1531282e,0 1px 3px #37270d2e;color:white}
+#decorFilter{padding:7px 2px 0}
+#decorFilter select{width:100%;border:1px solid #d5c8ae;min-height:44px;border-radius:14px;padding:6px 12px;font-size:15px;background:#fffcf6}
+#decorList{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b8c6ae transparent;min-height:0;margin-inline:-8px;padding:10px 8px var(--bottom);flex:1}
+.pieces{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start}
+#decor .piece{display:flex;flex-direction:column;gap:4px;justify-content:flex-start;position:relative;padding:9px 4px 10px;border:1.5px solid var(--line);border-radius:18px;background:#fffefa;color:#3e514a;box-shadow:0 3px #5535120b;font-size:13px;text-align:center;line-height:1.13;min-height:101px}
+#decor .piece>span{overflow-wrap:anywhere;max-width:100%;margin:auto}
+#decor .piece[aria-pressed=true]{color:var(--deep);background:#e1efd9;border-color:#527e64;box-shadow:inset 0 0 0 1.5px #527e64,0 3px #54765921}
+#decor .piece[aria-pressed=true]::after{content:'✓';position:absolute;right:4px;top:4px;display:grid;place-content:center;border-radius:50%;width:21px;height:21px;background:var(--sage);color:#fff;font-size:14px}
+.furnitureArt{width:74px;max-width:100%;height:auto;aspect-ratio:5/4;flex-shrink:0;stroke:none}
+.piece small{color:#617567;gap:4px;font-size:12px;line-height:1.1;margin-top:2px;justify-content:center;min-height:18px;overflow-wrap:anywhere;max-width:100%}
+.piece small.short{color:#a7492b}
+.piece .coin{width:15px;height:15px;box-shadow:inset 0 0 0 1px #ffda7b,0 1px #c68025}
+.piece .coin svg{width:11px;height:11px}
+.noPieces{display:grid;justify-items:center;gap:9px;padding:clamp(10px,9vh,112px) 10% 16px;text-align:center;color:#54655b;font-size:15px}
+.noPieces strong{font:23px Lilita;color:var(--sage)}
+.noPieces>svg{width:55px;height:55px;stroke-width:1.35;color:#78997a}
+.noPieces button{background:#e4ecda}
+.roomBar{top:var(--top);left:var(--left);right:var(--right);justify-content:space-between;gap:6px}
+.roomBar button,.roomPicker,.editHint,.actionBody{box-shadow:var(--shadow)}
+.roomBar>button.primary{border-radius:26px;font-size:16px}
+.roomBar .roomPicker{left:50%;transform:translateX(-50%);position:absolute;background:var(--paper);padding:2px;border-radius:27px;gap:1px}
+.roomBar .roomPicker button{box-shadow:none}
+#decor .roomPicker select{border:0;appearance:none;min-width:0;text-align:center;text-align-last:center;padding:0 7px;background:transparent;font-size:17px;font-weight:900}
+#itemAction{bottom:var(--bottom);left:var(--left);right:var(--right);display:flex;justify-content:center}
+.actionBody,.editHint{background:#fffaf0fa;border:1px solid #fffefb;gap:10px;padding:7px 8px 7px 12px;border-radius:26px;max-width:100%;pointer-events:auto}
+.editHint{font-size:15px;padding:11px 19px;pointer-events:none}
+.editHint svg{color:var(--warm)}
+.actionBody button{font-size:15px;padding:9px 13px;border-radius:19px;gap:6px}
+.actionBody button:not(.primary,.iconOnly){background:#e3ecdb}
+.actionBody button svg{width:20px;height:20px}
+.actionBody button.iconOnly{background:transparent;padding:6px;min-width:42px}
+.picked{gap:9px;min-width:0;padding-right:5px}
+.picked .furnitureArt{width:57px}
+.picked strong,.picked small{display:block;line-height:1.15}
+.picked strong{font-size:17px;color:var(--deep);font-weight:950}
+.picked small{font-size:13px;margin-top:4px;max-width:240px;color:#5e675d}
+.actionBody.success>span{font-size:15px;line-height:1.15;gap:7px}
+.actionBody.success>span svg{color:var(--sage)}
+.arranging #toast{left:calc(var(--work) / 2);top:calc(var(--top) + 62px);bottom:auto;max-width:min(430px,calc(var(--work) - 22px));z-index:4}
+@media(hover:hover){
+  #decor .piece:hover{background:#f8efd8;border-color:#bd9e70}
+  .cupboard nav button:hover{background:#e1eadd}
+  .actionBody button:hover:not(.primary){background:#d2e5cc}
+}
+@media(max-width:1050px) and (orientation:landscape){
+  .arranging{--tray:clamp(260px,35vw,335px)}
+  .cupboard{padding-inline:10px max(10px,env(safe-area-inset-right))}
+  .cupboard nav button{font-size:13px;flex-direction:column;gap:2px}
+  .pieces{gap:6px}
+  .piece .furnitureArt{width:64px}
+  #decor .piece{font-size:12px;min-height:94px}
+  .roomBar .roomPicker{position:static;transform:none}
+  .actionBody button span{font-size:14px}
+}
+@media(orientation:portrait), (max-width:620px) and (min-height:520px){
+  .arranging{--tray:min(43dvh,400px);--work:100vw;--stage:calc(100dvh - var(--tray))}
+  .cupboard{inset:auto 0 0;width:100%;height:var(--tray);border-radius:25px 25px 0 0;padding:11px var(--right) 0 var(--left);border:0;box-shadow:0 -5px 20px #482b0e1a}
+  .shopTitle{padding:0 4px 8px}
+  #decor h2{font-size:25px}
+  .balance{font-size:15px;padding:4px 11px 4px 5px}
+  .coin{width:21px;height:21px}
+  .cupboard nav{margin-bottom:2px;padding:3px}
+  .cupboard nav button{min-height:43px}
+  #decorList{padding-top:7px}
+  .pieces{grid-template-columns:repeat(auto-fill,minmax(min(98px,30%),1fr));gap:7px}
+  .piece .furnitureArt{width:64px}
+  #decor .piece{min-height:90px;padding-block:6px 8px}
+  #decorFilter{padding-top:4px}
+  #decorFilter select{min-height:40px}
+  .noPieces{padding:9px 4px;gap:6px;font-size:14px}
+  .noPieces>svg{display:none}
+  .noPieces strong{font-size:20px}
+  #itemAction{bottom:10px}
+}
+@media(max-width:650px),(max-height:540px) and (orientation:landscape),(max-width:850px) and (orientation:landscape){
+  .roomBar{left:max(8px,env(safe-area-inset-left));right:8px;gap:4px;top:max(7px,env(safe-area-inset-top))}
+  .roomBar .roomPicker{position:static;transform:none;min-width:0;gap:0;padding:1px}
+  .roomBar button,.roomBar>button.primary{font-size:14px;padding:6px 10px;min-height:44px}
+  .roomBar .roomPicker button{min-width:38px;padding:3px}
+  #decor .roomPicker select{font-size:14px;min-height:44px;padding:0 1px}
+  .roomBar>button.primary svg{display:none}
+  .roomBar button.iconOnly{min-width:44px;padding:7px}
+  .roomBar button svg{width:19px;height:19px}
+  .editHint{font-size:13px;padding:7px 14px}
+  .editHint svg{width:19px;height:19px}
+  #itemAction{left:max(6px,env(safe-area-inset-left));right:6px;bottom:max(6px,env(safe-area-inset-bottom))}
+  .actionBody{padding:5px 4px 5px 10px;gap:4px;border-radius:20px;font-size:13px}
+  .actionBody button{font-size:13px;padding:6px 10px;gap:4px;min-height:44px;border-radius:16px}
+  .actionBody button.iconOnly{min-width:36px}
+  .actionBody button svg{width:17px;height:17px}
+  .picked{gap:4px}
+  .picked strong{font-size:14px;overflow-wrap:anywhere}
+  .picked small{margin-top:2px;font-size:12px}
+  .picked .furnitureArt{width:44px}
+  .actionBody.success>span{font-size:13px}
+}
+@media(max-width:375px),(max-width:735px) and (orientation:landscape){
+  .picked .furnitureArt,.actionBody button:not(.iconOnly) svg{display:none}
+  .cupboard nav button{font-size:13px}
+  .cupboard nav button svg{width:16px;height:16px}
+  .roomBar .roomPicker button{min-width:35px}
+  #decor .roomPicker select{font-size:13px}
+  .roomBar>button.primary{padding:6px 9px}
+}
+@media(max-height:530px) and (orientation:landscape){
+  .cupboard{padding-top:max(7px,env(safe-area-inset-top))}
+  .shopTitle{padding:0 3px 6px}
+  #decor h2{font-size:22px}
+  .balance{font-size:14px;padding:3px 8px 3px 4px}
+  .cupboard nav{margin:0;padding:3px}
+  .cupboard nav button{flex-direction:row;min-height:42px}
+  .cupboard nav button svg{display:none}
+  #decorList{padding-top:6px}
+  #decorFilter{padding-top:3px}
+  #decorFilter select{min-height:39px}
+  .noPieces{padding:4px;gap:5px;font-size:13px}
+  .noPieces>svg{display:none}
+  .noPieces strong{font-size:17px}
+  .actionBody{padding-block:3px}
+  .picked .furnitureArt{display:none}
+  .actionBody button:not(.iconOnly) svg{display:none}
+}
+@media(max-width:615px) and (orientation:landscape) and (max-height:519px){
+  .arranging{--tray:220px}
+  .pieces{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cupboard nav button{white-space:normal;font-size:12px}
+  .roomBar>button[data-edit=reset]{display:none}
+}
+
+.arranging #ted-dev{display:none}
+@media(max-width:860px) and (orientation:landscape) and (min-height:280px){
+  .pieces{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#decor .piece>span,#decor .picked strong{hyphens:auto}
