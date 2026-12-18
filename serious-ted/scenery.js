@@ -279,6 +279,13 @@
       const sea = mesh(new T.PlaneGeometry(840, 950), water);
       sea.rotation.x = -pi / 2;
       sea.position.set(0, id === 2 ? -14 : -3, -110);
+      if (map.campaign && (id === 5 || id === 1))
+        animate(sea, (o, t) => {
+          const change = id === 1 ? map.activated[1] : map.state.drain;
+          const count = id === 1 ? Number(change != null) : map.state.defended.length;
+          const pulse = change == null ? 0 : ST.clamp(1 - (t - change) * 0.65, 0, 1);
+          o.position.y = -0.34 - (count - pulse) * (id === 1 ? 2.45 : 0.84) + 0.043 * Math.sin(t * 2.2);
+        });
       if (!map.campaign && ![1, 5].includes(id)) b.box(m.ground, 0, -2, -145, 630, 3, 720);
       for (let j = 0; j < 113; j++) {
         const a = j * 2.39996,
@@ -376,6 +383,8 @@
       pillars.push({ o, side });
     }
     for (const a of [...map.floors, ...rooms]) {
+      if (a.sluice !== undefined) continue;
+      const glass = map.campaign && id === 7 && a.link === 2 && !a.bypass;
       const tex = texture.clone();
       tex.repeat.set(a.w / 12, a.d / 12);
       tex.needsUpdate = true;
@@ -419,10 +428,25 @@
       for (let j = 0; j < positions.count; j++) positions.setZ(j, map.datum(a.z - positions.getY(j)));
       geo.computeVertexNormals();
       tex.offset.set((a.x - a.w * 0.5) / 12, (-a.z - a.d * 0.5) / 12);
-      const plane = mesh(geo, ST.weathered(id, 'ground', { map: tex }));
+      const plane = mesh(
+        geo,
+        glass
+          ? new T.MeshPhongMaterial({
+              color: 0x469abd,
+              transparent: true,
+              opacity: 0.5,
+              specular: 0xa7feff,
+              shininess: 68,
+              side: T.DoubleSide,
+            })
+          : ST.weathered(id, 'ground', { map: tex }),
+      );
       plane.rotation.x = -pi / 2;
       plane.position.set(a.x, a.link ? 0.035 : a.raised ? 0.011 + map.floors.indexOf(a) * 0.00062 : 0, a.z);
-      if (!a.cut) b.box(id >= 6 ? metal : shade, a.x, -1.31, a.z, a.w, 2.58, a.d);
+      if (glass) {
+        // Frames are solid, but leave a visible drop below the transparent span.
+        for (const s of [-1, 1]) b.box(metal, a.x + s * (a.w / 2 - 1), -1.27, a.z, 2, 2.56, a.d);
+      } else if (!a.cut) b.box(id >= 6 ? metal : shade, a.x, -1.31, a.z, a.w, 2.58, a.d);
       else {
         const slab = mesh(
           new T.ExtrudeGeometry(geo.parameters.shapes, { depth: 2.65, bevelEnabled: false }),
@@ -432,7 +456,7 @@
         slab.position.set(a.x, -2.69, a.z);
       }
       if (a.link) {
-        if ([1, 4, 5].includes(id)) {
+        if ([1, 4, 5].includes(id) && !(map.campaign && (a.bypass || (id === 1 && a.link === 2)))) {
           for (let j = 0; j < 24; j++) {
             const z = a.z + ((j - 11.5) * a.d) / 24;
             b.box(j % 2 ? 0x814629 : 0x976243, a.x, 0.036, z, a.w, 0.08, a.d / 25);
@@ -451,6 +475,7 @@
             b.box(id >= 6 ? metal : stone, x, 0.38, z, 0.68, 0.78, 5.49);
             b.box(id >= 6 ? light : sand, x, 0.95, z, 1, 1.92, 1);
           }
+        if (map.campaign && id === 2) continue;
         const gate = mesh(
           new T.PlaneGeometry(a.w, 5),
           new T.MeshBasicMaterial({ color: 0x54faff, transparent: true, opacity: 0.32, side: T.DoubleSide }),
@@ -719,6 +744,7 @@
     }
     ST.district(scene, map, b, mat, animate, rand, { chalet, tower, statue, column, fires });
     ST.landmarks(scene, map, b, mat, animate, rand);
+    if (map.campaign && !menu) ST.passages(scene, map, b, mat, animate, rand);
     const pickups = map.items
       .filter((a) => a.g >= 0)
       .map((a) => {

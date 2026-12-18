@@ -21,18 +21,18 @@
     [
       [
         group('Vorhut auf dem Dorfplatz', 15, [0, 0, 2, 3]),
-        job('bait', 'Den einen Lebenspunkt holen', -7, -32),
+        job('bait', 'Zum Hoftor · +1 LP als Köder', -7, -32),
         group('Ein Punkt. Ein Hinterhalt.', 33, [3, 9, 0], 'ring'),
       ],
       [
-        job('position', 'Der Kuhglocke folgen', 0, 16),
+        job('position', 'Durch die Scheune oder über die Weide', 0, 16),
         group('Alpabzug', 68, [0, 0, 22, 5, 9]),
         group('Zweite Herde', 32, [22, 3, 1], 'sides', 'remaining', 14),
       ],
       [
         group('Landefähre abfangen', 35, [1, 2, 3, 5]),
         switchAt('Funkgerät einschalten', 7, -32),
-        job('position', 'Zur scheinbar sicheren Fähre', 0, -48),
+        job('position', 'Anflug der Landefähre', 0, -48),
         group('Die Fähre war der Köder', 48, [0, 0, 3, 9, 22], 'portals'),
         group('Abfangkeil über der Weide', 24, [6, 1, 3], 'sides', 'remaining', 12),
         group('Letzte Landekapseln', 45, [2, 22, 9, 0], 'pods'),
@@ -57,8 +57,8 @@
         group('Grabwächter', 22, [1, 6, 13], 'sides', 'remaining', 24),
       ],
       [
-        job('key', 'Laras Sonnensiegel finden', 7, -34),
-        switchAt('Grabkammer öffnen', -6, 28),
+        job('key', 'Sonnensiegel · Halle oder Westgalerie', 7, -34),
+        switchAt('Sonnentor entriegeln', 19, -55),
         group('Fluch der Klingen', 75, [23, 23, 12, 11], 'ring'),
       ],
       [
@@ -78,7 +78,7 @@
       [group('Talabfahrt', 45, [8, 6, 10, 22]), switchAt('Seilbahn starten', 6, -35)],
       [ride(), group('Eisbrecher', 36, [10, 12, 13, 16], 'sides')],
       [
-        job('position', 'Gipfelpass erreichen', 0, 5),
+        job('position', 'Durchbruch am Pass', 0, 5),
         group('Der Berg bricht auf', 212, [8, 22, 23, 3, 10]),
         group('Lawine der letzten Schicht', 58, [6, 8, 22], 'sides', 'remaining', 28),
         portal(0, -43),
@@ -109,7 +109,7 @@
       [ride(), generator(7, -37), group('Reaktorverteidigung', 116, [3, 24, 17, 16, 12], 'portals')],
       [
         boss(21),
-        job('position', 'Zur Rettungskapsel', 0, -44),
+        job('position', 'Hangars sichern', 0, -44),
         group('Das Schiff atmet', 135, [3, 9, 28, 23, 24], 'sides'),
         group('Die Hangartore brechen', 108, [0, 6, 9, 23, 3], 'dropship', 'time', 5),
         group('Letzte Verteidigungslinie', 75, [24, 9, 10, 3, 15], 'portals', 'remaining', 28),
@@ -225,7 +225,7 @@
         e.pace = squad.pace * (0.93 + 0.14 * g.rand());
         e.muster = squad.pause + 0.23 * g.rand();
         e.standoff = 0.56 + 0.35 * g.rand();
-        e.altitude = type.fly ? (g.rand() - 0.24) * Math.min(type.y * 0.56, 3.8) : 0;
+        e.altitude = type.fly ? (g.rand() - 0.5) * 3.8 : 0;
       }
       e.yaw = Math.atan2(g.p.x - x, g.p.z - z);
       if (i % 17 === 12 && g.id > 0 && g.mode === 'campaign') {
@@ -267,7 +267,26 @@
       } else {
         if (['portals', 'pods', 'dropship'].includes(a.formation)) g.emit('arrival', a.formation);
         g.entryTime = g.world;
-        enlist(g, a.n, a.ids, a.formation);
+        if (g.id === 2 && g.area === 0 && a.trigger === 'remaining') {
+          enlist(g, a.n - 8, a.ids, a.formation);
+          enlist(g, 8, [1, 6, 13], 'gallery', [
+            [-58, -59],
+            [-24, -55],
+          ]);
+        } else if (g.id === 0 && g.area === 0 && g.map.state.bypassed) {
+          // Leave the bait on the ground and the ambush has to come out from the gate.
+          g.formation = 'sides';
+          enlist(g, a.n, a.ids, 'sides', [
+            [41, -31],
+            [-24, -38],
+          ]);
+        } else enlist(g, a.n, a.ids, a.formation);
+        if (g.id === 0 && g.area === 0 && g.map.state.bypassed) g.title = 'Hinterhalt am Hoftor';
+        if (g.id === 0 && g.area === 1 && g.wave === 1) {
+          g.map.state.herd = g.world;
+          g.emit('cowbells');
+        }
+        if (g.id === 7 && g.area === 2 && a.formation) g.map.state.hangar ??= g.world;
       }
       for (const item of g.map.items)
         if (item.k === 10 && item.slot === undefined && Math.abs(c.z - item.z) < 55) item.taken = false;
@@ -374,6 +393,9 @@
     }
     if (!t.reinforced || g.reserves.length || g.enemies.length) return;
     g.defended.push(t.id);
+    g.map.state.drain = g.world;
+    g.emit('drain');
+    g.flow = ST.field(g);
     g.bullets.length = g.marks.length = 0;
     if (t.id === 0) ST.pickup(g, 10);
     if (t.id === 1) g.p.armor = Math.min(200, g.p.armor + 45);
@@ -463,6 +485,18 @@
       if (d < 2.9) return startRunways(g, t, false);
     }
     if (t.kind === 'position' || t.kind === 'key' || t.kind === 'bait' || t.kind === 'escape') {
+      // A broad front across every route replaces point checks for pure movement cues.
+      // Picking up an actual key or the optional bait still requires contact.
+      const span = g.map.centres[g.area];
+      if (t.kind === 'position' && p.z <= t.z + (g.id === 0 && g.area === 1 ? 38 : g.id === 4 ? 36 : 14)) {
+        t.done = true;
+        return;
+      }
+      if (t.kind === 'bait' && d >= 2.9 && p.z <= span.z - span.d / 2 + 16) {
+        t.done = true;
+        g.map.state.bypassed = true;
+        return;
+      }
       if (d < 2.9) {
         if (t.kind === 'bait') {
           p.hp = Math.min(200, p.hp + 1);
@@ -471,13 +505,21 @@
         }
         if (t.kind === 'key') {
           g.keys++;
-          g.radio('lara', 'Passt! Den Mechanismus findest du beim goldenen Signal.');
+          g.map.state.seal = g.world;
+          g.radio(
+            'lara',
+            g.id === 2 ? 'Das Siegel passt. Folge der Lichtspur zum Tor!' : 'Der Schlüssel passt. Zum Wasserfall!',
+          );
         }
         t.done = true;
         g.emit('pickup', 0);
       } else if (t.kind === 'escape') {
         // Each press closes once, in the same order as its animated piston.
         const row = t.crushed ?? 0;
+        if (row < 7 && t.hiss !== row && g.time >= pressTime(t, row) - 0.64) {
+          t.hiss = row;
+          g.emit('press', { x: t.x, z: t.z + 79 - row * 12 });
+        }
         if (row < 7 && g.time >= pressTime(t, row)) {
           t.crushed = row + 1;
           const z = t.z + 79 - row * 12;
@@ -550,6 +592,7 @@
       g.emit('gate');
       if (t.kind === 'switch') {
         g.map.activated[g.area] = g.world;
+        if (g.id === 1 || g.id === 5) g.emit('drain');
         if (g.id === 1 || g.id === 5) p.power[g.id === 1 ? 7 : 6] = 6;
         if (g.id === 2) {
           for (let j = g.map.blocks.length - 1; j >= 0; j--) if (g.map.blocks[j].coffin) g.map.blocks.splice(j, 1);
@@ -571,39 +614,115 @@
     g.task = null;
     g.reserves = [];
     g.bridge = false;
+    g.approach = false;
+    g.lastProgress = g.time;
+    g.nearestGoal = Infinity;
     encounter(g);
+  }
+  // A patrol can follow a retreating player into the next district. Scripted
+  // reinforcements must all be deployed before that crossing can open.
+  function crossing(g) {
+    const link = g.map.links[g.area];
+    if (!g.bridge && g.p.z < link.z + link.d / 2 + 16) {
+      g.bridge = true;
+      const aerial = g.area === 0 && [1, 4, 5, 7].includes(g.id);
+      const ids = aerial
+        ? [6, 6, 1, 6, 1]
+        : [
+            [0, 9, 5],
+            [8, 1],
+            [1, 6, 13],
+            [2, 9],
+            [6, 8],
+            [11, 5],
+            [3, 15],
+            [13, 24],
+          ][g.id];
+      const n = aerial ? 10 : g.area === 0 ? 5 : 7;
+      const next = g.map.centres[g.area + 1];
+      const depth = next.z + next.d / 2;
+      const ways = g.map.floors.filter((f) => f.link === g.area + 1);
+      if (aerial) g.radio('lara', 'Über der Brücke! Sie kommen von beiden Seiten.');
+      // Reinforcements emerge from far ends. Do not place a late arrival at Ted's feet.
+      for (let i = 0; i < n; i++) {
+        const gate = ways[i % ways.length];
+        const x = gate.x + (i % 2 ? 1 : -1) * (3 + (i % 4) * 2.8),
+          z = depth - 7 - (i % 5) * 4;
+        if (ST.dist(g.p, { x, z }) < 16) continue;
+        const e = ST.spawn(g, ids[i % ids.length], x, z);
+        if (e) {
+          e.wing = Math.sign(x - gate.x);
+          e.cool += 0.5;
+          e.pursuing = true;
+        }
+      }
+    }
+    const c = g.map.centres[g.area + 1];
+    if (g.p.z <= c.z + c.d / 2 - 2) ST.enter(g, g.area + 1);
+  }
+  function approach(g) {
+    if (g.approach || !g.task || g.task.done) return;
+    const c = g.map.centres[g.area];
+    if (g.id === 2 && g.area === 1 && g.task.kind === 'key' && g.p.z < c.z + 41 && ST.dist(g.p, g.task) > 8) {
+      g.approach = true;
+      const gallery = g.p.x < c.x - 17;
+      enlist(
+        g,
+        gallery ? 6 : 5,
+        gallery ? [5, 23, 9] : [1, 13, 6],
+        'gallery',
+        gallery
+          ? [
+              [-37, -29],
+              [-53, 2],
+            ]
+          : [
+              [30, -21],
+              [-27, -34],
+            ],
+      );
+      g.emit('gate');
+    } else if (g.id === 2 && g.area === 2 && g.task.kind === 'generator' && g.p.z < c.z + 55) {
+      g.approach = true;
+      enlist(g, 6, [23, 1, 10], 'guard', [
+        [23, -12],
+        [-28, -25],
+      ]);
+    }
   }
   function direct(g, input, dt) {
     if (g.cleared > g.area && !g.flight) {
       if (g.area === 2) return;
-      const link = g.map.links[g.area];
-      if (!g.bridge && g.p.z < link.z + 6) {
-        g.bridge = true;
-        if ([1, 4, 5, 7].includes(g.id) && g.area === 0) {
-          g.radio('lara', 'Über der Brücke! Sie kommen von beiden Seiten.');
-          for (const s of [-1, 1])
-            for (let j = 0; j < 5; j++)
-              ST.spawn(g, 6, link.x + s * (8 + j * 3 + g.rand() * 6), link.z - 13 - g.rand() * 23);
-        }
-      }
-      const c = g.map.centres[g.area + 1];
-      if (g.p.z <= c.z + c.d / 2 - 2 && !g.enemies.length) ST.enter(g, g.area + 1);
+      crossing(g);
       return;
     }
     deploy(g);
     if (g.task) {
+      approach(g);
       taskTick(g, input, dt);
       if (!g.task.done || g.status !== 'play') return;
       if (g.task.kind === 'guard') g.protectedMartin = true;
       if (g.enemies.length || g.reserves.length) {
-        g.title = 'Restliche Angreifer ausschalten';
+        g.title = 'Durchbruch sichern';
         g.fighting = true;
       }
       g.task = null;
     }
     const next = g.script[g.cursor];
     if (next?.trigger === 'time' && g.time - g.stageTime < next.value) return;
-    const quiet = !g.enemies.length && !g.reserves.length;
+    let following = 0;
+    for (const e of g.enemies) if (e.pursuing) following++;
+    const live = g.enemies.length - following;
+    if (g.enemies.some((e) => e.t.boss && e.hp > 0)) return;
+    const finish = !next && g.area < 2 && !(g.id === 5 && g.area === 1) && !(g.id === 6 && g.area === 1);
+    const open = finish && live <= Math.min(9, Math.ceil(g.limit * 0.12));
+    // The seal, consoles and subsequent formations remain usable under fire.
+    const quiet =
+      !g.reserves.length &&
+      (live === 0 ||
+        open ||
+        (next?.kind === 'switch' && g.id === 2 && g.keys) ||
+        (next && !['boss', 'defend', 'escape'].includes(next.kind) && live <= 4));
     if (
       !quiet &&
       !(next?.trigger === 'remaining' && !g.reserves.length && g.enemies.length <= next.value) &&
@@ -611,13 +730,16 @@
     )
       return;
     if (next) {
-      if (next.kind === 'boss' && g.enemies.length) return;
+      if (next.kind === 'boss' && (live || g.enemies.length >= g.limit)) return;
       encounter(g);
     } else {
       g.fighting = false;
       g.cleared = g.map.state.cleared = g.area + 1;
       g.formation = null;
-      g.bullets.length = g.marks.length = 0;
+      g.map.state.opening[g.area + 1] = g.world;
+      g.flow = ST.field(g);
+      for (const e of g.enemies) e.pursuing = true;
+      if (!g.enemies.length) g.bullets.length = g.marks.length = 0;
       g.emit('gate');
       g.dialogue();
     }
@@ -647,9 +769,8 @@
     if (g.cleared === 3) return 'Betritt das goldene Signal am Ende des Gebiets und drücke E.';
     if (g.flight)
       return 'Wähle links den breiten Ladesteg oder rechts die direkte Route unter Beschuss. Lass die Nachtschicht zurück.';
-    if (g.cleared > g.area) return 'Das Energietor ist aus. Überquere die Brücke und beseitige ihre Wachen.';
-    if (!t)
-      return 'Bleib in Bewegung. F ruft Diana. Bei fünf oder weniger Gegnern zeigt der Pfeil zur nächsten Gefahr.';
+    if (g.cleared > g.area) return 'Der Durchgang ist offen. Kämpfe dich weiter oder lass die Verfolger hinter dir.';
+    if (!t) return 'Bleib in Bewegung. F ruft Diana. H blendet die Richtung ein. Die Karte zeigt die Zugänge.';
     return {
       defend:
         'Wähle mit E eine goldene Schleuse. Wehre beide Wellen ab. West gibt Munition, Ost Rüstung und Nord heilt. Grün bedeutet gesichert.',
@@ -660,8 +781,8 @@
       key: 'Berühre das goldene Artefakt. Es entriegelt den nächsten Abschnitt.',
       switch: 'Gehe zum türkisfarbenen Bedienpult und drücke E.',
       portal: 'Stell dich in die violetten Ringe und drücke E.',
-      bait: 'Berühre das kleine rote Kreuz. Es wirkt auch bei voller Gesundheit.',
-      position: 'Erreiche den goldenen Lichtstrahl. Die Karte zeigt den Weg.',
+      bait: 'Nimm das rote Kreuz oder lauf am Brunnen vorbei zum Hoftor. Hinter den Zäunen lauert die Vorhut.',
+      position: 'Wähle deinen Weg durch das Gebiet. Die nächste Gruppe rückt über die ganze Breite an.',
     }[t.kind];
   }
   Object.assign(ST, { pressTime, help, scripts, enlist, beginSection, direct, coreDistance, damageCore, hint });

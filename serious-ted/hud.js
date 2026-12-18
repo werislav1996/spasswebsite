@@ -174,7 +174,8 @@
       air.style.opacity = p.air ? 0.55 : 1;
     }
     const goal = ST.waypoint(g);
-    if (goal && !goal.t?.boss) {
+    g.guideVisible = ST.guide(g, opt);
+    if (goal && g.guideVisible && !goal.t?.boss) {
       const angle = Math.atan2(goal.x - p.x, p.z - goal.z) - p.yaw;
       html(
         'marker',
@@ -221,6 +222,7 @@
       bounds +
       '">' +
       g.map.floors
+        .filter((a) => a.sluice === undefined || g.defended.includes(a.sluice))
         .map((a) =>
           a.cut
             ? '<path fill="#14606a" transform="translate(' +
@@ -252,7 +254,7 @@
               'v-' +
               (a.d - 2 * a.cut) +
               'Z"/>'
-            : rect(a, '#14606a'),
+            : rect(a, a.sluice !== undefined ? '#58af94' : a.bypass ? '#358995' : '#14606a'),
         )
         .join('') +
       g.map.ridges.map((a) => rect(a, '#257b79')).join('') +

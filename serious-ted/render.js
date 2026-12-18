@@ -81,7 +81,7 @@
       local = new T.Object3D(),
       transform = new T.Matrix4();
     const fallen = Array.from({ length: 32 }, () => ({ until: 0 }));
-    let fallenCursor = 0;
+    // Bodies are visual snapshots. They never enter the live navigation grid.
     function drawActor(g, e, death = 0) {
       const w = e.r,
         h = e.t.fly ? w : e.t.y;
@@ -106,19 +106,32 @@
         wind = e.wind > 0 ? 1 - armed : 0;
       const blast = e.fired / 0.38,
         strike = Math.sin(blast * Math.PI),
-        recoil = e.flash * 1.73;
+        recoil = e.flash * 0.84;
+      const reaction =
+        (e.flinch > 0 ? Math.sin(Math.PI * Math.sqrt(1 - e.flinch / 0.26)) * e.impulse : 0) * (e.t.boss ? 0.28 : 1);
+      const jolt = e.sideHit * reaction;
+      const dead = e.hp <= 0;
+      const tilt = dead ? ST.fallPose(e, death) : null;
       const lean = e.t.fly
         ? e.bank + Math.sin(phase * 2) * 0.065 + (e.dx * Math.cos(e.yaw) - e.dz * Math.sin(e.yaw)) * 0.19
         : Math.sin(stride) * moving * (e.t.boss ? 0.018 : 0.052);
-      const height = e.y + h * (0.064 * moving * Math.abs(Math.sin(stride)) - 0.13 * (e.stomp / 0.23) - death * 0.93);
-      root.position.set(e.x, height, e.z);
-      root.rotation.set(
-        (e.dash > 0 ? 0.21 : 0) - wind * 0.149 - recoil + death * 1.33,
-        e.yaw,
-        lean + death * e.side * 0.59,
-        'YXZ',
-      );
-      root.scale.set(w, h, w).multiplyScalar(1 - death ** 4 * 0.94);
+      const height = dead
+        ? e.y
+        : e.y +
+          h *
+            (0.064 * moving * Math.abs(Math.sin(stride)) -
+              0.13 * (e.stomp / 0.23) -
+              (e.region < -0.29 ? 0.13 : 0.03) * reaction);
+      root.position.set(e.x + e.impactX * reaction * 0.16, height, e.z + e.impactZ * reaction * 0.16);
+      if (dead) root.rotation.set(...tilt, 'YXZ');
+      else
+        root.rotation.set(
+          (e.dash > 0 ? 0.21 : 0) - wind * 0.149 - recoil - reaction * 0.126,
+          e.yaw + jolt * 0.151,
+          lean + jolt * (e.t.fly ? 0.51 : 0.16),
+          'YXZ',
+        );
+      root.scale.set(w, h, w);
       root.updateMatrix();
       const c = e.ice
         ? 0x6acaff
@@ -255,6 +268,86 @@
             ry = s * wind * 0.59;
             break;
         }
+        if (a.role === 'sun') {
+          const q = phase * 0.58,
+            f = dead ? ST.clamp((death - 0.056 * a.phase) * 2.1, 0, 1) : 0;
+          const angle = ((a.phase * 3 + 1) * Math.PI) / 9 - q;
+          rz = q + f * (a.phase % 2 ? 1 : -1);
+          x = Math.sin(angle) * f * 0.92;
+          y = Math.cos(angle) * f * 0.92 - f * f * 1.46;
+          z = f * 0.66;
+          scale *= 1 - f * 0.69;
+        }
+        if (!dead && reaction > 0) {
+          if (a.role === 'head') {
+            rx -= reaction * (e.region > 0.39 ? 0.64 : 0.22);
+            ry += jolt * 0.49;
+          }
+          if (
+            (a.role === 'arm' || a.role === 'blade' || a.role === 'wing' || a.role === 'shield') &&
+            s * e.sideHit > 0
+          ) {
+            rz += jolt * 0.56;
+            rx += reaction * 0.39;
+            z -= reaction * 0.11;
+          }
+          if (a.role === 'leg' && e.region < -0.27) {
+            rx += reaction * (s * e.sideHit > 0 ? -0.72 : 0.35);
+            y += reaction * 0.15;
+          }
+          if (a.role === 'turret' || a.role === 'rotor') rx -= reaction * 0.28;
+          if (a.role === 'core' && e.t.fly) scale *= 1 - 0.32 * reaction;
+        }
+        if (dead) {
+          const f = death,
+            sgn = s || e.spin;
+          if (a.role === 'leg') {
+            const fold = e.id === 21 ? ST.clamp(f * 2.6 - (a.phase % 3) * 0.4, 0, 1) : f;
+            rx += fold * (e.heavy ? 1.06 : 0.74) * sgn;
+            rz += fold * sgn * (e.id === 21 ? 0.95 : 0.35);
+            y += fold * (e.id === 26 ? 0.54 : 0.21);
+          }
+          if (a.role === 'arm' || a.role === 'blade' || a.role === 'summon') {
+            rx -= f * (e.id === 26 ? 1.71 : 0.62);
+            rz += sgn * Math.sin(f * Math.PI) * 0.74;
+            if (e.id === 18) {
+              x += sgn * f * 0.68;
+              y -= f * f * 0.82;
+            }
+          }
+          if (a.role === 'head') rx += f * 0.58;
+          if (a.role === 'wing' || a.role === 'bay') rz -= sgn * f * 0.98;
+          if (a.role === 'press' || a.role === 'saw') {
+            y -= f * (sgn > 0 ? 0.8 : 0.35);
+            rz += sgn * f * 1.22;
+          }
+          if (a.role === 'rotor') {
+            rz += f * 7.1;
+            scale *= 1 - 0.88 * f;
+          }
+          if (a.role === 'turret') {
+            rx += f * 1.15;
+            ry += sgn * f * 0.32;
+          }
+          if (a.role === 'tendril') {
+            rx -= f * 1.18;
+            rz += f * sgn;
+          }
+          if (a.role === 'node' || a.role === 'weak' || a.role === 'core') {
+            const off = e.id === 27 ? (a.role === 'weak' ? 0.72 : s < 0 ? 0.17 : 0.4) : e.id === 20 ? 0.24 : 0.41;
+            if (f > off) tint = 0x231f2a;
+            scale *= Math.max(0.2, 1 - f * 0.71);
+          }
+          if (e.shatter || (e.blown && !e.t.boss && !e.flying)) {
+            const impulse = e.shatter ? 1 : 0.47;
+            if (a.role !== 'body') {
+              x += sgn * f * impulse;
+              rz += f * sgn * 2;
+              y += Math.sin(f * Math.PI) * impulse - f * 0.48;
+            }
+            if (e.shatter) scale *= Math.max(0, 1 - f * f);
+          }
+        }
         local.position.set(a.x + x, a.y + y, a.z + z);
         local.rotation.set(rx, ry, rz, 'YXZ');
         local.scale.setScalar(scale);
@@ -270,7 +363,7 @@
       frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       for (const list of buckets.values()) for (const a of list) a.draw.clear();
       for (const e of g.enemies) if (e.hp > 0) drawActor(g, e);
-      for (const e of fallen) if (e.until > g.world) drawActor(g, e, 1 - (e.until - g.world) / e.duration);
+      for (const e of fallen) if (e.until > g.world) drawActor(g, e, ST.advanceFall(g, e));
       for (const list of buckets.values()) for (const a of list) a.draw.finish();
     }
     function view(g, dt) {
@@ -296,10 +389,7 @@
     }
     function event(k, ...args) {
       fx?.event(k, ...args);
-      if (game && k === 'kill') {
-        const duration = args[0].t.boss ? 0.86 : 0.38;
-        Object.assign(fallen[fallenCursor++ % fallen.length], args[0], { duration, until: game.world + duration });
-      }
+      if (game && k === 'kill') ST.collapse(game, fallen, args[0]);
       if (k === 'hurt') shake = 0.69;
       if (k === 'boom' && game && ST.dist(game.p, args[0]) < 26) shake = 0.94;
     }

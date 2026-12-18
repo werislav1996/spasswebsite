@@ -16,9 +16,43 @@ function pilot(g, t, route) {
     .sort((a, b) => to(a) - to(b) + (b.id === 16 ? 11 : 0) - (a.id === 16 ? 11 : 0))[0];
   let x, z;
   const task = g.task;
-  if (task && !task.done && !(task.kind === 'guard' && task.started)) {
+  if (route === 'workshop' && g.area === 1 && (!p.owned[16] || (p.x < 17 && p.z > -173))) {
+    // Follow the ruts off the bridge, enter head-on, pick up the saw and leave by the far end.
+    x = 2;
+    z = p.z > -134 ? -135 : -174;
+  } else if (task && !task.done && !(task.kind === 'guard' && task.started)) {
     x = task.x;
     z = task.z;
+    if (route === 'delivery' && task.kind === 'guard' && g.area === 1) {
+      if (p.z > -121) {
+        x = 33;
+        z = -122;
+      } else if (p.x < 52) {
+        x = 55;
+        z = -138;
+      }
+    }
+    if (route === 'gallery' && g.id === 2 && g.area === 1 && task.kind === 'key') {
+      if (p.z > -134) {
+        x = -42;
+        z = -135;
+      } else if (p.z > -157) {
+        x = -71;
+        z = -158;
+      } else if (p.z > -176) {
+        x = -77;
+        z = -177;
+      } else if (p.z > -205) {
+        x = -77;
+        z = -206;
+      } else if (p.z > -220) {
+        x = -73;
+        z = -221;
+      } else if (p.x < -53) {
+        x = -52;
+        z = -225;
+      }
+    }
     if (route && task.kind === 'defend' && !task.started) {
       const station = g.map.stations[Number(route[g.defended.length])];
       const next = to(station) < 4 ? station : g.flow(p, station);
@@ -38,7 +72,9 @@ function pilot(g, t, route) {
       }
     }
   } else if (g.cleared > g.area) {
-    const link = g.map.links[g.area] || g.map.exit;
+    const alternate = ['delivery', 'channel', 'viaduct', 'service'].includes(route);
+    const side = alternate && g.map.floors.find((a) => a.bypass && a.link === g.area + 1);
+    const link = side || g.map.links[g.area] || g.map.exit;
     if (g.area === 2) {
       x = link.x;
       z = link.z;
@@ -57,7 +93,10 @@ function pilot(g, t, route) {
       z = link.z - link.d / 2 - 6;
     }
   } else {
-    x = c.x + Math.sin(t * 0.96) * 7;
+    // Use the open width of the pass when the second flanks arrive.
+    const flank = (route === 'workshop' && g.area === 1) || (['viaduct', 'service'].includes(route) && g.area === 2);
+    const span = flank ? 16 : g.id === 4 && g.area === 2 ? 12 : 7;
+    x = c.x + Math.sin(t * 0.96) * span;
     z = c.z + Math.cos(t * 0.96) * 17;
     if (p.z > c.z + 21) {
       x = c.x;
@@ -99,16 +138,23 @@ function pilot(g, t, route) {
     s: Math.sin(yaw - p.yaw) * move,
     fire: !!target,
     special: !!target && to(target) < 28 && g.enemies.length > 3,
-    use: g.cleared === 3 || (!!task && to(task) < 3.25 &&
-      (!route || task.kind !== 'defend' || task.id === Number(route[g.defended.length]))),
+    use:
+      g.cleared === 3 ||
+      (!!task && to(task) < 3.25 && (!route || task.kind !== 'defend' || task.id === Number(route[g.defended.length]))),
     jump: task?.kind === 'ride' ? !task.started && to(task) < 5 : !!target && to(target) < 4,
   };
 }
 function play(id, route) {
   let g = ST.game({ id, difficulty });
-  let loaded = false, crossed;
+  let loaded = false,
+    crossed,
+    gallery = false,
+    sideTrips = 0;
   for (let i = 0; i < 40 * 510 && g.status === 'play'; i++) {
     ST.update(g, pilot(g, i * dt, route), dt);
+    for (const a of g.map.floors)
+      if (a.bypass && Math.abs(a.z - g.p.z) < 1 && g.map.inside(a, g.p.x, g.p.z)) sideTrips |= 1 << a.link;
+    if (g.id === 2 && g.area === 1 && g.p.x < -73 && g.p.z < -176 && g.p.z > -207) gallery = true;
     if (route && g.flight && !loaded) {
       g = ST.game({ save: JSON.parse(JSON.stringify(g.save)) });
       loaded = true;
@@ -116,6 +162,12 @@ function play(id, route) {
     if (g.flight && g.task.crossed && crossed === undefined)
       crossed = g.map.runways.findIndex((lane) => g.map.inside(lane, g.p.x, g.p.z));
   }
+  if (route === 'workshop' && !g.p.owned[16]) throw Error('Did not collect the workshop saw');
+  if (['delivery', 'viaduct', 'channel', 'service'].includes(route)) {
+    for (const a of g.map.floors.filter((a) => a.bypass))
+      if (!(sideTrips & (1 << a.link))) throw Error('Missed alternate span ' + a.link);
+  }
+  if (id === 2 && route && gallery !== (route === 'gallery')) process.exitCode = 1;
   if (id === 5 && route && g.defended.join('') !== route) process.exitCode = 1;
   if (id === 6 && route && (!loaded || crossed !== Number(route === 'ramp'))) process.exitCode = 1;
   console.log(
@@ -132,7 +184,13 @@ function play(id, route) {
   );
   if (g.status !== 'won') process.exitCode = 1;
 }
-if (process.argv[3] === 'routes') {
+if (process.argv[3] === 'explore') {
+  ['workshop', 'channel', 'gallery', 'delivery', 'viaduct', '210', 'ramp', 'service'].forEach((route, id) =>
+    play(id, route),
+  );
+} else if (process.argv[3] === 'pyramids') {
+  for (const route of ['hall', 'gallery']) play(2, route);
+} else if (process.argv[3] === 'routes') {
   for (const route of ['012', '021', '102', '120', '201', '210']) play(5, route);
   for (const route of ['ramp', 'express']) play(6, route);
 } else for (let id = 0; id < 8; id++) play(id);

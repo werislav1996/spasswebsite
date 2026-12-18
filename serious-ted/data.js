@@ -278,7 +278,7 @@ globalThis.ST = (() => {
   // Body radius, altitude of centre, speed, telegraph and preferred firing distance.
   const types = [
     ['Sturmlegionär', 65, 0.77, 1.29, 5.2, 0.49, 0, 'Achte auf die Unterarmklingen. Beim Ausholen zurückspringen.'],
-    ['Stachelgleiter', 83, 0.9, 1.2, 4.4, 0.68, 22, 'Die Schuborgane spreizen sich vor der Doppelsalve.'],
+    ['Stachelgleiter', 83, 0.9, 5.5, 4.4, 0.68, 22, 'Die Schuborgane spreizen sich vor der Doppelsalve.'],
     ['Brecher', 110, 1, 1.21, 3.9, 0.62, 0, 'Seine gepanzerten Fäuste treffen hart. Halte Abstand.'],
     [
       'Kernläufer',
@@ -301,15 +301,15 @@ globalThis.ST = (() => {
       'Die Turbine zieht dich in die Schussbahn. Quer zur Achse laufen.',
     ],
     ['Klauenjäger', 98, 0.91, 1.55, 6, 0.57, 0, 'Stösst sich mit beiden Hinterläufen ab. Weiche seitlich aus.'],
-    ['Abfangdrohne', 55, 0.85, 5.1, 5.9, 0.57, 24, 'Kippt in die Kurve und feuert mit den Seitengeschützen.'],
+    ['Abfangdrohne', 55, 0.85, 10.5, 5.9, 0.57, 24, 'Kippt in die Kurve und feuert mit den Seitengeschützen.'],
     ['Raketenpanzer', 235, 1.21, 1.74, 3.2, 0.95, 25, 'Drei Raketen. Nutze die Lücken im Fächer.'],
     ['Schattenhetzer', 84, 0.83, 1.02, 7.1, 0.34, 0, 'Senkt den Schädel vor dem Sprint. Bleib seitlich in Bewegung.'],
     ['Sprungbrut', 31, 0.57, 0.67, 7, 0.29, 0, 'Landet im Schwarm. Mit Schrot den Sprung abfangen.'],
     ['Rammbock', 130, 1.08, 1.09, 5.6, 0.72, 0, 'Öffnet den Schild vor dem Angriff. Weiche der Walze seitlich aus.'],
     ['Säurekäfer', 165, 1.28, 1, 4.3, 0.72, 0, 'Sechs Beine, zwei Scheren und ein ätzender Biss.'],
     ['Phasenjäger', 74, 0.73, 1.42, 4, 0.53, 12, 'Die Phasenspule lädt auf. Sichere deinen Rücken.'],
-    ['Plasmaknoten', 106, 1.03, 3.35, 3.5, 1.08, 27, 'Öffnet fünf Plasmakammern. Suche die Lücke zwischen den Salven.'],
-    ['Schwerer Bombardier', 185, 1.45, 7.1, 5, 0.86, 24, 'Wenn der Schacht aufgeht, verlasse den Zielkreis.'],
+    ['Plasmaknoten', 106, 1.03, 8, 3.5, 1.08, 27, 'Öffnet fünf Plasmakammern. Suche die Lücke zwischen den Salven.'],
+    ['Schwerer Bombardier', 185, 1.45, 15, 5, 0.86, 24, 'Wenn der Schacht aufgeht, verlasse den Zielkreis.'],
     [
       'Schildlegionär',
       310,

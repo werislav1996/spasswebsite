@@ -38,7 +38,37 @@
       ? i
       : -1;
   }
-  function hit(g, e, dmg, weak = false, freeze = false, source = -1, node = -1) {
+  // Keep a single reaction per pellet cluster. The hit point is in world space,
+  // the side and height are measured in the victim's frame.
+  function impact(g, e, power, weak, source, at) {
+    const x = at?.x ?? e.x,
+      y = at?.y ?? e.y,
+      z = at?.z ?? e.z;
+    let dx = e.x - (at?.originX ?? g.p.x),
+      dz = e.z - (at?.originZ ?? g.p.z);
+    if (at?.blast && Math.hypot(dx, dz) < 0.2) {
+      dx = at.vx || 0;
+      dz = at.vz || 0;
+    }
+    const length = Math.hypot(dx, dz) || 1;
+    const local = (x - e.x) * Math.cos(e.yaw) - (z - e.z) * Math.sin(e.yaw);
+    const group = g.world - e.lastImpact < 0.055 && source === e.hitSource;
+    const impulse = clamp(0.18 + power / Math.max(72, e.max * 0.52), 0.18, 1);
+    if (!group || impulse > e.impulse) {
+      e.impactX = dx / length;
+      e.impactZ = dz / length;
+      e.region = weak ? 1 : clamp((y - e.y) / (e.t.fly ? e.r : e.t.y), -1, 1);
+      e.sideHit =
+        Math.abs(local) > 0.08 ? Math.sign(local) : Math.sign(dx * Math.cos(e.yaw) - dz * Math.sin(e.yaw)) || e.side;
+      e.blown = !!at?.blast;
+      e.hitSource = source;
+      e.lastImpact = g.world;
+      e.flinch = 0.26;
+      e.impulse = impulse;
+      g.emit('impact', { x, y, z, t: e.t }, weak ? 0xff2266 : e.ice ? 0x77ffff : 0xffd462);
+    } else e.impulse = Math.min(1, e.impulse + impulse * 0.32);
+  }
+  function hit(g, e, dmg, weak = false, freeze = false, source = -1, node = -1, at = null) {
     if (e.hp <= 0) return;
     if (freeze) e.ice = e.t.boss ? 0.48 : 2.2;
     if (e.t.boss && source >= 0) {
@@ -77,7 +107,7 @@
     e.flash = 0.105;
     g.p.hit = 0.13;
     g.hits++;
-    g.emit('impact', e, weak ? 0xff2266 : freeze ? 0x77ffff : 0xffd462);
+    if (dealt > 0) impact(g, e, dealt, weak, source, at);
     if (e.hp > 0) return;
     g.kills++;
     g.combo = g.streak > 0 ? g.combo + 1 : 1;
@@ -133,7 +163,11 @@
         ST.damageCore(g, damage);
         break;
       }
-      hit(g, e, damage * (w.pellets > 1 ? clamp(1 - t / 65, 0.32, 1) : 1), weak, false, id, node);
+      hit(g, e, damage * (w.pellets > 1 ? clamp(1 - t / 65, 0.32, 1) : 1), weak, false, id, node, {
+        x: p.x + t * v.x,
+        y: p.y + t * v.y,
+        z: p.z + t * v.z,
+      });
       if (id === 11) {
         const seen = new Set([e]);
         let prev = e;
@@ -193,7 +227,16 @@
       const run = Math.abs(p.spin - startSpin) / (firing ? 1.65 : 2.3);
       p.barrelAngle = ((p.barrelAngle || 0) + 39 * (p.spin * dt + ((startSpin - p.spin) * run) / 2)) % (2 * Math.PI);
     }
-    if (id === 16) p.chainDistance = ((p.chainDistance || 0) + dt * (firing ? (p.hit ? 1.92 : 3.12) : 0.23)) % 100;
+    if (id === 16) {
+      const touch = firing && p.sawUntil > g.time;
+      const prior = p.sawRPM || 0,
+        target = firing ? (touch ? 0.6 : 1) : 0.16 + 0.017 * Math.sin(g.time * 27);
+      p.sawGas = !!firing;
+      p.sawLoad = ST.clamp((p.sawLoad || 0) + (touch ? 13 : -8) * dt, 0, 1);
+      p.sawRPM = target + (prior - target) * Math.exp(-dt * (touch ? 24 : firing ? 14 : 6));
+      // The idle clutch is disengaged. Use elapsed time, even during overdrive.
+      p.chainDistance = ((p.chainDistance || 0) + dt * 4.26 * Math.max(0, (prior + p.sawRPM) * 0.5 - 0.21)) % 1000;
+    }
     p.heat = clamp((p.heat || 0) + dt * (id === 6 && firing && p.spin > 0.7 ? 0.39 : -0.26), 0, 1);
     if (id === 21 && active && !input.alt) {
       if (p.cool <= 0) {
@@ -281,12 +324,26 @@
             e.r + 0.57 + d * (id === 19 ? 0.27 : id === 16 ? 0.16 : 0.31)
         )
           continue;
-        if (g.map.trace(p, { x: dx, y: dy, z: dz }, 1) < 1) continue;
-        hit(g, e, damage, false, false, id);
+        if (e.hp <= 0 || g.map.trace(p, { x: dx, y: dy, z: dz }, 1) < 1) continue;
+        const cut = Math.max(0.42, d - e.r * 0.79);
+        const point = { x: p.x + v.x * cut, y: p.y + v.y * cut, z: p.z + v.z * cut };
+        if (id === 16) {
+          p.sawUntil = g.time + Math.max(0.095, p.cool * 1.24);
+          p.sawMetal = e.t.family !== 'Bestie';
+          g.emit('cut', point, p.sawMetal);
+        }
+        hit(g, e, damage, false, false, id, -1, point);
         if (id === 19) e.burn = 1.65;
       }
       const reach = g.map.trace(p, v, range);
-      if (ST.coreDistance(g, p, v, reach) < reach) ST.damageCore(g, damage);
+      if (ST.coreDistance(g, p, v, reach) < reach) {
+        if (id === 16) {
+          p.sawUntil = g.time + 0.12;
+          p.sawMetal = true;
+          g.emit('cut', g.task, true);
+        }
+        ST.damageCore(g, damage);
+      }
       if (id === 19) g.emit('flame', p, v, reach);
       return;
     }

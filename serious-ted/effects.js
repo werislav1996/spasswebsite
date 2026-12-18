@@ -91,8 +91,30 @@
     let heat = 0,
       nova = null;
     const guardian = new T.Group();
+    // A file start cannot upload a sibling photo to WebGL. The radio operator
+    // keeps his headset and cap while the online portrait loads, or offline.
+    const head = ST.batch();
+    head.orb(0xf1bd8e, 0, 2.41, 0, 0.93, 1.02, 0.87);
+    head.orb(0x533426, 0, 2.55, -0.13, 0.98, 0.87, 0.83);
+    head.orb(0x255a70, 0, 2.83, 0, 1.03, 0.52, 0.99);
+    head.plate(0x326a84, 0, 2.77, 0.44, 1.03, 0.081, 0.51, 0.09);
+    head.box(0xf5ba41, 0, 2.92, 0.451, 0.23, 0.18, 0.06);
+    for (const s of [-1, 1]) {
+      head.orb(0xf0b990, s * 0.46, 2.35, 0, 0.18, 0.29, 0.19);
+      head.orb(0x222734, s * 0.49, 2.43, -0.043, 0.19, 0.37, 0.36);
+      head.orb(0x291e1c, s * 0.163, 2.46, 0.408, 0.092, 0.106, 0.06);
+      head.box(0x402b22, s * 0.16, 2.56, 0.392, 0.21, 0.047, 0.069, 0, 0, 0.11 * s);
+    }
+    head.box(0x784038, 0, 2.206, 0.389, 0.23, 0.057, 0.064);
+    head.orb(0xf6bd88, 0, 2.365, 0.442, 0.162, 0.149, 0.164);
+    head.box(0x272c35, 0.365, 2.275, 0.26, 0.041, 0.043, 0.55, 0, -0.51);
+    head.orb(0x273142, 0.21, 2.268, 0.51, 0.16, 0.095, 0.096);
+    const operator = new T.Mesh(head.build(), new T.MeshLambertMaterial({ vertexColors: true }));
+    guardian.add(operator);
     if (location.protocol !== 'file:') {
-      const face = new T.TextureLoader().load('../assets/cast/martin.webp');
+      const face = new T.TextureLoader().load('../assets/cast/martin.webp', () => {
+        operator.visible = false;
+      });
       face.colorSpace = T.SRGBColorSpace;
       const portrait = new T.Sprite(new T.SpriteMaterial({ map: face, alphaTest: 0.14 }));
       portrait.scale.setScalar(1.36);
@@ -175,6 +197,43 @@
         if (!a.t) queued.push(line);
       }
       if (k === 'spawn') for (let j = 0; j < 5; j++) add(a, 0.24, 0x4fffff, 0.071, 6);
+      if (k === 'trail') {
+        const ash = add(a, 0.94, 0x49434a, a.r * 0.97, 1.08, 3);
+        ash.vy += 1.21;
+        add(a, 0.26, 0xffab38, a.r * 0.42, 2.1, 7);
+      }
+      if (k === 'body' || k === 'wreck') {
+        const crash = k === 'wreck';
+        for (let i = 0; i < (crash ? 9 : 3); i++) {
+          const bit = add(
+            a,
+            crash ? 0.64 : 0.38,
+            crash ? 0xffbd61 : 0x907c62,
+            crash ? 0.064 : 0.45,
+            crash ? 10 : 1.9,
+            crash ? 4 : 3,
+          );
+          bit.y = a.ey + 0.15;
+        }
+        if (crash) {
+          add(a, 0.37, 0xff9b26, Math.min(a.r * 2.6, 5), 0, 5);
+          for (let j = 0; j < 4; j++) add(a, 0.64 + j * 0.15, 0x413a38, 1 + a.r * 0.72, 3.6, 3);
+        }
+      }
+      if (k === 'cut') {
+        for (let j = 0; j < 9; j++) {
+          const chip = add(
+            a,
+            0.12 + Math.random() * 0.31,
+            b ? (j % 2 ? 0xffc451 : 0xfff2bd) : 0x713544,
+            b ? 0.033 : 0.05,
+            b ? 9 : 5,
+            b ? 4 : 0,
+          );
+          chip.vy += 2;
+          chip.vz += 1.6;
+        }
+      }
       if (k === 'impact' || k === 'surface') {
         const hide = a.t?.family === 'Bestie',
           steel = k === 'surface' ? b === 3 || b >= 6 : a.t?.family === 'Maschine';
@@ -214,9 +273,22 @@
           return;
         }
         const r = k === 'boom' ? Math.min(5, b * 0.57) : Math.min(5, a.r * 1.4);
-        const ice = a.id === 12 && !a.enemy,
+        const ice = k === 'kill' ? a.ice > 0 : a.id === 12 && !a.enemy,
           arc = [10, 14, 23].includes(a.id) && !a.enemy;
         const hue = ice ? 0x88dbff : arc ? 0x6fffd0 : 0xff7a14;
+        if (k === 'kill' && !a.t.boss) {
+          const metal = a.t.family === 'Maschine';
+          const pieces = ice ? 17 : metal ? 8 : 4;
+          for (let i = 0; i < pieces; i++)
+            add(
+              a,
+              0.38 + 0.4 * Math.random(),
+              ice ? 0xa9efff : metal ? 0xb99d78 : 0x6b3338,
+              (ice ? 0.137 : 0.077) * r,
+              ice ? 12 : 6,
+            );
+          return;
+        }
         if (k === 'boom') {
           add(a, 0.355, hue, r * 2.7, 0, 5);
           for (let j = 0; j < 7; j++) {
@@ -324,6 +396,89 @@
           );
         }
     }
+    // Share the plume pool with fires and crashes. Sample stationary emitters
+    // from world time so pauses, slow motion and a restored sluice agree.
+    function sceneryMist(g, t, cam) {
+      if (!g?.map.campaign) return;
+      const map = g.map;
+      function cloud(x, y, z, size, colour, opacity, seed) {
+        clouds.put(x, y, z, size, size * 0.84, colour, opacity, seed + t * 0.43, Math.sin(seed + t) * 0.38);
+      }
+      if (g.id === 2)
+        for (const gate of map.links) {
+          const age = t - map.state.opening[gate.link];
+          if (!(age >= 0 && age < 2.3)) continue;
+          const z = gate.z + gate.d / 2 - 2;
+          for (let j = 0; j < 18; j++) {
+            const f = (age * 0.87 + j / 18) % 1;
+            cloud(
+              gate.x + Math.sin(j * 13.1) * 10,
+              map.datum(z) + 0.26 + 2.8 * f,
+              z + 0.7 + 2.7 * f,
+              2.7 + f * 3.6,
+              0xeab475,
+              (1 - f) * (1 - age / 2.3) * 0.79,
+              j,
+            );
+          }
+        }
+      if (g.id === 4 && map.split != null && t - map.split < 6) {
+        const c = map.centres[2],
+          age = t - map.split;
+        for (let j = 0; j < 25; j++) {
+          const f = (age * 0.51 + j / 25) % 1;
+          cloud(
+            c.x + (j - 12) * 3.6,
+            map.datum(c.z) + f * 12,
+            c.z - 60 + 4 * age + f * 8,
+            10 + f * 14,
+            0xd9e9ed,
+            (1 - f) * Math.min(1, age * 2) * (1 - age / 6) * 0.84,
+            j,
+          );
+        }
+      }
+      if (g.id === 1 || g.id === 5) {
+        const a = g.id === 1 ? map.floors.find((o) => o.bypass) : map.stations[map.state.defended.at(-1)];
+        if (!a || Math.abs(a.z - cam.position.z) > 82) return;
+        const strength =
+          g.id === 1
+            ? 1 - 0.76 * ST.clamp((t - (map.activated[1] ?? t)) * 0.5, 0, 1)
+            : ST.clamp(1 - (t - map.state.drain) * 0.38, 0, 1);
+        if (!(strength > 0)) return;
+        for (let j = 0; j < 14; j++) {
+          const f = (t * 0.84 + j / 14) % 1;
+          cloud(
+            a.x + (g.id === 1 ? 5 : 0) - f * 4,
+            0.22 + f * 3.23,
+            a.z + Math.sin(j * 2.67) * 5,
+            2.81 + 3.33 * f,
+            0xc6eeee,
+            0.61 * strength * (1 - f),
+            j + 2.1,
+          );
+        }
+      }
+      if (g.id === 6)
+        for (const c of map.centres)
+          for (const dz of [-25, 15]) {
+            const z = c.z + dz;
+            if (Math.abs(cam.position.z - z) > 64) continue;
+            const jet = 0.33 + 0.62 * Math.max(0, Math.sin(t * 2.7 + z));
+            for (let j = 0; j < 8; j++) {
+              const f = (t * 1.13 + j / 8) % 1;
+              cloud(
+                c.x + (c.i === 1 ? -20.29 : 10.71) - f * 4.36,
+                4 + f * f * 3.8,
+                z + Math.sin(j * 1.43) * f,
+                0.76 + f * 3.27,
+                0xdfedec,
+                jet * (1 - f),
+                j + 0.33,
+              );
+            }
+          }
+    }
     function tick(g, dt, t, cam) {
       const time = g ? g.world : t;
       jet.tick(g, dt, g ? g.time : t, cam, nozzle);
@@ -347,6 +502,7 @@
           cam.quaternion,
         );
       }
+      sceneryMist(g, time, cam);
       heat = Math.max(0, heat - dt);
       lamp.intensity = heat * 482;
       if (nova) {
@@ -553,6 +709,7 @@
         if (guardian.visible) {
           const y = task.y - 1.9;
           guardian.position.set(task.x, y + 0.04 * Math.sin(t * 6), task.z);
+          operator.rotation.y = Math.atan2(g.p.x - task.x, g.p.z - task.z);
           bits.put(task.x, y + 1.37, task.z, 1.04, 1.26, 0.7, 0x3a7e96);
           for (const k of [-1, 1]) {
             bits.put(task.x + k * 0.28, y + 0.43, task.z, 0.37, 0.83, 0.5, 0x333745);
@@ -582,13 +739,49 @@
                 0.21 * Math.sin(t + j),
                 j,
               );
+          } else if (kind === 'key' && g.id === 2) {
+            // Match the seal to the relief on the moving lintel.
+            const cy = y + 0.11 * Math.sin(3 * t),
+              turn = 0.46 * Math.sin(t * 1.5);
+            orb.put(x, cy, z, 0.66, 0.66, 0.26, 0xff8036, 0, turn, 0);
+            rings.put(x, cy, z, 0.91, 0.91, 1, 0xffce57, 0, turn);
+            for (let j = 0; j < 12; j++) {
+              const a = (j * Math.PI) / 6 + t * 0.43;
+              bits.put(
+                x + Math.sin(a) * 1.15 * Math.cos(turn),
+                cy + Math.cos(a) * 1.15,
+                z - Math.sin(a) * 1.15 * Math.sin(turn),
+                0.135,
+                0.42,
+                0.135,
+                0xffcb42,
+                0,
+                turn,
+                -a,
+              );
+            }
+            rings.put(x, y - 1.76, z, 1.69, 1.69, 1, 0xffde64, -Math.PI / 2);
+            shine.put(x, cy, z, 5.6, 5.6, 1, 0xfb8229, 0, 0, 0, cam.quaternion);
           } else if (kind === 'key') {
             rings.put(x, y + 0.32, z, 0.63, 0.63, 1, 0xffc73c, 0, t);
             bits.put(x, y - 0.55, z, 0.21, 1.25, 0.21, 0xffc73c, 0, t);
             bits.put(x, y - 1, z, 0.73, 0.24, 0.24, 0xffc73c, 0, t);
           } else if (kind === 'switch') {
             bits.put(x, y - 1, z, 1.7, 1.84, 1.6, 0x344550);
+            const trim = g.id === 2 ? 0xf7ba49 : 0x738893;
+            bits.put(x, y - 0.17, z, 1.97, 0.24, 1.86, trim);
             bits.put(x, y, z, 1.44, 0.26, 1.36, 0x43ffe2);
+            for (const s of [-1, 1]) {
+              bits.put(x + s * 0.69, y - 1.02, z + 0.814, 0.16, 1.67, 0.11, trim);
+              bits.put(x, y - 0.92, z + s * 0.825, 1.14, 0.53, 0.09, 0x142630);
+              for (let j = 0; j < 5; j++)
+                bits.put(x - 0.41 + j * 0.2, y - 0.91, z + s * 0.89, 0.082, 0.26, 0.053, j < 3 ? 0x43ffe2 : trim);
+            }
+            const lift = y + 1.27 + 0.15 * Math.sin(t * 4);
+            rings.put(x, lift, z, 0.84, 0.84, 1, 0x5ffff1, 0, t * 0.8);
+            rings.put(x, lift, z, 0.63, 0.63, 1, trim, 0, t * 0.8 + Math.PI / 2);
+            orb.put(x, lift, z, 0.28, 0.28, 0.28, 0xc6fffa);
+            shine.put(x, lift, z, 3.4, 3.4, 1, 0x0accce, 0, 0, 0, cam.quaternion);
           }
         }
         if (g.formation === 'dropship' || g.formation === 'pods') {
@@ -655,7 +848,7 @@
               );
         }
         const goal = ST.waypoint(g);
-        if (goal && !goal.t && goal.kind !== 'defend') {
+        if (goal && (g.guideVisible || goal === g.map.exit) && !goal.t && goal.kind !== 'defend') {
           rings.put(goal.x, g.map.height(goal.x, goal.z) + 2.6, goal.z, 2.62, 2.62, 1, 0xffb124, 0, t * 0.4);
           lines.put(goal.x, g.map.height(goal.x, goal.z) + 9, goal.z, 0.111, 18, 0.111, 0xffdc4a);
         }

@@ -47,6 +47,16 @@
           b.id === 12,
           b.id,
           e === direct ? ST.socket(e, b.x, b.y, b.z) : -1,
+          {
+            x: e === direct ? b.x : e.x,
+            y: e === direct ? b.y : e.y,
+            z: e === direct ? b.z : e.z,
+            originX: b.x,
+            originZ: b.z,
+            blast: true,
+            vx: b.vx,
+            vz: b.vz,
+          },
         );
     }
   }
@@ -135,6 +145,7 @@
                   false,
                   b.id,
                   ST.socket(e, b.x, b.y, b.z),
+                  b,
                 );
                 b.seen.add(e.serial);
               }
@@ -147,7 +158,7 @@
       }
       if (dead) {
         if (b.blast) explode(g, b, b.blast, b.damage, b.enemy, target);
-        else if (target) hit(g, target, b.damage, false, false, b.id, ST.socket(target, b.x, b.y, b.z));
+        else if (target) hit(g, target, b.damage, false, false, b.id, ST.socket(target, b.x, b.y, b.z), b);
         else if (b.life > 0) g.emit('surface', b, g.id);
         g.bullets.splice(i, 1);
         g.pool.push(b);

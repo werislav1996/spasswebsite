@@ -38,6 +38,14 @@
         new T.MeshBasicMaterial({ map: texture, side: T.DoubleSide }),
       );
     }
+    if (map.campaign) {
+      if (id === 0) sign(7, 9, -143.7, 'HOFWERKSTATT', 16, '#983b23');
+      if (id === 3) {
+        sign(11, 6, -61, 'ANLIEFERUNG', 11, '#2d5561');
+        sign(66, 6.6, -167.66, 'KÜHLRAUM', 11, '#176586');
+      }
+      if (id === 7) sign(50.5, 8.3, -273.25, 'WARTUNG  08', 11, '#1b465d');
+    }
     function reactor(x, z, w, h) {
       b.tube(dark, x, h * 0.5, z, w * 0.72, h, w * 0.72);
       b.tube(cyan, x, h * 0.54, z, w * 0.81, h * 0.94, w * 0.81);

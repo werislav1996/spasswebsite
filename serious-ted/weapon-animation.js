@@ -4,7 +4,7 @@
     pi = Math.PI,
     tooth = new T.Object3D();
   function chainPose(chain, travel) {
-    const run = 0.492,
+    const run = 0.632,
       r = 0.093,
       turn = r * pi,
       loop = 2 * (run + turn);
@@ -20,18 +20,18 @@
       } else if ((d -= run) < turn) {
         a = -d / r;
         y = r * Math.cos(a);
-        z = -0.921 + r * Math.sin(a);
+        z = -1.061 + r * Math.sin(a);
       } else if ((d -= turn) < run) {
         a = -pi;
         y = -r;
-        z = -0.921 + d;
+        z = -1.061 + d;
       } else {
         a = -pi - (d - run) / r;
         y = r * Math.cos(a);
         z = -0.429 + r * Math.sin(a);
       }
       tooth.position.set(0, y, z);
-      tooth.rotation.x = a;
+      tooth.rotation.set(a, j % 2 ? Math.PI : 0, 0, 'XYZ');
       tooth.updateMatrix();
       chain.setMatrixAt(j, tooth.matrix);
     }
@@ -253,11 +253,24 @@
           break;
         }
         case 16: {
-          const load = age < 0.12 ? (p.hit ? 1 : 0.68) : 0.13;
+          const rpm = p.sawRPM || 0,
+            load = p.sawLoad || 0;
+          const cycle = age < 0.12 ? 1 - ease(age, 0.04, 0.12) : 0;
+          const vibration = m * (0.0015 + rpm * 0.003 + load * 0.007);
           chainPose(u.chain, p.chainDistance || 0);
-          root.rotation.x += 0.202 + 0.035 * Math.sin(time * 99) * load;
-          root.rotation.z += 0.43 + load * (0.08 * Math.sin(time * 74) - 0.12);
-          root.position.z -= load * 0.098;
+          n.sprocket.rotation.x = -(p.chainDistance || 0) / 0.093;
+          root.rotation.set(
+            0.242 + 0.026 * cycle - 0.093 * load + vibration * Math.sin(time * 91),
+            f.yaw + 0.104 - 0.128 * load + vibration * Math.cos(time * 63),
+            0.275 - 0.124 * load + 2 * vibration * Math.sin(time * 73),
+          );
+          root.position.set(
+            0.019 - 0.045 * rpm,
+            -0.019 + 0.022 * load + vibration * Math.cos(time * 82),
+            -0.109 * rpm + 0.048 * load - 0.018 * cycle,
+          );
+          if (n.support) n.support.rotation.x = -0.086 * load;
+          if (n.triggerPaw) n.triggerPaw.rotation.z = -0.071 * load;
           break;
         }
         case 17:

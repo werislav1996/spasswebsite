@@ -371,7 +371,7 @@ Arena-Ego-Shooter · Three.js · Speicheranker `serious-ted-v1`
 <details>
 <summary>JavaScript und CSS in serious-ted/ sowie gemeinsam genutzte Dateien</summary>
 
-**Code** · [serious-ted/](serious-ted/) · `game.css`, `arsenal.js`, `audio.js`, `combustion.js`, `data.js`, `district.js`, `effects.js`, `encounters.js`, `enemies.js`, `hud.js`, `input.js`, `landmarks.js`, `levels.js`, `main.js`, `materials.js`, `models.js`, `player.js`, `projectiles.js`, `radio.js`, `render.js`, `save.js`, `scenery.js`, `waves.js`, `weapon-animation.js`, `weapon-effects.js`, `weapon-parts.js`, `weapons.js` · **Mitbenutzt** `assets/cast/three.min.js`, `last-boarding/foley.js`
+**Code** · [serious-ted/](serious-ted/) · `game.css`, `arsenal.js`, `audio.js`, `combustion.js`, `data.js`, `district.js`, `effects.js`, `encounters.js`, `enemies.js`, `hud.js`, `input.js`, `landmarks.js`, `levels.js`, `main.js`, `materials.js`, `models.js`, `passages.js`, `player.js`, `projectiles.js`, `radio.js`, `reactions.js`, `render.js`, `save.js`, `scenery.js`, `waves.js`, `weapon-animation.js`, `weapon-effects.js`, `weapon-parts.js`, `weapons.js` · **Mitbenutzt** `assets/cast/three.min.js`, `last-boarding/foley.js`
 
 </details>
 

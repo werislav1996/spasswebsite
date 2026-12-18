@@ -9,6 +9,10 @@
       keys: g.keys,
       gravity: g.gravity,
       protectedMartin: g.protectedMartin,
+      // Only followers exist before beginSection. Save their combat state without
+      // retaining references to the shared type table or pooled enemy object.
+      followers: g.enemies.filter((e) => e.pursuing && e.hp > 0).map(({ t, ...other }) => other),
+      switches: g.map.activated.map((t) => t !== undefined),
       ...(g.defended.length ? { defended: g.defended } : {}),
       ...(g.flight ? { flight: true } : {}),
       id: g.id,
@@ -95,6 +99,7 @@
     g.cleared = g.flight ? 2 : i;
     g.map.state.cleared = g.cleared;
     g.wave = 0;
+    g.map.state.defended = g.defended;
     g.flow = field(g);
     g.hazard = 8;
     if (!restoring && i) {
@@ -162,7 +167,18 @@
         for (let j = map.blocks.length - 1; j >= 0; j--) if (map.blocks[j].coffin) map.blocks.splice(j, 1);
       }
       const base = player(id);
-      g.p = { ...base, ...g.p, charge: 0, zoom: false, altDown: false, spin: 0 };
+      g.p = {
+        ...base,
+        ...g.p,
+        charge: 0,
+        zoom: false,
+        altDown: false,
+        spin: 0,
+        sawUntil: 0,
+        sawLoad: 0,
+        sawRPM: 0,
+        sawGas: false,
+      };
       g.p.owned = base.owned.map((v, i) => g.p.owned[i] ?? v);
       g.p.ammo = base.ammo.map((v, i) => g.p.ammo[i] ?? v);
       g.gravity = s.gravity ?? (id === 7 && g.area > 0 ? 0.34 : 1);
@@ -172,6 +188,20 @@
         if (g.area === 2) g.defended = map.stations.map((a) => a.id);
         else if (Array.isArray(s.defended))
           g.defended = [...new Set(s.defended.filter((i) => Number.isInteger(i) && map.stations[i]))];
+      }
+      map.state.defended = g.defended;
+      if (Array.isArray(s.switches))
+        s.switches.forEach((on, i) => {
+          if (on) map.activated[i] = -10;
+        });
+      g.cleared = g.area;
+      for (const f of s.followers || []) {
+        if (!ST.types[f.id] || ST.types[f.id].boss || !f.pursuing || !(f.hp > 0)) continue;
+        const actor = spawn(g, f.id, f.x, f.z);
+        if (actor) {
+          Object.assign(actor, f, { t: ST.types[f.id], wind: 0, cool: Math.max(f.cool, 0.8), dash: 0, think: 0 });
+          g.serial = Math.max(g.serial, actor.serial);
+        }
       }
       g.flight = !!map.runways.length && g.area === 1 && s.flight === true;
       const legacy = s.version !== 2;
@@ -222,7 +252,8 @@
     if (g.mode === 'survival') return 'Überlebe Welle ' + g.round;
     if (g.flight) return ST.hint(g);
     if (g.cleared === 3) return 'Zum Portal  •  E für Abzug';
-    if (g.cleared > g.area) return g.enemies.length ? 'Brücke sichern' : 'Weiter zu ' + g.map.m.areas[g.area + 1];
+    if (g.cleared > g.area)
+      return g.map.m.areas[g.area + 1] + (g.enemies.length ? ' · Verfolger abschütteln' : ' · Durchgang offen');
     return ST.hint(g);
   }
   function waypoint(g) {
@@ -231,12 +262,31 @@
     if (g.task?.kind === 'defend' && g.task.started && g.task.reinforced && g.enemies.length <= 5)
       return g.enemies.reduce((a, b) => (dist(g.p, b) < dist(g.p, a) ? b : a), g.enemies[0] || g.task);
     if (g.task && !g.task.done) return g.task;
-    if (g.cleared > g.area && !g.enemies.length) {
-      const a = g.map.links[g.area];
+    if (g.cleared > g.area) {
+      let a = g.map.links[g.area];
+      for (const path of g.map.floors)
+        if (path.link === g.area + 1 && Math.abs(path.x - g.p.x) < Math.abs(a.x - g.p.x)) a = path;
       return { x: a.x, z: a.z + (g.p.z > a.z + a.d / 2 + 3 ? a.d / 2 + 4 : -a.d / 2 - 3) };
     }
     if (g.enemies.length <= 5) return g.enemies.reduce((a, e) => (!a || dist(g.p, e) < dist(g.p, a) ? e : a), null);
     return null;
+  }
+  function guide(g, settings) {
+    const goal = waypoint(g);
+    if (!goal) return false;
+    // Ordinary traversal is led by the scenery. Markers are available on demand,
+    // when the player stops making progress or during a timed escape.
+    if (g.guideUntil > g.time || settings?.guide === 2) return true;
+    if (settings?.guide === 0) return false;
+    if (g.task?.kind === 'escape') return true;
+    const key = g.area + '/' + g.cursor + '/' + g.cleared + '/' + (goal.serial || goal.id || 0);
+    const d = dist(g.p, goal);
+    if (g.goalKey !== key || d < g.nearestGoal - 3) {
+      g.nearestGoal = d;
+      g.goalKey = key;
+      g.lastProgress = g.time;
+    }
+    return g.time - g.lastProgress > 8;
   }
   function update(g, input, dt) {
     if (g.status !== 'play') return;
@@ -255,7 +305,15 @@
     ST.walk(g, input, dt);
     ST.trigger(g, input, dt);
     if (g.mode !== 'lab') ST.crowd(g, world);
-    else g.enemies = g.enemies.filter((e) => e.hp > 0);
+    else {
+      g.enemies = g.enemies.filter((e) => e.hp > 0);
+      // Stationary lab targets still recover their pose and colour after a hit.
+      for (const e of g.enemies) {
+        e.flash = Math.max(0, e.flash - world);
+        e.flinch = Math.max(0, e.flinch - world);
+        e.ice = Math.max(0, e.ice - world);
+      }
+    }
     ST.missiles(g, dt, world);
     if (g.status !== 'play' || g.mode === 'lab') return;
     if (g.mode === 'campaign') ST.direct(g, input, dt);
@@ -306,5 +364,5 @@
       special: g.time > 6,
     };
   }
-  Object.assign(ST, { game, update, wave, enter, checkpoint, waypoint, objective, training, demoInput });
+  Object.assign(ST, { game, update, wave, enter, checkpoint, waypoint, guide, objective, training, demoInput });
 })();

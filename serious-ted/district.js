@@ -348,7 +348,7 @@
     for (const a of map.blocks) if (a.site) stronghold(a);
     for (const a of map.canopies) {
       const { x, z, w, d, base: h } = a;
-      if (id === 2 && a.i === 1) continue;
+      if (a.workshop || a.span || (id === 2 && a.i === 1)) continue;
       const trim = steel ? light : id === 2 ? brass : masonry;
       b.box(masonry, x, h + 0.91, z, w, 1.82, d);
       for (let j = 0; j < 7; j++) b.box(j % 2 ? dark : masonry, x, h - 0.16, z + (d * (j - 3)) / 7, w, 0.47, 0.94);
@@ -387,7 +387,7 @@
     // remain clear, even if the two rectangles overlap by only a few metres.
     if (map.campaign)
       for (const a of map.floors) {
-        if (a.link) continue;
+        if (a.link || a.sluice !== undefined) continue;
         for (const vertical of [true, false])
           for (const s of [-1, 1]) {
             const len = vertical ? a.d : a.w,
@@ -421,7 +421,7 @@
       if (id === 2 || id === 1) {
         const v = z - d * 0.5 - 2;
         // Processional gateways carry a unique sun, star and ear relief.
-        const gap = id === 2 ? 13 : 10;
+        const gap = id === 2 ? 13 : map.campaign && i === 1 ? 30 : 10;
         const top = id === 1 ? 26 : i === 2 ? 41 : 31;
         for (const s of [-1, 1]) {
           const u = gate.x + s * (gap + 8);
