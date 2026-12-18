@@ -1,3 +1,4 @@
+import {outlines,rectangles,gateExtents} from './footprints.js';
 import {extend,upper} from './extensions.js';
 
 // Abmessungen in Metern, +Z zeigt zum südlichen Einstieg. Kollision und
@@ -34,16 +35,28 @@ export const propTypes = [
 
 function district(plan) {
   const items = [];
-  // Die beiden Abschlusswände teilen den Kampfbereich vom Bossbereich.
-  if(plan.roster){
-    const [x,z,w]=plan.areaGate,[left,right]=plan.bounds;
-    const a=x-w/2,b=x+w/2;
-    plan.walls.unshift([(left+a)/2,z,a-left,.8,4.8],[(b+right)/2,z,right-b,.8,4.8]);
-  }
+  const index=sequence++;
+  const [x,z,w]=plan.areaGate,[left,right]=gateExtents(index,z);
+  const divider=(a,b)=>[(a+b)/2,z,b-a,.8,index===0?5.2:4.8];
+  if(index===0){
+    plan.railGate=[12.5,z,4.2,.5,4.9];
+    plan.walls.unshift(divider(left,x-w/2),divider(x+w/2,10.4),divider(14.6,right));
+    plan.walls.push([12.5,13.25,4.2,1.5,5,'tunnel']);
+  }else plan.walls.unshift(divider(left,x-w/2),divider(x+w/2,right));
   for(const [kind,points] of [['prop',plan.props],['weapon',plan.weapons],['secret',plan.secrets]]) {
     for(const [type,x,z,locked=false] of points) items.push({kind,type,x,z,locked});
   }
-  return extend({...plan,items},sequence++);
+  // Die Galerie knüpft an die ursprüngliche Südseite des Hauptsaals an.
+  const level=extend({...plan,items},index);
+  level.outline=outlines[index];
+  level.bounds=rectangles[index].slice();
+  if(index===0){
+    const stations=level.items.filter(o=>o.trap);
+    for(const [i,x,z,yaw] of [[4,6.6,-9.25,-.67],[6,9.5,-2.9,-Math.PI/2],[7,9.5,1.5,-Math.PI/2]]){
+      Object.assign(stations[i],{x,z,mountYaw:yaw,yaw});
+    }
+  }
+  return level;
 }
 
 let sequence=0;
@@ -54,17 +67,16 @@ export const levels = [
     thresholds:[5000,12000,20000,35000,50000],
     bounds:[-17,17,-24,15], spawn:[0,8], gate:[0,-20],
     areaGate:[0,-12,10,.5,3.7], walls:[
-      [-11,-12,12,.75,5.2],[11,-12,12,.75,5.2],
       [-7.5,4,1.1,1.1,6.5],[7.5,4,1.1,1.1,6.5],
       [-7.5,-6,1.1,1.1,6.5],[7.5,-6,1.1,1.1,6.5],
-      [-13.9,1.5,3.9,5.1,3.1],[13.9,10.1,4.6,2.3,1.05],
-      [-11,-19,1,1,6.5],[11,-19,1,1,6.5],
+      [-13.9,1.5,3.9,5.1,3.1],[-18.5,9,5,3.5,1.05,'luggage'],
+      [-11,-19,1,1,6.5],[18.2,-19,1,1,6.5],
     ],
     route:[[-4,6],[1,3],[-3,0],[2,-3],[-2,-6],[3,-9],[6,0],[4,8]],
-    props:[[0,-3,8.7],[1,4.6,6.5],[2,-10,-2],[3,8,0],[4,-6,11.7],[5,13.4,-3.5],
-      [6,-10.5,7.5],[7,-5,-3],[8,5.5,-6],[9,11.6,5.1],[10,0,-9.8],[11,6,-17],[1,-7,-20]],
-    weapons:[[0,1.6,7.7],[1,-8.5,10],[2,9,-4],[3,-5,-8],[4,2,0],[5,6,10,true]],
-    secrets:[[0,-15,-8],[1,14,-21]],
+    props:[[0,-3,8.7],[1,4.6,6.5],[2,-10,-2],[3,8,0],[4,-6,11.7],[5,-9.4,-8.7],
+      [6,-10.5,7.5],[7,-5,-3],[8,5.5,-6],[9,6.6,6.5],[10,0,-9.8],[11,6,-17],[1,-7,-20]],
+    weapons:[[0,1.6,7.7],[1,-8.5,10],[2,4.8,-2.4],[3,-5,-8],[4,2,0],[5,6,10,true]],
+    secrets:[[0,-15,-8],[1,18,-21.7]],
     // Westlicher Hochbahnsteig und zwei Zufahrten zur Gleissenke.
     terrain:[[ 'x', -14,-11,-9,-5,1.15 ],['x',8,11,14,17,-.55]],
   }),
@@ -101,7 +113,7 @@ export const levels = [
     thresholds:[6700,15400,24750,39600,58000],roster:[4,7,8,3,10,5,11],
     bounds:[-22,22,-22,15],spawn:[1,10],gate:[-10,-17],areaGate:[-10,-10,10,.5,3.3],
     walls:[[-17,8,10,4,2.15,'shelf'],[-13,1,4,6,2.1,'shelf'],[-5,2,5.2,4.7,1.1,'fountain'],
-      [10,2,4,10,2.4,'shelf'],[16,-5,2,9,2.4,'shelf'],[19,9,6,12,2.4,'shelf'],[6,-16,5,5,1.6,'car'],[17,-14,3,6,1.7,'car']],
+      [10,2,4,10,2.4,'shelf'],[16,-5,2,9,2.4,'shelf'],[19,9,6,12,2.4,'shelf'],[6,-16,5,5,1.6,'car'],[23.5,-15.5,3,6,1.7,'car']],
     route:[[5,9],[0,6],[5,3],[0,-1],[3,-6],[-4,-6],[-9,-2],[-8,9]],
     props:[[24,-2,9],[25,5,4],[26,13,7],[27,-18,2],[28,1,-5],[29,-10,5],[5,-7,-6],[6,13,-5],[4,-18,-6],[24,-15,-18],[26,-6,-14],[7,14,4.6]],
     weapons:[[9,2.5,10],[4,7,12],[10,18,-4],[11,-10,-7],[12,-19,-2],[13,-5,7,true]],
@@ -114,8 +126,8 @@ export const levels = [
     thresholds:[7200,16100,25800,41200,60500],roster:[10,7,9,1,8,12,10],
     bounds:[-20,20,-26,19],spawn:[0,12],gate:[2,-20],areaGate:[2,-13,11,.6,3.7],
     walls:[[-5,0,6.6,6.6,4.5,'carousel'],[12,5,3,8,1.1,'barrier'],[-17,15,6,8,3,'tent'],
-      [17,14,6,10,3,'tent'],[-17,-10,6,6,3,'tent'],[17,-10,6,6,3,'tent'],
-      [-15,-22,10,8,3,'tent'],[16,-22,8,8,3,'tent']],
+      [17,14,6,10,3,'tent'],[-17,-10,6,6,3,'tent'],[16,-10,5,6,3,'tent'],
+      [-12.5,-22,5,7,3,'tent'],[16,-22,8,8,3,'tent']],
     route:[[-4,9],[-10,6],[-11,-1],[-7,-7],[0,-6],[6,-2],[3,4],[7,10]],
     props:[[30,-3,11],[31,5,8],[32,-11,4],[33,9,-1],[34,1,-7],[35,-8,-9],
       [25,-14,-3],[9,14,0],[2,8,-9],[30,6,-23],[31,-3,-18],[4,6,5.4]],
@@ -129,7 +141,7 @@ export const levels = [
     thresholds:[7600,17300,27100,43500,63000],roster:[3,5,6,8,11,12,13,14],
     bounds:[-16,18,-30,18],spawn:[-2,12],gate:[7,-23],areaGate:[7,-16,8,.7,3.9],
     walls:[[-11,6,10,1,3.6,'bars'],[-6,-5,1,12,3.6,'bars'],[8,12,1.1,12,3.6,'bars'],
-      [12,-2,12,1,3.6,'bars'],[-13,-12,6,7,4,'bars'],[1,-10,1.25,1.25,7],[13,-11,1.25,1.25,7],
+      [12,-2,12,1,3.6,'bars'],[-13,-12,6,5.2,4,'bars'],[1,-10,1.25,1.25,7],[13,-11,1.25,1.25,7],
       [-7,-26,1,8,3.6,'bars'],[-2,-20,6,1,3.6,'bars']],
     route:[[2,9],[-4,6],[2,3],[-2,0],[3,-4],[-2,-7],[4,-8],[4,11]],
     props:[[36,4,10],[37,-3,5],[38,3,-7],[39,-11,12],[40,-10,1],[41,11,4],[2,-3,-13],[11,14,-7],

@@ -2,6 +2,22 @@ import {mod, dist, clamp, near, fx, sound, animate} from './common.js';
 import {blocked} from './maps.js';
 import {weapons} from './arsenal.js';
 
+// Die Bergungsstation zieht vorhandene Pakete ein. Schrottwerk und
+// Forschungsstation liefern davon unabhängig ihre eigene Produktion.
+export const salvageType=18;
+const pickupLevels=[
+  {range:220,capacity:2,period:2.4},
+  {range:285,capacity:4,period:2},
+  {range:355,capacity:6,period:1.6},
+  {range:435,capacity:9,period:1.2}
+].map(Object.freeze);
+export const pickupStats=(level=1)=>pickupLevels[clamp(level,1,pickupLevels.length)-1];
+export function resetPickup(b,wave) {
+  b.wave=wave;
+  b.picked=b.pickedScrap=b.pickedXP=0;
+  b.service=pickupStats(b.level).period;
+}
+
 // Preis, Strombedarf (negative Werte erzeugen Strom), Leben, Radius, Bauzeit,
 // Waffenindex, Schaden pro Treffer und Schüsse pro Sekunde auf Stufe 1.
 export const buildings = [
@@ -20,9 +36,10 @@ export const buildings = [
   ['Kraftwerk','Versorgt das gesamte Netz, pro Ausbau +4 Strom.',92,-8,156,0,3.5],
   ['Schildgenerator','Versorgt Gebäude und Trupp im Umkreis jede Sekunde mit Schildpunkten.',154,4,138,218,3.8],
   ['Drohnenhangar','Entsendet eine eigene bewaffnete Patrouille.',173,3,169,395,3.8,18,17,3.5],
-  ['Schrottsammler','Bis zu drei Lieferungen Schrott pro Welle, je 6 s aktiver Abbau.',120,1,135,0,3.3],
+  ['Schrottwerk','Bis zu drei Lieferungen Schrott pro Welle, je 6 s aktiver Abbau.',120,1,135,0,3.3],
   ['Forschungsstation','Bis zu drei Lieferungen EP pro Welle, je 6 s aktiver Forschung.',148,2,135,0,3.6],
-  ['Radarturm','Enttarnt Jäger, markiert Ziele und erhöht den Trefferschaden für alle.',84,1,123,347,2.4]
+  ['Radarturm','Enttarnt Jäger, markiert Ziele und erhöht den Trefferschaden für alle.',84,1,123,347,2.4],
+  ['Bergungsstation','Sammelt automatisch Schrott und EP im Umkreis. Schrott hat Vorrang. Kisten öffnest du selbst.',56,0,145,pickupStats().range,1.8]
 ].map(([name,desc,cost,power,hp,range,time,weapon=null,damage=0,rate=0]) =>
   ({name,desc,cost,power,hp,range,time,weapon,damage,rate,color:weapons[weapon]?.color||'#62e1bb'}));
 
@@ -42,6 +59,7 @@ export function buildingPower(s,type,level=1) {
   return draw>0?-Math.round(draw*10)/10:0;
 }
 export function buildingRange(s,type,level=1) {
+  if(type===salvageType)return pickupStats(level).range;
   const d=buildings[type];
   const bonus=d.weapon!==null?mod(s,'towerRange'):type===13?mod(s,'shieldRadius'):type===17?mod(s,'radar'):0;
   return Math.round(d.range*(1+.075*(level-1)+bonus));
@@ -103,6 +121,7 @@ export function build(s,type,x,y) {
   const max=vitality(s,type,1);
   const b={id:s.uid++,x,y,type,invested,hp:max,max,r:30,shield:0,level:1,priority:type===3?1:0,angle:0,cd:0,
     ready:d.time/(1+mod(s,'buildSpeed')),disabled:0,damage:0,range:buildingRange(s,type),recoil:0,powered:false};
+  if(type===salvageType)resetPickup(b,s.wave);
   s.buildings.push(b);s.stats.built++;
   feedback(s,b,'build');power(s);
   return b;
@@ -112,6 +131,7 @@ export function improve(s,b) {
   const bill=improveCost(s,b);
   if(!spend(s,bill))return false;
   b.level++;
+  if(b.type===salvageType)b.service*=pickupStats(b.level).period/pickupStats(b.level-1).period;
   b.invested=(b.invested||0)+bill;
   const next=b===s.core?b.max+Math.round(165*(1+mod(s,'coreHp'))):vitality(s,b.type,b.level);
   b.hp+=next-b.max;b.max=next;
@@ -216,7 +236,8 @@ export function fortify(s,dt,fire) {
       if(s.phase==='fight')fire(s,b,b,d.weapon,dt,b.range,d.damage*(1+.42*(b.level-1)),d.rate*(1+.09*(b.level-1)));
       continue;
     }
-    if(b.type===0||b.type===12)continue;
+    // Erst nach den persönlichen Aufnahmen in engine.js auf Beute zugreifen.
+    if(b.type===0||b.type===12||b.type===salvageType)continue;
     const production=b.type===15||b.type===16;
     if(production&&s.phase!=='fight') continue;
     const period=production?6:b.type===11?2:1;

@@ -2,6 +2,7 @@ import {profile,research,achievements,crew} from './progress.js'
 import {maps} from './maps.js'
 import {situations} from './voice.js'
 import {passives,weapons} from './arsenal.js'
+import {buildings,salvageType,pickupStats} from './fortress.js'
 
 export const key='nassfutter.the-last-can.v2',backup=key+'.backup'
 const check=(ok,section='Daten')=>{if(!ok)throw Error('Ungültiger Spielstand · '+section)}
@@ -13,7 +14,8 @@ const list=(v,n)=>Array.isArray(v)&&v.length<=n
 const bool=v=>typeof v==='boolean'
 const text=v=>typeof v==='string'
 const words=s=>s.split(/\s+/).filter(Boolean)
-const source=k=>text(k)&&/^(?:core|skill|w(?:[0-9]|1[0-9]|2[0-3])|b(?:[0-9]|1[0-7]))$/.test(k)
+const source=k=>k==='core'||k==='skill'||text(k)&&/^[wb](?:0|[1-9][0-9]*)$/.test(k)&&
+  int(+k.slice(1),k[0]==='w'?weapons.length:buildings.length)
 const option=k=>text(k)&&/^(weapon|passive|evo):(0|[1-9][0-9]?)$/.test(k)&&
   +k.split(':')[1]<(k.startsWith('passive:')?passives.length:weapons.length)
 function indices(a,n,max=n){
@@ -38,7 +40,7 @@ function schema(name,required,optional='',flags='',other=''){
 }
 const defaults=profile()
 const top=new Set(Object.keys(defaults))
-const limits={maps:6,chars:4,weapons:24,structures:18,evos:24,badges:achievements.length,cleared:6,winners:4,difficulties:5,nodes:research.length,bossIds:10}
+const limits={maps:6,chars:4,weapons:weapons.length,structures:buildings.length,evos:weapons.length,badges:achievements.length,cleared:6,winners:4,difficulties:5,nodes:research.length,bossIds:10}
 const switches=words('auto weather flash shake numbers particles large contrast left captions')
 const volume=words('master music weapons effects enemies characters ambient ui')
 function settings(obj){
@@ -77,14 +79,14 @@ function accounting(p){
 const runFields=schema('Einsatz',
   'seed char map diff time elapsed wave countdown completed uid scrap gold cores level xp power used blackout guard rerolls bans revives event bonus steps slowmo hitAt commentAt previousComment mapPower mapClock mapRevision portal radar',
   'battleBonus dashBuff bossAt bossWave allyAt warningLeft fieldKits nextKit dryOffers','debug silent accounted auto blizzard',
-  'id phase resume aim comment threat attacker mapWarning mods hero core enemies buildings shots hazards drops fx weapons passives banned stats earnedBadges usedTypes plan cards director props evolution drones radioTurns')
+  'id phase resume aim comment threat attacker mapWarning mods hero core enemies buildings shots hazards drops fx weapons passives banned lastOffers stats earnedBadges usedTypes plan cards director props evolution drones radioTurns')
 const unit='id x y r hp max shield angle'
 const gunFields='ammo burst focus lock spin napalm'
 const actor=schema('Figur',unit+' maxShield moveAngle invuln special dash cool dodge priority recoil animTime vx vy slow flash',
   'weapon markTick lastHit dashDir squadCd reloadTime','moving evolved','anim marks')
 const fort=schema('Kern',unit+' level priority recoil flash','invested cd lastHit range '+gunFields)
 const structure=schema('Gebäude',unit+' type invested level priority cd ready disabled damage range recoil need',
-  'lastHit flash service wave deliveries '+gunFields,'powered')
+  'lastHit flash service wave deliveries picked pickedScrap pickedXP '+gunFields,'powered')
 const weapon=schema('Waffe','type level cd','bonus '+gunFields,'evolved')
 const passive=schema('Ausrüstung','type level')
 const drone=schema('Drohne','type x y angle','','evolved')
@@ -106,7 +108,7 @@ function equipment(s){
   indices(s.weapons.map(w=>w.type),24,6)
   indices(s.passives.map(a=>a.type),passives.length,6)
   indices(s.earnedBadges,achievements.length)
-  indices(s.usedTypes,18)
+  indices(s.usedTypes,buildings.length)
   indices(s.plan,24,6)
   if(s.evolution!==undefined){evolution(s.evolution);check(int(s.evolution.type,24))}
   if(s.drones!==undefined){
@@ -114,6 +116,7 @@ function equipment(s){
     for(const a of s.drones){drone(a);check(a.type===18||a.type===19)}
   }
   check(list(s.banned,128)&&s.banned.every(option)&&list(s.cards,4),'Auswahl')
+  if(s.lastOffers!==undefined)check(list(s.lastOffers,4)&&s.lastOffers.every(option),'Letzte Auswahl')
   if(s.resume!==undefined)check(['build','fight'].includes(s.resume),'Fortsetzung')
   check(s.phase==='choice'?s.cards.length>0&&!!s.resume:s.cards.length===0,'Auswahl')
   for(const c of s.cards){
@@ -164,7 +167,7 @@ const shot=schema('Geschoss','x y angle type damage life maxLife r z next owner'
 const warning=schema('Gefahrenzone','x y r time maxTime damage owner','vx vy x2 y2 disable persist tick grid',
   'projectile active channel terrain air','kind cause color')
 const drop=schema('Beute','x y value','','pulling extra','kind')
-const effect=schema('Effekt','x y life maxLife','r x2 y2 type angle owner burst originX originY','crit evolved hand','boss kind text color source')
+const effect=schema('Effekt','x y life maxLife','r x2 y2 type angle owner burst originX originY','crit evolved hand salvage','boss kind text color source')
 const ink=v=>text(v)&&/^#[a-f0-9]{3,8}$/i.test(v)
 const location=a=>Math.abs(a.x)<=10000&&Math.abs(a.y)<=10000
 const moving=words('bullet rocket arrow plasma boomerang ice')
@@ -195,6 +198,7 @@ function projectiles(s){
   for(const a of s.fx){
     effect(a)
     if(a.source!==undefined)check(source(a.source),'Effektquelle')
+    if(a.salvage)check(a.kind==='beam'&&int(a.type,5)&&a.type>0&&num(a.x2)&&num(a.y2),'Bergungsstrahl')
     if(a.kind==='shot'&&a.type!==undefined)check(int(a.type,24),'Mündungsfeuer')
     check(location(a)&&text(a.kind)&&a.life>0&&a.maxLife>0&&(a.text===undefined||text(a.text))&&
       (a.color===undefined||ink(a.color))&&(a.boss==null||int(a.boss,10)),'Effekt')
@@ -216,7 +220,11 @@ function actors(s){
   }
   for(const b of s.buildings){
     structure(b)
-    check(int(b.type,18)&&int(b.level,5)&&b.level>0&&int(b.priority,5)&&bool(b.powered),'Gebäude')
+    check(int(b.type,buildings.length)&&int(b.level,5)&&b.level>0&&int(b.priority,5)&&bool(b.powered),'Gebäude')
+    if(b.type===salvageType){
+      check(int(b.wave)&&b.wave>0&&b.wave<=s.wave&&pos(b.service)&&b.service<=pickupStats(b.level).period+1e-6&&
+        int(b.picked)&&int(b.pickedScrap)&&int(b.pickedXP)&&b.picked<=b.pickedScrap+b.pickedXP,'Bergungsstation')
+    }
   }
   for(const e of s.enemies){
     enemy(e)

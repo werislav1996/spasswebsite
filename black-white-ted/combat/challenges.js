@@ -45,7 +45,7 @@ export function beginTrial(g,index) {
   g.saved={props:g.props,enemies:g.enemies,x:p.x,y:p.y,z:p.z,yaw:p.yaw,weapon:p.weapon,durability:p.durability};
   if(g.held) state(g.held,'idle');
   g.held=g.target=null;
-  g.enemies=[];g.props=[];g.shots=[];
+  g.enemies=[];g.props=[];g.shots=[];g.floor.machines=g.props;
   g.challenge={...spec,index,points:0,remaining:spec.time,delay:0};
   const c=g.challenge;
   [p.x,p.z]=levels[g.level].spawn;
@@ -111,7 +111,7 @@ export function finishTrial(g) {
     return g.end(medal>0);
   }
   const {props,enemies,...original}=g.saved;
-  g.props=props;g.enemies=enemies;g.shots=[];g.saved=null;g.challenge=null;g.target=null;
+  g.props=props;g.floor.machines=props;g.enemies=enemies;g.shots=[];g.saved=null;g.challenge=null;g.target=null;
   Object.assign(p,original,{vx:0,vy:0,vz:0,inv:1.5});
   state(p,'idle');
   // Bereits bezahlte Medaillen bringen bei Wiederholung keine weiteren Punkte.

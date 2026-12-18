@@ -112,7 +112,9 @@ const perks = [
   ['Schwerer Stand','martin',.25,'Martin · Schaden während Unaufhaltsam'],
   ['Zündfunke','diana',.22,'Diana · Schaden im Feuerrausch'],
   ['Scharfer Blick','lara',.32,'Lara · Schaden an markierten Zielen'],
-  ['Generalstab','ted',.27,'Ted · Staffelschaden im Einsatz']
+  ['Generalstab','ted',.27,'Ted · Staffelschaden im Einsatz'],
+  ['Schnellspule','pullSpeed',.25,'Tempo beim Anziehen von Beute',0,3],
+  ['Nachlese','scrapChance',.10,'Chance auf +1 Schrott pro selbst gesammeltem Schrottpaket',0,3]
 ];
 
 export const passives = perks.map(([name,key,value,desc,flat=0,max=4]) => ({name,key,value,desc,flat,max}));
@@ -168,40 +170,100 @@ function cardFor(s,kind,type,rarity) {
     hint:type<24?data.name+' → '+data.evo : (matches[p.key]?.map(id=>weapons[id].name).slice(0,2).join(' / ')||'Passiv · bis Stufe '+p.max)};
 }
 
+// Die Kategorie wird aus dem aktuellen Inventar abgeleitet. Damit benötigen
+// laufende Einsätze keine neuen Felder auf bereits ausgeteilten Karten.
+const roles = {
+  Schutz: ['hp','regen','armor','shield','shieldRegen','evade','immunity','healing','revive','resist'],
+  Tempo:  ['speed','dash','dodge','acceleration','skill'],
+  Beute:  ['magnet','scrap','xp','luck','pullSpeed','scrapChance'],
+  Basis:  ['discount','cost','repairCost','production','tower','towerRange','buildingHp','repair',
+           'buildSpeed','efficiency','shieldRadius','energy','wallHp','coreHp','coreDamage','buildingArmor',
+           'radar','shieldPower','upgradeCost','crossfire']
+};
+const passiveLabels=passives.map(p=>Object.keys(roles).find(label=>roles[label].includes(p.key))||'Angriff');
+export function choiceLabel(s,{kind,type}) {
+  if(kind==='evo') return 'Evolution';
+  const w=s.weapons.find(w=>w.type===type);
+  if(kind==='weapon') return w?'Ausbau':'Neue Waffe';
+  if(w && !w.evolved && !s.passives.some(p=>p.type===type)) return 'Partner';
+  return passiveLabels[type];
+}
+const cardId=c=>c.kind+':'+c.type;
 export function offers(s) {
-  const choices=[], pools={owned:[],fresh:[],perks:[],partner:[],evo:[]};
-  const blocked=(kind,i)=>s.banned?.includes(kind+':'+i);
+  const choices=[], size=mod(s,'choice')>0?4:3;
+  const previous=new Set(s.lastOffers??s.cards?.map(cardId));
+  const unseen=[], repeated=[];
+  function add(kind,type) {
+    const id=kind+':'+type;
+    if(s.banned?.includes(id))return;
+    const label=choiceLabel(s,{kind,type});
+    (previous.has(id)?repeated:unseen).push({kind,type,label,id});
+  }
   const findPassive=i=>s.passives.find(p=>p.type===i);
-  for (let i=0;i<weapons.length;i++) {
+  for(let i=0;i<weapons.length;i++) {
     const w=s.weapons.find(x=>x.type===i);
-    if (!w && s.weapons.length<6 && !blocked('weapon',i)) pools.fresh.push(i);
-    if (w?.level<8 && !blocked('weapon',i)) pools.owned.push(i);
-    if (w?.level===8 && !w.evolved && findPassive(i) && s.cores>0 && !blocked('evo',i)) pools.evo.push(i);
+    if(w?w.level<8:s.weapons.length<6) add('weapon',i);
+    if(w?.level===8 && !w.evolved && findPassive(i) && s.cores>0) add('evo',i);
   }
   passives.forEach((p,i)=>{
     const current=findPassive(i);
-    if (blocked('passive',i) || (current ? current.level>=p.max : s.passives.length>=6) || !appropriate(s,p)) return;
-    const partner=i<24 && s.weapons.some(w=>w.type===i && !w.evolved) && !current;
-    pools[partner?'partner':'perks'].push(i);
+    if((current?current.level<p.max:s.passives.length<6) && appropriate(s,p)) add('passive',i);
   });
-  function add(pool) {
-    const ids=pools[pool];
-    if (!ids.length) return false;
-    const id=pick(s,ids);
-    ids.splice(ids.indexOf(id),1);
-    const kind=pool==='evo'?'evo':pool==='owned'||pool==='fresh'?'weapon':'passive';
-    choices.push(cardFor(s,kind,id,kind==='evo'?4:rollRarity(s)));
-    return true;
+
+  // Beim Neuwurf, nach einer Sperre und beim nächsten Aufstieg hat jede
+  // Alternative Vorrang vor der letzten Hand. Engpässe verkleinern sie nicht.
+  const labels=new Set();
+  for(const pool of [unseen,repeated]) {
+    if(choices.length===size || !pool.length) continue;
+    function draw(...groups) {
+      if(choices.length===size) return false;
+      const available=groups.filter(label=>pool.some(c=>c.label===label));
+      if(!available.length) return false;
+      const label=pick(s,available);
+      let options=pool.filter(c=>c.label===label);
+      if(label==='Partner') {
+        const ready=options.filter(c=>s.weapons.some(w=>w.type===c.type && w.level>=6));
+        if(ready.length) options=ready;
+      }
+      // Bei mehreren Waffen häufiger an einer begonnenen Entwicklung
+      // weiterarbeiten. Die vorige Hand bleibt dabei ausgeschlossen.
+      if(label==='Ausbau'&&options.length>1&&rand(s)<.65){
+        const rank=c=>s.weapons.find(w=>w.type===c.type).level;
+        const highest=Math.max(...options.map(rank));
+        options=options.filter(c=>rank(c)===highest);
+      }
+      const planned=options.filter(c=>s.plan?.includes(c.type));
+      if(planned.length && (label==='Partner'||options[0].kind!=='passive') && rand(s)<.45) options=planned;
+      // Neue Gegenstände rotieren, ein bereits gewählter Ausbau bleibt erreichbar.
+      if(label==='Neue Waffe'||(options[0].kind==='passive'&&label!=='Partner')){
+        const counts=c=>s.stats?.offered?.[c.id]||0;
+        const least=Math.min(...options.map(counts));
+        options=options.filter(c=>counts(c)===least || (c.kind==='passive' && findPassive(c.type)));
+      }
+      const c=pick(s,options);
+      pool.splice(pool.indexOf(c),1);
+      labels.add(label);
+      choices.push(cardFor(s,c.kind,c.type,c.kind==='evo'?4:rollRarity(s)));
+      return true;
+    }
+
+    // Auf Stufe 2 direkt drei Wege zeigen. Später wechseln Angriff und
+    // passende Evolutionspartner mit Schutz, Mobilität und Versorgung ab.
+    const opening=s.level===2;
+    const fresh=opening || rand(s)<.30;
+    draw('Evolution') || draw(fresh?'Neue Waffe':'Ausbau') || draw(fresh?'Ausbau':'Neue Waffe');
+    const partnerDue=s.level%3===0 || pool.some(c=>c.label==='Partner'&&s.weapons.some(w=>w.type===c.type&&w.level>=6));
+    const special=(partnerDue && draw('Partner')) || (!opening && rand(s)<.38 && draw('Angriff'));
+    const guard=['Schutz','Tempo'], supply=['Beute','Basis'];
+    const [first,second]=special && rand(s)<.5 ? [supply,guard] : [guard,supply];
+    draw(...first);
+    draw(...second);
+    while(choices.length<size && pool.length) {
+      const left=[...new Set(pool.map(c=>c.label))], distinct=left.filter(label=>!labels.has(label));
+      draw(...(distinct.length?distinct:left));
+    }
   }
-  add('evo');
-  add('owned');
-  if (s.weapons.length<2 || rand(s)<.70) add('fresh');
-  if (choices.length<3 && (s.level%3===0 || rand(s)<.45)) add('partner');
-  while(choices.length<3+(mod(s,'choice')>0?1:0)) {
-    const pool=['owned','fresh','partner','perks','perks','perks'].filter(p=>pools[p].length);
-    if (!pool.length) break;
-    add(pick(s,pool));
-  }
+  s.lastOffers=choices.map(cardId);
   // Nach drei vollständigen Auswahlen ohne Selten oder besser die nächste
   // trockene Hand aufwerten. Beschriftung und Effekt kommen beide aus cardFor.
   if(choices.length){
@@ -210,7 +272,7 @@ export function offers(s) {
       // Wenn möglich eine Karte mit messbar besserem Bonus wählen.
       const scalable=choices.filter(c=>c.kind==='weapon'||
         increment(passives[c.type],2)>increment(passives[c.type],c.rarity));
-      const pool=scalable.length?scalable:choices, c=pool[s.level%pool.length];
+      const c=pick(s,scalable.length?scalable:choices);
       choices[choices.indexOf(c)]=cardFor(s,c.kind,c.type,2);
     }
     s.dryOffers=choices.some(c=>c.rarity>=2)?0:(s.dryOffers||0)+1;

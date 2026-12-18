@@ -1,5 +1,6 @@
 import {fire} from './arsenal.js';
 import {danger} from '../levels/danger.js';
+import {hitStructure} from './roomCombat.js';
 import {bossPattern,nextPhase} from './patterns.js';
 import {bossOption,beginBossAction,stepBossAction,rememberFloor,makeRoom} from './encounters.js';
 import {delay,lead,choose,record,release,reposition} from './tactics.js';
@@ -8,7 +9,7 @@ import {state,angle,dist,cone,impulse,enemies} from './rules.js';
 import {activate} from './props.js';
 import {contactDevice,holdInMachine} from './machines.js';
 
-export function damagePlayer(g,e,damage,yaw,clampGrip=false) {
+export function damagePlayer(g,e,damage,yaw,clampGrip=false,tally=e.tally) {
   const p=g.player;
   if(p.hp<=0 || g.phase!=='play')return;
   if(p.state==='dodge'&&p.t<=p.parry&&!p.parried){
@@ -24,6 +25,7 @@ export function damagePlayer(g,e,damage,yaw,clampGrip=false) {
   const amount=Math.max(1,Math.round(damage*[.63,1,1.2,1.45][g.difficulty]*(guarded?.15:1)));
   p.hp=Math.max(g.mode==='sandbox'?1:0,p.hp-amount);
   g.stats.damage+=amount;
+  if(tally)tally.hits++;
   p.reaction={yaw,heavy:amount>=12,blocked:guarded};p.flash=.14;p.inv=guarded?.29:.68;
   if(!guarded) {
     if(g.held){state(g.held,'stun',.35);g.held=null;}
@@ -54,7 +56,11 @@ function prepare(g,e,s,choice) {
   e.baseAim={x:p.x,y:p.y,z:p.z};
   if(!e.boss){
     record(g,e,choice);
-    if(choice.plan){
+    e.ambush=!!choice.ambush;e.breaker=!!choice.breaker;
+    if(e.breaker){
+      e.cue='Deckungsbrecher · Seitlich treten';e.pattern='guardBreak';
+      e.reach=choice.zones[0].r;e.power=Math.min(12,s.damage+2);e.vx=e.vz=0;
+    }else if(choice.plan){
       e.variant=data.id;e.plan=choice.plan;e.vx=e.vz=0;
       if(e.type===3)e.shieldUntil=0;
       if(e.type===13)e.yaw=angle(e,g.enemies.find(o=>o.id===e.plan.allyId));
@@ -63,6 +69,7 @@ function prepare(g,e,s,choice) {
       const ally=g.enemies.find(a=>a.id===e.repairId);
       if(ally)e.yaw=angle(e,ally);
     }
+    if(e.ambush)e.cue='Hinter dir! '+(e.cue||'Zur Seite rollen');
   }else if(devices.includes(e.pattern)){
     const items=g.props.filter(o=>freeDevice(g,e,o));
     const selected=items[Math.floor(g.random()*items.length)];
@@ -73,11 +80,18 @@ function prepare(g,e,s,choice) {
   }
   state(e,'windup',e.boss?lead(g,data.tell-.078*(e.phase-1)):choice.tell);
   g.attackDelay=delay(g.difficulty);
-  if(!e.boss)g.emit('tell',{type:e.type,variant:e.variant,kind:e.tech,x:e.x,y:e.y,z:e.z,cue:e.cue});
+  if(!e.boss)g.emit('tell',{type:e.type,variant:e.variant,kind:e.tech,x:e.x,y:e.y,z:e.z,cue:e.cue,
+    ambush:e.ambush,breaker:e.breaker,role:e.role});
+  if(!e.boss&&(e.ambush||e.breaker))g.emit('hazard',{name:e.cue,x:e.x,y:e.y,z:e.z});
 }
 function act(g,e) {
   const p=g.player,tech=e.tech;
   e.arming=false;e.interruptions=0;
+  if(!e.boss&&e.tally)e.tally.executed++;
+  if(e.breaker){
+    state(e,'attack',.78);e.active=.16;e.end=.29;e.fired=false;e.rush=e.ring=false;
+    return;
+  }
   if(e.variant){startVariant(e);return;}
   if(e.boss)rememberFloor(g,e);
   const rush=tech==='charge'||tech==='leap';
@@ -107,17 +121,19 @@ function launch(g,e) {
   if(e.tech==='heal'){
     const ally=g.enemies.find(a=>a.id===e.repairId);
     if(ally&&ally.hp>0&&ally.hp<ally.maxHp&&ally!==g.held&&!ally.caught&&ally.state!=='thrown'
-        &&dist(e,ally)<8.05&&Math.abs(ally.y-e.y)<1.65&&g.floor.clear(e,ally,.06))heal(g,ally,14);
+        &&dist(e,ally)<8.05&&Math.abs(ally.y-e.y)<1.65&&g.floor.clear(e,ally,.06))heal(g,ally,14,e.tally);
     return;
   }
   const first=g.shots.length,speed=e.pattern==='scan'?16:e.type===4?7:10.5;
   fire(g,e,e.pattern,e.yaw,e.power,speed,e.spread,e.shots+(e.boss&&e.phase>1?1:0));
   for(let j=first;j<g.shots.length;j++){
     const shot=g.shots[j];
+    if(e.tally)shot.tally=e.tally;
     shot.vy=(e.baseAim.y+.98-shot.y)/Math.max(.3,dist(e,e.baseAim)/speed);
   }
 }
 function thrown(g,e,dt) {
+  const {vx,vz}=e;
   const wall=g.floor.integrate(e,dt,true);
   const speed=Math.hypot(e.vx,e.vz);
   if(contactDevice(g,e,dt,true))return;
@@ -129,6 +145,7 @@ function thrown(g,e,dt) {
   const item=!e.trapTarget&&g.props.find(o=>o.active&&!o.trap&&o.kind==='prop'&&!o.cooldown&&Math.abs(e.y-o.y)<2&&dist(e,o)<1.38&&g.floor.clear(e,o));
   if(item)activate(g,item,Math.atan2(e.vx,e.vz));
   if(e.state!=='thrown')return;
+  if(wall&&hitStructure(g,e,vx,vz,true))return;
   if(wall||speed<3||e.t>=e.duration)g.strike(e,e.pushed?'ricochet':'throw',wall?38:26,Math.atan2(e.vx,e.vz),speed*.29,.81,.07,wall?500:0);
 }
 export function opponent(g,e,dt) {
@@ -141,8 +158,9 @@ export function opponent(g,e,dt) {
     g.floor.resolve(e);return;
   }
   if(e.state==='thrown'){thrown(g,e,dt);return;}
-  g.floor.integrate(e,dt);
+  const {vx,vz}=e,collision=g.floor.integrate(e,dt);
   if(contactDevice(g,e,dt,false))return;
+  if(collision&&hitStructure(g,e,vx,vz,false))return;
   if(e.partner)return;
   const d=dist(e,p);
   if(e.type===11&&e.state!=='fall'){
@@ -170,7 +188,7 @@ export function opponent(g,e,dt) {
   if(e.state==='windup'){
     if(e.boss&&e.t<e.duration*.44){e.yaw=angle(e,p);e.baseAim={x:p.x,y:p.y,z:p.z};}
     if(e.variant==='linkBeam'&&cutBeam(g,e)){
-      state(e,'idle');e.cooldown=.81;e.arming=false;release(g,e);return;
+      state(e,'idle');e.cooldown=.81;release(g,e);return;
     }
     if(e.t>=e.duration)act(g,e);
     return;
@@ -179,8 +197,8 @@ export function opponent(g,e,dt) {
     if(e.variant){stepVariant(g,e,damagePlayer);return;}
     if(!e.fired&&e.t>=e.active&&['shot','heal'].includes(e.tech)){e.fired=true;launch(g,e);}
     if(!e.fired && e.t>=e.active && e.t<=e.end && d<=(e.rush?1.98:e.tech==='pull'?3:e.reach)+1e-6
-      && (e.ring||cone(e,p)>.12)&&Math.abs(p.y-e.y)<(e.ring?.8:1.7)&&g.floor.clear(e,p)){
-      e.fired=true;damagePlayer(g,e,e.power,angle(e,p));
+      && (e.ring||cone(e,p)>(e.breaker?Math.cos(.64):.12))&&Math.abs(p.y-e.y)<(e.ring?.8:1.7)&&g.floor.clear(e,p)){
+      e.fired=true;damagePlayer(g,e,e.power,angle(e,p),e.breaker);
     }
     if(e.t>=e.duration) {
       state(e,'idle');e.cooldown=e.type===8&&e.attacks%2===1?.16:(e.boss?1.11-.15*e.phase:1.06+g.random()*.48)*[1.08,1,.88,.78][g.difficulty];
@@ -194,6 +212,17 @@ export function opponent(g,e,dt) {
     if(e.t<e.duration)return;
     if(e.state==='fall'){state(e,'rise',.24);return;}
     state(e,'idle');
+  }
+  if(e.assembleUntil>g.time||e.drill==='hold'||e.drill==='counter'&&g.attackDelay>0)return;
+  if(e.drill==='follow'){
+    const dir=angle(e,p);e.yaw=dir;
+    if(d>1.45&&g.floor.clear(e,p,.38)){
+      const stride=Math.min(4.8*dt,d-1.45);
+      e.x+=Math.sin(dir)*stride;e.z+=Math.cos(dir)*stride;
+      if(e.state!=='run')state(e,'run');
+      e.speed=stride/dt;
+    }else if(e.state!=='idle')state(e,'idle');
+    return;
   }
   e.pathTime-=dt;
   const goal=!e.boss&&reposition(g,e);
@@ -212,13 +241,14 @@ export function opponent(g,e,dt) {
     }
   }
   const angleTo=angle(e,target),circle=target===p&&d<(e.cooldown>0||slots?2.5:reach*.85);
-  e.yaw=angleTo;
+  const backing=goal&&goal===e.retreat?.q;
+  e.yaw=backing?angle(e,p):angleTo;
   const sidestep=e.type===1||e.type===7||e.type===12;
   const retreat=([4,11,13].includes(e.type)||e.type===7&&e.lastBase>0)&&target===p&&d<3.8&&e.cooldown>.38;
   const turn=circle?e.slot*(1.55+.055*g.difficulty):sidestep&&target===p&&d>3?.4*e.slot*Math.sin(g.time*4):0;
   const heading=angleTo+(retreat?Math.PI:turn);
-  const speed=(e.boss?2.25+e.phase*.32:s.speed)*(circle?.32:1)*(e.slow>0?.38:1)*[.91,1,1.08,1.16][g.difficulty];
+  const speed=(backing?Math.max(3.95,s.speed):e.boss?2.25+e.phase*.32:s.speed)*(circle?.32:1)*(e.slow>0?.38:1)*[.91,1,1.08,1.16][g.difficulty];
   if(e.state!=='run')state(e,'run');
-  e.speed=speed;e.side=circle?e.slot:0;e.forward=circle?0:1;
+  e.speed=speed;e.side=circle?e.slot:0;e.forward=backing?-1:circle?0:1;
   e.x+=Math.sin(heading)*speed*dt;e.z+=Math.cos(heading)*speed*dt;
 }

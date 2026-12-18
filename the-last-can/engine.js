@@ -1,7 +1,7 @@
 import {rand,clamp,mod,near,dist,fx,sound,animate,indexEnemies,fieldRules} from './common.js'
 import {nextLine} from './voice.js'
 import {crew,bonuses,reward,profile} from './progress.js'
-import {combat,build,offers,take,strike,power} from './combat.js'
+import {combat,build,offers,take,strike,power,salvageType,pickupStats,resetPickup} from './combat.js'
 import {initMap,blocked,terrainBlocked} from './maps.js'
 import {director,spawn,startWave} from './director.js'
 
@@ -110,6 +110,7 @@ export function launch(s){
   if(s.phase!=='build')return
   s.phase='fight';s.elapsed=0;s.countdown=0
   s.fieldKits=0;s.nextKit=0
+  for(const b of s.buildings)if(b.type===salvageType)resetPickup(b,s.wave)
   startWave(s)
   if(s.wave>1)say(s,'wave')
   sound(s,'wave',s.core)
@@ -173,6 +174,8 @@ export function levelUp(s){
 }
 export function choose(s,i,mode='pick'){
   if(s.phase!=='choice')return false
+  // Bei älteren Speicherständen ist nur die offene Auswahl hinterlegt.
+  s.lastOffers??=s.cards.map(c=>c.kind+':'+c.type)
   const c=s.cards[i]
   if(mode==='roll'&&s.rerolls>0){s.rerolls--;cards(s);return true}
   if(mode==='ban'&&s.bans>0&&c){
@@ -274,7 +277,15 @@ function move(s,input,dt){
 function pickup(s,d,autoCollect){
   if(d.kind==='xp')s.xp+=d.value
   else if(d.kind==='gold')addGold(s,d.value)
-  else{gain(s,d.value);if(d.extra)s.cores++}
+  else{
+    gain(s,d.value)
+    if(d.extra)s.cores++
+    const chance=mod(s,'scrapChance')
+    if(!autoCollect&&d.kind==='scrap'&&d.value>0&&chance>0&&rand(s)<chance){
+      gain(s,1)
+      fx(s,'text',s.hero.x,s.hero.y-52,{color:'#ffac4f',text:'Nachlese +1 S',life:.8})
+    }
+  }
   // Nur im Feld gesammelter Schrott heilt. Am Wellenende eingesammelte
   // Reste, Einkauf, Gebäudeproduktion und Kisten lösen keine Heilung aus.
   const h=s.hero,rule=fieldRules
@@ -288,6 +299,38 @@ function pickup(s,d,autoCollect){
   }
   sound(s,d.kind,d)
   if(!s.hero.animTime)animate(s,'collect',.16)
+}
+// Zuerst haben die Spielfigur und ihr Magnet Zugriff. Jede Station entnimmt
+// ihre Pakete sofort, damit überlappende Radien denselben Fund nie verdoppeln.
+function collectNearby(s,dt){
+  for(const b of s.buildings){
+    if(b.type!==salvageType||!b.powered||b.disabled>0||b.hp<=0||b.ready>0)continue
+    if(b.wave!==s.wave)resetPickup(b,s.wave)
+    b.service-=dt
+    if(b.service>1e-9)continue
+    const {period,capacity}=pickupStats(b.level)
+    b.service=Math.min(period,b.service+period)
+    if(!s.drops.length)continue
+    const rr=b.range*b.range,within=d=>(d.x-b.x)**2+(d.y-b.y)**2
+    const found=s.drops.filter(d=>!d.pulling&&d.value>0&&
+      (d.kind==='scrap'||d.kind==='xp')&&within(d)<=rr)
+    if(!found.length)continue
+    found.sort((a,c)=>Number(c.kind==='scrap')-Number(a.kind==='scrap')||c.value-a.value||within(a)-within(c))
+    let scrap=0,xp=0
+    for(const d of found.slice(0,capacity)){
+      s.drops.splice(s.drops.indexOf(d),1)
+      if(d.kind==='scrap')scrap+=d.value
+      else xp+=d.value
+      b.picked++
+      fx(s,'beam',d.x,d.y,{x2:b.x,y2:b.y,r:2,life:.32,salvage:true,type:b.level,
+        color:d.kind==='scrap'?'#ffac4f':'#55c7ff'})
+    }
+    gain(s,scrap);s.xp+=xp
+    b.pickedScrap+=scrap;b.pickedXP+=xp;b.recoil=.32
+    const text=[scrap&&'+'+scrap+' S',xp&&'+'+xp+' EP'].filter(Boolean).join(' · ')
+    fx(s,'text',b.x,b.y-54,{text,life:.9,color:scrap?'#ffac4f':'#55c7ff'})
+    sound(s,scrap?'scrap':'xp',b)
+  }
 }
 function drop(s,e,kind,value){
   if(!value)return
@@ -359,16 +402,17 @@ export function tick(s,input={},dt=DT){
   reap(s)
   if(s.core.hp<s.core.max*.35)say(s,'core')
   else if(s.hero.hp<s.hero.max*.3)say(s,'low')
-  const r=config.dropRadius*(1+mod(s,'magnet'))
+  const r=config.dropRadius*(1+mod(s,'magnet')),pull=650*(1+mod(s,'pullSpeed'))
   for(let i=s.drops.length-1;i>=0;i--){
     const d=s.drops[i],l=dist(s.hero,d)
     if(l<22||clear&&d.kind!=='crate'){pickup(s,d,clear);s.drops.splice(i,1)}
     else if(l<(d.kind==='crate'?75:r)||d.pulling){
       d.pulling=true
-      const f=Math.min(1,dt*650/l)
+      const f=Math.min(1,dt*pull/l)
       d.x+=(s.hero.x-d.x)*f;d.y+=(s.hero.y-d.y)*f
     }
   }
+  if(!clear)collectNearby(s,dt)
   levelUp(s)
   if(clear&&s.phase==='fight')finish(s)
 }

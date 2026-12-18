@@ -3,6 +3,7 @@ import {climate} from '../climate.js'
 import {ink,steel,light,gold,cyan,red,tau,cos,sin,abs,max,min,floor,Y,local,box,oval,path,line,txt,grad,glow,shade,plate,post,cog,star,beam,lamp,canvas} from './paint.js'
 import {weapon} from './actors.js'
 import {tin} from './fort.js'
+import {material,intakeHeight} from './salvage.js'
 import {machine} from './machines.js'
 export function drop(c,d,t,low,map=0){
   const col=({scrap:'#ff9d3c',gold:'#ffda57',xp:'#63caff',crate:'#ffbe49'})[d.kind]||gold
@@ -11,11 +12,8 @@ export function drop(c,d,t,low,map=0){
   oval(c,0,0,7,3,'#13233359')
   c.translate(0,-7+sin(t*3+d.x)*2)
   if(!low)glow(c,0,0,15,col,.4)
-  if(d.kind==='xp'){
-    path(c,[-6,-2,0,-9,6,-2,0,7],col,'#164569',1)
-    path(c,[0,-8,-1,3,-4,-2],'#fff')
-  }else if(d.kind==='scrap'){
-    cog(c,0,0,8,6,col);oval(c,0,0,3,3,ink,'#ffe596',1)
+  if(d.kind==='xp'||d.kind==='scrap'){
+    material(c,0,0,d.kind==='xp',.92)
   }else if(d.kind==='crate'){
     plate(c,0,4,24,9,20,'#976338',gold);line(c,[-15,-11,-15,7,5,-11,5,7],gold,2)
     star(c,0,-24,6,gold);glow(c,0,-7,35,gold,.34)
@@ -142,6 +140,17 @@ export function effect(c,f,t,settings,low,map=0){
   c.globalAlpha*=min(p*2,1)
   if(k==='text'){
     txt(c,f.text,0,-27-u*28,f.crit?20:14,col,3)
+  }else if(k==='beam'&&f.salvage&&f.x2!=null){
+    const x=f.x2-f.x,y=(f.y2-f.y)*Y+height-heightAt(map,f.x2,f.y2)-intakeHeight(f.type)
+    const v=1-p*p,px=x*v,py=-7+(y+7)*v-24*v*(1-v)
+    c.save();c.globalAlpha*=.54
+    c.beginPath();c.moveTo(0,-7);c.quadraticCurveTo(x*.5,(y-7)*.5-12,x,y)
+    c.strokeStyle=col;c.lineWidth=low?1.8:2.3;c.stroke();c.restore()
+    material(c,px,py,col==='#55c7ff',.76+.3*p,col==='#55c7ff'?0:u*3.4)
+    if(!low&&settings.particles!==false)for(let j=1;j<4;j++){
+      const q=max(0,v-j*.052)
+      oval(c,x*q,-7+(y+7)*q-24*q*(1-q),2.7-j*.5,2.7-j*.5,col)
+    }
   }else if(k==='beam'){
     if(f.x2!=null)beam(c,0,-20,f.x2-f.x,(f.y2-f.y)*Y-16+height-heightAt(map,f.x2,f.y2),col,min(10,f.r||3))
   }else if(k==='shot'||k==='hit'){

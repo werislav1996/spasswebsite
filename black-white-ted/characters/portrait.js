@@ -146,7 +146,14 @@ export function portrait(b){
     return [x,y+.13,front(x,y)-.175+.004+.005*sin(v*PI)]
   }
   surface(mouth,male?178:diana?143:165,21,4,(u,v)=>lip(u,v,true))
-  surface(mouth,male?209:diana?189:R,21,4,(u,v)=>lip(u,v,false))
+  b.lowerLip=joint(mouth,'Unterlippe')
+  surface(b.lowerLip,male?209:diana?189:R,21,4,(u,v)=>lip(u,v,false))
+  // Ein eigener schmaler Mundinnenraum füllt nur die sichtbare Öffnung.
+  b.opening=joint(mouth,'Mundöffnung')
+  surface(b.opening,K,21,2,(u,v)=>{
+    const [x,y,z]=lip(u,0,true)
+    return [x,y-.018*v*(1-(2*u-1)**2),z+.0004]
+  })
   const curve=Array.from({length:9},(_,i)=>lip(i/8,0,true))
   stroke(mouth,K,male?.0048:.0036,curve,[.36,.38],16)
   draw([[-.051,-.151],[-.006,-.156],[.045,-.148]],117,.0025)

@@ -1,6 +1,7 @@
 import {ink,steel,light,gold,cyan,red,tau,cos,sin,abs,max,min,floor,Y,local,box,oval,path,line,txt,grad,glow,shade,plate,post,cog,star,beam,lamp} from './paint.js'
 import {weapon,drone,tints} from './actors.js'
 import {chalet} from './land.js'
+import {station} from './salvage.js'
 
 export function tin(c,x,y,size=1){
   local(c,x,y,-.1,size)
@@ -176,6 +177,7 @@ export function structure(c,b,t){
         for(let j=0;j<3;j++)oval(c,0,-32,21,8,null,j===0?gold:cyan,2,j*1.04+(live?t:0))
         lamp(c,0,-32,live?cyan:steel,5);break
       case 17:dish(c,live?t:0,live?cyan:steel);break
+      case 18:station(c,b,t);break
     }
   }
   c.restore();c.restore()

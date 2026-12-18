@@ -1,4 +1,5 @@
 import {variants} from '../combat/foeMoves.js';
+import {lessons,formations} from '../combat/training.js';
 import {routes} from '../combat/rules.js';
 import {heroes,weapons,enemies,ranks,challenges} from '../combat/game.js';
 import {levels,propTypes} from '../levels/data.js';
@@ -7,7 +8,7 @@ import {best,badges,ranges} from '../core/save.js';
 import {channels} from '../audio/sound.js';
 import {strips,illustration} from './comics.js';
 export const modes={story:'Story',arena:'Arena',time:'Zeitangriff',rush:'Boss Rush',endless:'Endless Madness',sandbox:'Sandbox',challenge:'Herausforderungen'};
-export const rules={story:'Erreiche die Punkte und das Technikziel oder die angezeigte Zahl an K. o. Die letzte Marke öffnet den Bosskampf.',arena:'Überlebe die nächste Welle. Jede Runde bringt stärkere Gegner.',time:'120 Sekunden für deine beste Show. Jede Aktion zählt.',rush:'Alle acht Chefs, ein Durchlauf. Zwischen Kämpfen werden deine Lebenspunkte aufgefüllt.',endless:'Überlebe jede Welle und wähle eine von drei Verbesserungen.',sandbox:'Trainiere ohne Zeitdruck. Volle Energie, keine Rekorde oder Freischaltungen.'};
+export const rules={story:'Löse die Sperre per Wurf oder Schalter. Wähle den Weg über oder unter dem Steg. Stelle dich dem Zwischenboss und rufe am Tor den Boss.',arena:'Überlebe die nächste Welle. Jede Runde bringt stärkere Gegner.',time:'120 Sekunden für deine beste Show. Jede Aktion zählt.',rush:'Alle acht Chefs, ein Durchlauf. Zwischen Kämpfen werden deine Lebenspunkte aufgefüllt.',endless:'Überlebe jede Welle und wähle eine von drei Verbesserungen.',sandbox:'Freies Training mit eigener Aufstellung oder fünf Übungen mit fester Ausrüstung. Volle Energie, keine Rekorde oder Freischaltungen.'};
 export const styles=[
  ['Wuchtige Würfe und viel Ausdauer. Langsamer Antritt.','Ein Hammerschlag erschüttert den Boden.','Ich wollte nur kurz zum Burgerstand.'],
  ['Rasche Trefferfolge und flinke Schritte. Weniger Wucht.','Rast in mehreren Schüben durch die Menge.','Die linke Spur gehört mir.'],
@@ -38,6 +39,20 @@ export function cast(data,hero,mode){
  <div class="row">${btn('outfit','‹',-1)}<strong>${outfits[hero][c]}</strong>${btn('outfit','›',1)}<small>${data.completed.length<8?'Weitere nach '+(2+2*Math.floor(data.completed.length/2))+' Bezirken':''}</small></div>
  <div class="row">${btn(mode==='challenge'?'trials':'map',mode==='challenge'?'Zur Aufgabe':'Bezirk wählen','','primary')}${back()}</div></div>`;
 }
+function dojo(practice){
+ const options=[
+  {optionId:'auto',name:'Freie Wahl'},{optionId:'base',name:'Grundangriff'},
+  {optionId:'alternate',name:'Zweite Technik'},{optionId:'dummy',name:'Stillhalten'}
+ ];
+ return '<div class="form dojo">'+
+  select('lesson','Übung',lessons,practice.lesson??0)+
+  select('count','Grösse',[1,2,3].map(n=>({optionId:n,name:n===1?'Eine Wache':n+' Wachen'})),practice.count??1)+
+  select('formation','Aufstellung',formations,practice.formation??0)+
+  select('enemy','Gegner',enemies,practice.enemy)+
+  select('foeMode','Angriffsart',options,practice.foeMode)+
+  select('weapon','Waffe',[...weapons,{name:'Leere Hände',optionId:-1}],practice.weapon)+
+  select('prop','Maschine',propTypes,practice.prop)+'</div>';
+}
 export function map(data,mode,level,practice){
  const l=levels[level],open=mode==='story'?Math.min(levels.length,data.completed.length+1):levels.length;
  const locked=level>=open||mode==='rush'&&data.completed.length<8;
@@ -47,8 +62,8 @@ export function map(data,mode,level,practice){
  <section class="details"><span class="kicker">${modes[mode]} / Bezirk 0${level+1}</span><h1>${l.name}</h1>
  <div class="row">${illustration('chapter',level,'bossCard')}<h3>${l.boss}</h3><small>Siege ${data.bosses[level]||0}</small></div>
  <p>${rules[mode]}</p>
- <small>${heroes[data.hero].name} · ${rec?n(rec.score)+' P. / '+ranks[rec.rank]:'Noch kein Rekord'} · Blätter ${[0,1].filter(i=>data.secrets.includes(level*2+i)).length}/2</small>
- ${mode==='sandbox'?`<div class="form dojo">${select('enemy','Gegner',enemies,practice.enemy)}${select('foeMode','Angriffsart',[{optionId:'auto',name:'Freie Wahl'},{optionId:'base',name:'Grundangriff'},{optionId:'alternate',name:'Zweite Technik'}],practice.foeMode)}${select('weapon','Waffe',[...weapons,{name:'Leere Hände',optionId:-1}],practice.weapon)}${select('prop','Maschine',propTypes,practice.prop)}</div>`:challenges[level].map((v,i)=>`<small>${v.name} / ${data.medals[level*2+i]?medal[data.medals[level*2+i]]:data.completed.includes(level)||data.checkpoints[level]>=2+i*2?'Spielbar':'Ab '+n(l.thresholds[1+2*i])+' P.'}</small>`).join('')}
+ <small>${heroes[data.hero].name} · ${mode==='sandbox'?'Gruppe und Ausrüstung gelten im freien Training.':(rec?n(rec.score)+' P. / '+ranks[rec.rank]:'Noch kein Rekord')+' · Blätter '+[0,1].filter(i=>data.secrets.includes(level*2+i)).length+'/2'}</small>
+ ${mode==='sandbox'?dojo(practice):challenges[level].map((v,i)=>`<small>${v.name} / ${data.medals[level*2+i]?medal[data.medals[level*2+i]]:data.completed.includes(level)||data.checkpoints[level]>=2+i*2?'Spielbar':'Ab '+n(l.thresholds[1+2*i])+' P.'}</small>`).join('')}
  ${select('difficulty','Schwierigkeit',['Praktikum','Normalbetrieb','Überstunden','Geschäftsleitung'],data.difficulty)}
  ${locked?`<p class="kicker">${mode==='rush'?'Gewinne zuerst alle acht Story-Bezirke.':'Gewinne zuerst '+levels[level-1].name+'.'}</p>`:''}
  <div class="row">${btn('start',mode==='rush'?'Alle acht starten':checkpoint?'Neu beginnen':'Auf Sendung','','primary',locked)}${checkpoint?btn('resume','Weiter ab '+n(l.thresholds[checkpoint-1])+' P.'):''}${back('cast')}</div>
@@ -83,7 +98,9 @@ export function help(paused){
  <h3>Nachsetzen</h3><p>Triff am Boden einmal oder zweimal mit Schnell. Tippe dann Schwer kurz an. Für die dritte Folge tippe Schwer während der Rolle an. Halten lädt deinen normalen Schlag auf. Ein perfektes Ausweichmanöver löst den Konter aus.</p>
  <div class="guide">${routes.map((r,i)=>'<div><span>'+heroes[i].name+'</span><span>'+r.single.title+'</span><span>'+r.group.title+'</span><span>'+r.evade.title+'</span></div>').join('')}</div>
  <p>Eine Markierung am Boden zeigt die Bahn, der helle Streifen läuft bis zum Kontakt. Ein Balken kennzeichnet das erste Ziel, zwei das zweite. In der Sandbox lässt sich die zweite Technik jeder Klasse gezielt üben.</p>
- <p>Greife einen Gegner. Beim Tragen wählst du mit Tab oder Ziel eine Falle. Die rote Flugbahn zeigt den Wurf. Nochmals greifen zum Werfen, schwer angreifen für den Finisher. Schleudern und Lüfter können in weitere Geräte treffen.</p><p>Für die Luftserie Schwer halten und springen. In der Luft mehrfach schnell angreifen, mit Schwer zum Sturzschlag ansetzen. Nach Spezial sofort Schnell oder Schwer für eine Eilfolge oder einen Kraftschluss drücken. Im Sprung startet Spezial eine Luftserie.</p><p>Die Story braucht pro Etappe Punkte und ein Technikziel. Als Alternative zur Technik zählen K. o. Auf den Rampen hinter dem Start findest du weitere Geräte, Waffen und eine Comicseite.</p></div>`;
+ <p>Greife einen Gegner. Beim Tragen wählst du mit Tab oder Ziel ein Stück der Umgebung. In der Pause zeigt der Raumplan die möglichen Ziele und verrät eine Kombination pro Raum. Erscheint nach dem Aufprall ein Pfeil, drücke erneut Greifen. Die rote Flugbahn zeigt den Wurf. Nochmals greifen zum Werfen, schwer angreifen für den Finisher. Schleudern und Lüfter treffen weitere Geräte. Halte beim dritten Treffer die Richtung zum vierten Ziel.</p><p>Für die Luftserie Schwer halten und springen. In der Luft mehrfach schnell angreifen, mit Schwer zum Sturzschlag ansetzen. Nach Spezial sofort Schnell oder Schwer für eine Eilfolge oder einen Kraftschluss drücken. Im Sprung startet Spezial eine Luftserie.</p><h3>Waffen</h3><p>Dreimal Schnell mit einer Waffe löst ihren eigenen Abschluss aus. Für die Waffenaktion am Boden Block halten und Schwer neu drücken. Das kostet keine Spezialenergie. Bei Kontakt oder Abschuss sinkt die Haltbarkeit einmal.</p>
+ <h3>Training</h3><p>Wähle eine bis drei Wachen. Für Dianas Slalom passt die Reihe, für Teds Doppelkolben die Flanken. «Stillhalten» lässt die Wachen abwarten. T oder Steuerkreuz unten schaltet durch die Aufstellungen. Wechsle mit 1 und 2 oder Steuerkreuz links und rechts zwischen Freikampf und Übungen. R oder Steuerkreuz oben startet den Versuch neu. Auf Touch die eingeblendeten Felder antippen.</p>
+ <h3>Story</h3><p>Öffne die Sperre mit einem gezielten Wurf oder am Schalter. Gehe über den Steg oder durch die Unterführung. Aktiviere die beiden markierten Stationen per Griff. Sichere jede mit einem gezielten Gerätewurf oder vier K. o. Lenke den Zwischenboss in ein Gerät oder weiche seinem Ansturm vor der Sperre aus, um die Deckung zu brechen. Nutze den Schalter in der Bosszone. Am markierten Tor R, das Bossfeld oder Steuerkreuz oben drücken.</p><h3>Tonstudio</h3><p>E-Gitarre · N. P. Brosowsky, <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener noreferrer">Tonejs-Instruments</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Zwei Aufnahmen werden im Spiel gestimmt und verstärkt. Stimmen · Piper, Thorsten Emotional und Karlsson.</p></div>`;
 }
 const tips=['Schneller Haken. Seitlich ausweichen.','Landung abwarten und greifen.','Nur geschwächt oder betäubt tragbar.','Seitlich angreifen oder aufladen.','Beim Ausholen die Distanz schliessen.','Den Ansturm seitlich kreuzen.','Panzerung mit schweren Schlägen knacken.','Nach der Vorbeifahrt kontern.','Nach der Serie antworten.','Beim Ausholen Abstand halten.','Vor der Landung wegrollen.','In die Luft springen und zuschlagen.','Konter statt Schlagabtausch.','Vor den anderen ausschalten.','Auf die Silhouette achten.','Im Rücken angreifen.'];
 export function archive(data,tab='pages'){

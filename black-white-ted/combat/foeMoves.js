@@ -50,7 +50,8 @@ export function friendFor(g,e,range=8) {
   }
   return best;
 }
-export function heal(g,ally,n){
+export function heal(g,ally,n,tally){
+  if(tally&&ally.hp<ally.maxHp)tally.healed++;
   ally.hp=Math.min(ally.maxHp,ally.hp+n);ally.reaction=null;ally.flash=.13;
   g.emit('prop',{...snap(ally),kind:'heal',name:'Reparatur'});
 }
@@ -233,7 +234,7 @@ export function advanceShells(g,dt){
     g.shells.splice(i,1);
     const p=g.player;
     if(!blocked&&inside(zone,p)&&Math.abs(zone.y-p.y)<.93&&g.floor.clear(zone,p,.04))
-      shell.impact(g,owner,shell.power,angle(zone,p));
+      shell.impact(g,owner,shell.power,angle(zone,p),false,shell.tally);
   }
 }
 
@@ -264,7 +265,7 @@ export function stepVariant(g,e,damage){
       if(t<arc.start||arc.sent)continue;
       arc.sent=true;
       (g.shells??=[]).push({...missile(arc,0),life:arc.end-arc.start,
-        owner:e,zone:f.zones[i],flight:arc,impact:damage,power:s.damage});
+        owner:e,zone:f.zones[i],flight:arc,impact:damage,power:s.damage,tally:e.tally});
     }
     return;
   }
@@ -272,7 +273,7 @@ export function stepVariant(g,e,damage){
     if(cutBeam(g,e))return;
     const j=f.pulse||0;
     if(j<f.beats.length&&t>=f.beats[j]){
-      heal(g,g.enemies.find(o=>o.id===f.allyId),9);f.pulse=j+1;
+      heal(g,g.enemies.find(o=>o.id===f.allyId),9,e.tally);f.pulse=j+1;
     }
     return;
   }

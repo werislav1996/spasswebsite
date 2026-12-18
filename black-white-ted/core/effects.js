@@ -1,4 +1,4 @@
-import {trajectory} from '../combat/machines.js';
+import {preview} from '../combat/throws.js';
 import {ground,levels} from '../levels/data.js';
 const T=window.THREE;
 const tmp=new T.Object3D();
@@ -19,6 +19,10 @@ export class Effects {
   this.pool=Array.from({length:168},()=>({life:0}));this.next=0;
   this.chips=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),this.pool.length);
   this.chips.frustumCulled=false;this.chips.count=0;this.root.add(this.chips);
+  this.parts=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),54);
+  this.parts.frustumCulled=false;this.parts.count=0;this.root.add(this.parts);
+  this.bolts=new T.InstancedMesh(new T.CylinderGeometry(.5,.5,1,6),new T.MeshBasicMaterial(),54);
+  this.bolts.frustumCulled=false;this.bolts.count=0;this.root.add(this.bolts);
   this.texture=spatter();this.geo=new T.PlaneGeometry();
   this.marks=Array.from({length:28},()=>{const m=new T.Mesh(this.geo,new T.MeshBasicMaterial({map:this.texture,depthWrite:false,transparent:true,side:T.DoubleSide}));m.visible=false;this.root.add(m);return m});
   this.rings=Array.from({length:6},()=>{const m=new T.Mesh(new T.RingGeometry(.86,1,32),new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,depthWrite:false}));m.visible=false;this.root.add(m);return m});
@@ -52,23 +56,44 @@ export class Effects {
   mark.scale.set(size*.83,size,1);mark.visible=true;mark.material.color.set(color);mark.userData.life=16;
  }
  aim(g){
-  const target=g.held&&g.player.state!=='finisher'&&g.throwAim;
-  this.arc.visible=this.reticle.visible=!!target;
-  if(!target)return;
-  const a=g.player,from={x:a.x,y:a.y+1,z:a.z},flight=trajectory(from,target);
-  for(let i=0;i<19;i++){
-   const t=(i+1)/20*flight.time,k=(1-Math.exp(-t*.59))/(1-Math.exp(-flight.time*.59));
-   tmp.position.set(a.x+(target.x-a.x)*k,from.y+.38+flight.lift*t-10.5*t*t,a.z+(target.z-a.z)*k);
+  const trace=preview(g);
+  this.arc.visible=!!trace?.points.length;this.reticle.visible=!!trace?.target;
+  if(!trace)return;
+  const {target,points,flight}=trace;
+  this.arc.count=Math.min(points.length,19);
+  for(let i=0;i<this.arc.count;i++){
+   const p=points[i];
+   tmp.position.set(p.x,p.y+.38,p.z);
    tmp.scale.setScalar(i%3===0?1.15:.62);tmp.rotation.set(0,0,0);tmp.updateMatrix();
    this.arc.setMatrixAt(i,tmp.matrix);
   }
   this.arc.instanceMatrix.needsUpdate=true;
+  if(!target)return;
   this.reticle.position.set(target.x,target.y+.78,target.z);
   this.reticle.rotation.set(0,flight.yaw,0);
   this.reticle.scale.setScalar(1.12);
  }
  draw(dt,level,g){
   if(g)this.aim(g);
+  let count=0,bolts=0;
+  for(const p of g?.floor?.fragments||[]){
+   const k=Math.min(1,p.life*6)*p.radius,kit=p.style==='kit',metal=p.style==='steel';
+   tmp.position.set(p.x,p.y+p.radius,p.z);
+   tmp.rotation.set(p.spin,p.spin*.36,p.spin*.82);
+   tmp.scale.set(k*(kit?3.2:metal?1.77:2.85),k*(metal?1.47:.68),k*(kit?.83:metal?1.16:2.08));
+   if(metal&&p.colour!==0){
+    tmp.scale.set(2.2*k,k*(p.colour===1?.79:1.5),2.2*k);
+    tmp.updateMatrix();this.bolts.setMatrixAt(bolts,tmp.matrix);
+    this.bolts.setColorAt(bolts++,new T.Color(p.colour===1?0xededed:0x555555));
+    continue;
+   }
+   tmp.updateMatrix();this.parts.setMatrixAt(count,tmp.matrix);
+   this.parts.setColorAt(count++,new T.Color([0x111111,0xeeeeee,metal?0x777777:0xbb0000][p.colour]));
+  }
+  this.bolts.count=bolts;
+  if(bolts){this.bolts.instanceMatrix.needsUpdate=true;this.bolts.instanceColor.needsUpdate=true;}
+  this.parts.count=count;
+  if(count){this.parts.instanceMatrix.needsUpdate=true;this.parts.instanceColor.needsUpdate=true;}
   let n=0;
   for(const d of this.pool){
    if(d.life<=0)continue;
@@ -85,6 +110,6 @@ export class Effects {
   for(const r of this.rings)if(r.visible){const d=r.userData;d.t+=dt*4.6;r.scale.setScalar(.1+d.max*d.t);r.material.opacity=1-d.t;if(d.t>1)r.visible=false}
  }
  dispose(){
-  this.texture.dispose();this.chips.dispose();this.arc.dispose();this.root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});this.root.removeFromParent();
+  this.texture.dispose();this.parts.dispose();this.bolts.dispose();this.chips.dispose();this.arc.dispose();this.root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});this.root.removeFromParent();
  }
 }

@@ -1,4 +1,10 @@
+import {frontage} from './frontage.js';
+import {pavement} from './pavement.js';
+import {railway} from './railway.js';
+import {roomEffects} from './roomEffects.js';
+import {furnishings} from './furnishings.js';
 import {levels,ground} from './data.js';
+import {breakables} from './breakables.js';
 import {press} from './press.js';
 import {populate} from './props.js';
 import {sets} from './sets.js';
@@ -12,36 +18,11 @@ const P=Math.PI;
 
 function deck(stage,index,level) {
   const b=stage.batch(),{box}=b;
-  const [x,X,z,Z]=level.bounds;
-  // Rillen an allen Höhengrenzen. Zwischen zwei Rillen ist die Rampe eben.
-  const cuts=(axis,lo,hi)=>{
-    const values=new Set([lo,hi]);
-    for(let n=lo+3;n<hi;n+=3)values.add(n);
-    for(const [key,...range] of level.terrain)if(key===axis)
-      for(const edge of range.slice(0,4))if(edge>lo&&edge<hi)values.add(edge);
-    return Array.from(values).sort((a,b)=>a-b);
-  };
-  const ax=cuts('x',x,X),az=cuts('z',z,Z);
-  for(const cut of [level.annex.start-3,level.annex.start])if(!az.includes(cut))az.push(cut);
-  az.sort((a,b)=>a-b);
-  for(let i=1;i<ax.length;i++)for(let j=1;j<az.length;j++){
-    const u=ax[i-1],v=ax[i],a=az[j-1],c=az[j],mx=(u+v)/2,mz=(a+c)/2;
-    const dy=ground(index,v,mz)-ground(index,u,mz), dz=ground(index,mx,c)-ground(index,mx,a);
-    const y=ground(index,mx,mz),w=Math.hypot(v-u,dy),d=Math.hypot(c-a,dz);
-    const rx=-Math.atan2(dz,c-a),rz=Math.atan2(dy,v-u);
-    box(63,mx,y-.047,mz,w+.018,.066,d+.018,rx,0,rz);
-    const joint=200+((i+2*j)%4)*12;
-    const floor=[joint,159+(j%2)*24,90,(i+j)%2?176:244,179+((i+j)%3)*26,
-      153+(i%2)*16,joint,(i+j)%2?202:242][index];
-    box(floor,mx,y-.027,mz,w-.024,.054,d-.024,rx,0,rz);
-    if((i*7+j*11)%8===2)for(let k=0;k<3;k++){
-      const gx=mx-.23*w+k*.11,gz=mz-.31*d+k*.067;
-      box(130,gx,ground(index,gx,gz)+.008,gz,.19,.008,.015,rx,.33,rz);
-    }
-  }
+  pavement(stage,index);
+  frontage(stage,index);
   // Gedruckte Schlagschatten, nur dort, wo das Relief keine Kante hat.
-  for(const [wx,wz,w,d] of level.walls){
-    if(w>5)continue;
+  for(const [wx,wz,w,d,,kind] of level.walls){
+    if(w>5||kind==='tunnel')continue;
     const y=ground(index,wx,wz);
     if(Math.abs(ground(index,wx+1,wz-.45)-y)>.08)continue;
     box(15,wx+.18,y+.016,wz-.11,w+.3,.014,d+.23);
@@ -53,7 +34,25 @@ function deck(stage,index,level) {
 function obstacle(stage,index,wall,span){
   const [x,z,w,d,h]=wall, y=ground(index,x,z);
   const b=stage.batch(stage.root,[x,y,z]),{box,label}=b;
-  if(wall[5]){
+  if(wall[5]==='luggage'){
+    // Mehrere flache Kofferkarren teilen sich ein einziges Deckungshindernis.
+    for(const s of [-1,1]){
+      const edge=d*.242*s;
+      box(0,0,.23,edge,w-.06,.21,d*.46);
+      box(205,0,.35,edge,w-.19,.14,d*.42);
+      for(const side of [-1,1]){
+        b.cyl(0,side*(w*.5-.52),.157,edge+s*d*.202,.32,.155,.32,P/2);
+        box(0,w*.5-.105,.61,edge+.59*side,.112,.81,.105);
+      }
+      box(0,w*.5-.105,.984,edge,.113,.104,1.31);
+      for(let n=0;n<4;n++){
+        const u=-1.79+n*1.13;
+        box(0,u,.703,edge,1.03,.58,1.27);
+        box(n===2?'red':n%2?235:150,u,.717,edge,.944,.544,1.29);
+        box(0,u+.17,.722,edge,.087,.579,1.31);
+      }
+    }
+  }else if(wall[5]){
     fixture(stage,b,wall[5],w,d,h);
   }else if(span) {
     box(0,0,h/2-.7,0,w,h+1.4,d);
@@ -132,12 +131,13 @@ function shutters(stage,index,level){
 export function buildWorld(scene,index,ink){
   const stage=press(scene,ink),level=levels[index];
   deck(stage,index,level);
-  for(const wall of level.walls)obstacle(stage,index,wall,wall[1]===level.areaGate[1]);
-  shutters(stage,index,level);
+  for(const wall of level.walls)if(wall[5]!=='tunnel')obstacle(stage,index,wall,wall[1]===level.areaGate[1]);
+  shutters(stage,index,level);breakables(stage,index);
   sets[index](stage,level);
   gallery(stage,index,level);
   showdown(stage,index,level);
   warning(stage);telegraphs(stage);
+  railway(stage,index);furnishings(stage,index);roomEffects(stage);
   populate(stage);
   return stage;
 }

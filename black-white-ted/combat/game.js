@@ -1,3 +1,9 @@
+import {initRooms,stepRooms,hitFurnishing,roomFollow} from './roomCombat.js';
+import {initRailway,tickRailway} from './railway.js';
+import {setupDistrict,refresh,useSwitch,miniStep,blockMini} from './district.js';
+import {startTraining,trainingInput,trainingFrame} from './training.js';
+import {hitCover,prepareDevices} from './scenery.js';
+import {startTechnique,techniqueStep} from './arsenal.js';
 import {levels} from '../levels/data.js';
 import {heroes,enemies,weapons,perks,actor,state,angle,cone,dist,clamp,impulse,tick,moves,forgetRoute} from './rules.js';
 import {confirmBlow,currentRoute,queueAction,beginCharge,releaseCharge,playRoute} from './routes.js';
@@ -32,7 +38,7 @@ export class Game {
     this.combo=0;settle(this);
     this.mods=Object.fromEntries(perks.map(k=>[k.key,0]));
     this.stats={kills:0,counters:0,perfect:0,throws:0,props:0,specials:0,pickups:0,bestCombo:0,bestRank:0,damage:0,air:0,creative:0,bosses:0,
-      trapHits:0,weaponHits:0,finishers:0,dashHits:0,throwHits:0,chargedHits:0,plunges:0,juggles:0};
+      roomHits:0,roomKills:0,roomCombos:0,trapHits:0,weaponHits:0,finishers:0,dashHits:0,throwHits:0,chargedHits:0,plunges:0,juggles:0};
     this.remaining=this.mode==='time'?120:null;
     this.options=this.challenge=this.lock=this.target=this.held=this.queue=null;
     this.previous={};this.buttons={};this.slowTime=0;
@@ -67,6 +73,7 @@ export class Game {
     p.vx=p.vy=p.vz=0;p.aerial=0;p.juggle=null;
     state(p,'idle');
     for(const info of this.plan.items)this.item(info);
+    prepareDevices(this);initRooms(this);setupDistrict(this);initRailway(this);
     if(this.mode==='sandbox') {
       if(this.config.weapon!==-1)this.equip(this.config.weapon??0,false);
       this.item({kind:'prop',type:this.config.prop??0,x:p.x-.85,z:p.z-1.3});
@@ -74,6 +81,7 @@ export class Game {
     }
     if(this.mode==='rush') {this.emit('level',{level});this.startBoss();}
     else if(this.mode==='challenge') beginTrial(this,this.config.challenge??0);
+    else if(this.mode==='sandbox')startTraining(this);
     else this.waveStart();
     this.updateContext();
   }
@@ -166,7 +174,8 @@ export class Game {
   updateContext(){
     if(this.challenge){this.context=this.challenge.goal;return;}
     const a=contextAction(this);
-    this.context=a.label;
+    if(this.roomLink&&!this.held){this.context=this.roomLink.setup.name+' → '+this.roomLink.setup.target.name;return;}
+    this.context=this.district?.inRange&&!this.district.cleared&&!this.boss&&!this.held?this.district.switch.label:a.label;
   }
   step(dt,input={}) {
     if(this.phase!=='play')return;
@@ -174,6 +183,7 @@ export class Game {
     this.previous={...input};
     if(this.hitstop>0){this.hitstop=Math.max(0,this.hitstop-dt);return;}
     const pressed=this.buttons;this.buttons={};
+    if(this.mode==='sandbox'&&trainingInput(this,pressed,input))return;
     this.time+=dt;
     const p=this.player;
     if(this.boss?.state==='dead'){
@@ -184,12 +194,14 @@ export class Game {
       this.advance(dt);return;
     }
     if(this.remaining!=null && (this.remaining-=dt)<=0) {this.remaining=0;return this.end(true);}
-    if(this.bossReady && pressed.boss)this.startBoss();
+    if(this.mode==='story'&&!this.challenge&&!this.boss)refresh(this);
+    if(this.bossReady&&!this.challenge&&pressed.boss)this.startBoss();
     if(this.mode==='story'&&!this.challenge&&!this.boss) {
       if(pressed.challenge1&&this.unlocked>=2){this.clearInput();beginTrial(this,0);}
       else if(pressed.challenge2&&this.unlocked>=4){this.clearInput();beginTrial(this,1);}
     }
     decay(this,dt);tick(p,dt);
+    if(roomFollow(this,pressed.grab))delete pressed.grab;
     this.control(dt,input,pressed);
     if(this.challenge) {
       playTrial(this,dt,pressed,input);this.updateContext();return;
@@ -199,12 +211,14 @@ export class Game {
     planGroup(this,scaled);
     for(const e of this.enemies) {
       const phase=e.phase;
-      tick(e,scaled);opponent(this,e,scaled);ragdoll(this,e,scaled);
+      tick(e,scaled);if(!miniStep(this,e,scaled))opponent(this,e,scaled);ragdoll(this,e,scaled);
       if(e.boss&&phase===1&&e.phase===2)e.secondStart=e.attacks;
       if(this.phase!=='play')return;
     }
     this.separate();
     objects(this,scaled);projectileStep(this,scaled);
+    stepRooms(this,scaled);
+    if(this.railway)tickRailway(this,scaled);
     if(this.phase!=='play')return;
     this.enemies=this.enemies.filter(e=>e.hp>0||e.boss||e.t<.67);
     progress(this);
@@ -213,6 +227,7 @@ export class Game {
     p.routeReady=currentRoute(this,p)?.route??null;
   }
   advance(dt) {
+    if(this.mode==='sandbox')return trainingFrame(this,dt);
     if(this.boss) {
       if(this.boss.hp<=0 && this.boss.t>=this.boss.duration){
         if(this.mode==='rush'&&this.level<7){this.player.hp=this.player.maxHp;this.load(this.level+1);}
@@ -237,7 +252,7 @@ export class Game {
     }
   }
   separate() {
-    const body=[this.player,...this.enemies.filter(e=>e.hp>0&&e!==this.held&&e.state!=='thrown')];
+    const body=[this.player,...this.enemies.filter(e=>e.hp>0&&!e.gift&&e!==this.held&&e.state!=='thrown')];
     for(let i=0;i<body.length;i++){
       const a=body[i];
       for(let j=i+1;j<body.length;j++) {
@@ -254,7 +269,7 @@ export class Game {
   aim(input,change) {
     if(this.held){if(change)this.trapCycle=true;this.target=this.lock=null;return;}
     const p=this.player;
-    const candidates=this.enemies.filter(e=>e.hp>0&&e!==this.held&&e.state!=='thrown'&&this.floor.clear(p,e));
+    const candidates=this.enemies.filter(e=>e.hp>0&&!e.gift&&e!==this.held&&e.state!=='thrown'&&this.floor.clear(p,e));
     const facing=Math.atan2(input.aimX||0,input.aimZ??-1);
     const weight=e=>dist(p,e)-.75*Math.cos(angle(p,e)-facing)-(e.state==='windup'?.55:0)-(this.target===e?.52:0);
     if(!candidates.includes(this.lock))this.lock=null;
@@ -301,7 +316,7 @@ export class Game {
         p.vy=7.6;state(p,'jump');this.emit('jump',{});
       }else if(want==='grab'&&!this.challenge){
         if(this.held)this.held.pushed=false;
-        interact(this,i);
+        if(!useSwitch(this))interact(this,i);
       }
       else if(want==='special'&&p.energy>=100&&!this.held&&!this.challenge){
         this.attack('special',wasAir?'sky':i.heavy?'power':i.light?'rush':'base');
@@ -310,6 +325,7 @@ export class Game {
       }else if(want==='heavy'&&!this.challenge){
         if(this.held)finishGrab(this);
         else if(wasAir)this.attack('plunge');
+        else if(i.block&&p.weapon>=0&&pressed.heavy&&!this.queue?.choice)startTechnique(this,p);
         else beginCharge(this,p);
       }
       this.queue=null;
@@ -323,6 +339,7 @@ export class Game {
     }
     if(p.state==='special')specialPulse(this,p);
     if(p.state==='route')playRoute(this,p);
+    else if(p.move?.technique)techniqueStep(this,p);
     else if(p.move&&p.t>=p.active&&p.t<=p.end){
       if(p.state==='finisher')finishContact(this,p);else this.contact(p);
     }
@@ -369,6 +386,8 @@ export class Game {
   }
   contact(p) {
     const m=p.move,w=m.w;
+    hitCover(this,p,m);
+    hitFurnishing(this,p,m);
     ranged(this,p,m);
     for(const e of this.enemies) {
       if(e.hp<=0||m.hit.has(e)||e===this.held||dist(p,e)>m.reach+e.radius||
@@ -391,9 +410,9 @@ export class Game {
     }
   }
   strike(e,kind,raw,yaw,kick,stun,stop=.055,extra=0,w=null,routeMove=null) {
-    if(e.hp<=0)return;
+    if(e.hp<=0||blockMini(this,e,kind))return;
     const p=this.player,special=kind==='special',environment=kind.startsWith('prop:');
-    const heavy=['route','ricochet','heavy','charged','counter','finish','throw','finisher','aftershock','launch','plunge'].includes(kind)||special||environment;
+    const heavy=['technique','route','ricochet','heavy','charged','counter','finish','throw','finisher','aftershock','launch','plunge'].includes(kind)||special||environment;
     const armour=e.type===3&&cone(e,p)>.32||e.type===6&&e.slow<=0||e.type===12&&e.state==='windup'&&e.t<.23;
     const blocked=defend(this,e,kind,heavy,w,armour&&!heavy&&w?.effect!=='pierce'&&e.state!=='stun');
     const fx=w?.effect;

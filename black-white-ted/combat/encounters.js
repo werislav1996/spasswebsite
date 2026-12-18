@@ -35,7 +35,7 @@ export function rememberFloor(g,e){
 }
 
 export function bossOption(g,e){
- if(!e.boss||e.phase<2||e.openedPhase!==e.phase||e.hp<=0||g.phase!=='play'||
+ if(!e.boss||e.phase<2||e.openedPhase!==e.phase||e.hp<=0||g.phase!=='play'||g.railway?.crossing||
     e.hazard||e.variant||e.cooldown>0||e.attacks<(e.nextManoeuvre||0)||
     !['idle','run'].includes(e.state))return null;
  const p=g.player,d=dist(e,p),yaw=angle(e,p),id=g.level;
@@ -137,6 +137,10 @@ function pathPosition(g,e,a,b,f,jump){
 
 export function stepBossAction(g,e,dt,hurt){
  const m=e.plan;
+ if(g.railway?.crossing&&m?.id==='platforms'&&e.hp>0&&['windup','attack'].includes(e.state)){
+  // Eine bereits begonnene Entwertung darf bei der Einfahrt nicht nachschlagen.
+  reset(e);state(e,'idle');e.cooldown=.95;e.fieldDelay=.95;return true;
+ }
  if(!m||m.phase!==e.phase||!['windup','attack'].includes(e.state)||e.hp<=0){
   reset(e);e.y=g.floor.height(e);return false;
  }
@@ -202,7 +206,7 @@ export function stepBossAction(g,e,dt,hurt){
 // Im Nahkampf schafft der Boss vor einem Distanzmanöver Platz. Er bleibt
 // verwundbar und bricht vor Wänden ab. Höchstens ein Versuch je regulärem Zug.
 export function makeRoom(g,e,dt){
- if(e.phase<2||e.openedPhase!==e.phase||![0,2,3,6].includes(g.level)||
+ if(g.railway?.crossing||e.phase<2||e.openedPhase!==e.phase||![0,2,3,6].includes(g.level)||
    e.attacks<(e.nextManoeuvre||0)||!['idle','run'].includes(e.state)||e.variant||e.hp<=0){
    e.retreat=null;return false;
  }

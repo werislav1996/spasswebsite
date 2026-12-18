@@ -1,23 +1,8 @@
-// Zürich HB, ein stillgelegtes unterirdisches Tramdepot. Die Fahrbahn ist
-// ebenerdig mit dem Perron verbunden. Die silbernen Schienen sind begehbar.
+// Zürich HB. Oberleitungen, Gleis und Tür folgen der Simulation in railway.js.
 const P=Math.PI;
 export function station(stage,level) {
   const b=stage.batch(),{box,cyl,label}=b;
-  for(const x of [-17.31,17.31]){
-    box(0,x,3,-4.5,.53,9.6,40);
-    box(228,x,3.2,-4.5,.58,8.4,39);
-    box(0,x,1.3,-4.5,.62,.55,39);
-    for(let z=-23;z<15;z+=2.2)box(0,x,3.46,z,.61,7.1,.032);
-  }
-  for(const z of [-24.3,level.bounds[3]+.3]){
-    box(0,0,3,z,35,9.6,.54);box(208,0,3.2,z,34,8.4,.59);
-    box(0,0,1.24,z,34,.51,.65);
-    for(let x=-16;x<17;x+=1.9)box(0,x,3.4,z,.03,7.25,.65);
-  }
-  for(const x of [-17.31,17.31]){
-    box(0,x,4,26,.53,10,23);box(210,x,3,26,.57,7.7,23);
-    for(let z=16;z<37;z+=1.4)box(0,x,3,z,.65,7.9,.046);
-  }
+  // Die Aussenwände folgen dem begehbaren Grundriss des Bezirks.
   box(0,0,10.71,26,36,.54,24);
   box(0,0,7.81,-4.5,37,.4,41);
   for(let x=-17;x<18;x+=1.38)box(92,x,7.57,-4.5,.79,.08,39);
@@ -34,12 +19,6 @@ export function station(stage,level) {
   for(const x of [-15,-14.5,9.3,9.7,10.1]){
     cyl(24,x,5.8,-4.5,.31,39,.31,P/2);cyl(178,x+.034,5.74,-4.5,.25,39,.25,P/2);
     for(let z=-23;z<15;z+=3)cyl(0,x,5.8,z,.4,.2,.4,P/2);
-  }
-  for(const x of [11.75,13.2]){
-    box(0,x,-.543,-4.5,.21,.026,39);box(253,x,-.52,-4.5,.085,.021,39);
-  }
-  for(let z=-23;z<15;z+=.97){
-    box(59,12.5,-.547,z,2.68,.011,.21);box(0,7.22,.013,z,.26,.027,.69);
   }
   for(const x of [-5,5]){
     box(0,x,.024,-.69,.083,.026,27);
@@ -67,57 +46,42 @@ export function station(stage,level) {
     label('PERRON   13',x,.025,-5,2.15,.65,0,true,-P/2);
     label('ZÜRICH   HB',x,.025,8,2.31,.69,0,false,-P/2);
   }
-  // Kondukteursuhr mit Sekundenkelle, Betriebsnummer und Kreuz.
-  const clock=stage.batch(stage.root,[-4.3,4.1,-11.39]);
-  clock.cyl(0,0,0,0,2.05,.23,2.05,P/2);clock.cyl(255,0,0,.13,1.86,.04,1.86,P/2);
-  for(let i=0;i<12;i++){
-    const r=i*P/6;
-    clock.box(0,.76*Math.sin(r),.76*Math.cos(r),.17,.069,.2,.024,0,0,-r);
-  }
-  clock.box(0,.14,.16,.2,.115,.55,.05,0,0,-.73);clock.box(0,-.18,.25,.2,.074,.72,.05,0,0,.67);
-  clock.done();
-  const sec=stage.batch(clock.group);sec.box('red',0,.25,.25,.04,.95,.035);
-  sec.cyl('red',0,.57,.28,.18,.032,.18,P/2);sec.done();
-  stage.jobs.push((game,t)=>{sec.group.rotation.z=-t*P/30;});
+  // Die interaktive Sägeuhr an der Stirnwand ist die einzige Hallenuhr.
   box('red',4.1,4.9,-11.45,1.5,1.5,.14);
   box(255,4.1,4.9,-11.32,.29,1.07,.09);box(255,4.1,4.9,-11.32,1.07,.29,.09);
-  for(const [z,t] of [[-18,'ENDSTATION'],[-8,'TAGBLATT'],[.1,'LÜCKE!'],[8,'WURST 9.–']]){
-    box(0,-16.92,2.9,z,.12,2.65,4.87);box(252,-16.8,2.9,z,.08,2.46,4.69);
-    label(t,-16.73,3.44,z,4.29,1.02,P/2,'red');
-    for(let k=0;k<5;k++)box(1,-16.72,2.67-k*.15,z,.03,.073,4.18-k*.24);
+  const wallPanel=(part,behind)=>{
+    for(const mesh of part.done().children){
+      mesh.onBeforeRender=(_renderer,_scene,camera,geometry)=>{
+        geometry.setDrawRange(0,behind(camera.position)?0:Infinity);
+      };
+    }
+  };
+  // Die alten Plakatwandsegmente haften an den geraden Westwänden
+  // der Werkstatt, der Passage und der erweiterten Gepäckbucht.
+  for(const [x,z,t] of [[-17,-22,'ENDSTATION'],[-21,-6.37,'TAGBLATT'],[-21,-.72,'LÜCKE!'],[-25,8,'WURST 9.–']]){
+    const panel=stage.batch(),{box,label}=panel;
+    box(0,x+.08,2.9,z,.12,2.65,4.87);box(252,x+.2,2.9,z,.08,2.46,4.69);
+    label(t,x+.27,3.44,z,4.29,1.02,P/2,'red');
+    for(let k=0;k<5;k++)box(1,x+.28,2.67-k*.15,z,.03,.073,4.18-k*.24);
+    wallPanel(panel,c=>c.x<x+.35);
   }
-  label('WERKSTATT    13',0,3.95,-23.95,9,1.56);
-  label('KASSE GESCHLOSSEN',0,6.7,level.bounds[3]-.06,8.2,1.37,P,'red');
+  const back=level.bounds[2]+.15,north=stage.batch(),south=stage.batch();
+  north.label('WERKSTATT    13',0,3.95,back,9,1.56);
+  south.label('KASSE GESCHLOSSEN',0,6.7,level.bounds[3]-.06,8.2,1.37,P,'red');
+  wallPanel(south,c=>c.z>level.bounds[3]-.18);
   // Betriebsbereich mit stillgelegten Wagenhebern und Nummerntafel.
   for(const x of [-7.8,7.8]){
-    box(0,x,2.57,-23.9,3.8,5.1,.27);
-    for(let j=0;j<12;j++)box(125,x,.3+j*.32,-23.7,3.5,.24,.16);
-    label(x<0?'WAGEN 1':'WAGEN 2',x,4.46,-23.7,3.25,.8,0,true);
+    const {box,label}=north;
+    box(0,x,2.57,back,3.8,5.1,.27);
+    for(let j=0;j<12;j++)box(125,x,.3+j*.32,back+.2,3.5,.24,.16);
+    label(x<0?'WAGEN 1':'WAGEN 2',x,4.46,back+.2,3.25,.8,0,true);
   }
-  for(const x of [-2.63,2.63])for(const k of [-1,1]){
-    box(0,x+k*.66,.025,-18,.084,.016,10.7);
-    for(let i=0;i<8;i++)box(0,x+k*.65,.023,-14-i*1.14,.35,.014,.12);
+  wallPanel(north,c=>c.z<back+.32);
+  const [gx,gz]=level.gate;
+  for(const off of [-2.85,0,2.85]){
+    box(35,gx+off,.021,gz,.88,.042,11.5);
+    for(const k of [-1,1])box(240,gx+off+.34*k,.043,gz,.07,.028,11.46);
+    for(let i=-6;i<=6;i++)box(98,gx+off,.05,gz+i*.86,.68,.029,.19);
   }
-  // Fahrzeug hinter der Streckenbegrenzung. Seitentüren werden vom
-  // Türschalter und vom Abfertigungstakt bewegt.
-  box(0,17.34,1.54,-3,1.27,4.28,13.2);
-  box(251,17.19,1.55,-3,1.16,4,12.94);
-  box('red',17.03,.5,-3,.98,.47,12.97);
-  for(const z of [-8,-6.3,-4.6,-1.2,.5,2.2]){
-    box(0,16.51,2.08,z,.13,1.62,1.49);
-    box(91,16.43,2.08,z,.06,1.41,1.28);
-    box(240,16.38,2.37,z,.03,.068,1.09,.2);
-  }
-  box(0,16.42,1.44,-2.92,.08,3.5,1.94);
-  for(const side of [-1,1]){
-    const door=stage.batch(stage.root,[16.27,1.44,-2.92]);
-    door.box(247,0,0,0,.13,3.37,.91);door.box(0,-.09,.62,0,.08,1.56,.69);
-    door.box('red',-.11,-.94,0,.06,.47,.91);door.done();
-    stage.jobs.push((game,t)=>{
-      const open=game?.props?.some(p=>p.kind==='prop'&&p.type===5&&p.cooldown>0);
-      door.group.position.z=-2.92+side*(.48+(open?.85:Math.max(0,Math.sin(.94*t))*.82));
-    });
-  }
-  label('13   IRGENDWO',16.43,3.3,-3,4.6,.54,-P/2);
   b.done();
 }

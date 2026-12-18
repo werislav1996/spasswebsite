@@ -282,15 +282,8 @@ function makeItem(stage,p){
     const digits=String(type+1);
     for(let i=0;i<digits.length;i++)label(digits[i],(i-digits.length/2+.5)*.27,2.6,0,.28,.41,0,'red');
   }else machine(b,propTypes[type].model,stage);
-  if(kind==='prop'){
-    const y=['ticket','door','departures','poster','crane','arm','welder','grate','press','arcade','snack','claw','bell','wheel','spot','controls','ice','bumper','tower'].includes(propTypes[type].model)?2.62:1.94;
-    // Rote Raute und doppelte Bodenmarkierung.
-    box(0,0,y,0,.37,.37,.1,0,0,P/4);box('red',0,y,0,.28,.28,.15,0,0,P/4);
-    box(255,0,y,0,.12,.12,.18,0,0,P/4);
-    box(0,0,y,0,.37,.37,.1,0,P/2,P/4);box('red',0,y,0,.28,.28,.15,0,P/2,P/4);
-    ring(0,0,.044,0,1.58,1.58,.38,P/2);
-    ring(255,0,.052,0,1.48,1.48,.38,P/2);
-  }
+  // Nur das gewählte Wurfziel erhält einen Ring. Die übrige Einrichtung
+  // bleibt Teil des Raums, auch wenn sie sich per Griff verwenden lässt.
   return b.done();
 }
 
@@ -308,10 +301,10 @@ export function populate(stage){
   }
   const focus=aim.done();
   stage.jobs.push((game,t)=>{
-    const target=game?.held&&game?.throwAim;
+    const target=game?.chainChoice?.target||(game?.held&&game?.throwAim);
     focus.visible=!!target;
     if(target){
-      focus.position.set(target.x,target.y,target.z);
+      focus.position.set(target.x,target.baseY??target.y,target.z);
       focus.rotation.y=t*.82;
       const k=1+.054*Math.sin(t*7);
       focus.scale.set(k,1,k);
@@ -319,6 +312,7 @@ export function populate(stage){
     for(const row of pool.values())for(const group of row)group.visible=false;
     used.clear();
     for(const p of game?.props||[]){
+      if(p.mountName&&game.roomInventory===game.props&&!game.challenge&&!game.training?.lesson)continue;
       if(p.active===false || (p.locked&&!game.unlocked))continue;
       const key=(p.trap?'trap':p.kind)+'-'+p.type;
       if(!pool.has(key))pool.set(key,[]);
@@ -337,7 +331,9 @@ export function populate(stage){
       const effect=p.kind==='prop'&&propTypes[p.type].effect;
       if(p.flight>0&&effect==='throw')g.rotation.z+=p.flight*8;
       g.rotation.x=p.flight>0&&['tin','drum'].includes(propTypes[p.type].model)?p.flight*10:0;
-      g.scale.y=p.cooldown>0&&!p.trip?.78:1;
+      const wreck=p.wreck?Math.max(0,Math.min(1,((p.rebuild||0)-p.cooldown-.26)*5,p.cooldown*2.5)):0;
+      g.scale.y=p.wreck?1-.58*wreck:p.cooldown>0&&!p.trip?.78:1;
+      g.rotation.z+=wreck*(p.id%2?.18:-.18);
     }
   });
 }

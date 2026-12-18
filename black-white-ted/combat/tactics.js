@@ -2,8 +2,10 @@ import {dist,angle,cone,enemies} from './rules.js';
 import {advanceShells,variants,offset,inside,line,friendFor,buildVariant} from './foeMoves.js';
 export {variants} from './foeMoves.js';
 
+import {prepareSquad,assignRoles,priority,noticeStrike,stepAside,flankCover,guardBreak,announce,account} from './squad.js';
+
 const P=Math.PI;
-const ready=e=>e.hp>0&&!e.caught&&!e.partner&&(e.state==='idle'||e.state==='run');
+const ready=e=>e.hp>0&&!e.caught&&!e.partner&&(!e.drill||e.drill==='counter')&&(e.state==='idle'||e.state==='run');
 export const delay=d=>[1.03,.72,.54,.36][d];
 export const lead=(g,tell)=>tell*[1.2,1,.93,.84][g.difficulty];
 export const ordinary=s=>({can:'shot',laser:'shot',cannon:'shot',repair:'heal',slam:'ring',
@@ -13,6 +15,8 @@ export const ordinary=s=>({can:'shot',laser:'shot',cannon:'shot',repair:'heal',s
 // Eingabewarteschlange und tauscht angekündigte Angriffe nicht nachträglich.
 export function defend(g,e,kind,heavy,w,blocked){
   if(e.boss)return blocked;
+  if(e.mini)return false;
+  noticeStrike(g,e,kind);
   const light=kind==='light'||kind==='link';
   if(light){
     if(e.quickAt+.95>=g.time||kind==='link')e.quickUntil=g.time+2.8;
@@ -40,16 +44,16 @@ function observe(g,dt){
   o.guard=p.state==='block'?o.guard+dt:0;
 }
 function alternate(g,e){
-  if(g.mode==='sandbox'&&g.config.foeMode==='alternate')return true;
+  if(!g.training?.lesson&&g.mode==='sandbox'&&g.config.foeMode==='alternate')return true;
   return false;
 }
 function partner(g){
-  if(g.mode!=='sandbox'||g.config.foeMode!=='alternate')return;
+  if(g.mode!=='sandbox'||g.config.foeMode!=='alternate'||g.training?.lesson)return;
   const healer=g.enemies.find(e=>e.type===13&&e.hp>0);
   if(!healer)return;
   const old=g.enemies.find(e=>e!==healer&&e.hp>0);
   if(old){
-    if(old.partner&&old.hp>=old.maxHp&&healer.cooldown>0)old.hp=old.maxHp-22;
+    if(old.hp>=old.maxHp&&(old.partner&&healer.cooldown>0||old.type===13&&!healer.attacks))old.hp=Math.max(1,old.maxHp-22);
     return;
   }
   for(let n=0;n<12;n++){
@@ -63,6 +67,8 @@ function partner(g){
 
 export function reposition(g,e){
   const d=dist(e,g.player);
+  const backing=stepAside(g,e);
+  if(backing)return backing;
   if(e.flankUntil>g.time&&dist(e,e.flankPoint)>.5)return e.flankPoint;
   if(alternate(g,e)&&d<variants[e.type].min+.12){
     const yaw=angle(g.player,e);
@@ -71,7 +77,7 @@ export function reposition(g,e){
       if(g.floor.free(to,e.radius)&&g.floor.clear(e,to,.34))return to;
     }
   }
-  return null;
+  return flankCover(g,e);
 }
 function changeFlank(g,e){
   const p=g.player,dir=angle(p,e);
@@ -86,10 +92,11 @@ function changeFlank(g,e){
 export function release(g,e){
   if(e.boss||e.state==='windup'&&e.hp>0||e.state==='attack'&&e.hp>0)return;
   if(e.arming){
+    if(e.tally)e.tally.interrupted++;
     e.arming=false;e.interruptions=(e.interruptions||0)+1;
     if(e.interruptions>=2){changeFlank(g,e);e.interruptions=0;}
   }
-  e.booking=null;e.variant=null;e.plan=null;
+  e.booking=null;e.variant=null;e.plan=null;e.ambush=e.breaker=false;
 }
 
 // Erreichbare Grundaktion und passende Variante unabhängig ermitteln.
@@ -106,6 +113,10 @@ function normal(g,e){
   return {tech:tech==='heal'&&!ally?'shot':tech,allyId:ally?.id,zones,beats:ally?[]:[eta],tell:lead(g,s.tell)};
 }
 export function choose(g,e){
+  if(e.drill==='counter')return normal(g,e);
+  if(e.drill||e.assembleUntil>g.time)return null;
+  const breaker=guardBreak(g,e);
+  if(breaker)return breaker;
   const force=alternate(g,e),base=force?null:normal(g,e);
   if(!force&&((g.mode==='sandbox'&&g.config.foeMode==='base')||(!e.attacks&&base)))return base;
   const f=buildVariant(g,e,force);
@@ -120,6 +131,7 @@ export function choose(g,e){
   return {tech:'variant',plan:f,tell:lead(g,s.tell),beats:e.type===13?[]:beats,zones:f.zones};
 }
 export function record(g,e,c){
+  account(g,e,c);
   e.arming=true;e.waiting=0;e.booking={zones:c.zones,beats:c.beats};
   if(c.plan)e.lastAlt=e.attacks;else e.lastBase=e.attacks;
   e.flankUntil=0;
@@ -155,7 +167,7 @@ function opening(g,c,threats){
   if(!c.beats.length)return true;
   const gap=g.difficulty<2?.35:.22;
   if(threats.some(a=>c.beats.some(t=>Math.abs(a.t-t-c.tell)<gap)))return false;
-  if(!threats.length&&c.zones.length===1&&c.zones[0].kind==='arc')return true;
+  if(!threats.length&&c.zones.length===1&&c.zones[0].kind==='arc'&&!c.breaker)return true;
   const p=g.player,max=Math.min(4.85,g.c.speed*(c.tell+c.beats[0]-.12));
   for(let j=0;j<16;j++){
     for(const d of [Math.min(max,1.54),Math.min(max,2.62),max]){
@@ -164,7 +176,19 @@ function opening(g,c,threats){
       if(c.zones.some(z=>inside(z,q,.13))||threats.some(w=>w.zones.some(z=>inside(z,q,.1))))continue;
       if(!g.floor.free(q,p.radius)||!g.floor.clear(p,q,p.radius*.88))continue;
       if(g.enemies.some(o=>o.hp>0&&Math.abs(o.y-q.y)<1.6&&dist(o,q)<p.radius+o.radius))continue;
-      return true;
+      if(threats.length){
+        let clear=true;
+        for(let k=1;k<6;k++){
+          const v=offset(p,p.yaw+j*P/8,d*k/6);
+          const h=g.floor.height(v);
+          if(Math.abs(h-v.y)>.65||!g.floor.free(v,p.radius)||
+            g.enemies.some(o=>o.hp>0&&Math.abs(o.y-h)<1.6&&dist(o,v)<p.radius+o.radius-.04)){
+            clear=false;break;
+          }
+        }
+        if(!clear)continue;
+      }
+      c.exit=q;return true;
     }
   }
   // Der sichere Bereich der Druckwelle liegt hinter ihrer wandernden Kante.
@@ -175,11 +199,11 @@ function opening(g,c,threats){
 // Gegner, so dass ein Griff oder Treffer das zugehörige Zeitfenster freigibt.
 export function planGroup(g,dt){
   if(g.tacticFloor!==g.floor){
-    g.tacticFloor=g.floor;g.observed=null;g.shells=[];
+    g.tacticFloor=g.floor;g.observed=null;g.shells=[];prepareSquad(g);
   }
   g.foeFrame=g.time;g.nextFoe=null;
   if(g.boss){g.shells.length=0;return;}
-  observe(g,dt);partner(g);advanceShells(g,dt);
+  observe(g,dt);partner(g);advanceShells(g,dt);assignRoles(g);
   const p=g.player;
   let busy=0;
   for(const e of g.enemies){
@@ -192,12 +216,13 @@ export function planGroup(g,dt){
   if(g.attackDelay>0||busy>=(g.difficulty>=2?2:1))return;
   let threats,score=-Infinity;
   for(const e of g.enemies){
-    if(!ready(e)||e.cooldown>dt||e===g.held||e.flankUntil>g.time&&dist(e,e.flankPoint)>.5)continue;
-    const c=choose(g,e);
+    if(!ready(e)||e.cooldown>dt||e===g.held||e.retreat?.until>g.time||
+      e.flankUntil>g.time&&dist(e,e.flankPoint)>.5)continue;
+    const c=announce(g,e,choose(g,e));
     if(!c)continue;
     threats??=dangerTimes(g);
     if(!opening(g,c,threats))continue;
-    const s=(e.waiting||0)+.26*cone(p,e)+.21*Math.min(1,dist(e,p)/Math.max(1,enemies[e.type].reach));
+    const s=priority(g,e)+(e.waiting||0)+.26*cone(p,e)+.21*Math.min(1,dist(e,p)/Math.max(1,enemies[e.type].reach));
     if(s>score||s===score&&g.random()<.5){score=s;g.nextFoe={e,c};}
   }
 }

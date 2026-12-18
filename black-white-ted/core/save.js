@@ -4,7 +4,7 @@ export const key='nassfutter.black-white-ted.v2';
 const previous='nassfutter.black-white-ted.v1';
 const counters=['kills','counters','perfect','throws','props','specials','pickups','bestCombo','bestRank','damage','air','creative','bosses','runs','wins','wave','score','best','seconds','trapHits','finishers','juggles','plunges','throwHits'];
 const regular=['story','arena','time','rush','endless'];
-export const fresh=()=>({version:2,accepted:false,hero:0,costumes:[0,0,0,0],settings:{...defaults},difficulty:1,results:[],completed:[],secrets:[],medals:{},checkpoints:{},stats:Object.fromEntries(counters.map(k=>[k,0])),badges:[],seen:[],used:[],bosses:{}});
+export const fresh=()=>({version:2,accepted:false,hero:0,costumes:[0,0,0,0],settings:{...defaults},difficulty:1,results:[],completed:[],secrets:[],medals:{},checkpoints:{},districts:{},stats:Object.fromEntries(counters.map(k=>[k,0])),badges:[],seen:[],used:[],bosses:{}});
 const number=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
 const list=(o,max)=>Array.isArray(o)?[...new Set(o.filter(v=>number(v,max)))]:[];
 export function decode(raw){
@@ -34,6 +34,11 @@ export function decode(raw){
   if(number(o.medals?.[i],3))d.medals[i]=o.medals[i];
   if(i<8&&number(o.bosses?.[i]))d.bosses[i]=o.bosses[i];
   if(i<8&&i<=d.completed.length&&number(o.checkpoints?.[i],5))d.checkpoints[i]=o.checkpoints[i];
+  const snap=o.districts?.[i];
+  if(i<8&&d.checkpoints[i]&&snap?.step===d.checkpoints[i]){
+   d.districts[i]={step:snap.step,route:['low','high'].includes(snap.route)?snap.route:'',broken:number(snap.broken,3)?snap.broken:0,
+    rewarded:[0,1].map(n=>number(snap.rewarded?.[n],3)?snap.rewarded[n]:0)};
+  }
  }
  for(const r of o.results){
   if(!r||!regular.includes(r.mode)||!number(r.level,7)||!number(r.hero,3)||!number(r.rank,6)||!number(r.score))continue;
@@ -77,14 +82,20 @@ export const badges=[
 ];
 export function milestone(data,g,type,d){
  if(g.mode==='sandbox')return false;
- if(type==='unlock'&&g.mode==='story')data.checkpoints[g.level]=Math.max(g.checkpoint,data.checkpoints[g.level]||0);
+ if(type==='unlock'&&g.mode==='story'){
+  if(g.checkpoint>=(data.checkpoints[g.level]||0)){
+   data.checkpoints[g.level]=g.checkpoint;
+   data.districts[g.level]={step:g.checkpoint,route:g.district?.route||'',broken:g.floor?.broken||0,rewarded:[...(g.rewarded||[0,0])]};
+  }
+ }else if(type==='coverBreak'&&g.mode==='story'&&data.districts[g.level]?.step===g.checkpoint){data.districts[g.level].broken=g.floor.broken;}
  else if(type==='secret')add(data.secrets,2*g.level+d.index);
- else if(type==='medal'){const k=2*g.level+d.index;data.medals[k]=Math.max(data.medals[k]||0,d.medal)}
+ else if(type==='medal'){const k=2*g.level+d.index;data.medals[k]=Math.max(data.medals[k]||0,d.medal);
+  const snap=data.districts[g.level];if(g.mode==='story'&&snap?.step===g.checkpoint)snap.rewarded[d.index]=Math.max(snap.rewarded[d.index],d.medal)}
  else if(type==='bossWin')data.bosses[g.level]=(data.bosses[g.level]||0)+1;
  else if(type==='pickup')add(data.used,d.weapon);
  else if(type==='hit'&&number(d.enemy,15)&&!d.player){if(data.seen.includes(d.enemy))return false;add(data.seen,d.enemy)}
  else if(type==='end'){
-  if(g.mode==='story'&&d.win){add(data.completed,g.level);delete data.checkpoints[g.level]}
+  if(g.mode==='story'&&d.win){add(data.completed,g.level);delete data.checkpoints[g.level];delete data.districts[g.level]}
   if(regular.includes(g.mode)){
    record(data,{mode:g.mode,level:g.level,hero:g.hero,rank:g.stats.bestRank,score:g.score});
    for(const k in g.stats)if(counters.includes(k))data.stats[k]=k.startsWith('best')?Math.max(data.stats[k],g.stats[k]):data.stats[k]+g.stats[k];

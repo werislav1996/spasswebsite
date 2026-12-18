@@ -1,3 +1,4 @@
+import {probe,touchStage} from './contact.js'
 import {canvas,finish,joint,sides} from './sculpt.js'
 import {martin} from './cast.js'
 import {rider} from './riders.js'
@@ -38,6 +39,7 @@ function equip(limb,id,ink){
   limb.weapon=id
   if(id>=0){
     const tool=createWeapon(id,ink)
+    probe(tool)
     tool.position.set(0,-.046,.034)
     limb.palm.add(tool)
     limb.tool=tool
@@ -58,22 +60,30 @@ export function createActor(kind,index,costume,ink){
     b.head.position.y-=.017
   }
   mesh.scale.set(b.width,b.height,b.height)
-  function update(a,dt=0){
+  function update(a,dt=0,floor=null){
     if(a.state!=='dead'&&b.exitParts)resetExit(b)
     transition(b,a,dt)
     const weapon=['finisher','launch','air','plunge','special'].includes(a.state)?-1:a.weapon??-1
     equip(b.limbs[0],weapon<0?b.primary:weapon,ink)
     equip(b.limbs[1],weapon<0?b.secondary:-1,ink)
-    for(const l of b.limbs)if(l.tool)l.tool.visible=!['carry','throw','grab','held','loss'].includes(a.state)
+    for(const l of b.limbs)if(l.tool){
+      l.tool.scale.setScalar(1)
+      l.tool.visible=!['carry','throw','grab','held','loss'].includes(a.state)
+    }
     animate(b,a,dt)
+    if(a.move?.technique&&a.weapon!==a.move.weapon){
+      // Nach dem Bruch erscheint das Grundwerkzeug erst nach dem Ausschwingen.
+      for(const l of b.limbs)if(l.tool)l.tool.visible=false
+    }
     blend(b,a)
+    if(floor)touchStage(b,a,floor)
     if(a.state==='dead'){
       mesh.boundingSphere.radius=5.3
       curtain(b,mesh,a)
     }
   }
   update({state:'idle',speed:0,t:0})
-  return {root,update,dispose(){
+  return {root,rig:b,update,dispose(){
     for(const l of b.limbs)equip(l,-1,ink)
     mesh.geometry.dispose()
     mesh.skeleton.dispose()

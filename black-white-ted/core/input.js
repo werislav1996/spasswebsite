@@ -1,4 +1,4 @@
-const keys={KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',KeyJ:'light',KeyK:'heavy',KeyE:'grab',Space:'dodge',KeyQ:'special',Tab:'target',KeyF:'jump',ShiftLeft:'block',ShiftRight:'block',KeyR:'boss',Digit1:'challenge1',Digit2:'challenge2'};
+const keys={KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',KeyJ:'light',KeyK:'heavy',KeyE:'grab',Space:'dodge',KeyQ:'special',Tab:'target',KeyF:'jump',ShiftLeft:'block',ShiftRight:'block',KeyT:'formation',KeyR:'boss',Digit1:'challenge1',Digit2:'challenge2'};
 export class Input {
  constructor(active,pause,turn,wake){
   this.clear();
@@ -45,13 +45,13 @@ export class Input {
    if(this.orbit?.id===e.pointerId)this.orbit=null;
   });
   this.pollPad=dt=>{
-   const gp=navigator.getGamepads?.()?.[0];if(!gp){this.padX=this.padZ=0;this.start=false;for(const key of this.down.keys())if(String(key).startsWith('gp'))this.down.delete(key);return}
+   const gp=navigator.getGamepads?.()?.[0];if(!gp){this.connected=false;this.padX=this.padZ=0;this.start=false;for(const key of this.down.keys())if(String(key).startsWith('gp'))this.down.delete(key);return}
    const yes=i=>gp.buttons[i]?.pressed,axis=i=>Math.abs(gp.axes[i])>.16?gp.axes[i]:0;
    if(yes(9)&&!this.start)pause();this.start=yes(9);
    if(!active())return;
-   this.padX=axis(0);this.padZ=axis(1);
+   this.connected=true;this.padX=axis(0);this.padZ=axis(1);
    if(axis(2)||axis(3))turn(axis(2)*dt*510,axis(3)*dt*350);
-   ['jump','dodge','light','heavy','target','grab','block','special',null,null,null,null,'boss',null,'challenge1','challenge2'].forEach((k,i)=>{
+   ['jump','dodge','light','heavy','target','grab','block','special',null,null,null,null,'boss','formation','challenge1','challenge2'].forEach((k,i)=>{
     if(!k)return;
     if(yes(i))press('gp'+i,k);else this.down.delete('gp'+i);
    });

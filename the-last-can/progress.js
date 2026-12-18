@@ -1,4 +1,4 @@
-// Ein Pfad pro Fachgebiet. Die Effekte werden einmal beim Einsatzbeginn gebucht.
+// Ein Pfad pro Fachgebiet. Nur die zwei unabhängigen Baupläne greifen sofort.
 export const crew=[
   ['Martin','Der Verteidiger','Unaufhaltsam','Ramme Gegner weg und halte drei Sekunden lang die Stellung.','+25 % Leben · 10 % Schutz · −8 % Tempo · +15 % Reparatur',0,{hp:.25,armor:.1,speed:-.08,repair:.15}],
   ['Diana','Die Berserkerin','Feuerrausch','Sechs Sekunden schneller laden, stärkere Salven und 25 Punkte zusätzlicher Schutz.','+15 % Feuerrate · +12 % Tempo · −10 % Leben',1,{rate:.15,speed:.12,hp:-.1}],
@@ -16,11 +16,20 @@ export const research=[
   [['Flugschule','drone',.1,'+10 % Drohnenschaden'],['Linsenbank','laser',.12,'+12 % Laserschaden'],['Spannungsregler','energy',.15,'+15 % Stromproduktion'],['Ausbreitung','shieldRadius',.14,'+14 % Schildradius'],['Kondensator','shieldPower',.12,'+12 % Generatorschutz'],['Supraleiter','efficiency',.1,'−10 % Stromverbrauch'],['Induktion','electric',.1,'+10 % Blitzschaden'],['Landerecht','hangar',1,'Drohnenhangar verfügbar'],['Reaktorfusion','plasma',.14,'+14 % Plasmaschaden'],['Schwarmfunk','droneCount',1,'Eine weitere Kampfdrohne']],
   [['Bergung','magnet',.25,'+25 % Sammelradius'],['Plan B','rerolls',2,'Zwei zusätzliche Neuwürfe'],['Feldmedizin','healing',.18,'+18 % Heilwirkung'],['Stahlweste','armor',.04,'4 % Schadensminderung'],['Isolierung','resist',.15,'15 % Elementarschutz'],['Rettungsdecke','shield',15,'15 persönliche Schildpunkte'],['Aufladung','shieldRegen',1,'+1 Schildpunkt/s'],['Ausschuss','bans',2,'Zwei weitere Verbannungen'],['Auswahlkomitee','choice',1,'Vier Karten pro Wahl'],['Neun Leben','revive',1,'Einmal pro Einsatz wieder aufstehen']]
 ].flatMap((branch,b)=>branch.map(([name,key,value,desc],i)=>({name,key,value,desc,branch:b,id:b*10+i,cost:[3,5,8,12,15,18,24,28,34,45][i],requires:i?b*10+i-1:null})))
+// Eigenständige Baupläne behalten ihre bisherigen Knoten-IDs. Die übrigen
+// Technologiestufen bleiben eine Kette, auch ohne Kauf des Hangars.
+export const blueprints=new Map([[9,research[29]],[14,research[47]]])
+for(const n of blueprints.values())Object.assign(n,{requires:null,cost:12})
+research[48].requires=46
+export function applyBlueprints(p,s=p.run){
+  if(s)for(const n of blueprints.values())if(p.nodes.includes(n.id))s.mods[n.key]=n.value
+}
 export function buy(p,id){
   const n=research[id]
   if(!n||p.nodes.includes(id)||p.gold<n.cost||n.requires!==null&&!p.nodes.includes(n.requires))return false
   p.nodes.push(id)
   p.gold-=n.cost
+  applyBlueprints(p)
   return true
 }
 export function bonuses(p,char){
@@ -62,7 +71,7 @@ badge('Sechs Richtige','Trage sechs Waffen gleichzeitig',6,p=>p.slots)
 badge('Dreifusion','Entwickle drei Waffen in einem Einsatz',3,p=>p.triple,10)
 badge('Grosshandel','Verdiene insgesamt 10 000 Schrott',10000,p=>p.scrap,6)
 badge('Rüstkammer','Führe alle 24 Waffen ins Feld',24,p=>p.weapons.length,10)
-badge('Gewerbepark','Baue alle 18 Gebäudetypen',18,p=>p.structures.length,12)
+badge('Gewerbepark','Baue 18 verschiedene Gebäudetypen',18,p=>p.structures.length,12)
 export function awards(p){
   const ids=[]
   for(const a of achievements)if(!p.badges.includes(a.id)&&a.read(p)>=a.goal){

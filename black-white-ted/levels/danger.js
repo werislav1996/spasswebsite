@@ -25,20 +25,31 @@ function template(n,x,z,side){
 
 function mark(g,boss,cycle){
   const p=g.player,n=g.level===7&&boss.phase===3?8:g.level;
-  const x=p.x,z=p.z,y=g.floor.height(p),side=cycle%2?-1:1;
-  const heading=Math.atan2(x-boss.x,z-boss.z);
+  // Die drei Stromschienen sind fest in der Zürcher Prüfgrube eingebaut.
+  const [x,z]=n===0?g.plan.gate:[p.x,p.z];
+  const y=n===0?g.floor.height({x,z}):g.floor.height(p),side=cycle%2?-1:1;
+  const adjusted=g.floor.backwards;
+  const heading=Math.atan2(x-boss.x,z-boss.z)+(n===5&&adjusted?P:0);
   const yaw=[1,4,5,6].includes(n)?heading:0;
   const u=Math.cos(yaw),v=Math.sin(yaw),cells=new Uint8Array(stride*stride);
-  const origin={x,y,z},lead=n===8?1.38:1.62;
+  const origin={x,y,z},lead=n===8?(adjusted?1.78:1.38):1.62;
   for(let j=-half;j<=half;j++)for(let i=-half;i<=half;i++){
     const dx=i*spacing,dz=j*spacing;
-    if(!template(n,dx*u-dz*v,dz*u+dx*v,side))continue;
+    if(!template(n,dx*u-dz*v,dz*u+dx*v,adjusted&&n===2?-side:side))continue;
+    // Umgelegte Schiene, ausgerückter Greifer, entsicherte Kasse und
+    // gekapertes Sendesignal verkleinern schon das sichtbare Warnraster.
+    if(adjusted&&(
+      n===0&&Math.abs(dx)>.7||
+      n===1&&Math.max(Math.abs(dx*u-dz*v),Math.abs(dz*u+dx*v))>1.42||
+      n===3&&Math.abs(dx)>3.84||
+      n===7&&Math.abs(dz)>1.2
+    ))continue;
     const q={x:x+dx,z:z+dz,y};
     q.y=g.floor.height(q);
     if(Math.abs(q.y-y)>2.6||!g.floor.free(q,.04)||!g.floor.clear(origin,q,.025))continue;
     cells[(j+half)*stride+i+half]=1;
   }
-  return {x,y,z,side,heading,n,cells,lead,left:lead,name:names[n],fired:false};
+  return {x,y,z,side:adjusted&&n===2?-side:side,heading,n,cells,lead,left:lead,name:names[n],fired:false};
 }
 
 export function contains(area,p){
@@ -76,6 +87,9 @@ export function danger(g,boss,dt){
   }
   if(boss.fieldPhase!==boss.phase){
     boss.fieldPhase=boss.phase;boss.fieldDelay=.45;boss.fieldCount=0;boss.hazard=null;
+  }
+  if(g.railway?.crossing){
+    boss.hazard=null;boss.fieldDelay=Math.max(.8,boss.fieldDelay);return;
   }
   if(boss.variant)return;
   const a=boss.hazard;

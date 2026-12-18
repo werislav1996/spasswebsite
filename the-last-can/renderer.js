@@ -8,6 +8,7 @@ import {paintedGround,prop} from './art/land.js'
 import {hero,weapon,sidearms,drone,tints,castReady} from './art/actors.js'
 import {machine,blitMachine} from './art/machines.js'
 import {core,structure,tin} from './art/fort.js'
+import {materialBadge} from './art/salvage.js'
 import {atmosphere,drop,warning,crowdWarnings,effect,isField,shot} from './art/effects.js'
 export {castReady}
 
@@ -51,7 +52,7 @@ export function icon(el,kind,type,options={}){
   c.clearRect(0,0,w,h);c.lineCap='round';c.lineJoin='round'
   if(kind==='map'){c.drawImage(mapPreview(k),0,0,w,h);return}
   const l=options.level||1
-  const widths={hero:k===2?96:88,core:169,weapon:k===4?71:65,enemy:k===16||k===20?75:61,boss:160,building:k===3?115:101,passive:60}
+  const widths={hero:k===2?96:88,core:169,weapon:k===4?71:65,enemy:k===16||k===20?75:61,boss:160,building:k===3?115:k===18?93:101,passive:60}
   const z=min(w,h)/(widths[kind]||63)
   local(c,w*.5,h*.5,0,z)
   if(kind==='hero'){
@@ -63,31 +64,117 @@ export function icon(el,kind,type,options={}){
     if(options.evolved)c.scale(.9,.9)
     weapon(c,k,options.evolved,t)
   }else if(kind==='building'){
-    c.translate(k===3?-12:k===2?-9:-5,22);structure(c,{type:k,level:l,angle:-.35},t)
+    c.translate(k===18?0:k===3?-12:k===2?-9:-5,k===18?29:22)
+    structure(c,{type:k,level:l,angle:-.35},t)
   }else if(kind==='core'){
     c.translate(0,45);core(c,{level:l},t,true)
   }else if(kind==='boss'||kind==='enemy'){
     c.translate(kind==='enemy'&&[16,20].includes(k)?-6:0,kind==='boss'?38:18)
     machine(c,{type:k,boss:kind==='boss'?k:null,phase:options.phase||1},t)
   }else if(kind==='gold')tin(c,0,0,1.65)
+  else if(kind==='passive'&&[16,44,45,50,84,85].includes(k))materialBadge(c,k,t)
   else badge(c,k,t)
   c.restore()
 }
-function guide(c,s,view){
-  const g=view.ghost,b=view.selected,p=g||b
-  oval(c,0,0,576,576*Y,'#0528433d','#9fe9dc9c',2)
+function footprint(c,map,p,r){
+  c.beginPath()
+  if(!maps[map].plateau)c.ellipse(p.x,p.y*Y,r,r*Y,0,0,tau)
+  else{
+    // Project the perimeter onto the ground on both sides of the cliff.
+    for(let j=0;j<144;j++){
+      const a=j*tau/144,x=p.x+cos(a)*r,y=p.y+sin(a)*r
+      c.lineTo(x,y*Y-heightAt(map,x,y))
+    }
+    c.closePath()
+  }
+}
+function guide(c,s,view,z){
+  const g=view.ghost,p=g||view.selected
+  const contrast=min(1.75,max(1,1/z))
+  c.save()
+  footprint(c,s.map,s.core,576)
+  c.fillStyle='#0528433d';c.fill()
+  c.strokeStyle='#a8eddfac';c.lineWidth=1.7*contrast;c.stroke()
+  // Pre-mark every square overlapping an enemy once, including large bosses.
+  // Ignore underground units, as the placement calculation does.
+  const occupied=new Set()
+  for(const e of s.enemies){
+    if(e.hp<=0||e.underground)continue
+    const r=min(88,30+e.r)
+    if(abs(e.x)>576+r||abs(e.y)>576+r)continue
+    for(let y=Math.ceil((e.y-r)/64);y<=(e.y+r)/64;y++){
+      for(let x=Math.ceil((e.x-r)/64);x<=(e.x+r)/64;x++){
+        if((e.x-64*x)**2+(e.y-64*y)**2<r*r)occupied.add(x+y*32)
+      }
+    }
+  }
   for(let y=-576;y<=576;y+=64)for(let x=-576;x<=576;x+=64){
     if(x*x+y*y>576**2)continue
     const y0=y*Y-heightAt(s.map,x,y)
-    let invalid=blocked(s,x,y,30)||x*x+y*y<93**2||(s.hero.x-x)**2+(s.hero.y-y)**2<45**2
-    if(!invalid)invalid=s.buildings.some(o=>(o.x-x)**2+(o.y-y)**2<60**2)
-    box(c,x-30,y0-30*Y,60,60*Y,invalid?'#cc302130':'#2bffed14',invalid?'#ffd8b535':'#c4fff975',4,1)
-    if(invalid)line(c,[x-13,y0+13*Y,x+13,y0-13*Y],'#ffdbb996',3)
+    const taken=s.buildings.some(o=>(o.x-x)**2+(o.y-y)**2<(o.r+30)**2)
+    const invalid=taken||blocked(s,x,y,30)||x*x+y*y<(s.core.r+30)**2||
+        (s.hero.x-x)**2+(s.hero.y-y)**2<(s.hero.r+30)**2||occupied.has((x+y*32)/64)
+    if(invalid){
+      box(c,x-30,y0-20,60,40,taken?'#1322347d':'#8b261c39',taken?'#ffd287af':'#ffab8c81',4,1.2)
+      for(let j=-1;j<=1;j++)line(c,[x+j*15-8,y0+10,x+j*15+8,y0-10],'#ffd7ae78',2.1)
+    }else{
+      box(c,x-30,y0-20,60,40,'#58ffef10','#c6fff771',4,1.05)
+      if(g)oval(c,x,y0,1.4*contrast,1.4*contrast,'#d6fff3b3')
+    }
   }
-  if(p){
-    if(p.range>0)oval(c,p.x,p.y*Y-heightAt(s.map,p.x,p.y),p.range,p.range*Y,'#65f2fc18',cyan,2)
-    oval(c,p.x,p.y*Y-heightAt(s.map,p.x,p.y),37,37*Y,'#fff4bd54',gold,3)
+  if(p?.range>0){
+    const offline=!g&&p.powered===false&&!(p.ready>0)
+    const tone=offline?'#f2ae72':p.type===18?'#85ffd8':cyan
+    footprint(c,s.map,p,p.range)
+    c.fillStyle=tone+'1a';c.fill()
+    c.strokeStyle='#1021308f';c.lineWidth=4.5*contrast;c.stroke()
+    c.strokeStyle=tone;c.lineWidth=2.1*contrast
+    if(g||offline)c.setLineDash([11*contrast,6*contrast])
+    c.stroke();c.setLineDash([])
   }
+  c.restore()
+}
+function availableToStation(p,d){
+  return p?.type===18&&!(p.powered===false&&!(p.ready>0))&&!d.pulling&&d.value>0&&
+    (d.kind==='scrap'||d.kind==='xp')&&(d.x-p.x)**2+(d.y-p.y)**2<=p.range**2
+}
+function selection(c,s,view,z,t){
+  const g=view.ghost,p=g||view.selected
+  if(!p)return
+  const invalid=g&&(g.valid===false||g.reason),col=g?(invalid?'#ff795d':cyan):gold
+  const core=p===s.core||p.id===0,sw=core?76:32,sh=core?37:22
+  const scale=min(1.8,max(1,1/z))
+  // Die Vorschau lässt passende Beute auch hinter einem Baum erkennen.
+  // Kisten, Dosen und bereits von der Figur angezogene Pakete bleiben unten.
+  if(p.type===18)for(const d of s.drops)if(availableToStation(p,d)){
+    oval(c,d.x,d.y*Y-heightAt(s.map,d.x,d.y),16,10,'#172a3b66',d.kind==='xp'?'#6cdbff':'#ffbe57',2)
+    drop(c,d,t,true,s.map)
+  }
+  local(c,p.x,p.y*Y-heightAt(s.map,p.x,p.y),0)
+  if(g){
+    const conflict=s.buildings.some(b=>(b.x-g.x)**2+(b.y-g.y)**2<(b.r+30)**2)
+    box(c,-31,-21,62,42,invalid?'#a32d2970':'#43fce839',col,5,1.6)
+    c.globalAlpha=conflict?.2:invalid?.54:.9
+    structure(c,{...g,level:1},t)
+    c.globalAlpha=1
+  }
+  // Brackets stay legible even with the reduced zoom on a phone. Draw the
+  // selected building normally so its status lamps and upgrade remain clear.
+  for(const a of [-1,1])for(const b of [-1,1]){
+    const arm=[a*(sw-12),b*sh,a*sw,b*sh,a*sw,b*(sh-9)]
+    line(c,arm,ink,5*scale);line(c,arm,col,2.6*scale)
+  }
+  if(g){
+    local(c,0,-66-7*(scale-1),0,scale)
+    oval(c,0,0,10,10,ink,col,1.7)
+    if(invalid){line(c,[-4,-4,4,4],col,2.9);line(c,[-4,4,4,-4],col,2.9)}
+    else line(c,[-5,0,-1,4,5,-4],col,2.9)
+    c.restore()
+  }else{
+    const y=core?-124:p.type===18?-76:-65
+    path(c,[-8,y,8,y,0,y+8],gold,ink,2)
+  }
+  c.restore()
 }
 function links(c,s,g){
   const walls=s.buildings.filter(b=>b.type<2)
@@ -155,12 +242,12 @@ function paintHero(c,s,t,settings){
 }
 // Keep one recent number per screen-sized cell and cap decorative bursts,
 // never the damage areas themselves. This also keeps the player's feet visible.
-function crowdEffects(c,s,t,settings,visible,seen){
+function crowdEffects(c,s,t,settings,visible,seen,build){
   let shots=20,rings=5,bursts=18,labels=24,beams=24
   seen.clear()
   for(let i=s.fx.length-1;i>=0;i--){
     const f=s.fx[i],kind=f.kind
-    if(f.x2==null&&!visible(f,100))continue
+    if((build&&kind==='build')||(f.x2==null&&!visible(f,100)))continue
     if(kind==='text'){
       if(labels<=0||settings.numbers===false)continue
       const cell=floor(f.x/52)*128+floor(f.y/42)
@@ -253,12 +340,13 @@ export class Renderer {
     sunlight(c,s,sky,visible,low)
     ambience(c,m,s.map,t,sky,visible,low)
     groundMotion(c,s,t)
-    if(build)guide(c,s,view)
+    if(build)guide(c,s,view,this.z)
     for(const a of s.shots)if(isField(a)&&visible(a,a.r))shot(c,a,t,low,s.map)
     if(crowd)crowdWarnings(c,s,t)
     else for(const a of s.hazards)if(!a.projectile)warning(c,a,t,false,s.map)
-    for(const d of s.drops)if(visible(d))drop(c,d,t,low,s.map)
-    links(c,s,view.ghost)
+    const stationPreview=build&&(view.ghost||view.selected)
+    for(const d of s.drops)if(visible(d)&&!availableToStation(stationPreview,d))drop(c,d,t,low,s.map)
+    links(c,s,view.ghost?.valid===false||view.ghost?.reason?null:view.ghost)
     const rows=this.rows;let n=0
     const add=(o,key)=>{
       if(!visible(o))return
@@ -309,17 +397,16 @@ export class Renderer {
     for(let a of s.shots)if(!isField(a)&&visible(a))shot(c,a,t,low,s.map)
     for(let a of s.hazards)if(a.projectile&&visible(a))shot(c,a,t,low,s.map)
     if(crowd){
-      crowdEffects(c,s,t,settings,visible,this.seen)
+      crowdEffects(c,s,t,settings,visible,this.seen,build)
       local(c,s.hero.x,s.hero.y*Y-heightAt(s.map,s.hero.x,s.hero.y),0)
       paintHero(c,s,heroTime,settings)
       c.restore()
-    }else for(let f of s.fx)if(f.x2!=null||visible(f,120))effect(c,f,t,settings,low,s.map)
-    if(build&&view.ghost){
-      const b=view.ghost,col=b.valid===false||b.reason?red:cyan
-      local(c,b.x,b.y*Y-heightAt(s.map,b.x,b.y),0);box(c,-31,-22,62,44,'#07142066',col,5,3.5)
-      c.globalAlpha=.82;structure(c,{...b,level:1},t);c.globalAlpha=1
-      txt(c,col===red?'×':'✓',0,-65,24,col,4);c.restore()
+    }else for(const f of s.fx){
+      // Das Bauzeichen steht sonst bei angehaltener Zeit auf der Anlage.
+      if(build&&f.kind==='build')continue
+      if(f.x2!=null||visible(f,120))effect(c,f,t,settings,low,s.map)
     }
+    if(build)selection(c,s,view,this.z,t)
     c.restore()
     atmosphere(c,w,h,s.map,t,night,settings,low,s.blizzard,sky)
     if(menu){

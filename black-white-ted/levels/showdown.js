@@ -14,27 +14,6 @@ function backstage(stage,index,l){
   const {box,cyl,ball,ring,label}=panel;
   let animate=()=>{};
   switch(index){
-    case 0:{
-      // Ein letztes ausserplanmässiges Tram fährt quer in die Halle.
-      box(0,0,2.28,0,15.4,4.53,.54);box(236,0,2.36,.31,15.1,4.18,.17);
-      box('red',0,.93,.42,15.08,.82,.12);
-      for(const s of [-1,1])for(const a of [2.6,4.6,6.6]){
-        box(0,s*a,2.76,.48,1.85,2.14,.18);box(145,s*a,2.78,.59,1.64,1.9,.069);
-        box(249,s*a,3.17,.65,1.29,.085,.06,0,0,.28);
-        cyl(0,s*a,.32,0,.78,.66,.78,P/2);
-      }
-      box(0,0,2.17,.51,3.02,3.72,.07);
-      label('13    SCHLUSSKONTROLLE',0,4.51,.49,7.33,1.02,0,true);
-      const doors=[-1,1].map(s=>{
-        const door=child(.71*s,2.1,.67);
-        door.box(233,0,0,0,1.42,3.72,.16);door.box(0,0,.55,.1,1.18,2.13,.12);
-        door.box('red',0,-1.16,.11,1.41,.82,.13);return door.group;
-      });
-      animate=(t,k,beat)=>{
-        panel.group.position.x=x+(1-k)*-24+.32*Math.sin(t);
-        for(const [j,door] of doors.entries())door.position.x=(j?1:-1)*(.74+1.35*beat);
-      };break;
-    }
     case 1:{
       // Werkkran mit zwei gegenläufigen Zahnrädern.
       box(0,0,4.88,0,17,.82,.53);
@@ -49,8 +28,13 @@ function backstage(stage,index,l){
       const grab=child(0,2.7,.46);
       grab.box(0,0,2.1,0,.21,4.2,.28);grab.box('red',0,0,0,3.77,.89,.71);
       for(const s of [-1,1])grab.box(0,1.45*s,-.85,0,.56,1.79,.66,0,0,-s*.45);
-      animate=(t,k,beat)=>{wheels[0].rotation.z=t;wheels[1].rotation.z=-t;
-        grab.group.position.y=3.78-1.64*beat;grab.group.position.x=Math.sin(t*1.54);
+      animate=(t,k,beat,phase,g)=>{
+        wheels[0].rotation.z=t;wheels[1].rotation.z=-t;
+        const barrier=g.floor.cover[0],reach=barrier.opening>0?Math.min(1,(.74-barrier.opening)*3):
+          Math.min(1,barrier.lit*3.34);
+        grab.group.position.y=3.78-1.64*beat-.56*reach;
+        grab.group.position.x=(1-reach)*Math.sin(t*1.54)+reach*(barrier.x-x);
+        grab.group.position.z=.46+reach*(barrier.z-back-.46);
         panel.group.position.y=y+(1-k)*6;};break;
     }
     case 2:{
@@ -108,7 +92,12 @@ function backstage(stage,index,l){
       const lamp=child(0,2.18,.38);
       lamp.cyl(252,0,0,0,3.35,.12,3.35,P/2);lamp.ring(0,0,0,.09,3.02,3.02,1.09);
       lamp.box('red',0,0,.14,.1,2.9,.045);lamp.box('red',0,0,.14,2.9,.1,.045);
-      animate=(t,k)=>{panel.group.position.y=y+(1-k)*6.2;lamp.group.position.x=Math.sin(t*1.37)*5.2;};break;
+      animate=(t,k,beat,phase,g)=>{
+        const reverse=g.floor.backwards;
+        panel.group.position.y=y+(1-k)*6.2;
+        lamp.group.position.x=Math.sin(t*1.37)*(reverse?-5.2:5.2);
+        lamp.group.rotation.z=reverse?P/4:0;
+      };break;
     }
     case 6:{
       // Dose um Dose an der zweiten Abfülllinie.
@@ -121,8 +110,8 @@ function backstage(stage,index,l){
         tin.label('TED',0,0,1.2,1.89,1.04,0,'red');
         tins.push(tin.group);
       }
-      animate=(t,k)=>{panel.group.position.y=y-4.17*(1-k);
-        tins.forEach((tin,j)=>{tin.position.x=(j*3+t*2.4)%15-7.5;tin.rotation.z=.11*Math.sin(t*3+j);});};break;
+      animate=(t,k,beat,phase,g)=>{panel.group.position.y=y-4.17*(1-k);
+        tins.forEach((tin,j)=>{tin.position.x=((j*3+t*2.4)%15-7.5)*(g.floor.backwards?-1:1);tin.rotation.z=.11*Math.sin(t*3+j);});};break;
     }
     case 7:{
       // Die äusseren Senderwände wechseln in sets.js in jeder Phase die
@@ -146,11 +135,12 @@ function backstage(stage,index,l){
     if(!element.visible){if(!boss||boss.phase<2)start=null;return;}
     start??=t;
     const k=Math.min(1,(t-start)*1.65),pulse=boss.state==='windup'?Math.min(1,boss.t/boss.duration):.5+.42*Math.sin(t*2.73);
-    animate(t,k*k*(3-2*k),pulse,boss.phase);
+    animate(t,k*k*(3-2*k),pulse,boss.phase,g);
   };
 }
 
 export function showdown(stage,index,level){
+  if(index===0)return; // Der echte Triebwagen fährt durch das Bahntor.
   let change;
   stage.jobs.push((g,t)=>{
     if(!change&&g?.boss)change=backstage(stage,index,level);

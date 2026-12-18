@@ -1,4 +1,6 @@
 import {angle,dist,cone,impulse,state,clamp} from './rules.js';
+import {chainTechnique,techniqueStep as playTechnique} from './weaponAction.js';
+export {startTechnique} from './weaponAction.js';
 import {activate} from './props.js';
 import {damagePlayer} from './opponents.js';
 
@@ -125,6 +127,10 @@ export function styleWeapon(g,p,m) {
     if(w.effect==='gold')m.stun=Math.max(m.stun,.76);
     return;
   }
+  if(m.name==='finish'){
+    chainTechnique(g,p,m);
+    return;
+  }
   if(['stab','punch','hook','foam','airgun'].includes(w.effect))m.arc=.55;
   if(['sweep','slap','shield'].includes(w.effect))m.arc=-.73;
   if(['quake','sonic','chord','gold'].includes(w.effect)&&p.state!=='light')m.arc=-1;
@@ -163,21 +169,54 @@ export function ranged(g,p,m) {
     if(item)activate(g,item,p.yaw);
   }
 }
+// Eine Salve teilt ihre getroffenen Ziele, auch nach Waffenbruch. Das Geschoss
+// behält die ursprüngliche Reichweite, Schadensquelle und Restzahl an Abprallern.
+function launchTechnique(g,p,m){
+  const fx=m.w.effect,special=m.special;
+  const start=g.shots.length;
+  const speed=fx==='roll'?13:fx==='airgun'?21:17;
+  const [spread,count]=fx==='splinter'?(special?[.292,7]:[.18,3]):fx==='airgun'&&special?[.209,3]:[0,1];
+  fire(g,p,fx,m.aim,m.damage,speed,spread,count);
+  for(let i=start;i<g.shots.length;i++){
+    const o=g.shots[i];
+    o.life=m.reach/o.speed;
+    o.technique=m;o.hit=m.hit;
+    o.bounces=fx==='roll'&&special?1:0;
+  }
+  return start<g.shots.length;
+}
+export function techniqueStep(g,p){
+  playTechnique(g,p,launchTechnique);
+}
+function rebound(g,o){
+  if(!o.bounces)return false;
+  const test={x:o.x,y:o.y-.22,z:o.z,radius:.1,vx:Math.sin(o.yaw)*o.speed,vz:Math.cos(o.yaw)*o.speed};
+  if(!g.floor.resolve(test,1)||!g.floor.free(test,.095))return false;
+  o.bounces--;o.yaw=Math.atan2(test.vx,test.vz);
+  o.x=test.x;o.z=test.z;o.y=test.y+.22;
+  g.emit('ricochet',{x:o.x,y:o.y,z:o.z,weapon:o.technique.weapon});
+  return true;
+}
 export function projectileStep(g,dt) {
   for(const o of g.shots) {
+    if(o.life<=0)continue;
     o.life-=dt;
     o.x+=Math.sin(o.yaw)*o.speed*dt;o.z+=Math.cos(o.yaw)*o.speed*dt;
     o.y=o.kind==='roll'?g.floor.height(o)+.28:o.y+o.vy*dt;
     const ceiling=g.floor.bridge[4];
-    if(!g.floor.free(o,.1)||g.floor.underpass(o)&&o.y<ceiling&&o.y>ceiling-.42){o.life=0;continue;}
+    if(!g.floor.free(o,.1)&&!rebound(g,o)||g.floor.underpass(o)&&o.y<ceiling&&o.y>ceiling-.42){o.life=0;continue;}
     if(o.friendly) {
       for(const e of g.enemies) {
         if(o.hit.has(e)||o.routeMove?.hit.has(e)||e.hp<=0||dist(o,e)>e.radius+.25||o.y<e.y-.08||o.y>e.y+2.4)continue;
+        if(o.technique&&(e.caught||e===g.held||e.state==='thrown'||!g.floor.clear(o,e)))continue;
         o.hit.add(e);o.routeMove?.hit.add(e);
-        g.strike(e,o.kind,o.damage,o.yaw,o.kind==='airgun'?24:9,.59,.043,o.hit.size>1?500:0,null,o.routeMove);
+        if(o.technique){
+          const m=o.technique;
+          g.strike(e,m.name,o.damage,o.yaw,m.kick,m.stun,m.stop,o.hit.size>1?370:0,m.w);
+        }else g.strike(e,o.kind,o.damage,o.yaw,o.kind==='airgun'?24:9,.59,.043,o.hit.size>1?500:0,null,o.routeMove);
         if(o.kind!=='roll'){o.life=0;break;}
       }
-      const item=g.props.find(a=>a.kind==='prop'&&a.active&&!a.cooldown&&(!o.routeMove||!a.trap)&&dist(a,o)<.8&&Math.abs(a.y-o.y)<2.3&&g.floor.clear(o,a));
+      const item=g.props.find(a=>a.kind==='prop'&&a.active&&!a.cooldown&&(!(o.routeMove||o.technique)||!a.trap)&&dist(a,o)<.8&&Math.abs(a.y-o.y)<2.3&&g.floor.clear(o,a));
       if(item)activate(g,item,o.yaw);
     } else if(dist(o,g.player)<.72 && o.y>=g.player.y-.06 && o.y<g.player.y+2.12) {
       if(g.player.state==='block'&&g.player.weapon===18){

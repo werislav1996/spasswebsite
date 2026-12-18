@@ -1,8 +1,9 @@
-import {crew,branches,difficulties,achievements,research,charPrice,mapPrice,bonuses,reward} from './progress.js'
+import {crew,branches,difficulties,achievements,research,charPrice,mapPrice,bonuses,reward,blueprints} from './progress.js'
 import {maps} from './maps.js'
 import {enemies,bosses} from './director.js'
-import {weapons,buildings,passives,cost,improveCost,repairCost,sellValue,buildingPower,buildingRange} from './combat.js'
-import {events,eventCost,nextXP,speed} from './engine.js'
+import {weapons,buildings,passives,cost,improveCost,repairCost,sellValue,buildingPower,buildingRange,salvageType,pickupStats} from './combat.js'
+import {choiceLabel} from './arsenal.js'
+import {events,eventCost,nextXP,speed,config} from './engine.js'
 import {line} from './voice.js'
 import {fieldRules,fieldGuard,dist} from './common.js'
 const symbols={
@@ -59,14 +60,17 @@ function dossier(page,p){
     const w=kind==='weapon',b=kind==='building'
     return `<article>${pic(kind,i,106,b?'data-level="3"':'')}<small>${String(i+1).padStart(2,'0')} / ${data.length}</small><h3>${d.name}</h3>
       <p>${d.desc}</p>${w?`<b>${d.damage} TP · ${d.rate}/s · ${d.range} m</b><hr>
-      ${pic('weapon',i,92,'data-evo="1"')}<small>Stufe 8 + ${d.partner} + Kern</small><h4>${p.evos.includes(i)?'★ ':''}${d.evo}</h4><p>${d.evoDesc}</p>`:b?`<b>${d.cost} Schrott · ${d.hp} LP · ${d.time} s</b><p>Strom ${-d.power} · Radius ${d.range} m</p>${i===9||i===14?'Forschung · '+(i===9?'Feuerleitung':'Landerecht'):''}`:kind==='passive'?`<b>+${+(d.value*(d.flat?1:100)).toFixed(2)}${d.flat?'':' %'} · Max. ${d.max}</b>`:`<b>${d.hp} Basis-LP · ${d.speed} m/s</b>`}</article>`
+      ${pic('weapon',i,92,'data-evo="1"')}<small>Stufe 8 + ${d.partner} + Kern</small><h4>${p.evos.includes(i)?'★ ':''}${d.evo}</h4><p>${d.evoDesc}</p>`:b?`<b>${d.cost} Schrott · ${d.hp} LP · ${d.time} s</b><p>Strom ${-d.power} · Radius ${d.range} m</p>${blueprints.has(i)?'Bauplan · '+blueprints.get(i).name+' · '+(p.nodes.includes(blueprints.get(i).id)?'Erforscht':blueprints.get(i).cost+' Dosen'):i===salvageType?salvageInfo(1):''}`:kind==='passive'?`<b>+${+(d.value*(d.flat?1:100)).toFixed(2)}${d.flat?'':' %'} · Max. ${d.max}</b>`:`<b>${d.hp} Basis-LP · ${d.speed} m/s</b>`}</article>`
   }).join('')}</div>`
 }
 function badgeIcon(i){
   return `<div class="emblem">${pic('badge',i,64)}<small>${String(i+1).padStart(2,'0')}</small></div>`
 }
 function lab(p){
-  return `<p class="hint">Ziehe die Forschungswege zur Seite. Die Wirkung beginnt beim nächsten Einsatz.</p><div id="tree" tabindex="0">${branches.map((branch,i)=>`<div class="branch"><h3>${branch}</h3>${research.filter(n=>n.branch===i).map(n=>{
+  return `<div class="plans-research"><h3>Baupläne <small>Sofort aktiv</small></h3>${[...blueprints].map(([type,n])=>{
+    const owned=p.nodes.includes(n.id)
+    return btn('buy:'+n.id,pic('building',type,70)+`<span>${buildings[type].name}<small>${n.name} · ${owned?'Erforscht':'Dauerhaft'}</small></span>`+(owned?svg('ok'):money(n.cost)),'project',owned||p.gold<n.cost)
+  }).join('')}</div><p class="hint">Weitere Forschung gilt ab dem nächsten Einsatz. Ziehe die Wege zur Seite.</p><div id="tree" tabindex="0">${branches.map((branch,i)=>`<div class="branch"><h3>${branch}</h3>${research.filter(n=>n.branch===i&&![...blueprints.values()].includes(n)).map(n=>{
     const done=p.nodes.includes(n.id),lock=n.requires!==null&&!p.nodes.includes(n.requires)
     return btn('buy:'+n.id,`<small>${done?'Erforscht · 1/1':lock?'Zuerst '+research[n.requires].name:'Stufe 0 → 1'}</small><b>${n.name}</b><span>${n.desc}</span>${done?svg('ok'):money(n.cost)}`,'node '+(done?'done':lock?'locked':''),done||lock||p.gold<n.cost)
   }).join('')}</div>`).join('')}</div>`
@@ -104,6 +108,7 @@ export function menu(v,p,s,opts){
   }).join('')}</div>`)
   if(page==='pause')return header('Einsatz angehalten',`<div class="split"><section><h3>${crew[s.char].name} · Stufe ${s.level}</h3><p>${maps[s.map].name} · ${difficulties[s.diff]} · ${clock(s.time)}</p><div class="load">${inventory(s)}</div>
     <p>${s.weapons.map(w=>(w.evolved?weapons[w.type].evo:weapons[w.type].name)+' '+w.level).join(' · ')}</p><p>${s.passives.map(w=>passives[w.type].name+' '+w.level).join(' · ')}</p>
+    <p>Beute · ${Math.round(config.dropRadius*(1+(s.mods.magnet||0)))} m Radius · ${Math.round(650*(1+(s.mods.pullSpeed||0)))} m/s Einzug · ${Math.round((s.mods.scrapChance||0)*100)} % auf +1 Schrott</p>
     <p>${Math.round(speed(s))} m/s · ${s.cores} Kerne · ${s.stats.kills} Abschüsse</p>${btn('priority',svg('target')+' Ziel · '+priority[s.hero.priority])}
     <p>${crew[s.char].skill} · ${crew[s.char].desc}</p><h3>Im Feld</h3><p>Beim Laufen ab ${fieldRules.inner} m vom Kern sinkt der erlittene Schaden bis ${fieldRules.outer} m um bis zu ${Math.round(fieldRules.guard*100)} %. Ab ${fieldRules.lootRadius} m heilt eingesammelter Schrott ${fieldRules.heal} LP, frühestens alle ${fieldRules.delay} s. Diese Welle verbleiben ${fieldRules.max-(s.fieldKits||0)} Bergungen.</p><h3>Steuerung</h3><p>WASD / Pfeile oder ${opts.left?'rechts':'links'} ziehen. Zum Zielen ${opts.left?'links':'rechts'} ziehen. E Spezial, Leertaste Ausweichen, B Bauen, Esc Pause. Im Bauplan ziehst du die Karte zu den äusseren Feldern.</p><p>Schütze den Kern. Übrige Beute kommt nach jeder Welle zu dir. Für eine Evolution brauchst du Stufe 8, den passenden Gegenstand und einen Kern.</p></section><section>${damage(s.stats.damage)}</section></div>`,
     btn('leave','Hauptmenü')+btn('settings','Einstellungen')+btn('resume','Weiter','main'))
@@ -122,7 +127,7 @@ function result(p,s){
 }
 export function choice(s,ban){
   return `<main class="overlay"><div class="window choice"><div class="row"><h2>Stufe ${s.level}</h2><b>${ban?'Karte zum Verbannen wählen':'Ausrüstung wählen'}</b>${money(s.gold)}</div>
-    <div class="cards" style="--n:${s.cards.length}">${s.cards.map((c,i)=>btn('pick:'+i,`<small>${rarity[c.rarity]} ${s.plan.includes(c.type)&&c.kind!=='passive'?'· Plan':''}</small>
+    <div class="cards" style="--n:${s.cards.length}">${s.cards.map((c,i)=>btn('pick:'+i,`<div class="card-tag">${choiceLabel(s,c)}</div><small>${rarity[c.rarity]} ${s.plan.includes(c.type)&&c.kind!=='passive'?'· Plan':''}</small>
       ${pic(c.kind==='passive'?'passive':'weapon',c.type,135,c.kind==='evo'?'data-evo="1"':'')}<h3>${c.name}</h3><p>${c.desc}</p><b>${c.before} → ${c.after}</b><span>${c.hint}</span>`,'card r'+c.rarity)).join('')}</div>
     <div class="row">${btn('roll','Neu würfeln · '+s.rerolls,'',!s.rerolls)}${btn('ban',ban?'Abbrechen':'Verbannen · '+s.bans,ban?'active':'',!s.bans)}${btn('skip','Überspringen · +18')}</div></div></main>`
 }
@@ -141,19 +146,93 @@ export function condition(s,b){
   const status=b.ready>0?'Bau '+b.ready.toFixed(1)+' s':b.disabled>0?'Gestört '+b.disabled.toFixed(1)+' s':outage?'Stromausfall':b.powered===false?'Ohne Strom':'Betriebsbereit'
   const active=nominal>0&&(outage||b.powered===false)?0:nominal
   const damage=core||buildings[b.type].weapon!=null?' · '+fmt(core?s.stats.damage.core:b.damage)+' Schaden':''
+  if(b.type===salvageType){
+    const active=b.wave===s.wave
+    return `${fmt(b.hp)}/${fmt(b.max)} LP · ${radius} m · ${status} · Welle ${s.wave} · ${active?b.picked||0:0} Pakete (+${active?b.pickedScrap||0:0} Schrott, +${active?b.pickedXP||0:0} EP)`
+  }
   return fmt(b.hp)+' / '+fmt(b.max)+' LP'+damage+' · '+reachAndPower(radius,active)+' · '+status
 }
-export function buildView(s,v){
-  const {group,type,selected:b,ghost:g}=v
-  const types=[[0,1,11,12,13,15,16,17],[2,3,4,5,6,7,8,9,10,14]][group]
-  const d=buildings[type]
-  const head=`<div class="buildtop">${btn('done',svg('back')+' Weiter')}<b>${svg('scrap')} ${s.scrap}</b><b class="power">${svg('skill')} ${s.used}/${s.power}</b>${btn('core','Kern · '+s.core.level)}${btn('group',group?'Versorgung':'Geschütze')}</div>`
+const tabs=[
+  ['Türme',[2,3,4,6,7,8]],['Spezial',[9,14,5,10]],
+  ['Versorgung',[salvageType,12,15,16]],['Schutz',[0,1,11,13,17]]
+]
+const shortNames=['Mauer','Tor','MG-Turm','Scharfschütze','Flamme','Raketen','Tesla','Laser','Eis','Artillerie','Minen','Werkstatt','Kraftwerk','Schild','Hangar','Schrottwerk','Forschung','Radar','Auto-Sammler']
+export const buildingTab=type=>tabs.findIndex(([,types])=>types.includes(type))
+function salvageInfo(level){
+  const {capacity,period}=pickupStats(level)
+  return `${capacity} Pakete / ${period.toLocaleString('de-CH')} s`
+}
+function designButton(s,i){
+  const node=blueprints.get(i),locked=node&&!s.mods[node.key],price=cost(s,i)
+  const flow=buildingPower(s,i),supply=flow>0?'+'+flow:flow<0?'−'+Math.abs(flow):''
+  const label=buildings[i].name+(locked?' · '+node.name+' für '+node.cost+' Dosen':' · '+price+' Schrott')
+  return `<button data-do="type:${i}" title="${label}" aria-label="${label}" class="design${locked?' sealed':''}">
+    ${pic('building',i,86)}<strong>${shortNames[i]}</strong>
+    <span>${locked?svg('lock')+' '+money(node.cost):`<b class="price" data-price="${price}">${svg('scrap')} ${price}</b>`}
+    ${supply?`<b class="power">${svg('skill')} ${supply}</b>`:''}</span></button>`
+}
+export function supplyState(s,type){
+  const demand=-buildingPower(s,type)
+  if(demand<=0||s.used+demand<=s.power+.001)return 'ready'
+  if(s.blackout>0)return 'offline'
+  const pending=s.buildings.reduce((sum,b)=>sum+(b.type===12&&b.hp>0&&b.ready>0?buildingPower(s,12,b.level):0),0)
+  return s.power+pending+.001>=s.used+demand?'building':'missing'
+}
+function buildDetails(s,v,p){
+  const {type,ghost:g,selected:b}=v
+  const back=btn('unselect',svg('back')+'Baupläne','catalogue')
   if(b){
-    const isCore=b===s.core,upgrade=improveCost(s,b),fix=repairCost(s,b)
-    return head+`<section class="buildbox"><div class="row"><h3>${isCore?tiers[b.level-1]:buildings[b.type].name} · Stufe ${b.level}</h3>${btn('unselect',svg('close')+'<span class="sr">Schliessen</span>')}</div><p id="condition">${condition(s,b)}</p>
-      <div class="row wrap">${btn('improve',upgrade?'Ausbau '+upgrade:'Maximum','main',!upgrade||s.scrap<upgrade)}${btn('repair','Reparatur '+fix,'',!fix||s.scrap<fix)}${isCore?'':btn('sell','Verkauf +'+sellValue(b))}${isCore||buildings[b.type].weapon!=null?btn('priority',priority[b.priority]):''}</div></section>`
+    const core=b===s.core,upgrade=improveCost(s,b),fix=repairCost(s,b),collector=b.type===salvageType
+    const next=collector&&upgrade?' · Danach '+salvageInfo(b.level+1)+' · '+pickupStats(b.level+1).range+' m':''
+    return `<div class="work active-site">${back}
+      <div class="spec"><h3>${core?tiers[b.level-1]:buildings[b.type].name} · St. ${b.level}</h3>
+        <div id="condition">${condition(s,b)}</div>
+        ${collector?`<div class="rate">${salvageInfo(b.level)}${next}</div>`:''}</div>
+      <div class="operations">${btn('improve',upgrade?'Ausbau '+upgrade:'Maximum','main',!upgrade||s.scrap<upgrade)}
+      ${btn('repair','Reparatur '+fix,'',!fix||s.scrap<fix)}
+      ${core||buildings[b.type].weapon!=null?btn('priority',svg('target')+priority[b.priority]):''}
+      ${core?'':btn('sell','Verkauf +'+sellValue(b),'danger')}</div></div>`
   }
-  return head+`<section class="buildbox"><div class="row">${d?`<div><h3>${d.name} · ${cost(s,type)} S · ${reachAndPower(buildingRange(s,type),buildingPower(s,type))}</h3><span>${g?.reason||d.desc}</span></div>${btn('place',g?.reason?'Blockiert':'Bauen','main',!g||!!g.reason)}`:'Bauplan wählen oder Anlage antippen. Ziehen verschiebt die Karte.'}</div><div class="strip">${types.map(i=>btn('type:'+i,`${pic('building',i,80)}<b>${cost(s,i)}</b><span>${buildings[i].name}</span>`,i===type?'chosen':'')).join('')}</div></section>`
+  const d=buildings[type],n=blueprints.get(type),lock=n&&!s.mods[n.key]
+  const need=cost(s,type),flow=buildingPower(s,type),supply=supplyState(s,type),noPower=supply==='missing'
+  const stats=reachAndPower(buildingRange(s,type),flow)
+  let text,action
+  if(lock){
+    const miss=Math.max(0,n.cost-p.gold)
+    text=`${n.name} · Dauerhaft, auch in diesem Einsatz. ${miss?'Noch '+miss+(miss===1?' Dose':' Dosen')+' nötig. Wellen und Bosse bringen Dosen.':'Sofort verfügbar.'}`
+    action=btn('blueprint:'+type,svg('lock')+'Freischalten '+money(n.cost),'main',miss>0)
+  }else{
+    const shortage=Math.max(0,need-s.scrap)
+    const reason=g?.reason==='Zu wenig Schrott'?'Noch '+shortage+' Schrott nötig':g?.reason
+    text=reason|| (type===salvageType?'Automatisch Schrott und EP · '+salvageInfo(1):d.desc)
+    action=(noPower?btn('plant',svg('skill')+'Kraftwerk','need-power'):'')+btn('place','Bauen '+svg('scrap')+need,'main',!g||!!g.reason)
+  }
+  const tip=noPower?'Strom fehlt · Kraftwerk zuerst bauen oder später anschliessen.':
+    supply==='building'?'Strom verfügbar, sobald das Kraftwerk fertig ist.':
+    supply==='offline'?'Stromausfall · Das Netz ist vorübergehend abgeschaltet.':
+    v.returnTo!=null?'Nach dem Bau weiter mit '+buildings[v.returnTo].name+'.':'Bauplatz antippen, dann Bau bestätigen.'
+  return `<div class="work" data-supply="${supply}">${back}${pic('building',type,90)}
+    <div class="spec"><h3>${d.name} <small>${stats}${lock?' · '+need+' Schrott':''}</small></h3>
+    <div class="${g?.reason||lock?'caution':''}">${text}</div>
+    ${!lock?`<div class="${noPower?'caution':'rate'}">${tip}</div>`:''}</div>
+    <div class="operations">${action}</div></div>`
+}
+export function buildView(s,v,p={gold:0}){
+  const {group,selected:b,type}=v
+  const current=tabs[group]?group:0
+  const list=!b&&type==null
+  const categories=tabs.map(([name],i)=>`<button data-do="group:${i}" aria-pressed="${b!==s.core&&i===current}">${name}</button>`).join('')
+  const plans=tabs[current][1]
+  return `<section class="buildbox" aria-label="Baumenü">
+    <div class="dockbar"><nav aria-label="Baukategorien">${categories}
+      <button data-do="core" aria-pressed="${b===s.core}">Kern <small>${s.core.level}</small></button></nav>
+      <div class="funds">
+        <b title="Schrott">${svg('scrap')}<span id="build-scrap">${s.scrap}</span></b>
+        <b class="power" title="Strombedarf / Erzeugung">${svg('skill')}<span id="build-power">${s.used}/${s.power}</span></b>
+        <b class="gold" title="Goldene Dosen">${svg('gold')}<span id="build-gold">${p.gold}</span></b>
+      </div>${btn('done',svg('ok')+'Fertig','done-build')}</div>
+    ${list?`<div class="designs" style="--count:${plans.length}">${plans.map(i=>designButton(s,i)).join('')}</div>`:buildDetails(s,v,p)}
+  </section>`
 }
 export function hud(s,opts,pace=1){
   return `<div class="hud"><div class="top"><button data-do="pause" class="portrait" aria-label="Charakterwerte">${pic('hero',s.char,87)}</button>

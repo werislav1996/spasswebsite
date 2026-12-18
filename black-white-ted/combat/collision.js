@@ -1,4 +1,6 @@
+import {inside,edgeDistance,collideOutline,sweepInside,cornerNodes} from '../levels/footprints.js';
 import {upper} from '../levels/extensions.js';
+import {coverFor} from './scenery.js';
 import {levels,ground} from '../levels/data.js';
 import {clamp,dist} from './rules.js';
 
@@ -10,9 +12,29 @@ export class Floor {
     this.plan=levels[level];
     this.annex=this.plan.annex;
     this.bridge=this.annex.bridge;
+    this.cover=coverFor(level);this.coverPhase=this.broken=0;
+    this.machines=[];this.fragments=[];this.open=false;this.revision=0;
+    this.rebuild();
+  }
+  restoreCover(mask=0){
+    this.broken=(Number(mask)||0)&3;
+    for(const c of this.cover){
+      c.broken=!!(this.broken&c.bit);c.active=!c.broken&&c.index===(this.coverPhase>=2?1:0);
+      c.struck=false;c.opening=c.lit=0;
+    }
+    this.rebuild();
+  }
+  rebuild(){
+    this.revision++;
+    this.walls=this.plan.walls.concat(this.cover.filter(c=>c.active).map(c=>c.wall));
+    this.closedWalls=this.walls.concat([this.plan.areaGate]);
+    if(this.plan.railGate)this.closedWalls.push(this.plan.railGate);
+    // Bei geschlossener Schleuse darf auch ein Katapultwurf die
+    // Trennwand nicht überfliegen oder auf ihrem Rand landen.
+    this.partition=new Set(this.closedWalls.filter(w=>w[1]===this.plan.areaGate[1]));
     this.cells=new Map();
     this.nodes=[];
-    this.plan.walls.concat([this.plan.areaGate]).forEach(w=>{
+    this.closedWalls.forEach(w=>{
       const [x,z,width,depth]=w;
       const l=x-width/2, r=x+width/2, b=z-depth/2, f=z+depth/2;
       for(let i=Math.floor((l-1.5)/4);i<=Math.floor((r+1.5)/4);i++)
@@ -32,15 +54,16 @@ export class Floor {
       }
       return {cx,start,w,end,base,side,length:Math.abs(end-start)};
     });
+    this.nodes.push(...cornerNodes[this.level]);
     this.nodes=this.nodes.filter(n=>this.free(n,.72));
-    this.open=false;
-    this.closedWalls=this.plan.walls.concat([this.plan.areaGate]);
+
   }
   height(a) {
     let h=ground(this.level,a.x,a.z,a.deck&&a.y===undefined?Infinity:a.y);
     if(a.y===undefined||a.y<=h+.2)return h;
     for(const w of this.near(a)) {
-      if(this.open&&w===this.plan.areaGate) continue;
+      if(this.open&&(w===this.plan.areaGate||w===this.plan.railGate))continue;
+      if(!this.open&&this.partition.has(w))continue;
       const [x,z,width,depth,rise]=w, top=ground(this.level,x,z)+rise;
       if(a.y>=top-.025&&Math.abs(a.x-x)<width/2&&Math.abs(a.z-z)<depth/2)h=Math.max(h,top);
     }
@@ -57,19 +80,21 @@ export class Floor {
     return a.x>=x&&a.x<=X&&a.z>=z&&a.z<=Z;
   }
   near(a){return this.cells.get(Math.floor(a.x/4)*1000+Math.floor(a.z/4))||[];}
+  inside(p,r=0){return inside(this.level,p,r);}
+  edgeDistance(p){return edgeDistance(this.level,p);}
   free(a,r=.5) {
-    const [x,X,z,Z]=this.plan.bounds;
-    if(a.x<x+r||a.x>X-r||a.z<z+r||a.z>Z-r) return false;
+    if(this.railBlock?.(a,a,r)||!this.inside(a,r))return false;
     if(a.z>this.annex.start-r&&!this.elevated(a)){
       for(const ramp of this.ramps){
         const t=(a.z-ramp.start)*ramp.side;
         if(t>.5&&t<ramp.length+r&&Math.abs(a.x-ramp.cx)<ramp.w+r)return false;
       }
     }
-    return !this.near(a).some(w=>(!this.open||w!==this.plan.areaGate)&&
+    return !this.near(a).some(w=>(!this.open||w!==this.plan.areaGate&&w!==this.plan.railGate)&&
       Math.abs(w[0]-a.x)<w[2]/2+r && Math.abs(w[1]-a.z)<w[3]/2+r);
   }
   clear(a,b,r=0) {
+    if(this.railBlock?.(a,b,r)||!sweepInside(this.level,a,b,r))return false;
     const dx=b.x-a.x,dz=b.z-a.z;
     if(Math.max(a.z,b.z)>=this.annex.start){
       const above=this.elevated(a),other=this.elevated(b);
@@ -86,8 +111,8 @@ export class Floor {
         }
       }
     }
-    for(const w of this.open?this.plan.walls:this.closedWalls){
-      if(Math.min(a.y,b.y)>w[4]+ground(this.level,w[0],w[1])) continue;
+    for(const w of this.open?this.walls:this.closedWalls){
+      if(Math.min(a.y,b.y)>w[4]+ground(this.level,w[0],w[1])&&(this.open||!this.partition.has(w)))continue;
       const sx=w[0]-a.x,sz=w[1]-a.z,hx=w[2]/2+r,hz=w[3]/2+r;
       const x1=(sx-hx)/(dx||1e-9),x2=(sx+hx)/(dx||1e-9);
       const z1=(sz-hz)/(dz||1e-9),z2=(sz+hz)/(dz||1e-9);
@@ -127,7 +152,8 @@ export class Floor {
   navigate(a,b) {
     const r=Math.min(.69,a.radius*.95);
     if(this.clear(a,b,r)) return b;
-    if(a.pathTime>0 && a.way && dist(a,a.way)>.35) return a.way;
+    if(a.pathTime>0 && a.pathRevision===this.revision && a.way && dist(a,a.way)>.35) return a.way;
+    a.pathRevision=this.revision;
     a.pathTime=.42;
     const nodes=[a,...this.nodes,b],cost=new Map([[a,0]]),prev=new Map(),front=[a];
     while(front.length) {
@@ -146,16 +172,41 @@ export class Floor {
     }
     return a.way=b;
   }
+  // Kugelmittelpunkt in Weltkoordinaten für Griff, Werkzeug und lose Teile.
+  // Die Referenz bestimmt die Ebene bei einer Berührung von unten.
+  pointContact(v,radius=.1,reference=null){
+    const p=this.probe??={};
+    p.x=v.x;p.z=v.z;p.radius=radius;p.vx=p.vz=0;
+    const below=this.underpass(v)&&(reference?reference.y<this.bridge[4]-.29:v.y<this.bridge[4]-.24);
+    p.y=below?Math.min(v.y-radius,this.bridge[4]-.43-2*radius):v.y-radius;
+    this.resolve(p);
+    p.y+=radius;
+    for(const o of this.machines){
+      if(!o.trap||!o.active||o.wreck||Math.abs(p.x-o.x)>1.68||Math.abs(p.z-o.z)>1.68)continue;
+      const span=o.trapStyle==='spring'?.43:o.trapStyle==='jaws'?1.08:2.23;
+      if(p.y+radius<o.y||p.y-radius>o.y+span)continue;
+      const s=Math.sin(o.mountYaw||0),c=Math.cos(o.mountYaw||0);
+      for(let side=-1;side<=1;side+=2){
+        const x=o.x+c*side*.84-s*.14,z=o.z-s*side*.84-c*.14;
+        const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz),limit=radius+.17;
+        if(d>=limit)continue;
+        if(d<1e-5){p.x+=s*limit;p.z+=c*limit;}
+        else{p.x+=dx*(limit/d-1);p.z+=dz*(limit/d-1);}
+      }
+    }
+    const hit=Math.abs(p.x-v.x)+Math.abs(p.y-v.y)+Math.abs(p.z-v.z)>1e-6;
+    if(hit){v.x=p.x;v.y=p.y;v.z=p.z;}
+    return hit;
+  }
   resolve(a,restitution=0) {
-    const [minX,maxX,minZ,maxZ]=this.plan.bounds,r=a.radius;
+    const r=a.radius;
     let hit=false;
     const bounce=(nx,nz)=>{
       hit=true;
       const dot=a.vx*nx+a.vz*nz;
       if(dot<0){a.vx-=(1+restitution)*dot*nx;a.vz-=(1+restitution)*dot*nz;}
     };
-    if(a.x<minX+r||a.x>maxX-r){bounce(a.x<minX+r?1:-1,0);a.x=clamp(a.x,minX+r,maxX-r);}
-    if(a.z<minZ+r||a.z>maxZ-r){bounce(0,a.z<minZ+r?1:-1);a.z=clamp(a.z,minZ+r,maxZ-r);}
+    collideOutline(this.level,a,r,bounce);
     if(a.z>=this.annex.start-r){
       for(const q of this.ramps){
         const t=(a.z-q.start)*q.side,dx=a.x-q.cx;
@@ -172,12 +223,15 @@ export class Floor {
       }
     }
     for(const w of this.near(a)){
-      if(this.open&&w===this.plan.areaGate) continue;
+      if(this.open&&(w===this.plan.areaGate||w===this.plan.railGate))continue;
       const [x,z,h,d,y]=w;
-      if(a.y>=ground(this.level,x,z)+y-.025) continue;
+      if(a.y>=ground(this.level,x,z)+y-.025&&(this.open||!this.partition.has(w)))continue;
       const dx=a.x-clamp(a.x,x-h/2,x+h/2),dz=a.z-clamp(a.z,z-d/2,z+d/2);
       const len=Math.hypot(dx,dz);
       if(len>=r) continue;
+      if(a.state==='thrown'||a.boss&&a.rush&&a.state==='attack'||a.flight>0){
+        for(const c of this.cover)if(c.wall===w)c.struck=true;
+      }
       if(len>1e-6) {
         a.x+=dx*(r/len-1); a.z+=dz*(r/len-1);bounce(dx/len,dz/len);
       } else if(h/2-Math.abs(a.x-x)<d/2-Math.abs(a.z-z)){
@@ -186,6 +240,7 @@ export class Floor {
         const s=Math.sign(a.z-z)||1;a.z=z+s*(d/2+r);bounce(0,s);
       }
     }
+    if(hit)collideOutline(this.level,a,r,bounce);
     a.y=Math.max(this.height(a),a.y);
     return hit;
   }

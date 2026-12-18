@@ -1,0 +1,19 @@
+/* Die Übungswahl sitzt unter dem aktuellen Lernschritt. */
+#offers:has([data-drill]){top:max(15%,calc(3vh + 4.5em))!important;max-width:58vw;gap:4px}
+#offers [data-drill]{min-height:32px;white-space:nowrap;padding:.35em .72em}
+#hud:has([data-drill]) #context{max-width:min(48vw,42em)}
+.dojo select{min-width:0;max-width:100%}
+.dojo>label:first-child{grid-column:1/-1}
+#panel .details:has(.dojo){align-self:start;gap:.65em}
+#panel .details:has(.dojo) h1{font-size:clamp(32px,5.7vh,68px)}
+#panel .details:has(.dojo) .form{margin:0}
+@media(max-height:550px){
+ #offers:has([data-drill]){top:21%!important}
+ #offers [data-drill]{min-height:28px;font-size:12px;padding:.22em .54em}
+ #hud:has([data-drill]) #context{max-width:37vw;font-size:12px}
+}
+@media(orientation:portrait){
+ #offers:has([data-drill]){top:max(27%,calc(16vh + 4.7em))!important;max-width:94vw}
+ #hud:has([data-drill]) #context{bottom:36%;max-width:86vw;width:max-content}
+ #offers [data-drill]{padding:.3em .45em}
+}

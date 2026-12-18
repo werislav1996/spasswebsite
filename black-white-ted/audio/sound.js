@@ -60,14 +60,36 @@ export class Sound{
   const n=this.note.bind(this),w=d.weapon>=0?d.weapon:0;
   if(['trap','bossWin','finisher','airchain','rank'].includes(event)&&d.up!==false&&this.ctx)this.crowd(event,d);
   if(event==='tell'||event==='bossMove'){
-   if(!d.variant&&event!=='bossMove')return;
+   if(!d.variant&&!d.ambush&&!d.breaker&&event!=='bossMove')return;
+   this.band?.duck?.(.36);
    const two=['returnCut','mortar','feint','linkBeam'].includes(d.variant);
    n('fight',360,620,.115,.105,'triangle');
    if(two||event==='bossMove')n('fight',470,970,.15,.118,'triangle',.15);
   }else if(event==='route'){
    n('fight',d.hero===3?155:295,74,.27,.23,'triangle');
    n('fight',875,3300,.18,.17,'noise',.05);
+  }else if(event==='district'||event==='chainChoice'){
+   n('room',235,470,.12,.16,'square');n('room',470,705,.14,.12,'triangle',.09);
+  }else if(event==='rail'){
+   if(d.phase==='arrival'||d.phase==='depart'){
+    n('room',73,175,1.5,.22,'triangle');
+    for(let i=0;i<8;i++)n('room',188,48,.14,.12,'noise',i*.17);
+   }else if(d.phase==='closing'||d.phase==='warning'){
+    n('room',895,747,.38,.14,'sine');n('room',920,810,.42,.13,'sine',.32);
+   }
+  }else if(event==='roomHit'&&d.style){
+   if(this.ctx&&(d.kill||d.combo))this.crowd('trap',d);
+   const clip={press:'door',jaws:'crack',spring:'creak',fan:'engine',arc:'relay'}[d.style];
+   this.props?.play(clip,.78,{room:.67,rate:.88+(d.slot%5)*.063,variant:.13});
+   n('fight',d.kind==='cut'?1250:204,52,.29,.35,d.kind==='cut'?'sawtooth':'triangle');
+   if(d.kind==='spark'||d.kind==='smash')n('room',3300,210,.54,.39,'noise');
+   if(d.combo)n('fight',105,41,.32,.53,'triangle',.09);
+  }else if(event==='coverBreak'||event==='machineFinish'){
+   n('fight',220,41,.32,.26,'noise');n('fight',99,42,.35,.27,'triangle');
+  }else if(event==='technique'){
+   n('fight',720,105,.18,.115,'triangle');
   }else if(event==='hazard'){
+   this.band?.duck?.(.72);
    this.props?.play('relay',.53,{variant:.03});
    for(let i=0;i<3;i++)n('room',635+i*135,650+i*135,.12,.22,'triangle',i*.24);
   }else if(event==='trap'){
@@ -91,6 +113,12 @@ export class Sound{
    n('fight',410+w*23,2870,.18,.37,'noise');n('fight',209,59,.17,.11,'triangle');
   }else if(['special','boss','phase','bossWin','end'].includes(event)){
    if(event==='special')this.cast?.play(['clunk','engine','slide','mew'][d.hero],.72,{rate:1.1});
+   if(event==='boss'){
+    const root=[146.83,110,196,164.81,220,130.81,98,123.47][d.level];
+    for(const [i,semi] of [0,[7,3,6,12,8,4,2,1][d.level],-5].entries()){
+     const f=root*2**(semi/12);n('room',f*1.02,f,.34,.18,d.level%2?'square':'triangle',i*.156);
+    }
+   }
    if(event==='boss'||event==='phase')this.props?.play(scenery[d.level],.66,{room:.82,rate:.78});
    const chord=event==='end'?(d.win?[0,4,7,12,16,19]:[7,6,3,1,0,-12]):[0,3,7,10,12];
    chord.forEach((semi,i)=>{const f=110*2**(semi/12);n('music',f,f*.995,.53,.119,'sawtooth',i*.094)});

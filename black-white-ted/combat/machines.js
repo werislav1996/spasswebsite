@@ -1,3 +1,6 @@
+import {roomTargets,contactRoom} from './roomCombat.js';
+import {operate,scatter} from './scenery.js';
+import {trajectory,openArc as canReach,freeFlight,launchAt,connections,relayRoute,offerFourth,finishMachine} from './throws.js';
 import {propTypes} from '../levels/data.js';
 import {angle,dist,clamp,state,impulse} from './rules.js';
 
@@ -27,70 +30,85 @@ const settings=[
 export const hardware=settings.map(([kg,radius,damage,kick,lift,bounce,drag,reset],i)=>
  ({...propTypes[i],kg,radius,damage,kick,lift,bounce,drag,reset}));
 const ready=o=>o.kind==='prop'&&o.active&&!o.cooldown&&!o.flight;
-const canReach=(g,a,o)=>Math.abs(a.y-o.y)<2.25&&g.floor.clear(a,o,.38);
+export {trajectory} from './throws.js';
 const wrap=t=>Math.atan2(Math.sin(t),Math.cos(t));
 const arm=(g,e)=>Math.min(16,11.5*g.c.grip*(1+.2*g.mods.grip)/Math.sqrt(e.mass)+g.player.speed*.3);
 export function aimThrow(g,dir,manual=false){
  const p=g.player,held=g.held;
  if(!held)return null;
  const reach=arm(g,held);
- const visible=g.props.filter(o=>o.trap&&ready(o)&&dist(p,o)<=reach&&canReach(g,p,o));
+ const visible=g.props.filter(o=>o.trap&&ready(o)&&dist(p,o)<=reach&&canReach(g,p,o,held.radius));
+ const fixtures=roomTargets(g,p,reach,held.radius);
+ visible.push(...fixtures);
  if(!visible.includes(g.throwLock))g.throwLock=null;
- const cost=o=>Math.abs(wrap(angle(p,o)-dir))*4.6+dist(p,o)*.27-(o===g.throwAim ? .1 : 0);
+ const cost=o=>Math.abs(wrap(angle(p,o)-dir))*5.9+dist(p,o)*.21+(o.furnishing?.18:0)-(o===g.throwAim ? .1 : 0);
  visible.sort((a,b)=>cost(a)-cost(b)||a.id-b.id);
  if(g.trapCycle){
   g.trapCycle=false;
-  if(visible.length)g.throwLock=visible[(visible.indexOf(g.throwAim)+1)%visible.length];
+  if(visible.length){
+   // Eine stabile Reihenfolge verhindert Schleifen beim Weiterdrehen der Kamera.
+   visible.sort((a,b)=>a.id-b.id);
+   g.throwLock=visible[(visible.indexOf(g.throwAim)+1)%visible.length];
+  }
  }
  if(g.throwLock)return g.throwLock;
+ if(g.roomPin&&fixtures.includes(g.roomPin))return g.roomPin;
  let cone=g.autoAim?(manual?.71:1.56):.16;
  return visible.find(o=>Math.abs(wrap(angle(p,o)-dir))<=cone||dist(p,o)<1.15)||null;
-}
-// Löse Fluggeschwindigkeit und Vertikalimpuls für dieselbe Reibung wie Floor.integrate.
-// Die Vorschau liest diese Kurve, am Ziel muss der tatsächliche Körper die Öffnung treffen.
-export function trajectory(origin,goal){
- const d=Math.max(.2,dist(origin,goal)),time=clamp(d/16+.13,.27,.91);
- const decay=.59,range=(1-Math.exp(-decay*time))/decay;
- const lift=(goal.y+.46-origin.y)/time+10.5*(time+1/60);
- return {time,speed:d/range,lift,yaw:angle(origin,goal)};
 }
 export function hurl(g,i){
  const p=g.player,e=g.held,manual=Math.hypot(i.x||0,i.z||0)>.25;
  const dir=manual?Math.atan2(i.x,i.z):p.yaw,goal=aimThrow(g,dir,manual);
  const yaw=goal?angle(p,goal):dir;
- const momentum=p.speed;
  g.held=null;g.throwAim=g.throwLock=null;state(p,'throw',.31);p.yaw=yaw;
+ e.trapRest=0;e.roomSetup=null;e.aimedId=goal?.id;e.chainClosed=0;e.relay=null;e.pushed=false;
+ if(goal)g.stats.aimedThrows=(g.stats.aimedThrows||0)+1;
  e.rag=null;e.catchTime=0;e.trapChain=0;e.vy=0;e.trapTarget=goal;e.trapHistory=new Set();
  Object.assign(e,{x:p.x,y:p.y+1,z:p.z});
  state(e,'thrown',1.12);e.collided=new Set();
  if(goal){
   const arc=trajectory(e,goal);
   impulse(e,arc.yaw,arc.speed);e.vy=arc.lift;
- }else impulse(e,yaw,Math.min(25,(13+momentum*.4)*g.c.grip*(1+g.mods.grip*.25)/Math.sqrt(e.mass)),5.2);
+ }else {
+  const arc=freeFlight(g,e,yaw);
+  impulse(e,yaw,arc.speed,arc.lift);
+ }
  g.stats.throws++;g.emit('throw',{yaw,lock:goal?.type});
 }
 export function contactDevice(g,e,dt,fromThrow){
- if(e.boss||e===g.held||!e.hp||e.trapRest>g.time||g.challenge)return false;
+ if(e.boss||e===g.held||!e.hp||e.trapRest>g.time||e.chainClosed>g.time||fromThrow&&e.trapChain>=4||g.challenge)return false;
  const speed=Math.hypot(e.vx,e.vz);
+ if(!fromThrow&&e.trapTarget)e.trapTarget=null;
  if(!fromThrow&&!(speed>5.5&&['hurt','stun','fall'].includes(e.state)))return false;
+ if(e.trapTarget?.railSlot!=null)return false;
+ if(e.trapTarget?.furnishing)return contactRoom(g,e,fromThrow);
  const hit=o=>{
-  if(!o||!ready(o)||!o.trap||(fromThrow&&e.trapHistory?.has(o.id)))return false;
+  if(!o||o.railSlot!=null||!ready(o)||!o.trap||(fromThrow&&e.trapHistory?.has(o.id)))return false;
   const def=hardware[o.type];
   return Math.abs(e.y-o.y)<(o.trapStyle==='spring'?1.18:2.24)&&dist(e,o)<=def.radius
    &&g.floor.clear(e,o,.09);
  };
  const o=hit(e.trapTarget)?e.trapTarget:g.props.find(hit);
- if(!o)return false;
+ if(!o)return !e.trapTarget&&contactRoom(g,e,fromThrow);
  const h=hardware[o.type],dir=Math.atan2(e.vx,e.vz);
  const chain=fromThrow?(e.trapChain||0)+1:1;
  if(!fromThrow)e.trapHistory=new Set();
  (e.trapHistory??=new Set()).add(o.id);
  e.trapChain=chain;e.trapTarget=null;e.trapRest=g.time+.26;e.rag=null;
  o.trip=.95;o.cooldown=h.reset;o.flash=.36;o.hostile=false;
- if(fromThrow&&chain===1)g.stats.throwHits++;
+ if(e.mini){e.exposed=6;e.shield=false;e.rush=null;}
+ if(o.trapStyle==='screen'){
+  o.wreck=true;o.rebuild=o.cooldown;scatter(g,o,9,'panel',e);
+ }
+ const aimed=fromThrow&&chain===1&&e.aimedId===o.id;
+ if(chain===1){
+  if(fromThrow&&!e.pushed)g.stats.throwHits++;
+  const key=aimed?'aimedTrapHits':'incidentalTrapHits';
+  g.stats[key]=(g.stats[key]||0)+1;
+ }
  g.stats.props++;g.stats.trapHits=(g.stats.trapHits||0)+1;
  // Die Presse nimmt den Körper in die Backen. Die Schleuder wirft ihn
- // zum nächsten Gerät in Reichweite. Nach drei Kontakten endet die Kette.
+ // zum nächsten Gerät. Beim dritten Kontakt kann der Spieler nachlenken.
  const launch=['spring','fan'].includes(o.trapStyle);
  const captor=['press','jaws'].includes(o.trapStyle);
  const x=o.x,z=o.z;
@@ -99,25 +117,26 @@ export function contactDevice(g,e,dt,fromThrow){
  const strength=clamp((speed-6)*.76,0,14);
  const impulseYaw=h.effect==='pull'?dir+Math.PI:h.effect==='spin'?dir+Math.PI/2:dir;
  const freeze=h.effect==='freeze',stun=freeze?2.15:o.trapStyle==='arc'?1.28:captor?.92:.62;
- const d={x,y:o.y+.8,z,yaw:impulseYaw,name:h.name,kind:h.effect,style:o.trapStyle,type:o.type,chain,enemy:e.type};
- g.emit('trap',d);
- g.strike(e,'prop:'+o.type,h.damage+strength,impulseYaw,h.kick/Math.sqrt(e.mass),stun,.082,700+550*(chain-1));
+ const d={id:o.id,aimed,fromThrow,mini:!!e.mini,x,y:o.y+.8,z,yaw:impulseYaw,name:h.name,mountName:o.mountName,kind:h.effect,style:o.trapStyle,type:o.type,chain,enemy:e.type};
+ operate(g,o);g.emit('trap',d);
+ if(chain===1)e.relay=launch&&fromThrow&&!e.pushed?relayRoute(g,e,o):null;
+ const redirect=chain===2&&o===e.relay?.b&&connections(g,e,o).includes(e.relay.c);
+ const choices=chain===3&&fromThrow&&!e.pushed?connections(g,e,o):[];
+ // Beim Weiterauswurf streift der Körper die Backen nur. Der erste
+ // Aufprall und der gewählte Abschluss behalten den vollen Schaden.
+ const damage=(redirect||choices.length)?Math.min(11,(h.damage+strength)*.3):h.damage+strength;
+ g.strike(e,'prop:'+o.type,damage,impulseYaw,h.kick/Math.sqrt(e.mass),stun,.082,700+550*(chain-1));
  if(freeze)e.slow=4;
- if(!e.hp)return true;
+ if(!e.hp){finishMachine(g,e,o,d);return true;}
  e.vy=h.lift;
  if(captor||o.trapStyle==='arc'){
   e.caught={o,left:freeze?.91:captor?.44:.33,kick:h.kick,yaw:impulseYaw,lift:h.lift};
   e.vx=e.vz=e.vy=0;
  }
- if(launch&&chain<3){
-  const next=g.props.filter(n=>n.trap&&ready(n)&&!e.trapHistory.has(n.id)&&dist(o,n)<11.5&&canReach(g,o,n))
-    .sort((a,b)=>dist(a,o)-dist(b,o))[0];
-  state(e,'thrown',1.16);e.collided??=new Set();e.trapTarget=next||null;
-  if(next){
-   const arc=trajectory(e,next);
-   impulse(e,arc.yaw,arc.speed);e.vy=arc.lift;
-  }
- }
+ if(redirect)launchAt(e,e.relay.c);
+ else if(launch&&chain<3)launchAt(e,chain===1&&e.relay?.b||connections(g,e,o)[0]);
+ else if(choices.length)offerFourth(g,e,o,choices);
+ else if(fromThrow)e.chainClosed=g.time+1.45;
  return true;
 }
 export function holdInMachine(e,dt){

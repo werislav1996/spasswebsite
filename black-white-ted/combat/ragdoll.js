@@ -1,6 +1,7 @@
 // Positionsbasierte Dynamik in Weltkoordinaten. Das Spiel behält den Schwerpunkt
 // für Treffer und Laufwege. Die Glieder haben eigene Masse, Impulse und Kontakte.
 import {dist,clamp} from './rules.js'
+import {scatter} from './scenery.js'
 import {proportions,shoulder,clavicle,arm,forearm,thigh,shin,hip} from '../characters/dimensions.js'
 
 const {sin,cos,sqrt,hypot,abs,min,max}=Math
@@ -95,6 +96,10 @@ function contact(g,r,p,q,radius){
   const v=r.sample
   v.x=x;v.y=y-radius;v.z=z;v.radius=radius;v.vx=0;v.vz=0
   let touched=false
+  if(r.below&&g.floor.underpass(v)&&v.y+2*radius>g.floor.bridge[4]-.43){
+    v.y=g.floor.bridge[4]-.43-2*radius
+    r.contacts.wall++;touched=true
+  }
   if(g.floor.resolve(v)){
     r.contacts.wall++
     touched=true
@@ -147,6 +152,15 @@ function collect(g,e,r){
       add(enemy.x,enemy.z,enemy.y+radius,enemy.y+(enemy.boss?2.45:1.36),radius)
     }
   }
+  r.below=e.y<g.floor.bridge[4]-.23
+  // Die Mitte ist der Einwurf. Seitenholme, Rollen und Plattform ausserhalb
+  // davon dürfen den Körper ablenken, auch wenn der Torso schon vorbeifliegt.
+  for(const o of g.floor.machines){
+    if(!o.trap||!o.active||o.wreck||abs(e.x-o.x)>3.4||abs(e.z-o.z)>3.4||abs(e.y-o.y)>2.6)continue
+    const c=cos(o.mountYaw||0),s=sin(o.mountYaw||0),h=o.trapStyle==='spring'?.43:o.trapStyle==='jaws'?1.08:2.23
+    for(const a of [-.84,.84])add(o.x+c*a-s*.14,o.z-s*a-c*.14,o.y+.18,o.y+h-.16,.17)
+    if(o.trapStyle==='spring')add(o.x,o.z,o.y+.17,o.y+.29,.26)
+  }
   r.nearby.length=n
 }
 
@@ -183,6 +197,12 @@ function step(g,e,r,dt){
 }
 
 export function ragdoll(g,e,dt){
+  if(e.machine){e.rag=null;return}
+  if(e.state==='dead'&&!e.boss&&!e.scattered){
+    e.scattered=true
+    const robot=[5,6,9,11,15].includes(e.type)
+    scatter(g,e,robot?6:2,robot?'steel':'kit',e)
+  }
   // Die Drohne hat keine Gliedmassen, die Senderchefs haben eigene Abgänge.
   if(e.boss||e.type===11||!active.has(e.state)||dist(e,g.player)>REACH){e.rag=null;return}
   if(!(dt>0))return

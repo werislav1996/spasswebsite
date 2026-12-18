@@ -1,3 +1,4 @@
+import {acting} from './acting.js'
 const {sin,cos,PI,min,max,abs}=Math
 const clamp=t=>min(1,max(0,t))
 const ease=t=>{t=clamp(t);return t*t*(3-2*t)}
@@ -48,18 +49,7 @@ export function expression(b,a,dt,pose){
   b.body.rotation.y-=lean*.52
   b.head.rotation.y+=lean*.92
   b.body.rotation.z-=walk*lean*.24
-  if(!b.brows)return
-  const intent=clamp(strike+prep*.8+(guard?.59:0))
-  const glance=cos(b.clock*1.71)*.0023+lean*.012
-  for(let i=0;i<2;i++){
-    const sign=i?1:-1
-    b.brows[i].rotation.z=sign*(intent*.18+.041*breath+(win?.093:0))
-    b.brows[i].position.y=.047+(b.id===0?.004:b.id===1?.005:.009)-.007*intent+.008*(hurt?1:0)+sign*.002*breath
-    b.irises[i].position.set(glance,-intent*.002,0)
-    b.eyes[i].scale.y*=max(.1,1-intent*.18-(hurt?.46:0))
-  }
-  b.mouth.scale.y=1+intent*.16-(hurt?.24:0)
-  b.mouth.rotation.z=win?.054*sin(b.clock*4):-.028*intent
+  if(b.kind==='hero')acting(b,a,dt,pose)
 }
 
 // Zusätzliche Bewegungsbahnen für Griffabschlüsse, Luftketten und Spezialabzweige.

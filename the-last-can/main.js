@@ -3,11 +3,11 @@ import {restoreTerrain} from './maps.js'
 import {AudioBus} from './audio.js'
 import {DT,create,action,launch,tick,choose,decide,endless} from './engine.js'
 import {dist,listen,clamp} from './common.js'
-import {crew,profile,settle,buy,awards,achievements,unlock} from './progress.js'
+import {crew,profile,settle,buy,awards,achievements,unlock,blueprints,applyBlueprints} from './progress.js'
 import {read,write,decode,reset} from './storage.js'
 import {build,improve,repair,sell,buildingRange,placeReason,power,repairCost,improveCost} from './combat.js'
 import {spawn} from './director.js'
-import {menu,choice,hud,updateHUD,buildView,eventView,condition} from './views.js'
+import {menu,choice,hud,updateHUD,buildView,eventView,condition,buildingTab,supplyState} from './views.js'
 import {controls} from './input.js'
 
 const $=id=>document.getElementById(id)
@@ -18,7 +18,7 @@ let s=null,opts,entered=0,poster=null,lastDemo=0
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const defaults={master:.66,music:.42,effects:.72,weapons:.72,enemies:.67,characters:.82,ambient:.58,ui:.68,size:1,opacity:.94,
   auto:true,quality:'auto',weather:true,flash:true,shake:true,numbers:true,particles:true,large:false,contrast:false,left:false,captions:true}
-const v={page:'start',char:0,weapon:0,map:0,diff:1,debug,group:1,type:null,ghost:null,selected:null,ban:false,fast:1,pace:1}
+const v={page:'start',char:0,weapon:0,map:0,diff:1,debug,group:0,type:null,ghost:null,selected:null,ban:false,fast:1,pace:1}
 const player=controls({field,renderer,view:v,state:()=>s,settings:()=>opts,dispatch,locate})
 const demo=create({silent:true,debug:true})
 demo.core.level=5;demo.scrap=3000
@@ -73,10 +73,9 @@ function show(page){
   entered=performance.now()
   v.page=page
   document.body.dataset.page=page
-  const oldTree=$('tree'),scroll=stage.querySelector('.scroll'),bar=stage.querySelector('.strip')
+  const oldTree=$('tree'),scroll=stage.querySelector('.scroll')
   const y=prev===page?scroll?.scrollTop:0,left=prev===page?oldTree?.scrollLeft:0,top=prev===page?oldTree?.scrollTop:0
-  const offset=page==='build'&&prev===page?bar?.scrollLeft:0
-  stage.innerHTML=page==='game'?hud(s,opts,v.pace):page==='choice'?choice(s,v.ban):page==='event'?eventView(s):page==='build'?buildView(s,v):menu(v,p,s,opts)
+  stage.innerHTML=page==='game'?hud(s,opts,v.pace):page==='choice'?choice(s,v.ban):page==='event'?eventView(s):page==='build'?buildView(s,v,p):menu(v,p,s,opts)
   poster=page==='start'?stage.querySelector('.cover'):null
   if(y)stage.querySelector('.scroll').scrollTop=y
   if($('tree')){
@@ -93,9 +92,9 @@ function show(page){
     }
     tree.onpointerup=()=>drag=null
   }
-  if(offset&&stage.querySelector('.strip'))stage.querySelector('.strip').scrollLeft=offset
   icons=[...stage.querySelectorAll('canvas.pic')]
   drawIcons(performance.now()/1000,true)
+  if(page==='build')updateBudget()
   if(page==='game')updateHUD(s,opts)
   if(page==='pause')audio.suspend()
   else if(prev==='pause'||prev==='settings')audio.resume()
@@ -111,6 +110,7 @@ function start(plan=[]){
   if(p.run&&s!==p.run&&!confirm('Der gespeicherte Einsatz wird ersetzt. Neues Spiel starten?'))return
   if(s&&!debug)save(true)
   const seed=crypto.getRandomValues(new Uint32Array(1))[0]
+  v.group=0
   s=create({...v,plan,seed,id:Date.now()+'-'+seed},p)
   s.hero.weapon=s.weapons[0].type
   s.auto=opts.auto
@@ -123,7 +123,7 @@ function returnHome(page='home'){
 function goBack(){
   switch(v.page){
     case 'game':dispatch('pause');break
-    case 'build':dispatch('done');break
+    case 'build':dispatch(v.selected||v.type!=null?'unselect':'done');break
     case 'pause':dispatch('resume');break
     case 'maps':show('crew');break
     case 'settings':show(s?'pause':'home');break
@@ -140,10 +140,37 @@ function ghost(x,y){
 }
 function locate(pos){
   const b=[s.core,...s.buildings].find(b=>dist(pos,b)<b.r+8)
-  if(b&&v.type==null){v.selected=b;v.ghost=null}
-  else if(v.type!=null)ghost(Math.round(pos.x/64)*64,Math.round(pos.y/64)*64)
-  else{v.selected=null;toast('Wähle einen Bauplan unten.')}
+  if(b&&v.type==null){
+    v.selected=b;v.ghost=null
+    if(b!==s.core)v.group=buildingTab(b.type)
+  }else if(v.type!=null){
+    if(!v.ghost){toast('Schalte zuerst den Bauplan frei.');return}
+    ghost(Math.round(pos.x/64)*64,Math.round(pos.y/64)*64)
+  }else{v.selected=null;toast('Wähle unten einen Bauplan oder tippe eine Anlage an.')}
   show('build')
+}
+function updateBudget(){
+  if(!$('build-scrap'))return
+  $('build-scrap').textContent=s.scrap
+  $('build-power').textContent=s.used+'/'+s.power
+  $('build-power').classList.toggle('caution',s.used>s.power)
+  $('build-gold').textContent=p.gold
+  for(const el of stage.querySelectorAll('[data-price]'))el.classList.toggle('poor',+el.dataset.price>s.scrap)
+}
+function selectPlan(i,returnTo=null){
+  const group=buildingTab(i)
+  if(group<0)return
+  Object.assign(v,{type:i,selected:null,ghost:null,group,returnTo})
+  const n=blueprints.get(i)
+  if(n&&!s.mods[n.key])return
+  // Nach dem Verschieben der Karte soll auch der Vorschlag im Sichtbereich liegen.
+  const x=Math.round((renderer.offsetX||0)/64)*64,y=Math.round((renderer.offsetY||0)/64)*64
+  const options=[[128,-64],[-128,0],[0,-128],[0,128],[192,0],[-64,-128]]
+  if(x||y)options.unshift([x,y],[x+64,y],[x-64,y],[x,y-64],[x,y+64])
+  for(const [a,b] of options){
+    ghost(a,b)
+    if(!v.ghost.reason||v.ghost.reason==='Zu wenig Schrott')return
+  }
 }
 function dispatch(cmd){
   const [op,arg]=cmd.split(':'),i=Number(arg)
@@ -155,7 +182,7 @@ function dispatch(cmd){
     return
   }
   if(op==='continue'&&p.run){
-    s=p.run;restoreTerrain(s);s.auto=opts.auto;Object.assign(v,{map:s.map,char:s.char,diff:s.diff,weapon:s.weapons[0].type})
+    s=p.run;applyBlueprints(p,s);restoreTerrain(s);s.auto=opts.auto;Object.assign(v,{map:s.map,char:s.char,diff:s.diff,weapon:s.weapons[0].type})
     sync();return
   }
   if(op==='char'){v.char=i;v.weapon=crew[i].weapon;v.greet=performance.now()/1000;show('crew');return}
@@ -213,30 +240,32 @@ function dispatch(cmd){
   }
   if(op==='done'||op==='build'&&v.page==='build'){sync();return}
   if(op==='build'&&v.page==='game'){
-    Object.assign(v,{ghost:null,selected:null,type:null,group:1})
+    save()
+    Object.assign(v,{ghost:null,selected:null,type:null,returnTo:null})
     show('build');return
   }
   if(v.page!=='build')return
   const b=v.selected
   if(op==='group'||op==='unselect'||op==='core'){
-    if(op==='group')v.group=1-v.group
-    v.type=v.ghost=null;v.selected=op==='core'?s.core:null
+    if(op==='group')v.group=i
+    v.type=v.ghost=v.returnTo=null;v.selected=op==='core'?s.core:null
   }
-  if(op==='type'){
-    if(i===v.type){v.type=v.ghost=null}
-    else{
-      v.type=i;v.selected=null
-      for(const [x,y] of [[128,-64],[-128,0],[0,-128],[0,128],[192,0],[-64,-128]]){
-        ghost(x,y);if(!v.ghost.reason)break
-      }
-    }
+  if(op==='type')selectPlan(i)
+  if(op==='plant'&&v.type!=null)selectPlan(12,v.type)
+  if(op==='blueprint'){
+    const n=blueprints.get(i)
+    if(v.type!==i||!n||s.mods[n.key]||!buy(p,n.id))return
+    applyBlueprints(p,s)
+    save();audio.play(s,'rare');selectPlan(i)
+    toast(n.name+' erforscht · Bauplatz wählen')
   }
   if(op==='place'&&v.ghost){
     const {x,y}=v.ghost
     const made=build(s,v.type,x,y)
     if(made){
       if(!s.usedTypes.includes(v.type))s.usedTypes.push(v.type)
-      v.selected=made;v.type=v.ghost=null
+      if(v.returnTo!=null)selectPlan(v.returnTo)
+      else{v.selected=made;v.type=v.ghost=null}
     }else ghost(x,y)
   }
   if(op==='sell'&&b&&sell(s,b))v.selected=null
@@ -329,10 +358,14 @@ function frame(now){
         repair.textContent='Reparatur '+fix;repair.disabled=!fix||s.scrap<fix
         stage.querySelector('[data-do=improve]').disabled=!bill||s.scrap<bill
       }
+      if(!debug&&s.gold>(p.ledger.gold||0)){save();show('build')}
       if(v.ghost){
-        const prev=v.ghost.reason;ghost(v.ghost.x,v.ghost.y)
-        if(prev!==v.ghost.reason)show('build')
+        const prev=v.ghost.reason
+        ghost(v.ghost.x,v.ghost.y)
+        if(prev!==v.ghost.reason||supplyState(s,v.type)!==stage.querySelector('.work')?.dataset.supply||
+           prev==='Zu wenig Schrott'&&$('build-scrap').textContent!==String(s.scrap))show('build')
       }
+      updateBudget()
     }
   }
   if(poster){
@@ -360,10 +393,6 @@ function frame(now){
   }
   if(now-paintAt>90){
     if(v.page==='game')updateHUD(s,opts)
-    if(v.page==='build'){
-      const b=stage.querySelector('.buildtop')
-      if(b){b.children[1].lastChild.textContent=' '+s.scrap;b.children[2].lastChild.textContent=' '+s.used+'/'+s.power}
-    }
     drawIcons(now/1000)
     audio.scene(music(),s?.map||0)
     audio.update(v.page==='game'||v.page==='build'&&s?.phase==='fight'?s:null,opts)

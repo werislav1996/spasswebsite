@@ -1,3 +1,4 @@
+import {boundaries} from './footprints.js';
 import {ground} from './data.js';
 
 const P=Math.PI;
@@ -29,25 +30,27 @@ function ramp(stage,level,q){
 // Publikum in drei starren Gruppen pro Bezirk. Bereits ein kleiner
 // Tiefenversatz erzeugt eine Welle in der Tribüne, ohne Einzel-Draw pro Fan.
 function audience(stage,l,i){
-  const [left,right,z,Z]=l.bounds;
+  const [left,right,north,south]=l.bounds;
   const b=stage.batch(),{box}=b;
-  const y=i===2?1.8:i===4?2.65:3.55;
-  const banks=[
-    [(left+right)/2,l.annex.end-.62,P,y+1.8],
-    [left+.63,(l.areaGate[1]+l.spawn[1])/2,P/2,y],
-    [right-.66,z+5.1,-P/2,y+.82],
-  ];
+  const banks=[[0,south],[left,3],[right,north+8]];
   const groups=[stage.batch(),stage.batch(),stage.batch()];
-  for(const [x,c,turn,h] of banks){
+  for(const [u,v] of banks){
+    const score=e=>Math.hypot(u-(e.x+e.x2)*.5,v-(e.z+e.z2)*.5);
+    const e=boundaries[i].filter(edge=>edge.len>8).sort((a,b)=>score(a)-score(b))[0];
+    const x=(e.x+e.x2)*.5+e.nx*.91,c=(e.z+e.z2)*.5+e.nz*.91,turn=-Math.atan2(e.dz,e.dx);
+    // Auch an ansteigenden Wänden bleibt die niedrige Kamerabahn unter
+    // der Tribüne frei. Die Galerie selbst bekommt eine höhere Stirnreihe.
+    const h=Math.max(ground(i,x,c)+5.38,v===south?6.3:5.4);
+    const span=Math.min(e.len-.58,10.56),seats=Math.min(6,Math.floor((span-.82)/1.54));
     const dx=Math.cos(turn),dz=-Math.sin(turn);
-    box(0,x,h-.14,c,10.56,.35,1.28,0,turn);
-    box(244,x+Math.sin(turn)*.62,h-.11,c+Math.cos(turn)*.62,10.21,.12,.062,0,turn);
+    box(0,x,h-.14,c,span,.35,1.28,0,turn);
+    box(244,x+Math.sin(turn)*.62,h-.11,c+Math.cos(turn)*.62,span-.35,.12,.062,0,turn);
     const front=stage.batch(stage.root,[x,h,c],turn);
-    for(const k of [-4.9,0,4.9])front.box(0,k,.53,.58,.067,1.06,.067);
-    front.box(0,0,.97,.58,10.21,.076,.074);
+    for(const k of [-span*.46,0,span*.46])front.box(0,k,.53,.58,.067,1.06,.067);
+    front.box(0,0,.97,.58,span-.35,.076,.074);
     front.label(['ZÜRI!','SUVA?','HUUP!','SALE','ZUGABE','FREIGANG','MIAU','APPLAUS'][i],0,.27,.63,3.68,.8,0,'red');
     front.done();
-    for(let j=-6;j<=6;j++){
+    for(let j=-seats;j<=seats;j++){
       const a=groups[(j+6)%3],px=x+dx*j*.77,pz=c+dz*j*.77;
       const white=j%3===0,scarf=j%4===0?'red':white?0:244;
       const k=h+1.11+.11*Math.sin(j*3+i);
@@ -61,7 +64,13 @@ function audience(stage,l,i){
   b.done();
   groups.forEach((g,j)=>{
     const fans=g.done();
-    stage.jobs.push((game,t)=>{fans.position.y=((game?.combo||0)>4?.24:.09)*Math.sin(t*5.55+j*1.54);});
+    stage.jobs.push((game,t)=>{
+      const show=game?.floor?.show;
+      const cheer=show?Math.sin(P*show.left/show.duration):0;
+      fans.position.y=((game?.combo||0)>4?.24:.09)*Math.sin(t*5.55+j*1.54)
+        +cheer*(.46+.29*Math.sin(t*16+j*1.5));
+      fans.scale.y=1+cheer*.085;
+    });
   });
 }
 
@@ -69,7 +78,6 @@ export function gallery(stage,i,l){
   const {annex}=l,[left,right,front,back,h]=annex.bridge;
   const cx=(left+right)/2,cz=(front+back)/2,w=right-left,d=back-front;
   const b=stage.batch(),{box,label}=b;
-  const south=l.bounds[3];
   // Mehrere getrennte Segmente lassen die Kamera unter der Brücke arbeiten.
   for(let j=0;j<3;j++){
     const t=stage.batch(),x=left+w*(j+.5)/3;
@@ -102,14 +110,6 @@ export function gallery(stage,i,l){
   }
   const arrowX=l.spawn[0]+(i%2?3.21:-3.1),arrowZ=l.spawn[1]-1.68;
   label('↓  '+annex.name.toUpperCase(),arrowX,ground(i,arrowX,arrowZ)+.07,arrowZ,3.23,.86,0,false,-P/2);
-  for(const s of [-1,1]){
-    const x=s<0?l.bounds[0]+.13:l.bounds[1]-.13;
-    for(let z=annex.start+1.4;z<south;z+=2.76){
-      box(0,x,2.87,z,.18,5.83,.19);box(241,x,3.13,z,.19,1.1,.21);
-      box('red',x,1.87,z,.21,.17,.26);
-    }
-    box(0,x,5.69,(south+annex.start)/2,.26,.29,south-annex.start);
-  }
   // Druckspuren und diagonale Schatten unter der Konstruktion.
   for(const s of [-1,1]){
     box(17,cx,.025,cz+s*(d*.5+.15),w,.017,.12);

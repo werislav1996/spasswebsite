@@ -1,3 +1,4 @@
+import {districtObjective,checkpointReached} from './district.js';
 import {clamp} from './rules.js';
 
 // Die fünf Regieaufträge verwenden Ereignisse der laufenden Begegnung.
@@ -24,18 +25,20 @@ export function nextObjective(g) {
 
 export function progress(g) {
   const objective=g.objective;
-  if(!objective||g.boss||g.challenge||g.phase!=='play')return;
+  if(g.boss||g.challenge||g.phase!=='play')return;
+  const onSite=districtObjective(g);
+  if(!objective)return;
   objective.kills=Math.min(objective.limit,g.stats.kills-objective.initialKills);
   objective.progress=Math.min(objective.goal,g.stats[objective.key]-objective.start);
   objective.done=objective.progress>=objective.goal||objective.kills>=objective.limit;
-  if(!objective.done||g.score<g.plan.thresholds[g.unlocked])return;
+  if(!onSite||!objective.done||g.score<g.plan.thresholds[g.unlocked])return;
   const index=g.unlocked++;
   g.checkpoint=g.unlocked;
   if(index===0)for(const o of g.props)if(o.locked)o.active=true;
   if(index===2)g.floor.open=true;
   if(index===4)g.bossReady=true;
   const name=['Waffenstation',g.trials[0].name,g.plan.areas[3],g.trials[1].name,g.plan.boss][index];
-  nextObjective(g);
+  checkpointReached(g);nextObjective(g);
   g.emit('unlock',{index,name});
 }
 

@@ -22,7 +22,7 @@ export const strips=[
 ];
 
 export function illustration(section,index,cls=''){
- const url=(section==='chapter'?'kapitel-':'blatt-')+'abcd'[Math.floor(index/4)];
+ const url=section==='finale'?'finale':(section==='boss'?'boss-':section==='chapter'?'kapitel-':'blatt-')+'abcd'[Math.floor(index/4)];
  const x=index%2?99.65:.35,y=(index>>1)%2?99.65:.35;
  return `<div class="plate ${cls}" aria-hidden="true" style="background-image:url('./art/${url}.webp');background-position:${x}% ${y}%"></div>`;
 }

@@ -1,3 +1,5 @@
+import {createSigns} from '../ui/signs.js';
+import {updateMechanics} from '../levels/mechanics.js';
 import {Closeup} from './closeup.js';
 import {impact,afterimages} from '../shaders/impact.js';
 import {makeInk,vary} from '../shaders/ink.js';
@@ -25,6 +27,7 @@ export class View{
   this.ink.resize(innerWidth*ratio,innerHeight*ratio,scale<.71?0:scale<.9?.68:1);
  }
  reset(){
+  this.signs?.dispose();this.signs=null;
   this.closeup?.dispose();this.closeup=null;
   this.impact?.dispose();this.impact=null;this.stage?.dispose();this.effects?.dispose();this.effects=null;
   for(const actor of this.actors?.values()||[])this.remove(actor);
@@ -42,7 +45,7 @@ export class View{
  arena(g){
   this.reset();this.level=g.level;this.hero=g.hero;this.costume=g.player.costume;
   this.closeup=new Closeup(g,this.ink);
-  this.stage=buildWorld(this.scene,g.level,this.ink);this.effects=new Effects(this.scene);this.impact=impact(this.scene);
+  this.stage=buildWorld(this.scene,g.level,this.ink);this.signs=createSigns(this.scene);this.effects=new Effects(this.scene);this.impact=impact(this.scene);
   this.cutouts=this.scene.userData.occluders.map(obj=>({obj,box:new T.Box3().setFromObject(obj),tint:vary(obj,'visibility')}));
   this.camera.fov=innerWidth/innerHeight<1.25?66:54;this.camera.updateProjectionMatrix();
   this.rig.yaw=g.player.yaw-Math.PI;
@@ -71,10 +74,11 @@ export class View{
   }else{
    if(this.level!==g.level)this.arena(g);
    const step=g.hitstop>0?0:dt;
-   this.rig.follow(g,dt,this.s,fly);
+   this.rig.follow(g,dt,this.s,fly);this.signs.draw(g,this.s.reduced);
    const portrait=g.phase==='win'||g.phase==='loss'?g.player:(fly||g.boss?.state==='dead')&&g.boss?g.boss:null;
-   this.stage.update(portrait?{...g,props:[]}:g,step);this.effects.draw(dt,g.level,g);
+   this.stage.update(portrait?{...g,props:[],roomProps:null}:g,step);this.effects.draw(dt,g.level,g);
    this.effects.root.visible=!portrait||g.boss?.state==='dead';this.impact.tick(dt);
+   this.scene.userData.showFurnishings?.(g,this.camera);
    const active=new Set([g.player,...g.enemies]);
    for(const [a,m] of this.actors)if(!active.has(a)){this.remove(m);this.actors.delete(a)}
    for(const a of active){
@@ -85,7 +89,10 @@ export class View{
     m.cloak?.set(1-.72*(a.hiddenCoat||0));m.tint.set(!portrait&&a.flash>0&&!this.s.flashes?.76:0);
     const far=this.camera.position.distanceToSquared(m.root.position)>340;
     m.skip=far&&!m.skip;
-    if(!m.skip)m.update(a,step*(far?2:1));
+    if(!m.skip){
+     if(a===g.player)a.lookAt=g.target?{x:g.target.x,y:g.target.y,z:g.target.z}:null;
+     m.update(a,step*(far?2:1),g.floor);updateMechanics(m,a,g);
+    }
     m.trail?.draw(!portrait&&!this.s.reduced&&['special','dodge','dash','route'].includes(a.state));
    }
    this.bullets.forEach(m=>m.visible=false);

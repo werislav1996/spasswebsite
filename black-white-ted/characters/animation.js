@@ -1,3 +1,5 @@
+import {salute} from './acting.js'
+import {weaponPose,buildUp} from './weaponPose.js'
 import {striking,basicCue} from './strikes.js'
 import {routePose} from './routes.js'
 import {variantPose} from './variantPoses.js'
@@ -22,7 +24,7 @@ const handling=[
   [1.55,.24,1.2,.23],[1.48,.83,.84,.49],[1.41,.08,.48,.19],[1.47,.12,.61,-.19],
   [1.56,.095,.47,.21],[1.58,.045,.52,-.22],[1.55,.047,.41,.29],[1.14,.54,.66,.63]
 ]
-const attacks=new Set(['light','link','finish','heavy','charged','air','dash','counter','attack','special','finisher','launch','plunge'])
+const attacks=new Set(['light','link','finish','heavy','charged','air','dash','counter','attack','special','finisher','launch','plunge','technique'])
 const guards=new Set(['block'])
 const falls=new Set(['fall','rise','dead','loss'])
 
@@ -225,8 +227,10 @@ export function animate(b,a,dt){
   expression(b,a,dt,{strike,prep,walk,win,guard,hurt,breath})
   if(hero){
     if(state==='route'&&a.move?.route)routePose(b,a)
+    else if(a.move?.technique)weaponPose(b,a)
     else{
       striking(b,a,state)
+      buildUp(b,a,state)
       flourish(b,a,{strike,prep,u})
     }
   }else{
@@ -240,4 +244,5 @@ export function animate(b,a,dt){
     if(!boss)physicalPose(b,a)
   }
   response(b,a)
+  if(hero)salute(b,a)
 }
