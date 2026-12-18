@@ -3,12 +3,12 @@
 // The first vertex is on the bore, including the extension fitted in the workshop.
 window.boardingPlume=function(T,parent,preview=false){
   const plane=new T.PlaneGeometry(1,1);
-  const settings={aspect:{value:1},phase:{value:0},seed:{value:0},focus:{value:0}};
-  const project=`
-    gl_Position=projectionMatrix*modelViewMatrix*p;
+  const settings={aspect:{value:1},phase:{value:0},seed:{value:0},focus:{value:0},sparkTime:{value:0}};
+  const foreground=`
     ${preview?'':'gl_Position.z=gl_Position.z*.08-gl_Position.w*.919;'}
     screen=vec3(gl_Position.x*aspect,gl_Position.y,gl_Position.w);
   `;
+  const project=`gl_Position=projectionMatrix*modelViewMatrix*p; ${foreground}`;
   function material(type){
     const smoke=type==='smoke',flame=type==='jet';
     return new T.ShaderMaterial({
@@ -89,6 +89,76 @@ window.boardingPlume=function(T,parent,preview=false){
   for(let k=0;k<points.length/3;k+=2)if(k%8!==6)idx.push(k,k+1,k+2,k+1,k+3,k+2);
   jets.setAttribute('position',new T.Float32BufferAttribute(points,3));
   jets.setAttribute('uv',new T.Float32BufferAttribute(uv,2));jets.setIndex(idx);
+  // A short spray of hot powder at the suppressor cap. Each instance is one
+  // streak in bore space. Expand only the width towards the camera so the
+  // same geometry reads end-on through the glass and side-on in the workshop.
+  const grains=new T.InstancedBufferGeometry().copy(plane);
+  const directions=new T.InstancedBufferAttribute(new Float32Array([
+    // lateral, rise, forward travel, half width (including the orange fringe)
+     .000,.086,-.146,.093,
+    -.011,.100,-.175,.043,
+     .034,.082,-.128,.032,
+    -.119,.108,-.227,.019,
+     .078,.139,-.188,.016,
+    -.046,.171,-.144,.014,
+     .145,.048,-.169,.013,
+    -.130,.001,-.148,.012
+  ]),4);
+  grains.setAttribute('grain',directions);grains.instanceCount=directions.count;
+  const sparks=new T.Mesh(grains,new T.ShaderMaterial({
+    uniforms:settings,transparent:true,depthTest:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    vertexShader:`
+      attribute vec4 grain;
+      varying float glow;
+      uniform float aspect,sparkTime,seed,focus;
+      varying vec2 local;
+      varying vec3 screen;
+      void main(){
+        local=vec2(uv.x*2.-1.,uv.y);
+        float t=sparkTime;
+        float a=seed+grain.y*51.;
+        vec3 travel=grain.xyz;
+        // The widest instance is the short ignition glow at the base.
+        glow=step(.08,grain.w);
+        travel.x=(travel.x+.026*sin(a))*(1.-.34*focus);
+        travel.y*=1.+.12*cos(a)+.10*focus;
+        ${preview?'travel.y=(travel.y-.084)*.79;':''}
+        float head=.94+t*(.84+.31*sin(a))*(1.-glow);
+        float tail=smoothstep(.12,.95,t)*(head-.2)*(1.-glow);
+        vec4 base=modelViewMatrix*vec4(0.,0.,0.,1.);
+        vec4 stepView=modelViewMatrix*vec4(travel,0.);
+        vec4 eye=base+stepView*mix(tail,head,uv.y);
+        vec2 axis=stepView.xy;
+        if(projectionMatrix[2].w!=0.)axis-=base.xy*stepView.z/base.z;
+        vec2 normal=normalize(vec2(-axis.y,axis.x)+vec2(1e-6,0.));
+        eye.xy+=normal*local.x*grain.w*length(modelViewMatrix[1].xyz)*(1.-.45*t);
+        gl_Position=projectionMatrix*eye;
+        ${foreground}
+      }`,
+    fragmentShader:`
+      uniform float sparkTime;
+      varying float glow;
+      varying vec2 local;
+      varying vec3 screen;
+      void main(){
+        float along=local.y;
+        float d=abs(local.x)/(.55+.45*sin(3.14159*along));
+        float tip=1.-smoothstep(.68,1.,along);
+        float hot=1.-smoothstep(.09,.48,d);
+        float edge=1.-smoothstep(.31,1.,d);
+        float fade=1.-smoothstep(.34,1.,sparkTime);
+        float safe=${preview?'1.':'smoothstep(.023,.044,length(screen.xy/screen.z))'};
+        vec3 c=mix(vec3(1.,.24,.018),vec3(1.,.93,.56),hot*tip*(1.-sparkTime));
+        float alpha=fade*tip*(.68*edge+.32*hot);
+        if(glow>.5){
+          float r=length(vec2(local.x,along*1.4-.47));
+          c=mix(vec3(1.,.22,.015),vec3(1.,.78,.24),1.-smoothstep(.05,.77,r));
+          alpha=(1.-smoothstep(.06,1.,r))*(1.-smoothstep(.12,.61,sparkTime));
+        }
+        gl_FragColor=vec4(c,safe*alpha);
+      }`
+  }));
+  sparks.name='Dämpferfunken';sparks.frustumCulled=false;sparks.renderOrder=907;parent.add(sparks);
   // A thin, curling stream continues to vent between suppressed shots.
   // Only its root follows the barrel. The previous puff is free to drift away.
   const vapour=new T.Mesh(new T.PlaneGeometry(1,1,1,18),new T.ShaderMaterial({
@@ -133,14 +203,14 @@ window.boardingPlume=function(T,parent,preview=false){
   const styles={ar:[.57,.54],smg:[.45,.4],sniper:[.79,.76],pistol:[.4,.48],shotgun:[.84,.71],lmg:[.67,.68]};
   let pending=false,index=0,age=1,size=0,life=0,heat=0;
   function clear(){
-    pending=false;age=1;heat=0;light.visible=fire.visible=cloud.visible=vapour.visible=false;cloud.count=0;
+    pending=false;age=1;heat=0;light.visible=fire.visible=cloud.visible=vapour.visible=sparks.visible=false;cloud.count=0;
     for(const trail of trails)trail.age=2;
   }
   clear();
   function update(dt,model,mods,focus,aspect,quality,skip){
     if(skip){clear();return 0;}
     heat=Math.max(0,heat-dt*1.12);
-    if(!pending&&!cloud.visible&&!light.visible&&!vapour.visible)return 0;
+    if(!pending&&!cloud.visible&&!light.visible&&!vapour.visible&&!sparks.visible)return 0;
     const limit=quality===0?2:quality===1?5:8,quiet=!!mods.silenced;
     settings.aspect.value=aspect;settings.focus.value=focus;
     age+=dt;
@@ -151,11 +221,21 @@ window.boardingPlume=function(T,parent,preview=false){
       pending=false;
       const profile=styles[model.kind],direction=Math.random()>.5?1:-1;
       const period=window.boardingGear?.[model.id]?.delay||.15;
-      age=0;life=Math.min(.092+Math.random()*.016,period*.77);
+      age=0;
+      // Let the tip dim between rounds even on the fastest automatic.
+      const openLife=Math.min(.092+Math.random()*.016,period*.77);
+      life=quiet?Math.min(.145,period*1.12):openLife;
       size=profile[0]*(.95+Math.random()*.18)*(model.id===14?1.24:1)*(preview?.56:1);
       settings.seed.value=Math.random()*6.28;
       heat=Math.min(1,heat+.31);
       light.position.copy(model.muzzle);fire.position.copy(model.muzzle);vapour.position.copy(model.muzzle);
+      if(quiet){
+        sparks.position.copy(model.muzzle);
+        // A long gun places the cap farther away, behind the front sight.
+        // Compensate for the smaller projection without moving the origin.
+        const reach=Math.min(1.34,Math.max(1,-model.muzzle.z/1.12));
+        sparks.scale.setScalar(preview?.51:model.kind==='pistol'?.8:1+(reach-1)*focus);
+      }
       const trail=trails[index++%limit];
       trail.origin.copy(light.position);
       trail.air.copy(trail.origin).applyMatrix4(parent.matrixWorld);
@@ -164,6 +244,9 @@ window.boardingPlume=function(T,parent,preview=false){
       trail.size=(.29+size*.34)*(.87+.36*heat);
       trail.alpha=quiet?.88:.53;trail.quiet=quiet;
     }
+    // The hot particles cool independently from the slower smoke ribbon.
+    sparks.visible=quiet&&age<life;
+    if(sparks.visible)settings.sparkTime.value=age/life;
     vapour.visible=quiet&&age<.57;
     if(vapour.visible)settings.phase.value=age/.57;
     fire.visible=light.visible=!quiet&&age<life;

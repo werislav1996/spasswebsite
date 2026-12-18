@@ -11,6 +11,20 @@ In der **Werkstatt** eine Waffe wählen und **Schuss** drücken. Modell drehen, 
 | ![Feuerstrahl der TED-AR von der Seite](waffenbilder/schuss-workshop.jpg) | ![Dünne Rauchfahne am Ende des Dämpfers](waffenbilder/schuss-workshop-quiet.jpg) |
 | ![Mündungsfeuer aus der Hüfte](waffenbilder/schuss-hip.jpg) | ![Aufsteigender Rauch nach einem gedämpften Schuss](waffenbilder/schuss-smoke.jpg) |
 
+## Funken am Schalldämpfer
+
+Mit aufgesetztem Schalldämpfer glüht die Öffnung kurz auf. Sieben orange Funken fliegen aus der Kappe nach vorn und verblassen nach spätestens 145 Millisekunden. Bei schnellen Feuerstössen klingen sie früher ab, damit jeder Schuss einzeln erkennbar bleibt. Die Rauchfahne steigt noch eine Weile auf. Das funktioniert auch auf der niedrigsten Grafikstufe. Bei aktivierter Systemoption «Bewegung reduzieren» bleiben die Effekte ausgeschaltet.
+
+| Vorher mit Rotpunkt | Jetzt mit Rotpunkt |
+| --- | --- |
+| ![TED-AR mit Schalldämpfer und nur schwach sichtbarem Rauch](waffenbilder/funken-vorher.jpg) | ![Orange Funken steigen aus dem Lauf unter dem freien Rotpunkt auf](waffenbilder/funken-rotpunkt.jpg) |
+| **In der Werkstatt** | **Aus der Hüfte** |
+| ![Die Funken beginnen an der Stirnseite des Dämpfers](waffenbilder/funken-werkstatt.jpg) | ![Die Funken folgen der Ausrichtung der TED-AR](waffenbilder/funken-huefte.jpg) |
+
+Die Trainingsbilder zeigen denselben Schuss nach 40 Millisekunden. Der Schuss geht absichtlich an den Zielen vorbei, damit kein Treffermarker die Funken verdeckt.
+
+Für den Vergleich lädt `python -X utf8 tests/last-boarding-fire.py --before-spark` die Effekte von [be1f894](https://github.com/werislav1996/spasswebsite/commit/be1f8948968720c22731e174695592554a4c71a8). Mit `--arsenal-sparks` vergleicht der Test in Firefox das gerenderte Bild mit einer Fassung, in der nur die Funken ausgeblendet sind. Rauch, Waffe und Hintergrund bleiben dabei gleich. Geprüft wurden alle 29 Modelle aus der Hüfte und die 25 Standardvisiere mit sichtbarer Waffe. Die vier voll vergrösserten Scharfschützenvisiere blenden die Waffe aus. In allen 54 Ansichten waren die orangefarbenen Funken sichtbar und die Mitte des Absehens blieb frei. Die zusätzliche Prüfung im Hoch- und Querformat lief in Browserfenstern mit 390 × 844 und 844 × 390 Pixeln.
+
 ## Verschluss und Hände
 
 Die erste Bewegung folgt dem Abziehen. Danach federt die Waffe zurück und der Verschluss schliesst. Repetieren, Pumpen und Unterhebel haben jeweils einen eigenen Handgriff. Die Pause am Ende einer Dreierserie hält den Verschluss nicht mehr auf. Bei leerer Pistole bleibt der Schlitten bis zum Einsetzen des neuen Magazins hinten.
@@ -25,7 +39,7 @@ Bei DONNERPFOTE, MURR-14 und WESTERN 87 bleibt das Rohr montiert. Die Animation 
 
 ## Zielen und Treffer
 
-Die Flamme beginnt am modellierten Laufende. Einzelne Flammenzungen reichen nach vorne. Visierung und Gehäuse können sie verdecken. Der Schalldämpfer verlegt den Ursprung ans Ende des Aufsatzes. Dort tritt eine schmale Rauchfahne aus. Der ältere Rauch löst sich vom Lauf, steigt auf und verzieht sich. Beim Blick durch ein voll vergrössertes Scharfschützenvisier bleibt das Waffenmodell wie bisher ausgeblendet. Reduzierte Bewegung unterdrückt Blitz und Rauch.
+Die Flamme beginnt am modellierten Laufende. Einzelne Flammenzungen reichen nach vorne. Visierung und Gehäuse können sie verdecken. Der Schalldämpfer verlegt den Ursprung ans Ende des Aufsatzes. Dort treten die Funken und eine schmale Rauchfahne aus. Der ältere Rauch löst sich vom Lauf, steigt auf und verzieht sich. Beim Blick durch ein voll vergrössertes Scharfschützenvisier bleibt das Waffenmodell wie bisher ausgeblendet. Reduzierte Bewegung unterdrückt Blitz, Funken und Rauch.
 
 | Gedämpft mit Rotpunkt, bisher | Dieselbe Waffe nach 240 ms, jetzt |
 | --- | --- |
@@ -41,7 +55,7 @@ Vergleich mit [f8f829f](https://github.com/werislav1996/spasswebsite/commit/f8f8
 
 | Prüfung im Repository | Beobachtung |
 | --- | --- |
-| `node --test tests/last-boarding*.test.cjs` | 118 Tests bestanden. Darunter sind die 29 Verschlüsse, leere Pistolen, die drei Röhrenmodelle, zwei Gurtdeckel, schnelle Schussfolgen und die Rückkehr in die Ruhepose. |
+| `node --test tests/last-boarding*.test.cjs` | 119 Tests bestanden. Darunter sind die Funken bei schnellen Schussfolgen auf allen drei Grafikstufen, die 29 Verschlüsse, leere Pistolen, die drei Röhrenmodelle, zwei Gurtdeckel und die Rückkehr in die Ruhepose. |
 | `python -X utf8 tests/last-boarding-fire.py` und separat mit `--baseline` | Vergleich des Bildpuffers bei 960 × 540 mit sichtbaren und ausgeblendeten Effekten. Im gedämpften Rotpunktbild der TED-AR nach 240 ms änderten sich vorher 0 und jetzt über 1 500 Pixel um mindestens 10 von 255 Stufen in einem Farbkanal. Die Mitte des Absehens blieb frei. Zusätzlich wurden 390 × 844 und 844 × 390 im Browser geprüft. |
 | `python -X utf8 tests/last-boarding-fire-audio.py` | Alle 29 gedämpften Eigenschüsse im Terminal lagen nach der Dynamikkompression 3,64 bis 4,24 dB über dem vorherigen Pegel und blieben leiser als offene Schüsse. Gemessen wurde die Signalenergie über jeweils 850 ms bei gleicher Abspielgeschwindigkeit. Sechs Kontrollvergleiche für entfernte Schüsse, ungedämpften Ton und die gemeinsam genutzten Klänge blieben unverändert. |
 | `python -X utf8 tests/last-boarding-arsenal.py --firefox` und `python -X utf8 tests/last-boarding-ballistics.py --firefox` | 29 Modelle im Training und Einsatz, emulierte Touch-Eingaben, Schussverhalten mit Deckung, Streuung und Wechsel geprüft. |
