@@ -106,3 +106,10 @@ export function reception(base, elapsed, forced, secondOut) {
   if (base === 3 && elapsed >= runTime * 3) return 'Triple'
   return base >= 2 && elapsed >= runTime * 2 ? 'Double' : 'Single'
 }
+
+// Bei gut getimten Schlägen bestimmt vor allem der Wisch die Richtung.
+// Am Rand des Treffbereichs bleiben verzogene Schläge und Fouls möglich.
+export function battingAngle(dx, error) {
+  const edge = Math.max(0, Math.abs(error) - 0.085) / 0.125
+  return dx * 0.95 + error * 0.82 + Math.sign(error) * edge * edge * 0.98
+}

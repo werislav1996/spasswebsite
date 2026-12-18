@@ -18,7 +18,7 @@ import {
   V,
 } from '../core/world.js'
 import { athlete, bowlingBall } from '../characters/athlete.js'
-import { scorecard, record, rack, simulate } from './bowling-rules.js'
+import { scorecard, record, rack, simulate, release } from './bowling-rules.js'
 function hall(w) {
   const s = w.scene,
     p = group(s)
@@ -84,7 +84,8 @@ function hall(w) {
       box(p, blue, x, 0.22, 4.42, 1.42, 0.41, 0.65)
       box(p, ink, x, 0.56, 4.67, 1.44, 0.65, 0.19)
       box(p, ink, x + 1.31, 0.21, 1.5, 0.4, 0.4, 1.35)
-      for (let j = 0; j < 3; j++) ball(p, [blue, gold, 0xfc416e][j], x + 1.31, 0.46, 1 + j * 0.28, 0.241)
+      for (let j = 0; j < 3; j++)
+        ball(p, [blue, gold, 0xfc416e][j], x + 1.31, 0.46, 1 + j * 0.28, 0.241)
     }
   }
   for (const k of [-1, 1]) {
@@ -144,13 +145,17 @@ export function create({
     trial = 0,
     held = null,
     end = false
+  const trace = []
+  const pathDots = training
+    ? Array.from({ length: 30 }, () => ball(w.scene, 0xffcc32, 0, 0.032, 0, 0.072, 0.024, 0.135))
+    : []
   const markers = Array.from({ length: 15 }, () =>
     ball(w.scene, 0x104177, 0, 0.02, 0, 0.045, 0.019, 0.084),
   )
   tools.innerHTML =
     '<button aria-label="Links" data-d="-1">◀</button><button aria-label="Rechts" data-d="1">▶</button>'
   const adjust = (e) => {
-    if (phase === 'ready' && e.target.dataset.d)
+    if (phase === 'ready' && held === null && e.target.dataset.d)
       start = clamp(start + Number(e.target.dataset.d) * 0.045, -0.47, 0.47)
   }
   tools.addEventListener('click', adjust)
@@ -202,7 +207,7 @@ export function create({
         ...(training || tie ? [] : [board]),
         ...(card ? [card] : []),
       ],
-      'Seitlich zielen · Ausholen und vorwärts wischen',
+      'Quer zielen · Dann vorwärts wischen',
     )
     tools.hidden = false
   }
@@ -228,7 +233,13 @@ export function create({
     if (r.strike) stat(who, 'strikes')
     if (r.spare) stat(who, 'spares')
     flash(
-      r.strike ? 'Strike!' : r.spare ? 'Spare!' : b.gutter ? 'Rinne' : n + ' Pin' + (n === 1 ? '' : 's'),
+      r.strike
+        ? 'Strike!'
+        : r.spare
+          ? 'Spare!'
+          : b.gutter
+            ? 'Rinne'
+            : n + ' Pin' + (n === 1 ? '' : 's'),
       1.32,
     )
     const last = streak[who]
@@ -266,34 +277,35 @@ export function create({
     if (type === 'down' && held === null) {
       held = s.id
       s.initial = aim
+      s.action = null
+      return
     }
     if (held !== s.id) return
     if (type === 'cancel') {
+      aim = s.initial
       held = null
       back = 0
       return
     }
-    back = clamp(s.back * 4, 0, 1)
-    if (Math.abs(s.dy) < 0.06 && s.back < 0.065) aim = clamp(s.initial + s.dx * 0.91, -0.71, 0.71)
+    if (!s.action && Math.max(Math.abs(s.dx), Math.abs(s.dy), s.back) > 0.028) {
+      s.action = !s.key && s.back < 0.04 && Math.abs(s.dx) > Math.abs(s.dy) * 1.6 ? 'aim' : 'roll'
+    }
+    if (s.action === 'aim') aim = clamp(s.initial + s.dx * 0.91, -0.71, 0.71)
+    else back = clamp(s.back * 4, 0, 1)
     if (type !== 'up') return
     held = null
-    const swing = s.dy + s.back
-    if (swing < 0.075) {
+    if (s.action !== 'roll' || s.dy + s.back < 0.075) {
       back = 0
       return
     }
-    const low = s.path.reduce((m, a) => (a[1] < m[1] ? a : m))
-    const last = s.path.find((a) => a[2] > s.age - 0.105) || low
-    const speed = clamp(swing / Math.max(0.08, s.age - low[2]), 0.3, 4)
-    const straight = (s.dx - low[0]) / swing,
-      hook = (s.dx - last[0] - straight * (s.dy - last[1])) / Math.max(0.1, swing)
-    b.vz = -(6 + speed * 1.55 + s.back * 4)
-    b.vx = -b.vz * ((aim - start) / 18.3 + clamp(straight, -1, 1) * 0.065)
-    b.hook = clamp(hook * 1.4 + straight * 0.09, -0.6, 0.6)
+    b = release(s, start, aim)
+    trace.length = 0
     phase = 'release'
     age = 0
     tools.hidden = true
-    score([P[who].name, Math.round(-b.vz * 3.6) + ' km/h'], '')
+    const curve =
+      Math.abs(b.hook) < 0.018 ? 'Gerade' : b.hook < 0 ? '↶ Linksdrall' : '↷ Rechtsdrall'
+    score([P[who].name, Math.round(-b.vz * 3.6) + ' km/h', curve], '')
   }
   return {
     input,
@@ -309,22 +321,27 @@ export function create({
         sound('roll')
       }
       if (phase === 'roll') {
-        const step = dt * (b.z < -17.55 && b.z > -20 && !b.gutter && Math.abs(b.x) < 0.28 ? 0.42 : 1)
+        const step =
+          dt * (b.z < -17.55 && b.z > -20 && !b.gutter && Math.abs(b.x) < 0.28 ? 0.42 : 1)
         const inGutter = b.gutter
         if (simulate(b, pins, step)) sound('pin', b.x)
+        if (training && trace.length < pathDots.length && -b.z >= (trace.length + 1) * 0.6)
+          trace.push([b.x, b.z])
         if (b.gutter && !inGutter) sound('gutter', b.x)
         balls[who].rotation.x += (b.vz * step) / 0.108
-        balls[who].rotation.z -= (b.vx * step) / 0.108
+        balls[who].rotation.z -= (b.vx / b.r + b.spin * 9) * step
         // Hinter der Rückwand darf die Kugel ausrollen. Auf der Bahn
         // warten wir noch, bis der letzte wackelnde Pin zum Stillstand kommt.
         if (b.z < -19.45) {
           const moving = pins.some(
             (p) =>
-              !p.off && p.angle < 1.5 && (Math.abs(p.omega) > 0.12 || Math.hypot(p.vx, p.vz) > 0.09),
+              !p.off &&
+              p.angle < 1.5 &&
+              (Math.abs(p.omega) > 0.12 || Math.hypot(p.vx, p.vz) > 0.09),
           )
           b.quiet = moving ? 0 : (b.quiet || 0) + dt
         }
-        if (b.quiet > 0.24 || b.z < -25 || age > 6) settle()
+        if (b.quiet > 0.24 || age > 6.5) settle()
       } else if (phase === 'settled' && age > 1.4) {
         if (end) {
           const totals = frames.map((f, i) => {
@@ -336,7 +353,7 @@ export function create({
         }
         if (b.result.over) {
           who = (who + 1) % P.length
-          start = aim = 0
+          if (!training) start = aim = 0
         }
         prepare(b.result.rack)
       }
@@ -371,13 +388,17 @@ export function create({
       if (waiting) {
         rig.arms[1].hand.getWorldPosition(orb.position)
         orb.position.y = Math.max(0.108, orb.position.y - 0.08)
+        // Bei der Freigabe liegt die Kugel genau auf der gewählten Abwurflinie.
+        orb.position.lerp(new V(start, 0.108, 0), swing ** 4)
         dot.position.set(orb.position.x, 0.01, orb.position.z)
         w.view(-0.34, 1.56, 3.82, 0, 0.61, -1.53, 45, age < 0.05 && phase === 'ready')
       } else {
         orb.position.set(b.x, b.gutter ? 0.025 : 0.108, b.z)
         dot.position.set(b.x, 0.01, b.z)
         const z = Math.max(-16.64, b.z + 2.4)
-        if (result && age > 0.16) {
+        if (result && training) {
+          w.view(0, 3.8, -10.5, 0, 0, -15.9, 44, true)
+        } else if (result && age > 0.16) {
           w.view(start + 0.37, 1.22, -2.68, start + 0.38, 1.06, 0.61, 43, true)
         } else
           w.view(
@@ -390,8 +411,12 @@ export function create({
             38,
           )
       }
+      pathDots.forEach((m, i) => {
+        m.visible = !!trace[i] && (result || phase === 'ready')
+        if (m.visible) m.position.set(trace[i][0], 0.033, trace[i][1])
+      })
       markers.forEach((m, i) => {
-        m.visible = waiting
+        m.visible = waiting || (result && training)
         m.position.set(start + ((aim - start) * (i + 1)) / 15, 0.015, -1.22 * (i + 1))
       })
       objects.forEach((o, i) => {

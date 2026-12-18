@@ -16,7 +16,16 @@ import {
   PI,
 } from '../core/world.js'
 import { athlete } from '../characters/athlete.js'
-import { courses, distance, height, lie, next, finishStroke, label, inCup } from './golf-rules.js'
+import {
+  courses,
+  distance,
+  height,
+  lie,
+  next,
+  finishStroke,
+  label,
+  advanceBall,
+} from './golf-rules.js'
 const clubs = [
   ['Driver', 56, 0.34],
   ['Holz', 47, 0.42],
@@ -82,7 +91,20 @@ function landscape(w, h) {
   })
   return map.image
 }
-export function create({ w, P, option, training, cup, flash, score, tools, sound, say, stat, done }) {
+export function create({
+  w,
+  P,
+  option,
+  training,
+  cup,
+  flash,
+  score,
+  tools,
+  sound,
+  say,
+  stat,
+  done,
+}) {
   const total = P.map(() => 0),
     limit = training || cup ? 1 : option ? 9 : 3
   let h,
@@ -135,10 +157,18 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
     who = 0
     address()
   }
-  function info() {
+  function info(hint) {
     const d = distance(h, b),
       wind = Math.atan2(h.wind[0], h.wind[1]) - angle
     const arrow = '↑↗→↘↓↙←↖'.charAt((Math.round((wind * 4) / PI) + 16) % 8)
+    const sideSlope =
+      (height(h, b.x + Math.cos(angle), b.z - Math.sin(angle)) -
+        height(h, b.x - Math.cos(angle), b.z + Math.sin(angle))) /
+      2
+    const slope =
+      Math.abs(sideSlope) < 0.003
+        ? 'eben'
+        : 'Gefälle ' + (sideSlope > 0 ? '← ' : '→ ') + Math.abs(sideSlope * 100).toFixed(1) + ' %'
     score(
       [
         P[who].name,
@@ -147,7 +177,9 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
         arrow + ' ' + Math.hypot(...h.wind).toFixed(1) + ' m/s',
         lie(h, b.x, b.z) + ' · Schlag ' + (players[who].shots + 1),
       ],
-      phase === 'ready' ? 'Zielen · Zurückziehen · Abschlagen' : '',
+      phase === 'ready'
+        ? hint || (club === 4 ? 'Putten · ' + slope : 'Zielen · Zurückziehen · Abschlagen')
+        : '',
     )
   }
   function address() {
@@ -176,37 +208,71 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
     if (type === 'down' && grip === null) {
       grip = g.id
       g.aim = angle
+      g.action = null
+      return
     }
     if (g.id !== grip) return
     if (type === 'cancel') {
       grip = null
+      angle = g.aim
       force = meter.value = 0
+      info()
       return
     }
-    if (g.back < 0.04 && Math.abs(g.dy) < 0.07) angle = g.aim + g.dx * 1.26
+    if (!g.action && Math.max(Math.abs(g.dx), Math.abs(g.dy), g.back) > 0.025) {
+      g.action =
+        !g.key && g.back < 0.035 && Math.abs(g.dx) > Math.abs(g.dy) * 1.35 ? 'aim' : 'strike'
+    }
+    if (type === 'up') grip = null
+    if (!g.action) return
+    if (g.action === 'aim') {
+      angle = g.aim + g.dx * (club === 4 ? 0.64 : 1.26)
+      info()
+      return
+    }
     const swing = g.dy + g.back
-    force = clamp(Math.max(g.back * 3.45, swing * 1.84), 0, 1)
+    const low = g.path.reduce((m, a) => (a[1] < m[1] ? a : m))
+    const pace = clamp(0.9 + (swing / Math.max(0.075, g.age - low[2])) * 0.055, 0.9, 1.05)
+    const power = Math.max(g.back * 3.45, swing * 1.84)
+    force = clamp(power * (club === 4 ? 0.92 + 0.15 * power : pace), 0, 1)
     meter.value = force
-    if (type !== 'up') return
-    grip = null
+    const a = angle + (g.dx - low[0]) * (club === 4 ? 0.14 : 0.27)
+    const [, speed, loft] = clubs[club],
+      ground = lie(h, b.x, b.z)
+    const velocity =
+      speed *
+      force *
+      (ground === 'Sand' ? (club === 3 ? 0.82 : 0.48) : ground === 'Rough' ? 0.84 : 1)
+    const launch = {
+      vx: velocity * Math.sin(a) * Math.cos(loft),
+      vz: velocity * Math.cos(a) * Math.cos(loft),
+      vy: velocity * Math.sin(loft),
+    }
+    if (type !== 'up') {
+      const preview = { ...b, ...launch }
+      // Dieselbe Bahn wie der Schlag, bis zum ersten Bodenkontakt oder Puttende.
+      for (let i = 0; i < 1680; i++) {
+        if (advanceBall(h, preview, 1 / 120)) break
+        if (club !== 4 && preview.vy <= 0 && preview.y <= height(h, preview.x, preview.z) + 0.087)
+          break
+      }
+      const length = Math.hypot(preview.x - b.x, preview.z - b.z)
+      info(
+        Math.round(force * 100) +
+          ' % · ' +
+          (club === 4 ? 'Putt' : 'Flug') +
+          ' ≈ ' +
+          length.toFixed(club === 4 ? 1 : 0) +
+          ' m',
+      )
+      return
+    }
     if (swing < 0.036) {
       force = meter.value = 0
       info()
       return
     }
-    const low = g.path.reduce((m, a) => (a[1] < m[1] ? a : m))
-    const pace = clamp(0.88 + (swing / Math.max(0.075, g.age - low[2])) * 0.07, 0.83, 1.06)
-    const a = angle + (g.dx - low[0]) * 0.27
-    const [, speed, loft] = clubs[club],
-      ground = lie(h, b.x, b.z)
-    const power =
-      speed *
-      pace *
-      force *
-      (ground === 'Sand' ? (club === 3 ? 0.82 : 0.48) : ground === 'Rough' ? 0.84 : 1)
-    b.vx = power * Math.sin(a) * Math.cos(loft)
-    b.vz = power * Math.cos(a) * Math.cos(loft)
-    b.vy = power * Math.sin(loft)
+    Object.assign(b, launch)
     phase = 'strike'
     timer = 0
     select.disabled = true
@@ -226,7 +292,9 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
     const msg = penalty
       ? lie(h, b.x, b.z) + ' · +1'
       : holed || a.finished
-        ? label(a.shots, h.par)
+        ? training && option && holed
+          ? 'Eingelocht!'
+          : label(a.shots, h.par)
         : d.toFixed(1) + ' m'
     const surface = lie(h, b.x, b.z)
     const remaining = distance(h, b)
@@ -258,38 +326,8 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
     timer = 0
   }
   function physics(dt) {
-    const ground = lie(h, b.x, b.z)
-    if (ground === 'Aus' || (ground === 'Wasser' && b.y <= height(h, b.x, b.z) + 0.089))
-      return resolve(true, false)
-    const step = 0.15,
-      base = height(h, b.x, b.z) + 0.083
-    let speed = Math.hypot(b.vx, b.vz)
-    if (b.y <= base + 0.004 && b.vy <= 0) {
-      b.y = base
-      if (inCup(distance(h, b), speed)) {
-        b.y -= 0.16
-        return resolve(false, true)
-      }
-      if (b.vy < -2 && ground !== 'Sand') {
-        b.vy *= -0.29
-        b.vx *= 0.78
-        b.vz *= 0.78
-      } else {
-        b.vy = 0
-        const drag = { Grün: 1.68, Fairway: 2.63, Sand: 16, Rough: 6.4 }[ground] || 4
-        if (speed < 0.13) return resolve(false, false)
-        const k = Math.max(0, 1 - (drag * dt) / speed)
-        b.vx = b.vx * k - (6 * dt * (height(h, b.x + step, b.z) + 0.083 - base)) / step
-        b.vz = b.vz * k - (6 * dt * (height(h, b.x, b.z + step) + 0.083 - base)) / step
-      }
-    } else {
-      b.vy -= 9.81 * dt
-      b.vx += (h.wind[0] * 0.31 - b.vx * 0.059) * dt
-      b.vz += (h.wind[1] * 0.31 - b.vz * 0.059) * dt
-    }
-    b.x += b.vx * dt
-    b.z += b.vz * dt
-    b.y += b.vy * dt
+    const result = advanceBall(h, b, dt)
+    if (result) return resolve(result === 'penalty', result === 'cup')
     if (timer > 14) resolve(false, false)
   }
   build()
@@ -310,7 +348,12 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
       if (phase === 'rest' && timer > 1.4) {
         if (training) {
           trial++
-          players[0] = { x: 0, z: option ? h.z - 4 - (trial % 5) : 0, shots: 0, finished: false }
+          players[0] = {
+            x: option ? h.x : 0,
+            z: option ? h.z - [4, 2, 6, 8][trial % 4] : 0,
+            shots: 0,
+            finished: false,
+          }
           address()
           return
         }

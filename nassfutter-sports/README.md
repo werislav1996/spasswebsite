@@ -1,6 +1,6 @@
 # Nassfutter Sports
 
-[Spiel öffnen](index.html) · [Spielszenen mit Ton](previews/spiel.mp4) · [Sportkommentar](previews/hoerprobe.mp3) · [Duellsprüche](previews/duelle.mp3) · [Entwicklungsplan](PLAN.md) · [Zum Katalog](../index.html)
+[Spiel öffnen](index.html) · [Spielszenen mit Ton](previews/spiel.mp4) · [Sportkommentar](previews/hoerprobe.mp3) · [Duellsprüche](previews/duelle.mp3) · [Entwicklungsplan](PLAN.md) · [Steuerung und Prüfergebnisse](SPIELGEFUEHL-PLAN.md) · [Zum Katalog](../index.html)
 
 ![Vier Athleten im Hauptmenü](previews/menue.jpg)
 
@@ -26,11 +26,11 @@ Im Hauptmenü unter **Einstellungen** spielt **Hörprobe** bei jedem Tippen eine
 
 | Disziplin | So spielt ihr | Umfang |
 | --- | --- | --- |
-| [Bowling](previews/bowling.jpg) | Mit den Pfeilen die Startposition verschieben. Für das Ziel zuerst quer ziehen. Dann zurückziehen und nach vorn wischen. Ein seitlicher Bogen am Ende erzeugt Drall. Auf den letzten Metern zieht die Kugel stärker zur Seite. | 3 oder 10 Frames. Die Anzeige bucht den Bonus nach den nötigen Folgewürfen. Im Schlussframe gibt es bei Spare einen und bei Strike zwei Zusatzwürfe. |
-| [Tennis](previews/tennis.jpg) | Die Seite mit Aufschlag wischt zuerst. Am eigenen Ball in der zugewiesenen Hälfte wischen. Richtung, Länge und Tempo beeinflussen das Ziel. Ein hoher Wisch erzeugt einen Lob, abwärts entsteht Slice. | Ein Spiel oder zwei bzw. drei gewonnene Spiele. Zwei Fehler kosten einen Punkt. Bei 40 beide braucht es zwei Punkte Vorsprung. Im Doppel bedienen Person 1 und 2 die oberen, Person 3 und 4 die unteren Zonen. Die linke und rechte Spalte bilden je ein Team. |
-| [Golf](previews/golf.jpg) | Seitlich zielen, Schläger wählen, nach hinten ausholen und durchziehen. Den Kraftbalken und die Windrichtung beachten. Ein kurzer Wisch genügt oft zum Putten. | Drei oder neun Löcher. Wer am weitesten entfernt liegt, ist zuerst dran. Wasser und Aus kosten einen zusätzlichen Schlag und führen zur letzten Position zurück. Nach zehn Schlägen ohne Loch wird mit elf gewertet. Weniger Schläge gewinnen. |
-| [Baseball](previews/baseball.jpg) | Links Wurfart wählen, zum Zielen in die linke Hälfte tippen und dann wischen. Rechts beim Eintreffen des Balls wischen. Ein frühes oder spätes Treffen ändert die Richtung. Auf eine Wiederholung tippen, um sie zu überspringen. | Eine oder standardmässig drei Runden mit je zwei Halb-Innings. Vier Balls ergeben einen Walk. Drei Strikes ergeben ein Aus. Bei drei Aus wechseln die Rollen. Bei einem Bodenball kann die Abwehr erst zur zweiten und dann zur ersten Base werfen und zwei Aus erzielen. Gleich viele Runs sind ein Unentschieden. |
-| [Boxen](previews/boxing.jpg) | Pro Hälfte links oder rechts tippen. Unten zielt ihr zum Körper. Halten deckt. Zur Mitte wischen für einen Haken, nach oben für einen Aufwärtshaken und nach aussen zum Ausweichen. Beim Anzählen schnell tippen. | Drei Runden zu 60 Sekunden. Deckung kostet Kraft. Niederschläge zählen für die Punkte. Beim dritten Niederschlag folgt der technische K. o. Bei einem Ausscheidungskampf lösen weniger Niederschläge und nötigenfalls Verlängerungen den Gleichstand. |
+| [Bowling](previews/bowling.jpg) | Mit den Pfeilen den Start verschieben. Quer ziehen und loslassen, um die Linie auszurichten. Zurückziehen und nach vorn wischen. Das Tempo bestimmt die Geschwindigkeit, ein Bogen am Ende den Drall. Die Kugel greift auf den letzten Metern stärker. Im Training bleibt die letzte Spur in Gelb sichtbar. | 3 oder 10 Frames. Die Anzeige bucht den Bonus nach den nötigen Folgewürfen. Im Schlussframe gibt es bei Spare einen und bei Strike zwei Zusatzwürfe. |
+| [Tennis](previews/tennis.jpg) | Der gelbe Name zeigt, wer spielt. Zum Gegner oder nach oben aufschlagen. Das gelb umrandete Feld ist das Ziel. Wenn der Ring grün wird, zum Gegner wischen. Die Figur läuft und holt selbst aus. Schräg wischen platziert den Ball. Ein langer Wisch nach oben spielt einen Lob, abwärts entsteht Slice. | Ein Spiel oder zwei bzw. drei gewonnene Spiele. Zwei Fehler kosten einen Punkt. Bei 40 beide braucht es zwei Punkte Vorsprung. Im Doppel bedienen Person 1 und 2 die oberen, Person 3 und 4 die unteren Zonen. Die linke und rechte Spalte bilden je ein Team. |
+| [Golf](previews/golf.jpg) | Quer zielen und loslassen. Schläger wählen, neu ansetzen, nach hinten ausholen und durchziehen. Beim Ausholen seht ihr die geschätzte Flugweite oder die Puttstrecke. Beim Putten zeigt ein Pfeil das seitliche Gefälle. | Drei oder neun Löcher. Wer am weitesten entfernt liegt, ist zuerst dran. Wasser und Aus kosten einen zusätzlichen Schlag und führen zur letzten Position zurück. Nach zehn Schlägen ohne Loch wird mit elf gewertet. Weniger Schläge gewinnen. |
+| [Baseball](previews/baseball.jpg) | Links Wurfart wählen, zum Zielen in die linke Hälfte tippen und dann wischen. Rechts wischen, sobald die Zone grün wird. Die Wischrichtung steuert die Platzierung, das Timing vor allem die Schlagqualität. Am Rand des Zeitfensters kann sich der Schlag stark verziehen. Auf eine Wiederholung tippen, um sie zu überspringen. | Eine oder standardmässig drei Runden mit je zwei Halb-Innings. Vier Balls ergeben einen Walk. Drei Strikes ergeben ein Aus. Bei drei Aus wechseln die Rollen. Bei einem Bodenball kann die Abwehr erst zur zweiten und dann zur ersten Base werfen und zwei Aus erzielen. Gleich viele Runs sind ein Unentschieden. |
+| [Boxen](previews/boxing.jpg) | Pro Hälfte links oder rechts tippen. Unten zielt ihr zum Körper. Halten deckt. Zum Lösen der Deckung einfach loslassen. Zur Mitte wischen für einen Haken, nach oben für einen Aufwärtshaken und nach aussen zum Ausweichen. Beim Anzählen schnell tippen. | Drei Runden zu 60 Sekunden. Deckung kostet Kraft. Niederschläge zählen für die Punkte. Beim dritten Niederschlag folgt der technische K. o. Bei einem Ausscheidungskampf lösen weniger Niederschläge und nötigenfalls Verlängerungen den Gleichstand. |
 
 Maus und Touch verwenden denselben Gestenverlauf. Für gleichzeitiges Spielen eignet sich ein Multitouch-Bildschirm oder eine Tastatur. Im Querformat sind die Eingabefelder an den Namen erkennbar. Das Drehen ins Hochformat oder Verlassen des Tabs pausiert ein laufendes Spiel. Zum Weiterspielen wieder quer drehen und die Pause ausdrücklich verlassen.
 
@@ -44,7 +44,7 @@ Bei Duellen spielen drei Personen eine Runde gegeneinander. Zu viert bietet Tenn
 
 In der **Nassfutter Meisterschaft** treten alle in Bowling, Tennis, Golf, Baseball und Boxen an. Die Kurzform verwendet einen Schlussframe, ein Tennisspiel, ein Loch, ein Inning und eine Boxrunde zu 30 Sekunden. Die Platzierungen bringen 5, 3, 2 und 1 Punkt. Gleiche Plätze teilen die Summe der belegten Ränge. Ein geteilter erster Rang zählt für alle Erstplatzierten als Disziplinsieg. Bei Gleichstand zählen zuerst die Disziplinsiege. Bleibt die Spitze gleichauf, wirft jede betroffene Person einmal im Bowling. Sind erneut mehrere vorn, wiederholen nur diese das Stechen.
 
-Im Training gibt es freie Würfe und Spare-Aufgaben, eine Ballmaschine mit Zielkreis, Driving Range und Putten, Schlag- und Home-Run-Training sowie Boxsack und Reaktionssignale. Training läuft bis zum Verlassen über die Pause. Es verändert keine Rekorde.
+Im Training gibt es freie Würfe und Spare-Aufgaben, eine Ballmaschine mit Zielkreis, Driving Range und Putten, Schlag- und Home-Run-Training sowie Boxsack und Reaktionssignale. Mit «Gleicher Ball» lässt die Ballmaschine dieselbe Flugbahn und dasselbe Ziel stehen. Das Putttraining wechselt zwischen 4, 2, 6 und 8 Metern. Training läuft bis zum Verlassen über die Pause. Es verändert keine Rekorde.
 
 ## Reaktionen im Spiel
 
@@ -69,6 +69,7 @@ node --test nassfutter-sports/tests/rules.mjs
 python nassfutter-sports/tests/browser.py
 python -B nassfutter-sports/tests/sound.py
 python -B nassfutter-sports/tests/field.py
+python -B nassfutter-sports/tests/controls.py
 python nassfutter-sports/tests/browser.py contacts
 python nassfutter-sports/tests/browser.py cup
 python nassfutter-sports/tests/browser.py league
@@ -77,6 +78,8 @@ python tests/catalog-browser.py
 ```
 
 Die normale Browserprüfung nutzt Maus und emulierte Berührungen einschliesslich mehrerer Finger. Sie öffnet die fünf Sportarten mit zwei, drei und vier Personen. Die Ansichten umfassen 667 × 375, 844 × 390, 915 × 412, 1024 × 768, 1920 × 1080 und 390 × 844. Für lange Abläufe ergänzt der Test nur die HTTP-Antwort von main.js um eine Testuhr. Er sendet Gesten und führt die echten Simulationsschritte zwischen den Eingaben aus. Der Test setzt keine Ergebnisse. Diese Läufe sind keine Echtzeitmessung.
+
+[controls.py](tests/controls.py) misst zusätzlich im Testbrowser die Eingabefenster und tatsächlichen Landungen. Für die Zeitreihen setzt es vor jeder Messung ein frisches Tennisspiel auf. Im Doppel spielt es zwei Spiele ohne Zurücksetzen und erfasst die empfangenden Zonen. Die Messfunktionen werden nur im lokalen Testserver ergänzt.
 
 Mit `SPORTS_SHOTS` lässt sich ein Ausgabeordner für Prüfaufnahmen angeben. `python nassfutter-sports/tests/browser.py previews` erzeugt die acht eingebundenen Spielansichten. `python -B nassfutter-sports/tests/cover.py` rendert die Titelansicht als zwei WebP-Katalogbilder.
 

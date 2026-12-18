@@ -21,6 +21,7 @@ import {
   batch,
 } from '../core/world.js'
 import {
+  battingAngle,
   inning,
   play,
   bases,
@@ -113,7 +114,20 @@ function runner(w, c, gloved = false) {
     },
   }
 }
-export function create({ w, P, option, training, cup, score, flash, tools, sound, say, stat, done }) {
+export function create({
+  w,
+  P,
+  option,
+  training,
+  cup,
+  score,
+  flash,
+  tools,
+  sound,
+  say,
+  stat,
+  done,
+}) {
   stadium(w)
   const s = inning(cup || !option ? 1 : 3)
   const batters = P.map((p) => athlete(w, p.id, 'baseball')),
@@ -124,12 +138,18 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
     dot = shadow(w.scene, 0, 0, 0.61, 0.42, 0.096)
   const seam = hoop(orb, 0xee242e, 0, 0, 0, 1.012, 1.012, 0.44)
   seam.rotation.y = 0.53
-  const streak = Array.from({ length: 8 }, (_, i) => ball(w.scene, 0xffed85, 0, 0, 0, 0.17 - i * 0.019))
+  const streak = Array.from({ length: 8 }, (_, i) =>
+    ball(w.scene, 0xffed85, 0, 0, 0, 0.17 - i * 0.019),
+  )
   const aim = group(w.scene, 0, 1.16, 0)
   for (const d of [-1, 1]) {
     box(aim, 0xffde3c, d * 0.5, 0, 0, 0.033, 1.18, 0.032)
     box(aim, 0xffde3c, 0, d * 0.59, 0, 1, 0.032, 0.032)
   }
+  const zonePaint = aim.children[0].material.clone()
+  aim.children.forEach((edge) => {
+    edge.material = zonePaint
+  })
   const cross = ball(aim, 0xf3573c, 0, 0, 0, 0.15)
   let progressAtCatch = 0,
     covering,
@@ -204,6 +224,7 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
     fieldTime = 0
     history = []
     aim.visible = true
+    zonePaint.color.setHex(0xffde3c)
     cross.visible = !training
     tools.hidden = training
     if (select) select.disabled = false
@@ -213,7 +234,7 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
   function launch(strength) {
     phase = 'windup'
     timer = 0
-    aim.visible = false
+    cross.visible = false
     tools.hidden = true
     pitch = training ? (option ? 0 : tries % 4) : select.selectedIndex
     if (training) {
@@ -221,9 +242,10 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
       ty = 0.21 * Math.cos(tries)
     }
     flight = [0.78, 1.03, 0.89, 1.18][pitch] / strength
-    show('Schlag kurz vor der Platte')
+    show('Bei Grün wischen')
   }
   function result(kind) {
+    aim.visible = false
     const before = s.half
     previous = s.bases.slice()
     progressAtCatch = fieldTime / runTime
@@ -276,14 +298,19 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
       swing = t
       const error = (timer + 0.055 - flight) / flight
       if (Math.abs(error) > 0.21 || Math.abs(tx) > 0.71 || Math.abs(ty) > 0.82) return
-      const sweet = clamp(1 - Math.abs(error) * 3.6 - Math.abs(tx) * 0.42 - Math.abs(ty) * 0.41, 0.1, 1)
-      const a = error * 5.6 + g.dx * 0.95
+      const sweet = clamp(
+        1 - Math.abs(error) * 3.6 - Math.abs(tx) * 0.42 - Math.abs(ty) * 0.41,
+        0.1,
+        1,
+      )
+      const a = battingAngle(g.dx, error)
       const loft = clamp(0.1 + g.dy * 0.99 - ty * 0.25, 0.04, 0.97)
       const speed = 13 + sweet * 16 + clamp(g.dist / (0.2 + g.age), 0, 2.5)
       dx = Math.sin(a) * speed * Math.cos(loft)
       dz = Math.cos(a) * speed * Math.cos(loft)
       dy = speed * Math.sin(loft)
       phase = 'hit'
+      aim.visible = false
       timer = 0
       b.set(tx, 1.16 + ty, 0)
       bounced = false
@@ -381,6 +408,15 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
         timer = 0
       }
       if (phase === 'pitch') {
+        const open = flight - Math.min(0.26, 0.34 * flight)
+        if (timer >= open && timer - dt < open && !swung) {
+          zonePaint.color.setHex(0x36ff91)
+          show('Jetzt schlagen!')
+        }
+        if (swung || timer > flight * 1.21 - 0.055) {
+          zonePaint.color.setHex(0xffde3c)
+          if (timer - dt <= flight * 1.21 - 0.055 && timer > flight * 1.21 - 0.055) show('')
+        }
         const u = timer / flight,
           arc = Math.sin(PI * u)
         b.set(
@@ -388,7 +424,8 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
           1.96 * (1 - u) + (1.16 + ty) * u + arc * [0.19, 0.61, 0.14, 0.42][pitch],
           -11.7 + 11.7 * u,
         )
-        if (u > 1.16) result(swung || (Math.abs(tx) <= 0.5 && Math.abs(ty) <= 0.59) ? 'Strike' : 'Ball')
+        if (u > 1.16)
+          result(swung || (Math.abs(tx) <= 0.5 && Math.abs(ty) <= 0.59) ? 'Strike' : 'Ball')
       } else if (phase === 'hit') {
         const d = dt * 1.51
         fieldTime += d
@@ -450,7 +487,11 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
         bend: 0.22 * follow,
         hands: [
           [-0.29, 0.46, 0.23],
-          [0.35 - 0.38 * follow, 0.88 + wind * 0.35 - 0.48 * follow, 0.31 - wind * 0.66 + 0.18 * follow],
+          [
+            0.35 - 0.38 * follow,
+            0.88 + wind * 0.35 - 0.48 * follow,
+            0.31 - wind * 0.66 + 0.18 * follow,
+          ],
         ],
       })
       batter.pose(t, {
@@ -482,9 +523,15 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
         (phase === 'rest' && (history.length || outcome === 'Walk'))
       ) {
         const goal =
-          { Single: 1, Double: 2, Triple: 3, 'Home Run': 4, Walk: 1, 'Force Out': 1, 'Double Play': 1 }[
-            outcome
-          ] || 0
+          {
+            Single: 1,
+            Double: 2,
+            Triple: 3,
+            'Home Run': 4,
+            Walk: 1,
+            'Force Out': 1,
+            'Double Play': 1,
+          }[outcome] || 0
         let progress = fieldTime / runTime
         if (phase === 'replay') progress = (((timer * 66) / 120) * 1.51) / runTime
         if (phase === 'rest') {
@@ -525,7 +572,12 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
             17,
             Math.hypot(relay.from[0] - target[0], relay.from[1] - target[1]) * 0.96,
           )
-          w.view(x + 4, span * 0.94, z + span * 0.86, x, 0.38, z, 49)
+          const near = clamp((relay.age - 0.18) / relay.duration, 0, 1)
+          const zoom = near * near * 0.7
+          const focusX = x + (target[0] - x) * zoom
+          const focusZ = z + (-target[1] - z) * zoom
+          const size = span * (1 - zoom * 0.58)
+          w.view(focusX + 4, size * 0.94, focusZ + size * 0.86, focusX, 0.38, focusZ, 49)
         } else
           w.view(
             b.x * 0.84 + (replay ? 10 : 3),

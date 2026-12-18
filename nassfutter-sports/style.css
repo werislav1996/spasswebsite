@@ -599,6 +599,10 @@ input {
   font: italic 800 clamp(26px, 5.4vh, 55px)/1.15 Race;
   text-transform: uppercase;
 }
+#hud[data-sport='bowling']:has(#tools[hidden]) #call {
+  top: auto;
+  bottom: 14%;
+}
 #hud :empty:not(canvas, meter) {
   display: none;
 }
@@ -616,6 +620,19 @@ input {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3px;
+}
+#zones b.next {
+  background: #ffdf48;
+  color: #092a52;
+  outline: 2px solid white;
+}
+#hud[data-sport='tennis'] #zones:has(b:nth-child(4)) {
+  top: 23%;
+  align-content: space-between;
+  align-items: start;
+}
+#hud[data-sport='tennis'] #zones:has(b:nth-child(4)) b {
+  max-width: 21vw;
 }
 #zones b:nth-child(even) {
   justify-self: end;
@@ -833,6 +850,20 @@ summary {
 .gesture.bowling:before,
 .gesture.golf:before {
   animation-name: drawback;
+}
+.gesture.tennis:before {
+  animation-name: rally;
+}
+@keyframes rally {
+  0%,
+  20%,
+  100% {
+    transform: translateX(-1.45em);
+  }
+  45%,
+  65% {
+    transform: translateX(1.45em);
+  }
 }
 .gesture.boxing:before {
   animation-name: punch;

@@ -6,8 +6,8 @@ export const sports = [
     'Mit Drall in die Gasse',
     ['3 Frames', '10 Frames'],
     ['Freies Spiel', 'Spare-Training'],
-    'Ziehe die Kugel zurück und wische vorwärts. Seitliches Ziehen und die Pfeile ändern die Linie.',
-    'Kraft und Drall bestimmen, wie die Kugel in die Pins läuft.',
+    'Pfeile versetzen die Figur. Quer ziehen zum Zielen. Dann zurückziehen und nach vorn wischen.',
+    'Gerade durchziehen für einen geraden Wurf. Ein Bogen am Ende gibt Drall.',
   ],
   [
     'tennis',
@@ -16,8 +16,8 @@ export const sports = [
     'Aufschlag und Volley',
     ['Kurzspiel', 'Auf 2 Siege', 'Auf 3 Siege'],
     ['Ballmaschine'],
-    'Wische in deiner Zone, wenn der Ball die Figur erreicht. Zum Aufschlag ebenfalls wischen.',
-    'Hoch für einen Lob, abwärts für Slice. Flache, schnelle Schläge bringen Topspin.',
+    'Zum Gegner oder nach oben aufschlagen. Beim grünen Ring in deiner Zone zum Gegner wischen.',
+    'Schräg wischen zum Platzieren. Lang nach oben für Lob, abwärts für Slice.',
   ],
   [
     'golf',
@@ -26,7 +26,7 @@ export const sports = [
     'Vom Abschlag ins Grün',
     ['3 Löcher', '9 Löcher'],
     ['Driving Range', 'Putten'],
-    'Seitlich ziehen zum Zielen. Ausholen, dann nach vorne durchziehen. Der Balken zeigt die Kraft.',
+    'Quer ziehen, loslassen und neu ansetzen. Zum Schlag ausholen und nach vorn wischen.',
     'Kurze Bewegungen für den Putt. Bei Wasser oder Aus kommt ein Strafschlag dazu.',
   ],
   [
@@ -36,7 +36,7 @@ export const sports = [
     'Wirf präzis, schlag weit',
     ['1 Inning', '3 Innings'],
     ['Schlagtraining', 'Home Runs'],
-    'Links das Wurfziel antippen, dann wischen. Rechts kurz vor der Platte zum Schlag wischen.',
+    'Links das Wurfziel antippen, dann wischen. Rechts bei Grün in die gewünschte Richtung schlagen.',
     'Drei Strikes ergeben ein Aus. Nach drei Aus wechseln die Seiten.',
   ],
   [
@@ -46,7 +46,7 @@ export const sports = [
     'Deckung, Konter und Timing',
     ['3 × 60 Sekunden'],
     ['Boxsack', 'Reaktion'],
-    'In deiner Hälfte links oder rechts tippen. Halten deckt, nach oben wischen trifft von unten.',
+    'In deiner Hälfte links oder rechts tippen. Halten deckt. Nach oben wischen für einen Aufwärtshaken.',
     'Seitlich zur Mitte für einen Haken, nach aussen zum Ausweichen. Nach einem Niederschlag rasch tippen.',
   ],
 ].map(([key, name, time, desc, options, training, how, tip]) => ({
@@ -70,7 +70,8 @@ const shapes = {
   boxing:
     '<path fill="#ff594c" d="M14 41Q1 36 6 22T26 4Q48 0 48 22Q59 22 54 33L39 47Z"/><path fill="white" d="m13 36 28 7-4 13-28-7Z"/><path stroke="#b82a41" stroke-width="4" fill="none" d="M48 21Q35 17 34 33L23 28"/>',
   cup: '<path fill="none" stroke="#ffcd3c" stroke-width="5" d="M17 11H4Q4 32 21 30M43 11H56Q56 32 39 30M30 31V50M17 52H43"/><path fill="#ffcd3c" d="M13 5H47Q48 37 30 38Q12 37 13 5"/>',
-  stats: '<path fill="none" stroke="currentColor" stroke-width="9" d="M12 49V32M30 49V10M48 49V22"/>',
+  stats:
+    '<path fill="none" stroke="currentColor" stroke-width="9" d="M12 49V32M30 49V10M48 49V22"/>',
   gear: '<path stroke="currentColor" fill="none" stroke-width="6" d="M8 18H52M8 42H52"/><circle fill="currentColor" cx="20" cy="18" r="9"/><circle fill="currentColor" cx="39" cy="42" r="9"/>',
   play: '<path fill="currentColor" d="M13 7Q13 3 18 6L52 27Q57 30 52 33L18 54Q13 57 13 53Z"/>',
   back: '<path fill="none" stroke="currentColor" stroke-width="7" d="M38 10 17 30 38 50"/>',

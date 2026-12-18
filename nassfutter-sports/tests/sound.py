@@ -78,6 +78,8 @@ def check():
     start(1)
     run("qa.stroke(0);qa.step(2.6)")
     spoken('Ass!')
+    run('qa.step(1);qa.stroke(0);qa.step(.05)')
+    assert run('!qa.audio.announcer.active.size')
     click('pause','switch')
     start(3)
     run("qa.stroke(0);qa.step(1);qa.stroke(1,0,.54);qa.step(2.38)")
@@ -138,6 +140,7 @@ def check():
     assert run("qa.audio.p.muted && qa.audio.p.q===0 && !qa.audio.announcer.enabled")
     click('sound')
     assert run("!qa.audio.p.muted && qa.audio.p.music && qa.audio.p.sound")
+    page.wait_for_load_state('networkidle')
     assert not errors,errors
 
 

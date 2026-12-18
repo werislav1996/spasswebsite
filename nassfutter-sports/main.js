@@ -49,7 +49,8 @@ function stat(id, key, n = 1) {
   d[key] = key === 'best' ? Math.max(v, n) : key === 'golf' ? Math.min(v || Infinity, n) : v + n
   stored = save('stats', stats)
 }
-const button = (id, label, style = '') => `<button class="${style}" data-do="${id}">${label}</button>`
+const button = (id, label, style = '') =>
+  `<button class="${style}" data-do="${id}">${label}</button>`
 const round = (id, key, label) =>
   `<button aria-label="${label}" class="round" data-do="${id}">${icon(key)}</button>`
 const back = round('back', 'back', 'Zurück'),
@@ -218,7 +219,9 @@ function statistics() {
       `<div class="row">${cast.map((a, i) => button('stat' + i, a.name, i === pickStat ? 'active' : '')).join('')}</div><div class="table">${Object.entries(
         labels,
       )
-        .map(([k, l]) => `<div class="setting">${l}<b>${Number(stats[pickStat]?.[k]) || 0}</b></div>`)
+        .map(
+          ([k, l]) => `<div class="setting">${l}<b>${Number(stats[pickStat]?.[k]) || 0}</b></div>`,
+        )
         .join(
           '',
         )}</div>${stored ? '' : '<small>Speicher gesperrt. Werte gelten für diese Sitzung.</small>'}${button('confirm', 'Alle Statistiken zurücksetzen')}`,
@@ -241,18 +244,18 @@ function intro() {
   const tip = training()
     ? [
         'Triff die Pins. Das Training läuft bis zur Pause.',
-        'Spiele den Ball in den gelben Zielkreis.',
+        'Mit «Gleicher Ball» übst du dasselbe Zuspiel.',
         'Teste Distanz und Präzision ohne Gegenspieler.',
-        'Rechts wischen, sobald der Ball die Platte erreicht.',
+        'Je höher du wischst, desto höher fliegt der Ball.',
         'Übe links. Bei der Reaktion die angezeigte Bewegung ausführen.',
       ][sports.indexOf(sport)]
     : sport.tip
   const how = training()
     ? [
         sport.how,
-        'Wische beim Auftreffen des Balls. Die Maschine spielt automatisch weiter.',
+        'Beim grünen Ring zum Gegner wischen. Der gelbe Kreis ist dein Ziel.',
         sport.how,
-        'Warte auf den Wurf und wische vor der Platte. Die Maschine wirft automatisch.',
+        'Die Maschine wirft automatisch. Bei Grün in die gewünschte Richtung wischen.',
         sport.how,
       ][sports.indexOf(sport)]
     : sport.how
@@ -280,12 +283,17 @@ function flash(message, seconds = 1.15) {
   $('call').textContent = message
   callTime = seconds
 }
-function score(parts, hint = '', zones = []) {
+function score(parts, hint = '', zones = [], focus = -1) {
   html($('score'), parts.map((s, i) => `<span>${s}</span>`).join(''))
   if ($('hint').textContent !== hint) $('hint').textContent = hint
   html(
     $('zones'),
-    zones.map((i) => `<b style="--c:${cast[active[i].id].color}">${short(active[i])}</b>`).join(''),
+    zones
+      .map(
+        (i) =>
+          `<b${i === focus ? ' class="next"' : ''} style="--c:${cast[active[i].id].color}">${short(active[i])}</b>`,
+      )
+      .join(''),
   )
 }
 async function start() {
@@ -313,6 +321,7 @@ async function start() {
       score,
       tools: $('tools'),
       sound: (k, pan) => {
+        if (k === 'tennis') audio.announcer.stop()
         w.react(k)
         audio.play(k, pan)
       },
