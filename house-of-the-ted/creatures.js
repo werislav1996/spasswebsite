@@ -4,7 +4,7 @@ House.creatures = function(world){
   const dark=0x17151c,rust=0x863a23,iron=0x45505b,steel=0x96a2aa,skin=0xabb098,flesh=0x813833,
     bone=0xe3d3ad,red=0xfa2418,amber=0xffb528,gold=0xffd862,cyan=0x5fffea,green=0x56e885;
   const build=House.anatomy(world);
-  const sparks=[],actors=[],fragments=[],fixtures=[];
+  const sparks=[],actors=[],fragments=[];
   // Carry the world-space pose across the instant a fitting tears free.
   // The detached meshes share geometry but have no hit zones or actor links.
   function detach(source,velocity,spin,hide=true){
@@ -31,7 +31,7 @@ House.creatures = function(world){
     if(a.breakable)world.pulse(at,a.material==='ice'?0x8df9ff:0xffb045,9);
   }
   function mount(a){
-    const foot=group(scene);fixtures.push(foot);
+    const foot=group(a.root.parent);
     foot.position.copy(a.root.position);
     const y=foot.position.y;
     mesh(foot,'tube',enamel(iron),0,-y*.5,-.28,.129,y,.129);
@@ -83,13 +83,16 @@ House.creatures = function(world){
     }
     return worn.get(key);
   }
-  function make(id,role='enemy',boss=null){
+  // Build visible fittings in the destination hall without making them
+  // targetable or starting their timers during the approach.
+  function make(id,role='enemy',boss=null,stage=null){
+    const parent=stage?.hall||scene;
     const spec=House.types[id]||House.types.shift,model=boss?.model||id;
     const human=role==='civil',big=!!boss,modelScale=big?({rat:2.12,colony:1.93,ice:1.85,mill:1.62,mech:1.59,cook:1.61})[model]:human?1:spec.size;
-    const root=group(scene),body=group(root),limbs=[],zones=[],head=group(body),arms=[],legs=[],rotors=[];
+    const root=group(parent),body=group(root),limbs=[],zones=[],head=group(body),arms=[],legs=[],rotors=[];
     const a={id,role,spec,boss,root,body,head,limbs,arms,legs,zones,rotors,scale:modelScale,age:0,hurt:0,dead:false,hp:spec.hp,
-      shadow:shadow(scene,0,0,0,1.56*modelScale,1.28*modelScale),height:2,focus:null};
-    actors.push(a);
+      shadow:shadow(parent,0,0,0,1.56*modelScale,1.28*modelScale),height:2,focus:null};
+    (stage?.arrivals||actors).push(a);
     function part(parent,shape,c,x,y,z,w,h,d,zone='body',lit=false){
       if(!lit&&typeof c==='number'&&(role==='item'||role==='hazard'))c=enamel(c,id==='cache'?7:6);
       const m=mesh(parent,shape,c,x,y,z,w,h,d,lit);m.userData={actor:a,zone,normal:m.material,surface:m.material.userData.surface||"metal"};
@@ -281,8 +284,7 @@ House.creatures = function(world){
     for(const a of actors.slice())remove(a);
     for(const s of sparks)s.p.removeFromParent();
     for(const f of fragments)f.piece.removeFromParent();
-    for(const foot of fixtures)foot.removeFromParent();
-    sparks.length=fragments.length=fixtures.length=0;
+    sparks.length=fragments.length=0;
   }
   // Bake a held pose once per subject. A single draw per material suffices for
   // the figures behind glass. No live actor or target survives in the backdrop.

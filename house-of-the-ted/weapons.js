@@ -37,7 +37,8 @@ House.weapons = function(g,coarse){
     scene.add(lamp);
     return slots[i]={lamp,flare:sprite(star),halo:sprite(disc),smoke:sprite(disc),hands:[]};
   }
-  const visible=()=>g.options.weapon&&(g.active()||g.mode==='clear');
+  const visible=()=>g.options.weapon&&(g.active()||g.mode==='clear'||
+    (g.mode==='exit'||g.mode==='rail')&&g.n!==5);
   function tick(dt){
     if(g.paused)return;
     for(let i=0;i<2;i++){
@@ -147,7 +148,14 @@ House.weapons = function(g,coarse){
     const r=models.get(key),{root}=r,aspect=lens.aspect,portrait=aspect<1;
     const calm=g.options.calm,weight=calm?0:1-ease(p.kick,0,.073);
     const dx=clamp(p.x-s.x,-.22,.22)*weight,dy=clamp(p.y-s.y,-.19,.19)*weight;
-    const x=p.x-dx*.34,y=p.y-dy*.29;
+    // Carry the same gun low through the doorway. Bring it back onto the
+    // pointer before shooting is enabled, even after crossing the local origin.
+    const exit=g.mode==='exit',rail=g.mode==='rail';
+    const ready=rail?ease(g.t/g.rail.duration,.39,.59):1;
+    const carry=exit?ease(g.t,0,.39):rail?1-ready:0;
+    const stow=exit&&g.n===4?ease(g.t,g.rail.outTime-.61,g.rail.outTime):
+      rail&&(!g.connected||g.escape)?1-ease(g.t/g.rail.duration,.27,.51):0;
+    const x=(p.x-dx*.34)*(1-carry)+.5*carry,y=(p.y-dy*.29)*(1-carry)+.5*carry;
     const scale=size[id]*Math.min(1,.51+.55*aspect)*(two?(dual?.67:.81):dual?.91:1);
     const base=two?(p.i?.688:.312):dual?.5:portrait?.677:.656;
     const spread=dual?side*(two?.074:portrait?.214:.154):0;
@@ -160,7 +168,7 @@ House.weapons = function(g,coarse){
     const recoil=mechanisms(r,p,hand,t)*(calm?.37:1);
     root.scale.setScalar(scale);
     root.position.set((center-.5)*aspect,.5-height+breath,-1);
-    aim.set(2*p.x-1,1-2*p.y,0);curve(aim);
+    aim.set((2*p.x-1)*(1-carry),(1-2*p.y)*(1-carry),0);curve(aim);
     // Solve the perspective direction to a point on the same camera ray.
     // Height of the unit frustum at z=-1 is one in this view.
     aim.set(aim.x*aspect*1.13,aim.y*1.13,-2.26);
@@ -171,6 +179,12 @@ House.weapons = function(g,coarse){
     root.rotateY(side*(load*(id<2?.43:.32)+recoil*.028));
     root.rotateX(lift[id]*recoil+load*(id<2?.059:-.018)-draw*.34);
     root.rotateZ(side*(-.057+load*bank[id]+draw*.44-recoil*.07)+dx*.37+dy*.072);
+    if(carry){
+      const walk=calm?0:Math.sin(g.time*10.7)*.008;
+      root.position.y-=carry*(.079+walk)+stow*.49;
+      root.rotateX(-.107*carry-.39*stow);
+      root.rotateZ(-side*.19*carry);
+    }
     stage.add(root);root.updateMatrixWorld(true);
     sleeve(r.arm,r.wrist,side,scale,.159);
     if(r.support?.parent.visible)sleeve(r.sleeve,r.support,-side,scale,.163);

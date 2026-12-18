@@ -1,7 +1,7 @@
 'use strict';
 // Physical origins in local room coordinates. A window always belongs to a
 // glazed partition, a grate to the ceiling, a service bay to the floor.
-House.origin=function(id,room,side,lane,mini){
+House.origin=function(id,room,side,lane,mini,fork=false){
   const k=room.kit,wet=['sewer','pump','drain','boat','lock','sludge','dock','basin'].includes(k)&&!room.low;
   const outside=k==='yard'||k==='roof',cold=['ice','cold','freezer','glacier','cargo','fans','storage','archive'].includes(k);
   const glass=['drive','grill','diner','control','isolation','tanks','cell','genes','experiment','quarantine','decon','cold','glacier','archive'];
@@ -25,6 +25,11 @@ House.origin=function(id,room,side,lane,mini){
   if(kind==='window'||kind==='rail'){z=-5.82;y=kind==='window'?.74:.93;}
   if(kind==='cover'){x=side*2.61;z=-5.49;}
   if(kind==='ice'||kind==='tank'){x=side*2.35;z=-5.92;}
+  // At junctions the service bays sit against the back wall, inside the
+  // turn. Both passenger aisles stay clear without moving the architecture.
+  if(fork&&['window','rail','cover','ice','tank','door'].includes(kind)){
+    x=side*1.91;z=-7.48;
+  }
   if(!lane&&kind==='door')x=0;
   return {kind,x,y,z,side};
 };
@@ -295,13 +300,14 @@ House.locations=function(stage,fx){
     if(has('veins')||has('core')){
       for(let i=0;i<7;i++){
         const points=[];
-        for(let j=0;j<8;j++)points.push(new T.Vector3(s*(3.427+.81*Math.cos(i+j*.5)+j*.178),5.412-j*.741,-6.928+2.13*i+Math.sin(i*j)*.487));
+        for(let j=0;j<8;j++)points.push(new T.Vector3(s*((k==='reactor'?4.86:3.427)+.81*Math.cos(i+j*.5)+j*.178),5.412-j*.741,-6.928+2.13*i+Math.sin(i*j)*.487));
         const conduit=own(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,.071+(i%3)*.075,7,false));
         const skin=own(new T.MeshPhongMaterial({map:surface(i%4?1:7,4,1),color:0x9e6963}));
         mesh(hall,conduit,skin,0,0,0,1,1,1);
       }
       if(has('core'))for(let j=0;j<5;j++){
-        const orbit=group(hall,s*4.35,2.418,-5.68+j*.149);
+        // Hang the reactor rings over the galleries, off both evacuation paths.
+        const orbit=k==='reactor'?group(hall,s*5.27,3.79,-5.32+j*.149):group(hall,s*4.35,2.418,-5.68+j*.149);
         mesh(orbit,'ring',j%2?rust:steel,0,0,0,3.896-j*.372,3.896-j*.372,.614);
         for(let i=0;i<9;i++)mesh(orbit,'box',j%2?amber:red,Math.cos(i*.698)*(1.738-j*.161),Math.sin(i*.698)*(1.738-j*.161),.092,.142,.238,.176,true);
         anim.push(t=>orbit.rotation.z=t*(j%2?-.44:.61));

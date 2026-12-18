@@ -21,6 +21,17 @@ class Files(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def handle_one_request(self):
+        # Closing a Chrome tab can abort the idle HTTP/1.1 socket on Windows.
+        # Once a request line arrives, propagate every handler error as before.
+        self.raw_requestline = None
+        try:
+            super().handle_one_request()
+        except (ConnectionAbortedError, ConnectionResetError):
+            if self.raw_requestline is not None:
+                raise
+            self.close_connection = True
+
     def translate_path(self, path):
         # Same static tree as a project published at /spasswebsite/.
         return super().translate_path(path.removeprefix('/spasswebsite') if path.startswith('/spasswebsite/') else path)
@@ -650,6 +661,123 @@ def arcade_checks(page, shot):
     print('Headshots, combos, finisher, 43 breakables, 9 token sites, 7 variants and 11 local calls passed', flush=True)
 
 
+def passage_checks(page, shot):
+    """Walk every possible connection. Check real solids, both doors and scene identity."""
+    page.evaluate("""()=>{
+      const {V}=world,probe=new THREE.Raycaster(),bounds=new THREE.Box3();
+      const require=(ok,msg)=>{if(!ok)throw Error(g.room.kit+' '+g.mode+' '+g.t.toFixed(3)+' '+msg)};
+      probe.camera=world.camera;probe.far=.74;
+      window.handover=(c,n,b,route)=>{
+        action('home');fresh();resetRng();g.inspectRoom(c,n,b);
+        pilot(route,s=>s.mode===(n===5?'after':'clear'),route==='good'?'high':'low');
+        require(g.mode===(n===5?'after':'clear'),'could not reach the exit');
+        const duration=n===5?3.94:g.actors.some(a=>a.role==='item'&&a.text)?2.35:1.12;
+        step(Math.max(0,duration-g.t-.07));
+        const frames=world.fx.barriers.map(o=>[o,o.getWorldPosition(new V()),o.visible]);
+        const items=g.actors.filter(a=>a.role==='item').map(a=>[a,a.root.position.clone()]);
+        window.cross={from:g.room.kit,hall:world.walls[0].parent,frames,items,mid:false,
+          clearance:10,frame:10,steps:0,look:new V(),pos:new V()};
+      };
+      window.crossUntil=f=>{
+        const r=cross;
+        if(!r.gate){
+          for(let j=0;j<220&&g.mode!=='exit';j++)frame(1/30,false);
+          require(g.mode==='exit','missing travel');
+          r.gate=world.fx.exit;r.x=g.rail.exitX;r.duration=g.rail.outTime;
+          r.next=world.scene.children.find(o=>o.isGroup&&o.position.z===-20.5);
+          require(r.gate.position.x===r.x&&r.next?.position.x===r.x,'wrong door or destination');
+          require(r.gate.leaves.every(m=>m.visible&&Math.abs(m.position.x)<.001),'door was already open');
+          r.staged=new Set();
+          r.next.traverse(o=>{if(o.userData.actor)r.staged.add(o.userData.actor)});
+          require(g.n===5||r.staged.size,'empty destination');
+          require([...r.staged].every(a=>!g.actors.includes(a)),'premature actor activation');
+          const t=g.time;g.pause(true);step(.23,false);g.pause(false);
+          require(g.time===t&&r.gate.leaves[1].position.x===0,'door moved while paused');
+          if(g.n!==5){
+            const p=g.players[0],shots=p.shots;g.fire(p);
+            require(shots===p.shots,'shot during a non-interactive passage');
+          }
+        }
+        for(let j=0;g.mode==='exit'&&j<160&&g.t<f*r.duration;j++){
+          const eye=world.camera.position,dir=world.camera.getWorldDirection(r.look);
+          r.pos.copy(eye);
+          require(!g.fade&&world.fx.exit===r.gate&&r.hall.parent===world.scene,'hall disappeared');
+          require(r.items.every(([a,pos])=>a.root.visible&&a.root.parent&&g.actors.includes(a)&&
+            a.root.position.distanceTo(pos)<.001),'item removed or moved in view');
+          for(const [part,home,visible] of r.frames){
+            require(part.visible===visible&&part.getWorldPosition(new V()).distanceTo(home)<.0001,
+                    'enemy entrance moved during travel');
+            if(visible)r.frame=Math.min(r.frame,bounds.setFromObject(part).distanceToPoint(eye));
+          }
+          const [left,right]=r.gate.leaves;
+          require(left.visible&&right.visible&&left.parent===r.gate&&right.parent===r.gate&&
+            Math.abs(left.position.x+right.position.x)<.001,'lost door leaf');
+          if(right.position.x>.1&&right.position.x<1.7)r.mid=true;
+          for(const box of world.obstacles)r.clearance=Math.min(r.clearance,box.distanceToPoint(eye));
+          // Include rotating machinery, set dressing, the boss and instanced
+          // geometry, which need not have an axis-aligned collision volume.
+          if(++r.steps%2===0){
+            probe.set(eye,dir);
+            const blocked=probe.intersectObjects(world.scene.children,true).find(hit=>{
+              if(!hit.object.isMesh||hit.object.material.transparent)return false;
+              for(let o=hit.object;o;o=o.parent)if(!o.visible)return false;
+              return true;
+            });
+            require(!blocked,'solid in front of the lens '+blocked?.object.geometry.type);
+          }
+          frame(1/30,false);
+        }
+        frame(0);
+        if(f<1)return;
+        require(r.mid&&r.gate.leaves[1].position.x>1.78,'incomplete opening animation');
+        require(r.clearance>.18&&r.frame>.23,'camera too close to an obstacle');
+        const oldSpace=world.camera.position.clone().add(new V(r.x,0,-20.5));
+        const gap=oldSpace.distanceTo(r.pos);
+        require(g.mode==='rail'&&!g.fade&&gap<.14&&world.camera.getWorldDirection(new V()).dot(r.look)>.998,
+          'camera jump at the threshold '+gap);
+        require(!r.hall.parent&&world.walls[0].parent===r.next&&r.next.position.length()===0,
+          'destination replaced on arrival');
+        if(g.n!==5){
+          require(!g.event&&!g.approach,'rescue timer started on the other side of the door');
+          step(g.rail.duration*.6,false);
+        }
+        require([...r.staged].every(a=>g.actors.includes(a)),'destination props rebuilt on arrival');
+        return {from:r.from,to:g.room.kit,x:r.x,gap,clearance:r.clearance,frame:r.frame};
+      };
+    }""")
+    strips = {('yard', 'bad'), ('diner', 'good'), ('grill', 'bad'),
+              ('sewer', 'bad'), ('reactor', 'good'), ('heart', 'bad')}
+    results = []
+    for chapter in range(6):
+        for n in range(5 + int(chapter == 5)):
+            variants = n in (2, 4) or (chapter, n) == (3, 1)
+            exits = n in (1, 3) or (chapter, n) == (3, 0)
+            for branch in ([False, True] if variants else [False]):
+                for route in (['good', 'bad'] if exits else ['bad']):
+                    name = page.evaluate("args=>{handover(...args);return cross.from}",
+                                         [chapter, n, branch, route])
+                    if OUT and (name, route) in strips:
+                        shot(f"passage-{name}-1")
+                        for i, fraction in enumerate([.23,.39,.61,.77,.982], 2):
+                            page.evaluate("fraction=>crossUntil(fraction)", fraction)
+                            shot(f"passage-{name}-{i}")
+                    record = page.evaluate("crossUntil(1)")
+                    if exits:
+                        assert record['x'] == (4.36 if route == 'good' else -4.36), record
+                    else:
+                        assert record['x'] == 0, record
+                    results.append(record)
+    assert len(results) == 58
+    resize_view(page, 390, 844)
+    for calm, route in [(True, 'good'), (False, 'bad')]:
+        page.evaluate("args=>{g.options.calm=args[0];handover(3,0,false,args[1]);crossUntil(.68)}", [calm, route])
+        assert page.evaluate("world.fx.moor&&display.weapons.inspect(0).length===1")
+        shot('passage-portrait-' + route)
+        assert page.evaluate("crossUntil(1).to==='pump'&&g.flags.water") == ('high' if calm else 'low')
+    print('58 crossings passed', {k: round(f(r[k] for r in results), 3)
+                                  for k, f in [('gap', max), ('clearance', min), ('frame', min)]}, flush=True)
+
+
 def run(browser, base):
     errors = []
 
@@ -684,6 +812,9 @@ def run(browser, base):
     page.close()
     page = open_page()
     arcade_checks(page, shot)
+    page.close()
+    page = open_page()
+    passage_checks(page, shot)
     page.close()
 
     # Save data written by earlier versions still addresses the same IDs.
