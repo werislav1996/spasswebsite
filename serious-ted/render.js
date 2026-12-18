@@ -66,7 +66,7 @@
         map.m.id === 7 ? 0.0031 : 0.00445,
       );
       land = ST.scenery(scene, map, !g);
-      fx = ST.effects(scene);
+      fx = ST.effects(scene, land.fires);
       shake = 0;
       viewFx.clear();
       zoom = 0;

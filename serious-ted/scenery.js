@@ -247,6 +247,7 @@
       mat = ST.weathered(id),
       sky = skyDome(scene, m, rand);
     const movers = [],
+      fires = [],
       gates = [],
       doors = [],
       textures = [];
@@ -716,7 +717,7 @@
       statue(b, -23, -13, 19);
       statue(b, 34, -6, 24);
     }
-    ST.district(scene, map, b, mat, animate, rand, { chalet, tower, statue, column });
+    ST.district(scene, map, b, mat, animate, rand, { chalet, tower, statue, column, fires });
     ST.landmarks(scene, map, b, mat, animate, rand);
     const pickups = map.items
       .filter((a) => a.g >= 0)
@@ -744,6 +745,7 @@
     );
     scene.add(dust);
     return {
+      fires,
       tick(t, cam, cleared, game) {
         map.activeTask = game?.task;
         map.clock = game?.time;

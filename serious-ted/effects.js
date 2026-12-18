@@ -44,7 +44,7 @@
       },
     };
   }
-  function effects(scene) {
+  function effects(scene, fires = []) {
     const mat = new T.MeshBasicMaterial({ vertexColors: false }),
       lit = new T.MeshLambertMaterial({ flatShading: true });
     const orb = instances(scene, new T.IcosahedronGeometry(1, 1), mat, 640);
@@ -84,38 +84,8 @@
       }),
       170,
     );
-    const mist = instances(
-      scene,
-      new T.PlaneGeometry(),
-      new T.MeshBasicMaterial({ map: shine.mesh.material.map, transparent: true, depthWrite: false, opacity: 0.56 }),
-      146,
-    );
-    const fireSheet = new T.MeshBasicMaterial({
-      map: shine.mesh.material.map,
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.71,
-    });
-    const phase = { value: 0 };
-    fireSheet.onBeforeCompile = (shader) => {
-      shader.uniforms.turbulence = { value: ST.mineral() };
-      shader.uniforms.age = phase;
-      shader.fragmentShader =
-        'uniform sampler2D turbulence;uniform float age;\n' +
-        shader.fragmentShader.replace(
-          '#include <map_fragment>',
-          `
-        #include <map_fragment>
-        vec2 uv=vMapUv;
-        float f=texture2D(turbulence,uv*.32-vec2(.055,.42)*age).r;
-        float g=texture2D(turbulence,uv*.13+vec2(.11,-.27)*age).b;
-        float streak=smoothstep(.18,.72,f*.65+g*.41);
-        diffuseColor.a*=smoothstep(.31,.85,streak)*.64;
-        diffuseColor.rgb=mix(vec3(.98,.047,.002),diffuseColor.rgb,streak);
-      `,
-        );
-    };
-    const fire = instances(scene, new T.PlaneGeometry(), fireSheet, 132);
+    const clouds = ST.plumes(scene, 260);
+    const jet = ST.flameJet(scene);
     const lamp = new T.PointLight(0xff7216, 0, 23, 1.6);
     scene.add(lamp);
     let heat = 0,
@@ -131,7 +101,7 @@
     }
     guardian.visible = false;
     scene.add(guardian);
-    const systems = [orb, bits, lines, rings, shadow, shine, mist, fire],
+    const systems = [orb, bits, lines, rings, shadow, shine, clouds],
       pool = Array.from({ length: 820 }, () => ({ t: 0 })),
       q = new T.Quaternion();
     let cursor = 0;
@@ -146,14 +116,14 @@
         c,
         s,
         kind,
+        seed: Math.random() * 36,
         vx: (Math.random() - 0.5) * speed,
         vy: Math.random() * speed * 0.79,
         vz: (Math.random() - 0.5) * speed,
       });
       return a;
     }
-    const queued = [],
-      flames = [];
+    const queued = [];
     const nozzle = new T.Vector3();
     function attach(muzzle) {
       for (const a of queued) {
@@ -163,44 +133,42 @@
       }
       queued.length = 0;
       nozzle.copy(muzzle);
-      for (const a of flames) {
-        // Start the cone at the transformed pilot light. Retain the simulation's
-        // aim point so the cloud cannot start behind the player's shoulder.
-        const u = a.fraction;
-        a.x = nozzle.x + (a.x - nozzle.x) * u;
-        a.y = nozzle.y + (a.y - nozzle.y) * u;
-        a.z = nozzle.z + (a.z - nozzle.z) * u;
-      }
-      flames.length = 0;
     }
     function event(k, a, b, c, d) {
       if (k === 'nova') nova = { x: a.x, y: a.y - 1.68, z: a.z, t: 0 };
       if (k === 'flame') {
-        heat = 0.16;
-        lamp.color.setHex(0xff7216);
-        lamp.position.set(a.x + b.x * 5, a.y + b.y * 5, a.z + b.z * 5);
-        for (let j = 0; j < 22; j++) {
-          const u = ((j + 0.33) / 22) ** 1.66,
-            spread = c * 0.187;
-          const end = {
-            x: a.x + b.x * c + spread * (Math.random() - 0.5),
-            y: a.y + b.y * c + spread * (Math.random() - 0.5) - 0.41,
-            z: a.z + b.z * c + spread * (Math.random() - 0.5),
-          };
-          const tongue = add(
-            end,
-            0.18,
-            j < 11 ? 0xfff5b6 : j % 2 ? 0xffa72a : 0xfd5313,
-            0.205 + c * u * 0.164,
-            0.81,
-            6,
+        heat = 0.147;
+        lamp.color.setHex(0xff731b);
+        const lightDistance = Math.min(3.4, c * 0.6);
+        lamp.position.set(a.x + b.x * lightDistance, a.y + b.y * lightDistance, a.z + b.z * lightDistance);
+        jet.feed(a, b, c);
+        // Small, detached tongues keep travelling when the trigger is released.
+        for (let i = 0; i < 5; i++) {
+          const reach = c * (0.26 + 0.69 * Math.random());
+          const w = reach * 0.085;
+          const spark = i === 0;
+          const trail = add(
+            a,
+            spark ? 0.49 : 0.22 + Math.random() * 0.19,
+            spark ? 0xffb52b : 0xffffff,
+            spark ? 0.028 : w * (1 + Math.random()),
+            1.18,
+            spark ? 4 : 6,
           );
-          tongue.fraction = u;
-          tongue.vx += b.x * 4;
-          tongue.vy += b.y * 4 + 0.57;
-          tongue.vz += b.z * 4;
-          flames.push(tongue);
+          trail.x += b.x * reach + (Math.random() - 0.5) * w;
+          trail.z += b.z * reach + (Math.random() - 0.5) * w;
+          trail.y += b.y * reach + (Math.random() - 0.48) * w;
+          const speed = Math.min((c - reach) * 3.5, 5.6);
+          trail.vx += b.x * speed;
+          trail.vy += b.y * speed + 1.12;
+          trail.vz += b.z * speed;
         }
+        const ash = add(a, 0.83, 0x5e5043, 0.68 + c * 0.052, 1.6, 3);
+        const d = c * (0.51 + Math.random() * 0.43);
+        ash.x += b.x * d;
+        ash.z += b.z * d;
+        ash.y += b.y * d + 0.62;
+        ash.vy += 1.26;
       }
       if (k === 'line') {
         const line = Object.assign(add(a, 0.086, c, d, 0, 1), { end: { x: b.x, y: b.y, z: b.z } });
@@ -251,15 +219,41 @@
         const hue = ice ? 0x88dbff : arc ? 0x6fffd0 : 0xff7a14;
         if (k === 'boom') {
           add(a, 0.355, hue, r * 2.7, 0, 5);
-          for (let j = 0; j < 4; j++) add(a, 0.84, ice ? 0xbeebff : 0x65524b, r * 1.6, 6, 3);
+          for (let j = 0; j < 7; j++) {
+            const smoke = add(
+              a,
+              1.25 + Math.random() * 0.94,
+              ice ? 0xbdebff : arc ? 0x839d97 : j % 2 ? 0x514942 : 0x877669,
+              r * (0.95 + Math.random() * 0.79),
+              r * 1.28,
+              3,
+            );
+            smoke.vy += 1.45;
+          }
+          if (!ice && !arc) {
+            // A fast pressure front with separate, slower islands of burning fuel.
+            for (let j = 0; j < 9; j++) {
+              const flame = add(a, 0.31 + Math.random() * 0.37, 0xffffff, r * (1.04 + Math.random() * 0.61), 0, 7);
+              const speed = r * (1.13 + Math.random() * 1.93);
+              flame.vx = Math.cos(2.4 * j) * speed;
+              flame.vz = Math.sin(2.4 * j) * speed;
+              flame.vy = 0.32 + Math.random() * r * 1.71;
+              flame.y += 0.07 * r;
+              flame.x += 0.11 * flame.vx;
+              flame.z += 0.11 * flame.vz;
+            }
+            for (let j = 0; j < 17; j++)
+              add(a, 0.48 + Math.random() * 0.7, j % 3 ? 0xff9a1a : 0xffe592, 0.028 + r * 0.006, 16 + r * 2.7, 4);
+          }
           lamp.position.set(a.x, a.y + 1, a.z);
           lamp.color.setHex(hue);
           heat = 0.152;
         }
-        for (let j = 0; j < 12; j++)
-          add(a, 0.35 + Math.random() * 0.51, [0xffc649, hue, 0x61404a][j % 3], 0.16 * r, 9 + r * 1.2);
-        for (let j = 0; j < 7; j++)
-          add(a, 0.29 + j * 0.054, j < 2 ? 0xfff27a : j < 5 ? hue : 0x6a4f52, r * (j < 3 ? 1 : 0.62), r * 2, 2);
+        for (let j = 0; j < 9; j++) add(a, 0.35 + Math.random() * 0.51, j % 3 ? 0x5a4542 : hue, 0.081 * r, 9 + r * 1.3);
+        const explosive = k === 'boom' && !ice && !arc;
+        if (!explosive)
+          for (let j = 0; j < 5; j++)
+            add(a, 0.18 + j * 0.046, j < 2 ? 0xfff27a : hue, r * (j < 3 ? 0.51 : 0.32), r * 2, 2);
       }
     }
     function segment(a, b, r, col) {
@@ -269,9 +263,90 @@
       q.setFromUnitVectors(up, dir.normalize());
       lines.put((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, r, len, r, col, 0, 0, 0, q);
     }
+    // Each wisp has a complete independent life, including a gradual fade at
+    // the top. No terrain mesh moves with the wind or flashes in unison.
+    function blaze(x, y, z, size, at, seed, opacity, permanent) {
+      const clock = at + seed,
+        pulse = Math.sin(clock * 7.4) + 0.5 * Math.sin(clock * 13.1);
+      const twirl = Math.sin(clock * 2.7);
+      const count = permanent ? 15 : 3;
+      for (let j = count - 1; j >= 0; j--) {
+        const v = (clock * (permanent ? 0.214 : 0.78) + j / count) % 1;
+        const a = j * 2.4 + seed + v * 3.5;
+        const drift = permanent ? v * v * 5.1 + 0.56 * v : 0.73 * v;
+        const reach = permanent ? 0.24 + v * 1.23 : 0.19;
+        const w = size * (permanent ? 1.42 + v * 3.61 : 0.88 + v);
+        const gain = Math.min(1, v * 9) * (1 - v * v) * opacity;
+        clouds.put(
+          x + size * (drift + reach * Math.sin(a)),
+          y + size * (0.57 + v * (permanent ? 7.3 : 1.85)),
+          z + size * Math.cos(a) * reach,
+          w,
+          w * (1.12 + 0.11 * Math.sin(a)),
+          j % 2 ? 0x625d58 : 0x453f3d,
+          gain * (permanent ? 0.77 : 0.43),
+          seed + 2 * j + v * 3.6,
+          0.3 * Math.sin(a) + 0.11 * v,
+        );
+      }
+      const jets = permanent ? 7 : 3;
+      for (let j = 0; j < jets; j++) {
+        const a = j * 2.4 + seed;
+        const h = size * (1.38 + 0.96 * (0.5 + 0.5 * Math.sin(clock * (4.7 + j * 0.473) + a)) + 0.11 * pulse);
+        clouds.put(
+          x + size * (Math.sin(a) * 0.49 + 0.12 * twirl),
+          y + h * 0.32,
+          z + 0.38 * size * Math.cos(a),
+          size * (1.02 + 0.36 * Math.sin(a + clock)),
+          h,
+          0xffffff,
+          (permanent ? 0.96 : 0.83) * opacity,
+          clock + j * 2.64,
+          -0.1 + 0.15 * Math.sin(a + clock * 4.4),
+          1,
+        );
+      }
+      if (permanent)
+        for (let j = 0; j < 12; j++) {
+          const v = (clock * (0.46 + 0.013 * j) + 0.622 * j) % 1;
+          const a = j * 2.4 + v * 2;
+          clouds.put(
+            x + size * (v * 1.5 + Math.cos(a) * 0.75),
+            y + size * (0.35 + v * 3.5),
+            z + Math.sin(a) * size * 0.49,
+            size * 0.039,
+            size * 0.16,
+            0xffc564,
+            1 - v,
+            0,
+            -0.4 + 0.28 * Math.sin(a),
+            3,
+          );
+        }
+    }
     function tick(g, dt, t, cam) {
-      phase.value = t;
+      const time = g ? g.world : t;
+      jet.tick(g, dt, g ? g.time : t, cam, nozzle);
       for (const s of systems) s.clear();
+      for (const f of fires) {
+        const d = cam.position.distanceToSquared(f);
+        if (d > 240 * 240) continue;
+        const pulse = 1 + 0.17 * Math.sin(time * 9 + f.x) + 0.08 * Math.cos(time * 16 + f.z);
+        blaze(f.x, f.y, f.z, f.scale, time, f.phase, 1, true);
+        shine.put(
+          f.x,
+          f.y + 0.54 * f.scale,
+          f.z,
+          3.8 * f.scale * pulse,
+          3.1 * f.scale,
+          1,
+          0xef4c08,
+          0,
+          0,
+          0,
+          cam.quaternion,
+        );
+      }
       heat = Math.max(0, heat - dt);
       lamp.intensity = heat * 482;
       if (nova) {
@@ -300,7 +375,10 @@
           a.x += a.vx * dt;
           a.y += a.vy * dt;
           a.z += a.vz * dt;
-          a.vy -= dt * (a.kind ? 2 : 19);
+          if (a.kind === 3) {
+            a.x += dt * (0.69 + Math.sin(a.seed + t * 1.7) * 0.36);
+            a.vy += dt * 0.54;
+          } else a.vy -= dt * (a.kind === 4 ? 10 : a.kind ? 2 : 19);
           if (
             a.kind === 2 &&
             Math.hypot(a.x - cam.position.x, a.y - cam.position.y, a.z - cam.position.z) < scale * 1.8
@@ -308,17 +386,46 @@
             a.t -= dt;
             continue;
           }
-          if (a.kind === 6) {
-            fire.put(a.x, a.y, a.z, scale * 1.85, scale * 2.57, 1, a.c, 0, 0, 0, cam.quaternion);
-            if (a.fraction < 0.13) shine.put(a.x, a.y, a.z, scale * 0.88, scale, 1, 0xff9c38, 0, 0, 0, cam.quaternion);
+          if (a.kind === 6 || a.kind === 7) {
+            const age = 1 - a.t / a.max,
+              blast = a.kind === 7;
+            const size = a.s * (blast ? 0.38 + 1.41 * Math.sqrt(age) : 0.94 + age * 0.81);
+            const near = ST.clamp((cam.position.distanceTo(a) - size * 0.38) / Math.max(0.09, size * 0.45), 0, 1);
+            const alpha = near * (1 - age * age) * (blast ? 0.98 : 0.79);
+            clouds.put(
+              a.x,
+              a.y,
+              a.z,
+              size,
+              size * (blast ? 1.13 : 1.56),
+              a.c,
+              alpha,
+              a.seed + age,
+              0.36 * Math.sin(a.seed + age),
+              blast ? 2 : 1,
+            );
+            if (blast && age < 0.36 && near > 0.4)
+              shine.put(a.x, a.y, a.z, size * 1.41, size * 1.61, 1, 0xff7624, 0, 0, 0, cam.quaternion);
           } else if (a.kind === 5) {
             const size = a.s - scale;
             rings.put(a.x, a.y + 0.16, a.z, size, size, 1, a.c, -Math.PI / 2);
           } else if (a.kind === 4) {
             segment(a, { x: a.x - a.vx * 0.025, y: a.y - a.vy * 0.025, z: a.z - a.vz * 0.025 }, scale, a.c);
           } else if (a.kind === 3) {
-            const size = (a.s - scale) * 1.69 + 0.4;
-            if (scale > 0) mist.put(a.x, a.y, a.z, size, size, 1, a.c, 0, 0, 0, cam.quaternion);
+            const u = 1 - a.t / a.max,
+              size = 0.16 + a.s * (0.22 + Math.sqrt(u) * 1.65);
+            const near = ST.clamp(cam.position.distanceTo(a) / size - 0.21, 0, 1);
+            clouds.put(
+              a.x,
+              a.y,
+              a.z,
+              size,
+              size * 1.11,
+              a.c,
+              near * 0.68 * (1 - u) ** 1.18,
+              a.seed + u,
+              0.44 * Math.sin(a.seed + u),
+            );
           } else if (a.kind === 2) {
             orb.put(a.x, a.y, a.z, scale, scale, scale, a.c);
             if (a.c !== 0x6a4f52) shine.put(a.x, a.y, a.z, scale * 4, scale * 4, 1, a.c, 0, 0, 0, cam.quaternion);
@@ -372,7 +479,17 @@
         for (const e of g.enemies) {
           const y = g.map.height(e.x, e.z);
           if (e.elite) rings.put(e.x, e.y + e.r * 1.48, e.z, e.r * 0.8, e.r * 0.8, 1, 0xffcb36, -Math.PI / 2);
-          if (e.burn > 0) shine.put(e.x, e.y, e.z, 4, 4, 1, 0xff4400, 0, 0, 0, cam.quaternion);
+          if (e.burn > 0)
+            blaze(
+              e.x,
+              e.y - e.r * 0.39,
+              e.z,
+              Math.min(2.2, e.r * 0.93),
+              time,
+              e.serial * 1.384,
+              Math.min(1, e.burn * 3.6),
+              false,
+            );
           shadow.put(e.x, y + 0.079, e.z, e.r * 1.12, e.r, 1, 0x231523, -Math.PI / 2);
           if (e.wind > 0) {
             const r = e.r * (1.2 + Math.sin(t * 24) * 0.18);

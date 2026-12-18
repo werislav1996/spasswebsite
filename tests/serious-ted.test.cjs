@@ -997,3 +997,126 @@ test('Flying units cannot tunnel through a tall facade while walking paths route
   const next = g.flow(e, { x: wall.x, z: wall.z - wall.d / 2 - 2 });
   assert.ok(g.map.legal(next.x, next.z, 0.45, 0));
 });
+
+// Observe the live formations, not the regular grid used for the historical GPU benchmark.
+test('The vanguard, both wings and the rear keep depth during the approach', () => {
+  const spread = (group, axis) => {
+    const a = group.map((e) => e[axis]).sort((a, b) => a - b);
+    return a[Math.floor(0.9 * a.length)] - a[Math.floor(0.1 * a.length)];
+  };
+  for (const [mode, limit] of [
+    ['campaign', 32],
+    ['campaign', 120],
+    ['survival', 64],
+    ['survival', 300],
+  ]) {
+    const g = game({ mode, id: 2, limit });
+    if (limit === 300) {
+      g.enemies.length = 0;
+      ST.enlist(g, 300, [0, 11, 8, 6, 23, 9, 24, 15, 5, 17, 14, 28]);
+    }
+    const n = mode === 'survival' && limit === 64 ? 24 : limit;
+    assert.equal(g.enemies.length, n);
+    const nearest = () => Math.min(...g.enemies.map((e) => dist(e, g.p)));
+    const start = nearest();
+    assert.ok(start > 16);
+    for (let sample = 0; sample < 3; sample++) {
+      if (sample) for (let j = 0; j < 120; j++) update(g, {}, 1 / 60);
+      assert.ok(spread(g.enemies, 'z') > 24, 'No flat rank in ' + mode);
+      assert.ok(spread(g.enemies, 'x') > 48, 'The wings must not funnel into single file');
+      for (const sign of [-1, 1]) assert.ok(g.enemies.filter((e) => e.x * sign > 12).length >= n * 0.15);
+      for (const e of g.enemies) assert.ok(g.map.legal(e.x, e.z, Math.min(e.r, 0.82), g.cleared, e.t.fly));
+    }
+    assert.ok(nearest() < start - 10, 'Units must actually advance');
+  }
+});
+test('Chargers hit once at contact and cannot come to rest in the camera', () => {
+  for (const id of [8, 10, 22, 23]) {
+    const g = fresh('survival'),
+      p = g.p,
+      e = spawn(g, id, 0, p.z - 5);
+    e.yaw = 0;
+    e.dash = 0.48;
+    p.armor = 0;
+    p.grace = 0;
+    const hp = p.hp;
+    for (let i = 0; i < 18; i++) crowd(g, 1 / 90);
+    assert.ok(p.hp < hp, e.t.name + ' missed');
+    assert.equal(e.dash, 0);
+    assert.ok(dist(e, p) > e.r + 1);
+    const after = p.hp;
+    for (let i = 0; i < 8; i++) crowd(g, 1 / 90);
+    assert.equal(p.hp, after);
+  }
+});
+test('Pooled reinforcements lose the last formation and flanking teleports use separate positions', () => {
+  const g = fresh('survival');
+  ST.enlist(g, 12, [12]);
+  const group = [...g.enemies];
+  for (const e of group) {
+    e.warp = 0;
+    e.think = 0;
+  }
+  crowd(g, 1 / 90);
+  assert.ok(new Set(group.map((e) => Math.round(e.x))).size > 4);
+  for (const e of group) e.hp = 0;
+  crowd(g, 1 / 90);
+  const freshUnit = spawn(g, 1, 0, 0);
+  assert.ok(group.includes(freshUnit));
+  assert.deepEqual(
+    [freshUnit.wing, freshUnit.muster, freshUnit.pace, freshUnit.altitude, freshUnit.march],
+    [0, 0, 1, 0, 0],
+  );
+});
+
+require('../serious-ted/materials.js');
+require('../serious-ted/combustion.js');
+test('Plumes have a hard capacity and the flame jet follows the muzzle, detaches and expires', () => {
+  const scene = new THREE.Scene(),
+    puffs = ST.plumes(scene, 6);
+  for (let i = 0; i < 50; i++) puffs.put(i, 0, 0, 1, 1, 0xff8822, 0.6, i);
+  puffs.finish();
+  const plume = scene.children[0];
+  assert.equal(plume.geometry.instanceCount, 6);
+  puffs.clear();
+  puffs.finish();
+  assert.equal(plume.visible, false);
+  const jet = ST.flameJet(scene),
+    mesh = scene.children[1],
+    g = fresh(),
+    cam = new THREE.PerspectiveCamera();
+  g.p.weapon = 19;
+  const origin = new THREE.Vector3(0.25, -0.24, -1);
+  jet.feed(cam.position, new THREE.Vector3(0, 0, -1), 8);
+  jet.tick(g, 1 / 60, 0, cam, origin);
+  assert.ok(mesh.visible);
+  const positions = mesh.geometry.attributes.position;
+  const middle = (i) =>
+    new THREE.Vector3()
+      .fromBufferAttribute(positions, i)
+      .lerp(new THREE.Vector3().fromBufferAttribute(positions, i + 1), 0.5);
+  assert.ok(middle(0).distanceTo(origin) < 1e-5);
+  const first = middle(positions.count - 2).z;
+  for (let i = 1; i < 8; i++) jet.tick(g, 1 / 60, i / 60, cam, origin);
+  assert.ok(middle(0).z < origin.z && middle(positions.count - 2).z < first);
+  for (const v of positions.array) assert.ok(Number.isFinite(v));
+  for (let i = 8; i < 18; i++) jet.tick(g, 1 / 60, i / 60, cam, origin);
+  assert.equal(mesh.visible, false);
+});
+
+test('A dense wave keeps room for the camera even when Ted stands still', () => {
+  const g = game({ id: 2 });
+  g.p.z = 13;
+  g.p.power[3] = 40;
+  for (let i = 0; i < 8 * 96; i++) update(g, {}, 1 / 96);
+  const close = g.enemies.filter((e) => dist(g.p, e) < 8 && Math.abs(e.y - g.p.y) < 2);
+  assert.ok(close.length >= 18, 'The front must reach Ted');
+  let overlaps = 0;
+  for (const e of close) {
+    assert.ok(dist(g.p, e) > e.r + 0.8);
+    for (const other of close) {
+      if (e.serial < other.serial && dist(e, other) < 0.65 * (e.r + other.r)) overlaps++;
+    }
+  }
+  assert.ok(overlaps < close.length * 0.15, 'Attackers must spread around the front rank');
+});

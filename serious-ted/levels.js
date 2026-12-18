@@ -847,11 +847,24 @@
       const k = cell(a);
       let best = 1e5,
         target = p;
-      for (const j of edges[k])
-        if (grid[j] >= 0 && grid[j] < best) {
-          target = nodes[j];
-          best = grid[j];
+      // Prefer different equally short routes around cover. A unit's preferred
+      // side is stable across ticks and can never beat one cell of progress.
+      const bias = a.wing || 0,
+        dx = p.x - a.x,
+        dz = p.z - a.z;
+      const norm = Math.max(1, Math.abs(dx) + Math.abs(dz));
+      for (const j of edges[k]) {
+        if (grid[j] < 0) continue;
+        const v = nodes[j],
+          ax = v.x - nodes[k].x,
+          az = v.z - nodes[k].z;
+        const alignment = (ax * dx + az * dz + bias * (ax * dz - az * dx)) / norm;
+        const score = grid[j] - 0.17 * alignment;
+        if (score < best) {
+          target = v;
+          best = score;
         }
+      }
       return target;
     };
   }

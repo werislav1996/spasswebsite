@@ -135,48 +135,8 @@
       }
     }
     function fire(x, y, z) {
-      moving(
-        (a) => {
-          for (let j = 0; j < 12; j++)
-            a.talon(
-              j % 3 ? 0xf37420 : 0xffc63c,
-              rand() * 3 - 1,
-              rand() * 2,
-              rand() * 3 - 1.5,
-              1.3,
-              1.6,
-              3 + rand() * 2,
-              -1.48,
-              0,
-              rand() - 0.5,
-            );
-        },
-        x,
-        y,
-        z,
-        (o, t) => (o.scale.y = 1 + 0.22 * Math.cos(19 * t + x)),
-      );
-      moving(
-        (a) => {
-          for (let j = 0; j < 17; j++)
-            a.low(
-              j % 2 ? 0x48413e : 0x625854,
-              j * 0.37,
-              j * 0.82,
-              Math.sin(j) * 1.4,
-              2 + j * 0.36,
-              2 + j * 0.31,
-              3 + j * 0.36,
-            );
-        },
-        x,
-        y + 3,
-        z,
-        (o, t) => {
-          o.rotation.z = 0.12 * Math.sin(t + x);
-          o.position.y = y + 3 + 0.63 * Math.sin(2 * t);
-        },
-      );
+      // The renderer owns the fire and smoke, the collision mesh stays static.
+      helpers.fires.push({ x, y: y + map.datum(z), z, scale: y > 5 ? 3.36 : 2.31, phase: rand() * 24 });
     }
     function stronghold(a) {
       const { x, z, w, d, h, site } = a;

@@ -2,7 +2,7 @@
 (() => {
   // A section ends when its last action and all scheduled reinforcements are finished.
   // A group may overlap the preceding one only with an explicit threshold or timer.
-  const group = (title, n, ids, formation = 'line', trigger = 'clear', value = 0) => ({
+  const group = (title, n, ids, formation = 'advance', trigger = 'clear', value = 0) => ({
     kind: 'army',
     title,
     n,
@@ -137,8 +137,24 @@
       g.emit('boom', a, 10);
     }
   }
-  function enlist(g, n, ids, formation, entry) {
-    g.reserves.push({ n, ids, formation, entry, placed: 0 });
+  // Each packet keeps its own approach sector. Interleave packets when the
+  // active limit is low, so even the first reinforcements use both wings.
+  function enlist(g, n, ids, formation = 'advance', entry) {
+    if (n <= 0) return;
+    const count = Math.max(3, Math.min(29, Math.ceil(n / 7)));
+    const squads = [];
+    const turn = g.rand() < 0.5 ? -1 : 1;
+    for (let j = 0; j < count; j++) {
+      const rank = j % 3;
+      const lane = (j === 0 ? 0 : ((j * 0.61803398875) % 1) * 2 - 1) * turn;
+      squads.push({
+        lane: ST.clamp(lane + (g.rand() - 0.5) * 0.2, -1, 1),
+        depth: 0.085 + 0.128 * rank + 0.062 * g.rand(),
+        pause: rank * 0.37 + g.rand() * 0.34,
+        pace: 0.94 + g.rand() * 0.13,
+      });
+    }
+    g.reserves.push({ n, ids, formation, entry, placed: 0, squads });
     deploy(g);
   }
   function deploy(g) {
@@ -146,44 +162,73 @@
     while (g.reserves.length && g.enemies.length < g.limit) {
       const q = g.reserves[0],
         i = q.placed,
-        id = q.ids[i % q.ids.length];
-      const s = i % 2 ? 1 : -1;
-      let x, z;
-      for (let retry = 0; retry < 48; retry++) {
+        id = q.ids[i % q.ids.length],
+        type = ST.types[id],
+        squad = q.squads[(i + Math.floor(i / q.squads.length)) % q.squads.length],
+        s = i % 2 ? 1 : -1;
+      let x,
+        z,
+        found = false;
+      for (let retry = 0; retry < 64; retry++) {
         const u = g.rand() - 0.5,
           v = g.rand() - 0.5;
         if (q.entry) {
           const [dx, dz] = q.entry[(i + Math.floor(retry / 12)) % q.entry.length];
           x = c.x + dx + u * 12;
           z = c.z + dz + v * 11;
-        } else if (q.formation === 'ring' || retry > 28) {
-          const angle = i * 2.4 + u * 3;
-          x = c.x + Math.sin(angle) * c.w * 0.39;
-          z = c.z + Math.cos(angle) * c.d * 0.39;
+        } else if (q.formation === 'ring' || retry >= 44) {
+          const a = i * 2.39996 + u * 1.67;
+          x = c.x + Math.sin(a) * c.w * (0.34 + v * 0.235);
+          z = c.z + Math.cos(a) * c.d * (0.34 + v * 0.235);
         } else if (['portals', 'dropship', 'pods'].includes(q.formation)) {
-          x = c.x + s * c.w * 0.31 + u * 12;
-          z = c.z - c.d * 0.31 + v * 12;
+          x = c.x + s * c.w * 0.31 + u * (retry > 15 ? 30 : 17);
+          z = c.z - c.d * 0.31 + v * 19 + (type.range ? -3 : 3);
         } else if (q.formation === 'sides') {
-          x = c.x + s * (c.w * 0.42 + u * 9);
-          z = c.z + v * c.d * 0.65;
+          x = c.x + s * c.w * (0.326 + u * 0.202);
+          z = c.z + c.d * (squad.lane * 0.31 + v * 0.21);
         } else {
-          x = c.x + u * c.w * 0.67;
-          z = c.z + (q.formation === 'rear' ? 1 : -1) * (c.d * 0.39 + v * 13);
+          const spread = retry < 10 ? 1 : retry < 24 ? 2.1 : 3.6;
+          const sign = q.formation === 'rear' ? 1 : -1;
+          x = c.x + squad.lane * c.w * 0.352 + u * 20 * spread;
+          z = c.z + sign * (squad.depth * c.d + (type.range ? 6 : -1.5) + v * 17 * spread);
         }
-        if (g.map.legal(x, z, 1.5, g.cleared) && ST.dist(g.p, { x, z }) > 16) break;
-        if (q.entry && retry === 47) {
-          // The pilot can camp on an inlet until reserves deploy. Use the furthest open one.
-          const safe = q.entry
-            .map(([u, v]) => ({ x: c.x + u, z: c.z + v }))
-            .filter((a) => g.map.legal(a.x, a.z, 1.5, g.cleared))
-            .sort((a, b) => ST.dist(g.p, b) - ST.dist(g.p, a))[0];
-          if (!safe) return;
-          ({ x, z } = safe);
-        }
+        if (!g.map.legal(x, z, Math.max(type.r, 1.5), g.cleared) || (x - g.p.x) ** 2 + (z - g.p.z) ** 2 < 16 * 16)
+          continue;
+        // Reject collisions at deployment instead of asking separation to
+        // untangle coincident bodies on the first simulation frame.
+        const extra = retry < 12 ? 0.92 : retry < 28 ? 0.28 : 0;
+        if (
+          retry < 52 &&
+          g.enemies.some((e) => e.t.fly === type.fly && (e.x - x) ** 2 + (e.z - z) ** 2 < (e.r + type.r + extra) ** 2)
+        )
+          continue;
+        found = true;
+        break;
+      }
+      if (!found) {
+        // Keep defended inlets usable even with Ted standing on one of them.
+        const safe = (q.entry || q.squads.map((a) => [a.lane * c.w * 0.3, -a.depth * c.d]))
+          .map(([u, v]) => ({ x: c.x + u, z: c.z + v }))
+          .filter((a) => g.map.legal(a.x, a.z, 1.5, g.cleared))
+          .sort((a, b) => ST.dist(g.p, b) - ST.dist(g.p, a))[0];
+        if (!safe) return;
+        ({ x, z } = safe);
       }
       const e = ST.spawn(g, id, x, z);
       if (!e) break;
-      if (i % 17 === 12 && g.id > 0) {
+      // Short scripted pursuits and rescues retain their original deadlines.
+      if (!q.entry && !g.task) {
+        const bearing = Math.atan2(g.p.x - c.x, g.p.z - c.z);
+        const wing = ((x - c.x) * Math.cos(bearing) - (z - c.z) * Math.sin(bearing)) / c.w;
+        if (id === 12) e.warp = 1.87 + e.clock * 0.43;
+        e.wing = ST.clamp(wing * 3.15 + (g.rand() - 0.5) * 0.48, -1, 1);
+        e.pace = squad.pace * (0.93 + 0.14 * g.rand());
+        e.muster = squad.pause + 0.23 * g.rand();
+        e.standoff = 0.56 + 0.35 * g.rand();
+        e.altitude = type.fly ? (g.rand() - 0.24) * Math.min(type.y * 0.56, 3.8) : 0;
+      }
+      e.yaw = Math.atan2(g.p.x - x, g.p.z - z);
+      if (i % 17 === 12 && g.id > 0 && g.mode === 'campaign') {
         e.elite = true;
         e.max = e.hp = Math.ceil(e.hp * 1.42);
       }
@@ -537,7 +582,8 @@
         if ([1, 4, 5, 7].includes(g.id) && g.area === 0) {
           g.radio('lara', 'Über der Brücke! Sie kommen von beiden Seiten.');
           for (const s of [-1, 1])
-            for (let j = 0; j < 5; j++) ST.spawn(g, 6, link.x + s * (8 + j * 3), link.z - 23 - j);
+            for (let j = 0; j < 5; j++)
+              ST.spawn(g, 6, link.x + s * (8 + j * 3 + g.rand() * 6), link.z - 13 - g.rand() * 23);
         }
       }
       const c = g.map.centres[g.area + 1];
@@ -618,5 +664,5 @@
       position: 'Erreiche den goldenen Lichtstrahl. Die Karte zeigt den Weg.',
     }[t.kind];
   }
-  Object.assign(ST, { pressTime, help, scripts, beginSection, direct, coreDistance, damageCore, hint });
+  Object.assign(ST, { pressTime, help, scripts, enlist, beginSection, direct, coreDistance, damageCore, hint });
 })();

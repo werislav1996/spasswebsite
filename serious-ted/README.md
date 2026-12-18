@@ -6,6 +6,8 @@ General Ted wacht auf. Die Erde wird angegriffen, sein Napf ist leer und die wel
 
 [Schwerer Revolver](previews/revolver.jpg) · [Geöffnete Doppelflinte](previews/doppelflinte.jpg) · [Sonnenhof](previews/sonnenhof.jpg) · [Dschungelschleusen](previews/schleusen.jpg) · [Formation auf dem Mutterschiff](previews/invasion.jpg)
 
+[Anmarsch im Sonnenhof](previews/ansturm.jpg) · [Flammenwerfer im Einsatz](previews/feuer.jpg) · [Rauch über dem Wrack](previews/wrack.jpg)
+
 ## Spielen
 
 [Spiel öffnen](index.html) oder im Katalog unter **Action & Kampf** starten. Das Spiel braucht WebGL 2 und die relativen Pfade im Repository. Für den lokalen HTTP-Betrieb genügt im Stammordner `python -m http.server 8000 --bind 127.0.0.1`. Dann [SERIOUS TED im lokalen Browser](http://127.0.0.1:8000/serious-ted/) öffnen. Es gibt keinen Build-Schritt. Beim direkten Öffnen per Doppelklick gelten die Speicherregeln des Browsers für lokale Dateien. Wenn sich WebGL 2 nicht initialisieren lässt, bietet die Fehleranzeige einen erneuten Start an. Die zusätzlichen Fotoporträts in der 3D-Welt sind nur unter HTTP oder HTTPS aktiv. Die Bilder im Funk funktionieren auch bei Dateistart.
@@ -29,13 +31,19 @@ General Ted wacht auf. Die Erde wird angegriffen, sein Napf ist leer und die wel
 
 Der schwere Revolver hat unendlich Munition. Doppelrevolver und Doppelpistolen wechseln die Schusshand. Messer, Säge und Pfanne decken kurze Distanzen ab. Die Pfanne reflektiert Geschosse. Die Pumpflinte repetiert selbst. Für schnelle Folgeschüsse gibt es die Automatikflinte, für einen dichten Nahkampftreffer die Doppelflinte.
 
-Maschinenpistole und Sturmgewehr teilen sich die Patronen mit dem Scharfschützengewehr. Rechts schaltet dort die vierfache Vergrösserung ein und aus. Die Minigun erreicht ihre höchste Kadenz bei gehaltenem Abzug. Das Lasergewehr feuert links durchschlagende Farbpulse und rechts einen Strahl. Der Flammenwerfer entzündet Gegner in einem kurzen Kegel.
+Maschinenpistole und Sturmgewehr teilen sich die Patronen mit dem Scharfschützengewehr. Rechts schaltet dort die vierfache Vergrösserung ein und aus. Die Minigun erreicht ihre höchste Kadenz bei gehaltenem Abzug. Das Lasergewehr feuert links durchschlagende Farbpulse und rechts einen Strahl. Der Flammenwerfer entzündet Gegner bis zu 16 Meter vor Ted. Der Feuerstrahl folgt der Düse. Beim Loslassen löst sich das letzte Stück vom Lauf und die Flammen auf getroffenen Gegnern brennen kurz weiter.
 
 Raketen fliegen gerade. Granaten folgen einem Bogen und springen vom Boden ab. Bei der Schiffskanone links halten und loslassen. Eine längere Ladung vergrössert die Kugel und steigert Schaden und Geschwindigkeit. Die Bowlingkanone folgt dem Boden. Fischli suchen selbständig Ziele, Martins Burger schlagen nach dem zweiten Bodenkontakt ein. Plasma, Kettenblitz, Frost und die Nassfuttervernichtungsmaschine bleiben im Arsenal. Die Katzenminzen-Überladung beschleunigt Ted und verstärkt sein Feuer.
 
 Die Schusszeit steuert die Mechanik. Die Doppelflinte kippt auf, wirft beide Hülsen aus und schliesst sich innerhalb ihres regulären Zyklus von 0,72 Sekunden. Die Pumpflinte führt den Vorderschaft in 0,49 Sekunden zurück und wieder nach vorn. Beides beschleunigt sich mit der Überladung. Die beiden Seiten der Doppelwaffen haben eigene Bewegungsachsen und Mündungen. Der Wechsel bricht die sichtbare Bewegung ab und behält die bereits erreichte Trommelstellung bei. Im Waffenlabor lassen sich die Abläufe ohne Munitionssorgen vergleichen.
 
 Eine Superbombe liegt im letzten Gebiet jedes Kapitels. Sie räumt im Umkreis von 74 Metern auf. Höchstens zwei passen in die Weste. Kisten und Endlosmunition ersetzen sie im Einsatz nicht. Die Anzeige bei der gewählten Waffe zählt ihren eigenen Vorrat.
+
+### Anrückende Horden
+
+In der Kampagne und in «Überleben» rücken die Angreifer in Gruppen mit unterschiedlichem Tempo und Startabstand an. Die Vorhut kommt zuerst, während die Flügel seitlich ausholen und Fernkämpfer weiter hinten in Stellung gehen. Achte auf die Lücken zwischen den Gruppen. Sie bieten Platz zum Ausweichen, bis die nächste Gruppe aufschliesst.
+
+Auf breiten Wegen teilen sich Gegner bei gleich langen Routen auf. An engen Brücken und Schleusen benutzen sie die vorhandenen Übergänge. Im Nahkampf machen die hinteren Reihen seitlich Platz. Ein Ansturm endet beim Treffer. Fliegende Einheiten variieren ihre Höhe und Phasenjäger versetzen sich zu unterschiedlichen Zeiten an verschiedene Stellen hinter Ted.
 
 ## Kampagne
 
@@ -88,9 +96,10 @@ Die klassischen Skripte laden in der Reihenfolge aus [index.html](index.html). D
 | [encounters.js](encounters.js) | `scripts`, `direct`, `taskTick`, `enlist` und `deploy` für Auslöser, Aufgaben, Formationen und Reserven. Die Gegnergrenze verzögert in der Kampagne den Nachschub. |
 | [input.js](input.js), [player.js](player.js) | `controls`, `walk`, `pickup`, `equip`, `interact`, `hurt` für Pointer Lock, Maus-Ersatzsteuerung, Multitouch, Bewegung und Inventar |
 | [weapons.js](weapons.js), [projectiles.js](projectiles.js) | `aim`, `beam`, `fire`, `socket`, `hit`, `launch`, `missiles`, `explode` für Strahlen, Streuung, Abpraller, Trefferzonen und Flächenschaden |
-| [enemies.js](enemies.js) | `spawn`, `crowd`, `attack`, `boss` für Nachbarschaftsraster, Fern-KI, Vorwarnungen, Spezialangriffe und drei Bossphasen |
+| [enemies.js](enemies.js) | `spawn`, `crowd`, `openRanks`, `makeRoom`, `attack`, `boss` für Nachbarschaftsraster, Flanken, Abstände im Nahkampf, Vorwarnungen, Spezialangriffe und drei Bossphasen |
 | [render.js](render.js), [scenery.js](scenery.js), [landmarks.js](landmarks.js), [district.js](district.js) | `renderer`, `view`, `previewFrame`, `skyDome`, `scenery`, `landmarks`, `district` für Welt, separate Waffenkamera, Terminalmodelle und animierte Kulissen |
 | [materials.js](materials.js) | `mineral`, `weathered` für die gemeinsame Textur, Oberflächenrelief, Gestein und Metall |
+| [combustion.js](combustion.js) | `plumes` und `flameJet` für Rauchschwaden, Feuerzungen, Funken und den Strahl zwischen Mündung und Ziel |
 | [models.js](models.js), [effects.js](effects.js) | `batch`, `monster`, `instances`, `effects` für bewegliche Körperteile, Einschläge, Leuchtspuren und Partikel |
 | [weapon-parts.js](weapon-parts.js), [arsenal.js](arsenal.js) | `profiles`, `rig`, `engraving`, `weaponModel` für Abmessungen, Gelenke, Griffpunkte und Mündungen aller 26 Modelle |
 | [weapon-animation.js](weapon-animation.js), [weapon-effects.js](weapon-effects.js) | `weaponAction`, `weaponPose`, `chainPose`, `weaponEffects` für zeitabhängige Bewegungen, Rauch, Licht und Hülsen |
@@ -100,6 +109,8 @@ Die klassischen Skripte laden in der Reihenfolge aus [index.html](index.html). D
 ### Materialien und Darstellung
 
 Die gemeinsame, beim Start erzeugte Textur hat 512 × 512 Pixel. Vier Kanäle speichern grobe Farbunterschiede, feine Körnung, Adern und Rauschen. Mipmaps filtern die Details in der Ferne. Die Oberflächenprogramme kombinieren sie mit Fugen, Relief, Verwitterung und lokalem Glanz. In den Sonnenhöfen sind die Blockkanten und Sandablagerungen sichtbar, im Dschungel bilden sich Moosflecken, in der Fabrik verlaufen dunkle Fugen durch die Metallplatten. Holzgriffe, gerändelter Gummi, Werkzeugspuren, abgenutzte Kanten und Teds Fell reagieren unterschiedlich auf das Licht. Die Texturen benötigen keine externen Bilddateien.
+
+Rauch und Feuer teilen die Rauschtextur der Oberflächen. Die Flammen haben einen hellen Kern und unruhige Ränder. Die Rauchschwaden steigen einzeln auf, driften mit dem Wind, werden grösser und lösen sich auf. Der Renderer reserviert maximal 260 Flächen für Rauch, Feuer und Glut in der Spielwelt und 96 für den Mündungsrauch. Der Strahl des Flammenwerfers verläuft über 32 Segmente zum ermittelten Trefferpunkt. Die gemessene Schussreichweite und der Schaden bleiben in der Simulation.
 
 Die Waffen entstehen in einer eigenen Kamera. Der Renderer projiziert die aktive Mündung für die Leuchtspuren zurück in die Welt. Die Trefferberechnung bleibt in der Simulation. Entfernte Gegner verwenden gröbere Modelle. Die Teile eines Typs teilen sich Geometrie und Instanzpuffer. Die Sichtprüfung verwirft Gegner ausserhalb des Bildes. Hülsen, Partikel und sterbende Gegner nutzen begrenzte Speicherplätze.
 
@@ -119,7 +130,7 @@ Die Vergleichsaufnahmen und die Ausgangsmessung stammen vom Stand `93820b7`. Wä
 
 ### Reproduzieren
 
-Im Stammverzeichnis des Repositorys unter Windows mit Node.js, Python, Playwright und Chrome ausführen. Die beiden Zielverzeichnisse für Aufnahmen liegen ausserhalb der Website. Die Umgebungsvariable ist nur für das Speichern der Browseraufnahmen nötig.
+Im Stammverzeichnis des Repositorys unter Windows mit Node.js, Python, Playwright und Chrome ausführen. Die Zielverzeichnisse für Aufnahmen liegen ausserhalb der Website. Die Umgebungsvariable ist nur für das Speichern der Browseraufnahmen nötig.
 
 ```powershell
 node --test tests/serious-ted.test.cjs
@@ -133,27 +144,42 @@ $env:SERIOUS_TED_SHOTS = "$env:TEMP\serious-ted-pruefung\nachher"
 New-Item -ItemType Directory -Force -Path $env:SERIOUS_TED_SHOTS
 python tests/serious-ted.browser.py
 python tests/serious-ted-gallery.py "$env:TEMP\serious-ted-pruefung\abnahme" guns actors maps
+python tests/serious-ted-gallery.py "$env:TEMP\serious-ted-pruefung\bewegung" sequences assault
 ```
 
 ### Spielablauf und Bildkontrolle
 
-- Bei den [Tests für Spiellogik und Modelle](../tests/serious-ted.test.cjs) bestanden vor dem Umbau 25 von 25 Tests und danach 34 von 34. Die neun Ergänzungen prüfen unter anderem die unveränderten Waffenwerte, die Schusszeiten beider Feuermodi mit und ohne Überladung, die Griff- und Mündungshierarchien, unabhängige Trommeln und Verschlüsse, Waffenwechsel, Minigun, Energieziele, Gelände, Flugwege und alte Kontrollpunkte. Die Bewegungsproben verwenden die lokalen Three.js-Modelle bei simulierten 30, 60, 120 und 144 Bildern pro Sekunde.
+- Bei den [Tests für Spiellogik und Modelle](../tests/serious-ted.test.cjs) bestanden vor dem Umbau 25 von 25 Tests und beim ersten Remaster 34 von 34. Seit der Überarbeitung des Anmarschs und der Partikeleffekte bestehen alle 39 Tests. Fünf zusätzliche Tests prüfen Breite und Tiefe der Wellen bis 300 Gegner, Treffer bei Anstürmen, Abstände im Nahkampf, Teleportation, wiederverwendete Gegner sowie die Höchstzahl der Rauchflächen und das Abreissen des Feuerstrahls. Die bisherigen Tests prüfen unter anderem die unveränderten Waffenwerte, die Schusszeiten beider Feuermodi mit und ohne Überladung, die Griff- und Mündungshierarchien, unabhängige Trommeln und Verschlüsse, Waffenwechsel, Minigun, Energieziele, Gelände, Flugwege und alte Kontrollpunkte. Die Bewegungsproben verwenden die lokalen Three.js-Modelle bei simulierten 30, 60, 120 und 144 Bildern pro Sekunde.
 - Der [Testpilot](../tests/serious-ted-route.cjs) beendete 48 von 48 Läufen erfolgreich. Für jede Schwierigkeit liefen die acht Missionen sowie separat die sechs Schleusenfolgen `012`, `021`, `102`, `120`, `201`, `210` und die beiden Wege `ramp` und `express`. Die Fluchtvarianten laden den gespeicherten Zustand vor der zweiten Frist erneut. Der Pilot benutzt reguläre Eingaben und setzt die Blickrichtung. Seine Zielgenauigkeit lässt keinen Rückschluss auf die Schwierigkeit für Menschen zu.
 - Die [Chrome-Prüfung](../tests/serious-ted.browser.py) bestand mit lokalem HTTP-Server unter dem Pfad `/spasswebsite/serious-ted/` und beim Dateistart. Sie prüft unter anderem Katalog, Menü, HUD, T.E.D.-NET, Labor, Kampagnenszenen, Wiederaufnahme, Touch und Drehung. Der Ausfall von WebGL 2 wurde zusätzlich durch einen blockierten Kontext simuliert. Die Touch-Prüfung lief in der Browseremulation. Ein physisches Mobilgerät und eine live veröffentlichte GitHub-Pages-Version wurden nicht geprüft.
 - Eine zusätzliche Messung mit einem Web-Audio-Analyser am Spielausgang ergab ein Signal bei allen 26 Waffen, der Warnung des Kernläufers, dem Hülsenaufprall, dem Portal und den drei Musikzuständen Erkundung, Gefecht und Bosskampf. Klangbalance und räumlicher Eindruck wurden nicht nach Gehör bewertet.
-- Der Browserlauf lieferte 84 Ausgangsbilder und 85 Bilder nach der Überarbeitung. Die [zusätzlichen Bildserien](../tests/serious-ted-gallery.py) ergeben 391 JPEGs. Darunter sind acht Zeitpunkte je Waffe, fünf längere Folgen mit je zwölf Bildern, alle 29 Gegner, die beiden weiteren Phasen der sieben Bosse, neun Angriffsvorbereitungen, drei Gebiete und eine Übersicht je Mission sowie vier Formationen. Die Kamera und Teile des Spielzustands sind dafür gezielt gesetzt. Die Bilder stammen aus dem Spielrenderer. Nur eine Auswahl liegt in [previews/](previews/).
+- Der Browserlauf lieferte 84 Ausgangsbilder und 86 Bilder nach der Überarbeitung einschliesslich des zusätzlichen Anmarschs mit 300 Gegnern. Die [zusätzlichen Bildserien](../tests/serious-ted-gallery.py) ergeben 391 JPEGs. Darunter sind acht Zeitpunkte je Waffe, fünf längere Folgen mit je zwölf Bildern, alle 29 Gegner, die beiden weiteren Phasen der sieben Bosse, neun Angriffsvorbereitungen, drei Gebiete und eine Übersicht je Mission sowie vier Formationen. Die Kamera und Teile des Spielzustands sind dafür gezielt gesetzt. Die Bilder stammen aus dem Spielrenderer. Nur eine Auswahl liegt in [previews/](previews/).
+- Die Parameter `sequences assault` speichern zusätzlich sieben Bildfolgen mit zusammen 468 Bildern. Für jedes Bild laufen acht Simulationsschritte zu je 1/96 Sekunde und zwei Renderdurchgänge. Die Folgen zeigen den Sonnenhof, «Überleben», das brennende Wrack, den Flammenwerfer, den Raketeneinschlag, die Doppelflinte und einen Test mit 300 anrückenden Gegnern. In diesem Test wird die Anzahl vorgegeben. Die Spielsteuerung verteilt und bewegt die Einheiten selbst. Die Figur hat für die Aufnahme Superschutz.
 - Bei der Sichtprüfung wurden unter anderem die Unterarme bei grossen Ausholbewegungen, die Sichtbarkeit der Sägezähne, die Führung der Patronen, die Trennung der Bossphasen und die Positionen der Gebäude korrigiert.
+
+### Verteilung der Sandfront
+
+Im Vergleich mit dem ersten Remaster `b3440d1` startet die dritte Mission mit denselben 120 Angreifern. Ted bleibt am regulären Startpunkt stehen. Für die Messung laufen 60 Simulationsschritte pro Sekunde ohne Eingabe mit aktivem Superschutz. Pro Achse wird die Differenz zwischen dem 90. und dem 10. Perzentil gemessen. Der Wert beschreibt die mittleren 80 Prozent und wird auf ganze Meter gerundet.
+
+| Zeitpunkt | Breite vorher | Breite jetzt | Tiefe vorher | Tiefe jetzt |
+| --- | ---: | ---: | ---: | ---: |
+| Start | 63 m | 96 m | 11 m | 47 m |
+| Nach 6 Sekunden | 41 m | 80 m | 29 m | 47 m |
+
+Die Bildfolge der Sandfront beginnt näher an den Gegnern, damit auch der Nahkontakt zu sehen ist.
 
 ### Leistung im Browser
 
-Chrome unter Windows, AMD Radeon 740M über ANGLE und Direct3D 11, 1280 × 720 Pixel. Der Test stellt in «Überleben» die angegebene Zahl von Gegnern auf, wartet 1,3 Sekunden, erstellt ein Bild und misst dann fünf Sekunden lang die Abstände zwischen HUD-Aktualisierungen. Das Minimum zählt aktive Gegner während dieses Fensters. Das 95. Perzentil gibt die Zeit an, die 95 % der gemessenen Bildintervalle höchstens benötigten.
+Chrome unter Windows, AMD Radeon 740M über ANGLE und Direct3D 11, 1280 × 720 Pixel. Der Test stellt in «Überleben» die angegebene Zahl von Gegnern auf, wartet 1,3 Sekunden, erstellt ein Bild und misst dann fünf Sekunden lang die Abstände zwischen HUD-Aktualisierungen. Die Rasterläufe verwenden die feste Aufstellung des bisherigen Tests. Der zusätzliche Anmarsch verwendet `ST.enlist` mit einer gemischten Gruppe aus zwölf Gegnertypen. Das Minimum zählt aktive Gegner während dieses Fensters. Das 95. Perzentil gibt die Zeit an, die 95 % der gemessenen Bildintervalle höchstens benötigten.
 
 | Stand | Gegner beim Start | Minimum aktiv | Bilder | Bilder/s | 95. Perzentil |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Vorher | 128 | 128 | 301 | 60,1 | 17,9 ms |
 | Vorher | 300 | 298 | 301 | 60,1 | 19,7 ms |
-| Remaster | 64 | 64 | 300 | 60,1 | 17,3 ms |
-| Remaster | 128 | 128 | 301 | 60,2 | 17,3 ms |
-| Remaster | 300 | 298 | 301 | 60,1 | 18,9 ms |
+| Erster Remaster · Raster | 300 | 298 | 301 | 60,1 | 18,9 ms |
+| Neue Version · Raster | 64 | 64 | 301 | 60,2 | 17,6 ms |
+| Neue Version · Raster | 128 | 128 | 301 | 60,2 | 17,7 ms |
+| Neue Version · Raster | 300 | 297 | 300 | 60,0 | 18,7 ms |
+| Neue Version · Anmarsch | 300 | 300 | 300 | 60,2 | 18,1 ms |
 
 Eine Partie startet auf dem Desktop mit einer Grenze von 200 aktiven Gegnern, bei Touch mit 64. Etwa alle zwei Sekunden passt das Spiel die Grenze an die Bildrate an. Auf dem Desktop reicht sie von 100 bis 300, bei Touch von 32 bis 96. Die Kampagne hält ausstehende Gegner in Reserve. Bei automatischer Grafikqualität ändert sich zusätzlich die Renderauflösung. Die kurzen Messungen auf diesem Rechner sind keine Garantie für andere Geräte, längere Läufe oder alle Kampfsituationen.

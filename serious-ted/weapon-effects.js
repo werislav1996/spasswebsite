@@ -20,26 +20,7 @@
     scene.add(light);
     const glow = new T.MeshBasicMaterial({ blending: T.AdditiveBlending, transparent: true, depthWrite: false });
     const bursts = ST.instances(scene, new T.IcosahedronGeometry(0.5, 1), glow, 56);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 64;
-    const ctx = canvas.getContext('2d'),
-      fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    fade.addColorStop(0, '#fff');
-    fade.addColorStop(0.31, '#ffffff90');
-    fade.addColorStop(1, '#ffffff00');
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 0, 64, 64);
-    const smoke = ST.instances(
-      scene,
-      new T.PlaneGeometry(),
-      new T.MeshBasicMaterial({
-        map: new T.CanvasTexture(canvas),
-        transparent: true,
-        depthWrite: false,
-        opacity: 0.27,
-      }),
-      96,
-    );
+    const smoke = ST.plumes(scene, 96);
     const debris = Array.from({ length: 48 }, () => ({ t: 0 })),
       haze = Array.from({ length: 96 }, () => ({ t: 0 }));
     let ic = 0,
@@ -55,7 +36,19 @@
       light.intensity = 0;
     }
     function puff(x, y, z, c, size) {
-      Object.assign(haze[ih++ % haze.length], { x, y, z, c, size, t: 0.57, drift: Math.random() - 0.5 });
+      const duration = 0.53 + Math.random() * 0.32;
+      Object.assign(haze[ih++ % haze.length], {
+        x,
+        y,
+        z,
+        c,
+        size,
+        t: duration,
+        duration,
+        seed: Math.random() * 24,
+        drift: Math.random() - 0.5,
+        lift: 0.181 + Math.random() * 0.22,
+      });
     }
     function flash(anchor, c, r, age, style) {
       anchor.getWorldPosition(tip);
@@ -100,6 +93,12 @@
           u.ejected = false;
           u.lit = 0;
         }
+        if (id === 19 && age < 0.089) {
+          u.muzzles[0].getWorldPosition(tip);
+          light.position.copy(tip);
+          light.color.setHex(0xff7621);
+          light.intensity = 0.11 + 0.026 * Math.sin(g.time * 27);
+        }
         const len = u.muzzles.length;
         if (style !== 'swing' && style !== 'slash' && style !== 'throw') {
           const shots = id === 2 || id === 23 || id === 24 ? len : 1;
@@ -124,9 +123,26 @@
             if (first) {
               u.lit |= 1 << j;
               muzzle.getWorldPosition(tip);
-              const puffs = id === 12 || id === 7 || id === 21 ? 6 : id === 6 && g.p.heat > 0.51 ? 3 : 1;
+              const puffs =
+                id === 19
+                  ? 0
+                  : id === 12 || id === 7 || id === 21
+                    ? 6
+                    : id === 2 || id === 18
+                      ? 4
+                      : id === 6 && g.p.heat > 0.51
+                        ? 3
+                        : id === 17 || id === 25
+                          ? 3
+                          : 1;
               for (let k = 0; k < puffs; k++)
-                puff(tip.x, tip.y + 0.011 * k, tip.z - 0.046 * k, id === 12 ? 0xc3efff : 0xbab7ab, size);
+                puff(
+                  tip.x,
+                  tip.y + 0.011 * k,
+                  tip.z - 0.046 * k,
+                  id === 12 ? 0xc3efff : k % 2 ? 0x989da2 : 0x656970,
+                  size,
+                );
             }
           }
         }
@@ -183,11 +199,22 @@
       for (const a of haze) {
         if (a.t <= 0) continue;
         a.t -= dt;
-        a.y += 0.27 * dt;
-        a.x += a.drift * dt * 0.3;
-        a.z -= 0.18 * dt;
-        const s = a.size * (0.35 + 1.29 * Math.sin((Math.max(0, a.t) * Math.PI) / 0.57));
-        smoke.put(a.x, a.y, a.z, s, s, 1, a.c, 0, 0, a.drift + a.t * 2);
+        const u = 1 - a.t / a.duration;
+        a.y += dt * (a.lift + 0.21 * u);
+        a.x += dt * (a.drift * 0.36 + 0.093 * Math.sin(a.seed + u * 5));
+        a.z -= dt * (0.215 + 0.44 * (1 - u));
+        const size = a.size * (0.35 + 1.99 * Math.sqrt(u));
+        smoke.put(
+          a.x,
+          a.y,
+          a.z,
+          size,
+          size * (1.05 + 0.38 * u),
+          a.c,
+          0.54 * (1 - u) ** 1.61,
+          a.seed + u * 1.6,
+          a.drift + u * 0.8,
+        );
       }
       cases.finish();
       bases.finish();

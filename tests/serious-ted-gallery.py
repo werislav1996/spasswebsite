@@ -127,14 +127,61 @@ def maps():
               g.enemies.length=g.bullets.length=0;
               g.limit=300;g.task=null;g.world+=2;
               const c=g.map.centres[2];
-              for(let j=0;j<300;j++){
-                const x=c.x+(j%30-14.5)*2.9,z=c.z-19+Math.floor(j/30)*3.95;
-                const e=ST.spawn(g,[0,11,8,6,23,9,24,15,5,17,14,28][j%12],x,z);
-                e.yaw=Math.atan2(p.x-e.x,p.z-e.z);
+              g.reserves.length=0;
+              Object.assign(p,{x:c.x,z:c.z+38,y:g.map.datum(c.z)+6.4,pitch:-.12,yaw:0});
+              ST.enlist(g,300,[0,11,8,6,23,9,24,15,5,17,14,28]);
+              if(g.enemies.length!==300)throw Error('Incomplete assault');
+              for(let step=0;step<270;step++){
+                ST.crowd(g,1/90); g.world+=1/90; g.time+=1/90;
               }
-              p.x=c.x;p.z=c.z+38;p.y=g.map.datum(c.z)+6.4;p.pitch=-.12;p.yaw=0;
-              render.draw(.4,g.time);
+              render.draw(.04,g.time);
             """)
+
+def sequences(assault_only=False):
+    # Fixed camera and input for the comparison. Four simulation steps per draw, two draws per saved frame.
+    scenes = [
+        ('sandfront','campaign',2, """Object.assign(p,{x:0,z:13,y:2.05,pitch:-.02});""", 'false', 9),
+        ('ueberleben','survival',2, """Object.assign(p,{x:0,z:16,y:1.7,pitch:.01});""", 'false', 7),
+        ('wrack','campaign',0, """g.enemies.length=0;Object.assign(p,{x:4,z:-8,y:1.68,yaw:.525,pitch:.235});""", 'false', 4),
+        ('flammenwerfer','lab',2,"""g.enemies.length=0;ST.equip(g,19);p.z=16;
+          for(let k=0;k<100;k++)ST.update(g,{},.01);
+          for(const x of [-3,-1.2,1.2,3])ST.spawn(g,2,x,4);""", '(k>5&&k<35)||(k>48&&k<72)', 4),
+        ('explosion','lab',2,"""g.enemies.length=0;ST.equip(g,7);p.z=16;
+          for(let k=0;k<100;k++)ST.update(g,{},.01);
+          ST.spawn(g,2,0,-1);""", 'k===6', 3),
+        ('rauch','lab',2,"""g.enemies.length=0;ST.equip(g,2);p.z=16;
+          for(let k=0;k<100;k++)ST.update(g,{},.01);""", 'k===6||k===42', 3),
+    ]
+    if assault_only:
+        scenes = [('ansturm','survival',2, """
+            g.limit=300;g.hazard=100;g.enemies.length=0;
+            ST.enlist(g,300,[0,11,8,6,23,9,24,15,5,17,14,28]);
+            if(g.enemies.length!==300)throw Error('Incomplete assault');
+            p.owned[19]=true;p.ammo[4]=250;ST.equip(g,19);
+        """, 'k>118 && (k<166 || k>178)', 9)]
+    for name,mode,id,setup,fire,seconds in scenes:
+        start(mode,id)
+        page.evaluate("""code=>{
+          const {g,render}=seriousTed,p=g.p;
+          g.p.power[3]=90;
+          eval(code);
+          render.draw(.1,g.time);
+        }""",setup)
+        for i in range(seconds*12):
+            frame=page.evaluate("""([i,fire,scene])=>{
+              const {g,render}=seriousTed,p=g.p;
+              for(let k=i*2;k<i*2+2;k++){
+                if(scene==='flammenwerfer')p.yaw=-.205*Math.cos(k*.079);
+                if(scene==='ansturm' && k>118)p.yaw=.285*Math.sin((k-118)*.067);
+                const pressed=eval(fire);
+                for(let step=0;step<4;step++)ST.update(g,{fire:pressed},1/96);
+                render.draw(1/24,g.time);
+              }
+              return document.getElementById('world').toDataURL('image/jpeg',.87).split(',')[1];
+            }""",[i,fire,name])
+            (args.folder/f"{name}-{i:03d}.jpg").write_bytes(base64.b64decode(frame))
+            assert not errors, errors[:3]
+        print(name, 'OK', flush=True)
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome",args=["--enable-webgl","--ignore-gpu-blocklist","--enable-unsafe-swiftshader"])
@@ -146,9 +193,11 @@ with sync_playwright() as pw:
     page.goto((ROOT/"serious-ted"/"index.html").as_uri()+"?test")
     page.evaluate("document.fonts.ready")
     assert not errors, errors
-    for key,run in [("guns",guns),("actors",actors),("maps",maps)]:
+    for key,run in [("guns",guns),("actors",actors),("maps",maps),("sequences",sequences)]:
         if key in args.sets:
             run()
             print(key, "OK", flush=True)
+    if "assault" in args.sets:
+        sequences(assault_only=True)
     browser.close()
 assert not errors, errors
