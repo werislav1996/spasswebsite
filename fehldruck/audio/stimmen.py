@@ -91,6 +91,6 @@ with wave.open(str(HERE / 'satz.wav'), 'wb') as wav:
     for key, pcm in clips.items():
         index[key] = [wav.tell(), len(pcm)//2]
         wav.writeframes(pcm)
-with (HERE / 'stimmen.js').open('w', encoding='utf-8') as out:
+with (HERE / 'stimmen.js').open('w', encoding='utf-8', newline='\n') as out:
     out.write('// Wortlaut und PCM-Bereiche in satz.wav, aus stimmen.py\nexport const stimmen = ')
     out.write(json.dumps(index, ensure_ascii=False, indent=1) + ';\n')

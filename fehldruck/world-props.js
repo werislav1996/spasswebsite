@@ -260,7 +260,7 @@ export function furnish(k,prints,moving,fadeGroup) {
       box(x,1.24,z+d*.5+.06,w*.64,1.17,.112,light,7);
       for(const f of [-1,1])box(x+f*1.05,1.24,z+d*.5+.13,.081,.62,.11,black);
       const g=begin(x,1.21,z+d*.5+.134);
-      poster(prints.good,x,1.21,z+d*.5+.134,.76,1.09);end();
+      g.name='Druckplatte 02';end();
       moving.push(s=>g.visible=!!s.flags.swap);
     }
     if(t==='console'){

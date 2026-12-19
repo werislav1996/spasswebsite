@@ -4,6 +4,7 @@ import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {newGame,step,focus,objective} from '../mission.js'
+import {desks,outcome,offered,endings} from '../story.js'
 import {documents,found} from '../spuren.js'
 import {spots} from '../layout.js'
 import {dist,face,point,angle,clear,eyes,clamp,smokeFree} from '../space.js'
@@ -11,6 +12,9 @@ import {active} from '../combat.js'
 import {current} from '../weapons.js'
 import {save as storeCheckpoint, load} from '../save.js'
 
+const editionIndex=process.argv.indexOf('--edition')
+const issue=editionIndex<0?null:process.argv[editionIndex+1]
+if(editionIndex>=0)assert(['original','tour','foto','bund','ted'].includes(issue))
 const outputIndex=process.argv.indexOf('--out')
 const output=outputIndex<0?null:process.argv[outputIndex+1]
 if(outputIndex>=0)assert(output&&['leise','direkt','erkunden','einsatz'].includes(process.argv[2]),'route.mjs direkt|leise|erkunden|einsatz --out datei.json')
@@ -18,7 +22,7 @@ const dt=1/120
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function play(quiet,explore=false,field=false){
   let lastTarget=-1,reactAt=0
-  const recording={dt,difficulty,unsteady,route:field?'einsatz':explore?'erkunden':quiet?'leise':'direkt',inputs:[],events:[],points:[]}
+  const recording={dt,difficulty,unsteady,route:field?'einsatz':explore?'erkunden':quiet?'leise':'direkt',inputs:[],events:[],points:[],decisions:[],issue}
   let s=newGame(),ticks=0,checkpoints=[],ended=false,waitingForPress=false,used=[]
   s.difficulty=difficulty
   const combat={hostile:0,damage:0,bossShots:0,stamps:0,missed:0,broken:null}
@@ -159,12 +163,41 @@ function play(quiet,explore=false,field=false){
   }
   function use(key){
     while(s.pose)advance()
-    const target=point(documents[key]?.pos||spots[key])
+    const target=point(desks[key]?.pos||documents[key]?.pos||spots[key])
     advance(aim(target))
     if(focus(s)?.key!==key)fail('Erwartet '+key+', im Fokus '+focus(s)?.key)
     trace(note(),'F',key);used.push(key)
     if(output)recording.events.push({tick:ticks,type:'use',key})
     advance({use:true})
+  }
+  function choose(key,choice){
+    assert(offered(s,key),key+' fehlt')
+    const flag=desks[key].flag
+    use(key)
+    const open=ticks
+    assert.equal(s.conversation,key)
+    const freeze=structuredClone({p:s.p,projectiles:s.projectiles,t:s.t})
+    for(let j=0;j<17;j++)advance()
+    advance({cancel:true})
+    assert.equal(s.mode,'play');assert.equal(s.flags[flag+'Decided'],undefined)
+    assert.deepEqual({p:s.p,projectiles:s.projectiles,t:s.t},freeze)
+    use(key)
+    const reopen=ticks,reopenedAt=s.t
+    // Die falsche Ziffer, Links/Rechts und Eingaben beim Loslassen bleiben prüfbar.
+    advance({choose:2});assert.equal(s.conversation,key)
+    advance({row:-1});assert.equal(s.reply,1)
+    if(!choice)advance({row:1})
+    assert.equal(s.reply,choice)
+    const reply=ticks
+    advance({use:true})
+    assert.equal(s.mode,'play');assert.equal(s.flags[flag],!choice)
+    assert(!offered(s,key));assert.equal(s.conversation,undefined)
+    assert.equal(s.t,reopenedAt)
+    storeCheckpoint(s)
+    const back=load()
+    assert(back&&back.t===s.t&&back.flags[flag]===!choice,key+' lässt sich nicht laden')
+    s=back
+    recording.decisions.push({key,open,reopen,reply,choice,end:ticks})
   }
   function puzzle(key){
     use(key)
@@ -198,6 +231,9 @@ function play(quiet,explore=false,field=false){
   go(16.1,65.2);use('call')
   via([16.5,61],[9.5,60])
   if(explore){via([9.5,57.7],[7.6,57.66]);examine('dual');go(9.5,57.7)}
+  if(issue&&issue!=='ted'){
+    via([9.5,55],[8.74,54.94]);choose('list',issue==='original'?1:0);go(9.5,55)
+  }
   via([9.5,51],[7.3,50]);use('card')
   via([10,52],[16.9,52],[18.1,46],[18,38],[20.7,34]);use('entrance')
   go(22.3,30)
@@ -226,6 +262,11 @@ function play(quiet,explore=false,field=false){
   }else go(84,17.6)
   via([89,18],[89,23.3],[85,24.2]);puzzle('table')
   if(explore){use('table');assert.equal(s.mode,'table');advance({cancel:true});assert.equal(s.mode,'play')}
+  if(issue){
+    go(86.23,24.09)
+    while(s.t-s.proofAt<1.08)drive()
+    choose('byline',['original','tour'].includes(issue)?1:0)
+  }
   via([88.3,24.3],[88.8,27.55]);while(s.t-s.proofAt<1.05)drive();use('plate')
   if(explore){
     assert(s.flags.caseClosed&&s.flags.service)
@@ -279,11 +320,27 @@ function play(quiet,explore=false,field=false){
   if(quiet&&difficulty==='easy'&&!combat.hostile)assert(!s.stats.alarms&&!combat.damage&&s.flags.crushed)
   else assert(combat.hostile>=1)
   if(field)assert(combat.bossShots&&combat.stamps&&combat.damage>0,'Aktiver Endkampf')
+  if(issue&&issue!=='original'){
+    if(issue==='ted')assert(s.flags.postTed&&!s.flags.list)
+    via([50.6,56.3],[54.93,56.43])
+    choose('dispatch',issue==='foto'?1:0)
+    go(50.6,56.3)
+  }
   go(50.5,58.95);use('start')
   via([53.1,61.4],[53.1,68],[36,68.55],[25,68.7],[17.5,73.9]);use('newspaper')
   assert(ended);assert.equal(s.mode,'ending');assert.deepEqual(checkpoints,[1,2,3,4,5,6])
   assert.equal(s.w.slots.filter(Boolean).length,explore?3:1)
   if(explore)assert.equal(found(s),3)
+  if(issue){
+    const name=issue==='ted'?'bund':issue
+    assert.equal(outcome(s),name)
+    assert(!offered(s,'dispatch'))
+    const cues=[]
+    const until=s.t+10.02
+    while(s.t<until)step(s,{},dt,e=>{if(e.type==='say')cues.push(e.key)})
+    assert.deepEqual(cues,[endings[name].last])
+    console.log('Ausgabe',name,'über',used.join(' → '))
+  }
   if(output)writeFileSync(output,JSON.stringify(recording))
   const restart=newGame()
   assert.equal(restart.checkpoint,1);assert.equal(restart.stats.shots,0);assert(!restart.flags.started)

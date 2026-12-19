@@ -275,5 +275,137 @@ export const stimmen = {
  "Diana/Jetzt können sie ihre Rente zurückfordern.": [
   2469224,
   34812
+ ],
+ "Martin/Ich nehme den Durchschlag mit.": [
+  2504036,
+  19658
+ ],
+ "Martin/Die Liste bleibt hier. Da stehen auch die Adressen drauf.": [
+  2523694,
+  43732
+ ],
+ "Martin/Hast du einen Stift?": [
+  2567426,
+  13027
+ ],
+ "Martin/Wir geben ihm keinen zweiten Namen für einen Nachruf.": [
+  2580453,
+  38372
+ ],
+ "Martin/Dann nimm für ihn die allererste mit.": [
+  2618825,
+  24191
+ ],
+ "Martin/Ted, was hast du da im Halsband?": [
+  2643016,
+  26673
+ ],
+ "Martin/Die zweite Kopie. Mit Pfotenabdruck.": [
+  2669689,
+  31549
+ ],
+ "Korrektor/Streichen Sie die Nachtschicht aus der Liste. Die Leute schlafen um fünf.": [
+  2701238,
+  63693
+ ],
+ "Martin/Steht dir.": [
+  2764931,
+  9868
+ ],
+ "Martin/Unter dem Zollstempel steht Papier. Die Fässer waren nur Tarnung.": [
+  2774799,
+  49355
+ ],
+ "Diana/Siehst du den Namen ganz oben? Emil Keller. Mein Vater.": [
+  2824154,
+  51543
+ ],
+ "Diana/Einunddreissig Jahre fuhr er die Siebzehn. Jetzt stehen da null Franken.": [
+  2875697,
+  63450
+ ],
+ "Diana/Im Versand steht noch sein alter Tourenstempel.": [
+  2939147,
+  43750
+ ],
+ "Lara/Den falschen Ausschnitt habe ich gemacht. Er sagte, es sei eine Übung.": [
+  2982897,
+  65432
+ ],
+ "Lara/Diesmal kommt mein Name drunter. Wenn du mich lässt.": [
+  3048329,
+  43444
+ ],
+ "Lara/Seit drei Stunden in der Hand.": [
+  3091773,
+  28836
+ ],
+ "Lara/Dann unterschreibe ich bei der Einvernahme.": [
+  3120609,
+  35598
+ ],
+ "Diana/Mein Vater hielt vor jedem Haus, auch wenn nur ein Abo im Wagen lag.": [
+  3156207,
+  63572
+ ],
+ "Diana/Ich könnte seine Tour noch einmal fahren. Zu allen, die auf der Liste stehen.": [
+  3219779,
+  66422
+ ],
+ "Diana/Gut. Die Liste bleibt versiegelt, bis die Schicht hier ist.": [
+  3286201,
+  56696
+ ],
+ "Diana/Der rote Durchschlag! Den brauche ich im Versand.": [
+  3342897,
+  51089
+ ],
+ "Diana/Dann war der Kater schneller als die Hauspost.": [
+  3393986,
+  41084
+ ],
+ "Diana/Tour siebzehn meldet sich zurück. Die erste geht an meinen Vater.": [
+  3435070,
+  66173
+ ],
+ "Lara/Da läuft mein Name durchs ganze Haus.": [
+  3501243,
+  37332
+ ],
+ "Lara/Diana, auf Seite zwei sind die Einspruchsfristen.": [
+  3538575,
+  49061
+ ],
+ "Diana/Ich warte, bis alle unterschrieben haben.": [
+  3587636,
+  37352
+ ],
+ "Diana/Papa hat schon das Licht an.": [
+  3624988,
+  27850
+ ],
+ "Lara/Mein erstes Titelbild. Ungekürzt.": [
+  3652838,
+  37206
+ ],
+ "Diana/Martin? Die ganze Strasse ist schon wach.": [
+  3690044,
+  36883
+ ],
+ "Lara/Auf dem Band fehlt eine Sekunde. Genau da nennt er die Bank.": [
+  3726927,
+  53596
+ ],
+ "Diana/Das Kinderbillett ist von mir. Papa liess mich vorne mitfahren.": [
+  3780523,
+  55576
+ ],
+ "Lara/Der Sortierer hat Ada die Briefe am Ende zu Fuss gebracht.": [
+  3836099,
+  57128
+ ],
+ "Diana/Die Uhr auf dem Beleg gehörte dem Korrektor. Die Krone war abgebrochen.": [
+  3893227,
+  70226
  ]
 };

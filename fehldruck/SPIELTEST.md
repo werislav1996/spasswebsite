@@ -8,6 +8,19 @@ Drei bis fünf Erwachsene spielen einzeln zum ersten Mal. Verwende pro Person ei
 
 Erkläre vorab, was der Testlink erfasst. Die Beobachtung startet nur mit `?spieltest=1`. Die Testdaten bleiben im Arbeitsspeicher des Tabs. Das Spiel überträgt sie an keinen Dienst. «Testbericht lokal speichern» erstellt auf Wunsch in der Pause, in der Einsatzauswertung und beim Abspann eine Textdatei. Vor «Noch einmal», einer neuen Ausgabe oder dem Neuladen sichern. Der reguläre Kontrollpunkt bleibt davon unabhängig im Browser.
 
+## Entscheidungen und Zeitung
+
+Lass den ersten Durchgang ohne Hinweise auf die möglichen Enden laufen. Notiere, an welchen Gegenständen die Person von sich aus stehen bleibt. Nach dem Kiosk fragst du, welche Entscheidung ihrer Meinung nach die Schlagzeile beeinflusst hat und wie es Diana und Lara am nächsten Morgen geht. Die Gesprächszeit zählt im lokalen Bericht zur Lesezeit. Antworten auf die folgenden Fragen hältst du getrennt fest.
+
+| Beobachtung | Notiz |
+| --- | --- |
+| Welche Gelegenheit zum Gespräch wurde übersehen? | |
+| War vor der Antwort verständlich, was mit der Liste und Laras Namen geschieht? | |
+| Welche Zeile war beim Sprechen, Lesen oder nach dem Formatwechsel schwer zu verstehen? | |
+| Wurde der Weg zum Nachspiel und zur gespeicherten Zeitung gefunden? | |
+
+Bitte die Person nach dem ersten Durchgang um eine zweite Ausgabe über die Kapitelwahl. Prüfe beim nächsten Öffnen des Archivs, ob sich beide Titelseiten lesen lassen und der ursprüngliche Spielstand erhalten blieb. Auf einem Telefon zusätzlich während eines Gesprächs drehen, die Auswahl vertagen, wieder öffnen und den Zeitungsausschnitt als Bild speichern. Halte Gerät, Browser und auffällige Verzögerungen fest.
+
 ## Ergänzende Tests der Sondereinsätze
 
 Pro Person zuerst einen Einsatz frei wählen lassen. Danach mit Einverständnis einmal die Seite neu laden und den Einsatz über die grosse Fläche mit «Weiter» fortsetzen. Im nächsten Menü «Neu starten» wählen, abbrechen und prüfen, ob der erreichte Abschnitt erhalten blieb. Im Bericht der Sondereinsätze steht die Folge der offenen Aufgaben. Sie dient zur zeitlichen Zuordnung und beschreibt keinen genauen Laufweg.

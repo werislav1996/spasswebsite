@@ -1,3 +1,4 @@
+import {desks,optionsAt,offered} from './story.js'
 import {gauges} from './pruefpult.js'
 import {noiseCue,floorGain} from './soundscape.js'
 import {fittings,darkAt} from './revier.js'
@@ -23,13 +24,16 @@ export function createHUD(camera,audio,images,pages,photo,papers){
  let dialog=[],until=0,hintAt=0,words=[],pageAt=-1,shotAt=-1
  function reset(){dialog=[];until=hintAt=0;words=[];pageAt=shotAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
  function event(s,e){
+  if(e.type==='speechEnd'){
+   dialog=[];until=0;$('bubble').hidden=true;audio.endSpeech?.()
+  }
   if(e.type==='say'&&e.key==='boss')hintAt=0
   if(e.type==='hint'){hintAt=s.t+2.42;$('hint').textContent=e.text}
   if(e.type==='word'&&words.length<6)words.push({...e,born:s.t})
   if(e.type==='chapter'){hintAt=s.t+2.18;$('hint').textContent='0'+e.id+'    /    '+names[e.id]}
   if(e.type==='say'){
    if(e.ambient&&((s.uiTime??s.t)<until||dialog.length))return
-   if(['end','boss','win','blind','office','run','tower3','afterPaper'].includes(e.key)||e.key.endsWith('Final')){dialog=[];until=0}
+   if(e.interrupt||['end','boss','win','blind','office','run','tower3','afterPaper'].includes(e.key)||e.key.endsWith('Final')){dialog=[];until=0}
    for(const [name,text] of lines[e.key])dialog.push({name,text,pos:e.pos})
   }
   if(e.type==='shot')shotAt=s.t
@@ -44,9 +48,32 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   b.querySelector('b').textContent=name;b.querySelector('span').textContent=text;b.hidden=false
   until=(s.uiTime??s.t)+Math.max(1.4,text.length*.043,name?audio.voice(name,pos,text)+.18:2.1)
  }
+ function interview(s){
+  const box=$('decision'),key=s.conversation,q=desks[key]
+  if(box.dataset.desk!==key){
+   box.dataset.desk=key
+   $('folio').textContent=q.folio
+   $('speaker').textContent=q.speaker;$('caller').src=images[q.speaker.toLowerCase()].src
+   $('question').textContent=q.title
+   $('quote').textContent='«'+lines[q.prefix+'Ask'].map(([,t])=>t).join(' ')+'»'
+   $('receipt').textContent=q.detail
+   for(const [i,b] of [...$('responses').children].entries()){
+    b.querySelector('strong').textContent=q.options[i][0]
+    b.querySelector('span').textContent=q.options[i][1]
+   }
+  }
+  for(const [i,b] of [...$('responses').children].entries())b.classList.toggle('selected',s.reply===i)
+ }
  function evidence(s){
   const g=puzzle.getContext('2d'),table=s.mode==='table'
   $('puzzle').hidden=false
+  $('decision').hidden=!s.conversation
+  document.querySelector('.puzzleLine').hidden=!!s.conversation
+  if(s.conversation){
+   $('negative').hidden=$('compareBook').hidden=true
+   $('puzzle').classList.remove('lifting')
+   interview(s);return
+  }
   const compare=s.lockTarget==='compare'
   $('compareBook').hidden=!compare;$('negative').hidden=compare
   document.querySelector('.puzzleLine span').textContent=table?'Maske nach rechts ziehen · D / →':'Bis zur roten Marke drehen · D / →'
@@ -65,7 +92,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    $('puzzle').style.setProperty('--hoist',s.hoist*100+'%')
   }else if(s.reading){
    $('cancel').textContent='Zurück';$('hold').hidden=true
-   document.querySelector('.puzzleLine span').textContent=found(s)+' / 3 Indizien   ·   F / Esc'
+   document.querySelector('.puzzleLine span').textContent=s.reading==='archiv'?
+    'Korrektor auf Band · «'+lines.tape[0][1]+'»':found(s)+' / 3 Indizien   ·   F / Esc'
    g.drawImage(papers[s.reading],0,0)
   }else if(table){
    if(s.flags.proof)document.querySelector('.puzzleLine span').textContent='Originalbeleg · F / Esc schliesst die Ansicht'
@@ -136,6 +164,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   document.querySelector('[data-key=use]').hidden=!currentFocus&&!s.held&&s.pose?.id!=='plate'
   $('hint').hidden=t>hintAt
   bubble(s)
+  if(s.conversation)$('bubble').hidden=true
   const cinema=s.mode==='ending'||s.mode==='finale'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play')return
@@ -176,6 +205,11 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(dist(p,q)<4&&clear(s,a,q,.18))marker(q,false,'Sonderdruck')
   }
   for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<3.5&&view.aim<.5&&clear(s,a,e.drop,.2))marker(e.drop,false)
+  if(!map&&!s.practice&&view.aim<.5)for(const key of optionsAt){
+   if(!offered(s,key)||currentFocus?.key===key)continue
+   const q=desks[key],b=point(q.pos)
+   if(dist(p,b)<12&&Math.abs(p.y+1-b.y)<2.6&&clear(s,a,b,.37))marker(b,false,q.tag)
+  }
   if(!s.op&&s.stage===3&&view.aim<.5)for(const [key,q] of Object.entries(documents)){
    const b=point(q.pos)
    if(!f[key]&&dist(b,p)<8.4&&clear(s,a,b,.18))marker(b,false,'Indiz')

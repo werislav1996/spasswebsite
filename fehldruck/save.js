@@ -114,6 +114,20 @@ function progress(s){
   if(!integer(k,6)||k<1||s.stage!==Math.min(5,k)||!record(f)||!Object.values(f).every(bool))return false
   if(Boolean(f.entry)!==(k>=2)||Boolean(f.plate)!==(k>=4)||Boolean(f.swap)!==(k>=5)||
      Boolean(f.bossDead)!==(k===6)||f.started)return false
+  // Alte Sicherungen haben keine Gesprächsmarken. Nur abgeschlossene
+  // Entscheidungen dürfen als Teil eines aktiven Spielstands zurückkehren.
+  for(const key of ['list','foto','tour']){
+   const chosen=f[key+'Decided'],at=s[key+'At']
+   if(!!chosen!==(f[key]!==undefined))return false
+   if(f[key]?!between(at,0,s.t):at!==undefined)return false
+  }
+  if(f.listDecided&&(!f.call||!between(s.vanAt,0,s.t))||f.list&&!between(s.listAt,s.vanAt,f.entry?s.entryAt:s.t))return false
+  if(f.fotoDecided&&(k<3||!f.proof||s.mask<.997||!between(s.proofAt,0,s.t-1.05+1e-6))||
+     f.foto&&!between(s.fotoAt,s.proofAt+1.05-1e-6,f.plate?s.plateAt:s.t))return false
+  if(f.tourDecided&&(!f.bossDead||!f.list&&!f.postTed)||f.tour&&s.tourAt<s.victoryAt)return false
+  if(f.tedSent&&(!f.calledTed||!between(s.tedAt,0,s.t))||
+     f.postTed&&(!f.tedSent||!f.ted||s.t-s.tedAt<1.89-1e-6))return false
+  if(f.caseClosed&&(!f.archiv||!f.abzug||!f.nachtrag))return false
   if(f.service&&(!f.caseClosed||!f.plate||!finite(s.serviceAt)))return false
   if(k>=2&&(!f.call||!f.card||!finite(s.entryAt)||s.vanAt>s.t))return false
   if(k>=4&&(!f.proof||s.mask<.997||!finite(s.proofAt)||!finite(s.plateAt)))return false
@@ -150,6 +164,8 @@ function surroundings(s){
 function assignmentProgress(s,m){
   const {stage,checkpoint,flags:f}=s
   if(!integer(stage,m.steps.length)||!stage||stage!==checkpoint||!record(f)||!Object.values(f).every(bool))return false
+  if(['list','listDecided','foto','fotoDecided','tour','tourDecided','tedSent','postTed','caseClosed'].some(k=>Object.hasOwn(f,k))||
+     ['listAt','fotoAt','tourAt'].some(k=>Object.hasOwn(s,k)))return false
   for(const [i,groups] of m.steps.entries()){
     for(const key of groups.flat())if(!!f[key] !== (i<stage-1))return false
   }
@@ -164,7 +180,7 @@ export function restore(raw,op=null){
   if(typeof raw!=='string'||raw.length>260000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
-  if(!record(s)||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
+  if(!record(s)||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
   const initial=op?newGame(false,op):defaultState,n=initial.enemies.length
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
   if(s.damage===undefined)s.damage={}

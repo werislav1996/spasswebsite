@@ -150,7 +150,7 @@ export function input(getState,getOptions,pause){
    e.preventDefault();if(wheel.open())wheel.close();else if(puzzle())send(e,'cancel');else pause();return
   }
   if(e.ctrlKey&&e.code!=='ControlLeft'&&e.code!=='ControlRight')e.preventDefault()
-  if(puzzle()&&getState().lockTarget==='compare'){
+  if(puzzle()&&(getState().conversation||getState().lockTarget==='compare')){
    if(/^Digit[1-3]$/.test(e.code))send(e,'choose',Number(e.code.slice(-1))-1)
    else if(e.code==='KeyF'||e.code==='Enter')send(e,'use')
    else if(['ArrowUp','KeyW','ArrowLeft'].includes(e.code))send(e,'row',-1)
@@ -185,9 +185,9 @@ export function input(getState,getOptions,pause){
   const x=e.clientX,y=e.clientY,id=e.pointerId
   if(puzzle()){
    e.preventDefault()
-   if(e.target.closest('#cancel')){send(e,'cancel');return}
-   const entry=e.target.closest('[data-entry]')
-   if(entry){send(e,'choose',Number(entry.dataset.entry));return}
+   if(e.target.closest('#cancel,#defer')){send(e,'cancel');return}
+   const entry=e.target.closest('[data-entry],[data-reply]')
+   if(entry){send(e,'choose',Number(entry.dataset.entry??entry.dataset.reply));return}
    const hold=!!e.target.closest('#hold')
    if(hold)keep(e,'hold',true)
    pointers.set(id,{x,y,kind:hold?'hold':'drag',target:e.target})

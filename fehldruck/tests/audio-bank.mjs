@@ -9,6 +9,7 @@ import {scores,playScore,scoreStep} from '../audio/fahrplan.js'
 import {contacts,operate,soundscape} from '../audio/einsatzklang.js'
 import {editions} from '../extras.js'
 import {newGame} from '../mission.js'
+import {endings,desks} from '../story.js'
 
 function read(file,rate,index){
   const wav=readFileSync(new URL('../audio/'+file+'.wav',import.meta.url))
@@ -29,9 +30,20 @@ function read(file,rate,index){
   return bank
 }
 const sr=32000,fx=read('werk',sr,werk),spoken=read('satz',16000,stimmen)
-const texts=Object.values(lines).flat().filter(([role])=>role&&role!=='Ted')
-assert.equal(texts.length,Object.keys(spoken).length)
-for(const [name,text] of texts)assert(spoken[name+'/'+text],text)
+// Wiederverwendete Sätze dürfen in mehreren Verläufen auftreten. Jede
+// Kombination aus Rolle und Text braucht genau eine Aufnahme im Index.
+const texts=new Set(Object.values(lines).flat().filter(([role])=>role&&role!=='Ted').map(([role,text])=>role+'/'+text))
+assert.deepEqual(new Set(Object.keys(spoken)),texts)
+for(const key of texts){
+  const pcm=spoken[key],rate=16000
+  assert(pcm.length>.18*rate&&pcm.length<14*rate,key+' · Dauer')
+  assert.equal(pcm[0],0,key+' · Einschwingung')
+  assert.equal(pcm.at(-1),0,key+' · Ausklang')
+  const active=v=>Math.abs(v)>450
+  assert(pcm.findIndex(active)<rate*.1&&pcm.findLastIndex(active)>pcm.length-rate*.2,key+' · Stille am Rand')
+  const rms=Math.sqrt(pcm.reduce((sum,v)=>sum+v*v,0)/pcm.length)/32768
+  assert(rms>.09&&rms<.25,key+' · Sprachpegel '+rms.toFixed(3))
+}
 for(const id of ['paneBreak','lampBreak','rollTear','rollBurst','grateStep']){
   for(let i=0;i<4;i++){
     assert(fx[id+i]?.length>sr*.4,id+' zu kurz')
@@ -108,7 +120,7 @@ assert(track({},1).notes.includes('brass'))
 assert(track({},2).notes.includes('kick'))
 assert.deepEqual(track({stopped:true},2),{notes:[],sounds:[]})
 assert(track({started:true}).sounds.includes('drumA'))
-console.log(Object.keys(fx).length,'Geräusche und Instrumente,',texts.length,'gesprochene Zeilen. Taktwechsel und Stille bestanden.')
+console.log(Object.keys(fx).length,'Geräusche und Instrumente,',texts.size,'gesprochene Zeilen. Taktwechsel und Stille bestanden.')
 
 // Der jeweilige Abschluss muss auch bei aktiven Sprechblasen in die
 // Kamerafahrt passen. Die Mindestanzeige und der Nachlauf stammen aus dem HUD.
@@ -116,7 +128,19 @@ function seconds(key){
   assert(lines[key]?.length,key)
   return lines[key].reduce((sum,[role,text])=>sum+Math.max(1.4,text.length*.043,spoken[role+'/'+text].length/16000+.295),0)
 }
-assert(seconds('afterPaper')<4)
+// Am Kiosk bleiben ab 5,95 s bis zum Abspann je vier Sekunden.
+assert(seconds('end')<5.95,'Erster Dialog am Kiosk zu lang')
+assert.equal(new Set(Object.values(endings).map(e=>e.last)).size,4)
+for(const {run,last} of Object.values(endings)){
+  const d=seconds(last)
+  assert(d<4,last+' reicht bis in den Abspann')
+  console.log(run,seconds(run).toFixed(3),'s ·',last,'am Kiosk',d.toFixed(3),'s')
+}
+for(const {prefix} of Object.values(desks)){
+  for(const suffix of ['Yes','No'])assert(seconds(prefix+suffix)>1,prefix+suffix)
+  console.log(prefix+'Ask',seconds(prefix+'Ask').toFixed(3),'s')
+}
+for(const key of ['tedCopy','tedBoth','tape',...Object.keys(editions).map(op=>op+'Note')])assert(seconds(key)>1,key)
 for(const key of ['caseLead','caseProof','teamDiana','tedRoute'])assert(seconds(key)>1.4)
 const music=new Set(),effects=new Set()
 let total=0

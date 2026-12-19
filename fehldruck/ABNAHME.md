@@ -1,6 +1,48 @@
 # FEHLDRUCK · Prüfung vom 19. Dezember 2026
 
-## Phase 4A bis 4C
+## Phase 4D · Die vier Ausgaben
+
+Die Prüfung verwendet Node 24.15 und Chrome 159 unter Windows. Die Eingabefahrten steuern die Spielfigur bis zum Kiosk. Im Browser gibt der Test die Simulationstakte und den Bildaufbau vor. Antworten kommen über die Bedienelemente des Spiels. Bei den Bildern des Druckhauses mit fester Kamera wurde der jeweilige Zustand gezielt eingestellt.
+
+| Bereich | Ergebnis |
+| --- | --- |
+| Nachtschicht | Die vier bisherigen Wege endeten beim Abspann mit erfolgreichem Neustart. Dazu kamen fünf Fahrten mit Entscheidungen. Die reguläre Ausgabe, Tour 17 und die Fotoausgabe liefen auf dem direkten Weg. Die offene Redaktion war über die Erkundung und über Teds rote Kopie auf dem leisen Weg erreichbar. Beide Abschlüsse des Bosskampfs kamen vor. |
+| Bedienung | Drei Gespräche mit je zwei Antworten. Abbruch und erneutes Öffnen, Zahlentasten, Pfeiltasten, Eingabetaste, Maus und Touch. Während der Wahl steht die Spielwelt still. Beim Fensterwechsel pausiert auch die Gesprächsansicht. Im Browser wurden 1366 × 768, 844 × 390 und 390 × 844 geprüft. |
+| Ausgabe und Archiv | Vom Abspann aus jede Titelseite als PNG mit 800 × 1024 Pixeln gespeichert. Die vier Drucke liessen sich nach Neuladen im selben Profil aufrufen. Der Weg mit Ted lief in einem getrennten Touchprofil. Ein erneuter Abschluss erhält die erste Zeitung und ihre ursprünglichen Spielwerte. |
+| Kontrollpunkte | Beim gemeinsamen Ende nach jeder der drei Antworten neu geladen und zusätzlich «Letzter Kontrollpunkt» benutzt. Die Wahl blieb gesetzt, der frühere Einstieg in der Kapitelwahl unverändert. Die Wiederholung erreicht andere Ausgaben und erhält den laufenden Durchgang und seine Bestzeit. |
+| Alte Sicherungen | `tests/altstaende.py` erzeugte mit dem damaligen Spielcode 114 Kampagnenstände aus fünf Git-Versionen und 70 Einsatzstände aus `bffb6f5` und `e0ff3fc`. Alle liessen sich in der neuen Fassung laden und zwölf Takte weiterspielen. |
+| Fehlerfälle | `tests/entscheidungen.mjs` prüft 42 Kombinationen der Antworten und Teds Einsatz, 53 fehlerhafte Spielstände sowie 16 beschädigte Archivdatensätze. Blockierte oder still verworfene Schreibvorgänge wurden simuliert. Nach Rückkehr des Speichers bleibt beim nächsten passenden Abschluss der erste Druck erhalten. |
+| Stimmen | 33 neue synthetische Sprachzeilen, die bisherigen 69 Clips blieben bytegleich. Web Audio lud 342 Clips einschliesslich Geräuschen und Ted. Die Prüfung umfasst Stereo und Mono, die sechs Antwortfolgen und die drei neuen Schlusszeilen. [Tonregie und Grenzen](TON.md) |
+| Rückprüfung | Alle fünf Sondereinsätze bis zur Auswertung und wieder zurück. 84 Simulationsfahrten mit drei Stufen und zwei Eingabeprofilen. Waffenzeitlupe, Lesepause, Katalog und Bedienfelder erneut geprüft. |
+| Lastprobe | Je 66 Bilder über ANGLE und Direct3D 11 auf der Radeon 740M. Bei 1366 × 768 lag der Median bei 16,8 ms und das 95. Perzentil bei 44,0 ms. Bei 844 × 390 waren es 16,5 und 30,7 ms. Die Stichprobe zeigt einzelne längere Bilder. Sie erlaubt keine Aussage über die Bildrate auf einem Telefon. |
+
+**Offen** bleiben die Bedienung auf physischen Mobilgeräten, [unabhängige Erstspiele](SPIELTEST.md) und eine Hörprobe auf echten Lautsprechern und Kopfhörern. Die frühere Prüfung weiter unten dokumentiert die damalige Version.
+
+### Bilder aus den Eingabefahrten
+
+| Gespräch oder Szene | Spielansicht |
+| --- | --- |
+| Pförtnerloge, Leuchttisch und Versand | [Diana](previews/ausgabe-original-list.jpg) · [Lara im Hochformat](previews/ausgabe-ted-hoch.jpg) · [Stempel am Wagen](previews/ausgabe-bund-dispatch.jpg) |
+| Kiosk und Nachspiel | [Kiosk mit Ted](previews/ausgabe-bund-kiosk.jpg) · [Laras Abspann](previews/ausgabe-foto-ende.jpg) · [Dianas erste Tour](previews/ausgabe-tour-nachspiel.jpg) |
+| Archiv | [Alle vier Ausgaben](previews/ausgabe-bund-archiv.jpg) · [Text und Speicherknopf im Hochformat](previews/ausgabe-ted-leser.jpg) |
+
+### Detailaufnahmen mit fester Kamera
+
+[Fahrerbuch](previews/szene-buch.jpg) · [Laras Unterschrift](previews/szene-hand.jpg) · [Ted bringt die Kopie](previews/szene-post.jpg) · [Tourenstempel](previews/szene-stempel.jpg) · [Diana am Wagen](previews/szene-fahrer.jpg)
+
+### Prüfung ab Projektstamm
+
+~~~powershell
+node fehldruck/tests/entscheidungen.mjs
+node fehldruck/tests/route.mjs leise --edition ted
+python -B -X utf8 fehldruck/tests/ausgaben.py --gpu
+python -B -X utf8 fehldruck/tests/druckbilder.py --gpu
+python -B -X utf8 fehldruck/tests/altstaende.py
+~~~
+
+Ohne `--tapes` erzeugt `tests/ausgaben.py` die Eingabefolgen in einem temporären Ordner. `--shots ORDNER` sichert die Browserbilder. `tests/druckbilder.py` prüft separat die vier Satzspiegel, zwei Varianten mit Pfotenstempel, das Belichten der Platte, den Weg der Pakete und den Tausch der Texturen beim Neustart. Für die Prüfung älterer Stände muss die Git-Historie lokal vorhanden sein.
+
+## Frühere Prüfung der Phasen 4A bis 4C
 
 Geprüft unter Windows mit Node 24.15 und Chrome 159. Die [Aufgabenliste](AUFGABEN.md) führt die Geräteprüfung, unabhängige Erstspiele und die subjektive Hörprobe weiterhin separat auf. Die Zeitangaben stammen aus aufgezeichneten oder berechneten Eingaben.
 

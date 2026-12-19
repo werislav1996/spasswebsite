@@ -201,3 +201,83 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
  #compareBook small{display:none}#compareBook{padding-block:4px}
  #compareBook h3{margin:.15em 0}#bookNote{margin:.3em 0}
 }
+
+/* Zwei Antworten auf demselben Andruck. Der Inhalt bleibt auch ohne Ton lesbar. */
+#sideQuest{border-left:4px solid var(--red);padding:3px 10px;font-weight:700}
+#puzzle:has(#decision:not([hidden])){background:#0a0b0dbf;cursor:default}
+#decision{width:min(732px,94vw);max-height:96dvh;overflow:auto;touch-action:pan-y;background:var(--paper);color:var(--ink);padding:clamp(13px,3.7vh,32px);box-shadow:8px 8px 0 #080909}
+#decision header,#decision .interview,#responses{display:flex;align-items:center;gap:clamp(10px,2vw,26px)}
+#decision header{justify-content:space-between;border-block:6px solid var(--ink);border-bottom-width:2px;padding:6px 0}
+#decision header small,#issueLabel{color:var(--red);font-size:clamp(13px,1.95vh,19px)}
+#decision header button,#issueClose{color:var(--paper);background:var(--ink);font-size:18px;padding:8px 14px}
+#decision .interview{padding:clamp(12px,3vh,28px) 0}
+.portrait{flex:0 0 21%;position:relative;transform:rotate(-3deg);border:3px solid var(--ink);background:repeating-linear-gradient(-45deg,#7ec5bb 0 2px,#8cd9d0 2px 4px);overflow:hidden}
+.portrait img{display:block;width:100%;aspect-ratio:1;object-fit:contain;filter:grayscale(1) contrast(1.18)}
+.portrait strong{display:block;background:var(--ink);color:var(--paper);font:clamp(15px,min(4.8vw,3vh),23px)/1.24 Block;text-align:center;text-transform:uppercase}
+#decision h3{font-size:clamp(26px,min(5.8vw,5.25vh),46px);line-height:.98}
+#quote{margin:.45em 0 0;font:clamp(18px,2.8vh,24px)/1.25 Georgia,serif}
+#receipt{border-block:1px dashed #1119;padding:.64em 0;text-align:center;font:700 clamp(12px,1.85vh,16px)/1.15 monospace}
+#responses{gap:10px;align-items:stretch;margin:clamp(12px,2.7vh,23px) 0 12px}
+#responses button{flex:1;display:grid;align-content:start;grid-template-columns:1.23em 1fr;gap:5px;background:var(--ink);color:var(--paper);padding:.65em .57em;border:2px solid var(--ink);font:clamp(19px,3vh,27px)/1.07 Block;text-transform:none}
+#responses button.selected{background:#bce6d9;color:var(--ink);box-shadow:inset 5px 0 var(--red)}
+#responses b{font-family:Block;color:var(--mint);font-size:1.45em;grid-row:span 2;text-align:center}
+#responses .selected b,#responses button:hover b{color:var(--red)}
+#responses strong{text-transform:uppercase;font-weight:400}
+#responses span{font:clamp(13px,1.9vh,17px)/1.25 Text;letter-spacing:0}
+#decision .keys{display:block;text-align:center;line-height:1.32}
+#newspaperRack{border-block:1px solid #13151b66;padding:.51em 0}
+#newspaperRack summary{cursor:pointer;text-transform:uppercase;font:22px Block}
+#boundCount{float:right;color:var(--red)}
+#backIssues{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#backIssues button{display:grid;grid-template-rows:auto 1fr auto;gap:7px;padding:8px;justify-items:center;font:18px/1 Block;text-align:center}
+#backIssues small{color:inherit;font-size:11px}
+#backIssues canvas,#backIssues span{width:100%;aspect-ratio:800/1024}
+#backIssues button:disabled{color:#4c4942!important;background:#ddd7c2!important;cursor:default}
+#backIssues span{display:grid;place-items:center;border:2px dashed #837f73;font-size:44px}
+#credits .outro{width:min(600px,94vw);min-width:0;max-width:94vw;display:grid;gap:6px}
+#credits #dawn{font:clamp(15px,2.02vh,19px)/1.32 Georgia,serif;margin:4px 0}
+#openIssue{padding:6px;background:none;border-block:1px solid var(--ink);color:var(--ink);font-size:19px}
+#credits #storyScore{font-size:clamp(10px,1.38vh,14px)}
+#credits .outro p:last-of-type{margin:0;font-size:12px}
+#issueReader{padding:0;border:0;color:var(--ink);background:var(--paper);width:min(1020px,94vw);max-height:94dvh;overflow:auto;touch-action:pan-y}
+#issueReader::backdrop{background:#090a0dec}
+.issueBody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#issuePaper{background:#232427;padding:clamp(10px,2vw,26px);display:grid;place-items:center}
+#issuePaper canvas{width:100%;height:auto;box-shadow:4px 4px 0 #090b0a}
+.issueStory{padding:clamp(14px,3vw,35px);align-self:center}
+#issueName{font-size:clamp(32px,4vw,54px);margin:.4em 0}
+#issueText{font:clamp(17px,2.4vh,23px)/1.39 Georgia,serif}
+#issueAfter{font:clamp(14px,1.8vh,18px)/1.4 Text;margin:12px 0}
+#issueCast{display:grid;align-items:center;column-gap:16px;grid-template-columns:64px 1fr;border-block:2px solid var(--ink);padding:11px 0;margin:16px 0}
+#issueCast img{width:64px;grid-row:span 2;filter:grayscale(1);background:var(--mint)}
+#issueCast blockquote{font:italic 18px/1.2 Georgia,serif;margin:0}
+#issueCast strong{font:18px Block;text-transform:uppercase;color:var(--red)}
+#saveIssue{width:100%;text-align:center;font-size:21px}
+@media(min-width:950px) and (min-aspect-ratio:6/5){
+ #credits{flex-direction:row;gap:4vw;padding-inline:4vw}
+ #credits .outro{width:39vw;padding:clamp(20px,2.3vw,47px)}
+ #credits .coverpair canvas{width:min(23vw,41vh)}
+}
+@media(max-width:640px){
+ #responses{flex-direction:column}#decision .portrait{flex-basis:24%}
+ #quote{font-size:17px}#decision .keys{font-size:10px}#backIssues{grid-template-columns:repeat(2,1fr)}
+ .issueBody{display:flex;flex-direction:column}
+ #issueClose{font-size:15px}#issuePaper{padding:12px}
+ #issueReader .row{position:sticky;top:0;background:var(--paper);padding:5px 0}
+ #issueReader #issueLabel{font-size:13px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #decision{padding:8px 15px;width:min(97vw,720px)}
+ #decision header{border-top-width:3px;padding:3px 0}
+ #decision header button{font-size:15px;padding:6px 12px}
+ #decision .interview{padding:7px 0}#decision .portrait{flex:0 0 76px}
+ #decision .keys{font-size:10px}#decision h3{font-size:25px}
+ #decision #quote{font-size:16px;margin-top:4px}
+ #decision #receipt{font-size:12px;padding:6px 0}
+ #responses{margin:7px 0;flex-direction:row}
+ #responses button{padding:7px;font-size:18px}#responses span{font-size:12px}
+ #credits .outro{width:52vw;padding:9px 13px;gap:4px}
+ #credits #dawn{font-size:13px}#credits #storyScore{line-height:1.22}
+ #credits #openIssue{font-size:15px;padding:3px}
+ #credits .outro p:last-of-type{font-size:10px}
+}

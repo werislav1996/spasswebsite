@@ -1,3 +1,4 @@
+import {desks,optionsAt,offered,decide,endings,outcome} from './story.js'
 import {adjust} from './pruefpult.js'
 import {noiseAt,floorGain} from './soundscape.js'
 import {fittings,interact,driveCart} from './revier.js'
@@ -142,6 +143,7 @@ export function focus(s){
  }
  if(!s.op&&s.stage===3)for(const [key,q] of Object.entries(documents))
   consider(key,point(q.pos),q.title+(s.flags[key]?' nochmals lesen':' lesen')+' · '+found(s)+'/3',null,2.36)
+ if(!s.op)for(const key of optionsAt)if(offered(s,key))consider(key,point(desks[key].pos),desks[key].prompt,null,2.42)
  if(map&&!best)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
  if(map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
  for(const e of s.enemies)if(e.drop)consider('loot',e.drop,weaponSpec(s.w,e.drop.gun).name+(e.drop.gun.id==='pistol'?' · Munition':' aufnehmen'),e.id,2.26)
@@ -166,8 +168,13 @@ function use(s,target,emit){
  const {key:k,pos,extra}=target
  if(s.op&&editions[s.op].tasks[k]){perform(s,k,emit);return}
  if(s.op&&interact(s,target,emit)){action(s,'use',.35);if(k==='steam')notice(s,pos,9,true);return}
+ if(offered(s,k)){
+  s.mode='table';s.conversation=k;s.reply=0;resetTrigger(w)
+  sound(emit,'paper',pos)
+  emit({type:'say',key:desks[k].prefix+'Ask',interrupt:true});return
+ }
  if(k==='secret'){
-  f.secret=true;action(s,'use',.36);sound(emit,'paper',pos);emit({type:'collect'});return
+  f.secret=true;action(s,'use',.36);sound(emit,'paper',pos);emit({type:'collect'});emit({type:'say',key:s.op+'Note',interrupt:true});return
  }
  if(k==='loot'){
   const e=s.enemies[extra],g=e.drop.gun,old=pickup(w,g,t)
@@ -177,6 +184,7 @@ function use(s,target,emit){
   return
  }
  if(Object.hasOwn(documents,k)){
+  if(k==='archiv'&&!f[k])emit({type:'say',key:'tape',pos,interrupt:true})
   f[k]=true;s.reading=k;s.mode='table';resetTrigger(w);sound(emit,'paper');return
  }
  if(s.items[k]){
@@ -193,7 +201,7 @@ function use(s,target,emit){
  }
  switch(k){
  case 'card':f.card=true;s.dropCard=null;speak(emit,'key');break
- case 'call':f.call=true;s.vanAt=t;speak(emit,'van');sound(emit,'van',[25,1,61]);break
+ case 'call':hint(emit,'Optional · Dianas Fahrerliste in der Loge');f.call=true;s.vanAt=t;speak(emit,'van');sound(emit,'van',[25,1,61]);break
  case 'entrance':
   if(!f.call||!f.card){hint(emit,!f.call?'Zuerst Diana am Hoftor einweisen':'Werkskarte in der Loge oder beim Pförtner');return}
   f.entry=true;s.entryAt=t;checkpoint(s,2,emit);sound(emit,'door',pos);break
@@ -220,7 +228,7 @@ function use(s,target,emit){
   if(f.caseClosed){f.service=true;s.serviceAt=t;speak(emit,'caseProof');hint(emit,'Wartung · 09  /  Tür in der Redaktion')}
   else speak(emit,'plate')
   checkpoint(s,4,emit);break
- case 'ted':f.calledTed=true;s.tedAt=t;speak(emit,'ted');sound(emit,'mrr',pos);break
+ case 'ted':f.calledTed=true;f.tedSent=true;s.tedAt=t;speak(emit,'ted');sound(emit,'mrr',pos);break
  case 'grenades':w.grenades=2;f.grenades=true;hint(emit,'Satzfehler · G weit, beim Zielen kurz');break
  case 'jam':case 'bypass':f.jam=true;speak(emit,'jam');sound(emit,'paper',pos);break
  case 'stop':
@@ -229,7 +237,7 @@ function use(s,target,emit){
  case 'swap':action(s,'plate',2.65);s.plateStep=0;sound(emit,'latch',pos);return
  case 'press':if(dist(s.enemies.at(-1),pos)>4.6){hint(emit,'Locke ihn an die Presse und stosse ihn mit V.');return}
   injure(s,s.enemies.at(-1),999,pos,'press',emit,{environment:true});sound(emit,'press',pos);return
- case 'start':f.started=true;f.stopped=false;s.printAt=t;speak(emit,'run');sound(emit,'press',pos);break
+ case 'start':f.started=true;f.stopped=false;s.printAt=t;emit({type:'say',key:endings[outcome(s)].run,interrupt:true});sound(emit,'press',pos);break
  case 'newspaper':s.mode='ending';s.endAt=t;s.elapsed=s.uiTime??t;speak(emit,'end');sound(emit,'purr',pos);emit({type:'ending'});return
  case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;g.reserve++;s.bolts.splice(extra,1);break}
  }
@@ -286,6 +294,9 @@ function events(s,emit){
  if(s.practice)return
  if(s.op){extraEvents(s,emit);return}
  machinery(s,emit)
+ if(offered(s,'dispatch')&&!f.stampHint&&p.z>49&&p.x>38&&p.x<70){
+  f.stampHint=true;hint(emit,'Optional · Tour 17 vor dem Druck am Versandwagen stempeln')
+ }
  if(f.started&&s.tedReturnAt==null&&dist(p,{x:16,z:74})<14)s.tedReturnAt=t
  const cat=tedPosition(s)
  if(cat.visible&&cat.gait&&!cat.duct&&t>=(s.nextPaw??0)){s.nextPaw=t+.16;sound(emit,'paw',cat)}
@@ -317,7 +328,13 @@ function events(s,emit){
  if(f.calledTed&&!f.ted){
   const d=t-s.tedAt
   if(d>(s.taps||0)*.28){sound(emit,'paw',cat);s.taps=(s.taps||0)+1}
-  if(d>1.89){f.ted=true;s.grateAt=t;speak(emit,'tedRoute');sound(emit,'crash',[64,6,40]);sound(emit,'latch',[64,6,39])}
+  if(d>1.89){f.ted=true;s.grateAt=t
+   if(!f.tedSent)speak(emit,'tedRoute')
+   sound(emit,'crash',[64,6,40]);sound(emit,'latch',[64,6,39])}
+ }
+ if(f.tedSent&&f.ted&&!f.postTed&&t-s.tedAt>1.89){
+  f.postTed=true
+  speak(emit,f.list?'tedBoth':'tedCopy');hint(emit,'Ted bringt die rote Kopie · Stempel im Versand')
  }
  if(f.plate&&p.z>32&&p.z<66&&p.x<64&&p.x>34&&!f.side){f.side=true;s.sideAt=t;if(!f.ted){s.grateAt=t;if(!f.calledTed){f.calledTed=true;s.tedAt=t}}f.ted=true;sound(emit,'door',[47,1,32])}
  if(s.pose?.id==='plate'){
@@ -403,7 +420,7 @@ function tick(s,i,dt,emit){
  }
  if(['dead','ending'].includes(s.mode)){
   s.t+=dt
-  if(s.mode==='ending'&&!s.flags.afterPaper&&s.t-s.endAt>=5.95){s.flags.afterPaper=true;speak(emit,'afterPaper')}
+  if(s.mode==='ending'&&!s.flags.afterPaper&&s.t-s.endAt>=5.95){s.flags.afterPaper=true;emit({type:'say',key:endings[outcome(s)].last,interrupt:true})}
   return
  }
  if(s.mode==='crane'){
@@ -414,6 +431,11 @@ function tick(s,i,dt,emit){
  }
  if(s.mode==='table'||s.mode==='lock'){
   const {t,w,flags:f}=s
+  if(s.conversation){
+   if(i.cancel)emit({type:'speechEnd'})
+   decide(s,i,emit);if(!s.conversation)resetTrigger(w)
+   return
+  }
   if(s.reading){
    if(i.cancel||i.use||i.hold){
     s.reading=null;s.mode='play';resetTrigger(w);sound(emit,'paper')
@@ -433,7 +455,7 @@ function tick(s,i,dt,emit){
   const key=table?'mask':'dial'
   s[key]=clamp(s[key]+(i.drag||0)+(i.x||0)*dt*.6+(i.hold?dt*.48:0))
   if(s[key]>=.997){
-   if(table){f.proof=true;s.proofAt=t;speak(emit,'proof');sound(emit,'camera')}
+   if(table){f.proof=true;s.proofAt=t;speak(emit,'proof');sound(emit,'camera');hint(emit,'Optional · Mit Lara die Bildzeile am Rotstift festlegen')}
    else if(s.op){
     s.mode='play';s.unlocked=s.lockTarget;sound(emit,'latch');perform(s,s.lockTarget,emit);return
    }else{f.lock=true;s.unlockedAt=t;sound(emit,'latch')}

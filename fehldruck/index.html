@@ -67,6 +67,19 @@
   </div>
  </div>
  <div id="puzzle" hidden>
+  <section id="decision" role="dialog" aria-labelledby="question" hidden>
+   <header><small id="folio"></small><button id="defer" type="button">Später ×</button></header>
+   <div class="interview">
+    <div class="portrait"><img id="caller" alt=""><strong id="speaker"></strong></div>
+    <div><h3 id="question"></h3><p id="quote"></p></div>
+   </div>
+   <div id="receipt"></div>
+   <div id="responses">
+    <button data-reply="0"><b>1</b><strong></strong><span></span></button>
+    <button data-reply="1"><b>2</b><strong></strong><span></span></button>
+   </div>
+   <small class="keys">Antwort antippen · 1 / 2 oder Pfeiltasten und F · Esc zum Vertagen</small>
+  </section>
   <div id="compareBook" hidden>
    <small>RENTENBANK  /  SICHERUNGSKOPIE  ·  04:47</small>
    <h3>Welche Buchung wurde verändert?</h3>
@@ -84,6 +97,10 @@
  <div class="dialog" id="archive" hidden>
   <div class="row"><h2>Archiv</h2><button id="archiveClose">Zurück</button></div>
   <label>Neue Spiele <select id="difficulty"><option value="easy">Leicht</option><option value="normal">Normal</option><option value="hard">Schwer</option></select></label>
+  <details id="newspaperRack"><summary>Die vier Ausgaben <b id="boundCount"></b></summary>
+   <p>Gespräche in der Loge, im Fotolabor und im Versand verändern die erste Seite. In der Kapitelwahl kannst du andere Entscheidungen ausprobieren.</p>
+   <div id="backIssues"></div>
+  </details>
   <h3>Werkstatt</h3>
   <label>Waffenvariante <select id="variant"></select></label>
   <p id="variantInfo"></p>
@@ -113,7 +130,7 @@
   <div class="pair"><button id="repeat">Noch einmal</button><button id="backHome">Hauptmenü</button></div>
  </div>
  <div class="dialog" id="escape" hidden>
-  <small id="chapter"></small><h2>Redaktionspause</h2><p id="pausedGoal"></p>
+  <small id="chapter"></small><h2>Redaktionspause</h2><p id="pausedGoal"></p><p id="sideQuest" hidden></p>
   <small id="discretion" hidden></small>
   <button id="resume" class="red">Weiterspielen</button><button id="checkpoint">Letzter Kontrollpunkt</button>
   <button id="pauseOpt">Optionen</button><button id="home">Hauptmenü</button>
@@ -132,10 +149,18 @@
 </div>
 <div id="credits" hidden>
  <div class="coverpair"></div>
- <div class="outro"><small>05:00 &nbsp; • &nbsp; ZÜRICH-WEST</small><h2>Redaktionsschluss</h2>
+ <div class="outro"><small id="lastLine"></small><h2 id="endingTitle">Redaktionsschluss</h2>
+ <p id="dawn"></p><button id="openIssue">Ausgabe lesen ↗</button>
  <small id="storyScore"></small><p>Mit Martin, Diana, Lara und General Ted<br>Eine Nachtschicht von Nassfutter Studios</p>
  <button id="creditsHome">Zum Hauptmenü →</button><div class="pair"><button id="again" class="red">Noch einmal</button><a href="../index.html#spiele">Zur Spielbibliothek</a></div></div>
 </div>
+<dialog id="issueReader" aria-labelledby="issueName">
+ <div class="issueBody"><div id="issuePaper"></div><div class="issueStory">
+ <div class="row"><small id="issueLabel"></small><button id="issueClose">Zurück ×</button></div>
+ <h2 id="issueName"></h2><p id="issueText"></p><p id="issueAfter"></p>
+ <div id="issueCast"></div><button id="saveIssue" class="red">Titelseite speichern ↓</button>
+ </div></div>
+</dialog>
 <script src="../assets/cast/three.min.js"></script><script src="../assets/audio/clips.js"></script>
 <script type="module" src="./main.js"></script>
 </body></html>

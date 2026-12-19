@@ -1,15 +1,16 @@
 import {clamp,dist,face,truck,angle} from './space.js'
 import {labGlass,laraWalk,labPose} from './labor.js'
 import {tedPosition,DEPART_AT} from './layout.js'
-import {portrait,reach} from './world-acting.js'
+import {desks} from './story.js'
+import {portrait,reach,signing} from './world-acting.js'
 const T=globalThis.THREE,ink=0x101017,coat=0x313136,gray=0x7d7b77,red=0xd52a29,paper=0xeee9d7,teal=0x158988,brass=0xc89a51
 const forms=[new T.BoxGeometry(),new T.SphereGeometry(.5,12,8),new T.CylinderGeometry(.5,.5,1,12),new T.CylinderGeometry(.31,.5,1,9),new T.ConeGeometry(.5,1,6)].map(g=>g.index?g.toNonIndexed():g)
 const paint=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
-function joint(parent,x=0,y=0,z=0){
+export function joint(parent,x=0,y=0,z=0){
  const j=new T.Group();parent.add(j);j.position.set(x,y,z);return j
 }
 // Statische Elemente eines Gelenks belegen gemeinsam einen Zeichenaufruf.
-function shape(o,c,x,y,z,w,h,d,k=0,rx=0,ry=0,rz=0){
+export function shape(o,c,x,y,z,w,h,d,k=0,rx=0,ry=0,rz=0){
  const m=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(w,h,d))
  const color=new T.Color(c),g=forms[k],p=g.attributes.position,n=g.attributes.normal,normal=new T.Matrix3().getNormalMatrix(m)
  const a=o.buffer??={pos:[],col:[],norm:[]},v=new T.Vector3()
@@ -18,7 +19,7 @@ function shape(o,c,x,y,z,w,h,d,k=0,rx=0,ry=0,rz=0){
   v.fromBufferAttribute(n,i).applyMatrix3(normal).normalize();a.norm.push(v.x,v.y,v.z);a.col.push(color.r,color.g,color.b)
  }
 }
-function bake(root){
+export function bake(root){
  root.traverse(o=>{
   if(!o.buffer)return
   const g=new T.BufferGeometry()
@@ -450,13 +451,25 @@ function cat(scene,images){
  }
  for(let i=0;i<7;i++)shape(tail,i%2?coat:gray,.064*Math.sin(i*.53),.075*i,-Math.sin(i*.39)*.23,.109,.172,.123,1)
  bake(root)
+ // Ein abgerissener Abschnitt der roten Kopie hängt am Messingclip.
+ const slip=joint(root,.083,.261,.438)
+ slip.name='Teds Zweitschrift'
+ shape(slip,0x862026,0,-.073,.001,.196,.144,.019,0,.04)
+ shape(slip,0xf14534,.01,-.083,.012,.193,.14,.008)
+ shape(slip,paper,0,-.083,.017,.154,.07,.01)
+ for(const [x,y,w,h] of [[0,-.061,.047,.01],[.02,-.071,.01,.02],[0,-.082,.047,.01],[-.02,-.093,.01,.019],[0,-.103,.047,.01]])
+  shape(slip,ink,x,y,.024,w,h,.005)
+ for(let i=0;i<6;i++)shape(slip,red,-.067+i*.031,-.151,.013,.024,.024,.009,0,0,0,.72)
+ shape(slip,brass,-.009,.002,.024,.047,.052,.026)
+ shape(slip,ink,-.009,-.004,.039,.024,.009,.008)
+ bake(slip)
  const curl=joint(root)
  for(let j=0;j<13;j++){
   const a=-2.7+j*.212
   shape(curl,j%2?gray:coat,Math.sin(a)*.285,.099,Math.cos(a)*.354,.13,.126,.15,1)
  }
  bake(curl)
- return {root,head,tail,paws,curl,express}
+ return {root,head,tail,paws,curl,express,slip}
 }
 function delivery(scene,images){
  const root=joint(scene),cab=joint(root,0,0,2.14),door=joint(cab,-1.16,1.45,.86),wheels=[]
@@ -526,7 +539,18 @@ function delivery(scene,images){
  bake(root)
  const diana=person(joint(cab,-.6,.66,.18),'diana',images)
  for(const l of diana.limbs){l.arm.rotation.x=-1.25;l.elbow.rotation.x=-.39;l.leg.rotation.x=-1.41}
- return {root,door,diana,lights,wheels,hatch,shutter,column}
+ // Der Zustellschein ist in der linken Hand befestigt. Der Fahrerarm
+ // folgt weiter dem Lenkrad, bis das erste Bündel in die Luke fällt.
+ const route=joint(scene)
+ route.name='Dianas Zustellschein'
+ shape(route,red,0,.133,0,.349,.284,.019)
+ shape(route,paper,0,.134,.013,.321,.243,.009)
+ shape(route,ink,0,.227,.02,.314,.037,.005)
+ for(const [x,y,w,h,r] of [[-.078,.117,.032,.143,0],[-.1,.172,.062,.027,.56],[-.079,.049,.086,.021,0],
+    [.056,.176,.114,.032,0],[.067,.112,.032,.158,-.42],[.052,.121,.092,.017,0]])
+  shape(route,ink,x,y,.024,w,h,.009,0,0,0,r)
+ bake(route)
+ return {root,door,diana,lights,wheels,hatch,shutter,column,route}
 }
 export function cast(scene,images,s,stage=scene){
  const models=new Map()
@@ -589,6 +613,7 @@ export function cast(scene,images,s,stage=scene){
   }
   if(s.op)return
   const car=truck(s)
+  const expressRoute=!!f.tour
   van.root.position.set(car.x,0,car.z);van.root.rotation.y=car.angle
   van.door.rotation.y=s.stage<4?clamp(1-(t-s.vanAt)*1.95)*.83:0
   const age=f.started?t-s.printAt:-20,load=smooth((age-2.7)/.57)*(1-smooth((age-6.17)/(DEPART_AT-6.17)))
@@ -596,22 +621,33 @@ export function cast(scene,images,s,stage=scene){
   van.shutter.scale.y=1-load*.937
   van.column.rotation.z=-car.steer*1.7
   const driver=van.diana,reverse=car.speed<0?1:0
+  const ticket=expressRoute?smooth((age-4.31)/.57)*(1-smooth((age-5.96)/.46)):0
   const count=clamp((age-4.77)/.32,0,4.94),nod=Math.sin(Math.PI*(count%1))*(age<6.33?1:0)
   const glance=smooth((age-3.99)/.46)*(1-smooth((age-6.06)/.46))
   const signal=Math.max(smooth((age-4.22)/.58)*(1-smooth((age-6.04)/.53)),
     smooth((age-DEPART_AT-3.7)/.43)*(1-smooth((age-DEPART_AT-5.8)/.57)))
   driver.body.rotation.set(.04+.08*Math.abs(car.steer),-.67*reverse-.571*signal-.394*glance,-.21*reverse+.191*signal)
-  driver.head.rotation.set(.021+.063*Math.sin(12*t)*signal-.244*glance+.208*nod,
+  driver.head.rotation.set(.021+.063*Math.sin(12*t)*signal-.244*glance+.208*nod+.112*ticket*Math.sin((age-4.67)*8),
    -.81*reverse-.911*signal-.36*glance-.15+.12*Math.sin(t*1.43),.092*Math.sin(t*2.42)+.155*signal)
   driver.body.position.x=-.149*signal
+  if(ticket){
+   driver.head.getWorldPosition(contact)
+   const glanceOut=clamp(angle(Math.atan2(p.x-contact.x,p.z-contact.z)-car.angle),-1.66,-.63)
+   driver.head.rotation.y+=(glanceOut-driver.body.rotation.y-driver.head.rotation.y)*ticket
+  }
   driver.express(t,driver.head.rotation.y,reverse&&t-s.vanAt<2.9||signal>.67)
   for(const l of driver.limbs){
    contact.set(.184*l.side,.115,-.018);van.column.localToWorld(contact)
    reach(driver,l,contact.x,contact.y,contact.z)
    if(l.side<0){
-    reach(driver,l,-.843,.762+.101*nod,-.268+.046*Math.sin(5*t),signal,false)
+    reach(driver,l,-.843,.762+.101*nod,-.268+.292*ticket+.046*Math.sin(5*t),signal,false)
     l.wrist.rotation.set(.36*signal,-.33*glance,-.727*signal)
    }
+  }
+  van.route.visible=ticket>.01
+  if(van.route.visible){
+   driver.limbs[0].wrist.getWorldPosition(van.route.position)
+   van.route.rotation.set(-.08-1.34*(1-ticket),car.angle-Math.PI/2,.27*Math.cos(age*7.6),'YXZ')
   }
   const drive=s.stage<3?0:smooth((t-(s.officeAt??t-20))/13.6)
   const travel=15*car.turn-(72+7.5*Math.PI)*drive-clamp(age-DEPART_AT,0,8.2)*11.71
@@ -619,13 +655,32 @@ export function cast(scene,images,s,stage=scene){
   van.lights.visible=Math.abs(car.speed)<1
   const lab=labPose(s),wave=s.stage===2&&!f.blind&&p.x>39&&p.z<28
   lara.root.position.set(lab.x,5,lab.z);lara.root.rotation.y=lab.turn
-  const running=laraWalk(lara,s)||lab.walking
-  const bend=Math.max(lab.push*.60,lab.mark*.682)+lab.grasp*.39
+  // Das signierte Blatt läuft unter der festen Schutzscheibe hindurch.
+  // Lara bleibt hinter dem Tisch. Die Belichtung und die Entnahme der
+  // Platte benutzen ihre eigenen Uhren, auch bei rascher Weitergabe.
+  const writing=t-s.fotoAt<4.21?signing(s):null
+  let running=laraWalk(lara,s)||lab.walking
+  if(writing){
+   const {walk,age}=writing
+   lara.root.position.x-=2.105*walk
+   lara.root.position.z-=.83*walk
+   const turn=smooth(age/.31)-smooth((age-.59)/.43)
+   const back=smooth((age-3.17)/.38)-smooth((age-3.89)/.32)
+   const front=smooth((age-.59)/.43)-smooth((age-3.17)/.38)
+   lara.root.rotation.y=-1.94*turn-Math.PI*front-(2*Math.PI-1.2)*back-2*Math.PI*smooth((age-3.89)/.32)
+   running=turn+back>.02
+  }
+  const bend=Math.max(lab.push*.60,lab.mark*.682,(writing?.lean||0)*.536)+lab.grasp*.39*(writing?1-smooth(writing.age/.18):1)
   lara.body.position.set(0,.884-.146*bend,.411*bend)
   lara.body.rotation.x=bend
   const gaze=clamp(angle(Math.PI-face(lara.root.position,p)-lara.root.rotation.y),-.71,.71)
   lara.head.rotation.set(.108*Math.sin(lab.clock*1.67)-bend*.68+.271*lab.mark,gaze*(1-bend)+.41*lab.mark,.085-.13*lab.mark)
-  lara.express(lab.clock,gaze+lab.mark*.84,wave&&f.warning||lab.push>.15||t-s.proofAt<2.52)
+  if(writing){
+   const nod=smooth((writing.age-2.58)/.23)*(1-smooth((writing.age-2.95)/.25))
+   lara.head.rotation.x+=writing.lean*.35+.121*nod*Math.sin(9*(writing.age-2.64))
+   lara.head.rotation.y+=writing.lean*.24
+  }
+  lara.express(lab.clock,gaze+lab.mark*.84,writing&&writing.age>2.55&&writing.age<3.26||wave&&f.warning||lab.push>.15||t-s.proofAt<2.52)
   for(const j of lara.limbs){
    const cycle=running?Math.sin(13*t)*j.side:0
    j.leg.rotation.x=cycle*.62;j.knee.rotation.x=running?.63*Math.max(0,Math.cos(13*t)*j.side):0
@@ -633,7 +688,8 @@ export function cast(scene,images,s,stage=scene){
    j.elbow.rotation.set(-.81+Math.sin(3*t)*.062,0,0)
    j.wrist.rotation.set(.23*bend,0,j.side*.11)
    reach(lara,j,85-j.side*.491,6.015,lab.labZ+.504,lab.push)
-   reach(lara,j,lab.plateX+j.side*.186,6.083,lab.plateZ-.278,lab.grasp)
+   reach(lara,j,lab.plateX+j.side*.186,6.083,lab.plateZ-.278,lab.grasp*(writing?1-smooth(writing.age/.18):1))
+   if(writing&&j.side<0)reach(lara,j,86.665,6.064,26.824,writing.lean)
   }
   marker.visible=lab.mark>.01
   if(marker.visible){
@@ -646,12 +702,25 @@ export function cast(scene,images,s,stage=scene){
    marker.scale.y=Math.max(.001,direction.length())
    marker.quaternion.setFromUnitVectors(along,direction.normalize())
   }
+  if(writing?.touch>.01){
+   const hand=lara.limbs[1],{tip,touch,slide}=writing
+   const [x,y,z]=desks.byline.pos
+   jointB.set(x+.088+tip.x,y+.002,z+.873*slide+tip.z)
+   reach(lara,hand,jointB.x+.049,y+.16,jointB.z+.293,touch)
+   hand.wrist.getWorldPosition(jointA)
+   jointB.lerp(jointA,1-touch)
+   marker.visible=true
+   marker.position.lerpVectors(jointA,jointB,.5)
+   direction.subVectors(jointB,jointA)
+   marker.scale.y=Math.max(.001,direction.length())
+   marker.quaternion.setFromUnitVectors(along,direction.normalize())
+  }
   if(wave){
    const hand=lara.limbs[0]
    reach(lara,hand,-.51+.154*Math.sin(t*7),1.014,.208,1,false)
    hand.wrist.rotation.z=.41*Math.cos(7*t)
   }
-  if(f.pa)reach(lara,lara.limbs[1],.218,.767,.134,1,false)
+  if(f.pa&&!writing)reach(lara,lara.limbs[1],.218,.767,.134,1,false)
   const gone=t-(s.proofAt??1e6)
   reflection.root.visible=gone>=0&&gone<3.68
   twin.root.visible=reflection.root.visible&&p.z<26.51&&p.x>81&&p.x<94&&p.z>19
@@ -667,6 +736,13 @@ export function cast(scene,images,s,stage=scene){
   const cat=tedPosition(s),curl=cat.curl||0,check=cat.check||0,duck=cat.crouch||0
   const jump=Math.sin((cat.jump||0)*Math.PI),walk=cat.gait||0,latch=cat.latch||0
   ted.root.visible=cat.visible
+  ted.slip.visible=!!f.postTed&&cat.visible&&(t-s.tedAt>1.52||cat.returning)
+  if(ted.slip.visible){
+   const flutter=options.motion?0:Math.sin(13*t)*.19*(walk+.57*jump)
+   const tuck=cat.returning&&f.list?smooth((t-s.tedReturnAt-1.91)/.39):0
+   ted.slip.scale.set(1-.34*tuck,1-.79*tuck,1)
+   ted.slip.rotation.set(-.32-.48*jump-.91*curl+flutter,-.21,.2*Math.sin(t*4)*walk)
+  }
   ted.root.position.set(cat.x,cat.y,cat.z);ted.root.rotation.y=cat.yaw
   ted.root.scale.set(1-.07*duck,1-.283*curl-.264*duck,1-.24*curl)
   ted.head.position.set(.14*curl-.116*latch,.38-.11*curl-.052*check+.113*latch,.296-.17*curl+.026*jump-.081*latch)

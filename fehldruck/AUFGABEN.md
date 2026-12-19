@@ -2,7 +2,15 @@
 
 Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsätzen Hochhaus, Tramdepot und Güterhafen. Die Änderungen betreffen ausschliesslich `fehldruck/`. Ein Haken steht für umgesetzt und geprüft. Offene Geräte- und Spielerprüfungen bleiben separat sichtbar.
 
-**Stand vom 19. Dezember 2026** · 37 von 38 Aufgaben erledigt. Die ausstehende Geräte- und Spielerprüfung ist unter F4 erfasst.
+**Stand vom 19. Dezember 2026** · 41 von 43 Aufgaben erledigt. Die ausstehende Geräte- und Spielerprüfung ist unter F4 erfasst.
+
+## Phase 4D · Eine Nachtschicht, vier Ausgaben
+
+- [x] D5 Dianas Fahrerliste, Laras Bildzeile und den Versandstempel mit echten Entscheidungen, eigenen Requisiten und vertonten Gesprächen in das Druckhaus einbauen.
+- [x] D6 General Ted eine zweite Chance für den Durchschlag geben. Den Korrektor und alle fünf Sonderdrucke hörbar mit dem Fall verknüpfen.
+- [x] D7 Vier erreichbare Schlussfassungen von der Presse bis zum Kiosk zeigen, mit eigenen Titelblättern, Schlusszeilen und einem Nachspiel für die Figuren.
+- [x] D8 Gefundene Ausgaben mit ihren Spielwerten im Archiv sichern. Alte Stände, Wiederholungen und getrennte Schwierigkeitsgrade erhalten.
+- [ ] D9 Alle Enden über Spielereingaben prüfen. Abbruch, Neustart, Touch und Fortsetzung testen und die öffentliche Fassung mit der lokalen Version vergleichen.
 
 ## Phase 4 · Spieltiefe und Feinschliff
 
@@ -77,15 +85,17 @@ Die erste Runde bis einschliesslich Phase 3 schloss mit 25 von 26 Aufgaben ab. I
 
 | Aufgaben | Nachweis |
 | --- | --- |
+| D5–D7 | [Spielbilder und Abnahme](ABNAHME.md) · `tests/ausgaben.py` fährt vier Ausgaben und Teds Weg im Browser bis zum Kiosk. `tests/druckbilder.py` prüft Satzspiegel, Druckplatte, Pakete und Aushang. 33 zusätzliche synthetische Sprachzeilen. |
+| D8 | `tests/entscheidungen.mjs` prüft 42 Kombinationen, Kapitel und Erstdruck. `tests/altstaende.py` lädt 114 Kampagnenstände und 70 Sicherungen aus den fünf Sondereinsätzen. |
 | A7–A10 | `tests/einsaetze.py` prüft Neustart, Abbruch, Fortsetzung, spiegelbare Eingabe und Grössenregler. `tests/strahlen.mjs` vergleicht 24 000 Strahlen. `tests/stufen.mjs` umfasst 84 Fahrten. `tests/schatten.mjs` prüft den dritten Stempel im Hochhaus. [Messwerte](ABNAHME.md) |
 | B6–B9 | `tests/revier.mjs`, `tests/taktik.mjs` und `tests/audio-fenster.mjs` prüfen Schalter, Dampf, Deckung, Sicht und Hörbarkeit. Der Browsertest erfasst alle 20 Bedienorte sowie [Druckprobe und Buchvergleich](KULISSEN.md). |
 | C6–C8 | `tests/weapons.mjs`, `tests/zeitlupe.py`, `tests/archiv.mjs` und `tests/audio.browser.py` prüfen Waffen, Körperreaktionen, Werkstatt, Freischaltungen und [Akustik](TON.md). |
 | A1–A4 | `tests/kontrollpunkt.mjs` prüft die Explosion während der Fahrt, die sofortige Sicherung nach dem Bosskampf, geflohene Wachen, alle vier Ablagen, Deckung und Beutewaffen. |
 | A5, B1–B4, E1–E2 | `tests/sondereinsaetze.mjs` spielt fünf Einsätze in je zwei Reihenfolgen. Die direkte Fahrt nutzt die Handkurbel, die zweite den automatischen Druck. `tests/einsaetze.py` prüft in Chrome für alle fünf Einsätze den vierten Abschnitt nach Neuladen, die Schlusssequenz, die Auswertung und den Neustart. |
-| A6, D1–D3 | `tests/altstaende.py` lädt 90 historische Kampagnenstände und 35 Sicherungen aus den Sondereinsätzen. `tests/archiv.mjs` prüft alle 15 Kombinationen aus Einsatz und Schwierigkeit, vier Varianten, fünf Geheimräume, beschädigte Daten und gesperrten Speicher. |
+| A6, D1–D3 | `tests/altstaende.py` prüfte in Phase 4A bis 4C 90 historische Kampagnenstände und 35 Sicherungen aus den Sondereinsätzen. `tests/archiv.mjs` prüft alle 15 Kombinationen aus Einsatz und Schwierigkeit, vier Varianten, fünf Geheimräume, beschädigte Daten und gesperrten Speicher. |
 | B5, F1 | `tests/route.mjs` und `tests/replay.py --gpu --route alle` führen über vier Wege bis zur Titelseite. Die Erkundungsroute benutzt die neue Wartungstür. Die leise Route nutzt Teds Durchgang und die Presse. |
 | C1–C3 | `tests/zeitlupe.py` prüft Handgriffe, Magazin, Auswurf und Kontaktzeit. `tests/kulissen.mjs` erfasst 155 Schadenstellen und 125 Startpositionen. Die Lichtschranke hält auch bei einem belegten Wageneinstieg. |
-| C4–C5 | `tests/audio-bank.mjs` und `tests/audio.browser.py --gpu` prüfen 309 Clips, 51 Bedienstellen, fünf Partituren, Warnungen und Waffen im Lastlauf. [Klangdetails](TON.md) |
+| C4–C5 | `tests/audio-bank.mjs` und `tests/audio.browser.py --gpu` prüfen 342 Clips, 51 Bedienstellen, fünf Partituren, Warnungen und Waffen im Lastlauf. [Klangdetails](TON.md) |
 | D4, F2 | `tests/einsaetze.py` verschiebt die Feuertaste in zwei Ausrichtungen und prüft Speichern, Neuladen und Rücksetzen. `tests/browser.py`, `recovery.py`, `panels.py` und `stress.py` decken Eingaben, Tabwechsel, Bildaufbau und Last ab. |
 | C9 · Phase 4 | [Spielversion 3d7b155](https://github.com/werislav1996/spasswebsite/commit/3d7b155c2c6a83d84f1f775b242aa7a4cd1bb8cd) und [Pages-Build](https://github.com/werislav1996/spasswebsite/actions/runs/50509867687) geprüft. 110 öffentliche Dateien aus Programm, Ton, Aufnahmen und Dokumentation abgeglichen. In Chrome alle fünf Einsätze gestartet, die fünf Spielstände nach erneutem Laden vorgefunden, den Neustart abgebrochen und den Posttunnel fortgesetzt. Die lokale Spielkopie umfasst 147 übereinstimmende Dateien. |
 | F3 · Phase 3 | [Öffentliches Spiel](https://werislav1996.github.io/spasswebsite/fehldruck/index.html) und [Git-Verzeichnis](https://github.com/werislav1996/spasswebsite/tree/main/fehldruck). [Build und Veröffentlichung von 9ceb484](https://github.com/werislav1996/spasswebsite/actions/runs/50501897611) erfolgreich. 51 öffentlich ausgelieferte Dateien einschliesslich Programm, Ton und Prüfliste abgeglichen. Alle fünf Einsätze öffentlich gestartet, fünf Spielstände nach Neuladen gefunden und den Posttunnel fortgesetzt. Alle 131 Dateien im lokalen Spielordner stimmten mit dem geprüften Stand überein. |

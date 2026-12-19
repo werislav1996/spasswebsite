@@ -1,3 +1,6 @@
+import {storyScene} from './world-nacht.js'
+import {newsstand} from './ausgaben.js'
+import {suggestion} from './story.js'
 import {observe} from './spieltest.js'
 import {tedPosition} from './layout.js'
 import {editions} from './extras.js'
@@ -54,10 +57,11 @@ async function boot(){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.048,196),audio=createAudio()
  preferences(audio)
  const images=await loadCast(),photo=negative(images)
+ const issues=newsstand(images,photo)
  const pages=[front(images,photo),front(images,photo,true),front(images,photo,false,null,true)]
  let s=newGame(),previous=null,pausedMode='play',scale=1,samples=0,mean=0,elapsed=0,last=performance.now(),lag=0
  const story=new T.Group();scene.add(story)
- const world=buildWorld(story),actors=cast(story,images,s,scene),papers=paperScene(story,pages,photo)
+ const world=buildWorld(story),night=storyScene(story,images),actors=cast(story,images,s,scene),papers=paperScene(story,pages,photo,images)
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
  let edition=null,checkpoint=null
@@ -122,7 +126,7 @@ async function boot(){
  function begin(next,write=false){
   clear();s=next;checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false
-  if(write&&!persist(s))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
+  if(write&&!persist(s,{chapterStart:!s.retries}))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
   if(s.practice)hud.event(s,{type:'hint',text:'1–8 wechseln · I prüfen · ⇄ halten für das Waffenrad'})
  }
  function pause(){
@@ -132,6 +136,8 @@ async function boot(){
   $('chapter').textContent=s.op?editions[s.op].name+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
   $('discretion').hidden=!!(s.practice||s.replay)
   if(!$('discretion').hidden)$('discretion').textContent=discretion(s).status
+  $('sideQuest').textContent=suggestion(s)
+  $('sideQuest').hidden=!$('sideQuest').textContent
   $('pausedGoal').textContent=['ending','finale'].includes(pausedMode)?'Schlusssequenz':objective(s)[0]
  }
  function resume(){
@@ -141,11 +147,12 @@ async function boot(){
  }
  function finish(){
   $('storyScore').textContent=score(s)
+  issues.conclude(s)
   s.mode='credits';unlock();controls.flush();$('game').hidden=true;$('credits').hidden=false
   document.querySelector('.coverpair').replaceChildren(pages[0],front(images,photo,true,s))
   audio.pause(true)
  }
- const showMissions=archive(dialog,begin,launch)
+ const showMissions=archive(dialog,begin,launch,issues.refresh)
  touchLayout(controls,dialog)
  const on=(id,fn)=>$(id).addEventListener('click',fn)
  on('new',()=>launch(null,!!load()))
@@ -163,7 +170,7 @@ async function boot(){
  }
  on('skip',skip)
  addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.repeat)return
+  if(e.defaultPrevented||e.repeat||$('issueReader').open)return
   if(['ending','finale'].includes(s.mode)&&['Space','Escape','KeyF'].includes(e.code)){
    e.preventDefault();skip();return
   }
@@ -186,6 +193,10 @@ async function boot(){
   if(e.type==='extraSave'||e.type==='save'){
    checkpoint=structuredClone(s)
    if(!persist(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})
+  }
+  else if(e.type==='storySave'&&!s.replay&&!s.practice){
+   checkpoint=structuredClone(s)
+   if(!persist(s,{chapterStart:false}))hud.event(s,{type:'hint',text:'Entscheidung nur in dieser Sitzung gesichert'})
   }
   else if(e.type==='collect'){
    const n=collected().length,ok=collect(s.op),v=collected().length
@@ -229,7 +240,7 @@ async function boot(){
    camera.fov=2*Math.atan(Math.tan((ratio<.86?84:67)*Math.PI/360)/zoom(s.w))*180/Math.PI
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  if(!edition){world.update(s,delta);papers(s)}
+  if(!edition){world.update(s,delta);papers(s);night(s,options)}
   pickups.update(s,delta)
   actors.update(s,delta,options);fx.update(s,delta,options)
   renderer.render(scene,camera)

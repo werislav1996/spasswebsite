@@ -35,12 +35,16 @@ class Host(http.server.SimpleHTTPRequestHandler):
           import {createAudio} from '/fehldruck/audio.js'
           import {lines} from '/fehldruck/dialogue.js'
           import {werk} from '/fehldruck/audio/werk.js'
+          import {stimmen} from '/fehldruck/audio/stimmen.js'
           import {editions} from '/fehldruck/extras.js'
           import {newGame} from '/fehldruck/mission.js'
+          import {desks,decide} from '/fehldruck/story.js'
+          window.story={desks,decide}
           window.maps=editions
           window.session=newGame
           window.lines=lines
           window.samples=werk
+          window.speechIndex=stimmen
           window.words=Object.values(lines).flat()
           window.a=createAudio()
           document.querySelector('button').onclick=async()=>{window.enabled=await a.unlock()}
@@ -260,6 +264,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           for(const [id,variant,label,delay] of [['carbine','sturm','muzzleBrake',.003],['bow','sehne','pulleyPair',.019]]){
             a.reset();starts.length=0
             ok(a.shot(id,id==='bow',null,1.5,variant),'Variante '+id)
+            const direct=starts.find(v=>v.name===label),at=starts[0].when+delay
+            // Ein fälliges Ereignis wird an der bereits laufenden Audiouhr
+            // gestartet. Der erste Kontakt kann im nächsten Block liegen.
+            ok(direct&&direct.when>=at-.00001&&direct.when<=Math.max(at,direct.now)+.00001,
+               'Sofortiger Zusatz '+label)
+            // Den exakten Abstand separat mit 100 ms Vorlauf nachprüfen.
+            starts.length=0
+            ok(a.shot(id,id==='bow',null,1.6,variant),'Folgeschuss '+id)
             const layer=starts.find(v=>v.name===label)
             ok(layer&&near(layer.when-starts[0].when,delay),'Schusslage '+label)
           }
@@ -304,11 +316,49 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             s.t=0;a.update(s,.016);loops.push(a.stats().loops)
           }
           ok(new Set(loops).size===1&&loops[0]>0,'Doppelte Loops')
+          // Pro Sprechblase auch den tatsächlich gestarteten Puffer prüfen.
+          // Derselbe Wortlaut mit anderer Rolle hat eine eigene Aufnahme.
+          const checkedLines=new Set()
           for(const [role,text] of words){
             if(!role||role==='Ted')continue
-            a.reset()
-            ok(a.voice(role,null,text)>.25&&a.stats().voiceCount===1,text)
+            a.reset();starts.length=0
+            const key=role+'/'+text,duration=a.voice(role,null,text)
+            const clip=starts.find(v=>v.name===key),n=speechIndex[key]?.[1]
+            ok(clip&&a.stats().voiceCount===1,key+' fehlt')
+            ok(clip.src.buffer.sampleRate===16000&&clip.src.buffer.length===n,key+' PCM')
+            ok(Math.abs(duration-clip.src.buffer.duration-.115)<.0001,key+' Anzeigedauer')
+            checkedLines.add(key)
           }
+          ok(checkedLines.size===Object.keys(speechIndex).length,'Unbenutzte Sprachaufnahme')
+          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+3,'Unvollständige Tonbank')
+          // Bei einer frühen Auswahl muss die Frage verstummen und die
+          // jeweilige Antwort sofort mit der richtigen Stimme einsetzen.
+          const replies=[]
+          for(const [key,desk] of Object.entries(story.desks))for(const choose of [0,1]){
+            a.reset();starts.length=0
+            const q=session()
+            Object.assign(q,{mode:'table',conversation:key,reply:0,t:6,uiTime:6})
+            Object.assign(q.p,{x:desk.pos[0],y:desk.pos[1]-1,z:desk.pos[2]+1})
+            a.update(q,0)
+            const [speaker,line]=lines[desk.prefix+'Ask'][0]
+            ok(a.stats().reading&&a.voice(speaker,null,line)>1,'Frage '+key)
+            const first=starts.at(-1)
+            let ended=false
+            first.src.addEventListener('ended',()=>{ended=true})
+            await audioWait(295)
+            ok(!ended&&meterPeak()>.0001,'Frage unhörbar '+key)
+            story.decide(q,{choose},e=>{
+              if(e.type==='sound')ok(a.play(e.name,e.pos),'Wahlgeräusch '+key)
+              if(e.type!=='say')return
+              ok(e.interrupt&&e.key===desk.prefix+(choose?'No':'Yes'),'Antwort '+key)
+              const [role,text]=lines[e.key][0]
+              ok(a.voice(role,null,text)>.25&&starts.at(-1).name===role+'/'+text,'Aufnahme '+key)
+              replies.push(e.key)
+            })
+            a.update(q,.016);await audioWait(145)
+            ok(ended&&!a.stats().reading&&a.stats().voiceCount===2,'Sprecherwechsel '+key)
+          }
+          ok(replies.length===6,'Antworten')
           a.reset()
           for(const id of ['mew','purr','mrr','magIn','magOut','slide','dry','shell','boltLift','boltBack',
             'boltForward','boltClose','pumpBack','pumpForward','paper','glass','wet','metal','tile','wood','flesh']){
@@ -450,7 +500,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(!a.stats().reading&&a.stats().loops===starts.filter(v=>v.src.loop&&v.name!=='winchWheel').length,'Kurbel läuft weiter')
           }
           a.reset();a.pause()
-          return {mono,power,files:a.stats().files,reports,returns,assignments,returnsExtra,finales,peaks:[Math.min(...peaks),Math.max(...peaks)],
+          return {mono,power,files:a.stats().files,voices:checkedLines.size,replies,reports,returns,assignments,returnsExtra,finales,peaks:[Math.min(...peaks),Math.max(...peaks)],
             cadence:paired.at(-1)-paired.at(-2),collar,gate:[shut.low,open.low],belt:[high,beltLow],
             pane:[windowClosed.low,windowOpen.low],dispatch:[gateDown.low,gateUp.low],cues:cues.length,
             hitDelayMs:Math.round(1000*(farHit.when-farHit.now)),reading:true,

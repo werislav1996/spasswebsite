@@ -43,6 +43,7 @@ export function props(scene){
   box(plate,K,0,86,8,317,35,3);
   legend(plate,'M O R G E N R O T',0,87,10,295,28);
   const proper=legend(plate,'MARTIN LEBT.',0,48,10,313,38,0,0,'#16181c');
+  const signed=legend(plate,'LARA  /  ORIGINAL',0,48,10,313,38,0,0,'#16181c');
   const forged=legend(plate,'MARTIN STIRBT UM FÜNF',0,48,10,313,38,0,0,'#16181c');
   for(let j=0;j<9;j++)for(const side of [-1,1]){
     box(plate,j===0?K:iron,side*80,18-j*9,9,141-((13*j)%50),j===0?6:3,1);
@@ -59,7 +60,7 @@ export function props(scene){
   const lock=object('lock');
   cyl(lock,K,0,0,0,16,87);rod(lock,steel,[0,39,0],[0,78,-89],4);
   box(lock,brass,0,78,-90,10,6,26);
-  return {items,latch,proper,forged,evidence,proof};
+  return {items,latch,proper,signed,forged,evidence,proof};
 }
 const clamp=x=>Math.min(1,Math.max(0,x));
 const ease=x=>(x=clamp(x),x*x*(3-2*x));
@@ -93,7 +94,9 @@ export function act(rig,s,u,reach,fit){
     attach(R,plate,184,0,41,0,0,latch.rotation.z);
     attach(L,plate,-184,0,29,0,.05,0);
     L.finger.rotation.x=R.finger.rotation.x=-.37;
-    rig.articles.proper.visible=rig.articles.evidence.visible=u>.46;
+    rig.articles.proper.visible=u>.46&&!s.flags?.foto;
+    rig.articles.signed.visible=u>.46&&!!s.flags?.foto;
+    rig.articles.evidence.visible=u>.46;
     rig.articles.forged.visible=rig.articles.proof.visible=u<=.46;
   }else if(s.held==='chair'){
     const chair=carry('chair',-42,-146+63*impact,-445-196*impact,-.32+.32*impact,.077,-.1*impact);

@@ -1,4 +1,5 @@
 // Getrennte Schlüssel halten Kampagne, Kapitelwiederholungen und Einsätze unabhängig.
+import {outcome,endings} from './story.js'
 import {restore,save} from './save.js'
 import {editions} from './extras.js'
 import {makeGun} from './weapons.js'
@@ -66,13 +67,16 @@ export function fresh(op=null,practice=false){
  }
  return s
 }
-export function checkpoint(s){
+export function checkpoint(s,{chapterStart=true}={}){
  if(s.practice||s.replay)return true
  const raw=JSON.stringify(s)
  if(s.op){
   if(!restore(raw,s.op))return false
   return write(file(s.op,tier(s)),raw)
  }
+ // Antworten und erneute Versuche gehören nur in den laufenden Spielstand.
+ // Die Kapitelwahl soll weiterhin vor der ersten Antwort einsetzen.
+ if(!chapterStart)return save(s)
  if(!restore(raw))return false
  const ok=save(s)
  return write(chapter(s.checkpoint,tier(s)),raw)&&ok
@@ -87,6 +91,30 @@ export function resumeChapter(n,d){
  s.replay=true
  s.w.variant=preferred().variant
  return s
+}
+// Das Ausgabenarchiv speichert nur die Angaben, die der Satzspiegel und der
+// Nachtrag benötigen. Ein späterer Kapiteldurchgang lässt die erste Ausgabe stehen.
+const traces=['list','postTed','caseClosed','crushed','bossDead','abzug','nachtrag','archiv','foto','tour']
+export function clipping(id){
+ if(!Object.hasOwn(endings,id))return null
+ return editionRecord(id,record('cover.'+id))
+}
+function editionRecord(id,{flags,stats,difficulty}){
+ if(!flags||!stats||typeof difficulty!=='string'||!Object.hasOwn(levels,difficulty)||!traces.every(k=>typeof flags[k]==='boolean')||
+    flags.caseClosed&&(!flags.abzug||!flags.nachtrag||!flags.archiv)||
+    outcome({flags})!==id||!flags.bossDead||flags.tour&&!flags.list&&!flags.postTed)return null
+ if(!Array.isArray(stats.seconds)||stats.seconds.length!==5||!stats.seconds.every(n=>Number.isFinite(n)&&n>=0&&n<=1e9)||
+    !['kills','ko','alarms','shots'].every(k=>Number.isInteger(stats[k])&&stats[k]>=0&&stats[k]<=1e9))return null
+ return {flags,stats,difficulty}
+}
+export function fileEdition(s){
+ if(s.op||s.practice||s.mode!=='ending'||!s.flags.started||!s.flags.bossDead)return false
+ const id=outcome(s),key='cover.'+id
+ const flags=Object.fromEntries(traces.map(k=>[k,!!s.flags[k]]))
+ const issue=editionRecord(id,{flags,stats:s.stats,difficulty:tier(s)})
+ if(!issue)return false
+ if(clipping(id))return !localOnly.has(key)||write(key,cache.get(key))
+ return write(key,JSON.stringify(issue))
 }
 export function best(op,d){
  const v=record(results(op,d))

@@ -388,6 +388,14 @@ export function createAudio() {
     if(action==='string'&&variant==='sehne')sound('pulleyPair','foley',.43,5,ctx.currentTime+.009,.85,-pan)
     return ok
   }
+  function endSpeech(){
+    if(!ctx)return
+    if(speech&&live.has(speech))free(speech,true)
+    speech=null;spokenUntil=0
+    for(const g of [bus.score,bus.space,bus.foley]){
+      g.gain.cancelScheduledValues(ctx.currentTime);target(g.gain,1,.09)
+    }
+  }
   function voice(role,pos,text=''){
     const key=role+'/'+text
     const duration=stimmen[key]?stimmen[key][1]/16000+.115:.24
@@ -630,5 +638,5 @@ export function createAudio() {
     return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,ownShots,voiceCount,stepCount,
       dropped,stolen,highWater,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
   }
-  return {unlock,set,play,shot,voice,mechanic,pause,reset,update,stats}
+  return {unlock,set,play,shot,voice,endSpeech,mechanic,pause,reset,update,stats}
 }

@@ -74,3 +74,26 @@ export function portrait(o,img,w,h,z,kind){
     uniforms.play.value.set(Math.max(sleep,blink),Math.sin(3.31*t)*.14+Math.max(-1,Math.min(1,yaw)),talking?(.24+.54*Math.abs(Math.sin(t*15))):0);
   };
 }
+
+// Durchreiche unter der Glasscheibe. Hand, Stiftspitze und Tintenstrich
+// benutzen dieselbe, von der Weltuhr abgeleitete Position auf dem Bogen.
+const curve=new T.CatmullRomCurve3([
+ [0,4],[11,8],[26,38],[26,52],[16,49],[11,39],[11,14],[3,0],[18,4],[34,1],
+ [41,4],[49,26],[60,25],[61,18],[55,6],[47,2],[41,7],[44,18],[51,24],
+ [62,22],[66,28],[62,3],[69,2],[78,8],[83,26],[79,28],[77,21],[91,22],
+ [100,26],[91,17],[87,3],[95,2],[109,6],[117,24],[129,24],[132,16],
+ [125,4],[116,1],[110,9],[116,20],[124,26],[133,21],[137,25],[133,5],
+ [140,3],[155,14],[148,-1],[119,-8],[64,-11],[35,-14],[24,-19],[93,-15],[161,-7]
+].map(([x,y])=>new T.Vector3((80-x)*.00183,0,y*.00183-.046)))
+export const strokes=curve.getSpacedPoints(172)
+const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+export function signing(s){
+ if(!s.flags.foto||!Number.isFinite(s.fotoAt))return null
+ const age=s.t-s.fotoAt
+ const slide=ease(age/.72)*(1-ease((age-2.89)/.63))
+ const walk=ease(age/1.02)-ease((age-3.17)/1.04)
+ const lean=ease((age-.7)/.53)*(1-ease((age-2.56)/.44))
+ const touch=ease((age-.83)/.42)*(1-ease((age-2.57)/.42))
+ const n=Math.floor((strokes.length-1)*ease((age-1.25)/1.32))
+ return {age,slide,walk,lean,touch,n,tip:strokes[n]}
+}

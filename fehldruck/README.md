@@ -6,6 +6,34 @@ Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
+## Eine Nachtschicht, vier Ausgaben
+
+Warum steht Dianas Vater nach 31 Dienstjahren mit null Franken in der Liste? Und wer hat den Sicherheitschef aus Laras Foto geschnitten? In der Pförtnerloge, im Fotolabor und im Versand kannst du den beiden zuhören und entscheiden, was am Morgen in der Zeitung steht. Alle drei Gespräche sind freiwillig. Ohne Freigaben bleibt es bei **«Martin lebt. Die Renten auch.»**
+
+![Dianas Fahrerliste in der Loge](previews/ausgabe-original-list.jpg)
+
+Mit **F** oder der Aktionstaste beginnst du das Gespräch. Wähle mit **1** oder **2**, mit den Pfeiltasten und **F** oder durch Antippen. **Später** oder **Esc** lässt die Entscheidung offen, solange du noch am jeweiligen Arbeitsschritt bist. Die Wachen warten während des Gesprächs. Die Pause zeigt dir, wo noch ein Gespräch möglich ist.
+
+<details>
+<summary>Hinweise zu den drei Entscheidungen und den vier Enden</summary>
+
+1. Ruf Diana am Hoftor. Schau vor dem Eintritt in den Verlag in der **Loge** auf den Tisch und nimm bei Bedarf den Durchschlag mit. Falls er fehlt, schicke General Ted in der Plattenkammer selbst in den Schacht. Er bringt die rote Kopie mit.
+2. Ziehe im **Fotolabor** die Maske ganz auf. Wende dich vor der Plattenentnahme dem Rotstift rechts vom Leuchttisch zu. Lara kann das Original unter ihrem Namen veröffentlichen oder als Quelle geschützt bleiben.
+3. Geh nach dem Kampf mit dem Korrektor vor dem Anlaufen der Presse zum Wagen neben der Munition im **Versand**. Mit einem der Durchschläge kannst du Tour 17 freigeben oder die Liste versiegeln. Erst der Stempel schickt Diana auf die Tour.
+
+| Tour 17 | Laras Name | Ausgabe am Kiosk |
+| --- | --- | --- |
+| Ohne Stempel | Anonym | Martin lebt. Die Renten auch. |
+| Gestempelt | Anonym | Die Nachtschicht holt ihr Geld. |
+| Ohne Stempel | Signiert | Das Foto hat eine Zeugin. |
+| Gestempelt | Signiert | Achtzigtausend Zeugen. |
+
+Über **Ausgabe lesen** erfährst du nach der Schlussszene, wie es weitergeht. Teds Rückkehr, die drei Belege und der Ausgang des Kampfs verändern Einzelheiten des Nachspiels. Mit **Titelseite speichern** erhältst du die gedruckte Seite als PNG mit 800 × 1024 Pixeln.
+
+</details>
+
+Unter **Archiv → Die vier Ausgaben** bleibt pro Ende der erste erreichte Druck mit seinen Spielwerten und der damaligen Stufe erhalten. Die Kapitelwahl erlaubt andere Entscheidungen, ohne den laufenden Durchgang oder die Bestzeit zu ersetzen. Deine Antworten werden in der regulären Kampagne sofort lokal gesichert. Ist der Browserspeicher gesperrt, gilt «Nur Sitzung». Sichere bei Bedarf die Zeitung vor dem Schliessen des Tabs als Bild.
+
 ## Lokal spielen
 
 Im Stammverzeichnis von **spasswebsite** genügt Python 3.
@@ -116,6 +144,7 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 | Archiv und Layout | `progress.js` für Kontrollpunkte, Stempel und Freischaltungen, `save.js` für die Prüfung der Stände, `archive.js` für die Auswahl, `touch-layout.js` für die Tastenpositionen |
 | Spielschleife und Ergebnis | `main.js` mit `boot`, `animate`, `begin`, `finish`. Feste 120 Hz, begrenzte Nachholzeit, adaptive Renderauflösung |
 | Mission und Speicherung | `mission.js` mit `newGame`, `objective`, `focus`, `use`, `machinery`, `events` und `step`. `spuren.js` mit `documents` und `files`. `save.js` mit `restore`, `save`, `load` |
+| Entscheidungen und Nachspiel | `story.js` mit `desks`, `offered`, `decide`, `outcome` und `postscript`. `world-nacht.js` mit `storyScene`, `world-acting.js` mit `signing`. `satzspiegel.js` mit `evidencePrint` und `ausgaben.js` mit `newsstand`. `progress.js` sichert den Erstdruck über `fileEdition` unter `nassfutter.fehldruck.archiv.v1.cover.*`. |
 | Schäden und Tor | `environment.js` mit `impact`, `blastDamage`, `advanceGate` und `restoreGate`. `world-damage.js` für Glas, Leuchten und Rollen. `layout.js` mit `breakables` und `damageScale` |
 | Optionaler Erstspielbericht | `spieltest.js` mit `sessionReport` und `observe`. Der Bericht bleibt im Tab und lässt sich separat herunterladen |
 | Ort und Bewegung | `layout.js` mit `spots`, `patrols`, `solids`, `ramps`, `decks`, `rails`, `gateLift`, `tedPosition` und `printedCopy`. `space.js` mit `truck`, `machineBoxes`, `stand`, `move`, `wall` und `path` |
@@ -129,7 +158,7 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 
 ## Bildquellen und Tests
 
-Die vier Porträts stammen einzeln aus [assets/cast](../assets/cast/) als martin.webp, diana.webp, lara.webp und ted.webp. Die lokale Three.js-Fassung r180 liegt dort in three.min.js. Die vorhandenen Schriften Barlow Condensed und DM Sans kommen aus [assets/fonts](../assets/fonts/). Architektur, Figurenkörper, Waffen, Druckraster, Requisiten, Bildbeweis, beide Titelseiten und der Titelaufdruck auf dem Katalogbild entstehen aus den eigenen Geometrien, Shadern und Canvas-Zeichnungen des Spiels. Die Katalogbilder verwenden eine im Spiel gerenderte Ansicht aus `tests/replay.py` mit der Funktion `cover`.
+Die vier Porträts stammen einzeln aus [assets/cast](../assets/cast/) als martin.webp, diana.webp, lara.webp und ted.webp. Die lokale Three.js-Fassung r180 liegt dort in three.min.js. Die vorhandenen Schriften Barlow Condensed und DM Sans kommen aus [assets/fonts](../assets/fonts/). Architektur, Figurenkörper, Waffen, Druckraster, Requisiten, Bildbeweis, Probedruck und vier Titelseiten und der Titelaufdruck auf dem Katalogbild entstehen aus den eigenen Geometrien, Shadern und Canvas-Zeichnungen des Spiels. Die Katalogbilder verwenden eine im Spiel gerenderte Ansicht aus `tests/replay.py` mit der Funktion `cover`.
 
 Zum schnellen Prüfen im Stammverzeichnis ausführen.
 
@@ -137,6 +166,9 @@ Zum schnellen Prüfen im Stammverzeichnis ausführen.
 node fehldruck/tests/sondereinsaetze.mjs
 node fehldruck/tests/archiv.mjs
 node fehldruck/tests/kontrollpunkt.mjs
+node fehldruck/tests/entscheidungen.mjs
+python -B -X utf8 fehldruck/tests/ausgaben.py --gpu
+python -B -X utf8 fehldruck/tests/druckbilder.py --gpu
 python -B -X utf8 fehldruck/tests/einsaetze.py --gpu
 node fehldruck/tests/route.mjs
 node fehldruck/tests/route.mjs erkunden

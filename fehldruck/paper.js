@@ -1,3 +1,4 @@
+import {headline,editionOf,caption,evidencePrint} from './satzspiegel.js'
 import {labPose} from './labor.js'
 import {COPIES} from './layout.js'
 const ink='#141517',red='#bf241f',white='#f4f0df',gray='#a7a699'
@@ -69,20 +70,27 @@ export function negative(images){
  return image
 }
 export function front(images,photo,final=false,s=null,hole=false){
- const page=canvas(800,1024),c=page.getContext('2d')
+ const page=canvas(800,1024)
+ compose(page,images,photo,final,s?.flags,s?.stats,hole)
+ return page
+}
+function compose(page,images,photo,final,f,stats,hole){
+ const c=page.getContext('2d')
  rect(c,0,0,800,1024,white)
  label(c,'ZÜRICH-WEST    •    SAMSTAG, 19. DEZEMBER 2026',26,37,20,ink,550,'monospace')
  label(c,final?'05:00  /  EXTRA':'04:47  /  VORAB',591,37,20,ink,186,'monospace')
  rect(c,25,51,750,7,ink);label(c,'MORGENROT',22,174,152,ink,754)
  rect(c,24,191,752,5,ink)
- const title=final?'MARTIN LEBT.':'MARTIN STIRBT',second=final?'DIE RENTEN AUCH.':'UM FÜNF'
+ const [title,second]=final?headline(f):['MARTIN STIRBT','UM FÜNF']
+ page.setAttribute('aria-label','Morgenrot · '+title+' '+second)
  label(c,title,20,321,132,ink,755);label(c,second,21,428,120,red,753)
  if(!final){
   c.save();c.translate(517,393);c.rotate(-.11);c.strokeStyle=red;c.lineWidth=6;c.strokeRect(-7,-45,259,58)
   label(c,'PROBEDRUCK',0,0,49,red,244);c.restore()
  }
- c.drawImage(photo,0,0,final?1200:751,640,26,452,final?750:476,390)
- if(!final){
+ if(final)evidencePrint(c,images,photo,f)
+ else{
+  c.drawImage(photo,0,0,751,640,26,452,476,390)
   label(c,'UNFALL BEI',519,490,45,ink,250);label(c,'DER FLUCHT?',519,539,45,ink,250)
   label(c,'Der Werkschutz',520,579,26,ink,240,'Georgia')
   label(c,'gibt bekannt, der',520,612,26,ink,240,'Georgia')
@@ -93,13 +101,17 @@ export function front(images,photo,final=false,s=null,hole=false){
   label(c,'◷   05:00 UHR',519,816,44,red,247)
  }
  rect(c,25,859,750,6,ink)
- if(s){
-  const a=s.stats,time=Math.floor(a.seconds.reduce((x,y)=>x+y,0))
+ if(stats){
+  const a=stats,time=Math.floor(a.seconds.reduce((x,y)=>x+y,0))
   label(c,'DIE NACHT IN ZAHLEN',25,926,60,ink,439)
   label(c,Math.floor(time/60)+' MIN  '+time%60+' SEK',515,926,52,red,258)
-  label(c,a.shots+' Schüsse   •   '+a.kills+' Abschüsse   •   '+a.ko+' Griffe   •   '+a.alarms+' Alarme   •   '+['abzug','nachtrag','archiv'].filter(k=>s.flags[k]).length+'/3 Indizien',26,985,36,ink,744)
+  const count=(n,sing,plur)=>n+' '+(n===1?sing:plur)
+  const data=[count(a.shots,'Schuss','Schüsse'),count(a.kills,'Abschuss','Abschüsse'),
+   count(a.ko,'Griff','Griffe'),count(a.alarms,'Alarm','Alarme'),
+   ['abzug','nachtrag','archiv'].filter(k=>f?.[k]).length+'/3 Indizien']
+  label(c,data.join('   •   '),26,985,36,ink,744)
  }else{
-  label(c,final?'Unbeschnittenes Foto überführt den Sicherheitschef':'NACHTSCHICHT VERLIERT IHRE RENTEN',25,917,44,ink,750)
+  label(c,final?caption(f):'NACHTSCHICHT VERLIERT IHRE RENTEN',25,917,44,ink,750)
   for(let i=0;i<4;i++)for(let j=0;j<11;j++)rect(c,26+i*191,937+j*5,176-(j*7+i*2)%29,2,gray)
  }
  if(hole){
@@ -110,9 +122,8 @@ export function front(images,photo,final=false,s=null,hole=false){
    poly(c,j?ink:'#635342',...a);c.restore()
   }
  }
- return page
 }
-export function paperScene(scene,pages,photo){
+export function paperScene(scene,pages,photo,images){
  const T=globalThis.THREE
  const maps=new Map()
  const sheet=(img,x,y,z,w,h)=>{
@@ -124,6 +135,11 @@ export function paperScene(scene,pages,photo){
  underline.name='Markierter Beleg';scene.add(underline)
  const lab=sheet(photo,85,5.958,26,1.94,1.08),stack=sheet(pages[0],15.79,1.064,74,.58,.745)
  const good=sheet(pages[1],15.79,1.069,74,.58,.745),plate=sheet(pages[1],89,6.019,29,.49,.65)
+ const slot=scene.getObjectByName('Druckplatte 02')
+ if(slot){
+  const proof=sheet(pages[1],0,0,0,.76,1.09)
+  proof.rotation.x=0;slot.add(proof)
+ }
  for(let i=0;i<COPIES;i++){
   const pack=scene.getObjectByName('Versandpaket '+i)
   if(pack)pack.add(sheet(pages[1],0,.095,0,.672,.807))
@@ -138,7 +154,16 @@ export function paperScene(scene,pages,photo){
   const o=sheet(pages[1],15.768,2.2,72.67+i*.86,.652,.791)
   o.rotation.set(0,Math.PI/2,(i-2)*.04);prints.push(o)
  }
+ // Platte, Pakete und Auslage haben denselben Druckbogen und dieselbe Textur.
+ // Nur bei einem Wechsel des Motivs wird das vorhandene Canvas neu gesetzt.
+ let printed=0
  return s=>{
+  const key=editionOf(s.flags)+(s.flags.tour&&s.flags.postTed?4:0)
+  if(printed!==key){
+   compose(pages[1],images,photo,true,s.flags)
+   maps.get(pages[1]).needsUpdate=true
+   printed=key
+  }
   const cover=maps.get(pages[s.flags.started?1:0])
   for(const o of prints)o.material.map=cover
   const pose=labPose(s)

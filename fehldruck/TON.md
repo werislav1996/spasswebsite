@@ -56,11 +56,26 @@ Für Schall aus anderen Räumen gilt dieselbe Sichtprüfung wie für die Spielfi
 
 Beim Öffnen einer Akte, des Leuchttischs oder des Schlosses blenden die Spielgeräusche und die Musik aus. Die Spieluhr steht still, der Audio-Kontext läuft weiter. Ein gesprochener Satz kann zu Ende gehen. Papier, Schloss und Kamera bleiben über einen eigenen Zweig des Effektreglers hörbar. Beim Schliessen setzt die Partitur zur aktuellen Spielzeit wieder ein. Ein echter Fokusverlust hält den ganzen Kontext an.
 
+## Gespräche und vier Ausgaben
+
+In der Pförtnerloge spricht Diana über den fehlenden Eintrag für ihren Vater. Lara erklärt im Fotolabor, wer das Bild beschnitten hat. Im Versand erkennt Diana den Tourenstempel. Alle drei Gespräche verwenden dieselbe Spielpause wie der Leuchttisch. Eine Entscheidung ist bereits während der Frage möglich. Die Antwort übernimmt den Sprachkanal und der Spielton kehrt zurück.
+
+Für die vier Ausgaben gibt es je einen eigenen Dialog beim Druckbeginn und ein Schlusswort am Kiosk. «Ein Exemplar, bitte» und Dianas Antwort bleiben in allen vier Fassungen erhalten. Der zweite Teil beginnt nach 5,95 Sekunden. Die Tabelle gibt die berechneten Sprechblasenzeiten einschliesslich Vorlauf, Mindestanzeige und Nachlauf an. Bis zum Abspann bleiben dafür 4,05 Sekunden.
+
+| Ausgabe | Beim Druckbeginn | Am Kiosk ab 5,95 s |
+| --- | ---: | ---: |
+| Die echte Ausgabe | 4,123 s | 3,338 s |
+| Die erste Zustellung | 4,431 s | 2,036 s |
+| Mit eigenem Namen | 4,028 s | 2,620 s |
+| Die offene Redaktion | 5,991 s | 2,600 s |
+
+Die Aufnahme des Korrektors, die beiden Entdeckungen an Teds Halsband und die fünf Fundstücke der Sondereinsätze haben eigene Sprachzeilen. Bei der Erweiterung um 33 Sätze wurden die PCM-Daten und Positionen der bisherigen 69 Aufnahmen byteweise mit `e0ff3fc` verglichen und unverändert übernommen.
+
 ## Herkunft
 
 - [presswerk.py](audio/presswerk.py) erzeugt sämtliche 237 eigenen Effekt- und Instrumentenaufnahmen einschliesslich Raumtexturen. [werk.wav](audio/werk.wav) enthält PCM mit 32 kHz, 16 Bit und einem Kanal. [werk.js](audio/werk.js) verzeichnet die Samplegrenzen. Das Skript verwendet NumPy, Hüllkurven, Resonanzmodelle, Tonhöhenverläufe, gefiltertes Rauschen und deterministische Varianten. Es benötigt kein Ausgangssample.
 - Korrex, gedämpfte Korrex, Lettern, Falke, Setzer, Randnotiz, Walze und Spalte haben je vier separat gerenderte Takes. Die Doppel-Korrex verwendet beide Pistolen versetzt. Die Sehne hat eine ausklingende harmonische Reihe, die Flinte mehrere gestaffelte Rauschbänder, das Gewehr eigene verzögerte Echos. Der Aufschlag des Bolzens entsteht beim Kontakt im Spiel. Trommel, Ladegriff, Repetieren und Hülsen werden getrennt ausgelöst. Ein leeres Magazin trifft nach 380 ms auf dem Boden auf. Bei einem taktischen Wechsel hört man den Stoff der Magazintasche. Das Rollenpaar der Schnellzug-Armbrust erklingt beim Spannen und beim Abschuss. Die Mündungsbremse des Sturmkarabiners bekommt zwei kurze, leicht versetzte Druckstösse.
-- [stimmen.py](audio/stimmen.py) vertont die 69 gesprochenen deutschen Zeilen aus [dialogue.js](dialogue.js) lokal mit Piper 1.9.2. Mit `--ergaenzen` übernimmt es die bereits vorhandenen Aufnahmen bei unverändertem Wortlaut. [satz.wav](audio/satz.wav) enthält Mono-PCM mit 16 kHz, [stimmen.js](audio/stimmen.js) den Index nach Rolle und Wortlaut. Die Rollenstimmen beruhen auf den Modellen de_DE-thorsten-high und de_DE-kerstin-low. Ihre lokal geprüften Modellkarten nennen [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin) mit CC0. Diana und Lara haben unterschiedliche Geschwindigkeit, Lage und Filterung. Der Korrektor hat eine tiefe Maskenresonanz, die Wache einen schmalen Funkkanal. Es wurden keine Personenstimmen nachgeahmt. Die Modelle gehören nicht zur Auslieferung.
+- [stimmen.py](audio/stimmen.py) vertont die 102 gesprochenen deutschen Zeilen aus [dialogue.js](dialogue.js) lokal mit Piper 1.9.2. Mit `--ergaenzen` übernimmt es die bereits vorhandenen Aufnahmen bei unverändertem Wortlaut. [satz.wav](audio/satz.wav) enthält Mono-PCM mit 16 kHz, [stimmen.js](audio/stimmen.js) den Index nach Rolle und Wortlaut. Die Rollenstimmen beruhen auf den Modellen de_DE-thorsten-high und de_DE-kerstin-low. Ihre lokal geprüften Modellkarten nennen [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin) mit CC0. Diana und Lara haben unterschiedliche Geschwindigkeit, Lage und Filterung. Der Korrektor hat eine tiefe Maskenresonanz, die Wache einen schmalen Funkkanal. Es wurden keine Personenstimmen nachgeahmt. Die Modelle gehören nicht zur Auslieferung.
 - Ted verwendet die lokalen Ausschnitte mew, mrr und purr von Kerzoven aus [Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow), CC0 1.0, über [clips.js](../assets/audio/clips.js). Siehe [Credits](../assets/audio/CREDITS.txt). Die übrigen Sprach- und Effektclips dieser gemeinsamen Sammlung werden nicht abgespielt.
 
 ## Mischung und Prüfung
@@ -84,8 +99,9 @@ Die technische Prüfung am 19. Dezember 2026 ergab für den untersuchten Stand f
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| PCM-Grenzen, Inhalt, vier verschiedene Takes, Wortlautindex, Einsatz der Instrumente und Maschinenstille | Bestanden. 237 eigene Klänge und 69 gesprochene Zeilen. Die grösste gemessene Verzögerung bis zur Amplitude 2000/32768 in den Schussdateien betrug 0,281 ms. Dies misst den Dateianfang, die Audiolatenz des Geräts ist separat. |
-| Chrome 159.0.8154.108, Desktop 1366 × 768 und emuliertes Mobilformat 740 × 360 | Bestanden. Alle 309 Clips einschliesslich Ted geladen. Zwei einzeln abgegriffene Kanäle am Desktop, Mono bei 9 % Hauptpegel im Touchformat. Beim Signal von rechts betrugen die gemessenen Effektivwerte links 0,034, rechts 0,263 und im separaten Monotest 0,016. |
+| PCM-Grenzen, Inhalt, vier verschiedene Takes, Wortlautindex, Einsatz der Instrumente und Maschinenstille | Bestanden. 237 eigene Klänge und 102 gesprochene Zeilen. Die grösste gemessene Verzögerung bis zur Amplitude 2000/32768 in den Schussdateien betrug 0,281 ms. Dies misst den Dateianfang, die Audiolatenz des Geräts ist separat. |
+| Chrome 159.0.8154.108, Desktop 1366 × 768 und emuliertes Mobilformat 740 × 360 | Bestanden. Alle 342 Clips einschliesslich Ted geladen. Die Prüfung ordnete jedem gesprochenen Satz seinen Web-Audio-Puffer mit korrekter Länge, Abtastrate und Rolle zu. Zwei einzeln abgegriffene Kanäle am Desktop, Mono bei 9 % Hauptpegel im Touchformat. Beim Signal von rechts betrugen die gemessenen Effektivwerte links 0,035, rechts 0,258 und im separaten Monotest 0,016. |
+| Laufende Gespräche | Bei allen sechs Entscheidungen aus Loge, Fotolabor und Versand war der Ausgangspegel während der Frage messbar. Die frühe Auswahl stoppte jeweils deren Quelle und startete die richtige Antwort. Die Prüfung lief in beiden Kanalformaten. |
 | Last und Wiederholung | Bestanden. In der Kampagne und auf jeder zusätzlichen Karte starteten nach 90 konkurrierenden Metallkontakten alle acht angeforderten Spielerschüsse sowie die Warnung. Obergrenze 42 eingehalten. Nach drei Neustarts am selben Ort in der Kampagne jeweils fünf Atmosphärenschleifen. |
 | Geräuschfenster und Waffen | Die Node-Prüfung erfasste alle sieben periodischen Fenster sowie Liftfahrt, stehende Tram, Dampf, Wagenstopp und Marmor. Chrome prüfte beide Varianten, Magazintasche und Aufschlag, drei Startzeiten pro Marmortritt, den Wiedereinstieg in fünf laufende Aufnahmen sowie zwei Warnsignale nach 40 Schüssen. |
 | Fünf Sondereinsätze | Die Klangprüfung durchlief 51 Bedienstellen, fünf Partituren mit Kampfwechsel, die handbetätigten Räder und alle Schlussfahrten in simulierten Zeitschritten. Die fünf Schlussdialoge dauern einschliesslich Einblendung zwischen 2,52 und 3,87 Sekunden. |
@@ -101,5 +117,5 @@ Nur für eine Neuproduktion der ausgelieferten Dateien werden NumPy, Piper und b
 
 ~~~powershell
 python -B -X utf8 fehldruck/audio/presswerk.py
-python -B -X utf8 fehldruck/audio/stimmen.py $env:THORSTEN_ONNX $env:KERSTIN_ONNX
+python -B -X utf8 fehldruck/audio/stimmen.py $env:THORSTEN_ONNX $env:KERSTIN_ONNX --ergaenzen
 ~~~

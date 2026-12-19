@@ -1,10 +1,12 @@
-"""Alte v2-Stände mit den Originalrouten vier bekannter Git-Versionen erzeugen und laden."""
+"""Alte v2-Stände mit den Originalrouten fünf bekannter Git-Versionen erzeugen und laden."""
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
 GAME=Path(__file__).resolve().parents[1]
+LATEST='e0ff3fca22cfb640c4d8d929dd1793d1df8f6ff5'
 VERSIONS=[
+    (LATEST,['direkt','leise','erkunden','einsatz']),
     ('9e8733418306dadfcd6e9df66f5c115c51da3b36',['direkt','leise','erkunden','einsatz']),
     ('e1c083cc7aa7f33af3bbf70e5bf47acc53862c9a',['direkt','leise','erkunden','einsatz']),
     ('07cd94772b838af2449b54d8ab78d3ae37056da1',['direkt','leise','erkunden']),
@@ -33,6 +35,10 @@ for(raw of history){
  assert(s.t>old.t)
 }
 """
+def modules(commit):
+    names=subprocess.check_output(['git','ls-tree','--full-tree','--name-only',commit+':fehldruck'],cwd=GAME).decode().splitlines()
+    return [n for n in names if n.endswith('.js')]
+
 for commit,routes in VERSIONS:
     with TemporaryDirectory(prefix='fehldruck-v2-') as tmp:
         target=Path(tmp)
@@ -44,6 +50,8 @@ for commit,routes in VERSIONS:
             files.append('environment.js')
         if commit.startswith('9e87334'):
             files.extend(['extras.js','assignments.js'])
+        if commit==LATEST:
+            files=modules(commit)+['tests/route.mjs','tests/stufen.mjs']
         for name in files:
             data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)
             (target/name).write_bytes(data)
@@ -52,8 +60,7 @@ for commit,routes in VERSIONS:
             subprocess.run(['node','vergleich.mjs',route],cwd=target,stdout=subprocess.DEVNULL,check=True)
             print(commit[:7],route,'6 von 6 Kontrollpunkten geladen und fortgesetzt.',flush=True)
 
-# Auch die letzte Fassung mit allen fünf Sondereinsätzen schreibt ihre
-# eigenen Stände. Die neue Fassung muss jeden direkt weiterführen können.
+# Beide älteren Fassungen mit fünf Sondereinsätzen erzeugen eigene Stände.
 SIDE="""
 import assert from 'node:assert/strict'
 import {step} from 'GAME/mission.js'
@@ -83,13 +90,16 @@ for(const [key,value] of history){
 assert.equal(stages.size,20)
 console.log('Sondereinsätze – alle 20 Abschnitte aus '+history.length+' alten Sicherungen geladen und fortgesetzt.')
 """
-commit='bffb6f5893d74da9508856853f08719deafb79a6'
-with TemporaryDirectory(prefix='fehldruck-archiv-') as tmp:
-    target=Path(tmp)
-    (target/'tests').mkdir()
-    names=subprocess.check_output(['git','ls-tree','--full-tree','--name-only',commit+':fehldruck'],cwd=GAME).decode().splitlines()
-    for name in [n for n in names if n.endswith('.js')]+['tests/sondereinsaetze.mjs']:
-        data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)
-        (target/name).write_bytes(data)
-    (target/'vergleich.mjs').write_text(SIDE.replace('GAME/',GAME.as_uri()+'/'),encoding='utf-8')
-    subprocess.run(['node','vergleich.mjs'],cwd=target,check=True)
+for commit in ['bffb6f5893d74da9508856853f08719deafb79a6',LATEST]:
+    with TemporaryDirectory(prefix='fehldruck-archiv-') as tmp:
+        target=Path(tmp)
+        (target/'tests').mkdir()
+        files=modules(commit)+['tests/sondereinsaetze.mjs']
+        if commit==LATEST:
+            files.append('tests/stufen.mjs')
+        for name in files:
+            data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)
+            (target/name).write_bytes(data)
+        (target/'vergleich.mjs').write_text(SIDE.replace('GAME/',GAME.as_uri()+'/'),encoding='utf-8')
+        print('Sondereinsätze aus',commit[:7],flush=True)
+        subprocess.run(['node','vergleich.mjs'],cwd=target,check=True)

@@ -6,7 +6,7 @@ import {limits,preferred,prefer,variants,kit,setKit,arms,outfitFor,levels,resume
 
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const b=document.createElement(tag);b.textContent=text;return b}
-export function archive(dialog,begin,launch){
+export function archive(dialog,begin,launch,refreshIssues){
  function workshop(){
   const load=kit()
   for(const [id,other] of [['primary','secondary'],['secondary','primary']]){
@@ -84,7 +84,7 @@ export function archive(dialog,begin,launch){
   $('archiveWarning').textContent=prefer($('difficulty').value,$('variant').value)?'':'Nur in dieser Sitzung gespeichert'
   refresh()
  }
- $('archiveButton').onclick=()=>{refresh();dialog('archive')}
+ $('archiveButton').onclick=()=>{refresh();refreshIssues();dialog('archive');$('archive').scrollTop=0}
  $('archiveClose').onclick=()=>dialog(null)
  $('special').onclick=missions
  $('modeLabel').textContent=levels[preferred().difficulty]
