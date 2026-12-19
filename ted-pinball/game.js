@@ -208,6 +208,7 @@ const tables = [
 const kits = [
   {
     multi: 'MITTERNACHTS-ZOOMIES',
+    returnSpeed: 395,
     start: 'MIAU!',
     sx: 0,
     dx: 0,
@@ -217,6 +218,7 @@ const kits = [
   },
   {
     multi: 'POMMES-REGEN',
+    returnSpeed: 400,
     start: 'MIT ALLEM!',
     sx: 8,
     dx: 14,
@@ -226,6 +228,7 @@ const kits = [
   },
   {
     multi: 'DREIFACH-JACKPOT',
+    returnSpeed: 325,
     start: 'ALLES AUF PINK!',
     sx: -6,
     dx: -10,
@@ -235,6 +238,7 @@ const kits = [
   },
   {
     multi: 'VORSTANDSSITZUNG',
+    returnSpeed: 380,
     start: 'PÜNKTLICH!',
     sx: -2,
     dx: 17,
@@ -244,6 +248,7 @@ const kits = [
   },
   {
     multi: 'GEISTERPARADE',
+    returnSpeed: 425,
     start: 'BUUUH!',
     sx: 5,
     dx: -8,
@@ -253,6 +258,7 @@ const kits = [
   },
   {
     multi: 'METEORITENSCHAUER',
+    returnSpeed: 390,
     start: 'AB INS ALL!',
     sx: -4,
     dx: 8,
@@ -262,6 +268,7 @@ const kits = [
   },
   {
     multi: 'DREIFACH BURGER',
+    returnSpeed: 440,
     start: 'NACHTSCHICHT!',
     sx: -3,
     dx: -12,
@@ -271,6 +278,7 @@ const kits = [
   },
   {
     multi: 'NEONKOLONNE',
+    returnSpeed: 450,
     start: 'PASS FREI!',
     sx: 3,
     dx: 14,
@@ -405,6 +413,7 @@ function campaignNext() {
   return data.wins.slice(0, 6).indexOf(false);
 }
 function select(i) {
+  clearControls();
   const previous = index;
   const direction = i < index ? -1 : 1;
   index = (i + tables.length) % tables.length;
@@ -465,8 +474,7 @@ $('mode').onchange = () => {
   select(mode === 1 && next !== -1 ? next : index);
 };
 function dialog(html, actions, esc) {
-  input = {};
-  sources.clear();
+  clearControls();
   paused = true;
   quietCabinet();
   rollSound();
@@ -516,7 +524,11 @@ function tutorial(starting = false, step = 0) {
     ],
     [
       'Vier Missionen',
-      'Triff die runden Bumper, die gelben Zutaten am Rand, beide pinken Schleudern und die Rampen unter den Pfeilen. Ab der zweiten Rampe zählt für die Mission nur ein Flipperschuss. Drei Rampenfahrten starten Multiball. Drücke auf der oberen Rampe den angezeigten Flipper, wenn die Kugel den Ring erreicht. Auf Teds Tisch füttert ein Lasertreffer den Kater. Schliesse alle Missionen für das Finale ab.',
+      'Triff die runden Bumper, die gelben Zutaten am Rand, beide pinken Schleudern und die Rampen unter den Pfeilen. Auf Teds Tisch füttert ein Lasertreffer den Kater. Schliesse alle vier Missionen für das Bossduell ab.',
+    ],
+    [
+      'Rampen und Multiball',
+      'Drei Einfahrten starten Multiball. Ab der zweiten Rampe zählt für die Mission ein gezielter Flipperschuss. Ist der Eingang belegt, prallt die nächste Kugel ab. Lass oben beide Flipper los. Sobald sich der Ring schliesst, tippe den gegenüberliegenden Flipper für 3500 Punkte. Zu frühes Halten zählt nicht. Pro Druck trifft die Kugel am nächsten zur Ringmitte.',
     ],
     [
       t.name,
@@ -676,7 +688,7 @@ function shell(on) {
   quietCabinet();
   playing = on;
   Showdown.reset();
-  sources.clear();
+  clearControls();
   showcase = 0;
   beat = nextBeat = 0;
   nudgeCooldown = 0;
@@ -688,7 +700,6 @@ function shell(on) {
   if ($('openHall')) $('openHall').disabled = on;
   $('branding').hidden = $('menu').hidden = on;
   $('pause').hidden = $('guide').hidden = $('playInfo').hidden = !on;
-  input = {};
   balls = [];
   sparks = [];
   scores = [];
@@ -791,8 +802,9 @@ function updateHUD() {
       : kits[index].rule;
   Showdown.hud();
 }
+let nextBallId = 1;
 function serve() {
-  balls = [{ x: 509, y: 758, vx: 0, vy: 0, held: true }];
+  balls = [{ id: nextBallId++, x: 509, y: 758, vx: 0, vy: 0, held: true }];
   charge = 0;
   drainWait = 0;
   saveBall = 0;
@@ -1111,7 +1123,7 @@ function layout() {
       path[5] = [X(461), 28];
       path[6] = [X(418), 307];
     }
-    ramps.push({ x: path[0][0], y: path[0][1], side, path });
+    ramps.push(makeRamp(side, path));
     gates.push({ x: X(210), y: 78, lit: 0 });
   }
   for (let [x, y] of t.bumps) bumpers.push({ x, y, r: 34, lit: 0 });
@@ -1123,7 +1135,7 @@ function position(f) {
   f.u = f.x + sign * (f.length || 86) * Math.cos(f.angle);
   f.v = f.y + (f.length || 86) * Math.sin(f.angle);
 }
-function hit(b, w, k = 0) {
+function hit(b, w, k = 0, projectOnly = false) {
   if (w.down || w.restoreAt > gameTime) return;
   let dx = w.u === undefined ? 0 : w.u - w.x,
     dy = w.v === undefined ? 0 : w.v - w.y,
@@ -1132,14 +1144,26 @@ function hit(b, w, k = 0) {
     ny = b.y - w.y - s * dy,
     dist = Math.hypot(nx, ny),
     gap = 10 + w.r - dist;
-  if (gap <= 0 || dist < 0.00001) return;
+  if (gap <= 0) return;
+  if (dist < 1e-8) {
+    // Exactly on a post or the centreline of a rail after a pair correction.
+    nx = (b.prevX ?? b.x) - b.x;
+    ny = (b.prevY ?? b.y) - b.y;
+    if (dx || dy) {
+      const side = nx * dy - ny * dx < 0 ? -1 : 1;
+      nx = side * dy;
+      ny = -side * dx;
+    } else if (!nx && !ny) nx = 1;
+    dist = Math.hypot(nx, ny);
+  }
   nx /= dist;
   ny /= dist;
   b.x += nx * (gap + 0.02);
   b.y += ny * (gap + 0.02);
+  if (projectOnly) return;
   let rel = b.vx * nx + b.vy * ny;
   if (k === 1) rel -= w.w * (w.side ? -1 : 1) * s * (dx * ny - dy * nx);
-  if (rel >= 0) return;
+  if (rel >= 0) return true;
   // Rubber at the tip kicks harder. A raised bat absorbs a slow impact
   // and damps the tangent, creating a controllable cradle at the hinge.
   const cradle = k === 1 && w.angle <= -0.47 && w.w === 0 && ny < -0.4 && rel > -620;
@@ -1214,6 +1238,7 @@ function hit(b, w, k = 0) {
   }
   b.vx += impulse * nx;
   b.vy += impulse * ny;
+  return true;
 }
 function multiplier() {
   return finalWait > 0 ? 10 : (bonus > 0 ? 2 : 1) * (1 + Math.min(3, Math.floor(chain / 4)));
@@ -1261,9 +1286,14 @@ function task(i, side) {
   }
 }
 function extraBalls(n) {
-  while (balls.length < n) {
-    let k = balls.length;
-    balls.push({ x: 115 + k * 48, y: 40, vx: 140 * Math.sin(k * 4), vy: 120 + k * 27 });
+  const slots = [115, 163, 211, 259, 307];
+  while (balls.length < Math.min(n, slots.length)) {
+    const k = balls.length;
+    // Keep the normal feed positions, skipping a slot if a live ball is there.
+    let slot = k;
+    while (balls.some((b) => onField(b) && Math.hypot(b.x - slots[slot], b.y - 40) < diameter))
+      slot = (slot + 1) % slots.length;
+    balls.push({ id: nextBallId++, x: slots[slot], y: 40, vx: 140 * Math.sin(k * 4), vy: 120 + k * 27 });
   }
 }
 function finale() {
@@ -1294,10 +1324,44 @@ function curve(r, z) {
       r.path[i + 3][k] * u ** 3,
   );
 }
+// Measure backwards from the exit. Warp paths start at different positions
+// but share the entire second cubic and merge into the same return lane.
+const diameter = 20, railSamples = 256;
+function makeRamp(side, path, bonus = false) {
+  const remaining = new Float64Array(railSamples + 1);
+  const r = { side, path, bonus, lane: side + (bonus ? 2 : 0), x: path[0][0], y: path[0][1], remaining };
+  let [x, y] = path[6];
+  const dx = x - path[5][0], dy = y - path[5][1];
+  const scale = (bonus ? 400 : kits[index].returnSpeed) / Math.hypot(dx, dy);
+  r.exitVX = dx * scale;
+  r.exitVY = dy * scale;
+  // Two half-duration cubics give a terminal derivative of 6 × (P6 - P5).
+  r.exitRate = scale / (6 * .96);
+  for (let i = railSamples - 1; i >= 0; --i) {
+    const [u, v] = curve(r, i / railSamples);
+    remaining[i] = remaining[i + 1] + Math.hypot(x - u, y - v);
+    x = u;
+    y = v;
+  }
+  return r;
+}
+function railLeft(r, z) {
+  const u = z * railSamples, i = Math.min(railSamples - 1, Math.floor(u));
+  return r.remaining[i] + (u - i) * (r.remaining[i + 1] - r.remaining[i]);
+}
 function lock(b, r) {
+  if (b.ramp || tilted > 0) return false;
+  for (const a of balls) {
+    if (a === b || a.ramp?.lane !== r.lane) continue;
+    if (Math.abs(railLeft(a.ramp, a.z) - r.remaining[0]) < diameter ||
+        Math.hypot(a.x - r.x, a.y - r.y) < diameter) return false;
+  }
+  b.id ??= nextBallId++;
   b.ramp = r;
-  b.chime = 0;
-  b.z = 0;
+  b.x = r.x;
+  b.y = r.y;
+  b.railSpeed = 0;
+  b.travel = b.z = 0;
   b.ready = false;
   b.awarded = false;
   data.ramps++;
@@ -1305,7 +1369,8 @@ function lock(b, r) {
   if (p.boss || b.aimed || !p.tasks[3] || r.bonus) task(3, r.side);
   else if (p.tasks[3] < t.targets[3]) announce('RAMPE MIT FLIPPER TREFFEN', 0.8);
   b.aimed = false;
-  tone(240, 0.67, 'sine', 0.55, 1020);
+  cabinetAudio?.play('clink', .57 * data.fx, { x: (r.x - 250) / 450, group: 'entry' + r.side });
+  tone(1860, 0.085, 'sine', 0.15, 1280);
   if (++p.locked >= 3) {
     p.locked = 0;
     extraBalls(3);
@@ -1316,6 +1381,90 @@ function lock(b, r) {
     else relay();
     confetti();
     tone(820, 0.46, 'triangle', 0.53, 290);
+  }
+  return true;
+}
+function rampSensor(b, entries) {
+  const r = ramps.find((r) => Math.abs(b.x - r.x) < 23 && Math.abs(b.y - r.y) < 13);
+  if (!r) {
+    b.sensor = null;
+    return;
+  }
+  if (b.sensor === r || b.vy >= -130 || tilted > 0) return;
+  b.sensor = r;
+  // First intersection of this tick's segment with the 46 × 26 mouth.
+  const dx = b.x - b.prevX, dy = b.y - b.prevY;
+  const tx = dx ? (r.x - Math.sign(dx) * 23 - b.prevX) / dx : 0;
+  const ty = dy ? (r.y - Math.sign(dy) * 13 - b.prevY) / dy : 0;
+  const at = Math.max(0, tx, ty);
+  entries.push({ b, r, at, offset: Math.abs(b.prevX + at * dx - r.x) });
+}
+function resolveEntries(entries) {
+  entries.sort((a, b) => a.at - b.at || a.offset - b.offset || a.b.id - b.b.id);
+  for (const { b, r } of entries) {
+    if (lock(b, r)) continue;
+    // Rounded tongue below the occupied mouth. Reflect only the incoming
+    // normal component and leave the ball on the live playfield.
+    const x = clamp((b.x - r.x) / 55, -.4, .4), y = Math.sqrt(1 - x * x);
+    b.y = Math.max(b.y, r.y + diameter * y);
+    const impulse = -1.58 * Math.min(0, b.vx * x + b.vy * y);
+    b.vx += impulse * x;
+    b.vy += impulse * y;
+    cabinetAudio?.play('relay', data.fx * .42, { x: (r.x - 250) / 450 });
+  }
+}
+// Ease into the exit tangent without changing the duration or the ring timing.
+function railPosition(r, travel) {
+  const u = Math.max(0, (travel - .75) * 4);
+  return travel + .25 * (1 - r.exitRate) * u * u * (1 - u);
+}
+function ride(b, dt, ahead, field) {
+  const r = b.ramp;
+  const start = b.travel ?? b.z;
+  let travel = Math.min(1, start + dt * .96);
+  // Arc length orders the train. The chord additionally protects the inside
+  // of bends. Only the last ball diameter shares space with the playfield.
+  function clear(at) {
+    const u = railPosition(r, at);
+    const left = railLeft(r, u);
+    if (!ahead && left >= diameter) return true;
+    const [x, y] = curve(r, u);
+    if (ahead && (left - ahead.left < diameter || Math.hypot(x - ahead.x, y - ahead.y) < diameter))
+      return false;
+    return left >= diameter || !field.some((a) => Math.hypot(x - a.x, y - a.y) < diameter);
+  }
+  if (!clear(travel)) {
+    let lo = start, hi = travel;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (clear(mid)) lo = mid;
+      else hi = mid;
+    }
+    travel = lo;
+  }
+  b.travel = travel;
+  const z = railPosition(r, travel);
+  const [x, y] = curve(r, z);
+  b.railSpeed = Math.hypot(x - b.x, y - b.y) / dt;
+  b.x = x;
+  b.y = y;
+  b.z = z;
+  upperDeck(b);
+  if (z < 1) return;
+  b.vx = r.exitVX;
+  b.vy = r.exitVY;
+  b.ramp = b.sensor = null;
+  field.push(b);
+  cabinetAudio?.play('clunk', data.fx * .44, { x: (x - 250) / 450, rate: 1.38, group: 'exit' + r.side });
+  tone(165, .045, 'triangle', .15, 71);
+}
+function moveRiders(riders, field, dt) {
+  riders.sort((a, b) => railLeft(a.ramp, a.z) - railLeft(b.ramp, b.z) || a.id - b.id);
+  const leaders = [];
+  for (const b of riders) {
+    const r = b.ramp;
+    ride(b, dt, leaders[r.lane], field);
+    leaders[r.lane] = { x: b.x, y: b.y, left: railLeft(r, b.z) };
   }
 }
 function nudge() {
@@ -1342,7 +1491,7 @@ function drain() {
     return;
   }
   if (saveBall > 0) {
-    balls.push({ x: 509, y: 728, vx: 0, vy: -1570 });
+    balls.push({ id: nextBallId++, x: 509, y: 728, vx: 0, vy: -1570 });
     saveBall = 0;
     announce('KUGELSCHUTZ');
     tone(480, 0.3, 'sine', 0.4, 810);
@@ -1355,6 +1504,7 @@ function drain() {
   if (mode !== 4 && mode !== 2) p.left--;
 }
 function nextPlayer() {
+  clearControls();
   if (players.every((q) => !q.left)) {
     end();
     return;
@@ -1444,7 +1594,10 @@ function collectSpecial(b) {
     meow(0.58);
   }
   if (index === 5) {
-    warp(b);
+    if (!warp(b)) {
+      p.cooldown = 0;
+      return;
+    }
     react(0, 'LICHTGESCHWINDIGKEIT!');
     meow(1.5);
   }
@@ -1470,9 +1623,14 @@ function warp(b) {
     [x(476), 175],
     [x(394), 412],
   ];
-  lock(b, { side: mirror ? 1 : 0, bonus: true, path });
+  if (lock(b, makeRamp(Number(mirror), path, true))) return true;
+  b.warpBlocked = true;
+  b.vy = Math.abs(b.vy) * .58;
+  return false;
 }
 function mechanisms(b, dt) {
+  if (b.warpBlocked && Math.hypot(b.x - 250, b.y - 560) >= 30 &&
+      Math.hypot(b.x - 250, b.y - 254) >= 20) b.warpBlocked = false;
   if (b.lift > 0) {
     b.lift = Math.max(0, b.lift - dt);
     b.y = 87 + (b.entryY - 87) * (b.lift / 1.12);
@@ -1533,9 +1691,8 @@ function mechanisms(b, dt) {
           });
     }
   }
-  if (p.freePass > gameTime && Math.hypot(b.x - 250, b.y - 560) < 30 && b.vy < 0 && tilted <= 0) {
-    p.freePass = 0;
-    warp(b);
+  if (!b.warpBlocked && p.freePass > gameTime && Math.hypot(b.x - 250, b.y - 560) < 30 && b.vy < 0 && tilted <= 0) {
+    if (warp(b)) p.freePass = 0;
     return true;
   }
   return false;
@@ -1572,25 +1729,117 @@ function jaw(b) {
     );
   c.restore();
 }
-// A second skill shot on the elevated return rail, once per trip.
+// The release arms the ring. Judge the actual press, even between ticks.
 function upperDeck(b) {
-  if (b.z < 0.33 || b.z > 0.68 || b.awarded) return;
-  if (!input.l && !input.r) b.ready = true;
-  const target = b.ramp.side ? 'l' : 'r';
-  if (b.ready && input[target] && Math.abs(b.z - 0.5) < 0.085) {
-    b.awarded = true;
-    score(3500, b.x, b.y, t.b);
-    react(3, 'BONUS GENEHMIGT!');
-    jingle();
-  }
+  if (b.z >= 0.33 && b.z <= 0.68 && !b.awarded && !input.l && !input.r) b.ready = true;
 }
-function drawDeck(b) {
-  const x = b.ramp.side ? 161 : 339;
-  box(x - 73, 109, 146, 39, 12, '#090d23', t.b, 2);
-  portrait(3, x - 51, 125, 48);
-  label(b.awarded ? '+3500' : b.ramp.side ? '◀ LINKS' : 'RECHTS ▶', x + 18, 129, 23, t.b);
-  const ready = Math.abs(b.z - 0.5) < 0.085;
-  circle(...b.ramp.path[3], 20, null, ready ? 'white' : t.b, ready ? 5 : 2);
+function ringOpen(b) {
+  return Math.abs(b.z - 0.5) < 0.085;
+}
+function ringTarget(side) {
+  let target;
+  for (const b of balls) {
+    if (b.ramp?.side !== side || !b.ready || b.awarded || !ringOpen(b)) continue;
+    const delta = target && Math.abs(b.z - 0.5) - Math.abs(target.z - 0.5);
+    if (!target || delta < 0 || (delta === 0 && b.id < target.id)) target = b;
+  }
+  return target;
+}
+function pressRing(key) {
+  if (tilted > 0) return;
+  const b = ringTarget(key === 'l' ? 1 : 0);
+  if (!b) return;
+  b.awarded = true;
+  score(3500, b.x, b.y, t.b);
+  cabinetAudio?.play('bell', data.fx * .54, { x: (b.x - 250) / 450, group: 'ring' });
+  react(3, 'BONUS GENEHMIGT!');
+  jingle();
+}
+function surfaceContacts(b, projectOnly = false) {
+  for (const w of walls) hit(b, w, 0, projectOnly);
+  for (const post of posts) hit(b, post, 0, projectOnly);
+  for (const bumper of bumpers) hit(b, bumper, 2, projectOnly);
+  for (const f of flippers) hit(b, f, 1, projectOnly);
+}
+function onField(b) {
+  return !b.held && !b.ramp && !b.catchTime && !b.trap && !b.lift;
+}
+function separate(a, b, pass) {
+  let x = a.x - b.x, y = a.y - b.y;
+  const distance = Math.hypot(x, y);
+  if (distance >= diameter) return false;
+  if (distance < 1e-8) {
+    x = a.prevX - b.prevX;
+    y = a.prevY - b.prevY;
+    if (!x && !y) {
+      x = b.vx - a.vx;
+      y = b.vy - a.vy;
+      // An oblique axis also gives the pair room along a narrow channel.
+      if (!x && !y) {
+        x = a.id < b.id ? -1 : 1;
+        y = x * .75;
+      }
+    }
+  }
+  const length = Math.hypot(x, y);
+  x /= length;
+  y /= length;
+  const v = (a.vx - b.vx) * x + (a.vy - b.vy) * y;
+  if (v < 0) {
+    a.vx -= v * x;
+    a.vy -= v * y;
+    b.vx += v * x;
+    b.vy += v * y;
+    if (v < -35 && !(a.click > 0 || b.click > 0)) {
+      a.click = b.click = .035;
+      tone(1700, .048, 'triangle', .13);
+    }
+  }
+  const shift = (diameter - distance + .001) / 2;
+  // Opposing rails can cancel a purely normal correction indefinitely.
+  // Break that symmetry once, using positions only, along the tangent.
+  const pinned = pass === 8 && (Math.abs(x) < 1e-8 || Math.abs(y) < 1e-8);
+  const slide = pinned ? Math.min(1, shift) : 0;
+  const dx = x * shift - y * slide, dy = y * shift + x * slide;
+  a.x += dx;
+  a.y += dy;
+  b.x -= dx;
+  b.y -= dy;
+  return true;
+}
+function solvePairs(active) {
+  const field = active.filter(onField);
+  if (!field.length) return;
+  // The rail constrains the upper ball. At either mouth an oncoming free
+  // ball must rebound too, even while the rider has stopped to yield.
+  const mouths = [];
+  for (const b of active) {
+    if (!b.ramp) continue;
+    const end = b.ramp.path[b.z < .5 ? 0 : 6];
+    if (Math.hypot(b.x - end[0], b.y - end[1]) <= diameter)
+      mouths.push({ x: b.x, y: b.y, r: diameter / 2 });
+  }
+  // Reproject displaced balls without firing kickers, targets or sounds a
+  // second time. Normally the first pass finds no penetration at all.
+  for (let pass = 0; pass < 80; pass++) {
+    let changed = false;
+    for (const mouth of mouths) {
+      for (const b of field) {
+        if (!hit(b, mouth)) continue;
+        surfaceContacts(b, true);
+        changed = true;
+      }
+    }
+    for (let i = 1; i < field.length; i++) {
+      for (let j = 0; j < i; j++) {
+        if (!separate(field[i], field[j], pass)) continue;
+        surfaceContacts(field[i], true);
+        surfaceContacts(field[j], true);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
 }
 function step(dt) {
   if (Showdown.tick(dt)) return;
@@ -1655,7 +1904,19 @@ function step(dt) {
     f.w = (f.angle - old) / dt;
     position(f);
   }
-  for (let b of balls) {
+  // A lock or a boss strike can append up to four balls during this tick.
+  // Only the original set is integrated. Assign unnumbered balls in spatial
+  // order so importing a snapshot in a different order gives the same shot.
+  const active = balls.slice();
+  if (active.some((b) => b.id == null)) {
+    active.sort((a, b) => a.x - b.x || a.y - b.y || a.vx - b.vx || a.vy - b.vy);
+    for (const b of active) b.id ??= nextBallId++;
+  }
+  active.sort((a, b) => a.id - b.id);
+  const entries = [], riders = [];
+  for (const b of active) {
+    b.prevX = b.x;
+    b.prevY = b.y;
     if (b.held) {
       if (input.fire) charge = Math.min(1, charge + dt * 1.16);
       b.y = 758 + charge * 46;
@@ -1666,19 +1927,7 @@ function step(dt) {
       continue;
     }
     if (b.ramp) {
-      upperDeck(b);
-      if (b.z >= b.chime) {
-        b.chime += 0.17;
-        noise(0.025, 0.16);
-        tone(830 + 300 * b.z, 0.057, 'sine', 0.09, 470);
-      }
-      b.z = Math.min(1, b.z + dt * 0.96);
-      [b.x, b.y] = curve(b.ramp, b.z);
-      if (b.z === 1) {
-        b.vx = b.ramp.side ? 110 : -110;
-        b.vy = 385;
-        b.ramp = null;
-      }
+      riders.push(b);
       continue;
     }
     if (mechanisms(b, dt)) continue;
@@ -1698,15 +1947,11 @@ function step(dt) {
       b.vy = -1620;
       b.vx = 0;
     }
-    for (let w of walls) hit(b, w);
-    for (let post of posts) hit(b, post);
-    for (let bumper of bumpers) hit(b, bumper, 2);
-    for (let f of flippers) hit(b, f, 1);
+    surfaceContacts(b);
     Showdown.strike(b);
-    if (!p.boss && !b.catchTime) collectSpecial(b);
+    if (!p.boss && !b.catchTime && !b.warpBlocked) collectSpecial(b);
     if (b.ramp || b.catchTime || b.trap || b.lift) continue;
-    for (let r of ramps)
-      if (Math.abs(b.x - r.x) < 23 && Math.abs(b.y - r.y) < 13 && b.vy < -130 && tilted <= 0) lock(b, r);
+    rampSensor(b, entries);
     for (let g of gates)
       if (g.lit <= 0 && Math.abs(b.x - g.x) < 23 && Math.abs(b.y - g.y) < 14) {
         score(900, g.x, g.y, t.b);
@@ -1722,42 +1967,13 @@ function step(dt) {
       b.vx = 60;
     }
   }
-  for (let i = 0; i < balls.length; i++)
-    for (let j = 0; j < i; j++) {
-      let a = balls[i],
-        b = balls[j];
-      if (
-        a.lift ||
-        b.lift ||
-        a.trap ||
-        b.trap ||
-        a.catchTime ||
-        b.catchTime ||
-        a.ramp ||
-        b.ramp ||
-        a.held ||
-        b.held
-      )
-        continue;
-      let x = a.x - b.x,
-        y = a.y - b.y,
-        d = Math.hypot(x, y);
-      if (d >= 20 || !d) continue;
-      x /= d;
-      y /= d;
-      let v = (a.vx - b.vx) * x + (a.vy - b.vy) * y;
-      if (v < 0) {
-        a.vx -= v * x;
-        a.vy -= v * y;
-        b.vx += v * x;
-        b.vy += v * y;
-        tone(1700, 0.048, 'triangle', 0.13);
-      }
-      a.x += (x * (20 - d)) / 2;
-      a.y += (y * (20 - d)) / 2;
-      b.x -= (x * (20 - d)) / 2;
-      b.y -= (y * (20 - d)) / 2;
-    }
+  if (riders.length) moveRiders(riders, active.filter(onField), dt);
+  if (entries.length) resolveEntries(entries);
+  if (active.length > 1) solvePairs(active);
+  for (const b of active) {
+    b.rollX = (b.rollX || 0) + b.x - b.prevX;
+    b.rollY = (b.rollY || 0) + b.y - b.prevY;
+  }
   balls = balls.filter((b) => b.y < 848);
   if (!balls.length && drainWait <= 0) drain();
 }
@@ -2253,25 +2469,125 @@ function art() {
   for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) screw([16, 477, 525][i], [18, 174, 815, 881][j], 4);
   c = ctx;
 }
+// The signal belongs to the moving ball, not to an independent light clock.
+function drawReturnLights(b) {
+  if (!data.detail || ![3, 5, 7].includes(index)) return;
+  const fixed = reduceMotion.matches;
+  for (let i = 0; i < 3; i++) {
+    let z;
+    if (index === 3) z = (fixed ? 0.72 : b.z) - 0.04 * i;
+    if (index === 5) z = 0.56 + 0.048 * i + (fixed ? 0 : b.z * 0.28);
+    if (index === 7) z = 0.76 + 0.06 * i + (fixed ? 0 : b.z * 0.1);
+    if (z < 0.02 || z >= 0.99 || z < b.z - 0.1) continue;
+    const [x, y] = curve(b.ramp, z), [u, v] = curve(b.ramp, z + 0.01);
+    c.save();
+    c.translate(x, y);
+    c.rotate(Math.atan2(v - y, u - x));
+    const color = i === 0 ? 'white' : t.b;
+    if (index === 3) {
+      for (const edge of [-12, 12]) line(-9, edge, 9, edge, color, 4);
+    } else if (index === 5) {
+      line(-9, 0, 8, 0, color, 5);
+    } else {
+      path([[-6, -8], [4, 0], [-6, 8]], null, color, 4);
+    }
+    c.restore();
+  }
+}
+// Left-hand recess (x, y, half-width), mirrored for the right flipper.
+// Narrow gaps between the rails leave room for just the arrow.
+const deckPositions = [
+  [192, 134, 38], [204, 136, 38], [101, 71, 25], [207, 127, 38],
+  [143, 119, 23], [73, 109, 25], [187, 133, 38], [79, 91, 25],
+];
+function deckSignal(side) {
+  const rides = balls.filter((b) => b.ramp?.side === side).sort((a, b) => b.z - a.z || a.id - b.id);
+  if (!rides.length) return;
+  drawReturnLights(rides[0]);
+  if (tilted > 0) return;
+  return ringTarget(side) || rides.find((b) => !b.awarded && (b.z < 0.5 || ringOpen(b))) ||
+    rides.find((b) => b.awarded && b.z < 0.68);
+}
+function drawDeck(b, other) {
+  const side = b.ramp.side;
+  const [x, y] = b.ramp.path[3], dir = side ? -1 : 1;
+  const release = b.z >= 0.33 && (!b.ready || input[side ? 'l' : 'r']);
+  const open = !b.awarded && !release && ringOpen(b);
+  const color = open || b.awarded ? 'white' : t.b;
+  // On Space Ted the rings coincide. Keep the two halves legible.
+  const shared = other && Math.hypot(other.ramp.path[3][0] - x, other.ramp.path[3][1] - y) < 20;
+  const start = shared && !side ? Math.PI / 2 : -Math.PI / 2;
+  const progress = reduceMotion.matches ? 1 : Math.min(1, b.z / 0.415);
+  const radius = 17 + 8 * (1 - progress);
+  c.save();
+  if (!b.ready) c.setLineDash([5, 5]);
+  c.beginPath();
+  c.arc(x, y, radius, start, start + (shared ? Math.PI : TAU) * (0.25 + 0.75 * progress));
+  c.strokeStyle = '#070e25';
+  c.lineWidth = open ? 8 : 5;
+  c.stroke();
+  c.strokeStyle = color;
+  c.lineWidth = open ? 5 : 2;
+  c.stroke();
+  c.restore();
+  const [left, cy, width] = deckPositions[index];
+  const cx = side ? left : 500 - left, arrow = cx + (width > 30 ? dir * 12 : 0);
+  box(cx - width, cy - 15, width * 2, 30, 10, open ? 'white' : '#090d23', color, open ? 3 : 2);
+  if (width > 30) portrait(3, cx - dir * 22, cy, 32);
+  if (b.awarded || release) {
+    label(b.awarded ? '+3500' : 'LÖSEN', arrow, cy + 1, 18, color);
+  } else {
+    c.save();
+    c.translate(arrow, cy);
+    c.scale(dir, 1);
+    const ink = open ? '#090d23' : color;
+    path([[-15, -4], [2, -4], [2, -10], [17, 0], [2, 10], [2, 4], [-15, 4], [-15, -4]],
+      b.ready ? ink : null, ink, 2);
+    c.restore();
+  }
+}
 function drawFlipper(f) {
-  let { x, y, u, v } = f;
-  line(x + 3, y + 7, u + 3, v + 7, '#08081798', 27);
-  line(x, y, u, v, '#091129', 26);
-  line(x, y, u, v, data.flipperColor || (index < 3 ? '#ec3f63' : t.b), 23);
-  line(x - 1, y - 2, u - 1, v - 2, gradient(x, y - 8, x, y + 8, ['#ffffff', '#ffebca', '#edcda9']), 17);
+  let { x, y, u, v, r } = f;
+  line(x + 3, y + 7, u + 3, v + 7, '#08081798', 2 * r + 5);
+  line(x, y, u, v, '#091129', 2 * r + 3);
+  line(x, y, u, v, data.flipperColor || (index < 3 ? '#ec3f63' : t.b), 2 * r);
+  line(x - 1, y - 2, u - 1, v - 2, gradient(x, y - 8, x, y + 8, ['#ffffff', '#ffebca', '#edcda9']), 2 * r - 6);
   if (f.length) line(x, y, u, v, t.a, 8);
   line(x - 1, y - 5, u - 1, v - 5, '#fff', 4);
   screw(x, y, 6);
 }
+function ballGlint(b) {
+  if (reduceMotion.matches) return [2, 3];
+  return [2 + 4 * Math.sin((b.rollX || 0) / 10), 3 + 3 * Math.sin((b.rollY || 0) / 10)];
+}
+function drawBallShadow(b) {
+  const lift = b.ramp ? rampHeight(b.ramp, b.z) / 36 : 0;
+  c.save();
+  // At a projected crossing keep both incoming tracks visible behind the steel.
+  if (b.ramp && data.detail && !reduceMotion.matches && balls.some((q) =>
+    q.ramp && q.ramp.side !== b.ramp.side && Math.hypot(q.x - b.x, q.y - b.y) < 56)) {
+    const pts = [0.07, 0.05, 0.03, 0].map((dz) => curve(b.ramp, Math.max(0, b.z - dz)));
+    const tail = gradient(...pts[0], b.x, b.y, ['#ffffff00', b.ramp.side ? t.b : t.a, '#ffffff']);
+    path(pts, null, tail, 5);
+  }
+  c.globalAlpha = 0.6 - 0.35 * lift;
+  c.beginPath();
+  c.ellipse(b.x + 3 + 5 * lift, b.y + 5 + 14 * lift, 11 + 3 * lift, 10 + lift, 0, 0, TAU);
+  c.fillStyle = '#020518';
+  c.fill();
+  c.restore();
+}
 function drawBall(b) {
   let { x, y } = b;
-  circle(x + 3, y + 5, 11, '#0009');
   let g = c.createRadialGradient(x - 4, y - 5, 1, x, y, 11);
   ['#fff', data.ballColor || '#d9f7ff', data.ballColor || '#536e90', '#0b142b', '#d4eeff'].forEach((v, i) =>
     g.addColorStop(i * 0.25, v),
   );
-  circle(x, y, 10, g, '#fff', 0.9);
+  circle(x, y, 10, g, '#070e25', 2);
+  circle(x, y, 9.4, null, '#fff', 0.9);
   circle(x - 3, y - 4, 2.8, '#fff');
+  const [dx, dy] = ballGlint(b);
+  circle(x + dx, y + dy, 1.45, '#fbffff');
 }
 function ghost(x, y, size, alpha = 1) {
   c.save();
@@ -2646,13 +2962,13 @@ function draw() {
     box(499, 710 - i * 12, 17, 8, 2, charge * 10 > i ? (i > 7 ? '#f55853' : t.a) : '#35354a');
   if (!playing) {
     if (showcase > 12) drawDemo();
-    else drawBall({ x: 509, y: 758 });
+    else {
+      const resting = { x: 509, y: 758 };
+      drawBallShadow(resting);
+      drawBall(resting);
+    }
   }
-  for (let b of balls) {
-    if (b.catchTime && !p?.boss) jaw(b);
-    if (b.ramp) drawDeck(b);
-    if (!b.hidden) drawBall(b);
-  }
+  for (const b of balls) if (b.catchTime && !p?.boss) jaw(b);
   for (let a of sparks) {
     c.globalAlpha = Math.min(1, a.life * 5);
     if (a.shard) {
@@ -2670,6 +2986,15 @@ function draw() {
     label('+' + a.amount, clamp(a.x, 50, 460), a.y, 25, a.color, '#091126');
   }
   c.globalAlpha = 1;
+  // Draw every cue and shadow first so none can cover a second steel ball.
+  if (balls.some((b) => b.ramp)) {
+    const left = deckSignal(0), right = deckSignal(1);
+    if (left) drawDeck(left, right);
+    if (right) drawDeck(right, left);
+  }
+  for (const b of balls) if (!b.hidden) drawBallShadow(b);
+  for (const b of balls) if (!b.hidden && !b.ramp) drawBall(b);
+  for (const b of balls) if (b.ramp && !b.hidden) drawBall(b);
   window.renderCabinet?.(balls, t, data.cabinet3d, playing, time, finalWait > 0 || active);
 }
 // Attract mode is a visual preview. It never writes player state or runs
@@ -2699,7 +3024,10 @@ function drawDemo() {
     x = x0 + (x1 - x0) * f;
     y = y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * 24;
   }
-  drawBall({ x, y });
+  const z = (u - 0.43) / 2.12;
+  const demo = { x, y, z, ramp: z >= 0 && z <= 1 ? r : null, rollX: x, rollY: y };
+  drawBallShadow(demo);
+  drawBall(demo);
 }
 function wake() {
   if (playing) return;
@@ -2711,6 +3039,12 @@ function wake() {
 }
 for (const event of ['pointerdown', 'keydown', 'wheel']) addEventListener(event, wake, { passive: true });
 const sources = new Map();
+function clearControls() {
+  input = {};
+  sources.clear();
+  for (const f of flippers) f.pulse = 0;
+  for (const key of ['l', 'r']) $(key).classList.remove('pressed');
+}
 function control(key, down, source = key) {
   if (!playing || paused) return;
   if (down) sources.set(source, key);
@@ -2725,9 +3059,13 @@ function control(key, down, source = key) {
   if (key === 'l' || key === 'r') {
     cabinetAudio?.play(after ? 'switch' : 'relay', data.fx * (after ? .63 : .38),
       { x: key === 'l' ? -.35 : .35, group: key + (after ? 'on' : 'off'), variant: .1 });
-    if (!after) relay(0.29);
+    if (!after) {
+      for (const b of balls) if (b.ramp) upperDeck(b);
+      relay(0.29);
+    }
   }
   if ((key === 'l' || key === 'r') && after) {
+    pressRing(key);
     for (const f of flippers) if (f.side === (key === 'r' ? 1 : 0)) f.pulse = 0.042;
     relay(0.92);
     noise(0.04, 0.38);
@@ -2766,6 +3104,15 @@ for (let el of [board, $('l'), $('r'), $('fire'), $('n')]) {
   };
 }
 let padPause = false;
+// Keep physical edges separate from game state. A held shoulder button
+// must not become a new press when a dialog or LED round ends.
+const padHeld = new Set();
+function padButton(key, down) {
+  if (padHeld.has(key) === !!down) return;
+  if (down) padHeld.add(key);
+  else padHeld.delete(key);
+  control(key, down, 'g' + key);
+}
 function gamepad() {
   if ($('arcadeHall')?.open) return;
   let pad;
@@ -2774,20 +3121,17 @@ function gamepad() {
   } catch {
     return;
   }
-  if (!pad) return;
-  let down = (i) => pad.buttons[i]?.pressed;
+  const down = (i) => !!pad?.buttons[i]?.pressed;
   if (down(9) && !padPause) {
     if (playing && !paused) pause();
     else if ($('modal').open) $('content').querySelector('button')?.click();
     else $('start').click();
   }
   padPause = down(9);
-  if (playing && !paused) {
-    control('l', down(4) || down(6), 'gl');
-    control('r', down(5) || down(7), 'gr');
-    control('fire', down(0), 'gf');
-    control('n', down(3), 'gn');
-  }
+  padButton('l', down(4) || down(6));
+  padButton('r', down(5) || down(7));
+  padButton('fire', down(0));
+  padButton('n', down(3));
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && playing && !paused) pause();
@@ -2799,7 +3143,6 @@ let last = performance.now(),
   acc = 0,
   hud = 0;
 function frame(now) {
-  if (playing && !paused) rollSound();
   let dt = clamp((now - last) / 1000, 0, 0.06);
   last = now;
   gamepad();
@@ -2822,6 +3165,7 @@ function frame(now) {
       step(1 / 240);
       acc -= 1 / 240;
     }
+    rollSound();
     if (hud <= 0) {
       updateHUD();
       hud = 0.08;
@@ -2848,43 +3192,43 @@ preferences();
 select(0);
 requestAnimationFrame(frame);
 
-// A single filtered noise loop follows the fastest ball, including on ramps.
-let rolling;
-function rollSound() {
-  if (!ac) return;
-  if (!rolling) {
-    const source = ac.createBufferSource(),
-      buffer = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-    const samples = buffer.getChannelData(0);
+// Reuse one noise buffer and at most five independently panned voices.
+const rolling = [];
+let rollBuffer;
+function rollVoice() {
+  if (!rollBuffer) {
+    rollBuffer = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const samples = rollBuffer.getChannelData(0);
     for (let i = 0; i < samples.length; i++)
       samples[i] = (Math.random() * 2 - 1) * (0.72 + 0.28 * Math.sin((2 * Math.PI * 29 * i) / ac.sampleRate));
-    source.buffer = buffer;
-    source.loop = true;
-    const filter = ac.createBiquadFilter(),
-      gain = ac.createGain();
-    filter.type = 'bandpass';
-    filter.Q.value = 1.9;
-    gain.gain.value = 0;
-    const pan = ac.createStereoPanner?.() || ac.createGain();
-    source.connect(filter).connect(gain).connect(pan).connect(cabinetMix);
-    source.start();
-    rolling = { source, filter, gain, pan };
   }
-  let speed = 0, position = 0, weight = 0,
-    ramp = false;
-  if (playing && !paused && !document.hidden && !Showdown.busy())
-    for (const ball of balls) {
-      if (ball.held || ball.catchTime || ball.hidden) continue;
-      const motion = Math.hypot(ball.vx, ball.vy) / 1300;
-      speed = Math.max(speed, motion);
-      position += motion * (ball.x - 270) / 330;
-      weight += motion;
-      if (ball.ramp) ramp = true;
-    }
-  speed = Math.min(1, speed);
+  const source = ac.createBufferSource(), filter = ac.createBiquadFilter(),
+    gain = ac.createGain(), pan = ac.createStereoPanner?.() || ac.createGain();
+  source.buffer = rollBuffer;
+  source.loop = true;
+  filter.type = 'bandpass';
+  filter.Q.value = 1.9;
+  gain.gain.value = 0;
+  source.connect(filter).connect(gain).connect(pan).connect(cabinetMix);
+  source.start(0, rolling.length * .17);
+  return { source, filter, gain, pan };
+}
+function rollSound() {
+  if (!ac) return;
   const now = ac.currentTime;
-  rolling.pan.pan?.setTargetAtTime(weight ? clamp(position / weight, -.85, .85) : 0, now, .045);
-  rolling.source.playbackRate.setTargetAtTime(0.55 + speed, now, 0.04);
-  rolling.filter.frequency.setTargetAtTime((ramp ? 680 : 115) + speed * 270, now, 0.04);
-  rolling.gain.gain.setTargetAtTime(speed * data.fx * 0.25, now, 0.025);
+  const audible = playing && !paused && !document.hidden && !Showdown.busy() && data.fx;
+  const speeds = audible ? balls.map((b) => {
+    if (b.hidden || b.held || b.catchTime || b.lift || b.trap) return 0;
+    return Math.min(1, (b.ramp ? b.railSpeed || 0 : Math.hypot(b.vx, b.vy)) / 1300);
+  }) : [];
+  const level = data.fx * .25 / Math.max(1, speeds.reduce((sum, v) => sum + v, 0));
+  while (rolling.length < speeds.length) rolling.push(rollVoice());
+  rolling.forEach(({ source, filter, gain, pan }, i) => {
+    const b = balls[i], speed = speeds[i] || 0;
+    gain.gain.setTargetAtTime(speed * level, now, .025);
+    if (!speed) return;
+    pan.pan?.setTargetAtTime(clamp((b.x - 250) / 280, -.85, .85), now, .03);
+    source.playbackRate.setTargetAtTime(.55 + speed, now, .04);
+    filter.frequency.setTargetAtTime((b.ramp ? 680 : 115) + speed * 270, now, .04);
+  });
 }

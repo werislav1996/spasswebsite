@@ -151,6 +151,7 @@ const Showdown = (() => {
     for (let y = 0; y < 300; y += 4) panel.fillRect(0, y, 432, 1);
   }
   function launch() {
+    clearControls();
     p.miniPlayed = true;
     mini = {
       rhythm: index % 2 === 1,
@@ -169,8 +170,7 @@ const Showdown = (() => {
     mini = null;
     matrix.hidden = true;
     saveBall = Math.max(4, saveBall);
-    sources.clear();
-    input = {};
+    clearControls();
     announce('KUGELSCHUTZ', 0.64);
   }
   function inputEvent(key, after) {

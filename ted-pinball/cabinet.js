@@ -1,5 +1,9 @@
 /* Physical trim around the 540 x 900 playfield. The underlying game canvas
    remains fully usable when WebGL is unavailable or detail is disabled. */
+// Shared by the 2D shadows and the meshes, even without a WebGL context.
+function rampHeight(r, z) {
+  return 3 + Math.sin(Math.PI * z) * (r.side ? 33 : 19);
+}
 (() => {
   const surface = document.createElement('canvas');
   const context = surface.getContext('webgl2', { alpha: true, antialias: true });
@@ -41,7 +45,7 @@
   key.position.set(-250, 320, 380);
   scene.add(key);
   // A moving strip-light reflection and two coloured banks of arcade lamps.
-  const chrome = new T.ShaderMaterial({
+  const chrome = {
     uniforms: {
       trim: { value: glow.color },
       warm: { value: gold.color },
@@ -49,7 +53,7 @@
     },
     vertexShader: `varying vec3 n;varying vec3 pos;
       void main(){n=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*p;}`,
-    fragmentShader: `varying vec3 n;varying vec3 pos;uniform vec3 trim,warm,enamel;
+    fragmentShader: `varying vec3 n;varying vec3 pos;uniform vec3 trim,warm,enamel;uniform vec2 glint;
       void main(){
         vec3 N=normalize(n);vec3 r=reflect(vec3(0.,0.,-1.),N);
         vec2 uv=r.xy+pos.xy*.001;
@@ -60,12 +64,17 @@
         col+=vec3(1.)*(1.-smoothstep(.08,.14,abs(uv.y-.62+.32*uv.x)))*smoothstep(-.9,-.65,uv.x);
         col+=vec3(.8,.91,1.)*pow(1.-N.z,3.);
         col+=warm*pow(max(0.,cos(17.*uv.x)),12.)*(1.-smoothstep(.01,.13,abs(y+.25)));
-        gl_FragColor=vec4(mix(col*enamel,col,smoothstep(.67,1.2,col.r)),1.);
+        float spot=1.-smoothstep(.03,.21,length(N.xy-glint));
+        col=mix(col*enamel,col,smoothstep(.67,1.2,col.r))+vec3(spot);
+        gl_FragColor=vec4(mix(vec3(.005,.01,.035),col,smoothstep(.15,.42,N.z)),1.);
         #include <colorspace_fragment>
       }`,
+  };
+  const sphere = new T.SphereGeometry(10, 32, 20);
+  const balls = Array.from({ length: 5 }, () => {
+    const uniforms = { ...chrome.uniforms, glint: { value: new T.Vector2() } };
+    return place(sphere, new T.ShaderMaterial({ ...chrome, uniforms }), 0, 0, 15);
   });
-  const sphere = new T.SphereGeometry(10.2, 32, 20);
-  const balls = Array.from({ length: 5 }, () => place(sphere, chrome, 0, 0, 15));
   let dirty = true;
   new ResizeObserver(() => {
     const width = Math.max(1, Math.round(board.clientWidth * 1.04444 * Math.min(2, devicePixelRatio)));
@@ -98,6 +107,7 @@
   scene.add(fill);
   let lastTable,
     lastTilt,
+    parallax = 0,
     lastLayout,
     lastFrame = -1,
     dynamic = [];
@@ -139,8 +149,8 @@
     function coat(z, w, h, mat) {
       const outline = new T.Shape();
       outline.moveTo(0, w);
-      outline.lineTo(length, w * 0.68);
-      outline.absarc(length, 0, w * 0.68, Math.PI / 2, -Math.PI / 2, true);
+      outline.lineTo(length, w);
+      outline.absarc(length, 0, w, Math.PI / 2, -Math.PI / 2, true);
       outline.lineTo(0, -w);
       outline.absarc(0, 0, w, -Math.PI / 2, -1.5 * Math.PI, true);
       piece(
@@ -148,7 +158,7 @@
         new T.ExtrudeGeometry(outline, {
           depth: h,
           bevelThickness: 1,
-          bevelSize: 1.1,
+          bevelSize: 1,
           bevelSegments: 2,
           curveSegments: 8,
         }),
@@ -158,20 +168,19 @@
         z,
       );
     }
-    coat(0, f.r + 1, 7, rubber);
-    coat(7.5, f.r - 2, 3.2, pearl);
+    coat(0, f.r - 1, 7, rubber);
+    coat(7.5, f.r - 4, 3.2, pearl);
     disc(bat, 0, 0, 12, 5.9, 6.4, 2, metal);
     rod(bat, [-3, 0, 13.4], [3, 0, 13.4], 0.8, housing);
     rod(bat, [13, 0, 12], [length - 1, 0, 12], 1.4, f.length ? glow : rubber);
     dynamic.push(() => {
+      // Register the top edge of the rubber with the collision capsule.
+      bat.position.y = 450 - f.y - 8 * parallax;
       bat.rotation.z = Math.atan2(f.y - f.v, f.u - f.x);
     });
   }
   // Both sides of a raised polycarbonate runway follow the same cubic
   // spline as the ramp physics. Twin tubes and supports are real meshes.
-  function height(r, z) {
-    return 3 + Math.sin(Math.PI * z) * (r.side ? 33 : 19);
-  }
   function runway(r) {
     const run = group(0, 0, 0);
     const left = [],
@@ -186,10 +195,10 @@
       const length = Math.hypot(x1 - x0, y1 - y0);
       const dx = (y1 - y0) / length,
         dy = (x1 - x0) / length;
-      const z = height(r, u);
+      const z = rampHeight(r, u);
       for (const sign of [-1, 1]) {
         const px = x + dx * sign * 15,
-          py = -y + dy * sign * 15;
+          py = -y + dy * sign * 15 - z * parallax;
         vertices.push(px, py, z);
         (sign < 0 ? left : right).push(new T.Vector3(px, py, z + 4));
         if (i % 16 === 8) rod(run, [px, py, 0], [px, py, z + 3], 2.5, metal);
@@ -211,7 +220,10 @@
     }
     const chase = piece(run, new T.SphereGeometry(2.65, 8, 6), pearl, 0, 0, 0);
     const line = new T.CatmullRomCurve3(r.side ? right : left);
-    dynamic.push((time) => {
+    dynamic.push((time, play) => {
+      // During play the ball itself drives the signal lights on the canvas.
+      chase.visible = !play && data.detail && !reduceMotion.matches;
+      if (!chase.visible) return;
       chase.position.copy(line.getPoint(Math.max(0, (time * 0.71) % 1)));
       chase.position.z += 2;
     });
@@ -316,21 +328,24 @@
       dirty = true;
       return;
     }
-    if (!dirty && !play && lastTable === table && time - lastFrame < 1 / 30 && showcase < 12) return;
-    lastFrame = time;
-    if (lastLayout !== flippers || lastTable !== table) {
-      rebuild();
-      lastLayout = flippers;
-      lastTable = table;
-    }
     if (lastTilt !== data.tilt) {
       const angle = data.tilt ? 0.245 : 0.055;
+      parallax = Math.tan(angle);
       camera.top = 462 * Math.cos(angle);
       camera.bottom = -camera.top;
       camera.position.set(0, -Math.sin(angle) * 720, Math.cos(angle) * 720);
       camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
       lastTilt = data.tilt;
+      lastLayout = null;
+      dirty = true;
+    }
+    if (!dirty && !play && lastTable === table && time - lastFrame < 1 / 30 && showcase < 12) return;
+    lastFrame = time;
+    if (lastLayout !== flippers || lastTable !== table) {
+      rebuild();
+      lastLayout = flippers;
+      lastTable = table;
     }
     dirty = false;
     surface.style.display = 'block';
@@ -357,8 +372,11 @@
       const b = list[i];
       mesh.visible = Boolean(play && b && !b.hidden && b.y < 891);
       if (mesh.visible) {
-        const z = b.ramp ? height(b.ramp, b.z) + 10 : 11;
-        mesh.position.set(b.x - 270, 450 - b.y - (data.tilt ? 2.5 : 0.5), z);
+        const z = b.ramp ? rampHeight(b.ramp, b.z) + 10 : 10;
+        // The tilted camera projects a point upwards by z * tan(angle).
+        mesh.position.set(b.x - 270, 450 - b.y - z * parallax, z);
+        const [x, y] = ballGlint(b);
+        mesh.material.uniforms.glint.value.set(x / 10, -y / 10);
       }
     });
     renderer.render(scene, camera);

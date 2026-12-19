@@ -221,7 +221,8 @@ Flipper · Canvas und Three.js · Speicheranker `tedpinball.v1`
 - **Referenz** · Klassische digitale Flipperautomaten und 3D Pinball · PC der 1990er, ergänzend mechanische Mehrkugel-Tische.
 - **Bestand** · Acht Tische mit eigenen Aufgaben, Rampen, Multiball, Kampagnenfortschritt und Bossen. Ted verlangt den vollen Napf, die WG bevölkert den Automaten.
 - **Gestaltungsziel** · Spielhalle mit Tischkarussell und Rekord je Tisch. Schräger Blick über die Spielfläche, Leuchtziele und gut sichtbarer Kugelvorrat. Knackende Flipper, Glocken und dichter werdende Musik bei Multiball.
-- **Erhalten und prüfen** · Anschlag ohne spürbare Verzögerung, schnelle Bandenkontakte und mehrere Kugeln prüfen. Tischfreigaben und Kampagnenziele getrennt erhalten.
+- **Rampen** · Sobald am Eingang Platz für einen Kugeldurchmesser ist, kann die nächste Kugel auf derselben Schiene folgen. Oben beide Flipper loslassen und beim geschlossenen Ring den gegenüberliegenden Flipper antippen. Jeder neue Druck zählt für die bereite Kugel am nächsten zur Ringmitte. Sie erhält einmal pro Fahrt 3500 Grundpunkte.
+- **Erhalten und prüfen** · Anschlag ohne spürbare Verzögerung, schnelle Bandenkontakte und mehrere Kugeln prüfen. Tischfreigaben und Kampagnenziele getrennt erhalten. [Rampen und Kontakte](tests/ted-pinball-ramps.browser.py), [Eingaben, Klang und Spielstände](tests/ted-pinball-play.browser.py), [Bossduelle und Kampagne](tests/ted-pinball.browser.py) und [Prüfbericht](ted-pinball/PRUEFBERICHT.md).
 
 **Code** · [ted-pinball/](ted-pinball/) · `hall.css`, `style.css`, `cabinet.js`, `game.js`, `hall.js`, `lobby.js`, `showdown.js` · **Mitbenutzt** `assets/cast/cinema.js`, `assets/cast/three.min.js`, `assets/audio/clips.js`, `assets/audio/scene.js`, `assets/cast/cues.js`
 
