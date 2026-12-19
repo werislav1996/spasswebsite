@@ -136,6 +136,13 @@ export function buildWorld(scene){
   wire(29,2.88,26,29,8.37,26,.045,black);
   halo(31,8.1,20,.82,.82,.82,petrol,12);
   wire(31,8.4,20,31,9.78,20,.082,black);
+  for(const side of [-1,1]){
+    sign('09  /  WARTUNG',76,8.54,32+side*.212,2.98,.47,side<0?P:0,white,ox);
+    box(74.17,6.33,32+side*.25,.34,.46,.12,black);
+    for(let i=0;i<9;i++)box(74.09+i%3*.08,6.23+Math.floor(i/3)*.085,32+side*.32,.047,.052,.03,light);
+    const led=begin(74.17,6.47,32+side*.32);box(74.17,6.47,32+side*.32,.216,.045,.03,petrol);end();
+    moving.push(s=>{led.visible=!!s.flags.service;});
+  }
   sign('HAKEN',29,3.25,26.02,1.6,.36,0,black,petrol);
   street(k,prints,moving,fadeGroup,scene);
   furnish(k,prints,moving,fadeGroup);

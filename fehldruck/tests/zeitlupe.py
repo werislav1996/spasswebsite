@@ -53,8 +53,9 @@ MEASURE = r"""async()=>{
    assert(trigger&&r.info.render.calls>0,'Kein gezeichnetes Abzugsmodell');
    const flash=nodes.find(flare);
    return {abzug:trigger.rotation.x,blitz:flash.visible,winkel:body.rotation.x,
-     schlitten:nodes[1].position.z,vorderschaft:nodes[2].position.z,
-     hebel:groups(nodes[1])[0]?.rotation.z};
+     schlitten:body.getObjectByName('slide')?.position.z,
+     vorderschaft:body.getObjectByName('pump')?.position.z,
+     hebel:body.getObjectByName('bolt')?.rotation.z};
  }
  for(const id of Object.keys(W.GUNS)){
    const s=fresh(id),g=W.current(s.w),events=[];
@@ -187,6 +188,48 @@ MEASURE = r"""async()=>{
    assert(Math.abs(gun.rotation.y)<.26,id+' kehrt nicht zurück');
    inspections.push(id);
  }
+ // Echte Magazinmodelle, beide Hände und der Kontakt der Nahkampfschläge.
+ const changesOfMag=[],strikes=new Set();
+ for(const id of Object.keys(W.GUNS)){
+   const s=fresh(id),body=rig.scene.getObjectByName(id+'-R'),gun=W.current(s.w),start=s.t;
+   const hand=rig.scene.getObjectByName('Hand-R');
+   s.pose={id:'punch',start,duration:.38};
+   for(const u of [.13,.34,.67,.97]){
+     s.t=start+.38*u;readPose(s);
+     const grip=new THREE.Vector3(3,-66,8).applyMatrix4(body.matrixWorld);
+     assert(body.visible&&grip.distanceTo(hand.position)<.01,id+' verliert beim Schlag den Griff');
+     if(u===.34)strikes.add(body.position.toArray().map(Math.round).join('/'));
+   }
+   delete s.pose;
+   if(!body.getObjectByName('mag'))continue;
+   gun.mag=0;gun.left=0;gun.reserve=3;
+   W.updateWeapons(s,{reload:true},dt);
+   const reload=s.w.reload;
+   const mag=body.getObjectByName('mag'),spare=body.getObjectByName('Ersatzmagazin');
+   const hasRound=obj=>obj.getObjectByName('Zubringerpatrone').visible;
+   const at=u=>{
+     s.t=reload.start+reload.duration*u*(id==='dual'?.5:1);
+     W.updateWeapons(s,{},dt);readPose(s);
+   };
+   at(.27);assert(mag.visible&&!hasRound(mag)&&!spare.visible,id+' leeres Magazin');
+   at(.49);assert(!mag.visible&&spare.visible&&hasRound(spare)&&gun.mag===0,id+' Übergabe');
+   const z=spare.position.y;
+   at(.63);assert(spare.position.y>z+45&&gun.mag===0,id+' Einsetzen');
+   at(.7);assert(!spare.visible&&mag.visible&&hasRound(mag)&&gun.mag===3,id+' Einrasten');
+   if(id==='mp'){
+     at(.83);assert(body.getObjectByName('Spannhebel').position.z>50,'Spannhebel fehlt');
+     at(.9);assert(body.getObjectByName('Spannhebel').position.z===0,'Spannhebel klemmt');
+   }
+   changesOfMag.push(id);
+ }
+ assert(strikes.size===8,'Gleiche Kontaktposition für verschiedene Waffen');
+ for(const [variant,id,part] of [['match','pistol','Kompensator'],['kurz','mp','Kurzlauf']]){
+   const s=fresh(id),body=rig.scene.getObjectByName(id+'-R');
+   readPose(s);assert(!body.getObjectByName(part).visible,id+' Umbau vor Wahl sichtbar');
+   s.w.variant=variant;readPose(s);
+   assert(body.getObjectByName(part).visible,id+' Umbau fehlt');
+   if(id==='mp')assert(!body.getObjectByName('Schulterstütze').visible,'Doppelte Stütze');
+ }
  let throws=0;
  for(const item of ['bottle','ashtray','grenade'])for(const high of [true,false]){
    const s=newGame(true);
@@ -228,7 +271,7 @@ MEASURE = r"""async()=>{
    }
  }
  audio.reset();r.dispose();
- return {results,cuts,changes,throws,inspections};
+ return {results,cuts,changes,throws,inspections,changesOfMag,strikes:strikes.size};
 }"""
 
 
@@ -262,6 +305,7 @@ def main():
                 print(row)
             print("Wechsel 100 ms nach Schuss",data["changes"])
             print("Greif- und Prüfbewegungen",data["inspections"])
+            print("Magazinübergabe",data["changesOfMag"],"Nahkampfbewegungen",data["strikes"])
             print("Übergaben bei Wurfphase 0,49",data["throws"])
             print("Abbrüche vor und nach Lademarken",data["cuts"])
         finally:

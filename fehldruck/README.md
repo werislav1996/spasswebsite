@@ -2,7 +2,7 @@
 
 Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss die Beweise aus dem Verlag holen und die Schlagzeile ändern, bevor die Zeitung ausgeliefert wird. Die Werksuhr rückt mit der Geschichte vor. Es gibt keinen Countdown. Einzelspieler, fünf zusammenhängende Abschnitte, für Erwachsene. Die Stärke der Comicgewalt lässt sich vor dem Start einstellen.
 
-[Spiel starten](index.html) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
+[Spiel starten](index.html) · [Aufgaben und Prüfstand](AUFGABEN.md) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
@@ -54,7 +54,7 @@ Am Archivschloss, am Leuchttisch und beim Lesen der drei Indizien ruht die Spiel
 
 1. **Der eigene Nachruf** – Am Knopf neben dem Hoftor Diana zur Rampe rufen. Die Werkskarte hängt in der Loge oder liegt beim Pförtner. Die Rollenannahme befindet sich hinter der Laderampe.
 2. **Die Rotation** – Links an den Papierrollen zur Nordtreppe oder rechts zum Wartungshaken. Die Leiter ist eine weitere Möglichkeit, den Steg zu erreichen. Der Doppelanschlag der Presse kaschiert leise Schritte. Auf Laras Zeichen ducken.
-3. **Der Rand des Bildes** – Durch die Redaktion oder über die Küche zum Fotolabor. Wer der Fälschung nachgehen will, findet ein Kopierprotokoll am Kopierer, die Korrekturfahne auf dem Redaktionstisch und den Registerauszug am Archivregal. Die drei Indizien zählen auf der letzten Seite. F und «Zurück» schliessen die Leseansicht. Am Leuchttisch die Maske nach rechts ziehen. Vor Abholung der Beweisplatte lässt sich das ganze Bild erneut ansehen.
+3. **Der Rand des Bildes** – Durch die Redaktion oder über die Küche zum Fotolabor. Wer der Fälschung nachgehen will, findet ein Kopierprotokoll am Kopierer, die Korrekturfahne auf dem Redaktionstisch und den Registerauszug am Archivregal. Mit allen drei Indizien entschlüsselt Lara nach der Aufnahme der Platte die Wartungstür 09. Verlasse das Fotolabor nach Norden und halte dich in der Redaktion links. Wer die Tür benutzt, umgeht den Lautsprecher. Diana lenkt die Postwache ab. F und «Zurück» schliessen die Leseansicht. Am Leuchttisch die Maske nach rechts ziehen. Vor Abholung der Beweisplatte lässt sich das ganze Bild erneut ansehen.
 4. **Spätausgabe** – Ted am Gitter rufen oder die Osttreppe in den Versand nehmen. Den Stau an der Lichtschranke beseitigen oder am Wartungspult überbrücken. Turm 02 anhalten, die Platte am Fach wechseln. Weggehen, F oder Feuern unterbricht den Vorgang. Danach kann man neu ansetzen. Erst wenn die Platte einrastet, schliesst der Korrektor das innere Versandtor. Die Lichtschranke stoppt es bei belegter Schwelle.
 5. **Redaktionsschluss** – Beim roten Suchstrahl seitlich ausweichen oder in Deckung gehen. Beide hellen Scharniere treffen, den Korrektor flankieren oder das Papierbündel lösen, während er darunter steht. Nach dem Schildbruch läuft er die Westtreppe hinunter. Der vorgehaltene Stempel schützt Kopf und Brust. Beim Ausholen zur Seite gehen und nach einem Fehlschlag kontern. An den Arbeitstischen bleibt der Stempel kurz in der Platte stecken. Für den Pressenabschluss den geschwächten Gegner an die Makulaturpresse locken und dort F drücken. Alternativ mit der Waffe abschliessen. Nach dem Sieg öffnet das Versandtor. Den Hebel mit ▲ umlegen, die Zeitungen zu Dianas Ladeluke verfolgen, zur Strasse hinausgehen und am Kiosk die echte Ausgabe nehmen.
 
@@ -62,23 +62,39 @@ Die fünf Abschnittsanfänge und der Sieg bilden sechs Kontrollpunkte. Der letzt
 
 ## Sondereinsätze
 
-Im Hauptmenü unter **Sondereinsätze** stehen drei unabhängige Aufträge zur Wahl. Jeder Einsatz hat vier Abschnitte. Mit F oder der Touch-Taste die markierten Gegenstände benutzen. Stehen zwei Ziele nebeneinander, kannst du ihre Reihenfolge selbst wählen. Die grosse Raute zeigt zunächst das nähere Ziel oder einen Treppenaufgang.
+Im Hauptmenü unter **Sondereinsätze** stehen fünf Aufträge zur Wahl. Die letzten beiden erzählen die Geschichte des Originals weiter. Alle sind direkt anwählbar. Jeder Einsatz hat vier Abschnitte. Mit F oder der Touch-Taste die markierten Gegenstände benutzen. Stehen zwei Ziele nebeneinander, kannst du ihre Reihenfolge selbst wählen. Die grosse Raute zeigt zunächst das nähere Ziel oder einen Treppenaufgang.
 
-Beim Tod oder über **Pause → Letzter Kontrollpunkt** geht es vom letzten Abschnitt aus weiter. Dieser Stand gilt für den laufenden Einsatz und wird beim Verlassen ins Hauptmenü oder Neuladen verworfen. **Fortsetzen** bleibt der Kampagne vorbehalten.
+Beim Tod oder über **Pause → Letzter Kontrollpunkt** geht es vom letzten Abschnitt aus weiter. **Weiter** lädt den zuletzt erreichten Abschnitt des gewählten Einsatzes und der gewählten Stufe. Ein Druck auf den Namen beginnt wieder von vorn. Im Hauptmenü lädt **Fortsetzen** die Kampagne mit der gespeicherten Stufe. Alle Schlusssequenzen lassen sich mit F, der Leertaste, Esc oder der Schaltfläche überspringen.
 
 - **Hochhaus – Über den Dächern.** Hol den Dienstausweis in der Loge und schalte den Notstrom ein. Beide Treppen führen auf die Galerie. Hinter den Regalen liegen die Kartei und das Tonband. Die Treppe von 19 auf 20 ist kaputt. Starte den Glaslift am Bedienelement in der Kabine. Während der Fahrt kannst du nachladen und die Waffe wechseln. Am Kontrollpunkt vor der Tür wartet eine Schildwache mit zwei Schützen. Weiche hinter die seitlichen Kopierer aus. Nach Tresor und Studio führen zwei Treppen aufs Dach. Richte beide Antennen aus und sende das Original.
-- **Tramdepot – Die letzte Neun.** Zwischen den Wagen hindurch oder durch die offenen Doppeltüren zum Kursblatt und zum Vierkant. Stell die beiden Weichen um und wähle einen der vier Aufgänge zum Stellwerk. Beim Sperrsignal kommen Wachen von beiden Seiten. Hol den Ausdruck, löse die Bremse und trenne die Kupplung. Der Führerstand liegt in Wagen 9.
-- **Güterhafen – Schwarze Fracht.** Vergleiche Frachtbrief und Siegel mit dem Ladungsplan. Über drei Gangways erreichst du die Kisten am Bug und am Heck. Markiere beide, kupple die Winde ein und hebe sie von der Kranbrücke aus an. Ruf Diana, sichere die Druckprobe und geh zum Beiboot am Pier.
+- **Tramdepot – Die letzte Neun.** Zwischen den Wagen hindurch oder durch die offenen Doppeltüren zum Kursblatt und zum Vierkant. Stell die beiden Weichen um und wähle einen der vier Aufgänge zum Stellwerk. Beim Sperrsignal kommen Wachen von beiden Seiten. Kurble direkt am Drucker oder halte das Stellwerk bis zum automatischen Ausdruck. Hol den Ausdruck, löse die Bremse und trenne die Kupplung. Der Führerstand liegt in Wagen 9.
+- **Güterhafen – Schwarze Fracht.** Vergleiche Frachtbrief und Siegel mit dem Ladungsplan. Über drei Gangways erreichst du die Kisten am Bug und am Heck. Markiere beide, kupple die Winde ein und hebe sie von der Kranbrücke aus an. Mit A und D, Ziehen oder Halten steuerst du die Last. Auf neun Metern rastet die Winde ein. Ruf Diana, sichere die Druckprobe und geh zum Beiboot am Pier.
+- **Posttunnel – Unter der Sihl.** Öffne Postsack und Stempelbuch, verfolge die Leitkarte R 17 über die Postbahn und bringe die Druckleitung in Gang. Über die Galerie gelangst du in die Packhalle. Stelle die Zieladresse ein, lege das Original in die Kapsel und schick es zur Bank. Auf den langen Sichtachsen hilft der Karabiner.
+- **Banktresor – Das zweite Buch.** Hole die Kapsel aus dem Rohr, prüfe das Siegel und lege die beiden Buchungen am Pult übereinander. Sichere Quittung und Mikrofilm im Urkundensafe. Über die Saalleitung und die Anzeigetafel zeigst du den Kunden die fehlenden 3 000 Franken.
+
+## Archiv und Steuerung
+
+Unter **Archiv** stellst du für neue Spiele Leicht, Normal oder Schwer ein. Das verändert Reaktionszeit und Schaden der Wachen. Erreichte Kapitel lassen sich mit der damaligen Ausrüstung wiederholen. Der aktuelle Kampagnenspielstand bleibt dabei erhalten. Die eigenen Einsatz- und Kapitelstände sowie Funde und Bestleistungen liegen lokal unter `nassfutter.fehldruck.archiv.v1.*`.
+
+Pro Stufe und Auftrag zählt die kürzeste Zeit inklusive Rätseln und verlorenen Versuchen bis zum Beginn der Schlusssequenz. Pausen zählen nicht. Es gibt je einen Stempel für Abschluss, keinen Alarm und keinen Neustart. Kapitelwiederholungen und Schiessstand sind von der Wertung ausgenommen.
+
+In jedem Sondereinsatz ist ein gesiegelter Sonderdruck in einem begehbaren Nebenraum verborgen. Mit F sicherst du ihn sofort. Wiederholte Funde im selben Raum zählen einmal. Nach einem Fund lässt sich die präzisere, langsamere Korrex wählen, nach drei Funden die kurze MP. Sie kommt schneller ins Visier und streut stärker. Du erkennst die gewählte Variante am Namen im HUD.
+
+Mit F lassen sich Waffen entwaffneter Wachen übernehmen. Ist das Inventar voll, bleibt die getauschte Waffe am Boden. Aus einer Korrex nimmst du die verbliebenen Patronen. Gegenstände, die du mit F ablegst, liegen an der tatsächlich gewählten Stelle.
+
+Unter **Optionen → Touch-Tasten verschieben** ziehst du die zwölf Tasten in freie Bereiche. Drehe das Gerät für die zweite Belegung. **Speichern** übernimmt beide Ausrichtungen, **Standard** setzt das aktuelle Format zurück, **Zurück** verwirft den Entwurf. Die Belegungen liegen unter `nassfutter.fehldruck.touch.v1`.
 
 ### Laufzeiten in der Simulation
 
-Der Test benutzt Spielereingaben, automatische Wegsuche und präzises Zielen. Im zweiten Durchlauf geht die Testfigur im Visier und erledigt frei wählbare Ziele in umgekehrter Reihenfolge. Die Zeiten enthalten die Schlossrätsel. Die rund fünf Minuten sind ein Richtwert für den ersten Durchgang. Es gibt kein Zeitlimit.
+Der Test benutzt Spielereingaben, automatische Wegsuche und präzises Zielen. Im zweiten Durchlauf geht die Testfigur im Visier und erledigt frei wählbare Ziele in umgekehrter Reihenfolge. Die Werte enthalten Rätsel und bei der direkten Fahrt die sechssekündige Schlusssequenz. Sie sind keine Messungen menschlicher Erstspiele. Es gibt kein Zeitlimit.
 
 | Einsatz | Direkt | Im Visier, andere Reihenfolge |
 | --- | ---: | ---: |
-| Hochhaus | 2:58 | 5:03 |
-| Tramdepot | 3:02 | 4:48 |
-| Güterhafen | 3:31 | 5:58 |
+| Hochhaus | 3:04 | 5:03 |
+| Tramdepot | 2:59 | 4:48 |
+| Güterhafen | 3:40 | 6:02 |
+| Posttunnel | 2:53 | 4:41 |
+| Banktresor | 2:42 | 5:06 |
 
 ## Dateien und Suchanker
 
@@ -87,7 +103,8 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 | Bereich | Einstieg im Code |
 | --- | --- |
 | Seite, Layout, Menüs, Eingaben | `index.html` mit `#menu` und `#touch`, `style.css`, `controls.js` mit `input`, `timeline`, `weaponWheel`, `sample` und `flush` |
-| Sondereinsätze | `extras.js` mit `tower`, `depot` und `port` für Grundrisse, Aufgaben und Wachen. `assignments.js` mit `assignment`, `perform`, `liftTravel` und `extraEvents`. `world-extras.js` mit `buildEdition` für Geometrie und bewegliche Teile |
+| Sondereinsätze | `extras.js` und `world-maps.js` mit `tower`, `depot`, `port`, `tunnel` und `vault` für Grundrisse, Aufgaben und Wachen. `assignments.js` mit `assignment`, `perform`, `liftTravel` und `extraEvents`. `world-extras.js` mit `buildEdition` für Geometrie und bewegliche Teile |
+| Archiv und Layout | `progress.js` für Kontrollpunkte, Stempel und Freischaltungen, `save.js` für die Prüfung der Stände, `archive.js` für die Auswahl, `touch-layout.js` für die Tastenpositionen |
 | Spielschleife und Ergebnis | `main.js` mit `boot`, `animate`, `begin`, `finish`. Feste 120 Hz, begrenzte Nachholzeit, adaptive Renderauflösung |
 | Mission und Speicherung | `mission.js` mit `newGame`, `objective`, `focus`, `use`, `machinery`, `events` und `step`. `spuren.js` mit `documents` und `files`. `save.js` mit `restore`, `save`, `load` |
 | Schäden und Tor | `environment.js` mit `impact`, `blastDamage`, `advanceGate` und `restoreGate`. `world-damage.js` für Glas, Leuchten und Rollen. `layout.js` mit `breakables` und `damageScale` |
@@ -109,6 +126,9 @@ Zum schnellen Prüfen im Stammverzeichnis ausführen.
 
 ~~~powershell
 node fehldruck/tests/sondereinsaetze.mjs
+node fehldruck/tests/archiv.mjs
+node fehldruck/tests/kontrollpunkt.mjs
+python -B -X utf8 fehldruck/tests/einsaetze.py --gpu
 node fehldruck/tests/route.mjs
 node fehldruck/tests/route.mjs erkunden
 node fehldruck/tests/route.mjs einsatz

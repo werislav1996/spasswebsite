@@ -1,7 +1,8 @@
 // Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
 // Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
 import {newGame} from './mission.js'
-import {GUNS,resetTrigger} from './weapons.js'
+import {editions} from './extras.js'
+import {GUNS,resetTrigger,VARIANTS} from './weapons.js'
 import {floorAt,breakables,solids} from './layout.js'
 import {restoreGate} from './environment.js'
 import {stand} from './space.js'
@@ -13,7 +14,7 @@ const between=(x,min,max)=>finite(x)&&x>=min&&x<=max
 const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
-const xyz=p=>record(p)&&between(p.x,-5,109)&&between(p.y,-2,24)&&between(p.z,-5,89)
+const xyz=p=>record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&between(p.z,-5,95)
 const bool=x=>typeof x==='boolean'
 let memory=null,volatile=false
 
@@ -41,16 +42,32 @@ function gun(g){
     integer(g.count,1e8)&&integer(g.spent,6)&&bool(g.alt)&&bool(g.silencer)&&
     ['L','R'].includes(g.turn)&&finite(g.fireAt)
 }
-function inventory(s){
+function inventory(s,initial){
   const w=s.w
-  if(!shape(w,defaultState.w)||!shape(s.items,defaultState.items)||!integer(w.slot,2)||
+  if(!shape(w,defaultState.w)||!shape(s.items,initial.items)||!integer(w.slot,2)||
      !integer(w.grenades,2)||!list(w.slots,3,g=>g===null||gun(g))||w.slots.length!==3||
      !w.slots[w.slot]||!['pistol','dual'].includes(w.slots[0]?.id)||w.slots[0].id==='dual'&&!w.dual)return false
   if(!Object.values(s.items).every(g=>g===null||gun(g)))return false
-  // Alle sechs Lang-/Kurzwaffen existieren genau einmal, am Fundort oder im Inventar.
-  const guns=[...w.slots.slice(1),...Object.values(s.items)].filter(Boolean).map(g=>g.id)
-  if(guns.length!==(w.dual?6:7)||new Set(guns).size!==guns.length||guns.includes('pistol')||
-     guns.includes('dual')===w.dual||!w.dual&&w.slots[0].left!==0)return false
+  // Jeder Tausch verschiebt genau eine Waffe. Erbeutete Pistolen liefern nur Munition.
+  if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant))return false
+  if(!w.dual&&w.slots[0].left!==0||s.op&&w.dual)return false
+  const stock=[...initial.w.slots.slice(1),...Object.values(initial.items)].filter(g=>g&&!(w.dual&&g.id==='dual')).map(g=>g.id)
+  const carried=w.slots.slice(1).filter(Boolean).map(g=>g.id)
+  if(carried.length!==new Set(carried).size||carried.some(id=>['pistol','dual'].includes(id)))return false
+  const guns=[...carried,...Object.values(s.items).filter(Boolean).map(g=>g.id)]
+  for(const e of s.enemies){
+    if(e.disarmed){
+      if(['boss','melee'].includes(e.kind))return false
+      if(e.kind==='guard')stock.push('mp')
+      else if(e.kind==='sniper')stock.push('carbine')
+      else if(e.drop)stock.push('pistol')
+    }
+    if(e.drop){
+      if(!e.disarmed||!xyz(e.drop)||!gun(e.drop.gun))return false
+      guns.push(e.drop.gun.id)
+    }
+  }
+  if(stock.sort().join(',')!==guns.sort().join(','))return false
   if(['focus','optic','impulse'].some(k=>w[k]!==undefined&&!between(w[k],0,1))||
      w.reducedMotion!==undefined&&!bool(w.reducedMotion))return false
   const a=w.outgoing
@@ -65,25 +82,27 @@ function inventory(s){
       Object.hasOwn(GUNS,e.id)&&typeof e.action==='string')
 }
 const states=['patrol','suspect','inspect','report','combat','search','return','ko','dead','flee']
-function enemy(e,i){
-  const spawn=defaultState.enemies[i]
-  if(!shape(e,spawn)||!xyz(e)||e.kind!==spawn.kind||e.group!==spawn.group||e.id!==i||
+function enemy(e,i,initial){
+  const spawn=initial.enemies[i]
+  if(!shape(e,spawn)||!xyz(e)||e.kind!==spawn.kind||(e.group!==spawn.group&&!(initial.op==='depot'&&spawn.trigger==='signal'&&e.group===3))||e.id!==i||
      !states.includes(e.state)||!between(e.hp,0,spawn.hp)||!xyz(e.home)||
      !['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
   if((e.hp===0)!==['dead','ko'].includes(e.state))return false
   if(e.wind>0&&!xyz(e.aim))return false
   if(e.tableHit!=null&&!xyz(e.tableHit)||e.volley!==undefined&&!integer(e.volley,4)||
-     e.zone!==undefined&&!['head','torso','arm','leg'].includes(e.zone))return false
+     e.zone!==undefined&&!['head','torso','arm','shoulder','leg'].includes(e.zone))return false
   if(e.shield!==null&&(!spawn.shield||!list(e.shield,2,x=>x===0||x===1)||e.shield.length!==2))return false
   if(e.goal&&!xyz(e.goal)||e.cover&&!xyz(e.cover))return false
   if(e.flank!=null&&e.flank!==true&&!xyz(e.flank))return false
-  return ['until','sensed','slam','push','fall','fallFrom','vy','breakAt','missedAt','deployAt','leadX','leadZ','peekAt','seekAt'].every(key=>e[key]===undefined||finite(e[key]))
+  if(e.dragFrom!=null&&!xyz(e.dragFrom)||e.disarmed!=null&&!bool(e.disarmed))return false
+  return ['disarmedAt','limpUntil','limpSide','shoulderUntil','shoulderSide','armUntil','until','sensed','slam','push','fall','fallFrom','vy','breakAt','missedAt','deployAt','leadX','leadZ','peekAt','seekAt'].every(key=>e[key]===undefined||finite(e[key]))
 }
 function progress(s){
   const k=s.checkpoint,f=s.flags
   if(!integer(k,6)||k<1||s.stage!==Math.min(5,k)||!record(f)||!Object.values(f).every(bool))return false
   if(Boolean(f.entry)!==(k>=2)||Boolean(f.plate)!==(k>=4)||Boolean(f.swap)!==(k>=5)||
      Boolean(f.bossDead)!==(k===6)||f.started)return false
+  if(f.service&&(!f.caseClosed||!f.plate||!finite(s.serviceAt)))return false
   if(k>=2&&(!f.call||!f.card||!finite(s.entryAt)||s.vanAt>s.t))return false
   if(k>=4&&(!f.proof||s.mask<.997||!finite(s.proofAt)||!finite(s.plateAt)))return false
   if(k>=5&&(!f.jam||!f.stopped||!f.side||!finite(s.stopAt)||!finite(s.bossAt)))return false
@@ -98,13 +117,16 @@ function progress(s){
 const parts=new Map(breakables.map(b=>[b.damageId,b]))
 const materials=new Set([...solids.map(b=>b.mat),'concrete','wet'])
 function surroundings(s){
+  const map=editions[s.op]
+  const fixtures=map?new Map(map.breakables.map(b=>[b.damageId,b])):parts
+  const surfaces=map?new Set([...materials,...map.solids.map(b=>b.mat)]):materials
   if(!record(s.damage)||!Object.entries(s.damage).every(([id,h])=>{
-    const b=parts.get(id)
+    const b=fixtures.get(id)
     return b&&record(h)&&integer(h.level,b.kind==='roll'?2:1)&&h.level>0&&
       between(h.at,0,s.t)&&between(h.from,.46,1)
   }))return false
-  if(!list(s.marks,32,m=>xyz(m)&&materials.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
-    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||parts.get(m.id)?.kind==='roll')))return false
+  if(!list(s.marks,32,m=>xyz(m)&&surfaces.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
+    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||fixtures.get(m.id)?.kind==='roll')))return false
   if(s.uiTime!==undefined&&!between(s.uiTime,s.t-1e-6,1e9)||
      s.tableUiAt!==undefined&&!between(s.tableUiAt,0,s.uiTime))return false
   if([s.dispatchMotor,s.dispatchPhase,s.dispatchLift].every(k=>k===undefined))return true
@@ -113,11 +135,23 @@ function surroundings(s){
     Math.abs(u*u*(3-2*u)-s.dispatchLift)<1e-6&&[-1,0,1].includes(s.dispatchMotor)
 }
 
-function restore(raw){
+function assignmentProgress(s,m){
+  const {stage,checkpoint,flags:f}=s
+  if(!integer(stage,m.steps.length)||!stage||stage!==checkpoint||!record(f)||!Object.values(f).every(bool))return false
+  for(const [i,groups] of m.steps.entries()){
+    for(const key of groups.flat())if(!!f[key] !== (i<stage-1))return false
+  }
+  if(s.actionAt!=null&&(!record(s.actionAt)||!Object.entries(s.actionAt).every(([k,t])=>Object.hasOwn(m.tasks,k)&&between(t,0,s.t))))return false
+  if(s.shuntTime!=null&&!between(s.shuntTime,0,s.t+.001))return false
+  if(f.crane&&s.hoist!==1||f.lift&&!finite(s.openAt)||f.signal&&!finite(s.printReady))return false
+  return true
+}
+export function restore(raw,op=null){
   if(typeof raw!=='string'||raw.length>260000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
-  if(!record(s)||s.op!=null)return null
+  if(!record(s)||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
+  const initial=op?newGame(false,op):defaultState,n=initial.enemies.length
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
   if(s.damage===undefined)s.damage={}
   if(s.marks===undefined)s.marks=[]
@@ -125,7 +159,13 @@ function restore(raw){
     !shape(s.p,defaultState.p)||!xyz(s.p)||!between(s.p.hp,.01,100)||!between(s.p.armor,0,30)||
     !between(s.p.eye,.99,1.7)||!between(s.p.pitch,-1.48,1.48)||!between(s.p.lean,-.48,.48)||
     !shape(s.stats,defaultState.stats)||!list(s.stats.seconds,5,x=>finite(x)&&x>=0)||s.stats.seconds.length!==5||
-    !list(s.enemies,25,enemy)||s.enemies.length!==25||!inventory(s)||!progress(s)||!surroundings(s))return null
+    !list(s.enemies,n,(e,i)=>enemy(e,i,initial))||s.enemies.length!==n||!inventory(s,initial)||
+    !(op?assignmentProgress(s,editions[op]):progress(s))||!surroundings(s))return null
+  if(!['kills','ko','alarms','shots','hits','heads'].every(k=>integer(s.stats[k],1e9)))return null
+  if(s.difficulty!=null&&!['easy','normal','hard'].includes(s.difficulty)||s.replay!=null&&!bool(s.replay)||
+     s.retries!=null&&!integer(s.retries,1e6)||s.penalty!=null&&!between(s.penalty,0,1e9))return null
+  if(s.placements!=null&&(!record(s.placements)||!Object.entries(s.placements).every(([k,q])=>
+    ['bottle','bottle2','chair','ashtray'].includes(k)&&!s.flags[k]&&xyz(q)&&integer(q.durability,4))))return null
   restoreGate(s)
   if(!list(s.bolts,12,xyz)||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
      !list(s.projectiles,24,q=>xyz(q)&&[q.vx,q.vy,q.vz,q.born].every(finite)&&
@@ -139,14 +179,14 @@ function restore(raw){
       !between(s.transit.duration,.1,2)||!['vault','hook','ladder'].includes(s.transit.kind))return null
   }else{
     const {x,y,z}=s.p
-    if(y<0||y>8||floorAt(x,z,y)<0||!stand(s,x,y,z,.308,s.p.crouch?1.1:1.74))return null
+    if(y<0||y>(s.op?16:8)||floorAt(x,z,y,s)<0||!stand(s,x,y,z,.308,s.p.crouch?1.1:1.74))return null
   }
   if(s.reporting!=null){
-    if(!integer(s.reporting.id,24))return null
+    if(!integer(s.reporting.id,n-1))return null
     s.reporting=s.enemies[s.reporting.id]
   }
   // Die fest montierte Ersatzkarte in der Loge bleibt immer erreichbar.
-  if(s.flags.card||s.dropCard&&(!xyz(s.dropCard)||floorAt(s.dropCard.x,s.dropCard.z,s.dropCard.y)<0))s.dropCard=null
+  if(!s.op&&(s.flags.card||s.dropCard&&(!xyz(s.dropCard)||floorAt(s.dropCard.x,s.dropCard.z,s.dropCard.y)<0)))s.dropCard=null
   // Alte v2-Stände haben den Wurf bereits beim Tastendruck ausgelöst.
   if(s.pose?.id==='throw'&&s.pose.high===undefined)s.pose.released=true
   if(s.flags.blind&&s.salvo===undefined)s.salvo=3

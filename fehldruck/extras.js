@@ -1,3 +1,4 @@
+import {tunnel,vault} from './world-maps.js'
 // Sondereinsätze. Alle Masse in Metern. Positionen sind auch für Gegner,
 // Geschosse, Zielmarken und die tatsächlich gezeichneten Körper verbindlich.
 function plan(info){
@@ -43,7 +44,7 @@ function tower(){
   ]
  })
  const {block,wall,desk,cover,shelf,sign,task,supply,ramps,rails,decks}=m
- m.boundary(0,15,'glass');m.boundary(15,1.48,'rim')
+ facade(m);m.boundary(15,1.48,'rim')
  // Das Galerieviereck lässt den Blick bis zum Empfang frei.
  for(const x of [2,52]){
   ramps.push([x,x+4,7,19,'z',5,0],[x,x+4,27,39,'z',10,15])
@@ -71,9 +72,9 @@ function tower(){
  for(const x of [26,32])wall(x,5,2.5,.34,5,9.8)
  for(const [x,w] of [[26.65,1.3],[31.35,1.3]])wall(x,5,5,w,.35,9.8)
  for(const y of [5,10])wall(29,y+3,5,3.4,.35,1.8)
- block('cabin',29,9.8,2.5,6,.2,5,'metal',{requires:'lift',floor:true})
- block('shutter',29,10,5,3.4,3,.28,'metal',{gate:'lift'})
- block('shutter',29,5,5,3.4,3,.28,'metal',{requires:'riding'})
+ block('cabin',29,4.8,2.5,6,.2,5,'metal',{dynamic:'cabin',floor:true})
+ block('shutter',29,10,5,3.4,3,.28,'metal',{dynamic:'upperShutter'})
+ block('shutter',29,5,5,3.4,3,.28,'metal',{dynamic:'lowerShutter'})
  m.spots.lift=[29,6.23,.62]
  m.tasks.lift={title:'Glaslift im Norden · 20',label:'Lift zur Direktion starten',tag:'20 ↑'}
  sign('20  ↑  DIREKTION',29,8.54,5.21,5.8,.8,0)
@@ -155,18 +156,22 @@ function depot(){
  for(const x of [16,34,60,78])for(const z of [11,33,55,77])block('pier',x,0,z,1.1,11,1.1)
  for(const x of [10,25,40,54,69,84]){
   const z=x===40?52:x===54?64:x===25?72:x===69?55:39
-  // Auf beiden Seiten offene Doppeltüren und ein durchgehender Mittelgang.
+  const car={track:x,centre:z,dynamic:'tram'}
+  // Zweiflüglige Aussenschiebetüren und ein durchgehender Mittelgang.
   for(const i of [-1,1]){
-   block('cab',x,0,z+i*11,3.5,3.65,2,'metal',{side:i})
-   for(const [offset,d] of [[-8,4],[0,7],[8,4]])block('car',x+i*1.66,0,z+offset,.23,3.5,d)
+   block('cab',x,0,z+i*11,3.5,3.65,2,'metal',{...car,side:i})
+   for(const [offset,d] of [[-8,4],[0,7],[8,4]])block('car',x+i*1.66,0,z+offset,.23,3.5,d,'metal',car)
+   if([10,54,84].includes(x))for(const t of [-1,1])for(const slide of [-1,1]){
+    block('tramDoor',x+i*1.836,0,z+t*4.75+slide*.625,.105,3.48,1.25,'metal',{...car,dynamic:'tramDoor',slide,side:i})
+   }
   }
-  block('roof',x,3.5,z,3.6,.21,23.9)
+  block('roof',x,3.5,z,3.6,.21,23.9,'metal',car)
  }
  for(const [x,z,w,d] of [[8,63,16,.4],[16,70,.4,8],[86,60,16,.4],[78,69,.4,10],[35,21,19,.4],[66,25,15,.4],[47,76,7,1]])wall(x,0,z,w,d,4.4)
  sign('DEPOT WEST',47,3.14,76.54,6.7,.94,0)
  sign('←  DIENST     /     WERKSTATT  →',47,2,76.54,6.6,.55,0)
  desk(8,0,72,7,1.6);desk(87,0,72,6,2)
- for(const [x,z,w,d,h] of [[32,81,5,3],[62,80,5,3],[32,69,4,3,2],[20,39,4,8],[32,31,6,4],[49,20,7,2,2],[67,32,4,4],[73,70,3,4],[64,15,4,3],[23,23,4,3],[47,59,3,3]])cover(x,0,z,w,d,h)
+ for(const [x,z,w,d,h] of [[32,81,5,3],[62,80,5,3],[32,69,4,3,2],[20,39,4,8],[32,31,6,4],[56,20,7,2,2],[67,32,4,4],[73,70,3,4],[64,15,4,3],[23,23,4,3],[47,59,3,3]])cover(x,0,z,w,d,h)
  for(const x of [20,74]){
   ramps.push([x-2,x+2,15,37,'z',0,5],[x-2,x+2,43,63,'z',5,0])
   decks.push([x-2,x+2,37,43,5])
@@ -175,7 +180,7 @@ function depot(){
  }
  decks.push([22,38,38,42,5],[38,56,32,47,5],[56,72,38,42,5])
  for(const z of [38,42])for(const x of [22,56])rails.push([x,z,x+16,z,5])
- for(const z of [32,47])block('glass',47,5,z,18,4.6,.27,'glass')
+ for(const z of [32,47])glazing(m,'depot-z'+z,true,z,38,56,5,4.6,5)
  for(const x of [38,56]){wall(x,5,35,.3,6);wall(x,5,44.5,.3,5)}
  for(const x of [42,52])desk(x,5,39,3,2)
  sign('STELLWERK  09',47,8.5,47.21,12,1.38,0)
@@ -233,8 +238,9 @@ function port(){
  task('bill',23,0,60,'Zollbüro · Frachtbrief','Frachtbrief prüfen','ZOLL')
  task('seal',6,0,8,'Nordkai · Siegel','Siegelnummer kopieren','SIEGEL')
  task('manifest',35,0,38,'Umschlag · Ladungsplan','Zielkisten orten','PLAN')
- block('freight',85,0,3.7,3.5,2.4,3,'wood',{gate:'crane',travel:9,serial:'17'})
- block('freight',72,0,85.3,3.5,2.4,3,'wood',{gate:'crane',travel:9,serial:'42'})
+ block('freight',85,0,3.7,3.5,2.4,3,'wood',{dynamic:'freight',travel:9,serial:'17'})
+ block('freight',72,0,85.3,3.5,2.4,3,'wood',{dynamic:'freight',travel:9,serial:'42'})
+ for(const [x,z] of [[85,3.7],[72,85.3]])for(const a of [-1,1])block('gantry',x+a*3.92,0,z,.78,14,.77)
  task('bow',85,0,6,'Bug · Kiste 17','Peilsender anbringen','17')
  task('stern',72,0,83,'Heck · Kiste 42','Peilsender anbringen','42',P)
  task('winch',53,0,6,'Nordkai · Seilwinde','Winde einkuppeln','WINDE')
@@ -247,4 +253,120 @@ function port(){
  }
  return m
 }
-export const editions={tower:tower(),depot:depot(),port:port()}
+// Dieselbe Zeitfunktion liefert die Posen für Physik, Ton, Aufnahme und Kino.
+const cut=t=>Math.min(1,Math.max(0,t))
+function smooth(t){const v=cut(t);return v*v*(3-2*v)}
+export function tramPose(s,x,u=0){
+ const t=s.shuntTime??s.t??0
+ if(x===54){
+  const f=smooth((u-.083)/.854),z=64-46*f,b=cut((43-z)/21)
+  return {x:54-7*smooth(b),z,yaw:Math.atan(2*b*(1-b)),door:1-smooth(u/.095),spark:u>.12&&u<.88?Math.pow(Math.max(0,Math.sin(u*96)),13):0}
+ }
+ const travel=x===10||x===84
+ const phase=(t+(x===10?0:8))%16,dir=x===10?1:-1
+ const ds=smooth((phase-2.2)/3)-smooth((phase-10.2)/3)
+ const door=1-smooth((phase-1.2)/.87)+smooth((phase-5.24)/.88)-smooth((phase-9.2)/.87)+smooth((phase-13.24)/.88)
+ const spark=travel&&ds>.025&&ds<.975?Math.pow(Math.max(0,Math.cos(t*14.1+x)),19):0
+ return {x,z:travel?39+dir*(ds-.5)*4.6:x===40?52:x===25?72:55,yaw:0,door:travel?door:1,spark}
+}
+export function boatPose(s,u=0){
+ const t=s.t||0,f=smooth((u-.22)/.83),approach=s.flags?.radio?1-smooth(((s.t||0)-(s.actionAt?.radio??-8))/5):1
+ const inbound=u>0?0:approach
+ return {x:100+5*f+3*inbound,y:-.12+Math.sin(t*1.75)*.092,z:86-32*f-18*inbound,yaw:-.13*Math.sin(f*P)+.12*inbound,roll:.025*Math.sin(t*1.3)}
+}
+// Die Rohrweichen liegen an den Gelenken der druckfesten Glasleitung.
+export const tubePath=[[74,1.42,76],[74,6.75,76],[74,6.75,65],[62,6.75,65],[62,6.75,50],[62,8.55,50],[47,8.55,50]]
+export function tubePose(u){
+ const f=smooth((u-.035)/.954),dist=[0,5.33,16.33,28.33,43.33,45.13,60.13]
+ const d=f*dist.at(-1),i=Math.max(1,dist.findIndex(a=>a>=d)),a=tubePath[i-1],b=tubePath[i]
+ const q=(d-dist[i-1])/(dist[i]-dist[i-1])
+ const [x,y,z]=a.map((v,j)=>v+(b[j]-v)*q)
+ return {x,y,z,index:i,dx:b[0]-a[0],dy:b[1]-a[1],dz:b[2]-a[2]}
+}
+export function extraPose(s,b,u=0){
+ if(!b.dynamic)return null
+ let dx=0,dy=0,dz=0,gone=false
+ switch(b.dynamic){
+ case 'tram':case 'tramDoor':{
+  const v=tramPose(s,b.track,u)
+  dx=v.x-b.track;dz=v.z-b.centre
+  if(b.dynamic==='tramDoor'){dz+=b.slide*v.door*1.237;gone=v.door>.994}
+  break
+ }
+ case 'freight':{
+  const q=cut(s.hoist??(s.flags.crane?smooth((s.t-(s.hoistAt??-7))/5):0))
+  const phase=(s.t||0)*1.94+q*7+(b.serial==='42'?2.9:0)
+  const amp=Math.sin(q*P)*.4+q*.163
+  dx=Math.sin(phase)*amp;dz=Math.cos(phase*.81)*amp*.58;dy=9*q
+  break
+ }
+ case 'cabin':dy=s.flags.lift?5:s.transit?.kind==='lift'?s.p.y-5:0;break
+ case 'lowerShutter':case 'upperShutter':{
+  const up=b.dynamic==='upperShutter'?(s.flags.lift?smooth((s.t-(s.openAt??-3))/.94):0):
+   s.flags.riding||s.flags.lift?1-smooth((s.t-(s.transit?.start??-4))/.36):1
+  dy=b.h*up;gone=up>.994;break
+ }
+ default:return null
+ }
+ return {dx,dy,dz,gone}
+}
+
+function glazing(m,prefix,wide,at,a,b,y,h,n,frost=false){
+ const step=(b-a)/n
+ function part(kind,u,base,len,height,thickness,more={}){
+  m.block(kind,wide?u:at,base,wide?at:u,wide?len:thickness,height,wide?thickness:len,
+   ['pane','transom'].includes(kind)?'glass':'metal',{frost,...more})
+ }
+ const c=(a+b)*.5
+ part('sill',c,y,b-a,1.08,.16)
+ part('guardBar',c,y+1.26,b-a,.085,.17)
+ part('transom',c,y+3.72,b-a,h-3.72,.14)
+ for(let i=0;i<=n;i++){
+  const u=a+i*step
+  part('mullion',u,y,.14,h,.21)
+  if(i<n)part('pane',u+step*.5,y+1.08,step-.14,2.64,.055,{damageId:prefix+'-'+i})
+ }
+}
+function facade(m){
+ for(const y of [0,5,10]){
+  for(const x of [0,58])glazing(m,'tower-x'+x+'f'+y,false,x,0,48,y,5,6)
+  glazing(m,'tower-s'+y,true,48,0,58,y,5,8)
+  for(const x of [0,32])glazing(m,'tower-n'+x+'f'+y,true,0,x,x+26,y,5,4)
+ }
+ m.block('glass',29,0,0,6,15,.25,'glass')
+}
+function fittings(id,m){
+ const lights={
+  tower:[[29,0,34],[8,0,28],[50,0,10],[29,5,39],[12,10,12],[48,10,42]],
+  depot:[[7,0,78],[87,0,69],[25,0,19],[66,0,16],[47,5,37],[47,0,70]],
+  port:[[20,0,61],[5,0,47],[53,0,13],[69,5,41],[81,0,32],[85,0,86]],
+  tunnel:[[19,0,70],[32,0,45],[20,0,19],[65,0,8],[80,5,32],[73,0,70]],
+  vault:[[23,0,76],[24,0,35],[34,0,15],[73,0,14],[76,0,46],[77,0,67]]
+ }[id]
+ const paper={
+  tower:[[19,0,23],[40,0,28],[28,5,36],[42,10,35]],
+  depot:[[35,0,74],[60,0,73],[31,0,25],[75,0,18]],
+  port:[[33,0,58],[47,0,53],[87,0,40],[81,0,79]],
+  tunnel:[[11,0,65],[29,0,57],[40,0,16],[72,0,59]],
+  vault:[[36,0,69],[36,0,46],[18,0,37],[60,0,16]]
+ }[id]
+ for(const [i,[x,y,z]] of lights.entries())m.block('lamp',x,y+4.13,z,3.29,.22,.48,'glass',{damageId:id+'-lamp'+i,radius:6.23,base:y})
+ for(const [i,[x,y,z]] of paper.entries())m.block('roll',x,y,z,1.81,1.92,1.81,'paper',{damageId:id+'-paper'+i})
+ // Verdeckte Nischen an der Aussenwand, seitlicher Zutritt hinter Regalen.
+ const [x,z,sx,sz]={
+  tower:[58,48,-1,-1],depot:[0,0,1,1],port:[0,56,1,-1],
+  tunnel:[47,80,-1,-1],vault:[51,86,-1,-1]
+ }[id]
+ m.secret=[x+sx*2.12,1.01,z+sz*2.02]
+ m.block('hideWall',x+sx*3.6,0,z+sz*5.31,7.2,4.62,.36,'metal')
+ m.block('hideWall',x+sx*7.18,0,z+sz*1.49,.38,4.62,3.02,'metal')
+ m.block('roof',x+sx*3.56,4.6,z+sz*2.65,7.28,.17,5.3)
+ if(id==='port')glazing(m,'port-zoll',true,73,1,11,0,4.5,3)
+ if(id==='tunnel')glazing(m,'tunnel-post',true,49,23,33,0,4.5,3)
+ if(id==='vault')glazing(m,'vault-kasse',true,62,67,87,0,4.8,5)
+ m.breakables=m.solids.filter(b=>b.damageId)
+ m.lamps=m.breakables.filter(b=>b.kind==='lamp')
+ return m
+}
+export const editions={tower:tower(),depot:depot(),port:port(),tunnel:tunnel(plan),vault:vault(plan)}
+for(const [id,m] of Object.entries(editions))fittings(id,m)

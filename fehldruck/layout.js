@@ -79,11 +79,11 @@ export function gateLift(s,name) {
     const start=closedAt(s.victoryAt??s.t);
     return start+(1-start)*ease((s.t-(s.victoryAt??-3))/.85);
   }
-  if(name==='crane')return s.flags.crane?ease((s.t-s.hoistAt)/5):0;
+  if(name==='crane')return s.hoist??(s.flags.crane?ease((s.t-s.hoistAt)/5):0);
   if(name==='lift')return s.flags.lift?ease((s.t-s.openAt)/.94):0;
   if(!s.flags[name])return 0;
   const start=name==='entry'?s.entryAt:name==='plate'?s.plateAt:name==='lock'?s.unlockedAt:
-    name==='side'?s.sideAt:name==='started'?s.printAt:name==='ted'?s.grateAt:undefined;
+    name==='side'?s.sideAt:name==='started'?s.printAt:name==='ted'?s.grateAt:name==='service'?s.serviceAt:s.actionAt?.[name];
   if(!Number.isFinite(start))return 1;
   const q=Math.max(0,Math.min(1,(s.t-start)/(name==='entry'?.95:.58)));
   return q*q*(3-2*q);
@@ -201,7 +201,7 @@ prop('barricade','metal',63,80.5,.68,1.04,3.5);
 // Querwände samt Rollenannahme, Nebenpforte, Redaktionstür und Plattenschleuse.
 east(4,20,32); east(27,45,32); east(49,64,32); door(east,20,27,32,0,5.35,10,'entry'); door(east,45,49,32,0,3.5,10,'side');
 south(4,32,64,0,5,'plaster'); south(4,16,64,5,5,'glass'); windowRun('steg',20,28,64,false,5,5,3); south(28,32,64,5,5,'glass'); door(south,16,20,64,5,3.4,5);
-east(64,86,32,5,5,'plaster'); east(92,100,32,5,5,'plaster'); door(east,86,92,32,5,3.45,5,'plate');
+east(64,74.5,32,5,5,'plaster'); door(east,74.5,77.5,32,5,3.15,5,'service'); east(77.5,86,32,5,5,'plaster'); east(92,100,32,5,5,'plaster'); door(east,86,92,32,5,3.45,5,'plate');
 south(32,46,64,0,5,'plaster'); south(32,36,64,5,5,'plaster'); south(40,46,64,5,5,'plaster'); door(south,36,40,64,5,3.1,5,'ted');
 // Über der Maschinenlinie und vor der Ladeluke bleiben echte Durchlässe auf Y 3,2–4,34.
 south(46,47.86,64,0,10,'plaster'); south(50.14,52,64,0,10,'plaster');

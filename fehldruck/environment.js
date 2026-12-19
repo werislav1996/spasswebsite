@@ -1,4 +1,5 @@
 // Ort und Zeitpunkt des Treffers gelten für Physik, Geräusche und sichtbare Schäden.
+import {editions} from './extras.js'
 import {breakables,damageScale} from './layout.js'
 import {clamp,len,wall,obstacle,sound} from './space.js'
 
@@ -34,7 +35,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
   if(s.bolts.length>=12)s.bolts.shift()
   s.bolts.push(pos)
  }
- if(!cosmetic||tear||last||b.gate||b.requires||!kind&&!b.floor||
+ if(!cosmetic||tear||last||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
     ['grenade','ashtray','bottle','bow'].includes(a.id))return
  if(s.marks.length>=32)s.marks.shift()
  const mark={x:pos.x,y:pos.y,z:pos.z,nx:normal.x,ny:normal.y,nz:normal.z,mat}
@@ -44,7 +45,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
 export function blastDamage(s,src,emit){
  // Die vorderste Scheibe hält die Druckwelle dieses Wurfs noch zurück.
  const hits=[]
- for(const base of breakables){
+ for(const base of s.op?editions[s.op].breakables:breakables){
   const b=obstacle(s,base)
   if(!b)continue
   // Am Glas sitzt der erste freie Punkt etwas innerhalb des vorspringenden Rahmens.

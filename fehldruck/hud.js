@@ -1,10 +1,10 @@
 import {editions} from './extras.js'
 import {pending} from './assignments.js'
 import {documents,found} from './spuren.js'
-import {focus,objective,available,names} from './mission.js'
+import {focus,objective,available,names,itemPosition} from './mission.js'
 import {spots} from './layout.js'
 import {point,eyes,dist,angle,face,clear,clamp} from './space.js'
-import {current,GUNS,weaponView} from './weapons.js'
+import {current,weaponView,weaponSpec} from './weapons.js'
 import {lines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
@@ -20,7 +20,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(e.type==='chapter'){hintAt=s.t+2.18;$('hint').textContent='0'+e.id+'    /    '+names[e.id]}
   if(e.type==='say'){
    if(e.ambient&&((s.uiTime??s.t)<until||dialog.length))return
-   if(['end','boss','win','blind','office','run'].includes(e.key)){dialog=[];until=0}
+   if(['end','boss','win','blind','office','run','tower3','afterPaper'].includes(e.key)||e.key.endsWith('Final')){dialog=[];until=0}
    for(const [name,text] of lines[e.key])dialog.push({name,text,pos:e.pos})
   }
   if(e.type==='shot')shotAt=s.t
@@ -41,7 +41,11 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   document.querySelector('.puzzleLine span').textContent=table?'Maske nach rechts ziehen · D / →':'Bis zur roten Marke drehen · D / →'
   $('cancel').textContent=table&&s.flags.proof?'Zurück':'Abbrechen'
   $('hold').hidden=table&&!!s.flags.proof
-  if(s.reading){
+  $('puzzle').classList.toggle('lifting',s.mode==='crane')
+  if(s.mode==='crane'){
+   document.querySelector('.puzzleLine span').textContent='HUB '+(s.hoist*9).toFixed(1)+' / 9 m · A / D'
+   $('puzzle').style.setProperty('--hoist',s.hoist*100+'%')
+  }else if(s.reading){
    $('cancel').textContent='Zurück';$('hold').hidden=true
    document.querySelector('.puzzleLine span').textContent=found(s)+' / 3 Indizien   ·   F / Esc'
    g.drawImage(papers[s.reading],0,0)
@@ -52,12 +56,29 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    g.fillStyle=red;g.fillRect(x-5,0,8,640)
    g.fillStyle=white;g.font='39px Block';g.fillText('RAND  09     →',x+21,330)
    g.font='24px monospace';g.fillText('MORGENROT    /    NEG. 09',x+21,600)
+  }else if(s.lockTarget==='print'||s.lockTarget==='compare'){
+   const compare=s.lockTarget==='compare',u=s.dial
+   document.querySelector('.puzzleLine span').textContent=compare?'Buchungen übereinanderziehen · D / →':'Kurbeln und Fahrbefehl ausgeben · D / →'
+   g.fillStyle=ink;g.fillRect(0,0,1200,640)
+   g.fillStyle=mint;g.font='35px Block';g.fillText(compare?'RENTENBANK    /    KONTOPRÜFUNG':'DEPOT WEST    /    HANDVORSCHUB',68,72)
+   g.save();g.beginPath();g.rect(50,102,1100,460);g.clip()
+   for(const side of compare?[0,1]:[0]){
+    const x=compare?65+side*535:162,y=compare?127+side*251*(1-u):508-u*372
+    g.fillStyle=side?'#efe4c0':white;g.fillRect(x,y,compare?523:872,425)
+    g.fillStyle=ink;g.font='49px Block';g.fillText(compare?(side?'DOPPELBUCH':'REGISTER'):'09      DIENSTFAHRT',x+44,y+73)
+    g.fillRect(x+42,y+92,compare?420:775,6)
+    g.font='28px monospace'
+    const rows=compare?['R 17      /     04:47','Soll           4 820',side?'Morgenrot    − 3 000':'Abzüge             0',side?'Ist            1 820':'Ist            4 820']:['LINIE 9     05:14','HAUPTGLEIS   →   ABSTELLGLEIS','SPERRSIGNAL   /   GESETZT','FREIGABE   09 – W']
+    rows.forEach((line,n)=>{g.fillStyle=n===2?red:ink;g.fillText(line,x+42,y+161+n*61)})
+   }
+   g.restore();g.fillStyle=red;g.fillRect(55,593,1090*u,14)
   }else{
+   if(s.lockTarget==='pressure')document.querySelector('.puzzleLine span').textContent='Druck auf 1,6 bar erhöhen · D / →'
    g.fillStyle=ink;g.fillRect(0,0,1200,640);g.save();g.translate(600,331)
    for(let i=0;i<60;i++){g.fillStyle=i===16?red:white;g.fillRect(-4,-235,8,i%5?16:38);g.rotate(Math.PI/30)}
    g.rotate(s.dial*Math.PI*16/30);g.fillStyle=white;g.beginPath();g.arc(0,0,175,0,Math.PI*2);g.fill()
    g.fillStyle=red;g.fillRect(-12,-186,24,65);g.fillStyle=ink;g.fillRect(-18,-56,36,118);g.restore()
-   g.fillStyle=red;g.font='38px Block';g.fillText('◀  OFFEN',850,377)
+   g.fillStyle=red;g.font='38px Block';g.fillText(s.lockTarget==='pressure'?'◀  1,6 BAR':'◀  OFFEN',850,377)
   }
  }
  function draw(s,opt,mobile){
@@ -85,24 +106,25 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   $('death').hidden=s.mode!=='dead'
   $('puzzle').hidden=true
-  if(['lock','table'].includes(s.mode))evidence(s)
+  if(['lock','table','crane'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
   $('goal').firstElementChild.textContent=map?map.sections[s.stage-1]:(s.practice?'ÜBEN':'0'+s.stage+'   /   '+clock)
   $('goal').lastElementChild.textContent=goal
   $('health').innerHTML='<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>'
-  $('ammo').innerHTML='<small>'+GUNS[gun.id].name+(gun.alt?' • B':'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'
+  $('ammo').innerHTML='<small>'+weaponSpec(s.w,gun).name+(gun.alt?' • B':'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'
   $('alarm').textContent=s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT'
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s)
-  $('prompt').hidden=!currentFocus&&!(s.pose?.id==='plate')
+  $('prompt').hidden=!currentFocus&&!s.held&&!(s.pose?.id==='plate')
   if(s.pose?.id==='plate')$('hint').hidden=true
-  if(currentFocus)$('prompt').textContent='F   '+currentFocus.text
+  if(currentFocus||s.held)$('prompt').textContent='F   '+(currentFocus?.text||'Ablegen')
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
   document.querySelector('[data-key=use]').hidden=!currentFocus&&!s.held&&s.pose?.id!=='plate'
   $('hint').hidden=t>hintAt
   bubble(s)
-  $('game').classList.toggle('ending',s.mode==='ending')
+  const cinema=s.mode==='ending'||s.mode==='finale'
+  $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play')return
   if(!s.op&&!s.practice&&t<2.72){
    const n=clamp((t-2.25)/.47),height=Math.min(.8*h,w*1.02),width=height*800/1024
@@ -129,15 +151,20 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   if(!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(map?.spots||spots)){
    if(key===target||map?.tasks[key]||!available(s,key))continue
-   const b=point(pos)
+   const b=itemPosition(s,key,pos)
    if(dist(b,p)<6.8&&clear(s,a,b,.61)&&Math.abs(p.y+1-b.y)<2.8)marker(b,false)
   }
+  if(map?.secret&&!f.secret&&view.aim<.5){
+   const q=point(map.secret)
+   if(dist(p,q)<4&&clear(s,a,q,.18))marker(q,false,'Sonderdruck')
+  }
+  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<3.5&&view.aim<.5&&clear(s,a,e.drop,.2))marker(e.drop,false)
   if(!s.op&&s.stage===3&&view.aim<.5)for(const [key,q] of Object.entries(documents)){
    const b=point(q.pos)
    if(!f[key]&&dist(b,p)<8.4&&clear(s,a,b,.18))marker(b,false,'Indiz')
   }
   for(const e of s.enemies){
-   if(!e.hp||e.group>s.stage||e.group===5&&!f.swap)continue
+   if(f.bossDead&&t-s.victoryAt>=5||!e.hp||e.group>s.stage||e.group===5&&!f.swap)continue
    if(e.shield&&e.kind==='boss'&&view.aim>.22&&t-(e.deployAt??0)>.44){
     for(const [i,intact] of e.shield.entries())if(intact){
      const side=i?.527:-.527,co=Math.cos(e.yaw),si=Math.sin(e.yaw)
@@ -172,7 +199,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(!s.w.inspect){c.fillStyle=red;c.fillRect(-1.3,-1.3,2.6,2.6)}
   if(s.w.reload){c.strokeStyle=mint;c.lineWidth=3;c.beginPath();c.arc(0,0,24,-1.57,-1.57+6.28*clamp((t-s.w.reload.start)/s.w.reload.duration));c.stroke()}
   c.restore()
-  if(s.practice&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text(GUNS[gun.id].hint,mid,h*.27,Math.min(21,w*.037),white)
+  if(s.practice&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text(weaponSpec(s.w,gun).hint,mid,h*.27,Math.min(21,w*.037),white)
   if(f.crushed&&t-s.victoryAt<1.42){
    const d=t-s.victoryAt
    const u=clamp((d-.085)/.49),leave=clamp((d-1.06)/.36)

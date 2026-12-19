@@ -51,10 +51,10 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #puzzle{display:grid;place-content:center;background:#101113a6;pointer-events:auto;touch-action:none;z-index:3}
 #negative canvas{display:block;width:min(92vw,122vh);height:auto;border:6px solid #f8f1d8;background:var(--ink)}
 .puzzleLine{display:flex;align-items:center;justify-content:space-between;background:var(--ink);font:clamp(14px,2.3vh,24px) Block}.puzzleLine button{font-size:clamp(16px,2.7vh,24px);background:var(--red);min-height:42px}
-#game.ending>:not(#bubble):not(#overlay){display:none!important}
-#credits{background:#121214cd;gap:2.2vh;overflow-y:auto;touch-action:pan-y}
+#game.ending:not(.editing)>:not(#bubble):not(#overlay):not(#skip){display:none!important}
+#credits{justify-content:safe center;background:#121214cd;gap:2.2vh;overflow-y:auto;touch-action:pan-y}
 .coverpair{display:flex;gap:1vw;justify-content:center}.coverpair canvas{width:min(43vw,49vh);height:auto;box-shadow:6px 7px 0 #000;transform:rotate(-2deg)}.coverpair canvas+canvas{transform:rotate(1.8deg)}
-.outro{padding:2vh 3vw;text-align:center;min-width:min(94vw,540px)}.outro h2{font-size:clamp(26px,4.9vh,64px);margin-top:3px}.outro button,.outro a{text-align:center;font-size:clamp(16px,2.6vh,24px)}
+.outro{max-width:96vw;padding:2vh 3vw;text-align:center;min-width:min(94vw,540px)}.outro h2{font-size:clamp(26px,4.9vh,64px);margin-top:3px}.outro button,.outro a{text-align:center;font-size:clamp(16px,2.6vh,24px)}
 #touch{--b:clamp(41px,min(10vh,7.5vw),76px);--gap:calc(var(--b) + 6px);--r:calc(var(--safe) + 4px);--d:max(11px,env(safe-area-inset-bottom))}
 #touch button,#stick{position:absolute;pointer-events:auto;touch-action:none;display:grid;place-content:center;right:var(--r);bottom:var(--d);width:var(--b);height:var(--b);border:2px solid #faf6e2b5;background:#0e1014a8;border-radius:50%;font:700 calc(var(--b)*.44) Arial;padding:0;text-align:center;color:white}
 #touch button:hover{background:#101014cc!important;color:white!important}#touch button.on,#touch button:active{color:var(--ink)!important;background:var(--mint)!important}
@@ -128,3 +128,45 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
  #missions button{padding:.28em .5em}#missions span{font-size:12px}
 }
 @media(max-height:345px){#menu{overflow:auto;align-items:start;touch-action:pan-y}}
+#skip{position:absolute;right:var(--safe);bottom:max(22px,env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);pointer-events:auto;font-size:19px}
+#archiveButton b{font:700 .65em Text}
+#archive{width:min(680px,94vw)}
+#archive label,#records>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#archive select{max-width:66%;background:var(--ink);color:var(--paper);padding:7px;font:700 15px Text;border:0}
+#chapters{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#chapters button,#creditsHome,#editLayout{font-size:clamp(16px,2.45vh,23px);padding:.5em}
+#chapters button:disabled{opacity:.48;cursor:default}
+#records>div{border-bottom:1px solid #99998d;padding:6px 0;font:700 14px Text}
+#records b{font-family:monospace}
+#archiveWarning:empty,#layoutStatus:empty{display:none}
+#missions .missionRow{display:grid;grid-template-columns:1fr auto;gap:4px}
+#missions .carry{display:flex;justify-content:center;flex-direction:column;font-size:19px;background:#073b39;color:var(--paper);min-width:88px}
+#missions .carry span{font-size:13px}
+#score,#storyScore{display:block;white-space:pre-line;line-height:1.55}
+#game.editing{background:#090c10ad;cursor:default;z-index:5}
+#game.editing>:not(#touch):not(#layoutBar),#game.editing #stick{display:none!important}
+#game.editing #touch button[data-key]{cursor:grab;box-shadow:0 0 0 2px black}
+#game.editing #touch button.grabbed{outline:2px solid var(--mint);z-index:4}
+#layoutBar{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);color:var(--ink);background:var(--paper);padding:8px;pointer-events:auto;width:min(500px,96vw);text-align:center;z-index:6}
+#layoutBar .row{border:0;padding:4px 0 0;gap:3px}
+#layoutBar button{font-size:17px;padding:6px 10px;background:var(--ink);color:var(--paper)}
+#dragHint{display:block;font:700 14px Text}
+#puzzle.lifting{background:transparent;place-content:end center;padding-bottom:6vh}
+.lifting #negative{display:none}
+.lifting .puzzleLine{width:min(94vw,680px);background:linear-gradient(90deg,#066058 var(--hoist),#121315 0);color:white}
+@media(max-width:520px){
+ #chapters{grid-template-columns:1fr}#archive label{font-size:14px}
+ #missions .missionRow{grid-template-columns:1fr}#missions .carry{flex-direction:row;gap:12px}
+ #missions button{font-size:20px}#missions span{font-size:13px}
+}
+@media(max-height:520px){
+ #game.editing #layoutBar{padding:4px 9px}#layoutBar button{font-size:15px}
+ #actions button{padding-block:.28em}#menu .menuPanel{padding-block:2vh}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #credits{flex-direction:row;align-items:safe center;gap:2vw}
+ .coverpair canvas{width:min(20vw,41vh)}
+ .outro{min-width:0;width:52vw}.outro .pair{display:grid;grid-template-columns:1fr 1fr}
+ .outro button,.outro a,#creditsHome{font-size:16px;padding:.45em}
+ .outro h2{font-size:clamp(21px,7vh,30px)}
+}

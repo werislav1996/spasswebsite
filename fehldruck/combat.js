@@ -1,3 +1,5 @@
+import {makeGun} from './weapons.js'
+import {editions} from './extras.js'
 import {impact,blastDamage} from './environment.js'
 import {patrols,spots,floorAt,lamps} from './layout.js'
 import {point,dist,len,face,angle,vec,eyes,clear,wall,smokeFree,add,move,clamp,path,ground,sound,stand,yardLight} from './space.js'
@@ -13,7 +15,56 @@ export function enemies(groups=patrols){
    dead:-1,walk:0,raise:0,wind:0,aim:null,direction:1}
  }))
 }
-export const active=(s,e)=>e.hp>0&&e.group<=s.stage&&(e.group!==5||s.flags.swap)
+export const active=(s,e)=>e.hp>0&&e.group<=s.stage&&(e.group!==5||s.flags.swap)&&
+ (!s.flags.bossDead||s.t-s.victoryAt<5)
+const reaction=s=>s.difficulty==='easy'?1.34:s.difficulty==='hard'?.81:1
+const serviceGun=e=>e.kind==='sniper'?'carbine':e.kind==='guard'?'mp':e.kind==='boss'?'rifle':'pistol'
+
+// Pro Wache nur ein Gegenstand. Der Feuerstoss, ein zweiter Treffer oder
+// der nachfolgende K.o. dürfen keine zweite Waffe erzeugen.
+function disarm(s,e,emit){
+ if(e.disarmed||e.kind==='melee'||e.kind==='boss'||s.practice)return
+ const gun=makeGun(serviceGun(e))
+ const supply=gun.id==='mp'?12:gun.id==='carbine'?7:8
+ gun.mag=e.reload>s.t?0:Math.max(0,supply-(e.volley??e.attacks%4))
+ gun.reserve=4
+ // Auf der Waffenseite ablegen, bei der Wand am Fuss der Wache bleiben.
+ const target=add(e,vec(e.yaw+1.42),.49),floor=floorAt(target.x,target.z,e.y,s)
+ const free=Math.abs(floor-e.y)<.29&&stand(s,target.x,floor,target.z,.19,.36)&&
+   clear(s,{...e,y:e.y+.19},{...target,y:floor+.19},0)
+ e.drop={x:free?target.x:e.x,y:(free?floor:floorAt(e.x,e.z,e.y,s))+.12,z:free?target.z:e.z,gun}
+ e.disarmed=true;e.disarmedAt=s.t;e.wind=e.reload=e.volley=0;e.aim=e.cover=e.flank=null
+ if(e.hp>0){
+  e.shot=Math.max(e.shot,s.t+.91);e.stun=Math.max(e.stun,s.t+.5)
+  emit({type:'word',word:'KLIRR',pos:eyes(e)})
+  sound(emit,'metal',e.drop)
+ }
+}
+
+// Am Boden entlang ziehen. Eine verdeckte Stelle ist wertvoller als
+// irgendein Wandstück, das für die nächsten Wachen offen einsehbar ist.
+export function pullToCover(s,e){
+ if(!e.ko)return
+ e.push=0
+ const start=copy(e),threats=s.enemies.filter(o=>active(s,o)&&len(o,e)<13).map(eyes)
+ let best=-Infinity,target=null
+ for(let j=0;j<16;j++){
+  const v=vec(s.p.yaw+j*Math.PI/8)
+  for(let i=1;i<=12;i++){
+   const q=add(start,v,i*.15),floor=floorAt(q.x,q.z,start.y,s)
+   if(Math.abs(floor-start.y)>.22||!stand(s,q.x,floor,q.z,.36,.62))break
+   if(i<4||dist(q,s.p)<.53||dist(q,s.p)>2.46)continue
+   if(s.enemies.some(o=>o!==e&&len(o,q)<.73))continue
+   const low={...q,y:floor+.29}
+   if(!clear(s,{...start,y:start.y+.29},low,0))break
+   const hidden=threats.reduce((n,a)=>n+Number(!clear(s,a,low)),0)
+   const shelter=wall(s,low,v,.86).d
+   const score=hidden*5+(.86-shelter)*2-.38*Math.abs(dist(q,s.p)-.87)-.14*Math.abs(i-8)
+   if(score>best){best=score;target={...q,y:floor}}
+  }
+ }
+ if(target){e.dragFrom=start;Object.assign(e,target)}
+}
 export function notice(s,where,radius,quiet=false){
  for(const e of s.enemies){
   if(!active(s,e)||e.state==='combat'||e.state==='report')continue
@@ -33,6 +84,7 @@ export function hurt(s,amount,src,emit){
   else sound(emit,'punch',p)
   return
  }
+ amount=Math.round(amount*(s.difficulty==='easy'?.65:s.difficulty==='hard'?1.28:1))
  const armor=Math.min(amount,p.armor)
  p.armor-=armor;p.hp=Math.max(0,p.hp-amount+armor);p.hurt=s.t;p.from=face(p,src)
  sound(emit,'hurt')
@@ -70,12 +122,26 @@ export function injure(s,e,amount,at,id,emit,options={}){
   amount*=head?.19:.42;sound(emit,'metal',at);emit({type:'impact',pos:at,mat:'metal',force:3})
  }
  const side=(at.x-e.x)*Math.cos(e.yaw)+(at.z-e.z)*Math.sin(e.yaw)
- e.hit=s.t;e.zone=head?'head':at.y-e.y<.77?'leg':Math.abs(side)>.235?'arm':'torso'
+ const shoulder=at.y-e.y>=1.28&&Math.abs(side)>.191
+ e.hit=s.t;e.zone=head?'head':at.y-e.y<.77?'leg':shoulder?'shoulder':Math.abs(side)>.235?'arm':'torso'
  e.direction=Math.sign(Math.abs(side)>.11?side:Math.sin(face(e,options.source||p)-e.yaw))||1
  e.hp=options.ko?0:Math.max(0,e.hp-amount*(head?2.6:1))
  e.stun=Math.max(e.stun,s.t+(boss?.08:heavy?.47:.19));e.state='combat'
  e.goal=copy(p);e.lastSeen=s.t;e.suspicion=1
- if(!boss){e.wind=0;e.seekAt=0;e.think=0}
+ if(!boss){
+  e.wind=0;e.aim=null;e.seekAt=0;e.think=0
+  if(e.hp>0){
+   if(e.zone==='leg'){e.limpUntil=s.t+2.75;e.limpSide=e.direction}
+   if(e.zone==='shoulder'){
+    e.shoulderUntil=s.t+1.65;e.shoulderSide=e.direction
+    e.shot=Math.max(e.shot,s.t+.79);e.stun=Math.max(e.stun,s.t+.39)
+   }
+   if(e.zone==='arm'){e.armUntil=s.t+.91;e.shot=Math.max(e.shot,s.t+.53)}
+  }
+  // Das Gewehr liegt rechts in der Hand. Ein Streifer am anderen Arm
+  // unterbricht das Zielen, lässt den Griff an der Waffe aber intakt.
+  if(!e.hp||!e.shield&&(id==='punch'||id==='chair'||e.zone==='arm'&&side>0&&amount>=15))disarm(s,e,emit)
+ }
  s.stats.hits++;s.hit=s.t
  const info={id,head,heavy,ko:!!options.ko,boss,at:copy(at),dir:face(options.source||p,e),target:e.id,press:id==='press'}
  emit({type:'blood',...info});sound(emit,options.ko?'punch':'flesh',at)
@@ -190,7 +256,10 @@ export function fly(s,dt,emit){
    const src={...q,y:q.y+.23}
    sound(emit,'explode',q);notice(s,q,35);emit({type:'boom',pos:src})
    for(const e of s.enemies)if(active(s,e)&&len(q,e)<6&&clear(s,src,eyes(e)))injure(s,e,220-25*len(q,e),{...e,y:e.y+1},'grenade',emit,{environment:true,source:q})
-   if(len(q,s.p)<5&&clear(s,src,eyes(s.p)))hurt(s,Math.round(75-13*len(q,s.p)),q,emit)
+   // Der Kabinenboden und das Dach fahren zwischen zwei statischen
+   // Etagen. In dieser Zeit liegt unter der Kabine kein fester Deckstrahl.
+   const floor=s.p.y,screened=s.transit?.kind==='lift'&&(q.y<floor-.02||q.y>floor+3)
+   if(!screened&&len(q,s.p)<5&&clear(s,src,eyes(s.p)))hurt(s,Math.round(75-13*len(q,s.p)),q,emit)
    blastDamage(s,src,emit)
    return false
   }
@@ -208,6 +277,7 @@ function order(s,e,dest,speed,dt,emit){
  while(e.route.length&&dist(e,e.route[0])<.28)e.route.shift()
  const toward=e.route[0]||dest,a=face(e,toward),dx=Math.sin(a),dz=-Math.cos(a)
  const old=copy(e)
+ if(e.limpUntil>s.t)speed*=.46
  move(s,e,dx*dt*speed,dz*dt*speed,.3)
  const delta=dist(e,old)
  e.walk=delta/dt;e.phase+=delta*4.5;e.step+=delta
@@ -220,7 +290,7 @@ function order(s,e,dest,speed,dt,emit){
 const shout=(s,key,e,emit)=>{if(s.t>s.nextBark){s.nextBark=s.t+4;emit({type:'say',key,pos:copy(e),ambient:true})}}
 function sense(s,e,dt,emit){
  const p=s.p,f=s.flags,t=s.t,d=dist(e,p),boss=e.kind==='boss'
- const unlit=!boss&&lamps.some(b=>s.damage?.[b.damageId]&&dist(b,p)<b.radius&&b.y>p.y&&b.y-p.y<9)
+ const unlit=!boss&&(s.op?editions[s.op].lamps||[]:lamps).some(b=>s.damage?.[b.damageId]&&dist(b,p)<b.radius&&b.y>p.y&&b.y-p.y<9)
  const beam=!s.op&&e.group===1&&p.y<1&&p.z<61&&p.z>41?yardLight(s):null
  const lit=beam&&!beam.blocked&&((p.x-beam.x)/3.6)**2+((p.z-beam.z)/2.65)**2<1
  const dark=!lit&&(f.power&&e.group===3||unlit&&p.speed<3.8),alerted=e.state==='combat'||t<e.heardUntil
@@ -242,14 +312,17 @@ function sense(s,e,dt,emit){
    e.leadZ=clamp((p.z-e.goal.z)/elapsed,-5.8,5.8)
   }else e.leadX=e.leadZ=0
   e.goal=copy(p);e.lastSeen=t
-  e.suspicion=clamp(e.suspicion+dt*(boss?10:alerted?5.4:p.speed>4?3.5:2.45)*(p.crouch?.43:1)*(d<6?2:1)*(lit?1.5:dark?.63:1))
+  e.suspicion=clamp(e.suspicion+dt/reaction(s)*(boss?10:alerted?5.4:p.speed>4?3.5:2.45)*(p.crouch?.43:1)*(d<6?2:1)*(lit?1.5:dark?.63:1))
   if(e.state==='report'){
    if(t>=e.until){e.state='combat';s.stats.alarms++;notice(s,e,29);sound(emit,'alarm',e)}
   }else if(e.suspicion>=.995&&e.state!=='combat'){
    e.state=e.kind==='radio'&&!dark?'report':'combat'
-   if(e.state==='report'){e.until=t+1.3;sound(emit,'radio',e);shout(s,'radio',e,emit)}
+   if(e.state==='report'){
+    // Der Funker sucht während des Anrufs Deckung. Der Ruf bleibt bis
+    // zum Ende unterbrechbar, auch wenn der direkte Sichtkontakt abreisst.
+    e.cover=position(s,e,true);e.think=0;e.until=t+1.3*reaction(s);sound(emit,'radio',e);shout(s,'radio',e,emit)}
    else if(!boss){shout(s,'found',e,emit);notice(s,e,11)}
-   e.shot=t+(alerted?.025:.11)
+   e.shot=Math.max(e.shot,t+(alerted?.025:.11)*reaction(s))
   }else if(e.state!=='combat')e.state='suspect'
  }else{
   e.leadX=e.leadZ=0
@@ -286,10 +359,10 @@ function displacement(s,e,dt,emit){
  return false
 }
 // Seitliche Position mit freiem Anmarsch, Sichtschutz und Abstand zum Partner.
-function position(s,e,cover){
+function position(s,e,cover,retreat=false){
  const side=e.id%2?1:-1,a=eyes(s.p),b=copy(e)
- for(const n of [side,-side])for(const r of [1.35,2.35,3.6,4.75]){
-  const q=add(b,vec(e.yaw+n*(cover?1.65:1.08)),r)
+ for(const n of [side,-side])for(const r of (retreat?[3.6,2.35,1.35]:[1.35,2.35,3.6,4.75])){
+  const q=add(b,vec(e.yaw+n*(retreat?2.61:cover?1.65:1.08)),r)
   if(!stand(s,q.x,q.y,q.z,.34)||Math.abs(floorAt(q.x,q.z,q.y,s)-q.y)>.39||
      !clear(s,{...b,y:b.y+.38},{...q,y:q.y+.38})||
      s.enemies.some(o=>o!==e&&o.hp>0&&dist(o.cover||o,q)<1.14))continue
@@ -306,14 +379,14 @@ function fireBack(s,e,src,aim,boss,emit){
  const p=eyes(s.p),d=len(src,aim),v={x:(aim.x-src.x)/(d||1),y:(aim.y-src.y)/(d||1),z:(aim.z-src.z)/(d||1)}
  const hit=wall(s,src,v,Math.max(d+6,12)),delta=clamp((p.x-src.x)*v.x+(p.y-src.y)*v.y+(p.z-src.z)*v.z,0,hit.d)
  const at=add(src,v,delta),caught=dist(at,p)<(boss?.48:.34)&&at.y>p.y-s.p.eye&&at.y<p.y+.24&&clear(s,src,p)&&smokeFree(s,src,p)
- emit({type:'hostile',pos:src,end:caught?at:hit.at,id:boss?'rifle':e.kind==='sniper'?'carbine':'pistol',time:s.t,attacker:e.id})
+ emit({type:'hostile',pos:src,end:caught?at:hit.at,id:serviceGun(e),time:s.t,attacker:e.id})
  if(caught)hurt(s,boss?22:e.kind==='sniper'?13:7,e,emit)
- else if(hit.body)impact(s,hit,{id:boss?'rifle':e.kind==='sniper'?'carbine':'pistol'},emit)
+ else if(hit.body)impact(s,hit,{id:serviceGun(e)},emit)
 }
 function partnerOf(s,e){
  let nearest=null,best=15
  for(const q of s.enemies){
-  if(q===e||q.group!==e.group||q.hp<=0||q.state!=='combat'||Math.abs(q.y-e.y)>.85||
+  if(q===e||q.disarmed||q.group!==e.group||q.hp<=0||q.state!=='combat'||Math.abs(q.y-e.y)>.85||
      ['melee','boss','sniper'].includes(q.kind)||s.t-q.lastSeen>3.5)continue
   const d=dist(e,q)
   if(d<best){best=d;nearest=q}
@@ -345,7 +418,7 @@ export function ai(s,dt,emit){
   if(s.practice){if(e.id===1)e.x=22+3*Math.sin(t);if(e.id===2)e.x=20+2.8*Math.sin(t*.6);continue}
   if(s.flags.bossDead){if(t-s.victoryAt<5)order(s,e,e.home,3,dt,emit);continue}
   if(dist(e,p)>46&&e.state==='patrol')continue
-  const boss=e.kind==='boss',melee=e.kind==='melee'||boss&&!e.shield,d=dist(e,p)
+  const boss=e.kind==='boss',melee=e.disarmed||e.kind==='melee'||boss&&!e.shield,d=dist(e,p)
   if(boss)e.braced=!e.shield&&!e.wind&&t>=e.stun&&d>2.95
   if(e.stun>t){e.walk=0;continue}
   if(t>=e.check){
@@ -368,7 +441,11 @@ export function ai(s,dt,emit){
    if(e.y<.02){e.lastSeen=t;e.think=0;e.route=[]}
    continue
   }
-  if(e.state==='report'){s.reporting=e;s.alert=Math.max(1,s.alert);continue}
+  if(e.state==='report'){
+   if(e.cover)order(s,e,e.cover,2.08,dt,emit)
+   else e.walk=0
+   s.reporting=e;s.alert=Math.max(1,s.alert);continue
+  }
   e.walk=0
   if(e.state==='combat'||e.state==='suspect'){
    s.alert=Math.max(s.alert,e.state==='combat'?2:1)
@@ -392,7 +469,7 @@ export function ai(s,dt,emit){
     if(e.flank)shout(s,'flank',e,emit)
     e.peekAt=t+(e.flank?1.08:.78)
    }
-   const inRange=melee?d<(boss?2.95:1.84)&&Math.abs(e.y-p.y)<1.3:d<42
+   const inRange=melee?d<(boss?2.95:e.disarmed?1.51:1.84)&&Math.abs(e.y-p.y)<1.3:d<42
    if(e.wind){
     if(t>=e.wind){
      const aim=e.aim,src=eyes(e)
@@ -400,7 +477,10 @@ export function ai(s,dt,emit){
      const line=clear(s,src,eyes(p))&&smokeFree(s,src,eyes(p))&&Math.abs(angle(face(e,p)-e.yaw))<(melee?.94:.43)
      if(melee){
       e.slam=t
-      if(line&&inRange&&dist(aim,p)<1.35){sound(emit,'stamp',e);hurt(s,boss?28:15,e,emit)}
+      if(e.disarmed){
+       if(line&&inRange&&dist(aim,p)<.97){sound(emit,'punch',e);hurt(s,8,e,emit)}
+       else e.stun=t+.43
+      }else if(line&&inRange&&dist(aim,p)<1.35){sound(emit,'stamp',e);hurt(s,boss?28:15,e,emit)}
       else {
        e.stun=t+1.23;e.missedAt=t;e.tableHit=boss?tableUnderStamp(s,e,aim):null
        const contact=e.tableHit||{x:aim.x,y:floorAt(aim.x,aim.z,e.y,s),z:aim.z}
@@ -409,6 +489,11 @@ export function ai(s,dt,emit){
      }else{
       fireBack(s,e,src,aim,boss,emit)
       e.attacks++
+      if(e.kind==='sniper'&&d<10){
+       // Beim Nachsetzen weicht der Schütze rückwärts zur Seite aus,
+       // solange er dabei nicht die Feuerlinie verliert.
+       e.flank=position(s,e,false,true);e.peekAt=t+1.2;e.think=0
+      }
       if(!boss){
        const partner=partnerOf(s,e)
        e.volley=(e.volley??((e.attacks-1)%4))+1
@@ -420,11 +505,15 @@ export function ai(s,dt,emit){
      }
     }
    }else if(e.visible&&inRange&&t>=e.shot&&count<4&&Math.abs(angle(face(e,p)-e.yaw))<.21){
-    e.raise=t;e.wind=t+(boss?melee?.78:.89:melee?.52:e.kind==='sniper'?.66:.35)
+    const brace=e.shoulderUntil>t?.24:e.armUntil>t?.13:0
+    e.raise=t;e.wind=t+((boss?melee?.78:.89:melee?.52:e.kind==='sniper'?.66:.35)+brace)*reaction(s)
     e.aim=melee?eyes(p):track(e,p,e.wind-t);e.braced=false
     if(melee)e.tableHit=null
-    if(melee||boss)sound(emit,'windup',e)
+    if(melee&&!e.disarmed||boss)sound(emit,'windup',e)
     count++
+   }else if(!boss&&e.shield&&e.visible&&d>4.8&&e.shot>t){
+    // Schild voraus. Die zweite Wache nutzt die freie Flanke.
+    order(s,e,e.goal||e.home,1.82,dt,emit)
    }else if(e.peekAt>t&&(e.flank||e.cover)&&e.shot>t){
     order(s,e,e.flank||e.cover,2.72,dt,emit)
    }else if(!e.visible||melee&&!inRange||!boss&&d>13&&e.kind!=='sniper'){

@@ -157,7 +157,7 @@ function person(root,kind,images){
   shape(mag,ink,0,.033,-.063,.091,.156,.286)
   shape(mag,gray,0,.033,-.19,.105,.167,.051)
   for(let j=0;j<3;j++)shape(mag,gray,.047,.031,-.136+j*.044,.012,.073,.019)
-  const length=kind==='sniper'?.94:.54
+  const length=kind==='sniper'?.94:kind==='radio'||kind==='shield'?.28:.54
   shape(weapon,ink,0,-.158,.045,.117,length,.16)
   shape(weapon,gray,0,-.14,.139,.092,length*.76,.045)
   shape(weapon,ink,0,-length*.6-.165,.059,.081,.223,.081,2)
@@ -227,28 +227,71 @@ function closeDispatch(r,e,t){
  lead.scale.y=Math.max(.012,direction.length())
  lead.quaternion.setFromUnitVectors(along,direction.normalize())
 }
+// Die Waffe liegt unabhängig von der Wache in der Welt. Auch ein Tausch
+// bleibt hier sichtbar. Die Geometrie wird pro Typ nur einmal aufgebaut.
+function droppedModel(id){
+ const root=new T.Group(),g=joint(root),pistol=id==='pistol',revolver=id==='revolver',mp=id==='mp',bow=id==='bow'
+ const short=pistol||revolver,wood=id==='pump'||id==='rifle',front=short?revolver?.286:.202:mp?.33:id==='carbine'?.52:.62
+ g.name=id;g.rotation.z=Math.PI/2;g.position.z=front*.41
+ shape(g,short||mp?gray:coat,0,0,-.07,.068,.082,.224)
+ shape(g,ink,0,-.081,.008,.046,.119,.065,0,-.19)
+ shape(g,ink,0,0,-(front+.125)/2,.042,.042,front-.125,2,Math.PI/2)
+ shape(g,brass,0,0,-front+.018,.049,.049,.016,2,Math.PI/2)
+ shape(g,teal,-.035,.022,-.066,.008,.013,.133)
+ shape(g,paper,-.035,.022,-.131,.01,.013,.027)
+ if(revolver)shape(g,gray,0,0,-.074,.09,.09,.084,2,Math.PI/2)
+ if(!short){
+  shape(g,wood?0x8d543b:gray,0,-.016,.128,.056,mp?.026:.068,mp?.174:.231)
+  shape(g,ink,0,-.044,mp?.216:.245,.062,.107,.022)
+  shape(g,wood?0x9e5932:ink,0,-.01,mp?-.215:-.28,.071,.072,mp?.106:.21)
+  if(!wood&&!bow)shape(g,ink,0,-.1,-.116,.053,.18,.072,0,.14)
+  if(id==='rifle'||bow)shape(g,ink,0,.065,-.069,.065,.065,.203,2,Math.PI/2)
+  if(bow){
+   g.rotation.z=0;g.position.y=.053
+   for(const side of [-1,1]){
+    shape(g,gray,side*.139,0,-.44,.327,.042,.03,0,-side*.36)
+    shape(g,red,side*.293,0,-.385,.068,.024,.068,2)
+    shape(g,ink,side*.148,0,-.259,.391,.008,.009,0,side*.704)
+   }
+  }
+ }
+ bake(root);return root
+}
 function pose(r,e,t){
  const {body,head,root,limbs,weapon,shield,stamp,hinges,panels,mag}=r
  const boss=e.kind==='boss',hit=clamp(1-(t-e.hit)/.29),dead=e.dead>=0?clamp((t-e.dead)/.43):0
  const headHit=e.zone==='head'?hit:0,armHit=e.zone==='arm'?hit:0,legHit=e.zone==='leg'?hit:0
+ // Die Figuren schauen im lokalen Modell nach +Z. Ihre Waffenhand
+ // liegt deshalb auf der negativen X-Seite des gedrehten Modells.
+ const shoulderHit=e.zone==='shoulder'?hit:0
+ const limp=smooth(((e.limpUntil??0)-t)/.48)*(1-dead)
+ const sag=smooth(((e.shoulderUntil??0)-t)/.53)*(1-dead)
  const chest=!e.zone||e.zone==='torso'?hit:hit*.23
- const flinchSide=e.direction||1
+ const flinchSide=-(e.direction||1)
  const swing=e.wind?clamp((t-e.raise)/(e.wind-e.raise)):0
  const after=t-(e.slam??-3),stuck=t-(e.missedAt??-3)
  const planted=stuck>=0&&stuck<1.19?1-smooth((stuck-.77)/.42):0
  const impact=Math.max(planted,clamp(1-after/.47))
- const strike=e.wind&&(e.kind==='melee'||boss&&!e.shield)?smooth((swing-.706)/.294):0
+ const strike=e.wind&&(e.disarmed||e.kind==='melee'||boss&&!e.shield)?smooth((swing-.706)/.294):0
  const attack=Math.max(impact,strike)
  const reload=clamp((e.reload-t)/2.2),walk=clamp(e.walk/1.7),phase=e.phase
  const step=walk*(1-attack)
  const breakAge=t-(e.breakAt??-3),broken=smooth(breakAge/.48),opening=boss?smooth((t-(e.deployAt??-1))/.42):1
  root.position.set(e.x,e.y+.012+dead*.22,e.z)
+ if(e.ko&&e.dragFrom&&t-e.dead<.61){
+  const pull=1-smooth((t-e.dead-.09)/.52)
+  root.position.x+=(e.dragFrom.x-e.x)*pull
+  root.position.z+=(e.dragFrom.z-e.z)*pull
+ }
  root.rotation.set(0,Math.PI-(dead?e.fall:e.yaw),0);root.rotateX(1.53*dead*dead)
  root.scale.setScalar(boss?1.145:1)
  body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.008*Math.sin(t*2.6+e.id)-.108*attack-.201*legHit
- body.position.x=.075*flinchSide*(armHit-legHit)
+ body.position.y-=.071*limp*(.61+.39*Math.cos(phase)*step*(e.limpSide||1))
+ body.position.x=.075*flinchSide*(armHit-legHit-.68*shoulderHit)
  body.position.z=.193*attack-.068*chest
  body.rotation.set(.13*step-.39*chest+.422*attack+.256*legHit,(.37*chest+.42*armHit)*flinchSide-.174*swing,(.19*chest+.232*legHit)*flinchSide-.104*planted)
+ body.rotation.y+=.67*shoulderHit*flinchSide
+ body.rotation.z+=.28*shoulderHit*flinchSide+.11*sag*(e.shoulderSide||0)
  head.rotation.set(-headHit*.79-.143*chest+.19*reload+.081*attack,
    .44*Math.sin(t*2+e.id)*(e.state==='combat'?.08:1)+.343*headHit*flinchSide,-(.253*headHit+.107*chest)*flinchSide)
  if(r.eyes){
@@ -266,7 +309,7 @@ function pose(r,e,t){
   panels[i].rotation.z=side*split*.92
   panels[i].position.set(-side*split*.88,-split*split*1.08,.36*split)
  })
- stamp.visible=e.kind==='melee'||boss&&!e.shield;weapon.visible=!stamp.visible
+ stamp.visible=e.kind==='melee'||boss&&!e.shield;weapon.visible=!stamp.visible&&!e.disarmed
  const ready=stamp.visible&&!e.wind&&e.braced&&!dead&&!planted
  const slide=Math.sin(Math.PI*smooth((1-reload-.24)/.47))
  const grip=reload?smooth((1-reload)/.20)*smooth(reload/.27):0
@@ -278,12 +321,25 @@ function pose(r,e,t){
   leg.position.y=.83-legHit*.139
   leg.rotation.x=q*.51-.22*attack-legHit*(.41+.52*struck);leg.rotation.z=side*(.085+legHit*.124)
   knee.rotation.x=Math.max(0,-Math.cos(phase)*side)*step*.73+.41*attack+legHit*(.72+.81*struck)
+  if(limp&&side===-e.limpSide){
+   leg.rotation.x*=1-.67*limp
+   knee.rotation.x+=limp*(.39+.14*Math.cos(phase))
+  }
   arm.rotation.z=side*(.09+.37*chest+armHit*.992*struck+dead*.6)
   arm.rotation.x=stamp.visible?(side>0?-1.02-swing*1.86+attack*.16:-.49+q*.63-.72*attack):-.45+q*.28-(e.state==='combat'?.71:0)+reload*.69
   elbow.rotation.set(stamp.visible?-.39:e.state==='report'?-2.21:side>0?-.96-reload:-.48,0,0)
   arm.rotation.y=-side*(.24+.41*armHit*struck)
   arm.rotation.x-=.779*armHit*struck
   elbow.rotation.x+=.409*armHit*struck
+  if(side===flinchSide)arm.rotation.x+=1.04*shoulderHit
+  if(side===-e.shoulderSide)arm.rotation.x+=.41*sag
+  if(e.disarmed&&!dead){
+   // Nach dem Verlust der Waffe aus der Deckung in einen kurzen Haken.
+   const punch=side>0?attack:0
+   arm.rotation.x=-.73+q*.24+.46*swing-1.03*punch+.46*armHit*struck
+   arm.rotation.y=-side*(.32+.41*swing-.28*punch)
+   elbow.rotation.x=-1.69+1.58*punch
+  }
   // Das Handgelenk dreht sich unabhängig vom Ellbogen.
   j.wrist.rotation.set(-.08+.31*grip,side*.08,side*(.18+.11*hit))
  }
@@ -443,6 +499,21 @@ function delivery(scene,images){
  return {root,door,diana,lights,wheels,hatch,shutter,column}
 }
 export function cast(scene,images,s,stage=scene){
+ const models=new Map()
+ function floorWeapon(r,e,p,t){
+  const at=e.drop
+  r.loot.visible=!!at&&dist(p,at)<21
+  if(!r.loot.visible)return
+  const id=at.gun.id
+  if(id!==r.lootType){
+   if(!models.has(id))models.set(id,droppedModel(id))
+   r.loot.clear();r.loot.add(models.get(id).clone());r.lootType=id
+  }
+  const age=t-(e.disarmedAt??-1),u=clamp(age/.39),bounce=Math.max(0,1-(age-.39)/.18)
+  const y=1.29*(1-u*u)+(u===1?.105*Math.sin(Math.PI*bounce):0)
+  r.loot.position.set(at.x,at.y-.073+y,at.z)
+  r.loot.rotation.set(.91*(1-u),e.id*1.753+3.6*(1-u),.34*(1-u),'YXZ')
+ }
  const rigs=[],pool=[],ted=cat(scene,images),van=delivery(scene,images)
  const lara=person(joint(scene,85,5,27.52),'lara',images)
  lara.root.name='Lara';lara.root.rotation.y=Math.PI
@@ -464,12 +535,12 @@ export function cast(scene,images,s,stage=scene){
  shadow(lara);shadow(ted)
  // Die Besetzung kann sich ändern. Je Wachtentyp nur die grösste benötigte Anzahl aufbauen.
  function select(s){
-  for(const r of pool){r.assigned=false;r.root.visible=false}
+  for(const r of pool){r.assigned=false;r.root.visible=r.loot.visible=false}
   rigs.length=0
   for(const e of s.enemies){
    let rig=pool.find(r=>!r.assigned&&r.role===e.kind)
    if(!rig){
-    rig=person(joint(stage),e.kind,images);rig.role=e.kind;shadow(rig);pool.push(rig)
+    rig=person(joint(stage),e.kind,images);rig.role=e.kind;rig.loot=joint(stage);rig.loot.name='Beutewaffe';shadow(rig);pool.push(rig)
    }
    rig.assigned=true;rigs.push(rig)
   }
@@ -479,6 +550,7 @@ export function cast(scene,images,s,stage=scene){
   const {t,flags:f,p}=s
   for(const e of s.enemies){
    const r=rigs[e.id]
+   floorWeapon(r,e,p,t)
    r.root.visible=e.group<=s.stage&&dist(p,e)<48&&(!f.bossDead||e.hp<=0||t-s.victoryAt<5)
    if(r.root.visible){
     pose(r,e,t);r.limbs[0].arm.visible=!(e.sever&&options.gore==='full'&&e.dead>=0)

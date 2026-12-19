@@ -385,6 +385,153 @@ def damage():
     put('stampTable', echo(clang, (.032,.18),(.116,.12)), .97, 1.28)
 
 
+def locations():
+    # Auf dem Turm moduliert der Wind die Pfeiftöne der Abspannseile.
+    t = time(4)
+    gust = .6+.23*np.sin(TAU*t*.5)+.16*np.sin(TAU*t*.75+.03)
+    wire = np.sin(TAU*516*t+9*np.sin(TAU*t*.5))+.58*np.sin(TAU*799*t+11*np.sin(TAU*t*.75))
+    put('roofWind', (.26*noise(t, 67, 620)+.11*noise(t, 720, 6600))*gust
+        + .054*wire*gust**3, .73, loop=True)
+    t = time(1.75)
+    rope = noise(t, 310, 4450)*(.122+.068*np.sin(TAU*88*t))
+    rope += .142*np.sin(TAU*628*t+2.1*np.sin(TAU*4*t))
+    for d in (.015, .08, .45, .52, .884, .96, 1.33, 1.395):
+        rope += metal(t, d, rnd.uniform(324, 396), .069, .64)
+    put('liftCable', rope, .73, loop=True)
+    t = time(2)
+    drive = sum(a*np.sin(TAU*f*t+.23*np.sin(TAU*4*t)) for f,a in
+                [(51,.16),(102,.54),(306,.23),(487,.096),(1280,.051)])
+    put('liftDrive', drive+.088*noise(t, 71, 680), .66, loop=True)
+    t = time(.823)
+    put('breakerOff', metal(t, 0, 276, .048, .81)+metal(t, .062, 836, .033, .58)
+        + mode(t, .068, 37, .17, .69, 5.7, .119)+burst(t, .077, 1240, 11420, .033, .48), .86)
+    t = time(1.032)
+    put('breakerOn', metal(t, 0, 194, .08, .92)+metal(t, .126, 406, .033, .66)
+        + mode(t, .127, 100, .256, .47, -.64, .078)+mode(t, .129, 300, .19, .27, -.64, .078)
+        + burst(t, .112, 71, 1250, .156, .16), .84)
+    t = time(.629)
+    put('tapeStart', metal(t, 0, 347, .024, .84)+metal(t, .043, 821, .022, .42)
+        + mode(t, .038, 389, .12, .17, -.94, .071)+burst(t, .069, 790, 6800, .17, .162), .68)
+    t = time(.296)
+    put('squelch', burst(t, .003, 740, 4490, .046, .48)+mode(t, .015, 1220, .038, .2, -.27), .57)
+
+    # Die Speichenreibung trägt das hohe Schleifen der Spurkränze. Die
+    # unregelmässigen Schienenstösse kommen vom Drehgestell in zwei Paaren.
+    t = time(2.4)
+    track = noise(t, 51, 483)*.21+noise(t, 920, 6330)*.047
+    track += .066*np.sin(TAU*1570*t+6*np.sin(TAU*t/2.4))*(.5+.5*np.sin(TAU*t/1.2))**2
+    for j in range(4):
+        for d in (.008+j*.6, .172+j*.6):
+            track += mode(t, d, 89, .046, .92, 1.45)+metal(t, d+.013, 367, .098, .69)
+    put('railRun', track, .82, loop=True)
+    t = time(.316)
+    put('contactArc', sum(burst(t, d, 2470, 14140, .007, a) for d,a in
+        [(0,.96),(.012,.52),(.039,.81),(.054,.78),(.117,.29),(.177,.25)])
+        + mode(t, 0, 100, .057, .26, 2.17), .8, 1.56)
+    t = time(1.429)
+    put('lineBell', sum(mode(t, d, f, .371, g) for d in (0,.227) for f,g in
+        [(676,.83),(1082,.48),(1411,.52),(1729,.38),(2651,.195),(3215,.11)])
+        + metal(t, 0, 451, .041, .29)+metal(t, .226, 491, .043, .34), .74)
+    t = time(1.059)
+    put('airValve', metal(t, 0, 319, .043, .76)+burst(t, .021, 1280, 8700, .223, .41, .029)
+        + burst(t, .084, 285, 5800, .328, .29, .125)+mode(t, .177, 510, .18, .126, .71, .225), .76)
+    t = time(.705)
+    put('railPoints', metal(t, 0, 213, .068, .63)+burst(t, .033, 362, 3461, .119, .32, .033)
+        + mode(t, .189, 72, .071, .95, 2.6)+metal(t, .198, 549, .171, .84)
+        + metal(t, .285, 406, .11, .55), .88)
+    t = time(.833)
+    put('coupler', mode(t, 0, 58, .13, .94, 2.88)+metal(t, .014, 367, .196, .81)
+        + metal(t, .103, 271, .104, .65)+metal(t, .276, 882, .131, .46), .92)
+
+    # Am Kai überlagern sich die langen Wellen der Limmat mit kurzen
+    # aufsteigenden Luftblasen, die erst an der Spundwand hörbar werden.
+    t = time(5)
+    wash = .2+.75*(.5+.5*np.sin(TAU*.4*t+.62*np.sin(TAU*.2*t)))**2
+    water = .18*noise(t, 59, 436)+(.22*noise(t, 305, 1950)+.087*noise(t, 1960, 9200))*wash
+    for _ in range(82):
+        d = rnd.uniform(.012,4.85)
+        water += mode(t, d, rnd.uniform(361, 2270), .016, .23*wash[int(d*SR)], -.47, .009)
+    put('quayWater', water, .69, loop=True)
+    t = time(1.462)
+    gull = np.zeros_like(t)
+    for d,span,f in [(0,.54,1087),(.58,.27,1150),(.89,.39,901)]:
+        u = np.clip((t-d)/span, 0, 1)
+        phi = TAU*np.cumsum(f*(1.16-.56*u+.07*np.sin(TAU*2*u)+.041*np.sin(TAU*18*t)))/SR
+        gull += (.43*np.sin(phi)+.21*np.sin(2*phi)+.09*np.sin(3*phi)+.059*noise(t, 950, 3640))*np.sin(np.pi*u)**1.7
+    put('gullCry', echo(gull, (.116,.22)), .6)
+    t = time(2.5)
+    idle = sum(a*np.sin(TAU*f*t+.27*np.sin(TAU*4*t)) for f,a in
+               [(28,.3),(56,.48),(84,.26),(112,.17),(224,.096)])
+    put('boatEngine', idle*(.64+.23*np.sin(TAU*14*t)+.09*np.sin(TAU*28*t))
+        + noise(t, 73, 765)*.17*(.7+.3*np.sin(TAU*28*t)), .74, loop=True)
+    t = time(2.221)
+    horn = sum(g*np.sin(TAU*f*(t+.002*np.exp(-t/.048))) for f,g in
+               [(109,.58),(110,.21),(164,.55),(218,.27),(328,.28),(436,.16),(654,.08),(872,.043)])
+    horn *= np.clip(t/.113,0,1)*np.exp(-np.maximum(t-.76,0)*6)
+    put('shipHorn', echo(horn, (.249,.26),(.383,.16),(.533,.081)), .74)
+    t = time(.612)
+    put('chainLoad', sum(metal(t, d, f, .136, a) for d,f,a in
+        [(0,269,.72),(.024,781,.58),(.067,1293,.48),(.116,433,.8),(.167,1197,.56),(.22,594,.39)])
+        + mode(t, .125, 87, .108, .67, 1.48), .86)
+    t = time(1.5)
+    winch = .25*np.sin(TAU*112*t)+.19*np.sin(TAU*336*t)+.096*np.sin(TAU*672*t)
+    winch += (.65+.35*np.sin(TAU*12*t))*noise(t, 320, 3880)*.23
+    put('winchWheel', winch, .68, loop=True)
+
+    # Rohrpost und Tresor haben verschiedene mechanische Quittierungen.
+    t = time(3)
+    put('pipeAir', .22*noise(t, 80, 530)+.086*noise(t, 1480, 6600)+.13*np.sin(TAU*158*t)
+        + .07*np.sin(TAU*351*t+.5*np.sin(TAU*t)), .66, loop=True)
+    t = time(.923)
+    put('capsuleSend', metal(t, 0, 617, .038, .64)+mode(t, .047, 78, .097, .87, 3.67)
+        + burst(t, .047, 366, 8100, .18, .46)+mode(t, .104, 241, .172, .45, 2.49, .127), .88)
+    t = time(1.25)
+    tube = .17*noise(t, 216, 2670)+.126*np.sin(TAU*316*t)+.112*np.sin(TAU*632*t)
+    for j in range(5):
+        tube += mode(t, j*.25, 212, .038, .53, .83)+metal(t, .023+j*.25, 971, .036, .28)
+    put('inTube', tube, .71, loop=True)
+    t = time(.741)
+    put('capsuleCatch', burst(t, 0, 401, 6280, .061, .45)+mode(t, .087, 113, .11, .89, 1.25)
+        + metal(t, .105, 662, .17, .77)+metal(t, .268, 1286, .073, .29), .88)
+    t = time(2.25)
+    put('vaultVent', .196*noise(t, 49, 220)+.041*noise(t, 840, 4300)+.23*np.sin(TAU*80*t)
+        + .046*np.sin(TAU*400*t+.3*np.sin(TAU*t/2.25)), .56, loop=True)
+    t = time(1.36)
+    pins = sum(metal(t, d, 374+j*51, .095, .67)+mode(t, d, 94, .062, .72, .91)
+               for j,d in enumerate([0,.116,.217,.302,.38,.449,.513,.573]))
+    put('vaultBolts', pins+metal(t, .715, 203, .29, .98)+mode(t, .708, 48, .154, 1, 2.21)
+        + burst(t, .744, 54, 1940, .124, .29), .94)
+    t = time(.543)
+    put('register', sum(metal(t, i*.06, 1429-i*61, .018, .51)+burst(t, i*.06+.014, 470, 8106, .023, .24)
+        for i in range(6))+mode(t, .362, 209, .054, .51, .46), .69)
+    t = time(.605)
+    put('verified', sum(mode(t, d, f, .115, .62)+mode(t, d, f*3, .046, .085)
+        for d,f in [(0,587.33),(.123,880),(.245,1174.66)]), .63)
+
+
+def soloists():
+    # Fünf Instrumente in D, nach ihrer eigenen Anschlagsphase gestimmt.
+    t = time(1.84)
+    put('celesta', sum(mode(t, 0, 587.33*f, d, a, .002, .04, .004) for f,d,a in
+        [(1,.46,.71),(1.003,.43,.35),(2.74,.14,.31),(4.1,.075,.14),(6.13,.031,.08)])
+        + burst(t, 0, 2360, 6070, .009, .084), .71)
+    t = time(.841)
+    put('marimba', sum(mode(t, 0, 293.665*f, d, a, .01, .019, .002) for f,d,a in
+        [(1,.168,.81),(3.984,.081,.28),(9.14,.032,.13)])+burst(t, 0, 151, 1460, .013, .24), .79)
+    t = time(1.395)
+    phi = TAU*293.665*t+.124*np.sin(TAU*5.2*t)
+    reed = sum(a*np.sin(phi*h) for h,a in [(1,.65),(2,.098),(3,.31),(5,.109),(7,.072)])
+    put('reed', (reed+.045*noise(t, 842, 4800))*envelope(t, 0, .48, .066), .68)
+    t = time(1.723)
+    bow = TAU*146.832*t+.16*np.sin(TAU*4.7*t)
+    strings = sum(a*np.sin(h*bow+.42*h) for h,a in enumerate([0,.45,.38,.25,.21,.14,.16,.086,.092,.061,.04]))
+    put('cello', (strings+.071*noise(t, 261, 4470))*envelope(t, 0, .53, .093), .73)
+    t = time(1.652)
+    tine = TAU*293.665*t+.87*np.sin(TAU*2.004*293.665*t)*np.exp(-t*6)
+    put('piano', (.71*np.sin(tine)+.24*np.sin(2*tine)+.108*np.sin(4.02*tine))*envelope(t,0,.48,.004)
+        + burst(t, 0, 317, 2365, .012, .128), .71)
+
+
 if __name__ == '__main__':
     guns()
     mechanical()
@@ -393,6 +540,8 @@ if __name__ == '__main__':
     score()
     rooms()
     damage()
+    locations()
+    soloists()
     index = {}
     with wave.open(str(ROOT / 'werk.wav'), 'wb') as wav:
         wav.setparams((1, 2, SR, 0, 'NONE', 'not compressed'))

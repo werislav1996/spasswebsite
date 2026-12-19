@@ -74,6 +74,29 @@ function grip(a,id){
   rod(a.trigger,nickel,[0,0,0],[0,-16,-5],4);
   rod(a.trigger,steel,[0,-16,-5],[0,-24,-11],4);
 }
+// Zubringer, Lippen und oberste Patrone bleiben am jeweiligen Magazin.
+// Die Messingpunkte sitzen unter den Kontrollöffnungen im Magazinkörper.
+function feed(a,pistol=false){
+  const mag=a.mag,y=pistol?91:8;
+  const r=pistol?5.4:6.1,d=pistol?22:a.id==='mp'?28:38;
+  for(const side of [-1,1])box(mag,nickel,side*(r+2),y-1,5,3,8,d-7);
+  box(mag,K,0,y-4,0,14,3,d);
+  const round=group(mag,0,y+2,0);round.name='Zubringerpatrone';
+  barrel(round,brass,0,2,r,d-5);
+  barrel(round,nickel,0,d/2,r+.5,1.7);
+  barrel(round,brass,0,d/2+1.3,r*.89,1.1);
+  barrel(round,K,0,d/2+2,r*.43,1);
+  oval(round,0xd6824e,0,0,-d/2+2,r*.92,r*.92,pistol?7:10);
+  a.windows=[];
+  if(pistol||a.id==='mp')for(let i=0;i<5;i++){
+    const x=pistol?-14.5:-18,at=pistol?78-i*14:-22-i*21;
+    cyl(mag,K,x,at,9,4,2,0,0,PI/2);
+    const slot=group(mag,x-1.2,at,9);
+    slot.name='Kontrollloch-'+i;
+    cyl(slot,brass,0,0,0,2.45,1.3,0,0,PI/2);
+    a.windows.push(slot);
+  }
+}
 function pistol(a){
   const g=a.body;
   bevel(g,coal,0,-12,-65,40,25,183);
@@ -117,6 +140,24 @@ function pistol(a){
   ironSights(slide,19,-164,40);
   a.barrel=group(g);
   torpedo(a.barrel,10,-45,-188,12);
+  if(a.id==='pistol'){
+    const comp=a.comp=group(a.barrel,0,10,-188);comp.name='Kompensator';
+    bevel(comp,iron,0,0,-17,42,33,39,5);
+    barrel(comp,K,0,-37,12,5);
+    for(const sign of [-1,1])for(let j=0;j<3;j++){
+      box(comp,K,sign*20.2,2,-7-j*10,3,18,6,-.21);
+      box(comp,brass,sign*10,16.5,-7-j*10,13,1.6,4);
+    }
+    const sight=a.matchSight=group(slide);sight.name='Feinvisier';
+    bevel(sight,brass,0,25,19,47,9,19,2);
+    for(const sign of [-1,1]){
+      barrel(sight,brass,34,26,4,4,sign*12);
+      barrel(sight,K,34,29,2,2,sign*12);
+      box(sight,brass,sign*22.66,9,-133,2,25,6,-.27);
+      box(sight,brass,sign*22.66,9,-141,2,25,3,-.27);
+    }
+    legend(sight,'P',0,10,42.5,15,11,0,0,'#ffcf70');
+  }
   a.can=group(g,0,10,-185);
   barrel(a.can,coal,0,-73,20,147);
   for(let i=0;i<9;i++)barrel(a.can,i===2?red:iron,0,-6-i*5,21,2);
@@ -128,6 +169,7 @@ function pistol(a){
   bevel(a.mag,iron,0,45,0,27,88,36);
   bevel(a.mag,K,0,-5,0,40,10,51,4);
   box(a.mag,red,0,-4,24,22,3,5);
+  feed(a,true);
   Object.assign(a,{front:188,height:10,sight:40,off:[-27,-74,-16],magHome:[0,-107,17],magHold:[-12,-5,0]});
 }
 function revolver(a){
@@ -169,7 +211,13 @@ function revolver(a){
   ironSights(g,17,-259,47);
   a.loader=group(g);
   barrel(a.loader,K,0,0,26,22);
-  for(let i=0;i<6;i++)barrel(a.loader,brass,19*Math.cos(i*PI/3),-23,6,31,19*Math.sin(i*PI/3));
+  a.loaderRounds=[];
+  for(let i=0;i<6;i++){
+    const round=group(a.loader,19*Math.sin(i*PI/3),19*Math.cos(i*PI/3),0);
+    barrel(round,brass,0,-23,6,31);
+    oval(round,0xc47047,0,0,-39,5.9,5.9,9);
+    a.loaderRounds.push(round);
+  }
   Object.assign(a,{front:284,height:12,sight:47,off:[-35,-70,-19]});
 }
 function magazine(a,z,depth,curve){
@@ -182,7 +230,7 @@ function magazine(a,z,depth,curve){
     box(mag,red,side*17,-depth*.86,-curve,3,10,55,curve*.019);
     wear(mag,side*18.7,-depth*.86+3,-curve,41,depth*side,0xa44735,nickel);
   }
-  barrel(mag,brass,4,0,5,43,-7);
+  feed(a);
   a.magHome=[0,-36,z];a.magHold=[-18,-depth*.54,0];
 }
 function repeater(a,id){
@@ -191,11 +239,26 @@ function repeater(a,id){
   const y=6;
   if(!mp)stock(g,id);
   else{
+    a.stock=group(g);a.stock.name='Schulterstütze';
     for(const side of [-1,1]){
-      rod(g,steel,[side*21,-6,0],[side*22,-36,156],5);
-      rod(g,K,[side*22,-36,156],[side*22,-89,164],6);
+      rod(a.stock,steel,[side*21,-6,0],[side*22,-36,156],5);
+      rod(a.stock,K,[side*22,-36,156],[side*22,-89,164],6);
     }
-    box(g,coal,0,-57,159,47,59,16);
+    box(a.stock,coal,0,-57,159,47,59,16);
+    const short=a.compact=group(g);short.name='Kurzlauf';
+    const dye=0x36d2b9;
+    for(const side of [-1,1]){
+      rod(short,iron,[28*side,-8,1],[31*side,-7,-166],6);
+      rod(short,steel,[30*side,-40,-144],[31*side,-7,-166],5);
+      cyl(short,coal,side*27,-8,1,14,13,0,0,PI/2);
+      cyl(short,dye,side*34,-8,1,8,3,0,0,PI/2);
+      box(short,dye,side*27.5,17,-157,3,21,12,-.16);
+      box(short,dye,side*27.5,17,-171,3,21,5,-.16);
+    }
+    bevel(short,coal,0,-20,-165,65,49,15,7);
+    box(short,dye,0,36,-59,25,3,6);
+    barrel(short,dye,6,-263,18,6);
+    barrel(short,K,6,-268,15,6);
   }
   bevel(g,mp?steel:coal,0,-3,-71,53,63,234,9);
   bevel(g,iron,0,14,-77,52,31,230);
@@ -206,8 +269,9 @@ function repeater(a,id){
     box(g,red,side*29,-11,-36,3,4,9);
   }
   bevel(g,K,0,0,38,47,47,19);
-  torpedo(g,y,-125,-length,pump?17:12);
-  for(let j=0;j<3;j++)barrel(g,j===2?steel:coal,y,-length+32+j*7,pump?19:15,5);
+  const tube=mp?(a.tube=group(g)):g;
+  torpedo(tube,y,-125,-length,pump?17:12);
+  for(let j=0;j<3;j++)barrel(tube,j===2?steel:coal,y,-length+32+j*7,pump?19:15,5);
   a.slide=group(g);
   bevel(a.slide,nickel,0,5,-72,56,19,72);
   barrel(a.slide,steel,18,-76,13,69);
@@ -277,19 +341,16 @@ function repeater(a,id){
     }else{
       ironSights(g,17,-250,51);
       box(g,coal,0,32,-250,21,17,19);
-      rod(g,steel,[-29,6,-124],[-50,11,-123],5);
-      oval(g,K,-50,10,-122,7,7,13);
+      a.charger=group(g);a.charger.name='Spannhebel';
+      rod(a.charger,steel,[-29,6,-124],[-50,11,-123],5);
+      oval(a.charger,K,-50,10,-122,7,7,13);
       for(const side of [-1,1]){
-        box(g,rust,side*22,-33,141,11,11,16,.19);
-        box(g,white,side*22,-32,132,10,10,5,.19);
+        box(a.stock,rust,side*22,-33,141,11,11,16,.19);
+        box(a.stock,white,side*22,-32,132,10,10,5,.19);
       }
     }
     magazine(a,-127,mp?169:139,mp?3:16);
     if(mp){
-      for(let i=0;i<5;i++){
-        cyl(a.mag,K,-17,-22-i*21,9,3.8,2,0,0,PI/2);
-        cyl(a.mag,brass,-18.1,-22-i*21,9,1.9,1,0,0,PI/2);
-      }
       legend(a.mag,'36',-18.8,-121,-3,27,17,-PI/2);
     }
     legend(g,mp?'LETTERN 36':'SPALTE 5',-27.4,23,-86,115,13,-PI/2);

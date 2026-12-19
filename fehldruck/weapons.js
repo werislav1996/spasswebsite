@@ -13,6 +13,18 @@ export const GUNS=Object.freeze({
   carbine:weapon('Spalte 5',20,.126,.20,3.5,.19,1.52,1.86,43,.009,.87,'Einzelfeuer oder Automatik'),
   dual:weapon('Doppel-Korrex',12,.111,.14,5,.19,1.92,2.28,37,.032,.66,'Abwechselnd feuern · einzeln über Platz 1')
 });
+// Die Seriennummer, das Magazin und der Platz im Inventar bleiben beim
+// Umbau erhalten. Auch beim Wegstecken gilt die jeweils sichtbare Waffe.
+export const VARIANTS=Object.freeze({
+  match:{...GUNS.pistol,id:'pistol',name:'Korrex 9 · Präzision',kick:2.45,spread:.0065,rate:.235,reach:.695,
+    hint:'Kompensator · weniger Rückstoss und Streuung, langsamere Schussfolge'},
+  kurz:{...GUNS.mp,id:'mp',name:'Lettern 36 · Kurzlauf',ads:.105,reach:.641,spread:.022,
+    hint:'Kurzlauf · schneller im Anschlag, mehr Streuung'}
+});
+export function weaponSpec(w,g=current(w)){
+  const v=VARIANTS[w.variant];
+  return v?.id===g.id?v:GUNS[g.id];
+}
 const clamp=x=>Math.max(0,Math.min(1,x));
 const eps=1e-7;
 export function makeGun(id) {
@@ -65,7 +77,7 @@ export function weaponView(w){
 const still=Object.freeze({yaw:0,pitch:0});
 export function weaponKick(s,impulse=s.w.impulse??0,motion=s.w.reducedMotion){
   const {w,t}=s;
-  return motion?0:impulse*GUNS[current(weaponView(w)).id].kick*.0029*clamp(1-(t-w.last)/.14);
+  return motion?0:impulse*weaponSpec(weaponView(w)).kick*.0029*clamp(1-(t-w.last)/.14);
 }
 export function breath({w,t,p}){
   const v=weaponView(w);
@@ -128,7 +140,12 @@ export function pickup(w,item,t=0){
     else w.slots[0].reserve+=g.mag;
     select(w,'dual',t); return null;
   }
-  if(g.id==='pistol'){select(w,'pistol',t); return null;}
+  if(g.id==='pistol'){
+    // Martin behält seine eigene Korrex. Von einer erbeuteten Pistole
+    // übernimmt er die tatsächlich vorhandenen Patronen inklusive Magazin.
+    if(typeof item!=='string')w.slots[0].reserve+=g.mag+g.reserve;
+    select(w,'pistol',t); return null;
+  }
   let i=w.slots.findIndex(x=>x?.id===g.id);
   if(i<0)i=w.slots.indexOf(null);
   if(i<0)i=w.slot||2;
@@ -140,7 +157,7 @@ export function supplies(w){
 }
 export function muzzle(s,hand='R'){
   const p=s.p,w=weaponView(s.w),g=current(w),sign=hand==='L'?-1:1;
-  const f=GUNS[g.id].reach+(g.id==='pistol'&&g.alt?.15:0)-w.near*.31;
+  const f=weaponSpec(w,g).reach+(g.id==='pistol'&&g.alt?.15:0)-w.near*.31;
   const side=(p.lean||0)+sign*(g.id==='dual'?.227:.161)*(1-w.aim);
   const down=.159-.095*w.aim+.21*w.near;
   const ahead=Math.cos(p.pitch)*f+Math.sin(p.pitch)*down;
@@ -227,7 +244,7 @@ function processReload(w,g,t,emit){
   }
 }
 function shoot(s,g,time,emit){
-  const {p,w}=s,{id}=g, spec=GUNS[id], serial=++w.serial;
+  const {p,w}=s,{id}=g, spec=weaponSpec(w,g), serial=++w.serial;
   let hand='R';
   if(id==='dual'){
     hand=(!g.mag||g.turn==='L'&&g.left)?'L':'R';
@@ -269,11 +286,11 @@ function shoot(s,g,time,emit){
   emit(shot);
 }
 export function updateWeapons(s,input,dt,emit=()=>{}){
-  const {w,t}=s,g=current(w),{id}=g, spec=GUNS[id];
+  const {w,t}=s,g=current(w),{id}=g, spec=weaponSpec(w,g);
   const blocked=!!input.blocked||!!s.held||!!(s.pose&&s.pose.start+s.pose.duration>t);
   const run=!!input.sprint&&!input.aim&&!input.fire;
   w.sprint+=(+run-w.sprint)*(1-Math.exp(-dt*12));
-  w.near+=(clamp(input.near||0)-w.near)*(1-Math.exp(-dt*22));
+  w.near+=(clamp((input.near||0)+(spec.reach-GUNS[id].reach)*1.6*(input.near?1:0))-w.near)*(1-Math.exp(-dt*22));
   if(w.mode&&t>=w.mode.start+w.mode.duration)w.mode=null;
   const scope=id==='rifle'||id==='bow';
   const aim=input.aim&&!blocked&&!run&&id!=='dual'&&!w.reload&&(t>=w.ready||scope&&w.mode)&&w.near<.52;
@@ -286,7 +303,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   service(w,t,emit);
   if(w.outgoing){
     const a=w.outgoing;
-    a.aim=clamp(a.aim-dt*1.24/GUNS[a.gun.id].ads);
+    a.aim=clamp(a.aim-dt*1.24/weaponSpec(w,a.gun).ads);
     a.drop=smooth((t-a.lower)/.105);
     if(t+eps>=w.draw){w.outgoing=null;w.pulses.length=0;}
   }

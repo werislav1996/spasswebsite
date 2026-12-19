@@ -1,4 +1,6 @@
 // Start im Stammverzeichnis: node fehldruck/tests/sondereinsaetze.mjs
+import {writeFileSync} from 'node:fs'
+import {checkpoint as store,resumeMission} from '../progress.js'
 import assert from 'node:assert/strict'
 import {editions} from '../extras.js'
 import {newGame,step,focus,objective,available} from '../mission.js'
@@ -48,7 +50,7 @@ function verifyLift(s){
 }
 
 function run(id,reverse=false){
- const s=newGame(false,id)
+ const s=newGame(false,id),frames=[],cuts=[]
  const m=editions[id],checks=[1]
  for(const e of [s.p,...s.enemies]){
   assert.ok(stand(s,e.x,e.y,e.z),'Start in Wand '+id+' '+e.id)
@@ -66,11 +68,16 @@ function run(id,reverse=false){
    const checkpoint=structuredClone(s)
    assert.equal(checkpoint.mode,'play')
    assert.ok(stand(checkpoint,checkpoint.p.x,checkpoint.p.y,checkpoint.p.z))
+   store(s);const back=resumeMission(s.op,'normal')
+   assert.equal(back?.stage,s.stage,'Speichern '+s.op+' '+s.stage)
+   assert.deepEqual(back.damage,s.damage);assert.deepEqual(back.marks,s.marks)
+   cuts.push(frames.length)
    checks.push(checkpoint.stage)
   }
   assert.notEqual(e.type,'save','Kampagne nicht überschreiben')
  }
  function advance(i={}){
+  if(process.argv[3]==='--out')frames.push(i)
   step(s,i,dt,emit);tick++
   assert.ok(s.mode!=='dead',id+' gestorben bei '+s.t+' '+objective(s)[0])
   assert.ok(tick<120*800)
@@ -123,6 +130,8 @@ function run(id,reverse=false){
    }
   }
  }
+ // Auf der langen Schusslinie entlang der Postbahn den Karabiner wählen.
+ if(id==='tunnel')advance({slot:2})
  for(const [n,section] of m.steps.entries()){
   assert.equal(s.stage,n+1)
   if(id==='tower'&&s.stage===3){
@@ -133,13 +142,21 @@ function run(id,reverse=false){
    const b=point(m.spots[key]),to={x:b.x,y:Math.round(b.y-1.2),z:b.z}
    trace(id,key,s.t.toFixed(2),s.p.hp,s.p.armor)
    if(key==='lift')to.z=2
+   // Die neue Schleuse ist erst nach dem mechanischen Hub passierbar.
+   if(m.solids.some(b=>b.gate&&s.actionAt?.[b.gate]>s.t-.6))for(let f=0;f<74;f++)fight()
    go(to)
-   const ready=key==='print'?s.printReady:0
+   const ready=key==='print'&&reverse?s.printReady:0
    while(s.t<ready||s.pose)fight()
    const aim=()=>advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
    aim()
    assert.equal(focus(s)?.key,key,JSON.stringify([s.p,b,focus(s)]))
    advance({use:true})
+   if(s.mode==='crane'){
+    for(let k=0;k<85;k++)advance({hold:true})
+    assert.ok(s.hoist>.1&&s.hoist<.5)
+    advance({cancel:true});assert.ok(!s.flags.crane);advance({use:true})
+    while(s.mode==='crane')advance({hold:true})
+   }
    if(s.mode==='lock'){
     advance({cancel:true});assert.ok(!s.flags[key]);advance({use:true})
     while(s.mode==='lock')advance({hold:true})
@@ -159,6 +176,10 @@ function run(id,reverse=false){
   }
  }
  assert.deepEqual(checks,[1,2,3,4])
+ assert.equal(s.mode,'finale')
+ if(process.argv[3]==='--out'&&!reverse)writeFileSync(process.argv[4],JSON.stringify({frames,cuts}))
+ if(reverse)advance({cancel:true})
+ else for(let k=0;k<722;k++)advance()
  assert.equal(s.mode,'report');assert.ok(shots>0)
  console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',Math.round(tick*dt)+' s',s.stats.kills+' Gegner',shots+' Gegenschüsse',s.p.hp+' HP')
 }
@@ -167,6 +188,6 @@ campaign.p.hp=67
 save(campaign)
 for(const id of Object.keys(editions))if(!process.argv[2]||process.argv[2]===id){
  run(id)
- run(id,true)
+ if(process.argv[3]!=='--out')run(id,true)
 }
 assert.equal(load().p.hp,67)

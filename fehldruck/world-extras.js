@@ -1,18 +1,20 @@
-import {editions} from './extras.js'
+import {special,bank,post} from './world-below.js'
+import {damagePiece,lighting,secretRoom,printLight,progress,rooftop} from './world-night.js'
+import {tramway,harbour} from './world-transport.js'
+import {editions,extraPose} from './extras.js'
 import {pending} from './assignments.js'
-import {gateLift} from './layout.js'
-import {clamp} from './space.js'
 import {stairwork} from './world.js'
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const T=globalThis.THREE,P=Math.PI,R=P/2,gold=0xf2ad43,blue=0x23577b,sea=0x25464e
 
-export function buildEdition(scene,id){
+export function buildEdition(scene,id,images){
  const root=new T.Group(),m=editions[id],k=pressKit(root),moving=[]
  const {box,sign,wire,cyl,flat,ell,halo,shade,quad,begin,end}=k
  const tower=id==='tower',port=id==='port',depot=id==='depot'
- const accent=tower?red:port?gold:blue
+ const tunnel=id==='tunnel',vault=id==='vault'
+ const accent=tower?red:port||tunnel?gold:vault?0xc6994c:blue
  const {width:w,depth:d}=m
- scene.add(root)
+ scene.add(root);root.name='edition-'+id
  function city(){
   // Die Stadt reicht unter die Sky-Lobby. Die Fassaden liegen ausserhalb der Spielfläche.
   const base=tower?-64:-2
@@ -39,6 +41,8 @@ export function buildEdition(scene,id){
  }
  function structure(b){
   const {x,y,z,w,h,d,kind,key}=b,lo=y-h/2,hi=y+h/2,wide=w>d,L=Math.max(w,d)
+  if(b.track||key==='tram'||kind==='freight'||kind==='gantry')return
+  if(damagePiece(k,b,moving)||special(k,b,moving,id))return
   const edge=(at,height,span,depth,c,offset=0,mode=0)=>box(x+(wide?0:offset),at,z+(wide?offset:0),wide?span:depth,height,wide?depth:span,c,mode)
   if(!['water','roof','glass','shutter','cabin'].includes(kind))shade(x,lo,z,w+1,d+1)
   switch(kind){
@@ -47,11 +51,17 @@ export function buildEdition(scene,id){
    for(let u=-L/2;u<=L/2;u+=3)box(x+(wide?u:0),y,z+(wide?0:u),.36,h,.36,black)
    for(let j=lo;j<hi-.1;j+=5)for(const n of [.18,1.12,4.59])edge(j+n,n===1.12?.085:.38,L,.39,slate)
    break
-  case 'rim':case 'wall':case 'pier':case 'emblem':
-   box(x,y,z,w,h,d,kind==='emblem'?charcoal:kind==='pier'?slate:kind==='rim'?steel:depot?0x947771:light,depot?2:17)
+  case 'hideWall':case 'rim':case 'wall':case 'pier':case 'emblem':
+   box(x,y,z,w,h,d,kind==='emblem'?charcoal:kind==='pier'?slate:kind==='rim'?steel:depot?0x947771:tunnel?0x83574a:vault?0x466253:light,depot||tunnel?2:vault?3:17)
    panel(b,lo+.18,.36,charcoal)
    panel(b,hi-.1,.2,black)
    if(h>2)panel(b,lo+1.13,.18,accent)
+   if(tunnel&&h>5){panel(b,lo+.69,1.31,0x395355,3,.08);panel(b,lo+1.37,.123,gold,0,.094);panel(b,6.12,.33,charcoal)}
+   if(vault&&h>5){
+    panel(b,lo+.62,1.14,0x172f2a,17,.088)
+    for(const Y of [1.28,1.46,h-.94,h-.64])panel(b,lo+Y,.094,accent,0,.11)
+    for(let i=3;i<L-1;i+=6)box(wide?x+i-L/2:x,y,wide?z:z+i-L/2,wide?.081:w+.13,.98*h,wide?d+.13:.081,accent)
+   }
    if(kind==='pier')panel(b,lo+1.62,.48,white,11)
    if(depot&&kind==='wall'&&h>8){
     edge(7,3,L,.49,0xb8d2da,12)
@@ -115,7 +125,7 @@ export function buildEdition(scene,id){
    }
    const g=begin(x,hi,z)
    box(x,hi+.07,z,.95,.1,.72,petrol,12)
-   if(['orders','print','bill','manifest','index','proofBox','pass'].includes(key)){
+   if(['orders','print','bill','manifest','index','proofBox','pass','bag','postmark','routeCard','carriage','sealBook','ledger','duplicate','compare','witness','secure','publish'].includes(key)){
     for(let i=0;i<4;i++)box(x,hi+.15+.034*i,z,.52,.033,.38,paper,0,0,i*.095)
     box(x,hi+.289,z,.42,.02,.07,red)
    }else if(['original','reel'].includes(key)){
@@ -124,7 +134,7 @@ export function buildEdition(scene,id){
      cyl(x+j*.205,hi+.28,z,.36,.05,.36,light)
      cyl(x+j*.205,hi+.32,z,.1,.06,.1,ox)
     }
-   }else if(['a','b','winch','crane','brake','couple'].includes(key)){
+   }else if(['a','b','winch','crane','brake','couple','points','pressure','address','relay','screen'].includes(key)){
     wire(x,hi+.08,z,x+.26,hi+.58,z,.07,black);cyl(x+.26,hi+.58,z,.12,.36,.12,red,0,R)
    }else if(['air','radio','studio'].includes(key)){
     cyl(x,hi+.36,z,.05,.54,.05,slate)
@@ -134,7 +144,7 @@ export function buildEdition(scene,id){
     cyl(x,hi+.19,z,.19,.16,.19,black);cyl(x,hi+.3,z,.22,.1,.22,red,12)
    }
    halo(x,hi+1.18,z,.55,.55,.55,petrol,12)
-   end();moving.push((s,active)=>{g.visible=active.includes(key);g.rotation.y=s.t*1.6})
+   end();moving.push((s,active)=>{g.visible=active.includes(key);g.rotation.y=angle||0;g.position.y=hi+.033*Math.sin(s.t*3.9)})
    break
   }
   case 'wreck':
@@ -150,8 +160,8 @@ export function buildEdition(scene,id){
    box(x,y,z,w,h,d,steel,6);panel(b,y,.32,red,11);panel(b,lo+.089,.17,black)
    end()
    moving.push(s=>{
-    const u=b.gate?gateLift(s,'lift'):s.flags.riding?1-clamp((s.t-(s.transit?.start??-5))/.36):1
-    g.visible=u<.999;g.position.y=lo+h*u
+    const {dy,gone}=extraPose(s,b)
+    g.visible=!gone;g.position.y=lo+dy
    })
    break
   }
@@ -169,39 +179,7 @@ export function buildEdition(scene,id){
    cyl(x,hi+.1,z,.4,.4,.4,red,12)
    break
   case 'roof':box(x,y,z,w,h,d,slate,7);break
-  case 'car':
-   box(x,lo+.62,z,w,1.24,d,blue)
-   box(x,hi-.4,z,w,.8,d,white);box(x,y+.24,z,w,1.49,d,0x487481,9)
-   box(x,lo+1.13,z,w+.06,.13,d,paper)
-   for(let i=-d/2;i<=d/2;i+=1.25)box(x,y,z+i,w+.05,h,.075,black)
-   break
-  case 'cab':
-   box(x,y,z,w,h,d,paper)
-   panel(b,lo+.59,1.18,blue);panel(b,lo+2.1,1.42,sea)
-   for(const j of [-1,1])cyl(x+j,lo+.82,z+b.side*1.06,.37,.17,.37,white,12,R)
-   sign('9   SONDERFAHRT',x,hi-.44,z+b.side*1.06,3,.51,b.side<0?P:0,gold,black)
-   wire(x,hi,z,x,6.7,z-b.side*2,.08,black)
-   wire(x-1,6.7,z-b.side*2,x+1,6.7,z-b.side*2,.09,black)
-   break
-  case 'freight':{
-   const load=begin(x,lo,z)
-   box(x,y,z,w,h,d,ox,6)
-   for(const j of [-1,1]){
-    box(x+j*1.25,y,z,.19,h+.04,d+.06,black)
-    sign(b.serial,x,y,z+j*1.52,1.8,1.47,j<0?P:0,black,paper)
-   }
-   end()
-   const ropes=begin(x,14,z)
-   for(const j of [-1,1])wire(x+j*1.25,hi,z,x+j*1.25,14,z,.09,black)
-   end()
-   moving.push(s=>{
-    load.position.y=b.travel*gateLift(s,'crane')
-    ropes.scale.y=1-load.position.y/(14-hi)
-   })
-   break
-  }
   case 'water':
-   flat(x,.022,z,w,d,sea,4)
    for(const j of [-1,1]){
     box(x+j*2.97,lo+.78,z,.14,1.56,d,slate,10)
     for(const h of [.12,1.51])box(x+j*2.97,h,z,.17,.1,d,gold,11)
@@ -210,16 +188,18 @@ export function buildEdition(scene,id){
    break
   }
  }
- if(!depot)city()
- box(w/2,-.18,d/2,w,.36,d,tower?light:steel,tower?3:port?4:5)
+ if(tower||port)city()
+ if(!port)box(w/2,-.18,d/2,w,.36,d,tower?light:vault?0xc9bda3:tunnel?0x716f67:steel,tower||vault?3:5)
  for(const [a,b,c,d,y] of m.decks)box((a+b)/2,y-.12,(c+d)/2,b-a,.24,d-c,tower?y===15?slate:light:steel,tower?3:7)
  for(const b of m.solids)structure(b)
+ lighting(k,id,m,moving);secretRoom(k,id,m)
  for(const a of m.signs)sign(...a)
  stairwork(k,m.ramps,m.rails)
  if(tower){
   flat(29,.019,36.4,6.51,23,ox,17)
   for(const x of [25.9,32.1])flat(x,.025,36.4,.1,23,gold)
   for(const y of [4.65,9.65,14.65])for(let x=9;x<55;x+=8)for(let z=7;z<46;z+=9){
+   if(m.lamps.some(l=>Math.abs(l.y-y)<1&&Math.hypot(l.x-x,l.z-z)<4.9))continue
    if(y<5&&x>19&&x<39&&z>15&&z<33)continue
    box(x,y,z,4,.16,.43,black);box(x,y-.09,z,3.77,.08,.34,white,12)
    flat(x,y-4.61,z,7,5,paper,13)
@@ -238,16 +218,19 @@ export function buildEdition(scene,id){
    const dish=begin(x,18,5)
    ell(x,18,5,3.6,3.6,.58,light,3,-.52)
    wire(x,18,5,x,18.77,6.3,.12,red)
-   end();moving.push(s=>dish.rotation.y=s.flags[j<0?'west':'east']?0:j*1.2)
+   end();moving.push(s=>dish.rotation.y=j*1.2*(1-progress(s,j<0?'west':'east',1.25)))
   }
   // Offene Glasrückwand mit Aussicht, gerahmte Kabine und mitfahrende Bedieneinheit.
   const car=begin(29,5,2.5)
   box(29,4.9,2.5,6,.2,5,slate,7);box(29,8.24,2.5,6,.22,5,black)
   for(const x of [26.3,31.7]){
-   box(x,6.54,2.5,.12,3.17,4.95,steel,6)
+   box(x,6.54,2.5,.12,3.17,4.95,0x739eaa,8)
    box(x,8.07,2.5,.47,.08,3.67,white,12)
    box(x,6.07,2.5,.25,.1,4.72,gold)
   }
+  box(29,6.54,.31,5.4,3.17,.086,0x739eaa,8)
+  for(const a of [-1,1])box(29+a*2.46,6.54,.32,.081,3.17,.163,black)
+  box(29,6.08,.4,5.39,.092,.104,gold)
   box(29,6.36,.42,.72,1.21,.15,black)
   sign('20 ↑',29,6.62,.51,.68,.41,0,petrol,black)
   cyl(29,6.18,.52,.21,.08,.21,red,12,R)
@@ -270,14 +253,13 @@ export function buildEdition(scene,id){
    for(const j of [-1,1]){
     flat(x+j*.82,.022,44,.14,88,black);flat(x+j*2.29,.027,44,.14,88,gold,11)
    }
-   wire(x,6.7,0,x,6.7,88,.059,black)
   }
   for(const x of [20,74])for(const z of [37,43])sign('↑ STELLWERK',x,7.54,z,4.1,.77,z===37?P:0,black,gold)
   for(const [x,z,key] of [[6,8,'a'],[88,11,'b']]){
    cyl(x,1.82,z-1,.11,3.64,.11,steel)
    const arm=begin(x,3.41,z-1)
    box(x+.66,3.41,z-1,1.5,.31,.14,red,11)
-   end();moving.push(s=>arm.rotation.z=s.flags[key]?1.12:0)
+   end();moving.push(s=>arm.rotation.z=progress(s,key,.76)*1.12)
   }
  }
  if(port){
@@ -287,19 +269,6 @@ export function buildEdition(scene,id){
    box(64,14,z,42,1.27,1.45,gold,6);box(64,13.35,z,42,.21,1.62,black)
    wire(51,14,z,61,19,z,.32,gold,'beam');wire(61,19,z,82,14,z,.32,gold,'beam')
   }
-  for(const [x,z] of [[72,85.3],[85,3.7]]){
-   box(x,14,45,1.08,1.35,86,gold,6)
-   box(x,13.4,z,3.5,.8,1.43,slate)
-   for(const a of [2,88])box(x,7,a,1,14,1,gold,11)
-  }
-  // Dianas Beiboot längsseits am Pier.
-  box(100,.04,86,4.8,2.33,11.8,sea,6)
-  for(const x of [97.66,102.34])box(x,1.11,86,.21,.5,11.8,white)
-  box(100,2,85,3.86,2.45,4.73,paper)
-  box(100,2.77,85,3.96,.83,4.85,sea)
-  box(100,3.29,85,4.19,.15,5.21,red)
-  sign('DIANA',98.03,1.86,85,2.72,.55,-R,black,paper)
-  for(const z of [82.5,89.5])halo(97.52,1.27,z,1.02,1.02,1.02,red,0,0,R)
   for(let z=6;z<91;z+=16){
    cyl(95,3.4,z,.18,6.8,.18,black)
    cyl(95,6.92,z,.65,.3,.65,gold,12)
@@ -307,15 +276,23 @@ export function buildEdition(scene,id){
   for(const x of [75,87])box(x,1.94,89.1,.14,3.88,.14,black)
   sign('MS  MORGENROT',81,3.3,89,12,1.16,P,black,gold)
  }
+ const dock=port?harbour(root,k,m,moving,images):null
+ const cameraWork=tower?rooftop(k,moving):port?dock.finale:depot?tramway(k,m,moving):tunnel?post(k,moving):bank(k,moving)
  k.finish()
- return {id,update(s){
-  k.uniforms.tick.value=s.t
-  const active=pending(s)
-  for(const fn of moving)fn(s,active)
- },dispose(){
+ printLight(root,k,id)
+ function animate(s,u=0,options={}){
+  k.uniforms.tick.value=s.t+u*6
+  const active=s.stage>=1&&s.stage<=4?pending(s):[]
+  for(const fn of moving)fn(s,active,u,options)
+ }
+ return {id,
+  update(s,dt,options){animate(s,0,options)},
+  crane(camera,s){dock?.crane(camera,s)},
+  finale(camera,s,u,options){animate(s,u,options);cameraWork(camera,s,u,options)},
+  dispose(){
   root.removeFromParent()
   const materials=new Set()
   root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.dispose?.();materials.add(o.material)}})
-  materials.forEach(mat=>mat.dispose());k.uniforms.sheet.value.dispose()
+  materials.forEach(mat=>{mat.uniforms?.photo?.value?.dispose();mat.dispose()});k.uniforms.sheet.value.dispose()
  }}
 }

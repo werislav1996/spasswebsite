@@ -4,6 +4,8 @@ import {stimmen} from './audio/stimmen.js'
 import {clear, eyes, ground, truck, truckBox} from './space.js'
 import {machineProgress, machineClock, tedPosition, DEPART_AT, COPIES, printedCopy, lamps} from './layout.js'
 import {orchestrate, measure} from './audio/partitur.js'
+import {scoreStep,playScore} from './audio/fahrplan.js'
+import {rooms,soundRoom,operate,soundscape} from './audio/einsatzklang.js'
 
 const clamp = (x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))
 const position = p=>Array.isArray(p)?{x:p[0],y:p[1],z:p[2]}:p
@@ -12,13 +14,13 @@ const warnings = new Set(['radio','alarm','windup','stamp','explode','hurt','dea
   'gateWarn','gateClose','gateStop','gateOpen','stampTable'])
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
-const reading = s=>s?.mode==='table'||s?.mode==='lock'
+const reading = s=>s?.mode==='table'||s?.mode==='lock'||s?.mode==='crane'
 const aliases = {magOut:'out',magIn:'insert',bolt:'boltBack',rack:'slide',mode:'click',ready:'click',
   stone:'concrete',brick:'tile',wet:'concrete',plaster:'concrete',shotgun:'pump',switchGun:'switch'}
 const roles = ['Martin','Diana','Lara','Wache','Korrektor','Ted']
 const presets = {
   street:[.096,.135,3700],yard:[.061,.225,4300],rotary:[.042,.268,5500],office:[.016,.097,2520],
-  stairs:[.028,.22,4020],shipping:[.033,.218,4180],fold:[.045,.24,5300]
+  stairs:[.028,.22,4020],shipping:[.033,.218,4180],fold:[.045,.24,5300],...rooms
 }
 
 function room(p) {
@@ -64,6 +66,7 @@ export function createAudio() {
   let speech=null,oldZone='',lastBed=0,serial=0
   const clocks=new Map(),running=new Map()
   let roomMix=presets.street,departed=false,loadedCopies=0,readAt=null,gateMotor=null
+  let handle=null,finale=false
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext
   const warm=Ctx?Promise.all([loadBank('werk',werk,32000,clips),loadBank('satz',stimmen,16000,clips)])
     .catch(err=>{failed=true;console.warn('FEHLDRUCK · Tonbank nicht lesbar',err.message)}):Promise.resolve()
@@ -133,7 +136,7 @@ export function createAudio() {
     for(const v of live)free(v,true)
     for(const v of beds.values())stopLoop(v)
     clocks.clear();running.clear();departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
-    gateMotor=null
+    gateMotor=handle=null;finale=false
     beds.clear();pending.length=0;counters.clear()
     state=listener=speech=null
     next=beat=nextTick=nextCollar=release=spokenUntil=lastStamp=scoreTime=lastBed=0
@@ -218,19 +221,22 @@ export function createAudio() {
     const key=base==='pistol'&&silent?'quiet':base
     const take=choose(counters,key)
     const a=spatial(pos,15),level=own?.91:.76*a.volume
-    const now=onset(own?'own':'enemy',time)
+    const lane=own?'own':'enemy',now=onset(lane,time)
     const v=sound(take,own?'effects':'foley',level,own?10:4,now,1,a.pan,own?18000:Math.min(a.lp,7900),own?1:.64)
     if(!v)return false
     if(own){ownShots++;lastShot={name:take,at:v.start}}
-    v.trigger=now
+    // Der Audio-Thread kann beim Erzeugen der Knoten schon den folgenden
+    // Block erreicht haben. Alle Abstände am wirklichen Einsatz verankern.
+    v.trigger=v.start
+    if(clocks.has(lane))clocks.get(lane).when=v.start
     const [delay,gain,lp]=roomMix
     // Die Raumantwort bekommt jeweils einen eigenen Platz niedriger Priorität.
     const send=level*gain*(key==='bow'||key==='quiet'?.18:1)
-    const reflection=sound(take,'space',send,0,now+delay,.95,-.48*a.pan+.145,Math.min(a.lp,lp),.82)
-    if(reflection)reflection.trigger=now
+    const reflection=sound(take,'space',send,0,v.start+delay,.95,-.48*a.pan+.145,Math.min(a.lp,lp),.82)
+    if(reflection)reflection.trigger=v.start
     if(own&&live.size<15){
-      const back=sound(take,'space',send*.42,0,now+delay*1.84,.9,-.26,lp*.64,.78)
-      if(back)back.trigger=now
+      const back=sound(take,'space',send*.42,0,v.start+delay*1.84,.9,-.26,lp*.64,.78)
+      if(back)back.trigger=v.start
     }
     return true
   }
@@ -240,6 +246,10 @@ export function createAudio() {
     if(!pos&&controls.has(name)){
       const key=name==='paper'?choose(counters,name):name
       return !!sound(key,'ui',name==='paper'?.43:name==='camera'?.35:.49,6)
+    }
+    if(name==='task'&&state?.op){
+      lastBed=0
+      return operate(state,detail,pos,locationSound)
     }
     if(reading(state))return false
     if(name==='purr'&&beds.has('purr'))return true
@@ -293,7 +303,7 @@ export function createAudio() {
     const step=name==='step',warning=warnings.has(name)
     let level=warning?.77:name==='camera'?.35:name==='paper'?.43:name==='shell'?.38:.59
     if(step){
-      const kind=typeof detail==='string'?detail:detail?.surface||ground(position(pos)||listener||{x:0,y:0,z:80})
+      const kind=typeof detail==='string'?detail:detail?.surface||ground(position(pos)||listener||{x:0,y:0,z:80},state)
       const elevated=kind==='metal'&&(position(pos)||listener)?.y>.56
       name=(elevated?'grate':werk[kind+'Step0']?kind:'concrete')+'Step'
       level=detail?.quiet?.127:pos?.42:.34;stepCount++
@@ -339,15 +349,16 @@ export function createAudio() {
     if(role==='Wache'&&spokenUntil>now)return 0
     if(speech&&live.has(speech))free(speech,true)
     if(!pos&&state){
-      if(role==='Korrektor')pos=state.enemies?.at(-1)
+      if(role==='Korrektor'&&!state.op)pos=state.enemies?.at(-1)
       else if(role==='Ted')pos=catHead(state)
       else if(role==='Lara'&&state.mode==='table'&&!state.reading)pos=[85,6.6,27.52]
     }
     const a=spatial(pos,15),pan=a.pan*.53
-    const prefix=roles.includes(role)?role:'Wache'
-    sound(prefix,'dialog',.49,8,now,1,pan)
+    const radio=state?.op&&(role==='Diana'||role==='Lara'||role==='Korrektor')
+    const prefix=radio?'squelch':roles.includes(role)?role:'Wache'
+    sound(prefix,'dialog',radio?.37:.49,8,now,1,pan)
     if(stimmen[key]){
-      speech=sound(key,'dialog',.81*(.74+.26*a.volume),9,now+.095,1,pan,Math.max(5800,a.lp))
+      speech=sound(key,'dialog',.81*(.74+.26*a.volume),9,now+.095,1,pan,radio?4780:Math.max(5800,a.lp))
       if(speech)voiceCount++
     }
     spokenUntil=now+duration
@@ -369,11 +380,11 @@ export function createAudio() {
   function stopLoop(b){
     b.src.stop();b.src.disconnect();b.filter.disconnect();b.pan?.disconnect();b.g.disconnect()
   }
-  function loop(key,level,pan=0,slew=.27,low=17600,rate=1){
-    let b=beds.get(key)
+  function loop(key,level,pan=0,slew=.27,low=17600,rate=1,id=key,channel='space'){
+    let b=beds.get(id)
     if(!b){
       if(level<.001||!clips.has(key))return
-      const src=ctx.createBufferSource(),g=gain(bus.space,0)
+      const src=ctx.createBufferSource(),g=gain(bus[channel],0)
       src.buffer=clips.get(key);src.loop=true
       if(key==='purr'){src.loopStart=.108;src.loopEnd=Math.max(.18,src.buffer.duration-.115)}
       const stereo=ctx.createStereoPanner?.(),filter=ctx.createBiquadFilter()
@@ -383,15 +394,43 @@ export function createAudio() {
       else filter.connect(g)
       src.playbackRate.value=rate
       src.start()
-      b={src,g,filter,pan:stereo};beds.set(key,b)
+      b={src,g,filter,pan:stereo};beds.set(id,b)
     }
     if(level<.001&&b.g.gain.value<.0002){
-      stopLoop(b);beds.delete(key);return
+      stopLoop(b);beds.delete(id);return
     }
     target(b.g.gain,level,slew)
     target(b.filter.frequency,low,.105)
     target(b.src.playbackRate,rate,.15)
     if(b.pan)target(b.pan.pan,pan,.1)
+  }
+  function locationSound(key,pos,level,range,rate=1,priority=3,delay=0){
+    const a=spatial(pos,range)
+    return sound(key,priority>=7?'effects':'foley',a.volume*level,priority,ctx.currentTime+delay,rate,a.pan,a.lp)
+  }
+  function locationBed(key,pos,level,range,rate=1,slew=.19,id=key){
+    const a=spatial(pos,range)
+    loop(key,a.volume*level,a.pan,slew,a.lp,rate,id)
+  }
+  // Die Handkurbel und das Kranrad gehören zur Bedienung. Ihr Weg folgt
+  // der Hand statt der eingefrorenen Simulationszeit oder der Bildfrequenz.
+  function controlsAt(s){
+    const crane=s.mode==='crane',progress=crane?s.hoist:s.dial
+    if(!Number.isFinite(progress)||!s.op||s.mode==='table')return
+    const count=Math.floor(progress*(crane?10:14))
+    const previous=handle
+    handle={count,progress,t:s.uiTime,last:previous?.last??-1}
+    if(!previous)return
+    if(count!==previous.count){
+      const key=crane?'chainLoad':s.lockTarget==='print'?'roller':s.lockTarget==='pressure'?'hiss':'key'
+      sound(key,'ui',crane?.34:.245,5,0,.8+.42*progress+(count%2?.08:0),crane?-.16:.1)
+    }
+    if(crane){
+      const delta=Math.abs(progress-previous.progress)
+      if(delta>.00001)handle.last=s.uiTime
+      const speed=clamp(delta/Math.max(.005,s.uiTime-previous.t)*2)
+      loop('winchWheel',s.uiTime-handle.last<.083?.294:0,.17,.04,11400,.74+.47*speed,'winchWheel','ui')
+    }
   }
   function machinery(s,now){
     for(const key of ['roll','conveyor','bundle']){
@@ -410,11 +449,7 @@ export function createAudio() {
   }
   function atmosphere(s,now){
     if(s.op){
-      const roof=s.op==='tower'&&s.p.y>14
-      loop('rain',roof||s.op==='port'?.21:.038,0,.32,roof?14300:5400)
-      loop('lamp',place==='office'?.087:.018)
-      loop('diesel',s.op==='port'?.105:0,.31,.31,3200)
-      loop('rotor',s.transit?.kind==='lift'?.31:s.op==='depot'?.112:0,-.17,.17,2600,.75)
+      soundscape(s,running,locationSound,locationBed)
       return
     }
     const f=s.flags,street=place==='street',yard=place==='yard',office=place==='office'
@@ -465,7 +500,7 @@ export function createAudio() {
   }
   function update(s,dt){
     state=s;listener=s.p
-    place=s.op==='tower'?(s.p.y>14?'street':'office'):s.op==='port'?'yard':s.op==='depot'?'shipping':room(s.p)
+    place=s.op?soundRoom(s):room(s.p)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
     if(reading(s)){
@@ -477,9 +512,12 @@ export function createAudio() {
           if(v.start>now)free(v,true)
         }
       }
+      controlsAt(s)
       return
     }
     if(readAt!==null){
+      if(beds.has('winchWheel')){stopLoop(beds.get('winchWheel'));beds.delete('winchWheel')}
+      handle=null
       const span=now-readAt
       readAt=null
       nextTick+=span;nextCollar+=span;release+=span
@@ -488,7 +526,12 @@ export function createAudio() {
     }
     const blend=lastTime<0?1:1-Math.exp(-Math.max(0,dt)/.19)
     roomMix=roomMix.map((v,i)=>v+(presets[place][i]-v)*blend)
-    machinery(s,now)
+    if(!s.op)machinery(s,now)
+    if(!finale&&s.mode==='finale'){
+      // Noch geplante Einsätze der Kampfmusik nicht ins Finale ziehen.
+      for(const v of live)if(v.channel==='score'&&v.start>now)free(v,true)
+      finale=true;next=lastBed=release=0;lastTime=-1
+    }
     if(s.alert===2)oldCombat=true
     if(oldCombat&&s.alert===0){release=now+2.47;oldCombat=false}
     if(s.flags.stopped){
@@ -505,25 +548,28 @@ export function createAudio() {
     }
     if(now>=lastBed||place!==oldZone||s.flags.stopped!==lastStamp||s.flags.started&&!engine){
       atmosphere(s,now)
-      oldZone=place;lastBed=now+.09;lastStamp=s.flags.stopped
+      oldZone=place;lastBed=now+(s.op==='depot'||finale?.034:.09);lastStamp=s.flags.stopped
     }
     // Nur einen kurzen Vorlauf planen. Nach einem Fokuswechsel bleibt keine Taktschlange.
-    const clock=s.flags.started?machineClock(s):s.t
+    const clock=finale?s.t-s.finalAt:s.flags.started?machineClock(s):s.t
+    const tick=s.op?scoreStep(s):measure
     if(next<now-.13||lastTime<0||Math.abs(scoreTime-clock)>.35){
-      beat=Math.ceil(clock/measure)
-      next=now+Math.max(0,beat*measure-clock)
+      beat=clock<.064?0:Math.ceil(clock/tick)
+      next=now+Math.max(0,beat*tick-clock)
     }
     scoreTime=clock+Math.max(0,next-now);lastTime=now
-    const level=onlyRain||now<release?0:place==='office'?.62:1
+    const level=finale?1:onlyRain||now<release?0:place==='office'?.62:1
     while(next<now+.13){
-      const when=next+(beat%2?.013:0)
-      orchestrate(beat,s,level,(name,vol,note,pan)=>{
+      const when=next+(beat%2&&!s.op?.013:0)
+      const instrument=(name,vol,note,pan)=>{
         if(mix.music>0)sound(name,'score',vol,2,when,2**(note/12),pan)
-      },(name,pos,vol,rate,range=12)=>{
+      }
+      if(s.op)playScore(beat,s,level,instrument)
+      else orchestrate(beat,s,level,instrument,(name,pos,vol,rate,range=12)=>{
         const a=spatial(pos,range)
         if(a.volume*vol>.009)sound(name,'space',vol*a.volume,1,when,rate,a.pan,a.lp)
       })
-      next+=measure;beat++
+      next+=tick;beat++
     }
   }
   function stats(){

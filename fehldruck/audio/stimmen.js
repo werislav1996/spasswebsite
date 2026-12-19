@@ -119,5 +119,161 @@ export const stimmen = {
  "Diana/Das sind jetzt achtzigtausend.": [
   966756,
   29138
+ ],
+ "Martin/Das Gitter ist offen. Wer hat dem Kater einen Schlüssel gegeben?": [
+  995894,
+  43967
+ ],
+ "Martin/Für wen? Den Verstorbenen?": [
+  1039861,
+  26167
+ ],
+ "Korrektor/Ja, ich habe das Geld genommen. Das schneiden Sie raus.": [
+  1066028,
+  51093
+ ],
+ "Martin/Dann fällt die Fahrt heute aus.": [
+  1117121,
+  22260
+ ],
+ "Martin/Endstation. Bitte alle Lügen aussteigen.": [
+  1139381,
+  35563
+ ],
+ "Martin/Seit wann druckt man mit Tellern?": [
+  1174944,
+  24488
+ ],
+ "Martin/Ich nehme die Winde. Sag mir, wenn die Seile straff sind.": [
+  1199432,
+  43233
+ ],
+ "Martin/Die Probe bleibt trocken!": [
+  1242665,
+  18293
+ ],
+ "Martin/Ich gehe der Sache auf den Grund.": [
+  1260958,
+  20989
+ ],
+ "Martin/Ich hör die Rohrpost. Da unten arbeitet noch jemand.": [
+  1281947,
+  41277
+ ],
+ "Martin/Hoffentlich weiss sie, in welchem mein Geld ist.": [
+  1323224,
+  32703
+ ],
+ "Martin/Die Nachtschicht wartet. Zeit für den richtigen Kontostand.": [
+  1355927,
+  44554
+ ],
+ "Diana/Der Turm sendet deinen Nachruf. Hast du den Ausweis?": [
+  1400481,
+  57006
+ ],
+ "Lara/Im Archiv liegt die Tonspur. Der Schnitt ist mit Rotstift markiert.": [
+  1457487,
+  54862
+ ],
+ "Diana/Vorsicht, direkt vor der Lifttür!": [
+  1512349,
+  36066
+ ],
+ "Lara/Beide Antennen aufs Zentrum. Dann spiel das Original.": [
+  1548415,
+  51750
+ ],
+ "Diana/Sonderkurs neun. Voll mit falschen Zeitungen.": [
+  1600165,
+  53269
+ ],
+ "Diana/Die Neun kommt aufs Abstellgleis. Stell beide Weichen um.": [
+  1653434,
+  55054
+ ],
+ "Lara/Rauf ins Stellwerk. Die Ausfahrt muss auf Halt.": [
+  1708488,
+  43819
+ ],
+ "Diana/Lös die Bremse und trenn die Kupplung. Ich geb dir das Zeichen.": [
+  1752307,
+  57545
+ ],
+ "Lara/Im Frachtbrief steht Geschirr.": [
+  1809852,
+  23839
+ ],
+ "Diana/Eine Kiste am Bug, eine am Heck. Markier beide.": [
+  1833691,
+  43678
+ ],
+ "Diana/Ich komm mit dem Boot. Bring eine Druckprobe mit.": [
+  1877369,
+  48311
+ ],
+ "Diana/Halt dich fest!": [
+  1925680,
+  18317
+ ],
+ "Diana/Die Belege verschwinden unter der Sihlpost.": [
+  1943997,
+  40181
+ ],
+ "Lara/Die Kennung ist R siebzehn. Verfolg die Belege.": [
+  1984178,
+  46018
+ ],
+ "Diana/Schick die Kapsel ins Bankgewölbe. Wir sehen uns drüben.": [
+  2030196,
+  56082
+ ],
+ "Lara/Die Bank hat zwei Bücher.": [
+  2086278,
+  24661
+ ],
+ "Lara/Vergleich die Buchungen. Achte auf die Empfänger.": [
+  2110939,
+  42592
+ ],
+ "Martin/Dann war die Buchhaltung doch für was gut.": [
+  2153531,
+  26824
+ ],
+ "Martin/Chefredaktion. General Ted.": [
+  2180355,
+  26295
+ ],
+ "Lara/Drei Belege? Bring sie mir. Ich knack den Code.": [
+  2206650,
+  38655
+ ],
+ "Lara/Die Kostenstelle ist der Türcode! Nimm die Wartungstür.": [
+  2245305,
+  50048
+ ],
+ "Diana/Ich sichere das Posttor. Nimm den Steg.": [
+  2295353,
+  43615
+ ],
+ "Lara/Das Kleingedruckte!": [
+  2338968,
+  17175
+ ],
+ "Martin/Alle.": [
+  2356143,
+  6289
+ ],
+ "Lara/Kapsel auf Kurs. Nächster Halt, Banktresor!": [
+  2362432,
+  49198
+ ],
+ "Diana/Mach eine Aufnahme vom zweiten Buch. Dann versiegeln wir beides.": [
+  2411630,
+  57594
+ ],
+ "Diana/Jetzt können sie ihre Rente zurückfordern.": [
+  2469224,
+  34812
  ]
 };

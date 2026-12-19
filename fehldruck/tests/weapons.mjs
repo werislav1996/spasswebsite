@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { GUNS, current, createWeapons, pickup, resetTrigger, select, cancelReload, updateWeapons, zoom, muzzle, breath, weaponKick, weaponView } from '../weapons.js';
+import { VARIANTS, weaponSpec, GUNS, current, createWeapons, pickup, resetTrigger, select, cancelReload, updateWeapons, zoom, muzzle, breath, weaponKick, weaponView } from '../weapons.js';
 import { timeline,weaponChoices } from '../controls.js';
 import { newGame,step } from '../mission.js';
 const dt = 1/120;
@@ -275,6 +275,33 @@ for(const id of Object.keys(GUNS)){
   const alt=testRig(id);
   if(['pistol','mp','revolver','bow','rifle','carbine'].includes(id)){
     alt.g.alt=true;alt.tick({inspect:true});alt.advance(350);assert.equal(alt.g.alt,true);
+  }
+}
+// Beim Umbau bleibt die reale Waffe in ihrem Platz. Die Doppel-Korrex
+// verwendet weiterhin den normalen Takt, selbst nach einer Inspektion.
+for(const [variant,definition] of Object.entries(VARIANTS)){
+  const base=testRig(definition.id),tuned=testRig(definition.id);
+  tuned.w.variant=variant;
+  assert.equal(weaponSpec(tuned.w),definition);
+  for(const rig of [base,tuned]){
+    rig.advance(12,{aim:true});rig.tick({pressed:true,impulse:1,aim:true});
+    assert.equal(rig.shots().length,1);
+  }
+  const [stock,changed]=[base,tuned].map(r=>r.shots()[0]);
+  if(variant==='match'){
+    assert.ok(weaponKick(tuned.state)<weaponKick(base.state));
+    assert.ok(changed.spread<stock.spread&&tuned.g.fireAt>base.g.fireAt);
+    tuned.w.dual=true;select(tuned.w,'dual',tuned.state.t);
+    assert.equal(weaponSpec(tuned.w),GUNS.dual);
+    select(tuned.w,'pistol',tuned.state.t);
+    assert.equal(weaponSpec(tuned.w),definition);
+  }else{
+    assert.ok(tuned.w.aim>base.w.aim);
+    assert.ok(changed.origin.z>stock.origin.z);
+    for(const rig of [base,tuned]){rig.advance(30);rig.tick({pressed:true});}
+    assert.ok(tuned.shots().at(-1).spread>base.shots().at(-1).spread);
+    select(tuned.w,'pistol',tuned.state.t);
+    assert.equal(weaponSpec(tuned.w),GUNS.pistol);
   }
 }
 console.log('Waffentests bestanden, inklusive Nachholschritten, Auswurf beim Wechsel, Direktwahl, Atemstabilisierung und',inspectionCuts,'Inspektionsabbrüchen.');

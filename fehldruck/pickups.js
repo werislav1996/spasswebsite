@@ -1,5 +1,6 @@
 // Die Stücke auf dem Werkstattwagen bleiben liegen, bis Martin sie wirklich nimmt.
 // Ein Tausch lässt die abgelegte Waffe samt Patronen an dieser Stelle zurück.
+import {editions} from './extras.js';
 import {spots,solids} from './layout.js';
 import {available} from './mission.js';
 import {GUNS} from './weapons.js';
@@ -159,7 +160,7 @@ export function createPickups(scene){
     if(key==='extinguisher')root.rotation.y=-1.3;
     const weapon=key==='shotgun'||key in GUNS;
     if(!weapon)root.add(make(key));
-    records.push({root,key,weapon,model:null});
+    records.push({root,key,weapon,model:null,home:root.position.clone()});
   }
   const dropped=make('card');scene.add(dropped);
   const bolt=group();
@@ -172,6 +173,7 @@ export function createPickups(scene){
   return {update(s){
     for(const row of records){
       const {root,key,weapon}=row;
+      root.position.copy(s.placements?.[key]||row.home);
       root.visible=!s.practice&&available(s,key)&&Math.hypot(root.position.x-s.p.x,root.position.z-s.p.z)<19;
       if(!root.visible||!weapon)continue;
       const gun=s.items[key],alt=gun.id==='pistol'&&gun.alt;
@@ -198,4 +200,20 @@ export function createPickups(scene){
       }
     }
   }};
+}
+
+// Eine gefalzte Beilage mit Banderole und kupferner Siegelmarke.
+export function createFinds(scene){
+  const file=group(scene);
+  for(let n=0;n<5;n++)box(file,n%2?0xd2c8a0:white,n*2,n*7,0,390,6,286);
+  box(file,red,0,37,0,86,5,289);
+  for(let n=0;n<7;n++)box(file,n===0?red:coal,-106,36,n*23-89,n===0?118:92,6,n?5:15);
+  for(const [r,h,c] of [[53,43,coal],[49,48,brass],[37,53,red]])cyl(file,c,0,h,-7,r,6);
+  box(file,white,0,58,-7,43,6,11);box(file,white,0,58,-7,11,6,43);
+  bake(file);file.scale.setScalar(.001);file.rotation.set(.42,-.31,0);
+  return s=>{
+    const p=editions[s.op]?.secret;
+    file.visible=!!p&&!s.flags.secret;
+    if(file.visible)file.position.set(p[0],p[1],p[2]);
+  };
 }

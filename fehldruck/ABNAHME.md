@@ -1,5 +1,37 @@
 # FEHLDRUCK · Prüfung vom 19. Dezember 2026
 
+## Ausbau der Kampagne und fünf Sondereinsätze
+
+Die [Aufgabenliste](AUFGABEN.md) bezieht sich auf die drei bereits in `9e87334` enthaltenen Einsätze. Posttunnel und Banktresor führen die Handlung weiter. Alle neuen Tests liefen unter Windows mit Node 24 und Chrome 159. Für die Browserfahrten wurden Eingaben aufgezeichnet und dem Spiel im Takt von 120 Hz übergeben. Der Browser rendert dabei ausgewählte Zeitpunkte. Die gemessenen Spielzeiten eignen sich zum Vergleichen der Routen. Sie sagen wenig darüber aus, wie lange ein Mensch für sein erstes Spiel braucht.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Druckhaus | Vier Durchgänge bis zum Abspann und zum Neustart. Direkt 81,08 s, leise 210,89 s, Erkundung 177,22 s und Einsatz 94,94 s aktive Zeit. Alle sechs Kontrollpunkte und beide Abschlüsse des Bosskampfs. |
+| Sondereinsätze | Fünf direkte Fahrten und fünf mit umgekehrten frei wählbaren Aufgaben. Im Browser erfolgte jeweils vor dem letzten Abschnitt ein Neuladen. Auswertung, Wiederholung und Rückkehr gelangen in allen fünf Fällen. Einträge im Archiv bleiben nach dem Neustart erhalten. |
+| Kampf und Wurf | Granate vor dem Lift geworfen, Detonation auf der unteren Etage während der Fahrt. Am sechsten Kontrollpunkt wird die bereits explodierte Granate beim Laden nicht erneut gezündet. 8 Nahkampffolgen, 5 Magazinwaffen und 124 Abbrüche im Zeitlupentest. |
+| Spielstände | Je sechs Stände von 15 alten Routen aus `07cd947`, `01ebe88`, `e1c083c` und `9e87334` geladen und weitergerechnet. Weitere Proben prüfen 61 beschädigte Kampagnenstände, Fremddaten im Einsatzspeicher und ausbleibende Schreibvorgänge. |
+| Kulissen | Fünf erreichbare Nebenräume. 105 Scheiben, 30 Leuchten, 20 Rollen und 125 freie Wachpositionen in den Einsätzen. Beide Lichtschrankenproben mit Martin und einer Wache bestanden. [Details](KULISSEN.md) |
+| Eingabe und Ton | Touch-Belegung für 844 × 390 und 390 × 844 nach Neuladen und Rücksetzen. Lebenszyklus, Steuerung und Rückkehr aus einem anderen Tab zusätzlich in mehreren Desktop- und Touchformaten. 295 Clips, alle 51 Bedienstellen, eigene Stücke und Sprachzeilen. Warnungen und eigene Schüsse blieben bei 90 konkurrierenden Kontakten pro Karte im Mix. [Tonprüfung](TON.md) |
+| Lastprobe | Drei Wiederholungen mit je 22 Messbildern. 1366 × 768 mit 19,6 ms Median und 61,3 ms P95. Emuliertes 844 × 390 mit 21,8 ms Median und 59,7 ms P95. Anzahl der Geometrien blieb in beiden Reihen konstant. Einzelne Bilder lagen über 50 ms. Der kurze Lauf auf der Radeon 740M erlaubt keine Aussage zur Dauerleistung auf Telefonen. |
+
+Die Lastprobe ist ein einzelner Messlauf. Für die Mobilformate wurden Chrome-Touchereignisse emuliert. Kein physisches Android-Gerät oder iPhone war angeschlossen. Eine subjektive Hörprobe und Erstspiele durch unabhängige Personen sind offen. Bei aktiviertem [Testbericht](SPIELTEST.md) kann auch die Auswertung eines Sondereinsatzes als lokale Textdatei gespeichert werden.
+
+### Neue Prüfungen im Stammverzeichnis
+
+~~~powershell
+node fehldruck/tests/kontrollpunkt.mjs
+node fehldruck/tests/archiv.mjs
+node fehldruck/tests/kulissen.mjs
+node fehldruck/tests/sondereinsaetze.mjs
+python -B -X utf8 fehldruck/tests/einsaetze.py --gpu
+python -B -X utf8 fehldruck/tests/altstaende.py
+python -B -X utf8 fehldruck/tests/replay.py --gpu --route alle
+~~~
+
+## Frühere Prüfung von Phase 1
+
+Die folgenden Messwerte und die Kurzaufnahme dokumentieren die frühere Fassung. Die oben genannten Tests beziehen sich auf den aktuellen Ausbau.
+
 Die Prüfung umfasst Phase 1 auf Basis der zuletzt veröffentlichten FEHLDRUCK-Fassung `01ebe88` in `spasswebsite/fehldruck`, Karten-ID `fehldruck`. Die Tests liefen unter Windows in Chrome 159.0.8154.108 mit Playwright und Node 24.15.0. WebGL nutzte auf der AMD Radeon 740M ANGLE mit Direct3D 11. Die Katalogprüfung nutzte SwiftShader. Alle Mobilformate waren emuliert.
 
 ## Was sich in Phase 1 geändert hat

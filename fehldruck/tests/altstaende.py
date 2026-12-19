@@ -1,10 +1,12 @@
-"""Alte v2-Stände mit den Originalrouten zweier bekannter Git-Versionen erzeugen und laden."""
+"""Alte v2-Stände mit den Originalrouten vier bekannter Git-Versionen erzeugen und laden."""
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
 GAME=Path(__file__).resolve().parents[1]
 VERSIONS=[
+    ('9e8733418306dadfcd6e9df66f5c115c51da3b36',['direkt','leise','erkunden','einsatz']),
+    ('e1c083cc7aa7f33af3bbf70e5bf47acc53862c9a',['direkt','leise','erkunden','einsatz']),
     ('07cd94772b838af2449b54d8ab78d3ae37056da1',['direkt','leise','erkunden']),
     ('01ebe88d8928a4cf98abe90565e328b8e07a5b7f',['direkt','leise','erkunden','einsatz']),
 ]
@@ -25,7 +27,7 @@ for(raw of history){
  assert(s,'Abgelehnter Kontrollpunkt '+old.checkpoint)
  for(const field of ['checkpoint','t','stats','items'])assert.deepEqual(s[field],old[field])
  assert.deepEqual(s.w.slots,old.w.slots)
- assert.deepEqual(s.marks,[]);assert.deepEqual(s.damage,{})
+ assert.deepEqual(s.marks,old.marks??[]);assert.deepEqual(s.damage,old.damage??{})
  if(s.checkpoint>=5)assert(Number.isFinite(s.dispatchLift))
  for(let j=0;j<12;j++)step(s,{},1/120)
  assert(s.t>old.t)
@@ -38,6 +40,10 @@ for commit,routes in VERSIONS:
         files=['mission.js','layout.js','combat.js','save.js','space.js','weapons.js','tests/route.mjs']
         if 'einsatz' in routes:
             files.append('spuren.js')
+        if commit.startswith(('9e87334','e1c083c')):
+            files.append('environment.js')
+        if commit.startswith('9e87334'):
+            files.extend(['extras.js','assignments.js'])
         for name in files:
             data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)
             (target/name).write_bytes(data)

@@ -136,7 +136,9 @@ export function createFX(scene){
   const particles=Array.from({length:240},()=>({life:0}));
   const decals=Array.from({length:54},()=>({life:0}));
   const traces=Array.from({length:19},()=>({life:0}));
-  const impacts=new Map(),tears=new Map(),fixtures=new Map(breakables.map(b=>[b.damageId,b]));
+  const impacts=new Map(),tears=new Map(),fixtures=new Map();
+  for(const [id,parts] of [['story',breakables],...Object.entries(editions).map(([id,m])=>[id,m.breakables])])
+    fixtures.set(id,new Map(parts.map(b=>[b.damageId,b])));
   const axisZ=new T.Vector3(0,0,1),twist=new T.Quaternion();
   let tip=0,clip=0,shot=0,t=0,seed=29412,report=null,lastCloud=-12,warningAt=-9;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -209,7 +211,7 @@ export function createFX(scene){
   }
   function paperTears(s){
     for(const [id,hit] of tears){
-      const b=fixtures.get(id),v=damageScale(s,b);
+      const b=fixtures.get(s.op||'story').get(id),v=damageScale(s,b);
       if(!s.damage?.[id])continue;
       const r=b.w*.5*v+.015,age=s.t-hit.at;
       const yaw=Math.atan2(hit.x-b.x,hit.z-b.z);
@@ -226,7 +228,7 @@ export function createFX(scene){
     }
   }
   function fracture(s,e,options){
-    const p=e.pos,n=e.normal||{x:0,y:1,z:0},b=fixtures.get(e.id);
+    const p=e.pos,n=e.normal||{x:0,y:1,z:0},b=fixtures.get(s.op||'story').get(e.id);
     const glass=e.kind==='pane',lamp=e.kind==='lamp',large=e.level===2;
     if(e.kind==='roll'&&b)tears.set(e.id,{...p,at:s.t});
     const count=glass?38:lamp?19:large?29:18;
@@ -510,7 +512,7 @@ export function createFX(scene){
   }
   function update(s,dt=0,options={}) {
     if(s.t<t-.02)reset();
-    if(s.mode==='table'||s.mode==='lock')return;
+    if(s.mode==='table'||s.mode==='lock'||s.mode==='crane')return;
     t=s.t;optionsGore=options.gore!=='off';
     loosePaper(s);
     for(const pool of pools)pool.count=0;

@@ -4,7 +4,7 @@ import {editions} from './extras.js'
 import {buildEdition} from './world-extras.js'
 import {files} from './spuren.js'
 import {buildWorld} from './world.js'
-import {createPickups} from './pickups.js'
+import {createFinds,createPickups} from './pickups.js'
 import {cast} from './actors.js'
 import {createArms} from './arms.js'
 import {createFX} from './fx.js'
@@ -13,7 +13,10 @@ import {contactStrip} from './strip.js'
 import {loadCast,negative,front,paperScene} from './paper.js'
 import {createHUD} from './hud.js'
 import {newGame,step,objective,names} from './mission.js'
-import {save,load} from './save.js'
+import {load} from './save.js'
+import {fresh,collect,collected,score,checkpoint as persist} from './progress.js'
+import {archive} from './archive.js'
+import {touchLayout} from './touch-layout.js'
 import {input} from './controls.js'
 import {breath,weaponKick,resetTrigger,zoom} from './weapons.js'
 import {eyes,clamp} from './space.js'
@@ -58,7 +61,7 @@ async function boot(){
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
  let edition=null,checkpoint=null
- const pickups=createPickups(story),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
+ const finds=createFinds(scene),pickups=createPickups(story),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
  const playtest=new URLSearchParams(location.search).get('spieltest')==='1'?observe(names):null
@@ -70,53 +73,54 @@ async function boot(){
  }
  function dialog(id){
   $('modal').hidden=!id
-  for(const k of ['settings','confirm','escape','editions','report'])$(k).hidden=k!==id
+  for(const k of ['settings','confirm','escape','editions','report','archive'])$(k).hidden=k!==id
  }
  function unlock(){controls.unlock()}
  function clear(){
   controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
-  $('credits').hidden=true;dialog(null)
+  $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending');dialog(null)
  }
  function selectMap(){
   story.visible=!s.op;actors.select(s)
   if(edition?.id!==s.op){
    edition?.dispose()
-   edition=s.op?buildEdition(scene,s.op):null
+   edition=s.op?buildEdition(scene,s.op,images):null
   }
   $('view').setAttribute('aria-label',s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
  }
  function retry(){
-  begin(s.op?structuredClone(checkpoint):s.practice?newGame(true):load()||newGame())
+  if(s.practice){begin(fresh(null,true));return}
+  const next=structuredClone(checkpoint||load()||fresh())
+  next.retries=(s.retries||0)+1
+  next.stats.alarms=Math.max(next.stats.alarms,s.stats.alarms)
+  next.penalty=(s.penalty||0)+Math.max(0,(s.uiTime??s.t)-(next.uiTime??next.t))
+  begin(next,true)
  }
- function launch(id){
-  const next=newGame(false,id)
-  checkpoint=structuredClone(next)
-  begin(next)
- }
+ function launch(id){begin(fresh(id),true)}
  function report(){
   controls.flush();unlock();audio.pause(true);strip.reset()
   $('game').hidden=true;dialog('report')
-  const m=editions[s.op],time=Math.floor(s.uiTime??s.t)
+  const m=editions[s.op]
   $('report').querySelector('h2').textContent=m.title
   $('report').querySelector('p').textContent=m.result
-  $('score').textContent=Math.floor(time/60)+':'+String(time%60).padStart(2,'0')+' min · '+s.stats.kills+' Abschüsse · '+s.stats.ko+' Griffe · '+s.stats.alarms+' Alarme'
+  $('score').textContent=score(s)+(s.flags.secret?'\nSonderdruck gesichert':'')
  }
  function menu(){
   clear();s=newGame();s.mode='title';selectMap();checkpoint=null;unlock();audio.pause(true)
   $('continue').hidden=!load();$('menu').hidden=false;$('game').hidden=true
  }
  function begin(next,write=false){
-  clear();s=next;selectMap();playtest?.begin(s,write);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
+  clear();s=next;checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false
-  if(write&&!save(s))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
+  if(write&&!persist(s))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
   if(s.practice)hud.event(s,{type:'hint',text:'1–8 wechseln · I prüfen · ⇄ halten für das Waffenrad'})
  }
  function pause(){
-  if(!['play','table','lock'].includes(s.mode))return
+  if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
   pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
   $('checkpoint').textContent=s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
   $('chapter').textContent=s.op?editions[s.op].name+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
-  $('pausedGoal').textContent=objective(s)[0]
+  $('pausedGoal').textContent=['ending','finale'].includes(pausedMode)?'Schlusssequenz':objective(s)[0]
  }
  function resume(){
   if(s.mode!=='paused')return
@@ -124,31 +128,36 @@ async function boot(){
   audio.unlock();audio.pause(false);dialog(null);if(s.mode==='play')controls.lock()
  }
  function finish(){
+  $('storyScore').textContent=score(s)
   s.mode='credits';unlock();controls.flush();$('game').hidden=true;$('credits').hidden=false
   document.querySelector('.coverpair').replaceChildren(pages[0],front(images,photo,true,s))
   audio.pause(true)
  }
+ const showMissions=archive(dialog,begin,launch)
+ touchLayout(controls,dialog)
  const on=(id,fn)=>$(id).addEventListener('click',fn)
- on('new',()=>load()?dialog('confirm'):begin(newGame(),true))
- on('no',()=>dialog(null));on('yes',()=>begin(newGame(),true))
- on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(newGame(true)))
- on('again',()=>begin(newGame(),true))
+ on('new',()=>load()?dialog('confirm'):begin(fresh(),true))
+ on('no',()=>dialog(null));on('yes',()=>begin(fresh(),true))
+ on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(fresh(null,true)))
+ on('again',()=>begin(fresh(),true))
  on('options',()=>dialog('settings'));on('pauseOpt',()=>dialog('settings'));on('close',()=>dialog(s.mode==='paused'?'escape':null))
  on('home',menu);on('pause',pause);on('resume',resume)
  on('checkpoint',retry)
- on('special',()=>dialog('editions'));on('return',()=>dialog(null))
- on('more',()=>{menu();dialog('editions')});on('repeat',()=>launch(s.op));on('backHome',menu)
- for(const [i,[id,m]] of Object.entries(editions).entries()){
-  const button=document.createElement('button');button.id=id
-  const n=document.createElement('b'),copy=document.createElement('span')
-  n.textContent='0'+(i+1);copy.textContent=m.lead
-  button.append(n,m.name+' · '+m.title,copy);button.onclick=()=>launch(id)
-  $('missions').append(button)
+ on('return',()=>dialog(null));on('creditsHome',menu)
+ on('more',()=>{menu();showMissions()});on('repeat',()=>launch(s.op));on('backHome',menu)
+ function skip(){
+  if(s.mode==='finale'){s.mode='report';report()}
+  else if(s.mode==='ending')finish()
  }
+ on('skip',skip)
  addEventListener('keydown',e=>{
-  if(e.code!=='Escape'||e.defaultPrevented)return
+  if(e.defaultPrevented||e.repeat)return
+  if(['ending','finale'].includes(s.mode)&&['Space','Escape','KeyF'].includes(e.code)){
+   e.preventDefault();skip();return
+  }
+  if(e.code!=='Escape')return
   if(!$('settings').hidden)$('close').click()
-  else if(!$('confirm').hidden||!$('editions').hidden)dialog(null)
+  else if(!$('confirm').hidden||!$('editions').hidden||!$('archive').hidden)dialog(null)
   else if(!$('report').hidden)menu()
   else if(s.mode==='paused')resume()
  })
@@ -161,29 +170,41 @@ async function boot(){
  $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()})
  function emit(e){
   playtest?.event(s,e)
-  if(e.type==='extraSave'){checkpoint=structuredClone(s);return}
-  if(e.type==='save'){if(!save(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})}
+  if(e.type==='extraSave'||e.type==='save'){
+   checkpoint=structuredClone(s)
+   if(!persist(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})
+  }
+  else if(e.type==='collect'){
+   const n=collected().length,ok=collect(s.op),v=collected().length
+   const bonus=v>n&&(v===1?' · Präzisionspistole frei':v===3?' · Kurzlauf frei':'')
+   hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
+  }
   else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t);if(e.last)audio.play('last')}
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t)
   else if(e.type==='mechanic')audio.mechanic(e)
   else if(e.type==='dry')audio.play('dry')
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
   else if(e.type==='kill')strip.start(s,e,options)
-  else if(e.type==='dead'||e.type==='ending'){controls.flush();unlock();strip.reset()}
+  else if(e.type==='dead'||e.type==='ending'||e.type==='finale'){controls.flush();unlock();strip.reset()}
   hud.event(s,e);fx.event(s,e,options,emit)
  }
  function render(delta){
-  const title=s.mode==='title',end=s.mode==='ending',p=s.p
+  const title=s.mode==='title',end=s.mode==='ending',final=s.mode==='finale',crane=s.mode==='crane',p=s.p
   if(s.mode==='table'||s.mode==='lock')delta=0
   const ratio=innerWidth/innerHeight
-  if(title){
+  finds(s)
+  if(edition)edition.update(s,delta,options)
+  if(final)edition.finale(camera,s,clamp((s.t-s.finalAt)/6),options)
+  else if(crane)edition.crane(camera,s,options)
+  else if(title){
    camera.fov=ratio<1?76:57
    camera.position.set(21.7,1.97,78.9)
    camera.lookAt(ratio<1?15.85:13.25,ratio<1?1.22:2.8,70.5)
   }else if(end){
    const ted=tedPosition(s),u=clamp((s.t-s.endAt)/1.7)
    const follow=options.motion?0:1-u*u*(3-2*u)
-   camera.fov=51;camera.position.set(17.31,1.73,74.6)
+   const out=options.motion?0:clamp((s.t-s.endAt-4.4)/4.6),pull=out*out*(3-2*out)
+   camera.fov=51+7*pull;camera.position.set(17.31+pull*.94,1.73+.76*pull,74.6+pull*.6)
    camera.lookAt(15.81+(ted.x-15.91)*follow,1.23+(ted.y-1.07)*follow,74.05+(ted.z-74.02)*follow)
   }else{
    const eye=eyes(p),a=clamp(lag/dt)
@@ -194,13 +215,12 @@ async function boot(){
    camera.fov=2*Math.atan(Math.tan((ratio<.86?84:67)*Math.PI/360)/zoom(s.w))*180/Math.PI
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  if(edition)edition.update(s)
-  else{world.update(s,delta);papers(s);pickups.update(s,delta)}
+  if(!edition){world.update(s,delta);papers(s);pickups.update(s,delta)}
   actors.update(s,delta,options);fx.update(s,delta,options)
   renderer.render(scene,camera)
   if(title)return
-  strip.render(s,options)
-  if(!end&&s.mode!=='dead')arms.render(renderer,s,delta,options)
+  if(!end&&!final&&!crane)strip.render(s,options)
+  if(!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
   hud.draw(s,options,controls.mobile())
  }
  function animate(now){
@@ -215,13 +235,13 @@ async function boot(){
    step(s,controls.sample(now-lag*1000+dt*1000),dt,emit);lag-=dt
    if(mode!==s.mode){
     controls.flush()
-    if(s.mode==='table'||s.mode==='lock'){previous=null;resetTrigger(s.w);unlock()}
+    if(s.mode==='table'||s.mode==='lock'||s.mode==='crane'){previous=null;resetTrigger(s.w);unlock()}
     if(s.mode==='play')controls.lock()
    }
   }
   if(s.mode==='report'){report();return}
   if(s.mode==='dead'&&s.t-s.died>1.28){retry();return}
-  if(s.mode==='ending'&&s.t-s.endAt>5.95){finish();return}
+  if(s.mode==='ending'&&s.t-s.endAt>10){finish();return}
   audio.update(s,delta);render(delta)
   if(elapsedMs<250){mean+=elapsedMs;samples++}
   elapsed+=delta

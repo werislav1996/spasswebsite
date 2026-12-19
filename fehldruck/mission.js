@@ -1,11 +1,11 @@
 import {prepareGate,advanceGate} from './environment.js'
 import {editions} from './extras.js'
-import {assignment,perform,pending,extraEvents,liftTravel} from './assignments.js'
+import {assignment,perform,pending,extraEvents,liftTravel,shunt} from './assignments.js'
 import {documents,found} from './spuren.js'
 import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy,DEPART_AT} from './layout.js'
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps} from './space.js'
-import {enemies,active,notice,ai,injure,hurt,push,shot,fly,toss} from './combat.js'
-import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,resetTrigger,GUNS} from './weapons.js'
+import {enemies,active,notice,ai,injure,hurt,push,shot,fly,toss,pullToCover} from './combat.js'
+import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,resetTrigger,GUNS,weaponSpec} from './weapons.js'
 export const names=['','Der eigene Nachruf','Die Rotation','Der Rand des Bildes','Spätausgabe','Redaktionsschluss','Die echte Ausgabe']
 export const labels={
  call:'Diana zur Rampe rufen',card:'Werkskarte nehmen',entrance:'Rollenannahme öffnen',newspaper:'Echte Ausgabe nehmen',
@@ -23,6 +23,7 @@ export function newGame(practice=false,op=null){
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice}
  if(op){
+  if(op==='depot')s.shuntTime=0
   const m=editions[op],[x,y,z,yaw]=m.spawn
   s.op=op;s.items={};s.flags.shot=true
   Object.assign(s.p,{x,y,z,yaw})
@@ -53,6 +54,11 @@ export function objective(s){
  }
  if(!f.proof)return ['Leuchttisch im Fotolabor','table']
  if(!f.plate)return [s.t-s.proofAt<1.05?'Lara gibt die Platte frei':'Beweisplatte am Ausgabefach','plate']
+ if(f.service&&!f.side&&p.x>=64&&p.y>3&&p.z<32){
+  if(p.x>=81&&p.z>20)return ['Wartung 09 · Fotoausgang',[89,6,19]]
+  if(p.x>=81)return ['Wartung 09 · In die Redaktion',[79.6,6,18]]
+  return ['Durch Laras Wartungstür',[76,6,32.4]]
+ }
  if(!f.side&&p.x>=64&&p.y>3)return p.z<32?['In die Plattenkammer',[89,6,34]]:f.ted?['Durch Teds Gitter',[62,6,38]]:['Ted rufen oder Osttreppe','ted']
  if(!f.side&&p.x>=64)return ['Zum Falzwerk',[62,1,54]]
  if(!f.jam)return ['Papierstau lösen oder überbrücken','jam']
@@ -96,6 +102,20 @@ export function available(s,key){
  default:return !f[key]
  }
 }
+export function itemPosition(s,key,location){
+ const q=s.placements?.[key]
+ return q?{x:q.x,y:q.y+(key==='chair'?.56:.16),z:q.z}:point(location)
+}
+function putDown(s){
+ const {p,heldKey:key}=s
+ for(const [turn,d] of [[0,1.15],[.86,.96],[-.86,.96],[0,.5],[0,0]]){
+  const q=add(p,vec(p.yaw+turn),d),y=floorAt(q.x,q.z,p.y,s)
+  if(d&&(Math.abs(p.y-y)>.38||!stand(s,q.x,y,q.z,.32,1.03)||!clear(s,eyes(p),{...q,y:y+.3},.08)))continue
+  const placements=s.placements??={}
+  placements[key]={x:q.x,y:y<0?p.y:y,z:q.z,durability:s.durability}
+  s.flags[key]=false;s.held=null;break
+ }
+}
 export function focus(s){
  if(s.practice||s.transit?.kind==='lift')return null
  const p=s.p,a=eyes(p),dir=vec(p.yaw,p.pitch)
@@ -111,14 +131,16 @@ export function focus(s){
  const map=editions[s.op]
  for(const [key,location] of Object.entries(map?.spots||spots))if(available(s,key)){
   if(map?.tasks[key]){
-   if(key!=='lift'||p.z<3.3)consider(key,point(location),map.tasks[key].label,null,2.68)
+   if(key!=='lift'||p.z<3.3)consider(key,point(location),key==='print'&&s.t<s.printReady?'Fahrbefehl von Hand drucken':map.tasks[key].label,null,2.68)
    continue
   }
   const gun=s.items[key]
-  consider(key,point(location),gun?GUNS[gun.id].name+' nehmen':key==='table'&&s.flags.proof?'Originalbeleg nochmals ansehen':labels[key],null,key==='hook'?4.6:2.72)
+  consider(key,itemPosition(s,key,location),gun?weaponSpec(s.w,gun).name+' nehmen':key==='table'&&s.flags.proof?'Originalbeleg nochmals ansehen':labels[key],null,key==='hook'?4.6:2.72)
  }
  if(!s.op&&s.stage===3)for(const [key,q] of Object.entries(documents))
   consider(key,point(q.pos),q.title+(s.flags[key]?' nochmals lesen':' lesen')+' · '+found(s)+'/3',null,2.36)
+ if(map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
+ for(const e of s.enemies)if(e.drop)consider('loot',e.drop,weaponSpec(s.w,e.drop.gun).name+(e.drop.gun.id==='pistol'?' · Munition':' aufnehmen'),e.id,2.26)
  if(s.dropCard&&!s.flags.card)consider('card',s.dropCard,labels.card)
  s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
  for(const e of s.enemies)if(active(s,e)&&e.kind!=='boss'&&Math.abs(angle(face(e,p)-e.yaw))>1.87)
@@ -136,15 +158,25 @@ function action(s,id,duration,item){
 }
 function use(s,target,emit){
  const {p,w,flags:f,t}=s
- if(!target){if(s.held){s.flags[s.heldKey]=false;s.held=null;sound(emit,'wood')}return}
+ if(!target){if(s.held){putDown(s);sound(emit,'wood')}return}
  const {key:k,pos,extra}=target
  if(s.op&&editions[s.op].tasks[k]){perform(s,k,emit);return}
+ if(k==='secret'){
+  f.secret=true;action(s,'use',.36);sound(emit,'paper',pos);emit({type:'collect'});return
+ }
+ if(k==='loot'){
+  const e=s.enemies[extra],g=e.drop.gun,old=pickup(w,g,t)
+  if(old)e.drop.gun=old
+  else e.drop=null
+  sound(emit,'pickup',pos);hint(emit,g.id==='pistol'?'Reserve +'+(g.mag+g.reserve):weaponSpec(w,g).name+' · '+weaponSpec(w,g).hint)
+  return
+ }
  if(Object.hasOwn(documents,k)){
   f[k]=true;s.reading=k;s.mode='table';resetTrigger(w);sound(emit,'paper');return
  }
  if(s.items[k]){
   const g=s.items[k]
-  s.items[k]=pickup(w,g,t);hint(emit,GUNS[g.id].name+' · B  '+GUNS[g.id].hint);sound(emit,'pickup');return
+  s.items[k]=pickup(w,g,t);hint(emit,weaponSpec(w,g).name+' · B  '+weaponSpec(w,g).hint);sound(emit,'pickup');return
  }
  if(k.startsWith('med')){
   if(p.hp>=100&&p.armor>=30){hint(emit,'Gesundheit und Weste voll');return}
@@ -162,7 +194,7 @@ function use(s,target,emit){
   f.entry=true;s.entryAt=t;checkpoint(s,2,emit);sound(emit,'door',pos);break
  case 'grip':{
   const e=s.enemies[extra];action(s,'grip',.61);injure(s,e,999,eyes(e),'grip',emit,{ko:true})
-  const v=vec(p.yaw+1.57);for(let i=0;i<7;i++)move(s,e,v.x*.12,v.z*.12)
+  pullToCover(s,e)
   return}
  case 'hook':case 'ladder':
   s.transit={from:{x:p.x,y:p.y,z:p.z},to:{x:31,y:5,z:18},start:t,duration:k==='hook'?1.28:1.63,kind:k}
@@ -171,13 +203,18 @@ function use(s,target,emit){
  case 'roll':case 'conveyor':case 'bundle':
   f[k]=true;s[k+'At']=t;sound(emit,'unlatch',pos);notice(s,pos,12);action(s,'use',.34);return
  case 'bottle':case 'bottle2':case 'chair':case 'ashtray':
-  if(s.held)f[s.heldKey]=false
-  s.held=k.startsWith('bottle')?'bottle':k;s.heldKey=k;f[k]=true;s.durability=4
+  if(s.held)putDown(s)
+  s.held=k.startsWith('bottle')?'bottle':k;s.heldKey=k;f[k]=true;s.durability=s.placements?.[k]?.durability??4
+  if(s.placements)delete s.placements[k]
   hint(emit,(k==='chair'?'Feuern zum Stossen':'Feuern zum Werfen')+' · F zum Ablegen');break
  case 'power':f.power=true;for(const e of s.enemies)if(e.group===3&&e.hp>0){e.state='search';e.until=t+1.5;e.wind=0;e.suspicion=0}break
  case 'lock':s.mode='lock';s.dial=0;sound(emit,'click');return
  case 'table':s.mode='table';if(!f.proof){s.tableAt=t;s.tableUiAt=s.uiTime;speak(emit,'table')}sound(emit,'paper');return
- case 'plate':f.plate=true;s.plateAt=t;speak(emit,'plate');checkpoint(s,4,emit);break
+ case 'plate':
+  f.plate=true;s.plateAt=t
+  if(f.caseClosed){f.service=true;s.serviceAt=t;speak(emit,'caseProof');hint(emit,'Wartung · 09  /  Tür in der Redaktion')}
+  else speak(emit,'plate')
+  checkpoint(s,4,emit);break
  case 'ted':f.calledTed=true;s.tedAt=t;speak(emit,'ted');sound(emit,'mrr',pos);break
  case 'grenades':w.grenades=2;f.grenades=true;hint(emit,'Satzfehler · G weit, beim Zielen kurz');break
  case 'jam':case 'bypass':f.jam=true;speak(emit,'jam');sound(emit,'paper',pos);break
@@ -188,7 +225,7 @@ function use(s,target,emit){
  case 'press':if(dist(s.enemies.at(-1),pos)>4.6){hint(emit,'Locke ihn an die Presse und stosse ihn mit V.');return}
   injure(s,s.enemies.at(-1),999,pos,'press',emit,{environment:true});sound(emit,'press',pos);return
  case 'start':f.started=true;f.stopped=false;s.printAt=t;speak(emit,'run');sound(emit,'press',pos);break
- case 'newspaper':s.mode='ending';s.endAt=t;speak(emit,'end');sound(emit,'purr',pos);emit({type:'ending'});return
+ case 'newspaper':s.mode='ending';s.endAt=t;s.elapsed=s.uiTime??t;speak(emit,'end');sound(emit,'purr',pos);emit({type:'ending'});return
  case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;g.reserve++;s.bolts.splice(extra,1);break}
  }
  action(s,'use',.34);sound(emit,'pickup',pos)
@@ -235,6 +272,9 @@ function machinery(s,emit){
 function events(s,emit){
  const {p,flags:f,t}=s
  const pose=s.pose
+ if(pose?.id==='punch'&&!pose.struck&&pose.force&&t-pose.start>=pose.duration*.34){
+  pose.struck=true;push(s,emit,pose.force)
+ }
  if(pose?.id==='throw'&&!pose.released&&t-pose.start>=pose.duration*.49){
   pose.released=true;toss(s,pose.item,pose.high,emit)
  }
@@ -259,13 +299,22 @@ function events(s,emit){
   emit({type:'impact',pos:end,mat:'metal',force:4});sound(emit,'metal',end)
  }
  if(s.stage===2&&p.x>64.4&&p.y>4&&p.z<32){s.officeAt=t;checkpoint(s,3,emit);speak(emit,'office');hint(emit,'Drei Indizien · Kopierer, Redaktion, Archiv · optional')}
- if(f.plate&&!f.pa&&p.z>32){f.pa=true;speak(emit,'pa');notice(s,{x:69,y:5,z:36},24,true)}
+ if(f.plate&&!f.pa&&p.z>32){
+  f.pa=true
+  if(f.service&&p.x<81){
+   f.escorted=true;speak(emit,'teamDiana')
+   // Diana leitet die Postwache zum äusseren Tor. Der Lautsprecher bleibt aus.
+   for(const e of s.enemies)if(e.group===4&&e.hp&&e.y<1&&e.state==='patrol'){
+    e.goal={x:84,y:0,z:61};e.state='inspect';e.think=0;e.until=t+8;e.heardUntil=t+8
+   }
+  }else{speak(emit,'pa');notice(s,{x:69,y:5,z:36},24,true)}
+ }
  if(f.calledTed&&!f.ted){
   const d=t-s.tedAt
   if(d>(s.taps||0)*.28){sound(emit,'paw',cat);s.taps=(s.taps||0)+1}
-  if(d>1.89){f.ted=true;s.grateAt=t;sound(emit,'crash',[64,6,40]);sound(emit,'latch',[64,6,39])}
+  if(d>1.89){f.ted=true;s.grateAt=t;speak(emit,'tedRoute');sound(emit,'crash',[64,6,40]);sound(emit,'latch',[64,6,39])}
  }
- if(f.plate&&p.z>32&&p.z<66&&p.x<64&&p.x>34&&!f.side){f.side=true;s.sideAt=t;if(!f.ted)s.grateAt=t;f.ted=true;sound(emit,'door',[47,1,32])}
+ if(f.plate&&p.z>32&&p.z<66&&p.x<64&&p.x>34&&!f.side){f.side=true;s.sideAt=t;if(!f.ted){s.grateAt=t;if(!f.calledTed){f.calledTed=true;s.tedAt=t}}f.ted=true;sound(emit,'door',[47,1,32])}
  if(s.pose?.id==='plate'){
   const d=t-s.pose.start
   if(dist(p,point(spots.swap))>3||p.y>1){s.pose=null;hint(emit,'Platte am Fach erneut einsetzen');return}
@@ -300,7 +349,7 @@ function locomotion(s,i,dt,emit){
   if(v.body&&v.body.high-p.y<1.36&&!v.body.gate){
    for(let m=1.45;m<=3.4;m+=.18){
     const to=add(p,straight,m)
-    if(Math.abs(floorAt(to.x,to.z,p.y)-p.y)>.36||!stand(s,to.x,p.y,to.z)||
+    if(Math.abs(floorAt(to.x,to.z,p.y,s)-p.y)>.36||!stand(s,to.x,p.y,to.z)||
        !clear(s,{...p,y:p.y+1.49},{...to,y:p.y+1.49}))continue
     // Die Sicherungsstrebe am Versand bleibt auch ohne Glas stehen.
     if(wall(s,{...p,y:p.y+1.29},straight,m).body?.kind==='guardBar')continue
@@ -328,17 +377,41 @@ function locomotion(s,i,dt,emit){
  }
 }
 export function step(s,i,dt,emit=()=>{}){
- if(!['play','table','lock','dead','ending'].includes(s.mode))return
+ // Einen Kontrollpunkt erst nach Trefferfolgen und Entfernen gezündeter Würfe übernehmen.
+ let write
+ tick(s,i,dt,e=>{
+  if(e.type==='save'||e.type==='extraSave')write=e
+  else emit(e)
+ })
+ if(write&&s.mode==='play')emit(write)
+}
+function tick(s,i,dt,emit){
+ if(!['play','table','lock','crane','dead','ending','finale'].includes(s.mode))return
  // Ein Blatt darf so lange offen bleiben wie nötig. Nur die Bedienung,
  // Laras Handgriff und die Sprechblasen folgen der zweiten Uhr.
  s.uiTime=Math.max(s.t,s.uiTime??0)+dt
- if(['dead','ending'].includes(s.mode)){s.t+=dt;return}
+ if(s.mode==='finale'){
+  s.t+=dt
+  if(s.t-s.finalAt>=6||i.cancel||i.use){s.mode='report';emit({type:'report'})}
+  return
+ }
+ if(['dead','ending'].includes(s.mode)){
+  s.t+=dt
+  if(s.mode==='ending'&&!s.flags.afterPaper&&s.t-s.endAt>=5.95){s.flags.afterPaper=true;speak(emit,'afterPaper')}
+  return
+ }
+ if(s.mode==='crane'){
+  if(i.cancel){s.mode='play';resetTrigger(s.w);return}
+  s.hoist=clamp(s.hoist+(i.drag||0)+((i.x||0)+(i.hold?1:0))*dt*.3)
+  if(s.hoist>=.997){s.unlocked='crane';s.mode='play';perform(s,'crane',emit)}
+  return
+ }
  if(s.mode==='table'||s.mode==='lock'){
   const {t,w,flags:f}=s
   if(s.reading){
    if(i.cancel||i.use||i.hold){
     s.reading=null;s.mode='play';resetTrigger(w);sound(emit,'paper')
-    if(found(s)===3&&!f.caseClosed){f.caseClosed=true;hint(emit,'Drei Indizien · Die Spur führt zu Negativ 09.')}
+    if(found(s)===3&&!f.caseClosed){f.caseClosed=true;speak(emit,'caseLead');hint(emit,'Drei Indizien · Die Spur führt zu Negativ 09.')}
    }
    return
   }
@@ -364,6 +437,7 @@ export function step(s,i,dt,emit=()=>{}){
   supplies(w);w.grenades=2
  }
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
+ if(s.op==='depot')shunt(s,dt)
  locomotion(s,i,dt,emit);advanceGate(s,dt,emit);events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
@@ -381,7 +455,7 @@ export function step(s,i,dt,emit=()=>{}){
   }
   if(!s.pose&&!i.use&&i.grenade&&w.grenades>0&&!s.held){w.grenades--;action(s,'throw',.49,'grenade');s.pose.high=!i.aim}
   else if(!s.pose&&!i.use&&i.pressed&&s.held&&s.held!=='chair'){action(s,'throw',.46,s.held);s.pose.high=!i.aim;s.held=null}
-  else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);push(s,emit,s.held?1.8:1)}
+  else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);s.pose.force=s.held?1.8:1}
  }
  if(s.mode!=='play')return
  if(!w.slots[0].mag&&!w.slots[0].reserve&&(w.slots[0].id!=='dual'||!w.slots[0].left)){w.slots[0].reserve=12;hint(emit,'Notreserve · 12 Patronen')}
@@ -395,8 +469,9 @@ export function step(s,i,dt,emit=()=>{}){
  }
  updateWeapons(s,{...i,blocked:!!s.pose||s.t<1.88&&!s.practice&&!s.op,near:clamp((1.14-d)*1.6)},dt,e=>{
   if(e.type==='shot')shot(s,e,emit)
-  else if(e.type==='melee'){action(s,'punch',.43);push(s,emit,2)}
+  else if(e.type==='melee'){action(s,'punch',.43);s.pose.force=2}
   else emit(e)
  })
- if(s.transit?.kind!=='lift'){fly(s,dt,emit);ai(s,dt,emit)}
+ fly(s,dt,emit)
+ if(s.transit?.kind!=='lift')ai(s,dt,emit)
 }

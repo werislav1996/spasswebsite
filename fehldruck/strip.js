@@ -27,7 +27,8 @@ function restore(nodes,a){
 }
 function room(s){
  const {t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,rollAt,bundleAt,conveyorAt}=s
- return {op:s.op,openAt:s.openAt,hoistAt:s.hoistAt,t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,
+ return {op:s.op,shuntTime:s.shuntTime,hoist:s.hoist,serviceAt:s.serviceAt,actionAt:s.actionAt&&{...s.actionAt},
+   p:s.op?{y:s.p.y}:undefined,transit:s.transit&&{kind:s.transit.kind,start:s.transit.start},openAt:s.openAt,hoistAt:s.hoistAt,t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,
    rollAt,bundleAt,conveyorAt,bossAt:s.bossAt,victoryAt:s.victoryAt,
    dispatchLift:s.dispatchLift,damage:{...s.damage},marks:s.marks?.slice()||[],
    stamps:s.enemies.filter(e=>e.tableHit).map(e=>({tableHit:{...e.tableHit},yaw:e.yaw})),flags:{...s.flags}}

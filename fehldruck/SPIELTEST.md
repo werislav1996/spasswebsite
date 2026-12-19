@@ -1,4 +1,4 @@
-# FEHLDRUCK · Erstspiel im Druckhaus
+# FEHLDRUCK · Erstspiel im Druckhaus und in den fünf Sondereinsätzen
 
 [Spiel mit lokalem Testbericht öffnen](https://werislav1996.github.io/spasswebsite/fehldruck/index.html?spieltest=1) · [Normales Spiel](https://werislav1996.github.io/spasswebsite/fehldruck/index.html)
 
@@ -6,7 +6,21 @@
 
 Drei bis fünf Erwachsene spielen einzeln zum ersten Mal. Verwende pro Person ein frisches Browserprofil oder ein separates privates Fenster, damit vorhandene Spielstände erhalten bleiben. Auf dem eigenen Gerät lässt sich ein Test auch ohne Bericht durchführen. Die Partie bleibt bis zur Zeitung am Kiosk frei spielbar.
 
-Erkläre vorab, was der Testlink erfasst. Die Beobachtung startet nur mit `?spieltest=1`. Die Testdaten bleiben im Arbeitsspeicher des Tabs. Das Spiel überträgt sie an keinen Dienst. «Testbericht lokal speichern» erstellt auf Wunsch in der Pause und beim Abspann eine Textdatei. Vor «Noch einmal», einer neuen Ausgabe oder dem Neuladen sichern. Der reguläre Kontrollpunkt bleibt davon unabhängig im Browser.
+Erkläre vorab, was der Testlink erfasst. Die Beobachtung startet nur mit `?spieltest=1`. Die Testdaten bleiben im Arbeitsspeicher des Tabs. Das Spiel überträgt sie an keinen Dienst. «Testbericht lokal speichern» erstellt auf Wunsch in der Pause, in der Einsatzauswertung und beim Abspann eine Textdatei. Vor «Noch einmal», einer neuen Ausgabe oder dem Neuladen sichern. Der reguläre Kontrollpunkt bleibt davon unabhängig im Browser.
+
+## Ergänzende Tests der Sondereinsätze
+
+Pro Person zuerst einen Einsatz frei wählen lassen. Danach mit Einverständnis einmal die Seite neu laden und «Weiter» ausprobieren. Im Bericht der Sondereinsätze steht die Folge der offenen Aufgaben. Sie dient zur zeitlichen Zuordnung und beschreibt keinen genauen Laufweg.
+
+| Einsatz | Beobachtung | Ergebnis |
+| --- | --- | --- |
+| Hochhaus | Bleiben Liftbeschriftung, Überfall und Notstrom nach dem Laden verständlich? | |
+| Tramdepot | Wird die Handkurbel gefunden? Lässt sich der Wagen gefahrlos verlassen? | |
+| Güterhafen | Sind die beiden Lasten, ihre Hubhöhe und das Boot zu erkennen? | |
+| Posttunnel | Finden Erstspieler den Aufstieg zur Druckprobe und den Abstieg zur Kapsel? | |
+| Banktresor | Können sie die beiden Beträge und die Differenz nach dem Schlussbild benennen? | |
+
+Für die Geräteprobe je ein Android-Telefon und ein iPhone mit Modell, Browser und Betriebssystem protokollieren. Feuertaste verschieben, drehen, zweite Position sichern, neu laden, bei laufendem Ton die App wechseln und die Bedienung nach der Rückkehr prüfen. Warnung, Funk und Waffen mit Lautsprecher und Kopfhörer beurteilen.
 
 ## Während der Partie
 

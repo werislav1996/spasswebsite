@@ -22,5 +22,40 @@ export const lines={
  lost:[['Wache','Wo ist er hin?']],
  found:[['Wache','Da vorne!']],
  down:[['Wache','Mann am Boden!']],
- flank:[['Wache','Ich nehme die andere Seite.']]
+ flank:[['Wache','Ich nehme die andere Seite.']],
+ caseLead:[['Lara','Drei Belege? Bring sie mir. Ich knack den Code.']],
+ caseProof:[['Lara','Die Kostenstelle ist der Türcode! Nimm die Wartungstür.'],['Martin','Dann war die Buchhaltung doch für was gut.']],
+ tedRoute:[['Martin','Das Gitter ist offen. Wer hat dem Kater einen Schlüssel gegeben?']],
+ teamDiana:[['Diana','Ich sichere das Posttor. Nimm den Steg.']],
+ afterPaper:[['Lara','Das Kleingedruckte!'],['Martin','Chefredaktion. General Ted.']],
+
+ tower1:[['Diana','Der Turm sendet deinen Nachruf. Hast du den Ausweis?'],['Martin','Für wen? Den Verstorbenen?']],
+ tower2:[['Lara','Im Archiv liegt die Tonspur. Der Schnitt ist mit Rotstift markiert.']],
+ tower3:[['Diana','Vorsicht, direkt vor der Lifttür!']],
+ tower4:[['Lara','Beide Antennen aufs Zentrum. Dann spiel das Original.']],
+ towerFinal:[['Korrektor','Ja, ich habe das Geld genommen. Das schneiden Sie raus.']],
+
+ depot1:[['Diana','Sonderkurs neun. Voll mit falschen Zeitungen.'],['Martin','Dann fällt die Fahrt heute aus.']],
+ depot2:[['Diana','Die Neun kommt aufs Abstellgleis. Stell beide Weichen um.']],
+ depot3:[['Lara','Rauf ins Stellwerk. Die Ausfahrt muss auf Halt.']],
+ depot4:[['Diana','Lös die Bremse und trenn die Kupplung. Ich geb dir das Zeichen.']],
+ depotFinal:[['Martin','Endstation. Bitte alle Lügen aussteigen.']],
+
+ port1:[['Lara','Im Frachtbrief steht Geschirr.'],['Martin','Seit wann druckt man mit Tellern?']],
+ port2:[['Diana','Eine Kiste am Bug, eine am Heck. Markier beide.']],
+ port3:[['Martin','Ich nehme die Winde. Sag mir, wenn die Seile straff sind.']],
+ port4:[['Diana','Ich komm mit dem Boot. Bring eine Druckprobe mit.']],
+ portFinal:[['Diana','Halt dich fest!'],['Martin','Die Probe bleibt trocken!']],
+
+ tunnel1:[['Diana','Die Belege verschwinden unter der Sihlpost.'],['Martin','Ich gehe der Sache auf den Grund.']],
+ tunnel2:[['Lara','Die Kennung ist R siebzehn. Verfolg die Belege.']],
+ tunnel3:[['Martin','Ich hör die Rohrpost. Da unten arbeitet noch jemand.']],
+ tunnel4:[['Diana','Schick die Kapsel ins Bankgewölbe. Wir sehen uns drüben.']],
+ tunnelFinal:[['Lara','Kapsel auf Kurs. Nächster Halt, Banktresor!']],
+
+ vault1:[['Lara','Die Bank hat zwei Bücher.'],['Martin','Hoffentlich weiss sie, in welchem mein Geld ist.']],
+ vault2:[['Lara','Vergleich die Buchungen. Achte auf die Empfänger.']],
+ vault3:[['Diana','Mach eine Aufnahme vom zweiten Buch. Dann versiegeln wir beides.']],
+ vault4:[['Martin','Die Nachtschicht wartet. Zeit für den richtigen Kontostand.']],
+ vaultFinal:[['Diana','Jetzt können sie ihre Rente zurückfordern.'],['Martin','Alle.']]
 }

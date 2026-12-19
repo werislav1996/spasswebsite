@@ -104,15 +104,15 @@ function weaponWheel(getState){
 export function input(getState,getOptions,pause){
  const canvas=$('view'),touch=$('touch'),stick=$('stick'),pointers=new Map(),buffer=timeline(),wheel=weaponWheel(getState)
  let mobile=matchMedia('(pointer:coarse)').matches,mouseAim=false,tapAim=false,mouseDown=false
- const playing=()=>['play','table','lock'].includes(getState()?.mode)
- const puzzle=()=>['table','lock'].includes(getState()?.mode)
+ const playing=()=>['play','table','lock','crane'].includes(getState()?.mode)
+ const puzzle=()=>['table','lock','crane'].includes(getState()?.mode)
  const send=(e,key,value)=>buffer.put(at(e),key,value)
  const keep=(e,key,value)=>buffer.put(at(e),key,value,true)
  const has=kind=>Array.from(pointers.values()).some(q=>q.kind===kind)
  function setTouch(v){mobile=v;touch.hidden=!v;$('game').classList.toggle('touch',v)}
  setTouch(mobile)
  addEventListener('pointerdown',e=>{
-  if(!playing()&&(e.pointerType==='mouse'||e.pointerType==='touch'))setTouch(e.pointerType==='touch')
+  if(!playing()&&!$('game').classList.contains('editing')&&(e.pointerType==='mouse'||e.pointerType==='touch'))setTouch(e.pointerType==='touch')
  },true)
  function clearStick(){
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style')

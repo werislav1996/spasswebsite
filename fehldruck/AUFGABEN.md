@@ -1,0 +1,63 @@
+# FEHLDRUCK · Aufgaben für die nächste Ausgabe
+
+Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsätzen Hochhaus, Tramdepot und Güterhafen. Die Änderungen betreffen ausschliesslich `fehldruck/`. Ein Haken steht für umgesetzt und geprüft. Offene Geräte- und Spielerprüfungen bleiben separat sichtbar.
+
+## 2A · Fehler und Fortschritt
+
+- [x] A1 Im Hochhaus laufen Wurf, Zündung und Treffer während der Liftfahrt korrekt weiter. Am obersten Halt darf keine alte Explosion nachgeholt werden.
+- [x] A2 Den Sieg am Kontrollpunkt 6 nach Abschluss des Simulationstakts speichern. Eine bereits detonierte Granate explodiert beim Laden kein zweites Mal.
+- [x] A3 Geflohene Wachen verlassen Sicht, Trefferprüfung und Griff gemeinsam.
+- [x] A4 Stuhl, Flaschen und Aschenbecher am tatsächlichen Ablageort wieder aufnehmen. Bewusstlose in erreichbare Deckung ziehen.
+- [x] A5 Im Stellwerk einen spielerischen Abschluss anstelle der leeren Wartezeit ermöglichen.
+- [x] A6 Pro Sondereinsatz dauerhaft fortsetzen, die Kampagne und ältere v2-Stände erhalten. Speicherfehler abfangen.
+
+## 2B · Schauplätze und Kampagne
+
+- [x] B1 Hochhaus mit brechendem Fassadenglas, Stromausfall, beweglichem Glaslift, Dachwind und sichtbarer Übertragung des Originals.
+- [x] B2 Tramdepot mit bewegten Wagen, Weichen, Türen, Funken und Rangierfahrt von Linie 9 auf das Abstellgleis.
+- [x] B3 Güterhafen mit bewegtem Wasser, steuerbarem Kran, schwingender Fracht und Abholung durch Diana im Boot.
+- [x] B4 Jedes Finale vor der Auswertung zeigen. Überspringen, Wiederholen, Fokuswechsel und Touch prüfen.
+- [x] B5 Ermittlungen und eine alternative Route in der Kampagne ausbauen. Zusätzliche Teamaktionen, Teds Weg über das Gitter und einen längeren Schluss inszenieren.
+
+## 2C · Kampf, Figuren und Klang
+
+- [x] C1 Sichtbare Patronen und Magazinhandgriffe, eigene Nahkampfbewegungen je Waffe, Erbeuten gegnerischer Waffen.
+- [x] C2 Taktiken der Wachen und gerichtete Reaktionen auf Arm-, Schulter- und Beintreffer unterscheiden.
+- [x] C3 Einschüsse und beschädigte Deckung in den Einsätzen erhalten. Kollisionskörper und sichtbare Schäden gemeinsam prüfen.
+- [x] C4 Liftseile, Motor, Glas und Wind im Hochhaus. Schienen, Stromabnehmer, Glocke und Druckluft im Depot. Wellen, Möwen, Diesel, Horn und Ketten im Hafen.
+- [x] C5 Eigene Musik und vertonte Funkdialoge der Einsätze. Warnungen und Waffen unter Last sowie in Mono prüfen.
+
+## 2D · Wiederspielwert und Bedienung
+
+- [x] D1 Drei Schwierigkeitsgrade und eine Kapitelwahl mit sicherem Fortschritt anbieten.
+- [x] D2 Bestzeiten und nachvollziehbare Bewertungen pro Mission und Schwierigkeit führen.
+- [x] D3 Versteckte Sammelobjekte und begehbare Geheimräume mit freischaltbaren Waffenvarianten verknüpfen.
+- [x] D4 Touch-Tasten verschieben, speichern und zurücksetzen. Hoch- und Querformat getrennt prüfen.
+
+## 3 · Fortsetzung
+
+- [x] E1 Zwei weitere zusammenhängende Einsätze nach der Nachtschicht mit eigenen Schauplätzen, Aufgaben und Abschlüssen bauen.
+- [x] E2 Beide neuen Wege, Kontrollpunkte und Rückkehr ins Menü prüfen. Alle bisherigen Aufträge erhalten.
+
+## Freigabe
+
+- [x] F1 Missionsfahrten, beide Bossabschlüsse, alte Spielstände, Waffen und Fehlerfälle reproduzierbar prüfen.
+- [x] F2 Browser, Ton, Erststart, Touch, Wiederaufnahme, Bilder, Leistung und Dokumentation abgleichen.
+- [ ] F3 Öffentliche Fassung und lokalen Projektordner mit der geprüften Version abgleichen.
+- [ ] F4 Auf physischem Android und iPhone prüfen. Drei bis fünf unabhängige Erstspiele und menschliche Hörprobe auswerten.
+
+## Prüfung und Nachweise
+
+| Aufgaben | Nachweis |
+| --- | --- |
+| A1–A4 | `tests/kontrollpunkt.mjs` prüft die Explosion während der Fahrt, die sofortige Sicherung nach dem Bosskampf, geflohene Wachen, alle vier Ablagen, Deckung und Beutewaffen. |
+| A5, B1–B4, E1–E2 | `tests/sondereinsaetze.mjs` spielt fünf Einsätze in je zwei Reihenfolgen. Die direkte Fahrt nutzt die Handkurbel, die zweite den automatischen Druck. `tests/einsaetze.py` prüft in Chrome für alle fünf Einsätze den vierten Abschnitt nach Neuladen, die Schlusssequenz, die Auswertung und den Neustart. |
+| A6, D1–D3 | `tests/altstaende.py` lädt 90 historische Kontrollpunkte. `tests/archiv.mjs` prüft alle 15 Kombinationen aus Einsatz und Schwierigkeit, beide Varianten, fünf Geheimräume, beschädigte Daten und gesperrten Speicher. |
+| B5, F1 | `tests/route.mjs` und `tests/replay.py --gpu --route alle` führen über vier Wege bis zur Titelseite. Die Erkundungsroute benutzt die neue Wartungstür. Die leise Route nutzt Teds Durchgang und die Presse. |
+| C1–C3 | `tests/zeitlupe.py` prüft Handgriffe, Magazin, Auswurf und Kontaktzeit. `tests/kulissen.mjs` erfasst 155 Schadenstellen und 125 Startpositionen. Die Lichtschranke hält auch bei einem belegten Wageneinstieg. |
+| C4–C5 | `tests/audio-bank.mjs` und `tests/audio.browser.py --gpu` prüfen 295 Clips, 51 Bedienstellen, fünf Partituren, Warnungen und Waffen im Lastlauf. [Klangdetails](TON.md) |
+| D4, F2 | `tests/einsaetze.py` verschiebt die Feuertaste in zwei Ausrichtungen und prüft Speichern, Neuladen und Rücksetzen. `tests/browser.py`, `recovery.py`, `panels.py` und `stress.py` decken Eingaben, Tabwechsel, Bildaufbau und Last ab. |
+| F3 | [Öffentliches Spiel](https://werislav1996.github.io/spasswebsite/fehldruck/index.html) und [Git-Verzeichnis](https://github.com/werislav1996/spasswebsite/tree/main/fehldruck). Beim Veröffentlichen die ausgelieferten Programm- und Tondateien mit der getesteten Fassung vergleichen. |
+| F4 | Kein physisches Mobilgerät angeschlossen. Für unabhängige Erstspiele und die Hörprobe liegen [Anleitung](SPIELTEST.md), [lokaler Bericht](https://werislav1996.github.io/spasswebsite/fehldruck/index.html?spieltest=1) und [Hörprobe](previews/hoerprobe.wav) bereit. |
+
+[Spielanleitung](README.md) · [Schauplätze und Schlussbilder](KULISSEN.md) · [Prüfprotokoll mit Grenzen](ABNAHME.md)

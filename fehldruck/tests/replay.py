@@ -32,7 +32,7 @@ INSTRUMENT="""
       if(s.mode==='dead')throw Error('Tod in Takt '+tick)
     }
     lag=dt;audio.update(s,elapsed);render(Math.min(.2,elapsed));await strip.ready
-    if(s.mode==='ending'&&s.t-s.endAt>5.95)finish()
+    if(s.mode==='ending'&&s.t-s.endAt>10)finish()
     return [tick,s.mode,s.checkpoint,s.stats.kills,s.p.hp,document.getElementById('strip').childElementCount]
    },
    cover(){
@@ -110,17 +110,17 @@ def play(browser,url,route,tape):
         stops=[(123,'vorabzug'),(special-24,None),(special-7,None),(special+1,None),(special+15,None),(special+38,'streifen'),(rot+198,'rotation'),
                (rot+1246,'laufsteg'),(proof-10,'bildbeweis'),(proof,'spiegel'),(plate+280,'plattenwechsel'),
                (boss+5,None),(event('say','shield')-7,'korrektor'),(victory-15,None),(victory+1,None),(victory+17,None),(victory+46,'schluss'),
-               (end+233,'ted'),(end+735,'abspann')]
+               (end+233,'ted'),(end+1210,'abspann')]
     elif route=='erkunden':
         stops=[(event('use',key),key) for key in ['abzug','nachtrag','archiv']]
-        stops.extend([(end+735,'indizien')])
+        stops.extend([(end+1210,'indizien')])
     elif route=='einsatz':
         rifle=event('rifle')
         stops=[(boss,None),(rifle-47,None),(rifle-19,'ziellinie'),(rifle+1,None),
-               (victory-15,'konter'),(end+735,None)]
+               (victory-15,'konter'),(end+1210,None)]
     else:
         stops=[(first,None),(first+18,None),(first+37,None),(rot+400,None),(proof-3,None),(boss+2,None),
-               (victory-22,'stempel'),(victory+1,None),(victory+16,None),(victory+89,'presse'),(end+733,None)]
+               (victory-22,'stempel'),(victory+1,None),(victory+16,None),(victory+89,'presse'),(end+1210,None)]
     for tick,name in sorted(stops):
         status=p.evaluate('n=>review.run(n)',tick)
         print(route,tick,name,status,flush=True)

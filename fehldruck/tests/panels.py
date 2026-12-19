@@ -120,6 +120,8 @@ window.panelProbe=async mini=>{
       for(let i=0;i<40&&e.hp>0;i++)run(1)
     }else if(name==='Stoss'){
       run(1,{melee:true})
+      expect(e.hp===72&&root.hidden,'Stoss trifft bereits vor dem Handkontakt')
+      for(let i=0;i<18&&e.hp===72;i++)run(1)
       expect(e.hp>0&&e.hp<72&&root.hidden,'Stoss ohne Fall bereits tödlich')
       for(let i=0;i<140&&e.hp>0;i++){run(1);if(e.hp>0&&i%6===0)frame()}
       expect(e.y===0&&e.hp===0,'Aufprall des lebenden Ziels')

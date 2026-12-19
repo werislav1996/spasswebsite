@@ -1,5 +1,6 @@
 """Isolierte Web-Audio-Probe. python -B fehldruck/tests/audio.browser.py [--gpu] [ROOT]"""
 from pathlib import Path
+from contextlib import ExitStack
 import argparse
 import http.server
 from threading import Thread
@@ -34,14 +35,20 @@ class Host(http.server.SimpleHTTPRequestHandler):
           import {createAudio} from '/fehldruck/audio.js'
           import {lines} from '/fehldruck/dialogue.js'
           import {werk} from '/fehldruck/audio/werk.js'
+          import {editions} from '/fehldruck/extras.js'
+          import {newGame} from '/fehldruck/mission.js'
+          window.maps=editions
+          window.session=newGame
+          window.lines=lines
           window.samples=werk
           window.words=Object.values(lines).flat()
           window.a=createAudio()
           document.querySelector('button').onclick=async()=>{window.enabled=await a.unlock()}
           </script>""")
 
-with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwright() as pw:
+with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwright() as pw, ExitStack() as cleanup:
     Thread(target=host.serve_forever,daemon=True).start()
+    cleanup.callback(host.shutdown)
     browser=pw.chromium.launch(channel='chrome',headless=True,
         args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else [])
     for mono in [False,True]:
@@ -50,12 +57,18 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('response',lambda r:errors.append(r.url) if r.status>=400 else None)
-        page.add_init_script("""
+        page.add_init_script("window.checkMono="+str(mono).lower()+";"+"""
           const nativeConnect=AudioNode.prototype.connect,nativeStart=AudioBufferSourceNode.prototype.start
           const next=new WeakMap()
+          const labels=new WeakMap(),store=Map.prototype.set
+          Map.prototype.set=function(key,val){
+            if(val instanceof AudioBuffer)labels.set(val,key)
+            return store.call(this,key,val)
+          }
           window.starts=[]
           AudioBufferSourceNode.prototype.start=function(t,...args){
             const v={when:t,now:this.context.currentTime,src:this,low:18000,pan:0,gains:[],length:args[1]}
+            v.name=labels.get(this.buffer)
             for(let n=next.get(this);n;n=next.get(n)){
               if(n instanceof BiquadFilterNode){v.low=n.frequency.value;v.filter=n}
               if(n instanceof StereoPannerNode){v.pan=n.pan.value;v.stereo=n}
@@ -72,8 +85,17 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             if(dst instanceof AudioDestinationNode){
               const meter=window.meter=this.context.createAnalyser()
               meter.fftSize=4096
-              if(navigator.maxTouchPoints){meter.channelCount=1;meter.channelCountMode='explicit'}
+              meter.channelCount=checkMono?1:2
+              meter.channelCountMode='explicit'
               nativeConnect.call(this,meter);nativeConnect.call(meter,dst)
+              const split=this.context.createChannelSplitter(meter.channelCount)
+              nativeConnect.call(meter,split)
+              window.channels=Array.from({length:meter.channelCount},(_,i)=>{
+                const node=this.context.createAnalyser()
+                node.fftSize=4096
+                nativeConnect.call(split,node,i,0)
+                return node
+              })
               return dst
             }
             return nativeConnect.call(this,dst,...args)
@@ -87,8 +109,21 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
         metrics=page.evaluate("""async()=>{
           const wait=t=>new Promise(resolve=>setTimeout(resolve,t)),d=new Float32Array(4096)
           const ok=(v,n)=>{if(!v)throw Error(n)}
+          const pause=async value=>{
+            a.pause(value)
+            const goal=value?'suspended':'running'
+            for(let i=0;i<120&&a.stats().state!==goal;i++)await wait(20)
+            ok(a.stats().state===goal,'AudioContext '+a.stats().state+' statt '+goal)
+          }
+          const audioWait=async ms=>{
+            const target=meter.context.currentTime+ms/1000
+            await wait(ms)
+            for(let i=0;i<120&&meter.context.currentTime<target;i++)await wait(10)
+            ok(meter.context.currentTime>=target,'Audiouhr blockiert')
+          }
           const meterPeak=()=>{meter.getFloatTimeDomainData(d);return Math.max(...d.map(Math.abs))}
-          const mono=!!navigator.maxTouchPoints
+          const mono=checkMono
+          ok(meter.channelCount===(mono?1:2),'falsche Kanalzahl')
           a.set({master:mono?.09:.83,effects:1,dialog:.95,music:.48})
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=['pistol','mp','bow','revolver','rifle','pump','carbine','dual']
@@ -118,8 +153,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(starts[0].when<=starts[0].now+.002,'verzögerter Abzug')
             ok(near(paired.at(-1)-paired.at(-2),.072)&&near(paired.at(-2)-paired.at(-3),.072),'Nachholschritte '+paired)
           }
-          a.pause();await wait(60);a.pause(false)
-          for(let i=0;i<30&&a.stats().state!=='running';i++)await wait(20)
+          await pause(true);await pause(false)
           ok(a.stats().state==='running','Audiokontext noch angehalten')
           a.shot('mp',false,[23,1.3,30],12.626)
           ok(starts.at(-2).when<=starts.at(-2).now+.002,'veraltete Schussuhr')
@@ -145,14 +179,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           ok(!a.play('paw'),'Tritte im Sprung')
           s.t=7.32;starts.length=0;ok(a.play('paw'),'Tritt nach der Landung')
           ok(starts[0].src.buffer.length===samples.grateStep0[1],'Pfoten auf der Galerie')
-          s.t=8;await wait(120);a.update(s,.016)
+          s.t=8;await audioWait(110);a.update(s,.016)
           ok(starts.filter(v=>!v.src.loop&&v.src.buffer===purr).length===1,'Rückmeldung vom Steg')
           a.reset();s.p.yaw=0;s.flags={};s.t=5
           starts.length=0;Object.assign(s.p,{x:71,y:0,z:54});a.update(s,.016)
           const belt=starts.find(v=>v.src.loop&&v.src.buffer.length===96000&&v.low>9000&&v.pan===0)
           ok(belt?.filter,'Bandfilter')
           const high=belt.filter.frequency.value
-          Object.assign(s.p,{x:61,z:46});a.update(s,.016);await wait(390)
+          Object.assign(s.p,{x:61,z:46});a.update(s,.016);await audioWait(390)
           ok(belt.filter.frequency.value<high*.36,'fehlende Überblendung des laufenden Bandes')
           const beltLow=belt.filter.frequency.value
           // Sichtachse durch ein tatsächlich zerbrechliches Fenster und das Versandtor.
@@ -192,11 +226,11 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const score=starts.find(v=>!v.src.loop&&v.src.buffer.length===samples.bass[1])
           const lamp=starts.find(v=>v.src.loop&&v.src.buffer.length===96000&&v.low>9000&&v.pan===0)
           ok(lamp&&score,'fehlender Musik- oder Leuchtenbus')
-          await wait(185)
+          await audioWait(185)
           const lampGain=lamp.gains[0].value
-          s.damage.satz={level:1,at:s.t};a.update(s,.016);await wait(360)
+          s.damage.satz={level:1,at:s.t};a.update(s,.016);await audioWait(360)
           ok(lamp.gains[0].value<lampGain*.3,'zerstörte Leuchte summt weiter')
-          const cue=words.find(([role])=>role==='Lara')
+          const cue=lines.table[0]
           ok(a.voice(cue[0],null,cue[1])>1,'Dialog beim Leuchttisch')
           const speech=starts.at(-1).src
           let interrupted=false;speech.addEventListener('ended',()=>{interrupted=true})
@@ -209,16 +243,16 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             const ui=checkSound(type==='lock'?'click':'paper')
             ok(!ui.gains.includes(gameGate)&&!ui.gains.includes(musicGate),'Papier/Klick auf stummem Bus')
             if(type==='table'){
-              await wait(340)
+              await audioWait(340)
               ok(!interrupted&&meterPeak()>.0001,'Sprache abgebrochen')
               ok(gameGate.value<.005&&musicGate.value<.02,'Leseblende '+[gameGate.value,musicGate.value])
-              a.pause();await wait(85)
+              await pause(true)
               ok(a.stats().state==='suspended'&&a.stats().reading,'Fokusverlust in Lektüre')
-              a.pause(false);await wait(115);a.update(s,.016)
+              await pause(false);await audioWait(115);a.update(s,.016)
               ok(a.stats().state==='running'&&gameGate.value<.005,'Leseblende nach Rückkehr verloren')
             }
           }
-          s.mode='play';s.reading=null;a.update(s,.016);await wait(320)
+          s.mode='play';s.reading=null;a.update(s,.016);await audioWait(320)
           ok(!a.stats().reading&&gameGate.value>.95&&musicGate.value>.87,'kein Wiederanlauf')
           ok(!interrupted,'Sprache bei Rückkehr neu gestartet')
           a.reset()
@@ -244,9 +278,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           ok(loaded.ownShots===8&&loaded.active<=42&&loaded.dropped>0&&loaded.stolen>0,'Priorität')
           await wait(80)
           ok(meterPeak()<=.96,'Überlastung des Ausgangs')
-          a.pause();await wait(125)
+          await pause(true)
           ok(a.stats().state==='suspended'&&!a.shot('pistol'),'Pause')
-          a.pause(false);await wait(110)
+          await pause(false)
           ok(a.stats().state==='running','Fortsetzen')
           const loops=[]
           for(let n=0;n<3;n++){
@@ -271,16 +305,115 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             if(mode==='street')Object.assign(s.p,{x:16,z:74})
             for(let j=0;j<10;j++){s.t+=.02;a.update(s,.02);await wait(20)}
           }
+          const assignments=[],returnsExtra=[],finales=[]
+          const profiles=[
+            ['tower','archive',29,5,21,19],['tower','cabin',29,7,2.5,11],['tower','roof',25,15,24,113],
+            ['depot','signal',47,5,39,23],['port','dock',44,0,38,107],['tunnel','tube',67,0,21,81],
+            ['vault','safe',44,0,14,32]
+          ]
+          for(const [op,room,x,y,z,delay] of profiles){
+            const q=session(false,op)
+            a.reset();Object.assign(q.p,{x,y,z})
+            if(room==='cabin')q.transit={kind:'lift',start:0,duration:3.6}
+            a.update(q,.016)
+            const i=starts.length;a.shot('pistol')
+            const actual=Math.round((starts[i+1].when-starts[i].when)*1000)
+            ok(a.stats().room===room&&Math.abs(actual-delay)<2,'Profil '+room+' / '+actual)
+            returnsExtra.push([room,actual])
+          }
+          // Nach dem Testkontakt die Kanäle hinter der Hauptlautstärke messen.
+          // So ist auch ein Touchscreen am Desktop kein stiller Mono-Umschalter.
+          const source=session(false,'tower')
+          a.reset();a.update(source,.016)
+          await audioWait(160)
+          a.play('gateWarn',[source.p.x+3,1.58,source.p.z])
+          await audioWait(78)
+          const power=channels.map(ch=>{
+            ch.getFloatTimeDomainData(d)
+            return Math.sqrt(d.reduce((sum,x)=>sum+x*x,0)/d.length)
+          })
+          ok(mono?power[0]>.0003:power[1]>power[0]*1.5,'Kanaltrennung '+power)
+          const present=name=>starts.some(v=>v.name===name)
+          const move=async(q,t)=>{
+            await audioWait(104)
+            q.t=t;a.update(q,.117)
+          }
+          for(const [op,m] of Object.entries(maps)){
+            const q=session(false,op)
+            let done=0
+            for(const [key] of Object.entries(m.tasks)){
+              a.reset()
+              const [x,y,z]=m.spots[key]
+              Object.assign(q.p,{x,y:y-1.24,z:z+1.7})
+              a.update(q,.016)
+              ok(a.play('task',m.spots[key],key),'Bedienstelle '+op+' / '+key);done++
+            }
+            const first=session(false,op)
+            a.reset();starts.length=0;a.update(first,.016)
+            const name=a.stats().room,mark=starts.length
+            a.shot('pistol')
+            returnsExtra.push([name,Math.round(1000*(starts[mark+1].when-starts[mark].when))])
+            ok(!present('drumA')&&!present('drumB')&&!present('tram'),'falsche Presse im Einsatz')
+            const [speaker,text]=lines[op+'1'][0]
+            ok(a.voice(speaker,null,text)>1&&present('squelch')&&present(speaker+'/'+text),op+' Funkeinsatz')
+            for(let i=0;i<90;i++)a.play('metal',first.p)
+            for(const id of keys)ok(a.shot(id),op+' unter Last '+id)
+            ok(a.play('windup')&&present('windup')&&a.stats().highWater<=42,'Warnung '+op)
+            await wait(78);const peak=meterPeak()
+            ok(peak>.0005&&peak<.96,op+' Pegel '+peak)
+            assignments.push([op,done,a.stats().ownShots,+peak.toFixed(4)])
+            a.reset();starts.length=0
+            const end=session(false,op)
+            const [x,y,z]=m.spots[m.steps.at(-1).at(-1).at(-1)]
+            Object.assign(end.p,{x,y:y-1.24,z:z+1.3})
+            Object.assign(end,{finalAt:4,t:4,mode:'finale'})
+            a.update(end,.016)
+            const [role,line]=lines[op+'Final'][0]
+            ok(a.voice(role,null,line)>.6,op+' Schlusswort')
+            const voice=starts.at(-1)
+            ok(voice.pan===0&&voice.gain>.79,op+' Schluss ausserhalb des Bildes')
+            const start=op==='depot'?4.85:4.38
+            for(const t of [start,6.4,6.57,7.4,8.74,9.73,9.88])await move(end,t)
+            const tone={tower:'squelch',depot:'coupler',port:'shipHorn',tunnel:'capsuleCatch',vault:'verified'}[op]
+            ok(starts.filter(v=>v.name===tone).length===(op==='tower'?2:1),op+' / '+tone+' '+starts.map(v=>v.name))
+            if(op==='depot')ok(present('railRun')&&present('railPoints'),'Rangieren')
+            if(op==='tunnel')ok(present('inTube'),'Rohrpost')
+            const lead={tower:'celesta',depot:'marimba',port:'reed',tunnel:'cello',vault:'piano'}[op]
+            ok(present(lead),op+' Schlussmusik '+starts.map(v=>v.name))
+            finales.push(tone)
+          }
+          a.reset();starts.length=0
+          const tower=session(false,'tower')
+          Object.assign(tower.p,{x:29,y:7.5,z:2.5})
+          Object.assign(tower,{t:1.8,transit:{kind:'lift',start:0,duration:3.6}})
+          a.update(tower,.016)
+          ok(present('liftDrive')&&present('liftCable')&&a.stats().room==='cabin','Liftfahrt')
+          tower.transit=null;tower.flags.lift=true;tower.p.y=15
+          await move(tower,4)
+          ok(present('roofWind')&&a.stats().room==='roof','Dach')
+          for(const [op,id,mode] of [['port','chainLoad','crane'],['depot','roller','lock'],['tunnel','hiss','lock']]){
+            a.reset();starts.length=0
+            const q=session(false,op)
+            Object.assign(q,{mode,dial:0,hoist:0,uiTime:8,lockTarget:op==='depot'?'print':'pressure'})
+            a.update(q,0)
+            for(let i=1;i<=6;i++){
+              q.uiTime+=.035;q.hoist=q.dial=i*.11;a.update(q,0)
+            }
+            ok(a.stats().reading&&present(id),op+' Kurbelschritte')
+            if(mode==='crane')ok(present('winchWheel')&&a.stats().loops===1,'Kranmotor')
+            q.mode='play';a.update(q,.016)
+            ok(!a.stats().reading&&a.stats().loops===starts.filter(v=>v.src.loop&&v.name!=='winchWheel').length,'Kurbel läuft weiter')
+          }
           a.reset();a.pause()
-          return {mono,files:a.stats().files,reports,returns,peaks:[Math.min(...peaks),Math.max(...peaks)],
+          return {mono,power,files:a.stats().files,reports,returns,assignments,returnsExtra,finales,peaks:[Math.min(...peaks),Math.max(...peaks)],
             cadence:paired.at(-1)-paired.at(-2),collar,gate:[shut.low,open.low],belt:[high,beltLow],
             pane:[windowClosed.low,windowOpen.low],dispatch:[gateDown.low,gateUp.low],cues:cues.length,
             hitDelayMs:Math.round(1000*(farHit.when-farHit.now)),reading:true,
             ownShots:loaded.ownShots,active:loaded.active,stolen:loaded.stolen,loops}
         }""")
         print(metrics)
+        assert metrics['mono'] is mono,metrics
         assert not errors,errors
         page.close()
     print(browser.version)
     browser.close()
-    host.shutdown()

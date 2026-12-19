@@ -225,7 +225,11 @@ function play(quiet,explore=false,field=false){
   via([89,18],[89,23.3],[85,24.2]);puzzle('table')
   if(explore){use('table');assert.equal(s.mode,'table');advance({cancel:true});assert.equal(s.mode,'play')}
   via([88.3,24.3],[88.8,27.55]);while(s.t-s.proofAt<1.05)drive();use('plate')
-  via([87,27.6],[87,31],[88,34.7])
+  if(explore){
+    assert(s.flags.caseClosed&&s.flags.service)
+    via([88.85,24],[89,18.7],[79.65,18.7],[79.65,29.6],[76,30],[76,34.7])
+    assert(s.flags.escorted)
+  }else via([87,27.6],[87,31],[88,34.7])
   if(explore){
     via([79,35],[78,39.5]);examine('shotgun');via([78,35],[88,35])
   }

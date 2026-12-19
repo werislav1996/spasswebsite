@@ -5,6 +5,10 @@ import {werk} from '../audio/werk.js'
 import {stimmen} from '../audio/stimmen.js'
 import {lines} from '../dialogue.js'
 import {orchestrate, measure} from '../audio/partitur.js'
+import {scores,playScore,scoreStep} from '../audio/fahrplan.js'
+import {contacts,operate,soundscape} from '../audio/einsatzklang.js'
+import {editions} from '../extras.js'
+import {newGame} from '../mission.js'
 
 function read(file,rate,index){
   const wav=readFileSync(new URL('../audio/'+file+'.wav',import.meta.url))
@@ -105,6 +109,74 @@ assert(track({},2).notes.includes('kick'))
 assert.deepEqual(track({stopped:true},2),{notes:[],sounds:[]})
 assert(track({started:true}).sounds.includes('drumA'))
 console.log(Object.keys(fx).length,'Geräusche und Instrumente,',texts.length,'gesprochene Zeilen. Taktwechsel und Stille bestanden.')
+
+// Der jeweilige Abschluss muss auch bei aktiven Sprechblasen in die
+// Kamerafahrt passen. Die Mindestanzeige und der Nachlauf stammen aus dem HUD.
+function seconds(key){
+  assert(lines[key]?.length,key)
+  return lines[key].reduce((sum,[role,text])=>sum+Math.max(1.4,text.length*.043,spoken[role+'/'+text].length/16000+.295),0)
+}
+assert(seconds('afterPaper')<4)
+for(const key of ['caseLead','caseProof','teamDiana','tedRoute'])assert(seconds(key)>1.4)
+const music=new Set(),effects=new Set()
+let total=0
+for(const [op,map] of Object.entries(editions)){
+  const s=newGame(false,op),q=scores[op],events=[],seen=new Set(),history=new Map()
+  const at=(name,pos,level,range,rate=1)=>{
+    assert(fx[name]&&level>=0&&level<=1&&rate>.2&&rate<2,name)
+    if(pos)assert((Array.isArray(pos)?pos:[pos.x,pos.y,pos.z]).every(Number.isFinite),name)
+    if(level>0){seen.add(name);effects.add(name)}
+    return true
+  }
+  for(const key of Object.keys(map.tasks)){
+    assert(contacts[key]&&operate(s,key,map.spots[key],at),op+' / '+key)
+    total++
+  }
+  for(let stage=1;stage<=map.steps.length;stage++)assert(seconds(op+stage)>1.4)
+  assert(seconds(op+'Final')<5.8)
+  const note=(name,vol,key,pan)=>{
+    assert(fx[name]&&vol>0&&vol<=.35&&Number.isFinite(key)&&Math.abs(pan)<1,name)
+    events.push([name,key])
+  }
+  for(let i=0;i<q.meter*8;i++)playScore(i,s,1,note)
+  const melody=events.filter(([name])=>name===q.lead)
+  assert(melody.length>=12&&events.every(([name])=>name!=='kick'))
+  music.add(JSON.stringify(melody))
+  s.alert=2
+  for(let i=0;i<q.meter*8;i++)playScore(i,s,1,note)
+  assert(events.some(([name])=>name===q.reply)&&events.some(([name])=>name==='kick'))
+  assert(Math.abs(15/scoreStep(s)-q.bpm)<1e-8)
+  for(let i=0;i<480;i++){
+    s.t=i/24
+    if(op==='tower'){
+      s.transit=i<88?{kind:'lift',start:0,duration:3.6}:null
+      s.flags.lift=i>=88;s.openAt=3.96
+    }
+    soundscape(s,history,at,at)
+  }
+  const targets={
+    tower:['liftDrive','liftCable','breakerOff','breakerOn','roofWind'],
+    depot:['railRun','contactArc','lineBell','airValve','railPoints','coupler'],
+    port:['quayWater','gullCry','diesel','boatEngine','shipHorn','chainLoad'],
+    tunnel:['airValve','pipeAir','inTube','capsuleSend','capsuleCatch'],
+    vault:['vaultVent','vaultBolts','register','verified']
+  }
+  const played=[]
+  s.mode='finale';s.finalAt=20
+  for(let i=0;i<144;i++){
+    s.t=s.finalAt+i/24
+    soundscape(s,history,(name,...args)=>{played.push(name);return at(name,...args)},at)
+  }
+  for(const id of targets[op])assert(seen.has(id),op+' / '+id)
+  const finalCue={tower:'squelch',depot:'coupler',port:'shipHorn',tunnel:'capsuleCatch',vault:'verified'}[op]
+  assert.equal(played.filter(key=>key===finalCue).length,1,op+' / '+finalCue)
+  events.length=0
+  for(let i=0;i<6/scoreStep(s);i++)playScore(i,s,1,note)
+  assert.equal(events.filter(([name])=>name===q.lead).length,4)
+  console.log(q.title,q.bpm,'BPM ·',map.steps.length,'Funkszenen · Abschluss',seconds(op+'Final').toFixed(2),'s')
+}
+assert.equal(music.size,5)
+console.log(total,'Bedienstellen geprüft,',effects.size,'verschiedene Raum- und Aktionsgeräusche.')
 
 if(process.argv[2]==='--blind'){
   const path=process.argv[3]

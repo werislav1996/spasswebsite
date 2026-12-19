@@ -1,4 +1,4 @@
-import {editions} from './extras.js'
+import {editions,extraPose} from './extras.js'
 import {solids, floorAt, decks, ramps, rails, gateLift, machineProgress, damageScale, DEPART_AT} from './layout.js'
 export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), point=([x,y,z])=>({x,y,z})
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), len=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -8,6 +8,8 @@ export const add=(p,v,n=1)=>({x:p.x+v.x*n,y:p.y+v.y*n,z:p.z+v.z*n})
 export const eyes=p=>({x:p.x+Math.cos(p.yaw)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw)*(p.lean||0)})
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
 export function ground(p,s){
+ if(s?.op==='tunnel')return p.y>0?'metal':'wet'
+ if(s?.op==='vault')return p.y>0?'metal':'tile'
  if(s?.op==='tower')return p.y>14?'wet':p.y%5?'metal':'tile'
  if(s?.op==='depot')return p.y>.05?'metal':'concrete'
  if(s?.op==='port')return p.y>.05||p.x>59?'metal':'wet'
@@ -72,8 +74,9 @@ function collisionMap({solids,decks,ramps,rails}){
  const grid=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors]
  for(const b of [...all,...barriers]){
   b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
-  for(let i=Math.floor((b.left-1)/4);i<=Math.floor((b.right+1)/4);i++)
-  for(let j=Math.floor((b.back-1)/4);j<=Math.floor((b.front+1)/4);j++){
+  const margin=b.dynamic?4:1
+  for(let i=Math.floor((b.left-margin)/4);i<=Math.floor((b.right+margin)/4);i++)
+  for(let j=Math.floor((b.back-margin)/4);j<=Math.floor((b.front+margin)/4);j++){
     const id=i+j*64;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
   }
  }
@@ -105,6 +108,13 @@ export function obstacle(s,b){
   if(b.kind!=='roll')return null
   const w=b.w*damageScale(s,b),r=w/2
   return {...b,w,d:w,left:b.x-r,right:b.x+r,back:b.z-r,front:b.z+r}
+ }
+ if(b.dynamic){
+  const offset=extraPose(s,b)
+  if(offset?.gone)return null
+  const {dx=0,dy=0,dz=0}=offset||{}
+  return {...b,x:b.x+dx,y:b.y+dy,z:b.z+dz,left:b.left+dx,right:b.right+dx,
+   low:b.low+dy,high:b.high+dy,back:b.back+dz,front:b.front+dz}
  }
  if((b.kind==='gate'||b.kind==='shutter'||b.kind==='freight')&&(b.gate==='dispatch'||s.flags[b.gate])){
   const fraction=gateLift(s,b.gate)
