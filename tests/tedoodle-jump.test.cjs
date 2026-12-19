@@ -16,9 +16,229 @@ const {
   dx,
   hash,
   reachable,
+  wrap,
   zone,
 } = require('../tedoodle-jump/model.js');
 const { read, key, week, dateKey } = require('../tedoodle-jump/progress.js');
+
+const tick = 1 / 120;
+const near = (value, expected) => assert.ok(Math.abs(value - expected) < 1e-7, value + ' ≠ ' + expected);
+
+test('seed 2 scores the paws at impact, before the end of tick 77', () => {
+  // Measured with the original free trajectory. Keep the table independent
+  // of any correction made to Ted's position after the collision.
+  for (const [neutral, atImpact, freeEnd, points] of [
+    [43, 71.628, 74.094, 0],
+    [44, 68.728, 71.194, 0],
+    [61, 19.428, 21.894, 1],
+    [62, 16.528, 18.994, 1],
+  ]) {
+    const g = new Game(2), p = g.pads[1];
+    assert.deepEqual([p.x, p.y, p.w], [212, 75, 124]);
+    g.step(neutral / 120);
+    g.step((76 - neutral) / 120, 1);
+    assert.equal(Number((g.x + 348 / 120 - 212).toFixed(3)), freeEnd);
+    g.step(tick, 1);
+    const c = g.contact;
+    assert.equal(c, p.contact);
+    assert.equal(c.id, 1);
+    assert.equal(Number(c.offset.toFixed(3)), atImpact);
+    near(c.time, 0.634581995716189);
+    near(c.speed, 531.623927226756);
+    near(g.x, 212 + c.offset);
+    assert.deepEqual([p.used, g.landings, g.combo, g.netCharge], [true, 1, points, points]);
+    g.step(3 * tick);
+    const events = g.drain();
+    assert.equal(events.filter((e) => e.type === 'stitch').length, points);
+    for (const type of ['land', 'jump', ...(points ? ['stitch'] : [])]) {
+      const matches = events.filter((e) => e.type === type);
+      assert.equal(matches.length, 1);
+      assert.equal(matches[0].contact, c);
+      near(matches[0].time, type === 'jump' ? 80 / 120 : c.time);
+    }
+  }
+});
+
+test('the same contact spans a batched land/jump and all three fixed ground ticks', () => {
+  for (const [hz, frames] of [[30, 0], [60, 1], [120, 3]]) {
+    const g = new Game(2);
+    let frozen = 0, batched = false;
+    for (let i = 0; i < hz; i++) {
+      g.step(1 / hz);
+      if (g.freeze) frozen++;
+      const events = g.drain().map((e) => e.type);
+      if (events.includes('land') && events.includes('jump')) batched = true;
+    }
+    assert.deepEqual([g.landings, g.netCharge, g.combo, frozen, batched], [1, 1, 1, frames, hz === 30]);
+    near(g.contact.time, 0.634581995716189);
+  }
+  const miss = new Game(2);
+  miss.x = 280;
+  miss.step(70 * tick);
+  assert.equal(miss.approach.id, 1);
+  assert.ok(miss.approach.time - miss.time > 0.045 && miss.approach.time - miss.time < 0.07);
+  miss.step(7 * tick, 1);
+  assert.equal(miss.approach, null);
+  assert.equal(miss.contact, null);
+});
+
+// A controlled drop reaches y = 100 at a known fraction of one tick.
+function drop(x, vx, tau = tick / 2, scale = 1) {
+  const g = new Game(2);
+  g.x = x;
+  g.vx = vx;
+  g.vy = -512;
+  g.y = 100 + scale * (512 * tau + gravity * tau ** 2 / 2);
+  g.pads = [g.pads[0]];
+  g.fishes = [];
+  return g;
+}
+
+test('both seam directions catch the outgoing paw and reject an incoming late paw', () => {
+  for (const side of [-1, 1]) {
+    for (const catchEdge of [true, false]) {
+      const g = drop(wrap(-side), side * stride);
+      const p = g.pad(4, wrap((catchEdge ? -49 : 51) * side), 100, 80, 'board', 0);
+      g.pads.push(p);
+      g.step(tick, side);
+      assert.equal(g.wraps, side > 0 ? 2 : 1);
+      assert.equal(p.used, catchEdge);
+      if (catchEdge) {
+        near(g.contact.offset, 49.45 * side);
+        near(g.contact.support, 0.55 / 20);
+        near(g.x, wrap(0.45 * side));
+      }
+    }
+    const short = drop(wrap(-side * 2), side * stride);
+    short.pads.push(short.pad(5, 0, 100, 80, 'soft', 0));
+    short.step(tick, side);
+    assert.equal(short.wraps, 0, 'landing interrupted the movement before the seam');
+  }
+});
+
+test('a moving edge carries the contact offset through wind, reversal and push-off', () => {
+  for (const kind of ['basket', 'plant']) {
+    const g = drop(350.3, 130.25);
+    const p = Object.assign(g.pad(10, 0, 100, 80, kind, 20), { phase: 0, rate: 5, wind: -1 });
+    g.pads.push(p);
+    g.step(tick, -1);
+    const c = g.contact;
+    near(c.time, tick / 2);
+    near(c.vx, 37);
+    near(c.offset, 350.3 + 37 / 240 - 400 - 20 * Math.sin(5 / 240));
+    assert.ok(c.offset > -50 && c.offset < -49);
+    for (let i = 0; i < 4; i++) {
+      near(dx(g.x, center(p, g.time)), c.offset);
+      if (i < 3) g.step(tick, 1);
+    }
+    assert.equal(g.freeze, 0);
+  }
+});
+
+test('earliest solid contact wins, then full paw support, then stable id', () => {
+  for (const reverse of [true, false]) {
+    for (const [highX, expected] of [[249, 8], [251, 3]]) {
+      const g = drop(200, 0);
+      const pads = [
+        g.pad(1, 200, 101.7, 80, 'box', 0),
+        g.pad(8, highX, 101, 80, 'soft', 0),
+        g.pad(2, 249, 100, 80, 'board', 0),
+        g.pad(5, 200, 100, 80, 'board', 0),
+        g.pad(3, 200, 100, 80, 'soft', 0),
+      ];
+      pads[0].vanish = 0.05;
+      g.pads = reverse ? pads.reverse() : pads;
+      g.step(tick);
+      assert.equal(g.contact.id, expected);
+      assert.equal(g.landings, 1);
+      assert.equal(g.netCharge, Number(expected === 3));
+      assert.equal(g.drain().filter((e) => e.type === 'land').length, 1);
+    }
+  }
+});
+
+test('umbrella scales the descent and contact speed, while powered climbs cross from below', () => {
+  const g = drop(200, stride, tick / 2, 0.5);
+  g.activate('umbrella');
+  g.pads.push(g.pad(7, 191, 100, 60, 'soft', 0));
+  g.step(tick, 1);
+  near(g.contact.time, tick / 2);
+  near(g.contact.offset, 10.45);
+  near(g.contact.speed, (512 + gravity / 240) / 2);
+  assert.deepEqual([g.combo, g.netCharge, g.effects.umbrella], [0, 0, 2]);
+  for (const power of ['prop', 'can']) {
+    const fly = drop(200, 0);
+    fly.y = 99;
+    fly.pads.push(fly.pad(1, 200, 100, 90, 'board', 0));
+    fly.activate(power);
+    fly.step(tick);
+    assert.ok(fly.y > 100 && !fly.contact && !fly.approach);
+  }
+});
+
+test('a 144-unit summit supports the first descending step, the chimney keeps its full lift', () => {
+  const g = new Game(2);
+  g.pads = [g.pad(1, 200, 144, 100, 'vent', 0)];
+  g.step(45 * tick);
+  near(g.y, 144);
+  assert.equal(g.contact, null);
+  g.step(tick);
+  near(g.contact.time, 45 * tick);
+  near(g.vy, jump * 1.3);
+  g.step((3 + 58) * tick);
+  near(g.y, 144 + jump * 1.3 * 58 / 120 - gravity / 2 * (58 / 120) ** 2);
+});
+
+test('wing and stopped crown use relative motion at impact, even over the seam', () => {
+  for (const kind of ['plane', 'cream']) {
+    const plane = kind === 'plane';
+    for (const hit of [true, false]) {
+      const direction = hit ? 1 : -1;
+      const g = drop(0.1 + enemies[kind].rx - direction, direction * stride, tick / 4);
+      const o = makeFoe(kind, 0.1, plane ? 93 : 94);
+      if (plane) {
+        o.phase = 'active';
+        o.time = Math.PI / (2 * 3.25);
+        Object.assign(o, foePosition(o, o.time));
+      } else g.shoo(o);
+      g.foes = [o];
+      g.step(tick, direction);
+      const stomps = g.drain().filter((e) => e.type === 'stomp');
+      assert.equal(stomps.length, Number(hit));
+      assert.deepEqual([g.lives, g.landings, g.netCharge], [3, 0, 0]);
+      if (!hit) continue;
+      assert.equal(stomps[0].contact, g.contact);
+      near(g.contact.time, tick / 4);
+      near(g.x, 0.1 + enemies[kind].rx - 1 + stride / 480);
+      assert.ok(g.contact.offset < enemies[kind].rx);
+      if (plane) assert.ok(o.x > 399 && o.stop > 0);
+      else assert.ok(o.gone);
+    }
+  }
+});
+
+test('a stopped crown supports contact only until the exact end of the meow', () => {
+  for (const remaining of [tick / 4, 3 * tick / 4]) {
+    const g = drop(200, 0), o = makeFoe('cream', 200, 94);
+    g.foes = [o];
+    g.shoo(o);
+    o.stop = remaining;
+    g.step(tick);
+    assert.equal(g.contact?.kind === 'cream', remaining > tick / 2);
+    assert.ok(o.gone && !o.stop && g.lives === 3);
+  }
+});
+
+test('a wing and a pad in the same tick cannot both launch Ted', () => {
+  for (const higher of [true, false]) {
+    const g = drop(200, 0);
+    g.pads.push(g.pad(5, 200, higher ? 101 : 99, 80, 'board', 0));
+    g.foes = [Object.assign(makeFoe('plane', 161, 93), { phase: 'active' })];
+    g.step(tick);
+    assert.equal(g.contact.kind, higher ? 'board' : 'plane');
+    assert.equal(g.drain().filter((e) => ['land', 'stomp'].includes(e.type)).length, 1);
+  }
+});
 
 test('Ted jumps through cushions on the way up and lands only on descent', () => {
   const g = new Game();
@@ -885,4 +1105,232 @@ test('a third warning waits until there is room in a high-altitude pair', () => 
   g.shoo(g.foes[0]);
   g.updateFoes();
   assert.deepEqual(g.foes.map((o) => o.phase), ['exit', 'warn', 'warn']);
+});
+
+const { MoonGame, sections: moonSections } = require('../tedoodle-jump/moon.js');
+
+// Eingabeprotokoll der Mondpost. Alle 1/hz Sekunden links oder rechts halten,
+// innerhalb von 12 Einheiten loslassen. Positive IDs bezeichnen den Herzweg.
+// Der Hauptlauf zielt auf dem Sofa absichtlich neben die Naht. Der Postlauf
+// nimmt die Abstecher, überspringt mit dem Kamin zwei Bretter und miaut beim
+// Absprung von 57. Nur reguläre Eingaben, keine Versetzung zu den Zielen.
+const heartRoute = Array.from({ length: 78 }, (_, i) => i + 1);
+const postRoute = heartRoute.filter((id) => id !== 45 && id !== 47).map((id) =>
+  id === 58 ? 'cream' : [19, 20, 31, 32, 33, 44, 46, 75, 76, 77].includes(id) ? -id : id);
+function flyPost(g, route, hz = 30, edges = false) {
+  const events = g.drain();
+  for (const id of route) {
+    const crown = id === 'cream';
+    const pad = crown ? g.foes[0] : g.pads.find((p) => p.id === id);
+    if (crown) assert.ok(g.meow());
+    let hit;
+    for (let i = 0; i < 2 * hz && !hit && !g.gone; i++) {
+      const x = crown ? pad.x : center(pad, g.time + 0.1) + (edges && id < 13 ? 38 : 0);
+      const delta = dx(x, g.x);
+      g.step(1 / hz, Math.abs(delta) < 12 ? 0 : Math.sign(delta));
+      const batch = g.drain();
+      events.push(...batch);
+      hit = batch.find((e) => e.type === 'land' || e.type === 'stomp');
+    }
+    assert.equal(hit?.type, crown ? 'stomp' : 'land', 'Anflug ' + id);
+    assert.equal(hit.contact.id, crown ? 58 : id);
+  }
+  return events;
+}
+
+test('Mondpost climbs all six rooms with zero or six stamps using only directions and meow', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const route of [heartRoute, postRoute]) {
+      const g = new MoonGame();
+      const post = route === postRoute;
+      assert.ok(g.pads.every((p) => !p.power && p.zone === g.zoneAt(p.y)));
+      const events = flyPost(g, route, hz, !post);
+      assert.ok(g.complete && g.gone && g.contact.id === 78);
+      const counts = [0];
+      for (const e of events) {
+        if (e.type === 'land' || e.type === 'stomp') counts[counts.length - 1]++;
+        if (e.type === 'stage') counts.push(0);
+      }
+      assert.deepEqual(counts, [13, 13, 12, post ? 12 : 14, 13, 13]);
+      assert.deepEqual([g.stamps, g.lives, g.rescues, g.trailsFinished], [post ? 63 : 0, 3, 0, Number(post)]);
+      assert.deepEqual(events.filter((e) => e.type === 'stage').map((e) => e.stage), [1, 2, 3, 4, 5]);
+      assert.deepEqual(events.filter((e) => e.type === 'stamp').map((e) => e.section), post ? [0, 1, 2, 3, 4, 5] : []);
+      assert.equal(events.filter((e) => e.type === 'over' && e.complete).length, 1);
+      if (post) {
+        assert.equal(events.filter((e) => e.type === 'wrap').length, 1);
+        assert.equal(events.filter((e) => e.type === 'vent').length, 1);
+        assert.equal(events.filter((e) => e.type === 'meow').length, 1);
+        assert.equal(events.filter((e) => e.type === 'stomp' && e.kind === 'cream').length, 1);
+      }
+      const elapsed = g.time;
+      g.step(2, -1);
+      assert.ok(!g.meow() && g.time === elapsed && !g.drain().length);
+    }
+  }
+});
+
+test('Mondpost retries reset each room and never credit the same stamp twice', () => {
+  for (const [index, room] of moonSections.entries()) {
+    const mask = (1 << index) - 1;
+    const lost = new MoonGame(index, mask);
+    lost.meow();
+    lost.step(2, -1);
+    assert.ok(lost.gone && !lost.complete && lost.section === index);
+    const fresh = new MoonGame(lost.section, lost.stamps);
+    assert.deepEqual([fresh.y, fresh.stage, fresh.meowWait, fresh.time, fresh.stamps], [room.y, index, 0, 0, mask]);
+    assert.ok(fresh.foes.every((o) => o.phase === 'waiting' && !o.stop && !o.gone));
+    const tail = postRoute.slice(postRoute.indexOf(fresh.highestPad + 1));
+    const events = flyPost(fresh, tail);
+    assert.ok(fresh.complete && fresh.stamps === 63);
+    assert.equal(events.filter((e) => e.type === 'stamp').length, 6 - index);
+    const again = new MoonGame(index, fresh.stamps);
+    const replay = flyPost(again, tail);
+    assert.ok(again.complete && !replay.some((e) => e.type === 'stamp'));
+    const trace = (log) => log.filter((e) => ['land', 'foe', 'wrap', 'stomp'].includes(e.type));
+    assert.deepEqual(trace(replay), trace(events));
+  }
+});
+
+test('Mondpost only stamps a complete action, including the table after all three stars', () => {
+  const g = new MoonGame();
+  const land = (id) => {
+    const p = g.pads.find((q) => q.id === id);
+    g.x = center(p, g.time);
+    g.bounce(p);
+  };
+  land(1);
+  land(1);
+  land(2);
+  assert.equal(g.stampProgress, 2);
+  land(13);
+  land(-19);
+  land(-20); // Kein Randwechsel
+  land(26);
+  land(-31);
+  land(32);
+  land(-32);
+  land(-33);
+  assert.equal(g.stampProgress, 2);
+  land(39);
+  land(-41);
+  assert.equal(g.force, 1.04 * jump);
+  land(-46); // Übungskamin statt Aufwind zur Dachkante
+  land(-44);
+  assert.equal(g.force, 1.3 * jump);
+  land(48);
+  land(-46);
+  land(52);
+  land(-44);
+  land(-46); // Kein nachträglicher Stempel aus dem vorigen Zimmer
+  assert.equal(g.section, 4);
+  land(57);
+  g.meow();
+  assert.ok(g.foes[0].stop > 0);
+  land(58); // Gestoppt, aber auf dem Brett gelandet
+  land(65);
+  land(-75);
+  land(76);
+  land(-77);
+  land(78);
+  assert.ok(g.complete && !g.stamps && !g.trailsFinished);
+});
+
+test('Mondpost practice ledges lead back to both the safe path and the stamp', () => {
+  for (const [room, route] of [
+    [1, [14, 15, 16, 17, -18, -19, -20, 21]],
+    [2, [27, -28, 29, 30, -31, -32, -33, 34]],
+    [3, [39, 40, -41, 42, 43, -44, -46, 48]],
+    [4, [53, -54, 55, 56, 57, 'cream', 59]],
+  ]) {
+    const g = new MoonGame(room);
+    const events = flyPost(g, route);
+    assert.deepEqual([g.stamps, g.lives, g.rescues], [1 << room, 3, 0]);
+    assert.equal(events.filter((e) => e.type === 'stamp').length, 1);
+  }
+});
+
+test('the stamp album survives retry and replay without touching the v1 wardrobe, goals or daily date', () => {
+  const { moonKey } = require('../tedoodle-jump/progress.js');
+  const device = memory(), old = read(device);
+  const day = new Date(2026, 11, 18);
+  Object.assign(old.s, { bank: 101, best: 25, daily: 8, runs: 19, day: dateKey(day),
+    progress: [2, 1, 3], week: week(day).id, found: 18, badges: [1, 7], music: false });
+  assert.ok(old.buy(6));
+  const before = device.getItem(key), save = read(device);
+  const run = new MoonGame();
+  flyPost(run, heartRoute.slice(0, 13));
+  save.post(run);
+  assert.equal(read(device).moon.stamps, 1);
+  save.finish(run, 'moon', day);
+  assert.equal(save.finish(run, 'moon', day), null);
+  const retry = new MoonGame(run.section, run.stamps);
+  flyPost(retry, postRoute.slice(13));
+  assert.equal(retry.fish, 3);
+  assert.deepEqual(save.finish(retry, 'moon', day), { reward: 0, earned: [] });
+  const complete = device.getItem(moonKey);
+  assert.deepEqual(JSON.parse(complete), { version: 1, stamps: 63, complete: true });
+  const replay = new MoonGame();
+  flyPost(replay, heartRoute, 30, true);
+  save.finish(replay, 'moon', new Date(2027, 1, 8));
+  assert.equal(device.getItem(moonKey), complete);
+  assert.equal(device.getItem(key), before);
+  assert.deepEqual(save.s, JSON.parse(before));
+  assert.deepEqual(read(device).s, old.s);
+  device.setItem(moonKey, '{');
+  const clean = read(device);
+  assert.deepEqual(clean.moon, { version: 1, stamps: 0, complete: false });
+  assert.ok([...device.map.keys()].some((k) => k.startsWith(moonKey + '.backup.')));
+  assert.equal(device.getItem(key), before);
+  const blocked = read({ getItem: () => null, setItem() { throw Error('full'); } });
+  blocked.post(retry);
+  assert.equal(blocked.writable, false);
+  assert.deepEqual(blocked.moon, save.moon);
+});
+
+test('material and impact shape each beat, including batched land and jump, without bypassing mute', () => {
+  const sound = require.resolve('../tedoodle-jump/sound.js');
+  const notes = [], window = {};
+  class TedAudio {
+    _tone(...args) { notes.push(['tone', ...args]); }
+    _air(...args) { notes.push(['air', ...args]); }
+    _note(...args) { notes.push(['note', ...args]); }
+    play(name) { notes.push(['play', name]); }
+  }
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(sound, 'utf8'), { TedAudio, window });
+  const audio = new window.JumpSound();
+  Object.assign(audio, { ctx: { currentTime: 2 }, effects: true, sfx: {} });
+  const g = new Game(2);
+  g.step(80 / 120);
+  const batch = g.drain();
+  const land = batch.find((e) => e.type === 'land'), launch = batch.find((e) => e.type === 'jump');
+  audio.event(land);
+  near(notes[0][1], 2);
+  notes.length = 0;
+  audio.event(launch);
+  near(notes[0][1] - 2, launch.time - land.time);
+  const trace = (type, kind, speed, support) => {
+    notes.length = 0;
+    audio.event({ type, kind, contact: { speed, support }, mid: true });
+    return JSON.stringify(notes);
+  };
+  for (const type of ['land', 'jump']) {
+    const materials = new Set();
+    for (const kind of ['soft', 'board', 'basket', 'box', 'foam', 'plant']) {
+      const ref = trace(type, kind, 600, 1);
+      materials.add(ref);
+      assert.notEqual(ref, trace(type, kind, 200, 1));
+      assert.notEqual(ref, trace(type, kind, 600, 0.05));
+    }
+    assert.equal(materials.size, 6);
+  }
+  notes.length = 0;
+  const stitch = batch.find((e) => e.type === 'stitch');
+  audio.event(stitch);
+  assert.ok(notes.some(([kind, , , volume]) => kind === 'air' && volume < 0.05));
+  for (const state of [{ effects: false }, { effects: true, paused: true }]) {
+    Object.assign(audio, state);
+    notes.length = 0;
+    for (const ev of [land, launch, stitch, { type: 'meow' }, { type: 'stamp' }]) audio.event(ev);
+    assert.equal(notes.length, 0);
+  }
 });

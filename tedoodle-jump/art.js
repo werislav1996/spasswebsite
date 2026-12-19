@@ -7,6 +7,7 @@
   const { W, H, stride, center, dx, wrap, enemies, foePosition } = JumpGame;
   const clamp = (t) => max(0, min(1, t));
   const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
+  const catUnit = 79;
   const teal = '#23344c',
     mint = '#4ac4ae',
     pink = '#ff7658',
@@ -236,7 +237,7 @@
     }
     c.restore();
   }
-  function scenery(z, t, offset) {
+  function scenery(z, t, offset, moon = false) {
     const palette = [
       ['#fcf0ce', '#fff4de', '#ffe4b9'],
       ['#8fd1d6', '#fff3d0', '#aad0a0'],
@@ -402,7 +403,7 @@
           0.67 + 0.35 * (k % 2),
         );
     }
-    if (z === 5) picnic(t);
+    if (z === 5 && !moon) picnic(t);
     if (z === 4) milkClouds(t, offset);
     if (z !== 5) {
       c.fillStyle = z === 0 ? '#fffaeb42' : '#fff8e372';
@@ -421,6 +422,167 @@
       line([400, y, k % 4 ? 394 : 387, y], z === 5 ? '#ffe59388' : '#34476563', k % 4 ? 1 : 1.6);
     }
     c.restore();
+  }
+  function letter(x, y, size, angle = 0) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.scale(size, size);
+    box(-13, -9, 26, 18, 3, paper, teal, 2);
+    line([-12, -7, 0, 2, 12, -7], '#a15145', 1.8);
+    heart(0, 2, 0.59, '#d94d61');
+    c.restore();
+  }
+  function crew(name, x, y, r, angle) {
+    const img = photos[name];
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    blob(0, 0, r + 3, r + 3, paper, teal, 2);
+    blob(0, 0, r, r, name === 'martin' ? gold : name === 'lara' ? mint : '#eca2a7');
+    c.clip();
+    if (img.naturalWidth) {
+      const h = 2 * r, w = h * img.naturalWidth / img.naturalHeight;
+      c.drawImage(img, -w / 2, -h / 2, w, h);
+    }
+    c.restore();
+  }
+  // The props belong to the paper, so they scroll past a stationary camera
+  // edge exactly once. The existing cast portraits remain local file assets.
+  function sight(kind, x, y, t, motion) {
+    c.save();
+    c.translate(x, y);
+    switch (kind) {
+      case 'martin': {
+        const drop = motion ? clamp((t - 0.07) / 0.8) : 1;
+        crew('martin', 0, -13, 25, 0.13 * drop);
+        curve(-6, 14, -16, 19, -34, 7 + 8 * drop, teal, 12);
+        curve(-6, 14, -16, 19, -34, 7 + 8 * drop, mint, 8);
+        blob(-35, 7 + 8 * drop, 6, 6, '#ffd3ad', teal);
+        letter(-45 - 9 * drop + 13 * sin(TAU * drop), 10 + 152 * drop ** 1.4, 1.12, 0.45 * cos(9 * drop));
+        break;
+      }
+      case 'can':
+        crew('lara', 27, -44, 24, -0.18 + 0.05 * sin(t * 3));
+        c.rotate(-0.31 + 0.08 * sin(t * 3));
+        blob(22, 1, 13, 12, null, teal, 7);
+        blob(22, 1, 13, 12, null, gold, 3.5);
+        line([-15, 12, -43, -15, -39, -19, -13, -3], teal, 2, mint);
+        box(-47, -22, 11, 7, 2, gold, teal);
+        box(-18, -13, 39, 31, 6, mint, teal);
+        box(-22, -16, 46, 6, 3, gold, teal);
+        heart(1, 3, 0.9, paper);
+        for (let i = 0; i < 4; i++) {
+          const a = (t * 1.55 + i / 4) % 1;
+          blob(-48 - 22 * a, -16 + 43 * a * a, 2.6, 4.5, '#94dbe4', '#4d8094', 1, 0.4);
+        }
+        break;
+      case 'line': {
+        const sag = 19 + 5 * sin(t * 2.1);
+        crew('diana', -29, -6, 21, 0.09 * sin(t * 2.1));
+        curve(-19, 10, 127, 10 + sag, W - x, -8, '#845a4a', 2.5);
+        for (let i = 0; i < 4; i++) {
+          const u = 0.14 + i * 0.21;
+          const py = 10 + 2 * u * (1 - u) * sag - 18 * u * u;
+          box(-19 + (W - x + 19) * u, py - 7, 6, 16, 2, i % 2 ? gold : mint, teal, 1.4);
+        }
+        blob(-16, 10, 6, 5, '#ffd3ad', teal, 1.5);
+        break;
+      }
+      case 'vane':
+        line([0, 37, 0, -36], teal, 4);
+        blob(0, -38, 4, 4, gold, teal);
+        c.rotate(0.045 * sin(t * 5));
+        line([-28, -12, 34, -12], teal, 3);
+        line([-34, -12, -17, -22, -17, -2, -34, -12], teal, 2, gold);
+        line([17, -12, 39, -24, 33, -12, 39, 0, 17, -12], teal, 2, pink);
+        blob(0, -12, 5, 5, mint, teal);
+        break;
+      case 'antenna':
+        line([0, 26, 0, -49], teal, 4);
+        for (let i = 0; i < 3; i++) {
+          const h = -38 + 13 * i, w = 14 + i * 8;
+          line([-w, h, w, h], '#4d5b68', 4);
+          line([-w, h - 1, w, h - 1], paper, 1.6);
+        }
+        blob(0, -51, 5, 5, pink, teal);
+        star(0, -51, 6 + 2 * sin(t * 6), gold);
+        break;
+      case 'spoon':
+        c.rotate(0.54 + 0.06 * sin(t * 2));
+        box(-5, -26, 10, 64, 5, '#b9d6dd', teal, 2);
+        blob(0, -30, 15, 20, '#c3dce3', teal, 2);
+        blob(-2, -32, 9, 13, '#8397a9');
+        for (let i = -1; i <= 1; i++) blob(i * 9, -21 + 4 * abs(i), 9, 8, paper, '#b58489', 1.4);
+        break;
+      case 'picnic':
+        for (const [i, name] of ['martin', 'diana', 'lara'].entries()) {
+          const col = (i - 1) * 67;
+          const row = -111 - 12 * (i % 2);
+          curve(col, row + 22, col - 17, row + 35, col - 31, row + 11, paper, 2);
+          star(col - 31, row + 11, 4 + sin(t * 4 + i), gold);
+          crew(name, col, row, 23, 0.1 * sin(2.5 * t + i));
+        }
+        line([57, 0, 64, -22, 100, -22, 107, 0, 57, 0], teal, 2, pink);
+        blob(82, -22, 19, 6, '#854454', paper, 2.1);
+        fish(82, -25, 0.84, -0.15);
+        heart(82, -9, 0.64, paper);
+        letter(-76, -12, 1.08, -0.2);
+        break;
+    }
+    c.restore();
+  }
+  function postalScenery(g, py, t, motion) {
+    const bottom = g.zoneAt(g.camera);
+    const next = g.sections[bottom + 1];
+    const offset = motion ? g.camera : 0;
+    scenery(bottom, t, offset, true);
+    // Stitch the next sheet into the gap below its first platform. Both rooms
+    // stay visible while the boundary crosses the screen, even on a retry.
+    if (next && py(next.y) > -40) {
+      const cut = py(next.y) + 40;
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, W, cut);
+      c.clip();
+      scenery(bottom + 1, t, offset, true);
+      c.restore();
+      line([0, cut, W, cut], '#fffae1a8', 6);
+      c.setLineDash([8, 6]);
+      line([0, cut, W, cut], '#a3646388', 2);
+      c.setLineDash([]);
+    }
+  }
+  function postalMark(p, g, s) {
+    const r = p.w / 2;
+    if (p.mark === 'chimney') {
+      box(-29, 15, 58, 31, 2, '#ca7961', '#714536', 1.8);
+      line([-28, 29, 28, 29, 1, 29, 1, 45], '#ffca99', 2);
+      for (const d of [-1, 1]) line([d * 14, 16, d * 14, 29], '#ffca99', 2);
+    } else if (p.mark === 'table') {
+      for (const d of [-1, 1]) box(d * (r - 17) - 5, 12, 10, 34, 3, '#c48250', teal);
+      box(-r, 14, p.w, 15, 3, paper, teal);
+      for (let x = -r; x < r - 8; x += 9) box(x, 15 + ((x + r) % 18 ? 7 : 0), 9, 7, 0, pink);
+    } else {
+      const done = g.stamps & (1 << p.zone);
+      if (p.mark === 'roof') {
+        for (let j = -2; j <= 2; j++) box(j * 15 - 7, 13, 14, 12, 4, '#dd795d', teal, 1.4);
+      }
+      if (p.mark === 'start' || p.mark === 'goal') {
+        const side = p.mark === 'start' ? 1 : -1;
+        const x = side * (r + 4);
+        line([x - 6, -7, x + 6, -7, x + 1, -12, x + 6, -7, x + 1, -2], teal, 2.4);
+      }
+      if (p.mark === 'vent' && !done) {
+        for (let i = 0; i < 3; i++) {
+          const h = -41 - 26 * (i + (s.motion ? (g.time * 1.8) % 1 : 0));
+          line([-7, h, 0, h - 6, 7, h], '#894132', 4);
+          line([-7, h, 0, h - 6, 7, h], gold, 2);
+        }
+      }
+      letter(0, 6, 0.92);
+      if (done) line([-5, 6, -1, 10, 6, 1], '#00866f', 3);
+    }
   }
   // TEDOODLE_STAR_THREAD · join wrapped coordinates by the shorter arc.
   function starThread(g, py) {
@@ -442,26 +604,47 @@
     }
     c.restore();
   }
+  // The drawing and both sets of paws sample one spring at the actual impact.
+  // Positive angles tip the right lip down. Rails stay level behind moving pots.
+  function response(hit, time, motion) {
+    const age = hit ? time - hit.time : Infinity;
+    if (age < 0 || age >= 0.22) return { tilt: 0, sink: 0 };
+    const side = max(-1, min(1, 2 * hit.offset / hit.w));
+    const force = (0.52 + 0.48 * clamp(hit.speed / 610)) * (motion ? 1 : 0.35);
+    const spring = smooth(age / 0.022) * (1 - smooth((age - 0.022) / 0.08)) -
+      (motion ? 0.26 * sin(PI * clamp((age - 0.092) / 0.128)) : 0);
+    const load = force * spring;
+    switch (hit.kind) {
+      case 'basket': return { tilt: side * 0.107 * load, sink: 1.6 * load };
+      case 'plant': return { tilt: side * 0.038 * load, sink: 1.4 * load };
+      case 'board': return { tilt: side * 0.022 * load, sink: 2 * load };
+      case 'box': return { tilt: side * 0.067 * load, sink: 2.5 * load };
+      case 'foam': return { tilt: 0, sink: 3 * load };
+      case 'home':
+      case 'soft': return { tilt: 0, sink: (4.2 + 1.8 * hit.support) * load };
+      default: return { tilt: 0, sink: 0 };
+    }
+  }
   function platform(p, x, y, g, s) {
     const w = p.w,
       b = p.bonus;
     c.save();
     c.translate(x, y);
-    const bounce = clamp((g.time - p.landed) / 0.27);
+    const hit = p.contact, kind = p.kind;
+    const age = hit ? g.time - hit.time : Infinity;
+    const { tilt, sink } = response(hit, g.time, s.motion);
     if (p.vanish) {
-      const drop = clamp((g.time - p.vanish) / 0.45);
+      const drop = clamp((g.time - p.vanish) / (kind === 'foam' ? 0.16 : 0.23));
       if (drop >= 1) {
         c.restore();
         return;
       }
       c.globalAlpha = 1 - drop;
-      c.translate(0, drop * drop * 75);
-      c.rotate(0.48 * drop);
+      if (s.motion && kind === 'box') {
+        c.translate(0, drop * drop * 26);
+        c.rotate((hit?.offset < 0 ? -1 : 1) * 0.32 * drop);
+      }
     }
-    const give = sin(PI * bounce) * sin(PI * 1.4 * bounce);
-    c.translate(0, 3.7 * give);
-    c.scale(1 + 0.055 * give, 1 - 0.19 * give);
-    const kind = p.kind;
     const dir = p.amp && cos(p.phase + g.time * p.rate) > 0 ? 1 : -1;
     if (p.amp) {
       const shift = dx(p.x, x);
@@ -469,13 +652,29 @@
       for (const i of [-1, 1]) blob(shift + i * (w / 2 + p.amp), 15, 4, 4, gold, teal, 1.5);
       blob(shift + dir * p.amp, -3, 12, 3, '#ffeba888');
     }
+    c.translate(0, sink);
+    c.rotate(tilt);
+    if (kind === 'soft' || kind === 'home') c.scale(1 + sink * 0.009, 1 - sink / 19);
     if (kind === 'box') {
-      box(-w / 2, 0, w, 25, 3, '#d89751', '#764831', 2);
-      box(-w / 2 - 1, 0, w + 2, 7, 2, '#e8b56f', '#764831', 1.6);
+      const side = hit?.offset < 0 ? -1 : 1;
+      const fold = hit ? smooth((age - 0.012) / 0.08) * (s.motion ? 10 : 4) : 0;
+      const r = w / 2;
+      c.save();
+      c.scale(side, 1);
+      line([-r, 0, r, fold, r - fold * 0.6, 14, r, 25, -r, 25, -r, 0], '#764831', 2, '#d89751');
+      line([-r, 0, 0, 0, r, fold, r, 7 + fold, 0, 7, -r, 7, -r, 0], '#764831', 1.6, '#e8b56f');
       line([0, 0, 4, 7, -3, 13, 4, 20, 2, 25], '#804634', 2.6);
-      box(-w / 2 + 6, 12, 11, 6, 1, '#fff0be');
+      if (fold) line([r - fold * 0.6, 14, r - fold * 1.8, 12, r - fold, 19], '#804634', 1.7);
+      box(-r + 6, 12, 11, 6, 1, '#fff0be');
+      c.restore();
     } else if (kind === 'foam') {
-      for (let i = -2; i <= 2; i++) blob(i * 13, 9 + abs(i), 12, 12, paper, '#b58489', 1.4);
+      const pop = hit ? smooth((age - 0.034) / 0.19) : 0;
+      for (let i = -2; i <= 2; i++) {
+        const drift = s.motion ? pop * (i % 2 ? -13 : 7) : 0;
+        const radius = 12 - pop * (9 + cos(i * 3));
+        blob(i * (w / 5 + 3 * pop), 9 + abs(i) + drift, radius, radius, paper, '#b58489', 1.4);
+      }
+      c.globalAlpha *= 1 - pop;
       box(-w / 2, -1, w, 12, 7, '#fffcec', '#8c6871', 2);
     } else if (kind === 'vent') {
       box(-w / 2, 0, w, 25, 4, '#ce7661', '#7c3e33', 2);
@@ -537,15 +736,28 @@
       if (!b) {
         blob(0, 7.5, 11, 8.4, paper, teal, 1.4);
         heart(0, 8, 0.72, p.used ? '#c7ad96' : '#d7495a');
-      } else star(0, 8, 7, paper);
+        if (!p.used)
+          for (const j of [-1, 1]) line([j * w / 6, 0, j * w / 6, 4], paper, 2.3);
+      } else if (!g.moon || p.fork) star(0, 8, 7, paper);
     }
-    if (b && ['foam', 'vent', 'box'].includes(kind)) star(0, 6, 6, kind === 'foam' ? '#ce7369' : paper);
+    if (!g.moon && b && ['foam', 'vent', 'box'].includes(kind)) star(0, 6, 6, kind === 'foam' ? '#ce7369' : paper);
     if (b && p.leg) {
       // Three small stitches show which landing this is, even without hints.
       for (let i = 1; i <= 3; i++)
         blob((i - 2) * 9, 18, 3, 3, i <= p.leg ? gold : paper, teal, 1.3);
     }
+    if (hit?.mid && hit.first && age < 0.3) {
+      c.save();
+      c.globalAlpha *= 1 - smooth((age - 0.085) / 0.215);
+      const end = w / 6;
+      line([-end, 0, end, 0], '#fff4bd', 5);
+      c.setLineDash([4, 4]);
+      line([-end, 0, end, 0], '#ffae1e', 2);
+      for (const side of [-1, 1]) star(side * end, -2, 5, '#fffce4');
+      c.restore();
+    }
     if (p.amp) line([dir * 17, 3, dir * 23, 7, dir * 17, 11], teal, 2.1);
+    if (p.mark) postalMark(p, g, s);
     if (p.wind) {
       const d = p.wind;
       line([-w / 2 + 5, -1, -w / 2 + 5, -33], teal, 2);
@@ -993,6 +1205,110 @@
 
     c.restore();
   }
+  // Preparation can be cancelled by steering past a lip. Once Ted touches,
+  // the sub-tick timestamp drives the whole pose, even across a batched jump.
+  function landingPose(g, previous, motion) {
+    const hit = g.contact;
+    const age = hit ? g.time - hit.time : Infinity;
+    const recent = age < 0.12;
+    const closing = !recent && g.approach;
+    const prepare = recent ? 0 : closing ? smooth(1 - (closing.time - g.time) / 0.065)
+      : max(0, (previous?.prepare || 0) - (g.time - (previous?.time ?? g.time)) / 0.035);
+    const target = recent ? hit : closing || (prepare ? previous.target : null);
+    const load = (0.32 + 0.68 * smooth(age / 0.014)) * (1 - smooth((age - 0.017) / 0.038));
+    const push = smooth((age - 0.018) / 0.028) * (1 - smooth((age - 0.05) / 0.066));
+    const brace = max(prepare, 1 - smooth((age - 0.031) / 0.065));
+    const edge = target ? Math.sign(target.offset) *
+      smooth((abs(target.offset) - target.w / 6) / (target.w / 3 + 5)) : 0;
+    // The release tick clears stand before the first upward displacement.
+    // Once airborne the root and all toes travel with Ted immediately.
+    const planted = recent && g.y === hit.y;
+    const { tilt, sink } = response(hit, g.time, motion);
+    return {
+      time: g.time, target, prepare, brace, edge, planted,
+      load: load * (motion ? 1 : 0.56), push: push * (motion ? 1 : 0.62),
+      tilt: planted ? tilt : 0, sink: planted ? sink : 0,
+    };
+  }
+
+  // Screen-space foot targets relative to Ted. At the last ten units of
+  // overlap, plant the inside paw on the lip and pull the far hind leg in.
+  function pawGoal(pose, side, back) {
+    const { edge, target, tilt, sink, prepare, load, push, planted } = pose;
+    const outside = max(0, side * edge);
+    const gap = max(0, abs(target.offset) - target.w / 2 + 5);
+    const span = back ? 10 : 13 + prepare * 3;
+    const x = side * max(span, gap) - edge * (back ? 4 : 2) - side * outside * load * 4;
+    const depth = sink + tilt * (target.offset + x);
+    const rise = outside * (back ? 10 - 5 * load : 7) + (planted ? 0 : back ? 4 * prepare : 10 * push);
+    return { x, y: depth - rise };
+  }
+
+  // TedCat already solves the elbows and hocks. On this instance only, bend
+  // the distal part of each leg towards its planted toes before skinning.
+  function fitPaws(painter, cat) {
+    for (const leg of cat.legs) {
+      const bend = leg.skin.bend;
+      leg.skin.bend = (points) => {
+        const pose = painter.landing;
+        if (pose?.brace) {
+          const foot = leg.foot, p = foot.position;
+          const yaw = cat.root.rotation.y;
+          const goal = pawGoal(pose, -leg.side, leg.back);
+          const shift = (goal.x / catUnit - cos(yaw) * p.x - sin(yaw) * p.z) * pose.brace;
+          const lift = (0.068 - goal.y / catUnit - p.y) * pose.brace;
+          const a = shift * cos(yaw), b = shift * sin(yaw);
+          p.x += a;
+          p.y += lift;
+          p.z += b;
+          foot.rotation.x *= 1 - pose.brace;
+          for (let i = 2; i < points.length; i++) {
+            const f = smooth((i - 1) / (points.length - 3));
+            points[i][0] += a * f;
+            points[i][1] += lift * f;
+            points[i][2] += b * f;
+          }
+        }
+        bend(points);
+      };
+    }
+  }
+
+  function flatCat(x, y, g, s, pose, turn) {
+    const { brace, push, load, edge } = pose;
+    const arch = sin(PI * clamp(0.5 - (0.5 * g.vy) / g.force));
+    const bodyY = -20 + 7 * load - 4 * push;
+    const lean = 4 * turn - edge * brace * 5;
+    const swing = s.motion ? 6 * sin(g.time * 5) : 0;
+    const tail = 1 - 2 * smooth((turn + 0.14) / 0.58);
+    c.save();
+    c.translate(x, y);
+    curve(10 * tail, bodyY, tail * 40, bodyY - 5 + 9 * load,
+      29 * tail - 6 * turn, bodyY - 19 + swing - 9 * push, '#505a65', 8);
+    for (const back of [true, false]) {
+      if (!back) {
+        blob(lean * 0.45, bodyY, 16, 15 + 3 * push, '#59616b', teal, 2, lean * 0.04);
+        line([lean - 12, bodyY - 2, lean + 12, bodyY - 2], JumpProgress.palette[0][s.wear[0]], 4);
+      }
+      for (const side of [-1, 1]) {
+        const goal = brace ? pawGoal(pose, side, back) : { x: 0, y: 0 };
+        const px = (side * (back ? 12 : 8) + lean * 0.42) * (1 - brace) + goal.x * brace;
+        const py = -4.5 - (5 * arch + (back ? 0 : 5 * push)) * (1 - brace) + goal.y * brace;
+        const knee = side * ((back ? 17 : 9) + 3 * load);
+        const fur = back ? '#505a65' : '#818894';
+        curve(lean * 0.5 + 8 * side, bodyY, knee, bodyY + 4, px, py, teal, 9);
+        curve(lean * 0.5 + 8 * side, bodyY, knee, bodyY + 4, px, py, fur, 6);
+        blob(px, py, 5.5, 4.5, fur, teal, 1.3);
+        line([px + side, py + 1.5, px + side, py + 3.5], teal, 0.9);
+      }
+    }
+    if (photos.ted.naturalWidth) {
+      c.translate(lean, bodyY - 18 + 2 * load - 2 * push);
+      c.rotate(0.08 * turn - 0.12 * edge * brace);
+      c.drawImage(photos.ted, -22, -23, 44, 45);
+    }
+    c.restore();
+  }
   class Painter {
     constructor(canvas) {
       this.canvas = canvas;
@@ -1020,6 +1336,7 @@
         this.cam = new T.OrthographicCamera(-1, 1, 1.48, -0.52, 1, 12);
         this.cam.position.z = 5;
         this.cat = new TedCat();
+        fitPaws(this, this.cat);
         this.scene.add(this.cat.root);
         this.head = new T.Vector3();
         this.surface.addEventListener('webglcontextlost', () => {
@@ -1033,6 +1350,8 @@
     reset() {
       this.particles = [];
       this.turn = 0;
+      this.landing = null;
+      if (this.cat) this.cat.time = 0;
     }
     resize() {
       const dpi = min(2, max(1, (devicePixelRatio * this.canvas.clientWidth) / 400));
@@ -1065,7 +1384,7 @@
         this.particles.push({
           x: ev.x ?? g.x,
           y: ev.y ?? g.y + 26,
-          at: g.time,
+          at: ev.time ?? g.time,
           kind: ev.type,
           vx: cos(angle) * (34 + 7 * (i % 9)),
           vy: sin(angle) * 48 + 95,
@@ -1077,33 +1396,40 @@
       const cat = this.cat;
       const air = g.freeze <= 0,
         fly = g.effects.can || g.effects.prop;
+      const pose = this.landing = landingPose(g, this.landing, s.motion);
+      const { load, push, edge, brace, prepare } = pose;
       const a = fly ? 0.49 : clamp(0.5 - (0.5 * g.vy) / g.force),
         stumble = clamp(g.knock * 6);
       this.turn += (clamp((g.vx / stride + 1) / 2) * 2 - 1 - this.turn) * (1 - Math.exp(-13 * dt));
       const fear = max(g.vy < -790 ? 0.56 : 0, g.effects.can ? 0.29 : 0, g.wave > 0.3 ? 0.38 : 0, stumble);
-      this.hx = 0;
-      this.hy = -1.05;
+      this.hx = (4 * this.turn - edge * brace * 5) / catUnit;
+      this.hy = (-53 + 9 * load - 6 * push) / catUnit;
       if (!cat) return;
       cat.setCollar(parseInt(JumpProgress.palette[0][s.wear[0]].slice(1), 16));
+      const bank = edge * brace;
+      // Keep yaw through the approach but turn the chest towards the supporting paw.
+      cat.root.rotation.y = PI + this.turn * (0.76 - 0.49 * brace) - 0.13 * bank;
       cat.update(dt, {
         idle: true,
-        jump: air ? a : -1,
-        duck: air ? -1 : 0.23 * sin(PI * clamp(g.freeze / 0.036)),
-        lean: -this.turn * 0.18,
-        look: this.turn * 0.152,
+        jump: air ? (g.vy < 0 ? min(a, 0.84 + 0.16 * prepare) : a) : -1,
+        duck: !air && !g.stand ? 0.16 : 0.125 * load,
+        lean: -this.turn * 0.18 + 0.42 * bank,
+        look: this.turn * 0.152 + 0.068 * bank,
+        bank,
+        proud: push,
+        near: prepare - push * 0.65,
         panic: fear,
         stumble,
       });
-      cat.root.rotation.y = PI + this.turn * 0.76;
-      cat.head.rotation.z += 0.1 * cos(a * TAU) * this.turn;
-      cat.head.rotation.x += 0.16 * sin(a * TAU);
+      cat.head.rotation.z += 0.1 * cos(a * TAU) * this.turn + 0.13 * bank;
+      cat.head.rotation.x += 0.16 * sin(a * TAU) + 0.17 * push - 0.12 * prepare;
       this.r.render(this.scene, this.cam);
       cat.head.getWorldPosition(this.head);
       this.hx = this.head.x;
       this.hy = -this.head.y - 0.24;
     }
     drawCat(x, y, g, s) {
-      const unit = 79,
+      const unit = catUnit,
         k = unit / 109;
       const hx = x + unit * this.hx,
         hy = y + unit * this.hy;
@@ -1129,14 +1455,7 @@
         c.shadowColor = '#fff8df';
         c.drawImage(this.surface, x - unit, y - 1.48 * unit, unit * 2, unit * 2);
         c.restore();
-      } else {
-        const phase = clamp(0.5 - (0.5 * g.vy) / g.force);
-        curve(x - 11, y - 13, x - 41, y - 23, x - 28, y - 38 + 6 * sin(g.time * 5), '#505a65', 8);
-        blob(x, y - 19, 16, 16, '#59616b', teal, 2);
-        for (const side of [-1, 1])
-          blob(x + side * 10, y - 4 - 5 * sin(phase * PI), 5, 5, '#737884', teal, 1.4);
-        if (photos.ted.naturalWidth) c.drawImage(photos.ted, x - 22, y - 59, 44, 45);
-      }
+      } else flatCat(x, y, g, s, this.landing, this.turn);
       c.save();
       c.translate(x, y);
       c.scale(k, k);
@@ -1166,6 +1485,7 @@
       c.save();
       c.translate(0, -93 + 140 * (1 - smooth((t - 0.23) / 0.19)) - 17 * hop);
       if (this.cat) {
+        this.landing = null;
         this.cat.root.rotation.y = PI;
         this.cat.update(0.02, { idle: true, panic: 0, duck: 0.25 });
         this.r.render(this.scene, this.cam);
@@ -1190,7 +1510,8 @@
       c = this.ctx;
       const py = (y) => H + g.camera - y,
         t = s.motion ? g.time : 0;
-      scenery(g.stage, t, s.motion ? g.camera : 0);
+      if (g.moon) postalScenery(g, py, t, s.motion);
+      else scenery(g.stage, t, s.motion ? g.camera : 0);
       const shade = JumpProgress.palette[2][s.wear[2]];
       // The first platform rises out of the living-room sofa.
       const first = py(0);
@@ -1205,6 +1526,13 @@
           blob(side * 110, 9, 24, 19, side > 0 ? gold : pink, teal, 2, side * 0.52);
         }
         c.restore();
+      }
+      if (g.moon) {
+        for (const room of g.sections)
+          for (const item of room.sights) {
+            const y = py(item.y);
+            if (y > -170 && y < H + 170) sight(item.kind, item.x, y, t, s.motion);
+          }
       }
       if (g.record > 0 && abs(py(g.record * 100) - 360) < 380) {
         const y = py(g.record * 100);
@@ -1227,12 +1555,18 @@
         const y = py(p.y);
         if (y < -60 || y > 780) continue;
         const x = center(p, g.time);
-        if (!p.vanish && p.y <= g.y && abs(dx(g.x, x)) < p.w / 2 && (!shadow || shadow.y < p.y)) shadow = p;
+        if (!p.vanish && p.y <= g.y && abs(dx(g.x, x)) < p.w / 2 + 10 && (!shadow || shadow.y < p.y)) shadow = p;
         repeat(x, p.w / 2 + 2 * p.amp + 8, (u) => platform(p, u, y, g, s));
       }
       if (shadow && g.y - shadow.y < 160) {
         const near = 1 - (g.y - shadow.y) / 160;
-        blob(g.x, py(shadow.y) + 2, 10 + near * 10, 3, '#3c253630');
+        const delta = dx(g.x, center(shadow, g.time));
+        const left = max(-10 - near * 10, -shadow.w / 2 - delta);
+        const right = min(10 + near * 10, shadow.w / 2 - delta);
+        const { tilt, sink } = response(shadow.contact, g.time, s.motion);
+        const shadeY = py(shadow.y) + sink + tilt * delta + 2;
+        repeat(wrap(g.x + (left + right) / 2), 20, (x) =>
+          blob(x, shadeY, (right - left) / 2, 3, '#3c253630', null, 0, tilt));
       }
       for (const f of g.fishes) {
         if (f.taken || (f.pad.power && !f.pad.used)) continue;
@@ -1313,7 +1647,7 @@
       c.globalAlpha = 1;
       this.pose(g, dt, s);
       if (g.hit > 0 && s.motion && Math.floor(g.time * 10) % 2) c.globalAlpha = 0.67;
-      if (!g.gone) repeat(g.x, 82, (x) => this.drawCat(x, py(g.y), g, s));
+      if (!g.gone || g.complete) repeat(g.x, 82, (x) => this.drawCat(x, py(g.y), g, s));
       c.globalAlpha = 1;
     }
   }

@@ -2,6 +2,7 @@
 ((host) => {
   'use strict';
   const key = 'tedoodle-jump.save.v1';
+  const moonKey = 'tedoodle-jump.moon.v1';
   const dateKey = (d) =>
     [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join(
       '-',
@@ -105,6 +106,40 @@
     } catch {
       writable = false;
     }
+    // The postcard is a separate collection. A damaged card never replaces the wardrobe.
+    const moon = { version: 1, stamps: 0, complete: false };
+    let moonWritable = writable;
+    if (moonWritable) {
+      try {
+        const str = storage.getItem(moonKey);
+        if (str !== null) {
+          try {
+            const card = JSON.parse(str);
+            if (card?.version !== 1) throw Error('version');
+            moon.stamps = count(card.stamps) & 63;
+            moon.complete = card.complete === true;
+          } catch {
+            storage.setItem(moonKey + '.backup.' + Date.now(), str);
+          }
+        }
+      } catch {
+        moonWritable = false;
+      }
+    }
+    function post(run) {
+      const stamps = moon.stamps | (count(run.stamps) & 63);
+      const complete = moon.complete || run.complete === true;
+      if (stamps === moon.stamps && complete === moon.complete) return;
+      moon.stamps = stamps;
+      moon.complete = complete;
+      if (moonWritable) {
+        try {
+          storage.setItem(moonKey, JSON.stringify(moon));
+        } catch {
+          moonWritable = false;
+        }
+      }
+    }
     const settled = new WeakSet();
     function persist() {
       if (writable)
@@ -129,6 +164,10 @@
     function finish(run, mode, date) {
       if (settled.has(run)) return null;
       settled.add(run);
+      if (mode === 'moon' || run.moon) {
+        post(run);
+        return { reward: 0, earned: [] };
+      }
       let reward = 0;
       const earned = [];
       if (mode === 'daily') {
@@ -165,15 +204,17 @@
     }
     return {
       s,
+      moon,
+      post,
       buy,
       persist,
       finish,
       get writable() {
-        return writable;
+        return writable && moonWritable;
       },
     };
   }
-  const api = { read, key, prices, goods, palette, badges, week, dateKey };
+  const api = { read, key, moonKey, prices, goods, palette, badges, week, dateKey };
   if (host) host.JumpProgress = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? null : window);

@@ -11,9 +11,11 @@
       this.lastBite = -1;
       this.fly = '';
     }
-    begin(settings) {
+    begin(settings, zone = 0) {
       this.barStep = 0;
-      this.zone = 0;
+      this.zone = zone;
+      this.foeBus?.disconnect();
+      this.foeBus = this.impact = null;
       this.fly = '';
       this.running = false;
       this.setEffects(settings.sfx);
@@ -189,8 +191,11 @@
         this.running = false;
       }
       if (!this.ctx || !this.effects || this.paused) return;
-      const t = this.ctx.currentTime,
-        b = this.sfx;
+      const now = this.ctx.currentTime, b = this.sfx;
+      // Keep the paw beats apart even if land and jump arrived in the same frame.
+      if (ev.type === 'land') this.impact = { contact: ev.contact, at: now };
+      const t = ev.type === 'jump' && ev.contact && ev.contact === this.impact?.contact
+        ? Math.max(now, this.impact.at + ev.time - ev.contact.time) : now;
       const tune = (notes, gap = 0.09, v = 0.1) =>
         notes.forEach((n, i) => this.bell(t + i * gap, n, v, 0.36));
       const hiss = (f, d = 0.14, v = 0.1) => this._air(t, d, v, f);
@@ -200,22 +205,44 @@
           this.play('can');
           tune([62, 69, 74, 78]);
           break;
-        case 'jump':
-          swoop(240, 500, 0.105, 0.048);
+        case 'jump': {
+          const { speed = 530, support = 1 } = ev.contact || {};
+          const pitch = { board: 455, basket: 540, plant: 515, box: 420, foam: 690, vent: 750 }[ev.kind] || 500;
+          swoop(215 + 25 * support, pitch, 0.075 + support * 0.03, 0.032 + Math.min(speed, 900) * 0.00003);
+          if (support < 0.7) hiss(1140, 0.055, 0.035 * (1 - support));
+          this.impact = null;
           break;
-        case 'land':
-          if (ev.kind === 'box') this.play('cardboard');
-          else if (ev.kind === 'foam') {
-            swoop(760, 232, 0.085);
-            hiss(3800);
+        }
+        case 'land': {
+          const { speed = 530, support = 1 } = ev.contact || {};
+          const attack = (0.48 + 0.6 * Math.min(1, speed / 700)) * (0.65 + 0.35 * support);
+          const ring = 0.65 + 0.35 * support + Math.min(0.15, speed / 6000);
+          if (ev.kind === 'box') {
+            // The two cardboard creases and low knock from TedAudio, under the paws.
+            hiss(580, 0.128 * ring, 0.17 * attack);
+            this._air(t + 0.087 * ring, 0.12 * ring, 0.116 * attack, 1160, b);
+            this._tone(t + 0.045, 172, 84, 0.148 * ring, 0.175 * attack, 'triangle', b);
+          } else if (ev.kind === 'foam') {
+            swoop(760, 232, 0.085 * ring, 0.12 * attack);
+            hiss(3800, 0.14 * ring, 0.1 * attack);
           } else if (ev.kind === 'board') {
-            this.pluck(t, 53, 0.085, 0.118, b);
-            hiss(490, 0.08, 0.08);
+            this.pluck(t, 53, 0.085 * attack, 0.118 * ring, b);
+            hiss(490, 0.08 * ring, 0.08 * attack);
+          } else if (ev.kind === 'basket' || ev.kind === 'plant') {
+            const wicker = ev.kind === 'basket';
+            hiss(wicker ? 1160 : 840, 0.098 * ring, 0.083 * attack);
+            this.pluck(t, wicker ? 48 : 61, 0.071 * attack, (wicker ? 0.13 : 0.23) * ring, b);
+            if (wicker) this._air(t + 0.036, 0.068, 0.045 * attack, 640, b);
           } else {
-            hiss(288, 0.122, 0.11);
-            swoop(140, 58, 0.09, 0.095);
+            hiss(288, 0.122 * ring, 0.11 * attack);
+            swoop(140, 58, 0.09 * ring, 0.095 * attack);
           }
           if (!ev.mid) this.bell(t + 0.049, 83, 0.025, 0.127);
+          break;
+        }
+        case 'stamp':
+          hiss(520, 0.058, 0.1);
+          tune([76, 83], 0.071, 0.064);
           break;
         case 'heal':
           tune([76, 81, 88], 0.1, 0.08);
@@ -227,6 +254,8 @@
           tune([85, 88, 93], 0.075, 0.085);
           break;
         case 'stitch':
+          hiss(2900, 0.046, 0.034);
+          this._air(t + 0.038, 0.064, 0.022, 1620, b);
           this.pluck(t + 0.025, [0, 74, 78, 81][ev.amount], 0.135, 0.48, b);
           if (ev.amount === 3) {
             this.play('purr');
@@ -312,6 +341,11 @@
           for (let i = 0; i < 2; i++) this._air(t + 0.18 + i * 0.18, 0.061, 0.16, 970);
           break;
         case 'over':
+          if (ev.complete) {
+            tune([74, 78, 81, 86, 93], 0.109, 0.088);
+            this.play('purr');
+            break;
+          }
           hiss(448, 0.34, 0.21);
           swoop(288, 102, 0.195);
           tune([74, 71, 69, 62], 0.164, 0.107);

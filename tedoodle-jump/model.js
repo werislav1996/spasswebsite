@@ -44,6 +44,50 @@
   function center(p, t) {
     return wrap(p.x + p.amp * Math.sin(t * p.rate + p.phase));
   }
+  const paw = 10, preview = 0.065;
+  function contactAt(p, time, x, y, cx, vx, speed, foe = false) {
+    const offset = dx(x, cx),
+      w = foe ? 2 * (enemies[p.kind].rx - paw) : p.w;
+    return {
+      time, x, y, vx, speed, offset, w, kind: p.kind,
+      id: foe ? p.row ?? p.kind : p.id,
+      first: foe ? p.landed === undefined : !p.used,
+      mid: Math.abs(offset) <= w / 6,
+      support: clamp((w / 2 + paw - Math.abs(offset)) / (2 * paw), 0, 1),
+    };
+  }
+  // Use the same descent scale as the integrator. The positive root is the
+  // downward crossing, even if this tick also contains the apex. At exactly
+  // 144 units the existing routes touch down as the descent starts (tau = 0).
+  function crossing(path, p, foe, best) {
+    const y0 = foe ? p.prevY + (p.kind === 'plane' ? 7 : 6) : p.y,
+      rise = foe ? (p.y - p.prevY) / DT : 0,
+      v = path.vy - rise / path.scale,
+      disc = v * v + 2 * gravity * (path.y - y0) / path.scale;
+    if (disc < -1e-7 || (Math.abs(disc) <= 1e-7 && v > 1e-7)) return best;
+    const root = (v + Math.sqrt(Math.max(0, disc))) / gravity;
+    if (root < -1e-10 || root > path.limit + 1e-10) return best;
+    const tau = Math.max(0, root);
+    // A stopped crown can still carry the paws during its final partial tick.
+    if (foe && p.kind === 'cream' && tau >= p.prevStop - 1e-10) return best;
+    const time = path.time + tau;
+    if (best && best.contact.time < time) return best;
+    const x = wrap(path.x + path.vx * tau),
+      cx = foe ? wrap(p.prevX + dx(p.x, p.prevX) * tau / DT) : center(p, time),
+      distance = Math.abs(dx(x, cx));
+    if (foe ? distance >= enemies[p.kind].rx : distance > p.w / 2 + paw) return best;
+    const contact = contactAt(p, time, x, y0 + rise * tau, cx, path.vx,
+      (gravity * tau - path.vy) * path.scale, foe);
+    if (best && best.contact.time === time) {
+      const other = best.contact;
+      if (other.support > contact.support) return best;
+      if (other.support === contact.support) {
+        const sameType = typeof other.id === typeof contact.id;
+        if (sameType ? other.id <= contact.id : typeof other.id === 'number') return best;
+      }
+    }
+    return { target: p, contact, foe };
+  }
   function reachable(p, q) {
     // Conservative time left after a reversal, plus the full sweep of both platforms.
     const disc = jump * jump - 2 * gravity * (q.y - p.y);
@@ -241,6 +285,7 @@
       this.clearUntil = 0;
       this.bag = [];
       this.stand = null;
+      this.contact = this.approach = null;
       this.wind = 0;
       this.knock = 0;
       this.last = this.pad(0, 200, 0, 164, 'home', 0);
@@ -258,7 +303,7 @@
       return Math.floor(this.random() * n);
     }
     emit(type, props = {}) {
-      this.events.push({ type, ...props });
+      this.events.push({ type, time: this.time, ...props });
     }
     drain() {
       const result = this.events;
@@ -267,6 +312,9 @@
     }
     get height() {
       return Math.floor(this.top / 100);
+    }
+    roomAt(y) {
+      return zone(y, this.seed);
     }
     pad(id, x, y, w, kind, amp) {
       return {
@@ -581,16 +629,19 @@
         this.emit('trail', { amount: 3, x: this.x, y: p.y });
       }
     }
-    bounce(p) {
-      const first = !p.used;
+    bounce(p, contact = contactAt(p, this.time, this.x, p.y, center(p, this.time), this.vx, Math.max(0, -this.vy))) {
+      const { first, mid, time, x, y } = contact;
+      this.contact = p.contact = contact;
+      this.approach = null;
+      this.x = x;
       this.y = p.y;
       this.from = p.y;
       this.vy = this.force = jump;
       this.stand = p;
       this.freeze = 3 * DT;
-      p.landed = this.time;
+      p.landed = time;
       p.used = true;
-      if (p.kind === 'box' || p.kind === 'foam') p.vanish = this.time + 0.12;
+      if (p.kind === 'box' || p.kind === 'foam') p.vanish = time + 0.12;
       if (this.effects.umbrella > 0) {
         if (this.effects.umbrella === 1) this.emit('expire', { kind: 'umbrella' });
         if (--this.effects.umbrella === 0) this.flight = '';
@@ -600,7 +651,6 @@
         this.queue = '';
         this.activate(k);
       }
-      const mid = Math.abs(dx(this.x, center(p, this.time))) <= p.w / 6;
       if (first) {
         this.landings++;
         if (p.id > 0) this.highestPad = Math.max(p.id, this.highestPad);
@@ -610,16 +660,16 @@
         if (this.healing === 5) {
           this.healing = 0;
           this.lives++;
-          this.emit('heal', { x: this.x, y: this.y });
+          this.emit('heal', { x, y, time, contact });
         }
         if (mid && !p.bonus && this.netCharge < 3) {
           this.netCharge++;
-          this.emit('stitch', { amount: this.netCharge, x: this.x, y: this.y });
+          this.emit('stitch', { amount: this.netCharge, x, y, time, contact });
         }
         if (p.id === 4) this.emit('martin');
       } else this.combo = 0;
       this.followTrail(p, first);
-      this.emit('land', { x: this.x, y: this.y, kind: p.kind, mid: first && mid });
+      this.emit('land', { x, y, time, contact, kind: p.kind, mid: first && mid });
       if (first && p.power) {
         this.used |= 1 << powers.indexOf(p.power);
         this.picked++;
@@ -627,9 +677,12 @@
       }
       if (p.kind === 'vent') {
         // A short chimney lift reaches 156 units, below the next two rows (160+).
-        this.vy = this.force = jump * (p.fork ? 1.04 : 1.3);
+        this.vy = this.force = jump * (p.fork || p.short ? 1.04 : 1.3);
         this.emit('vent');
       }
+      // Once the paws touch, only the surface moves them through the rest
+      // of the tick. Preserve the contact offset, even on the outermost edge.
+      if (p.amp && time < this.time) this.x = wrap(center(p, this.time) + contact.offset);
     }
     reserve() {
       // End each powered climb above two predictable cushions. Their locations
@@ -662,7 +715,55 @@
       }
       if (this.net && this.net.until <= this.time) this.net = null;
     }
-    updateFoes(previousY = this.y) {
+    // The preview continues the current velocity for at most 65 ms. It only
+    // guides the pose. Every tick rechecks the actual integrated path.
+    resolveContact(path) {
+      let best = null;
+      this.approach = null;
+      if (this.vy < 0) {
+        if (!path.foesOnly) {
+          const low = path.y + (path.vy - gravity * path.limit / 2) * path.limit * path.scale,
+            high = path.y + Math.max(0, path.vy) ** 2 * path.scale / (2 * gravity);
+          for (const p of this.pads) {
+            if (p.vanish || p.y < low - 1e-7 || p.y > high + 1e-7) continue;
+            best = crossing(path, p, false, best);
+          }
+        }
+        if (!this.transit && !this.hit && !this.effects.can && !this.effects.prop && !this.freeze) {
+          for (const o of this.foes) {
+            if (o.gone || (o.phase !== 'active' && o.phase !== 'stopped')) continue;
+            if (o.kind === 'plane' || (o.kind === 'cream' && o.phase === 'stopped'))
+              best = crossing(path, o, true, best);
+          }
+        }
+      }
+      if (best && best.contact.time > this.time + 1e-10) {
+        this.approach = best.contact;
+        best = null;
+      }
+      // Only count a seam crossing that happened before the paws stopped.
+      const endX = best ? best.contact.x : this.x;
+      if (Math.abs(endX - path.x) > W / 2) {
+        this.wraps |= endX > path.x ? 1 : 2;
+        this.emit('wrap');
+      }
+      if (!best) return;
+      const { target, contact, foe } = best;
+      if (!foe) return this.bounce(target, contact);
+      const { x, y, time, kind } = contact;
+      this.contact = target.contact = contact;
+      this.x = x;
+      this.y = this.from = y;
+      this.vy = this.force = jump;
+      if (kind === 'plane') {
+        target.stop = Math.max(target.stop, 1);
+        target.phase = 'stopped';
+        target.landed = time;
+        target.x = wrap(x - contact.offset);
+      } else this.depart(target, 'pop');
+      this.emit('stomp', { kind, x, y, time, contact });
+    }
+    updateFoes(previousY = this.y, path = null) {
       for (const o of this.foes) {
         if (o.gone) {
           o.exit = Math.max(0, o.exit - DT);
@@ -697,13 +798,13 @@
           o.phase = 'active';
           this.emit('approach', { kind: o.kind });
         }
+        o.prevX = o.x;
+        o.prevY = o.y;
+        o.prevStop = o.stop;
         if (o.stop > 0) {
           o.stop = o.stop <= DT + 1e-8 ? 0 : o.stop - DT;
           if (!o.stop) {
-            if (o.kind === 'cream') {
-              this.depart(o, 'pop');
-              continue;
-            }
+            if (o.kind === 'cream') continue; // Retire it after testing the swept contact.
             o.phase = 'active';
             this.emit('approach', { kind: o.kind });
           }
@@ -738,8 +839,24 @@
             continue;
           }
         }
-        if (this.transit || this.effects.can || this.effects.prop || this.freeze > 0 || this.hit) continue;
-        if (o.kind === 'vacuum' && !o.stop && !this.effects.bubble) {
+      }
+      if (path) {
+        this.resolveContact(path);
+        this.collect();
+      } else if (this.vy < 0 && previousY > this.y) {
+        // Standalone encounter callers supply both endpoint heights.
+        this.resolveContact({
+          x: this.x, y: previousY, vx: 0, vy: (this.y - previousY) / DT + gravity * DT / 2,
+          time: this.time - DT, scale: 1, limit: DT, foesOnly: true,
+        });
+      }
+      for (const o of this.foes)
+        if (o.kind === 'cream' && o.phase === 'stopped' && !o.stop) this.depart(o, 'pop');
+      if (this.transit || this.effects.can || this.effects.prop || this.freeze > 0 || this.hit) return;
+      for (const o of this.foes) {
+        if (o.gone || o.phase !== 'active' || o.stop > 0) continue;
+        const spec = enemies[o.kind];
+        if (o.kind === 'vacuum' && !this.effects.bubble) {
           const distance = dx(o.x, this.x);
           if (Math.abs(distance) < 115 && Math.abs(this.y + 19 - o.y) < 82) {
             const pulse = 0.55 + 0.45 * Math.cos(12 * o.time * o.speed);
@@ -747,20 +864,7 @@
           }
         }
         if (Math.abs(dx(this.x, o.x)) >= spec.rx) continue;
-        const surface = o.y + (o.kind === 'plane' ? 7 : 6);
-        const board = o.kind === 'plane' || (o.kind === 'cream' && o.stop > 0);
-        if (board && this.vy < 0 && previousY >= surface && this.y <= surface) {
-          this.y = this.from = surface;
-          this.vy = this.force = jump;
-          if (o.kind === 'plane') {
-            o.stop = Math.max(o.stop, 1);
-            o.phase = 'stopped';
-            o.landed = this.time;
-          } else this.depart(o, 'pop');
-          this.emit('stomp', { kind: o.kind, x: this.x, y: this.y });
-          continue;
-        }
-        if (o.stop > 0 || Math.abs(this.y + 19 - o.y) > spec.ry) continue;
+        if (Math.abs(this.y + 19 - o.y) > spec.ry) continue;
         if (o.practice) {
           this.depart(o, 'tickle');
           this.emit('tickle', { kind: o.kind, x: o.x, y: o.y });
@@ -783,6 +887,7 @@
             return;
           }
         }
+        return;
       }
     }
     collect() {
@@ -812,6 +917,7 @@
       }
     }
     tick(axis) {
+      const t0 = this.time;
       this.time = ++this.ticks * DT;
       this.timers();
       this.sing();
@@ -821,13 +927,14 @@
         if (this.stand)
           this.x = wrap(this.x + dx(center(this.stand, this.time), center(this.stand, this.time - DT)));
         if (!this.freeze) {
+          const contact = this.stand ? this.contact : null;
           this.stand = null;
-          this.emit('jump');
+          this.emit('jump', { contact, kind: contact?.kind });
         }
         return;
       }
       const e = this.effects,
-        prev = this.y;
+        path = { x: this.x, y: this.y, vy: this.vy, time: t0, scale: 1, limit: DT + preview };
       for (const p of this.pads)
         if (p.wind && this.y > p.y - 60 && this.y < p.y + 40) this.wind = p.wind * 57;
       if (!this.knock) {
@@ -835,30 +942,17 @@
           change = (axis ? 4350 : 5200) * DT;
         this.vx += clamp(target - this.vx, -change, change);
       }
-      this.x += (this.vx + this.wind) * DT;
-      if (this.x < 0 || this.x >= W) {
-        this.wraps |= this.x < 0 ? 1 : 2;
-        this.x = wrap(this.x);
-        this.emit('wrap');
-      }
+      this.x = wrap(this.x + (this.vx + this.wind) * DT);
+      path.vx = dx(this.x, path.x) / DT;
       if (e.prop || e.can) {
         this.vy = e.can ? 724 : 448;
         this.y += this.vy * DT;
       } else {
         this.vy -= gravity * DT;
-        this.y += (this.vy + (gravity * DT) / 2) * DT * (this.vy < 0 && e.umbrella ? 0.5 : 1);
+        if (this.vy < 0 && e.umbrella) path.scale = 0.5;
+        this.y += (this.vy + (gravity * DT) / 2) * DT * path.scale;
       }
-      if (this.y < prev) {
-        let best = null;
-        for (const p of this.pads) {
-          if (p.vanish || p.y > prev + 1e-7 || p.y < this.y - 1e-7) continue;
-          if (Math.abs(dx(this.x, center(p, this.time))) > p.w * 0.5 + 10) continue;
-          if (!best || best.y < p.y) best = p;
-        }
-        if (best) this.bounce(best);
-      }
-      this.collect();
-      this.updateFoes(prev);
+      this.updateFoes(path.y, path);
       if (this.gone) return;
       this.top = Math.max(this.top, this.y);
       this.camera = Math.max(this.camera, this.top - 338);
@@ -866,7 +960,7 @@
         this.recorded = true;
         this.emit('record');
       }
-      const current = zone(this.top, this.seed),
+      const current = this.roomAt(this.top),
         round = Math.floor(this.height / 500);
       if (current !== this.stage || round !== this.picnic) {
         this.stage = current;
@@ -875,6 +969,7 @@
       }
       if (this.y < this.camera + 48 && this.vy < 0 && this.netCharge === 3) {
         this.netCharge = 0;
+        this.approach = null;
         this.rescues++;
         this.combo = 0;
         this.net = { x: this.x, y: this.y, until: this.time + 0.65 };

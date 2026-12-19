@@ -3,6 +3,9 @@
   const $ = (id) => document.getElementById(id);
   const { Game, hash, names, enemies, dx, center, W, H } = JumpGame;
   const { Painter, icons } = JumpArt;
+  const { MoonGame, sections } = JumpMoon;
+  const stamped = (mask, i) => !!(mask & (1 << i));
+  const stampCount = (mask) => sections.filter((_, i) => stamped(mask, i)).length + '/6';
   const { read, dateKey, week, goods, palette, prices, badges } = JumpProgress;
   let storage;
   try {
@@ -71,7 +74,8 @@
     tiltPending = false,
     askedAt = 0,
     dayShown = '';
-  const taps = new Map(),
+  const holdMs = 185,
+    dragPx = 12,
     fingers = new Map(),
     keys = new Set(),
     badgesUI = {};
@@ -104,6 +108,7 @@
     $('best').textContent = s.best + ' m';
     $('wallet').textContent = s.bank;
     $('today').textContent = record('daily', dayShown) + ' m';
+    $('album').textContent = stampCount(saved.moon.stamps) + (saved.moon.complete ? ' ✓' : '');
     $('storage').hidden = saved.writable;
     audio.setMusic(s.music);
     audio.setEffects(s.sfx);
@@ -145,6 +150,19 @@
     }
     demoFrame = requestAnimationFrame(frame);
   }
+  function postcard() {
+    const labels = ['Mitten', 'Rand', 'Kartons', 'Aufwind', 'Schaum', 'Sterne'];
+    const seals = sections.map(({ name }, i) => {
+      const got = stamped(run.stamps, i);
+      return '<li class="' + (got ? 'inked' : '') + '" title="' + name + '">' + icon('seal' + i) +
+        '<span>' + (got ? '✓ ' : '') + labels[i] + '</span></li>';
+    }).join('');
+    return heading('Mondpost zugestellt!') +
+      '<div class="postcard"><p>Liebe WG, der Napf war voll, als ich ankam. Liebe Grüsse, Ted</p>' +
+      '<ul>' + seals + '</ul><b>Diese Reise · ' + stampCount(run.stamps) +
+      '</b><span>Album · ' + stampCount(saved.moon.stamps) + '</span></div>' +
+      actions(button('again', icon('letter') + ' Neue Reise', 'start'), button('home', 'Zum Menü'));
+  }
   function popup(view, focus = '', offset = 0) {
     stopSample();
     page = view;
@@ -160,7 +178,10 @@
           '<p><strong>Drei Leben.</strong> Jeder Treffer kostet ein Herz. Danach bist du 1,5 Sekunden geschützt. Fünf mittige Landungen auf neuen Herzablagen geben dir ein Herz zurück. Ohne Herzen oder bei einem Sturz ohne Netz endet der Lauf.</p>' +
           '<p><strong>Wollnetz.</strong> Drei Landungen im mittleren Drittel neuer Herzablagen fangen dich bei einem Sturz einmal auf. Die breiten Herzablagen bleiben der sichere Weg.</p>' +
           '<p><strong>Sternweg.</strong> Folge dem goldenen Faden über drei schmale Sterne und lande dann wieder auf dem gemeinsamen Herz für drei extra Fischlis. Du kannst jederzeit wechseln. Bereits gesammelte Fischlis bleiben bei dir.</p>' +
-          '<p><strong>Gezielt miauen.</strong> Tipp kurz über Ted auf einen Fisch oder ein Hindernis. Die Musiknote sammelt Fischlis und verscheucht Tauben. Mit der Pfote oder der Leertaste fliegt sie gerade nach oben. Das Miau wirkt auch rings um Ted.</p>' +
+          '<p><strong>Gezielt miauen.</strong> Tipp kurz über Ted auf einen Fisch oder ein Hindernis. Ted zielt auf den angetippten Ort, auch wenn das Bild weiterrollt. Ab 185 ms Halten oder über 12 Pixel Ziehen lenkst du. Unterhalb von Ted und auf den Pfeilen lenkst du sofort. Mit einem zweiten Finger kannst du gleichzeitig zielen. Die Pfote, M und die Leertaste schicken die Note nach oben. Das Miau wirkt auch rings um Ted.</p>' +
+          '<h3>Mondpost</h3><p>Bring Martins Einladung vom Sofa zum Mondpicknick. Die sechs Stempel sind freiwillig. Der Brief am Rand zeigt dir die Aufgabe. Nach einem Sturz kannst du im selben Zimmer weiterhüpfen. Die Stempel bleiben im Album. Fischlis, Rekorde und Wochenaufträge zählen nur im Endloslauf und im Tagesnapf.</p>' +
+          sections.map(({ name, stamp }, i) => '<div class="power">' + icon('seal' + i) +
+            '<div><b>' + name + '</b><small>' + stamp + '</small></div></div>').join('') +
           '<h3>Wer ärgert Ted?</h3><p>Tippe auf eine Figur und probiere das Miau aus. Im Spiel warnt die gestrichelte Linie vor dem Angriff. Ted kann auch ausweichen.</p>' +
           Object.entries(enemies)
             .map(
@@ -291,16 +312,28 @@
       case 'pause':
         html =
           heading('Verschnaufpause') +
-          totals([run.height + ' m', 'Höhe'], [run.fish, 'Fischlis'], [recordAtStart + ' m', 'Rekord']) +
+          (run.moon ? totals([run.section + 1 + '/6', 'Zimmer'], [stampCount(run.stamps), 'Stempel']) +
+            '<p><strong>' + names[run.section] + '</strong> · ' + sections[run.section].stamp + '</p>' :
+            totals([run.height + ' m', 'Höhe'], [run.fish, 'Fischlis'], [recordAtStart + ' m', 'Rekord'])) +
           actions(
             button('resume', icon('play') + ' Weiter', 'start'),
             button('options', 'Einstellungen'),
             button('help', 'Spielanleitung'),
-            button('again', 'Neu starten'),
+            run.moon ? button('retry', 'Zimmer wiederholen') : '',
+            button('again', run.moon ? 'Zurück aufs Sofa' : 'Neu starten'),
             button('home', 'Zum Menü'),
           );
         break;
       case 'end':
+        if (run.moon) {
+          html = run.complete ? postcard() :
+            heading('Post für den Mond') +
+            quote('ted', 'Der Brief ist trocken geblieben. Weiter geht’s!') +
+            '<p><strong>' + names[run.section] + '</strong> · ' + stampCount(run.stamps) + ' Stempel</p>' +
+            actions(button('retry', icon('play') + ' Zimmer wiederholen', 'start'),
+              button('again', 'Zurück aufs Sofa'), button('home', 'Zum Menü'));
+          break;
+        }
         html =
           heading(run.height > recordAtStart ? 'Neuer Rekord!' : run.defeatedBy ? 'Keine Herzen mehr' : 'Weich gelandet') +
           (run.defeatedBy ? '<p>Letzter Treffer von <strong>' + enemies[run.defeatedBy].name + '</strong></p>' : '') +
@@ -322,6 +355,7 @@
         break;
     }
     content.innerHTML = html;
+    panel.classList.toggle('delivered', view === 'end' && !!run?.complete);
     for (const canvas of content.querySelectorAll('[data-enemy]'))
       JumpArt.enemyIcon(canvas, canvas.dataset.enemy);
     if (!panel.open) panel.showModal();
@@ -344,10 +378,11 @@
   }
   function clear() {
     keys.clear();
+    for (const id of fingers.keys())
+      if (field.hasPointerCapture(id)) field.releasePointerCapture(id);
     fingers.clear();
-    taps.clear();
     tilt = 0;
-    document.querySelectorAll('[data-move]').forEach((b) => b.classList.remove('down'));
+    showKeys(0);
   }
   function stopLoop() {
     cancelAnimationFrame(frame);
@@ -373,7 +408,7 @@
     refresh();
     document.querySelector('[data-do=endless]').focus({ preventScroll: true });
   }
-  function start(v) {
+  function start(v, checkpoint = 0, stamps = 0) {
     settle();
     stopLoop();
     closePanel();
@@ -382,8 +417,8 @@
     prize = null;
     finishTime = 0;
     const d = dateKey(day);
-    recordAtStart = record(v, d);
-    run = new Game(
+    recordAtStart = v === 'moon' ? 0 : record(v, d);
+    run = v === 'moon' ? new MoonGame(checkpoint, stamps) : new Game(
       v === 'daily' ? hash('napf-' + d) : Math.floor(Math.random() * 4294967296),
       recordAtStart,
       // Daily runs use the six rivals from 16 December, based on their local start date.
@@ -398,8 +433,10 @@
     mode = 'run';
     toastUntil = 0;
     section = -1;
-    $('mode').textContent = v === 'daily' ? 'Napf des Tages' : 'Endloslauf';
-    audio.begin(s);
+    $('mode').textContent = run.moon ? 'Mondpost' : v === 'daily' ? 'Napf des Tages' : 'Endloslauf';
+    $('envelope').hidden = !run.moon;
+    $('counter').setAttribute('href', run.moon ? '#letter' : '#fish');
+    audio.begin(s, run.stage);
     if (s.tilt && !tiltOK && !tiltPending) enableTilt();
     processEvents();
     draw(0);
@@ -443,7 +480,19 @@
       audio.event(ev);
       if (s.motion) paint.burst(ev, run);
       switch (ev.type) {
+        case 'start':
+          if (run.moon && !run.section) note('Bring die Einladung zum Mondpicknick!', 2, 'martin');
+          break;
+        case 'stamp':
+          saved.post(run);
+          $('storage').hidden = saved.writable;
+          note('Gestempelt! · ' + names[ev.section], 1.2);
+          break;
         case 'stage': {
+          if (run.moon) {
+            note((ev.stage + 1) + '/6 · ' + names[ev.stage], 1.05);
+            break;
+          }
           let [who, text] = cast[ev.stage];
           if (ev.round > 0 && run.height % 500 < 2) {
             who = 'ted';
@@ -453,10 +502,10 @@
           break;
         }
         case 'trail':
-          note('Sternweg geschafft! +' + ev.amount + ' Fischlis', 1.3);
+          if (!run.moon) note('Sternweg geschafft! +' + ev.amount + ' Fischlis', 1.3);
           break;
         case 'martin':
-          note('Der Napf war doch eben noch hier!', 1.45, 'martin');
+          if (!run.moon) note('Der Napf war doch eben noch hier!', 1.45, 'martin');
           break;
         case 'power':
           note(icons[ev.kind].title + '!', 1.1);
@@ -512,7 +561,7 @@
   }
   function updateHUD() {
     $('metres').textContent = run.height + ' m';
-    $('balance').textContent = run.fish;
+    $('balance').textContent = run.moon ? stampCount(run.stamps) : run.fish;
     $('toast').hidden = run.time >= toastUntil || mode === 'fall';
     const knots = $('knots');
     const status = [run.lives, run.healing, run.netCharge, s.motion].join('-');
@@ -535,7 +584,18 @@
     if (section !== run.stage) {
       section = run.stage;
       $('room').textContent = names[section];
-      $('next').textContent = tips[section];
+      $('next').textContent = run.moon ? sections[section].stamp : tips[section];
+      if (run.moon) $('seal').setAttribute('href', '#seal' + section);
+    }
+    if (run.moon) {
+      const { stamp, target } = sections[section];
+      const done = stamped(run.stamps, section);
+      const progress = target > 1 ? ' · ' + run.stampProgress + '/' + target : '';
+      const text = done ? names[section] + ' ✓' : stamp + progress;
+      if ($('task').textContent !== text) {
+        $('task').textContent = text;
+        $('envelope').classList.toggle('inked', done);
+      }
     }
     for (const [k, total] of Object.entries({ magnet: 8, prop: 3, can: 1.6, bubble: 12, umbrella: 3 })) {
       const el = badgesUI[k],
@@ -580,7 +640,7 @@
         const label = stars ? '★ ' + stars + '/3' : bonus ? 'Sternweg' : 'Herzweg';
         hint = label + (leg === 3 ? ' · zurück zum Herz ' : '  ') + direction;
       }
-    } else if (choice) hint = '♥ Wollnetz oder ★ Fischlis?';
+    } else if (choice) hint = run.moon ? 'Herzweg oder Sternstempel?' : '♥ Wollnetz oder ★ Fischlis?';
     cue.hidden = !hint || mode === 'fall';
     if (hint) cue.textContent = hint;
     $('meow').classList.toggle('wait', run.meowWait > 0);
@@ -595,23 +655,17 @@
     const dt = Math.min(0.095, Math.max(0, (now - prev) / 1000));
     prev = now;
     if (mode === 'run') {
-      let direction = 0;
-      for (const [id, f] of fingers) {
-        // Give a quick tap above Ted time to resolve before moving him sideways.
-        const tap = taps.get(id);
-        if (!tap || now - tap.time > 115) direction = f;
-      }
-      const left = keys.has('ArrowLeft') || keys.has('KeyA'),
-        right = keys.has('ArrowRight') || keys.has('KeyD');
-      if (left || right) direction = Number(right) - Number(left);
-      else if (!direction && s.tilt && tiltOK) direction = tilt;
-      run.step(dt, direction);
+      for (const finger of fingers.values())
+        if (now - finger.time >= holdMs) finger.steering = true;
+      const axis = direction();
+      showKeys(axis);
+      run.step(dt, axis);
       processEvents();
       draw(dt);
     } else if (mode === 'fall') {
       finishTime += dt;
       paint.render(run, 0, s);
-      paint.laundry(finishTime, s);
+      if (!run.complete) paint.laundry(finishTime, s);
       if (finishTime > 1.23) {
         mode = 'end';
         audio.pause(true);
@@ -678,8 +732,9 @@
     if (act === 'pause') return pause();
     if (act === 'resume') return resume();
     if (act === 'again') return start(variant);
+    if (act === 'retry' && run?.moon) return start('moon', run.section, run.stamps);
     if (act === 'home') return goHome();
-    if (act === 'daily' || act === 'endless') return start(act);
+    if (act === 'daily' || act === 'endless' || act === 'moon') return start(act);
     if (act === 'back') return back();
     if (act === 'full') {
       (document.fullscreenElement
@@ -728,22 +783,21 @@
     back();
   });
   $('fullBtn').hidden = !document.fullscreenEnabled;
-  function point(e) {
-    const dir =
-      Number(e.target.closest('[data-move]')?.dataset.move) || (e.clientX < innerWidth / 2 ? -1 : 1);
-    fingers.set(e.pointerId, dir);
-    showKeys();
+  function direction() {
+    const left = keys.has('ArrowLeft') || keys.has('KeyA'),
+      right = keys.has('ArrowRight') || keys.has('KeyD');
+    if (left || right) return Number(right) - Number(left);
+    let axis = s.tilt && tiltOK ? tilt : 0;
+    for (const finger of fingers.values()) if (finger.steering) axis = finger.dir;
+    return axis;
   }
-  function showKeys() {
-    for (const b of document.querySelectorAll('[data-move]')) {
-      const d = Number(b.dataset.move);
-      b.classList.toggle(
-        'down',
-        [...fingers.values()].includes(d) ||
-          keys.has(d < 0 ? 'ArrowLeft' : 'ArrowRight') ||
-          keys.has(d < 0 ? 'KeyA' : 'KeyD'),
-      );
-    }
+  const arrows = document.querySelectorAll('[data-move]');
+  function showKeys(axis = direction()) {
+    for (const b of arrows)
+      b.classList.toggle('down', mode === 'run' && Math.sign(axis) === Number(b.dataset.move));
+  }
+  function dragged(finger, e) {
+    return Math.hypot(e.clientX - finger.x, e.clientY - finger.y) > dragPx;
   }
   const field = $('playfield');
   field.addEventListener('pointerdown', (e) => {
@@ -758,35 +812,35 @@
     }
     e.preventDefault();
     const rect = $('canvas').getBoundingClientRect();
-    if (
-      e.clientX >= rect.left &&
-      e.clientX <= rect.right &&
-      e.clientY >= rect.top &&
-      e.clientY < rect.top + (rect.height * (H + run.camera - run.y - 50)) / H &&
-      !e.target.closest('button')
-    ) {
-      taps.set(e.pointerId, { x: e.clientX, y: e.clientY, time: e.timeStamp });
-    }
+    const button = Number(e.target.closest('[data-move]')?.dataset.move);
+    // The camera can move between press and release. Aim once in world coordinates.
+    const aimX = (W * (e.clientX - rect.left)) / rect.width,
+      aimY = run.camera + (H * (rect.bottom - e.clientY)) / rect.height;
+    const target = !button && aimX >= 0 && aimX <= W && e.clientY >= rect.top &&
+      e.clientY <= rect.bottom && aimY > run.y + 50;
+    fingers.set(e.pointerId, {
+      x: e.clientX, y: e.clientY, time: e.timeStamp, aimX, aimY,
+      dir: button || (e.clientX < innerWidth / 2 ? -1 : 1), steering: !target,
+    });
     field.setPointerCapture(e.pointerId);
-    point(e);
+    showKeys();
   });
   field.addEventListener('pointermove', (e) => {
-    const origin = taps.get(e.pointerId);
-    if (origin && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 12) taps.delete(e.pointerId);
-    if (fingers.has(e.pointerId)) point(e);
+    const finger = fingers.get(e.pointerId);
+    if (!finger) return;
+    if (dragged(finger, e) || e.timeStamp - finger.time >= holdMs) finger.steering = true;
+    finger.dir = e.clientX < innerWidth / 2 ? -1 : 1;
+    showKeys();
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     field.addEventListener(type, (e) => {
-      const origin = taps.get(e.pointerId);
-      taps.delete(e.pointerId);
-      if (origin && type === 'pointerup' && mode === 'run' && e.timeStamp - origin.time < 185) {
-        const rect = $('canvas').getBoundingClientRect();
-        const x = (W * (origin.x - rect.left)) / rect.width;
-        const y = run.camera + (H * (rect.bottom - origin.y)) / rect.height;
-        if (run.meow(x, y)) processEvents();
-      }
+      const finger = fingers.get(e.pointerId);
+      if (!finger) return;
       fingers.delete(e.pointerId);
       showKeys();
+      if (type === 'pointerup' && mode === 'run' && !finger.steering &&
+          !dragged(finger, e) && e.timeStamp - finger.time < holdMs &&
+          run.meow(finger.aimX, finger.aimY)) processEvents();
     });
   }
   window.addEventListener('keydown', (e) => {
@@ -836,10 +890,12 @@
       draw(0);
     }
   });
-  screen.orientation?.addEventListener?.('change', () => {
+  function rotated() {
+    clear();
     neutral = null;
-    tilt = 0;
-  });
+  }
+  screen.orientation?.addEventListener?.('change', rotated);
+  matchMedia('(orientation: portrait)').addEventListener?.('change', rotated);
   document.addEventListener('fullscreenchange', () => {
     if (page === 'options') popup('options');
   });
