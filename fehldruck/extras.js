@@ -1,4 +1,5 @@
 import {tunnel,vault} from './world-maps.js'
+import {outfit,cartAt} from './revier.js'
 // Sondereinsätze. Alle Masse in Metern. Positionen sind auch für Gegner,
 // Geschosse, Zielmarken und die tatsächlich gezeichneten Körper verbindlich.
 function plan(info){
@@ -287,6 +288,7 @@ export function extraPose(s,b,u=0){
  if(!b.dynamic)return null
  let dx=0,dy=0,dz=0,gone=false
  switch(b.dynamic){
+ case 'cart':return cartAt(s,b)
  case 'tram':case 'tramDoor':{
   const v=tramPose(s,b.track,u)
   dx=v.x-b.track;dz=v.z-b.centre
@@ -369,4 +371,4 @@ function fittings(id,m){
  return m
 }
 export const editions={tower:tower(),depot:depot(),port:port(),tunnel:tunnel(plan),vault:vault(plan)}
-for(const [id,m] of Object.entries(editions))fittings(id,m)
+for(const [id,m] of Object.entries(editions)){fittings(id,m);outfit(id,m)}

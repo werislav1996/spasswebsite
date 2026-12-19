@@ -288,6 +288,8 @@ for(const [variant,definition] of Object.entries(VARIANTS)){
     assert.equal(rig.shots().length,1);
   }
   const [stock,changed]=[base,tuned].map(r=>r.shots()[0]);
+  assert.equal(changed.variant,variant);
+  assert.equal(stock.variant,null);
   if(variant==='match'){
     assert.ok(weaponKick(tuned.state)<weaponKick(base.state));
     assert.ok(changed.spread<stock.spread&&tuned.g.fireAt>base.g.fireAt);
@@ -295,13 +297,48 @@ for(const [variant,definition] of Object.entries(VARIANTS)){
     assert.equal(weaponSpec(tuned.w),GUNS.dual);
     select(tuned.w,'pistol',tuned.state.t);
     assert.equal(weaponSpec(tuned.w),definition);
-  }else{
+  }else if(variant==='kurz'){
     assert.ok(tuned.w.aim>base.w.aim);
     assert.ok(changed.origin.z>stock.origin.z);
     for(const rig of [base,tuned]){rig.advance(30);rig.tick({pressed:true});}
     assert.ok(tuned.shots().at(-1).spread>base.shots().at(-1).spread);
     select(tuned.w,'pistol',tuned.state.t);
     assert.equal(weaponSpec(tuned.w),GUNS.pistol);
-  }
+  }else if(variant==='sturm'){
+    assert.ok(tuned.w.aim<base.w.aim);
+    assert.ok(changed.origin.z<stock.origin.z);
+    assert.ok(weaponKick(tuned.state)<weaponKick(base.state));
+    for(const rig of [base,tuned]){rig.advance(30);rig.tick({pressed:true});}
+    assert.ok(tuned.shots().at(-1).spread<base.shots().at(-1).spread);
+  }else if(variant==='sehne'){
+    assert.ok(changed.damage<stock.damage&&changed.silent);
+    for(const rig of [base,tuned])rig.advance(12);
+    assert.ok(tuned.w.reload.duration<base.w.reload.duration);
+    const marks=rig=>rig.w.reload.marks.map(([t,name])=>[Math.round(t*1e5/rig.w.reload.duration),name]);
+    assert.deepEqual(marks(tuned),marks(base));
+    for(const rig of [base,tuned])rig.advance(108);
+    assert.ok(!tuned.w.reload&&base.w.reload);
+    assert.equal(tuned.g.mag,1);
+    assert.equal(tuned.g.reserve,8);
+    assert.ok(tuned.events.some(e=>e.action==='string'&&e.empty&&e.variant===variant));
+  }else assert.fail('Ungeprüfter Umbau '+variant);
+}
+// Die Leermeldung hängt bei der Doppel-Korrex von der jeweiligen Hand ab.
+for(const [mag,left] of [[0,5],[5,0],[2,3],[0,0]]){
+  const r=testRig('dual');
+  Object.assign(r.g,{mag,left});r.tick({reload:true});r.advance(320);
+  assert.deepEqual(r.events.filter(e=>e.action==='out').map(e=>[e.hand,e.empty]),[['R',!mag],['L',!left]]);
+  assert.deepEqual(r.events.filter(e=>e.action==='slide').map(e=>e.hand),[...(!mag?['R']:[]),...(!left?['L']:[])]);
+}
+{
+  const r=testRig('carbine');r.advance(90);
+  const middle=muzzle(r.state);
+  r.w.wallSide=1;const right=muzzle(r.state);
+  r.w.wallSide=-1;const left=muzzle(r.state);
+  assert.ok(right.x<middle.x&&middle.x<left.x);
+  r.w.aim=1;
+  assert.equal(muzzle(r.state).x,0);
+  r.w.aim=0;r.w.near=1;
+  assert.ok(muzzle(r.state).z>middle.z&&muzzle(r.state).y<middle.y);
 }
 console.log('Waffentests bestanden, inklusive Nachholschritten, Auswurf beim Wechsel, Direktwahl, Atemstabilisierung und',inspectionCuts,'Inspektionsabbrüchen.');

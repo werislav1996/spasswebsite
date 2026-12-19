@@ -1,4 +1,5 @@
 // Start im Stammverzeichnis: node fehldruck/tests/sondereinsaetze.mjs
+import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
 import {writeFileSync} from 'node:fs'
 import {checkpoint as store,resumeMission} from '../progress.js'
 import assert from 'node:assert/strict'
@@ -51,6 +52,8 @@ function verifyLift(s){
 
 function run(id,reverse=false){
  const s=newGame(false,id),frames=[],cuts=[]
+ s.difficulty=difficulty
+ let lockFrame=null
  const m=editions[id],checks=[1]
  for(const e of [s.p,...s.enemies]){
   assert.ok(stand(s,e.x,e.y,e.z),'Start in Wand '+id+' '+e.id)
@@ -68,7 +71,7 @@ function run(id,reverse=false){
    const checkpoint=structuredClone(s)
    assert.equal(checkpoint.mode,'play')
    assert.ok(stand(checkpoint,checkpoint.p.x,checkpoint.p.y,checkpoint.p.z))
-   store(s);const back=resumeMission(s.op,'normal')
+   store(s);const back=resumeMission(s.op,difficulty)
    assert.equal(back?.stage,s.stage,'Speichern '+s.op+' '+s.stage)
    assert.deepEqual(back.damage,s.damage);assert.deepEqual(back.marks,s.marks)
    cuts.push(frames.length)
@@ -79,6 +82,7 @@ function run(id,reverse=false){
  function advance(i={}){
   if(process.argv[3]==='--out')frames.push(i)
   step(s,i,dt,emit);tick++
+  if(lockFrame===null&&s.mode==='lock'&&['pressure','compare'].includes(s.lockTarget))lockFrame=tick
   assert.ok(s.mode!=='dead',id+' gestorben bei '+s.t+' '+objective(s)[0])
   assert.ok(tick<120*800)
  }
@@ -101,11 +105,12 @@ function run(id,reverse=false){
    if(!clear(s,a,b))continue
    aim=b;enemy=e;score=threat
   }
-  if(enemy!==lastEnemy){lastEnemy=enemy;react=s.t+.34}
+  if(enemy!==lastEnemy){lastEnemy=enemy;react=s.t+.34+delay(s.t)}
   const target=aim||dest
   const i={aim:reverse||!!aim}
   if(target){
-   const dx=angle(face(a,target)-p.yaw),dy=(aim?Math.atan2(target.y-a.y,dist(a,target)):0)-p.pitch
+   const x=angle(face(a,target)-p.yaw),y=(aim?Math.atan2(target.y-a.y,dist(a,target)):0)-p.pitch
+   const {dx,dy}=aim?drift(x,y,s.t):{dx:x,dy:y}
    i.dx=clamp(dx,-.046,.046);i.dy=clamp(dy,-.04,.04)
    if(aim&&s.t>=react&&Math.abs(dx)<.046&&Math.abs(dy)<.04&&s.w.aim>.85&&s.t>g.fireAt)i.pressed=i.fire=true
   }
@@ -131,7 +136,8 @@ function run(id,reverse=false){
   }
  }
  // Auf der langen Schusslinie entlang der Postbahn den Karabiner wählen.
- if(id==='tunnel')advance({slot:2})
+ // Bei unruhigem Visier zwischen den Containern kurze MP-Salven nutzen.
+ if(id==='tunnel'||id==='port'&&unsteady)advance({slot:2})
  for(const [n,section] of m.steps.entries()){
   assert.equal(s.stage,n+1)
   if(id==='tower'&&s.stage===3){
@@ -159,7 +165,15 @@ function run(id,reverse=false){
    }
    if(s.mode==='lock'){
     advance({cancel:true});assert.ok(!s.flags[key]);advance({use:true})
-    while(s.mode==='lock')advance({hold:true})
+    if(key==='compare'){
+     advance({choose:2});assert.equal(s.mode,'lock');assert.equal(s.mistake,2)
+     advance({choose:1})
+    }else if(key==='pressure'){
+     for(const [g,target] of [[0,.64],[1,.4]]){
+      while(s.dial<target)advance({hold:true})
+      while(s.mode==='lock'&&s.gauge===g)advance()
+     }
+    }else while(s.mode==='lock')advance({hold:true})
    }
    if(key==='lift'){
     assert.equal(s.transit.kind,'lift')
@@ -177,11 +191,13 @@ function run(id,reverse=false){
  }
  assert.deepEqual(checks,[1,2,3,4])
  assert.equal(s.mode,'finale')
- if(process.argv[3]==='--out'&&!reverse)writeFileSync(process.argv[4],JSON.stringify({frames,cuts}))
+ if(['tunnel','vault'].includes(id))assert(lockFrame>0,'Zeitmarke zum Prüfpult fehlt')
+ if(process.argv[3]==='--out'&&!reverse)writeFileSync(process.argv[4],JSON.stringify({frames,cuts,lockFrame,difficulty,unsteady}))
  if(reverse)advance({cancel:true})
  else for(let k=0;k<722;k++)advance()
  assert.equal(s.mode,'report');assert.ok(shots>0)
- console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',Math.round(tick*dt)+' s',s.stats.kills+' Gegner',shots+' Gegenschüsse',s.p.hp+' HP')
+ measure(s,id+(reverse?' rückwärts':' direkt'))
+ console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',difficulty,unsteady?'ungenau':'präzise',Math.round(tick*dt)+' s',s.stats.kills+' Gegner',shots+' Gegenschüsse',s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
 }
 const campaign=newGame()
 campaign.p.hp=67

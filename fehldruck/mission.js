@@ -1,4 +1,7 @@
-import {prepareGate,advanceGate} from './environment.js'
+import {adjust} from './pruefpult.js'
+import {noiseAt,floorGain} from './soundscape.js'
+import {fittings,interact,driveCart} from './revier.js'
+import {prepareGate,advanceGate,moveBolts} from './environment.js'
 import {editions} from './extras.js'
 import {assignment,perform,pending,extraEvents,liftTravel,shunt} from './assignments.js'
 import {documents,found} from './spuren.js'
@@ -139,6 +142,7 @@ export function focus(s){
  }
  if(!s.op&&s.stage===3)for(const [key,q] of Object.entries(documents))
   consider(key,point(q.pos),q.title+(s.flags[key]?' nochmals lesen':' lesen')+' · '+found(s)+'/3',null,2.36)
+ if(map&&!best)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
  if(map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
  for(const e of s.enemies)if(e.drop)consider('loot',e.drop,weaponSpec(s.w,e.drop.gun).name+(e.drop.gun.id==='pistol'?' · Munition':' aufnehmen'),e.id,2.26)
  if(s.dropCard&&!s.flags.card)consider('card',s.dropCard,labels.card)
@@ -161,6 +165,7 @@ function use(s,target,emit){
  if(!target){if(s.held){putDown(s);sound(emit,'wood')}return}
  const {key:k,pos,extra}=target
  if(s.op&&editions[s.op].tasks[k]){perform(s,k,emit);return}
+ if(s.op&&interact(s,target,emit)){action(s,'use',.35);if(k==='steam')notice(s,pos,9,true);return}
  if(k==='secret'){
   f.secret=true;action(s,'use',.36);sound(emit,'paper',pos);emit({type:'collect'});return
  }
@@ -371,9 +376,10 @@ function locomotion(s,i,dt,emit){
   p.step=0
   const surface=ground(p,s),phase=machineClock(s)%1.25
   const masked=!s.op&&p.z<32&&p.x<64&&!s.flags.stopped&&(phase<.29||phase>=.46875&&phase<.82)
-  const quiet=p.crouch||masked&&!i.sprint
+  const noise=s.op?noiseAt(s,p):0
+  const quiet=p.crouch||masked&&!i.sprint||noise>.67
   sound(emit,'step',p,{surface,quiet})
-  if(!s.practice)notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1),true)
+  if(!s.practice)notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true)
  }
 }
 export function step(s,i,dt,emit=()=>{}){
@@ -418,6 +424,12 @@ function tick(s,i,dt,emit){
   const table=s.mode==='table'
   if(i.cancel||table&&f.proof&&(i.use||i.hold)){s.mode='play';resetTrigger(w);return}
   if(table&&f.proof)return
+  if(s.op&&!table&&['pressure','compare'].includes(s.lockTarget)){
+   if(adjust(s,i,dt,emit)){
+    s.mode='play';s.unlocked=s.lockTarget;sound(emit,'latch');perform(s,s.lockTarget,emit)
+   }
+   return
+  }
   const key=table?'mask':'dial'
   s[key]=clamp(s[key]+(i.drag||0)+(i.x||0)*dt*.6+(i.hold?dt*.48:0))
   if(s[key]>=.997){
@@ -438,6 +450,8 @@ function tick(s,i,dt,emit){
  }
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
  if(s.op==='depot')shunt(s,dt)
+ if(s.op&&s.cartTarget!=null)driveCart(s,editions[s.op].cart,dt,emit)
+ if(s.bolts.length)moveBolts(s)
  locomotion(s,i,dt,emit);advanceGate(s,dt,emit);events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
@@ -460,6 +474,13 @@ function tick(s,i,dt,emit){
  if(s.mode!=='play')return
  if(!w.slots[0].mag&&!w.slots[0].reserve&&(w.slots[0].id!=='dual'||!w.slots[0].left)){w.slots[0].reserve=12;hint(emit,'Notreserve · 12 Patronen')}
  const eye=eyes(p),d=wall(s,eye,vec(p.yaw,p.pitch),1.38).d
+ let side=0
+ if(d<1.38||w.near>.01){
+  const l=wall(s,eye,vec(p.yaw-.62,p.pitch),1.16).d
+  const r=wall(s,eye,vec(p.yaw+.62,p.pitch),1.16).d
+  side=clamp((l-r)*2.6,-1,1)
+ }
+ w.wallSide=(w.wallSide||0)+(side-(w.wallSide||0))*(1-Math.exp(-dt*15))
  if(i.assist&&i.aim)for(const e of s.enemies){
   if(!active(s,e)||dist(p,e)>25)continue
   const a=angle(face(p,e)-p.yaw),b=Math.atan2(e.y+1.32-eye.y,dist(p,e))-p.pitch

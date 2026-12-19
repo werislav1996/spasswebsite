@@ -4,8 +4,24 @@ import {editions,extraPose,boatPose,tramPose,tubePose,tubePath} from '../extras.
 import {newGame} from '../mission.js'
 import {shunt} from '../assignments.js'
 import {floorAt,damageScale} from '../layout.js'
-import {dist,stand,path,obstacle} from '../space.js'
+import {dist,stand,path,obstacle,move} from '../space.js'
 const near=(a,b,msg)=>assert.ok(Math.abs(a-b)<.00001,msg||a+' ≠ '+b)
+// Quer über den Liftschacht gehen. Unter dem Dach bleibt die Kabine begehbar.
+const top=newGame(false,'tower')
+top.flags.lift=true;top.openAt=0;top.t=3
+for(const x of [26.55,29,31.5])for(const z of [.92,2.5,4.6]){
+ near(floorAt(x,z,5,top),5)
+ near(floorAt(x,z,10,top),10)
+ near(floorAt(x,z,14.35,top),10)
+ near(floorAt(x,z,14.36,top),15)
+ near(floorAt(x,z,16.72,top),15)
+}
+Object.assign(top.p,{x:34,y:15,z:3})
+for(let n=0;n<200;n++){
+ move(top,top.p,-.05,0,.32)
+ near(floorAt(top.p.x,top.p.z,top.p.y,top),15)
+}
+near(top.p.x,24)
 const seen=new Set()
 for(const [op,m] of Object.entries(editions)){
  const s={op,t:0,flags:{},damage:{},p:{x:m.spawn[0],y:0,z:m.spawn[2]}}

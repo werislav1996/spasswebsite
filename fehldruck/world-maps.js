@@ -32,7 +32,7 @@ export function tunnel(plan){
  for(const x of [12,34]){
   shelf(x,0,58,1.8,11);shelf(x,0,71,1.8,5)
  }
- for(const [x,z,w,d] of [[23,64,6,2],[7,66,3,2],[32,52,4,2],[41,60,4,3],[10,46,5,2],[23,53,4,3]])cover(x,0,z,w,d)
+ for(const [x,z,w,d] of [[23,64,6,2],[7,66,3,2],[32,52,4,2],[41,60,4,3],[10,46,5,2],[23,53,3.4,3]])cover(x,0,z,w,d)
  for(const [x,z] of [[5,58],[17,62],[26,56],[38,67],[18,26],[38,32],[57,25],[91,9],[59,64],[85,67],[72,48]])block('mailCart',x,0,z,2.2,1.57,3.4)
  task('bag',5,0,73,'Nachtverlad · Ausgangssack','Versandzettel lösen','SACK 27',R)
  task('postmark',42,0,47,'Briefannahme · Poststempel','Stempelbild abnehmen','STEMPEL',-R)

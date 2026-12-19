@@ -1,3 +1,6 @@
+import {gauges} from './pruefpult.js'
+import {noiseCue,floorGain} from './soundscape.js'
+import {fittings,darkAt} from './revier.js'
 import {editions} from './extras.js'
 import {pending} from './assignments.js'
 import {documents,found} from './spuren.js'
@@ -11,6 +14,12 @@ const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
 export function createHUD(camera,audio,images,pages,photo,papers){
  const canvas=$('overlay'),c=canvas.getContext('2d'),puzzle=document.createElement('canvas')
  puzzle.width=1200;puzzle.height=640;$('negative').append(puzzle)
+ const label=(e,v)=>{if(e.textContent!==v)e.textContent=v}
+ const projected=new T.Vector3(),markup=new Map()
+ function update(id,html){
+  if(markup.get(id)===html)return
+  markup.set(id,html);$(id).innerHTML=html
+ }
  let dialog=[],until=0,hintAt=0,words=[],pageAt=-1,shotAt=-1
  function reset(){dialog=[];until=hintAt=0;words=[];pageAt=shotAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
  function event(s,e){
@@ -38,11 +47,20 @@ export function createHUD(camera,audio,images,pages,photo,papers){
  function evidence(s){
   const g=puzzle.getContext('2d'),table=s.mode==='table'
   $('puzzle').hidden=false
+  const compare=s.lockTarget==='compare'
+  $('compareBook').hidden=!compare;$('negative').hidden=compare
   document.querySelector('.puzzleLine span').textContent=table?'Maske nach rechts ziehen · D / →':'Bis zur roten Marke drehen · D / →'
   $('cancel').textContent=table&&s.flags.proof?'Zurück':'Abbrechen'
   $('hold').hidden=table&&!!s.flags.proof
   $('puzzle').classList.toggle('lifting',s.mode==='crane')
-  if(s.mode==='crane'){
+  if(compare){
+   $('hold').hidden=true
+   for(const b of $('compareBook').querySelectorAll('button'))b.classList.toggle('selected',Number(b.dataset.entry)===s.entry)
+   $('bookNote').textContent=s.mistake==null?'Vergleiche Zeile für Zeile. Markiere das betroffene Konto.':'Gleiche Beträge. Prüfe die nächste Buchung.'
+   document.querySelector('.puzzleLine span').textContent='Zeile antippen · 1–3 oder ↑ ↓ und F'
+  }else if(s.lockTarget==='pressure'){
+   gauges(g,s);document.querySelector('.puzzleLine span').textContent='Im grünen Bereich loslassen · A / D oder ziehen'
+  }else if(s.mode==='crane'){
    document.querySelector('.puzzleLine span').textContent='HUB '+(s.hoist*9).toFixed(1)+' / 9 m · A / D'
    $('puzzle').style.setProperty('--hoist',s.hoist*100+'%')
   }else if(s.reading){
@@ -56,29 +74,24 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    g.fillStyle=red;g.fillRect(x-5,0,8,640)
    g.fillStyle=white;g.font='39px Block';g.fillText('RAND  09     →',x+21,330)
    g.font='24px monospace';g.fillText('MORGENROT    /    NEG. 09',x+21,600)
-  }else if(s.lockTarget==='print'||s.lockTarget==='compare'){
-   const compare=s.lockTarget==='compare',u=s.dial
-   document.querySelector('.puzzleLine span').textContent=compare?'Buchungen übereinanderziehen · D / →':'Kurbeln und Fahrbefehl ausgeben · D / →'
+  }else if(s.lockTarget==='print'){
+   document.querySelector('.puzzleLine span').textContent='Kurbeln und Fahrbefehl ausgeben · D / →'
    g.fillStyle=ink;g.fillRect(0,0,1200,640)
-   g.fillStyle=mint;g.font='35px Block';g.fillText(compare?'RENTENBANK    /    KONTOPRÜFUNG':'DEPOT WEST    /    HANDVORSCHUB',68,72)
+   g.fillStyle=mint;g.font='35px Block';g.fillText('DEPOT WEST    /    HANDVORSCHUB',68,72)
    g.save();g.beginPath();g.rect(50,102,1100,460);g.clip()
-   for(const side of compare?[0,1]:[0]){
-    const x=compare?65+side*535:162,y=compare?127+side*251*(1-u):508-u*372
-    g.fillStyle=side?'#efe4c0':white;g.fillRect(x,y,compare?523:872,425)
-    g.fillStyle=ink;g.font='49px Block';g.fillText(compare?(side?'DOPPELBUCH':'REGISTER'):'09      DIENSTFAHRT',x+44,y+73)
-    g.fillRect(x+42,y+92,compare?420:775,6)
-    g.font='28px monospace'
-    const rows=compare?['R 17      /     04:47','Soll           4 820',side?'Morgenrot    − 3 000':'Abzüge             0',side?'Ist            1 820':'Ist            4 820']:['LINIE 9     05:14','HAUPTGLEIS   →   ABSTELLGLEIS','SPERRSIGNAL   /   GESETZT','FREIGABE   09 – W']
-    rows.forEach((line,n)=>{g.fillStyle=n===2?red:ink;g.fillText(line,x+42,y+161+n*61)})
-   }
-   g.restore();g.fillStyle=red;g.fillRect(55,593,1090*u,14)
+   const x=162,y=508-s.dial*372
+   g.fillStyle=white;g.fillRect(x,y,872,425)
+   g.fillStyle=ink;g.font='49px Block';g.fillText('09      DIENSTFAHRT',x+44,y+73)
+   g.fillRect(x+42,y+92,775,6);g.font='28px monospace'
+   const rows=['LINIE 9     05:14','HAUPTGLEIS   →   ABSTELLGLEIS','SPERRSIGNAL   /   GESETZT','FREIGABE   09 – W']
+   rows.forEach((line,n)=>{g.fillStyle=n===2?red:ink;g.fillText(line,x+42,y+161+n*61)})
+   g.restore();g.fillStyle=red;g.fillRect(55,593,1090*s.dial,14)
   }else{
-   if(s.lockTarget==='pressure')document.querySelector('.puzzleLine span').textContent='Druck auf 1,6 bar erhöhen · D / →'
    g.fillStyle=ink;g.fillRect(0,0,1200,640);g.save();g.translate(600,331)
    for(let i=0;i<60;i++){g.fillStyle=i===16?red:white;g.fillRect(-4,-235,8,i%5?16:38);g.rotate(Math.PI/30)}
    g.rotate(s.dial*Math.PI*16/30);g.fillStyle=white;g.beginPath();g.arc(0,0,175,0,Math.PI*2);g.fill()
    g.fillStyle=red;g.fillRect(-12,-186,24,65);g.fillStyle=ink;g.fillRect(-18,-56,36,118);g.restore()
-   g.fillStyle=red;g.font='38px Block';g.fillText(s.lockTarget==='pressure'?'◀  1,6 BAR':'◀  OFFEN',850,377)
+   g.fillStyle=red;g.font='38px Block';g.fillText('◀  OFFEN',850,377)
   }
  }
  function draw(s,opt,mobile){
@@ -86,7 +99,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
   c.setTransform(dpi,0,0,dpi,0,0);c.clearRect(0,0,w,h)
   const {p,t,flags:f}=s,gun=current(s.w),[goal,target]=objective(s),a=eyes(p)
-  const project=b=>{const v=new T.Vector3(b.x,b.y,b.z).project(camera);return {x:(v.x+1)*mid,y:(1-v.y)*cy,visible:v.z<=1&&v.z>=-1&&Math.abs(v.x)<1&&Math.abs(v.y)<1}}
+  const project=b=>{const v=projected.set(b.x,b.y,b.z).project(camera);return {x:(v.x+1)*mid,y:(1-v.y)*cy,visible:v.z<=1&&v.z>=-1&&Math.abs(v.x)<1&&Math.abs(v.y)<1}}
   function text(str,x,y,size,col=white,rot=0){
    c.save();c.translate(x,y);c.rotate(rot);c.font=size+'px Block';c.textAlign='center';c.lineJoin='round';c.strokeStyle=ink;c.fillStyle=col;c.lineWidth=4;c.strokeText(str,0,0);c.fillText(str,0,0);c.restore()
   }
@@ -109,16 +122,16 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(['lock','table','crane'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
-  $('goal').firstElementChild.textContent=map?map.sections[s.stage-1]:(s.practice?'ÜBEN':'0'+s.stage+'   /   '+clock)
-  $('goal').lastElementChild.textContent=goal
-  $('health').innerHTML='<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>'
-  $('ammo').innerHTML='<small>'+weaponSpec(s.w,gun).name+(gun.alt?' • B':'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'
-  $('alarm').textContent=s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT'
+  label($('goal').firstElementChild,map?map.sections[s.stage-1]:(s.practice?'ÜBEN':'0'+s.stage+'   /   '+clock))
+  label($('goal').lastElementChild,goal)
+  update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
+  update('ammo','<small>'+weaponSpec(s.w,gun).name+(gun.alt?' • B':'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>')
+  label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s)
   $('prompt').hidden=!currentFocus&&!s.held&&!(s.pose?.id==='plate')
   if(s.pose?.id==='plate')$('hint').hidden=true
-  if(currentFocus||s.held)$('prompt').textContent='F   '+(currentFocus?.text||'Ablegen')
+  if(currentFocus||s.held)label($('prompt'),'F   '+(currentFocus?.text||'Ablegen'))
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
   document.querySelector('[data-key=use]').hidden=!currentFocus&&!s.held&&s.pose?.id!=='plate'
   $('hint').hidden=t>hintAt
@@ -153,6 +166,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(key===target||map?.tasks[key]||!available(s,key))continue
    const b=itemPosition(s,key,pos)
    if(dist(b,p)<6.8&&clear(s,a,b,.61)&&Math.abs(p.y+1-b.y)<2.8)marker(b,false)
+  }
+  if(map&&view.aim<.5)for(const [key,q] of fittings(s,map)){
+   const b=point(q)
+   if(currentFocus?.key!==key&&dist(p,b)<5.8&&Math.abs(b.y-a.y)<2.4&&clear(s,a,b,.22))marker(b,false,key==='cart'?'Wagen':key==='steam'?'Dampf':'Strom')
   }
   if(map?.secret&&!f.secret&&view.aim<.5){
    const q=point(map.secret)
@@ -199,6 +216,17 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(!s.w.inspect){c.fillStyle=red;c.fillRect(-1.3,-1.3,2.6,2.6)}
   if(s.w.reload){c.strokeStyle=mint;c.lineWidth=3;c.beginPath();c.arc(0,0,24,-1.57,-1.57+6.28*clamp((t-s.w.reload.start)/s.w.reload.duration));c.stroke()}
   c.restore()
+  if(s.w.inspect){
+   const u=(s.t-s.w.inspect.start)/s.w.inspect.duration
+   if(u>.18&&u<.83){
+    const cap=weaponSpec(s.w,gun).cap
+    const count=gun.id==='dual'?gun.left+' | '+gun.mag:gun.mag+' / '+cap
+    text((gun.id==='bow'?'BOLZEN':gun.id==='revolver'?'TROMMEL':'MAGAZIN')+'   '+count,mid,h*.295,Math.min(25,w*.046),mint)
+   }
+  }else if(map&&!currentFocus&&$('hint').hidden&&!s.reporting&&s.alert<2){
+   const cue=noiseCue(s,p)||(darkAt(s,p)?'IM SCHATTEN':floorGain(s,p)>1.1&&p.speed>.5?'MARMOR · SCHRITTE HALLEN':'')
+   if(cue)text(cue,mid,Math.max(36,h*.114),Math.min(18,w*.035),mint)
+  }
   if(s.practice&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text(weaponSpec(s.w,gun).hint,mid,h*.27,Math.min(21,w*.037),white)
   if(f.crushed&&t-s.victoryAt<1.42){
    const d=t-s.victoryAt

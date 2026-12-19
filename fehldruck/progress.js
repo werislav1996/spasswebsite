@@ -1,10 +1,11 @@
 // Getrennte Schlüssel halten Kampagne, Kapitelwiederholungen und Einsätze unabhängig.
 import {restore,save} from './save.js'
 import {editions} from './extras.js'
+import {makeGun} from './weapons.js'
 import {newGame} from './mission.js'
 
 export const levels={easy:'Leicht',normal:'Normal',hard:'Schwer'}
-export const variants={match:1,kurz:3}
+export const variants={match:1,kurz:3,sturm:4,sehne:5}
 const prefix='nassfutter.fehldruck.archiv.v1.'
 const cache=new Map(),localOnly=new Set()
 function read(key){
@@ -37,10 +38,32 @@ export function preferred(){
 export function prefer(difficulty,variant){
  return write('options',JSON.stringify({difficulty,variant:variant||null}))
 }
+export const arms=['mp','pump','carbine','rifle','revolver','bow']
+export function kit(){
+ const {primary,secondary,quiet}=record('kit')
+ const a=arms.includes(primary)?primary:'',b=arms.includes(secondary)&&a!==secondary?secondary:''
+ return {primary:a,secondary:b,quiet:quiet===true}
+}
+export const setKit=(primary,secondary,quiet)=>write('kit',JSON.stringify({primary,secondary,quiet}))
+export function outfitFor(op,choice=kit()){
+ const [first,second]=editions[op].guns
+ const a=choice.primary||(first===choice.secondary?second:first)
+ return [a,choice.secondary||(a===second?first:second)]
+}
 export function fresh(op=null,practice=false){
  const s=newGame(practice,op),p=preferred()
  s.difficulty=p.difficulty
  if(p.variant)s.w.variant=p.variant
+ if(op){
+  const choice=kit()
+  if(choice.primary||choice.secondary){
+   s.startGuns=outfitFor(op,choice)
+   s.w.slots=[s.w.slots[0],...s.startGuns.map(makeGun)]
+  }
+  if(choice.quiet){
+   s.w.slot=0;s.w.slots[0].alt=s.w.slots[0].silencer=true
+  }
+ }
  return s
 }
 export function checkpoint(s){
@@ -70,13 +93,24 @@ export function best(op,d){
  return Number.isInteger(v.stamps)&&v.stamps>=1&&v.stamps<=3&&Number.isFinite(v.time)&&v.time>0&&v.time<=1e9?v:null
 }
 export const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0')+'.'+Math.floor(t*10)%10
+export const limits=Object.freeze({kills:8,seen:8})
+export function discretion(s){
+ const {alarms,kills,detections=0}=s.stats
+ const pass=!alarms&&detections<=limits.seen&&kills<=limits.kills
+ const status=(pass?'Diskretion möglich':'Diskretion verfehlt')+' · '+(alarms?'Funkalarm':'Kein Funkalarm')+' · Entdeckt '+detections+'/'+limits.seen+' · Abschüsse '+kills+'/'+limits.kills
+ return {pass,status}
+}
 export function score(s){
  const time=(s.elapsed??s.uiTime??s.t)+(s.penalty||0)
- const stamps=1+Number(!s.retries)+Number(!s.stats.alarms)
+ const seen=s.stats.detections||0
+ const count=(n,one,many)=>n+' '+(n===1?one:many)
+ const covert=discretion(s).pass
+ const stamps=1+Number(!s.retries)+Number(covert)
  const prev=best(s.op,tier(s)),valid=!s.practice&&!s.replay
  const result={time:Math.min(time,prev?.time??Infinity),stamps:Math.max(stamps,prev?.stamps??0)}
  const ok=!valid||write(results(s.op,tier(s)),JSON.stringify(result))
  const note=s.replay?' · Kapitelwiederholung':!ok?' · Nur Sitzung':!prev||prev.time>time?' · Neue Bestzeit':''
  return levels[tier(s)]+' · '+clock(time)+' · '+stamps+'/3 Stempel'+note+
-  '\n'+s.stats.kills+' Abschüsse · '+s.stats.ko+' Griffe · '+s.stats.alarms+' Alarme · '+(s.retries||0)+' Neustarts'
+  '\n'+[count(s.stats.kills,'Abschuss','Abschüsse'),count(s.stats.ko,'Griff','Griffe'),
+   count(seen,'Entdeckung','Entdeckungen'),count(s.stats.alarms,'Alarm','Alarme'),count(s.retries||0,'Neustart','Neustarts')].join(' · ')
 }

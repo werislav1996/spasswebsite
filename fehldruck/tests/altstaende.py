@@ -51,3 +51,45 @@ for commit,routes in VERSIONS:
         for route in routes:
             subprocess.run(['node','vergleich.mjs',route],cwd=target,stdout=subprocess.DEVNULL,check=True)
             print(commit[:7],route,'6 von 6 Kontrollpunkten geladen und fortgesetzt.',flush=True)
+
+# Auch die letzte Fassung mit allen fünf Sondereinsätzen schreibt ihre
+# eigenen Stände. Die neue Fassung muss jeden direkt weiterführen können.
+SIDE="""
+import assert from 'node:assert/strict'
+import {step} from 'GAME/mission.js'
+import {resumeMission} from 'GAME/progress.js'
+import {editions} from 'GAME/extras.js'
+import {checkpoint as original} from './progress.js'
+import {newGame as start} from './mission.js'
+const memory=new Map(),history=[]
+Object.defineProperty(globalThis,'localStorage',{value:{
+ setItem(k,v){memory.set(k,v);if(k.includes('.mission.'))history.push([k,v])},
+ getItem(k){return memory.get(k)??null}
+}})
+for(const op of Object.keys(editions))original(start(false,op))
+await import('./tests/sondereinsaetze.mjs')
+const stages=new Set()
+for(const [key,value] of history){
+ const old=JSON.parse(value)
+ memory.set(key,value)
+ const s=resumeMission(old.op,'normal')
+ assert(s,old.op+' / '+old.stage)
+ for(const k of ['stage','flags','p','stats'])assert.deepEqual(s[k],old[k])
+ assert.deepEqual(s.w.slots,old.w.slots)
+ for(let j=0;j<12;j++)step(s,{},1/120)
+ assert(s.t>old.t)
+ stages.add(old.op+s.stage)
+}
+assert.equal(stages.size,20)
+console.log('Sondereinsätze – alle 20 Abschnitte aus '+history.length+' alten Sicherungen geladen und fortgesetzt.')
+"""
+commit='bffb6f5893d74da9508856853f08719deafb79a6'
+with TemporaryDirectory(prefix='fehldruck-archiv-') as tmp:
+    target=Path(tmp)
+    (target/'tests').mkdir()
+    names=subprocess.check_output(['git','ls-tree','--full-tree','--name-only',commit+':fehldruck'],cwd=GAME).decode().splitlines()
+    for name in [n for n in names if n.endswith('.js')]+['tests/sondereinsaetze.mjs']:
+        data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)
+        (target/name).write_bytes(data)
+    (target/'vergleich.mjs').write_text(SIDE.replace('GAME/',GAME.as_uri()+'/'),encoding='utf-8')
+    subprocess.run(['node','vergleich.mjs'],cwd=target,check=True)

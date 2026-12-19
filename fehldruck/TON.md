@@ -30,20 +30,36 @@ Beim manuellen Druck des Fahrbefehls, der Druckprüfung und am Kran zählen die 
 
 In der Kampagne haben Laras Hinweis nach dem dritten Beleg, der Türcode, Dianas Deckung am Posttor, die geöffnete Abkürzung und das Kleingedruckte am Kiosk eigene Sprachaufnahmen.
 
+## Hörbare Deckung
+
+[Die Geräuschfenster](soundscape.js) folgen der gespeicherten Spielzeit. `noiseAt(s,p)` ermittelt am Ort des Schrittes oder Schusses die Stärke zwischen 0 und 1. Überlagern sich zwei Quellen, zählt die stärkere. `noiseCue` liefert ab 0,34 den Namen der Quelle für die Anzeige. Die Lautstärkeregler des Geräts beeinflussen das Gehör der Wachen nicht. Beim Laden oder nach einer Lesepause setzt ein bereits laufender Effekt an der passenden Stelle der Aufnahme ein.
+
+| Einsatz | Wann die Umgebung Geräusche verdeckt |
+| --- | --- |
+| Turm | Auf dem Dach dauert eine Böe 3,18 s. Vor der Fahrt läuft am Schacht das Gegengewicht an. Beim Fahren folgt der Motor der Geschwindigkeit der Kabine. |
+| Depot | Während der Rangierfahrt zählt der Abstand zum Wagen. Hält die Lichtschranke die Tram an, entfallen Rollgeräusch und Maskierung. |
+| Hafen | Das Schiffshorn trägt weit über das Becken. Die Krankette schlägt abwechselnd auf beiden Seiten an. |
+| Posttunnel | Die Ventile lassen abwechselnd Druck ab. In der Verladung und bei der Sortierung übertönt das Anschlagen der Sendungen die Tritte. |
+| Bank | Wenn das Zählwerk anläuft, sind Schritte in seiner Nähe schwerer zu orten. Auf dem Marmor der Schalterhallen reicht ein Tritt sonst 48 % weiter. Vier eigene Absatz- und Ballenklänge erhalten je zwei Raumantworten bei freier Kapazität. |
+
+An den fünf Handventilen verdeckt der erste 2,49 s lange Druckstoss zusätzlich Geräusche. Die Wolke verdeckt sechs Sekunden lang die Sicht. Das Rollen der verschiebbaren Deckung folgt ihrem Weg und setzt bei einer blockierten Spur aus. Ein ausgeschalteter Stromkreis nimmt auch das Summen der örtlichen Leuchten aus der Mischung.
+
+Die Partituren nehmen sich bei hörbarer Deckung zurück. Geducktes Schleichen in ruhigen Abschnitten reduziert die Instrumentierung. Bei höchstens 25 Lebenspunkten setzt ein tiefer Doppelschlag ein. Während eine Wache funkt, antworten Messing und Felge. Warnsignale bekommen selbst bei 40 gleichzeitig laufenden Schüssen noch zwei Plätze.
+
 ## Schäden und Lesepause
 
 Das Versandtor gibt zuerst einen Zweiklang von sich. Beim Schliessen sinkt die Tonhöhe des Motors, beim Öffnen steigt sie. Die Lichtschranke stoppt das Rattern der Lamellen auch mitten in der Fahrt. Der schwere Anschlag kommt getrennt dazu. Der Korrektor kann die Stempelplatte in einen Arbeitstisch schlagen. Dann klingen die Metallplatte und das nachgebende Holz zusammen.
 
 Beim Durchschuss einer Scheibe folgen auf den kurzen Riss viele zeitlich versetzte Splitter. Eine beschädigte Leuchte knistert, bevor das Glas zerfällt. Ihr Vorschaltgerät verstummt und gegebenenfalls übernimmt die nächste intakte Leuchte. Der erste Treffer auf einer Papierrolle reisst einzelne Fasern, der zweite löst die äussere Lage und bringt den hohlen Kern zum Schwingen. Für jede dieser vier Reaktionen und für Schritte auf dem Stahlrost liegen vier eigene Varianten vor.
 
-Für Schall aus anderen Räumen gilt dieselbe Sichtprüfung wie für die Spielfiguren. Eine ausgeschlagene Scheibe, eine dünner gewordene Rolle oder ein angehobenes Tor kann den Weg freigeben. Die Höhenlage eines Tritts beeinflusst sein Spektrum. Ein Einschlag wird mit der Entfernung leiser und kürzer. Sein Einsatz folgt der Schalllaufzeit mit 343 m/s bis zu einer Obergrenze von 96 ms.
+Für Schall aus anderen Räumen gilt dieselbe Sichtprüfung wie für die Spielfiguren. Eine ausgeschlagene Scheibe, eine dünner gewordene Rolle oder ein angehobenes Tor kann den Weg freigeben. Glas, Holz, Papier, Metall, Fliesen und Beton haben unterschiedliche Durchlasspegel und Tiefpassfrequenzen. In grossen Hallen kommt bei geringer Last eine späte dritte Schussreflexion hinzu. Die Höhenlage eines Tritts beeinflusst sein Spektrum. Ein Einschlag wird mit der Entfernung leiser und kürzer. Sein Einsatz folgt der Schalllaufzeit mit 343 m/s bis zu einer Obergrenze von 96 ms.
 
 Beim Öffnen einer Akte, des Leuchttischs oder des Schlosses blenden die Spielgeräusche und die Musik aus. Die Spieluhr steht still, der Audio-Kontext läuft weiter. Ein gesprochener Satz kann zu Ende gehen. Papier, Schloss und Kamera bleiben über einen eigenen Zweig des Effektreglers hörbar. Beim Schliessen setzt die Partitur zur aktuellen Spielzeit wieder ein. Ein echter Fokusverlust hält den ganzen Kontext an.
 
 ## Herkunft
 
-- [presswerk.py](audio/presswerk.py) erzeugt sämtliche 223 eigenen Effekt- und Instrumentenaufnahmen einschliesslich Raumtexturen. [werk.wav](audio/werk.wav) enthält PCM mit 32 kHz, 16 Bit und einem Kanal. [werk.js](audio/werk.js) verzeichnet die Samplegrenzen. Das Skript verwendet NumPy, Hüllkurven, Resonanzmodelle, Tonhöhenverläufe, gefiltertes Rauschen und deterministische Varianten. Es benötigt kein Ausgangssample.
-- Korrex, gedämpfte Korrex, Lettern, Falke, Setzer, Randnotiz, Walze und Spalte haben je vier separat gerenderte Takes. Die Doppel-Korrex verwendet beide Pistolen versetzt. Die Sehne hat eine ausklingende harmonische Reihe, die Flinte mehrere gestaffelte Rauschbänder, das Gewehr eigene verzögerte Echos. Der Aufschlag des Bolzens entsteht beim Kontakt im Spiel. Trommel, Ladegriff, Repetieren und Hülsen werden getrennt ausgelöst.
+- [presswerk.py](audio/presswerk.py) erzeugt sämtliche 237 eigenen Effekt- und Instrumentenaufnahmen einschliesslich Raumtexturen. [werk.wav](audio/werk.wav) enthält PCM mit 32 kHz, 16 Bit und einem Kanal. [werk.js](audio/werk.js) verzeichnet die Samplegrenzen. Das Skript verwendet NumPy, Hüllkurven, Resonanzmodelle, Tonhöhenverläufe, gefiltertes Rauschen und deterministische Varianten. Es benötigt kein Ausgangssample.
+- Korrex, gedämpfte Korrex, Lettern, Falke, Setzer, Randnotiz, Walze und Spalte haben je vier separat gerenderte Takes. Die Doppel-Korrex verwendet beide Pistolen versetzt. Die Sehne hat eine ausklingende harmonische Reihe, die Flinte mehrere gestaffelte Rauschbänder, das Gewehr eigene verzögerte Echos. Der Aufschlag des Bolzens entsteht beim Kontakt im Spiel. Trommel, Ladegriff, Repetieren und Hülsen werden getrennt ausgelöst. Ein leeres Magazin trifft nach 380 ms auf dem Boden auf. Bei einem taktischen Wechsel hört man den Stoff der Magazintasche. Das Rollenpaar der Schnellzug-Armbrust erklingt beim Spannen und beim Abschuss. Die Mündungsbremse des Sturmkarabiners bekommt zwei kurze, leicht versetzte Druckstösse.
 - [stimmen.py](audio/stimmen.py) vertont die 69 gesprochenen deutschen Zeilen aus [dialogue.js](dialogue.js) lokal mit Piper 1.9.2. Mit `--ergaenzen` übernimmt es die bereits vorhandenen Aufnahmen bei unverändertem Wortlaut. [satz.wav](audio/satz.wav) enthält Mono-PCM mit 16 kHz, [stimmen.js](audio/stimmen.js) den Index nach Rolle und Wortlaut. Die Rollenstimmen beruhen auf den Modellen de_DE-thorsten-high und de_DE-kerstin-low. Ihre lokal geprüften Modellkarten nennen [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin) mit CC0. Diana und Lara haben unterschiedliche Geschwindigkeit, Lage und Filterung. Der Korrektor hat eine tiefe Maskenresonanz, die Wache einen schmalen Funkkanal. Es wurden keine Personenstimmen nachgeahmt. Die Modelle gehören nicht zur Auslieferung.
 - Ted verwendet die lokalen Ausschnitte mew, mrr und purr von Kerzoven aus [Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow), CC0 1.0, über [clips.js](../assets/audio/clips.js). Siehe [Credits](../assets/audio/CREDITS.txt). Die übrigen Sprach- und Effektclips dieser gemeinsamen Sammlung werden nicht abgespielt.
 
@@ -55,6 +71,8 @@ Vom Stammverzeichnis der Spielbibliothek aus ausführen. Die Browserprüfung ben
 
 ~~~powershell
 node fehldruck/tests/audio-bank.mjs
+node fehldruck/tests/audio-fenster.mjs
+node fehldruck/tests/revier.mjs
 python -B -X utf8 fehldruck/tests/audio.browser.py --gpu
 python -B -X utf8 fehldruck/tests/panels.py --gpu
 node fehldruck/tests/audio-bank.mjs --blind "$env:TEMP\fehldruck-hoerprobe.wav"
@@ -66,16 +84,17 @@ Die technische Prüfung am 19. Dezember 2026 ergab für den untersuchten Stand f
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| PCM-Grenzen, Inhalt, vier verschiedene Takes, Wortlautindex, Einsatz der Instrumente und Maschinenstille | Bestanden. 223 eigene Klänge und 69 gesprochene Zeilen. Die grösste gemessene Verzögerung bis zur Amplitude 2000/32768 in den Schussdateien betrug 0,281 ms. Dies misst den Dateianfang, die Audiolatenz des Geräts ist separat. |
-| Chrome 159.0.8154.108, Desktop 1366 × 768 und emuliertes Mobilformat 740 × 360 | Bestanden. Alle 295 Clips einschliesslich Ted geladen. Zwei einzeln abgegriffene Kanäle am Desktop, Mono bei 9 % Hauptpegel im Touchformat. Beim Signal von rechts betrugen die gemessenen Effektivwerte links 0,036, rechts 0,267 und im separaten Monotest 0,017. |
+| PCM-Grenzen, Inhalt, vier verschiedene Takes, Wortlautindex, Einsatz der Instrumente und Maschinenstille | Bestanden. 237 eigene Klänge und 69 gesprochene Zeilen. Die grösste gemessene Verzögerung bis zur Amplitude 2000/32768 in den Schussdateien betrug 0,281 ms. Dies misst den Dateianfang, die Audiolatenz des Geräts ist separat. |
+| Chrome 159.0.8154.108, Desktop 1366 × 768 und emuliertes Mobilformat 740 × 360 | Bestanden. Alle 309 Clips einschliesslich Ted geladen. Zwei einzeln abgegriffene Kanäle am Desktop, Mono bei 9 % Hauptpegel im Touchformat. Beim Signal von rechts betrugen die gemessenen Effektivwerte links 0,034, rechts 0,263 und im separaten Monotest 0,016. |
 | Last und Wiederholung | Bestanden. In der Kampagne und auf jeder zusätzlichen Karte starteten nach 90 konkurrierenden Metallkontakten alle acht angeforderten Spielerschüsse sowie die Warnung. Obergrenze 42 eingehalten. Nach drei Neustarts am selben Ort in der Kampagne jeweils fünf Atmosphärenschleifen. |
+| Geräuschfenster und Waffen | Die Node-Prüfung erfasste alle sieben periodischen Fenster sowie Liftfahrt, stehende Tram, Dampf, Wagenstopp und Marmor. Chrome prüfte beide Varianten, Magazintasche und Aufschlag, drei Startzeiten pro Marmortritt, den Wiedereinstieg in fünf laufende Aufnahmen sowie zwei Warnsignale nach 40 Schüssen. |
 | Fünf Sondereinsätze | Die Klangprüfung durchlief 51 Bedienstellen, fünf Partituren mit Kampfwechsel, die handbetätigten Räder und alle Schlussfahrten in simulierten Zeitschritten. Die fünf Schlussdialoge dauern einschliesslich Einblendung zwischen 2,52 und 3,87 Sekunden. |
 | Zusätzliche Reflexionen | Turmhalle 52 ms, Archiv 19 ms, Kabine 11 ms, Dach 113 ms, Depot 67 ms, Stellwerk 23 ms, Zoll 26 ms, Kai 107 ms, Postverlad 46 ms, Tunnel 81 ms, Banksaal 48 ms und Tresor 32 ms. |
 | Dauer bis zur ersten Schussreflexion | Strasse 96 ms, Hof 61 ms, Rotation 42 ms, Büro 16 ms, Treppenhaus 28 ms, Versand 33 ms, Falzwerk 45 ms. Gemessen an den Startzeiten der Audioquellen. |
 | Lesepause | Die Welt und die Musik blendeten beim Lesen aus. Die laufende Sprachquelle blieb bis zur Rückkehr aktiv. Die Testfolge enthielt einen zusätzlichen Stopp und Neustart des Kontexts. |
-| Hindernisse und Treffer | Die Grenzfrequenz für den Testkontakt stieg hinter der zerbrochenen Scheibe und dem geöffneten Versandtor jeweils von rund 1,73 auf 14,09 kHz. Der Motor hielt auf das Stoppsignal hin an. Der Treffer in 24 m Abstand wurde mit rund 70 ms Verzögerung angesetzt. |
+| Hindernisse und Treffer | Die Grenzfrequenz für den Testkontakt stieg hinter der zerbrochenen Scheibe und dem geöffneten Versandtor von 2,17 bzw. 1,25 auf jeweils rund 14,09 kHz. Der Motor hielt auf das Stoppsignal hin an. Der Treffer in 24 m Abstand wurde mit rund 70 ms Verzögerung angesetzt. |
 | Drei Schüsse in einem Bild | Für Spieler und Gegner je 72 ms Abstand zwischen den angeforderten Startzeiten der Web-Audio-Quellen. Die erste nach Pause neu ausgelöste Quelle startete ohne aufgelaufenen Vorlauf. |
-| Verdeckung und Richtung | Der Tiefpass für denselben Metallkontakt lag mit geschlossenem Annahmetor bei rund 1,73 kHz, nach dem Öffnen bei 14,09 kHz. Beim Wechsel hinter eine Wand sank die Grenzfrequenz des laufenden Bandes von rund 15 auf unter 2 kHz. Nach Drehung um 180 Grad wechselte Teds Halsband die Stereoseite. |
+| Verdeckung und Richtung | Der Tiefpass für denselben Metallkontakt lag mit geschlossenem Annahmetor bei rund 1,25 kHz, nach dem Öffnen bei 14,09 kHz. Beim Wechsel hinter eine Wand sank die Grenzfrequenz des laufenden Bandes von rund 15 auf unter 2 kHz. Nach Drehung um 180 Grad wechselte Teds Halsband die Stereoseite. |
 | Menschliche Blindprobe, Bewertung der Aussprache und Lautsprecher eines echten Telefons | Nicht geprüft. Pegel, Dateiunterschiede und gestartete Quellen belegen keine subjektive Verständlichkeit. |
 
 Nur für eine Neuproduktion der ausgelieferten Dateien werden NumPy, Piper und beide lokalen ONNX-Modelle mit Konfigurationsdateien benötigt. Die Sprachsynthese kann bei einer erneuten Aufnahme leicht abweichen.

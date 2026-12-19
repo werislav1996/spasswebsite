@@ -19,7 +19,11 @@ export const VARIANTS=Object.freeze({
   match:{...GUNS.pistol,id:'pistol',name:'Korrex 9 · Präzision',kick:2.45,spread:.0065,rate:.235,reach:.695,
     hint:'Kompensator · weniger Rückstoss und Streuung, langsamere Schussfolge'},
   kurz:{...GUNS.mp,id:'mp',name:'Lettern 36 · Kurzlauf',ads:.105,reach:.641,spread:.022,
-    hint:'Kurzlauf · schneller im Anschlag, mehr Streuung'}
+    hint:'Kurzlauf · schneller im Anschlag, mehr Streuung'},
+  sturm:{...GUNS.carbine,id:'carbine',name:'Spalte 5 · Sturm',ads:.265,kick:2.1,spread:.0062,reach:.926,
+    hint:'Mündungsbremse und Schulterpolster · ruhige Salven, langsamer im Anschlag'},
+  sehne:{...GUNS.bow,id:'bow',name:'Falke · Schnellzug',rate:.90,empty:.90,tactical:.90,damage:102,
+    hint:'Hebelspanner mit Umlenkrollen · schneller gespannt, weniger Schaden'}
 });
 export function weaponSpec(w,g=current(w)){
   const v=VARIANTS[w.variant];
@@ -77,7 +81,13 @@ export function weaponView(w){
 const still=Object.freeze({yaw:0,pitch:0});
 export function weaponKick(s,impulse=s.w.impulse??0,motion=s.w.reducedMotion){
   const {w,t}=s;
-  return motion?0:impulse*weaponSpec(weaponView(w)).kick*.0029*clamp(1-(t-w.last)/.14);
+  if(motion||!impulse)return 0;
+  const spec=weaponSpec(weaponView(w)),u=clamp((t-w.last)/Math.min(.26,spec.settle+.032));
+  // Schulter und Handgelenk geben kurz nach, fangen den Hub ab und kehren
+  // gedämpft zurück. Die Blickrichtung bleibt beim Loslassen unverändert.
+  const spring=(.59+.52*smooth(u/.123))*(1-smooth((u-.11)/.89));
+  const settle=Math.sin(u*7.8)*Math.exp(-u*2.1)*(1-u);
+  return impulse*spec.kick*.0029*(spring+.22*settle);
 }
 export function breath({w,t,p}){
   const v=weaponView(w);
@@ -158,7 +168,8 @@ export function supplies(w){
 export function muzzle(s,hand='R'){
   const p=s.p,w=weaponView(s.w),g=current(w),sign=hand==='L'?-1:1;
   const f=weaponSpec(w,g).reach+(g.id==='pistol'&&g.alt?.15:0)-w.near*.31;
-  const side=(p.lean||0)+sign*(g.id==='dual'?.227:.161)*(1-w.aim);
+  const edge=(w.wallSide||0)*(1-w.aim);
+  const side=(p.lean||0)+sign*(g.id==='dual'?.227:.161)*(1-w.aim)-edge*.105;
   const down=.159-.095*w.aim+.21*w.near;
   const ahead=Math.cos(p.pitch)*f+Math.sin(p.pitch)*down;
   return {x:p.x+Math.sin(p.yaw)*ahead+Math.cos(p.yaw)*side,
@@ -199,7 +210,7 @@ function activate(w,g,t,emit){
 // Uneingesetzte Reserve bleibt bei jedem Abbruch vollständig im Inventar.
 // Eine Patrone oder ein Magazin wechselt den Besitzer erst beim Einrasten.
 function beginReload(w,g,t){
-  const {id,mag,left}=g, spec=GUNS[id];
+  const {id,mag,left}=g, spec=weaponSpec(w,g);
   if(!g.reserve||mag>=spec.cap&&(id!=='dual'||left>=12))return;
   const empty=!mag||(id==='dual'&&!left);
   let duration=empty?spec.empty:spec.tactical, marks=[];
@@ -215,7 +226,7 @@ function beginReload(w,g,t){
     for(let i=1;i<=n;i++)marks.push([.33+.46*i,'shell']);
     marks.push([duration-.14,'lock']);
   }else if(id==='bow'){
-    marks=[[.12,'grip'],[.29,'string'],[.74,'lock'],[.99,'insert']];
+    marks=[[.12,'grip'],[.29,'string'],[.74,'lock'],[.99,'insert']].map(([v,k])=>[v*(duration/GUNS.bow.empty),k]);
   }else if(id==='revolver'){
     marks=[[.1,'grip'],[.19,'open'],[.31,'eject'],[.55,'insert'],[.65,'lock'],[.84,'slide']].map(([v,k])=>[v*duration,k]);
   }else if(id==='dual'){
@@ -240,7 +251,8 @@ function processReload(w,g,t,emit){
       g[key]+=n; g.reserve-=n;
     }
     if(action==='ready')w.reload=null;
-    emit(event(g.id,time,action,hand));
+    const empty=!(hand==='L'?r.initialLeft:r.initial);
+    emit({...event(g.id,time,action,hand),empty,variant:weaponSpec(w,g).id?w.variant:null});
   }
 }
 function shoot(s,g,time,emit){
@@ -265,7 +277,7 @@ function shoot(s,g,time,emit){
   const drift=breath(s);
   const shot={...event(id,time,action,hand,'shot'),serial,origin,
     yaw:p.yaw+drift.yaw+sustained*.011,pitch:p.pitch+kick+drift.pitch+sustained*.018,seed,spread,damage:spec.damage,
-    pellets:spec.pellets,range:spec.range,silent:suppress||id==='bow',last};
+    pellets:spec.pellets,range:spec.range,silent:suppress||id==='bow',last,variant:spec.id?w.variant:null};
   g.count++; g.fireAt=time+spec.rate;
   w.pulses.push({time,hand,seed,serial,last,suppress,cocked});
   if(w.pulses.length>8)w.pulses.shift();

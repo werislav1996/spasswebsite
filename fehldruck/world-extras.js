@@ -1,3 +1,4 @@
+import {industry,weather} from './world-revier.js'
 import {special,bank,post} from './world-below.js'
 import {damagePiece,lighting,secretRoom,printLight,progress,rooftop} from './world-night.js'
 import {tramway,harbour} from './world-transport.js'
@@ -191,7 +192,8 @@ export function buildEdition(scene,id,images){
  if(tower||port)city()
  if(!port)box(w/2,-.18,d/2,w,.36,d,tower?light:vault?0xc9bda3:tunnel?0x716f67:steel,tower||vault?3:5)
  for(const [a,b,c,d,y] of m.decks)box((a+b)/2,y-.12,(c+d)/2,b-a,.24,d-c,tower?y===15?slate:light:steel,tower?3:7)
- for(const b of m.solids)structure(b)
+ for(const b of m.solids)if(b.kind!=='steamPipe'&&b!==m.cart)structure(b)
+ industry(k,id,m,moving,structure)
  lighting(k,id,m,moving);secretRoom(k,id,m)
  for(const a of m.signs)sign(...a)
  stairwork(k,m.ramps,m.rails)
@@ -280,6 +282,7 @@ export function buildEdition(scene,id,images){
  const cameraWork=tower?rooftop(k,moving):port?dock.finale:depot?tramway(k,m,moving):tunnel?post(k,moving):bank(k,moving)
  k.finish()
  printLight(root,k,id)
+ weather(root,k,id,moving)
  function animate(s,u=0,options={}){
   k.uniforms.tick.value=s.t+u*6
   const active=s.stage>=1&&s.stage<=4?pending(s):[]
@@ -292,7 +295,7 @@ export function buildEdition(scene,id,images){
   dispose(){
   root.removeFromParent()
   const materials=new Set()
-  root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.dispose?.();materials.add(o.material)}})
+  root.traverse(o=>{if(o.isMesh||o.isLineSegments){o.geometry.dispose();o.dispose?.();materials.add(o.material)}})
   materials.forEach(mat=>{mat.uniforms?.photo?.value?.dispose();mat.dispose()});k.uniforms.sheet.value.dispose()
  }}
 }

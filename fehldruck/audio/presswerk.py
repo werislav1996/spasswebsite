@@ -532,6 +532,63 @@ def soloists():
         + burst(t, 0, 317, 2365, .012, .128), .71)
 
 
+def detail():
+    # Magazinlippe, hohler Kasten und Feder klappern auf dem Boden aus.
+    t = time(.531)
+    drop = np.zeros_like(t)
+    for d, a, f in [(0,1,1031),(.034,.6,793),(.143,.43,1210),(.208,.29,840),(.261,.17,988),(.293,.09,1123)]:
+        drop += a*(metal(t, d, f, .082, .74)+mode(t, d, 318, .023, .67, .11)
+                   + burst(t, d+.004, 253, 2745, .012, .36)+metal(t, d+.007, 2354, .039, .36))
+    put('emptyMag', echo(drop, (.019,.151), (.037,.13)), .81)
+    t = time(.327)
+    put('magPouch', burst(t, 0, 280, 1590, .09, .43, .026)+burst(t, .089, 1930, 6100, .037, .21, .015)
+        + mode(t, .152, 131, .044, .73, .51)+burst(t, .151, 102, 790, .021, .39), .63)
+    t = time(.316)
+    rolls = sum(mode(t, d, f, .076, .41, bend, .063)+mode(t, d, 2.12*f, .049, .24, bend, .063)
+                for d, f, bend in [(0,732,.88),(.054,847,.64)])
+    pawl = sum(metal(t, d, 2145-55*i, .019, .41) for i,d in enumerate([0,.009,.021,.036,.056,.086,.128,.179]))
+    put('pulleyPair', rolls+pawl+burst(t, .011, 1620, 5410, .11, .089), .77)
+    t = time(.365)
+    ports = sum(mode(t, d, f, .036, .59, 1.72)+burst(t, d, 490, 9140, .014, .67)
+                for d,f in [(0,139),(.012,107)])
+    put('muzzleBrake', echo(ports+burst(t, .024, 190, 2610, .053, .16), (.032,.237), (.072,.15)), .94, 1.6)
+
+    # Ein harter Absatz, gefolgt vom Ballen. Der Raum kommt erst im Spiel dazu.
+    for i in range(4):
+        t = time(.29)
+        toe = .068+i*.007
+        heel = mode(t, 0, 184+i*13, .033, .81, .42)+mode(t, .002, 986-i*38, .029, .41)
+        sole = burst(t, 0, 456, 6121, .012, .44)+burst(t, toe, 325, 4370, .024, .24)
+        put('marbleStep'+str(i), heel+sole+mode(t, toe, 143+i*5, .039, .47, .32), .79)
+
+    # Gussrollen rucken an, rutschen über drei Fugen und landen im Anschlag.
+    t = time(1.09)
+    motion = np.clip(t/.06,0,1)*np.clip((.85-t)/.16,0,1)
+    roll = (.24*noise(t, 56, 244)+.071*noise(t, 421, 2214))*(.69+.22*np.sin(TAU*17*t))*motion
+    seams = sum(metal(t, d, 441, .037, .33)+mode(t, d, 111, .038, .54) for d in [0,.18,.321,.492,.633])
+    put('cart', roll+seams+mode(t, .62, 1204, .084, .17, -.14, .09)
+        +mode(t, .822, 86, .065, .92, .26)+metal(t, .822, 538, .074, .71), .82)
+    for name, length, base in [('steam',2.49,1250),('blowdown',1.64,656)]:
+        t = time(length)
+        air = np.minimum(t/.062,1)*np.minimum((length-t)/.36,1)
+        sibilant = .196*noise(t, base, 9830)+.176*noise(t, 193, 826)
+        jet = air*(.062*np.sin(TAU*(base*t-.042*base*t*t))+sibilant*(.94+.06*np.sin(TAU*21.8*t)))
+        put(name, jet+metal(t, 0, 874, .049, .48)+burst(t, .027, 128, 2207, .11, .38)
+            +mode(t, length-.192, 119, .051, .47, .73), .84)
+
+    t = time(1.72)
+    drive = (.19*noise(t, 71, 355)+.14*np.sin(TAU*119*t))*np.minimum(1,t/.12)*np.minimum(1,(1.72-t)/.329)
+    chain = sum(metal(t, i*.081, 782+(i%4)*87, .094, .45)
+                +metal(t, i*.081+.027, 1784, .045, .28) for i in range(18))
+    put('chainRun', drive+chain+metal(t, 1.421, 384, .084, .79), .84)
+    for name, length, count, pitch in [('counter',1.24,27,1096), ('sorter',1.31,12,499)]:
+        t = time(length)
+        hum = np.sin(TAU*pitch*.137*t)*.137*np.minimum(1,t/.09)*np.minimum(1,(length-t)/.3)
+        slap = sum(burst(t, d, 420, 5725, .016, .28)+mode(t, d, pitch-39*(i%4), .017, .32)
+                   for i,d in enumerate(np.linspace(0, length-.243, count)))
+        put(name, hum+slap+mode(t, length-.212, 191, .041, .64)+metal(t, length-.191, pitch, .047, .51), .76)
+
+
 if __name__ == '__main__':
     guns()
     mechanical()
@@ -542,13 +599,14 @@ if __name__ == '__main__':
     damage()
     locations()
     soloists()
+    detail()
     index = {}
     with wave.open(str(ROOT / 'werk.wav'), 'wb') as wav:
         wav.setparams((1, 2, SR, 0, 'NONE', 'not compressed'))
         for name, x in takes.items():
             index[name] = [wav.tell(), len(x)]
             wav.writeframes((np.clip(x, -.999, .999) * 32767).astype('<i2').tobytes())
-    with (ROOT / 'werk.js').open('w', encoding='utf-8') as out:
+    with (ROOT / 'werk.js').open('w', encoding='utf-8', newline='\n') as out:
         out.write('// Position und Länge in PCM-Samples, aus presswerk.py\nexport const werk = {\n')
         for name, (start, length) in index.items():
             out.write(f'  {name}: [{start}, {length}],\n')

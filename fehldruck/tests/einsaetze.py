@@ -18,14 +18,33 @@ args=parser.parse_args()
 if args.shots:args.shots.mkdir(exist_ok=True,parents=True)
 CHECK="""
  window.check={
+  read:()=>controls.sample(Infinity),
+  inspect:async key=>{
+   const {valves,zones,fittings}=await import('./revier.js')
+   const {face,point}=await import('./space.js')
+   const {focus}=await import('./mission.js')
+   const original=s
+   try{
+    s=structuredClone(s)
+    const m=editions[s.op]
+    const [x,y,z]=fittings(s,m).findLast(([k])=>k===key)[1]
+    const a=key==='steam'?valves[s.op][3]:key==='cart'?0:zones[s.op][Number(key.at(-1))].yaw
+    Object.assign(s.p,{x:x+1.5*Math.sin(a),y:0,z:z+1.5*Math.cos(a)})
+    s.p.yaw=face(s.p,point([x,y,z]));s.p.pitch=Math.atan2(y-s.p.eye,1.5)
+    previous=null;lag=dt;render(.033)
+    return focus(s)?.key
+   }finally{s=original}
+  },
+  guns:()=>s.w.slots.map(q=>q&&[q.id,!!q.alt]),
   state:()=>[s.op,s.mode,s.stage,s.p.hp,s.difficulty,s.w.variant,renderer.info.memory.geometries],
   tick:async (a,b)=>{
    for(let j=a;j<b;j++){
-    previous=eyes(s.p)
+    previous=eyes(s.p);playtest?.sample(s)
     step(s,window.framesIn?.[j]||{},dt,emit)
     if(s.mode==='dead')throw Error('Tod im Takt '+j)
    }
    if(s.mode==='report'){report();return check.state()}
+   if(s.mode==='lock')unlock()
    lag=dt;audio.update(s,.033);render(.033);await strip.ready
    return check.state()
   }
@@ -76,7 +95,26 @@ def touch(browser,url,errors):
     p.tap('#layoutReset');p.wait_for_timeout(130);p.tap('#layoutSave');p.wait_for_selector('#layoutStatus:visible');p.reload();ready(p)
     p.tap('#options');p.tap('#editLayout');p.wait_for_selector('#layoutBar:visible')
     assert position(p,'[data-key=fire]')==orig
+    p.tap('#southpaw')
+    p.locator('#buttonSize').evaluate("b=>{b.value='125';b.dispatchEvent(new Event('input'))}")
+    assert position(p,'[data-key=fire]')[0]<215
+    def clearance():
+        assert p.evaluate("""()=>{
+          const a=[...document.querySelectorAll('#touch > button[data-key]')].map(e=>e.getBoundingClientRect())
+          return a.every((r,i)=>r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&a.slice(i+1).every(q=>
+           Math.hypot(r.left+r.width/2-q.left-q.width/2,r.top+r.height/2-q.top-q.height/2)>=(q.width+r.width)/2-.2))
+        }""")
+    clearance();shot(p,'tasten-links')
+    for w,h in [(667,320),(390,844),(844,390)]:
+        p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(200);clearance()
+        assert p.is_checked('#southpaw')==(w>h)
+    p.tap('#layoutSave');p.wait_for_selector('#layoutStatus:visible');p.reload();ready(p)
+    p.tap('#options');p.tap('#editLayout');p.wait_for_selector('#layoutBar:visible')
+    assert p.is_checked('#southpaw') and p.input_value('#buttonSize')=='125'
+    p.tap('#layoutReset')
     p.tap('#layoutCancel');p.tap('#close');p.tap('#archiveButton')
+    p.select_option('#primary','bow');p.select_option('#secondary','rifle');p.check('#quietStart')
+    assert p.locator('#secondary option[value=bow]').evaluate('o=>o.disabled'),p.evaluate("document.getElementById('kit').innerHTML+JSON.stringify(Object.entries(localStorage))")
     p.select_option('#difficulty','hard');shot(p,'archiv-quer')
     p.tap('#archiveClose');p.tap('#new');p.wait_for_selector('#game:visible')
     assert p.evaluate('check.state()')[4]=='hard'
@@ -87,6 +125,12 @@ def touch(browser,url,errors):
     assert p.locator('#missions .missionRow').count()==5
     shot(p,'einsatzwahl-quer')
     p.tap('#vault');p.wait_for_selector('#view:visible');p.wait_for_selector('#editions',state='hidden');assert p.evaluate('check.state()')[:3]==['vault','play',1]
+    assert p.evaluate('check.guns()')==[['pistol',True],['bow',False],['rifle',False]],p.evaluate('check.guns()')
+    assert p.evaluate("document.getElementById('touch').classList.contains('mirrored')")
+    for typ,points in [('touchStart',[dict(x=645,y=288)]),('touchMove',[dict(x=645,y=216)])]:
+        c.send('Input.dispatchTouchEvent',dict(type=typ,touchPoints=points))
+    p.wait_for_timeout(100);assert p.evaluate('check.read().z')>.5
+    c.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
     p.close()
     print('Touch · beide Formate, Neuladen, Standard, Kapitel, Schwierigkeit und fünfter Einsatz bestanden',flush=True)
 
@@ -98,17 +142,45 @@ def play(p,url,id,source,touch_mode):
     def load():
         p.evaluate("raw=>{window.framesIn=JSON.parse(raw)}",json.dumps(tape['frames'],separators=(',',':')))
     def advance(start,end):
+        lock=tape.get('lockFrame')
+        if lock and start<lock<end and id in ('tunnel','vault'):
+            assert p.evaluate('([a,b])=>check.tick(a,b)',[start,lock])[1]=='lock'
+            assert p.is_visible('#compareBook' if id=='vault' else '#negative canvas')
+            shot(p,id+'-pult')
+            if id=='vault':
+                p.keyboard.press('3');assert p.evaluate('check.read().choose')==2
+                p.keyboard.press('ArrowDown');assert p.evaluate('check.read().row')==1
+                p.click('[data-entry="1"]');assert p.evaluate('check.read().choose')==1
+            else:
+                c=p.context.new_cdp_session(p)
+                def send(typ,at=None):
+                    c.send('Input.dispatchTouchEvent',dict(type=typ,touchPoints=[dict(x=at[0],y=at[1])] if at else []))
+                    p.wait_for_timeout(60)
+                send('touchStart',position(p,'#hold'));assert p.evaluate('check.read().hold')
+                send('touchEnd');assert not p.evaluate('check.read().hold')
+                send('touchStart',[288,165]);send('touchMove',[383,165]);send('touchEnd')
+                assert p.evaluate('check.read().drag')>.35
+            start=lock
         return p.evaluate('([a,b])=>check.tick(a,b)',[start,end])
     if id=='port':url+='?spieltest=1'
     p.goto(url);ready(p);click('#special');click('#'+id);p.wait_for_selector('#game:visible')
     load();advance(0,1);shot(p,id+'-start')
+    if args.shots:
+        for key in ['circuit0','circuit1','steam','cart']:
+            assert p.evaluate('key=>check.inspect(key)',key)==key,(id,key)
+            shot(p,id+'-'+key)
     last=1
     for stage,cut in enumerate(tape['cuts'],2):
         assert advance(last,cut)[:3]==[id,'play',stage]
         last=cut
     assert len(tape['cuts'])==3
     # Alles inklusive der in JS gehaltenen Rückfallkopie verwerfen.
-    p.reload();ready(p);click('#special');click('#continue-'+id);p.wait_for_selector('#game:visible')
+    p.reload();ready(p);click('#special');click('#restart-'+id)
+    p.wait_for_selector('#confirm:visible')
+    if touch_mode:click('#no')
+    else:p.keyboard.press('Escape')
+    p.wait_for_selector('#editions:visible')
+    click('#'+id);p.wait_for_selector('#game:visible')
     assert p.evaluate('check.state()')[:3]==[id,'play',4]
     load()
     assert advance(last,len(tape['frames']))[:3]==[id,'finale',4]
@@ -117,11 +189,12 @@ def play(p,url,id,source,touch_mode):
     advance(0,340);shot(p,id+'-finale')
     p.evaluate("dispatchEvent(new Event('blur'))")
     assert p.evaluate('check.state()')[1]=='paused'
+    assert 'Diskretion verfehlt' in p.text_content('#discretion'),p.text_content('#discretion')
     click('#resume');p.wait_for_selector('#escape',state='hidden')
     if touch_mode:click('#skip')
     else:assert advance(0,165)[1]=='report'
     p.wait_for_selector('#report:visible',timeout=5000)
-    assert 'Stempel' in p.text_content('#score'),p.text_content('#score')
+    assert '2/3 Stempel' in p.text_content('#score'),p.text_content('#score')
     print(id,p.inner_text('#score').replace('\n',' / '),flush=True)
     shot(p,id+'-bilanz')
     if id=='port':
@@ -133,9 +206,12 @@ def play(p,url,id,source,touch_mode):
     assert p.evaluate('check.state()')[:3]==[id,'play',1]
     if touch_mode:click('#pause')
     else:p.keyboard.press('p')
+    assert p.is_visible('#discretion') and 'Diskretion möglich' in p.text_content('#discretion'),p.text_content('#discretion')
     click('#home');click('#archiveButton');p.wait_for_selector('#records:visible')
     assert '/3' in p.inner_text('#records')
     click('#archiveClose');p.wait_for_selector('#menu:visible')
+    click('#special');click('#restart-'+id);click('#yes');p.wait_for_selector('#game:visible')
+    assert p.evaluate('check.state()')[:3]==[id,'play',1]
 
 with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0),partial(Site,directory=str(GAME.parent))) as server,sync_playwright() as pw:
     Thread(target=server.serve_forever,daemon=True).start()
@@ -152,6 +228,7 @@ with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0)
         w,h=(844,390) if mobile else (1366,768)
         p=browser.new_page(viewport={'width':w,'height':h},is_mobile=mobile,has_touch=mobile)
         p.on('pageerror',lambda e:(print(e,e.stack,flush=True),errors.append(str(e))))
+        p.on('console',lambda e:errors.append(e.text) if e.type=='error' else None)
         p.on('response',lambda r:errors.append(r.url) if r.status>=400 else None)
         play(p,url,id,source,mobile)
         assert not errors,errors

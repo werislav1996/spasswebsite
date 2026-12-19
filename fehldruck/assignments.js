@@ -1,3 +1,4 @@
+import {prime} from './pruefpult.js'
 import {editions} from './extras.js'
 import {face,sound,angle,clamp,obstacle,overlaps} from './space.js'
 import {supplies,resetTrigger} from './weapons.js'
@@ -69,7 +70,7 @@ export function perform(s,key,emit){
   return
  }
  if(s.unlocked!==key&&(['original','keyring','seal','pressure','compare'].includes(key)||key==='print'&&t<s.printReady)){
-  s.mode='lock';s.dial=0;s.lockTarget=key;resetTrigger(s.w);sound(emit,'click');return
+  s.mode='lock';s.dial=0;s.lockTarget=key;prime(s,key);resetTrigger(s.w);sound(emit,'click');return
  }
  s.flags[key]=true
  ;(s.actionAt??={})[key]=t
@@ -94,14 +95,14 @@ export function perform(s,key,emit){
 const vehicles=editions.depot.solids.filter(b=>b.track===10||b.track===84)
 export function shunt(s,dt){
  const prev=s.shuntTime??s.t-dt
- s.shuntTime=prev+dt
+ s.shuntTime=prev+dt;s.shuntHeld=false
  for(const p of [s.p,...s.enemies]){
   if(p.hp<=0||p.y>3.6||p.z<23||p.z>55||Math.min(Math.abs(p.x-10),Math.abs(p.x-84))>2.5)continue
   for(const body of vehicles){
    const next=obstacle(s,body),r=p===s.p?.32:.33,h=p.crouch?1.1:1.77
    if(!overlaps(next,p.x,p.y,p.z,r,h))continue
    s.shuntTime=prev
-   if(!overlaps(obstacle(s,body),p.x,p.y,p.z,r,h))return
+   if(!overlaps(obstacle(s,body),p.x,p.y,p.z,r,h)){s.shuntHeld=true;return}
    s.shuntTime=prev+dt
   }
  }

@@ -54,6 +54,19 @@ export function playScore(n,s,level,play){
  }
  const bar=Math.floor(n/q.meter)%8,k=n%q.meter,root=q.roots[bar]
  const fighting=s.alert===2,open=!!s.alert||s.stage>=3
+ // Funkruf und niedrige Gesundheit haben kurze, taktgebundene Antworten.
+ // Sie greifen in das Arrangement ein, ohne den Transport neu zu starten.
+ const critical=s.p?.hp>0&&s.p.hp<=25,stealth=s.p?.crouch&&s.alert===0
+ if(s.reporting){
+  if(k%4===0)note('stab',.184,root+(k%8?10:7),-.31)
+  if(k%4===2)note('rim',.136,2,.26)
+ }else if(critical&&(k%8===0||k%8===2))note('drumA',k%8===0?.202:.128,root-5,-.07)
+ if(stealth){
+  if(k===0)note('bass',.152,root,0)
+  if(k===q.back[0])note(q.reply,.094,root+(bar%2?3:7),-.245)
+  if(k===q.meter-3&&bar%2)note(q.lead,.085,root+12,.217)
+  return
+ }
  const pattern=bar%2?q.answer:q.question
  const breathe=(bar===3||bar===7)&&k>q.meter-5&&!fighting
  if(breathe)return
@@ -62,7 +75,7 @@ export function playScore(n,s,level,play){
   note(k===0?'bass':'mute',.19,root+jump,-.065)
  }
  if(bar%2===0||open||s.stage>=2)for(const [place,pitch] of pattern){
-  if(k===place)note(q.lead,q.lead==='cello'?.174:.143,pitch+root,.23)
+  if(k===place&&!s.reporting)note(q.lead,q.lead==='cello'?.174:.143,pitch+root,.23)
   if(open&&k===place+2&&place%2===0)note(q.reply,.092,root+pitch-5,-.29)
  }
  if(q.back.includes(k))note(s.op==='port'||s.op==='vault'?'brush':'rim',.097,bar%2?-2:1,-.33)

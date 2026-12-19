@@ -1,5 +1,6 @@
 // Kampagne ausschliesslich mit Spielereingaben, einschliesslich Abbrechen und Wiederholen.
 // Start: node fehldruck/tests/route.mjs [leise|direkt|erkunden|einsatz]
+import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {newGame,step,focus,objective} from '../mission.js'
@@ -17,8 +18,9 @@ const dt=1/120
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function play(quiet,explore=false,field=false){
   let lastTarget=-1,reactAt=0
-  const recording={dt,route:field?'einsatz':explore?'erkunden':quiet?'leise':'direkt',inputs:[],events:[],points:[]}
+  const recording={dt,difficulty,unsteady,route:field?'einsatz':explore?'erkunden':quiet?'leise':'direkt',inputs:[],events:[],points:[]}
   let s=newGame(),ticks=0,checkpoints=[],ended=false,waitingForPress=false,used=[]
+  s.difficulty=difficulty
   const combat={hostile:0,damage:0,bossShots:0,stamps:0,missed:0,broken:null}
   const where=q=>[q.x,q.y,q.z].map(n=>n.toFixed(2)).join('/')
   const note=()=>[s.t.toFixed(2),where(s.p),s.p.hp,objective(s)[0],s.mode,'#'+s.checkpoint].join(' · ')
@@ -99,7 +101,7 @@ function play(quiet,explore=false,field=false){
       if(!clear(s,eyes(s.p),target)||!smokeFree(s,eyes(s.p),target))continue
       best=score;q=target;index=e.id
     }
-    if(field&&index!==lastTarget){lastTarget=index;reactAt=s.t+.33}
+    if((field||unsteady)&&index!==lastTarget){lastTarget=index;reactAt=s.t+(field?.33:0)+delay(s.t)}
     return q
   }
   function drive(dest,stealth=quiet&&s.stage<5){
@@ -107,7 +109,7 @@ function play(quiet,explore=false,field=false){
     const target=enemy()
     const i={crouch:p.crouch!==stealth}
     if(target){
-      const {dx,dy}=aim(target)
+      const a=aim(target),{dx,dy}=drift(a.dx,a.dy,s.t)
       i.dx=clamp(dx,-.074,.074);i.dy=clamp(dy,-.064,.064)
       i.aim=true
       if(s.t>reactAt&&s.t>1.89&&!s.w.reload&&s.t>=g.fireAt&&s.w.aim>.84&&Math.abs(dx)<.08&&Math.abs(dy)<.07)
@@ -241,6 +243,8 @@ function play(quiet,explore=false,field=false){
     use('bypass')
   }else{
     via([94,35],[94,44],[94,59],[90,58.7])
+    // Vor dem bewusst ausgespielten Schlusskampf die Weste beim Verbandskasten auffüllen.
+    if(field&&unsteady){via([85,58.7],[83,58.7]);use('med3');go(89,58.7)}
     if(explore){go(85,58.7);examine('grenades');go(89,58.7)}
     via([88.6,54.1],[71,54])
     if(explore){go(72.3,52.6);examine('conveyor');go(71,54)}
@@ -270,7 +274,10 @@ function play(quiet,explore=false,field=false){
     go(50.8,57.4)
   }
   assert.equal(s.flags.bossDead,true)
-  assert(combat.hostile>=1&&combat.broken>0)
+  assert(combat.broken>0)
+  // Die gedämpfte leichte Route kann die letzte Wache vor dem ersten Gegenschuss treffen.
+  if(quiet&&difficulty==='easy'&&!combat.hostile)assert(!s.stats.alarms&&!combat.damage&&s.flags.crushed)
+  else assert(combat.hostile>=1)
   if(field)assert(combat.bossShots&&combat.stamps&&combat.damage>0,'Aktiver Endkampf')
   go(50.5,58.95);use('start')
   via([53.1,61.4],[53.1,68],[36,68.55],[25,68.7],[17.5,73.9]);use('newspaper')
@@ -280,7 +287,8 @@ function play(quiet,explore=false,field=false){
   if(output)writeFileSync(output,JSON.stringify(recording))
   const restart=newGame()
   assert.equal(restart.checkpoint,1);assert.equal(restart.stats.shots,0);assert(!restart.flags.started)
-  console.log(field?'Einsatz':explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
+  measure(s,recording.route)
+  console.log(field?'Einsatz':explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({difficulty,unsteady,detections:s.stats.detections||0,active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
     combat,bossDuration:+(s.victoryAt-s.bossAt).toFixed(2),checkpoints,used,health:s.p.hp,shots:s.stats.shots,kills:s.stats.kills,alarms:s.stats.alarms,press:s.flags.crushed}))
 }
 if(process.argv[2]==='einsatz')play(false,false,true)

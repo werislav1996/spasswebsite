@@ -101,7 +101,9 @@ export function floorAt(x,z,y=0,s) {
   if(s?.op){
     const map=editions[s.op];
     if(x<0||x>map.width||z<0||z>map.depth)return -50;
-    if(s.op==='tower'&&x>=26&&x<=32&&z<=5&&y>=9.36)return 10;
+    // Die obere Kabine füllt nur die Lücke auf Etage 20. Darüber liegt
+    // das durchgehende Dachdeck mit derselben Stufentoleranz wie unten.
+    if(s.op==='tower'&&x>=26&&x<=32&&z<=5&&y>=10-.64&&y<15-.64)return 10;
     for(const [a,b,c,d,axis,lo,hi] of map.ramps){
       if(x<a||x>b||z<c||z>d)continue;
       const h=lo+(hi-lo)*(axis==='x'?(x-a)/(b-a):(z-c)/(d-c));

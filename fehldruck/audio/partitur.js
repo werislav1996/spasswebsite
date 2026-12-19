@@ -46,7 +46,18 @@ export function orchestrate(n,s,level,play,at){
   if(!level||s.practice||finale||f.stopped||s.stage===5&&!f.started)return
   const intensity=f.started?2:s.alert||0
   const drive=intensity===2
+  if(s.reporting){
+    if(k%4===0)play('stab',.184*level,k%8?10:7,-.31)
+    if(k%4===2)play('rim',.136*level,2,.26)
+  }else if(p.hp>0&&p.hp<=25&&(r===0||r===2)){
+    play('drumA',(r===0?.202:.128)*level,-5,-.07)
+  }
   if(bar===7&&k>=12&&!drive)return
+  if(!intensity&&p.crouch){
+    if(k===0)play('bass',.159*level,bassLines[bar][0][1],0)
+    if(k===10)play('mute',.116*level,bar%2?7:3,-.2)
+    return
+  }
   for(const [slot,note] of bassLines[bar])if(slot===k)
     play(slot>0&&slot!==8?'mute':'bass',.258*level,note,-.06)
   if(k===4||k===12||k===15&&bar%2)play('brush',.152*level,k===12?-3:0,.29)

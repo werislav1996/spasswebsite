@@ -71,16 +71,19 @@ function collisionMap({solids,decks,ramps,rails}){
   groups.push({bounds:box((x+xx)/2,(start+end)/2+.4,(z+zz)/2,dx+.26,Math.abs(end-start)+1.56,dz+.26),parts,
    hand:{axis,slope,intercept:start+1.02-slope*(h?x:z),bars:[0,1].map(i=>box(x+dx*(h?.5:i),0,z+dz*(h?i:.5),h?dx:.081,.081,h?.081:dz))}})
  }
- const grid=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors]
+ const grid=new Map(),shortRays=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors]
  for(const b of [...all,...barriers]){
   b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
-  const margin=b.dynamic?4:1
+  // Kurze Strahlen für Mündung und Wandabstand brauchen nur die Nachbarschaft.
+  // Der Rand deckt auch die volle Verschiebung einer ausfahrenden Tramtür ab.
+  const margin=b.dynamic?5.2:1.55
   for(let i=Math.floor((b.left-margin)/4);i<=Math.floor((b.right+margin)/4);i++)
   for(let j=Math.floor((b.back-margin)/4);j<=Math.floor((b.front+margin)/4);j++){
     const id=i+j*64;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
+    if(b.kind||b.floor||b.mat){if(!shortRays.has(id))shortRays.set(id,[]);shortRays.get(id).push(b)}
   }
  }
- return {all,grid,groups}
+ return {all,grid,groups,shortRays}
 }
 const original=collisionMap({solids,decks,ramps,rails})
 const extraMaps=new Map()
@@ -180,11 +183,12 @@ export function yardLight(s){
  return {x,z,blocked:slab(lamp,ray,truckBox(s),1)<1}
 }
 export function wall(s,p,v,range=80){
- const {all,groups}=geometry(s)
+ const {all,groups,shortRays}=geometry(s)
  let limit=range,body=null
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
  function check(b){const d=slab(p,q,b,limit);if(d<limit){body=b;limit=d}}
- for(const base of all){const b=obstacle(s,base);if(b)check(b)}
+ const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+64*Math.floor(p.z/4))||empty:all
+ for(const base of parts){const b=obstacle(s,base);if(b)check(b)}
  if(!s.op){
   const boxes=machineBoxes(s)
   check(boxes.roll);check(boxes.conveyor);if(boxes.bundle)check(boxes.bundle)

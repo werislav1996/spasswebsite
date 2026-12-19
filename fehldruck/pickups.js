@@ -1,7 +1,7 @@
 // Die Stücke auf dem Werkstattwagen bleiben liegen, bis Martin sie wirklich nimmt.
 // Ein Tausch lässt die abgelegte Waffe samt Patronen an dieser Stelle zurück.
 import {editions} from './extras.js';
-import {spots,solids} from './layout.js';
+import {spots} from './layout.js';
 import {available} from './mission.js';
 import {GUNS} from './weapons.js';
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,bake,box,oval,cyl,barrel,rod,ring,bevel,legend} from './arms-mesh.js';
@@ -138,7 +138,7 @@ function ordinary(g,id){
   }
 }
 
-export function createPickups(scene){
+export function createPickups(scene,world=scene){
   const cache=new Map();
   const make=(id,alt=false)=>{
     const key=id+Number(alt);
@@ -169,8 +169,21 @@ export function createPickups(scene){
   box(bolt,red,0,0,353,29,6,72);
   box(bolt,red,0,0,353,6,29,72);
   bake(bolt);bolt.scale.setScalar(.001);
-  const bolts=Array.from({length:12},()=>{const b=bolt.clone();scene.add(b);return b;});
+  const quiver=group(world);quiver.name='Steckbolzen';
+  const bolts=Array.from({length:12},()=>{
+    const b=bolt.clone();quiver.add(b);b.visible=false;return b;
+  });
   return {update(s){
+    // Die Geschichte wird bei Sondereinsätzen ausgeblendet. Bolzen sitzen
+    // in der aktiven Welt und folgen demselben Punkt wie die Interaktion.
+    for(let i=0;i<bolts.length;i++){
+      const obj=bolts[i],at=s.bolts[i];
+      obj.visible=!!at;
+      if(!at)continue;
+      obj.position.copy(at);
+      obj.rotation.set(at.ny?-at.ny*1.43:-.077,at.nx?at.nx*PI/2:at.nz<0?PI:0,.372,'YXZ');
+    }
+    if(s.op)return;
     for(const row of records){
       const {root,key,weapon}=row;
       root.position.copy(s.placements?.[key]||row.home);
@@ -185,19 +198,6 @@ export function createPickups(scene){
       dropped.position.copy(s.dropCard);
       dropped.position.y=Math.max(0,s.dropCard.y-.23)+.02;
       dropped.rotation.set(-PI/2,0,.42);
-    }
-    for(let i=0;i<bolts.length;i++){
-      const obj=bolts[i],at=s.bolts[i];
-      obj.visible=!!at;
-      if(!at)continue;
-      obj.position.copy(at);
-      const body=solids.find(b=>b.mat==='wood'&&Math.abs(at.x-b.x)<=b.w/2+.035&&Math.abs(at.y-b.y)<=b.h/2+.035&&Math.abs(at.z-b.z)<=b.d/2+.035);
-      if(body){
-        const dx=at.x-body.x,dy=at.y-body.y,dz=at.z-body.z;
-        const max=Math.max(Math.abs(dx)/body.w,Math.abs(dy)/body.h,Math.abs(dz)/body.d);
-        obj.rotation.set(Math.abs(dy)/body.h===max?-Math.sign(dy)*1.43:-.077,
-          Math.abs(dx)/body.w===max?Math.sign(dx)*PI/2:dz<0?PI:0,.372,'YXZ');
-      }
     }
   }};
 }

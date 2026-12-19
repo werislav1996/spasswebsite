@@ -29,7 +29,7 @@ function bake(root){
 const smooth=v=>clamp(v)**2*(3-2*clamp(v))
 const contact=new T.Vector3(),facing=new T.Quaternion(),swingTurn=new T.Quaternion()
 const lineTop=new T.Vector3(),lineBottom=new T.Vector3(),jointA=new T.Vector3(),jointB=new T.Vector3()
-const along=new T.Vector3(0,1,0),direction=new T.Vector3()
+const along=new T.Vector3(0,1,0),direction=new T.Vector3(),fallAxis=new T.Vector3()
 function tearCord(r,e,age){
  const tearing=age>=0&&age<.89
  r.cord.visible=!!(e.shield||tearing)&&e.y>4&&e.z>34&&e.z<42
@@ -259,7 +259,15 @@ function droppedModel(id){
 }
 function pose(r,e,t){
  const {body,head,root,limbs,weapon,shield,stamp,hinges,panels,mag}=r
- const boss=e.kind==='boss',hit=clamp(1-(t-e.hit)/.29),dead=e.dead>=0?clamp((t-e.dead)/.43):0
+ const boss=e.kind==='boss',age=t-e.hit,hit=clamp(1-age/.29),dead=e.dead>=0?clamp((t-e.dead)/.43):0
+ // Der Brustkorb gibt vor dem Kopf nach. Das Standbein fängt den Impuls
+ // später ab. Die Richtung ist an die Welt gebunden, auch beim Drehen.
+ const recoil=age<0||age>.52?0:Math.exp(-age*7.8)*Math.sin(age*20.5)*(e.impactWeight||0)
+ const brace=age<0||age>.43?0:Math.sin(Math.PI*smooth((age-.045)/.38))*(e.impactWeight||0)
+ const impactAngle=(e.impactYaw??e.yaw)-e.yaw
+ const lateral=-Math.sin(impactAngle),forward=Math.cos(impactAngle)
+ const signal=!e.shield&&!e.disarmed&&!dead&&!e.wind&&!boss&&e.kind!=='melee'?Math.sin(Math.PI*clamp((t-(e.signalAt??-9))/.48)):0
+ const retreat=e.withdrawUntil>t?smooth((e.withdrawUntil-t)/.33)*(1-dead):0
  const headHit=e.zone==='head'?hit:0,armHit=e.zone==='arm'?hit:0,legHit=e.zone==='leg'?hit:0
  // Die Figuren schauen im lokalen Modell nach +Z. Ihre Waffenhand
  // liegt deshalb auf der negativen X-Seite des gedrehten Modells.
@@ -283,17 +291,31 @@ function pose(r,e,t){
   root.position.x+=(e.dragFrom.x-e.x)*pull
   root.position.z+=(e.dragFrom.z-e.z)*pull
  }
- root.rotation.set(0,Math.PI-(dead?e.fall:e.yaw),0);root.rotateX(1.53*dead*dead)
+ // Um die Achse quer zum Stoss kippen. Die Wache behält die
+ // Ausrichtung ihrer Füsse, statt am ersten Fallbild herumzuschnellen.
+ root.rotation.set(0,Math.PI-e.yaw,0)
+ if(dead){
+  const down=e.fall??e.yaw
+  fallAxis.set(-Math.cos(down),0,-Math.sin(down))
+  root.rotateOnWorldAxis(fallAxis,(1.53*dead*dead+.028*Math.sin(dead*Math.PI))*(e.ko?.96:1))
+ }
  root.scale.setScalar(boss?1.145:1)
  body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.008*Math.sin(t*2.6+e.id)-.108*attack-.201*legHit
+ body.position.y-=.083*brace+.097*retreat
  body.position.y-=.071*limp*(.61+.39*Math.cos(phase)*step*(e.limpSide||1))
  body.position.x=.075*flinchSide*(armHit-legHit-.68*shoulderHit)
- body.position.z=.193*attack-.068*chest
+ body.position.z=.193*attack-.068*chest+.159*recoil*forward
+ body.position.x+=.159*recoil*lateral
  body.rotation.set(.13*step-.39*chest+.422*attack+.256*legHit,(.37*chest+.42*armHit)*flinchSide-.174*swing,(.19*chest+.232*legHit)*flinchSide-.104*planted)
+ body.rotation.x+=.51*recoil*forward+.147*retreat
+ body.rotation.z-=.51*recoil*lateral
  body.rotation.y+=.67*shoulderHit*flinchSide
  body.rotation.z+=.28*shoulderHit*flinchSide+.11*sag*(e.shoulderSide||0)
  head.rotation.set(-headHit*.79-.143*chest+.19*reload+.081*attack,
    .44*Math.sin(t*2+e.id)*(e.state==='combat'?.08:1)+.343*headHit*flinchSide,-(.253*headHit+.107*chest)*flinchSide)
+ head.rotation.x-=.21*recoil*forward
+ head.rotation.z+=.21*recoil*lateral
+ head.rotation.y+=.418*signal
  if(r.eyes){
   r.eyes.scale.y=1-.87*hit+.38*swing
   r.eyes.position.x=Math.sin(t*1.72+e.id)*.018*(e.state==='combat'?.12:1)
@@ -321,6 +343,10 @@ function pose(r,e,t){
   leg.position.y=.83-legHit*.139
   leg.rotation.x=q*.51-.22*attack-legHit*(.41+.52*struck);leg.rotation.z=side*(.085+legHit*.124)
   knee.rotation.x=Math.max(0,-Math.cos(phase)*side)*step*.73+.41*attack+legHit*(.72+.81*struck)
+  const plant=(.51+.37*side*lateral)*brace+.37*retreat
+  leg.position.y-=.09*plant
+  leg.rotation.x-=.53*plant
+  knee.rotation.x+=1.03*plant
   if(limp&&side===-e.limpSide){
    leg.rotation.x*=1-.67*limp
    knee.rotation.x+=limp*(.39+.14*Math.cos(phase))
@@ -331,6 +357,8 @@ function pose(r,e,t){
   arm.rotation.y=-side*(.24+.41*armHit*struck)
   arm.rotation.x-=.779*armHit*struck
   elbow.rotation.x+=.409*armHit*struck
+  arm.rotation.x-=.29*forward*recoil
+  arm.rotation.z+=side*.33*brace
   if(side===flinchSide)arm.rotation.x+=1.04*shoulderHit
   if(side===-e.shoulderSide)arm.rotation.x+=.41*sag
   if(e.disarmed&&!dead){
@@ -346,6 +374,8 @@ function pose(r,e,t){
  if(ready){
   reach(r,limbs[1],.012,.157,.376,1,false)
   reach(r,limbs[0],.004,.338,.408,1,false)
+ }else if(signal>.001){
+  reach(r,limbs[1],.782,.744,.226,signal,false)
  }else if(!stamp.visible&&e.state==='report')reach(r,limbs[1],.208,.719,.17,1,false)
  else if(!stamp.visible&&e.shield){
   reach(r,limbs[1],.261,.327,.32,1,false)

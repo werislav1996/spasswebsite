@@ -10,15 +10,15 @@ Erkläre vorab, was der Testlink erfasst. Die Beobachtung startet nur mit `?spie
 
 ## Ergänzende Tests der Sondereinsätze
 
-Pro Person zuerst einen Einsatz frei wählen lassen. Danach mit Einverständnis einmal die Seite neu laden und «Weiter» ausprobieren. Im Bericht der Sondereinsätze steht die Folge der offenen Aufgaben. Sie dient zur zeitlichen Zuordnung und beschreibt keinen genauen Laufweg.
+Pro Person zuerst einen Einsatz frei wählen lassen. Danach mit Einverständnis einmal die Seite neu laden und den Einsatz über die grosse Fläche mit «Weiter» fortsetzen. Im nächsten Menü «Neu starten» wählen, abbrechen und prüfen, ob der erreichte Abschnitt erhalten blieb. Im Bericht der Sondereinsätze steht die Folge der offenen Aufgaben. Sie dient zur zeitlichen Zuordnung und beschreibt keinen genauen Laufweg.
 
 | Einsatz | Beobachtung | Ergebnis |
 | --- | --- | --- |
 | Hochhaus | Bleiben Liftbeschriftung, Überfall und Notstrom nach dem Laden verständlich? | |
 | Tramdepot | Wird die Handkurbel gefunden? Lässt sich der Wagen gefahrlos verlassen? | |
 | Güterhafen | Sind die beiden Lasten, ihre Hubhöhe und das Boot zu erkennen? | |
-| Posttunnel | Finden Erstspieler den Aufstieg zur Druckprobe und den Abstieg zur Kapsel? | |
-| Banktresor | Können sie die beiden Beträge und die Differenz nach dem Schlussbild benennen? | |
+| Posttunnel | Werden beide Ventile ohne Tipp eingestellt und finden die Spieler den Abstieg zur Kapsel? | |
+| Banktresor | Wird die richtige Zeile ohne Hilfe erkannt? Können die Spieler die Differenz nach dem Schlussbild benennen? | |
 
 Für die Geräteprobe je ein Android-Telefon und ein iPhone mit Modell, Browser und Betriebssystem protokollieren. Feuertaste verschieben, drehen, zweite Position sichern, neu laden, bei laufendem Ton die App wechseln und die Bedienung nach der Rückkehr prüfen. Warnung, Funk und Waffen mit Lautsprecher und Kopfhörer beurteilen.
 

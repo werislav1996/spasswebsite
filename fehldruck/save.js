@@ -15,6 +15,12 @@ const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
 const xyz=p=>record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&between(p.z,-5,95)
+function bolt(p){
+  if(!xyz(p))return false
+  const n=[p.nx,p.ny,p.nz]
+  if(!n.every(v=>v==null)&&(!n.every(v=>[-1,0,1].includes(v))||n.reduce((a,v)=>a+Math.abs(v),0)!==1))return false
+  return p.anchor==null||(['cart','17','42'].includes(p.anchor)&&record(p.offset)&&['x','y','z'].every(k=>between(p.offset[k],-4,4)))
+}
 const bool=x=>typeof x==='boolean'
 let memory=null,volatile=false
 
@@ -51,7 +57,11 @@ function inventory(s,initial){
   // Jeder Tausch verschiebt genau eine Waffe. Erbeutete Pistolen liefern nur Munition.
   if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant))return false
   if(!w.dual&&w.slots[0].left!==0||s.op&&w.dual)return false
-  const stock=[...initial.w.slots.slice(1),...Object.values(initial.items)].filter(g=>g&&!(w.dual&&g.id==='dual')).map(g=>g.id)
+  if(s.startGuns!==undefined&&(!s.op||!list(s.startGuns,2,id=>typeof id==='string'&&
+     Object.hasOwn(GUNS,id)&&!['pistol','dual'].includes(id))||new Set(s.startGuns).size!==2))return false
+  if(w.wallSide!=null&&!between(w.wallSide,-1,1))return false
+  const starting=s.startGuns?.map(id=>({id}))??initial.w.slots.slice(1)
+  const stock=[...starting,...Object.values(initial.items)].filter(g=>g&&!(w.dual&&g.id==='dual')).map(g=>g.id)
   const carried=w.slots.slice(1).filter(Boolean).map(g=>g.id)
   if(carried.length!==new Set(carried).size||carried.some(id=>['pistol','dual'].includes(id)))return false
   const guns=[...carried,...Object.values(s.items).filter(Boolean).map(g=>g.id)]
@@ -94,8 +104,10 @@ function enemy(e,i,initial){
   if(e.shield!==null&&(!spawn.shield||!list(e.shield,2,x=>x===0||x===1)||e.shield.length!==2))return false
   if(e.goal&&!xyz(e.goal)||e.cover&&!xyz(e.cover))return false
   if(e.flank!=null&&e.flank!==true&&!xyz(e.flank))return false
+  if(e.watch!=null&&(!xyz(e.watch)||!integer(e.watch.id,initial.enemies.length-1)||!finite(e.watch.at)))return false
+  if(e.spotted!=null&&!bool(e.spotted)||e.found!=null&&!bool(e.found)||e.impactWeight!=null&&!between(e.impactWeight,0,1))return false
   if(e.dragFrom!=null&&!xyz(e.dragFrom)||e.disarmed!=null&&!bool(e.disarmed))return false
-  return ['disarmedAt','limpUntil','limpSide','shoulderUntil','shoulderSide','armUntil','until','sensed','slam','push','fall','fallFrom','vy','breakAt','missedAt','deployAt','leadX','leadZ','peekAt','seekAt'].every(key=>e[key]===undefined||finite(e[key]))
+  return ['relayAt','withdrawUntil','impactYaw','signalAt','searchAt','disarmedAt','limpUntil','limpSide','shoulderUntil','shoulderSide','armUntil','until','sensed','slam','push','fall','fallFrom','vy','breakAt','missedAt','deployAt','leadX','leadZ','peekAt','seekAt'].every(key=>e[key]===undefined||finite(e[key]))
 }
 function progress(s){
   const k=s.checkpoint,f=s.flags
@@ -142,6 +154,8 @@ function assignmentProgress(s,m){
     for(const key of groups.flat())if(!!f[key] !== (i<stage-1))return false
   }
   if(s.actionAt!=null&&(!record(s.actionAt)||!Object.entries(s.actionAt).every(([k,t])=>Object.hasOwn(m.tasks,k)&&between(t,0,s.t))))return false
+  if(s.cartProgress!=null&&!between(s.cartProgress,0,1)||s.cartTarget!=null&&![0,1].includes(s.cartTarget)||
+     s.cartHeld!=null&&!bool(s.cartHeld)||s.ventReady!=null&&!between(s.ventReady,0,s.t+14.001))return false
   if(s.shuntTime!=null&&!between(s.shuntTime,0,s.t+.001))return false
   if(f.crane&&s.hoist!==1||f.lift&&!finite(s.openAt)||f.signal&&!finite(s.printReady))return false
   return true
@@ -162,12 +176,13 @@ export function restore(raw,op=null){
     !list(s.enemies,n,(e,i)=>enemy(e,i,initial))||s.enemies.length!==n||!inventory(s,initial)||
     !(op?assignmentProgress(s,editions[op]):progress(s))||!surroundings(s))return null
   if(!['kills','ko','alarms','shots','hits','heads'].every(k=>integer(s.stats[k],1e9)))return null
+  if(s.stats.detections!=null&&!integer(s.stats.detections,1e9))return null
   if(s.difficulty!=null&&!['easy','normal','hard'].includes(s.difficulty)||s.replay!=null&&!bool(s.replay)||
      s.retries!=null&&!integer(s.retries,1e6)||s.penalty!=null&&!between(s.penalty,0,1e9))return null
   if(s.placements!=null&&(!record(s.placements)||!Object.entries(s.placements).every(([k,q])=>
     ['bottle','bottle2','chair','ashtray'].includes(k)&&!s.flags[k]&&xyz(q)&&integer(q.durability,4))))return null
   restoreGate(s)
-  if(!list(s.bolts,12,xyz)||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
+  if(!list(s.bolts,12,bolt)||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
      !list(s.projectiles,24,q=>xyz(q)&&[q.vx,q.vy,q.vz,q.born].every(finite)&&
       ['grenade','bow','bottle','ashtray'].includes(q.item)))return null
   if(s.pose&&(!record(s.pose)||!finite(s.pose.start)||!between(s.pose.duration,.05,4)))return null

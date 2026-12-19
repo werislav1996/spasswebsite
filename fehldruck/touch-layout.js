@@ -9,26 +9,63 @@ export function touchLayout(controls,dialog){
  const saved={portrait:{},landscape:{}}
  try{
   const data=JSON.parse(localStorage.getItem(key))
-  for(const d of Object.keys(saved))for(const b of buttons){
+  for(const d of Object.keys(saved)){
+   const {size,mirror}=data?.[d]||{}
+   if(Number.isFinite(size)&&size>=85&&size<=125)saved[d].size=size
+   if(mirror===true)saved[d].mirror=true
+   for(const b of buttons){
    const id=b.dataset.key,p=data?.[d]?.[id]
    if(Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=1))saved[d][id]=p
+   }
   }
  }catch{}
  let draft=null,drag=null,before
  const set=(b,p)=>{
-  b.style.left='clamp(calc(var(--b) * .8), '+100*p[0]+'%, calc(100% - var(--b) * .8))'
-  b.style.top='clamp(calc(var(--b) * .8), '+100*p[1]+'%, calc(100% - var(--b) * .8))'
+  b.style.left=p[0]*100+'%';b.style.top=p[1]*100+'%'
   b.style.bottom=b.style.right='auto';b.style.translate='-50% -50%'
  }
+ // Eigene Koordinaten bleiben unverändert. Nur die tatsächlich gezeichneten
+ // Mittelpunkte werden bei schmaleren Bildschirmen auseinandergerückt.
  function apply(){
-  const data=(draft||saved)[orientation()]
-  for(const b of buttons){
-   b.removeAttribute('style');b.classList.remove('grabbed')
-   if(data[b.dataset.key])set(b,data[b.dataset.key])
-  }
+  const data=(draft||saved)[orientation()],mirror=!!data.mirror
+  $('southpaw').checked=mirror;$('buttonSize').value=data.size||100
+  touch.style.setProperty('--touch-scale',(data.size||100)*.01)
+  touch.classList.toggle('mirrored',mirror)
   drag=null
-  $('dragHint').textContent='Tasten ziehen · '+(orientation()==='landscape'?'Querformat':'Hochformat')
+  const hidden=[game,touch,...buttons].filter(b=>b.hidden)
+  hidden.forEach(b=>b.hidden=false)
+  for(const b of buttons){b.removeAttribute('style');b.classList.remove('grabbed')}
+  const w=touch.clientWidth,h=touch.clientHeight
+  const top=draft?bar.getBoundingClientRect().bottom+3:Math.min(96,h*.24)
+  const used=[],pad=Math.max(5,parseFloat(getComputedStyle(document.body).getPropertyValue('--safe'))||6)
+  const defaults=Object.fromEntries(buttons.map(b=>[b.dataset.key,b.getBoundingClientRect()]))
+  const places=buttons.map(b=>{
+   const key=b.dataset.key
+   // Auch am rechten Rand zeigt die linke Lehnen-Taste nach links.
+   const swap=mirror&&!data.left&&!data.right&&({left:'right',right:'left'})[key]
+   const a=defaults[swap||key],r=a.width/2
+   const pos=data[key]||[(a.left+r)/w,(a.top+a.height/2)/h]
+   return {b,r,x:w*(mirror?1-pos[0]:pos[0]),y:h*pos[1],manual:!!data[key]}
+  }).sort((a,b)=>b.manual-a.manual||b.r-a.r)
+  for(const {b,r,x,y} of places){
+   const X=limit(x,r+pad,w-r-pad),Y=limit(y,top+r,h-r-6)
+   const fits=(u,v)=>used.every(q=>(q.u-u)**2+(q.v-v)**2>=(q.r+r+2)**2)
+   let u=X,v=Y
+   if(!fits(u,v)){
+    search:for(let d=5;d<w+h;d+=5){
+     for(let j=0,n=Math.ceil(2*Math.PI*d/7);j<n;j++){
+      const a=j*2*Math.PI/n,c=X+d*Math.sin(a),f=Y-d*Math.cos(a)
+      if(c>=r+pad&&c<=w-r-pad&&f>=top+r&&f<=h-r-6&&fits(c,f)){u=c;v=f;break search}
+     }
+    }
+   }
+   used.push({u,v,r});set(b,[u/w,v/h])
+  }
+  hidden.forEach(b=>b.hidden=true)
+  $('dragHint').textContent='Ziehen · '+(orientation()==='landscape'?'Querformat':'Hochformat')
  }
+ $('southpaw').onchange=e=>{if(draft){draft[orientation()].mirror=e.target.checked;apply()}}
+ $('buttonSize').oninput=e=>{if(draft){draft[orientation()].size=Number(e.target.value);apply()}}
  function stop(commit){
   if(!draft)return
   if(commit){
@@ -69,7 +106,9 @@ export function touchLayout(controls,dialog){
    return Math.hypot(p[0]*w-a.x-a.width/2,p[1]*h-a.y-a.height/2)<r+a.width/2-5
   })
   if(overlaps){$('dragHint').textContent='Mehr Abstand zur nächsten Taste';return}
-  set(b,p);draft[orientation()][b.dataset.key]=p
+  set(b,p)
+  const d=draft[orientation()]
+  d[b.dataset.key]=[d.mirror?1-p[0]:p[0],p[1]]
   $('dragHint').textContent=b.getAttribute('aria-label')
  }
  for(const b of buttons){

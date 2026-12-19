@@ -1,0 +1,91 @@
+// Dieselbe Spieluhr steuert Schallquellen, Schrittweite des Gehörs und Anzeige.
+// Weder die Audiohardware noch die Lautstärke des Spielers bestimmen die KI.
+import {tramPose} from './extras.js'
+
+const cut=n=>Math.max(0,Math.min(1,n))
+const falloff=(p,x,y,z,r)=>cut((1-Math.hypot(p.x-x,(p.y-y)*1.5,p.z-z)/r)*1.42)
+const windowAt=(age,length,rise=.14,fall=.35)=>cut(age/rise)*cut((length-age)/fall)
+export const cycles={
+ gust:[10.9,2.25,3.18],wire:[13.6,5.15,2.42],horn:[31.5,5.38,1.46],
+ chain:[8.2,2.8,1.72],pressure:[7.25,1.85,1.64],sorting:[9.7,4.55,1.31],
+ count:[8.84,3.84,1.24]
+}
+export function pulse(s,key){
+ const [every,start,duration]=cycles[key],age=(s.t-start)%every
+ const amount=s.t>=start?windowAt(age,duration,key==='gust'?.66:.11,key==='gust'?.91:.31):0
+ return {age,amount,index:Math.floor((s.t-start)/every)}
+}
+export function liftLevel(s){
+ const after=s.flags?.lift&&Number.isFinite(s.openAt)?.84*windowAt(s.t-s.openAt,1.29):0
+ const counter=!s.flags?.riding?pulse(s,'wire').amount*.84:0
+ return Math.max(liftSpeed(s),after,counter)
+}
+export function liftSpeed(s){
+ const lift=s.transit?.kind==='lift'?s.transit:null
+ if(!lift)return 0
+ const phase=cut(((s.t-lift.start)/lift.duration-.1)/.81)
+ return 4*phase*(1-phase)
+}
+export function railSpeed(s){
+ if(s.shuntHeld)return 0
+ // Die Pendelzüge haben dasselbe Geschwindigkeitsprofil, um 8 s versetzt.
+ const a=cut((((s.shuntTime??s.t)%8)-2.2)/3)
+ return 4*a*(1-a)
+}
+export function floorGain(s,p=s.p){
+ return s.op==='vault'&&p.y<.4&&(p.z>60||p.x>51&&p.z>24)?1.48:1
+}
+const quiet={amount:0,label:''}
+// Die Wolke bleibt sechs Sekunden sichtbar, der Druck fällt früher ab.
+export const steamAge=(s,q)=>s.t-q.until+6
+function mask(s,p){
+ if(!s.op||s.mode==='finale'||!p)return quiet
+ let amount=0,label=''
+ function take(level,text){
+  if(level>amount){amount=level;label=text}
+ }
+ for(const q of s.clouds||[])if(q.steam)
+  take(windowAt(steamAge(s,q),2.49,.065,.36)*falloff(p,q.x,q.y,q.z,15),'Dampfstoss')
+ switch(s.op){
+ case 'tower':{
+  const roof=cut((p.y-12.2)/2.7)
+  take(.92*roof*pulse(s,'gust').amount,'Windböe')
+  take(liftLevel(s)*falloff(p,29,Math.min(10,Math.max(5,p.y)),3.41,17),'Liftmotor')
+  break
+ }
+ case 'depot':{
+  const speed=railSpeed(s)
+  if(speed)for(const x of [10,84]){
+   const {z}=tramPose(s,x),dz=p.z-z
+   take(speed*falloff(p,x,.6,z+Math.max(-8,Math.min(8,dz)),21),'Rangierfahrt')
+  }
+  break
+ }
+ case 'port':{
+  take(pulse(s,'horn').amount*falloff(p,88,6,32,68),'Schiffshorn')
+  const chain=pulse(s,'chain')
+  take(chain.amount*.86*falloff(p,chain.index%2?48:71,4.2,41,32),'Krankette')
+  break
+ }
+ case 'tunnel':{
+  const h=pulse(s,'pressure'),x=h.index%2?94:63
+  take(h.amount*falloff(p,x,2.1,15,33),'Druckablass')
+  take(.81*pulse(s,'sorting').amount*falloff(p,p.x<47?18:81,1.7,p.x<47?52:57,26),'Sortieranlage')
+  break
+ }
+ case 'vault':{
+  const [x,y,z]=counterPosition(p)
+  take(.83*pulse(s,'count').amount*falloff(p,x,y,z,22),'Zählwerk')
+  break
+ }
+ }
+ return {amount,label}
+}
+export function counterPosition(p){
+ return p.z<24?[78,1.3,20]:p.x>51?[77,1.3,67]:p.z>60?[23,1.3,72]:[25,1.3,36]
+}
+export const noiseAt=(s,p=s.p)=>mask(s,p).amount
+export function noiseCue(s,p=s.p){
+ const {amount,label}=mask(s,p)
+ return amount>=.34?label:''
+}

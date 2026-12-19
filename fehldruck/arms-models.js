@@ -76,6 +76,24 @@ function grip(a,id){
 }
 // Zubringer, Lippen und oberste Patrone bleiben am jeweiligen Magazin.
 // Die Messingpunkte sitzen unter den Kontrollöffnungen im Magazinkörper.
+// Sichtstreifen am Magazin. Ein durchgehendes Messinggitter wird einmal
+// gebacken. Seine Zeichenspanne endet an der letzten belegten Reihe.
+function witness(parent,n,x,y,z,span,width){
+  const holder=group(parent,x,y,z),step=span/n,r=step*.39;
+  holder.rotation.y=x>0?PI:0;
+  box(holder,K,0,-span/2,0,2.1,span+3,width+3);
+  for(const side of [-1,1])box(holder,steel,-1.6,-span/2,side*(width/2+1.5),1.8,span+4,2.1);
+  const rounds=group(holder);rounds.name='Sichtpatronen';
+  for(let j=0;j<n;j++){
+    const yy=-(j+.5)*step;
+    barrel(rounds,brass,yy,0,r,width*.76,-1.33);
+    barrel(rounds,nickel,yy,width*.39,r*1.04,1.57,-1.33);
+    oval(rounds,0xc88243,-1.33,yy,-width*.39,r*.91,r*.86,width*.145);
+    if(j===0)rounds.userData.indices=rounds.userData.build.i.length;
+    if((j+1)%5===0)box(holder,nickel,-1.8,yy,-width/2-3.1,2.3,1.8,3);
+  }
+  return rounds;
+}
 function feed(a,pistol=false){
   const mag=a.mag,y=pistol?91:8;
   const r=pistol?5.4:6.1,d=pistol?22:a.id==='mp'?28:38;
@@ -88,10 +106,14 @@ function feed(a,pistol=false){
   barrel(round,K,0,d/2+2,r*.43,1);
   oval(round,0xd6824e,0,0,-d/2+2,r*.92,r*.92,pistol?7:10);
   a.windows=[];
+  if(pistol)witness(mag,12,-14*a.side,83,-3,77,12);
+  else if(a.id==='mp')witness(mag,30,-17.4,-7,-6,132,13);
+  else if(a.id==='carbine')witness(mag,20,-17.9,-7,-4,102,21);
+  else witness(mag,5,-18,-5,0,49,25);
   if(pistol||a.id==='mp')for(let i=0;i<5;i++){
-    const x=pistol?-14.5:-18,at=pistol?78-i*14:-22-i*21;
+    const x=pistol?-14.5*a.side:-18,at=pistol?78-i*14:-22-i*21;
     cyl(mag,K,x,at,9,4,2,0,0,PI/2);
-    const slot=group(mag,x-1.2,at,9);
+    const slot=group(mag,x-1.2*a.side,at,9);
     slot.name='Kontrollloch-'+i;
     cyl(slot,brass,0,0,0,2.45,1.3,0,0,PI/2);
     a.windows.push(slot);
@@ -191,13 +213,15 @@ function revolver(a){
   legend(g,'SETZER  .44',-18.8,8,-205,105,18,-PI/2,0,'#241e1a');
   barrel(rot,steel,0,0,32,74);
   barrel(rot,coal,0,37,30,4);
-  a.chambers=[];
+  a.chambers=[];a.primers=[];
   for(let i=0;i<6;i++){
     const u=Math.sin(i*PI/3),v=Math.cos(i*PI/3);
     barrel(rot,iron,29*v,-7,7,49,29*u);
     barrel(rot,K,19*v,39,8,1,19*u);
     const round=group(rot,19*u,19*v,40);
     barrel(round,brass,0,0,7,2);barrel(round,nickel,0,1.6,3.7,1);barrel(round,K,0,2.5,1.4,1);
+    const primer=group(round,0,0,3.17);primer.name='Zündhütchen-'+i;
+    barrel(primer,0xffd887,0,0,3.3,1.3);a.primers.push(primer);
     a.chambers.push(round);
   }
   wear(g,-18.68,20,-208,117,41,steel,white);
@@ -294,6 +318,9 @@ function repeater(a,id){
     box(a.gate,iron,0,-3,31,17,1.5,44);
     for(let i=0;i<4;i++)box(a.gate,nickel,0,-4,51+i*5,21,1,2);
     box(g,red,0,31,-152,11,4,49);
+    const gauge=group(g,-4,-29,-454);
+    gauge.rotation.x=PI/2;
+    a.tubeRounds=witness(gauge,5,-14,42,0,84,17);
     a.shell=group(g);
     barrel(a.shell,red,0,0,11,64);
     barrel(a.shell,brass,0,29,12,14);
@@ -330,6 +357,27 @@ function repeater(a,id){
       barrel(g,red,72,-54,1.5,4);
       barrel(g,K,6,-491,18,54);
       for(let i=0;i<4;i++)barrel(g,iron,6,-474-i*11,20,6);
+      const brake=a.brake=group(g);brake.name='Sturmbremse';
+      barrel(brake,steel,6,-530,21,24);
+      barrel(brake,brass,6,-525,22,6);
+      bevel(brake,iron,0,6,-551,52,43,43,7);
+      barrel(brake,K,6,-574,13,5);
+      for(const sign of [-1,1]){
+        for(let i=0;i<3;i++){
+          box(brake,K,sign*25.25,7,-537-i*12,3.5,25,6.7,-.18);
+          box(brake,nickel,sign*14,27.4,-537-i*12,12,2,6);
+        }
+        // Zwei abgestützte Schienen und ein geriffelter, weicher Schaft.
+        rod(brake,steel,[sign*19,-14,14],[sign*30,-7,172],6);
+        rod(brake,iron,[sign*26,-39,103],[sign*30,-7,172],8);
+        box(brake,brass,sign*28.8,13,-282,5,33,13,.15);
+        box(brake,brass,sign*28.8,13,-301,5,33,6,.15);
+        for(let j=0;j<7;j++)box(brake,coal,sign*30,-19-j*7,230,9,4,69);
+      }
+      bevel(brake,leather,0,-4,188,58,24,129,10);
+      bevel(brake,K,0,-38,276,65,103,22,9);
+      box(brake,brass,0,-36,266,61,92,4);
+      legend(brake,'STURM',-30.35,-4,186,79,15,-PI/2,0,'#ffce72');
       // Rückklappbares Notvisier mit Federstift, vor der Reflexoptik.
       a.fold=group(g,0,37,-169);
       cyl(g,steel,0,37,-169,5,48,0,0,PI/2);
@@ -371,7 +419,22 @@ function crossbow(a){
   }
   bevel(g,leather,0,-36,-245,46,30,171);
   for(let i=0;i<9;i++)bevel(g,wood,0,-35,-169-i*19,51,32,10);
-  a.limbs=[];a.strings=[];
+  a.limbs=[];a.strings=[];a.cams=[];
+  const brace=a.brace=group(g);brace.name='Hebelspanner';
+  const accent=0x48c9bc;
+  for(const sign of [-1,1]){
+    box(brace,accent,sign*32,5,-259,6,19,133);
+    rod(brace,steel,[sign*32,1,-176],[sign*35,3,-396],4);
+    for(let j=0;j<4;j++)box(brace,K,sign*36,4,-229-j*23,3,17,6,.27);
+  }
+  const lever=a.lever=group(brace,-34,4,-225);lever.name='Spannbügel';
+  cyl(lever,brass,0,0,0,16,15,0,0,PI/2);
+  cyl(lever,K,-10,0,0,9,6,0,0,PI/2);
+  rod(lever,iron,[0,0,0],[-12,-38,96],9);
+  rod(lever,steel,[-12,-38,96],[-18,-22,165],7);
+  rod(lever,coal,[-18,-22,159],[-18,-22,195],13);
+  rod(lever,accent,[-18,-22,185],[-18,-22,190],14);
+  legend(brace,'S / 90',-36,6,-352,52,15,-PI/2,0,'#6bffdd');
   for(const sign of [-1,1]){
     const limb=group(g,sign*23,8,-487);
     limb.scale.x=sign;
@@ -385,6 +448,16 @@ function crossbow(a){
     cyl(limb,brass,279,10,127,24,4);
     cyl(limb,K,279,13,127,17,4);
     cyl(limb,steel,279,0,127,7,36);
+    const cam=group(limb,279,17,127);cam.name=sign<0?'Umlenkrolle-L':'Umlenkrolle-R';
+    cyl(cam,coal,0,0,0,43,10);cyl(cam,accent,0,6,0,39,4);cyl(cam,iron,0,9,0,33,5);
+    for(let j=0;j<6;j++){
+      const theta=j*PI/3;
+      cyl(cam,K,21*Math.sin(theta),12,21*Math.cos(theta),7,3);
+    }
+    cyl(cam,brass,0,13,0,10,6);box(cam,white,0,15,24,5,2,24);
+    a.cams.push(cam);
+    const cable=group(brace);cyl(cable,accent,0,0,0,2,1);
+    (a.auxCords??=[]).push(cable);
     a.limbs.push(limb);
     const cord=group(g);
     cyl(cord,K,0,0,0,2.4,1);

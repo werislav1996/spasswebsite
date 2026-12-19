@@ -150,6 +150,13 @@ export function input(getState,getOptions,pause){
    e.preventDefault();if(wheel.open())wheel.close();else if(puzzle())send(e,'cancel');else pause();return
   }
   if(e.ctrlKey&&e.code!=='ControlLeft'&&e.code!=='ControlRight')e.preventDefault()
+  if(puzzle()&&getState().lockTarget==='compare'){
+   if(/^Digit[1-3]$/.test(e.code))send(e,'choose',Number(e.code.slice(-1))-1)
+   else if(e.code==='KeyF'||e.code==='Enter')send(e,'use')
+   else if(['ArrowUp','KeyW','ArrowLeft'].includes(e.code))send(e,'row',-1)
+   else if(['ArrowDown','KeyS','ArrowRight'].includes(e.code))send(e,'row',1)
+   e.preventDefault();return
+  }
   if(puzzle()&&!['KeyF','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))return
   keep(e,e.code,true)
   if(bindings[e.code]){e.preventDefault();send(e,bindings[e.code])}
@@ -179,6 +186,8 @@ export function input(getState,getOptions,pause){
   if(puzzle()){
    e.preventDefault()
    if(e.target.closest('#cancel')){send(e,'cancel');return}
+   const entry=e.target.closest('[data-entry]')
+   if(entry){send(e,'choose',Number(entry.dataset.entry));return}
    const hold=!!e.target.closest('#hold')
    if(hold)keep(e,'hold',true)
    pointers.set(id,{x,y,kind:hold?'hold':'drag',target:e.target})
@@ -189,12 +198,12 @@ export function input(getState,getOptions,pause){
   if(e.pointerType==='mouse'&&!button&&!wheel.open())return
   if(!button&&e.target!==canvas&&!wheel.open())return
   setTouch(true)
-  const kind=wheel.open()?'pick':button?.dataset.key||(x<innerWidth*.43?'walk':'look')
+  const kind=wheel.open()?'pick':button?.dataset.key||((touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43?'walk':'look')
   if((kind==='walk'||kind==='swap')&&has(kind))return
   const q={kind,x,y,button,start:at(e),target:e.target}
   e.preventDefault();e.target.setPointerCapture(id);pointers.set(id,q)
   if(kind==='walk'){
-   stick.style.left=(x-stick.offsetWidth/2)+'px';stick.style.top=(y-stick.offsetHeight/2)+'px'
+   stick.style.right='auto';stick.style.left=(x-stick.offsetWidth/2)+'px';stick.style.top=(y-stick.offsetHeight/2)+'px'
   }else if(kind==='aim'){
    tapAim=!tapAim;keep(e,'tapAim',tapAim);button.classList.toggle('on',tapAim)
   }else if(kind==='pick')wheel.hover(x,y)
@@ -273,7 +282,7 @@ export function input(getState,getOptions,pause){
  })
  function sample(time){
   const i=buffer.sample(time),s=getState(),o=getOptions()
-  if(puzzle())return {use:i.use,hold:i.hold,cancel:i.cancel,drag:i.drag,x:i.x}
+  if(puzzle())return {choose:i.choose,row:i.row,use:i.use,hold:i.hold,cancel:i.cancel,drag:i.drag,x:i.x}
   if(i.dx||i.dy){
    const factor=Math.sqrt(zoom(s.w))
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor

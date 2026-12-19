@@ -67,7 +67,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           }
           window.starts=[]
           AudioBufferSourceNode.prototype.start=function(t,...args){
-            const v={when:t,now:this.context.currentTime,src:this,low:18000,pan:0,gains:[],length:args[1]}
+            const v={when:t,now:this.context.currentTime,src:this,low:18000,pan:0,gains:[],offset:args[0],length:args[1]}
             v.name=labels.get(this.buffer)
             for(let n=next.get(this);n;n=next.get(n)){
               if(n instanceof BiquadFilterNode){v.low=n.frequency.value;v.filter=n}
@@ -256,6 +256,22 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           ok(!a.stats().reading&&gameGate.value>.95&&musicGate.value>.87,'kein Wiederanlauf')
           ok(!interrupted,'Sprache bei Rückkehr neu gestartet')
           a.reset()
+          // Die Zusätze bleiben am tatsächlichen Auslöseblock der Waffe.
+          for(const [id,variant,label,delay] of [['carbine','sturm','muzzleBrake',.003],['bow','sehne','pulleyPair',.019]]){
+            a.reset();starts.length=0
+            ok(a.shot(id,id==='bow',null,1.5,variant),'Variante '+id)
+            const layer=starts.find(v=>v.name===label)
+            ok(layer&&near(layer.when-starts[0].when,delay),'Schusslage '+label)
+          }
+          for(const empty of [false,true]){
+            a.reset();starts.length=0
+            ok(a.mechanic({action:'out',empty,hand:empty?'L':'R'}),'Magazin lösen')
+            const v=starts.at(-1)
+            ok(v.name===(empty?'emptyMag':'magPouch')&&(empty?v.pan<0:v.pan>0),'Magazinseite')
+            ok(Math.abs(v.when-v.now-(empty?.38:.046))<.016,'Magazinfall')
+            ok(a.mechanic({action:'string',variant:'sehne'})&&starts.at(-1).name==='pulleyPair','Rollenpaar')
+          }
+          a.reset()
           const reports=[],returns=[]
           for(const [x,z,y,zone] of [[16,74,0,'street'],[10,44,0,'yard'],[35,18,0,'rotary'],
             [80,15,5,'office'],[94,50,4,'stairs'],[82,51,0,'shipping'],[46,54,0,'fold']]){
@@ -305,6 +321,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             if(mode==='street')Object.assign(s.p,{x:16,z:74})
             for(let j=0;j<10;j++){s.t+=.02;a.update(s,.02);await wait(20)}
           }
+          a.reset();starts.length=0
+          for(let i=0;i<40;i++)ok(a.shot('mp'),'Schuss unter Volllast '+i)
+          ok(a.play('windup')&&a.play('gateWarn')&&a.stats().active===42,'zwei reservierte Warnplätze')
           const assignments=[],returnsExtra=[],finales=[]
           const profiles=[
             ['tower','archive',29,5,21,19],['tower','cabin',29,7,2.5,11],['tower','roof',25,15,24,113],
@@ -334,6 +353,32 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           })
           ok(mono?power[0]>.0003:power[1]>power[0]*1.5,'Kanaltrennung '+power)
           const present=name=>starts.some(v=>v.name===name)
+          // Benutzte Simulationszeit beim Laden, Lesen und Fortsetzen.
+          for(const [op,time,clip] of [['port',5.78,'shipHorn'],['port',3.2,'chainRun'],
+              ['tunnel',2.25,'blowdown'],['tunnel',4.95,'sorter'],['vault',4.24,'counter']]){
+            const q=session(false,op)
+            a.reset();starts.length=0;q.t=time;a.update(q,.016)
+            const find=()=>starts.filter(v=>v.name===clip)
+            ok(find().length===1&&near(find()[0].offset,.4),'Kontrollpunkt '+clip)
+            q.mode='table';a.update(q,.016);await audioWait(125)
+            q.mode='play';q.t+=.05;a.update(q,.016)
+            ok(find().length===2&&near(find()[1].offset,.45),'Lektüre '+clip)
+            await audioWait(104);q.t+=.1;a.update(q,.1)
+            ok(find().length===2,'Doppelstart '+clip)
+          }
+          a.reset();starts.length=0
+          const marble=session(false,'vault')
+          Object.assign(marble.p,{x:23,y:0,z:72})
+          a.update(marble,.016)
+          ok(a.play('step',marble.p,{surface:'tile'}),'Marmor')
+          const echoes=starts.filter(v=>v.name?.startsWith('marbleStep'))
+          ok(echoes.length===3&&near(echoes[1].when-echoes[0].when,.048)&&
+            echoes[0].gain>echoes[1].gain&&echoes[1].gain>echoes[2].gain,'Marmorantwort')
+          const vapour={...marble.p,steam:true,until:marble.t+6}
+          marble.clouds.push(vapour)
+          for(const cue of ['breakerOff','breakerOn','cart','steam'])ok(a.play(cue,vapour)&&present(cue),cue)
+          marble.t+=.02;a.update(marble,.02)
+          ok(starts.filter(v=>v.name==='steam').length===1,'Dampf doppelt')
           const move=async(q,t)=>{
             await audioWait(104)
             q.t=t;a.update(q,.117)

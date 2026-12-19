@@ -29,7 +29,10 @@
  <canvas id="overlay"></canvas>
  <button id="skip" hidden>Überspringen ↗</button>
  <div id="layoutBar" hidden>
-  <strong id="dragHint">Tasten verschieben</strong>
+  <div class="layoutTools"><strong id="dragHint">Tasten verschieben</strong>
+   <label><input type="checkbox" id="southpaw"> Linkshändig</label>
+   <label>Grösse <input id="buttonSize" type="range" min="85" max="125" step="5" value="100"></label>
+  </div>
   <div class="row"><button id="layoutCancel">Zurück</button><button id="layoutReset">Standard</button><button id="layoutSave" class="red">Speichern</button></div>
  </div>
  <div id="goal"><strong></strong><span></span></div>
@@ -64,6 +67,15 @@
   </div>
  </div>
  <div id="puzzle" hidden>
+  <div id="compareBook" hidden>
+   <small>RENTENBANK  /  SICHERUNGSKOPIE  ·  04:47</small>
+   <h3>Welche Buchung wurde verändert?</h3>
+   <div><span>Konto</span><span>Register</span><span>Doppelbuch</span></div>
+   <button data-entry="0"><span>1 · R 16</span><span>3 280.–</span><span>3 280.–</span></button>
+   <button data-entry="1"><span>2 · R 17</span><span>4 820.–</span><span>1 820.–</span></button>
+   <button data-entry="2"><span>3 · R 18</span><span>4 280.–</span><span>4 280.–</span></button>
+   <p id="bookNote" role="status"></p>
+  </div>
   <div id="negative"></div><div class="puzzleLine"><button id="cancel">Abbrechen</button><span></span><button id="hold">Halten →</button></div>
  </div>
  <div id="death" class="veil" hidden><strong>FEHLDRUCK</strong><span>Der letzte Kontrollpunkt wird geladen.</span></div>
@@ -72,13 +84,21 @@
  <div class="dialog" id="archive" hidden>
   <div class="row"><h2>Archiv</h2><button id="archiveClose">Zurück</button></div>
   <label>Neue Spiele <select id="difficulty"><option value="easy">Leicht</option><option value="normal">Normal</option><option value="hard">Schwer</option></select></label>
+  <h3>Werkstatt</h3>
   <label>Waffenvariante <select id="variant"></select></label>
-  <p id="variantInfo"></p><small id="finds"></small>
+  <p id="variantInfo"></p>
+  <fieldset id="kit"><legend>Startwaffen für neue Sondereinsätze</legend>
+   <label>Platz 2 <select id="primary"></select></label>
+   <label>Platz 3 <select id="secondary"></select></label>
+   <label><input type="checkbox" id="quietStart"> Mit gedämpfter Korrex beginnen</label>
+   <small id="kitInfo"></small>
+  </fieldset><small id="finds"></small>
+  <details id="clippings" hidden><summary>Notizen am Rand</summary><div></div></details>
   <h3>Kapitel wiederholen</h3>
   <p>Jeder erreichte Kontrollpunkt öffnet ein Kapitel auf dieser Stufe. Wiederholungen lassen deinen Spielstand und deine Bestzeit unverändert.</p>
   <div id="chapters"></div>
   <h3>Bestleistungen</h3>
-  <p>Je ein Stempel für Abschluss, keinen Alarm und keinen Neustart. Die schnellste Zeit und die meisten Stempel zählen getrennt.</p>
+  <p>Ein Stempel für den Abschluss, einer ohne Neustart, einer für Diskretion. Dafür zählen null Funkalarme, höchstens <b id="maxSeen"></b> Entdeckungen und höchstens <b id="maxKills"></b> Abschüsse. Die Pause zeigt deinen Stand. Der Liftüberfall und der Boss zählen nicht als Entdeckung. Die schnellste Zeit und die meisten Stempel zählen getrennt.</p>
   <div id="records"></div>
   <small id="archiveWarning" role="status"></small>
  </div>
@@ -94,6 +114,7 @@
  </div>
  <div class="dialog" id="escape" hidden>
   <small id="chapter"></small><h2>Redaktionspause</h2><p id="pausedGoal"></p>
+  <small id="discretion" hidden></small>
   <button id="resume" class="red">Weiterspielen</button><button id="checkpoint">Letzter Kontrollpunkt</button>
   <button id="pauseOpt">Optionen</button><button id="home">Hauptmenü</button>
  </div>

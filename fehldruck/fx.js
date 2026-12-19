@@ -1,3 +1,4 @@
+import {valves} from './revier.js'
 import {editions} from './extras.js'
 // Kurze Effekte im selben Weltkoordinatensystem wie der Treffer.
 // Alle Geometrien und der Abziehbildbogen bleiben über Kontrollpunkte hinweg bestehen.
@@ -530,6 +531,13 @@ export function createFX(scene){
     // Nach einem Holztreffer übernimmt die Fundstückdarstellung den Bolzen.
     for(const q of s.clouds) {
       const phase=clamp((q.until-t)*2)*clamp((6.04-(q.until-t))*1.87);
+      if(q.steam&&s.op){
+        const [x,y,z,yaw]=valves[s.op]
+        for(let j=0;j<11;j++){
+          const f=(j/11+t*1.54)%1,d=.26+1.46*f,r=(.11+.57*f)*phase
+          put(dust,x+d*Math.sin(yaw),y+f*f*.41,z+d*Math.cos(yaw),r,r,r,white,j,t)
+        }
+      }
       for(let j=0;j<29;j++){
         const a=j*2.4+t*.19,r=(.45+j%9*.193)*phase,rad=(1.65+.34*Math.sin(j+t*1.26))*phase;
         put(dust,q.x+Math.sin(a)*r,q.y+.61+Math.sin(6*j+t*.75)*.871,q.z+Math.cos(a)*r,rad,rad*.92,rad,j%3?white:grey,a,j);

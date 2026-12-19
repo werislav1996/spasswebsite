@@ -148,6 +148,7 @@ for(const [op,map] of Object.entries(editions)){
   assert(Math.abs(15/scoreStep(s)-q.bpm)<1e-8)
   for(let i=0;i<480;i++){
     s.t=i/24
+    if(op==='depot')s.shuntTime=s.t
     if(op==='tower'){
       s.transit=i<88?{kind:'lift',start:0,duration:3.6}:null
       s.flags.lift=i>=88;s.openAt=3.96
@@ -157,9 +158,9 @@ for(const [op,map] of Object.entries(editions)){
   const targets={
     tower:['liftDrive','liftCable','breakerOff','breakerOn','roofWind'],
     depot:['railRun','contactArc','lineBell','airValve','railPoints','coupler'],
-    port:['quayWater','gullCry','diesel','boatEngine','shipHorn','chainLoad'],
-    tunnel:['airValve','pipeAir','inTube','capsuleSend','capsuleCatch'],
-    vault:['vaultVent','vaultBolts','register','verified']
+    port:['quayWater','gullCry','diesel','boatEngine','shipHorn','chainLoad','chainRun'],
+    tunnel:['airValve','pipeAir','inTube','capsuleSend','capsuleCatch','blowdown','sorter'],
+    vault:['vaultVent','vaultBolts','register','verified','counter']
   }
   const played=[]
   s.mode='finale';s.finalAt=20

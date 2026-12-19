@@ -1,6 +1,45 @@
 # FEHLDRUCK · Prüfung vom 19. Dezember 2026
 
-## Ausbau der Kampagne und fünf Sondereinsätze
+## Phase 4A bis 4C
+
+Geprüft unter Windows mit Node 24.15 und Chrome 159. Die [Aufgabenliste](AUFGABEN.md) führt die Geräteprüfung, unabhängige Erstspiele und die subjektive Hörprobe weiterhin separat auf. Die Zeitangaben stammen aus aufgezeichneten oder berechneten Eingaben.
+
+| Bereich | Beobachtung |
+| --- | --- |
+| Druckhaus | Vier Chrome-Fahrten über alle sechs Kontrollpunkte zum Abspann und zum Neustart. Die Simulation kam direkt nach 81,29 s ans Ziel, leise nach 210,67 s, mit Erkundung nach 177,08 s und auf dem Weg «Einsatz» nach 96,18 s aktiver Zeit. Beide Abschlüsse des Bosskampfs erreicht. |
+| Sondereinsätze | Fünf Schlusssequenzen und fünf Auswertungen. Nach Neuladen «Neu starten» abgebrochen und jeweils Abschnitt vier fortgesetzt. Anschliessend Wiederholung und bestätigten Neustart geprüft. Der Posttunnel erkennt Halten, Loslassen und Ziehen auf dem Touchscreen. Die Bank erkennt Mausklick, Zahlentasten und Pfeiltasten. |
+| Stufen | [84 vollständige Simulationsfahrten](tests/STUFEN.md) mit drei Stufen und zwei Eingabeprofilen. Die ungenaue Figur nutzt im Hafen die MP und holt vor dem Endkampf einen Verbandskasten. Alle fünf direkten Browserfahrten mit 23 bis 27 Abschüssen erhielten zwei Stempel. |
+| Spielstände | 90 Kontrollpunkte aus vier früheren Kampagnenfassungen sowie 35 alte Sicherungen aus `bffb6f5` für alle 20 Einsatzabschnitte geladen und weitergerechnet. 61 beschädigte Kampagnenstände verworfen. Alle 215 erlaubten Startkombinationen aus beiden Waffenplätzen und fünf Einsätzen samt Schalldämpfer geprüft. |
+| Wachen und Umgebung | Der Dachweg über dem Liftschacht bleibt auf 15 m. `tests/kulissen.mjs` geht ihn in 200 Schritten ab. Schutz im Dunkeln, unterbrochene Meldungen, vermisste Partner und Rückzug geprüft. Zehn Schalter, fünf Ventile und fünf Wagen in Chrome einzeln aufgenommen. Die Simulation prüft Standpositionen, Schüsse aufs Ventil, Abklingzeit und beidseitige Wagenfahrt mit Halt vor Martin und vor einer Wache. [Bilder](KULISSEN.md) |
+| Waffen | Die Zeitlupenprüfung nutzt die echten 3D-Modelle. Acht Inspektionen und Nahkampfbewegungen, fünf Magazinübergaben mit leerem und angebrochenem Magazin, 30 sichtbare Ladestände, vier Umbauten, 124 Abbrüche beim Nachladen und 11 Holztreffer mit Bolzen. Der Stahltresor nimmt keinen Bolzen auf. |
+| Ton | 309 Clips geladen. 19 Raumprofile, 51 Bedienstellen, sieben wiederkehrende Geräuschfenster, Dampf, Wind, Tram und Marmorboden. Stereo und Mono geprüft, ebenso Warnungen bei vielen gleichzeitigen Quellen. Der Web-Audio-Test weist Startaufträge und Signalpegel nach. Lautsprecherlatenz und subjektiver Höreindruck bleiben offen. [Tonregie](TON.md) |
+| Eingabe | Verschieben, Spiegeln und Vergrössern der zwölf Tasten, Gehen rechts, Formatwechsel zwischen 844 × 390, 667 × 320 und 390 × 844, Abbruch, Speicherung und Neuladen. Zusätzlich App-Wechsel, Tod, Pause und Rückkehr mit Ton. |
+| Bildzeiten | 24 000 kurze Strahlen lieferten denselben Abstand und Treffertyp wie die vollständige Suche. Die Anzeige aktualisiert unveränderte Werte seltener und die Schlusssequenz berechnet die Kartenbewegung einmal pro Bild. |
+
+### Dritter Stempel
+
+Die erste Grenze mit zwei Entdeckungen und vier Abschüssen war schon vor der Direktion im Hochhaus ausgeschöpft. Die endgültige Wertung verlangt einen Durchgang ohne Funkalarm mit höchstens acht Entdeckungen und acht Abschüssen. Die Pause zeigt beide Zähler und den Funkstatus. Frühere Rekorde bleiben erhalten. Die zusätzliche Hochhausfahrt auf Leicht mit gedämpfter Korrex endete mit acht Entdeckungen, acht Abschüssen, einem Griff und keinem Funkalarm. Diese Prüfung belegt eine erreichbare Bestwertung im Hochhaus. Die vier anderen Einsätze und das Druckhaus wurden auf Abschluss geprüft. Für sie liegt kein durchgehender Drei-Stempel-Nachweis vor.
+
+### Lastprobe
+
+`tests/stress.py --gpu` rendert dieselbe Nahszene dreimal. Nach dem Anlauf wurden je Format insgesamt 66 Bilder gemessen. Auf der Radeon 740M unter Direct3D 11 betrug der Median bei 1366 × 768 und 844 × 390 jeweils 16,7 ms. Das 95. Perzentil betrug im letzten Lauf jeweils 17,4 ms, im vorangehenden Lauf 17,2 ms. Diese kurze Stichprobe umfasst keine echten Mobilgeräte oder langen Spielsitzungen. Sie belegt keine garantierte Bildrate.
+
+### Zusätzliche Prüfungen ab Projektstamm
+
+~~~powershell
+node fehldruck/tests/stufen.mjs
+node fehldruck/tests/schatten.mjs
+node fehldruck/tests/strahlen.mjs
+node fehldruck/tests/revier.mjs
+node fehldruck/tests/taktik.mjs
+node fehldruck/tests/audio-fenster.mjs
+python -B -X utf8 fehldruck/tests/einsaetze.py --gpu --shots "$env:TEMP/fehldruck-bilder"
+python -B -X utf8 fehldruck/tests/zeitlupe.py --gpu
+python -B -X utf8 fehldruck/tests/audio.browser.py --gpu
+python -B -X utf8 fehldruck/tests/stress.py --gpu
+~~~
+
+## Frühere Prüfung der Phasen 2 und 3
 
 Die [Aufgabenliste](AUFGABEN.md) bezieht sich auf die drei bereits in `9e87334` enthaltenen Einsätze. Posttunnel und Banktresor führen die Handlung weiter. Alle neuen Tests liefen unter Windows mit Node 24 und Chrome 159. Für die Browserfahrten wurden Eingaben aufgezeichnet und dem Spiel im Takt von 120 Hz übergeben. Der Browser rendert dabei ausgewählte Zeitpunkte. Die gemessenen Spielzeiten eignen sich zum Vergleichen der Routen. Sie sagen wenig darüber aus, wie lange ein Mensch für sein erstes Spiel braucht.
 

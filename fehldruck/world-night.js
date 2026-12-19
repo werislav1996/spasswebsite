@@ -1,5 +1,6 @@
 // Die Fassaden, Papierwickel und Leuchten verwenden dieselben Bruchformen
 // wie die Druckerei. Nur die Lichtkreise liegen je Schauplatz anders.
+import {zones} from './revier.js'
 import {windowPiece,paperDamage} from './world-damage.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const P=Math.PI,R=P/2,gold=0xf2b54b,blue=0x205d75
@@ -64,7 +65,7 @@ export function lighting(k,id,m,move){
   end()
   move.push(s=>{
    h.visible=!!s.damage?.[damageId]?.level
-   g.visible=!h.visible&&!(id==='tower'&&s.flags.pass&&!s.flags.current)
+   g.visible=!h.visible&&!(id==='tower'&&s.flags.pass&&!s.flags.current)&&!zones[id].some((q,j)=>q.index===i&&s.flags['circuit'+j])
    uniforms.fixture.value[i].w=g.visible?radius:-radius
   })
  })

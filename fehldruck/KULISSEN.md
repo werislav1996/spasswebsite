@@ -10,6 +10,14 @@
 | Unter der Sihl | Sackzettel und Stempel in der Sihlpost führen zur Leitkarte. Hinter der Postbahn folgen Zuluft, Abluft und Druckprobe auf der Galerie. Über die Südtreppe geht es zur Packstelle. Die Kamera begleitet Kapsel R 17 durch sechs Leitungsabschnitte ins Gewölbe. |
 | Das zweite Buch | Kapsel und Siegelbuch öffnen das Archiv. Register und Doppelbuch belegen die Abweichung. Nach Quittung, Filmkopie und Versiegelung wird der Vergleich im Kundensaal öffentlich. Auf der Tafel stehen 4 820.– im Soll, 1 820.– im Ist und die Umleitung von 3 000.– an Morgenrot. |
 
+## Licht, Geräusche und bewegliche Deckung
+
+Pro Einsatz gibt es zwei eigene Lichtkreise, ein Dampfventil und einen Rollwagen. `revier.js` ordnet den Bedienflächen die Leuchten, Ventilrichtungen und Wagenbahnen zu. `world-revier.js` zeichnet die Bedienhebel, die Manometer, die Warnstreifen am Gleis und je ein Erinnerungsstück im versteckten Schliessfach. Der vierte und fünfte Sonderdruck schalten je einen weiteren Waffenumbau frei. Im Archiv bleibt der Text jedes Fundes lesbar.
+
+Auf dem Dach und im Hafen ziehen Regenschauer vor dem Morgenhimmel vorbei. Der Zollschuppen und sein Nebenraum sind überdacht. **Bewegungsarm** blendet die Regentropfen aus. Die [Tonregie](TON.md) verbindet die Schallquellen mit der Bewegung der Wachen und den Hinweisen zum Schleichen.
+
+[Schaltkasten](previews/tower-circuit0.jpg) · [Dampfventil](previews/tunnel-steam.jpg) · [Rollwagen](previews/port-cart.jpg) · [Druckprobe](previews/tunnel-pult.jpg) · [Buchvergleich](previews/vault-pult.jpg)
+
 ## Schlussbilder aus dem Spiel
 
 Die Aufnahmen zeigen den letzten Teil jeder Fahrt. Sie enthalten die Auflösung des jeweiligen Auftrags.

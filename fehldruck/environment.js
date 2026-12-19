@@ -1,6 +1,7 @@
 // Ort und Zeitpunkt des Treffers gelten für Physik, Geräusche und sichtbare Schäden.
+import {vent} from './revier.js'
 import {editions} from './extras.js'
-import {breakables,damageScale} from './layout.js'
+import {breakables,damageScale,solids} from './layout.js'
 import {clamp,len,wall,obstacle,sound} from './space.js'
 
 function normalAt(b,p){
@@ -16,9 +17,44 @@ function normalAt(b,p){
  if(x<z)return {x:p.x>(b.left+b.right)/2?1:-1,y:0,z:0}
  return {x:0,y:0,z:p.z>(b.front+b.back)/2?1:-1}
 }
+// Der Bolzen behält die Normale des getroffenen Körpers. Bei einem Wagen
+// oder einer Kranlast bewegt sich auch der greifbare Punkt im Spielstand.
+function attachBolt(at,b,n){
+ at.nx=n.x;at.ny=n.y;at.nz=n.z
+ if(b?.dynamic==='cart'||b?.dynamic==='freight'){
+  at.anchor=b.dynamic==='cart'?'cart':b.serial
+  at.offset={x:at.x-b.x,y:at.y-b.y,z:at.z-b.z}
+ }
+}
+export function moveBolts(s){
+ if(!s.bolts.length)return
+ const m=editions[s.op]
+ for(const at of s.bolts){
+  if(at.nx===undefined){
+   // Ältere Ausgaben haben ausschliesslich Weltkoordinaten gespeichert.
+   for(const base of m?.solids||solids){
+    if(base.mat!=='wood')continue
+    const b=obstacle(s,base)
+    if(!b)continue
+    const x=Math.abs(at.x-b.x)-b.w/2,y=Math.abs(at.y-b.y)-b.h/2,z=Math.abs(at.z-b.z)-b.d/2
+    if(Math.abs(Math.max(x,y,z))>.035)continue
+    const n=x>y&&x>z?{x:Math.sign(at.x-b.x),y:0,z:0}:y>z?{x:0,y:Math.sign(at.y-b.y),z:0}:{x:0,y:0,z:Math.sign(at.z-b.z)}
+    attachBolt(at,b,n)
+    break
+   }
+   if(at.nx===undefined)attachBolt(at,null,{x:0,y:1,z:0})
+  }
+  if(!m||!at.anchor||!at.offset)continue
+  const base=at.anchor==='cart'?m.cart:m.solids.find(b=>b.dynamic==='freight'&&b.serial===at.anchor)
+  const b=base&&obstacle(s,base)
+  if(!b)continue
+  at.x=b.x+at.offset.x;at.y=b.y+at.offset.y;at.z=b.z+at.offset.z
+ }
+}
 const sounds={pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
 export function impact(s,hit,a,emit,cosmetic=true){
  const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
+ if(kind==='steamPipe')vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
  const heavy=['pump','rifle','revolver','grenade'].includes(a.id)
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
@@ -33,7 +69,9 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(tear||cosmetic)emit({type:'impact',pos,mat,force:a.id==='pump'?6:3,normal,damageId:id})
  if(a.id==='bow'&&mat==='wood'){
   if(s.bolts.length>=12)s.bolts.shift()
-  s.bolts.push(pos)
+  const at={...pos}
+  attachBolt(at,b,normal)
+  s.bolts.push(at)
  }
  if(!cosmetic||tear||last||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
     ['grenade','ashtray','bottle','bow'].includes(a.id))return

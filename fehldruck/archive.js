@@ -1,12 +1,34 @@
+import {margins} from './revier.js'
 import {editions} from './extras.js'
 import {names} from './mission.js'
-import {VARIANTS} from './weapons.js'
-import {preferred,prefer,variants,levels,resumeMission,resumeChapter,collected,best,clock,fresh} from './progress.js'
+import {GUNS,VARIANTS} from './weapons.js'
+import {limits,preferred,prefer,variants,kit,setKit,arms,outfitFor,levels,resumeMission,resumeChapter,collected,best,clock,fresh} from './progress.js'
 
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const b=document.createElement(tag);b.textContent=text;return b}
 export function archive(dialog,begin,launch){
+ function workshop(){
+  const load=kit()
+  for(const [id,other] of [['primary','secondary'],['secondary','primary']]){
+   const select=$(id)
+   select.replaceChildren(new Option('Nach Einsatz',''))
+   for(const key of arms){
+    const option=new Option(GUNS[key].name,key)
+    option.disabled=key===load[other];select.add(option)
+   }
+   select.value=load[id]
+  }
+  $('quietStart').checked=load.quiet
+  $('kitInfo').textContent=load.quiet?'Gedämpfte Korrex auf Platz 1 · B zum Abschrauben':'Platz 1 bleibt für die Korrex reserviert'
+ }
+ for(const id of ['primary','secondary','quietStart'])$(id).onchange=()=>{
+  const ok=setKit($('primary').value,$('secondary').value,$('quietStart').checked)
+  $('archiveWarning').textContent=ok?'':'Ausrüstung nur in dieser Sitzung gespeichert'
+  workshop()
+ }
  function refresh(){
+  workshop()
+  $('maxSeen').textContent=limits.seen;$('maxKills').textContent=limits.kills
   const {difficulty:d,variant:v}=preferred(),finds=collected()
   $('difficulty').value=d;$('modeLabel').textContent=levels[d]
   $('variant').replaceChildren(new Option('Standard',''))
@@ -15,8 +37,15 @@ export function archive(dialog,begin,launch){
    option.disabled=!active;$('variant').add(option)
   }
   $('variant').value=v||''
-  $('variantInfo').textContent=v?VARIANTS[v].hint:'Finde Sonderdrucke in den fünf Nebenräumen. Der erste Fund schaltet die Präzisionspistole frei, der dritte die kurze MP.'
+  $('variantInfo').textContent=v?VARIANTS[v].hint:'Finde Sonderdrucke in den fünf Nebenräumen. 1 · Präzisionspistole, 3 · Kurzlauf, 4 · Sturm, 5 · Schnellzug.'
   $('finds').textContent=finds.length+' / 5 Sonderdrucke'+finds.map(id=>' · '+editions[id].name).join('')
+  const notes=$('clippings').querySelector('div')
+  $('clippings').hidden=!finds.length;notes.replaceChildren()
+  for(const id of finds){
+   const card=document.createElement('article'),[tag,caption]=margins[id]
+   card.append(node('b',editions[id].name+' · '+tag),node('p',caption))
+   notes.append(card)
+  }
   $('chapters').replaceChildren();$('records').replaceChildren()
   for(let n=1;n<names.length;n++){
    const b=node('button','0'+n+'  /  '+names[n]),state=resumeChapter(n,d)
@@ -37,14 +66,15 @@ export function archive(dialog,begin,launch){
   for(const [i,[id,m]] of Object.entries(editions).entries()){
    const row=document.createElement('div'),b=document.createElement('button'),saved=resumeMission(id,d)
    row.className='missionRow';b.id=id
-   b.append(node('b','0'+(i+1)),m.name+' · '+m.title,node('span',saved?'Von vorn beginnen · '+m.lead:m.lead))
-   b.onclick=()=>launch(id)
+   b.append(node('b','0'+(i+1)),m.name+' · '+m.title,node('span',saved?'Weiter · '+saved.stage+'/4 · '+m.sections[saved.stage-1]:m.lead))
+   b.onclick=()=>saved?begin(saved):launch(id,false)
+   if(!saved)b.append(node('small',outfitFor(id).map(key=>GUNS[key].name).join('  /  ')))
    row.append(b)
    if(saved){
-    const next=node('button','Weiter')
-    next.className='carry';next.id='continue-'+id
-    next.append(node('span','Teil '+saved.stage+' / 4'))
-    next.onclick=()=>begin(saved);row.append(next)
+    const next=node('button','Neu starten')
+    next.className='carry';next.id='restart-'+id
+    next.setAttribute('aria-label',m.name+' neu starten')
+    next.onclick=()=>launch(id,true);row.append(next)
    }
    $('missions').append(row)
   }

@@ -1,7 +1,8 @@
 // FEHLDRUCK · Ein Kontext für Motoren, Handlung und Partitur. Keine laufenden Timer.
 import {werk} from './audio/werk.js'
 import {stimmen} from './audio/stimmen.js'
-import {clear, eyes, ground, truck, truckBox} from './space.js'
+import {floorGain,noiseAt} from './soundscape.js'
+import {wall, eyes, ground, truck, truckBox} from './space.js'
 import {machineProgress, machineClock, tedPosition, DEPART_AT, COPIES, printedCopy, lamps} from './layout.js'
 import {orchestrate, measure} from './audio/partitur.js'
 import {scoreStep,playScore} from './audio/fahrplan.js'
@@ -10,6 +11,9 @@ import {rooms,soundRoom,operate,soundscape} from './audio/einsatzklang.js'
 const clamp = (x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))
 const position = p=>Array.isArray(p)?{x:p[0],y:p[1],z:p[2]}:p
 const surfaces = new Set(['paper','glass','wood','metal','flesh','concrete','tile','shell'])
+// Pegelfaktor und Tiefpass des ersten Hindernisses auf dem Schallweg.
+const damping={glass:[.73,2670],wood:[.58,2160],paper:[.52,1880],metal:[.44,1540],tile:[.37,1450],concrete:[.33,1240]}
+const longRooms=new Set(['bank','atrium','safe','tube','depot','rotary','fold'])
 const warnings = new Set(['radio','alarm','windup','stamp','explode','hurt','death','bounce','shield','bell',
   'gateWarn','gateClose','gateStop','gateOpen','stampTable'])
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
@@ -60,7 +64,7 @@ export function createAudio() {
   const clips=new Map(),live=new Set(),beds=new Map(),counters=new Map()
   const mix={master:.82,music:.62,effects:.91,dialog:1},bus={},pending=[]
   let ctx,ready=false,paused=false,setup,failed=false,state,place='street',listener
-  let beat=0,next=0,lastTime=-1,release=0,spokenUntil=0,announced=false,oldCombat=false
+  let beat=0,next=0,lastTime=-1,release=0,warningUntil=0,spokenUntil=0,announced=false,oldCombat=false
   let nextTick=0,nextCollar=0,lastStamp=0,scoreTime=0,onlyRain=false,engine=false
   let ownShots=0,dropped=0,stolen=0,voiceCount=0,stepCount=0,lastShot,highWater=0
   let speech=null,oldZone='',lastBed=0,serial=0
@@ -136,7 +140,7 @@ export function createAudio() {
     for(const v of live)free(v,true)
     for(const v of beds.values())stopLoop(v)
     clocks.clear();running.clear();departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
-    gateMotor=handle=null;finale=false
+    gateMotor=handle=null;finale=false;warningUntil=0
     beds.clear();pending.length=0;counters.clear()
     state=listener=speech=null
     next=beat=nextTick=nextCollar=release=spokenUntil=lastStamp=scoreTime=lastBed=0
@@ -147,8 +151,8 @@ export function createAudio() {
     }
   }
   function admit(priority) {
-    // Acht Stimmen bleiben für eigene Schüsse, Dialog und Warnungen frei.
-    const ceiling=priority>=6?42:priority>=4?34:priority>=2?29:22
+    // Zwei Plätze sind selbst bei Dauerfeuer für Warnsignale reserviert.
+    const ceiling=priority>=11?42:priority>=6?40:priority>=4?34:priority>=2?29:22
     if(live.size<ceiling)return true
     let victim=null
     for(const v of live){
@@ -166,14 +170,15 @@ export function createAudio() {
     const d=Math.hypot(dx,dy,dz)
     const right=(Math.cos(listener.yaw)*dx+Math.sin(listener.yaw)*dz)/Math.max(2,d)
     const behind=(-Math.sin(listener.yaw)*dx+Math.cos(listener.yaw)*dz)/Math.max(1,d)
-    const hidden=state&&d>.32&&!clear(state,ear,p,.26)
-    const volume=1/(1+(d/range)**1.6)*(hidden?.59:1)
-    const lp=(hidden?2120:17300)/(1+d*.057)*(1-.34*Math.max(0,behind))
+    const block=state&&d>.32&&wall(state,ear,{x:dx/d,y:dy/d,z:dz/d},d-.26).body
+    const [transmit,cutoff]=block?(damping[block.mat]||damping.concrete):[1,17300]
+    const volume=transmit/(1+(d/range)**1.6)
+    const lp=cutoff/(1+d*.057)*(1-.34*Math.max(0,behind))
     return {pan:clamp(right*.89,-.91,.91),volume,lp:clamp(lp,750,18400),d}
   }
-  function sound(name,channel,level,priority,when=0,rate=1,pan=0,low=18000,cut=1) {
+  function sound(name,channel,level,priority,when=0,rate=1,pan=0,low=18000,cut=1,offset=0) {
     const buffer=clips.get(name)
-    if(!buffer||level<.001||!admit(priority))return null
+    if(!buffer||level<.001||offset>=buffer.duration*cut||!admit(priority))return null
     const src=ctx.createBufferSource(),g=ctx.createGain(),nodes=[src,g]
     src.buffer=buffer;src.playbackRate.value=rate
     let tail=src
@@ -186,8 +191,12 @@ export function createAudio() {
       const p=ctx.createStereoPanner();p.pan.value=clamp(pan,-1,1);tail=tail.connect(p);nodes.push(p)
     }
     const start=Math.max(ctx.currentTime,when)
-    const duration=buffer.duration*cut/rate
+    const duration=(buffer.duration*cut-offset)/rate
     g.gain.value=level
+    if(offset>.012){
+      g.gain.setValueAtTime(0,start)
+      g.gain.linearRampToValueAtTime(level,start+Math.min(.008,duration*.3))
+    }
     if(cut<1){
       g.gain.setValueAtTime(level,start+duration*.7)
       g.gain.exponentialRampToValueAtTime(.0001,start+duration)
@@ -195,7 +204,7 @@ export function createAudio() {
     tail.connect(g);g.connect(channel==='effects'?bus.game:bus[channel])
     const entry={src,nodes,priority,level,name,start,duration,channel,g}
     live.add(entry);src.onended=()=>free(entry)
-    src.start(start,0,buffer.duration*cut)
+    src.start(start,offset,buffer.duration*cut-offset)
     highWater=Math.max(highWater,live.size)
     return entry
   }
@@ -214,9 +223,9 @@ export function createAudio() {
     clocks.set(lane,{time,when})
     return when
   }
-  function shot(id,silent=false,pos=null,time) {
+  function shot(id,silent=false,pos=null,time,variant='') {
     if(reading(state))return false
-    if(!queue(()=>shot(id,silent,pos,time)))return false
+    if(!queue(()=>shot(id,silent,pos,time,variant)))return false
     const own=!pos,base=id==='dual'?'pistol':id==='shotgun'?'pump':id
     const key=base==='pistol'&&silent?'quiet':base
     const take=choose(counters,key)
@@ -237,6 +246,16 @@ export function createAudio() {
     if(own&&live.size<15){
       const back=sound(take,'space',send*.42,0,v.start+delay*1.84,.9,-.26,lp*.64,.78)
       if(back)back.trigger=v.start
+      if(longRooms.has(place)){
+        const tail=sound(take,'space',send*.27,0,v.start+delay*3.37,.86,.32,lp*.41,.61)
+        if(tail)tail.trigger=v.start
+      }
+    }
+    const brake=variant==='sturm'&&base==='carbine',pulley=variant==='sehne'&&base==='bow'
+    if(brake||pulley){
+      const accent=sound(brake?'muzzleBrake':'pulleyPair',own?'effects':'foley',
+        level*(brake?.57:.41),own?7:3,v.start+(brake?.003:.019),brake?1:1.37,own?.12:a.pan,a.lp)
+      if(accent)accent.trigger=v.start
     }
     return true
   }
@@ -255,6 +274,16 @@ export function createAudio() {
     if(name==='purr'&&beds.has('purr'))return true
     if(state&&['mrr','purr','mew'].includes(name))pos=catHead(state)
     if(pos===listener)pos=null
+    if(name==='steam'||name==='cart'||name==='breakerOn'||name==='breakerOff'){
+      lastBed=0
+      if(name==='steam'){
+        if(Number.isFinite(pos?.until))running.set('pulse/steam',pos.until)
+        return !!locationSound(name,pos,.74,14,1,6,0,0)
+      }
+      const a=spatial(pos,12)
+      return !!sound(name,'effects',a.volume*.76,7,0,1,a.pan,a.lp,name==='cart'?.33:1)
+    }
+    if(warnings.has(name))warningUntil=ctx.currentTime+.48
     if(name==='rollTear'&&(detail?.level??detail)===2)name='rollBurst'
     if(damageSounds.has(name)){
       lastBed=0
@@ -280,7 +309,7 @@ export function createAudio() {
         }
         gateMotor=null;lastBed=0
       }
-      const v=sound(name,'effects',level*a.volume,8,0,1,a.pan,a.lp)
+      const v=sound(name,'effects',level*a.volume,11,0,1,a.pan,a.lp)
       if(drive)gateMotor=v
       return !!v
     }
@@ -303,7 +332,8 @@ export function createAudio() {
     const step=name==='step',warning=warnings.has(name)
     let level=warning?.77:name==='camera'?.35:name==='paper'?.43:name==='shell'?.38:.59
     if(step){
-      const kind=typeof detail==='string'?detail:detail?.surface||ground(position(pos)||listener||{x:0,y:0,z:80},state)
+      const feet=position(pos)||listener||{x:0,y:0,z:80}
+      const kind=state&&floorGain(state,feet)>1?'marble':typeof detail==='string'?detail:detail?.surface||ground(feet,state)
       const elevated=kind==='metal'&&(position(pos)||listener)?.y>.56
       name=(elevated?'grate':werk[kind+'Step0']?kind:'concrete')+'Step'
       level=detail?.quiet?.127:pos?.42:.34;stepCount++
@@ -319,7 +349,14 @@ export function createAudio() {
     if(step){
       const rise=source&&listener?clamp((source.y-listener.y)/4.7,-1,1):0
       const low=Math.min(a.lp,14800+Math.min(0,rise)*8300)
-      return !!sound(key,'foley',level*a.volume,2,0,rate*(1+.072*rise),pan,low)
+      const marble=name==='marbleStep',vol=level*a.volume*(marble?1.28:1)
+      const footstep=sound(key,'foley',vol,2,0,rate*(1+.072*rise),pan,low)
+      if(footstep&&marble&&live.size<18){
+        const delay=roomMix[0]
+        sound(key,'space',vol*.32,0,footstep.start+delay,rate*.94,-pan*.85,Math.min(low,5850))
+        sound(key,'space',vol*.17,0,footstep.start+delay*2.63,rate*.87,pan*.67,Math.min(low,3870))
+      }
+      return !!footstep
     }
     if(name==='shell'){
       const mat=typeof detail==='string'?detail:detail?.surface
@@ -332,14 +369,24 @@ export function createAudio() {
     }
     const impact=pos&&surfaces.has(name)
     const when=impact?ctx.currentTime+Math.min(.096,a.d/343):name==='last'?clocks.get('own')?.when??0:0
-    const v=sound(key,warning?'effects':'foley',level*a.volume,warning?8:4,when,rate,pan,a.lp,
+    const v=sound(key,warning?'effects':'foley',level*(warning?Math.max(.24,a.volume):a.volume),
+      warning?11:4,when,rate,pan,warning?Math.max(a.lp,2640):a.lp,
       impact?1-.41*clamp((a.d-4)/24):1)
     if(v&&name==='last')v.trigger=when
     return !!v
   }
   function mechanic(event){
-    if(!event||event.action==='ready')return false
-    return play(event.action==='shell'?'shellIn':event.action)
+    if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
+    const {action,hand,variant,empty}=event
+    const ok=play(action==='shell'?'shellIn':action)
+    const pan=hand==='L'?-.31:.31
+    if(action==='out'&&typeof empty==='boolean'){
+      const layer=sound(empty?'emptyMag':'magPouch','foley',empty?.41:.29,4,
+        ctx.currentTime+(empty?.38:.046),hand==='L'?1.045:.98,pan)
+      if(layer)layer.trigger=layer.start
+    }
+    if(action==='string'&&variant==='sehne')sound('pulleyPair','foley',.43,5,ctx.currentTime+.009,.85,-pan)
+    return ok
   }
   function voice(role,pos,text=''){
     const key=role+'/'+text
@@ -404,9 +451,11 @@ export function createAudio() {
     target(b.src.playbackRate,rate,.15)
     if(b.pan)target(b.pan.pan,pan,.1)
   }
-  function locationSound(key,pos,level,range,rate=1,priority=3,delay=0){
+  function locationSound(key,pos,level,range,rate=1,priority=3,delay=0,offset=null){
     const a=spatial(pos,range)
-    return sound(key,priority>=7?'effects':'foley',a.volume*level,priority,ctx.currentTime+delay,rate,a.pan,a.lp)
+    const v=sound(key,priority>=7?'effects':'foley',a.volume*level,priority,ctx.currentTime+delay,rate,a.pan,a.lp,1,offset??0)
+    if(v&&offset!=null)v.pulse=true
+    return v
   }
   function locationBed(key,pos,level,range,rate=1,slew=.19,id=key){
     const a=spatial(pos,range)
@@ -506,10 +555,11 @@ export function createAudio() {
     if(reading(s)){
       if(readAt===null){
         readAt=now;clocks.clear()
+        for(const key of running.keys())if(key.startsWith('pulse/'))running.delete(key)
         target(bus.game.gain,0,.044);target(bus.instruments.gain,0,.069)
         for(const v of live){
           if(v.channel==='dialog'||v.channel==='ui')continue
-          if(v.start>now)free(v,true)
+          if(v.start>now||v.pulse)free(v,true)
         }
       }
       controlsAt(s)
@@ -529,7 +579,7 @@ export function createAudio() {
     if(!s.op)machinery(s,now)
     if(!finale&&s.mode==='finale'){
       // Noch geplante Einsätze der Kampfmusik nicht ins Finale ziehen.
-      for(const v of live)if(v.channel==='score'&&v.start>now)free(v,true)
+      for(const v of live)if(v.pulse||v.channel==='score'&&v.start>now)free(v,true)
       finale=true;next=lastBed=release=0;lastTime=-1
     }
     if(s.alert===2)oldCombat=true
@@ -558,7 +608,11 @@ export function createAudio() {
       next=now+Math.max(0,beat*tick-clock)
     }
     scoreTime=clock+Math.max(0,next-now);lastTime=now
-    const level=finale?1:onlyRain||now<release?0:place==='office'?.62:1
+    let level=finale?1:onlyRain||now<release?0:place==='office'?.62:1
+    if(!finale&&level){
+      if(s.op)level*=1-.37*noiseAt(s)
+      if(now<warningUntil||s.reporting)level*=.57
+    }
     while(next<now+.13){
       const when=next+(beat%2&&!s.op?.013:0)
       const instrument=(name,vol,note,pan)=>{

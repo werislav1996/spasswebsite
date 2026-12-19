@@ -1,5 +1,7 @@
 // Ortsfeste Bediengeräusche und die beweglichen Schallquellen der Folgemissionen.
 import {editions,tramPose,boatPose,tubePose} from '../extras.js'
+import {darkAt,cartAt} from '../revier.js'
+import {cycles,pulse,railSpeed,liftLevel,counterPosition,steamAge} from '../soundscape.js'
 
 const cut=x=>Math.max(0,Math.min(1,x))
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)
@@ -67,10 +69,25 @@ export function soundscape(s,history,at,bed){
   const n=Math.floor((t-offset)/interval)
   if(n>=0)edge(id,n,trigger,(t-offset)%interval<.2)
  }
- const dark=op==='tower'&&f.pass&&!f.current
+ // Eine Rückkehr aus einer Lesepause beginnt bei der aktuellen Sampleposition.
+ function signal(key,clip,pos,level,range){
+  const {index,age}=pulse(s,key)
+  if(index<0||age<0||age>=cycles[key][2])return
+  edge('pulse/'+key,index,()=>at(clip,typeof pos==='function'?pos(index):pos,level,range,1,6,0,age),true)
+ }
+ const cart=m.cart
+ if(cart){
+  const offset=cartAt(s,cart)
+  const moving=!final&&!s.cartHeld&&s.cartTarget!=null&&s.cartTarget!==(s.cartProgress||0)
+  bed('railRun',[cart.x+offset.dx,.19,cart.z+offset.dz],moving?.32:0,9,1.47,.048,'cartWheels')
+ }
+ for(const q of s.clouds||[])if(q.steam&&!final){
+  const age=steamAge(s,q)
+  if(age>=0&&age<2.49)edge('pulse/steam',q.until,()=>at('steam',q,.74,14,1,6,0,age),true)
+ }
  let fixture=null
  for(const lamp of m.lamps){
-  if(dark||s.damage?.[lamp.damageId]?.level)continue
+  if(s.damage?.[lamp.damageId]?.level||darkAt(s,{x:lamp.x,y:lamp.base,z:lamp.z}))continue
   if(!fixture||gap(lamp,p)<gap(fixture,p))fixture=lamp
  }
  bed('lamp',fixture&&[fixture.x,fixture.y-.17,fixture.z],fixture?.092:0,10,1,.107)
@@ -78,13 +95,12 @@ export function soundscape(s,history,at,bed){
   const roof=cut((p.y-12.2)/2.7)
   let pane=null
   for(const b of m.breakables)if(b.kind==='pane'&&s.damage?.[b.damageId]?.level&&(!pane||gap(p,b)<gap(p,pane)))pane=b
-  bed('roofWind',null,.022+roof*.39,1,1,.21)
+  const gust=final?0:pulse(s,'gust').amount
+  bed('roofWind',null,.022+roof*(.247+.52*gust),1,.89+.32*gust,.092)
   bed('roofWind',pane,pane&&!roof?.349:0,8,1.127,.132,'window')
-  const lift=s.transit?.kind==='lift'?s.transit:null
-  const phase=lift?cut(((t-lift.start)/lift.duration-.1)/.81):0
-  const speed=4*phase*(1-phase)
-  bed('liftDrive',[29,p.y+2.67,2.44],.39*speed,7,.57+.58*speed,.061)
-  bed('liftCable',[31.42,p.y+1.98,2.52],.411*speed,7,.52+.77*speed,.048)
+  const speed=final?0:liftLevel(s),y=Math.min(10,Math.max(5,p.y))
+  bed('liftDrive',[29,y+1.62,2.44],.51*speed,13,.57+.58*speed,.061)
+  bed('liftCable',[31.42,y+.92,2.52],.39*speed,11,.52+.77*speed,.048)
   once('liftArrival',f.lift&&t>=s.openAt&&t-s.openAt<.26,()=>at('shutter',[29,11.52,5],.47,10,1.04,6))
   if(final)once('tapeEnd',u>.61,()=>at('squelch',null,.43,1,.91,6))
  }
@@ -93,10 +109,10 @@ export function soundscape(s,history,at,bed){
    const q=tramPose(s,x,u),id='car'+x,main=x===54
    if(main&&!final)continue
    const past=history.get(id),elapsed=t-past?.time
-   const speed=elapsed>0&&elapsed<.4?cut(Math.abs(q.z-past.z)/elapsed/(main?11:2.1)):0
+   const speed=!main?railSpeed(s):elapsed>0&&elapsed<.4?cut(Math.abs(q.z-past.z)/elapsed/11):0
    history.set(id,{...q,time:t})
    const bogie=[q.x,.51,q.z+(p.z<q.z?-7:7)],near=[q.x,2.13,q.z]
-   bed('railRun',bogie,(main?.62:.42)*speed,main?63:25,.56+speed*.64,.08,id)
+   bed('railRun',bogie,(main?.62:.59)*speed,main?63:25,.56+speed*.64,.08,id)
    edge(id+'Door',q.door>.93||q.door<.07?0:1,opening=>{
     if(opening)at('airValve',near,.42,main?49:19,q.door>past?.door?.91:1.18,4)
    })
@@ -123,8 +139,8 @@ export function soundscape(s,history,at,bed){
   bed('boatEngine',boat,(f.radio?.315:.14)+speed*.223,final?49:26,.78+.68*speed,.153)
   if(!final){
    periodic('gull',9.83,.93,n=>at('gullCry',[55+14*Math.sin(n),12,19+(n*23+36)%60],.45,42,[1,.86,1.13][n%3]))
-   periodic('horn',31.5,5.38,()=>at('shipHorn',[88,7,32],.455,56,.97))
-   periodic('quayChain',5.34,2.8,n=>at('chainLoad',[n%2?48:71,6.77,41],.24,23,.8+.069*(n%5)))
+   signal('horn','shipHorn',[88,6,32],.56,59)
+   signal('chain','chainRun',n=>[n%2?48:71,4.2,41],.61,28)
    once('alongside',app>=.955&&app<1,()=>at('airValve',boat,.43,43,1.16))
   }else once('castOff',u>.31,()=>at('shipHorn',boat,.49,46,1.115,6))
  }
@@ -133,7 +149,8 @@ export function soundscape(s,history,at,bed){
   bed('belt',[p.x<47?18:81,2.7,p.x<47?52:57],.161,21,.74)
   if(!final){
    periodic('drop',3.54,1.76,n=>at('drip',[19+17*(n%5),2.3,38],.29,32,.82+.085*(n%4)))
-   periodic('post',6.73,2.41,n=>at('register',n%2?[20,1.3,47]:[90,3.9,71],.29,21,1.15))
+   signal('pressure','blowdown',n=>[n%2?94:63,2.1,15],.72,28)
+   signal('sorting','sorter',p.x<47?[18,1.7,52]:[81,1.7,57],.59,23)
   }else{
    const capsule=tubePose(u)
    bed('inTube',capsule,u>.035&&u<.938?.54:0,51,.75+.64*Math.sin(Math.PI*u),.062)
@@ -145,7 +162,7 @@ export function soundscape(s,history,at,bed){
   bed('vaultVent',p.z<24?[54,8,13]:p.x<51?[25,7,60]:[77,7,47],.144,37,1)
   if(!final){
    periodic('clock',1,.392,n=>at('tick',p.x>51?[77,5,84]:[23,5,63],.19,24,n%2?1.19:.97))
-   periodic('ledger',7.17,2.2,()=>at('register',[23,1.2,72],.26,29,.84))
+   signal('count','counter',counterPosition(p),.57,18)
   }else{
    edge('totals',Math.floor(u*8),v=>{if(v<7)at('register',[77,4,85],.43,34,.82+.063*v)})
    once('public',u>.769,()=>at('verified',[77,4,85],.69,38,.91,7))

@@ -64,25 +64,33 @@ Die fünf Abschnittsanfänge und der Sieg bilden sechs Kontrollpunkte. Der letzt
 
 Im Hauptmenü unter **Sondereinsätze** stehen fünf Aufträge zur Wahl. Die letzten beiden erzählen die Geschichte des Originals weiter. Alle sind direkt anwählbar. Jeder Einsatz hat vier Abschnitte. Mit F oder der Touch-Taste die markierten Gegenstände benutzen. Stehen zwei Ziele nebeneinander, kannst du ihre Reihenfolge selbst wählen. Die grosse Raute zeigt zunächst das nähere Ziel oder einen Treppenaufgang.
 
-Beim Tod oder über **Pause → Letzter Kontrollpunkt** geht es vom letzten Abschnitt aus weiter. **Weiter** lädt den zuletzt erreichten Abschnitt des gewählten Einsatzes und der gewählten Stufe. Ein Druck auf den Namen beginnt wieder von vorn. Im Hauptmenü lädt **Fortsetzen** die Kampagne mit der gespeicherten Stufe. Alle Schlusssequenzen lassen sich mit F, der Leertaste, Esc oder der Schaltfläche überspringen.
+Beim Tod oder über **Pause → Letzter Kontrollpunkt** geht es vom letzten Abschnitt aus weiter. Tippe auf den Namen, um den angezeigten Abschnitt auf der gewählten Stufe fortzusetzen. Für einen frischen Durchgang wählst du **Neu starten** und bestätigst die Rückfrage. Esc oder **Abbrechen** erhält den letzten Stand. Im Hauptmenü lädt **Fortsetzen** die Kampagne mit der gespeicherten Stufe. Alle Schlusssequenzen lassen sich mit F, der Leertaste, Esc oder der Schaltfläche überspringen.
+
+Ein gelber Kasten schaltet mit F das Licht des beschrifteten Bereichs. Dunkle Wege verkürzen die Sichtweite der Wachen. Wer einen Ausfall bemerkt, kann die Stelle untersuchen. Das rote Handrad stösst auf F oder bei einem Treffer Dampf aus. Er verdeckt sechs Sekunden die Sicht und ist nach 14 Sekunden wieder verfügbar. Mit dem roten Bügel am Rollwagen fährst du die Deckung entlang der Schiene. Gerät jemand in die Spur, hält der Wagen an.
+
+Wind, Lift, Tram, Schiffshorn und Maschinen übertönen in ihrer Nähe zeitweise deine Schritte. Die Einblendung benennt die Quelle. Auf dem Marmorboden der Bank sind Schritte deutlicher zu hören. Wachen achten auf verschwundene Kollegen, melden Sichtkontakt per Funk und ziehen sich bei Verletzungen zurück.
 
 - **Hochhaus – Über den Dächern.** Hol den Dienstausweis in der Loge und schalte den Notstrom ein. Beide Treppen führen auf die Galerie. Hinter den Regalen liegen die Kartei und das Tonband. Die Treppe von 19 auf 20 ist kaputt. Starte den Glaslift am Bedienelement in der Kabine. Während der Fahrt kannst du nachladen und die Waffe wechseln. Am Kontrollpunkt vor der Tür wartet eine Schildwache mit zwei Schützen. Weiche hinter die seitlichen Kopierer aus. Nach Tresor und Studio führen zwei Treppen aufs Dach. Richte beide Antennen aus und sende das Original.
 - **Tramdepot – Die letzte Neun.** Zwischen den Wagen hindurch oder durch die offenen Doppeltüren zum Kursblatt und zum Vierkant. Stell die beiden Weichen um und wähle einen der vier Aufgänge zum Stellwerk. Beim Sperrsignal kommen Wachen von beiden Seiten. Kurble direkt am Drucker oder halte das Stellwerk bis zum automatischen Ausdruck. Hol den Ausdruck, löse die Bremse und trenne die Kupplung. Der Führerstand liegt in Wagen 9.
 - **Güterhafen – Schwarze Fracht.** Vergleiche Frachtbrief und Siegel mit dem Ladungsplan. Über drei Gangways erreichst du die Kisten am Bug und am Heck. Markiere beide, kupple die Winde ein und hebe sie von der Kranbrücke aus an. Mit A und D, Ziehen oder Halten steuerst du die Last. Auf neun Metern rastet die Winde ein. Ruf Diana, sichere die Druckprobe und geh zum Beiboot am Pier.
-- **Posttunnel – Unter der Sihl.** Öffne Postsack und Stempelbuch, verfolge die Leitkarte R 17 über die Postbahn und bringe die Druckleitung in Gang. Über die Galerie gelangst du in die Packhalle. Stelle die Zieladresse ein, lege das Original in die Kapsel und schick es zur Bank. Auf den langen Sichtachsen hilft der Karabiner.
-- **Banktresor – Das zweite Buch.** Hole die Kapsel aus dem Rohr, prüfe das Siegel und lege die beiden Buchungen am Pult übereinander. Sichere Quittung und Mikrofilm im Urkundensafe. Über die Saalleitung und die Anzeigetafel zeigst du den Kunden die fehlenden 3 000 Franken.
+- **Posttunnel – Unter der Sihl.** Öffne Postsack und Stempelbuch, verfolge die Leitkarte R 17 über die Postbahn und bringe die Druckleitung in Gang. Regle erst die Zuluft und dann die Abluft. Ziehe quer über die Anzeige, nutze A und D oder halte F. Lass den Zeiger jeweils kurz im grünen Feld ruhen. Über die Galerie gelangst du in die Packhalle. Stelle die Zieladresse ein, lege das Original in die Kapsel und schick es zur Bank. Auf den langen Sichtachsen hilft der Karabiner.
+- **Banktresor – Das zweite Buch.** Hole die Kapsel aus dem Rohr, prüfe das Siegel und vergleiche am Pult Register und Doppelbuch. Tippe die Zeile mit dem abweichenden Betrag an oder wähle sie mit 1–3. Pfeiltasten und F funktionieren ebenfalls. Sichere Quittung und Mikrofilm im Urkundensafe. Über die Saalleitung und die Anzeigetafel zeigst du den Kunden die fehlenden 3 000 Franken.
 
 ## Archiv und Steuerung
 
 Unter **Archiv** stellst du für neue Spiele Leicht, Normal oder Schwer ein. Das verändert Reaktionszeit und Schaden der Wachen. Erreichte Kapitel lassen sich mit der damaligen Ausrüstung wiederholen. Der aktuelle Kampagnenspielstand bleibt dabei erhalten. Die eigenen Einsatz- und Kapitelstände sowie Funde und Bestleistungen liegen lokal unter `nassfutter.fehldruck.archiv.v1.*`.
 
-Pro Stufe und Auftrag zählt die kürzeste Zeit inklusive Rätseln und verlorenen Versuchen bis zum Beginn der Schlusssequenz. Pausen zählen nicht. Es gibt je einen Stempel für Abschluss, keinen Alarm und keinen Neustart. Kapitelwiederholungen und Schiessstand sind von der Wertung ausgenommen.
+Pro Stufe und Auftrag zählt die kürzeste Zeit inklusive Rätseln und verlorenen Versuchen bis zum Beginn der Schlusssequenz. Pausen zählen nicht. Ein Stempel gilt für den Abschluss, ein weiterer für einen Durchgang ohne Neustart. Für den dritten musst du ohne Funkalarm mit höchstens acht Entdeckungen und acht Abschüssen durchkommen. Du kannst die Grenzen für **Diskretion** während der Pause prüfen. Eine Wache zählt einmal. Die drei Wachen beim Liftüberfall und der Korrektor sind von der Sichtwertung ausgenommen. Frühere Bestleistungen bleiben erhalten. Kapitelwiederholungen und Schiessstand sind von der Wertung ausgenommen.
 
-In jedem Sondereinsatz ist ein gesiegelter Sonderdruck in einem begehbaren Nebenraum verborgen. Mit F sicherst du ihn sofort. Wiederholte Funde im selben Raum zählen einmal. Nach einem Fund lässt sich die präzisere, langsamere Korrex wählen, nach drei Funden die kurze MP. Sie kommt schneller ins Visier und streut stärker. Du erkennst die gewählte Variante am Namen im HUD.
+In jedem Sondereinsatz ist ein gesiegelter Sonderdruck in einem begehbaren Nebenraum verborgen. Mit F sicherst du ihn sofort. Wiederholte Funde im selben Raum zählen einmal. Nach einem Fund lässt sich die präzisere, langsamere Korrex wählen, nach drei Funden die kurze MP. Sie kommt schneller ins Visier und streut stärker. Der vierte Fund schaltet den ruhigeren Karabiner «Sturm» frei. Er geht langsamer in den Anschlag. Mit fünf Funden gibt es für die Falke den «Schnellzug», der beim Spannen Zeit spart und dafür weniger Schaden verursacht. Du erkennst die gewählte Variante am Namen im HUD. Im Archiv liegen zu deinen Funden persönliche **Notizen am Rand**.
+
+In der **Werkstatt** wählst du für neue Sondereinsätze zwei verschiedene Waffen und auf Wunsch den Schalldämpfer für die Korrex. «Nach Einsatz» übernimmt den Vorschlag der Karte. Bei **Weiter** gilt die Ausrüstung am Kontrollpunkt. Prüfe die Waffe mit I oder im Waffenrad, um den Ladestand zu sehen. Wer vor dem letzten Schuss wechselt, spart je nach Waffe einen Handgriff. An einer Wand zieht Martin die Mündung zur freien Seite.
 
 Mit F lassen sich Waffen entwaffneter Wachen übernehmen. Ist das Inventar voll, bleibt die getauschte Waffe am Boden. Aus einer Korrex nimmst du die verbliebenen Patronen. Gegenstände, die du mit F ablegst, liegen an der tatsächlich gewählten Stelle.
 
-Unter **Optionen → Touch-Tasten verschieben** ziehst du die zwölf Tasten in freie Bereiche. Drehe das Gerät für die zweite Belegung. **Speichern** übernimmt beide Ausrichtungen, **Standard** setzt das aktuelle Format zurück, **Zurück** verwirft den Entwurf. Die Belegungen liegen unter `nassfutter.fehldruck.touch.v1`.
+Unter **Optionen → Touch-Tasten verschieben** ziehst du die zwölf Tasten in freie Bereiche. Mit **Linkshändig** wechseln die Seiten für Gehen und Blicksteuerung. Der Grössenregler reicht von 85 bis 125 Prozent. Drehe das Gerät für die zweite Belegung. **Speichern** übernimmt beide Ausrichtungen, **Standard** setzt das aktuelle Format zurück, **Zurück** verwirft den Entwurf. Die Belegungen liegen unter `nassfutter.fehldruck.touch.v1`.
+
+Die [Ergebnisse des Stufenvergleichs](tests/STUFEN.md) zeigen 84 Fahrten mit präzisen und ungenauen Eingaben.
 
 ### Laufzeiten in der Simulation
 
@@ -90,11 +98,11 @@ Der Test benutzt Spielereingaben, automatische Wegsuche und präzises Zielen. Im
 
 | Einsatz | Direkt | Im Visier, andere Reihenfolge |
 | --- | ---: | ---: |
-| Hochhaus | 3:04 | 5:03 |
-| Tramdepot | 2:59 | 4:48 |
+| Hochhaus | 3:03 | 5:03 |
+| Tramdepot | 2:59 | 4:49 |
 | Güterhafen | 3:40 | 6:02 |
-| Posttunnel | 2:53 | 4:41 |
-| Banktresor | 2:42 | 5:06 |
+| Posttunnel | 2:54 | 4:42 |
+| Banktresor | 2:40 | 5:04 |
 
 ## Dateien und Suchanker
 
@@ -104,6 +112,7 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 | --- | --- |
 | Seite, Layout, Menüs, Eingaben | `index.html` mit `#menu` und `#touch`, `style.css`, `controls.js` mit `input`, `timeline`, `weaponWheel`, `sample` und `flush` |
 | Sondereinsätze | `extras.js` und `world-maps.js` mit `tower`, `depot`, `port`, `tunnel` und `vault` für Grundrisse, Aufgaben und Wachen. `assignments.js` mit `assignment`, `perform`, `liftTravel` und `extraEvents`. `world-extras.js` mit `buildEdition` für Geometrie und bewegliche Teile |
+| Strom, Dampf, Schall und Rätsel | `revier.js` und `world-revier.js` für interaktive Gegenstände, Lichtkreise und Wetter, `soundscape.js` für die Hörbarkeit, `pruefpult.js` für Druck und Buchvergleich |
 | Archiv und Layout | `progress.js` für Kontrollpunkte, Stempel und Freischaltungen, `save.js` für die Prüfung der Stände, `archive.js` für die Auswahl, `touch-layout.js` für die Tastenpositionen |
 | Spielschleife und Ergebnis | `main.js` mit `boot`, `animate`, `begin`, `finish`. Feste 120 Hz, begrenzte Nachholzeit, adaptive Renderauflösung |
 | Mission und Speicherung | `mission.js` mit `newGame`, `objective`, `focus`, `use`, `machinery`, `events` und `step`. `spuren.js` mit `documents` und `files`. `save.js` mit `restore`, `save`, `load` |

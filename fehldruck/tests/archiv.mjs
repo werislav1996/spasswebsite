@@ -1,7 +1,7 @@
 // Archiv und v2 nebeneinander. Die Probe ersetzt ausschliesslich den
 // Speicher dieses Node-Prozesses und schreibt keine Browserprofile.
 import assert from 'node:assert/strict'
-import {fresh,checkpoint,resumeChapter,resumeMission,preferred,prefer,collect,collected,best,score,clock,levels} from '../progress.js'
+import {limits,discretion,arms,setKit,outfitFor,fresh,checkpoint,resumeChapter,resumeMission,preferred,prefer,collect,collected,best,score,clock,levels} from '../progress.js'
 import {newGame,step,focus} from '../mission.js'
 import {editions} from '../extras.js'
 import {load,restore,save} from '../save.js'
@@ -126,6 +126,12 @@ for(const [i,op] of ops.entries()){
  assert.notEqual(focus(s)?.key,'secret')
  assert(checkpoint(s));assert(resumeMission(op,'normal').flags.secret)
  assert(collect(op));assert.equal(collected().length,i+1)
+ const last=preferred().variant
+ for(const [name,n] of [['sturm',4],['sehne',5]]){
+  prefer('normal',name)
+  assert.equal(preferred().variant,i+1>=n?name:null)
+ }
+ prefer('normal',last||'kurz')
  if(i===0){
   assert.equal(preferred().variant,'match')
   assert.equal(weaponSpec(fresh().w),VARIANTS.match)
@@ -137,6 +143,28 @@ for(const [i,op] of ops.entries()){
 assert.equal(resumeChapter(1,'normal').w.variant,'kurz')
 assert.equal(memory.get(v2),stored)
 
+// Alle erlaubten Startpaare, auch eine einzelne Abweichung vom Vorschlag.
+for(const op of ops)for(const a of ['',...arms])for(const b of ['',...arms]){
+ if(a===b&&a)continue
+ setKit(a,b,true)
+ const x=fresh(op),ids=x.w.slots.map(q=>q.id)
+ assert.deepEqual(ids,['pistol',...outfitFor(op)])
+ assert.equal(new Set(ids).size,3)
+ if(a)assert.equal(ids[1],a)
+ if(b)assert.equal(ids[2],b)
+ assert.equal(x.w.slot,0);assert(x.w.slots[0].alt&&x.w.slots[0].silencer)
+ assert.deepEqual(restore(JSON.stringify(x),op)?.w.slots.map(q=>q.id),ids)
+}
+setKit('bow','bow',false)
+assert.equal(new Set(outfitFor('port')).size,2)
+setKit('','',false)
+for(const [kills,detections,alarms,total] of [[limits.kills,limits.seen,0,3],[limits.kills+1,0,0,2],[0,limits.seen+1,0,2],[0,0,1,2],[27,0,0,2]]){
+ const s=fresh('tower')
+ Object.assign(s.stats,{kills,detections,alarms})
+ s.elapsed=240
+ assert.equal(discretion(s).pass,total===3)
+ assert(score(s).includes(total+'/3 Stempel'))
+}
 // Beschädigte oder vertauschte Schlüssel dürfen keinen fremden Stand
 // freigeben. Andere Stufen und der klassische Kampagnenstand bleiben intakt.
 const rawKey=prefix+'mission.tower.easy',valid=memory.get(rawKey)

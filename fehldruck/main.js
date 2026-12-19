@@ -14,7 +14,7 @@ import {loadCast,negative,front,paperScene} from './paper.js'
 import {createHUD} from './hud.js'
 import {newGame,step,objective,names} from './mission.js'
 import {load} from './save.js'
-import {fresh,collect,collected,score,checkpoint as persist} from './progress.js'
+import {fresh,collect,collected,score,discretion,checkpoint as persist} from './progress.js'
 import {archive} from './archive.js'
 import {touchLayout} from './touch-layout.js'
 import {input} from './controls.js'
@@ -61,7 +61,7 @@ async function boot(){
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
  let edition=null,checkpoint=null
- const finds=createFinds(scene),pickups=createPickups(story),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
+ const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
  const playtest=new URLSearchParams(location.search).get('spieltest')==='1'?observe(names):null
@@ -93,10 +93,20 @@ async function boot(){
   const next=structuredClone(checkpoint||load()||fresh())
   next.retries=(s.retries||0)+1
   next.stats.alarms=Math.max(next.stats.alarms,s.stats.alarms)
+  next.stats.detections=Math.max(next.stats.detections||0,s.stats.detections||0)
   next.penalty=(s.penalty||0)+Math.max(0,(s.uiTime??s.t)-(next.uiTime??next.t))
   begin(next,true)
  }
- function launch(id){begin(fresh(id),true)}
+ let replaceOp=null
+ function launch(id,confirm=false){
+  if(!confirm){begin(fresh(id),true);return}
+  replaceOp=id
+  $('confirm').querySelector('small').textContent=id?editions[id].name:'Neue Ausgabe'
+  $('confirm').querySelector('p').textContent=id?'Wenn du neu beginnst, wird der bisherige Kontrollpunkt dieses Einsatzes auf dieser Stufe ersetzt. Bestzeiten und Funde bleiben erhalten.':'Der bisherige Kontrollpunkt wird beim Start überschrieben.'
+  dialog('confirm')
+  $('no').focus()
+ }
+ function keepProgress(){if(replaceOp)showMissions();else dialog(null)}
  function report(){
   controls.flush();unlock();audio.pause(true);strip.reset()
   $('game').hidden=true;dialog('report')
@@ -120,6 +130,8 @@ async function boot(){
   pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
   $('checkpoint').textContent=s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
   $('chapter').textContent=s.op?editions[s.op].name+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
+  $('discretion').hidden=!!(s.practice||s.replay)
+  if(!$('discretion').hidden)$('discretion').textContent=discretion(s).status
   $('pausedGoal').textContent=['ending','finale'].includes(pausedMode)?'Schlusssequenz':objective(s)[0]
  }
  function resume(){
@@ -136,8 +148,8 @@ async function boot(){
  const showMissions=archive(dialog,begin,launch)
  touchLayout(controls,dialog)
  const on=(id,fn)=>$(id).addEventListener('click',fn)
- on('new',()=>load()?dialog('confirm'):begin(fresh(),true))
- on('no',()=>dialog(null));on('yes',()=>begin(fresh(),true))
+ on('new',()=>launch(null,!!load()))
+ on('no',keepProgress);on('yes',()=>launch(replaceOp))
  on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(fresh(null,true)))
  on('again',()=>begin(fresh(),true))
  on('options',()=>dialog('settings'));on('pauseOpt',()=>dialog('settings'));on('close',()=>dialog(s.mode==='paused'?'escape':null))
@@ -157,7 +169,8 @@ async function boot(){
   }
   if(e.code!=='Escape')return
   if(!$('settings').hidden)$('close').click()
-  else if(!$('confirm').hidden||!$('editions').hidden||!$('archive').hidden)dialog(null)
+  else if(!$('confirm').hidden)keepProgress()
+  else if(!$('editions').hidden||!$('archive').hidden)dialog(null)
   else if(!$('report').hidden)menu()
   else if(s.mode==='paused')resume()
  })
@@ -176,10 +189,11 @@ async function boot(){
   }
   else if(e.type==='collect'){
    const n=collected().length,ok=collect(s.op),v=collected().length
-   const bonus=v>n&&(v===1?' · Präzisionspistole frei':v===3?' · Kurzlauf frei':'')
+   const reward={1:'Präzisionspistole',3:'Kurzlauf',4:'Sturm',5:'Schnellzug'}[v]
+   const bonus=v>n&&reward?' · '+reward+' frei':''
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }
-  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t);if(e.last)audio.play('last')}
+  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant);if(e.last)audio.play('last')}
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t)
   else if(e.type==='mechanic')audio.mechanic(e)
   else if(e.type==='dry')audio.play('dry')
@@ -193,7 +207,7 @@ async function boot(){
   if(s.mode==='table'||s.mode==='lock')delta=0
   const ratio=innerWidth/innerHeight
   finds(s)
-  if(edition)edition.update(s,delta,options)
+  if(edition&&!final)edition.update(s,delta,options)
   if(final)edition.finale(camera,s,clamp((s.t-s.finalAt)/6),options)
   else if(crane)edition.crane(camera,s,options)
   else if(title){
@@ -215,7 +229,8 @@ async function boot(){
    camera.fov=2*Math.atan(Math.tan((ratio<.86?84:67)*Math.PI/360)/zoom(s.w))*180/Math.PI
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  if(!edition){world.update(s,delta);papers(s);pickups.update(s,delta)}
+  if(!edition){world.update(s,delta);papers(s)}
+  pickups.update(s,delta)
   actors.update(s,delta,options);fx.update(s,delta,options)
   renderer.render(scene,camera)
   if(title)return
