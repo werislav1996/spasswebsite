@@ -10,7 +10,7 @@ Die lokale Abnahme umfasst die erste Kampagne, fünf Einzelmissionen, sechs Duel
 
 [FEHLDRUCK spielen](https://werislav1996.github.io/spasswebsite/fehldruck/index.html) · [Spielstand e67256b](https://github.com/werislav1996/spasswebsite/commit/e67256b066e996f0a8113a82167480d6db16ae5e) · [Erfolgreicher Pages-Lauf](https://github.com/werislav1996/spasswebsite/actions/runs/50536294917)
 
-**34 von 35 Punkten** sind umgesetzt und geprüft. Offen bleibt die gemeinsame Prüfung auf physischen Telefonen und mit unabhängigen Erstspielern. Ein physischer Controller wurde nicht gepr?ft.
+**34 von 35 Punkten** sind umgesetzt und geprüft. Offen bleibt die gemeinsame Prüfung auf physischen Telefonen und mit unabhängigen Erstspielern. Ein physischer Controller wurde nicht geprüft.
 
 - Alle 199 abgefragten Programm-, Ton-, Bild- und Dokumentationsdateien entsprachen dem veröffentlichten Stand. Der Abgleich des Desktop-Spielordners umfasste 259 Dateien ohne Abweichung.
 - Die öffentliche Spielbibliothek fand FEHLDRUCK und öffnete das Spiel. Im unveränderten Browserlauf bestanden Maus, Tastatur, emuliertes Touch, Waffenrad, Fokuswechsel, Pause, Neustart, Fortsetzen und Rückkehr zur Bibliothek. Alle fünf Einzelmissionen starteten und blieben nach dem Neuladen verfügbar.

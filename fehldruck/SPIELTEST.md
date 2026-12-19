@@ -14,6 +14,10 @@ Je einen Durchgang auf einem Android-Gerät und einem iPhone aufnehmen. Geräteb
 
 Für den unabhängigen Erstversuch nur das Ziel des Spiels erklären. Festhalten, an welcher Stelle die Person von selbst weiterfindet und wo ein Hinweis nötig war.
 
+### Controller am Gerät
+
+Halte zuerst Modell, Verbindung über USB oder Bluetooth und Browser fest. Öffne die Laufbahn, wechsle in der Werkstatt die Waffe und drehe die Vorschau. Teste im Druckhaus die Feuertaste und danach den Funk über die Ansichtstaste. Prüfe die Richtung am rechten Stick und bestätige einen Befehl. Trenne im laufenden Spiel den Controller bei gedrücktem Abzug. Die Pause muss sichtbar werden. Beim Wiederverbinden und Fortsetzen darf erst ein neuer Druck auf den Abzug feuern. Zum Schluss im Rätsel die Auswahl ändern und bestätigen.
+
 ## Vor dem Start
 
 Drei bis fünf Erwachsene spielen einzeln zum ersten Mal. Verwende pro Person ein frisches Browserprofil oder ein separates privates Fenster, damit vorhandene Spielstände erhalten bleiben. Auf dem eigenen Gerät lässt sich ein Test auch ohne Bericht durchführen. Die Partie bleibt bis zur Zeitung am Kiosk frei spielbar.
