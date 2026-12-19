@@ -222,7 +222,49 @@
     c.fillText(gate.letter, x + 0.5, y + 0.53);
     c.restore();
   }
-  function field(c, state, unit, t) {
+  // The destination is already occupied while the patrol is still on its way.
+  function markHazard(c, x, y, alpha) {
+    c.save();
+    c.translate(x, y);
+    c.globalAlpha = Math.min(1, 2 * (1 - alpha));
+    c.fillStyle = '#ed62484d';
+    c.fillRect(-0.47, -0.47, 0.94, 0.94);
+    c.strokeStyle = '#772b32';
+    c.lineWidth = 0.075;
+    c.beginPath();
+    c.moveTo(-0.4, 0);
+    c.lineTo(0, -0.4);
+    c.moveTo(-0.4, 0.4);
+    c.lineTo(0.4, -0.4);
+    c.moveTo(0, 0.4);
+    c.lineTo(0.4, 0);
+    c.stroke();
+    c.restore();
+  }
+  // Four LCD corners stay visible over a passing tail. The centre stays empty.
+  function fishMarker(c, state, unit) {
+    const cell = Snake.fishPreview(state);
+    if (cell === null) return;
+    const [x, y] = xy(state, cell);
+    c.save();
+    c.scale(unit, unit);
+    c.translate(x + 0.5, y + 0.5);
+    c.beginPath();
+    for (let j = 0; j < 4; j++) {
+      c.moveTo(-0.14, -0.39);
+      c.lineTo(-0.39, -0.39);
+      c.lineTo(-0.39, -0.14);
+      c.rotate(Math.PI / 2);
+    }
+    c.lineWidth = 0.19;
+    c.strokeStyle = '#efffc1';
+    c.stroke();
+    c.lineWidth = 0.105;
+    c.strokeStyle = '#213a24';
+    c.stroke();
+    c.restore();
+  }
+  function field(c, state, unit, t, alpha) {
     c.save();
     c.scale(unit, unit);
     const locate = (id) => xy(state, id).map((v) => v + 0.5);
@@ -267,7 +309,9 @@
       }
     }
     for (const m of state.movers) {
-      const [x, y] = locate(m.pos);
+      const [x0, y0] = locate(m.from), [x1, y1] = locate(m.pos);
+      const x = x0 + alpha * (x1 - x0), y = y0 + alpha * (y1 - y0);
+      if (m.from !== m.pos && alpha < 1) markHazard(c, x1, y1, alpha);
       c.save();
       c.translate(x, y);
       if (m.type === 'bot') {
@@ -278,7 +322,9 @@
         oval(c, 0, -0.15, 0.084, 0.084, '#ff765a');
         box(c, -0.15, 0.12, 0.3, 0.054, 0.027, '#ef5a67');
       } else {
-        c.rotate(t * 3);
+        // Signed distance along the horizontal or vertical rail, in radii.
+        c.save();
+        c.rotate(((x - 0.5 - m.x) + (y - 0.5 - m.y)) / 0.4);
         oval(c, 0, 0, 0.4, 0.4, '#fd795d');
         c.strokeStyle = '#a73657';
         c.lineWidth = 0.045;
@@ -287,6 +333,12 @@
           c.ellipse(0, 0, 0.28, 0.12, j * 0.68, 0, Math.PI * 2);
           c.stroke();
         }
+        c.restore();
+      }
+      if (m.turning) {
+        const dx = 0.31 * m.dx * m.sign, dy = 0.31 * m.dy * m.sign;
+        oval(c, dx, dy, 0.165, 0.165, '#35251f');
+        oval(c, dx, dy, 0.115, 0.115, '#fff17a');
       }
       c.restore();
     }
@@ -335,7 +387,7 @@
         clear();
         return TedArt.menuCat(base, top, fur, w, h, t, mouse, twitch, mobile, fx);
       },
-      game(state, alpha, t, fx) {
+      game(state, alpha, t, fx, reduced = false) {
         clear();
         if (!map || owner !== state) {
           map = floor(state, background.width);
@@ -343,8 +395,9 @@
         }
         const u = w / state.n;
         base.drawImage(map, 0, 0, w, h);
-        field(base, state, u, t);
-        state.cats.forEach((cat, i) => TedArt.gameCat(base, top, fur, state, cat, alpha, u, t, fx[i], i));
+        field(base, state, u, reduced ? 0 : t, alpha);
+        state.cats.forEach((cat, i) => TedArt.gameCat(base, top, fur, state, cat, alpha, u, t, fx[i], i, reduced));
+        fishMarker(top, state, u);
       },
     };
   }

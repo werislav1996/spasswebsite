@@ -201,8 +201,9 @@
     if (!face.naturalWidth) return;
     const o = { shut: 0, focus: 0, fold: 0, gold: 0, lick: 0, yawn: 0, puff: 0, sniff: 0, ...options };
     const { t, ear, dead, lookX, lookY, tilt, alarm, open, after, fold } = o;
-    const stunned = dead === 'wall' || dead === 'block';
-    const squash = stunned ? 1 - ease(after / 0.5) : 0;
+    const stunned = !o.reduced && after >= 0 && after < 0.57 && (dead === 'wall' || dead === 'block');
+    // Both faces yield in a head-to-head collision.
+    const squash = (o.impact ?? 0) * (dead === 'head' ? 0.55 : 1);
     const yaw = (o.yaw ?? lookX * 0.32) * (1 - 0.7 * squash);
     const pitch = (o.pitch ?? lookY * 0.16) - o.yawn * 0.25 + o.shut * 0.06;
     function pivot(side) {
@@ -262,7 +263,7 @@
       }
     c.save();
     c.translate(x, y);
-    c.rotate(tilt + (stunned ? 0.16 * sin(after * 23) * (1 - squash) : dead === 'self' ? 0.14 : 0));
+    c.rotate(tilt + (stunned ? 0.16 * sin(after * 23) * (1 - ease(after / 0.57)) : dead === 'self' ? 0.14 : 0));
     const flatX = o.horizontal ? -0.31 : 0.19,
       flatY = o.horizontal ? 0.19 : -0.31;
     c.scale((size / 256) * (1 + squash * flatX), (size / 256) * (1 + squash * flatY));

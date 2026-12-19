@@ -364,6 +364,15 @@ h2 {
     0 33%
   );
 }
+#panel:has(#briefing:not([hidden])) {
+  top: 49%;
+}
+#briefing {
+  margin: -0.42em 0 0.42em;
+  font-size: 1.17em;
+  white-space: pre-line;
+  text-align: center;
+}
 #hint {
   white-space: pre-line;
   font-size: 1.02em;
@@ -719,6 +728,9 @@ dialog h2 {
     width: min(85vw, 23.7em);
     font-size: min(3.85vw, 2dvh);
   }
+  #panel:has(#briefing:not([hidden])) {
+    top: 69.6%;
+  }
   #modes button {
     height: 1.59em;
   }
@@ -776,8 +788,12 @@ dialog h2 {
   #panel h2 {
     font-size: 1.24em;
   }
+  #panel:has(#briefing:not([hidden])) {
+    top: calc(50% + 10px);
+    font-size: min(1.85vw, 2.97dvh, (100dvh - 78px) / 27);
+  }
   .masthead {
-    top: 30.5%;
+    top: max(30.5%, 104px);
     width: min(37vw, 60dvh);
   }
   #settings {
@@ -894,6 +910,18 @@ dialog h2 {
     text-align: right;
     max-width: 60%;
     font-size: 0.94em;
+  }
+}
+/* Keep the two parts of a timed objective together, even with an active boost. */
+#info[data-timed] #mission {
+  white-space: nowrap;
+}
+@media (max-width: 760px), (max-height: 630px) {
+  #info[data-timed] #modeName {
+    display: none;
+  }
+  #info[data-timed] #status {
+    max-width: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

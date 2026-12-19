@@ -105,6 +105,7 @@
   );
   escape('Die Kartonburg', [14, 2], [box(10, 1, 2, 6), box(12, 5, 4, 2), sofa(3, 11, 8, 2), box(4, 2, 2, 3)]);
   level('Saugroboter im Dienst', 'time', 20, [sofa(2, 2, 5, 2), leg(3, 12), leg(12, 12), box(13, 2, 2, 2)], {
+    timedFish: [[11, 5], [5, 10]],
     movers: [bot(2, 6, 1, 0, 12), bot(10, 10, 0, 1, 5)],
   });
   collect(
@@ -144,7 +145,11 @@
     'time',
     28,
     [fridge(1, 1, 2, 4), table(7, 3, 5, 2), table(4, 11, 6, 2), chair(13, 13)],
-    { movers: [bot(4, 6, 1, 0, 10), ball(12, 7, 0, 1, 8)], menu: [3, 0] }
+    {
+      timedFish: [[14, 5], [3, 10]],
+      movers: [bot(4, 6, 1, 0, 10), ball(12, 7, 0, 1, 8)],
+      menu: [3, 0],
+    }
   );
   switches(
     'Herd aus!',
@@ -182,6 +187,7 @@
     { menu: [0, 0, 3] }
   );
   level('Rasenmäher', 'time', 35, [bed(2, 2, 3, 3), pond(12, 2, 3, 3), bed(12, 12, 3, 3), chair(2, 13)], {
+    timedFish: [[7, 4], [11, 13], [4, 11]],
     movers: [bot(1, 6, 1, 0, 14), bot(15, 10, -1, 0, 14), ball(10, 1, 0, 1, 14)],
   });
   switches(
@@ -213,6 +219,7 @@
     { floor: [ice(2, 5, 3, 3), ice(6, 10, 3, 2), ice(13, 6, 3, 2)] }
   );
   level('Schleudergang', 'time', 38, [wash(2, 3, 3, 3), wash(12, 3, 3, 3), tub(5, 12, 7, 3)], {
+    timedFish: [[9, 5], [13, 11], [3, 14]],
     floor: [ice(6, 6, 5, 1), ice(4, 10, 8, 1)],
     movers: [ball(12, 7, 0, 1, 8), bot(1, 9, 1, 0, 9)],
   });
@@ -328,6 +335,7 @@
     }
   );
   level('Kernschmelze', 'time', 50, [bench(3, 3, 4, 2), bench(10, 12, 4, 2), bench(3, 12, 3, 2)], {
+    timedFish: [[13, 3], [3, 14], [12, 11], [3, 5]],
     portals: [
       [14, 3],
       [2, 14],

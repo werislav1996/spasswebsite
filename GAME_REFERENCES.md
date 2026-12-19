@@ -161,7 +161,7 @@ Arcade-Plattformer · Canvas 2D · Speicheranker `donkey-ted.v1`
 Rasterspiel · Canvas 2D · Speicheranker `ted-snake.v1`
 
 - **Referenz** · Klassisches Nokia Snake · Handy-LCD der späten 1990er, ergänzend Snake II.
-- **Bestand** · Eine einzige Ted-Katze wächst mit den Fischli vom Kopf bis zum Schwanz. Klassisch, offene Ränder, Chaos und Kampagne. Im Duell kommt Milo als eigenständige zweite Katze hinzu.
+- **Bestand** · Eine einzige Ted-Katze wächst mit den Fischli vom Kopf bis zum Schwanz. Klassisch, offene Ränder, Chaos und 30 Missionen. In fünf [Zeitmissionen](ted-snake/README.md#zeit-und-fischli) zählt neben der Zeit eine feste Folge von Fischli. Im Duell kommt Milo als eigenständige zweite Katze hinzu.
 - **Gestaltungsziel** · Frontales grünes LCD, Modus, Tempo und Feldgrösse vor dem Start. Rekord, Länge und Punkte klein halten. Kurzer Pieps pro Happen, Musik sparsam. Vorder- und Hinterpfoten dürfen schliesslich in anderen Gemeinden stehen.
 - **Erhalten und prüfen** · Zusammenhängende Anatomie auch in Kurven und am offenen Rand erhalten. Keine Kette einzelner Ted-Köpfe. Gegenrichtung abweisen, Kopftausch im Duell als Gleichstand prüfen.
 

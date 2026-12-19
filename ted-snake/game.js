@@ -110,10 +110,16 @@
     lastPaint = -100,
     noticeEnd = 0,
     endTime = 0,
+    resultAt = Infinity,
     previous = [];
 
   let audio, purring;
+  const tones = new Set();
   function hush() {
+    mew.pause();
+    for (const osc of tones) osc.stop();
+    tones.clear();
+    for (const v of visual) v.nextTone = 0;
     if (purring) {
       purring.gain.cancelScheduledValues(audio.currentTime);
       purring.gain.setTargetAtTime(0.0001, audio.currentTime, 0.022);
@@ -155,15 +161,19 @@
     }
   }
   const mew = new Audio('../assets/studio/mew.mp3');
-  function sound(notes, base = 0.083) {
+  function sound(notes, base = 0.083, listener) {
     if (!saved.sound || !window.AudioContext) return;
     twitch = scene;
-    for (const v of visual) v.heard = scene;
+    if (listener) listener.heard = scene;
+    else for (const v of visual) v.heard = scene;
     try {
       audio ??= new AudioContext();
       if (audio.state === 'suspended') audio.resume().catch(() => {});
+      // A slow frame may contain several bites. Keep their attacks distinct per cat.
+      const onset = Math.max(audio.currentTime, listener?.nextTone ?? 0);
+      if (listener) listener.nextTone = onset + 0.035;
       notes.forEach((freq, i) => {
-        const time = audio.currentTime + i * 0.079;
+        const time = onset + i * 0.079;
         const osc = audio.createOscillator(),
           gain = audio.createGain();
         osc.type = 'sine';
@@ -173,6 +183,8 @@
         gain.gain.exponentialRampToValueAtTime(base, time + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.19);
         osc.connect(gain).connect(audio.destination);
+        tones.add(osc);
+        osc.onended = () => tones.delete(osc);
         osc.start(time);
         osc.stop(time + 0.22);
       });
@@ -189,10 +201,8 @@
     saved.sound = !saved.sound;
     save();
     audioButton();
-    if (!saved.sound) {
-      mew.pause();
-      hush();
-    } else sound([554, 831]);
+    if (!saved.sound) hush();
+    else sound([554, 831]);
   };
   audioButton();
   function notice(text, seconds = 1.65) {
@@ -217,6 +227,11 @@
     $('sizeBox').hidden = mode !== 'classic';
     $('mazeBox').hidden = mode !== 'wrap';
     $('levels').hidden = mode !== 'campaign';
+    const mission = levels[level];
+    const timed = mode === 'campaign' && mission.timedFish;
+    $('briefing').hidden = !timed;
+    $('briefing').textContent = timed ? mission.name + '\n' + Snake.objective({ mission, ms: 0, fishIndex: 0 }) : '';
+    if (timed) $('toast').hidden = true;
     $('levels').querySelector('strong').textContent = number(level + 1) + ' / 30';
     $('hint').hidden = !['duo', 'chaos'].includes(mode);
     $('hint').textContent =
@@ -311,7 +326,7 @@
           saved.level = level;
           choose('campaign');
           modal.close();
-          notice(levels[level].name);
+          if (!levels[level].timedFish) notice(levels[level].name);
           sound([587, 784]);
         })
     );
@@ -373,6 +388,7 @@
         '<h3>Snake II</h3><p>Am gestrichelten Rand geht es auf der Gegenseite weiter. Wähle die freie Bahn oder eines von drei Labyrinthen.</p>' +
         '<h3>Zwei Spieler</h3><p>Ted nutzt WASD, Milo die Pfeiltasten. Wer übrig bleibt, gewinnt. Kopf an Kopf ist unentschieden. Auf dem Handy gehört Ted das linke Steuerkreuz.</p>' +
         '<h3>Kampagne</h3><p>Drücke alle gelben Schalter und lauf zur grünen Tür, wenn die Mission dies verlangt. Auf Eis und Pfützen rutschst du geradeaus. Förderbänder schieben nach rechts, ausser du läufst direkt dagegen.</p>' +
+        '<p><strong>Zeit und Fischli</strong> · Überlebe die angezeigte Zeit und friss alle Zielfischli. Vier Ecken kündigen den nächsten Platz an. Das Fischli wartet auf dich, auch nach Ablauf der Zeit. Die rote Schraffur zeigt, wohin ein Hindernis fährt. Gelbes Licht kündigt die Wende an.</p>' +
         gateHelp +
         '<h3>Chaos</h3><p>Weiche Robotern und Wollknäueln aus. Die violetten Portale sind miteinander verbunden.</p>' +
         Snake.foods
@@ -401,6 +417,8 @@
     document.activeElement?.blur();
   }
   function menu() {
+    hush();
+    visual = [];
     phase = 'menu';
     menuStart = scene;
     menuFx = { seed: Math.random(), pet: -10 };
@@ -458,6 +476,7 @@
       duo: 'WASD  /  Pfeiltasten',
       chaos: 'Tempo ' + (saved.speed + 1),
     };
+    $('info').toggleAttribute('data-timed', !!s.mission?.timedFish);
     $('mission').textContent = Snake.objective(s) || label[mode];
     for (const [i, pad] of [...$('pads').children].entries()) {
       [...pad.children].forEach((button, dir) =>
@@ -475,7 +494,19 @@
     $('info').toggleAttribute('data-effects', status.length > 0);
     $('status').textContent = status.join(' · ') || clock(s.ms / 1000);
   }
+  // Consume each bite once on the pausable scene clock, even across a multi-tick frame.
+  function bites(now) {
+    for (const [i, v] of visual.entries()) {
+      const meal = v.meal;
+      if (!meal || meal.closed || now < meal.at) continue;
+      meal.closed = true;
+      v.swallows.push(meal.at);
+      const pitch = i * 98;
+      sound([523 + meal.kind * 37 + pitch, 784 + meal.kind * 31 + pitch], 0.083, v);
+    }
+  }
   function update(tickTime) {
+    bites(tickTime);
     const before = round.cats.map(Snake.meters);
     const best = saved.high[mode] || 0;
     Snake.tick(round);
@@ -491,13 +522,13 @@
       if (type === 'eat') {
         if ([0, 2, 5].includes(kind)) saved.fish++;
         const len = round.cats[i].body.length;
-        v.swallows = v.swallows.filter((t) => (tickTime - t) * 5.3 < len - 0.8);
+        // The new interval includes any speed change applied by this meal.
+        const at = tickTime + 0.68 * Snake.interval(round) / 1000;
+        v.swallows = v.swallows.filter((t) => (at - t) * 5.3 < len - 0.8);
         if (v.swallows.length) saved.double = true;
         if (v.arrived) for (const time of v.arrived) if (!v.swallows.includes(time)) v.arrived.delete(time);
-        v.swallows.push(tickTime);
         v.bite = tickTime;
-        v.meal = { kind, bonus, cell: event.cell, seconds: Snake.interval(round) / 1000 };
-        sound([523 + kind * 37, 784 + kind * 31]);
+        v.meal = { kind, bonus, cell: event.cell, at };
         if (kind) notice((kind === 7 ? 'Dose · ' : '') + Snake.foods[bonus][3], 1.18);
       } else if (type === 'switch') {
         sound(event.first ? [698, 880, 1046] : [698, 880]);
@@ -520,25 +551,27 @@
     hud();
     if (round.status !== 'playing') {
       phase = 'ending';
-      endTime = scene;
+      endTime = tickTime;
       $('toast').hidden = true;
       for (const [i, c] of round.cats.entries()) {
-        visual[i].death = scene;
-        if (c.dead === 'self') {
-          saved.self++;
-          if (saved.sound) {
-            mew.currentTime = 0;
-            mew.play().catch(() => {});
-          }
-        }
+        if (!c.dead) continue;
+        const to = Snake.nextCell(round, c.body[0], c.dir);
+        const arriving = c.dead === 'mover' && round.movers.some((m) => m.pos === to && m.from !== to);
+        const v = visual[i];
+        v.approach = Snake.interval(round) / 1000 * (arriving ? 1 : 0.5);
+        v.death = tickTime + v.approach;
+        if (c.dead === 'self') saved.self++;
       }
+      // Let the bite or the impact reach the screen before the result melody.
+      resultAt = round.cats.some((c) => c.motion)
+        ? tickTime + Snake.interval(round) / 1000
+        : Math.max(...visual.map((v) => v.death));
       if (round.status === 'won') {
         saved.wins++;
-        sound([392, 523, 659, 784, 1046]);
         if (round.mission && !saved.completed.includes(level)) saved.completed.push(level);
         if (round.cats.reduce((n, c) => n + c.body.length, 0) + round.walls.size === round.n ** 2)
           saved.full = true;
-      } else sound([294, 220, 147]);
+      }
       save();
     } else if (round.events.length || round.ticks % 12 === 0) save();
   }
@@ -603,6 +636,7 @@
   function pause() {
     if (phase !== 'run') return;
     phase = 'pause';
+    hush();
     save();
     dialog(
       'Verschnaufpause',
@@ -630,7 +664,10 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
-  addEventListener('pagehide', save);
+  addEventListener('pagehide', () => {
+    hush();
+    save();
+  });
   function turn(i, d) {
     if (phase === 'run' && round.cats[i]) Snake.enqueue(round.cats[i], d);
   }
@@ -787,10 +824,23 @@
           update(scene - elapsed / 1000);
           step = Snake.interval(round);
         }
-      } else if (phase === 'ending' && scene - endTime > 0.76) finish();
+      } else if (phase === 'ending') {
+        // The result is final. Only finish the last step, including its original remainder.
+        elapsed += dt;
+        if (scene - endTime >= 0.76) finish();
+      }
+      if (phase === 'run' || phase === 'ending') bites(scene);
+      if (phase === 'ending' && scene >= resultAt) {
+        resultAt = Infinity;
+        if (saved.sound && round.cats.some((c) => c.dead === 'self')) {
+          mew.currentTime = 0;
+          mew.play().catch(() => {});
+        }
+        sound(round.status === 'won' ? [392, 523, 659, 784, 1046] : [294, 220, 147]);
+      }
       if (phase === 'run' || phase === 'ending' || now - lastPaint > 120) {
-        const alpha = phase === 'run' || phase === 'pause' ? elapsed / step : 1;
-        stage.game(round, alpha, scene, visual);
+        const alpha = Math.min(1, elapsed / step);
+        stage.game(round, alpha, scene, visual, reduced.matches);
         lastPaint = now;
       }
     }

@@ -49,7 +49,7 @@ CLOCK = """() => {
   };
 }"""
 CAPTURE = """() => {
-  const make=Snake.create,rand=()=>.68;
+  const make=Snake.create,rand=()=>window.foodRoll??.68;
   Snake.create = args => {
     let seed=window.routeSeed;
     const random=seed ? ()=> (seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296 : rand;
@@ -64,12 +64,52 @@ def advance(page, ms=100):
     page.evaluate('new Promise(r=>realFrame(()=>realFrame(r)))')
 
 
-def open_game(browser, base, errors, fallback=False):
+# Observe the actual portrait options and the frame sent to the production renderer.
+PROBE = """() => {
+  window.heads=[];
+  Object.defineProperty(window,'TedPortrait',{set(api){
+    const draw=api.head;
+    api.head=(ctx,x,y,size,o)=>{
+      heads[+o.ginger||0]={x,y,open:o.open,hit:o.impact};
+      return draw(ctx,x,y,size,o);
+    };
+    Object.defineProperty(window,'TedPortrait',{value:api});
+  }, configurable:true});
+  window.sounds=[];
+  const start=OscillatorNode.prototype.start,stop=OscillatorNode.prototype.stop;
+  OscillatorNode.prototype.start=function(...args){
+    sounds.push({hz:this.frequency.value,when:simTime,onset:args[0]});
+    return start.apply(this,args);
+  };
+  window.cancelled=0;
+  OscillatorNode.prototype.stop=function(...args){
+    if(!args.length)cancelled++;
+    return stop.apply(this,args);
+  };
+}"""
+
+
+def instrument(page):
+    page.evaluate("""() => {
+      const actor=TedArt.gameCat;
+      window.views=[];
+      TedArt.gameCat=(...args)=>{
+        const [,,,s,c,alpha,u,t,v,i]=args;
+        const head=Fur.runs(s,c,alpha)[0][0];
+        views[i]={head,alpha,u,t,v};
+        return actor(...args);
+      };
+    }""")
+
+
+def open_game(browser, base, errors, fallback=False, probe=False):
     page = browser.new_page(viewport=dict(width=1366, height=768), has_touch=True)
     page.set_default_timeout(5500)
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
     page.add_init_script('('+CLOCK+')()')
+    if probe:
+        page.add_init_script('('+PROBE+')()')
     if fallback:
         page.add_init_script("""const original=HTMLCanvasElement.prototype.getContext;
           HTMLCanvasElement.prototype.getContext=function(k,...args){
@@ -239,6 +279,356 @@ def play(page):
     press(page,'home')
     page.reload()
     assert page.evaluate("JSON.parse(localStorage['ted-snake.v1']).high.classic")>=20
+
+
+def duel_controls(page):
+    page.set_viewport_size(dict(width=390, height=844))
+    start(page, 'duo')
+    for who, direction in [('Ted','links'), ('Milo','rechts'), ('Ted','oben'), ('Milo','unten')]:
+        page.locator(f'[aria-label="{who} {direction}"]').tap()
+    assert page.evaluate('state.cats.map(c=>c.turns)') == [[3], [1]]
+    advance(page, 75)
+    session = page.context.new_cdp_session(page)
+    # Simultaneous swipes start on opposite halves of the board.
+    for kind, shift in [('touchStart', 0), ('touchMove', 44), ('touchEnd', None)]:
+        fingers = [] if shift is None else [dict(id=1, x=130-shift, y=280), dict(id=2, x=260+shift, y=280)]
+        session.send('Input.dispatchTouchEvent', dict(type=kind, touchPoints=fingers))
+    for key in ('s', 'ArrowUp', 'd', 'ArrowLeft', 'w', 'ArrowDown'):
+        page.keyboard.press(key)
+    assert page.evaluate('state.cats.map(c=>c.turns)') == [[2,1,0],[0,3,2]]
+    for pair in ([2,0], [1,3], [0,2]):
+        advance(page, 175)
+        assert page.evaluate('state.cats.map(c=>c.dir)') == pair
+
+
+def select_level(page, n):
+    page.locator('[data-mode=campaign]').click()
+    press(page, 'levels')
+    page.locator(f'[data-level="{n-1}"]').click()
+
+
+def timed_levels(page):
+    # Preserve an old timed win as well as unrelated completed missions.
+    # Seed after the previous page's pagehide save, only on the first reload.
+    page.add_init_script("""if (!sessionStorage.seeded) {
+      sessionStorage.seeded='yes';
+      localStorage['ted-snake.v1']=JSON.stringify({
+        mode:'campaign',level:3,speed:1,completed:[1,3,23,29],high:{campaign:450}
+      });
+    }""")
+    page.reload()
+    assert page.locator('#best').inner_text() == '000450'
+    page.evaluate(CAPTURE)
+    page.set_viewport_size(dict(width=320, height=568))
+    page.emulate_media(reduced_motion='reduce')
+    press(page, 'sound')
+    # The menu, paused objective and live display must fit the smallest LCD.
+    fits = """() => {
+      const info=document.querySelector('#info'), r=info.getBoundingClientRect();
+      const [a,b]=['#mission','#status'].map(id=>document.querySelector(id).getBoundingClientRect());
+      return a.left>=r.left-1 && a.right<=b.left && b.right<=r.right+1 &&
+        [a,b].every(x=>x.top>=r.top-1 && x.bottom<=r.bottom+1) &&
+        r.bottom<=document.querySelector('.dpad').getBoundingClientRect().top;
+    }"""
+    paths = json.loads((ROOT/'tests/ted-snake-time-routes.json').read_text(encoding='utf-8'))
+    for n, speed, seed, path in paths:
+        if speed != 2:
+            continue
+        select_level(page, n)
+        page.evaluate('seed=>window.routeSeed=seed', seed)
+        assert page.locator('#briefing').is_visible() and page.locator('#toast').is_hidden()
+        assert page.evaluate("""() => {
+          const get=id=>document.getElementById(id).getBoundingClientRect();
+          return get('briefing').bottom<=get('start').top && get('start').bottom<=innerHeight &&
+            get('briefing').left>=0 && get('briefing').right<=innerWidth;
+        }""")
+        if n == 4:
+            for w,h in [(1366,768),(844,390),(568,320),(320,568)]:
+                layout(page,w,h)
+                assert page.evaluate("""() => {
+                  const panel=document.querySelector('#panel').getBoundingClientRect();
+                  const button=document.querySelector('#stats').getBoundingClientRect();
+                  return panel.top>=button.bottom || panel.right<=button.left;
+                }"""), (w,h,'campaign navigation')
+        shot(page, 'ziel-menue-'+str(n))
+        press(page, 'start')
+        assert page.locator('#briefing').text_content().splitlines() == [
+            page.evaluate('state.mission.name'), page.locator('#mission').text_content()]
+        assert page.evaluate(fits)
+        if n == 4:
+            # Approach the release at 10 s with the first fish eaten. Hold one ms before its tick.
+            page.evaluate("""() => {
+              const key=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code}));
+              advance(700); key('ArrowUp'); advance(1400); key('ArrowLeft'); advance(1925);
+              key('ArrowDown'); advance(2800); key('ArrowRight'); advance(2800);
+              key('ArrowUp'); advance(2*175+174);
+            }""")
+            assert page.evaluate('state.ms===9975 && state.fishIndex===1 && !state.food.size && Snake.fishPreview(state)===175')
+            shot(page, 'fischli-vorschau')
+            press(page, 'pause')
+            assert page.locator('#mission').inner_text() in page.locator('dialog').inner_text()
+            advance(page, 1200)
+            assert page.evaluate('state.ms===9975 && !state.food.size && Snake.fishPreview(state)===175')
+            press(page, 'resume')
+            advance(page, 1)
+            assert page.evaluate('state.ms===10150 && state.food.get(175)===0 && Snake.fishPreview(state)===null')
+            page.keyboard.press('r')
+            assert page.evaluate('!state.ms && !state.fishIndex && state.food.get(96)===0')
+        for command in path.split():
+            d = 'RDLU'.index(command[0])
+            if page.evaluate('state.cats[0].dir') != d:
+                if n in (4, 14, 29):
+                    page.keyboard.press(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'][d])
+                else:
+                    page.locator('.dpad button').nth(d).tap()
+            page.evaluate("""count=>{
+              for(let j=0;j<count;j++){
+                const step=Snake.interval(state);
+                if(step>250) advance(step);
+                else frameFn(simTime+=step);
+              }
+            }""", int(command[1:]))
+            assert page.evaluate('state.status!=="lost"'), (n, command)
+            assert page.evaluate(fits), (n, command)
+        assert page.evaluate('state.status==="won" && state.fishIndex===state.mission.timedFish.length')
+        advance(page, 800)
+        press(page, 'backMenu')
+    # Time first. Keep turning until both overdue fish have actually been eaten.
+    select_level(page, 4)
+    press(page, 'start')
+    page.evaluate("""() => {
+      for(let j=0;j<116;j++){
+        const code=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'][j%4];
+        window.dispatchEvent(new KeyboardEvent('keydown',{code}));frameFn(simTime+=175);
+      }
+    }""")
+    assert page.locator('#mission').inner_text() == 'Zeit geschafft · Noch 2 Fischli'
+    assert page.evaluate(fits)
+    advance(page, 700)
+    page.keyboard.press('ArrowUp')
+    advance(page, 525)
+    assert page.locator('#mission').inner_text() == 'Zeit geschafft · Noch 1 Fischli'
+    assert page.evaluate(fits)
+    shot(page, 'zeit-geschafft')
+    press(page, 'pause')
+    assert 'Zeit geschafft · Noch 1 Fischli' in page.locator('dialog').inner_text()
+    press(page, 'resume')
+    page.keyboard.press('ArrowLeft')
+    advance(page, 1050)
+    page.keyboard.press('ArrowDown')
+    advance(page, 875)
+    assert page.evaluate("state.status==='won' && state.cats[0].score===40")
+    advance(page, 800)
+    press(page, 'backMenu')
+    select_level(page, 29)
+    press(page, 'start')
+    page.evaluate('state.cats[0].slow=5500')
+    advance(page, 175)
+    assert page.evaluate(fits) and 'Zeitlupe' in page.locator('#status').inner_text()
+    shot(page, 'zeitlupe-ziel')
+    page.reload()
+    saved = page.evaluate("JSON.parse(localStorage['ted-snake.v1'])")
+    assert sorted(saved['completed']) == [1,3,8,13,17,23,28,29], saved
+    assert saved['high']['campaign'] == 450
+    print('Five timed routes at speed 2, small LCD, paused release, time first and reload passed.')
+
+
+def ending(page):
+    instrument(page)
+    select_level(page, 3)
+    page.evaluate('window.foodRoll=.9')
+    press(page, 'sound')
+    for hz in (60, 30, 120):
+        press(page, 'start')
+        result = page.evaluate("""hz=>{
+          const route='00000000033333322',dt=1000/hz,step=Snake.interval(state);
+          let last,peak=0,first=null,endPeak=0;
+          for(let j=0;j<hz*4;j++){
+            const d=+route[state.ticks];
+            if(state.status==='playing' && state.cats[0].dir!==d && !state.cats[0].turns.length)
+              window.dispatchEvent(new KeyboardEvent('keydown',{code:['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'][d]}));
+            frameFn(simTime+=dt);
+            const {head,alpha}=views[0];
+            if(last){
+              const dist=Math.hypot(head.x-last.x,head.y-last.y);
+              peak=Math.max(peak,dist);
+              if(state.status!=='playing'){
+                if(first===null)first=alpha;
+                endPeak=Math.max(endPeak,dist);
+                if(alpha===1)break;
+              }
+            }
+            last=head;
+          }
+          const {head,alpha}=views[0], [x,y]=Snake.xy(state,state.exit);
+          return {peak,endPeak,first,alpha,ticks:state.ticks,status:state.status,
+                  error:Math.hypot(head.x-x-.5,head.y-y-.5),limit:dt/step};
+        }""", hz)
+        assert result['status']=='won' and result['ticks']==17 and result['error']==0, result
+        assert result['alpha']==1 and 0<=result['first']<=result['limit']+1e-8, result
+        assert result['peak']<=result['limit']+1e-8 and (hz!=60 or result['peak']<=.11), result
+        assert result['endPeak']>0
+        print('Kartonburg', hz, 'Hz', result)
+        page.keyboard.press('ArrowDown')
+        advance(page, 800)
+        assert page.evaluate('state.ticks===17 && !state.cats[0].turns.length')
+        press(page, 'backMenu')
+    press(page, 'sound')
+    page.locator('[data-mode=duo]').click()
+    press(page, 'start')
+    # Milo hits the wall. Ted eats and must finish exactly one last move.
+    page.evaluate("""() => {
+      sounds.length=0;
+      state.cats[1].body=[170,171,172];
+      state.food=new Map([[107,0]]);
+      frameFn(simTime+=210);
+    }""")
+    assert page.evaluate("state.winner===0 && state.status==='won' && state.cats[1].dead==='wall'")
+    assert page.evaluate('Math.abs(views[0].alpha-.2)<1e-8 && Math.abs(views[0].head.x-4.7)<1e-8')
+    assert page.evaluate('sounds.length===0')
+    advance(page, 85)
+    assert page.evaluate('sounds.length===2 && views[0].v.swallows.length===1')
+    advance(page, 55)
+    assert page.evaluate('views[0].head.x===5.5 && views[0].v.swallows.length===1')
+    advance(page, 584)
+    assert not page.locator('dialog').is_visible()
+    assert page.evaluate('sounds.length===7 && sounds[0].when<sounds[2].when')
+    advance(page, 2)
+    assert page.locator('#again').is_visible()
+    assert page.evaluate('state.ticks===1 && state.cats[0].score===20 && state.cats[0].body.length===4')
+    for distance in (1, 2):
+        press(page, 'again')
+        page.evaluate("""d=>{
+          state.cats[1].body=[106+d,107+d,108+d];
+          advance(175);
+        }""", distance)
+        assert page.evaluate("state.status==='draw' && state.cats.every(c=>c.dead==='head' && !c.motion)")
+        advance(page, 87.5)
+        assert page.evaluate("""d=>heads.every(h=>h.hit>.999) &&
+          Math.abs((heads[0].x+heads[1].x)/views[0].u-(9+d))<1e-6 &&
+          heads[0].x<heads[1].x && views[0].v.death===views[1].v.death""",distance)
+        advance(page, 700)
+
+
+def bites(page):
+    instrument(page)
+    press(page, 'start')
+    page.evaluate("""() => {
+      state.food=new Map([[144,0],[145,0]]);
+      sounds.length=0;
+    }""")
+    advance(page, 175+72)
+    assert page.evaluate('heads[0].open>.95 && !sounds.length && !views[0].v.swallows.length')
+    press(page, 'pause')
+    advance(page, 400)
+    assert page.evaluate('!sounds.length && !views[0].v.swallows.length')
+    press(page, 'resume')
+    advance(page, 46)
+    assert page.evaluate('!sounds.length && !views[0].v.swallows.length')
+    advance(page, 1.1)
+    assert page.evaluate("""() => {
+      const v=views[0].v;
+      return heads[0].open===0 && sounds.length===2 && v.swallows.length===1 &&
+             Math.abs(v.swallows[0]-v.bite-.119)<1e-8 && v.heard===views[0].t;
+    }""")
+    advance(page, 175)
+    assert page.evaluate("""() => {
+      const [a,b]=views[0].v.swallows;
+      return sounds.length===4 && Math.abs(b-a-.175)<1e-8 && heads[0].open===0;
+    }""")
+    # A restart or exit before closure discards the pending meal and cancels scheduled tones.
+    page.keyboard.press('r')
+    page.evaluate('state.food=new Map([[144,0]])')
+    advance(page, 200)
+    page.keyboard.press('r')
+    page.evaluate('sounds.length=0')
+    advance(page, 150)
+    assert page.evaluate('!sounds.length && !views[0].v.swallows.length')
+    page.evaluate('state.food=new Map([[144,0]])')
+    advance(page, 50)
+    press(page, 'home')
+    advance(page, 500)
+    assert page.evaluate('!sounds.length')
+    page.emulate_media(reduced_motion='reduce')
+    page.locator('[data-mode=duo]').click()
+    press(page, 'start')
+    page.evaluate('state.food=new Map([[107,0],[181,0]]); sounds.length=0')
+    advance(page, 293)
+    assert page.evaluate('!sounds.length && views.every(({v})=>!v.swallows.length)')
+    advance(page, 2)
+    assert page.evaluate("""sounds.length===4 && sounds[0].hz!==sounds[2].hz &&
+      views.every(({v},i)=>v.swallows.length===1 && heads[i].open===0)""")
+    assert page.evaluate("""() => {
+      const before=cancelled;
+      document.querySelector('#pause').click();
+      return cancelled>=before+4;
+    }""")
+    press(page, 'backMenu')
+    page.locator('[data-mode=classic]').click()
+    page.locator('#speed').select_option(index=4)
+    press(page, 'start')
+    # One slow frame spans three steps. Preserve both logical bites and separate audible attacks.
+    assert page.evaluate("""() => {
+      state.food=new Map([[144,0],[145,0]]);
+      sounds.length=0;
+      frameFn(simTime+=250);
+      const [a,b]=views[0].v.swallows;
+      return state.ticks===3 && Math.abs(b-a-.078)<1e-8 && sounds.length===4 &&
+             sounds[2].onset-sounds[0].onset>=.0349;
+    }""")
+    print('Bites at 119 ms, pause, cancellation, slow frames, consecutive meals and two cats passed.')
+
+
+def patrols(page):
+    select_level(page, 9)
+    press(page, 'start')
+    page.evaluate("""() => {
+      state.movers[1].range=1; // Force a turn on the second tick.
+      const c=document.querySelector('#stage canvas').getContext('2d');
+      const {ellipse,stroke,clearRect}=c;
+      let frame;
+      const pose=()=>{
+        const {a,b,e,f}=c.getTransform(), u=c.canvas.width/state.n;
+        return [e/u,f/u,Math.atan2(b,a)].map(v=>+v.toFixed(4));
+      };
+      c.clearRect=(...args)=>{frame={};clearRect.apply(c,args)};
+      c.ellipse=(x,y,w,h,...args)=>{
+        if(w===h && x===0 && y===0 && (w===.47 || w===.4))
+          frame[w===.47?'bot':'ball']??=pose();
+        if(w===.115 && h===.115) frame.light=[x,y];
+        ellipse.call(c,x,y,w,h,...args);
+      };
+      c.stroke=(...args)=>{
+        if(c.strokeStyle==='#772b32') (frame.busy??=[]).push(pose().slice(0,2));
+        stroke.apply(c,args);
+      };
+      const actor=TedArt.gameCat;
+      TedArt.gameCat=(...args)=>{
+        if(args[4].dead) frame.after=+(args[7]-args[8].death).toFixed(5);
+        actor(...args);
+      };
+      window.patrolFrame=ms=>{advance(ms);return frame};
+    }""")
+    def frame(ms):
+        return page.evaluate('ms=>patrolFrame(ms)', ms)
+    assert frame(175)['ball']==[12.5,7.5,0]
+    middle=frame(262.5)
+    assert middle['ball']==[12.5,8,1.25] and middle['busy']==[[12.5,8.5]]
+    turn=frame(87.5)
+    assert turn['ball']==[12.5,8.5,2.5] and turn['light']==[0,-.31]
+    wait=frame(87.5)
+    assert wait['ball']==turn['ball'] and wait['bot']==[5,6.5,0] and wait['busy']==[[5.5,6.5]]
+    assert frame(175)['ball']==[12.5,8,1.25]
+    press(page,'home')
+    select_level(page, 4)
+    press(page,'start')
+    page.evaluate("Object.assign(state.cats[0],{body:[156,173,190],dir:3})")
+    hit=frame(612.5)
+    assert page.evaluate("state.status==='lost' && state.cats[0].dead==='mover'")
+    assert hit['bot']==[3,6.5,0] and hit['after']==-.0875
+    contact=frame(87.5)
+    assert contact['bot']==[3.5,6.5,0] and contact['after']==0
+    assert page.evaluate('state.ticks')==3
 
 
 def gates(page):
@@ -424,6 +814,10 @@ if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(channel='chrome')
         print('Chrome',browser.version)
+        for check in (ending, bites, duel_controls, patrols, timed_levels):
+            page=open_game(browser, base, errors, probe=check in (ending, bites))
+            check(page)
+            page.close()
         page=open_game(browser,base,errors)
         play(page)
         page.close()

@@ -134,9 +134,11 @@
       }
     }
   }
-  function tail(p, t, root, step, flick, v) {
+  function tail(p, t, root, step, flick, v, reduced) {
     const path = [];
     const angles = tailAngles(v, t, Math.atan2(root.ty, root.tx));
+    // Direction changes still propagate through the joints with idle motion disabled.
+    if (reduced) t = 0;
     let x = p.x,
       y = p.y;
     for (let i = 0; i <= 32; i++) {
@@ -174,7 +176,7 @@
     }
     c.restore();
   }
-  function gameCat(bottom, top, fur, state, cat, alpha, u, t, v, i) {
+  function gameCat(bottom, top, fur, state, cat, alpha, u, t, v, i, reduced = false) {
     const paths = runs(state, cat, alpha).map(smooth);
     const len = measure(paths),
       h = paths[0][0],
@@ -183,23 +185,26 @@
     const w = walk(v, alpha, state, cat);
     const stride = w.cycle;
     const age = t - v.bite;
-    const biteAt = (v.meal?.seconds ?? 0.15) * 0.68;
-    const chewTime = age - biteAt;
+    const biteAt = v.meal ? v.meal.at - v.bite : 0.1;
+    const chewTime = t - (v.meal?.at ?? -20);
     const joy = pulse(chewTime, 0, 0.16, 0.63);
-    const pounce = pulse(age, 0, biteAt, 0.18 + biteAt);
+    const pounce = dead || reduced ? 0 : pulse(age, 0, biteAt, 0.18 + biteAt);
     const gold = pulse(chewTime, -0.06, 0.1, 1.05) * (v.meal?.bonus === 2 ? 1 : 0);
-    const cold = cat.slow > state.ms ? 0.5 + 0.5 * sin(t * 6.8) : 0;
+    const cold = cat.slow > state.ms ? (reduced ? 0.7 : 0.5 + 0.5 * sin(t * 6.8)) : 0;
+    const shiver = reduced || dead ? 0 : cold;
     const proud = pulse(t - (v.record ?? -10), 0.24, 0.55, 1.17);
-    const jump = pulse(t - (v.start ?? -10), 0, 0.095, 0.32);
+    const jump = reduced ? 0 : pulse(t - (v.start ?? -10), 0, 0.095, 0.32);
+    // Fatal moves have no path through the blocked cell. Compress on the last safe tile.
     const after = t - v.death;
-    const impact = dead === 'wall' || dead === 'block' ? 1 - ease(after / 0.52) : 0;
+    const impact = dead ? pulse(after, -v.approach, 0, 0.23) : 0;
+    const recoil = dead ? pulse(after, 0.08, 0.24, 0.51) - 0.42 * pulse(after, 0.3, 0.44, 0.64) : 0;
     const legs = sample(paths, Math.max(0, len - 0.38));
     const ginger = i === 1;
     v.arrived ??= new Set();
     const moments = [];
     for (const b of v.swallows) {
       if (v.arrived.has(b)) continue;
-      const d = (t - b - 0.075) * 5.3 + 0.36;
+      const d = (t - b) * 5.3 + 0.36;
       if (d >= len) {
         v.arrived.add(b);
         v.flick = t;
@@ -207,7 +212,8 @@
     }
     const tailAge = t - (v.flick ?? -10);
     const flick = pulse(tailAge, 0, 0.12, 0.46) - 0.65 * pulse(tailAge, 0.18, 0.36, 0.62);
-    const trail = tail(last, t, legs, w.back, flick + gold * 0.54 * sin(21 * t) + 0.25 * joy, v);
+    const wag = flick + gold * 0.54 * sin(21 * t) + 0.25 * joy + 0.67 * recoil;
+    const trail = tail(last, t, legs, w.back, reduced ? 0 : wag, v, reduced);
     const width = cat.fat > state.ms ? 0.496 : 0.413;
     const strip = contour(paths, len, width, moments);
     const breathe = sin(t * 3.55 + i);
@@ -224,10 +230,10 @@
           0.068 * shoulders * w.shoulder +
           0.081 * hips * w.hip +
           0.016 * sin(p.d * 1.29 - t * 4.4) +
-          cold * 0.028 * sin(t * 61 - p.d * 1.4);
-        const brake = impact * Math.exp(-((p.d - 1.14 - after * 3.4) ** 2) * 1.64);
-        p.x -= p.ty * sway;
-        p.y += p.tx * sway - w.spring * shoulders;
+          shiver * 0.028 * sin(t * 61 - p.d * 1.4);
+        const brake = dead ? shoulders * pulse(after, 0, 0.09, 0.31) : 0;
+        p.x -= p.ty * sway + p.tx * brake * 0.12;
+        p.y += p.tx * sway - w.spring * shoulders - p.ty * brake * 0.12;
         p.r *=
           1 +
           chest * (0.031 * breathe + 0.07 * joy) +
@@ -269,8 +275,11 @@
       dead ? 0 : gazeY * (1 - glance) + glance * (dy ? -dy : 0.46)
     );
     const alarm = clamp((cat.body.length / (state.n ** 2 - state.walls.size) - 0.67) * 3.6);
-    const chew = Math.max(pulse(age, 0, biteAt, 0.08 + biteAt), joy * (0.46 + 0.42 * sin(chewTime * 35)));
-    const open = dead === 'self' ? clamp(1 - after * 1.95) : Math.max(chew, clamp(1.5 - target), jump * 0.5);
+    // Close exactly as the food disappears, even with the next snack in reach.
+    const chew = pulse(age, -biteAt * 0.58, biteAt * 0.58, biteAt);
+    const open = dead === 'self' ? clamp(1 - after * 1.95)
+      : chewTime < 0.045 ? chew
+      : Math.max(joy * (0.46 + 0.42 * sin(chewTime * 35)), clamp(1.5 - target), jump * 0.5);
     // A shoulder tangent still points along the previous leg as the head turns.
     const shoulders = sample(paths, Math.min(0.97, len * 0.5));
     const bank = shoulders.ty * dx - shoulders.tx * dy;
@@ -285,14 +294,21 @@
         lead * 0.14 +
         sin(t * 20) * alarm * 0.055 +
         sin(stride) * 0.043;
-    const bite = dead === 'self' ? 0.51 * sin(clamp(after / 0.4) * PI) : 0;
-    const reach = bite + pounce * 0.163 + impact * 0.1;
+    // Two cats heading for one cell can lean in. On a swap their noses already meet.
+    let lean = 0.12;
+    if (dead === 'head') {
+      const other = state.cats[1 - i];
+      const swap = Snake.nextCell(state, cat.body[0], dir) === other.body[0];
+      lean = swap ? 0 : dir % 2 === other.dir % 2 ? 0.46 : 0.18;
+    }
+    const reach = pounce * 0.163 + impact * lean;
     const bob = dead
       ? 0
       : 0.018 * sin(stride * 2 - 0.4) + joy * 0.052 + w.spring * 0.5 + proud * 0.095 + jump * 0.17;
-    const x = (h.x + reach * dx - dy * 0.027 * w.shoulder + cold * 0.044 * sin(t * 66)) * u;
-    const y = (h.y + reach * dy + dx * 0.027 * w.shoulder - bob + cold * 0.029 * cos(t * 63)) * u;
-    if (v.meal && age < v.meal.seconds && !dead) {
+    const sway = dead || reduced ? 0 : 0.027 * w.shoulder;
+    const x = (h.x + reach * dx - dy * sway + shiver * 0.044 * sin(t * 66)) * u;
+    const y = (h.y + reach * dy + dx * sway - bob + shiver * 0.029 * cos(t * 63)) * u;
+    if (v.meal && chewTime < 0 && !dead) {
       const f = ease(age / biteAt);
       const [gx, gy] = Snake.xy(state, v.meal.cell);
       // Keep the last fraction of a bite on the food side of a wrapped edge.
@@ -338,7 +354,9 @@
       dead,
       alarm,
       ear: ear + 0.45 * focus - 0.47 * jump,
-      tilt: tilt * 0.81 + glance * 0.21 + cold * sin(t * 71) * 0.044,
+      tilt: tilt * 0.81 + glance * 0.21 + shiver * sin(t * 71) * 0.044,
+      impact,
+      reduced,
       after,
       yaw,
       pitch,
@@ -353,7 +371,7 @@
     };
     const draw = (x, y) => head(top, x, y, u * (1.53 + 0.12 * pounce + 0.04 * joy + 0.07 * jump), opt);
     draw(x, y);
-    if (gold > 0 || proud > 0) {
+    if (!reduced && (gold > 0 || proud > 0)) {
       const twinkle = Math.max(proud, gold);
       for (const side of [-1, 1])
         star(

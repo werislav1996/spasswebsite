@@ -79,9 +79,14 @@
       blocks: [],
       floor: [],
       served: 0,
+      fishIndex: 0,
       winner: null,
     };
     const cell = ([x, y]) => at(s, x, y);
+    const mover = (m) => {
+      const pos = at(s, m.x, m.y);
+      return { ...m, progress: 0, sign: 1, from: pos, pos, turning: false };
+    };
     const mid = Math.floor(n / 2);
     if (mode === 'duo') s.cats = [kitten(s, 4, mid - 2, 0), kitten(s, n - 5, mid + 2, 2)];
     else s.cats = [kitten(s, mid - 1, mid, 0)];
@@ -95,7 +100,7 @@
       }));
       if (mission.exit) s.exit = cell(mission.exit);
       s.portals = mission.portals?.map(cell) || [];
-      s.movers = (mission.movers || []).map((m) => ({ ...m, progress: 0, sign: 1, pos: cell([m.x, m.y]) }));
+      s.movers = (mission.movers || []).map(mover);
       mission.fish?.forEach((p) => s.food.set(cell(p), 0));
     }
     if (mode === 'chaos') {
@@ -107,7 +112,7 @@
         { type: 'bot', x: 2, y: 5, dx: 1, dy: 0, range: 12 },
         { type: 'ball', x: 12, y: 7, dx: 0, dy: 1, range: 6 },
         { type: 'bot', x: 10, y: 12, dx: -1, dy: 0, range: 8 },
-      ].map((m) => ({ ...m, progress: 0, sign: 1, pos: cell([m.x, m.y]) }));
+      ].map(mover);
     }
     for (const b of s.blocks) eachCell(s, b, (id) => s.walls.add(id));
     for (const b of s.floor) eachCell(s, b, (id) => s.terrain.set(id, b.kind));
@@ -116,8 +121,8 @@
     refill(s);
     return s;
   }
-  function free(s) {
-    const busy = new Set([
+  function occupied(s) {
+    return new Set([
       ...s.walls,
       ...s.food.keys(),
       ...s.pads,
@@ -127,14 +132,34 @@
       ...s.movers.map((m) => m.pos),
       ...s.cats.flatMap((c) => c.body),
     ]);
+  }
+  function free(s) {
+    const busy = occupied(s);
     const cells = [];
     for (let i = 0; i < s.n * s.n; i++) if (!busy.has(i)) cells.push(i);
     return cells;
+  }
+  function timedFish(s, i, lead = 0) {
+    const m = s.mission;
+    if (!m?.timedFish?.[i] || s.ms + lead < (1000 * m.target * i) / m.timedFish.length) return null;
+    return at(s, ...m.timedFish[i]);
+  }
+  function fishPreview(s) {
+    // A cue for the next cell never occupies it or replaces the current meal.
+    return timedFish(s, s.fishIndex + s.food.size, 1000);
   }
   function refill(s) {
     if (s.mission?.goal === 'collect') return;
     const count = s.mode === 'chaos' ? 4 : 1;
     if (s.food.size >= count) return;
+    if (s.mission?.timedFish?.[s.fishIndex]) {
+      const id = timedFish(s, s.fishIndex);
+      // Wait for the last visible part of a departing tail or patrol as well.
+      if (id === null || occupied(s).has(id)) return;
+      if (s.cats.some((c) => c.motion?.cells.includes(id)) || s.movers.some((m) => m.from === id)) return;
+      s.food.set(id, 0);
+      return;
+    }
     const cells = free(s);
     while (s.food.size < count && cells.length) {
       const index = Math.floor(s.random() * cells.length);
@@ -189,9 +214,8 @@
   }
   function patrols(s) {
     for (const m of s.movers) {
+      m.from = m.pos;
       if (s.ticks % (m.type === 'bot' ? 3 : 2)) continue;
-      if (m.progress === m.range) m.sign = -1;
-      if (m.progress === 0) m.sign = 1;
       const step = m.progress + m.sign;
       const to = at(s, m.x + step * m.dx, m.y + step * m.dy);
       if (
@@ -200,11 +224,14 @@
         s.movers.some((other) => other.pos === to) ||
         s.cats.some((c) => c.body.includes(to))
       ) {
-        m.sign *= -1;
+        if (m.progress !== 0 && m.progress !== m.range) m.sign *= -1;
+        m.turning = true;
         continue;
       }
       m.pos = to;
       m.progress = step;
+      m.turning = step === 0 || step === m.range;
+      if (m.turning) m.sign *= -1;
     }
   }
   function collisions(s, plans) {
@@ -233,6 +260,7 @@
     const kind = p.food;
     s.food.delete(p.to);
     c.eaten++;
+    if (p.to === timedFish(s, s.fishIndex)) s.fishIndex++;
     c.score += foods[kind][2] * (s.speed + 1);
     const bonus = kind === 7 ? [2, 5, 8][Math.floor(s.random() * 3)] : kind;
     if (kind === 7 && bonus === 2) c.score += 100 * (s.speed + 1);
@@ -300,8 +328,15 @@
     switch (m.goal) {
       case 'length':
         return 'Wachse auf ' + m.target + ' m';
-      case 'time':
-        return 'Überlebe noch ' + Math.ceil(Math.max(0, m.target - s.ms / 1000)) + ' s';
+      case 'time': {
+        const seconds = Math.ceil(Math.max(0, m.target - s.ms / 1000));
+        if (!m.timedFish) return 'Überlebe noch ' + seconds + ' s';
+        const n = m.timedFish.length;
+        if (!s.ms) return m.target + ' s überleben · ' + n + ' Fischli';
+        if (!seconds && s.fishIndex < n) return 'Zeit geschafft · Noch ' + (n - s.fishIndex) + ' Fischli';
+        const time = seconds ? 'Noch ' + seconds + ' s' : 'Zeit geschafft';
+        return time + ' · Fischli ' + s.fishIndex + '/' + n;
+      }
       case 'collect':
         return 'Fischlis  ' + (m.target - s.food.size) + ' / ' + m.target;
       case 'switch':
@@ -320,6 +355,7 @@
   function won(s) {
     const m = s.mission,
       c = s.cats[0];
+    if (m?.timedFish) return s.ms >= 1000 * m.target && s.fishIndex === m.timedFish.length;
     if (s.cats.reduce((sum, c) => sum + c.body.length, 0) + s.walls.size === s.n * s.n) return true;
     if (!m) return false;
     if (m.goal === 'length') return meters(c) >= m.target;
@@ -410,6 +446,7 @@
     enqueue,
     nextCell,
     objective,
+    fishPreview,
     tick,
     directions,
   };
