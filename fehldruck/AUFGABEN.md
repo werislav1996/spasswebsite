@@ -2,7 +2,7 @@
 
 Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsätzen Hochhaus, Tramdepot und Güterhafen. Die Änderungen betreffen ausschliesslich `fehldruck/`. Ein Haken steht für umgesetzt und geprüft. Offene Geräte- und Spielerprüfungen bleiben separat sichtbar.
 
-**Stand vom 19. Dezember 2026** · 41 von 43 Aufgaben erledigt. Die ausstehende Geräte- und Spielerprüfung ist unter F4 erfasst.
+**Stand vom 19. Dezember 2026** · 42 von 43 Aufgaben erledigt. Die ausstehende Geräte- und Spielerprüfung ist unter F4 erfasst.
 
 ## Phase 4D · Eine Nachtschicht, vier Ausgaben
 
@@ -10,7 +10,7 @@ Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsät
 - [x] D6 General Ted eine zweite Chance für den Durchschlag geben. Den Korrektor und alle fünf Sonderdrucke hörbar mit dem Fall verknüpfen.
 - [x] D7 Vier erreichbare Schlussfassungen von der Presse bis zum Kiosk zeigen, mit eigenen Titelblättern, Schlusszeilen und einem Nachspiel für die Figuren.
 - [x] D8 Gefundene Ausgaben mit ihren Spielwerten im Archiv sichern. Alte Stände, Wiederholungen und getrennte Schwierigkeitsgrade erhalten.
-- [ ] D9 Alle Enden über Spielereingaben prüfen. Abbruch, Neustart, Touch und Fortsetzung testen und die öffentliche Fassung mit der lokalen Version vergleichen.
+- [x] D9 Alle Enden über Spielereingaben prüfen. Abbruch, Neustart, Touch und Fortsetzung testen und die öffentliche Fassung mit der lokalen Version vergleichen.
 
 ## Phase 4 · Spieltiefe und Feinschliff
 
@@ -85,6 +85,7 @@ Die erste Runde bis einschliesslich Phase 3 schloss mit 25 von 26 Aufgaben ab. I
 
 | Aufgaben | Nachweis |
 | --- | --- |
+| D9 · Phase 4D | [Spielversion df4343f](https://github.com/werislav1996/spasswebsite/commit/df4343f7aa0cb2f5d40daa382af01b063d83cb08) und [Veröffentlichung](https://github.com/werislav1996/spasswebsite/actions/runs/50515876400) geprüft. 127 öffentlich ausgelieferte Dateien stimmten mit der geprüften Fassung überein. Im Testbrowser liefen alle vier Zeitungen und der Weg mit Ted über die ausgelieferten Dateien bis ins Archiv. Die automatische Eingabe und Zeitschaltung waren nur im Testfenster aktiv. Über die reguläre Website wurden zusätzlich Suche, Spielstart, Rückkehr, Touch und die fünf Sondereinsätze geprüft. Der lokale Abgleich erfasste 167 identische Spieldateien. |
 | D5–D7 | [Spielbilder und Abnahme](ABNAHME.md) · `tests/ausgaben.py` fährt vier Ausgaben und Teds Weg im Browser bis zum Kiosk. `tests/druckbilder.py` prüft Satzspiegel, Druckplatte, Pakete und Aushang. 33 zusätzliche synthetische Sprachzeilen. |
 | D8 | `tests/entscheidungen.mjs` prüft 42 Kombinationen, Kapitel und Erstdruck. `tests/altstaende.py` lädt 114 Kampagnenstände und 70 Sicherungen aus den fünf Sondereinsätzen. |
 | A7–A10 | `tests/einsaetze.py` prüft Neustart, Abbruch, Fortsetzung, spiegelbare Eingabe und Grössenregler. `tests/strahlen.mjs` vergleicht 24 000 Strahlen. `tests/stufen.mjs` umfasst 84 Fahrten. `tests/schatten.mjs` prüft den dritten Stempel im Hochhaus. [Messwerte](ABNAHME.md) |
