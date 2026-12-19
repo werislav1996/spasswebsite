@@ -2,6 +2,8 @@
 
 Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsätzen Hochhaus, Tramdepot und Güterhafen. Die Änderungen betreffen ausschliesslich `fehldruck/`. Ein Haken steht für umgesetzt und geprüft. Offene Geräte- und Spielerprüfungen bleiben separat sichtbar.
 
+**Stand vom 19. Dezember 2026** · 25 von 26 Aufgaben erledigt. Die ausstehende Geräte- und Spielerprüfung ist unter F4 erfasst.
+
 ## 2A · Fehler und Fortschritt
 
 - [x] A1 Im Hochhaus laufen Wurf, Zündung und Treffer während der Liftfahrt korrekt weiter. Am obersten Halt darf keine alte Explosion nachgeholt werden.
@@ -43,7 +45,7 @@ Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsät
 
 - [x] F1 Missionsfahrten, beide Bossabschlüsse, alte Spielstände, Waffen und Fehlerfälle reproduzierbar prüfen.
 - [x] F2 Browser, Ton, Erststart, Touch, Wiederaufnahme, Bilder, Leistung und Dokumentation abgleichen.
-- [ ] F3 Öffentliche Fassung und lokalen Projektordner mit der geprüften Version abgleichen.
+- [x] F3 Öffentliche Fassung und lokalen Projektordner mit der geprüften Version abgleichen.
 - [ ] F4 Auf physischem Android und iPhone prüfen. Drei bis fünf unabhängige Erstspiele und menschliche Hörprobe auswerten.
 
 ## Prüfung und Nachweise
@@ -57,7 +59,7 @@ Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsät
 | C1–C3 | `tests/zeitlupe.py` prüft Handgriffe, Magazin, Auswurf und Kontaktzeit. `tests/kulissen.mjs` erfasst 155 Schadenstellen und 125 Startpositionen. Die Lichtschranke hält auch bei einem belegten Wageneinstieg. |
 | C4–C5 | `tests/audio-bank.mjs` und `tests/audio.browser.py --gpu` prüfen 295 Clips, 51 Bedienstellen, fünf Partituren, Warnungen und Waffen im Lastlauf. [Klangdetails](TON.md) |
 | D4, F2 | `tests/einsaetze.py` verschiebt die Feuertaste in zwei Ausrichtungen und prüft Speichern, Neuladen und Rücksetzen. `tests/browser.py`, `recovery.py`, `panels.py` und `stress.py` decken Eingaben, Tabwechsel, Bildaufbau und Last ab. |
-| F3 | [Öffentliches Spiel](https://werislav1996.github.io/spasswebsite/fehldruck/index.html) und [Git-Verzeichnis](https://github.com/werislav1996/spasswebsite/tree/main/fehldruck). Beim Veröffentlichen die ausgelieferten Programm- und Tondateien mit der getesteten Fassung vergleichen. |
+| F3 | [Öffentliches Spiel](https://werislav1996.github.io/spasswebsite/fehldruck/index.html) und [Git-Verzeichnis](https://github.com/werislav1996/spasswebsite/tree/main/fehldruck). [Build und Veröffentlichung von 9ceb484](https://github.com/werislav1996/spasswebsite/actions/runs/50501897611) erfolgreich. 51 öffentlich ausgelieferte Dateien einschliesslich Programm, Ton und Prüfliste abgeglichen. Alle fünf Einsätze öffentlich gestartet, fünf Spielstände nach Neuladen gefunden und den Posttunnel fortgesetzt. Alle 131 Dateien im lokalen Spielordner stimmten mit dem geprüften Stand überein. |
 | F4 | Kein physisches Mobilgerät angeschlossen. Für unabhängige Erstspiele und die Hörprobe liegen [Anleitung](SPIELTEST.md), [lokaler Bericht](https://werislav1996.github.io/spasswebsite/fehldruck/index.html?spieltest=1) und [Hörprobe](previews/hoerprobe.wav) bereit. |
 
 [Spielanleitung](README.md) · [Schauplätze und Schlussbilder](KULISSEN.md) · [Prüfprotokoll mit Grenzen](ABNAHME.md)
