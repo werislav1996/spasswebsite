@@ -86,7 +86,7 @@ window.TedDistricts=function(art) {
         const h=.92-open*.86;
         for(const d of [-1,1])lamp(x+.026*d,h,z+.129*d,.386,.036,.098,gold,0,-.89);
         lamp(x,h,z,.264,.038,.091,gold);
-        lamp(x,.049,z+.398,.85,.038,.089,open<.75?red:mint);
+        lamp(x,.049,z+.398,.85,.038,.089,open<E.CLEARANCE?red:mint);
       }
     }
     if(r.act==='light'||r.act==='rail'||r.act==='runway') {
@@ -121,7 +121,7 @@ window.TedDistricts=function(art) {
       }
     }
     if(r.key==='escalator') {
-      for(let j=-9;j<=9;j++)box(j*.53+E.mod(E.travel(r,t),.53),.055,z,.477,.103,.694,steel);
+      for(let j=-9;j<=9;j++)box(j*.53+E.mod(E.travel(r,t),.53),E.deckHeight(r)-.0515,z,.477,.103,.694,steel);
       for(const d of [-1,1])box(0,.13,z+.39*d,9,.072,.063,gold);
     }
     if(r.key==='crane')box(0,2.54,z-.33,13,.136,.169,ink);
@@ -130,18 +130,21 @@ window.TedDistricts=function(art) {
     }
     if(r.gap || (!E.timed(r)&&r.key!=='gate'))return;
     const open=r.key==='gate'?(r.y>s.unlocked?0:r.y<s.unlocked?1:E.clamp((s.ticks-(s.plateTick??-60))/11,0,1)):E.opening(r,t);
-    const color=open<.75?red:E.cycle(r,t)>4&&r.key!=='gate'?gold:mint;
+    const color=open<E.CLEARANCE?red:E.cycle(r,t)>4&&r.key!=='gate'?gold:mint;
     for(let j=-4;j<=4;j++)lamp(j,.076,z+.458,.88,.051,.068,color);
+    // Decks are horizontal and flush throughout the passable interval.
+    const remaining=1-Math.min(1,open/E.CLEARANCE);
     if(r.key==='bridge') {
-      const a=(1-open)*1.46;
+      const a=remaining*1.46,top=E.deckHeight(r)+.44*sin(a);
       for(let j=-4;j<=4;j++) {
-        box(j,.036+.44*sin(a),z-.439+.44*cos(a),.976,.106,.88,0xaa6742,-a);
-        box(j,.111+.44*sin(a),z-.439+.44*cos(a),.76,.03,.086,cream,-a);
+        box(j,top-.053,z-.439+.44*cos(a),.976,.106,.88,0xaa6742,-a);
+        box(j,top+.007,z-.439+.44*cos(a),.76,.016,.086,cream,-a);
       }
     } else if(r.key==='lift') {
+      const top=E.deckHeight(r)-1.1*remaining;
       for(let j=-4;j<=4;j++) {
-        box(j,-.029-1.1*(1-open),z,.964,.22,.8,gold);
-        box(j,.096-1.1*(1-open),z,.734,.028,.56,steel);
+        box(j,top-.139,z,.964,.22,.8,gold);
+        box(j,top-.014,z,.734,.028,.56,steel);
       }
     } else {
       const press=r.key==='press',door=r.key==='door';

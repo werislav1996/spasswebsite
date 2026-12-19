@@ -14,7 +14,7 @@
     runway:'Startbahn frei halten!',turn:'Abbieger wechselt die Spur!',light:'Verkehr fährt an!'
   };
   // Belts feed a stationary refuge. Ted may jump off at any time en route.
-  const BELT_TICKS=32;
+  const BELT_TICKS=32, CLEARANCE=.75;
   function restTarget(r,x) {
     if(r.island==='middle') return clamp(x,-1,1);
     if(r.island==='sides' && abs(x)<2) return x<0?-2:2;
@@ -51,6 +51,8 @@
   const afloat=(r,t)=>depth(r,t)<.55;
   const platformBase=(r,t,x)=>(r.water ? sin(t*2+x)*.018 : .036)-depth(r,t)*.76;
   function deckHeight(r) {
+    if(r.act==='bridge'||r.act==='lift'||r.key==='escalator')return .105;
+    if(!r.platform)return r.island ? .045 : r.safe||r.ice ? .018 : 0;
     if(r.key==='l'||r.key==='dive')return .39;
     if(r.key==='crane')return .27;
     if(r.key==='ferry')return .2455;
@@ -65,11 +67,7 @@
       const why=water ? 'water' : abs(x)>4.48||r.act==='lift' ? 'edge' : 'machine';
       return {kind:'none',height:surface,why};
     }
-    if(!r.platform) {
-      const raised=r.act==='bridge'||r.act==='lift'||r.key==='escalator';
-      const height=raised ? .105 : r.island ? .045 : r.safe||r.ice ? .018 : 0;
-      return {kind:'ground',height};
-    }
+    if(!r.platform)return {kind:'ground',height:deckHeight(r)};
     const c=center(r,t,x),base=platformBase(r,t,c);
     const holds=afloat(r,t) && abs(c-x)<=r.len/2-.085;
     const kind=holds ? 'platform' : water && s.until[4]>ticks ? 'ring' : 'none';
@@ -113,7 +111,7 @@
     if(r.key==='gate') return unlocked>=r.y;
     if(r.gap && abs(x-r.gap)<=1) return true;
     if(r.gap && (!r.shortcut || abs(x+r.gap)>.45)) return false;
-    return !timed(r) || opening(r,t)>=.75;
+    return !timed(r) || opening(r,t)>=CLEARANCE;
   }
   function signal(r,t) {
     const p=cycle(r,t);
@@ -123,7 +121,7 @@
     if(timed(r)) {
       const name={bridge:'Brücke',door:'Tür',press:'Presse',lift:'Aufzug'}[r.key]||'Abkürzung';
       if(r.gap && abs(x+r.gap)>.5) return 'Durchgang '+(r.gap<0?'links':'rechts')+(r.shortcut?' · Blitz = Abkürzung':'');
-      if(opening(r,t)<.75) return name+' · Warten';
+      if(opening(r,t)<CLEARANCE) return name+' · Warten';
       return cycle(r,t)>4 ? name+' schliesst!' : '';
     }
     if(r.gap) return r.gap<0?'Durchgang links':'Durchgang rechts';
@@ -167,7 +165,8 @@
     if(!part || s.win) return false;
     if(s.reason==='water') s.wetUntil=s.ticks+6*HZ;
     Object.assign(s,{row:part.start,y:part.start,x:part.x,jump:null,dir:'up',height:0,
-      reason:'',near:false,contacted:false,idle:0,skid:0,signals:[],burgers:[],grace:0,panicUntil:0,
+      reason:'',near:false,contacted:false,nearBank:max(s.nearBank,part.start),
+      idle:0,skid:0,signals:[],burgers:[],grace:0,panicUntil:0,
       landTick:null,shieldHit:null,splash:null,inWater:false,standHeight:null,lossHeight:0});
     return true;
   }
@@ -181,7 +180,7 @@
     const x = (dy===0 && (from.platform || from.belt) ? s.x : round(s.x))+dx;
     if (abs(x)>EDGE+.01 || !passage(r,x,s.t,s.unlocked)) return false;
     if(r.barrier && dy>0 && warning(r,s.t,x)) return false;
-    s.dir=action;s.skid=0;
+    s.dir=action;s.skid=0;s.inWater=false;
     s.jump={from:s.row,to,start:s.x,x,age:0,takeoff:support(s).height,arc:r.platform?.58:r.belt||r.ice?.43:dx?.29:.34,
       ride:dy===0 && (from.platform||from.belt), slide:from.ice || r.ice};
     s.idle=0;
@@ -247,7 +246,11 @@
       const x=center(r,s.t,s.x);
       if(r.act==='turn' && abs(s.y-turn(r,x).row)>.59) continue;
       const gap=abs(x-s.x)-r.len/2;
-      if (gap<.205) return lose(s, r.key==='n'?'snow':r.key==='x'?'rocks':'traffic');
+      if (gap<.205) {
+        lose(s, r.key==='n'?'snow':r.key==='x'?'rocks':'traffic');
+        if(s.reason)return;
+        continue; // The other touched lane can still sound its horn.
+      }
       if (gap<.39) {
         s.panicUntil=s.ticks+26;
         if(!s.contacted)s.near=true;
@@ -267,15 +270,13 @@
       }
       s.lossHeight=landed?foot.height:s.standHeight??foot.height;
       lose(s,foot.why);
-      if(s.reason) {
-        if(wet)s.splash={x:s.x,y:s.y,tick:s.ticks};
-        return false; // finish plays the single water loss sound.
-      }
     }
-    if(wet && (landed || !s.inWater)) {
+    // Losing protection in the same stretch of water is not another entry.
+    if(wet && !s.inWater) {
       s.splash={x:s.x,y:s.y,tick:s.ticks};
-      s.signals.push('splash');
+      if(!s.reason)s.signals.push('splash');
     }
+    if(s.reason)return false;
     s.inWater=wet;
     s.standHeight=foot.height;
     if(foot.kind==='none')return false;
@@ -291,9 +292,9 @@
   }
   function bank(s) {
     const bonus=s.near && !s.contacted && s.row>s.nearBank && s.row===s.furthest;
-    if(bonus) {
-      s.nearBank=s.row;s.nearCount++;s.score+=50;s.signals.push('near');
-    }
+    // Reaching a new bank closes its scoring window even after a clear crossing.
+    s.nearBank=max(s.nearBank,s.row);
+    if(bonus) {s.nearCount++;s.score+=50;s.signals.push('near');}
     if(s.level.task==='truck') {
       const o=s.objective;
       if(bonus && o.ready && s.row===10 && active(s,2))o.passed=true;
@@ -449,7 +450,7 @@
     if (!route(fallback,start,true)) throw Error('Keine geprüfte Route');
     return fallback;
   }
-  const api={HZ,HOP,EDGE,actions,clamp,mod,restTarget,travel,cycle,depth,center,turn,signal,opening,passage,timed,
+  const api={HZ,HOP,EDGE,CLEARANCE,actions,clamp,mod,restTarget,travel,cycle,depth,center,turn,signal,opening,passage,timed,
     warning,create,revive,launch,tick,step,route,generate,active,missing,task,
     afloat,platformBase,deckHeight,support,landing,hopBase};
   if (typeof module !== 'undefined') module.exports=api;

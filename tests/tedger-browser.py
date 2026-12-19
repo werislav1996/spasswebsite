@@ -123,6 +123,10 @@ def mobile(page, browser):
     client = browser.new_cdp_session(page)
     for w, h in [(390, 844), (844, 390)]:
         page.set_viewport_size(dict(width=w, height=h))
+        page.keyboard.press("ArrowRight")
+        page.wait_for_function("state.x===1 && !state.jump")
+        page.keyboard.press("a")
+        page.wait_for_function("state.x===0 && !state.jump")
         page.locator('[data-dir="left"]').tap()
         page.wait_for_function("state.x===-1 && !state.jump")
         for event, x in [("touchStart", 105), ("touchMove", 192), ("touchEnd", None)]:
@@ -130,6 +134,15 @@ def mobile(page, browser):
             client.send("Input.dispatchTouchEvent", dict(type=event, touchPoints=points))
         page.wait_for_function("state.x===0 && !state.jump")
         capture(page, "game-" + str(w))
+        toggle_settings(page, "hold")
+        button = page.locator('[data-dir="right"]').bounding_box()
+        point = dict(x=button["x"]+button["width"]/2, y=button["y"]+button["height"]/2)
+        client.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=[point]))
+        page.wait_for_function("state.x===4 && !state.jump")
+        client.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
+        page.keyboard.press("a")
+        page.wait_for_function("state.x===3 && !state.jump && state.idle>30")
+        toggle_settings(page, "hold", back="retry")
     toggle_settings(page, "pad")
     assert not page.locator("#pad").is_visible()
     page.reload()
@@ -142,8 +155,13 @@ def timing(page):
     page.add_init_script("""{
       const raf=requestAnimationFrame, start=AudioScheduledSourceNode.prototype.start;
       window.requestAnimationFrame=fn=>fn.name==='frame'?(window.simFrame=fn):raf(fn);
-      window.sounds=[]; window.tones=0; window.draws=0;
+      window.sounds=[]; window.tones=0; window.draws=0; window.bells=0;
       AudioScheduledSourceNode.prototype.start=function(...args){tones++;return start.apply(this,args)};
+      const schedule=AudioParam.prototype.setValueAtTime;
+      AudioParam.prototype.setValueAtTime=function(value,time){
+        if(value===930)bells++;
+        return schedule.call(this,value,time);
+      };
       let scene, sound;
       Object.defineProperty(window,'TedScene',{
         set(fn){scene=canvas=>{
@@ -227,6 +245,20 @@ def timing(page):
     client.send("Input.dispatchTouchEvent", dict(type="touchCancel", touchPoints=[]))
     page.evaluate("advance(31)")
     assert page.evaluate("state.x===-3 && !state.jump && tones===0")
+    # A released alias or cancelled touch must not release a keyboard key.
+    for other in ["ArrowLeft", "touch"]:
+        page.keyboard.press("r")
+        page.keyboard.down("a")
+        page.evaluate("advance(1)")
+        if other == "touch":
+            client.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=[point]))
+            client.send("Input.dispatchTouchEvent", dict(type="touchCancel", touchPoints=[]))
+        else:
+            page.keyboard.press(other)
+        page.evaluate("advance(44)")
+        page.keyboard.up("a")
+        page.evaluate("advance(15)")
+        assert page.evaluate("state.x===-3 && !state.jump && tones===0"), other
     toggle_settings(page, "hold", "sound", back="retry")
     print("30/60/120 Hz controlled rAF, buffered hop, hold, touch cancel, blur, resume and mute passed.")
 
@@ -249,6 +281,9 @@ def tasks(page):
         'up','up','up','up',10])""")
     assert page.evaluate("state.row===6 && !state.reason && TedEngine.support(state).kind==='ring'")
     assert page.evaluate("keysPlayed().filter(k=>['water','splash','wood'].includes(k))") == ["splash"]
+    page.evaluate("state.until[4]=state.ticks+1;advance(1)")
+    assert page.evaluate("state.reason==='water' && keysPlayed().at(-1)==='loss'")
+    assert page.evaluate("keysPlayed().filter(k=>['water','splash'].includes(k))") == ["splash"]
     for delay, label, bonus in [(110, "Erfüllt", 2), (95, "Verpasst", 1)]:
         page.keyboard.press("r")
         page.set_viewport_size(dict(width=390, height=844))
@@ -288,11 +323,22 @@ def tasks(page):
     assert page.evaluate("state.reason==='water' && keysPlayed().join()==='hop,water'")
     assert "Verpasst" in page.locator("#card .task").inner_text()
     assert page.evaluate(save_keys) == before
+    # A fresh attempt on the same track must rearm the first train warning.
+    click(page, "campaign")
+    click(page, "next")
+    click(page, "level22")
+    for attempt in range(2):
+        if attempt:
+            page.keyboard.press("r")
+        page.evaluate("bells=0;advance(10)")
+        assert page.evaluate("bells===1 && state.ticks===10"), attempt
     print("Campaign tasks, shield vs. near, wood, ring and single water loss sound passed.")
 
 
 def contact_geometry(page):
     # Measure transformed Three.js vertices and the actual deck instance, independently of pose().
+    click(page, "sound")
+    assert page.evaluate("JSON.parse(localStorage['tedger.v1']).sound===false")
     for width, height in [(1280, 720), (390, 844)]:
         page.set_viewport_size(dict(width=width, height=height))
         page.wait_for_function("view.renderer.getSize(new THREE.Vector2()).x===innerWidth")
@@ -304,6 +350,18 @@ def contact_geometry(page):
           const check=(ok,msg)=>{if(!ok)throw Error(msg)};
           const state=()=>E.create(TedLevels.build('Messung','4',null,0,3,.6,991));
           const results=[],matrix=new T.Matrix4(),tint=new T.Color();
+          function instances(color) {
+            const found=[];
+            for(const mesh of scene.children.filter(m=>m.isInstancedMesh && m.visible)) {
+              for(let i=0;i<mesh.count;i++) {
+                mesh.getColorAt(i,tint);
+                if(tint.getHex()!==color)continue;
+                mesh.getMatrixAt(i,matrix);
+                found.push(matrix.elements.slice());
+              }
+            }
+            return found;
+          }
           try {
             for(const up of [false,true])for(const d of [0,.25,.5,.54,.56]) {
               let worst=0,top;
@@ -321,6 +379,10 @@ def contact_geometry(page):
                 }
                 check(top!==null && Math.abs(top-(.39-.76*d))<1e-6,'deck '+d);
                 check(E.support(s).kind===(d<.55?'platform':'none'),'support '+d);
+                if(x===0 && d>0) {
+                  const bubbles=instances(0xc8ffff).filter(m=>Math.abs(m[12])<r.len/2 && m[13]>-.065);
+                  check(bubbles.length===6,'muted bubble warning '+d);
+                }
                 if(d>=.55)continue;
                 const paws=scene.getObjectsByProperty('name','Ted · Pfote');
                 check(paws.length===4,'paw count');
@@ -350,20 +412,23 @@ def contact_geometry(page):
               if(mode==='ride')s.row=s.y=1;
               if(mode==='ring')s.until[4]=60;
               E.step(s,mode==='ride'?'right':'up',3);view.draw(s,s.t,opts);
-              const corners=[];
-              for(const mesh of scene.children.filter(m=>m.isInstancedMesh && m.material.isMeshBasicMaterial)) {
-                for(let i=0;i<mesh.count;i++) {
-                  mesh.getColorAt(i,tint);
-                  if(tint.getHex()!==0xfff687)continue;
-                  mesh.getMatrixAt(i,matrix);
-                  corners.push(new T.Vector3().setFromMatrixPosition(matrix));
-                }
-              }
+              const corners=instances(0xfff687).map(m=>new T.Vector3(m[12],m[13],m[14]));
               E.step(s,null,12);
               check(corners.length===(gap?0:8) && !!s.reason===(mode==='gap'),'marker count');
               for(const p of corners) {
                 check(Math.abs(p.y-E.support(s).height-.024)<1e-6,'marker elevation');
                 check(Math.abs(Math.abs(p.x-s.x)-(Math.abs(p.z+s.row)>.35?.34:.42))<1e-6,'marker offset');
+              }
+            }
+            // The bridge and lift must be level as soon as passage is allowed, in both directions.
+            for(const [index,key,color] of [[0,'bridge',0xaa6742],[4,'lift',0x8ba6bc]]) {
+              const s=E.create(TedLevels.adventure(index)),r=s.level.rows.find(row=>row.key===key);
+              s.row=s.y=r.y;
+              for(const phase of [.9,5.1]) {
+                s.t=E.mod(phase-r.phase,8);view.draw(s,s.t,opts);
+                const deck=instances(color).find(m=>Math.abs(m[12])<.01 && Math.abs(m[14]+r.y)<.01);
+                const foot=E.support(s);
+                check(foot.kind==='ground' && deck && Math.abs(deck[13]+deck[5]/2-foot.height)<1e-6,key);
               }
             }
             const truck=E.create(TedLevels.campaign(2));
@@ -382,6 +447,7 @@ def contact_geometry(page):
           } finally {renderer.render=render}
         }""")
         print("Deck and paws", width, values)
+    click(page, "sound")
 
 
 def render_worlds(page):

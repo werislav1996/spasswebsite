@@ -1,7 +1,7 @@
 // Web Audio, started only in response to a gesture. Short voices bound the number of nodes.
 window.TedSound = function() {
   'use strict';
-  let ctx,bus,noise,enabled=true,ambient=0,chirp=0,lastLane=-1;
+  let ctx,bus,noise,enabled=true,ambient=0,chirp=0,lastLane;
   function unlock(on) {
     enabled=on;
     if (!window.AudioContext) return;
@@ -71,8 +71,8 @@ window.TedSound = function() {
       chirp=t+5.3; tone(1990,3140,.095,.055);tone(2540,1770,.12,.052,'sine',.118);
     }
     const approaching=s.level.rows.slice(s.row+1,s.row+4).find(row=>row.act==='rail'&&TedEngine.warning(row,s.t,s.x));
-    if(approaching && approaching.y!==lastLane)play('rail');
-    lastLane=approaching?.y??-1;
+    if(approaching && approaching!==lastLane)play('rail');
+    lastLane=approaching;
     if(t<ambient) return;
     ambient=t+.32;
     const r=s.level.rows[s.row+1]||s.level.rows[s.row];

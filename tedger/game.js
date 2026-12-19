@@ -69,7 +69,8 @@
     console.error(error);return;
   }
   let run=null,s=null,stage='home',page=Math.max(0,Math.floor(data.marks.findIndex(n=>!n)/5));
-  let queued='',held='',swipe=null,clock=0,age=0,talk=0,fear=0,relief=0,acc=0,previous=performance.now(),lastText='';
+  const held=new Map();
+  let queued='',swipe=null,clock=0,age=0,talk=0,fear=0,relief=0,acc=0,previous=performance.now(),lastText='';
   let oldWarning='',lastComment=0;
   let selection=Math.max(0,data.journeys.findIndex(n=>!n)),picker='campaign',toastTime=0;
   const tile=(id,symbol,label,arrow=true)=>button(id,icon(symbol,'art')+'<span>'+label+'</span>'+(arrow?icon('go','go'):''),'tile'+(id==='adventure'?' primary':''));
@@ -82,7 +83,7 @@
     $('volume').parentNode.parentNode.setAttribute('aria-label',data.sound?'Ton ausschalten':'Ton einschalten');
   }
   volume();
-  function clearInput(){queued='';held='';swipe=null;acc=0;}
+  function clearInput(){queued='';held.clear();swipe=null;acc=0;}
   function modal(id,kicker,heading,content,focus='button') {
     clearInput();stage=id;
     $('card').classList.toggle('atlas',id==='map');
@@ -235,7 +236,8 @@
   function finish() {
     stage='result';age=0;clearInput();checkpoint();
     $('field').querySelector('[data-do=pause]').disabled=true;
-    audio.play(s.win?'win':s.reason==='water'?'water':'loss');
+    const plunge=s.reason==='water' && !s.inWater;
+    audio.play(s.win?'win':plunge?'water':'loss');
     if(!s.win) run.lives--;
     const {mode,index:n}=run;
     if(mode==='fish')data.catches[n]=Math.max(data.catches[n],s.fish);
@@ -327,8 +329,9 @@
     if(b && !b.disabled)command(b.dataset.do);
     if(ev.detail===0 && ev.target.closest('[data-dir]')) input(ev.target.closest('[data-dir]').dataset.dir);
   });
-  function input(dir) {
+  function input(dir,source) {
     if(stage!=='run')return;
+    if(source!==undefined)held.set(source,dir);
     if(s.jump)queued ||= dir;
     else E.launch(s,dir);
   }
@@ -338,7 +341,7 @@
     const key=ev.key.toLowerCase(),dir=keys[key];
     if(dir && stage==='run') {
       ev.preventDefault();
-      if(!ev.repeat){held=dir;input(dir);}
+      if(!ev.repeat)input(dir,key);
     }
     if(ev.repeat)return;
     if(key==='escape'||key==='p') {
@@ -351,24 +354,27 @@
       ev.preventDefault();result();
     } else if(key===' ' && stage==='summary') {ev.preventDefault();command('retry');}
   });
-  addEventListener('keyup',ev=>{if(keys[ev.key.toLowerCase()]===held) held='';});
+  addEventListener('keyup',ev=>held.delete(ev.key.toLowerCase()));
   $('field').addEventListener('pointerdown',ev=>{
     if(stage!=='run'||!ev.isPrimary||ev.target.closest('[data-do]'))return;
     const d=ev.target.closest('[data-dir]')?.dataset.dir;
     ev.preventDefault();$('field').setPointerCapture(ev.pointerId);
-    if(d){held=d;input(d);}
+    if(d)input(d,ev.pointerId);
     else swipe={x:ev.clientX,y:ev.clientY,id:ev.pointerId};
   });
   $('field').addEventListener('pointerup',ev=>{
     if(!ev.isPrimary)return;
-    held='';
+    held.delete(ev.pointerId);
     if(!swipe||ev.pointerId!==swipe.id)return;
     const x=ev.clientX-swipe.x,y=ev.clientY-swipe.y;swipe=null;
     if(Math.max(Math.abs(x),Math.abs(y))<16)return;
     input(Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up'));
   });
-  $('field').addEventListener('pointercancel',()=>{held='';swipe=null;});
-  function interrupt(){held='';swipe=null;if(stage==='run')pause();}
+  $('field').addEventListener('pointercancel',ev=>{
+    held.delete(ev.pointerId);
+    if(swipe?.id===ev.pointerId)swipe=null;
+  });
+  function interrupt(){if(stage==='run')pause();}
   addEventListener('blur',interrupt);
   addEventListener('pagehide',checkpoint);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();previous=performance.now();});
@@ -431,7 +437,7 @@
     if($('effect').textContent!==txt)$('effect').textContent=txt;
   }
   function simulate() {
-    if(!s.jump && data.hold && held)E.launch(s,held);
+    if(!s.jump && data.hold && held.size)E.launch(s,[...held.values()].at(-1));
     E.tick(s);
     // Consume only the first buffered direction, after footing and any automatic double jump.
     if(!s.jump && queued) {

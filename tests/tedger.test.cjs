@@ -244,6 +244,26 @@ test('zwei knappe Spuren, Rückweg und Seitensprünge ergeben zusammen nur einen
   E.step(s,null,90);
   assert.deepEqual([s.nearCount,s.nearBank,s.score,s.near,s.contacted],[1,3,80,false,false]);
 });
+test('ein bereits frei erreichtes Ufer zahlt beim Zurückspringen keinen nachträglichen Bonus',()=>{
+  const {s}=truck(120);
+  const {nearCount,score}=s;
+  s.signals.length=0;
+  E.step(s,null,155);
+  assert.ok(E.step(s,'down') && E.step(s,'up'));
+  assert.ok(s.panicUntil>s.ticks);
+  assert.deepEqual([s.row,s.reason,s.score,s.nearCount],[10,'',score,nearCount]);
+  assert.ok(!s.signals.includes('near') && !s.objective.passed);
+});
+test('beim Kartontreffer bleibt die Warnung der zweiten berührten Reihe aktiv',()=>{
+  const s=crossing('fs.');
+  s.row=s.y=1;s.until[2]=80;
+  lane(s,1,1.5);lane(s,2,.27);
+  E.step(s,'up',7);
+  assert.ok(!s.panicUntil);
+  lane(s,1,.1);E.tick(s);
+  assert.ok(s.contacted && !s.near && s.panicUntil>s.ticks);
+  assert.deepEqual(s.signals,['hop','shield','horn']);
+});
 test('eine misslungene Querung endet erst am Ruheplatz des Förderbands',()=>{
   const s=crossing('f|f.',3);s.until[2]=300;
   lane(s,1,.1);E.step(s,'up');E.step(s,'up');
@@ -368,6 +388,25 @@ test('Ring in der Lücke, Ablauf am Landetick und geräuschlose Mitfahrt nach de
     assert.deepEqual(contacts(s),kind==='none'?[]:[offset?'splash':'wood']);
     assert.equal(s.reason,kind==='none'?'water':'');
   }
+});
+test('ablaufender Ring und auslaufende Schonzeit erzeugen keinen zweiten Wassereintritt',()=>{
+  for(const power of [2,4]) {
+    const s=E.create(fixture('l')),r=s.level.rows[1];
+    r.offset=r.pitch/2-E.travel(r,.25);s.until[power]=16;
+    assert.ok(E.step(s,'up'));
+    assert.ok(s.inWater && s.splash.tick===15);
+    const entry=s.splash;
+    E.step(s,null,61);
+    assert.equal(s.reason,'water');
+    assert.equal(s.splash,entry);
+    assert.deepEqual(contacts(s),['splash']);
+  }
+  const s=E.create(fixture('ll'));
+  s.until[4]=60;
+  for(const r of s.level.rows.slice(1,3))r.offset=r.pitch/2-E.travel(r,r.y*.25);
+  assert.ok(E.step(s,'up') && E.step(s,'up'));
+  assert.equal(s.splash.tick,30);
+  assert.deepEqual(contacts(s),['splash','splash']);
 });
 test('Trockene Pfoten – beide echten Landungen, drei Fischli und keine Wasserrettung',()=>{
   const l=L.campaign(16),proof=E.route(l,0,true),hits=[];
