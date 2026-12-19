@@ -301,6 +301,7 @@
           goal = Z.point(r, r.len * 0.74);
         const seconds = (goal.x - a.x) / 1460,
           vy = (goal.y - a.y) / seconds - Z.G * seconds * 0.5;
+        if (city && r.lane === 1) b.tram = { launch: a, landing: goal };
         map.put('launch', a.x, a.y, { rail: r, vy }, 90);
         for (let i = 1; i <= 5; i++) {
           const t = (seconds * i) / 6;

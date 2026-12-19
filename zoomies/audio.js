@@ -22,6 +22,7 @@
     [12, 12, 0, 19, 15, 0, 24, 19],
     [36, 34, 31, 0, 29, 31, 27, 24],
   ];
+  const surface = { wood: 755, ice: 4600, carpet: 460, belt: 1780, sauce: 231, snow: 2800 };
   class Sound extends TedAudio {
     constructor() {
       super('zoomies');
@@ -78,14 +79,11 @@
         this._tone(t, 926, 235, 0.23, 0.047, 'triangle');
       }
       this.braking = p.brake;
-      if (t < this.lastStep || Math.abs(p.v) < 55) return;
-      const beat = Math.floor(p.gait * 2);
-      if (beat === this.lastBeat && !p.rolling && !p.brake) return;
-      this.lastBeat = beat;
+      // Sliding friction is continuous. Paw strikes arrive from the simulation.
+      if (p.warp || (!p.rolling && !p.brake) || t < this.lastStep || Math.abs(p.v) < 55) return;
       this.lastStep = t + 0.067;
-      const f = { wood: 755, ice: 4600, carpet: 460, belt: 1780, sauce: 231, snow: 2800 }[p.rail.mat] || 1100;
-      this._air(t, p.rolling ? 0.16 : 0.06, p.brake ? 0.19 : 0.07, p.brake ? 5200 : f);
-      if (!p.rolling) this._tone(t, p.zoom ? 330 : 168 + (beat % 2) * 38, 78, 0.051, 0.07);
+      const frequency = p.brake ? 5200 : surface[p.rail.mat] || 1100;
+      this._air(t, p.rolling ? 0.16 : 0.06, p.brake ? 0.19 : 0.07, frequency);
     }
     // Short, locally synthesised cat sounds share the effects bus and pause state.
     voice(name, t) {
@@ -115,7 +113,7 @@
         this._tone(t + 0.088, peak * 2, 650, 0.24, 0.026);
       }
     }
-    cue(name, data) {
+    cue(name, data, rider) {
       if (!this.ctx || !this.effects || this.paused) return;
       const t = this.ctx.currentTime;
       if (name === 'boost') {
@@ -128,11 +126,19 @@
         this._note(t, [76, 80, 83][data.group.hits - 1], 0.24, 0.11, 'triangle', this.sfx);
         return;
       }
+      if (name === 'step') {
+        if (t < this.lastStep || !rider?.rail) return;
+        this.lastStep = t + 0.085;
+        this._air(t, 0.06, 0.045, surface[rider.rail.mat] || 1100);
+        this._tone(t, rider.zoom ? 330 : data ? 206 : 168, 78, 0.051, 0.044);
+        return;
+      }
       if (name === 'land') {
-        const heavy = data > 0.58;
-        this._tone(t, heavy ? 183 : 226, 58, heavy ? 0.18 : 0.092, heavy ? 0.17 : 0.087);
-        this._air(t, 0.09, heavy ? 0.13 : 0.064, 843);
-        this._air(t + 0.055, 0.069, 0.061, 671);
+        const weight = Z.impactWeight(rider?.impact);
+        this.lastStep = t + 0.075;
+        this._tone(t, 226 - 43 * weight, 58, 0.092 + 0.088 * weight, 0.032 + 0.138 * weight);
+        this._air(t, 0.09, 0.024 + 0.106 * weight, 843);
+        this._air(t + 0.055, 0.069, 0.012 + 0.049 * weight, 671);
         return;
       }
       if (['fish', 'gold', 'wake', 'hurt', 'near', 'finish', 'boss', 'sprint'].includes(name))

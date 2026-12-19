@@ -1,6 +1,6 @@
 # ZOOMIES
 
-Eigenständiges Canvas-Spiel in `werislav1996/spasswebsite`. Lokaler Stand nach dem Figuren- und Streckenupdate vom 17. Dezember 2026. Das Spiel verwendet die bestehenden Motive, Figuren und Schauplätze der Nassfutter-Spielhalle.
+Eigenständiges Canvas-Spiel in `werislav1996/spasswebsite`. Lokaler Stand vom 19. Dezember 2026. Das Spiel verwendet die bestehenden Motive, Figuren und Schauplätze der Nassfutter-Spielhalle.
 
 ## Spielen
 
@@ -42,6 +42,13 @@ In der **Schadensjagd** zählen die Kosten bis ins Ziel. Über die mittlere Rout
 
 Der Boss-Rush umfasst die bisher freigeschalteten Schlusslevel mit kurzem Anlauf und gemeinsamer Abrechnung. Zeitrennen führt eine eigene Bestzeit und speichert die Strecke des schnellsten Laufs als Geist. Im Endlosmodus speichert die Pause die Weite.
 
+## Freiwillige Fahrziele
+
+Die Kursvorschau und das Pausenmenü zeigen das Fahrziel. Im Zielbild erscheint eine Bestätigung, wenn es geklappt hat. Die drei Pfoten, Belohnungen und Rekorde folgen weiter den üblichen Regeln. Ein Treffer oder ein Rücksetzen zum Checkpoint bricht einen offenen Versuch ab. Ein bereits erfülltes Fahrziel gilt bis zum Ende dieses Laufs.
+
+- **Fliegend umsteigen · 2–1 «First am Morgen»**. Wähle mit Rolle den Limmatsteg. Drücke beim zweiten Wegweiser auf Sprung, um zum Tramplatz abzubiegen. Die türkisen Markierungen auf den Tramdächern zeigen Absprung und Landefläche. Lass dich über den Stromabnehmer tragen und lande vor der Zusammenführung. Geradeaus geht es vom Steg zur Wassermühle.
+- **Im Takt · 8–1 «Das Sofa schwebt»**. Nimm die mittlere Spur und rolle am Katapult vorbei. Lande auf dem ersten Sofa. Die Pfeile rechts am Polster zeigen, ob es steigt oder sinkt. Springe vom Sofa auf einen der folgenden mittleren Absätze. Aufwärts trägt der Sprung höher. Ohne Sprung fängt dich die untere Bahn auf. Die schnelle obere Spur bleibt offen.
+
 ## Endlos-Zoomies
 
 Auf der Rampe entscheidet der Schwung am Absprung. Der Wegweiser zeigt das ungefähre Tempo für die Hochbahn. Halte die Richtung und nutze bei Bedarf kurz vor der Kante den Dash. Ted hebt von selbst ab. Oben warten ein Goldfischli und ein Laufbooster. Bei einem kurzen Flug landet er unten auf dem Teppich bei der Dose. Wer schon vor der Rampe rollt, kann unten bleiben und den goldenen Rollbooster mitnehmen. Beide Wege treffen sich vor dem nächsten Hindernis.
@@ -80,7 +87,7 @@ Der Titel zeigt Sprint, Bremsung, Blick und Fellpflege. Weltkarte, persönliche 
 | --- | --- |
 | `../index.html` | Vorhandener Katalog, ergänzt um `data-game="zoomies"`, Titel, Beschreibung, Bildvarianten und Link |
 | `index.html`, `style.css` | Spielfläche, Hauptmenü, Dialoge, Bedienelemente, `#hud`, `#controls`, Hoch- und Querformat |
-| `physics.js` | `Track`, `Grid`, `point`, `platform`, `animate`, `sweep`, `ground`, `air`, `solid`, `move`, `Clock`, `camera` |
+| `physics.js` | `Track`, `Grid`, `point`, `platform`, `animate`, `sweep`, `detach`, `launch`, `clearEdge`, `ground`, `air`, `solid`, `travel`, `move`, `Clock`, `camera` |
 | `lab.js` | Reproduzierbare Teststrecken mit variabler Anlauflänge und Material für Looping, Wand, Gefälle und dünnes Hindernis |
 | `levels.js` | `worlds`, `scores`, `challenges`, `Course.build`, `booster`, `lanes`, `stars`, `training`, `endless`. Enthält alle 32 von Hand angeordneten Streckenfolgen |
 | `branches.js` | `plans`, `withBranch`, `buildBranch`, `select`, `branchStep`, `routeKeys` für Einbauposition, Verlauf, aktive Verbindungen und Wegwahl |
@@ -97,7 +104,7 @@ Der Titel zeigt Sprint, Bremsung, Blick und Fellpflege. Weltkarte, persönliche 
 | `../tests/zoomies-route.js` | `steering` und `drive` für verschiedene Eingabefolgen ab Start |
 | `../tests/zoomies-checks.js` | Gemeinsame Prüfungen für Node und Chrome, Einstieg `Zoomies.checks()` |
 | `../tests/zoomies.test.cjs` | Einstieg für den Node-Test |
-| `../tests/zoomies-browser.py` | HTTP-Testserver, Chrome, Katalogeinstieg, Touch, Spielmodi und vollständiger Kampagnendurchlauf |
+| `../tests/zoomies-browser.py` | HTTP-Testserver, Chrome, Katalogeinstieg, Touch, Spielmodi und vollständiger Kampagnendurchlauf. `--motion` prüft die vier Linien mit `motion_checks` |
 | `README.md` | Bedienung, Architektur, Prüfergebnisse und Bildnachweis |
 
 Die vorhandenen Porträts aus `assets/cast/` dienen als Vorlagen und werden für Auftritte und Kommentare geladen. Teds Spielfigur wird aus beweglichen Körperteilen gezeichnet. Der örtliche Mixer aus `assets/ted-audio.js` übernimmt Audio-Freischaltung, Instrumente und Pausen. Die Speicher- und Eingabelogik orientiert sich an `tedple-run/progress.js`, `tedple-run/game.js` und `metal-ted/app.js`. Das Spiel nutzt die lokalen Schriften Bangers und DM Sans und verändert keine Speicherstände anderer Spiele.
@@ -132,6 +139,16 @@ Die Toröffnung ist 82 Weltpixel hoch. Der Couchtisch ist 830 Weltpixel breit, d
 
 Die beweglichen Plattformen werden einmal pro Physikschritt aktualisiert. `Track.sweep` prüft die Relativbewegung von Pfote und Deck innerhalb des Teilschritts. Die Kamera nutzt einen vorausliegenden Punkt der aktuellen Bahn, begrenzt den Bildausschnitt bei Steilfahrten und dreht sich im Looping nicht mit. Die Katzenklappen befördern Ted in kontinuierlichen Schritten durch den Zwischenraum. Die Endlosstrecke entfernt veraltete Geometrie, Plattformen und Objekte hinter dem Checkpoint.
 
+### Absprung, Pfoten und Landung
+
+Beim Ablaufen an einer freien Kante merkt sich `detach` in `p.edge` die letzte Tangente, das Tempo entlang der Bahn und das vertikale Lifttempo. Während der 90 ms Sprungkulanz verwendet `command` denselben Absprung wie auf dem Boden. `launch` rechnet den Lift einmal ein und erhält die seit der Kante hinzugekommene horizontale Steuerung. Die Sprungeingabe bleibt 115 ms gepuffert. Loslassen verkürzt den Sprung.
+
+`travel` zählt nach `solid` und vor den Begegnungen nur den zurückgelegten Bodenweg. Das schliesst das Reststück bis zur Kante und beide Seiten einer Bahnnaht ein. Vor dem Rolltor stützt sich Ted mit den Vorderpfoten ab. `p.gait` und `p.steps` stehen während der Blockade still. Die Schrittgeräusche folgen den Stützphasen und liegen mindestens 85 ms auseinander. Die Drehung in der Luft läuft unabhängig weiter.
+
+`air` ermittelt vor der Projektion die Geschwindigkeit senkrecht zur Oberfläche relativ zum Boden. `p.impact` bestimmt über `impactWeight` in `ted.js` die Bewegung der Gelenke, den Staub in `Effects.land` und den Pegel in `Sound.cue`. Nach einer harten Landung federt die Brust nach 56 ms am stärksten ein. Hinterpfoten, Ohren und Schwanz folgen bis 205 ms. Ein neuer Sprung hat Vorrang. Das Ereignis `land` übergibt weiter die Flugdauer für `p.flight` und die bisherige Wertung.
+
+`levels.js` legt beide Ziele unter `task` fest. `Course.interchange` ordnet dem Sofa seine Landebahnen zu. `buildBranch` in `branches.js` liefert die Positionen für die Trammarkierungen in `render.js`. Die zweite Weiche nimmt den Sprungbefehl entgegen. `Race.interact` prüft daher die tatsächlich befahrenen Schienen von Steg und Verbindung `21`. `Race.taskEvent` prüft die Landung oder die Abfolge von Sofakontakt, Sprung und mittlerer Bahn. Der offene Versuch liegt auf dem Fahrer, `taskDone` beim Rennen. `taskHint` und `results` in `game.js` zeigen Hinweis und Abschluss. Der Spielstand erhält kein neues Feld.
+
 ## Bosskämpfe und Spielstände
 
 Martin verfolgt Ted mit der Decke und bremsenden Kissen. Diana stellt Motorradsperren auf. Der Elektrogrill erfordert drei Rollschalter. Die beschleunigende Schneekugel schickt Schneewehen, im Park pendeln Wagen entgegen. Am Flughafen verlängern drei Gates die Frist. In der Fabrik zieht der Sauger mit wechselnder Stärke an Ted. Die Rückansicht zeigt entfernte Verfolger in einem Rahmen.
@@ -140,7 +157,30 @@ Im Finale liefert `Race.targetPose` die Position der drei Futterkugeln für Dars
 
 `zoomies.save.v1` behält Version 1 und verwendet `layout: 3`. Beim Lesen früherer Spielstände bleiben Freischaltungen, Pfoten, Fotos, Wolle, Endlosweite und Optionen erhalten. Frühere Streckenzeiten werden je Level unter `classic` geführt und in der Auswahl als „Früher“ angezeigt. Sie sind wegen der veränderten Streckenlänge separat gewertet. Alte Geister bleiben in `zoomies.ghost.<ID>` erhalten. Zeiten aus Layout 2 stehen unter `momentum`. Bei einer solchen Zeit schreibt das Spiel den neuen Geist nach `zoomies.ghost.routes.<ID>`. Bei ausschliesslich klassischen Zeiten bleibt der neuere Schlüssel `zoomies.ghost.momentum.<ID>` in Gebrauch. Ohne archivierte Zeit gilt der ursprüngliche Schlüssel. `routes` speichert die bereits abgeschlossenen Verbindungen, zum Beispiel `21` für Limmatsteg und Tramplatz. Neue Aufzeichnungen enthalten Position, Winkel, Blickrichtung, Geschwindigkeit, Laufstrecke, Boden- und Rollzustand. Die Anzeige interpoliert zwischen den Messpunkten.
 
-## Ausgeführte Prüfungen
+## Bewegungsprüfung vom 19. Dezember 2026
+
+ZOOMIES (`zoomies`) unter Windows mit Node 24.15.0 und Chrome 159 über Playwright. Die lokalen ZOOMIES-Dateien entsprachen zu Beginn `e06e4ac` mit `physics.js` aus Git-Blob `b2abe20c3414`. Die temporäre Diagnose lief vor und nach der Änderung. Der dauerhafte Test `First sofa from spawn` erkennt das Verlassen des ersten Lifts in einer Referenzfahrt und setzt die Sprünge in neuen Läufen relativ zu dieser Kante.
+
+| Messung | Vorher | Nachher |
+| --- | --- | --- |
+| 8–1 ab Start, Höhe in px, letzter Bodentick und erste zwei Luftticks | 88,00 / 152,01 / 152,01 | 88,00 / 89,38 / 89,38 |
+| Erste Landung auf der mittleren Bahn, x in px | 18’995 / 19’281 / 19’288 | 18’995 / 19’002 / 19’010 |
+| Isolierter Lift abwärts, Höhe in px bei 0 / 1 / 2 Ticks Verzögerung | 85,19 / 152,01 / 152,01 | 85,19 / 86,63 / 86,63 |
+| Isolierter Lift aufwärts, gleiche Eingaben | 237,10 / 152,01 / 152,01 | 237,10 / 235,65 / 235,65 |
+| 240 blockierte Ticks an fünf Rolltoren und im Pfotenlabor, Weg in px / Gangzyklen | +15,917 / +0,279 | 0 / 0 |
+
+Alle drei Fahrten ab Start erreichten das Ziel mit sieben Sternen ohne Treffer oder Rücksetzung. Der erste Landepunkt verschob sich bei einem Tick Verzögerung um 7 statt 286 Pixel. An allen sechs Toren genügte ein Rollbefehl für die Durchfahrt mit einem Boost.
+
+| Prüfung | Status | Ausführung und Beobachtung |
+| --- | --- | --- |
+| M1, M4, M7–M9, T4–T5, T8 | Bestanden | `node --test tests/zoomies.test.cjs` vor der Änderung 10/10, danach 20/20. 11’629 gemeinsame Prüfungen, 582 Kampagnenfahrten, 200 Routen, 7’502 Sammelobjekte und 2’118 Bahnen. Eingabegrenzen, Gegenrichtung, schräge Kanten, Dash, Loopingnaht, Landestärke, Zusatzaufgaben, Wertung und Geister geprüft. |
+| A1, A4–A6, M6, M9, T1–T2 | Bestanden | `python -X utf8 tests/zoomies-browser.py` vom Katalog durch die Kampagne bis zum Abspann, Boss-Rush, Schadensjagd, Zeitrennen mit Geist, Endlosmodus, Training, Touch-Weiche und Ein-Tipp-Rolle. |
+| A4–A5, A8, M4, M9, P4–P5, T1–T2 | Bestanden | `python -X utf8 tests/zoomies-browser.py --motion` für Tramplatz, Wassermühle, Sofasprung und Hochbahn. 12 Fahrten mit identischen Eingaben pro Linie, 40’188 übereinstimmende Physikschritte bei 120 Hz. Simulierte Bildausgabe mit 30 Hz bei 1366 × 768 per Tastatur, 60 Hz bei 390 × 844 und 120 Hz bei 844 × 390 per Touch-Emulation. Gleichzeitiges Lenken und Springen, Pause und Fortsetzung, stummer Ton und einmalige Bestätigung im Ziel geprüft. |
+| A9, T8 | Bestanden | `node --check` für Spiel- und Testskripte sowie `git diff --check` für ZOOMIES und seine Tests. |
+| P2–P4 | Bestanden | Separate Canvas- und `OfflineAudioContext`-Probe in Chrome für Tor, Landung und Folgesprung. Härtere Landung bei gleicher Testumgebung lauter als Streifkontakt. Zwölf gleichzeitige Schrittaufrufe erzeugten einen Ton. Stumm und in Pause blieb das Signal null. |
+| T2–T3, P3 | Nicht geprüft | Kein physisches Mobilgerät, keine Messung der tatsächlichen Bildwiederholrate oder Eingabeverzögerung und keine Hörprobe über Lautsprecher. |
+
+## Frühere Prüfungen vor der Bewegungsänderung
 
 Aus dem Stammverzeichnis des Repositories ausgeführt. Chrome wird über Playwright für Python mit `channel="chrome"` gestartet.
 

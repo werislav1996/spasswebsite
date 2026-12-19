@@ -189,6 +189,7 @@
       face: 1,
       buffer: 0,
       coyote: 0,
+      edge: null,
       charge: 0,
       cooldown: 0,
       dash: 0,
@@ -212,9 +213,22 @@
       airTime: 0,
     };
   }
-  function detach(p, force = 0) {
-    p.vx = p.tx * p.v + p.ty * force;
-    p.vy = p.ty * p.v - p.tx * force + (p.rail?.vy || 0);
+  function clearEdge(p) {
+    p.edge = null;
+    p.coyote = 0;
+  }
+  function launch(p, { tx, ty, v, deckVy }, force, steering = 0) {
+    p.vx = tx * v + ty * force + steering;
+    p.vy = ty * v - tx * force + deckVy;
+  }
+  function detach(p, force = 0, freeEdge = false) {
+    const takeoff = { tx: p.tx, ty: p.ty, v: p.v, deckVy: p.rail?.vy || 0 };
+    clearEdge(p);
+    if (freeEdge && !p.rail.tube && !p.warp && !p.hurt) {
+      p.edge = takeoff;
+      p.coyote = 0.09;
+    }
+    launch(p, takeoff, force);
     p.ignore = p.rail;
     p.skip = 0.09;
     p.rail = null;
@@ -224,6 +238,7 @@
     const dir = k.dir || 0;
     for (const key of ['buffer', 'coyote', 'dash', 'cooldown', 'shock', 'hurt', 'safe', 'skip', 'exhaust'])
       p[key] = max(0, p[key] - DT);
+    if (p.edge && (!p.coyote || p.rail || p.warp || p.hurt)) clearEdge(p);
     if (p.zoom > 0 && (p.zoom = max(0, p.zoom - DT)) === 0) {
       p.exhaust = 1;
       emit('tired');
@@ -249,10 +264,15 @@
       p.dash = 0.16;
       emit('sprint');
     } else if (k.jump && !p.prev.jump) p.buffer = 0.115;
-    if (p.buffer && (p.rail || p.coyote) && !p.charge && !p.rail?.tube && !p.warp) {
+    if (p.buffer && (p.rail || p.edge) && !p.charge && !p.rail?.tube && !p.warp) {
       if (p.rail) detach(p, 710);
-      else p.vy = -710;
-      p.buffer = p.coyote = 0;
+      else {
+        // Replace the vertical launch, including the deck exactly once. Keep
+        // horizontal air control (including a dash) since leaving the edge.
+        launch(p, p.edge, 710, p.vx - p.edge.tx * p.edge.v);
+        clearEdge(p);
+      }
+      p.buffer = 0;
       emit('jump');
     }
     if (!p.rail && !k.jump && p.prev.jump && p.vy < -295 && !p.spring) p.vy *= 0.48;
@@ -313,10 +333,6 @@
       return;
     }
     p.s += p.v * h;
-    p.steps += abs(p.v * h);
-    // Animation only. Keep the phase continuous through changes of stride length.
-    p.gait += abs(p.v * h) / stride(speed);
-    if (p.rolling) p.spin += min(14, abs(p.v) / 34) * h;
     if (p.s > r.len || p.s < 0) {
       const forward = p.s > r.len;
       let next = forward ? r.next : r.prev;
@@ -328,9 +344,9 @@
           p.s = clamp(p.s, 0, r.len);
           p.v = 0;
         } else {
-          Object.assign(p, point(r, clamp(p.s, 0, r.len)));
-          detach(p);
-          p.coyote = 0.09;
+          p.s = clamp(p.s, 0, r.len);
+          Object.assign(p, point(r, p.s));
+          detach(p, 0, true);
           return;
         }
       } else {
@@ -359,6 +375,8 @@
     const hit = track.sweep(p.x, p.y, x, y, p.skip ? p.ignore : null, remaining, h / DT);
     if (hit) {
       const { e, s } = hit;
+      clearEdge(p);
+      p.impact = max(0, (p.vy - (e.r.vy || 0)) * e.dx - p.vx * e.dy);
       p.rail = e.r;
       p.s = s;
       p.v = p.vx * e.dx + p.vy * e.dy;
@@ -372,7 +390,7 @@
       p.v = p.vx;
     }
   }
-  function solid(p, track, oldX, oldY, emit) {
+  function solid(p, track, oldX, oldY, rail, s, emit) {
     for (const b of track.walls.at(p.x)) {
       const gate = b.kind === 'gate';
       const tucked = p.rolling || p.duck;
@@ -391,6 +409,7 @@
       if (!p.rail && oldY <= b.y && p.vy > 0) {
         p.y = b.y;
         p.vy = -485;
+        clearEdge(p);
         emit('bounce');
         continue;
       }
@@ -401,10 +420,40 @@
       }
       p.x = oldX;
       p.y = oldY;
-      if (p.rail) p.s -= p.v * p.substep;
+      if (rail) {
+        if (rail !== p.rail) {
+          clearEdge(p);
+          p.rail = rail;
+          Object.assign(p, point(rail, s));
+        }
+        p.s = s;
+        if (gate && !p.braced) {
+          p.braced = true;
+          emit('brace');
+        }
+      }
       if (abs(p.v) > 200) emit('bump', b);
       p.v = p.vx = 0;
     }
+  }
+  function frontOffset(speed) {
+    const t = clamp((speed - 175) / 200, 0, 1);
+    return 0.25 + 0.25 * t * t * (3 - 2 * t);
+  }
+  // Commit only resolved contact travel. A free edge clamps s to its endpoint,
+  // while a seam includes the tail of the old rail and the head of the new one.
+  function travel(p, rail, s, speed, emit) {
+    const distance =
+      !p.rail || p.rail === rail ? abs(p.s - s) : p.v > 0 ? rail.len - s + p.s : s + p.rail.len - p.s;
+    if (!distance) return;
+    const phase = p.gait;
+    p.steps += distance;
+    p.gait += distance / stride(speed);
+    if (p.rolling) p.spin += distance * min(1 / 34, 14 / abs(p.v));
+    if (!p.rail || p.rolling || p.duck || p.brake || p.slide || p.curl || speed < 55) return;
+    if (Math.floor(p.gait) > Math.floor(phase)) emit('step', false);
+    if (Math.floor(p.gait + frontOffset(abs(p.v))) > Math.floor(phase + frontOffset(speed)))
+      emit('step', true);
   }
   function move(p, k, track, emit = () => {}, interact = () => {}, field) {
     if (p.passage) {
@@ -412,16 +461,22 @@
       if ((p.x <= x - gateReach && p.v <= 0) || p.x >= x + w + gateReach) p.passage = null;
       else k = { ...k, down: true, jump: false };
     }
+    if (p.braced && (!p.rail || k.down || !k.dir || k.dir !== p.face || abs(p.v) > 50)) p.braced = false;
     command(p, k, emit);
+    if (!p.rail) p.braced = false;
     p.duck = !!k.down;
     const n = max(1, Math.ceil(((hypot(p.vx, p.vy) + abs(p.v) + 35) * DT) / 5));
-    const h = (p.substep = DT / n);
+    const h = DT / n;
     for (let i = 0; i < n; i++) {
       const x = p.x,
-        y = p.y;
-      if (p.rail) ground(p, k, h, emit);
+        y = p.y,
+        rail = p.rail,
+        s = p.s,
+        speed = abs(p.v);
+      if (rail) ground(p, k, h, emit);
       else air(p, k, h, track, emit, field, 1 - i / n);
-      solid(p, track, x, y, emit);
+      solid(p, track, x, y, rail, s, emit);
+      if (rail && !p.warp) travel(p, rail, s, speed, emit);
       if (interact(h) === false) break;
     }
     const target = p.rail ? Math.atan2(p.ty, p.tx) : clamp(p.vy * 0.00036, -0.52, 0.6) * p.face;
@@ -485,5 +540,20 @@
     c.x = clamp(c.x, p.x - 0.4 * c.width, p.x + 0.39 * c.width);
     return c;
   }
-  Object.assign(Z, { Grid, Track, rider, move, point, DT, G, Clock, camera, clamp, detach, stride });
+  Object.assign(Z, {
+    Grid,
+    Track,
+    rider,
+    move,
+    point,
+    DT,
+    G,
+    Clock,
+    camera,
+    clamp,
+    detach,
+    clearEdge,
+    stride,
+    frontOffset,
+  });
 })();

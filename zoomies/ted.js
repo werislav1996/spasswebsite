@@ -62,6 +62,9 @@
     return f * f * (3 - 2 * f);
   }
   const pulse = (t, start, end, fade) => ease((t - start) / fade) * ease((end - t) / fade);
+  // Surface-normal speed drives the same response in the limbs, dust and sound.
+  const impactWeight = (speed = 0) => ease((speed - 40) / 820);
+  const flex = (t, peak, end) => ease(t / peak) * ease((end - t) / (end - peak));
   const parts = [];
   const heads = [];
   const ears = [];
@@ -305,7 +308,7 @@
 
   function expression(p, t, skin, scene) {
     const finished = p.finish ? t - (p.finishedAt ?? 0) : -1;
-    const idle = p.balance || p.finish || scene.scared ? 0 : p.idle || 0;
+    const idle = p.balance || p.braced || p.finish || scene.scared ? 0 : p.idle || 0;
     const speed = p.finish ? 0 : abs(p.v);
     const wind = ease(speed / 1370);
     const air = !p.rail && !p.finish;
@@ -405,8 +408,7 @@
     const gallop = ease((speed - 410) / 450);
     const stride = Z.stride(speed);
     const duty = min(0.58, (34 + 15 * gallop) / stride);
-    const offset =
-      (front ? 0.25 + 0.25 * ease((speed - 175) / 200) : 0) + (far ? mix(0.5, 0.095, gallop) : 0);
+    const offset = (front ? Z.frontOffset(speed) : 0) + (far ? mix(0.5, 0.095, gallop) : 0);
     const u = (phase + offset) % 1;
     const swing = clamp((u - duty) / (1 - duty), 0, 1);
     const reach = (stride * duty) / (2 * scale);
@@ -436,8 +438,17 @@
     const braking = !p.finish && p.brake,
       balance = p.balance && !p.finish ? sin(t * 10) : 0;
     const launch = air ? 1 - ease((t - (p.takeoffAt ?? -1)) / 0.126) : 0;
-    const landed = !air && !p.finish ? t - (p.landedAt ?? -1) : 1;
-    const compress = pulse(landed, 0, 0.21, 0.069);
+    // A new takeoff releases all four paws immediately. Only the joints move.
+    const landed = air || p.finish || p.takeoffAt > p.landedAt ? 1 : t - (p.landedAt ?? -1);
+    const impact = landed < 0.205 ? impactWeight(p.impact) : 0;
+    const compress = impact * flex(landed, 0.056, 0.175);
+    const haunch = impact * flex(landed - 0.022, 0.061, 0.17);
+    const settle = impact * flex(landed - 0.045, 0.066, 0.16);
+    const pride = proud ? ease(landed / 0.19) : 0;
+    const braced = p.braced && !air && !p.finish;
+    const blocked = braced ? t - (p.bracedAt ?? -1) : 1;
+    const lean = braced ? 0.36 + 0.64 * flex(blocked, 0.064, 0.23) : 0;
+    f.ear -= 0.31 * impact * flex(landed - 0.031, 0.058, 0.16) + 0.14 * lean;
     const low = p.finish ? 0 : p.crouch || 0;
     const push = air ? clamp((p.vy || 0) / 640, -1, 1) : 0;
     const pace = air || braking ? 0 : running;
@@ -447,22 +458,23 @@
     const base =
       -22.1 +
       7.9 * low +
-      4.7 * compress +
       3.6 * launch +
       0.9 * wind +
       (braking ? 2.7 : 0) +
       sin(t * 3.3) * (0.53 + sleep * 0.59) +
       stride * 0.55;
-    const hip = -breadth + 3 * s,
-      shoulder = breadth + (braking ? 3.8 : 0);
-    const hy = mix(base + sin(cycle) * pace - stretch * 3.8 + s * 10, -11.1, sleep);
+    const hip = -breadth + 3 * s + 2.3 * lean,
+      shoulder = breadth + (braking ? 3.8 : 0) + 3.4 * lean;
+    const hy = mix(base + sin(cycle) * pace - stretch * 3.8 + s * 10 + 4.8 * haunch, -11.1, sleep);
     const sy = mix(
-      base -
+      base +
+        6.3 * compress +
+        3.1 * lean -
         sin(cycle) * pace +
         stretch * 9.2 -
         s * 2 -
         balance * 2.3 -
-        (proud ? 1.7 : 0) -
+        1.7 * pride -
         (f.idle > 0 ? 0 : 1.4 * launch),
       -10,
       sleep,
@@ -477,7 +489,7 @@
       2.3 * wash +
       (p.charge ? sin(t * 57) : 0);
     const headY = mix(
-      sy - 10.6 + 2.1 * wind + 1.6 * low + 2.9 * wash + 2.2 * f.lick - (proud ? 2.9 : 0) - (p.shock ? 4 : 0),
+      sy - 10.6 + 2.1 * wind + 1.6 * low + 2.9 * wash + 2.2 * f.lick - 2.9 * pride - (p.shock ? 4 : 0),
       -16.5 + sin(t * 3.3) * 0.52,
       sleep,
     );
@@ -496,10 +508,14 @@
     c.scale(scale * p.face, scale);
     c.lineJoin = c.lineCap = 'round';
     const tuck = p.finish ? 0 : p.curl || 0;
-    const wag = sin(t * (p.charge ? 24 : p.balance ? 13 : 4) + cycle * 0.25);
+    const wag = braced
+      ? scene.reduced
+        ? 0
+        : 2 * sin(blocked * 25) * (1 - ease(blocked / 0.45))
+      : sin(t * (p.charge ? 24 : p.balance ? 13 : 4) + cycle * 0.25);
     const raised = scene.boss || scene.scared || p.balance;
     const tipX = hip - 31 - wind * 12 + 3 * wag + 6 * s + (raised ? 10 : 0);
-    const tipY = hy - 14 + wag * 6 + 13 * wind - push * 9 - (raised ? 21 : 0) + 5 * s;
+    const tipY = hy - 14 + wag * 6 + 13 * wind - push * 9 - (raised ? 21 : 0) + 5 * s + 11 * settle;
     if (sit < 1 && !tuck)
       tail(
         b,
@@ -528,6 +544,9 @@
           px += dir * 5;
           lift += far ? 7 : 3;
         }
+      } else if (braced) {
+        px = front ? (far ? 24 : 30) : stance;
+        lift = 0;
       } else if (braking || p.slide) {
         px = x + (front ? 23 : 6) - (far ? 5 : 0);
         lift = 0;
@@ -540,7 +559,10 @@
       } else {
         px += dir * (stretch * 9 - s * 6);
         px = mix(px, 1 + dir * 10 + (far ? -2 : 2), sleep);
-        if (landed < 0.13) lift = mix(front ? 0 : 5, lift, ease(landed / 0.13));
+        if (impact) {
+          const trailing = front ? 0 : 7 * (1 - ease((landed - 0.012) / 0.052));
+          lift = mix(lift, trailing, impact * (1 - ease((landed - 0.064) / 0.07)));
+        }
       }
       let py = -3.9 - lift;
       if (front && !air && !braking && !wash && !p.balance && !scene.reach && !sleep)
@@ -689,5 +711,5 @@
         3,
       );
   }
-  Object.assign(Z, { brush, ted, prepareTed, stepPose });
+  Object.assign(Z, { brush, ted, prepareTed, stepPose, impactWeight });
 })();

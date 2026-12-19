@@ -395,6 +395,10 @@
       (name === 'ZOOM' ? 'Buchstaben' : name)
     );
   }
+  function taskHint(level) {
+    const task = level.task;
+    return task ? '<p><b class="hint">Freiwillig · ' + task.name + '</b><br>' + task.hint + '</p>' : '';
+  }
   function brief(id, mode) {
     const l = Z.levels[id],
       reopen = () => select(mode, l.world);
@@ -407,6 +411,7 @@
         '</p><p>' +
         challenge(l, mode) +
         '</p>' +
+        taskHint(l) +
         (id === 1
           ? '<p>Nach dem Wandlauf kommt der Couchtisch. Tippe auf den goldenen Pfeilen auf Rollen. Ted bleibt bis zur anderen Seite eingerollt.</p>'
           : '') +
@@ -429,9 +434,9 @@
     until = m.time + duration;
   }
   function event(name, data, race) {
-    sound.cue(name, data);
+    sound.cue(name, data, race.p);
     const { p, time } = race;
-    if (name === 'land' && !save.reduced) fx.land(p, data);
+    if (name === 'land' && !save.reduced) fx.land(p);
     if (name === 'boost') {
       fx.burst(p.x, p.y - 6, save.reduced ? 2 : 10, data.roll ? Z.gold : Z.mint);
       if (time >= until) notice(data.roll ? 'Rollbooster!' : 'Booster!', 0.56);
@@ -558,9 +563,11 @@
         '</h2><p>' +
         challenge(m.level, m.mode) +
         '</p>' +
-        (m.map.branch
-          ? '<p>Abzweigungen · Sprung nach oben, Rolle nach unten. Für die nächste Abzweigung die Taste erneut drücken.</p>'
-          : '') +
+        (m.level.task
+          ? taskHint(m.level)
+          : m.map.branch
+            ? '<p>Abzweigungen · Sprung nach oben, Rolle nach unten. Für die nächste Abzweigung die Taste erneut drücken.</p>'
+            : '') +
         btn('resume', 'Weiter', true) +
         btn('retry', 'Neu starten') +
         btn('config', 'Steuerung & Optionen') +
@@ -645,6 +652,7 @@
     dialog(
       mode === 'training' ? 'Training geschafft' : mode === 'rush' ? 'Alle erwischt!' : 'Im Ziel!',
       award() +
+        (m.taskDone ? '<h2 class="hint">' + m.level.task.name + ' · Geschafft!</h2>' : '') +
         (finishResult.record
           ? '<h2>' + (mode === 'damage' ? 'Neuer Sachrekord!' : 'Bestzeit!') + '</h2>'
           : '') +

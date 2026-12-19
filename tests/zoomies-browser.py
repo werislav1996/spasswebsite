@@ -1,4 +1,5 @@
-"""Run with Python, Playwright and a locally installed Chrome. No game-side test hooks."""
+"""Run with Python, Playwright and Chrome. Pass --motion for the timed route replays."""
+import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -6,6 +7,11 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class LocalServer(ThreadingHTTPServer):
+    # Chrome opens concurrent connections for scripts, sprites and panoramas.
+    request_queue_size = 32
 
 
 class Site(SimpleHTTPRequestHandler):
@@ -321,35 +327,172 @@ def campaign(browser, base):
     page.close()
 
 
+# Only the inputs are quantised to 30 Hz. Generate them from a separate race so
+# the same button edges can be replayed at any multiple of 30 frames per second.
+MOTION = """
+([id, style, fps]) => {
+  const Z=Zoomies, ref=new Z.Race(Z.levels[id]), plan=[], trace=[];
+  const buttons=k=>[k.dir===1?'right':'left', ...['down','jump','dash','zoom'].filter(a=>k[a])];
+  const state=m=>{
+    const p=m.p;
+    return JSON.stringify([m.frame,m.time,p.x,p.y,p.vx,p.vy,p.v,m.map.rails.indexOf(p.rail),
+      p.steps,p.gait,p.spin,p.impact,p.taskStep,m.map.branch.i,m.map.branch.j,m.points,m.stats,m.taskDone,m.done]);
+  };
+  const lift=ref.map.sofa?.lift;
+  let jumpUntil=0, paused=false, upper=false;
+  while (!ref.done && ref.time<45) {
+    const k=Z.steering(ref,style);
+    const rail=ref.p.rail, sofa=rail===lift;
+    if (lift && rail?.kind==='high' && rail.left<lift.left && rail.right>lift.right) upper=true;
+    if (style===7 && sofa && !jumpUntil) jumpUntil=ref.frame+88;
+    if (ref.frame<jumpUntil) k.jump=true;
+    const keys=buttons(k);
+    const pause=!paused && (id===4 ? ref.p.rail===ref.map.branch.lanes[2] : sofa);
+    if (pause || keys.join()!==plan.at(-1)?.keys.join()) plan.push({keys,pause});
+    paused ||= pause;
+    for(let i=0;i<4 && !ref.done;i++){
+      ref.tick(k);
+      trace.push([buttons(k).join(),state(ref)]);
+    }
+    plan.at(-1).until=ref.frame;
+  }
+  if (!ref.done || ref.stats.respawns || ref.stats.hits) throw Error('Unplayable route '+style);
+  const b=ref.map.branch;
+  if (id===4 && String(b.i)+b.j!==style) throw Error('Wrong junction '+style);
+  if (style===1 && !upper) throw Error('Missed the upper route over the sofa');
+  const tick=Z.Race.prototype.tick;
+  Z.Race.prototype.tick=function(k){
+    const [keys, expected]=trace[this.frame];
+    if (keys!==buttons(k).join() || !k.dir) throw Error('Wrong buttons at '+this.frame+': '+JSON.stringify(k));
+    tick.call(this,k);
+    if (state(this)!==expected) throw Error('Diverged on '+style+': '+state(this)+' vs '+expected);
+  };
+  window.runUntil=target=>{
+    for(let i=window.observed?.frame || 0;i<target;i+=120/fps){
+      advance(1000/fps);
+      if(observed.frame!==Math.min(i+120/fps,target)) throw Error('Clock at '+observed.frame);
+    }
+  };
+  for (const fn of ['_tone','_air']) Z.Sound.prototype[fn]=()=>{throw Error('Muted sound '+fn)};
+  return plan;
+}
+"""
+
+
+def motion_run(browser, base, route, display):
+    level, title, style, success = route
+    fps, width, height, touch = display
+    page = browser.new_page(viewport=dict(width=width, height=height), has_touch=touch,
+                            is_mobile=touch)
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    page.on("requestfailed", lambda r: errors.append((r.url, r.failure)))
+    page.add_init_script("""window.framesDue=[];window.requestAnimationFrame=f=>framesDue.push(f);
+        localStorage['zoomies.save.v1']=JSON.stringify({version:1, layout:3, unlocked:28,
+            entries:[], music:false, effects:false})""")
+    page.goto(base+"zoomies/")
+    page.add_script_tag(url=base+"tests/zoomies-route.js")
+    plan = page.evaluate(MOTION, [level, style, fps])
+    assert any("jump" in step["keys"] and "right" in step["keys"] for step in plan)
+    if success:
+        assert sum(step["pause"] for step in plan) == 1
+    page.evaluate(DRIVER)
+    click = page.tap if touch else page.click
+    for selector in ("#levels", f"#world{level // 4}", f"#go{level}"):
+        click(selector)
+    dialog = page.locator("#dialog")
+    assert dialog.inner_text().count(title) == 1
+    assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    click("#go")
+    page.evaluate("""async()=>{for(const img of Object.values(Zoomies.pictures)){
+        try { await img.decode() } catch (e) { throw Error(img.src+' '+e.message) }
+    }}""")
+    if touch:
+        session = page.context.new_cdp_session(page)
+        points = page.locator("[data-key]").evaluate_all("""els=>Object.fromEntries(els.map((el,i)=>{
+            const r=el.getBoundingClientRect();
+            return [el.dataset.key,{x:r.x+r.width/2,y:r.y+r.height/2,id:i+1}];
+        }))""")
+    codes = dict(left="a", right="d", down="s", jump="Space", dash="Shift", zoom="e")
+    for step in plan:
+        if step["pause"]:
+            if touch:
+                click("#pause")
+            else:
+                page.keyboard.press("Escape")
+            assert page.is_visible("#resume")
+            assert page.evaluate("""()=>{const t=observed.frame;
+                for(let i=0;i<10;i++)advance(100);
+                return observed.frame===t && !document.querySelector('.held')}""")
+            click("#resume")
+        keys = step["keys"]
+        if touch:
+            session.send("Input.dispatchTouchEvent",
+                         dict(type="touchStart", touchPoints=[points[k] for k in keys]))
+            assert page.locator("#controls .held").count() == len(keys)
+        else:
+            for k in keys:
+                page.keyboard.down(codes[k])
+        page.evaluate("target=>runUntil(target)", step["until"])
+        if touch:
+            session.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
+        else:
+            for k in keys:
+                page.keyboard.up(codes[k])
+    assert page.evaluate("[observed.done, observed.taskDone]") == [True, success]
+    page.evaluate("for(let i=0;i<15;i++)advance(100)")
+    # The medal scales in from outside the receipt.
+    dialog.evaluate("el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished))")
+    assert page.is_visible(".receipt") and dialog.inner_text().count(title) == int(success)
+    assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    assert not errors, errors
+    page.close()
+    print(title, style, fps, "Hz", width, height, plan[-1]["until"], "ticks", flush=True)
+    return plan
+
+
+def motion_checks(browser, base):
+    print("Chrome", browser.version, flush=True)
+    displays = [(30, 1366, 768, False), (60, 390, 844, True), (120, 844, 390, True)]
+    for level, title, main, alternative in [(4, "Fliegend umsteigen", "21", "22"), (28, "Im Takt", 7, 1)]:
+        for style in (main, alternative):
+            route = (level, title, style, style == main)
+            plans = [motion_run(browser, base, route, display) for display in displays]
+            assert plans[0] == plans[1] == plans[2], route
+
+
 if __name__ == "__main__":
     errors = []
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Site, directory=ROOT))
+    server = LocalServer(("127.0.0.1", 0), partial(Site, directory=ROOT))
     Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}/"
     try:
         with sync_playwright() as api:
             browser = api.chromium.launch(channel="chrome")
-            page = browser.new_page(viewport=dict(width=1366, height=768))
-            page.on("pageerror", lambda err: errors.append(str(err)))
-            page.goto(base + '#spiele')
-            page.locator('.projects [data-category="arcade"][data-game="zoomies"] a').click()
-            page.wait_for_url(base+"zoomies/index.html")
-            page.click("#start")
-            page.click("#skip")
-            page.keyboard.down("d")
-            page.wait_for_function("parseInt(document.querySelector('#speed').textContent)>55")
-            page.keyboard.press("Space")
-            page.keyboard.up("d")
-            page.keyboard.press("Escape")
-            page.click("#retry")
-            assert page.is_visible("#skip")
-            page.close()
-            campaign(browser, base)
-            touch_junction(browser, base)
-            for size in [(390, 844), (844, 390)]:
-                roll_gate(browser, base, *size)
-            for size in [(390,844), (844,390), (360,740), (1024,768)]:
-                touch_test(browser, base, *size)
+            if "--motion" in sys.argv:
+                motion_checks(browser, base)
+            else:
+                page = browser.new_page(viewport=dict(width=1366, height=768))
+                page.on("pageerror", lambda err: errors.append(str(err)))
+                page.goto(base + '#spiele')
+                page.locator('.projects [data-category="arcade"][data-game="zoomies"] a').click()
+                page.wait_for_url(base+"zoomies/index.html")
+                page.click("#start")
+                page.click("#skip")
+                page.keyboard.down("d")
+                page.wait_for_function("parseInt(document.querySelector('#speed').textContent)>55")
+                page.keyboard.press("Space")
+                page.keyboard.up("d")
+                page.keyboard.press("Escape")
+                page.click("#retry")
+                assert page.is_visible("#skip")
+                page.close()
+                campaign(browser, base)
+                touch_junction(browser, base)
+                for size in [(390, 844), (844, 390)]:
+                    roll_gate(browser, base, *size)
+                for size in [(390,844), (844,390), (360,740), (1024,768)]:
+                    touch_test(browser, base, *size)
             browser.close()
             assert not errors, errors
     finally:

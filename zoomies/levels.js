@@ -348,6 +348,15 @@
     world: id >> 2,
     challenge: challenges[id],
   }));
+  levels[4].task = {
+    name: 'Fliegend umsteigen',
+    hint: 'Rolle auf den Limmatsteg. Wähle am zweiten Schild mit Sprung den Tramplatz. Lande auf dem Tram, bevor die Wege zusammenlaufen.',
+  };
+  levels[28].task = {
+    name: 'Im Takt',
+    hint: 'Rolle am Katapult vorbei. Lande auf dem ersten Sofa und springe ohne Treffer auf die mittlere Bahn.',
+    sofa: true,
+  };
   const training = {
     world: 0,
     id: -1,
@@ -557,10 +566,11 @@
       this.put('catapult', x + 720, 0, { rail: first, force: 570 + act * 24 });
       const lift = this.platform(x + 890, 65, 292 - act * 22, 34 + 4 * world, id * 0.8);
       lift.landmark = shortcuts[world];
+      const shelves = [];
       for (let i = 0; i < 3; i++) {
         const u = x + 1330 + act * 24 + i * (295 + act * 62) - (i === 2 && act > 1 ? 62 : 0);
         const y = [58, 22, 61][i] + 10 * Math.sin(world + i);
-        this.path(
+        const shelf = this.path(
           [
             [u, y],
             [u + 220 - act * 12, y],
@@ -568,9 +578,11 @@
           'rubber',
           'mid',
         );
+        shelves.push(shelf);
       }
       const end = x + length;
       const ramp = this.curve((t) => [end - 620 + 620 * t, 60 * (1 - t) ** 2], 32, 'wood', 'mid');
+      if (this.level.task?.sofa && !this.sofa) this.sofa = { lift, landings: new Set([...shelves, ramp]) };
       this.prop(x + 490, 0, 'dishes');
       this.prop(end - 575, 52, 'tv');
       const out = this.flat(735);

@@ -412,8 +412,8 @@
       for (let j = 0; j < n; j++)
         this.add(x, y, cos(j * 2.4) * (80 + j * 7), sin(j * 2.4) * 180 - 110, 0.32 + 0.03 * j, color);
     }
-    land(p, flight) {
-      const n = flight > 0.58 ? 6 : 3;
+    land(p) {
+      const n = 2 + Math.round(4 * Z.impactWeight(p.impact));
       for (const d of [-1, 1])
         for (let i = 0; i < n; i++)
           this.add(
@@ -523,15 +523,42 @@
           const top = Z.point(r, r.len / 2);
           Z.sofa(b, top.x, top.y + 181, 2.22);
         }
+        if (r === map.sofa?.lift) {
+          const size = r.len / 204;
+          Z.sofa(b, (r.left + r.right) / 2, r.points[0][1] + 33 * size, size);
+        }
         Z.rail(b, r, map.theme, t);
         if (r.kind === 'moving') {
           for (const u of [r.left + 22, r.right - 22]) {
             line([u, r.base - 85, u, r.base + 126], ink, 6);
             box(u - 9, r.points[0][1] + 1, 18, 23, 2, gold, ink, 3);
           }
+          if (r === map.sofa?.lift && r.vy) {
+            const x = r.right - 22,
+              d = Math.sign(r.vy);
+            for (const offset of [0, 13]) {
+              const y = r.points[0][1] + 6 + offset;
+              const chevron = [x - 13, y - 5 * d, x, y + 5 * d, x + 13, y - 5 * d];
+              line(chevron, ink, 10);
+              line(chevron, milk, 5);
+            }
+          }
         }
       }
     Z.thresholds(b, map, left, right);
+    const branch = map.branch;
+    if (branch?.tram && !branch.links['21'].locked && branch.split < right && branch.end > left) {
+      // Pick out the two roof edges on either side of the tram's overhead wires.
+      const { launch, landing } = branch.tram;
+      for (const [x, y, length] of [
+        [launch.x - 86, launch.y, 112],
+        [landing.x - 96, landing.y, 234],
+      ]) {
+        line([x, y + 4, x + length, y + 4], ink, 12);
+        line([x, y + 4, x + length, y + 4], mint, 6);
+        for (const end of [x, x + length]) box(end - 4, y - 2, 8, 12, 2, milk, ink, 2);
+      }
+    }
     for (const obstacle of map.boxes) {
       const { x, y, w, h, kind, gone } = obstacle;
       if (!gone && x < right + 12 && x + w > left - 12) {

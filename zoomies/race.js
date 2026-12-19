@@ -127,13 +127,34 @@
       this.callback = callback;
       this.boss = null;
       this.done = false;
+      this.taskDone = false;
       this.events = this.events.bind(this);
       this.interact = this.interact.bind(this);
     }
+    // A fresh rider forgets an unfinished attempt. A completed route belongs to this race.
+    taskEvent(name) {
+      const { p, map } = this,
+        { sofa, branch } = map;
+      if (name === 'hurt' || name === 'guard') p.taskStep = null;
+      else if (sofa) {
+        if (name === 'jump') p.taskStep = p.taskStep === 'sofa' && p.ignore === sofa.lift ? 'jump' : null;
+        if (name === 'bounce' || name === 'rope' || name === 'portal') p.taskStep = null;
+        // These shelves are disconnected. Even a very short flight emits enter on contact.
+        if (name === 'enter') {
+          if (p.taskStep === 'jump' && sofa.landings.has(p.rail)) this.taskDone = true;
+          p.taskStep = p.rail === sofa.lift ? 'sofa' : null;
+        }
+      } else if (name === 'land' && branch?.tram && p.taskStep === 'tram') {
+        this.taskDone = p.rail === branch.finals[1] && !branch.links['21'].locked && p.x < branch.end;
+      }
+    }
     events(name, data) {
       const s = this.stats;
+      if (this.level.task && !this.taskDone) this.taskEvent(name);
       // Race seconds, never wall time. A new rider at a checkpoint clears every reaction.
       const p = this.p;
+      if (name === 'brace') p.bracedAt = this.time;
+      if (name === 'bounce' || name === 'rope' || name === 'portal' || name === 'check') Z.clearEdge(p);
       if (name === 'jump' || name === 'bounce') p.takeoffAt = this.time;
       if (name === 'land') {
         p.landedAt = this.time;
@@ -195,6 +216,7 @@
     hit() {
       const p = this.p;
       if (p.safe || p.zoom || this.mode === 'training') return;
+      Z.clearEdge(p);
       this.stats.hits++;
       if (this.shield) {
         this.shield = false;
@@ -442,6 +464,13 @@
     interact() {
       const p = this.p,
         m = this.map;
+      // The sign consumes the jump key. Crossing the selected rails proves both choices.
+      if (m.branch?.tram && !this.taskDone) {
+        const b = m.branch;
+        if (p.x < b.x || p.x >= b.end || b.i !== 2) p.taskStep = null;
+        else if (p.rail === b.lanes[2] && b.j === 2) p.taskStep = 'quay';
+        else if (p.taskStep === 'quay' && p.rail === b.links['21'] && p.v > 0) p.taskStep = 'tram';
+      }
       const last = p.lastBooster;
       if (last && (p.rail !== last.rail || abs(p.s - last.s) > 92)) p.lastBooster = null;
       if (p.rail) p.starGroup = null;
