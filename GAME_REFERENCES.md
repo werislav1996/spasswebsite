@@ -261,14 +261,17 @@ Zielschiessen · Canvas 2D · Speicheranker `federjagd.v1.`
 
 `stinkefinger-ninja` · [stinkefinger-ninja.html](stinkefinger-ninja.html) · [Cover](assets/thumbnails/stinkefinger-ninja-v2.webp)
 
-Wisch-Arcade · Canvas 2D · Speicheranker `stinkefinger-ninja:records:v2`
+Wisch-Arcade · Canvas 2D · Lokale Rekorde unter `stinkefinger-ninja:records:v2`, Ton unter `stinkefinger-ninja:mute:v1` und Küchenprüfung unter `stinkefinger-ninja:exam:v1`.
 
 - **Referenz** · Fruit Ninja · Touchspiele um 2010, ergänzend Kombo-Zeitjagd.
-- **Bestand** · Obst aus den Ecken mit einer durchgehenden Geste teilen. Teds Würfe kosten Punkte. Classic und Zen unterscheiden Zeitdruck und Gefahren. Diana eröffnet das Chaos. Bei DUO zählen zwei gleiche Ziele, bei MIX drei verschiedene Ziele innerhalb eines Wischs.
+- **Bestand** · Der erste Wisch startet Classic (120 s), Zen (90 s) oder Teds Revanche (180 s). Teds Strafwürfe fehlen in Zen. Ein Mittelschnitt teilt das Obst gleichmässig, ein Streifer löst einen kleinen Schnitz. Schnellere Schnitte öffnen die Stücke weiter. Bei DUO zählen zwei gleiche, bei MIX drei verschiedene normale Ziele im selben Wisch. Ted kann die Kombo vor der Auszahlung unterbrechen.
+- **Küchenprüfung** · Martin verlangt zwei mittige Melonenschnitte, Lara zwei Schnitze vom Apfel. Bei Diana erst MIX holen, dann Apfel, Banane und Burger in einem Zug schneiden. Bei Ted zwischen den beiden Paaren absetzen und die Socke meiden. Jeder Auftrag lässt sich wiederholen. Der Küchenbon zeigt alle vier Stempel. Die Prüfung hat eigene Ergebnisse, keine Herzverluste und keinen Doppelfinger.
 - **Gestaltungsziel** · Frontaler Wurfraum, Moduswahl wie ein freches Duellplakat. Herzen, Zeit und Kombo ausserhalb der Schnittbahn. Schneidlaut je Kontakt, ansteigende Akkorde bei Mehrfachtreffern und kurzer Warnklang für Ted.
-- **Erhalten und prüfen** · Auch lange schnelle Gesten zwischen zwei Bildern auswerten. Pro Frucht nur einen Treffer zählen, Gefahren und harmlose Ziele sofort unterscheiden.
+- **Erhalten und prüfen** · Maus und Touch liefern zeitlich aufgeteilte Bahnen für die 60 Simulationsschritte pro Sekunde. Bei Eis bleibt die Wischzeit unverändert. Auch schnelle Kurven, mehrere Finger und gebündelte Ereignisse dürfen ein Ziel nur einmal auslösen. Die Kombo dauert höchstens 0,45 s mit höchstens 0,22 s zwischen Treffern.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+**Prüfung** · `node --test tests/stinkefinger-ninja*.test.cjs` für Runden, Eingaben, Teilung, Ton und Aufträge. [Browserprüfung](tests/stinkefinger-ninja.browser.py) mit Python und Playwright über `python tests/stinkefinger-ninja.browser.py --browser chrome`. Auch `firefox` und `webkit` sind wählbar. `--frames ORDNER` speichert Einzelbilder. Die kleinen Fenster simulieren Touch mit Pointer-Ereignissen. Echte Geräte und Klang separat prüfen.
 
 <a id="spiel-bomber-ted"></a>
 
