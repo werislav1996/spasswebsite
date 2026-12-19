@@ -1,5 +1,6 @@
 import {
   cream,
+  ink,
   gold,
   box,
   disc,
@@ -13,10 +14,12 @@ import {
   backdrop,
   arrow,
 } from '../../core/paint.js'
-import { paw, token } from '../../characters/actors.js'
+import { token } from '../../characters/actors.js'
 import { Discs } from '../shared/discs.js'
-import { body, rail, cap } from '../../core/physics.js'
+import { body } from '../../core/physics.js'
+import { smooth } from '../../characters/motion.js'
 import levels from './levels.js'
+const speedLimit = 730
 export function zone(y, L) {
   return y < L.zones[0] ? 0 : y < L.zones[1] ? 3 : y < L.zones[2] ? 2 : y < L.zones[3] ? 1 : 0
 }
@@ -37,8 +40,9 @@ export default class Coins extends Discs {
       free = [200, 153, 247, 106, 294, 59, 341].find((x) =>
         this.items.every((a) => a.out || len(x - a.x, y - a.y) > 41),
       )
-    this.coin = body(free ?? 200, free ? y : y + 45, 20, { p: this.turn })
+    this.coin = body(free ?? 200, free ? y : y + 45, 20, { p: this.turn, flat: true })
     this.items.push(this.coin)
+    this.flick = null
     this.pull = null
   }
   sub(p) {
@@ -47,14 +51,15 @@ export default class Coins extends Discs {
       : Math.max(0, 4 - Math.floor((this.n + (p === this.first ? 1 : 0)) / 2)) + ' Münzen'
   }
   hint(p) {
-    return p === this.turn ? (this.moving ? 'Münze rollt' : 'Zur Kante ziehen') : 'Warten'
+    if (this.after) return this.t - this.lastDrop < 0.25 ? 'Münze fällt' : 'Auswertung …'
+    return p === this.turn ? (this.moving ? 'Münze gleitet' : 'Zur Kante ziehen') : 'Warten'
   }
   input(k, p, x, y) {
     if (k === 'cancel') {
       this.pull = null
       return
     }
-    if (this.moving) return
+    if (this.moving || this.after || p !== this.turn) return
     if (p) {
       x = 400 - x
       y = 720 - y
@@ -62,30 +67,59 @@ export default class Coins extends Discs {
     const a = this.coin
     if (k === 'down' && len(x - a.x, y - a.y) < 46) this.pull = [x, y]
     if (!this.pull) return
-    this.dx = x - this.pull[0]
-    this.dy = Math.min(0, y - this.pull[1])
+    const dx = x - this.pull[0],
+      dy = Math.min(0, y - this.pull[1])
+    const scale = Math.max(1, (len(dx, dy) * 4) / speedLimit)
+    this.dx = dx / scale
+    this.dy = dy / scale
+    this.power = Math.min(1, (len(this.dx, this.dy) * 4) / speedLimit)
     if (k === 'up') {
+      const [sx, sy] = this.pull
       this.pull = null
-      if (this.dy > -6) return
+      if (dy > -6) return
       a.vx = this.dx * 4
       a.vy = this.dy * 4
-      cap(a, 730)
+      // Ein versetzter Finger und ein schräger Schub geben der Prägung Drall.
+      const arm = clamp(sx - a.x, -a.r, a.r),
+        base = clamp(sy - a.y + 9, 0, a.r)
+      a.spin = clamp((arm * a.vy - base * a.vx) / 1450, -5, 5)
       this.moving = true
       this.n++
-      this.flick = this.t
-      this.sound('fire')
-      this.mood(p, 'action')
+      this.flick = this.contactFX(p, 'flick', a.x, a.y, this.power, 'fire')
+      this.mood(p, 'action', 0.28)
     }
   }
-  bounds(a) {
-    if (a.y < this.L.zones[0] || a.y > 605) {
-      a.out = true
-      this.fallen++
-      this.sound('drop')
-      return
+  boundaries(a, h) {
+    const edge = this.L.rail + a.r
+    h.plane(a, 1, 0, edge, 0, 720, 'wall', 0.87)
+    h.plane(a, -1, 0, edge - 400, 0, 720, 'wall', 0.87)
+    h.plane(a, 0, 1, this.L.zones[0], 0, 400, 'drop')
+    h.plane(a, 0, -1, -605, 0, 400, 'drop')
+  }
+  exit(a) {
+    this.remove(a, a.x, a.y + (a.y < 360 ? -27 : 27))
+    this.fallen++
+    this.react(a.p, 'fumble')
+  }
+  finger() {
+    const origin = this.pull ? this.coin : this.flick
+    if (!origin) return
+    const age = this.pull ? 0 : this.t - origin.t
+    if (age > 0.29) return
+    const d = len(this.dx, this.dy)
+    const push = this.reduced ? 0 : 14 * smooth(0, 0.062, age) - 29 * smooth(0.09, 0.23, age)
+    const extension = this.reduced ? 0 : smooth(0, 0.062, age)
+    const offset = 24 + 5 * this.power * (1 - extension) - push
+    const ux = d ? this.dx / d : 0,
+      uy = d ? this.dy / d : -1
+    return {
+      x: origin.x - ux * offset,
+      y: origin.y - uy * offset,
+      ux,
+      uy,
+      extension,
+      weight: this.reduced ? 1 : 1 - smooth(0.14, 0.29, age),
     }
-    const v = rail(a, 'x', this.L.rail, 400 - this.L.rail, 0.87)
-    if (v) this.sound('wall', v / 400)
   }
   rest() {
     if (this.n < (this.extra ? 2 : 8)) {
@@ -124,25 +158,46 @@ export default class Coins extends Discs {
         box(d, 26, 88, 348, 23, 4, '#130d16a8')
         for (const a of this.pegs) ball(d, a.x, a.y, a.r, gold)
       })
-      this.person(c, 1 - p, 76, 88, 0.412, 'idle', { angle: Math.PI })
-      const hand = this.pull || this.t - this.flick < 0.12
-      const px = clamp(this.coin.x + 57, 48, 355)
-      this.person(c, p, hand ? px : 300, 614, 0.67, this.pull ? 'ready' : 'focus', {
-        look: -0.8,
-        hands: hand ? [[(this.coin.x - px) / 0.67, (this.coin.y + 22 - 614) / 0.67], null] : null,
+      const a = this.coin,
+        hand = this.finger()
+      const weight = hand?.weight ?? 0
+      const px = hand ? 300 + (clamp(hand.x + (hand.x < 304 ? 45 : -45), 43, 357) - 300) * weight : 300
+      const py = hand ? 613 + (clamp(hand.y + 36, 571, 619) - 613) * weight : 613
+      const side = hand && hand.x > px ? 1 : 0
+      const hands = [null, null]
+      if (hand) hands[side] = [(hand.x - px) / 0.7, (hand.y - py) / 0.7]
+      this.person(c, 1 - p, 76, 88, 0.412, 'focus', { angle: Math.PI, look: clamp((76 - a.x) / 145, -1, 1) })
+      this.person(c, p, px, py, 0.7, this.pull ? 'ready' : 'focus', {
+        look: clamp((a.x - px) / 42, -1, 1),
+        lean: hand ? (side ? 5 : -5) * this.power : 0,
+        hands,
+        gripWeight: weight * weight,
       })
-      for (const a of this.items)
-        if (!a.out) {
-          token(c, this.ids[a.p], a.p, a.x, a.y, a.r, 'coin', a.a)
-          if (a === this.coin && !this.moving && !this.after)
-            disc(c, a.x, a.y, 25 + Math.sin(this.t * 5) * 2, null, cream, 2)
-        }
-      const a = this.coin
-      if (this.pull) {
-        arrow(c, a.x, a.y, this.dx, this.dy, gold)
-        badge(c, Math.min(100, Math.round(len(this.dx, this.dy) / 1.825)) + ' %', 198, 611, 80)
+      if (hand && this.ids[p] !== 3 && weight === 1) {
+        local(c, hand.x, hand.y, Math.atan2(hand.uy, hand.ux), () => {
+          const finger = [3, -3, 6, -4 + hand.extension * 3, 9 + hand.extension * 4, 0]
+          line(c, finger, ink, 6)
+          line(c, finger, '#ffbb8b', 3)
+        })
       }
-      if (this.pull || this.t - this.flick < 0.15) paw(c, this.ids[p], a.x, a.y + 21, 15)
+      for (const q of this.falls) {
+        const u = clamp((this.t - q.t) / 0.25, 0, 1)
+        local(c, q.x, q.y + (q.ty - q.y) * u * u, 0, () => {
+          c.globalAlpha *= 1 - u * u
+          c.scale(1 - 0.3 * u, Math.max(0.06, Math.abs(Math.cos(2.35 * u))))
+          token(c, this.ids[q.p], q.p, 0, 0, q.r, 'coin', q.a + u * 0.42)
+        })
+      }
+      for (const b of this.items)
+        if (!b.out) {
+          token(c, this.ids[b.p], b.p, b.x, b.y, b.r, 'coin', b.a)
+          if (b === a && !this.moving && !this.after)
+            disc(c, b.x, b.y, 25 + (this.reduced ? 0 : Math.sin(this.t * 5) * 2), null, cream, 2)
+        }
+      if (this.pull) {
+        if (this.power > 0) arrow(c, a.x, a.y, this.dx, this.dy, gold)
+        badge(c, Math.round(this.power * 100) + ' %', px > 200 ? 102 : 298, 614, 80)
+      }
       badge(
         c,
         this.extra ? 'STECHEN ' + this.extra : 'WURF ' + Math.min(8, this.n + Number(!this.moving)) + ' / 8',

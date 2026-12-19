@@ -191,13 +191,42 @@ function hat(c, id, role, dy) {
     }
   })
 }
+// Holster, Ziehen, Fahne und Rückführung folgen der Eingabezeit, nie der zufälligen Wartezeit.
+export function drawPose(age, abort, reduced) {
+  if (age < 0) return { x: 26, y: 17, raise: 0, flag: 0 }
+  if (abort) {
+    const start = reduced ? 0 : smooth(0, 0.055, age) - smooth(0.075, 0.24, age)
+    return { x: 26 + 3 * start, y: 17 - 8 * start, raise: 0.3 * start, flag: 0 }
+  }
+  const raise = reduced ? Number(age >= 0.1 && age < 0.58) : smooth(0.015, 0.1, age) - smooth(0.43, 0.63, age)
+  const recoil = reduced ? 0 : smooth(0.1, 0.14, age) - smooth(0.14, 0.28, age)
+  const flag = reduced ? raise : smooth(0.1, 0.17, age) - smooth(0.4, 0.5, age)
+  return { x: 26 + 18 * raise - 4 * recoil, y: 17 - 7 * raise - 4 * recoil, raise, flag }
+}
+function toy(c, end, shot) {
+  local(c, ...end, (1 - shot.raise) * 1.38, () => {
+    box(c, -3, -12, 25, 10, 3, '#ffaf35', ink)
+    box(c, -3, -3, 8, 10, 2, '#9b4327', ink)
+    disc(c, 4, -7, 4, cream, ink, 1)
+    if (!shot.flag) return
+    local(c, 22, -7, 0, () => {
+      c.scale(shot.flag, 1)
+      line(c, [0, 0, 20, 0], ink, 3)
+      path(c, [4, 0, 23, 0, 22, 16, 13, 13, 4, 16], '#f04439', ink, 1.4)
+      txt(c, '!', 13, 7, 13, cream)
+    })
+  })
+}
 // Origin at the collar, contacts expressed in local coordinates relative to it.
 export function actor(c, id, p, x, y, s, t, state = 'idle', role = '', o = {}) {
   const cat = id === 3
   const f = motion(id, state, t, { ...o, role })
   const { win, loss, hop, x: shift, y: base, tilt, tail, stance } = f
   t = f.clock
-  const beat = Math.sin(t * 3 + id)
+  const western = role === 'quickdraw'
+  const shot = western ? drawPose(o.drawAge ?? (state === 'action' ? f.age : -1), o.abort, f.reduced) : null
+  const hatAge = o.hatAge ?? (loss ? f.age : -1)
+  const flight = western && hatAge >= 0 && !f.reduced ? 38 * Math.max(0, 1 - ((hatAge - 0.2) / 0.2) ** 2) : 0
   if (o.track) o.track.face = f
   const jacket =
     role === 'battleships' ? ink : role === 'quickdraw' ? '#a64d22' : role === 'archery' ? '#236950' : dark[p]
@@ -224,12 +253,13 @@ export function actor(c, id, p, x, y, s, t, state = 'idle', role = '', o = {}) {
       }
       if (!o.bust)
         for (const d of [-1, 1]) {
-          const foot = d * (17 + stance)
+          const slip = o.collapse ?? 0
+          const foot = d * (17 + stance) - slip * (d < 0 ? 19 : 9)
           const kick = d < 0 ? Math.min(0, f.heel) : Math.min(0, -f.heel)
           const a = [
             shift * 0.65 + d * 10,
             30 + base,
-            d * (14 + stance) + shift * 0.3,
+            d * (14 + stance) + shift * 0.3 + slip * 11,
             42 + base * 0.55 + kick * 0.4,
             foot,
             54 - hop + kick,
@@ -254,6 +284,16 @@ export function actor(c, id, p, x, y, s, t, state = 'idle', role = '', o = {}) {
             for (const k of [-1, 1]) line(c, [a[4] + k * 2, a[5] - 3, a[4] + k * 2 + d, a[5]], ink, 1.15)
           }
         }
+      // Bei der Hand-Nahaufnahme bleibt am Körper nur der zurückgeführte Ärmel sichtbar.
+      if (o.hideHands)
+        for (let i = 0; i < 2; i++) {
+          if (!o.hideHands[i]) continue
+          const d = i ? 1 : -1
+          const sleeve = [shift + d * 15, base + 8, shift + d * 25, base + 17, shift + d * 14, base + 26]
+          line(c, sleeve, ink, 15)
+          line(c, sleeve, jacket, 11)
+          disc(c, sleeve[2], sleeve[3], 5, colors[p], ink, 1.3)
+        }
       local(c, shift, base, f.twist, () => {
         box(c, -21, 0, 42, 37, 13, grad(c, -21, 0, 21, 24, colors[p], jacket, ink), ink, 2.6)
         path(c, [-15, 0, 1, 18, 15, 0], accent[id], ink, 1.8)
@@ -266,17 +306,34 @@ export function actor(c, id, p, x, y, s, t, state = 'idle', role = '', o = {}) {
         local(c, 0, -26 + f.talk * 2.1, tilt, () => {
           head(c, id, 0, 0, cat ? 85 : 79, state, f.look, t, f)
         })
-        hat(c, id, role, role === 'quickdraw' && loss ? 25 + 15 * beat : 0)
+        hat(c, id, role, flight)
       })
       for (let i = 0; i < 2; i++) {
+        if (o.hideHands?.[i]) continue
         const d = i ? 1 : -1,
           start = [shift + d * 16, base + 9]
         let end = i ? [f.rx, f.ry] : [f.lx, f.ly]
-        if (role === 'quickdraw' && i && !win && !loss)
-          end = state === 'action' ? [44, 8] : state === 'ready' ? [34, -44] : [24, 25]
+        if (western && i) {
+          const release = win || loss ? smooth(0.43, 0.63, o.drawAge ?? f.age) : 0
+          const hx = shot.x + shift * (1 - shot.raise),
+            hy = shot.y + base * (1 - shot.raise)
+          if ((o.drawAge ?? 0) >= 0 || (!win && !loss))
+            end = [hx + (end[0] - hx) * release, hy + (end[1] - hy) * release]
+        }
         if (role === 'battleships' && state === 'focus') end = [d * 14, -15]
-        if (o.hands?.[i]) end = o.hands[i]
-        const bend = Math.max(3, 14 - 0.13 * Math.hypot(end[0] - start[0], end[1] - start[1]))
+        if (o.hands?.[i]) {
+          const target = o.hands[i],
+            weight = o.gripWeight ?? 1
+          end =
+            weight === 1
+              ? target
+              : [end[0] + (target[0] - end[0]) * weight, end[1] + (target[1] - end[1]) * weight]
+          const length = Math.hypot(target[0] - start[0], target[1] - start[1]) || 1
+          const reach = (clamp(f.reach + (length - 38) * 0.14, -2, 8) * weight) / length
+          start[0] += (target[0] - start[0]) * reach
+          start[1] += (target[1] - start[1]) * reach
+        }
+        const bend = Math.max(3, 14 - 0.13 * Math.hypot(end[0] - start[0], end[1] - start[1]) - f.reach * 0.4)
         const elbow = [
           (start[0] + end[0]) * 0.5 + d * (id === 1 && loss ? 19 : bend),
           (start[1] + end[1]) * 0.5 + bend * 0.7,
@@ -288,7 +345,8 @@ export function actor(c, id, p, x, y, s, t, state = 'idle', role = '', o = {}) {
         const wrist = [end[0] * 0.61 + elbow[0] * 0.39, end[1] * 0.61 + elbow[1] * 0.39]
         line(c, [...elbow, ...wrist], accent[id], 6)
         line(c, [...elbow, ...wrist], '#fff6', 1.25)
-        paw(c, id, ...end, cat ? 10 : 9, d * 0.35)
+        if (western && i && shot.raise > 0) toy(c, end, shot)
+        paw(c, id, ...end, cat ? 10 : 9, d * 0.35 + (i ? 1 : -0.5) * f.wrist)
         if (cat && win && !o.hands?.[i]) {
           oval(c, end[0], end[1] + 1, 4.7, 3.5, '#c18283', ink, 0.75)
           for (let j = -1; j < 2; j++) disc(c, end[0] + j * 4.5, end[1] - 4 + Math.abs(j), 1.65, '#e7a7a9')
@@ -296,16 +354,6 @@ export function actor(c, id, p, x, y, s, t, state = 'idle', role = '', o = {}) {
         if (role === 'battleships' && state === 'focus') {
           disc(c, ...end, 10, ink, gold, 1.4)
           disc(c, ...end, 6, '#478db0', cream, 1)
-        }
-        if (role === 'quickdraw' && i && (state === 'action' || win)) {
-          box(c, end[0], end[1] - 7, 22, 9, 2, '#ffaf35', ink)
-          path(
-            c,
-            [end[0] + 22, end[1] - 6, end[0] + 42, end[1] + 2, end[0] + 22, end[1] + 8],
-            '#f04439',
-            ink,
-            1,
-          )
         }
       }
       if (o.ceremony) prize(c, id, f)

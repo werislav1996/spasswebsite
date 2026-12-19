@@ -11,13 +11,13 @@ import {
   grad,
   line,
   local,
-  clamp,
   wood,
   screw,
   badge,
   backdrop,
 } from '../../core/paint.js'
 import { paw, head } from '../../characters/actors.js'
+import { smooth } from '../../characters/motion.js'
 import L from './levels.js'
 export default class Toy extends Duel {
   init() {
@@ -33,18 +33,32 @@ export default class Toy extends Duel {
     this.pop = false
     this.last = -1
     this.snip = false
+    this.cutAt = null
+    this.selectedAt = null
+  }
+  aperture() {
+    if (!this.snip) return this.sel >= 0 ? 1 : 0
+    return 1 - smooth(0, 0.26, this.t - this.closing)
+  }
+  springHeight() {
+    const t = this.t - this.at
+    return this.reduced ? 1 : 1 - Math.exp(-7.8 * t) * (Math.cos(18 * t) + (7.8 / 18) * Math.sin(18 * t))
   }
   hint(p) {
     return this.pop
       ? 'Konfetti!'
-      : p !== this.turn
-        ? 'Abwarten'
-        : this.sel < 0
-          ? 'Kabel antippen'
-          : 'Schnitt bestätigen'
+      : this.after
+        ? this.snip
+          ? 'Schere schliesst'
+          : 'Geschafft!'
+        : p !== this.turn
+          ? 'Abwarten'
+          : this.sel < 0
+            ? 'Kabel antippen'
+            : 'Schnitt bestätigen'
   }
   input(k, p, x, y) {
-    if (k !== 'down' || this.after) return
+    if (!this.confirmTap(k, p, x, y)) return
     if (p) {
       x = 400 - x
       y = 720 - y
@@ -52,6 +66,7 @@ export default class Toy extends Duel {
     if (y >= 204 && y <= 504) {
       const i = Math.round((x - L.x) / L.step)
       if (i >= 0 && i < 8 && !this.cut.has(i)) {
+        this.selectedAt = this.t
         this.sel = i
         this.sound('aim')
         this.mood(p, 'focus', 0.6)
@@ -63,9 +78,12 @@ export default class Toy extends Duel {
     this.last = i
     this.n++
     this.snip = true
-    this.sound('snip')
-    this.mood(p, 'blink', 0.28)
+    this.closing = this.t
+    this.mood(p, 'action', 0.33)
     this.wait(0.26, () => {
+      const x = L.x + i * L.step
+      this.contactFX(p, 'snip', p ? 400 - x : x, p ? 365 : 355, 1, 'snip')
+      this.cutAt = this.t
       this.sel = -1
       this.snip = false
       if (i === this.secret) {
@@ -73,7 +91,6 @@ export default class Toy extends Duel {
         return
       }
       this.cut.add(i)
-      this.sound('drop')
       this.mood(p, 'success', 0.48)
       this.at = this.t
       this.wait(0.54, () => {
@@ -86,10 +103,18 @@ export default class Toy extends Duel {
     this.pop = true
     this.at = this.t
     this.round++
-    this.burst(200, 355, L.wires, 74)
+    this.popFX = false
+    this.mood(1 - winner, 'surprise', 0.38)
     this.sound('spring')
     this.sound('go')
     this.point(winner, 2, () => this.reset(), this.n + ' Schnitte · ' + this.round + ' Runden', 1.65)
+  }
+  animate() {
+    if (this.pop && !this.popFX && this.t - this.at >= 0.075) {
+      this.popFX = true
+      const h = 432 - 140 * this.springHeight()
+      this.burst(200, this.turn ? 720 - h : h, L.wires, 74)
+    }
   }
   draw(c) {
     this.back(c, (d) => backdrop(d, 'tables', 5))
@@ -101,9 +126,14 @@ export default class Toy extends Duel {
       for (let i = 0; i < 8; i++) {
         const x = L.x + i * L.step,
           b = L.bend[i],
-          gone = this.cut.has(i),
+          gone = this.cut.has(i) || (i === this.last && this.cutAt !== null && this.pop),
           sel = this.sel === i
-        const curl = gone ? (this.last === i ? clamp((this.t - this.at) * 3, 0, 1) : 1) : 0
+        const age = this.t - this.cutAt
+        const curl = !gone
+          ? 0
+          : this.reduced || this.last !== i || age > 0.5
+            ? 1
+            : 1 - Math.exp(-11 * age) * Math.cos(23 * age)
         for (let j of [-1, 1]) {
           const y = 355 + 135 * j
           box(c, x - 13, y - 10, 26, 20, 4, gold, ink)
@@ -128,17 +158,28 @@ export default class Toy extends Duel {
             c.stroke()
           }
         }
-        disc(c, x, 250, 5, gone ? ink : Math.sin(this.t * 5 + i) > 0 ? gold : colors[0], ink)
+        disc(c, x, 250, 5, gone ? ink : this.reduced || Math.sin(this.t * 5 + i) > 0 ? gold : colors[0], ink)
         if (!gone) badge(c, i + 1, x, 456, 28, sel ? gold : cream, 26, 16)
       }
+      const retreat = this.cutAt === null ? 1 : smooth(0.035, 0.18, this.t - this.cutAt)
+      const tool = this.sel >= 0 ? this.sel : retreat < 1 ? this.last : -1
       this.person(c, p, 58, 601, 0.85, this.snip ? 'action' : 'nerves', {
-        hands: this.sel >= 0 ? [null, [29, 1]] : null,
+        hideHands: tool >= 0 ? [false, true] : null,
+        look: tool < 0 ? 0.6 : (L.x + tool * L.step - 58) / 210,
       })
       this.person(c, 1 - p, 338, 110, 0.75, 'nerves', { angle: Math.PI })
       badge(c, 'RISIKO · 1 VON ' + (8 - this.cut.size), 178, 111, 172, gold, 41, 21)
       badge(
         c,
-        this.sel < 0 ? 'Kabel wählen' : 'SCHNEIDEN',
+        this.pop
+          ? 'Konfetti!'
+          : this.snip
+            ? 'Schnitt …'
+            : this.after
+              ? 'Geschafft!'
+              : this.sel < 0
+                ? 'Kabel wählen'
+                : 'SCHNEIDEN',
         200,
         577,
         184,
@@ -146,22 +187,34 @@ export default class Toy extends Duel {
         57,
         22,
       )
-      if (this.sel >= 0) {
-        const x = L.x + L.step * this.sel
-        local(c, x, 355, Math.PI / 2, () => {
+      if (tool >= 0) {
+        const x = L.x + L.step * tool
+        const approach = this.reduced
+          ? 0
+          : this.sel < 0
+            ? retreat
+            : 1 - smooth(0, 0.1, this.t - this.selectedAt)
+        const open = this.aperture()
+        // Drehpunkt seitlich des Kabels. Die beiden Schneiden schliessen genau bei (x, 355).
+        const dir = x < 200 ? 1 : -1
+        local(c, x + dir * (15 + 27 * approach), 355 + 16 * approach, dir > 0 ? Math.PI : 0, () => {
+          c.globalAlpha *= 1 - approach
+          line(c, [-56, -dir * 29, -33, 0], ink, 22)
+          line(c, [-56, -dir * 29, -33, 0], dark[p], 17)
+          line(c, [-45, -dir * 15, -42, -dir * 11], colors[p], 17)
           for (const d of [-1, 1]) {
-            line(c, [-30, d * 10, 22, this.snip ? 0 : -10 * d], cream, 5)
-            disc(c, -30, d * 10, 8, null, '#f55633', 5)
+            local(c, 0, 0, d * open * 0.41, () => {
+              line(c, [-29, -d * 7, 0, 0, 30, 0], ink, 9)
+              line(c, [-29, -d * 7, 0, 0, 30, 0], d > 0 ? cream : '#acccdb', 5)
+              disc(c, -29, -d * 7, 7, null, '#f55633', 5)
+            })
           }
           screw(c, 0, 0)
-          line(c, [-58, 28, -39, 0], ink, 22)
-          line(c, [-58, 28, -39, 0], dark[p], 17)
-          paw(c, this.ids[p], -40, 0, 12)
+          paw(c, this.ids[p], -38, 0, 12, dir * (1 - open) * 0.35)
         })
       }
       if (this.pop) {
-        const v = Math.min(1, (this.t - this.at) * 4),
-          h = 432 - v * 140 + Math.sin(this.t * 22) * 6
+        const h = 432 - this.springHeight() * 140
         for (let i = 0; i < 8; i++) oval(c, 200, 436 - ((436 - h) * i) / 8, 32, 8, null, gold, 5)
         head(c, 3, 200, h, 145, 'surprise')
         if (this.cut.size === 7) badge(c, 'Nur das letzte Kabel blieb!', 200, 504, 261)

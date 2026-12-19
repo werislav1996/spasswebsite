@@ -1,30 +1,49 @@
 import { Input } from './input.js'
 import { loadImage } from './paint.js'
+// Eingaben und requestAnimationFrame teilen einen Akkumulator. Ein Fingerwechsel zwischen zwei
+// Bildern wirkt erst ab seinem Ereigniszeitpunkt. Ein älterer Frame darf die Uhr nie zurückstellen.
+export class SimulationClock {
+  reset(ms = performance.now()) {
+    this.last = ms
+    this.lag = 0
+  }
+  advance(g, input, ms) {
+    if (!g || g.paused || g.done || g.destroyed || !(ms > this.last)) return
+    this.lag += Math.min(0.08, (ms - this.last) / 1000)
+    this.last = ms
+    while (this.lag + 1e-12 >= 1 / 120 && !g.done) {
+      input.tick(g, 1 / 120)
+      g.update(1 / 120)
+      this.lag -= 1 / 120
+    }
+  }
+}
 export class Engine {
   constructor(canvas, audio, pause, menuFrame) {
     this.canvas = canvas
     this.audio = audio
     this.gen = 0
-    this.input = new Input(canvas, () => this.game, pause)
+    const clock = new SimulationClock()
+    this.clock = clock
+    this.input = new Input(
+      canvas,
+      () => this.game,
+      pause,
+      (g, ms) => {
+        // Bei Quickdraw zählen die beiden DOM-Zeitstempel ab dem tatsächlich präsentierten LOS.
+        if (g.meta.id !== 'quickdraw') clock.advance(g, this.input, ms)
+      },
+    )
     const c = canvas.getContext('2d', { alpha: false })
-    let last = 0,
-      lag = 0
     const frame = (ms) => {
       const g = this.game
       if (g && !g.paused && !g.done) {
-        lag += Math.min(0.08, (ms - last) / 1000)
-        while (lag >= 1 / 120) {
-          this.input.tick(g, 1 / 120)
-          g.update(1 / 120)
-          lag -= 1 / 120
-        }
+        clock.advance(g, this.input, ms)
         c.setTransform(canvas.width / g.w, 0, 0, canvas.height / g.h, 0, 0)
         g.render(c)
       } else {
-        lag = 0
         menuFrame(ms / 1000)
       }
-      last = ms
       audio.update()
       requestAnimationFrame(frame)
     }
@@ -78,8 +97,16 @@ export class Engine {
     ])
     if (gen !== this.gen) return
     this.audio.change(meta.i)
-    const g = (this.game = new Game({ ...opts, audio: this.audio }))
+    const g = new Game({
+      ...opts,
+      audio: this.audio,
+      complete: (receipt) => {
+        if (gen === this.gen && g === this.game && !g.destroyed) opts.complete(receipt)
+      },
+    })
+    this.game = g
     this.resize()
+    this.clock.reset()
     g.init()
     g.start()
   }
@@ -99,6 +126,7 @@ export class Engine {
     return true
   }
   resume() {
+    this.clock.reset()
     this.game?.resume()
     this.audio.pause(false)
   }

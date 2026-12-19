@@ -2,6 +2,8 @@
 
 [Spiel und Anleitung](README.md) · [55 Aufnahmen](previews/index.html) · [Vier Stimmen](previews/stimmen.mp3) · [Posenprobe](characters/index.html) · [Bildquellen](assets/BILDER.md)
 
+> **Nachtrag vom 19. Dezember 2026** · Der [Abnahmebericht](ABNAHME.md) dokumentiert die nachfolgenden Änderungen an Eingabe, Physik, Figuren und Ton sowie die [20 Bildfolgen](previews/kontakte/index.html). Die folgenden Beobachtungen und Messungen beziehen sich auf den Stand vom 18. Dezember.
+
 ## Entwicklung
 
 1. **Bestand.** Lokales Repository `werislav1996/spasswebsite`. Die Karten in `index.html` sind die Quelle für den Katalog. Die ursprüngliche Fahrerliste liegt inzwischen in `trials-and-errors/classic/tracks.js`. Die Porträts aus `assets/cast/`, die Modelle in Trials, Kart und Skater sowie die 2D-Figuren in Hau den Martin und Gold Meiner dienten als Referenz. Vorhandene lokale Änderungen an anderen Spielen bleiben erhalten.

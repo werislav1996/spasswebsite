@@ -283,6 +283,8 @@ function pause() {
   )
 }
 function result(receipt) {
+  if (!engine.game || engine.game.receipt) return
+  engine.input.clear()
   const { winner } = receipt
   engine.game.receipt = receipt
   award(data, winner)

@@ -57,7 +57,8 @@ export class Foley {
     const cat = kind.startsWith('cat')
     const volume =
       kind === 'menu' ? 0.15 : kind === 'breeze' ? 0.095 : name === 'creak' ? 0.24 : cat ? 0.39 : 0.46
-    const rate = (pitch[this.mix.scene] ?? 1) * (0.96 + 0.08 * Math.random())
+    const signal = this.mix.scene === 7 && kind === 'go'
+    const rate = (pitch[this.mix.scene] ?? 1) * (signal ? 1 : 0.96 + 0.08 * Math.random())
     return this.mix.sample(
       clip,
       rate,

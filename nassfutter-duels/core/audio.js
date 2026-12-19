@@ -89,7 +89,6 @@ export class AudioBus {
     this.step = 0
     this.next = a.currentTime + 0.08
     this.ambient = this.next
-    this.last = 0
   }
   pause(b) {
     if (b) this.dialogue.stop()
@@ -185,9 +184,11 @@ export class AudioBus {
   }
   fx(kind = 'hit', power = 1, p = 0) {
     if (!this.ctx || this.paused || this.settings.mute) return
-    const pan = this.scene === -1 ? 0 : p ? 0.28 : -0.28
-    if (kind === 'hit' && this.ctx.currentTime - this.last < 0.028) return
-    if (kind === 'hit') this.last = this.ctx.currentTime
+    const signal = this.scene === 7 && kind === 'go'
+    const pan = this.scene === -1 || signal ? 0 : p ? 0.28 : -0.28
+    // Echte Gegenkontakte dürfen im selben Frame erklingen. Die Physik filtert ruhende Kontakte.
+    power = Math.min(1, Math.max(0, power))
+    if (!power) return
     const sampled = this.foley.strike(kind, power, pan)
     if (kind.startsWith('cat') || kind === 'breeze' || (sampled && kind === 'menu')) return
     if (sampled) power *= 0.42
@@ -275,7 +276,7 @@ export class AudioBus {
         fire: 1.25,
         hit: 1,
       }[kind] || 1
-    const f = base * mult * (p ? 1.1 : 1) * (0.97 + 0.06 * Math.random()),
+    const f = base * mult * (signal ? 1 : (p ? 1.1 : 1) * (0.97 + 0.06 * Math.random())),
       vol = 0.22 * Math.min(1, Math.max(0.1, power))
     this.play(
       f,

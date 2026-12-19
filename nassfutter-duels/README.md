@@ -1,6 +1,6 @@
 # Nassfutter Duels
 
-[Spiel öffnen](index.html) · [Bildgalerie](previews/index.html) · [Posenprobe](characters/index.html) · [Vier Stimmen anhören](previews/stimmen.mp3) · [Ton und Herkunft](TON.md) · [Prüfstand](PLAN.md) · [Illustrationen und Bildquellen](assets/BILDER.md)
+[Spiel öffnen](index.html) · [20 Bildfolgen](previews/kontakte/index.html) · [Physik und Abnahme vom 19. Dezember](ABNAHME.md) · [Bildgalerie](previews/index.html) · [Posenprobe](characters/index.html) · [Vier Stimmen anhören](previews/stimmen.mp3) · [Ton und Herkunft](TON.md) · [Prüfstand](PLAN.md) · [Illustrationen und Bildquellen](assets/BILDER.md)
 
 Zwei Personen spielen am selben Smartphone. Legt es zwischen euch. Platz 1 in Mint sitzt unten, Platz 2 in Koralle oben. Über das Porträt könnt ihr die Figur und den Namen ändern. Die Farben bleiben beim Sitzplatz. Martin und General Ted beginnen als Standardpaar.
 
@@ -8,8 +8,9 @@ Eine Spielkarte öffnet Regeln und Schauplätze. «Spiel starten» beginnt die P
 
 ## Bedienung
 
-- Airhockey, Pong, Tauziehen und Quickdraw verwenden die beiden Bildschirmhälften gleichzeitig. Jeder Platz hat einen aktiven Finger. Das Überqueren der Mitte überträgt den Finger nicht an den anderen Platz.
-- Bei Zugspielen bedient der aktive Platz das gemeinsame Feld. Die helle Leiste zeigt den Zug an. Bei Münzen, Billard, Schiffe versenken, Bombenentschärfung und den Flugspielen dreht sich die Sicht. Vier gewinnt behält die Fallrichtung bei.
+- Airhockey, Pong, Tauziehen und Quickdraw verwenden die beiden Bildschirmhälften gleichzeitig. Jeder Platz hat einen aktiven Finger. Ein Ring mit Sitzfarbe und Nummer folgt ihm. Das Überqueren der Mitte überträgt den Finger nicht an den anderen Platz.
+- Bei Zugspielen bedient der aktive Platz das gemeinsame Feld. Die helle Leiste zeigt den Zug an. Während ein Spielzug ausgewertet wird, ist sie abgedunkelt. Bei Münzen, Billard, Schiffe versenken, Bombenentschärfung und den Flugspielen dreht sich die Sicht. Vier gewinnt behält die Fallrichtung bei.
+- Bei Tic-Tac-Toe, Vier gewinnt, Seefunk und dem Koffer gilt ein Tipp beim Loslassen. Das gilt auch für den Billardknopf «Stoss». Bei einer Drehung oder Pause wird eine noch gehaltene Geste verworfen. Ein bereits abgefeuerter Pfeil oder Schuss bleibt im Spiel.
 - Maus und Touch verwenden dieselben Ziele. Am Rechner steuert Platz 1 mit WASD und Leertaste, Platz 2 mit Pfeiltasten und Enter. In Zugspielen bewegen die Richtungstasten einen Kreis. Für Ziehgesten die Aktionstaste gedrückt halten. Escape pausiert.
 - Panzerduell und Bogenschützen haben eine grössere Seitenansicht im Querformat. Beim Panzer nach rechts oben ziehen. Beim Bogen nach links unten spannen. Die gestrichelte Linie zeigt den ersten Flugabschnitt.
 - Beim Billard ist Mint voll und Koralle gestreift. Ziel antippen, mit + oder − feinjustieren, auf dem Balken die Kraft einstellen und «Stoss» drücken. Nach einem Foul erst die Weisse platzieren und bestätigen. Wer Schwarz zu früh, mit Foul oder zusammen mit der Weissen versenkt, verliert.
@@ -20,7 +21,7 @@ Bei der Figurenwahl, in der Spielvorschau und auf dem Podest hört ihr die einge
 
 Martin feiert mit zwei Sprüngen und einem Burger. Nach der Niederlage schüttelt er den Kopf und hält eine leere Tüte hoch. Diana stemmt die Hand in die Hüfte, reisst eine Medaille hoch oder verschränkt die Arme. Lara verbeugt sich mit einer Sternengeste oder reagiert mit einem skeptischen Kopfschütteln. Ted jubelt mit den Pfoten und trägt als Sieger eine Krone. Nach einem Fehlschlag legt er die Ohren an, faucht und schlägt mit dem Schwanz. Beim Remis reagieren beide überrascht.
 
-Die [Bewegungsabläufe](characters/motion.js) führen Blick, Kopf, Schultern und Hände zwischen den Posen. Die im jeweiligen Spiel vorgegebenen Griffpunkte haben Vorrang. Die [Podestanimation](characters/ceremony.js) verwendet dieselbe Animationsschleife wie das Spiel. Die Systemeinstellung für reduzierte Bewegung zeigt die Endposen direkt und unterdrückt Schmuckpartikel im Spiel.
+Die [Bewegungsabläufe](characters/motion.js) führen Blick, Kopf, Schultern und Hände zwischen den Posen. Die im jeweiligen Spiel vorgegebenen Griffpunkte haben Vorrang. Nach dem Loslassen folgen Handgelenk und Schulter der Aktion. Am Queue, bei den Marken und beim Schnippen zeigt eine Nahaufnahme den Griff. Die Reaktion auf einen Treffer und der anschliessende Jubel sind zeitlich getrennt. Die [Podestanimation](characters/ceremony.js) verwendet dieselbe Animationsschleife wie das Spiel. Die Systemeinstellung für reduzierte Bewegung zeigt die Endposen direkt und unterdrückt Schmuckpartikel im Spiel.
 
 ## Spiele, Figuren und Schauplätze
 
@@ -51,9 +52,9 @@ Statisch auf GitHub Pages unter dem Repository-Pfad oder lokal über HTTP. Im Re
 | Pfad | Verantwortung |
 | --- | --- |
 | [index.html](index.html), [style.css](style.css), [main.js](main.js) | Arena, Logo, Bedienung, Figurenwahl, Vorschau, Pausen, Auswertung und Navigation |
-| [core/engine.js](core/engine.js), [core/duel.js](core/duel.js) | Dynamische Modulimporte, eine Animationsschleife, 120 Simulationsschritte je Sekunde, Zustände, Spielende, Partikel und Abbau |
+| [core/engine.js](core/engine.js), [core/duel.js](core/duel.js) | Dynamische Modulimporte, eine Animationsschleife, gemeinsamer 120-Hz-Takt für Ereignisse und Bilder, Kontaktzeit, Reaktion, Wertung und Abbau. Quickdraw misst ab dem ersten gezeichneten LOS. |
 | [core/input.js](core/input.js), [core/storage.js](core/storage.js) | Pointer-Zuordnung, Tastatur und lokaler Schlüssel `nassfutter.duels.v1` für Besetzung, Namen, Lautstärken, Startrecht und Gesamtpunkte. Laufende Partien und Geheimnisse werden nicht gespeichert. Bei gesperrtem Speicher gilt der Stand bis zum Neuladen. |
-| [core/physics.js](core/physics.js), [core/paint.js](core/paint.js) | Bewegte Kreise, Impuls, Reibung und Banden. Zeichenfunktionen, Zwischenspeicher für statische Ebenen, Pixelverhältnis höchstens 2 |
+| [core/physics.js](core/physics.js), [core/paint.js](core/paint.js) | Bewegte Kreise, Impuls, Reibung, Banden, Rollachse für Bälle und Drall für flache Steine. Zeichenfunktionen, Zwischenspeicher für statische Ebenen, Pixelverhältnis höchstens 2 |
 | [games/catalog.js](games/catalog.js), [games/shared/](games/shared/) | Katalogreihenfolge, Regeln für die Vorschau, Brett- und Kugelspiele und Flugbahnen |
 | [characters/actors.js](characters/actors.js), [characters/comments.js](characters/comments.js) | Eigene Köpfe, Blick, Blinzeln, Gelenke, Hände, Pfoten, Schwanz, Kleidung und Ausrüstung. Je Figur 10 Sieg-, 10 Verlust-, 5 Start-, 5 knappe und 26 spielbezogene Sprüche. |
 | [core/audio.js](core/audio.js) | Web Audio ab der ersten Interaktion. 16 Takte Menüthema, Figurensignale, Ereignisklänge, gefiltertes Rauschen und räumlicher Mix mit Quellenlimit und Kompressor. [Sprachsteuerung](core/speech.js) mit 224 deutschen Kommentaren, dazu [18 Geräuschaufnahmen](core/foley.js). Alle Medien liegen lokal im Spielordner. |

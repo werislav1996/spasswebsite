@@ -6,8 +6,6 @@ import {
   colors,
   box,
   disc,
-  path,
-  line,
   local,
   txt,
   clamp,
@@ -25,9 +23,39 @@ export function advance(b, dt, wind) {
   b.vx += wind * dt
   b.vy += gravity * dt
 }
+// Erster Schnitt mit einem endlichen Kantenstück. Beide Wurzeln prüfen, auch am Scheitel.
+export function crossing(d, v, a, dt, u = 0, du = 0, au = 0, lo = -Infinity, hi = Infinity) {
+  const valid = (t) => {
+    if (!(t >= -1e-10 && t <= dt + 1e-10)) return Infinity
+    const other = u + t * (du + 0.5 * au * t)
+    return other >= lo - 1e-8 && other <= hi + 1e-8 ? clamp(t, 0, dt) : Infinity
+  }
+  if (a === 0) return v ? valid(-d / v) : d === 0 ? valid(0) : Infinity
+  const discriminant = v * v - 2 * a * d
+  if (discriminant < 0) return Infinity
+  // Stabile Form für beinahe lineare Bahnen bei schwachem Wind.
+  const q = -v - (v < 0 ? -1 : 1) * Math.sqrt(discriminant)
+  return q === 0 ? valid(0) : Math.min(valid(q / a), valid((2 * d) / q))
+}
+
+export function rectangle(b, wind, dt, x, y, w, h) {
+  if (b.x >= x && b.x <= x + w && b.y >= y && b.y <= y + h) return 0
+  if (!dt) return Infinity
+  const dx = (Math.abs(b.vx) + Math.abs(wind) * dt) * dt,
+    dy = (Math.abs(b.vy) + gravity * dt) * dt
+  if (b.x < x - dx || b.x > x + w + dx || b.y < y - dy || b.y > y + h + dy) return Infinity
+  return Math.min(
+    crossing(b.x - x, b.vx, wind, dt, b.y, b.vy, gravity, y, y + h),
+    crossing(b.x - x - w, b.vx, wind, dt, b.y, b.vy, gravity, y, y + h),
+    crossing(b.y - y, b.vy, gravity, dt, b.x, b.vx, wind, x, x + w),
+    crossing(b.y - y - h, b.vy, gravity, dt, b.x, b.vx, wind, x, x + w),
+  )
+}
+
 export class Flight extends Duel {
   init() {
     this.shots = 0
+    this.launched = -Infinity
     // Im Hochformat braucht die zweite Figur auf der Zielfläche ihren eigenen Posenwechsel.
     this.panelTracks = [{}, {}]
     this.aims = [
@@ -47,15 +75,20 @@ export class Flight extends Duel {
   }
   input(k, p, x, y) {
     if (k === 'cancel') {
+      if (this.held) {
+        this.aims[this.turn] = this.previousAim
+        this.strength = 0
+      }
       this.held = null
       return
     }
-    if (this.flight || this.after) return
+    if (this.flight || this.after || this.turn !== p || this.paused || this.done || this.destroyed) return
     if (p) {
       x = this.w - x
       y = this.h - y
     }
     if (k === 'down') {
+      this.previousAim = this.aim
       this.held = [x, y]
       this.strength = 0
       this.sound('aim')
@@ -67,17 +100,22 @@ export class Flight extends Duel {
       dy = sign * (this.held[1] - y)
     const dist = len(dx, dy)
     this.strength = clamp(dist / 155, 0, 1)
-    if (dist > 5) this.aims[p] = [clamp(Math.atan2(dy, dx), 0.03, 1.47), 195 + this.strength * 525]
+    const angle = dist > 5 ? clamp(Math.atan2(dy, dx), 0.03, 1.47) : this.previousAim[0]
+    this.aims[p] = [angle, 195 + this.strength * 525]
     if (k === 'up') {
       this.held = null
-      if (dist < 14 || dx < 0) return
+      if (dist < 14 || dx < 0) {
+        this.aims[p] = this.previousAim
+        return
+      }
       this.flight = this.projectile()
       this.trail = []
       this.shots++
       this.launched = this.t
       this.mood(p, 'action', 0.32)
-      this.sound('fire')
-      this.sound('slide', 0.45)
+      const power = 0.45 + 0.55 * this.strength
+      this.release = this.contactFX(p, this.meta.id, this.flight.x, this.flight.y, power, 'fire')
+      this.sound('slide', 0.45 * power)
     }
   }
   projectile() {
@@ -89,9 +127,14 @@ export class Flight extends Duel {
   step(dt) {
     if (!this.flight) return
     const b = this.flight
-    for (let n = 0; n < 3; n++) {
-      advance(b, dt / 3, this.wind)
-      if (this.impact(b)) {
+    // Maximal 2.5 Einheiten je Teilstück, auch beim Abstieg einer hohen Flugbahn.
+    const n = Math.max(3, Math.ceil(((len(b.vx, b.vy) + (gravity + Math.abs(this.wind)) * dt) * dt) / 2.5)),
+      h = dt / n
+    for (let i = 0; i < n; i++) {
+      const hit = this.firstImpact(b, h)
+      advance(b, hit?.time ?? h, this.wind)
+      if (hit) {
+        this.impact(b, hit, this.t - dt + i * h + hit.time)
         this.flight = null
         return
       }
@@ -99,21 +142,31 @@ export class Flight extends Duel {
     if (!this.trail.length || len(b.x - this.trail.at(-1).x, b.y - this.trail.at(-1).y) > 12)
       this.trail.push({ x: b.x, y: b.y })
   }
+  recordImpact(b, kind, time, sound) {
+    const { x, y, vx = 0, vy = 0 } = b
+    this.mark = [x, y]
+    this.hitTime = time
+    const intensity = clamp(len(vx, vy) / 720, 0.38, 1)
+    this.hit = { p: this.turn, x, y, t: time, kind, intensity, angle: Math.atan2(vy, vx) }
+    this.sound(sound, intensity, this.turn)
+  }
   next() {
+    this.launched = -Infinity
+    this.hit = this.release = null
     this.turn = 1 - this.turn
     this.trail = []
     this.mark = null
     this.moods = [null, null]
     if (this.shots % 2 === 0) this.newPair()
   }
-  sub(p) {
-    return this.archer
-      ? this.shots >= 10
-        ? 'Stechen'
-        : 'Pfeil ' + Math.min(5, 1 + Math.floor(this.shots / 2)) + '/5'
-      : 'Struktur'
+  sub() {
+    if (!this.archer) return 'Struktur'
+    const round = Math.floor((this.shots - Number(!!(this.flight || this.mark))) / 2)
+    return round >= 5 ? 'Stechen' : 'Pfeil ' + (round + 1) + '/5'
   }
   hint(p) {
+    if (this.after) return 'Auswertung'
+    if (this.flight && this.w === 720 && p === this.turn) return 'Im Flug · ' + this.windLabel()
     return this.turn !== p
       ? 'Warten'
       : this.flight
@@ -127,6 +180,10 @@ export class Flight extends Duel {
   reading() {
     return Math.round((this.aim[0] * 180) / Math.PI) + '° · ' + Math.round((this.aim[1] - 195) / 5.25) + ' %'
   }
+  windLabel() {
+    const wind = this.wind * (this.turn && !this.archer ? -1 : 1)
+    return 'Wind ' + (wind === 0 ? '–' : wind > 0 ? '→ ' + wind : '← ' + -wind)
+  }
   pointX(x) {
     return !this.archer && this.turn ? 720 - x : x
   }
@@ -135,9 +192,11 @@ export class Flight extends Duel {
       wide = this.w === 720
     local(c, p ? this.w : 0, p ? this.h : 0, p * Math.PI, () => {
       const scale = this.w / 720,
-        off = wide ? 18 : 204
-      const sky = this.flight ? Math.min(0, this.flight.y - 64) : 0
-      const z = 360 / (360 - sky)
+        off = wide ? 4 : 204
+      // Beim Einschlag über dem sichtbaren Feld die Kamera bis zum Zugwechsel halten.
+      const top = wide ? 70 : 28,
+        y = this.flight?.y ?? this.hit?.y ?? 360,
+        z = y < top ? (360 - top) / (360 - y) : 1
       this.back(c, (d) => {
         backdrop(d, 'land', this.level + (this.archer ? 3 : 0), this.w, this.h)
         if (!wide) box(d, 0, 0, 400, 720, 0, '#071524a6')
@@ -156,60 +215,37 @@ export class Flight extends Duel {
       for (const q of this.trail) disc(c, this.pointX(q.x), q.y, 2.4, '#fff6cabb', ink, 0.75)
       if (this.flight) {
         const b = this.flight
-        local(c, this.pointX(b.x), b.y, Math.atan2(b.vy, Math.abs(b.vx)), () => {
-          if (this.archer) {
-            line(c, [-40, 0, 0, 0], ink, 4)
-            line(c, [-39, 0, 0, 0], gold, 2)
-            path(c, [2, 0, -9, -4, -9, 4], ink)
-            line(c, [-37, -4, -32, 0, -37, 4], colors[p], 4)
-          } else ball(c, 0, 0, 7, ink)
-        })
+        if (this.archer) this.arrowArt(c, b.x, b.y, Math.atan2(b.vy, b.vx), undefined, 1 / Math.max(0.62, z))
+        else ball(c, this.pointX(b.x), b.y, 7 / Math.max(0.62, z), ink)
       } else if (!this.after) {
         const b = this.projectile()
         for (let i = 0; i < 10; i++) {
+          if (this.firstImpact(b, 0.027)) break
           advance(b, 0.027, this.wind)
           disc(c, this.pointX(b.x), b.y, 3.6, cream, ink, 1)
         }
       }
-      if (this.mark) {
-        const [x, y] = this.mark
-        for (let i = 0; i < 3; i++)
-          disc(
-            c,
-            this.pointX(x),
-            y,
-            6 + i * 5 + (this.t - this.hitTime) * 18,
-            null,
-            i === 1 ? '#fff' : '#ffaf36',
-            2,
-          )
-      }
+      // Partikel, Schaft und Wasserringe bleiben im selben Welt- und Kameraraum.
+      if (this.hit) this.impactArt(c, this.hit, this.t - this.hitTime)
       c.restore()
-      const wind = this.wind * (p && !this.archer ? -1 : 1)
-      const wx = wide ? 360 : 200,
-        wy = wide ? 86 : 172
-      badge(
-        c,
-        'WIND  ' + (wind === 0 ? '–' : wind > 0 ? '→ ' + wind : '← ' + -wind),
-        wx,
-        wy,
-        125,
-        cream,
-        34,
-        18,
-      )
+      // Auf hohen Bahnen liegen die Werte im breiten Layout während des Flugs im HUD.
+      if (!wide || (!this.flight && !this.mark))
+        badge(c, this.windLabel().toUpperCase(), wide ? 355 : 200, wide ? 86 : 172, 125, cream, 34, 18)
       if (!wide) {
         badge(c, this.meta.levels[this.level], 200, 111, 245, gold, 44, 24)
         box(c, 16, 428, 368, 211, 20, '#091b30e6', '#a77d4e', 2)
-        this.person(c, p, 84, 545, 1.16, this.held ? 'focus' : 'ready', {
-          stance: 4,
-          track: this.panelTracks[p],
-        })
+        this.panel(c, p)
         badge(c, this.reading(), 249, 472, 180, colors[p], 42, 23)
         const dir = this.archer ? -1 : 1
-        if (!this.held) arrow(c, 240 - dir * 48, 550 + dir * 25, dir * 96, -dir * 50, colors[p])
-        txt(c, this.archer ? 'Sehne zurückziehen' : 'Nach rechts oben ziehen', 244, 609, 19, cream, 212)
-      } else badge(c, this.reading(), 360, 313, 155, colors[p])
+        if (this.flight || this.mark) {
+          const seconds = (this.hitTime && this.mark ? this.hitTime : this.t) - this.launched
+          if (Number.isFinite(seconds))
+            badge(c, 'Flugzeit ' + seconds.toFixed(2) + ' s', 249, 552, 154, cream)
+        } else {
+          if (!this.held) arrow(c, 240 - dir * 48, 550 + dir * 25, dir * 96, -dir * 50, colors[p])
+          txt(c, this.archer ? 'Sehne zurückziehen' : 'Nach rechts oben ziehen', 244, 609, 19, cream, 212)
+        }
+      } else if (!this.flight && !this.mark) badge(c, this.reading(), 600, 86, 155, colors[p])
       if (this.held) {
         const sign = this.archer ? -1 : 1,
           [a] = this.aim,

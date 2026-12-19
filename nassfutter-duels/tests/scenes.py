@@ -34,7 +34,7 @@ if not URL:
     Thread(target=server.serve_forever,daemon=True).start()
     atexit.register(server.shutdown)
     URL=f'http://127.0.0.1:{server.server_port}/spasswebsite/nassfutter-duels/'
-OUT=Path(__file__).resolve().parents[1]/'previews'
+OUT=Path(os.getenv('DUELS_OUT', Path(__file__).resolve().parents[1]/'previews'))
 OUT.mkdir(exist_ok=True)
 
 def capture(page,name):

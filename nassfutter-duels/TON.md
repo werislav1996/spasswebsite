@@ -4,6 +4,12 @@
 
 Im Spiel unter **Einstellungen → Stimmprobe** durch alle vier Figuren schalten. Die erste Probe gehört der Figur auf Platz 1. **Sprachkommentare** schaltet die gesprochenen Sätze ein und aus. **Figuren** regelt zusätzlich die kurzen Tonmotive und Katzenlaute. **Stumm** betrifft alle Tonspuren. Das Spiel merkt sich diese Einstellungen unter `nassfutter.duels.v1`. Bei älteren Speicherständen ist Sprache standardmässig eingeschaltet. Die vorherige Stummschaltung und die gewählten Lautstärken bleiben erhalten.
 
+## Geräusche im Duell
+
+[Kontakt und Auswertung](core/duel.js) verwenden die Spielzeit. Die Lautstärke jedes Kontakts ist auf den Bereich von 0 bis 1 begrenzt. Schläger, Banden, Kugeln und Stifte lösen beim Aufprall einen Ton aus. Die [Materialaufnahmen](core/foley.js) ergänzen den [Synthesizer](core/audio.js). Für sehr nahe Treffer derselben Art bleibt die zweite Synthesizerstimme hörbar, auch wenn die Aufnahme noch gesperrt ist. Der Mischer begrenzt gleichzeitig laufende Effekt-, Musik- und Motivquellen zusammen auf 34.
+
+Beim Einwurf bestimmt die Fallhöhe die Stärke des Holzklangs. Beim Billard begleiten ein tiefes Rollgeräusch und kurze Kugelkontakte den Stoss. Münzen gleiten heller und klingen beim Anstossen metallisch. Bei Quickdraw ertönt die Glocke mittig mit fester Tonhöhe beim ersten gezeichneten LOS. Am Funkgerät ist vor der Ankunft nur der Funkspruch zu hören. Beim Koffer liegt der Schnitt auf dem Schliessen der Schere. Details und Grenzen des [Tontests](ABNAHME.md) stehen im Abnahmebericht.
+
 ## Wann gesprochen wird
 
 - Beim Öffnen der Figurenwahl und beim Auswählen spricht die betreffende Figur. Die Spielvorschau bringt einen Spruch der startenden Figur zur gewählten Disziplin.

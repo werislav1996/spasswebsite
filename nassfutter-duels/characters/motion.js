@@ -16,6 +16,22 @@ const profiles = [
   [2.15, 1.7, -2, -0.075, -1.4],
   [2.35, 0.9, 1, 0.015, 3],
 ]
+// Schulterweg, Absenken und Handgelenk nach dem Kontakt, in lokalen Figurenkoordinaten.
+const follow = {
+  airhockey: [-3, 4, 0.16],
+  pong: [-1, 5, -0.2],
+  tictactoe: [3, 3, 0.26],
+  fingerfootball: [4, -2, 0.52],
+  tanks: [-5, 4, -0.23],
+  coins: [3, -2, 0.47],
+  tugofwar: [-4, 3, -0.12],
+  quickdraw: [-3, -2, -0.25],
+  battleships: [1, 2, 0.23],
+  connectfour: [2, -2, 0.32],
+  billiards: [4, 1, 0.18],
+  archery: [-2, -1, -0.28],
+  bomb: [2, 4, 0.36],
+}
 const wins = new Set(['joy', 'success', 'roundWin', 'win'])
 const losses = new Set(['anger', 'fail', 'roundLoss', 'loss'])
 
@@ -51,7 +67,9 @@ export function motion(id, state, t, o = {}) {
     hop = 0,
     stance = width,
     heel = 0,
-    twist = 0
+    twist = 0,
+    wrist = 0,
+    reach = 0
   let tail = Math.sin(clock * 2.1),
     look = o.look ?? 0
   let left = [-26, 28],
@@ -190,12 +208,85 @@ export function motion(id, state, t, o = {}) {
     look = o.look ?? Math.sin(clock * 8)
   }
   if (state === 'action') {
-    right = [37, 0]
-    twist += 0.11
-    x += 2
+    const load = reduced ? 0 : pulse(age, 0, 0.1)
+    const drive = reduced ? 1 : smooth(0.04, 0.14, age) - smooth(0.23, 0.47, age)
+    right = [24 + 13 * drive - 4 * load, 15 - 15 * drive + 5 * load]
+    twist += 0.11 * drive - 0.06 * load
+    x += 2 * drive
   }
+  if (focused && o.role && !reduced) {
+    // Der Blick geht voran. Erst anschliessend verlagert sich das Gewicht.
+    const brace = smooth(0.035, id === 1 ? 0.12 : 0.21, age)
+    reach = brace * (id === 0 ? 4.5 : 3)
+    x += clamp(look, -1, 1) * reach
+    if (id === 2) tilt *= 1 - 0.5 * brace
+    if (id === 3) {
+      stance += 4 * brace
+      tail -= 0.47 * look * brace
+    }
+  }
+  const elapsed = o.contact ? t - o.contact.t : Infinity
+  if (!reduced && elapsed >= 0 && elapsed < 0.48 && follow[o.role]) {
+    const [dx, dy, flick] = follow[o.role]
+    const impulse = o.contact.intensity
+    const strike = impulse * pulse(elapsed, 0, id === 1 ? 0.19 : id === 2 ? 0.36 : 0.28)
+    const recovery = impulse * pulse(elapsed, 0.12, 0.48)
+    reach += 4 * strike - 2 * recovery
+    x += dx * strike
+    y += dy * strike
+    wrist = flick * strike
+    if (id === 0) {
+      x += 4 * strike - 3 * recovery
+      y += 3.5 * recovery
+      stance += 4 * strike
+    } else if (id === 1) {
+      wrist += 0.52 * strike - 0.19 * recovery
+      twist += 0.09 * strike
+      heel -= 4 * strike
+    } else if (id === 2) {
+      x -= 1.8 * recovery
+      tilt -= 0.08 * recovery
+      wrist += 0.13 * recovery
+    } else {
+      stance += 5 * strike
+      y += 3 * strike
+      tail += 0.86 * (recovery - strike)
+      heel -= 3 * recovery
+    }
+  }
+  const r = o.reaction
+  if (r && t >= r.t && t < r.t + r.duration) {
+    const u = (t - r.t) / r.duration
+    const k = reduced ? 0.45 : pulse(u, 0, 1)
+    switch (r.kind) {
+      case 'save':
+        tilt += 0.21 * k
+        x -= 5 * k
+        break
+      case 'near':
+        tilt -= 0.23 * k
+        y += 3 * k
+        break
+      case 'rebound':
+        x += 6 * k
+        tilt -= 0.1 * k
+        break
+      case 'fumble':
+        y += 6 * k
+        tilt += 0.16 * k
+        break
+      case 'close':
+        y -= 3 * k
+        tilt -= 0.13 * k
+        break
+      case 'reject':
+        tilt += reduced ? -0.12 : 0.23 * k * Math.sin(4 * Math.PI * u)
+        break
+    }
+  }
+  if (o.heel !== undefined) heel = o.heel
   y -= hop
-  y += (o.duck || 0) + (state === 'action' && o.role === 'tanks' ? 12 : 0)
+  y += o.duck || 0
   x += o.lean || 0
   stance += o.stance || 0
   const f = {
@@ -207,6 +298,8 @@ export function motion(id, state, t, o = {}) {
     stance,
     heel,
     tail,
+    wrist,
+    reach,
     look,
     item,
     talk,
@@ -217,7 +310,10 @@ export function motion(id, state, t, o = {}) {
   }
   const blend = smooth(0, state === 'action' ? 0.09 : 0.2, age)
   if (track.from && blend < 1) {
-    for (const k of Object.keys(f)) f[k] = mix(track.from[k], f[k], blend)
+    for (const k of Object.keys(f)) {
+      const weight = k === 'look' && o.role ? smooth(0, 0.045, age) : blend
+      f[k] = mix(track.from[k], f[k], weight)
+    }
   } else track.from = null
   if (track.frame && !reduced) {
     for (const k of ['look', 'talk']) f[k] = mix(track.frame[k], f[k], 1 - Math.exp(-dt * 29))

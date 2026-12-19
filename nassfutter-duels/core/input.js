@@ -1,10 +1,12 @@
 import { clamp } from './paint.js'
+const eventTime = (e) => (e.timeStamp > 1e12 ? e.timeStamp - performance.timeOrigin : e.timeStamp)
 const sets = [
   ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space'],
   ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter'],
 ]
 export class Input {
-  constructor(canvas, getGame, pause) {
+  constructor(canvas, getGame, pause, sync) {
+    this.canvas = canvas
     this.getGame = getGame
     this.pointers = new Map()
     this.cursors = []
@@ -17,12 +19,15 @@ export class Input {
       const g = getGame()
       if (!g || g.paused || g.done) return
       e.preventDefault()
+      if (k !== 'down' && !this.pointers.has(e.pointerId)) return
+      sync?.(g, eventTime(e))
+      if (g.done || g.destroyed) return
       const r = canvas.getBoundingClientRect(),
         x = ((e.clientX - r.left) * g.w) / r.width,
         y = ((e.clientY - r.top) * g.h) / r.height
       const id = e.pointerId
       if (k === 'down') {
-        if (g.after || e.button > 0) return
+        if (g.after || e.button > 0 || this.pointers.has(id)) return
         const p = g.meta.live ? Number(y < g.h / 2) : g.turn
         if ([...this.pointers.values()].includes(p)) return
         this.pointers.set(id, p)
@@ -31,8 +36,16 @@ export class Input {
       }
       if (!this.pointers.has(id)) return
       const p = this.pointers.get(id)
-      if (k === 'up' || k === 'cancel') this.pointers.delete(id)
-      dispatch(g, k, p, x, y, e.timeStamp)
+      if (k === 'up' || k === 'cancel') {
+        this.pointers.delete(id)
+        g.fingers[p] = null
+      } else {
+        const finger = (g.fingers[p] ??= { x, y })
+        finger.x = x
+        finger.y = y
+      }
+      // Ältere WebViews melden Epochendaten, performance.now() zählt ab timeOrigin.
+      dispatch(g, k, p, x, y, eventTime(e))
     }
     for (const [type, k] of Object.entries({
       pointerdown: 'down',
@@ -45,15 +58,20 @@ export class Input {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault())
     const key = (e) => {
       const g = getGame()
-      if (!g || g.paused || g.done) return
+      if (!g || g.done) return
       if (e.code === 'Escape' && e.type === 'keydown') {
-        pause()
+        // Dieselbe Taste darf das gerade geöffnete Pausenfenster nicht sofort wieder schliessen.
+        if (!g.paused || e.repeat) e.preventDefault()
+        if (!g.paused && !e.repeat) pause()
         return
       }
+      if (g.paused) return
       const p = sets.findIndex((set) => set.includes(e.code))
       if (p < 0) return
       e.preventDefault()
       if (e.repeat) return
+      sync?.(g, eventTime(e))
+      if (g.done || g.destroyed) return
       const i = sets[p].indexOf(e.code),
         down = e.type === 'keydown',
         id = 'key' + p
@@ -68,7 +86,7 @@ export class Input {
         if ([...this.pointers.values()].includes(p) || g.after) return
         this.pointers.set(id, p)
       } else if (!this.pointers.delete(id)) return
-      dispatch(g, down ? 'down' : 'up', p, cur.x, cur.y, e.timeStamp)
+      dispatch(g, down ? 'down' : 'up', p, cur.x, cur.y, eventTime(e))
     }
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', key)
@@ -77,6 +95,7 @@ export class Input {
     return (this.cursors[p] ??= { player: p, x: g.w / 2, y: p ? g.h * 0.28 : g.h * 0.72 })
   }
   tick(g, dt) {
+    if (!g.keys.size || g.after || g.done) return
     for (let p = 0; p < 2; p++) {
       if (!g.meta.live && g.turn !== p) continue
       const [l, r, u, d] = sets[p].map((k) => Number(g.keys.has(k))),
@@ -94,10 +113,16 @@ export class Input {
   }
   clear() {
     const g = this.getGame()
-    for (const p of this.pointers.values()) g?.input('cancel', p, 0, 0, performance.now())
+    for (const [id, p] of this.pointers) {
+      if (g && !g.done && !g.destroyed) g.input('cancel', p, 0, 0, performance.now())
+      if (typeof id === 'number' && this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id)
+    }
     this.pointers.clear()
     this.cursors = []
     g?.keys.clear()
-    if (g) g.cursor = null
+    if (g) {
+      g.fingers.fill(null)
+      g.cursor = null
+    }
   }
 }
