@@ -1,0 +1,80 @@
+[
+  {
+    "shiftId": "markthalle",
+    "variant": 0,
+    "seed": 13,
+    "title": "Ost, West, Mitte mit makellosem Bon",
+    "input": "r0 u41 d131 l216 u303 d393 r478 l524 u565 r630 d663 r674 l688 d696 l740 d756 r767",
+    "order": [1, 0, 2],
+    "lives": 3,
+    "powers": 3,
+    "bonus": true,
+    "ticks": 3190
+  },
+  {
+    "shiftId": "markthalle",
+    "variant": 1,
+    "seed": 29,
+    "title": "Ostpaket verlieren und nachliefern",
+    "input": "l0 u41 d131 r216 u303 l760 u801 r866 d899 r910 l924 d933 l976 d993 r1003 u1058 l1069 u1085 r1140 u1156 r1178 d1194 l1282",
+    "order": [0, 2, 1],
+    "lives": 2,
+    "powers": 4,
+    "bonus": false,
+    "ticks": 5315,
+    "drops": [1],
+    "history": [["pickup", 0], ["delivery", 0], ["pickup", 1], ["hurt", 1], ["pickup", 2], ["delivery", 2], ["pickup", 1], ["delivery", 1]]
+  },
+  {
+    "shiftId": "kuehlhaus",
+    "variant": 0,
+    "seed": 13,
+    "title": "Nord zuerst mit Wartungsbonus und Quertunnel",
+    "input": "l0 u8 l19 u30 l52 u63 r106 d128 r139 u161 r172 d194 l237 d248 u262 l270 d281 l292 u314 l325 u347 l379 u407",
+    "order": [0, 1],
+    "lives": 3,
+    "powers": 4,
+    "bonus": true,
+    "ticks": 1726,
+    "tunnel": true
+  },
+  {
+    "shiftId": "kuehlhaus",
+    "variant": 1,
+    "seed": 29,
+    "title": "Süd zuerst auf dem direkten Weg",
+    "input": "r0 u8 r19 u30 r52 u63 d77 l86 d108 l119 u140 l151 u173 r184 u195 r206 u217 r228 u249 r260 u271 r282",
+    "order": [1, 0],
+    "lives": 3,
+    "powers": 1,
+    "bonus": false,
+    "ticks": 1227,
+    "tunnel": false
+  },
+  {
+    "shiftId": "nachtschalter",
+    "variant": 0,
+    "seed": 13,
+    "title": "Ost zuerst mit Nachtzuschlag",
+    "input": "u0 r8 u25 r46 l60 d68 r79 l110 d135 l145 d162 u187 l229 r259 d267 l278 u305 l338 d371 l393 d420",
+    "order": [1, 0],
+    "lives": 3,
+    "powers": 2,
+    "bonus": true,
+    "ticks": 1822,
+    "powered": [true, true]
+  },
+  {
+    "shiftId": "nachtschalter",
+    "variant": 1,
+    "seed": 29,
+    "title": "West zuerst mit frühem Tunnel",
+    "input": "l0 u41 l95 d128 l150 r180 d194 r205 l235 d260 l270 d287 u312 d357",
+    "order": [0, 1],
+    "lives": 3,
+    "powers": 1,
+    "bonus": false,
+    "ticks": 1559,
+    "powered": [false, true]
+  }
+]

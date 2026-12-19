@@ -231,14 +231,14 @@ Flipper · Canvas und Three.js · Speicheranker `tedpinball.v1`
 
 `mac-man` · [mac-man/index.html](mac-man/index.html) · Karten-URL `mac-man/` · [Cover](assets/thumbnails/mac-man-vs-ted.webp)
 
-Labyrinthjagd · Canvas 2D · Speicheranker `macman.top3`
+Labyrinthjagd · Canvas 2D · Speicheranker `macman.top3`, `macman.best.v1`, `macman.sound.v1` und `macman.shifts.v1`
 
 - **Referenz** · Pac-Man · frühe 1980er, ergänzend kurze Highscore-Runden.
-- **Bestand** · Martin sammelt Burger und entkommt Ted. Vier Mega-Burger kehren die Jagd um. Eine Runde dauert 60 Sekunden bei drei Leben, die besten drei Ergebnisse bleiben sichtbar. Klassik und Drive-in teilen sich die Bestenliste. Im Drive-in gibt es zwei Quertunnel und einen Längstunnel.
-- **Gestaltungsziel** · Festes Neonlabyrinth von oben. Porträtduell und Top 3 vor dem Start. Uhr, Leben und Punkte über dem Feld. Biss und Wechsel der Jagdmusik zeigen, wer gerade wen frisst.
-- **Erhalten und prüfen** · Kurveneingabe vor der Kreuzung puffern. Jagdumkehr samt Ablauf klar signalisieren und das ganze Labyrinth auch im schmalen Querformat sichtbar halten.
+- **Bestand** · Klassik und Drive-in teilen sich die Top 3. Martin sammelt Burger, vier Mega-Burger kehren die Jagd für je sieben Sekunden um. Im Drive-in gibt es zwei Quertunnel und einen Längstunnel. Die Spätschicht führt von Laras Markthalle über Dianas Kühlhaus zu General Teds Nachtschalter. Jede Schicht hat 60 Sekunden, drei Leben, zwei Katzenrouten, eine freiwillige Zusatzaufgabe und eine eigene Bestzeit.
+- **Gestaltungsziel** · Neonlabyrinth von oben, Porträtduell und Top 3 vor dem Start. Blick und Pfeile kündigen Kurven an. Der Laufzettel zeigt den nächsten Auftrag auch im Fressmodus. Auf dem Bon stehen Zeit, Leben und Bonus.
+- **Erhalten und prüfen** · Frühe Eingaben puffern, sofort wenden und offene Tunnel an beiden Enden zeichnen. Torwechsel, Paketverlust und Stempel an echte Ankünfte binden. Beide Bestenlisten getrennt halten. Karte und Auftrag auch im schmalen Querformat zusammen zeigen.
 
-**Code** · [mac-man/](mac-man/) · JavaScript und CSS in der HTML-Datei
+**Code** · [mac-man/](mac-man/) · JavaScript und CSS in der HTML-Datei · [Anleitung, Eingabefolgen und Prüfergebnisse](mac-man/README.md) · [Tunnelvergleich](mac-man/tunnelvergleich.webp)
 
 <a id="spiel-moorhuhn"></a>
 
