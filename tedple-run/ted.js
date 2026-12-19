@@ -643,7 +643,7 @@
   function moveLeg(leg, pose) {
     const { side: s, back, foot, skin, offset } = leg;
     const { phase, stationary, span, travel, low, leap, jump, pitch, hip, chest, lean, look } = pose;
-    const theta = (phase + 1 - offset) % 1,
+    const theta = (phase + 1 - offset + (pose.runner ? 1e-8 : 0)) % 1,
       stance = travel / span;
     const base = back ? hip : chest;
     const sideOffset = back ? 0.138 : 0.134;
@@ -665,6 +665,30 @@
       paw[1] += (travel - 0.37) * 0.5 * (1 - ease(0, 0.24, swing) - ease(0.74, 1, swing));
     }
 
+    // In the runner the last forefoot extension feeds directly into the
+    // first support phase. Both hind feet push off together, independently
+    // of the stride phase at which the player launched the jump.
+    if (pose.runner && jump >= 0) {
+      const push = ease(0, .18, jump);
+      const fold = ease(.17, .48, jump) * (1 - ease(.53, .88, jump));
+      const reach = ease(.68, .98, jump);
+      if (back) {
+        paw[1] = .08 + .34 * push - .3 * fold - .39 * reach;
+        paw[2] = .14 * push + .09 * fold + .08 * reach;
+        paw[3] = -1.26 * push + .17 * fold + .35 * reach;
+      } else {
+        paw[1] = -.19 - .16 * push + .29 * fold + (.35 - travel / 2) * reach;
+        paw[2] = .085 * (1 - reach) + .12 * fold + (offset > .5 ? .055 * reach : 0);
+        paw[3] = -.31 * (1 - reach) - .67 * fold;
+      }
+    }
+    if (pose.runner && low) {
+      // The wrists fold under the chest, then the hocks trail behind it.
+      const fold = back ? pose.hindLow : low;
+      paw[1] = mix(paw[1], back ? .294 : .076, fold);
+      paw[2] = mix(paw[2], back ? .022 : .005, fold);
+      paw[3] = mix(paw[3], back ? -.38 : -.09, fold);
+    }
     const arch = sin(max(0, jump) * PI);
     const reach = back ? 0.45 - 0.28 * arch + 0.11 * pitch : -0.31 + 0.21 * arch + 0.15 * pitch;
     const ankle = mix(paw[3], back ? -1.31 : -0.3 - 0.83 * arch, leap);
@@ -679,17 +703,23 @@
     let footZ = (back ? 0.232 : -0.25) + mix(paw[1], reach, leap);
     // Keep the planted toe on the same plank across a speed or gaze change.
     const contact = Math.floor(pose.stride - offset + 1e-8);
-    if (theta < stance && !stationary && !leap) {
+    if (theta < stance && !stationary && !leap && !pose.offGround) {
+      // Store the point on the track, not in Ted's rotating frame. A
+      // sideways stride reaches towards the new lane before taking weight.
+      const { x, c, sn } = pose;
       if (leg.planted === contact && pose.advancing) {
-        footZ = leg.floorZ + pose.distance;
-        footX = leg.floorX;
+        const dx = leg.floorX - x, dz = leg.floorZ + pose.distance;
+        footX = dx * c - dz * sn;
+        footZ = dz * c + dx * sn;
       } else {
-        leg.floorX = footX;
-        leg.floorZ = footZ - pose.distance;
+        footX += pose.reachX * (1 - 2 * theta / stance);
+        leg.floorX = x + c * footX + sn * footZ;
+        leg.floorZ = c * footZ - sn * footX - pose.distance;
       }
       leg.planted = contact;
     } else leg.planted = null;
-    footX += pose.slip * s * .091 * (1 + sin(phase * TAU + offset * 6)) + pose.impact * s * .034;
+    footX += pose.slip * s * .091 * (1 + sin(phase * TAU + offset * 6));
+    if (!pose.runner || leg.planted === null) footX += pose.impact * s * .034;
     footZ += pose.slip * .13 * cos(phase * TAU + offset * 6);
     foot.position.set(footX, footY, footZ);
     foot.rotation.set(ankle, s * (back ? -0.09 : -0.035), s * 0.04 + lean * 0.053);
@@ -775,11 +805,20 @@
       const { speed = 6.3, jump = -1, duck = -1, idle = false, caught = false } = state;
       const stationary = idle || caught;
       const { landing = 0, bank = 0, slip = 0, proud = 0, near = 0 } = state;
-      const impact = sin(PI * landing) * (1 - landing * .4);
+      // Other games own their pose clocks and still supply a timed duck.
+      // Only Tedple Run supplies the model's exact tuck and rail amounts.
+      const runner = Number.isFinite(state.tuck);
+      const tuck = runner
+        ? max(clamp(state.tuck), clamp(state.rail || 0))
+        : duck < 0 ? 0 : ease(0, 0.2, duck) * (1 - ease(0.76, 1, duck));
+      const glide = runner && (state.sliding || tuck > 0);
+      const offGround = runner && (jump >= 0 || glide);
+      const impact = sin(PI * landing) * (1 - landing * .4) * (runner ? 1 - tuck : 1);
+      const hindImpact = runner && landing ? sin(PI * clamp((.78 - landing) / .78)) * (1 - tuck) : impact;
       const stumble = clamp(state.stumble || 0);
       const lean = max(-1, min(1, state.lean || 0));
-      const tuck = duck < 0 ? 0 : ease(0, 0.2, duck) * (1 - ease(0.76, 1, duck));
-      const look = caught ? (state.look < 0 ? -1 : 1) : max(-1, min(1, state.look || 0)) * (1 - tuck);
+      const look = caught ? (state.look < 0 ? -1 : 1) :
+        offGround ? 0 : max(-1, min(1, state.look || 0)) * (1 - tuck);
       // The turn and the expression are separate, so Ted can give the
       // vacuum a long, unimpressed stare before he realises it is moving.
       const turn = abs(look);
@@ -788,27 +827,38 @@
       const sprint = clamp((speed - 9) / 6.6);
       const frequency = 2.5 + 0.96 * pace + 1.09 * sprint;
       const span = max(1.52, speed / frequency);
-      const travel = 0.37 + 0.25 * sprint + 0.035 * pace;
+      const x = runner ? state.x || 0 : 0;
+      const sideSpeed = dt > 0 ? (x - (this.laneX ?? x)) / dt : 0;
+      this.laneX = x;
+      const travel = (0.37 + 0.25 * sprint + 0.035 * pace) / Math.hypot(1, sideSpeed / max(1, speed));
       this.distance = Number.isFinite(state.distance)
         ? state.distance
         : (this.distance || 0) + (stationary ? 0 : speed * dt);
       this.time += dt;
       const t = this.time,
         old = this.stride;
-      if (!stationary) this.stride += dt * frequency;
+      // Land/rise each have one sound of their own. Restart on the right
+      // forepaw, so the next counted marker is a genuinely new footfall.
+      const touchDown = runner && this.offGround && !offGround;
+      // Align under cover of the folded pose, never snap feet on the rise.
+      if (touchDown || (offGround && (tuck === 1 || jump > .45))) {
+        this.stride = Math.floor(old) + contacts[2];
+      } else if (!stationary && !offGround) this.stride += dt * frequency;
+      this.offGround = offGround;
       this.phase = this.stride % 1;
       this.contacts = 0;
-      if (!stationary && jump < 0) {
+      if (!stationary && jump < 0 && !glide && !touchDown) {
         for (const mark of contacts) {
           this.contacts += Math.floor(this.stride - mark + 1e-8) - Math.floor(old - mark + 1e-8);
         }
       }
       const phase = this.phase,
         a = phase * TAU,
-        step = stationary ? 0 : 1;
+        step = stationary ? 0 : runner ? 1 - tuck : 1;
       const breath = sin(t * (caught ? 11 : 2.75)) * (stationary ? 0.009 : 0.003);
       const flinch = stumble * sin(t * 50);
       const low = caught ? 0.73 : tuck;
+      const hindLow = runner ? low * low : low;
       const leap = jump < 0 ? 0 : ease(0, 0.13, jump) * (1 - ease(0.83, 1, jump));
       const pitch = leap * cos(jump * PI) * (1 + .24 * sprint) - impact * .34;
       const extend = step * (1 - leap) * cos(a - 2.42);
@@ -816,12 +866,14 @@
       const sway = 0.013 * sin(a) * step;
       const rocking = 0.024 * step * cos(a - 0.35) * (1 - leap);
       const crouch = 0.175 * low + 0.053 * stumble + .066 * impact + .031 * abs(bank);
+      const rearCrouch = crouch + .175 * (hindLow - low) + .066 * (hindImpact - impact);
+      this.hipLean = runner ? mix(this.hipLean || 0, lean, 1 - Math.exp(-dt * 16)) : lean;
       // A slight three-quarter stance keeps the foreleg silhouette readable
       // from the chase camera even when the head is facing forwards.
       const twist = look + 0.64 * (1 - turn) * step;
       const hip = {
-        x: -0.038 * twist - sway * 0.6 - 0.031 * lean,
-        y: 0.451 + bob - rocking - 0.059 * pitch - crouch * 0.83,
+        x: -0.038 * twist - sway * 0.6 - 0.031 * this.hipLean,
+        y: 0.451 + bob - rocking - 0.059 * pitch - rearCrouch * 0.83,
         z: 0.222 + 0.049 * extend,
       };
       const chest = {
@@ -830,7 +882,7 @@
         z: -0.245 - 0.048 * extend + 0.037 * turn,
       };
       const neckX = chest.x + 0.078 * look + 0.019 * lean;
-      const neckY = chest.y + 0.159 + 0.054 * turn - 0.103 * low + .042 * proud;
+      const neckY = chest.y + 0.159 + 0.054 * turn - 0.103 * low + .042 * proud * (runner ? 1 - low : 1);
       const neckZ = chest.z - 0.106 + 0.048 * turn;
       const middleY = (chest.y + hip.y) * 0.5 - 0.018 * extend + 0.018;
       this.trunk.bend([
@@ -851,8 +903,11 @@
         stationary,
         span,
         travel,
-        low,
-        leap,
+        low, hindLow, runner, offGround, x,
+        c: runner ? cos(this.root.rotation.y) : 1,
+        sn: runner ? sin(this.root.rotation.y) : 0,
+        reachX: sideSpeed * travel / (2 * max(1, speed)),
+        leap: runner ? 0 : leap,
         jump,
         pitch,
         hip,
@@ -868,9 +923,10 @@
 
       const bodyTwist = -0.46 * look;
       const yaw = -2.68 * look - 0.117 * lean + 0.039 * sin(a) * step;
+      const headY = neckY + 0.123 + 0.057 * turn - 0.118 * low - 0.011 * rocking + 0.009 * flinch;
       this.head.position.set(
         neckX + 0.091 * look + 0.008 * flinch,
-        neckY + 0.123 + 0.057 * turn - 0.118 * low - 0.011 * rocking + 0.009 * flinch,
+        glide ? max(.313, headY) : headY,
         neckZ - 0.106 + 0.109 * turn - 0.031 * low,
       );
       this.head.rotation.set(
@@ -899,15 +955,16 @@
       // when the idle blink countdown lands exactly on the first turn.
       const blinkAmount = blink * (1 - startle) * (1 - ease(0.1, 0.48, turn));
       const frightened = max(startle, stumble, state.alert || 0);
+      const earsLow = runner ? 1 - (1 - low) ** 2 : low;
       for (let i = 0; i < 2; i++) {
         const side = i ? 1 : -1,
           eye = this.eyes[i];
         const ear = this.ears[i];
         const twitch = 0.078 * sin(t * 34 + i) * ease(0.8, 0.97, sin(t * 3 + i));
         ear.rotation.set(
-          0.018 + 0.72 * frightened + 0.96 * low + 0.066 * sin(a + i * 0.42) * step + twitch,
+          0.018 + 0.72 * frightened + 0.96 * earsLow + 0.066 * sin(a + i * 0.42) * step + twitch,
           -side * 0.056 - 0.153 * look,
-          -side * (0.02 + 0.56 * frightened + 0.55 * low + 0.023 * cos(a)) + 0.056 * flinch,
+          -side * (0.02 + 0.56 * frightened + 0.55 * earsLow + 0.023 * cos(a)) + 0.056 * flinch,
         );
         eye.set(frightened, blinkAmount, look);
       }
@@ -923,7 +980,10 @@
       const tx = hip.x,
         ty = hip.y + 0.117,
         tz = hip.z + 0.147;
-      const rise = (stationary ? 0.78 : 0.9) - 0.865 * low + .35 * near + .19 * proud;
+      // Follow the hips, then tuck the tip before a barely legal entry.
+      const tailLow = runner ? ease(.35, 1, low) : low;
+      const rise = (stationary ? 0.78 : 0.9) - 0.865 * tailLow +
+        (.35 * near + .19 * proud) * (runner ? 1 - low : 1);
       const wave = (0.052 * step * sin(a - 1.0) + 0.025 * sin(t * 2.2)) * (1 - 0.9 * low);
       this.tail.bend([
         [tx, ty, tz, 0.082, 0.078],

@@ -328,7 +328,7 @@
       let room = this.rooms[0].room;
       for (const r of this.rooms) {
         if (r.z > s) break;
-        room = r.portal && s < r.portal ? 2 : r.room;
+        room = r.portal ? TedRunModel.floorAt(r, s) : r.room;
       }
       return room;
     }
@@ -411,6 +411,12 @@
       const fork = turn?.fork && turn.z <= end && turn.z + 8 >= begin - 2;
       if (fork) this.junction(turn, m);
       const cuts = new Set();
+      // Put the change of flooring exactly on the window sill / doorway.
+      for (const room of m.rooms) {
+        for (const z of [room.portal, room.apartment]) {
+          if (z && z > begin && z < end) cuts.add(z);
+        }
+      }
       if (fork) {
         cuts.add(clamp(turn.z, begin, end));
         cuts.add(clamp(turn.z + 8, begin, end));
@@ -487,7 +493,7 @@
           if (
             s >= m.section.z &&
             s - m.section.z < 60 &&
-            ((m.section.scene === 'chase' && side === 1) ||
+            ((m.section.scene === 'chase' && side === (m.section.mirror ? -1 : 1)) ||
               m.section.scene === 'parcels' ||
               m.section.scene === 'flood')
           ) {
@@ -760,14 +766,16 @@
             this.box(0xffda8a, x + 0.077, 0.212, 0.259, 0.254, 0.078, 0.027, 0, -0.68);
           }
         } else {
-          // The shelf lifts out of camera view once Ted is under it.
-          const lift = max(0, -dz + (o.passed ? 0.25 : -0.32)) * 4.9;
+          const clearance = m.clearance(o);
+          p.move(o.z + clearance.offset);
+          // Only lift the scenery behind the entire swept contact volume.
+          const lift = max(0, -dz - clearance.rear) * 4.9;
           for (const x of [-2.65, 2.65]) {
             this.box(0x612d21, x, 0.93, 0, 0.17, 1.86, 0.41);
             this.shadow(x, 0, 0.81, 0.91);
           }
           this.box(0x267c87, 0, 1.18 + lift, 0, 5.44, 1.02, 0.46);
-          this.box(0x103855, 0, 0.71 + lift, 0, 5.52, 0.134, 0.51);
+          this.box(0x103855, 0, clearance.height + 0.067 + lift, 0, 5.52, 0.134, 0.51);
           this.box(0x77472b, 0, 1.74 + lift, 0, 5.69, 0.17, 0.61);
           for (const x of [-1.65, 0, 1.65]) {
             this.box(0xffdf78, x - 0.143, 1.18 + lift, 0.244, 0.468, 0.144, 0.039, 0, -0.73);
@@ -966,6 +974,13 @@
         cam.rotation.x += (-0.132 - cam.rotation.x) * t;
       }
       if (!pose.intro) {
+        // Follow the leap through the window without slowing the input clock.
+        if (pose.motion && m.throughWindow && m.jump) {
+          const sweep = sin(PI * (0.30 - m.windowLead) / 0.51) ** 2;
+          cam.position.z += 0.54 * sweep;
+          cam.position.y -= 0.22 * sweep;
+          cam.rotation.x += 0.052 * sweep;
+        }
         const grade = (this.path.height(m.distance + 5) - this.path.height(m.distance - 1)) / 6;
         cam.rotation.x += Math.atan(grade) * 0.74 - 0.045 * this.pullAway;
         cam.position.y -= grade * 2.7;

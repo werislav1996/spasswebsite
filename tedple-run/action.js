@@ -267,84 +267,75 @@
       this.path.move(m.distance);
     },
     setPiece(m) {
-      const scene = m.section.scene;
+      const { scene, variant, rows, mirror } = m.section;
       const u = m.sceneTime;
-      if (!scene || u >= 6.7) return;
+      if (!scene || !rows || m.trackTime > rows[2].at + 0.46) return;
       const t = this.motion ? m.time : 0;
       const p = this.path;
-      if (scene === 'chase' && u < 4.3) {
-        // Martin rushes past at the edge, leaving all three lanes clear.
-        p.move(m.distance + 9 - 2.65 * u);
-        const x = 2.53 + 0.16 * sin((PI * u) / 5);
-        this.martin(x, 0.1 * abs(sin(12 * t)), 12 * t);
-        this.box(0xb62425, x - 0.47, 0.14, 0.89, 0.97, 0.27, 0.49);
-        this.draw('tube', steel, x - 0.43, 0.69, 0.49, 0.11, 1.41, 0.11, 0, -0.64);
+      const side = mirror ? -1 : 1;
+      if (scene === 'chase') {
+        // Martin and his nozzle stay in the strip between the outer lane
+        // and the wall. In C he stops just where the chair starts rolling.
+        const brake = variant === 'C' ? ease((u - 0.24) / 0.68) : 0;
+        const offset = variant === 'A' ? -3.2 - 1.5 * u : variant === 'B' ? 5.6 - 3.1 * u : -2.5 + 3.8 * brake;
+        const z = rows[0].z + offset;
+        if (z < m.distance - 3) return;
+        p.move(z);
+        const x = 3.14 * side;
+        const hop = variant === 'B' ? 0.24 * ease(1 - abs(z - rows[0].z) / 1.1) : 0;
+        const swing = this.motion && brake ? sin(12 * (u - 0.24)) * brake * (1 - ease(u - 0.9)) : 0;
+        const phase = variant === 'C' && this.motion ? 4 * PI * ease(u / 0.92) : 12 * t;
+        this.martin(x, hop + 0.09 * abs(sin(phase)), phase);
+        this.draw('metal', 0xb62425, x - 0.12 * side, 0.14 + hop, 0.93 + 0.17 * swing,
+          0.76, 0.27, 0.49, 0.32 * swing * side);
+        this.draw('tube', steel, x - 0.12 * side, 0.69 + hop, 0.49, 0.11, 1.41, 0.11, 0, -0.64 - 0.15 * swing);
       } else if (scene === 'flood') {
-        p.move(m.section.z + 13);
-        const tip = ease(u * 1.7);
-        this.draw('tube', navy, -2.47, 0.54, 0, 1.29, 1.05, 1.29, 0, 0, -1.48 * tip);
-        this.draw(
-          'tube',
-          steel,
-          -2.47 + 0.55 * tip,
-          0.54 + 0.52 * (1 - tip),
-          0,
-          1.37,
-          0.14,
-          1.37,
-          0,
-          0,
-          -1.48 * tip,
-        );
-        this.box(navy, -2.38, 1.12, 0, 0.16, 0.66, 0.18);
-        for (let j = 0; j < 12; j++) {
-          const side = j % 2 ? 1 : -1;
-          p.move(m.distance + 1.55 * j - 2);
-          const f = ease((u - 0.11 * j) * 1.8);
-          const x = side * (3.29 - 0.53 * f);
-          this.ball(0x3caadb, x, 0.033, 0, 0.08 + 1.35 * f, 0.16, 2.68);
-          this.draw(
-            'tube',
-            j % 3 ? 0xfff4cc : 0x81d3f5,
-            x,
-            0.17 + 0.23 * abs(sin(t * 7 + j)),
-            0,
-            0.72,
-            0.072,
-            0.72,
-            0,
-            t + j,
-            t * 3 + j,
-          );
-          this.ball(0xaefaff, x - 0.28 * side, 0.22 + 0.23 * sin(j * 24 + t * 8), 0.4, 0.17, 0.14, 0.15);
+        const wave = rows.find(row => row.prop === 'water');
+        const tip = this.motion ? ease((m.trackTime - wave.at + 2.53) * 1.7) : 1;
+        p.move(wave.z - 1.1);
+        this.draw('tube', navy, side * 3.12, 0.47, 0, 0.92, 0.96, 0.92, 0, 0, side * 1.48 * tip);
+        this.draw('tube', steel, side * (3.12 - 0.46 * tip), 0.47 + 0.46 * (1 - tip),
+          0, 0.94, 0.08, 0.94, 0, 0, side * 1.48 * tip);
+        for (const row of rows) {
+          if (row.z < m.distance - 6 || row.z > m.distance + 34) continue;
+          for (let j = -3; j <= 3; j++) {
+            const x = (j % 2 ? 1 : -1) * 2.98;
+            p.move(row.z + 1.65 * j);
+            this.ball(0x469cc8, x, 0.019, 0, 0.91, 0.07, 2.75);
+            this.ball(0xb8f7ff, x, 0.074, 0.32 * cos(3 * t + j), 0.51, 0.056, 0.14);
+          }
         }
       } else if (scene === 'parcels') {
-        for (let j = 0; j < 15; j++) {
-          const z = m.section.z + 6 + 3.5 * j;
-          if (z < m.distance - 2 || z > m.distance + 29) continue;
-          p.move(z);
-          const f = clamp((z - m.distance - 3) / 11);
-          const x = (j % 2 ? 1 : -1) * 2.98;
-          this.shadow(x, 0, 1.72, 1.63);
-          this.packageAt(x, 3.53 * f + 0.11 * abs(sin(9 * t + j)), 0, 0.5 * f * sin(t + j));
+        // Only the actual blockers fall. Lamps on the two fixed delivery
+        // chutes light up before their shadows darken on the floor.
+        for (const row of rows) {
+          if (row.kind !== 'box' || row.z < m.distance - 3 || row.z > m.distance + 32) continue;
+          p.move(row.z);
+          for (const s of [-1, 1]) {
+            const x = s * 3.08;
+            this.box(navy, x, 2.24, 0, 0.67, 4.46, 0.83);
+            for (let j = 0; j < 5; j++) this.box(steel, x, 0.46 + 0.8 * j, 0.44, 0.65, 0.11, 0.09);
+            this.draw('glow', row.settleAt > m.trackTime ? yellow : 0x67edb6,
+              x, 3.95, 0.48, 0.51, 0.25, 0.12);
+          }
         }
-      } else if (scene === 'escape' && u < 3) {
+      } else if (scene === 'escape' && m.windowLead > -0.35) {
         p.move(m.section.portal);
         for (const s of [-1, 1]) {
           this.box(0x397786, 3.01 * s, 1.95, 0, 0.34, 4.02, 0.61);
-          const angle = 1.49 * ease(u / 1.34);
+          const angle = 1.49 * (this.motion ? ease(u / 1.34) : 1);
           const x = s * (2.78 - 1.39 * cos(angle)),
             z = -1.39 * sin(angle);
           for (const y of [0.48, 1.97, 3.67]) this.box(0xfff0bc, x, y, z, 2.83, 0.14, 0.16, -s * angle);
           this.box(0xfff0bc, 2 * x - s * 2.78, 2.04, z * 2, 0.13, 3.34, 0.16);
-          if (this.motion && u > 2.35)
+          if (this.motion && m.windowLead < 0.3)
             for (let i = 0; i < 8; i++) {
               const a = i * 2.71;
               this.box(
                 0xfff8c2,
                 s * (1.44 + sin(a)),
                 1.3 + cos(a),
-                4 * (u - 2.4) + sin(a),
+                4 * (0.25 - m.windowLead) + sin(a),
                 0.083,
                 0.045,
                 0.47,
@@ -354,6 +345,15 @@
             }
         }
         this.box(0x397786, 0, 3.88, 0, 6.41, 0.33, 0.61);
+      } else if (scene === 'escape' && m.section.apartment) {
+        p.move(m.section.apartment);
+        this.box(0xf2cda5, 0, 4.13, 0, 7.5, 1.72, 0.43);
+        this.box(0x397786, 0, 3.3, 0.07, 6.02, 0.18, 0.49);
+        for (const s of [-1, 1]) {
+          this.box(0x397786, 2.93 * s, 1.67, 0, 0.28, 3.34, 0.44);
+          this.box(0xf2cda5, 3.43 * s, 1.67, 0, 0.75, 3.34, 0.42);
+          this.draw('glow', 0xffeba7, 3.38 * s, 2.53, 0.29, 0.26, 0.56, 0.21);
+        }
       }
       p.move(m.distance);
     },
@@ -435,11 +435,13 @@
     hazard(o, m, dz, laneX) {
       const prop = o.prop;
       if (!prop || ['cart', 'box', 'shelf', 'bar'].includes(prop)) return false;
-      if (dz < -0.6 && !o.crushed) return true;
+      const opening = o.kind === 'slide' && m.clearance(o);
+      if (dz < (opening ? -opening.rear - 1.42 : -0.7) && !o.crushed) return true;
       const left = o.at - m.trackTime;
       const t = this.motion ? m.time : 0;
       // End the warning motion before the leading edge of the collider.
-      const approach = ease((1.62 - left) / 1.18);
+      const settled = o.settleAt ?? o.at - 0.44;
+      const approach = this.motion ? ease(1 + (m.trackTime - settled) / 1.18) : 1;
       const x = o.kind === 'cart' ? o.x : laneX;
       const s = o.lane || 1;
       if (o.kind === 'box') {
@@ -448,14 +450,19 @@
           for (const i of [-1, 1]) this.box(0xf55938, x, 0.028, 0.48, 1.14, 0.033, 0.12, i * 0.65);
         }
       }
+      if (o.kind === 'jump') this.shadow(0, 0, 6.25, 1.47);
       if (o.kind === 'cart') {
         this.shadow(x, 0, 3, 1.45);
         for (const k of [-1, 1])
           this.draw('glow', yellow, 1.65 * o.openLane + k * 0.14, 0.04, 0.91, 0.42, 0.04, 0.1, -k * 0.7);
       }
       if (o.kind === 'slide') {
-        const lift = max(0, -dz) * 5 + (1 - approach) * (prop === 'shutter' ? 2.38 : 0.73);
-        const y = 0.73 + lift;
+        this.path.move(o.z + opening.offset);
+        // The trim is the reference edge. Lifting out of the chase camera
+        // starts only after Ted's back has cleared the entire assembly.
+        const lift = max(0, -dz - opening.rear) * 5 + (1 - approach) * (prop === 'shutter' ? 2.38 : 0.73);
+        const y = opening.height + (prop === 'pipe' || prop === 'shutter' ? 0.1 : 0.095) + lift;
+        this.shadow(0, 0, 6.23, prop === 'pipe' ? 1.45 : 1.1);
         for (const k of [-1, 1]) this.box(navy, k * 2.76, 1.44, 0, 0.13, 2.88, 0.19);
         if (prop === 'shutter') {
           for (let j = 0; j < 7; j++) this.box(j % 2 ? steel : 0x497b8f, 0, y + 0.21 * j, 0, 5.5, 0.2, 0.29);
@@ -465,7 +472,10 @@
         } else {
           this.box(steel, 0, y + 1.25, 0, 5.64, 0.06, 0.09);
           for (let j = -2; j <= 2; j++) {
-            this.box(cloth[(j + 2) % 4], j, y + 0.68, 0.04, 0.8, 1.19, 0.09, 0, 0.07 * sin(t * 5 + j));
+            const wake = prop === 'line' ? ease((-dz - opening.rear) * 2) : 0.28;
+            const flutter = this.motion ? wake * sin(t * 10 + j) : 0;
+            this.draw('cloth', cloth[(j + 2) % 4], j, y + 0.68, 0.04 - 0.19 * flutter,
+              0.8, 1.19, 0.09, 0, 0.32 * flutter, 0.09 * flutter);
             this.box(0xffe3ac, j, y + 1.26, 0.12, 0.09, 0.2, 0.09);
           }
           if (prop === 'rack')
@@ -483,6 +493,13 @@
         this.draw('tube', 0xdd4934, x + 0.43 * s, 0.42, 0, 0.43, 0.13, 0.43);
         this.box(0x40efe9, x, 0.18, 0.539, 0.57, 0.07, 0.04);
         for (let i = 0; i < 3; i++) this.box(steel, x - 0.97 * s, 0.07, 0.17, 0.65, 0.06, 0.07, t * 12 + i);
+        if (m.section.scene === 'flood') {
+          for (let j = -3; j <= 3; j++) {
+            const xx = x - s * (1.16 - j * j * 0.073);
+            this.ball(0x2499d1, xx, 0.058, j * 0.2, 0.52, 0.18, 0.4);
+            this.ball(0xd7fffa, xx, 0.148 + 0.043 * sin(t * 11 + j), j * 0.2, 0.21, 0.078, 0.19);
+          }
+        }
       } else if (prop === 'chair' || prop === 'trolley') {
         for (const k of [-1, 1]) {
           this.box(steel, x + k * 0.53, 0.25, 0, 1, 0.11, 0.17);
@@ -516,8 +533,23 @@
         }
         this.draw('pot', yellow, x, 0.31, 0, 0.18, 0.55, 0.23, 0, 0, 0.22);
         this.ball(0x6d4029, x - 0.064, 0.59, 0, 0.15, 0.11, 0.15);
+      } else if (prop === 'basket') {
+        this.draw('metal', 0x29758d, x, 0.49, 0, 1.33, 0.98, 1.12);
+        this.draw('metal', 0x84d6df, x, 0.96, 0, 1.44, 0.14, 1.19);
+        for (let j = -2; j <= 2; j++) {
+          this.box(navy, x + j * 0.22, 0.49, 0.568, 0.12, 0.46, 0.02);
+          this.draw('cloth', cloth[(j + 3) % 4], x + j * 0.2, 1.04 + 0.12 * cos(j),
+            0.16 * sin(j + x), 0.46, 0.39, 0.64, j * 0.18, 0, j * 0.15);
+        }
       } else if (prop === 'parcel') {
-        this.packageAt(x, 3.1 * (1 - approach), 0, (1 - approach) * 0.38 * s);
+        const age = m.trackTime - settled;
+        const fall = this.motion ? clamp(1 + age / 0.88) : 1;
+        const bounce = this.motion && age > 0 && age < 0.22 ? 0.105 * sin(PI * age / 0.22) : 0;
+        this.packageAt(x, 3.1 * (1 - fall * fall) + bounce, 0, (1 - fall) * 0.38 * s);
+        if (this.motion && age > 0 && age < 0.24) {
+          for (const d of [-1, 1])
+            this.ball(0xf5d097, x + d * (0.5 + age), 0.065 + age * 0.33, 0.39, 0.28, 0.14, 0.37);
+        }
       } else if (prop === 'collapse') {
         for (const k of [-1, 1])
           this.box(navy, x + k * 0.53, 0.78, 0, 0.09, 1.56, 0.76, 0, 0.24 * s * approach);
@@ -528,6 +560,7 @@
         }
       } else if (prop === 'planter') {
         this.draw('pot', 0xae4731, x, 0.41, 0, 1.22, 0.82, 1.22);
+        this.draw('tube', 0xffbf52, x, 0.74, 0, 1.26, 0.14, 1.26);
         for (let j = -2; j <= 2; j++) this.ball(0x318a57, x + j * 0.19, 1.04, 0, 0.31, 0.96, 0.48, -j * 0.49);
         this.ball(0xf35d53, x, 1.48, 0, 0.52, 0.47, 0.51);
       } else if (prop === 'chimney') {
@@ -536,16 +569,16 @@
         this.box(navy, x, 1.48, 0, 1.35, 0.16, 1.14);
       } else if (prop === 'water') {
         this.ball(0x239dce, 0, 0.038, 0, 6, 0.13, 1.18);
-        for (let j = -5; j <= 5; j++)
-          this.ball(
-            0xadeff6,
-            0.49 * j,
-            0.106 + 0.04 * sin(j + t * 7),
-            0.24 * cos(t * 3 + j),
-            0.46,
-            0.09,
-            0.23,
-          );
+        for (let j = -5; j <= 5; j++) {
+          const crest = 0.25 + 0.09 * approach + 0.023 * sin(j + t * 7);
+          const z = 0.14 * cos(t * 3 + j);
+          this.ball(0x087aba, 0.49 * j, crest / 2, z, 0.91, crest, 0.88);
+          this.ball(0xd3fbff, 0.49 * j, crest, z + 0.085, 0.63, 0.09, 0.26);
+          if (abs(j) >= 4) {
+            const spray = 0.5 + 0.5 * sin(t * 6 + j);
+            this.ball(0xb4f4ff, j * 0.52, crest + 0.29 * spray, z, 0.13, 0.18, 0.13);
+          }
+        }
       } else if (prop === 'belt' || prop === 'ledge' || prop === 'window') {
         this.box(navy, 0, 0.16, 0, 5.5, 0.32, 0.72);
         if (prop === 'belt')
@@ -553,7 +586,8 @@
             this.box(steel, j * 0.47 + ((t * 2) % 0.47), 0.34, 0, 0.19, 0.04, 0.71);
       } else return false;
       if (o.kind === 'jump') {
-        for (const d of [-1, 1]) this.box(0xc5382a, 0, 0.07, d * 0.62, 5.72, 0.12, 0.11);
+        for (const d of [-1, 1]) this.box(prop === 'water' ? 0x055a97 : 0xc5382a,
+          0, 0.07, d * 0.62, 5.72, 0.12, 0.11);
         for (const i of [-1, 0, 1])
           for (const k of [-1, 1])
             this.box(yellow, i * 1.65 + k * 0.13, 0.18, 0.68, 0.38, 0.08, 0.08, 0, -k * 0.65);

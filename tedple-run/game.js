@@ -103,7 +103,6 @@
     side = 1,
     glanceNo = 0;
   let noiseAt = 0,
-    lastCart = -1,
     slow = 0,
     intro = 0,
     introSeen = false;
@@ -194,7 +193,8 @@
         headline('So geht’s') +
         '<p>Ted rennt von selbst. Wische im Bild oder nutze die Pfeiltasten und WASD.</p>' +
         '<div class="guide"><b>← →</b><span>Spur wechseln oder der Kurve folgen</span><b>↑</b><span>Über niedrige Hindernisse springen</span><b>↓</b><span>Unter blauen Markierungen durchrutschen</span></div><p>Am Abzweig geht es links gemütlich durchs Wohnzimmer. Rechts bricht die Wand auf. Auf dem Balkon gibt es doppelte Fischlis bei 10 % mehr Tempo. Danach nimmst du den Umweg durch Küche, Waschküche oder Supermarkt. An der nächsten Ecke treffen sich die Wege wieder.</p>' +
-        '<p>Ab 300 m zählen Fischlis doppelt, ab 800 m dreifach. Bei einer gelben Richtungshilfe ist der richtige Moment zum Ausweichen gekommen.</p>' +
+        '<p>Gelb zeigt dir, wann du wischen kannst. Kurz vor der Landung kannst du bereits nach unten wischen. Am Ende einer Rutschpartie kannst du den nächsten Sprung genauso vormerken. Ted bleibt tief, bis sein Rücken durch ist.</p>' +
+        '<p>Ab 300 m zählen Fischlis doppelt, ab 800 m dreifach.</p>' +
         '<p>Leuchtende Abzeichen geben dir Power-ups. Im Hauptmenü kannst du sie dauerhaft verbessern. Dem Saugroboter kannst du ausweichen oder über ihn springen. Im Paketflur rollt Dianas Wäschewagen über zwei Spuren.</p>' +
         '<p>Folge den goldenen Fischlis über brüchige Böden. Wechsle auf schmalen Stegen früh die Spur. Springe über kurze Dachlücken und weiche kippenden Schränken seitlich aus. Ein Absturz beendet den Lauf sofort. Geist und Zoomies tragen dich über den Abgrund.</p>' +
         '<p>Bei einem Zusammenstoss holt der Sauger auf. Halte sechs Sekunden durch, sonst erwischt er dich beim nächsten Fehler.</p>' +
@@ -308,6 +308,7 @@
     store();
   }
   function goHome() {
+    m?.clearInput();
     settle();
     closeDialog();
     cancelAnimationFrame(frame);
@@ -320,6 +321,7 @@
     $('start').focus({ preventScroll: true });
   }
   function start() {
+    m?.clearInput();
     settle();
     closeDialog();
     cancelAnimationFrame(frame);
@@ -345,7 +347,6 @@
     endTime = noteUntil = lean = look = glanceNo = slow = noiseAt = 0;
     side = 1;
     glanceAt = -10;
-    lastCart = -1;
     nextLook = 0.83;
     audio.pause(false);
     audio.unlock();
@@ -363,6 +364,7 @@
     cancelAnimationFrame(frame);
     mode = 'paused';
     tap = null;
+    m.clearInput();
     audio.pause(true);
     dialog('pause');
   }
@@ -408,7 +410,6 @@
         );
       }
       if (ev.type === 'power') {
-        audio.play(ev.kind);
         announce(
           ev.amount
             ? 'Goldene Dose! +' + ev.amount + ' Fischlis'
@@ -416,11 +417,8 @@
         );
       } else if (ev.type === 'expire') {
         if (ev.kind === 'boost') announce('Du steuerst wieder!', 1.2);
-      } else if (ev.type === 'warning') {
-        audio.play('warning');
       } else if (ev.type === 'room') {
         announce(m.risk ? 'Balkon · Tempo +10 % · Fischlis ×2' : (m.section.detour ? 'Umweg · ' : '') + rooms[ev.room]);
-        audio.play('confirm');
       } else if (ev.type === 'combo') {
         announce(ev.count + ' in Folge!', 0.88);
       } else if (ev.type === 'scene') {
@@ -433,24 +431,19 @@
           }[ev.scene],
           1.25,
         );
-      } else if (['smash', 'crack', 'slam'].includes(ev.type)) {
-        // These cues use the positional scene audio in react().
-        continue;
       } else if (ev.type === 'over') {
         mode = 'caught';
+        tap = null;
         settle();
-        audio.play('over');
         audio.chase(false);
         cue.hidden = warning.hidden = note.hidden = true;
         hud.classList.remove('warn', 'zoomies');
         $('badges').hidden = true;
-      } else {
-        if (ev.type === 'hit') {
-          nextLook = m.time + 0.21;
-          glanceAt = -10;
-        } else if (ev.type === 'safe') announce('Abgehängt!', 1.05);
-        audio.play(ev.type);
-      }
+      } else if (ev.type === 'hit') {
+        tap = null;
+        nextLook = m.time + 0.21;
+        glanceAt = -10;
+      } else if (ev.type === 'safe') announce('Abgehängt!', 1.05);
     }
   }
   function updateHUD() {
@@ -459,11 +452,6 @@
     if ($('meters').textContent !== metres) $('meters').textContent = metres;
     if ($('fishCount').textContent !== fish) $('fishCount').textContent = fish;
     const prompt = intro ? null : m.prompt;
-    const cart = m.obstacles.find((o) => o.kind === 'cart' && !o.passed && o.z - m.distance < m.speed * 1.92);
-    if (cart && cart.id !== lastCart) {
-      lastCart = cart.id;
-      audio.play('cart');
-    }
     $('badges').hidden = false;
     for (const kind in rings) {
       const seconds = m.effects[kind],
@@ -481,6 +469,7 @@
     hud.classList.toggle('warn', m.danger > 0);
     if (m.danger) warning.lastElementChild.style.transform = 'scaleX(' + m.danger / 6 + ')';
     cue.hidden = !prompt || (!save.hints && prompt.kind !== 'turn');
+    cue.classList.toggle('now', !cue.hidden && !!prompt?.active);
     if (!cue.hidden) {
       cue.firstElementChild.textContent = { left: '←', right: '→', down: '↓', up: '↑' }[prompt.action];
       const swipe = touchScreen && !save.buttons && m.time < 18;
@@ -497,7 +486,6 @@
             jump: prompt.prop === 'gap' ? 'Dachlücke!' : 'Springen',
             slide: 'Ducken',
           }[prompt.kind];
-      cue.classList.toggle('now', prompt.active);
       cue.classList.toggle('fork', !!prompt.fork);
       if (prompt.fork) {
         cue.firstElementChild.textContent = '← Wohnzimmer';
@@ -509,11 +497,12 @@
   function draw(dt) {
     // The head turns independently of locomotion. Interrupt the gesture for
     // jumps and low clearances, then return to alternating shoulder looks.
-    const avoid = intro > 0 || !save.motion || m.jump > 0 || m.slide > 0 || m.over;
     const closeGate = m.obstacles.some(
-      (o) => !o.passed && !['box', 'cart'].includes(o.kind) && Math.abs(o.z - m.distance) < m.speed * 0.74,
+      (o) => !o.passed && Math.abs(o.z - m.distance) < m.speed * 0.74,
     );
-    if (!avoid && !closeGate && m.time >= nextLook) {
+    const avoid = intro || !save.motion || m.jump || m.slide || m.over || closeGate ||
+      m._shift || m.turns.some((t) => t.z - m.distance < m.speed && m.distance < t.z + 8);
+    if (!avoid && m.time >= nextLook) {
       glanceAt = m.time;
       side = glanceNo % 2 ? -1 : 1;
       glanceNo++;
@@ -538,7 +527,7 @@
     const pose = {
       bank,
       slip: save.motion ? m.slip / 0.8 : 0,
-      landing: save.motion ? m.landing / 0.22 : 0,
+      landing: m.landing / 0.22,
       proud: save.motion ? Math.min(1, m.proud * 2) : 0,
       near: save.motion ? m.closeCall / 0.62 : 0,
       alert: m.danger ? 0.84 : closeGate ? 0.43 : 0,
@@ -553,7 +542,10 @@
       speed: m.speed,
       distance: m.distance,
       jump: m.jump ? 1 - m.jump / 0.68 : -1,
-      duck: m.slide ? 1 - m.slide / 0.65 : m.rail && !m.jump ? 0.5 * m.rail : -1,
+      tuck: m.tuck,
+      sliding: !!m.slide,
+      rail: m.jump ? 0 : m.rail,
+      x: m.x,
       lean: save.motion ? lean + bank * 0.85 : 0,
       look,
       stumble: m.invulnerable,
@@ -564,6 +556,7 @@
       end: smooth(endTime / 0.46),
     };
     const contacts = world.render(m, dt, pose);
+    window.TedClearance?.draw(world, m);
     if (!m.over) {
       if (!intro) audio.follow(m, contacts);
       audio.chase(intro < 1.2, world.pressure, m.effects.boost > 0);
@@ -574,14 +567,13 @@
     const elapsed = Math.max(0, (now - previous) / 1000),
       dt = Math.min(0.083, elapsed);
     previous = now;
-    const simulationDt = dt * (save.motion && m.throughWindow && m.jump && !m.over ? 0.5 : 1);
     if (mode === 'run') {
       if (intro) {
         if (intro >= 1.2 && intro - dt < 1.2) audio.play('miaow');
         intro -= dt;
         if (intro <= 0 || !save.motion) finishIntro();
       } else {
-        m.step(simulationDt);
+        m.step(dt);
         events();
       }
       if (!m.over) updateHUD();
@@ -601,7 +593,7 @@
         return;
       }
     }
-    draw(simulationDt);
+    draw(dt);
     frame = requestAnimationFrame(loop);
   }
   $('start').onclick = start;
@@ -709,18 +701,24 @@
   }
   canvas.addEventListener('pointermove', swipe);
   canvas.addEventListener('pointerup', (e) => {
-    if (tap && intro && mode === 'run') finishIntro();
+    if (!tap || e.pointerId !== tap.id) return;
+    if (intro && mode === 'run') finishIntro();
     else swipe(e);
     tap = null;
   });
-  canvas.addEventListener('lostpointercapture', () => (tap = null));
+  function cancelSwipe(e) {
+    if (tap?.id === e.pointerId) tap = null;
+  }
+  canvas.addEventListener('pointercancel', cancelSwipe);
+  canvas.addEventListener('lostpointercapture', cancelSwipe);
   for (const b of touchpad.querySelectorAll('button')) {
     b.onpointerdown = (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
       e.preventDefault();
       move(b.dataset.move);
     };
     b.onclick = (e) => {
-      if (!e.detail) move(b.dataset.move);
+      if (!e.detail && !e.pointerType) move(b.dataset.move);
     };
   }
   canvas.addEventListener('webglcontextlost', (e) => {

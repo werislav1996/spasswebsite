@@ -25,6 +25,20 @@
   const OFFERS = ['magnet', 'boost', 'ghost', 'can'];
   const EFFECTS = { magnet: [6, 8, 10], ghost: [5, 6, 7], boost: [3, 4, 5], can: [15, 25, 40] };
   const depth = (kind) => (kind === 'box' || kind === 'cart' ? 0.69 : 0.46);
+  const BUFFER = 11 * STEP, LOWER = 10 * STEP, RISE = 11 * STEP;
+  const smooth = (f) => (f >= 1 ? 1 : f <= 0 ? 0 : f * f * (3 - 2 * f));
+  // Local metres. Align the near trim with the row centre, then sweep from
+  // the forehead to the rump. Camera clearance never changes these bounds.
+  const opening = (height, offset, back) => ({
+    height, offset, front: 0.46, rear: offset + back + 0.46,
+  });
+  const OPENINGS = {
+    shelf: opening(0.643, 0.255, 0.255),
+    shutter: opening(0.630, 0.43, 0.145),
+    pipe: opening(0.630, 0.43, 0.34),
+    rack: opening(0.635, 0.43, 0.045),
+    line: opening(0.635, 0.43, 0.045),
+  };
   const heightAt = (f) => 5.2 * f * (1 - f);
   const decay = (value) => (value > STEP + 1e-9 ? value - STEP : 0);
   const direction = (d) => (d < 0 ? 'left' : 'right');
@@ -48,12 +62,52 @@
 
   const STARTS = ['CJ', 'CS', 'CR', 'CL', 'BJ', 'BS', 'LC', 'RC', 'BL', 'BR', 'JR', 'SL'];
 
-  function propFor(room, code, n) {
+  // Hundredths of a second. All three cuts of a scene share the same exit
+  // time, even if a balcony choice skips a visit already in the lookahead.
+  const SCENES = {
+    chase: [
+      ['SWJ', 171, 147],
+      ['JCS', 148, 170],
+      ['WSJ', 163, 155],
+    ],
+    flood: [
+      ['JBJ', 150, 164],
+      ['SJW', 144, 170],
+      ['WJS', 169, 145],
+    ],
+    parcels: [
+      ['LCW', 147, 175],
+      ['CWR', 151, 171],
+      ['WBL', 172, 150],
+    ],
+    escape: [
+      ['JSJ', 158, 162],
+      ['JWL', 155, 165],
+      ['JCS', 175, 145],
+    ],
+  };
+  const mirrored = (code, flip) => flip && code === 'L' ? 'R' : flip && code === 'R' ? 'L' : code;
+
+  // A separate, random-access sequence per scene. Revisit order is a
+  // permutation of ABC, so *any* three consecutive played visits cover it.
+  function sceneOrder(seed, slot) {
+    let n = seed ^ Math.imul(slot + 1, 0x9e3779b9);
+    n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
+    n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
+    return (n ^ (n >>> 16)) >>> 0;
+  }
+
+  function propFor(room, code, n, scene) {
+    // Vertical and moving hazards take precedence over the parcel theme.
+    if (scene === 'escape' && code === 'J' && n === 0) return 'window';
     if (code === 'J')
       return { 1: 'water', 3: 'water', 5: 'ledge', 7: 'gap', 9: 'water', 10: 'belt' }[room] || 'bar';
     if (code === 'S')
       return { 1: 'shutter', 2: 'rack', 5: 'line', 8: 'pipe', 10: 'shutter' }[room] || 'shelf';
     if (code === 'W') return { 1: 'robot', 4: 'cart', 10: 'trolley' }[room] || 'chair';
+    if (scene === 'parcels') return 'parcel';
+    if (scene === 'chase') return 'basket';
+    if (scene === 'flood') return 'fridge';
     if (room === 1) return n % 2 ? 'fridge' : 'peel';
     if (room === 4 || room === 10) return n % 3 ? 'parcel' : 'collapse';
     if (room === 7) return 'chimney';
@@ -77,6 +131,8 @@
       this.speed = speedAt(0);
       this.x = this.y = this.lane = this._fromX = this._shift = this._queued = 0;
       this.jump = this.slide = this.danger = this.invulnerable = 0;
+      this._followUp = this._under = null;
+      this._bumpTuck = 0;
       this.fish = this.room = 0;
       this.over = false;
       this.obstacles = [];
@@ -93,6 +149,7 @@
       this.combo = this.proud = this.closeCall = this.slip = this.landing = 0;
       this._lastRow = this._failedRow = this._lastCrack = -1;
       this._destinations = [];
+      this._visits = { chase: 0, flood: 0, parcels: 0, escape: 0 };
       this.section = this.rooms[0];
       this._fish(2.3, 0);
       const start = STARTS[this._random(STARTS.length)];
@@ -111,9 +168,9 @@
       return Math.floor((((n ^ (n >>> 14)) >>> 0) * limit) / 4294967296);
     }
 
-    _fish(z, lane, y = 0.61, bonus = false) {
+    _fish(z, lane, y = 0.61, bonus = false, id = ++this._id) {
       const value = z >= 800 ? 3 : z >= 300 ? 2 : 1;
-      this.pickups.push({ id: ++this._id, z, lane, y, taken: false, value, bonus, pull: 0 });
+      this.pickups.push({ id, z, lane, y, taken: false, value, bonus, pull: 0 });
     }
 
     _offer(t, lane, kind) {
@@ -166,58 +223,101 @@
       this.pickups.sort((a, b) => a.z - b.z);
     }
 
-    _gate(t, code) {
+    _gate(t, code, plan) {
       const z = metresAt(t);
-      const section = this.rooms.at(-1);
-      const prop =
-        section.scene === 'parcels' && code !== 'W'
-          ? 'parcel'
-          : section.scene === 'escape' && t < section.start + 3
-            ? 'window'
-            : propFor(this._zone, code, (this.seed + this._id) >>> 0);
+      const section = plan?.section || this.rooms.at(-1);
+      const prop = propFor(section.room, code, plan?.index ?? ((this.seed + this._id) >>> 0), section.scene);
+      let route = plan?.from ?? this._route;
+      let id = plan?.id ?? this._id;
+      let first;
       // Missing ground uses the same route and time axis as the fish trail.
       // The first row stays forgiving. Keep staged scenes and fork choices intact.
-      const broken = !section.scene && !section.fork && (
+      const broken = !plan && !section.fork && (
         (this._zone === 0 && t > 2 && prop !== 'collapse') ||
         (this._zone === 9 && code === 'C') ||
         (this._zone === 7 && code === 'B') ||
         this._zone === 3
       );
       const obstacle = (kind, lane) => {
-        const gate = { id: ++this._id, z, lane, kind, prop, at: t, passed: false, openLane: this._route };
+        const gate = { id: ++id, z, lane, kind, prop, at: t, passed: false, openLane: route };
+        first ??= gate;
         if (broken && kind === 'box') {
           gate.prop = 'breach';
           gate.half = speedAt(t) * (this._zone === 9 ? 0.59 : this._zone === 3 ? 0.43 : 0.24);
         } else if (prop === 'gap') gate.half = speedAt(t) * 0.14;
-        if (kind === 'box' && !gate.half && !section.scene && lane &&
+        if (kind === 'box' && !gate.half && !plan && lane &&
             (this._zone === 0 || this._zone === 1) && prop !== 'peel' && prop !== 'martin' &&
             (gate.id + this.seed) % 3 === 0) gate.prop = 'wardrobe';
         if (kind === 'cart') gate.x = lane * 2.55;
+        if (gate.prop === 'parcel' || gate.prop === 'shutter')
+          gate.settleAt = t - (gate.prop === 'parcel' ? 0.68 : 0.44);
         this.obstacles.push(gate);
       };
       // Every row has a constructive witness: a reachable lane or exactly
       // one vertical action. No random decoration can introduce a collider.
       if (code === 'B') {
-        const blocked = this._route;
-        this._route = this._route ? 0 : this._random(2) ? 1 : -1;
+        const blocked = route;
+        route = route ? 0 : (plan?.side ?? (this._random(2) ? 1 : -1));
         obstacle('box', blocked);
       } else if (code === 'W') {
-        this._route = this._route ? -this._route : this._random(2) ? 1 : -1;
-        obstacle('cart', -this._route);
+        route = plan?.side ?? (route ? -route : this._random(2) ? 1 : -1);
+        obstacle('cart', -route);
       } else if (code === 'J' || code === 'S') {
+        if (plan?.last) route = plan.section.exitLane;
         obstacle(code === 'J' ? 'jump' : 'slide', 0);
       } else {
-        this._route = 'LCR'.indexOf(code) - 1;
-        for (const lane of LANES) if (lane !== this._route) obstacle('box', lane);
+        route = 'LCR'.indexOf(code) - 1;
+        for (const lane of LANES) if (lane !== route) obstacle('box', lane);
       }
+      if (plan) id = plan.id + 2; // two prop slots per staged row, including singletons
       const interval = Math.min(0.4, 2.05 / speedAt(t));
       for (const offset of [-2 * interval, -interval, 0, interval]) {
         let height = 0.61;
         if (code === 'J' && Math.abs(offset) < JUMP / 2) {
           height += heightAt(0.5 + offset / JUMP);
         } else if (code === 'S' && Math.abs(offset) < SLIDE / 2) height = 0.32;
-        this._fish(metresAt(t + offset), this._route, height);
+        this._fish(metresAt(t + offset), route, height, false, ++id);
       }
+      if (!plan) {
+        this._route = route;
+        this._id = id;
+      }
+      return first;
+    }
+
+    _stage(section) {
+      const { scene, order, visit, exitLane, entryLane } = section;
+      const index = (order % 3 + visit * (order & 8 ? 1 : 2)) % 3;
+      const [phrase, a, b] = SCENES[scene][index];
+      section.variant = 'ABC'[index];
+      // A cart before a mandatory outside lane sends Ted across twice.
+      // For a final L/R, choose the reflection that rejoins the common exit.
+      section.mirror = phrase.endsWith('R') || phrase === 'LCW' ? exitLane < 0 : exitLane > 0;
+      const first = section.start + 2.65;
+      const extra = 0.43 * Math.max(0, 1 - first / RAMP);
+      const times = [first, first + a / 100 + extra, first + (a + b) / 100 + 2 * extra];
+      section.rows = [];
+      let from = entryLane;
+      for (let i = 0; i < 3; i++) {
+        const code = mirrored(phrase[i], section.mirror);
+        const side = code === 'W' && /[LR]$/.test(phrase) && i === 1 ? -exitLane : exitLane;
+        const row = this._gate(times[i], code, {
+          section, id: section.baseId + 6 * i, index: i, from, side, last: i === 2,
+        });
+        section.rows.push(row);
+        from = row.openLane;
+      }
+      if (scene === 'escape') {
+        section.portal = section.rows[0].z;
+        section.apartment = section.variant === 'C' ? section.rows[2].z : 0;
+      }
+      return times[2];
+    }
+
+    _removeStage(section) {
+      const inside = item => item.id > section.baseId && item.id <= section.baseId + 18;
+      this.obstacles = this.obstacles.filter(o => !inside(o));
+      this.pickups = this.pickups.filter(f => !inside(f));
     }
 
     _corner(t, dir) {
@@ -247,29 +347,43 @@
         // Finish each grade before the corner, even on slower early runs.
         gradeLength: this._zone === 6 ? 32 : 39,
         start: timeAt(this._through),
-        portal: slot === 14 ? metresAt(timeAt(this._through) + 2.65) : 0,
+        portal: 0,
         scene: { 2: 'chase', 6: 'flood', 10: 'parcels', 14: 'escape' }[slot],
       });
+      const section = this.rooms.at(-1);
+      if (section.scene) {
+        section.order = sceneOrder(this.seed, slot);
+        section.entryLane = this._route;
+        // At a window the chair rolls into the arrival lane after landing.
+        section.exitLane = (section.scene === 'escape' ? this._route : -this._route)
+          || (sceneOrder(this.seed, this._section) & 1 ? 1 : -1);
+      }
     }
 
     _extend(until) {
       // Reserve a clear approach and exit. Each section is one short phrase.
       while (this._through < until) {
         let t = timeAt(this._through) + 2.65;
-        const choices = PHRASES[this._zone];
-        const mirror = this._random(2);
         const section = this.rooms.at(-1);
-        const eventRows = { chase: 'SWJ', flood: 'JBJ', parcels: 'LCW', escape: 'JSJ' };
-        const phrase =
-          this._section === 1
+        if (section.scene) {
+          section.visit = this._visits[section.scene]++;
+          section.baseId = this._id;
+          this._id += 18; // 3 × (two possible props and four fish)
+          t = this._stage(section);
+          this._route = section.exitLane;
+        } else {
+          const choices = PHRASES[this._zone];
+          const mirror = this._random(2);
+          const phrase = this._section === 1
             ? ['WJS', 'WSJ', 'WBJ', 'WCS'][this._random(4)]
             : section.fork
               ? ['BJB', 'BSB'][this._random(2)]
-              : eventRows[section.scene] || choices[this._random(choices.length)];
-        for (const [i, code] of [...phrase].entries()) {
-          this._gate(t, !mirror ? code : code === 'L' ? 'R' : code === 'R' ? 'L' : code);
-          if (this._section === 1 && !i) this._offer(12, this._route, 'magnet');
-          if (i < 2) t += 1.42 + 0.53 * Math.max(0, 1 - t / RAMP) + 0.06 * this._random(3);
+              : choices[this._random(choices.length)];
+          for (const [i, code] of [...phrase].entries()) {
+            this._gate(t, mirrored(code, mirror));
+            if (this._section === 1 && !i) this._offer(12, this._route, 'magnet');
+            if (i < 2) t += 1.42 + 0.53 * Math.max(0, 1 - t / RAMP) + 0.06 * this._random(3);
+          }
         }
         const dir = this._consecutiveTurns >= 2 ? -this._lastDirection : this._random(2) ? 1 : -1;
         const earliest = this._section === 2 ? 27.6 : 0;
@@ -289,6 +403,7 @@
       for (const o of this.obstacles) {
         if (o.z < section.z || o.z >= end) continue;
         o.prop = propFor(5, o.kind === 'jump' ? 'J' : o.kind === 'slide' ? 'S' : 'B', 0);
+        delete o.settleAt;
         if (o.kind !== 'box') continue;
         const lane = LANES.find((v) => v !== o.lane && v !== o.openLane);
         o.prop = 'breach';
@@ -302,43 +417,55 @@
       // The balcony leads to the kitchen, laundry or supermarket, avoiding
       // the chase, flood or parcel conveyor on the indoor route respectively.
       const shop = shared.room === 10 ? 1 : 10;
-      const [zone, codes] = {chase:[1,'JS'], flood:[2,'SJ'], parcels:[shop,'JJ']}[next.scene];
+      const skipped = next.scene;
+      const [zone, codes] = { chase: [1, 'JS'], flood: [2, 'SJ'], parcels: [shop, 'JJ'] }[skipped];
+      this._removeStage(next);
       next.room = zone;
       next.scene = undefined;
       next.detour = true;
-      const inside = o => o.z >= next.z && o.z < exit.z;
-      const rows = [...new Map(this.obstacles.filter(inside).map(o => [o.z, o])).values()];
-      this.obstacles = this.obstacles.filter(o => !inside(o));
-      for (const [i, row] of rows.entries()) {
-        const code = codes[i], lane = code ? entry.lane : exit.lane;
-        const prop = propFor(zone, code || 'B', i);
-        if (code) {
-          this.obstacles.push({id:row.id, z:row.z, at:row.at, kind:code==='J'?'jump':'slide',
-            prop, lane:0, openLane:lane, passed:false});
-        } else {
-          // Finish in the original exit lane so all later rooms and items
-          // stay byte-for-byte reproducible without consuming the generator.
-          const blocked = LANES.filter(v => v!==lane);
-          blocked.forEach((v,j)=>this.obstacles.push({id:j?-row.id:row.id, z:row.z,
-            at:row.at, kind:'box', prop, lane:v, openLane:lane, passed:false}));
-        }
-        for (const f of this.pickups) {
-          const offset = timeAt(f.z) - row.at;
-          if (f.bonus || offset < -.801 || offset > .401) continue;
-          f.lane = lane;
-          f.y = code==='J' && Math.abs(offset)<JUMP/2 ? 0.61+heightAt(.5+offset/JUMP)
-            : code==='S' && Math.abs(offset)<SLIDE/2 ? .32 : .61;
-        }
+      delete next.variant;
+      delete next.visit;
+      delete next.mirror;
+      next.rows = next.rows.map((row, i) => {
+        const code = codes[i] || 'LCR'[exit.lane + 1];
+        return this._gate(row.at, code, {
+          section: next, id: next.baseId + 6 * i, index: i, from: entry.lane,
+        });
+      });
+      // Only a deliberate detour releases a visit. Normal play has 32 s of
+      // lookahead, but a long recording may already contain the next cycle.
+      this._visits[skipped]--;
+      for (const future of this.rooms) {
+        if (future.z <= next.z || future.scene !== skipped || !future.rows) continue;
+        this._removeStage(future);
+        future.visit--;
+        this._stage(future);
       }
       this.obstacles.sort((a, b) => a.z - b.z);
+      this.pickups.sort((a, b) => a.z - b.z);
     }
 
     get sceneTime() {
       return this.section.scene ? this.trackTime - this.section.start : -1;
     }
 
+    // The room ID identifies the full section. Its floor changes at the
+    // window and, in cut C, once more at the neighbour's washing line.
+    static floorAt(section, z) {
+      if (z < section.portal || (section.apartment && z >= section.apartment)) return 2;
+      return section.room;
+    }
+
+    get floorRoom() {
+      return TedRunModel.floorAt(this.section, this.distance);
+    }
+
+    get windowLead() {
+      return this.section.scene === 'escape' ? this.section.rows[0].at - this.trackTime : Infinity;
+    }
+
     get throughWindow() {
-      return this.section.scene === 'escape' && this.sceneTime >= 2.35 && this.sceneTime < 2.86;
+      return this.windowLead <= 0.30 && this.windowLead > -0.21;
     }
 
     get rail() {
@@ -352,13 +479,36 @@
       return null;
     }
 
+    clearance(gate) {
+      return OPENINGS[gate.prop] || OPENINGS.shelf;
+    }
+
+    get tuck() {
+      if (!this.slide) return this._bumpTuck * smooth((this.invulnerable - 0.9) / 0.1);
+      return smooth((SLIDE - this.slide) / LOWER) * smooth(this.slide / RISE);
+    }
+
+    // Envelope of the articulated mesh in side view. The hips lag the head.
+    // Riding the banister is purely decorative and never reduces these heights.
+    get headTop() {
+      return this.y + 1.055 - 0.465 * this.tuck;
+    }
+
+    get backTop() {
+      return this.y + 0.79 - 0.265 * this.tuck ** 2;
+    }
+
+    get _rate() {
+      return this.effects.boost ? 1.3 : this.risk ? 1.1 : 1;
+    }
+
     // HUD cues reflect the current target, even while Ted is changing lanes.
     // An accepted action clears its cue. A double lane change gives two cues.
     get prompt() {
       if (this.over || this.effects.boost) return null;
       const turn = this._nextTurn();
       if (turn && !turn.accepted) {
-        const seconds = timeAt(turn.z) - this.trackTime;
+        const seconds = (timeAt(turn.z) - this.trackTime) / this._rate;
         if (seconds <= (turn.fork ? 1.85 : 1.2) + 1e-9) {
           return {
             kind: 'turn',
@@ -377,26 +527,39 @@
         if (gate.z <= this.distance || (nearest !== undefined && nearest !== gate.z)) return null;
         nearest = gate.z;
         const { kind, z } = gate;
-        const seconds = timeAt(z) - this.trackTime;
+        const seconds = (timeAt(z) - this.trackTime) / this._rate;
         if (seconds > 1.45) break;
-        const entry = timeAt(z - (gate.half || depth(kind)));
-        if (this.effects.ghost > 0 && entry < this.trackTime + this.effects.ghost) continue;
+        const low = kind === 'slide' && this.clearance(gate);
+        const half = gate.half || depth(kind);
+        const entry = (timeAt(z - (low ? low.front : half)) - this.trackTime) / this._rate;
+        if (this.effects.ghost && entry <= this.effects.ghost) continue;
         if (kind === 'box' || kind === 'cart') {
           if (kind === 'box' ? gate.lane !== target : target === gate.openLane) continue;
           if (gate.prop === 'robot' && this.jump > 0) return null;
           // When a single carton blocks the middle both directions work.
           // Point to the one with the fish, so visual and text cues agree.
           const dir = gate.openLane - target;
-          return { kind, prop: gate.prop, z, action: direction(dir), seconds, active: true };
+          const travel = this._shift + Math.abs(dir) * CHANGE;
+          return { kind, prop: gate.prop, z, action: direction(dir), seconds,
+            active: !this._queued && entry >= travel };
         }
-        if (seconds > 0.64 || this[kind] > 0) return null;
+        if (seconds > 0.68 || this[kind] > 0 || this._followUp) return null;
+        const exit = (timeAt(z + (low ? low.rear : half)) - this.trackTime) / this._rate;
+        // Enter on the plateau and clear the rear within the slide duration.
+        // A late rise can be held under this gate. Leave one tick at each lip.
+        const jumpLead = JUMP * (0.5 - Math.sqrt(0.25 - (gate.half ? 0.04 : 0.62) / 5.2));
+        const ready = low ? LOWER : jumpLead;
+        const until = low ? SLIDE : JUMP - jumpLead;
+        const wait = this.jump || this.slide;
         return {
           kind,
           prop: gate.prop,
           z,
           action: kind === 'jump' ? 'up' : 'down',
           seconds,
-          active: seconds <= 0.44 && seconds >= 0.18,
+          active: wait <= BUFFER + 1e-9 && !this._holding() &&
+            entry >= ready + wait + STEP && exit <= until + wait - STEP &&
+            (!low || entry <= SLIDE - RISE + wait - STEP),
         };
       }
       return null;
@@ -415,7 +578,7 @@
         const dir = action === 'left' ? -1 : 1;
         if (this.turns.some((corner) => corner.passed && this.distance < corner.z + TURN)) return false;
         const turn = this._nextTurn();
-        if (turn && turn.z <= metresAt(this.trackTime + (turn.fork ? 1.9 : 1.25))) {
+        if (turn && turn.z <= metresAt(this.trackTime + this._rate * (turn.fork ? 1.9 : 1.25))) {
           if (turn.accepted || (!turn.fork && dir !== turn.dir)) return false;
           if (turn.fork) turn.chosenAt = this.time;
           if (turn.fork && dir > 0) {
@@ -433,15 +596,34 @@
         return true;
       }
       if (action !== 'up' && action !== 'down') return false;
-      if (this.jump || this.slide) return false;
+      if (this.jump || this.slide) {
+        if (this._followUp || (this.jump ? action !== 'down' : action !== 'up') ||
+            (this.jump || this.slide) > BUFFER + 1e-9 || this._holding()) return false;
+        this._followUp = action;
+        return true;
+      }
       if (action === 'up') this.jump = JUMP;
       else this.slide = SLIDE;
       this._events.push({ type: action === 'up' ? 'jump' : 'slide' });
       return true;
     }
 
+    clearInput() {
+      this._followUp = null;
+    }
+
+    _holding() {
+      return !!this._under && this.distance <= this._under.z + this.clearance(this._under).rear;
+    }
+
     _hit(kind) {
       if (this.invulnerable || this.over) return;
+      this.clearInput();
+      this._bumpTuck = kind === 'slide' ? this.tuck : 0;
+      if (kind === 'slide') {
+        this.slide = 0;
+        this._under = null;
+      }
       this.combo = this.proud = 0;
       if (this.danger) {
         this.over = true;
@@ -498,7 +680,11 @@
           this._events.push({ type: 'land' });
         }
       }
-      this.slide = decay(this.slide);
+      // Delay only the rise of a slide that actually cleared the front edge.
+      if (this.slide && (this.slide > RISE + 1e-9 || !this._holding())) {
+        this.slide = decay(this.slide);
+        if (!this.slide && !this._followUp) this._events.push({ type: 'rise' });
+      }
       this.invulnerable = decay(this.invulnerable);
       if (this.danger) {
         this.danger = decay(this.danger);
@@ -510,6 +696,28 @@
     // the fracture, and the entire opening is visible before Ted gets there.
     breakAge(gate) {
       return this.trackTime - timeAt(gate.z - gate.half) + 1.55;
+    }
+
+    _finishRow(gate) {
+      gate.passed = true;
+      if (this._under === gate) this._under = null;
+      if (this._lastRow === gate.z || this._failedRow === gate.z) return;
+      let tight = false;
+      for (const other of this.obstacles) {
+        if (other.z !== gate.z) continue;
+        if (!other.passed || other.protected) return;
+        if (other.tight) tight = true;
+      }
+      this._lastRow = gate.z;
+      this.combo++;
+      if (this.combo % 5 === 0) {
+        this.proud = 1.15;
+        this._events.push({ type: 'combo', count: this.combo });
+      }
+      if (tight) {
+        this.closeCall = 0.62;
+        this._events.push({ type: 'near', prop: gate.prop });
+      }
     }
 
     _contacts(lastGhostTick) {
@@ -553,27 +761,17 @@
           gate.x = gate.lane * (2.55 - (2.55 - WIDTH / 2) * f * f * (3 - 2 * f));
         }
         const half = gate.half || depth(gate.kind);
-        if (gate.z < z - half) {
-          gate.passed = true;
-          if (this._lastRow !== gate.z && this._failedRow !== gate.z) {
-            this._lastRow = gate.z;
-            this.combo++;
-            if (this.combo % 5 === 0) {
-              this.proud = 1.15;
-              this._events.push({ type: 'combo', count: this.combo });
-            }
-          }
-          if (gate.tight && this._failedRow !== gate.z && !this.closeCall) {
-            this.closeCall = 0.62;
-            this._events.push({ type: 'near', prop: gate.prop });
-          }
+        const low = gate.kind === 'slide' && this.clearance(gate);
+        if (gate.z < z - (low ? low.rear : half)) {
+          this._finishRow(gate);
           continue;
         }
-        if (gate.z > z + half) continue;
+        if (gate.z > z + (low ? low.front : half)) continue;
         // Once protected on entry Ted may leave the entire collider safely,
         // even when his last fraction of a second of ghost runs out inside it.
         if (lastGhostTick || this.effects.ghost || this.effects.boost || this.recovery) {
           gate.protected = gate.passed = true;
+          if (this._under === gate) this._under = null;
           continue;
         }
         // Use the same clearance for collisions and close calls. A late
@@ -587,6 +785,7 @@
           margin = Math.max(lateral, this.y - 0.015);
           if (margin < 0) {
             this.fell = this.over = true;
+            this.clearInput();
             this._events.push({ type: 'over', kind: 'fall' });
             return;
           }
@@ -595,11 +794,16 @@
           if (gate.prop === 'robot') margin = Math.max(margin, this.y - 0.4);
         } else if (gate.kind === 'box') margin = Math.abs(gate.lane * WIDTH - this.x) - 0.79;
         else if (gate.kind === 'jump') margin = this.y - 0.4;
-        else margin = this.slide ? Math.min(this.slide, SLIDE - this.slide) * 2 : -1;
-        if (margin < 0.21) gate.tight = true;
+        else {
+          // All margins are in metres. Allow 15 mm for the fur outline.
+          margin = low.height + 0.015 - Math.max(this.headTop, this.backTop);
+          if (margin >= 0 && this.slide && !this._under) this._under = gate;
+        }
+        if (margin < (low ? 0.035 : 0.21)) gate.tight = true;
         if (margin < 0) {
-          this._failedRow = gate.z;
           gate.passed = true;
+          if (this._failedRow === gate.z) continue;
+          this._failedRow = gate.z;
           if (gate.prop === 'peel' && !this.invulnerable) {
             this.slip = 0.8;
             this._events.push({ type: 'slip' });
@@ -631,7 +835,7 @@
         }
         if (item.z > z + 0.3) continue;
         if (!item.pull && Math.abs(item.lane * WIDTH - this.x) > 0.7) continue;
-        if (!item.pull && Math.abs(item.y - (this.y + (this.slide ? 0.32 : 0.61))) > 0.6) continue;
+        if (!item.pull && Math.abs(item.y - (this.y + 0.61 - 0.29 * this.tuck)) > 0.6) continue;
         item.taken = true;
         const value = item.value * (this.risk ? 2 : 1);
         this.fish += value;
@@ -650,18 +854,20 @@
       const lastGhostTick = this.effects.ghost > 0;
       this._timers();
       // A protected crossover still gets its leap even without a jump cue.
-      if (
-        this.section.scene === 'escape' &&
-        this.effects.ghost > 0.42 &&
-        this.sceneTime >= 2.31 &&
-        this.sceneTime < 2.33 &&
-        !this.jump &&
-        !this.slide
-      ) {
+      if (this.effects.ghost && this.windowLead <= JUMP / 2 && this.windowLead > JUMP / 2 - STEP &&
+          this.trackTime + this.effects.ghost >= timeAt(this.section.portal - depth('jump')) &&
+          !this.jump && !this.slide) {
         this.input('up');
       }
       this._move();
       this._contacts(lastGhostTick);
+      // Resolve landing contact first. A hit or fall on this exact tick
+      // cancels the request before it can emit a spurious slide or jump.
+      if (this._followUp && !this.jump && !this.slide) {
+        const action = this._followUp;
+        this.clearInput();
+        this.input(action);
+      }
       for (const section of this.rooms) {
         if (section.z > this.distance) break;
         if (section.z > previous) {

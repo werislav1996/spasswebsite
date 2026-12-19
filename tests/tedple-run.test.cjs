@@ -724,8 +724,12 @@ test('a fallen wardrobe is smashed once behind Ted, never when he dodges it', ()
 
 test('the conservatory has three alternating narrow spans with reachable changeovers', () => {
   const g = new Game(0);
-  g._extend(1600);
-  const room = g.rooms.find(r => r.room === 3);
+  g._extend(5000);
+  // The earlier conservatories on this tape now sit in a reserved Zoomies
+  // landing. Test a complete, unreserved crossing at maximum speed.
+  const room = g.rooms.find(r => r.room === 3 && r.z >= 823.5 &&
+    g.obstacles.some(o => o.z > r.z && o.z < r.z + 90));
+  assert.ok(room);
   const rows = g.obstacles.filter(o => o.z > room.z && o.z < room.z + 90);
   assert.equal(rows.length, 6);
   for (let i = 0; i < 6; i += 2) {
