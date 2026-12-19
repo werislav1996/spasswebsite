@@ -57,9 +57,15 @@ export function laraWalk(rig,s){
 // Platte, Kante des Kontaktbogens und die Hände verwenden dieselben Wege.
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function labPose(s){
- const a=s.t-(s.tableAt??1e6),b=s.t-(s.proofAt??1e6)
+ // Die Lesemaske hält die Weltzeit an. Ihre Uhr läuft weiter und darf
+ // beim Verlassen der Ansicht den Bogen nicht wieder zurückschieben.
+ const frame=Number.isFinite(s.uiTime)&&Number.isFinite(s.tableUiAt)?s.uiTime-s.tableUiAt:-1e6
+ const a=Math.max(s.t-(s.tableAt??1e6),frame),b=s.t-(s.proofAt??1e6)
  const push=s.flags.proof?1:ease((a-.13)/.77),step=ease(b/.83),pass=ease((b-.67)/.38)
- return {x:85+3.55*step,z:27.52+.54*step,turn:Math.PI*(1-ease(b/.8)),
+ const mark=ease((a-.74)/.47)*(1-ease((a-3.14)/.51))*(1-ease(b/.22))
+ const stroke=ease((a-1.21)/.84)
+ return {x:85+3.55*step,z:27.52+.54*step,turn:Math.PI*(1-ease(b/.8)),mark,stroke,
+   penX:84.425+.283*stroke,clock:s.t+Math.max(0,frame-(s.t-(s.tableAt??s.t))),
    labZ:26.35-.50*push,plateX:88.34+.66*pass,plateZ:28.98-.11*pass,
    push:ease(a/.15)*(1-ease((a-.9)/.27))*(1-ease(b/.23)),step,pass,
    grasp:ease((b-.51)/.22)*(1-ease((b-1.07)/.41)),walking:b>=0&&b<.83}

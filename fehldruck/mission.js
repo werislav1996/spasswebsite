@@ -1,5 +1,6 @@
+import {prepareGate,advanceGate} from './environment.js'
 import {documents,found} from './spuren.js'
-import {spots,floorAt,SALVO,tedPosition,machineProgress} from './layout.js'
+import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy,DEPART_AT} from './layout.js'
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps} from './space.js'
 import {enemies,active,notice,ai,injure,hurt,push,shot,fly,toss} from './combat.js'
 import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,resetTrigger,GUNS} from './weapons.js'
@@ -17,7 +18,7 @@ export function newGame(practice=false){
  const w=createWeapons(),foes=enemies(),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  const s={version:2,t:0,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
- w,items,enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
+ w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice}
  if(practice){
   Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2;w.dual=true;w.slots[0].left=12
@@ -29,7 +30,13 @@ export function objective(s){
  const f=s.flags,p=s.p
  if(s.practice)return ['Schiessstand · 1–8 wechseln',null]
  if(!f.call)return ['Rufknopf am Hoftor','call']
- if(!f.card)return ['Werkskarte in der Loge','card']
+ if(!f.card){
+  const q=s.dropCard
+  if(q&&dist(p,q)<dist(p,point(spots.card))&&clear(s,eyes(p),q,.18))
+   return ['Werkskarte des Pförtners',[q.x,q.y+.3,q.z]]
+  if(s.t-s.vanAt<3.6)return ['Hinter Diana zur Loge','card']
+  return ['Karte in der Loge oder beim Pförtner','card']
+ }
  if(!f.entry)return ['Zur Rollenannahme','entrance']
  if(s.stage===2){
   if(p.y<4)return p.z<14?['Nordtreppe zum Steg',[25,6,8]]:p.z<24&&p.x>26?['Leiter am Steg','ladder']:['Haken oder Nordtreppe','hook']
@@ -50,8 +57,15 @@ export function objective(s){
   return [label,visible?[b.x,b.y+1.5,b.z]:null]
  }
  if(!f.started)return ['▲ Presse starten','start']
- if(p.z<66&&p.x>34)return ['Durch die Nebenspur',[54,1,68]]
- return ['Zum Kiosk zurück','newspaper']
+ const run=s.t-s.printAt
+ if(p.z<66&&p.x>34){
+  if(run<DEPART_AT&&p.z<63){
+   const q=printedCopy(run,0)
+   return [run<2.64?'Erste Ausgabe am Band':q.loaded?'Diana hat die Ladung':'Zur Ladeluke von Diana',[q.x,q.y+.39,q.z]]
+  }
+  return ['Durch die Nebenspur',[54,1,68]]
+ }
+ return [s.tedReturnAt!=null?'Ted wartet am Kiosk':'Zum Kiosk zurück','newspaper']
 }
 export function available(s,key){
  const f=s.flags
@@ -146,7 +160,7 @@ function use(s,target,emit){
   hint(emit,(k==='chair'?'Feuern zum Stossen':'Feuern zum Werfen')+' · F zum Ablegen');break
  case 'power':f.power=true;for(const e of s.enemies)if(e.group===3&&e.hp>0){e.state='search';e.until=t+1.5;e.wind=0;e.suspicion=0}break
  case 'lock':s.mode='lock';s.dial=0;sound(emit,'click');return
- case 'table':s.mode='table';if(!f.proof){s.tableAt=t;speak(emit,'table')}sound(emit,'paper');return
+ case 'table':s.mode='table';if(!f.proof){s.tableAt=t;s.tableUiAt=s.uiTime;speak(emit,'table')}sound(emit,'paper');return
  case 'plate':f.plate=true;s.plateAt=t;speak(emit,'plate');checkpoint(s,4,emit);break
  case 'ted':f.calledTed=true;s.tedAt=t;speak(emit,'ted');sound(emit,'mrr',pos);break
  case 'grenades':w.grenades=2;f.grenades=true;hint(emit,'Satzfehler · G weit, beim Zielen kurz');break
@@ -216,7 +230,7 @@ function events(s,emit){
  if(!f.intro){f.intro=true;speak(emit,'intro')}
  if(t>=1.82&&!f.shot){f.shot=true;sound(emit,'glass',[17,1.7,73]);emit({type:'hostile',id:'rifle',pos:{x:22,y:6,z:32},end:{x:17,y:1.7,z:73}})}
  if(t>4&&!f.debt){f.debt=true;speak(emit,'debt')}
- if(f.call&&!f.brake&&t-s.vanAt>3.5){f.brake=true;sound(emit,'brake',[25,1,46])}
+ if(f.call&&!f.brake&&t-s.vanAt>3.5){f.brake=true;sound(emit,'brake',[25,1,46]);if(!f.card)hint(emit,'Links zur Loge · Auch der Pförtner hat eine Karte.')}
  if(s.stage===2&&p.x>48&&p.y>4&&!f.warning){f.warning=true;s.blindAt=t;speak(emit,'blind')}
  if(f.warning&&!f.blind&&t-s.blindAt>1.65){
   f.blind=true;s.salvo=0;sound(emit,'shutter',[63.8,6.7,14.2])
@@ -239,7 +253,7 @@ function events(s,emit){
   const d=t-s.pose.start
   if(dist(p,point(spots.swap))>3||p.y>1){s.pose=null;hint(emit,'Platte am Fach erneut einsetzen');return}
   if(d>[.32,.71,1.4,2,2.4][s.plateStep])sound(emit,['click','latch','metal','rack','latch'][s.plateStep++])
-  if(d>=s.pose.duration){s.pose=null;f.swap=true;s.bossAt=t
+  if(d>=s.pose.duration){s.pose=null;f.swap=true;s.bossAt=t;prepareGate(s,emit)
    const boss=s.enemies.at(-1)
    Object.assign(boss,{deployAt:t,yaw:Math.PI,eye:1.81,state:'combat',goal:{x:51.89,y:5,z:39.53},lastSeen:t,shot:t+.18})
    checkpoint(s,5,emit);speak(emit,'boss')}
@@ -265,10 +279,13 @@ function locomotion(s,i,dt,emit){
  const x=i.x||0,z=i.z||0,l=Math.max(1,Math.hypot(x,z)),r=(p.crouch?1.72:i.aim?2.03:i.sprint?5.82:3.45)/l
  if(i.jump&&p.ground&&!s.pose){
   const v=wall(s,{...p,y:p.y+.53},straight,1.21)
-  if(v.body&&v.body.high-p.y<1.36){
+  if(v.body&&v.body.high-p.y<1.36&&!v.body.gate){
    for(let m=1.45;m<=3.4;m+=.18){
     const to=add(p,straight,m)
-    if(!stand(s,to.x,p.y,to.z)||!clear(s,{...p,y:p.y+1.49},{...to,y:p.y+1.49}))continue
+    if(Math.abs(floorAt(to.x,to.z,p.y)-p.y)>.36||!stand(s,to.x,p.y,to.z)||
+       !clear(s,{...p,y:p.y+1.49},{...to,y:p.y+1.49}))continue
+    // Die Sicherungsstrebe am Versand bleibt auch ohne Glas stehen.
+    if(wall(s,{...p,y:p.y+1.29},straight,m).body?.kind==='guardBar')continue
     s.transit={kind:'vault',from:{x:p.x,y:p.y,z:p.z},to,start:t,duration:.54};action(s,'vault',.54);return
    }
   }
@@ -284,18 +301,22 @@ function locomotion(s,i,dt,emit){
  p.speed+=(dl/dt-p.speed)*(1-Math.exp(-dt*17))
  if(p.ground)p.step+=dl
  if(p.step>(i.sprint?1.94:1.48)){
-  p.step=0;const surface=ground(p),quiet=p.crouch||p.z<32&&p.x<64&&!s.flags.stopped&&t%1.25<.74
+  p.step=0
+  const surface=ground(p),phase=machineClock(s)%1.25
+  const masked=p.z<32&&p.x<64&&!s.flags.stopped&&(phase<.29||phase>=.46875&&phase<.82)
+  const quiet=p.crouch||masked&&!i.sprint
   sound(emit,'step',p,{surface,quiet})
-  if(!s.practice)notice(s,p,(quiet?1.4:i.sprint?10:4.5)*(surface==='metal'?1.35:1),true)
+  if(!s.practice)notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1),true)
  }
 }
 export function step(s,i,dt,emit=()=>{}){
+ if(!['play','table','lock','dead','ending'].includes(s.mode))return
+ // Ein Blatt darf so lange offen bleiben wie nötig. Nur die Bedienung,
+ // Laras Handgriff und die Sprechblasen folgen der zweiten Uhr.
+ s.uiTime=Math.max(s.t,s.uiTime??0)+dt
  if(['dead','ending'].includes(s.mode)){s.t+=dt;return}
- if(!['play','table','lock'].includes(s.mode))return
- s.t+=dt
- if(!s.practice)s.stats.seconds[s.stage-1]+=dt
- const {p,w,t,flags:f}=s
  if(s.mode==='table'||s.mode==='lock'){
+  const {t,w,flags:f}=s
   if(s.reading){
    if(i.cancel||i.use||i.hold){
     s.reading=null;s.mode='play';resetTrigger(w);sound(emit,'paper')
@@ -315,12 +336,15 @@ export function step(s,i,dt,emit=()=>{}){
   }
   return
  }
+ s.t+=dt
+ if(!s.practice)s.stats.seconds[s.stage-1]+=dt
+ const {p,w,t,flags:f}=s
  if(s.practice){
   for(const e of s.enemies.slice(0,3))if(e.hp<=0&&t-e.dead>1.45)Object.assign(e,{hp:85,dead:-1,state:'patrol',push:0})
   supplies(w);w.grenades=2
  }
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
- locomotion(s,i,dt,emit);events(s,emit)
+ locomotion(s,i,dt,emit);advanceGate(s,dt,emit);events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  if(!s.pose){
   if(i.use)use(s,focus(s),emit)

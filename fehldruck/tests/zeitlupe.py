@@ -147,6 +147,46 @@ MEASURE = r"""async()=>{
    assert(heard.join(',')===required,id+' Tonmarken '+heard);
    changes.push({id,cases,heard});
  }
+ // Die Messung greift an den gezeichneten Beschlägen und Handgelenken ab.
+ const inspections=[];
+ for(const id of Object.keys(W.GUNS)){
+   const s=fresh(id),gun=rig.scene.getObjectByName(id+'-R'),start=s.t,events=[];
+   const part=name=>gun.getObjectByName(name);
+   const hand=rig.scene.getObjectByName('Hand-L');
+   const frames=[];
+   function drawAt(phase){
+     s.t=start+s.w.inspect.duration*phase;
+     W.updateWeapons(s,{},dt,e=>events.push(e));
+     const pose=readPose(s);
+     assert(!pose.abzug&&!pose.blitz&&gun.visible,id+' löst bei Prüfung aus');
+     const grip=new THREE.Vector3(3,-66,8).applyMatrix4(gun.matrixWorld);
+     assert(grip.distanceTo(rig.scene.getObjectByName('Hand-R').position)<.01,id+' Griff verloren');
+     frames.push({yaw:gun.rotation.y,roll:gun.rotation.z,left:hand.position.clone(),y:gun.position.y});
+   }
+   W.updateWeapons(s,{inspect:true},dt,e=>events.push(e));
+   drawAt(.23);drawAt(.452);
+   assert(frames[0].left.distanceTo(frames[1].left)>32,id+' starre Stützhand');
+   switch(id){
+   case 'pistol':assert(part('slide').position.z>11,'Keine Schlittenprobe');break;
+   case 'mp':assert(part('mag').position.y< -46,'Magazin sitzt starr');break;
+   case 'bow':{
+     const limb=part('Bogen-L'),y=limb.rotation.y;
+     drawAt(.51);assert(Math.abs(limb.rotation.y-y)>.002,'Kein Zug an der Sehne');break;
+   }
+   case 'revolver':assert(part('rotor').position.x< -70,'Trommel bleibt geschlossen');break;
+   case 'rifle':assert(part('knob').rotation.y>.4,'Optikturm dreht nicht');break;
+   case 'pump':assert(part('gate').rotation.x< -.28,'Ladeklappe bewegt sich nicht');break;
+   case 'carbine':assert(Math.abs(part('fold').rotation.x)<.01,'Klappvisier öffnet nicht');break;
+   case 'dual':{
+     const left=rig.scene.getObjectByName('dual-L');
+     drawAt(.61);assert(frames[0].y>0&&gun.position.y< -85&&left.visible&&left.position.y>0,
+       'Doppel-Korrex ohne versetzten Handwechsel');break;
+   }}
+   drawAt(.86);drawAt(1);
+   assert(!s.w.inspect&&events.length>=3&&events.every(e=>e.inspection),id+' Prüfende');
+   assert(Math.abs(gun.rotation.y)<.26,id+' kehrt nicht zurück');
+   inspections.push(id);
+ }
  let throws=0;
  for(const item of ['bottle','ashtray','grenade'])for(const high of [true,false]){
    const s=newGame(true);
@@ -188,7 +228,7 @@ MEASURE = r"""async()=>{
    }
  }
  audio.reset();r.dispose();
- return {results,cuts,changes,throws};
+ return {results,cuts,changes,throws,inspections};
 }"""
 
 
@@ -221,6 +261,7 @@ def main():
             for row in data["results"]:
                 print(row)
             print("Wechsel 100 ms nach Schuss",data["changes"])
+            print("Greif- und Prüfbewegungen",data["inspections"])
             print("Übergaben bei Wurfphase 0,49",data["throws"])
             print("Abbrüche vor und nach Lademarken",data["cuts"])
         finally:

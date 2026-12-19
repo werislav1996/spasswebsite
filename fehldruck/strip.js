@@ -28,7 +28,9 @@ function restore(nodes,a){
 function room(s){
  const {t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,rollAt,bundleAt,conveyorAt}=s
  return {t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,
-   rollAt,bundleAt,conveyorAt,flags:{...s.flags}}
+   rollAt,bundleAt,conveyorAt,bossAt:s.bossAt,victoryAt:s.victoryAt,
+   dispatchLift:s.dispatchLift,damage:{...s.damage},marks:s.marks?.slice()||[],
+   stamps:s.enemies.filter(e=>e.tableHit).map(e=>({tableHit:{...e.tableHit},yaw:e.yaw})),flags:{...s.flags}}
 }
 function icon(c,e){
  c.save();c.translate(6,98);c.rotate(-.04);c.fillStyle=paper;c.fillRect(-4,-4,58,29)
@@ -96,8 +98,16 @@ export function contactStrip(renderer,scene,cast,main,audio){
  // Die GPU übergibt jede Aufnahme in einen eigenen Puffer. Die Fenster
  // bleiben in zeitlicher Reihenfolge, auch wenn eine Aufnahme später ankommt.
  const buffers=[],data=new ImageData(W,H)
+ // Feste Plätze für Vorlauf, Treffer und Folge. Durch die Prüfung auf
+ // dieselbe Sequenz überschreibt ein verspäteter Transfer keine neue Kachel.
+ const tiles=Array.from({length:3},()=>{
+  const canvas=document.createElement('canvas')
+  canvas.width=W;canvas.height=H
+  return canvas
+ })
  const effects=scene.getObjectByName('Druckfarbe und Hülsen'),pieces=[]
- scene.traverse(o=>{if(machineIds.includes(o.name)||o.name.startsWith('gate-'))pieces.push(o)})
+ const printMarks=scene.getObjectByName('Einschüsse')?.userData.printMarks
+ scene.traverse(o=>{if(machineIds.includes(o.name)||/^(gate|intact|broken|reel)-/.test(o.name))pieces.push(o)})
  const joints=cast.rigs.map(r=>{const list=[];r.root.traverse(o=>{if(o.isGroup)list.push(o)});return list})
  const ring=[],projection=new T.Vector3()
  let last=-1,sequence=null,rare=-5
@@ -109,8 +119,19 @@ export function contactStrip(renderer,scene,cast,main,audio){
   try{
    renderer.setRenderTarget(target)
    await renderer.compileAsync(scene,cam)
-   renderer.render(scene,cam)
-   await renderer.readRenderTargetPixelsAsync(target,0,0,1,1,new Uint8Array(4))
+   // Dieselbe Zielgrösse und drei getrennte Puffer wie beim ersten Treffer.
+   for(const [i,canvas] of tiles.entries()){
+    if(i===1){cam.position.set(22,1.72,29);cam.lookAt(23,1.3,14)}
+    if(i===2){cam.position.set(50,2.7,51);cam.lookAt(51,5.7,38)}
+    renderer.render(scene,cam)
+    const pixels=new Uint8Array(W*H*4)
+    await renderer.readRenderTargetPixelsAsync(target,0,0,W,H,pixels)
+    buffers.push(pixels)
+    data.data.set(pixels)
+    const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    ctx.putImageData(data,0,0)
+    ctx.clearRect(0,0,W,H)
+   }
   }finally{renderer.setRenderTarget(before)}
  }
  function reset(){ring.length=0;last=-1;sequence=null;rare=-5;strip.replaceChildren();strip.hidden=true}
@@ -157,10 +178,11 @@ export function contactStrip(renderer,scene,cast,main,audio){
   const look=i===0&&old?old.look:i===2?eyes(s.p):seq.look
   const bones=joints[e.target],present=transforms(bones),objects=transforms(pieces)
   const visibleFX=effects?.visible,previousTarget=renderer.getRenderTarget()
-  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H
-  const ctx=canvas.getContext('2d')
+  const canvas=tiles[i],ctx=canvas.getContext('2d')
+  ctx.clearRect(0,0,W,H)
   let hit,transfer,pixels
   try{
+   if(i<2)printMarks?.(world)
    if(i===0&&seq.saved)restore(bones,seq.saved)
    else cast.pose(r,at,i===2?s.t:seq.start+(i===1?.065:0))
    r.root.visible=!(i===2&&e.press&&s.flags.crushed)
@@ -266,6 +288,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
    }
   }finally{
    restore(bones,present);restore(pieces,objects)
+   if(i<2)printMarks?.(s)
    if(effects)effects.visible=visibleFX
    renderer.setRenderTarget(previousTarget)
   }
@@ -281,7 +304,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
      seq.clean=new ImageData(data.data.slice(),W,H)
     }
     develop(ctx,e,i,seq.multi,seq.falling,hit,opt)
-    if(s.mode==='paused'||seq.paused.length)seq.paused.push(canvas)
+    if(['paused','table','lock'].includes(s.mode)||seq.paused.length)seq.paused.push(canvas)
     else if(s.mode==='play')show(canvas)
    }finally{if(pixels&&buffers.length<4)buffers.push(pixels)}
   })
@@ -292,10 +315,14 @@ export function contactStrip(renderer,scene,cast,main,audio){
  }
  function render(s,opt){
   if(opt.strip==='off'){if(sequence||ring.length)reset();return}
+  // Während des Lesens steht die Spieluhr. Bereits angeforderte GPU-Bilder
+  // landen weiter in derselben Folge und erscheinen erst nach der Rückkehr.
+  if(s.mode==='table'||s.mode==='lock'){strip.hidden=true;return}
   if(s.mode==='play')remember(s)
   if(!sequence)return
   const q=sequence,age=s.t-q.start,now=s.enemies[q.e.target]
   if(age>=1.16||s.mode!=='play'){strip.hidden=true;sequence=null;return}
+  strip.hidden=false
   if(q.paused.length){for(const tile of q.paused)show(tile);q.paused.length=0}
   if(!q.falling&&now&&now.fallFrom-now.y>.01&&
       now.fallFrom-floorAt(now.x,now.z,now.y)>1.25){

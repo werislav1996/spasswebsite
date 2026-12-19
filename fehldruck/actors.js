@@ -1,6 +1,6 @@
 import {clamp,dist,face,truck,angle} from './space.js'
 import {labGlass,laraWalk,labPose} from './labor.js'
-import {tedPosition,DEPART_AT,solids} from './layout.js'
+import {tedPosition,DEPART_AT} from './layout.js'
 import {portrait,reach} from './world-acting.js'
 const T=globalThis.THREE,ink=0x101017,coat=0x313136,gray=0x7d7b77,red=0xd52a29,paper=0xeee9d7,teal=0x158988,brass=0xc89a51
 const forms=[new T.BoxGeometry(),new T.SphereGeometry(.5,12,8),new T.CylinderGeometry(.5,.5,1,12),new T.CylinderGeometry(.31,.5,1,9),new T.ConeGeometry(.5,1,6)].map(g=>g.index?g.toNonIndexed():g)
@@ -54,22 +54,14 @@ function tearCord(r,e,age){
   jointA.copy(jointB)
  }
 }
-const tables=solids.filter(b=>['cart','desk','newsroom','lightbox','coffee'].includes(b.kind))
 // Im Nahbereich trifft die Kante der Platte. Ohne Tisch endet der Schlag am Boden.
 function imprint(e,boss){
- const sin=Math.sin(e.yaw),cos=Math.cos(e.yaw),reach=boss?.849:.642
- let x=e.x+reach*sin-.176*cos,z=e.z-reach*cos-.176*sin,y=e.y,score=Infinity
- for(const b of tables){
-  const top=b.y+b.h*.5
-  if(top-e.y<.7||top-e.y>1.03)continue
-  const bx=clamp(e.x+sin*.82,b.x-b.w*.5+.101,b.x+b.w*.5-.101)
-  const bz=clamp(e.z-cos*.82,b.z-b.d*.5+.101,b.z+b.d*.5-.101)
-  const dx=bx-e.x,dz=bz-e.z,u=dx*sin-dz*cos,v=dx*cos+dz*sin
-  if(u<.217||u>(boss?.947:.786)||Math.abs(v)>.487)continue
-  const d=Math.hypot(u-.741,v+.148)
-  if(d<score){score=d;x=bx;z=bz;y=top-.078}
+ if(e.tableHit){
+  const {x,y,z}=e.tableHit
+  return {x,y:y+(boss?1.042:.541),z}
  }
- return {x,y:y+(boss?1.124:.604),z}
+ const sin=Math.sin(e.yaw),cos=Math.cos(e.yaw),reach=boss?.849:.642
+ return {x:e.x+reach*sin-.176*cos,y:e.y+(boss?1.124:.604),z:e.z-reach*cos-.176*sin}
 }
 function person(root,kind,images){
  const boss=kind==='boss',large=boss||kind==='shield',ally=!!images[kind]
@@ -77,6 +69,16 @@ function person(root,kind,images){
  const suit=ally?teal:boss?paper:kind==='radio'?0x4b4847:coat
  const limbs=[],hinges=[],panels=[],folds=[],links=[]
  const cord=boss?joint(root):null
+ const switchBox=boss?joint(root):null,lead=boss?joint(root):null
+ if(boss){
+  switchBox.name='Hängeschalter Versand'
+  shape(switchBox,ink,0,0,0,.193,.326,.173)
+  shape(switchBox,brass,0,.042,.024,.171,.23,.196)
+  shape(switchBox,red,0,.084,.143,.104,.077,.104,2,Math.PI/2)
+  shape(switchBox,ink,0,-.028,.14,.066,.041,.066,2,Math.PI/2)
+  shape(switchBox,gray,0,.19,0,.069,.103,.069,2)
+  shape(lead,ink,0,0,0,.043,1,.043,2)
+ }
  if(boss)for(let i=0;i<8;i++){
   const knot=joint(cord);links.push(knot)
   shape(knot,i%2?paper:red,0,0,0,.047,1.022,.046,2)
@@ -150,7 +152,7 @@ function person(root,kind,images){
   }
  }
  const weapon=joint(limbs[0].elbow,0,-.315,0),stamp=joint(limbs[1].elbow,0,-.29,0)
- const mag=joint(weapon,0,-.132,-.038)
+ const mag=joint(weapon,0,-.132,-.038),shank=joint(stamp)
  if(!ally){
   shape(mag,ink,0,.033,-.063,.091,.156,.286)
   shape(mag,gray,0,.033,-.19,.105,.167,.051)
@@ -161,12 +163,12 @@ function person(root,kind,images){
   shape(weapon,ink,0,-length*.6-.165,.059,.081,.223,.081,2)
   shape(weapon,red,0,-length*.6-.28,.059,.075,.02,.075,2)
   shape(weapon,paper,.06,-.27,.017,.078,.185,.078,2)
-  shape(stamp,brass,0,-.18,0,.072,.6,.072,2)
+  shape(shank,brass,0,-.18,0,.072,.6,.072,2)
   shape(stamp,ink,0,-.515,0,.413,.118,.235)
   shape(stamp,red,0,-.579,0,.392,.029,.215)
   if(boss){
    stamp.scale.setScalar(1.65)
-   shape(stamp,ink,0,-.106,0,.09,.24,.09,2)
+   shape(shank,ink,0,-.106,0,.09,.24,.09,2)
    for(const h of [-.36,-.425])shape(stamp,gray,0,h,0,.134,.033,.134,2)
    for(const i of [-1,1]){
     shape(stamp,brass,.12*i,-.461,0,.051,.158,.173,0,0,0,-i*.68)
@@ -194,11 +196,43 @@ function person(root,kind,images){
   shape(shield,ink,0,.727,.117,.61,.102,.056)
  }
  bake(root)
- return {root,body,head,limbs,shield,stamp,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links}
+ return {root,body,head,limbs,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links,switchBox,lead}
+}
+// Der Hängeschalter bleibt nach dem Loslassen an der Kabelrinne. Die Glocke
+// läuft erst an, wenn die Hand am roten Taster angekommen ist.
+function closeDispatch(r,e,t){
+ const {switchBox,lead}=r,age=t-(e.deployAt??1e8)
+ switchBox.visible=lead.visible=age>=0&&e.kind==='boss'&&e.z>29
+ if(!switchBox.visible)return
+ const arm=r.limbs[1],pull=smooth((age-.11)/.38)*(1-smooth((age-.69)/.281))
+ const tLater=Math.max(0,age-.67),sway=.211*Math.exp(-tLater*1.53)*Math.sin(tLater*8)
+ if(pull>0){
+  reach(r,arm,.868,.962-.29*smooth((age-.35)/.2),.216,pull,false)
+  r.head.rotation.y+=.61*pull
+  r.head.rotation.x-=.277*pull
+  arm.wrist.rotation.x=-.51*pull
+ }
+ r.root.worldToLocal(lineTop.set(53.42,7.745,39.32))
+ r.root.worldToLocal(lineBottom.set(53.42+sway,7.094,39.32+.42*sway))
+ if(pull>0){
+  r.root.worldToLocal(arm.wrist.getWorldPosition(contact))
+  contact.y+=.055;contact.z+=.064
+  lineBottom.lerp(contact,pull)
+ }
+ switchBox.position.copy(lineBottom)
+ switchBox.rotation.set(.096*pull,0,sway-.247*pull)
+ lineBottom.y+=.176
+ direction.subVectors(lineBottom,lineTop)
+ lead.position.lerpVectors(lineTop,lineBottom,.5)
+ lead.scale.y=Math.max(.012,direction.length())
+ lead.quaternion.setFromUnitVectors(along,direction.normalize())
 }
 function pose(r,e,t){
  const {body,head,root,limbs,weapon,shield,stamp,hinges,panels,mag}=r
  const boss=e.kind==='boss',hit=clamp(1-(t-e.hit)/.29),dead=e.dead>=0?clamp((t-e.dead)/.43):0
+ const headHit=e.zone==='head'?hit:0,armHit=e.zone==='arm'?hit:0,legHit=e.zone==='leg'?hit:0
+ const chest=!e.zone||e.zone==='torso'?hit:hit*.23
+ const flinchSide=e.direction||1
  const swing=e.wind?clamp((t-e.raise)/(e.wind-e.raise)):0
  const after=t-(e.slam??-3),stuck=t-(e.missedAt??-3)
  const planted=stuck>=0&&stuck<1.19?1-smooth((stuck-.77)/.42):0
@@ -211,10 +245,12 @@ function pose(r,e,t){
  root.position.set(e.x,e.y+.012+dead*.22,e.z)
  root.rotation.set(0,Math.PI-(dead?e.fall:e.yaw),0);root.rotateX(1.53*dead*dead)
  root.scale.setScalar(boss?1.145:1)
- body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.008*Math.sin(t*2.6+e.id)-.108*attack
- body.position.z=.193*attack
- body.rotation.set(.13*step-.31*hit+.422*attack,hit*.37*e.direction-.174*swing,hit*.24*e.direction-.104*planted)
- head.rotation.set(-hit*.39+.19*reload+.081*attack,.44*Math.sin(t*2+e.id)*(e.state==='combat'?.08:1),-.17*hit)
+ body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.008*Math.sin(t*2.6+e.id)-.108*attack-.201*legHit
+ body.position.x=.075*flinchSide*(armHit-legHit)
+ body.position.z=.193*attack-.068*chest
+ body.rotation.set(.13*step-.39*chest+.422*attack+.256*legHit,(.37*chest+.42*armHit)*flinchSide-.174*swing,(.19*chest+.232*legHit)*flinchSide-.104*planted)
+ head.rotation.set(-headHit*.79-.143*chest+.19*reload+.081*attack,
+   .44*Math.sin(t*2+e.id)*(e.state==='combat'?.08:1)+.343*headHit*flinchSide,-(.253*headHit+.107*chest)*flinchSide)
  if(r.eyes){
   r.eyes.scale.y=1-.87*hit+.38*swing
   r.eyes.position.x=Math.sin(t*1.72+e.id)*.018*(e.state==='combat'?.12:1)
@@ -238,12 +274,16 @@ function pose(r,e,t){
  weapon.rotation.set(.124-.31*reload,0,.52*grip)
  for(const j of limbs){
   const {side,arm,elbow,leg,knee}=j,q=Math.sin(phase)*side*step
-  leg.rotation.x=q*.51-.22*attack;leg.rotation.z=side*.085
-  knee.rotation.x=Math.max(0,-Math.cos(phase)*side)*step*.73+.41*attack
-  arm.rotation.z=side*(.09+.44*hit+dead*.6)
+  const struck=side===flinchSide?1:.22
+  leg.position.y=.83-legHit*.139
+  leg.rotation.x=q*.51-.22*attack-legHit*(.41+.52*struck);leg.rotation.z=side*(.085+legHit*.124)
+  knee.rotation.x=Math.max(0,-Math.cos(phase)*side)*step*.73+.41*attack+legHit*(.72+.81*struck)
+  arm.rotation.z=side*(.09+.37*chest+armHit*.992*struck+dead*.6)
   arm.rotation.x=stamp.visible?(side>0?-1.02-swing*1.86+attack*.16:-.49+q*.63-.72*attack):-.45+q*.28-(e.state==='combat'?.71:0)+reload*.69
   elbow.rotation.set(stamp.visible?-.39:e.state==='report'?-2.21:side>0?-.96-reload:-.48,0,0)
-  arm.rotation.y=-side*.24
+  arm.rotation.y=-side*(.24+.41*armHit*struck)
+  arm.rotation.x-=.779*armHit*struck
+  elbow.rotation.x+=.409*armHit*struck
   // Das Handgelenk dreht sich unabhängig vom Ellbogen.
   j.wrist.rotation.set(-.08+.31*grip,side*.08,side*(.18+.11*hit))
  }
@@ -263,7 +303,8 @@ function pose(r,e,t){
   reach(r,limbs[1],contact.x,contact.y,contact.z,grip)
  }
  if(stamp.visible){
-  const arm=limbs[1]
+  const arm=limbs[1],shank=r.shank
+  shank.position.set(0,0,0);shank.quaternion.identity();shank.scale.set(1,1,1)
   if(ready||attack>.001){
    // Der übergrosse Stempel bleibt beim Fehlhieb unten. Während des
    // Heraushebelns zuckt der Stiel, dann nimmt die zweite Hand den Griff.
@@ -278,9 +319,33 @@ function pose(r,e,t){
    stamp.rotateZ(ready?Math.PI+Math.sin(t*3)*.063:planted*Math.sin(stuck*24)*.072)
    if(ready)stamp.rotateX(-.27)
    else stamp.quaternion.slerp(from,1-attack)
-  }else stamp.rotation.set(-.08,0,0)
+   // Wenn der Tisch an der Reichweitengrenze liegt, greift die Hand am
+   // Stiel etwas höher. Das Druckfeld bleibt genau an der Anschlagstelle.
+   stamp.position.set(0,-.29,0)
+   if(planted>0&&e.tableHit){
+    const {x,y,z}=e.tableHit
+    contact.set(x,y+stamp.scale.y*.558*root.scale.y,z)
+    arm.elbow.worldToLocal(contact)
+    stamp.position.lerp(contact,planted)
+    // Am entfernten Tisch steht die Platte waagrecht. Der gebogene Griff
+    // verbindet die eingeschlagene Platte weiterhin mit der Handwurzel.
+    arm.wrist.getWorldPosition(contact);stamp.worldToLocal(contact)
+    direction.set(contact.x,contact.y+.458,contact.z)
+    shank.scale.y=Math.max(.01,direction.length()/.458)
+    shank.quaternion.setFromUnitVectors(along,direction.normalize())
+    shank.position.copy(contact)
+    contact.set(0,-.103,0);shank.localToWorld(contact)
+    reach(r,limbs[0],contact.x,contact.y,contact.z,planted*smooth(stuck/.194))
+   }
+  }else{
+    stamp.position.set(0,-.29,0)
+    stamp.rotation.set(-.08,0,0)
+  }
  }
- if(r.cord)tearCord(r,e,breakAge)
+ if(r.cord){
+  tearCord(r,e,breakAge)
+  closeDispatch(r,e,t)
+ }
 }
 function cat(scene,images){
  const root=joint(scene),head=joint(root,0,.38,.296),tail=joint(root,0,.28,-.308),paws=[]
@@ -330,9 +395,19 @@ function delivery(scene,images){
  }
  shape(root,ink,0,.883,-1.43,1.64,.041,1.92)
  shape(root,teal,1.125,1.95,-1.43,.03,1.97,1.97)
- for(let i=0;i<13;i++)shape(shutter,i===8||i===9?red:paper,0,-.087-i*.167,0,.061,.165,2.052)
+ for(let i=0;i<13;i++){
+  if(i===6||i===7||i===8){
+   for(const j of [-1,1])shape(shutter,i===8?red:paper,0,-.087-i*.167,j*.865,.061,.165,.322)
+  }else shape(shutter,i===9?red:paper,0,-.087-i*.167,0,.061,.165,2.052)
+ }
+ for(const j of [-1,1]){
+  shape(shutter,ink,0,-1.257+j*.251,0,.093,.043,1.48)
+  shape(shutter,ink,0,-1.257,j*.715,.093,.531,.047)
+ }
+ shape(shutter,ink,0,-1.257,0,.087,.526,.036)
  shape(shutter,ink,0,-2.142,0,.095,.068,2.055)
  shape(shutter,ink,-.042,-2.02,0,.072,.061,.421)
+ // Lenksäule und Handkranz.
  const column=joint(cab,-.60,1.856,.634)
  column.rotation.x=-.47
  for(let i=0;i<14;i++){
@@ -346,6 +421,9 @@ function delivery(scene,images){
  for(let i=-3;i<=3;i++)shape(cab,ink,0,1.084+i*.071,1.402,1.188,.042,.08)
  const lights=joint(root)
  for(const j of [-1,1]){
+  shape(cab,ink,j*1.289,2.148,.852,.312,.067,.069)
+  shape(cab,ink,j*1.412,2.151,.827,.124,.363,.193,1)
+  shape(cab,gray,j*1.412,2.154,.757,.113,.299,.079,1)
   for(const f of [-1,1])shape(cab,teal,j*1.12,2,.89*f,.13,1.22,.116)
   shape(cab,paper,j*.878,1.153,1.399,.41,.296,.077)
   shape(lights,red,j*.986,.983,-3.508,.314,.218,.125)
@@ -368,6 +446,15 @@ export function cast(scene,images,s){
  const rigs=s.enemies.map(e=>person(joint(scene),e.kind,images)),ted=cat(scene,images),van=delivery(scene,images)
  const lara=person(joint(scene,85,5,27.52),'lara',images)
  lara.root.name='Lara';lara.root.rotation.y=Math.PI
+ // Roter Abdeckstreifen mit Stahleinlage. Der Zeiger berührt die
+ // entscheidende Buchungszeile im Kontaktbogen.
+ const marker=joint(scene);marker.name='Laras Rotstift'
+ shape(marker,red,0,0,0,.024,.81,.026,2)
+ shape(marker,brass,0,.363,0,.029,.084,.029,2)
+ shape(marker,paper,0,.447,0,.021,.089,.023,3)
+ shape(marker,red,0,.487,0,.014,.026,.014)
+ shape(marker,ink,0,-.418,0,.033,.171,.028)
+ bake(marker)
  const reflection=person(joint(scene),'boss',images),twin=person(joint(scene),'boss',images)
  labGlass(scene,twin)
  const shadowMat=new T.MeshBasicMaterial({color:0x080808,transparent:true,opacity:.51,depthWrite:false})
@@ -392,17 +479,21 @@ export function cast(scene,images,s){
   van.shutter.scale.y=1-load*.937
   van.column.rotation.z=-car.steer*1.7
   const driver=van.diana,reverse=car.speed<0?1:0
+  const count=clamp((age-4.77)/.32,0,4.94),nod=Math.sin(Math.PI*(count%1))*(age<6.33?1:0)
+  const glance=smooth((age-3.99)/.46)*(1-smooth((age-6.06)/.46))
   const signal=Math.max(smooth((age-4.22)/.58)*(1-smooth((age-6.04)/.53)),
     smooth((age-DEPART_AT-3.7)/.43)*(1-smooth((age-DEPART_AT-5.8)/.57)))
-  driver.body.rotation.set(.04+.08*Math.abs(car.steer),-.67*reverse-.48*signal,-.21*reverse+.13*signal)
-  driver.head.rotation.set(.021+.063*Math.sin(12*t)*signal,-.81*reverse-.91*signal-.15+.12*Math.sin(t*1.43),.092*Math.sin(t*2.42))
+  driver.body.rotation.set(.04+.08*Math.abs(car.steer),-.67*reverse-.571*signal-.394*glance,-.21*reverse+.191*signal)
+  driver.head.rotation.set(.021+.063*Math.sin(12*t)*signal-.244*glance+.208*nod,
+   -.81*reverse-.911*signal-.36*glance-.15+.12*Math.sin(t*1.43),.092*Math.sin(t*2.42)+.155*signal)
+  driver.body.position.x=-.149*signal
   driver.express(t,driver.head.rotation.y,reverse&&t-s.vanAt<2.9||signal>.67)
   for(const l of driver.limbs){
    contact.set(.184*l.side,.115,-.018);van.column.localToWorld(contact)
    reach(driver,l,contact.x,contact.y,contact.z)
    if(l.side<0){
-    reach(driver,l,-.622,.673,-.384+.087*Math.sin(5*t),signal,false)
-    l.wrist.rotation.z=-.74*signal
+    reach(driver,l,-.843,.762+.101*nod,-.268+.046*Math.sin(5*t),signal,false)
+    l.wrist.rotation.set(.36*signal,-.33*glance,-.727*signal)
    }
   }
   const drive=s.stage<3?0:smooth((t-(s.officeAt??t-20))/13.6)
@@ -412,12 +503,12 @@ export function cast(scene,images,s){
   const lab=labPose(s),wave=s.stage===2&&!f.blind&&p.x>39&&p.z<28
   lara.root.position.set(lab.x,5,lab.z);lara.root.rotation.y=lab.turn
   const running=laraWalk(lara,s)||lab.walking
-  const bend=lab.push*.60+lab.grasp*.39
+  const bend=Math.max(lab.push*.60,lab.mark*.682)+lab.grasp*.39
   lara.body.position.set(0,.884-.146*bend,.411*bend)
   lara.body.rotation.x=bend
   const gaze=clamp(angle(Math.PI-face(lara.root.position,p)-lara.root.rotation.y),-.71,.71)
-  lara.head.rotation.set(.108*Math.sin(t*1.67)-bend*.68,gaze*(1-bend),.085)
-  lara.express(t,gaze,wave&&f.warning||lab.push>.15||t-s.proofAt<2.52)
+  lara.head.rotation.set(.108*Math.sin(lab.clock*1.67)-bend*.68+.271*lab.mark,gaze*(1-bend)+.41*lab.mark,.085-.13*lab.mark)
+  lara.express(lab.clock,gaze+lab.mark*.84,wave&&f.warning||lab.push>.15||t-s.proofAt<2.52)
   for(const j of lara.limbs){
    const cycle=running?Math.sin(13*t)*j.side:0
    j.leg.rotation.x=cycle*.62;j.knee.rotation.x=running?.63*Math.max(0,Math.cos(13*t)*j.side):0
@@ -426,6 +517,17 @@ export function cast(scene,images,s){
    j.wrist.rotation.set(.23*bend,0,j.side*.11)
    reach(lara,j,85-j.side*.491,6.015,lab.labZ+.504,lab.push)
    reach(lara,j,lab.plateX+j.side*.186,6.083,lab.plateZ-.278,lab.grasp)
+  }
+  marker.visible=lab.mark>.01
+  if(marker.visible){
+   const hand=lara.limbs[1]
+   reach(lara,hand,lab.penX-.073,6.142,26.415,lab.mark)
+   hand.wrist.getWorldPosition(jointA)
+   jointB.set(lab.penX,5.976,lab.labZ-.183).lerp(jointA,1-lab.mark)
+   marker.position.lerpVectors(jointA,jointB,.5)
+   direction.subVectors(jointB,jointA)
+   marker.scale.y=Math.max(.001,direction.length())
+   marker.quaternion.setFromUnitVectors(along,direction.normalize())
   }
   if(wave){
    const hand=lara.limbs[0]
@@ -438,7 +540,7 @@ export function cast(scene,images,s){
   twin.root.visible=reflection.root.visible&&p.z<26.51&&p.x>81&&p.x<94&&p.z>19
   if(reflection.root.visible){
    const retreat=clamp((gone-1.24)/2.44),turn=clamp((gone-1.09)*2.2)
-   const ghost={...s.enemies.at(-1),braced:false,breakAt:undefined,missedAt:undefined,x:88.48+retreat*retreat*7.2,y:5,z:20.63-3.88*retreat,
+   const ghost={...s.enemies.at(-1),braced:false,breakAt:undefined,deployAt:undefined,missedAt:undefined,x:88.48+retreat*retreat*7.2,y:5,z:20.63-3.88*retreat,
     yaw:-2.68+3.99*turn,walk:2*turn,phase:gone*10,shield:null,hit:-5,wind:0,reload:0}
    for(const r of [reflection,twin]){
     pose(r,ghost,t);r.stamp.visible=false;r.weapon.visible=false
@@ -450,21 +552,22 @@ export function cast(scene,images,s){
   ted.root.visible=cat.visible
   ted.root.position.set(cat.x,cat.y,cat.z);ted.root.rotation.y=cat.yaw
   ted.root.scale.set(1-.07*duck,1-.283*curl-.264*duck,1-.24*curl)
-  ted.head.position.set(.14*curl,.38-.11*curl-.052*check,.296-.17*curl+.026*jump)
-  const look=.29*Math.sin(t*2.27)
-  ted.head.rotation.set(-.11+.11*Math.sin(t*3)+.45*check+.29*curl-.31*latch,
+  ted.head.position.set(.14*curl-.116*latch,.38-.11*curl-.052*check+.113*latch,.296-.17*curl+.026*jump-.081*latch)
+  const look=.29*Math.sin(t*2.27)-(cat.duct?.38+.647*latch:0)
+  ted.head.rotation.set(-.11+.11*Math.sin(t*3)+.45*check+.29*curl+.164*latch,
     look*(1-curl)-.43*check+1.32*curl,.12*Math.sin(t*2)-.31*curl-.24*check)
   ted.express(t,look,!!cat.duct&&latch>.84,curl)
   ted.tail.visible=curl<.62;ted.curl.visible=curl>.46
   ted.curl.rotation.y=(1-curl)*1.81
   ted.head.scale.set(1,1+.21*curl,1)
-  ted.tail.rotation.x=Math.sin(t*3)*.18-1.49*curl-1.27*duck-1.1*jump
+  ted.tail.rotation.x=Math.sin(t*3)*.18-1.49*curl-1.27*duck-1.1*jump-.51*latch
   ted.tail.rotation.z=.43*Math.sin(t*2)+curl*.64
   for(const {paw,sign} of ted.paws){
-   const front=paw.position.z>0,right=sign>0&&front
+   const front=paw.position.z>0,right=sign>0&&front,hook=front&&!right?latch:0
    const stride=sign*Math.sin(t*22)*.69*walk
-   paw.rotation.set(stride*(1-latch)+(front?-1.08:1.04)*jump+(right?-2.22*check-1.58*latch:0)+.59*curl,0,
-    right?-.47*check+.25*latch:0)
+   paw.rotation.set(stride*(1-latch)+(front?-1.08:1.04)*jump+(right?-2.22*check:0)+.59*curl-2.06*hook,0,
+    right?-.47*check:-.395*hook)
+   paw.scale.y=1+.212*hook
   }
  }
  return {rigs,update,pose}

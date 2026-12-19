@@ -1,6 +1,6 @@
 // Kurze Effekte im selben Weltkoordinatensystem wie der Treffer.
 // Alle Geometrien und der Abziehbildbogen bleiben über Kontrollpunkte hinweg bestehen.
-import {floorAt,solids,machineProgress} from './layout.js';
+import {floorAt,solids,machineProgress,breakables,damageScale,gateLift} from './layout.js';
 import {clamp,vec,eyes,add,wall,dist,len,ground} from './space.js';
 import {muzzle} from './weapons.js';
 const T=globalThis.THREE, P=Math.PI, R=P/2;
@@ -9,10 +9,10 @@ const paperCuts=[white,0xaca99f,0xded8c7,0xf1ece0];
 const word=['K','!','R','T','M','?','A','F','N','Z'];
 
 function stencil(){
-  const cv=document.createElement('canvas');cv.width=cv.height=1024;
+  const cv=document.createElement('canvas');cv.width=2048;cv.height=1024;
   const c=cv.getContext('2d');
   function cell(i,fn){
-    c.save();c.translate((i%4)*256+128,Math.floor(i/4)*256+128);
+    c.save();c.translate((i%8)*256+128,Math.floor(i/8)*256+128);
     c.beginPath();c.rect(-126,-126,252,252);c.clip();c.fillStyle='#fff';fn(c);c.restore();
   }
   cell(0,c=>{
@@ -64,6 +64,32 @@ function stencil(){
   for(let j=0;j<word.length;j++)cell(j+6,c=>{
     c.textAlign='center';c.font='900 224px Impact, Arial';c.fillText(word[j],0,88,210);
   });
+  // Unregelmässiger Durchschlag, ausgefranste Papierkante und abgeplatzter
+  // Lack liegen auf demselben Druckbogen wie die kurzlebigen Spuren.
+  for(let k=0;k<3;k++)cell(16+k,c=>{
+    c.beginPath();
+    for(let j=0;j<32;j++){
+      const a=j*P/16,r=(j%2?48:77)+17*Math.sin((7.3+k)*j);
+      c.lineTo(Math.cos(a)*r,Math.sin(a)*r*(k===1?.63:1));
+    }
+    c.fill();
+    c.strokeStyle='#f3eddf';c.lineWidth=k===1?7:4;
+    for(let j=0;j<11;j++){
+      const a=j*2.4,r=82+32*Math.cos(j*1.3);
+      c.beginPath();c.moveTo(43*Math.cos(a),40*Math.sin(a));
+      c.lineTo(68*Math.cos(a+.1),58*Math.sin(a+.1));
+      c.lineTo(r*Math.cos(a),r*Math.sin(a)*(k===1?.58:1));c.stroke();
+    }
+    c.strokeStyle='#1a191b';c.lineWidth=7;c.beginPath();c.arc(0,0,48,0,2*P);c.stroke();
+    c.fillStyle='#08090b';c.beginPath();c.ellipse(0,0,39,k===1?24:39,0,0,2*P);c.fill();
+  });
+  cell(19,c=>{
+    c.fillStyle='#15161a';c.fillRect(-111,-54,222,108);
+    c.strokeStyle='#fff';c.lineWidth=6;c.strokeRect(-105,-47,210,94);
+    c.fillStyle='#fff';c.font='900 38px Impact, Arial';c.textAlign='center';
+    c.fillText('KORREKTUR',0,12,186);
+    c.fillRect(-87,25,174,4);c.fillRect(-87,-29,174,4);
+  });
   const texture=new T.CanvasTexture(cv);texture.colorSpace=T.SRGBColorSpace;
   return texture;
 }
@@ -78,7 +104,7 @@ export function createFX(scene){
       mat.map=sprites;mat.alphaTest=.47;
       geometry.setAttribute('offset',new T.InstancedBufferAttribute(new Float32Array(2*max),2));
       mat.onBeforeCompile=shader=>{
-        shader.vertexShader='attribute vec2 offset;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv = vMapUv * 0.25 + offset;');
+        shader.vertexShader='attribute vec2 offset;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv = vMapUv * vec2(0.125,0.25) + offset;');
       };
     }
     const m=new T.InstancedMesh(geometry,mat,max);m.frustumCulled=false;m.count=0;
@@ -88,7 +114,20 @@ export function createFX(scene){
   }
   const bits=pool(new T.BoxGeometry(),330),reeds=pool(new T.CylinderGeometry(.5,.5,1,7),250);
   const dust=pool(new T.IcosahedronGeometry(.5,0),124,.46);
-  const spots=pool(new T.PlaneGeometry(),118,1,true);
+  const spots=pool(new T.PlaneGeometry(),156,1,true);
+  const scars=pool(new T.PlaneGeometry(),40,1,true);scars.name='Einschüsse';
+  // Dauerhafte Einschüsse gehören auch ins Vorherbild der Fotokamera,
+  // während die aktuelle Wolke aus Staub und Hülsen ausgeblendet bleibt.
+  scene.add(scars);
+  scars.userData.printMarks=state=>{
+    scars.count=0;printMarks(state);
+    scars.visible=scars.count>0;
+    scars.instanceMatrix.needsUpdate=true;scars.instanceColor.needsUpdate=true;
+    scars.geometry.getAttribute('offset').needsUpdate=true;
+  };
+  const splinter=new T.BufferGeometry();
+  splinter.setAttribute('position',new T.Float32BufferAttribute([-.45,-.36,0,.61,-.28,0,-.25,.76,0],3));
+  const shards=pool(splinter,104,.91);shards.name='Glassplitter';
   const bands=pool(new T.TorusGeometry(.49,.013,5,42),12);
   const glows=pool(new T.IcosahedronGeometry(.5,0),22,.39);
   const blob=pool(new T.IcosahedronGeometry(.5,1),66);
@@ -96,8 +135,9 @@ export function createFX(scene){
   const particles=Array.from({length:240},()=>({life:0}));
   const decals=Array.from({length:54},()=>({life:0}));
   const traces=Array.from({length:19},()=>({life:0}));
-  const impacts=new Map();
-  let tip=0,clip=0,shot=0,t=0,seed=29412,report=null,lastCloud=-12;
+  const impacts=new Map(),tears=new Map(),fixtures=new Map(breakables.map(b=>[b.damageId,b]));
+  const axisZ=new T.Vector3(0,0,1),twist=new T.Quaternion();
+  let tip=0,clip=0,shot=0,t=0,seed=29412,report=null,lastCloud=-12,warningAt=-9;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const signed=()=>random()*2-1;
   function put(m,x,y,z,w,h,d,c,rx=0,ry=0,rz=0,st=-1,q=null) {
@@ -106,7 +146,7 @@ export function createFX(scene){
     tr.position.set(x,y,z);tr.scale.set(w,h,d);
     if(q)tr.quaternion.copy(q);else tr.rotation.set(rx,ry,rz,'YXZ');
     tr.updateMatrix();m.setMatrixAt(index,tr.matrix);m.setColorAt(index,color.setHex(c));
-    if(st>=0)m.geometry.getAttribute('offset').setXY(index,(st%4)*.25,(3-(st>>2))*.25);
+    if(st>=0)m.geometry.getAttribute('offset').setXY(index,(st%8)*.125,(3-(st>>3))*.25);
   }
   const rot=new T.Quaternion();
   function line(a,b,width,c,flat=false) {
@@ -148,6 +188,71 @@ export function createFX(scene){
   function trace(a,b,c,w,duration=.099){
     Object.assign(traces[shot++%traces.length],{a:{...a},b:{...b},c,w,life:duration,full:duration});
   }
+  function printMarks(s){
+    // Der Spielstand besitzt die bleibenden Marken. Ihr Orientierungswinkel
+    // hängt vom Aufschlagort ab und bleibt auch nach dem Laden gleich.
+    for(const m of s.marks||[]){
+      if(m.id&&s.damage?.[m.id]?.level)continue;
+      dir.set(m.nx,m.ny,m.nz).normalize();
+      const angle=17*m.x+7*m.y+3*m.z;
+      rot.setFromUnitVectors(axisZ,dir).multiply(twist.setFromAxisAngle(axisZ,angle));
+      const fibrous=m.mat==='paper'||m.mat==='wood',steel=m.mat==='metal';
+      const width=(fibrous?.245:steel?.149:.194)*(1+.14*Math.sin(angle));
+      put(scars,m.x+.011*dir.x,m.y+.011*dir.y,m.z+.011*dir.z,width,width,1,
+        steel?0xbec6cb:fibrous?0xd2c3a8:white,0,0,0,fibrous?17:steel?18:16,rot);
+    }
+    for(const e of s.stamps||s.enemies){
+      const p=e.tableHit;
+      if(p)put(scars,p.x,p.y+.016,p.z,1.34,1.34,1,optionsGore?red:white,-R,0,-e.yaw,19);
+    }
+  }
+  function paperTears(s){
+    for(const [id,hit] of tears){
+      const b=fixtures.get(id),v=damageScale(s,b);
+      if(!s.damage?.[id])continue;
+      const r=b.w*.5*v+.015,age=s.t-hit.at;
+      const yaw=Math.atan2(hit.x-b.x,hit.z-b.z);
+      let last={x:b.x+Math.sin(yaw)*r,y:hit.y,z:b.z+Math.cos(yaw)*r};
+      // Eine angebrochene Wicklung hängt am tatsächlichen Treffer und zieht
+      // sich mit dem schrumpfenden Kern zurück. Die freie Spitze sackt ab.
+      for(let j=1;j<=6;j++){
+        const a=yaw+.076*j,k=clamp(age*2-j*.048),drop=.019*j*j*k;
+        const point={x:b.x+Math.sin(a)*(r+j*.042),y:Math.max(.045,hit.y-drop+.015*Math.sin(4*j+age*6)),
+          z:b.z+Math.cos(a)*(r+j*.042)};
+        line(last,point,.066,black,true);line({...last,y:last.y+.009},{...point,y:point.y+.009},.059,white,true);
+        last=point;
+      }
+    }
+  }
+  function fracture(s,e,options){
+    const p=e.pos,n=e.normal||{x:0,y:1,z:0},b=fixtures.get(e.id);
+    const glass=e.kind==='pane',lamp=e.kind==='lamp',large=e.level===2;
+    if(e.kind==='roll'&&b)tears.set(e.id,{...p,at:s.t});
+    const count=glass?38:lamp?19:large?29:18;
+    for(let j=0;j<count;j++){
+      // Die Scheibe reisst vom Einschlag nach aussen. Nur die betreffende
+      // Scheibe verliert Stücke, Pfosten und Oberlicht bleiben stehen.
+      let origin=p;
+      if(b&&(glass||lamp)&&j>5){
+        const u=j/count,extent=glass?.9:.62;
+        origin={x:clamp(p.x+signed()*b.w*u*extent,b.x-b.w*.49,b.x+b.w*.49),
+                y:clamp(p.y+signed()*b.h*u*extent,b.y-b.h*.49,b.y+b.h*.49),
+                z:clamp(p.z+signed()*b.d*u*extent,b.z-b.d*.49,b.z+b.d*.49)};
+      }
+      const outward=glass?(j%3?-1:1)*random()*3.4:random()*2.6;
+      const x=outward*n.x+signed()*2.1,y=(lamp?-.7:1.6)+signed()*1.78+outward*n.y,z=outward*n.z+signed()*2.1;
+      if(glass||lamp){
+        const a=toss('shard',origin,x,y,z,.07+random()*(lamp?.12:.25),j%4?white:0x98b9bd,1.76+random()*.91);
+        a.turn=11*signed();
+      }else toss('paper',origin,x,y,z,(large?.17:.103)+random()*.18,paperCuts[j%4],1.27+random()*.82);
+    }
+    for(let j=0;j<(glass?5:10);j++)
+      toss('dust',p,n.x+signed()*1.3,.19+random()*.88,n.z+signed()*1.3,.14+random()*.18,lamp?charcoal:grey,.36+random()*.45);
+    if(lamp){
+      if(!options.flash)toss('flash',p,0,0,0,.63,white,.075);
+      for(let j=0;j<16;j++)toss('spark',p,signed()*2.4,-1-random()*3,signed()*2.4,.11,brass,.16+random()*.31);
+    }
+  }
   function spray(s,e,options) {
     const full=options.gore==='full',dry=options.gore==='off',point=e.at;
     const narrow=e.id==='bow',burst=e.id==='mp',fan=e.id==='pump';
@@ -167,6 +272,8 @@ export function createFX(scene){
   }
   function event(s,e,options={},emit=()=>{}) {
     report=emit;
+    if(e.type==='damage'){fracture(s,e,options);return;}
+    if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
       if(e.id==='bow')return;
       const origin=e.origin;
@@ -200,12 +307,16 @@ export function createFX(scene){
     }
     if(e.type==='impact'){
       const p=e.pos,hard=e.mat==='metal'||e.mat==='tile',glass=e.mat==='glass';
-      const n=Math.min(18,e.force*(hard?2:1)+2);
+      const n=Math.min(18,(e.force||2)*(hard?2:1)+2),normal=e.normal;
       for(let i=0;i<n;i++) {
         const c=glass?i%2?white:grey:hard?i%2?brass:white:e.mat==='wood'?0x9b8063:paperCuts[i%4];
-        toss(hard?'spark':'paper',p,signed()*3,random()*3.9,signed()*3,.063+random()*.089,c,hard?.19+random()*.16:.73);
+        const out=normal?random()*2.6:0;
+        toss(hard?'spark':glass?'shard':'paper',p,signed()*2.1+out*(normal?.x||0),
+          random()*3.9+out*(normal?.y||0),signed()*2.1+out*(normal?.z||0),.063+random()*.089,c,hard?.19+random()*.16:.73);
       }
-      scar(s,p,black,glass?.45:.16,glass?0:4,9);return;
+      if(!glass&&!hard)for(let j=0;j<3;j++)toss('dust',p,signed()*.91,random()*.73,signed()*.91,.15,grey,.31);
+      if(!normal&&!e.damageId)scar(s,p,black,glass?.45:.16,glass?0:4,9);
+      return;
     }
     if(e.type==='blood'&&!e.ko){spray(s,e,options);return;}
     if(e.type!=='kill'||e.ko)return;
@@ -257,9 +368,9 @@ export function createFX(scene){
           if(a.size>.079&&random()<.4)lay(a,a.c,.23+random()*.21,0,3.15);
           a.life=0;return;
         }
-        const bounce=kind==='case'&&a.bounces<3&&a.dy<-.61;
+        const bounce=(kind==='case'&&a.bounces<3||kind==='shard'&&!a.bounces)&&a.dy<-.61;
         if(bounce){
-          if(a.bounces===0)report?.({type:'sound',name:'shell',pos:{x:a.x,y:a.y,z:a.z},detail:ground(a)});
+          if(kind==='case'&&a.bounces===0)report?.({type:'sound',name:'shell',pos:{x:a.x,y:a.y,z:a.z},detail:ground(a)});
           a.bounces++;a.dy*=-.31;a.dx*=.53;a.dz*=.53;a.turn*=.6;
         }else {
           a.bounces=4;a.dy=0;a.dx*=.26;a.dz*=.26;a.turn=0;
@@ -279,6 +390,9 @@ export function createFX(scene){
       put(bits,x,y,z,.59*size,size,.36*size,black,tilt);
       put(bits,x,y+.13*size*cs-.19*size*sn,z+.13*size*sn+.19*size*cs,.4*size,.18*size,.034*size,teal,tilt);
       line({x:x-.071,y:y+cs*size*.42,z:z+sn*size*.42},{x:x-.071,y:y+cs*size*1.17,z:z+sn*size*1.17},.031,black);
+    }else if(kind==='shard'){
+      const flat=a.bounces>1;
+      put(shards,x,y,z,sizeNow,sizeNow*.71,1,c,flat?-R:angle,flat?0:angle*.61,angle*.4);
     }else if(kind==='paper'){
       put(bits,x,y,z,sizeNow,.009,sizeNow*.65,c,a.bounces?0:angle,angle*.47);
     }else if(kind==='drop'||kind==='spark'){
@@ -348,15 +462,24 @@ export function createFX(scene){
         impacts.set(e.id,e.slam);
         if(s.t-e.slam<.2){
           const missed=e.missedAt===e.slam;
-          const q=missed&&e.aim?{...e.aim}:add(e,vec(e.yaw),e.kind==='boss'?1.94:1.04);
-          q.y=floorAt(q.x,q.z,q.y)+.052;
-          lay(q,optionsGore?red:black,e.kind==='boss'?2.22:1.03,1,2.9);
+          const q=e.tableHit?{...e.tableHit}:missed&&e.aim?{...e.aim}:add(e,vec(e.yaw),e.kind==='boss'?1.94:1.04);
+          if(!e.tableHit){
+            q.y=floorAt(q.x,q.z,q.y)+.052;
+            lay(q,optionsGore?red:black,e.kind==='boss'?2.22:1.03,1,2.9);
+          }
           if(missed){
             for(let i=0;i<9;i++)toss('spark',q,signed()*2.7,random()*3.4,signed()*2.7,.12,brass,.18+random()*.13);
             for(let i=0;i<5;i++)toss('dust',q,signed(),.68+random(),signed(),.26,grey,.41);
           }
           for(let i=0;i<12;i++)toss('paper',q,signed()*2.75,1.25+random()*2.7,signed()*2.75,.22,paperCuts[i%4],.83);
         }
+      }
+    }
+    if(s.t-warningAt<.54||gateLift(s,'dispatch')>0&&gateLift(s,'dispatch')<1){
+      for(const side of [-1,1]){
+        const x=64+side*.62;
+        for(let i=-4;i<=4;i++)put(bits,x,.019,54.5+i*.49,.72,.023,.193,brass,0,.57*side);
+        put(spots,x,1.51,54.5,.94,.94,1,brass,0,side*R,0,5);
       }
     }
     if(s.transit?.kind==='hook'){
@@ -386,9 +509,11 @@ export function createFX(scene){
   }
   function update(s,dt=0,options={}) {
     if(s.t<t-.02)reset();
+    if(s.mode==='table'||s.mode==='lock')return;
     t=s.t;optionsGore=options.gore!=='off';
     loosePaper(s);
     for(const pool of pools)pool.count=0;
+    printMarks(s);paperTears(s);
     for(const a of particles)animate(s,a,dt,options);
     for(const a of decals)if(a.life>0){
       a.life-=dt;if(a.life<=0||!optionsGore&&(a.c===red||a.c===ox))continue;
@@ -412,13 +537,13 @@ export function createFX(scene){
       m.visible=m.count>0;
       if(!m.visible)continue;
       m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;
-      if(m===spots)m.geometry.getAttribute('offset').needsUpdate=true;
+      if(m===spots||m===scars)m.geometry.getAttribute('offset').needsUpdate=true;
     }
   }
   function reset() {
     for(const list of [particles,traces,decals])for(const a of list)a.life=0;
     for(const batch of pools){batch.visible=false;batch.count=0;}
-    impacts.clear();t=tip=clip=shot=0;lastCloud=-12;seed=29412;report=null;
+    impacts.clear();tears.clear();t=tip=clip=shot=0;lastCloud=-12;warningAt=-9;seed=29412;report=null;
   }
   function prepare(renderer){
     renderer.initTexture(sprites);

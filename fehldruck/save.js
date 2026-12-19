@@ -2,7 +2,8 @@
 // Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
 import {newGame} from './mission.js'
 import {GUNS,resetTrigger} from './weapons.js'
-import {floorAt} from './layout.js'
+import {floorAt,breakables,solids} from './layout.js'
+import {restoreGate} from './environment.js'
 import {stand} from './space.js'
 
 const KEY='nassfutter.fehldruck.v2'
@@ -71,6 +72,8 @@ function enemy(e,i){
      !['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
   if((e.hp===0)!==['dead','ko'].includes(e.state))return false
   if(e.wind>0&&!xyz(e.aim))return false
+  if(e.tableHit!=null&&!xyz(e.tableHit)||e.volley!==undefined&&!integer(e.volley,4)||
+     e.zone!==undefined&&!['head','torso','arm','leg'].includes(e.zone))return false
   if(e.shield!==null&&(!spawn.shield||!list(e.shield,2,x=>x===0||x===1)||e.shield.length!==2))return false
   if(e.goal&&!xyz(e.goal)||e.cover&&!xyz(e.cover))return false
   if(e.flank!=null&&e.flank!==true&&!xyz(e.flank))return false
@@ -92,15 +95,38 @@ function progress(s){
   return true
 }
 
+const parts=new Map(breakables.map(b=>[b.damageId,b]))
+const materials=new Set([...solids.map(b=>b.mat),'concrete','wet'])
+function surroundings(s){
+  if(!record(s.damage)||!Object.entries(s.damage).every(([id,h])=>{
+    const b=parts.get(id)
+    return b&&record(h)&&integer(h.level,b.kind==='roll'?2:1)&&h.level>0&&
+      between(h.at,0,s.t)&&between(h.from,.46,1)
+  }))return false
+  if(!list(s.marks,32,m=>xyz(m)&&materials.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
+    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||parts.get(m.id)?.kind==='roll')))return false
+  if(s.uiTime!==undefined&&!between(s.uiTime,s.t-1e-6,1e9)||
+     s.tableUiAt!==undefined&&!between(s.tableUiAt,0,s.uiTime))return false
+  if([s.dispatchMotor,s.dispatchPhase,s.dispatchLift].every(k=>k===undefined))return true
+  const u=s.dispatchPhase
+  return !!s.flags.swap&&between(u,0,1)&&between(s.dispatchLift,0,1)&&
+    Math.abs(u*u*(3-2*u)-s.dispatchLift)<1e-6&&[-1,0,1].includes(s.dispatchMotor)
+}
+
 function restore(raw){
   if(typeof raw!=='string'||raw.length>260000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
+  if(!record(s))return null
+  // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
+  if(s.damage===undefined)s.damage={}
+  if(s.marks===undefined)s.marks=[]
   if(!safeTree(s)||!shape(s,defaultState)||s.version!==2||s.mode!=='play'||s.reading!=null||s.practice||s.t<0||
     !shape(s.p,defaultState.p)||!xyz(s.p)||!between(s.p.hp,.01,100)||!between(s.p.armor,0,30)||
     !between(s.p.eye,.99,1.7)||!between(s.p.pitch,-1.48,1.48)||!between(s.p.lean,-.48,.48)||
     !shape(s.stats,defaultState.stats)||!list(s.stats.seconds,5,x=>finite(x)&&x>=0)||s.stats.seconds.length!==5||
-    !list(s.enemies,25,enemy)||s.enemies.length!==25||!inventory(s)||!progress(s))return null
+    !list(s.enemies,25,enemy)||s.enemies.length!==25||!inventory(s)||!progress(s)||!surroundings(s))return null
+  restoreGate(s)
   if(!list(s.bolts,12,xyz)||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
      !list(s.projectiles,24,q=>xyz(q)&&[q.vx,q.vy,q.vz,q.born].every(finite)&&
       ['grenade','bow','bottle','ashtray'].includes(q.item)))return null

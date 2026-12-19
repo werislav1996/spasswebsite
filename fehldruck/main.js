@@ -1,3 +1,5 @@
+import {observe} from './spieltest.js'
+import {tedPosition} from './layout.js'
 import {files} from './spuren.js'
 import {buildWorld} from './world.js'
 import {createPickups} from './pickups.js'
@@ -53,6 +55,7 @@ async function boot(){
  const pickups=createPickups(scene),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
  const hud=createHUD(camera,audio,images,pages,photo,files(scene,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
+ const playtest=new URLSearchParams(location.search).get('spieltest')==='1'?observe(names):null
  function resize(){
   const cap=controls.mobile()?1280:1920
   renderer.setPixelRatio(Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight))*scale)
@@ -73,10 +76,10 @@ async function boot(){
   $('continue').hidden=!load();$('menu').hidden=false;$('game').hidden=true
  }
  function begin(next,write=false){
-  clear();s=next;resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
+  clear();s=next;playtest?.begin(s,write);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false
   if(write&&!save(s))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
-  if(s.practice)hud.event(s,{type:'hint',text:'Üben · 1–8 oder ⇄ antippen, für das Waffenrad halten'})
+  if(s.practice)hud.event(s,{type:'hint',text:'1–8 wechseln · I prüfen · ⇄ halten für das Waffenrad'})
  }
  function pause(){
   if(!['play','table','lock'].includes(s.mode))return
@@ -117,6 +120,7 @@ async function boot(){
  })
  $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()})
  function emit(e){
+  playtest?.event(s,e)
   if(e.type==='save'){if(!save(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})}
   else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t);if(e.last)audio.play('last')}
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t)
@@ -129,13 +133,17 @@ async function boot(){
  }
  function render(delta){
   const title=s.mode==='title',end=s.mode==='ending',p=s.p
+  if(s.mode==='table'||s.mode==='lock')delta=0
   const ratio=innerWidth/innerHeight
   if(title){
    camera.fov=ratio<1?76:57
    camera.position.set(21.7,1.97,78.9)
    camera.lookAt(ratio<1?15.85:13.25,ratio<1?1.22:2.8,70.5)
   }else if(end){
-   camera.fov=51;camera.position.set(17.31,1.73,74.6);camera.lookAt(15.81,1.23,74.05)
+   const ted=tedPosition(s),u=clamp((s.t-s.endAt)/1.7)
+   const follow=options.motion?0:1-u*u*(3-2*u)
+   camera.fov=51;camera.position.set(17.31,1.73,74.6)
+   camera.lookAt(15.81+(ted.x-15.91)*follow,1.23+(ted.y-1.07)*follow,74.05+(ted.z-74.02)*follow)
   }else{
    const eye=eyes(p),a=clamp(lag/dt)
    if(previous){eye.x+=(previous.x-eye.x)*(1-a);eye.y+=(previous.y-eye.y)*(1-a);eye.z+=(previous.z-eye.z)*(1-a)}
@@ -160,11 +168,11 @@ async function boot(){
   if(s.mode==='title'){s.t+=delta;render(delta);return}
   lag=Math.min(lag+delta,.1)
   while(lag>=dt-1e-8){
-   previous=eyes(s.p);const mode=s.mode
+   previous=eyes(s.p);const mode=s.mode;playtest?.sample(s)
    step(s,controls.sample(now-lag*1000+dt*1000),dt,emit);lag-=dt
    if(mode!==s.mode){
     controls.flush()
-    if(s.mode==='table'||s.mode==='lock')unlock()
+    if(s.mode==='table'||s.mode==='lock'){previous=null;resetTrigger(s.w);unlock()}
     if(s.mode==='play')controls.lock()
    }
   }
@@ -183,7 +191,14 @@ async function boot(){
  }
  resize();menu();$('menu').hidden=true
  render(0);fx.prepare(renderer)
- renderer.compile(scene,camera);renderer.compile(arms.scene,arms.camera)
+ renderer.compile(scene,camera)
+ // Auch verdeckte Hallen und die Handkamera brauchen beim ersten Einsatz
+ // Vertexpuffer. Im Ladebild reicht ein winziges Zeichenfenster für den Upload.
+ const warm=newGame()
+ warm.stage=5;warm.t=1;warm.flags.swap=true;warm.bossAt=1
+ Object.assign(warm.p,{x:47,y:0,z:36});actors.update(warm,0,options)
+ renderer.setScissorTest(true);renderer.setScissor(0,0,4,4)
+ try{arms.render(renderer,warm,0,options)}finally{renderer.setScissorTest(false)}
  try{await strip.prepare()}finally{fx.reset()}
  render(0);$('menu').hidden=false;$('loading').hidden=true;last=performance.now();requestAnimationFrame(animate)
 }

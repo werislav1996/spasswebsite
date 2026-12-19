@@ -33,6 +33,8 @@ class Host(http.server.SimpleHTTPRequestHandler):
           <script type=module>
           import {createAudio} from '/fehldruck/audio.js'
           import {lines} from '/fehldruck/dialogue.js'
+          import {werk} from '/fehldruck/audio/werk.js'
+          window.samples=werk
           window.words=Object.values(lines).flat()
           window.a=createAudio()
           document.querySelector('button').onclick=async()=>{window.enabled=await a.unlock()}
@@ -53,11 +55,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const next=new WeakMap()
           window.starts=[]
           AudioBufferSourceNode.prototype.start=function(t,...args){
-            const v={when:t,now:this.context.currentTime,src:this,low:18000,pan:0}
+            const v={when:t,now:this.context.currentTime,src:this,low:18000,pan:0,gains:[],length:args[1]}
             for(let n=next.get(this);n;n=next.get(n)){
               if(n instanceof BiquadFilterNode){v.low=n.frequency.value;v.filter=n}
               if(n instanceof StereoPannerNode){v.pan=n.pan.value;v.stereo=n}
-              if(n instanceof GainNode){v.gain=n.gain.value;break}
+              if(n instanceof GainNode){
+                if(!v.gains.length)v.gain=n.gain.value
+                v.gains.push(n.gain)
+              }
             }
             starts.push(v)
             return nativeStart.call(this,t,...args)
@@ -85,7 +90,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const meterPeak=()=>{meter.getFloatTimeDomainData(d);return Math.max(...d.map(Math.abs))}
           const mono=!!navigator.maxTouchPoints
           a.set({master:mono?.09:.83,effects:1,dialog:.95,music:.48})
-          const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1}
+          const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=['pistol','mp','bow','revolver','rifle','pump','carbine','dual']
           const peaks=[]
           for(let spin=0;meter.context.currentTime<.36&&spin<120;spin++)await wait(25)
@@ -134,20 +139,103 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           }
           ok(collar[0]>.25&&collar[1]<-.25,'Halsband ohne Ort '+collar)
           ok(a.play('stampMiss',[43,0,35])&&a.play('paw'),'Bodenanschlag oder Pfoten')
+          a.reset();a.play('purr');const purr=starts.at(-1).src.buffer
+          a.reset();s.flags={calledTed:true,ted:true};s.tedAt=4;s.t=6.81
+          Object.assign(s.p,{x:64.6,y:5,z:39.36,yaw:0});a.update(s,.016)
+          ok(!a.play('paw'),'Tritte im Sprung')
+          s.t=7.32;starts.length=0;ok(a.play('paw'),'Tritt nach der Landung')
+          ok(starts[0].src.buffer.length===samples.grateStep0[1],'Pfoten auf der Galerie')
+          s.t=8;await wait(120);a.update(s,.016)
+          ok(starts.filter(v=>!v.src.loop&&v.src.buffer===purr).length===1,'Rückmeldung vom Steg')
           a.reset();s.p.yaw=0;s.flags={};s.t=5
-          starts.length=0;Object.assign(s.p,{x:71,z:54});a.update(s,.016)
+          starts.length=0;Object.assign(s.p,{x:71,y:0,z:54});a.update(s,.016)
           const belt=starts.find(v=>v.src.loop&&v.src.buffer.length===96000&&v.low>9000&&v.pan===0)
           ok(belt?.filter,'Bandfilter')
           const high=belt.filter.frequency.value
           Object.assign(s.p,{x:61,z:46});a.update(s,.016);await wait(390)
           ok(belt.filter.frequency.value<high*.36,'fehlende Überblendung des laufenden Bandes')
+          const beltLow=belt.filter.frequency.value
+          // Sichtachse durch ein tatsächlich zerbrechliches Fenster und das Versandtor.
+          a.reset();Object.assign(s.p,{x:76,z:68,y:0});s.t=7;a.update(s,.016)
+          const checkSound=(name,pos,detail)=>{
+            const i=starts.length
+            ok(a.play(name,pos,detail),'fehlender Ton '+name)
+            return starts[i]
+          }
+          const windowClosed=checkSound('metal',[76,1.58,64])
+          s.damage.rampe2={level:1,at:s.t}
+          const windowOpen=checkSound('metal',[76,1.58,64])
+          ok(windowOpen.low>9000&&windowClosed.low<2300,'Scheibenfilter '+[windowClosed.low,windowOpen.low])
+          Object.assign(s.p,{x:62,z:54.5,yaw:Math.PI/2});s.dispatchLift=0
+          const gateDown=checkSound('metal',[66,1.55,54.5])
+          s.dispatchLift=1
+          const gateUp=checkSound('metal',[66,1.55,54.5])
+          ok(gateDown.low<gateUp.low*.25,'Versandtor dämpft nicht')
+          const nearHit=checkSound('tile',[63,1.55,54.5]),farHit=checkSound('tile',[86,1.55,54.5])
+          ok(farHit.gain<nearHit.gain*.4&&farHit.length<nearHit.length&&farHit.when-farHit.now>.056,'Distanz des Einschlags')
+          const downstairs=checkSound('step',[62,0,55.8],'metal')
+          const overhead=checkSound('step',[62,5,53.2],'metal')
+          ok(downstairs.pan>0&&overhead.pan<0&&overhead.src.buffer.duration>downstairs.src.buffer.duration,'Schritte auf dem Steg')
+          const cues=['paneBreak','lampBreak','rollTear','rollTear','gateWarn','gateClose','gateStop','gateOpen','stampTable']
+          const lengths=cues.map((id,i)=>checkSound(id,[64,1.58,54.5],i===3?2:1).src.buffer.length)
+          ok(new Set(lengths).size===cues.length,'gleiche Signale '+lengths)
+          ok(lengths[3]===samples.rollBurst0[1]&&lengths[4]===samples.gateWarn[1],'falsche zweite Lage oder Warnung')
+          const drive=checkSound('gateClose',[64,3.7,54.5]).src
+          let stopped=false;drive.addEventListener('ended',()=>{stopped=true})
+          checkSound('gateStop',[64,3.7,54.5])
+          for(let i=0;i<12&&!stopped;i++)await wait(15)
+          ok(stopped,'Antrieb trotz Lichtschranke aktiv')
+          // Stille im Weltbus bei weiterlaufendem Dialog. Das letzte Stimm-
+          // Ducking und eine echte Pause dürfen die Leseblende nicht aufheben.
+          a.reset();starts.length=0;Object.assign(s.p,{x:78,y:5,z:16,yaw:0})
+          s.t=10;a.update(s,.016)
+          const score=starts.find(v=>!v.src.loop&&v.src.buffer.length===samples.bass[1])
+          const lamp=starts.find(v=>v.src.loop&&v.src.buffer.length===96000&&v.low>9000&&v.pan===0)
+          ok(lamp&&score,'fehlender Musik- oder Leuchtenbus')
+          await wait(185)
+          const lampGain=lamp.gains[0].value
+          s.damage.satz={level:1,at:s.t};a.update(s,.016);await wait(360)
+          ok(lamp.gains[0].value<lampGain*.3,'zerstörte Leuchte summt weiter')
+          const cue=words.find(([role])=>role==='Lara')
+          ok(a.voice(cue[0],null,cue[1])>1,'Dialog beim Leuchttisch')
+          const speech=starts.at(-1).src
+          let interrupted=false;speech.addEventListener('ended',()=>{interrupted=true})
+          const gameGate=lamp.gains[2],musicGate=score.gains[2]
+          for(const type of ['table','lock','reading']){
+            s.mode=type==='lock'?'lock':'table';s.reading=type==='reading'?'nachtrag':null
+            const count=starts.length;a.update(s,.016)
+            ok(a.stats().reading&&a.stats().state==='running'&&starts.length===count,'Spielklänge während der Lektüre')
+            ok(!a.shot('pistol')&&!a.play('gateWarn',[64,2,54.5]),'Welt läuft weiter')
+            const ui=checkSound(type==='lock'?'click':'paper')
+            ok(!ui.gains.includes(gameGate)&&!ui.gains.includes(musicGate),'Papier/Klick auf stummem Bus')
+            if(type==='table'){
+              await wait(340)
+              ok(!interrupted&&meterPeak()>.0001,'Sprache abgebrochen')
+              ok(gameGate.value<.005&&musicGate.value<.02,'Leseblende '+[gameGate.value,musicGate.value])
+              a.pause();await wait(85)
+              ok(a.stats().state==='suspended'&&a.stats().reading,'Fokusverlust in Lektüre')
+              a.pause(false);await wait(115);a.update(s,.016)
+              ok(a.stats().state==='running'&&gameGate.value<.005,'Leseblende nach Rückkehr verloren')
+            }
+          }
+          s.mode='play';s.reading=null;a.update(s,.016);await wait(320)
+          ok(!a.stats().reading&&gameGate.value>.95&&musicGate.value>.87,'kein Wiederanlauf')
+          ok(!interrupted,'Sprache bei Rückkehr neu gestartet')
           a.reset()
-          const reports=[]
+          const reports=[],returns=[]
           for(const [x,z,y,zone] of [[16,74,0,'street'],[10,44,0,'yard'],[35,18,0,'rotary'],
             [80,15,5,'office'],[94,50,4,'stairs'],[82,51,0,'shipping'],[46,54,0,'fold']]){
+            a.reset()
             Object.assign(s.p,{x,y,z});s.t+=.18;a.update(s,.18)
             ok(a.stats().room===zone,zone);reports.push(a.stats().room)
+            const i=starts.length
+            ok(a.shot('pistol'),'Testschuss '+zone)
+            const dry=starts[i],wet=starts[i+1]
+            ok(dry.src.buffer===wet.src.buffer&&wet.gain<dry.gain&&wet.low<dry.low,'Raumantwort '+zone)
+            returns.push(Math.round((wet.when-dry.when)*1000))
           }
+          ok(returns.every((t,i)=>Math.abs(t-[96,61,42,16,28,33,45][i])<=2),'Reflexionen '+returns)
+          a.reset();a.update(s,.016)
           for(let i=0;i<90;i++)a.play('metal',[43,2,52])
           const before=a.stats()
           for(const id of keys)ok(a.shot(id),'verlorener Schuss '+id)
@@ -184,8 +272,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             for(let j=0;j<10;j++){s.t+=.02;a.update(s,.02);await wait(20)}
           }
           a.reset();a.pause()
-          return {mono,files:a.stats().files,reports,peaks:[Math.min(...peaks),Math.max(...peaks)],
-            cadence:paired.at(-1)-paired.at(-2),collar,gate:[shut.low,open.low],belt:[high,belt.filter.frequency.value],
+          return {mono,files:a.stats().files,reports,returns,peaks:[Math.min(...peaks),Math.max(...peaks)],
+            cadence:paired.at(-1)-paired.at(-2),collar,gate:[shut.low,open.low],belt:[high,beltLow],
+            pane:[windowClosed.low,windowOpen.low],dispatch:[gateDown.low,gateUp.low],cues:cues.length,
+            hitDelayMs:Math.round(1000*(farHit.when-farHit.now)),reading:true,
             ownShots:loaded.ownShots,active:loaded.active,stolen:loaded.stolen,loops}
         }""")
         print(metrics)

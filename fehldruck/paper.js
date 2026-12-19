@@ -120,6 +120,8 @@ export function paperScene(scene,pages,photo){
   const o=new T.Mesh(new T.PlaneGeometry(w,h,8,8),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,alphaTest:.5}))
   o.rotation.x=-Math.PI/2;o.position.set(x,y,z);scene.add(o);return o
  }
+ const underline=new T.Mesh(new T.BoxGeometry(.286,.004,.012),new T.MeshBasicMaterial({color:0xc91d18}))
+ underline.name='Markierter Beleg';scene.add(underline)
  const lab=sheet(photo,85,5.958,26,1.94,1.08),stack=sheet(pages[0],15.79,1.064,74,.58,.745)
  const good=sheet(pages[1],15.79,1.069,74,.58,.745),plate=sheet(pages[1],89,6.019,29,.49,.65)
  for(let i=0;i<COPIES;i++){
@@ -141,6 +143,8 @@ export function paperScene(scene,pages,photo){
   for(const o of prints)o.material.map=cover
   const pose=labPose(s)
   lab.position.z=pose.labZ;lab.rotation.z=Math.PI
+  underline.visible=pose.stroke>0
+  underline.scale.x=pose.stroke;underline.position.set(84.425+.143*pose.stroke,5.966,pose.labZ-.183)
   plate.visible=!!s.flags.proof&&!s.flags.plate;plate.position.set(pose.plateX,6.019,pose.plateZ)
   stack.visible=!s.flags.started;good.visible=!!s.flags.started
   stack.rotation.x=-Math.PI/2+Math.sin(s.t*3)*.046

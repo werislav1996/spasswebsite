@@ -214,4 +214,67 @@ for(const id of Object.keys(GUNS)){
   r.tick({fire:true,impulse:.8});
   assert.ok(before>0);assert.equal(r.shots()[1].pitch,before);
 }
-console.log('Waffentests bestanden, inklusive Nachholschritten, Auswurf beim Wechsel, Direktwahl und Atemstabilisierung.');
+// Keine Prüfmarke darf einen Schuss, Auswurf, Ladestand oder eine
+// Waffenfunktion ändern. Vor und nach jedem Handkontakt erneut abbrechen.
+let inspectionCuts=0;
+for(const id of Object.keys(GUNS)){
+  const full=testRig(id),initial=structuredClone(full.g);
+  full.tick({inspect:true});
+  const check=full.w.inspect;
+  assert.equal(check.id,id);
+  full.advance(360);
+  assert.ok(!full.w.inspect);
+  assert.deepEqual(full.g,initial);
+  const marks=full.events.filter(e=>e.inspection);
+  assert.ok(marks.length>=3&&marks.length<=4);
+  assert.ok(marks.every(e=>e.type==='mechanic'&&e.id===id));
+  assert.ok(!full.events.some(e=>e.type==='case'||e.type==='shot'));
+  for(const mark of marks)for(const delta of [-1,1]){
+    const delay=Math.floor((mark.time-check.start)/dt)+delta;
+    for(const stop of ['fire','aim','switch','repeat','pause','blocked','reload']){
+      const r=testRig(id);
+      if(stop==='reload')r.g.mag--;
+      const before=structuredClone(r.g);
+      r.tick({inspect:true});r.advance(delay);
+      const heard=r.events.filter(e=>e.inspection).length;
+      if(stop==='switch')pickup(r.w,id==='pistol'?'mp':'pistol',r.state.t);
+      if(stop==='pause')resetTrigger(r.w);
+      r.tick({pressed:stop==='fire',fire:stop==='fire',aim:stop==='aim',inspect:stop==='repeat',
+        blocked:stop==='blocked',reload:stop==='reload'});
+      assert.ok(!r.w.inspect,stop+' wurde bei '+id+' ignoriert');
+      if(stop==='reload'){
+        assert.ok(r.w.reload);
+        const reload=structuredClone(r.w.reload);
+        r.tick({inspect:true});assert.deepEqual(r.w.reload,reload);
+        cancelReload(r.w);
+      }
+      if(stop==='aim'&&id!=='dual')assert.ok(r.w.aim>0);
+      if(stop==='fire'){
+        assert.equal(r.shots().length,1);
+        assert.equal(r.shots()[0].time,r.state.t);
+        assert.equal(r.g.mag+r.g.left,before.mag+before.left-1);
+      }else{
+        assert.equal(r.shots().length,0);
+        assert.equal(r.g.mag+r.g.left+r.g.reserve,before.mag+before.left+before.reserve);
+      }
+      r.advance(350);
+      assert.equal(r.shots().length,+(stop==='fire'));
+      assert.equal(r.events.filter(e=>e.inspection).length,heard);
+      inspectionCuts++;
+    }
+  }
+  // Gleichzeitig gedrückter Abzug hat Vorrang. Ein leeres Patronenlager
+  // bleibt bei der Prüfung leer, auch der vorgespannte Hahn bleibt gespannt.
+  const r=testRig(id);
+  r.tick({inspect:true,pressed:true});assert.equal(r.shots().length,1);assert.ok(!r.w.inspect);
+  const empty=testRig(id);
+  empty.g.mag=empty.g.left=0;
+  if(id==='revolver')empty.g.spent=6;
+  const saved=structuredClone(empty.g);
+  empty.tick({inspect:true});empty.advance(350);assert.deepEqual(empty.g,saved);
+  const alt=testRig(id);
+  if(['pistol','mp','revolver','bow','rifle','carbine'].includes(id)){
+    alt.g.alt=true;alt.tick({inspect:true});alt.advance(350);assert.equal(alt.g.alt,true);
+  }
+}
+console.log('Waffentests bestanden, inklusive Nachholschritten, Auswurf beim Wechsel, Direktwahl, Atemstabilisierung und',inspectionCuts,'Inspektionsabbrüchen.');

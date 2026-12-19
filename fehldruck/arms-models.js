@@ -1,4 +1,4 @@
-import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend} from './arms-mesh.js';
+import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
 const T=globalThis.THREE;
 function ironSights(g,rear,front,y){
   bevel(g,K,0,y-11,rear,41,10,16,3);
@@ -23,6 +23,10 @@ function stock(g,id){
   bevel(g,K,0,-37,257,55,93,16);
   if(walnut){
     for(let i=0;i<4;i++)box(g,leather,-23,-9-i*7,131,2,2,78,.073*i);
+    for(const side of [-1,1]){
+      wear(g,23.15*side,-7,124,84,163,0xc47946,0xf1be83);
+      for(let j=0;j<4;j++)streak(g,0x4c281e,25.65*side,-24-j*7,208,72-j*8,1.9,.095*j-.11);
+    }
   }else{
     for(let j=0;j<6;j++)box(g,coal,0,7,95+j*12,34,5,8);
     box(g,nickel,-23,-19,128,3,4,84);
@@ -41,15 +45,18 @@ function scope(g,y,z,len){
     box(g,j%3===0?steel:coal,32*Math.cos(a),y+32*Math.sin(a),z,6,19,len-22,0,0,a);
   }
   cyl(g,coal,0,y+37,z,16,21);
-  cyl(g,iron,0,y+47,z,18,9);
-  cyl(g,K,0,y+53,z,15,3);
-  for(let i=0;i<10;i++)box(g,steel,17*Math.sin(i*.628),y+47,z+17*Math.cos(i*.628),3,8,4,0,i*.628);
+  const knob=group(g,0,y+47,z);
+  cyl(knob,iron,0,0,0,18,9);
+  cyl(knob,K,0,6,0,15,3);
+  box(knob,red,0,7.8,8,3,1,13);
+  for(let i=0;i<16;i++)box(knob,i%4?steel:white,17*Math.sin(i*PI/8),0,17*Math.cos(i*PI/8),2,8,4,0,i*PI/8);
   for(const side of [-1,1])cyl(g,coal,side*36,y,z,14,14,0,0,PI/2);
   for(const side of [-1,1]){
     box(g,K,side*15,y,z,26,1.3,1);
     box(g,K,0,y+side*15,z,1.3,26,1);
   }
   box(g,red,0,y,z,1.8,1.8,1);
+  return knob;
 }
 function grip(a,id){
   const g=a.body,revolver=id==='revolver';
@@ -57,6 +64,7 @@ function grip(a,id){
     box(g,revolver?leather:coal,side*15,-65,10,7,74,44,-.23);
     for(let n=0;n<7;n++)box(g,revolver?wood:iron,side*18,-43-8*n,5+n*2,3,3,33,-.054);
     screw(g,side*19,-45,4);screw(g,side*19,-88,14);
+    for(let i=0;i<7;i++)streak(g,revolver?0xbf8557:steel,side*19.65,-48-8*i,6+2*i,18,1.5,-.05);
   }
   box(g,revolver?wood:K,0,-67,8,32,92,48,-.23);
   oval(g,K,0,-108,17,23,10,26);
@@ -87,6 +95,8 @@ function pistol(a){
     box(slide,nickel,side*21,16,-73,2,3,188);
     for(let i=0;i<7;i++)box(slide,K,side*22,10,26-i*6,2,24,3,-.26);
     for(let i=0;i<4;i++)box(slide,coal,side*22,11,-148-i*7,2,23,3,-.27);
+    wear(slide,side*22.15,15,-78,118,side*a.side+95);
+    for(let i=0;i<4;i++)streak(slide,steel,side*23.15,9,21-6*i,15,1.4,1.3);
   }
   bevel(slide,K,0,9,36,35,26,4,5);
   barrel(slide,steel,10,38,8,4);
@@ -94,6 +104,15 @@ function pistol(a){
   barrel(slide,red,10,41,3,1);
   box(slide,red,0,27.4,-148,6,1,48);
   legend(slide,'KORREX   /   9',-22.4,7,-80,90,17,-PI/2);
+  legend(slide,'MK 09    ·    '+(a.side<0?'L / 068':'R / 041'),22.51,6,-78,100,13,PI/2);
+  if(a.id==='dual'){
+    const c=a.side<0?0x6dd4d4:red;
+    for(const side of [-1,1]){
+      box(slide,c,22.55*side,9,-139,1,22,6,-.21);
+      if(a.side<0)box(slide,c,22.55*side,9,-129,1,22,6,-.21);
+    }
+    box(slide,c,0,28.1,-132,30,1,8);
+  }
   legend(slide,'09',0,11,41,22,9);
   ironSights(slide,19,-164,40);
   a.barrel=group(g);
@@ -102,6 +121,7 @@ function pistol(a){
   barrel(a.can,coal,0,-73,20,147);
   for(let i=0;i<9;i++)barrel(a.can,i===2?red:iron,0,-6-i*5,21,2);
   for(let i=0;i<3;i++)barrel(a.can,i===2?steel:K,0,-132-i*6,21,3);
+  wear(a.can,-20.22,1,-84,78,73,iron,steel);
   barrel(a.can,K,0,-147,13,3);
   legend(a.can,'SILENT',-20,0,-89,60,15,-PI/2);
   a.mag=group(g,0,-107,17);
@@ -129,12 +149,18 @@ function revolver(a){
   legend(g,'SETZER  .44',-18.8,8,-205,105,18,-PI/2,0,'#241e1a');
   barrel(rot,steel,0,0,32,74);
   barrel(rot,coal,0,37,30,4);
+  a.chambers=[];
   for(let i=0;i<6;i++){
     const u=Math.sin(i*PI/3),v=Math.cos(i*PI/3);
     barrel(rot,iron,29*v,-7,7,49,29*u);
-    barrel(rot,brass,19*v,39,7,3,19*u);
-    barrel(rot,K,19*v,41,2,1,19*u);
+    barrel(rot,K,19*v,39,8,1,19*u);
+    const round=group(rot,19*u,19*v,40);
+    barrel(round,brass,0,0,7,2);barrel(round,nickel,0,1.6,3.7,1);barrel(round,K,0,2.5,1.4,1);
+    a.chambers.push(round);
   }
+  wear(g,-18.68,20,-208,117,41,steel,white);
+  for(let i=0;i<3;i++)streak(g,iron,-21.8,9-i*4,18,12,1.2,.42);
+  box(rot,rust,-32.6,0,20,1.3,4,14);
   barrel(rot,nickel,0,40,7,6);
   a.hammer=group(g,0,12,38);
   box(a.hammer,iron,0,12,7,16,26,12,-.35);
@@ -154,6 +180,7 @@ function magazine(a,z,depth,curve){
   for(const side of [-1,1]){
     for(let j=0;j<3;j++)box(mag,K,side*17,-depth*.36,-16+j*16,3,depth*.53,6);
     box(mag,red,side*17,-depth*.86,-curve,3,10,55,curve*.019);
+    wear(mag,side*18.7,-depth*.86+3,-curve,41,depth*side,0xa44735,nickel);
   }
   barrel(mag,brass,4,0,5,43,-7);
   a.magHome=[0,-36,z];a.magHold=[-18,-depth*.54,0];
@@ -185,12 +212,23 @@ function repeater(a,id){
   bevel(a.slide,nickel,0,5,-72,56,19,72);
   barrel(a.slide,steel,18,-76,13,69);
   box(a.slide,K,0,31,-72,13,2,46);
+  for(const side of [-1,1]){
+    wear(g,side*27.11,15,-83,185,length+side);
+    wear(a.slide,side*28.1,7,-72,61,length*side,steel,white);
+    for(let i=0;i<5;i++)streak(g,steel,side*26.7,-15+i*.7,-156+i*4,13,1.45,1.1);
+  }
   if(pump){
     barrel(g,iron,-28,-325,16,366);
     barrel(g,steel,-28,-497,20,27);
     a.pump=group(g);
     bevel(a.pump,wood,0,-22,-314,59,58,196,14);
     for(let j=0;j<11;j++)bevel(a.pump,j%3?leather:coal,0,-23,-237-j*15,62,60,6,14);
+    wear(a.pump,-29.68,-12,-316,157,165,0xce814e,0xf0bc82);
+    for(let n=0;n<4;n++)streak(a.pump,0xc6814e,-31.2,-17-4*n,-253-30*n,5,2,.15);
+    a.gate=group(g,0,-33,-163);
+    bevel(a.gate,steel,0,0,35,27,6,75,2);
+    box(a.gate,iron,0,-3,31,17,1.5,44);
+    for(let i=0;i<4;i++)box(a.gate,nickel,0,-4,51+i*5,21,1,2);
     box(g,red,0,31,-152,11,4,49);
     a.shell=group(g);
     barrel(a.shell,red,0,0,11,64);
@@ -207,7 +245,9 @@ function repeater(a,id){
     rod(a.bolt,steel,[0,0,0],[52,-15,13],6);
     oval(a.bolt,coal,53,-16,14,14,13,14);
     oval(a.bolt,nickel,55,-14,20,8,7,9);
-    scope(g,75,-55,179);
+    a.knob=scope(g,75,-55,179);
+    wear(g,-26.2,-9,-320,115,209,0xc57d4b,0xefbe8e);
+    for(let j=0;j<5;j++)streak(g,leather,-26.3,-21+j*2,-180,98-j*8,1.8,.05*j);
     magazine(a,-121,71,0);
     legend(g,'RANDNOTIZ',-27,-13,-270,120,22,-PI/2);
     Object.assign(a,{sight:75,off:[-18,-37,-282]});
@@ -226,13 +266,32 @@ function repeater(a,id){
       barrel(g,red,72,-54,1.5,4);
       barrel(g,K,6,-491,18,54);
       for(let i=0;i<4;i++)barrel(g,iron,6,-474-i*11,20,6);
+      // Rückklappbares Notvisier mit Federstift, vor der Reflexoptik.
+      a.fold=group(g,0,37,-169);
+      cyl(g,steel,0,37,-169,5,48,0,0,PI/2);
+      for(const sign of [-1,1])rod(a.fold,coal,[sign*13,0,0],[sign*7,26,0],4);
+      ring(a.fold,K,0,34,0,11,3.6);
+      ring(a.fold,nickel,0,34,2,10,1);
+      box(a.fold,red,0,16,2,4,9,3);
+      wear(g,-27.8,10,-355,102,100,iron,nickel);
     }else{
       ironSights(g,17,-250,51);
       box(g,coal,0,32,-250,21,17,19);
       rod(g,steel,[-29,6,-124],[-50,11,-123],5);
       oval(g,K,-50,10,-122,7,7,13);
+      for(const side of [-1,1]){
+        box(g,rust,side*22,-33,141,11,11,16,.19);
+        box(g,white,side*22,-32,132,10,10,5,.19);
+      }
     }
     magazine(a,-127,mp?169:139,mp?3:16);
+    if(mp){
+      for(let i=0;i<5;i++){
+        cyl(a.mag,K,-17,-22-i*21,9,3.8,2,0,0,PI/2);
+        cyl(a.mag,brass,-18.1,-22-i*21,9,1.9,1,0,0,PI/2);
+      }
+      legend(a.mag,'36',-18.8,-121,-3,27,17,-PI/2);
+    }
     legend(g,mp?'LETTERN 36':'SPALTE 5',-27.4,23,-86,115,13,-PI/2);
     Object.assign(a,{sight:mp?51:72,off:[-21,-22,mp?-215:-309]});
   }
@@ -276,6 +335,8 @@ function crossbow(a){
   for(const side of [-1,1])box(a.arrow,red,side*7,0,-126,14,5,54,0,side*.099);
   scope(g,71,-36,92);
   legend(g,'FALKE',-33.4,2,-147,96,18,-PI/2);
+  wear(g,-33.2,7,-123,158,98,iron,steel);
+  for(let i=0;i<8;i++)box(g,i%4===0?red:iron,-17,24.2,-325-21*i,i%4===0?12:7,1,2);
   Object.assign(a,{sight:71,off:[-23,-55,-256],front:605,height:27});
 }
 function powderTrail(a){
@@ -305,11 +366,16 @@ function powderTrail(a){
 }
 export function firearm(parent,id,side=1){
   const body=group(parent),a={body,id,side};
+  body.name=id+(side<0?'-L':'-R');
   grip(a,id);
   if(id==='pistol'||id==='dual')pistol(a);
   else if(id==='revolver')revolver(a);
   else if(id==='bow')crossbow(a);
   else repeater(a,id);
+  for(const name of ['mag','slide','rotor','knob','fold','gate','pump','arrow','bolt']){
+    if(a[name])a[name].name=name;
+  }
+  if(a.limbs)a.limbs.forEach((limb,i)=>{limb.name=i?'Bogen-R':'Bogen-L';});
   body.visible=false;
   if(['mp','carbine','dual','pistol'].includes(id))a.plume=powderTrail(a);
   a.flash=group(body,0,a.height,-a.front-4);

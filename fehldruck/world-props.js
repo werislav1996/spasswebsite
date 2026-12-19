@@ -1,4 +1,5 @@
 import {solids,machineProgress,SALVO,distribution,COPIES,printedCopy} from './layout.js';
+import {paperDamage} from './world-damage.js';
 import {truck} from './space.js';
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
 const P=Math.PI,R=P/2;
@@ -97,7 +98,13 @@ export function furnish(k,prints,moving,fadeGroup) {
       for(let i=0;i<3;i++)box(x+(i-1)*w*.23,b+.397,z,w*.19,.19,d*.69,i===1?ox:charcoal,6);
       for(const side of [-1,1])box(x-w*.45,top+.057,z+d*.37*side,.054,.39,.054,steel);
       box(x-w*.45,top+.242,z,.061,.067,d*.78,black);
-      sign('WERKDIENST',x,top-.18,z+d/2+.009,w*.61,.25,0,paper,red);
+      if(z===46||z===58){
+        // Weiche Auflage über den Holzlamellen, fest auf dem vorhandenen Wagen.
+        for(let i=0;i<7;i++)box(x+(i-3)*w/7,top+.009,z,w/7-.018,.024,d-.065,i%2?light:steel,17);
+        box(x+.084,top+.027,z,w*.717,.018,d*.81,0x764431);
+        for(let j=0;j<5;j++)flat(x+(j-2)*.31,top+.039,z-.143,.154,.064,ox,.0,j*.34);
+        for(const side of [-1,1])sign('ABNAHME',x,top-.18,z+side*(d/2+.015),w*.61,.25,side===1?0:P,paper,red);
+      }else sign('WERKDIENST',x,top-.18,z+d/2+.009,w*.61,.25,0,paper,red);
       return;
     }
     if(bright){
@@ -158,7 +165,7 @@ export function furnish(k,prints,moving,fadeGroup) {
   }
   for(const o of solids){
     const {x,y,z,w,h,d,kind:t}=o,b=y-h/2,top=b+h;
-    if(t==='roll')spool(x,b,z,w,h,d);
+    if(t==='roll')paperDamage(k,o,moving,()=>spool(x,b,z,w,h,d));
     if(t==='stack')bundle(x,b,z,w,h,d);
     if(t==='offset')press(o);
     if(['desk','coffee','newsroom','lightbox','dryer','cart'].includes(t)) office(o);
@@ -267,6 +274,15 @@ export function furnish(k,prints,moving,fadeGroup) {
         fadeGroup(g,'started',.25,(a,v)=>a.rotation.x=.56-v*1.19);
         sign('▲  START',x,top-.37,z-.531,w*.891,.362,P,black,petrol);
         sign('▲  START',x,top-.37,z+.531,w*.891,.362,0,black,petrol);
+        box(x+.599,top+.172,z,.482,.377,.187,black);
+        sign('LAUF',x+.6,top+.246,z-.102,.426,.183,P,paper,black);
+        for(let j=0;j<COPIES;j++){
+          const a=x+.752-j*.078;
+          box(a,top+.087,z-.117,.061,.109,.031,slate);
+          const bulb=begin(a,top+.087,z-.139);
+          box(a,top+.087,z-.139,.06,.103,.018,petrol,12);end();
+          moving.push(s=>bulb.visible=!!s.flags.started&&printedCopy(s.t-s.printAt,j).loaded);
+        }
       } else {
         cyl(x,top+.061,z,.35,.17,.35,red,12);
         sign(x===43?'HALT  02':'ABWURF',x,top-.356,z+d/2+.039,w*.911,.31,0,white,red);
@@ -292,10 +308,28 @@ function details(k,prints,moving,fadeGroup){
   sign('PLATTENKAMMER',89,8.96,31.77,8.41,.94,P,white,red);
   sign('VERSAND  ↓',93.9,9.02,45.76,6.35,.91,P);
   sign('GALERIE',64.239,8.72,37.98,5.11,.92,R,paper,red);
-  sign('FALZWERK',64.25,5.66,54.48,6.8,1.15,R,white,red);
-  sign('VERSAND',63.75,5.66,54.48,6.8,1.15,-R,paper,red);
+  sign('FALZWERK',64.25,7.18,54.48,6.8,1.15,R,white,red);
+  sign('VERSAND',63.75,7.18,54.48,6.8,1.15,-R,paper,red);
   sign('LEITSTAND',58.5,4.41,40.08,7.7,.84,0,paper,red);
   sign('AUSFAHRT',54,6.59,65.75,8.79,.99,P,white,red);
+  // Über der Ausfahrt sind die echten Übergabestellen der fünf Bündel ablesbar.
+  // Jede der drei Lichtschranken meldet den Durchlauf jedes einzelnen Pakets.
+  box(54,5.739,65.626,8.822,.594,.244,black);
+  for(const [i,title] of ['DRUCK','FALZ','LASTER'].entries()){
+    const x=54+(1-i)*2.86;
+    sign(title,x+.603,5.754,65.49,1.194,.316,P,white,black);
+    for(let j=0;j<COPIES;j++){
+      const a=x-.162-j*.208;
+      box(a,5.741,65.479,.161,.319,.027,slate);
+      const on=begin(a,5.741,65.455);
+      box(a,5.741,65.455,.139,.284,.031,i===2?petrol:paper,12);
+      end();
+      moving.push(s=>{
+        const q=printedCopy(s.t-s.printAt,j);
+        on.visible=!!s.flags.started&&q.visible&&(!i||(i===1?q.x>=64:q.loaded));
+      });
+    }
+  }
   sign('ROTATION  /  02',46.94,4.17,32.24,7.72,1.1);
   sign('TURM 02',47,4.7,31.764,6.7,1.11,P,white,red);
   sign('LICHTSCHRANKE',59.98,1.88,49.92,2.08,.31);
@@ -362,7 +396,7 @@ function details(k,prints,moving,fadeGroup){
   end();meter.name='Optischer Geber';
   moving.push(s=>{
     const u=s.flags.calledTed?Math.min(1,Math.max(0,(s.t-s.tedAt-1.76)/.5)):0;
-    meter.position.set(64.801+.438*u,5.933+.091*Math.sin(P*u)-.697*u*u,40.193+.303*u);
+    meter.position.set(64.801+.438*u,5.933+.091*Math.sin(P*u)-.697*u*u,40.193-.378*u);
     meter.rotation.set(.34*Math.sin(P*u),-.63*u,-1.57*u);
   });
   for(const z of [46.55,64.64])for(let i=0;i<4;i++){

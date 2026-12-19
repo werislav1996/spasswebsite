@@ -1,9 +1,9 @@
 // Projektion der beiden Fahrzeugachsen und der Ortsachsen. Prüft den gedrehten
 // Wagen gegen die statischen Hindernisse vom Rückwärtssetzen bis zur Abfahrt.
 import assert from 'node:assert/strict'
-import {solids,printedCopy,DEPART_AT,COPIES,tedPosition,SALVO,machineProgress} from '../layout.js'
+import {solids,printedCopy,DEPART_AT,COPIES,tedPosition,SALVO,machineProgress,breakables,gateLift,damageScale,lamps} from '../layout.js'
 import {labPose} from '../labor.js'
-import {truck,dist} from '../space.js'
+import {truck,dist,stand} from '../space.js'
 const blocking=solids.filter(b=>b.low<3.15&&b.high>0&&b.z>38)
 const errors=new Set()
 function blocked(v,b){
@@ -87,3 +87,71 @@ for(const returning of [false,true]){
 const end=labPose({t:11.05,proofAt:10,tableAt:8,flags:{proof:true}})
 assert(Math.abs(end.plateX-89)<1e-5&&end.grasp>.9&&end.step===1)
 console.log('4680 Fahrzeugposen, fünf Pakete bis zur Dachluke, Maschinen, Salve, Klappe und Plattenübergabe bestanden.')
+
+// Hinabfahrendes Innentor, früher Sieg während der Abwärtsfahrt und
+// der von der Simulation angehaltene Hub bei belegter Türschwelle.
+{
+ const s={t:14,bossAt:14,flags:{swap:true}}
+ assert.equal(gateLift(s,'dispatch'),1)
+ s.t=15.18
+ const u=gateLift(s,'dispatch')
+ assert(u>.12&&u<.83)
+ s.victoryAt=s.t;s.flags.bossDead=true
+ assert.equal(gateLift(s,'dispatch'),u)
+ s.t+=.87;assert.equal(gateLift(s,'dispatch'),1)
+ s.dispatchLift=.313;assert.equal(gateLift(s,'dispatch'),.313)
+ assert.equal(gateLift(s,'started'),0)
+}
+{
+ const s={t:10,uiTime:20,tableUiAt:20,tableAt:10,flags:{}}
+ const before=labPose(s)
+ s.uiTime=21.69
+ const showing=labPose(s)
+ assert(before.labZ>showing.labZ&&showing.mark>.8&&showing.stroke>0&&showing.stroke<1)
+ assert.equal(s.t,10)
+ s.uiTime=23
+ assert.equal(labPose(s).stroke,1)
+}
+{
+ const s={t:15,flags:{calledTed:true,ted:true},grateAt:11.89,tedAt:10}
+ const posed=tedPosition(s)
+ assert(posesOnGallery(posed))
+ function posesOnGallery(v){return v.y>4.99&&v.visible&&!v.duct&&!v.gait&&v.x<64&&v.z<40&&v.z>36}
+ let previous=null
+ for(let n=0;n<5*120;n++){
+  s.t=10+n/120
+  const v=tedPosition(s)
+  if(previous)assert(Math.hypot(v.x-previous.x,v.y-previous.y,v.z-previous.z)<.083)
+  if(Math.abs(v.x-64)<.21)assert(gateLift(s,'ted')>.98&&v.z<39.83)
+  previous=v
+ }
+}
+assert.equal(breakables.length,new Set(breakables.map(b=>b.damageId)).size)
+assert.equal(breakables.filter(b=>b.kind==='pane').length,16)
+assert.equal(solids.filter(b=>b.kind==='guardBar').length,9)
+assert.equal(lamps.length,6)
+for(const part of breakables){
+ if(part.kind!=='roll')continue
+ const s={t:60,damage:{[part.damageId]:{level:1,at:60}}}
+ assert.equal(damageScale(s,part),1)
+ s.t+=.18
+ const mid=damageScale(s,part)
+ assert(mid>.758&&mid<1)
+ s.damage[part.damageId]={level:2,at:s.t,from:mid}
+ assert.equal(damageScale(s,part),mid)
+ s.t+=.45
+ assert(Math.abs(damageScale(s,part)-.46)<1e-7)
+ assert.equal(damageScale(s,part),damageScale(JSON.parse(JSON.stringify(s)),part))
+ if(part.z>50)for(const b of solids){
+  if(b===part||b.y-b.h/2>=part.h)continue
+  assert(Math.abs(b.x-part.x)>(part.w+b.w)/2||Math.abs(b.z-part.z)>(part.d+b.d)/2,
+    part.damageId+' überschneidet sich mit '+b.kind)
+ }
+}
+{
+ const s={t:44,flags:{plate:true},stage:4,officeAt:10,vanAt:0}
+ for(const [x,z,u,v] of [[88.6,54.1,71,54],[62,51.7,60,51],[60,51,52,52],[51.3,46.7,50.5,58.95]]){
+  for(let j=0;j<=120;j++)assert(stand(s,x+(u-x)*j/120,0,z+(v-z)*j/120),'Fahrspur blockiert')
+ }
+}
+console.log('Versandsperre, Leseuhr, Schacht, Deckung und freie Fahrspur bestanden.')

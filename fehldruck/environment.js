@@ -1,0 +1,90 @@
+// Ort und Zeitpunkt des Treffers gelten für Physik, Geräusche und sichtbare Schäden.
+import {breakables,damageScale} from './layout.js'
+import {clamp,len,wall,obstacle,sound} from './space.js'
+
+function normalAt(b,p){
+ if(b.high===undefined)return {x:0,y:1,z:0}
+ const vertical=Math.min(Math.abs(p.y-b.low),Math.abs(p.y-b.high))
+ if(b.kind==='roll'&&vertical>.0001){
+  const l=Math.hypot(p.x-b.x,p.z-b.z)||1
+  return {x:(p.x-b.x)/l,y:0,z:(p.z-b.z)/l}
+ }
+ const x=Math.min(Math.abs(p.x-b.left),Math.abs(p.x-b.right))
+ const z=Math.min(Math.abs(p.z-b.back),Math.abs(p.z-b.front))
+ if(vertical<=Math.min(x,z))return {x:0,y:p.y>(b.high+b.low)/2?1:-1,z:0}
+ if(x<z)return {x:p.x>(b.left+b.right)/2?1:-1,y:0,z:0}
+ return {x:0,y:0,z:p.z>(b.front+b.back)/2?1:-1}
+}
+const sounds={pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
+export function impact(s,hit,a,emit,cosmetic=true){
+ const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
+ const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
+ const heavy=['pump','rifle','revolver','grenade'].includes(a.id)
+ // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
+ const tear=id&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
+ if(tear){
+  const from=damageScale(s,b)
+  s.damage[id]={level,at:s.t,from}
+  if(roll)s.marks=s.marks.filter(m=>m.id!==id)
+  emit({type:'damage',id,kind,level,pos,normal})
+  sound(emit,sounds[kind],pos,level)
+ }else if(cosmetic)sound(emit,mat,pos)
+ if(tear||cosmetic)emit({type:'impact',pos,mat,force:a.id==='pump'?6:3,normal,damageId:id})
+ if(a.id==='bow'&&mat==='wood'){
+  if(s.bolts.length>=12)s.bolts.shift()
+  s.bolts.push(pos)
+ }
+ if(!cosmetic||tear||last||b.gate||b.requires||!kind&&!b.floor||
+    ['grenade','ashtray','bottle','bow'].includes(a.id))return
+ if(s.marks.length>=32)s.marks.shift()
+ const mark={x:pos.x,y:pos.y,z:pos.z,nx:normal.x,ny:normal.y,nz:normal.z,mat}
+ if(id)mark.id=id
+ s.marks.push(mark)
+}
+export function blastDamage(s,src,emit){
+ // Die vorderste Scheibe hält die Druckwelle dieses Wurfs noch zurück.
+ const hits=[]
+ for(const base of breakables){
+  const b=obstacle(s,base)
+  if(!b)continue
+  // Am Glas sitzt der erste freie Punkt etwas innerhalb des vorspringenden Rahmens.
+  const nearest=(v,lo,hi)=>clamp(v,lo,hi)*.8+(lo+hi)*.1
+  const target={x:nearest(src.x,b.left,b.right),y:nearest(src.y,b.low,b.high),z:nearest(src.z,b.back,b.front)}
+  if(b.kind==='roll'){target.x=b.x;target.z=b.z}
+  const d=len(src,target)
+  if(d>5.3+b.w/2||d<1e-6)continue
+  const hit=wall(s,src,{x:(target.x-src.x)/d,y:(target.y-src.y)/d,z:(target.z-src.z)/d},d+.01)
+  if(hit.body?.damageId===b.damageId&&hit.d<5.3)hits.push(hit)
+ }
+ for(const hit of hits)impact(s,hit,{id:'grenade'},emit,false)
+}
+
+const motor={x:64,y:3.7,z:54.5}
+const occupied=p=>p.y<5&&Math.abs(p.x-64)<.72&&p.z>51.43&&p.z<57.57
+export function prepareGate(s,emit){
+ s.dispatchPhase=s.dispatchLift=1
+ s.dispatchMotor=0
+ sound(emit,'gateWarn',motor)
+}
+export function restoreGate(s){
+ if(!s.flags.swap||s.dispatchPhase!==undefined)return
+ // Ältere Kontrollpunkte kannten den Durchlass nur in offener Stellung.
+ const k=clamp(1-((s.victoryAt??s.t)-s.bossAt-.54)/1.15)
+ const phase=occupied(s.p)||s.enemies.some(e=>e.hp>0&&occupied(e))?1:k
+ s.dispatchPhase=phase;s.dispatchLift=phase*phase*(3-2*phase);s.dispatchMotor=0
+}
+export function advanceGate(s,dt,emit){
+ if(!s.flags.swap)return
+ restoreGate(s)
+ const open=s.flags.bossDead,was=s.dispatchMotor
+ let direction=0
+ if(open&&s.dispatchPhase<1)direction=1
+ if(!open&&s.t>=s.bossAt+.54&&s.dispatchPhase>0&&
+    !occupied(s.p)&&!s.enemies.some(e=>e.hp>0&&occupied(e)))direction=-1
+ if(direction!==was)sound(emit,direction===1?'gateOpen':direction===-1?'gateClose':'gateStop',motor)
+ s.dispatchMotor=direction
+ if(!direction)return
+ const u=s.dispatchPhase=clamp(s.dispatchPhase+direction*dt/(open?.85:1.15))
+ s.dispatchLift=u*u*(3-2*u)
+ if(u===0||u===1){s.dispatchMotor=0;sound(emit,'gateStop',motor)}
+}

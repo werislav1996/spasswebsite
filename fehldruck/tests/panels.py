@@ -20,7 +20,7 @@ PROBE=r"""
 window.panelProbe=async mini=>{
   const {injure,hurt}=await import('./combat.js'),{pickup}=await import('./weapons.js')
   const {focus}=await import('./mission.js')
-  const modes=mini?['Kopf','Bolzen','Verdeckt','Kompakt','Aus']:['Einzel','Kopf','Fall','Stoss','Steg','Rolle','Band','Bündel','Bolzen','Mehrfach','Boss','Presse','KO','Reduziert','Neutral','Pause','Tod','Kompakt','Aus']
+  const modes=mini?['Kopf','Bolzen','Verdeckt','Akte','Kompakt','Aus']:['Einzel','Kopf','Fall','Stoss','Steg','Rolle','Band','Bündel','Bolzen','Mehrfach','Boss','Presse','KO','Reduziert','Neutral','Pause','Akte','Tisch','Schloss','Tod','Kompakt','Aus']
   const draw=CanvasRenderingContext2D.prototype.drawImage
   let crops=0
   CanvasRenderingContext2D.prototype.drawImage=function(src,...args){
@@ -157,6 +157,21 @@ window.panelProbe=async mini=>{
       expect(root.children.length===0,'verspätete Kachel in Pause')
       resume()
     }
+    if(['Akte','Tisch','Schloss'].includes(name)){
+      // Eine noch ausstehende GPU-Übertragung darf in der Lektüre weder
+      // aufblitzen noch verloren gehen. Simulationszeit bleibt unverändert.
+      frame()
+      const world=s.t,ui=s.uiTime
+      s.mode=name==='Schloss'?'lock':'table'
+      s.reading=name==='Akte'?'nachtrag':null
+      s.dial=0
+      frame(0);await strip.ready
+      expect(root.hidden&&root.children.length===0,'verspätete Kachel beim Lesen')
+      run(300);frame(0)
+      expect(s.t===world&&s.uiTime-ui>2.49&&root.hidden,'Streifenzeit beim Lesen')
+      run(1,{cancel:true})
+      expect(s.mode==='play','Lesen schliesst nicht')
+    }
     await panel()
     crops=0
     if(name==='Verdeckt'){
@@ -170,6 +185,13 @@ window.panelProbe=async mini=>{
       pause();await wait();await wait()
       expect(s.mode==='paused'&&s.t===start&&root.firstChild===first&&!$('escape').hidden,'Pause')
       resume()
+    }
+    if(name==='Akte'){
+      const tile=root.firstChild
+      s.mode='table';s.reading='nachtrag';run(180);frame(0)
+      expect(root.hidden&&root.firstChild===tile,'vorhandenes Bild beim Lesen gelöscht')
+      run(1,{cancel:true});await panel()
+      expect(!root.hidden&&root.firstChild===tile,'Bild nach Rückkehr ersetzt')
     }
     if(name==='Tod'){
       run(15);frame()
@@ -201,7 +223,72 @@ window.panelProbe=async mini=>{
     reports.push([name,seq.length]);await wait()
   }
   CanvasRenderingContext2D.prototype.drawImage=draw
-  return {reports,sheet:sheet.toDataURL('image/jpeg',.91)}
+  // Ortsgenaue Effekte und Wiederherstellung aus demselben JSON wie im Spiel.
+  begin(newGame(),false)
+  Object.assign(options,{gore:'off',flash:true})
+  const {breakables,solids}=await import('./layout.js')
+  const {impact,prepareGate,advanceGate}=await import('./environment.js')
+  const log=[]
+  const record=e=>{if(e.type==='sound')log.push(e.name);emit(e)}
+  const chips=scene.getObjectByName('Glassplitter'),scars=scene.getObjectByName('Einschüsse')
+  const matrix=new T.Matrix4(),v=new T.Vector3()
+  const centre=(inst,index)=>{
+    inst.getMatrixAt(index,matrix)
+    return v.setFromMatrixPosition(matrix)
+  }
+  s.t=32;s.stage=5;s.damage={};s.marks=[];s.flags.entry=true
+  for(const kind of ['pane','lamp','roll']){
+    fx.reset()
+    const b=breakables.find(q=>q.kind===kind),id=b.damageId
+    Object.assign(s.p,{x:b.x,z:b.z+3.4,y:0,yaw:0})
+    const pos={x:b.x,y:b.y,z:b.z+b.d*.5}
+    impact(s,{body:b,at:pos},{id:'rifle'},record)
+    expect(s.damage[id]?.level===1&&log.at(-1)===({pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'})[kind],'Schadensereignis '+kind)
+    render(.016)
+    if(kind==='roll'){
+      s.t+=.4;render(.016)
+      expect(scene.getObjectByName('reel-'+id).scale.x<.82,'Rolle unverändert')
+      impact(s,{body:b,at:pos},{id:'rifle'},record)
+      s.t+=.4;render(.016)
+      expect(scene.getObjectByName('reel-'+id).scale.x<.55&&s.damage[id].level===2,'zweite Papierschicht')
+    }else{
+      expect(chips.count>=16&&centre(chips,0).distanceTo(pos)<.2,'Splitter am falschen Ort')
+      expect(!scene.getObjectByName('intact-'+id).visible,'zerbrochene Fläche noch sichtbar')
+    }
+    checks.push(kind)
+  }
+  fx.reset()
+  const p={x:34.2,y:1.71,z:38.3}
+  const brick=solids.find(q=>q.x===34&&q.kind==='brick'&&q.y<3.5)
+  impact(s,{body:brick,at:p},{id:'pistol'},record)
+  expect(s.marks.length===1,'fehlende dauerhafte Marke')
+  s.p.x=37;s.p.z=38.3;s.p.yaw=-Math.PI/2
+  for(const gore of ['off','reduced','full']){
+    options.gore=gore;fx.reset()
+    s=JSON.parse(JSON.stringify(s));s.t+=30;render(.016)
+    expect(scars.count===1&&Math.abs(centre(scars,0).x-p.x-.011)<.0001,'Einschuss nach Laden '+gore)
+    v.set(0,0,1).transformDirection(matrix)
+    expect(v.x>.999,'Marke zeigt in falsche Richtung')
+    checks.push('mark-'+gore)
+  }
+  const boss=s.enemies.at(-1)
+  const place={x:46,y:.942,z:54}
+  Object.assign(boss,{slam:s.t,missedAt:s.t,tableHit:place})
+  render(.016)
+  expect(scars.count===2&&Math.abs(centre(scars,1).y-place.y-.016)<.0001,'falsche Höhe des Tischabdrucks')
+  checks.push('stamp')
+  const bits=scene.getObjectByName('Druckfarbe und Hülsen').children.find(m=>m.geometry.type==='BoxGeometry')
+  fx.reset();render(0)
+  const before=bits.count
+  s.flags.swap=true;s.bossAt=s.t;log.length=0
+  prepareGate(s,record);render(0)
+  expect(bits.count>=before+18,'Warnstreifen am Boden fehlen')
+  const moveGate=n=>{for(let i=0;i<n;i++){s.t+=dt;advanceGate(s,dt,record)}}
+  moveGate(220);expect(s.dispatchLift===0,'Tor nicht geschlossen')
+  s.flags.bossDead=true;s.victoryAt=s.t;moveGate(110)
+  expect(s.dispatchLift===1&&log.join(',')==='gateWarn,gateClose,gateStop,gateOpen,gateStop','Torgeräusche '+log)
+  checks.push('gate')
+  return {reports,checks,sheet:sheet.toDataURL('image/jpeg',.91)}
 }
 """
 class Site(Handler):
@@ -236,7 +323,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),handler) as host,sync_playw
             else:p.locator('#new').click()
             result=p.evaluate('small=>panelProbe(small)',small)
             assert not errors,errors
-            print(browser.version,width,height,result['reports'],flush=True)
+            print(browser.version,width,height,result['reports'],result['checks'],flush=True)
             if args.sheet and not small:args.sheet.write_bytes(base64.b64decode(result['sheet'].split(',')[1]))
             p.close()
         browser.close()

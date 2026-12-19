@@ -39,7 +39,8 @@ function play(quiet,explore=false,field=false){
         trace(note(),'Gegenfeuer',e.attacker)
       }
       if(e.type==='say'&&e.key==='shield')combat.broken=+(s.t-s.bossAt).toFixed(2)
-      if(e.type==='sound'&&['stamp','stampMiss'].includes(e.name)&&e.pos?.id===24){combat.stamps++;if(e.name==='stampMiss')combat.missed++}
+      if(e.type==='sound'&&['stamp','stampMiss','stampTable'].includes(e.name)&&
+        (e.pos?.id===24||s.enemies.at(-1).slam===s.t)){combat.stamps++;if(e.name!=='stamp')combat.missed++}
       if(output&&['save','say','chapter','ending','kill','dead','hint','shot'].includes(e.type))
         recording.events.push({tick:ticks,type:e.type,id:e.id,key:e.key,target:e.target,boss:e.boss,head:e.head,press:e.press,special:e.special})
       if(e.type==='ending')ended=true
@@ -58,6 +59,8 @@ function play(quiet,explore=false,field=false){
       assert.deepEqual(loaded.w.slots,s.w.slots)
       assert.deepEqual(loaded.stats,s.stats)
       assert.deepEqual(loaded.flags,s.flags)
+      assert.deepEqual(loaded.damage,s.damage);assert.deepEqual(loaded.marks,s.marks)
+      assert.equal(loaded.dispatchLift,s.dispatchLift)
       assert.equal(loaded.enemies.length,25)
       assert.equal(loaded.w.slots[0].id,'pistol')
       checkpoints.push(loaded.checkpoint)
@@ -80,7 +83,9 @@ function play(quiet,explore=false,field=false){
     for(const e of s.enemies)if(active(s,e)){
       const d=dist(s.p,e),boss=e.kind==='boss'
       if(boss&&waitingForPress&&e.hp<=115)continue
-      if(field&&boss&&e.shield&&(!clear(s,eyes(s.p),eyes(e))||e.wind))continue
+      // Nur diese Fahrt testet beide angekündigten Angriffe bis zum Kontakt.
+      // Die drei übrigen dürfen jeden Treffer sofort ausnutzen.
+      if(field&&boss&&(e.shield?(!combat.bossShots||!clear(s,eyes(s.p),eyes(e))||e.wind):!combat.stamps&&(e.wind||e.hp<=115)))continue
       if(d>32||d<.4)continue
       const score=d+(boss?5:0)-(e.wind?6:0)
       if(score>=best)continue
@@ -241,7 +246,7 @@ function play(quiet,explore=false,field=false){
     via([52,52],[51,46])
   }
   via([50.3,44],[49.9,40.9],[46,40.9],[46,35.3],[43,35]);use('stop')
-  go(51,35.4);use('swap');wait(.89,false);advance({cancel:true});assert(!s.flags.swap)
+  go(51,35.4);use('swap');wait(.89,false);advance({cancel:true});assert(!s.flags.swap);assert.equal(s.dispatchLift,undefined)
   use('swap');wait(2.72,false)
   assert.equal(s.stage,5)
   waitingForPress=quiet

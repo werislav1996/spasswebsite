@@ -1,0 +1,39 @@
+# FEHLDRUCK · Erstspiel im Druckhaus
+
+[Spiel mit lokalem Testbericht öffnen](https://werislav1996.github.io/spasswebsite/fehldruck/index.html?spieltest=1) · [Normales Spiel](https://werislav1996.github.io/spasswebsite/fehldruck/index.html)
+
+## Vor dem Start
+
+Drei bis fünf Erwachsene spielen einzeln zum ersten Mal. Verwende pro Person ein frisches Browserprofil oder ein separates privates Fenster, damit vorhandene Spielstände erhalten bleiben. Auf dem eigenen Gerät lässt sich ein Test auch ohne Bericht durchführen. Die Partie bleibt bis zur Zeitung am Kiosk frei spielbar.
+
+Erkläre vorab, was der Testlink erfasst. Die Beobachtung startet nur mit `?spieltest=1`. Die Testdaten bleiben im Arbeitsspeicher des Tabs. Das Spiel überträgt sie an keinen Dienst. «Testbericht lokal speichern» erstellt auf Wunsch in der Pause und beim Abspann eine Textdatei. Vor «Noch einmal», einer neuen Ausgabe oder dem Neuladen sichern. Der reguläre Kontrollpunkt bleibt davon unabhängig im Browser.
+
+## Während der Partie
+
+Gib keine Wegbeschreibung. Beobachte zuerst, was die Person von sich aus versucht. Notiere freiwillige Erkundung und unfreiwilliges Suchen getrennt. Falls jemand um Hilfe bittet, halte Ort, Frage und gegebenen Hinweis fest.
+
+| Abschnitt | Worauf achten | Beobachtung |
+| --- | --- | --- |
+| 01 Der eigene Nachruf | Wird der Rufknopf erkannt? Welcher Kartenweg wird gewählt? | |
+| 02 Die Rotation | Werden Pressentakt, Deckung und Weg nach oben verstanden? | |
+| 03 Der Rand des Bildes | Welche Spuren werden bemerkt, welche bewusst ausgelassen? | |
+| 04 Spätausgabe | Sind Gitter, Treppe, Stau und Plattenfach voneinander zu unterscheiden? | |
+| 05 Redaktionsschluss | Werden Schuss, Stempel, Konter und Rückweg rechtzeitig erkannt? | |
+
+Der Bericht zählt aktive Simulationszeit einschliesslich Wiederholungen, separate Lese- und Rätselzeit, Tode und abgegebene Schüsse je Waffe. Die Ortsfolge ist eine Schätzung aus der Position im Halbsekundentakt. Ein nicht geöffnetes Blatt kann bewusst ausgelassen worden sein. Der Bericht kann keine Absicht ablesen. Notiere zusätzlich die tatsächliche Dauer von «Neue Ausgabe» bis zur letzten Zeitung ohne Unterbrechungen. Bei «Fortsetzen» beginnt die Beobachtung mit dem aktuellen Tab.
+
+## Nach dem Abspann
+
+1. Wo hättest du gern länger gespielt? Welche Handlung hat dort gefehlt?
+2. Wo hast du hauptsächlich den Weg gesucht? Was hast du an dieser Stelle erwartet?
+3. Woran hast du die beiden Angriffe des Korrektors erkannt?
+4. Welche Warnung oder Stimme war schwer zu verstehen? In welcher Umgebung?
+5. Welche Waffe würdest du allein am Klang erkennen?
+
+Für den Hörvergleich [die sieben Waffen](previews/hoerprobe.wav) zuerst ohne Auflösung abspielen. Die Reihenfolge steht im [Prüfprotokoll](ABNAHME.md). Dieselbe kurze Spielsituation auf Kopfhörern und einem Telefonlautsprecher bei angenehmem Pegel vergleichen. Für Mono die entsprechende Ausgabe am Gerät wählen. Kritisch sind Laras Hinweis bei laufender Presse, die Vorwarnung am Tor und der Spannlaut vor dem Schuss.
+
+## Geräte und Entscheidung zur Erweiterung
+
+Auf Android und iPhone je eine ganze Partie mit Drehung, drei gleichzeitigen Fingern, Waffenrad, Unterbrechung beim Lesen, Tod, Ton nach dem Entsperren und Neustart prüfen. Gerät, Browser, Wärmeentwicklung, auffällige Bildaussetzer und Tonverzögerung festhalten. In der Rotation sind stabile 30 Bilder pro Sekunde das Ziel.
+
+Die Zielzeit von 10 bis 15 Minuten gilt für den ersten menschlichen Durchlauf. Bei wiederholten Orientierungsproblemen zuerst Blickführung und Beschilderung nacharbeiten. Neue Wege oder Begegnungen dort planen, wo der Ablauf verstanden wurde und mehrere Personen gerne weitergespielt hätten. Die vier automatisierten Fahrten dienen ausschliesslich dem technischen Vergleich.

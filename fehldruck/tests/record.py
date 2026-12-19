@@ -83,14 +83,16 @@ def capture(page, address, length, directory, hardware):
     def at(seconds):
         remain=seconds*1000-page.evaluate('performance.timeOrigin+performance.now()-tape.start')
         if remain>0:page.wait_for_timeout(remain)
+    at(2.88)
+    page.keyboard.press('i')
     at(3.05)
     page.keyboard.down('w')
     at(5.02)
     page.keyboard.up('w')
     if hardware:
-        page.keyboard.down('a')
-        page.wait_for_timeout(193)
-        page.keyboard.up('a')
+        page.keyboard.down('d')
+        page.wait_for_timeout(145)
+        page.keyboard.up('d')
     # Beide Maustasten gleichzeitig, anschliessend nachladen.
     page.mouse.down(button='right')
     if not hardware and page.locator('#bubble b').text_content()=='Diana':
@@ -106,8 +108,13 @@ def capture(page, address, length, directory, hardware):
     page.keyboard.press('r')
     at(base+3.65)
     page.keyboard.down('w')
-    at(base+4.25)
+    if hardware:page.keyboard.down('a')
+    at(base+4.49)
     page.keyboard.up('w')
+    if hardware:page.keyboard.up('a')
+    at(base+4.67)
+    if 'Diana' in page.locator('#prompt').text_content():
+        page.keyboard.press('f')
     at(length)
     audio=page.evaluate('finishTape()')
     cdp.remove_listener('Page.screencastFrame',receive)

@@ -25,6 +25,33 @@ export function createWeapons(){
     burst:0,held:false,buffer:-1,dry:false,chain:0,last:-5,queuedReload:false};
 }
 export const current=w=>w.slots[w.slot];
+// Bruchteile der Handbewegung, gemeinsam mit den Kontaktposen in arms.js.
+// Die Inspektion hat keinen eigenen Feuer- oder Munitionszustand.
+const checks={
+  pistol:[2.12,[.12,'grip'],[.44,'click'],[.55,'spring']],
+  mp:[2.26,[.18,'grip'],[.43,'unlatch'],[.55,'lock']],
+  bow:[2.56,[.15,'grip'],[.52,'string'],[.75,'grip']],
+  revolver:[2.47,[.16,'grip'],[.32,'open'],[.52,'tick'],[.71,'latch']],
+  rifle:[2.78,[.16,'grip'],[.42,'tick'],[.56,'tick'],[.75,'grip']],
+  pump:[2.38,[.13,'grip'],[.43,'lever'],[.6,'spring']],
+  carbine:[2.31,[.17,'grip'],[.38,'click'],[.67,'latch']],
+  dual:[2.64,[.13,'grip','R'],[.45,'grip','L'],[.72,'grip','R']]
+};
+function inspect(w,g,t,i,emit){
+  const busy=i.aim||i.pressed||i.fire||i.alt||i.reload||i.use||i.sprint||i.jump||
+    w.reload||w.outgoing||w.mode||w.queuedReload||w.burst||w.buffer>=t||t+eps<g.fireAt||w.near>.58;
+  if(busy||w.inspect&&i.inspect){delete w.inspect;return;}
+  const [duration,...marks]=checks[g.id];
+  if(!w.inspect)w.inspect={id:g.id,start:t,duration,mark:0};
+  const a=w.inspect;
+  // Kein Eintrag in w.events. Beim Abbruch verfallen nur die noch nicht
+  // erreichten Prüfgeräusche, bereits bestätigte Schüsse laufen unabhängig.
+  while(a.mark<marks.length&&t+eps>=a.start+marks[a.mark][0]*duration){
+    const [at,action,hand]=marks[a.mark++];
+    emit({...event(g.id,a.start+at*duration,action,hand),inspection:true});
+  }
+  if(t+eps>=a.start+duration)delete w.inspect;
+}
 const smooth=x=>(x=clamp(x),x*x*(3-2*x));
 // Das Inventar darf beim Aufnehmen sofort wechseln. Die Hand beendet erst
 // den mechanischen Hub und senkt dann die bisherige Waffe vollständig ab.
@@ -53,6 +80,7 @@ export function zoom(w){
   return 1+(factor-1)*smooth(v.aim);
 }
 export function resetTrigger(w){
+  if(w.inspect)delete w.inspect;
   w.held=false; w.dry=false; w.burst=0; w.buffer=-1; w.chain=0; w.queuedReload=false;
 }
 export function cancelReload(w){
@@ -263,6 +291,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     if(t+eps>=w.draw){w.outgoing=null;w.pulses.length=0;}
   }
   if(blocked){cancelReload(w);return;}
+  if(input.inspect||w.inspect)inspect(w,g,t,input,emit);
   processReload(w,g,t,emit);
   const press=!!input.pressed||(input.fire&&!w.held), heldBefore=w.held;
   w.held=!!input.fire;

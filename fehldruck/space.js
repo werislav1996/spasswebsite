@@ -1,4 +1,4 @@
-import {solids, floorAt, decks, ramps, rails, gateLift, machineProgress, DEPART_AT} from './layout.js'
+import {solids, floorAt, decks, ramps, rails, gateLift, machineProgress, damageScale, DEPART_AT} from './layout.js'
 export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), point=([x,y,z])=>({x,y,z})
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), len=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 export const face=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z), angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -84,8 +84,13 @@ for(const b of [...all,...barriers]){
    const id=i+j*64;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
  }
 }
-function obstacle(s,b){
- if(b.kind==='gate'&&s.flags[b.gate]){
+export function obstacle(s,b){
+ if(b.damageId&&s.damage?.[b.damageId]){
+  if(b.kind!=='roll')return null
+  const w=b.w*damageScale(s,b),r=w/2
+  return {...b,w,d:w,left:b.x-r,right:b.x+r,back:b.z-r,front:b.z+r}
+ }
+ if(b.kind==='gate'&&(b.gate==='dispatch'||s.flags[b.gate])){
   const fraction=gateLift(s,b.gate)
   if(fraction>=.994)return null
   return {...b,low:b.low+b.h*fraction,high:b.high+b.h*fraction}
@@ -105,7 +110,8 @@ export function stand(s,x,y,z,r=.33,h=1.77){
  for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*64)||empty){
   const b=obstacle(s,base)
   if(!b||b.floor||b.high<=y+.23||b.low>=y+h)continue
-  if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r)return false
+  if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
+    (b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2))return false
  }
  if(z>18&&z<23||z>48&&z<52){
   const boxes=machineBoxes(s)
@@ -127,7 +133,23 @@ export function move(s,p,dx,dz,r=.33,canFall=false){
 function slab(p,q,b,max){
  const a=(b.left-p.x)*q.x,c=(b.right-p.x)*q.x,d=(b.low-p.y)*q.y,e=(b.high-p.y)*q.y,f=(b.back-p.z)*q.z,g=(b.front-p.z)*q.z
  const lo=Math.max(0,Math.min(a,c),Math.min(d,e),Math.min(f,g))
- return lo<max&&lo<=Math.min(Math.max(a,c),Math.max(d,e),Math.max(f,g))?lo:max
+ const hi=Math.min(Math.max(a,c),Math.max(d,e),Math.max(f,g))
+ if(lo>=max||lo>hi)return max
+ if(b.kind!=='roll')return lo
+ // Nur der Zylinder hält einen Schuss auf. Seine Ecken bleiben frei.
+ const dx=1/q.x,dz=1/q.z,x=p.x-b.x,z=p.z-b.z
+ const A=dx*dx+dz*dz,B=x*dx+z*dz,C=x*x+z*z-b.w*b.w*.25
+ if(A<1e-16)return C<=0?lo:max
+ const disc=B*B-A*C
+ if(disc<0)return max
+ const h=Math.sqrt(disc),near=Math.max(lo,(-B-h)/A)
+ return near<max&&near<=Math.min(hi,(-B+h)/A)+1e-8?near:max
+}
+const lamp={x:32.03,y:7.41,z:40}
+export function yardLight(s){
+ const x=19+Math.sin(.63*s.t)*4,z=51+Math.cos(.63*s.t)*9
+ const ray={x:1/(x-lamp.x),y:-1/lamp.y,z:1/(z-lamp.z)}
+ return {x,z,blocked:slab(lamp,ray,truckBox(s),1)<1}
 }
 export function wall(s,p,v,range=80){
  let limit=range,body=null
@@ -149,7 +171,7 @@ export function wall(s,p,v,range=80){
   }
  }
  check(truckBox(s))
- if(v.y<0&&-p.y/v.y<limit){limit=-p.y/v.y;body={mat:p.z>66?'wet':'concrete'}}
+ if(v.y<0&&-p.y/v.y<limit){limit=-p.y/v.y;body={mat:p.z+v.z*limit>66?'wet':'concrete',floor:true}}
  return {d:limit,body,at:add(p,v,limit)}
 }
 export function clear(s,a,b,tol=.03){

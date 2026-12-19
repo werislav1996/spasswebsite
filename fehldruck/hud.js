@@ -17,21 +17,21 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(e.type==='word'&&words.length<6)words.push({...e,born:s.t})
   if(e.type==='chapter'){hintAt=s.t+2.18;$('hint').textContent='0'+e.id+'    /    '+names[e.id]}
   if(e.type==='say'){
-   if(e.ambient&&(s.t<until||dialog.length))return
-   if(['end','boss','win','table','blind','office','run'].includes(e.key)){dialog=[];until=0}
+   if(e.ambient&&((s.uiTime??s.t)<until||dialog.length))return
+   if(['end','boss','win','blind','office','run'].includes(e.key)){dialog=[];until=0}
    for(const [name,text] of lines[e.key])dialog.push({name,text,pos:e.pos})
   }
   if(e.type==='shot')shotAt=s.t
  }
  function bubble(s){
   const b=$('bubble')
-  if(s.t<until)return
+  if((s.uiTime??s.t)<until)return
   if(!dialog.length){b.hidden=true;return}
   const {name,text,pos}=dialog.shift(),img=b.querySelector('img')
   const face=images[name.toLowerCase()]
   img.hidden=!face;if(face)img.src=face.src
   b.querySelector('b').textContent=name;b.querySelector('span').textContent=text;b.hidden=false
-  until=s.t+Math.max(1.4,text.length*.043,name?audio.voice(name,pos,text)+.18:2.1)
+  until=(s.uiTime??s.t)+Math.max(1.4,text.length*.043,name?audio.voice(name,pos,text)+.18:2.1)
  }
  function evidence(s){
   const g=puzzle.getContext('2d'),table=s.mode==='table'
@@ -159,13 +159,13 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
   if(t-s.hit<.175)c.rotate(.79)
   const gap=5+8*clamp(1-(t-shotAt)*6)+p.speed*.53
-  if(view.aim<.8||t-s.hit<.175)for(let i=0;i<4;i++){
+  if(!s.w.inspect&&(view.aim<.8||t-s.hit<.175))for(let i=0;i<4;i++){
    c.fillStyle=ink;c.fillRect(-2,gap-1,4,9);c.fillStyle=t-s.hit<.175?'#ff4135':white;c.fillRect(-1,gap,2,7);c.rotate(1.570796)
   }
-  c.fillStyle=red;c.fillRect(-1.3,-1.3,2.6,2.6)
+  if(!s.w.inspect){c.fillStyle=red;c.fillRect(-1.3,-1.3,2.6,2.6)}
   if(s.w.reload){c.strokeStyle=mint;c.lineWidth=3;c.beginPath();c.arc(0,0,24,-1.57,-1.57+6.28*clamp((t-s.w.reload.start)/s.w.reload.duration));c.stroke()}
   c.restore()
-  if(s.practice&&$('hint').hidden)text(GUNS[gun.id].hint,mid,h*.27,Math.min(21,w*.037),white)
+  if(s.practice&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text(GUNS[gun.id].hint,mid,h*.27,Math.min(21,w*.037),white)
   if(f.crushed&&t-s.victoryAt<1.42){
    const d=t-s.victoryAt
    const u=clamp((d-.085)/.49),leave=clamp((d-1.06)/.36)

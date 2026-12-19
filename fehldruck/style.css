@@ -80,7 +80,15 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #dial>div{position:absolute;inset:30%;display:flex;align-items:center;justify-content:center;gap:1.5cqw;flex-direction:column;border:1px dashed #f4f0df99;border-radius:50%;background:repeating-linear-gradient(-46deg,#f4f0df08 0 1px,transparent 1px 4px)}
 #dial strong{font:5.65cqw/1 Block,sans-serif;text-align:center;text-transform:uppercase}
 #dial small{font:700 2.85cqw Text,sans-serif;letter-spacing:.03em;color:var(--mint)}
-@media(orientation:portrait){#dial{right:50%;bottom:clamp(12vh,32vw,30vh);translate:50% 0}}
+#touch #inspect{display:flex;align-items:center;justify-content:flex-start;gap:.4em;right:calc(100% + 11px);bottom:17%;width:max-content;height:auto;min-height:50px;padding:.34em .6em;border:0;border-left:5px solid var(--red);border-radius:0;background:var(--paper)!important;color:var(--ink)!important;box-shadow:3px 4px 0 #101114;font:clamp(20px,6cqw,26px)/1 Block,sans-serif;text-align:left;transform:rotate(-2deg)}
+#touch #inspect svg{width:1.28em;height:1em}
+#touch #inspect small{display:block;color:inherit;font:700 clamp(10px,2.8cqw,13px)/1.3 Text,sans-serif;letter-spacing:0;text-transform:none}
+#touch #inspect.on{background:var(--mint)!important}
+@media(orientation:portrait),(max-aspect-ratio:3/2){
+ #dial{width:min(84vmin,442px,calc(100dvh - 96px));right:50%;translate:50% 0}
+ #touch #inspect{right:50%;bottom:calc(100% + 12px);translate:50% 0}
+}
+@media(orientation:portrait){#dial{bottom:min(clamp(12vh,32vw,30vh),calc(100dvh - min(84vmin,442px,100dvh - 96px) - 78px))}}
 .touch #health,.touch #ammo{bottom:auto;top:calc(var(--safe) + 49px);font-size:23px;padding:4px 7px}
 .touch #ammo{right:var(--safe)}.touch #health{top:calc(var(--safe) + 62px)}.touch #bubble{bottom:4%;max-width:43%;left:45%;font-size:13px;gap:6px}.touch #bubble img{width:30px;height:34px}
 .touch #prompt{top:64%;max-width:39%;font-size:16px}

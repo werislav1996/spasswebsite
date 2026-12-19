@@ -23,7 +23,11 @@ for(const value of ['{','[]','null','{}','[false]',JSON.stringify('x'.repeat(260
   storage.set(key,value);assert.equal(load(),null);corrupt++
 }
 for(const damage of [
-  s=>s.version=1,s=>s.stage=5,s=>s.flags.bossDead=true,s=>s.mode='dead',
+  s=>s.damage=null,s=>s.damage.none={level:1,at:0,from:1},s=>s.damage.logeN1={level:2,at:0,from:1},
+  s=>s.damage.rolle={level:1,at:9,from:1},s=>s.damage.r70z260={level:2,at:0,from:.2},
+  s=>s.dispatchPhase=1,s=>s.dispatchLift=.5,s=>s.uiTime=-1,s=>s.marks=Array(33).fill({}),
+  s=>s.marks=[{x:17,y:1,z:15,nx:.2,ny:1,nz:0,mat:'metal'}],s=>s.enemies[1].volley=5,
+  s=>s.enemies[4].zone='?',s=>s.enemies[24].tableHit={x:12},s=>s.version=1,s=>s.stage=5,s=>s.flags.bossDead=true,s=>s.mode='dead',
   s=>s.p.hp=0,s=>s.p.armor=-2,s=>s.p.eye='1',s=>s.p.x=-10,s=>s.p.z=1000,
   s=>s.p.y=45,s=>Object.assign(s.p,{x:13,z:74}),s=>s.flags=null,
   s=>s.enemies.length=24,s=>s.enemies[0].wind=5,s=>s.enemies[1].route=['?'],
@@ -40,6 +44,12 @@ for(const damage of [
   const s=newGame();damage(s);storage.set(key,JSON.stringify(s));assert.equal(load(),null,damage.toString());corrupt++
 }
 
+const old=structuredClone(start)
+delete old.marks;delete old.damage
+storage.set(key,JSON.stringify(old));assert.deepEqual(load(),start)
+const inspected=structuredClone(start)
+inspected.w.inspect={id:'pistol',start:0,duration:2,mark:1}
+assert(save(inspected));assert(!load().w.inspect)
 const equipped=newGame()
 for(const k of ['dual','mp','bow','shotgun'])equipped.items[k]=pickup(equipped.w,equipped.items[k],0)
 select(equipped.w,'pistol',0)

@@ -1,4 +1,5 @@
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
+import {truckBox,yardLight} from './space.js';
 import {tedPosition} from './layout.js';
 const T=globalThis.THREE,P=Math.PI,R=P/2;
 export function street(k,prints,moving,fadeGroup,scene) {
@@ -114,10 +115,36 @@ export function street(k,prints,moving,fadeGroup,scene) {
   for(const x of [14.4,18.8,23.75])box(x,5.25,66,.71,.11,1.06,white,12);
   box(15,.748,65.48,.54,1.5,.56,black);box(15,1.28,65.783,.49,.43,.076,petrol,12);
   sign('RUF',15,.862,65.79,.47,.21,0,white,null);
+  // Eine gemalte Wegfolge bleibt im Regen und ohne HUD lesbar.
+  box(14.91,1.979,65.517,.091,1.183,.079,black);
+  sign('DIANA',14.923,2.537,65.593,1.159,.347,0,white,black);
+  sign('▼  RUF',14.923,2.174,65.593,1.162,.359,0,black,petrol);
+  const callLight=begin(15,1.276,65.837);
+  halo(15,1.276,65.837,.344,.344,.162,white,12);
+  quad(15,1.276,65.853,1.461,1.461,1,petrol,13);
+  end();
+  moving.push(s=>{
+    callLight.visible=!s.flags.call;
+    callLight.scale.setScalar(1+.104*Math.sin(s.t*3.4));
+  });
+  for(let i=0;i<3;i++){
+    const x=15.608+i*.524,z=67.34+i*1.245;
+    flat(x,.029,z,1.054,.102,petrol,0,-.395);
+    flat(x+.067,.03,z-.186,.574,.102,petrol,0,.751);
+  }
+  wire(13.392,5.487,65.76,14.096,5.085,62.65,.067,black);
+  wire(12.33,5.481,65.76,12.326,5.085,62.65,.053,black);
+  box(12.33,5.485,65.76,2.084,.098,.093,black);
+  box(14.096,4.54,62.65,3.88,1.032,.111,black);
+  sign('←  LOGE',14.096,4.779,62.722,3.643,.423,0,white,ox);
+  sign('ANNAHME  ↑',14.096,4.284,62.722,3.642,.419,0,black,paper);
+  for(const side of [-1,1]){
+    box(14.096+side*1.771,4.49,62.655,.053,1.214,.16,steel);
+  }
   box(9,3.66,52.5,9.32,.38,14.1,charcoal,6);
   box(9,3.48,59.49,8.37,.83,.24,red);
   sign('PFÖRTNER',9,3.51,59.64,6.36,.73,0,paper,red);
-  sign('LOGE',13.31,2.87,52,3.16,.63,R,black,paper);
+  sign('LOGE',13.21,2.564,52,3.173,.496,R,black,paper);
   poster(prints.rota,5.23,1.87,48,1.75,1.27,R);
   box(5.69,1.42,50,.59,1.09,1.25,black);
   box(5.986,1.42,50,.025,.97,1.12,light,7);
@@ -170,18 +197,39 @@ export function street(k,prints,moving,fadeGroup,scene) {
   }
   // Lichtfinger des Scheinwerfers, Wagen unterbricht den Kegel.
   const lamp=begin(32.03,7.41,40);
-  cyl(32.03,7.41,40,.72,.73,.72,black);
-  cyl(32.03,7.015,40,.63,.07,.63,white,12);
-  shaft(32.03,-3.5,40,6.7,21.45,6.7,paper,15);end();
-  const pool=begin(19,.049,54);flat(19,.049,54,7.2,5.3,paper,13);end();
+  cyl(32.03,7.41,40,.929,.807,.929,black);
+  cyl(32.03,7.015,40,.748,.137,.748,0xffdf82,12);
+  halo(32.03,6.938,40,.817,.817,.136,white,12,R);
+  end();
+  const beam=begin(32.03,7.41,40);
+  shaft(32.03,6.91,40,6.7,1,6.7,0xffe9a8,15);
+  shaft(32.03,6.91,40,5.11,1,5.11,0xffeecd,15);end();
+  const pool=begin(19,.049,54);
+  flat(19,.049,54,7.4,6.97,0xffed9d,13);
+  flat(19,.052,54,5.1,4.94,0xfff7c7,13);
+  for(let i=0;i<38;i++){
+    const a=i*P/19;
+    wire(19+3.22*Math.sin(a),.037,54+3.22*Math.cos(a),19+3.22*Math.sin(a+.122),.037,54+3.22*Math.cos(a+.122),.055,0xffe397,'beam',12);
+  }
+  end();
+  const spot=new T.SpotLight(0xffecb2,684,30,.19,.29,2);
+  spot.position.set(32.03,7.41,40);scene.add(spot,spot.target);
   const down=new T.Vector3(0,-1,0),delta=new T.Vector3();
   moving.push(s=>{
-    const t=s.t||0;
-    const x=19+Math.sin(.63*t)*4,z=51+Math.cos(.63*t)*9;
+    const {x,z,blocked}=yardLight(s);
     delta.set(x-32.03,-7.41,z-40);
-    lamp.scale.y=delta.length()/21.8;
-    lamp.quaternion.setFromUnitVectors(down,delta.normalize());
-    pool.position.set(x,.049,z);pool.visible=!s.flags.call;
+    const b=truckBox(s);
+    const near=Math.max((b.right-32.03)/delta.x,(b.back-40)/delta.z,1-b.high/7.41);
+    const far=Math.min((b.left-32.03)/delta.x,(b.front-40)/delta.z,1);
+    const cut=blocked&&near<far?near:1;
+    const reach=delta.length();
+    beam.scale.set(cut,reach*cut,cut);
+    lamp.quaternion.setFromUnitVectors(down,delta.normalize());beam.quaternion.copy(lamp.quaternion);
+    spot.target.position.set(x,.049,z);
+    spot.angle=Math.atan2(3.35,reach);spot.distance=reach*cut+6;
+    spot.intensity=s.p.x<46&&s.p.z>23?684:0;
+    pool.position.set(x,.049,z);pool.visible=!blocked;
+    k.uniforms.searchBeam.value.set(x,z,3.35,blocked?0:1);
   });
   const count=1250,pos=new Float32Array(count*6);
   for(let i=0;i<count;i++){

@@ -1,5 +1,6 @@
 // Weltfeste Schraffur. Der Stempelatlas wird nur einmal beschrieben.
 // Statische Bauteile werden je Hallensegment und Grundform gemeinsam gezeichnet.
+import {lamps} from './layout.js';
 const T=globalThis.THREE;
 export const black=0x111418, charcoal=0x26282b, slate=0x515457, steel=0x858789, light=0xc0beb5,
   paper=0xf8f3df, white=0xfffdf3, red=0xe22427, ox=0x812124, petrol=0x1cd6c5;
@@ -20,9 +21,13 @@ void main() {
   printUV=vec4(atlas.xy+uv*atlas.zw,atlas.z,atlas.w);
   gl_Position=projectionMatrix*viewMatrix*p;
 }`;
+// Die sechs Lichtkreise überschneiden sich nicht. Die Trennlinien verlaufen
+// durch die Zwischenräume. Pro Fragment genügt der Abstand zu einer Leuchte.
+const source=id=>'fixture['+lamps.findIndex(b=>b.damageId===id)+']';
 const FRAG=`
 uniform sampler2D sheet;
 uniform float tick,blackout,halt;
+uniform vec4 fixture[${lamps.length}],searchBeam;
 varying vec3 world,norm;
 varying vec4 dye,printUV;
 varying vec2 rim;
@@ -119,6 +124,27 @@ void main(){
     c*=1.-.55*step(.82,band);
   }
   if(mode!=1. && mode!=12. && mode!=13. && mode!=15. && mode!=16.) {
+    // Lokaler Lichtabfall folgt der getroffenen Leuchte auch an senkrechten Flächen.
+    // Der signierte Radius unterscheidet intakten Strahler und stromlosen Bereich.
+    if(d<36.){
+      vec4 f=world.x<35. ?
+        (world.z<30.5 ? ${source('rolle')} : world.z<46. ? ${source('hoflicht')} : ${source('logenlicht')}) :
+        (world.x<63. ? ${source('falz')} : world.z<34. ? ${source('satz')} : ${source('paket')});
+      vec3 offset=world-f.xyz;
+      float r=abs(f.w);
+      float spot=1.-smoothstep(r*.22,r,length(offset.xz));
+      spot*=1.-smoothstep(-.12,.45,offset.y);
+      float glow=f.w>0.?spot:0.,dark=spot-glow;
+      float blend=1.-smoothstep(24.,36.,d);
+      light*=1.+(.149*glow-.61*dark)*blend;
+      c+=vec3(.049,.041,.015)*blend*glow;
+      if(street && searchBeam.w>.0){
+        vec2 center=mix(searchBeam.xy,vec2(32.03,40.),clamp(world.y/7.41,0.,1.));
+        float size=max(.15,searchBeam.z*(1.-world.y/7.41));
+        float cone=1.-smoothstep(.79,1.,distance(world.xz,center)/size);
+        c+=vec3(.43,.377,.198)*cone*searchBeam.w;
+      }
+    }
     if(!street && world.x>64. && world.z<32.)light*=1.-blackout*.44;
     if(mode!=4. && a.y<.65 && mode<8.)light*=.79+.21*smoothstep(.02,1.,mod(world.y,5.));
     float hatch=clamp((1.08-light)*1.8,0.,1.)*fade;
@@ -129,6 +155,7 @@ void main(){
       c*=.43+.57*smoothstep(.0,1.1,edge);
     }
   }
+  if(mode==12.&&world.x>64.&&world.z<32.&&world.y>7.96)light*=1.-blackout*.84;
   c*=light;
   float fog=smoothstep(10.,82.,d);
   c=mix(c,vec3(.57,.578,.565),fog*.82);
@@ -143,7 +170,8 @@ export function pressKit(scene) {
   const ctx=canvas.getContext('2d'),tiles=new Map();
   const sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=4;
-  const uniforms={sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0}};
+  const uniforms={sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
+     fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
   const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:FRAG,uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;
   const cube=new T.BoxGeometry(), tube=new T.CylinderGeometry(.5,.5,1,16),
@@ -209,6 +237,8 @@ export function pressKit(scene) {
       g.setAttribute('pigment',new T.InstancedBufferAttribute(new Float32Array(colors),4));
       g.setAttribute('atlas',new T.InstancedBufferAttribute(new Float32Array(uv),4));
       const obj=new T.InstancedMesh(g,mat,poses.length/16);
+      // Die Bewegung sitzt in der Elterngruppe. Die Chargen selbst bleiben lokal identisch.
+      obj.matrixAutoUpdate=false;
       obj.instanceMatrix.array.set(poses); obj.instanceMatrix.needsUpdate=true; obj.computeBoundingSphere();
       group.add(obj);
     }

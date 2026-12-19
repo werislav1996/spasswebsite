@@ -1,4 +1,5 @@
-import {solids,ramps,decks,gateLift,rails,machineClock} from './layout.js';
+import {lightFittings,windowPiece} from './world-damage.js';
+import {lamps,solids,ramps,decks,gateLift,rails,machineClock} from './layout.js';
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
 import {printing} from './world-print.js';
 import {furnish} from './world-props.js';
@@ -35,6 +36,16 @@ export function buildWorld(scene){
         for(let i=-L/2;i<=L/2;i+=.21)segment(i,y,.07,h,.085,black);
         for(const i of [-.46,.04,.46]) segment(0,y+i*h,L,.097,.12,steel);
         segment(0,y,.86,.45,.19,charcoal);
+      } else if(gate==='dispatch'){
+        segment(0,y,L,h,.183,slate,6);
+        for(let i=0;i<13;i++){
+          const yy=lo+.188+i*.38;
+          segment(0,yy,L-.123,.315,.204,i===6||i===7?ox:charcoal);
+          segment(0,yy-.165,L-.117,.035,.235,steel);
+        }
+        segment(0,lo+.236,L,.36,.255,paper,11);
+        segment(0,hi-.233,L,.31,.251,paper,11);
+        for(const j of [-1,1])sign('VERSAND  /  GESPERRT',x+j*.122,y+.155,z,4.45,.554,R*j,white,ox);
       } else {
         segment(0,y,L,h,.205,gate==='plate'||gate==='lock'?light:steel,6);
         segment(0,y+.24,L,.27,.218,gate==='plate'?petrol:red);
@@ -43,6 +54,7 @@ export function buildWorld(scene){
       end();
       moving.push(s=>{const v=gateLift(s,gate);group.position.y=lo+v*h;group.visible=v<.994;});
       for(const i of [-1,1])segment(i*(L/2-.018),y,.17,h,.57,black);
+      if(gate==='dispatch')dispatchControl(k,moving);
       return true;
     }
     if (['glass','frost','wire'].includes(a)){
@@ -98,13 +110,15 @@ export function buildWorld(scene){
       box((a+b)/2,8.44,z,b-a,.12,.19,steel);
       for(let x=a+4;x<b;x+=10){
         box(x,8.26,z,3.62,.21,.58,black);
-        box(x,8.12,z,3.47,.11,.53,white,12);
+        if(!lamps.some(b=>b.x===x&&Math.abs(b.z-z)<.001))box(x,8.12,z,3.47,.11,.53,white,12);
         for(const f of [-1,1])box(x+f*1.34,8.84,z,.033,1.25,.033,slate);
       }
     }
     for(const i of [0,1,2])cyl((a+b)/2,8.99,c+1+i*.47,.35,b-a,.35,i===0?ox:i===1?steel:black,0,0,0,R);
   }
+  lightFittings(k,moving);
   for(const o of solids) {
+    if(windowPiece(k,o,moving))continue;
     if(o.h>1.0&&o.y-o.h/2<5.05&&o.kind!=='gate'&&!o.gate&&!o.requires&&o.kind!=='skew')
       shade(o.x,o.y-o.h/2,o.z,o.w+.96,o.d+.91);
     wall(o);
@@ -155,6 +169,60 @@ export function buildWorld(scene){
     const phase=machineClock(s);
     uniforms.tick.value=phase;
     uniforms.blackout.value=+!!f.power;
+    // Gleiches Nachlassen an den Figuren im direkten Umfeld der Leuchte.
+    let shadow=f.power&&s.p.x>64&&s.p.z<32?.48:0;
+    for(const b of lamps)if(s.damage?.[b.damageId]?.level){
+      const r=Math.hypot(s.p.x-b.x,s.p.z-b.z)/b.radius;
+      if(r<1)shadow=Math.max(shadow,.48*(1-r*r));
+    }
+    lightSky.intensity=1.69*(1-shadow);key.intensity=2.12*(1-shadow);
     for(const advance of moving)advance(s,dt,phase);
   }};
+}
+
+// Kabelrinne vom Hängeschalter der Galerie bis zum Rolltor. Die Ampel
+// benutzt den wirklichen Torhub und bleibt bei belegter Schwelle auf Rot.
+function dispatchControl(k,moving){
+  const {box,wire,cyl,begin,end,quad,flat}=k;
+  const route=[[53.42,7.88,39.32],[53.42,8.94,39.32],[62.91,8.94,39.32],[62.91,8.94,50.82],[62.91,6.21,50.82],[63.65,6.21,50.82],[63.65,6.21,54.5]];
+  for(let i=1;i<route.length;i++){
+    const [x,y,z]=route[i-1],[a,b,c]=route[i];
+    wire(x,y,z,a,b,c,.154,black,'beam');
+    wire(x,y-.077,z+.066,a,b-.077,c+.066,.062,red);
+    box(x,y,z,.234,.211,.239,steel);
+  }
+  box(53.42,7.876,39.32,.511,.411,.407,ox);
+  cyl(53.42,7.745,39.32,.306,.631,.306,black,0,0,0,R);
+  for(const f of [-1,1]){
+    box(64+f*.262,5.105,54.5,.406,.286,5.484,black);
+    for(const z of [51.837,57.163]){
+      box(64+f*.252,2.513,z,.286,4.93,.351,slate,6);
+      box(64+f*.409,.855,z,.042,1.601,.279,paper,11);
+      box(64+f*.415,3.502,z,.06,.878,.299,black);
+    }
+    box(64+f*.39,5.894,54.5,.226,.659,.737,black);
+  }
+  const lamp=(pass,warning)=>{
+    const g=begin(64,0,54.5);g.name=pass?'Freigabe Versand':'Sperre Versand';
+    for(const f of [-1,1]){
+      const col=pass?petrol:red;
+      for(const z of [51.837,57.163]){
+        const y=pass?3.714:3.308;
+        cyl(64+f*.481,y,z,.243,.121,.243,col,12,0,0,R);
+        quad(64+f*.556,y,z,.866,.797,1,col,13,0,f*R);
+      }
+      if(warning){
+        cyl(64+f*.515,5.891,54.5,.53,.166,.53,red,12,0,0,R);
+        quad(64+f*.628,5.891,54.5,1.793,1.79,1,red,13,0,f*R);
+        flat(64+f*.812,.022,54.5,3.12,5.04,red,13);
+      }
+    }
+    end();return g;
+  };
+  const stop=lamp(false,true),go=lamp(true,false);
+  moving.push(s=>{
+    const lift=gateLift(s,'dispatch');
+    stop.visible=lift<.993||!!s.flags.swap&&!s.flags.bossDead;
+    go.visible=!stop.visible;
+  });
 }

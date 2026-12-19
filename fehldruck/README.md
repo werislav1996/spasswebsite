@@ -2,7 +2,7 @@
 
 Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss die Beweise aus dem Verlag holen und die Schlagzeile ändern, bevor die Zeitung ausgeliefert wird. Die Werksuhr rückt mit der Geschichte vor. Es gibt keinen Countdown. Einzelspieler, fünf zusammenhängende Abschnitte, für Erwachsene. Die Stärke der Comicgewalt lässt sich vor dem Start einstellen.
 
-[Spiel starten](index.html) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Ton und Quellen](TON.md)
+[Spiel starten](index.html) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
@@ -24,6 +24,7 @@ python fehldruck/serve.py
 | Blick und Visier | Maus, rechte Maustaste halten | Rechts ziehen, ◎ schaltet das Visier um |
 | Schiessen | Linke Maustaste | ✛ halten und zum Nachführen ziehen |
 | Waffe und Funktion | 1–3 oder Mausrad, B, R zum Nachladen | ⇄ antippen für Wechsel, für das Waffenrad halten und zur Waffe ziehen, B, ↻ |
+| Waffe prüfen | I | ⇄ halten, dann «Prüfen» wählen |
 | Gegenstand, Werkzeug, Griff | F im Nahbereich, F ohne Ziel legt den Gegenstand ab | Eingeblendete F-Taste |
 | Nahkampf und Granate | V, G für weiten Wurf, mit Visier kurz | V, G mit bzw. ohne ◎ |
 | Ducken, springen, übersteigen | C oder Strg, Leertaste | ↓, ↑ |
@@ -31,7 +32,7 @@ python fehldruck/serve.py
 | Schloss und Negativ | Rechts ziehen, D oder →, auch F halten. Esc bricht ab | Nach rechts schieben oder «Halten →» drücken |
 | Pause | Esc oder P | Ⅱ |
 
-Nach 230 ms öffnet sich das Waffenrad. Loslassen in der Mitte bricht die Auswahl ab. In der Kampagne erscheinen nur mitgeführte Waffen. Das Repetieren läuft beim Wechsel zu Ende. Beim Gewehr dämpft B den Atem im Visier. Granaten, Flaschen und Aschenbecher verlassen die Hand in der Vorwärtsbewegung. Die Wurfrichtung lässt sich bis dahin korrigieren.
+Mit I oder «Prüfen» zeigt Martin die Mechanik der aktuellen Waffe. Schuss, Visier und Wechsel beenden den Handgriff. Nach 230 ms öffnet sich das Waffenrad. Loslassen in der Mitte bricht die Auswahl ab. In der Kampagne erscheinen nur mitgeführte Waffen. Das Repetieren läuft beim Wechsel zu Ende. Beim Gewehr dämpft B den Atem im Visier. Granaten, Flaschen und Aschenbecher verlassen die Hand in der Vorwärtsbewegung. Die Wurfrichtung lässt sich bis dahin korrigieren.
 
 Die Korrex bleibt auf Platz 1. Nach dem Fund in der Loge schaltet erneutes Drücken von 1 zwischen Einzel- und Doppel-Korrex um. Auf den beiden weiteren Plätzen bleiben die gefundenen Waffen mit ihrem individuellen Ladestand erhalten. Beim Tauschen liegt die abgelegte Waffe am Fundort. Die Doppel-Korrex hat zwei Magazine. Eine völlig leere Korrex erhält eine Notreserve zum Nachladen.
 
@@ -49,11 +50,13 @@ Beim Üben wählen 1–8 direkt die sieben Waffen und die Doppel-Korrex in diese
 
 ## Weg durch die Nachtschicht
 
+Am Archivschloss, am Leuchttisch und beim Lesen der drei Indizien ruht die Spielwelt. Laufende Dialoge und Untertitel bleiben hör- und lesbar. Ein Tabwechsel pausiert auch die Erklärung. Die sechs Kontrollpunkte speichern beschädigte Scheiben, Lampen und Rollen. Schwere Treffer lösen jeweils eine Lage einer stehenden Rolle. Fensterrahmen und Sicherungsstreben bleiben stehen.
+
 1. **Der eigene Nachruf** – Am Knopf neben dem Hoftor Diana zur Rampe rufen. Die Werkskarte hängt in der Loge oder liegt beim Pförtner. Die Rollenannahme befindet sich hinter der Laderampe.
-2. **Die Rotation** – Links an den Papierrollen zur Nordtreppe oder rechts zum Wartungshaken. Die Leiter ist eine weitere Möglichkeit, den Steg zu erreichen. Auf Laras Zeichen ducken.
+2. **Die Rotation** – Links an den Papierrollen zur Nordtreppe oder rechts zum Wartungshaken. Die Leiter ist eine weitere Möglichkeit, den Steg zu erreichen. Der Doppelanschlag der Presse kaschiert leise Schritte. Auf Laras Zeichen ducken.
 3. **Der Rand des Bildes** – Durch die Redaktion oder über die Küche zum Fotolabor. Wer der Fälschung nachgehen will, findet ein Kopierprotokoll am Kopierer, die Korrekturfahne auf dem Redaktionstisch und den Registerauszug am Archivregal. Die drei Indizien zählen auf der letzten Seite. F und «Zurück» schliessen die Leseansicht. Am Leuchttisch die Maske nach rechts ziehen. Vor Abholung der Beweisplatte lässt sich das ganze Bild erneut ansehen.
-4. **Spätausgabe** – Ted am Gitter rufen oder die Osttreppe in den Versand nehmen. Den Stau an der Lichtschranke beseitigen oder am Wartungspult überbrücken. Turm 02 anhalten, die Platte am Fach wechseln. Weggehen, F oder Feuern unterbricht den Vorgang. Danach kann man neu ansetzen.
-5. **Redaktionsschluss** – Beim roten Suchstrahl seitlich ausweichen oder in Deckung gehen. Beide hellen Scharniere treffen, den Korrektor flankieren oder das Papierbündel lösen, während er darunter steht. Nach dem Schildbruch läuft er die Westtreppe hinunter. Der vorgehaltene Stempel schützt Kopf und Brust. Beim Ausholen zur Seite gehen und nach einem Fehlschlag kontern. Für den Pressenabschluss den geschwächten Gegner an die Makulaturpresse locken und dort F drücken. Alternativ mit der Waffe abschliessen. Den Hebel mit ▲ umlegen, zur Strasse hinausgehen und am Kiosk die echte Ausgabe nehmen.
+4. **Spätausgabe** – Ted am Gitter rufen oder die Osttreppe in den Versand nehmen. Den Stau an der Lichtschranke beseitigen oder am Wartungspult überbrücken. Turm 02 anhalten, die Platte am Fach wechseln. Weggehen, F oder Feuern unterbricht den Vorgang. Danach kann man neu ansetzen. Erst wenn die Platte einrastet, schliesst der Korrektor das innere Versandtor. Die Lichtschranke stoppt es bei belegter Schwelle.
+5. **Redaktionsschluss** – Beim roten Suchstrahl seitlich ausweichen oder in Deckung gehen. Beide hellen Scharniere treffen, den Korrektor flankieren oder das Papierbündel lösen, während er darunter steht. Nach dem Schildbruch läuft er die Westtreppe hinunter. Der vorgehaltene Stempel schützt Kopf und Brust. Beim Ausholen zur Seite gehen und nach einem Fehlschlag kontern. An den Arbeitstischen bleibt der Stempel kurz in der Platte stecken. Für den Pressenabschluss den geschwächten Gegner an die Makulaturpresse locken und dort F drücken. Alternativ mit der Waffe abschliessen. Nach dem Sieg öffnet das Versandtor. Den Hebel mit ▲ umlegen, die Zeitungen zu Dianas Ladeluke verfolgen, zur Strasse hinausgehen und am Kiosk die echte Ausgabe nehmen.
 
 Die fünf Abschnittsanfänge und der Sieg bilden sechs Kontrollpunkte. Der letzte Eintrag nach dem Sieg setzt vor dem Starthebel wieder ein. Der Spielstand liegt unter `nassfutter.fehldruck.v2`, die Einstellungen unter `nassfutter.fehldruck.options.v1`. Bei gesperrtem Speicher bleibt der Kontrollpunkt im aktuellen Tab verfügbar, bis die Seite neu lädt. Beim Tod übernimmt das Spiel den letzten gültigen Stand. «Neue Ausgabe» bestätigt das Überschreiben, «Noch einmal» startet aus dem Abspann direkt neu.
 
@@ -66,6 +69,8 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 | Seite, Layout, Menüs, Eingaben | `index.html` mit `#menu` und `#touch`, `style.css`, `controls.js` mit `input`, `timeline`, `weaponWheel`, `sample` und `flush` |
 | Spielschleife und Ergebnis | `main.js` mit `boot`, `animate`, `begin`, `finish`. Feste 120 Hz, begrenzte Nachholzeit, adaptive Renderauflösung |
 | Mission und Speicherung | `mission.js` mit `newGame`, `objective`, `focus`, `use`, `machinery`, `events` und `step`. `spuren.js` mit `documents` und `files`. `save.js` mit `restore`, `save`, `load` |
+| Schäden und Tor | `environment.js` mit `impact`, `blastDamage`, `advanceGate` und `restoreGate`. `world-damage.js` für Glas, Leuchten und Rollen. `layout.js` mit `breakables` und `damageScale` |
+| Optionaler Erstspielbericht | `spieltest.js` mit `sessionReport` und `observe`. Der Bericht bleibt im Tab und lässt sich separat herunterladen |
 | Ort und Bewegung | `layout.js` mit `spots`, `patrols`, `solids`, `ramps`, `decks`, `rails`, `gateLift`, `tedPosition` und `printedCopy`. `space.js` mit `truck`, `machineBoxes`, `stand`, `move`, `wall` und `path` |
 | Druckhaus und Licht | `world.js` mit `buildWorld`, `world-ink.js` mit `pressKit`, `world-print.js` mit `printing`, `world-street.js` mit `street`, `world-props.js` mit `furnish` |
 | Figuren und Beweis | `actors.js` mit `cast`, `person`, `delivery` und `cat`, `world-acting.js` mit `reach` und `portrait`, `labor.js` mit `labGlass`, `laraWalk` und `labPose`, `paper.js` mit `negative`, `front` und `paperScene` |
@@ -85,6 +90,8 @@ Zum schnellen Prüfen im Stammverzeichnis ausführen.
 node fehldruck/tests/route.mjs
 node fehldruck/tests/route.mjs erkunden
 node fehldruck/tests/route.mjs einsatz
+node fehldruck/tests/lesepause.mjs
+node fehldruck/tests/umgebung.mjs
 node fehldruck/tests/physik.mjs
 node fehldruck/tests/weapons.mjs
 python -B -X utf8 fehldruck/tests/replay.py --gpu --route alle

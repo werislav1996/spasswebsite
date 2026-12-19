@@ -28,6 +28,16 @@ const sr=32000,fx=read('werk',sr,werk),spoken=read('satz',16000,stimmen)
 const texts=Object.values(lines).flat().filter(([role])=>role&&role!=='Ted')
 assert.equal(texts.length,Object.keys(spoken).length)
 for(const [name,text] of texts)assert(spoken[name+'/'+text],text)
+for(const id of ['paneBreak','lampBreak','rollTear','rollBurst','grateStep']){
+  for(let i=0;i<4;i++){
+    assert(fx[id+i]?.length>sr*.4,id+' zu kurz')
+    for(let j=0;j<i;j++)assert.notDeepEqual(fx[id+i],fx[id+j])
+  }
+}
+for(const [name,duration] of Object.entries({gateWarn:.54,gateClose:1.15,gateStop:.69,gateOpen:.85,stampTable:.921})){
+  assert.equal(fx[name].length,Math.round(sr*duration),name)
+}
+console.log('Glas, Leuchten, zwei Papierlagen und Stahlrost mit je vier Takes, vier Torphasen und Tischanschlag bestanden.')
 
 const weapons=['pistol','quiet','mp','bow','revolver','rifle','pump','carbine']
 const signatures=new Set()

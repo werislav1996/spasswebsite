@@ -305,6 +305,86 @@ def rooms():
     put('drip', mode(t, 0, 1270, .029, .48, -.73, .017) + metal(t, .006, 1750, .038, .19), .39)
 
 
+def damage():
+    # Eine aufreissende Glasfläche, dann aufschlagende Bruchstücke. Keiner der
+    # vier Würfe teilt sich die Lage und Grösse der Splitter mit einem anderen.
+    for i in range(4):
+        t = time(1.16)
+        glass = burst(t, 0, 390, 5200, .032, .73) + burst(t, .009, 2700, 14100, .058, .53)
+        glass += mode(t, .002, 262+27*i, .038, .61, 1.36)
+        for j in range(37):
+            u = rnd.uniform(0, 1)
+            delay = .018 + .84*u*u
+            f = rnd.uniform(1090, 3900)
+            glass += metal(t, delay, f, rnd.uniform(.031,.121), (.43-.24*u)*rnd.uniform(.3,1))
+            if j%4 == 0:
+                glass += mode(t, delay+.031, f*1.13, .066, .12)
+        put(f'paneBreak{i}', echo(glass, (.069,.18),(.153,.083)), .9, 1.25)
+
+        # Das Vorschaltgerät setzt dreimal aus, bevor der dünne Glaskolben platzt.
+        t = time(.739)
+        arc = sum(burst(t, d, 3170, 13800, .012, amp) for d,amp in
+                  [(0,1.23),(.023,.61),(.058,.81)])
+        arc += mode(t, .004, 100, .054, .43, .19) + mode(t, .027, 3710+73*i, .047, .48, -.16)
+        arc += sum(metal(t, rnd.uniform(.083,.49), rnd.uniform(2300,4020), .04, .31) for _ in range(12))
+        put(f'lampBreak{i}', arc + metal(t, .15, 476+37*i, .122, .38), .78, 1.31)
+
+        # Fasern brechen nacheinander. Der zweite Treffer löst den äusseren
+        # Wickel und versetzt den hohlen Pappkern in Schwingung.
+        for large in (False, True):
+            t = time(.863 if large else .456)
+            tear = mode(t, 0, 89+8*i, .092 if large else .044, .82, 1.65)
+            tear += burst(t, 0, 180, 950, .045, .57)
+            for j in range(20 if large else 11):
+                a = .008+j*.017+rnd.uniform(0,.008)
+                tear += burst(t, a, 870+51*j, 9900, .008, rnd.uniform(.18,.48))
+            if large:
+                tear += mode(t, .145, 116+i*4, .166, .54, .68, .057)
+                tear += burst(t, .24, 331, 5240, .136, .25, .058)*(1+.63*np.sin(TAU*t*15))
+            put(('rollBurst' if large else 'rollTear')+str(i), tear, .87 if large else .73)
+
+        # Tritt auf einer frei tragenden Stahlplatte. Der aufgeschraubte Rost
+        # klingelt wesentlich länger nach als der massive Hallenboden.
+        t = time(.428)
+        plate = burst(t, 0, 55, 381, .036, .64) + mode(t, .001, 102+6*i, .077, .77, .83)
+        plate += metal(t, .006, 515+18*i, .107, .57) + metal(t, .047+.004*i, 1020, .05, .27)
+        plate += burst(t, .052, 550, 3600, .029, .28, .007)
+        put(f'grateStep{i}', echo(plate, (.027,.17),(.069,.09)), .61)
+
+    # Zweiklang des Warngebers. Der Antrieb beschleunigt an der Schiene,
+    # die Lamellen klappern gegeneinander und der Anschlag bleibt separat.
+    t = time(.54)
+    siren = sum(mode(t, d, f, .122, a, .026, .021, .004)
+                for d,f in [(0,880),(.237,659.25)] for f,a in [(f,.52),(f*2,.15),(f*3,.072)])
+    put('gateWarn', siren+metal(t, 0, 380, .04, .26), .76)
+    for opening in (True, False):
+        seconds = .85 if opening else 1.15
+        t = time(seconds)
+        u = t/seconds
+        motor = np.sin(TAU*(85*t+(52 if opening else -23)*t*u))*.44
+        motor += noise(t, 127, 1220)*.19 + noise(t, 1400, 6300)*.076
+        motor *= np.minimum(1,u*11)*np.minimum(1,(1-u)*9)
+        for j in range(15):
+            at = seconds*(j/15)**(.83 if opening else 1.06)
+            motor += metal(t, at, 361+37*(j%4), .041, .39)
+        if opening:
+            motor += metal(t, .763, 209, .083, .77)
+        put('gateOpen' if opening else 'gateClose', motor, .77)
+    t = time(.69)
+    stop = mode(t, 0, 59, .096, .91, 2.24) + burst(t, .003, 89, 1100, .073, .57)
+    stop += sum(metal(t, d, f, .11, a) for d,f,a in [(0,168,.95),(.048,314,.6),(.113,791,.39),(.19,301,.22)])
+    put('gateStop', echo(stop, (.052,.25),(.108,.12)), .94, 1.32)
+
+    # Stempelplatte, Verformung des Blechs und ein im Holz festsitzender Stiel.
+    t = time(.921)
+    clang = mode(t, 0, 83, .098, .93, 2.15) + burst(t, .004, 145, 2470, .036, .63)
+    clang += sum(metal(t, d, f, decay, a) for d,f,decay,a in
+                 [(0,618,.183,.96),(.009,1099,.139,.69),(.032,241,.19,.62),(.176,398,.12,.33)])
+    clang += burst(t, .026, 550, 6580, .052, .36)
+    clang += mode(t, .222, 332, .147, .21, -.4, .11)*(.62+.37*np.cos(TAU*17*t))
+    put('stampTable', echo(clang, (.032,.18),(.116,.12)), .97, 1.28)
+
+
 if __name__ == '__main__':
     guns()
     mechanical()
@@ -312,6 +392,7 @@ if __name__ == '__main__':
     theatre()
     score()
     rooms()
+    damage()
     index = {}
     with wave.open(str(ROOT / 'werk.wav'), 'wb') as wav:
         wav.setparams((1, 2, SR, 0, 'NONE', 'not compressed'))

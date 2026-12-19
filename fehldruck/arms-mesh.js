@@ -95,6 +95,29 @@ export const box=(g,c,x,y,z,w,h,d,...r)=>geometry(g,unitBox,c,x,y,z,w,h,d,...r);
 export const oval=(g,c,x,y,z,w,h,d,...r)=>geometry(g,ball,c,x,y,z,w,h,d,...r);
 export const cyl=(g,c,x,y,z,r,h,...rot)=>geometry(g,tube,c,x,y,z,r,h,r,...rot);
 export const barrel=(g,c,y,z,r,d,x=0)=>cyl(g,c,x,y,z,r,d,PI/2);
+// Abgeplatzte Brünierung sitzt auf dem jeweiligen Teil, auch wenn Schlitten,
+// Magazin oder Vorderschaft wandern. Der ungleichmässige Keil wird mitgebacken.
+const chip=new T.BufferGeometry();
+chip.setAttribute('position',new T.Float32BufferAttribute([
+  0,0,-.5, 0,.45,-.36, 0,.26,-.17, 0,.5,.06, 0,.08,.5, 0,-.4,.18, 0,-.31,-.35
+],3));
+chip.setIndex([0,1,2,0,2,6,2,3,5,2,5,6,3,4,5]);chip.computeVertexNormals();
+export function streak(g,c,x,y,z,length,width,tilt=0){
+  geometry(g,chip,c,x,y,z,1,width,length,tilt,x<0?PI:0);
+}
+export function wear(g,x,y,z,length,seed,base=steel,shine=nickel){
+  // Gleiche Seriennummer, gleiche Schrammen – auch nach einem Kontrollpunkt.
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let i=0;i<9;i++){
+    const p=z+(rand()-.5)*length,d=2+rand()*length*.13;
+    streak(g,base,x,y+rand()*1.4,p,d,1.3+rand()*2.2,rand()*.1-.05);
+    if(i%3===0)streak(g,shine,x+Math.sign(x)*.08,y-.75,p+d*.2,d*.77,1.1);
+  }
+  for(let j=0;j<4;j++){
+    const d=3+rand()*12;
+    streak(g,j===1?shine:base,x,y-3-rand()*4,z-length*.24+j*3,d,1.17,.65+rand()*.25);
+  }
+}
 export function rod(g,c,a,b,r){
   const dir=V(...b).sub(V(...a)),length=dir.length();
   cyl(g,c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,length,new T.Quaternion().setFromUnitVectors(axis,dir.normalize()));
@@ -161,6 +184,13 @@ export function glove(parent,side){
   box(palm,K,44,5,12,8,34,29,.15);
   box(palm,nickel,49,2,12,1,5,20,.15);
   box(palm,red,49,11,11,1,4,19,.15);
+  // Umnähte Schutzplatte, ausgefranste Naht und blanke Schnalle.
+  for(let i=0;i<6;i++){
+    box(palm,steel,46.4,-9+i*4,29,2,2.1,1,.15);
+    box(palm,steel,46,-9+i*4,-3,2,1.7,1,.15);
+  }
+  for(const z of [0,22])cyl(palm,nickel,49,2,z,2.5,2,0,0,PI/2);
+  for(let i=0;i<3;i++)streak(palm,iron,48.2,-5,9+i*3,9-i,1.1,.73);
   oval(palm,coal,10,-13,36,28,30,16);
   oval(palm,coal,24,-19,39,29,32,28);
   for(let i=0;i<3;i++){
@@ -172,6 +202,7 @@ export function glove(parent,side){
     oval(palm,skin,-7,y,-29+i*2,9,8,9);
     rod(palm,skin,[-7,y,-29+i*2],[-19,y-1,-14+i*2],7.5);
     oval(palm,shade,-18,y-1,-13+i*2,8,7,7);
+    rod(palm,shade,[5,y+6,-34+i*2],[4,y-4,-36+i*2],.9);
     box(palm,K,tip,y,-6,5,3,14,.25);
   }
   const finger=group(palm,30,25,-7);

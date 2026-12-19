@@ -70,6 +70,14 @@ export function printedCopy(t,index){
 }
 // Sichtlinie, Körperkollision und Darstellung benutzen beim Öffnen dieselbe Uhr.
 export function gateLift(s,name) {
+  if(name==='dispatch'){
+    if(Number.isFinite(s.dispatchLift))return cut(s.dispatchLift);
+    if(!s.flags.swap)return 1;
+    const closedAt=t=>1-ease((t-(s.bossAt??-3)-.54)/1.15);
+    if(!s.flags.bossDead)return closedAt(s.t);
+    const start=closedAt(s.victoryAt??s.t);
+    return start+(1-start)*ease((s.t-(s.victoryAt??-3))/.85);
+  }
   if(!s.flags[name])return 0;
   const start=name==='entry'?s.entryAt:name==='plate'?s.plateAt:name==='lock'?s.unlockedAt:
     name==='side'?s.sideAt:name==='started'?s.printAt:name==='ted'?s.grateAt:undefined;
@@ -107,7 +115,7 @@ function block(x,y,z,w,h,d,mat='metal',kind='wall',gate,requires) {
   const solid={x,y:y+h/2,z,w,h,d,mat,kind};
   if (gate) solid.gate=gate;
   if (requires) solid.requires=requires;
-  solids.push(solid);
+  solids.push(solid);return solid;
 }
 function wall(a,b,at,alongX,y=0,h=10,kind='brick',thick=.4,gate){
   block(alongX?(a+b)/2:at,y,alongX?at:(a+b)/2,alongX?b-a:thick,h,alongX?thick:b-a,
@@ -117,7 +125,30 @@ const east=(a,b,z,...p)=>wall(a,b,z,true,...p), south=(a,b,x,...p)=>wall(a,b,x,f
 const door=(fn,a,b,at,y,h,H,gate)=>{fn(a,b,at,y+h,H-h,'lintel');if(gate)fn(a,b,at,y,h,'gate',.31,gate);};
 const prop=(kind,mat,x,z,w,h,d,y=0,gate,requires)=>block(x,y,z,w,h,d,mat,kind,gate,requires);
 const desk=(x,z,w,d,y=0,kind='desk',h=.89)=>prop(kind,'wood',x,z,w,h,d,y);
-const bobbin=(x,z,h=1.85,r=1.07)=>prop('roll','paper',x,z,r*2,h,r*2);
+const bobbin=(x,z,h=1.85,r=1.07)=>{
+  const b=prop('roll','paper',x,z,r*2,h,r*2);
+  b.damageId='r'+Math.round(x*10)+'z'+Math.round(z*10);
+};
+// Sitz, Pfosten und Oberlicht bleiben auch bei ausgeschlagenem Glas erhalten.
+// Jede untere Scheibe hat ihren eigenen Eintrag im räumlichen Index.
+function windowRun(key,a,b,at,wide,y,h,count,frost=false){
+  const sill=y>0&&y<2?.079:1.071,clear=Math.min(1.66,h-sill-.46),step=(b-a)/count;
+  const put=(u,base,length,height,kind,mat='metal',thickness=.143)=>{
+    const part=block(wide?u:at,base,wide?at:u,wide?length:thickness,height,wide?thickness:length,mat,kind);
+    part.frost=frost;
+    return part;
+  };
+  for(let i=0;i<count;i++){
+    const center=a+step*(i+.5),width=step-.088;
+    put(center,y,width,sill,'sill');
+    const pane=put(center,y+sill,width,clear,'pane','glass',.042);
+    pane.damageId=key+(i+1);
+    if(key==='rampe'||key==='ost'||key==='steg')
+      put(center,(key==='steg'?5:0)+1.245,width,.09,'guardBar','metal',.181);
+    put(center,y+sill+clear,width,h-sill-clear,'transom','glass',.064);
+  }
+  for(let i=0;i<=count;i++)put(a+step*i,y,.088,h,'mullion');
+}
 const stack=(x,z,w,h,d)=>prop('stack','paper',x,z,w,h,d);
 
 // Strasse, Kiosk, Hof, Loge.
@@ -126,7 +157,9 @@ south(66,76,0,0,2.2,'wire'); south(82,84,0,0,2.2,'wire'); south(76,82,0,0,2.2,'g
 east(0,14,66,0,3.5,'wire'); east(25,34,66,0,3.5,'wire');
 east(14,25,66,5.3,1.23,'lintel');
 east(34,49,66,0,10,'brick'); east(59,64,66,0,10,'brick'); door(east,49,59,66,0,5.7,10,'started');
-east(64,100,66,0,1.1,'plaster'); east(64,81.34,66,1.1,4.2,'glass'); east(83.46,100,66,1.1,4.2,'glass');
+east(64,100,66,0,1.1,'plaster');
+east(64,72,66,1.1,4.2,'glass'); windowRun('rampe',72,80,66,true,1.1,4.2,3); east(80,81.34,66,1.1,4.2,'glass');
+east(83.46,89,66,1.1,4.2,'glass'); windowRun('ost',89,97,66,true,1.1,4.2,3); east(97,100,66,1.1,4.2,'glass');
 east(81.34,83.46,66,1.1,2.1,'glass'); east(81.34,83.46,66,4.34,.96,'glass'); east(64,100,66,5.3,4.7,'plaster');
 east(100,104,66,0,3,'wire');
 south(4,66,4); south(4,66,100); east(4,100,4);
@@ -136,7 +169,7 @@ desk(15.62,74.5,.72,4.95,0,'counter',1.01);
 prop('button','metal',15,65.48,.52,1.48,.56);
 east(5,13,46,0,3.5,'plaster'); south(46,59,5,0,3.5,'plaster');
 east(5,8,59,0,3.5,'plaster'); east(11,13,59,0,3.5,'plaster');
-south(46,50,13,0,3.5,'frost'); south(54,59,13,0,3.5,'frost');
+windowRun('logeN',46,50,13,false,0,3.5,2,true); windowRun('logeS',54,59,13,false,0,3.5,2,true);
 desk(6.68,55.2,1.95,3.2,0,'desk',.94);
 prop('locker','metal',9,46.67,3.7,2.15,.93);
 prop('pillar','metal',19,39,.49,5.8,.49);
@@ -150,12 +183,12 @@ prop('barricade','metal',63,80.5,.68,1.04,3.5);
 
 // Querwände samt Rollenannahme, Nebenpforte, Redaktionstür und Plattenschleuse.
 east(4,20,32); east(27,45,32); east(49,64,32); door(east,20,27,32,0,5.35,10,'entry'); door(east,45,49,32,0,3.5,10,'side');
-south(4,32,64,0,5,'plaster'); south(4,16,64,5,5,'glass'); south(20,32,64,5,5,'glass'); door(south,16,20,64,5,3.4,5);
+south(4,32,64,0,5,'plaster'); south(4,16,64,5,5,'glass'); windowRun('steg',20,28,64,false,5,5,3); south(28,32,64,5,5,'glass'); door(south,16,20,64,5,3.4,5);
 east(64,86,32,5,5,'plaster'); east(92,100,32,5,5,'plaster'); door(east,86,92,32,5,3.45,5,'plate');
 south(32,46,64,0,5,'plaster'); south(32,36,64,5,5,'plaster'); south(40,46,64,5,5,'plaster'); door(south,36,40,64,5,3.1,5,'ted');
 // Über der Maschinenlinie und vor der Ladeluke bleiben echte Durchlässe auf Y 3,2–4,34.
 south(46,47.86,64,0,10,'plaster'); south(50.14,52,64,0,10,'plaster');
-south(47.86,50.14,64,0,3.2,'plaster'); south(47.86,50.14,64,4.34,5.66,'plaster'); south(57,66,64,0,10,'plaster'); door(south,52,57,64,0,5,10);
+south(47.86,50.14,64,0,3.2,'plaster'); south(47.86,50.14,64,4.34,5.66,'plaster'); south(57,66,64,0,10,'plaster'); door(south,52,57,64,0,5,10,'dispatch');
 east(64,91,46,0,10,'plaster'); east(97,100,46,0,10,'plaster'); door(east,91,97,46,5,3.7,5); east(91,97,46,0,4.72,'plaster');
 
 // Rotation. Die beiden Druckstrassen sind bis auf die Schmierstände geschlossen.
@@ -174,7 +207,7 @@ for (const [x,z] of [[30,9],[32,14],[38,19.6],[49,16.4],[61,19.6],[47.55,36.45],
 // Die Stege zeichnet world.js direkt aus decks. space.js verwendet dieselben Flächen für Strahlen.
 
 // Redaktion: Küche im Norden, über Eck verlaufende Glastrennung, Archiv und Labor.
-east(64,69,11,5,4.92,'partition',.19); east(72,80,11,5,4.92,'frost',.19);
+east(64,69,11,5,4.92,'partition',.19); windowRun('kueche',72,80,11,true,5,4.92,3,true);
 south(4,7,80,5,4.92,'partition',.2); south(10,11,80,5,4.92,'partition',.2);
 desk(73.5,4.95,10,1.3,5,'coffee'); desk(68.8,8.84,2.6,1,5); desk(78.7,8.8,1.94,1.17,5);
 desk(66.1,13.55,2.5,1,5);
@@ -200,6 +233,9 @@ prop('belt','metal',76.7,50,22.8,.82,1.8);
 prop('bundleA','paper',77,50,3.13,1.71,1.77,.82,'conveyor');
 prop('bundleB','paper',68,50,3.13,1.71,1.77,.82,null,'conveyor');
 desk(84,57,4.13,1.57,0,'desk',.93);
+// Zwei angebrochene Restpartien neben den Paletten, ausserhalb der Fahrspur.
+bobbin(79.29,56.64,2.019,.894); bobbin(79.82,58.68,1.307,.943);
+bobbin(57.39,54.81,2.11,.89); bobbin(57.26,56.91,1.45,.968);
 stack(76,57,4,1.75,2.7); stack(69,60,3.7,1.35,3.6); stack(86,62,5,1.45,2.62);
 prop('cart','metal',38,46,2.8,.93,1.3); prop('cart','metal',54,58,2.8,.93,1.3);
 prop('belt','metal',58,49,10,.96,1.98);
@@ -210,6 +246,31 @@ prop('slot','metal',51,33.12,3.87,2.84,1.73);
 prop('console','metal',50.5,60.43,1.78,1.13,1);
 prop('console','metal',56,42.85,1.15,1.11,.86);
 stack(40,62,3.83,1.7,2.2); stack(45.8,44,3.36,1.05,1.74); stack(60,55,2,1.6,2.65);
+
+// Unterkante und Schattenwurf folgen derselben Leuchte. Die niedrigen Armaturen
+// sitzen an der Loge und unter dem Vordach, die übrigen im Raster der Hallen.
+export const lamps=[
+  ['logenlicht',13.318,3.172,52,.32,.254,1.64,3.95],
+  ['hoflicht',24.4,5.46,38.2,2.96,.244,.56,6.25],
+  ['rolle',14,8.12,21.6,3.47,.204,.53,7.7],
+  ['satz',78,8.12,14.3,3.47,.204,.53,4.98],
+  ['falz',48,8.12,56.9,3.47,.204,.53,7.7],
+  ['paket',78,8.12,56.3,3.47,.204,.53,7.7],
+].map(([damageId,x,y,z,w,h,d,radius])=>{
+  const b=prop('lamp','glass',x,z,w,h,d,y-h*.5);
+  b.damageId=damageId;b.radius=radius;return b;
+});
+export const breakables=solids.filter(b=>b.damageId);
+// Jede Lage löst sich in 0,37 s. Bei einem unmittelbaren Doppeltreffer läuft
+// die Rolle vom ersten Treffer an ohne Rücksprung bis auf den Restkern.
+export function damageScale(s,b){
+  const hit=s.damage?.[b.damageId];
+  if(!hit?.level)return 1;
+  const goal=hit.level>1?.46:.758;
+  if(!Number.isFinite(hit.at))return goal;
+  const from=Number.isFinite(hit.from)?hit.from:hit.level>1?.758:1;
+  return from+(goal-from)*ease((s.t-hit.at)/.37);
+}
 
 // Nur die Handlung legt den Aufenthaltsort fest. Bild, Klappe und räumlicher Ton
 // können dieselbe Pose nach einem Laden unabhängig vom letzten Frame abfragen.
@@ -231,9 +292,15 @@ export function tedPosition(s) {
     return {x:43.68-.084*Math.sin(leap*Math.PI),y:.016+leap*1.208+.497*Math.sin(leap*Math.PI),
       z:32.42+.79*ease(leap),visible:true,yaw:.16+.22*Math.sin(t*1.9),jump:leap,perched:true};
   }
-  if(f.calledTed&&t-s.tedAt>=0&&t-s.tedAt<2.12){
-    const q=cut((t-s.tedAt)/1.91);
-    return {x:64.474,y:5.64,z:44.52-4.19*q,yaw:Math.PI,visible:true,duct:true,gait:1,latch:ease((q-.81)/.15)};
+  if(f.calledTed&&!f.started&&t>=s.tedAt){
+    const age=t-s.tedAt,q=cut(age/1.91),latch=ease((q-.81)/.15)*(1-ease((age-2.20)/.32));
+    const turn=ease((age-2.29)/.42),jump=cut((age-2.58)/.54),across=ease(jump);
+    const step=ease((age-3.07)/.76),look=ease((age-3.72)/.55);
+    return {x:64.474+.089*latch-.978*across-1.646*step,
+      y:5.64+.037*latch-.625*jump+.204*Math.sin(Math.PI*jump),
+      z:44.52-3.966*q-.84*turn-.494*step,
+      yaw:Math.PI-.338*latch+turn*1.571-3.14*look,
+      visible:true,duct:age<2.6,gait:age<1.91?1-latch:age>2.27&&age<3.83?1:0,jump,latch};
   }
   if(t<2.02)return {...atHome,check:ease((t-.24)/.53)*(1-ease((t-1.76)/.26))};
   const a=t-2.02,jump=cut(a/.5),run=ease((a-.44)/.81),slip=ease((a-1.19)/.6);

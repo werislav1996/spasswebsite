@@ -49,6 +49,12 @@ for(const kind of ['pointerup','pointerdown','pointercancel','keydown','pointerm
 }
 addEventListener('DOMContentLoaded',()=>{
   if(!window.THREE)return;
+  const group=THREE.Group.prototype,update=group.updateMatrixWorld;
+  group.updateMatrixWorld=function(...args){
+    const result=update.apply(this,args);
+    if(this.visible&&this.name==='pistol-R')probe.korrex={yaw:this.rotation.y,y:this.position.y};
+    return result;
+  };
   const proto=THREE.Camera.prototype,old=proto.updateMatrixWorld;
   proto.updateMatrixWorld=function(...args){
     const value=old.apply(this,args),m=this.matrixWorld.elements;
@@ -193,6 +199,9 @@ class Run:
 
     def desktop(self):
         p = self.page
+        p.keyboard.press("i")
+        self.wait("probe.korrex?.yaw>.87 && magazine()===12")
+        self.shot("Inspektion")
         before = p.evaluate("probe.pose")
         p.keyboard.down("w")
         p.mouse.move(628, 365)
@@ -203,6 +212,7 @@ class Run:
         p.mouse.up()
         p.keyboard.up("w")
         assert p.evaluate("magazine()") == 11, "Mehr als ein Schuss bei gehaltenem Abzug"
+        assert p.evaluate("probe.korrex.yaw<.4"), "Inspektion nach Schuss aktiv"
         assert p.evaluate("document.pointerLockElement===document.querySelector('#view')"), "Kein Pointer Lock"
         print("1366×768 · WASD, Maus, Korrex", self.aim_moved(before),
               "Pointer Lock aktiv", flush=True)
@@ -278,6 +288,7 @@ class Run:
 
     def multi(self):
         p = self.page
+        self.inspect_touch()
         self.wait("magazine()===12")
         invalid = p.evaluate("""Array.from(document.querySelectorAll('#touch button:not([hidden])')).filter(b=>{
           const r=b.getBoundingClientRect();
@@ -314,6 +325,31 @@ class Run:
         assert p.evaluate("magazine()") == 12
         print(f"{w}×{h} · 3 Finger, Loslassen, Abbruch, Pause · {moved}", flush=True)
         self.check()
+
+    def inspect_touch(self):
+        p=self.page
+        self.frames(3)
+        self.fingers("Start",self.center('[data-key="swap"]'))
+        self.visible("#inspect")
+        target=self.center("#inspect")
+        assert 0<target[0]<self.width and 0<target[1]<self.height,target
+        if self.width in [740,390]:
+            self.fingers("End")
+            self.fingers("Start",target)
+        else:
+            self.fingers("Move",target)
+        self.wait("document.querySelector('#selection').textContent==='Prüfen'")
+        self.fingers("End")
+        self.wait("document.querySelector('#weaponWheel').hidden && probe.korrex?.yaw>.87")
+        assert p.evaluate("magazine()") == 12
+        self.shot("Inspektion")
+        before=p.evaluate("probe.pose.fov")
+        self.click('[data-key="aim"]')
+        self.wait(f"probe.korrex.yaw<.2 && probe.pose.fov<{before*.94}")
+        self.click('[data-key="aim"]')
+        self.wait(f"probe.pose.fov>{before*.99}")
+        assert p.evaluate("magazine()") == 12
+        print(f"{self.width}×{self.height} · Waffe prüfen, mit Visier abbrechen",flush=True)
 
     def touch(self):
         self.multi()
