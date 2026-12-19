@@ -3,7 +3,12 @@
   const {worlds,levels,powers}=DT;
   const step=1/120, clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
   const approach=(x,to,d)=>clamp(to,x-d,x+d);
-  const height=(s,x)=>s.rise?s.y+s.rise*((x-s.a)/(s.b-s.a)-.5):s.y;
+  // Phase zero is the centre of the first bright rung below the upper deck.
+  const rungs={first:4,step:12,face:3};
+  const climbPhase=(l,y)=>(y-l.hi+rungs.first+rungs.face/2)/rungs.step;
+  const poseTime={landing:.075,takeoff:.09,release:.16,miss:.4};
+  const decay=t=>t-step>1e-10?t-step:0;
+  const height=(s,x,rise=s.rise)=>rise?s.y+rise*((x-s.a)/(s.b-s.a)-.5):s.y;
   const covers=(s,x,edge=0)=>s.gone<=0 && x>=s.a-edge && x<=s.b+edge;
   // radius, rolling speed, slope response, restitution, initial kick, mass
   const ammo={
@@ -72,8 +77,9 @@
     const goal={x:L.goal,y:at(L.rows.length-1,L.goal)};
     const p={x:L.start,y:at(0,L.start),vx:0,vy:0,dir:L.start<380?1:-1,
       floor:floors.find(f=>f.row===0&&covers(f,L.start)),ladder:null,rope:null,
-      coyote:0,buffer:0,grip:0,detach:0,stun:0,immune:1,idle:0,walk:0,powers:{},jumping:false};
-    const top=L.rows.at(-1).y, ted={x:380,y:top+79,pose:"watch",timer:0,turn:0,
+      coyote:0,buffer:0,grip:0,detach:0,stun:0,immune:1,idle:0,walk:0,powers:{},jumping:false,
+      flight:null,takeoff:0,landing:0,impact:0,ropeTime:0,grabDX:0,grabDY:0,release:0};
+    const top=L.rows.at(-1).y, ted={x:380,y:top+79,pose:"watch",timer:0,miss:0,turn:0,
       ammo:worlds[w].ammo[0],next:2.05,aim:L.start,base:L.goal>380?176:584};
     return {L,w,mode,round,top,ted,p,floors,ladders,devices,items,goal,shots:[],events:[],fx:[],
       checkpoint:{x:p.x,y:p.y,floor:p.floor},keys:{},score,lives,time:0,left:L.limit,state:"play",
@@ -148,6 +154,7 @@
       }
       if(f.kind==="tilt"){
         const load=g.p.floor===f?g.p.x-(f.a+f.b)/2:0;
+        f.prevRise=f.rise;
         f.rise=approach(f.rise,clamp(-load*1.2,-39,39),dt*122);
       }
       if(f.range){
@@ -207,9 +214,31 @@
     // Do not attach from the underside of a landing or across an intervening beam.
     return !g.floors.some(f=>covers(f,l.x)&&height(f,l.x)>p.y+3&&height(f,l.x)<l.hi-3);
   }
+  // A spring starts a scoring flight too, but releasing Jump must not cut it short.
+  function startFlight(p,kind){
+    p.flight=kind;p.jumping=kind!=="spring";
+    p.takeoff=poseTime.takeoff;p.landing=p.release=0;
+  }
+  function stopFlight(p){
+    p.flight=null;p.takeoff=p.landing=p.release=0;
+  }
+  function climb(g,l,v,dt,fast){
+    const p=g.p,from=climbPhase(l,p.y);
+    p.y+=v*156*dt*fast;
+    const to=climbPhase(l,clamp(p.y,l.lo,l.hi));
+    // Click on arrival at every other grip. Re-arm after half a rung so
+    // reversing on the boundary cannot play the same click twice.
+    if(p.lastClick!=null && Math.abs(to-p.lastClick)>=.5)p.lastClick=null;
+    const grip=2*(v>0?Math.floor(to/2):Math.ceil(to/2));
+    if((grip-from)*v>0 && grip!==p.lastClick){
+      p.lastClick=grip;sound(g,"climb");
+    }
+  }
   function grab(g,p,d){
     const transfer=p.fromRope&&p.fromRope!==d;
     g.prompt="Mit ← und → schwingen";
+    stopFlight(p);p.ropeTime=0;
+    p.grabDX=p.x-d.bx;p.grabDY=p.y+hand-d.by;
     p.rope=d;p.ladder=p.floor=p.edge=null;p.grip=p.coyote=p.buffer=0;
     p.jumping=false;p.fromRope=null;
     const tangential=p.vx*Math.cos(d.angle)+p.vy*Math.sin(d.angle);
@@ -217,7 +246,7 @@
     sound(g,transfer?"transfer":"grip");
     burst(g,d.bx,d.by,"#ffe96b",transfer?"Wechsel!":"",5);
   }
-  function move(g,k,dt){
+  function move(g,k,dt,path){
     const p=g.p, h=(+!!k.right)-(+!!k.left), v=(+!!k.up)-(+!!k.down), fast=p.powers.speed?1.4:1;
     p.buffer=k.jumpPress?.14:Math.max(0,p.buffer-dt);
     p.grip=k.usePress?.18:Math.max(0,p.grip-dt);
@@ -233,6 +262,7 @@
     if(!p.detach && !p.ladder && !p.rope && !p.edge && v){
       const l=g.ladders.find(l=>ladderInReach(g,l,v));
       if(l){
+        stopFlight(p);p.lastClick=null;
         p.ladder=l;p.x=l.x;p.vx=p.vy=p.coyote=0;p.floor=null;p.jumping=false;say(g,"ladder");
       }
     }
@@ -255,18 +285,21 @@
       const d=p.rope;
       p.x=d.bx;p.y=d.by-hand;p.vx=d.vx;p.vy=d.vy;
       if(!attached||(!p.buffer&&!k.usePress))return;
-      if(p.buffer){p.vx+=h*103;p.vy+=385;p.jumping=true;sound(g,"launch")}
+      // The swing up to release is a grip, not part of the new jump.
+      path.x=p.x;path.y=p.y;
+      if(p.buffer){p.vx+=h*103;p.vy+=385;startFlight(p,"ring");sound(g,"launch")}
+      p.release=poseTime.release;p.releaseVX=p.vx;p.releaseVY=p.vy;
       g.prompt="";p.fromRope=d;p.rope=null;p.detach=.28;p.grip=p.buffer=p.coyote=0;
     }else if(p.buffer&&(p.coyote||p.ladder)){
+      if(p.ladder){path.x=p.x;path.y=p.y}
       p.vy=p.powers.boots?bootSpeed:jumpSpeed;
       p.vx+=p.ladder?(p.ladder.carrier?.dx||0)/dt:p.carry;
       p.ladder=p.floor=null;p.coyote=p.buffer=0;p.detach=.17;
-      p.jumping=true;sound(g,"jump");burst(g,p.x,p.y,"#fff3ce","",5);
+      startFlight(p,"jump");sound(g,"jump");burst(g,p.x,p.y,"#fff3ce","",5);
     }
     if(p.ladder){
       const l=p.ladder;
-      p.y+=v*156*dt*fast;p.walk+=v*dt*13;
-      if(v && Math.floor(g.time*6)!==Math.floor((g.time-dt)*6))sound(g,"climb");
+      if(v)climb(g,l,v,dt,fast);
       if(p.y<=l.lo||p.y>=l.hi||(!v && h)){
         p.y=clamp(p.y,l.lo,l.hi);p.ladder=null;p.detach=.095;
         p.floor=g.floors.find(f=>covers(f,p.x)&&Math.abs(height(f,p.x)-p.y)<3)||null;
@@ -305,14 +338,20 @@
       p.floor=landing(g,p.x,before,p.y,4);
       if(p.floor){
         const f=p.floor,close=Math.min(p.x-f.a,f.b-p.x)<10;
-        p.y=height(f,p.x);p.vy=0;p.jumping=false;p.fromRope=null;
+        // Keep the unsnapped flight segment for shots(), clipped at touchdown.
+        const ground=height(f,p.x),oldGround=height(f,path.x+f.dx,f.prevRise)-f.dy;
+        const gap=path.y-oldGround,fall=gap+ground-p.y;
+        path.endY=p.y;path.until=fall>0?clamp(gap/fall,0,1):0;
+        p.impact=Math.max(0,(ground-oldGround)/dt-p.vy);p.landing=poseTime.landing;
+        p.takeoff=p.release=0;
+        p.y=ground;p.vy=0;p.jumping=false;p.fromRope=null;
         if(close)sound(g,"edge");
         burst(g,p.x,p.y,"#fff6d2","",5);
       }else if(!p.detach && h && v>=0){
         for(const f of g.floors){
           const edge=h>0?f.a:f.b,y=height(f,edge);
           if(!f.gone && (edge-p.x)*h>4 && (edge-p.x)*h<14 && y-p.y>0 && y-p.y<27){
-            p.edge={f,dir:h};p.x=edge-h*7;p.y=y-32;p.vx=p.vy=p.coyote=0;sound(g,"edge");break;
+            stopFlight(p);p.edge={f,dir:h};p.x=edge-h*7;p.y=y-32;p.vx=p.vy=p.coyote=0;sound(g,"edge");break;
           }
         }
       }
@@ -324,7 +363,7 @@
     if(p.immune||g.state!=="play")return;
     if(p.powers.helmet&&falling){p.immune=.7;sound(g,"clang");return}
     if(p.powers.shield){p.powers.shield=0;p.immune=1.6;burst(g,p.x,p.y+26,"#87fbcf","Geschützt");sound(g,"clang");return}
-    g.hits++;g.lives--;p.hurtAt=g.time;g.shake=.27;p.immune=2.25;p.stun=.39;
+    stopFlight(p);g.hits++;g.lives--;p.hurtAt=g.time;g.shake=.27;p.immune=2.25;p.stun=.39;
     sound(g,"hit");burst(g,p.x,p.y+32,"#ff6439","Autsch!");
     pose(g,g.hits%2?"cheer":"laugh",1.15);say(g,"hit",true);
     if(!g.lives)g.state="lost";
@@ -337,6 +376,7 @@
   }
   function tedTick(g,dt){
     const t=g.ted, p=g.p, close=p.y>g.top-125;
+    t.miss=decay(t.miss);
     const brakes=g.L.boss&&g.w===0?g.used:0;
     t.x=t.base+Math.sin(g.time*(g.w===2?1.45:.73))*(g.w===2?109:g.L.boss?72:24)*(1-brakes/2);
     if(close && !t.startled){pose(g,"scared",.65);say(g,"close");t.startled=true}
@@ -360,7 +400,8 @@
       }
       sound(g,g.L.boss?"boss":"warn");say(g,"toss");
     }
-    if(t.next<1.28 && t.timer<=0)t.pose=t.next>.95?"reach":t.next>.5?"lift":"windup";
+    if(t.next<=1.28 && t.pose==="miss")t.timer=0;
+    if(t.next<=1.28 && t.timer<=0)t.pose=t.next>.95?"reach":t.next>.5?"lift":"windup";
     if(t.next<=0){
       const pool=worlds[g.w].ammo;
       throwItem(g,t.ammo,t.x+t.dir*35,t.y+35,t.dir);
@@ -382,9 +423,29 @@
     }
     g.slow=Math.max(0,g.slow-dt);
   }
-  function shots(g,dt){
+  function nearMiss(g,b,path,start){
     const p=g.p;
-    for(const b of g.shots){
+    if(!p.flight||p.stun>0||b.passed||b.touched)return;
+    const d0=path.x-start.x,d1=p.x-b.x,change=d1-d0;
+    // The destination owns an exact tie. Leaving a tie (or staying tied)
+    // cannot be a second crossing, even if the first was too high.
+    if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))||!Number.isFinite(change)||!change)return;
+    const u=-d0/change;
+    if(u>path.until)return;
+    const feet=path.y+((path.endY??p.y)-path.y)*u;
+    const top=start.top+(b.y+b.r-start.top)*u;
+    if(!(feet-top> -4 && feet-top<79))return;
+    b.passed=true;
+    points(g,path.x+(p.x-path.x)*u,feet+45,125);
+    if(!g.near)say(g,"near",true);
+    g.near=.82;sound(g,"near");
+    const t=g.ted;
+    t.miss=poseTime.miss;
+    if(t.next>1.28 && t.pose!=="throw")pose(g,"miss",t.miss);
+  }
+  function shots(g,dt,path,starts){
+    const p=g.p;
+    for(const [i,b] of g.shots.entries()){
       b.age+=dt;
       if(b.target){
         const dx=b.target.x-b.x,dy=b.target.y+44-b.y;
@@ -399,9 +460,13 @@
         continue;
       }
       const was=b.y-b.r, prev=b.x;
+      // tedTick appends new throws after move. Only the projectile moves
+      // during their first update, with Martin already at his destination.
+      const start=starts[i]??{x:b.x,top:b.y+b.r};
+      const flight=starts[i]?path:{x:p.x,y:p.y,until:p.floor?0:1};
       if(b.ladder){
         const l=b.ladder;
-        b.x=l.x;b.y-=dt*184;b.spin+=dt*8;
+        start.x=b.x=l.x;b.y-=dt*184;b.spin+=dt*8;
         if(b.y-b.r<=l.lo){b.ladder=null;b.vx*=-1;b.vy=-80;b.y=l.lo+b.r+1}
       }
       const magnet=g.devices.find(d=>d.kind==="magnet"&&d.active&&Math.abs(d.x-b.x)<77&&Math.abs(d.y-b.y)<87);
@@ -451,10 +516,9 @@
       const dx=Math.abs(p.x-b.x), dy=Math.abs(p.y+(p.duck?12:21)-b.y);
       if(p.powers.hammer && dx<52 && dy<54){b.dead=true;points(g,b.x,b.y,200);sound(g,"clang");continue}
       if(dx<b.r+8 && dy<b.r+(p.duck?9:15)){
+        b.touched=true;
         if(!p.immune){hit(g,b.vy<-65);b.dead=true}
-      }else if(!b.passed && (prev-p.x)*(b.x-p.x)<=0 && p.y>b.y+b.r-4 && p.y<b.y+b.r+79 && !p.floor){
-        b.passed=true;points(g,p.x,p.y+45,125);g.near=.82;pose(g,"miss",.8);say(g,"near");sound(g,"near");
-      }
+      }else nearMiss(g,b,flight,start);
       if(b.y<-50 || b.age>13 || b.turn>3 || (b.floor?.row===0 && b.age>8))b.dead=true;
     }
     g.shots=g.shots.filter(b=>!b.dead);
@@ -463,6 +527,7 @@
 
   function resetFall(g){
     const p=g.p;
+    stopFlight(p);
     // A fall caused by a hit costs one life in total.
     if(p.hurtAt==null||g.time-p.hurtAt>.85){g.lives--;g.hits++;sound(g,"hit")}
     p.hurtAt=null;pose(g,"laugh",1);say(g,"hit",true);
@@ -505,7 +570,7 @@
       }
       if(d.kind==="spring"&&p.floor&&dx<21&&Math.abs(dy)<7){
         p.vy=d.force;p.vx+=beltSpeed(g,p.floor);p.coyote=p.buffer=0;
-        p.floor=null;p.jumping=false;p.detach=.18;d.pulse=.34;sound(g,"bounce");
+        p.floor=null;startFlight(p,"spring");p.detach=.18;d.pulse=.34;sound(g,"bounce");
       }
       if(d.pulse>0)d.pulse-=dt;
       if(hazards.includes(d.kind)||d.kind==="magnet"){
@@ -585,11 +650,17 @@
     if(!g.speech)say(g,"intro");
     if(g.left<16)say(g,"late");
     if(g.reaction>0)g.reaction-=dt;
+    p.landing=decay(p.landing);p.takeoff=decay(p.takeoff);p.release=decay(p.release);
+    if(p.rope)p.ropeTime+=dt;
+    // Snapshot in world space before carriers, belts and devices move.
+    const path={x:p.x,y:p.y,until:1};
+    const starts=g.shots.map(b=>({x:b.x,top:b.y+b.r}));
     tickFloors(g,dt);deviceTick(g,k,dt);
     if(g.state!=="play")return;
-    move(g,k,dt);
+    move(g,k,dt,path);
     if(p.y<-64){resetFall(g);return}
-    tedTick(g,dt);shots(g,dt);
+    tedTick(g,dt);shots(g,dt,path,starts);
+    if(p.floor)p.flight=null;
     if(g.state!=="play")return;
     for(const i of g.items){
       if(!i.taken && Math.abs(i.x-p.x)<25 && Math.abs(i.y-p.y-23)<33){
@@ -610,5 +681,5 @@
       }else g.prompt="Aufgabe abschliessen";
     }
   }
-  Object.assign(DT,{create,tick,step,maxSwingEnergy,gravity,runSpeed,jumpSpeed,bootSpeed,hand,height,clamp,objective,beltSpeed,ammo,switches,hazards,lines});
+  Object.assign(DT,{create,tick,step,maxSwingEnergy,gravity,runSpeed,jumpSpeed,bootSpeed,hand,height,clamp,objective,beltSpeed,ammo,switches,hazards,lines,rungs,climbPhase,poseTime});
 })();

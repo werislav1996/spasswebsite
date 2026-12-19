@@ -1,6 +1,7 @@
 "use strict";
 (() => {
-  const {worlds,clamp,height,ammo}=DT, ink="#09051b", cream="#fff8df", gold="#ffce30";
+  const {worlds,clamp,height,ammo,rungs,climbPhase,poseTime}=DT, ink="#09051b", cream="#fff8df", gold="#ffce30";
+  const martinScale=1.09;
   const images={};
   for(const id of ["martin","lara","diana","ted","worlds"]){
     const im=images[id]=new Image();
@@ -25,8 +26,12 @@
     if(fill)c.closePath();
     pen(fill,col,width);
   }
-  function txt(str,x,y,size,col=cream,stroke=ink){
+  function txt(str,x,y,size,col=cream,stroke=ink,fit=false){
     c.font=Math.round(size*1.3)+"px Arcade, monospace";c.textAlign="center";c.textBaseline="middle";
+    if(fit){
+      const margin=c.measureText(str).width/2+size*.15;
+      x=clamp(x,380-w/2+margin,380+w/2-margin);
+    }
     if(stroke){c.strokeStyle=stroke;c.lineWidth=size*.22;c.strokeText(str,x,y)}
     c.fillStyle=col;c.fillText(str,x,y);
   }
@@ -76,9 +81,9 @@
   function ladder(l){
     const x=l.x,y=Y(l.hi),len=l.hi-l.lo;
     if(len<6){striped(x-16,y+18,32,7);return}
-    rect(x-14,y,28,len,"#020716df");
-    for(let j=4;j<len;j+=12){
-      rect(x-14,y+j,28,5,"#036cb1");rect(x-14,y+j,28,3,"#16e8f2");
+    rect(x-14,y+rungs.first,28,len-rungs.first,"#020716df");
+    for(let j=rungs.first;j<len;j+=rungs.step){
+      rect(x-14,y+j,28,5,"#036cb1");rect(x-14,y+j,28,rungs.face,"#16e8f2");
     }
     for(const k of [-16,11]){
       rect(x+k,y-4,5,len+6,"#00cadf");rect(x+k,y-4,2,len+6,"#86ffff");
@@ -303,33 +308,97 @@
   function limb(coords,col,width){
     line(coords,ink,width+3);line(coords,col,width);
   }
-  function person(id,x,y,state,dir=1,phase=t*6){
-    const player=id==="martin",climb=state==="climb",run=state==="run",jump=state==="jump",
-      high=["cheer","hang","panic"].includes(state),sit=["duck","sad","tired"].includes(state),
-      tilt=state==="swing"?clamp(game.p.rope.vx/1250,-.31,.31):state==="trip"?-.54*dir:run?.1*dir:state==="sad"?.23:0,
-      wave=Math.sin(phase),bounce=Math.abs(wave)*(run?3:1);
-    local(x,y);c.scale(player?1.09:1,player?1.09:1);c.rotate(tilt);
-    const waist=-15+(sit?8:0)-bounce, shoulders=waist-14;
-    const top=player?"#ff7327":id==="lara"?"#e03269":"#8861e5";
-    for(const side of [-1,1]){
-      const a=side*(run?wave*11:jump?10:5),b=climb?-7+wave*side*6:jump&&side===dir?-10:run?Math.min(0,side*wave*6):0;
-      limb([side*4,waist,a+dir*3,waist*.47+b*.52,a,b-3],"#375276",6);
-      rect(a-5+dir,b-5,11,6,"#653a29",ink,2,2);
+  const sides=[-1,1];
+  // Local canvas coordinates, measured from the simulated soles. The held
+  // hand and the opposite shoe stay on their rungs for one full step.
+  function ladderPose(p){
+    const l=p.ladder,q=climbPhase(l,p.y),n=Math.floor(q),u=q-n;
+    const hold=n%2?-1:1,arc=Math.sin(Math.PI*u),reach=ease(u);
+    const rung=i=>(q-i)*rungs.step/martinScale,deck=(p.y-l.hi)/martinScale;
+    const hands=sides.map(side=>{
+      const grip=side===hold;
+      let x=11/martinScale+(grip?0:6*arc), y=rung(n+4+(grip?0:2*reach-1));
+      // At the last grip the free arm swings onto the beam. Transfer the
+      // weight to that hand before letting go of the last rung.
+      if(n>=-4){
+        const swing=ease(q+4),free=side<0;
+        x=11/martinScale+(free?10*swing+4*Math.sin(Math.PI*swing):0);
+        y=free?mix(rung(-1),deck,swing)-5*Math.sin(Math.PI*swing):rung(0);
+        const release=free?ease(q+1):ease(q+2);
+        x=mix(x,14,release);y=mix(y,-16,release);
+      }
+      return {x:side*x,y,grip:n<-4?grip:side>0&&q<=-2};
+    });
+    const feet=sides.map(side=>{
+      const brace=side===-hold;
+      let y=rung(n+1+(brace?0:2*reach-1)),x=7+(brace?0:3*arc);
+      if(n>=-1){
+        const up=side<0?ease(q+1):ease(q/climbPhase(l,l.hi));
+        y=mix(rung(side<0?-1:0),deck,up);x=mix(7,5,up);
+      }
+      return {x:side*x,y:Math.min(y,(p.y-l.lo)/martinScale)};
+    });
+    return {hands,feet,waist:-16,hip:0,tilt:0,bend:5};
+  }
+  // All offsets are visual. Rendering the same simulation state twice
+  // gives the same contacts, including a paused or descending climber.
+  function martinPose(p){
+    if(p.ladder)return ladderPose(p);
+    if(p.rope){
+      const hipPull=ease(p.ropeTime/.11),legPull=ease((p.ropeTime-.04)/.14);
+      const dx=clamp(p.grabDX/martinScale,-10,10),dy=clamp(-p.grabDY/martinScale,-6,6);
+      const swing=clamp(p.rope.vx/310,-1,1),hip=mix(dx,-swing*5,hipPull);
+      const hands=sides.map(side=>({x:side*11/martinScale,y:-DT.hand/martinScale}));
+      const feet=sides.map(side=>({x:side*6+mix(dx,-swing*12,legPull),
+        y:mix(dy-3,(-4+side*2)*Math.abs(swing),legPull)}));
+      return {hands,feet,waist:-14+dy*(1-hipPull),hip,tilt:-hip/34,bend:3};
     }
+    if(p.floor){
+      if(!p.landing)return null;
+      const load=clamp(p.impact/620,0,1)*ease(p.landing/poseTime.landing);
+      const hands=sides.map(side=>({x:side*(14+6*load),y:-16-6*load}));
+      const feet=sides.map(side=>({x:side*6,y:0}));
+      return {hands,feet,waist:-15+7*load,hip:0,tilt:p.dir*.19*load,bend:2+7*load};
+    }
+    if(p.edge)return null;
+    const push=ease(p.takeoff/poseTime.takeoff),tuck=p.flight?1-ease(Math.abs(p.vy)/315):0;
+    const fall=ease(-p.vy/310),release=ease(p.release/poseTime.release);
+    const lead=release?clamp(p.releaseVX/280,-1,1)*release:0;
+    const lift=release?clamp(p.releaseVY/460,-1,1)*release:0;
+    const hands=sides.map(side=>p.grip?{x:side*16,y:-51}:
+      {x:side*(19+2*fall)+lead*6,y:-32-6*fall-10*push*side*p.dir-8*lift});
+    const feet=sides.map(side=>({x:side*(8+3*push+3*tuck-3*fall)-8*lead,
+      y:-(side===p.dir?10*push+10*tuck:7*tuck)+2*fall}));
+    return {hands,feet,waist:-16-2*push,hip:0,tilt:.32*lead+.09*push*p.dir,bend:2+6*tuck};
+  }
+  function person(id,x,y,state,dir=1,phase=t*6){
+    const player=id==="martin",climb=state==="climb",run=state==="run",
+      motion=player&&["climb","swing","jump","reach","land"].includes(state)?martinPose(game.p):null,
+      high=["cheer","hang","panic"].includes(state),sit=["duck","sad","tired"].includes(state),
+      tilt=state==="trip"?-.54*dir:run?.1*dir:state==="sad"?.23:0,
+      wave=motion?0:Math.sin(phase),bounce=Math.abs(wave)*(run?3:1);
+    local(x,y);if(player)c.scale(martinScale,martinScale);c.rotate(tilt);
+    const waist=motion?motion.waist:-15+(sit?8:0)-bounce,shoulders=waist-14;
+    const top=player?"#ff7327":id==="lara"?"#e03269":"#8861e5";
+    for(const [i,side] of sides.entries()){
+      const a=motion?motion.feet[i].x:side*(run?wave*11:5);
+      const b=motion?motion.feet[i].y:run?Math.min(0,side*wave*6):0;
+      const hip=motion?motion.hip:0,knee=motion?(hip+a)*.5+side*(4+motion.bend):a+dir*3;
+      limb([hip+side*4,waist,knee,waist*.47+b*.52-(motion?2:0),a,b-(player?5:3)],"#375276",6);
+      rect(a-5+(climb?0:dir),b-(player?7:5),11,6,player&&game.p.powers.boots?"#ef4d26":"#653a29",ink,2,2);
+    }
+    if(motion){local(motion.hip,waist,motion.tilt);c.translate(0,-waist)}
     rect(-10,shoulders-3,20,20,top,ink,2,5);
     if(player){rect(-3,shoulders-2,6,15,"#00888c");rect(-10,waist-5,20,3,cream)}
     rect(-10,waist,20,4,ink);rect(-2,waist,5,4,gold);
-    for(const side of [-1,1]){
+    if(!motion)for(const side of sides){
       let handX=side*(run?10:14),handY=waist-1;
       if(run){handX=side*(12-wave*dir*6);handY=waist-9+side*wave*6}
-      if(high||jump){handX=side*(jump?19:12);handY=shoulders-(jump?6:20)-wave*3}
-      if(climb){handX=side*14;handY=shoulders-6+side*wave*10}
+      if(high){handX=side*12;handY=shoulders-20-wave*3}
       if(state==="wave"&&side===dir){handY=shoulders-16;handX=side*(19+wave*5)}
       if(state==="point"&&side===dir){handX=side*25;handY=shoulders+wave*3}
       if(state==="switch"){handX=side*16;handY=waist-9+Math.sin(t*16)*7}
       if(state==="shrug"){handX=side*20;handY=shoulders-4+wave*3}
-      if(state==="swing")continue;
-      if(state==="reach"){handX=side*16;handY=shoulders-22}
       limb([side*7,shoulders+2,side*14,(handY+shoulders)*.5+3,handX,handY],player?"#128d94":top,5);
       dot(handX,handY,4,player?"#ffbc3e":"#ffc8a1",ink,1.7);
     }
@@ -338,23 +407,29 @@
     if(state==="roll"){
       for(const side of [-1,1]){dot(side*4.5,hy,2,cream);dot(side*4.5+wave,hy-1,1,ink)}
     }
-    if(state==="swing"){
-      // Transform the ring back into the tilted body frame. Both hands meet it.
-      const hx=-Math.sin(tilt)*DT.hand/1.09, hy=-Math.cos(tilt)*DT.hand/1.09;
-      for(const side of [-1,1]){
-        limb([side*9,shoulders+1,side*18,shoulders-9,hx+side*8,hy],"#128d94",5);
-        dot(hx+side*8,hy,4,gold,ink,1.7);
-      }
-      line([hx-5,hy,hx+5,hy],cream,3);
-    }
     if(player){
       const buffs=game.p.powers;
       if(buffs.helmet)thing("helmet",0,hy-13,13);
       if(buffs.shield)dot(0,-27,31,"#89f8ff26","#87ffff",2.5,35);
       if(buffs.hammer)thing("hammer",dir*25,shoulders+8*Math.sin(t*15),18,dir*Math.sin(t*15));
       if(buffs.speed)for(let j=0;j<3;j++)line([-dir*19,waist-j*5,-dir*(37+j*3),waist-j*5],"#bbfcff",2);
-      if(buffs.boots)for(const s of [-1,1])rect(s*6-5,-5,11,6,"#ef4d26",ink,1,2);
       if(state==="trip")for(let i=0;i<3;i++)txt("*",20*Math.sin(t*15+i*2),hy-17+i,17,gold);
+    }
+    if(motion){
+      c.restore();
+      const sin=Math.sin(motion.tilt),cos=Math.cos(motion.tilt);
+      for(const [i,side] of sides.entries()){
+        const {x:handX,y:handY}=motion.hands[i];
+        const sx=motion.hip+side*8*cos+12*sin,sy=waist+side*8*sin-12*cos;
+        const elbow=(sx+handX)*.5+side*(state==="swing"?9:6);
+        limb([sx,sy,elbow,(handY+sy)*.5+3,handX,handY],"#128d94",5);
+        dot(handX,handY,4,"#ffbc3e",ink,1.7);
+        // The head hides the middle of the rung. Show the end through the grip.
+        if(motion.hands[i].grip){
+          line([handX+side,handY,handX+side*7,handY],ink,5);
+          line([handX+side,handY,handX+side*7,handY],"#86ffff",rungs.face/martinScale);
+        }
+      }
     }
     c.restore();
   }
@@ -490,20 +565,24 @@
       tedForeleg(side,lean+side*25,chest+2,px,py,bend,turn);
     }
     // Retain Donkey Ted's own portrait and track Martin within the eye sockets.
-    local(hx,hy,(pose==="lick"?.23:0)-windup*.18+follow*.12+down*.07+.035*Math.sin(t*4));
+    // A brief wince can overlap the telegraph without moving the throwing paw.
+    const wince=ease(b.miss/(poseTime.miss*.35));
+    local(hx,hy,(pose==="lick"?.23:0)-windup*.18+follow*.12+down*.07+.035*Math.sin(t*4)-wince*.13);
     head("ted",0,0,32,0);
     const blink=t%4.6>4.46||happy||pose==="sit";
     for(const side of [-1,1]){
       const ex=side*10-1.5,ey=-2-side*.75;
-      if(blink)line([ex-4,ey-1,ex,ey+1,ex+4,ey-1],"#312a33",2.8);
+      if(wince>.35&&side<0)line([ex-5,ey-3,ex+3,ey,ex-5,ey+2],ink,3);
+      else if(blink&&!wince)line([ex-4,ey-1,ex,ey+1,ex+4,ey-1],"#312a33",2.8);
       else{
         dot(ex,ey,4.1,"#d9ac52",ink,1.3,startle?4:3);
         dot(ex+look*1.5,ey+down,1.9,ink,null,0,2.5);
         dot(ex+look*1.5-1,ey-.8,1,cream);
-        if(windup||pose==="nervous"||pose==="miss")line([ex-side*4,ey-2,ex+side*5,ey-5],ink,2.4);
+        if(windup||pose==="nervous"||wince)line([ex-side*4,ey-2-wince*5,ex+side*5,ey-5],ink,2.4);
       }
     }
-    if(happy)dot(-1,13,4.5,"#e37383",ink,1.6,2+Math.abs(Math.sin(t*15))*2);
+    if(wince)line([-7,13,-2,12-wince*2,4,13+wince*3],ink,2.5);
+    else if(happy)dot(-1,13,4.5,"#e37383",ink,1.6,2+Math.abs(Math.sin(t*15))*2);
     c.restore();
     if(grooming){
       const lick=Math.sin(t*13);
@@ -511,7 +590,7 @@
       tedForeleg(1,lean+25,chest+3,hx+10,hy+23+lick*3,11,2.8);
     }
     if(preparing)thing(b.ammo,bx,by,ammo[b.ammo][0],-.45*windup+.3*cast);
-    if(pose==="miss"||startle)txt(startle?"!?":"?!",hx+38,hy-19,20,startle?gold:"#a9ffff");
+    if(!preparing&&(pose==="miss"||startle))txt(startle?"!?":"?!",hx+38,hy-19,20,startle?gold:"#a9ffff");
     if(pose==="nervous")dot(hx+31,hy+2,3,"#afffff",ink,1,5);
     if(pose==="sit")txt("Z",hx+35,hy-23,17,cream);
     c.restore();
@@ -559,12 +638,12 @@
     }
     cat(g);
     if(!p.immune||p.stun>0||Math.floor(t*13)%2===0||g.time<1){
-      const state=won?"cheer":g.state==="lost"?"sad":p.stun>0?"trip":p.ladder?"climb":p.rope?"swing":p.edge?"hang":g.reaction>0&&p.floor?"switch":p.grip&&!p.floor?"reach":
+      const state=won?"cheer":g.state==="lost"?"sad":p.stun>0?"trip":p.ladder?"climb":p.rope?"swing":p.edge?"hang":p.floor&&p.landing?"land":g.reaction>0&&p.floor?"switch":p.grip&&!p.floor?"reach":
         !p.floor?"jump":p.duck?"duck":Math.abs(p.vx)>12?"run":g.left<18?"tired":p.idle>3?"look":"idle";
       let under=-Infinity;
       for(const f of g.floors)if(!f.gone&&p.x>=f.a&&p.x<=f.b&&height(f,p.x)<=p.y+1)under=Math.max(under,height(f,p.x));
       if(p.y-under<185)dot(p.x,Y(under),16-(p.y-under)*.04,"#09051bc9",null,0,4);
-      person("martin",p.x,Y(p.y),state,p.dir,["run","climb"].includes(state)?p.walk:t*5);
+      person("martin",p.x,Y(p.y),state,p.dir,state==="run"?p.walk:t*5);
     }
     if(g.ted.drop){
       const tx=g.ted.targetX,ty=Y(g.ted.targetY);
@@ -594,11 +673,12 @@
     c.lineCap="butt";c.lineJoin="bevel";
     background(g);
     if(g.shake)c.translate(Math.sin(t*139)*g.shake*13,Math.cos(t*118)*g.shake*9);
+    // Keep the top two rungs visible in front of the beam up to the last grip.
+    for(const f of g.floors)platform(f);
     for(const l of g.ladders){
       ladder(l);
       if(l.hi-l.lo>5)for(const dir of [-1,1])rect(l.x+dir*13-3,Y(l.lo)-5,6,6,gold,ink,1);
     }
-    for(const f of g.floors)platform(f);
     for(const d of g.devices)device(d);
     for(const i of g.items)if(!i.taken){
       const y=Y(i.y)+Math.sin(t*4+i.x)*3;
@@ -633,7 +713,7 @@
         const a=i*5.43;
         dot(f.x+Math.cos(a)*age*54,Y(f.y)-age*(47+23*Math.sin(a))+age*age*69,f.life*4,f.color);
       }
-      if(f.label)txt(f.label,clamp(f.x,80,680),Y(f.y)-25-age*61,22,f.color);
+      if(f.label)txt(f.label,f.x,Y(f.y)-25-age*61,22,f.color,ink,true);
       c.globalAlpha=1;
     }
     if(g.state==="won"){
@@ -646,5 +726,5 @@
     }
     if(g.flash>0)rect(380-w/2,0,w,h,"#effdff42");
   }
-  Object.assign(DT,{render,images});
+  Object.assign(DT,{render,images,martinPose,martinScale});
 })();

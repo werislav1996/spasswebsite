@@ -88,6 +88,11 @@ function checkCuts(g){
   }
 }
 
+// Physikschritte der unveränderten Eingabefolgen vor der Wertungskorrektur.
+const routeSteps=[
+  898,1257,1030,945,980,929,866,931,845,1164,960,1279,1094,1707,878,
+  991,1128,1246,1018,826,923,826,1011,1354,1057,1112,1122,1142,1526,2578
+];
 for(const L of levels){
   const label=(L.id+1)+" · "+L.name;
   test("Kampagne, drei Dosen und Geräte · "+label,()=>{
@@ -99,6 +104,7 @@ for(const L of levels){
       if(p.ladder)ladders.add(p.ladder);
     });
     assert.equal(g.state,"won",JSON.stringify([g.time,g.p.x,g.p.y,g.hits]));
+    assert.equal(Math.round(g.time/step),routeSteps[L.id]);
     assert.equal(g.gold,3);assert.equal(g.rating,3);
     assert.ok(g.unlocked&&g.devices.filter(d=>DT.switches.includes(d.kind)).every(d=>d.on));
     assert.equal(plans[L.id].length,delays[L.id].length);
@@ -136,6 +142,7 @@ for(const L of levels){
   test("Zeitrennen ohne Treffer · "+label,()=>{
     const g=replay(L.id,"time");
     assert.equal(g.state,"won");assert.equal(g.lives,1);assert.equal(g.hits,0);
+    assert.equal(Math.round(g.time/step),routeSteps[L.id]);
     assert.ok(g.time<=L.par&&L.par<L.limit);assert.equal(g.gold,3);
   });
   test("Leitergraph und Reichweite · "+label,()=>{
@@ -408,4 +415,372 @@ test("Schneeballprinzip · vom Eis nach dem Ring wieder zur Leiter",()=>{
   for(let i=0;i<180&&p.floor?.row!==3;i++)tick(game,{up:true,right:p.x<50});
   assert.equal(p.floor?.row,3);
   assert.equal(game.hits,1);
+});
+
+// Eine einzelne Dose aus der echten Munition. Ohne Boden fliegt sie frei.
+function can(g,x,{floor=g.floors[0],vx=-DT.ammo.can[1],y,vy=0}={}){
+  const [r,speed,slope,bounce,,mass]=DT.ammo.can;
+  const b={type:"can",x,y:y??height(floor,x)+r,r,speed,slope,bounce,mass,vx,vy,
+    floor,age:0,spin:0,lands:0,turn:0};
+  g.shots.push(b);
+  return b;
+}
+function leap(g,n=24,keys={}){
+  g.p.immune=0;
+  tick(g,{...keys,jump:true,jumpPress:true});
+  advance(g,n-1,{...keys,jump:true});
+  assert.ok(g.p.jumping&&!g.p.floor);
+}
+function checkNear(g,count,{hits=0,score=count*125}={}){
+  assert.equal(g.hits,hits);
+  assert.equal(g.score,score);
+  assert.equal(g.events.filter(id=>id==="near").length,count);
+  assert.equal(g.fx.filter(f=>f.label==="+125").length,count);
+  assert.equal(g.near>0,count>0);
+}
+for(const dir of [1,-1])test("100 knappe Sprünge, genau eine Wertung pro Dose · Richtung "+dir,()=>{
+  for(let i=0;i<100;i++){
+    const g=create(0),p=g.p,start=p.floor;
+    Object.assign(p,{x:380,vx:dir*DT.runSpeed,immune:0,dir});
+    const b=can(g,p.x+dir*(90+i/10),{floor:start,vx:-dir*DT.ammo.can[1]});
+    let crossings=0;
+    for(let n=0;n<100;n++){
+      const {x,y}=p,d=(x-b.x)*dir;
+      tick(g,{right:dir>0,left:dir<0,jump:true,jumpPress:n===0});
+      assert.equal(g.shots.length,1);
+      assert.equal(g.shots[0],b);
+      assert.equal(b.floor,start);
+      assert.equal(b.y,b.r);
+      const e=(p.x-b.x)*dir;
+      if(d<0&&e>=0){
+        crossings++;
+        const u=-d/(e-d),feet=y+(p.y-y)*u,h=feet-b.y-b.r;
+        assert.ok(h>0&&h<79);
+        const label=g.fx.find(f=>f.label==="+125");
+        assert.ok(label,"Keine Wertung bei Startabstand "+(90+i/10));
+        assert.ok(Math.abs(label.x-(x+(p.x-x)*u))<1e-7);
+        assert.ok(Math.abs(label.y-(feet+45))<1e-7);
+      }
+    }
+    assert.equal(crossings,1);
+    assert.equal(p.floor,start);
+    assert.equal(g.gold,0);assert.equal(g.used,0);
+    assert.ok(b.passed);
+    checkNear(g,1);
+  }
+});
+test("Leiterpause über der Dose gibt weder Punkte noch Reaktion",()=>{
+  const g=create(0),p=g.p,l=g.ladders[0],floor=p.floor;
+  p.x=l.x;
+  for(let i=0;i<100&&p.y<65;i++)tick(g,{up:true});
+  assert.ok(p.y>=65&&p.ladder===l);
+  const b=can(g,l.x+.5,{floor,vx:-135});
+  tick(g);
+  assert.ok(b.x<p.x&&p.ladder===l&&!p.jumping);
+  checkNear(g,0);
+  assert.notEqual(g.ted.pose,"miss");assert.notEqual(g.speech.who,"Lara");
+});
+test("Senkrechter Sprung, Annäherung, Gleichstand am Schrittende und Rückweg",()=>{
+  const g=create(0),p=g.p;
+  leap(g);
+  const b=can(g,p.x+2*DT.ammo.can[1]*step);
+  tick(g,{jump:true});assert.ok(b.x>p.x);checkNear(g,0);
+  tick(g,{jump:true});assert.equal(b.x,p.x);checkNear(g,1);
+  assert.equal(g.speech.who,"Lara");assert.ok(DT.lines.near.includes(g.speech.text));
+  tick(g,{jump:true});assert.ok(b.x<p.x);
+  b.vx=135;advance(g,2,{jump:true});assert.ok(b.x>p.x);
+  checkNear(g,1);
+});
+test("Gleichstand über mehrere Schritte und Entfernen sind kein Seitenwechsel",()=>{
+  const g=create(0);leap(g);
+  const b=can(g,g.p.x,{vx:0});
+  advance(g,8,{jump:true});assert.equal(b.x,g.p.x);
+  b.vx=135;tick(g,{jump:true});assert.ok(b.x>g.p.x);
+  checkNear(g,0);
+});
+test("Martin überholt zwei gleichgerichtete Dosen im selben Sprung",()=>{
+  const g=create(0),p=g.p;
+  p.vx=DT.runSpeed;leap(g,18,{right:true});
+  const a=can(g,p.x+.5,{vx:135}),b=can(g,p.x+33,{vx:135});
+  advance(g,52,{jump:true,right:true});
+  assert.ok(p.x>b.x&&b.x>a.x&&a.passed&&b.passed);
+  checkNear(g,2);
+});
+test("Offenes Höhenfenster am Kreuzungszeitpunkt für Fuss und fliegende Dose",()=>{
+  for(const [gap,count] of [[-4,0],[-3.99,1],[78.99,1],[79,0]]){
+    const g=create(0),p=g.p;
+    leap(g);
+    // Beide legen vertikal je zwei Pixel zurück, die Kreuzung liegt genau in der Mitte.
+    p.y=160;p.vy=240+DT.gravity*step;
+    const [r,speed,,,,mass]=DT.ammo.can;
+    const b=can(g,p.x+speed*step/2,{floor:null,y:p.y+2-gap-r,vy:-240+(735+mass*120)*step});
+    tick(g,{jump:true});
+    assert.equal(p.y,162);assert.ok(Math.abs(b.y-(160-gap-r))<1e-7);
+    checkNear(g,count);
+  }
+});
+test("Auf dem letzten Teilflug zählt nur die Kreuzung vor dem Aufsetzen",()=>{
+  for(const before of [true,false]){
+    const g=create(0),p=g.p,deck=g.floors[1];
+    p.x=150;p.powers.boots=10;leap(g);
+    const y=height(deck,p.x);
+    for(let i=0;i<120&&(p.vy>0||p.y+(p.vy-DT.gravity*step)*step>y);i++)tick(g,{jump:true});
+    const contact=(p.y-y)/((DT.gravity*step-p.vy)*step);
+    assert.ok(contact>0&&contact<1);
+    const u=before?contact/2:(1+contact)/2;
+    can(g,p.x+DT.ammo.can[1]*step*u);
+    tick(g,{jump:true});assert.equal(p.floor,deck);
+    can(g,p.x+.25);tick(g);
+    checkNear(g,Number(before));
+  }
+});
+test("Fahrendes Autodach und Förderband verschieben die Dose im Weltkoordinatensystem",()=>{
+  for(const id of [10,5]){
+    const g=create(id),p=g.p,f=g.floors.find(f=>f.kind==="car"||f.speed);
+    advance(g,100);
+    Object.assign(p,{x:id===10?f.a+f.half:305,y:f.y,floor:f});
+    leap(g,27);assert.equal(p.vx,0);
+    const dir=id===10?1:-1,b=can(g,p.x-dir*.5,{floor:f,vx:0});
+    tick(g,{jump:true});
+    assert.ok((b.x-p.x)*dir>0&&b.floor===f);
+    checkNear(g,1);
+  }
+});
+test("Leitergriff überspringt keine Dose, echter Leitersprung schon",()=>{
+  const g=create(0),p=g.p,l=g.ladders[0];
+  p.x=l.x+12;leap(g);
+  const b=can(g,l.x+6);
+  tick(g,{up:true});assert.equal(p.ladder,l);assert.ok(p.x<b.x);
+  checkNear(g,0);
+  b.x=p.x+.5;
+  tick(g,{jumpPress:true,jump:true});
+  assert.ok(!p.ladder&&p.vy>0&&b.x<p.x);checkNear(g,1);
+});
+test("Beim sofortigen Leitersprung beginnt der Weg erst am Griff",()=>{
+  const g=create(0),p=g.p,l=g.ladders[0];
+  p.x=l.x+12;leap(g);
+  const snap=can(g,l.x+6),jump=can(g,l.x+.5);
+  tick(g,{up:true,jumpPress:true,jump:true});
+  assert.ok(p.vy>0&&!p.ladder&&p.x===l.x);
+  assert.ok(!snap.passed&&jump.passed);checkNear(g,1);
+});
+test("Kantengriff und Hochziehen überqueren keine Dose im Flug",()=>{
+  const g=create(0),p=g.p,f=g.floors[1];
+  leap(g);
+  Object.assign(p,{x:f.a-10,y:height(f,f.a)-20,vy:-66});
+  const b=can(g,f.a-8,{vx:0});
+  tick(g,{right:true});
+  assert.ok(p.edge?.f===f&&p.x>b.x);
+  b.x=f.a+2;tick(g,{up:true});
+  assert.ok(p.floor===f&&p.x>b.x);checkNear(g,0);
+});
+test("Am Ring zählen weder Einrasten, Hängen noch Loslassen mit E",()=>{
+  for(const action of [{},{usePress:true},{jumpPress:true,jump:true,right:true}]){
+    const g=create(2),p=g.p,d=g.devices.find(d=>d.pendulum);
+    leap(g);
+    p.x=d.bx+15;p.y=d.by-DT.hand;
+    const b=can(g,d.bx+7,{floor:null,y:p.y-42});
+    tick(g,{use:true,usePress:true});
+    assert.equal(p.rope,d);assert.ok(p.x<b.x);checkNear(g,0);
+    b.x=p.x+.5;
+    tick(g,action);
+    assert.ok(b.x<p.x);assert.equal(!!p.rope,!action.usePress&&!action.jumpPress);
+    assert.equal(g.events.includes("launch"),!!action.jumpPress);
+    checkNear(g,Number(!!action.jumpPress));
+  }
+});
+test("Federabsprung zählt auch ohne variable Sprunghöhe",()=>{
+  const g=create(8),p=g.p;
+  p.x=g.devices.find(d=>d.kind==="spring").x;
+  advance(g,10);
+  assert.ok(g.events.includes("bounce")&&!p.jumping&&p.vy>0);
+  can(g,p.x+.5);tick(g);checkNear(g,1);
+});
+test("Fallen, Vorbeifahren auf einem Träger und Rücksetzen geben keinen Bonus",()=>{
+  const g=create(0),p=g.p;
+  Object.assign(p,{floor:null,y:65,vy:-80});
+  can(g,p.x+.5);tick(g);checkNear(g,0);
+  const ride=create(10),f=ride.floors.find(f=>f.kind==="car");
+  advance(ride,100);
+  Object.assign(ride.p,{floor:f,x:f.a+f.half,y:f.y});
+  const b=can(ride,ride.p.x+.5,{floor:null,y:f.y-42,vx:0});
+  const takeoff=structuredClone(ride);
+  tick(ride);assert.ok(ride.p.x>b.x&&ride.p.floor===f);checkNear(ride,0);
+  tick(takeoff,{jump:true,jumpPress:true});
+  assert.ok(takeoff.p.x>takeoff.shots[0].x&&!takeoff.p.floor);checkNear(takeoff,1);
+  const run=create(0);
+  leap(run);run.p.y=-72;run.p.vy=-200;
+  can(run,run.p.x+.5);tick(run);
+  assert.equal(run.p.floor,run.checkpoint.floor);
+  assert.equal(run.shots.length,0);
+  checkNear(run,0,{hits:1});
+});
+test("Hammer schlägt vor Kontakt und Bonus genau einmal zu",()=>{
+  const g=create(0);leap(g,12);
+  g.p.powers.hammer=1;can(g,g.p.x+.5);
+  advance(g,3,{jump:true});
+  assert.equal(g.shots.length,0);
+  assert.equal(g.events.filter(id=>id==="clang").length,1);
+  assert.equal(g.fx.filter(f=>f.label==="+200").length,1);
+  checkNear(g,0,{score:200});
+});
+test("Kontakt schliesst den Bonus auch mit Schild oder Immunität aus",()=>{
+  for(const protection of ["none","shield","immune"]){
+    const g=create(0),p=g.p;
+    leap(g);
+    if(protection==="shield")p.powers.shield=-1;
+    if(protection==="immune")p.immune=1;
+    // Noch knapp im Wertungsfenster bei der Kreuzung, Kontakt am Schrittende.
+    p.vy=-400;
+    const b=can(g,p.x+.1,{floor:null,y:p.y-11.8});
+    tick(g,{jump:true});
+    assert.ok(b.x<p.x&&Math.abs(p.y+21-b.y)<b.r+15);
+    assert.equal(g.events.includes("clang"),protection==="shield");
+    assert.equal(g.events.includes("hit"),protection==="none");
+    assert.equal(g.shots.includes(b),protection==="immune");
+    if(protection==="immune"){
+      b.vx=135;b.vy=-1200;tick(g);
+      assert.ok(b.x>p.x&&p.y>b.y+b.r-4);
+    }
+    if(protection==="none"){
+      can(g,p.x+.5);tick(g);assert.ok(p.stun>0);
+    }
+    checkNear(g,0,{hits:Number(protection==="none")});
+  }
+});
+test("Bei einem neuen Wurf zählt nur Bewegung seit Entstehung der Dose",()=>{
+  for(const [offset,count] of [[1.5,0],[.5,1]]){
+    const g=create(0),p=g.p;
+    leap(g);Object.assign(g.ted,{next:step/2,dir:1});
+    const probe=structuredClone(g);tick(probe);
+    const [shot]=probe.shots,spawn=shot.x-shot.vx*step;
+    Object.assign(p,{x:spawn+offset-DT.runSpeed*step,y:shot.y+45,vx:DT.runSpeed});
+    assert.ok(p.x<spawn);
+    tick(g,{jump:true,right:true});
+    assert.ok(p.x>spawn&&g.events.includes("throw"));
+    assert.equal(g.shots[0].x>p.x,!!count);
+    checkNear(g,count);
+  }
+});
+test("Eine Reaktion kurz vor der Wurfankündigung gibt Teds Pfote rechtzeitig frei",()=>{
+  const g=create(0),t=g.ted;
+  leap(g);t.next=1.28+1.5*step;
+  can(g,g.p.x+.5);
+  tick(g,{jump:true});checkNear(g,1);assert.equal(t.pose,"miss");
+  tick(g,{jump:true});assert.ok(g.events.includes("warn"));assert.equal(t.pose,"reach");
+});
+test("Knapp übersprungen während des Ausholens, Wurfrichtung und Ziel bleiben fest",()=>{
+  const g=create(4),t=g.ted;
+  t.turn=1;advance(g,168);
+  assert.ok(t.drop&&g.events.includes("boss"));
+  const {dir,targetX,targetY}=t;
+  leap(g);assert.equal(t.pose,"windup");
+  can(g,g.p.x+.5);
+  tick(g,{jump:true});checkNear(g,1);
+  assert.equal(t.pose,"windup");
+  while(!g.events.includes("throw")&&g.time<3){
+    tick(g,{right:true,jump:true});
+    assert.deepEqual([t.dir,t.targetX,t.targetY],[dir,targetX,targetY]);
+  }
+  assert.ok(g.shots.some(b=>b.dropTo===targetY&&b.rollDir===dir));
+});
+
+test("Kletterklicks folgen den Sprossen in beiden Richtungen und mit Energydrink",()=>{
+  for(const fast of [false,true]){
+    const g=create(0),p=g.p,l=g.ladders[0];
+    p.x=l.x;
+    if(fast)p.powers.speed=12;
+    for(const up of [true,false]){
+      const marks=[];
+      for(let n=0;n<100;n++){
+        const from=p.y;
+        tick(g,{up,down:!up});
+        for(const e of g.events)if(e==="climb"){
+          const mark=Math.max(0,Math.round((l.hi-p.y-5.5)/24));
+          const y=l.hi-5.5-mark*24;
+          assert.ok((from-y)*(p.y-y)<=0 && from!==p.y);
+          marks.push(mark);
+        }
+        g.events.length=0;
+        if(p.floor?.row===(up?1:0))break;
+      }
+      assert.deepEqual(marks,up?[4,3,2,1,0]:[0,1,2,3,4]);
+      assert.equal(p.floor?.row,up?1:0);
+    }
+  }
+});
+test("Pause und Umkehr an derselben Sprosse erzeugen keinen Doppelklick",()=>{
+  const g=create(0),p=g.p;
+  p.x=g.ladders[0].x;
+  advance(g,3,{up:true});
+  assert.deepEqual(g.events,["climb"]);
+  advance(g,30);
+  for(let n=0;n<8;n++){tick(g,{down:true});tick(g,{up:true})}
+  assert.deepEqual(g.events,["climb"]);
+  advance(g,6,{up:true});advance(g,7,{down:true});
+  assert.deepEqual(g.events,["climb","climb"]);
+});
+test("Die Leiter am fahrenden Auto trägt Martin lautlos mit",()=>{
+  const g=create(11),p=g.p,l=g.ladders.find(l=>l.carrier);
+  tick(g);
+  Object.assign(p,{floor:null,x:l.x,y:l.lo+36});
+  tick(g,{up:true});assert.equal(p.ladder,l);
+  const x=p.x,phase=DT.climbPhase(l,p.y);
+  g.events.length=0;
+  advance(g,115);
+  assert.ok(Math.abs(x-p.x)>100);
+  assert.equal(p.x,l.x);assert.equal(DT.climbPhase(l,p.y),phase);
+  assert.ok(!g.events.includes("climb"));
+});
+test("Landung verwendet die Relativgeschwindigkeit und endet nach neun Schritten",()=>{
+  const impacts=[];
+  for(const time of [1,3]){
+    const g=create(1),p=g.p,lift=g.floors.find(f=>f.kind==="lift");
+    g.time=time;tick(g);
+    Object.assign(p,{x:lift.origin,y:lift.y+.25,vy:-230,floor:null});
+    tick(g);assert.equal(p.floor,lift);assert.equal(p.vy,0);
+    assert.ok(Math.abs(p.impact-(lift.dy/step+230+DT.gravity*step))<1e-8);
+    impacts.push(p.impact);
+    for(let i=0;i<9;i++){
+      assert.ok(p.landing>0);assert.equal(p.y,lift.y);
+      tick(g);
+    }
+    assert.equal(p.landing,0);
+  }
+  assert.ok(impacts[0]>impacts[1]);
+});
+test("Sprung und Leitergriff unterbrechen die Landepose sofort",()=>{
+  for(const climb of [false,true]){
+    const g=create(0),p=g.p;
+    p.x=g.ladders[0].x;
+    tick(g,{jump:true,jumpPress:true});
+    assert.ok(p.takeoff>0&&p.vy>400);
+    for(let i=0;i<60&&!p.floor;i++)tick(g);
+    assert.ok(p.landing>0&&p.floor&&!p.flight);
+    tick(g,climb?{up:true}:{jump:true,jumpPress:true});
+    assert.equal(p.landing,0);assert.equal(!!p.ladder,climb);
+    assert.equal(p.takeoff>0,!climb);
+  }
+});
+
+// Endlos hat ab der zweiten Etappe einen eigenen Wurftakt. Nur diese
+// zusätzlichen Läufe warten an einzelnen Stellen auf ein anderes Zeitfenster.
+const endlessWaits={
+  6:{0:99},12:{0:54},18:{0:100,1:680,2:0},21:{0:146,1:279},22:{2:168},
+  24:{0:18},26:{0:216},27:{2:320,3:12,5:376},29:{3:248,4:248,8:120,9:0,10:110}
+};
+for(const mode of ["arcade","endless","rush"])test("Durchlauf mit gemeinsamen Leben und Punkten · "+mode,()=>{
+  let score=0,lives=3,round=0;
+  for(const {id,boss,name} of levels){
+    if(mode==="rush"&&!boss)continue;
+    const g=create(id,mode,round++,lives,score);
+    for(const [i,cmd] of plans[id].entries()){
+      const wait=mode==="endless"?endlessWaits[id]?.[i]??delays[id][i]:delays[id][i];
+      assert.ok(play(g,cmd,wait),name+" · "+cmd);
+    }
+    assert.equal(g.state,"won");assert.equal(g.hits,0);assert.equal(g.gold,3);
+    assert.equal(g.lives,lives);assert.ok(g.score>=score+1500);
+    lives=g.lives;score=g.score;
+  }
+  assert.equal(round,mode==="rush"?6:30);
 });

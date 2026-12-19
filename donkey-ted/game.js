@@ -268,7 +268,8 @@
       const input={};for(const code of held)input[codes[code]]=true;
       for(const key of touches.values())input[key]=true;
       acc+=delta;
-      while(acc>=step && g.state==="play"){
+      // Consecutive frame timestamps can round a whole tick just below step.
+      while(acc+1e-10>=step && g.state==="play"){
         tick(g,{...input,jumpPress,usePress});
         jumpPress=usePress=false;acc-=step;
       }
