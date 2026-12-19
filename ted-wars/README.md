@@ -16,12 +16,16 @@ Wer die letzte Dose will, muss zuerst am Rest der WG vorbei. Im schnellen Gefech
 | Laufen, springen | A/D oder links/rechts, Enter zweimal für einen Rückwärtssalto | Pfeiltasten und Sprung, zweimal kurz für Salto |
 | Winkel, Stärke | Hoch/runter oder auf das Feld klicken, Leertaste halten | Ziel antippen, Winkel mit Plus/Minus korrigieren, Regler bewegen |
 | Koffer, Zünder | E, Tab oder Rechtsklick, Ziffern 1–5 | Waffen und Zünder antippen |
-| Greifseil | Auf eine feste Fläche zielen, feuern, links/rechts schwingen, hoch/runter einziehen oder verlängern, erneut feuern zum Lösen | Feuer, Bewegungs- und Winkeltasten |
-| Jetpack, Burger | Links/rechts lenken, hoch für Schub, runter zum Sinken | Bewegung und Winkel |
+| Greifseil | Auf eine feste Fläche zielen, feuern, links/rechts schwingen, hoch/runter einziehen oder verlängern, erneut feuern zum Lösen | Fels antippen, «Los», links/rechts schwingen, ↑ einziehen und ↓ verlängern, «Lösen» |
+| Jetpack | Leertaste zum Starten und Stoppen, Pfeile zum Lenken | «Los», links/rechts lenken, ↑ für Schub, ↓ für Sinkflug, «Stopp» |
+| Fliegender Burger | Nach dem Schuss mit den vier Pfeiltasten lenken. Zwei Pfeile zusammen steuern diagonal. | Den Stick in die gewünschte Richtung ziehen und halten. Zum Beenden der Lenkung loslassen. |
+| Zielpunkt | Auf die Insel klicken und mit Leertaste bestätigen | Ziel antippen und mit «Start» bestätigen, beim Teleporter mit «Sprung» |
 | Kamera | M für Übersicht, C zum Verschieben, Rad zum Zoomen | Insel, Hand und zwei Finger |
 | Zugende, Pause | Q, P oder Escape | Zug beenden und Pausentaste |
 
-Die gepunktete Flugbahn zeigt eine Vorschau ohne spätere Lenkeingaben. Gegner, Gegenstände, Wind und zerstörte Deckung können den Verlauf ändern. Die Schrotflinte erlaubt zwei getrennte Schüsse pro Patrone. Minen und Fässer können weitere Explosionen auslösen. Dünne Stege lassen sich trennen. Lose Streu bremst, Mauerwerk und Bretter verändern Rückprall und Deckung. Bei zerstörtem Seilanker fällt die Figur.
+Beim Seil und beim Jetpack kannst du beide Richtungen gleichzeitig mit zwei Fingern bedienen. Das Jetpack hat 4,5 Sekunden Treibstoff. Beim Wechsel vom Jetpack zum Seil endet der Schub erst, wenn der Haken sitzt. Bei Zielwaffen zeigt die Übersicht eine erste Markierung. Du kannst sie vor dem Auslösen beliebig oft versetzen. Ein roter Ring warnt vor einem ungültigen Ziel. Solche Versuche kosten keine Munition.
+
+Die gepunktete Flugbahn zeigt eine Vorschau ohne spätere Lenkeingaben. Gegner, Gegenstände, Wind und zerstörte Deckung können den Verlauf ändern. Die Schrotflinte erlaubt zwei getrennte Schüsse pro Patrone. Die Anzeige zählt von zwei auf einen verbleibenden Schuss. Automatische Salven zeigen an, wie viele Schüsse oder Abwürfe noch folgen. Minen und Fässer können weitere Explosionen auslösen. Dünne Stege lassen sich trennen. Lose Streu bremst, Mauerwerk und Bretter verändern Rückprall und Deckung. Bei zerstörtem Seilanker fällt die Figur.
 
 Im Standardgefecht steigt der See nach drei Minuten. Ab Minute vier bleiben höchstens zehn Sekunden pro Zug. Nach fünf Minuten entscheidet die Summe der verbleibenden Lebenspunkte, bei Gleichstand die Anzahl lebender Figuren. Gleichstände zählen in einer Serie nicht als Sieg. Bei Best of 3 braucht ein Team zwei Siege, bei Best of 5 drei. Mit drei oder vier Teams kann die Serie entsprechend länger dauern. «Hauptmenü» beendet die laufende Serie.
 
@@ -31,7 +35,8 @@ Jede Figur hat 28 gemeinsame und sechs persönliche Einträge vor Regelfiltern. 
 
 - **Die heilige Nassfutterdose** wird ab Minute zwei einmal pro Team verfügbar. Wähle den Zünder und plane den Rückweg vor dem Wurf.
 - **Explosiver Saugroboter** sucht sechs Sekunden lang selbst nach Gegnern. **Martins Bürostuhl** rollt durch Gruppen und schleudert jede berührte Figur einmal nach oben.
-- **Fliegender Burger** reagiert bis zum Aufprall oder maximal vier Sekunden auf deine Lenkung. **Katzenstreuregen** bildet neue Hügel. Er kann auch deine eigene Schusslinie versperren.
+- **Fliegender Burger** übernimmt direkt nach dem Abschuss die Steuerung. Die Kamera blickt in Flugrichtung. Figur und Kameragesten sind gesperrt. Wind, Schwerkraft und Schwung wirken weiter. Lenke früh gegen, wenn du umkehren willst. Der Balken zählt bis zu vier Sekunden Flugzeit herunter. Auch nach den zwei Rückzugssekunden kannst du noch lenken. Nach einer Pause musst du die Richtung erneut drücken. Bei frühem Einschlag kannst du die verbleibende Rückzugszeit nutzen.
+- **Katzenstreuregen** bildet neue Hügel. Er kann auch deine eigene Schusslinie versperren.
 - **Dianas Feierabend** schleudert Figuren im markierten Bereich auseinander. **Teds Laserpointer** lockt eine nahe gegnerische Figur zum roten Punkt. Katzen folgen länger.
 - **Laras Artefakt** halbiert für den laufenden Zug die Schwerkraft. Du kannst danach noch angreifen. **Die Geschäftsleitung** lässt nach zwei Minuten einen Karton von oben fallen. Ein Dach fängt ihn ab.
 - Bohrer, Schweissbrenner, Brücke, Schutzwand und Fallschirm erlauben weitere Aktionen. Die Kartonverkleidung täuscht Minen und Suchgeschosse bis zum nächsten eigenen Einsatz. Themenkisten heilen und liefern ein passendes Extra oder einen Schild.
@@ -70,4 +75,4 @@ Der [HTML-Einstieg](../ted-wars.html) bleibt für Dateistart und statisches Host
 
 Mit `node tests/ted-wars.test.cjs` lassen sich alle 30 ursprünglichen Lösungen und die zwei neuen Seilparcours prüfen. `node tests/ted-wars-topology.test.cjs` vergleicht die Masken aus 15 Themen und je 50 Seeds in beiden Generationen.
 
-Die [Prüfnotizen](PRUEFUNG.md) erläutern die automatisierten Läufe und ihre Grenzen.
+Die [Waffentestmatrix](WAFFENTESTS.md) beschreibt alle 52 Einsätze, die Browserprüfungen mit Touch und ihre Grenzen. Die [Prüfnotizen vom 17. Dezember](PRUEFUNG.md) dokumentieren den früheren Stand.

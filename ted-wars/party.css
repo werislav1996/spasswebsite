@@ -151,3 +151,57 @@
 #app .arsenal-modal .weapon-grid{scrollbar-color:#995d36 #c8a771}
 #app .weapon-tile.locked{opacity:.72}
 @media(max-width:1120px) and (min-width:1000px){[data-layout=desktop] .skip-top{display:grid}}
+
+/* SUCHANKER: FLUGSTEUERUNG UND WERKZEUGE */
+#app[data-screen=playing]{touch-action:none}
+#controls,.camera-tools{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#controls[data-mode=burger] .active-panel{display:none}
+#controls[data-mode=burger]{display:flex;justify-content:center;padding-block:6px calc(6px + env(safe-area-inset-bottom))}
+#flightPanel{display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,40px);width:100%}
+#burgerStick{
+ position:relative;flex:none;width:116px;aspect-ratio:1;border-radius:50%;border:3px solid var(--outline);
+ color:#714526;background:radial-gradient(#ffe391 15%,#dab068 49%,#fff1bd 51%);
+ box-shadow:0 4px #875738,inset 0 0 0 3px #fff9df;touch-action:none;cursor:grab
+}
+#burgerStick>*{position:absolute;pointer-events:none}
+#burgerStick svg{inset:0;width:100%;height:100%;stroke:none}
+#stickKnob{
+ inset:30%;border:3px solid var(--outline);border-radius:50%;background:linear-gradient(#ffb84f,#f26733);
+ box-shadow:0 3px #7d3f29,inset 0 4px #ffda74
+}
+#burgerStick:active #stickKnob{background:#ffce40}
+.flight-readout{flex:0 1 330px;min-width:0;color:var(--outline)}
+.flight-heading{display:flex;align-items:center;gap:8px;font:26px/1 Ink,Impact,sans-serif;letter-spacing:.04em}
+#burgerIcon{width:44px;height:44px}
+#flightTime{margin-left:auto;white-space:nowrap;font:900 21px/1 Trebuchet MS,sans-serif;font-variant-numeric:tabular-nums}
+#flightProgress{display:block;appearance:none;width:100%;height:15px;margin:3px 0 7px;overflow:hidden;border:2px solid var(--outline);border-radius:9px;background:#b49465;color:#df5d32}
+#flightProgress::-webkit-progress-bar{background:#b49465}
+#flightProgress::-webkit-progress-value{background:linear-gradient(#ffce36,#f37b31)}
+#flightProgress::-moz-progress-bar{background:linear-gradient(#ffce36,#f37b31)}
+#flightHint{font-size:15px;line-height:1.25;font-weight:800}
+#controls:is([data-mode=jetpack],[data-mode=rope]) .aiming svg{display:none}
+#controls:is([data-mode=jetpack],[data-mode=rope]) .aiming button:after{font:900 23px/1 system-ui}
+#controls:is([data-mode=jetpack],[data-mode=rope]) #aimDownButton:after{content:'↓'}
+#controls:is([data-mode=jetpack],[data-mode=rope]) #aimUpButton:after{content:'↑'}
+#app:not([data-layout=desktop]) #fuseButton{min-height:28px;border:1px solid #987046;background:#ffefb8;color:#634326;touch-action:none}
+#app:not([data-layout=desktop]) .power-panel:has(#fuseButton:not([hidden])) #shotPower{height:24px}
+#app:has(#targetHint:not([hidden])) .toast,#app:has(#turnBanner:not([hidden])) #missionStatus,
+#app:has(#replaySkip:not([hidden])) :is(.toast,#cameraTools,#turnBanner){display:none}
+#app #missionStatus{left:max(12px,env(safe-area-inset-left));max-width:calc(100% - 250px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+#app[data-layout=portrait] #missionStatus{max-width:calc(100% - 24px)}
+#app #controls:is([data-mode=jetpack],[data-mode=rope],[data-mode=target]) #powerHint{font-size:10px;line-height:1.3}
+#app[data-layout=portrait] #burgerStick{width:clamp(120px,39vw,156px)}
+[data-layout=portrait] .flight-heading{flex-wrap:wrap;gap:3px 6px;font-size:20px}
+[data-layout=portrait] #burgerIcon{width:36px;height:36px}
+[data-layout=portrait] #flightTime{flex-basis:100%;font-size:24px;margin:3px 0}
+[data-layout=portrait] #flightHint{font-size:14px}
+#app[data-layout=portrait] .active-panel>div{grid-template-columns:minmax(0,max-content) minmax(0,1fr)}
+#app[data-layout=portrait] .active-panel p{min-width:0}
+#app[data-layout=portrait] .skip-button{min-width:44px;min-height:44px;top:7px}
+#app[data-layout=portrait] .movement:has(+.aiming[hidden]){grid-column:1/-1}
+#app[data-layout=portrait] .power-panel:has(~#arsenalButton[hidden]){grid-column:1/4}
+#app[data-layout=portrait] #menu{padding-top:calc(65px + env(safe-area-inset-top));padding-bottom:calc(15px + env(safe-area-inset-bottom))}
+#app .overlay{padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#app[data-layout=landscape] .active-panel p{max-width:100%}
+#app[data-layout=landscape] .skip-button{min-height:44px;min-width:44px}
+#app[data-layout=landscape] #menu{margin:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
