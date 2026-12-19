@@ -61,6 +61,15 @@ def touch(cdp, kind, points):
         "touchPoints": [dict(x=x, y=y, id=i+1) for i, (x, y) in enumerate(points)]})
 
 
+def drag(p, cdp, a, b):
+    if cdp:
+        touch(cdp,"Start",[a])
+        touch(cdp,"Move",[b])
+        touch(cdp,"End",[])
+    else:
+        draw(p,a,b,2)
+
+
 def tap(p, cmd):
     prefix = "dialog " if p.locator("dialog[open]").count() else ""
     p.locator(f'{prefix}[data-do="{cmd}"]:visible').first.click()
@@ -327,8 +336,79 @@ def saves(p, browser, tmp):
     print("Galerie, Sitzung, JSON, PNG und Einzeldatei ohne Netz geprüft")
 
 
+def lift(p):
+    p.evaluate("""()=>{
+      g.load(structuredClone(FR.challenges[7]));
+      const event=g.audio.event;
+      window.cues=[];
+      g.audio.event=(name,...args)=>{
+        if(['load','spring','landing','pillow'].includes(name))cues.push([name,g.ride.state.tick]);
+        event(name,...args);
+      };
+    }""")
+    tap(p,"line")
+    draw(p,world(p,127,0),world(p,266,0))
+    tap(p,"speed")
+    p.click('[data-rate="1"]')
+    tap(p,"play")
+    p.wait_for_function("g.mode==='pause' && g.ride.state.wonAt===370")
+    assert p.evaluate("cues") == [["load",161],["spring",174],["landing",311]]
+    assert "Landung 311" in p.locator("#time").inner_text()
+    assert not p.evaluate("g.ride.state.mastery.earned")
+    p.eval_on_selector("#seek","el=>{el.value=173;el.dispatchEvent(new Event('input'))}")
+    tap(p,"flag")
+    p.keyboard.press("ArrowRight")
+    assert p.evaluate("g.ride.state.springTick===174 && cues.length===3")
+    assert "Absprung 174" in p.locator("#time").inner_text()
+    screen(p,"absprung")
+    p.keyboard.press("ArrowLeft")
+    tap(p,"speed")
+    p.click('[data-rate="0.1"]')
+    tap(p,"play")
+    p.wait_for_function("g.ride.state.tick>=175")
+    assert "Absprung" not in p.locator("#time").inner_text()
+    tap(p,"stop")
+    assert p.evaluate("cues.slice(3)") == [["spring",174]]
+    tap(p,"undo")
+    p.wait_for_function("!g.checkpoint")
+    tap(p,"redo")
+    assert p.evaluate("!g.checkpoint")
+    p.emulate_media(reduced_motion="reduce")
+    tap(p,"prefs")
+    p.locator('[data-pref=sfx]').press("Home")
+    tap(p,"close")
+    tap(p,"speed")
+    p.click('[data-rate="4"]')
+    tap(p,"restart")
+    p.wait_for_function("g.mode==='pause' && g.ride.state.wonAt===370")
+    assert p.evaluate("g.prefs.sfx===0 && !g.prefs.mastered.length")
+    tap(p,"stop")
+    tap(p,"prefs")
+    p.locator('[data-pref=sfx]').press("End")
+    tap(p,"close")
+    tap(p,"undo")
+    tap(p,"red")
+    p.keyboard.down("Alt")
+    for x,y,X,Y in [(127,0,266,0),(304,0,366,-24),(366,-24,468,-123)]:
+        draw(p,world(p,x,y),world(p,X,Y))
+    p.keyboard.up("Alt")
+    p.evaluate("cues.length=0")
+    tap(p,"play")
+    p.wait_for_function("g.ride.state.tick>=310")
+    assert p.evaluate("g.ride.state.flags.length && !g.ride.state.wonAt && !cues.some(([n])=>n==='spring')")
+    assert p.locator("#hint").inner_text()=="Die Feder hat Ted verpasst."
+    p.evaluate("g.load(structuredClone(FR.challenges[12]));cues.length=0")
+    tap(p,"line")
+    draw(p,world(p,110,0),world(p,186,0))
+    tap(p,"play")
+    p.wait_for_function("g.mode==='pause' && g.ride.state.wonAt>0")
+    assert p.evaluate("cues") == [["pillow",197]]
+    print("Katzenlift mit 1×, 0,1× und 4×, Federton, Kontrollpunkt und Randkontakt geprüft")
+
+
 def masteries(p, cdp):
-    paths=json.loads(subprocess.check_output(["node","tests/feline-levels.test.cjs","--masteries"],cwd=ROOT))
+    paths={"8":[[127,0,266,0]]}
+    paths.update(json.loads(subprocess.check_output(["node","tests/feline-levels.test.cjs","--masteries"],cwd=ROOT)))
     assert p.evaluate("g.prefs.mastered.length===0")
     for label, strokes in paths.items():
         n=int(label)
@@ -343,26 +423,36 @@ def masteries(p, cdp):
             assert p.evaluate("g.track.objects.length===4")
             tap(p,"redo")
             assert p.evaluate("g.track.objects.at(-1).type==='spring'")
-        tap(p,"line")
+        tap(p,"curve" if n==8 else "line")
         for x,y,X,Y,*red in strokes:
             tap(p,"red" if red else "blue")
-            a,b=world(p,x,y),world(p,X,Y)
-            if cdp:
-                touch(cdp,"Start",[a])
-                touch(cdp,"Move",[b])
-                touch(cdp,"End",[])
-            else:
-                draw(p,a,b,2)
+            drag(p,cdp,world(p,x,y),world(p,X,Y))
+        if n==8:
+            tap(p,"play")
+            assert p.evaluate("""()=>{for(let i=0;i<620&&g.mode==='play';i++)test.tick();
+              return g.ride.state.wonAt && !g.ride.state.mastery.earned}""")
+            p.eval_on_selector("#seek","el=>{el.value=173;el.dispatchEvent(new Event('input'))}")
+            tap(p,"flag")
+            tap(p,"stop")
+            mid=p.evaluate("g.editor.bend.mid")
+            drag(p,cdp,world(p,mid["x"],mid["y"]),world(p,196.5,10))
+            assert abs(p.evaluate("g.editor.bend.mid.y")-10)<.1
+            p.wait_for_function("!g.checkpoint")
         assert world(p,0,-75)[1] >= p.locator("#task").evaluate("el=>el.getBoundingClientRect().bottom")
         screen(p,f'mastery-{n}-{p.viewport_size["width"]}')
         tap(p,"play")
         result=p.evaluate("""()=>{for(let i=0;i<1600&&g.mode==='play';i++)FR.test.tick();
+          g.chase(0,true);
           const s=g.ride.state;return [s.mastery, s.wonAt, s.detached, g.track.lines.slice(-2)]}""")
         assert result[0] and result[0]["earned"] and result[1] and not result[2], (n,p.viewport_size,result)
         assert "Gemeistert" in p.locator("#medal").inner_text()
         assert p.locator('[data-do=advance]').evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         assert p.locator("#arrival").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         screen(p,f'medal-{n}-{p.viewport_size["width"]}')
+        if n==8:
+            tap(p,"replay")
+            assert p.evaluate("""()=>{for(let i=0;i<600&&g.mode==='play';i++)test.tick();
+              return g.ride.state.mastery.earned && g.prefs.mastered.join(',')==='8'}""")
         tap(p,"stop")
     p.wait_for_timeout(410)
     saved=p.evaluate("g.track.lines")
@@ -370,13 +460,13 @@ def masteries(p, cdp):
     p.wait_for_function("window.FR?.test?.g.track.challenge===13")
     p.evaluate("window.g=FR.test.g;window.test=FR.test")
     assert p.evaluate("g.track.lines") == saved
-    assert p.evaluate("g.prefs.mastered.join(',')==='11,12,13' && g.prefs.solved.length===15")
+    assert p.evaluate("g.prefs.mastered.join(',')==='8,11,12,13' && g.prefs.solved.length===15")
     assert p.locator('[data-do=spring]').get_attribute("aria-pressed")=="true"
     tap(p,"library")
     tap(p,"challenges")
-    assert p.locator("article .mastery",has_text="Gemeistert").count()==3
+    assert p.locator("article .mastery",has_text="Gemeistert").count()==4
     tap(p,"close")
-    print("Meisterschaften 11–13 und gespeicherte Federstrecke geprüft",p.viewport_size)
+    print("Meisterschaften 8, 11–13 und gespeicherte Federstrecke geprüft",p.viewport_size)
 
 
 def levels(p, touch_mode=False):
@@ -391,12 +481,7 @@ def levels(p, touch_mode=False):
         tap(p,"line")
         for x,y,X,Y,*red in strokes:
             tap(p,"red" if red else "blue")
-            a,b=world(p,x,y),world(p,X,Y)
-            if touch_mode:
-                touch(cdp,"Start",[a])
-                touch(cdp,"Move",[b])
-                touch(cdp,"End",[])
-            else:draw(p,a,b,2)
+            drag(p,cdp,world(p,x,y),world(p,X,Y))
         tap(p,"play")
         success=p.evaluate("""()=>{for(let i=0;i<1950&&g.mode==='play';i++)FR.test.tick();
           return g.ride.state.delivered&&g.mode==='pause'&&!g.ride.state.detached}""")
@@ -522,6 +607,7 @@ if __name__=="__main__":
         p=launch(b,base)
         appearance(p)
         transport(p)
+        lift(p)
         p.close()
         p=launch(b,base)
         editor(p)

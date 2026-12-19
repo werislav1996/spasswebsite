@@ -331,6 +331,7 @@
   // Die Zusatzwertung darf weder die Fahne sperren noch Vorlagen verändern.
   // Die Feder ist ein zuschaltbares, festes Objekt. Alte Blätter bleiben exakt gleich.
   const masteries = {
+    8: {task:"Lande nach dem Federsprung im goldenen Feld.", x:500, y:-123, radius:14},
     11: {task:"Lande im Goldfeld. Zieltempo bis 475 px/s.", x:790, y:365, radius:25, limit:475},
     12: {task:"Oben im Looping 390–480 px/s. Ziel bis 900 px/s.", low:390, high:480, limit:900},
     13: {task:"Springe mit der Feder auf die Kissenmitte.", x:490, y:300, radius:23}
@@ -342,14 +343,28 @@
     return {...track,objects};
   }
   const speed=s=>Math.hypot(s.box.vx,s.box.vy);
+  const onPillow=s=>s.supports.some(h=>h.type==="pillow");
   function measure(track,s) {
     const n=track.challenge, b=s.box;
+    // Auch eine erste Landung auf einer selbst gezeichneten Linie zählt als Versuch.
+    if(n===8 && s.landed && s.springTick && s.springTick<s.tick && s.touchdown==null){
+      s.touchdown=b.x;
+      s.landingDir=Math.sign(b.vx)||s.dir;
+      s.onBalcony=Math.cos(b.a)>.9 && s.supports.some(h=>{
+        const line=challenges[n-1].lines[h.index];
+        return line?.y1===masteries[n].y && line.y2===line.y1;
+      });
+    }
     if(n===11 && s.landed && b.y>=335 && b.y<=354)s.touchdown=b.x;
     if(n===12 && b.y<-350 && Math.cos(b.a)<-.995 && b.x>=1250 && b.x<=1370){
       // Die Messung folgt dem höchsten Punkt, unabhängig von der Bildrate.
       if(!s.apex || b.y<s.apex.y)s.apex={y:b.y,speed:speed(s)};
     }
-    if(n===13 && s.landed && track.objects[s.hitObject]?.type==="pillow")s.touchdown=b.x;
+    if(n===13 && s.landed && onPillow(s)){
+      s.touchdown=b.x;
+      const middle=s.supports.some(h=>h.type==="pillow" && track.objects[h.object].x===masteries[n].x);
+      s.middleLanding=middle ? s.tick : 0;
+    }
   }
   function masteryResult(track,s) {
     const n=track.challenge,m=masteries[n],v=speed(s);
@@ -360,10 +375,19 @@
       return {earned:top>=m.low && top<=m.high && v<=m.limit,detail:detail+" · "+target};
     }
     const offset=Math.abs(s.touchdown-m.x);
-    const landing=Number.isFinite(offset)?Math.ceil(offset)+" px von der Mitte":"Landung verfehlt";
+    const distance=n===8 ? Math.round(offset) : Math.ceil(offset);
+    const landing=Number.isFinite(offset)?distance+" px von der Mitte":"Landung verfehlt";
+    if(n===8){
+      if(!s.onBalcony)return {earned:false,detail:"Lande zuerst aufrecht auf dem Balkon."};
+      if(offset<=m.radius)return {earned:true,detail:landing};
+      const beyond=(s.touchdown-m.x)*s.landingDir>0;
+      return {earned:false,detail:Math.max(1,Math.floor(offset-m.radius))+" px zu "+(beyond?"weit":"kurz")};
+    }
     if(n===11)return {earned:offset<=m.radius && v<=m.limit,detail:landing+" · "+target};
-    return {earned:!!s.springTick && offset<=m.radius,
-      detail:(s.springTick?"Federsprung":"Ohne Federsprung")+" · "+landing};
+    const afterJump=!!s.springTick && s.middleLanding>s.springTick;
+    return {earned:afterJump && offset<=m.radius,
+      detail:s.springTick && !afterJump ? "Mittleres Kissen verfehlt" :
+        (s.springTick?"Federsprung":"Ohne Federsprung")+" · "+landing};
   }
 
   // Alle während der Fahrt aufgebauten Bedingungen reisen mit dem Physik-Snapshot.
@@ -382,7 +406,7 @@
     if ((n === 12 || n === 15) && !s.turns) return "Der Looping ist noch nicht komplett.";
     if (n === 2 && !s.usedBoost) return "Ted braucht Schub von einer roten Linie.";
     if (n === 8 && !s.usedSpring) return "Die Feder hat Ted verpasst.";
-    if (n === 13 && track.objects[s.hitObject]?.type !== "pillow") return "Lande auf dem Kissen direkt bei der Fahne.";
+    if (n === 13 && !onPillow(s)) return "Lande auf dem Kissen direkt bei der Fahne.";
     if (n === 9 && Math.hypot(s.box.vx,s.box.vy) > 180) return "Ted ist noch zu schnell.";
     if ((n === 7 || n === 15) && s.airtime + 1e-9 < .65) return "Die Flugzeit ist zu kurz.";
     if ([7,8,9,13].includes(n) && !s.grounded) return "Ted braucht Bodenkontakt am Ziel.";
@@ -398,7 +422,7 @@
     if (s.detached) return false;
     if (masteries[track.challenge]) measure(track,s);
     if (s.boosted) s.usedBoost = true;
-    if (track.objects[s.hitObject]?.type === "spring") s.usedSpring = true;
+    if (s.springTick === s.tick) s.usedSpring = true;
     if (track.challenge && s.flags.length) s.atFlag ??= s.tick;
     // Eine früher berührte Fahne darf keine nachträglich geholte Dose quittieren.
     for (const index of s.flags) {

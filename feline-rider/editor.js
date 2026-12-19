@@ -333,8 +333,10 @@
       e.snap=null;g.preview=null;if(ev.pointerType==='touch')e.hover=null;
       g.ui();
     }
-    function cancel(){
+    function cancel({keepBend=false}={}){
+      const bend=e.bend;
       pointers.clear();waitForLift=false;pinch=null;reset();
+      if(keepBend)e.bend=bend;
       canvas.style.cursor='';
     }
     canvas.addEventListener('pointerdown',down);

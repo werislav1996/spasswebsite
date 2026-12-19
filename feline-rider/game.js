@@ -67,7 +67,7 @@ FR.tedReady.then(() => {
   function start(ride=new F.Ride(g.track),replay=false){
     finishVideo();$('#hint').hidden=true;
     if(g.mode==='edit')editCamera={...g.camera};
-    g.editor.cancel();g.ride=ride;g.mode='play';g.follow=true;
+    g.editor.cancel({keepBend:true});g.ride=ride;g.mode='play';g.follow=true;
     replayEnd=replay?ride.end:null;
     if(!replay)lastRide=ride;
     g.rideZoom??=Math.min(g.w/350,g.h/228,Math.max(1.35,Math.min(editCamera.z,2.1)));
@@ -117,7 +117,17 @@ FR.tedReady.then(() => {
     button('editHere').hidden=g.mode!=='pause';
     seek.max=Math.max(1,g.ride.end);seek.value=s.tick;
     const pace=F.masteries[g.ride.track.challenge]?' · '+Math.round(Math.hypot(s.box.vx,s.box.vy))+' px/s':'';
-    $('#time').textContent=seconds(s.tick)+pace;
+    const time=$('#time'), label=seconds(s.tick)+pace;
+    time.textContent=label;
+    seek.title='Schritt '+s.tick;
+    const last=F.lastContact(s);
+    if(g.mode==='pause'&&last){
+      const note=document.createElement('small');
+      note.textContent=(last===s.launch?'Absprung ':'Landung ')+last.tick;
+      time.append(document.createElement('br'),note);
+      seek.title+=' · '+note.textContent;
+    }
+    seek.setAttribute('aria-valuetext',seek.title+' · '+label);
     button('back').disabled=s.tick===0;
     button('next').disabled=replayEnd!==null&&s.tick>=replayEnd;
   }
@@ -242,7 +252,7 @@ FR.tedReady.then(() => {
   function action(name,b){
     g.audio.unlock();
     if(name!=='speed')$('#rates').hidden=true;
-    if(name!=='play')g.audio.click();
+    if(!['play','back','next'].includes(name))g.audio.click();
     if(['pen','line','curve','erase','select','pan','start','objects'].includes(name))return g.editor.choose(name);
     if(Object.hasOwn(F.colors,name))return g.editor.ink(name);
     switch(name){
@@ -331,11 +341,17 @@ FR.tedReady.then(() => {
   }
   function tick(){
     const ride=g.ride,detached=ride.state.detached,items=ride.state.collected.length;
+    const previous=ride.state.supports;
     const s=stepSimulation();
-    if(s.impact>40)g.audio.event('impact',s.impact);
+    // Der zweite Eckstoss gehört noch zur Landung, auch in Zeitlupe.
+    const hit=s.landing;
+    if(hit?.tick===s.tick)g.audio.event(hit.type==='pillow'?'pillow':'landing',hit.force);
+    else if(s.impact>40&&(!hit||s.tick-hit.tick>12||!s.supports.length))g.audio.event('impact',s.impact);
     if(s.detached&&!detached)g.audio.event('crash');
     if(s.collected.length>items)g.audio.event('can');
-    if(ride.track.objects[s.hitObject]?.type==='spring')g.audio.event('spring');
+    if(s.springTick===s.tick)g.audio.event('spring');
+    else if(s.supports.some(h=>h.type==='spring'&&h.load>4&&
+      !previous.some(p=>p.object===h.object&&p.load>4)))g.audio.event('load');
     if(s.wonAt===s.tick){
       g.audio.event('win');
       ui();

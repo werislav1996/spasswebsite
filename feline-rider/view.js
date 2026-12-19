@@ -79,6 +79,38 @@
     return out.toDataURL('image/webp',.87);
   }
   F.preview=preview;
+  F.lastContact=s=>s.springTick>=(s.landing?.tick??0)?s.launch:s.landing;
+  // Ausschliesslich Simulationsschritte, damit auch das Zurückspulen dieselbe Pose zeigt.
+  F.contactPose=(s,i)=>{
+    const release=s.releases.find(h=>h.object===i);
+    const h=release||s.supports.find(h=>h.object===i);
+    if(!h)return;
+    const age=release?s.tick-release.tick:0;
+    if(release?.type==='spring'){
+      return {compression:-1.5*Math.sin((age+1)*Math.PI/11)*(1-age/18)};
+    }
+    if(h.type==='spring')return {compression:clamp(.25+h.load/16,0,1)};
+    const weight=clamp(.4+h.load/90,0,1);
+    return {compression:weight*(1-age/24)**2,x:h.x};
+  };
+  function contactMarks(c,s,z,target){
+    const gap=h=>target?.radius&&Math.abs(target.y-h.y)<1?4+2/z:0;
+    function mark(x,y,angle,shape,color){
+      c.save();c.translate(x,y);c.rotate(angle);c.scale(1/z,1/z);
+      c.lineWidth=4;c.strokeStyle='#182a43';c.stroke(shape);
+      c.lineWidth=2;c.strokeStyle=color;c.stroke(shape);c.restore();
+    }
+    for(const h of s.supports){
+      mark(h.x,h.y+gap(h),Math.atan2(h.nx,-h.ny),new Path2D('M-6 5L-4 7H4L6 5'),'#83ffe0');
+    }
+    const h=F.lastContact(s);
+    if(!h)return;
+    const jump=h===s.launch;
+    // Am Boden zählt die Kartonmitte. Der Pfeil lässt die Fahrbahn und das Goldfeld frei.
+    const dx=!jump&&Math.abs(h.ny)>.7?h.boxX-h.x:0;
+    const y=h.y-(dx?dx*h.nx/h.ny:0)+(jump||h.type==='pillow'?15:gap(h))+16/z;
+    mark(h.x+dx,y,jump?0:Math.PI,new Path2D('M-4 0L0 -4L4 0M0 -4V5'),'#fff5c8');
+  }
   F.attachView=(g,exportSize)=>{
     const canvas=g.canvas,c=canvas.getContext('2d',{alpha:false});
     const cache=document.createElement('canvas'),paper=cache.getContext('2d',{alpha:false});
@@ -219,7 +251,7 @@
         F.drawObject(c,{x:p.x,y:p.y-41,type:'flag',reached:true},0);
       }
     }
-    function render(seconds){
+    function render(seconds,exporting=false){
       const editing=g.mode==='edit', t=editing?g.preview||g.track:g.ride.track;
       const {x,y,z}=g.camera, k=ratio*z,tx=canvas.width/2-x*k,ty=canvas.height/2-y*k;
       const mono=!editing&&g.prefs.dark;
@@ -241,7 +273,10 @@
           if(o.type==='ball')o={...o,...s.balls.find(b=>b.index===i)};
           if(o.type==='flag'&&s.flags.includes(i))o={...o,reached:true};
         }
-        if(Math.abs(o.x-x)<g.w/2/z+60&&Math.abs(o.y-y)<g.h/2/z+60)F.drawObject(c,o,time);
+        if(Math.abs(o.x-x)<g.w/2/z+60&&Math.abs(o.y-y)<g.h/2/z+60){
+          const pose=!editing&&(o.type==='spring'||o.type==='pillow')?F.contactPose(s,i):undefined;
+          F.drawObject(c,o,time,pose);
+        }
       }
       const target=F.masteries[t.challenge];
       if(target?.radius){
@@ -252,6 +287,7 @@
         c.restore();
       }
       F.drawTed(c,s,time,g.ride?.world);
+      if(g.mode==='pause'&&!exportSize&&!exporting)contactMarks(c,s,z,target);
       if(editing)editorOverlay(g.editor,t,z);
       const label=(z<.01?(100*z).toPrecision(1):Math.round(z*100))+' %';
       if(!exportSize&&label!==lastLabel){document.querySelector('#percent').textContent=lastLabel=label}

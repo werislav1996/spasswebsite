@@ -37,6 +37,7 @@ const assert = require("node:assert/strict");
 require("../feline-rider/physics.js");
 require("../feline-rider/levels.js");
 require("../feline-rider/model.js");
+require("../feline-rider/editor.js");
 const F = globalThis.FR;
 
 // Benutzt nur die öffentlichen Bausteine des Editors und verändert keine Vorlage.
@@ -119,10 +120,93 @@ for (const track of F.challenges) {
     if ([7,15].includes(track.challenge)) assert.ok(s.airtime >= .65);
     if (track.challenge === 8) assert.ok(s.usedSpring);
     if (track.challenge === 9) assert.ok(Math.hypot(s.box.vx,s.box.vy) <= 180);
-    if (track.challenge === 13) assert.equal(track.objects[s.hitObject].type,"pillow");
+    if (track.challenge === 13) assert.ok(s.supports.some(h=>h.type==="pillow"));
     if (track.challenge === 14) assert.ok(s.tick <= 336);
   });
 }
+
+test("Katzenlift · nur der Impuls zählt, auch wenn die rote Umfahrung die Fahne erreicht",()=>{
+  for(const [strokes,first,jump,win] of [
+    [solutions[7],161,174,370],
+    [[[127,0,266,0,1],[304,0,366,-24,1],[366,-24,468,-123,1]],120,undefined,undefined]
+  ]){
+    const track=F.decode(JSON.parse(JSON.stringify(F.encode(draw(8,strokes)))));
+    const ride=new F.Ride(track);
+    let contact;
+    for(let i=0;i<450;i++){
+      const s=ride.step();
+      if(s.hitObject===0)contact??=s.tick;
+      assert.equal(!!s.usedSpring,jump!=null && s.tick>=jump);
+      if(s.wonAt || s.detached)break;
+    }
+    const s=ride.state;
+    assert.equal(contact,first);
+    assert.equal(s.springTick,jump);
+    assert.equal(s.wonAt,win);
+    assert.deepEqual(s.flags,[1]);
+    if(!win)assert.equal(F.missing(track,ride.seek(297)),"Die Feder hat Ted verpasst.");
+  }
+});
+
+function lift(y,extra=[]){
+  if(y==null)return draw(8);
+  const t=draw(8,extra);
+  const arc=F.arcPoints({a:{x:127,y:0},b:{x:266,y:0},mid:{x:196.5,y}},1);
+  t.lines.push(...F.stroke(arc,"blue",1+Math.max(...t.lines.map(l=>l.group))));
+  return t;
+}
+
+test("Katzenlift · erster Aufsetzpunkt nach dem Absprung, Stern erst bei der Fahne",()=>{
+  for(const [y,x,earned,detail] of [
+    [null,533.5,false,"19 px zu weit"],[-12,501,true,"1 px von der Mitte"],[10,497.4,true],
+    [-8,518.1,false,"4 px zu weit"],[-15,482.8,false,"3 px zu kurz"]
+  ]){
+    const {ride,atGoal:s}=finished(lift(y));
+    assert.ok(Math.abs(s.touchdown-x)<.1);
+    assert.equal(s.mastery.earned,earned);
+    if(detail)assert.equal(s.mastery.detail,detail);
+    const before=ride.seek(s.wonAt-1);
+    assert.equal(before.touchdown,s.touchdown);
+    assert.equal(before.mastery,undefined);
+  }
+});
+
+test("Katzenlift · Hilfslinie im Goldfeld und zweiter Hüpfer geben keinen Stern",()=>{
+  for(const helper of [[440,-128,506,-128],[365,-180,427,-180]]){
+    const {atGoal:s}=finished(lift(-12,[helper]));
+    assert.ok(Math.abs(s.landing.boxX-500)<=14);
+    assert.equal(s.mastery.earned,false);
+  }
+});
+
+test("Kissenpost · gleichzeitige Fahne, Dose oder Ballstoss verdecken die Landung nicht",()=>{
+  const flag=finished(draw(13,[[110,0,141,0]])).atGoal;
+  assert.equal(flag.wonAt,179);
+  assert.equal(flag.hitObject,3);
+  assert.ok(flag.landed && flag.touchdown===flag.box.x);
+  for(const item of [{type:"can",x:484,y:310},{type:"ball",x:505,y:-530}]){
+    const track=draw(13);
+    track.objects.push(item);
+    const s=race(track).atGoal;
+    assert.equal(s.hitObject,4);
+    assert.ok(s.landed && s.touchdown===s.box.x);
+  }
+});
+
+test("Kissenpost · frühere Auflage und Nachbarkissen ersetzen die geforderte Fläche nicht",()=>{
+  const bridge=draw(13,[[110,0,130,0],[395,294,435,294]]);
+  const {ride}=race(bridge);
+  const s=ride.seek(190);
+  assert.ok(s.pillows.length && s.flags.length && s.grounded && !s.wonAt);
+  assert.match(F.missing(bridge,s),/Kissen/);
+  assert.equal(ride.seek(195).wonAt,195);
+
+  const side=F.withSpring(draw(13,[[40,0,95,-28],[95,-28,213,-28],[355,211.5,462,265]]),true);
+  const goal=race(side).atGoal;
+  assert.ok(goal.springTick && Math.abs(goal.touchdown-490)<=23);
+  assert.deepEqual(goal.supports.map(h=>h.object),[2]);
+  assert.equal(goal.mastery.earned,false);
+});
 
 for (const n of [11,12,13]) test("Meisterschaft " + n + " bleibt freiwillig und überlebt den Rücklauf", () => {
   const simple=finished(draw(n)).atGoal;
@@ -141,7 +225,7 @@ for (const n of [11,12,13]) test("Meisterschaft " + n + " bleibt freiwillig und 
   }
   if(n===13) {
     assert.ok(s.springTick<s.tick && Math.abs(s.touchdown-490)<=23);
-    assert.equal(track.objects[s.hitObject].type,"pillow");
+    assert.ok(s.supports.some(h=>h.object===1));
   }
 });
 

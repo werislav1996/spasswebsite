@@ -19,11 +19,14 @@ Das erste Blatt «Ab die Post!» lässt sich unter **Strecken → Beispiele** er
 
 ## Freiwillige Meisterschaften
 
-Für die Fahne gelten weiterhin die ursprünglichen Rätselziele. Drei Zusatzaufgaben geben je einen Stern. Der Stern bleibt beim nächsten Versuch erhalten. Die Zahl auf der Zeitleiste zeigt hier auch Teds Fahrtempo in px/s. Das Abspieltempo verändert die Messung nicht.
+Für die Fahne gelten weiterhin die ursprünglichen Rätselziele. Vier Zusatzaufgaben geben beim Zieleinlauf je einen Stern. Der Stern bleibt beim nächsten Versuch erhalten. Die Zahl auf der Zeitleiste zeigt hier auch Teds Fahrtempo in px/s. Das Abspieltempo verändert die Messung nicht.
 
+- **8 · Katzenlift**. Lande nach dem Federsprung im goldenen Feld. Erst wenn die Feder den Karton hochschleudert, zählt der Sprung. Beim ersten Aufsetzen muss der Karton aufrecht auf dem Balkon stehen und seine Mitte im Goldstreifen liegen. Eine Zwischenlandung auf einer eigenen Linie verbraucht diesen Versuch. An der Fahne siehst du, wie weit du über das Feld hinaus oder davor gesprungen bist.
 - **11 · Der letzte Bleistift**. Triff nach dem Flug das goldene Landefeld und fahre mit höchstens 475 px/s über die Ziellinie.
 - **12 · Rollkommando**. Passiere den höchsten Punkt im Looping mit 390 bis 480 px/s und die Fahne mit höchstens 900 px/s. Bestimme mit der Länge der roten Strecke, wie viel Schub Ted erhält.
-- **13 · Kissenpost**. Wähle **Feder einsetzen** und baue einen Anlauf zur erhöhten Platte. Nach dem Federsprung muss die Mitte des Kartons im goldenen Bereich des mittleren Kissens landen. Die Feder gehört zur gespeicherten Strecke. Du kannst sie entfernen oder den letzten Schritt rückgängig machen.
+- **13 · Kissenpost**. Für die Fahne muss ein Kissen den Karton am Ziel tragen. Für den Stern wähle **Feder einsetzen** und baue einen Anlauf zur erhöhten Platte. Nach dem Federsprung muss das mittlere Kissen den Karton beim Aufsetzen tragen und die Kartonmitte im Goldfeld liegen. Die Feder gehört zur gespeicherten Strecke. Du kannst sie entfernen oder den letzten Schritt rückgängig machen.
+
+Pausiere die Fahrt und gehe mit den Pfeiltasten ein Bild vor oder zurück. Ein mintfarbener Strich zeigt, welche Kante den Karton gerade trägt. Der helle Pfeil markiert den letzten Absprung (↑) oder die letzte Landung (↓). Die Zeitleiste nennt den zugehörigen Schritt. Beim Weiterfahren und in Foto und Video verschwinden die Markierungen. Mit **Stopp** kommst du zum letzten Kurvengriff zurück und kannst den Anlauf nachbiegen.
 
 ## Kurven in einem Zug
 
@@ -60,8 +63,20 @@ Das Browserprofil, der Ursprung und die Behandlung lokaler Dateien bestimmen, we
 - [model.js](model.js) speichert anfangs alle 30 Schritte ein vollständiges Abbild. Ab 1 200 Intervallen verdoppelt sich der Abstand. Die Wiedergabestufe bestimmt die Anzahl fester Schritte. Beim Ändern einer Strecke rechnet das Spiel bis zum Kontrollpunkt nach und prüft den Zustand. [levels.js](levels.js) wertet die Ziele der Rätsel aus. Die Lösungsstriche liegen ausschliesslich in den Tests.
 - [ted-photos.js](ted-photos.js) enthält zwei unveränderte WebP-Szenen aus `catAssets.photos[].sceneSrc` in der Nachbardatei `CATGPT/catgpt.html`. Das Foto `judge` (Nr. 2, 823 × 900) zeigt Teds prüfenden Blick, `alert` (Nr. 12, 899 × 900) seine offenen Augen. Die Daten-URLs funktionieren auch beim direkten Öffnen der HTML-Datei und beim Bildexport. Das Spiel benötigt keinen Zugriff auf CATGPT.
 - [art.js](art.js) verwendet für Teds Kopf durchgehend `judge`. `eyePatch` richtet die offenen Augen von `alert` an den Pupillen aus und blendet die Ränder ins Fell. [physics.js](physics.js) führt `alertness` in festen Schritten mit der Fahrt mit. Der volle Wechsel dauert beim Öffnen rund 0,16 Sekunden und beim Entspannen rund 0,24 Sekunden Spielzeit. Die Zeitleiste speichert den Zwischenstand für Kontrollpunkte, Rücklauf und Video. Die Pfoten und der Rumpf verwenden Fellausschnitte. Beim Ausrollen berücksichtigt `supportHead` die grösseren Wangen und Ohren an der tragenden Seite der Strecke. Der Schal folgt einer Kette von elf Punkten.
-- [audio.js](audio.js) erzeugt Wind, Kartongeräusche, Katzenlaute, Signale und Musik lokal. Musik startet stumm und lässt sich getrennt regeln.
+- In [physics.js](physics.js) bündelt `supports` die Last der tragenden Ecken je Objekt oder Linie über alle Teilschritte. `springTick` und `springIndex` stammen aus dem Impuls in `boxStep`. `launch` und `landing` bleiben für die Pause erhalten, `releases` klingt nach 18 Schritten bei der Feder und 24 beim Kissen ab. [view.js](view.js) und [art.js](art.js) zeichnen diese Phasen ohne Rückwirkung auf die Physik.
+- [audio.js](audio.js) erzeugt Wind, Kartongeräusche, Katzenlaute, Signale und Musik lokal. Nur die vorwärts laufende Wiedergabe löst den Federton aus. Einzelbilder, Schieben des Reglers und Kontrollpunktprüfung bleiben stumm. Musik startet stumm und lässt sich getrennt regeln.
 - [Coverwerkstatt](../tools/feline-cover.html) rendert das Titelbild mit derselben Figur. Die Browserfunktion `cover(1600)` beziehungsweise `cover(720)` liefert das WebP als Daten-URL. Das Spiel verwendet die Studiografik als Favicon, DM Sans, Bangers und Caveat aus [assets/fonts](../assets/fonts/). Die Offline-Ausgabe enthält die zugehörigen Lizenztexte.
+
+## Nachprüfung am 19. Dezember 2026
+
+Lokale Arbeitskopie von `feline-rider` unter Windows mit Node 24.15.0 und Chrome 159.0.8154.108. Die Befehle stehen im folgenden Abschnitt.
+
+| Bereich | Ergebnis |
+| --- | --- |
+| M1–M2, M4–M5, M7–M9 | **Bestanden**. 62 Node-Tests, acht Vorführungen, 15 Rätsel und vier Meisterschaften. Bei der geraden Brücke in «Katzenlift» trägt die erste Ecke ab Schritt 161. Der Impuls folgt bei 174, die Landung bei 311 und der Sieg bei 370. Der rote Umweg erreicht die Fahne ohne Sieg. Direkte Fahrt und Rücklauf stimmen auch bei 173 und 175 überein. In «Kissenpost» bleiben Auflage, Fahne, Dose und Ballstoss getrennt. |
+| A1, A5–A8, P2–P5, T1–T2, T7–T8 | **Bestanden**. Direktstart, Katalogsuche und Rückkehr, Offline-Datei, Maus und Tastatur bei 1366 × 768 sowie Touch-Emulation bei 360 × 800, 390 × 844 und 844 × 390. Den Bogen nach der Probefahrt nachgebogen, Kontrollpunkt verworfen, Ziel erneut erreicht. Einzelbild, Zwei-Finger-Abbruch, reduzierte Bewegung, 0,1×, 1× und 4× sowie Ton an und aus geprüft. Genau ein Federklangauftrag bei 174, keiner beim Schieben und im Einzelbild. |
+| T4–T5 und Export | **Bestanden**. Galerie, JSON aus der vorigen Arbeitskopie in Version 1 und vorhandene Sterne 11–13 geprüft. Die neue Meisterschaft bleibt nach Wiederholung und Neuladen einmal gespeichert. PNG ohne Pausenmarken und Video mit einer Bildspur und null Tonspuren kontrolliert. |
+| Grenzen | **Nicht geprüft** auf physischer Mobilhardware, über Lautsprecher oder in weiteren Browserfamilien. Die Tonprüfung erfasst Ereignisse und erzeugte Audiosignale. |
 
 ## Prüfung der Arbeitskopie am 17. Dezember 2026
 

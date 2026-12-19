@@ -9,7 +9,7 @@
   FR.audio = function audio() {
     let ctx, sounds, song, ride, noise, mew, wind, scrape, rumble;
     let effects = .65, music = .22, active = false, nextBeat = 0, beat = 0;
-    let lastKnock = -1, lastCry = -2, nextFlap = 0, lastSpring = -1, lastPurr = -2;
+    let lastKnock = -1, lastCry = -2, nextFlap = 0, lastPurr = -2;
     function gain(target, value = 0) {
       const out = ctx.createGain();
       out.gain.value = value;
@@ -134,8 +134,17 @@
       const t = ctx.currentTime;
       switch (name) {
         case 'start': cardboard(t,.58); break;
+        case 'load': cardboard(t,.15,ride); break;
+        case 'pillow': {
+          const hit = clamp(value / 750);
+          tone(t,104,47,.14,.05+.09*hit,ride);
+          rustle(t,430,.16,.12+.38*hit,ride);
+          rustle(t+.012,1020,.09,.1*hit,ride);
+          break;
+        }
+        case 'landing':
         case 'impact': {
-          if (value < 40 || t-lastKnock < .07) break;
+          if (value < 40 || (name === 'impact' && t-lastKnock < .07)) break;
           lastKnock = t;
           const hit = clamp(value / 530);
           tone(t,160+hit*52,56,.155+hit*.13,.06+.2*hit,ride);
@@ -144,8 +153,8 @@
           break;
         }
         case 'spring':
-          if (t-lastSpring < .18) break;
-          lastSpring = t;
+          rustle(t,2300,.047,.24,ride);
+          tone(t,430,126,.059,.1,ride,'triangle');
           tone(t,180,670,.41,.16,ride,'triangle');
           tone(t+.016,365,980,.34,.06,ride); break;
         case 'crash':

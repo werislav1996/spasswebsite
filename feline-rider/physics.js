@@ -24,6 +24,7 @@
       balls:(track.objects || []).flatMap((o,index) =>
         o.type === 'ball' ? [{ ...body(o.x,o.y), index }] : []),
       detached:false, freeTime:0, grounded:false, impact:0, hitObject:-1, boosted:false,
+      supports:[], releases:[],
       nearFood:0, scared:0, alertness:0, collected:[], carrots:[], flags:[], pillows:[],
       turns:0, turnStart:0, airtime:0, flight:0, landed:false,
       lean:0, leanSpeed:0, squat:0, squatSpeed:0, nod:0, nodSpeed:0
@@ -116,6 +117,23 @@
     b.w *= .8;
   }
 
+  // Die Druckkräfte aller Ecken und Teilschritte einer Auflage zusammenfassen.
+  // Der Angriffspunkt folgt der Last, der Schlag der Normalgeschwindigkeit.
+  function support(s,h,x,y) {
+    const {object,index,type,nx,ny,x1,y1} = h.e;
+    let a = s.supports.find(p => p.object === object && p.index === index);
+    if (!a) {
+      a = {object,index,type,nx,ny,load:0,force:0,corner:0,x:0,y:0};
+      s.supports.push(a);
+    }
+    a.load += h.impulse;
+    a.force = max(a.force,h.force);
+    const d = (x-x1)*nx + (y-y1)*ny, f = h.impulse/a.load;
+    a.x += (x-d*nx-a.x)*f;
+    a.y += (y-d*ny-a.y)*f;
+    a.corner += (h.u-a.corner)*f;
+  }
+
   function boxStep(s,dt,edges) {
     const b = s.box;
     const C = cos(b.a), S = sin(b.a);
@@ -155,7 +173,7 @@
       }
       const bounce = !spring && !soft && force > 100 && (side < .45 || s.detached);
       const target = bounce ? min(240,force*.34) : 0;
-      contacts.push({ e, rx, ry, arm, side, target, mass:1/(invM+arm*arm*invI), impulse:0 });
+      contacts.push({ e, rx, ry, arm, side, u, force, target, mass:1/(invM+arm*arm*invI), impulse:0 });
     }
     // Sequentielle Stösse, nur Druckkräfte. Kein Zug in Richtung der Bahn.
     for (let k=0;k<6;k++) for (const h of contacts) {
@@ -175,7 +193,10 @@
       const drag = limit(vt,(e.type==='pillow' ? .55 : s.detached || h.side < .35 ? .22 : .015)*h.impulse*invM);
       b.vx -= e.tx*drag;
       b.vy -= e.ty*drag;
-      if (h.side > .35 && e.type === 'red') red = e;
+      if (h.side > .35) {
+        support(s,h,b.x+ox+h.rx,b.y+oy+h.ry);
+        if (e.type === 'red') red = e;
+      }
       load += h.impulse;
     }
     if (load) {
@@ -192,6 +213,8 @@
       if (py + vy*dt < e.y1-2 || py > e.y1+3) continue;
       b.vy = -450;
       s.springTick = s.tick; // Nur der tatsächliche Absprung zählt, kein Streifen der Kante.
+      s.springIndex = e.object;
+      s.launch = {tick:s.tick,object:e.object,type:e.type,x:px,y:e.y1};
       b.w *= .25;
       s.hitObject = e.object;
       break;
@@ -442,6 +465,8 @@
 
   function step(s,world) {
     const b = s.box;
+    const previous = s.supports;
+    s.supports = [];
     s.tick++; s.impact = 0; s.grounded = s.boosted = s.landed = false; s.hitObject = -1;
     const travel = (hypot(b.vx,b.vy)+32*abs(b.w))*H;
     const n = max(1,min(32,Math.ceil(travel/3.5))), dt = H/n;
@@ -458,8 +483,22 @@
         bump(s,p,12,.22,.72,local);
       }
     }
+    // Nur auslaufende Bewegungen aufbewahren. Die Pause merkt sich unabhängig
+    // davon den letzten Absprung und die letzte Landung.
+    const launch = s.springTick === s.tick ? s.launch : null;
+    s.releases = s.releases.filter(p => s.tick-p.tick < (p.type === 'spring' ? 18 : 24)
+      && p.object !== launch?.object && !s.supports.some(a => a.object === p.object));
+    if (launch) s.releases.push(launch);
+    for (const p of previous) {
+      if (p.type === 'pillow' && !s.supports.some(a => a.object === p.object))
+        s.releases.push({...p,tick:s.tick});
+    }
     if (s.grounded) {
       s.landed = s.flight > .1;
+      if (s.landed && s.supports.length) {
+        const contact = s.supports.reduce((a,p) => a.load >= p.load ? a : p);
+        s.landing = {...contact,tick:s.tick,boxX:b.x};
+      }
       s.flight = 0;
       if (!s.detached && abs(b.a-s.turnStart) >= TAU-.31 && abs(angle(b.a)) < .32) {
         s.turns++; s.turnStart = b.a;

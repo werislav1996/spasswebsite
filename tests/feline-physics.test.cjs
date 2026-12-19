@@ -2,8 +2,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../feline-rider/physics.js');
-const { compile, spawn, step } = globalThis.FR;
+for(const name of ['physics','levels','model','view'])require('../feline-rider/'+name+'.js');
+const { compile, spawn, step, Ride, contactPose, lastContact } = globalThis.FR;
 
 const line = (x1,y1,x2,y2,type='blue') => ({x1,y1,x2,y2,type,group:1});
 const flat = line(-500,0,6000,0);
@@ -161,6 +161,87 @@ test('Feder wirft hoch, Kissen dämpft, Ball erhält Impuls, Kiste und Kratzbaum
   for (const type of ['tree','box']) {
     const s = ride(track([flat],250,-15,[{x:150,y:-14,type}]),115);
     assert.ok(s.box.vx < 0 && s.box.x < 130);
+  }
+});
+
+test('Fahne überschreibt den letzten Treffer, aber weder Absprung noch Federindex',()=>{
+  const spring={type:'spring',x:100,y:7};
+  const t=track([],0,-13,[spring,{type:'flag',x:100,y:-13}]);
+  t.start.x=100;
+  const s=new Ride(t).step();
+  assert.deepEqual([s.tick,s.hitObject,s.springTick,s.springIndex,s.usedSpring],[1,1,1,0,true]);
+  assert.deepEqual(s.flags,[1]);
+  t.start.x=60;
+  t.objects=[spring];
+  const edge=new Ride(t).step();
+  assert.equal(edge.hitObject,0);
+  assert.ok(contactPose(edge,0).compression>0 && !edge.springTick && !edge.usedSpring);
+});
+
+test('Zwei belastete Federn, vier Teilschritte und nur ein Absprung',()=>{
+  const springs=xs=>xs.map(x=>({type:'spring',x,y:7}));
+  const r=new Ride(track([],1400,-13,springs([-40,0])));
+  const s=r.step();
+  assert.deepEqual(s.supports.map(h=>h.object),[0,1]);
+  assert.deepEqual(s.releases.map(h=>h.object),[1]);
+  assert.equal(s.springIndex,1);
+  assert.ok(contactPose(s,0).compression>0 && contactPose(s,1).compression<0);
+  r.step();
+  assert.ok(!contactPose(s,0) && contactPose(s,1).compression<0);
+  const next=new Ride(track([],250,-13,springs([0,370]))), launches=[];
+  while(next.state.tick<210){
+    const p=next.step();
+    if(p.springTick===p.tick)launches.push([p.tick,p.springIndex]);
+  }
+  assert.deepEqual(launches,[[1,0],[181,1]]);
+  assert.deepEqual(next.state.releases,[]);
+});
+
+test('Ball und lose Pfote springen unabhängig vom Karton',()=>{
+  const t=track([],0,-13,[{type:'spring',x:100,y:7},{type:'ball',x:112,y:-12}]);
+  const s=spawn(t);
+  s.detached=true;
+  for(const p of [s.cat,s.head,...s.paws]){p.x+=100;p.y+=2.5}
+  step(s,compile(t));
+  assert.ok(s.balls[0].vy<0 && s.paws[0].vy<0);
+  assert.ok(!s.springTick && !contactPose(s,0));
+  assert.deepEqual(s.supports,[]);
+});
+
+test('Die Last mehrerer Ecken und Teilschritte ergibt eine Auflage, danach entspannt sich das Kissen',()=>{
+  const r=new Ride(track([],1200,-13,[{type:'pillow',x:0,y:7}]));
+  const s=r.step();
+  assert.equal(s.supports.length,1);
+  assert.ok(Math.abs(s.supports[0].load-2.6*600/120)<.01);
+  while(s.tick<6)r.step();
+  assert.deepEqual(s.pillows,[0]);
+  assert.deepEqual(s.supports,[]);
+  assert.equal(s.releases.length,1);
+  const start=contactPose(s,0);
+  while(s.tick<29)r.step();
+  assert.ok(contactPose(s,0).compression<start.compression);
+  assert.equal(contactPose(r.step(),0),undefined);
+  assert.deepEqual(contactPose(r.seek(6),0),start);
+});
+
+test('Katzenlift zeigt bei direkter Fahrt und Rücklauf dieselben Kontakte, Phasen und Ziele',()=>{
+  const t=structuredClone(FR.challenges[7]);
+  t.lines.push({...line(127,0,266,0),group:1+Math.max(...t.lines.map(l=>l.group))});
+  const r=new Ride(FR.decode(JSON.parse(JSON.stringify(FR.encode(t))))), frames=new Map();
+  while(r.state.tick<370){
+    const s=r.step();
+    if([161,173,174,175,179,192,311,370].includes(s.tick))frames.set(s.tick,structuredClone(s));
+  }
+  for(const [tick,ref] of [...frames].reverse()){
+    const s=r.seek(tick);
+    assert.deepEqual(s,ref);
+    assert.equal(s.springIndex,tick>=174?0:undefined);
+    assert.equal(!!s.usedSpring,tick>=174);
+    assert.equal(s.wonAt,tick===370?370:undefined);
+    assert.equal(lastContact(s)?.tick,tick>=311?311:tick>=174?174:undefined);
+    assert.deepEqual(contactPose(s,0),contactPose(ref,0));
+    const phase=contactPose(s,0)?.compression||0;
+    assert.equal(Math.sign(phase),tick<174?1:tick<192?-1:0);
   }
 });
 

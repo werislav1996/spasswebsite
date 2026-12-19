@@ -564,9 +564,9 @@ Retro-Ego-Shooter · Canvas-Software-Raycaster · Speicheranker `tedoom.checkpoi
 Die Kartonphysik · Zeichen- und Physikspiel · Canvas 2D · Speicheranker `nassfutter.feline-rider`
 
 - **Referenz** · Die kurzen Bau- und Testzyklen der Flash-Zeichenspiele, insbesondere [Line Rider Beta 2](https://nunzioweb.com/games/line_rider/user-manual.htm).
-- **Bestand** · Freies Blatt, acht Vorführungen und 15 Rätsel. Kurven entstehen in einem Zug und lassen sich am gelben Mittelgriff nachbiegen. Die Laufrichtung der blauen und roten Linien bestimmt die tragende Seite. Rot gibt Schub. Grüne Skizzen sind durchlässig.
+- **Bestand** · Freies Blatt, acht Vorführungen, 15 Rätsel und vier freiwillige Meisterschaften. Bei «Katzenlift» entscheidet der Bogen vor der Feder über die erste Landung auf dem Balkon. Der gelbe Mittelgriff bleibt nach der Probefahrt zum Nachbiegen stehen. Die Laufrichtung der blauen und roten Linien bestimmt die tragende Seite. Rot gibt Schub. Grüne Skizzen sind durchlässig.
 - **Gestaltungsziel** · Dunkelblaues Zeichenbrett mit feinem Punktraster, kontrastreichem Fadenkreuz und kleinen Werkzeugen. Beim Abspielen verschwindet das Raster. Ted sitzt mit seinem echten Gesicht aus CATGPT und dem Fischgrätenschal im offenen Versandkarton. Über Tempo, Aufprall und Sturz entscheiden Geometrie und Simulation.
-- **Erhalten und prüfen** · [Anleitung und Abnahme](feline-rider/README.md). Fahrten mit festem Zeitschritt, Kontrollen nach Änderungen am Anlauf, Zeichnen mit zwei Fingern unterbrechen, Galeriedaten und Offline-Datei prüfen.
+- **Erhalten und prüfen** · [Anleitung und Abnahme](feline-rider/README.md). Federkontakt, Absprung und Kissenauflage im Einzelbild, beim Zurückspulen und nach Änderungen am Anlauf vergleichen. Zeichnen mit zwei Fingern unterbrechen, Galeriedaten und Offline-Datei prüfen.
 
 **Code** · [feline-rider/](feline-rider/) · `style.css`, `crosshair.svg`, `physics.js`, `levels.js`, `ted-photos.js`, `art.js`, `audio.js`, `model.js`, `icons.js`, `editor.js`, `view.js`, `video.js`, `library.js`, `game.js`
 

@@ -91,6 +91,7 @@
         <p><kbd>V</kbd> Auswählen. Klicke einen Strich an oder ziehe einen Rahmen. Zieh am Strich zum Verschieben oder an einem Punkt zum Umformen. Mit Umschalt erweiterst du die Auswahl. Oben kannst du die Richtung umkehren. <kbd>E</kbd> radiert einzelne Stücke.</p>
         <p><kbd>Strg Z</kbd> rückgängig · <kbd>Strg Y</kbd> wiederholen · <kbd>S</kbd> Start versetzen · <kbd>O</kbd> Gegenstände. Bei Rätseln stehen die Vorgaben fest.</p>
         <h2>Unterwegs</h2>
+        <p>Die Feder schnellt erst hoch, wenn der Karton weit genug auf der Platte steht. In der Pause zeigt ein kurzer Strich, wo die Bahn trägt. Der Pfeil markiert den letzten Absprung oder die Landung. Bei «Katzenlift» zählt für den Stern, wo die Kartonmitte beim ersten Aufsetzen liegt.</p>
         <p>Rechte oder mittlere Maustaste, Handwerkzeug oder zwei Finger verschieben das Blatt. Mausrad oder zwei Finger zoomen. <kbd>Tab</kbd> zeigt alles, <kbd>Pos1</kbd> findet Ted.</p>
         <p><kbd>F</kbd> merkt sich die Fahrt. <kbd>Enter</kbd> setzt sie dort fort, solange der Anlauf gleich bleibt. In der Pause gehst du mit den Pfeiltasten bildweise zurück oder vor. Mit dem Stift an der Zeitleiste bearbeitest du die aktuelle Stelle. Mit der Zahl neben «Abspielen» stellst du die Geschwindigkeit ein.</p>
         <p>Mit <kbd>N</kbd> beginnst du neu. Unter <b>Strecken</b> findest du ein leeres Blatt, Rätsel, Beispiele und deine Galerie. Der letzte Entwurf bleibt im Browser. Sichere wichtige Strecken als JSON.</p>
@@ -159,7 +160,7 @@
       dirty=false;g.load(t);close();auto();
     }
     function shot(){
-      g.render(performance.now()/1000);
+      g.render(performance.now()/1000,true);
       g.canvas.toBlob(blob=>{if(blob)download(blob,'Feline-Rider.png')});
     }
     async function action(name,button){

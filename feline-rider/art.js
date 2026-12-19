@@ -6,6 +6,7 @@
   const ink = '#252535', blue = '#696877', light = '#b4c1cd', shade = '#474455';
   const paper = '#fff8df', red = '#ff4738', wine = '#a92032', gold = '#f8bd46', mint = '#40c0ab';
   const paths = new Map();
+  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   function path(c, d, fill, edge = ink, w = 1.05) {
     let p = paths.get(d);
     if (!p) paths.set(d, p = new Path2D(d));
@@ -172,11 +173,12 @@
     stroke(c, 'M.9 -1.6Q-.4 0 1 1.5', .4);
   }
 
-  function flaps(c, speed, t, turn) {
+  function flaps(c, speed, t, turn, flex, side) {
     path(c, 'M-23 -12.15L-17 -16.4L21 -16.1L23.8 -10L-19 -4Z', '#744735');
     for (const s of [-1, 1]) {
       c.save(); c.scale(s, 1); c.translate(20.1, -11.25);
       c.rotate(.115 * s + .26 * speed * sin(t * 28 + s) - .18 * Math.tanh(turn * .35));
+      c.rotate(.48 * flex * (.6 + .4 * side * s));
       path(c, 'M-3 -3L11 -7L17 -1.35L3 3Z', '#f6c883', ink, 1.16);
       path(c, 'M3 1.55L15.6 -2.58L16.7 -1.6L3.2 2.54Z', '#b97842', null);
       stroke(c, 'M4.1 1L14.2 -2.26M8.1 -.15L10 .5 M10.1 -1.1L11.7 -.1', .39, '#8f5d39');
@@ -285,9 +287,19 @@
     const flight = lift * clamp((Math.abs(cat.vy) + Math.abs(cat.w) * 45) / 340);
     const confused = detached ? 1 : 0;
     const hungry = s.nearFood || 0;
+    // Die Falz staucht sich zuerst über der belasteten Ecke. Nur die Pappe
+    // verformt sich, Teds Gelenke und die Kollisionskontur bleiben unverändert.
+    const hit=s.landing, age=hit?s.tick-hit.tick:Infinity;
+    const side=hit?dir*hit.corner/24:0;
+    const strength=age<19 ? clamp(hit.force/340)*(hit.type==='pillow' ? .26 : 1) : 0;
+    const flex=strength ? strength*(1-age/19)*(reduced?.matches ? .35 : sin((age+1)*PI/10)) : 0;
+    function fold(){
+      place(c,box,dir);
+      c.transform(1+.025*flex,.05*side*flex,0,1-.1*flex,0,0);
+    }
     c.save(); c.lineJoin = c.lineCap = 'round';
     scarf(c, s.scarf);
-    place(c, box, dir); flaps(c, speed, t, box.w); c.restore();
+    fold(); flaps(c, speed, t, box.w, flex, side); c.restore();
     place(c, detached ? {...cat,a:s.tailAngle ?? cat.a} : cat, dir);
     if (detached) { c.translate(0,-6); c.rotate(.15); }
     tail(c, t, speed, flight); c.restore();
@@ -312,13 +324,16 @@
     place(c, detached && world ? supportHead(head,world) : head, dir);
     c.translate(0, -2.2 - .5 * sin(t * 3.1) - 1.25 * hungry);
     c.rotate(.035 * sin(t * 2) - .08 * Math.tanh(cat.w * .3) + .14 * confused * sin(t * 3));
+    if(!detached)c.rotate(.1*flight*Math.tanh(cat.vy/200));
     face(c, t, s.alertness, flight, confused, hungry);
     c.restore();
     if (detached) limb(c, s, 3, t);
-    place(c, box, dir); carton(c, dir); c.restore();
+    fold(); carton(c, dir); c.restore();
     if (!detached) {
       for (const i of [2, 3]) {
         c.save(); c.translate(s.paws[i].x, s.paws[i].y); c.rotate(box.a); c.scale(dir, 1);
+        c.translate(0,.85*lift+flex*(1+side*(i===2?-.5:.65)));
+        c.scale(1+.1*lift,1-.15*lift);
         foot(c, false, false); c.restore();
       }
     }
@@ -369,8 +384,9 @@
     stroke(c,'M0 0L0 15',1); spot(c,0,18.73,4.43,4.69,'#e97e40',ink,1);
     stroke(c,'M-3.35 17.33Q1.35 19.16 3.45 17',.71,paper);
   }
-  FR.drawObject = function drawObject(c,o,t = 0) {
+  FR.drawObject = function drawObject(c,o,t = 0,pose) {
     place(c, o);
+    const pressure=(pose?.compression||0)*(reduced?.matches ? .55 : 1);
     c.lineCap = c.lineJoin = 'round';
     switch (o.type) {
       case 'can': c.rotate(-.16 + .05 * sin(3*t)); can(c); break;
@@ -389,7 +405,13 @@
         stroke(c,'M-15 -10L-15 -2.2M-13 -9.54V.8M-15 8L-12 10.4M10 -10.85L15.4 -11.47',.7,'#7f523b');
         c.translate(-3.9,1); c.rotate(-.21); spot(c,0,0,5.47,5.47,paper,ink,.72); c.scale(.87,.87);fish(c,mint);break;
       case 'tree': tree(c,t);break;
-      case 'pillow': pillow(c);break;
+      case 'pillow': {
+        const offset=pose?(pose.x-o.x)/24:0;
+        c.translate(0,-7);
+        c.transform(1+.14*pressure,0,.3*offset*pressure,1-.26*pressure,0,0);
+        c.translate(0,7);
+        pillow(c);break;
+      }
       case 'carrot':
         c.rotate(.44+.09*sin(t*3.8));
         path(c,'M-2 -8Q-14 -19 -4 -15L-1 -11Q-3 -20 1 -20Q4 -20 2 -10Q10 -19 11 -13Q9 -9 3 -7Z','#6cc06f',ink,1.16);
@@ -397,9 +419,14 @@
         stroke(c,'M-6 -4L-1.95 -3.25M2 .46L6 -.41M-3.6 4.43L-.26 5M.2 9.38L2.2 9.12',.78,'#a4492e');
         stroke(c,'M-4.53 -6Q-3.9 -7.7 -1.23 -7.9',1,paper);break;
       case 'spring':
+        // Oberkante bei y = -7 lassen. Wicklung und Fuss geben darunter nach.
+        c.save();c.translate(0,-4);c.scale(1+.08*pressure,1-.32*pressure);c.translate(0,4);
         stroke(c,'M-15 6L14 2L-13 -1L15 -4M4 6L-11 3L14 -.4L-7 -4',2.52);
         stroke(c,'M-15 6L14 2L-13 -1L15 -4',1.04,light);
-        path(c,'M-23.7 -7H23.7V-3.2H-23.7ZM-22 4.1H22V7.1H-22Z',red,ink,1.12);
+        c.restore();
+        c.save();c.translate(0,-2.6*pressure);
+        path(c,'M-22 4.1H22V7.1H-22Z',red,ink,1.12);c.restore();
+        path(c,'M-23.7 -7H23.7V-3.2H-23.7Z',red,ink,1.12);
         stroke(c,'M-19 -5.28H-10M-7.45 -5.28H-5',.69,paper);break;
       case 'ball':
         spot(c,0,0,11.61,11.61,'#e97889',ink,1.24);
