@@ -624,9 +624,10 @@ Räumliches Physikrätsel · Three.js · Speicheranker `purrtal.store.1`
 Fallblockrätsel · Canvas 2D · Speicheranker `tedris.`
 
 - **Referenz** · Klassisches Tetris · 1980er bis frühe 1990er, ergänzend kurze Punktejagd.
-- **Bestand** · Katzenblöcke drehen, ablegen und zurückhalten, Reihen schliessen und Fische fangen. Neben dem Drei-Minuten-Spiel und dem Endlosmodus gibt es drei Aufträge mit je vier Steinen und 60 Sekunden. Gold markiert die Zielreihen. Ted übernimmt den Abtransport.
-- **Gestaltungsziel** · Fixes frontales Neonfeld bei Nacht. Moduswahl am Automaten, Vorschau, Reserve, Fischanzeige und Zeit neben dem Stapel. Reihenakkorde und schneller werdende Musik reagieren auf Gefahr.
-- **Erhalten und prüfen** · Drehungen an Wänden, Halten pro Stein, gleichzeitige Reihen und Zeitablauf prüfen. Effekte dürfen die nächste Lücke nicht verdecken.
+- **Bestand** · Auf dem 10 × 15 Zellen grossen Neonfeld die Lücke für den nächsten Fotostein planen. Sieben Formen, Landekontur, Vorschau und ein Tausch pro Stein. Jeder dritte Fisch kann zusätzlich die unterste verbleibende Reihe abräumen. Neben drei Minuten und Endlos gibt es acht Aufträge mit je vier Ablagen und 60 Sekunden. Gold markiert die Zielreihen. Auf Doppelnapf, Viererfang und Pfotenwechsel folgen Zickzack, Schlüsselloch, Randarbeit, Brücke und Tiefenschacht.
+- **Steuerung** · Kurz tippen dreht, seitlich ziehen schiebt. Langsam nach unten ziehen bringt einen Punkt pro manueller Reihe. Ein schneller Abwärtswisch über mehr als 1,65 Zellen in weniger als 320 ms legt sofort ab. Jede so zurückgelegte Reihe zählt insgesamt zwei Punkte. Die Geste endet beim Tauschen oder Einrasten. Tastatur und Bildschirmtasten bleiben unabhängig bedienbar.
+- **Gestaltungsziel** · Am Automaten bei Nacht zeigt ein Lichtsaum die Drehrichtung. Die tragenden Kanten zeigen die verbleibende Zeit zum Korrigieren. Beim Abbau rutschen ganze Fotos und goldene Lücken mit ihrer Reihe nach. Von angeschnittenen Fotos bleiben Pfotenfelder. Reihenakkorde, Fischbonus und Teds Reaktion am Rand lassen die nächste Lücke sichtbar.
+- **Erhalten und prüfen** · Wanddrehungen, 485 ms bis zum Einrasten mit höchstens zehn Rücksetzungen, getrennte Reihen und Fischbonus bei Zeitablauf. Die Auswahl liegt in `tedris.job`, die bisherigen Rekorde bleiben unter `tedris.high0`, `tedris.high1` und `tedris.high2.<Index>` getrennt. [Gesten](tests/tedris-input.test.cjs), [Spielfeld](tests/tedris-field.test.cjs), [Aufträge](tests/tedris-jobs.test.cjs) und [Browserabläufe](tests/tedris-jobs.browser.py) prüfen.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
 

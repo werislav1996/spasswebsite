@@ -280,7 +280,11 @@ function art(){
   s.turns=[];
   for(let j=0;j<4;j++){
    let w=1+Math.max(...cells.map(p=>p[0])),h=1+Math.max(...cells.map(p=>p[1]));
-   s.turns.push({cells,w,h});
+   const columns=Array.from({length:w},(_,x)=>{
+    const ys=cells.filter(c=>c[0]===x).map(c=>c[1]);
+    return {x,top:Math.min(...ys),bottom:Math.max(...ys)+1}
+   });
+   s.turns.push({cells,w,h,columns});
    cells=cells.map(([x,y])=>[h-y-1,x]);
   }
   s.texture=texture(s);
@@ -303,7 +307,7 @@ function unlock(){
  ac=new (window.AudioContext||window.webkitAudioContext)();
  mix=ac.createDynamicsCompressor();mix.connect(ac.destination);bus=ac.createGain();bus.connect(mix);
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);let samples=noise.getChannelData(0);
- for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+ for(let i=0;i<samples.length;i++)samples[i]=effectRandom()*2-1;
  }
  if(ac.state==='suspended')ac.resume().catch(()=>{})
  }catch{fx=music=false}
@@ -344,15 +348,16 @@ function meow(oct=1,delay=0){
 }
 function catchBell(count){
  const f=[659,784,988][count-1]||659;
- tone(f,.31,.092);tone(f*1.5,.22,.041,'sine',.068);tone(f*2.01,.115,.023)
+ tone(f,.25,.055);tone(f*1.5,.19,.025,'sine',.058);tone(f*2.01,.105,.014)
 }
 function rowChord(n){
- const notes=n===4?[262,392,494,659,784,988]:[523,659,784,988,1175].slice(0,n+2);
- notes.forEach((f,i)=>tone(f,n===4 ? .41 : .23,.064,'triangle',i*(n===4 ? .033 : .047)))
+ const notes=n===4?[262,392,494,659,784,1047]:[523,659,784,988,1175].slice(0,n+2);
+ notes.forEach((f,i)=>tone(f,.14+.036*n,.049,'triangle',i*(n===4?.03:.04)));
+ if(n===4)tone(523,.32,.061,'sine',.164)
 }
 function purr(delay){
  for(let i=0;i<11;i++){
-  const d=delay+i*.041,v=.055*Math.sin(Math.PI*(i+1)/12);
+  const d=delay+i*.041,v=.034*Math.sin(Math.PI*(i+1)/12);
   tone(111,.082,v,'triangle',d,82);
   tone(332,.058,v*.55,'sine',d,238)
  }
@@ -364,20 +369,25 @@ function sfx(event,n=0){
  switch(event){
  case 'smack':tone(180,.16,.16,'triangle',.31,42);tone(90,.083,.058,'noise',.307);break;
  case 'snore':for(let i=0;i<23;i++)tone(68+16*Math.sin(i*.14),.123,.026*Math.sin((i+1)*.13),'triangle',i*.038,59);tone(125,.85,.005,'noise',.22);break;
- case 'tick':if(now-lastTick>.075){tone(340,.052,.033,'sine',0,210);lastTick=now}break;
+ case 'tick':if(now-lastTick>.052){tone(385,.035,.027,'triangle',0,190);tone(80,.024,.009,'noise');lastTick=now}break;
  case 'rotate':tone(460,.121,.048,'triangle',0,845);tone(840,.073,.021,'sine',.054,730);break;
  case 'hold':arp([670,423]);break;
- case 'land':tone(158,.218,.157,'sine',0,49);tone(85,.068,.024,'noise');tone(248,.106,.048,'triangle',.044,110);break;
+ case 'land':{
+  if(n===0){tone(258,.054,.026,'triangle',0,169);break}
+  const depth=Math.min(1,n/13);
+  tone(174-38*depth,.10+.058*depth,.048+.047*depth,'sine',0,85-42*depth);
+  tone(85,.045,.011+.006*depth,'noise');break
+ }
  case 'fish':catchBell(n);break;
- case 'danger':if(now-lastWarn>3){lastWarn=now;meow(.63);tone(174,.55,.085)}else sfx('land');break;
+ case 'danger':if(now-lastWarn>3){lastWarn=now;meow(.63);tone(174,.55,.085)}break;
  case 'start':arp([392,523,659,784]);break;
  case 'end':arp([440,370,294,220],.13);meow(.62,.52);break;
  case 'win':arp([523,659,784,1047,1318,1568],.1);meow(1.2,.64);break;
  case 'fish3':
   if(n)rowChord(n);else catchBell(3);
-  purr(n ? .23 : .12);break;
+  purr(n ? .19 : .12);break;
  case 'clear':rowChord(n);meow(n===4?1.31:n>1?1.13:.94,.2);break;
- case 'pet':meow(.82+Math.random()*.34);break
+ case 'pet':meow(.82+effectRandom()*.34);break
  }
 }
 
@@ -426,6 +436,7 @@ function syncMusic(restart=false){
 }
 
 // SUCHANKER RUNDE • Positionen und Kollisionen verwenden immer die gleichen Zellen wie die Anzeige
+const lockDelay=485,clearDuration=235,turnDuration=68,trailDuration=96;
 const W=10,H=15,roundTime=180000,emptyRow=()=>Array(W).fill(null),blank=()=>Array.from({length:H},emptyRow);
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('tedris.'+key))??fallback}catch{return fallback}};
 function storePref(key,v){try{localStorage.setItem('tedris.'+key,JSON.stringify(v))}catch{}}
@@ -433,9 +444,15 @@ function storePref(key,v){try{localStorage.setItem('tedris.'+key,JSON.stringify(
 const jobs=[
  {name:'Doppelnapf',pieces:[1,1,0,2,0],limit:4,gaps:[[1,2,6,7],[1,2,6,7],[3,4,5,6]]},
  {name:'Viererfang',pieces:[2,0,0,0,1],limit:4,gaps:[[3,4,5],[4],[0,1,2,3],[7],[7],[7],[7],[2,3,4,5]]},
- {name:'Pfotenwechsel',pieces:[4,3,1,0,0],limit:4,gaps:[[2,3,4],[4],[5,6,7],[5],[2,3],[2,3],[4,5,6,7],[1,2,3,4]]}
+ {name:'Pfotenwechsel',pieces:[4,3,1,0,0],limit:4,gaps:[[2,3,4],[4],[5,6,7],[5],[2,3],[2,3],[4,5,6,7],[1,2,3,4]]},
+ {name:'Zickzack',pieces:[5,6,0,0,2],limit:4,gaps:[[1,2,7,8],[4,5],[4,5],[4,5],[4,5]]},
+ {name:'Schlüsselloch',pieces:[0,2,2,1,3],limit:4,gaps:[[1,2,3,6,7,8],[2,7],[3,4,5,6],[4,5],[4,5]]},
+ {name:'Randarbeit',pieces:[3,4,1,1,2],limit:4,gaps:[[0,1,8,9],[0,9],[0,9],[1,2,7,8],[1,2,7,8]]},
+ {name:'Brücke',pieces:[3,4,1,0,2],limit:4,gaps:[[0,1,2,3,4,5,6,7,8,9],[4,5],[4,5]]},
+ {name:'Tiefenschacht',pieces:[3,0,0,1,2],limit:4,gaps:[[5],[5],[5],[5],[0,1,2],[2],[3,4,5,6],[4,5],[4,5]]}
 ];
-let jobIndex=[1,2].includes(read('job',0))?read('job',0):0,remaining=0,fulfilled=false;
+const savedJob=read('job',0);
+let jobIndex=Number.isInteger(savedJob)&&savedJob>=0&&savedJob<jobs.length?savedJob:0,remaining=0,fulfilled=false;
 const targets=()=>grid.filter(row=>row.gaps).length;
 const timeLimit=()=>mode===2?60000:roundTime;
 function prepareJob(){
@@ -447,22 +464,32 @@ function prepareJob(){
   for(let x=0;x<W;x++)if(!gaps.includes(x))row[x]={id:(i+3)%7};
  });
 }
-let mode=[1,2].includes(read('mode',0))?read('mode',0):0,state='menu',grid=blank(),active,queue=[],hold=null,swapOK=true;
+const savedMode=read('mode',0);
+let mode=[1,2].includes(savedMode)?savedMode:0,state='menu',grid=blank(),active,queue=[],hold=null,swapOK=true;
 let levelAt=-5000,bestChain=0;
+let pieceSerial=0,swipe=null,turnLight=null;
 let points=0,lines=0,level=1,caught=0,fish=null,fishAge=0,streak=0,elapsed=0,gravity=0,ground=0,resets=0,clear=null,bonus=0,high=0,finishText='',record=false;
 let snack=null,endAt=0,timedOut=false,nextSnore=0;
 function peril(){return grid.slice(0,4).some(r=>r.some(Boolean))}
 function dozing(t){return state==='play'&&t-lastInput>10500&&t>moodUntil&&!peril()}
-function quip(...lines){return lines[rand(lines.length)]}
+// Klänge, Partikel und Teds Kommentare dürfen keine Ziehung im Beutel verbrauchen.
+let effectSeed=37;
+function effectRandom(){return (effectSeed=effectSeed*16807%2147483647)/2147483647}
+function quip(...lines){return lines[Math.floor(effectRandom()*lines.length)]}
 let mood=0,words='Fang mir einen Fisch!',moodStart=0,moodUntil=0,style='idle',glance=0,lastInput=0,particles=[],pop=null,flash=null,fallTrail=null,gameTime=0;
-let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+let reduced=motionPreference.matches;
+motionPreference.addEventListener?.('change',e=>{
+ reduced=e.matches;
+ if(reduced)particles=[]
+});
 function react(idx,msg,act='nod',duration=2000){
  mood=idx;words=msg;style=act;moodStart=performance.now();moodUntil=moodStart+duration;
 }
 function recordKey(){return 'high'+mode+(mode===2?'.'+jobIndex:'')}
 function best(){return +read(recordKey(),0)||0}
 function shuffled(){let a=[0,1,2,3,4,5,6];for(let n=6;n>0;n--){let i=rand(n+1);[a[i],a[n]]=[a[n],a[i]]}return a}
-function supply(){if(queue.length<4)queue.push(...shuffled())}
+function supply(){if(mode!==2&&queue.length<4)queue.push(...shuffled())}
 function shape(p){return shapes[p.id].turns[p.r]}
 function squares(p){return shape(p).cells.map(([x,y])=>[p.x+x,p.y+y])}
 function legal(p){return squares(p).every(([x,y])=>x>=0&&x<W&&y>=0&&y<H&&!grid[y][x])}
@@ -470,6 +497,7 @@ function below(p){return legal({...p,y:p.y+1})}
 function landing(p){let q={...p};while(below(q))q.y++;return q}
 function make(id){return {id,r:0,x:Math.floor((W-shapes[id].turns[0].w)/2),y:0}}
 function spawn(id){
+ swipe=turnLight=null;pieceSerial++;
  supply();active=make(id??queue.shift());supply();gravity=ground=resets=0;
  if(!legal(active)){active=null;finish('Kein Platz mehr!');return false}return true
 }
@@ -488,10 +516,10 @@ function aimFish(){
  fish=low.length?low[rand(low.length)]:options[rand(options.length)]||null;fishAge=0
 }
 function start(){
- stopEffects();resetInput();state='play';grid=blank();queue=shuffled();hold=null;swapOK=true;particles=[];
- levelAt=-5000;bestChain=0;snack=clear=pop=flash=fallTrail=null;high=best();record=false;points=lines=caught=streak=elapsed=gameTime=bonus=0;level=1;
+ stopEffects();resetInput();state='play';grid=blank();queue=mode===2?[]:shuffled();hold=null;swapOK=true;particles=[];
+ finishText='';levelAt=-5000;bestChain=0;snack=clear=pop=flash=fallTrail=turnLight=null;high=best();record=false;points=lines=caught=streak=elapsed=gameTime=bonus=0;level=1;
  fulfilled=false;if(mode===2)prepareJob();
- spawn();aimFish();lastInput=performance.now();react(0,mode===2?'Räum die goldenen Lücken!':'Der Fisch gehört mir.','nod',2500);sfx('start');syncMusic(true);refreshUI()
+ spawn();aimFish();lastInput=performance.now();react(0,mode===2?'Räum die goldenen Reihen!':'Der Fisch gehört mir.','nod',2500);sfx('start');syncMusic(true);refreshUI()
 }
 function finish(reason){
  if(state!=='play')return;
@@ -517,10 +545,10 @@ function accept(p){
  if(below(p))ground=0;
  lastInput=performance.now();return true
 }
-function shift(dx){
+function shift(dx,quiet=false){
  if(!canAct())return false;
  let q={...active,x:active.x+dx};if(!legal(q))return false;
- accept(q);sfx('tick');return true
+ accept(q);if(!quiet)sfx('tick');return true
 }
 function spin(dir){
  if(!canAct())return;
@@ -528,7 +556,11 @@ function spin(dir){
  q.x+=Math.floor((prev.w-1)/2)-Math.floor((now.w-1)/2);
  q.y+=Math.floor((prev.h-1)/2)-Math.floor((now.h-1)/2);
  for(let [dx,dy] of [[0,0],[-1,0],[1,0],[0,-1],[0,1],[-2,0],[2,0],[-1,-1],[1,-1],[0,-2],[0,2]]){
- let a={...q,x:q.x+dx,y:q.y+dy};if(legal(a)){accept(a);sfx('rotate');return}}
+  let a={...q,x:q.x+dx,y:q.y+dy};
+  if(legal(a)){
+   accept(a);turnLight={dir,t:gameTime};sfx('rotate');return
+  }
+ }
 }
 function down(manual=false){
  if(!canAct()||!below(active))return false;
@@ -537,8 +569,8 @@ function down(manual=false){
 function slam(){
  if(!canAct())return;
  let q=landing(active),distance=q.y-active.y;
- fallTrail={p:active,to:q.y,t:gameTime};points+=distance*2;active=q;
- lastInput=performance.now();lock()
+ fallTrail=distance?{p:active,distance,t:gameTime}:null;points+=distance*2;active=q;
+ lastInput=performance.now();lock(distance)
 }
 function swap(){
  if(!canAct()||!swapOK)return;
@@ -547,7 +579,9 @@ function swap(){
 }
 // SUCHANKER FISCHFANG • die dritte Beute räumt eine zusätzliche Reihe ab
 function fourLineCheer(extra){return extra?'VIER! SCHNURRR!':'VIER! MIAAAU!'}
-function lock(){
+function lock(distance=0){
+ swipe=turnLight=null;
+ sfx('land',distance);
  let before=points,p=active;storePiece(p);active=null;swapOK=true;
  if(mode===2)remaining--;
  let rows=[];for(let y=0;y<H;y++)if(grid[y].every(Boolean))rows.push(y);
@@ -563,8 +597,14 @@ function lock(){
  if(n){streak++;bestChain=Math.max(streak,bestChain);let amount=([0,110,300,560,900][n]||1100)*level+55*(streak-1);points+=amount;lines+=n}
  else streak=0;
  if(rows.length){
- clear={rows,left:235,bonusRow:rows.length>n?rows[n]:-1};for(let y of rows)burst(W/2,y+.5,'#fff1b9',24);
- let label=special?'SCHNURRBONUS':n===4?'TEDRIS!':streak>1?'KOMBO ×'+streak:n===1?'MIAU!':n+' REIHEN!';
+ // Zeichnung und endgültiger Abbau verwenden dieselben Schnitte und Fallwege.
+ const cut=new Set();
+ for(const y of rows)for(const cell of grid[y])if(cell?.p)cut.add(cell.p);
+ const shiftBy=grid.map((_,i)=>rows.filter(y=>y>i).length);
+ clear={rows,cut,shiftBy,left:clearDuration,bonusRow:rows.length>n?rows[n]:-1};
+ for(let y of rows)burst(W/2,y+.5,'#fff1b9',12,15);
+ let label=n===4?'TEDRIS!':n===1?'1 REIHE':n?n+' REIHEN':'SCHNURRBONUS';
+ if(special&&n)label+=' + BONUS';
  pop={label,t:gameTime,n,extra:special,gain:points-before,chain:n?streak:0};
  let msg=n===4?fourLineCheer(special):special?'Das war lecker!':streak>1?'Weiter so!':n>=2?quip('Alle für mich?','Samtpfoten!'):quip('Schnurrr!','Noch so eine!','Purrfekt!');
  react(n>=3?0:2,msg,'love',2100);if(got&&!special)sfx('fish',caught);
@@ -572,54 +612,51 @@ function lock(){
  }else{
  if(got){react(0,special?'Schnurrbonus!':'Lecker! '+caught+' von 3.','love',1700);sfx(special?'fish3':'fish',caught)}
  else if(grid.slice(0,4).some(row=>row.some(Boolean))){react(0,quip('Oh. Oh. OH!','Nicht höher!','Mir wird flau!'),'danger',2100);sfx('danger')}
- else{if(gameTime>900&&rand(4)===0)react(3,['Sitzt.','Sehr bequem.','Absicht, oder?','Passt. Knapp.'][rand(4)],'nod',1400);
- else if(style!=='love'){moodStart=performance.now();style='nod'}sfx('land')}
+ else{if(gameTime>900&&effectRandom()<.25)react(3,quip('Sitzt.','Sehr bequem.','Absicht, oder?','Passt. Knapp.'),'nod',1400);
+ else if(style!=='love'){moodStart=performance.now();style='nod'}}
  nextTurn()
  }
 }
 function removeRows(){
- let cut=new Set(),rows=clear.rows;
- for(let y of rows)for(let v of grid[y])if(v&&v.p)cut.add(v.p);
+ swipe=null;
+ const {rows,cut,shiftBy}=clear;
  grid=grid.filter((_,i)=>!rows.includes(i));
  while(grid.length<H)grid.unshift(emptyRow());
  let moved=new Set();
  for(let row of grid)for(let v of row)if(v&&v.p){
   let p=v.p;
   if(cut.has(p))v.p=null;
-  else if(!moved.has(p)){moved.add(p);p.y+=rows.filter(y=>y>p.y).length}
+  else if(!moved.has(p)){moved.add(p);p.y+=shiftBy[p.y]}
  }
- clear=null;fish=null;nextTurn()
+ clear=flash=fallTrail=null;fish=null;nextTurn()
 }
 function nextTurn(){
- if(mode===2){
-  if(!targets()){fulfilled=true;finish('Auftrag erfüllt!');return}
-  if(elapsed>=timeLimit()){finish('Zeit ist um!');return}
-  if(!remaining){finish('Steine verbraucht!');return}
- }
+ if(mode===2&&!targets()){fulfilled=true;finish('Auftrag erfüllt!');return}
+ if(mode!==1&&elapsed>=timeLimit()){finish('Zeit ist um!');return}
+ if(mode===2&&!remaining){finish('Steine verbraucht!');return}
  if(!fish)aimFish();spawn()
 }
-function burst(x,y,color,n){
+function burst(x,y,color,n,spread=5){
  if(reduced)return;
- for(let i=0;i<n;i++)particles.push({x,y,dx:(Math.random()-.5)*(n>20?15:5),dy:-Math.random()*5,at:gameTime,color:i%2?color:shapes[rand(7)].color,duration:320+rand(340)})
+ for(let i=0;i<n;i++)particles.push({x,y,dx:(effectRandom()-.5)*spread,dy:-effectRandom()*5,at:gameTime,color:i%2?color:shapes[Math.floor(effectRandom()*7)].color,duration:320+effectRandom()*340})
 }
 function update(dt){
  if(state!=='play')return;
- if(mode===2)dt=Math.min(dt,timeLimit()-elapsed);
+ if(mode!==1)dt=Math.min(dt,timeLimit()-elapsed);
  elapsed+=dt;gameTime+=dt;
  let now=performance.now();
  if(dozing(now)&&now>=nextSnore){nextSnore=now+2850;sfx('snore')}
  updateTempo();
- if(!mode&&elapsed>=roundTime){elapsed=roundTime;finish('Zeit ist um!');return}
  const nextLevel=Math.min(14,1+Math.floor(lines/6)+Math.floor(elapsed/(mode?85000:37500)));
  if(nextLevel>level)levelAt=gameTime;
  level=nextLevel;
- const deadline=mode===2&&elapsed>=timeLimit();
+ const deadline=mode!==1&&elapsed>=timeLimit();
  if(clear){clear.left-=dt;if(clear.left<=0||deadline)removeRows();return}
  if(!active)return;
  repeatInputs(dt);if(!canAct())return;
  gravity+=dt;let delay=Math.max(90,930*Math.pow(.83,level-1));
  if(gravity>=delay){gravity%=delay;down()}
- if(!below(active)){ground+=dt;if(ground>=485)lock()}
+ if(!below(active)){ground+=dt;if(ground>=lockDelay)lock()}
  // A piece settling exactly at zero still clears its rows, including the fish bonus.
  if(deadline&&state==='play'){if(clear)removeRows();else finish('Zeit ist um!')}
 }
@@ -669,7 +706,11 @@ function showSmall(id,cx,cy,w,h){
  piece(G,id,0,cx-s*tw/2,cy-s*th/2,s)
 }
 function demo(){
- grid=blank();queue=[1,3,4];hold=null;
+ grid=blank();hold=null;
+ if(mode===2){
+  prepareJob();active=make(queue.shift());aimFish();return
+ }
+ queue=[1,3,4];
  for(let [id,r,x,y] of [[0,0,0,14],[1,0,4,13],[3,0,0,12],[4,0,7,13],[6,0,6,12],[2,0,1,11],[5,0,4,11],[0,1,9,9]]){
  let p={id,r,x,y};if(legal(p))storePiece(p)}
  active={id:2,r:0,x:4,y:.68};fish={x:6,y:14};
@@ -679,6 +720,121 @@ function cabinetPulse(){
  if(reduced||state!=='play'||!music||!track||!ac||ac.state!=='running')return 0;
  const beat=(offset+Math.max(0,ac.currentTime-startedAt)*speed)*138/60;
  return (1-beat%1)**3*(Math.floor(beat)%4===0?1:.61)
+}
+// Die unterste Zellkante jeder Spalte ist zugleich das Ende der Abwurfspur.
+function drawTrail(){
+ if(!fallTrail||reduced)return;
+ const {p,t,distance}=fallTrail,fade=1-(gameTime-t)/trailDuration;
+ if(fade<=0)return;
+ G.save();
+ for(const {x,top,bottom} of shape(p).columns){
+  const left=(p.x+x)*size,y=(p.y+top)*size,h=(distance+bottom-top)*size;
+  G.globalAlpha=.36*fade;
+  G.fillStyle=gradient(y,h,'#ffffff00',shapes[p.id].color);
+  G.fillRect(left+size*.08,y,size*.84,h);
+  G.globalAlpha=.65*fade;
+  G.fillStyle=gradient(y,h,'#ffffff00',cream);
+  G.fillRect(left+size*.13,y,size*.052,h)
+ }
+ G.restore()
+}
+function drawImpact(){
+ if(!flash)return;
+ const {p,t}=flash,age=gameTime-t;
+ if(age>=trailDuration)return;
+ G.save();
+ G.globalAlpha=reduced?.8:1-age/trailDuration;
+ for(const {x,bottom} of shape(p).columns){
+  const left=(p.x+x)*size,y=(p.y+bottom)*size;
+  if(!reduced)rect(left,y-size*.6,size,size*.6,0,gradient(y-size*.6,size*.6,'#fff6e600','#fff6e693'));
+  rect(left+size*.05,y-size*.11,size*.9,size*.085,2,cream)
+ }
+ G.restore()
+}
+function drawTurn(p){
+ if(!turnLight)return;
+ const age=(gameTime-turnLight.t)/turnDuration;
+ if(age>=1)return;
+ const s=shape(p);
+ G.save();G.translate(p.x*size,p.y*size);G.scale(size,size);
+ // Nur freie Nachbarzellen lassen den äusseren Lichtsaum durch.
+ G.beginPath();
+ for(let j=-1;j<=s.h;j++)for(let i=-1;i<=s.w;i++){
+  if(grid[p.y+j]?.[p.x+i]===null&&!s.cells.some(([x,y])=>x===i&&y===j))G.rect(i,j,1,1)
+ }
+ G.clip();
+ const rim=s.rim??=framePath(s.cells).p;
+ G.lineJoin=G.lineCap='round';
+ G.globalAlpha=reduced?.85:1-age*age;
+ G.lineWidth=.23;G.strokeStyle=shapes[p.id].color;G.stroke(rim);
+ if(!reduced){
+  G.setLineDash([1.45,2.75]);
+  G.lineDashOffset=-turnLight.dir*age*2.8
+ }
+ G.lineWidth=.14;G.strokeStyle=cream;G.stroke(rim);
+ G.restore()
+}
+function drawSupport(p){
+ const width=size*.86*(1-ground/lockDelay);
+ for(const {x,bottom} of shape(p).columns){
+  const y=p.y+bottom;
+  if(y===H||grid[y][p.x+x]){
+   rect((p.x+x+.5)*size-width/2,y*size-size*.09,width,size*.068,1,cream)
+  }
+ }
+}
+function drawStack(){
+ // 72 ms geschlossene Linie, dann bis 108 ms öffnen und den Rest nachführen.
+ const age=clear&&!reduced?clearDuration-clear.left:0;
+ const released=age>=72;
+ const u=clamp((age-108)/(clearDuration-108),0,1),slide=u*u*(3-2*u);
+ const drawn=new Set();
+ for(let y=0;y<H;y++){
+  const row=grid[y];
+  if(released&&clear.rows.includes(y))continue;
+  const offset=released?slide*clear.shiftBy[y]:0;
+  for(let x=0;x<W;x++){
+   const v=row[x];
+   if(!v)continue;
+   const p=v.p;
+   if(!p||released&&clear.cut.has(p))G.drawImage(shapes[v.id].paw,x*size,(y+offset)*size,size,size);
+   else if(!drawn.has(p)){
+    piece(G,p.id,p.r,p.x*size,(p.y+offset)*size,size);drawn.add(p)
+   }
+  }
+  if(mode===2)for(const x of row.gaps||[]){
+   if(row[x])continue;
+   rect(x*size+3,(y+offset)*size+3,size-6,size-6,size*.14,'#ffc74d35',gold,2);
+   if(released||!fish||fish.x!==x||fish.y!==y)star(G,(x+.5)*size,(y+offset+.5)*size,size*.16,gold)
+  }
+ }
+ if(!released)drawImpact();
+ if(clear&&age<108)drawLines(age);
+ if(fish&&!released){
+  const x=(fish.x+.5)*size,y=(fish.y+.5)*size;
+  G.save();G.shadowBlur=8;G.shadowColor='#ffa93c';fishIcon(x,y,size*.84,true,reduced?0:gameTime);G.restore();
+  star(G,x+size*.29,y-size*.25,3+(reduced?0:1.4*Math.sin(gameTime*.006)),cream)
+ }
+}
+function drawLines(age){
+ const w=W*size,h=size*Math.min(1,(108-age)/36);
+ const accent=[null,mint,'#84c6ff',lilac,gold][pop.n];
+ for(const y of clear.rows){
+  const bonusLine=y===clear.bonusRow,cy=(y+.5)*size;
+  G.save();
+  G.globalAlpha=reduced?.55:.46+.4*Math.min(1,age/72);
+  rect(0,cy-h/2,w,h,0,bonusLine?rose:accent);
+  G.globalAlpha=.92;
+  if(bonusLine){
+   G.setLineDash([size*.3,size*.14]);G.lineWidth=size*.075;G.strokeStyle=cream;
+   G.strokeRect(2,cy-h*.4,w-4,h*.8)
+  }else{
+   const reach=reduced?w/2:w/2*Math.min(1,.18+age/60);
+   rect(w/2-reach,cy-h*.085,2*reach,h*.17,1,cream);
+   if(!reduced)for(const dir of [-1,1])star(G,w/2+dir*reach,cy,h*.34,cream)
+  }
+  G.restore()
+ }
 }
 function field(t){
  let w=size*W,h=size*H;
@@ -710,57 +866,19 @@ function field(t){
  G.fillStyle='#b1a7f445';
  for(let i=1;i<W;i++)for(let j=1;j<H;j++)G.fillRect(i*size-1.3,j*size-1.3,2.6,2.6);
  if(danger)rect(0,0,w,size*2,0,'#ff376717');
- let drawn=new Set();
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
- let v=grid[y][x];if(!v)continue;
- if(v.p){if(!drawn.has(v.p)){let q=v.p;piece(G,q.id,q.r,q.x*size,q.y*size,size);drawn.add(q)}}
- else G.drawImage(shapes[v.id].paw,x*size,y*size,size,size)
- }
- if(mode===2)for(let y=0;y<H;y++)for(const x of grid[y].gaps||[]){
-  if(grid[y][x])continue;
-  rect(x*size+3,y*size+3,size-6,size-6,size*.14,'#ffc74d35',gold,2);
-  if(!fish||fish.x!==x||fish.y!==y)star(G,(x+.5)*size,(y+.5)*size,size*.16,gold);
- }
+ drawTrail();
+ drawStack();
  if(active){
- let p=active,s=shapes[p.id],q=state==='play'?landing(p):p;
- if(state==='play'&&q.y>p.y){
+ let p=active,s=shapes[p.id],live=state==='play'||state==='pause';
+ const q=live?landing(p):p;
+ if(q.y>p.y){
  G.save();G.setLineDash([size*.105,size*.09]);G.strokeStyle=s.color;G.lineWidth=2;
  for(let [x,y] of squares(q)){G.fillStyle=s.color+'21';G.fillRect(x*size,y*size,size,size);G.strokeRect(x*size+3,y*size+3,size-6,size-6)}
  G.restore()}
- if(state==='menu')p={...p,y:p.y+(reduced?0:Math.sin(t*.002)*.15)};
+ if(state==='menu'&&mode!==2&&!reduced)p={...p,y:p.y+Math.sin(t*.002)*.15};
+ if(live)drawTurn(p);
  piece(G,p.id,p.r,p.x*size,p.y*size,size);
- if(ground>0&&state==='play')rect(p.x*size,(p.y+shape(p).h)*size-4,shape(p).w*size*(1-ground/485),4,1,cream)
- }
- if(fish){
- let x=(fish.x+.5)*size,y=(fish.y+.5)*size;
- G.save();G.shadowBlur=8;G.shadowColor='#ffa93c';fishIcon(x,y,size*.84,true,reduced?0:t);G.restore();
- star(G,x+size*.29,y-size*.25,3+(reduced?0:1.4*Math.sin(t*.006)),cream)
- }
- if(flash&&gameTime-flash.t<155&&!reduced){
- G.globalAlpha=.46*(1-(gameTime-flash.t)/155);
- for(let [x,y] of squares(flash.p))rect(x*size,y*size,size,size,0,'#fff6e6');G.globalAlpha=1
- }
- if(fallTrail&&!reduced&&gameTime-fallTrail.t<122){
- let p=fallTrail.p,y=p.y*size,hh=(fallTrail.to-p.y)*size;
- if(hh>0){G.globalAlpha=.3*(1-(gameTime-fallTrail.t)/122);rect(p.x*size,y,shape(p).w*size,hh,0,gradient(y,hh,'#ffffff00',shapes[p.id].color));G.globalAlpha=1}
- }
- if(clear)for(let y of clear.rows){
-  let q=reduced?.55:1-clear.left/235,r=w*.5*Math.min(1,q*1.7),yc=(y+.5)*size;
-  G.save();G.globalAlpha=.38+.54*Math.sin(q*Math.PI);
-  if(y===clear.bonusRow){
-   rect(0,y*size,w,size,0,rose);
-   G.setLineDash([size*.32,size*.15]);G.lineWidth=Math.max(2,size*.09);
-   G.strokeStyle=cream;G.strokeRect(2,y*size+2,w-4,size-4);
-   G.restore();continue
-  }
-  rect(0,y*size,w,size,0,pop?.n===4?gold:mint);
-  rect(w/2-r,yc-size*.34,2*r,size*.68,4,cream);
-  for(let j=0;j<W;j++){
-      const pulse=Math.max(0,1-Math.abs(q*1.5-Math.abs((j+.5)/W-.5)*1.7-.23)*3.4);
-      if(pulse>0)rect(j*size+1,y*size+1,size-2,size-2,3,'#ffffff',gold,2*pulse);
-    }
-    for(let dir of [-1,1])star(G,w/2+r*dir,yc,size*.55,gold);
-  G.restore()
+ if(live&&!below(p))drawSupport(p)
  }
  particles=particles.filter(a=>gameTime-a.at<a.duration);
  for(let a of particles){let d=(gameTime-a.at)/1000;G.globalAlpha=1-d*1000/a.duration;star(G,(a.x+a.dx*d)*size,(a.y+a.dy*d+6*d*d)*size,size*.115,a.color)}
@@ -937,10 +1055,11 @@ function finale(t){
 }
 
 // SUCHANKER LAYOUT • alle Tasten werden auf die gezeichneten Flächen gelegt
-let help=false,uiDirty=true,hitAreas={},held={},touchStart=null;
+let help=false,uiDirty=true,hitAreas={},held={};
 const labels={fx:'Klangeffekte',music:'Musik',full:'Vollbild',help:'Anleitung',pause:'Pause',hold:'Ted tauschen',left:'Links',right:'Rechts',soft:'Schneller',drop:'Sofort ablegen',rot:'Rechts drehen',ccw:'Links drehen',pet:'Ted streicheln',play:'Spielen',again:'Neue Runde',resume:'Weiter',menu:'Hauptmenü',back:'Zurück',short:'3 Minuten',endless:'Endlos',contract:'Auftragsmodus',job:'Nächster Auftrag'};
 function refreshUI(){uiDirty=true}
 function resize(){
+ resetInput();
  const w=$('wrap').clientWidth||innerWidth,h=$('wrap').clientHeight||innerHeight;
  portrait=w/h<.94;
  VW=portrait?448:1280;VH=portrait?794:900;
@@ -968,7 +1087,7 @@ function toolsRow(x,y,w,s){
 function clockText(){let secs=mode===1?Math.floor(elapsed/1000):Math.max(0,Math.ceil((timeLimit()-elapsed)/1000));return String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0')}
 function scoreText(n){return String(n).padStart(6,'0').replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
 function hud(t){
- let left=mode===1?'ENDLOS':'RESTZEIT',sc=scoreText(points),flag=mode!==1&&timeLimit()-elapsed<16000,highScore=Math.max(high,points);
+ let left=mode===1?'ENDLOS':'RESTZEIT',sc=scoreText(points),flag=mode!==1&&timeLimit()-elapsed<16000,highScore=mode===2?high:Math.max(high,points);
  if(!portrait){
  G.drawImage(logoCanvas,31,26,293,136);
  panel(45,188,268,390);icon(icons.star,80,224,23,gold);text('PUNKTE',103,225,18,lilac,'left');text(sc,69,271,51,gold,'left',224);
@@ -985,8 +1104,8 @@ function hud(t){
  text('↓         Schneller',50,841,19,cream,'left');text('Leertaste    Ablegen',50,871,19,cream,'left');
  toolsRow(959,35,276,47);
  panel(966,120,263,243);text('ALS NÄCHSTES',1097.5,153,18,lilac);
- showSmall(queue[0],1098,229,205,107);rect(993,298,209,1.6,0,'#51417c');
- showSmall(queue[1],1037,330,81,44);showSmall(queue[2],1158,330,81,44);
+ if(queue.length)showSmall(queue[0],1098,229,205,107);rect(993,298,209,1.6,0,'#51417c');
+ if(queue.length>1)showSmall(queue[1],1037,330,81,44);if(queue.length>2)showSmall(queue[2],1158,330,81,44);
  mascot(t,964,427,268);zone('pet',964,427,268,347);
  if(!pop||gameTime-pop.t>=1080||state!=='play'){text('3 Fische räumen',1098,826,21,gold);text('die unterste Reihe ab.',1098,853,20,cream)}
  }else{
@@ -994,7 +1113,7 @@ function hud(t){
  panel(11,66,426,44,11);
  text(sc,24,89,21,gold,'left',100);text(clockText(),178,89,21,flag?rose:cream);text(mode===2?remaining+(remaining===1?' Stein':' Steine'):'Lv. '+level,255,89,16,mint);
  for(let i=0;i<3;i++)fishMeter(i,328+38*i,88,31);
- panel(356,126,82,97,12);text('DANACH',397,144,13,lilac);showSmall(queue[0],397,186,72,57);
+ panel(356,126,82,97,12);text('DANACH',397,144,13,lilac);if(queue.length)showSmall(queue[0],397,186,72,57);
  panel(356,240,82,88,12);zone('hold',356,240,82,88);text('TAUSCH',397,257,13,swapOK?lilac:'#837897');
  G.globalAlpha=swapOK?1:.45;showSmall(hold,397,294,72,48);G.globalAlpha=1;
  mascot(t,354,350,84);zone('pet',352,350,92,178);
@@ -1012,12 +1131,12 @@ function menuCard(){
  function mk(k,x,y,b,d,opts){key(k,x,y,b,d,opts);zone(k,cx+(x-w/2)*u,cy+(y-h/2)*u,b*u,d*u)}
  panel(0,0,w,h,24);
  if(state==='menu'){
-  text(mode===2?jobs[jobIndex].name:'Fischfang bei Nacht',203,41,32,cream);
-  text(mode===2?'Räume alle goldenen Lücken.':'Fülle Reihen und fang Fische für Ted.',203,80,20,lilac);
-  text(mode===2?'4 Steine · 60 Sekunden · Tausch erlaubt':'3 Fische räumen eine Reihe ab.',203,108,19,gold);
+  text(mode===2?jobs[jobIndex].name:'Fischfang bei Nacht',203,41,32,cream,'center',362);
+  text(mode===2?'Räume alle goldenen Reihen.':'Fülle Reihen und fang Fische für Ted.',203,80,20,lilac);
+  text(mode===2?jobs[jobIndex].limit+' Steine · 60 Sekunden · Tausch erlaubt':'3 Fische räumen eine Reihe ab.',203,108,19,gold,'center',368);
   mk('short',24,137,172,56,{label:'3 Minuten',on:!mode,sz:21});mk('endless',210,137,172,56,{label:'Endlos',on:mode===1,sz:21});
   mk('contract',24,207,mode===2?172:358,56,{label:'Aufträge',on:mode===2,sz:21});
-  if(mode===2)mk('job',210,207,172,56,{label:'Auftrag '+(jobIndex+1)+'/3  ›',sz:19});
+  if(mode===2)mk('job',210,207,172,56,{label:'Auftrag '+(jobIndex+1)+'/'+jobs.length+'  ›',sz:19});
   mk('play',24,288,358,76,{fancy:true,label:'Spielen',sz:29})
  }else if(state==='pause'){
   text('Pause',203,52,40,cream);text(mode===2?jobs[jobIndex].name:mode?'Endlos':'3 Minuten',203,100,21,lilac);
@@ -1037,27 +1156,30 @@ function guide(){
  text('So spielt Ted',262,49,36,gold);
  let rows=[
  'Fülle ganze Reihen, damit sie verschwinden.',
- 'Die gestrichelte Form zeigt Teds Landung.',
+ 'Die gestrichelte Kontur zeigt, wo Ted landet.',
+ 'Die hellen Striche zeigen die Zeit bis zum Einrasten.',
  'Setz einen Stein auf den Fisch, um ihn zu fangen.',
  'Nach 3 Fischen räumt Ted unten eine Reihe ab.',
  'Der Fisch wechselt nach fünf Steinen den Platz.',
- 'Auftrag: Gold markiert die zu räumenden Lücken.',
+ jobs.length+' Aufträge · '+jobs[jobIndex].limit+' Steine · 60 Sekunden',
+ 'Räume alle goldenen Reihen. Der dritte Fisch hilft.',
  'Ist der Startplatz belegt, endet die Runde.',
  'PC','← →   Bewegen       ↑ / X   Drehen       Y / Z   Zurückdrehen',
  '↓   Schneller       Leertaste   Ablegen       C   Tauschen',
  'P / Esc   Pause        M   Musik        S   Klänge',
- 'TOUCH','Tippen dreht. Ziehen schiebt. Wische schnell',
- 'nach unten zum Ablegen oder nutze die Tasten.',
+ 'TOUCH','Kurz tippen dreht. Seitlich ziehen schiebt.',
+ 'Langsam abwärts ziehen senkt den Stein.',
+ 'Ein schneller Wisch nach unten legt ihn sofort ab.',
  'Ein Tausch pro Stein. Tippe auf Ted zum Streicheln.'
  ];
- rows.forEach((str,i)=>text(str,29,104+i*34,20,str.length<7?mint:cream,'left',466));
+ rows.forEach((str,i)=>text(str,29,95+i*30,20,str.length<7?mint:cream,'left',466));
  key('back',34,630,456,57,{label:'Zurück',fancy:true});zone('back',VW/2-228*u,VH/2+274*u,456*u,57*u);
  G.restore()
 }
 function render(t){
  G.clearRect(0,0,VW,VH);if(uiDirty)hitAreas={};
  field(t);hud(t);
- if(state==='play'&&gameTime-levelAt<1500){
+ if(state==='play'&&mode!==2&&gameTime-levelAt<1500){
    const x=portrait?255:260,y=portrait?89:405;
    G.save();G.translate(x,y);const zoom=reduced?1:1+.12*Math.sin((gameTime-levelAt)*.015);
    G.scale(zoom,zoom);rect(-37,-15,74,30,8,gold);text('LV ↑ '+level,0,1,18,'#2e174a');G.restore()
@@ -1073,12 +1195,24 @@ function render(t){
 
 // SUCHANKER STEUERUNG
 let resumeHelp=false,lastFrame=0,drawAt=0;
-function resetInput(){held={};touchStart=null}
+const repeatSources=new Map();
+function resetInput(){held={};repeatSources.clear();swipe=null}
+function press(k,source){
+ use(k,true);
+ if(held[k]!==undefined)repeatSources.set(source,k)
+}
+function release(source){
+ const k=repeatSources.get(source);
+ if(!k)return;
+ repeatSources.delete(source);
+ if(![...repeatSources.values()].includes(k))delete held[k]
+}
 function home(){
- stopEffects();state='menu';resetInput();fulfilled=false;remaining=jobs[jobIndex].limit;high=best();elapsed=lines=points=caught=ground=bonus=gameTime=0;level=1;swapOK=true;
- particles=[];snack=clear=flash=pop=fallTrail=null;react(0,'Fang mir einen Fisch!','idle',Infinity);demo();syncMusic();refreshUI()
+ stopEffects();state='menu';resetInput();finishText='';fulfilled=false;remaining=jobs[jobIndex].limit;high=best();elapsed=lines=points=caught=ground=bonus=gameTime=0;level=1;swapOK=true;
+ particles=[];snack=clear=flash=pop=fallTrail=turnLight=null;react(0,'Fang mir einen Fisch!','idle',Infinity);demo();syncMusic();refreshUI()
 }
 function toggleHelp(){
+ resetInput();
  if(!help){resumeHelp=state==='play';if(resumeHelp)pause();help=true}
  else{help=false;if(resumeHelp)resume();resumeHelp=false}
  refreshUI()
@@ -1098,7 +1232,7 @@ function use(k,continuous=false){
  else if(state==='menu'&&['short','endless','contract','job'].includes(k)){
   if(k==='job'){jobIndex=(jobIndex+1)%jobs.length;storePref('job',jobIndex)}
   mode=k==='short'?0:k==='endless'?1:2;storePref('mode',mode);
-  high=best();remaining=jobs[jobIndex].limit;sfx('rotate');refreshUI()
+  high=best();demo();sfx('rotate');refreshUI()
  }
  else if(state==='play'){
  if(k==='hold')swap();
@@ -1126,9 +1260,9 @@ function syncButtons(){
  b.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  if(!playing)return;
- e.preventDefault();unlock();if(b.setPointerCapture)b.setPointerCapture(e.pointerId);use(k,true)
+ e.preventDefault();unlock();if(b.setPointerCapture)b.setPointerCapture(e.pointerId);press(k,e.pointerId)
  });
- for(let event of ['pointerup','lostpointercapture','pointercancel'])b.addEventListener(event,()=>delete held[k]);
+ for(let event of ['pointerup','lostpointercapture','pointercancel'])b.addEventListener(event,e=>release(e.pointerId));
  // Chrome can suppress the first synthetic click after a fast board swipe.
  let lastTouch=-Infinity;
  if(!playing)b.addEventListener('pointerup',e=>{
@@ -1147,28 +1281,73 @@ function syncButtons(){
  }
  $('live').textContent=help?'Anleitung':state==='play'?'Runde läuft':state==='pause'?'Pause':state==='end'?finishText+' '+points+' Punkte':'Tedris. Drei Minuten, Endlos oder Aufträge.'
 }
-function pointerPos(e){
- let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*VW/r.width,(e.clientY-r.top)*VH/r.height]
+// Alle Wege in Zellen. Auch die letzte Strecke bis zum Loslassen zählt.
+function fieldPoint(e,r){
+ return {x:((e.clientX-r.left)*VW/r.width-bx)/size,
+         y:((e.clientY-r.top)*VH/r.height-by)/size}
 }
-canvas.addEventListener('pointerdown',e=>{
- if(e.button!==0||touchStart||help||!canAct())return;
- let [x,y]=pointerPos(e);if(x<bx||x>bx+size*W||y<by||y>by+size*H)return;
- unlock();canvas.setPointerCapture(e.pointerId);touchStart={x,y,origin:y,t:performance.now(),drag:false,id:e.pointerId}
-});
-canvas.addEventListener('pointermove',e=>{
- let a=touchStart;if(!a||a.id!==e.pointerId||!canAct())return;
- let [x,y]=pointerPos(e),dx=x-a.x;
- if(Math.abs(dx)>.69*size){
- let n=Math.round(dx/size);for(let i=0;i<Math.min(W,Math.abs(n));i++)shift(Math.sign(n));a.x+=n*size;a.drag=true
+function traceSwipe(a,{x,y}){
+ a.farthest=Math.max(a.farthest,Math.hypot(x-a.startX,y-a.startY));
+ const dx=x-a.lastX,dy=y-a.lastY,dir=Math.sign(dx);
+ let shifted=false;
+ // Nächsten freien Rasterwechsel entlang des Segments bestimmen.
+ // Bei einer Blockade den Weg nur bis dorthin verbrauchen. Hinter
+ // einem Vorsprung kann die andere Richtung wieder frei werden.
+ for(;;){
+  const blockedX=dir&&!legal({...active,x:active.x+dir});
+  const blockedY=dy>0&&!below(active);
+  const tx=dir&&!blockedX?(a.x+dir*.69-a.lastX)/dx:Infinity;
+  const ty=dy>0&&!blockedY?(a.y+.8-a.lastY)/dy:Infinity;
+  const t=Math.min(tx,ty,1);
+  const atX=a.lastX+dx*t,atY=a.lastY+dy*t;
+  if(blockedX&&dir*(atX-a.x)>0)a.x=atX;
+  if(blockedY&&atY>a.y)a.y=atY;
+  if(Math.min(tx,ty)>1+1e-9)break;
+  a.drag=true;
+  if(tx<=ty+1e-9){
+   if(!shift(dir,true))break;
+   a.x+=dir;shifted=true
+  }else{
+   if(!down(true))break;
+   a.y++;a.manual++
+  }
  }
- if(y-a.y>size*.8&&performance.now()-a.t>145){down(true);a.drag=true;a.y=y}
+ a.lastX=x;a.lastY=y;
+ return shifted
+}
+function fieldInput(e){
+ const a=swipe,begin=e.type==='pointerdown';
+ if(help||!canAct())return;
+ if(begin){
+  if(e.button!==0||a)return
+ }else if(!a||a.id!==e.pointerId||a.serial!==pieceSerial)return;
+ const bounds=canvas.getBoundingClientRect();
+ const point=fieldPoint(e,bounds),time=e.timeStamp??performance.now();
+ if(begin){
+  const {x,y}=point;
+  if(x<0||x>W||y<0||y>H)return;
+  unlock();canvas.setPointerCapture(e.pointerId);
+  swipe={id:e.pointerId,serial:pieceSerial,t:time,startX:x,startY:y,x,y,lastX:x,lastY:y,
+         farthest:0,manual:0,drag:false};
+  return
+ }
+ let shifted=false;
+ for(const sample of e.getCoalescedEvents?.()||[]){
+  if(traceSwipe(a,fieldPoint(sample,bounds)))shifted=true
+ }
+ if(traceSwipe(a,point)||shifted)sfx('tick');
+ if(e.type!=='pointerup')return;
+ swipe=null;
+ if(time-a.t>=320)return;
+ if(point.y-a.startY>1.65+1e-9){
+  // down(true) hat je einen Punkt verbucht. Nur die eigenen Schritte ergänzen.
+  points+=a.manual;slam()
+ }else if(!a.drag&&a.farthest<.6)spin(1)
+}
+for(const event of ['pointerdown','pointermove','pointerup'])canvas.addEventListener(event,fieldInput);
+for(const event of ['pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
+ if(swipe?.id===e.pointerId)swipe=null
 });
-canvas.addEventListener('pointerup',e=>{
- let a=touchStart;if(!a||a.id!==e.pointerId)return;touchStart=null;
- if(!canAct())return;let [x,y]=pointerPos(e);
- if(y-a.origin>size*1.65&&performance.now()-a.t<320)slam();else if(!a.drag)spin(1)
-});
-canvas.addEventListener('pointercancel',()=>touchStart=null);
 const mapping={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rot',ArrowDown:'soft',KeyX:'rot',KeyY:'ccw',KeyZ:'ccw',KeyC:'hold',ShiftLeft:'hold',ShiftRight:'hold',Space:'drop',KeyP:'pause',Escape:'pause',KeyM:'music',KeyS:'fx',KeyH:'help',KeyF:'full'};
 window.addEventListener('keydown',e=>{
  if(!ready||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -1179,9 +1358,9 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Enter'||e.code==='Space'){
  if(state!=='play'){use(({menu:'play',pause:'resume',end:'again'})[state]);return}
  }
- use(k,true)
+ press(k,e.code)
 });
-window.addEventListener('keyup',e=>{delete held[mapping[e.code]]});
+window.addEventListener('keyup',e=>release(e.code));
 window.addEventListener('resize',resize);
 function background(){resetInput();if(state==='play')pause();if(help)resumeHelp=false}
 window.addEventListener('blur',background);
