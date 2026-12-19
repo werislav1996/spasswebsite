@@ -1,14 +1,31 @@
 // Fixed steps keep landing speed, mining yields and fuel independent of display refresh rate.
 (() => {
   const M = typeof module !== 'undefined' ? require('./engine.js') : Mining;
-  const { Game, CORE, AIR, clamp, regions, radio, pool, pursuers } = M;
-  const half = 0.32,
-    height = 0.74,
-    eps = 0.00001;
-  const towards = (v, to, d) => v + clamp(to - v, -d, d);
+  const { Game, CORE, AIR, clamp, regions, radio, pool, pursuers, towards, thrust, roll } = M;
+  const { half, eps } = M;
+  const height = 0.74;
   Object.assign(Game.prototype, {
     solid(x, y) {
       return this.world.at(Math.floor(x), Math.floor(y)) !== AIR;
+    },
+    returnPath(headroom = 2) {
+      const s = this.s, sonar = this.sonar;
+      if (![s.x, s.y, headroom].every(Number.isFinite)) return 'unknown';
+      const visible = Math.max(0, Math.floor(s.y - headroom));
+      const cx = Math.floor(s.x), cy = Math.floor(s.y - 0.35);
+      const top = Math.max(0, Math.min(visible, cy - sonar));
+      const left = Math.floor(s.x - half + eps), right = Math.floor(s.x + half - eps);
+      let wet = pool(s.seed, s.x, s.y - 0.35) === 10;
+      for (let y = Math.floor(s.y - height - eps); y >= top; y--) {
+        if (y >= visible && pool(s.seed, s.x, y) === 10) wet = true;
+        for (let x = left; x <= right; x++) {
+          if (y < visible && Math.hypot(x - cx, y - cy) > sonar) continue;
+          if (this.surveyTile(x, y) !== AIR) return 'blocked';
+        }
+      }
+      if (wet) return 'water';
+      if (s.vx) return 'drift';
+      return top > 0 ? 'unknown' : 'open';
     },
     motion(dt, k) {
       const s = this.s,
@@ -20,24 +37,24 @@
         jet = !!k.up;
       if (s.docked && !drive && !jet && !k.down) return;
       s.docked = false;
-      const load = this.weight / this.val(3),
+      const x = s.x, vx = s.vx, mass = this.mass,
         wet = pool(s.seed, s.x, s.y - 0.35) === 10;
-      const mass = this.model.mass * (1 + load * 0.25);
       const under = (y) => this.solid(s.x - half + eps, y) || this.solid(s.x + half - eps, y);
       const grounded = under(s.y + eps) || (s.y === 0 && !k.down);
+      if (jet && !r.jet) this.emit('ignition');
       r.jet = jet;
-      r.active = false;
-      r.down = k.down && !jet;
+      r.mass = mass;
+      r.broken = null;
+      let target;
       if (drive) s.dir = drive;
-      if (r.down && !drive) {
+      if (k.down && !drive && !jet) {
         const cx = Math.floor(s.x) + 0.5;
         s.x = towards(s.x, cx, dt * 5);
         s.vx = 0;
-        if (grounded && Math.abs(s.x - cx) < 0.1) this.drill(Math.floor(cx), Math.floor(s.y + eps), dt);
+        if (grounded && Math.abs(s.x - cx) < 0.1) target = [Math.floor(cx), Math.floor(s.y + eps)];
       } else {
         const speed = this.val(1) * (wet ? 0.7 : 1);
-        const brake = drive && drive === Math.sign(s.vx) ? 1 : 1.4;
-        s.vx = towards(s.vx, drive * speed, (dt * (grounded ? 11 : 6) * speed * brake) / mass);
+        s.vx = roll(s.vx, drive, speed, grounded, mass, dt);
         const sign = Math.sign(s.vx),
           nx = s.x + s.vx * dt,
           front = nx + sign * half;
@@ -47,22 +64,36 @@
           s.x = Math.floor(front) + (sign > 0 ? -half : 1 + half);
           s.vx = 0;
           if (sign === drive && !jet && s.y > 0)
-            this.drill(Math.floor(front), Math.floor(s.y - (bottom ? eps : height - eps)), dt);
+            target = [Math.floor(front), Math.floor(s.y - (bottom ? eps : height - eps)), sign];
         } else s.x = nx;
       }
-      if (!r.active) r.fraction = 0;
+      if (target) this.drill(target[0], target[1], dt, target[2]);
+      else r.contact = null;
+      if (!r.contact) r.fraction = 0;
       if (s.report) return;
+      r.dx = s.x - x;
+      r.ax = (s.vx - vx) / dt;
+      r.grounded = false;
+      r.groundTile = AIR;
       const climb = this.climb * (wet ? 0.7 : 1);
       s.vy = jet
-        ? towards(s.vy, -climb, (dt * (37 + climb * 2)) / mass)
+        ? thrust(s.vy, climb, mass, dt)
         : Math.min(wet ? 5 : 22, s.vy + dt * (wet ? 8 : 24));
       const ny = s.y + s.vy * dt;
       if (s.vy >= 0 && ((s.y <= 0 && ny >= 0 && !k.down) || under(ny))) {
         const impact = s.vy;
         s.y = s.y <= 0 && !k.down ? 0 : Math.floor(ny);
         s.vy = 0;
-        if (impact >= 4) this.emit('land', { x: s.x, y: s.y, impact });
-        if (impact > this.val(10)) this.damage((impact - this.val(10)) * 4.2, 'Aufprall');
+        r.grounded = true;
+        r.groundTile = this.world.at(Math.floor(s.x - half + eps), s.y);
+        if (r.groundTile === AIR) r.groundTile = this.world.at(Math.floor(s.x + half - eps), s.y);
+        if (impact >= 4) {
+          const hp = s.hp, landing = { x: s.x, y: s.y, impact, mass, damage: 0 };
+          this.emit('land', landing);
+          if (impact > this.val(10)) this.damage((impact - this.val(10)) * 4.2, 'Aufprall');
+          landing.damage = hp - s.hp;
+          if (s.report) return;
+        }
       } else if (s.vy < 0 && (ny < -3.1 || under(ny - height))) {
         s.y = ny < -3.1 ? -3.1 : Math.floor(ny - height) + 1 + height;
         s.vy = 0;
@@ -78,12 +109,9 @@
         r = this.rig,
         z = this.zone;
       // Hard rock loads the pump. A stronger bit cuts the time spent under load.
-      const drillBurn = r.active ? 1 + 1.5 * (regions[M.region(r.y)][6] - 1) : 0;
-      const burn =
-        (s.y > 0 ? 0.095 : 0) +
-        (s.y !== 0 && Math.abs(s.vx) > 0.05 ? 0.36 : 0) +
-        (r.jet ? 1.14 : 0) +
-        drillBurn;
+      const cut = r.contact || r.broken;
+      const drillBurn = cut ? 1 + 1.5 * (regions[M.region(cut.y)][6] - 1) : 0;
+      const burn = M.burn(s.y > 0, M.moving(s.y, s.vx), !!r.jet) + drillBurn;
       s.fuel = Math.max(0, s.fuel - dt * burn * this.consumption);
       if (s.fuel <= 0 && (s.y !== 0 || burn > 0 || s.reserve > 0)) {
         if (!s.reserve) {
@@ -94,27 +122,27 @@
         s.reserve -= s.fuel;
         this.emit('info', 'Notfallreserve aktiviert');
       }
-      const low = s.fuel / this.val(2);
-      const alarm =
-        s.y === 0 ? 0 : low <= 0.1 || s.fuel + s.reserve <= this.returnFuel ? 2 : low <= 0.25 ? 1 : 0;
+      const { alarm, risk, margin } = this.fuelStatus;
       if (alarm > (this.alertFuel || 0)) {
-        this.chat(
-          1,
-          alarm === 2
-            ? 'Tank fast trocken! Reserve oder Bergung!'
-            : 'Nur noch ein Viertel. Zeit für die Rückfahrt.',
-        );
+        const line = alarm === 2
+          ? 'Tank fast trocken! Reserve oder Bergung!'
+          : 'Nur noch ein Viertel. Zeit für die Rückfahrt.';
+        if (risk === 2) this.chat(1, 'Das reicht kaum direkt hoch! Tank, Depot oder Bergung prüfen.');
+        else if (risk === 1 && alarm === 1) this.chat(1, 'Weniger als zwei Liter Spielraum für den direkten Rückflug.');
+        else this.chat(1, line);
         this.emit('siren');
       }
       if (alarm === 2 && this.alertFuel === 2 && Math.floor(s.clock / 5) !== Math.floor((s.clock - dt) / 5))
         this.emit('siren');
-      this.alertFuel = alarm;
+      // A rounded litre can come and go every few seconds on the way up.
+      if ((!alarm && margin >= 3) || s.y <= 0) this.alertFuel = 0;
+      else this.alertFuel = Math.max(this.alertFuel || 0, alarm);
       const liquid = pool(s.seed, s.x, s.y - 0.35);
       const ambient = M.heat[z] * this.model.heat * (1 - this.val(11) / 100) * (s.tech[4] ? 0.5 : 1);
       const contact = liquid === 10 ? -16 : liquid === 12 && !s.shield ? 54 : 0;
       s.heat = clamp(
         s.heat +
-          dt * (ambient + contact + (r.active ? 6 + regions[z][6] : 0) + (r.jet ? 3 : 0) - this.val(5)),
+          dt * (ambient + contact + (cut ? 6 + regions[z][6] : 0) + (r.jet ? 3 : 0) - this.val(5)),
         18,
         150,
       );

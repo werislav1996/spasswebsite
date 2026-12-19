@@ -9,6 +9,245 @@ function step(g, n, k = {}) {
 function openShaft(g, y) {
   for (let i = 0; i < y; i++) g.world.clear(64, i);
 }
+
+function dive(vehicle = 1, load = 1, vy = 22, level = 0, floor = 104) {
+  const g = new Game(981), s = g.s;
+  openShaft(g, floor);
+  Object.assign(s, { vehicle, x: 64.5, y: 64, vy, fuel: 65, reserve: 0, run: 64 });
+  s.fleet[vehicle] = 1;
+  s.levels[6] = level;
+  s.cargo[0] = Math.floor(load * g.val(3) / ores[0].kg);
+  return g;
+}
+function fly(g, limit = 3000) {
+  const s = g.s, start = s.fuel + s.reserve, x = s.x;
+  let ticks = 0, deepest = s.y;
+  while (s.y > 0 && !s.report && ticks < limit) {
+    step(g, 1, { up: true });
+    deepest = Math.max(deepest, s.y);
+    ticks++;
+  }
+  assert(s.report || s.y <= 0);
+  return { ticks, deepest, drift: s.x - x, used: start - s.fuel - s.reserve };
+}
+function checkFlight(g) {
+  const prediction = g.returnTrip, actual = fly(g);
+  assert.equal(g.s.report, null);
+  assert.equal(prediction.ticks, actual.ticks);
+  assert.equal(prediction.litres, Math.ceil(actual.used));
+  assert(Math.abs(prediction.raw - actual.used) < 1e-8);
+  assert(Math.abs(prediction.deepest - actual.deepest) < 1e-8);
+  assert(Math.abs(prediction.drift - actual.drift) < 1e-8);
+  return actual;
+}
+test('144 dry climbs match the actual 90 Hz steps, turnaround depth and litres', () => {
+  let count = 0;
+  for (const vehicle of [0, 1, 2])
+    for (const load of [0, 0.5, 1])
+      for (const vy of [22, 12, 0, -3])
+        for (const level of [0, 1, 3, 6]) {
+          const g = dive(vehicle, load, vy, level);
+          if (load === 1 && vy === 22 && !level) {
+            assert.equal(g.weight, [24, 32, 26][vehicle]);
+            assert.equal(g.returnFuel, [23, 32, 22][vehicle]);
+          }
+          checkFlight(g);
+          count++;
+        }
+  assert.equal(count, 144);
+});
+test('full Dosenbrecher in free fall: reserve counted once, buffer, fuel rescue and radio hysteresis', () => {
+  for (const fuel of [65, 31, 32]) {
+    const g = dive(), s = g.s;
+    s.fuel = fuel;
+    assert.equal(g.returnFuel, 32);
+    assert.equal(g.fuelStatus.risk, fuel === 31 ? 2 : fuel === 32 ? 1 : 0);
+    const actual = fly(g);
+    assert.equal(actual.ticks, fuel === 31 ? 1982 : 2003);
+    assert(Math.abs(actual.deepest - 72.7183333333) < 1e-8);
+    assert.equal(g.queue.filter(e => e.type === 'ignition').length, 1);
+    const warnings = g.queue.filter(e => e.type === 'radio' && /direkt|Spielraum/.test(e.data[1]));
+    assert(warnings.length <= 2);
+    if (fuel === 31) {
+      assert.equal(warnings.length, 1);
+      assert.equal(s.report.cause, 'Treibstoffmangel');
+      assert.equal(s.report.count, 6);
+      assert.equal(s.cargo[0], 10);
+      assert.equal(s.stats.rescues, 1);
+    } else {
+      assert.equal(s.stats.rescues, 0);
+      assert(Math.abs(actual.used - 31.3323933333) < 1e-8);
+    }
+    assert.equal(g.returnFuel, 0);
+  }
+  const g = dive(), s = g.s;
+  s.levels[9] = 1;
+  s.fuel = 7;
+  for (const [reserve, risk] of [[23, 2], [25, 1]]) {
+    s.reserve = reserve;
+    assert.equal(g.fuelStatus.available, 7 + reserve);
+    assert.equal(g.fuelStatus.risk, risk);
+  }
+  s.fuel = 9;
+  assert.equal(g.fuelStatus.risk, 0);
+  const { used } = fly(g);
+  assert.equal(s.report, null);
+  assert.equal(s.reserve, 0);
+  assert.equal(Math.ceil(used), 32);
+  assert.equal(g.queue.filter(e => e.data === 'Notfallreserve aktiviert').length, 1);
+});
+test('falling save, fusion, coasting from both sides and rounding just below and above a litre', () => {
+  const loaded = reload(dive());
+  assert.equal(loaded.returnFuel, 32);
+  loaded.s.tech[5] = 1;
+  assert.equal(loaded.returnFuel, 22);
+  checkFlight(loaded);
+  for (const vx of [-3.6, 3.6]) {
+    const g = dive();
+    for (let y = 0; y < 104; y++) g.world.clear(64 + Math.sign(vx), y);
+    const straight = g.returnTrip;
+    g.s.vx = vx;
+    assert(g.returnTrip.raw > straight.raw);
+    assert.equal(g.returnPath(), 'drift');
+    checkFlight(g);
+  }
+  const rolling = dive(0, 0, 0, 0, 5);
+  Object.assign(rolling.s, { y: 5, vx: 2 });
+  checkFlight(reload(rolling)); // Ground friction on the first step after loading.
+  for (const [ticks, litres] of [[2621, 41], [2622, 42]]) {
+    const g = dive();
+    g.s.vy = -g.climb;
+    g.s.y = (ticks - 0.5) * g.climb / 90;
+    assert.equal(g.returnFuel, litres);
+    assert.equal(checkFlight(g).ticks, ticks); // 40.999973... l without the final idle charge
+  }
+});
+test('read-only forecast, visible or sonar ceiling only, water penalty and exceptional states', () => {
+  const g = dive(), s = g.s;
+  const before = Saves.encode(s), events = JSON.stringify(g.queue);
+  const trip = g.returnTrip;
+  assert.equal(g.returnTrip, trip);
+  assert.equal(g.returnPath(), 'unknown');
+  assert.equal(Saves.encode(s), before);
+  assert.equal(JSON.stringify(g.queue), events);
+  assert.equal(g.world.cache.size + g.world.outposts.size, 0);
+  s.levels[6]++;
+  assert(g.returnFuel < trip.litres);
+  s.cargo[0] = 0;
+  assert(g.returnTrip.deepest < trip.deepest);
+  s.vy = Infinity;
+  assert.equal(g.returnFuel, null);
+  s.vy = 1e10;
+  assert.equal(g.returnFuel, null);
+  s.vy = 0;
+  s.cargo[0] = 300;
+  assert.equal(g.returnFuel, null);
+  s.cargo[0] = 0;
+  s.y = 7;
+  s.dug.delete(key(64, 2));
+  assert.equal(g.returnPath(3), 'unknown');
+  s.levels[14] = 1;
+  assert.equal(g.returnPath(3), 'blocked');
+  s.levels[14] = 0;
+  assert.equal(g.returnPath(6), 'blocked');
+  assert.equal(g.world.cache.size + g.world.outposts.size, 0);
+  g.world.clear(64, 2);
+  assert.equal(g.returnPath(8), 'open');
+  s.escape = true;
+  const fuel = s.fuel;
+  step(g, 1, { up: true });
+  assert.equal(g.returnFuel, 0);
+  assert.equal(s.fuel, fuel);
+  assert.equal(s.vy, -47);
+  const lake = new Game(981), b = M.basin(981, 624);
+  for (let y = 0; y < 632; y++) lake.world.clear(b.x, y);
+  Object.assign(lake.s, { x: b.x + 0.5, y: 628, fuel: 260 });
+  lake.s.levels[2] = 3;
+  lake.s.levels[5] = 3; // Isolate drag from thermal damage over the long ascent.
+  assert.equal(lake.returnPath(), 'water');
+  const dry = lake.returnTrip, wet = fly(lake, 11000);
+  assert(wet.ticks > dry.ticks && wet.used > dry.raw && !lake.s.report);
+});
+test('step 168 and mirrored contact, release order, reversal, cancelled drive, thrust and protected seal', () => {
+  for (const side of [-1, 1]) {
+    const g = new Game(2), drive = side > 0 ? { right: true } : { left: true };
+    step(g, 160, { down: true });
+    step(g, 8, { down: true, ...drive });
+    const r = g.rig, c = r.contact;
+    assert.equal(g.s.x, 64.5 + side * 0.18);
+    assert.equal(g.s.y, 2);
+    assert(r.active && !r.down);
+    assert.deepEqual([c.axis, c.dir, c.x, c.y, c.px, c.py], ['x', side, 64 + side, 1, side > 0 ? 65 : 64, 1.77]);
+    assert.equal(c.tile, g.world.at(c.x, c.y));
+    const progress = r.fraction;
+    step(g, 1, drive);
+    assert(r.fraction > progress && !r.down);
+    step(g, 1, { down: true, left: true, right: true });
+    assert.equal(r.contact, null); // still centring
+    step(g, 2, { down: true, left: true, right: true });
+    assert(r.active && r.down);
+    assert.equal(r.contact.py, 2);
+    step(g, 10, { ...drive, down: true });
+    assert.equal(r.contact.dir, side);
+    step(g, 1, { down: true });
+    assert.equal(r.contact, null);
+    step(g, 2, { down: true });
+    assert(r.down);
+    step(g, 1, { up: true, down: true, ...drive });
+    assert(r.jet && !r.active && !r.fraction);
+  }
+  const g = new Game(2);
+  step(g, 160, { down: true });
+  step(g, 8, { right: true });
+  step(g, 1, { left: true });
+  assert.equal(g.rig.contact, null);
+  step(g, 14, { left: true });
+  assert.equal(g.rig.contact.dir, -1);
+  step(g, 1);
+  assert(!g.rig.active && !g.rig.fraction);
+  Object.assign(g.s, { x: 64.5, y: CORE - 1, vx: 0, vy: 0 });
+  step(g, 10, { down: true });
+  assert.equal(g.world.at(64, CORE - 1), SEAL);
+  assert.equal(g.rig.contact, null);
+  assert.equal(g.rig.fraction, 0);
+  assert(!g.queue.some(e => e.type === 'break' && e.data.tile === SEAL));
+});
+test('one release per drilled face, no cutting in air, on travel or recovery', () => {
+  const g = new Game(2);
+  step(g, 36, { down: true });
+  const breaks = g.queue.filter(e => e.type === 'break');
+  assert.equal(breaks.length, 1);
+  assert.equal(breaks[0].data.contact.axis, 'y');
+  assert.equal(g.rig.contact, null);
+  assert.equal(g.rig.fraction, 0);
+  step(g, 1, { down: true });
+  assert.equal(g.rig.contact, null);
+  step(g, 25, { down: true });
+  assert(g.rig.active);
+  g.surface();
+  assert(!g.rig.active);
+  step(g, 50, { down: true });
+  assert(g.rig.active);
+  g.rescue('Test');
+  assert(!g.rig.active && !g.rig.jet);
+});
+test('loaded counterthrust: floor 70 damages the hull, 71 lands cleanly, protection uses real HP', () => {
+  for (const [floor, shield, fall, plating, expected] of [
+    [70, 0, 0, 0, 8.7584], [71, 0, 0, 0, 0], [70, 2, 0, 0, 0], [70, 0, 1, 0, 0], [70, 0, 0, 1, 6.5688],
+  ]) {
+    const g = dive(1, 1, 22, 0, floor);
+    g.s.shield = shield;
+    g.s.levels[10] = fall;
+    g.s.tech[3] = plating;
+    step(g, 90, { up: true });
+    const land = g.queue.filter(e => e.type === 'land');
+    assert.equal(land.length, 1);
+    assert.equal(land[0].data.y, floor);
+    assert(Math.abs(land[0].data.damage - expected) < 1e-8);
+    assert(Math.abs(100 - g.s.hp - expected) < 1e-8);
+    assert.equal(g.queue.some(e => e.type === 'hit'), !!expected);
+  }
+});
 test('seed, chunk eviction, all 32 minerals, hazards, vault and endless deposits', () => {
   const g = new Game(981),
     b = new Game(981),
@@ -501,8 +740,12 @@ test('relay installation, trip, docking, paid reserve, repairs and return lift',
   g = reload(g);
   const s = g.s,
     y = s.y;
+  const docked = g.returnFuel;
+  assert(docked > 0);
   step(g, 90);
   assert.equal(s.y, y);
+  assert.equal(g.returnFuel, docked);
+  assert(!g.rig.active && !g.rig.jet);
   s.levels[9] = 1;
   s.fuel = 60;
   s.hp = 50;
@@ -512,6 +755,8 @@ test('relay installation, trip, docking, paid reserve, repairs and return lift',
   assert(g.repair());
   assert(g.returnLift());
   assert(!g.returnLift());
+  assert.equal(g.returnFuel, 0);
+  assert.equal(g.fuelStatus.alarm, 0);
   assert.equal(s.money, balance - 200 - 55 - 90 - 100 - 145);
   assert.equal(s.y, 0);
   s.reserve = 0;

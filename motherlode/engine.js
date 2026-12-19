@@ -7,6 +7,45 @@ const Mining = (() => {
     D;
   const { World, WIDTH, CORE, AIR, WALL, SEAL, gears, key, region } = W;
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const STEP = 1 / 90, half = 0.32, eps = 0.00001;
+  const towards = (v, to, d) => v + clamp(to - v, -d, d);
+  const thrust = (vy, climb, mass, dt) => towards(vy, -climb, (dt * (37 + climb * 2)) / mass);
+  function roll(vx, drive, speed, grounded, mass, dt) {
+    const brake = drive && drive === Math.sign(vx) ? 1 : 1.4;
+    return towards(vx, drive * speed, (dt * (grounded ? 11 : 6) * speed * brake) / mass);
+  }
+  const moving = (y, vx) => y !== 0 && Math.abs(vx) > 0.05;
+  const burn = (idle, drive, jet) => 0.095 * idle + 0.36 * drive + 1.14 * jet;
+  const estimates = new WeakMap();
+  const surveys = new WeakMap();
+  // Full thrust, controls released sideways, no collisions or water. Only integrate the transient.
+  function directClimb(y, vy, vx, climb, mass, speed, consumption, grounded) {
+    if (![y, vy, vx, climb, mass, speed, consumption].every(Number.isFinite) ||
+        climb <= 0 || mass <= 0 || speed <= 0 || consumption <= 0) return null;
+    let ticks = 0, drive = 0, drift = 0, deepest = y;
+    while (y > 0 && (vy !== -climb || vx !== 0)) {
+      if (ticks >= 360) return null;
+      vx = roll(vx, 0, speed, grounded && ticks === 0, mass, STEP);
+      drift += vx * STEP;
+      vy = thrust(vy, climb, mass, STEP);
+      y += vy * STEP;
+      deepest = Math.max(deepest, y);
+      if (moving(y, vx)) drive++;
+      ticks++;
+    }
+    if (y > 0) ticks += Math.ceil(y / (climb * STEP));
+    // The last step crosses the surface before systems() charges idle consumption.
+    const raw = burn(ticks - 1, drive, ticks) * STEP * consumption;
+    if (!Number.isSafeInteger(ticks) || !Number.isFinite(raw)) return null;
+    return Object.freeze({ ticks, deepest, drift, raw, litres: Math.ceil(raw) });
+  }
+  function newRig() {
+    return {
+      contact: null, fraction: 0,
+      get active() { return !!this.contact; },
+      get down() { return this.contact?.axis === 'y'; },
+    };
+  }
   const zero = (list) => list.map(() => 0);
   function initial(seed) {
     return {
@@ -67,7 +106,7 @@ const Mining = (() => {
       this.s = state || initial(seed);
       this.world = new World(this.s);
       this.queue = [];
-      this.rig = {};
+      this.rig = newRig();
       this.alert = 0;
       if (!state) this.chat(...radio[0][this.s.serial[0]++]);
     }
@@ -93,6 +132,7 @@ const Mining = (() => {
       s.vehicle = i;
       s.fleet[i] = 1;
       s.vx = 0;
+      this.rig = newRig();
       return true;
     }
     get weight() {
@@ -147,13 +187,47 @@ const Mining = (() => {
     get climb() {
       return this.val(6) * (1 - (0.32 * this.weight) / this.val(3));
     }
+    get mass() {
+      return this.model.mass * (1 + (this.weight / this.val(3)) * 0.25);
+    }
     get consumption() {
       return this.model.burn * (this.s.tech[5] ? 0.7 : 1);
     }
+    // Query only nearby, known cells. A cache miss must not evict live chunks.
+    surveyTile(x, y) {
+      if (this.s.dug.has(key(x, y))) return AIR;
+      if (this.world.cache.has(Math.floor(y / W.CHUNK))) return this.world.at(x, y);
+      if (!surveys.has(this)) surveys.set(this, new World(this.s));
+      return surveys.get(this).at(x, y);
+    }
+    get returnTrip() {
+      const { x, y, vy, vx, escape, report } = this.s;
+      if (!Number.isFinite(y)) return null;
+      if (y <= 0 || escape || report) return { ticks: 0, deepest: y, drift: 0, raw: 0, litres: 0 };
+      const floor = Math.floor(y + eps);
+      const grounded = vx !== 0 && vy === 0 && (
+        this.surveyTile(Math.floor(x - half + eps), floor) !== AIR ||
+        this.surveyTile(Math.floor(x + half - eps), floor) !== AIR
+      );
+      const args = [y, vy, vx, this.climb, this.mass, this.val(1), this.consumption, grounded];
+      const last = estimates.get(this);
+      if (last && args.every((n, i) => n === last.args[i])) return last.trip;
+      const trip = directClimb(...args);
+      estimates.set(this, { args, trip });
+      return trip;
+    }
     get returnFuel() {
-      // Clear vertical shaft, full thrust. Obstacles and horizontal detours cost extra.
-      const seconds = Math.max(0, this.s.y) / this.climb + 0.5 + Math.max(0, this.s.vy) / 20;
-      return Math.ceil(seconds * (1.14 + 0.095) * this.consumption);
+      return this.returnTrip?.litres ?? null;
+    }
+    get fuelStatus() {
+      const { fuel, reserve, y, escape, report } = this.s;
+      const litres = this.returnFuel, available = fuel + reserve;
+      const margin = litres === null ? -Infinity : available - litres;
+      const active = y > 0 && !escape && !report;
+      const risk = !active ? 0 : margin < 0 ? 2 : margin < 2 ? 1 : 0;
+      const level = available / this.val(2);
+      const alarm = active ? Math.max(risk, level <= 0.1 ? 2 : level <= 0.25 ? 1 : 0) : 0;
+      return { litres, available, margin, risk, alarm };
     }
     get premium() {
       return 95 + Math.floor(this.s.stats.max * 0.35);
@@ -389,7 +463,8 @@ const Mining = (() => {
         events: [],
         docked: false,
       });
-      this.rig = {};
+      this.rig = newRig();
+      this.alertFuel = 0;
       this.emit('travel');
     }
     rescueQuote() {
@@ -469,7 +544,8 @@ const Mining = (() => {
         events: [],
         docked: true,
       });
-      this.rig = {};
+      this.rig = newRig();
+      this.alertFuel = 0;
       this.emit('travel');
       return true;
     }
@@ -532,14 +608,18 @@ const Mining = (() => {
       this.emit('info', 'Impuls · 9 s Ortung · 3 s Schild');
       return true;
     }
-    mine(x, y, area = false) {
+    mine(x, y, area = false, contact = null) {
       const tile = this.world.at(x, y),
         s = this.s;
       if (tile === AIR || tile === WALL || s.report || (tile === SEAL && (area || gears[s.locks] !== x)))
         return false;
       this.world.clear(x, y);
       s.stats.blocks++;
-      this.emit('break', { x, y, tile });
+      if (this.rig.contact?.x === x && this.rig.contact.y === y) {
+        this.rig.contact = null;
+        this.rig.fraction = 0;
+      }
+      this.emit('break', { x, y, tile, contact });
       if (ores[tile]) this.take(tile, x, y);
       if (tile >= 10000) {
         const r = tile - 10000;
@@ -553,9 +633,12 @@ const Mining = (() => {
       }
       return true;
     }
-    drill(x, y, dt) {
+    drill(x, y, dt, side = 0) {
+      const r = this.rig, previous = r.contact;
+      r.contact = null;
+      if (x !== previous?.x || y !== previous?.y) r.fraction = 0;
       const tile = this.world.at(x, y);
-      if (tile === AIR || tile === WALL) return;
+      if (tile === AIR || tile === WALL || this.s.report) return;
       if (tile === SEAL && x !== gears[this.s.locks]) {
         if (this.alert <= 0) {
           this.emit('info', 'Reihenfolge · links, rechts, Mitte');
@@ -563,15 +646,17 @@ const Mining = (() => {
         }
         return;
       }
-      const r = this.rig;
-      if (x !== r.x || y !== r.y) Object.assign(r, { x, y, fraction: 0 });
-      r.active = true;
-      r.tile = tile;
       const hard = (ores[tile]?.hard || 1) * regions[region(y)][6] * (tile === SEAL ? 4 : 1);
+      r.contact = {
+        axis: side ? 'x' : 'y', dir: side || 1, x, y, tile, hard,
+        px: side ? x + (side < 0 ? 1 : 0) : this.s.x,
+        py: side ? clamp(this.s.y - 0.23, y + 0.01, y + 0.99) : y,
+      };
       r.fraction += (dt * this.power) / (18 * hard);
       if (r.fraction >= 1) {
-        this.mine(x, y);
-        r.fraction = 0;
+        // Charge the final cutting step even though the face is gone when the frame is drawn.
+        r.broken = r.contact;
+        this.mine(x, y, false, r.contact);
       }
     }
     hint() {
@@ -638,6 +723,7 @@ const Mining = (() => {
         this.emit('info', `Antrieb ${s.locks} synchronisiert`);
       } else {
         s.escape = true;
+        this.rig = newRig();
         s.events = [];
         s.vy = 0;
         s.heat = 20;
@@ -648,6 +734,6 @@ const Mining = (() => {
       }
     }
   }
-  return { Game, initial, clamp, radio, ...W, ...D };
+  return { Game, initial, clamp, STEP, half, eps, towards, thrust, roll, moving, burn, radio, ...W, ...D };
 })();
 if (typeof module !== 'undefined') module.exports = Mining;

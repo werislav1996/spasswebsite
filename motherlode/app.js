@@ -72,6 +72,7 @@
     accumulator = 0;
     slot = id;
     game = new Mining.Game(crypto.getRandomValues(new Uint32Array(1))[0], state);
+    Art.effect({ type: 'travel' });
     launch = state ? 0 : 1.65;
     lastSave = game.s.clock;
     $('#home').hidden = !!state;
@@ -287,6 +288,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopInput();
+      Sound.update(null);
       if (running()) run('pause');
       else if (game) persist();
     }
@@ -319,12 +321,13 @@
       } else if (!panel.open) {
         accumulator += dt;
         const k = controls();
-        while (accumulator >= 1 / 90 && !panel.open) {
-          game.tick(1 / 90, k);
-          accumulator -= 1 / 90;
+        while (accumulator >= Mining.STEP && !panel.open) {
+          game.tick(Mining.STEP, k);
+          accumulator -= Mining.STEP;
+          drain();
+          Art.step(game, Mining.STEP);
         }
         if (game.s.clock - lastSave >= 12) persist();
-        drain();
       }
       Art.draw(game, t, dt, 1 - launch / 1.65);
       if (now - lastHUD > 100) {

@@ -778,9 +778,9 @@ Trick- und Kombo-Skaten · Canvas 2D · Speicheranker `teds-pro-skater-v3`
 Bergbau und Wirtschaft · Canvas 2D · Speicheranker `nassfutter.motherlode`
 
 - **Referenz** · Motherload von XGen Studios (2004) · industrielles Flashgame, ergänzend Rohstoffhandel. Die Schreibweise des eigenen Titels bleibt Motherlode.
-- **Bestand** · Martin bohrt in den Alpen, fliegt zurück, verkauft Rohstoffe bei Ted und verbessert das Fahrzeug. Gewicht und Treibstoff bestimmen das Risiko. Drei Speicherplätze, Fahrzeughandbuch und Rohstofflexikon.
+- **Bestand** · Martin bohrt mit drei Fahrzeugen in den Alpen, fliegt zurück, verkauft Rohstoffe bei Ted und rüstet auf. «Direkt hoch» schätzt den Dieselbedarf nach Ladung, Falltempo und Antrieb. Seitliche Adern erfordern den Rückweg zum Schacht. Drei Speicherplätze, Fahrzeughandbuch und Rohstofflexikon.
 - **Gestaltungsziel** · Seitlicher Erdquerschnitt, Expeditionsmenü und mechanische Werkstatt. Tiefe, Tank und Laderaum als Instrumente. Bohrlast, Düsen und leiser Industriebeat unter dem Funk. Ted rechnet am liebsten in Fisch.
-- **Erhalten und prüfen** · Hin- und Rückweg mit voller Ladung testen. Verkauf, Tanken und Aufrüstung müssen korrekt bilanzieren. Beim Laden Schacht, Weltzustand und Fahrzeug gemeinsam wiederherstellen.
+- **Erhalten und prüfen** · Den vollen Rückflug aus dem freien Fall und über den Quergang testen. Bohrkopf, Bruchspur und Ton müssen zum getroffenen Block passen. Verkauf, Tanken und Aufrüstung korrekt bilanzieren. Beim Laden Schacht, Weltzustand und Fahrzeug gemeinsam wiederherstellen.
 
 **Code** · [motherlode/](motherlode/) · `style.css`, `app.js`, `art.js`, `content.js`, `engine.js`, `physics.js`, `radio.js`, `save.js`, `sound.js`, `ui.js`, `world.js`
 

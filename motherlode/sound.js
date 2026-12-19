@@ -71,8 +71,21 @@ const Sound = (() => {
       tone(65, 290, 0.45, 0.17, 'sawtooth');
       tone(550, 94, 0.26, 0.1, 'triangle', 0.18);
     }
-    if (type === 'break') tone(110, 34, 0.18, 0.17, 'triangle');
-    if (type === 'land') tone(93, 32, 0.22, Math.min(0.4, i.impact / 45), 'triangle');
+    // One-shot cues follow the physics edges, even when several ticks share a frame.
+    if (type === 'ignition') tone(68, 220, 0.14, 0.15, 'sawtooth');
+    if (type === 'break') {
+      tone(110, 34, 0.18, 0.17, 'triangle');
+      if (i.contact) {
+        const hz = Mining.ores[i.contact.tile]?.pitch || 120;
+        tone(hz, hz * 1.65, 0.09, 0.095, 'triangle');
+      }
+    }
+    if (type === 'land') {
+      const force = Math.min(1, (i.impact * (i.mass ?? 1)) / 22);
+      tone(145 - 65 * force, 38, 0.09 + 0.2 * force, 0.04 + 0.32 * force, 'triangle');
+      if (force > 0.55) tone(73, 26, 0.32, 0.25 * force, 'sine', 0.025);
+      if (i.damage > 0) tone(530, 105, 0.16, Math.min(0.2, 0.1 + i.damage / 200), 'sawtooth');
+    }
     if (type === 'ore') {
       const hz = Mining.ores[i].pitch;
       tone(hz, hz * 1.4, 0.18);
@@ -84,25 +97,36 @@ const Sound = (() => {
   }
   function update(game) {
     if (!ctx) return;
-    const t = ctx.currentTime,
-      r = game?.rig,
-      s = game?.s;
-    hum.gain.setTargetAtTime(game?.s ? (s.vx ? 0.13 : 0.05) : 0, t, 0.06);
-    const model = s?.vehicle ?? 0;
+    const t = ctx.currentTime;
+    if (!game) {
+      for (const sound of [hum, jet, grind]) sound.gain.setTargetAtTime(0, t, 0.012);
+      return;
+    }
+    const { s, rig: r } = game,
+      model = s.vehicle,
+      speed = Math.abs(s.vx),
+      traction = r.grounded ? Math.min(1, speed / 4) : 0,
+      surface = s.y === 0 ? 0.5 : Mining.ores[r.groundTile]?.hard || 1,
+      drive = Math.min(1, Math.abs(r.ax || 0) * (r.mass || 1) / 80 + traction * surface * 0.35),
+      load = r.contact ? Math.min(1, Math.sqrt(r.contact.hard) / 4) : 0;
+    hum.gain.setTargetAtTime(0.05 + 0.1 * drive + 0.11 * load, t, 0.035);
     const wave = ['triangle', 'sawtooth', 'sine'][model];
     if (hum.node.type !== wave) hum.node.type = wave;
     hum.node.frequency.setTargetAtTime(
       [54, 37, 29][model] +
-        Math.abs(s?.vx || 0) * 6 +
-        (r?.active ? 21 : r?.jet ? 32 : 0) +
-        Math.sin(t * (16 + model * 5)) * (1 + model),
+        speed * 6 + drive * 14 +
+        (r.contact ? 31 - load * 22 : r.jet ? 32 : 0) +
+        Math.sin(s.clock * (16 + model * 5)) * (1 + model + load * 4),
       t,
       0.055,
     );
-    jet.gain.setTargetAtTime(r?.jet ? 0.064 : 0, t, 0.06);
-    grind.gain.setTargetAtTime(r?.active ? 0.48 : 0, t, 0.04);
-    filter.frequency.value = (Mining.ores[r?.tile]?.pitch || 120) + 60 + Math.sin(t * 77) * 38;
-    if (game && music && t >= next) {
+    jet.gain.setTargetAtTime(r.jet ? 0.064 : 0, t, r.jet ? 0.012 : 0.055);
+    grind.gain.setTargetAtTime(r.contact ? 0.32 + 0.32 * load : 0, t, 0.014);
+    if (r.contact) {
+      const hz = Mining.ores[r.contact.tile]?.pitch || 120;
+      filter.frequency.value = hz + Math.sin(s.clock * (82 - 35 * load)) * 26;
+    }
+    if (music && t >= next) {
       const z = game.zone,
         root = Mining.regions[z][7],
         notes =

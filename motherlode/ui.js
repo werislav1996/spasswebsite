@@ -244,8 +244,10 @@ const UI = (() => {
             ),
           )
           .join('') +
-        `<h2>Unter Tage</h2><p>Aufwärts kannst du nur durch offene Stollen. Erz, das nicht mehr in die Maschine passt, bleibt liegen. Fliege bei etwa halbem Tank zurück. Ab 105 °C leidet die Hülle. Halte zum Kühlen an. Der Impuls markiert Gefahren. Ein leerer Tank ruft die Bergung.</p>
-      <p>Je härter die Schicht, desto mehr Diesel braucht der Bohrer. Die Tankanzeige schätzt den Rückflug bei voller Schubkraft durch einen freien, senkrechten Schacht. Plane für Umwege und Seen mehr ein. Im See kühlt der Motor ab, in flüssigem Magma steigt die Temperatur rasch.</p>
+        `<h2>Unter Tage</h2><p>Aufwärts kannst du nur durch offene Stollen. Erz, das nicht mehr in die Maschine passt, bleibt liegen. Prüfe vor jeder weiteren Ader den Rückweg. Ab 105 °C leidet die Hülle. Halte zum Kühlen an. Der Impuls markiert Gefahren. Sind Tank und Reserve leer, kommt die Bergung.</p>
+      <p>Beim Bohren hat die Seite Vorrang vor S. Links und rechts zusammen heben sich auf. W stoppt beide Bohrer. Nur am getroffenen Block siehst du Funken und Bruchspur. Je härter die Schicht, desto mehr Diesel braucht der Bohrer.</p>
+      <h2>Direkt hoch</h2><p>Halte W und lass die Lenkung los. Die Liter gelten für einen freien, trockenen Schacht mit der jetzigen Ladung. Die Maschine rollt seitlich aus und sinkt beim Bremsen weiter. Prüfe den Weg auf der Karte. Wasser und Umwege kosten extra. Im See kühlt der Motor ab, in Magma wird er rasch heiss.</p>
+      <p>Zum Tank zählt die angezeigte Reserve einmal dazu. Rot bedeutet weniger als den aufgerundeten Bedarf, Gelb weniger als 2 l Spielraum. Das Fragezeichen steht für einen nur teilweise sichtbaren Weg. Bei «Gesperrt» musst du zum offenen Schacht zurück.</p>
       <h2>Relais und Bergung</h2><p>Alle 50 m setzt du ein Relais. Die Bergungsstation fährt es für 55 CHF an. Mit E am Relais kannst du eine Versorgungsstation einrichten. Dort gibt es Diesel, Reparaturen und einen Rücklift für 145 CHF. Der Notfalltransporter funktioniert auch fernab der Relais.</p>
       <p>Bei Bergung verlierst du gerundet 40 % aller Stücke, die billigsten zuerst. Das Abschleppen kostet 35 CHF plus 0.40 CHF pro erreichtem Meter, maximal 12 % des Guthabens. Die Police im Expeditionsbüro schützt einmalig Gebühr und Fracht. Tank, Reserve und Hülle bleiben wie sie sind.</p>
       <p>Die Stromschiene trägt dich auch mit leerem Tank oder defekter Hülle durch die Basis. Verkaufe zuerst deine Fracht. Reicht das Geld für 18 l und 30 Hüllenpunkte nicht, streckt Martin am Tank den fehlenden Betrag vor. Die Hälfte künftiger Einnahmen tilgt die Schuld.</p>
@@ -315,6 +317,7 @@ const UI = (() => {
       'Tiefenkarte',
       `
       <div class="scope">X ${Math.floor(s.x)} · ${Math.max(0, Math.floor(s.y))} m · ${regions[g.zone][1]}</div>
+      ${s.y > 0 && !s.escape ? flightDetails(g) : ''}
       <canvas id="survey" width="850" height="430" aria-label="Schnitt durch die Mine mit Schächten, Relais und Fahrzeug"></canvas>
       <div class="legend"><b>▲ Fahrzeug</b><span>■ Bohrspur</span><span>◆ Relais</span><span>✚ Versorgung</span><span>● Fundort</span></div>
       <h2>Versorgungsschächte</h2>
@@ -756,7 +759,7 @@ const UI = (() => {
                 ['Tank · 3 CHF/l', s.fuel.toFixed(1) + ' / ' + g.val(2) + ' l'],
                 ['Reserve', s.reserve.toFixed(1) + ' / ' + g.val(9) + ' l'],
                 ['Hülle · 2 CHF/TP', s.hp.toFixed(1) + ' / ' + g.val(4) + ' TP'],
-              ]) +
+              ]) + flightDetails(g) +
               actions(
                 btn(
                   'fuel:0',
@@ -864,16 +867,36 @@ const UI = (() => {
   function bar(f, color) {
     return `<div class="bar"><i style="width:${Mining.clamp(f * 100, 0, 100)}%;--color:${color}"></i></div>`;
   }
+  const routeLabels = {
+    blocked: 'Gesperrt', water: 'Wasser +', drift: 'Querfahrt', unknown: '?', open: '',
+  };
+  function flightDetails(g) {
+    const { litres, available, margin } = g.fuelStatus;
+    const path = g.returnPath(Art.headroom());
+    const note = {
+      blocked: 'Weg nach oben gesperrt. Zurück zum offenen Schacht.',
+      water: 'Wasser bremst. Plane mehr Diesel ein.',
+      drift: 'Die Maschine rollt seitlich aus. Schacht prüfen.',
+      unknown: 'Weg nur teilweise einsehbar. Wasser und Umwege kosten extra.',
+      open: 'Für den freien, trockenen Schacht.',
+    }[path];
+    return row('Direkt hoch · ' + (litres ?? '–') + ' l',
+      `${available.toFixed(1)} l inkl. Reserve · ${litres === null ? 'unbekannter Bedarf' :
+        margin < 0 ? 'zu wenig Diesel' : margin < 2 ? 'unter 2 l Spielraum' : 'mindestens 2 l Spielraum'}. ${note}`);
+  }
   function hud(g) {
     const s = g.s,
       load = g.weight,
       f = s.fuel / g.val(2);
     const color = f <= 0.1 ? '#ff5240' : f <= 0.25 ? '#ffbd28' : '#7aeda0';
-    const risk = s.fuel + s.reserve < g.returnFuel + 2;
+    const { litres, risk } = g.fuelStatus;
+    const flying = s.y > 0 && !s.escape;
+    const path = flying ? g.returnPath(Art.headroom()) : 'open';
+    const reserve = s.reserve ? `<small>+${+s.reserve.toFixed(1)} l Res.</small>` : '';
     $('#fuel').innerHTML =
-      `<div class="row ${f <= 0.1 ? 'critical' : f <= 0.25 ? 'warn' : ''}">${ico('item0')}<span>TANK</span><span>${s.fuel.toFixed(1)} L</span></div><div class="meter">E ${bar(f, color)} F</div>` +
-      (s.y > 0 && !s.escape
-        ? `<div class="estimate ${risk ? 'critical' : ''}">↑ ~${g.returnFuel} l${s.reserve ? ' · +' + Math.floor(s.reserve) + ' l Res.' : ''}</div>`
+      `<div class="row ${f <= 0.1 ? 'critical' : f <= 0.25 ? 'warn' : ''}">${ico('item0')}<span>TANK</span><span>${s.fuel.toFixed(1)} L</span></div><div class="meter">E ${bar(f, color)} F${reserve}</div>` +
+      (flying
+        ? `<div class="estimate flight ${risk === 2 ? 'critical' : risk ? 'warn' : ''}">Direkt hoch ${litres ?? '–'} l<b class="${path === 'blocked' ? 'critical' : ''}">${routeLabels[path]}</b></div>`
         : `<div class="estimate">${g.model.name}${s.insured ? ' · Police' : ''}</div>`);
     $('#account').innerHTML =
       `<span>KONTO</span><strong>${money(s.money)}</strong><span>FRACHT</span><strong>${money(g.worth)}</strong><span>TIEFE</span><strong>${s.y > 0 ? Math.max(1, Math.floor(s.y)) : 0} m</strong>`;

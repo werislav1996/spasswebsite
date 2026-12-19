@@ -23,6 +23,16 @@ Martin startet in der Berggeiss mit 240 CHF, 65 l und 24 kg Nutzlast. Unter der 
 
 Auf Touchscreens liegen die Fahrknöpfe links. Rechts sitzen Impuls, Bohrer und Triebwerk. Die Tasten für Vorräte und Interaktion sind direkt antippbar. Die Fahrbahn überbrückt an der Oberfläche gegrabene Löcher, bis S gedrückt wird. Unter Tage gibt es keinen Bohrer nach oben.
 
+Hältst du S und eine Fahrtrichtung gleichzeitig, bohrst du seitlich. Links und rechts zusammen heben sich auf. Dann zentriert S die Maschine und bohrt nach unten. W unterbricht beide Bohrer. Die Spitze, das Licht und die Bruchspur zeigen den tatsächlich bearbeiteten Block. Bei hartem Material wird der Hub kürzer. Beim Durchbruch entlastet sich das Bohrwerk.
+
+### Direkt hoch
+
+Die Liter unter dem Tank gelten für sofortigen Dauerschub mit W bei losgelassener Lenkung. Ein schweres Fahrzeug sinkt nach dem Zünden noch weiter. Beobachte die Tiefe und prüfe die Anzeige erneut, wenn du Erz aufgenommen hast. Die Karte und die Versorgung zeigen auch die verfügbaren Liter inklusive Reserve.
+
+- **Rot** bedeutet, dass Tank plus Reserve unter dem aufgerundeten Bedarf liegen. **Gelb** bedeutet weniger als 2 l Spielraum darüber. Die 2 l sind ein vorsorglicher Puffer. Die Notfallreserve steht separat neben der Tankleiste und zählt genau einmal. Die Füllstandsanzeige darüber zeigt weiterhin den Haupttank.
+- **Gesperrt** warnt vor einer sichtbaren oder vom Sonar erfassten Decke über der Maschine. Fliege zum freien Schacht zurück. **?** kennzeichnet einen nur teilweise einsehbaren Weg. **Querfahrt** erinnert an das seitliche Ausrollen. **Wasser +** warnt vor dem zusätzlichen Widerstand im See.
+- Die Schätzung gilt für einen freien, trockenen Schacht. Kollisionen, Wasser, neue Fracht, Seitenschub, Bohrarbeiten, Hitze und Umwege sind nicht eingerechnet. Die Anzeige lenkt nicht und verspricht keine sichere Ankunft. Am Relais gilt der Wert für den sofortigen Start. Auf der Fahrbahn, nach der Bergung und im Expresslift entfällt die Prognose.
+
 ## Suchanker im Code
 
 | Bereich | Dateien und Symbole |
@@ -30,7 +40,8 @@ Auf Touchscreens liegen die Fahrknöpfe links. Rechts sitzen Impuls, Bohrer und 
 | Einstieg, Laden, Eingaben | `index.html` mit klassischen Skripten in Abhängigkeitsreihenfolge, `app.js` mit `enter`, `action`, `drain`, `frame`, `pointerdown`, `lostpointercapture` und `visibilitychange` |
 | Menü und Cockpit | `style.css` mit `#home`, `#instruments`, `#belt`, `#touch`, `#panel`. In `ui.js` stehen `home`, `hud`, `manual`, `event`, `timers` und `objectives` |
 | Welt und Persistenz | `world.js` mit `hash`, `region`, `shaft`, `chamber`, `basin`, `pool`, `World.build`, `World.at`, `World.clear`, `key`. In `engine.js` stehen `initial`, `Game.mine`, `take` und `pickup` |
-| Physik | `physics.js` erweitert `Game` um `tick`, `motion`, `systems`, `hazards` und `ascent`. Die Koordinaten stehen für die horizontale Fahrzeugmitte und die Unterkante der Ketten. Positive Y-Werte zeigen nach unten |
+| Physik | `physics.js` erweitert `Game` um `tick`, `motion`, `systems`, `returnPath`, `hazards` und `ascent`. Die Koordinaten stehen für die horizontale Fahrzeugmitte und die Unterkante der Ketten. Positive Y-Werte zeigen nach unten |
+| Rückflug und Kontakt | `engine.js` mit `directClimb`, `returnTrip`, `returnFuel`, `fuelStatus`, `surveyTile` und `drill`. `rig.contact` enthält Block, Material, Härte, Achse, Richtung und Kontaktpunkt. `art.js` mit `step`, `tracks`, `fracture` und `effect` führt das Fahrwerk und den Abrieb im Physiktakt nach |
 | Wirtschaft und Ausrüstung | `content.js` enthält `ores`, `upgrades`, `items`, `tech`, `vehicles`, `rating`, `orders` und `stations`. `engine.js` enthält `val`, `cost`, `upgrade`, `price`, `sell`, `pay`, `refuel`, `repair`, `analyse`, `research`, `buy`, `use`, `special`, `order`, `equip`, `credit` und `relief` |
 | Stationen | `ui.js` mit `station`, `transact`, `selectPart`, `animate`, `office`, `hangar` und `map`. Die neun Stationen stehen in Abständen von vier Metern zwischen X 52 und 84. `Art.preview` nutzt die nächste Bauteilstufe, `Art.pump` die aktuelle Tankkapazität |
 | Expedition und Bergung | `engine.js` mit `damage`, `rescueQuote`, `rescue`, `insure`, `surface`, `travel`, `install` und `returnLift`. Positionen in `s.beacons`, Versorgung in `s.supplies`, letzter Bericht in `s.report` |
@@ -56,7 +67,9 @@ Im Hangar bleiben freigeschaltete Fahrzeuge verfügbar. Komponenten, Vorräte, T
 ### Bergbau und Wirtschaft
 
 - Die Simulation rechnet mit 90 Schritten pro Sekunde und holt pro Bild höchstens 100 ms nach. Bedienfenster halten die Simulation an. Gewicht und Beladung beeinflussen die Beschleunigung, die Last auch die Steiggeschwindigkeit. W bremst den Fall. Oberhalb der sicheren Geschwindigkeit des Fallschutzes entstehen Aufprallschäden.
-- Unter Tage verbraucht die Berggeiss 0,095 l/s im Leerlauf. Fahrt kostet zusätzlich 0,36 l/s, Schub 1,14 l/s. Bohren kostet pro Sekunde 1 l plus 1,5 l je Härtepunkt der Schicht über 1. Die Fusionszelle spart 30 %. Der Pfeil am Tank schätzt die Liter für einen direkten Aufstieg bei aktueller Last. Hindernisse, Umwege und Wasserwiderstand erfordern zusätzliche Reserve. Über 100 °C sinkt die Bohrleistung, über 105 °C leidet die Hülle.
+- Unter Tage verbraucht die Berggeiss 0,095 l/s im Leerlauf. Fahrt kostet zusätzlich 0,36 l/s, Schub 1,14 l/s. Bohren kostet pro Sekunde 1 l plus 1,5 l je Härtepunkt der Schicht über 1. Die Fusionszelle spart 30 %. Über 100 °C sinkt die Bohrleistung, über 105 °C leidet die Hülle.
+- `directClimb` verwendet dieselbe Masse, Steigrate, Beschleunigung und Dieselrechnung wie die Fahrt. Bis zur gleichmässigen Steigrate und zum Ende des Ausrollens rechnet es in 90-Hz-Schritten, höchstens 360-mal. Die übrige Strecke wird durch den Steigweg pro Schritt geteilt und aufgerundet. Im letzten Schritt entfällt der Leerlaufanteil. Erst am Schluss wird auf volle Liter aufgerundet. Ein unveränderter Bewegungszustand verwendet das letzte Ergebnis. Die Funkwarnung wird erst nach genügend Abstand zur Warnschwelle wieder freigegeben.
+- Die Laufrollen folgen dem zurückgelegten Bodenweg und laufen im Flug aus. Die Ketten bleiben beim Einfedern am Boden. Berggeiss, Dosenbrecher und Tiefenmonster drücken die Aufhängung während 45, 60 und 75 ms zusammen und federn während 135, 175 und 215 ms zurück. Nur die Physik bestimmt den Schaden. Eine Pause hält auch das Fahrwerk und die höchstens 250 Weltpartikel an.
 - Teds Nachfrage folgt der tiefsten erreichten Schicht. Die gefragte Sorte bringt 25 % mehr. Die Spektralanalyse gibt auf analysierte Proben zusätzlich den Faktor 1,2. Scanner, Ladungswert, Einzelverkauf und Gesamtverkauf nutzen denselben gerundeten Stückpreis. Im Expeditionsbüro lässt sich jeweils einer von neun Handelsaufträgen aktivieren. Nur verkaufte Stücke zählen. Bei einem Wechsel bleiben Teillieferungen erhalten. Jede Prämie wird genau einmal bezahlt. Dazu kommen 13 Haupt- und 23 Nebenaufträge.
 - Alle 50 m merkt sich ein Relais die echte Position. Die Hinfahrt kostet 55 CHF, mit erforschtem Tiefenrelais entfällt sie. Bis zum ersten Fahrbefehl hält die Winde das Fahrzeug am Ziel. An der Bergungsstation oder vor Ort kann man ein Relais dauerhaft ausbauen. Die Versorgung kostet 3 CHF/l und 2 CHF pro Hüllenpunkt. Der Rücklift kostet 145 CHF. An der Oberfläche kostet Diesel einschliesslich Reserve 2 CHF/l, die Reparatur 1 CHF pro Punkt. Der Notfalltransporter für 325 CHF funktioniert auch zwischen Relais.
 
@@ -116,6 +129,47 @@ Die IndexedDB-Datenbank `nassfutter.motherlode` behält Datenbankversion 1 und d
 Beim Laden einer alten Expedition ist die Berggeiss aktiv. Die neuen Systeme beginnen ohne Schulden und ohne laufenden Auftrag. Ein normaler Speichervorgang schreibt das neue Format. Wer ein v1-Archiv behalten möchte, kann den belegten Platz vor dem Laden im Hauptmenü exportieren. Der Spielstand ist an Browserprofil und Ursprung gebunden. Der JSON-Export eignet sich für den Gerätewechsel.
 
 Gespeichert wird unter anderem beim Start, alle zwölf Sekunden Spielzeit, bei Interaktionen und Transaktionen, beim Pausieren, beim Schliessen der Bedienfenster, beim Verlassen sowie bei Bergung und Abschluss. Beim Abbruch des Browsers kann die letzte Transaktion verloren gehen. Teilweise angebohrte Blöcke werden beim Laden zurückgesetzt. Position, Geschwindigkeit, Restzeiten, aktive Gefahren, Forschung, Aufträge, Flotte, Versorgungsstationen und Finale bleiben gespeichert.
+
+## Rückflug und Fahrwerk · Prüfung vom 19. Dezember 2026
+
+Arbeitsstand von `motherlode` mit den bestehenden Seitenschächten. Die Messungen beginnen mit festgelegten Eingaben und enden beim ersten Erreichen der Oberfläche. Alle Befehle laufen im Stamm von `spasswebsite`.
+
+### Modellfahrten mit Node.js 24.15.0
+
+`node --test tests/motherlode.test.cjs` bestand alle 26 Gruppen. Im trockenen Schacht mit Seed 981, X 64,5 m, Starttiefe 64 m und 65 l stimmten bei 144 Fahrten Schrittzahl und aufgerundeter Verbrauch mit der Prognose überein. Die Reihe kombiniert alle drei Fahrzeuge, leer, halb und voll beladen, vier Fall- oder Steiggeschwindigkeiten und vier Triebwerksstufen. Die Tabelle zeigt die volle nutzbare Kohleladung bei 22 m/s Falltempo mit Basistriebwerk.
+
+| Maschine | Fracht | Tiefster Punkt | Schritte | Verbrauch | Anzeige vorher | Direkt hoch |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Berggeiss | 24 kg | 70,58 m | 1’617 | 22,1878 l | 22 l | 23 l |
+| Dosenbrecher | 32 kg | 72,72 m | 2’003 | 31,3324 l | 29 l | 32 l |
+| Tiefenmonster | 26 kg | 74,11 m | 1’844 | 21,2543 l | 20 l | 22 l |
+
+Mit 31 l warnt der Dosenbrecher sofort. Die Bergung nach 1’982 Schritten kostet weiterhin sechs von 16 Stücken. Mit 32 l bleiben 0,6676 l. Bei einem Boden auf 70 m gehen 8,7584 Hüllenpunkte verloren, bei 71 m keine. Der Test prüft auch Schild, Fallschutz und Abschirmung. Im separaten Seetest ab 628 m brauchte die Berggeiss mit dreimal verbessertem Kühlsystem und grösserem Tank 9’448 statt der trockenen 9’426 Schritte.
+
+Bei Seed 2 folgen auf 160 Schritte mit S acht weitere mit S und D. In Schritt 168 steht die Maschine bei X 64,68 m und Y 2 m. Der seitliche Bohrer trifft Spalte 65, Zeile 1 bei X 65 m und Y 1,77 m. `rig.active` ist wahr und `rig.down` falsch. Auch der gespiegelte Kontakt, Abbruch, Richtungswechsel und der gesperrte Tresorverschluss sind abgedeckt.
+
+`node --test tests/motherlode-expeditions.test.cjs` fährt mit allen drei Fahrzeugen in derselben Welt mit Seed 981. Für die Einkäufe sind 700’000 CHF Startbudget vorgegeben. Das Tiefenmonster startet mit voller Bohr-, Tank-, Fracht-, Panzerungs-, Kühl- und Triebwerksausrüstung. Jeweils ab demselben Depotspielstand fährt der Test einmal direkt hoch und einmal über die Ader. Die letzten beiden Spalten vergleichen nur den Rückflug ab der Ader, einschliesslich Quergang beim gemessenen Verbrauch.
+
+| Maschine | Depot → Ader | Fracht an der Ader | Anzeige am Depot | Direkt ab Depot | Anzeige an der Ader | Via Quergang |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Berggeiss West | 35 → 41 m | 10 kg | 8 l | 7,29 l | 10 l | 11,87 l |
+| Dosenbrecher Ost | 39 → 71 m | 32 kg | 12 l | 11,78 l | 30 l | 32,08 l |
+| Tiefenmonster Ost | 336 → 350 m | 202 kg | 19 l | 18,64 l | 21 l | 22,02 l |
+
+`node --test tests/motherlode-detours.test.cjs` bestätigte die 150 ersten Schichten im Routenvergleich. `node tests/motherlode-route.cjs` erreichte mit den Seeds 1, 42 und 9773 die unten dokumentierten Zeiten, Verkäufe und Endguthaben erneut. Alle drei Kampagnen schafften anschliessend 2’200 m und alle 69 Umbauten ohne Bergung.
+
+### Browser und Grenzen der Prüfung
+
+`python tests/motherlode.browser.py` lief mit Chrome 159 und isolierten Profilen. Die separate Messfolge in `frame_rates` steuert den Browser-Bildtakt synthetisch. Bei 30, 60 und 120 Hz ergeben 171 Physikschritte jeweils denselben Aufprall mit 17,2 m/s, Kontakt ab Schritt 53 am Block (65, 4), Durchbruch in Schritt 88, 41 Abriebpartikel, einen Auswurf, eine Zündung und 13 kurze Tonstimmen bei ausgeschalteter Musik. Position, Hülle und Tankinhalt stimmen überein.
+
+| Prüfpunkt aus der [Qualitätskontrolle](../QUALITY_CHECKLIST.md) | Status | Nachweis und Grenze |
+| --- | --- | --- |
+| M1, M7–M9, T4, T8 | Bestanden | Modellreihen und Kampagnen, alle drei Speicherplätze, Relais, Fracht, Fahrzeugwechsel, Laden im Fall, Bergungsbericht und Finale |
+| A7, A8, T7 im Katalog | Bestanden | `python tests/catalog-browser.py` prüfte beide Suchen, Navigation, Speicher und 16 Layouts unter dem Projektpfad. Das Spiel lief separat per HTTP und für die Bildprobe direkt ab Datei. |
+| A4, A5, P3–P5, T1, T2 | Bestanden | Tastatur und Maus bei 1366 × 768, emulierte Touchbedienung bei 390 × 844, 844 × 390, 360 × 800 und 320 × 568. Zwei Finger in beiden Ausrichtungen, Loslassen, Abbruch, Tabwechsel, Pause, Warnfarben und Web-Audio-Pegel aus/an |
+| A9, D1, D3, D4 | Bestanden | Spielprofil, Handbuch und README abgeglichen. Der isolierte Diff umfasst nur dieses Spiel, seine Tests und seinen Profileintrag. |
+| T1–T3, P3, P4 auf realen Geräten | Nicht geprüft | Keine physischen Mobilgeräte, keine Lautsprecherprüfung, keine Messung der erreichbaren Bildrate auf Gerätehardware. Die Browserzeit wurde für den Vergleich vorgegeben. |
+| M10 | Nicht zutreffend | Einzelspiel |
 
 ## Lokale Prüfung der Erweiterung am 17. Dezember 2026
 

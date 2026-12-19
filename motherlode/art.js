@@ -37,6 +37,16 @@ const Art = (() => {
     time = 0,
     shake = 0;
   let dust = [];
+  // Transient, local to the renderer. Only fixed simulation steps advance these values.
+  const rest = () => ({
+    travel: 0, roll: 0, pitch: 0, load: 0, spin: 0, chips: 0,
+    jet: 0, landing: null, release: null,
+  });
+  let motion = rest();
+  const metre = () => clamp(Math.min(w / 11.7, h / 8.8), 39, 102);
+  const horizon = () => h * (w < h ? 0.48 : 0.54);
+  const headroom = () => horizon() / metre();
+  const machineScale = (s) => s.y <= 0 ? (w < 500 ? 1.8 : 1.46) : 0.97;
   function resize() {
     w = innerWidth;
     h = innerHeight;
@@ -260,10 +270,10 @@ const Art = (() => {
     ore(id, 32, 32, 28);
     c = old;
   }
-  function drillBit(x, y, size, spin, color) {
+  function drillBit(x, y, size, spin, color, length = 43 * size) {
     c.save();
     c.translate(x, y);
-    c.scale(size, size);
+    c.scale(length / 43, size);
     box(-4, -9, 12, 18, '#485052', '#13191d');
     path([3, -15, 43, 0, 3, 15], grad(-15, 30, '#363a43', '#eeeecf', color, '#141e26'), '#111c22', 2.5);
     for (let i = 0; i < 4; i++) {
@@ -272,39 +282,65 @@ const Art = (() => {
     }
     c.restore();
   }
-  function machine(x, y, size, s, rig, t, preview = -1) {
+  function tracks(travel, reinforced) {
+    if (!chassis.naturalWidth) return;
+    // Keep the belt on y = 0, independent of the direction and pitch of the cab.
+    const unit = 88 / chassis.naturalWidth;
+    c.drawImage(chassis, 0, 344, chassis.naturalWidth, 173, -43, -19, 88, 19);
+    for (const sx of [131, 263, 394, 523, 650]) {
+      c.save();
+      c.translate(-43 + sx * unit, -9.6);
+      c.rotate(travel / (57 * unit));
+      c.beginPath();
+      c.arc(0, 0, 57 * unit, 0, tau);
+      c.clip();
+      c.drawImage(chassis, sx - 58, 374, 116, 116, -58 * unit, -58 * unit, 116 * unit, 116 * unit);
+      c.restore();
+    }
+    const offset = ((-travel % 7) + 7) % 7;
+    for (let i = 0; i < 10; i++)
+      box(-36 + i * 7 + offset, -2, 4, 1.8, reinforced ? '#df9455' : '#68737b');
+  }
+  function machine(x, y, size, s, rig, t, preview = -1, m = null) {
     const L = s.levels.map((v, i) => v + Number(i === preview && v < Mining.upgrades[i][2].length - 1));
     const ink = '#0e171a',
       steel = grad(-52, 47, '#afc4ca', '#384951', '#141d22');
+    const contact = rig.contact, dir = contact?.axis === 'x' ? contact.dir : s.dir || 1;
+    const jet = rig.jet ? 1 : m?.jet || 0;
+    const compression = m?.landing?.compression || 0;
+    const stroke = contact ? (1 + sin(tau * m.spin)) * (0.6 + 1.8 / contact.hard) : 0;
+    const recoil = m?.release ? 4 * m.release.time / 0.12 : 0;
+    const underground = m && s.y > 0;
     c.save();
     c.translate(x, y);
-    c.scale((size / 119) * (s.dir || 1), size / 119);
+    c.scale(size / 119, size / 119);
     c.lineJoin = 'round';
 
-    if (rig.jet) {
+    if (jet) {
       for (const x of [-29, 22]) {
-        const len = 26 + sin(t * 50) * 9 + L[6] * 2;
-        path([x - 9, -7, x + 10, -7, x, 4 + len], '#17d8ff99');
-        path([x - 5, -7, x + 5, -7, x, len * 0.7], '#fff2be');
+        const len = jet * (26 + sin(t * 50) * 9 + L[6] * 2);
+        if (rig.grounded) {
+          path([x - 6, -8, x + 6, -8, x + len, 0, x - len, 0], '#17d8ff99');
+          glow(x, -1, len * 0.65, '#4efeffaa');
+        } else {
+          path([x - 9, -7, x + 10, -7, x, 4 + len], '#17d8ff99');
+          path([x - 5, -7, x + 5, -7, x, len * 0.7], '#fff2be');
+        }
       }
     }
+    // The upper and lower parts of the same illustration move as rigid pieces.
+    c.save();
+    c.translate(0, -19 + compression + (m?.load || 0));
+    c.rotate(m?.pitch || 0);
+    c.scale(dir, 1);
+    c.translate((underground ? -6 : 0) - (contact?.axis === 'x' ? stroke * 0.5 : 0), 19);
     if (chassis.naturalWidth) {
-      c.drawImage(chassis, -48, -57, 88, 57);
-      // Each wheel rotates independently of the suspension and drill.
-      for (let j = 0; j < 5; j++) {
-        const sx = 128 + j * 132;
-        c.save();
-        c.translate(-48 + sx * 0.11, -9);
-        c.rotate(s.x * 9);
-        c.beginPath();
-        c.arc(0, 0, 5.8, 0, tau);
-        c.clip();
-        c.drawImage(chassis, sx - 55, 378, 110, 110, -6, -6, 12, 12);
-        c.restore();
-      }
+      c.drawImage(chassis, 0, 0, chassis.naturalWidth, 346, -48, -57, 88, 38);
     }
     if (s.vehicle === 1) {
       // Twin exhaust stacks and the reinforced hopper.
+      c.save();
+      c.translate(-stroke * 0.6, (m?.load || 0) - stroke * 0.45);
       for (const a of [-43, -36]) {
         box(a, -60, 5, 31, steel, ink, 1);
         box(a - 1, -61, 7, 4, '#353a40', ink, 1);
@@ -317,7 +353,8 @@ const Art = (() => {
       );
       stripes(-44, -37, 27, 5);
       for (let j = 0; j < 4; j++) dot(-38 + j * 7, -25, 1.2, '#ffda95');
-      box(29, -33, 14, 25, steel, ink, 1);
+      c.restore();
+      box(29, -33, 12, 22, steel, ink, 1);
     } else if (s.vehicle === 2) {
       path(
         [-54, -35, -43, -49, -16, -50, -8, -36, 7, -28, 34, -27, 42, -15, -45, -15],
@@ -339,7 +376,6 @@ const Art = (() => {
     if (L[3]) box(-41, -43 - L[3], 22, 1 + L[3] * 0.5, steel, ink, 0.6);
     if (L[2]) box(-47, -35, 5 + L[2] * 0.55, 13, '#c33e23', ink, 1);
     if (L[9]) box(-54, -34, 6, 12, '#ffba52', ink);
-    if (L[6]) for (const a of [-30, 19]) box(a, -6, 9, L[6] + 2, '#598a96', ink, 1);
     if (L[7]) {
       path([-4, -49, -4, -55 - L[7]], null, '#bed6d8', 2);
       dot(-4, -55 - L[7], 3, '#5effcd', ink);
@@ -355,28 +391,39 @@ const Art = (() => {
     if (L[8]) glow(28, -51, 7 + L[8] * 3, '#afffffdf');
     if (L[4]) box(-38, -21, 32, 1 + L[4] * 0.5, steel, ink, 0.7);
     if (L[11]) path([-40, -16, -33, -14, 30, -14], null, '#ff6737', 1 + L[11] * 0.5);
-    if (L[13]) dot(-45, -11, 2 + L[13], '#8affe6', ink);
-
-    const bitColor = ['#a2b3bb', '#ee8f45', '#58baca', '#c799fa', '#95f5be', '#ffbc43', '#ffe594'][L[0]];
-    if (rig.down) {
-      c.save();
-      c.rotate(Math.PI / 2);
-      drillBit(-12, 0, 0.82 + L[0] * 0.035, t * 8, bitColor);
-      c.restore();
-    }
-    drillBit(
-      35 + (rig.active && !rig.down ? 4 : 0),
-      -22,
-      (rig.down ? 0.49 : 0.78) + L[0] * 0.043 + (s.vehicle === 1 ? 0.18 : 0),
-      rig.active ? t * 9 : 0,
-      bitColor,
-    );
-    // The tread moves with horizontal travel.
-    for (let i = 0; i < 9; i++)
-      box(-36 + (i * 7 + (Math.abs(s.x * 60) % 7)), -2, 4, 1.8, L[10] ? '#df9455' : '#68737b');
     if (s.hp < Mining.upgrades[4][2][L[4]] * 0.62) {
       path([-12, -35, 0, -28, -6, -24, 6, -17], null, ink, 3);
       if (s.hp < Mining.upgrades[4][2][L[4]] * 0.3) smoke(-17, -53, t * 3);
+    }
+    const bitColor = ['#a2b3bb', '#ee8f45', '#58baca', '#c799fa', '#95f5be', '#ffbc43', '#ffe594'][L[0]];
+    const gauge = 0.78 + L[0] * 0.043 + (s.vehicle === 1 ? 0.18 : 0);
+    if (contact?.axis !== 'x') {
+      if (underground || contact) drillBit(28, -24, gauge * 0.68, 0, bitColor, 14 - (m.release?.axis === 'x' ? recoil : 0));
+      else drillBit(35, -22, gauge, m ? 0 : t * 9, bitColor);
+    }
+    c.restore();
+    tracks(m?.travel || 0, L[10]);
+    if (L[6]) for (const a of [-29, 22]) box(a - 4, -6, 9, L[6] + 2, '#598a96', ink, 1);
+    if (L[13]) dot(-42 * dir, -11, 2 + L[13], '#8affe6', ink);
+
+    if (contact) {
+      // Pin the tip to the collision face. Only the piston moves under load.
+      const units = 119 / machineScale(s);
+      const down = contact.axis === 'y';
+      const px = (contact.px - s.x) * units, py = (contact.py - s.y) * units;
+      const dx = px - (down ? 0 : dir * 17), dy = py + (down ? 22 : 26);
+      const length = Math.hypot(dx, dy) + stroke;
+      c.save();
+      c.translate(px, py);
+      c.rotate(Math.atan2(dy, dx));
+      box(-length - 4, -6, 10, 12, steel, ink, 1);
+      drillBit(-length, 0, gauge, m.spin, bitColor, length);
+      c.restore();
+    } else if (m?.release?.axis === 'y') {
+      c.save();
+      c.rotate(Math.PI / 2);
+      drillBit(-16, 0, gauge * 0.72, 0, bitColor, 8 + recoil * 2);
+      c.restore();
     }
     if (s.shield > 0) dot(3, -32, 64, '#7bfff820', '#73ffe9', 2.5);
     c.restore();
@@ -699,17 +746,86 @@ const Art = (() => {
         u * 0.07,
       );
   }
-  function emit(x, y, n, col) {
+  function emit(x, y, n, col, contact, burst = false) {
+    const abrasion = contact && !burst;
     for (let i = 0; i < n; i++)
       dust.push({
         x,
         y,
-        dx: Math.random() * 5 - 2.5,
-        dy: -Math.random() * 3,
-        life: 0.22 + Math.random() * 0.55,
-        radius: i % 3 ? 2 : 3 + Math.random() * 4,
+        dx: contact?.axis === 'x' ? -contact.dir * (0.4 + Math.random() * 2) : Math.random() * 5 - 2.5,
+        dy: -Math.random() * 3 - (burst ? 1.4 : 0),
+        life: abrasion ? 0.11 + Math.random() * 0.2 : 0.22 + Math.random() * 0.55,
+        radius: abrasion ? 0.6 + Math.random() : i % 3 ? 2 : 3 + Math.random() * 4,
         col,
       });
+    if (dust.length > 250) dust.splice(0, dust.length - 250);
+  }
+  function step(game, dt) {
+    const { s, rig } = game, m = motion, face = rig.contact;
+    shake = Math.max(0, shake - dt * 19);
+    for (const p of dust) {
+      p.life -= dt;
+      p.x += p.dx * dt;
+      p.y += p.dy * dt;
+      p.dy += dt * 9;
+    }
+    if (dust.length) dust = dust.filter((p) => p.life > 0);
+
+    // Convert ground displacement to wheel travel once. Free wheels lose momentum in the air.
+    if (rig.grounded) m.roll = rig.dx * 119 / machineScale(s) / dt;
+    else m.roll *= Math.exp(-dt * 5);
+    m.travel += m.roll * dt;
+    m.jet = rig.jet ? 1 : Math.max(0, m.jet - dt * 11);
+    const mass = rig.mass || game.mass;
+    const response = 1 - Math.exp(-dt * 24 / mass);
+    const torque = rig.grounded ? clamp(-rig.ax * mass / 850, -0.075, 0.075) : 0;
+    m.pitch += (torque - m.pitch) * response;
+    const pressure = face ? 1 + Math.min(2.5, face.hard * 0.5) : Math.abs(torque) * 24;
+    m.load += (pressure - m.load) * response;
+    const land = m.landing;
+    if (land) {
+      const press = 0.045 + s.vehicle * 0.015;
+      const relax = 0.135 + s.vehicle * 0.04;
+      land.age += dt;
+      land.compression = land.force * (land.age < press
+        ? sin(Math.PI / 2 * land.age / press)
+        : 0.5 + 0.5 * cos(Math.PI * (land.age - press) / relax));
+      if (land.age >= press + relax) m.landing = null;
+    }
+    if (m.release) {
+      m.release.time -= dt;
+      if (m.release.time <= 0 || face || rig.jet || (m.release.axis === 'x' && m.release.dir !== s.dir))
+        m.release = null;
+    }
+    if (face) {
+      m.spin = (m.spin + dt * (5 + 5 / face.hard)) % 1;
+      m.chips += dt * (60 + 48 / face.hard);
+      const count = Math.floor(m.chips);
+      m.chips -= count;
+      if (count) emit(face.px, face.py, count, ores[face.tile]?.color || '#ffbe69', face);
+    } else m.chips = 0;
+  }
+  function fracture(face, f, u, X, Y) {
+    const a = X(face.x), b = Y(face.y);
+    const px = X(face.px), py = Y(face.py);
+    const axis = face.axis === 'y' ? Math.PI / 2 : face.dir === 1 ? 0 : Math.PI;
+    c.save();
+    c.beginPath();
+    c.rect(a, b, u, u);
+    c.clip();
+    for (let j = -2; j <= 2; j++) {
+      const angle = axis + j * 0.52, reach = (0.1 + f * 0.76) * u;
+      const bend = angle + (j % 2 ? 0.3 : -0.24);
+      path([
+        px, py, px + cos(angle) * reach * 0.32, py + sin(angle) * reach * 0.32,
+        px + cos(bend) * reach * 0.62, py + sin(bend) * reach * 0.62,
+        px + cos(angle) * reach, py + sin(angle) * reach,
+      ], null, '#211918', 1 + f * 2.5);
+    }
+    const top = face.axis === 'y' ? b + u - 10 : b + 5;
+    box(a + 6, top, u - 12, 5, '#0f1219');
+    box(a + 6, top, (u - 12) * f, 5, '#ffc13a');
+    c.restore();
   }
   function can(x, y, width, t) {
     c.save();
@@ -803,20 +919,19 @@ const Art = (() => {
   }
 
   function draw(game, t, dt, launch = 1) {
+    if (launch === 1) t = game.s.clock;
     time = t;
     c = scene;
     const s = game.s,
       rig = game.rig,
       zone = game.zone;
-    const u = clamp(Math.min(w / 11.7, h / 8.8), 39, 102);
-    const ground = h * (w < h ? 0.48 : 0.54);
+    const u = metre(), ground = horizon();
     const cx = clamp(s.x, (w / u) * 0.5, 128 - (w / u) * 0.5);
     const cy = s.y < 0 ? Math.min(0, s.y + 0.9) : s.y;
     const X = (x) => (x - cx) * u + w * 0.5,
       Y = (y) => (y - cy) * u + ground;
     const base = Y(0);
     c.save();
-    shake = Math.max(0, shake - dt * 19);
     if (shake) c.translate(sin(t * 53) * shake, cos(t * 67) * shake);
     box(-10, -10, w + 20, h + 20, '#10141e');
     if (base > 0 && mountains.naturalWidth) {
@@ -881,27 +996,6 @@ const Art = (() => {
           }
         }
         if (id >= 10000 && s.scan > 0) text('!', a + 0.5 * u, b + 0.5 * u, u * 0.6, '#ff4537');
-        if (rig.active && rig.x === x && rig.y === y) {
-          const f = rig.fraction;
-          for (let j = 0; j < 6; j++) {
-            const angle = j * 1.04;
-            path(
-              [
-                a + u * 0.5,
-                b + u * 0.5,
-                a + u * (0.5 + sin(angle) * f * 0.3),
-                b + u * (0.5 + cos(angle) * f * 0.3),
-                a + u * (0.5 + sin(angle + 0.3) * f * 0.65),
-                b + u * (0.5 + cos(angle + 0.3) * f * 0.65),
-              ],
-              null,
-              '#211918',
-              2 + f * 2,
-            );
-          }
-          box(a + 6, b + 5, u - 12, 6, '#0f1219');
-          box(a + 6, b + 5, (u - 12) * f, 6, '#ffc13a');
-        }
       }
     }
 
@@ -999,12 +1093,9 @@ const Art = (() => {
         beam,
       );
     }
-    if (rig.active) emit(s.x + (rig.down ? 0 : s.dir * 0.54), s.y + (rig.down ? 0.09 : -0.23), 2, '#ffbe69');
+    const face = rig.contact;
+    if (face) fracture(face, rig.fraction, u, X, Y);
     for (const p of dust) {
-      p.life -= dt;
-      p.x += p.dx * dt;
-      p.y += p.dy * dt;
-      p.dy += dt * 9;
       const px = X(p.x),
         py = Y(p.y),
         r = p.radius;
@@ -1012,10 +1103,11 @@ const Art = (() => {
         path([px - r, py, px, py - r, px + r, py - r * 0.4, px + r * 0.6, py + r], p.col, '#342721', 1);
       else dot(px, py, r * 2, p.col + '88');
     }
-    dust = dust.filter((p) => p.life > 0).slice(-250);
-    machine(a, b, s.y <= 0 ? u * (w < 500 ? 1.8 : 1.46) : u * 1.09, s, rig, t);
-    if (rig.active || s.boost > 0)
-      glow(a + (rig.down ? 0 : s.dir * 0.52 * u), b + (rig.down ? 0.08 : -0.2) * u, 0.33 * u, '#ff9c2c88');
+    machine(a, b, u * machineScale(s), s, rig, t, -1, motion);
+    if (face) {
+      glow(X(face.px), Y(face.py), 0.26 * u, '#ff9c2caa');
+      dot(X(face.px), Y(face.py), u * 0.036, '#fff6ac');
+    } else if (s.boost > 0) glow(a, b - 0.25 * u, 0.42 * u, '#ff9c2c66');
     if (s.damageWait > 1.7) box(0, 0, w, h, '#ee39252b');
     c.restore();
   }
@@ -1025,7 +1117,7 @@ const Art = (() => {
     c.clearRect(0, 0, 460, 290);
     for (let j = 0; j < 20; j++) box(j * 25, 0, 1, 290, '#68a2bb29');
     for (let j = 0; j < 12; j++) box(0, j * 25, 460, 1, '#68a2bb29');
-    machine(202, 242, 352, { ...s, dir: 1 }, { active: true, jet: id === 6 }, t, id);
+    machine(202, 242, 352, { ...s, dir: 1 }, { jet: id === 6 }, t, id);
     const [x, y] = [
       [348, 183],
       [127, 162],
@@ -1072,7 +1164,7 @@ const Art = (() => {
     box(583, 0, 4, hook, '#101819');
     stripes(567, hook, 36, 12);
     path([585, hook + 10, 585, hook + 23, 593, hook + 28, 601, hook + 21], null, '#c3cace', 5);
-    machine(380, lift - 1, 356, { ...s, vehicle, dir: 1, shield: 0 }, { active: true }, t);
+    machine(380, lift - 1, 356, { ...s, vehicle, dir: 1, shield: 0 }, {}, t);
     worker(92, 261, t, '#d75a36');
     worker(744, 261, t + 1, '#f1c127');
     text('0' + (vehicle + 1), 57, 147, 42, '#9aafb6');
@@ -1175,9 +1267,22 @@ const Art = (() => {
   }
   function effect(e) {
     if (e.type === 'hit') shake = 6;
-    if (e.type === 'break') emit(e.data.x + 0.5, e.data.y + 0.48, 13, ores[e.data.tile]?.color || '#d59158');
-    if (e.type === 'travel') dust = [];
-    if (e.type === 'land') emit(e.data.x, e.data.y, Math.round(e.data.impact), '#c7a780');
+    if (e.type === 'break') {
+      const { x, y, tile, contact } = e.data;
+      if (contact) motion.release = { axis: contact.axis, dir: contact.dir, time: 0.12 };
+      emit(contact?.px ?? x + 0.5, contact?.py ?? y + 0.48, 13, ores[tile]?.color || '#d59158', contact, !!contact);
+    }
+    if (e.type === 'travel') {
+      dust = [];
+      shake = 0;
+      motion = rest();
+    }
+    if (e.type === 'land') {
+      const { x, y, impact, mass, damage } = e.data;
+      const force = clamp(0.32 * impact * mass + (damage ? 1.5 : 0), 1, 8);
+      motion.landing = { age: 0, force, compression: 0 };
+      emit(x, y, Math.round(impact), damage ? '#ef9a5b' : '#c7a780');
+    }
   }
-  return { menu, draw, preview, pump, effect, icon, hangar, survey };
+  return { menu, draw, step, headroom, preview, pump, effect, icon, hangar, survey };
 })();

@@ -682,6 +682,34 @@ h3 {
 .estimate.critical {
   color: #ff7352;
 }
+.estimate.flight {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+  font: 15px var(--display);
+  letter-spacing: 0;
+  color: #fff6db;
+}
+.flight.warn, .flight b {
+  color: var(--gold);
+}
+.flight.critical, .flight b.critical {
+  color: #ff7352;
+}
+.flight b {
+  font-weight: inherit;
+}
+#fuel .meter small {
+  white-space: nowrap;
+  font: 12px var(--display);
+  color: var(--led);
+}
+@media (max-width: 450px), (max-height: 570px) and (orientation: landscape) {
+  .estimate.flight {
+    font-size: clamp(11px, 3.3vw, 13px);
+  }
+}
 @media (max-width: 450px) {
   .estimate {
     font-size: 10px;
