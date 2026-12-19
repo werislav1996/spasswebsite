@@ -58,7 +58,7 @@
       this.shake = 0;
       this.zoom = this.intro ? 1.29 : 1;
       this.particles = [];
-      this.cat.shock = this.cat.dip = this.cat.cheer = 0;
+      this.slip = null;
       this.cat.resetPose?.();
     }
     skipIntro() {
@@ -68,6 +68,8 @@
     }
     act(e, m) {
       this.cat.act(e);
+      if (e.type === 'slip') this.slip = e;
+      if (e.type === 'grip' || e.type === 'net') this.slip = null;
       if (e.type === 'break') {
         for (let i = 0; i < 21; i++) {
           const phase = (2 * PI * i) / 21;
@@ -92,17 +94,17 @@
       }
       if (e.type === 'land' || e.type === 'grip' || e.type === 'fish' || e.type === 'switch') {
         const dust = e.type === 'land',
-          sx = dust ? m.x : m.px,
-          sy = dust ? m.y - 0.39 : m.py;
+          sx = dust ? e.x + e.edge * 0.4 : (e.x ?? m.px),
+          sy = dust ? e.y - 0.39 : (e.y ?? m.py);
         if (dust) this.shake = max(this.shake, min(0.105, e.speed * 0.007));
         const paper = e.mat === 'paper' || e.mat === 'card';
         if (dust || paper) {
-          const n = paper ? 5 : 7;
+          const n = dust ? Math.ceil((paper ? 5 : 7) * (0.25 + 0.75 * min(1, e.speed / 10))) : 5;
           for (let j = 0; j < n; j++) {
             const side = j % 2 ? 1 : -1;
             this.particles.push({
               kind: paper ? 'paper' : e.mat === 'snow' ? 'flake' : 'puff',
-              x: sx + side * (dust ? 0.39 : 0.09),
+              x: sx + side * (dust ? 0.39 * (1 - abs(e.edge)) : 0.09),
               y: sy,
               vx: side * (0.26 + 0.17 * j),
               vy: 0.76 + 0.25 * (j % 4),
@@ -120,6 +122,53 @@
             life: 0.38 + cos(i * 5) * 0.09,
             dust,
           });
+      }
+    }
+    friction(m, X, Y, u, still, t) {
+      const { a } = this;
+      if (m.on?.smooth && m.glide > 0.1) {
+        if (!still) window.TedTerrain.spray(a, m, X, Y, u, t);
+        // Trace the actual ice profile, including its bends and endpoints.
+        const l = m.on;
+        const length = min(1.65, m.glide * 0.2) * Math.sign(m.vx);
+        let x = m.x;
+        for (let i = 1; i <= 8; i++) {
+          const end = clamp(m.x - (length * i) / 8, l.x - l.width / 2, l.x + l.width / 2);
+          a.line(
+            '#e4fbffcf',
+            (1.65 + m.brake * 2) * (1 - i / 10),
+            X(x),
+            Y(m.topAt(l, x)),
+            X(end),
+            Y(m.topAt(l, end)),
+          );
+          x = end;
+        }
+      } else if (m.grip && m.sliding > 0.08) {
+        const amount = min(1, m.sliding * 1.4);
+        const d = Math.sign(m.px - m.x - m.rx || m.grip.u);
+        const x = m.px + d * (0.14 + 0.36 * amount);
+        for (const offset of [0, 0.038])
+          a.line(
+            '#ffca93',
+            1.2 + amount,
+            X(m.px),
+            Y(m.py - TedClimb.pad - offset),
+            X(x),
+            Y(m.topAt(m.held, x) - offset),
+          );
+      } else if (this.slip && m.scrabble > 0) {
+        const { x, y } = this.slip;
+        const amount = min(1, m.scrabble * 3);
+        for (const dx of [-0.06, 0, 0.06])
+          a.line(
+            '#ffc096',
+            2 * amount,
+            X(x + dx),
+            Y(y - TedClimb.pad),
+            X(x + dx * 1.4),
+            Y(y - TedClimb.pad - 0.18 * amount),
+          );
       }
     }
     dust(t, z) {
@@ -571,7 +620,7 @@
         }
       }
       if (!ending) window.TedCrux?.draw(a, m, X, Y, u, t);
-      if (m.glide > 0.1 && !still) window.TedTerrain.spray(a, m, X, Y, u, t);
+      if (!ending) this.friction(m, X, Y, u, still, t);
       cat.draw(c, X(m.x), Y(m.y), u, m, dt, 'run', still, ending);
       if (atIce && !panorama && !ending) window.TedTerrain.overview(a, m, w, h);
       if (!ending && cat.tuck === 0) {
@@ -581,7 +630,7 @@
         if (cat.occluded) a.paw(px, py, min(0.82, radius / 17), '#ffe39bda');
         c.beginPath();
         c.arc(px, py, radius, 0, PI * 2);
-        c.lineWidth = m.grip ? 3 : 1.7;
+        c.lineWidth = m.grip ? 2.5 + 1.25 * m.strain : 1.7 + 1.2 * m.brake;
         c.strokeStyle = m.brake
           ? '#84ecff'
           : m.pivot
@@ -593,8 +642,16 @@
               : '#ffde7c';
         c.stroke();
         if (m.grip) {
-          a.dot(px, py + radius, 4, 4, '#7dfac4');
-          a.glow(px, py, radius * 1.8, '#74ffd643');
+          const sliding = m.sliding > 0.58;
+          const soft = m.held.mat === 'card' || m.held.mat === 'paper';
+          a.dot(
+            px,
+            Y(m.py - TedClimb.pad),
+            3 + 2 * m.strain,
+            3,
+            sliding ? '#ff896c' : soft ? gold : '#7dfac4',
+          );
+          a.glow(px, py, radius * 1.8, sliding ? '#ff946143' : soft ? '#ffc77543' : '#74ffd643');
         }
       }
       if (!still) this.fragments(X, Y, u, dt, m);

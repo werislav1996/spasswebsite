@@ -22,6 +22,12 @@
     constructor(mode = 0, save = null, version = save?.v === 2 ? 2 : 1) {
       this.map = mountain.build(version);
       this.wide = version === 2;
+      this.passage = null;
+      if (this.wide)
+        this.timedPaths = new Map([
+          ['roofs', this.map.paths.find((path) => path[1] === 'pylon-0')],
+          ['ridge', this.map.paths.find((path) => path[1] === 'ridge-0')],
+        ]);
       this.brake = this.glide = 0;
       this.lastSafe = 0;
       if (this.wide && save) save = this.unpack(save);
@@ -35,6 +41,7 @@
       this.vy = 0;
       this.tx = this.rx = 0.79;
       this.ty = this.ry = 0.18;
+      this.markAim();
       this.grip = null;
       // Screen side of the reaching shoulder. Cosmetic only: the single
       // physical contact remains in world coordinates.
@@ -103,6 +110,21 @@
         this.grip = null;
       if (!this.map.ledges[this.stand]?.active) this.stand = -1;
       if (this.grip && !this.map.ledges[this.grip.id]?.active) this.grip = null;
+      if (this.wide && !this.returned && save?.passage) {
+        const { route, start, index } = save.passage;
+        const path = this.timedPaths.get(route);
+        if (
+          path &&
+          Number.isSafeInteger(start) &&
+          start > 0 &&
+          start <= this.ticks &&
+          Number.isInteger(index) &&
+          index >= 0 &&
+          index < path.length - 1 &&
+          (!this.on || this.on.key === path[index])
+        )
+          this.passage = { route, start, index };
+      }
       this.updatePaw();
       if (
         this.grip &&
@@ -223,6 +245,7 @@
         data[key] = this[key];
       if (this.wide) {
         data.v = 2;
+        if (this.passage) data.passage = { ...this.passage };
         data.lastSafe = this.lastSafe;
         const ledges = this.map.ledges;
         data.names = ledges.map((l) => l.key);
@@ -333,6 +356,7 @@
       this.vy = finite(s.vy, -16, 9);
       for (const k of ['tx', 'ty', 'rx', 'ry']) this[k] = finite(s[k], -R, R);
       this.aim(this.tx, this.ty);
+      this.markAim();
       this.high = finite(s.high, 0, this.map.top + 5);
       this.peak = finite(s.peak, 0, this.map.top + 5);
       const valid = (i) =>
@@ -388,6 +412,10 @@
       while (i > 0 && h < this.map.starts[i] - 0.03) i--;
       return i;
     }
+    markAim(x = this.tx, y = this.ty) {
+      this.awakeX = x;
+      this.awakeY = y;
+    }
     aim(x, y) {
       if (this.finished || !Number.isFinite(x) || !Number.isFinite(y)) return;
       // At full reach even an upward swipe can have zero projected height.
@@ -396,7 +424,12 @@
       const scale = R / max(R, hypot(x, y));
       x *= scale;
       y *= scale;
-      if (hypot(x - this.tx, y - this.ty) > 0.003) this.idle = 0;
+      // Compare with the last deliberate displacement. Small directed
+      // corrections accumulate, but alternating sensor noise cancels out.
+      if (hypot(x - this.awakeX, y - this.awakeY) > 0.003) {
+        this.markAim(x, y);
+        this.idle = this.perched = 0;
+      }
       if (this.grip) {
         this.up = max(0, this.up + (this.pivot ? lift : y - this.ty));
         if (this.up > (this.pivot ? 0.22 : 0.17)) this.release(this.pivot ? 0.1 : 0.075);
@@ -521,8 +554,9 @@
     }
     release(delay = 0.055) {
       this.pivot = null;
+      if (this.grip)
+        this.emit('release', { mat: this.held.mat, time: this.time, vy: this.vy, strain: this.strain });
       this.strain = 0;
-      if (this.grip) this.emit('release', { mat: this.held.mat });
       this.grip = null;
       this.up = 0;
       this.sliding = 0;
@@ -793,7 +827,10 @@
             // When a platform carries an idle arm into a wall, let the elbow
             // fold. Otherwise the old target pushes the box back on every tick.
             if (this.idle > 0.45 && this.on?.dx * side < 0) {
-              if (abs(this.tx - this.rx) < 0.025) this.tx = this.rx;
+              if (abs(this.tx - this.rx) < 0.025) {
+                this.tx = this.rx;
+                this.markAim();
+              }
               continue;
             }
             this.vx += side * min(0.42, abs(x - x0) * 3);
@@ -810,6 +847,7 @@
           this.ry = this.held.y + P - this.y;
           this.tx = this.rx;
           this.ty = this.ry;
+          this.markAim();
         }
         this.choosePaw(this.held.x + hit.u - this.x);
         if (this.held.shortcut) this.emit('shortcut');
@@ -819,6 +857,9 @@
         this.up = 0;
         this.emit('grip', {
           id: this.held.id,
+          time: this.time,
+          x: this.held.x + hit.u,
+          y: this.topAt(this.held, this.held.x + hit.u) + P,
           mat: this.held.mat,
           catchSpeed: max(0, -this.vy),
           speed: min(13, hypot(x - x0, y - y0) / dt),
@@ -841,6 +882,7 @@
       // A glancing touch during a fall is not a rescue. Wait until the paw
       // has actually stopped the drop before acknowledging it.
       if (g.rescueSpeed && g.age > 0.14 && this.vy > -0.9 && !this.on) {
+        this.passage = null;
         this.catchTime = 1.65;
         this.peak = this.height;
         this.emit('saveGrip', { mat: l.mat, speed: g.rescueSpeed });
@@ -873,7 +915,7 @@
       if (abs(g.u) > l.width / 2 + 0.069 || errY < -0.145 || hypot(ax - this.x, ay - this.y) > R + 0.24) {
         if (abs(g.u) > l.width / 2 + 0.069) {
           this.scrabble = 0.54;
-          this.emit('slip', { mat: l.mat });
+          this.emit('slip', { mat: l.mat, time: this.time, x: ax, y: ay });
         }
         this.release(0.085);
         return;
@@ -892,12 +934,41 @@
       this.vx += fx * dt;
       this.vy += fy * dt;
     }
+    // Only the box's successive landings count. The paw may already be
+    // gripping the next ledge, and a push may touch down again on the same one.
+    passageArrival(key) {
+      const attempt = this.passage;
+      const path = this.timedPaths.get(attempt.route);
+      if (key === path[attempt.index]) return;
+      if (key !== path[attempt.index + 1]) {
+        this.passage = null;
+        return;
+      }
+      attempt.index++;
+      if (attempt.index === path.length - 1) {
+        this.passage = null;
+        this.emit('split', { route: attempt.route, ticks: this.ticks - attempt.start });
+      }
+    }
     land(l, speed) {
       const drop = this.peak - this.height;
       this.spin -= clamp(this.x - l.x, -0.48, 0.48) * speed * 0.75;
       if (speed > 6) this.wear = min(1, this.wear + (speed - 5) * 0.037);
-      if (speed > 1.25) this.emit('land', { mat: l.mat, speed, drop });
+      if (speed > 1.25) {
+        const slope = l.contour ? mountain.sample(l, this.x, true) : -l.tilt;
+        this.emit('land', {
+          mat: l.mat,
+          speed,
+          drop,
+          time: this.time,
+          x: this.x,
+          y: this.y,
+          angle: this.angle - Math.atan(slope),
+          edge: clamp((abs(this.x - l.x) - l.width / 2 + 0.32) / 0.58, 0, 1) * sign(l.x - this.x),
+        });
+      }
       if (drop > 2.35 && speed > 2) {
+        this.passage = null;
         this.longestFall = max(this.longestFall, drop);
         if (this.map.ledges[this.support]?.zone === 6 && !this.gondola) this.missedRide = true;
         this.falls++;
@@ -915,6 +986,7 @@
         if (!this.missedRide) this.emit('firstRide');
       }
       this.emit('arrive', { id: l.id });
+      if (this.passage) this.passageArrival(l.key);
       if (l.safe || l.rest) this.lastSafe = l.id;
       if (this.map.higher(l.id, this.floorHigh)) {
         this.floorHigh = l.id;
@@ -940,6 +1012,7 @@
     }
     rescue() {
       if (this.mode !== 1 || this.finished) return false;
+      this.passage = null;
       const saved = this.map.ledges[this.lastSafe];
       const l =
         saved?.active && saved.stage === this.stage
@@ -952,6 +1025,8 @@
       this.vx = this.vy = this.angle = this.spin = 0;
       this.release();
       this.aim(0.77, 0.22);
+      this.markAim();
+      this.idle = this.perched = 0;
       this.rx = this.tx;
       this.ry = this.ty;
       this.updatePaw();
@@ -1131,6 +1206,12 @@
           }
         }
       }
+      if (this.wide && was && was !== surface && !this.passage) {
+        for (const [route, path] of this.timedPaths)
+          if (was.key === path[0]) this.passage = { route, start: this.ticks, index: 0 };
+      }
+      if (this.passage && this.held && !this.timedPaths.get(this.passage.route).includes(this.held.key))
+        this.passage = null;
       if (surface) {
         const speed = -this.vy;
         if (surface.smooth) {

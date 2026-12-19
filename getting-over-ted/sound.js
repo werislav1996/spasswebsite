@@ -110,20 +110,22 @@
       const strength = exterior ? 0.047 + altitude * 0.078 + abs(m.wind) * 0.023 : 0;
       this.wind.level.setTargetAtTime(m.finished ? 0 : strength + 0.31 * drop, t, 0.115);
       this.wind.hz.setTargetAtTime(350 + altitude * 400 + drop * 1250 + 91 * Math.sin(t * 0.59), t, 0.13);
-      const pressure = m.grip
-        ? min(1, m.sliding * 0.64 + abs(m.vx) * 0.12 + abs(m.vy) * 0.11 + m.strain * 0.17)
-        : 0;
-      const profile = profiles[m.held?.mat] || profiles.wood;
+      // A swinging box can be very fast while the paw stays planted.
+      // Keep one friction voice across the slip and its last claw strokes.
+      const rub = m.grip ? m.sliding * 1.2 : (m.scrabble || 0) * 1.8;
+      const pressure =
+        m.on?.smooth || !this.settings.effects ? 0 : min(1, rub + (m.grip ? m.strain * 0.14 : 0));
+      const profile = profiles[m.held?.mat ?? this.slipMaterial] || profiles.wood;
       this.claws.level.setTargetAtTime(
         pressure > 0.07 ? (0.085 + 0.19 * pressure) * (0.85 + 0.15 * Math.sin(t * 70)) : 0,
         t,
         0.018,
       );
       this.claws.hz.setTargetAtTime(profile[2] * (0.76 + pressure * 0.57), t, 0.032);
-      if (pressure > 0.22 && t >= this.nextScratch) {
+      if (m.grip && pressure > 0.22 && t >= this.nextScratch) {
         this.sample(profile[0], 0.058 + 0.095 * pressure, {
           rate: 0.76 + 0.43 * pressure,
-          x: m.px * 0.08,
+          x: (m.px - m.x) * 0.26,
           variant: 0.24,
           group: 'scratch',
         });
@@ -324,7 +326,8 @@
       this.near = false;
       this.used.clear();
       this.holdLine = null;
-      this.nextHit = 0;
+      this.nextHit = this.nextLanding = this.nextRelease = 0;
+      this.slipMaterial = null;
       this.startLine = greeting;
       this.nextFold = this.nextSky = 0;
       this.nextBreath = this.nextPulse = this.nextMeow = 0;
@@ -391,6 +394,7 @@
         this.speech?.stop();
         this.clearEffects();
         this.runners?.level.setTargetAtTime(0, this.ctx.currentTime, 0.012);
+        this.claws?.level.setTargetAtTime(0, this.ctx.currentTime, 0.012);
         this.holdLine = null;
       }
       super.pause(v);
@@ -540,21 +544,21 @@
     }
     contact(e, m, t) {
       const [a, b, hz] = profiles[e.mat] || profiles.wood;
-      if (t < this.nextHit) return;
-      this.nextHit = t + 0.074;
-      const pressure = min(1, (e.speed || 3) / 9),
+      const pressure = min(1, max(e.speed || 0, e.catchSpeed || 0) / 9),
         level = 0.1 + 0.31 * pressure;
       const x = min(
           0.58,
-          max(-0.58, e.type === 'land' ? (m.on ? m.on.x - m.x : 0) * 0.23 : (m.px - m.x) * 0.26),
+          max(-0.58, e.type === 'land' ? (e.edge || 0) * 0.42 : ((e.x ?? m.px) - m.x) * 0.26),
         ),
         room = rooms[m.zone];
       this.sample(e.type === 'land' ? b : a, level, { rate: 0.78 + pressure * 0.39, variant: 0.26, x, room });
       this._air(t, 0.068 + pressure * 0.075, level * 0.33, hz);
       if (e.type === 'land') {
-        this._tone(t, 134 + 83 * pressure, 56, 0.18, pressure * 0.15, 'sine');
-        this.sample('paper', 0.13 + 0.16 * pressure, { wait: 0.047, rate: 0.9, variant: 0.3, room });
-        if (e.speed > 7) this.sample('wood2', 0.29, { wait: 0.086, x: -x });
+        const support = 1 - 0.76 * abs(e.edge || 0);
+        this._tone(t, 134 + 83 * pressure, 56, 0.18, pressure * 0.15 * support, 'sine');
+        if (b !== 'paper')
+          this.sample('paper', 0.13 + 0.16 * pressure, { wait: 0.047, rate: 0.9, variant: 0.3, room });
+        if (e.speed > 7 && b !== 'wood2') this.sample('wood2', 0.29 * support, { wait: 0.086, x: -x });
       }
     }
     act(e, m) {
@@ -659,10 +663,24 @@
       if (e.type === 'break' && e.kind === 'floe') this._tone(t, 182, 46, 0.58, 0.16, 'triangle');
       if (e.type === 'break') this.debris(e, m, t);
       if (e.type === 'swing') this.sample('creak', 0.21, { rate: 0.78 });
-      if (['land', 'grip', 'tap'].includes(e.type)) this.contact(e, m, t);
-      if (e.type === 'release' && m.vy > 2) this._air(t, 0.17, 0.081, 1450);
-      if ((e.type === 'release' && m.vy > 4.5) || (e.type === 'grip' && e.catchSpeed > 3.5))
-        this.collar(t, 0.044);
+      // Gate all the layers of a contact, including the delayed claw sounds.
+      // A genuine landing must still be audible after a quick paw catch.
+      if (e.type === 'land' || e.type === 'grip' || e.type === 'tap') {
+        const timer = e.type === 'land' ? 'nextLanding' : 'nextHit';
+        if (t < this[timer]) return;
+        this[timer] = t + 0.074;
+        this.nextScratch = t + 0.115;
+        this.nextFold = max(this.nextFold || 0, t + 0.15);
+        this.contact(e, m, t);
+      }
+      if (e.type === 'release' && e.vy > 2) {
+        if (t < this.nextRelease) return;
+        this.nextRelease = t + 0.12;
+        this.nextBrush = max(this.nextBrush || 0, t + 0.12);
+        this._air(t, 0.17, 0.081, 1450);
+        if (e.vy > 4.5) this.collar(t, 0.044);
+      }
+      if (e.type === 'grip' && e.catchSpeed > 3.5) this.collar(t, 0.044);
       if (e.type === 'land' && e.speed > 5) this.collar(t + 0.065, 0.033);
       if (e.type === 'saveGrip') this._air(t + 0.17, 0.49, 0.11, 1020, this.foley, 0.079);
       if (e.type === 'grip' && e.speed > 4 && ['wood', 'card', 'metal'].includes(e.mat)) {
@@ -673,7 +691,10 @@
       }
       if (e.type === 'shortcut') this.sample('question', 0.29, { group: 'curiosity', gap: 2.5 });
       if (e.type === 'spring') this._tone(t, 120, 530, 0.31, 0.103, 'triangle');
-      if (e.type === 'slip' && !m.on && m.height > 1.6) this.react(m.failCount ? 'frustration' : 'fear', t);
+      if (e.type === 'slip') {
+        this.slipMaterial = e.mat;
+        if (!m.on && m.height > 1.6) this.react(m.failCount ? 'frustration' : 'fear', t);
+      }
       if (e.type === 'fish' || e.type === 'net')
         for (let i = 0; i < 3; i++)
           this._note(t + i * 0.07, 76 + [0, 7, 12][i], 0.29, 0.078, 'sine', this.foley);

@@ -681,6 +681,7 @@ for (const [mode, timings] of crossings.entries()) {
     assert.equal(m.falls, 0);
     assert.ok(m.finished);
     const events = m.drain();
+    assert.ok(!events.some((e) => e.type === 'split'), 'tram and chute bypass the timed routes');
     for (const e of events.filter((e) => e.type === 'grip' || e.type === 'arrive')) {
       const ledge = m.map.ledges[e.id];
       assert.ok(!ledge.rescueFrom && ledge.kind !== 'wool-loop', 'main ascent used ' + ledge.key);
@@ -722,6 +723,17 @@ function leaveAlps(m, timing) {
   assert.equal(m.flags, 127);
   assert.equal(m.gondola, true);
 }
+function checkSplit(m, route, ticks) {
+  const events = m.drain();
+  const result = events.filter((e) => e.type === 'split');
+  assert.deepEqual(result, [{ type: 'split', route, ticks }]);
+  assert.deepEqual(events[events.indexOf(result[0]) - 1], { type: 'arrive', id: m.on.id });
+  assert.equal(m.passage, null);
+  const copy = new Climb(m.mode, JSON.parse(JSON.stringify(m.save())));
+  assert.equal(copy.on.key, m.on.key);
+  copy.land(copy.on, 0);
+  assert.ok(!copy.drain().some((e) => e.type === 'split'));
+}
 const ridgePushes = [
   [1.36, 1.63, 1.5, 1.36],
   [1.14, 1.36, 1.14, 1.36],
@@ -742,6 +754,8 @@ for (let mode = 0; mode < 3; mode++) {
     assert.equal(m.on?.key, 'lip');
     assert.equal(m.floorHigh, m.map.at('saddle').id);
     for (const k of ['spur', 'ledge', 'snow']) climb(m, m.map.at(k));
+    assert.equal(m.passage, null);
+    assert.ok(!m.drain().some((e) => e.type === 'split'));
     leaveAlps(m, [[4, 3], [], [5]][mode]);
     assert.equal(m.falls, 1);
   });
@@ -752,10 +766,12 @@ for (let mode = 0; mode < 3; mode++) {
     move(m, f.x - m.x, f.y - m.y, 0.27, 0.13);
     assert.equal(m.fish, 64);
     for (const [i, key] of ['ridge-4', 'ridge-5', 'ridge-6', 'snow'].entries()) {
+      assert.equal(m.passage.index, i + 4);
       pushAcross(m, 1, ridgePushes[mode][i]);
       m.step(0.48);
       assert.equal(m.on?.key, key);
     }
+    checkSplit(m, 'ridge', [1524, 1516, 1694][mode]);
     leaveAlps(m, [[13], [], [2]][mode]);
     assert.equal(m.falls, 0);
   });
@@ -764,8 +780,32 @@ for (let mode = 0; mode < 3; mode++) {
     for (const k of ['ice-step', 'ice-step-east', 'crossing', 'arete', 'ridge-6', 'snow'])
       climb(m, m.map.at(k));
     assert.equal(m.on.key, 'snow');
+    assert.ok(!m.drain().some((e) => e.type === 'split'));
   });
 }
+
+test('Ridge timing resumes at the saved tick, including a previously collected bone', () => {
+  const m = chimney(0);
+  m.fish |= 64;
+  for (const k of ['ridge-0', 'ridge-1', 'ridge-2', 'ridge-3']) climb(m, m.map.at(k));
+  m.step(0.4); // Wait for the swinging bell without reaching for the bone.
+  assert.equal(m.passage.index, 4);
+  const paused = JSON.parse(JSON.stringify(m.save()));
+  const resumed = new Climb(0, paused);
+  assert.equal(resumed.ticks, m.ticks);
+  assert.deepEqual(resumed.passage, m.passage);
+  for (const sim of [m, resumed]) {
+    for (const force of ridgePushes[0]) {
+      pushAcross(sim, 1, force);
+      sim.step(0.48);
+    }
+    assert.equal(sim.on?.key, 'snow');
+    assert.equal(sim.fish, 64);
+    assert.ok(!sim.events.some((e) => e.type === 'fish'));
+    checkSplit(sim, 'ridge', 1516);
+  }
+  assert.equal(paused.passage.index, 4);
+});
 
 test('The ice follows the drawn contour, loses energy and leaves along the tangent', () => {
   const mountain = require('../getting-over-ted/mountain.js');
@@ -1017,11 +1057,80 @@ for (let mode = 0; mode < 3; mode++) {
           m.step(k === 'burger' && mode === 2 ? 1.28 : 0.48);
           assert.equal(m.on?.key, k, start + ' to ' + k);
         } else climb(m, a, step);
+        if (start === 'pylon-0' && k !== 'dish') assert.equal(m.passage.index, path.indexOf(k));
       }
       assert.equal(m.falls, 0, start);
+      if (start === 'pylon-0') checkSplit(m, 'roofs', [1870, 1697, 1870][mode]);
+      else assert.ok(!m.drain().some((e) => e.type === 'split'));
     }
   });
 }
+
+test('The roof clock starts at lift-off and survives a repeated landing on the antenna', () => {
+  const m = startOn('antenna');
+  m.step(1.5);
+  m.aim(0.12, 0.29);
+  m.step(0.26);
+  m.aim(0.12, -0.35);
+  for (let i = 0; i < 90 && m.on; i++) {
+    assert.equal(m.passage, null);
+    m.step(1 / 120);
+  }
+  assert.ok(!m.on && m.held?.key === 'antenna');
+  const lap = { route: 'roofs', start: m.ticks, index: 0 };
+  const copy = new Climb(0, JSON.parse(JSON.stringify(m.save())));
+  for (const sim of [m, copy]) {
+    assert.deepEqual(sim.passage, lap);
+    sim.step(0.27);
+    sim.aim(0.12, 0.7);
+    sim.step(0.35);
+    assert.equal(sim.on?.key, 'antenna');
+    assert.deepEqual(sim.passage, lap);
+  }
+});
+
+test('Skipping a pylon, falling on the route or using the net cancels just the attempt', () => {
+  const m = startOn('antenna', 1);
+  m.fish = 5;
+  climb(m, m.map.at('pylon-0'), [0, 1]);
+  assert.equal(m.passage.index, 1);
+  const saved = m.save();
+  for (const reason of ['skip', 'fall', 'net']) {
+    const n = new Climb(1, saved);
+    assert.deepEqual(n.passage, m.passage);
+    n.land(n.on, 0);
+    assert.deepEqual(n.passage, m.passage);
+    if (reason === 'skip') n.land(n.map.at('pylon-2'), 0);
+    if (reason === 'fall') {
+      n.peak = n.height + 3;
+      n.land(n.on, 7);
+      assert.equal(n.falls, 1);
+    }
+    if (reason === 'net') assert.ok(n.rescue());
+    assert.equal(n.passage, null);
+    assert.equal(n.fish, saved.fish);
+    assert.equal(n.floorHigh, reason === 'skip' ? n.map.at('pylon-2').id : saved.floorHigh);
+    for (let i = 1; i < 7; i++) n.land(n.map.at('pylon-' + i), 0);
+    n.land(n.map.at('dish'), 0);
+    assert.ok(!n.drain().some((e) => e.type === 'split'));
+  }
+});
+
+test('Missing, invalid or already finished V2 attempts cannot post a time on reload', () => {
+  const m = startOn('pylon-6');
+  const save = m.save();
+  const good = { route: 'roofs', start: 11000, index: 7 };
+  for (const passage of [
+    undefined, { ...good, start: m.ticks + 1 }, { ...good, index: 8 },
+    { ...good, index: 3 }, { ...good, route: 'ridge' }, { ...good, route: 'invalid' },
+  ]) {
+    const copy = new Climb(0, { ...save, passage });
+    assert.equal(copy.passage, null);
+    assert.equal(copy.on.key, 'pylon-6');
+    copy.land(copy.map.at('dish'), 0);
+    assert.ok(!copy.drain().some((e) => e.type === 'split'));
+  }
+});
 
 for (let mode = 0; mode < 3; mode++) {
   test('Each of the eight bones is within reach, mode ' + mode, () => {
@@ -1232,3 +1341,541 @@ for (let mode = 0; mode < 3; mode++) {
     }
   });
 }
+
+// Drive the actual DOM listeners, render loop and V2 profile code. Only the
+// browser shell and the two output devices (WebGL and audio) are stubs.
+const gameScript = new (require('node:vm').Script)(
+  require('node:fs').readFileSync(require.resolve('../getting-over-ted/game.js'), 'utf8'),
+);
+const Pose = require('../getting-over-ted/pose.js');
+const unit = Math.min(844 / 5.86, 390 / 5.91);
+const ms = (tick) => (tick * 1000) / 120;
+function playGame(profile = null, version = 2) {
+  const handlers = {},
+    nodes = {},
+    contacts = [];
+  let now = 0,
+    nextFrame,
+    model;
+  const store = new Map([['getting-over-ted.v' + version, JSON.stringify(profile)]]);
+  const addEventListener = (name, fn) => {
+    handlers[name] = fn;
+  };
+  const el = (id) =>
+    (nodes[id] ??= {
+      addEventListener,
+      lastElementChild: {},
+      setPointerCapture() {},
+      showModal() {
+        this.open = true;
+      },
+      close() {
+        this.open = false;
+      },
+    });
+  const click = (id) => handlers.click({ target: { closest: () => ({ dataset: { do: id } }) } });
+  gameScript.runInNewContext({
+    document: { getElementById: el, addEventListener, body: {} },
+    location: { hostname: 'example.test', protocol: 'https:' },
+    navigator: {},
+    localStorage: { getItem: (k) => store.get(k), setItem: (k, v) => store.set(k, v) },
+    matchMedia: () => ({ matches: false }),
+    addEventListener,
+    performance: { now: () => now, timeOrigin: 1.7e12 },
+    requestAnimationFrame(fn) {
+      nextFrame = fn;
+      return 1;
+    },
+    TedMountain: require('../getting-over-ted/mountain.js'),
+    TedClimb: class extends Climb {
+      emit(type, e) {
+        if (['grip', 'release', 'arrive', 'split'].includes(type))
+          contacts.push([type, this.ticks, this.map.ledges[e?.id]?.key || e?.route]);
+        super.emit(type, e);
+      }
+    },
+    ClimbView: class {
+      unit = unit;
+      cat = { skin() {} };
+      reset(m) {
+        model = m;
+      }
+      draw() {}
+      act() {}
+    },
+    ClimbSound: class {
+      stop() {}
+      begin() {}
+      act() {}
+      update() {}
+      pause() {}
+      apply() {}
+    },
+  });
+  click('start');
+  return {
+    contacts,
+    click,
+    handlers,
+    el,
+    get m() {
+      return model;
+    },
+    frame(tick) {
+      nextFrame((now = ms(tick)));
+    },
+    read() {
+      return JSON.parse(store.get('getting-over-ted.v2'));
+    },
+  };
+}
+
+function point(tick, dx = 0, dy = 0, pointerId = 1) {
+  return {
+    timeStamp: ms(tick),
+    pointerId,
+    pointerType: 'touch',
+    button: 0,
+    preventDefault() {},
+    clientX: 210 + (dx * unit) / 1.14,
+    clientY: 210 + (dy * unit) / 1.14,
+  };
+}
+function replay(hz, fps, bundle, slow, offset = 0) {
+  const game = playGame(),
+    h = game.handlers;
+  let t = slow ? 29 * 120 : 0,
+    x = 0,
+    y = 0;
+  const frameTicks = 120 / fps;
+  let next = frameTicks;
+  function renderUntil(end) {
+    while (next <= end) {
+      game.frame(next);
+      next += frameTicks;
+    }
+  }
+  renderUntil(t);
+  h.pointerdown(point(t + offset));
+  const points = [];
+  function swipe(dx, dy, ticks) {
+    for (let i = 120 / hz; i <= ticks; i += 120 / hz)
+      points.push(point(t + i + offset, x + (dx * i) / ticks, y + (dy * i) / ticks));
+    t += ticks;
+    x += dx;
+    y += dy;
+  }
+  if (slow) swipe(0.1, 0, 48);
+  else {
+    swipe(-0.79, -0.27, 20);
+    swipe(0, 0, 12);
+    swipe(-0.8, 2.25, 8);
+  }
+  for (let i = 0; i < points.length; i += bundle) {
+    const group = points.slice(i, i + bundle);
+    const last = group.at(-1);
+    renderUntil(last.timeStamp * 0.12);
+    // Some dispatchers also include the parent endpoint, others omit it.
+    const samples = (i / bundle) % 2 ? group.slice(0, -1) : group;
+    h.pointermove({ ...last, getCoalescedEvents: () => samples });
+    assert.ok(game.m.ticks >= Math.floor(last.timeStamp * 0.12 - 1e-8));
+  }
+  assert.ok(game.m.tx !== 0.79, 'target moves while the finger is down');
+  if (!slow && !offset) {
+    assert.equal(game.m.held?.key, 'floor');
+    assert.ok(Math.abs(game.m.grip.u + 0.26790181448) < 1e-9);
+    assert.ok(Math.abs(game.m.vy - 2.0097312793) < 1e-9);
+  }
+  h.pointerup(points.at(-1));
+  renderUntil(t + (slow ? 2 : 240));
+  game.frame(t + (slow ? 2 : 240) + offset);
+  game.click('pause');
+  return { ...game, slot: game.read().saved[0] };
+}
+
+for (const hz of [30, 60, 120]) {
+  for (const slow of [false, true]) {
+    test('Live input at ' + hz + ' Hz · ' + (slow ? 'wake' : 'launch') + ' across frames and batches', () => {
+      for (const fps of [30, 60, 120]) {
+        for (const batch of [...new Set([1, hz / 30])]) {
+          const { m, contacts, slot } = replay(hz, fps, batch, slow);
+          if (slow) {
+            assert.equal(m.tx.toFixed(4), '0.8599');
+            assert.equal(m.perched.toFixed(3), '0.017');
+            assert.equal(Pose.tuck(m.perched), 0);
+            assert.equal(m.slept, true);
+            assert.equal(m.ticks, 3530);
+            assert.deepEqual(contacts, []);
+          } else {
+            assert.equal(m.ticks, 280);
+            assert.equal(m.on.key, 'cartons');
+            assert.equal(m.high.toFixed(3), '3.195');
+            assert.ok(Math.abs(slot.x - 0.59527052553) < 1e-9);
+            assert.ok(Math.abs(slot.y - 3.51891448502) < 1e-9);
+            assert.deepEqual(contacts, [
+              ['grip', 39, 'floor'],
+              ['release', 67, undefined],
+              ['arrive', 122, 'cartons'],
+            ]);
+          }
+          const copy = new Climb(0, slot, 2);
+          for (const k of ['x', 'y', 'vx', 'vy', 'tx', 'ty', 'stand', 'perched', 'ticks'])
+            assert.equal(copy[k], m[k], k);
+          assert.ok(Math.abs(copy.rest - m.rest) < 1e-9);
+        }
+      }
+    });
+  }
+}
+
+test('Fractional tick phase does not depend on sample or display frequency', () => {
+  const a = replay(30, 120, 1, false, 0.37);
+  for (const hz of [60, 120]) {
+    const b = replay(hz, 30, hz / 30, false, 0.37);
+    assert.deepEqual(a.contacts, b.contacts);
+    for (const k of ['x', 'y', 'vx', 'vy', 'tx', 'ty', 'high', 'rest'])
+      assert.ok(Math.abs(a.slot[k] - b.slot[k]) < 1e-9, k);
+  }
+});
+
+test('Replant, same timestamp, stale samples, holds and cancellation never replay travel', () => {
+  const g = playGame(),
+    h = g.handlers,
+    m = g.m;
+  h.pointerdown(point(0));
+  h.pointermove(point(0, 0.12));
+  const tx = m.tx;
+  assert.ok(Math.abs(tx - 0.91) < 1e-10);
+  h.pointerdown(point(1, 3, 2, 2));
+  h.pointermove(point(3, 4, 3, 2));
+  h.pointerup(point(4, 4, 3, 2));
+  assert.equal(m.tx, tx);
+  g.frame(12);
+  g.frame(18);
+  h.pointermove(point(2, 1));
+  h.pointermove(point(1, -1));
+  assert.equal(m.tx, tx);
+  h.pointermove(point(20, 1.1));
+  assert.ok(Math.abs(m.tx - tx - 0.1) < 1e-10);
+  h.pointermove(point(20.4, 1.2));
+  h.pointercancel(point(21, 2));
+  g.frame(22);
+  h.pointermove(point(22, 3));
+  assert.ok(Math.abs(m.tx - tx - 0.1) < 1e-10);
+  h.pointerdown(point(22, -3, -2, 3));
+  for (let i = 23; i < 121; i++) g.frame(i);
+  assert.equal(m.ticks, 120);
+  const rx = m.rx;
+  h.pointermove(point(122, -2.7, -2, 3));
+  assert.ok(Math.abs(m.rx - rx) < 1e-8, 'no movement spread backwards over the hold');
+  h.lostpointercapture(point(123, 2, 3, 3));
+  assert.ok(Math.abs(m.tx - tx - 0.4) < 1e-10);
+});
+
+test('A busy browser can deliver a correction late without losing it or advancing twice', () => {
+  const { m, frame, handlers: h } = playGame();
+  h.pointerdown(point(0));
+  frame(9);
+  h.pointermove(point(2, 0.05)); // Delivered about 58 ms late, after the frame has run.
+  assert.equal(m.ticks, 9);
+  assert.ok(Math.abs(m.tx - 0.84) < 1e-9);
+  h.pointerup(point(2, 0.05));
+  frame(12);
+  assert.equal(m.ticks, 12);
+  assert.ok(Math.abs(m.tx - 0.84) < 1e-9);
+});
+
+test('Sleep withstands small jitter, then ends on directed motion or a slow reversal after reload', () => {
+  const m = new Climb(0, null, 2);
+  m.step(35);
+  assert.equal(Pose.tuck(m.perched), 1);
+  assert.equal(m.drain().filter((e) => e.type === 'sleep').length, 1);
+  for (let i = 0; i < 360; i++) {
+    m.aim(0.79 + (i % 2 ? 0.001 : -0.001), 0.18);
+    m.step(1 / 120);
+  }
+  assert.ok(m.perched > 37.9);
+  const n = new Climb(0, m.save(), 2);
+  assert.equal(Pose.tuck(n.perched), 1);
+  const before = n.tx;
+  for (const d of [0.001, 0.002, 0.001, 0, -0.001, -0.002]) {
+    n.aim(before + d, n.ty);
+    n.step(1 / 120);
+    assert.equal(Pose.tuck(n.perched), 1);
+  }
+  n.nudge(-0.0011, 0);
+  n.step(1 / 120);
+  assert.equal(Pose.tuck(n.perched), 0);
+  assert.ok(n.perched <= 1 / 120);
+  assert.ok(Math.abs(n.tx - before + 0.0031) < 1e-10);
+  assert.equal(n.vx, 0);
+  assert.equal(n.vy, 0);
+});
+
+test('Contact · the paw seats first, the shoulder takes load in 75 ms and rebounds on release', () => {
+  const m = new Climb(0, null, 2),
+    p = new Pose();
+  function draw() {
+    for (const event of m.drain()) p.act(event);
+    const state = m.save();
+    p.update(m, 1 / 60, m.angle, false, false);
+    const arm = p.arm(m.px - m.x, m.py - m.y, true, 0.443 + p.y);
+    assert.deepEqual(arm.joints.at(-2).slice(0, 2), [m.px - m.x, m.py - m.y]);
+    assert.deepEqual(m.save(), state);
+  }
+  m.aim(0.2, -0.36);
+  m.step(9 / 120);
+  assert.equal(m.held.mat, 'wood');
+  draw();
+  assert.ok(p.squeeze > 0 && p.load === 0);
+  m.step(4 / 120);
+  draw();
+  assert.ok(p.load > 0 && p.load < 0.18 + 0.82 * m.strain);
+  m.step(5 / 120);
+  draw();
+  const load = p.load;
+  assert.ok(Math.abs(load - (0.18 + 0.82 * m.strain)) < 1e-9);
+  m.nudge(0, 0.32);
+  draw();
+  assert.equal(p.squeeze, 0);
+  assert.equal(p.load, load);
+  m.step(0.05);
+  draw();
+  assert.ok(p.load > 0 && p.load < load);
+  m.step(0.06);
+  draw();
+  assert.equal(p.load, 0);
+});
+
+test('Contact · material, slip and brake change the joints even with reduced motion', () => {
+  function contact(mat, sliding = 0, still = false) {
+    const m = new Climb(0, null, 2);
+    m.aim(0.2, -0.36);
+    m.step(0.2);
+    m.held.mat = mat;
+    m.sliding = sliding;
+    const p = new Pose().update(m, 1 / 60, 0, still, false);
+    const arm = p.arm(m.px - m.x, m.py - m.y, true, 0.443);
+    return { bend: arm.elbowX, shoulder: arm.joints[2][1], ...p };
+  }
+  for (const still of [false, true]) {
+    const wood = contact('wood', 0, still),
+      card = contact('card', 0, still),
+      sliding = contact('wood', 1, still);
+    assert.ok(card.flex > wood.flex && card.shoulder < wood.shoulder);
+    assert.ok(wood.squeeze > card.squeeze && wood.squeeze > sliding.squeeze);
+    assert.ok(sliding.scratch > 0 && sliding.bend !== wood.bend);
+    const m = new Climb(0, null, 2),
+      p = new Pose();
+    m.scrabble = 0.34;
+    p.update(m, 0, 0, still, false);
+    assert.ok(p.scratch > 0);
+    m.stand = m.map.at('chute').id;
+    m.brake = 0.85;
+    p.update(m, 0, 0, still, false);
+    assert.ok(p.brace > 0 && p.squeeze > 0 && p.scratch === 0 && !m.grip);
+  }
+});
+
+test('Contact · a harder landing folds deeper, the low corner leads, an edge catch stays asymmetric', () => {
+  function landing(speed, angle = 0, edge = false) {
+    const m = new Climb(0, null, 2),
+      p = new Pose();
+    m.angle = angle;
+    if (edge) m.x = m.on.x + m.on.width / 2 + 0.2;
+    m.land(m.on, speed);
+    for (const e of m.drain()) p.act(e);
+    const wear = m.wear;
+    m.ticks += 5;
+    p.update(m, 0, 0, false, false);
+    const { impact, corner } = p;
+    m.ticks += 30;
+    p.update(m, 0, 0, false, false);
+    assert.equal(p.impact, 0);
+    assert.equal(Math.abs(p.corner), 0);
+    assert.equal(m.wear, wear);
+    return { impact, corner };
+  }
+  const full = landing(11);
+  assert.ok(full.impact > landing(5).impact && full.corner === 0);
+  assert.ok(landing(11, 0.25).corner < 0 && landing(11, -0.25).corner > 0);
+  const edge = landing(11, 0, true);
+  assert.ok(edge.corner < 0 && edge.impact < full.impact);
+});
+
+test('Contact · multiple physics ticks trigger the claw layers, release and landing only once per frame', () => {
+  const context = { TedAudio: class {}, window: {} };
+  const file = require.resolve('../getting-over-ted/sound.js');
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(file, 'utf8'), context);
+  const sound = new context.window.ClimbSound({ effects: true });
+  const m = new Climb(0, null, 2);
+  const sounds = [];
+  sound.ctx = { currentTime: 1 };
+  for (const method of ['_air', '_tone', 'sample', 'collar']) sound[method] = () => sounds.push(method);
+  for (const event of [
+    { type: 'grip', mat: 'wood', speed: 8, catchSpeed: 5 },
+    { type: 'release', mat: 'wood', vy: 5 },
+    { type: 'land', mat: 'card', speed: 10, edge: 0.5 },
+  ]) {
+    sounds.length = 0;
+    sound.act(event, m);
+    const count = sounds.length;
+    assert.ok(count > 0);
+    sound.act(event, m);
+    assert.equal(sounds.length, count);
+  }
+});
+
+test('V1 profile migration keeps summit records, skins and bones without inventing splits', () => {
+  const old = new Climb(2);
+  old.step(0.75);
+  old.fish = 17;
+  const profile = {
+    mode: 2,
+    best: [340.5, 398, 421],
+    wins: 4,
+    skin: 6,
+    bones: 255,
+    badges: 9,
+    saved: [null, null, old.save()],
+    history: [{ runs: 5 }, { runs: 4 }, { runs: 7 }],
+  };
+  const game = playGame(profile, 1);
+  game.click('pause');
+  const migrated = game.read();
+  for (const k of ['mode', 'best', 'wins', 'skin', 'bones', 'badges'])
+    assert.deepEqual(migrated[k], profile[k], k);
+  assert.deepEqual(
+    migrated.history.map((h) => h.runs),
+    [5, 4, 7],
+  );
+  assert.deepEqual(
+    migrated.history.map((h) => h.splits),
+    [{}, {}, {}],
+  );
+  assert.equal(migrated.saved[2].v, 2);
+  assert.equal(migrated.saved[2].fish, 17);
+  assert.equal(migrated.saved[2].ticks, old.ticks);
+  assert.equal(playGame(migrated).m.fish, 17);
+});
+
+test('Only a faster finish replaces the selected mode’s split, even across pause and reload', () => {
+  const m = chimney(0);
+  for (const key of ['ridge-0', 'ridge-1', 'ridge-2', 'ridge-3']) climb(m, m.map.at(key));
+  const bone = m.map.bones[6];
+  move(m, bone.x - m.x, bone.y - m.y, 0.27, 0.13);
+  for (const force of ridgePushes[0].slice(0, 3)) {
+    pushAcross(m, 1, force);
+    m.step(0.48);
+  }
+  assert.equal(m.on.key, 'ridge-6');
+  const saved = [m.save(), null, null];
+  for (const previous of [undefined, 1630, 1524, 1400]) {
+    const game = playGame({
+      saved,
+      prefs: { guide: false },
+      bones: 64,
+      history: [{ splits: { roofs: 1870, ridge: previous } }, { splits: { ridge: 1516 } }],
+    });
+    assert.doesNotMatch(game.el('hint').textContent, /Über den Grat/);
+    game.click('pause');
+    game.frame(36000);
+    game.click('resume');
+    game.frame(36000);
+    assert.equal(game.m.ticks, m.ticks);
+    assert.deepEqual(game.m.passage, m.passage);
+    assert.equal(game.read().history[0].splits.ridge, previous);
+    pushAcross(game.m, 1, ridgePushes[0][3]);
+    game.m.step(0.48);
+    // Blur between the landing tick and the next render must commit both
+    // the position and the result, even if the page closes immediately.
+    if (previous === undefined) game.handlers.blur();
+    else game.frame(36000);
+    const result = game.read();
+    const best = Math.min(previous ?? Infinity, 1524);
+    assert.deepEqual(
+      result.history.map((h) => h.splits),
+      [{ roofs: 1870, ridge: best }, { ridge: 1516 }, {}],
+    );
+    assert.equal(result.saved[0].stand, m.map.at('snow').id);
+    assert.equal(result.saved[0].passage, undefined);
+    assert.equal(game.contacts.filter(([type]) => type === 'split').length, 1);
+    if (previous === undefined) {
+      game.click('resume');
+      game.frame(36000);
+    }
+    assert.match(game.el('hint').textContent, /Über den Grat · 12,700 s/);
+    assert.equal(game.el('hint').textContent.includes('Bestzeit!'), !previous || previous > 1524);
+
+    const reloaded = playGame(result);
+    reloaded.frame(10);
+    assert.ok(!reloaded.contacts.some(([type]) => type === 'split'));
+    assert.doesNotMatch(reloaded.el('hint').textContent, /Über den Grat/);
+    reloaded.click('pause');
+    reloaded.click('home');
+    reloaded.click('records');
+    assert.match(reloaded.el('sheet').innerHTML, /Über den Dächern.*15,583 s/);
+    assert.match(reloaded.el('sheet').innerHTML, best === 1524 ? /12,700 s/ : /11,667 s/);
+    reloaded.click('back');
+    reloaded.click('modes');
+    reloaded.click('mode1');
+    reloaded.click('records');
+    assert.match(reloaded.el('sheet').innerHTML, /Über den Grat.*12,633 s/);
+    assert.doesNotMatch(reloaded.el('sheet').innerHTML, /Über den Dächern/);
+  }
+});
+
+test('Releasing a finger preserves a loaded grip. Blur drops only pending input, not momentum', () => {
+  const game = playGame(),
+    { m, handlers: h } = game;
+  h.pointerdown(point(0));
+  for (let i = 1; i <= 20; i++) h.pointermove(point(i, (-0.79 * i) / 20, (-0.27 * i) / 20));
+  h.pointermove(point(32, -0.79, -0.27));
+  for (let i = 1; i <= 8; i++) h.pointermove(point(32 + i, -0.79 - (0.8 * i) / 8, -0.27 + (2.25 * i) / 8));
+  assert.equal(m.held?.key, 'floor');
+  h.pointerup(point(40, -1.59, 1.98));
+  h.pointerdown(point(40, 2, 2, 7));
+  assert.equal(m.held?.key, 'floor');
+  h.pointermove(point(40.5, 2.05, 2, 7));
+  assert.ok(m.vy > 1.9);
+  assert.ok(Math.abs(m.rest - 1 / 240) < 1e-9);
+  h.blur();
+  const saved = game.read();
+  const copy = playGame(saved);
+  assert.deepEqual(copy.m.grip, m.grip);
+  for (const k of ['vx', 'vy', 'x', 'y', 'rest', 'tx', 'ty']) assert.equal(copy.m[k], m[k], k);
+  game.click('resume');
+  h.pointermove(point(41, 1, 1, 7));
+  for (let tick = 1; tick <= 240; tick += 3) {
+    game.frame(tick);
+    copy.frame(tick);
+  }
+  assert.equal(JSON.stringify(m.save()), JSON.stringify(copy.m.save()));
+  assert.equal(m.on?.key, 'cartons');
+});
+
+test('Hover consumes only the missing endpoint, Shift and right-button reposition work across batches', () => {
+  const { m, handlers: h } = playGame();
+  const mouse = (x, movementX, timeStamp) => ({
+    clientX: x,
+    clientY: 130,
+    movementX,
+    movementY: 0,
+    pointerType: 'mouse',
+    timeStamp,
+  });
+  for (const [last, total] of [
+    [110, 10],
+    [120, 12],
+  ]) {
+    const from = m.tx;
+    const batch = [mouse(last - 6, 4, last), mouse(last, 6, last + 1)];
+    h.pointermove({ ...mouse(last + total - 10, total, last + 2), getCoalescedEvents: () => batch });
+    assert.ok(Math.abs(m.tx - from - (total * 1.14) / unit) < 1e-10);
+  }
+  const from = m.tx;
+  h.pointermove({ ...mouse(180, 58, 131), buttons: 2 });
+  assert.equal(m.tx, from);
+  h.pointermove({ ...mouse(190, 10, 140), shiftKey: true });
+  assert.ok(Math.abs(m.tx - from - (10 * 1.14 * 0.39) / unit) < 1e-10);
+});

@@ -342,15 +342,17 @@
         return obj;
       };
       this.front = solid(0, -0.049, 0.348, 1.015, 0.697, 0.065, 0xffffff);
+      this.front.geometry = cube.clone();
       solid(0, -0.387, 0, 1.02, 0.045, 0.7, 0x835134);
-      solid(0, 0.205, 0, 0.98, 0.066, 0.65, 0x492b24);
-      solid(0, 0.29, -0.323, 1.04, 0.24, 0.05, 0xe3a668);
+      this.inner = solid(0, 0.205, 0, 0.98, 0.066, 0.65, 0x492b24);
+      this.back = solid(0, 0.29, -0.323, 1.04, 0.24, 0.05, 0xe3a668);
       for (const side of [-1, 1]) {
         this.shapes.push(solid(0.498 * side, -0.044, 0, 0.04, 0.686, 0.69, 0xaa6937));
         this.shapes.push(solid(0.61 * side, 0.246, 0, 0.24, 0.034, 0.68, 0xe1a05e, -0.29 * side));
       }
       this.flap = solid(0, 0.292, 0.39, 1.05, 0.044, 0.047, 0xffcd8c);
       this.flap.geometry = new T.BoxGeometry(1, 1, 1, 20, 1, 1);
+      this.unfolded = this.flap.geometry.attributes.position.clone();
       this.chest = bib(r.trunk.material);
       this.scene.add(this.chest);
       fringe(this.chest, 1, 1, 1.14, 0x73727d, 32);
@@ -387,10 +389,9 @@
       this.pose = new ClimberPose();
       this.clock = 0;
       this.puff = this.salute = this.lick = this.thump = 0;
-      this.dip = 0;
+      this.foldCorner(0);
       this.shock = 0;
       this.cheer = 0;
-      this.grasp = 0;
       this.look = 0;
       this.tired = 0;
       this.appraisal = this.pride = this.irritation = this.attention = this.cueSide = 0;
@@ -412,10 +413,9 @@
       this.attention = 1;
     }
     act(event) {
+      this.pose.act(event);
       if (event.recordHeight) this.pride = 1;
       if (event.type === 'saveGrip') this.appraisal = 1;
-      if (event.type === 'grip') this.grasp = 1;
-      if (event.type === 'land') this.dip = sat(event.speed / 10);
       if (event.type === 'fall') {
         this.shock = 1;
         const repeat = max(event.repeat, event.attempts || 0);
@@ -427,29 +427,44 @@
       if (event.type === 'ham') this.lick = 1;
       if (['area', 'fish', 'higher', 'switch'].includes(event.type)) this.cheer = 0.85;
     }
+    // Compress the top of each wall independently, leaving the base and
+    // permanent dents in place. The resting paw follows this same rim.
+    foldCorner(corner) {
+      if (corner === this.corner) return;
+      this.corner = corner;
+      const front = this.front.geometry.attributes.position;
+      for (let i = 0; i < front.count; i++)
+        if (front.getY(i) > 0) front.setY(i, 0.5 - (2 * front.getX(i) * corner) / this.front.scale.y);
+      front.needsUpdate = true;
+      this.inner.rotation.z = this.back.rotation.z = this.flap.rotation.z = -Math.atan(2 * corner);
+      for (let i = 0; i < this.shapes.length; i += 2) {
+        const drop = i === 0 ? -corner : corner;
+        this.shapes[i].scale.y = 0.686 - drop;
+        this.shapes[i].position.y = -0.044 - drop / 2;
+        this.shapes[i + 1].position.y = 0.246 - drop;
+      }
+    }
     draw(ctx, sx, sy, u, m, dt, mode, still, ending = 0) {
       const menu = mode === 'menu',
         r = this.rig;
       const t = still ? 0 : (this.clock += dt);
       const resting = menu || !!ending;
-      const idle = resting ? 0 : m.perched;
+      const idle = resting || !m.on || m.grip ? 0 : m.perched;
       // A sleeping cat draws in the unladen paw. The very first input
       // restores the world-space target with no delay or simulated movement.
-      this.tuck = still ? 0 : sat((idle - 28) * 1.4);
+      this.tuck = still ? 0 : ClimberPose.tuck(idle);
       const pose = this.pose.update(m, dt, resting || still ? 0 : m.angle, still, resting, this.tuck);
       this.salute = max(0, this.salute - dt / 1.3);
       this.lick = max(0, this.lick - dt / 1.5);
-      this.grasp = max(0, this.grasp - dt * 4.6);
       this.thump = max(0, this.thump - dt / 1.85);
-      this.dip = max(0, this.dip - dt * 2.75);
       this.shock = max(0, this.shock - dt * 0.66);
       this.cheer = max(0, this.cheer - dt * 1.46);
-      const skating = !still && !menu && !ending ? sat((m.glide || 0) / 5) : 0;
+      const skating = !still && !resting ? sat((m.glide || 0) / 5) * (1 - pose.brace) : 0;
       const falling = !m.grip && !m.on?.smooth && !menu && !ending ? sat((-m.vy - 2) / 8) : 0,
         effort = m.grip ? sat(0.7 * m.strain + 0.32 * Math.hypot(m.px - m.x, m.py - m.y)) : 0;
       const relief = sat(m.catchTime * 0.86),
         glare = sat(m.glare * 2.4);
-      const expression = max(this.shock, falling, 0.79 * skating, sat(m.scrabble * 2));
+      const expression = max(this.shock, falling, 0.79 * skating, pose.catch, pose.scratch);
       const active = !still && !menu && !ending;
       this.attention = max(0, this.attention - dt * 1.48);
       this.appraisal = max(0, this.appraisal - dt * 0.74);
@@ -458,12 +473,12 @@
       const checkBelow = active ? sin(PI * this.appraisal) : 0;
       const glance = active && m.on ? sin(PI * this.pride) : 0;
       const annoyed = active ? this.irritation : 0;
-      const bracePull = active && m.grip && !m.on && !m.pivot ? sat(m.vy * 0.21 + m.strain * 0.52) : 0;
+      const bracePull = !resting && m.grip && !m.on && !m.pivot ? sat(m.vy * 0.21 + pose.load * 0.52) : 0;
       const bone = active && m.temptation;
       const pawAtBone = bone ? sin((PI * (idle - 4)) / 3) ** 2 * (0.8 + 0.2 * cos(10 * idle)) : 0;
       const boneX = bone ? bone.x - m.x : 0,
         boneY = bone ? bone.y - m.y : 0;
-      const proud = active && !falling && !m.pivot ? sin(PI * this.salute) : 0;
+      const proud = active && !falling && !m.grip && !m.brake ? sin(PI * this.salute) : 0;
       const lick = active && !falling ? sin(PI * this.lick) * sat(1.4 * sin((1 - this.lick) * PI * 3)) : 0;
       this.tongue.visible = lick > 0.015;
       if (this.tongue.visible) {
@@ -487,21 +502,20 @@
         this.moth.rotation.z = 0.42 * cos(visit * 17);
         this.moth.scale.set(watch * (0.74 + 0.26 * sin(t * 24)), watch, watch);
       }
-      const strain = still ? 0 : m.strain;
-      const scratch = still ? 0 : max(sat(m.scrabble * 3), sat(m.sliding * 1.6));
-      const tremor = strain * 0.026 * sin(t * 63) + scratch * 0.044 * sin(t * 38);
+      const { scratch, impact, squeeze } = pose;
+      const tremor = still ? 0 : pose.load * 0.026 * sin(t * 63) + scratch * 0.044 * sin(t * 38);
       this.skin(this.design, Math.min(5, Math.ceil(m.wear * 5)));
+      this.foldCorner(pose.corner);
       for (let i = 1; i < this.shapes.length; i += 2) {
         const side = i === 1 ? -1 : 1;
         this.shapes[i].rotation.z =
-          -side * (0.29 + m.wear * (i === 1 ? 0.54 : 0.26) + (still ? 0 : 0.19 * sin(t * 17) * this.dip));
+          -side * (0.29 + m.wear * (i === 1 ? 0.54 : 0.26) + (still ? 0 : 0.19 * sin(t * 17) * impact));
       }
       const wash = active ? sin(PI * sat((idle - 12) / 4)) ** 2 : 0;
       const yawn = active ? sin(PI * sat((idle - 24.5) / 3.25)) ** 2 : 0;
       const sleep = ending ? sat((ending - 3) / 2) : idle > 28 ? 1 : 0;
-      this.tired += (sleep - this.tired) * (1 - Math.exp(-dt * 3));
+      this.tired = sleep ? this.tired + (sleep - this.tired) * (1 - Math.exp(-dt * 3)) : 0;
       const collapse = this.tired,
-        impact = still ? 0 : this.dip * sin(this.dip * PI),
         breathe = sin(t * 2.5) * 0.014 + relief * 0.031 * sin((1.65 - m.catchTime) * 5) + 0.019 * yawn;
       const aim = menu ? 0.04 * sin(t * 0.96) : sat(abs(m.px - m.x)) * Math.sign(m.px - m.x);
       const lookAt =
@@ -665,17 +679,16 @@
       // The portrait rig faces the camera after a half-turn, so convert
       // world x and depth exactly once, at the skinning boundary.
       const reach = !resting;
-      const squeeze = m.grip && reach ? 0.43 + 0.42 * strain + 0.15 * this.grasp : 0;
-      const restX = -pose.side * 0.324;
+      const restX = -pose.side * (0.324 + 0.065 * pose.brace);
       const brace = sat(1 - proud - bat - wash - falling - pawAtBone);
       const lip = this.flap.geometry.attributes.position;
       for (let i = 0; i < lip.count; i++) {
         const x = lip.getX(i);
         const press = (center) => sat(1 - ((x - center) / 0.215) ** 2) ** 2;
         const force =
-          brace * press(restX) * (0.29 + 0.57 * squeeze + 0.52 * impact + 0.23 * bracePull) +
+          brace * press(restX) * (0.29 + 0.57 * pose.brace + 0.52 * impact + 0.23 * bracePull) +
           0.35 * press(pose.side * 0.324) * (resting ? 1 : this.tuck);
-        lip.setY(i, Math.sign(lip.getY(i)) * 0.5 - force * 0.4);
+        lip.setY(i, this.unfolded.getY(i) - force * 0.4);
       }
       lip.needsUpdate = true;
       const hand = (leg, x, y, working, weight, seat) => {
@@ -687,7 +700,7 @@
         if (leg === r.legs[2]) {
           this.occluded = arm.z < 0.41 && Math.hypot((x + headX) / 0.42, (y - headY) / 0.35) < 1;
         }
-        const clench = working ? squeeze : 0.44 * weight;
+        const clench = working ? squeeze : (0.44 + 0.44 * pose.brace) * weight;
         const size = working ? 1.76 : 1.58;
         leg.foot.scale.set(
           size * (1 + 0.087 * clench + 0.08 * falling),
@@ -704,7 +717,7 @@
             : -pose.turn + pose.side * (0.11 + 0.24 * proud * sin(4 * PI * this.salute)),
           'ZXY',
         );
-        leg.flex(t, clench, falling, working ? scratch : 0, working && (squeeze > 0 || scratch > 0));
+        leg.flex(t, clench, falling, working ? scratch : 0, working && (!!m.grip || scratch > 0));
         const shadow = this.shadows[leg === r.legs[2] ? 0 : 1];
         shadow.position.set(seat, 0.281, 0.418);
         shadow.scale.set(0.365, 0.098, 1);
@@ -737,7 +750,7 @@
           0.46 * proud +
           0.61 * bat +
           pawAtBone * min(0.53, max(0.06, boneY - seatY)) -
-          0.024 * bracePull +
+          0.024 * pose.brace +
           falling * (0.13 + 0.042 * sin(11 * t)),
         false,
         brace,

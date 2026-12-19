@@ -37,6 +37,7 @@
     ['Kuschelkater', 'Mehr Halt, breitere Kanten und ein Sicherheitsnetz in jedem Gebiet.'],
     ['Neun Leben waren gestern', 'Schmale Kanten und weniger Halt. Jede Bewegung zählt.'],
   ];
+  const passages = { roofs: 'Über den Dächern', ridge: 'Über den Grat' };
   const skins = [
     'Umzugskarton',
     'Burgerbox',
@@ -106,6 +107,7 @@
       attempts: 0,
       bestLedge: 0,
       lastVisit: 0,
+      splits: {},
     })),
     saved: [null, null, null],
     badges: 0,
@@ -150,6 +152,10 @@
         const resolve = (name, id) =>
           name ? course.byKey.get(name)?.id || 0 : Number.isInteger(id) ? course.ledges[id]?.id || 0 : 0;
         const h = data.history[i];
+        for (const route of Object.keys(passages)) {
+          const ticks = past?.splits?.[route];
+          if (Number.isSafeInteger(ticks) && ticks > 0) h.splits[route] = ticks;
+        }
         h.stuck = resolve(past?.stuckKey, past?.stuck);
         h.bestLedge = data.best[i] ? course.summit : resolve(past?.bestKey, past?.bestLedge);
         if (
@@ -198,6 +204,9 @@
     }
   }
   const time = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  // A tick is shorter than a hundredth, so retain the distinction between
+  // consecutive finishes. Store integer simulation ticks in each mode.
+  const splitTime = (ticks) => (ticks / 120).toFixed(3).replace('.', ',') + ' s';
   const meter = (h) => Math.floor(h * 10) / 10 + ' m';
   let model = new TedClimb(0, null, 2),
     view,
@@ -212,6 +221,8 @@
     activeTime = 0,
     subUntil = 0,
     bannerUntil = 0,
+    splitUntil = 0,
+    splitText = '',
     frame = 0,
     record = false;
   const keys = new Set(),
@@ -244,6 +255,7 @@
   }
   function clear() {
     keys.clear();
+    if (touch && canvas.hasPointerCapture?.(touch.id)) canvas.releasePointerCapture(touch.id);
     touch = null;
   }
   function showMenu() {
@@ -274,7 +286,7 @@
     model = new TedClimb(data.mode, slot, 2);
     ending = 0;
     lastSave = model.time;
-    activeTime = bannerUntil = subUntil = 0;
+    activeTime = bannerUntil = subUntil = splitUntil = 0;
     record = false;
     const past = data.history[data.mode],
       resumeRun = !fresh && model.time > 0;
@@ -308,6 +320,10 @@
     if (!frame) frame = requestAnimationFrame(loop);
   }
   function pause() {
+    if (mode !== 'run') return;
+    // A pointer handler may already have reached a finish since the last
+    // frame. Settle those events before snapshotting the position.
+    events();
     if (mode !== 'run') return;
     clear();
     mode = 'pause';
@@ -489,6 +505,12 @@
           'Höhenrekord · ' + modes[data.mode][0],
           meter(model.map.ledges[data.history[data.mode].bestLedge].oy),
         ) +
+        Object.entries(passages)
+          .map(([route, name]) => {
+            const ticks = data.history[data.mode].splits[route];
+            return ticks ? stat('<small>' + name + '</small>', splitTime(ticks)) : '';
+          })
+          .join('') +
         stat('Gipfelsiege', data.wins) +
         stat('Goldene Gräten', count(data.bones) + ' / 8') +
         button('skins', 'Karton wechseln') +
@@ -511,13 +533,15 @@
     } else if (name === 'help') {
       title = 'Eine Pfote reicht';
       text =
-        '<p><b>1 · Greifen</b> Zieh mit einem Finger oder der Maus irgendwo im Bild. Führe die Pfote über eine Kante und senke sie, bis der Ring grün wird.</p>' +
+        '<p><b>1 · Greifen</b> Zieh mit einem Finger oder der Maus irgendwo im Bild. Führe die Pfote über eine Kante und senke sie, bis der Ring grün wird. Der Punkt zeigt die Stelle, die trägt. Gold bedeutet weichen Karton, Orange warnt vor dem Abrutschen.</p>' +
         '<p><b>2 · Hochziehen</b> Zieh langsam nach unten und zur Seite, aus der du kommst. Ted schiebt sich in die Gegenrichtung. Heb die Pfote ein wenig an, um loszulassen.</p>' +
         '<p><b>3 · Schwung holen</b> Drück die Pfote schnell gegen den Boden und wisch schräg weg. In der Luft kannst du dich an der nächsten Kante einhaken.</p>' +
         '<p><b>4 · Pendeln</b> Sobald Ted einen blauen Ring greift oder sich im Fallen seitlich an einer Kante fängt, schwingt er von selbst. Zieh die Pfote für mehr Schwung in die Gegenrichtung. Wisch am höchsten Punkt kurz nach oben, um loszulassen.</p>' +
         '<p><b>5 · Mitfahren</b> Bleib kurz auf dem Fernseher, der Wäscheleine, dem Tram oder der Kranladung sitzen. Teds Gewicht setzt sie in Bewegung. Auf der Schoggi bestimmt er, welche Seite kippt.</p>' +
         '<p><b>6 · Eisbahn</b> Stütz dich links auf dem Fels ab und schieb den Karton nach rechts. Heb die Pfote für Tempo. Beim Schleifen bremst sie. Auf blankem Eis hält sie nicht. Dunkle Felskanten tragen dein Gewicht.</p>' +
-        '<p>Finger anheben zum Neuansetzen. Umschalt verlangsamt die Maus für feine Bewegungen. Am PC lässt sich die Pfote mit der Maus führen. Halte die rechte Maustaste zum Neuansetzen. Mit den Pfeiltasten oder WASD geht es auch. P und Esc pausieren.</p>' +
+        '<p><b>Fein steuern</b> Zieh langsam für kleine Korrekturen. Auch wenn Ted schläft, folgt er dir. Zum Neuansetzen hebst du den Finger ab oder hältst die rechte Maustaste. Der Griff bleibt dabei bestehen. Zum Lösen führst du die Pfote nach oben.</p>' +
+        '<p>Umschalt bremst die Maus. Pfeiltasten oder WASD führen die Pfote. P und Esc pausieren.</p>' +
+        '<p><b>Freiwillige Bestzeiten</b> Von der Antenne über alle sieben Masten zur Schüssel oder vom Sattel über alle sieben Gratkanten zum Schnee. Lande der Reihe nach auf jeder Kante. Die Uhr läuft ab dem Absprung bis zur Landung am Ziel. Dann siehst du deine Zeit. Ein Sturz, eine Rettung oder ein Abstecher beendet nur den Zeitversuch. Die Rekorde gelten pro Modus. Tram und Eisrinne bleiben offen.</p>' +
         '<p>Ein Doppelpfeil markiert grosse Sprünge. Wische senkrecht nach unten, dann im Flug rasch zur nächsten Kante. Goldene Ringe sind versteckte Abkürzungen für die Pfote. Die gelben Schalter verändern den Weg. Sammle acht goldene Gräten für einen besonderen Karton. Im Kuschelkater-Modus fängt ein Netz tiefe Stürze ab.</p>';
     } else if (name === 'end') {
       title = record ? 'Neue Bestzeit!' : 'Endlich Sonne!';
@@ -575,6 +599,16 @@
       view.act(e, m);
       sound.act(e, m);
       switch (e.type) {
+        case 'split': {
+          const best = history.splits[e.route];
+          const faster = !best || e.ticks < best;
+          if (faster) history.splits[e.route] = e.ticks;
+          splitText = passages[e.route] + ' · ' + splitTime(e.ticks) + (faster ? ' · Bestzeit!' : '');
+          splitUntil = activeTime + 3;
+          // Result and position past the finish go into the same snapshot.
+          save();
+          break;
+        }
         case 'travel':
           if (prefs.guide && activeTime > bannerUntil)
             banner(
@@ -714,26 +748,63 @@
       else if (m.height > m.map.top - 1.8 && !(m.flags & 128))
         hint = 'Das goldene Glöckchen weiter unten fehlt noch.';
     }
-    label('hint', hint);
+    label('hint', mode === 'run' && activeTime < splitUntil ? splitText : hint);
   }
-  // A long frame can contain both the upward reach and the downward hook.
-  // Integrate between input samples as well as frames, always on one clock.
+  // One clock for input and rendering. Each sample sets the target at its
+  // timestamp, so the spring sees that target on the following tick.
   function advance(time) {
-    if (mode !== 'run' || !Number.isFinite(time) || time <= physicsTime) return;
-    const elapsed = min(0.12, (time - physicsTime) / 1000);
-    physicsTime = time;
-    if (keys.size) {
-      const held = (a, b) => Number(keys.has(a) || keys.has(b));
-      const rate = elapsed * 3.15 * prefs.sensitivity;
-      model.nudge(
-        (held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA')) * rate,
-        (held('ArrowUp', 'KeyW') - held('ArrowDown', 'KeyS')) * rate,
-      );
+    integrate(time, 0, 0);
+  }
+  // Wait at most one 30 Hz report plus jitter for an unknown segment.
+  // A sample already delivered by a busy browser can be older than that.
+  const reportWindow = 40,
+    catchUpLimit = 120; // ms, same limit for simulation time and stale input
+  function flushDrag(dx = 0, dy = 0) {
+    dx += touch.dx || 0;
+    dy += touch.dy || 0;
+    touch.dx = touch.dy = 0;
+    if (dx || dy) model.nudge(dx, dy);
+  }
+  function integrate(time, dx, dy) {
+    if (mode !== 'run' || !Number.isFinite(time)) return;
+    if (time <= physicsTime) {
+      if (dx || dy) flushDrag(dx, dy);
+      return;
     }
-    model.step(elapsed);
+    const elapsed = min(catchUpLimit, time - physicsTime) / 1000;
+    physicsTime = time;
+    if (!keys.size && !dx && !dy && !touch?.dx && !touch?.dy) {
+      model.step(elapsed);
+      return;
+    }
+    const held = (a, b) => Number(keys.has(a) || keys.has(b));
+    const rate = 3.15 * prefs.sensitivity;
+    const vx = (held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA')) * rate;
+    const vy = (held('ArrowUp', 'KeyW') - held('ArrowDown', 'KeyS')) * rate;
+    let left = elapsed;
+    while (left > 1e-10 && !model.finished) {
+      const part = min(left, max(1e-10, 1 / 120 - model.rest));
+      const tick = model.ticks;
+      if (vx || vy) model.nudge(vx * part, vy * part);
+      model.step(part);
+      if (touch) {
+        // Keep sub-tick pieces together even when several samples fall
+        // inside one tick or the loaded simulation has a fractional rest.
+        touch.dx = (touch.dx || 0) + dx * (part / elapsed);
+        touch.dy = (touch.dy || 0) + dy * (part / elapsed);
+        if (tick !== model.ticks) flushDrag();
+      }
+      left -= part;
+    }
   }
   function inputTime(e) {
     return e.timeStamp > 1e12 ? e.timeStamp - performance.timeOrigin : e.timeStamp;
+  }
+  function advanceFrame(now) {
+    // A frame between two 30 Hz reports cannot yet know the path between
+    // them. Samples themselves run immediately. A still finger cannot stall
+    // the simulation beyond the next report plus a little delivery jitter.
+    if (!touch || now - touch.time > reportWindow) advance(now);
   }
   function loop(now) {
     frame = 0;
@@ -751,7 +822,7 @@
     else {
       activeTime += dt;
       if (mode === 'run') {
-        advance(now);
+        advanceFrame(now);
         events();
         if (model.time - lastSave >= 2.5) save();
       } else if (mode === 'ending') {
@@ -810,54 +881,75 @@
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
-    if (mode !== 'run' || e.button !== 0) return;
+    if (mode !== 'run' || e.button !== 0 || touch) return;
+    const time = inputTime(e);
+    if (!Number.isFinite(time)) return;
     view.skipIntro?.();
-    advance(inputTime(e));
-    if (touch) return;
+    advance(time);
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
+    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, time };
   });
   function drag(e) {
     if (mode !== 'run') return;
-    advance(inputTime(e));
-    const s = (prefs.sensitivity / view.unit) * (e.shiftKey ? 0.39 : 1);
-    if (!touch && e.pointerType === 'mouse' && !e.buttons && prefs.hover) {
-      if (abs(e.movementX) + abs(e.movementY) < view.unit * 1.75)
-        model.nudge(e.movementX * s, -e.movementY * s);
-      return;
-    }
-    if (!touch || touch.id !== e.pointerId) return;
-    // Keep the full range for throws. Scale slow adjustments in world
-    // units per second, independently of the touchscreen sampling rate.
+    const time = inputTime(e);
+    if (!Number.isFinite(time)) return;
+    if (!touch) return hover(e, e.movementX, e.movementY);
+    if (touch.id !== e.pointerId || time < touch.time) return;
+    const s = pointerScale(e);
     const dx = (e.clientX - touch.x) * s,
       dy = (touch.y - e.clientY) * s;
-    const elapsed = max(1, min(45, e.timeStamp - touch.time));
-    const speed = (Math.hypot(dx, dy) * 1000) / elapsed;
-    const gain = e.pointerType === 'touch' && prefs.fineTouch ? 0.62 + 0.38 * min(1, speed / 1.2) : 1;
-    model.nudge(dx * gain, dy * gain);
-    touch.time = e.timeStamp;
+    const elapsed = time - touch.time;
+    touch.time = time;
     touch.x = e.clientX;
     touch.y = e.clientY;
+    // Rebase stale input without replaying it as a sudden shove. A fresh
+    // movement after a long hold belongs at the end of the silent interval.
+    if (time < physicsTime - catchUpLimit) return;
+    const speed = (Math.hypot(dx, dy) * 1000) / max(1, min(45, elapsed));
+    const gain = e.pointerType === 'touch' && prefs.fineTouch ? 0.62 + 0.38 * min(1, speed / 1.2) : 1;
+    if (elapsed > 45) advance(time);
+    integrate(time, dx * gain, dy * gain);
   }
-  canvas.addEventListener('pointermove', (e) => {
-    const samples = touch?.id === e.pointerId ? e.getCoalescedEvents?.() : null;
-    if (samples?.length) {
-      for (const sample of samples) drag(sample);
-    } else drag(e);
-  });
+  function pointerScale(e) {
+    return (prefs.sensitivity / view.unit) * (e.shiftKey ? 0.39 : 1);
+  }
+  function hover(e, dx, dy) {
+    if (e.pointerType !== 'mouse' || e.buttons || !prefs.hover) return;
+    advance(inputTime(e));
+    if ((dx || dy) && Math.abs(dx) + Math.abs(dy) < view.unit * 1.75) {
+      const s = pointerScale(e);
+      model.nudge(dx * s, -dy * s);
+    }
+  }
+  function samples(e) {
+    if (mode !== 'run') return;
+    const points = e.getCoalescedEvents?.();
+    if (points?.length) {
+      for (const point of points) drag(point);
+      const last = points[points.length - 1];
+      // The parent mouse event reports the sum of the relative movements.
+      // For hover only the remaining distance beyond the final sample counts.
+      if (!touch) return hover(e, e.clientX - last.clientX, e.clientY - last.clientY);
+      if (last.clientX === e.clientX && last.clientY === e.clientY && last.timeStamp === e.timeStamp) return;
+    }
+    drag(e);
+  }
+  canvas.addEventListener('pointermove', samples);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
     canvas.addEventListener(type, (e) => {
-      if (touch?.id === e.pointerId) {
-        if (type === 'pointerup') drag(e);
-        touch = null;
+      if (touch?.id !== e.pointerId) return;
+      if (type === 'pointerup') {
+        samples(e);
+        flushDrag();
       }
+      touch = null;
     });
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
-    advance(inputTime(e));
     if (mode === 'run' && ['Escape', 'KeyP'].includes(e.code) && !e.repeat) {
       e.preventDefault();
+      advance(inputTime(e));
       pause();
       return;
     }
@@ -868,10 +960,13 @@
     if (mode === 'run' && /^(Arrow(Left|Right|Up|Down)|Key[WASD])$/.test(e.code)) {
       e.preventDefault();
       view.skipIntro?.();
+      if (keys.has(e.code)) return;
+      advance(inputTime(e));
       keys.add(e.code);
     }
   });
   addEventListener('keyup', (e) => {
+    if (!keys.has(e.code)) return;
     advance(inputTime(e));
     keys.delete(e.code);
   });

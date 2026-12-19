@@ -600,9 +600,9 @@ Logikspiel · DOM und CSS · Speicheranker `nassfutter.meowsweeper.v1`
 Physik-Kletterspiel · Three.js · Speicheranker `getting-over-ted.v2`
 
 - **Referenz** · Getting Over It · späte 2010er, ergänzend Geschicklichkeits-Zeitläufe.
-- **Bestand** · Ted steckt im Karton. Eine frei geführte Pfote greift, stützt und katapultiert ihn zum Bett. Aufstiege, Rekorde und Kartons unterscheiden sich nach Modus.
+- **Bestand** · Ted steckt im Karton. Eine frei geführte Pfote greift, stützt und katapultiert ihn zum Bett. Aufstiege, Kartons und Rekorde bleiben erhalten. In jedem der drei Modi zählen zwei freiwillige Bestzeiten ab dem Verlassen der Startfläche. «Über den Dächern» führt von der Antenne über sieben Masten zur Schüssel, «Über den Grat» vom Sattel über sieben Kanten zum Schnee. Die Zeit erscheint erst bei der Ankunft. Tram und Eisrinne bleiben eigenständige Wege.
 - **Gestaltungsziel** · Orthografische Seitenkamera am Berg, ruhiger Start mit Modus und Rekorden. Griffkontakt und Höhe nahe am Geschehen. Schaben, kurze Kommentare nach Stürzen, viel musikalischer Freiraum für den langen Rückweg.
-- **Erhalten und prüfen** · Kraft und Bewegung direkt an die Geste binden. Kanten, Eis und tiefe Stürze prüfen. Die tatsächliche Position und den richtigen Modus beim Fortsetzen erhalten.
+- **Erhalten und prüfen** · Die Zeitstempel einer Geste bestimmen die Bewegung im 120-Hz-Takt. Die Kamera ändert den Eingabemassstab nicht. Langsames Ziehen weckt Ted, Abheben erlaubt das Neuansetzen, eine Bewegung nach oben löst den Griff. Pfotenkontakt, Last, Rutschen, Eis und echte Fallhöhe prüfen. Position, Schwung, Griff, Restschritt und angefangene Streckenzeit beim Fortsetzen im richtigen Modus erhalten. [Prüfprotokoll](getting-over-ted/PRUEFUNG.md)
 
 **Code** · [getting-over-ted/](getting-over-ted/) · `style.css`, `ascent.js`, `crux.js`, `decor.js`, `game.js`, `model.js`, `mountain.js`, `pose.js`, `scenery.js`, `sound.js`, `ted.js`, `terrain.js`, `voices.js`, `world.js` · **Mitbenutzt** `assets/cast/three.min.js`, `tedple-run/ted.js`, `assets/ted-audio.js`, `assets/audio/clips.js`, `assets/audio/scene.js`
 
