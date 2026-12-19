@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080d1a">
+  <link rel="icon" type="image/png" href="assets/studio/favicon.png">
   <meta name="description" content="TED ’EM UP – Feierabend gestrichen. Flieg mit Ted gegen Martin im Raketenstuhl und Diana im UFO. Acht Waffen, eine Miau-Nova und Lara am Funk.">
   <title>TED ’EM UP – Feierabend gestrichen · Nassfutter Studios</title>
   <style>/* SUCHANKER: FARBEN_UND_LAYOUT */
@@ -315,7 +316,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
 <div id="app" data-screen="menu">
  <div id="safeInsets" aria-hidden="true"></div>
  <main id="frame">
-  <canvas id="arena" width="1280" height="720" tabindex="0" aria-label="Spielfeld. Ted bewegen mit WASD, Pfeiltasten oder Daumenstick. Automatisches Feuer. Q oder 1 bis 8: Waffe wechseln. R: Ted rastet aus. Leertaste oder E: Miau-Nova. Umschalt: Ausweichboost. P: Pause."></canvas>
+  <canvas id="arena" width="1280" height="720" tabindex="0" aria-label="Spielfeld. Ted mit WASD, Pfeiltasten, Stick oder durch Ziehen bewegen. Strg für Fokus. Automatisches Feuer. Q oder 1 bis 8: Waffe wechseln. R: Ted rastet aus. Leertaste oder E: Miau-Nova. Umschalt für einen Boost in die letzte Bewegungsrichtung. P: Pause."></canvas>
   <div class="edge-vignette" aria-hidden="true"></div>
   <header class="topbar">
    <a class="brand" href="#" id="brandHome" aria-label="TED ’EM UP – Zum Hauptmenü">
@@ -392,12 +393,12 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     <div><span>BOSSE</span><strong id="resultBosses">0</strong></div></div><button id="continueBtn" class="button primary">WEITER IM ENDLESS</button><button id="againBtn" class="button secondary">NOCH EINE RUNDE</button><button id="resultMenuBtn" class="text-button">Hauptmenü</button></div>
   </section>
   <section id="helpScreen" class="screen modal-backdrop" hidden aria-labelledby="helpTitle">
-   <div class="modal help"><button id="closeHelp" class="close-button" aria-label="Hilfe schließen">×</button><div class="eyebrow">DIE EINSATZBESPRECHUNG</div><h2 id="helpTitle">SO LÄUFT'S.</h2><p>Du steuerst Ted. Martin und Diana greifen mit neuen Begleitern und Maschinen an. Dein Waffenrang steigt durch Upgrades. Den Waffentyp wechselst du jederzeit selbst.</p><div class="help-controls"><div><kbd>WASD</kbd><kbd>↑ ↓ ← →</kbd><span>Bewegen · Feuer läuft automatisch</span></div><div><kbd>Q</kbd><kbd>1–8</kbd><span>Waffe wechseln · Rang bleibt erhalten</span></div><div><kbd>SPACE</kbd><kbd>E</kbd><span>Miau-Nova · räumt Geschosse ab</span></div><div><kbd>R</kbd><span>Ted rastet aus · 7 Sekunden Spezialfeuer</span></div><div><kbd>SHIFT</kbd><span>Ausweichboost · kurz unverwundbar</span></div><div><kbd>P</kbd><kbd>ESC</kbd><span>Pause</span></div></div><div class="weapon-guide"><span><b>PULS</b>Schnelle, präzise Salven</span><span><b>SCHROT</b>Breiter Fächer gegen Formationen</span><span><b>RAKETEN</b>Fische mit Zielsuche</span><span><b>RAIL</b>Durchschlägt mehrere Ziele</span><span><b>WELLE</b>Verschränkte Plasmabahnen</span>
+   <div class="modal help"><button id="closeHelp" class="close-button" aria-label="Hilfe schließen">×</button><div class="eyebrow">DIE EINSATZBESPRECHUNG</div><h2 id="helpTitle">SO LÄUFT'S.</h2><p>Ted feuert automatisch nach rechts. Steuere den hellen Kern durch die Lücken. Upgrades erhöhen den Rang aller acht Waffen.</p><div class="help-controls"><div><kbd>WASD</kbd><kbd>↑ ↓ ← →</kbd><span>Bewegen · Strg für präzisen Flug</span></div><div><kbd>Q</kbd><kbd>1–8</kbd><span>Waffe wechseln · Rang bleibt erhalten</span></div><div><kbd>SPACE</kbd><kbd>E</kbd><span>Miau-Nova · räumt Geschosse ab</span></div><div><kbd>R</kbd><span>Ted rastet aus · 7 Sekunden Spezialfeuer</span></div><div><kbd>SHIFT</kbd><span>Boost in Flugrichtung · kurz geschützt</span></div><div><kbd>P</kbd><kbd>ESC</kbd><span>Pause</span></div></div><div class="weapon-guide"><span><b>PULS</b>Schnelle, präzise Salven</span><span><b>SCHROT</b>Breiter Fächer gegen Formationen</span><span><b>RAKETEN</b>Fische mit Zielsuche</span><span><b>RAIL</b>Durchschlägt mehrere Ziele</span><span><b>WELLE</b>Verschränkte Plasmabahnen</span>
    <span><b>KETTENBLITZ</b>Springt auf nahe Gegner über</span>
    <span><b>FLUMMI</b>Prallt ab und trifft auf dem Rückweg erneut</span>
    <span><b>SCHNURRKANONE</b>Lädt selbst. Richte die Leitlinie aufs Ziel.</span></div>
    <p>Abschüsse, Kombos und knappe Ausweichmanöver füllen die Wutleiste. Drücke bei 100 % auf „Ausrasten“. Während der sieben Sekunden und vier Sekunden danach lädt sie nicht. Ted bleibt verwundbar.</p>
-   <p>Drei Bonusbosse bringen goldene Näpfe. Sie geben Magnet und Overdrive. Mit Magnet bringt Energie extra Wut, mit Schild verlängert Heilung den Schutz. Weiche markierten Flächen aus, bevor sie aufleuchten. Besiege die Festung vor <span id="missionDeadline"></span>.</p><p class="touch-explainer">Am Handy: linker Daumen auf den Stick, rechts Waffe, Boost, Nova und Ausrasten. Du kannst gleichzeitig bewegen und Spezialangriffe auslösen. Hoch- und Querformat haben eigene Anordnungen. Alternativ direkt auf dem Spielfeld ziehen.</p><div class="hitbox-help"><span class="core-dot"></span><p><strong>Große Katze, kleiner Trefferbereich.</strong> Nur der leuchtende Kern am Fahrzeug kann getroffen werden.</p></div><div class="settings"><label><input type="checkbox" id="musicSetting" checked><span>Arcade-Musik</span></label><label><input type="checkbox" id="effectsSetting" checked><span>Kamerawackeln und starke Effekte</span></label></div><p class="help-small">Mission: etwa 2–3 Minuten. Endless: neue Formationen, wechselnde Bossfahrzeuge und immer mehr Feuerkraft. Rekorde bleiben in diesem Browser.</p><button id="helpDone" class="button primary">VERSTANDEN</button></div>
+   <p>Drei Bonusbosse bringen goldene Näpfe. Sie geben Magnet und Overdrive. Mit Magnet bringt Energie extra Wut, mit Schild verlängert Heilung den Schutz. Weiche markierten Flächen aus, bevor sie aufleuchten. Besiege die Festung vor <span id="missionDeadline"></span>.</p><p class="touch-explainer">Steuere links mit dem Stick oder ziehe im Spielfeld. Tippe rechts mit dem zweiten Daumen auf Boost, Waffe, Nova oder Ausrasten. Beim Ziehen bleibt Ted nach dem Boost dort, wo er landet. Ziehe von dort weiter.</p><div class="hitbox-help"><span class="core-dot"></span><p><strong>Nur der helle Kern zählt.</strong> Türkis zeigt knappes Ausweichen, Rot einen Treffer. Der Boost folgt deiner letzten Bewegung. Ohne vorherige Eingabe fliegt Ted nach rechts.</p></div><div class="settings"><label><input type="checkbox" id="musicSetting" checked><span>Arcade-Musik</span></label><label><input type="checkbox" id="effectsSetting" checked><span>Kamerawackeln und starke Effekte</span></label></div><p class="help-small">Mission: etwa 2–3 Minuten. Im Endlosmodus kreuzen in Welle 6 zwei Sturzflieger. Locke in Welle 7 die Laserlinie aus der Mitte und wechsle dann die Höhe. Rekorde bleiben in diesem Browser.</p><button id="helpDone" class="button primary">VERSTANDEN</button></div>
   </section>
   <noscript><div class="noscript">Zum Spielen bitte JavaScript im Browser aktivieren.</div></noscript>
  </main>
@@ -456,6 +457,12 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     ['EXPRESSPOST',6,10,'diana',FORMATIONS[8]],
     ['BURGERKLAU',3,17,'diana',FORMATIONS[7]]
   ];
+  // Ersatz für den jeweiligen Auftakt im zweiten Durchgang. Erst der Laser
+  // gibt den zweiten Startplatz beim Schichtwechsel frei.
+  const reliefFlights = {
+    5: {name:'GEGENFLUG', shape:'cross', roles:['swooper','swooper','scout'], delays:[0,.85,3.8]},
+    6: {name:'SCHICHTWECHSEL', shape:'relay', roles:['sniper','gunship'], delays:[0,Infinity]}
+  };
   const BOSS_NAMES = ['MARTIANA · FLIEGENDER TRÄGER', 'MARTIANA · SPINNENMECH', 'MARTIANA · HIMMELSFESTUNG',
     'KAFFEEVOLLAUTOMAT 3000', 'LOHNBUCHHALTUNG', 'AKTENVERNICHTER XL'];
   const RAGE_TIME = 7;
@@ -498,10 +505,15 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   const TAU = Math.PI * 2;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const distance = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+  // Nächster Punkt zum Ursprung auf der Strecke A + t · (dx, dy).
+  function closestFraction(ax, ay, dx, dy) {
+    const length2 = dx * dx + dy * dy;
+    return length2 ? clamp(-(ax * dx + ay * dy) / length2, 0, 1) : 0;
+  }
+
   function pointSegmentDistance(px, py, ax, ay, bx, by) {
     const dx = bx - ax, dy = by - ay;
-    const length2 = dx * dx + dy * dy;
-    const t = length2 ? clamp(((px - ax) * dx + (py - ay) * dy) / length2, 0, 1) : 0;
+    const t = closestFraction(ax - px, ay - py, dx, dy);
     return distance(px, py, ax + dx * t, ay + dy * t);
   }
   const PHASES = [
@@ -584,7 +596,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         x: clamp(this.world.width * (this.world.portrait ? .2 : .15), bounds.xMin, bounds.xMax),
         y: clamp(this.world.height * .51, bounds.yMin, bounds.yMax), hp: this._settings.hp, maxHp: this._settings.hp,
         level: 1, energy: 100, rage: 0, rageTime: 0, rageLock: 0, shield: 2.2, overdrive: 0, magnet: 0,
-        invulnerable: 0, dashCd: 0, dashTime: 0,
+        invulnerable: 0, dashCd: 0, dashTime: 0, vx: 0, vy: 0, motionAt: 0,
         weapon: WEAPON_FAMILIES[weaponIndex].id, weaponIndex, weaponCharge: 1
       };
       this.enemies = [];
@@ -597,6 +609,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this._weaponSwitchClock = 0;
       this._droneClock = 2;
       this._formationQueue = [];
+      this._pendingEscort = null;
       this._formationNumber = 0;
       this._formationDeck = FORMATIONS.slice();
       for (let i = this._formationDeck.length - 1; i > 0; i--) {
@@ -790,6 +803,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         p[name] = Math.max(0, p[name] - dt);
       }
       p.energy = Math.min(100, p.energy + dt * 4.4);
+      // Nur für diesen Schritt gültig. Nach Reset, Fortsetzung und Resize gibt es keine Altstrecke.
+      const coreX = p.x, coreY = p.y + 52, firstNewId = this._nextId;
       this._movePlayer(dt, input);
       this._updateContract();
       this._director();
@@ -798,7 +813,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this._updateShots(dt);
       this._updateThreats(dt);
       this._updateDrops(dt);
-      this._collisions();
+      this._collisions(coreX, coreY, firstNewId);
       this.enemies = this.enemies.filter(e => !e.dead);
       const w = this.world;
       this.shots = this.shots.filter(s => !s.dead && s.life > 0 && s.x < w.width + 150 && s.x > -120 && s.y > -80 && s.y < w.height + 80);
@@ -806,6 +821,19 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this.drops = this.drops.filter(d => !d.dead && d.age < 19 && d.x > -50);
       if (this.mode === 'mission' && this.status === 'playing' && this.time >= MISSION_SECONDS) {
         this._lose('timeout');
+      }
+    }
+
+    // Fingerwege sind Weltkoordinaten. Die Achsenskalierung wird beim Flug wieder angewandt.
+    rememberDirection({x = 0, y = 0, drag}) {
+      if (drag) {
+        x = drag.x / (this.world.width / 1280);
+        y = drag.y / clamp(this.world.height / 720, .72, 1.65);
+      }
+      const length = Math.hypot(x, y);
+      if (Number.isFinite(length) && length > .01) {
+        this._moveX = x / length;
+        this._moveY = y / length;
       }
     }
 
@@ -829,19 +857,26 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         if (length > 1) { dx /= length; dy /= length; }
       }
       this._climb = Math.min(1,Math.abs(dy)*speed/410);
-      if (Math.hypot(dx, dy) > .01) {
-        const length = Math.hypot(dx, dy);
-        this._moveX = dx / length;
-        this._moveY = dy / length;
-      }
+      this.rememberDirection(input.drag ? input : {x:dx, y:dy});
       if (p.dashTime > 0) { dx = this._dashX; dy = this._dashY; speed = 1230; }
+      const fromX = p.x, fromY = p.y;
       p.x = clamp(p.x + dx * speed * dt * sx, b.xMin, b.xMax);
       p.y = clamp(p.y + dy * speed * dt * sy, b.yMin, b.yMax);
+      // Nur zurückgelegte Strecke zählt für die Haltung, auch bei schrägem Schub an einer Wand.
+      p.vx = (p.x - fromX) / dt;
+      p.vy = (p.y - fromY) / dt;
+      p.motionAt = this.time;
+      // Das Ziehen zählt ab dem letzten Pointer-Ereignis weiter, auch direkt an der Wand.
+      if (p.dashTime > 0 && input.drag && target) {
+        target.x = p.x;
+        target.y = p.y;
+      }
     }
 
-    dash() {
+    dash(input = {}) {
       const p = this.player;
       if (this.status !== 'playing' || p.dashCd > 0) return false;
+      this.rememberDirection(input);
       this._dashX = this._moveX;
       this._dashY = this._moveY;
       p.dashTime = .19;
@@ -878,6 +913,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this.player.shield = 4;
       this.player.energy = Math.max(50, this.player.energy);
       this.player.invulnerable = 1;
+      this.player.vx = this.player.vy = 0;
       this.contract = null;
       this.nextContract = this.time + 4;
       this._endlessStart = this.time;
@@ -903,8 +939,13 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       if (this.time < this.nextContract || this.enemies.some(e => e.kind === 'boss' && !e.dead)) return;
       // Ein laufender Auftrag darf nicht vom nächsten Boss-HUD verdrängt werden.
       if (this.mode==='mission' && this._encounters.some(e=>e.kind==='boss' && e.at>=this.time && e.at<this.time+11)) return;
-      const waveTime=(this.time-this._endlessStart)%40;
-      if (this.mode==='endless' && waveTime>17 && waveTime<=28) return;
+      if (this.mode==='endless') {
+        const elapsed=this.time-this._endlessStart, wave=Math.floor(elapsed/40), waveTime=elapsed%40;
+        if (waveTime>17 && waveTime<=28) return;
+        // Ein Auftrag dauert elf Sekunden. Den Linienwechsel auch vor einem
+        // Auftrag schützen, der unmittelbar nach dem sechsten Boss fällig ist.
+        if (reliefFlights[wave] && (waveTime<7 || this._pendingEscort || (wave===5 && waveTime>28))) return;
+      }
       const index = this.contractIndex++;
       const designs = [
         ['kills', 'DOPPELSCHICHT', 'Abschüsse', 3, ['scout','splitter','scout'], 'overdrive'],
@@ -955,15 +996,31 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         const elapsed = this.time - this._endlessStart;
         const wave = Math.floor(elapsed / 40);
         const [title,first,second,leader,escort]=nightShifts[wave%nightShifts.length];
+        const t = elapsed % 40;
         if (wave !== this._endlessWave) {
           this._endlessWave = wave;
           this._endlessStage = 0;
           this._setPhase('ENDLESS · WELLE ' + (wave + 1));
-          this._emit('warning', {text: 'WELLE ' + (wave + 1) + ' · ' + title});
-          this._queueFormation(escort,.5);
+          this._pendingEscort = reliefFlights[wave];
+          this._emit('warning', {text: 'WELLE ' + (wave + 1) + ' · ' + (this._pendingEscort?.name || title)});
+          if (!this._pendingEscort) this._queueFormation(escort,.5);
           this._droneClock=this.time+7;
         }
-        const t = elapsed % 40;
+        // Ein überlebender Boss der Vorwelle kann das Drohnenbudget belegen.
+        // Den Verband gemeinsam ansetzen, damit die Startabstände stimmen.
+        if (this._pendingEscort) {
+          if (t+7>=28) this._pendingEscort=null;
+          else if (!this.enemies.some(e=>e.kind==='boss' && !e.dead)) {
+            this._droneClock=this.time+7;
+            if (!this.contract && !this._formationQueue.length && this._smallCount()+this._pendingEscort.roles.length<=this._smallCap()) {
+              // Absolute Spur als Anteil der Welthöhe. Sie skaliert auch
+              // zwischen Markierung und Start des nächsten Schiffs mit.
+              this._queueFormation(this._pendingEscort,(this.player.y+52)/this.world.height);
+              this._pendingEscort=null;
+              this.nextContract=Math.max(this.nextContract,this._droneClock);
+            }
+          }
+        }
         const stages = [first, second, 28];
         while (this._endlessStage < 3 && t >= stages[this._endlessStage]) {
           const stage = this._endlessStage++;
@@ -1016,7 +1073,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       const number = this._formationNumber++;
       const lane = forceLane === undefined ? .23 + this._random() * .54 : forceLane;
       for (let i = 0; i < design.roles.length; i++) {
-        this._formationQueue.push({at: this.time + i * (design.shape==='wide' ? .07 : .25), expires: this.time + 5,
+        const delay = design.delays?.[i] ?? i * (design.shape==='wide' ? .07 : .25);
+        this._formationQueue.push({at: this.time + delay, expires: this.time + 5,
           role: design.roles[i], formation: design.name, shape: design.shape,
           formationId: number, index: i, count: design.roles.length, lane,
           wavePhase: number * .8 + i * .7, spawned: false});
@@ -1049,7 +1107,9 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       const count = options.count || 1;
       const centered = index - (count - 1) / 2;
       const offset = kind === 'drone' ? centered * (options.shape==='wide' ? (range.max-range.min)/4.6 : Math.min(72, (range.max - range.min) / 5)) : 0;
-      const baseY = clamp(range.min + (range.max - range.min) * lane + offset, range.min, range.max);
+      let baseY = clamp(range.min + (range.max - range.min) * lane + offset, range.min, range.max);
+      if (options.shape==='cross') baseY = role==='scout' ? lane*world.height : index ? range.max : range.min;
+      if (options.shape==='relay') baseY = lane>.5 ? range.min : range.max;
       const baseRadius = kind === 'drone' ? roleData.radius : kind === 'boss' ? 145 : 83;
       const drawScale = this._enemyScale(kind);
       const e = {
@@ -1066,6 +1126,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         formationIndex: index, path: options.shape || 'solo', wavePhase: options.wavePhase || 0,
         attack: '', telegraph: null, burstRemaining: 0, burstClock: 0
       };
+      if (e.path==='relay' && role==='gunship') e.lockY=lane*world.height;
       this.enemies.push(e);
       if (kind === 'boss') {
         e.bonus = this.mode === 'mission' && bossStyle >= 3;
@@ -1139,6 +1200,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
           e.y = clamp(e.baseY + Math.sin(e.age * (e.kind === 'martin' ? .95 : 1.3) + e.wobble) * amplitude, range.min, range.max);
         }
         this._updateBurst(e, dt);
+        if (e.path==='relay' && e.volley) continue; // Eine Linie und eine Salve vor Dianas Fächer.
         e.fireClock -= dt;
         if (!(e.kind === 'drone' && (e.roleState === 'charge' || e.roleState === 'dive'))) e.charge = clamp(1 - e.fireClock / (e.kind === 'drone' && e.role === 'sniper' ? 1.1 : .7), 0, 1);
         const armed = e.kind !== 'drone' || (!['swooper','thief','courier','shard'].includes(e.role) && !(e.role === 'mine' && e.roleState === 'spent'));
@@ -1192,7 +1254,21 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       } else if (e.role === 'scout') {
         e.x -= speed * dt;
         const amplitude = e.path === 'snake' ? Math.min(68, (range.max - range.min) * .15) : 22;
-        e.y = clamp(e.baseY + Math.sin(e.age * 2.2 + e.wavePhase) * amplitude, range.min, range.max);
+        e.y = e.path==='cross' ? e.baseY : clamp(e.baseY + Math.sin(e.age * 2.2 + e.wavePhase) * amplitude, range.min, range.max);
+      } else if (e.path==='relay') {
+        const aiming = e.role==='sniper';
+        if (aiming && e.volley) {
+          e.x += speed * dt * 2;
+          if (e.x>w.width+70) e.dead=true;
+        } else {
+          if (e.volley) e.x -= speed * dt * 1.8;
+          else e.x += (w.width * (aiming ? .89 : .67) - e.x) * Math.min(1, dt * 2);
+          // Der Schütze folgt nur vor der Markierung. Sein Nachfolger erhält
+          // die einmal festgelegte Höhe, auch nach einem Bildschirmwechsel.
+          const targetY = aiming ? p.y+52 : e.lockY;
+          const progress = aiming ? (e.age-.5)/1.9 : e.age/1.25;
+          e.y = progress>=1 ? targetY : e.baseY + (targetY-e.baseY)*Math.max(progress,0);
+        }
       } else if (e.role === 'gunship' || e.role === 'sniper') {
         const stay = e.age < (e.role === 'sniper' ? 7.6 : 6.5);
         if (stay) e.x += (w.width * (e.role === 'sniper' ? .89 : .81) - e.x) * Math.min(1, dt * 2);
@@ -1210,6 +1286,11 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
             e.roleState = 'charge'; e.stateAge = 0;
             e.targetX = Math.max(-50, this.player.x - 90);
             e.targetY = this.player.y + 52;
+            if (e.path==='cross') {
+              const b=this.bounds;
+              e.targetX=b.xMin;
+              e.targetY=b.yMin+52+(b.yMax-b.yMin)*(e.formationIndex ? .25 : .75);
+            }
             e.telegraph = {kind: 'dive', x: e.x, y: e.y, targetX: e.targetX, targetY: e.targetY, progress: 0, remaining: 1, color: '#ffb374', width: 12};
           }
         } else if (e.roleState === 'charge') {
@@ -1434,13 +1515,19 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
           this._zone(this.player.x, this.player.y+52, 58, 1.4);
         } else if (e.role === 'scout' || e.role === 'shield' || e.role === 'splitter') {
           e.attack = 'ZIELSCHUSS';
-          this._fan(x, y, angle, 1, 0, speed, color);
+          this._fan(x, y, e.path==='cross' ? Math.PI : angle, 1, 0, speed, color);
         } else if (e.role === 'gunship') {
           e.attack = 'DREIERSALVE';
           this._startBurst(e, 3, speed * 1.05, color);
+          if (e.path==='relay') e.burstAimY=e.lockY;
         } else if (e.role === 'sniper') {
           e.attack = 'PRÄZISIONSLASER';
-          this._beam(x, y, '#ffb58a', angle, 12);
+          const relay=e.path==='relay';
+          const marked=this._beam(x, y, '#ffb58a', relay ? Math.PI : angle, 12);
+          if (relay && marked) {
+            const next=this._formationQueue.find(q=>q.formationId===e.formationId && q.role==='gunship');
+            if (next) { next.at=this.time+.55; next.lane=y/this.world.height; }
+          }
         } else if (e.role === 'mine') {
           e.attack = 'MINENRING';
           e.roleState = 'spent';
@@ -1651,7 +1738,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       if (x < this.player.x + 85 || this.threats.filter(s => !s.dead && s.kind === 'beam' && s.life > 0).length >= 2) return;
       const warning = this.world.portrait ? 1.2 : 1.05;
       const dx = Math.cos(angle), dy = Math.sin(angle);
-      this._addThreat({x, y, vx: dx, vy: dy, r: width / 2, damage: 1,
+      return this._addThreat({x, y, vx: dx, vy: dy, r: width / 2, damage: 1,
         kind: 'beam', color, length: (x + 75) / Math.max(.3, Math.abs(dx)), width,
         warn: warning, life: warning + .36, stationary: true});
     }
@@ -1756,7 +1843,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this._emit('pickup', {kind: d.type, label, levelUp:p.level>oldLevel, x: d.x, y: d.y});
     }
 
-    _collisions() {
+    _collisions(coreX = this.player.x, coreY = this.player.y + 52, firstNewId = Infinity) {
       for (const s of this.shots) {
         if (s.dead || s.life <= 0) continue;
         // Clip before iterating hits: a shield in front must protect an older
@@ -1803,25 +1890,35 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       if (this.status !== 'playing') return;
       const p = this.player;
       const py = p.y + 52;
+      let graze, grazeAngle;
       for (const s of this.threats) {
         if (s.dead || s.life <= 0) continue;
-        let contact;
+        let contact, angle;
         if (s.kind === 'beam') {
           contact = s.warn <= 0 && pointSegmentDistance(p.x, py, s.x, s.y, s.x + s.vx * s.length, s.y + s.vy * s.length) < 18 + s.width / 2;
         } else if (s.kind === 'zone') contact = !s.warn && distance(s.x,s.y,p.x,py) < s.r+18;
         else {
-          const gap = pointSegmentDistance(p.x,py,s.prevX,s.prevY,s.x,s.y) - s.r - 18;
+          // Geschosse aus diesem Schritt entstehen erst nach Teds Bewegung.
+          const fresh = s.id >= firstNewId;
+          const ax = (s.prevX ?? s.x) - (fresh ? p.x : coreX);
+          const ay = (s.prevY ?? s.y) - (fresh ? py : coreY);
+          const dx = s.x - p.x - ax, dy = s.y - py - ay;
+          const t = closestFraction(ax, ay, dx, dy);
+          const rx = ax + t * dx, ry = ay + t * dy;
+          const gap = Math.hypot(rx, ry) - (s.r + 18);
           contact = gap < 0;
-          if (!contact && gap < 14 && !s.grazed && !p.invulnerable && !p.shield && this.time > this.grazeAt) {
-            s.grazed = true;
-            this.grazeAt = this.time + .7;
-            this._addRage(4);
-            if (p.hp <= 2) this._comment('danger');
+          if (contact) angle = Math.atan2(ay, ax);
+          else if (!graze && gap < 14 && !s.grazed && this.time > this.grazeAt) {
+            // Erst am nächsten Punkt werten. Eine frontal anfliegende Kugel ist noch nicht vorbei.
+            if ((ax + dx) * dx + (ay + dy) * dy >= 0) {
+              graze = s;
+              grazeAngle = Math.atan2(ry, rx);
+            }
           }
         }
         if (contact) {
           if (s.kind !== 'beam') s.dead = true;
-          this._hurtPlayer(s.damage, s);
+          this._hurtPlayer(s.damage, s, angle);
         }
       }
       if (this.status !== 'playing') return;
@@ -1832,6 +1929,14 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
           this._hurtPlayer(1, e);
           if (e.kind === 'drone') e.dead = true;
         }
+      }
+      // Ein Treffer (auch durch einen Rumpf) hat Vorrang vor jedem Ausweichbonus.
+      if (graze && !p.invulnerable && !p.shield) {
+        graze.grazed = true;
+        this.grazeAt = this.time + .7;
+        this._addRage(4);
+        this._emit('graze', {direction:grazeAngle, x:p.x, y:py});
+        if (p.hp <= 2) this._comment('danger');
       }
     }
 
@@ -1901,7 +2006,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       }
     }
 
-    _hurtPlayer(damage, source = {}) {
+    _hurtPlayer(damage, source = {}, approach) {
       const p = this.player;
       if (this.status !== 'playing' || p.invulnerable > 0) return;
       if (p.shield > 0) {
@@ -1919,7 +2024,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this._addRage(p.hp <= 2 ? 18 : 12);
       let dx=(source.x ?? p.x+1)-p.x, dy=(source.y ?? p.y+52)+(source.hitOffsetY||0)-p.y-52;
       if (source.stripe) { if (source.vx) dx=0; else dy=0; }
-      const direction = Math.atan2(dy,dx);
+      const direction = approach ?? Math.atan2(dy,dx);
       if (p.hp) this._comment(p.hp <= 2 ? 'danger' : 'hurt', p.hp === 1);
       this._emit('playerhit', {direction, x: p.x, y: p.y + 52, hp: p.hp, damage});
       if (p.hp <= 0) { this._lose('treffer'); return; }
@@ -2030,6 +2135,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     constructor() {
       this.mood = ''; this.until = this.duration = this.kick = 0;
       this.body = this.lean = this.head = this.paw = this.still = this.clock = 0;
+      this.braceX = this.braceY = this.followX = this.followY = 0;
       this.idleAt = 4;
     }
     react(mood, duration, priority) {
@@ -2051,10 +2157,16 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       if (e.type === 'lose') this.react('lost',2,9);
       if (e.type === 'win') this.react('triumph',2,9);
     }
-    step(dt, p, combo, reduced) {
-      const dx = dt && this.x != null ? clamp((p.x-this.x)/(410*dt),-1,1) : 0;
-      const dy = dt && this.y != null ? clamp((p.y-this.y)/(410*dt),-1,1) : 0;
-      this.x=p.x; this.y=p.y;
+    step(dt, p, combo, reduced, atRest = false) {
+      // Auch bei separater Abtastung zählt nur die seit der letzten Pose simulierte Zeit.
+      if (!atRest && p.motionAt != null) {
+        if (dt && this.lastMotionAt != null) dt=clamp(p.motionAt-this.lastMotionAt,0,.1);
+        this.lastMotionAt=p.motionAt;
+      }
+      const vx = atRest ? 0 : p.vx || 0, vy = atRest ? 0 : p.vy || 0;
+      const dx = clamp(vx/410,-1,1), dy = clamp(vy/410,-1,1);
+      const thrust = p.dashTime > 0 ? Math.hypot(vx,vy) : 0;
+      const boostX = thrust ? vx/thrust : 0, boostY = thrust ? vy/thrust : 0;
       this.clock += dt;
       this.still = Math.abs(dx)+Math.abs(dy) < .05 ? this.still+dt : 0;
       if (this.still > 3 && this.clock > this.idleAt) {
@@ -2076,20 +2188,28 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this.body=ease(this.body,dx*6+dy*2,11);
       this.head=ease(this.head,this.lean*.85+dx*.065,6);
       this.paw=ease(this.paw,this.body+this.lean*45,7);
+      // Der Sitz kippt zuerst. Ohren und Pfoten holen ihn ein und federn beim Bremsen nach.
+      this.braceX=ease(this.braceX,boostX,24);
+      this.braceY=ease(this.braceY,boostY,24);
+      this.followX=ease(this.followX,this.braceX,9);
+      this.followY=ease(this.followY,this.braceY,9);
+      const lagX=this.braceX-this.followX, lagY=this.braceY-this.followY;
       const recoil = this.kick ? this.force * Math.pow(this.kick/this.recovery,2) : 0;
       const move = reduced ? 0 : 1;
       const fright = mood==='hurt' ? jump : 0;
       const shake = nervous ? Math.sin(t*22)*1.4 : 0;
       const accent = this.shot==='wave' ? Math.sin(t*19)*recoil : this.shot==='arc' ? Math.sin(t*60)*recoil : 0;
       const droop = lost ? Math.min(1,f*2) : 0;
-      return {mood,f,proud,nervous,rage,celebrate,win,lost,move,
-        kick:move*recoil, sway:move*(this.lean+droop*.18-recoil*.002),
-        bodyX:move*(this.body-recoil*.46), bodyY:move*(Math.sin(t*2.15)*2.2-lift*9+droop*16),
+      return {mood,f,proud,nervous,rage,celebrate,win,lost,move,boostX,boostY,
+        kick:move*recoil, sway:move*(this.lean+this.braceY*.065+this.braceX*.035+droop*.18-recoil*.002),
+        bodyX:move*(this.body+this.braceX*8-recoil*.46),
+        bodyY:move*(Math.sin(t*2.15)*2.2+this.braceY*10-lift*9+droop*16),
         head:move*(this.head+shake*.012+droop*.23+fright*.16+accent*.01-recoil*.006
           -(proud ? .055 : 0)-(mood==='smug'?jump*.11:0)+(mood==='doze'?jump*.17:0)),
         chin:move*(shake+Math.sin(t*2.15-.7)*2.3-9*fright-6*lift-rage*5-(proud?3:0)),
-        paw:move*(this.paw*.65-recoil*.8+accent),
-        raise:move*(lift*29+fright*19+(mood==='wash'?jump*26:0)+rage*7),charge:p.weaponCharge||0};
+        ear:-move*lagX*.5, fold:-move*lagY*.5,
+        paw:move*(this.paw*.65-lagX*14-recoil*.8+accent),
+        raise:move*(lift*29+fright*19+lagY*14+(mood==='wash'?jump*26:0)+rage*7),charge:p.weaponCharge||0};
     }
   }
 
@@ -2104,7 +2224,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this.rings = [];
       this.floaters = [];
       this.shake = 0;
-      this.hurt = 0;
+      this.hurt = this.graze = 0;
       this.flash = 0;
       this.alert = 0;
       this.reducedFx = false;
@@ -2201,7 +2321,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
 
     resetEffects() {
       this.pose = new TedPose();
-      this.shake = this.flash = this.hurt = this.alert = 0;
+      this.currentPose = null;
+      this.shake = this.flash = this.hurt = this.graze = this.alert = 0;
       for (const list of [this.rings,this.particles,this.floaters,this.impacts,this.arcs,this._muzzles]) list.length = 0;
     }
 
@@ -2231,21 +2352,23 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         this.rings.push({x,y,r:4,speed:size*2,life:.22,max:.22,color:'#fff3b3',width:size*.19,hot:true});
         this._burst(x,y,'#ffefbd',Math.round(size*.09),size*2.9);
         this.shake = Math.max(this.shake, Math.min(8, size / 15));
+      } else if (e.type === 'graze') {
+        this.hitAngle = e.direction;
+        this.graze = .24;
       } else if (e.type === 'playerhit') {
         this.hitAngle = e.direction || 0;
+        this.graze = 0;
         this.hurt = .42;
-        this.shake = 8;
-        this._burst(x, y, C.orange, 25, 210);
+        if (!this.reducedFx) {
+          this.shake = 8;
+          this._burst(x, y, C.orange, 25, 210);
+        }
       } else if (e.type === 'special') {
         this.rings.push({ x, y, r: 10, speed: 1900, life: .85, max: .85, color: C.cyan, width: 18 });
         this.rings.push({ x, y, r: 0, speed: 1400, life: .75, max: .75, color: C.ted, width: 4 });
         this._burst(x, y, C.ted, 56, 660);
         this.flash = .14;
         this.shake = 10;
-      } else if (e.type === 'dash') {
-        const dx = Number.isFinite(e.dx) ? e.dx : 1;
-        const dy = Number.isFinite(e.dy) ? e.dy : 0;
-        this._burst(x, y, C.cyan, 20, 170, Math.atan2(-dy, -dx));
       } else if (e.type === 'pickup' || e.type === 'upgrade' || e.type === 'weapon') {
         if (e.levelUp) return;
         this._burst(x, y, e.type === 'upgrade' ? C.ted : color, 18, 125);
@@ -2280,6 +2403,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     _stepEffects(dt) {
       this.shake = Math.max(0, this.shake - dt * 22);
       this.hurt = Math.max(0, this.hurt - dt);
+      this.graze = Math.max(0, this.graze - dt);
       this.flash = Math.max(0, this.flash - dt);
       this.alert = Math.max(0, this.alert - dt);
       for (const list of [this.impacts,this.arcs]) {
@@ -2301,6 +2425,10 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this.floaters = this.floaters.filter(f => f.life > 0);
       for (const m of this._muzzles) m.life -= dt;
       this._muzzles = this._muzzles.filter(m => m.life > 0);
+    }
+
+    stepPose(game, dt, reducedFx) {
+      this.currentPose = this.pose.step(dt,game.player,game.combo,reducedFx,game.status!=='playing');
     }
 
     render(game, dt = 0, options = {}) {
@@ -2326,7 +2454,10 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       const sceneTime=this.reducedFx ? 0 : this.time;
       this.stage = game ? (game.mode==='mission' ? Math.floor(game.time/45) : Math.max(0,game._endlessWave))%4 : 0;
       this._drawBackground(sceneTime, !!options.menu);
-      this.currentPose = this.pose.step(dt,game?.player || {x:0,y:0,hp:5},game?.combo || 1,this.reducedFx);
+      // Im Spiel liefert jeder Simulationsschritt eine Pose. Zwischenbilder und Trefferpausen halten sie.
+      if (options.menu || !game) this.currentPose = this.pose.step(dt,{hp:5},1,this.reducedFx);
+      else if (game.status!=='playing') this.stepPose(game,dt,this.reducedFx);
+      else if (!this.currentPose || this.currentPose.move!==Number(!this.reducedFx)) this.stepPose(game,0,this.reducedFx);
       this._photoJobs.length = 0;
       this._frontJobs.length = 0;
       this._labelJobs.length = 0;
@@ -2350,6 +2481,10 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       }
       // Die niedrige Cockpitkante liegt vor Körper/Pfoten. Gesichter bleiben frei.
       for (const job of this._frontJobs) this._drawActorFront(job, sceneTime);
+      // Sturzbahnen bleiben auch vor Fächerfeuer sichtbar. Der Kern hat Vorrang.
+      if (game?.status==='playing' && !options.menu) {
+        for (const e of game.enemies || []) if (!e.dead && e.telegraph) this._drawTelegraph(e.telegraph);
+      }
       // Die sichtbare Trefferzone liegt auf dem Hoverkern, nicht auf Teds Foto.
       if (!options.menu && game && game.player) this._drawCore(game.player, this.time);
       else if (this._attractPlayer) this._drawCore(this._attractPlayer, this.time, this._attractPlayer.drawScale || 1.18);
@@ -2519,10 +2654,10 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       }
     }
 
-    _enginePod(x, y, length, radius, color, t, direction = 1) {
+    _enginePod(x, y, length, radius, color, t, direction = 1, lit = true) {
       const c = this.ctx;
       c.save(); c.translate(x,y); c.scale(direction,1);
-      this._thruster(-length/2-5,0,radius/12,color,t,-1);
+      if (lit) this._thruster(-length/2-5,0,radius/12,color,t,-1);
       const g=c.createLinearGradient(0,-radius,0,radius);
       g.addColorStop(0,'#83939d');g.addColorStop(.21,'#4c6878');g.addColorStop(.54,'#223548');g.addColorStop(.79,'#172334');g.addColorStop(1,'#071320');
       rounded(c,-length/2,-radius,length,radius*2,8);c.fillStyle=g;c.fill();c.strokeStyle='#98acb8';c.lineWidth=1.4;c.stroke();
@@ -2620,6 +2755,15 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         c.save(); c.strokeStyle=color; c.globalAlpha=.25+pose.charge*.36; c.setLineDash([4,12]);
         c.beginPath();c.moveTo(116,44);c.lineTo(this.world.width,44);c.stroke();c.restore();
       }
+      if (!this.reducedFx && (pose.boostX || pose.boostY)) {
+        // Vertikal an der Heckflosse, beim Rückwärtsflug unterhalb der Feuerlinie.
+        const {boostX,boostY} = pose;
+        const offset = 76 + 50 * Math.min(0,boostY);
+        c.save(); c.translate(-107*boostY*boostY,52-30*Math.min(0,boostX));
+        c.rotate(Math.atan2(boostY,boostX));
+        this._thruster(-offset,0,2.65,C.cyan,t,-1);
+        c.restore();
+      }
       c.translate(pose.bodyX,pose.bodyY); c.rotate(pose.sway);
       // Rückseite: langer gepolsterter Liegesitz, Heckflosse und zwei Triebwerke.
       this._metal([[-145,-68],[-116,-89],[-96,-82],[-93,32],[-137,46]],'#65837f','#193340','#b0c4bc');
@@ -2627,9 +2771,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       const cushion=c.createLinearGradient(0,-29,0,52);cushion.addColorStop(0,'#799c97');cushion.addColorStop(1,'#263f46');
       rounded(c,-113,-29,223,73,18);c.fillStyle=cushion;c.fill();
       this._strut([[-135,13],[-116,56],[72,63],[113,32]],9,'#b4c9c2');
-      this._enginePod(-83,53,105,21,C.cyan,t,1);
-      this._enginePod(-65,91,107,15,C.ted,t+.4,1);
-      if(player.dashTime>0)this._thruster(-143,53,2.8,C.cyan,t,-1);
+      this._enginePod(-83,53,105,21,C.cyan,t,1,!player.dashTime);
+      this._enginePod(-65,91,107,15,C.ted,t+.4,1,!player.dashTime);
       this._metal([[-142,50],[-105,17],[68,23],[116,43],[98,83],[-114,87]],'#435e62','#122b36','#a4c1bf');
       this._metal([[48,79],[100,63],[147,75],[135,90],[78,102]],'#597576','#18313a',C.ted,1.2);
       this._strut([[-102,13],[-91,2],[-72,2]],6,'#a8c3bb');
@@ -2663,6 +2806,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         c.fillStyle=C.ted;c.fillRect(-88,84,51,3);c.fillRect(33,84,34,3);
         c.fillStyle='#b7d2cc';c.font='bold 11px monospace';c.fillText('TED / INTERCEPTOR',-80,103);
         c.save();
+        // Die Mündung bleibt auf der Feuerlinie des Modells. Nur der Rückstoss bewegt die Waffe.
+        c.rotate(-a.sway); c.translate(-a.bodyX,-a.bodyY);
         c.translate(-a.kick,job.weapon==='rockets' ? -a.kick*.6 : 0);
         this._gun(46,44,63,color,1);
         if(job.weapon==='spread') {
@@ -2769,6 +2914,15 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       c.restore();
     }
 
+    _drawBoostSignal({boostX,boostY}) {
+      const c = this.ctx;
+      c.save(); c.rotate(Math.atan2(boostY,boostX));
+      c.strokeStyle=C.cyan; c.lineWidth=3;
+      c.beginPath(); c.arc(0,0,23,-1.2,1.2); c.stroke();
+      this._plate([[26,-8],[38,0],[26,8],[29,0]],'#f0fffc','#124951',1.6);
+      c.restore();
+    }
+
     _drawCore(p, t, scale = 1) {
       const c = this.ctx;
       c.save(); c.translate(p.x, p.y + 52 * scale); c.scale(scale, scale);
@@ -2780,6 +2934,18 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       c.shadowBlur = 0;
       c.strokeStyle = '#ffffff90'; c.lineWidth = 1;
       c.beginPath(); c.moveTo(-11,0); c.lineTo(-8,0); c.moveTo(8,0); c.lineTo(11,0); c.moveTo(0,-11); c.lineTo(0,-8); c.moveTo(0,8); c.lineTo(0,11); c.stroke();
+      if (this.currentPose?.boostX || this.currentPose?.boostY) this._drawBoostSignal(this.currentPose);
+      // Schmaler Lichtbogen zur Gefahr. Gegnergeschosse bleiben in der vordersten Ebene.
+      if (this.hurt || this.graze) {
+        const color = this.hurt ? '#ff526c' : C.cyan;
+        c.rotate(this.hitAngle);
+        c.globalAlpha = Math.min(1, (this.hurt || this.graze) * 8);
+        c.strokeStyle = color; c.lineWidth = 3;
+        c.beginPath(); c.arc(0,0,18,0,TAU); c.stroke();
+        c.lineWidth = 4;
+        c.beginPath(); c.arc(0,0,25,-.69,.69); c.stroke();
+        if (this.hurt) this._plate([[31,0],[46,-10],[42,0],[46,10]],color,'#ffe6e8',2);
+      }
       c.restore();
     }
 
@@ -2809,7 +2975,20 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this._photo(this.images.ted, MASKS.ted, -115, -274, .32, '#b8dfce');
       c.restore();
       c.translate(17,-12+a.chin); c.rotate(a.head); c.translate(-17,12);
-      c.save(); c.beginPath(); c.rect(6,-110,125,180); c.clip();
+      c.save();
+      if (Math.abs(a.ear)+Math.abs(a.fold)>.001) {
+        // Dieselben Fotopixel um die Ohrwurzeln drehen. Der Kopf deckt die Ansätze ab.
+        for (const [ex,ey,side] of [[34,-72,-1],[96,-69,1]]) {
+          c.save(); c.translate(ex,ey); c.rotate(a.ear+side*a.fold);
+          c.beginPath(); c.rect(-17,-25,34,31); c.clip();
+          this._photo(this.images.ted, MASKS.ted, -115-ex, -274-ey, .32, '#b8dfce');
+          c.restore();
+        }
+        poly(c,[[6,-110],[17,-110],[17,-72],[45,-78],[80,-78],[107,-69],[131,-69],[131,70],[6,70]]);
+      } else {
+        c.beginPath(); c.rect(6,-110,125,180);
+      }
+      c.clip();
       this._photo(this.images.ted, MASKS.ted, -115, -274, .32, '#b8dfce');
       c.restore();
       if (a.rage) {
@@ -2876,7 +3055,6 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     // DRAW_ENEMIES
     drawEnemy(e, t = this.time, scale = 1) {
       scale *= Number.isFinite(e.drawScale) ? e.drawScale : 1;
-      if(e.telegraph)this._drawTelegraph(e.telegraph);
       if (e.kind === 'drone') { this._drawDrone(e, t, scale); return; }
       if (e.kind === 'boss') { this._drawBoss(e, t, scale); return; }
       const c = this.ctx;
@@ -2907,8 +3085,12 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       c.save();c.strokeStyle=color;c.fillStyle=color;
       c.globalAlpha=.12;c.lineWidth=g.width||18;
       c.beginPath();c.moveTo(g.x,g.y);c.lineTo(g.targetX,g.targetY);c.stroke();
-      c.globalAlpha=.38+clamp(g.progress||0,0,1)*.42;c.lineWidth=2;c.setLineDash([13,12]);
-      c.beginPath();c.moveTo(g.x,g.y);c.lineTo(g.targetX,g.targetY);c.stroke();c.setLineDash([]);
+      // Auch auf einem kleinen Spielfeld bleibt die gestrichelte Linie vor hellen Salven lesbar.
+      const line = clamp(1.5 / this._scale, 2, 4);
+      c.setLineDash([13,12]);
+      c.globalAlpha=.78; c.strokeStyle=C.ink; c.lineWidth=line+3; c.stroke();
+      c.globalAlpha=.62+clamp(g.progress||0,0,1)*.38;
+      c.strokeStyle=color; c.lineWidth=line; c.stroke(); c.setLineDash([]);
       c.beginPath();c.arc(g.targetX,g.targetY,23+(1-clamp(g.progress||0,0,1))*15,0,TAU);c.stroke();
       c.beginPath();c.moveTo(g.targetX-12,g.targetY);c.lineTo(g.targetX+12,g.targetY);c.moveTo(g.targetX,g.targetY-12);c.lineTo(g.targetX,g.targetY+12);c.stroke();
       c.restore();
@@ -3517,12 +3699,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     _drawFrameEffects() {
       const c=this.ctx;
       const W=this.world.width,H=this.world.height;
-      if(this.hurt>0) {
-        const p=this._lastPlayerCore;
-        c.save();c.translate(p.x,p.y);c.rotate(this.hitAngle);
-        c.globalAlpha=Math.min(1,this.hurt*5);
-        this._plate([[50,0],[68,-14],[61,0],[68,14]],'#ff4a68','#ffe6e8',2);
-        c.strokeStyle='#ff6571';c.lineWidth=4;c.beginPath();c.arc(0,0,39,-.56,.56);c.stroke();c.restore();
+      if(this.hurt>0 && !this.reducedFx) {
         const g=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.max(W,H)*.6);
         g.addColorStop(0,'#fb526700');g.addColorStop(1,'#fb5267');
         c.globalAlpha=Math.min(.23,this.hurt*.5);c.fillStyle=g;c.fillRect(0,0,W,H);c.globalAlpha=1;
@@ -3688,6 +3865,10 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
               volume: large ? 0.22 : 0.14, wave: 'sine', pan: this._pan(event.x) });
             break;
           }
+          case 'graze':
+            this._tone({ f: 930, end: 1510, duration: .09, wave: 'sine',
+              volume: .055, pan: Math.cos(event.direction) * .5 });
+            break;
           case 'playerhit':
             this._tone({ f: 175, end: 70, duration: 0.22, wave: 'square', volume: 0.10, cutoff: 1700 });
             this._tone({ f: 183, end: 64, duration: 0.20, wave: 'triangle', volume: 0.11 });
@@ -4144,7 +4325,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     reset(){this.gesture=null;this.axes={x:0,y:0};this.target=null;this.knob={x:0,y:0};}
     begin(id,point,player,mode='drag',radius=42){
       if(this.gesture)return false;
-      this.gesture={id,mode,origin:{x:point.x,y:point.y},player:{x:player.x,y:player.y},radius:Math.max(24,radius)};
+      this.gesture={id,mode,origin:{x:point.x,y:point.y},radius:Math.max(24,radius)};
+      if(mode==='drag') this.gesture.delta={x:0,y:0};
       this.axes={x:0,y:0};this.target=mode==='drag'?{x:player.x,y:player.y}:null;
       this.knob={x:0,y:0};return true;
     }
@@ -4152,8 +4334,11 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       const g=this.gesture;if(!g||g.id!==id)return false;
       const dx=point.x-g.origin.x,dy=point.y-g.origin.y;
       if(g.mode==='drag') {
-        this.target={x:g.player.x+dx*1.12,y:g.player.y+dy*1.12};
-        const l=Math.hypot(dx,dy)||1,s=Math.min(1,34/l);this.knob={x:dx*s,y:dy*s};
+        // Das Ziel gehört der Geste. Ein Boost kann es auf die erreichte Position setzen.
+        g.origin={x:point.x,y:point.y};
+        if(dx || dy) g.delta={x:dx,y:dy};
+        this.target.x+=dx*1.12;
+        this.target.y+=dy*1.12;
       } else {
         const len=Math.hypot(dx,dy),r=g.radius;
         const visual=Math.min(1,r/(len||1));this.knob={x:dx*visual,y:dy*visual};
@@ -4163,7 +4348,14 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       return true;
     }
     end(id){if(!this.gesture||this.gesture.id!==id)return false;this.reset();return true;}
-    input(){return {x:this.axes.x,y:this.axes.y,target:this.target};}
+    input(keys) {
+      const held=(a,b)=>keys?.has(a)||keys?.has(b) ? 1 : 0;
+      return {
+        x:this.axes.x+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),
+        y:this.axes.y+held('KeyS','ArrowDown')-held('KeyW','ArrowUp'),
+        focus:!!held('ControlLeft','ControlRight'), target:this.target, drag:this.gesture?.delta
+      };
+    }
   }
   root.TedLayout=Object.freeze({compute,TouchControl});
 })(typeof window!=='undefined'?window:globalThis);
@@ -4313,7 +4505,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     game.setWeapon(selectedWeapon);
     audio.event({type:'start'});
     audio.setPlaying(true);
-    announce(mode === 'endless' ? 'FEIERABEND? GESTRICHEN.' : 'SCHICHTBEGINN.', layout.touch?'LINKS STEUERN. RECHTS WAFFEN WECHSELN.':'Q WECHSELT DIE WAFFE. SAMMEL UPGRADES.', false, 2600);
+    announce(mode === 'endless' ? 'FEIERABEND? GESTRICHEN.' : 'SCHICHTBEGINN.', layout.touch?'ZIEHEN ODER STICK · RECHTS BOOST':'STRG FÜR FOKUS · SHIFT FÜR BOOST · Q FÜR WAFFEN', false, 2600);
     radio(mode === 'endless' ? 'Feierabend wurde gestrichen. So oft, wie es nötig ist, Ted.' : 'Ted. Martin und Diana sind unterwegs. Zeig ihnen, wer hier die Katze ist.');
     updateHUD();
     canvas.focus({preventScroll:true});
@@ -4506,7 +4698,9 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     }
     updateHUD();
   };
-  const dash = () => { if (uiState === 'playing') { game.dash(); updateHUD(); } };
+  const readInput = () => control.input(keys);
+  const rememberInput = () => game.rememberDirection(readInput());
+  const dash = () => { if (uiState === 'playing') { game.dash(readInput()); updateHUD(); } };
   const changeWeapon = id => {
     if(uiState!=='playing')return;
     if(id)game.setWeapon(id);else game.cycleWeapon();
@@ -4526,7 +4720,6 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   $('startMission').addEventListener('click', () => start('mission'));
   $('startEndless').addEventListener('click', () => start('endless'));
   $('resumeBtn').addEventListener('click', resume);
-  $('pauseBtn').addEventListener('click', pause);
   $('pauseRestartBtn').addEventListener('click', () => start(currentMode));
   $('againBtn').addEventListener('click', () => start(currentMode));
   $('pauseMenuBtn').addEventListener('click', toMenu);
@@ -4563,6 +4756,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       action();
     });
   }
+  bindAction($('pauseBtn'),pause);
   bindAction($('rageBtn'),rage);
   bindAction($('novaBtn'),special);
   bindAction($('dashBtn'),dash);
@@ -4603,14 +4797,18 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     }
     if (uiState !== 'playing') return;
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','KeyR','ShiftLeft','ShiftRight'].includes(e.code)) e.preventDefault();
+    if (e.repeat) return;
     keys.add(e.code);
-    if (!e.repeat && (e.code === 'Space' || e.code === 'KeyE')) special();
-    if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight')) dash();
-    if (!e.repeat && e.code==='KeyQ') changeWeapon();
-    if (!e.repeat && e.code==='KeyR') rage();
-    if (!e.repeat && /^Digit[1-8]$/.test(e.code)) changeWeapon(window.TedGame.WEAPON_FAMILIES?.[Number(e.code.slice(-1))-1]?.id);
+    rememberInput();
+    if (e.code === 'Space' || e.code === 'KeyE') special();
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') dash();
+    if (e.code==='KeyQ') changeWeapon();
+    if (e.code==='KeyR') rage();
+    if (/^Digit[1-8]$/.test(e.code)) changeWeapon(window.TedGame.WEAPON_FAMILIES?.[Number(e.code.slice(-1))-1]?.id);
   });
-  window.addEventListener('keyup', e => keys.delete(e.code));
+  window.addEventListener('keyup', e => {
+    if (keys.delete(e.code) && uiState === 'playing') rememberInput();
+  });
   window.addEventListener('blur', () => { clearInput(); if (uiState === 'playing') pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clearInput(); if (uiState === 'playing') pause(); } });
   window.addEventListener('resize', requestReflow);
@@ -4629,11 +4827,16 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       const origin=mode==='stick'?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:toWorld(e.clientX,e.clientY);
       if(!control.begin(e.pointerId,origin,game.player,mode,rect.width*.36))return;
       captureElement=element;try{element.setPointerCapture(e.pointerId);}catch(_){}
-      if(mode==='stick'){$('movePad').classList.add('active');control.move(e.pointerId,{x:e.clientX,y:e.clientY});}
+      if(mode==='stick'){
+        $('movePad').classList.add('active');
+        control.move(e.pointerId,{x:e.clientX,y:e.clientY});
+        rememberInput();
+      }
     });
     element.addEventListener('pointermove',e=>{
       if(uiState!=='playing'||control.gesture?.id!==e.pointerId)return;
       e.preventDefault();control.move(e.pointerId,mode==='stick'?{x:e.clientX,y:e.clientY}:toWorld(e.clientX,e.clientY));
+      rememberInput();
       $('padKnob').style.transform=`translate(calc(-50% + ${control.knob.x}px),calc(-50% + ${control.knob.y}px))`;
     });
     const end=e=>{if(!control.end(e.pointerId))return;captureElement=null;$('padKnob').style.transform='translate(-50%,-50%)';$('movePad').classList.remove('active');try{element.releasePointerCapture(e.pointerId);}catch(_){}};
@@ -4673,13 +4876,12 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         hitstop=Math.max(0,hitstop-dt);
       }
       if (uiState === 'playing' && game.status === 'playing' && !hitstop) {
-        const touch=control.input();
-        const x = (keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+touch.x;
-        const y = (keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)+touch.y;
         accumulator+=dt;
         let steps=0;
-        while(accumulator>=1/60&&steps<6&&uiState==='playing'&&!hitstop){
-          game.update(1/60,{x,y,focus:keys.has('ControlLeft')||keys.has('ControlRight'),target:touch.target});
+        // Bruchteile einer Nanosekunde an der Schrittgrenze sind Rundungsfehler der RAF-Zeitstempel.
+        while(accumulator+1e-9>=1/60 && steps<6 && uiState==='playing' && !hitstop){
+          game.update(1/60,readInput());
+          if (game.status==='playing') renderer.stepPose(game,1/60,reducedFx);
           accumulator=hitstop ? 0 : Math.max(0,accumulator-1/60);steps++;
         }
         hudTick += dt;

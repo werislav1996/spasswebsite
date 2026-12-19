@@ -292,3 +292,371 @@ test('Fünf Endlosschichten unterscheiden Begleitschutz, Reihenfolge und Zeiten'
   }
   assert.equal(new Set(observed).size,5);
 });
+
+function dragControl(g, x, y) {
+  const ctl = new TedLayout.TouchControl();
+  ctl.begin(7, {x:100,y:300}, g.player, 'drag');
+  ctl.move(7, {x:100+x,y:300+y});
+  return ctl;
+}
+
+test('Ziehen und sofortiger Boost oder acht Schritte Anlauf enden ohne Rückflug', () => {
+  for (const wait of [0,8]) {
+    const g = new TedGame({seed:17}), p = g.player;
+    const ctl = dragControl(g,0,-40);
+    const step = () => g.update(dt,ctl.input());
+    for (let i=0;i<wait;i++) step();
+    const start = p.y;
+    assert.ok(g.dash(ctl.input()));
+    assert.deepEqual([p.dashTime,p.dashCd,p.invulnerable],[.19,2.8,.30]);
+    for (let n=1;n<=36;n++) {
+      step();
+      assert.equal(p.x,192);
+      assert.equal(p.y,Math.max(190,start-20.5*n));
+    }
+    ctl.move(7,{x:100,y:263});
+    step();
+    assert.ok(Math.abs(p.y-193.36)<1e-8);
+  }
+});
+
+test('Freier Boost, alle vier Ränder, Fingerbewegung während des Schubs und gesperrter Boost', () => {
+  for (const [dx,dy,atRight] of [[1,0],[1,0,true],[-1,0],[0,1],[0,-1]]) {
+    const g = new TedGame({seed:17}), p = g.player, b = g.bounds;
+    if (atRight) p.x=b.xMax-30;
+    const ctl = dragControl(g,40*dx,40*dy);
+    const x=p.x, y=p.y;
+    assert.ok(g.dash(ctl.input()));
+    for(let n=1;n<=11;n++) {
+      if (n===4) ctl.move(7,{x:122,y:317});
+      g.update(dt,ctl.input());
+      assert.equal(p.x, Math.min(b.xMax,Math.max(b.xMin,x+20.5*n*dx)));
+      assert.equal(p.y, Math.min(b.yMax,Math.max(b.yMin,y+20.5*n*dy)));
+    }
+    const endX=p.x, endY=p.y;
+    if(dx===1) assert.equal(endX,atRight?b.xMax:417.5);
+    for(let i=0;i<25;i++) g.update(dt,ctl.input());
+    assert.deepEqual([p.x,p.y],[endX,endY]);
+    ctl.move(7,{x:122-4*dx,y:317-4*dy});
+    const target={...ctl.input().target};
+    assert.equal(g.dash(ctl.input()),false);
+    assert.deepEqual({...ctl.input().target},target);
+    g.update(dt,ctl.input());
+    assert.deepEqual([p.x,p.y],[endX-4.48*dx,endY-4.48*dy]);
+  }
+});
+
+test('Tasten, Fokus und relativer Stick liefern schon vor dem ersten Tick die Richtung', () => {
+  const ctl = new TedLayout.TouchControl(), g = new TedGame({seed:7});
+  g.dash(ctl.input());
+  g.update(dt);
+  assert.equal(g.player.x,212.5);
+  g.reset();
+  const keys=new Set(['KeyW','ControlLeft']);
+  assert.ok(ctl.input(keys).focus);
+  g.rememberDirection(ctl.input(keys));
+  keys.clear();
+  g.dash(ctl.input(keys));
+  g.update(dt);
+  assert.equal(g.player.y,367.2-20.5);
+  g.reset();
+  g.dash(ctl.input(new Set(['ArrowDown'])));
+  g.update(dt);
+  assert.equal(g.player.y,367.2+20.5);
+  g.reset();
+  ctl.begin(7,{x:0,y:0},g.player,'stick');
+  ctl.move(7,{x:0,y:-42});
+  assert.ok(g.dash(ctl.input()));
+  ctl.move(7,{x:42,y:0});
+  assert.equal(ctl.end(8),false);
+  for(let i=0;i<11;i++) g.update(dt,ctl.input());
+  assert.deepEqual([g.player.x,g.player.y],[192,190]);
+  g.update(dt,ctl.input());
+  assert.ok(Math.abs(g.player.x-192-410*dt)<1e-8);
+  ctl.end(7);
+  const x=g.player.x;
+  g.update(dt,ctl.input());
+  assert.equal(g.player.x,x);
+});
+
+test('Im Hochformat zählt die letzte Fingerbewegung, auch quer zum alten Ziehziel', () => {
+  const g = new TedGame({seed:17});
+  g.setViewport(900,1180,{portrait:true});
+  const p = g.player, ctl=dragControl(g,0,150);
+  ctl.move(7,{x:107,y:443});
+  g.update(dt,ctl.input());
+  const x=p.x,y=p.y;
+  assert.ok(g.dash(ctl.input()));
+  g.update(dt,ctl.input());
+  assert.ok(p.x>x && p.y<y);
+  assert.ok(Math.abs((p.x-x)+(p.y-y))<1e-8);
+  for(let i=0;i<172;i++) g.update(dt,ctl.input());
+  ctl.end(7);
+  const x2=p.x,y2=p.y;
+  assert.ok(g.dash());
+  g.update(dt);
+  assert.ok(p.x>x2 && p.y<y2);
+});
+
+function closePass() {
+  const events=[];
+  const g = new TedGame({seed:17,onEvent:e=>events.push(e)});
+  g.player.shield=0;
+  const fire = (x,y,speed=240) => {
+    g._fan(g.player.x+x,g.player.y+52+y,Math.PI,1,0,speed,'#fff');
+    return g.threats.at(-1);
+  };
+  return {g,p:g.player,fire,events};
+}
+
+test('Relativbewegung von Kern und Kugel entscheidet über Treffer und Wut', () => {
+  for (const [x,y,input,min,hit] of [[-21,-20,{y:-1},28.227,false],[3,25.15,{x:1},25.150,true]]) {
+    const {g,p,fire,events}=closePass();
+    const shot=fire(x,y), hp=p.hp;
+    g.update(dt,input);
+    const dx=shot.x-p.x-x, dy=shot.y-(p.y+52)-y;
+    const t=Math.max(0,Math.min(1,-(x*dx+y*dy)/(dx*dx+dy*dy)));
+    assert.equal(+Math.hypot(x+dx*t,y+dy*t).toFixed(3),min);
+    assert.equal(18+shot.r,25.3);
+    assert.equal(hp-p.hp,Number(hit));
+    assert.equal(!!shot.grazed,!hit);
+    assert.equal(p.rage,hit?12:4);
+    const feedback=events.filter(e=>['graze','playerhit'].includes(e.type));
+    assert.deepEqual(feedback.map(e=>e.type),[hit?'playerhit':'graze']);
+    assert.deepEqual([feedback[0].x,feedback[0].y],[p.x,p.y+52]);
+    assert.ok(hit ? feedback[0].direction>0 : feedback[0].direction<0);
+  }
+});
+
+test('Kein rückwirkender Treffer bei Entstehung nach dem Flug, auch bei direkter Kollisionsprüfung', () => {
+  const {g,p,fire}=closePass();
+  const oldX=p.x;
+  g._updateEnemies=()=>fire(oldX-p.x-23,0);
+  g.update(dt,{x:1});
+  assert.equal(p.hp,p.maxHp);
+  assert.equal(p.rage,4);
+  g.threats.length=0;
+  fire(-28,0);
+  g._collisions();
+  assert.equal(p.hp,p.maxHp);
+  for(const reset of [()=>g.reset(),()=>{g.status='won';g.continueEndless();},()=>g.setViewport(900,1180)]) {
+    reset();
+    g.player.invulnerable=g.player.shield=0;
+    g.threats.length=0;
+    fire(0,0);
+    g._collisions();
+    assert.equal(g.player.invulnerable,1.15);
+  }
+});
+
+test('Treffer haben in jeder Reihenfolge Vorrang, auch bei Kontakt mit einem Rumpf', () => {
+  for(const cause of ['first','last','drone','shield','protected']) {
+    const {g,p,fire,events}=closePass();
+    if(cause==='first') fire(0,0);
+    const near=fire(0,31);
+    if(cause==='last') fire(0,0);
+    if(cause==='drone') drone(g,'scout',p.x,p.y+52);
+    if(cause==='shield') p.shield=2;
+    if(cause==='protected') p.invulnerable=.1;
+    g._collisions();
+    const safe=['shield','protected'].includes(cause);
+    assert.equal(p.hp,p.maxHp-Number(!safe));
+    assert.equal(p.rage,safe?0:12);
+    assert.ok(!near.grazed && !events.some(e=>e.type==='graze'));
+  }
+});
+
+test('Frontale Annäherung löst vor dem Treffer weder Ausweichton noch Bonus aus', () => {
+  const {g,p,fire,events}=closePass();
+  fire(34,0,360);
+  g.update(dt);
+  assert.equal(p.rage,0);
+  g.update(dt);
+  assert.equal(p.rage,12);
+  assert.deepEqual(events.filter(e=>['graze','playerhit'].includes(e.type)).map(e=>e.type),['playerhit']);
+});
+
+test('Exakte Tangente zählt einmal als knapp. Der Rückweg derselben Kugel kann treffen', () => {
+  const {g,p,fire,events}=closePass();
+  const shot=fire(-25,0);
+  Object.assign(shot,{r:7,motion:'boomerang',turnAt:.1,returnSpeed:240});
+  g.update(dt);
+  assert.ok(shot.grazed && p.rage===4);
+  assert.ok(shot.x<p.x-25);
+  for(let i=0;i<120 && !shot.dead;i++) g.update(dt);
+  assert.ok(shot.vx>0 && shot.dead);
+  assert.equal(p.hp,p.maxHp-1);
+  assert.equal(p.rage,16);
+  assert.deepEqual(events.filter(e=>['graze','playerhit'].includes(e.type)).map(e=>e.type),['graze','playerhit']);
+});
+
+const TedPose = runInNewContext(
+  html.slice(html.indexOf('const KICK ='),html.indexOf('class TedRenderer {')) + '\nTedPose',
+  {clamp:(value,min,max)=>Math.max(min,Math.min(max,value))}
+);
+
+test('Haltung bei 30, 60 und 120 Bildern pro Sekunde folgt denselben 30 Flugschritten',()=>{
+  for (const hz of [30,60,120]) {
+    const g=new TedGame({seed:17}), pose=new TedPose(), probe=new TedPose();
+    let sample=pose.step(0,g.player,1,false), ticks=0;
+    probe.step(0,g.player,1,false);
+    for (let frame=1;frame<=hz/2;frame++) {
+      while (ticks<Math.floor(frame*60/hz)) {
+        g.update(dt,{x:1});
+        sample=pose.step(dt,g.player,1,false);
+        ticks++;
+      }
+      // Die isolierte Diagnose liest die letzte Modellgeschwindigkeit auch zwischen zwei Ticks.
+      const measured=probe.step(1/hz,g.player,1,false);
+      assert.ok(Math.abs(measured.bodyX-sample.bodyX)<.05,hz+' Hz, Bild '+frame);
+    }
+    assert.ok(Math.abs(g.player.x-397)<1e-6);
+    assert.ok(Math.abs(sample.bodyX-5.975)<.001);
+    assert.deepEqual(pose.step(0,g.player,1,false),sample);
+  }
+});
+
+test('Boost neigt den Sitz, Ohren und Pfoten folgen. An der Wand endet der Schub',()=>{
+  const g=new TedGame({seed:17}), pose=new TedPose();
+  const p=g.player;
+  g.update(dt,{y:-1});
+  g.dash();
+  g.update(dt);
+  const flying=pose.step(dt,p,1,false);
+  assert.deepEqual([flying.boostX,flying.boostY],[0,-1]);
+  assert.ok(flying.bodyY<0 && flying.sway<0 && flying.fold>0 && flying.raise<0);
+  const quiet=pose.step(0,p,1,true);
+  assert.deepEqual([quiet.boostX,quiet.boostY],[0,-1]);
+  assert.ok(!quiet.bodyY && !quiet.fold && !quiet.raise && !quiet.sway);
+  for(let i=0;i<9;i++) g.update(dt);
+  assert.ok(p.dashTime>0 && p.y===g.bounds.yMin);
+  const stopped=pose.step(dt,p,1,false);
+  assert.deepEqual([stopped.boostX,stopped.boostY],[0,0]);
+});
+
+test('Alle acht Rückstösse verändern nur die Pose, ein Standbild hält den Impuls',()=>{
+  const kicks=new Set();
+  for(const {id} of TedGame.WEAPON_FAMILIES) {
+    const g=salvo(id), pose=new TedPose();
+    const before=JSON.stringify([g.player,g.shots]);
+    pose.event({type:'shot',weapon:id});
+    const sample=pose.step(dt,g.player,1,false);
+    assert.ok(sample.kick>0);
+    kicks.add(sample.kick);
+    assert.deepEqual(pose.step(0,g.player,1,false),sample);
+    assert.equal(JSON.stringify([g.player,g.shots]),before);
+  }
+  assert.equal(kicks.size,8);
+});
+
+const escortViews = [[1280,720],[1280,540],[900,1180],[900,1500]];
+
+// Ab Wellenbeginn mit echtem Direktor, Autofeuer und fälligem Sonderauftrag.
+// Der nächste Nachschub kommt erst nach der aufgezeichneten Flugstrecke.
+function flyEscort(wave, width, height, steer, observe) {
+  const shots=[];
+  const g=new TedGame({seed:17,onEvent:e=>{
+    if(e.type==='enemyShot') shots.push(e.role || e.kind);
+  }});
+  g.setViewport(width,height,{portrait:height>width});
+  g.reset('endless');
+  const start=(wave-1)*40;
+  g.time=start;
+  g._supplyClock=g._upgradeClock=start+12;
+  g.player.shield=0;
+  const initialY=g.player.y+52;
+  for(let tick=0;tick<630;tick++) {
+    g.update(dt,{y:steer(tick)});
+    assert.equal(g.player.hp,g.player.maxHp,`Welle ${wave}, ${width} × ${height}, Schritt ${tick}`);
+    assert.equal(g.player.shield+g.player.invulnerable+g.player.dashTime,0);
+    assert.ok(g._smallCount()<=g._smallCap());
+    if(tick<420) assert.equal(g.contract,null);
+    observe(g,tick,initialY);
+  }
+  assert.ok(g.contract && g.contract.start>=start+7);
+  return shots;
+}
+
+test('Gegenflug kreuzt aus beiden Richtungen und deckt danach die verlassene Spur',()=>{
+  for(const [width,height] of escortViews) {
+    let crossed=false, scout=false;
+    // Bei der ersten Warnung steigen, dann Martin ausweichen und vor dem Laser kurz korrigieren.
+    const steer=i=>i>=115 && i<220 ? -1 : i>=435 && i<535 ? 1 : i>=535 && i<542 ? -1 : 0;
+    const shots=flyEscort(6,width,height,steer,(g,tick,initialY)=>{
+      const [a,b,c]=g.enemies.filter(e=>e.formation==='GEGENFLUG');
+      if(a?.telegraph && b?.telegraph) {
+        assert.ok(a.y<b.y && a.targetY>b.targetY && a.age-b.age>.75);
+        for(const e of [a,b]) {
+          const y=e.y+(e.targetY-e.y)*(g.player.x-e.x)/(e.targetX-e.x);
+          assert.ok(y-(g.bounds.yMin+52)>e.radius+18,'Obere Ausweichspur bleibt frei');
+        }
+        crossed=true;
+      }
+      if(c && !scout) {
+        assert.equal(c.role,'scout');
+        assert.equal(b.roleState,'dive');
+        assert.ok(Math.abs(c.y-initialY)<1e-6 && Math.abs(c.y-g.player.y-52)>50);
+        scout=true;
+      }
+    });
+    assert.ok(crossed && scout);
+    assert.deepEqual(shots.slice(0,4),['swooper','swooper','martin','scout']);
+  }
+});
+
+test('Schichtwechsel lässt sich herauslocken. Laser und Dreiersalve bleiben auf derselben Höhe',()=>{
+  for(const [width,height] of escortViews) {
+    let lock, markedAt, entry, fired=false;
+    const steer=i=>i>=115 && i<124 ? 1 : i>=150 && i<220 ? -1 : 0;
+    const shots=flyEscort(7,width,height,steer,(g,tick,initialY)=>{
+      const line=g.threats.find(s=>s.kind==='beam' && s.width===12);
+      if(line && lock===undefined) {
+        lock=line.y;
+        markedAt=tick;
+        assert.ok(line.warn>=1 && Math.abs(line.vy)<1e-6);
+        assert.ok(lock>initialY+35 && Math.abs(lock-g.player.y-52)<1e-6);
+      }
+      if(line) {
+        assert.equal(line.y,lock);
+        if(!line.warn) assert.ok(lock-g.player.y-52>line.r+18);
+      }
+      const gun=g.enemies.find(e=>e.formation==='SCHICHTWECHSEL' && e.role==='gunship');
+      if(gun && entry===undefined) {
+        assert.ok(tick-markedAt>=30 && line?.warn>0);
+        entry=gun.y;
+      }
+      if(gun?.volley) {
+        assert.ok(Math.abs(gun.y-lock)<1e-6 && Math.abs(entry-lock)>50);
+        assert.equal(gun.burstAimY,gun.y);
+        fired=true;
+      }
+    });
+    assert.ok(fired);
+    assert.deepEqual(shots.slice(0,3),['sniper','gunship','diana']);
+    assert.equal(shots.filter(s=>s==='gunship').length,1);
+  }
+});
+
+test('Ersatzverbände warten auf freie Plätze. Die Bosszeit bleibt bei Sekunde 28',()=>{
+  for(const wave of [6,7]) {
+    const g=new TedGame({seed:17});
+    g.setViewport(900,1180,{portrait:true});
+    g.reset('endless');
+    const start=(wave-1)*40;
+    g.time=start;
+    const previous=g._spawnEnemy('boss',3,25,{bossStyle:2});
+    g._director();
+    assert.equal(g._smallCount(),0);
+    previous.dead=true;
+    g.time+=2;
+    g._director();
+    assert.equal(g._formationNumber,1);
+    assert.equal(g._smallCount()+g._formationQueue.length,wave===6?3:2);
+    g.time=start+27.99;
+    g._director();
+    assert.ok(!g.enemies.some(e=>e.kind==='boss' && !e.dead));
+    g.time=start+28;
+    g._director();
+    assert.equal(g.enemies.filter(e=>e.kind==='boss' && !e.dead).length,1);
+  }
+});
