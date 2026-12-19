@@ -95,7 +95,12 @@
     bolt: 'Bei „!“ schlägt gleich oben ein Blitz ein.',
     storm: 'Böen und Blitze! Halte bei „!“ etwas tiefer.',
     orbit: 'Weniger Schwerkraft, längere Flüge.',
+    satellite: 'Tore 7–9 · Oben je +3 Punkte, unten mehr Platz.',
     dream: 'Böen und wandernde, enge Lücken.',
+  };
+  const tasks = {
+    26: 'Oben durch · Nimm bei den Toren 7–9 die obere Route.',
+    32: 'Haarscharf · Gewinne mit mindestens zwei knappen Durchflügen.',
   };
   const modeHint = {
     classic: 'Ein Punkt pro Durchflug.',
@@ -186,9 +191,11 @@
       'Einstellungen',
       toggle('sound', 'Geräusche') +
         toggle('comments', 'Teds Kommentare') +
-        toggle('motion', 'Hintergrund bewegen') +
+        toggle('motion', 'Hintergrund und Bewegungseffekte') +
         toggle('guide', 'Flugbahnhilfe im Training') +
         '<p>Ein Tipp, Klick oder Druck auf die Leertaste hebt Ted an. Gedrückthalten gibt keinen weiteren Schub. Mit P oder Esc pausierst du.</p>' +
+        '<p>Bleiben Kopf und Bauch ohne Berührung weniger als 12 Weltpixel vom Hindernis entfernt, zählt der Durchflug als knapp. Eine Rettung sichert dir den normalen Torpunkt.</p>' +
+        '<p>In Kurs 26 und 32 wartet nach dem ersten Sieg jeweils eine freiwillige Flugaufgabe.</p>' +
         btn('close', 'Fertig', 'gold'),
     );
   }
@@ -286,12 +293,14 @@
     show('campaign', 'Kampagne', html);
   }
   function start(mode, level = 0) {
+    Sound.reset();
     page = '';
     panel.close();
     document.activeElement?.blur();
     startPending = false;
     f = Flight.make(mode, level);
     fx = {
+      task: f.plan && stats.done.includes(level) ? tasks[f.plan.number] : null,
       mood: '',
       moodTime: 0,
       lag: 0,
@@ -311,7 +320,7 @@
     $('#toast').hidden = true;
     textUntil = 0;
     $('#hint h2').textContent = f.plan ? f.plan.number + ' · ' + f.plan.name : modes[mode];
-    $('#hint span').textContent = f.rule==='satellite' ? 'Tore 7–9 · Oben je +3 Punkte, unten mehr Platz.' : f.plan ? advice[f.rule] : modeHint[mode];
+    $('#hint span').textContent = fx.task || (f.plan ? advice[f.rule] : modeHint[mode]);
     $('#hint button').hidden = mode !== 'training';
     syncGuide();
     updateHud();
@@ -360,6 +369,21 @@
     document.activeElement?.blur();
     last = performance.now();
   }
+  function taskResult(won) {
+    const hint = tasks[f.plan?.number];
+    if (!hint || !stats.done.includes(f.level)) return '';
+    // "Noch mal" flaps immediately, so show the invitation before that tap.
+    if (!fx.task) return '<p>Freiwillige Aufgabe für den nächsten Flug<br><b>' + hint + '</b></p>';
+    const upper = f.plan.number === 26;
+    const success = upper ? f.upperRoute === 3 : won && f.close >= 2;
+    const title = success ? (upper ? 'Oben durch' : 'Haarscharf') + ' geschafft!' : hint;
+    const detail = upper
+      ? `Obere Route ${f.upperRoute}/3`
+      : f.tightest
+          .map(({ gate, distance }) => `Tor ${gate} · ${distance.toFixed(2).replace('.', ',')} Weltpixel`)
+          .join('<br>') || 'Noch kein sauberer Durchflug';
+    return `<p${success ? ' class="success"' : ''}><b>${title}</b><br>${detail}</p>`;
+  }
   function finish() {
     save();
     $('#toast').hidden = true;
@@ -389,6 +413,7 @@
         f.flaps +
         (f.flaps === 1 ? ' Flügelschlag' : ' Flügelschläge') +
         '</p>' +
+        taskResult(won) +
         fx.earned.map((name) => '<p class="success">Freigeschaltet · ' + name + '</p>').join('') +
         (next ? btn('level' + (f.level + 1), 'Nächstes Level', 'gold') : '') +
         btn('retry', 'Noch mal', next ? '' : 'gold') +
@@ -412,6 +437,7 @@
     }
   }
   function puff(n) {
+    if (!stats.motion) return;
     for (let i = 0; i < n; i++)
       fx.feathers.push({
         x: -24,
@@ -436,11 +462,10 @@
         if (f.flaps % 3 === 1) puff(1);
       } else if (event === 'point' || event === 'near') {
         stats.gates++;
-        play('point');
+        play(event);
         if (event === 'near') {
           stats.close++;
-          play('near');
-          react('happy', 0.65);
+          fx.breeze = { gate: f.nearGate, start: elapsed };
           quip('near');
         } else if (f.t > 14 && f.passed % 5 === 0) quip('tired');
       } else if (event.startsWith('item')) {
@@ -449,9 +474,14 @@
         play('item');
         toast(powers[id] + ' · ' + itemHelp[id]);
       } else if (event === 'miss' || event === 'save') {
-        if (event === 'miss') stats.fails++;
-        puff(4);
-        play('land');
+        if (event === 'miss') {
+          stats.fails++;
+          puff(4);
+          play('land');
+        } else {
+          fx.rescue = { ...f.rescue, start: elapsed };
+          play('save');
+        }
         react('offended', 0.75);
         quip(event);
       } else if (event === 'weather') {
@@ -470,17 +500,17 @@
         play('won');
       } else play(event);
     }
-    f.events.length = 0;
     if (f.score > stats.best[f.mode]) {
       stats.best[f.mode] = f.score;
       if (!fx.record) {
         fx.record = true;
-        play('record');
+        if (!f.events.includes('near') && f.state !== 'won') play('record');
         react('grin', 0.85);
         toast('Neuer Rekord!' + (stats.comments ? ' ' + choose(lines.record) : ''));
       }
       save();
     }
+    f.events.length = 0;
     checkRewards();
     if (f.state !== 'flying') save();
   }
@@ -490,10 +520,11 @@
       startPending = true;
       return;
     }
-    if (f.state === 'crash' && fx.dead > 0.8) {
+    if (f.state === 'crash' && fx.dead >= 0.8) {
       start(f.mode, f.level);
     }
     if (Flight.flap(f)) {
+      fx.from = fx.pose;
       hint.hidden = true;
       events();
     }
@@ -621,7 +652,7 @@
       updateHud();
     } else if (f.state === 'crash' || f.state === 'won') {
       fx.dead += dt;
-      if (f.state === 'crash' && fx.dead >= 0.69 && !fx.landed) {
+      if (f.state === 'crash' && fx.dead >= Scene.LAND_TIME && !fx.landed) {
         play('land');
         fx.landed = true;
       }

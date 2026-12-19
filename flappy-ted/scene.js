@@ -3,6 +3,8 @@ const Scene = (() => {
   const { art, oval, shape, sprite } = Ted;
   const { PI, sin, cos, max, min } = Math;
   const { H, clamp } = Flight;
+  const LAND_TIME = 0.69;
+  const smooth = (p) => p * p * (3 - 2 * p);
   const canvas = document.querySelector('#scene'),
     c = canvas.getContext('2d');
   const app = document.querySelector('#app');
@@ -325,7 +327,7 @@ const Scene = (() => {
       }
     }
   }
-  function landing(world, px, front) {
+  function landing(world, px, front, drop) {
     // Split the opening around Ted, so he lands inside the prop.
     const id = [8, 9, 8, 5, 8, 10, 11, 5][world] ?? 9;
     const [w, h, split] = {
@@ -336,12 +338,49 @@ const Scene = (() => {
       11: [212, 187, 671],
     }[id];
     c.save();
+    c.translate(0, drop);
     if (front) {
       c.beginPath();
       c.rect(px - w / 2, split, w, H - split);
       c.clip();
     }
     scenery(id, px, H - h / 2, w, h);
+    c.restore();
+  }
+  function airStroke(g, age) {
+    const at = g.closest;
+    const top = at.edge === 'top';
+    const rim = at.orbitRim ? g.orbit[at.edge] : Flight.limits(g)[top ? 0 : 1];
+    const p = age / 0.24;
+    c.save();
+    c.translate(x + g.x + at.x, rim + at.offset);
+    c.scale(1, top ? 1 : -1);
+    c.globalAlpha = 1 - p * p;
+    // The long tip stays visible as the trailing edge leaves a portrait screen.
+    c.translate(17 * p, 3 + 6 * p);
+    shape(c, 'M-7 1 Q8 -4 52 9 Q13 3 -7 6 Z', '#fffef3', '#258eb6', 1.4);
+    line(5, 12, 25, 13, '#edffff', 2.6);
+    c.restore();
+  }
+  function rescue(hit, age) {
+    const p = age / 0.29;
+    c.save();
+    c.translate(x + hit.contactX, hit.contactY);
+    c.globalAlpha = 1 - p * p;
+    if (hit.kind === 'balloon') {
+      if (p < 0.24) sprite(c, 8, 0, 0, 48 * (1 - p * 3));
+      for (let i = 0; i < 7; i++) {
+        c.rotate(2 * PI / 7);
+        const r = 5 + (i % 2 ? 30 : 40) * p;
+        line(r, 0, r + 9, 2, '#a21535', 5);
+        line(r, -1, r + 8, 0, i % 2 ? '#fff6bc' : '#ff5354', 3);
+      }
+    } else {
+      if (hit.side === 'side') c.rotate(PI / 2);
+      const stretch = sin(p * PI);
+      oval(c, 0, 0, 22 + 11 * stretch, 20 - 12 * stretch, '#93edff66', '#59bcde', 4);
+      oval(c, -2, -2, 21 + 11 * stretch, 19 - 12 * stretch, 'transparent', '#fff', 2);
+    }
     c.restore();
   }
   function game(f, t, s, fx) {
@@ -377,25 +416,48 @@ const Scene = (() => {
         if (i % 10 === 0) oval(c, x + f.velocity * i * Flight.STEP, y, 4, 4, '#fff', '#094c99', 2);
       }
     }
-    const crash = f.state === 'crash',
-      p = clamp(fx.dead / 0.69, 0, 1);
+    const breezeAge = fx.breeze ? t - fx.breeze.start : Infinity;
+    if (breezeAge < 0.24) airStroke(fx.breeze.gate, breezeAge);
+    if (fx.rescue && t - fx.rescue.start < 0.29) rescue(fx.rescue, t - fx.rescue.start);
+    const crash = f.state === 'crash';
     let px = x,
       py = f.y,
       rot = f.angle,
+      target = x,
+      propDrop = 0,
+      tuck = 0,
+      lift = 0,
       land = 0;
     if (crash) {
-      px += min(width * 0.19, 137) * p;
-      py += (636 - py) * p * p - 51 * sin(PI * p);
-      rot += p * PI * 2;
-      if (p === 1) {
-        rot = 0;
-        land = max(0, 1 - (fx.dead - 0.69) * 5);
+      const hit = f.impact;
+      const p = min(1, fx.dead / LAND_TIME);
+      const side = hit.side === 'side';
+      const speed = side ? hit.velocity / 240 : Math.abs(hit.vy) / Flight.TERMINAL;
+      const recoil = (0.57 + 0.43 * min(1, speed)) * smooth(min(1, fx.dead / 0.07)) *
+        (1 - smooth(clamp((fx.dead - 0.07) / 0.26, 0, 1)));
+      if (hit.side === 'top') tuck = recoil;
+      if (hit.side === 'bottom') lift = recoil;
+      rot = hit.angle * (1 - smooth(s.motion ? p : min(1, fx.dead / 0.2)));
+      if (s.motion) {
+        target += min(width * 0.19, hit.velocity * LAND_TIME * (side ? 0.26 : 0.85));
+        px += (target - x) * (1 - (1 - p) ** (side ? 3 : 2));
+        // Follow the incoming descent, then accelerate into the prop. A low
+        // contact only settles towards the opening, without an extra arc.
+        const drop = 636 - hit.y;
+        const slope = clamp(hit.vy * LAND_TIME, 0, max(0, drop));
+        py = hit.y + (drop > 0 ? drop * p * p + slope * p * (1 - p) : drop * smooth(p));
+        // Bring the rim up under a low hit instead of hiding Ted behind it.
+        propDrop = max(0, hit.y - 565) * (1 - smooth(p));
+        rot += 0.44 * tuck - 0.39 * lift - (side ? 0.16 * recoil : 0);
+      } else {
+        py = fx.landed ? 636 : hit.y;
       }
-      landing(f.world, x + min(width * 0.19, 137), false);
-    } else if (f.state === 'ready') py += 9 * sin(t * 4);
+      if (fx.landed) land = 1 - smooth(clamp((fx.dead - LAND_TIME) / 0.2, 0, 1));
+      if (s.motion || fx.landed) landing(f.world, target, false, propDrop);
+    } else if (f.state === 'ready' && s.motion) py += 9 * sin(t * 4);
     const threat = f.gates.some((g) => g.x > 42 && g.x < 156 && Flight.clearance(f.y,{...g,x:0},f.angle) < 25);
-    const mood = crash
-      ? p === 1
+    let mood = crash
+      ? fx.landed
         ? 'offended'
         : 'panic'
       : fx.moodTime > 0
@@ -407,22 +469,26 @@ const Scene = (() => {
             : f.t > 14 && f.t % 6 < 1.9
               ? 'tired'
               : '';
-    if (f.safe > 0) c.globalAlpha = 0.58;
+    if (!crash && breezeAge < 0.55) mood = breezeAge < 0.09 ? 'startled' : 'relieved';
+    if (f.safe > 0) c.globalAlpha = 0.8;
     if (f.shield) {
       line(px, py, px - 14, py - 72, '#fff');
       sprite(c, 8, px - 14, py - 80, 53);
     }
-    Ted.draw(c, px, py, crash ? 85 + p * 63 : 84, t, {
+    fx.pose = Ted.draw(c, px, py, 84, t, {
       angle: rot,
       lag: fx.lag,
-      beat: f.state === 'ready' ? t % 0.5 : f.t - f.lastFlap,
+      beat: f.state === 'ready' ? 1 : f.t - f.lastFlap + fx.dead,
+      from: fx.from,
+      tuck,
+      lift,
       gear: f.auto > 0 ? 2 : s.gear,
       mood,
       land,
     });
     c.globalAlpha = 1;
     if (f.bubble > 0) oval(c, px, py, 53, 53, '#37d5ff35', '#afffff', 4);
-    if (crash) landing(f.world, x + min(width * 0.19, 137), true);
+    if (crash && (s.motion || fx.landed)) landing(f.world, target, true, propDrop);
     for (const a of fx.feathers) {
       c.globalAlpha = min(1, a.life * 2);
       feather(x + a.x, a.y, a.size, a.angle);
@@ -435,5 +501,5 @@ const Scene = (() => {
     }
     for (const py of [1, H - 1]) line(0, py, width, py, '#fff9', 3);
   }
-  return { menu, game };
+  return { menu, game, LAND_TIME };
 })();

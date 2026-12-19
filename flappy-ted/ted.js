@@ -21,21 +21,41 @@ const Ted = (() => {
     // Partition at the joints so increasing a paw angle never leaves a ghost paw.
     const parts = [
       ['hind', 0, 695, 348, 325, 'M0 695H114Q190 832 348 910V1020H0Z'],
-      ['paw', 1270, 450, 266, 250, 'M1385 450L1536 450V700H1270Q1355 607 1385 450'],
+      // Give the far paw an overlapping shoulder so it can lift above the belly.
+      ['paw', 1190, 450, 346, 250, 'M1385 450L1536 450V700H1270Q1355 607 1385 450',
+        'M1341 450H1536V677H1357C1202 677 1200 450 1341 450'],
       ['ear', 1170, 0, 358, 229, 'M1170 0H1528V229H1334Q1255 143 1170 125Z'],
     ];
     layer('trunk', 1080, 720, (c) => {
       c.scale(1080 / 1536, 1080 / 1536);
+      // Continue the fur behind the moving forepaw and ear to avoid ghosting.
+      c.filter = 'blur(8px)';
+      c.fill(new Path2D('M714 515Q875 481 938 531Q1065 513 1028 654Q937 748 714 724Z'));
+      c.fill(new Path2D('M830 76Q962 51 1074 130L1106 189L864 263Z'));
+      c.filter = 'none';
+      c.globalCompositeOperation = 'source-in';
+      c.drawImage(art.ted, 324, -32, 1536, 1024);
+      c.globalCompositeOperation = 'destination-over';
       c.drawImage(art.ted, 0, 0, 1536, 1024);
-      for (const [id, x, y, w, h, path] of parts) {
+      for (const [id, x, y, w, h, path, crop = path] of parts) {
         layer(id, w, h, (p) => {
           p.translate(-x, -y);
-          p.clip(new Path2D(path));
+          p.clip(new Path2D(crop));
           p.drawImage(art.ted, 0, 0, 1536, 1024);
         });
         c.globalCompositeOperation = 'destination-out';
         c.fill(new Path2D(path));
       }
+      // The overlapping neck stays covered when Ted ducks. Both ears and
+      // anything worn on his head follow this joint.
+      layer('head', 680, 656, (p) => {
+        p.translate(-768, 0);
+        p.clip(new Path2D(
+          'M789 360Q819 168 981 118L1100 110L1448 0V421Q1298 640 1138 634Q1033 642 993 582Q911 501 848 500Z',
+        ));
+        p.drawImage(c.canvas, 0, 0, 1536, 1024);
+      });
+      c.fill(new Path2D('M1040 80Q1122 158 1123 208L942 267Q922 520 1158 552L1413 470H1536V0H1040Z'));
     });
     // Blend the actual photograph into the face with an elliptical feathered mask.
     layer('face', 640, 560, (c) => {
@@ -63,8 +83,8 @@ const Ted = (() => {
         c.translate(-x, -y);
         const mask = new Path2D(
           name === 'left'
-            ? 'M857 157Q859 33 994 131L1004 218L887 242Z'
-            : 'M654 534Q900 476 993 573Q1055 668 880 692Q721 738 654 649Z',
+            ? 'M847 150Q854 31 996 121L1019 211L891 251Z'
+            : 'M654 534Q754 464 875 520L931 554Q1018 541 1009 624Q991 696 836 709Q705 729 654 658Z',
         );
         c.clip(mask);
         c.drawImage(art.ted, 0, 0, 1536, 1024);
@@ -152,7 +172,7 @@ const Ted = (() => {
   }
   function eyes(c, t, mood) {
     const blink = t % 3.6 > 3.46;
-    if (!['panic', 'startled', 'grin', 'happy'].includes(mood)) {
+    if (!['panic', 'startled', 'grin', 'happy', 'relieved'].includes(mood)) {
       c.save();
       c.globalAlpha = blink || mood === 'offended' ? 1 : mood === 'tired' ? 0.95 : 0.6;
       c.drawImage(art.face, 832, 2);
@@ -168,7 +188,7 @@ const Ted = (() => {
         oval(c, x + 6, y + 5, r * 0.76, r * 0.86, '#110f13');
         oval(c, x - 15, y - 24, 12, 14, 'white');
         oval(c, x + 24, y + 17, 5, 6, '#fff9');
-      } else if (blink || mood === 'happy' || mood === 'grin') {
+      } else if (blink || mood === 'happy' || mood === 'grin' || mood === 'relieved') {
         joint(c, x, y, -0.09 * sign, () => {
           oval(c, 0, 0, 48, 30, '#686362');
           shape(c, 'M-44 7Q0 -26 45 6', 'transparent', '#1b1720', 14);
@@ -178,6 +198,7 @@ const Ted = (() => {
       }
     }
     if (mood === 'grin') shape(c, 'M1050 449Q1150 488 1257 437Q1158 584 1050 449', '#fffdf3', '#2e1926', 11);
+    if (mood === 'relieved') oval(c, 1150, 475, 29, 20, '#351f29', '#241b21', 8);
     if (mood === 'panic') {
       oval(c, 1150, 484, 54, 62, '#361822', '#28202a');
       oval(c, 1150, 518, 31, 17, '#ff939e');
@@ -188,15 +209,39 @@ const Ted = (() => {
       );
     }
   }
+  // Sample from the pose actually on screen, even if a new tap cuts the
+  // recovery short. The first frame moves the wing. The paw and ear trail.
+  function stroke(t, beat, from) {
+    const idle = -0.26 * sin(t * 8);
+    function sweep(start, rest, delay) {
+      const age = beat - delay;
+      if (age < 0) return start;
+      if (age < 0.07) {
+        const remaining = (1 - age / 0.07) ** 2;
+        return 1 - (1 - start) * remaining * (delay ? 1 : 0.87);
+      }
+      if (age >= 0.21) return rest;
+      const p = (age - 0.07) / 0.14;
+      return 1 + (rest - 1) * p * p * (3 - 2 * p);
+    }
+    return {
+      wing: sweep(from?.wing ?? idle, idle, 0),
+      paw: sweep(from?.paw ?? 0, 0, 0.025),
+      ear: sweep(from?.ear ?? 0, 0, 0.04),
+    };
+  }
   function draw(c, x, y, width, t, o = {}) {
-    const { angle = 0, gear = -1, mood = '', beat = 1, lag = 0, land = 0 } = o;
+    const { angle = 0, gear = -1, mood = '', beat = 1, lag = 0, land = 0, tuck = 0, lift = 0 } = o;
     const rhythm = t * 15,
-      effort = beat < 0.33 ? sin(beat * 19) : sin(t * 8) * 0.5;
+      pose = stroke(t, beat, o.from);
     c.save();
     c.translate(x, y);
     c.rotate(angle);
     c.scale(width / 1536, width / 1536);
-    c.translate(-768, -512);
+    // Keep the belly on the landing surface and the joints attached as it yields.
+    c.translate(0, 460);
+    c.scale(1 + land * 0.08, 1 - land * 0.19);
+    c.translate(-768, -972);
     joint(c, 230, 473, -0.24 + 0.23 * sin(t * 4 - 0.8) - lag * 0.45, () => {
       c.drawImage(art.wings, 887, 0, 887, 887, -539, -502, 628, 626);
     });
@@ -214,22 +259,32 @@ const Ted = (() => {
         '#78193d',
         15,
       );
-    wing(c, gear, 838, 173, 1.2 + effort * 0.52, 0.84);
+    wing(c, gear, 838, 173, 1.2 + pose.wing * 0.84, 0.84);
     joint(c, 211, 790, 0.14 * sin(rhythm - 2) + lag * 0.5, () => c.drawImage(art.hind, -203, -105));
-    joint(c, 1339, 584, 0.14 * sin(rhythm - 1.2) + lag * 0.35, () => c.drawImage(art.paw, -91, -143, 284, 256));
-    const wiggle = 0.035 * sin(rhythm) + 0.07 * sin(beat * 21) * Math.max(0, 1 - beat * 3);
-    joint(c, 1261, 196, wiggle * 3 - 0.03, () => c.drawImage(art.ear, -95, -196, 364, 248));
+    const paw = 0.15 * pose.paw - lift * 0.66;
+    joint(c, 1339, 584, 0.14 * sin(rhythm - 1.2) + lag * 0.35 + paw * 0.65, () =>
+      c.drawImage(art.paw, -153, -137 - 29 * lift),
+    );
+    const wiggle = 0.035 * sin(rhythm) + 0.06 * pose.ear - 0.04 * lag;
     c.save();
     c.translate(0, 390);
-    c.scale(1 + land * 0.09, 1 + 0.018 * sin(t * 9) + wiggle * 0.45 - land * 0.28);
+    c.scale(1, 1 + 0.018 * sin(t * 9) + wiggle * 0.35);
     c.drawImage(art.trunk, 0, -390, 1536, 1024);
     c.restore();
+    c.save();
+    c.translate(1060 - 73 * tuck, 460 + 54 * tuck);
+    c.rotate(0.22 * tuck);
+    c.translate(-1060, -460);
+    joint(c, 1261, 196, wiggle * 3 - 0.03 + 0.17 * tuck, () => c.drawImage(art.ear, -95, -191, 364, 248));
+    c.drawImage(art.head, 768, 0);
     joint(c, 939, 201, -wiggle * 4, () => c.drawImage(art.left, -99, -125));
-    joint(c, 712, 593, 0.11 * sin(rhythm - 1.6) + lag * 0.15, () => c.drawImage(art.front, -70, -88));
-    wing(c, gear, 665, 291, 0.12 + effort * 0.73, 0.98);
     eyes(c, t, mood);
     dress(c, gear, t);
     c.restore();
+    joint(c, 712, 593, 0.11 * sin(rhythm - 1.6) + lag * 0.15 + paw * 0.75, () => c.drawImage(art.front, -70, -88));
+    wing(c, gear, 665, 291, 0.2 - pose.wing * 1.22, 0.98);
+    c.restore();
+    return pose;
   }
-  return { art, load, ready, draw, sprite, oval, shape };
+  return { art, load, ready, draw, stroke, sprite, oval, shape };
 })();

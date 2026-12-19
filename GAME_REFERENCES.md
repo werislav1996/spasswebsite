@@ -129,9 +129,11 @@ Strassen- und Flussquerung · Three.js · Speicheranker `tedger.v1`
 Ein-Tasten-Flug · Canvas 2D · Speicheranker `nassfutter.flappy-ted.v1`
 
 - **Referenz** · Flappy Bird · Mobilspiele ab 2013, ergänzend Flugtraining mit Torfolgen.
-- **Bestand** · Ein Flügelschlag hebt Ted an, danach zieht ihn die Schwerkraft durch die nächste Lücke. Klassisch, Kampagne, Chaos, Training und Accessoires sind anwählbar.
+- **Bestand** · Ein Tipp, Klick oder Druck auf die Leertaste hebt Ted sofort an, danach zieht ihn die Schwerkraft durch die nächste Lücke. Klassisch, Kampagne mit 32 Kursen, Chaos, Training und Accessoires sind anwählbar.
+- **Wertung** · Ein vollständig passiertes Tor zählt einen Punkt. Liegt der kleinste Abstand von Kopf oder Bauch während der Passage über 0 und unter 12 Weltpixeln, markieren Luftstrich und Punkteton den knappen Durchflug. Jede Berührung schliesst ihn aus, auch während der Schutzzeit. Nach einer Rettung bleibt der normale Torpunkt erhalten. Ein Trainingsfehler sperrt ihn.
+- **Freiwillige Flugaufgaben** · Nach dem ersten Sieg im jeweiligen Kurs zählt bei «Oben durch» in Kurs 26 die obere Route an den Toren 7–9. Jeder obere Weg gibt drei Bonuspunkte, auch der untere Weg führt zum Sieg. «Haarscharf» in Kurs 32 verlangt einen Sieg mit mindestens zwei knappen Durchflügen. Das Ergebnis zeigt die beiden engsten sauberen Passagen. «Noch mal» startet direkt mit einem Flügelschlag und setzt die Aufgabe zurück. Beide Aufgaben lassen den Kursfortschritt unverändert.
 - **Gestaltungsziel** · Seitlich mitlaufende, helle Himmelsszene. Im Menü den viel zu schweren Kater mit winzigen Flügeln zeigen. Tore zählen, Flugbahn frei lassen. Flattern und heller Punkteton tragen den Rhythmus, Musik bleibt dezent.
-- **Erhalten und prüfen** · Gleiche Impulse bei Tipp und Taste sowie bei wechselnder Bildrate. Flügel als Schmuck dürfen die gefühlte Trefferzone nicht verzerren.
+- **Erhalten und prüfen** · [Flugtests](tests/flappy-ted.test.cjs) vergleichen die Wertung bei 30, 60 und 120 Bildern pro Sekunde. Nur die beiden mit Ted gedrehten Körperkreise zählen. [Browsertests](tests/flappy-ted-browser.py) prüfen unter anderem schnelle Tipps, Landepose und Ton nach 0,69 Sekunden, Neustart und Aufgaben.
 
 **Code** · [flappy-ted/](flappy-ted/) · `style.css`, `flight.js`, `game.js`, `scene.js`, `sound.js`, `ted.js`
 

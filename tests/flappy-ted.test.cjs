@@ -29,6 +29,7 @@ test('same flight at 30, 60 and 120 FPS, including score and rotation', () => {
   assert.deepEqual(run(120), path);
 });
 test('single input sets speed, rapid taps reset it, terminal velocity and crash', () => {
+  assert.deepEqual([F.STEP, F.FLAP, F.GRAVITY, F.TERMINAL], [1 / 120, -360, 1190, 545]);
   const f = F.make();
   F.advance(f, 1);
   assert.equal(f.y, 360);
@@ -184,9 +185,12 @@ test('Satellitenslalom: identische Eingaben auf beiden Wegen bei 30, 60 und 120 
   });
   assert.equal(new Set(routes).size, 32);
   const common = [0,22,38,54,78,94,110,119,134,151,160,178,202,220,239,255,273];
-  for (const high of [false,true]) {
-    const taps = common.concat(high ? [282,291,300,315,339,356,365,380,400,428,447,456,470,494,509,526]
-      : [296,312,336,352,363,380,399,408,422,442,451,465,484,506,522]);
+  for (const [upper, route] of [
+    [0, [296,312,336,352,363,380,399,408,422,442,451,465,484,506,522]],
+    [2, [282,291,300,315,339,356,383,401,410,426,446,455,468,487,509,525]],
+    [3, [282,291,300,315,339,356,365,380,400,428,447,456,470,494,509,526]],
+  ]) {
+    const taps = common.concat(route);
     function replay(fps) {
       const f=F.make('campaign',25), path=[], motion=new Set();
       for(let i=0;i<650;i++){
@@ -194,14 +198,229 @@ test('Satellitenslalom: identische Eingaben auf beiden Wegen bei 30, 60 und 120 
         for(let z=0;z<fps/30;z++) F.advance(f,1/fps);
         const g=f.gates.find(v=>v.i===6);
         if(g?.orbit) motion.add(g.orbit.top);
+        // The mixed route crosses 7 and 8 above the satellite, then 9 below.
+        assert.equal(f.upperRoute, Math.max(0, Math.min(upper, f.passed - 6)));
         path.push([f.y,f.vy,f.score,f.items]);
         if(f.state!=='flying')break;
       }
       assert.ok(motion.size>30);
-      assert.deepEqual([f.state,f.passed,f.score,f.items],['won',12,high?21:12,high?3:0]);
-      return path;
+      assert.deepEqual([f.state,f.passed,f.score,f.items],['won',12,12 + 3 * upper,upper]);
+      return { path, events: f.events, close: f.close };
     }
     const reference=replay(30);
     for(const fps of [60,120])assert.deepEqual(replay(fps),reference);
+  }
+});
+
+// Record the controller's taps once at 120 Hz, then replay those exact ticks.
+// The independent 110 px scan must see all four physics steps of a 30 Hz frame.
+function diagnostic(make, offset, limit = 120 * 90) {
+  const taps = new Set([0]);
+  function run(fps) {
+    const f = make(), minima = new Map(), events = [], near = [];
+    let tick = 0;
+    function observe() {
+      if (f.events.length) events.push([tick, f.passed, ...f.events]);
+      if (f.plan && f.state !== 'crash') {
+        for (const g of f.gates) {
+          if (Math.abs(g.x) > 110 || minima.get(g)?.done) continue;
+          const d = F.clearance(f.y, g, f.angle);
+          if (!minima.has(g) || d < minima.get(g).d) minima.set(g, { d, x: g.x });
+          if (!g.passed) continue;
+          const m = minima.get(g);
+          m.done = true;
+          const close = m.d > 0 && m.d < 12;
+          assert.deepEqual(f.events.filter(e => e === 'near' || e === 'point'), [close ? 'near' : 'point']);
+          if (close) {
+            assert.equal(g.near, m.d);
+            near.push([g.i + 1, m.d, m.x]);
+          }
+        }
+      }
+      f.events.length = 0;
+      tick++;
+    }
+    for (let frame = 0; frame < limit * fps / 120; frame++) {
+      if (fps === 120 && tick % 4 === 0 && tick > 0) {
+        const g = f.gates.find(g => g.x >= (f.mode === 'chaos' ? -52 : -60)) || f.gates.at(-1);
+        if (f.y >= g.y + offset && f.vy >= -35) taps.add(tick);
+      }
+      if (taps.has(tick)) F.flap(f);
+      F.advance(f, 1 / fps, observe);
+      if (f.state !== 'flying') break;
+    }
+    assert.equal(tick, Math.round(f.t / F.STEP));
+    const { state, passed, score, close, tightest } = f;
+    const crashTick = state === 'crash' ? tick - 1 : null;
+    assert.equal(events.filter(e => e.includes('near') || e.includes('point')).length, passed);
+    assert.equal(events.filter(e => e.includes('near')).length, close);
+    return { f, trace: { state, passed, score, close, tightest, near, events, crashTick } };
+  }
+  const reference = run(120);
+  for (const fps of [30, 60]) assert.deepEqual(run(fps).trace, reference.trace);
+  return reference;
+}
+
+test('Tormitte als Ziel: 353 Tore, alle elf knappen Passagen und die zwei engsten im Finale', () => {
+  let won = 0, passed = 0, measured = 0, close = 0;
+  for (const level of F.levels) {
+    const { f, trace } = diagnostic(() => F.make('campaign', level.number - 1), 0);
+    won += Number(f.state === 'won');
+    passed += f.passed;
+    measured += trace.near.length;
+    close += f.close;
+    if (level.number !== 32) continue;
+    assert.deepEqual(trace.near.map(([gate]) => gate), [3, 7, 12, 13, 16]);
+    assert.deepEqual(trace.near.filter(([n]) => n === 7 || n === 16)
+      .map(([n, d, x]) => [n, d.toFixed(2), x.toFixed(2)]), [[7, '10.59', '61.12'], [16, '2.26', '58.36']]);
+    const best = trace.near.toSorted((a, b) => a[1] - b[1]).slice(0, 2);
+    assert.deepEqual(f.tightest, best.map(([gate, distance]) => ({ gate, distance })));
+    assert.deepEqual(f.tightest.map(m => [m.gate, m.distance.toFixed(2)]), [[16, '2.26'], [13, '4.49']]);
+    assert.deepEqual(F.make('campaign', 31).tightest, []);
+  }
+  assert.deepEqual({ won, passed, measured, close }, { won: 32, passed: 353, measured: 11, close: 11 });
+});
+
+test('Chaos, Seed 18: Ballon an Tor 24 rettet bei Tick 4491, danach nur der reguläre Punkt', () => {
+  const { f, trace } = diagnostic(() => F.make('chaos', 0, random(18)), 70, 4512);
+  assert.deepEqual(trace.events.filter(([i]) => i === 4491 || i === 4511), [[4491, 23, 'save'], [4511, 24, 'point']]);
+  const g = f.gates.find(g => g.i === 23);
+  assert.ok(g.contact && g.passed && !g.hit);
+  assert.equal(f.rescue.kind, 'balloon');
+  assert.ok(!f.shield && Math.abs(f.safe - (0.72 - 20 * F.STEP)) < 1e-9);
+  assert.deepEqual(trace.events.filter(e => e.includes('near')).map(e => e[1]), [4, 12, 16, 23]);
+  assert.deepEqual([f.state, f.passed, f.score, f.close], ['flying', 24, 30, 4]);
+});
+
+test('Absturz innerhalb eines Renderbilds beendet den Flug auf demselben Physiktick ohne Torpunkt', () => {
+  const { trace } = diagnostic(() => F.make('campaign', 0), 115);
+  assert.deepEqual([trace.crashTick, trace.passed, trace.score, trace.close], [242, 0, 0, 0]);
+  assert.deepEqual(trace.events.at(-1), [242, 0, 'crash']);
+});
+
+// Isolated contacts: cancel gravity for one tick so exact tangencies remain exact.
+function fixture(mode = 'classic', level = 0) {
+  const f = F.make(mode, level, () => 0.5);
+  F.flap(f);
+  f.events.length = 0;
+  return f;
+}
+function sample(f, g, x, y) {
+  g.x = x + f.speed * F.STEP;
+  f.y = y;
+  f.vy = -F.GRAVITY * F.STEP;
+  F.step(f);
+}
+function pass(f, g) {
+  const width = Math.max(F.cap[g.upper], F.cap[g.lower], F.stem[g.upper], F.stem[g.lower]);
+  sample(f, g, -42 - 6 - width, g.y);
+  assert.equal(g.passed, false);
+  F.step(f);
+  assert.equal(g.passed, true);
+}
+
+test('An der oberen Lippe zählt das offene Intervall (0, 12) vor jeder Rundung', () => {
+  for (const [d, event] of [[0, 'crash'], [0.001, 'near'], [11.999, 'near'], [12, 'point']]) {
+    const f = fixture(), g = f.gates[0];
+    sample(f, g, 0, F.limits(g)[0] + 23 + d);
+    if (d) pass(f, g);
+    assert.deepEqual(f.events, [event]);
+    assert.equal(f.score, Number(d > 0));
+    assert.equal(f.close, Number(event === 'near'));
+  }
+});
+
+test('Einflug am Kopf und Ausflug am Bauch bleiben auch mit unbenutztem Ballon knapp', () => {
+  for (const [x, edge] of [[64, 'top'], [-68, 'bottom']]) {
+    const f = fixture(), g = f.gates[0];
+    const [top, bottom] = F.limits(g);
+    f.shield = true;
+    sample(f, g, x, x > 0 ? top + 25 : bottom - 25);
+    const d = F.clearance(f.y, g, f.angle);
+    assert.ok(d > 0 && d < 12);
+    pass(f, g);
+    assert.equal(g.near, d);
+    assert.equal(g.closest.edge, edge);
+    assert.deepEqual([g.closest.x, g.closest.y], x > 0 ? [-33, top] : [44, bottom]);
+    assert.ok(f.shield && !g.contact);
+    assert.deepEqual(f.events, ['near']);
+  }
+});
+
+test('Die gedrehten Kreise für Kopf und Bauch sowie die verengte Blitzöffnung bestimmen den Abstand', () => {
+  const g = fixture().gates[0], a = -0.32;
+  g.x = 0;
+  const [top, bottom] = F.limits(g);
+  const head = top + 17 - 15 * Math.sin(a) + 6 * Math.cos(a);
+  const belly = bottom - 22 + 12 * Math.sin(a) - Math.cos(a);
+  for (const y of [head + 2, belly - 2]) assert.ok(Math.abs(F.clearance(y, g, a) - 2) < 1e-9);
+
+  const f = fixture('campaign', 17), bolt = f.gates[1];
+  const before = F.limits(bolt)[0];
+  sample(f, bolt, 15, before + 28 + 23 + 4);
+  pass(f, bolt);
+  assert.deepEqual([bolt.near, bolt.closest.y, ...f.events], [4, before + 28, 'bolt', 'near']);
+});
+
+test('Beide Kanten des Satelliten liefern den Abstand auf der jeweiligen Fluglinie', () => {
+  const f = fixture('campaign', 25);
+  // Let the two openings move independently before measuring the divider.
+  F.advance(f, 1.2);
+  const g = f.gates.find(g => g.orbit);
+  g.x = 0;
+  const [top] = F.limits(g);
+  for (const [y, edge, rim] of [[g.orbit.bottom - 26, 'bottom', g.orbit.bottom], [top + 26, 'top', top]]) {
+    const at = {};
+    assert.ok(Math.abs(F.clearance(y, g, 0, at) - 3) < 1e-9);
+    assert.deepEqual([at.edge, at.y], [edge, rim]);
+  }
+});
+
+test('Ballon, Blase und Schutzzeit entwerten nur berührte Passagen, Trainingsfehler den ganzen Punkt', () => {
+  for (const kind of ['shield', 'bubble', 'safe', 'training']) {
+    const training = kind === 'training';
+    const f = fixture(training ? 'training' : 'classic'), [g, next] = f.gates;
+    if (!training) f[kind] = kind === 'shield' ? true : 0.5;
+    const top = F.limits(g)[0];
+    sample(f, g, 0, top + 25);
+    assert.equal(g.near, 2);
+    sample(f, g, 0, top + 22);
+    assert.equal(g.contact, true);
+    assert.equal(g.hit, training);
+    if (kind === 'shield' || kind === 'bubble') {
+      assert.equal(f.rescue.kind, kind === 'shield' ? 'balloon' : 'bubble');
+      assert.equal(f.rescue.y, top + 22);
+      assert.equal(f.rescue.contactY, top);
+      assert.equal(f.y, g.y);
+      assert.equal(f.shield, false);
+      assert.equal(f.bubble > 0, kind === 'bubble');
+    }
+    pass(f, g);
+    assert.deepEqual(f.events, training ? ['miss'] : kind === 'safe' ? ['point'] : ['save', 'point']);
+    assert.deepEqual([f.score, f.close, f.fails], [Number(!training), 0, Number(training)]);
+    sample(f, next, 0, F.limits(next)[0] + 25);
+    pass(f, next);
+    assert.ok(f.safe > 0 && !next.contact);
+    assert.equal(f.events.at(-1), 'near');
+    assert.equal(f.close, 1);
+  }
+});
+
+test('Erster Anprall speichert Richtung und unbeschnittene Bewegung an Tor, Decke oder Boden', () => {
+  for (const [side, x, y] of [['top', 0, 285], ['bottom', 0, 435], ['side', 70, 243]]) {
+    const f = fixture();
+    sample(f, f.gates[0], x, y);
+    assert.equal(f.impact.side, side);
+    assert.deepEqual(f.events, ['crash']);
+    assert.equal(f.score, 0);
+  }
+  for (const side of ['top', 'bottom']) {
+    const f = fixture();
+    f.y = side === 'top' ? 23 : F.H - 23;
+    if (side === 'bottom') f.vy = 500;
+    F.step(f);
+    assert.equal(f.impact.side, side);
+    assert.ok(side === 'top' ? f.impact.y < 23 : f.impact.y > F.H - 23);
+    assert.deepEqual([f.impact.vy, f.impact.angle], [f.vy, f.angle]);
   }
 });

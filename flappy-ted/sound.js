@@ -4,6 +4,11 @@ const Sound = (() => {
     master,
     noise,
     on = true;
+  const voices = new Set();
+  function reset() {
+    for (const src of voices) src.stop();
+    voices.clear();
+  }
   const tunes = [
     [523, 659, 784, 1046],
     [392, 494, 587, 740],
@@ -60,6 +65,8 @@ const Sound = (() => {
     }
     pitch.setValueAtTime(freq, t);
     pitch.exponentialRampToValueAtTime(to, t + duration);
+    voices.add(src);
+    src.onended = () => voices.delete(src);
     src.start(t);
     src.stop(t + duration + 0.01);
   }
@@ -76,10 +83,8 @@ const Sound = (() => {
         tone(1230, 876, 0.23, 0.048);
         break;
       case 'near':
-        tone(830, 2100, 0.29, 0.13, 'sine');
-        tone(1220, 3000, 0.24, 0.07, 'wind');
-        break;
       case 'point':
+        if (event === 'near') tone(3300, 750, 0.19, 0.39, 'wind');
         tone(notes[1], notes[1], 0.14);
         tone(notes[3], notes[3], 0.33, 0.21, 'sine', 0.075);
         break;
@@ -90,6 +95,10 @@ const Sound = (() => {
       case 'crash':
         tone(620, 81, 0.59, 0.28, 'triangle');
         tone(4500, 380, 0.39, 0.4, 'wind');
+        break;
+      case 'save':
+        tone(490, 92, 0.11, 0.33);
+        tone(2600, 530, 0.16, 0.38, 'wind');
         break;
       case 'land':
         tone(180, 44, 0.25, 0.6);
@@ -128,5 +137,5 @@ const Sound = (() => {
         tone(448, 580, 0.12, 0.13, 'triangle');
     }
   }
-  return { enable, play };
+  return { enable, play, reset };
 })();

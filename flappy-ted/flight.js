@@ -130,31 +130,53 @@ const Flight = (() => {
     [21, 13],
   ];
   const radius = 42;
+  const CLOSE = 12;
+  // Rotation cannot take a circle farther out than its centre's radius plus its own.
+  const reach = Math.max(...body.map(([x, y, r]) => Math.hypot(x, y) + r));
+  const halfWidth = cap.map((w, i) => Math.max(w, lip[i][0], stem[i]));
   function limits(g) {
     return [g.y - g.gap / 2, g.y + g.gap / 2];
   }
-  function clearance(y, g, angle = 0) {
+  function clearance(y, g, angle = 0, nearest) {
     const [lowerTop, bottom] = limits(g);
     const top = g.orbit ? g.orbit.top : lowerTop;
     const c = Math.cos(angle),
       s = Math.sin(angle);
     let space = Infinity;
     for (const [x0, y0, r] of body) {
-      const dx = Math.abs(x0 * c - y0 * s - g.x),
+      const cx = x0 * c - y0 * s - g.x,
         cy = y + x0 * s + y0 * c;
+      // Keep the closest point from this same calculation. Its offset from
+      // the moving rim lets the air stroke follow that rim until scoring.
+      function measure(w, low, high, edge, rim, orbit = false) {
+        const px = clamp(cx, -w, w),
+          py = clamp(cy, low, high);
+        const distance = Math.hypot(cx - px, cy - py) - r;
+        if (distance >= space) return;
+        space = distance;
+        if (!nearest) return;
+        nearest.x = px;
+        nearest.y = py;
+        nearest.edge = edge;
+        nearest.offset = py - rim;
+        nearest.orbitRim = orbit;
+        nearest.side = Math.abs(cx - px) > Math.abs(cy - py) ? 'side' : edge;
+      }
       if (g.orbit) {
-        const edge = Math.max(0, dx - g.orbit.width/2);
-        space = Math.min(space, Math.hypot(edge, Math.max(0,g.orbit.bottom-cy,cy-lowerTop))-r);
+        const above = cy < (g.orbit.bottom + lowerTop) / 2;
+        if (above) measure(g.orbit.width / 2, g.orbit.bottom, lowerTop, 'bottom', g.orbit.bottom, true);
+        else measure(g.orbit.width / 2, g.orbit.bottom, lowerTop, 'top', lowerTop);
       }
       for (let side = 0; side < 2; side++) {
         const id = side ? g.lower : g.upper;
-        const dy = side ? bottom - cy : cy - top;
-        // Signed gap to the closest point on either solid part.
-        const dist = (w, start, end = Infinity) =>
-          Math.hypot(Math.max(0, dx - w), Math.max(0, dy + start, -dy - end)) - r;
+        const dist = (w, start, end = Infinity) => side
+          ? measure(w, bottom + start, bottom + end, 'bottom', bottom)
+          : measure(w, top - end, top - start, 'top', top, !!g.orbit);
         const [tip, depth] = lip[id];
         const back = Math.min(heights[id] - 5, id === 0 ? 51 : id === 2 ? 67 : heights[id]);
-        space = Math.min(space, dist(tip, 0, depth), dist(cap[id], depth, back), dist(stem[id], back));
+        dist(tip, 0, depth);
+        dist(cap[id], depth, back);
+        dist(stem[id], back);
       }
     }
     return space;
@@ -184,6 +206,8 @@ const Flight = (() => {
       fails: 0,
       items: 0,
       close: 0,
+      upperRoute: 0,
+      tightest: [],
       events: [],
       lastFlap: -1,
       safe: 0,
@@ -224,7 +248,9 @@ const Flight = (() => {
         gap: f.gap,
         passed: false,
         hit: false,
+        contact: false,
         near: Infinity,
+        closest: null,
         orbit: f.rule === 'satellite' && i>=6 && i<=8
           ? {top:base-324, bottom:base-156, width:84, crossed:false} : null,
         pickup,
@@ -296,16 +322,30 @@ const Flight = (() => {
       }
     }
   }
-  function impact(f, g) {
+  function impact(f, g, at) {
+    if (g) {
+      g.contact = true;
+      if (f.mode === 'training') g.hit = true;
+    }
     if (f.safe > 0) return;
+    const hit = {
+      y: f.y,
+      vy: f.vy,
+      velocity: f.velocity,
+      angle: f.angle,
+      side: at?.side ?? (f.y < H / 2 ? 'top' : 'bottom'),
+      contactX: g ? g.x + at.x : 0,
+      contactY: at?.y ?? (f.y < H / 2 ? 0 : H),
+    };
     const protectedHit = f.bubble > 0 || f.shield || f.auto > 0;
     if (f.mode === 'training' || protectedHit) {
       if (!protectedHit) {
         f.fails++;
         f.events.push('miss');
-        if (g) g.hit = true;
       } else {
-        if (f.bubble <= 0 && f.auto <= 0) f.shield = false;
+        hit.kind = f.bubble > 0 ? 'bubble' : f.auto > 0 ? 'auto' : 'balloon';
+        f.rescue = hit;
+        if (hit.kind === 'balloon') f.shield = false;
         f.events.push('save');
       }
       f.safe = 0.72;
@@ -313,6 +353,7 @@ const Flight = (() => {
       f.vy = -110;
       return;
     }
+    f.impact = hit;
     f.state = 'crash';
     f.fails++;
     f.events.push('crash');
@@ -341,24 +382,42 @@ const Flight = (() => {
         pickup(f, g.pickup);
         g.pickup = -1;
       }
-      if (Math.abs(g.x) < 90) {
-        const space = clearance(f.y, g, f.angle);
+      const width = Math.max(halfWidth[g.upper], halfWidth[g.lower], (g.orbit?.width ?? 0) / 2);
+      // From first possible near miss through the scoring tick, inclusive.
+      // Passed gates are skipped above, so there is no separate exit cut-off.
+      if (g.x <= reach + width + CLOSE) {
+        const at = {};
+        const space = clearance(f.y, g, f.angle, at);
+        if (space < g.near) {
+          g.near = space;
+          g.closest = at;
+        }
         if (space <= 0) {
-          if (f.mode === 'training') g.hit = true;
-          impact(f, g);
+          impact(f, g, at);
           if (f.state !== 'flying') return;
         }
         if (g.orbit && g.x<=0 && f.y < g.orbit.bottom) g.orbit.crossed = true;
-        if (Math.abs(g.x) < 35) g.near = Math.min(g.near, space);
       }
       if (g.x < -radius - 6 - Math.max(cap[g.upper], cap[g.lower], stem[g.upper], stem[g.lower])) {
         g.passed = true;
         if (!g.hit) {
           f.score++;
           f.passed++;
-          if (g.orbit?.crossed) pickup(f,3);
-          const close = g.near > 0 && g.near < 12;
-          if (close) f.close++;
+          if (g.orbit?.crossed) {
+            f.upperRoute++;
+            pickup(f, 3);
+          }
+          const clean = !g.contact && g.near > 0;
+          const close = clean && g.near < CLOSE;
+          if (close) {
+            f.close++;
+            f.nearGate = g;
+          }
+          if (clean && f.plan?.number === 32) {
+            f.tightest.push({ gate: g.i + 1, distance: g.near });
+            f.tightest.sort((a, b) => a.distance - b.distance);
+            if (f.tightest.length > 2) f.tightest.pop();
+          }
           f.events.push(close ? 'near' : 'point');
         }
         if (f.plan && f.passed === f.plan.route.length) {
@@ -370,10 +429,14 @@ const Flight = (() => {
     if (f.gates[0]?.x < -700) f.gates.shift();
     fill(f);
   }
-  function advance(f, elapsed) {
+  // Observers can sample each simulated tick, including the one that ends a run.
+  function advance(f, elapsed, afterStep) {
     f.acc = (f.acc || 0) + elapsed;
     while (f.acc + 1e-10 >= STEP) {
-      step(f);
+      if (f.state === 'flying') {
+        step(f);
+        afterStep?.(f);
+      }
       f.acc -= STEP;
     }
   }
