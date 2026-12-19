@@ -109,6 +109,131 @@ test('A glancing impact costs less than hitting the same wall head-on, and dents
  assert.equal(graze.dents.right,undefined)
 });
 
+// Repeat the MINI MART measurement in the live city, including traffic and rain.
+function miniMart(degrees,{side=1,weather=0,brake=false,ticks=15}={}){
+ const g=new MC.Game(),s=g.start(true),c=s.cars.find(v=>v.id==='park-3');
+ const b=s.buildings.find(v=>v.uid==='b80_80');
+ const angle=Math.PI/2+side*degrees*Math.PI/180;
+ const x=b.x+(side===1?b.w:0)+side*(c.radius+.01),y=b.y+(side===1?10:40);
+ assert.ok(g.isClear(x,y,c.radius));
+ Object.assign(s.player,{x:c.x-32,y:c.y});assert.ok(g.enterCar(c));
+ Object.assign(c,{x,y,angle,course:angle,speed:300,slip:0,slide:0,contacts:[]});
+ Object.assign(s.player,{x,y,angle,safe:0});s.weather=weather;g.drainEvents();
+ const input={moveX:Math.cos(angle),moveY:Math.sin(angle),brake};
+ let travel=0;
+ for(let i=0;i<ticks;i++){
+   const start={x:c.x,y:c.y};g.update(dt,input);
+   travel+=MC.distance(start,c);
+   assert.ok(g.isClear(c.x,c.y,c.radius));
+   assert.ok(Math.abs(c.motion.roll-travel%9)<1e-7)
+ }
+ return {g,s,c,input,dx:c.x-x,dy:c.y-y,loss:100-c.health,events:g.drainEvents()}
+}
+test('MINI MART · 15 full-throttle ticks preserve tangential travel and scale first-hit damage',()=>{
+ const [free,light,ten,thirty,steep]=[0,1,10,30,45].map(a=>miniMart(a));
+ assert.ok(Math.abs(free.c.speed-319.604)<.001&&Math.abs(free.dy-77.976)<.001);
+ assert.ok(light.c.speed>=free.c.speed*.9&&light.dy>=free.dy*.9);
+ assert.ok(ten.c.speed>260&&ten.dy>64);
+ assert.deepEqual([free,light,ten,thirty,steep].map(run=>run.loss),[0,0,0,3,6]);
+ for(const run of [light,ten,thirty,steep]){
+   assert.ok(run.c.speed<free.c.speed&&run.dy<free.dy);
+   assert.ok(run.c.angle>run.c.course&&Math.abs(run.c.course-Math.PI/2)<1e-8);
+   assert.equal(run.events.filter(e=>e.type==='scrape').length,1)
+ }
+ assert.equal(steep.events.filter(e=>e.type==='collision').length,1);
+ const before=ten.c.course;
+ ten.g.update(dt,{moveX:1});
+ assert.ok(Math.abs(before-ten.c.course)<.1);
+ for(let i=0;i<18;i++)ten.g.update(dt,{moveX:1});
+ assert.ok(ten.c.x>315&&ten.c.speed>190&&!ten.c.contacts.includes('wall:b80_80'))
+});
+test('Both sides on dry and wet asphalt, handbrake, and a stationary head-on hit',()=>{
+ for(const weather of [2,1]){
+   const a=miniMart(10,{weather}),b=miniMart(10,{weather,side:-1}),slow=miniMart(10,{weather,brake:true});
+   assert.ok(Math.abs(a.dy-b.dy)<.001&&Math.abs(a.c.speed-b.c.speed)<.001);
+   assert.ok(slow.c.speed<a.c.speed&&slow.dy<a.dy&&slow.c.motion.brake>0);
+   assert.equal(a.loss+b.loss+slow.loss,0)
+ }
+ const hit=miniMart(90,{ticks:100});
+ assert.ok(hit.c.speed===0&&Math.abs(hit.dx)+Math.abs(hit.dy)<.001);
+ assert.equal(hit.events.filter(e=>e.type==='collision').length,1);
+ assert.ok(hit.loss>6&&hit.c.dents.front>0&&!hit.events.some(e=>['scrape','skid'].includes(e.type)));
+ assert.equal(hit.s.assets.career.collisions,1)
+});
+test('Both axes stop at the real WESTHOF courtyard corner, with safe exit on a wreck',()=>{
+ for(const health of [100,2]){
+   const {s,g,v,step}=rig(1);
+   const angle=-.75*Math.PI;
+   Object.assign(v,{x:750.81,y:200.61,angle,course:angle,speed:300,slide:0,health});
+   Object.assign(s.player,{x:v.x,y:v.y});assert.ok(g.isClear(v.x,v.y,v.radius));
+   const input={moveX:-1,moveY:-1};
+   step(input);assert.equal(v.speed,0);assert.equal(v.x,750.81);assert.equal(v.y,200.61);
+   if(health===2){
+     assert.ok(!v.active&&!s.player.inCar&&s.player.safe>1);
+     assert.ok(g.isClear(s.player.x,s.player.y,13)&&MC.distance(v,s.player)>v.radius+13)
+   }else{
+     assert.deepEqual(v.contacts,['wall:b570_85']);
+     const hp=v.health;assert.ok(hp<100);
+     for(let i=0;i<95;i++)step(input);
+     assert.equal(v.health,hp);assert.equal(v.speed,0)
+   }
+ }
+});
+test('Wall end releases the car and a second facade can inflict fresh damage',()=>{
+ const {v,s,step}=rig(1),angle=Math.PI*2/3;
+ Object.assign(v,{x:291.01,y:130,angle,course:angle,speed:300,slide:0});
+ const hits=[];
+ for(let i=0;i<165;i++){
+   const hp=v.health;
+   step(v.y<180?{moveX:-.5,moveY:.866}:v.y<585?{moveX:(345-v.x)/150,moveY:1}:{moveX:-.6,moveY:.8});
+   if(v.health<hp)hits.push(v.contacts[0]);
+   if(v.y>285&&v.y<550)assert.equal(v.contacts.length,0)
+ }
+ assert.deepEqual(hits,['wall:b80_80','wall:b80_650']);
+ assert.equal(s.assets.career.collisions,2)
+});
+test('Protected impacts preserve cargo, dents and health. Body recoil peaks once and settles',()=>{
+ for(const safe of [0,1]){
+   const {v,s,step}=rig(1),angle=2*Math.PI/3;
+   Object.assign(v,{x:291.01,y:100,angle,course:angle,speed:300,slide:0});
+   s.player.safe=safe;s.call={id:1,part:1,quality:100};
+   step({moveX:-.5,moveY:.866});
+   assert.equal(v.health,safe?100:97);assert.equal(s.call.quality,v.health);
+   assert.equal(!!v.dents?.right,!safe);
+   const bump=t=>Driving.recoil(v,s.time+t);
+   assert.ok(bump(.075).y>bump(.03).y&&bump(.075).x>0&&bump(.15).y<0);
+   assert.equal(bump(.22),null);
+   Driving.repair(v);assert.equal(bump(.075),null)
+ }
+});
+test('A blocked trailer rolls back without wheel motion, tyre sound or a phantom secondary impact',()=>{
+ for(const type of [21,28]){
+   const {v,g,s,step}=rig(type);
+   Object.assign(v,{x:400,y:360,angle:0,course:0,speed:155,slide:0});
+   const back=g.layout.trailer(v);
+   const obstacle={...back,id:'behind',type:1,radius:26,speed:0,health:100,active:true};
+   const ahead={...obstacle,id:'ahead',x:440,y:360};
+   s.cars.push(obstacle,ahead);
+   s.barriers=[{x:420,y:360,angle:Math.PI/2,opens:0,end:10}];
+   step({moveX:1});Driving.tick(g,dt,MC.models);
+   assert.equal(v.x,400);assert.equal(v.y,360);assert.equal(v.speed,0);
+   assert.equal(v.motion.roll,0);assert.equal(v.health,100);assert.ok(!ahead.stun);
+   assert.ok(!s.events.some(e=>['collision','scrape','skid'].includes(e.type)))
+ }
+});
+test('A wall or barrier removes closing speed before the following car contact',()=>{
+ for(const wall of [true,false]){
+   const {v,s,step}=rig(1);
+   Object.assign(v,{x:wall?291.01:400,y:150,angle:Math.PI,course:Math.PI,speed:235,slide:0});
+   const other={...v,id:'other',x:v.x-44,speed:0};
+   s.cars.push(other);
+   if(!wall)s.barriers=[{x:360,y:150,angle:Math.PI/2,opens:0,end:10}];
+   step({moveX:-1});
+   assert.ok(v.contacts.includes(other.id)&&v.health<100&&v.speed<75);
+   assert.ok(!other.stun&&!other.dents);assert.equal(other.health,100)
+ }
+});
+
 test('All 34 playable models and a tuned car accept legacy checkpoints without tyre state',()=>{
  const fleet=MC.models.filter(spec=>spec.id!==8);
  assert.equal(fleet.length,34);
@@ -155,6 +280,43 @@ test('A wrecked mission oldtimer can be collected again, a free-play one stays a
  }
 });
 
+test('Wheel travel is rebased on repair, reload, change of car and a move across town',()=>{
+ const g=new MC.Game(),s=g.start(true);
+ g.update(dt,{interactPressed:true});
+ const first=g.currentCar();
+ for(let i=0;i<8;i++)g.update(dt,{moveY:1});
+ assert.ok(first.motion.roll>0);
+ const phase=first.motion.roll;
+ Driving.repair(first);first.x+=4;Driving.tick(g,dt,MC.models);
+ assert.equal(first.motion.roll,phase);
+ first.y+=500;Driving.tick(g,dt,MC.models);assert.equal(first.motion.roll,phase);
+ const data=g.snapshot();assert.ok(g.restore(data));
+ const loaded=g.currentCar();loaded.x+=5;Driving.tick(g,dt,MC.models);
+ assert.equal(loaded.motion.roll,phase);
+ assert.ok(g.exitCar(true));
+ const next=g.s.cars.find(c=>c.id==='park-3');
+ Object.assign(g.s.player,{x:next.x-32,y:next.y});
+ assert.ok(g.enterCar(next));g.update(dt,{brake:true});
+ assert.equal(next.motion.roll,0);assert.equal(Driving.recoil(next,g.s.time),null);
+ assert.ok(!g.drainEvents().some(e=>e.type==='skid'||e.type==='scrape'))
+});
+test('Collision, scrape and skid are short, distinct effects that yield to speech and mute',()=>{
+ const sound=radio(),noise=[],notes=[];
+ sound.texture=(hz,gain,duration)=>noise.push({hz,gain,duration});
+ sound.note=(hz,end,duration,gain)=>notes.push({hz,gain,duration});
+ const play=()=>{
+   sound.event({type:'collision',closing:260});
+   sound.event({type:'scrape',intensity:.8});
+   sound.event({type:'skid',intensity:.8})
+ };
+ sound.state={};play();
+ assert.equal(noise.length,3);assert.equal(notes.length,2);
+ assert.ok(noise[0].hz<noise[1].hz&&noise[1].hz<noise[2].hz);
+ assert.ok([...noise,...notes].every(v=>v.duration>0&&v.duration<=.2));
+ sound.state.talk={who:'diana'};play();
+ assert.ok(noise.slice(3).every((v,i)=>v.gain<noise[i].gain));
+ sound.mute(true);play();assert.equal(noise.length,6);assert.equal(notes.length,4)
+});
 test('Eight independent radio arrangements and a separate pursuit score produce distinct phrases',()=>{
  const sound=radio(),tracks=new Set();
  for(let program=1;program<=9;program++){

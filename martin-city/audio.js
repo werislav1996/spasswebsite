@@ -190,6 +190,9 @@ class Sound{
  event(e){
    if(!this.ctx||this.muted)return;
    const play=(id,level=.38,more={})=>this.scene.play(id,level,more);
+   const s=this.state;
+   const duck=s?.talk||s?.radioLine||s?.broadcast||this.scene.talkUntil>this.ctx.currentTime;
+   const roadLevel=fxVolume()*(duck?.4:1);
    switch(e.type){
      case 'voice':play(e.who==='ted'?'mew':e.who,.48,{speech:true});break;
      case 'enter':play('door');play('engine',.29,{wait:.17});break;
@@ -212,17 +215,28 @@ class Sound{
        const f=this.heavy?167:this.bike?548:384;
        this.note(f,f*.987,.32,.15,'sawtooth');this.note(f*1.25,f*1.24,.34,.14,'triangle');break
      }
+     case 'scrape':
+       if(roadLevel)this.texture(710,.36*roadLevel*e.intensity,.14,.009,.88);
+       break;
      case 'skid':{
+       if(!roadLevel)break;
        const strength=clamp(e.intensity||.5,.1,1);
-       this.texture(1520,.22*strength,.29,.022,1.55);
-       this.note(870+430*strength,615,.25,.043*strength,'triangle');break
+       this.texture(1520,.22*strength*roadLevel,.19,.022,1.55);
+       this.note(870+430*strength,615,.17,.043*strength*roadLevel,'triangle');break
      }
      case 'jump':
        this.note(150,620,.48,.095,'triangle');this.texture(2200,.11,.72,.21);break;
      case 'wreck':
        this.note(110,32,.71,.42,'sine');this.texture(164,.96,1.2,.036);
        play('clunk',.55,{wait:.23,rate:.74});break;
-     case 'collision':play('clunk',.7);play('wood2',.51);break;
+     case 'collision':
+       if(e.closing>=76){
+         if(!roadLevel)break;
+         const strength=roadLevel*clamp(e.closing/270,.25,1);
+         this.note(119,39,.16,.32*strength,'sine');
+         this.texture(235,.58*strength,.105,.006)
+       }else{play('clunk',.7);play('wood2',.51)}
+       break;
      case 'pulse':case 'rival':case 'reload':this.arcadeSound(e);break;
      case 'charge':case 'recharge':this.arcadeSound({...e,type:'reload'});break;
      case 'patrolDoor':play('door',.36);if(e.chief)play('mrr',.39,{wait:.35});break;

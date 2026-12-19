@@ -18,14 +18,21 @@ const profiles=[
 ].map(([mass,brake,grip])=>Object.freeze({mass,brake,grip}));
 const luxury=Object.freeze({mass:1.95,brake:819,grip:17});
 const bike=Object.freeze({mass:.52,brake:1120,grip:23});
+// Transient samples belong to this incarnation of the car, never to a save.
+const positions=new WeakMap(),impulses=new WeakMap();
+function rebase(c){
+ positions.delete(c);impulses.delete(c)
+}
 function profile(spec){
  return spec.body==='luxury'?luxury:spec.bike?bike:profiles[spec.family??spec.id??spec.type]||profiles[1]
 }
 function reset(c){
+ rebase(c);
  c.speed=0;c.course=c.angle;c.slip=0;c.slide=0;c.contacts=[];
  c.handbrake=false;c.motion=null
 }
 function repair(c){
+ rebase(c);
  c.health=100;c.dents={};delete c.glass;delete c.disabledUntil;c.repair=0;c.stun=0;c.damageCooldown=0;
  c.revision=(c.revision||0)+1;
  if(c.motion)c.motion.hood=0
@@ -83,8 +90,47 @@ function impact(game,c,mass,nx,ny,closing,otherMass,object){
  const severity=clamp((closing-60)/340,0,1.25);
  const amount=Math.max(1,Math.round(17*Math.pow(severity,1.28)*ratio));
  if(object&&object.type!==8)dent(object,Math.max(1,Math.round(amount*mass/otherMass)),sideAt(object,-nx,-ny));
- game.damage(amount,sideAt(c,nx,ny));
+ const cos=Math.cos(c.angle),sin=Math.sin(c.angle);
+ impulses.set(c,{at:game.s.time,force:Math.min(1,closing/270),x:cos*nx+sin*ny,y:cos*ny-sin*nx});
+ game.damage(amount,sideAt(c,nx,ny),closing);
  if(amount>=3)game.impact?.(c,amount,object)
+}
+// The wheels stay planted. Only the sprung body compresses, then settles.
+function recoil(c,time){
+ const hit=impulses.get(c);
+ if(!hit)return null;
+ const t=time-hit.at;
+ if(t<0||t>=.21)return null;
+ const wave=t<.075?Math.sin(t/.075*Math.PI/2):
+   t<.15?.38+.62*Math.cos((t-.075)/.075*Math.PI):-.12*(1+Math.cos((t-.15)/.06*Math.PI));
+ return {x:hit.x*wave*hit.force*3,y:hit.y*wave*hit.force*2.6}
+}
+// Resolve the same two probes as moveBody, including its X-before-Y order.
+// Both faces of a recessed corner can belong to the same continuous contact.
+function wallContact(game,c,sx,sy,vx,vy,dt,mass,contacts){
+ const dx=vx*dt,dy=vy*dt;
+ const ix=Math.abs(c.x-sx-dx)>.0001?vx:0,iy=Math.abs(c.y-sy-dy)>.0001?vy:0;
+ const normal=Math.hypot(ix,iy);
+ if(!normal)return false;
+ function wall(x,y,edge){
+   const b=game.layout.blocker(game.s.buildings,x,y,c.radius);
+   const id='wall:'+(b?b.uid??(b.x+','+b.y):edge);
+   if(!contacts.includes(id))contacts.push(id);
+   return !c.contacts.includes(id)
+ }
+ const newX=ix&&wall(sx+dx,sy,'x'+Math.sign(ix));
+ const newY=iy&&wall(c.x,sy+dy,'y'+Math.sign(iy));
+ const first=newX||newY;
+ if(first){
+   const x=newX?ix:0,y=newY?iy:0,closing=Math.hypot(x,y);
+   impact(game,c,mass,x/closing,y/closing,closing,12);
+   if(!game.s.player.inCar)return false
+ }
+ const tx=vx-ix,ty=vy-iy,tangent=Math.hypot(tx,ty);
+ // A residual below two percent at a head-on hit is steering noise.
+ c.speed=tangent<Math.max(1,.02*normal)?0:tangent*Math.exp(-dt*(.4+1.2*normal/300));
+ if(c.speed)c.course+=angleDiff(Math.atan2(ty,tx),c.course);
+ return first&&c.speed>45
 }
 function skid(game,c,spec,intensity){
  const s=game.s;
@@ -102,11 +148,12 @@ function step(game,c,spec,dt,input,models=MC.models){
  const s=game.s,p=s.player,phys=profile(spec);
  const x=input.moveX||0,y=input.moveY||0,mag=Math.min(1,Math.hypot(x,y));
  const active=mag>.08,turn=active?angleDiff(Math.atan2(y,x),c.angle):0;
- if(!c.speed){c.course=c.angle;c.slip=0;c.slide=0;c.contacts=[]}
+ if(!c.speed){c.course=c.angle;c.slip=0;c.slide=0}
+ c.contacts??=[];
  // Older checkpoints store speed and heading but have no tyre state.
  if(!Number.isFinite(c.course)){c.course=c.angle;c.slide=0;c.contacts=[]}
- if(c.pullSide&&c.speed>60)c.angle+=c.pullSide*dt*.38;
  const oldAngle=c.angle,oldTail=c.tailAngle??c.angle;
+ if(c.pullSide&&c.speed>60)c.angle+=c.pullSide*dt*.38;
  const braking=!!input.brake||game.closed(c);
  c.handbrake=braking;
  const drift=braking&&Math.abs(turn)>.22&&c.speed>72;
@@ -115,7 +162,9 @@ function step(game,c,spec,dt,input,models=MC.models){
  const steer=(1-.21*wear)*spec.turn*(1+.24*c.slide)*(1-.12*c.speed/spec.max);
  c.angle+=clamp(turn,-dt*steer,dt*steer);
  const target=active?spec.max*(1-.33*wear)*mag*(Math.abs(turn)>1?.29:Math.abs(turn)>.52?.69:1):0;
- const tune=target>c.speed?(c.tuned?1.10:1)*(c.fueledUntil>s.time?1.08:1):1;
+ let tune=target>c.speed?(c.tuned?1.10:1)*(c.fueledUntil>s.time?1.08:1):1;
+ // While sliding, throttle only contributes its component along the wall.
+ if(target>c.speed&&c.contacts.some(id=>id.startsWith('wall:')))tune*=Math.max(0,Math.cos(c.angle-c.course));
  if(braking)c.speed=Math.max(0,c.speed-phys.brake*(drift?.53:1)*dt);
  else c.speed+=(target-c.speed)*Math.min(1,dt*(active?spec.acc*tune:2.42));
  if(c.speed<1)c.speed=0;
@@ -126,21 +175,11 @@ function step(game,c,spec,dt,input,models=MC.models){
  const lag=angleDiff(c.angle,c.course);
  c.course=c.angle-clamp(lag*Math.exp(-dt*grip),-1.35,1.35)*Math.min(1,c.speed/90);
  const vx=Math.cos(c.course)*c.speed,vy=Math.sin(c.course)*c.speed;
- c.slip=clamp((Math.abs(Math.sin(c.angle-c.course))+(braking?.32:0))*c.speed/188,0,1);
- skid(game,c,spec,c.slip);
  const sx=c.x,sy=c.y;
+ samplePosition(c);
  const contacts=[];
- if(game.moveBody(c,vx*dt,vy*dt,c.radius)){
-   const hitX=Math.abs(c.x-sx-vx*dt)>.0001,hitY=Math.abs(c.y-sy-vy*dt)>.0001;
-   const ix=hitX?vx:0,iy=hitY?vy:0,speed=Math.hypot(ix,iy);
-   if(speed>0){
-     const id='wall:'+Math.sign(ix)+':'+Math.sign(iy);
-     contacts.push(id);
-     if(!c.contacts.includes(id))impact(game,c,phys.mass,ix/speed,iy/speed,speed,12);
-     if(!p.inCar)return;
-     c.speed=Math.hypot(vx-ix,vy-iy)*.89;
-   }
- }
+ let scrape=game.moveBody(c,vx*dt,vy*dt,c.radius)&&wallContact(game,c,sx,sy,vx,vy,dt,phys.mass,contacts);
+ if(!p.inCar)return;
  if(spec.tail){
    const offset=angleDiff(c.angle,oldTail);
    c.tailAngle=c.angle-clamp(offset*Math.exp(-dt*c.speed/(spec.tail*.82)),-1.19,1.19);
@@ -151,14 +190,17 @@ function step(game,c,spec,dt,input,models=MC.models){
  }
  Object.assign(p,{x:c.x,y:c.y,angle:c.angle});
  for(const b of s.barriers){
-   if(b.opens>s.time)continue;
-   if(Math.hypot(c.x-b.x,c.y-b.y)>=43)continue;
-   const id='barrier:'+b.x+':'+b.y;
+   const hit=game.barrier.contact(b,spec,{x:sx,y:sy,angle:oldAngle},c,s.time,dt);
+   if(!hit)continue;
+   const id='barrier:'+b.x+':'+b.y+':'+b.opens;
    contacts.push(id);
-   if(c.contacts.includes(id)||c.speed<80)continue;
-   impact(game,c,phys.mass,Math.cos(c.course),Math.sin(c.course),c.speed,4);
+   if(c.contacts.includes(id))continue;
+   const {nx,ny,closing}=hit;
+   if(closing>0&&Math.abs(Math.cos(c.course)*ny-Math.sin(c.course)*nx)*c.speed>45)scrape=true;
+   if(closing<80)continue;
+   impact(game,c,phys.mass,nx,ny,closing,4);
    if(!p.inCar)return;
-   c.speed*=.25
+   c.speed*=1-.75*Math.min(1,closing/c.speed)**2
  }
  for(const o of s.cars){
    if(o===c||!o.active)continue;
@@ -168,7 +210,8 @@ function step(game,c,spec,dt,input,models=MC.models){
    if(o.stun>0)continue;
    const nx=d?dx/d:Math.cos(c.angle),ny=d?dy/d:Math.sin(c.angle);
    const otherMass=profile(models?.[o.type]||o).mass;
-   const closing=(vx-o.speed*Math.cos(o.angle))*nx+(vy-o.speed*Math.sin(o.angle))*ny;
+   const closing=(c.speed*Math.cos(c.course)-o.speed*Math.cos(o.angle))*nx+
+     (c.speed*Math.sin(c.course)-o.speed*Math.sin(o.angle))*ny;
    if(!c.contacts.includes(o.id)&&closing>75){
      impact(game,c,phys.mass,nx,ny,closing,otherMass,o);
      if(!p.inCar)return;
@@ -184,7 +227,20 @@ function step(game,c,spec,dt,input,models=MC.models){
      game.moveBody(o,nx*push,ny*push,o.radius)
    }
  }
- c.contacts=contacts;Object.assign(p,{x:c.x,y:c.y,angle:c.angle})
+ c.contacts=contacts;Object.assign(p,{x:c.x,y:c.y,angle:c.angle});
+ const moved=c.x!==sx||c.y!==sy;
+ const pos=positions.get(c);
+ if(scrape&&moved&&c.speed>45&&!(pos.scrapeUntil>s.time)){
+   pos.scrapeUntil=s.time+.16;
+   game.emit('scrape',{intensity:Math.min(1,c.speed/275)})
+ }
+ c.slip=moved?clamp((Math.abs(Math.sin(c.angle-c.course))+(braking?.32:0))*c.speed/188,0,1):0;
+ skid(game,c,spec,c.slip)
+}
+function samplePosition(v){
+ let pos=positions.get(v);
+ if(!pos){pos={};positions.set(v,pos)}
+ pos.x=v.x;pos.y=v.y
 }
 // Wheel phase follows distance travelled. The signal is armed before a turn
 // and held through it, independently of the player's controls.
@@ -195,7 +251,13 @@ function wheelMotion(v,dt,wet,spec){
  const accel=(v.speed-m.speed)/dt;
  const turn=moving?clamp(rate/4.2,-1,1):0;
  m.angle=v.angle;m.speed=v.speed;
- m.roll=(m.roll+v.speed*dt)%9;
+ const pos=positions.get(v);
+ if(pos){
+   const travel=Math.hypot(v.x-pos.x,v.y-pos.y);
+   // Allow pushback and batched traffic updates, ignore a relocation across town.
+   if(travel<=spec.max*Math.max(.067,dt)+9)m.roll=(m.roll+travel)%9
+ }
+ samplePosition(v);
  m.load+=(clamp(accel/620,-1,1)-m.load)*Math.min(1,dt*10);
  m.steer+=(turn*.46-m.steer)*Math.min(1,dt*13);
  const bike=spec.bike||v.livery==='motor'||v.type===8&&v.unit===3;
@@ -248,5 +310,5 @@ function fragments(s,c,side,amount){
  }
  if(pieces.length>64)pieces.splice(0,pieces.length-64)
 }
-MC.Driving=Object.freeze({sideAt,profile,step,damage,reset,repair,tick});
+MC.Driving=Object.freeze({sideAt,profile,step,damage,reset,repair,tick,recoil});
 })(typeof window==='undefined'?module.exports:window);

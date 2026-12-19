@@ -102,7 +102,7 @@ root.installLayout=function(MC){
    shapes.set(b,points);return points
  }
  const blocks=new WeakMap();
- function blocked(buildings,x,y,r){
+ function blocker(buildings,x,y,r){
    let grid=blocks.get(buildings);
    if(!grid||grid.length!==buildings.length){
      grid=new Map();grid.length=buildings.length;
@@ -115,8 +115,9 @@ root.installLayout=function(MC){
      blocks.set(buildings,grid)
    }
    const list=r>70?buildings:grid.get(Math.floor(x/400)*128+Math.floor(y/400));
-   return !!list&&list.some(b=>solid(b,x,y,r))
+   return list?.find(b=>solid(b,x,y,r))
  }
+ function blocked(buildings,x,y,r){return !!blocker(buildings,x,y,r)}
  function solid(b,x,y,r){
    if(x<=b.x-r||y<=b.y-r||x>=b.x+b.w+r||y>=b.y+b.h+r)return false;
    if(b.pass&&Math.abs(y-b.pass)+r<48||b.secret&&Math.abs(y-b.secret)+r<19)return false;
@@ -386,6 +387,6 @@ root.installLayout=function(MC){
    for(let k=best;k>=0;k=parent[k])steps.push({x:nodes[k].x,y:nodes[k].y});
    return steps.reverse()
  }
- return {trailer,blocked,incident,route,arrival,roads,point,offset,nearest,projection,asphalt,outline,solid,bays,byID,hull,overlaps,clear,available,park,spare,init}
+ return {trailer,blocked,blocker,incident,route,arrival,roads,point,offset,nearest,projection,asphalt,outline,solid,bays,byID,hull,overlaps,clear,available,park,spare,init}
 };
 })(typeof window==='undefined'?module.exports:window);

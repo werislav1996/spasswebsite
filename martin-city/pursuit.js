@@ -4,6 +4,49 @@
 root.installPursuit=function(MC){
  const {distance}=MC, duration=[0,6,10,15,21,28];
  const pos=p=>({x:p.x,y:p.y});
+ const barrier=Object.freeze({halfLength:36,halfWidth:6,contact:barrierContact});
+ // Sweep the car's capsule in the local frame of the painted beam. At each
+ // pose the largest separating gap gives the surface normal, including at
+ // rounded contacts between a bumper and either tip of the beam.
+ function barrierContact(b,spec,from,c,time,dt){
+   if(time<b.opens||time>b.end)return null;
+   const {halfLength:l,halfWidth:w}=barrier,r=spec.w/2,h=spec.len/2-r;
+   const a=b.angle||0,cos=Math.cos(a),sin=Math.sin(a);
+   const x=(from.x-b.x)*cos+(from.y-b.y)*sin,y=(from.y-b.y)*cos-(from.x-b.x)*sin;
+   const dx=(c.x-from.x)*cos+(c.y-from.y)*sin,dy=(c.y-from.y)*cos-(c.x-from.x)*sin;
+   if(Math.abs(x)>l+h+r+Math.abs(dx)||Math.abs(y)>w+h+r+Math.abs(dy))return null;
+   const turn=Math.atan2(Math.sin(c.angle-from.angle),Math.cos(c.angle-from.angle));
+   let t=Math.max(0,1-(time-b.opens)/dt);
+   for(let i=0;t<=1;i++){
+     // Grazing turns can converge slowly. Always check the final pose too.
+     if(i===32)t=1;
+     const px=x+t*dx,py=y+t*dy,heading=from.angle-a+t*turn,u=Math.cos(heading),v=Math.sin(heading);
+     let gap=-Infinity,nx,ny;
+     function axis(ax,ay){
+       const d=ax*px+ay*py;
+       const g=Math.abs(d)-l*Math.abs(ax)-w*Math.abs(ay)-h*Math.abs(ax*u+ay*v)-r;
+       if(g>gap){gap=g;nx=d>0?-ax:ax;ny=d>0?-ay:ay}
+     }
+     axis(1,0);axis(0,1);axis(-v,u);
+     for(const end of [-h,h]){
+       const ex=px+end*u,ey=py+end*v;
+       const qx=ex-MC.clamp(ex,-l,l),qy=ey-MC.clamp(ey,-w,w);
+       if(qx&&qy){const d=Math.hypot(qx,qy);axis(qx/d,qy/d)}
+     }
+     const approach=dx*nx+dy*ny;
+     if(gap<=.0001){
+       const velocity=c.speed*(nx*Math.cos(c.course-a)+ny*Math.sin(c.course-a));
+       const closing=approach>0&&px*nx+py*ny<0?Math.max(0,velocity):0;
+       return {nx:cos*nx-sin*ny,ny:sin*nx+cos*ny,closing}
+     }
+     // Project tip travel on this separating axis. The second derivative of
+     // its rotation is bounded by h*turn² over the remainder of the tick.
+     const bound=approach+h*(Math.abs(turn*(u*ny-v*nx))+.5*(1-t)*turn*turn);
+     if(bound<=0||t===1)return null;
+     t+=gap/bound
+   }
+   return null
+ }
  // MC_WANTED_RESPONSE · Shared last sighting, direction and time-limited diversion.
  function record(s){
    return {point:pos(s.player),at:s.time,level:s.wanted,seen:0,vehicle:s.player.inCar,confirmed:false}
@@ -58,6 +101,7 @@ root.installPursuit=function(MC){
    const box=g.viewport;
    const q=nodes.find(p=>!box||Math.abs(p.x-box.x)>box.hw+95||Math.abs(p.y-box.y)>box.hh+95);
    if(!q)return;
+   MC.Driving.reset(v);
    Object.assign(v,pos(q),{active:true,officer:null,health:100,out:0,path:[],pathTimer:0,stun:0,speed:0,report:null,sweep:null,unit:i})
  }
  function sync(g,n,lower=false){
@@ -215,6 +259,6 @@ root.installPursuit=function(MC){
    }
    g.emit('arcOut');return true
  }
- return {targets,duration,init,aim,sees,sync,transfer,count,tick,select,hit,covered}
+ return {targets,duration,init,aim,sees,sync,transfer,count,tick,select,hit,covered,barrier}
 }
 })(typeof window==='undefined'?module.exports:window);

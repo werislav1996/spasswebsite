@@ -221,3 +221,53 @@ test('A wreck in free play cannot start the oldtimer mission',()=>{
  assert.equal(g.s.player.inCar,null);assert.equal(g.s.mission.phase,'free');
  assert.ok(g.isClear(g.s.player.x,g.s.player.y,13))
 });
+
+// Follow the live streets with the same directional input on foot and in a car.
+function pilot(g){
+ const p=g.s.player;
+ function step(input){
+   g.update(MC.CONFIG.step,input);assert.equal(g.s.mode,'playing');
+   return g.drainEvents()
+ }
+ function move(x,y,r=20,throttle=.93,stop=false){
+   const goal={x,y};
+   for(let i=0;i<490;i++){
+     const d=MC.distance(p,goal);if(d<r)break;
+     const k=p.inCar?Math.min(throttle,d/125):1;
+     step({moveX:(x-p.x)/d*k,moveY:(y-p.y)/d*k,sprint:true})
+   }
+   assert.ok(MC.distance(p,goal)<r,'unreachable waypoint '+x+','+y);
+   if(stop)for(let i=0;i<45&&g.currentCar()?.speed>1;i++)step({brake:true})
+ }
+ return {step,move}
+}
+test('From a regular start, walk to the Zürisee, skim MINI MART and steer away',()=>{
+ const g=fresh(true),{step,move}=pilot(g);
+ move(1090,500);move(1090,909);step({interactPressed:true});
+ const c=g.currentCar();assert.equal(c.id,'park-3');
+ for(const point of [[1180,1110,50],[1195,350,47],[395,358,48],
+     [400,-135,25,.66,true],[304,-120,12,.4,true],[296,27,15,.6]])move(...point);
+ const hp=c.health;
+ for(let i=0;i<36;i++)step({moveX:-.065,moveY:1});
+ assert.ok(c.contacts.includes('wall:b80_80')&&c.speed>260);
+ const x=c.x;
+ for(let i=0;i<30;i++)step({moveX:.5,moveY:1});
+ assert.ok(!c.contacts.includes('wall:b80_80')&&c.x>x+40&&c.speed>300);
+ assert.equal(c.health,hp)
+});
+test('Millimeterarbeit pays once for driving the Nachtbus into the bay and holding the brake',()=>{
+ const g=fresh(true),s=g.s,{step,move}=pilot(g);
+ assert.ok(MC.Calls.start(g,5));take(g,'park-7');
+ assert.equal(g.currentCar().type,7);
+ for(const point of [[2790,400,46],[2800,1120,48],[1190,1120,30,.9,true],
+     [1300,1120,15,.5,true],[1525,1120,15,.65,true]])move(...point);
+ const cash=s.cash;
+ assert.equal(s.call.id,5);assert.equal(g.currentCar().speed,0);
+ let payouts=0;
+ for(let i=0;i<135;i++){
+   payouts+=step({brake:true}).filter(e=>e.type==='payout').length;
+   if(i===59)assert.ok(s.call?.progress>=1&&s.call.progress<2)
+ }
+ assert.equal(s.call,null);assert.equal(payouts,1);
+ assert.equal(s.cash,cash+MC.Calls.jobs[5].pay);assert.equal(s.assets.cityLife.runs[5],1)
+});

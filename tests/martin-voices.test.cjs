@@ -112,7 +112,8 @@ test('Wheel rotation, brake light, wet glass, turn signal and motorcycle lean fo
  const g=fresh(),s=g.s,c=vehicle(g,0);
  s.weather=1;c.speed=195;const tick=()=>Driving.tick(g,dt,MC.models);tick();
  const roll=c.motion.roll;c.angle+=.075;c.speed=120;tick();
- assert.ok(c.motion.steer>0&&c.motion.brake>0&&c.motion.roll!==roll);
+ assert.ok(c.motion.steer>0&&c.motion.brake>0);assert.equal(c.motion.roll,roll);
+ c.x+=3;c.y+=4;tick();assert.equal(c.motion.roll,(roll+5)%9);
  c.speed=0;tick();const rest=c.motion.roll;tick();
  assert.equal(c.motion.roll,rest);assert.ok(c.motion.wiper>0);
  s.weather=2;for(let i=0;i<55;i++)tick();

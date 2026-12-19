@@ -23,6 +23,8 @@ Die [Anleitung zu «Die lebende Stadt»](LEBENDE-STADT.md) ergänzt die Nachtsch
 
 **Touch** – Links mit dem Stick fahren und zum Bremsen zurück in die Mitte ziehen. Rechts auf **X** in Zielrichtung ziehen und halten. Ein kurzer Tipp löst bei freier Schussfolge und sichtbarem Gegner genau einen Schuss aus. Der Stick und das Feuerfeld arbeiten mit getrennten Fingern. **H**, **STOP**, **E**, **⇄**, Radio und Ausrüstungsanzeige bleiben separat bedienbar. Die beschriftete Kontexttaste übernimmt **F**.
 
+Beim Streifen einer Fassade bleibt der Schwung entlang der Wand erhalten. Zum Lösen leicht von der Wand weglenken. Für eine enge Kurve den Stick halten und mit dem zweiten Finger **STOP** drücken. Bei vier Sternen warnt der Polizeifunk vor dem Sperrbalken. Die westliche Spur bleibt frei.
+
 ## Telefon, Stadt und Werkstatt
 
 **T** oder **☎** öffnet das Telefon mit den zehn bisherigen und 20 neuen Aufträgen. Sie stehen in der freien Fahrt und in den ruhigen Storyphasen vor Dianas Abholung, der Taxisuche und dem Treffen mit Lara zur Wahl. Das Telefon zeigt den aktiven Auftrag und bietet einen Abbruch. Auch Ted kann dort mitfahren oder zu Hause bleiben. Er belegt keinen Missionsplatz. Während einer Fahndung ist er beim Revier.
@@ -34,12 +36,18 @@ Am Nachtmarkt verkauft Martins Burger eine Filiale. Je 180 Sekunden laufender Si
 | Anrufer | Erste Aufgabe | Zweite Aufgabe |
 | --- | --- | --- |
 | Martins Burger AG | Doppelt gewendet – dreimal bei 60 bis 90 Prozent wenden, dann heiss ausliefern | Minus achtzehn – im Glacewagen den Kompressor mit F schalten |
-| Dianas Netzwerk | Tonprobe – viermal im Takt hupen | Seering bei Rot – im gleichen Auto gegen Dianas Zeit fahren |
+| Dianas Netzwerk | Tonprobe – viermal im Takt hupen | Seering bei Rot – im gleichen Modell gegen Dianas berechnete Referenzrunde fahren |
 | Laras Ermittlungen | Abstand, bitte – beweglichen Kurier vier Sekunden lang aus 23 bis 59 m beobachten | Millimeterarbeit – Bus nach rechts ausrichten und im Feld halten |
 | Teds Pfotenbund | Drei leise Stimmen – per Entfernungsanzeige und Miauen suchen, zu Fuss anlocken | Flugkatze – driften und mindestens 16 m über die Nordrampe springen |
 | Krokett & Co. | Knusperstreik – Relais in der Reihenfolge des Lieferscheins schalten | Das zweite Kennzeichen – Alarm auslösen, ausser Sicht das Auto wechseln und entkommen |
 
 Die Story behält die Kennungen 1 bis 15 und beide Wege vom Nachtmarkt. Ab Kapitel 6 gehören die zusätzlichen Ziele zum jeweiligen Episodenstand. Beim Postwagen neben dem fahrenden Wagen **F** drücken. Im Taxi zuerst den Anrufer und dann den Gast am Bahnhof abholen. Bei den Rechnungen verschafft Diana eine spätere Fähre, Lara dämpft Schäden am Glas. Nur die offene Fährklappe zählt. Bei verpasster Abfahrt mit **F** oder der Kontexttaste entscheiden. Der Nachtbus oder das Postauto bringt die bisherige Gruppe für 700 CHF zum Hafenwerk. Fehlen noch zwei Gäste, zuerst am Bahnhof halten. Für die vollen 1050 CHF kann man ab Depot neu beginnen. Bei verlorener Ladung oder kritischem Patientenzustand beginnt die betroffene Episode erneut. Bei der Suche nach Ted bringen Halsband, Zeugin und Serviette die nächsten Hinweise. In der letzten Verfolgung muss das Auto nach dem Griff zum Koffer gewechselt werden.
+
+### Seering bei Rot
+
+Im Telefon «Seering bei Rot» annehmen, am Kai mit einem Auto fast anhalten und **F** drücken. Diana fährt als rosafarbener Geist mit deinem Startmodell. Du kannst durch sie hindurchfahren. Nimm Hafen, Hotel und Werkstatt in dieser Reihenfolge und kehre zum Kai zurück. Die Zwischenzeit vergleicht den ersten Eintritt beider Wagen in denselben Zielbereich. Beim Aussteigen oder nach Ablauf der Zeit endet der Versuch. Über **T** kannst du abbrechen und erneut anrufen.
+
+Die [Fahrprüfung mit Messwerten und kurzen Aufnahmen](FAHRPRUEFUNG.md) beschreibt die Änderungen an Wandkontakt, Sperren und Hafenrennen.
 
 ## Ablauf und Speicherstand
 

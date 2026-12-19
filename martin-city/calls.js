@@ -8,7 +8,7 @@ root.installCalls=function(MC){
    ['Doppelt gewendet','martin',620,'Drei Patties am Markt im grünen Bereich wenden. Dann heiss an die Nachtschicht liefern.'],
    ['Minus achtzehn','martin',870,'Nimm den Glacewagen. Der Kompressor spinnt. Schalte ihn um und halte die Sauce zwischen −30 und −5 °C.'],
    ['Tonprobe','diana',740,'Der Club hat den Bass verloren. Hupe im leuchtenden Takt vor dem Eingang. Vier Treffer reichen.'],
-   ['Seering bei Rot','diana',1300,'Einmal um den Hafenblock. Schlag Dianas aufgezeichnete Runde im selben Wagen.'],
+   ['Seering bei Rot','diana',1300,'Einmal um den Hafenblock. Schlag Dianas berechnete Referenzrunde im selben Modell.'],
    ['Abstand, bitte','lara',950,'Beschatte den blauen Kurier am Bahnhof. Bleib vier Sekunden in Sichtweite, ohne ihn zu bedrängen.'],
    ['Millimeterarbeit','lara',820,'Den langen Nachtbus ins Depot stellen. Richte ihn im gelben Feld aus und halte zwei Sekunden still.'],
    ['Drei leise Stimmen','ted',960,'Drei Ausreisser am Markt. Die Anzeige wird wärmer, wenn du näher kommst. Zu Fuss mit F locken.'],
@@ -32,6 +32,7 @@ root.installCalls=function(MC){
      ['free','pickup','cab','meet'].includes(s.mission.phase)&&Number.isInteger(a.id)&&!!jobs[a.id]&&
      Number.isInteger(a.part)&&a.part>=0&&(a.id<10?a.part<=maxPart[a.id]:MC.Errands.valid(s,a))&&
      ['start','at','last','progress','temp','quality','bestTime'].every(k=>Number.isFinite(a[k]))&&
+     (a.id!==3||a.bestTime>0)&&
      (types[a.id]==null||byID(s,a.loan)?.type===types[a.id])&&
      (!a.part||![3,9].includes(a.id)||!!byID(s,a.car))&&
      (a.id!==8||['CAB','BCA','ACB'].includes(a.code))
@@ -74,7 +75,7 @@ root.installCalls=function(MC){
    MC.Career.complete(s,j,a.choice);
    MC.Life.news(s,'Martin beendet «'+j.title+'». '+MC.Life.groups[group]+' zahlt.');
    s.stats.jobs++;s.cash+=j.pay+extra;s.call=null;
-   g.emit('payout');g.msg(j.title+' · +'+(j.pay+extra)+' CHF · '+time+' s');
+   g.emit('payout');g.msg(j.title+' · +'+(j.pay+extra)+' CHF · '+time+' s'+(a.id===3?' · '+split(a,s.time):''));
    g.say(j.who,(j.end||['Der letzte Burger war zum Mitnehmen. Ted hat das wörtlich genommen.','Die Rechnung geht an den Club. Die Quittung an den See.','Du hast nichts gesehen. Ausser den Bonus.','Miau. Die Organisation dementiert ihre Existenz.','Der Pfotenbund wird das gar nicht knusprig finden.'][j.group])+(a.id===18?' Zuschlag für '+MC.Life.groups[group]+'.':a.id===29?(a.choice?' Samtkorb!':' Karton!'):''));
    g.save()
  }
@@ -82,11 +83,86 @@ root.installCalls=function(MC){
    const t=(s.time-s.call.at)*.29,x=2380+350*Math.sin(t);
    return {...pt(x,797,'Blauer Kurier'),angle:Math.cos(t)>=0?0:Math.PI}
  }
+ // @MC:SEERING — sample the survey once. Each split is the near edge of the
+ // same circle that Martin enters, including the finish at the foot of the quay.
+ const gate=128;
+ function referenceLap(){
+   const turns=[null,
+     {entry:104,exit:96,brake:230,v:103}, // Hafen: slow down well before the turn
+     {entry:61,exit:61,brake:128,v:79},   // Hotel: hold the tight inside line
+     {entry:86,exit:123,brake:155,v:112}  // Werkstatt: open out onto the straight
+   ];
+   const points=[{...circuit[0],v:0,d:0,t:0}],times=[0],cruise=184;
+   function add(p,v){
+     const q=points.at(-1),ds=distance(p,q);
+     points.push({...p,v,d:q.d+ds,t:q.t+2*ds/(q.v+v)})
+   }
+   for(let i=1;i<circuit.length;i++){
+     const a=circuit[i-1],b=circuit[i],len=distance(a,b),dx=(b.x-a.x)/len,dy=(b.y-a.y)/len;
+     const line={vertical:!dx,axis:dx?a.y:a.x},turn=turns[i],prev=turns[i-1];
+     const start=prev?.exit||0,end=len-(turn?.entry??gate);
+     const launch=((prev?.v||0)/cruise)**2,apex=((turn?.v??cruise)/cruise)**2;
+     function straight(from,to){
+       const count=Math.ceil((to-from)/4);
+       for(let j=1;j<=count;j++){
+         const d=from+(to-from)*j/count;
+         const p=MC.Layout.point(line,dx?a.x+dx*d:a.y+dy*d);
+         // Constant acceleration in distance space, then cruise and brake.
+         const up=launch+(1-launch)*(d-start)/130,down=apex+(1-apex)*(end-d)/(turn?.brake||1);
+         add(p,cruise*Math.sqrt(Math.min(1,up,down)))
+       }
+     }
+     // The bends return to the street axis before each of these checkpoints.
+     straight(start,len-gate);times.push(points.at(-1).t);
+     if(!turn)break;
+     straight(len-gate,end);
+     for(let j=1;j<=45;j++){
+       const angle=j*Math.PI/90,u=turn.entry*(1-Math.sin(angle)),v=turn.exit*(1-Math.cos(angle));
+       add({x:b.x-dx*u+dy*v,y:b.y-dy*u-dx*v},turn.v)
+     }
+   }
+   let heading=0;
+   for(let i=0;i<points.length;i++){
+     const p=points[i],a=points[i-1]||p,b=points[i+1]||p;
+     const delta=Math.atan2(b.y-a.y,b.x-a.x)-heading;
+     heading+=Math.atan2(Math.sin(delta),Math.cos(delta));p.angle=heading
+   }
+   // Let the front wheels turn in and unwind over several samples.
+   for(let i=0;i<points.length;i++){
+     const a=points[Math.max(0,i-4)],b=points[Math.min(points.length-1,i+4)];
+     points[i].curvature=(b.angle-a.angle)/(b.d-a.d)
+   }
+   return {points,times,duration:times.at(-1)}
+ }
+ const lap=referenceLap();
+ function split(a,time){
+   const delta=Math.round((lap.times[a.part]/lap.duration*a.bestTime-(time-a.at))*10);
+   return delta===0?'Gleichauf · 0.0 s':(Math.abs(delta)/10).toFixed(1)+' s '+(delta>0?'Vorsprung':'Rückstand')
+ }
+ function interval(key,value){
+   const points=lap.points;
+   let lo=0,hi=points.length-1;
+   while(hi-lo>1){
+     const mid=(lo+hi)>>1;
+     if(points[mid][key]<=value)lo=mid;else hi=mid
+   }
+   return [points[lo],points[hi]]
+ }
  function ghost(s){
-   const a=s.call,t=clamp((s.time-a.at)/a.bestTime,0,.99999)*4,i=Math.floor(t);
-   const from=circuit[i],to=circuit[i+1],f=t-i,v=from.x===to.x;
-   const p=MC.Layout.point({vertical:v,axis:v?from.x:from.y},v?from.y+f*(to.y-from.y):from.x+f*(to.x-from.x));
-   return {...p,angle:Math.atan2(to.y-from.y,to.x-from.x)}
+   const call=s.call,scale=lap.duration/call.bestTime,t=clamp((s.time-call.at)*scale,0,lap.duration);
+   const type=s.cars?.find(c=>c.id===call.car)?.type,spec=models[type]||models[4];
+   const [a,b]=interval('t',t),u=(t-a.t)/(b.t-a.t),speed=a.v+(b.v-a.v)*u;
+   // Integrate the same speed used by the brake lights to get distance and wheel phase.
+   const f=u*(a.v+speed)/(a.v+b.v),d=a.d+(b.d-a.d)*f,angle=a.angle+(b.angle-a.angle)*f;
+   const curvature=a.curvature+(b.curvature-a.curvature)*f;
+   const steer=clamp(Math.atan(spec.len*.64*curvature),-.46,.46);
+   const car={x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,angle,type:spec.id,speed:speed*scale,
+     motion:{roll:d%9,steer,brake:b.v<a.v?.24:0}};
+   if(spec.tail){
+     const lag=Math.max(0,d-spec.tail*.82),[p,q]=interval('d',lag);
+     car.tailAngle=angle+clamp(p.angle+(q.angle-p.angle)*(lag-p.d)/(q.d-p.d)-angle,-1.19,1.19)
+   }
+   return car
  }
  function target(g){
    const s=g.s,a=s.call,n=a.part;
@@ -196,7 +272,13 @@ root.installCalls=function(MC){
      case 3:
        if(!n)break;
        if(s.player.inCar!==a.car||s.time-a.at>a.bestTime){fail('Rennen verloren');break}
-       if(near(s,circuit[n],128)){if(n===4)finish(g);else{a.part++;g.emit('item')}}
+       if(distance(s.player,circuit[n])<=gate){
+         if(n===4)finish(g);
+         else{
+           g.msg(circuit[n].label+' · '+split(a,s.time));s.alert.left=1.8;
+           a.part++;g.emit('item');g.save()
+         }
+       }
        break;
      case 4:
        if(n){
@@ -232,10 +314,10 @@ root.installCalls=function(MC){
    }
    if(a.id===2&&onBeat(s,a))badge(ctx,loc('club'),'♪   HUPEN   ♪','#6dffda');
    if(a.id===3&&a.part||a.id===4&&a.part){
-     const race=a.id===3,v=race?ghost(s):courier(s);
+     const race=a.id===3,v=race?ghost(s):{...courier(s),type:5,speed:110};
      if(!view.visible(v.x,v.y,130))return;
      ctx.save();if(race)ctx.globalAlpha=.63;
-     view.car({...v,id:'echo',type:race?4:5,health:100,color:race?'#fc6182':'#269cdb',speed:110,occupied:true},s);
+     view.car({...v,id:'echo',health:100,color:race?'#fc6182':'#269cdb',occupied:true},s);
      ctx.restore();badge(ctx,{x:v.x,y:v.y-45},race?'DIANA':'KURIER')
    }
    if(a.id===5){

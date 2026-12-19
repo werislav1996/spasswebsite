@@ -151,6 +151,7 @@ class Game{
  }
  nightImpact(c,amount,side){MC.Night.impact(this,c,amount,side)}
  get layout(){return MC.Layout}
+ get barrier(){return MC.Pursuit.barrier}
  closed(c){return MC.Transit.closed(this.s,c)}
  constructor(){this.start();this.state.mode='menu'}
  start(free=false){
@@ -620,10 +621,10 @@ class Game{
    if(s.pressure>=3){this.fail('Festgenommen');return}
    MC.Pursuit.count(this,dt)
  }
- damage(amount,side='front'){
+ damage(amount,side='front',closing=0){
    const s=this.s,p=s.player,c=this.currentCar();
    if(p.safe||s.mode!=='playing')return;
-   p.safe=.64;this.emit('collision');s.flash=.33;
+   p.safe=.64;this.emit('collision',{closing});s.flash=.33;
    if(c){
      Driving.damage(this,c,amount,side)
    }else{

@@ -499,6 +499,7 @@ class View{
  bike(c,s,l,k,occupied){
    const police=c.type===8,racing=c.type===10,lean=(c.motion?.lean||0);
    for(const j of [-1,1])this.wheel(c,j*(l-8),0,j===1,8);
+   this.suspension(c,s);
    g.save();g.translate(0,lean*4);g.rotate(lean*.075);
    rect(-l+5,-5,l*2-10,10,'#151719');rect(-l+6,-4,2*l-14,8,k);
    dot(5,0,racing?10:7,k);rect(10,-11,3,22,'#181d23');
@@ -565,6 +566,11 @@ class View{
      for(const j of [-1,1]){rect(x,j*8-4,6,8,'#528cc2');if(!this.still&&c.speed>5&&j*Math.sin(s.time*9)>0)glow(x,j*8,24,'#5ca7ffcc')}
    }
  }
+ suspension(c,s){
+   if(this.still)return;
+   const shift=MC.Driving.recoil(c,s.time);
+   if(shift)g.translate(shift.x,shift.y)
+ }
  car(c,s){
    this.fragments(c.id,s);
    const policeBike=c.type===8&&(c.unit===3||c.livery==='motor');
@@ -595,6 +601,7 @@ class View{
    if(lift<.15)rect(-l+4,-w+5,2*l+5,2*w+3,'#0b0e1299');
    rect(-l,-w+2,l*2,2*w-4,'#181e20');
    for(const side of [-1,1])for(const end of [-1,1])this.wheel(c,end*l*.64,side*(w+1),end===1,8);
+   this.suspension(c,s);
    rect(-l+2,-w,l*2-5,2*w,k);
    rect(-l+5,-w+2,2*l-11,2,'#ffffff72');rect(-l+4,w-4,2*l-9,3,'#121b1f63');
    rect(-l*.62,-w+2,l*1.18,2*w-4,'#111d23');
@@ -972,8 +979,10 @@ class View{
    }
    for(const b of s.barriers){
      if(b.opens>s.time){sign(b.x,b.y,'SPERRE · ↗','#ff9e64',13);continue}
-     g.save();g.translate(b.x,b.y);g.rotate(b.angle);rect(-36,-6,72,12,'#d6d1bb');
-     for(let j=-35;j<33;j+=17)stroke(j,-6,j+7,6,'#b14123',7);g.restore()
+     const {halfLength:l,halfWidth:w}=MC.Pursuit.barrier;
+     g.save();g.translate(b.x,b.y);g.rotate(b.angle||0);
+     rect(-l,-w,2*l,2*w,'#d6d1bb');
+     for(let j=1-l;j<l-3;j+=17)stroke(j,-w,j+7,w,'#b14123',7);g.restore()
    }
    this.breezes(s,W,H);
    if(!oldTown){
