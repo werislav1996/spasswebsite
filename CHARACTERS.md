@@ -27,7 +27,7 @@ Nutze die freigestellten Bilder mit ihrem Seitenverhältnis. Ein Porträt ist ei
 
 ## Ted
 
-In [Angry Ted](angry-ted.html) hat jede Variante schon in der Schleuder eine eigene Silhouette. Pfoten-Ted knetet mit goldenen Ballen, Boom-Ted trägt eine Dose mit Zugring, Dreifach-Ted hat zwei weitere Köpfe in türkisen Taschen und Stampf-Ted zeigt breite violette Sohlen. Beim Spannen legt Ted die Ohren an. Nach einem Fehlschuss putzt er seine Pfote. Lara blickt zur gefährdeten Stütze und hebt die Arme, wenn sich ihr eigener Boden bewegt.
+In [Angry Ted](angry-ted.html) hat jede Variante schon in der Schleuder eine eigene Silhouette. Pfoten-Ted knetet mit goldenen Ballen, Boom-Ted trägt eine Dose mit Zugring, Dreifach-Ted hat zwei weitere Köpfe in türkisen Taschen und Stampf-Ted zeigt breite violette Sohlen. Beim Spannen legt Ted die Ohren an. Nach einem Fehlschuss putzt er seine Pfote. Lara blickt zur nachgebenden Stütze. Kippt ihr Boden, hebt sie die Arme und verlagert das Gewicht. Bei sicherer Landung federt sie kurz in den Knien ab. Erst wenn das Spiel ihren Sturz zählt, gibt sie die Balance auf.
 
 In [NINTENTEDS](nintenteds/README.md) lässt sich Ted von allen Seiten beobachten. Seine honiggelben Augen, die kurze dunkle Nase, das blaugraue Fell mit hellerem Fang und der kräftige Schwanz folgen der [Sichtung von 33 CATGPT-Motiven](nintenteds/TED_REFERENCE.md). Beim Kraulen hebt er das Kinn, beim Einschlafen sinken die Lider. Die [Gesichtsbewegungen](nintenteds/ted/face.js) und die [Körperhaltung](nintenteds/ted/model.js) aufeinander abstimmen.
 

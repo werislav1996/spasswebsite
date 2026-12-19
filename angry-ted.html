@@ -221,6 +221,8 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
 .pause-options>.button {min-height:53px;padding:11px;font-size:.875rem;gap:7px}
 .pause-options .icon {width:22px;height:22px}
 .pause-card>.text-button {margin-top:15px}
+.trace-option {display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;min-height:48px;font-weight:800;color:#365b55;cursor:pointer}
+.trace-option input {width:21px;height:21px;flex:none;accent-color:var(--teal);cursor:pointer}
 
 /* SEARCH ANCHOR: ANGRY_TED_LEVEL_MAP */
 .level-map-card {display:flex;flex-direction:column;max-width:980px;max-height:calc(100dvh - max(25px,env(safe-area-inset-top)) - max(27px,env(safe-area-inset-bottom)));overflow:hidden;background:linear-gradient(#fffbed,#f2efd2)}
@@ -969,6 +971,7 @@ body[data-screen=play] .toast {
       <p class="dialog-description">Ted sammelt kurz Kraft.</p>
       <button id="resumeBtn" class="button primary-button" type="button">WEITERSPIELEN</button>
       <div class="pause-options"><button id="pauseRestartBtn" class="button secondary-button" type="button"><svg class="icon" aria-hidden="true"><use href="#i-retry"/></svg>NEUSTART</button><button id="pauseHelpBtn" class="button secondary-button" type="button"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>HILFE</button></div>
+      <label class="trace-option"><input id="showTrace" type="checkbox" checked>Letzte Flugspur beim Zielen</label>
       <button id="pauseSoundBtn" class="text-button" type="button">Ton aus</button>
       <button id="pauseMenuBtn" class="text-button" type="button">Hauptmenü</button>
     </div>
@@ -977,16 +980,17 @@ body[data-screen=play] .toast {
   <section id="helpOverlay" class="dialog-overlay help-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="dialog-card help-card">
       <div class="dialog-heading"><div><span class="eyebrow">SCHNELL DRIN. SCHNELL DRAUF.</span><h2 id="helpTitle">SO FLIEGT TED.</h2></div><button id="closeHelpBtn" class="icon-button close-button" type="button" aria-label="Anleitung schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-      <div class="help-mission"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg><p><strong>Bring alle Laras von ihrer Festung.</strong> Brich die blauen Glasstützen, schieb Kartons weg oder lass ein Dach auf den Nachbarturm kippen. Eine Wippe oder ein Griff kann dir dabei helfen. Futterbeutel bringen Extrapunkte.</p></div>
+      <div class="help-mission"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg><p><strong>Bring alle Laras von ihrer Festung.</strong> Triff die Stütze möglichst frontal. Seitliches Streifen lässt sie heil. Glas springt, Karton knickt früh ein. Holz braucht einen harten Schlag oder die Last eines kippenden Balkens. Wippe und Griff können helfen. Futterbeutel bringen Extrapunkte.</p></div>
       <div class="help-columns">
         <section><h3>MAUS & TOUCH</h3>
           <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-sling"/></svg><p><strong>Zurückziehen. Loslassen.</strong>Ted in der Schleuder greifen, nach hinten ziehen und die Flugbahn prüfen. Mehr ziehen gibt mehr Kraft.</p></div>
-          <div class="help-step"><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg><p><strong>Die Fähigkeit im Flug.</strong>Tippe auf die Taste oder ins Spielfeld. Die kurze Zeitlupe hilft beim Zielen. Du kannst die Fähigkeit auch früher oder später einsetzen.</p></div>
+          <div class="help-step"><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg><p><strong>Die Fähigkeit im Flug.</strong>Tippe nach dem Loslassen erneut ins Spielfeld oder auf die Fähigkeitstaste. Du bestimmst den Zeitpunkt.</p></div>
           <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-aim"/></svg><p><strong>Lieber mit Reglern?</strong>FEINZIELEN öffnen, Winkel und Stärke einstellen und SCHUSS drücken.</p></div>
           <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><p><strong>Treffer gross sehen.</strong>Im Hochformat siehst du das Ziel vor dem Schuss und beim Treffer vergrössert.</p></div>
         </section>
         <section><h3>TASTATUR</h3><dl class="key-list"><div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Winkel einstellen</dd></div><div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Stärke einstellen</dd></div><div><dt><kbd>ENTER</kbd></dt><dd>Ted abschiessen</dd></div><div><dt><kbd>LEERTASTE</kbd></dt><dd>Fähigkeit auslösen</dd></div><div><dt><kbd>F</kbd></dt><dd>Feinzielen öffnen / schliessen</dd></div><div><dt><kbd>R</kbd></dt><dd>Level neu starten</dd></div><div><dt><kbd>ESC</kbd></dt><dd>Feinzielen schliessen / Pause</dd></div></dl></section>
       </div>
+      <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-aim"/></svg><p><strong>Beim nächsten Schuss.</strong>Die hellen Punkte zeigen die Vorschau. Die gestrichelte Linie zeigt den letzten Flug. Die Raute markiert die Fähigkeit, das Kreuz den ersten Aufprall. Die Burg kann sich inzwischen verschoben haben. In der Pause kannst du die Spur ausblenden.</p></div>
       <section class="help-abilities" aria-labelledby="abilitiesTitle">
         <h3 id="abilitiesTitle">VIER TEDS. VIER FÄHIGKEITEN.</h3>
         <p class="ability-intro">Die Schussleiste zeigt deine Teds von links nach rechts. In acht Burgen kannst du vor dem ersten Schuss die Reihenfolge wechseln.</p>
@@ -1102,6 +1106,15 @@ body[data-screen=play] .toast {
   ]);
 
 
+  // Normal speed in pixels per base frame. The material limit excludes
+  // resting loads, the factor controls how quickly a hard strike consumes HP.
+  const IMPACT = { tap:1.65, slide:3, ted:1.35, massCap:5.5 };
+  const MATERIAL = {
+    glass:  {hp:23, limit:2.5, factor:9},
+    box:    {hp:44, limit:2.6, factor:11},
+    wood:   {hp:72, limit:3.2, factor:10},
+    catnip: {hp:30, limit:2.6, factor:9}
+  };
   function shotVector(angle, power) {
     angle = clamp(finite(angle, Math.PI * 35 / 180), MIN_ANGLE, MAX_ANGLE);
     power = clamp(finite(power, .78), .2, 1);
@@ -1119,9 +1132,9 @@ body[data-screen=play] .toast {
     let shotAge = 0, contactAge = -1, quietAge = 0, winDelay = -1, structureHitEmitted = false;
     let lastStructureChange = -10;
     const targetAges = new Map();
-    let lastImpactAt = -10;
+    const recentHits = new Map();
     const s = { level, sling, levelName: LEVELS[level].name, par: LEVELS[level].par, phase: 'ready', time: 0, score: 0, stars: 0,
-      shotsLeft: MAX_SHOTS, shotsUsed: 0, pouchesCollected: 0, pouchesTotal: 0,
+      shotsLeft: MAX_SHOTS, shotsUsed: 0, lastShot: null, pouchesCollected: 0, pouchesTotal: 0,
       shotTypes: [...LEVELS[level].shots], currentTedType: LEVELS[level].shots[0], abilityAvailable: false, boostAvailable: false, fuseRemaining: null,
       bodies: objects, target: null, targets: [], targetsTotal: 0, targetsDown: 0, projectile: null, projectiles: [] };
     const setAbility = available => { s.abilityAvailable = !!available; s.boostAvailable = !!available; };
@@ -1132,7 +1145,7 @@ body[data-screen=play] .toast {
     };
     const meta = b => b?.plugin?.game;
     function put(kind, x, y, w, h, extra = {}) {
-      const hp = kind === 'box' ? 44 : kind === 'wood' ? 72 : kind === 'glass' ? 23 : kind === 'catnip' ? 30 : 0;
+      const hp = MATERIAL[kind]?.hp || 0;
       const base = { friction: kind === 'lara' ? .82 : .62, frictionStatic: .9,
         restitution: .045, frictionAir: kind === 'lara' ? .003 : .005, sleepThreshold: 50,
         slop: .025, density: kind === 'box' ? .00052 : kind === 'pouch' ? .00035 : kind === 'glass' ? .00055 : .00065 };
@@ -1441,66 +1454,167 @@ body[data-screen=play] .toast {
     }
     function setRoute(index) {
       if(s.shotsUsed || !LEVELS[level].alternative || ![0,1].includes(index))return false;
+      s.lastShot=null;
       s.route=index;s.shotTypes=[...(index?LEVELS[level].alternative:LEVELS[level].shots)];
       s.currentTedType=s.shotTypes[0];return true;
     }
-    function hitGlass(a,b){
-      const pane=meta(a).kind==='glass'?a:b,cat=pane===a?b:a;
-      if(meta(pane).kind!=='glass'||!meta(cat).slammed)return false;
-      pendingBreaks.add(pane);return true;
+    /* SEARCH ANCHOR: ANGRY_TED_LAST_SHOT — fixed-step samples, never render frames or a forecast. */
+    let flightTicks = 0;
+    const flightPath = p => s.lastShot.branches[meta(p).pieceIndex] || s.lastShot;
+    function sampleFlight() {
+      if (++flightTicks % 12) return;
+      for (const p of s.projectiles) {
+        const path = flightPath(p);
+        if (!path.contact && path.points.length < 32) path.points.push({ ...p.position });
+      }
+    }
+    function recordContact(projectile, point) {
+      if (!['flying','settling'].includes(s.phase)) return;
+      const path = flightPath(projectile);
+      if (path.contact) return;
+      // Matter reuses its support vertices. Copy the first touch before the solver moves it.
+      path.contact = { x: point.x, y: point.y };
+      path.points.push({ ...projectile.position });
+      if (!s.lastShot.contact) s.lastShot.contact = path.contact;
+    }
+    function recordAbility(p) {
+      const shot = s.lastShot;
+      shot.ability = { ...p.position };
+      // The fuse can still fire after a bounce. Keep the first impact where it was.
+      if (!shot.contact) shot.points.push(shot.ability);
+    }
+    // Matter 0.20 fires collisionStart before the solver normalises velocity.
+    // Both getters use pixels/radians per 1/60 s, even at our 120 Hz step.
+    function pointVelocity(b, p) {
+      if (b.isStatic || b.isSleeping) return { x:0, y:0 };
+      const v = Body.getVelocity(b), spin = Body.getAngularVelocity(b);
+      return { x:v.x - spin * (p.y - b.position.y), y:v.y + spin * (p.x - b.position.x) };
+    }
+    function contact(pair) {
+      const {parentA:a, parentB:b, normal:n, supports, supportCount} = pair.collision;
+      let best = null;
+      // A second slot may still contain a vertex from an earlier step.
+      for (let i = 0; i < supportCount; i++) {
+        const p = supports[i];
+        if (!p || !Number.isFinite(p.x + p.y)) continue;
+        const va = pointVelocity(a,p), vb = pointVelocity(b,p);
+        const dx = vb.x - va.x, dy = vb.y - va.y;
+        // Matter's normal points from B into A. Receding surfaces do no work.
+        const closing = dx*n.x + dy*n.y, slide = Math.abs(dy*n.x - dx*n.y);
+        if (!best || closing > best.closing || (closing === best.closing && slide > best.slide))
+          best = { point:{x:p.x,y:p.y}, closing, slide };
+      }
+      return best;
+    }
+    // Inverse effective mass along the contact normal, including the lever arm.
+    function inverseContactMass(b, point, n) {
+      if (b.isStatic) return 0;
+      const arm = (point.x - b.position.x)*n.y - (point.y - b.position.y)*n.x;
+      return b.inverseMass + arm*arm*b.inverseInertia;
+    }
+    function localPoint(b, point) {
+      const g = meta(b), at = Matter.Vector.rotate(Matter.Vector.sub(point,b.position), -b.angle);
+      return { x:clamp(at.x,-g.w/2,g.w/2), y:clamp(at.y,-g.h/2,g.h/2) };
+    }
+    function strike(b, local, direction, strength, cause) {
+      const {id,kind,w,h} = meta(b), angle = b.angle;
+      const point = Matter.Vector.add(b.position, Matter.Vector.rotate(local,angle));
+      const v = pointVelocity(b,point);
+      return { id,kind,w,h,angle,local,direction,strength,cause, x:point.x,y:point.y,vx:v.x,vy:v.y };
+    }
+    function damagePart(b, damage, hit) {
+      const g = meta(b);
+      if (!g.maxHp || damage <= 0 || pendingBreaks.has(b)) return;
+      g.hp = Math.max(0, g.hp - damage);
+      g.crack ||= hit.local;
+      emit('damage', {...hit,damage});
+      if (!g.hp) {
+        g.fracture = hit;
+        pendingBreaks.add(b);
+      }
+    }
+    function blastStrike(b, center, strength, cause) {
+      const delta = Matter.Vector.sub(b.position,center);
+      const direction = delta.x || delta.y ? Matter.Vector.normalise(delta) : {x:0,y:-1};
+      return strike(b,localPoint(b,center),direction,strength,cause);
+    }
+    function blastDamage(b, center, amount, cause) {
+      if (meta(b).maxHp) damagePart(b,amount,blastStrike(b,center,clamp(amount/40,.15,3),cause));
+    }
+    function struckBody(a,b) {
+      // A floor or loose prop yields to the structural material. For two
+      // load-bearing parts, voice the more fragile one, independent of order.
+      const ga = meta(a), gb = meta(b);
+      const hpA = ga.maxHp || Infinity, hpB = gb.maxHp || Infinity;
+      if (hpA !== hpB) return hpA < hpB ? a : b;
+      if (a.isStatic !== b.isStatic) return a.isStatic ? b : a;
+      return ga.id < gb.id ? a : b;
     }
     function onCollision(event) {
       if (!armed || disposed) return;
+      let loudest = null, firstHit = null;
       for (const pair of event.pairs) {
-        const a = pair.bodyA.parent, b = pair.bodyB.parent, ga = meta(a), gb = meta(b);
-        if (!ga || !gb) continue;
-        const relative = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
-        const moving = Math.max(a.speed || 0, b.speed || 0, relative);
-        for(const [part,striker] of [[a,b],[b,a]]){
-          const m=meta(part),h=meta(striker);
-          if(m.kind==='handle' && h.kind==='ted')pending.add(part);
-          if(m.onTip && h.slammed && striker.position.x<part.position.x-64){
-            m.onTip();m.onTip=null;
+        const {parentA:a, parentB:b, normal:n} = pair.collision;
+        const ga = meta(a), gb = meta(b);
+        if (!ga || !gb || pair.isSensor || a.isSensor || b.isSensor) continue;
+        const hit = contact(pair);
+        if (!hit) continue;
+        const {point,closing,slide} = hit;
+        const ted = s.projectiles.includes(a) ? a : s.projectiles.includes(b) ? b : null;
+        const part = ted === a ? b : a, g = meta(part), cat = meta(ted);
+        if (ted && g.kind !== 'ted') {
+          recordContact(ted,point);
+          // A real touch starts the fuse even if it is much too soft to do damage.
+          if (contactAge < 0 && shotAge > .035) {
+            contactAge = 0;
+            if (s.currentTedType === 'bomb' && s.abilityAvailable) s.fuseRemaining = .7;
+            else setAbility(false);
+            if (s.phase === 'flying') s.phase = 'settling';
           }
-          if(h.slammed&&!h.stamped&&!part.isSensor){
-            h.stamped=true;emit('land',{x:striker.position.x,y:striker.position.y+36,kind:'heavy',strength:1.6});
+          if (g.kind === 'handle') pending.add(part);
+          if (cat.slammed && !cat.stamped && closing > IMPACT.tap) {
+            cat.stamped = true;
+            emit('land', {x:point.x,y:point.y,kind:'heavy',strength:1.6});
+          }
+          if (g.onTip && cat.slammed && ted.position.x < part.position.x - 64 && closing > IMPACT.tap) {
+            g.onTip(); g.onTip = null;
           }
         }
-        if(a.isSensor||b.isSensor)continue;
-        if(level===19 && hitGlass(a,b)){pair.isSensor=true;continue;}
-        const point = pair.collision.supports.find(Boolean) || { x: (a.position.x + b.position.x) / 2, y: (a.position.y + b.position.y) / 2 };
-        // The camera cue belongs to the projectile's first real building hit,
-        // not to a floor bounce, food bag, or a collision between falling props.
-        const aIsTed = s.projectiles.includes(a), bIsTed = s.projectiles.includes(b);
-        const hitKind = aIsTed ? gb.kind : bIsTed ? ga.kind : null;
-        if (!structureHitEmitted && shotAge > .035 && moving > 1 && ['flying', 'settling'].includes(s.phase)
-          && hitKind && !['floor','pouch','ted'].includes(hitKind)) {
-          structureHitEmitted = true;
-          emit('structureHit', { x: point.x, y: point.y, strength: clamp(moving / 7, .18, 2), kind: hitKind, shot: s.shotsUsed });
+        const scrape = closing < IMPACT.tap;
+        if (scrape && (closing < 0 || slide < IMPACT.slide)) continue;
+        const cause = cat?.slammed ? 'slam' : 'contact';
+        const strength = scrape ? clamp(slide/60,.1,.25) : clamp(closing/8,.2,3);
+        const describe = body => strike(body, localPoint(body,point),
+          body === a ? {x:n.x,y:n.y} : {x:-n.x,y:-n.y}, strength, cause);
+        const recipient = ted ? part : struckBody(a,b);
+        const cue = describe(recipient);
+        if (!structureHitEmitted && ted && shotAge > .035 && closing >= IMPACT.tap &&
+            !['floor','pouch','ted'].includes(g.kind) && (!firstHit || closing > firstHit.closing))
+          firstHit = { ...cue, closing, shot:s.shotsUsed };
+        // Filter chatter before ranking. Even a fast scrape must leave room
+        // for a genuine knock, and a stronger blow can supersede a quiet one.
+        const type = scrape ? 'scrape' : 'impact', last = recentHits.get(cue.kind);
+        const priority = scrape ? strength : closing;
+        if ((!last || s.time - last.time > .055 || (last.type === 'scrape' && !scrape) ||
+             strength > last.strength * 1.25) && (!loudest || priority > loudest.priority))
+          loudest = {type,priority,cue};
+        if (scrape) continue;
+        const mass = 1 / (inverseContactMass(a,point,n) + inverseContactMass(b,point,n));
+        for (const [victim, other] of [[a,b],[b,a]]) {
+          const m = meta(victim), material = MATERIAL[m.kind];
+          if (!material || meta(other).kind === 'pouch' || closing <= material.limit) continue;
+          const load = (closing - material.limit) * Math.sqrt(Math.min(mass, IMPACT.massCap));
+          const damage = load * material.factor * (other === ted ? IMPACT.ted : 1);
+          damagePart(victim,damage,victim === recipient ? cue : describe(victim));
+          // Only a penetrating stomp passes through glass in the roof puzzle.
+          if (level === 19 && cat?.slammed && m.kind === 'glass' && !m.hp) pair.isSensor = true;
         }
-        if ((aIsTed || bIsTed) && contactAge < 0 && shotAge > .035) {
-          contactAge = 0;
-          if (s.currentTedType === 'bomb' && s.abilityAvailable) s.fuseRemaining = .7;
-          else setAbility(false);
-          if (s.phase === 'flying') s.phase = 'settling';
-        }
-        if (moving > 1.6 && s.time - lastImpactAt > .055) {
-          lastImpactAt = s.time;
-          emit('impact', { x: point.x, y: point.y, strength: clamp(moving / 7, .18, 2), kind: ga.kind === 'floor' ? gb.kind : ga.kind });
-        }
-        if (moving < 2.8) continue;
-        for (const [victim, other] of [[a, b], [b, a]]) {
-          const g = meta(victim);
-          if (!g.maxHp || pendingBreaks.has(victim)) continue;
-          const otherKind = meta(other).kind;
-          // Stationary support contacts cause no erosion; real fast hits and
-          // falling pieces can break cardboard or beams and start a chain.
-          if ((otherKind === 'floor' && victim.speed < 3.3) || otherKind === 'pouch') continue;
-          const mass = other.isStatic ? Math.min(victim.mass, 3) : Math.min(other.mass, 5.5);
-          const damage = Math.max(0, moving - 2.5) * (otherKind === 'ted' ? 7.5 : 4) * Math.sqrt(Math.max(.5, mass));
-          g.hp = Math.max(0, g.hp - damage);
-          if (g.hp <= 0) pendingBreaks.add(victim);
-        }
+      }
+      if (firstHit) { structureHitEmitted = true; emit('structureHit',firstHit); }
+      if (loudest) {
+        const {type,cue} = loudest;
+        recentHits.set(cue.kind,{type,time:s.time,strength:cue.strength});
+        emit(type,cue);
       }
     }
     Events.on(engine, 'collisionStart', onCollision);
@@ -1522,8 +1636,7 @@ body[data-screen=play] .toast {
           y: clamp(b.velocity.y + dy * invDistance * push - 5.6 * falloff, -18, 18)
         });
         Body.setAngularVelocity(b, clamp(b.angularVelocity + Math.sign(dx || 1) * .07 * falloff, -.18, .18));
-        const g = meta(b);
-        if (g.maxHp) { g.hp = Math.max(0, g.hp - 68 * falloff); if (!g.hp) pendingBreaks.add(b); }
+        blastDamage(b,center,68 * falloff,'catnip');
       }
     }
     function removeBody(body) {
@@ -1546,12 +1659,14 @@ body[data-screen=play] .toast {
     function explodeTed() {
       const p = s.projectile;
       if (!p || !s.abilityAvailable || s.currentTedType !== 'bomb') return false;
+      recordAbility(p);
       const center = { ...p.position }, radius = 225;
       setAbility(false); s.fuseRemaining = null; meta(p).exploded = true;
       removeBody(p); s.projectile = null; s.projectiles = [];
       if (contactAge < 0) contactAge = 0;
       s.phase = 'settling'; quietAge = 0;
       emit('explosion', { x: center.x, y: center.y, radius, strength: 1.8, kind: 'bomb' });
+      let closest = null;
       for (const b of objects) {
         const g = meta(b);
         if (g.kind === 'floor' || g.kind === 'ted') continue;
@@ -1563,9 +1678,9 @@ body[data-screen=play] .toast {
         if(distance<150 && g.kind==='handle')pending.add(b);
         const falloff = 1 - distance / radius;
         // A blast that only reaches empty ground or food cannot open the camera.
-        if (!structureHitEmitted && ['box', 'wood', 'glass', 'stone', 'catnip', 'lara'].includes(g.kind)) {
-          structureHitEmitted = true;
-          emit('structureHit', { x: b.position.x, y: b.position.y, strength: clamp(falloff * 2, .18, 2), kind: g.kind, shot: s.shotsUsed });
+        if (!structureHitEmitted && (!closest || distance < closest.distance) &&
+            ['box', 'wood', 'glass', 'stone', 'catnip', 'lara'].includes(g.kind)) {
+          closest = {distance,hit:blastStrike(b,center,clamp(falloff*2,.18,2),'bomb')};
         }
         if (b.isStatic) continue;
         const dx = b.position.x - center.x, dy = b.position.y - center.y;
@@ -1577,7 +1692,11 @@ body[data-screen=play] .toast {
           y: clamp(b.velocity.y + dy * invDistance * push - 4.8 * falloff, -22, 22)
         });
         Body.setAngularVelocity(b, clamp(b.angularVelocity + Math.sign(dx || 1) * .12 * falloff, -.25, .25));
-        if (g.maxHp) { g.hp = Math.max(0, g.hp - 155 * falloff); if (!g.hp) pendingBreaks.add(b); }
+        blastDamage(b,center,155 * falloff,'bomb');
+      }
+      if (closest) {
+        structureHitEmitted = true;
+        emit('structureHit', {...closest.hit, shot:s.shotsUsed});
       }
       return true;
     }
@@ -1586,17 +1705,17 @@ body[data-screen=play] .toast {
       for (const b of pendingBreaks) {
         const g = meta(b); if (!objects.includes(b)) continue;
         for (const pin of [...links]) if (pin.bodyA === b || pin.bodyB === b) unlink(pin);
-        g.destroyed = true; Composite.remove(engine.world, b);
-        objects.splice(objects.indexOf(b), 1);
+        removeBody(b);
         const points = s.phase === 'won' || s.phase === 'lost' ? 0 : g.kind === 'box' ? 35 : g.kind === 'glass' ? 30 : g.kind === 'catnip' ? 80 : 45; s.score += points;
-        emit('break', { x: b.position.x, y: b.position.y, strength: g.kind === 'wood' ? 1.1 : .85, kind: g.kind, score: points });
+        // Reproject the local strike after Matter has resolved the contact.
+        const hit = g.fracture;
+        emit('break', { ...strike(b,hit.local,hit.direction,hit.strength,hit.cause), score:points });
         if (g.kind === 'catnip') burstCatnip(b);
       }
       pendingBreaks.clear();
       // Removing a support bypasses Matter's normal contact wake-up. Wake the
       // small structure so no sleeping plank can remain suspended above it.
-      if (broken) for (const b of objects) if (!b.isStatic) Sleeping.set(b, false);
-      if (broken) lastStructureChange = s.time;
+      if (broken) wake();
     }
     function scoreFood() {
       if (!armed || s.phase === 'won' || s.phase === 'lost') return;
@@ -1650,6 +1769,7 @@ body[data-screen=play] .toast {
       // tension of a hanging bridge or make a recorded opening time-dependent.
       if (!armed) return;
       Engine.update(engine, STEP_MS);
+      if (s.phase === 'flying' || s.phase === 'settling') sampleFlight();
       if (s.fuseRemaining !== null && ['flying', 'settling'].includes(s.phase)) {
         s.fuseRemaining = Math.max(0, s.fuseRemaining - PHYSICS_STEP);
         if (s.fuseRemaining <= 1e-9) explodeTed();
@@ -1721,6 +1841,8 @@ body[data-screen=play] .toast {
       ted.plugin.game = { id: level + '-ted-' + (s.shotsUsed + 1), kind: 'ted', tedType: s.currentTedType, r: radius, w: radius * 2, h: radius * 2 };
       objects.push(ted); Composite.add(engine.world, ted); Body.setVelocity(ted, { x: v.x, y: v.y });
       s.projectile = ted; s.projectiles = [ted]; s.shotsLeft--; s.shotsUsed++; s.phase = 'flying'; setAbility(true); s.fuseRemaining = null;
+      flightTicks = 0;
+      s.lastShot = { points: [{ ...ted.position }], ability: null, contact: null, branches: [] };
       shotAge = 0; contactAge = -1; quietAge = 0; structureHitEmitted = false; armed = true;
       emit('launch', { x: sling.x, y: sling.y, strength: v.power }); return true;
     }
@@ -1730,6 +1852,7 @@ body[data-screen=play] .toast {
       if (s.phase !== 'flying' || contactAge >= 0) return false;
       const p = s.projectile;
       if (p.position.y > FLOOR - 24 || p.position.x > W + 60) return false;
+      recordAbility(p);
       setAbility(false); Sleeping.set(p, false);
       if (s.currentTedType === 'split') {
         const center = { ...p.position }, velocity = { ...p.velocity }, angle = Math.atan2(velocity.y, velocity.x);
@@ -1744,6 +1867,7 @@ body[data-screen=play] .toast {
           objects.push(child); Composite.add(engine.world, child);
           Body.setVelocity(child, { x: Math.cos(heading) * speed, y: Math.sin(heading) * speed }); return child;
         });
+        s.lastShot.branches = s.projectiles.map(child => ({ points: [center, { ...child.position }], contact: null }));
         s.projectile = s.projectiles[1]; emit('split', { x: center.x, y: center.y, strength: 1.4, kind: 'split' }); return true;
       }
       if (s.currentTedType === 'heavy') {
@@ -1773,7 +1897,7 @@ body[data-screen=play] .toast {
     }
     function dispose() {
       if (disposed) return;
-      disposed = true; Events.off(engine, 'collisionStart', onCollision);
+      disposed = true; s.lastShot = null; Events.off(engine, 'collisionStart', onCollision);
       Composite.clear(engine.world, false); Engine.clear(engine); pendingBreaks.clear(); targetAges.clear(); events.length = 0;
     }
     return { s, events, step, setRoute, launch, activateAbility, boost, trajectory, dispose };
@@ -1786,6 +1910,7 @@ body[data-screen=play] .toast {
 (() => {
   'use strict';
   const W=1280,H=720,FLOOR=610,SLING=window.AngryTedModel.SLING,TAU=Math.PI*2,DETAIL_DURATION=3.8;
+  const FRACTURE_DURATION=.075;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const finite=(n,f=0)=>Number.isFinite(n)?n:f;
   const poly=(g,points,fill,stroke,width=1)=>{g.beginPath();points.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke();}};
@@ -1813,6 +1938,7 @@ body[data-screen=play] .toast {
       if(!this.g)throw new Error('Canvas wird in diesem Browser nicht unterstützt.');
       this.width=W;this.height=H;this.dpr=1;this.scale=1;this.offsetX=0;this.offsetY=0;
       this.photos={};this.images={};this.particles=[];this.pulses=[];this.floats=[];this.abilityFx=[];
+      this.fractures=new Map();
       this.serial=0;this.shake=0;this.lastTime=null;this.trail=[];this.lastProjectileId=null;this.trailShot=null;
       this.background=null;this.backgroundKey='';this.reduced=false;this.topSafe=88;this.bottomSafe=72;
       this.targetIdentity=null;this.targetBounds=null;this.detailFrame=null;this.portrait=false;this.flat=false;
@@ -1872,7 +1998,7 @@ body[data-screen=play] .toast {
     screenPoint(x,y){return{x:finite(x)*this.scale+this.offsetX,y:finite(y)*this.scale+this.offsetY};}
     consume(events=[]){
       for(const e of events){
-        if(!e||!['launch','impact','break','pouch','boost','burst','win','lose','ready','structureHit','laraDown','explosion','split','slam','land','latch','feed'].includes(e.type))continue;
+        if(!e||!['launch','impact','damage','break','pouch','boost','burst','win','lose','ready','structureHit','laraDown','explosion','split','slam','land','latch','feed'].includes(e.type))continue;
         if(e.type==='structureHit'){
           // Generic impacts, falling food and the floor are intentionally not
           // camera triggers. Model emits this event only for Ted's first real
@@ -1887,19 +2013,28 @@ body[data-screen=play] .toast {
         const strength=clamp(finite(e.strength,1),.1,6),r=randomFrom(++this.serial*4127);
         if(e.type==='ready'){this.snapAge=1;this.closeDetail();this.trail.length=0;this.lastProjectileId=null;continue;}
         if(e.type==='lose'){this.pulses.push({x:e.sling.x,y:e.sling.y,r:36,age:0,duration:.55,color:'#a2bbc3'});continue;}
+        if(e.type==='damage'||e.type==='break'){
+          // A lethal hit and its removal can arrive together. Keep one brief
+          // imprint for both views, with no extra body in the simulation.
+          if(e.local)this.fractures.set(e.id,{...e,age:0});
+          if(e.type==='break'&&!this.reduced){
+            this.splinters(e,r);
+            this.shake=Math.max(this.shake,Math.min(4.5,strength*1.4));
+          }
+          continue;
+        }
         const ability=['explosion','split','land','latch','feed'].includes(e.type);
-        let count=e.type==='win'?40:e.type==='explosion'?28:e.type==='burst'?28:e.type==='split'?15:e.type==='slam'?12:e.type==='break'?17:e.type==='laraDown'?10:e.type==='pouch'?12:e.type==='boost'?13:e.type==='launch'?6:Math.min(10,Math.ceil(3+strength*2));
-        if(this.reduced)count=ability?0:Math.min(5,count);
+        let count=e.type==='win'?40:e.type==='explosion'?28:e.type==='burst'?28:e.type==='split'?15:e.type==='slam'?12:e.type==='laraDown'?10:e.type==='pouch'?12:e.type==='boost'?13:e.type==='launch'?6:Math.min(5,Math.floor(strength*2));
+        if(this.reduced)count=0;
         const color=ability?tedColor(e.kind):['pouch','win','laraDown'].includes(e.type)?'#bdf1b8':e.type==='boost'?'#ffe7a9':COLORS[e.kind]||'#eac991';
         for(let i=0;i<count;i++){
-          const angle=e.type==='win'?-(.2+r()*2.7):r()*TAU,speed=(e.type==='win'?190:e.type==='explosion'?180:e.type==='burst'?140:55)+r()*(e.type==='break'||e.type==='burst'||e.type==='explosion'?210:130);
+          const angle=e.type==='win'?-(.2+r()*2.7):r()*TAU,speed=(e.type==='win'?190:e.type==='explosion'?180:e.type==='burst'?140:55)+r()*(e.type==='burst'||e.type==='explosion'?210:130);
           this.particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-(e.type==='win'?140:0),age:0,duration:.3+r()*.5,
             size:(e.type==='win'?3:1.5)+r()*3,color:e.type==='win'?['#a6e2bd','#f2c976','#ccb8ee','#f3edce'][i%4]:color,angle:r()*TAU,spin:(r()-.5)*12,
-            material:e.type==='break'?e.kind:null,square:e.type==='break'||e.type==='pouch'||e.type==='win',leaf:e.type==='burst',glass:e.kind==='glass',star:e.type==='laraDown'||e.type==='explosion'});
+            square:e.type==='pouch'||e.type==='win',leaf:e.type==='burst',star:e.type==='laraDown'||e.type==='explosion'});
         }
-        if(e.type==='break'&&e.kind==='glass'&&!this.reduced)
-          this.pulses.push({x,y,r:32,age:0,duration:.19,color:'#dfffff',crack:true});
-        if(e.type==='impact'||e.type==='pouch'||e.type==='burst')this.pulses.push({x,y,r:e.type==='burst'?42:12,age:0,duration:e.type==='burst'?.55:.35,color});
+        if(e.type==='impact'&&!this.reduced)this.pulses.push({x,y,r:6+strength*5,age:0,duration:.125,color});
+        if(e.type==='pouch'||e.type==='burst')this.pulses.push({x,y,r:e.type==='burst'?42:12,age:0,duration:e.type==='burst'?.55:.35,color});
         if(e.type==='pouch'){
           const value=Math.max(1,Math.round(finite(e.score,120)));
           const nearby=this.floats.find(f=>f.kind==='pouch'&&f.age<.18&&Math.hypot(f.x-x,f.y-y)<90);
@@ -1914,13 +2049,28 @@ body[data-screen=play] .toast {
           this.floats.push({x,y:y-(e.type==='explosion'?75:44),age:0,duration:.7,text:labels[e.type],color});
           if(!this.reduced&&(e.type==='explosion'||e.type==='land'))this.shake=Math.max(this.shake,e.type==='explosion'?5:3.5);
         }
-        if(e.type==='impact'||e.type==='break')this.shake=Math.max(this.shake,Math.min(4.5,strength*1.2));
-        if(e.type==='win'||e.type==='burst')this.shake=Math.max(this.shake,e.type==='burst'?5:3);
+        if(!this.reduced&&e.type==='impact')this.shake=Math.max(this.shake,Math.min(3.6,(strength-.4)*1.35));
+        if(!this.reduced&&(e.type==='win'||e.type==='burst'))this.shake=Math.max(this.shake,e.type==='burst'?5:3);
       }
       this.particles=this.particles.slice(-110);this.pulses=this.pulses.slice(-9);this.floats=this.floats.slice(-5);this.abilityFx=this.abilityFx.slice(-6);
     }
     closeDetail(){
       this.detailVisible=false;this.detailPending=false;this.detailUntil=null;this.detailBounds=null;this.detailClock=null;
+    }
+    splinters(e,r){
+      const {x,y,kind,angle,direction}=e,force=clamp(e.strength,.1,3);
+      const grain=angle+(e.h>e.w?Math.PI/2:0),heading=Math.atan2(direction.y,direction.x);
+      const count=(kind==='glass'?5:3)+Math.round(force);
+      for(let i=0;i<count;i++){
+        const long=kind==='wood',axis=long?grain+(i%2)*Math.PI:heading;
+        const a=axis+(r()-.5)*(long?.85:3.7),speed=(75+115*r())*(.6+.36*force);
+        // Matter reports pixels per 1/60 s. Keep part of the broken piece's
+        // velocity, then throw chips down the grain or along the impact.
+        this.particles.push({x,y,vx:e.vx*30+Math.cos(a)*speed+direction.x*38*force,
+          vy:e.vy*30+Math.sin(a)*speed+direction.y*38*force-52,age:kind==='glass'?-.045:0,
+          duration:.18+r()*.24,size:(kind==='box'?5:3)+r()*4,color:COLORS[kind],
+          angle:long?grain:a,spin:(r()-.5)*(long?8:17),material:kind,leaf:kind==='catnip'});
+      }
     }
     catMark(g,x,y,size,color='#ffe1a1'){
       g.save();g.translate(x,y);g.scale(size/36,size/36);g.strokeStyle=color;g.lineWidth=1.8;g.lineJoin='round';
@@ -2010,7 +2160,7 @@ body[data-screen=play] .toast {
       const height=Math.max(0,FLOOR-y),alpha=clamp(.18-height*.00024,.035,.18);
       ellipse(g,x,FLOOR+2,Math.max(10,w*.6-height*.02),Math.max(2,7-height*.006),'rgba(13,28,29,'+alpha+')');
     }
-    wood(g,w,h,meta,id){
+    wood(g,w,h,id){
       const length=Math.max(w,h),vertical=h>w;g.save();if(vertical){g.rotate(Math.PI/2);[w,h]=[h,w];}
       const wood=g.createLinearGradient(0,-h/2,0,h/2);wood.addColorStop(0,'#ffe4a3');wood.addColorStop(.22,'#f1ba64');wood.addColorStop(1,'#c0823b');
       round(g,-w/2,-h/2,w,h,4,wood,'#6b4226',3);line(g,[[-w/2+5,-h/2+4],[w/2-5,-h/2+4]],'#fff5cecc',1.5);
@@ -2018,10 +2168,9 @@ body[data-screen=play] .toast {
       for(let i=0;i<Math.max(2,Math.min(5,Math.floor(h/7)));i++){const y=-h/2+5+i*7;g.strokeStyle=i%2?'#8e633a44':'#f4daa966';g.lineWidth=1;g.beginPath();g.moveTo(-w/2+5,y);g.bezierCurveTo(-w*.2,y+r()*3,w*.22,y-r()*4,w/2-5,y);g.stroke();}
       if(length>90)ellipse(g,w*.17,0,Math.min(16,w*.08),Math.max(2,h*.16),null,'#a57c4c55',1);g.restore();
       for(const x of [-w/2+9,w/2-9]){ellipse(g,x,0,2.5,2.5,'#766958','#c4b89c',.8);line(g,[[x-1,0],[x+1,0]],'#493e32',.8);}
-      if(Number.isFinite(meta.hp)&&meta.maxHp&&meta.hp/meta.maxHp<.65){g.globalAlpha=.75;line(g,[[-w*.13,-h/2],[-w*.03,-h*.1],[-w*.09,h*.15],[w*.05,h/2]],'#704b33',1.3);}
       g.restore();
     }
-    cardboard(g,w,h,meta,id){
+    cardboard(g,w,h){
       const face=g.createLinearGradient(-w/2,-h/2,w/2,h/2);face.addColorStop(0,'#f4cb79');face.addColorStop(.55,'#e6b260');face.addColorStop(1,'#c38943');
       round(g,-w/2,-h/2,w,h,3,face,'#76502c',3);
       poly(g,[[-w/2+2,-h/2+2],[w/2-2,-h/2+2],[w/2-10,-h/2+11],[-w/2+9,-h/2+11]],'#f1c98e');
@@ -2031,7 +2180,6 @@ body[data-screen=play] .toast {
       g.save();g.translate(-w*.2,h*.06);g.rotate(-.1);this.catMark(g,0,0,Math.min(w,h)*.42,'#71563b99');g.restore();
       const labelW=Math.min(w*.3,36),labelH=Math.min(h*.23,25);round(g,w*.13,h*.17,labelW,labelH,1,'#ead9b2','#a88d64',.7);
       for(let i=0;i<7;i++){g.fillStyle=i%2?'#6b655555':'#6b655588';g.fillRect(w*.13+4+i*2.6,h*.17+5,i%3===0?1.8:1,labelH-9);}
-      if(Number.isFinite(meta.hp)&&meta.maxHp&&meta.hp/meta.maxHp<.6)line(g,[[w/2-3,-h*.2],[w*.19,-h*.07],[w*.27,h*.07],[w*.1,h*.16]],'#755132',1.6);
     }
     /* SEARCH ANCHOR: ANGRY_TED_MATERIALS — weak glass and the minz crate. */
     glass(g,w,h,meta){
@@ -2042,18 +2190,67 @@ body[data-screen=play] .toast {
       const s=Math.max(w,h);
       for(let i=-1;i<3;i++)poly(g,[[i*s*.42-s,-s],[i*s*.42-s*.78,-s],[i*s*.42+s,s],[i*s*.42+s*.78,s]],'#f0ffff54');
       g.restore();
-      const damaged=meta.maxHp&&meta.hp/meta.maxHp<.7;
-      if(damaged){line(g,[[0,-h/2],[w*.15,-h*.16],[-w*.13,h*.08],[w*.07,h/2]],'#207891',1.8);line(g,[[w*.15,-h*.16],[w*.43,-h*.08]],'#ffffffcc',1.2);line(g,[[-w*.13,h*.08],[-w*.42,h*.2]],'#21778e',1.3);}
-      else{line(g,[[-w*.25,-h*.25],[Math.min(w*.18,8),-h*.25-8]],'#f6ffffdd',2);}
+      if(!meta.crack)line(g,[[-w*.25,-h*.25],[Math.min(w*.18,8),-h*.25-8]],'#f6ffffdd',2);
     }
-    catnip(g,w,h,meta){
+    catnip(g,w,h){
       const face=g.createLinearGradient(-w/2,-h/2,w/2,h/2);face.addColorStop(0,'#b1e66c');face.addColorStop(.5,'#82bb4b');face.addColorStop(1,'#5c953e');
       round(g,-w/2,-h/2,w,h,5,face,'#31562c',3.2);
       round(g,-w/2+5,-h/2+5,w-10,h-10,2,null,'#dcf29c99',1.4);
       for(const y of [-h*.32,h*.32]){round(g,-w/2+1,y-5,w-2,10,1,'#a6cb71','#527d3d',1.3);for(const x of [-w*.37,w*.37])ellipse(g,x,y,1.8,1.8,'#365a32');}
       ellipse(g,0,0,Math.min(w*.32,27),Math.min(h*.29,25),'#e4f8bb','#31562c',2);this.leaf(g,0,-1,Math.min(w*.44,35),'#72ac48');
       if(w>55){g.textAlign='center';g.font='900 9px system-ui,sans-serif';g.lineWidth=2;g.strokeStyle='#477632';g.strokeText('MINZE',0,h*.43);g.fillStyle='#f1ffd3';g.fillText('MINZE',0,h*.43);}
-      if(meta.maxHp&&meta.hp/meta.maxHp<.65)line(g,[[w*.2,-h/2],[w*.06,-h*.3],[w*.2,-h*.1]],'#355c2c',1.9);
+    }
+    fracture(g,kind,w,h,local,stage,flash=0){
+      // Work inside the original outline. Orient the long axis along the
+      // beam, or point into the closest cardboard edge, from the hit itself.
+      g.save();g.beginPath();g.roundRect(-w/2,-h/2,w,h,3);g.clip();
+      let {x,y}=local;
+      g.translate(x,y);
+      const fold=kind==='box'||kind==='catnip';
+      if(fold?h/2-Math.abs(y)<w/2-Math.abs(x):h>w){
+        g.rotate(Math.PI/2);[x,y]=[y,-x];[w,h]=[h,w];
+      }
+      g.scale(x>0?-1:1,y>0?-1:1);
+      const reach=Math.min(w/2+Math.abs(x),88),depth=Math.min(h/2+Math.abs(y),28);
+      if(fold){
+        const nose=reach*(.2+.11*stage)+flash*6,crease=[nose,depth*.41];
+        poly(g,[[0,-depth*.55],[0,0],crease,[0,depth*.88]],'#73442c55');
+        poly(g,[[0,-depth*.55],[0,0],crease],'#ffebb992');
+        line(g,[[0,0],crease,[0,depth*.88]],kind==='box'?'#744326':'#345d2b',1.8);
+        if(stage>1)line(g,[crease,[nose*.87,depth*.72],[nose*1.45,depth*1.37]],'#714421',1.7);
+        if(stage>2)line(g,[crease,[nose*1.2,-depth*.18]],'#fff2be',2);
+      }else if(kind==='wood'){
+        const nick=[reach*.12,depth*.37];
+        poly(g,[[0,0],nick,[reach*.38,depth*.28],[reach*.13,depth*.15]],'#774021');
+        line(g,[nick,[reach*.43,depth*.31],[reach*(.26+stage*.23),depth*.46]],'#633620',2);
+        if(stage>1)line(g,[nick,[-reach*.23,depth*.54],[-reach*.42,depth*.48]],'#773a1f',1.8);
+        if(stage>2)line(g,[[reach*.25,depth*.34],[reach*.38,depth*.71],[reach*.75,depth*.63]],'#fff0b6',2.5);
+      }else if(kind==='glass'){
+        const joint=[reach*.12,depth*.43];
+        const paths=[[[0,0],joint,[reach*.33,depth*.26],[reach*.4,depth*.65]]];
+        if(stage>1)paths.push([joint,[-reach*.09,depth*.7],[-reach*.16,depth*.59],[-reach*.45,depth]],
+          [joint,[reach*.21,depth*.8],[reach*.13,depth*1.15]]);
+        if(stage>2)paths.push([[reach*.33,depth*.26],[reach*.43,-depth*.18],[reach*.69,-depth*.05]],
+          [[reach*.4,depth*.65],[reach*.79,depth*.48],[reach,depth*.73]]);
+        for(const path of paths){
+          line(g,path,'#216687',3.2+flash);
+          line(g,path,'#f3ffff',1.3+flash*1.5);
+        }
+        if(flash)ellipse(g,0,0,6*flash,6*flash,'#ffffff');
+      }
+      g.restore();
+    }
+    brokenParts(g){
+      for(const fx of this.fractures.values()){
+        if(fx.type!=='break')continue;
+        const {x,y,w,h,angle,local,kind}=fx,fade=1-fx.age/FRACTURE_DURATION;
+        g.save();g.translate(x,y);g.rotate(angle);g.translate(-local.x,-local.y);
+        g.globalAlpha=.65*fade;
+        round(g,-w/2,-h/2,w,h,3,COLORS[kind],kind==='glass'?'#eaffff':'#57351f',2);
+        g.globalAlpha=Math.sqrt(fade);
+        this.fracture(g,kind,w,h,local,3,this.reduced?0:fade);
+        g.restore();
+      }
     }
     pouch(g,w,h,variant=0,scored=false){
       const colors=[['#87b9a0','#d8e6b7','#335d50'],['#dba86f','#f6d4a0','#8d5d3e'],['#baacce','#e5d8dd','#6b5b7e']][Math.abs(variant)%3];
@@ -2083,6 +2280,7 @@ body[data-screen=play] .toast {
         p.down=s.targetsDown;
       }
       if(s.phase==='ready')p.startDown=s.targetsDown;
+      const dt=clamp(now-p.time,0,.05);
       p.time=now;p.phase=s.phase;
       for(const b of s.projectiles||[]){
         const last=this.motion.get(b),v=b.velocity;
@@ -2093,41 +2291,67 @@ body[data-screen=play] .toast {
         this.motion.set(b,{vx:v.x,vy:v.y,hit,heading:hit===null?Math.atan2(v.y,v.x):(last?.heading||0)});
       }
       for(const b of s.targets||[]){
-        const m=b.plugin.game, x=b.position.x, feet=b.position.y+m.h/2;
-        const pose=this.motion.get(b)||{lift:-10,look:0};
-        let moving=b.speed>.45 || Math.abs(b.angularVelocity)>.02,dist=Infinity;
-        pose.look=0;
-        if(s.phase==='flying'||s.phase==='settling'){
+        const m=b.plugin.game,x=b.position.x-Math.sin(b.angle)*m.h/2,feet=b.position.y+Math.cos(b.angle)*m.h/2;
+        const pose=this.motion.get(b)||{lift:-10,look:0,until:-1,land:-10,lean:0};
+        let moving=b.speed>.45||Math.abs(b.angularVelocity)>.02,dist=Infinity;
+        let tilt=b.angularVelocity*4,grounded=feet>FLOOR-9;
+        if(now>pose.until)pose.look=0;
+        if(!m.defeated&&(s.phase==='flying'||s.phase==='settling')){
+          // The support may have disappeared before this frame was drawn.
+          for(const fx of this.fractures.values()){
+            const dx=fx.x-x,dy=fx.y-feet,range=Math.abs(dx)+Math.abs(dy);
+            if(dy>=-30&&range<175&&range<dist){
+              dist=range;pose.look=dx<0?-1:1;pose.until=now+.22;
+            }
+          }
           for(const part of s.bodies){
             const data=part.plugin.game;
             if(['floor','lara','pouch','ted'].includes(data.kind))continue;
-            const dx=part.position.x-x,dy=part.bounds.min.y-feet;
-            if(Math.abs(dx)>170||dy < -24||dy>155)continue;
-            const shifts=part.speed>.45||Math.abs(part.angularVelocity)>.02;
-            if(shifts&&Math.abs(dy)<13&&part.bounds.min.x<x+30&&part.bounds.max.x>x-30)moving=true;
-            const range=Math.abs(dx)+Math.abs(dy);
-            if(range<dist&&(shifts||(data.maxHp&&data.hp<data.maxHp))){
-              dist=range;pose.look=dx<0?-1:1;
+            if(part.bounds.min.x>x+175||part.bounds.max.x<x-175||part.bounds.min.y>feet+155||part.bounds.max.y<feet-20)continue;
+            const dx=part.position.x-x,dy=part.position.y-feet,c=Math.cos(part.angle),sn=Math.sin(part.angle);
+            // Check the soles in the plank's own frame, including a long,
+            // tilting plank whose bounding box starts far above the feet.
+            const underfoot=Math.abs(c*dx+sn*dy)<data.w/2+23&&Math.abs(c*dy-sn*dx)<data.h/2+10;
+            const shifts=part.speed>.45||Math.abs(part.angularVelocity)*Math.max(28,Math.abs(dx))>.48;
+            if(underfoot){
+              grounded=true;
+              if(shifts){moving=true;tilt=sn*c+part.angularVelocity*5;}
+            }
+            if((shifts||data.crack)&&now>=pose.until){
+              const at=dx+(data.crack?c*data.crack.x-sn*data.crack.y:0);
+              const range=Math.abs(at)+Math.abs(dy);
+              if(range<Math.min(200,dist)){dist=range;pose.look=at<0?-1:1;}
             }
           }
         }
-        if(!moving||m.defeated)pose.lift=-10;
-        else if(pose.lift<0)pose.lift=now;
+        if(m.defeated){pose.lift=-10;pose.land=-10;pose.lean=0;pose.look=0;}
+        else{
+          if(moving&&pose.lift<0)pose.lift=now;
+          if(!moving&&(grounded||s.phase==='ready')&&pose.lift>=0){
+            if(now-pose.lift>.09)pose.land=now;
+            pose.lift=-10;
+          }
+          const balance=moving?clamp(-tilt*4-b.velocity.x*.13,-1,1):0;
+          pose.lean+=(balance-pose.lean)*(1-Math.exp(-dt*18));
+        }
         this.motion.set(b,pose);
       }
     }
     lara(g,b,time){
       const meta=b.plugin.game,pose=this.motion.get(b),s=meta.h/116;
       g.save();g.scale(s,s);
-      line(g,[[-12,24],[-15,49]],'#263e4e',15);line(g,[[12,24],[18,49]],'#32495c',15);
+      const brace=this.reduced?0:Math.sin(Math.PI*clamp((time-pose.land)/.21,0,1));
+      const lean=this.reduced?0:pose.lean,shift=lean*7,dip=brace*7+Math.abs(lean)*2;
+      line(g,[[-12+shift,24+dip],[-15,49]],'#263e4e',15);line(g,[[12+shift,24+dip],[18,49]],'#32495c',15);
       round(g,-24,47,25,11,5,'#ede3cc','#33474a',2);round(g,8,47,28,11,5,'#ede3cc','#33474a',2);line(g,[[-22,55],[-2,55]],'#9dafaa',1.3);line(g,[[11,55],[33,55]],'#9dafaa',1.3);
+      g.translate(shift,24+dip);g.rotate(.1*lean);g.translate(0,-24);
       // A cracking support gets a glance. Arms react only to movement here.
       const alarm=!meta.defeated && pose?.lift>=0;
-      const raise=alarm?-40*(this.reduced?1:clamp((time-pose.lift-.035)/.12,0,1)):meta.defeated?5:0;
+      const raise=alarm?-40*(this.reduced?1:clamp((time-pose.lift-.035)/.12,0,1)):meta.defeated?5:-14*brace;
       const look=meta.defeated?0:pose?.look||0;
       if(raise < -20)for(const d of [-1,1])line(g,[[d*39,-36],[d*45,-46]],'#ffdf75',4);
       for(const d of [-1,1]){
-        const hand=[d*(31-raise*.24),22+raise],arm=[[20*d,-9],[d*(32-raise*.16),10+raise*.25],hand];
+        const hand=[d*(31-raise*.24),22+raise+d*lean*11],arm=[[20*d,-9],[d*(32-raise*.16),10+raise*.25],hand];
         line(g,arm,'#343b59',14);line(g,arm,'#a092c6',10);ellipse(g,...hand,6.3,7.4,'#c89479','#695965',1);
       }
       const hoodie=g.createLinearGradient(-26,-20,26,32);hoodie.addColorStop(0,'#b4a9d6');hoodie.addColorStop(.4,'#9589b6');hoodie.addColorStop(1,'#766a9c');
@@ -2500,10 +2724,10 @@ body[data-screen=play] .toast {
       if(x<-350||x>W+350||y>FLOOR+450||y<-1200)return;
       g.save();g.translate(x,y);if(kind==='ted')this.tedMotion(g,body,meta);g.rotate(angle);
       if(!['wood','box','glass','catnip','pouch','lara','ted','stone'].includes(kind))this.prop(g,body,meta,this.reduced?0:time);
-      else if(kind==='wood')this.wood(g,w,h,meta,body.id);
-      else if(kind==='box')this.cardboard(g,w,h,meta,body.id);
+      else if(kind==='wood')this.wood(g,w,h,body.id);
+      else if(kind==='box')this.cardboard(g,w,h);
       else if(kind==='glass')this.glass(g,w,h,meta);
-      else if(kind==='catnip')this.catnip(g,w,h,meta);
+      else if(kind==='catnip')this.catnip(g,w,h);
       else if(kind==='pouch')this.pouch(g,w,h,body.id||0,!!meta.scored);
       else if(kind==='lara')this.lara(g,body,state.time);
       else if(kind==='ted'){
@@ -2518,7 +2742,39 @@ body[data-screen=play] .toast {
         const stone=g.createLinearGradient(0,-h/2,0,h/2);stone.addColorStop(0,'#b1c6c7');stone.addColorStop(1,'#799a9f');round(g,-w/2,-h/2,w,h,5,stone,'#345f69',3);line(g,[[-w/2+5,-h/2+4],[w/2-5,-h/2+4]],'#e3eddbbb',2);line(g,[[-w*.3,-h*.08],[-w*.15,h*.08],[w*.12,-h*.04],[w*.26,h*.1]],'#557a8588',1.2);
         for(let y=-h/2+39;y<h/2-6;y+=43)line(g,[[-w/2+3,y],[w/2-3,y+2]],'#53778277',2);
       }
+      if(meta.crack){
+        const fx=this.fractures.get(meta.id),stage=meta.hp>meta.maxHp*.64?1:meta.hp>meta.maxHp*.28?2:3;
+        this.fracture(g,kind,w,h,meta.crack,stage);
+        if(fx&&!this.reduced)this.fracture(g,kind,w,h,fx.local,fx.strength>1?3:stage,1-fx.age/FRACTURE_DURATION);
+      }
       g.restore();
+    }
+    shotTrace(g,shot){
+      // Work in world space. Only stroke widths and marker sizes have a screen-space minimum.
+      const unit=Math.max(1,.65/this.scale);
+      g.save();
+      g.setLineDash([8*unit,7*unit]);
+      for(const path of [shot,...shot.branches]){
+        const trail=path.points.map(p=>[p.x,p.y]);
+        if(path.contact && (!shot.branches.length || path!==shot))trail.push([path.contact.x,path.contact.y]);
+        line(g,trail,'#14384b73',3.2*unit);
+        line(g,trail,'#acffefad',1.7*unit);
+      }
+      g.restore();
+    }
+    traceMarks(g,{ability,contact}){
+      const r=Math.max(9,5/this.scale);
+      if(ability){
+        const {x,y}=ability;
+        poly(g,[[x,y-r],[x+r,y],[x,y+r],[x-r,y]],'#123947b0','#a1ffec',r*.28);
+      }
+      if(contact){
+        const {x,y}=contact;
+        for(const side of [-1,1]){
+          const slash=[[x-r,y-r*side],[x+r,y+r*side]];
+          line(g,slash,'#14384ba6',r*.58);line(g,slash,'#ffc4a5',r*.28);
+        }
+      }
     }
     trajectory(g,points,time,active,ted,focus){
       // Preview where the fan opens or the boots drop at the timing cue.
@@ -2584,7 +2840,10 @@ body[data-screen=play] .toast {
       this.abilityFx=this.abilityFx.filter(fx=>fx.age<fx.duration);
     }
     cosmetic(g,dt,time){
-      for(const p of this.particles){p.age+=dt;if(p.age>p.duration)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;
+      for(const p of this.particles){
+        p.age+=dt;if(p.age<0||p.age>p.duration)continue;
+        const step=Math.min(dt,p.age);
+        p.x+=p.vx*step;p.y+=p.vy*step;p.vy+=(p.material?780:260)*step;
         g.save();g.globalAlpha=Math.max(0,1-p.age/p.duration);g.translate(p.x,p.y);g.rotate(p.angle+p.age*p.spin);
         if(p.star)this.star(g,0,0,p.size*1.2,p.color);
         else if(p.leaf)this.leaf(g,0,0,p.size*2.8,p.color);
@@ -2593,15 +2852,12 @@ body[data-screen=play] .toast {
           line(g,[[0,-p.size],[0,p.size*.6]],'#ffe8ae',.8);
         }else if(p.material==='wood'){
           poly(g,[[-p.size*2,-1],[p.size*2.6,0],[-p.size,1.6]],'#cf8541','#82401d',.7);
-        }else if(p.glass)poly(g,[[-p.size,-p.size*.5],[p.size*.8,-p.size*.2],[0,p.size]],p.color,'#edffff',.5);
+        }else if(p.material==='glass')poly(g,[[-p.size,-p.size*.5],[p.size*.8,-p.size*.2],[0,p.size]],p.color,'#edffff',1.3);
         else if(p.square){g.fillStyle=p.color;g.fillRect(-p.size/2,-p.size/2,p.size,p.size*.64);}else{line(g,[[0,0],[-p.vx*.015,-p.vy*.015]],p.color,p.size*.55);}g.restore();}
-      for(const p of this.pulses){p.age+=dt;const t=p.age/p.duration;if(t>=1)continue;g.save();g.globalAlpha=(1-t)*.7;if(p.crack){
-          for(let i=0;i<7;i++){
-            const a=i*TAU/7,d=p.r*(.57+t*.48);
-            line(g,[[p.x,p.y],[p.x+Math.cos(a+.29)*d*.51,p.y+Math.sin(a+.29)*d*.51],
-              [p.x+Math.cos(a)*d,p.y+Math.sin(a)*d]],p.color,1.7);
-          }
-        }else ellipse(g,p.x,p.y,p.r+t*46,(p.r+t*46)*.75,null,p.color,2.1*(1-t)+.5);
+      for(const p of this.pulses){
+        p.age+=dt;const t=p.age/p.duration;if(t>=1)continue;g.save();g.globalAlpha=(1-t)*.7;
+        const radius=p.r+(this.reduced?0:t*34);
+        ellipse(g,p.x,p.y,radius,radius*.75,null,p.color,2.1*(1-t)+.5);
         g.restore();
       }
       for(const p of this.floats){p.age+=dt;const t=p.age/p.duration;if(t>=1)continue;g.save();g.globalAlpha=1-Math.pow(t,2);g.font='900 19px system-ui,sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#244647';g.strokeText(p.text,p.x,p.y-28-t*33);g.fillStyle=p.color;g.fillText(p.text,p.x,p.y-28-t*33);g.restore();}
@@ -2626,6 +2882,7 @@ body[data-screen=play] .toast {
       this.motion=new WeakMap();
       this.pose={shot:0,phase:'ready',time:-1,launch:-10,reaction:-10,startDown:0,down:0,pleased:false};
       this.lastTime=null;
+      this.fractures.clear();this.serial=0;
       this.particles.length=0;this.pulses.length=0;this.floats.length=0;this.abilityFx.length=0;this.trail.length=0;this.shake=0;this.lastProjectileId=null;this.trailShot=null;
       this.closeDetail();this.detailHitSeen=false;
       const objects=(state.bodies||[]).filter(b=>b.plugin?.game&&!['floor','ted'].includes(b.plugin.game.kind));
@@ -2650,6 +2907,7 @@ body[data-screen=play] .toast {
     drawBodies(g,bodies,time,state,shadows=true){
       if(shadows)for(const body of bodies)if(body.plugin?.game?.kind!=='floor')this.shadow(g,body);
       for(const body of bodies)if(!['lara','ted'].includes(body.plugin?.game?.kind))this.body(g,body,time,state);
+      this.brokenParts(g);
       for(const body of bodies)if(['lara','ted'].includes(body.plugin?.game?.kind))this.body(g,body,time,state);
       for(const body of bodies)this.laraStateMark(g,body);
     }
@@ -2728,9 +2986,10 @@ body[data-screen=play] .toast {
       if(!state)return;
       time=finite(state.time,time);
       this.configureLevel(state);
+      this.reduced=!!view.reducedMotion;
+      if(this.reduced){this.shake=0;this.particles.length=0;this.trail.length=0;}
       this.updatePoses(state);
       this.updateDetailState(state,view);
-      this.reduced=!!view.reducedMotion;
       const dt=this.lastTime===null?0:clamp(time-this.lastTime,0,.05);this.lastTime=time;
       this.shake=Math.max(0,this.shake-dt*18);
       const g=this.g;g.setTransform(this.dpr,0,0,this.dpr,0,0);g.globalAlpha=1;
@@ -2740,7 +2999,10 @@ body[data-screen=play] .toast {
       // Ambient motes never overlap the original faces with a colour wash.
       if(!this.reduced){for(let i=0;i<13;i++){const x=(i*197+time*(2+i%3))%W,y=170+(i*89)%300+Math.sin(time*.7+i)*12;ellipse(g,x,y,.8+i%2,.8+i%2,'#f9e1ae25');}}
       const aim=view.aim||{};
-      if(state.phase==='ready'&&view.screen==='play'&&(view.aimVisible||aim.active))this.trajectory(g,view.trajectory||[],time,!!aim.active,state.currentTedType,view.focus);
+      const aiming=state.phase==='ready'&&view.screen==='play'&&(view.aimVisible||aim.active);
+      const trace=aiming&&view.showTrace&&state.lastShot;
+      if(trace)this.shotTrace(g,trace);
+      if(aiming)this.trajectory(g,view.trajectory||[],time,!!aim.active,state.currentTedType,view.focus);
       const bodies=Array.isArray(state.bodies)?state.bodies:[];
       for(const body of bodies)if(body.plugin?.game?.kind!=='floor')this.shadow(g,body);
       this.roomMotion(g,state,time);this.rig(g,state,time);
@@ -2758,9 +3020,15 @@ body[data-screen=play] .toast {
       this.drawAbilityEffects(g,dt);
       this.drawTrail(g,time);
       this.drawBodies(g,bodies,time,state,false);
+      if(trace)this.traceMarks(g,trace);
       this.sling(g,aim,state,true);
       this.cosmetic(g,dt,time);g.restore();
       this.targetDetail(g,state,time,view);
+      // Simulated time advances once even when the portrait loupe draws twice.
+      for(const [id,fx] of this.fractures){
+        fx.age+=dt;
+        if(fx.age>=FRACTURE_DURATION)this.fractures.delete(id);
+      }
       this.readyCue(g,state,time,view);
       this.edgeCue(g,state);
       // A subtle border anchors the scene without darkening the photographs.
@@ -2859,33 +3127,38 @@ body[data-screen=play] .toast {
     }
     material(e){
       const kind=e.kind||'other',force=clamp(Number(e.strength)||1,.1,3);
-      const weight=force+(e.type==='break'?3:0);
+      const weight=force+(e.type==='break'?6:e.type==='impact'?3:0);
+      const cue={weight,force,type:e.type,x:e.x};
       const hit=this.materials.get(kind);
-      if(hit){
-        if(weight>hit.weight)Object.assign(hit,{weight,force,x:e.x});
-        return;
+      if(hit&&weight<=hit.weight)return;
+      // A scrape is just a short rub. A later blow in the same 80 ms window
+      // still gets its attack and replaces the pending sound and position.
+      if(e.type==='scrape'){
+        if(!hit)this.noise(.056,.014,kind==='glass'?2370:1030);
+      }else if(!hit||hit.type==='scrape'){
+        this.noise(.036,.023+.018*force,kind==='glass'?3860:kind==='wood'?1610:780);
       }
-      // Start the contact now. Resolve the louder material sound once the
-      // collision cascade has settled, at most once per material in 80 ms.
-      this.noise(.036,.038,kind==='glass'?3860:kind==='wood'?1610:780);
-      const batch={weight,force,x:e.x};
+      if(hit){Object.assign(hit,cue);return;}
+      const batch=cue;
       this.materials.set(kind,batch);
       batch.timer=setTimeout(()=>{
+        if(this.materials.get(kind)!==batch)return;
         this.materials.delete(kind);
-        if(!this.playing||this.muted)return;
-        const gain=(batch.weight>3 ? .9 : .48)*(.55+.35*batch.force);
+        if(!this.playing||this.muted||batch.type==='scrape')return;
+        const broken=batch.type==='break',gain=(broken?.87:.45)*(.45+.36*batch.force);
         const space=[.14,.5,.85,.7,.43,.29][this.room||0];
-        const sound=kind==='glass'?'cup':kind==='wood'?(batch.weight>3?'crack':'wood'):kind==='box'?'paper':null;
-        if(sound)this.scene?.play(sound,.37*gain,{x:clamp(((batch.x||640)-640)/1120,-.5,.5),room:space,variant:.18});
+        const sound=kind==='glass'?(broken?'cup':null):kind==='wood'?(broken?'crack':'wood'):kind==='box'?'paper':null;
+        if(sound)this.scene?.play(sound,.37*gain,{x:clamp(((batch.x??640)-640)/1120,-.5,.5),room:kind==='box'?0:space,variant:.12});
         if(kind==='glass'){
+          if(!broken){this.tone(1180,.092,.08*gain,'sine',1060);return;}
           this.noise(.115,.083*gain,4150);
-          [1560,2125,2590,1780].forEach((f,i)=>this.tone(f,.21,.048*gain,'sine',f*.96,i*.029));
+          [1560,2125,2590].forEach((f,i)=>this.tone(f,.28,.048*gain,'sine',f*.96,i*.032));
         }else if(kind==='wood'){
           this.tone(239,.13,.153*gain,'triangle',121);
-          this.tone(456,.085,.092*gain,'triangle',266,.046);this.noise(.093,.116*gain,1450);
+          if(broken){this.tone(456,.085,.092*gain,'triangle',266,.046);this.noise(.093,.116*gain,1450);}
         }else if(kind==='box'){
-          this.noise(.186,.18*gain,643);this.noise(.113,.111*gain,1780);
-          this.tone(145,.125,.077*gain,'triangle',102);
+          this.noise(.11,.18*gain,643);
+          if(broken){this.noise(.072,.111*gain,1780);this.tone(145,.09,.077*gain,'triangle',102);}
         }else if(kind==='pouch')this.noise(.101,.102*gain,2100);
         else{this.tone(153,.1,.113*gain,'triangle',63);this.noise(.07,.07*gain,660)}
       },80);
@@ -2908,7 +3181,7 @@ body[data-screen=play] .toast {
       else if(e.type==='pouch'){this.noise(.14,.16,2400);this.tone(880,.08,.08,'sine',1175);}
       else if(e.type==='laraDown'){this.tone(587,.11,.075,'sine',784);this.tone(1175,.14,.055,'sine',1319,.06);}
       else if(e.type==='burst'){this.noise(.28,.2,460);this.tone(90,.22,.12,'sine',180);[523,784,1047].forEach((f,i)=>this.tone(f,.12,.055,'sine',f*1.2,i*.055));}
-      else if(e.type==='break'||e.type==='impact')this.material(e);
+      else if(e.type==='break'||e.type==='impact'||e.type==='scrape')this.material(e);
       else if(e.type==='win'){this.cancelMaterials();this.scene?.play('mrr',.46,{wait:.3});[523,659,784,1047].forEach((f,i)=>this.tone(f,.24,.105,'sine',f,i*.1));}
       else if(e.type==='lose'){this.cancelMaterials();this.scene?.play('phew',.51,{wait:.24,speech:true});[392,349,294].forEach((f,i)=>this.tone(f,.2,.07,'triangle',f*.97,i*.13));}
       else if(e.type==='click')this.tone(660,.045,.045,'sine',880);
@@ -2956,6 +3229,9 @@ body[data-screen=play] .toast {
   let angle=35*Math.PI/180,power=.78,drag=null,lastTime=0,accumulator=0,hudTime=0,resultWait=null;
   let toastTimer=null,trajectory=[],finishedRun=false,fineAimOpen=false,aimVisible=false;
   const motion=root.matchMedia('(prefers-reduced-motion: reduce)');
+  const traceOption=$('showTrace');
+  traceOption.checked=read('showTrace',true)!==false;
+  traceOption.addEventListener('change',()=>save('showTrace',traceOption.checked));
   function setText(id,text){const el=$(id);if(el&&el.textContent!==String(text))el.textContent=String(text);}
   function hide(id,value=true){$(id)?.classList.toggle('hidden',value);}
   function toast(message,duration=2100){setText('toast',message);$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),duration);}
@@ -2992,7 +3268,7 @@ body[data-screen=play] .toast {
     if(focusId)$(focusId)?.focus({preventScroll:true});
     syncHUD();
   }
-  function resize(){cancelDrag();const rect=canvas.getBoundingClientRect();renderer.resize(rect.width||innerWidth,rect.height||innerHeight,Math.min(devicePixelRatio||1,2));}
+  function resize(){if(drag)cancelDrag();const rect=canvas.getBoundingClientRect();renderer.resize(rect.width||innerWidth,rect.height||innerHeight,Math.min(devicePixelRatio||1,2));}
   function updateAim(preview=false){
     angle=clamp(angle,10*Math.PI/180,75*Math.PI/180);power=clamp(power,.2,1);
     $('aimAngle').value=String(Math.round(angle*180/Math.PI));$('aimPower').value=String(power);
@@ -3339,12 +3615,12 @@ body[data-screen=play] .toast {
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelDrag();pause();audio.suspend();}});root.addEventListener('pagehide',()=>{cancelDrag();pause();audio.suspend();});
   function frame(ms){
     root.requestAnimationFrame(frame);const elapsed=Math.min(.05,lastTime?(ms-lastTime)/1000:0);lastTime=ms;if(!ready)return;
-    if(screen==='play'){accumulator+=elapsed*(timing(match.s) ? .32 : 1);while(accumulator>=1/60){match.step(1/60);events();accumulator-=1/60;}if(resultWait!==null){resultWait-=elapsed;if(resultWait<=0){resultWait=null;result();}}}else accumulator=0;
+    if(screen==='play'){accumulator+=elapsed;while(accumulator>=1/60){match.step(1/60);events();accumulator-=1/60;}if(resultWait!==null){resultWait-=elapsed;if(resultWait<=0){resultWait=null;result();}}}else accumulator=0;
     audio.flight=match.s.phase;
     if(screen==='play' && !audio.muted && audio.flight==='flying' && match.s.projectile?.position.x>620){
       audio.scene?.play('oops',.46,{speech:true,gap:6,x:.29});
     }
-    const pull=110*power;renderer.draw(match.s,match.s.time,{focus:focusPoint(match.s),aim:{angle,power,pullX:-Math.cos(angle)*pull,pullY:Math.sin(angle)*pull,active:!!drag?.valid},trajectory:match.s.phase==='ready'&&screen==='play'&&aimVisible?trajectory:[],screen,reducedMotion:motion.matches,fineAimOpen,aimVisible});
+    const pull=110*power;renderer.draw(match.s,match.s.time,{focus:focusPoint(match.s),aim:{angle,power,pullX:-Math.cos(angle)*pull,pullY:Math.sin(angle)*pull,active:!!drag?.valid},trajectory:match.s.phase==='ready'&&screen==='play'&&aimVisible?trajectory:[],screen,reducedMotion:motion.matches,fineAimOpen,aimVisible,showTrace:traceOption.checked});
     hudTime+=elapsed;if(hudTime>.07){syncHUD();hudTime=0;}
   }
   renderer.ready.then(()=>{

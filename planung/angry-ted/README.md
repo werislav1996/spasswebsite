@@ -2,7 +2,7 @@
 
 **Umgesetzt am 18. Dezember 2026** · [Spiel](../../angry-ted.html) · [Offline-Fassung](../../angry-ted.zip) · [Spielprofil](../../GAME_REFERENCES.md#spiel-angry-ted)
 
-In den sechs Zimmern stehen jetzt **118 Laras in 24 Burgen**. Die ersten drei Level bleiben als Einstieg erhalten. Ab der Sofafalle gibt es neue Tragwerke. In der Futterzentrale steigt die Zahl der Laras von sieben auf neun. Wer den vorderen Turm umwirft, kann die Trümmer gegen die Mitte fliegen lassen oder mit dem nächsten Ted direkt aufs Depot zielen.
+In den sechs Zimmern stehen **118 Laras in 24 Burgen**. Die ersten drei Level bleiben als Einstieg erhalten. Ab der Sofafalle gibt es neue Tragwerke. In der Futterzentrale steigt die Zahl der Laras von sieben auf neun. Wer den vorderen Turm umwirft, kann die Trümmer gegen die Mitte fliegen lassen oder mit dem nächsten Ted direkt aufs Depot zielen.
 
 ![Punkt sechs im Spiel mit neun Laras und einem Dreifach-Ted in der Schleuder](punkt-sechs.jpg)
 
@@ -10,16 +10,90 @@ In den sechs Zimmern stehen jetzt **118 Laras in 24 Burgen**. Die ersten drei Le
 
 ### Was im Spiel zählt
 
+**Treffer ab dem 19. Dezember 2026.** Wähle eine Stütze, die Ted möglichst frontal trifft. Glas bekommt helle Risse, Karton faltet sich, Holz splittert entlang der Maserung. Die Spur eines Treffers dreht sich mit dem Bauteil. Schnelles Vorbeistreifen kann kurz schaben. Auch ein Balken, dessen Mitte sich kaum verschiebt, kann mit dem Ende hart aufschlagen. Lara schaut zur gefährdeten Stelle, balanciert und fängt sich, wenn ihre Auflage hält.
+
+**Beim zweiten und dritten Schuss.** Ziehe Ted zurück oder öffne die Feinjustierung. Die hellen Punkte zeigen die Vorschau, die dünne gestrichelte Linie den letzten wirklichen Flug. Die Raute zeigt, wo die Fähigkeit ausgelöst hat, das Kreuz den ersten Kontakt. Bei Boom-Ted kann die Zündung auch erst nach dem Kontakt erfolgen. Nach einem Einsturz kann die Stelle leer sein. Du kannst die Spur unter «Pause» abschalten. Ein Neustart verwirft die Flugpunkte. Der Flug läuft ohne künstliche Verlangsamung, die Taste hebt das Zeitfenster für die Fähigkeit weiter hervor.
+
 - **Alle Laras umwerfen.** Drei Schüsse bleiben. In den Leveln 1 bis 6 und 9 gibt ein Schuss fünf Sterne, in den übrigen reichen zwei. Der Schubladengriff in 7 und die Wippe in 14 sind freiwillig. Im letzten Level springt die Uhr auf 06:00 und der Automat öffnet sich, wenn die neunte Lara fällt.
 - **Den nächsten Ted erkennen.** Goldene Ballen zeigen den Schub, eine Dose mit Ring verrät die Explosion, zwei kleine Köpfe kündigen die Teilung an und breite Sohlen den Stampfer. Die Merkmale erscheinen schon in der Schussleiste. Ted spannt sich beim Zielen an und reagiert nach einem Treffer oder Fehlwurf. In acht Leveln lässt sich die Reihenfolge vor dem ersten Schuss wechseln.
 - **Weiterspielen.** Die freie Levelwahl, die früheren Bestwerte und das Einlesen von Spielständen aus Version 3 bleiben erhalten. Der Download enthält das ganze Spiel mit Ton in einer HTML-Datei.
 
-### So wurde geprüft
+### Prüfung vom 19. Dezember 2026
 
-- Die [Modelltests](../../tests/angry-ted.test.cjs) laufen mit `node --test tests/angry-ted.test.cjs`. Die [Schussfolgen](../../tests/angry-ted.routes.json) belegen für alle 32 Startfolgen fünf Sterne, eine Aufholjagd nach einem Fehlwurf und eine Niederlage nach drei Fehlwürfen. Die Startaufbauten bleiben zwölf simulierte Sekunden stabil. In Level 20 fällt die letzte Lara im Test erst mehr als fünf Sekunden nach dem zweiten Schuss.
-- Von 432 gleichmässig verteilten Erstschüssen räumten pro Zimmer 35, 20, 16, 12, 16 und 3 jeweils die ganze Burg ab. In den Leveln 8, 16 und 24 öffneten alle neun Variationen der getesteten ersten Schüsse mindestens eine Stütze oder warfen eine Lara um. Dafür wurden Winkel und Kraft um bis zu zwei Grad und drei Prozentpunkte verändert.
-- Der [Browser-Test](../../tests/angry-ted.browser.py) läuft mit `python tests/angry-ted.browser.py` und benötigt Playwright und Chrome. Er steuert die Bildzeit und prüft acht Fenstergrössen von 320 × 568 bis 1366 × 768, Maus, Touch, Tastatur, Pause, vier Siege, Bestwerte und die entpackte Offline-Datei mit reduzierter Bewegung.
+Die Messung verwendet die eingebettete Matter.js-Version 0.20.0. `contact(pair)` berücksichtigt die aktiven Stützpunkte vor dem Lösen der Kollision. Die Geschwindigkeiten am Punkt enthalten die Drehung und sind auf 1/60 s bezogen. Für den Schaden zählt einmal pro Paar die stärkste Annäherung entlang der Normalen. `MATERIAL` und `IMPACT` gelten für alle Burgen. Die bestehenden Kräfte der Wippe, der Minze und der Bombe wirken unabhängig davon.
+
+**Vier Kontakte mit der Scheibe 2-12.** Bei allen vier Proben meldete Matter nach 1/120 s zwei Stützpunkte. Die Werte zeigen Rest-HP, Brüche und Punkte. Ausgangsstand des Spiels war `5b5b08a17746`.
+
+| Bewegung | Vorher | Jetzt | Rückmeldung |
+|---|---|---|---|
+| Leicht | 23 / 0 / 0 | 23 / 0 / 0 | ruhig |
+| Zusätzlich gemeinsam nach rechts | 0 / 1 / 30 | 23 / 0 / 0 | ruhig |
+| Streifend | 0 / 1 / 30 | 23 / 0 / 0 | kurzes Schaben |
+| Frontal | 0 / 1 / 30 | 0 / 1 / 30 | Glasschlag und ein Bruch |
+
+In **Minze im Topf** blieb der erste Schuss bei 20°, 95 % und Schub ab x = 388. Vorher zerbrach 16-7 bei Schritt 91 an Lara 16-5. Die alte Formel verwendete 6,475, der Abstand der Geschwindigkeitsvektoren der Mittelpunkte betrug in den damals gelesenen Feldern 0,282. Am Kontaktpunkt bewegten sich die Körper mit (−0,416 / 6,416) und (0,081 / 6,568) pro 1/60 s. Davon wirkten nur 0,486 in Schliessrichtung. Im neuen Lauf lag der Kontakt bei Schritt 84 mit 0,625 Annäherung. Die Scheibe behielt 23 HP. Erst am Brett 16-4 in Schritt 126 brach sie mit 7,326 Annäherung. Schrittzahlen sind Beobachtungen in Node, keine Spielregeln.
+
+**Vier Burgen im Vergleich.** Im Doppel-Depot brechen weiterhin das obere Brett und beide oberen Kartons. Die Eingabe bleibt gleich. Auf der Zwillingsbrücke blieben mit der alten Eingabe drei Laras stehen. Bei 36° trifft Ted zuerst das Brett 2-14, dann das Glas 2-12. Die Bretter 2-10 und 2-17 kippen nach links. Im Kühlschrankspalt neigte sich das Brett 5-4 mit dem früheren Wurf, die rechte Lara blieb stehen. Mit 88 % erreicht Boom-Ted den Zündpunkt und räumt beide Seiten. Im Glasdach durchstösst der Stampfer die Scheibe 19-17. Die Stütze 19-8 kippt bei der neuen Eröffnung zur anderen Seite. Nach dem zweiten Schuss fällt die letzte Lara in Node nach 5,73 s.
+
+- **Modelltests bestanden** · `node --test tests/angry-ted.test.cjs` prüft 55 Fälle. Die drei Vergleiche bei 30, 60 und 120 Hz verwenden identische Eingabeschritte. In allen 32 Startvarianten gelingen fünf Sterne, vier Sterne nach dem Fehlwurf und eine Niederlage nach drei Fehlwürfen. Alle 15 Ausweichfolgen gelingen. [Modelltests](../../tests/angry-ted.test.cjs) · [Eingaben](../../tests/angry-ted.routes.json)
+- **Zielfenster bestanden** · Im Raster aus 432 Eröffnungen räumten je Zimmer vorher 35, 20, 16, 12, 16 und 3 Schüsse die ganze Burg ab. Jetzt sind es 22, 19, 5, 14, 15 und 0. Die Schüsse mit 35°, 85 % und Auslösung ab x = 650 gewinnen in 1, 2, 4, 5, 13 und 15. In 8, 8b, 16, 24 und 24b öffnen jeweils alle neun Kombinationen aus ±2° und ±3 Prozentpunkten mindestens ein Bauteil oder werfen eine Lara um.
+- **Bedienung und Offline-Fassung bestanden** · [Chrome-Test](../../tests/angry-ted.browser.py) mit `python tests/angry-ted.browser.py` unter Windows, Chrome 159, acht Fenstergrössen von 320 × 568 bis 1366 × 768. Maus, Tastatur, emuliertes Mehrfinger-Touch, Abbruch, Pause, Hilfe, erneuter Schuss, Flugspur, Drehen, Neustart, vier Siege, Verlust, Bestwerte und V3-Archiv. Die entpackte Einzeldatei enthält die lokalen Tondateien und lädt sie bei reduzierter Bewegung. Stummschaltung und Neustart löschen ausstehende Klänge.
+- **Modellwiedergabe im Browser** · Chrome 159, Firefox 155 und Playwright-WebKit 26.6. Kleine numerische Unterschiede können den Einsturz und die Fallzeiten verändern. Für die Abnahme zählen die ausgeführten Eingaben, das Schussbudget und das Ergebnis.
+- **Nicht geprüft** · Physische Mobilgeräte, Safari auf Apple-Geräten und Hörtest über Lautsprecher. Die Windows-Version von Playwright-WebKit stellte hier keinen AudioContext bereit. Das Web-Audio-Signal wurde in Chrome gemessen. Die Touchprüfung verwendet Chromes emulierte Berührungen.
+
+<details>
+<summary>Geänderte Schussfolgen mit Begründung</summary>
+
+Die Tabelle vergleicht die Eingaben aus `bd39babdb98c` mit den aktuellen Aufzeichnungen. Je Schuss stehen Winkel in Grad, Stärke in Prozent und x für den ersten Tipp. Eine Null lässt Ted ohne Tipp fliegen. Bei `recover` geht jeweils ein unveränderter Fehlwurf mit 75°, 20 % und ohne Tipp voraus. Das «b» bezeichnet die alternative Bestückung. Alle übrigen Folgen bleiben gleich.
+
+Die Spalte ?Grund? zeigt, wie viele Laras mit den fr?heren Eingaben **unter der neuen Physik** in Node fielen oder weshalb ein sonst erfolgreicher Ablauf angepasst wurde. «Früher Sieg» bedeutet, dass der vorgesehene Folgeschuss nicht mehr ausführbar war. Bei sechs Einträgen dokumentiert 0 einen Tipp, den der bisherige Testhelfer in Node still ausliess. Jeder gespeicherte x-Wert über null muss jetzt tatsächlich eine Fähigkeit auslösen.
+
+| Burg | Fall | Früher | Jetzt | Grund |
+|---|---|---|---|---|
+| 3 | `win` | `35/85/630` | `36/85/630` | 0 von 3 Laras fielen. |
+| 3 | `recover` | `35/85/630` | `36/85/630` | 0 von 3 Laras fielen. |
+| 6 | `win` | `45/85/865` | `45/88/865` | 2 von 3 Laras fielen. |
+| 6 | `recover` | `45/85/865` | `45/88/865` | 2 von 3 Laras fielen. |
+| 8 | `other` | `37/94/430` → `25/91/820` | `37/94/430` → `25/91/0` | Die letzte Lara fiel vor der manuellen Z?ndung. |
+| 8b | `recover` | `42/95/870` → `15/90/430` | `41/95/670` → `15/90/430` | 3 von 4 Laras fielen. |
+| 8b | `other` | `23/90/611` | `23/89/611` | 3 von 4 Laras fielen. |
+| 9 | `win` | `30/93/422` | `31/93/422` | 3 von 4 Laras fielen. |
+| 9 | `recover` | `30/93/422` | `31/93/422` | 3 von 4 Laras fielen. |
+| 11 | `recover` | `10/66/0` → `30/89/917` | `10/66/0` → `30/89/0` | Die Zündschnur löste vor dem Tipp aus. |
+| 13 | `other` | `50/100/580` → `30/91/825` | `50/100/580` → `30/91/0` | Kontakt vor dem zweiten Stampfer. |
+| 14 | `other` | `55/100/770` | `56/100/770` | 4 von 5 Laras fielen. |
+| 15 | `recover` | `40/95/780` → `40/95/470` | `40/95/0` → `40/95/470` | Kontakt vor dem ersten Stampfer. |
+| 16 | `win` | `20/95/375` → `40/95/850` | `22/97/375` → `40/95/850` | 3 von 6 Laras fielen. |
+| 16 | `recover` | `45/95/610` → `45/95/1080` | `45/97/610` → `45/95/1080` | Früher Sieg. Beide geplanten Schüsse sind wieder spielbar. |
+| 16 | `other` | `55/95/380` → `45/95/850` | `53/96/380` → `45/95/850` | 3 von 6 Laras fielen. |
+| 17 | `win` | `20/95/388` → `25/85/500` | `20/95/388` → `25/85/0` | Der zweite Ted traf vor dem Schub. |
+| 18 | `recover` | `52/95/560` → `30/95/250` | `52/95/515` → `30/95/250` | 5 von 6 Laras fielen. |
+| 19 | `win` | `35/85/555` → `25/85/500` | `34/84/545` → `25/85/500` | Früher Sieg. Beide geplanten Schüsse sind wieder spielbar. |
+| 19b | `recover` | `35/85/555` → `25/85/500` | `34/85/525` → `25/85/500` | Früher Sieg. Beide geplanten Schüsse sind wieder spielbar. |
+| 20 | `win` | `50/100/730` → `15/95/375` | `51/98/740` → `12/100/375` | 6 von 7 Laras fielen. |
+| 20 | `recover` | `20/95/375` → `25/95/770` | `20/95/375` → `24/95/770` | In Chrome blieb eine Lara stehen. |
+| 21 | `win` | `15/92/400` → `30/95/500` | `15/92/400` → `28/95/500` | 6 von 7 Laras fielen. |
+| 21b | `recover` | `15/92/400` → `35/90/760` | `14/92/400` → `35/90/865` | 5 von 7 Laras fielen. |
+| 22 | `win` | `30/100/475` → `45/95/1100` | `31/100/475` → `45/96/1100` | 4 von 7 Laras fielen. |
+| 22 | `recover` | `45/95/610` → `40/95/500` | `46/95/0` → `33/95/500` | 6 von 7 Laras fielen. |
+| 22b | `win` | `60/100/630` → `35/90/1040` | `60/100/640` → `35/90/1040` | In Chrome und Firefox blieb eine Lara stehen. |
+| 22b | `recover` | `30/100/475` → `40/95/1110` | `31/100/475` → `40/95/1110` | In Chrome blieb eine Lara stehen, in Firefox zwei. |
+| 23 | `win` | `35/85/390` → `25/85/500` | `35/85/360` → `25/85/500` | 6 von 8 Laras fielen. |
+| 23 | `recover` | `20/100/0` → `25/95/890` | `20/100/0` → `25/95/0` | Die Zündschnur löste vor dem Tipp aus. |
+| 23b | `win` | `10/90/410` → `35/90/930` | `10/89/410` → `35/90/930` | In Firefox blieben zwei Laras stehen. |
+| 24 | `win` | `20/95/430` → `40/95/1000` | `16/95/430` → `45/95/1000` | 3 von 9 Laras fielen. |
+| 24 | `recover` | `15/90/0` → `40/95/1000` | `31/99/0` → `40/95/1000` | 5 von 9 Laras fielen. |
+| 24b | `win` | `35/85/430` → `35/90/950` | `39/95/390` → `35/90/755` | 3 von 9 Laras fielen. |
+| 24b | `recover` | `45/100/478` → `40/95/0` | `45/100/493` → `28/95/0` | 6 von 9 Laras fielen. |
+
+</details>
+
+<details>
+<summary>Frühere Leistungsmessung vom 18. Dezember 2026</summary>
+
 - Lokale Messung in Chrome 159 ohne sichtbares Fenster bei 1366 × 768. Für Simulation und Zeichnen der Schlussburg lagen 95 Prozent der Schritte in zwei Durchläufen bei höchstens 4,4 bzw. 5,0 Millisekunden. Bei der früheren Burg mit zwei Laras waren es 1,8 bzw. 2,2 Millisekunden. Die Levelkarte überspringt in ihren Vorschaubildern das Setzen der Physik. Der Wechsel ins letzte Zimmer dauerte beim ersten Öffnen in derselben Messung rund 15 Millisekunden. Die Werte beschreiben diesen Rechner. Spieltests mit weiteren Personen und Messungen auf echten Mobilgeräten stehen aus.
+
+</details>
 
 ---
 
