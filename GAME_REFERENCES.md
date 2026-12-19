@@ -1023,12 +1023,13 @@ Interaktive Fotoerzählung · DOM, CSS und eingebettete Bilder · Speicheranker 
 
 `untitled-ted-game` · [untitled-ted-game.html](untitled-ted-game.html) · [Cover](assets/thumbnails/untitled-ted-game.webp)
 
-Schleich- und Streiche-Spiel · Canvas 2D · Speicheranker `untitled-ted:streiche:v1`
+Schleich- und Streiche-Spiel · Canvas 2D · Speicheranker `untitled-ted:streiche:v1` und `untitled-ted:teepause:v1`
 
 - **Referenz** · Untitled Goose Game · späte 2010er, ergänzend Beobachtungsrätsel mit Alltagsroutinen.
-- **Bestand** · Ted stört Martins und Laras Alltag. Sandwich stehlen, Schlüssel verstecken und Handy zum Karton bringen. Drei Streiche in drei Minuten und unterschiedliche Wohnungsroutinen setzen eigene Grenzen.
-- **Gestaltungsziel** · Übersichtliche Wohnung von oben im schlichten Bilderbuchstil. Routine vor dem Start wählen, Zeit und Streichliste klein halten. Schritte, Miau und kurze musikalische Antworten auf den demonstrativ unschuldigen Blick.
-- **Erhalten und prüfen** · Aufnehmen, Tragen, Ablegen und Reaktionen der Bewohner prüfen. Erfolg erst am korrekten Ablageort, alle Gegenstände nach Neustart wieder erreichbar.
+- **Bestand** · Frühstück und Feierabend mit Martin, Lara und Diana. In der Klassik bringt Ted Sandwich und Handy in den Karton, versteckt die Schlüssel und springt vor Ablauf der drei Minuten selbst hinein. Danach ist Üben möglich. Die Streichliste bietet sechs Einzelstreiche, freies Spiel und die eigene Episode [Die Teepause](docs/untitled-ted-game/README.md).
+- **Wintergarten** · Den Löffel durch die Klappe schieben und oben nachlaufen oder ihn an den Dosen vorbeitragen. Nach dem Klirren in der Tasse führt die Spur vom Pflanztisch über den Farn zur Teematte. Die WG zum Gruppenbild locken, am Handy auslösen und auf dem Kissen stillhalten. Beim nächsten Besuch startet die Geschichte am offenen Abschnitt.
+- **Gestaltungsziel** · Handgezeichnete Wohnung von oben, aufrechte Fotoköpfe und kurze Hinweise im Streichbuch. Schritte folgen der Wegstrecke. Blick, Geräusch und Suchziel machen die Reaktion der WG verständlich.
+- **Erhalten und prüfen** · Erst beim Kontakt werten. Abbruch, Wiederaufnahme, Pausen und beide Wege testen. Drei getrennte Pfotenabdrücke und alle vier Figuren für das Foto verlangen. Episodenfortschritt, sechs Abzeichen und Klassikrekorde getrennt halten.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
 

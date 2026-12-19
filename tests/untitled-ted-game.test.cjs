@@ -11,6 +11,21 @@ function session(routine, plan = null) {
   const tick = input => g.update(CONFIG.step,input);
   function wait(seconds) { for (let i=0; i<seconds*60; ++i) tick(); }
   function press(key='actionPressed') { tick({[key]:true}); tick(); }
+  function contact(item) {
+    assert.equal(s.toss?.id,item.id,'contact must be deferred');
+    let released=false;
+    for(let frame=0;s.toss && frame<45;frame++){
+      assert.ok(!g.task(item.id)?.done && !g.events.some(e=>e.type==='achievement' && e.id===item.id));
+      assert.ok(!['ground','secured'].includes(item.status));
+      if(s.toss.phase==='flight'){
+        released=true;
+        assert.equal(p.carrying,null);
+        assert.notEqual(s.action.kind,'pickup');
+      }
+      tick();
+    }
+    assert.ok(released && !s.toss,'no transfer left pending');
+  }
   function go(target) {
     const route = g.findPath(p,target);
     assert.ok(route.length, 'unreachable '+JSON.stringify(target));
@@ -22,13 +37,144 @@ function session(routine, plan = null) {
       }
     }
   }
-  return {g,s,p,go,tick,press,wait};
+  return {g,s,p,go,tick,press,wait,contact};
 }
 const checks=UT.checkWG();
 assert.equal(checks.length,25);
 console.log(checks.length+' WG checks passed, including all single pranks and timed games.');
+function beginThrow(routine, plan='cup') {
+  const run=session(routine,plan);
+  const {g,s,p,go,press,tick}=run, cup=g.item('cup');
+  go(cup);press('meowPressed');press();
+  assert.equal(p.carrying,'cup');
+  go({x:656,y:312});
+  assert.equal(s.action.label,'WERFEN');
+  tick({actionPressed:true});
+  assert.equal(s.toss.phase,'windup');
+  assert.equal(cup.status,'carried');
+  assert.ok(!g.task('cup').done && !s.props.basket.hitAt);
+  return run;
+}
+function release(run) {
+  const {g,s,p,tick}=run;
+  for(let i=0;s.toss?.phase==='windup' && i<12;i++) tick();
+  const cup=g.item('cup');
+  assert.equal(cup.status,'flight');
+  assert.equal(p.carrying,null);
+  assert.deepEqual(s.toss.from,{x:cup.x,y:cup.y,z:cup.z});
+  assert.ok(s.toss.duration>=.25 && s.toss.duration<=.46);
+  assert.equal(s.toss.progress,0);
+}
+for(const routine of Object.keys(ROUTINES)){
+  // Fastest known input sequence, then the same sequence with the last action on the final tick.
+  for(const lastTick of [false,true]){
+    const {g,s,go,press}=session(routine);
+    for(const id of ['phone','keys','sandwich']){
+      go(g.item(id));press('meowPressed');press();
+      go(id==='keys'?{x:175,y:760}:s.box);press();
+    }
+    assert.equal(s.action.kind,'finish');
+    if(lastTick) s.elapsed=CONFIG.duration-CONFIG.step;
+    press();
+    assert.equal(s.mode,'won');
+    assert.equal(s.catches,0);
+    assert.ok(Math.abs(s.elapsed-(lastTick?180:routine==='breakfast'?19.6:28.4))<1e-6);
+    if(!lastTick) console.log(routine,'classic route',s.elapsed.toFixed(1),'s, no catches');
+  }
+  const run=beginThrow(routine);
+  const {g,s,p,tick,wait}=run, cup=g.item('cup'), basket=s.props.basket;
+  const at=s.time, range=distance(p,basket);
+  release(run);
+  const released=s.time;
+  tick();tick();
+  assert.ok(cup.z>s.toss.from.z && distance(cup,basket)>0);
+  g.pause();
+  const frozen=g.snapshot();
+  wait(2);
+  assert.deepEqual(g.snapshot(),frozen);
+  g.resume();
+  for(let frame=0;s.toss && frame<30;frame++){
+    assert.ok(!g.task('cup').done && !basket.hitAt);
+    assert.ok(!g.events.some(e=>e.type==='achievement'));
+    assert.equal(cup.status,'flight');
+    tick({moveX:-1,actionPressed:frame%2===0});
+  }
+  assert.equal(cup.status,'secured');
+  assert.equal(distance(cup,basket),0);
+  assert.equal(basket.hitAt,s.time);
+  assert.equal(g.task('cup').at,s.time);
+  assert.equal(s.sounds.filter(q=>q.kind==='cup').length,1);
+  assert.deepEqual(s.npcs.filter(n=>n.source==='cup').map(n=>n.id),[routine==='breakfast'?'diana':'lara']);
+  assert.ok(distance(p,basket)>basket.r,'Ted ran away before contact');
+  wait(1);
+  assert.equal(g.drainEvents().filter(e=>e.type==='achievement' && e.id==='cup').length,1);
+  console.log(routine,'cup at',range.toFixed(1),'units, windup',(released-at).toFixed(3),'s, flight',(basket.hitAt-released).toFixed(3),'s');
+}
+// Interrupt the windup, a throw in flight and the entire game. No late achievements.
+for(const interruption of ['caught','resetPlan','newGame','targetMoved','wall']){
+  const run=beginThrow('breakfast','free');
+  const {g,s,p,tick,wait}=run, cup=g.item('cup');
+  if(interruption==='caught'){
+    const n=s.npcs.find(n=>n.id==='martin');
+    Object.assign(n,{x:p.x+22,y:p.y,angle:Math.PI,calm:0,distractedUntil:0});
+    g.setNPCState(n,'chase',p);
+    tick();
+    assert.equal(s.catches,1);
+  } else {
+    release(run);
+    if(interruption==='resetPlan')g.resetPlan('cup');
+    if(interruption==='newGame'){g.reset('evening','soil');g.start();tick({moveX:1});}
+    if(interruption==='targetMoved')s.props.basket.x+=150;
+    if(interruption==='wall'){
+      const wall={id:'test-divider',x:716,y:290,w:4,h:120};
+      s.walls.push(wall);g._rects.push(wall);
+    }
+  }
+  wait(1);
+  assert.ok(!g.state.toss && !g.drainEvents().some(e=>e.type==='achievement'));
+  if(interruption==='newGame')assert.equal(g.state.plan,'soil');
+  else if(interruption==='resetPlan')assert.ok(cup.status==='home' && distance(cup,cup.home)===0);
+  else {
+    assert.equal(cup.status,'ground');
+    assert.ok(g.walkable(cup.x,cup.y));
+    if(!g.near(cup))run.go(cup);
+    if(interruption==='wall')assert.ok(cup.x<716);
+    run.press();assert.equal(p.carrying,'cup');
+  }
+}
+{
+  const {g}=session('breakfast');
+  // Walking under a table is legal. A low throw collides, a high one clears it.
+  const a={x:1420,y:205,z:18}, b={x:1490,y:205,z:20};
+  assert.ok(g.clearLine(a,b,true) && !g.flightClear(a,b,'throw'));
+  assert.ok(g.flightClear({...a,z:65},{...b,z:57},'throw'));
+  assert.ok(!g.flightClear({x:322,y:420,z:80},{x:322,y:489,z:80},'throw'),'solid wall over the cat flap');
+}
+{
+  const {g,s,p,go,press,contact}=session('breakfast','slipper'), shoe=g.item('slipper');
+  go(shoe);press('meowPressed');press();go({x:310,y:730});
+  assert.equal(s.action.label,'ABLEGEN');
+  press();
+  assert.equal(shoe.status,'sliding');
+  contact(shoe);
+  assert.ok(shoe.status==='ground' && g.near(shoe));
+  assert.equal(g.drainEvents().filter(e=>e.type==='drop' && e.item==='slipper').length,1);
+  press();assert.equal(p.carrying,'slipper');
+}
+{
+  // A landing place may become occupied after release. Keep the object on Ted's side.
+  const {g,s,p,press,contact}=session('breakfast');
+  const [near,far]=s.annex.ports, keys=g.item('keys');
+  Object.assign(p,near);Object.assign(keys,near,{status:'ground'});
+  press();press();
+  Object.assign(g.item('phone'),far,{status:'ground'});
+  contact(keys);
+  assert.ok(keys.status==='ground' && !keys.passed && keys.x<s.annex.divider && g.near(keys));
+  press();assert.equal(p.carrying,'keys');
+  assert.ok(g.passTarget() && distance(g.passTarget(),far)>=33);
+}
 for (const routine of Object.keys(ROUTINES)) {
-  const {g,s,p,go,tick,press,wait}=session(routine,'free');
+  const {g,s,p,go,tick,press,wait,contact}=session(routine,'free');
   const q=s.props;
   if(routine==='evening'){tick({moveX:1});wait(7.2);}
   for(const d of DISTRACTORS){go(d);press();}
@@ -43,6 +189,7 @@ for (const routine of Object.keys(ROUTINES)) {
     go(g.item(id));press('meowPressed');press();
     assert.equal(p.carrying,id);
     go(g.goalFor(id));press();
+    if(id==='cup') contact(g.item(id));
   }
   assert.ok(g.allDone(),routine+' '+JSON.stringify(s.tasks));
   assert.equal(s.timeLeft,null);
@@ -50,19 +197,19 @@ for (const routine of Object.keys(ROUTINES)) {
   console.log(routine, 'all six pranks in one free game',s.time,s.catches);
 }
 for (const routine of Object.keys(ROUTINES)) {
-  const {g,s,p,go,press}=session(routine);
+  const {g,s,p,go,press,contact}=session(routine);
   const {ports,top,shortcut}=s.annex;
   const phone=g.item('phone');
   go(phone);press('meowPressed');press();
   assert.equal(p.carrying,'phone');
-  go(ports[0]);assert.equal(s.action.kind,'pass');press();
+  go(ports[0]);assert.equal(s.action.kind,'pass');press();contact(phone);
   assert.equal(phone.status,'ground');
   assert.equal(p.carrying,null);
   assert.deepEqual([phone.x,phone.y],[ports[1].x,ports[1].y]);
   assert.equal(s.action.kind,'none','no reaching through the wall');
   go(top);go(ports[1]);press();
   assert.equal(p.carrying,'phone');
-  assert.equal(s.action.kind,'pass');press();
+  assert.equal(s.action.kind,'pass');press();contact(phone);
   assert.equal(phone.status,'ground');
   assert.ok(distance(phone,ports[0])<1);
   assert.equal(s.tasks.filter(t=>t.done).length,0);
@@ -143,14 +290,14 @@ for(const routine of Object.keys(ROUTINES)){
       Object.assign(item,a.ports[0],{status:'ground'});
       test.press();
       assert.equal(test.p.carrying,item.id);
-      test.press();
+      test.press();test.contact(item);
       assert.ok(test.g.walkable(item.x,item.y) && item.x>a.divider && item.status==='ground');
     }
     for(const item of test.s.items){
       assert.ok(test.s.items.every(i=>i===item || distance(i,item)>=33));
       Object.assign(test.p,{x:item.x,y:item.y});
       test.press();assert.equal(test.p.carrying,item.id);
-      test.press();
+      test.press();test.contact(item);
       assert.ok(item.x<a.divider && item.status==='ground');
     }
     assert.equal(test.s.score,0);

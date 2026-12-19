@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f6df">
-  <meta name="description" content="Untitled Ted Game: drei Minuten, drei Streiche und ein unschuldiger Blick. Spiele Ted, klaue das Sandwich, verstecke die Schlüssel und schleppe das Handy in deinen Karton. Für PC und Android.">
+  <meta name="description" content="Untitled Ted Game mit drei Minuten für drei Streiche oder der Teepause im Wintergarten. Spiele Ted, klaue das Sandwich, verstecke die Schlüssel und schleppe das Handy in deinen Karton. Für PC und Android.">
   <title>Untitled Ted Game · Nassfutter Studios</title>
   <style>/* @UT:UI — a cheerful, full-screen apartment caper. */
 :root{color-scheme:light;--ink:#243c33;--paper:#f7f6df;--yellow:#ffda66;--coral:#ec785e;--mint:#b8d9b8;--lilac:#cbb9e1;--line:3px solid var(--ink);font-family:"Trebuchet MS",Arial,Helvetica,sans-serif;font-size:16px;color:var(--ink);background:var(--paper)}
@@ -137,6 +137,41 @@
  .start-button{min-height:56px}.menu-intro .edition{margin-bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){#app .task-copy:after{transition:none}}
+/* The invitation and the souvenir are part of Ted's paper journal. */
+#tea-start{display:flex;width:100%;align-items:center;gap:10px;background:#d3e5cb;border:2px solid var(--ink);box-shadow:2px 3px var(--ink);border-radius:4px;padding:9px 12px;margin:0 0 14px;text-align:left}
+#tea-start:hover,#tea-start:focus-visible{background:#ffeaab}
+#app #tea-start svg{width:50px;height:44px;flex-shrink:0}
+#tea-start strong{font:700 30px/1.08 Notiz,cursive;display:block}
+#tea-start small{font-size:13px;font-weight:700}
+#tea-start b{margin-left:auto;padding:6px 9px;background:var(--yellow);font-size:13px;border:2px solid;border-radius:7px}
+#tea-picture{position:relative;margin:22px auto 16px;background:#fffef7;padding:10px 10px 12px;box-shadow:1px 4px 8px #4e51364f;transform:rotate(-1.25deg)}
+#tea-picture:before{content:'';position:absolute;width:28%;height:23px;left:35%;top:-12px;background:#ebcd8cbb;transform:rotate(4deg)}
+#tea-photo{display:block;width:100%;height:auto}
+#tea-caption{margin:9px 0 0;font:700 clamp(20px,3vw,29px)/1.08 Notiz,cursive}
+#result-card.is-tea :is(.result-tableau,.result-stats,#record-line){display:none}
+#result-card.is-tea h2{font:700 clamp(31px,5vw,44px)/1 Notiz,cursive;letter-spacing:0}
+#photo-roll{position:absolute;top:8px;left:10px;background:#fff9e5ed;border:2px solid var(--ink);box-shadow:2px 2px #243c332e;padding:4px 10px;transform:rotate(-1deg);pointer-events:none;font-size:13px;font-weight:700}
+#photo-roll strong{font:700 21px/1.1 Notiz,cursive;margin-right:8px}
+#app.tea-mode #carry-note svg{display:none}
+#app.tea-mode #carry-note{max-width:245px}
+#app.tea-mode #action-label{hyphens:auto}
+@media(max-width:540px){
+ #tea-start{gap:6px;padding:8px}#app #tea-start svg{width:40px;height:36px}#tea-start b{font-size:12px}
+ #tea-start strong{font-size:25px}#tea-start small{font-size:12px}
+ #app.tea-mode #carry-note{display:none}
+ #app.tea-mode #plan-copy{min-width:0}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #result-card.is-tea{display:grid;width:min(100%,720px);grid-template-columns:1.25fr 1fr;column-gap:16px;padding:14px;align-items:center}
+ #result-card.is-tea #tea-picture{grid-column:1;grid-row:1/5;margin:5px 0}
+ #result-card.is-tea :is(.eyebrow,h2,.result-description,.result-actions){margin:4px 0;grid-column:2}
+ #result-card.is-tea #tea-caption{font-size:20px}
+ #app.tea-mode #planbar span{line-height:1.05}#app.tea-mode #planbar strong{line-height:1}
+ #app.tea-mode #carry-note{max-width:28vw}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:700px){
+ #app.tea-mode #plan-title{display:none}
+}
 </style>
 </head>
 <body>
@@ -181,6 +216,7 @@
 
     <section id="stage" class="game-stage" aria-label="Teds Wohnung">
       <canvas id="game" tabindex="0" aria-label="Spielwelt. Bewegen mit WASD oder Pfeiltasten. E oder Leertaste für die angezeigte Aktion. L für die Streichliste. N für den nächsten Streich im freien Spiel. M oder X: miauen. Esc: Pause."></canvas>
+      <div id="photo-roll" hidden aria-live="polite"><strong>Im Bild</strong><span id="photo-names"></span></div>
       <div id="distraction-hud" class="distraction-hud" aria-hidden="true" hidden><span id="distraction-names"></span><span id="distraction-time"></span></div>
       <div id="ready-hint" class="ready-hint" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-paw"/></svg><span><strong>Alles ruhig. Noch.</strong> Beweg dich, dann läuft die Zeit.</span></div>
       <div id="game-message" class="game-message" role="status" aria-live="polite" hidden></div>
@@ -216,7 +252,7 @@
             <p id="routine-copy" class="routine-copy">Martin frühstückt, Lara pflegt die Pflanzen und Diana telefoniert im Wohnzimmer.</p>
           </fieldset>
           <button id="start-button" class="button button-primary start-button" type="button" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-paw"/></svg><span id="start-label">TED WIRD GEWECKT …</span></button>
-          <button type="button" id="book-open" disabled><span>Streichliste ↗</span><small>6 Aufgaben · Freies Spiel</small></button>
+          <button type="button" id="book-open" disabled><span>Streichliste ↗</span><small>Teepause · 6 Streiche · Freies Spiel</small></button>
           <p id="load-status" class="load-status" role="status" aria-live="polite"></p>
           <div class="menu-links"><button id="help-open" class="text-button" type="button">So spielst du</button><span>WASD + E + M · oder Touch</span></div>
           <p id="best-start" class="best-start">Noch keine Beweise gegen Ted.</p>
@@ -247,6 +283,18 @@
       <button type="button" class="close-button" id="book-close" aria-label="Liste schliessen">×</button>
       <p class="eyebrow">DIE WG SCHLÄGT ZURÜCK</p>
       <h2 id="book-title">Teds Streichliste</h2>
+      <button id="tea-start" type="button">
+        <svg viewBox="0 0 72 62" aria-hidden="true">
+          <ellipse cx="33" cy="49" rx="30" ry="7" fill="#fff8df" stroke="currentColor" stroke-width="2"/>
+          <path d="M50 22Q72 17 61 35L50 40Z" fill="none" stroke="currentColor" stroke-width="5"/>
+          <path d="M9 20Q10 52 32 50Q54 50 55 20Z" fill="#fffbed" stroke="currentColor" stroke-width="2.5"/>
+          <ellipse cx="32" cy="20" rx="23" ry="6" fill="#c08046" stroke="currentColor" stroke-width="2"/>
+          <path d="M40 21L56 3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/>
+          <use href="#icon-paw" x="23" y="27" width="17" height="17" fill="#b2533f"/>
+        </svg>
+        <span><strong>Die Teepause</strong><small id="tea-next">Drei Streiche im Wintergarten</small></span>
+        <b id="tea-play">Spielen</b>
+      </button>
       <div id="pages"></div>
       <button type="button" class="button button-primary" id="free-start">FREIES SPIEL · ALLE SECHS</button>
       <p id="book-note">Wähle einen Streich. Die Uhr bleibt aus.</p>
@@ -260,6 +308,10 @@
       <div id="result-card" class="modal-card result-card">
         <p id="result-eyebrow" class="eyebrow">DREI STREICHE. KEIN SCHULDBEWUSSTSEIN.</p>
         <h2 id="result-title">TED WAR<br><em>DAS NICHT.</em></h2>
+        <figure id="tea-picture" hidden>
+          <canvas id="tea-photo" width="880" height="460" aria-label="Martin, Lara und Diana mit Ted auf dem Kissen im Wintergarten"></canvas>
+          <figcaption id="tea-caption">Ted war die ganze Zeit ganz brav.</figcaption>
+        </figure>
         <div class="result-tableau" aria-label="Die angerichtete Unordnung">
           <figure class="result-resident resident-martin"><img data-photo="martin" alt="Martin"><figcaption id="result-martin-caption">MEIN SANDWICH!</figcaption><span class="empty-plate" aria-hidden="true"></span></figure>
           <figure class="result-resident resident-lara"><img data-photo="lara" alt="Lara"><figcaption id="result-lara-caption">MEINE SCHLÜSSEL?</figcaption><span class="result-pot" aria-hidden="true"><span class="pot-leaf"></span><svg id="result-keys" viewBox="0 0 32 32"><use href="#icon-keys"/></svg></span></figure>
@@ -277,6 +329,9 @@
       <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">DIE KLEINE ANLEITUNG ZUM UNFUG</p><h2 id="help-title">SO GEHT<br><em>KATZE.</em></h2><p>Du bist Ted. Erledige drei Streiche und setz dich innerhalb von drei Minuten in deinen Karton.</p>
         <div class="controls-list"><div><strong>Schleichen</strong><span><kbd>Shift</kbd> halten oder Joystick leicht ziehen</span></div><div><strong>Laufen</strong><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><strong>Angezeigte Aktion ausführen</strong><span><kbd>E</kbd> / <kbd>Leertaste</kbd></span></div><div><strong>Miauen und ablenken</strong><span><kbd>M</kbd> / <kbd>X</kbd></span></div><div><strong>Streichliste / nächster Tipp</strong><span><kbd>L</kbd> / <kbd>N</kbd></span></div><div><strong>Pause</strong><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div>
         <div class="help-notes">
+          <p><strong>Die Teepause.</strong> Wähle die Geschichte in der Streichliste. Hol Martins Löffel aus der Küche. Schieb ihn durch die Durchreiche und schlüpf oben hinterher oder trag ihn am Dosenstapel vorbei. Ein Miau lenkt die Wache ab. Beim Teetisch rechts oben wirfst du ihn in die Tasse.</p>
+          <p>Buddel am Pflanztisch, lauf am Farn vorbei und setz drei verschiedene Abdrücke auf die helle Matte. Lara folgt der Spur. Falls du sie loswerden willst, miaue unterwegs.</p>
+          <p>Lock Martin mit Radio oder Löffel und Lara mit dem Schälchen oder den Spuren am Farn. Am Handy rechts löst du den Countdown aus. Du kannst die WG auch vorher rufen. Lauf aufs Kissen und miaue, wenn noch jemand in Hörweite fehlt. Für ein neues Foto geh direkt wieder zum Handy. Nach jedem Streich merkt sich das Spiel lokal, wo du weitermachst.</p>
           <p><strong>Die WG schlägt zurück.</strong> Starte über die Streichliste eine Aufgabe oder alle sechs im freien Spiel. Beides geht ohne Uhr. „Weiter“ wechselt den Tipp. Wähle in der Liste einen neuen Versuch. Im freien Spiel setzt ↺ nur einen Streich zurück. In der Pause kannst du neu beginnen.</p>
           <p><strong>Aktion</strong> zeigt dir vorab, was Ted vorhat. Bring den Becher zum Wäschekorb und wirf ihn hinein. Buddle bei den Pflanzen und verteile Erde auf dem rosa Teppich. Verstecke den Hausschuh im Karton.</p>
           <p>Besetze die Tastatur zwei Sekunden. Miaue direkt an der Haustür und bleib sitzen, bis Diana da ist. Bewegung oder Aufstehen bricht ab. Für den WG-Alarm löse Eieruhr, Giesskanne und Telefon rasch nacheinander aus. Auch Miau zählt.</p>
@@ -315,7 +370,22 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   const copyPoint = p => ({ x: p.x, y: p.y });
   const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const EMPTY = Object.freeze({ moveX: 0, moveY: 0, actionPressed: false, meowPressed: false });
-  const ITEM_NAMES = UT.ITEM_NAMES = { sandwich: 'Sandwich', keys: 'Schlüssel', phone: 'Handy', cup: 'Becher', slipper: 'Hausschuh' };
+  const ITEM_NAMES = UT.ITEM_NAMES = { sandwich: 'Sandwich', keys: 'Schlüssel', phone: 'Handy', cup: 'Becher', slipper: 'Hausschuh', spoon: 'Teelöffel' };
+  const available = item => item.status === 'home' || item.status === 'ground';
+  // The renderer and the release step share one paw in world coordinates, independent of zoom.
+  const grip = UT.grip = (p,s) => {
+    const motion = s.toss?.phase==='windup' ? s.toss : null;
+    const k = motion?.progress || 0, pull = Math.sin(Math.PI*k);
+    let reach = 35 - 12*pull + 5*k;
+    const y=p.y+3, side=p.facing;
+    // Fold the paw in at walls. The held object must never start beyond a divider.
+    for (const wall of s.walls) {
+      if (y<wall.y-4 || y>wall.y+wall.h+4) continue;
+      const gap=side>0 ? wall.x-p.x : p.x-(wall.x+wall.w);
+      if (gap>=0) reach=Math.min(reach,Math.max(0,gap-6));
+    }
+    return {x:p.x+side*reach,y,z:16+8*pull+12*k};
+  };
   // @UT:STREICHLISTE — the same six contracts drive single starts and free play.
   const PLANS = UT.PLANS = {
     cup:      ['Korbwurf', 'Wirf den Küchenbecher in den Wäschekorb.', 'Sauber versenkt. Fast gewaschen.'],
@@ -341,8 +411,42 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     diana: { notice: 'TED! MEIN HANDY!', search: 'Es hat hier geklingelt …', missing: 'Wo ist mein Handy?', caught: 'Leg das bitte hin!', done: 'Warum klingelt der Karton?' }
   };
 
+  // @UT:TEEPAUSE — separate story checkpoints, never entries in the six-prank book.
+  const TEA = UT.TEA = [
+    {id:'spoon', name:'Ein Löffel zu viel'},
+    {id:'garden', name:'Eine sehr kleine Gartenarbeit'},
+    {id:'photo', name:'Alle mal lächeln'}
+  ];
+  const teaProgress = UT.teaProgress = chapters => {
+    const count=TEA.findIndex(t=>!Array.isArray(chapters) || !chapters.includes(t.id));
+    return count<0 ? TEA.length : count;
+  };
+  const inside = (a,r) => a.x>=r.x && a.y>=r.y && a.x<=r.x+r.w && a.y<=r.y+r.h;
+  function teaStory(chapters, spoon) {
+    const stage=teaProgress(chapters)%TEA.length;
+    const tea={
+      stage, table:{x:1486,y:283,r:86,name:'Teetasse'}, mat:{x:1400,y:251,w:172,h:72},
+      soil:{x:1690,y:682,name:'Pflanztisch'}, fern:{x:1475,y:788,name:'Farn'},
+      radio:{x:1420,y:356,name:'Radio'}, bowl:{x:1420,y:676,name:'Schälchen'},
+      pillow:{x:1600,y:386,name:'Kissen'}, timer:{x:1764,y:387,name:'Auslöser'},
+      frame:{x:1450,y:258,w:294,h:186},
+      spots:{martin:{x:1512,y:320},lara:{x:1600,y:300},diana:{x:1688,y:320}},
+      dirty:false, prints:[], marks:[], trailIndex:0, clinkAt:-10, inFrame:[],
+      deadline:0, pose:0, missing:[], attempts:0
+    };
+    // Restore only completed scenes. No half-finished handoff, alert or countdown survives loading.
+    if(stage>0) Object.assign(spoon,copyPoint(tea.table),{status:'secured'});
+    if(stage===2) {
+      tea.marks=[1444,1486,1528].map((x,i)=>({x,y:276+i%2*22,angle:.25}));
+      tea.prints=[788,740,685,620,562,496,425,365,329].map(y=>({x:y>600?1475:1444,y,angle:-Math.PI/2}));
+    }
+    const tasks=TEA.map((t,i)=>({...t,done:i<stage,progress:i<stage?1:0}));
+    return {tea,items:[spoon],tasks,pranks:[],focus:tasks[stage].id};
+  }
+
+
   // @UT:WORLD — Hand-authored short routes, reachable edges and one cat-only hatch.
-  function makeWorld(routine = 'breakfast', plan = null) {
+  function makeWorld(routine = 'breakfast', plan = null, chapters = []) {
     // @UT:WINTERGARTEN — two open sight lines separated by an object-only serving hatch.
     const annex = {
       divider: 1264, top: {x:1264, y:385}, shortcut: {x:1264, y:676},
@@ -442,6 +546,12 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     const north = {x: 1420, y: annex.top.y, face: Math.PI, wait: 2.4};
     const south = {x: 1420, y: annex.shortcut.y, face: Math.PI, wait: 2.1};
     patrol.push(...(evening ? [south, north] : [north, south]));
+    if (plan==='tea') {
+      routes.martin.unshift({x:410,y:310,face:.35,wait:3.4});
+      if (!evening) routes.lara.splice(1,0,{x:1748,y:665,face:2.9,wait:4.5});
+      // Give the morning and evening patrol different approaches to the same sight line.
+      patrol.splice(1,0,...(evening ? [south,north] : [north,south]));
+    }
     const names = { martin: 'Martin', lara: 'Lara', diana: 'Diana' };
     const npcs = Object.keys(routes).map((id, i) => {
       const home = copyPoint(routes[id][0]);
@@ -458,6 +568,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       { id: 'soil', kind: 'soil', x: 290, y: 555, resident: 'lara', reaction: 'Pfotenspuren? Wer war an der Erde?', done: false, noticed: false }
     ];
     if (!plan) return { walls, furniture, box, pot, items, tasks, npcs, pranks, annex };
+    if (plan==='tea') return {walls,furniture,box,pot,npcs,annex,
+      ...teaStory(chapters, makeItem('spoon','martin',467,330))};
     const list = (plan === 'free' ? Object.keys(PLANS) : [plan]).map(id => ({
       id, name: PLANS[id][0], done: false, progress: 0
     }));
@@ -521,23 +633,34 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   }
 
   class Game {
-    constructor(options = {}) { this.initialSeed = options.seed || 73191; this.reset(options.routine, options.plan); }
-    reset(routine = this.state?.routine, plan = this.state?.plan) {
-      if (plan !== 'free' && !Object.hasOwn(PLANS,plan)) plan = null;
+    constructor(options = {}) { this.initialSeed = options.seed || 73191; this.reset(options.routine, options.plan, options.chapters); }
+    reset(routine = this.state?.routine, plan = this.state?.plan, chapters = []) {
+      if (plan !== 'tea' && plan !== 'free' && !Object.hasOwn(PLANS,plan)) plan = null;
       const selected = routineId(routine);
       this.events = []; this.seed = this.initialSeed; this._actionDown = false;
       this._meowDown = false; this._focusItem = null; this._phoneTimer = 4; this._pawTimer = 0;
       this.state = Object.assign({
         mode: 'menu', pausedFrom: null, practice: false, elapsed: 0, timeLeft: plan ? null : C.duration, routine: selected, plan,
         time: 0, worldWidth: C.width, worldHeight: C.height,
-        player: { x: 980, y: 760, r: 18, angle: -Math.PI / 2, carrying: null,
+        toss: null,
+        player: { x: 980, y: 760, r: 18, angle: -Math.PI / 2, facing: -1, carrying: null,
           moving: false, sneaking: false, stumble: 0, invulnerable: 0, meowCooldown: 0, inBox: false,
-          anim: 0, dirtyPaws: 0, sitting: null, celebrateUntil: 0 },
+          anim: 0, gait: 0, dirtyPaws: 0, sitting: null, celebrateUntil: 0 },
         chaos: 0, lastIncident: -10,
         camera: { x: 980, y: 760 }, particles: [], sounds: [], score: 0, catches: 0,
         message: 'Drei Streiche. Dann ab in deinen Karton!', messageTime: 5,
         action: { label: 'SCHNAPPEN', kind: 'none' }, target: null, result: null
-      }, makeWorld(selected,plan));
+      }, makeWorld(selected,plan,chapters));
+      const {tea,player,camera,npcs}=this.state;
+      if (tea?.stage) {
+        const start=tea.stage===1 ? {x:1490,y:353} : {x:1490,y:282};
+        Object.assign(player,start); Object.assign(camera,start);
+        const [martin,lara,diana]=npcs;
+        Object.assign(martin,{x:1370,y:323,angle:-.4});
+        Object.assign(lara,{x:1765,y:661,angle:Math.PI});
+        if (tea.stage===2) Object.assign(diana,{x:1770,y:326,angle:Math.PI/2});
+      }
+      for (const n of npcs) n.lookAngle=n.bodyAngle=n.angle;
       this._rects = this.state.walls.concat(this.state.furniture.filter(f => f.solid !== false));
       this._nav = { cat: this.makeNav(true), human: this.makeNav(false) };
       this.refreshAction();
@@ -574,7 +697,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     bubble(n, text, time = 2.3) { n.bubble = text; n.bubbleTime = time; }
     item(id) { return this.state.items.find(i => i.id === id); }
     allDone() { return this.state.tasks.every(t => t.done); }
-    goalFor(id) { return id === 'keys' ? this.state.pot : id === 'cup' ? this.state.props.basket : this.state.box; }
+    goalFor(id) { return id === 'keys' ? this.state.pot : id === 'cup' ? this.state.props.basket : id === 'spoon' ? this.state.tea.table : this.state.box; }
     task(id) { return this.state.tasks.find(t=>t.id===id); }
     pending(id) { const t=this.task(id); return t && !t.done; }
     near(point, radius = C.reach) {
@@ -604,6 +727,14 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     planHint() {
       const s=this.state, p=s.player, t=this.task(s.focus);
       if (p.inBox) return 'Gut versteckt. Aktion zum Aussteigen.';
+      if (s.toss) {
+        const item=this.item(s.toss.id);
+        if (s.toss.kind==='pass') return 'Durch die Klappe …';
+        if (s.toss.kind==='slide') return item.name+' landet …';
+        if (s.toss.phase==='windup') return 'Ted holt aus …';
+        return s.toss.place?'Vorsichtig einsetzen …':item.name+' fliegt …';
+      }
+      if (s.tea) return this.teaGuide()[1];
       if (this.allDone()) return s.plan==='free'?'Alle sechs geschafft! Zeit für ein Nickerchen.':'Geschafft! '+PLANS[t.id][2];
       if (p.carrying) return p.carrying==='cup'?'Beim Wäschekorb werfen':'Im Karton verstecken';
       const loot=this.item(t.id);
@@ -630,17 +761,19 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
     resetPlan(id) {
       const s=this.state, p=s.player, t=this.task(id);
-      if (!s.plan || !t) return;
+      if (!s.plan || s.tea || !t) return;
       if (p.sitting===id) this.leaveSeat();
       if (p.carrying===id) p.carrying=null;
       const item=this.item(id);
-      if (item) Object.assign(item,item.home,{status:'home',reported:false});
-      if (id==='cup') s.toss=null;
+      if (item) Object.assign(item,item.home,{status:'home',z:0,reported:false,passed:false,inspected:false});
+      if (s.toss?.id===id) { s.toss=null; delete p.releasedAt; }
+      if (id==='cup') delete s.props.basket.hitAt;
       if (id==='soil') p.dirtyPaws=0;
       if (id==='trio') for(const n of s.npcs)n.distractedUntil=0;
       s.tasks[s.tasks.indexOf(t)]={id,name:t.name,done:false,progress:0};
       if (!p.carrying && !p.sitting) s.focus=id;
-      p.celebrateUntil=0;this.refreshAction();this.message(this.planHint());
+      if (t.at && p.celebrateUntil===t.at+1.25) p.celebrateUntil=0;
+      this.refreshAction();this.message(this.planHint());
     }
     leaveSeat() {
       const p=this.state.player;
@@ -655,13 +788,14 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if (p.sitting) return action('stand','AUFSTEHEN');
       if (p.carrying) {
         const cup=p.carrying==='cup', goal=this.goalFor(p.carrying);
-        return this.near(goal,goal.r) ? action('deliver',cup?'WERFEN':'VERSTECKEN',p.carrying,goal) : action('drop','ABLEGEN',p.carrying);
+        const label = cup ? (dist(p,goal)<36?'EINSETZEN':'WERFEN') : 'VERSTECKEN';
+        return this.near(goal,goal.r) && (!cup || this.canLaunch()) ? action('deliver',label,p.carrying,goal) : action('drop','ABLEGEN',p.carrying);
       }
       const choices=[];
       const offer=(point,kind,label,id,range=C.reach)=>{
         if (this.near(point,range)) choices.push(action(kind,label,id,point));
       };
-      for (const i of s.items) if (i.status!=='secured') offer(i,'pickup',i.name+' nehmen',i.id);
+      for (const i of s.items) if (available(i)) offer(i,'pickup',i.name+' nehmen',i.id);
       if (this.pending('soil')) {
         if (!p.dirtyPaws) offer(q.soil,'dig','BUDDELN','soil');
         else if (this.onRug()) choices.push(action('spread','VERTEILEN','soil'));
@@ -696,9 +830,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       switch (a.kind) {
         case 'deliver': {
           const i=this.item(p.carrying), goal=this.goalFor(i.id);
-          i.status='secured'; i.x=goal.x; i.y=goal.y; p.carrying=null;
-          if (i.id==='cup') s.toss={...copyPoint(p),at:s.time};
-          else s.box.closedAt=s.time;
+          if (i.id==='cup') { this.startTransfer('throw',goal); break; }
+          Object.assign(i, copyPoint(goal), {status:'secured',z:0}); p.carrying=null;
+          s.box.closedAt=s.time;
           this.completePlan(i.id,goal); break;
         }
         case 'dig':
@@ -738,6 +872,229 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         if (!this.lures().length) this.completePlan('trio',p);
       }
     }
+
+    // @UT:TEA-ACTIONS — use the same pickup, catch, pass and drop handling as other loot.
+    teaGuide() {
+      const s=this.state, a=s.tea, p=s.player, spoon=this.item('spoon');
+      if (a.stage===0) {
+        if (p.carrying) {
+          if (p.x<1264) return [{...s.annex.ports[0],name:'Durchreiche'},'Zur Durchreiche oder unten an den Dosen vorbei'];
+          return [a.table,'Den Löffel in die Tasse werfen'];
+        }
+        if (spoon.passed && (p.x<1264)!==(spoon.x<1264))
+          return [{...s.annex.top,name:'Leiser Weg'},'Oben herum · Löffel wieder aufnehmen'];
+        return [spoon, spoon.status==='home'?
+          'Martins Teelöffel in der Küche holen':'Den Löffel wieder aufnehmen'];
+      }
+      if (a.stage===1) {
+        if (!a.dirty) return [a.soil,'Am Pflanztisch in der Erde buddeln'];
+        if (!a.prints.length) return [a.fern,'Beim Farn die erste Spur setzen'];
+        return [{...a.table,name:'Teematte'},'Über die helle Matte laufen · '+a.marks.length+' / 3'];
+      }
+      const called=id=>s.npcs.find(n=>n.id===id).state==='photo';
+      if (a.pose) return [a.pillow,'Ganz still …'];
+      if (!called('martin') && !a.inFrame.includes('martin'))
+        return [this.near(a.table) ? a.table : a.radio,'Martin mit Radio oder Löffel locken'];
+      if (!called('lara') && !a.inFrame.includes('lara'))
+        return [this.near(a.fern) ? a.fern : a.bowl,'Lara mit Schälchen oder Farnspur locken'];
+      if (!a.deadline) return [a.timer,'An Dianas Handy den Auslöser drücken'];
+      return [a.pillow,dist(p,a.pillow)>42?'Zum Kissen! Ein Miau ruft die WG.':'Auf dem Kissen kurz stillhalten'];
+    }
+    teaAction() {
+      const s=this.state, a=s.tea, p=s.player, spoon=this.item('spoon');
+      const [target]=this.teaGuide();
+      s.target={...copyPoint(target),label:target.name};
+      const act=(kind,label,point=p,itemId)=>({kind,label,...copyPoint(point),itemId});
+      if (p.carrying) {
+        if (this.near(a.table,a.table.r) && this.canLaunch())
+          return act('teaThrow',dist(p,a.table)<36?'EINSETZEN':'WERFEN',a.table,'spoon');
+        return act('drop','ABLEGEN',p,'spoon');
+      }
+      if (['home','ground'].includes(spoon.status) && this.near(spoon))
+        return act('pickup','Löffel nehmen',spoon,'spoon');
+      if (a.stage===1 && this.near(a.soil)) return act('teaDig','BUDDELN',a.soil);
+      if (a.stage===2) {
+        if (a.pose) return act('none','LÄCHELN');
+        if (this.near(a.timer)) return a.deadline ? act('none','LÄUFT') : act('timer','AUSLÖSEN',a.timer);
+        const lures=[['radio','RADIO'],['table','KLIRREN'],['bowl','KLAPPERN'],['fern','SPUR ZEIGEN']];
+        const closest=lures.filter(([id])=>this.near(a[id])).sort(([i],[j])=>dist(p,a[i])-dist(p,a[j]))[0];
+        if (closest) return act(closest[0],closest[1],a[closest[0]]);
+      }
+      return this.near(s.box,s.box.r) ? act('hide','VERSTECKEN') : act('none','AKTION');
+    }
+    doTeaAction(action) {
+      const s=this.state, a=s.tea, kind=action.kind;
+      if (kind==='teaThrow') this.startTransfer('throw',a.table);
+      else if (kind==='teaDig') {
+        a.dirty=true;
+        this.task('garden').progress=Math.max(.1,this.task('garden').progress);
+        this.witness(this.task('garden'));
+        this.sound(a.soil.x,a.soil.y,'soil',115); this.emit('soil');
+        const lara=s.npcs.find(n=>n.id==='lara');
+        if (this.hear(lara,a.soil,'soil',1950)) this.bubble(lara,'Meine frische Erde!');
+        this.burst(a.soil.x,a.soil.y-8,'#815030',13);
+        this.message(a.prints.length?'Frische Erde! Weiter zur hellen Matte.':'Lara stellt die Kanne ab. Jetzt zum Farn!');
+      } else if (kind==='timer' && !a.deadline) {
+        a.attempts++; a.missing=[];
+        a.window=this.photoWindow(); a.deadline=s.time+a.window;
+        this.callForPhoto('diana',a.timer,'timer');
+        for (const n of s.npcs) if (n.state==='photo') n.holdUntil=a.deadline+2;
+        this.emit('timer'); this.sound(a.timer.x,a.timer.y,'phone',115);
+        this.message('Alle ins Bild und Ted aufs Kissen!',1.9);
+      } else if (['table','radio','bowl','fern'].includes(kind)) {
+        const id=kind==='radio'||kind==='table'?'martin':'lara';
+        const cue=kind==='table'?'spoon':kind==='fern'?'trail':kind;
+        if (cue==='spoon') a.clinkAt=s.time;
+        const point=a[kind];
+        this.sound(point.x,point.y,cue==='trail'?'soil':cue,150);
+        this.emit(cue==='trail'?'soil':cue,{porcelain:cue==='spoon'});
+        this.callForPhoto(id,point,cue);
+      } else if (!a.pose) this.message(this.planHint(),2);
+    }
+    hearSpoon(point, porcelain=false) {
+      const s=this.state, martin=s.npcs.find(n=>n.id==='martin');
+      this.sound(point.x,point.y,'spoon',porcelain?210:130);
+      this.emit('spoon',{porcelain});
+      if (this.hear(martin,point,'spoon',2050)) {
+        this.bubble(martin,porcelain?'Eins, zwei … von vorn!':'Mein Teelöffel!');
+        this.popup(point.x,point.y-58,porcelain?'KLIRR!':'Kling!','#895637');
+      }
+    }
+    landSpoon(point) {
+      const s=this.state;
+      s.tea.clinkAt=s.time;
+      this.hearSpoon(point,true);
+      this.completeChapter(point,'Martin zählt von vorn. Lara kehrt die Erde zusammen …');
+      const lara=s.npcs.find(n=>n.id==='lara');
+      if (lara.distractedUntil<=s.time) {
+        this.setNPCState(lara,'investigate',s.tea.soil);
+        lara.source='soil';
+      }
+    }
+    completeChapter(point, line) {
+      const s=this.state, a=s.tea, t=s.tasks[a.stage];
+      if (t.done) return;
+      t.done=true; t.at=s.time; t.spot=copyPoint(point); t.progress=1;
+      this.emit('chapter',{id:t.id});
+      if (a.stage===2) {
+        s.mode='won'; s.player.moving=false;
+        s.result={success:true,episode:'tea',elapsed:s.elapsed,catches:s.catches,completed:3};
+        this.emit('shutter'); this.sound(point.x,point.y,'shutter',205);
+        return;
+      }
+      this.witness(t); this.burst(point.x,point.y-20,'#ffd37b',12);
+      this.popup(point.x,point.y-86,'✓ '+t.name,'#33654c');
+      this.message(line,4); s.focus=s.tasks[++a.stage].id;
+      if (a.stage===2) {
+        const d=s.npcs.find(n=>n.id==='diana');
+        this.setNPCState(d,'investigate',a.timer); d.source='camera';
+        this.bubble(d,'Eins fehlt noch. Ein Gruppenbild!');
+      }
+    }
+
+    // Contacts are sampled in world space at alternating paw strikes, even when no canvas is drawn.
+    pawContact(from, moved, stride) {
+      const s=this.state, p=s.player, a=s.tea;
+      const before=p.gait;
+      p.gait+=moved/stride;
+      if (!a?.dirty || a.stage!==1 || !moved) return;
+      for(let step=Math.floor(before*2)+1;step<=Math.floor(p.gait*2);step++) {
+        const k=(step/2-before)*stride/moved, side=step%2?7:-7;
+        const print={x:from.x+(p.x-from.x)*k-Math.sin(p.angle)*side,
+          y:from.y+(p.y-from.y)*k+Math.cos(p.angle)*side,angle:p.angle};
+        if (!a.prints.length) {
+          if (dist(print,a.fern)>50) continue;
+          this.message('Eine dreckige Pfote! Quer über die helle Teematte laufen.');
+          this.task('garden').progress=.25;
+        }
+        if (inside(print,a.mat) && a.marks.every(m=>dist(m,print)>=24)) {
+          a.marks.push(print);
+          this.task('garden').progress=.25+.25*a.marks.length;
+          this.popup(print.x,print.y-30,a.marks.length+' / 3','#774b36');
+          if (a.marks.length===3) {
+            a.dirty=false;
+            this.completeChapter(print,'Diana baut das Handy auf. Wen lockst du zuerst ins Bild?');
+            break;
+          }
+        } else if (!inside(print,a.mat)) {
+          a.prints.push(print);
+          if (a.prints.length>96) { a.prints.shift(); a.trailIndex=Math.max(0,a.trailIndex-1); }
+        }
+      }
+    }
+    followTrail(n) {
+      const s=this.state, a=s.tea;
+      if (!a.prints.length || n.distractedUntil>s.time || ['photo','chase','discovered'].includes(n.state)) return;
+      if (n.source==='trail' && n.state==='investigate' && n.inspectWait<.3) return;
+      // Advance only to a visible footprint. A meow can interrupt this at any point.
+      for (let i=a.prints.length-1;i>=a.trailIndex;i--) {
+        const next=a.prints[i];
+        if (!this.canSee(n,next,false) || !this.walkable(next.x,next.y,20,false)) continue;
+        a.trailIndex=i+1;
+        this.setNPCState(n,'investigate',next); n.source='trail';
+        this.bubble(n,'Hier geht die Spur weiter …',1.5);
+        break;
+      }
+      if (a.stage===2 && a.marks.some(m=>this.canSee(n,m,false)))
+        this.reserveSpot(n,'trail');
+    }
+
+    // @UT:GROUP-PHOTO — occupants, lures and the lens share one world-space frame.
+    reserveSpot(n,source) {
+      const s=this.state, a=s.tea;
+      this.setNPCState(n,'photo',a.spots[n.id]);
+      n.source=source; n.distractedUntil=0;
+      n.holdUntil=a.deadline ? a.deadline+2 : s.time+32;
+      this.bubble(n,{martin:'Ein Löffel fehlt immer noch!',lara:'Die Spur endet hier!',diana:'Alle zu Ted!'}[n.id]);
+    }
+    callForPhoto(id,point,source) {
+      const s=this.state, n=s.npcs.find(other=>other.id===id);
+      if (!this.hear(n,point,source,2100,5)) {
+        this.message(n.name+' hört dich nicht. Versuch es noch einmal.',2); return;
+      }
+      this.reserveSpot(n,source);
+      if (id!=='diana') s.messageTime=0;
+    }
+    photoWindow() {
+      const s=this.state;
+      // Allow for the longest approach, corners, and two seconds to get onto the cushion.
+      const times=s.npcs.map(n=>{
+        const path=this.findPath(n,s.tea.spots[n.id],false);
+        return path.reduce((d,q,i)=>d+dist(i?path[i-1]:n,q),0)/112;
+      });
+      return Math.ceil(Math.max(16,...times)+3);
+    }
+    updatePhoto(dt) {
+      const s=this.state, p=s.player, a=s.tea;
+      a.inFrame=s.npcs.filter(n=>inside(n,a.frame) && this.canSee(n,a.pillow,false)).map(n=>n.id);
+      this.task('photo').progress=a.inFrame.length/4;
+      if (!a.deadline) return;
+      for (const n of s.npcs) {
+        if (a.inFrame.includes(n.id) && n.state!=='photo') this.reserveSpot(n,'camera');
+      }
+      const missing=s.npcs.filter(n=>!a.inFrame.includes(n.id) || dist(n,a.spots[n.id])>12).map(n=>n.name);
+      if (dist(p,a.pillow)>42 || !inside(p,a.frame)) missing.push('Ted');
+      if (!missing.length && (!p.moving || a.pose)) {
+        if (!a.pose) {
+          a.jumpFrom=copyPoint(p);
+          a.deadline=s.time+.9;
+        }
+        a.pose=Math.min(.9,a.pose+dt);
+        const k=Math.min(1,a.pose/.25);
+        p.x=a.jumpFrom.x+(a.pillow.x-a.jumpFrom.x)*k;
+        p.y=a.jumpFrom.y+(a.pillow.y-a.jumpFrom.y)*k;
+        p.angle=Math.PI/2; p.moving=false;
+        if (a.pose>=.9-1e-8) this.completeChapter(a.pillow);
+      } else if (s.time>=a.deadline) {
+        a.deadline=0; a.missing=missing; a.pose=0;
+        if (!missing.length) missing.push('Ted');
+        const line=missing.join(', ')+' – bitte ins Bild!';
+        this.bubble(s.npcs.find(n=>n.id==='diana'),line,3.5);
+        this.message(line+' Gleich nochmals auslösen!',4);
+        this.emit('miss',{missing});
+      }
+    }
+
 
     walkable(x, y, r = 18, cat = true) {
       if (!Number.isFinite(x + y) || x - r < 32 || x + r > C.width - 32 || y - r < 32 || y + r > C.height - 32) return false;
@@ -837,9 +1194,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       actor.moving = dist(actor, old) > 0.03;
       return dist(actor, old);
     }
-    safeDrop() {
+    safeDrop(reach=34) {
       const p = this.state.player, angles = [0, 0.45, -0.45, 0.9, -0.9, 1.5, -1.5, Math.PI];
-      for (const radius of [34, 22, 47, 0]) for (const turn of angles) {
+      for (const radius of [reach, 22, 47, 0]) for (const turn of angles) {
         const a = p.angle + turn, target = { x: p.x + Math.cos(a) * radius, y: p.y + Math.sin(a) * radius };
         if (this.walkable(target.x, target.y, p.r, true) && this.clearLine(p, target, true, 6)
           && !this._rects.some(r => r.catPass && circleRect(target.x, target.y, 11, r))) return target;
@@ -848,6 +1205,112 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       return this.walkable(p.x, p.y, p.r) ? copyPoint(p) : null;
     }
 
+    // @UT:CONTACT — one held object, then one trajectory; no timers outside the fixed step.
+    canLaunch() {
+      const p=this.state.player;
+      return !this._rects.some(r=>r.catPass && circleRect(p.x,p.y,5,r));
+    }
+    startTransfer(kind, destination) {
+      const s=this.state, p=s.player, i=this.item(p.carrying);
+      if (!destination || !i || i.status!=='carried' || s.toss) return false;
+      const to=copyPoint(destination), d=dist(p,to);
+      if (kind==='throw' && (!this.canLaunch() || !this.near(destination,destination.r))) return this.drop(false);
+      if (kind!=='slide' && Math.abs(to.x-p.x)>5) p.facing=Math.sign(to.x-p.x);
+      to.z=kind==='throw' ? (i.id==='cup'?25:27) : 11;
+      s.toss={id:i.id,kind,to,...copyPoint(p),safe:this.safeDrop() || copyPoint(p),
+        phase:'windup',at:s.time,progress:0,duration:kind==='slide'?0:8*C.step,
+        place:kind==='throw' && d<36};
+      if (kind==='slide') this.releaseTransfer();
+      return true;
+    }
+    releaseTransfer() {
+      const s=this.state, p=s.player, t=s.toss, i=this.item(t.id);
+      if (p.carrying!==i.id || i.status!=='carried') { s.toss=null; return; }
+      const pass=t.kind==='pass', slide=t.kind==='slide';
+      if (t.kind==='throw' && !this.canLaunch()) {
+        s.toss=null; this.drop(false); return;
+      }
+      t.from=grip(p,s);
+      t.phase='flight'; t.at=s.time; t.progress=0;
+      if (pass) t.duration=.35;
+      else if (slide) t.duration=i.id==='spoon' ? .27 : .15;
+      else t.duration=t.place ? .15 : .25+.21*clamp((dist(t,t.to)-36)/68,0,1);
+      t.safe=this.safeDrop() || t.safe;
+      p.carrying=null; p.releasedAt=s.time;
+      Object.assign(i,t.from,{status:pass?'passing':slide?'sliding':'flight'});
+    }
+    flightPoint(t) {
+      const k=t.progress;
+      const between=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u});
+      if (t.kind==='pass') {
+        // Both directions share the same slot, even for the two offset landing places.
+        const a=this.state.annex, side=Math.sign(t.to.x-a.divider);
+        const entry={x:a.divider-side*24,y:a.ports[0].y,z:32}, exit={...entry,x:a.divider+side*24};
+        if (k<.3) return between(t.from,entry,k/.3);
+        if (k<.65) return between(entry,exit,(k-.3)/.35);
+        return between(exit,t.to,(k-.65)/.35);
+      }
+      if (t.kind==='slide') {
+        const q=between(t.from,t.to,1-(1-k)**2);
+        q.z=Math.max(t.to.z,t.from.z-12*k);
+        return q;
+      }
+      const q=between(t.from,t.to,k);
+      q.z+=4*k*(1-k)*(t.place ? 5 : 33+dist(t,t.to)*.35);
+      return q;
+    }
+    flightClear(a,b,kind) {
+      // A cat can crawl under a table, but a thrown object must clear the tabletop.
+      for (const r of this._rects) {
+        if (!segmentRect(a,b,r,4)) continue;
+        if (kind==='pass' && r.id==='serving-hatch' &&
+            [a,b].every(q=>Math.abs(q.y-this.state.annex.ports[0].y)<9 && q.z>=27)) continue;
+        if (r.catPass && r.type && Math.min(a.z,b.z)>43) continue;
+        return false;
+      }
+      return true;
+    }
+    updateTransfer() {
+      const s=this.state, t=s.toss;
+      if (!t) return;
+      const i=this.item(t.id);
+      t.progress=clamp((s.time-t.at+1e-9)/t.duration,0,1);
+      if (t.phase==='windup') {
+        if (t.progress>=1) this.releaseTransfer();
+        return;
+      }
+      const next=this.flightPoint(t);
+      if (!this.flightClear(i,next,t.kind)) {
+        s.toss=null; this.groundItem(i,t.safe,false);
+        this.message('Etwas im Weg! Die Beute liegt wieder am Boden.',2.2);
+        return;
+      }
+      Object.assign(i,next);
+      if (this.freeLanding(i) && t.kind!=='pass') t.safe=copyPoint(i);
+      if (t.progress<1) return;
+      s.toss=null;
+      if (t.kind!=='throw') {
+        const valid=this.freeLanding(t.to);
+        this.groundItem(i,valid?t.to:t.safe,false,valid && t.kind==='pass');
+        return;
+      }
+      const goal=this.goalFor(i.id);
+      if (!goal || !(dist(t.to,goal)<1) || !this.walkable(goal.x,goal.y)) {
+        this.groundItem(i,t.safe,false); return;
+      }
+      Object.assign(i,copyPoint(goal),{status:'secured',z:0});
+      if (i.id==='spoon') { this.landSpoon(goal); return; }
+      goal.hitAt=s.time;
+      this.sound(goal.x,goal.y,'cup',155);
+      const listener=[...s.npcs].sort((a,b)=>dist(a,goal)-dist(b,goal)).find(n=>this.hear(n,goal,'cup',410));
+      if (listener) this.bubble(listener,'War das die Wäsche?',1.6);
+      this.task(i.id).inspected=true;
+      this.completePlan(i.id,goal);
+    }
+    freeLanding(point) {
+      return this.walkable(point.x,point.y) &&
+        !this.state.items.some(i=>available(i) && dist(i,point)<33);
+    }
     // @UT:DURCHREICHE — only loose objects travel through the shutter.
     passTarget() {
       const s=this.state, ports=s.annex.ports;
@@ -856,8 +1319,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       const far=ports[1-source];
       for(const dy of [0,-38,38]) {
         const spot={x:far.x,y:far.y+dy};
-        if(this.walkable(spot.x,spot.y,s.player.r) && this.clearLine(far,spot) &&
-           !s.items.some(i=>['home','ground'].includes(i.status) && dist(i,spot)<33)) return spot;
+        if(this.freeLanding(spot) && this.clearLine(far,spot)) return spot;
       }
       return null;
     }
@@ -878,11 +1340,13 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     refreshAction() {
       const s = this.state, p = s.player;
       s.target = null;
+      if (s.toss) { s.action={kind:'none',label:s.toss.kind==='pass'?'DURCHREICHEN':'…'}; return; }
       if (p.inBox) { s.action={kind:'stand',label:'RAUS'}; return; }
       if (p.carrying && this.passTarget()) {
         s.action={kind:'pass',label:'DURCHREICHEN',itemId:p.carrying};
         return;
       }
+      if (s.tea) { s.action=this.teaAction(); return; }
       if (s.plan) { s.action=this.planAction(); return; }
       if (p.carrying) {
         const goal = this.goalFor(p.carrying), keys = p.carrying === 'keys';
@@ -900,7 +1364,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       }
       const passed=s.items.find(i=>i.status==='ground' && i.passed);
       if(passed) s.target={...copyPoint(passed),label:passed.name,kind:'passed'};
-      const possible = s.items.filter(i => (i.status === 'home' || i.status === 'ground') && dist(i, p) <= C.reach && this.clearLine(p, i, true));
+      const possible = s.items.filter(i => available(i) && dist(i, p) <= C.reach && this.clearLine(p, i, true));
       possible.sort((a, b) => dist(p, a) - dist(p, b));
       let focus = possible[0];
       const old = possible.find(i => i.id === this._focusItem);
@@ -915,16 +1379,16 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
     performAction() {
       const s = this.state, p = s.player, action = s.action;
-      if (p.stumble > 0 || s.mode!=='playing') return;
+      if (p.stumble > 0 || s.mode!=='playing' || s.toss) return;
       if (action.kind === 'hide') {
         p.inBox=true; p.boxAt=s.time; p.x=s.box.x; p.y=s.box.y; p.moving=false;
         this.message('Niemand da. Nur ein Karton.',2);
       } else if (action.kind === 'stand') this.leaveSeat();
       else if (action.kind === 'pickup') {
         const item = this.item(action.itemId);
-        if (!item || p.carrying || !['home', 'ground'].includes(item.status)) return;
+        if (!item || p.carrying || !available(item)) return;
         item.status = 'carried'; item.passed=false; p.carrying = item.id; this._focusItem = null;
-        if (s.plan) { s.focus=item.id; this.task(item.id).progress=.5; }
+        if (s.plan && !s.tea) { s.focus=item.id; this.task(item.id).progress=.5; }
         const owner=s.npcs.find(n=>n.id===item.owner);
         if(owner&&this.canSee(owner,p)&&owner.distractedUntil<=s.time){
           owner.thoughtUntil=s.time+2.5;
@@ -936,21 +1400,18 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         this.message(s.plan ? this.planHint() : item.id === 'keys' ? 'Schlüssel geschnappt! Zum markierten Blumentopf.' : item.name + ' geschnappt! Ab in deinen Karton.', 3.2);
         this.emit('pickup', { item: item.id }); this.burst(p.x, p.y - 24, '#ffe17a', 6);
       } else if (action.kind === 'pass') {
-        const spot=this.passTarget(), item=this.item(p.carrying);
-        if(spot && item && this.drop(false,spot)){
-          item.passed=true;
-          this.burst(spot.x,spot.y,'#ffe17a',8);
-          this.message(item.name+' durchgereicht! Oben leise herum oder unten über die Dosen?',3.2);
-        }
+        this.startTransfer('pass',this.passTarget());
       } else if (action.kind === 'drop') {
         this.drop(false);
+      } else if (s.tea) {
+        this.doTeaAction(action);
       } else if (s.plan) {
         this.doPlanAction(action);
       } else if (action.kind === 'secure') {
         const item = this.item(p.carrying), task = item && s.tasks.find(t => t.id === item.id);
         if (!item || !task || task.done) return;
         const goal = this.goalFor(item.id);
-        item.status = 'secured'; item.x = goal.x; item.y = goal.y; p.carrying = null; task.done = true;
+        item.status = 'secured'; item.x = goal.x; item.y = goal.y; item.z=0; p.carrying = null; task.done = true;
         const owner = this.witness(task).find(n => n.id === item.owner);
         s.score += 1000;
         this.emit('secure', { item: item.id, witnessed: !!owner, completed: s.tasks.filter(t => t.done).length });
@@ -967,31 +1428,45 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       } else if (s.messageTime <= 0.4) this.message('Geh näher an Sandwich, Schlüssel oder Handy.', 1.8);
       this.refreshAction();
     }
-    drop(caught, destination = null) {
+    drop(caught) {
       const s = this.state, p = s.player, item = this.item(p.carrying);
       if (!item) return false;
-      const spot = destination || this.safeDrop();
+      const spot = this.safeDrop(!caught && item.id==='spoon' ? 54 : 34);
       if (!spot) { this.message('Hier ist es zu eng zum Ablegen.', 1.8); return false; }
-      item.status = 'ground'; item.x = spot.x; item.y = spot.y; p.carrying = null; this._phoneTimer = 4;
-      if (s.plan) this.task(item.id).progress=0;
-      item.inspected = false;
+      if (!caught && (item.id==='spoon' || item.id==='slipper')) return this.startTransfer('slide',spot);
+      if (s.toss?.id===item.id) s.toss=null;
+      p.carrying=null;
+      this.groundItem(item,spot,caught);
+      return true;
+    }
+    groundItem(item,spot,caught,passed=false) {
+      const s=this.state;
+      Object.assign(item,copyPoint(spot),{status:'ground',z:0,inspected:false,passed});
+      this._phoneTimer = 4;
+      if (s.plan && !s.tea) this.task(item.id).progress=0;
       this.emit('drop', { item: item.id, caught: !!caught });
-      if (!caught) this.message(item.name + ' abgelegt. Du kannst es wieder schnappen.', 2.2);
+      if (passed) {
+        this.burst(spot.x,spot.y,'#ffe17a',8);
+        this.message(item.name+' durchgereicht! Oben leise herum oder unten über die Dosen?',3.2);
+      } else if (!caught) this.message(item.name + ' abgelegt. Noch eine Pfote frei!', 2.2);
       for (const n of s.npcs) if (n.id === item.owner && this.canSee(n, spot) && ['discovered', 'chase'].includes(n.state)) {
         n.calm = 2; this.beginSearch(n, spot); this.bubble(n, 'Da liegt es ja …', 2);
       }
-      return true;
+      if (item.id==='spoon') this.hearSpoon(spot);
     }
     meow() {
       const s = this.state, p = s.player;
       if (p.meowCooldown > 0 || p.stumble > 0 || p.inBox || s.mode==='paused') return;
+      const gathering=s.tea?.stage===2 && this.near(s.tea.pillow,145);
       const atDoor = s.plan && this.pending('door') && !p.carrying && this.near(s.props.door);
       p.meowCooldown = C.meowCooldown; this.sound(p.x, p.y, 'meow', C.meowRadius);
       this.popup(p.x, p.y - 120, 'MIAU!', '#745827');
       const distracted = [];
       for (const n of s.npcs) {
+        if (n.state==='photo') continue;
         if (!this.hear(n, p, 'meow', atDoor && n.id==='diana' ? 440 : C.meowRadius,
           atDoor && n.id==='diana' ? 7 : C.meowDistraction)) continue;
+        if (gathering) this.reserveSpot(n,'meow');
         if (atDoor && n.id==='diana') {
           // Stand beside the caller, even if Ted sits at the very edge of the mat.
           n.target={x:p.x<=1022?p.x+75:p.x-75,y:Math.max(73,p.y)};
@@ -999,6 +1474,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         distracted.push(n.name);
       }
       this.emit('meow', { heard: distracted.length, martin: s.npcs.some(n=>n.id==='martin' && distracted.includes(n.name)) });
+      if (gathering && distracted.length) { this.message(distracted.join(', ')+(distracted.length===1?' kommt':' kommen')+' zum Kissen!',2); return; }
       if (atDoor && distracted.includes('Diana')) {
         p.sitting='door'; s.focus='door'; this.message('Diana kommt. Keine Pfote bewegen!',2);
       } else if (distracted.length) this.message(distracted.join(', ') + ' abgelenkt. Du hast ' + C.meowDistraction + ' Sekunden für deinen Streich!', C.meowDistraction);
@@ -1024,7 +1500,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
     ownItemVisible(n) {
       const p = this.state.player, item = this.item(p.carrying);
-      return !!(item && item.owner === n.id && item.status === 'carried' && this.canSee(n, p));
+      return !!(item && (item.owner===n.id || (item.id==='spoon' && p.x>1140 &&
+        n.id===(this.state.routine==='evening'?'lara':'diana'))) && item.status === 'carried' && this.canSee(n, p));
     }
     setNPCState(n, state, target = null) {
       n.state = state; n.stateTime = 0; n.target = target && copyPoint(target);
@@ -1050,13 +1527,14 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     hear(n, point, kind, radius = C.meowRadius, duration = 0) {
       const s = this.state;
       if (!this.audible(n,point,radius)) {
-        // Clanging cans carry around open doorways. Ordinary calls still stop at walls.
-        if(kind!=='shortcut' || dist(n,point)>radius) return false;
+        // A loud prop carries through a doorway only if its sound can travel the entire route.
+        const carries=kind==='shortcut' || (s.tea && ['spoon','soil','radio','bowl','timer','trail'].includes(kind));
+        if(!carries || dist(n,point)>radius) return false;
         const path=this.findPath(n,point,false);
         if(!path.length || path.reduce((d,q,i)=>d+dist(i?path[i-1]:n,q),0)>radius) return false;
       }
       if (['chase', 'discovered'].includes(n.state) && this.ownItemVisible(n)) return false;
-      if (kind !== 'meow' && n.distractedUntil > s.time && duration<=n.distractedUntil-s.time) return false;
+      if (kind!=='meow' && kind!=='spoon' && n.distractedUntil > s.time && duration<=n.distractedUntil-s.time) return false;
       const reply = { martin: 'Klingelt der Ofen?', lara: 'Ted? Wo steckst du?', diana: 'Was liegt denn da?' };
       this.setNPCState(n, 'attention', point);
       n.source = kind;
@@ -1128,6 +1606,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       this.witness(this.item(this.state.player.carrying));
       n.lastKnown = copyPoint(this.state.player); this.setNPCState(n, 'discovered', n.lastKnown);
       n.alert = 1; this.bubble(n, this.state.plan ? 'TED! Gib das wieder her!' : phrases[n.id].notice, 2.4);
+      if (this.state.tea) this.message(n.name+' sieht den Löffel! Versteck dich unter einem Tisch.',2.6);
       this.emit('discovered', { npc: n.id });
     }
     catchPlayer(n) {
@@ -1138,7 +1617,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       s.catches++; this.bubble(n, phrases[n.id].caught, 2.5);
       n.calm = 4.5; this.setNPCState(n, 'return', n.home);
       this.burst(p.x, p.y - 22, '#efb1a5', 10); this.popup(p.x, p.y - 58, 'UPPS!', '#ffe4ba');
-      this.message('Erwischt! Die Beute liegt hier. Kurz sammeln und weitermachen.', 3);
+      this.message(n.name+' hat dich erwischt! Sammle die Beute wieder ein.', 3);
       this.emit('caught', { npc: n.id, catches: s.catches }); return true;
     }
     updateNPC(n, dt) {
@@ -1146,6 +1625,19 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       n.stateTime += dt; n.calm = Math.max(0, n.calm - dt); n.bubbleTime = Math.max(0, n.bubbleTime - dt);
       if (!n.bubbleTime) n.bubble = '';
       n.alert = Math.max(0, n.alert - dt * 0.17);
+      if (n.state==='photo') {
+        if (s.time>n.holdUntil && !s.tea.deadline) {
+          this.setNPCState(n,'return',n.home);
+        } else {
+          if (this.navigate(n,n.target,112,dt)) {
+            n.angle=Math.atan2(s.tea.pillow.y-n.y,s.tea.pillow.x-n.x);
+            n.moving=false;
+          }
+          return;
+        }
+      }
+      if (s.tea && n.id==='lara') this.followTrail(n);
+      if (n.state==='photo') return;
       if (n.distractedUntil <= s.time) this.noticeClues(n);
       const sees = this.ownItemVisible(n) && n.distractedUntil <= s.time;
       if (sees && n.calm <= 0 && !['discovered', 'chase'].includes(n.state)) this.beginDiscovery(n);
@@ -1159,7 +1651,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         if (sees) { n.lastKnown = copyPoint(p); n.target = copyPoint(p); n.lostSight = 0; }
         else n.lostSight += dt;
         if (n.lostSight > 1 || n.chaseTime >= C.chase) {
-          if (n.lostSight>1 && p.carrying && this.item(p.carrying).owner===n.id)
+          if (n.lostSight>1 && p.carrying && (s.tea || this.item(p.carrying).owner===n.id))
             this.message('Fast erwischt! '+n.name+' sucht noch an der letzten Spur.',2.4);
           n.calm = n.chaseTime >= C.chase ? 2.5 : 0.6;
           this.bubble(n, phrases[n.id].search, 2.3); this.beginSearch(n, n.lastKnown);
@@ -1174,7 +1666,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       } else if (n.state === 'investigate' || n.state === 'search') {
         const arrived = this.navigate(n, n.target, n.id === 'diana' ? 112 : 99, dt);
         if (arrived) { n.inspectWait += dt; n.angle += dt * Math.sin(n.stateTime * 2) * 0.6; }
-        if ((n.inspectWait >= 1.55 || n.stateTime > 10) && n.distractedUntil <= s.time) {
+        if ((n.inspectWait >= 1.55 || n.stateTime > (s.tea && ['spoon','soil','camera'].includes(n.source)?24:10)) && n.distractedUntil <= s.time) {
           if (n.state === 'investigate' && s.chaos >= 60) this.beginSearch(n,n.target);
           else if (n.sweep?.length) this.setNPCState(n,'search',n.sweep.shift());
           else this.setNPCState(n, 'return', n.home);
@@ -1200,7 +1692,12 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
     updatePranks(dt) {
       const s = this.state, p = s.player;
-      if (s.plan) this.updatePlans(dt);
+      if (s.tea?.stage===0) {
+        const spoon=this.item('spoon');
+        this.task('spoon').progress=spoon.status==='home'?0:spoon.x>s.annex.divider?.7:.32;
+      }
+      if (s.tea?.stage===2) this.updatePhoto(dt);
+      else if (s.plan && !s.tea) this.updatePlans(dt);
       for (const prank of s.pranks) {
         if (!prank.done && dist(prank, p) < 33) {
           prank.done = true; s.score += 100;
@@ -1275,26 +1772,29 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       p.invulnerable = Math.max(0, p.invulnerable - dt); p.stumble = Math.max(0, p.stumble - dt);
       p.moving = false;
       p.sneaking=false;
-      if (p.stumble <= 0) {
+      if (p.stumble <= 0 && !s.tea?.pose) {
         const length = Math.hypot(x, y), scale = length > 1 ? 1 / length : 1;
         if (length > 0.05) {
           if (p.inBox || p.sitting) this.leaveSeat();
           p.angle = Math.atan2(y, x);
+          if (s.toss?.phase!=='windup' && Math.abs(Math.cos(p.angle))>.25) p.facing=Math.sign(x);
           p.sneaking=!!input.sneak || length<=.55;
           const speed = (p.carrying ? C.carry : C.walk)*(input.sneak ? .48 : 1);
-          const oldX=p.x;
+          const old=copyPoint(p);
           const moved = this.moveActor(p, x * scale * speed * dt, y * scale * speed * dt, true);
-          this.checkShortcut(oldX);
+          this.checkShortcut(old.x);
           p.anim += moved;
+          this.pawContact(old,moved,p.sneaking?40:54);
         }
       }
       this.refreshAction();
       if (meow) this.meow();
       if (action && !(meow && p.sitting==='door')) this.performAction();
       if (s.mode === 'won') return;
+      this.updateTransfer();
       if (p.carrying) {
         const item = this.item(p.carrying);
-        item.x = p.x; item.y = p.y;
+        Object.assign(item,grip(p,s));
         if (item.id === 'phone') {
           this._phoneTimer -= dt;
           if (this._phoneTimer <= 0) {
@@ -1304,7 +1804,19 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
           }
         }
       }
-      for (const n of s.npcs) this.updateNPC(n, dt);
+      for (const n of s.npcs) {
+        this.updateNPC(n,dt);
+        n.lookAngle=n.angle;
+        n.bodyAngle+=angleDiff(n.lookAngle,n.bodyAngle)*(1-Math.exp(-dt*7));
+        if (s.tea) {
+          n.acting=null;
+          if (!n.moving && n.state!=='chase' && n.state!=='discovered') {
+            if (n.id==='martin' && (dist(n,this.item('spoon').home)<170 || dist(n,s.tea.table)<140)) n.acting='count';
+            if (n.id==='lara' && ((n.source==='trail' && n.state==='investigate') || dist(n,s.tea.soil)<150)) n.acting='garden';
+            if (n.id==='diana' && s.tea.stage===2) n.acting='phone';
+          }
+        }
+      }
       // Gentle resident separation prevents doorway stacks without blocking the cat.
       for (let i = 0; i < s.npcs.length; i++) for (let j = i + 1; j < s.npcs.length; j++) {
         const a = s.npcs[i], b = s.npcs[j], d = dist(a, b);
@@ -1356,6 +1868,14 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if (plan==='cup'||plan==='slipper') {
         go(g.item(plan));press('meowPressed');press();
         check(p.carrying===plan,name+' pickup');go(g.goalFor(plan));press();
+        if(plan==='cup'){
+          check(!g.allDone() && s.toss && g.item('cup').status==='carried',name+' windup');
+          for(let frame=0;s.toss && frame<40;frame++){
+            check(!g.allDone() && !g.events.some(e=>e.type==='achievement'),name+' before landing');
+            tick();
+          }
+          check(!s.toss && g.item('cup').status==='secured',name+' contact');
+        }
       } else if (plan==='soil') {
         go(q.soil);press();go(q.rug);
         check(!g.allDone(),name+' needs action');press();
@@ -1435,6 +1955,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       for(const side of [0,1]){
         Object.assign(ted,a.ports[side]);
         for(let i=0;i<2;i++){wing.update(C.step,{actionPressed:true});wing.update(C.step);}
+        check(world.toss && key.status==='carried' && !key.passed,routine+' before pass');
+        for(let frame=0;world.toss && frame<40;frame++)wing.update(C.step);
         check(!ted.carrying && key.status==='ground' && dist(key,a.ports[1-side])<1,routine+' hatch');
       }
       passed.push(routine+'/wintergarten');
@@ -1458,6 +1980,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const seed = n => { const s = Math.sin(n * 12.9898 + 4.141) * 43758.5453; return s - Math.floor(s); };
+  const overlaps = (a,b) => a.x < b.x+b.w+5 && a.x+a.w+5 > b.x && a.y < b.y+b.h+5 && a.y+a.h+5 > b.y;
 
   function rounded(ctx, x, y, w, h, r) {
     r = Math.max(0, Math.min(r || 0, w / 2, h / 2));
@@ -1512,6 +2035,13 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       rect(ctx,-16,-15,30,31,'#f0835f',INK,7,2.5);
       ellipse(ctx,-1,-13,14,4,'#753922','#fff1c1',2);
       paw(ctx,-1,3,14,'#fff1c1',-.2);
+    } else if (kind === 'spoon') {
+      ctx.rotate(.66);
+      line(ctx, [[0, -8], [0, 19]], INK, 8);
+      line(ctx, [[0, -8], [0, 19]], '#d3e4e8', 4);
+      ellipse(ctx, 0, -13, 9, 12, '#b1c9ce', INK, 2.5);
+      line(ctx, [[-4,-9], [-5,-14], [-2,-19], [1,-20]], '#fffef0', 2.7);
+      ellipse(ctx, 0, 19, 2.5, 3, '#f6f9ea');
     } else if (kind === 'slipper') {
       ctx.rotate(-.5);rect(ctx,-12,-23,24,46,'#fce1bd',INK,12,2.5);
       rect(ctx,-14,-24,28,26,'#d188bc',INK,11,2.5);
@@ -1582,23 +2112,29 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     camera(state, dt) {
       const ww = state.worldWidth || 1280, wh = state.worldHeight || 900;
       const fit = Math.min((this.width - 34) / (ww + 30), (this.height - 24) / (wh + 80));
-      const overview = this.width >= 900 && this.height >= 525 && fit >= .5;
-      const scale = overview ? Math.min(1.15, fit) : Math.min(this.height <= 280 ? .82 : 1.02, clamp(this.width / 575, .78, 1.02));
       const p = state.player || { x: ww / 2, y: wh / 2 };
+      const finale = state.tea?.stage === 2 && p.x > state.annex.divider;
+      const overview = !finale && this.width >= 900 && this.height >= 525 && fit >= .5;
+      let targetZoom = overview ? Math.min(1.15, fit) : Math.min(this.height <= 280 ? .82 : 1.02, clamp(this.width / 575, .78, 1.02));
+      const framing = finale ? clamp(2-dist(p,state.tea.pillow)/100,0,1) : 0;
+      if(framing)targetZoom+=framing*(clamp((this.height-4)/275,.63,targetZoom)-targetZoom);
+      const snap = !this.cameraReady || (this.prevMode === 'menu' && state.mode !== 'menu');
+      const follow = snap || this.lowMotion ? 1 : state.mode==='paused' ? 0 : 1 - Math.exp(-Math.max(0, dt || 0) * 10);
+      const scale = this.view.scale + (targetZoom - this.view.scale) * follow;
       let targetX = overview ? ww / 2 : p.x;
       let targetY = overview ? wh / 2 - 20 : p.y - Math.min(78, this.height / scale * .25);
       const halfW = this.width / scale / 2, halfH = this.height / scale / 2;
       if (!overview) {
+        if (framing) {
+          targetX += (state.tea.pillow.x - targetX) * framing;
+          targetY += (state.tea.pillow.y - 80 - targetY) * framing;
+        }
         targetX = halfW * 2 >= ww + 90 ? ww / 2 : clamp(targetX, halfW - 45, ww + 45 - halfW);
         targetY = halfH * 2 >= wh + 130 ? wh / 2 - 20 : clamp(targetY, halfH - 100, wh + 40 - halfH);
       }
-      if (!this.cameraReady || (this.prevMode === 'menu' && state.mode !== 'menu')) {
-        this.view.x = targetX; this.view.y = targetY; this.cameraReady = true;
-      } else {
-        const follow = 1 - Math.exp(-Math.max(0, dt || 0) * 10);
-        this.view.x += (targetX - this.view.x) * follow;
-        this.view.y += (targetY - this.view.y) * follow;
-      }
+      this.cameraReady = true;
+      this.view.x += (targetX - this.view.x) * follow;
+      this.view.y += (targetY - this.view.y) * follow;
       this.view.scale = scale; this.view.width = this.width; this.view.height = this.height; this.view.overview = overview;
       this.prevMode = state.mode;
     }
@@ -1620,9 +2156,11 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if (state.player.moving || state.player.carrying || this.lastApartment !== state) this.stillAt=state.time;
       this.lastApartment=state;
       this.bubbles.length = 0; this.headBounds.length = 0; this.nameLabels.length = 0;
+      this.reserved = this.overlayBounds();
       this.updateFootprints(state, state.mode==='playing'?dt:0);
       this.drawFloorDetails(state);
-      if (state.plan) this.drawProps(state);
+      if (state.tea) this.drawTeaFloor(state);
+      else if (state.plan) this.drawProps(state);
       const loaf = state.items.find(i => i.id==='sandwich');
       if (loaf && loaf.status!=='home') {
         const {x,y} = loaf.home;
@@ -1643,6 +2181,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       for (const w of state.walls || []) layers.push({ y: w.y + w.h, kind: 'wall', value: w });
       if (state.pot) layers.push({ y: state.pot.y + 20, kind: 'pot', value: state.pot });
       if (state.box) layers.push({ y: state.box.y + 32, kind: 'box', value: state.box });
+      if (state.tea) layers.push({ y: state.tea.table.y - 4, kind: 'teacup' });
       for (const npc of state.npcs || []) layers.push({ y: npc.y, kind: 'npc', value: npc });
       if (state.player && !state.player.inBox) layers.push({y:state.player.y+8,kind:'ted',value:state.player});
       for (const item of state.items || []) if (item.status === 'home' || item.status === 'ground') layers.push({ y: item.status === 'ground' ? 950 : item.y + 2, kind: 'item', value: item });
@@ -1652,20 +2191,29 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         else if (layer.kind === 'wall') this.drawWall(layer.value, state);
         else if (layer.kind === 'pot') this.drawGoalPot(state);
         else if (layer.kind === 'box') this.drawBox(state);
+        else if (layer.kind === 'teacup') this.drawTeaCup(state);
         else if (layer.kind === 'npc') this.drawPerson(layer.value, state);
         else if (layer.kind === 'ted') this.drawTed(layer.value, state);
         else this.drawItem(layer.value, state);
       }
-      for (const name of this.nameLabels) {
-        const q=this.worldToScreen(name);
-        if(this.headBounds.some(b=>q.x+31>b.x && q.x-31<b.x+b.w && q.y+12>b.y && q.y-12<b.y+b.h))continue;
-        this.worldLabel(name.text,name.x,name.y,name.fill,name.stroke,13);
-      }
-      if (state.plan) this.drawPlanMarker(state);
+      if(state.tea?.stage===2)this.drawViewfinder(state.tea);
+      if (state.plan || state.tea) this.drawPlanMarker(state);
+      if (state.toss?.phase === 'flight') this.drawTransfer(state);
       this.drawParticles(state);
       ctx.restore();
-      this.drawSpeech(state);
+      this.drawSoundSigns(state);
       this.drawTargetArrow(state);
+      this.drawSpeech(state);
+      ctx.save();ctx.translate(this.width/2,this.height/2);ctx.scale(z,z);ctx.translate(-this.view.x,-this.view.y);
+      for (const name of this.nameLabels) {
+        const q=this.worldToScreen(name);
+        const bounds={x:q.x-31,y:q.y-12,w:62,h:24};
+        if(bounds.x<0 || bounds.x+62>this.width || bounds.y<0 || bounds.y+24>this.height)continue;
+        if([...this.headBounds,...this.reserved].some(b=>overlaps(bounds,b)))continue;
+        this.reserved.push(bounds);
+        this.worldLabel(name.text,name.x,name.y,name.fill,name.stroke,13);
+      }
+      ctx.restore();
       this.drawRoomChip(state);
       this.metrics.drawnHeads = this.headBounds.map(b => ({ id: b.id, height: b.h, width: b.w }));
     }
@@ -1676,6 +2224,20 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + this.height, this.height); ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // The HUD can cover much of a short landscape canvas. Reserve only its visible paper notes.
+    overlayBounds() {
+      const stage=this.canvas.parentElement;
+      if(!stage)return [];
+      if(!this.notes)this.notes=Array.from(stage.querySelectorAll('#photo-roll,#game-message,#ready-hint,#distraction-hud'));
+      const visible=this.notes.filter(note=>!note.hidden);
+      if(!visible.length)return [];
+      const canvas=this.canvas.getBoundingClientRect();
+      return visible.map(note=>{
+        const r=note.getBoundingClientRect();
+        return {x:r.left-canvas.left,y:r.top-canvas.top,w:r.width,h:r.height};
+      });
     }
 
     makeLayer(width, height) {
@@ -1771,7 +2333,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         ellipse(ctx,12,0,4,9,'#b2bfba','#554837',1.6);
         paw(ctx,-1,0,9,'#fff6d8',0);ctx.restore();
       }
-      text(ctx,'DOSENALARM!',x+69,y,16,'#92452b','left','900');
+      text(ctx,'DOSENALARM!',x+41,y+43,15,'#92452b','left','900');
     }
 
     rug(x, y, w, h, fill, edge) {
@@ -1828,7 +2390,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       rect(ctx, w.x, w.y - 9, w.w, Math.max(9, w.h - 2), '#faf0d7', null, 2);
       line(ctx, [[w.x + 2, w.y + w.h], [w.x + w.w - 2, w.y + w.h]], '#76917b', 3);
       if(w.id==='serving-hatch'){
-        const x=state.annex.divider, y=state.annex.ports[0].y;
+        const x=state.annex.divider, y=state.annex.ports[0].y-24;
         rect(ctx,x-21,y-45,42,90,'#815235','#5b422a',5,3);
         rect(ctx,x-18,y-31,36,62,'#41594b','#e6c48a',4,2);
         for(const sign of [-1,1]) line(ctx,[[x+sign*4,y-9],[x+sign*12,y],[x+sign*4,y+9]],'#ffdf82',3);
@@ -1993,19 +2555,142 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       }
     }
 
+    // @UT:TEETISCH — the pale mat and its prints share the simulation's contact geometry.
+    drawTeaFloor(s) {
+      const ctx=this.ctx, a=s.tea, m=a.mat;
+      if(a.stage>=1) {
+        this.rug(m.x,m.y,m.w,m.h,'#fff4cf','#ad7659');
+        for(const mark of a.prints) paw(ctx,mark.x,mark.y,16,'#825137',mark.angle+Math.PI/2);
+        for(const mark of a.marks) paw(ctx,mark.x,mark.y,21,'#613c2a',mark.angle+Math.PI/2);
+        const soil=a.soil;
+        ctx.save();ctx.translate(soil.x,soil.y);
+        ellipse(ctx,4,6,38,12,'#714c3638');
+        polygon(ctx,[[-25,-18],[24,-18],[20,5],[-19,5]],'#d48558','#6b4733',2);
+        ellipse(ctx,0,-16,26,11,'#63402e','#e79c6c',5);
+        line(ctx,[[7,-17],[23,-41]],'#526755',5);
+        ellipse(ctx,23,-41,5,6,null,'#526755',3);
+        for(let i=0;i<26;i++)ellipse(ctx,seed(i)*77-42,seed(i+37)*18-4,seed(i+5)*3+1,2,i%2?'#93603b':'#714529');
+        ctx.restore();
+        const lara=s.npcs.find(n=>n.id==='lara');
+        const digging=s.sounds.find(q=>q.kind==='soil' && dist(q,soil)<1);
+        const putDown=a.stage===2 || a.dirty;
+        const lift=this.lowMotion ? 0 : putDown ? clamp(((digging?.life || 0)-.47)/.43,0,1) : 1;
+        const waterHere=dist(lara,soil)<135;
+        if(putDown || waterHere){
+          const x=soil.x+67, y=soil.y+17;
+          this.wateringCan(ctx,x+(waterHere?lara.x+32-x:0)*lift,y+(waterHere?lara.y-16-y:-23)*lift);
+        }
+        ellipse(ctx,a.fern.x,a.fern.y,28,19,'#8b553b55','#93623d',1.5);
+        for(let k=0;k<12;k++)ellipse(ctx,a.fern.x+seed(k+7)*45-22,a.fern.y+seed(k+17)*18-9,3,2,'#694833');
+      }
+      if(a.stage!==2)return;
+      const f=a.frame, ready=a.inFrame, live=!!a.deadline;
+      ctx.save();
+      rect(ctx,f.x,f.y,f.w,f.h,live?'#fff2b831':'#fffdf326',null,12);
+      ctx.setLineDash([8,8]);
+      rect(ctx,f.x,f.y,f.w,f.h,null,live?'#a74d32':'#406a61',12,2);
+      ctx.setLineDash([]);
+      for(const [id,spot] of Object.entries(a.spots)){
+        ellipse(ctx,spot.x,spot.y,24,14,ready.includes(id)?'#e9f6cc':'#fff9e8cc',COLORS[id],3);
+        if(ready.includes(id))this.tick(spot.x+23,spot.y+1,10);
+        else text(ctx,id[0].toUpperCase(),spot.x,spot.y,15,INK);
+      }
+      // A vintage radio, a china bowl, Ted's embroidered cushion and a tripod.
+      ctx.save();ctx.translate(a.radio.x,a.radio.y);
+      line(ctx,[[18,-28],[30,-55]],INK,3);ellipse(ctx,30,-55,3,3,'#df765c');
+      rect(ctx,-17,-42,34,20,null,INK,6,4);
+      rect(ctx,-29,-33,58,37,'#da7452',INK,6,2.5);
+      rect(ctx,-24,-28,48,6,'#ffdfa0',INK,2,1.5);
+      line(ctx,[[-7,-28],[-7,-22]],INK,2);
+      for(let k=0;k<4;k++)line(ctx,[[-20,-17+k*5],[2,-17+k*5]],'#713e31',2);
+      ellipse(ctx,15,-9,7,7,'#fde7b6',INK,1.8);ctx.restore();
+      ctx.save();ctx.translate(a.bowl.x,a.bowl.y);
+      ellipse(ctx,0,8,31,8,'#47574944');
+      polygon(ctx,[[-30,-9],[30,-9],[21,9],[-21,9]],'#7b91bb',INK,2);
+      ellipse(ctx,0,-9,29,11,'#fae5be',INK,2);
+      for(let i=0;i<19;i++)ellipse(ctx,seed(i+3)*40-20,seed(i+25)*11-15,4,3,i%2?'#a36540':'#704732');
+      paw(ctx,0,3,11,'#fff3d5',.12);ctx.restore();
+      this.cushion(ctx,a.pillow.x,a.pillow.y);
+      ctx.translate(a.timer.x,a.timer.y);
+      line(ctx,[[-18,5],[0,-34],[18,5]],INK,4);line(ctx,[[0,-34],[0,9]],'#406052',4);
+      rect(ctx,-23,-58,46,28,'#274437',INK,5,2);
+      rect(ctx,-19,-54,38,20,'#9ad1c0',null,3);
+      ellipse(ctx,-13,-48,3,3,live?'#ed563c':PAPER);
+      if(live)text(ctx,Math.max(0,Math.ceil(a.deadline-s.time)),5,-43,16,INK);
+      else ellipse(ctx,2,-44,7,7,'#42655f',PAPER,2);
+      ctx.restore();
+    }
+
+    drawViewfinder(a) {
+      // Feet belong inside the dashed line. The lens also needs room for upright heads.
+      const ctx=this.ctx, f=a.frame;
+      for(const sx of [-1,1]) for(const sy of [-1,1]){
+        const x=sx>0?f.x+f.w:f.x, y=sy>0?f.y+f.h:f.y-89;
+        const p=this.worldToScreen(x-sx*11,y-sy*11), radius=14*this.view.scale;
+        if(this.headBounds.some(b=>overlaps({x:p.x-radius,y:p.y-radius,w:radius*2,h:radius*2},b)))continue;
+        const bracket=[[x-sx*23,y],[x,y],[x,y-sy*23]];
+        line(ctx,bracket,PAPER,9);line(ctx,bracket,a.deadline?'#c85d40':INK,4);
+      }
+    }
+
+    cushion(ctx,x,y) {
+      ctx.save();ctx.translate(x,y);
+      ellipse(ctx,3,8,54,22,'#593c3e36');
+      for(const sx of [-1,1])for(const sy of [-1,1])
+        ellipse(ctx,48*sx,17*sy,6,5,'#ffd382','#975046',2);
+      rect(ctx,-49,-21,98,47,'#bb6052',INK,19,2.5);
+      rect(ctx,-49,-25,98,43,'#ec8b73','#975046',18,2);
+      ctx.setLineDash([4,4]);rect(ctx,-43,-20,86,33,null,'#ffdfb1',14,2);
+      paw(ctx,0,-3,25,'#ffdb98',-.2);ctx.restore();
+    }
+
+    wateringCan(ctx,x,y) {
+      ctx.save();ctx.translate(x,y);
+      ellipse(ctx,15,-11,14,13,null,INK,5);
+      ellipse(ctx,15,-11,14,13,null,'#a6d1ad',2);
+      polygon(ctx,[[-11,-10],[-31,-26],[-35,-20],[-12,2]],'#70ae89',INK,2);
+      rect(ctx,-15,-24,31,29,'#7db595',INK,6,2);
+      ellipse(ctx,0,-23,15,5,'#346b52',INK,1.5);
+      paw(ctx,0,-8,13,'#fff6c8',0);ctx.restore();
+    }
+
+    drawTeaCup(s) {
+      const ctx=this.ctx, a=s.tea, age=s.time-a.clinkAt;
+      const lean=!this.lowMotion && age>=0 && age<.62 ? .23*Math.sin(27*age)*(1-age/.62) : 0;
+      ctx.save();ctx.translate(a.table.x,a.table.y);
+      ellipse(ctx,0,-3,27,10,'#fff5dd','#5a837b',2.5);
+      ellipse(ctx,0,-3,21,6,null,'#be8e58',1.6);
+      ctx.rotate(lean);
+      ellipse(ctx,16,-15,8,8,null,INK,6);ellipse(ctx,16,-15,8,8,null,PAPER,3);
+      rect(ctx,-17,-25,33,24,PAPER,INK,9,2.4);
+      line(ctx,[[-15,-13],[-8,-10],[9,-10],[14,-13]],'#6a9b98',3);
+      ellipse(ctx,0,-24,17,7,'#a35938',INK,2);
+      ellipse(ctx,0,-25,15,5,null,'#ffe7b5',2);
+      if(s.items.some(i=>i.id==='spoon' && i.status==='secured')){
+        line(ctx,[[-3,-24],[-18,-48]],INK,7);
+        line(ctx,[[-3,-24],[-18,-48]],'#d3e4e8',3.5);
+        ellipse(ctx,-18,-48,3,4,'#e1eff4',INK,1.4);
+      }
+      ctx.restore();
+    }
+
     // @UT:PROPS — floor decorations share coordinates with actions, never with navigation.
     drawProps(s) {
       const ctx=this.ctx, q=s.props;
       const task=id=>s.tasks.find(t=>t.id===id);
       if (task('cup')) {
         const {x,y}=q.basket;
+        const age=s.time-q.basket.hitAt;
+        const bounce=!this.lowMotion && age>=0 && age<.28 ? Math.sin(age/.28*Math.PI) : 0;
+        ctx.save();ctx.translate(x,y);ctx.scale(1+.07*bounce,1-.13*bounce);ctx.translate(-x,-y);
         ellipse(ctx,x,y+10,40,14,'#57413133');
         polygon(ctx,[[x-37,y-20],[x+37,y-20],[x+30,y+13],[x-30,y+13]],'#8ebeb5',INK,2.5);
         ellipse(ctx,x,y-20,37,12,'#49756f',INK,2.5);
         for(let i=-2;i<=2;i++)line(ctx,[[x+i*11,y-3],[x+i*11,y+6]],'#e6f2dc',4);
         for(let i=-1;i<=1;i++)ellipse(ctx,x+i*16,y-20,13,9+i*3,['#f1c981','#fff8dc','#d9add1'][i+1]);
-        line(ctx,[[x-36,y-15],[x-20,y-10],[x+19,y-10],[x+36,y-15]],'#bee0cf',5);
-        if(s.toss && (this.lowMotion||s.time-s.toss.at>=.46)) itemIcon(ctx,'cup',x+7,y-29,31,.35);
+        if(s.items.some(i=>i.id==='cup' && i.status==='secured'))itemIcon(ctx,'cup',x,y-25,33,.27);
+        this.basketRim(q.basket);
+        ctx.restore();
       }
       if (task('soil')) {
         const {x,y}=q.soil;
@@ -2050,30 +2735,42 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
           ellipse(ctx,x,y-10,19,19,'#ec8766',INK,2);
           ellipse(ctx,x,y-10,14,14,'#fff2c9',INK,1.5);
           line(ctx,[[x,y-20],[x,y-10],[x+7,y-6]],INK,2.5);
-        } else if(d.id==='can'){
-          ellipse(ctx,x+15,y-10,13,12,null,INK,4);
-          polygon(ctx,[[x-9,y-8],[x-31,y-23],[x-34,y-19],[x-12,y+3]],'#70ae89',INK,2);
-          rect(ctx,x-15,y-22,31,29,'#7db595',INK,6,2);
-          ellipse(ctx,x,y-21,15,4,'#346b52',INK,1.5);
-          paw(ctx,x,y-7,13,'#fff6c8',0);
-        } else itemIcon(ctx,'phone',x,y-13,39,.23);
+        } else if(d.id==='can') this.wateringCan(ctx,x,y);
+        else itemIcon(ctx,'phone',x,y-13,39,.23);
         if(n.distractedUntil>s.time)this.tick(x+19,y-27,11/this.view.scale);
       }
     }
+    basketRim({x,y}) {
+      line(this.ctx,[[x-36,y-15],[x-20,y-10],[x+19,y-10],[x+36,y-15]],'#bee0cf',6);
+    }
+
+    drawTransfer(s) {
+      const ctx=this.ctx, a=s.toss, i=s.items.find(o=>o.id===a.id);
+      if(!i || !['flight','passing','sliding'].includes(i.status))return;
+      const u=a.progress, arc=a.kind==='throw', {x,y}=i;
+      const base=a.from.z+(a.to.z-a.from.z)*u;
+      const height=this.lowMotion && arc ? base+(i.z-base)*.17 : i.z;
+      const lift=clamp(height/85,0,1), lean=arc ? .27*u : 0;
+      const tilt=this.lowMotion ? lean : lean+Math.sin(u*Math.PI)*(arc?-.77:.22);
+      ctx.save();ctx.globalAlpha=.28-lift*.16;
+      ellipse(ctx,x,y,17-7*lift,6-3*lift,INK);ctx.restore();
+      itemIcon(ctx,i.id,x,y-height,Math.max(33,23/this.view.scale)+lift*3,tilt);
+      if(i.id==='cup' && arc && height<32 && dist(i,s.props.basket)<18)this.basketRim(s.props.basket);
+    }
+
     drawPlanMarker(s) {
       const ctx=this.ctx, z=this.view.scale, t=s.target;
-      if(s.toss && !this.lowMotion && s.time-s.toss.at<.46){
-        const k=(s.time-s.toss.at)/.46, q=s.props.basket;
-        itemIcon(ctx,'cup',s.toss.x+(q.x-s.toss.x)*k,s.toss.y-35+(q.y-s.toss.y)*k-96*Math.sin(k*Math.PI),37,k*TAU);
-      }
-      for(const done of s.tasks)if(done.done && done.spot && done.id!=='trio' && dist(done.spot,s.player)>70)
+      if(s.toss)return;
+      for(const done of s.tasks)if(!s.tea && done.done && done.spot && done.id!=='trio' && dist(done.spot,s.player)>70)
         this.tick(done.spot.x+30,done.spot.y-28,10/z);
       if(t && dist(t,s.player)>64){
         const pt=this.worldToScreen(t);
         if(pt.x<42 || pt.x>this.width-42 || pt.y<55 || pt.y>this.height-50)return;
         const y=t.y-(t.label==='Haustür'?76:48)/z;
         const at=this.worldToScreen(t.x,y);
-        if(this.headBounds.some(b=>at.x+45>b.x&&at.x-45<b.x+b.w&&at.y+12>b.y&&at.y-12<b.y+b.h))return;
+        const bounds={x:at.x-47,y:at.y-12,w:94,h:26};
+        if([...this.headBounds,...this.reserved].some(b=>overlaps(bounds,b)))return;
+        this.reserved.push(bounds);
         this.worldLabel(t.label,t.x,y,'#ffe08a','#906932',14);
         polygon(ctx,[[t.x-6/z,y+11/z],[t.x+6/z,y+11/z],[t.x,y+18/z]],'#906932');
       }
@@ -2126,7 +2823,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       polygon(ctx, [[x - 55, y - 26], [x + 55, y - 26], [x + 55, y + 23], [x - 55, y + 23]], '#926e48', '#67563d', 2.5);
       polygon(ctx, [[x - 55, y - 25], [x - 77, y - 42], [x - 71, y - 8], [x - 55, y + 3]], '#dcb27d', '#786344', 2);
       polygon(ctx, [[x + 55, y - 25], [x + 77, y - 42], [x + 70, y - 8], [x + 55, y + 4]], '#e2bc87', '#786344', 2);
-      const secured = (state.items || []).filter(i => i.status === 'secured' && i.id !== 'keys');
+      const secured = state.items.filter(i => i.status === 'secured' && ['phone','sandwich','slipper'].includes(i.id));
       for (let i = 0; i < secured.length; i++) itemIcon(ctx, secured[i].id, x - 20 + i * 39, y - 22, 30, i ? .2 : -.15);
       if (state.player && state.player.inBox) {
         const p = Object.assign({}, state.player, { x, y: y - 2 });
@@ -2172,6 +2869,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
 
     drawItem(item, state) {
+      if (item.status !== 'home' && item.status !== 'ground') return;
       const ctx = this.ctx, z = this.view.scale;
       const active = state.action && state.action.kind === 'pickup' && state.action.itemId === item.id;
       const radius = Math.max(21, 17 / z);
@@ -2185,7 +2883,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
 
     drawDirection(npc) {
-      const ctx = this.ctx, a = npc.angle || 0, danger = npc.state === 'chase' || npc.state === 'discovered';
+      const ctx = this.ctx, a = npc.lookAngle ?? npc.angle, danger = npc.state === 'chase' || npc.state === 'discovered';
       const color = danger ? '#da795a' : COLORS[npc.id] || '#8eab7a';
       ctx.save(); ctx.translate(npc.x, npc.y); ctx.rotate(a);
       ctx.beginPath(); ctx.moveTo(8, 0); ctx.arc(0, 0, 49, -.42, .42); ctx.closePath(); ctx.fillStyle = danger ? 'rgba(228,115,79,.15)' : 'rgba(74,105,68,.07)'; ctx.fill();
@@ -2215,31 +2913,46 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
 
     drawPerson(npc, state) {
       const ctx = this.ctx, z = this.view.scale, x = npc.x, y = npc.y;
-      const phase = this.lowMotion ? 0 : (state.time || 0) * 10 + (npc.id === 'martin' ? 1 : npc.id === 'lara' ? 3 : 5);
-      const active = !!npc.moving && !this.lowMotion;
-      const step = active ? Math.sin(phase) * 4 : 0;
+      const active = npc.moving && !this.lowMotion;
+      // navigate stores distance / 28. One full cycle covers two steps, even in a chase.
+      const phase = npc.anim / 2, destination=npc.path?.[npc.path.length-1];
+      const stride = active ? (destination ? clamp((dist(npc,destination)-5)/24,.17,1) : 1) : 0;
+      const step = stride * Math.sin(phase*TAU) * 5;
+      const look = npc.lookAngle ?? npc.angle, hips = npc.bodyAngle ?? npc.angle;
+      const side=Math.cos(look), hipSide=Math.cos(hips), shoulder=.58*side+.42*hipSide;
+      const inspecting=npc.acting==='garden' && !npc.moving && (npc.source==='trail'||npc.inspectWait>0);
+      const crouch=inspecting ? (this.lowMotion ? 1 : clamp(npc.stateTime/.3,0,1)) : 0;
       const chasing = npc.state === 'chase' || npc.state === 'discovered';
       const color = COLORS[npc.id] || '#b79a85', bodyH = Math.max(41, 29 / z), headH = Math.max(79, 54 / z);
       ellipse(ctx, x + 2, y + 3, 23, 10, 'rgba(54,57,37,.19)');
-      line(ctx, [[x - 9, y - 17], [x - 10 + step * .4, y - 4 - step]], '#42574d', 10);
-      line(ctx, [[x + 9, y - 17], [x + 10 - step * .4, y - 4 + step]], '#42574d', 10);
-      ellipse(ctx, x - 11 + step * .4, y - 2 - step, 9, 4, '#384b40'); ellipse(ctx, x + 11 - step * .4, y - 2 + step, 9, 4, '#384b40');
-      const bob = this.lowMotion ? 0 : active ? Math.abs(Math.sin(phase)) * 1.7 : Math.sin(phase * .3) * .6;
-      ctx.save(); ctx.translate(x, y - bob);
+      // While planted, the foot moves backwards relative to the hip by exactly the distance walked.
+      for(const sign of [-1,1]){
+        const k=(phase+(sign===1 ? .5 : 0))%1, planted=k<.55, u=planted?k/.55:(k-.55)/.45;
+        const fore=(planted ? .5-u : u*u*(3-2*u)-.5)*30.8*stride;
+        const lift=planted?0:7*stride*Math.sin(u*Math.PI);
+        const footX=x+sign*(10-4*Math.abs(hipSide)+4*crouch)+hipSide*fore;
+        const footY=y-2+Math.sin(hips)*fore-lift;
+        line(ctx,[[x+sign*8,y-17+11*crouch],[footX+hipSide*lift,y-10-lift+4*crouch],[footX,footY-2]],'#42574d',10);
+        ellipse(ctx,footX+hipSide*2,footY,8,4,'#384b40');
+      }
+      const bob=1.9*stride*Math.abs(Math.sin(phase*TAU))-11*crouch;
+      ctx.save(); ctx.translate(x+shoulder*2, y-bob);
       const gesture=state.time<npc.gestureUntil;
       const puzzled=npc.thoughtUntil>state.time && !gesture;
       const wave=gesture ? (this.lowMotion?1:Math.sin(Math.min(1,(npc.gestureUntil-state.time)/1.15)*Math.PI)) : 0;
       const turn = !this.lowMotion && npc.state==='attention' ? Math.sin(Math.PI*Math.min(1,npc.stateTime/.35)) : 0;
-      const side = Math.cos(npc.angle);
-      if (turn) ctx.rotate(.13*turn*side*Math.min(1,Math.max(0,npc.stateTime-.08)*9));
-      const idle=!active&&!chasing&&!puzzled&&!gesture&&npc.state==='routine';
+      if (!this.lowMotion)ctx.rotate(.08*shoulder+.13*turn*side*clamp((npc.stateTime-.08)*9,0,1));
+      const idle=!npc.moving&&!chasing&&!puzzled&&!gesture&&npc.state==='routine'&&!npc.acting;
       const habit=idle&&!this.lowMotion?Math.max(0,Math.sin(state.time*1.28+npc.x*.013))**3:0;
       const coffee=idle&&npc.id==='martin'&&state.routine==='breakfast';
       const call=idle&&npc.id==='diana'&&(state.plan||state.items.some(i=>i.id==='phone'&&i.status==='home'));
-      const handY = gesture ? -bodyH*.55-35*wave : coffee ? -bodyH*.58-22*habit : call ? -bodyH-10 : puzzled ? -bodyH-12+Math.sin(phase)*4 : chasing ? -bodyH - 8 + step : -bodyH * .45 + step;
-      line(ctx, [[-13, -bodyH + 9], [-23, -bodyH * .56], [-27, handY]], color, 10);
-      line(ctx, [[13, -bodyH + 9], [25, -bodyH * .55], [29, handY - step * 2]], color, 10);
-      ellipse(ctx, -27, handY, 5, 5, '#d9ad8d', '#9e8c66', 1); ellipse(ctx, 29, handY - step * 2, 5, 5, '#d9ad8d', '#9e8c66', 1);
+      const handY = gesture ? -bodyH*.55-35*wave : coffee ? -bodyH*.58-22*habit : call ? -bodyH-10 : puzzled ? -bodyH-12 : chasing ? -bodyH - 8 + step : -bodyH * .45 + step;
+      const acting=gesture || chasing || npc.state==='photo' ? null : npc.acting;
+      if(!acting){
+        line(ctx, [[-13, -bodyH + 9], [-23, -bodyH * .56], [-27, handY]], color, 10);
+        line(ctx, [[13, -bodyH + 9], [25, -bodyH * .55], [29, handY - step * 2]], color, 10);
+        ellipse(ctx, -27, handY, 5, 5, '#d9ad8d', '#9e8c66', 1); ellipse(ctx, 29, handY - step * 2, 5, 5, '#d9ad8d', '#9e8c66', 1);
+      }
       if(gesture){
         const side=npc.id==='lara'?-1:1;
         for(let k=-1;k<=1;k++)line(ctx,[[side*37,handY+k*6],[side*(48-Math.abs(k)*3),handY+k*13]],COLORS[npc.id],3);
@@ -2268,18 +2981,45 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       } else {
         line(ctx, [[-7, -bodyH + 3], [0, -bodyH + 14], [7, -bodyH + 3]], '#efd1e4', 2);
       }
+      if(acting){
+        const hand=(sign,px,py)=>{
+          line(ctx,[[sign*14,10-bodyH],[sign*25,19-bodyH],[px,py]],color,10);
+          ellipse(ctx,px,py,5.5,5.5,'#e5b293','#97684f',1.2);
+        };
+        const beat=this.lowMotion || npc.moving ? 0 : Math.sin(state.time*5);
+        if(acting==='count'){
+          hand(-1,-27,-20);hand(1,28,-29-beat*5);
+          for(let i=0;i<(this.lowMotion?2:1+Math.floor(state.time*1.65)%3);i++)
+            line(ctx,[[25+i*4,-32-beat*5],[24+i*5,-39-beat*5]],'#e5b293',3);
+          for(let i=0;i<3;i++)line(ctx,[[-34+i*6,-12],[-34+i*6,-26]],'#536c6e',3);
+        }else if(acting==='phone'){
+          const lift=this.lowMotion?1:clamp(npc.stateTime/.4,0,1);
+          const phoneY=-16-(bodyH-22)*lift;
+          hand(-1,-14,phoneY+2);hand(1,14,phoneY+2);
+          rect(ctx,-12,phoneY-7,24,15,'#344f50',INK,3,1.6);
+          ellipse(ctx,-6,phoneY-2,3,3,'#263a54','#c7f2f6',1.2);
+        }else if(acting==='garden'){
+          hand(-1,-25,-16);hand(1,27+beat*6,-17+crouch*9);
+          if(!inspecting){
+            line(ctx, [[22,-36],[29+beat*6,-16],[35+beat*13,-1]],'#845538',4);
+            line(ctx,[[27+beat*13,0],[43+beat*13,0]],'#dba451',7);
+          }
+        }
+      }
       ctx.restore();
       const bottom = y - bodyH + 5 - bob;
       const lookTime = state.time - (npc.securedAt ?? -10);
       const glance = !this.lowMotion && npc.id==='martin' && lookTime<1.25 ?
         Math.sin(lookTime*5)*Math.min(1,(1.25-lookTime)*5) : 0;
-      this.photo(npc.id, x+turn*side*9+glance*6, bottom+Math.abs(glance)*5, headH);
+      this.photo(npc.id, x+side*(6+turn*6+crouch*3)+glance*6, bottom+Math.abs(glance)*5+Math.sin(look)*2, headH);
       const left=npc.distractedUntil-state.time;
       if(left>0){
         ctx.save();ctx.lineCap='round';ctx.lineWidth=3.5/z;ctx.strokeStyle='#1b6545';
         ctx.beginPath();ctx.arc(x,y+1,24/z,-Math.PI/2,-Math.PI/2+Math.PI*2*left/(npc.distractionLength||UT.CONFIG.meowDistraction));ctx.stroke();ctx.restore();
       }
-      this.nameLabels.push({ text: npc.name || { martin: 'Martin', lara: 'Lara', diana: 'Diana' }[npc.id], x, y: y + 21 / z, fill: '#fff6e4', stroke: color });
+      const inPicture=state.tea?.inFrame.includes(npc.id);
+      if(!state.tea?.pose && !(inPicture && this.height<240))
+        this.nameLabels.push({ text: npc.name, x, y: y + 21 / z, fill: inPicture?'#c2ebbe':'#fff6e4', stroke: color });
       const top = bottom - headH;
       if (npc.state === 'discovered' || npc.state === 'chase') this.statusBadge('!', x, top - 19 / z, '#e78867', '#fff8e7', 15);
       else if (npc.distractedUntil > state.time) this.statusBadge('?', x, top - 19 / z, '#a9d4a7', '#294e35', 15);
@@ -2322,22 +3062,23 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
 
     // @UT:TED-GAIT — contacts are world positions. Only a swinging paw gets a new foothold.
     pawPose(p, i, home, scale, facing, moving) {
-      const phase=(p.anim/(54*scale)+[.48,0,.64,.16][i])%1;
+      const phase=((p.gait ?? p.anim/54)+[.48,0,.64,.16][i])%1;
       const leg=this.feet[i], swing=phase>.59;
       const world={x:p.x+home.x*scale*facing,y:p.y+home.y*scale};
-      if (!moving) {this.feet[i]=world;return home;}
-      if (!leg || dist(leg,world)>43*scale) {this.feet[i]=world;return home;}
+      if (!moving || !leg || dist(leg,world)>43*scale) {this.feet[i]=world;return home;}
       if (swing) {
         if (!leg.takeoff) leg.takeoff={x:leg.x,y:leg.y};
-        const f=(phase-.59)/.41, blend=f*f*(3-2*f);
-        leg.x=leg.takeoff.x+(world.x+Math.cos(p.angle)*15*scale-leg.takeoff.x)*blend;
-        leg.y=leg.takeoff.y+(world.y+Math.sin(p.angle)*15*scale-leg.takeoff.y)*blend;
+        const f=(phase-.59)/.41, blend=f*f*(3-2*f), reach=p.sneaking?11:16;
+        leg.x=leg.takeoff.x+(world.x+Math.cos(p.angle)*reach-leg.takeoff.x)*blend;
+        leg.y=leg.takeoff.y+(world.y+Math.sin(p.angle)*reach-leg.takeoff.y)*blend;
       } else leg.takeoff=null;
-      return {x:(leg.x-p.x)*facing/scale,y:(leg.y-p.y)/scale-(swing?7*Math.sin(Math.PI*(phase-.59)/.41):0)};
+      return {x:(leg.x-p.x)*facing/scale,y:(leg.y-p.y)/scale-(swing?(p.sneaking?3:7)*Math.sin(Math.PI*(phase-.59)/.41):0)};
     }
 
     drawTed(p, state, inBox) {
-      const ctx = this.ctx, z = this.view.scale, x = p.x, y = p.y;
+      const ctx = this.ctx, z = this.view.scale, x = p.x;
+      const pose=state.tea?.pose || 0, jump=this.lowMotion?0:Math.sin(Math.PI*clamp(pose/.34,0,1));
+      const y=p.y-jump*28;
       const scale=clamp(.86/z,.95,1.48), t=this.lowMotion?0:state.time;
       const headH=65*scale;
       if (inBox) {
@@ -2347,19 +3088,31 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         this.photo('ted',x,y-9+headH*(1-peek),headH);ctx.restore();
         return;
       }
-      if(this.actor!==p){this.actor=p;this.feet=[];this.facing=-1;}
-      if(Math.abs(Math.cos(p.angle))>.25)this.facing=Math.sign(Math.cos(p.angle));
-      const facing=this.facing, moving=p.moving && !this.lowMotion, sit=!!p.sitting;
-      const cycle=p.anim/(54*scale)*TAU;
-      const roll=moving?Math.sin(cycle):0, bob=moving?1.6*Math.cos(2*cycle):Math.sin(t*2)*.75;
+      if(this.actor!==p){this.actor=p;this.feet=[];this.footScale=scale;}
+      // A change of viewport must not advance the walk or start a new swing.
+      if(this.footScale!==scale){
+        const k=scale/this.footScale;
+        for(const foot of this.feet)if(foot)for(const point of [foot,foot.takeoff])if(point){
+          point.x=p.x+(point.x-p.x)*k;point.y=p.y+(point.y-p.y)*k;
+        }
+        this.footScale=scale;
+      }
+      const facing=p.facing || -1, moving=p.moving && !this.lowMotion, sit=!!p.sitting||pose>.25;
+      const cycle=(p.gait ?? p.anim/54)*TAU;
+      const roll=moving?Math.sin(cycle):0, bob=moving?(p.sneaking ? .6 : 1.6)*Math.cos(2*cycle):Math.sin(t*2)*.75;
+      const held=p.carrying && state.items.find(i=>i.id===p.carrying);
+      const windup=state.toss?.phase==='windup' && !this.lowMotion ? Math.sin(Math.PI*state.toss.progress) : 0;
+      const release=clamp(1-(state.time-(p.releasedAt ?? -1))/.25,0,1);
+      const follow=!this.lowMotion && !held ? release*release : 0;
+      const lean=(held?4:0)-windup*6+follow*8;
       const cheer=state.time<p.celebrateUntil, salute=cheer&&!this.lowMotion ? Math.sin((p.celebrateUntil-state.time)*Math.PI/1.25) : 0;
-      const wash=(!this.lowMotion && !moving && !p.carrying && !sit && !cheer && t-this.stillAt>2.6)
+      const wash=(!this.lowMotion && !moving && !held && !pose && !sit && !cheer && t-this.stillAt>2.6)
         ? Math.max(0,Math.sin((t-this.stillAt-2.6)*1.2))**4 : 0;
-      const chest=(sit?-31:p.sneaking?-19:p.carrying?-23:-26)+bob, hip=(sit?-14:p.sneaking?-20:-24)-roll*2;
-      const neckX=sit?7:18+roll*1.6, neckY=chest-1+wash*6-salute*5;
+      const chest=(sit?-31:p.sneaking?-17:held?-22:-26)+bob-windup*4+follow*3, hip=(sit?-14:p.sneaking?-18:-24)-roll*2;
+      const neckX=sit?7:18+roll*1.6+lean, neckY=chest-1+wash*6-salute*5+(held?3:0);
       const fur=this.fur;
       ctx.save();ctx.translate(x,y);ctx.scale(facing*scale,scale);
-      ellipse(ctx,-3,3,41,10,'rgba(47,39,44,.22)');
+      ellipse(ctx,-3,3+jump*28/scale,41-jump*10,10-jump*3,'rgba(47,39,44,.22)');
       if(fur){
         const tile=(patch,px,py,w,h,a=0)=>{
           ctx.save();ctx.translate(px,py);ctx.rotate(a);
@@ -2382,6 +3135,15 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
           const home={x:(front?(sit?9:21):-19)+(near?-7:7),y:near?3:-5};
           const foot=this.pawPose(p,i,home,scale,facing,moving);
           foot.y-=high;foot.x+=high*.45;
+          if(front && near){
+            if(held){
+              // The simulation owns this exact attachment point through the last wind-up tick.
+              foot.x=(held.x-x)*facing/scale-7;
+              foot.y=(held.y-held.z-y)/scale+4;
+            }else if(follow){
+              foot.x+=(36-foot.x)*follow;foot.y+=(-12-foot.y)*follow;
+            }
+          }
           const knee={x:root.x*.6+foot.x*.4+(front?-3:7),y:root.y*.52+foot.y*.48};
           ctx.save();if(!near)ctx.globalAlpha=.86;
           link(front?fur.shoulder:fur.hip,root,knee,front?19:23);
@@ -2390,7 +3152,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
           ctx.restore();
         };
         limb(0);limb(2);
-        tile(fur.side,-4,(hip+chest)/2,78,43,(chest-hip)/42);
+        tile(fur.side,-4+lean*.5,(hip+chest)/2,78,p.sneaking?35:43,(chest-hip)/42);
         tile(fur.hip,-21,hip,44,44,roll*.1);
         tile(fur.shoulder,neckX-6,chest+1,39,42,-roll*.13);
         tile(fur.bib,neckX+3,chest+6,26,31,.12);
@@ -2400,12 +3162,10 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       const hx=x+facing*(neckX+wash*3)*scale, bottom=y+neckY*scale;
       const listen=!moving&&!this.lowMotion?Math.max(0,Math.sin(t*1.52))**34:0;
       this.photo('ted',hx,bottom,headH,listen>.01?listen:0);
-      if(p.carrying){
-        // Muzzle is at (0.51, 0.73) of the original crop, including the bob and turn.
-        const mouthX=hx+.01*headH, mouthY=bottom-.27*headH;
-        itemIcon(ctx,p.carrying,mouthX+facing*2*scale,mouthY+13*scale,29*scale,facing*(.14+.13*roll));
+      if(held){
+        itemIcon(ctx,held.id,held.x,held.y-held.z,Math.max(33,23/z),facing*(.1+.09*roll-.4*windup));
       }
-      this.nameLabels.push({text:cheer?'Ted ✓':'Ted',x,y:y+23/z,fill:cheer?'#a9ddb2':'#f5cf6b',stroke:'#8d773e'});
+      if(!pose)this.nameLabels.push({text:cheer?'Ted ✓':'Ted',x,y:y+23/z,fill:cheer?'#a9ddb2':'#f5cf6b',stroke:'#8d773e'});
       if(p.stumble>0)for(let i=0;i<3;i++){
         const a=t*5+i*TAU/3;
         this.star(x+Math.cos(a)*29/z,bottom-headH-8/z+Math.sin(a)*6/z,6/z,'#f5c752');
@@ -2453,6 +3213,29 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       }
     }
 
+    // Keep cues readable at the edge of a small viewport, also with muted audio or reduced motion.
+    drawSoundSigns(state) {
+      const ctx=this.ctx;
+      for(const sound of state.sounds){
+        const q=this.worldToScreen(sound), p=this.worldToScreen(state.player);
+        const angle=Math.atan2(q.y-p.y,q.x-p.x);
+        const x=clamp(q.x+Math.cos(angle)*32,22,this.width-22);
+        const y=clamp(q.y+Math.sin(angle)*32,22,this.height-22);
+        const color=({phone:'#784c8e',soil:'#805331',spoon:'#396684',radio:'#8d493b',meow:'#93681d'})[sound.kind]||'#984534';
+        ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+        ctx.globalAlpha=clamp(sound.life*3,0,1);
+        for(const width of [5.5,2.5]){
+          const tone=width>3?PAPER:color;
+          line(ctx,[[-4,-5],[2,0],[-4,5]],tone,width);
+          for(const r of [10,16]){
+            ctx.beginPath();ctx.arc(-2,0,r,-.68,.68);
+            ctx.lineCap='round';ctx.lineWidth=width;ctx.strokeStyle=tone;ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
     drawParticles(state) {
       const ctx = this.ctx, z = this.view.scale;
       for (const p of state.particles || []) {
@@ -2468,11 +3251,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
 
     drawSpeech(state) {
-      const ctx = this.ctx, placed = [];
-      if (state.npcs.some(n=>n.distractedUntil>state.time))
-        placed.push({x:Math.max(0,this.width-286),y:0,w:286,h:52});
+      const ctx = this.ctx, placed = this.reserved;
       this.speechBounds.length = 0;
-      const overlaps = (a, b) => a.x < b.x + b.w + 5 && a.x + a.w + 5 > b.x && a.y < b.y + b.h + 5 && a.y + a.h + 5 > b.y;
       for (const bubble of this.bubbles) {
         const point = this.worldToScreen(bubble.x, bubble.y);
         if (point.x < -50 || point.x > this.width + 50 || point.y > this.height + 60) continue;
@@ -2515,6 +3295,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
 
     drawTargetArrow(state) {
       if (!state.target || !state.player || state.mode === 'menu' || state.mode === 'won' || state.mode === 'timeout') return;
+      if (state.toss || state.tea?.pose || dist(state.player,state.target)<55) return;
       const t = this.worldToScreen(state.target.x, state.target.y), p = this.worldToScreen(state.player.x, state.player.y);
       if (t.x > 42 && t.x < this.width - 42 && t.y > 55 && t.y < this.height - 50) return;
       const angle = Math.atan2(t.y - p.y, t.x - p.x), dx = Math.cos(angle), dy = Math.sin(angle);
@@ -2523,13 +3304,116 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if (dx > .001) distances.push((margins.right - p.x) / dx); else if (dx < -.001) distances.push((margins.left - p.x) / dx);
       if (dy > .001) distances.push((margins.bottom - p.y) / dy); else if (dy < -.001) distances.push((margins.top - p.y) / dy);
       const reach = Math.max(0, Math.min(...distances.filter(n => n >= 0)));
-      const x = clamp(p.x + dx * reach, margins.left, margins.right), y = clamp(p.y + dy * reach, margins.top, margins.bottom);
-      const ctx = this.ctx, name = state.plan || state.target.kind==='passed' ? state.target.label : state.player.carrying === 'keys' ? 'Zum Topf' : 'Zum Karton';
+      const tx = clamp(p.x + dx * reach, margins.left, margins.right), ty = clamp(p.y + dy * reach, margins.top, margins.bottom);
+      const {left,right,top,bottom}=margins;
+      const positions=[[tx,ty],[left,ty],[right,ty],[tx,top],[tx,bottom],[left,top],[right,top],[left,bottom],[right,bottom]];
+      for(const note of this.reserved){
+        const above=note.y-26, below=note.y+note.h+26;
+        if(above>=top)positions.push([tx,above],[left,above],[right,above]);
+        if(below<=bottom)positions.push([tx,below],[left,below],[right,below]);
+      }
+      const choices=positions.map(([x,y])=>({x:x-61,y:y-18,w:122,h:36,cost:Math.hypot(tx-x,ty-y)}))
+        .filter(r=>!this.reserved.some(b=>overlaps(r,b)));
+      const clear=choices.filter(r=>!this.headBounds.some(b=>overlaps(r,b)));
+      const place=(clear.length?clear:choices).sort((a,b)=>a.cost-b.cost)[0];
+      if(!place)return;
+      this.reserved.push(place);
+      const x=place.x+61, y=place.y+18;
+      const ctx = this.ctx, name = state.tea || state.plan || state.target.kind==='passed' ? state.target.label : state.player.carrying === 'keys' ? 'Zum Topf' : 'Zum Karton';
       rect(ctx, x - 61 + 2, y - 18 + 3, 122, 36, 'rgba(37,48,29,.15)', null, 18);
       rect(ctx, x - 61, y - 18, 122, 36, '#fff2c1', '#b79848', 18, 2);
       ctx.save(); ctx.translate(x - 43, y); ctx.rotate(angle);
       polygon(ctx, [[-5, -6], [7, 0], [-5, 6], [-2, 0]], '#7c7136'); ctx.restore();
       text(ctx, name, x + 10, y + .5, 13, '#5d623e', 'center', '900');
+    }
+
+    // @UT:GRUPPENBILD — a local illustrated keepsake, independent of camera and viewport.
+    drawPortrait(canvas,state) {
+      canvas.width=880;canvas.height=460;
+      const ctx=canvas.getContext('2d'), evening=state.routine==='evening';
+      const portrait=Object.create(this);
+      Object.assign(portrait,{ctx,headBounds:[],view:{scale:1,x:0,y:0}});
+      const wood='#966643', frame='#537662', cream='#fff5d9';
+      ctx.imageSmoothingQuality='high';
+      rect(ctx,0,0,880,460,evening?'#7979a0':'#a4d9d5');
+      ellipse(ctx,761,67,38,38,evening?'#fff4c8':'#ffdf7d');
+      if(evening)for(let i=0;i<45;i++)ellipse(ctx,seed(i+1)*880,seed(i+93)*140,1.8,1.8,cream);
+      else for(const x of [80,374,582]){
+        const y=x===374?82:61;
+        for(const [dx,dy,r] of [[-34,2,24],[0,-8,32],[30,3,25]])ellipse(ctx,x+dx,y+dy,r,r*.5,'#eff9df');
+      }
+      polygon(ctx,[[0,117],[107,64],[238,156],[365,120],[524,155],[659,84],[719,131],[822,87],[880,130],[880,310],[0,310]],evening?'#605e83':'#7eb1a8');
+      for(let i=0;i<30;i++){
+        const x=i*32,y=186+seed(i+9)*85;
+        ellipse(ctx,x,y,50,66,evening?'#486d62':i%2?'#84b581':'#aed18d');
+      }
+      for(const x of [70,319,561,810]){
+        rect(ctx,x-9,-1,18,294,cream,frame,2,3);
+        line(ctx,[[x+4,0],[x+4,288]],'#dbcca4',3);
+      }
+      rect(ctx,-5,109,890,13,cream,frame,2,3);
+      rect(ctx,-5,249,890,45,'#eac18a',wood,3,4);
+      line(ctx,[[0,258],[880,258]],cream,5);
+      for(const flank of [0,1]){
+        ctx.save();ctx.translate(flank?880:0,0);if(flank)ctx.scale(-1,1);
+        line(ctx,[[0,4],[64,27],[130,39],[198,38],[270,22],[317,0]],frame,3);
+        for(let i=0;i<6;i++){
+          const x=22+i*51,y=39-.0016*(x-152)**2;
+          ellipse(ctx,x,y+8,6,9,['#f8ce68','#e98265','#fff2bb'][i%3],wood,2);
+        }
+        portrait.plant(25,325,172,'#468967',flank);
+        ctx.restore();
+      }
+      rect(ctx,87,262,703,131,'#8ab798',INK,38,4);
+      rect(ctx,98,273,680,55,null,'#b8dfb3',24,3);
+      const sweater=(id,x,bottom,h)=>{
+        const col=COLORS[id];
+        ctx.save();ctx.translate(x,bottom);
+        rect(ctx,-74,-23,148,183,col,INK,51,4);
+        if(id==='martin')for(let j=0;j<5;j++)line(ctx,[[-58,25+j*19],[58,25+j*19]],'#ffd3a3',7);
+        if(id==='lara'){
+          polygon(ctx,[[-41,4],[41,4],[59,129],[-59,129]],'#f1dcaa','#6d8261',3);
+          rect(ctx,-27,29,54,33,'#90b58e',null,5);
+        }
+        if(id==='diana'){
+          line(ctx,[[-35,0],[0,38],[35,0]],'#fdd4e4',6);
+          ellipse(ctx,0,39,7,7,'#ffdf79',INK,2);
+        }
+        for(const side of [-1,1]){
+          const elbow=[side*83,76], hand=[side*56,119];
+          const arm=[[side*56,20],elbow,hand];
+          line(ctx,arm,INK,42);line(ctx,arm,col,34);
+          ellipse(ctx,hand[0],hand[1],19,15,'#efbd94',INK,3);
+        }
+        ctx.restore();
+        portrait.photo(id,x,bottom+8,h);
+      };
+      sweater('lara',440,195,201);
+      sweater('martin',202,235,166);
+      sweater('diana',681,235,190);
+      polygon(ctx,[[47,339],[833,339],[940,460],[-60,460]],'#efbb78',wood,5);
+      for(let i=1;i<4;i++)line(ctx,[[0,339+i*34],[880,339+i*34]],'#dc9d61',3);
+      polygon(ctx,[[292,341],[588,341],[650,460],[230,460]],'#fff0cd','#cd8557',3);
+      for(let i=0;i<6;i++)paw(ctx,548+i*29,432-i*7+14*(i%2),19,'#88543a',1.1);
+      // Martin's cup and the incriminating teaspoon.
+      ctx.save();ctx.translate(166,404);ctx.scale(2.45,2.45);
+      portrait.drawTeaCup({time:1,tea:{table:{x:0,y:0},clinkAt:-10},items:state.items});
+      ctx.restore();
+      ctx.save();ctx.translate(787,403);ctx.scale(2.1,2.1);
+      portrait.wateringCan(ctx,0,0);ctx.restore();
+      ctx.save();ctx.translate(440,407);ctx.scale(2.54,1.8);
+      portrait.cushion(ctx,0,0);ctx.restore();
+      if(this.fur){
+        const fur=this.fur;
+        ctx.drawImage(fur.side,350,300,180,112);
+        ctx.drawImage(fur.bib,399,342,82,60);
+        for(const side of [-1,1]){
+          ctx.drawImage(fur.fore,418+side*53,334,44,76);
+          ctx.drawImage(fur.toes,413+side*53,380,54,38);
+        }
+      }
+      portrait.photo('ted',440,381,182);
+      rect(ctx,4,4,872,452,null,cream,4,8);
     }
 
     drawRoomChip(state) {
@@ -2539,7 +3423,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       const ctx = this.ctx; ctx.save(); ctx.globalAlpha = .85;
       ctx.font = '800 11px "Trebuchet MS", "Arial", sans-serif';
       const w = ctx.measureText(room).width + 22;
-      if (this.headBounds.some(b => b.x < 11 + w && b.x + b.w > 11 && b.y < 35 && b.y + b.h > 11)) { ctx.restore(); return; }
+      if ([...this.headBounds,...this.reserved].some(b=>overlaps({x:11,y:11,w,h:24},b))) { ctx.restore(); return; }
       rect(ctx, 11, 11, w, 24, '#fff7e4', 'rgba(78,103,66,.32)', 12, 1);
       text(ctx, room, 22, 23, 11, '#5e785b', 'left', '900'); ctx.restore();
     }
@@ -2822,7 +3706,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       switch(type) {
         case 'start': this.sequence([60,64,67,72],.085,'triangle',.32); break;
         case 'pickup':
-          const take={sandwich:'paper',keys:'keys',phone:'switch',cup:'cup',slipper:'paper'}[event.item];
+          const take={sandwich:'paper',keys:'keys',phone:'switch',cup:'cup',slipper:'paper',spoon:'keys'}[event.item];
           this.scene?.play(take,.41,{variant:.09,room:.27});
           if(event.item==='sandwich') {
             for(const d of [0,.052,.118,.23])this.rustle(now+d,2700+Math.random()*850,.44,.115);
@@ -2833,7 +3717,23 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
             this.rustle(now,900,.28,.048);this.tone(340,.067,'triangle',now,.43,null,116);
           }
           break;
-        case 'drop': this.tone(170,.10,'triangle',now,.32,null,90); break;
+        case 'drop':
+          if(event.item==='slipper') this.rustle(now,400,.22,.18);
+          else if(event.item!=='spoon') this.tone(170,.10,'triangle',now,.32,null,90);
+          break;
+        case 'spoon':
+          this.tone(1720,.19,'sine',now,.25); this.tone(3260,.28,'sine',now,.14);
+          if(event.porcelain) this.tone(986,.57,'sine',now+.012,.23);
+          break;
+        case 'soil':
+          [0,.09,.18].forEach((t,i)=>this.rustle(now+t,780+i*440,.41,.19)); break;
+        case 'radio': this.rustle(now,1700,.32,.12);this.sequence([62,66,71,69],.14);break;
+        case 'bowl': this.tone(525,.38,'sine',now,.36);this.tone(705,.4,'sine',now+.12,.32);break;
+        case 'timer': this.tone(1047,.15,'sine',now,.24);break;
+        case 'miss': this.sequence([69,65],.16);break;
+        case 'shutter':
+          this.rustle(now,3600,.78,.065);this.rustle(now+.072,1100,.83,.1);
+          this.tone(245,.08,'triangle',now+.055,.5,null,65); break;
         case 'secure':
           this.hushUntil=now+.84;
           const name={keys:'lara',phone:'diana',sandwich:'martin'}[event.item];
@@ -2860,8 +3760,18 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
           break;
         case 'discovered': this.tone(294,.13,'square',now,.13,null,660);this.tone(660,.15,'triangle',now+.12,.25);break;
         case 'caught': this.sequence([67,64,60],.08,'triangle',.35);this.tone(95,.14,'sine',now,.35,null,38);break;
-        case 'clatter': this.scene?.play({timer:'bell',can:'water',call:'switch',shortcut:'cup'}[event.id],.54);this.sequence([76,83],.11);break;
-        case 'achievement': this.scene?.play(event.id==='cup'?'cup':event.id==='slipper'?'drawer':'bell',.48);this.sequence([69,76,81],.12);break;
+        case 'clatter':
+          if(event.id==='shortcut') {
+            [510,753,435,650].forEach((f,i)=>{
+              this.rustle(now+i*.057,2700,.48,.085);
+              this.tone(f,.18,'triangle',now+i*.057,.34,null,f*.7);
+            });
+          } else {this.scene?.play({timer:'bell',can:'water',call:'switch'}[event.id],.54);this.sequence([76,83],.11);}
+          break;
+        case 'achievement':
+          if(event.id==='cup') this.tone(640,.135,'triangle',now,.26,null,360);
+          else {this.scene?.play(event.id==='slipper'?'drawer':'bell',.48);this.sequence([69,76,81],.12);}
+          break;
         case 'prank': this.tone(180,.12,'triangle',now,.4,null,60);this.tone(920,.09,'sine',now+.05,.17,null,430);break;
         case 'win': this.sequence([60,64,67,72,0,72,76,79,76,84],.12,'triangle',.5);break;
         case 'timeout': this.sequence([67,64,62,60],.16,'triangle',.34);break;
@@ -2955,12 +3865,13 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   };
   const STEP=1/60, bestKey='untitled-ted:best:v1', chaosKey='untitled-ted:chaos:v1', muteKey='untitled-ted:mute:v1';
   const itemNames=UT.ITEM_NAMES, badgeKey='untitled-ted:streiche:v1';
-  const book=$('book');
+  const book=$('book'), teaKey='untitled-ted:teepause:v1';
+  let chapters=[];
   const badges=new Set();
   const destinations={sandwich:'In den Karton',keys:'In den Blumentopf',phone:'In den Karton'};
   let game,renderer,input,audio,assets;
   let ready=false,loading=false,loadFailed=false,loopStarted=false,helpOpen=false;
-  let lastMode='',lastFrame=0,lastHUD=0,accumulator=0,toastUntil=0,lastOrientation='';
+  let lastMode='',lastLabel='',lastFrame=0,lastHUD=0,accumulator=0,toastUntil=0,lastOrientation='';
   let resultRecorded=false,resizeObserver=null,best=null,chaos=0;
   let touchMode=win.matchMedia?win.matchMedia('(pointer: coarse)').matches:!!win.navigator?.maxTouchPoints;
   const integer=value=>Math.max(0,Math.floor(Number(value)||0));
@@ -3009,6 +3920,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   function openBook(){
     if(!ready||helpOpen||book.open)return;
     if(active())pause();
+    const done=UT.teaProgress(chapters), next=UT.TEA[done];
+    text('tea-next',done===0?'Drei Streiche im Wintergarten':next?(done+1)+' / 3 · '+next.name:'✓ Alle drei Streiche geschafft');
+    text('tea-play',!done?'Spielen':next?'Weiter':'Nochmal');
     const pages=$('pages'); pages.replaceChildren();
     const faces=['martin','lara','martin','diana','lara','ted'];
     Object.entries(UT.PLANS).forEach(([id,[name,desc]],index)=>{
@@ -3065,7 +3979,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   function begin(plan=game.state.plan){
     if(!ready)return;
     audio.unlock();clearInput();helpOpen=false;resultRecorded=false;
-    game.reset(game.state.routine,plan);game.start();lastFrame=0;lastHUD=0;
+    const resumeAt=plan==='tea' && game.state.tea && game.state.mode==='paused'
+      ? game.state.tasks.filter(t=>t.done).map(t=>t.id) : chapters;
+    game.reset(game.state.routine,plan,resumeAt);game.start();lastFrame=0;lastHUD=0;
     syncMode(true);focus(ui.canvas);
   }
   function pause(reason){
@@ -3106,6 +4022,17 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     if(resultRecorded)return;
     resultRecorded=true;
     const s=game.state;
+    $('result-card').classList.toggle('is-tea',!!s.tea);
+    $('tea-picture').hidden=!s.tea;
+    text('again-button',s.tea?'NOCH EINE TEEPAUSE':'NOCH EINE RUNDE');
+    if(s.tea){
+      $('practice-button').hidden=true;
+      text('result-eyebrow',UT.ROUTINES[s.routine].name.toUpperCase()+' · DIE TEEPAUSE');
+      text('result-title','Alle mal lächeln!');
+      text('result-description','Drei Streiche · '+clockText(s.elapsed)+' gespielt · '+s.catches+'× erwischt');
+      renderer.drawPortrait($('tea-photo'),s);
+      return;
+    }
     const r=s.result||{success:s.mode==='won',practice:!!s.practice,elapsed:s.elapsed,
       remaining:s.timeLeft,score:s.score,catches:s.catches,completed:s.tasks.filter(t=>t.done).length,
       pranks:s.pranks.filter(p=>p.done).length};
@@ -3148,7 +4075,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     const mode=game.state.mode;
     if(!force&&mode===lastMode)return;
     lastMode=mode;
-    ui.app.className='mode-'+mode+(touchMode?' touch-mode':'')+(game.state.practice?' practice-mode':'');
+    ui.app.className='mode-'+mode+(touchMode?' touch-mode':'')+(game.state.practice?' practice-mode':'')+(game.state.tea?' tea-mode':'');
     ui.menu.hidden=mode!=='menu'||helpOpen;
     ui.pause.hidden=mode!=='paused'||helpOpen;
     ui.result.hidden=(mode!=='won'&&mode!=='timeout')||helpOpen;
@@ -3163,7 +4090,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     ui.tasks.setAttribute('aria-label',plan?'Streichliste':'Deine drei Streiche');
     $('classic-score').hidden=!!plan;
     $('finish-hint').hidden=!!plan;
-    text('pause-restart',plan?'Diesen Versuch neu starten':'Neue Runde beginnen');
+    text('pause-restart',game.state.tea?'Diesen Abschnitt neu starten':plan?'Diesen Versuch neu starten':'Neue Runde beginnen');
     for(const el of ui.taskItems)el.hidden=!!plan;
     ui.pauseButton.disabled=!active()&&mode!=='paused';
     ui.pauseButton.setAttribute('aria-label',mode==='paused'?'Weiterspielen':'Spiel pausieren');
@@ -3185,16 +4112,23 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     $('noise').classList.toggle('hot',h.chaos>=60);
     if(s.plan){
       const t=game.task(s.focus);
-      text('plan-title',(t.done?'✓ ':'')+t.name+(s.plan==='free'?' · '+h.completed+'/6':''));
+      text('plan-title',s.tea?(s.tea.stage+1)+' / 3 · '+t.name:(t.done?'✓ ':'')+t.name+(s.plan==='free'?' · '+h.completed+'/6':''));
       text('plan-hint',h.hint);
       $('plan-progress').value=t.progress;
       $('next-focus').hidden=s.plan!=='free'||h.completed>=5||!!h.carrying||!!s.player.sitting;
     }
-    text('time',s.plan?'∞':h.practice?'ÜBUNG':clockText(Math.ceil(h.timeLeft)));
-    text('clock-label',s.plan?'OHNE UHR':h.practice?'OHNE ZEITDRUCK':'RESTZEIT');
+    const photo=s.tea?.stage===2, countdown=photo && s.tea.deadline && s.mode!=='won';
+    $('photo-roll').hidden=!photo || !active();
+    if(photo) {
+      const present=s.npcs.filter(n=>s.tea.inFrame.includes(n.id)).map(n=>n.name);
+      if(Math.hypot(s.player.x-s.tea.pillow.x,s.player.y-s.tea.pillow.y)<=42) present.push('Ted');
+      text('photo-names',present.join(' · ')||'Noch niemand');
+    }
+    text('time',countdown?Math.max(1,Math.ceil(s.tea.deadline-s.time))+' s':s.plan?'∞':h.practice?'ÜBUNG':clockText(Math.ceil(h.timeLeft)));
+    text('clock-label',countdown?'FOTO':s.plan?'OHNE UHR':h.practice?'OHNE ZEITDRUCK':'RESTZEIT');
     $('clock').classList.toggle('is-practice',!!h.practice);
     $('clock').classList.toggle('is-urgent',!s.plan&&!h.practice&&h.timeLeft<=30);
-    $('clock').setAttribute('aria-label',s.plan?'Freies Spiel ohne Zeitlimit':h.practice?'Übungsrunde ohne Zeitlimit':'Noch '+clockText(Math.ceil(h.timeLeft)));
+    $('clock').setAttribute('aria-label',countdown?'Foto in '+$('time').textContent:s.tea?'Die Teepause, ohne Zeitlimit':s.plan?'Freies Spiel ohne Zeitlimit':h.practice?'Übungsrunde ohne Zeitlimit':'Noch '+clockText(Math.ceil(h.timeLeft)));
     text('score',points(h.score));
     if(!s.plan)for(const element of ui.taskItems){
       const id=element.dataset.task,task=h.tasks.find(candidate=>candidate.id===id),done=!!(task&&task.done);
@@ -3204,6 +4138,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if(sub)sub.textContent=done?'Gesichert':h.carrying===id?'Du trägst es':destinations[id];
     }
     const label=h.actionLabel||'Schnappen',short=s.action&&s.action.kind==='finish'?'IN DEN KARTON':label.toLocaleUpperCase('de-CH');
+    lastLabel=label;
     text('action-label',s.action?.kind==='pass'?'DURCH\\u00adREICHEN':short);text('desktop-action',label);
     $('action-button').setAttribute('aria-label',label);
     $('action-button').classList.toggle('is-finish',!!(s.action&&s.action.kind==='finish'));
@@ -3221,7 +4156,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     const showMessage=s.mode==='playing'&&h.message&&h.messageTime>0&&!helpOpen;
     ui.message.hidden=!showMessage;
     if(showMessage&&ui.message.textContent!==h.message)ui.message.textContent=h.message;
-    ui.distraction.hidden=s.mode!=='playing'||helpOpen||!h.distractions.length;
+    ui.distraction.hidden=photo||s.mode!=='playing'||helpOpen||!h.distractions.length;
     if(!ui.distraction.hidden){
       text('distraction-names',h.distractions.map(n=>n.name).join(', ')+' abgelenkt');
       const remaining=Math.min(...h.distractions.map(n=>n.time));
@@ -3246,13 +4181,17 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       }
     }else accumulator=0;
     for(const event of game.drainEvents()){
+      if(event.type==='chapter'){
+        chapters=game.state.tasks.filter(t=>t.done).map(t=>t.id);
+        writeStorage(teaKey,JSON.stringify(chapters));
+      }
       if(event.type==='achievement'){
         badges.add(event.id);writeStorage(badgeKey,JSON.stringify([...badges]));
       }
       audio.play(event);
     }
     syncMode();renderer.draw(game.state,dt);
-    if(now-lastHUD>=80){updateHUD();lastHUD=now;}
+    if(now-lastHUD>=80 || game.state.action.label!==lastLabel){updateHUD();lastHUD=now;}
     audio.tick(game.state);
     if(toastUntil&&now>=toastUntil){ui.toast.hidden=true;toastUntil=0;}
     win.requestAnimationFrame(frame);
@@ -3270,6 +4209,10 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       audio=new UT.Audio();audio.setMuted(readStorage(muteKey)==='true');
       input=new UT.Input(ui.app,{onGesture:()=>{if(!audio.context||audio.context.state!=='running')audio.unlock();}});
       try{for(const id of JSON.parse(readStorage(badgeKey)||'[]'))if(Object.hasOwn(UT.PLANS,id))badges.add(id);}catch(_){}
+      try{
+        const count=UT.teaProgress(JSON.parse(readStorage(teaKey)));
+        chapters=UT.TEA.slice(0,count).map(t=>t.id);
+      }catch(_){chapters=[];}
       ready=true;$('book-open').disabled=false;ui.start.disabled=false;ui.startLabel.textContent='LOS, TED!';
        soundButton();loadRecords();syncMode(true);
       if(win.ResizeObserver&&!resizeObserver){resizeObserver=new win.ResizeObserver(resize);resizeObserver.observe(ui.stage);}
@@ -3293,6 +4236,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   });
   for(const id of ['book-open','plan-book'])$(id).addEventListener('click',openBook);
   $('book-close').onclick=()=>book.close();
+  $('tea-start').onclick=()=>startPlan('tea');
   $('free-start').onclick=()=>startPlan('free');
   $('next-focus').onclick=nextFocus;
   $('resume-button').addEventListener('click',resume);
