@@ -74,8 +74,15 @@ window.boardingSpread=function(){
     motion+=(target-motion)*(1-Math.exp(-dt*(target>motion?17:10)));
     pulse*=Math.exp(-dt*7.8);
   }
-  function gap(spec,aim,calm){
+  function gap(spec,aim,calm,player,stance,projection){
     select(spec);
+    const air=window.boardingBallistics;
+    if(air&&player&&stance&&projection){
+      const cone=air.dispersion(spec,aim,player,stance,pulse);
+      const radius=air.envelope(spec,aim,cone)*projection;
+      // CSS pixels at the actual camera FOV, with a readable minimum on mobile.
+      return Math.round(Math.min(64,Math.max(3,radius+2)));
+    }
     const idle=(spacing[spec.kind]||8)+2.4*(spec.weight-1);
     const opening=idle+(motion+pulse)*(calm?.46:1);
     return Math.max(2,Math.round(Math.min(38,opening)*(1-aim*.83)));

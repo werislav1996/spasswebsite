@@ -1410,7 +1410,12 @@ const bonusLabel=sign('+ 25   /   SNACK',24.76,4.5,-12,2.33,.5,'#135e48','#bff59
 const cabinDoor=new T.Mesh(new T.BoxGeometry(3.14,2.96,.11),new T.MeshLambertMaterial({color:0x205266}));
 cabinDoor.position.set(-6,4.18,-27.94);scene.add(cabinDoor);contacts.track(cabinDoor);
 let training=false,trainingRoom=null;
-let player,stage,mode='intro',clock=0,aim=false,noticeUntil=0,hurt=0,hit=0,firing=false,queued=false;
+let player,stage,mode='intro',clock=0,aim=false,noticeUntil=0,hurt=0,hit=0;
+let firing=false,padTrigger=false,queued=0,shotSerial=0;
+// The event is dispatched synchronously. Consumers with a longer lifetime
+// copy the scalar data they need into their own fixed-size pools.
+const shotEvent={id:0,time:0,age:0,weapon:0,spec:null,aim:0,side:0,power:1,empty:false,cone:0};
+const shotHits=new Map();
 const keys=new Set(),stick={x:0,y:0},touches=new Map(),ray=new T.Raycaster();
 const target=new T.Vector3();
 // A small reusable pool of luminous streaks and impact splinters.
@@ -1426,12 +1431,14 @@ const splinters=[],spares=Array.from({length:48},()=>({p:new T.Vector3(),v:new T
 function impact(point,material){
   if(calm)return;
   if(!training)weather.impact(point,clock);
-  const tile=material==='tile',count=quality===0?2:tile?4:material==='metal'?8:6;
+  const tile=material==='tile',metal=material==='metal'||material==='screen',glass=material==='glass';
+  const count=quality===0?2:Math.ceil((tile?4:metal?8:6)*(quality===1?.65:1));
   for(let i=0;i<count&&spares.length;i++){
-    const part=spares.pop();part.p.copy(point);part.life=tile?.24:material==='metal'?.18:.32;
-    part.color=tile?0xbfb9a7:material==='metal'?0xffbe43:material==='glass'?0xaff6fc:0xcdab89;
-    part.size=tile?.041:material==='metal'?.012:.026;
-    part.v.set(Math.random()*3-1.5,Math.random()*(tile?1.3:2.4),Math.random()*3-1.5);
+    const part=spares.pop(),speed=metal?4.8:glass?2.8:1.85;
+    part.p.copy(point);part.life=tile?.24:metal?.145:glass?.37:.29;
+    part.color=tile?0xbfb9a7:metal?0xffbe43:glass?0xaff6fc:0xcdab89;
+    part.size=tile?.036:metal?.011:glass?.018:.026;
+    part.v.set((Math.random()-.5)*speed,Math.random()*(tile?1.3:metal?3.2:2.1),(Math.random()-.5)*speed);
     splinters.push(part);
   }
 }
@@ -1463,6 +1470,8 @@ function slotName(i){
 }
 const equipped=[0,1],loadout=[gear[0],gear[1]];
 const ballistics=window.boardingBallistics,supply=boardingSupply(T,scene,contacts);
+// Even a shotgun can contact at most one actor per ray.
+const hitRecords=Array.from({length:Math.max(...gear.map(ballistics.pellets))},()=>({}));
 function ammoStock(){
   return !training&&stage===2&&!story.evacuated&&!story.practice&&!story.race?ballistics.stock(story,loadout):null;
 }
@@ -1476,6 +1485,7 @@ function assignFinds(){
 }
 function setLoadout(ids,variants){
   for(let i=0;i<2;i++){equipped[i]=ids[i];loadout[i]=variants?.[i]?window.boardingKit.spec(ids[i],variants[i]):configured(ids[i]);}
+  if(foley&&mode==='play')warmWeapons();
 }
 const view=createTerminalView(T,scene,camera,!mobile&&!calm,{contacts,floorAt});
 const gait=boardingStride();
@@ -1504,12 +1514,15 @@ const gamepad=boardingPad({$,state:()=>mode,step:(x,y,rx,ry)=>{
   }
 },aim:v=>{if(!film.name)focus(v);},duck:()=>{if(!film.name)stride.toggle();},
   jump:jumpOrCross,peek:moves.pad,swap:()=>{if(!film.name)switchWeapon();},load:()=>{if(!film.name)reload();},
-  extra:useExtra,inspect:inspectGear,talk:callTed,take:()=>drops.take(),trigger:v=>{if(!film.name){firing=v;if(v)queued=true;}},pause:()=>overlay('pause')});
+  extra:useExtra,inspect:inspectGear,talk:callTed,take:()=>drops.take(),trigger:v=>{
+    padTrigger=v&&!film.name;
+    syncTrigger();
+  },pause:()=>overlay('pause')});
 $('jump').onpointerdown=e=>{if(mode==='play'){e.preventDefault();story.skip=true;jumpOrCross();}};
 $('duck').onpointerdown=e=>{if(mode==='play'){e.preventDefault();story.skip=true;stride.toggle();}};
 let context,foley,aimMix=0;
 let muted=false,voice=true,mix=null;
-const radio=cabinRadio(state=>{mix?.duck(state);foley?.duck(state);});
+const radio=cabinRadio(state=>{mix?.duck(state);foley?.duck(state);},ctx=>mix?.master||ctx.destination);
 function say(line,who='',at=null){
   if(!voice||muted||document.hidden||settings.dialogue<=0)return;
   const source=at||(who==='General Ted'?ted.a:null);
@@ -1528,15 +1541,30 @@ function remix(){
   if(muted||mode!=='play'||document.hidden)foley?.stop();
   mix?.mix(settings,muted,mode==='pause'||mode==='lost'||document.hidden);
 }
+function warmWeapons(){
+  foley?.warm(equipped,acousticSpace(),loadout.map(s=>!!s.mods?.silenced));
+}
 function audioStart(){
   try{
-    if(!context&&window.AudioContext){
-      context=new AudioContext();mix=createBoardingSound(context);
-      foley=boardingFoley(context,mix.fx,true);foley.warm(equipped,acousticSpace());
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!context&&Audio){
+      context=new Audio({latencyHint:'interactive'});mix=createBoardingSound(context);
+      foley=boardingFoley(context,mix.fx,true);
     }
-    context?.resume().catch(()=>{});remix();
+    context?.resume().catch(()=>{});
+    if(mode==='play')warmWeapons();
+    remix();
   }catch{}
 }
+// Some mobile browsers suspend audio again after a phone call or a tab change.
+// Resume inside the trusted gesture, including touchend, without rebuilding the mix.
+function unlockAudio(){
+  if(!muted&&mode==='play'&&context?.state!=='running'){
+    if(!context)audioStart();
+    else context.resume().catch(()=>{});
+  }
+}
+for(const name of ['pointerdown','touchend','keydown'])document.addEventListener(name,unlockAudio,{capture:true,passive:true});
 function radioSwitch(){
   $('voice').textContent=voice?'Funk an':'Funk aus';
   $('voice').setAttribute('aria-pressed',String(voice));
@@ -1552,7 +1580,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 $('audio').onclick=()=>{
   muted=!muted;$('audio').textContent=muted?'Ton aus':'Ton an';
-  $('audio').setAttribute('aria-pressed',!muted);if(muted)radio.cancel();remix();
+  $('audio').setAttribute('aria-pressed',!muted);if(muted)radio.cancel();else unlockAudio();remix();
 };
 const radar=createTerminalRadar($('map'),blocks);
 const headings=['N','NO','O','SO','S','SW','W','NW'];
@@ -1561,23 +1589,31 @@ let preferred=book.preferred;
 // Shared animation marks for the turntable and the simulation.
 const exchange=[[.24,'out'],[.65,'in'],[.83,'snap']];
 const beltExchange=[[.16,'cycle'],[.24,'out'],[.65,'in'],[.73,'draw'],[.83,'snap']];
-const tubeExchange=[1,2,3].map(n=>[
-  [.14,'out'],...Array.from({length:n},(_,i)=>[.18+.5*(i+.83)/n,'in']),[.83,'snap']
-]);
-const tubeFed=g=>g.kind==='shotgun'&&g.id!==10;
-const reloadSounds=gear.map(g=>g.id===11||g.id===25?beltExchange:tubeFed(g)?tubeExchange[2]:exchange);
+const tubeFed=g=>g.tube;
+const maxShells=Math.max(...gear.filter(tubeFed).map(g=>Math.ceil(g.capacity*1.5)));
+const tubeExchange=Array.from({length:maxShells},(_,j)=>{
+  const n=j+1;
+  return [
+    [.14,'out'],...Array.from({length:n},(_,i)=>[.18+.5*(i+.83)/n,'shell']),[.83,'snap']
+  ];
+});
+const manualCues=[[.44,'cycle'],[.82,'lock']];
+function reloadSounds(id,rounds){
+  if(rounds)return tubeExchange[rounds-1];
+  return id===11||id===25?beltExchange:exchange;
+}
 let previews=[],previewFx,previewBus;
 function stopDemo(){
   for(const id of previews)clearTimeout(id);
   previews=[];previewFx?.stop();
 }
-function previewSound(id,mods,action){
+function previewSound(id,mods,action,duration,rounds){
   stopDemo();
   if(muted||!settings.fxLevel||document.hidden)return;
   audioStart();
   if(!context)return;
   if(!previewFx){
-    previewBus=context.createGain();previewBus.connect(context.destination);
+    previewBus=context.createGain();previewBus.connect(mix.master);
     previewFx=boardingFoley(context,previewBus,true);
   }
   previewBus.gain.value=settings.fxLevel/100;
@@ -1586,13 +1622,15 @@ function previewSound(id,mods,action){
     if(demo!==previews||!$('gearDialog').open||document.hidden||muted)return;
     if(action==='shot'){
       previewFx.play(id,'terminal',0,0,mods.silenced);
-      if(gear[id].manual)demo.push(setTimeout(()=>previewFx.cue(id,'cycle'),gear[id].delay*480));
+      if(gear[id].manual)for(const [at,key] of manualCues){
+        demo.push(setTimeout(()=>previewFx.cue(id,key),gear[id].handling.cycle*at*1000));
+      }
       return;
     }
     previewFx.cue(id,'cloth');
     if(action==='inspect')return;
-    const ms=gear[id].duration*(action==='empty'?1220:1000);
-    for(const [at,key] of reloadSounds[id]){
+    const ms=duration*1000;
+    for(const [at,key] of reloadSounds(id,rounds)){
       if(key!=='snap'||action==='empty')demo.push(setTimeout(()=>previewFx.cue(id,key),ms*at));
     }
   }).catch(()=>{});
@@ -1605,14 +1643,14 @@ $('gearDialog').addEventListener('close',stopDemo);
 $('gearDialog').addEventListener('click',e=>{if(e.target.closest('button:not([data-demo])'))stopDemo();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDemo();});
 const drops=makeBoardingDrops({T,scene,calm,gear,floorAt,canReach:sight,choose:(id,mods,ammo)=>{
-  if(mode!=='play'||film.name||stage<2||stage>=8||player.swap||equipped.some((n,j)=>n===id&&window.boardingKit.same(loadout[j].mods,mods)))return;
+  if(mode!=='play'||film.name||stage<2||stage>=8||player.swap||player.series||equipped.some((n,j)=>n===id&&window.boardingKit.same(loadout[j].mods,mods)))return;
   stride.grab();
   ammoStock(); // Issue reserve for the starting guns before replacing a slot.
   const slot=player.weapon,old=equipped[slot],previous=loadout[slot].mods,left=player.ammo;
   equipped[slot]=id;loadout[slot]=window.boardingKit.spec(id,mods);
   player.ammo=player.clips[slot]=Number.isInteger(ammo)?clamp(ammo,0,loadout[slot].capacity):loadout[slot].capacity;
   player.afterShot=null;player.next=slot;player.swap=player.drawTime=loadout[slot].draw;player.series=player.recover=player.recoil=player.recoilSide=player.recoilShot=0;player.inspect=player.reload=player.cooldown=0;player.emptyReload=false;
-  focus(false);queued=firing=false;
+  focus(false);resetTrigger();warmWeapons();
   const fresh=book.unlock(id);
   if(fresh)selector.refresh();
   chime();stamp(gear[id].name+(fresh?'   /   FREIGESCHALTET':'   /   AUSGERÜSTET'),1.5);
@@ -1640,11 +1678,16 @@ function confirmHit(final,head=false){
   src.connect(mix?.pulse||context.destination);src.start(context.currentTime+.018);
 }
 function acousticSpace(){
-  return story.sector||(stage>=6?'cabin':stage===5?'bridge':'terminal');
+  if(training)return 'terminal';
+  if(story?.sector)return story.sector;
+  if(stage>=6)return 'cabin';
+  if(stage===5)return 'bridge';
+  if(player&&(player.x< -16||player.z<4.3&&player.z> -5.3))return 'indoor';
+  return 'terminal';
 }
-function burst(id,distance=0,pan=0,quiet=loadout[player.weapon].mods.silenced){
+function burst(id,distance=0,pan=0,quiet=loadout[player.weapon].mods.silenced,event){
   if(muted||!foley||!settings.fxLevel)return;
-  foley.play(id,acousticSpace(),distance,pan,quiet);
+  foley.play(id,acousticSpace(),distance,pan,quiet,event);
 }
 function sound(hz,end,length,volume=.04){
   if(muted||!context||context.state!=='running')return;
@@ -1738,9 +1781,9 @@ function reset(){
   radio.cancel();$('notice').replaceChildren();
   moves.reset(player);handTarget=null;supply.hide();details94.reset();spread.reset();
   tubePower(0);moveBridge(0);stride.reset();gait.reset();presence.reset();airportAI.reset();production.finale(-1);general.hide();
-  drops.reset();setLoadout(starting);
+  resetTrigger();drops.reset();setLoadout(starting);
   canvas.style.opacity='1';saveUntil=0;$('saved').hidden=true;$('timer').hidden=$('stamp').hidden=true;
-  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:loadout[preferred].capacity,clips:loadout.map(item=>item.capacity),weapon:preferred,series:0,recover:0,recoil:0,swap:0,next:preferred,reload:0,inspect:0,loadSpan:0,emptyReload:false,cooldown:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0,vx:0,vz:0};
+  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:loadout[preferred].capacity,clips:loadout.map(item=>item.capacity),weapon:preferred,series:0,actionLeft:0,recover:0,recoil:0,swap:0,next:preferred,reload:0,inspect:0,loadSpan:0,emptyReload:false,cooldown:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0,vx:0,vz:0};
   search=false;action=tedTalking=dianaTalk=returnStart=0;
   film.reset();story=newStory();fixtures.restore(story);assignFinds();beat=-1;beatTime=stampEnd=0;checkpoint=null;bonus=secondAct=false;regenDelay=chapterTime=0;
   stats={shots:0,hits:0,retries:0};caseMesh.position.set(11.51,rise,jetZ);caseMesh.rotation.y=-1.38;caseMesh.visible=true;cabinDoor.visible=false;
@@ -1778,7 +1821,7 @@ function advance(){
   }
   if(stage===7){
     stride.grab('lift');drops.reset();sound(315,132,.18,.07);returnStart=clock;caseMesh.visible=false;clearEffects();focus(false);
-    player.series=player.inspect=player.reload=player.swap=player.cooldown=0;firing=queued=false;
+    player.series=player.inspect=player.reload=player.swap=player.cooldown=0;resetTrigger();
   }
   if(stage===tasks.length-1){
     if(Math.hypot(ted.a.x+4.85,ted.a.z+30.1)>.98)return;
@@ -1806,7 +1849,7 @@ function advance(){
     sound(76,32,1.54,.083);
   }else if(stage===7){
     story.remaining=Math.max(0,Math.ceil([90,65,48][story.level]+assisted()*5-(clock-story.lastCall)));story.concession=clock;startFilm('surrender');captain.mesh.visible=captain.shade.visible=false;
-    focus(false);clearEffects();player.series=0;firing=queued=false;
+    focus(false);clearEffects();player.series=0;resetTrigger();
     stamp('COCKPIT   /   KOFFER FREIGEGEBEN',1.65);sound(490,205,.28,.07);
   }else if(stage===8){
     player.yaw=-pi/2;player.pitch=0;
@@ -1898,11 +1941,11 @@ function move(dt){
   const amount=Math.hypot(forward,side);
   const pace=stride.tick(dt,p);
   if(moves.cross(p,dt)){p.moving=0;pointCamera();return;}
-  const sprint=!stride.low&&!aim&&forward>.6&&(keys.has('ShiftLeft')||stick.y<-.94||axes.y<-.94)&&!firing&&!queued&&!p.series&&!p.reload&&!p.swap&&!p.inspect;
+  const sprint=!stride.low&&!aim&&forward>.6&&(keys.has('ShiftLeft')||stick.y<-.94||axes.y<-.94)&&!firing&&!queued&&!p.series&&!p.actionLeft&&!p.reload&&!p.swap&&!p.inspect;
   const startX=p.x,startZ=p.z;
   const mass=loadout[p.weapon].mass;
   const speed=4.65-(1.02+.73*mass)*aimMix+2.25*p.sprint;
-  if(sprint&&p.sprint>.48)p.recover=.045+.067*mass;
+  if(sprint&&p.sprint>.48)p.recover=.024+.047*mass*loadout[p.weapon].handling.inertia;
   const speedScale=pace*speed/Math.max(1,amount);
   p.lean+=(clamp(-side,-1,1)-p.lean)*Math.min(1,dt*10);
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
@@ -1940,8 +1983,8 @@ function switchWeapon(index=1-player.weapon){
   if(stage<2||stage===8||p.swap||p.weapon===index||arcade.pose(clock)>0)return;
   // Keep a valid tap that arrived between frames, even during sprint recovery.
   // Commit it with the current weapon before starting the requested switch.
-  if(queued&&p.ammo&&!p.reload&&p.cooldown<.095){p.afterShot=index;return;}
-  p.afterShot=null;p.inspect=p.reload=0;p.emptyReload=false;p.next=index;p.series=0;queued=false;
+  if(p.series||p.actionLeft>0||queued&&p.ammo&&!p.reload){p.afterShot=index;return;}
+  p.afterShot=null;p.inspect=p.reload=0;p.emptyReload=false;p.next=index;p.series=0;queued=0;p.stopLoading=false;
   p.recoil=p.recoilSide=p.recoilShot=0;
   p.drawTime=loadout[index].draw;p.swap=p.drawTime+loadout[p.weapon].draw;p.clips[p.weapon]=p.ammo;
   p.cooldown=0;accent('cloth');
@@ -1950,27 +1993,28 @@ function accent(kind){
   if(!muted&&settings.fxLevel&&mode==='play')foley?.cue(equipped[player.weapon],kind);
 }
 function inspectGear(){
-  if(mode!=='play'||film.name||stage<2||stage>=8||player.swap||player.reload||firing||arcade.pose(clock)>0)return;
+  if(mode!=='play'||film.name||stage<2||stage>=8||player.swap||player.reload||firing||player.series||player.actionLeft>0||arcade.pose(clock)>0)return;
   focus(false);player.inspect=player.inspect?0:1.9;accent('cloth');
 }
 function reload(){
   const p=player,spec=loadout[p.weapon];
   if(stage<2||stage>=8||p.reload||p.swap||p.ammo>=spec.capacity||arcade.pose(clock)>0)return;
+  if(p.series||p.actionLeft>0){p.afterShot='reload';return;}
   const cache=ammoStock();
   if(!ballistics.left(cache,spec)){
     if(clock>=stampEnd)stamp('MUNITION   /   SCHALTER 01 ODER 04',1.8);
     return;
   }
-  p.afterShot=null;p.inspect=p.series=0;p.emptyReload=!p.ammo;queued=false;
-  p.reloadShells=tubeFed(spec)?
-    Math.min(3,spec.capacity-p.ammo,ballistics.left(cache,spec)):0;
-  p.reload=p.loadSpan=spec.duration*(p.emptyReload?1.22:1);accent('cloth');
+  p.afterShot=null;p.inspect=0;p.emptyReload=!p.ammo;queued=0;p.stopLoading=false;
+  p.reloadShells=tubeFed(spec)?Math.min(spec.capacity-p.ammo,ballistics.left(cache,spec)):0;
+  p.reload=p.loadSpan=window.boardingKit.reloadSpan(spec,p.emptyReload,p.reloadShells);
+  accent('cloth');
 }
 const details94=boardingScenery({T,scene,camera,calm,floorAt});
 const arcade=boardingArcade({T,scene,camera,foes,calm,sight:clearShot,walkable,floorAt,damage,accent,animated:true,
   practiceHit:(point,kind)=>{if(training)trainingRoom.pulse(point,kind,clock);}});
 function useExtra(kind){
-  if(mode!=='play'||film.name||stage<2||stage>=8||$('extras').hidden||player.swap||player.reload||(!player.ammo&&player.cooldown))return;
+  if(mode!=='play'||film.name||stage<2||stage>=8||$('extras').hidden||player.swap||player.reload||player.series||player.actionLeft>0||(!player.ammo&&player.cooldown))return;
   if(arcade.use(kind,player,story,clock)){
     if(training)story[kind==='star'?'restockStar':'restockPop']=clock+3;
     player.inspect=0;focus(false);stats.specials=(stats.specials||0)+1;campaignHUD();
@@ -2036,14 +2080,56 @@ function countHit(head){
   stats.longest=Math.max(stats.longest||0,stats.chain);
   if(head)stats.heads=(stats.heads||0)+1;
 }
-// A tap survives sprint recovery. A burst commits up to three rounds, even on release.
-function triggerStep(){
+// Separate held sources from discrete presses. Mouse chords and a second
+// finger on the trigger cannot manufacture another rising edge.
+function resetTrigger(){
+  firing=padTrigger=false;queued=0;
+  if(player){
+    player.actionLeft=0;player.afterShot=null;player.stopLoading=false;
+  }
+}
+function syncTrigger(){
+  let held=padTrigger;
+  for(const t of touches.values())if(t.shot){held=true;break;}
+  if(held===firing)return;
+  firing=held;
+  if(held)pressTrigger();
+}
+function pressTrigger(){
   const p=player,spec=loadout[p.weapon];
-  if(!queued&&!p.series&&!(firing&&spec.mode==='auto'))return;
-  const buffered=queued&&!p.reload&&(p.swap?p.swap<.095:p.recover>0||p.cooldown>0&&p.cooldown<.095);
-  if(!p.recover&&!p.swap)fire();
-  queued=buffered;
-  if(!buffered&&p.afterShot!=null)switchWeapon(p.afterShot);
+  if(mode!=='play'||film.name||stage<2||stage>=8||arcade.pose(clock)>0||p.afterShot!=null)return;
+  if(p.reloadShells&&p.reload){
+    // Finish the current feed and bring the hand back before firing.
+    p.stopLoading=true;
+  }else if(p.reload>.13||p.swap>.13)return;
+  if(spec.mode==='auto'){
+    // A ready tap commits on pointerdown. A press during lockout is a
+    // level only, so releasing it can never schedule a late second shot.
+    if(!p.cooldown&&!p.reload&&!p.swap)p.recover=0;
+  }else{
+    // Buffer the next usable press, not a long backlog of clicks. A second
+    // burst may be requested while the first is still cycling.
+    if(spec.manual&&p.cooldown>.18&&!p.reload)return;
+    const limit=spec.mode==='burst'||spec.manual||p.reload?1:2;
+    queued=Math.min(limit,queued+1);
+  }
+  // A look event may have arrived since the last rendered frame.
+  if(!p.recover&&!p.cooldown&&!p.swap&&!p.reload)pointCamera();
+  triggerStep();
+}
+function triggerStep(overrun=0){
+  const p=player,spec=loadout[p.weapon];
+  if(!p.series&&p.actionLeft<=0&&p.afterShot!=null&&!queued){
+    const next=p.afterShot;p.afterShot=null;
+    if(next==='reload')reload();else switchWeapon(next);
+    return;
+  }
+  if(p.recover||p.swap||p.reload||p.cooldown||arcade.pose(clock)>0)return;
+  if(!p.series){
+    if(queued)queued--;
+    else if(!firing||spec.mode!=='auto'||p.afterShot!=null)return;
+  }
+  fire(overrun);
 }
 function hitScenery(ray,distance){
   const material=fixtures.hit(ray,distance,clock,story);
@@ -2057,29 +2143,46 @@ function hitScenery(ray,distance){
   return true;
 }
 const sightOffset=new T.Vector2(),barrelRay=new T.Ray();
-function fire(){
+function fire(overrun=0){
   const p=player;
-  if(film.name||stage<2||stage===8||p.cooldown>0||p.reload||p.swap||arcade.pose(clock)>0)return;
-  if(!p.ammo){accent('dry');reload();if(!p.reload)p.cooldown=.38;return;}
-  const spec=loadout[p.weapon];
+  if(mode!=='play'||film.name||stage<2||stage>=8||p.cooldown>0||p.reload||p.swap||arcade.pose(clock)>0)return;
+  if(!p.ammo){queued=0;accent('dry');reload();if(!p.reload)p.cooldown=.38;return;}
+  const spec=loadout[p.weapon],event=shotEvent;
+  event.id=++shotSerial;event.weapon=spec.id;event.spec=spec;event.aim=aimMix;
+  event.age=overrun;event.time=clock-overrun;event.empty=p.ammo===1;
+  const phase=event.id*2.399963+spec.id*.84;
+  event.side=.74*Math.sin(phase)+.26*Math.sin(phase*.43);
+  event.power=1+.063*Math.cos(phase*1.79);
+  event.cone=ballistics.dispersion(spec,aimMix,p,stride,spread.pulse);
+  commitShot(event);
+}
+function commitShot(event){
+  const p=player,{spec,aim,cone,age}=event;
   if(spec.mode==='burst'&&!p.series)p.series=Math.min(3,p.ammo);
-  const cone=ballistics.dispersion(spec,aimMix,p,stride,spread.pulse);
-  spread.shot(spec);view.shot();
-  if(!training){
-    if(!loadout[p.weapon].mods.silenced){story.noiseUntil=clock+1.38;story.noiseX=p.x;story.noiseZ=p.z;}
-    airportAI.noise(p,clock,spec.mods.silenced?3.6:12);}
-  presence.impact(.16*spec.kick);ballistics.recoil(p,spec,aimMix);
-  p.inspect=0;stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=spec.delay;
+  p.inspect=0;stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;
+  p.cooldown=spec.delay-age;
   if(p.series){
     p.series--;
     if(!p.series)p.cooldown+=spec.pause;
   }
-  burst(equipped[p.weapon]);
-  const hits=new Map(),zoom=1/Math.tan(camera.fov*pi/360);
-  let alert=false,shield=false;
+  if(event.empty)queued=0;
+  // Let the action eject before starting another hand animation.
+  p.actionLeft=(spec.manual?spec.handling.cycle*.87:.065)-age;
+  spread.shot(spec);view.shot(event);
+  burst(spec.id,0,0,spec.mods.silenced,event);
+  if(!training){
+    if(!spec.mods.silenced){story.noiseUntil=clock+1.38;story.noiseX=p.x;story.noiseZ=p.z;}
+    airportAI.noise(p,clock,spec.mods.silenced?3.6:12);
+  }
+  presence.impact(.095*spec.kick*spec.handling.kick);
+  ballistics.recoil(p,spec,aim,event);
+  const hits=shotHits;
+  hits.clear();
+  event.zoom=1/Math.tan(camera.fov*pi/360);
+  event.alert=event.shield=false;
   // At a corner the sight can clear cover before the barrel. Test the
   // segment from the leaning shoulder to the actual, animated muzzle first.
-  let obstruction=Infinity;
+  event.obstruction=Infinity;
   if(!training&&moves.amount&&view.muzzle(barrelRay.direction)){
     barrelRay.origin.copy(camera.position);
     barrelRay.direction.sub(barrelRay.origin);
@@ -2087,56 +2190,18 @@ function fire(){
     if(length>.01){
       barrelRay.direction.normalize();
       const stop=contacts.trace(barrelRay,length);
-      if(stop<length)obstruction=stop;
+      if(stop<length)event.obstruction=stop;
     }
   }
   if(training)trainingRoom.startShot(spec);
-  ballistics.pattern(spec,aimMix,cone,(x,y)=>{
-    sightOffset.set(x*zoom/camera.aspect,y*zoom);
-    ray.setFromCamera(sightOffset,camera);
-    if(training){trainingRoom.score(ray.ray,clock,spec);return;}
-    if(Number.isFinite(obstruction)){
-      if(!alert){
-        if(!hitScenery(barrelRay,obstruction))impact(barrelRay.at(obstruction,target),'metal');
-        airportAI.impact(barrelRay.at(obstruction,target),clock);
-        alert=true;
-      }
-      return;
-    }
-    const cover=contacts.trace(ray.ray,64);
-    let best=cover,victim=null,zone='';
-    for(const f of foes){
-      if(!f.mesh.visible||f.hp<=0||(f.captain&&story.lastCall&&clock-story.lastCall<1.18))continue;
-      const hit=f.mesh.userData.hitAt(ray.ray,best);
-      if(hit){best=hit.distance;victim=f;zone=hit.zone||(hit.head?'head':'torso');}
-    }
-    if(victim){
-      if(victim.captain&&shielded()&&zone!=='head'){
-        if(!shield)impact(ray.ray.at(Math.max(.3,best-.53),target),'metal');
-        shield=true;
-      }else ballistics.record(hits,victim,spec,best,zone);
-      return;
-    }
-    if(!alert&&cover<64){
-      airportAI.impact(ray.ray.at(cover,target),clock);
-      alert=true;
-    }
-    if(hitScenery(ray.ray,cover))return;
-    best=Math.min(cover,22);
-    const surface=details94.impact(ray.ray,best);
-    if(surface){sound(surface==='glass'?1350:525,240,.19,.048);impact(ray.ray.at(Math.max(.01,details94.distance-.02),target),surface);}
-    else if(best<22){
-      const material=residue.mark(ray.ray,best,quality);
-      impact(ray.ray.at(Math.max(.01,best-.012),target),material);
-    }
-  });
+  ballistics.pattern(spec,aim,cone,tracePellet);
   if(training){
     const result=trainingRoom.lastShot;
     if(result.hits){countHit(result.star);confirmHit(false,result.star);}else stats.chain=0;
     return;
   }
   if(!hits.size){
-    if(shield){
+    if(event.shield){
       sound(350,79,.12);
       if(clock>stampEnd)stamp('SERVIERWAGEN   /   AUF DIE LÜCKE WARTEN',1.1);
     }
@@ -2150,6 +2215,48 @@ function fire(){
     final||=victim.hp===0;
   }
   confirmHit(final,critical);
+}
+// pattern() visits all pellets synchronously against one camera pose. Keep
+// the callback and the hit records between shots, including on the range.
+function tracePellet(x,y){
+  const {zoom,spec,obstruction}=shotEvent;
+  sightOffset.set(x*zoom/camera.aspect,y*zoom);
+  ray.setFromCamera(sightOffset,camera);
+  if(training){trainingRoom.score(ray.ray,clock,spec);return;}
+  if(Number.isFinite(obstruction)){
+    if(!shotEvent.alert){
+      if(!hitScenery(barrelRay,obstruction))impact(barrelRay.at(obstruction,target),'metal');
+      airportAI.impact(barrelRay.at(obstruction,target),clock);
+      shotEvent.alert=true;
+    }
+    return;
+  }
+  const cover=contacts.trace(ray.ray,64);
+  let best=cover,victim=null,zone='';
+  for(const f of foes){
+    if(!f.mesh.visible||f.hp<=0||(f.captain&&story.lastCall&&clock-story.lastCall<1.18))continue;
+    const hit=f.mesh.userData.hitAt(ray.ray,best);
+    if(hit){best=hit.distance;victim=f;zone=hit.zone||(hit.head?'head':'torso');}
+  }
+  if(victim){
+    if(victim.captain&&shielded()&&zone!=='head'){
+      if(!shotEvent.shield)impact(ray.ray.at(Math.max(.3,best-.53),target),'metal');
+      shotEvent.shield=true;
+    }else ballistics.record(shotHits,victim,spec,best,zone,hitRecords);
+    return;
+  }
+  if(!shotEvent.alert&&cover<64){
+    airportAI.impact(ray.ray.at(cover,target),clock);
+    shotEvent.alert=true;
+  }
+  if(hitScenery(ray.ray,cover))return;
+  best=Math.min(cover,22);
+  const surface=details94.impact(ray.ray,best);
+  if(surface){sound(surface==='glass'?1350:525,240,.19,.048);impact(ray.ray.at(Math.max(.01,details94.distance-.02),target),surface);}
+  else if(best<22){
+    const material=residue.mark(ray.ray,best,quality);
+    impact(ray.ray.at(Math.max(.01,best-.012),target),material);
+  }
 }
 function clearEffects(){
   view.clearFX();arcade.reset();
@@ -2366,7 +2473,7 @@ function hud(){
     $('switch').setAttribute('aria-label','Wechsel zu '+slotName(1-p.weapon));
   }
   const cache=ammoStock(),capacity=loadout[p.weapon].capacity;
-  label('count',p.reload?'…':String(p.ammo));
+  label('count',p.reload&&!p.reloadShells?'…':String(p.ammo));
   label('capacity',p.reload?' LADEN':' / '+capacity+(cache?'  +'+ballistics.left(cache,loadout[p.weapon]):''));
   $('ammo').classList.toggle('pulse',p.cooldown>.04);
   $('rounds').style.transform='scaleX('+(p.reload?1-p.reload/p.loadSpan:p.ammo/loadout[p.weapon].capacity)+')';
@@ -2396,7 +2503,8 @@ function hud(){
   const mods=loadout[p.weapon].mods,h=$('hud');
   if(h.dataset.optic!==mods.optic)h.dataset.optic=mods.optic;
   h.classList.toggle('laser',mods.laser&&!p.reload&&!p.swap&&!p.inspect&&hit<=0);
-  const gap=Math.round(spread.gap(loadout[p.weapon],aimMix,calm)*(mods.grip?.88:1)*(mods.laser?.78:1))+'px';
+  const projection=innerHeight/(2*Math.tan(camera.fov*pi/360));
+  const gap=spread.gap(loadout[p.weapon],aimMix,calm,p,stride,projection)+'px';
   if(reticle.style.getPropertyValue('--gap')!==gap)reticle.style.setProperty('--gap',gap);
   const scope=displayedItem.kind==='sniper'&&mods.optic==='acog'&&!film.name&&stage>=2&&stage<8;
   const cover=scope?clamp((aimMix-.71)/.21,0,1):0;
@@ -2418,12 +2526,22 @@ function step(dt){
   ballistics.settle(player,active,dt);
   const refill=supply.update(ammoStock(),player,loadout);
   if(refill){stamp(refill+'   /   RESERVE AUFGEFÜLLT',1.3);accent('in');if(!player.ammo)reload();}
-  const cooling=player.cooldown>0;
-  const cycle=active.delay*.52;
-  if(cooling&&player.cooldown>=cycle&&player.cooldown-dt<cycle&&active.manual)accent('cycle');
-  player.cooldown=Math.max(0,player.cooldown-dt);
-  if(cooling&&!player.cooldown&&!player.ammo&&!player.reload&&ballistics.left(ammoStock(),active)){
-    accent('dry');reload();
+  const remaining=player.cooldown;
+  if(active.manual&&remaining>0&&remaining<=active.delay){
+    const elapsed=active.delay-remaining;
+    for(const [at,key] of manualCues){
+      const mark=active.handling.cycle*at;
+      if(elapsed<mark&&elapsed+dt>=mark)accent(key);
+    }
+  }
+  // Preserve only the fraction of this tick beyond the deadline. The
+  // simulation steps at most 20 ms and draw caps a stalled frame at 65 ms,
+  // less than the shortest 77 ms interval. No idle time becomes fire credit.
+  const overrun=remaining>0?Math.min(.02,Math.max(0,dt-remaining)):0;
+  player.cooldown=remaining>dt+1e-9?remaining-dt:0;
+  player.actionLeft=Math.max(0,(player.actionLeft||0)-dt);
+  if(remaining&&!player.cooldown&&!player.ammo&&!player.reload&&player.afterShot==null&&ballistics.left(ammoStock(),active)){
+    reload();
   }
   if(player.swap){
     player.swap=Math.max(0,player.swap-dt);
@@ -2434,16 +2552,29 @@ function step(dt){
   player.inspect=Math.max(0,player.inspect-dt);
   const spec=loadout[player.weapon];
   const targetAim=aim&&!player.reload&&!player.swap&&!player.inspect&&!player.recover?1:0;
-  aimMix=calm?targetAim:aimMix+clamp(targetAim-aimMix,-dt*1.22/spec.ads,dt/spec.ads);
+  const start=aimMix===0||aimMix===1?aimMix:player.aimPhase??aimMix;
+  const u=player.aimPhase=calm?targetAim:start+clamp(targetAim-start,-dt*1.22/spec.ads,dt/spec.ads);
+  aimMix=u*u*(3-2*u);
   if(player.reload>0){
     const before=1-player.reload/player.loadSpan;
     player.reload=Math.max(0,player.reload-dt);
     const after=1-player.reload/player.loadSpan;
-    const sounds=player.reloadShells?tubeExchange[player.reloadShells-1]:reloadSounds[spec.id];
+    const sounds=reloadSounds(spec.id,player.reloadShells);
     for(const [at,key] of sounds){
-      if(before<at&&after>=at&&(key!=='snap'||player.emptyReload))accent(key);
+      if(before>=at||after<at||key==='snap'&&!player.emptyReload)continue;
+      accent(key);
+      if(key==='shell'||key==='in'){
+        player.ammo=player.clips[player.weapon]=ballistics.load(ammoStock(),spec,player.ammo,key==='shell'?1:Infinity);
+        if(key==='shell'&&player.stopLoading&&player.ammo){
+          player.reload=Math.min(player.reload,player.loadSpan*.32);
+          break;
+        }
+      }
     }
-    if(!player.reload){stats.loads=(stats.loads||0)+1;player.ammo=player.clips[player.weapon]=ballistics.load(ammoStock(),spec,player.ammo);player.emptyReload=false;}
+    if(!player.reload){
+      stats.loads=(stats.loads||0)+1;
+      player.emptyReload=player.stopLoading=false;
+    }
   }
   regenDelay=Math.max(0,regenDelay-dt);
   if(!regenDelay&&player.hp>0&&player.hp<100)player.hp=Math.min(100,player.hp+dt*7);
@@ -2459,7 +2590,7 @@ function step(dt){
   spread.tick(dt,spec,player,stride);
   if(training){
     trainingRoom.tick(clock);arcade.tick(clock);
-    triggerStep();
+    triggerStep(overrun);
     if(story.pop<2&&clock>=story.restockPop)story.pop=2;
     if(story.star<2&&clock>=story.restockStar)story.star=2;
     return;
@@ -2467,7 +2598,7 @@ function step(dt){
   enemies(dt);arcade.tick(clock);
   ted.tick(dt,clock,stage,story,player,ally.visible?ally.position:null);
   if(story.ride?.active&&player.hp>0){
-    triggerStep();
+    triggerStep(overrun);
     mix?.vitals(player.hp);return;
   }
   if(player.hp>0&&!bonus&&player.x>22.5&&Math.abs(player.z+12)<1.85){
@@ -2491,7 +2622,7 @@ function step(dt){
   }
   if(!player.hp){overlay('lost');return;}
   mix?.vitals(player.hp);
-  triggerStep();
+  triggerStep(overrun);
   if(search){
     const bag=lobby.bagAt(calm?0:clock);
     baggage[1]=bag.x;baggage[2]=bag.z;
@@ -2526,7 +2657,7 @@ function clear(){
     player.afterShot=null;
     player.series=player.recover=player.recoil=player.recoilSide=player.recoilShot=player.vx=player.vz=player.sprint=player.moving=0;
   }
-  moves.reset(player);handTarget=null;keys.clear();touches.clear();firing=queued=false;axes.x=axes.y=stick.x=stick.y=0;$('nub').style.transform='';focus(false);
+  moves.reset(player);handTarget=null;keys.clear();touches.clear();resetTrigger();axes.x=axes.y=stick.x=stick.y=0;$('nub').style.transform='';focus(false);
 }
 function startTraining(){
   if(mode!=='intro')return;
@@ -2721,10 +2852,10 @@ for(const id of ['look','pad','fire','aim','load','switch']){
     if(e.button===2||id==='aim'){focus(!aim);if(e.button===2)return;}
     if(e.pointerType==='mouse'&&!document.pointerLockElement)lock();
     if(!document.pointerLockElement)try{el.setPointerCapture(e.pointerId);}catch(e){}
-    const shot=id==='fire'||(id==='look'&&e.pointerType==='mouse');
+    const shot=id==='fire'||(id==='look'&&e.pointerType==='mouse'&&e.button===0);
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY,start:e.clientX,id,shot});
     if(id==='pad')joystick(e);
-    if(shot&&stage>=2&&stage!==8)firing=queued=true;
+    if(shot&&stage>=2&&stage<8)syncTrigger();
   };
 }
 window.addEventListener('pointermove',e=>{
@@ -2743,9 +2874,26 @@ function release(e){
   if(t.id==='pad'){stick.x=stick.y=0;$('nub').style.transform='';}
   if(t.id==='aim')moves.touch(0);
   if(t.floating)resetPad();
-  touches.delete(e.pointerId);firing=Array.from(touches.values()).some(v=>v.shot);
+  touches.delete(e.pointerId);syncTrigger();
+  if(t.shot&&e.type==='pointercancel'&&!firing)queued=0;
 }
 for(const name of ['pointerup','pointercancel'])window.addEventListener(name,release);
+window.addEventListener('lostpointercapture',e=>{
+  if(e.pointerType!=='mouse'||!document.pointerLockElement)release(e);
+});
+// Pointer Events emit no second pointerdown for a mouse chord. Its button
+// transition arrives as pointermove, even when the cursor does not move.
+window.addEventListener('pointermove',e=>{
+  if(mode!=='play'||film.name||e.pointerType!=='mouse'||e.button<0)return;
+  if(e.target!==$('look')&&!document.pointerLockElement&&!touches.has(e.pointerId))return;
+  if(e.button===2&&(e.buttons&2))focus(!aim);
+  if(e.button!==0)return;
+  if(!(e.buttons&1)){release(e);return;}
+  if(!touches.has(e.pointerId)){
+    touches.set(e.pointerId,{id:'look',x:e.clientX,y:e.clientY,shot:true});
+    syncTrigger();
+  }
+});
 let last=0,frame=0,live=true,scale5=1;
 const qualityMenu=$('quality');
 let preference='auto',sampleTime=0,samples=0,headroom=0;
@@ -2856,7 +3004,7 @@ function draw(ms){
   if(((mode==='intro'&&(calm||document.hidden))||mode==='pause'||mode==='lost'||(mode==='won'&&ms-finishTime>=11300))&&frame>=2){requestAnimationFrame(draw);return;}
   const elapsed=Math.max(0,(ms-last)*.001);
   const probe=preference==='auto'&&headroom>=4;
-  const limit=mode==='intro'?(mobile?.049:.032):(quality===0&&!probe)?.031:.014;
+  const limit=mode==='intro'?(mobile?.049:.032):(quality===0&&!probe)?.031:mobile?.014:.0075;
   if(elapsed<limit&&frame>1){
     requestAnimationFrame(draw);return;
   }

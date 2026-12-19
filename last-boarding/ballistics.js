@@ -26,6 +26,11 @@ window.boardingBallistics=(()=>{
     const hip=spec.spread*(1.32+travel*.8+pulse*.095);
     return (ads+(hip-ads)*(1-aim)**2)*steady;
   }
+  // Include the outer pellet ring in the envelope shown by the HUD.
+  function envelope(spec,aim,cone){
+    const shell=shells[spec.id];
+    return cone+(shell?shell[1]*(1+.14*(1-aim)):0);
+  }
   function pattern(spec,aim,cone,trace,random=Math.random){
     const a=random()*Math.PI*2,r=cone*Math.sqrt(random());
     const x=r*Math.cos(a),y=r*Math.sin(a);
@@ -41,24 +46,30 @@ window.boardingBallistics=(()=>{
       trace(x+radius*Math.cos(angle),y+radius*Math.sin(angle));
     }
   }
-  function recoil(p,spec,aim){
-    const pull=.0078*spec.kick*(1-.34*aim),bias=spec.id%2?1:-1;
+  function recoil(p,spec,aim,event){
+    const h=spec.handling;
+    const pull=.0078*spec.kick*(1-.42*aim)*Math.sqrt(h.rise)*(event?.power??1);
     const n=p.recoilShot||0;
-    const wind=Math.sin(n*1.21+.37*spec.id)+.3*bias;
+    const wind=(event?.side??Math.sin(n*1.21+.37*spec.id+.4))*h.side;
     p.recoil=Math.min(.045,p.recoil+pull);
     p.recoilSide=Math.max(-.025,Math.min(.025,(p.recoilSide||0)+pull*profiles[spec.kind][4]*wind));
     p.recoilShot=n+1;
   }
   function settle(p,spec,dt){
-    const k=Math.exp(-profiles[spec.kind][5]*dt);
+    const h=spec.handling;
+    const k=Math.exp(-profiles[spec.kind][5]*(.55+.45*h.returnSpeed/27)*dt);
     p.recoil*=k;p.recoilSide=(p.recoilSide||0)*k;
     if(p.recoil<.00036)p.recoil=p.recoilSide=p.recoilShot=0;
   }
   // A shell can touch multiple actors. Resolve all rays against the same pose
   // and return at most one reaction per actor, including mixed head/body hits.
-  function record(hits,actor,spec,distance,zone){
+  function record(hits,actor,spec,distance,zone,pool){
     let item=hits.get(actor);
-    if(!item){item={head:false,total:0,zone,nearest:Infinity};hits.set(actor,item);}
+    if(!item){
+      item=pool?.[hits.size]||{};
+      item.head=false;item.total=0;item.zone=zone;item.nearest=Infinity;
+      hits.set(actor,item);
+    }
     item.total+=damage(spec,distance,zone==='head');
     if(zone==='head')item.head=true;
     if(distance<item.nearest){item.zone=zone;item.nearest=distance;}
@@ -79,8 +90,8 @@ window.boardingBallistics=(()=>{
     const n=cache.rounds[spec.id];
     return Number.isSafeInteger(n)&&n>=0?Math.min(n,Math.ceil(window.boardingGear[spec.id].capacity*1.5)):0;
   }
-  function load(cache,spec,ammo){
-    const n=Math.min(spec.capacity-ammo,left(cache,spec));
+  function load(cache,spec,ammo,limit=Infinity){
+    const n=Math.min(limit,spec.capacity-ammo,left(cache,spec));
     if(cache)cache.rounds[spec.id]=left(cache,spec)-n;
     return ammo+n;
   }
@@ -102,5 +113,5 @@ window.boardingBallistics=(()=>{
     cache.used|=bit;
     return 'MUNITION';
   }
-  return {ranges,pellets,damage,dispersion,pattern,recoil,settle,record,stock,left,load,empty,collect};
+  return {ranges,pellets,damage,dispersion,envelope,pattern,recoil,settle,record,stock,left,load,empty,collect};
 })();

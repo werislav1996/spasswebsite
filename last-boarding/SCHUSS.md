@@ -1,5 +1,7 @@
 # Last Boarding · Waffen in Bewegung
 
+[Waffenprofile, Schussablauf und neue Messungen vom 19. Dezember 2026](WAFFENGEFUEHL.md) · Die folgenden Bilder und Messwerte dokumentieren den früheren Stand vom 18. Dezember.
+
 18. Dezember 2026 · [Waffenübersicht](WAFFEN.md) · [Ballistik und Deckung](WAFFEN-TEST.md) · [Einstieg und Bedienung](ENTWICKLUNG.md)
 
 ## Ausprobieren
@@ -35,7 +37,7 @@ Die erste Bewegung folgt dem Abziehen. Danach federt die Waffe zurück und der V
 | **MURR-14 mit einzelner Patrone** | **MOGGI 4 mit offenem Gurtdeckel** |
 | ![Die linke Hand führt die Patrone zu](waffenbilder/schuss-tube.jpg) | ![Geöffneter Deckel über der Gurtzuführung](waffenbilder/schuss-belt.jpg) |
 
-Bei DONNERPFOTE, MURR-14 und WESTERN 87 bleibt das Rohr montiert. Die Animation zeigt je nach fehlender Munition ein bis drei einzelne Patronen. Grössere Füllungen fasst sie in drei Bewegungen zusammen. Das Einrasten ist je Bewegung hörbar. Bei ATLAS B7 und MOGGI 4 öffnet sich der Gurtdeckel vor dem Wechsel und schliesst vor dem letzten Verschlussgriff. Kapazität, Ladezeit, Schaden, Schussfolge und Trefferberechnung bleiben erhalten.
+Bei DONNERPFOTE, MURR-14 und WESTERN 87 bleibt das Rohr montiert. Die frühere Animation fasste grössere Füllungen in drei Bewegungen zusammen. Seit dem 19. Dezember zeigt sie jede Patrone einzeln, auch bei XL-Magazinen. Das Einrasten ist je Bewegung hörbar. Bei ATLAS B7 und MOGGI 4 öffnet sich der Gurtdeckel vor dem Wechsel und schliesst vor dem letzten Verschlussgriff. Kapazität und Schaden bleiben erhalten. Die Ladezeit berücksichtigt inzwischen die Zahl der einzeln geladenen Patronen.
 
 ## Zielen und Treffer
 
@@ -49,7 +51,7 @@ Die Flamme beginnt am modellierten Laufende. Einzelne Flammenzungen reichen nach
 
 Ein normaler Treffer gibt einen kurzen weissen Impuls. Der letzte Treffer leuchtet golden und erhält vier zusätzliche Striche. Ein [Kopftreffer](waffenbilder/schuss-head.jpg) bleibt rot, auch in Kombination mit einem letzten Treffer. Das kurze Geräusch setzt 18 ms nach dem Schuss ein. Der zweite Anschlag und der Ausklang unterscheiden die Trefferarten. Die neuen Klänge entstehen lokal mit Web Audio.
 
-## Nachweise
+## Frühere Nachweise vom 18. Dezember
 
 Vergleich mit [f8f829f](https://github.com/werislav1996/spasswebsite/commit/f8f829f0f9cee7811b03a24a85b2ca34614c0623). Die Bilder stammen aus Firefox 155. Der Test stellt die Schusszeit und für die Farbprüfung die Trefferart gezielt ein. Für die tatsächliche Trefferauswertung gibt es eigene Ballistiktests.
 

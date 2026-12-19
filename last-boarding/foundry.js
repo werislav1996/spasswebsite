@@ -56,6 +56,11 @@ window.boardingFoundry=function(T,batch){
     const bull=feed<0&&!pistol&&id!==21,heavy=id===3||cargo,short=pistol||smg;
     const b=batch(),{plate,bar,tube,stud}=tools(b),sides=[-1,1];
     const wood=[4,12,18,22,23,27].includes(id);
+    // The casting, moving breech and spent brass share one station. Bullpup
+    // chambers sit by the rear magazine. The PAW-90 vents through its base.
+    const portU=bull?feed+58:pistol?id===14?12:28:id===21?-34:18;
+    const port=id===5?new T.Vector3(0,-.348,.223):
+      new T.Vector3((w+12)*.001,pistol?-.122:-.137,-portU*.001);
     const rail=(a,z,v=-63)=>{
       bar((a+z)/2,v,z-a,12,65,black);
       for(let u=a+9;u<z;u+=24)bar(u,v-9,14,8,74,steel,0);
@@ -119,12 +124,20 @@ window.boardingFoundry=function(T,batch){
       if(id===14){
         plate([64,-45,368,-45,411,-23,411,32,73,37],109,s,7);
         ribs(224,348,-15,36,55,39,-.48);rail(82,318,-52);
+        for(const side of sides)bar(198,-30,289,5,6,t,1,side*55);
       }
       if(id===6){
         plate([50,19,242,19,217,62,96,64],85,grip,3);
         ribs(111,217,46,16,43,23,-.36,steel);
       }
       if(id===28)ribs(136,205,34,12,40,19,0,black);
+      if(id===6||id===28){
+        // Expose the barrel and recoil guide as the slide moves aft.
+        tube(-46,end,0,24,steel);tube(38,end-27,25,10,iron);
+        tube(end-46,end-31,25,12,edge);
+      }
+      bar(portU,-27,72,25,6,black,3,w+1);
+      bar(portU,-36,64,4,7,edge,0,w+1);
       bar(-back+20,3,37,51,w*1.93,iron,3);
     }else{
       const start=-tail+12;
@@ -169,6 +182,7 @@ window.boardingFoundry=function(T,batch){
           plate([98,2,425,2,418,75,293,151,214,147,162,98],131,d,8,0,
             [183,38,212,110,270,118,355,40]);
           pad(117,78);bar(-211,27,167,39,131,d,6);
+          bar(-223,193,94,8,61,iron);bar(-223,198,79,3,44,black);
           bar(20,-93,317,28,61,iron);for(const u of [-129,169])bar(u,-60,34,79,66,black);
           break;
         case 7:
@@ -323,8 +337,8 @@ window.boardingFoundry=function(T,batch){
     for(const side of sides){
       const x=side*(w+2);
       if(!pistol){
-        bar(18,-13,177,29,7,black,3,x);
-        bar(19,-22,150,4,8,edge,0,x);
+        bar(portU,-13,177,29,7,black,3,x);
+        bar(portU+1,-22,150,4,8,edge,0,x);
       }
       if(!pistol){
         // Side selector, knurled hub and witness line remain readable in inspection.
@@ -347,7 +361,7 @@ window.boardingFoundry=function(T,batch){
     }
     const geo=b.seal();geo.computeBoundingBox();
     const packY=mag==='heel'?-.36:mag==='top'?-.099:mag==='tube'?-.203:mag==='vector'?-.309:-.205;
-    return cache[id]={id,kind,geo,pistol,short,heavy,tower,cargo,double,smg,wood,mag,packY,bull,
+    return cache[id]={id,kind,geo,pistol,short,heavy,tower,cargo,double,smg,wood,mag,packY,bull,port,portU,
       anchor:-feed*.001,reach:reach*.001,sweep:travel*.001,end:-end*.001,front:-nose*.001,
       width:pistol?.103:smg?.119:heavy?.139:.128,panel:w*.001,shell:s,shade:d,trim:t,heel:heel*.001};
   }
@@ -429,9 +443,23 @@ window.boardingFoundry=function(T,batch){
       }
     }
   }
-  function action(b,d){
+  function action(b,d,handle=false){
     const {bar,tube,plate,stud}=tools(b);
-    const {id,pistol,end,shade,shell,trim,panel}=d;
+    const {id,pistol,end,shade,shell,trim,panel,portU}=d;
+    if(handle){
+      // Only the handle rotates. The breech face always moves on its rails.
+      if(id===2){
+        bar(-24,12,21,79,21,edge,4,93,.46);
+        bar(-11,-13,28,21,49,steel,3,74);
+        b.ell(.098,-.199,.046,.024,.023,.025,black);
+        for(const x of [90,99,108])stud(-46,49,x,23,iron,14);
+      }else{
+        plate([-226,60,57,61,72,104,31,143,-151,143,-198,110],26,iron,4,0,
+          [-182,76,-153,122,21,122,48,85]);
+        for(const side of [-1,1])stud(55,65,side*15,11,trim);
+      }
+      return;
+    }
     if(pistol){
       const length=-end*1000,w=panel*2000;
       if(id===8){
@@ -451,22 +479,28 @@ window.boardingFoundry=function(T,batch){
       for(const side of [-1,1]){
         bar(-76,-6,63,13,9,steel,2,side*(w/2+1),.09);
         stud(-98,-6,side*(w/2+6),8,trim,6);
-        if(id===14)bar(198,-30,289,5,6,trim,1,side*55);
       }
+      bar(portU-8,-27,76,25,4,steel,2,w/2+5);
+      bar(portU-35,-26,15,13,6,trim,1,w/2+7);
     }else{
       for(const side of [-1,1]){
         const x=side*(panel*1000+7);
-        bar(24,-11,91,17,8,steel,2,x);stud(-10,-11,x+side*7,11,trim,8);
-      }
-      if(id===2){
-        bar(-24,12,21,79,21,edge,4,93,.46);b.ell(.098,-.199,.046,.024,.023,.025,black);
+        bar(portU+6,-11,91,17,8,steel,2,x);
+        bar(portU+21,-17,58,3,9,edge,0,x);
+        stud(portU-28,-11,x+side*7,11,trim,8);
+        // Broad serrated carrier on the heavy receivers, short tab otherwise.
+        if(id!==2&&id!==9&&id!==27&&side<0){
+          const r=d.cargo?33:19;
+          bar(portU-29,-12,17,15,r,iron,2,x-r*.5);
+          bar(portU-35,-12,d.cargo?41:25,22,11,steel,3,x-r);
+          for(let j=-1;j<=1;j++)bar(portU-35+j*7,-12,3,15,4,black,0,x-r-6);
+        }
       }
       if(id===9){
+        for(const x of [-49,49])bar(194,38,418,16,12,edge,2,x);
         bar(515,53,288,85,123,grip,11);
         for(let j=0;j<10;j++)bar(393+j*27,56,13,87,131,steel,3);
       }
-      if(id===27)plate([-226,60,57,61,72,104,31,143,-151,143,-198,110],26,iron,4,0,
-        [-182,76,-153,122,21,122,48,85]);
       // Belt covers pivot independently of the reciprocating handle in view.js.
     }
   }

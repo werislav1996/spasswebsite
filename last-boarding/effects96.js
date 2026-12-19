@@ -201,33 +201,41 @@ window.boardingPlume=function(T,parent,preview=false){
   cloud.setColorAt(0,tint);parent.add(light,fire,cloud);
   const trails=Array.from({length:8},()=>({age:2,origin:new T.Vector3(),air:new T.Vector3()}));
   const styles={ar:[.57,.54],smg:[.45,.4],sniper:[.79,.76],pistol:[.4,.48],shotgun:[.84,.71],lmg:[.67,.68]};
-  let pending=false,index=0,age=1,size=0,life=0,heat=0;
+  // One smoke impulse per ignition, including multiple simulation steps
+  // before a render. Only the newest flame illuminates the muzzle.
+  const pending=new Float32Array(trails.length);
+  let queued=0,index=0,age=1,size=0,life=0,heat=0;
+  function shot(elapsed=0){
+    pending[Math.min(queued,pending.length-1)]=elapsed;
+    queued=Math.min(pending.length,queued+1);
+  }
   function clear(){
-    pending=false;age=1;heat=0;light.visible=fire.visible=cloud.visible=vapour.visible=sparks.visible=false;cloud.count=0;
+    queued=0;age=1;heat=0;light.visible=fire.visible=cloud.visible=vapour.visible=sparks.visible=false;cloud.count=0;
     for(const trail of trails)trail.age=2;
   }
   clear();
   function update(dt,model,mods,focus,aspect,quality,skip){
     if(skip){clear();return 0;}
     heat=Math.max(0,heat-dt*1.12);
-    if(!pending&&!cloud.visible&&!light.visible&&!vapour.visible&&!sparks.visible)return 0;
+    if(!queued&&!cloud.visible&&!light.visible&&!vapour.visible&&!sparks.visible)return 0;
     const limit=quality===0?2:quality===1?5:8,quiet=!!mods.silenced;
     settings.aspect.value=aspect;settings.focus.value=focus;
     age+=dt;
     parent.updateWorldMatrix(true,false);
     inverse.copy(parent.matrixWorld).invert();
     for(const p of trails)p.age+=dt;
-    if(pending){
-      pending=false;
+    for(let i=0;i<queued;i++){
       const profile=styles[model.kind],direction=Math.random()>.5?1:-1;
       const period=window.boardingGear?.[model.id]?.delay||.15;
-      age=0;
+      const handling=window.boardingGear?.[model.id]?.handling;
+      age=Math.min(.021,pending[i]);
       // Let the tip dim between rounds even on the fastest automatic.
-      const openLife=Math.min(.092+Math.random()*.016,period*.77);
+      const openLife=Math.min(.049+Math.random()*.022,period*.67);
       life=quiet?Math.min(.145,period*1.12):openLife;
-      size=profile[0]*(.95+Math.random()*.18)*(model.id===14?1.24:1)*(preview?.56:1);
+      size=profile[0]*(.88+Math.random()*.24)*(handling?.flash??1)*(preview?.56:1);
+      fire.rotation.z=Math.random()*Math.PI*2;
       settings.seed.value=Math.random()*6.28;
-      heat=Math.min(1,heat+.31);
+      heat=Math.min(1,heat+.29);
       light.position.copy(model.muzzle);fire.position.copy(model.muzzle);vapour.position.copy(model.muzzle);
       if(quiet){
         sparks.position.copy(model.muzzle);
@@ -239,11 +247,12 @@ window.boardingPlume=function(T,parent,preview=false){
       const trail=trails[index++%limit];
       trail.origin.copy(light.position);
       trail.air.copy(trail.origin).applyMatrix4(parent.matrixWorld);
-      trail.age=0;trail.drift=direction*(.069+.099*Math.random());
+      trail.age=age;trail.drift=direction*(.069+.099*Math.random());
       trail.duration=quiet?.81+.21*heat:profile[1]+heat*.12;
       trail.size=(.29+size*.34)*(.87+.36*heat);
-      trail.alpha=quiet?.88:.53;trail.quiet=quiet;
+      trail.alpha=quiet?.72:.12+.32*heat;trail.quiet=quiet;
     }
+    queued=0;
     // The hot particles cool independently from the slower smoke ribbon.
     sparks.visible=quiet&&age<life;
     if(sparks.visible)settings.sparkTime.value=age/life;
@@ -283,7 +292,7 @@ window.boardingPlume=function(T,parent,preview=false){
     if(count)cloud.instanceColor.needsUpdate=cloud.instanceMatrix.needsUpdate=true;
     return light.visible?(1-age/life)*size*(1-.56*focus):0;
   }
-  return {update,clear,shot(){pending=true;}};
+  return {update,clear,shot};
 };
 // Dust and scuffs in the terminal use fixed pools, independent of the camera rig.
 window.boardingResidue=function(T,scene,calm){
@@ -419,9 +428,14 @@ window.boardingSpent=function(T,scene,camera,{contacts,floorAt}){
     s.radius=large?.012:.008;s.height=large?.061:model.pistol?.026:.046;
     s.colour=large?0xb53f2b:0xe1ad52;
     // The port stays on the receiver, including on a bullpup and a pistol.
-    gun.localToWorld(s.p.set(model.panel+.014,-.144,model.bull?.145:model.pistol?.036:-.045));
-    s.v.set(1.84+Math.random()*.6,1.08+Math.random()*.76,.11+Math.random()*.36).applyQuaternion(camera.quaternion);
-    s.r.copy(camera.quaternion);s.spin=13+Math.random()*12;
+    if(model.port)s.p.copy(model.port);
+    else s.p.set(model.panel+.014,-.144,model.bull?.145:model.pistol?.036:-.045);
+    gun.localToWorld(s.p);
+    if(model.id===5)s.v.set(.18+Math.random()*.27,-1.36-Math.random()*.64,.3);
+    else s.v.set(1.75+Math.random()*.64,1.02+Math.random()*.78,.13+Math.random()*.39);
+    gun.getWorldQuaternion(s.r);
+    s.v.multiplyScalar(window.boardingGear?.[model.id]?.handling?.eject??1).applyQuaternion(s.r);
+    s.spin=13+Math.random()*12;
     start(s);
   }
   function release(pack){

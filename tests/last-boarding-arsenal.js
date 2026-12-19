@@ -32,17 +32,24 @@ armTest.range=id=>{
   verify(equipped[0]===id&&p.ammo===spec.capacity,'equip');
   keys.add('KeyW');keys.add('ShiftLeft');advanceTime(.32);poseView(.04,false,1);
   verify(p.sprint>.5&&p.recover>0,'sprint');keys.clear();
-  queued=true;advanceTime(.02);verify(!stats.shots,'sprint exit');
+  const tap=()=>{padTrigger=true;syncTrigger();padTrigger=false;syncTrigger();};
+  tap();advanceTime(.02);
+  verify(stats.shots===(spec.mode==='auto'?1:0),'sprint exit');
   advanceTime(.36);
   const count=spec.mode==='burst'?3:1;
   verify(stats.shots===count&&p.ammo===spec.capacity-count,'trigger '+spec.mode);
-  reload();verify(p.reload===spec.duration&&!p.emptyReload,'partial reload');
+  reload();
+  if(spec.manual){
+    verify(p.afterShot==='reload'&&p.actionLeft>0,'finish manual cycle');
+    advanceTime(p.actionLeft+.001);
+  }
+  verify(p.reload>0&&p.loadSpan===spec.duration&&!p.emptyReload,'partial reload');
   advanceTime(spec.duration+.05);verify(p.ammo===spec.capacity,'top up');
   inspectGear();advanceTime(.34);verify(p.inspect>0,'inspect');poseView(.04,false,1);
   focus(true);advanceTime(.5);drawTraining(0);
   verify(!p.inspect&&aimMix===1&&scopeGlass.hidden===(spec.kind!=='sniper'),'aim');
   const before=stats.hits;
-  firing=queued=true;advanceTime(spec.delay*2.3+.06);firing=false;
+  padTrigger=true;syncTrigger();advanceTime(spec.delay*2.3+.06);padTrigger=false;syncTrigger();
   advanceTime(.65);
   verify(stats.hits>before,'aimed hit');
   const held=stats.shots-count;
@@ -50,7 +57,7 @@ armTest.range=id=>{
   focus(false);
   // Drain the whole remaining magazine through the same press/release queue.
   for(let n=0;p.ammo&&!p.reload&&n<spec.capacity+2;n++){
-    queued=true;advanceTime((spec.mode==='burst'?spec.delay*3+spec.pause:spec.delay)+.09);
+    tap();advanceTime((spec.mode==='burst'?spec.delay*3+spec.pause:spec.delay)+.09);
   }
   verify(p.ammo===0&&p.reload>0&&p.emptyReload&&p.loadSpan>spec.duration,'empty reload');
   advanceTime(p.loadSpan);verify(p.ammo===spec.capacity&&!p.reload,'empty complete');

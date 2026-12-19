@@ -1,5 +1,7 @@
 # Last Boarding · Ballistik und Reservemunition
 
+[Waffenprofile, Schussablauf und neue Messungen vom 19. Dezember 2026](WAFFENGEFUEHL.md) · Die folgenden Bilder und Messwerte dokumentieren den früheren Stand vom 18. Dezember.
+
 18. Dezember 2026 · [Aufgaben C02, W01 bis W06 und B01](AUFGABEN.md) · [Werkstatt](WAFFEN.md)
 
 ## Nachspielen

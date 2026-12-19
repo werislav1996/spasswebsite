@@ -121,7 +121,8 @@ window.boardingTraining=function(T,calm){
   }
   const lastShot={hits:0,total:0,star:false,distance:0,power:0};
   function startShot(spec){
-    Object.assign(lastShot,{hits:0,total:kit.pellets(spec),star:false,distance:0,power:0});
+    lastShot.hits=lastShot.distance=lastShot.power=0;
+    lastShot.total=kit.pellets(spec);lastShot.star=false;
   }
   function score(ray,time,spec){
     if(ray.direction.z>=0)return;
@@ -138,7 +139,7 @@ window.boardingTraining=function(T,calm){
     const star=point.distanceTo(bag.tag.position)<.31;
     bag.bonus=star||bag.hit===time&&bag.bonus;bag.hit=time;
     const v=bag.bag.position;
-    Object.assign(dots[cursor],{o:bag,dx:point.x-v.x,dy:point.y-v.y});
+    const dot=dots[cursor];dot.o=bag;dot.dx=point.x-v.x;dot.dy=point.y-v.y;
     cursor=(cursor+1)%dots.length;marks.count=Math.min(dots.length,marks.count+1);
     lastShot.hits++;lastShot.star||=star;lastShot.distance+=best;
     lastShot.power+=kit.damage(spec,best,star);

@@ -19,7 +19,18 @@ window.createBoardingSound=function(ctx){
   }
   const backdrop=ctx.createGain(),weather=ctx.createGain();
   room.connect(backdrop);backdrop.connect(surroundings);weather.connect(fx);
-  surroundings.connect(ctx.destination);pulse.connect(ctx.destination);
+  // Weapon tails, hit clicks and radio can peak on the same sample. Keep
+  // ordinary levels linear, and round off only the summed transient peaks.
+  const master=ctx.createGain(),ceiling=ctx.createWaveShaper();
+  const curve=new Float32Array(4097);
+  master.gain.value=.4;
+  for(let i=0;i<curve.length;i++){
+    const x=(i/2048-1)/.4,level=Math.abs(x);
+    curve[i]=level<=.68?x:Math.sign(x)*(.68+.23*Math.tanh((level-.68)/.23));
+  }
+  ceiling.curve=curve;
+  surroundings.connect(master);pulse.connect(master);
+  master.connect(ceiling);ceiling.connect(ctx.destination);
   const soundscape=boardingSoundscape(ctx,weather,interrupt);
   let lastDepth=0,nextPulse=0;
   function vitals(hp){
@@ -196,5 +207,5 @@ window.createBoardingSound=function(ctx){
     const joke=cue==='joke';
     (joke?[494,330,247]:[220,277,330,440,659]).forEach((hz,i)=>note(hz,joke?.19:.92,.046,i*(joke?.1:.19),'triangle',joke?.88:1));
   }
-  return {mix,bar,sting,fx,pulse,vitals,victory,duck,step:soundscape.step,thunder,scene,soundscape};
+  return {mix,bar,sting,fx,pulse,master,vitals,victory,duck,step:soundscape.step,thunder,scene,soundscape};
 };
