@@ -18,6 +18,8 @@
     function pulse(period,duration=.63){
       const beat=t%period;
       e.warning=beat>period-duration;
+      e.windup=e.warning?(beat-period+duration)/duration:0;
+      e.aim=aim;
       return beat<dt&&t>dt;
     }
     function float(x,y){
@@ -116,9 +118,13 @@
       case 'pirate':
         if(pulse(3.6)&&near<620)shot(g,mid(e),e.y-9,aim*225,-31,15,'ball');
         walk(37);break;
-      case 'gull':
-        if(pulse(3.4)&&near<460){e.dive=aim;}
-        float(x+Math.sin(t*1.848)*141*(e.dive||1),y+(e.dive?166:39)*Math.max(0,Math.sin(t*1.848)));break;
+      case 'gull':{
+        // Warnung und Bahn teilen sich den Takt. Ein Sturzflug gilt nur für die angekündigte Runde.
+        if(pulse(3.4))e.dive=near<460?aim:0;
+        const cycle=t%3.4,wave=Math.sin(cycle*2*Math.PI/3.4);
+        if(cycle>=1.7)e.dive=0;
+        float(x+wave*141*(e.dive||1),y+(e.dive?166:39)*Math.max(0,wave));break;
+      }
       case 'box':
         e.warning=near<280;walk(near<205&&p.grounded?115:.1);break;
       case 'wasp':
@@ -127,11 +133,12 @@
         if(pulse(3.9)&&near<532)for(const v of [-82,0,59])shot(g,mid(e),e.y,aim*144,v,9,'spore');
         walk(0);break;
       case 'sleep':
-        if(near<345&&Math.abs(p.vx)>242)e.awake=2.5;
+        if(!e.awake&&near<345&&Math.abs(p.vx)>242)e.awake=2.5;
         e.awake=Math.max(0,(e.awake||0)-dt);e.warning=e.awake>1.96;
-        if(e.awake&&!e.warning)e.vx=aim*66;
-        else e.kickGrace=.25;
-        walk(e.awake&&!e.warning?142:0);break;
+        e.sleepSafe=!e.awake||e.warning;
+        if(e.warning)e.aim=aim;
+        if(!e.sleepSafe)e.vx=aim*66;
+        walk(e.sleepSafe?0:142);break;
       case 'moth':
         e.warning=near<210;
         float(x+clamp(mid(p)-x,-133,133)*.58,y+Math.sin(t*2.8)*60+(e.warning?54:0));break;
@@ -253,7 +260,8 @@
           if(a>b.fired*1.03&&b.fired<2){shot(g,mid(b),401,b.facing*208,0,15,'ball');b.fired++;}
         }else b.y=318+14*Math.cos(a*9);
       }
-      if(b.danger&&a<.52&&hit(p,b.danger))g.hurt(b.target);
+      if(b.danger&&a<.52&&hit(p,b.danger))g.hurt(mid(b.danger),k==='plant'?'Die Wurzeln haben dich erwischt.':
+        k==='presser'?'Du bist unter den Dosenpresser geraten.':'Teds Kartonroboter hat dich erwischt.');
       if(b.timer<=0){
         if(['sweeper','blizzard','presser'].includes(k)){b.phase='idle';b.timer=.6;b.danger=null;}
         else recover();
@@ -261,8 +269,8 @@
     }
     if(hit(p,b)){
       if(b.vulnerable&&p.vy>=0&&oldY+p.h<=b.y+24){
-        g.hitBoss();p.vy=-527;p.grounded=false;p.invulnerable=.86;
-      }else if(!b.turn&&(b.phase==='attack'||b.phase==='snow'))g.hurt(mid(b));
+        g.hitBoss();p.vy=-527;p.grounded=false;p.support=null;g.protect(.86,'Bosstreffer');
+      }else if(!b.turn&&(b.phase==='attack'||b.phase==='snow'))g.hurt(mid(b),b.name+' hat dich erwischt.');
     }
   };
 })(typeof window==='undefined'?globalThis:window);

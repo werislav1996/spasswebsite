@@ -54,6 +54,11 @@ button:disabled{cursor:default}
 #reserve{pointer-events:auto;touch-action:none;width:1.94em;height:1.94em;background:#284879;border:.09em solid white;box-shadow:0 0 0 .105em var(--ink),0 .145em var(--ink),inset .13em .13em #182852}
 #reserve:enabled{border-color:var(--gold)}
 #reserve-art{width:100%;height:100%}
+#hit-feedback{position:absolute;z-index:3;top:17%;left:50%;transform:translateX(-50%);pointer-events:none;
+ font-size:clamp(17px,2.6cqw,42px);line-height:1;text-align:center;background:var(--ink);padding:.22em .62em;
+ border:.1em solid var(--cream);box-shadow:0 .13em var(--ink);color:var(--cream)}
+#hit-feedback.arena-hit{left:1.6%;max-width:25%;transform:none;font-size:clamp(15px,2.2cqw,38px)}
+#stage:has(#hit-feedback:not([hidden])) #world-card.section-card{display:none}
 .game-message,.hint-ribbon,.toast{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:85%;text-align:center;pointer-events:none;z-index:3;font-size:clamp(16px,2.25cqw,40px)}
 .game-message,.toast{top:15.5%;background:#12204de8;padding:.34em .69em;border:2px solid #fff6ce;box-shadow:0 3px #151638}
 .game-message[data-speaker=diana],.game-message[data-speaker=lara]{padding-left:2.25em;background-position:.3em center;background-size:1.38em auto;background-repeat:no-repeat}
@@ -148,6 +153,8 @@ kbd,.help-tips strong,.controls-list>div>span+span{font:inherit;color:var(--gold
  #game{height:calc(100% - 65px)}
  .hud{top:max(14px,env(safe-area-inset-top));inset-inline:1.5% 11%;font-size:clamp(19px,5.7vw,31px)}
  #app .utility{right:1.5%;top:max(12px,env(safe-area-inset-top))}
+ #hit-feedback{font-size:clamp(18px,5.4vw,26px)}
+ #hit-feedback.arena-hit{top:42%;max-width:40%}
  #app.mode-playing #game-message,#app.mode-playing #hint-ribbon{display:none}
  #app.mode-playing #route-tip{position:absolute;inset:auto 0 0;display:flex!important;align-items:center;height:65px;gap:.45em;background:#1c2d58;border-top:3px solid #efb443;padding:4px 12px;font:clamp(17px,5.5vw,24px)/.95 Cartridge,monospace}
  #route-tip b{flex:none;color:#ffdb77;font-weight:400;border-right:1px solid #6374a8;padding-right:10px}

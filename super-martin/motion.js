@@ -18,7 +18,7 @@
     }
     const [name,color,hint]=T.powers[type];
     p.powerAt=s.time;p.powerKind=type;
-    if(!swap)p.invulnerable=Math.max(.78,p.invulnerable);
+    if(!swap)g.protect(.78,'Anzug');
     g.resizePlayer();g.burst(mid(p),p.y+31,color,19);g.say(name.toUpperCase()+' · '+hint,2.8);
     if(!swap)g.reward(mid(p),p.y,500);
     g.emit('suit',{suit:type});
@@ -96,7 +96,7 @@
       if(z.kind==='updraft'&&p.y+p.h>z.y&&!input.down)p.updraft=z.value;
       if(z.kind==='current'&&p.water&&p.y+p.h/2>=z.y)p.current=z.value;
       if(z.kind==='jet'&&p.water&&!input.down)p.jet=z.value;
-      if(z.kind==='beam'&&p.y<z.value&&p.y+p.h>z.value-31)g.hurt(z.x);
+      if(z.kind==='beam'&&p.y<z.value&&p.y+p.h>z.value-31)g.hurt(z.x,'Der Strahl hat dich getroffen.');
     }
     // Am Rand die Schwimmbewegung in einen kurzen Ausstieg überführen.
     // In der Beckenmitte bleibt das Auftauchen flach und kontrollierbar.
@@ -111,7 +111,7 @@
       const t=(s.time+a.offset)%3.8;
       a.warn=t>1.96&&t<3;a.live=t>=3&&t<3.59;
       a.height=a.kind==='bolt'?445:Math.sin(Math.PI*clamp((t-3)/.59,0,1))*119;
-      if(a.live&&touches(p,{x:a.x,y:444-a.height,w:a.w,h:a.height+3}))g.hurt(a.x);
+      if(a.live&&touches(p,{x:a.x,y:444-a.height,w:a.w,h:a.height+3}))g.hurt(a.x,a.kind==='bolt'?'Ein Blitz hat dich getroffen.':'Die Falle hat dich erwischt.');
     }
     for(const a of s.crates){
       if(a.gone)continue;
@@ -297,7 +297,7 @@
   function enter(g,kind=g.state.hatch.power){
     const s=g.outside=g.state;
     const player=g.newPlayer(102);
-    const room=g.state={...s,room:kind,player,cameraX:0,cameraY:0,worldWidth:960,section:0,
+    const room=g.state={...s,room:kind,player,contact:null,cameraX:0,cameraY:0,worldWidth:960,section:0,
       sections:[{x:0,theme:'vault',name:'Laras Abstellkammer'}],boss:null,goalFlag:{x:2000},exit:{x:2100},princess:null,
       belts:[],presses:[],winds:[],rails:[],traps:[],pipes:[],signs:[],checkpoints:[],enemies:[],pickups:[],medals:[],tin:null,
       coinsList:[],particles:[],projectiles:[],lines:[],blocks:[],zones:[],ropes:[],switches:[],crates:[],mount:null,

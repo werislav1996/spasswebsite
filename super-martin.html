@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10293f">
   <meta name="description" content="Super Martin und die WG auf Futtertour. Acht Welten, geheime Wege und die Nachtschicht der Geschäftsleitung. Für Tastatur und Touch.">
   <title>Super Martin · Nassfutter Studios</title>
-  <link rel="stylesheet" href="super-martin/cartridge.css">
+  <link rel="stylesheet" href="super-martin/cartridge.css?v=kontakt-20261219">
 </head>
 <body>
   <main id="app" class="mode-menu" aria-label="Super Martin">
@@ -34,6 +34,7 @@
           <span class="stat"><span>ZEIT</span><b id="time">0:00</b></span>
           <span class="sr-only" id="power-label"></span>
         </div>
+        <div id="hit-feedback" role="status" hidden></div>
         <div class="game-message" id="game-message" role="status" aria-live="polite" hidden></div>
         <div class="hint-ribbon" id="hint-ribbon" hidden><span id="goal-hint">Spring los! Joshi wartet schon vorne.</span></div>
 
@@ -91,9 +92,9 @@
               <div><span>Reserve tauschen</span><kbd>R / HUD</kbd></div>
               <div><span>Joshi rufen / absteigen</span><kbd>C</kbd></div>
               <div><span>Kiste aufnehmen / werfen</span><kbd>↓ / X</kbd></div><div><span>Laufen</span><span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></span></div><div><span>Springen</span><span><kbd>Leertaste</kbd> / <kbd>Z</kbd></span></div><div><span>Sprinten</span><span><kbd>Shift</kbd> halten</span></div><div><span>Feuerball / Stinkefinger</span><span><kbd>X</kbd> / Touch <kbd>B</kbd></span></div><div><span>Tür, Hebel, Röhre &amp; Ducken</span><span><kbd>S</kbd> / <kbd>↓</kbd></span></div><div><span>Pause</span><span><kbd>Esc</kbd></span></div></div><div class="help-tips">
-              <p><strong>Klein und gross</strong> · Ein Pilz oder Anzug macht Martin gross. Ein Treffer macht ihn wieder klein. Lauf klein unter niedrigen Ziegeln hindurch und drücke ↓ auf dem grünen Rohr. Beim nächsten Treffer geht es ab der Fahne oder vom Start weiter, so oft du willst.</p>
+              <p><strong>Klein und gross</strong> · Ein Pilz oder Anzug macht Martin gross. Ein Treffer macht ihn wieder klein. Der Bogen um den Schild zeigt die verbleibende Schutzzeit. Lauf klein unter niedrigen Ziegeln hindurch und drücke ↓ auf dem grünen Rohr. Beim nächsten Treffer geht es ab der Fahne oder vom Start weiter, so oft du willst.</p>
               <p><strong>Reserve</strong> · Beim Wechsel kommt dein bisheriger Anzug ins freie Fach. Drücke R oder tippe auf das Fach, um ihn anzuziehen. 100 Münzen bringen 2000 Bonuspunkte.</p>
-              <p><strong>Gegner</strong> · Spring zweimal auf die Flügelkröte, bis nur der Panzer übrig bleibt. Stacheln und Schnappblüten überspringen. Schau das Gespenst an, damit es stillsteht. Warte beim Stampfer auf den Rückweg.</p>
+              <p><strong>Gegner</strong> · Spring zweimal auf die Flügelkröte, bis nur der Panzer übrig bleibt. Stacheln und Schnappblüten überspringen. Schau das Gespenst an, damit es stillsteht. Warte beim Stampfer auf den Rückweg. Geh leise am Schläfer vorbei. Sprint weckt ihn, nach dem Ausrufezeichen greift er an.</p>
               <p><strong>Weltkarte</strong> · Ziel antippen oder Pfeile und Enter. Bild auf / ab wechselt die Welt. Ein goldenes Funkeln über zwei Münzen verrät einen Block. Von unten anstossen und am Tor ↓ drücken.</p>
               <p><strong>Mit Joshi</strong> · In den neuen Abschnitten nochmals in der Luft springen. Auf Pfotenplatten federt ihr hoch. C oder RUFEN holt Joshi nach dem Treffer zurück.</p>
               <p><strong>Schwimmen und Klettern</strong> · Sprung halten zum Auftauchen oder Hochklettern, ↓ zum Tauchen. Die helle Schaumkante zeigt schwimmbares Wasser. Am Wannenrand Richtung und Sprung halten. Spring am Hang aus dem Rutschen. X oder B aktiviert Eis und Geist. Wechsle mit R oder tippe im HUD auf die Reserve.</p>
@@ -115,10 +116,10 @@
     <p class="portrait-note" id="portrait-note">Tipp: Im Querformat hast du das ganze Königreich im Blick.</p>
   </main>
   <noscript><div class="no-script">Aktiviere JavaScript, um Super Martin zu spielen.</div></noscript>
-  <script src="super-martin/routes.js"></script>
-  <script src="super-martin/motion.js"></script>
-  <script src="super-martin/encounters.js"></script>
-  <script src="super-martin/art.js"></script>
+  <script src="super-martin/routes.js?v=kontakt-20261219"></script>
+  <script src="super-martin/motion.js?v=kontakt-20261219"></script>
+  <script src="super-martin/encounters.js?v=kontakt-20261219"></script>
+  <script src="super-martin/art.js?v=kontakt-20261219"></script>
   <script src="super-martin/scenery.js"></script>
   <script src="super-martin/atlas.js"></script>
   <script src="super-martin/title.js"></script>
@@ -137,8 +138,29 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const overlap = (a,b) => a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
   const center = o => o.x + o.w / 2;
+  // Ein Rundungsrest nach dem letzten 60-Hz-Schritt verlängert den Schutz sonst um ein Bild.
+  const remaining=(time,dt)=>time>dt+1e-9?time-dt:0;
+  SM.bossBox=b=>{const dx=b.tour?0:b.kind==='fortress'?12:7,dy=b.tour?0:b.kind==='fortress'?9:6;
+    return rect(b.x+dx,b.y+dy,b.w-2*dx,b.h-dy);};
   const emptyInput = Object.freeze({left:false,right:false,down:false,downPressed:false,jump:false,jumpPressed:false,action:false,actionPressed:false,dismountPressed:false,pausePressed:false});
   function rect(x,y,w,h,type) { return {x,y,w,h,type}; }
+
+  const enemyCause={
+    thorn:'Du hast die Stacheln berührt.',stamp:'Der Stampfer hat dich erwischt.',
+    sleep:'Der Schläfer hat dich nach dem Aufwachen erwischt.',shell:'Der Panzer hat dich erwischt.',
+    snap:'Die Schnappblüte hat zugeschnappt.',scrubbot:'Der Putzroboter hat dich erwischt.',
+    gull:'Die Möwe hat dich erwischt.',wasp:'Die Wespe hat dich gestochen.'
+  };
+
+  // Beim Überqueren der bewegten Oberkante müssen sich die Körper schon horizontal berühren.
+  function landsOn(p,oldX,feet,e,x,top,width){
+    const fall=p.y+p.h-feet,gap=top-feet,closing=fall-(e.y-top);
+    if(e.spiny||p.vy<0||fall<=0||gap< -3||closing<=0||closing<gap)return false;
+    const t=Math.max(0,gap/closing);
+    const left=oldX-x+((p.x-oldX)-(e.x-x))*t;
+    const right=width+(e.w-width)*t;
+    return gap<0?left<right&&left+p.w>0:left<=right&&left+p.w>=0;
+  }
 
   // @SM:LEVEL — short, authored arcade set-pieces; no filler corridors.
   // @SM:CAMPAIGN — stable save keys, ordered route and per-course geometry.
@@ -441,7 +463,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       return this.state;
     }
     newPlayer(x){return{x,y:C.ground-60,w:38,h:60,vx:0,vy:0,facing:1,grounded:true,power:0,star:0,
-      invulnerable:0,mounted:false,duck:false,anim:0,coyote:C.coyote,jumpBuffer:0,support:null,stompCombo:0};}
+      invulnerable:0,hitGroundCarry:false,mounted:false,duck:false,anim:0,coyote:C.coyote,jumpBuffer:0,support:null,stompCombo:0};}
     start(){if(this.state.mode==='menu'){this.state.mode='playing';this.say(this.state.intro,3.2);this.emit('start');}else if(this.state.mode==='paused')this.resume();}
     pause(){if(this.state.mode==='playing')this.state.mode='paused';}
     resume(){if(this.state.mode==='paused')this.state.mode='playing';}
@@ -450,7 +472,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       if(s.room&&this.outside){tour.retryRoom(this);return;}
       s.player=this.newPlayer(s.checkpointX);
       s.section=s.sections.filter(area=>area.x<=s.checkpointX).length-1;
-      s.player.power=s.checkpoint>0?1:0;this.resizePlayer();s.player.invulnerable=2.2;
+      s.player.power=s.checkpoint>0?1:0;this.resizePlayer();this.protect(2.2,'Wiederbelebung');s.contact=null;
       s.mode='playing';s.cameraX=clamp(s.player.x-260,0,s.worldWidth-C.width);s.projectiles=[];
       const fresh=makeLevel(s.id);
       s.boss=fresh.boss;s.goalFlag=fresh.goalFlag;s.switches=fresh.switches;
@@ -555,32 +577,59 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
         this.reward(center(p),p.y,3000,'+3000');this.emit('bonus');
         this.burst(center(p),p.y,'#a6ff90');return;
       }
-      this.resizePlayer();p.invulnerable=Math.max(p.invulnerable,.75);
+      this.resizePlayer();this.protect(.75,type==='mushroom'?'Pilz':'Verwandlung');
       p.powerAt=s.time;p.powerKind=type;
       this.reward(center(p),p.y,500);this.burst(center(p),p.y+25,'#ffda73',15);this.emit(type==='star'?'star':'powerup');
     }
-    hurt(sourceX){
-      const s=this.state,p=s.player;if(s.mode!=='playing'||p.invulnerable>0||p.star>0)return;
-      if(p.mounted){this.dismount(true);p.invulnerable=2;this.say('Joshi hat den Treffer abgefangen!',2.2);}
-      else if(p.power){
-        // Die 2 im alten Speicherformat bezeichnet einen Anzug, keinen weiteren Treffer.
-        p.form=null;p.power=0;p.phase=0;p.gliding=false;p.climb=false;p.duck=false;
-        p.powerAt=-1;this.resizePlayer();p.invulnerable=2;p.vx=(center(p)<sourceX?-1:1)*150;p.vy=-220;
-        this.say('Kleiner Martin! Such einen Pilz.',1.65);this.emit('shrink');
+    protect(duration,reason){
+      const p=this.state.player;
+      if(duration>p.invulnerable){
+        p.invulnerable=p.protectionDuration=duration;p.protectionReason=reason;
       }
-      else {this.die('Ein Gegner hat dich erwischt.');return;}
+    }
+    contact(result,reason){
+      const s=this.state;
+      // Eine spätere, abgewehrte Berührung darf den eigentlichen Treffer nicht verdecken.
+      if(result==='geschützt'&&s.contact?.at===s.time&&s.contact.result!==result)return;
+      s.contact={result,reason,at:s.time};
+    }
+    hurt(sourceX,cause='Ein Gegner hat dich erwischt.'){
+      const s=this.state,p=s.player;
+      if(s.mode!=='playing')return;
+      if(p.star>0||p.invulnerable>0){
+        this.contact('geschützt',p.star>0?(p.off?'Feierabend':'Stern'):p.protectionReason||'Kurzschutz');
+        return;
+      }
+      p.hitDir=center(p)<sourceX?-1:1;p.hitAt=s.time;
+      if(p.mounted){
+        this.dismount(true);p.flap=0;p.flapped=false;
+        p.hitText='Joshi hat dich geschützt';
+      }else if(p.power){
+        p.hitText=p.power===2?'Anzug verloren':'Martin ist klein';
+        p.form=null;p.power=0;p.phase=p.phaseCooldown=0;p.gliding=p.climb=p.duck=p.slide=false;
+        p.powerAt=-1;p.powerKind=null;this.resizePlayer();
+        // Die Abstossreibung gilt genau einmal. Die Plattform gibt kein Sprungrecht mehr.
+        p.hitGroundCarry=p.grounded;p.grounded=false;p.support=null;p.coyote=p.jumpBuffer=0;
+        p.vx=p.hitDir*150;p.vy=-220;
+        this.emit('shrink');
+      }else{this.die(cause);return;}
+      s.messageTime=0;
+      this.protect(2,'Trefferschutz');
+      this.contact('Schaden',p.hitText);
       s.flash=.18;this.burst(center(p),p.y+25,'#ff8877',10);this.emit('hit');
     }
-    die(reason){const s=this.state;if(s.mode!=='playing')return;s.deaths++;s.deathReason=reason;
+    die(reason){const s=this.state;if(s.mode!=='playing')return;s.deaths++;s.deathReason=reason;this.contact('Tod',reason);
       s.mode='dead';s.player.vx=0;s.player.vy=0;s.flash=.2;this.emit('death');}
 
     // @SM:MOUNT
     mountPlayer(){const s=this.state,p=s.player;if(!s.mount?.available||p.mounted||this._mountCooldown>0)return;
-      p.mounted=true;s.mount.available=false;p.invulnerable=Math.max(p.invulnerable,1);this.say('JOSHI! Zum Feuern X oder B halten.',3.4);this.emit('mount');}
+      p.mounted=true;s.mount.available=false;this.protect(1,'Joshi');this.say('JOSHI! Zum Feuern X oder B halten.',3.4);this.emit('mount');}
     dismount(hit=false){const s=this.state,p=s.player;if(!p.mounted)return;
-      p.mounted=false;s.mount.available=true;s.mount.x=clamp(p.x+(hit?-p.facing*90:p.facing*75),0,s.worldWidth-110);
+      p.mounted=false;s.mount.available=true;
+      const startX=hit?center(p)+10*p.facing-s.mount.w/2:p.x+p.facing*75;
+      s.mount.x=clamp(startX,0,s.worldWidth-110);
       s.mount.y=Math.min(C.ground-s.mount.h,p.y+p.h-s.mount.h);s.mount.vy=-80;s.mount.flee=hit?1.65:0;s.mount.direction=-p.facing;this._mountCooldown=1.2;
-      if(!hit){p.vy=-350;p.grounded=false;this.say('Joshi wartet hier auf dich.',1.8);}this.emit('dismount');}
+      if(!hit){p.vy=-350;p.grounded=false;this.say('Joshi wartet hier auf dich.',1.8);}this.emit('dismount',{hit});}
     // @SM:FINGER — the original photo hand is a real, colliding projectile.
     action(){
       const s=this.state,p=s.player;if(this._fireCooldown>0)return;
@@ -642,7 +691,9 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       if(s.mode!=='playing')return;
       s.time+=dt;this.frame++;s.messageTime=Math.max(0,s.messageTime-dt);s.flash=Math.max(0,s.flash-dt);s.tongue=Math.max(0,s.tongue-dt);s.fingerFlash=Math.max(0,s.fingerFlash-dt);s.warpTime=Math.max(0,s.warpTime-dt);
       this._fireCooldown=Math.max(0,this._fireCooldown-dt);this._pipeCooldown=Math.max(0,this._pipeCooldown-dt);this._mountCooldown=Math.max(0,this._mountCooldown-dt);
-      this.resizePlayer();p.star=Math.max(0,p.star-dt);p.invulnerable=Math.max(0,p.invulnerable-dt);p.anim+=dt;
+      const oldX=p.x,oldFeet=p.y+p.h;
+      p.previousX=oldX;p.previousFeet=oldFeet;
+      this.resizePlayer();p.star=Math.max(0,p.star-dt);p.invulnerable=remaining(p.invulnerable,dt);p.anim+=dt;
       s.blocks.forEach(b=>b.bump=Math.max(0,b.bump-dt));
       for(const plat of s.platforms){if(plat.type==='moving'){const old=plat.x;plat.x=plat.baseX+Math.sin(s.time*(plat.rate||1.6)+plat.phase)*plat.moveRange;plat.dx=plat.x-old;if(p.support===plat&&p.grounded)p.x+=plat.dx;}}
       this.updateMachines(dt,input);
@@ -661,9 +712,11 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       if(p.grounded)p.boost=belt?.velocity||0;
       else p.boost=(p.boost||0)*Math.max(0,1-dt*1.45);
       const target=p.slide?418:dir*max+(p.current||0)+(p.boost||0)+(gust?.speed||0)*(p.grounded ? .46 : 1);
-      const acc=(p.ice&&p.grounded?(s.boss?.active?(dir?955:525):(dir?538:135)):s.tour?
-        (p.grounded?(dir?(p.vx*dir<0?3120:1810):2460):(dir?1390:675)):
-        (dir?(input.action?C.acceleration:1890):p.grounded?2200:700))*dt;
+      const groundFriction=p.grounded||p.hitGroundCarry;
+      p.hitGroundCarry=false;
+      const acc=(p.ice&&groundFriction?(s.boss?.active?(dir?955:525):(dir?538:135)):s.tour?
+        (groundFriction?(dir?(p.vx*dir<0?3120:1810):2460):(dir?1390:675)):
+        (dir?(input.action?C.acceleration:1890):groundFriction?2200:700))*dt;
       if(p.shove>0)p.shove-=dt;
       else p.vx+=clamp(target-p.vx,-acc,acc);
       if(dir)p.facing=dir;
@@ -676,7 +729,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       p.vy=Math.min(850,p.vy+C.gravity*dt);
       }
       const wasGrounded=p.grounded,impact=p.vy;
-      const oldY=this.moveBody(p,dt,true),oldFeet=oldY+p.h;
+      this.moveBody(p,dt,true);
       if(p.grounded){
         p.stride=(p.stride||0)+Math.abs(p.vx)*dt*.074;
         if(!wasGrounded&&impact>130){p.landedAt=s.time;p.impact=Math.min(1,impact/600);}
@@ -689,10 +742,10 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       if(p.y>640){this.die(['keep','castle'].includes(s.sections[s.section]?.theme)?'In die Lava gefallen.':
         s.id==='1-3'?'In den Abfluss gefallen.':'In die Tiefe gefallen.');return;}
       for(const press of s.presses){
-        if(!press.demo&&overlap(p,rect(press.x,0,press.w,press.bottom)))this.hurt(press.x+press.w/2);
+        if(!press.demo&&overlap(p,rect(press.x,0,press.w,press.bottom)))this.hurt(press.x+press.w/2,'Die Presse hat dich erwischt.');
       }
       if(s.mode!=='playing')return;
-      this.updateItems(dt);this.updateEnemies(dt,oldFeet-p.h);if(s.mode!=='playing')return;
+      this.updateItems(dt);this.updateEnemies(dt,oldFeet-p.h,oldX);if(s.mode!=='playing')return;
       this.updateMount(dt);this.updatePipes(input);this.updateCheckpoints();this.updateBoss(dt,oldFeet-p.h);
       if(s.mode!=='playing')return;
       this.updateProjectiles(dt);this.updateParticles(dt);
@@ -728,15 +781,28 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     }
     retractShell(e){const bottom=e.y+e.h;e.shellState='idle';e.h=26;e.y=bottom-e.h;e.vx=0;e.vy=0;e.shellCombo=0;e.kickGrace=.12;this.emit('shellStop');}
     kickShell(e,direction){e.shellState='sliding';e.vx=direction*360;e.kickGrace=.28;e.shellCombo=0;this.popup(center(e),e.y-8,'KICK!','#bcffc6');this.emit('shellKick');}
-    updateEnemies(dt,oldPlayerY){
-      const s=this.state,p=s.player;if(p.grounded)p.stompCombo=0;
+    updateEnemies(dt,oldPlayerY,oldPlayerX=this.state.player.x){
+      const s=this.state,p=s.player,feet=oldPlayerY+p.h;
+      let resolved=p.hitAt===s.time,starHit=false;
+      if(p.grounded)p.stompCombo=0;
       for(const e of s.enemies){
-        if(!e.alive||Math.abs(e.x-p.x)>1250)continue;e.anim+=dt;e.kickGrace=Math.max(0,(e.kickGrace||0)-dt);
+        if(!e.alive||Math.abs(e.x-p.x)>1250)continue;
+        e.kickGrace=Math.max(0,(e.kickGrace||0)-dt);
+        const x=e.x,top=e.y,width=e.w;
+        e.previousTop=top;e.previousX=x;e.previousWidth=width;
+        e.stagger=Math.max(0,(e.stagger||0)-dt);
+        e.thaw=remaining(e.thaw,dt);
+        if(!e.custom)e.guarded=Math.max(0,(e.guarded||0)-dt);
         if(e.frozen>0){
-          e.frozen-=dt;
-          if(e.frozen<=0){e.oneWay=false;e.kickGrace=.55;}
+          e.frozen=remaining(e.frozen,dt);
+          if(overlap(p,e)||p.support===e)this.contact('geschützt',e.frozen?'Eis':'Auftauen');
+          if(!e.frozen){
+            e.oneWay=false;e.thaw=.55;
+            if(p.support===e){p.support=null;p.grounded=false;}
+          }
           continue;
         }
+        e.anim+=dt;
         if(e.kind==='lunch'&&e.grounded&&(e.hop-=dt)<=0){
           e.vy=-392;e.hop=.95;if(Math.abs(e.x-p.x)<460)this.emit('block');
         }
@@ -753,6 +819,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
             if(e.grounded){const footX=e.vx<0?e.x-5:e.x+e.w+5;const supported=s.platforms.some(b=>footX>b.x&&footX<b.x+b.w&&Math.abs(b.y-(e.y+e.h))<5);if(!supported)e.vx=-e.vx;}
           }
         }
+        if(e.grounded)e.stride=(e.stride||0)+Math.abs(e.x-x);
         if(e.y>630){e.alive=false;continue;}
         if(e.shellState==='sliding'){
           for(const victim of s.enemies){if(victim!==e&&victim.alive&&!victim.hidden&&overlap(e,victim)){
@@ -760,27 +827,49 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
             if(e.shellCombo>1){this.popup(center(e),e.y-33,'KOMBO ×'+e.shellCombo,'#c5ffad');this.emit('combo');}
           }}
         }
-        if(e.hidden||!overlap(p,e))continue;
-        if(p.star>0){this.killEnemy(e,'stomp',200);continue;}
-        const stomp=!e.spiny&&p.vy>=0&&oldPlayerY+p.h<=e.y+17;
-        if(stomp){
-          p.vy=s.tour&&p.holdJump?-609:-410;p.grounded=false;p.stompCombo=(p.stompCombo||0)+1;
+        if(!overlap(p,e)){e.reboundAt=null;continue;}
+        // Bei tiefem Kontakt kann der Abprall mehr als einen Schritt zum Freikommen brauchen.
+        if(resolved){
+          if(p.stompAt===s.time)e.reboundAt=s.time;
+          continue;
+        }
+        if(e.reboundAt!=null&&e.reboundAt===p.stompAt&&p.vy<0)continue;
+        if(e.hidden){this.contact('geschützt','In der Röhre');continue;}
+        if(p.star>0){
+          this.contact('geschützt',p.off?'Feierabend':'Stern');
+          if(starHit)e.alive=false;
+          else{this.killEnemy(e,'stomp',200);starHit=true;}
+          continue;
+        }
+        if(landsOn(p,oldPlayerX,feet,e,x,top,width)){
+          resolved=true;
+          this.contact('Stampfer',e.guarded>0?'Schild getroffen':e.kind);
+          p.stompAt=e.reboundAt=e.squashAt=s.time;p.stompX=center(e);p.stompY=e.y;
+          p.vy=s.tour&&p.holdJump?-609:-410;p.grounded=false;p.support=null;p.coyote=0;
+          p.stompCombo=(p.stompCombo||0)+1;
           if(e.kind==='wing'){
-            Object.assign(e,{kind:'shell',custom:false,shellState:'walking',originX:e.x,vx:-58,vy:0,kickGrace:.3});
+            Object.assign(e,{kind:'shell',custom:false,shellState:'walking',originX:e.x,vx:-58,vy:0,kickGrace:.3,stagger:.32});
             this.reward(center(e),e.y-12,100);this.emit('stomp');
           }else if(e.kind==='shell'){
             if(e.shellState==='idle')this.kickShell(e,p.facing);
             else this.retractShell(e);
-            this.reward(center(e),e.y-10,100);p.invulnerable=Math.max(p.invulnerable,.12);
+            this.reward(center(e),e.y-10,100);this.protect(.12,'Panzer');
           }else if(e.guarded>0){e.guarded=0;this.emit('block');}
           else this.killEnemy(e,'stomp',Math.min(1600,p.stompCombo*200));
           if(p.stompCombo>1)this.popup(center(p),p.y-18,'KOMBO ×'+p.stompCombo,'#ffe28b');
-        }else if(e.kind==='scrub'&&e.kickGrace<=0){
+        }else if(e.sleepSafe||e.thaw>0||e.kickGrace>0){
+          this.contact('geschützt',e.sleepSafe?(e.warning?'Aufwachen':'Schlaf'):e.thaw>0?'Auftauen':'Schonfrist');
+        }else if(e.kind==='scrub'){
+          resolved=true;this.contact('Stoss','Putzschieber');
           const push=center(p)<center(e)?-1:1;
-          p.vx=push*325;p.vy=-155;p.grounded=false;p.shove=.23;e.vx=-push*76;e.kickGrace=.65;
+          p.vx=push*325;p.vy=-155;p.grounded=false;p.support=null;p.coyote=p.jumpBuffer=0;p.shove=.23;e.vx=-push*76;e.kickGrace=.65;
           this.emit('bump');this.say('Putzdienst! Von oben auf den Schieber springen.',1.5);
-        }else if(e.shellState==='idle'&&e.kickGrace<=0){this.kickShell(e,center(p)<center(e)?1:-1);}
-        else if(e.kickGrace<=0)this.hurt(center(e));
+        }else if(e.shellState==='idle'){
+          resolved=true;this.contact('Kick','Panzer');this.kickShell(e,center(p)<center(e)?1:-1);
+        }else{
+          this.hurt(center(e),enemyCause[e.kind]||'Du bist mit einem Gegner zusammengestossen.');
+          resolved=s.mode!=='playing'||p.hitAt===s.time;
+        }
       }
     }
 
@@ -800,7 +889,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     updatePipes(input){const s=this.state,p=s.player;if(!input.down||!p.grounded||this._pipeCooldown>0)return;
       const pipe=s.pipes.find(b=>b.partner!==null&&center(p)>b.x+8&&center(p)<b.x+b.w-8&&Math.abs(p.y+p.h-b.y)<5);
       if(!pipe)return;const dest=s.pipes.find(b=>b.id===pipe.partner);if(!dest)return;
-      p.x=dest.x+dest.w/2-p.w/2;p.y=dest.y-p.h;p.vx=0;p.vy=0;p.invulnerable=Math.max(p.invulnerable,1);s.cameraX=clamp(p.x-300,0,s.worldWidth-C.width);s.warpTime=.4;this._pipeCooldown=2;
+      p.x=dest.x+dest.w/2-p.w/2;p.y=dest.y-p.h;p.vx=0;p.vy=0;this.protect(1,'Röhre');s.cameraX=clamp(p.x-300,0,s.worldWidth-C.width);s.warpTime=.4;this._pipeCooldown=2;
       if(!s.secretUsed){this.coin(12);s.secretUsed=true;this.say('GEHEIMRÖHRE! 12 Bonusmünzen gefunden.',3.2);}else this.say('Ab durch die Röhre!',1.5);this.emit('warp');
     }
     updateCheckpoints(){const s=this.state,p=s.player;s.checkpoints.forEach((cp,i)=>{if(!cp.active&&(!cp.escape||s.escape)&&(cp.floor!=null?p.grounded&&Math.abs(p.y+p.h-cp.floor)<5:p.x>=cp.x)){
@@ -830,11 +919,11 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
           s.projectiles.push({x:center(b)+b.aim*80,y:C.ground-94,vx:b.aim*228,vy:0,r:11,owner:'boss',alive:true,life:4.8});this.emit('bossFire');}
         if(b.timer<=0)this.recoverBoss();
       }else if(b.phase==='recover'&&b.timer<=0){b.phase='idle';b.timer=.85;b.vulnerable=false;b.h=180;b.y=C.ground-b.h;b.cycle++;}
-      const hitBox={x:b.x+12,y:b.y+9,w:b.w-24,h:b.h-9};
+      const hitBox=SM.bossBox(b);
       if(overlap(p,hitBox)){
-        if(b.vulnerable&&p.vy>=0&&oldPlayerY+p.h<=hitBox.y+25){this.hitBoss();p.vy=-470;p.grounded=false;p.invulnerable=Math.max(p.invulnerable,.55);}
+        if(b.vulnerable&&p.vy>=0&&oldPlayerY+p.h<=hitBox.y+25){this.hitBoss();p.vy=-470;p.grounded=false;this.protect(.55,'Bosstreffer');}
         else if(p.star>0&&b.vulnerable){this.hitBoss();p.vy=-350;}
-        else if(b.phase==='jump'||b.phase==='fire')this.hurt(center(b));
+        else if(b.phase==='jump'||b.phase==='fire')this.hurt(center(b),'King Ted hat dich erwischt.');
       }
     }
     // @SM:GUARDIANS — doors stop the sweep, the snow bank returns rolls, the belt returns cans.
@@ -874,7 +963,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
           door.open=false;b.jammedAt=door.x;b.x=door.x-b.w/2;this.recoverBoss();
         }else if(b.timer<=0){b.phase='idle';b.timer=.85;}
       }else if(b.phase==='paw'){
-        if(overlap(p,b.strike))this.hurt(center(b));
+        if(overlap(p,b.strike))this.hurt(center(b),'Teds Pfote hat dich erwischt.');
         if(b.timer<=0)this.recoverBoss();
       }else if(b.phase==='cans'){
         if(b.second&&b.timer<=1.65){b.second=false;this.roll('can',b.facing);}
@@ -885,11 +974,11 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       }else if((b.phase==='return'||b.phase==='snow')&&b.timer<=0){
         b.phase='idle';b.timer=.35;
       }
-      const body=rect(b.x+7,b.y+6,b.w-14,b.h-6);
+      const body=SM.bossBox(b);
       if(overlap(p,body)){
         if(b.vulnerable&&p.vy>=0&&oldY+p.h<=body.y+22){
-          this.hitBoss();p.vy=-470;p.grounded=false;p.invulnerable=Math.max(p.invulnerable,.9);
-        }else if(!b.turn&&!['idle','recover','windup'].includes(b.phase))this.hurt(center(b));
+          this.hitBoss();p.vy=-470;p.grounded=false;this.protect(.9,'Bosstreffer');
+        }else if(!b.turn&&!['idle','recover','windup'].includes(b.phase))this.hurt(center(b),b.name+' hat dich erwischt.');
       }
     }
     roll(kind,dir){
@@ -911,7 +1000,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       if(q.returning&&overlap(box,b)){
         q.alive=false;this.recoverBoss();
       }else if(!q.returning&&overlap(box,p)){
-        q.alive=false;this.hurt(q.x);
+        q.alive=false;this.hurt(q.x,q.kind==='snow'?'Die Schneerolle hat dich erwischt.':'Die Dose hat dich erwischt.');
       }else if(q.x<b.arenaLeft-40||q.x>b.arenaRight+40)q.alive=false;
     }
     recoverBoss(){const b=this.state.boss;
@@ -971,7 +1060,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
             q.alive=false;
             if(q.kind==='seat'&&p.vy>=0&&p.y+p.h-p.vy*dt<=oldY-q.r+12){
               p.vy=-445;p.grounded=false;p.support=null;this.emit('stomp');this.burst(q.x,q.y,'#ffce62',7);
-            }else this.hurt(q.x);
+            }else this.hurt(q.x,!q.kind?'Teds Feuer hat dich erwischt.':q.kind==='seat'?'Der Bürostuhl hat dich erwischt.':'Ein Geschoss hat dich getroffen.');
           }
         }
         if(q.life<=0||q.y>650||Math.abs(q.x-p.x)>1400)q.alive=false;
@@ -1166,6 +1255,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     const air=o.inAir, fire=o.power===2&&(!o.pose?.form||o.pose.form==='chili'), running=o.moving&&!air&&!o.riding;
     const small=o.small??o.power===0;
     const speed=o.speed??1,phase=o.stride??o.time*15,run=running?Math.sin(phase)*(.48+.52*speed):0;
+    const recoil=o.recoil||0,away=(o.pose?.hitDir||0)*(o.facing||1);
     const bend=o.land||0,launch=o.launch||0,grip=o.riding?Math.sin(o.time*13):0;
     const rise=air?Math.min(1,Math.max(-1,-(o.vy??-500)/510)):0;
     const body=SM.Tour.powers[o.pose?.form]?.[1]||(fire?'#f6eee0':'#e74843'),pants=fire?'#d97036':'#3278b5';
@@ -1182,19 +1272,22 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     for(const side of [-1,1]){
       const lift=running?Math.max(0,-side*Math.cos(phase)):0;
       const hip=side*8, stride=side*run*(small?13:18);
-      const ankle=air?side*(small?12:17-9*launch):o.riding?side*15:hip+stride+side*4*bend;
-      const foot=air?(small?(side>0?-19:-5):side>0?-13-rise*6:-8+rise*5):o.riding?-8:-3-lift*13;
+      const ankle=air?side*(small?12:17-9*launch)-away*recoil*6:o.riding?side*15:hip+stride+side*4*bend;
+      const raised=small?(side>0?-19:-5):side>0?-13-rise*6:-8+rise*5;
+      const tuck=Math.max(recoil,o.stamp||0);
+      const foot=air?raised*(1-tuck)-3*tuck:o.riding?-8:-3-lift*13;
       const knee=(hip+ankle)*.5+lift*8+(air?7+7*launch:0)+12*bend;
       const leg=[[hip,-22+8*bend],[knee,foot*.42-13+4*bend],[ankle,foot-4]];
       line(c,leg,'#274760',15);
       line(c,leg,pants,11);
       boot(c,ankle,foot,air?-side*.33:lift*.55);
     }
-    c.translate(0,8*bend-3*launch+(running?-Math.abs(run)*3:grip*1.4));
-    c.rotate(o.riding ? 0 : running ? .08+.11*(1-speed) : air ? .08*rise : .1*bend);
+    c.translate(away*recoil*3,8*bend-3*launch+(running?-Math.abs(run)*3:grip*1.4));
+    c.rotate(away*recoil*.26+(o.riding ? 0 : running ? .08+.11*(1-speed) : air ? .08*rise : .1*bend));
     for(const side of [-1,1]){
       if(o.riding)continue;
-      const arm=o.pose?.climb?1.83+Math.sin(o.time*14)*side:o.pose?.water?o.time*8+side*1.57:air?(side===1?1.72+.68*rise:.92-.27*rise):run*.85*side+.23+bend*.45+launch*.32;
+      const swing=o.pose?.climb?1.83+Math.sin(o.time*14)*side:o.pose?.water?o.time*8+side*1.57:air?(side===1?1.72+.68*rise:.92-.27*rise):run*.85*side+.23+bend*.45+launch*.32;
+      const arm=swing*(1-recoil)+(side===away?1.2:2.18)*recoil;
       c.save();c.translate(side*16,-41);c.rotate(-side*arm);
       rr(c,-7,-4,14,23,6,body,'#613c44',1.5);glove(c,side*2,20,7);c.restore();
     }
@@ -1344,6 +1437,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
   // @SM:RENDER — coherent hand-drawn terrain, crisp game geometry and smooth photos.
   class Renderer {
     constructor(canvas,assets={}) {this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.assets=assets;characterAssets=assets;this.t=0;this.s=null;this.camera=0;
+      this.contacts=false;
       this.reduce=matchMedia('(prefers-reduced-motion: reduce)');
       this.upright=matchMedia('(max-width:600px) and (orientation:portrait)');
     }
@@ -1402,11 +1496,26 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       for(const coin of state.coinsList||[])if(!coin.collected&&(!coin.secret||state.reversed)&&this.visible(coin.x,22))this.coin(coin.x,coin.y);
       for(const item of state.pickups||[])if(!item.collected&&item.alive!==false&&this.visible(item.x,item.w||32))this.pickup(item);
       const m=state.mount;if(m&&m.available&&!state.player.mounted&&this.visible(m.x,m.w||90)){
-        shadow(c,m.x+(m.w||70)/2,m.y+(m.h||72)+4,40);
-        SM.drawCharacter(c,'joshi',m.x+(m.w||70)/2,m.y+(m.h||72),.8,{time:this.t,assets:this.assets,alert:m.alert,inAir:!m.grounded,moving:m.flee>0,facing:m.flee?m.direction:1});
-        if(!this.portrait&&Math.abs(state.player.x-m.x)<400){rr(c,m.x-42,m.y-64,175,31,8,'#163c36','#a9f571',2);text(c,'JOSHI · AUFSTEIGEN',m.x+45,m.y-49,12,'#f2ffd3',900);}
+        const mx=m.x+m.w/2,my=m.y+m.h;
+        shadow(c,mx,my+4,40);
+        SM.drawCharacter(c,'joshi',mx,my,.8,{time:this.t,assets:this.assets,alert:m.alert||m.flee>1.28,inAir:!m.grounded,moving:m.flee>0,facing:m.flee?m.direction:1});
+        if(!this.portrait&&!m.flee&&Math.abs(state.player.x-m.x)<400){
+          const tagY=m.y-(state.signs.some(a=>a.x<m.x+133&&a.x+180>m.x-42)?114:64);
+          rr(c,m.x-42,tagY,175,31,8,'#163c36','#a9f571',2);text(c,'JOSHI · AUFSTEIGEN',m.x+45,tagY+15,12,'#f2ffd3',900);
+        }
       }
-      for(const e of state.enemies||[])if(e.alive!==false&&this.visible(e.x,e.w))this.enemy(e);
+      for(const e of state.enemies||[]){
+        if(!this.visible(e.x,e.w))continue;
+        const age=state.time-(e.squashAt??-1);
+        if(this.motion&&age>=0&&age<.14){
+          // Die letzte Pose bleibt am Boden. Die Kollisionsfigur ist bereits entfernt.
+          const u=age/.14,k=e.alive?.36*Math.sin(Math.PI*u):.46+.47*u;
+          c.save();c.translate(e.x+e.w/2,e.y+e.h);c.scale(1+k*.35,1-k);
+          c.translate(-e.x-e.w/2,-e.y-e.h);
+          if(!e.alive)c.globalAlpha=1-u*u;
+          this.enemy(e);c.restore();
+        }else if(e.alive)this.enemy(e);
+      }
       const boss=state.boss;if(boss&&this.visible(boss.x-80,(boss.w||150)+160))this.boss(boss);
       const princess=state.princess;if(princess&&this.visible(princess.x-50,170))this.princess(princess);
       for(const shot of state.projectiles||[])if(shot.alive!==false&&this.visible(shot.x,30))this.projectile(shot);
@@ -1420,8 +1529,36 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       }
       SM.Tour.details(this);
       if(!this.scene)this.foreground();
+      if(this.contacts)this.contactView(crop,lift);
       c.restore();
       this.overlays();c.restore();
+    }
+    contactView(crop,lift){
+      const c=this.ctx,s=this.s,p=s.player;
+      c.save();c.lineWidth=2;
+      const body=(o,color)=>{c.strokeStyle=color;c.strokeRect(o.x,o.y,o.w,o.h);};
+      const edge=(x,y,w)=>line(c,[[x,y],[x+w,y]],'#ffe643',3);
+      body(p,'#85ffff');
+      edge(p.previousX??p.x,p.previousFeet??p.y+p.h,p.w);
+      for(const e of s.enemies)if(e.alive&&this.visible(e.x,e.w)){
+        body(e,e.hidden||e.frozen>0||e.sleepSafe||e.thaw>0||e.kickGrace>0?'#93ffc8':'#ff6888');
+        edge(e.previousX??e.x,e.previousTop??e.y,e.previousWidth??e.w);
+      }
+      for(const q of s.projectiles)if(q.alive)body({x:q.x-q.r,y:q.y-q.r,w:2*q.r,h:2*q.r},'#ffbc62');
+      for(const a of s.presses)if(!a.demo)body({x:a.x,y:0,w:a.w,h:a.bottom},'#f46');
+      for(const a of s.traps||[])if(a.live)body({x:a.x,y:444-a.height,w:a.w,h:a.height+3},'#f46');
+      for(const z of s.zones||[])if(z.kind==='beam')body({x:z.x,y:z.value-31,w:z.end-z.x,h:31},'#f46');
+      if(s.boss?.active){
+        body(SM.bossBox(s.boss),'#f46');
+        if(s.boss.danger)body(s.boss.danger,'#f46');
+        if(s.boss.phase==='paw')body(s.boss.strike,'#f46');
+      }
+      const a=s.contact,x=this.camera+crop+12,y=lift+154;
+      const protection=p.star>0?(p.off?'Feierabend':'Stern'):p.invulnerable>0?p.protectionReason:'kein Schutz';
+      rr(c,x,y,350,51,4,'#101936ee','#fff',1);
+      text(c,'F2  ·  '+protection+'  '+Math.max(p.star,p.invulnerable).toFixed(2)+' s',x+9,y+14,16,'#b2fff1',800,'left');
+      text(c,a?a.result+' · '+a.reason:'Noch kein Kontakt',x+9,y+36,15,'#fff1b1',800,'left');
+      c.restore();
     }
     visible(x,w=50){return x+w>this.camera-120&&x<this.camera+1080;}
     backdrop(c,theme,cam,sky){
@@ -1886,33 +2023,37 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       c.restore();
     }
     enemy(e) {
-      if(e.custom){SM.Tour.foe(this.ctx,e,this.t);return;}
-      if(SM.Tour.visitor(this.ctx,e,this.t))return;
-      if(e.frozen>0)SM.Tour.icons.box(this.ctx,e.x-4,e.y-3,e.w+8,e.h+7,'#94edff',3);
-      const c=this.ctx,x=e.x+e.w/2,y=e.y+e.h,w=e.w||34,anim=Math.sin(this.t*11+e.x*.03),facing=(e.vx||0)<0?-1:1;
+      if(e.custom){SM.Tour.foe(this.ctx,e,this.t,this.motion);return;}
+      if(SM.Tour.visitor(this.ctx,e,this.t,this.motion))return;
+      const c=this.ctx,x=e.x+e.w/2,y=e.y+e.h,facing=e.vx<0?-1:1;
+      const step=this.motion&&e.grounded&&!e.frozen?Math.sin((e.stride||0)*.16):0;
       c.save();c.translate(x,y);c.scale(facing,1);
       if(e.kind==='lunch'||e.kind==='scrub'){
         const lunch=e.kind==='lunch',ink='#202740';
-        for(const d of [-1,1])ellipse(c,d*14,-5,7,6,ink);
+        const dx=this.s.player.x+this.s.player.w/2-x,brace=!lunch&&!e.frozen&&!e.thaw&&!e.kickGrace&&
+          Math.abs(this.s.player.y+this.s.player.h-y)<47&&Math.abs(dx)<100;
+        if(brace&&dx*facing<0)c.scale(-1,1);
+        for(const d of [-1,1])ellipse(c,d*(brace?18:14),-5-(brace?0:Math.max(0,step*d)*4),7,6,ink);
+        if(brace){c.translate(-3,3);c.rotate(.11);}
         rr(c,-22,-32,44,25,6,lunch?'#eb6040':'#43b9b5',ink,3);
         if(lunch){
           rr(c,-9,-43,18,11,4,'#ffda61',ink,3);
           rr(c,-24,-37-(e.vy<0?5:0),48,10,4,'#ffcf56',ink,3);
         }else{
           rr(c,-13,-39,24,10,4,'#bcece6',ink,2);
-          line(c,[[13,-12],[29,-10],[32,-4]],ink,6);
-          rr(c,21,-5,19,6,2,'#effaff',ink,2);
+          line(c,[[13,-12],[29,brace?-15:-10],[32,brace?-12:-4]],ink,6);
+          rr(c,21,brace?-13:-5,19,6,2,'#effaff',ink,2);
         }
         rr(c,-12,-25,30,14,6,ink);
         for(const a of [-3,10])ellipse(c,a,-18,3,4,'#ffef9b');
       }else if(e.kind==='bat'){
-        const flap=Math.sin(this.t*14)*10;
+        const flap=this.motion&&!e.frozen?Math.sin(e.anim*14)*8+Math.cos(e.anim*3.3)*3:0;
         poly(c,[[-7,-18],[-32,-37+flap],[-25,-15],[-15,-21],[-11,-10]],'#75628f','#403a63',1.5);
         poly(c,[[7,-18],[32,-37+flap],[25,-15],[15,-21],[11,-10]],'#75628f','#403a63',1.5);
         ellipse(c,0,-15,13,15,'#8e71a1','#4a416b',1.6);poly(c,[[-11,-25],[-13,-38],[-3,-28]],'#8e71a1','#4a416b',1);poly(c,[[11,-25],[13,-38],[3,-28]],'#8e71a1','#4a416b',1);
         ellipse(c,-5,-18,4,5,'#ffe2a5');ellipse(c,6,-18,4,5,'#ffe2a5');ellipse(c,-4,-17,1.5,2.5,'#312e44');ellipse(c,7,-17,1.5,2.5,'#312e44');
       }
-      c.restore();
+      c.restore();SM.Tour.foeStatus(c,e);
     }
     checkpoint(cp) {
       const c=this.ctx,x=cp.x,active=cp.active;
@@ -1956,8 +2097,8 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       ellipse(c,x+1,top+7,2,2,'#aa8c56');ellipse(c,x+166,top+7,2,2,'#aa8c56');
     }
     player(p) {
-      if(!p)return;const c=this.ctx,blink=p.invulnerable>0&&Math.floor(this.t*12)%2===0;
-      if(blink&&this.motion)c.globalAlpha=.55;
+      if(!p)return;const c=this.ctx;
+      const hitAge=this.s.time-(p.hitAt??-1),stompAge=this.s.time-(p.stompAt??-1);
       const x=p.x+p.w/2,y=p.y+p.h,opts={time:this.t,moving:Math.abs(p.vx||0)>12,inAir:!p.grounded,facing:p.facing||1,power:p.power,star:p.star>0,duck:p.duck,assets:this.assets};
       if(p.grounded)shadow(c,x,y+3,p.mounted?45:21,.15);
       const age=this.s.time-(p.landedAt??-1),brake=this.s.time-(p.brakeAt??-1);
@@ -1965,10 +2106,27 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
         for(let i=0;i<4;i++)SM.Tour.icons.box(c,x-Math.sign(p.vx||p.facing)*(13+brake*(95+i*41)),y-6-3*i,9-i,7-i,'#fff8ce');
       }
       opts.pose=p;opts.flap=p.flap;opts.alert=this.s.mount?.alert;
+      opts.stamp=this.motion?Math.max(0,1-stompAge/.1):0;
+      opts.recoil=hitAge<.24?(this.motion?(1-hitAge/.24)**2:.58):0;
+      if(this.motion&&hitAge<.14){
+        const d=-p.hitDir,u=hitAge/.14;
+        for(let i=-1;i<=1;i++){
+          const a=[x+d*(23+u*16),y-p.h*.48+i*9],b=[x+d*(38+u*20),a[1]+i*8];
+          line(c,[a,b],'#52243f',6);line(c,[a,b],'#fff0a5',3);
+        }
+      }
+      if(stompAge<.18){
+        const u=this.motion?stompAge/.18:0;
+        for(const d of [-1,1]){
+          const a=p.stompX+d*(16+23*u),b=p.stompY+5;
+          line(c,[[a,b],[a+10*d,b-9],[a+9*d,b],[a+18*d,b-2]],'#46294f',6);
+          line(c,[[a,b],[a+10*d,b-9],[a+9*d,b],[a+18*d,b-2]],'#fff2a4',3);
+        }
+      }
       opts.speed=Math.min(1,Math.abs(p.vx)/300);
       opts.stride=this.motion?p.stride:0;opts.vy=p.vy;
-      opts.launch=this.motion&&!p.grounded?Math.max(0,1-(this.s.time-(p.jumpedAt??-1))/.18):0;
-      opts.land=this.motion&&age>=0&&age<.17?Math.sin(age*Math.PI/.17)*p.impact:0;
+      opts.launch=this.motion&&!p.grounded?Math.max(0,1-Math.min(stompAge,this.s.time-(p.jumpedAt??-1))/.18):0;
+      opts.land=this.motion&&p.grounded&&age>=0&&age<.17?Math.sin(age*Math.PI/.17)*p.impact:0;
       if(this.motion&&p.grounded&&age>=0&&age<.26){
         c.save();c.globalAlpha=.65*(1-age/.26);
         for(const side of [-1,1])for(let i=0;i<3;i++){
@@ -1987,19 +2145,35 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
         }
         c.restore();
       }
+      let shieldHeight=p.duck?96:151;
       if(p.mounted){
         const side=p.facing||1;
         SM.drawCharacter(c,'joshi',x+10*side,y,p.duck?.57:.82,{...opts,fingerFlash:this.s.fingerFlash||0,fingerHand:this.s.fingerHand});
         SM.drawCharacter(c,'martin',x-(p.duck?13:18)*side,y-(p.duck?29:52),
           p.duck?(p.power?.62:.47):(p.power?.81:.57),{...opts,inAir:false,riding:true});
       } else {
-        const u=Math.min(1,(this.s.time-(p.resizeAt??-1))/.36);
-        const old=this.motion&&u<1&&[0,2,4].includes(Math.floor(u*7));
-        const height=old?p.oldHeight:p.h;
-        opts.small=height<=60;opts.duck=height===44||height===70;
-        SM.drawCharacter(c,'martin',x,y,opts.small?.61:.98,opts);
+        const u=this.motion?Math.min(1,(this.s.time-(p.resizeAt??-1))/.18):1;
+        opts.small=p.h<=60;opts.duck=p.h===44||p.h===70;
+        const size=opts.small?.61:.98,from=p.oldHeight<=60?.61:.98;
+        const scale=size+(from-size)*(1-u)**2;
+        shieldHeight=24+p.h*scale/size;
+        // Beim Absitzen bleibt der Schild kurz über beiden Köpfen.
+        if(this.s.mount?.flee>1.3){
+          const clearance=this.motion?Math.min(1,(this.s.mount.flee-1.3)/.19):1;
+          shieldHeight+=Math.max(0,128-shieldHeight)*clearance;
+        }
+        SM.drawCharacter(c,'martin',x,y,scale,opts);
       }
-      c.globalAlpha=1;
+      if(p.invulnerable>0&&!p.star){
+        // Schild und Restbogen bleiben auch in Graustufen und ohne Blinken lesbar.
+        const r=Math.min(1,p.invulnerable/(p.protectionDuration||2));
+        c.save();c.translate(x,y-shieldHeight);
+        ellipse(c,0,0,17,17,'#142047','#121831',3);
+        c.beginPath();c.arc(0,0,15,-Math.PI/2,-Math.PI/2+TAU*r);
+        c.lineWidth=3.5;c.strokeStyle='#fff7bd';c.stroke();
+        poly(c,[[-8,-6],[0,-9],[8,-6],[7,3],[0,10],[-7,3]],'#a1fff2');
+        line(c,[[-4,0],[-1,3],[4,-3]],'#152248',2.6);c.restore();
+      }
     }
     // @SM:GUARDIAN-ART — overlays read the state machine, never advance it.
     vacuum(c,b){
@@ -2451,7 +2625,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
         case 'suit': this.sequence(SM.Tour.powers[eventType.suit][3],.084,'triangle',.63);break;
         case 'jump': this.tone(250, 0.14, 'square', now, 0.15, null, 620); break;
         case 'coin': this.tone(988, 0.07, 'sine', now, 0.55); this.tone(1318, 0.15, 'square', now + 0.055, 0.16); break;
-        case 'hit': case 'damage': this.tone(350, 0.22, 'sawtooth', now, 0.22, null, 90); break;
+        case 'hit': case 'damage': this.tone(184,.085,'triangle',now,.66,null,58);break;
         case 'stomp': this.tone(150, 0.1, 'triangle', now, 0.5, null, 65); break;
         case 'block': case 'bump': this.tone(155, 0.065, 'triangle', now, 0.35, null, 85); break;
         case 'powerup': case 'grow': this.sequence([60, 64, 67, 72, 76], 0.075, 'square', 0.19); break;
@@ -2459,7 +2633,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
         case 'bonus': this.sequence([67, 72, 76, 79], 0.12, 'square', 0.2); break;
         case 'checkpoint': this.sequence([60, 67, 72, 76], 0.095, 'triangle', 0.55); break;
         case 'mount': this.sequence([67, 76, 79], 0.09, 'square', 0.16); break;
-        case 'dismount': this.tone(500, 0.12, 'sine', now, 0.3, null, 250); break;
+        case 'dismount': if(!eventType.hit)this.tone(500, 0.12, 'sine', now, 0.3, null, 250); break;
         // @SM:FINGER-AUDIO — a short cartoon launch and distinct impact.
         case 'fingerShoot': this.tone(225, 0.085, 'square', now, 0.16, null, 680); this.tone(480, 0.075, 'sine', now + 0.045, 0.28, null, 190); break;
         case 'fingerHit': this.tone(160, 0.095, 'triangle', now, 0.48, null, 55); this.tone(880, 0.055, 'sine', now, 0.25, null, 430); break;
@@ -2473,7 +2647,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
         case 'bossWarn': this.tone(195,.15,'triangle',now,.32,null,105); break;
         case 'bossLand': this.tone(118,.26,'sine',now,.64,null,43);this.tone(190,.13,'triangle',now,.3,null,77);break;
         case 'bossDefeated': this.sequence([60,67,72,76,79],.105,'triangle',.48);break;
-        case 'shrink': this.sequence([79,74,70,65,60],.055,'square',.19);break;
+        case 'shrink': this.tone(640,.18,'square',now+.045,.16,null,142);break;
         case 'death': this.sequence([72, 67, 63, 60, 55, 48], 0.12, 'triangle', 0.5); break;
         case 'win': this.sequence(eventType.finale?[55,62,67,71,74,79,0,76,72,69,65,67,0,64,67,72,76,84]:
           eventType.secret?[76,79,83,86,0,84,79,76,72]:[60,64,67,72,0,67,72,76,79,84],.14,'triangle',.5);break;
@@ -2892,13 +3066,20 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     if (player.mounted && !lastMounted) mountHintUntil = state.time + 7;
     lastMounted = !!player.mounted;
     const bossActive = state.boss && state.boss.active && state.boss.hp > 0;
-    const hasMessage = state.mode === 'playing' && !bossActive && state.message && state.messageTime > 0;
+    const feedback=$('hit-feedback');
+    const hit=state.mode==='playing'&&player.hitText&&state.time-player.hitAt<1.35;
+    feedback.hidden=!hit;
+    if(hit){
+      if(feedback.textContent!==player.hitText)feedback.textContent=player.hitText;
+      feedback.classList.toggle('arena-hit',!!bossActive);
+    }
+    const hasMessage = state.mode === 'playing' && !hit && !bossActive && state.message && state.messageTime > 0;
     ui.message.hidden = !hasMessage;
     if (hasMessage && ui.message.textContent !== state.message){
       ui.message.textContent=state.message;
       ui.message.dataset.speaker=state.message.startsWith('Diana')?'diana':state.message.startsWith('Lara')?'lara':'';
     }
-    const showHint = state.mode === 'playing' && !hasMessage && (state.time < 8 || state.nearSwitch || (player.mounted && state.time < mountHintUntil) || bossActive);
+    const showHint = state.mode === 'playing' && !hasMessage && (!hit||bossActive) && (state.time < 8 || state.nearSwitch || (player.mounted && state.time < mountHintUntil) || bossActive);
     ui.hint.hidden = !showHint;
     if(state.mode==='playing'&&renderer.portrait){
       const near=state.signs.find(sign=>player.x>sign.x-135&&player.x<sign.x+165);
@@ -2936,6 +3117,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     } else accumulator = 0;
     for(const event of game.drainEvents()){
       if(event.type==='checkpoint')rememberFlag(game.state);
+      if(event.type==='hit')lastHud=-Infinity;
       audio.play(event);
     }
     syncMode();
@@ -3022,6 +3204,9 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       });
       title.addEventListener('focusin',()=>audio.play('cursor'));
       window.addEventListener('keydown', (event) => {
+        if(event.code==='F2'&&(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname))){
+          event.preventDefault();if(!event.repeat)renderer.contacts=!renderer.contacts;return;
+        }
         startAudio();
         if(event.repeat)return;
         const list=extraOpen?$('extra'):helpOpen?ui.help:({menu:title,paused:ui.pause,won:ui.won,dead:ui.dead})[game.state.mode];

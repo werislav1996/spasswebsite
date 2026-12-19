@@ -28,6 +28,169 @@ class LocalFiles(SimpleHTTPRequestHandler):
         pass
 
 
+def contact_runs(new_page, url):
+    """Reale Eingabe und Spielschleife mit vorgegebenen Bildzeiten, kein Leistungstest."""
+    reference = {}
+    for w, h, touch in [(1366, 768, False), (390, 844, True), (844, 390, True)]:
+        for reduced in (False, True):
+            p = new_page(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch,
+                         reduced_motion='reduce' if reduced else 'no-preference')
+            # Nur die Uhr für die nächste Darstellung vorgeben. Die Seite verarbeitet
+            # Eingaben, zählt ihre 1/60-s-Schritte, spielt Ereignisse ab und zeichnet.
+            p.add_init_script("""{
+              let now=1000, pending=[];
+              window.requestAnimationFrame=fn=>pending.push(fn);
+              function render(ms){
+                now+=ms;
+                if(!pending.length)throw Error('Spielschleife abgebrochen');
+                pending.splice(0).forEach(fn=>fn(now));
+              }
+              window.scene=id=>{
+                const g=superMartin.game,s=g.reset(id);
+                render(20); // Menü leert Eingaben und Restzeit des letzten Laufs
+                if(id==='8-2'){s.player.x=3650;s.cameraX=3350;}
+                g.start();
+                render(1); // Eingabe freischalten, Abstand zur Rundungsgrenze
+                if(g.frame!==0)throw Error('Unerwarteter Startschritt');
+              };
+              window.advanceFrames=([count,hz])=>{
+                for(let n=0;n<count;n++)render(1000/hz);
+                const g=superMartin.game,s=g.state,p=s.player;
+                const e=s.id==='1-1'?s.enemies[0]:s.enemies.find(o=>o.kind==='sleep');
+                return {step:g.frame,mode:s.mode,x:p.x,y:p.y,vy:p.vy,power:p.power,
+                  shield:p.invulnerable,alive:e.alive,enemyX:e.x,warning:!!e.warning};
+              };
+            }""")
+            p.goto(url)
+            p.wait_for_function('window.superMartin && !document.querySelector("#start-button").disabled',
+                                polling=50)
+            if reduced:
+                (p.tap if touch else p.click)('#sound-button')
+            assert p.evaluate('[superMartin.renderer.reduce.matches,superMartin.audio.mute]') == [reduced]*2
+            # An die echte Web-Audio-Ausgabe weiterreichen, nur die Effektplanung im
+            # Trefferschritt und bei der nächsten geschützten Berührung beobachten.
+            p.evaluate("""()=>{
+              const {audio,game}=superMartin, tone=audio.tone;
+              window.hitSounds=[];
+              audio.tone=function(f,d,w,t,v,b,end){
+                if(b!==this.music && game.state.id==='1-1' && game.frame>=142 && game.frame<=150)
+                  hitSounds.push({step:game.frame,delay:t-this.context.currentTime,f,d,end});
+                return tone.apply(this,arguments);
+              };
+            }""")
+            if touch:
+                cdp = p.context.new_cdp_session(p)
+
+                def fingers(event, *buttons):
+                    points = []
+                    for name in buttons:
+                        r = p.locator(f'[data-control="{name}"]').bounding_box()
+                        points.append(dict(id=['right', 'action', 'jump'].index(name)+1,
+                                           x=r['x']+r['width']/2, y=r['y']+r['height']/2))
+                    cdp.send('Input.dispatchTouchEvent', dict(type=event, touchPoints=points))
+
+            def advance(steps, hz=60):
+                return p.evaluate('advanceFrames', [steps*hz//60, hz])
+
+            for level, at in [('1-1', 142), ('8-2', 56)]:
+                sprint = level == '8-2'
+                controls = ['right', 'action'] if sprint else ['right']
+                for hz in (30, 60, 120):
+                    p.evaluate('scene', level)
+                    debug = not touch and not sprint and hz == 60
+                    if debug:
+                        assert not p.evaluate('superMartin.renderer.contacts')
+                        p.keyboard.press('F2')
+                        assert p.evaluate('superMartin.renderer.contacts')
+                    if touch:
+                        fingers('touchStart', *controls)
+                    else:
+                        p.keyboard.down('ArrowRight')
+                        if sprint:
+                            p.keyboard.down('Shift')
+                    before = advance(at-2, hz)
+                    hit = advance(2, hz)
+                    if touch:
+                        fingers('touchEnd')
+                    else:
+                        p.keyboard.up('ArrowRight')
+                        if sprint:
+                            p.keyboard.up('Shift')
+                    case = (w, h, reduced, level, hz, before, hit)
+                    assert before['step'] == at-2 and before['mode'] == 'playing' and not before['shield'], case
+                    assert hit['step'] == at and hit['alive'] and hit['power'] == 0, case
+                    if sprint:
+                        assert before['enemyX'] < 4000 and not before['warning'] and hit['mode'] == 'dead', case
+                        assert p.locator('#dead-description').is_visible(), case
+                        assert 'Schläfer' in p.inner_text('#dead-description'), case
+                    else:
+                        assert before['power'] == 1 and hit['mode'] == 'playing' and hit['shield'] == 2, case
+                        assert hit['vy'] < 0, case
+                        advance(8, hz)
+                        sounds = sorted(p.evaluate('hitSounds.splice(0)'), key=lambda t: t['delay'])
+                        if reduced:
+                            assert not sounds, sounds
+                        else:
+                            assert len(sounds) == 2 and all(t['step'] == at for t in sounds), sounds
+                            impact, loss = sounds
+                            assert impact['delay'] <= .01 and impact['d'] <= .15, sounds
+                            assert .01 < loss['delay'] < .1 and loss['d'] <= .25 and loss['end'] < loss['f'], sounds
+                        assert p.evaluate("superMartin.game.state.contact.reason==='Trefferschutz'"), case
+                        assert p.evaluate("""()=>{
+                          const box=document.querySelector('#hit-feedback'),r=box.getBoundingClientRect();
+                          const avoid='#hud .stat,#medals,#reserve,#pause-button,#game-message,'+
+                            '#hint-ribbon,#route-tip,.touch-button';
+                          return box.textContent.includes('klein') && r.width>0 && r.height>0 &&
+                            r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight &&
+                            [...document.querySelectorAll(avoid)].every(el=>{
+                              const b=el.getBoundingClientRect();
+                              return !b.width || r.left>=b.right || r.right<=b.left ||
+                                r.top>=b.bottom || r.bottom<=b.top;
+                            });
+                        }"""), case
+                    if debug:
+                        assert p.evaluate("""()=>{
+                          const {game,renderer}=superMartin,c=renderer.ctx,drawText=c.fillText;
+                          const before=JSON.stringify(game.state), labels=[];
+                          c.fillText=function(text,...args){labels.push(text);drawText.call(this,text,...args)};
+                          try {renderer.draw(game.state)} finally {c.fillText=drawText}
+                          return JSON.stringify(game.state)===before &&
+                            labels.some(s=>String(s).includes('geschützt · Trefferschutz'));
+                        }"""), case
+                        p.keyboard.press('F2')
+                        assert not p.evaluate('superMartin.renderer.contacts')
+                    assert reference.setdefault(level, (before, hit)) == (before, hit), case
+
+                if sprint:
+                    (p.tap if touch else p.click)('#retry-button')
+                    retry = advance(4)
+                    assert retry['mode'] == 'playing' and retry['shield'] > 2 and retry['power'] == 1
+
+                if touch:
+                    p.evaluate('scene', level)
+                    fingers('touchStart', 'right', 'action', 'jump')
+                    jump = advance(4)
+                    assert jump['vy'] < 0 and p.evaluate('superMartin.input.pointers.size===3')
+                    # Chrome erhält beim Anheben nur den Finger auf A.
+                    fingers('touchEnd', 'jump')
+                    held = "['right','action','jump'].map(k=>superMartin.input.held(k))"
+                    assert p.evaluate(held) == [True, True, False]
+                    released = advance(4)
+                    assert released['x'] > jump['x'] and released['vy'] > jump['vy']
+                    fingers('touchEnd')
+                    p.tap('#pause-button')
+                    assert advance(10) == dict(released, mode='paused')
+                    p.tap('#resume-button')
+                    assert p.evaluate(held) == [False]*3
+                    fingers('touchStart', 'right')
+                    resumed = advance(5)
+                    assert resumed['mode'] == 'playing' and resumed['x'] > released['x']
+                    fingers('touchEnd')
+            p.close()
+            print(f'{w} × {h} · {"Touch" if touch else "Tastatur"} · '
+                  f'{"reduziert und stumm" if reduced else "normal"} · 1–1 und 8–2 bei 30/60/120 Hz')
+
+
 def main():
     errors = []
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(LocalFiles, directory=root))
@@ -285,6 +448,7 @@ def main():
         p.click('#extra-body button:nth-child(2)')
         assert 'blockiert' in p.locator('#toast').inner_text()
         p.close()
+        contact_runs(new_page, base+href)
         browser.close()
     server.shutdown()
     server.server_close()

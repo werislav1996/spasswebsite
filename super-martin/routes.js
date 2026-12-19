@@ -295,7 +295,7 @@
       ({cache,wall,foe,floor,rope,row})=>{
         cache(582,'cat');wall(832,239,'scratch',444,145);rope(786,152,445);row(876,156,3);
         foe('box',1210);foe('snap',1780);cache(1940,'cat');wall(2150,254,'scratch',444,144);rope(2105,135,444);
-        floor(2420,260,150,'branch');foe('wasp',3140,250);floor(3610,316,180,'branch');
+        floor(2420,260,150,'branch');foe('wasp',3140,253);floor(3610,316,180,'branch');
         floor(1130,287,205,'branch');rope(1470,254,444);floor(1450,177,180,'branch');row(1495,134,3);
         floor(3170,354,182,'branch');
       });
