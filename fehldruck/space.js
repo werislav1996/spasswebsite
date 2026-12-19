@@ -1,3 +1,4 @@
+import {editions} from './extras.js'
 import {solids, floorAt, decks, ramps, rails, gateLift, machineProgress, damageScale, DEPART_AT} from './layout.js'
 export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), point=([x,y,z])=>({x,y,z})
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), len=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -6,7 +7,12 @@ export const vec=(yaw,pitch=0)=>({x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pit
 export const add=(p,v,n=1)=>({x:p.x+v.x*n,y:p.y+v.y*n,z:p.z+v.z*n})
 export const eyes=p=>({x:p.x+Math.cos(p.yaw)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw)*(p.lean||0)})
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
-export function ground(p){return p.z>66?'wet':p.y>0.4?(p.x>64&&p.z<32?'tile':'metal'):p.z<32?'metal':p.x>64?'paper':'concrete'}
+export function ground(p,s){
+ if(s?.op==='tower')return p.y>14?'wet':p.y%5?'metal':'tile'
+ if(s?.op==='depot')return p.y>.05?'metal':'concrete'
+ if(s?.op==='port')return p.y>.05||p.x>59?'metal':'wet'
+ return p.z>66?'wet':p.y>0.4?(p.x>64&&p.z<32?'tile':'metal'):p.z<32?'metal':p.x>64?'paper':'concrete'
+}
 export function truck(s){
  const f=s.flags,k=clamp((s.t-s.vanAt)/3.6),u=k*k*(3-2*k),pi=Math.PI
  // Die Fahrt von der Annahme durch das Hoftor bis zum Versand bleibt auch nach dem Laden stetig.
@@ -30,37 +36,55 @@ export function truck(s){
  const x=80.97-96*v,shift=clamp((43-x)/22)
  return car(x,69+10*shift*shift*(3-2*shift),-pi/2+.61*Math.sin(shift*pi),v>0&&v<1?11.71:0,.22*Math.sin(2*pi*shift))
 }
-const floors=decks.map(([a,b,c,d,y])=>({x:(a+b)/2,y:y-.12,z:(c+d)/2,w:b-a,h:.23,d:d-c,mat:'metal',floor:true}))
-// Eine grobe Hülle pro Geländer/Treppe. Erst bei Schnitt prüfen wir die
-// einzelnen Stufen, Holme und Pfosten. Körper bleiben vor den Holmen stehen.
-const groups=[],barriers=[]
 function box(x,y,z,w,h,d,mat='metal'){
  return {left:x-w/2,right:x+w/2,low:y-h/2,high:y+h/2,back:z-d/2,front:z+d/2,mat}
 }
-for(const [x,z,xx,zz,y] of rails){
- const cx=(x+xx)/2,cz=(z+zz)/2,w=Math.abs(xx-x),d=Math.abs(zz-z),n=Math.ceil(Math.hypot(w,d)/2.1)
- barriers.push({x:cx,y:y+.49,z:cz,w:w+.08,h:1.04,d:d+.08})
- const parts=[.98,.43,.057].map((h,i)=>{
-  const r=[.083,.045,.11][i];return box(cx,y+h,cz,w+r,r,d+r)
- })
- for(let j=0;j<=n;j++)parts.push(box(x+(xx-x)*j/n,y+.48,z+(zz-z)*j/n,.073,1.04,.073))
- groups.push({bounds:box(cx,y+.5,cz,w+.12,1.12,d+.12),parts})
-}
-for(const [x,xx,z,zz,axis,start,end] of ramps){
- const dx=xx-x,dz=zz-z,h=axis==='x',n=Math.round(Math.abs(end-start)*5.6),parts=[]
- for(let j=0;j<n;j++){
-  const t=(j+.5)/n,y=start+(end-start)*t
-  parts.push(box(x+dx*(h?t:.5),y-.09,z+dz*(h?.5:t),h?dx/n:dx,.19,h?dz:dz/n))
-  for(const side of [0,1]){
-   const cx=x+dx*(h?t:side),cz=z+dz*(h?side:t),w=h?dx/n:.079,d=h?.079:dz/n
-   barriers.push({x:cx,y:y+.48,z:cz,w,h:1.16,d})
-   parts.push(box(cx,y-.18,cz,h?w:.23,.23,h?.23:d))
-   if(j%4===0)parts.push(box(x+dx*(h?j/n:side),start+(end-start)*j/n+.42,z+dz*(h?side:j/n),.059,1.17,.059))
+function collisionMap({solids,decks,ramps,rails}){
+ const floors=decks.map(([a,b,c,d,y])=>({x:(a+b)/2,y:y-.12,z:(c+d)/2,w:b-a,h:.23,d:d-c,mat:'metal',floor:true}))
+ // Eine grobe Hülle pro Geländer/Treppe. Erst bei Schnitt prüfen wir die
+ // einzelnen Stufen, Holme und Pfosten. Körper bleiben vor den Holmen stehen.
+ const groups=[],barriers=[]
+ for(const [x,z,xx,zz,y] of rails){
+  const cx=(x+xx)/2,cz=(z+zz)/2,w=Math.abs(xx-x),d=Math.abs(zz-z),n=Math.ceil(Math.hypot(w,d)/2.1)
+  barriers.push({x:cx,y:y+.49,z:cz,w:w+.08,h:1.04,d:d+.08})
+  const parts=[.98,.43,.057].map((h,i)=>{
+   const r=[.083,.045,.11][i];return box(cx,y+h,cz,w+r,r,d+r)
+  })
+  for(let j=0;j<=n;j++)parts.push(box(x+(xx-x)*j/n,y+.48,z+(zz-z)*j/n,.073,1.04,.073))
+  groups.push({bounds:box(cx,y+.5,cz,w+.12,1.12,d+.12),parts})
+ }
+ for(const [x,xx,z,zz,axis,start,end] of ramps){
+  const dx=xx-x,dz=zz-z,h=axis==='x',n=Math.round(Math.abs(end-start)*5.6),parts=[]
+  for(let j=0;j<n;j++){
+   const t=(j+.5)/n,y=start+(end-start)*t
+   parts.push(box(x+dx*(h?t:.5),y-.09,z+dz*(h?.5:t),h?dx/n:dx,.19,h?dz:dz/n))
+   for(const side of [0,1]){
+    const cx=x+dx*(h?t:side),cz=z+dz*(h?side:t),w=h?dx/n:.079,d=h?.079:dz/n
+    barriers.push({x:cx,y:y+.48,z:cz,w,h:1.16,d})
+    parts.push(box(cx,y-.18,cz,h?w:.23,.23,h?.23:d))
+    if(j%4===0)parts.push(box(x+dx*(h?j/n:side),start+(end-start)*j/n+.42,z+dz*(h?side:j/n),.059,1.17,.059))
+   }
+  }
+  const slope=(end-start)/(h?dx:dz)
+  groups.push({bounds:box((x+xx)/2,(start+end)/2+.4,(z+zz)/2,dx+.26,Math.abs(end-start)+1.56,dz+.26),parts,
+   hand:{axis,slope,intercept:start+1.02-slope*(h?x:z),bars:[0,1].map(i=>box(x+dx*(h?.5:i),0,z+dz*(h?i:.5),h?dx:.081,.081,h?.081:dz))}})
+ }
+ const grid=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors]
+ for(const b of [...all,...barriers]){
+  b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
+  for(let i=Math.floor((b.left-1)/4);i<=Math.floor((b.right+1)/4);i++)
+  for(let j=Math.floor((b.back-1)/4);j<=Math.floor((b.front+1)/4);j++){
+    const id=i+j*64;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
   }
  }
- const slope=(end-start)/(h?dx:dz)
- groups.push({bounds:box((x+xx)/2,(start+end)/2+.4,(z+zz)/2,dx+.26,Math.abs(end-start)+1.56,dz+.26),parts,
-  hand:{axis,slope,intercept:start+1.02-slope*(h?x:z),bars:[0,1].map(i=>box(x+dx*(h?.5:i),0,z+dz*(h?i:.5),h?dx:.081,.081,h?.081:dz))}})
+ return {all,grid,groups}
+}
+const original=collisionMap({solids,decks,ramps,rails})
+const extraMaps=new Map()
+function geometry(s){
+ if(!s.op)return original
+ if(!extraMaps.has(s.op))extraMaps.set(s.op,collisionMap(editions[s.op]))
+ return extraMaps.get(s.op)
 }
 const moving=new WeakMap()
 export function machineBoxes(s){
@@ -76,24 +100,17 @@ export function machineBoxes(s){
  moving.set(s,{time:s.t,code,boxes})
  return boxes
 }
-const grid=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors]
-for(const b of [...all,...barriers]){
- b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
- for(let i=Math.floor((b.left-1)/4);i<=Math.floor((b.right+1)/4);i++)
- for(let j=Math.floor((b.back-1)/4);j<=Math.floor((b.front+1)/4);j++){
-   const id=i+j*64;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
- }
-}
 export function obstacle(s,b){
  if(b.damageId&&s.damage?.[b.damageId]){
   if(b.kind!=='roll')return null
   const w=b.w*damageScale(s,b),r=w/2
   return {...b,w,d:w,left:b.x-r,right:b.x+r,back:b.z-r,front:b.z+r}
  }
- if(b.kind==='gate'&&(b.gate==='dispatch'||s.flags[b.gate])){
+ if((b.kind==='gate'||b.kind==='shutter'||b.kind==='freight')&&(b.gate==='dispatch'||s.flags[b.gate])){
   const fraction=gateLift(s,b.gate)
-  if(fraction>=.994)return null
-  return {...b,low:b.low+b.h*fraction,high:b.high+b.h*fraction}
+  if(!b.travel&&fraction>=.994)return null
+  const rise=(b.travel??b.h)*fraction
+  return {...b,low:b.low+rise,high:b.high+rise}
  }
  return (b.gate&&s.flags[b.gate]||b.requires&&!s.flags[b.requires])?null:b
 }
@@ -105,7 +122,7 @@ export function truckBox(s){
 const empty=[]
 export const overlaps=(b,x,y,z,r,h)=>b&&b.high>y+.23&&b.low<y+h&&x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r
 export function stand(s,x,y,z,r=.33,h=1.77){
- const f=floorAt(x,z,y)
+ const {grid}=geometry(s),f=floorAt(x,z,y,s)
  if(f<0||f>y+.39)return false
  for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*64)||empty){
   const b=obstacle(s,base)
@@ -113,6 +130,7 @@ export function stand(s,x,y,z,r=.33,h=1.77){
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
     (b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2))return false
  }
+ if(s.op)return true
  if(z>18&&z<23||z>48&&z<52){
   const boxes=machineBoxes(s)
   if(overlaps(z<24?boxes.roll:boxes.conveyor,x,y,z,r,h))return false
@@ -123,7 +141,7 @@ export function stand(s,x,y,z,r=.33,h=1.77){
 export function move(s,p,dx,dz,r=.33,canFall=false){
  const h=p.crouch?1.1:1.76
  for(const a of ['x','z']){
-  const x=a==='x'?p.x+dx:p.x,z=a==='z'?p.z+dz:p.z,y=floorAt(x,z,p.y)
+  const x=a==='x'?p.x+dx:p.x,z=a==='z'?p.z+dz:p.z,y=floorAt(x,z,p.y,s)
   if(!stand(s,x,p.y,z,r,h)||!canFall&&y<p.y-.59)continue
   p.x=x;p.z=z
   if(!canFall||p.ground&&Math.abs(y-p.y)<.39)p.y=y
@@ -152,12 +170,16 @@ export function yardLight(s){
  return {x,z,blocked:slab(lamp,ray,truckBox(s),1)<1}
 }
 export function wall(s,p,v,range=80){
+ const {all,groups}=geometry(s)
  let limit=range,body=null
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
  function check(b){const d=slab(p,q,b,limit);if(d<limit){body=b;limit=d}}
  for(const base of all){const b=obstacle(s,base);if(b)check(b)}
- const boxes=machineBoxes(s)
- check(boxes.roll);check(boxes.conveyor);if(boxes.bundle)check(boxes.bundle)
+ if(!s.op){
+  const boxes=machineBoxes(s)
+  check(boxes.roll);check(boxes.conveyor);if(boxes.bundle)check(boxes.bundle)
+  check(truckBox(s))
+ }
  for(const group of groups){
   if(slab(p,q,group.bounds,limit)>=limit)continue
   for(const part of group.parts)check(part)
@@ -170,8 +192,7 @@ export function wall(s,p,v,range=80){
    if(d<limit){limit=d;body={...bar,high:p.y+d*v.y+.04}}
   }
  }
- check(truckBox(s))
- if(v.y<0&&-p.y/v.y<limit){limit=-p.y/v.y;body={mat:p.z+v.z*limit>66?'wet':'concrete',floor:true}}
+ if(v.y<0&&-p.y/v.y<limit){limit=-p.y/v.y;body={mat:s.op?ground(p,s):p.z+v.z*limit>66?'wet':'concrete',floor:true}}
  return {d:limit,body,at:add(p,v,limit)}
 }
 export function clear(s,a,b,tol=.03){
@@ -198,7 +219,7 @@ export function path(s,from,to,budget=450,r=.32){
   if(d<bd){best=p;bd=d}
   if(d<.76)break
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-   const x=p.x+dx,z=p.z+dz,mx=p.x+dx*.5,mz=p.z+dz*.5,my=floorAt(mx,mz,p.y),y=floorAt(x,z,my)
+   const x=p.x+dx,z=p.z+dz,mx=p.x+dx*.5,mz=p.z+dz*.5,my=floorAt(mx,mz,p.y,s),y=floorAt(x,z,my,s)
    const key=x+z*128+Math.round(y)*16384,g=p.g+(dx*dz?1.415:1)
    if((seen.get(key)??Infinity)<=g||Math.abs(y-p.y)>.63||!stand(s,x,my,z,r)||!stand(s,mx,p.y,mz,r))continue
    if(dx*dz&&(!stand(s,x,p.y,p.z,r)||!stand(s,p.x,p.y,z,r)))continue

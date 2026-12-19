@@ -27,7 +27,7 @@ function restore(nodes,a){
 }
 function room(s){
  const {t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,rollAt,bundleAt,conveyorAt}=s
- return {t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,
+ return {op:s.op,openAt:s.openAt,hoistAt:s.hoistAt,t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,
    rollAt,bundleAt,conveyorAt,bossAt:s.bossAt,victoryAt:s.victoryAt,
    dispatchLift:s.dispatchLift,damage:{...s.damage},marks:s.marks?.slice()||[],
    stamps:s.enemies.filter(e=>e.tableHit).map(e=>({tableHit:{...e.tableHit},yaw:e.yaw})),flags:{...s.flags}}
@@ -108,7 +108,10 @@ export function contactStrip(renderer,scene,cast,main,audio){
  const effects=scene.getObjectByName('Druckfarbe und Hülsen'),pieces=[]
  const printMarks=scene.getObjectByName('Einschüsse')?.userData.printMarks
  scene.traverse(o=>{if(machineIds.includes(o.name)||/^(gate|intact|broken|reel)-/.test(o.name))pieces.push(o)})
- const joints=cast.rigs.map(r=>{const list=[];r.root.traverse(o=>{if(o.isGroup)list.push(o)});return list})
+ function joints(r){
+  if(!r.bones){r.bones=[];r.root.traverse(o=>{if(o.isGroup)r.bones.push(o)})}
+  return r.bones
+ }
  const ring=[],projection=new T.Vector3()
  let last=-1,sequence=null,rare=-5
  // Die sRGB-Ausgabe ins kleine Ziel benötigt auf einigen Treibern eigene
@@ -146,7 +149,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
    projection.copy(chest).project(main)
    if(Math.abs(projection.x)>1.17||Math.abs(projection.y)>1.24||Math.abs(projection.z)>1)continue
    if(!clear(s,look,chest)&&!clear(s,look,{...chest,y:e.y+1.65}))continue
-   view.set(e.id,{actor:{x:e.x,y:e.y,z:e.z,yaw:e.yaw},bones:transforms(joints[e.id])})
+   view.set(e.id,{actor:{x:e.x,y:e.y,z:e.z,yaw:e.yaw},bones:transforms(joints(r))})
   }
   ring.push({time:s.t,view,look,world:room(s),pieces:transforms(pieces)})
   while(ring.length&&ring[0].time<s.t-.31)ring.shift()
@@ -165,7 +168,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
   // Bei Eintritt ins Sichtfeld direkt vor dem Treffer gibt es allenfalls erst
   // die Pose des letzten Hauptbilds. Niemals einen Lebenszustand erfinden.
   const prev=old?.view.get(e.target)
-  const saved=prev?.bones??(rig.root.visible&&dist(rig.root.position,enemy)<1?transforms(joints[e.target]):null)
+  const saved=prev?.bones??(rig.root.visible&&dist(rig.root.position,enemy)<1?transforms(joints(rig)):null)
   const before=prev?.actor||(saved?{...enemy,x:saved[0],y:saved[1]-.012,z:saved[2]}:enemy)
   sequence={paused:[],ready:Promise.resolve(),start:s.t,e:{...e,at:{...e.at}},others:[],multi,falling,index:0,
     old,saved,before,enemy,world:room(s),look:eyes(s.p)}
@@ -176,7 +179,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
   const at=i===0?seq.before:i===1?seq.enemy:now
   const world=i===0&&old?old.world:i===2?s:seq.world
   const look=i===0&&old?old.look:i===2?eyes(s.p):seq.look
-  const bones=joints[e.target],present=transforms(bones),objects=transforms(pieces)
+  const bones=joints(r),present=transforms(bones),objects=transforms(pieces)
   const visibleFX=effects?.visible,previousTarget=renderer.getRenderTarget()
   const canvas=tiles[i],ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,W,H)
@@ -325,7 +328,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
   strip.hidden=false
   if(q.paused.length){for(const tile of q.paused)show(tile);q.paused.length=0}
   if(!q.falling&&now&&now.fallFrom-now.y>.01&&
-      now.fallFrom-floorAt(now.x,now.z,now.y)>1.25){
+      now.fallFrom-floorAt(now.x,now.z,now.y,s)>1.25){
    q.falling=true
    if(opt.strip==='full'&&!q.multi&&s.t-rare>=1.5&&age<.78){
     q.multi=true;rare=s.t;strip.className='triple'

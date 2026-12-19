@@ -125,31 +125,7 @@ export function buildWorld(scene){
   }
   box(82,7.475,21,2.86,4.95,.1,light,8,0,P/4);
   for(const h of [5.15,6.04,9.72])box(82,h,21,2.87,.11,.14,black,0,0,P/4);
-  for(const [x0,x1,z0,z1,axis,start,finish] of ramps){
-    const horizontal=axis==='x',n=Math.round(Math.abs(finish-start)*5.6),dx=x1-x0,dz=z1-z0;
-    for(let i=0;i<n;i++){
-      const t=(i+.5)/n,h=start+(finish-start)*t;
-      const x=x0+dx*(horizontal?t:.5),z=z0+dz*(horizontal?.5:t);
-      box(x,h-.09,z,horizontal?dx/n:dx,.19,horizontal?dz:dz/n,light,7);
-      box(x,h-.035,z,horizontal?dx/n+.014:dx+.02,.046,horizontal?dz+.02:dz/n+.014,charcoal);
-      if(i%5===0) box(x,h-.003,z,horizontal?.07:dx,.012,horizontal?dz:.07,paper);
-    }
-    for(const side of [0,1]){
-      const x=x0+dx*(horizontal?0:side),z=z0+dz*(horizontal?side:0);
-      const xx=x+(horizontal?dx:0),zz=z+(horizontal?0:dz);
-      wire(x,start-.18,z,xx,finish-.18,zz,.23,black,'beam');
-      wire(x,start+1.02,z,xx,finish+1.02,zz,.081,red);
-      for(let i=0;i<=n;i+=4)box(x+(xx-x)*i/n,start+.42+(finish-start)*i/n,z+(zz-z)*i/n,.059,1.17,.059,black);
-    }
-  }
-  function rail(x,z,xx,zz,h=5) {
-    const count=Math.ceil(Math.hypot(xx-x,zz-z)/2.1);
-    for(let i=0;i<=count;i++) box(x+(xx-x)*i/count,h+.48,z+(zz-z)*i/count,.073,1.04,.073,black);
-    wire(x,h+.98,z,xx,h+.98,zz,.083,red);
-    wire(x,h+.43,z,xx,h+.43,zz,.045,steel);
-    wire(x,h+.057,z,xx,h+.057,zz,.11,charcoal,'beam');
-  }
-  for(const line of rails)rail(...line);
+  stairwork(k,ramps,rails);
   for(const [x,z,w] of [[41,16.12,2],[52.2,39.88,2.4],[31.1,19.88,2.41]]){
     flat(x,5.012,z,w,.235,paper,11);
     for(const side of [-1,1])box(x+side*w*.5,5.85,z,.116,.33,.119,paper,11);
@@ -225,4 +201,32 @@ function dispatchControl(k,moving){
     stop.visible=lift<.993||!!s.flags.swap&&!s.flags.bossDead;
     go.visible=!stop.visible;
   });
+}
+
+export function stairwork({box,wire},ramps,rails){
+  for(const [x0,x1,z0,z1,axis,start,finish] of ramps){
+    const horizontal=axis==='x',n=Math.round(Math.abs(finish-start)*5.6),dx=x1-x0,dz=z1-z0;
+    for(let i=0;i<n;i++){
+      const t=(i+.5)/n,h=start+(finish-start)*t;
+      const x=x0+dx*(horizontal?t:.5),z=z0+dz*(horizontal?.5:t);
+      box(x,h-.09,z,horizontal?dx/n:dx,.19,horizontal?dz:dz/n,light,7);
+      box(x,h-.035,z,horizontal?dx/n+.014:dx+.02,.046,horizontal?dz+.02:dz/n+.014,charcoal);
+      if(i%5===0) box(x,h-.003,z,horizontal?.07:dx,.012,horizontal?dz:.07,paper);
+    }
+    for(const side of [0,1]){
+      const x=x0+dx*(horizontal?0:side),z=z0+dz*(horizontal?side:0);
+      const xx=x+(horizontal?dx:0),zz=z+(horizontal?0:dz);
+      wire(x,start-.18,z,xx,finish-.18,zz,.23,black,'beam');
+      wire(x,start+1.02,z,xx,finish+1.02,zz,.081,red);
+      for(let i=0;i<=n;i+=4)box(x+(xx-x)*i/n,start+.42+(finish-start)*i/n,z+(zz-z)*i/n,.059,1.17,.059,black);
+    }
+  }
+  function rail(x,z,xx,zz,h=5) {
+    const count=Math.ceil(Math.hypot(xx-x,zz-z)/2.1);
+    for(let i=0;i<=count;i++) box(x+(xx-x)*i/count,h+.48,z+(zz-z)*i/count,.073,1.04,.073,black);
+    wire(x,h+.98,z,xx,h+.98,zz,.083,red);
+    wire(x,h+.43,z,xx,h+.43,zz,.045,steel);
+    wire(x,h+.057,z,xx,h+.057,zz,.11,charcoal,'beam');
+  }
+  for(const line of rails)rail(...line);
 }

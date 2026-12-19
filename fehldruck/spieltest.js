@@ -24,7 +24,7 @@ export function sessionReport(names){
  }
  reset()
  function sample(s){
-  if(s.practice)return
+  if(s.practice||s.op)return
   const row=rows[s.stage-1]
   if(s.mode==='lock'||s.mode==='table'){
    row.read++
@@ -36,7 +36,7 @@ export function sessionReport(names){
   }
  }
  function event(s,e){
-  if(s.practice)return
+  if(s.practice||s.op)return
   const row=rows[s.stage-1]
   if(e.type==='dead'){row.deaths++;row.path.push('†')}
   const weapon=e.type==='shot'?GUNS[e.id].name:e.type==='boom'?'Satzfehler':null
@@ -75,6 +75,6 @@ export function observe(names){
  })
  return {...log,begin(s,fresh){
   if(fresh&&!s.practice)log.reset()
-  for(const b of buttons)b.hidden=s.practice
+  for(const b of buttons)b.hidden=!!(s.practice||s.op)
  }}
 }

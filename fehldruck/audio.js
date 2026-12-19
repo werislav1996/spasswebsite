@@ -409,6 +409,14 @@ export function createAudio() {
     }
   }
   function atmosphere(s,now){
+    if(s.op){
+      const roof=s.op==='tower'&&s.p.y>14
+      loop('rain',roof||s.op==='port'?.21:.038,0,.32,roof?14300:5400)
+      loop('lamp',place==='office'?.087:.018)
+      loop('diesel',s.op==='port'?.105:0,.31,.31,3200)
+      loop('rotor',s.transit?.kind==='lift'?.31:s.op==='depot'?.112:0,-.17,.17,2600,.75)
+      return
+    }
     const f=s.flags,street=place==='street',yard=place==='yard',office=place==='office'
     const end=street&&f.started
     // Der dieselnde Motor sitzt in einem Kollisionskörper. Den hörbaren
@@ -456,7 +464,8 @@ export function createAudio() {
     onlyRain=end
   }
   function update(s,dt){
-    state=s;listener=s.p;place=room(s.p)
+    state=s;listener=s.p
+    place=s.op==='tower'?(s.p.y>14?'street':'office'):s.op==='port'?'yard':s.op==='depot'?'shipping':room(s.p)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
     if(reading(s)){

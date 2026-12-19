@@ -3,11 +3,11 @@ import {patrols,spots,floorAt,lamps} from './layout.js'
 import {point,dist,len,face,angle,vec,eyes,clear,wall,smokeFree,add,move,clamp,path,ground,sound,stand,yardLight} from './space.js'
 
 const copy=({x,y,z})=>({x,y,z})
-export function enemies(){
+export function enemies(groups=patrols){
  let n=0
- return patrols.flatMap((group,k)=>group.map(([x,y,z,kind])=>{
+ return groups.flatMap((group,k)=>group.map(([x,y,z,kind,trigger])=>{
   const id=n++,boss=kind==='boss',shield=boss||kind==='shield'
-  return {id,x,y,z,kind,group:k+1,home:{x,y,z},yaw:k===0?Math.PI:k===1&&y?-1.57:Math.PI*.65,
+  return {id,x,y,z,kind,...(trigger?{trigger}:{}),group:k+1,home:{x,y,z},yaw:k===0?Math.PI:k===1&&y?-1.57:Math.PI*.65,
    hp:boss?300:shield?118:85,shield:shield?[1,1]:null,state:'patrol',route:[],suspicion:0,
    check:0,checkBody:1,think:0,shot:0,reload:0,stun:0,lastSeen:-10,attacks:0,step:0,phase:id,hit:-8,
    dead:-1,walk:0,raise:0,wind:0,aim:null,direction:1}
@@ -82,7 +82,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  if(e.hp)return
  e.dead=s.t;e.ko=info.ko;e.state=e.ko?'ko':'dead';e.wind=0;e.fall=info.dir
  e.sever=heavy&&!boss;e.push=id==='fall'?0:heavy?4.8:1.5;e.fallFrom=Math.max(e.fallFrom??0,e.y);e.braced=false
- if(!e.id&&!s.flags.card&&!s.practice)s.dropCard={x:e.x,y:e.y+.23,z:e.z}
+ if(!s.op&&!e.id&&!s.flags.card&&!s.practice)s.dropCard={x:e.x,y:e.y+.23,z:e.z}
  if(e.ko)s.stats.ko++;else s.stats.kills++
  if(head)s.stats.heads++
  emit({type:'kill',...info,fall:id==='fall',special:boss||head||id==='bow'||options.environment})
@@ -175,7 +175,7 @@ export function fly(s,dt,emit){
    else impact(s,hit,{id:'bow'},emit)
    return false
   }
-  if(!bow&&(hit.body||hit.victim||at.y<=floorAt(at.x,at.z,q.y)+.06)){
+  if(!bow&&(hit.body||hit.victim||at.y<=floorAt(at.x,at.z,q.y,s)+.06)){
    if(!bomb){
     if(hit.victim)injure(s,hit.victim,21,at,q.item,emit)
     else if(hit.body?.damageId)impact(s,hit,{id:q.item},emit,false)
@@ -214,14 +214,14 @@ function order(s,e,dest,speed,dt,emit){
  if(e.state!=='combat'||s.t-e.lastSeen>.4)e.yaw+=clamp(angle(a-e.yaw),-dt*4,dt*4)
  if(e.step>1.38){
   e.step=0
-  if(dist(e,s.p)<17){sound(emit,'step',e,ground(e));if(dist(e,s.p)<9&&!clear(s,eyes(s.p),eyes(e)))emit({type:'word',pos:eyes(e),word:'TAPP'})}
+  if(dist(e,s.p)<17){sound(emit,'step',e,ground(e,s));if(dist(e,s.p)<9&&!clear(s,eyes(s.p),eyes(e)))emit({type:'word',pos:eyes(e),word:'TAPP'})}
  }
 }
 const shout=(s,key,e,emit)=>{if(s.t>s.nextBark){s.nextBark=s.t+4;emit({type:'say',key,pos:copy(e),ambient:true})}}
 function sense(s,e,dt,emit){
  const p=s.p,f=s.flags,t=s.t,d=dist(e,p),boss=e.kind==='boss'
  const unlit=!boss&&lamps.some(b=>s.damage?.[b.damageId]&&dist(b,p)<b.radius&&b.y>p.y&&b.y-p.y<9)
- const beam=e.group===1&&p.y<1&&p.z<61&&p.z>41?yardLight(s):null
+ const beam=!s.op&&e.group===1&&p.y<1&&p.z<61&&p.z>41?yardLight(s):null
  const lit=beam&&!beam.blocked&&((p.x-beam.x)/3.6)**2+((p.z-beam.z)/2.65)**2<1
  const dark=!lit&&(f.power&&e.group===3||unlit&&p.speed<3.8),alerted=e.state==='combat'||t<e.heardUntil
  const limit=(dark?10:e.kind==='sniper'?46:alerted?39:33)*(p.crouch&&!alerted?.60:1)
@@ -268,7 +268,7 @@ function displacement(s,e,dt,emit){
   move(s,e,dx,dz,.26,true)
   e.push*=Math.exp(-dt*3.5)
  }
- const floor=floorAt(e.x,e.z,e.y)
+ const floor=floorAt(e.x,e.z,e.y,s)
  if(e.y<=floor+.002&&!e.vy){e.y=floor;return false}
  if(!e.vy){e.fallFrom=e.y;e.wind=0;e.aim=null;e.walk=0;e.braced=false}
  e.vy=(e.vy||0)-16.8*dt
@@ -277,7 +277,7 @@ function displacement(s,e,dt,emit){
  const height=e.fallFrom-floor
  e.y=floor;e.vy=0;e.route=[];e.think=0
  if(height>1.3){
-  sound(emit,'punch',e);emit({type:'impact',mat:ground(e),pos:copy(e),force:6})
+  sound(emit,'punch',e);emit({type:'impact',mat:ground(e,s),pos:copy(e),force:6})
   if(e.hp>0){
    injure(s,e,Math.round((height-1.25)*16),{...e,y:floor+.45},'fall',emit,{environment:true})
    e.stun=s.t+.72
@@ -290,7 +290,7 @@ function position(s,e,cover){
  const side=e.id%2?1:-1,a=eyes(s.p),b=copy(e)
  for(const n of [side,-side])for(const r of [1.35,2.35,3.6,4.75]){
   const q=add(b,vec(e.yaw+n*(cover?1.65:1.08)),r)
-  if(!stand(s,q.x,q.y,q.z,.34)||Math.abs(floorAt(q.x,q.z,q.y)-q.y)>.39||
+  if(!stand(s,q.x,q.y,q.z,.34)||Math.abs(floorAt(q.x,q.z,q.y,s)-q.y)>.39||
      !clear(s,{...b,y:b.y+.38},{...q,y:q.y+.38})||
      s.enemies.some(o=>o!==e&&o.hp>0&&dist(o.cover||o,q)<1.14))continue
   if(clear(s,a,{...q,y:q.y+(cover?1.07:1.52)})!==cover)return q
@@ -403,7 +403,7 @@ export function ai(s,dt,emit){
       if(line&&inRange&&dist(aim,p)<1.35){sound(emit,'stamp',e);hurt(s,boss?28:15,e,emit)}
       else {
        e.stun=t+1.23;e.missedAt=t;e.tableHit=boss?tableUnderStamp(s,e,aim):null
-       const contact=e.tableHit||{x:aim.x,y:floorAt(aim.x,aim.z,e.y),z:aim.z}
+       const contact=e.tableHit||{x:aim.x,y:floorAt(aim.x,aim.z,e.y,s),z:aim.z}
        sound(emit,e.tableHit?'stampTable':'stampMiss',contact);emit({type:'word',word:'KLONK',pos:contact})
       }
      }else{

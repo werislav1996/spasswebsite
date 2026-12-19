@@ -1,3 +1,5 @@
+import {editions} from './extras.js'
+import {pending} from './assignments.js'
 import {documents,found} from './spuren.js'
 import {focus,objective,available,names} from './mission.js'
 import {spots} from './layout.js'
@@ -85,7 +87,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('puzzle').hidden=true
   if(['lock','table'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
-  $('goal').firstElementChild.textContent=(s.practice?'ÜBEN':'0'+s.stage+'   /   '+clock)
+  const map=editions[s.op]
+  $('goal').firstElementChild.textContent=map?map.sections[s.stage-1]:(s.practice?'ÜBEN':'0'+s.stage+'   /   '+clock)
   $('goal').lastElementChild.textContent=goal
   $('health').innerHTML='<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>'
   $('ammo').innerHTML='<small>'+GUNS[gun.id].name+(gun.alt?' • B':'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'
@@ -101,7 +104,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   bubble(s)
   $('game').classList.toggle('ending',s.mode==='ending')
   if(s.mode!=='play')return
-  if(!s.practice&&t<2.72){
+  if(!s.op&&!s.practice&&t<2.72){
    const n=clamp((t-2.25)/.47),height=Math.min(.8*h,w*1.02),width=height*800/1024
    c.save();c.translate(mid,h*(.53+n));c.rotate(-.046+n*.32);c.drawImage(f.shot?pages[2]:pages[0],-width/2,-height/2,width,height);c.restore()
    if(f.shot&&t<2.22)text('PAK',mid+width*.29,h*.32,44,red,-.2)
@@ -120,12 +123,16 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const b=point(typeof target==='string'?spots[target]:target),d=dist(p,b)
    if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,Math.round(d)+' m')
   }
-  if(!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(spots)){
-   if(key===target||!available(s,key))continue
+  if(map&&target&&view.aim<.4)for(const key of pending(s)){
+   const b=point(map.spots[key])
+   if(map.spots[key]!==target&&Math.abs(b.y-a.y)<2&&dist(b,p)>2.33)marker(b,false,map.tasks[key].tag)
+  }
+  if(!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(map?.spots||spots)){
+   if(key===target||map?.tasks[key]||!available(s,key))continue
    const b=point(pos)
    if(dist(b,p)<6.8&&clear(s,a,b,.61)&&Math.abs(p.y+1-b.y)<2.8)marker(b,false)
   }
-  if(s.stage===3&&view.aim<.5)for(const [key,q] of Object.entries(documents)){
+  if(!s.op&&s.stage===3&&view.aim<.5)for(const [key,q] of Object.entries(documents)){
    const b=point(q.pos)
    if(!f[key]&&dist(b,p)<8.4&&clear(s,a,b,.18))marker(b,false,'Indiz')
   }

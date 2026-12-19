@@ -1,3 +1,4 @@
+import {editions} from './extras.js'
 // Kurze Effekte im selben Weltkoordinatensystem wie der Treffer.
 // Alle Geometrien und der Abziehbildbogen bleiben über Kontrollpunkte hinweg bestehen.
 import {floorAt,solids,machineProgress,breakables,damageScale,gateLift} from './layout.js';
@@ -164,14 +165,14 @@ export function createFX(scene){
     const a=decals[clip++%decals.length];
     Object.assign(a,{x:p.x,y:p.y,z:p.z,c,scale,st,rx,ry,life,roll,age:0});
   }
-  function lay(p,c,scale,st,life=5) {
-    const floor=floorAt(p.x,p.z,p.y+.1);if(floor<-.5)return;
+  function lay(s,p,c,scale,st,life=5) {
+    const floor=floorAt(p.x,p.z,p.y+.1,s);if(floor<-.5)return;
     mark({x:p.x,y:floor+.01+random()*.005,z:p.z},c,scale,st,-R,0,life);
   }
   function scar(s,p,c,size,st,life) {
     // Nur die berührte Seite der Wand wird bedruckt.
     let best=.092,rx=-R,ry=0,off={x:0,y:1,z:0};
-    for(const b of solids){
+    for(const b of s.op?editions[s.op].solids:solids){
       if((b.gate&&s.flags[b.gate])||(b.requires&&!s.flags[b.requires]))continue;
       if(Math.abs(b.x-p.x)>b.w*.5+.06||Math.abs(b.y-p.y)>b.h*.5+.06||Math.abs(b.z-p.z)>b.d*.5+.06)continue;
       for(const [axis,width] of [['x',b.w],['y',b.h],['z',b.d]]){
@@ -183,7 +184,7 @@ export function createFX(scene){
       }
     }
     if(best<.09)mark(add(p,off,.016+best),c,size,st,rx,ry,life);
-    else if(p.y-floorAt(p.x,p.z,p.y)<.15)lay(p,c,size,st,life);
+    else if(p.y-floorAt(p.x,p.z,p.y,s)<.15)lay(s,p,c,size,st,life);
   }
   function trace(a,b,c,w,duration=.099){
     Object.assign(traces[shot++%traces.length],{a:{...a},b:{...b},c,w,life:duration,full:duration});
@@ -267,7 +268,7 @@ export function createFX(scene){
     if(!dry){
       const q=wall(s,point,vec(e.dir,signed()*.21),e.heavy?4.6:2);
       if(q.body)scar(s,q.at,red,e.heavy?1.65:.77,full?0:1,5.4);
-      lay(point,red,e.heavy?1.31:.66,full?0:1,4.55);
+      lay(s,point,red,e.heavy?1.31:.66,full?0:1,4.55);
     }
   }
   function event(s,e,options={},emit=()=>{}) {
@@ -303,7 +304,7 @@ export function createFX(scene){
         const a=random()*P*2,r=1.3+random()*5.6;
         toss(i%3?'dust':'paper',e.pos,Math.cos(a)*r,1+random()*7,Math.sin(a)*r,.23+random()*.57,i%4?charcoal:white,.41+random()*.54);
       }
-      lay(e.pos,black,3.78,0,8);return;
+      lay(s,e.pos,black,3.78,0,8);return;
     }
     if(e.type==='impact'){
       const p=e.pos,hard=e.mat==='metal'||e.mat==='tile',glass=e.mat==='glass';
@@ -360,17 +361,17 @@ export function createFX(scene){
       a.dy-=gravity*h;
       a.x+=a.dx*h;a.y+=a.dy*h;a.z+=a.dz*h;a.angle+=a.turn*h;
       if(kind==='smoke'||kind==='flash'||kind==='dust')continue;
-      const floor=floorAt(a.x,a.z,a.y+.27);
+      const floor=floorAt(a.x,a.z,a.y+.27,s);
       const stop=floor+(kind==='case'?size*.175:kind==='radio'?.059:.019);
       if(a.y<=stop){
         a.y=stop;
         if(kind==='drop'){
-          if(a.size>.079&&random()<.4)lay(a,a.c,.23+random()*.21,0,3.15);
+          if(a.size>.079&&random()<.4)lay(s,a,a.c,.23+random()*.21,0,3.15);
           a.life=0;return;
         }
         const bounce=(kind==='case'&&a.bounces<3||kind==='shard'&&!a.bounces)&&a.dy<-.61;
         if(bounce){
-          if(kind==='case'&&a.bounces===0)report?.({type:'sound',name:'shell',pos:{x:a.x,y:a.y,z:a.z},detail:ground(a)});
+          if(kind==='case'&&a.bounces===0)report?.({type:'sound',name:'shell',pos:{x:a.x,y:a.y,z:a.z},detail:ground(a,s)});
           a.bounces++;a.dy*=-.31;a.dx*=.53;a.dz*=.53;a.turn*=.6;
         }else {
           a.bounces=4;a.dy=0;a.dx*=.26;a.dz*=.26;a.turn=0;
@@ -383,7 +384,7 @@ export function createFX(scene){
       const phi=a.bounces>2?R:angle;
       put(reeds,x,y,z,sizeNow*.38,sizeNow,sizeNow*.38,c,0,angle*.6,phi);
       put(reeds,x,y,z,sizeNow*.428,sizeNow*.28,sizeNow*.428,brass,0,angle*.6,phi);
-      const y0=floorAt(x,z,y+.11);
+      const y0=floorAt(x,z,y+.11,s);
       if(y0>=0)put(shadow,x,y0+.008,z,size*.91,size*.38,1,black,-R,angle*.6);
     }else if(kind==='radio'){
       const tilt=a.bounces?-R:angle,sn=Math.sin(tilt),cs=Math.cos(tilt),size=sizeNow;
@@ -426,7 +427,7 @@ export function createFX(scene){
       put(reeds,x,y,z,.252,.109,.252,hue,theta*.6,theta);
       put(bits,x,y+.155,z,.16,.054,.09,steelColor,0,theta);
       put(spots,x,y+.51,z,.45,.45,1,hue,s.p.pitch,-s.p.yaw,0,5);
-      const y0=floorAt(x,z,y+.08);
+      const y0=floorAt(x,z,y+.08,s);
       if(y0>=0){
         const r=1.25+clamp(age/2.12)*6.4;
         put(bands,x,y0+.034,z,r,r,1,hue,-R);
@@ -449,11 +450,11 @@ export function createFX(scene){
           const v={x:(target.x-a.x)/(d||1),y:(target.y-a.y)/(d||1),z:(target.z-a.z)/(d||1)};
           const origin=add(a,v,.39),limit=wall(s,origin,v,d+1.4).at;
           line(origin,limit,.015+.016*r,red);
-          const py=floorAt(target.x,target.z,target.y);
+          const py=floorAt(target.x,target.z,target.y,s);
           if(py>=0)put(bands,target.x,py+.021,target.z,1.68-r*.93,1.68-r*.93,1,red,-R);
           put(glows,origin.x,origin.y,origin.z,.41,.41,.41,red);
         }else{
-          const at=e.aim,y=floorAt(at.x,at.z,at.y)+.035;
+          const at=e.aim,y=floorAt(at.x,at.z,at.y,s)+.035;
           put(bands,at.x,y,at.z,2.61,2.61,1,red,-R);
           put(bands,at.x,y+.004,at.z,2.55*(1-r),2.55*(1-r),1,white,-R);
         }
@@ -464,8 +465,8 @@ export function createFX(scene){
           const missed=e.missedAt===e.slam;
           const q=e.tableHit?{...e.tableHit}:missed&&e.aim?{...e.aim}:add(e,vec(e.yaw),e.kind==='boss'?1.94:1.04);
           if(!e.tableHit){
-            q.y=floorAt(q.x,q.z,q.y)+.052;
-            lay(q,optionsGore?red:black,e.kind==='boss'?2.22:1.03,1,2.9);
+            q.y=floorAt(q.x,q.z,q.y,s)+.052;
+            lay(s,q,optionsGore?red:black,e.kind==='boss'?2.22:1.03,1,2.9);
           }
           if(missed){
             for(let i=0;i<9;i++)toss('spark',q,signed()*2.7,random()*3.4,signed()*2.7,.12,brass,.18+random()*.13);

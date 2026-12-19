@@ -60,6 +60,26 @@ Am Archivschloss, am Leuchttisch und beim Lesen der drei Indizien ruht die Spiel
 
 Die fünf Abschnittsanfänge und der Sieg bilden sechs Kontrollpunkte. Der letzte Eintrag nach dem Sieg setzt vor dem Starthebel wieder ein. Der Spielstand liegt unter `nassfutter.fehldruck.v2`, die Einstellungen unter `nassfutter.fehldruck.options.v1`. Bei gesperrtem Speicher bleibt der Kontrollpunkt im aktuellen Tab verfügbar, bis die Seite neu lädt. Beim Tod übernimmt das Spiel den letzten gültigen Stand. «Neue Ausgabe» bestätigt das Überschreiben, «Noch einmal» startet aus dem Abspann direkt neu.
 
+## Sondereinsätze
+
+Im Hauptmenü unter **Sondereinsätze** stehen drei unabhängige Aufträge zur Wahl. Jeder Einsatz hat vier Abschnitte. Mit F oder der Touch-Taste die markierten Gegenstände benutzen. Stehen zwei Ziele nebeneinander, kannst du ihre Reihenfolge selbst wählen. Die grosse Raute zeigt zunächst das nähere Ziel oder einen Treppenaufgang.
+
+Beim Tod oder über **Pause → Letzter Kontrollpunkt** geht es vom letzten Abschnitt aus weiter. Dieser Stand gilt für den laufenden Einsatz und wird beim Verlassen ins Hauptmenü oder Neuladen verworfen. **Fortsetzen** bleibt der Kampagne vorbehalten.
+
+- **Hochhaus – Über den Dächern.** Hol den Dienstausweis in der Loge und schalte den Notstrom ein. Beide Treppen führen auf die Galerie. Hinter den Regalen liegen die Kartei und das Tonband. Die Treppe von 19 auf 20 ist kaputt. Starte den Glaslift am Bedienelement in der Kabine. Während der Fahrt kannst du nachladen und die Waffe wechseln. Am Kontrollpunkt vor der Tür wartet eine Schildwache mit zwei Schützen. Weiche hinter die seitlichen Kopierer aus. Nach Tresor und Studio führen zwei Treppen aufs Dach. Richte beide Antennen aus und sende das Original.
+- **Tramdepot – Die letzte Neun.** Zwischen den Wagen hindurch oder durch die offenen Doppeltüren zum Kursblatt und zum Vierkant. Stell die beiden Weichen um und wähle einen der vier Aufgänge zum Stellwerk. Beim Sperrsignal kommen Wachen von beiden Seiten. Hol den Ausdruck, löse die Bremse und trenne die Kupplung. Der Führerstand liegt in Wagen 9.
+- **Güterhafen – Schwarze Fracht.** Vergleiche Frachtbrief und Siegel mit dem Ladungsplan. Über drei Gangways erreichst du die Kisten am Bug und am Heck. Markiere beide, kupple die Winde ein und hebe sie von der Kranbrücke aus an. Ruf Diana, sichere die Druckprobe und geh zum Beiboot am Pier.
+
+### Laufzeiten in der Simulation
+
+Der Test benutzt Spielereingaben, automatische Wegsuche und präzises Zielen. Im zweiten Durchlauf geht die Testfigur im Visier und erledigt frei wählbare Ziele in umgekehrter Reihenfolge. Die Zeiten enthalten die Schlossrätsel. Die rund fünf Minuten sind ein Richtwert für den ersten Durchgang. Es gibt kein Zeitlimit.
+
+| Einsatz | Direkt | Im Visier, andere Reihenfolge |
+| --- | ---: | ---: |
+| Hochhaus | 2:58 | 5:03 |
+| Tramdepot | 3:02 | 4:48 |
+| Güterhafen | 3:31 | 5:58 |
+
 ## Dateien und Suchanker
 
 Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
@@ -67,6 +87,7 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 | Bereich | Einstieg im Code |
 | --- | --- |
 | Seite, Layout, Menüs, Eingaben | `index.html` mit `#menu` und `#touch`, `style.css`, `controls.js` mit `input`, `timeline`, `weaponWheel`, `sample` und `flush` |
+| Sondereinsätze | `extras.js` mit `tower`, `depot` und `port` für Grundrisse, Aufgaben und Wachen. `assignments.js` mit `assignment`, `perform`, `liftTravel` und `extraEvents`. `world-extras.js` mit `buildEdition` für Geometrie und bewegliche Teile |
 | Spielschleife und Ergebnis | `main.js` mit `boot`, `animate`, `begin`, `finish`. Feste 120 Hz, begrenzte Nachholzeit, adaptive Renderauflösung |
 | Mission und Speicherung | `mission.js` mit `newGame`, `objective`, `focus`, `use`, `machinery`, `events` und `step`. `spuren.js` mit `documents` und `files`. `save.js` mit `restore`, `save`, `load` |
 | Schäden und Tor | `environment.js` mit `impact`, `blastDamage`, `advanceGate` und `restoreGate`. `world-damage.js` für Glas, Leuchten und Rollen. `layout.js` mit `breakables` und `damageScale` |
@@ -87,6 +108,7 @@ Die vier Porträts stammen einzeln aus [assets/cast](../assets/cast/) als martin
 Zum schnellen Prüfen im Stammverzeichnis ausführen.
 
 ~~~powershell
+node fehldruck/tests/sondereinsaetze.mjs
 node fehldruck/tests/route.mjs
 node fehldruck/tests/route.mjs erkunden
 node fehldruck/tests/route.mjs einsatz

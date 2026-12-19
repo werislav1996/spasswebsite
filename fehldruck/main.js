@@ -1,5 +1,7 @@
 import {observe} from './spieltest.js'
 import {tedPosition} from './layout.js'
+import {editions} from './extras.js'
+import {buildEdition} from './world-extras.js'
 import {files} from './spuren.js'
 import {buildWorld} from './world.js'
 import {createPickups} from './pickups.js'
@@ -51,9 +53,13 @@ async function boot(){
  const images=await loadCast(),photo=negative(images)
  const pages=[front(images,photo),front(images,photo,true),front(images,photo,false,null,true)]
  let s=newGame(),previous=null,pausedMode='play',scale=1,samples=0,mean=0,elapsed=0,last=performance.now(),lag=0
- const world=buildWorld(scene),actors=cast(scene,images,s),papers=paperScene(scene,pages,photo)
- const pickups=createPickups(scene),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
- const hud=createHUD(camera,audio,images,pages,photo,files(scene,photo)),controls=input(()=>s,()=>options,pause)
+ const story=new T.Group();scene.add(story)
+ const world=buildWorld(story),actors=cast(story,images,s,scene),papers=paperScene(story,pages,photo)
+ scene.background=story.background
+ for(const light of story.children.filter(o=>o.isLight))scene.add(light)
+ let edition=null,checkpoint=null
+ const pickups=createPickups(story),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
+ const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
  const playtest=new URLSearchParams(location.search).get('spieltest')==='1'?observe(names):null
  function resize(){
@@ -64,19 +70,43 @@ async function boot(){
  }
  function dialog(id){
   $('modal').hidden=!id
-  for(const k of ['settings','confirm','escape'])$(k).hidden=k!==id
+  for(const k of ['settings','confirm','escape','editions','report'])$(k).hidden=k!==id
  }
  function unlock(){controls.unlock()}
  function clear(){
   controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
   $('credits').hidden=true;dialog(null)
  }
+ function selectMap(){
+  story.visible=!s.op;actors.select(s)
+  if(edition?.id!==s.op){
+   edition?.dispose()
+   edition=s.op?buildEdition(scene,s.op):null
+  }
+  $('view').setAttribute('aria-label',s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
+ }
+ function retry(){
+  begin(s.op?structuredClone(checkpoint):s.practice?newGame(true):load()||newGame())
+ }
+ function launch(id){
+  const next=newGame(false,id)
+  checkpoint=structuredClone(next)
+  begin(next)
+ }
+ function report(){
+  controls.flush();unlock();audio.pause(true);strip.reset()
+  $('game').hidden=true;dialog('report')
+  const m=editions[s.op],time=Math.floor(s.uiTime??s.t)
+  $('report').querySelector('h2').textContent=m.title
+  $('report').querySelector('p').textContent=m.result
+  $('score').textContent=Math.floor(time/60)+':'+String(time%60).padStart(2,'0')+' min · '+s.stats.kills+' Abschüsse · '+s.stats.ko+' Griffe · '+s.stats.alarms+' Alarme'
+ }
  function menu(){
-  clear();s=newGame();s.mode='title';unlock();audio.pause(true)
+  clear();s=newGame();s.mode='title';selectMap();checkpoint=null;unlock();audio.pause(true)
   $('continue').hidden=!load();$('menu').hidden=false;$('game').hidden=true
  }
  function begin(next,write=false){
-  clear();s=next;playtest?.begin(s,write);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
+  clear();s=next;selectMap();playtest?.begin(s,write);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false
   if(write&&!save(s))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
   if(s.practice)hud.event(s,{type:'hint',text:'1–8 wechseln · I prüfen · ⇄ halten für das Waffenrad'})
@@ -85,7 +115,7 @@ async function boot(){
   if(!['play','table','lock'].includes(s.mode))return
   pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
   $('checkpoint').textContent=s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
-  $('chapter').textContent=s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
+  $('chapter').textContent=s.op?editions[s.op].name+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
   $('pausedGoal').textContent=objective(s)[0]
  }
  function resume(){
@@ -105,11 +135,21 @@ async function boot(){
  on('again',()=>begin(newGame(),true))
  on('options',()=>dialog('settings'));on('pauseOpt',()=>dialog('settings'));on('close',()=>dialog(s.mode==='paused'?'escape':null))
  on('home',menu);on('pause',pause);on('resume',resume)
- on('checkpoint',()=>begin(s.practice?newGame(true):load()||newGame()))
+ on('checkpoint',retry)
+ on('special',()=>dialog('editions'));on('return',()=>dialog(null))
+ on('more',()=>{menu();dialog('editions')});on('repeat',()=>launch(s.op));on('backHome',menu)
+ for(const [i,[id,m]] of Object.entries(editions).entries()){
+  const button=document.createElement('button');button.id=id
+  const n=document.createElement('b'),copy=document.createElement('span')
+  n.textContent='0'+(i+1);copy.textContent=m.lead
+  button.append(n,m.name+' · '+m.title,copy);button.onclick=()=>launch(id)
+  $('missions').append(button)
+ }
  addEventListener('keydown',e=>{
   if(e.code!=='Escape'||e.defaultPrevented)return
   if(!$('settings').hidden)$('close').click()
-  else if(!$('confirm').hidden)dialog(null)
+  else if(!$('confirm').hidden||!$('editions').hidden)dialog(null)
+  else if(!$('report').hidden)menu()
   else if(s.mode==='paused')resume()
  })
  addEventListener('resize',()=>{controls.flush();resetTrigger(s.w);resize()})
@@ -121,6 +161,7 @@ async function boot(){
  $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()})
  function emit(e){
   playtest?.event(s,e)
+  if(e.type==='extraSave'){checkpoint=structuredClone(s);return}
   if(e.type==='save'){if(!save(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})}
   else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t);if(e.last)audio.play('last')}
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t)
@@ -153,7 +194,9 @@ async function boot(){
    camera.fov=2*Math.atan(Math.tan((ratio<.86?84:67)*Math.PI/360)/zoom(s.w))*180/Math.PI
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  world.update(s,delta);actors.update(s,delta,options);papers(s);pickups.update(s,delta);fx.update(s,delta,options)
+  if(edition)edition.update(s)
+  else{world.update(s,delta);papers(s);pickups.update(s,delta)}
+  actors.update(s,delta,options);fx.update(s,delta,options)
   renderer.render(scene,camera)
   if(title)return
   strip.render(s,options)
@@ -163,7 +206,7 @@ async function boot(){
  function animate(now){
   requestAnimationFrame(animate)
   const elapsedMs=now-last;last=now
-  if(document.hidden||s.mode==='paused'||s.mode==='credits')return
+  if(document.hidden||s.mode==='paused'||s.mode==='credits'||s.mode==='report')return
   const delta=clamp(elapsedMs*.001,0,.1)
   if(s.mode==='title'){s.t+=delta;render(delta);return}
   lag=Math.min(lag+delta,.1)
@@ -176,7 +219,8 @@ async function boot(){
     if(s.mode==='play')controls.lock()
    }
   }
-  if(s.mode==='dead'&&s.t-s.died>1.28){begin(load()||newGame());return}
+  if(s.mode==='report'){report();return}
+  if(s.mode==='dead'&&s.t-s.died>1.28){retry();return}
   if(s.mode==='ending'&&s.t-s.endAt>5.95){finish();return}
   audio.update(s,delta);render(delta)
   if(elapsedMs<250){mean+=elapsedMs;samples++}

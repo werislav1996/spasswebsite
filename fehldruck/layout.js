@@ -1,3 +1,4 @@
+import {editions} from './extras.js'
 // Meter. X nach Osten, Z nach Süden. Höhe der Interaktionspunkte ab Werkboden.
 export const spots = {
   newspaper:[15.9,1.05,74], call:[15,1.2,65], card:[6,1.35,50],
@@ -78,6 +79,8 @@ export function gateLift(s,name) {
     const start=closedAt(s.victoryAt??s.t);
     return start+(1-start)*ease((s.t-(s.victoryAt??-3))/.85);
   }
+  if(name==='crane')return s.flags.crane?ease((s.t-s.hoistAt)/5):0;
+  if(name==='lift')return s.flags.lift?ease((s.t-s.openAt)/.94):0;
   if(!s.flags[name])return 0;
   const start=name==='entry'?s.entryAt:name==='plate'?s.plateAt:name==='lock'?s.unlockedAt:
     name==='side'?s.sideAt:name==='started'?s.printAt:name==='ted'?s.grateAt:undefined;
@@ -94,7 +97,21 @@ export const decks = [
   [24,33,6,10,5], [29,33,10,16,5], [29,64,16,20,5], [28,33,26,30,1],
   [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5],
 ];
-export function floorAt(x,z,y=0) {
+export function floorAt(x,z,y=0,s) {
+  if(s?.op){
+    const map=editions[s.op];
+    if(x<0||x>map.width||z<0||z>map.depth)return -50;
+    if(s.op==='tower'&&x>=26&&x<=32&&z<=5&&y>=9.36)return 10;
+    for(const [a,b,c,d,axis,lo,hi] of map.ramps){
+      if(x<a||x>b||z<c||z>d)continue;
+      const h=lo+(hi-lo)*(axis==='x'?(x-a)/(b-a):(z-c)/(d-c));
+      if(y>=h-.64&&y<h+2.1)return h;
+    }
+    let floor=0;
+    for(const [a,b,c,d,h] of map.decks)
+      if(x>=a&&x<=b&&z>=c&&z<=d&&y>=h-.64)floor=Math.max(floor,h);
+    return floor;
+  }
   if (z<4 || z>84 || x<0 || x>104 || (z<66 && (x<4||x>100))) return -50;
   for (const [x0,x1,z0,z1,a,h0,h1] of ramps) {
     if (x>=x0 && x<=x1 && z>=z0 && z<=z1) {

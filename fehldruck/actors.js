@@ -442,8 +442,8 @@ function delivery(scene,images){
  for(const l of diana.limbs){l.arm.rotation.x=-1.25;l.elbow.rotation.x=-.39;l.leg.rotation.x=-1.41}
  return {root,door,diana,lights,wheels,hatch,shutter,column}
 }
-export function cast(scene,images,s){
- const rigs=s.enemies.map(e=>person(joint(scene),e.kind,images)),ted=cat(scene,images),van=delivery(scene,images)
+export function cast(scene,images,s,stage=scene){
+ const rigs=[],pool=[],ted=cat(scene,images),van=delivery(scene,images)
  const lara=person(joint(scene,85,5,27.52),'lara',images)
  lara.root.name='Lara';lara.root.rotation.y=Math.PI
  // Roter Abdeckstreifen mit Stahleinlage. Der Zeiger berührt die
@@ -458,9 +458,23 @@ export function cast(scene,images,s){
  const reflection=person(joint(scene),'boss',images),twin=person(joint(scene),'boss',images)
  labGlass(scene,twin)
  const shadowMat=new T.MeshBasicMaterial({color:0x080808,transparent:true,opacity:.51,depthWrite:false})
- for(const r of [...rigs,lara,ted]){
+ function shadow(r){
   const m=new T.Mesh(new T.CircleGeometry(.47,12),shadowMat);m.rotation.x=-Math.PI/2;m.position.y=.019;m.scale.y=.65;r.root.add(m)
  }
+ shadow(lara);shadow(ted)
+ // Die Besetzung kann sich ändern. Je Wachtentyp nur die grösste benötigte Anzahl aufbauen.
+ function select(s){
+  for(const r of pool){r.assigned=false;r.root.visible=false}
+  rigs.length=0
+  for(const e of s.enemies){
+   let rig=pool.find(r=>!r.assigned&&r.role===e.kind)
+   if(!rig){
+    rig=person(joint(stage),e.kind,images);rig.role=e.kind;shadow(rig);pool.push(rig)
+   }
+   rig.assigned=true;rigs.push(rig)
+  }
+ }
+ select(s)
  function update(s,dt,options={}){
   const {t,flags:f,p}=s
   for(const e of s.enemies){
@@ -471,6 +485,7 @@ export function cast(scene,images,s){
     if(e.kind==='boss'&&f.crushed&&t-e.dead>.25)r.root.visible=false
    }
   }
+  if(s.op)return
   const car=truck(s)
   van.root.position.set(car.x,0,car.z);van.root.rotation.y=car.angle
   van.door.rotation.y=s.stage<4?clamp(1-(t-s.vanAt)*1.95)*.83:0
@@ -570,5 +585,5 @@ export function cast(scene,images,s){
    paw.scale.y=1+.212*hook
   }
  }
- return {rigs,update,pose}
+ return {rigs,update,pose,select}
 }

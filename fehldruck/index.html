@@ -16,6 +16,7 @@
   <div id="actions">
    <button id="new" class="red">Neue Ausgabe <b>↗</b></button>
    <button id="continue" hidden>Fortsetzen <b>→</b></button>
+   <button id="special">Sondereinsätze <b>03</b></button>
    <div class="pair"><button id="practice">Üben</button><button id="options">Optionen</button></div>
    <a class="back" href="../index.html#spiele">← Zurück zur Spielbibliothek</a>
   </div>
@@ -62,6 +63,16 @@
  <div id="death" class="veil" hidden><strong>FEHLDRUCK</strong><span>Der letzte Kontrollpunkt wird geladen.</span></div>
 </div>
 <div class="veil" id="modal" hidden>
+ <div class="dialog" id="editions" hidden>
+  <div class="row"><h2>Sondereinsätze</h2><button id="return">Zurück</button></div>
+  <small>Je ca. 5 Min. · Kampagnenspielstand bleibt erhalten</small>
+  <div id="missions"></div>
+ </div>
+ <div class="dialog" id="report" hidden>
+  <small>Einsatz abgeschlossen</small><h2></h2><p></p><small id="score"></small>
+  <button id="more" class="red">Weitere Einsätze →</button>
+  <div class="pair"><button id="repeat">Noch einmal</button><button id="backHome">Hauptmenü</button></div>
+ </div>
  <div class="dialog" id="escape" hidden>
   <small id="chapter"></small><h2>Redaktionspause</h2><p id="pausedGoal"></p>
   <button id="resume" class="red">Weiterspielen</button><button id="checkpoint">Letzter Kontrollpunkt</button>

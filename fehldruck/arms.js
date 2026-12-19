@@ -320,7 +320,7 @@ export function createArms(){
     const view={aim,free,amount,fit,step,bob,raise,reach,run:w.sprint*free,
       lag:(clamp((yaw-p.yaw)*2+.5)-.5)*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
       shake:pulse(t-(p.hurt??-1),0,.035,.062,.22)*amount,
-      drop:Math.max(w.outgoing?.drop||0,1-ramp(t-w.draw,0,.14),s.practice?0:1-ramp(t,1.64,1.93)),
+      drop:Math.max(w.outgoing?.drop||0,1-ramp(t-w.draw,0,.14),s.practice||s.op?0:1-ramp(t,1.64,1.93)),
       reduced:!!options.flash};
     rig.flash=0;
     for(const a of Object.values(rig.articles.items))a.visible=false;

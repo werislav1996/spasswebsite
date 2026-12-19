@@ -117,7 +117,7 @@ function restore(raw){
   if(typeof raw!=='string'||raw.length>260000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
-  if(!record(s))return null
+  if(!record(s)||s.op!=null)return null
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
   if(s.damage===undefined)s.damage={}
   if(s.marks===undefined)s.marks=[]
