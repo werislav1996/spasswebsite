@@ -672,9 +672,9 @@ Seil- und Schwungrätsel · Canvas 2D · Speicheranker `cutBurger.progress.v3`
 Gruppen- und Wegerätsel · Canvas 2D · Speicheranker `teddlings.campaign`
 
 - **Referenz** · Lemmings · frühe 1990er, ergänzend Aufgaben mit begrenztem Werkzeug.
-- **Bestand** · Eine Herde Teds marschiert selbstständig. Weise einzelnen Katzen etwa den Brückenbau zu, damit genug Tiere den Napf erreichen. Tutorial und 30 Level mit Pfotenwertung. Die Taste V oder die Schaltfläche 8× startet den sicheren Vorlauf. Eine Eingabe beendet ihn, bei drohendem Verlust pausiert die Runde.
+- **Bestand** · Drei Lektionen und 30 Level in sechs Welten. Die Teds marschieren selbstständig. Gedrückt halten zeigt bei Sprung, Schirm und Grabung die erste Landung und mögliche Folgegefahr. Stehen mehrere Teds beieinander, pausiert die Auswahl für einen einzelnen Auftrag. V oder 8× startet den sicheren Vorlauf. Eine Eingabe beendet ihn, bei drohendem Verlust pausiert die Runde.
 - **Gestaltungsziel** · Seitliche Pixel-Wohnung, Pfötchenschule und Raumwahl. Werkzeugvorrat, Rettungsquote und Zeit neben dem Weg. Baustellentakt, kurze Katzenrufe und leichte Marschmusik für den kollektiven Übermut.
-- **Erhalten und prüfen** · Richtige Katze auch in Gruppen treffen. Ressourcen nur bei gültiger Aufgabe verbrauchen. Rettungsquote, letzte Ankunft und alte Bestwerte prüfen.
+- **Erhalten und prüfen** · Richtige Katze auch in Gruppen treffen. Ressourcen nur bei gültiger Aufgabe verbrauchen. Rettungsquote, letzte Ankunft und alte Bestwerte prüfen. Die [Zusatzaufgaben und Prüfwege](teddlings/README.md) am Lastenlift und bei der Frühstücksstaffel gelten nur für die laufende Runde.
 
 **Code** · [teddlings/](teddlings/) · `campaign.css`, `campaign.js`, `levels.js`, `scenery.js` · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
 

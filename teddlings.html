@@ -726,6 +726,7 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
       <section id="command" class="command-card" aria-labelledby="command-title" hidden>
         <div class="command-heading"><span class="eyebrow">AUFTRAG PLANEN</span><button id="btn-cancel" class="command-close" type="button" aria-label="Auswahl abbrechen"><svg aria-hidden="true"><use href="#icon-close"/></svg></button></div>
         <h2 id="command-title">Brücke bauen</h2>
+        <strong id="command-current" aria-live="polite" hidden></strong>
         <p id="command-detail">Prüfe die Richtung und den Endpunkt.</p>
         <div class="command-actions"><button id="btn-confirm" class="button primary compact-button" type="button"><svg aria-hidden="true"><use href="#icon-check"/></svg><span data-label>AUFTRAG GEBEN</span></button><button id="btn-cycle" class="button secondary compact-button" type="button" hidden>ANDERER TED</button></div>
         <span id="command-pause-note" class="command-pause-note">DIE SPIELZEIT STEHT WÄHREND DER AUSWAHL.</span>
@@ -759,7 +760,8 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
         <div id="guide-tabs" role="group" aria-label="Kapitel"><button type="button">Start</button><button type="button">Werkzeug</button><button type="button">Küche</button><button type="button">Tricks</button></div>
         <div class="guide-page"><p id="guide-level"></p><p class="help-intro">Die Teds laufen von selbst. <strong>Werkzeug wählen, Ted antippen – der Auftrag startet sofort.</strong> Halte den Finger oder die Maustaste für eine Vorschau gedrückt. Loslassen erteilt den Auftrag. Ziehen bricht ab und verschiebt die Ansicht.</p>
         <p><strong>8× · Sicherer Vorlauf (V)</strong> beschleunigt die Wartezeit. Eine Eingabe beendet den Vorlauf. Droht ein Verlust, hält die Runde zum Planen an. Mit WEITER läuft sie in normalem Tempo.</p>
-        <p class="help-selection-note">Nur beim Einstieg und bei mehreren Teds auf derselben Stelle erscheint eine Auswahl. In der Planungspause kannst du in Ruhe Aufträge verteilen.</p>
+        <p class="help-selection-note">Eine Zahl zeigt, wie viele Teds übereinander stehen. Mit «Ted wechseln» wählst du in Ruhe einen davon. Erst die Bestätigung erteilt den Auftrag. Abbrechen kostet nichts.</p>
+        <p>Die Punkte zeigen den Weg ohne weitere Aufträge. Die Pfote markiert die erste Landung, STOPP die Gefahr danach. Ein Kreuz bedeutet Verlust, ein Fragezeichen einen offenen Ausgang. Striche mit Punkten zeigen den Federsprung.</p>
         <div class="help-note camera-note"><strong><svg aria-hidden="true"><use href="#icon-zoom-out"/></svg>Mehr Überblick auf dem Handy.</strong><span>Ziehe mit einem Finger und zoome mit zwei Fingern. Die Lupenknöpfe vergrößern oder verkleinern die Ansicht. <b>Alles</b> zeigt die ganze Karte bei 100 %. In der Übersicht einen Bereich antippen, um näher heranzugehen. Am PC kannst du auch das Mausrad nutzen.</span></div>
         </div><div class="guide-page" id="skill-guide" hidden>
         </div><div class="guide-page" hidden><div class="help-rule world-help-rule"><svg aria-hidden="true"><use href="#icon-fridge"/></svg><p><strong>KÜHLSCHRANK ZUTIPPEN</strong>Martin kündigt seine zwei Kühlschrankbesuche an. Tippe auf den Kühlschrank oder auf ZUTIPPEN, um die jeweilige Öffnung zu verhindern oder zu beenden. Naschende Teds laufen wieder mit.</p></div>
@@ -777,7 +779,9 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
     </section>
 
     <section id="results" class="modal-layer results-layer" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
-      <div class="modal-card result-card"><canvas class="mascot sleeping-cat" width="56" height="30" aria-hidden="true"></canvas><span id="result-heading" class="eyebrow">DIE FÜTTERUNG IST BEENDET</span><span id="percent"></span><div id="result-stars" class="result-stars" aria-label="Pfoten"></div><h2 id="result-title">ALLE AM<br><em>NAPF!</em></h2><p id="result-copy">Kein Ted zurückgelassen. Martin zählt seine Burger nach.</p><div class="result-stats"><div><span>GERETTET</span><strong id="result-saved">20 / 20</strong></div><div><span>SPIELZEIT</span><strong id="result-time">2:34</strong></div></div><p id="result-bonus-line" class="result-bonus-line"><svg aria-hidden="true"><use href="#icon-fish"/></svg><span>GOLDFISCH-BONUS</span><strong id="result-bonus">0/1</strong></p><p id="result-best" class="result-best">DEINE BESTE RUNDE</p><button id="btn-again" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="result-again-label">NOCH EINE RUNDE</span></button><button id="btn-repeat" type="button" class="text-button">Level wiederholen</button><button id="btn-result-view" class="button secondary result-view-button" type="button">ABSCHLUSSBILD ANSEHEN</button><button id="btn-campaign-menu" class="text-button campaign-shortcut" type="button">Zur Kampagne</button></div>
+      <div class="modal-card result-card"><canvas class="mascot sleeping-cat" width="56" height="30" aria-hidden="true"></canvas><span id="result-heading" class="eyebrow">DIE FÜTTERUNG IST BEENDET</span><span id="percent"></span><div id="result-stars" class="result-stars" aria-label="Pfoten"></div><h2 id="result-title">ALLE AM<br><em>NAPF!</em></h2><p id="result-copy">Kein Ted zurückgelassen. Martin zählt seine Burger nach.</p>
+        <p id="result-challenge" hidden><strong id="challenge-title"></strong> <span id="challenge-hint"></span></p>
+        <div class="result-stats"><div><span>GERETTET</span><strong id="result-saved">20 / 20</strong></div><div><span>SPIELZEIT</span><strong id="result-time">2:34</strong></div></div><p id="result-bonus-line" class="result-bonus-line"><svg aria-hidden="true"><use href="#icon-fish"/></svg><span>GOLDFISCH-BONUS</span><strong id="result-bonus">0/1</strong></p><p id="result-best" class="result-best">DEINE BESTE RUNDE</p><button id="btn-again" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="result-again-label">NOCH EINE RUNDE</span></button><button id="btn-repeat" type="button" class="text-button">Level wiederholen</button><button id="btn-result-view" class="button secondary result-view-button" type="button">ABSCHLUSSBILD ANSEHEN</button><button id="btn-campaign-menu" class="text-button campaign-shortcut" type="button">Zur Kampagne</button></div>
     </section>
   </main>
   <script src="teddlings/levels.js"></script>
@@ -885,8 +889,15 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       if(cat.groupId!==level.queue[cat.id-1].groupId || !integer(cat.treatId,0,state.lureSerial) ||
           !Array.isArray(cat.snacks) || !cat.snacks.every(i=>devices[i]?.kind==='snack'))return false;
       ids.add(cat.id);
+      if (cat.bridgeContact!==undefined) {
+        const contact=cat.bridgeContact;
+        if (!object(contact) || !integer(contact.steps,1,BRIDGE_STEPS) ||
+            !state.bridges.some(b=>b.groupId===contact.groupId && b.index===contact.steps-1)) return false;
+      }
+      if (cat.usedSpring!==undefined && typeof cat.usedSpring!=='boolean') return false;
       if (!number(cat.x, -100, TD.W + 100) || !number(cat.y, -100, TD.H + 500) || !number(cat.vy, -500, 2000) || !number(cat.vx,0,250) || typeof cat.glider!=='boolean' || !number(cat.fallFrom, -100, TD.H + 100)) return false;
       for (const key of ['anim', 'stateTime', 'turnCooldown', 'sniffTimer', 'lured']) if (!number(cat[key], 0, state.duration + EPS)) return false;
+      if (!number(cat.stride,0,state.duration*TD.W) || !number(cat.brake,0,.16) || typeof cat.moving!=='boolean') return false;
       if (!number(cat.rushTimer, 0, RUSH_TIME + EPS)) return false;
       if (!number(cat.jobProgress, 0, 1 + EPS) || !integer(cat.fridgeSeen, 0, 3) || !integer(cat.fridgeSniffed, 0, 3) || typeof cat.landedKitchen !== 'boolean' || typeof cat.landedRoom !== 'boolean') return false;
       if (cat.finishedAt !== null && !number(cat.finishedAt, 0, state.time + EPS)) return false;
@@ -927,6 +938,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     if (fridge.triggered ? !number(fridge.firstAt, 0, state.time) || fridge.round === 0 || fridge.phase === 'idle' : fridge.firstAt !== null || fridge.round !== 0 || fridge.phase !== 'idle') return false;
     if (fridge.suppressedMask >= (1 << fridge.round) || (fridge.phase !== 'closed' && (fridge.suppressedMask & (1 << (fridge.round - 1))))) return false;
     if (!object(interactions) || !integer(interactions.fridgeCloses, 0, 2) || !integer(interactions.bowlCalls, 0, 2) || !number(interactions.bowlCooldown, 0, BOWL_COOLDOWN + EPS)) return false;
+    if (!Number.isSafeInteger(interactions.orders) || interactions.orders<0) return false;
     if (interactions.fridgeCloses !== (fridge.suppressedMask & 1) + ((fridge.suppressedMask >> 1) & 1) || (interactions.bowlCalls === 0 && interactions.bowlCooldown !== 0)) return false;
     if (!object(bonus) || bonus.x !== (level.bonus?.x??0) || bonus.y !== (level.bonus?.y??0) ||
         bonus.r !== (level.bonus?.r??0) || !integer(state.bonusCollected,0,level.bonus?1:0) ||
@@ -954,6 +966,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     }
 
     reset(level=this.level) {
+      // Inputs and restores can change a forecast without changing the tick.
+      this.revision=(this.revision||0)+1;
       this.level=level;
       this.levelId=level.id;
       this.phase = 'ready';
@@ -990,7 +1004,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       };
       this.bonus = level.bonus ? {...level.bonus,collected:false} : {x:0,y:0,r:0,collected:true};
       this.bonusCollected = 0;
-      this.interactions = { fridgeCloses: 0, bowlCalls: 0, bowlCooldown: 0 };
+      this.interactions = { fridgeCloses: 0, bowlCalls: 0, bowlCooldown: 0, orders: 0 };
       this.nextRelease = level.queue[0].at;
       this._pending = 0;
       this._ticks = 0;
@@ -1015,6 +1029,19 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
 
     get remaining() {
       return Math.max(0, this.duration - this.time);
+    }
+
+    // Optional feats are derived from this round only, including after rewind.
+    get challenges() {
+      if(this.saved!==this.total)return [];
+      const earned=[];
+      if(this.level.challenge==='lift'){
+        if(this.inventory.bridge===this.level.skills.bridge)earned.push('Ohne Brücke');
+        if(this.interactions.orders===1)earned.push('Ein einziger Auftrag');
+      }
+      if(this.level.challenge==='construction' && this.cats.some(c=>c.state==='saved' && c.bridgeContact))
+        earned.push('Alle neun über die Ziellinie');
+      return earned;
     }
 
     /* @TD:WORLD-INTERACTIONS — optional, local interventions with exact history. */
@@ -1043,6 +1070,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     interact(kind) {
       const check = this.canInteract(kind);
       if (!check.ok) return check;
+      this.revision++;
       const catIds = [];
       if (kind === 'fridge') {
         const fridge = this.fridge;
@@ -1091,6 +1119,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       const fromTime = this.time;
       // Validation above is atomic: neither fields nor queued events change on failure.
       for (const key of SNAPSHOT_KEYS) this[key] = saved.state[key];
+      this.revision++;
       this.events = [];
       this._refreshSolids();
       this._emit('rewind', { fromTime, toTime: this.time });
@@ -1125,6 +1154,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         id: ++this.released,
         x:spawn.x, y:spawn.y, dir:spawn.dir, groupId, glider:false, vx:0, treatId:0, snacks:[],
         state: 'walk', anim: 0, stateTime: 0, jobProgress: 0,
+        stride:0, moving:false, brake:0,
         job: null, vy: 0, fallFrom: spawn.y,
         turnCooldown: 0, fridgeSeen: 0, fridgeSniffed: 0, sniffTimer: 0,
         lured: 0, rushTimer: 0, blockDir: 1, finishedAt: null,
@@ -1166,6 +1196,11 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         if (FINAL_STATES.has(cat.state)) continue;
 
         if (cat.state==='walk') this._triggers(cat);
+        // Track only steps on the supporting surface. Keep the old job through
+        // disembarkation so the final stride excludes all motion of the deck.
+        const deck=cat.state==='ride'?cat.job:null;
+        const onFoot=cat.state==='walk'||cat.state==='scratch';
+        const from=deck?deck.offset:cat.x;
         if (cat.state === 'walk') this._walk(cat, dt);
         else if (cat.state === 'ride') this._ride(cat);
         else if (cat.state === 'climb' || cat.state === 'dig') this._work(cat,dt);
@@ -1173,6 +1208,11 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         else if (cat.state === 'build') this._build(cat, dt);
         else if (cat.state === 'scratch') this._scratch(cat, dt);
         else if (cat.state === 'sniff') this._sniff(cat, dt);
+
+        const distance=deck?Math.abs(deck.offset-from):onFoot?Math.abs(cat.x-from):0;
+        cat.stride+=distance;
+        cat.brake=distance>EPS ? 0 : cat.moving ? .16 : Math.max(0,cat.brake-dt);
+        cat.moving=distance>EPS;
 
         if (!FINAL_STATES.has(cat.state)) {
           this._checkHazards(cat);
@@ -1262,6 +1302,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
           this._catEvent('sniff',cat);
         }
         if (d.kind==='spring' && cat.dir===1) {
+          cat.usedSpring=true;
           this._launch(cat,195,440);
           this._catEvent('spring',cat);
           return;
@@ -1297,7 +1338,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         cat.dir=1;
         cat.job=null;
         this._setState(cat,'walk');
-        this._catEvent('land',cat,{distance:0});
+        this._catEvent('land',cat,{distance:0,impact:0,glide:false});
       }
     }
 
@@ -1393,6 +1434,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       }
       if (landing) {
         cat.y = landing.y;
+        const deckVy=landing.deck?(landing.deck.py-landing.deck.previousY)/dt:0;
+        const impact=Math.max(0,cat.vy-deckVy);
         cat.vy = 0;
         cat.vx=0;
         const safe=cat.glider;
@@ -1401,9 +1444,14 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
           this._lose(cat, 'fall');
           return;
         }
+        if(landing.kind==='bridge'){
+          const builder=this._findCat(landing.builderId);
+          if(builder?.state==='build' && builder.job.groupId===landing.groupId)
+            cat.bridgeContact={groupId:landing.groupId,steps:builder.job.step+1};
+        }
         if(landing.deck)this._board(cat,landing.deck);
         else this._setState(cat, 'walk');
-        this._catEvent('land', cat, { distance: cat.y - cat.fallFrom });
+        this._catEvent('land', cat, {distance:cat.y-cat.fallFrom,impact,glide:safe});
         if (this.level.apartment && Math.abs(cat.y - 480) < 2 && !cat.landedKitchen) {
           cat.landedKitchen = true;
           this._enterKitchen();
@@ -1553,40 +1601,58 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       return segments;
     }
 
-    // Project a single walker against the current terrain and switch state.
-    // Share read-only geometry, isolate mutable devices and never emit live events.
-    _flightPath(cat,skill,plan) {
-      const sim={...cat,snacks:[...cat.snacks]};
-      const scene=Object.create(this);
-      scene.events=[];
-      scene.devices=this.devices.map(d=>({...d}));
-      scene.terrain=this.terrain.slice();
-      scene.cats=[sim,...this.cats.filter(c=>c.state==='block')];
-      if(skill==='dig'){
-        scene.terrain[plan.index]={...scene.terrain[plan.index],removed:true};
-        scene.time+=1.4;
+    // Both forecasts share the read-only route definition. All runtime data,
+    // including in-progress jobs and the fractional tick, belongs to the copy.
+    _probe() {
+      const probe=Object.assign(new Engine(this.level),this.snapshot().state);
+      probe._refreshSolids();
+      return probe;
+    }
+
+    _flightPath(plan) {
+      const scene=this._probe(), cat=scene._findCat(plan.catId);
+      scene.assign(cat.id,plan.skill);
+      const point=()=>({x:cat.x,y:cat.y});
+      plan.path=[point()];
+      plan.outcome='open';
+      // Only an airborne landing counts. Walking off a ferry also emits land.
+      // The initial walk with a glider and the whole digging job run normally.
+      for(let i=1;i<=2400 && scene.phase==='running';i++){
+        const flying=cat.state==='fall';
+        scene._tick(TICK);
+        if(cat.state==='lost'||cat.state==='saved')plan.outcome=cat.state;
+        else if(flying && (cat.state==='walk'||cat.state==='ride'))plan.outcome='land';
+        if(i%10===0 || plan.outcome!=='open')plan.path.push(point());
+        scene.events.length=0;
+        if(plan.outcome!=='open')break;
       }
-      scene._refreshSolids();
-      if(skill==='jump')scene._launch(sim,JUMP_SPEED,JUMP_UP);
-      if(skill==='glide')sim.glider=true;
-      const path=[{x:sim.x,y:sim.y}];
-      for(let i=1;i<=2400;i++) {
-        scene.time+=TICK;
-        scene._updateDevices();
-        sim.turnCooldown=Math.max(0,sim.turnCooldown-TICK);
-        sim.rushTimer=Math.max(0,sim.rushTimer-TICK);
-        if(sim.state==='walk')scene._triggers(sim);
-        const flying=sim.state==='fall';
-        if(flying)scene._fall(sim,TICK);
-        else if(sim.state==='walk')scene._walk(sim,TICK);
-        scene._checkHazards(sim);
-        scene._checkGoal(sim);
-        const end=(flying&&sim.state==='walk') || !['walk','fall'].includes(sim.state);
-        if(i%10===0 || end)path.push({x:sim.x,y:sim.y});
-        if(end)break;
+      plan.tick=scene._ticks;
+      plan.unsafe=plan.outcome==='lost';
+      if(plan.outcome!=='land')return;
+
+      // A safe first foothold is not a promise about the rest of the route.
+      // Keep the original endpoint even when a spring launches Ted again.
+      const after=[point()];
+      let bouncing=false;
+      for(let i=1;i<=360 && scene.phase==='running';i++){
+        scene._tick(TICK);
+        for(const evt of scene.events){
+          if(evt.catId!==cat.id)continue;
+          if(evt.type==='spring'){
+            plan.spring=[{x:evt.x,y:evt.y}];
+            bouncing=true;
+          }
+        }
+        scene.events.length=0;
+        if(i%8===0 || FINAL_STATES.has(cat.state) || (bouncing && cat.state!=='fall')){
+          const p=point();
+          after.push(p);
+          if(bouncing)plan.spring.push(p);
+        }
+        if(cat.state!=='fall')bouncing=false;
+        if(cat.state==='lost')plan.warning=after;
+        if(FINAL_STATES.has(cat.state))break;
       }
-      plan.unsafe=sim.state==='lost';
-      plan.path=path;
     }
 
     _inspect(id, skill) {
@@ -1695,8 +1761,12 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     preview(id, skill) {
       const plan=this._inspect(id,skill);
       if(plan.valid && ['jump','glide','dig'].includes(skill)){
-        this._flightPath(this._findCat(id),skill,plan);
-        if(plan.unsafe)plan.reason='Achtung, dieser Weg ist momentan gefährlich.';
+        this._flightPath(plan);
+        if(plan.unsafe)plan.reason='Ted geht vor der ersten Landung verloren.';
+        else if(plan.outcome==='open')plan.reason='Noch kein Kontakt in Sicht. Der Ausgang bleibt offen.';
+        else if(plan.outcome==='saved')plan.reason='Ted erreicht den Napf.';
+        else if(plan.warning)plan.reason='Ted landet, läuft dann aber in Gefahr. Nach der Landung stoppen!';
+        else if(plan.spring)plan.reason='Nach der Landung springt Ted auf der Feder weiter.';
       }
       return plan;
     }
@@ -1705,6 +1775,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       const plan = this._inspect(id, skill);
       if (!plan.valid) return { ok: false, reason: plan.reason };
       const cat = this._findCat(id);
+      this.interactions.orders++;
+      this.revision++;
       this._catEvent('assign', cat, { skill, release: plan.release });
 
       if (skill === 'stop') {
@@ -1747,7 +1819,6 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         cat.job = { kind: 'scratch', targetId: box.id, startX: cat.x, startY: cat.y, workX, elapsed: 0, walkIn: Math.abs(workX - cat.x) / SPEED, duration: SCRATCH_TIME };
         cat.jobProgress = 0;
         this._setState(cat, 'scratch');
-        this._catEvent('scratch', cat, { targetId: box.id });
       }
       return { ok: true, reason: plan.reason };
     }
@@ -1796,6 +1867,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         this._setState(cat, 'walk');
         return;
       }
+      const approaching=job.elapsed===0||job.elapsed<job.walkIn;
       job.elapsed += dt;
       if (job.elapsed < job.walkIn) {
         const u = job.walkIn > 0 ? job.elapsed / job.walkIn : 1;
@@ -1803,6 +1875,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         return;
       }
       cat.x = job.workX;
+      if(approaching)this._catEvent('scratch',cat,{targetId:box.id,x:cat.dir>0?box.x:box.x+box.w});
       cat.jobProgress = Math.min(1, (job.elapsed - job.walkIn) / job.duration);
       box.progress = cat.jobProgress;
       if (cat.jobProgress >= 1 - EPS) {
@@ -1822,8 +1895,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
   class SafeAdvance {
     constructor(engine) {
       this.live=engine;
-      this.probe=Object.assign(new Engine(engine.level),engine.snapshot().state);
-      this.probe._refreshSolids();
+      this.probe=engine._probe();
       this.warning=null;
     }
     danger() {
@@ -2429,16 +2501,64 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       c.restore();
     }
 
+    // Cosmetic anticipation only. The engine resolves the actual collision.
+    _landingReach(cat){
+      if(cat.vy<=0)return 0;
+      const x=cat.x+cat.dir*(cat.glider?TD.RULES.glideSpeed:cat.vx||TD.RULES.speed)*.08;
+      const ground=this.engine._groundAt(cat.x,cat.y,0,cat.vy*.18)||
+                   this.engine._groundAt(x,cat.y,0,cat.vy*.18);
+      let eta=ground?(ground.y-cat.y)/cat.vy:Infinity;
+      for(const d of this.engine.devices){
+        if(d.kind!=='ferry'||Math.max(x,cat.x)<d.px||Math.min(x,cat.x)>d.px+d.w||d.py<cat.y)continue;
+        const speed=cat.vy-(d.py-d.previousY)/TD.RULES.tick;
+        if(speed>0)eta=Math.min(eta,(d.py-cat.y)/speed);
+      }
+      return ease(1-eta/.18);
+    }
+
+    _drawHammer(c,cat,dir){
+      const job=cat.job,next=job.step+1<job.count;
+      // The actual step index is authoritative, including the instant first
+      // plank and the last beat, which has no thirteenth downstroke.
+      const cycle=clamp(job.elapsed/TD.RULES.buildBeat-job.step,0,1);
+      const lift=this.reducedMotion?1:Math.min(ease(cycle/.47),next?ease((1-cycle)/.26):1);
+      const board=job.segments[job.step+(next&&cycle>.5?1:0)];
+      const x=mix((board.x+board.w/2-cat.x)*dir+6,40,lift),y=mix(board.y-cat.y-4,-42,lift);
+      const gripX=mix(x+4,27,lift),gripY=-18-lift*5;
+      line(c,9,-17,gripX,gripY,'#9aabaa',7);
+      line(c,gripX,gripY,x,y,'#674827',7);line(c,gripX,gripY,x,y,'#ebbf79',4);
+      ellipse(c,gripX,gripY,5,4,'#b6c2bd',P.ink,1);
+      c.save();c.translate(x,y);c.rotate(lift*.52);
+      round(c,-9,-5,18,9,2,'#98a8aa','#203646',1.5);rect(c,-7,-4,13,2,'#ecf2e7');c.restore();
+    }
+
+    _scratchPaws(c,cat,dir){
+      const box=this.engine.cardboards.find(b=>b.id===cat.job.targetId);
+      if(!box)return;
+      const face=((dir>0?box.x:box.x+box.w)-cat.x)*dir;
+      for(let i=0;i<2;i++){
+        const beat=(cat.jobProgress*9+i*.5)%1,contact=this.reducedMotion||beat<.65;
+        const x=face-(contact?1:6),y=this.reducedMotion?-21+i*11:-27+16*(contact?beat/.65:(1-beat)/.35);
+        line(c,2,-17,x,y,'#a0aaa8',6);ellipse(c,x,y,4.5,4,P.cream,P.ink,1.4);
+        if(contact)for(let k=0;k<3;k++)line(c,x+2+k*2,y-1,x+4+k*2,y-6,'#fff3d0',1.5);
+      }
+    }
+
     _drawTed(c,cat,t,selected=false,opts={}){
       const st=cat.state||'walk',dir=cat.dir===-1?-1:1;
-      const rushing=st==='walk'&&cat.rushTimer>0;
       const profile=TD.kittenStyle(cat.id),cheer=opts.cheer||0;
-      const phase=(Number.isFinite(cat.anim)?cat.anim:t)*(rushing?11:8)*profile.tempo+(Number(cat.id)||0)*.51;
-      const walking=st==='walk'||st==='ride',working=st==='build'||st==='scratch'||st==='dig'||st==='climb';
+      const seed=(Number(cat.id)||0)*.51,phase=(cat.anim??t)*8*profile.tempo+seed;
+      const gait=cat.stride==null?phase:cat.stride*(8/TD.RULES.speed)*profile.tempo+seed;
+      const approach=st==='scratch'&&cat.job.elapsed<cat.job.walkIn;
+      const standing=st==='walk'||st==='ride',walking=(standing||approach)&&cat.moving!==false;
+      const scratching=st==='scratch'&&!approach,working=st==='build'||scratching||st==='dig'||st==='climb';
+      const rushing=walking&&st==='walk'&&cat.rushTimer>0;
       const quiet=this.reducedMotion,pose=this.poses.get(cat.id),poseProgress=pose?clamp(pose.age/pose.duration,0,1):1;
-      const release=pose?.kind==='release'&&walking&&!quiet?1-ease(poseProgress):0;
-      const landing=pose?.kind==='land'&&!quiet?Math.sin(poseProgress*Math.PI)*(pose.strength||1):0;
-      const bob=quiet?0:walking?Math.sin(phase)**2*profile.bob:st==='sniff'||st==='saved'?Math.sin(phase*.5)*.7:0;
+      const release=pose?.kind==='release'&&standing&&!quiet?1-ease(poseProgress):0;
+      const landing=pose?.kind==='land'&&standing&&!quiet?Math.sin(poseProgress*Math.PI)*pose.strength:0;
+      const push=st==='fall'&&cat.vx>0&&!quiet?1-ease(cat.stateTime/.14):0;
+      const reach=st==='fall'&&!quiet?this._landingReach(cat):0;
+      const bob=quiet?0:walking?Math.sin(gait)**2*profile.bob:st==='sniff'||st==='saved'?Math.sin(phase*.5)*.7:0;
       const size=opts.scale||1;
       c.save();c.translate(cat.x,cat.y-cheer*size*35);c.scale(size,size);
       if(selected){
@@ -2458,7 +2578,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
           c.restore();
         }else round(c,-22,-37,16,22,5,profile.scarf,P.ink,2);
       }
-      if(st==='fall'&&cat.vx>0)c.rotate(Math.max(-.32,Math.min(.28,cat.vy/1000)));
+      if(standing&&cat.brake&&!quiet)c.transform(1,0,-.09*Math.sin(Math.PI*cat.brake/.16),1,0,0);
+      if(st==='fall'&&cat.vx>0&&!quiet)c.rotate(clamp(cat.vy/1000,-.32,.28)*(1-reach));
       if(st==='climb')c.rotate(-.73+(quiet?0:Math.sin(phase)*.12));
       if(rushing){
         c.save();c.globalAlpha=.38;
@@ -2482,12 +2603,13 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         this._tedHead(c,mix(15,-1,sit),mix(-37,-43,sit),35,40,quiet?0:Math.sin(phase*.1)*.018,profile,phase,st);
         c.scale(dir,1);this._badge(c,0,-80,'stop');
       }else{
-        const crouch=st==='scratch'||st==='sniff'||st==='saved';
-        const low=(crouch?5:0)+landing*3;
-        const swing=quiet?0:walking?Math.cos(phase)*profile.stride*(1-release):st==='fall'?7:0;
-        const step=walking&&!quiet?Math.sin(phase)*profile.lift*(1-release):0;
+        const crouch=st==='sniff'||st==='saved';
+        const low=(crouch?5:0)+landing*3+push*3;
+        const swing=walking&&!quiet?Math.cos(gait)*profile.stride*(1-release):0;
+        const step=walking&&!quiet?Math.sin(gait)*profile.lift*(1-release):0;
         const leg=(x,dy,front,raise)=>{
-          const yy=-14+low-bob,endX=x+dy,endY=st==='fall'?-4+(front?-4:4): -2-Math.max(0,raise)-cheer*(x>0?18:3);
+          const yy=-14+low-bob,endX=x+dy+(x>0?reach*10:-push*9);
+          const endY=st==='fall'?(x>0?-11+reach*9:-6+push*6): -2-Math.max(0,raise)-cheer*(x>0?18:3);
           line(c,x,yy,endX,endY,front?'#8d999d':'#596f7c',6);
           ellipse(c,endX+1,endY,5.5,3.1,front?'#a5aeac':'#7e9296','#1b2e3e',1);
         };
@@ -2509,34 +2631,25 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         leg(-9,swing,true,-step);
         if(st==='climb'||st==='dig'){
           for(let i=0;i<2;i++){
-            const s=quiet?0:Math.sin(phase*1.6+Math.PI*i);
+            const s=quiet?0:Math.sin((st==='dig'?cat.jobProgress*Math.PI*8:phase*1.6)+Math.PI*i);
             const xx=st==='dig'?12+s*7:21+s*7,yy=st==='dig'?-3+s*5:-23+s*9;
             line(c,6,-18,xx,yy,profile.fur,6);ellipse(c,xx,yy,5,4,P.cream);
             if(st==='dig')rect(c,-10-i*9,-4-Math.abs(s)*11,6,4,P.amber);
           }
         }
         if(!working)leg(12+cheer*10,-swing,true,step);
-        if(st==='build'){
-          const beat=TD.RULES?.buildBeat||.65,cycle=((Number(cat.job?.elapsed)||0)%beat)/beat;
-          const lift=quiet?.65:Math.pow(Math.max(0,Math.sin(cycle*Math.PI)),.7);
-          line(c,11,-20,28,-17-lift*3,'#9aabaa',7);
-          // The downstroke lands exactly when the engine places its next plank.
-          c.save();c.translate(29,-16-lift*3);c.rotate(2.15-lift*1.55);
-          rect(c,-2.5,-20,5,23,'#c39d62');round(c,-10,-27,22,9,2,'#98a8aa','#203646',1.5);c.restore();
-          rect(c,8,-16,27,5,'#e2bc7d');rect(c,8,-16,27,2,'#fff0c7');
-        }else if(st==='scratch'){
-          for(let i=0;i<2;i++){
-            const q=quiet?0:Math.sin(phase*2+i*Math.PI);line(c,13,-17,26+q*4,-20+i*9,'#a0aaa8',6);
-            for(let k=0;k<3;k++)line(c,26+q*4,-22+i*9+k*2,31+q*4,-24+i*9+k*2,'#e0e1c9',1);
-          }
-        }else if(release>0){
+        if(release>0){
           line(c,9,-17-release*10,16+release*7,-10-release*32,'#97a1a1',7);
         }
         const eating=st==='saved'&&!quiet?Math.sin(phase*.65)*(1-cheer):0;
-        const headX=(crouch?18:15)-release*16,headY=(crouch?-27:-37)-bob+landing*2-release*6+eating*1.1-cheer*9;
-        const tilt=st==='fall'?-.10:st==='scratch'?.10+(quiet?0:Math.sin(phase*2)*.025):st==='sniff'||st==='saved'?.18+eating*.035:walking&&!quiet?Math.sin(phase)*.024*profile.bob:0;
+        const look=standing&&!walking&&!quiet?Math.sin(phase*.23):0;
+        const headX=(scratching?-5:st==='build'?7:crouch?18:15)-release*16+look;
+        const headY=(crouch?-27:-37)-bob+landing*2-release*6+eating*1.1-cheer*9+push*3;
+        const tilt=st==='fall'?-.10:scratching?.10+(quiet?0:Math.sin(phase*2)*.025):st==='sniff'||st==='saved'?.18+eating*.035:walking&&!quiet?Math.sin(gait)*.024*profile.bob:look*.035;
         const sniff=quiet?0:cat.lured>0||walking&&phase%59<4?Math.sin(phase*3)*2:0;
         this._tedHead(c,headX+sniff,headY+sniff,35,40,tilt-cheer*.29,profile,phase,st==='fall'&&(cat.glider||cat.vx)?'air':st);
+        if(st==='build')this._drawHammer(c,cat,dir);
+        if(scratching)this._scratchPaws(c,cat,dir);
         if(cat.lured>0)fish(c,headX+10,headY-32+sniff,.85,P.pink);
         if(cheer>.12||landing>.7){
           const y=headY-30-cheer*10;
@@ -2586,11 +2699,6 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         c.save();c.lineWidth=3;c.strokeStyle=color;c.beginPath();c.ellipse(cat.x,cat.y-29,37,41,0,0,Math.PI*2);c.stroke();
         if(!valid){line(c,cat.x-8,cat.y-86,cat.x+8,cat.y-70,color,4);line(c,cat.x+8,cat.y-86,cat.x-8,cat.y-70,color,4);}
         if(p.skill==='stop'&&valid)chevron(c,cat.x+(p.release?1:-1)*cat.dir*52,cat.y-25,cat.dir*(p.release?1:-1)>0?0:Math.PI,color,9);
-        if(p.path){
-          c.setLineDash([6,6]);c.strokeStyle=p.unsafe?P.pink:color;
-          c.beginPath();for(const pt of p.path)c.lineTo(pt.x,pt.y-3);c.stroke();
-          const end=p.path.at(-1);ellipse(c,end.x,end.y-3,8,5,c.strokeStyle);
-        }
         if(p.treat){
           const {x,y}=p.treat;fish(c,x,y-23,1.7,color);
           c.setLineDash([8,5]);line(c,x-TD.RULES.treatRadius,y-11,x+TD.RULES.treatRadius,y-11,color,2);
@@ -2606,6 +2714,74 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       if(p.target){
         const r=p.target;c.save();c.fillStyle=valid?'#b9ed9738':'#f5a5a138';c.fillRect(r.x-3,r.y-3,r.w+6,r.h+6);
         c.strokeStyle=color;c.lineWidth=2;c.setLineDash([5,4]);c.strokeRect(r.x-3,r.y-3,r.w+6,r.h+6);c.setLineDash([]);c.restore();
+      }
+    }
+
+    // Above the walkers so a builder cannot hide the projected foothold.
+    _drawFlight(c,p,cat){
+      const u=clamp(1/this.scale,.8,2),end=p.path.at(-1);
+      const color=p.unsafe?P.pink:p.outcome==='open'?P.cream:P.lime;
+      c.save();
+      c.lineCap='round';
+      const trail=(points,ink,dash)=>{
+        c.setLineDash(dash.map(d=>d*u));
+        c.beginPath();
+        for(const pt of points)c.lineTo(pt.x,pt.y-3*u);
+        c.strokeStyle=P.ink;c.lineWidth=5*u;c.stroke();
+        c.strokeStyle=ink;c.lineWidth=3*u;c.stroke();
+        c.setLineDash([]);
+      };
+      // Start at the paws, but keep dots off the selected portrait.
+      c.save();
+      c.beginPath();c.rect(-100,-200,W+200,H+500);
+      c.moveTo(cat.x+31,cat.y-31);c.arc(cat.x,cat.y-31,31,0,Math.PI*2);
+      c.clip('evenodd');
+      trail(p.path,color,[.5,8]);
+      c.restore();
+      if(p.spring){
+        trail(p.spring,P.cyan,[6,5,1,5]);
+        const tip=p.spring.at(-1);
+        chevron(c,tip.x,tip.y-7*u,Math.PI/2,P.cyan,7*u);
+      }
+      if(p.warning){
+        trail(p.warning,P.amber,[7,7]);
+        const dir=Math.sign(p.warning.at(-1).x-end.x)||p.dir;
+        const x=end.x+dir*44*u,y=end.y-34*u;
+        line(c,end.x,end.y-5*u,x,y,P.ink,3*u);
+        round(c,x-31*u,y-11*u,62*u,22*u,5*u,P.amber,P.ink,2*u);
+        text(c,'STOPP!',x,y+5*u,14*u,P.ink,'center');
+      }
+      c.translate(end.x,end.y-3*u);c.scale(u,u);
+      if(p.outcome==='open'){
+        ellipse(c,0,0,10,10,null,P.ink,4);
+        ellipse(c,0,0,10,10,null,P.cream,2);
+        text(c,'?',0,5,16,P.cream,'center');
+      }else{
+        ellipse(c,0,0,11,11,P.ink,color,2);
+        if(p.unsafe){
+          line(c,-5,-5,5,5,color,3);line(c,-5,5,5,-5,color,3);
+        }else if(p.outcome==='saved'){
+          line(c,-6,0,-2,5,color,3);line(c,-2,5,6,-5,color,3);
+        }else paw(c,0,1,1,color);
+      }
+      c.restore();
+    }
+
+    _drawStacks(c,cats,selected){
+      const u=clamp(1/this.scale,.75,2.6);
+      for(let i=0;i<cats.length;i++){
+        const cat=cats[i];
+        const same=other=>Math.abs(other.x-cat.x)<.01 && Math.abs(other.y-cat.y)<.01;
+        if(i && cats.findIndex(same)!==i)continue;
+        let count=1;
+        for(let j=i+1;j<cats.length && cats[j].y-cat.y<.01;j++)if(same(cats[j]))count++;
+        if(count<2)continue;
+        const screen=this.worldToScreen(cat.x,cat.y);
+        if(screen.x<0||screen.x>this.width)continue;
+        const dir=selected&&same(selected)?selected.dir:cat.dir;
+        const x=clamp(cat.x-dir*(28+8*u),(17-this.offsetX)/this.scale,(this.width-17-this.offsetX)/this.scale),y=cat.y-53;
+        round(c,x-15*u,y-10*u,30*u,20*u,6*u,P.ink,P.amber,2*u);
+        text(c,'×'+count,x,y+5*u,14*u,P.cream,'center');
       }
     }
 
@@ -2672,8 +2848,11 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         case 'woof':this._label('Wuff?',x,y-79,P.cream);break;
         case 'spring':this._particle(x,y-6,P.mint,8);break;
         case 'spawn': this.spawnPulse=1;this._particle(x,y-5,P.cream,3,{speed:25});break;
-        case 'buildstep':this._particle(x+18*(cat?.dir||1),y-4,P.amber,3,{speed:25});break;
-        case 'scratch':this._particle(x+23*(cat?.dir||1),y-22,'#d8ae73',4,{speed:35});break;
+        case 'buildstep':{
+          const r=evt.segment;
+          this._particle(r.x+r.w/2+evt.dir*6,r.y,P.amber,3,{speed:25});break;
+        }
+        case 'scratch':this._particle(x,y-22,'#d8ae73',4,{speed:35});break;
         case 'scratchDone':this._particle(x,y-25,P.amber,15,{speed:70});this._label('KARTON OFFEN',x,y-87,P.amber);break;
         case 'bridgeDone':this._particle(x,y-15,P.mint,6,{speed:35});this._label('WEG FREI',x,y-82,P.mint);break;
         case 'save':{
@@ -2688,9 +2867,12 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         case 'lose':this._particle(x,y-10,P.pink,9,{speed:35});break;
         case 'block':this.ripples.push({x,y,life:.45,color:P.pink});break;
         case 'release':this.ripples.push({x,y,life:.4,color:P.cyan});this.poses.set(id,{kind:'release',age:0,duration:.18});break;
-        case 'land':
-          this._particle(x,y,'#b4c7b5',3,{speed:18});
-          this.poses.set(id,{kind:'land',age:0,duration:.19,strength:clamp((Number(evt.distance)||160)/240,.35,1)});break;
+        case 'land':{
+          const strength=clamp(evt.impact/560,0,1);
+          if(!strength||this.reducedMotion)break;
+          this._particle(x,y,'#b4c7b5',Math.round(5*strength),{speed:32*strength});
+          this.poses.set(id,{kind:'land',age:0,duration:.19,strength});break;
+        }
         case 'fridgeWarn':this.ripples.push({x:1348,y:420,life:.8,color:P.amber});break;
         case 'fridgeTap':
           this.ripples.push({x,y:y-78,life:.8,color:P.cyan});
@@ -2779,8 +2961,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       }
       this._drawGoal(c,engine,t,false);
       engine.level.groups.forEach((g,i)=>this._drawSpawn(c,engine,t,i));
-      for(const r of engine.terrain)if(!r.removed && (!world||!scene.platform(c,r,world)))this._drawPlatform(c,r);
-      scene.devices(c,engine,t);
+      for(const r of engine.terrain)if(!r.removed && (!world||!scene.platform(c,r,world,engine)))this._drawPlatform(c,r);
+      scene.devices(c,engine,t,reduced);
       for(const h of engine.hazards||[])this._drawHazard(c,h,t);
       for(const b of engine.bridges||[])this._drawBridge(c,b);
       for(const b of engine.cardboards||[])this._drawCarton(c,b,t);
@@ -2816,6 +2998,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       this._drawGoal(c,engine,t,true);
       this._drawInteractions(c,engine,t,ui);
       this._effects(c,dt,freeze);
+      if(ui.preview?.path)this._drawFlight(c,ui.preview,engine._findCat(ui.preview.catId));
+      if(cats.length>1)this._drawStacks(c,cats,selected);
       c.setTransform(this.dpr,0,0,this.dpr,0,0);
       if(this.room!=='all'&&this.zoomMode!=='lesson'){
         // Edge pips hint at a horizontally wider room without taking over control.
@@ -2857,6 +3041,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       this._next=0;
       this._interval=60/108/2;
       this._musicNodes=new Set();
+      this._effectNodes=new Set();
       this._times=Object.create(null);
       this._voice=0;
     }
@@ -2915,7 +3100,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       if(this.ctx)this._next=this.ctx.currentTime+.06;
     }
     startMusic(){
-      this.calls?.stop();this._times=Object.create(null);
+      this._cancelEffects();
       this._playing=true;
       this._paused=false;
       this._step=0;
@@ -2948,10 +3133,19 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       }
       this._musicNodes.clear();
     }
+    _cancelEffects(){
+      this.calls?.stop();
+      for(const source of this._effectNodes){
+        try{source.stop();}catch(e){}
+      }
+      this._effectNodes.clear();
+      this._times=Object.create(null);
+    }
     _track(source,bus,cleanup){
-      if(bus===this.music)this._musicNodes.add(source);
+      const nodes=bus===this.music?this._musicNodes:this._effectNodes;
+      nodes.add(source);
       source.onended=()=>{
-        this._musicNodes.delete(source);
+        nodes.delete(source);
         try{source.disconnect();}catch(e){}
         if(cleanup)for(const node of cleanup){try{node.disconnect();}catch(e){}}
       };
@@ -3064,17 +3258,19 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       if(typeof event==='string')event={type:event};
       if(!event||!this.ctx)return;
       const type=event.type,t=this.ctx.currentTime+.006;
-      const ui=type==='assign'||type==='release'||type==='finish'||type==='ui'||type==='rewind'||type==='fridgeTap'||type==='bowlCall';
+      const ui=type==='assign'||type==='release'||type==='finish'||type==='ui'||type==='rewind'||type==='fridgeTap'||type==='bowlCall'||
+        (type==='buildstep'&&event.index===0);
       if(this._paused&&!ui)return;
       const bus=ui?this.interface:this.effects;
       switch(type){
         case 'ui':
         case 'assign':
+          if(event.skill==='bridge')return; // The first plank already gives audible confirmation.
           if(!this._can('ui',.065))return;
           if (event.skill==='jump') {this._tone(280,t,.26,.10,'sine',bus,1020);break;}
           if (event.skill==='glide') {this._noise(t,.4,.07,2800,'bandpass',bus);this._tone(840,t,.52,.04,'sine',bus,450);break;}
           if (event.skill==='climb') {[52,57,61,66].forEach((n,i)=>this._tone(note(n),t+i*.1,.08,.08,'triangle',bus));break;}
-          if (event.skill==='dig') {for(let i=0;i<4;i++)this._noise(t+.14*i,.1,.15,520+i*120,'bandpass',bus);break;}
+          if (event.skill==='dig') {this._noise(t,.1,.12,520,'bandpass',bus);break;}
           if (event.skill==='lure') {[81,78,86].forEach((n,i)=>this._tone(note(n),t+i*.12,.23,.065,'sine',bus));break;}
           this._tone(740,t,.06,.075,'triangle',bus);
           this._tone(1110,t+.045,.07,.038,'sine',bus);
@@ -3106,6 +3302,11 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
           this._noise(t,.26,.18,1100,'bandpass',bus);
           this._tone(530,t+.08,.13,.055,'triangle',bus,790);
           break;
+        case 'dug':
+          if(!this._can(type,.12))return;
+          this._noise(t,.20,.14,850,'bandpass',bus);
+          this._tone(150,t,.14,.06,'triangle',bus,65);
+          break;
         case 'block':
           if(!this._can(type,.13))return;
           this._tone(170,t,.105,.10,'sine',bus,95);
@@ -3116,8 +3317,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
           this._tone(540,t,.08,.065,'triangle',bus,810);
           break;
         case 'land':
-          if(!this._can(type,.16))return;
-          this._noise(t,.045,.035,650,'lowpass',bus);
+          if(!event.impact||!this._can(type,.16))return;
+          this._noise(t,.045,.06*Math.min(1,event.impact/560),event.glide?1600:650,'lowpass',bus);
           break;
         case 'save':{
           if(!this._can(type,.09))return;
@@ -3178,7 +3379,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
           this._noise(t+.12,.26,.025,4800,'highpass',bus);
           break;
         case 'rewind':
-          this.calls?.stop();
+          this._cancelEffects();
           if(!this._can(type,.20))return;
           this._noise(t,.22,.075,1700,'bandpass',bus);
           this._noise(t+.09,.25,.055,650,'bandpass',bus);
@@ -3318,6 +3519,7 @@ async function init(){
   function selectSkill(skill){
     if(!SKILLS[skill]||!A.engine.level.skills[skill]||!A.engine.inventory[skill]||
         (lesson()&&(skill!==lesson().skill||A.pending)))return;
+    if(A.pending && A.candidates.length>1)return openCommand(A.pending.catId,skill);
     A.selectedSkill=skill;cancelCommand();resetInput();
     if(A.paused)show('pause-panel',false);
     updateHUD();text('status-text',SKILLS[skill].hint);
@@ -3580,29 +3782,73 @@ async function init(){
     const level=A.mode==='play'?A.engine.level:STAGES[selected];
     const clocks=level.obstacles.filter(d=>['press','hob'].includes(d.kind)).map(d=>
       (d.kind==='press'?'Presse':'Herd')+' · '+d.on+' s gefährlich, '+(d.period-d.on)+' s frei.');
+    if(level.challenge==='construction')clocks.push('Freiwillig · Alle neun über die Ziellinie. Lande auf einem Steg im Bau und rette die ganze Gruppe.');
     text('guide-level',[level.name+' · '+level.hint,...clocks].join(' '));
     A.helpOrigin=document.activeElement;readPage(0);A.overlay='help';resetInput();show('help-panel',true);$('btn-help-close')?.focus();}
   function closeHelp(){A.overlay=null;show('help-panel',false);if(A.mode==='play')canvas.focus({preventScroll:true});else A.helpOrigin?.focus({preventScroll:true});}
   function findCat(id){return A.engine.cats.find(c=>c.id===id);}
-  function openCommand(id,skill,guide=false){
+  function currentPlan(p){
+    return p && p.tick===A.engine._ticks && p.revision===A.engine.revision;
+  }
+  function commandPlan(id,skill,full,prior=A.hover){
+    const e=A.engine;
+    if(full && currentPlan(prior) && prior.full && prior.catId===id && prior.skill===skill)return prior;
+    let preview;
+    if(full)preview=e.preview(id,skill);
+    else{
+      const {valid,release}=e._inspect(id,skill);
+      preview={catId:id,skill,valid,release};
+    }
+    return {catId:id,skill,full,tick:e._ticks,revision:e.revision,preview};
+  }
+  function frameOrder(cat,preview,card){
+    // Keep the feet and the first contact visible beside the picker. A quick
+    // tap never moves the camera. Only a deliberate hold frames the trajectory.
+    const r=A.renderer,box=canvas.getBoundingClientRect(),panel=card?.getBoundingClientRect();
+    const side=panel && panel.left>box.left+r.width*.48;
+    const w=side?panel.left-box.left-8:r.width;
+    const h=panel&&!side?Math.max(1,panel.top-box.top-8):r.height;
+    const points=[{x:cat.x-38,y:cat.y-116},{x:cat.x+38,y:cat.y+8},
+      ...(preview.path||[]),...(preview.spring||[]),...(preview.warning||[])];
+    const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    const a=r.worldToScreen(left,top),b=r.worldToScreen(right,bottom);
+    if(a.x>=16 && a.y>=12 && b.x<w-18 && b.y<h-16)return;
+    const scale=Math.max(.5,Math.min(r.scale,(w-48)/(right-left),(h-36)/(bottom-top)));
+    r.setZoom(scale);
+    A.room='free';syncRoomButtons();
+    r.focusPoint((left+right)/2+(r.width-w)/2/r.scale,(top+bottom)/2+(r.height-h)/2/r.scale,true);
+  }
+  function openCommand(id,skill,guide=false,prior){
     endAdvance();
     const cat=findCat(id);if(!cat||!alive(cat)||A.mode!=='play')return;
     const requestedSkill=skill;
     if(cat.state==='block')skill='stop';
-    A.selectedSkill=requestedSkill;const preview=A.engine.preview(id,skill);
-    A.pending={catId:id,skill,requestedSkill,preview,guide};A.aim=null;A.hover=null;A.acc=0;
-    if(!A.candidates.includes(id)){A.candidates=[id];A.candidateIndex=0;}
+    A.selectedSkill=requestedSkill;
+    A.pending={...commandPlan(id,skill,true,prior),requestedSkill,guide};
+    const {preview}=A.pending;
+    A.aim=null;A.hover=null;A.acc=0;
+    if(!A.candidates.includes(id))A.candidates=[id];
+    A.candidateIndex=A.candidates.indexOf(id);
     const release=cat.state==='block'&&skill==='stop';
     text('command-title',guide===true?'DIE ERSTE BRÜCKE':guide==='hold'?'HALTE DIE NACHZÜGLER':release?'TED WEITERLAUFEN LASSEN':SKILLS[skill].name+(skill==='bridge'?' BAUEN':''));
     if(!guide)text('command-title','TED '+cat.id+' · '+(release?'WEITER':SKILLS[skill].name));
     const direction=cat.dir===1?'rechts':'links';
+    const state={walk:cat.moving?'läuft':'wartet',ride:'fährt mit',fall:'in der Luft',block:'Stopper',
+      scratch:'kratzt',dig:'buddelt',build:'baut',climb:'klettert',sniff:'schnuppert'};
+    text('command-current',(cat.dir===1?'→ ':'← ')+direction+' · '+state[cat.state]+(cat.glider?' · Schirm':''));
+    show('command-current',!guide);
     text('command-detail',preview.valid?(guide===true?'Hier überbrückt Ted die erste Lücke. Bestätige den Auftrag.':guide==='hold'?'Die Brücke braucht etwas Zeit. Dieser Ted hält die Nachzügler zurück.':guide==='release'?'Die Brücke steht. Gib diesen Stopper jetzt wieder frei!':guide==='lesson-release'?'Zwei Teds sind am Napf. Lass den Stopper nachkommen.':release?'Ted läuft nach '+direction+' weiter. Sein Stopperplatz wird wieder frei.':skill==='stop'?'Dieser Ted hält an. Andere drehen an ihm um.':skill==='bridge'?'Ted baut nach '+direction+'. Prüfe den hellen Brückenverlauf.':preview.reason):(preview.reason||'Dieser Auftrag ist hier nicht möglich.'));
     const confirm=$('btn-confirm');if(confirm){
       confirm.querySelector('use').setAttribute('href',release?'#icon-play':'#icon-check');
       confirm.disabled=!preview.valid;const span=confirm.querySelector('[data-label]');if(span)span.textContent=release?'WEITER':'AUFTRAG GEBEN';else confirm.textContent=release?'WEITER':'AUFTRAG GEBEN';}
-    show('btn-cycle',A.candidates.length>1);text('btn-cycle','Anderen Ted wählen ('+(A.candidateIndex+1)+'/'+A.candidates.length+')');
+    show('btn-cycle',A.candidates.length>1);text('btn-cycle','Ted wechseln '+(A.candidateIndex+1)+'/'+A.candidates.length);
     text('command-pause-note',lesson()?'DIE TEDS WARTEN AUF DEINEN AUFTRAG.':'DIE SPIELZEIT STEHT WÄHREND DER AUSWAHL.');
-    show('btn-cancel',!lesson());show('command',true);if(A.renderer.focusWorld&&A.room!=='all')A.renderer.focusWorld(cat.x,cat.y,false);updateHUD();
+    show('toast',false);show('btn-cancel',!lesson());show('command',true);
+    $('command').classList.toggle('group-order',A.candidates.length>1);
+    if(!guide)frameOrder(cat,preview,$('command'));
+    else if(A.room!=='all')A.renderer.focusWorld(cat.x,cat.y,false);
+    updateHUD();
     if(lesson())confirm?.focus({preventScroll:true});
   }
   function completeGuide(){A.guideStage='done';A.firstHelp=false;A.tutorialShown=true;safeSet('teddlings.guide',true);}
@@ -3611,7 +3857,11 @@ async function init(){
     A.pending=null;A.candidates=[];A.candidateIndex=0;show('command',false);A.acc=0;
   }
   function confirmCommand(){
-    if(!A.pending)return;const p=A.pending;const result=A.engine.assign(p.catId,p.skill);
+    const p=A.pending;
+    if(!p||A.overlay)return;
+    if(!currentPlan(p))return openCommand(p.catId,p.requestedSkill,p.guide);
+    if(!p.preview.valid)return;
+    const result=A.engine.assign(p.catId,p.skill);
     if(!result.ok){toast(result.reason||'Hier funktioniert dieser Auftrag nicht.');openCommand(p.catId,p.requestedSkill||p.skill,p.guide);return;}
     if(p.guide==='lesson')A.lessonStep=1;
     if(p.guide==='lesson-release')A.lessonStep=2;
@@ -3622,21 +3872,32 @@ async function init(){
     if(p.guide===true){const next=A.engine.cats.filter(c=>c.state==='walk'&&c.y<350&&c.dir===1&&c.x<440).sort((a,b)=>b.x-a.x)[0];if(next){A.candidates=[next.id];openCommand(next.id,'stop','hold');}}
     canvas.focus({preventScroll:true});updateHUD();
   }
-  function cycleCandidate(){if(!A.pending||A.candidates.length<2)return;const ids=A.candidates.slice(),idx=(A.candidateIndex+1)%ids.length,skill=A.pending.requestedSkill||A.pending.skill;A.candidateIndex=idx;openCommand(ids[idx],skill);A.candidates=ids;A.candidateIndex=idx;text('btn-cycle','Anderen Ted wählen ('+(idx+1)+'/'+ids.length+')');}
-  function pickTarget(clientX,clientY){
+  function cycleCandidate(){
+    if(!A.pending||A.candidates.length<2)return;
+    const id=A.candidates[(A.candidateIndex+1)%A.candidates.length];
+    openCommand(id,A.pending.requestedSkill);
+  }
+  function pickTarget(clientX,clientY,hover=false){
     if(A.mode!=='play'||A.overlay||A.pending)return null;
     const rect=canvas.getBoundingClientRect(),px=clientX-rect.left,py=clientY-rect.top;
     const near=activeCats().map(c=>{const p=A.renderer.worldToScreen(c.x,c.y-26);return{cat:c,d:Math.hypot(p.x-px,(p.y-py)*.85),skill:c.state==='block'?'stop':A.selectedSkill};}).filter(v=>v.d<=Math.max(33,31*A.renderer.scale)).sort((a,b)=>a.d-b.d);
     if(!near.length)return null;
-    const valid=near.filter(v=>A.engine.canAssign(v.cat.id,v.skill).ok),pool=valid.length?valid:near,best=pool[0];
-    const close=pool.filter(v=>v.d-best.d<10);
-    const ambiguous=close.length>1;
-    return {catId:best.cat.id,skill:best.skill,requestedSkill:A.selectedSkill,preview:A.engine.preview(best.cat.id,best.skill),ambiguous,candidates:close.map(v=>v.cat.id)};
+    const best=near.find(v=>A.engine.canAssign(v.cat.id,v.skill).ok)||near[0];
+    const close=near.filter(v=>Math.abs(v.d-best.d)<10);
+    const candidates=[best,...close.filter(v=>v!==best)].map(v=>v.cat.id);
+    // Running hover shows a cheap target ring. Holding freezes the exact tick.
+    const plan=commandPlan(best.cat.id,best.skill,!hover||A.paused);
+    return {...plan,requestedSkill:A.selectedSkill,ambiguous:candidates.length>1,candidates};
   }
   function applyDirect(aim){
     if(!aim||A.mode!=='play'||A.overlay)return;
+    if(!currentPlan(aim))return openCommand(aim.catId,aim.requestedSkill);
+    if(aim.ambiguous){
+      A.candidates=aim.candidates;
+      openCommand(aim.catId,aim.requestedSkill,false,aim);
+      return;
+    }
     if(!aim.preview.valid){toast(aim.preview.reason||'Hier ist der Auftrag nicht möglich.',2.5);return;}
-    if(aim.ambiguous){A.candidates=aim.candidates;A.candidateIndex=0;openCommand(aim.catId,aim.requestedSkill||aim.skill);return;}
     const cat=findCat(aim.catId);if(!cat)return;
     const wasBlock=cat.state==='block',result=A.engine.assign(aim.catId,aim.skill);
     if(!result.ok){toast(result.reason||'Hier ist der Auftrag nicht möglich.',2.5);return;}
@@ -3703,6 +3964,23 @@ async function init(){
       if(evt.type==='bowlCall')toast('FUTTERRUF! '+evt.affected+' nahe Teds geben fünf Sekunden Gas.',3);
     }
   }
+  function showChallenge(e){
+    const type=e.level.challenge,earned=e.challenges;
+    show('result-challenge',!!type && e.phase==='won');
+    if(!type || e.phase!=='won')return;
+    text('challenge-title',earned.length?'Geschafft · '+earned.join(' und '):'Freiwillige Aufgabe');
+    if(type==='lift'){
+      const springCount=e.cats.filter(c=>c.usedSpring && c.state==='saved').length;
+      const next=e.inventory.bridge<e.level.skills.bridge
+        ?'Schaffst du es auch ohne Brücke? Spring beim Aussteigen auf die Federn.'
+        :'Versuche es mit einem einzigen Auftrag. Baue einen Steg über die Presse.';
+      text('challenge-hint',(springCount?springCount+' per Feder gerettet. ':'')+next);
+    }else{
+      const ted=e.cats.find(c=>c.bridgeContact && c.state==='saved');
+      text('challenge-hint',earned.length?'Ted '+ted.id+' landete auf dem Steg im Bau und erreichte den Napf.'
+        :'Alle neun über die Ziellinie · Lande auf dem Steg, während er gebaut wird, und rette alle Teds.');
+    }
+  }
   function finishRound(){
     if(A.mode!=='play')return;A.mode='result';A.pending=null;resetInput();A.paused=false;A.overlay=null;A.acc=0;show('command',false);show('pause-panel',false);show('help-panel',false);show('failure-panel',false);show('event-banner',false);A.audio.stopMusic();
     const e=A.engine,win=e.saved>=e.target,item=lesson();
@@ -3724,6 +4002,7 @@ async function init(){
     text('result-copy',final?(LEVELS.every(l=>campaign.best[l.id]?.saved===l.total)?'Alle 90 Pfoten! Die ganze Tafel schnurrt.':'Die ganze Tafel schnurrt. In der Kampagne kannst du noch fehlende Pfoten sammeln.'):
       win?'Du hast '+e.saved+' von '+e.total+' Teds gerettet. '+(e.saved===e.total?'Alle drei Pfoten gehören dir!':'Beim nächsten Mal schaffen es vielleicht alle!'):e.level.hint);
     text('result-bonus',e.bonusCollected?'1/1':'0/1');
+    showChallenge(e);
     text('result-best','Bestleistung · '+best.saved+'/'+e.total+(best.bonus?' + Goldfisch':'')+' in '+fmt(best.time));
     if(!item){setRoom(isNarrow()?2:'all',false);A.renderer.focusWorld(e.goal.x,e.goal.y,false);}
   }
@@ -3840,11 +4119,25 @@ async function init(){
     }
     if(A.mode==='play'&&!A.overlay&&['won','lost'].includes(A.engine.phase))finishRound();
     updateCamera(dt);
-    if(!lesson()&&A.mode==='play'&&!A.pending&&!A.aim&&!A.overlay&&A.lastPointer&&!A.pointer&&!A.gestureActive){A.hover=pickTarget(A.lastPointer.x,A.lastPointer.y);A.worldHover=A.hover?null:pickWorldTarget(A.lastPointer.x,A.lastPointer.y);}
+    if(A.aim?.preview.path && now>=A.aim.frameAt){
+      A.aim.frameAt=Infinity;
+      frameOrder(findCat(A.aim.catId),A.aim.preview);
+    }
+    if(!lesson()&&A.mode==='play'&&!A.pending&&!A.aim&&!A.overlay&&A.lastPointer&&!A.pointer&&!A.gestureActive){
+      if(A.hover?.full && (!A.paused||!currentPlan(A.hover)))A.hover=null;
+      if(now>=(A.nextHover||0)){
+        A.nextHover=now+80;
+        A.hover=pickTarget(A.lastPointer.x,A.lastPointer.y,true);
+        A.worldHover=A.hover?null:pickWorldTarget(A.lastPointer.x,A.lastPointer.y);
+      }
+    }
     const audioPaused=A.mode==='menu'||(A.mode==='play'&&(A.paused||!!A.overlay));
     if(audioPaused!==A.lastAudioPause){A.audio.pauseMusic(audioPaused);A.lastAudioPause=audioPaused;}
     A.audio.update(dt);
     const cue=A.pending||A.aim||A.hover;
+    // A running hover can keep its ring between pointer samples, never a
+    // stale bridge, tunnel or flight path. A hold always picks afresh.
+    const preview=cue && (!cue.full||currentPlan(cue))?cue.preview:null;
     const release=!!cue?.preview.release;
     if(release!==A.releaseIcon){
       A.releaseIcon=release;
@@ -3858,8 +4151,12 @@ async function init(){
       paintMascots(now/1000);
       if(A.mode==='menu')previewLevel();
     }
-    if(A.mode!=='menu')A.renderer.draw(A.engine,{visualTime:A.visualTime,dt,paused:A.mode==='play'&&(A.paused||!!A.pending||!!A.overlay||!!A.aim||!!A.worldAim||A.gestureActive),selectedSkill:A.selectedSkill,candidateId:cue?.catId??(A.follow?A.followId:null),preview:cue?.preview??null,worldAim:A.worldAim,worldHover:A.worldHover,mode:A.mode,reducedMotion:A.reducedMotion});
-    if(A.mode==='result'&&A.resultAt&&now>=A.resultAt){A.resultAt=0;show('results',true);$('btn-again')?.focus();}
+    if(A.mode!=='menu')A.renderer.draw(A.engine,{visualTime:A.visualTime,dt,paused:A.mode==='play'&&(A.paused||!!A.pending||!!A.overlay||!!A.aim||!!A.worldAim||A.gestureActive),selectedSkill:A.selectedSkill,candidateId:cue?.catId??(A.follow?A.followId:null),preview,worldAim:A.worldAim,worldHover:A.worldHover,mode:A.mode,reducedMotion:A.reducedMotion});
+    if(A.mode==='result'&&A.resultAt&&now>=A.resultAt){
+      A.resultAt=0;show('results',true);
+      $('results').querySelector('.result-card').scrollTop=0;
+      $('btn-again')?.focus({preventScroll:true});
+    }
     if(now-(A.hudAt||0)>100){updateHUD();A.hudAt=now;}if(A.toastUntil&&now>A.toastUntil){show('toast',false);A.toastUntil=0;}
     requestAnimationFrame(frame);
   }
@@ -3921,6 +4218,7 @@ async function init(){
     const overview=A.renderer.scale<.5;
     A.pointer={id:ev.pointerId,x:ev.clientX,y:ev.clientY,lastX:ev.clientX,lastY:ev.clientY,drag:false,overview};
     A.aim=overview?null:pickTarget(ev.clientX,ev.clientY);A.worldAim=overview||A.aim?.preview.valid?null:pickWorldTarget(ev.clientX,ev.clientY);
+    if(A.aim){show('toast',false);A.aim.frameAt=performance.now()+160;}
     if(A.worldAim)A.aim=null;A.hover=null;A.worldHover=null;A.acc=0;A.lastPointer=ev.pointerType==='mouse'?{x:ev.clientX,y:ev.clientY}:null;
   });
   canvas.addEventListener('pointermove',ev=>{

@@ -183,6 +183,36 @@
 #app #result-bonus-line{background:#f3ce8d;border-color:#c9835b;color:#753a3c}
 #app #result-bonus-line strong{color:#753a3c}
 #app #result-bonus-line svg{color:#913f36}
+#app #command-current{display:inline-block;color:#fff6cb;background:#64364b;padding:3px 8px;margin:0 0 6px;font:18px/1 Pixel,monospace}
+#app #command-current[hidden]{display:none}
+#app #command.group-order .button{min-height:44px;font-size:18px}
+#app #command.group-order #btn-cycle{min-width:120px}
+#app #command.group-order .command-heading{min-height:0}
+#app #command.group-order .eyebrow{display:none}
+#app #command.group-order h2{margin-top:1px}
+#app #command.group-order .command-close{width:44px;height:44px}
+#app #result-challenge{background:#f5d896;padding:9px;border-left:5px solid #a0543a;font-weight:bold;line-height:1.25}
+#app:has(#command.group-order:not([hidden])) :is(.camera-controls,#minimap){visibility:hidden}
+#app .result-card:has(#result-challenge:not([hidden]))>p{margin:8px 0}
+#app #challenge-title{display:block;margin-bottom:3px}
+@media(orientation:landscape) and (max-height:560px) and (min-width:665px){
+  #app .result-card:has(#result-challenge:not([hidden])){display:grid;grid-auto-flow:row dense;grid-template-columns:1.1fr 1fr;column-gap:18px;align-items:center;width:min(760px,100%)}
+  #app .result-card:has(#result-challenge:not([hidden])) .mascot{display:none}
+  #app .result-card:has(#result-challenge:not([hidden]))>:is(#result-heading,#percent,#result-stars,#result-title,#result-copy,#result-challenge){grid-column:1;margin:2px 0}
+  #app .result-card:has(#result-challenge:not([hidden]))>:is(.result-stats,#result-bonus-line,#result-best,button){grid-column:2;width:100%;margin:2px 0}
+  #app .result-card:has(#result-challenge:not([hidden])) #btn-repeat{text-align:center}
+  #app #result-bonus-line{padding:5px 10px}
+  #app #result-challenge{grid-row:span 2}
+  #app .result-card:has(#result-challenge:not([hidden])) .result-stats>div{padding:3px;gap:2px}
+}
+@media(orientation:landscape) and (max-height:560px), (min-width:1050px){
+  #app #command.group-order{left:auto;right:12px;top:auto;bottom:10px;transform:none;width:min(352px,45%);padding:10px;max-height:calc(100% - 20px)}
+  #app #command.group-order p{font-size:14px;line-height:1.2;margin:2px 0 7px}
+  #app #command.group-order .command-pause-note{display:none}
+}
+@media(orientation:portrait){
+  #app #command.group-order{top:auto;bottom:10px}
+}
 #menu .menu-bottom :is(button,a){text-shadow:1px 2px #160e26,0 0 5px #160e26;background:#17132dc9;padding:1px 10px}
 #menu #campaign-intro{text-shadow:1px 2px #160e26,0 0 6px #160e26}
 #app .route,#app .skill-rack{position:relative}

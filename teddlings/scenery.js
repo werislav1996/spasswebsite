@@ -154,7 +154,7 @@
       }
     }
 
-    function platform(c,r,w){
+    function platform(c,r,w,engine){
       const {x,y,h,kind:k}=r, a=TD.WORLDS[w][1],n=r.w;
       if(k==='wall')return false;
       const top=({soft:'#ffc55d',sisal:'#ffdc98',pipe:'#bed6e5',grass:'#b2e980',tile:'#c6faff'})[k]||a;
@@ -168,6 +168,22 @@
         for(let j=32;j<h;j+=44)chevron(c,x+16,y+j,-Math.PI/2,ink,8);
       }else if(k==='soft'){
         for(let i=x+9;i<x+n-8;i+=26){L(c,i,y+3,i+10,y+13,ink,3);L(c,i+10,y+13,i+3,y+24,ink,3);}
+        const worker=r.workerId==null?null:engine.cats.find(cat=>cat.id===r.workerId);
+        if(worker){
+          // Spread the crack from the actual digging point. This slab remains
+          // solid until the engine removes it on the final work tick.
+          const p=worker.jobProgress,at=worker.x;
+          for(const edge of [x,x+n]){
+            let px=at,py=y+8;
+            for(let i=1;i<=6;i++){
+              const xx=at+(edge-at)*Math.min(i/6,p),yy=y+(i%2?21:12);
+              L(c,px,py,xx,yy,ink,5);L(c,px,py,xx,yy,butter,2);
+              if(i/6>=p)break;
+              px=xx;py=yy;
+            }
+          }
+          R(c,x+1,y+h-5,n-2,6,ink);R(c,x+2,y+h-4,(n-4)*p,4,top);
+        }
         chevron(c,x+n/2,y+43,Math.PI/2,top,11);
       }else{
         for(let j=6;j<n-6;j+=48){
@@ -181,7 +197,7 @@
       R(c,x,y,n,7,top);R(c,x,y,n,2,'#fff6d4');return true;
     }
 
-    function devices(c,e,t) {
+    function devices(c,e,t,reduced) {
       for(const d of e.devices){
         const {x,y,w,kind:k}=d,m=x+w/2;
         if(k==='key'||k==='gate'){
@@ -217,7 +233,19 @@
             R(c,x+j-3,y,8,4,col);
             if(d.active && k==='hob')Q(c,[[x+j-6,y],[x+j,y-13+Math.sin(j+t*10)*5],[x+j+6,y]],col);
           }
-          if(k==='press')for(let j=0;j<4;j++)gear(c,x+10+j*(w-20)/3,y+20,13,d.active?t*4:0);
+          if(k==='press'){
+            const span=d.active?d.on:d.period-d.on,cycle=1-d.remaining/span;
+            const turn=reduced?0:cycle*Math.PI*2*(d.active?3:1);
+            for(let j=0;j<4;j++)gear(c,x+10+j*(w-20)/3,y+20,13,j%2?-turn:turn);
+            // The toothed jaws meet only while the pressure plate is live.
+            const gap=d.active?0:reduced?16:6+16*Math.min(1,d.remaining/2);
+            for(const side of [-1,1]){
+              const end=m+side*gap;
+              R(c,side<0?x:end,y-5,w/2-gap,8,col);
+              for(let i=6;i<w/2-gap;i+=10)L(c,end+side*i,y+1,end+side*(i-4),y-4,ink,3);
+            }
+            R(c,x,y+31,w,4,ink);R(c,x,y+31,w*(1-cycle),4,col);
+          }
           const status=d.active?(k==='press'?'ZU':'HEISS'):d.remaining<=2?'BALD':'FREI';
           B(c,m-46,y+35,92,27,5,ink,col,2);T(c,status+' '+Math.ceil(d.remaining),m,y+55,17,col,'center');
         }else if(k==='dog'){
@@ -228,9 +256,11 @@
           E(c,x+5,y+28,6,4,ink);L(c,x+14,y+17,x+24,y+18,ink,3);
           E(c,x+51,y+40,14,5,'#efc094',ink,2);T(c,'z Z',x+56,y-5+breath,18,butter);
         }else if(k==='spring'){
-          B(c,x,y-6,w,12,3,mint,ink,3);
-          for(let j=0;j<3;j++)L(c,x+5+j*10,y+9,x+13+j*10,y+21,mint,4);
-          for(let i=0;i<2;i++)chevron(c,m,y-20-i*13+Math.sin(t*5)*3,-Math.PI/2,mint,8);
+          const travel=reduced?0:4*Math.sin(t*5),cap=y+travel;
+          B(c,x+2,y+20,w-4,6,2,ink,mint,2);
+          for(let j=0;j<3;j++)L(c,x+5+j*10,cap+5,x+13+j*10,y+20,mint,4);
+          B(c,x,cap-6,w,12,3,mint,ink,3);R(c,x+4,cap-4,w-8,3,butter);
+          for(let i=0;i<2;i++)chevron(c,m,cap-20-i*13,-Math.PI/2,mint,8);
         }else if(k==='snack'){
           B(c,x,y-12,w,12,4,'#e06d77',ink,2);fish(c,m,y-25+Math.sin(t*3)*3,1,'#ffa7ad');
         }else if(k==='wind'){
