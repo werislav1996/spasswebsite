@@ -1,4 +1,4 @@
-import {current,GUNS} from './weapons.js';
+import {current,GUNS,weaponView} from './weapons.js';
 import {PI,bake,group,plateLight,glove,sleeve,join} from './arms-mesh.js';
 import {firearm} from './arms-models.js';
 import {props,act} from './arms-actions.js';
@@ -182,6 +182,7 @@ function mount(rig,s,a,view){
 export function createArms(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,16/9,4,2600),root=group(scene);
   const rig={articles:props(root),guns:{},flash:0};
+  const before=[-1,1].map(()=>({at:V(),turn:new T.Quaternion()}));
   for(const id of Object.keys(GUNS))rig.guns[id]=[firearm(root,id)];
   rig.guns.dual.push(firearm(root,'dual',-1));
   for(const side of [-1,1]){
@@ -190,8 +191,9 @@ export function createArms(){
     h.sleeve=sleeve(root,side);
   }
   bake(root);
-  let phase=0,yaw=0,pitch=0,prev=-1,ground=true,landed=-1,warmed=false;
+  let phase=0,yaw=0,pitch=0,prev=-1,ground=true,landed=-1,air=0,warmed=false;
   function render(renderer,s,dt,options={}){
+    if(s.w.outgoing)s={...s,w:weaponView(s.w)};
     const {w,t,p}=s,id=current(w).id;
     const canvas=renderer.domElement,aspect=canvas.width/Math.max(1,canvas.height);
     if(camera.aspect!==aspect){
@@ -200,7 +202,7 @@ export function createArms(){
       camera.updateProjectionMatrix();
     }
     if(!warmed){renderer.compile(scene,camera);warmed=true;}
-    if(prev<0||t<prev){yaw=p.yaw;pitch=p.pitch;phase=0;landed=-1;}
+    if(prev<0||t<prev){yaw=p.yaw;pitch=p.pitch;phase=0;landed=-1;ground=p.ground;air=+!ground;}
     prev=t;
     if(!ground&&p.ground)landed=t;
     ground=p.ground;
@@ -215,14 +217,17 @@ export function createArms(){
     const walking=clamp((p.speed||0)/3.2)*sway;
     const step=Math.sin(phase+.11*Math.cos(phase*2))*walking;
     const bob=(.36*Math.sin(2.6*t)+.19*Math.sin(1.4*t))*sway+walking*(.54*Math.cos(2*phase)-.14*Math.sin(3*phase));
-    const raise=amount*(8*(p.crouch?1:0)-13*Number(!ground)-12*pulse(t-landed,0,.047,.056,.19))*free;
+    air+=(+!ground-air)*(1-Math.exp(-d*22));
+    const crouch=clamp((1.65-(p.eye??1.65))/.64);
+    const raise=amount*(8*crouch-13*air-12*pulse(t-landed,0,.047,.056,.19))*free;
     const pose=s.pose,idle=s.held?1:0;
     const u=pose?clamp((t-pose.start)/pose.duration):0;
-    const reach=idle||(pose?pulse(u,0,.157,.829,1):0);
+    const inHand=pose?.id==='throw'&&pose.item!=='grenade';
+    const reach=idle||(inHand?1-ramp(u,.829,1):pose?pulse(u,0,.157,.829,1):0);
     const view={aim,free,amount,fit,step,bob,raise,reach,run:w.sprint*free,
       lag:(clamp((yaw-p.yaw)*2+.5)-.5)*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
       shake:pulse(t-(p.hurt??-1),0,.035,.062,.22)*amount,
-      drop:Math.max(1-ramp(t-w.draw,0,.245),s.practice?0:1-ramp(t,1.64,1.93)),
+      drop:Math.max(w.outgoing?.drop||0,1-ramp(t-w.draw,0,.14),s.practice?0:1-ramp(t,1.64,1.93)),
       reduced:!!options.flash};
     rig.flash=0;
     for(const a of Object.values(rig.articles.items))a.visible=false;
@@ -231,9 +236,14 @@ export function createArms(){
       if(key===id)mount(rig,s,gun,view);else gun.body.visible=false;
     }
     if(s.held||pose){
-      const prior=[rig.L.g.position.clone(),rig.R.g.position.clone()];
+      for(const [i,h] of [rig.L,rig.R].entries()){
+        before[i].at.copy(h.g.position);before[i].turn.copy(h.g.quaternion);
+      }
       act(rig,s,u,reach,fit);
-      for(const [i,h] of [rig.L,rig.R].entries())h.g.position.lerp(prior[i],1-reach);
+      for(const [i,h] of [rig.L,rig.R].entries()){
+        h.g.position.lerp(before[i].at,1-reach);
+        h.g.quaternion.slerp(before[i].turn,1-reach);
+      }
     }
     for(const h of [rig.L,rig.R]){
       wrist.set(22*h.side,-19,42).applyQuaternion(h.g.quaternion).add(h.g.position);

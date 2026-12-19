@@ -1,11 +1,12 @@
+import {documents,found} from './spuren.js'
 import {focus,objective,available,names} from './mission.js'
 import {spots} from './layout.js'
 import {point,eyes,dist,angle,face,clear,clamp} from './space.js'
-import {current,GUNS} from './weapons.js'
+import {current,GUNS,weaponView} from './weapons.js'
 import {lines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
-export function createHUD(camera,audio,images,pages,photo){
+export function createHUD(camera,audio,images,pages,photo,papers){
  const canvas=$('overlay'),c=canvas.getContext('2d'),puzzle=document.createElement('canvas')
  puzzle.width=1200;puzzle.height=640;$('negative').append(puzzle)
  let dialog=[],until=0,hintAt=0,words=[],pageAt=-1,shotAt=-1
@@ -38,7 +39,11 @@ export function createHUD(camera,audio,images,pages,photo){
   document.querySelector('.puzzleLine span').textContent=table?'Maske nach rechts ziehen · D / →':'Bis zur roten Marke drehen · D / →'
   $('cancel').textContent=table&&s.flags.proof?'Zurück':'Abbrechen'
   $('hold').hidden=table&&!!s.flags.proof
-  if(table){
+  if(s.reading){
+   $('cancel').textContent='Zurück';$('hold').hidden=true
+   document.querySelector('.puzzleLine span').textContent=found(s)+' / 3 Indizien   ·   F / Esc'
+   g.drawImage(papers[s.reading],0,0)
+  }else if(table){
    if(s.flags.proof)document.querySelector('.puzzleLine span').textContent='Originalbeleg · F / Esc schliesst die Ansicht'
    const x=741+459*s.mask
    g.drawImage(photo,0,0);g.fillStyle='#101112f7';g.fillRect(x,0,1200-x,640)
@@ -102,8 +107,9 @@ export function createHUD(camera,audio,images,pages,photo){
    if(f.shot&&t<2.22)text('PAK',mid+width*.29,h*.32,44,red,-.2)
    return
   }
-  if(gun.id==='bow'||gun.id==='rifle'){
-   if(s.w.aim>.85){
+  const view=weaponView(s.w),optic=current(view).id
+  if(optic==='bow'||optic==='rifle'){
+   if(view.aim>.85){
     const r=Math.min(w,h)*.423
     c.beginPath();c.rect(0,0,w,h);c.arc(mid,cy,r,0,Math.PI*2,true);c.fillStyle='#08090be8';c.fill()
     c.strokeStyle='#0b090a';c.lineWidth=2
@@ -112,17 +118,40 @@ export function createHUD(camera,audio,images,pages,photo){
   }
   if(target){
    const b=point(typeof target==='string'?spots[target]:target),d=dist(p,b)
-   if(d>2.33&&s.w.aim<.4)marker(b,true,Math.round(d)+' m')
+   if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,Math.round(d)+' m')
   }
   if(!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(spots)){
    if(key===target||!available(s,key))continue
    const b=point(pos)
    if(dist(b,p)<6.8&&clear(s,a,b,.61)&&Math.abs(p.y+1-b.y)<2.8)marker(b,false)
   }
+  if(s.stage===3&&view.aim<.5)for(const [key,q] of Object.entries(documents)){
+   const b=point(q.pos)
+   if(!f[key]&&dist(b,p)<8.4&&clear(s,a,b,.18))marker(b,false,'Indiz')
+  }
   for(const e of s.enemies){
-   if(!e.hp||e.group>s.stage||!e.wind&&e.state!=='report')continue
+   if(!e.hp||e.group>s.stage||e.group===5&&!f.swap)continue
+   if(e.shield&&e.kind==='boss'&&view.aim>.22&&t-(e.deployAt??0)>.44){
+    for(const [i,intact] of e.shield.entries())if(intact){
+     const side=i?.527:-.527,co=Math.cos(e.yaw),si=Math.sin(e.yaw)
+     const h={x:e.x+co*side+si*.704,y:e.y+1.472,z:e.z+si*side-co*.704},r=project(h)
+     if(!r.visible||!clear(s,a,h)||Math.abs(angle(face(e,p)-e.yaw))>1.27)continue
+     const radius=clamp(cy*.119/(Math.tan(camera.fov*Math.PI/360)*Math.hypot(h.x-a.x,h.y-a.y,h.z-a.z)),7,24)
+     c.save();c.translate(r.x,r.y);c.strokeStyle='#ffed9d';c.lineWidth=1.8
+     for(let n=0;n<4;n++){c.beginPath();c.arc(0,0,radius,n*1.57+.32,n*1.57+1.07);c.stroke()}
+     c.restore()
+    }
+   }
+   if(!e.wind&&e.state!=='report')continue
    const b=eyes(e),q=project({...b,y:e.y+2.23})
-   if(q.visible&&clear(s,a,b))text(e.state==='report'?'FUNK !':e.kind==='boss'&&e.shield?'ZIELLINIE':'!',q.x,q.y,23,'#ff534b',-.05)
+   if(q.visible&&clear(s,a,b)){
+    text(e.state==='report'?'FUNK !':e.kind==='boss'?e.shield?'ZIELLINIE':'AUSWEICHEN':'!',q.x,q.y,23,'#ff534b',-.05)
+    if(e.wind){
+     const width=e.kind==='boss'?66:23
+     c.fillStyle=ink;c.fillRect(q.x-width/2-1,q.y+6,width+2,5)
+     c.fillStyle='#ffdf70';c.fillRect(q.x-width/2,q.y+7,width*clamp((t-e.raise)/(e.wind-e.raise)),3)
+    }
+   }
   }
   words=words.filter(q=>t-q.born<.68)
   for(const u of words){const q=project(u.pos);if(q.visible)text(u.word,q.x,q.y-24*(t-u.born),19,white,-.18)}
@@ -130,7 +159,7 @@ export function createHUD(camera,audio,images,pages,photo){
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
   if(t-s.hit<.175)c.rotate(.79)
   const gap=5+8*clamp(1-(t-shotAt)*6)+p.speed*.53
-  if(s.w.aim<.8||t-s.hit<.175)for(let i=0;i<4;i++){
+  if(view.aim<.8||t-s.hit<.175)for(let i=0;i<4;i++){
    c.fillStyle=ink;c.fillRect(-2,gap-1,4,9);c.fillStyle=t-s.hit<.175?'#ff4135':white;c.fillRect(-1,gap,2,7);c.rotate(1.570796)
   }
   c.fillStyle=red;c.fillRect(-1.3,-1.3,2.6,2.6)

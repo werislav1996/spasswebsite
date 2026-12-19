@@ -40,11 +40,17 @@
   <button data-key="crouch" aria-label="Ducken">↓</button>
   <button data-key="grenade" aria-label="Granate">G</button>
   <button data-key="alt" aria-label="Alternativfunktion">B</button>
-  <button data-key="swap" aria-label="Waffenwechsel">⇄</button>
+  <button data-key="swap" aria-label="Waffe wechseln, für Waffenrad halten" aria-expanded="false" aria-controls="weaponWheel">⇄</button>
   <button data-key="melee" aria-label="Stoss">V</button>
   <button data-key="left" aria-label="Links lehnen">‹</button>
   <button data-key="right" aria-label="Rechts lehnen">›</button>
   <button data-key="use" aria-label="Benutzen">F</button>
+  <div id="weaponWheel" hidden role="group" aria-label="Waffenrad">
+   <div id="dial">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><g id="sectors"></g></svg>
+    <div><strong id="selection" aria-live="polite"></strong><small>Mitte schliesst</small></div>
+   </div>
+  </div>
  </div>
  <div id="puzzle" hidden>
   <div id="negative"></div><div class="puzzleLine"><button id="cancel">Abbrechen</button><span></span><button id="hold">Halten →</button></div>
@@ -64,7 +70,7 @@
   <div class="row"><h2>Optionen</h2><button id="close" class="red">Zurück</button></div>
   <div id="prefs"></div>
   <h3>Bedienung</h3><p id="keys">WASD bewegen · Maus blicken · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · R nachladen · V stossen · B Waffenfunktion · G Granate · 1–3 oder Mausrad wechseln · Esc Pause</p>
-  <p>Touch links laufen, aussen sprinten. Rechts ziehen zum Blicken, auch auf der Feuertaste. ◎ schaltet das Visier um. ⇄ wechselt die Waffe. F benutzt Gegenstände. B aktiviert die Waffenfunktion. Unter «Üben» sind alle Waffen direkt verfügbar.</p>
+  <p>Touch links laufen, aussen sprinten. Rechts ziehen zum Blicken, auch auf der Feuertaste. ◎ schaltet das Visier um. ⇄ kurz antippen, um weiterzuschalten. Für das Waffenrad gedrückt halten, zur Waffe ziehen und loslassen oder danach ein Feld antippen. Die Mitte schliesst das Rad. F benutzt Gegenstände. B aktiviert die Waffenfunktion. Unter «Üben» sind alle Waffen direkt verfügbar.</p>
  </div>
 </div>
 <div id="credits" hidden>

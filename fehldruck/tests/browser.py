@@ -54,7 +54,7 @@ addEventListener('DOMContentLoaded',()=>{
     const value=old.apply(this,args),m=this.matrixWorld.elements;
     if(this.isPerspectiveCamera && Math.abs(this.aspect-innerWidth/innerHeight)<.05 &&
        m[14]>32 && m[14]<96 && m[12]>0 && !document.querySelector('#game').hidden){
-      probe.pose={x:m[12],y:m[13],z:m[14],yaw:Math.atan2(-m[8],m[10]),pitch:m[9]};
+      probe.pose={x:m[12],y:m[13],z:m[14],yaw:Math.atan2(-m[8],m[10]),pitch:m[9],fov:this.fov};
       probe.frame++;
     }
     return value;
@@ -234,6 +234,28 @@ class Run:
         self.wait("magazine()===4")
         self.shot("Walze")
         print("1920×1080 · Pause, Waffenwechsel, Schrotladung", flush=True)
+        p.keyboard.press("5")
+        self.wait("document.querySelector('#ammo small').textContent.includes('Randnotiz')")
+        p.mouse.down(button="right")
+        self.wait("probe.pose.fov<31")
+        def excursion():
+            return p.evaluate("""async()=>{
+              const points=[];
+              for(let n=0;n<55||points.at(-1).at-points[0].at<1280;n++){
+                await new Promise(requestAnimationFrame);
+                points.push({...probe.pose,at:performance.now()});
+              }
+              const delta=k=>Math.max(...points.map(p=>p[k]))-Math.min(...points.map(p=>p[k]));
+              return Math.hypot(delta('pitch'),delta('yaw'));
+            }""")
+        free=excursion()
+        p.keyboard.press("b")
+        self.wait("probe.pose.fov<16")
+        p.wait_for_timeout(320)
+        steady=excursion()
+        assert free>.0007 and 0<steady<free*.32, ("Stabilisierung",free,steady)
+        p.mouse.up(button="right")
+        print(f"Randnotiz · freie und beruhigte Kamera {free:.6f} / {steady:.6f} rad",flush=True)
 
     def center(self, selector):
         b = self.page.locator(selector).bounding_box()
@@ -295,9 +317,11 @@ class Run:
 
     def touch(self):
         self.multi()
+        self.weapon_wheel()
         for size in [(740,360),(390,844),(1024,768)]:
             self.resize(*size)
             self.multi()
+            self.weapon_wheel()
         self.click('[data-key="swap"]')
         self.wait("magazine()===30")
         self.frames(6)
@@ -319,6 +343,41 @@ class Run:
         assert self.page.evaluate("magazine()") == before, "Dauerfeuer nach App-Wechsel"
         print("App-Wechsel mit gedrückter MP, kein nachgeholter Schuss", flush=True)
 
+    def weapon_wheel(self):
+        p=self.page
+        swap=self.center('[data-key="swap"]')
+        self.fingers("Start",swap)
+        self.visible("#weaponWheel")
+        assert p.locator("#sectors [data-weapon]").count()==8
+        def sector(name):
+            return self.center(f'#sectors [data-weapon="{name}"] text:first-of-type')
+        for name in ["pistol","mp","bow","revolver","rifle","pump","carbine","dual"]:
+            x,y=sector(name)
+            assert 0<=x<self.width and 0<=y<self.height,(name,x,y)
+        self.fingers("Move",sector("rifle"))
+        self.wait("document.querySelector('#selection').textContent==='Randnotiz'")
+        self.shot("Waffenrad")
+        self.fingers("End")
+        self.wait("document.querySelector('#weaponWheel').hidden && magazine()===5")
+        self.wait("document.querySelector('#ammo small').textContent.includes('Randnotiz')")
+        self.fingers("Start",swap)
+        self.visible("#weaponWheel")
+        self.fingers("End")
+        self.fingers("Start",sector("dual"))
+        self.fingers("End")
+        self.wait("document.querySelector('#ammo small').textContent.includes('Doppel-Korrex')")
+        self.fingers("Start",swap)
+        self.visible("#weaponWheel")
+        self.fingers("Move",sector("mp"))
+        self.fingers("Cancel")
+        self.wait("document.querySelector('#weaponWheel').hidden && !probe.active.size")
+        self.frames(2)
+        assert "Doppel-Korrex" in p.locator("#ammo small").text_content()
+        self.click('[data-key="swap"]')
+        self.wait("!document.querySelector('#ammo small').textContent.includes('Doppel-Korrex') && magazine()===12")
+        self.check()
+        print(f"{self.width}×{self.height} · Waffenrad ziehen, direkt wählen, abbrechen, kurz wechseln",flush=True)
+
     def run(self):
         p=self.page
         try:
@@ -333,6 +392,14 @@ class Run:
             else:
                 self.desktop()
             self.restart()
+            if self.mobile:
+                self.fingers("Start",self.center('[data-key="swap"]'))
+                self.visible("#weaponWheel")
+                assert p.locator("#sectors [data-weapon]").count()==1
+                self.fingers("End")
+                self.fingers("Start",self.center("#dial"))
+                self.fingers("End")
+                self.wait("document.querySelector('#weaponWheel').hidden")
             self.check()
             assert p.evaluate("probe.trusted") > 5
             print("Neustart, Kontrollpunkt, Fortsetzen, Rücklink und Konsole bestanden", flush=True)

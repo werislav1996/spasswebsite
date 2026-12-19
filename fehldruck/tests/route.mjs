@@ -1,8 +1,9 @@
 // Kampagne ausschliesslich mit Spielereingaben, einschliesslich Abbrechen und Wiederholen.
-// Start: node fehldruck/tests/route.mjs [leise|direkt]
+// Start: node fehldruck/tests/route.mjs [leise|direkt|erkunden|einsatz]
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {newGame,step,focus,objective} from '../mission.js'
+import {documents,found} from '../spuren.js'
 import {spots} from '../layout.js'
 import {dist,face,point,angle,clear,eyes,clamp,smokeFree} from '../space.js'
 import {active} from '../combat.js'
@@ -11,12 +12,14 @@ import {save as storeCheckpoint, load} from '../save.js'
 
 const outputIndex=process.argv.indexOf('--out')
 const output=outputIndex<0?null:process.argv[outputIndex+1]
-if(outputIndex>=0)assert(output&&['leise','direkt'].includes(process.argv[2]),'route.mjs direkt|leise --out datei.json')
+if(outputIndex>=0)assert(output&&['leise','direkt','erkunden','einsatz'].includes(process.argv[2]),'route.mjs direkt|leise|erkunden|einsatz --out datei.json')
 const dt=1/120
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
-function play(quiet,explore=false){
-  const recording={dt,route:quiet?'leise':'direkt',inputs:[],events:[],points:[]}
+function play(quiet,explore=false,field=false){
+  let lastTarget=-1,reactAt=0
+  const recording={dt,route:field?'einsatz':explore?'erkunden':quiet?'leise':'direkt',inputs:[],events:[],points:[]}
   let s=newGame(),ticks=0,checkpoints=[],ended=false,waitingForPress=false,used=[]
+  const combat={hostile:0,damage:0,bossShots:0,stamps:0,missed:0,broken:null}
   const where=q=>[q.x,q.y,q.z].map(n=>n.toFixed(2)).join('/')
   const note=()=>[s.t.toFixed(2),where(s.p),s.p.hp,objective(s)[0],s.mode,'#'+s.checkpoint].join(' · ')
   function fail(msg){
@@ -26,14 +29,23 @@ function play(quiet,explore=false){
   }
   function advance(input={}){
     let save=false
+    const health=s.p.hp+s.p.armor
     if(output)recording.inputs.push(input)
     step(s,input,dt,e=>{
       if(e.type==='save')save=true
+      if(output&&e.type==='hostile'&&e.attacker===24)recording.events.push({tick:ticks,type:'rifle'})
+      if(e.type==='hostile'&&e.attacker!==undefined){
+        combat.hostile++;if(e.attacker===24)combat.bossShots++
+        trace(note(),'Gegenfeuer',e.attacker)
+      }
+      if(e.type==='say'&&e.key==='shield')combat.broken=+(s.t-s.bossAt).toFixed(2)
+      if(e.type==='sound'&&['stamp','stampMiss'].includes(e.name)&&e.pos?.id===24){combat.stamps++;if(e.name==='stampMiss')combat.missed++}
       if(output&&['save','say','chapter','ending','kill','dead','hint','shot'].includes(e.type))
-        recording.events.push({tick:ticks,type:e.type,id:e.id,key:e.key,target:e.target,boss:e.boss,head:e.head,press:e.press})
+        recording.events.push({tick:ticks,type:e.type,id:e.id,key:e.key,target:e.target,boss:e.boss,head:e.head,press:e.press,special:e.special})
       if(e.type==='ending')ended=true
       if(e.type==='kill'||e.type==='hint'||e.type==='chapter')trace(note(),e.type,e.target??e.text??e.id)
     })
+    combat.damage+=Math.max(0,health-s.p.hp-s.p.armor)
     if(output&&(ticks%30===0||save||input.use||ended)){
       const {x,y,z,yaw,pitch}=s.p
       recording.points.push({tick:ticks,x,y,z,yaw,pitch,stage:s.stage,mode:s.mode,focus:focus(s)?.key})
@@ -51,6 +63,10 @@ function play(quiet,explore=false){
       checkpoints.push(loaded.checkpoint)
       s=loaded
     }
+    if(s.flags.swap&&!s.flags.bossDead&&ticks%36===0&&process.env.TRACE){
+      const b=s.enemies.at(-1)
+      trace(note(),'Boss',where(b),b.hp,b.yaw.toFixed(2),b.shield,b.visible,(b.wind-s.t).toFixed(2),b.state)
+    }
     if(s.mode==='dead')fail('Gestorben')
     if(s.t>900)fail('Zeitlimit der Testfahrt')
   }
@@ -60,21 +76,25 @@ function play(quiet,explore=false){
   }
   function enemy(){
     if(!s.flags.shot||s.flags.bossDead||s.transit||s.pose)return null
-    let best=Infinity,q=null
+    let best=Infinity,q=null,index=-1
     for(const e of s.enemies)if(active(s,e)){
       const d=dist(s.p,e),boss=e.kind==='boss'
       if(boss&&waitingForPress&&e.hp<=115)continue
+      if(field&&boss&&e.shield&&(!clear(s,eyes(s.p),eyes(e))||e.wind))continue
       if(d>32||d<.4)continue
       const score=d+(boss?5:0)-(e.wind?6:0)
       if(score>=best)continue
-      const target={x:e.x,y:e.y+(e.shield?1.29:1.695),z:e.z}
+      const target={x:e.x,y:e.y+(e.shield?1.29:field?1.26:1.695),z:e.z}
       if(e.shield){
-        const side=e.shield[0]?-.44:.44
-        target.x+=Math.cos(e.yaw)*side;target.z+=Math.sin(e.yaw)*side
+        const side=(e.shield[0]?-1:1)*(boss?.527:.46),ahead=boss?.7:.613
+        target.x+=Math.cos(e.yaw)*side+Math.sin(e.yaw)*ahead
+        target.z+=Math.sin(e.yaw)*side-Math.cos(e.yaw)*ahead
+        target.y=e.y+(boss?1.472:1.275)
       }
       if(!clear(s,eyes(s.p),target)||!smokeFree(s,eyes(s.p),target))continue
-      best=score;q=target
+      best=score;q=target;index=e.id
     }
+    if(field&&index!==lastTarget){lastTarget=index;reactAt=s.t+.33}
     return q
   }
   function drive(dest,stealth=quiet&&s.stage<5){
@@ -85,7 +105,7 @@ function play(quiet,explore=false){
       const {dx,dy}=aim(target)
       i.dx=clamp(dx,-.074,.074);i.dy=clamp(dy,-.064,.064)
       i.aim=true
-      if(s.t>1.89&&!s.w.reload&&s.t>=g.fireAt&&s.w.aim>.84&&Math.abs(dx)<.08&&Math.abs(dy)<.07)
+      if(s.t>reactAt&&s.t>1.89&&!s.w.reload&&s.t>=g.fireAt&&s.w.aim>.84&&Math.abs(dx)<.08&&Math.abs(dy)<.07)
         i.fire=i.pressed=true
     }else if(waitingForPress&&!dest&&!s.flags.bossDead){
       // Beim Locken verfolgen wir den Stempelträger mit dem Blick bis er an der Presse ist.
@@ -101,6 +121,16 @@ function play(quiet,explore=false){
     if(dest){
       const a=face(p,dest)-p.yaw-(i.dx||0)
       i.z=Math.cos(a);i.x=Math.sin(a)
+    }
+    // Im Einsatz verlässt Martin die rote Linie, bevor er das Visier wieder anlegt.
+    const b=s.enemies.at(-1)
+    if(field&&b.shield&&b.wind&&!target){
+      const r=aim(eyes(b))
+      i.dx=clamp(r.dx,-.074,.074);i.dy=clamp(r.dy,-.064,.064)
+    }
+    if(field&&b.shield&&b.wind&&s.t-b.raise>.14){
+      const a=face(p,{x:b.aim.x-1.76,z:b.aim.z+.2})-p.yaw-(i.dx||0)
+      i.z=Math.cos(a);i.x=Math.sin(a);i.aim=i.sprint=false
     }
     advance(i)
   }
@@ -122,7 +152,7 @@ function play(quiet,explore=false){
   }
   function use(key){
     while(s.pose)advance()
-    const target=point(spots[key])
+    const target=point(documents[key]?.pos||spots[key])
     advance(aim(target))
     if(focus(s)?.key!==key)fail('Erwartet '+key+', im Fokus '+focus(s)?.key)
     trace(note(),'F',key);used.push(key)
@@ -140,6 +170,10 @@ function play(quiet,explore=false){
     for(let j=0;j<320&&s.mode!== 'play';j++)advance({hold:true})
     assert.equal(s.mode,'play')
     assert.ok(s.flags[key==='table'?'proof':'lock'])
+  }
+  function read(key){
+    use(key);assert.equal(s.reading,key);assert.equal(s.mode,'table')
+    advance({cancel:true});assert.equal(s.mode,'play');assert(s.flags[key]);assert(!s.reading)
   }
   function examine(key){
     const b=point(spots[key])
@@ -175,17 +209,17 @@ function play(quiet,explore=false){
   }
   via([39,17.8],[50,17.8]);if(explore)examine('carbine')
   go(65.5,17.8)
-  if(explore){go(66.1,15.1);examine('rifle');go(66.1,17.7);go(72.9,16.9);examine('revolver')}
+  if(explore){go(66.1,15.1);examine('rifle');go(66.1,17.7);go(72.9,16.9);examine('revolver');go(74.6,15.35);read('abzug');go(77.25,18.9);read('nachtrag');go(74.7,17.6)}
   go(70.4,17.6)
   if(quiet||explore){
     go(70.6,13.7);use('power')
     via([70.7,10],[71,7],[76,7],[81.6,7.62],[82,14])
     go(87.7,13.45);puzzle('lock')
-    via([89.4,13.5],[89.4,9.7],[89.4,14.4])
+    via([89.4,13.5],[89.4,9.7]);if(explore){go(88,8.7);read('archiv');go(89.4,9.7);assert.equal(found(s),3)}go(89.4,14.4)
   }else go(84,17.6)
   via([89,18],[89,23.3],[85,24.2]);puzzle('table')
   if(explore){use('table');assert.equal(s.mode,'table');advance({cancel:true});assert.equal(s.mode,'play')}
-  via([88.3,24.3],[88.8,27.55]);use('plate')
+  via([88.3,24.3],[88.8,27.55]);while(s.t-s.proofAt<1.05)drive();use('plate')
   via([87,27.6],[87,31],[88,34.7])
   if(explore){
     via([79,35],[78,39.5]);examine('shotgun');via([78,35],[88,35])
@@ -227,17 +261,21 @@ function play(quiet,explore=false){
     go(50.8,57.4)
   }
   assert.equal(s.flags.bossDead,true)
+  assert(combat.hostile>=1&&combat.broken>0)
+  if(field)assert(combat.bossShots&&combat.stamps&&combat.damage>0,'Aktiver Endkampf')
   go(50.5,58.95);use('start')
   via([53.1,61.4],[53.1,68],[36,68.55],[25,68.7],[17.5,73.9]);use('newspaper')
   assert(ended);assert.equal(s.mode,'ending');assert.deepEqual(checkpoints,[1,2,3,4,5,6])
   assert.equal(s.w.slots.filter(Boolean).length,explore?3:1)
+  if(explore)assert.equal(found(s),3)
   if(output)writeFileSync(output,JSON.stringify(recording))
   const restart=newGame()
   assert.equal(restart.checkpoint,1);assert.equal(restart.stats.shots,0);assert(!restart.flags.started)
-  console.log(explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
-    checkpoints,used,health:s.p.hp,shots:s.stats.shots,kills:s.stats.kills,alarms:s.stats.alarms,press:s.flags.crushed}))
+  console.log(field?'Einsatz':explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
+    combat,bossDuration:+(s.victoryAt-s.bossAt).toFixed(2),checkpoints,used,health:s.p.hp,shots:s.stats.shots,kills:s.stats.kills,alarms:s.stats.alarms,press:s.flags.crushed}))
 }
-if(process.argv[2]==='erkunden')play(false,true)
+if(process.argv[2]==='einsatz')play(false,false,true)
+else if(process.argv[2]==='erkunden')play(false,true)
 else{
   if(process.argv[2]!=='leise')play(false)
   if(process.argv[2]!=='direkt')play(true)

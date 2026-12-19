@@ -1,4 +1,4 @@
-import {solids,ramps,decks,gateLift} from './layout.js';
+import {solids,ramps,decks,gateLift,rails,machineClock} from './layout.js';
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
 import {printing} from './world-print.js';
 import {furnish} from './world-props.js';
@@ -29,7 +29,7 @@ export function buildWorld(scene){
       else box(x+offset,ty,z+tx,depth,height,len,c,mode);
     };
     if (a==='gate') {
-      const group=begin(x,lo,z);
+      const group=begin(x,lo,z);group.name='gate-'+gate;
       if (gate==='ted'){
         segment(0,lo+.2,L,.4,.18,slate);
         for(let i=-L/2;i<=L/2;i+=.21)segment(i,y,.07,h,.085,black);
@@ -135,7 +135,11 @@ export function buildWorld(scene){
     wire(x,h+.43,z,xx,h+.43,zz,.045,steel);
     wire(x,h+.057,z,xx,h+.057,zz,.11,charcoal,'beam');
   }
-  for(const line of [[24,6,33,6],[24,10,29,10],[29,10,29,19.92],[33,6,33,16],[33,16,64,16],[32.3,20,64,20],[47,36,64,36],[47,40,64,40],[33,26,33,30,1]])rail(...line);
+  for(const line of rails)rail(...line);
+  for(const [x,z,w] of [[41,16.12,2],[52.2,39.88,2.4],[31.1,19.88,2.41]]){
+    flat(x,5.012,z,w,.235,paper,11);
+    for(const side of [-1,1])box(x+side*w*.5,5.85,z,.116,.33,.119,paper,11);
+  }
   for(const i of [-1,1])box(31+i*.46,2.61,20.13,.086,5.2,.086,petrol);
   for(let i=0;i<15;i++)box(31,i*.34+.2,20.13,.89,.06,.087,light);
   halo(29,2.51,26,.86,.86,.86,petrol,12);
@@ -146,10 +150,9 @@ export function buildWorld(scene){
   street(k,prints,moving,fadeGroup,scene);
   furnish(k,prints,moving,fadeGroup);
   finish();
-  let phase=0;
   return {update(s,dt=0) {
     const f=s.flags||{};
-    if(!f.stopped)phase+=dt;
+    const phase=machineClock(s);
     uniforms.tick.value=phase;
     uniforms.blackout.value=+!!f.power;
     for(const advance of moving)advance(s,dt,phase);

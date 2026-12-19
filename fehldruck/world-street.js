@@ -1,4 +1,5 @@
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
+import {tedPosition} from './layout.js';
 const T=globalThis.THREE,P=Math.PI,R=P/2;
 export function street(k,prints,moving,fadeGroup,scene) {
   const {box,cyl,halo,wire,flat,quad,shaft,shade,sign,poster,begin,end,random}=k;
@@ -53,23 +54,38 @@ export function street(k,prints,moving,fadeGroup,scene) {
   for(const z of [72.3,73.52,75.18,76.61])box(15.61,2.06,z,.15,2.03,.072,black);
   for(let i=0;i<11;i++) {
     box(15.63,1.22,72.52+i*.38,.17,.59,.325,i%3===0?red:light);
-    poster(prints.bad,15.74,1.29,72.52+i*.38,.316,.433,R,.01*i);
+    // Die Ausgabe in den Drahtfächern folgt dem Drucklauf in paper.js.
   }
   for(let j=0;j<5;j++){
     const zz=72.67+j*.86;
     box(15.67,2.19,zz,.13,.83,.71,j%2?paper:ox);
-    poster(j===2?prints.rota:prints.bad,15.76,2.2,zz,.64,.77,R,(j-2)*.04);
+    if(j===2)poster(prints.rota,15.76,2.2,zz,.64,.77,R,(j-2)*.04);
   }
   box(15.61,2.97,74.49,.18,.38,4.95,red,12);
   sign('MORGENROT',15.72,2.97,74.5,3.51,.34,R,white,red);
-  box(15.65,.5,74.5,.67,1,4.95,red,6);
+  // Der Korpus ist unter dem Tresen ausgespart. Die federnde Klappe geht in
+  // beide Richtungen auf und schliesst jeweils erst hinter dem Schwanz.
+  box(15.65,.5,74.01,.67,1,3.97,red,6);
+  box(15.65,.5,76.897,.67,1,.16,red,6);
+  box(15.65,.791,76.41,.67,.315,.84,red,6);
+  box(15.31,.319,76.41,.04,.639,.84,black);
+  box(15.66,.016,76.41,.72,.028,.83,black);
+  for(const side of [-1,1])box(16.012,.33,76.41+side*.398,.061,.65,.06,black);
+  const flap=begin(16.01,.61,76.41);flap.name='Katzenklappe';
+  box(16.01,.311,76.41,.043,.593,.751,black);
+  for(const j of [-1,1]){
+    box(16.01+.022*j,.297,76.41,.022,.49,.665,slate,6);
+    for(const side of [-1,1])box(16.01+.036*j,.302,76.41+side*.107,.02,.206,.044,paper,0,0,0,0);
+    box(16.01+.036*j,.355,76.41,.018,.038,.25,paper);
+  }
+  end();moving.push(s=>{flap.rotation.z=1.43*(tedPosition(s).flap||0);});
   box(15.65,.95,74.5,.99,.113,5.03,paper);
   box(15.79,1.025,74,.55,.04,.78,light,14);
   box(16.012,.64,74,.081,.25,1.05,black);
   sign('AUSGABE',16.055,.66,74,.99,.18,R,paper,null);
-  sign('NACHTVERKAUF',16.004,.66,75.94,1.62,.31,R,paper,ox);
-  box(16.03,.21,76.41,.09,.42,.49,black);
-  box(16.081,.23,76.41,.028,.38,.44,slate,6);
+  sign('NACHTVERKAUF',16.004,.68,75.41,1.09,.28,R,paper,ox);
+  box(16.002,.627,76.41,.11,.081,.869,black);
+  sign('TED',16.063,.755,76.41,.41,.175,R,paper,black);
   box(15.7,3.16,74.5,.33,.09,4.46,white,12);
   flat(16.7,.015,74.5,4.9,6.6,paper,13);
   for(const x of [15.37,18.24])box(x,1.71,72.43,.086,3.43,.095,black);

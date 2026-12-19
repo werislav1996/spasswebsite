@@ -31,6 +31,10 @@ for(const damage of [
   s=>s.w.slots[0]=null,s=>s.w.slots[0].mag=999,s=>s.w.slots[0].reserve=-1,
   s=>s.w.slot=2,s=>s.w.slots[0].id='toString',s=>s.w.grenades=3,s=>delete s.items.carbine,
   s=>s.items.mp=s.items.bow,s=>s.w.reload={id:'pistol'},s=>s.w.events=[{type:'other'}],
+  s=>s.w.focus=1.3,s=>s.w.optic=-1,s=>s.w.reducedMotion=5,s=>s.w.impulse='0.3',
+  s=>s.w.outgoing={gun:s.w.slots[0]},s=>s.salvo=4,s=>s.reading='abzug',
+  s=>s.pose={id:'throw',item:'chair',start:2,duration:.4},
+  s=>s.enemies[4].flank={x:0},s=>s.enemies[2].vy='12',
   s=>s.stats.seconds=[99],s=>s.projectiles=[{item:'invalid'}],s=>s.something={constructor:{}}
 ]){
   const s=newGame();damage(s);storage.set(key,JSON.stringify(s));assert.equal(load(),null,damage.toString());corrupt++

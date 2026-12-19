@@ -1,5 +1,7 @@
 import {clamp,dist,face,truck,angle} from './space.js'
-import {labGlass,laraWalk} from './labor.js'
+import {labGlass,laraWalk,labPose} from './labor.js'
+import {tedPosition,DEPART_AT,solids} from './layout.js'
+import {portrait,reach} from './world-acting.js'
 const T=globalThis.THREE,ink=0x101017,coat=0x313136,gray=0x7d7b77,red=0xd52a29,paper=0xeee9d7,teal=0x158988,brass=0xc89a51
 const forms=[new T.BoxGeometry(),new T.SphereGeometry(.5,12,8),new T.CylinderGeometry(.5,.5,1,12),new T.CylinderGeometry(.31,.5,1,9),new T.ConeGeometry(.5,1,6)].map(g=>g.index?g.toNonIndexed():g)
 const paint=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
@@ -24,18 +26,63 @@ function bake(root){
   o.add(new T.Mesh(g,paint));delete o.buffer
  })
 }
-function portrait(o,img,w,h,z){
- const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*img.height/img.width)
- const ctx=c.getContext('2d');ctx.filter='grayscale(1) contrast(1.4)';ctx.drawImage(img,0,0,c.width,c.height)
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
- const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,alphaTest:.4}))
- m.position.z=z;o.add(m);return m
+const smooth=v=>clamp(v)**2*(3-2*clamp(v))
+const contact=new T.Vector3(),facing=new T.Quaternion(),swingTurn=new T.Quaternion()
+const lineTop=new T.Vector3(),lineBottom=new T.Vector3(),jointA=new T.Vector3(),jointB=new T.Vector3()
+const along=new T.Vector3(0,1,0),direction=new T.Vector3()
+function tearCord(r,e,age){
+ const tearing=age>=0&&age<.89
+ r.cord.visible=!!(e.shield||tearing)&&e.y>4&&e.z>34&&e.z<42
+ if(!r.cord.visible)return
+ const pull=tearing?1-smooth((age-.36)/.29):0,release=tearing?smooth((age-.32)/.47):0
+ const hand=r.limbs[0]
+ if(pull)reach(r,hand,-.633,.942-.69*smooth(age/.36),.308,pull,false)
+ r.root.worldToLocal(lineTop.set(49.48,7.875,39.15))
+ if(tearing)r.root.worldToLocal(hand.wrist.getWorldPosition(lineBottom))
+ else lineBottom.set(-.46,1.54,-.084)
+ lineBottom.lerp(lineTop,.998*release)
+ jointA.copy(lineTop)
+ for(let i=0;i<r.links.length;i++){
+  const seg=r.links[i],u=(i+1)/r.links.length,curve=Math.sin(Math.PI*u)
+  jointB.lerpVectors(lineTop,lineBottom,u)
+  jointB.y-=(.237-pull*.207)*curve*(1-release)
+  jointB.z+=curve*(.058+.16*Math.sin(age*18)*release)
+  seg.position.lerpVectors(jointA,jointB,.5)
+  direction.subVectors(jointB,jointA)
+  seg.scale.y=Math.max(.001,direction.length())
+  seg.quaternion.setFromUnitVectors(along,direction.normalize())
+  jointA.copy(jointB)
+ }
+}
+const tables=solids.filter(b=>['cart','desk','newsroom','lightbox','coffee'].includes(b.kind))
+// Im Nahbereich trifft die Kante der Platte. Ohne Tisch endet der Schlag am Boden.
+function imprint(e,boss){
+ const sin=Math.sin(e.yaw),cos=Math.cos(e.yaw),reach=boss?.849:.642
+ let x=e.x+reach*sin-.176*cos,z=e.z-reach*cos-.176*sin,y=e.y,score=Infinity
+ for(const b of tables){
+  const top=b.y+b.h*.5
+  if(top-e.y<.7||top-e.y>1.03)continue
+  const bx=clamp(e.x+sin*.82,b.x-b.w*.5+.101,b.x+b.w*.5-.101)
+  const bz=clamp(e.z-cos*.82,b.z-b.d*.5+.101,b.z+b.d*.5-.101)
+  const dx=bx-e.x,dz=bz-e.z,u=dx*sin-dz*cos,v=dx*cos+dz*sin
+  if(u<.217||u>(boss?.947:.786)||Math.abs(v)>.487)continue
+  const d=Math.hypot(u-.741,v+.148)
+  if(d<score){score=d;x=bx;z=bz;y=top-.078}
+ }
+ return {x,y:y+(boss?1.124:.604),z}
 }
 function person(root,kind,images){
  const boss=kind==='boss',large=boss||kind==='shield',ally=!!images[kind]
  const body=joint(root,0,.88),head=joint(body,0,.77,0),l=large?1.21:1
  const suit=ally?teal:boss?paper:kind==='radio'?0x4b4847:coat
- const limbs=[],hinges=[]
+ const limbs=[],hinges=[],panels=[],folds=[],links=[]
+ const cord=boss?joint(root):null
+ if(boss)for(let i=0;i<8;i++){
+  const knot=joint(cord);links.push(knot)
+  shape(knot,i%2?paper:red,0,0,0,.047,1.022,.046,2)
+  if(i===7)shape(knot,brass,0,.287,0,.085,.415,.081,2)
+ }
+ let express=null,eyes=null
  shape(body,ink,0,.28,0,.56*l,.69,.375,3,Math.PI)
  shape(body,suit,0,.33,-.01,.52*l,.62,.38,3,Math.PI)
  shape(body,ink,0,.06,0,.51*l,.11,.39)
@@ -56,8 +103,12 @@ function person(root,kind,images){
   shape(arm,ink,0,-.015,0,.226,.215,.253,1)
   shape(arm,ally?teal:red,0,-.104,0,.218,.067,.242,2)
   shape(elbow,suit,0,-.149,0,.19,.29,.213,3)
-  shape(elbow,ink,0,-.314,0,.163,.19,.18,1)
-  limbs.push({arm,elbow,leg,knee,side})
+  const wrist=joint(elbow,0,-.315,0)
+  shape(wrist,ink,0,.01,0,.143,.141,.144,1)
+  shape(wrist,gray,0,.071,0,.162,.045,.168,2)
+  for(let j=0;j<4;j++)shape(wrist,ally?0xcebaa8:gray,.036*(j-1.5),-.066,.023,.033,.079,.083,0,-.37)
+  shape(wrist,ally?0xcebaa8:coat,-side*.063,-.009,.059,.059,.105,.049,0,-.33,0,side*.31)
+  limbs.push({arm,elbow,leg,knee,wrist,side})
  }
  shape(body,ink,0,.61,0,.386,.15,.424,3,Math.PI)
  shape(head,ally?0xb79b86:ink,0,0,0,.37,.443,.365,1)
@@ -66,13 +117,15 @@ function person(root,kind,images){
   shape(head,hair,0,.048,-.039,.419,.418,.38,1)
   if(kind==='lara')for(const t of [-1,1])shape(head,hair,t*.164,-.04,0,.133,.45,.26,1,0,0,.22*t)
   else shape(head,hair,0,.118,-.245,.24,.316,.217,1,.44)
-  portrait(head,images[kind],.365,kind==='lara'?.419:.496,.215)
+  express=portrait(head,images[kind],.413,kind==='lara'?.471:.504,.218,kind)
+  shape(head,brass,-.163,-.099,.093,.026,.061,.024,1)
   shape(body,paper,.15,.363,.212,.117,.152,.011);shape(body,teal,.15,.386,.22,.084,.057,.011)
  }else{
   shape(head,boss?brass:paper,0,-.01,.074,.326,.375,.295,3,Math.PI)
   shape(head,ink,0,.038,.2,.347,.096,.066)
+  eyes=joint(head,0,.041,.239)
   for(const j of [-1,1]){
-   shape(head,boss?red:paper,j*.087,.041,.239,.087,.021,.01,0,0,0,j*.21)
+   shape(eyes,boss?red:paper,j*.087,0,0,.088,.023,.011,0,0,0,j*.21)
    shape(head,ink,j*.128,-.063,.193,.04,.165,.034,0,0,0,-j*.39)
   }
   shape(head,boss?0xffdc86:gray,0,-.025,.232,.06,.113,.069,4)
@@ -90,14 +143,18 @@ function person(root,kind,images){
    shape(head,red,-.093,.055,.46,.098,.098,.015,1)
   }
   if(boss)for(let j=-4;j<=4;j++){
-   const cape=joint(body,j*.09,.595,-.254);cape.rotation.set(.22,0,j*.106)
+   const cape=joint(body,j*.09,.595,-.254);folds.push(cape);cape.rotation.set(.22,0,j*.106)
    shape(cape,j%2?paper:0xbabab6,0,-.478,0,.125,1.038,.09)
    for(let k=0;k<7;k++)shape(cape,ink,0,-.58-k*.05,-.05,.086,.021,.01)
    shape(cape,red,0,-.937,0,.135,.039,.11)
   }
  }
  const weapon=joint(limbs[0].elbow,0,-.315,0),stamp=joint(limbs[1].elbow,0,-.29,0)
+ const mag=joint(weapon,0,-.132,-.038)
  if(!ally){
+  shape(mag,ink,0,.033,-.063,.091,.156,.286)
+  shape(mag,gray,0,.033,-.19,.105,.167,.051)
+  for(let j=0;j<3;j++)shape(mag,gray,.047,.031,-.136+j*.044,.012,.073,.019)
   const length=kind==='sniper'?.94:.54
   shape(weapon,ink,0,-.158,.045,.117,length,.16)
   shape(weapon,gray,0,-.14,.139,.092,length*.76,.045)
@@ -107,50 +164,129 @@ function person(root,kind,images){
   shape(stamp,brass,0,-.18,0,.072,.6,.072,2)
   shape(stamp,ink,0,-.515,0,.413,.118,.235)
   shape(stamp,red,0,-.579,0,.392,.029,.215)
-  if(boss)stamp.scale.setScalar(1.65)
+  if(boss){
+   stamp.scale.setScalar(1.65)
+   shape(stamp,ink,0,-.106,0,.09,.24,.09,2)
+   for(const h of [-.36,-.425])shape(stamp,gray,0,h,0,.134,.033,.134,2)
+   for(const i of [-1,1]){
+    shape(stamp,brass,.12*i,-.461,0,.051,.158,.173,0,0,0,-i*.68)
+    shape(stamp,brass,.19*i,-.515,0,.028,.126,.248)
+    shape(stamp,red,0,-.52,.119*i,.294,.052,.013)
+   }
+  }
  }
  const shield=joint(body,0,-.12,.43)
  if(large){
   for(const side of [-1,1]){
-   shape(shield,ink,side*.305,.29,0,.661,1.31,.124,0,0,side*.18)
-   shape(shield,gray,side*.305,.262,.051,.59,1.17,.052,0,0,side*.18)
-   shape(shield,red,side*.304,.208,.091,.61,.106,.019,0,0,side*.18)
-   const h=joint(shield,-side*.46,.52,.078);hinges.push(h)
+   const panel=joint(shield);panels.push(panel)
+   shape(panel,ink,-side*.305,.29,0,.661,1.31,.124,0,0,-side*.18)
+   shape(panel,gray,-side*.305,.262,.051,.59,1.17,.052,0,0,-side*.18)
+   shape(panel,red,-side*.304,.208,.091,.61,.106,.019,0,0,-side*.18)
+   for(let j=0;j<4;j++)shape(panel,ink,-side*.302,.57+j*.064,.089,.321,.024,.016,0,0,-side*.18)
+   if(boss){
+    for(let i=0;i<4;i++)shape(panel,paper,-side*(.082+i*.106),.02+i*.016,.073,.102,.077,.023,0,0,0,-side*.17)
+    shape(panel,brass,-side*.46,.52,.071,.216,.332,.044,0,0,0,-side*.09)
+   }
+   const h=joint(panel,-side*.46,.52,.078);hinges.push(h)
    shape(h,brass,0,0,0,.157,.295,.105);shape(h,paper,0,0,.06,.123,.243,.055)
    shape(h,ink,0,0,.105,.065,.065,.012,1)
   }
   shape(shield,ink,0,.727,.117,.61,.102,.056)
  }
  bake(root)
- return {root,body,head,limbs,shield,stamp,weapon,hinges,kind}
+ return {root,body,head,limbs,shield,stamp,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links}
 }
 function pose(r,e,t){
- const {body,head,root,limbs,weapon,shield,stamp,hinges}=r
+ const {body,head,root,limbs,weapon,shield,stamp,hinges,panels,mag}=r
  const boss=e.kind==='boss',hit=clamp(1-(t-e.hit)/.29),dead=e.dead>=0?clamp((t-e.dead)/.43):0
- const swing=e.wind?clamp((t-e.raise)/(e.wind-e.raise)):0,attack=clamp(1-(t-(e.slam??-3))/.55)
+ const swing=e.wind?clamp((t-e.raise)/(e.wind-e.raise)):0
+ const after=t-(e.slam??-3),stuck=t-(e.missedAt??-3)
+ const planted=stuck>=0&&stuck<1.19?1-smooth((stuck-.77)/.42):0
+ const impact=Math.max(planted,clamp(1-after/.47))
+ const strike=e.wind&&(e.kind==='melee'||boss&&!e.shield)?smooth((swing-.706)/.294):0
+ const attack=Math.max(impact,strike)
  const reload=clamp((e.reload-t)/2.2),walk=clamp(e.walk/1.7),phase=e.phase
+ const step=walk*(1-attack)
+ const breakAge=t-(e.breakAt??-3),broken=smooth(breakAge/.48),opening=boss?smooth((t-(e.deployAt??-1))/.42):1
  root.position.set(e.x,e.y+.012+dead*.22,e.z)
  root.rotation.set(0,Math.PI-(dead?e.fall:e.yaw),0);root.rotateX(1.53*dead*dead)
  root.scale.setScalar(boss?1.145:1)
- body.position.y=.875+Math.abs(Math.sin(phase))*.038*walk+.009*Math.sin(t*2.6+e.id)
- body.rotation.set(.13*walk-.31*hit+.33*attack,hit*.37*e.direction,hit*.24*e.direction)
- head.rotation.set(-hit*.39+.19*reload,.44*Math.sin(t*2+e.id)*(e.state==='combat'?.08:1),-.17*hit)
- shield.visible=!!e.shield;shield.rotation.x=e.shield?.12*Math.sin(t*2):1.28
- hinges.forEach((m,i)=>m.visible=!!e.shield?.[i])
- stamp.visible=e.kind==='melee'||boss&&!e.shield;weapon.visible=!stamp.visible
- for(const {side,arm,elbow,leg,knee} of limbs){
-  const q=Math.sin(phase)*side*walk
-  leg.rotation.x=q*.51;leg.rotation.z=side*.085;knee.rotation.x=Math.max(0,-Math.cos(phase)*side)*walk*.73
-  arm.rotation.z=side*(.09+.44*hit+dead*.6)
-  arm.rotation.x=stamp.visible?(side>0?-1.02-swing*1.86+attack*1.13:-.49+q*.63):-.45+q*.28-(e.state==='combat'?.71:0)+reload*.69
-  elbow.rotation.x=stamp.visible?-.39:e.state==='report'?-2.21:side>0?-.96-reload:.0-.48
-  arm.rotation.y=-side*.24
+ body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.008*Math.sin(t*2.6+e.id)-.108*attack
+ body.position.z=.193*attack
+ body.rotation.set(.13*step-.31*hit+.422*attack,hit*.37*e.direction-.174*swing,hit*.24*e.direction-.104*planted)
+ head.rotation.set(-hit*.39+.19*reload+.081*attack,.44*Math.sin(t*2+e.id)*(e.state==='combat'?.08:1),-.17*hit)
+ if(r.eyes){
+  r.eyes.scale.y=1-.87*hit+.38*swing
+  r.eyes.position.x=Math.sin(t*1.72+e.id)*.018*(e.state==='combat'?.12:1)
  }
+ for(let i=0;i<r.folds.length;i++)r.folds[i].rotation.x=.22+.13*step*Math.sin(phase+i*.56)+.23*attack
+ shield.visible=!!e.shield||breakAge>=0&&breakAge<.48
+ shield.rotation.x=e.shield?.038*Math.sin(t*2):broken*.66
+ hinges.forEach((m,i)=>{
+  const side=i?1:-1
+  m.visible=!!e.shield?.[i]
+  const split=e.shield?0:broken
+  panels[i].rotation.y=-side*((1-opening)*1.47+(e.shield&&!m.visible?.37:0)+split*1.39)
+  panels[i].rotation.z=side*split*.92
+  panels[i].position.set(-side*split*.88,-split*split*1.08,.36*split)
+ })
+ stamp.visible=e.kind==='melee'||boss&&!e.shield;weapon.visible=!stamp.visible
+ const ready=stamp.visible&&!e.wind&&e.braced&&!dead&&!planted
+ const slide=Math.sin(Math.PI*smooth((1-reload-.24)/.47))
+ const grip=reload?smooth((1-reload)/.20)*smooth(reload/.27):0
+ mag.position.z=-.038-.29*slide;mag.rotation.x=slide*.49
+ weapon.rotation.set(.124-.31*reload,0,.52*grip)
+ for(const j of limbs){
+  const {side,arm,elbow,leg,knee}=j,q=Math.sin(phase)*side*step
+  leg.rotation.x=q*.51-.22*attack;leg.rotation.z=side*.085
+  knee.rotation.x=Math.max(0,-Math.cos(phase)*side)*step*.73+.41*attack
+  arm.rotation.z=side*(.09+.44*hit+dead*.6)
+  arm.rotation.x=stamp.visible?(side>0?-1.02-swing*1.86+attack*.16:-.49+q*.63-.72*attack):-.45+q*.28-(e.state==='combat'?.71:0)+reload*.69
+  elbow.rotation.set(stamp.visible?-.39:e.state==='report'?-2.21:side>0?-.96-reload:-.48,0,0)
+  arm.rotation.y=-side*.24
+  // Das Handgelenk dreht sich unabhängig vom Ellbogen.
+  j.wrist.rotation.set(-.08+.31*grip,side*.08,side*(.18+.11*hit))
+ }
+ if(ready){
+  reach(r,limbs[1],.012,.157,.376,1,false)
+  reach(r,limbs[0],.004,.338,.408,1,false)
+ }else if(!stamp.visible&&e.state==='report')reach(r,limbs[1],.208,.719,.17,1,false)
+ else if(!stamp.visible&&e.shield){
+  reach(r,limbs[1],.261,.327,.32,1,false)
+  reach(r,limbs[0],-.829,.467,.312,1,false)
+  limbs[0].elbow.getWorldQuaternion(weapon.quaternion).invert()
+  weapon.quaternion.multiply(root.getWorldQuaternion(facing))
+  weapon.rotateX(-1.48-.06*Math.sin(t*3))
+ }
+ else if(!stamp.visible&&grip>.001){
+  contact.set(.048,.027,-.076);mag.localToWorld(contact)
+  reach(r,limbs[1],contact.x,contact.y,contact.z,grip)
+ }
+ if(stamp.visible){
+  const arm=limbs[1]
+  if(ready||attack>.001){
+   // Der übergrosse Stempel bleibt beim Fehlhieb unten. Während des
+   // Heraushebelns zuckt der Stiel, dann nimmt die zweite Hand den Griff.
+   if(attack>.001){
+    const mark=imprint(e,boss)
+    reach(r,arm,mark.x,mark.y,mark.z,attack)
+    reach(r,limbs[0],mark.x,mark.y+.173,mark.z,planted*smooth(stuck/.18))
+   }
+   const from=swingTurn.set(-.04,0,0,.9992)
+   arm.elbow.getWorldQuaternion(stamp.quaternion).invert()
+   stamp.quaternion.multiply(root.getWorldQuaternion(facing))
+   stamp.rotateZ(ready?Math.PI+Math.sin(t*3)*.063:planted*Math.sin(stuck*24)*.072)
+   if(ready)stamp.rotateX(-.27)
+   else stamp.quaternion.slerp(from,1-attack)
+  }else stamp.rotation.set(-.08,0,0)
+ }
+ if(r.cord)tearCord(r,e,breakAge)
 }
 function cat(scene,images){
  const root=joint(scene),head=joint(root,0,.38,.296),tail=joint(root,0,.28,-.308),paws=[]
+ root.name='General Ted'
  shape(root,0x54535a,0,.267,0,.395,.421,.76,1);shape(root,paper,0,.28,.269,.26,.29,.166,1)
- shape(head,coat,0,0,0,.45,.392,.377,1);portrait(head,images.ted,.45,.449,.202)
+ shape(head,coat,0,0,0,.45,.392,.377,1);const express=portrait(head,images.ted,.458,.476,.212,'ted')
  shape(root,teal,0,.274,.251,.411,.068,.359,2)
  for(const side of [-1,1]){
   shape(head,gray,.147*side,.164,0,.146,.217,.165,4,0,0,-side*.29)
@@ -169,12 +305,42 @@ function cat(scene,images){
   shape(curl,j%2?gray:coat,Math.sin(a)*.285,.099,Math.cos(a)*.354,.13,.126,.15,1)
  }
  bake(curl)
- return {root,head,tail,paws,curl}
+ return {root,head,tail,paws,curl,express}
 }
 function delivery(scene,images){
  const root=joint(scene),cab=joint(root,0,0,2.14),door=joint(cab,-1.16,1.45,.86),wheels=[]
- shape(root,ink,0,.575,0,2.4,.422,6.71);shape(root,paper,0,1.928,-1.115,2.48,2.46,4.74)
- shape(root,red,0,1.57,-1.12,2.505,.33,4.76)
+ root.name='Dianas Laster'
+ const hatch=joint(root,0,3.151,-1.43),shutter=joint(root,-1.223,3.049,-1.43)
+ hatch.name='Dachluke';shutter.name='Laderollo'
+ shape(root,ink,0,.575,0,2.4,.422,6.71)
+ shape(root,gray,0,.789,-1.115,2.48,.157,4.74)
+ // Das Ladegut gelangt von oben an die geöffnete Seitenwand. Die Klappe
+ // kann erst nach dem letzten Paket schliessen.
+ for(const [x,w,z,d] of [[0,2.48,-2.86,1.25],[0,2.48,.315,1.88],[-1.026,.428,-1.43,1.61],[1.026,.428,-1.43,1.61]])shape(root,paper,x,3.08,z,w,.116,d)
+ shape(hatch,gray,0,0,0,1.71,.068,1.64)
+ for(let i=-2;i<=2;i++)shape(hatch,ink,i*.321,.037,0,.028,.024,1.57)
+ for(const z of [-3.434,1.205]){
+  shape(root,paper,0,1.942,z,2.461,2.199,.104)
+  shape(root,red,0,1.57,z,2.479,.33,.116)
+ }
+ for(const [x,z,d] of [[1.192,-1.115,4.74],[-1.192,-2.974,1.022],[-1.192,.425,1.66]]){
+  shape(root,paper,x,1.942,z,.096,2.198,d)
+  shape(root,red,x,1.57,z,.118,.33,d)
+  for(const dz of [-d/2+.045,d/2-.045])shape(root,ink,x,1.95,z+dz,.124,2.23,.068)
+ }
+ shape(root,ink,0,.883,-1.43,1.64,.041,1.92)
+ shape(root,teal,1.125,1.95,-1.43,.03,1.97,1.97)
+ for(let i=0;i<13;i++)shape(shutter,i===8||i===9?red:paper,0,-.087-i*.167,0,.061,.165,2.052)
+ shape(shutter,ink,0,-2.142,0,.095,.068,2.055)
+ shape(shutter,ink,-.042,-2.02,0,.072,.061,.421)
+ const column=joint(cab,-.60,1.856,.634)
+ column.rotation.x=-.47
+ for(let i=0;i<14;i++){
+  const a=i*Math.PI/7
+  shape(column,ink,Math.sin(a)*.227,Math.cos(a)*.227,0,.113,.033,.038,0,0,0,-a)
+ }
+ shape(column,ink,0,0,0,.395,.074,.056)
+ shape(column,gray,0,0,.13,.126,.29,.126,2,Math.PI/2)
  shape(cab,teal,0,1.115,.18,2.37,1.04,2.37);shape(cab,ink,0,2.66,0,2.49,.179,2.18)
  shape(cab,ink,0,.704,1.42,2.54,.24,.229)
  for(let i=-3;i<=3;i++)shape(cab,ink,0,1.084+i*.071,1.402,1.188,.042,.08)
@@ -196,12 +362,12 @@ function delivery(scene,images){
  bake(root)
  const diana=person(joint(cab,-.6,.66,.18),'diana',images)
  for(const l of diana.limbs){l.arm.rotation.x=-1.25;l.elbow.rotation.x=-.39;l.leg.rotation.x=-1.41}
- return {root,door,diana,lights,wheels}
+ return {root,door,diana,lights,wheels,hatch,shutter,column}
 }
 export function cast(scene,images,s){
  const rigs=s.enemies.map(e=>person(joint(scene),e.kind,images)),ted=cat(scene,images),van=delivery(scene,images)
  const lara=person(joint(scene,85,5,27.52),'lara',images)
- lara.root.rotation.y=Math.PI
+ lara.root.name='Lara';lara.root.rotation.y=Math.PI
  const reflection=person(joint(scene),'boss',images),twin=person(joint(scene),'boss',images)
  labGlass(scene,twin)
  const shadowMat=new T.MeshBasicMaterial({color:0x080808,transparent:true,opacity:.51,depthWrite:false})
@@ -221,48 +387,85 @@ export function cast(scene,images,s){
   const car=truck(s)
   van.root.position.set(car.x,0,car.z);van.root.rotation.y=car.angle
   van.door.rotation.y=s.stage<4?clamp(1-(t-s.vanAt)*1.95)*.83:0
-  van.diana.head.rotation.y=car.speed?-.94:-.28+.26*Math.sin(t*1.43);van.diana.body.rotation.y=car.speed?-.6:0
-  for(const w of van.wheels){w.wheel.rotation.x-=car.speed*dt*1.95;w.pivot.rotation.y=w.front?car.steer:0}
+  const age=f.started?t-s.printAt:-20,load=smooth((age-2.7)/.57)*(1-smooth((age-6.17)/(DEPART_AT-6.17)))
+  van.hatch.position.z=-1.43+load*1.731
+  van.shutter.scale.y=1-load*.937
+  van.column.rotation.z=-car.steer*1.7
+  const driver=van.diana,reverse=car.speed<0?1:0
+  const signal=Math.max(smooth((age-4.22)/.58)*(1-smooth((age-6.04)/.53)),
+    smooth((age-DEPART_AT-3.7)/.43)*(1-smooth((age-DEPART_AT-5.8)/.57)))
+  driver.body.rotation.set(.04+.08*Math.abs(car.steer),-.67*reverse-.48*signal,-.21*reverse+.13*signal)
+  driver.head.rotation.set(.021+.063*Math.sin(12*t)*signal,-.81*reverse-.91*signal-.15+.12*Math.sin(t*1.43),.092*Math.sin(t*2.42))
+  driver.express(t,driver.head.rotation.y,reverse&&t-s.vanAt<2.9||signal>.67)
+  for(const l of driver.limbs){
+   contact.set(.184*l.side,.115,-.018);van.column.localToWorld(contact)
+   reach(driver,l,contact.x,contact.y,contact.z)
+   if(l.side<0){
+    reach(driver,l,-.622,.673,-.384+.087*Math.sin(5*t),signal,false)
+    l.wrist.rotation.z=-.74*signal
+   }
+  }
+  const drive=s.stage<3?0:smooth((t-(s.officeAt??t-20))/13.6)
+  const travel=15*car.turn-(72+7.5*Math.PI)*drive-clamp(age-DEPART_AT,0,8.2)*11.71
+  for(const w of van.wheels){w.wheel.rotation.x=travel*1.95;w.pivot.rotation.y=w.front?car.steer:0}
   van.lights.visible=Math.abs(car.speed)<1
-  const a=clamp((t-(s.tableAt??1e6))/.94),b=clamp((t-(s.proofAt??1e6))/1.3)
-  const wave=s.stage===2&&!f.blind&&p.x>39&&p.z<28
-  lara.root.position.set(85+3*b,5,27.52)
-  lara.root.rotation.y=Math.PI
-  const running=laraWalk(lara,s)
-  lara.head.rotation.set(.18*Math.sin(t*1.67),clamp(angle(Math.PI-face(lara.root.position,p)-lara.root.rotation.y),-.56,.56),.085)
+  const lab=labPose(s),wave=s.stage===2&&!f.blind&&p.x>39&&p.z<28
+  lara.root.position.set(lab.x,5,lab.z);lara.root.rotation.y=lab.turn
+  const running=laraWalk(lara,s)||lab.walking
+  const bend=lab.push*.60+lab.grasp*.39
+  lara.body.position.set(0,.884-.146*bend,.411*bend)
+  lara.body.rotation.x=bend
+  const gaze=clamp(angle(Math.PI-face(lara.root.position,p)-lara.root.rotation.y),-.71,.71)
+  lara.head.rotation.set(.108*Math.sin(t*1.67)-bend*.68,gaze*(1-bend),.085)
+  lara.express(t,gaze,wave&&f.warning||lab.push>.15||t-s.proofAt<2.52)
   for(const j of lara.limbs){
    const cycle=running?Math.sin(13*t)*j.side:0
    j.leg.rotation.x=cycle*.62;j.knee.rotation.x=running?.63*Math.max(0,Math.cos(13*t)*j.side):0
-   j.arm.rotation.set(-.37-.8*Math.sin(a*Math.PI)-1.1*Math.sin(b*Math.PI)-.43*cycle,0,j.side*.06)
-   j.elbow.rotation.x=-.81+Math.sin(3*t)*.062
+   j.arm.rotation.set(-.37-.43*cycle,0,j.side*.06)
+   j.elbow.rotation.set(-.81+Math.sin(3*t)*.062,0,0)
+   j.wrist.rotation.set(.23*bend,0,j.side*.11)
+   reach(lara,j,85-j.side*.491,6.015,lab.labZ+.504,lab.push)
+   reach(lara,j,lab.plateX+j.side*.186,6.083,lab.plateZ-.278,lab.grasp)
   }
-  if(wave){lara.limbs[0].arm.rotation.x=-2.5;lara.limbs[0].elbow.rotation.x=-.36;lara.limbs[0].arm.rotation.z=.33*Math.sin(t*7)}
+  if(wave){
+   const hand=lara.limbs[0]
+   reach(lara,hand,-.51+.154*Math.sin(t*7),1.014,.208,1,false)
+   hand.wrist.rotation.z=.41*Math.cos(7*t)
+  }
+  if(f.pa)reach(lara,lara.limbs[1],.218,.767,.134,1,false)
   const gone=t-(s.proofAt??1e6)
   reflection.root.visible=gone>=0&&gone<3.68
   twin.root.visible=reflection.root.visible&&p.z<26.51&&p.x>81&&p.x<94&&p.z>19
   if(reflection.root.visible){
    const retreat=clamp((gone-1.24)/2.44),turn=clamp((gone-1.09)*2.2)
-   const ghost={...s.enemies.at(-1),x:88.48+retreat*retreat*7.2,y:5,z:20.63-3.88*retreat,
+   const ghost={...s.enemies.at(-1),braced:false,breakAt:undefined,missedAt:undefined,x:88.48+retreat*retreat*7.2,y:5,z:20.63-3.88*retreat,
     yaw:-2.68+3.99*turn,walk:2*turn,phase:gone*10,shield:null,hit:-5,wind:0,reload:0}
    for(const r of [reflection,twin]){
     pose(r,ghost,t);r.stamp.visible=false;r.weapon.visible=false
     r.head.rotation.y=-.18+.23*Math.sin(gone*2.6)
    }
   }
-  const u=clamp((t-2.02)/1.84),q=clamp((t-s.tedAt)/1.94),end=f.started&&dist(p,{x:16,z:74})<13
-  ted.root.visible=s.mode==='title'||t<3.86&&!s.practice||f.calledTed&&q<1||end
-  const sleeping=s.mode==='ending'
-  if(end){const settle=sleeping?clamp((t-s.endAt)/1.48):0
-   ted.root.position.set(15.92,1.061,74.02);ted.root.rotation.y=1.02-.5*settle;ted.root.scale.set(1,1-.23*settle,.87)}
-  else if(f.calledTed){ted.root.position.set(64.335,5.62,44.52-4.28*q);ted.root.rotation.y=Math.PI}
-  else{ted.root.position.set(16.13-u*1.18,1.035-u*.99,73.27-u*.9);ted.root.rotation.y=1.01-2.71*u;ted.root.scale.setScalar(1)}
-  ted.head.position.set(sleeping?.09:0,sleeping?.297:.38,sleeping?.191:.296)
-  ted.head.rotation.set(sleeping?-.46:-.11+.11*Math.sin(t*3),sleeping?.68:.29*Math.sin(t*2.27),sleeping?-.27:.12*Math.sin(t*2))
-  ted.tail.visible=!sleeping;ted.curl.visible=sleeping
-  if(sleeping)ted.head.scale.set(1,1.18,1)
-  else ted.head.scale.setScalar(1)
-  ted.tail.rotation.x=sleeping?-1.33:Math.sin(t*3)*.18;ted.tail.rotation.z=.43*Math.sin(t*2)
-  for(const {paw,sign} of ted.paws)paw.rotation.x=q>.84&&sign>0?-1.22:(q>0&&q<1||u>0&&u<1)?sign*Math.sin(t*22)*.69:0
+  const cat=tedPosition(s),curl=cat.curl||0,check=cat.check||0,duck=cat.crouch||0
+  const jump=Math.sin((cat.jump||0)*Math.PI),walk=cat.gait||0,latch=cat.latch||0
+  ted.root.visible=cat.visible
+  ted.root.position.set(cat.x,cat.y,cat.z);ted.root.rotation.y=cat.yaw
+  ted.root.scale.set(1-.07*duck,1-.283*curl-.264*duck,1-.24*curl)
+  ted.head.position.set(.14*curl,.38-.11*curl-.052*check,.296-.17*curl+.026*jump)
+  const look=.29*Math.sin(t*2.27)
+  ted.head.rotation.set(-.11+.11*Math.sin(t*3)+.45*check+.29*curl-.31*latch,
+    look*(1-curl)-.43*check+1.32*curl,.12*Math.sin(t*2)-.31*curl-.24*check)
+  ted.express(t,look,!!cat.duct&&latch>.84,curl)
+  ted.tail.visible=curl<.62;ted.curl.visible=curl>.46
+  ted.curl.rotation.y=(1-curl)*1.81
+  ted.head.scale.set(1,1+.21*curl,1)
+  ted.tail.rotation.x=Math.sin(t*3)*.18-1.49*curl-1.27*duck-1.1*jump
+  ted.tail.rotation.z=.43*Math.sin(t*2)+curl*.64
+  for(const {paw,sign} of ted.paws){
+   const front=paw.position.z>0,right=sign>0&&front
+   const stride=sign*Math.sin(t*22)*.69*walk
+   paw.rotation.set(stride*(1-latch)+(front?-1.08:1.04)*jump+(right?-2.22*check-1.58*latch:0)+.59*curl,0,
+    right?-.47*check+.25*latch:0)
+  }
  }
  return {rigs,update,pose}
 }

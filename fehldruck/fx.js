@@ -1,6 +1,6 @@
 // Kurze Effekte im selben Weltkoordinatensystem wie der Treffer.
 // Alle Geometrien und der Abziehbildbogen bleiben über Kontrollpunkte hinweg bestehen.
-import {floorAt,solids} from './layout.js';
+import {floorAt,solids,machineProgress} from './layout.js';
 import {clamp,vec,eyes,add,wall,dist,len,ground} from './space.js';
 import {muzzle} from './weapons.js';
 const T=globalThis.THREE, P=Math.PI, R=P/2;
@@ -209,6 +209,15 @@ export function createFX(scene){
     }
     if(e.type==='blood'&&!e.ko){spray(s,e,options);return;}
     if(e.type!=='kill'||e.ko)return;
+    if(s.enemies[e.target]?.kind==='radio'){
+      const radio=toss('radio',e.at,1.23,1.8,2.7,.344,charcoal,3.8);
+      radio.turn=7.8;
+    }
+    if(['roll','bundle','conveyor'].includes(e.id)){
+      const v=e.id==='roll'?1:e.id==='conveyor'?-1:0;
+      for(let j=0;j<14;j++)toss('paper',e.at,v*2.7+signed()*1.4,random()*3.7,1+signed()*2.8,
+        .21+random()*.18,paperCuts[j%4],.81+random());
+    }
     if(e.press){
       const obj=toss('edition',{x:37.24,y:1.28,z:55},3.18,3.25,signed(),1.35,white,6.2);
       obj.turn=3.9;
@@ -241,7 +250,7 @@ export function createFX(scene){
       a.x+=a.dx*h;a.y+=a.dy*h;a.z+=a.dz*h;a.angle+=a.turn*h;
       if(kind==='smoke'||kind==='flash'||kind==='dust')continue;
       const floor=floorAt(a.x,a.z,a.y+.27);
-      const stop=floor+(kind==='case'?size*.175:.019);
+      const stop=floor+(kind==='case'?size*.175:kind==='radio'?.059:.019);
       if(a.y<=stop){
         a.y=stop;
         if(kind==='drop'){
@@ -265,6 +274,11 @@ export function createFX(scene){
       put(reeds,x,y,z,sizeNow*.428,sizeNow*.28,sizeNow*.428,brass,0,angle*.6,phi);
       const y0=floorAt(x,z,y+.11);
       if(y0>=0)put(shadow,x,y0+.008,z,size*.91,size*.38,1,black,-R,angle*.6);
+    }else if(kind==='radio'){
+      const tilt=a.bounces?-R:angle,sn=Math.sin(tilt),cs=Math.cos(tilt),size=sizeNow;
+      put(bits,x,y,z,.59*size,size,.36*size,black,tilt);
+      put(bits,x,y+.13*size*cs-.19*size*sn,z+.13*size*sn+.19*size*cs,.4*size,.18*size,.034*size,teal,tilt);
+      line({x:x-.071,y:y+cs*size*.42,z:z+sn*size*.42},{x:x-.071,y:y+cs*size*1.17,z:z+sn*size*1.17},.031,black);
     }else if(kind==='paper'){
       put(bits,x,y,z,sizeNow,.009,sizeNow*.65,c,a.bounces?0:angle,angle*.47);
     }else if(kind==='drop'||kind==='spark'){
@@ -333,8 +347,14 @@ export function createFX(scene){
       if(e.slam && e.slam!==impacts.get(e.id)) {
         impacts.set(e.id,e.slam);
         if(s.t-e.slam<.2){
-          const q=add(e,vec(e.yaw),e.kind==='boss'?1.94:1.04);
+          const missed=e.missedAt===e.slam;
+          const q=missed&&e.aim?{...e.aim}:add(e,vec(e.yaw),e.kind==='boss'?1.94:1.04);
+          q.y=floorAt(q.x,q.z,q.y)+.052;
           lay(q,optionsGore?red:black,e.kind==='boss'?2.22:1.03,1,2.9);
+          if(missed){
+            for(let i=0;i<9;i++)toss('spark',q,signed()*2.7,random()*3.4,signed()*2.7,.12,brass,.18+random()*.13);
+            for(let i=0;i<5;i++)toss('dust',q,signed(),.68+random(),signed(),.26,grey,.41);
+          }
           for(let i=0;i<12;i++)toss('paper',q,signed()*2.75,1.25+random()*2.7,signed()*2.75,.22,paperCuts[i%4],.83);
         }
       }
@@ -349,9 +369,25 @@ export function createFX(scene){
     }
   }
   let optionsGore=true;
+  function loosePaper(s){
+    for(const id of ['roll','conveyor','bundle']){
+      const progress=machineProgress(s,id)
+      if(progress<=0||progress>=1)continue;
+      const index=id+':'+Math.floor(progress*11);
+      if(impacts.has(index))continue;
+      impacts.set(index,s.t);
+      const p=id==='roll'?{x:14+9*progress,y:.14,z:20.5+signed()*1.56}:
+        id==='conveyor'?{x:77-9*progress,y:1.08,z:50+signed()*.76}:
+        {x:51+signed()*1.36,y:8.07-2.44*progress,z:38.05+signed()*.78};
+      toss('paper',p,id==='roll'?-1.73:id==='conveyor'?2:signed()*1.7,
+        1+random()*2.1,signed()*2.8,.14+random()*.12,paperCuts[tip%4],.73);
+      if(id==='roll')toss('dust',p,-2.5,.8,signed(),.28,grey,.48);
+    }
+  }
   function update(s,dt=0,options={}) {
     if(s.t<t-.02)reset();
     t=s.t;optionsGore=options.gore!=='off';
+    loosePaper(s);
     for(const pool of pools)pool.count=0;
     for(const a of particles)animate(s,a,dt,options);
     for(const a of decals)if(a.life>0){
@@ -384,5 +420,9 @@ export function createFX(scene){
     for(const batch of pools){batch.visible=false;batch.count=0;}
     impacts.clear();t=tip=clip=shot=0;lastCloud=-12;seed=29412;report=null;
   }
-  return {event,update,reset};
+  function prepare(renderer){
+    renderer.initTexture(sprites);
+    for(const m of pools){m.visible=true;m.count=1;}
+  }
+  return {event,update,reset,prepare};
 }

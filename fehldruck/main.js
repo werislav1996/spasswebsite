@@ -1,3 +1,4 @@
+import {files} from './spuren.js'
 import {buildWorld} from './world.js'
 import {createPickups} from './pickups.js'
 import {cast} from './actors.js'
@@ -10,7 +11,7 @@ import {createHUD} from './hud.js'
 import {newGame,step,objective,names} from './mission.js'
 import {save,load} from './save.js'
 import {input} from './controls.js'
-import {current,resetTrigger,zoom,GUNS} from './weapons.js'
+import {breath,weaponKick,resetTrigger,zoom} from './weapons.js'
 import {eyes,clamp} from './space.js'
 
 const $=id=>document.getElementById(id),T=globalThis.THREE
@@ -50,7 +51,7 @@ async function boot(){
  let s=newGame(),previous=null,pausedMode='play',scale=1,samples=0,mean=0,elapsed=0,last=performance.now(),lag=0
  const world=buildWorld(scene),actors=cast(scene,images,s),papers=paperScene(scene,pages,photo)
  const pickups=createPickups(scene),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
- const hud=createHUD(camera,audio,images,pages,photo),controls=input(()=>s,()=>options,pause)
+ const hud=createHUD(camera,audio,images,pages,photo,files(scene,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
  function resize(){
   const cap=controls.mobile()?1280:1920
@@ -62,7 +63,7 @@ async function boot(){
   $('modal').hidden=!id
   for(const k of ['settings','confirm','escape'])$(k).hidden=k!==id
  }
- function unlock(){if(document.pointerLockElement)document.exitPointerLock()}
+ function unlock(){controls.unlock()}
  function clear(){
   controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
   $('credits').hidden=true;dialog(null)
@@ -75,7 +76,7 @@ async function boot(){
   clear();s=next;resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false
   if(write&&!save(s))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
-  if(s.practice)hud.event(s,{type:'hint',text:'Üben · 1 bis 8 oder ⇄ für alle Waffen'})
+  if(s.practice)hud.event(s,{type:'hint',text:'Üben · 1–8 oder ⇄ antippen, für das Waffenrad halten'})
  }
  function pause(){
   if(!['play','table','lock'].includes(s.mode))return
@@ -117,8 +118,8 @@ async function boot(){
  $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()})
  function emit(e){
   if(e.type==='save'){if(!save(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})}
-  else if(e.type==='shot'){audio.shot(e.id,e.silent);if(e.last)audio.play('last')}
-  else if(e.type==='hostile')audio.shot(e.id,false,e.pos)
+  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t);if(e.last)audio.play('last')}
+  else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t)
   else if(e.type==='mechanic')audio.mechanic(e)
   else if(e.type==='dry')audio.play('dry')
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
@@ -139,8 +140,8 @@ async function boot(){
    const eye=eyes(p),a=clamp(lag/dt)
    if(previous){eye.x+=(previous.x-eye.x)*(1-a);eye.y+=(previous.y-eye.y)*(1-a);eye.z+=(previous.z-eye.z)*(1-a)}
    camera.position.copy(eye)
-   const kick=options.motion?0:options.impulse*GUNS[current(s.w).id].kick*.0029*clamp(1-(s.t-s.w.last)/.14)
-   camera.rotation.set(p.pitch+kick,-p.yaw,0,'YXZ')
+   const kick=weaponKick(s,options.impulse,options.motion),drift=breath(s)
+   camera.rotation.set(p.pitch+kick+drift.pitch,-p.yaw-drift.yaw,0,'YXZ')
    camera.fov=2*Math.atan(Math.tan((ratio<.86?84:67)*Math.PI/360)/zoom(s.w))*180/Math.PI
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -180,9 +181,11 @@ async function boot(){
    options.low=scale<.72;elapsed=mean=samples=0
   }
  }
- resize();menu()
+ resize();menu();$('menu').hidden=true
+ render(0);fx.prepare(renderer)
  renderer.compile(scene,camera);renderer.compile(arms.scene,arms.camera)
- render(0);$('loading').hidden=true;requestAnimationFrame(animate)
+ try{await strip.prepare()}finally{fx.reset()}
+ render(0);$('menu').hidden=false;$('loading').hidden=true;last=performance.now();requestAnimationFrame(animate)
 }
 boot().catch(e=>{
  console.error(e);$('loading').hidden=true;$('fail').hidden=false

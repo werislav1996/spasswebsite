@@ -1,3 +1,5 @@
+import {labPose} from './labor.js'
+import {COPIES} from './layout.js'
 const ink='#141517',red='#bf241f',white='#f4f0df',gray='#a7a699'
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function label(ctx,str,x,y,size,color=ink,max=2000,font='Block'){
@@ -61,7 +63,8 @@ export function negative(images){
  label(c,'VON   RENTENKASSE NACHTSCHICHT',13,77,21,ink,404,'monospace')
  label(c,'AN   KORREKTOR AG',13,122,43,ink)
  label(c,'CHF  3 480 000.–',13,171,47,ink)
- label(c,'Freigabe   /   Leitung Werkschutz',13,205,20,red,400,'monospace')
+ label(c,'Freigabe / Leitung Werkschutz',13,205,20,red,287,'monospace')
+ label(c,'19.12.26',325,205,18,ink,94,'monospace')
  c.restore();dither(c,1200,640)
  return image
 }
@@ -94,7 +97,7 @@ export function front(images,photo,final=false,s=null,hole=false){
   const a=s.stats,time=Math.floor(a.seconds.reduce((x,y)=>x+y,0))
   label(c,'DIE NACHT IN ZAHLEN',25,926,60,ink,439)
   label(c,Math.floor(time/60)+' MIN  '+time%60+' SEK',515,926,52,red,258)
-  label(c,a.shots+' Schüsse   •   '+a.kills+' Abschüsse   •   '+a.ko+' Griffe   •   '+a.alarms+' Alarme',26,985,36,ink,744)
+  label(c,a.shots+' Schüsse   •   '+a.kills+' Abschüsse   •   '+a.ko+' Griffe   •   '+a.alarms+' Alarme   •   '+['abzug','nachtrag','archiv'].filter(k=>s.flags[k]).length+'/3 Indizien',26,985,36,ink,744)
  }else{
   label(c,final?'Unbeschnittenes Foto überführt den Sicherheitschef':'NACHTSCHICHT VERLIERT IHRE RENTEN',25,917,44,ink,750)
   for(let i=0;i<4;i++)for(let j=0;j<11;j++)rect(c,26+i*191,937+j*5,176-(j*7+i*2)%29,2,gray)
@@ -119,9 +122,13 @@ export function paperScene(scene,pages,photo){
  }
  const lab=sheet(photo,85,5.958,26,1.94,1.08),stack=sheet(pages[0],15.79,1.064,74,.58,.745)
  const good=sheet(pages[1],15.79,1.069,74,.58,.745),plate=sheet(pages[1],89,6.019,29,.49,.65)
+ for(let i=0;i<COPIES;i++){
+  const pack=scene.getObjectByName('Versandpaket '+i)
+  if(pack)pack.add(sheet(pages[1],0,.095,0,.672,.807))
+ }
  // Auf der letzten Fahrt ersetzt die Redaktion auch die Schauauslage am Kiosk.
  const prints=[]
- for(let i=0;i<12;i++){
+ for(let i=0;i<11;i++){
   const o=sheet(pages[1],15.749,1.29,72.52+i*.38,.323,.435)
   o.rotation.set(0,Math.PI/2,.01*i);prints.push(o)
  }
@@ -130,12 +137,12 @@ export function paperScene(scene,pages,photo){
   o.rotation.set(0,Math.PI/2,(i-2)*.04);prints.push(o)
  }
  return s=>{
-  for(const o of prints)o.visible=!!s.flags.started
-  const a=s.flags.proof?1:clampPaper((s.t-(s.tableAt??1e7))/.9)
-  lab.position.z=26.44-.57*a;lab.rotation.z=Math.PI
-  plate.visible=!!s.flags.proof&&!s.flags.plate;plate.position.x=88.25+.75*clampPaper((s.t-s.proofAt||0)/1.3)
+  const cover=maps.get(pages[s.flags.started?1:0])
+  for(const o of prints)o.material.map=cover
+  const pose=labPose(s)
+  lab.position.z=pose.labZ;lab.rotation.z=Math.PI
+  plate.visible=!!s.flags.proof&&!s.flags.plate;plate.position.set(pose.plateX,6.019,pose.plateZ)
   stack.visible=!s.flags.started;good.visible=!!s.flags.started
   stack.rotation.x=-Math.PI/2+Math.sin(s.t*3)*.046
  }
 }
-const clampPaper=n=>Math.min(1,Math.max(n,0))

@@ -1,4 +1,5 @@
 """Beide Eingabespuren im Browser bis zur Titelseite prüfen.
+Mit --route alle auch Indizien und den Kampf mit Suchlicht prüfen.
 Nur der lokale Testserver ersetzt den Taktgeber im Arbeitsspeicher.
 Die Simulation erhält exakt die in route.mjs erzeugten Eingabewerte.
 """
@@ -16,21 +17,21 @@ parser.add_argument('--gpu',action='store_true')
 parser.add_argument('--root',type=Path,default=GAME.parent)
 parser.add_argument('--shots',type=Path)
 parser.add_argument('--cover',type=Path)
-parser.add_argument('--route',choices=['direkt','leise','beide'],default='beide')
+parser.add_argument('--route',choices=['direkt','leise','beide','erkunden','einsatz','alle'],default='beide')
 args=parser.parse_args()
 if args.shots: args.shots.mkdir(exist_ok=True,parents=True)
 
 INSTRUMENT="""
  let tick=0
  window.review={
-   run(stop){
+   async run(stop){
     let elapsed=0
     while(tick<=stop){
       previous=eyes(s.p)
       step(s,window.tape[tick]||{},dt,emit);tick++;elapsed+=dt
       if(s.mode==='dead')throw Error('Tod in Takt '+tick)
     }
-    lag=dt;audio.update(s,elapsed);render(Math.min(.2,elapsed))
+    lag=dt;audio.update(s,elapsed);render(Math.min(.2,elapsed));await strip.ready
     if(s.mode==='ending'&&s.t-s.endAt>5.95)finish()
     return [tick,s.mode,s.checkpoint,s.stats.kills,s.p.hp,document.getElementById('strip').childElementCount]
    },
@@ -90,7 +91,7 @@ def play(browser,url,route,tape):
     p.wait_for_selector('#menu:visible,#fail:visible',timeout=22000)
     assert p.locator('#menu').is_visible(),(err,p.locator('body').inner_text())
     def shot(name):
-        if args.shots and (route=='direkt' or name.startswith(('presse','stempel'))):
+        if args.shots:
             p.screenshot(path=str(args.shots/(name+'.jpg')),quality=92)
     if route=='direkt':shot('kiosk')
     p.locator('#new').click()
@@ -99,16 +100,24 @@ def play(browser,url,route,tape):
         return next(x['tick'] for x in tape['events'] if x['type']==name and (not key or x.get('key')==key))
     first=event('kill')
     rot=event('chapter')
+    special=next(e['tick'] for e in tape['events'] if e['type']=='kill' and e.get('special') and e['tick']>rot)
     plate=event('use','swap')
     boss=event('say','boss')
     end=event('ending')
     victory=event('say','win')
     proof=event('say','proof')
     if route=='direkt':
-        stops=[(123,'vorabzug'),(rot+36,None),(rot+62,None),(rot+76,None),(rot+99,'streifen'),(rot+198,'rotation'),
+        stops=[(123,'vorabzug'),(special-24,None),(special-7,None),(special+1,None),(special+15,None),(special+38,'streifen'),(rot+198,'rotation'),
                (rot+1246,'laufsteg'),(proof-10,'bildbeweis'),(proof,'spiegel'),(plate+280,'plattenwechsel'),
-               (boss+5,None),(event('say','shield')-7,'korrektor'),(victory+17,None),(victory+46,'schluss'),
+               (boss+5,None),(event('say','shield')-7,'korrektor'),(victory-15,None),(victory+1,None),(victory+17,None),(victory+46,'schluss'),
                (end+233,'ted'),(end+735,'abspann')]
+    elif route=='erkunden':
+        stops=[(event('use',key),key) for key in ['abzug','nachtrag','archiv']]
+        stops.extend([(end+735,'indizien')])
+    elif route=='einsatz':
+        rifle=event('rifle')
+        stops=[(boss,None),(rifle-47,None),(rifle-19,'ziellinie'),(rifle+1,None),
+               (victory-15,'konter'),(end+735,None)]
     else:
         stops=[(first,None),(first+18,None),(first+37,None),(rot+400,None),(proof-3,None),(boss+2,None),
                (victory-22,'stempel'),(victory+1,None),(victory+16,None),(victory+89,'presse'),(end+733,None)]
@@ -137,7 +146,8 @@ def play(browser,url,route,tape):
 with tempfile.TemporaryDirectory() as folder, ThreadingHTTPServer(('127.0.0.1',0),Site) as server,sync_playwright() as pw:
     Thread(target=server.serve_forever,daemon=True).start()
     browser=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else ['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
-    for route in (['direkt','leise'] if args.route=='beide' else [args.route]):
+    routes={'beide':['direkt','leise'],'alle':['direkt','leise','erkunden','einsatz']}
+    for route in routes.get(args.route,[args.route]):
         dest=Path(folder)/(route+'.json')
         subprocess.run(['node',str(GAME/'tests/route.mjs'),route,'--out',str(dest)],check=True)
         play(browser,'http://127.0.0.1:'+str(server.server_port)+'/fehldruck/',route,json.loads(dest.read_text('utf-8')))

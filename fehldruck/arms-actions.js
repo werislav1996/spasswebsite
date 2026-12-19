@@ -99,11 +99,19 @@ export function act(rig,s,u,reach,fit){
     const chair=carry('chair',-42,-146+63*impact,-445-196*impact,-.32+.32*impact,.077,-.1*impact);
     for(const h of [L,R])attach(h,chair,158*h.side,-4,-8,0,0,0);
   }else if(id==='throw'||s.held){
-    const toss=id==='throw',swing=toss?ease((u-.18)/.42):0;
-    const item=carry(hand,142-171*swing,-123+81*impact,-370+58*impact-345*swing,.32-.72*swing,.2,-.18);
+    const toss=id==='throw',over=!!s.pose?.high;
+    // Ausholen von oben bzw. unter der Schulter. Beim Lösen (.49)
+    // treffen beide Bögen die Abwurfposition der Weltphysik.
+    const pull=toss?ease(u/.235)*(1-ease((u-.235)/.255)):0;
+    const release=toss?ease((u-.19)/.30):0,follow=toss?ease((u-.49)/.17):0;
+    const hidden=hand==='grenade'?1-reach:0;
+    const item=carry(hand,142+56*pull-107*release-82*follow,
+      -123+(over?201:-65)*pull+68*release+(over?-49:87)*follow-250*hidden,
+      -370+84*pull-150*release-102*follow,
+      .32+(over?.87:-.41)*pull-.72*release-.31*follow,.2,-.18);
     item.visible=!toss||u<.49;
     attach(R,item,10,-3,13,0,.05,-.16);
-    R.finger.rotation.x=-.32+.83*swing;
+    R.finger.rotation.x=-.32+.83*ease((u-.43)/.07);
     L.g.position.y-=310;
   }else if(id==='ladder'||id==='vault'||id==='grip'){
     for(const hand of [L,R]){

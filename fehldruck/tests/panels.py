@@ -20,7 +20,13 @@ PROBE=r"""
 window.panelProbe=async mini=>{
   const {injure,hurt}=await import('./combat.js'),{pickup}=await import('./weapons.js')
   const {focus}=await import('./mission.js')
-  const modes=mini?['Kopf','Bolzen','Kompakt','Aus']:['Einzel','Kopf','Fall','Rolle','Bolzen','Mehrfach','Boss','KO','Reduziert','Neutral','Pause','Tod','Kompakt','Aus']
+  const modes=mini?['Kopf','Bolzen','Verdeckt','Kompakt','Aus']:['Einzel','Kopf','Fall','Stoss','Steg','Rolle','Band','Bündel','Bolzen','Mehrfach','Boss','Presse','KO','Reduziert','Neutral','Pause','Tod','Kompakt','Aus']
+  const draw=CanvasRenderingContext2D.prototype.drawImage
+  let crops=0
+  CanvasRenderingContext2D.prototype.drawImage=function(src,...args){
+    if(src===renderer.domElement&&this.canvas.width===208)crops++
+    return draw.call(this,src,...args)
+  }
   const sheet=document.createElement('canvas'),paper=sheet.getContext('2d')
   sheet.width=775;sheet.height=130*modes.length
   paper.fillStyle='#ece8d7';paper.fillRect(0,0,sheet.width,sheet.height)
@@ -55,22 +61,36 @@ window.panelProbe=async mini=>{
     let e=s.enemies[3]
     Object.assign(e,{x:22,y:0,z:25.4,yaw:Math.PI})
     for(const other of s.enemies)other.stun=80
-    if(name==='Fall'){
-      e=s.enemies[7];Object.assign(e,{x:42,y:5,z:19.87,yaw:0})
-      Object.assign(s.p,{x:42,y:5,z:16.8,yaw:Math.PI})
+    if(['Fall','Stoss','Steg'].includes(name)){
+      e=s.enemies[7];Object.assign(e,{x:31,y:5,z:name==='Steg'?17.9:19.8,yaw:0})
+      Object.assign(s.p,{x:31,y:5,z:name==='Stoss'?18.28:16.8,yaw:Math.PI})
+      if(name==='Stoss')e.hp=72
     }
     if(name==='Rolle'){
       Object.assign(s.p,{x:15.6,z:23.52,yaw:-.63,pitch:-.25})
       Object.assign(e,{x:16.9,z:20.4})
     }
+    if(name==='Band'){
+      s.stage=4;s.checkpoint=4;s.flags.plate=true
+      Object.assign(s.p,{x:72.3,z:52.85,yaw:0,pitch:-.23})
+      e=s.enemies[16];Object.assign(e,{x:73,z:51.14,yaw:Math.PI})
+    }
     if(name==='KO'){e.z=s.p.z-1.46;e.yaw=0}
     if(name==='Bolzen')pickup(s.w,'bow',s.t-1)
-    if(name==='Boss'){
+    if(['Boss','Bündel','Presse'].includes(name)){
       s.stage=5;s.checkpoint=5;s.bossAt=26
       Object.assign(s.flags,{swap:true,broken:true,stopped:true,plate:true,side:true,jam:true})
       e=s.enemies.at(-1)
       Object.assign(e,{x:49,y:0,z:49,hp:51,shield:null,yaw:Math.PI})
       Object.assign(s.p,{x:49,y:0,z:54,yaw:0})
+      if(name==='Bündel'){
+        Object.assign(s.p,{x:56,z:41,yaw:Math.PI,pitch:-.31})
+        Object.assign(e,{x:51,y:5,z:38.05})
+      }
+      if(name==='Presse'){
+        Object.assign(s.p,{x:38.6,z:55,yaw:-Math.PI/2,pitch:-.26})
+        Object.assign(e,{x:37.7,z:54.55})
+      }
     }
     const run=(n,input={})=>{for(let i=0;i<n;i++)step(s,i?{}:input,dt,emit)}
     const frame=(delta=.05)=>{previous=null;audio.update(s,delta);render(delta)}
@@ -83,16 +103,27 @@ window.panelProbe=async mini=>{
       frame()
       expect(e.hp>0&&root.hidden,'Kontaktstreifen bei blossem Treffer')
       hit(e,1.15);hit(e,1.15)
-    }else if(name==='KO'||name==='Rolle'){
-      const action=name==='KO'?'grip':'roll'
+    }else if(['KO','Rolle','Bündel','Band','Presse'].includes(name)){
+      const action=({KO:'grip',Rolle:'roll',Bündel:'bundle',Band:'conveyor',Presse:'press'})[name]
       expect(focus(s)?.key===action,'Fokus '+focus(s)?.key)
       run(1,{use:true})
-      expect(name==='KO'?e.ko:s.flags.roll,'Umgebungsaktion fehlt')
+      if(name==='KO')expect(e.ko,'Griff fehlt')
+      else if(name==='Presse')expect(s.flags.crushed,'Presse fehlt')
+      else{
+        expect(s.flags[action]&&e.hp>0&&root.hidden,'Schaden vor dem physischen Kontakt')
+        for(let i=0;i<160&&e.hp>0;i++){run(1);if(e.hp>0&&i%6===0)frame()}
+        expect(e[action+'Hit'],'Maschine berührt Ziel nicht')
+      }
     }else if(name==='Bolzen'){
       run(1,{pressed:true,fire:true,aim:true})
       expect(e.hp>0&&root.hidden&&s.projectiles.length===1,'Bolzen trifft vor der Flugzeit')
       for(let i=0;i<40&&e.hp>0;i++)run(1)
-    }else if(name==='Fall')hit(e,1.13,'pump',120)
+    }else if(name==='Stoss'){
+      run(1,{melee:true})
+      expect(e.hp>0&&e.hp<72&&root.hidden,'Stoss ohne Fall bereits tödlich')
+      for(let i=0;i<140&&e.hp>0;i++){run(1);if(e.hp>0&&i%6===0)frame()}
+      expect(e.y===0&&e.hp===0,'Aufprall des lebenden Ziels')
+    }else if(name==='Fall'||name==='Steg')hit(e,1.13,'pump',120)
     else if(name==='Boss'){
       hit(s.enemies[4],1.72)
       frame()
@@ -103,13 +134,13 @@ window.panelProbe=async mini=>{
       expect(root.dataset.count==='×2','fehlender Zähler')
     }else hit(e,1.68,name==='Reduziert'||name==='Neutral'?'rifle':'pistol')
     expect(e.hp===0,'kein bestätigter Abschuss')
-    const one=['Einzel','Kompakt'].includes(name)
+    const one=['Einzel','Steg','Kompakt'].includes(name)
     const seq=[],signs=[]
-    const panel=()=>{
-      frame()
+    const panel=async()=>{
+      frame();await strip.ready
       const list=[...root.children]
       if(name==='Aus'){expect(root.hidden&&!list.length,'trotz Aus sichtbar');return}
-      expect(!root.hidden&&list.length>0,'kein Bild')
+      expect(!root.hidden&&list.length>0,'kein Bild '+s.mode+' '+s.t)
       const tile=list.at(-1)
       if(!seq.includes(tile)){
         const stamp=analyse(tile)
@@ -121,7 +152,18 @@ window.panelProbe=async mini=>{
       expect(list.length===(compact?1:seq.length),'falsche Kachelzahl')
     }
     paper.fillStyle='#171517';paper.font='22px Block';paper.fillText(name,12,row*130+66)
-    panel()
+    if(name==='Pause'){
+      frame();pause();await strip.ready
+      expect(root.children.length===0,'verspätete Kachel in Pause')
+      resume()
+    }
+    await panel()
+    crops=0
+    if(name==='Verdeckt'){
+      // Das bereits getroffene Ziel bleibt im Frustum, das geschlossene
+      // Annahmetor verdeckt es nun vollständig aus Sicht der Hauptkamera.
+      s.p.z=34;s.flags.entry=false;s.p.pitch=-.06
+    }
     if(name==='Aus'){reports.push([name,0]);continue}
     if(name==='Pause'){
       const start=s.t,first=seq[0]
@@ -130,17 +172,25 @@ window.panelProbe=async mini=>{
       resume()
     }
     if(name==='Tod'){
-      hurt(s,999,e,emit);frame()
+      run(15);frame()
+      const pending=strip.ready
+      hurt(s,999,e,emit);frame();await pending
       expect(s.mode==='dead'&&root.hidden&&root.children.length===0,'Tod löscht nicht')
       reports.push([name,seq.length]);continue
     }
-    const x=s.p.x
-    run(10,{x:.9});panel();expect(seq.length===1,'zweites Bild vor 95 ms')
-    expect(s.p.x!==x,'Steuerung blockiert')
-    run(3);panel();expect(seq.length===(one?1:2),'zweites Bild')
-    run(14);panel();expect(seq.length===(one?1:2),'drittes Bild vor 240 ms')
-    run(4);panel();expect(seq.length===(one?1:3),'Folgeaufnahme')
-    if(name==='Fall')expect(e.y<4.6,'kein realer Sturz')
+    const {x,z}=s.p
+    run(10,{x:.9});await panel();expect(seq.length===1,'zweites Bild vor 95 ms')
+    expect(s.p.x!==x||s.p.z!==z,'Steuerung blockiert')
+    run(3);await panel();expect(seq.length===(one?1:2),'zweites Bild')
+    run(14);await panel();expect(seq.length===(one?1:2),'drittes Bild vor 240 ms')
+    run(4);await panel();expect(seq.length===(one?1:3),'Folgeaufnahme')
+    if(name==='Fall'){
+      expect(e.y<4.97,'kein realer Sturz')
+      paper.drawImage(seq[0],141,row*130+3)
+    }
+    if(name==='Steg')expect(e.y===5,'Stegtest verlässt die Plattform')
+    if(name==='Verdeckt')expect(crops===0,'Hauptbild trotz geschlossener Tür ausgeschnitten')
+    if(mini&&name==='Kopf')expect(crops>0,'sichtbaren Bildausschnitt nicht verwendet')
     if(name==='Reduziert'||name==='Neutral')expect(actors.rigs[e.id].limbs[0].arm.visible,'Körperfragment bei Reduktion')
     if(name==='Kopf')captures.set('head',signs[0])
     if(name==='Boss')expect(signs[0]!==captures.get('head'),'altes Bild nach Boss')
@@ -150,6 +200,7 @@ window.panelProbe=async mini=>{
     expect(root.hidden,'Streifen bleibt sichtbar')
     reports.push([name,seq.length]);await wait()
   }
+  CanvasRenderingContext2D.prototype.drawImage=draw
   return {reports,sheet:sheet.toDataURL('image/jpeg',.91)}
 }
 """
@@ -178,6 +229,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),handler) as host,sync_playw
             p.on('pageerror',lambda e:errors.append(str(e)))
             p.on('response',lambda r:errors.append(r.url) if r.status>=400 else None)
             p.goto(f'http://127.0.0.1:{host.server_port}/fehldruck/')
+            assert not errors,errors
             p.wait_for_selector('#menu:visible,#fail:visible')
             assert p.locator('#menu').is_visible(),errors
             if small:p.locator('#new').tap()

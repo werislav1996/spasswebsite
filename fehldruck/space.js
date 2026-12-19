@@ -1,4 +1,4 @@
-import {solids, floorAt, decks, ramps, gateLift} from './layout.js'
+import {solids, floorAt, decks, ramps, rails, gateLift, machineProgress, DEPART_AT} from './layout.js'
 export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), point=([x,y,z])=>({x,y,z})
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), len=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 export const face=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z), angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -26,13 +26,58 @@ export function truck(s){
  if(m<50)return car(30.97+m,76,pi/2,speed)
  m-=50
  if(lane<1)return car(80.97+3.5*Math.sin(m/3.5),72.5+3.5*Math.cos(m/3.5),pi/2+m/3.5,speed,.61)
- const v=f.started?clamp((s.t-s.printAt-1.95)/8.2):0
+ const v=f.started?clamp((s.t-s.printAt-DEPART_AT)/8.2):0
  const x=80.97-96*v,shift=clamp((43-x)/22)
  return car(x,69+10*shift*shift*(3-2*shift),-pi/2+.61*Math.sin(shift*pi),v>0&&v<1?11.71:0,.22*Math.sin(2*pi*shift))
 }
 const floors=decks.map(([a,b,c,d,y])=>({x:(a+b)/2,y:y-.12,z:(c+d)/2,w:b-a,h:.23,d:d-c,mat:'metal',floor:true}))
-const grid=new Map(),all=[...solids,...floors]
-for(const b of all){
+// Eine grobe Hülle pro Geländer/Treppe. Erst bei Schnitt prüfen wir die
+// einzelnen Stufen, Holme und Pfosten. Körper bleiben vor den Holmen stehen.
+const groups=[],barriers=[]
+function box(x,y,z,w,h,d,mat='metal'){
+ return {left:x-w/2,right:x+w/2,low:y-h/2,high:y+h/2,back:z-d/2,front:z+d/2,mat}
+}
+for(const [x,z,xx,zz,y] of rails){
+ const cx=(x+xx)/2,cz=(z+zz)/2,w=Math.abs(xx-x),d=Math.abs(zz-z),n=Math.ceil(Math.hypot(w,d)/2.1)
+ barriers.push({x:cx,y:y+.49,z:cz,w:w+.08,h:1.04,d:d+.08})
+ const parts=[.98,.43,.057].map((h,i)=>{
+  const r=[.083,.045,.11][i];return box(cx,y+h,cz,w+r,r,d+r)
+ })
+ for(let j=0;j<=n;j++)parts.push(box(x+(xx-x)*j/n,y+.48,z+(zz-z)*j/n,.073,1.04,.073))
+ groups.push({bounds:box(cx,y+.5,cz,w+.12,1.12,d+.12),parts})
+}
+for(const [x,xx,z,zz,axis,start,end] of ramps){
+ const dx=xx-x,dz=zz-z,h=axis==='x',n=Math.round(Math.abs(end-start)*5.6),parts=[]
+ for(let j=0;j<n;j++){
+  const t=(j+.5)/n,y=start+(end-start)*t
+  parts.push(box(x+dx*(h?t:.5),y-.09,z+dz*(h?.5:t),h?dx/n:dx,.19,h?dz:dz/n))
+  for(const side of [0,1]){
+   const cx=x+dx*(h?t:side),cz=z+dz*(h?side:t),w=h?dx/n:.079,d=h?.079:dz/n
+   barriers.push({x:cx,y:y+.48,z:cz,w,h:1.16,d})
+   parts.push(box(cx,y-.18,cz,h?w:.23,.23,h?.23:d))
+   if(j%4===0)parts.push(box(x+dx*(h?j/n:side),start+(end-start)*j/n+.42,z+dz*(h?side:j/n),.059,1.17,.059))
+  }
+ }
+ const slope=(end-start)/(h?dx:dz)
+ groups.push({bounds:box((x+xx)/2,(start+end)/2+.4,(z+zz)/2,dx+.26,Math.abs(end-start)+1.56,dz+.26),parts,
+  hand:{axis,slope,intercept:start+1.02-slope*(h?x:z),bars:[0,1].map(i=>box(x+dx*(h?.5:i),0,z+dz*(h?i:.5),h?dx:.081,.081,h?.081:dz))}})
+}
+const moving=new WeakMap()
+export function machineBoxes(s){
+ let cache=moving.get(s)
+ const key=s.flags.roll*1||0,code=key+(s.flags.conveyor?2:0)+(s.flags.bundle?4:0)
+ if(cache&&s.t===cache.time&&cache.code===code)return cache.boxes
+ const boxes={
+  roll:box(14+9*machineProgress(s,'roll'),1.175,20.5,2.35,2.35,3.2,'paper'),
+  conveyor:box(77-9*machineProgress(s,'conveyor'),1.675,50,3.13,1.71,1.77,'paper'),
+  bundle:box(51,8.07-2.44*machineProgress(s,'bundle'),38.05,2.63,1.4,1.58,'paper')
+ }
+ if(machineProgress(s,'bundle')===1)boxes.bundle=null
+ moving.set(s,{time:s.t,code,boxes})
+ return boxes
+}
+const grid=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors]
+for(const b of [...all,...barriers]){
  b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
  for(let i=Math.floor((b.left-1)/4);i<=Math.floor((b.right+1)/4);i++)
  for(let j=Math.floor((b.back-1)/4);j<=Math.floor((b.front+1)/4);j++){
@@ -53,6 +98,7 @@ export function truckBox(s){
  return {left:v.x-w,right:v.x+w,back:v.z-d,front:v.z+d,low:0,high:3,mat:'metal'}
 }
 const empty=[]
+export const overlaps=(b,x,y,z,r,h)=>b&&b.high>y+.23&&b.low<y+h&&x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r
 export function stand(s,x,y,z,r=.33,h=1.77){
  const f=floorAt(x,z,y)
  if(f<0||f>y+.39)return false
@@ -60,6 +106,10 @@ export function stand(s,x,y,z,r=.33,h=1.77){
   const b=obstacle(s,base)
   if(!b||b.floor||b.high<=y+.23||b.low>=y+h)continue
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r)return false
+ }
+ if(z>18&&z<23||z>48&&z<52){
+  const boxes=machineBoxes(s)
+  if(overlaps(z<24?boxes.roll:boxes.conveyor,x,y,z,r,h))return false
  }
  if(z>41){const b=truckBox(s);if(y<3&&x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r)return false}
  return true
@@ -84,6 +134,20 @@ export function wall(s,p,v,range=80){
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
  function check(b){const d=slab(p,q,b,limit);if(d<limit){body=b;limit=d}}
  for(const base of all){const b=obstacle(s,base);if(b)check(b)}
+ const boxes=machineBoxes(s)
+ check(boxes.roll);check(boxes.conveyor);if(boxes.bundle)check(boxes.bundle)
+ for(const group of groups){
+  if(slab(p,q,group.bounds,limit)>=limit)continue
+  for(const part of group.parts)check(part)
+  if(!group.hand)continue
+  // Den Strahl um die Treppenneigung scheren. So bleibt der schräge Handlauf dünn.
+  const {axis,slope,intercept,bars}=group.hand
+  const a={...p,y:p.y-slope*p[axis]-intercept},v2={...q,y:1/((v.y-slope*v[axis])||1e-10)}
+  for(const bar of bars){
+   const d=slab(a,v2,bar,limit)
+   if(d<limit){limit=d;body={...bar,high:p.y+d*v.y+.04}}
+  }
+ }
  check(truckBox(s))
  if(v.y<0&&-p.y/v.y<limit){limit=-p.y/v.y;body={mat:p.z>66?'wet':'concrete'}}
  return {d:limit,body,at:add(p,v,limit)}

@@ -22,6 +22,52 @@ export const patrols = [
   [[42,0,57,'guard'],[56,0,62,'radio'],[60,5,38,'sniper'],[47,0,47,'melee'],[51,5,38,'boss']],
 ];
 export const solids = [];
+// Dieselben Abschnitte ergeben Handlauf und Körperkollision. Die Lücken liegen an der
+// Leiter und an zwei nach unten offenen Übergabestellen für Material.
+export const rails = [
+  [24,6,33,6,5],[24,10,29,10,5],[29,10,29,19.92,5],[33,6,33,16,5],
+  [33,16,40,16,5],[42,16,64,16,5],[29,20,29.88,20,5],[32.3,20,64,20,5],
+  [47,36,64,36,5],[47,40,51,40,5],[53.4,40,64,40,5],[33,26,33,30,1]
+];
+const cut = v=>Math.max(0,Math.min(1,v));
+const ease = v=>cut(v)**2*(3-2*cut(v));
+export const SALVO = [
+  {x:63.81,y:6.737,z:13.37,delay:1.99},
+  {x:63.81,y:6.443,z:14.12,delay:2.09},
+  {x:63.81,y:6.884,z:15.16,delay:2.19},
+];
+export const DEPART_AT = 6.65;
+const movementTime={roll:1.21,conveyor:1.1,bundle:.51};
+export function machineProgress(s,name) {
+  if(!s.flags[name])return 0;
+  const start=s[name+'At'];
+  return Number.isFinite(start)?ease((s.t-start)/movementTime[name]):1;
+}
+export function machineClock(s) {
+  if(s.flags.started)return (s.stopAt??0)+Math.max(0,s.t-s.printAt);
+  return s.flags.stopped?(s.stopAt??0):s.t;
+}
+// Gleiche Kurve für die gedruckten Exemplare, den Ausgabearm und die Ladeluke.
+// Abstand 0,32 s. Die Exemplare bleiben bis zur Abfahrt aufeinander liegen.
+export const COPIES=5;
+export const distribution=[
+  [0,54,1.096,49],[.52,59.33,1.096,49],[.9,62.93,3.76,49],
+  [2.64,81.64,3.76,49],[2.77,82.4,3.76,49.76],[4.43,82.4,3.76,68.97],
+];
+export function printedCopy(t,index){
+  const age=(Number.isFinite(t)?t:-1)-index*.32;
+  let a=distribution[0];
+  for(const b of distribution.slice(1)){
+    if(age<b[0]){
+      const u=cut((age-a[0])/(b[0]-a[0]));
+      return {x:a[1]+(b[1]-a[1])*u,y:a[2]+(b[2]-a[2])*u,z:a[3]+(b[3]-a[3])*u,
+        pitch:Math.atan2(b[2]-a[2],b[1]-a[1]),turn:Math.PI*.5*ease((age-2.58)/.26),visible:age>=0,loaded:false};
+    }
+    a=b;
+  }
+  const drop=cut((age-a[0])/.42);
+  return {x:a[1],y:a[2]-(a[2]-.962-index*.195)*drop*drop,z:a[3],pitch:0,turn:Math.PI*.5,visible:true,loaded:drop>=1};
+}
 // Sichtlinie, Körperkollision und Darstellung benutzen beim Öffnen dieselbe Uhr.
 export function gateLift(s,name) {
   if(!s.flags[name])return 0;
@@ -80,7 +126,8 @@ south(66,76,0,0,2.2,'wire'); south(82,84,0,0,2.2,'wire'); south(76,82,0,0,2.2,'g
 east(0,14,66,0,3.5,'wire'); east(25,34,66,0,3.5,'wire');
 east(14,25,66,5.3,1.23,'lintel');
 east(34,49,66,0,10,'brick'); east(59,64,66,0,10,'brick'); door(east,49,59,66,0,5.7,10,'started');
-east(64,100,66,0,1.1,'plaster'); east(64,100,66,1.1,4.2,'glass'); east(64,100,66,5.3,4.7,'plaster');
+east(64,100,66,0,1.1,'plaster'); east(64,81.34,66,1.1,4.2,'glass'); east(83.46,100,66,1.1,4.2,'glass');
+east(81.34,83.46,66,1.1,2.1,'glass'); east(81.34,83.46,66,4.34,.96,'glass'); east(64,100,66,5.3,4.7,'plaster');
 east(100,104,66,0,3,'wire');
 south(4,66,4); south(4,66,100); east(4,100,4);
 south(32,66,34,0,3.5); south(32,66,34,3.5,4,'glass'); south(32,66,34,7.5,2.5);
@@ -106,7 +153,9 @@ east(4,20,32); east(27,45,32); east(49,64,32); door(east,20,27,32,0,5.35,10,'ent
 south(4,32,64,0,5,'plaster'); south(4,16,64,5,5,'glass'); south(20,32,64,5,5,'glass'); door(south,16,20,64,5,3.4,5);
 east(64,86,32,5,5,'plaster'); east(92,100,32,5,5,'plaster'); door(east,86,92,32,5,3.45,5,'plate');
 south(32,46,64,0,5,'plaster'); south(32,36,64,5,5,'plaster'); south(40,46,64,5,5,'plaster'); door(south,36,40,64,5,3.1,5,'ted');
-south(46,52,64,0,10,'plaster'); south(57,66,64,0,10,'plaster'); door(south,52,57,64,0,5,10);
+// Über der Maschinenlinie und vor der Ladeluke bleiben echte Durchlässe auf Y 3,2–4,34.
+south(46,47.86,64,0,10,'plaster'); south(50.14,52,64,0,10,'plaster');
+south(47.86,50.14,64,0,3.2,'plaster'); south(47.86,50.14,64,4.34,5.66,'plaster'); south(57,66,64,0,10,'plaster'); door(south,52,57,64,0,5,10);
 east(64,91,46,0,10,'plaster'); east(97,100,46,0,10,'plaster'); door(east,91,97,46,5,3.7,5); east(91,97,46,0,4.72,'plaster');
 
 // Rotation. Die beiden Druckstrassen sind bis auf die Schmierstände geschlossen.
@@ -161,3 +210,34 @@ prop('slot','metal',51,33.12,3.87,2.84,1.73);
 prop('console','metal',50.5,60.43,1.78,1.13,1);
 prop('console','metal',56,42.85,1.15,1.11,.86);
 stack(40,62,3.83,1.7,2.2); stack(45.8,44,3.36,1.05,1.74); stack(60,55,2,1.6,2.65);
+
+// Nur die Handlung legt den Aufenthaltsort fest. Bild, Klappe und räumlicher Ton
+// können dieselbe Pose nach einem Laden unabhängig vom letzten Frame abfragen.
+export function tedPosition(s) {
+  const t=s.t,f=s.flags,atHome={x:16.035,y:1.031,z:73.27,yaw:1.03,visible:true};
+  if(s.mode==='title')return atHome;
+  if(s.practice)return {...atHome,visible:false};
+  if(f.started&&Number.isFinite(s.tedReturnAt)){
+    const a=Math.max(0,t-s.tedReturnAt),out=ease(a/.54),run=ease((a-.43)/.88),jump=cut((a-1.31)/.53);
+    const onStack=a>=1.84?ease((a-1.84)/.88):0;
+    const curl=onStack*(.28+(s.mode==='ending'?.72*ease((t-Math.max(s.endAt,s.tedReturnAt+1.84))/1.37):0));
+    return {x:15.24+1.56*out-.89*ease(jump),y:.016+jump*1.054+Math.sin(jump*Math.PI)*.56,
+      z:76.41-2.08*run-.31*ease(jump),yaw:1.57+1.57*ease((a-.34)/.34)+1.24*ease((a-1.12)/.36)+2.59*onStack-.84*curl,
+      flap:ease(a/.145)*(1-ease((a-.45)/.28)),crouch:1-ease((a-.25)/.24),gait:a<1.31?1:0,
+      jump,curl,returning:true,visible:true};
+  }
+  if(f.stopped&&Number.isFinite(s.stopAt)){
+    const a=t-s.stopAt,leap=cut(a/.59);
+    return {x:43.68-.084*Math.sin(leap*Math.PI),y:.016+leap*1.208+.497*Math.sin(leap*Math.PI),
+      z:32.42+.79*ease(leap),visible:true,yaw:.16+.22*Math.sin(t*1.9),jump:leap,perched:true};
+  }
+  if(f.calledTed&&t-s.tedAt>=0&&t-s.tedAt<2.12){
+    const q=cut((t-s.tedAt)/1.91);
+    return {x:64.474,y:5.64,z:44.52-4.19*q,yaw:Math.PI,visible:true,duct:true,gait:1,latch:ease((q-.81)/.15)};
+  }
+  if(t<2.02)return {...atHome,check:ease((t-.24)/.53)*(1-ease((t-1.76)/.26))};
+  const a=t-2.02,jump=cut(a/.5),run=ease((a-.44)/.81),slip=ease((a-1.19)/.6);
+  return {x:16.035+.72*ease(jump)-1.56*slip,y:.016+1.015*(1-jump)+.41*Math.sin(jump*Math.PI),
+    z:73.27+.85*ease(jump)+2.29*run,yaw:1.03-.97*ease(a/.37)-1.63*ease((a-1.01)/.31),
+    gait:a>.5?1:0,jump,flap:-ease((a-1.14)/.27)*(1-ease((a-1.78)/.27)),crouch:ease((a-1.1)/.29),visible:a<1.79};
+}

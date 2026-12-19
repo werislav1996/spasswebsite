@@ -1,4 +1,5 @@
-import {solids} from './layout.js';
+import {solids,machineProgress,SALVO,distribution,COPIES,printedCopy} from './layout.js';
+import {truck} from './space.js';
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
 const P=Math.PI,R=P/2;
 export function furnish(k,prints,moving,fadeGroup) {
@@ -118,6 +119,8 @@ export function furnish(k,prints,moving,fadeGroup) {
       box(x,top+.48,z-.14,w*.92,.39,.1,light);
       box(x,top+.174,z-.15,w*.79,.14,.13,black);
       box(x,top+.263,z-.216,w*.64,.027,.047,petrol,12);
+      box(x-.418,top+.025,z-.482,1.319,.046,.659,steel,6);
+      for(const j of [-1,1])box(x-.418+j*.66,top+.046,z-.465,.035,.089,.717,black);
       sign('BELICHTUNG',x,top+.492,z-.196,w*.77,.216,P,black,light);
       return;
     }
@@ -162,12 +165,13 @@ export function furnish(k,prints,moving,fadeGroup) {
     if(t==='rollLoose'){
       const g=begin(x,y,z);
       spool(x,b,z,w,h,d,true);box(x,y+.52,z+d/2+.074,.078,.49,.045,red);
-      end();fadeGroup(g,'roll',1.21,(v,f)=>{v.position.x=x+f*9;v.rotation.z=-f*7.65;});
+      end();g.name='roll';
+      moving.push(s=>{const f=machineProgress(s,'roll');g.position.x=x+f*9;g.rotation.z=-f*9/(w*.5);});
       for(const i of [-1,1])box(18.5,.031,z+i*1.34,12,.061,.146,black);
     }
     if(t==='bundleA'){
       const g=begin(x,y,z);bundle(x,b,z,w,h,d);end();
-      fadeGroup(g,'conveyor',1.1,(v,f)=>v.position.x=x-9*f);
+      g.name='conveyor';moving.push(s=>g.position.x=x-9*machineProgress(s,'conveyor'));
     }
     if(t==='pillar'){
       box(x,y,z,w,h,d,black);box(x,b+.83,z,w+.05,1.6,d+.05,paper,11);
@@ -290,7 +294,7 @@ function details(k,prints,moving,fadeGroup){
   sign('GALERIE',64.239,8.72,37.98,5.11,.92,R,paper,red);
   sign('FALZWERK',64.25,5.66,54.48,6.8,1.15,R,white,red);
   sign('VERSAND',63.75,5.66,54.48,6.8,1.15,-R,paper,red);
-  sign('LEITSTAND',53,4.41,40.08,8.38,.84,0,paper,red);
+  sign('LEITSTAND',58.5,4.41,40.08,7.7,.84,0,paper,red);
   sign('AUSFAHRT',54,6.59,65.75,8.79,.99,P,white,red);
   sign('ROTATION  /  02',46.94,4.17,32.24,7.72,1.1);
   sign('TURM 02',47,4.7,31.764,6.7,1.11,P,white,red);
@@ -318,24 +322,58 @@ function details(k,prints,moving,fadeGroup){
   const blind=begin(63.84,8.1,14.26);
   for(let j=0;j<17;j++)box(63.84,8.06-j*.147,14.26,.053,.131,3.37,j%2?steel:light,0,.0,0,-.09);
   for(const i of [-1,1])box(63.807,6.89,14.26+1.35*i,.058,2.51,.046,black);
-  for(let j=0;j<4;j++)cyl(63.772,6.61+random()*.37,13+j*.77,.164,.061,.164,black,0,0,0,R);
-  end();
-  fadeGroup(blind,'blind',.31,(g,f)=>{g.scale.y=.045+f*.955;});
+  end();blind.name='Jalousie';
+  moving.push(s=>{
+    const q=s.flags.blind?Math.max(0,Math.min(1,(s.t-s.blindAt-1.65)/.31)):0;
+    blind.scale.y=.045+.955*q*q*(3-2*q);
+  });
+  for(const {x,y,z,delay} of SALVO){
+    const hole=begin(x,y,z);hole.name='Lamellentreffer '+delay;
+    // Eingerollter Rand und nach oben gebogene Metallsplitter.
+    cyl(x-.02,y,z,.137,.04,.137,paper,0,0,0,R);
+    cyl(x-.052,y,z,.093,.04,.093,black,0,0,0,R);
+    for(let j=0;j<6;j++){
+      const a=j*P/3;
+      wire(x-.039,y+.058*Math.sin(a),z+.058*Math.cos(a),x-.065-random()*.077,y+.115*Math.sin(a),z+.11*Math.cos(a),.017,j%2?paper:slate,'beam');
+    }
+    end();moving.push(s=>hole.visible=!!s.flags.blind&&s.t-s.blindAt>=delay);
+  }
   // Teds Schacht: drei getrennt hinterleuchtete Felder und eine mechanische Falle.
   for(const z of [44,42.6,41.2]){
-    box(64.247,6.1,z,.078,1.11,1.31,black);
-    box(64.301,6.1,z,.043,.85,1.15,paper,12);
-    for(let j=0;j<4;j++)box(64.36,5.77+j*.225,z,.072,.058,1.25,slate);
+    box(64.201,6.1,z,.07,1.11,1.31,black);
+    box(64.247,6.1,z,.016,.85,1.15,paper,12);
+    for(let j=0;j<4;j++)box(64.729,5.77+j*.225,z,.072,.048,1.25,slate);
+    for(const d of [-1,1])box(64.486,6.1+d*.52,z,.561,.076,1.36,black);
+    for(const d of [-1,1])box(64.716,6.1,z+d*.664,.108,1.094,.091,black);
   }
   sign('NUR  WARTUNG',64.276,7.11,42.64,3.69,.54,R,black,paper);
-  const latch=begin(64.39,6.12,40.1);
-  box(64.39,6.12,40.11,.12,.142,.73,petrol);end();
+  const latch=begin(64.479,5.971,40.1);
+  box(64.479,5.971,40.11,.12,.142,.73,petrol);end();
   fadeGroup(latch,'ted',.34,(g,f)=>g.rotation.x=f*1.36);
+  // Das verriegelte Messgerät fällt erst, wenn Teds Vorderpfote den Riegel löst.
+  box(64.593,5.686,40.183,.826,.08,.589,black);
+  const meter=begin(64.801,5.933,40.193);
+  box(64.801,5.933,40.193,.303,.407,.458,slate,6);
+  box(64.965,5.933,40.193,.037,.342,.391,black);
+  cyl(64.997,5.962,40.193,.268,.12,.268,light,0,0,0,R);
+  cyl(65.058,5.962,40.193,.213,.033,.213,black,0,0,0,R);
+  cyl(65.078,5.962,40.193,.157,.021,.157,petrol,12,0,0,R);
+  for(const q of [-1,1])box(64.796,6.167,40.193+q*.165,.115,.064,.064,black);
+  end();meter.name='Optischer Geber';
+  moving.push(s=>{
+    const u=s.flags.calledTed?Math.min(1,Math.max(0,(s.t-s.tedAt-1.76)/.5)):0;
+    meter.position.set(64.801+.438*u,5.933+.091*Math.sin(P*u)-.697*u*u,40.193+.303*u);
+    meter.rotation.set(.34*Math.sin(P*u),-.63*u,-1.57*u);
+  });
   for(const z of [46.55,64.64])for(let i=0;i<4;i++){
     const x=67+i*6.2;
     box(x,5.6,z,4.61,1.02,.084,black);
     sign((z<60?'RAMPE  ':'TOUR  ')+(i+1),x,5.61,z+(z>60?-.061:.061),4.45,.96,z<60?0:P,paper,black);
   }
+  // Die Abreissleine in der Hand des Korrektors endet an dieser Führung.
+  box(49.48,7.933,39.15,1.39,.164,.232,black);
+  cyl(49.48,7.848,39.15,.252,.44,.252,red,0,0,0,R);
+  for(const side of [-1,1])wire(49.48+side*.645,7.938,39.15,49.48+side*.645,9.86,39.15,.05,steel);
   // Leitstand: Auslöser und über die Bühne geführtes Bündel.
   const drop=begin(51,8.07,38.05);
   box(51,8.07,38.05,2.63,1.4,1.58,light,14);
@@ -344,7 +382,24 @@ function details(k,prints,moving,fadeGroup){
     wire(51+f*.78,8.83,38.05,51,9.3,38.05,.073,black);
   }
   sign('EILT',51,8.1,38.86,1.33,.52,0,white,red,-.046);
-  end();fadeGroup(drop,'bundle',.51,(g,v)=>{g.position.y=8.07-v*2.44;g.rotation.z=-v*.17;g.visible=v<.996;});
+  end();drop.name='bundle';
+  moving.push(s=>{
+    const v=machineProgress(s,'bundle'),age=s.t-s.bundleAt;
+    drop.position.y=8.07-v*2.44;
+    drop.rotation.z=-v*.17;
+    drop.visible=!s.flags.bundle||age<.51;
+  });
+  for(let j=0;j<12;j++){
+    const x=51+(j%3-1)*.66,z=38.05+(Math.floor(j/3)-1.5)*.33;
+    const debris=begin(x,5.04,z);poster(prints.bad,x,5.04,z,.531,.742,j*1.95,0,-R);end();
+    moving.push(s=>{
+      const u=Math.min(1,Math.max(0,(s.t-s.bundleAt-.48)/(.54+j*.035)));
+      debris.visible=!!s.flags.bundle&&s.t-s.bundleAt>.48;
+      if(!debris.visible)return;
+      debris.position.set(x+Math.cos(j)*u*(.8+j*.11),5.023+(1-u)*(.49+Math.sin(u*P)*1.4)+j*.002,z+Math.sin(j)*u*.93);
+      debris.rotation.x=Math.sin(u*P*3)*.64;
+    });
+  }
   // Förderband gibt die neue Ausgabe nach dem Wiederanlauf frei.
   const jam=begin(60,1.1,49);
   for(let j=0;j<7;j++)poster(prints.bad,60+random()*.25,1.03+j*.064,49+random()*.25,.82,1.07,j*.32,0,-1.2+j*.13);
@@ -352,17 +407,7 @@ function details(k,prints,moving,fadeGroup){
   end();moving.push(s=>jam.visible=!s.flags.jam);
   for(const f of [-1,1])box(60,1.26,49+f*.879,.21,1.26,.12,charcoal);
   box(55,1.09,48.01,.61,.57,.25,black);box(55,1.138,47.871,.37,.26,.052,petrol,12);
-  for(let i=0;i<7;i++){
-    const b=begin(54,1,49);
-    box(54,1,49,1.36,.14,1.23,paper,14);
-    poster(prints.good,54,1.078,49,1,1.15,.026,0,-R);end();
-    moving.push(s=>{
-      const t=(s.t-s.printAt)*6.73-i*3.6;
-      const x=54+t%34;
-      b.visible=!!s.flags.started && t>0;
-      if(b.visible)b.position.set(x,x<64?1.035:.921,x<64?49:50);
-    });
-  }
+  dispatch(k,prints,moving);
   for(const [x,z,a] of [[47,33,0],[57,64,P],[66,55,R],[53,37,0]]){
     for(let j=0;j<5;j++){
       poster(prints.bad,x+random()*1.7,.011+j*.004,z+random()*.78,.52,.71,a+random()*1.16,0,-R);
@@ -373,5 +418,75 @@ function details(k,prints,moving,fadeGroup){
     box(x,8.06,z+length/2,1.27,.047,length,paper,18);
     for(const q of [0,length])cyl(x,7.865,z+q,.36,1.74,.36,black,0,0,0,R);
     if(x===58)box(x,5.93,z+length,1.26,4.08,.062,paper,18);
+  }
+}
+
+// Kettenförderer: von der Lichtschranke hinauf durch zwei echte Maueröffnungen.
+// Am Ende dreht ein kurzer Tisch das Paket vor der Übergabe an die Dachluke.
+function dispatch(k,prints,moving) {
+  const {box,cyl,wire,begin,end,sign,poster}=k;
+  for(let i=2;i<distribution.length;i++){
+    const [,x,y,z]=distribution[i-1],[,X,Y,Z]=distribution[i];
+    const alongZ=i===5,diagonal=i===4;
+    const end=alongZ?68.11:Z,dx=X-x,dy=Y-y,dz=end-z;
+    const midX=(x+X)/2,midZ=(z+end)/2,midY=(y+Y)/2;
+    const yaw=diagonal?-P/4:alongZ?-R:0;
+    const pitch=Math.atan2(dy,Math.hypot(dx,dz)),span=Math.hypot(dx,dy,dz);
+    box(midX,midY-.224,midZ,span,.21,1.37,black,6,0,yaw,pitch);
+    box(midX,midY-.113,midZ,span,.032,1.17,steel,18,0,yaw,pitch);
+    for(const side of [-1,1]){
+      const ox=Math.sin(yaw)*side*.674,oz=Math.cos(yaw)*side*.674;
+      box(midX+ox,midY-.066,midZ+oz,span,.192,.082,red,0,0,yaw,pitch);
+      box(midX+ox,midY+.035,midZ+oz,span,.036,.095,white,0,0,yaw,pitch);
+    }
+    if(i===3||i===5){
+      const n=alongZ?4:5;
+      for(let j=0;j<n;j++){
+        const u=(j+.47)/n,a=x+dx*u,b=z+dz*u;
+        for(const side of [-1,1]){
+          const ox=alongZ?side*.79:0,oz=alongZ?0:side*.79;
+          wire(a+ox,3.47,b+oz,a+ox,9.46,b+oz,.057,black);
+        }
+        box(a,3.403,b,alongZ?1.78:.18,.09,alongZ?.18:1.78,slate);
+      }
+    }
+  }
+  cyl(82.4,3.466,49,.83,.45,.83,charcoal);
+  box(82.4,4.419,65.76,2.54,.29,.31,black);
+  sign('VERSAND  /  NACHT',82.4,4.456,65.59,2.48,.23,P,white,ox);
+  for(const side of [-1,1]){
+    box(82.4+side*1.07,3.78,66,.15,1.19,.49,black);
+    box(82.4+side*1.07,3.85,65.733,.124,.552,.054,paper,11);
+    box(64,3.79,49+side*1.12,.48,1.19,.18,black);
+    box(63.72,3.8,49+side*1.12,.066,1.08,.16,paper,11);
+    box(82.4+side*.728,3.42,68.95,.119,.213,1.74,red);
+  }
+  box(82.4,3.41,69.79,1.51,.2,.118,black);
+  const guide=begin(82.4,3.42,68.91);
+  for(const side of [-1,1])box(82.4+side*.668,3.27,68.91,.066,.33,1.56,light);
+  end();
+  moving.push(s=>{
+    const t=s.t-(s.printAt??1e6);
+    guide.position.y=3.46-.195*Math.max(0,Math.min(1,(t-3.4)*2,(6.51-t)*3));
+  });
+  for(let i=0;i<COPIES;i++){
+    const pack=begin();pack.name='Versandpaket '+i;
+    box(0,0,0,1.04,.18,.85,paper,14);
+    for(const side of [-1,1])box(.405*side,.004,0,.046,.185,.865,ox);
+    // Die Titelseite wird von paperScene zusammen mit der Schauauslage gesetzt.
+    end();
+    moving.push(s=>{
+      const q=printedCopy(s.t-s.printAt,i);
+      pack.visible=!!s.flags.started&&q.visible;
+      if(!pack.visible)return;
+      if(q.loaded){
+        const v=truck(s),c=Math.cos(v.angle),d=Math.sin(v.angle);
+        pack.position.set(v.x-.03*c-1.43*d,q.y,v.z+.03*d-1.43*c);
+        pack.rotation.set(0,v.angle,0);
+      }else{
+        pack.position.set(q.x,q.y,q.z);
+        pack.rotation.set(0,-q.turn,q.pitch,'YXZ');
+      }
+    });
   }
 }

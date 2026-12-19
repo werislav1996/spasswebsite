@@ -6,6 +6,12 @@
 
 [createAudio](audio.js) mischt sieben Raumtypen. Die Schussantworten variieren in Verzögerung, Pegel und Höhenanteil. Der Blickwinkel steuert die Stereoposition. Entfernung und die Kollisionsprüfung aus [space.js](space.js) dämpfen verdeckte Quellen. Die Dauerschichten blenden über. Einzelne Kontakte wie Tritte, Kette, Kopierer und Luftventil entstehen an Positionen im Spiel. Der Sequenzer plant höchstens 130 ms vor und verwendet keine zusätzlichen Intervalle. Bei Pause hält der Audiokontext, beim Neustart werden Quellen, Schleifen und Automationen freigegeben.
 
+Spieler und Gegner haben getrennte Schussuhren. Der erste Schuss beginnt sofort. Liegen mehrere Ereignisse in einem Bild, übernimmt `onset` ihre Zeitabstände aus der Simulation. Der Vorlauf für diese kurzen Folgen ist auf 155 ms begrenzt. Bei Pause werden noch ausstehende Schüsse mitsamt ihren Reflexionen verworfen. Die Raumantwort wechselt mit einer Zeitkonstante von 190 ms. Am Boden klingende Hülsen erhalten je nach Untergrund einen zweiten Anschlag und auf Papier oder nassem Asphalt eine kürzere, gedämpfte Fahne.
+
+Die Dauerschleifen von Laster, Rotation, Förderband, Laborlicht und Schnurren haben eigene Tiefpassfilter. Bei einem Raumwechsel ändern sich Filter, Pegel und Richtung am laufenden Klang. Beim Laster sitzt der Schallaustritt auf der zugewandten Blechfläche, damit die Karosserie den eigenen Motor nicht abschirmt. Die Drehzahl folgt der Fahrt. Rolle, Band und fallendes Bündel benutzen denselben Bewegungsverlauf wie die sichtbaren Objekte. Beim misslungenen Stempelschlag sind die Platte, der Aufschlag auf Beton und die zurückschnellende Feder getrennt hörbar.
+
+`tedPosition` in [layout.js](layout.js) liefert die Position für die Pfoten auf nassem Asphalt oder im Metallschacht, den Ruf, das Halsband am Leitstand und das Schnurren am Kiosk. Die Werksuhr tickt aus der Richtung des nahen Zifferblatts. Die fünf frisch gedruckten Exemplare rascheln zeitversetzt bei der Ausgabe. Die Abfahrt folgt dem Beladen.
+
 ## Herkunft
 
 - [presswerk.py](audio/presswerk.py) erzeugt sämtliche 166 eigenen Effekt- und Instrumentenaufnahmen einschliesslich Raumtexturen. [werk.wav](audio/werk.wav) enthält PCM mit 32 kHz, 16 Bit und einem Kanal. [werk.js](audio/werk.js) verzeichnet die Samplegrenzen. Das Skript verwendet NumPy, Hüllkurven, Resonanzmodelle, Tonhöhenverläufe, gefiltertes Rauschen und deterministische Varianten. Es benötigt kein Ausgangssample.
@@ -21,7 +27,7 @@ Vom Stammverzeichnis der Spielbibliothek aus ausführen. Die Browserprüfung ben
 
 ~~~powershell
 node fehldruck/tests/audio-bank.mjs
-python -X utf8 fehldruck/tests/audio.browser.py
+python -B -X utf8 fehldruck/tests/audio.browser.py --gpu
 node fehldruck/tests/audio-bank.mjs --blind "$env:TEMP\fehldruck-hoerprobe.wav"
 ~~~
 
@@ -34,11 +40,13 @@ Die technische Prüfung am 19. Dezember 2026 ergab für den untersuchten Stand f
 | PCM-Grenzen, Inhalt, vier verschiedene Takes, Wortlautindex, Einsatz der Instrumente und Maschinenstille | Bestanden. 166 eigene Klänge und 30 gesprochene Zeilen. Die grösste gemessene Verzögerung bis zur Amplitude 2000/32768 in den Schussdateien betrug 0,281 ms. Dies misst den Dateianfang, die Audiolatenz des Geräts ist separat. |
 | Chrome 159.0.8154.108, Desktop 1366 × 768 und emuliertes Mobilformat 740 × 360 | Bestanden. Alle 199 Clips einschliesslich Ted geladen. Ausgabe auch über eine auf Mono eingestellte Messstelle bei 9 % Hauptpegel geprüft. Raumwechsel, Unterbrechung und Fortsetzen erfolgreich. |
 | Last und Wiederholung | Bestanden. Nach 90 konkurrierenden Metallkontakten starteten alle acht angeforderten Spielerschüsse sowie die Warnung. Obergrenze 42 eingehalten. Nach drei Neustarts am selben Ort jeweils vier Atmosphärenschleifen. |
+| Drei Schüsse in einem Bild | Für Spieler und Gegner je 72 ms Abstand zwischen den angeforderten Startzeiten der Web-Audio-Quellen. Die erste nach Pause neu ausgelöste Quelle startete ohne aufgelaufenen Vorlauf. |
+| Verdeckung und Richtung | Der Tiefpass für denselben Metallkontakt lag mit geschlossenem Annahmetor bei rund 1,73 kHz, nach dem Öffnen bei 14,09 kHz. Beim Wechsel hinter eine Wand sank die Grenzfrequenz des laufenden Bandes von rund 15 auf unter 2 kHz. Nach Drehung um 180 Grad wechselte Teds Halsband die Stereoseite. |
 | Menschliche Blindprobe, Bewertung der Aussprache und Lautsprecher eines echten Telefons | Nicht geprüft. Pegel, Dateiunterschiede und gestartete Quellen belegen keine subjektive Verständlichkeit. |
 
 Nur für eine Neuproduktion der ausgelieferten Dateien werden NumPy, Piper und beide lokalen ONNX-Modelle mit Konfigurationsdateien benötigt. Die Sprachsynthese kann bei einer erneuten Aufnahme leicht abweichen.
 
 ~~~powershell
-python -X utf8 fehldruck/audio/presswerk.py
-python -X utf8 fehldruck/audio/stimmen.py $env:THORSTEN_ONNX $env:KERSTIN_ONNX
+python -B -X utf8 fehldruck/audio/presswerk.py
+python -B -X utf8 fehldruck/audio/stimmen.py $env:THORSTEN_ONNX $env:KERSTIN_ONNX
 ~~~

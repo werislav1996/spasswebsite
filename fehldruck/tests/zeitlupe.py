@@ -1,13 +1,13 @@
 """Zeitmarken von echten Three.js-Modellen und Web-Audio-Quellen vergleichen.
 
-python fehldruck/tests/zeitlupe.py [Bibliotheksverzeichnis]
+python -B fehldruck/tests/zeitlupe.py [Bibliotheksverzeichnis] [--gpu]
 Die Simulation wird in kleinen Schritten abgetastet. Gemessen werden die
 Modellpose und der Startauftrag für den Audiopuffer, keine Lautsprecherlatenz.
 """
+import argparse
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-import sys
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
@@ -16,6 +16,7 @@ from browser import GAME, Handler
 
 MEASURE = r"""async()=>{
  const W=await import('./weapons.js');
+ const {newGame,step}=await import('./mission.js');
  const {createArms}=await import('./arms.js');
  const {createAudio}=await import('./audio.js');
  const assert=(value,msg)=>{if(!value)throw Error(msg)};
@@ -113,6 +114,57 @@ MEASURE = r"""async()=>{
      assert(readPose(s).schlitten>36,'Letzter Schuss schliesst den Schlitten');
    }
  }
+ const changes=[];
+ for(const id of ['pump','rifle']){
+   const s=fresh(id),base=s.t,heard=[],cases=[];
+   const events=e=>{
+     if(e.type==='case')cases.push(Math.round((e.time-base)*1000));
+     if(e.type==='mechanic'){
+       const n=starts.length;
+       assert(audio.mechanic(e)&&starts.length>n,id+' kein hörbarer '+e.action);
+       heard.push(e.action);
+     }
+   };
+   W.updateWeapons(s,{pressed:true},dt,events);
+   s.t+=.1;
+   W.select(s.w,'pistol',s.t);
+   assert(W.current(s.w).id==='pistol',id+' Wahl nicht übernommen');
+   const checkpoints=id==='pump'?[.23,.41,.62,.66]:[.32,.51,.76,.87];
+   const poses=checkpoints.map(at=>{
+     while(s.t<base+at-1e-9){
+       const step=Math.min(dt,base+at-s.t);
+       s.t+=step;W.updateWeapons(s,{},step,events);
+     }
+     assert(W.current(W.weaponView(s.w)).id===id,id+' vorzeitig ausgeblendet');
+     return readPose(s);
+   });
+   if(id==='pump')assert(poses[1].vorderschaft>131&&poses[3].vorderschaft===0,'Vorderschaft beim Wechsel');
+   else assert(poses[0].hebel>1&&poses[1].schlitten>100&&poses[3].hebel<.001,'Kammer beim Wechsel');
+   for(let j=0;j<70;j++){s.t+=dt;W.updateWeapons(s,{},dt,events)}
+   assert(!s.w.outgoing&&!readPose(s).blitz,id+' Schuss auf neuer Waffe wiederholt');
+   assert(cases.length===1&&cases[0]===(id==='pump'?410:425),id+' Hülsen beim Wechsel');
+   const required=id==='pump'?'pumpBack,pumpForward,switch':'boltLift,boltBack,boltForward,boltClose,switch';
+   assert(heard.join(',')===required,id+' Tonmarken '+heard);
+   changes.push({id,cases,heard});
+ }
+ let throws=0;
+ for(const item of ['bottle','ashtray','grenade'])for(const high of [true,false]){
+   const s=newGame(true);
+   if(item!=='grenade')s.held=item;
+   step(s,{grenade:item==='grenade',pressed:item!=='grenade',aim:!high},dt);
+   assert(s.pose.id==='throw'&&s.pose.item===item,item+' kein Ausholen');
+   const at=s.pose.start+.49*s.pose.duration;
+   while(s.t<at-.0001-1e-9)step(s,{},Math.min(dt,at-.0001-s.t));
+   rig.render(r,s,dt,{});
+   const hand=rig.scene.children[0].children.find(g=>g.visible&&
+     g.position.distanceTo(new THREE.Vector3(35,-55,-520))<.5);
+   assert(hand&&!s.projectiles.length,item+' verlässt vorzeitig die Hand');
+   step(s,{},.0002);
+   rig.render(r,s,.0002,{});
+   assert(!hand.visible&&s.projectiles.length===1&&s.projectiles[0].item===item,
+     item+' keine eindeutige Übergabe');
+   throws++;
+ }
  let cuts=0;
  for(const id of Object.keys(W.GUNS)){
    function empty(){
@@ -136,16 +188,20 @@ MEASURE = r"""async()=>{
    }
  }
  audio.reset();r.dispose();
- return {results,cuts};
+ return {results,cuts,changes,throws};
 }"""
 
 
 def main():
-    root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else GAME.parent
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root',nargs='?',type=Path,default=GAME.parent)
+    parser.add_argument('--gpu',action='store_true')
+    args=parser.parse_args()
+    root=args.root.resolve()
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(root))) as host, sync_playwright() as pw:
         Thread(target=host.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(channel="chrome",headless=True,
-            args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+            args=["--enable-gpu","--use-angle=d3d11"] if args.gpu else ["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
         try:
             page=browser.new_page()
             errors=[]
@@ -164,6 +220,8 @@ def main():
             assert not errors,errors
             for row in data["results"]:
                 print(row)
+            print("Wechsel 100 ms nach Schuss",data["changes"])
+            print("Übergaben bei Wurfphase 0,49",data["throws"])
             print("Abbrüche vor und nach Lademarken",data["cuts"])
         finally:
             browser.close()

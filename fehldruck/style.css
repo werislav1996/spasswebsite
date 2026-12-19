@@ -33,7 +33,7 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #goal,#pause,#health,#ammo,#alarm,#prompt,#hint{position:absolute;color:var(--paper);background:#101113ed;font:clamp(17px,2.6vh,30px)/1.09 Block;text-transform:uppercase;padding:7px 12px}
 #goal{left:var(--safe);top:var(--safe);max-width:25%;border-left:5px solid var(--red)}
 #goal strong{display:block;color:var(--mint);font:700 clamp(10px,1.45vh,14px) monospace;letter-spacing:.04em;margin-bottom:4px}
-#pause{pointer-events:auto;top:var(--safe);right:var(--safe);width:42px;height:40px;text-align:center;padding:0}
+#pause{pointer-events:auto;top:var(--safe);right:var(--safe);width:42px;height:40px;text-align:center;padding:0;z-index:2}
 #alarm{right:calc(var(--safe) + 49px);top:var(--safe);font-size:clamp(15px,2.05vh,23px);letter-spacing:.06em}
 #alarm.danger{background:var(--red)}
 #health,#ammo{bottom:var(--safe);font-size:clamp(24px,4.7vh,54px);letter-spacing:.015em}#health{left:var(--safe)}#ammo{right:var(--safe);text-align:right}
@@ -68,6 +68,19 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #touch [data-key=left],#touch [data-key=right]{bottom:52%;left:var(--safe)}#touch [data-key=right]{left:calc(var(--safe) + var(--gap))}
 #stick{left:5vw;bottom:7vh;width:calc(var(--b)*2.7);height:calc(var(--b)*2.7);pointer-events:none;outline:1px dashed #fff8;outline-offset:6px}
 #stick i{background:#fff9;width:var(--b);height:var(--b);border-radius:100%}
+#weaponWheel{position:absolute;inset:0;pointer-events:auto;touch-action:none;z-index:1;background:linear-gradient(110deg,#0b0c0f15,#0b0c0fa8)}
+#dial{position:absolute;container-type:inline-size;right:max(6vmin,env(safe-area-inset-right));bottom:max(5vmin,env(safe-area-inset-bottom));width:min(88vmin,442px);aspect-ratio:1;background:#111317fa;border-radius:50%;box-shadow:3px 5px 0 #040607b0,0 0 0 2px #f4f0df;pointer-events:none}
+#dial svg{width:100%;height:100%;fill:var(--paper);display:block}
+#sectors path{fill:#25272a;stroke:#97988f;stroke-width:.23}
+#sectors text{font:4.72px Block,sans-serif;text-anchor:middle}
+#sectors .count{fill:var(--mint);font:bold 3.4px monospace}
+#sectors .equipped path{fill:#952120;stroke:#faeadb;stroke-width:.45}
+#sectors .highlight path{fill:var(--mint);stroke:#edffff;stroke-width:.7}
+#sectors .highlight text{fill:var(--ink)}
+#dial>div{position:absolute;inset:30%;display:flex;align-items:center;justify-content:center;gap:1.5cqw;flex-direction:column;border:1px dashed #f4f0df99;border-radius:50%;background:repeating-linear-gradient(-46deg,#f4f0df08 0 1px,transparent 1px 4px)}
+#dial strong{font:5.65cqw/1 Block,sans-serif;text-align:center;text-transform:uppercase}
+#dial small{font:700 2.85cqw Text,sans-serif;letter-spacing:.03em;color:var(--mint)}
+@media(orientation:portrait){#dial{right:50%;bottom:clamp(12vh,32vw,30vh);translate:50% 0}}
 .touch #health,.touch #ammo{bottom:auto;top:calc(var(--safe) + 49px);font-size:23px;padding:4px 7px}
 .touch #ammo{right:var(--safe)}.touch #health{top:calc(var(--safe) + 62px)}.touch #bubble{bottom:4%;max-width:43%;left:45%;font-size:13px;gap:6px}.touch #bubble img{width:30px;height:34px}
 .touch #prompt{top:64%;max-width:39%;font-size:16px}

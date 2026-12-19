@@ -1,13 +1,17 @@
-"""Isolierte Web-Audio-Probe. python fehldruck/tests/audio.browser.py"""
+"""Isolierte Web-Audio-Probe. python -B fehldruck/tests/audio.browser.py [--gpu] [ROOT]"""
 from pathlib import Path
-import sys
+import argparse
 import http.server
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
 http.server.ThreadingHTTPServer.request_queue_size=128
 GAME = Path(__file__).resolve().parents[1]
-ROOT = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else GAME.parent
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('root',type=Path,nargs='?',default=GAME.parent)
+parser.add_argument('--gpu',action='store_true')
+args=parser.parse_args()
+ROOT=args.root.resolve()
 
 class Host(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
@@ -36,7 +40,8 @@ class Host(http.server.SimpleHTTPRequestHandler):
 
 with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwright() as pw:
     Thread(target=host.serve_forever,daemon=True).start()
-    browser=pw.chromium.launch(channel='chrome',headless=True)
+    browser=pw.chromium.launch(channel='chrome',headless=True,
+        args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else [])
     for mono in [False,True]:
         page=browser.new_page(viewport={'width':740 if mono else 1366,'height':360 if mono else 768},
                               is_mobile=mono,has_touch=mono)
@@ -44,8 +49,21 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('response',lambda r:errors.append(r.url) if r.status>=400 else None)
         page.add_init_script("""
-          const nativeConnect=AudioNode.prototype.connect
+          const nativeConnect=AudioNode.prototype.connect,nativeStart=AudioBufferSourceNode.prototype.start
+          const next=new WeakMap()
+          window.starts=[]
+          AudioBufferSourceNode.prototype.start=function(t,...args){
+            const v={when:t,now:this.context.currentTime,src:this,low:18000,pan:0}
+            for(let n=next.get(this);n;n=next.get(n)){
+              if(n instanceof BiquadFilterNode){v.low=n.frequency.value;v.filter=n}
+              if(n instanceof StereoPannerNode){v.pan=n.pan.value;v.stereo=n}
+              if(n instanceof GainNode){v.gain=n.gain.value;break}
+            }
+            starts.push(v)
+            return nativeStart.call(this,t,...args)
+          }
           AudioNode.prototype.connect=function(dst,...args){
+            next.set(this,dst)
             if(dst instanceof AudioDestinationNode){
               const meter=window.meter=this.context.createAnalyser()
               meter.fftSize=4096
@@ -83,6 +101,46 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           }
           ok(peaks.filter(x=>x>.001).length>=29,'Stumm '+JSON.stringify([peaks,a.stats(),meter.context.currentTime]))
           ok(Math.max(...peaks)<1,'Clipping')
+          a.reset()
+          const near=(a,b)=>Math.abs(a-b)<.002
+          const paired=[]
+          for(const pos of [null,[23,1.3,30]]){
+            a.reset();starts.length=0
+            for(const t of [12.41,12.482,12.554]){
+              ok(a.shot('mp',false,pos,t),'MP-Einsatz')
+              paired.push(starts.at(pos?-2:-3).when)
+            }
+            ok(starts[0].when<=starts[0].now+.002,'verzögerter Abzug')
+            ok(near(paired.at(-1)-paired.at(-2),.072)&&near(paired.at(-2)-paired.at(-3),.072),'Nachholschritte '+paired)
+          }
+          a.pause();await wait(60);a.pause(false)
+          for(let i=0;i<30&&a.stats().state!=='running';i++)await wait(20)
+          ok(a.stats().state==='running','Audiokontext noch angehalten')
+          a.shot('mp',false,[23,1.3,30],12.626)
+          ok(starts.at(-2).when<=starts.at(-2).now+.002,'veraltete Schussuhr')
+          a.reset()
+          Object.assign(s.p,{x:23,z:34});s.t=1;a.update(s,.016)
+          a.play('metal',[23,1.55,30]);const shut=starts.at(-1)
+          s.flags.entry=true;s.entryAt=1;s.t=2.1;a.update(s,.016)
+          a.play('metal',[23,1.55,30]);const open=starts.at(-1)
+          ok(shut.low<2300&&open.low>9000&&shut.gain<open.gain,'Tordämpfung '+[shut.low,open.low])
+          const collar=[]
+          Object.assign(s.p,{x:42,z:35});s.flags.stopped=true;s.stopAt=2;s.t=4
+          for(const yaw of [0,Math.PI]){
+            a.reset();s.p.yaw=yaw;starts.length=0;a.update(s,.016)
+            const bell=starts.find(q=>q.src.buffer.length===8608&&q.when>q.now+.19)
+            ok(bell,'kein Halsband '+JSON.stringify([a.stats(),starts.map(q=>[q.src.buffer.length,q.when,q.pan])]))
+            collar.push(bell.pan)
+          }
+          ok(collar[0]>.25&&collar[1]<-.25,'Halsband ohne Ort '+collar)
+          ok(a.play('stampMiss',[43,0,35])&&a.play('paw'),'Bodenanschlag oder Pfoten')
+          a.reset();s.p.yaw=0;s.flags={};s.t=5
+          starts.length=0;Object.assign(s.p,{x:71,z:54});a.update(s,.016)
+          const belt=starts.find(v=>v.src.loop&&v.src.buffer.length===96000&&v.low>9000&&v.pan===0)
+          ok(belt?.filter,'Bandfilter')
+          const high=belt.filter.frequency.value
+          Object.assign(s.p,{x:61,z:46});a.update(s,.016);await wait(390)
+          ok(belt.filter.frequency.value<high*.36,'fehlende Überblendung des laufenden Bandes')
           a.reset()
           const reports=[]
           for(const [x,z,y,zone] of [[16,74,0,'street'],[10,44,0,'yard'],[35,18,0,'rotary'],
@@ -127,6 +185,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           }
           a.reset();a.pause()
           return {mono,files:a.stats().files,reports,peaks:[Math.min(...peaks),Math.max(...peaks)],
+            cadence:paired.at(-1)-paired.at(-2),collar,gate:[shut.low,open.low],belt:[high,belt.filter.frequency.value],
             ownShots:loaded.ownShots,active:loaded.active,stolen:loaded.stolen,loops}
         }""")
         print(metrics)

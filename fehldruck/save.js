@@ -50,6 +50,10 @@ function inventory(s){
   const guns=[...w.slots.slice(1),...Object.values(s.items)].filter(Boolean).map(g=>g.id)
   if(guns.length!==(w.dual?6:7)||new Set(guns).size!==guns.length||guns.includes('pistol')||
      guns.includes('dual')===w.dual||!w.dual&&w.slots[0].left!==0)return false
+  if(['focus','optic','impulse'].some(k=>w[k]!==undefined&&!between(w[k],0,1))||
+     w.reducedMotion!==undefined&&!bool(w.reducedMotion))return false
+  const a=w.outgoing
+  if(a!=null&&(!record(a)||!gun(a.gun)||!['start','lower','aim','optic','focus','draw','drop'].every(k=>finite(a[k]))))return false
   const r=w.reload
   if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,4)||
     !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,4)&&typeof m[1]==='string'&&
@@ -69,7 +73,8 @@ function enemy(e,i){
   if(e.wind>0&&!xyz(e.aim))return false
   if(e.shield!==null&&(!spawn.shield||!list(e.shield,2,x=>x===0||x===1)||e.shield.length!==2))return false
   if(e.goal&&!xyz(e.goal)||e.cover&&!xyz(e.cover))return false
-  return ['until','sensed','slam','push','fall','fallFrom'].every(key=>e[key]===undefined||finite(e[key]))
+  if(e.flank!=null&&e.flank!==true&&!xyz(e.flank))return false
+  return ['until','sensed','slam','push','fall','fallFrom','vy','breakAt','missedAt','deployAt','leadX','leadZ','peekAt','seekAt'].every(key=>e[key]===undefined||finite(e[key]))
 }
 function progress(s){
   const k=s.checkpoint,f=s.flags
@@ -91,7 +96,7 @@ function restore(raw){
   if(typeof raw!=='string'||raw.length>260000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
-  if(!safeTree(s)||!shape(s,defaultState)||s.version!==2||s.mode!=='play'||s.practice||s.t<0||
+  if(!safeTree(s)||!shape(s,defaultState)||s.version!==2||s.mode!=='play'||s.reading!=null||s.practice||s.t<0||
     !shape(s.p,defaultState.p)||!xyz(s.p)||!between(s.p.hp,.01,100)||!between(s.p.armor,0,30)||
     !between(s.p.eye,.99,1.7)||!between(s.p.pitch,-1.48,1.48)||!between(s.p.lean,-.48,.48)||
     !shape(s.stats,defaultState.stats)||!list(s.stats.seconds,5,x=>finite(x)&&x>=0)||s.stats.seconds.length!==5||
@@ -100,6 +105,8 @@ function restore(raw){
      !list(s.projectiles,24,q=>xyz(q)&&[q.vx,q.vy,q.vz,q.born].every(finite)&&
       ['grenade','bow','bottle','ashtray'].includes(q.item)))return null
   if(s.pose&&(!record(s.pose)||!finite(s.pose.start)||!between(s.pose.duration,.05,4)))return null
+  if(s.salvo!==undefined&&!integer(s.salvo,3)||s.pose?.id==='throw'&&
+     (!['grenade','bottle','ashtray'].includes(s.pose.item)||s.pose.high!==undefined&&!bool(s.pose.high)))return null
   if(s.held!==null&&(!['chair','bottle','ashtray'].includes(s.held)||!s.flags[s.heldKey]||!integer(s.durability,4)))return null
   if(s.transit){
     if(!xyz(s.transit.to)||!xyz(s.transit.from)||!finite(s.transit.start)||
@@ -114,6 +121,9 @@ function restore(raw){
   }
   // Die fest montierte Ersatzkarte in der Loge bleibt immer erreichbar.
   if(s.flags.card||s.dropCard&&(!xyz(s.dropCard)||floorAt(s.dropCard.x,s.dropCard.z,s.dropCard.y)<0))s.dropCard=null
+  // Alte v2-Stände haben den Wurf bereits beim Tastendruck ausgelöst.
+  if(s.pose?.id==='throw'&&s.pose.high===undefined)s.pose.released=true
+  if(s.flags.blind&&s.salvo===undefined)s.salvo=3
   resetTrigger(s.w)
   if(s.w.slots[s.w.slot].id==='bow'&&s.w.slots[s.w.slot].mag===0&&!s.w.reload)s.w.queuedReload=true
   return s

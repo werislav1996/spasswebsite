@@ -23,13 +23,15 @@ python fehldruck/serve.py
 | Gehen und sprinten | WASD, Umschalt | Links aufsetzen und ziehen, für Sprint über den Ring hinaus |
 | Blick und Visier | Maus, rechte Maustaste halten | Rechts ziehen, ◎ schaltet das Visier um |
 | Schiessen | Linke Maustaste | ✛ halten und zum Nachführen ziehen |
-| Waffe und Funktion | 1–3 oder Mausrad, B, R zum Nachladen | ⇄, B, ↻ |
+| Waffe und Funktion | 1–3 oder Mausrad, B, R zum Nachladen | ⇄ antippen für Wechsel, für das Waffenrad halten und zur Waffe ziehen, B, ↻ |
 | Gegenstand, Werkzeug, Griff | F im Nahbereich, F ohne Ziel legt den Gegenstand ab | Eingeblendete F-Taste |
 | Nahkampf und Granate | V, G für weiten Wurf, mit Visier kurz | V, G mit bzw. ohne ◎ |
 | Ducken, springen, übersteigen | C oder Strg, Leertaste | ↓, ↑ |
 | Lehnen | Q und E | ‹ und › |
 | Schloss und Negativ | Rechts ziehen, D oder →, auch F halten. Esc bricht ab | Nach rechts schieben oder «Halten →» drücken |
 | Pause | Esc oder P | Ⅱ |
+
+Nach 230 ms öffnet sich das Waffenrad. Loslassen in der Mitte bricht die Auswahl ab. In der Kampagne erscheinen nur mitgeführte Waffen. Das Repetieren läuft beim Wechsel zu Ende. Beim Gewehr dämpft B den Atem im Visier. Granaten, Flaschen und Aschenbecher verlassen die Hand in der Vorwärtsbewegung. Die Wurfrichtung lässt sich bis dahin korrigieren.
 
 Die Korrex bleibt auf Platz 1. Nach dem Fund in der Loge schaltet erneutes Drücken von 1 zwischen Einzel- und Doppel-Korrex um. Auf den beiden weiteren Plätzen bleiben die gefundenen Waffen mit ihrem individuellen Ladestand erhalten. Beim Tauschen liegt die abgelegte Waffe am Fundort. Die Doppel-Korrex hat zwei Magazine. Eine völlig leere Korrex erhält eine Notreserve zum Nachladen.
 
@@ -49,9 +51,9 @@ Beim Üben wählen 1–8 direkt die sieben Waffen und die Doppel-Korrex in diese
 
 1. **Der eigene Nachruf** – Am Knopf neben dem Hoftor Diana zur Rampe rufen. Die Werkskarte hängt in der Loge oder liegt beim Pförtner. Die Rollenannahme befindet sich hinter der Laderampe.
 2. **Die Rotation** – Links an den Papierrollen zur Nordtreppe oder rechts zum Wartungshaken. Die Leiter ist eine weitere Möglichkeit, den Steg zu erreichen. Auf Laras Zeichen ducken.
-3. **Der Rand des Bildes** – Durch die Redaktion oder über die Küche zum Fotolabor. Am Leuchttisch die Maske nach rechts ziehen. Vor Abholung der Beweisplatte lässt sich das ganze Bild erneut ansehen.
+3. **Der Rand des Bildes** – Durch die Redaktion oder über die Küche zum Fotolabor. Wer der Fälschung nachgehen will, findet ein Kopierprotokoll am Kopierer, die Korrekturfahne auf dem Redaktionstisch und den Registerauszug am Archivregal. Die drei Indizien zählen auf der letzten Seite. F und «Zurück» schliessen die Leseansicht. Am Leuchttisch die Maske nach rechts ziehen. Vor Abholung der Beweisplatte lässt sich das ganze Bild erneut ansehen.
 4. **Spätausgabe** – Ted am Gitter rufen oder die Osttreppe in den Versand nehmen. Den Stau an der Lichtschranke beseitigen oder am Wartungspult überbrücken. Turm 02 anhalten, die Platte am Fach wechseln. Weggehen, F oder Feuern unterbricht den Vorgang. Danach kann man neu ansetzen.
-5. **Redaktionsschluss** – Beide hellen Scharniere treffen, den Korrektor flankieren oder das Papierbündel lösen. Nach dem Schildbruch dem Stempel ausweichen. Für den Pressenabschluss den geschwächten Gegner an die Makulaturpresse locken und dort F drücken. Alternativ mit der Waffe abschliessen. Den Hebel mit ▲ umlegen, zur Strasse hinausgehen und am Kiosk die echte Ausgabe nehmen.
+5. **Redaktionsschluss** – Beim roten Suchstrahl seitlich ausweichen oder in Deckung gehen. Beide hellen Scharniere treffen, den Korrektor flankieren oder das Papierbündel lösen, während er darunter steht. Nach dem Schildbruch läuft er die Westtreppe hinunter. Der vorgehaltene Stempel schützt Kopf und Brust. Beim Ausholen zur Seite gehen und nach einem Fehlschlag kontern. Für den Pressenabschluss den geschwächten Gegner an die Makulaturpresse locken und dort F drücken. Alternativ mit der Waffe abschliessen. Den Hebel mit ▲ umlegen, zur Strasse hinausgehen und am Kiosk die echte Ausgabe nehmen.
 
 Die fünf Abschnittsanfänge und der Sieg bilden sechs Kontrollpunkte. Der letzte Eintrag nach dem Sieg setzt vor dem Starthebel wieder ein. Der Spielstand liegt unter `nassfutter.fehldruck.v2`, die Einstellungen unter `nassfutter.fehldruck.options.v1`. Bei gesperrtem Speicher bleibt der Kontrollpunkt im aktuellen Tab verfügbar, bis die Seite neu lädt. Beim Tod übernimmt das Spiel den letzten gültigen Stand. «Neue Ausgabe» bestätigt das Überschreiben, «Noch einmal» startet aus dem Abspann direkt neu.
 
@@ -61,13 +63,13 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 
 | Bereich | Einstieg im Code |
 | --- | --- |
-| Seite, Layout, Menüs, Eingaben | `index.html` mit `#menu` und `#touch`, `style.css`, `controls.js` mit `input`, `sample` und `flush` |
+| Seite, Layout, Menüs, Eingaben | `index.html` mit `#menu` und `#touch`, `style.css`, `controls.js` mit `input`, `timeline`, `weaponWheel`, `sample` und `flush` |
 | Spielschleife und Ergebnis | `main.js` mit `boot`, `animate`, `begin`, `finish`. Feste 120 Hz, begrenzte Nachholzeit, adaptive Renderauflösung |
-| Mission und Speicherung | `mission.js` mit `newGame`, `objective`, `focus`, `use`, `events` und `step`. `save.js` mit `restore`, `save`, `load` |
-| Ort und Bewegung | `layout.js` mit `spots`, `patrols`, `solids`, `ramps`, `decks` und `gateLift`. `space.js` mit `truck`, `stand`, `move`, `wall` und `path` |
+| Mission und Speicherung | `mission.js` mit `newGame`, `objective`, `focus`, `use`, `machinery`, `events` und `step`. `spuren.js` mit `documents` und `files`. `save.js` mit `restore`, `save`, `load` |
+| Ort und Bewegung | `layout.js` mit `spots`, `patrols`, `solids`, `ramps`, `decks`, `rails`, `gateLift`, `tedPosition` und `printedCopy`. `space.js` mit `truck`, `machineBoxes`, `stand`, `move`, `wall` und `path` |
 | Druckhaus und Licht | `world.js` mit `buildWorld`, `world-ink.js` mit `pressKit`, `world-print.js` mit `printing`, `world-street.js` mit `street`, `world-props.js` mit `furnish` |
-| Figuren und Beweis | `actors.js` mit `cast`, `person`, `delivery` und `cat`, `labor.js` mit `labGlass` und `laraWalk`, `paper.js` mit `negative`, `front` und `paperScene` |
-| Waffen und Kampf | `weapons.js` mit `GUNS`, `muzzle`, `updateWeapons`. `combat.js` mit `sense`, `ai`, `shot`, `injure`, `fly` und `toss` |
+| Figuren und Beweis | `actors.js` mit `cast`, `person`, `delivery` und `cat`, `world-acting.js` mit `reach` und `portrait`, `labor.js` mit `labGlass`, `laraWalk` und `labPose`, `paper.js` mit `negative`, `front` und `paperScene` |
+| Waffen und Kampf | `weapons.js` mit `GUNS`, `weaponView`, `weaponKick`, `breath`, `muzzle`, `updateWeapons`. `combat.js` mit `sense`, `ai`, `position`, `fireBack`, `displacement`, `shot`, `injure`, `fly` und `toss` |
 | Erste Person | `arms.js` mit `createArms` und `recoil`, `arms-models.js` mit `firearm`, `arms-mesh.js` mit `glove` und `sleeve`, `arms-actions.js` mit `act`, `pickups.js` mit `createPickups` |
 | Bildfolgen | `fx.js` mit `createFX`, `strip.js` mit `contactStrip` und `capture`, `hud.js` mit `createHUD` und `evidence` |
 | Ton | `dialogue.js` mit `lines`, `audio.js` mit `createAudio`, `audio/partitur.js` mit `orchestrate`. Samplebanken und Erzeugung sind in [TON.md](TON.md) verzeichnet |
@@ -82,8 +84,10 @@ Zum schnellen Prüfen im Stammverzeichnis ausführen.
 ~~~powershell
 node fehldruck/tests/route.mjs
 node fehldruck/tests/route.mjs erkunden
+node fehldruck/tests/route.mjs einsatz
+node fehldruck/tests/physik.mjs
 node fehldruck/tests/weapons.mjs
-python -B -X utf8 fehldruck/tests/replay.py --gpu
+python -B -X utf8 fehldruck/tests/replay.py --gpu --route alle
 python -B -X utf8 fehldruck/tests/browser.py --gpu
 ~~~
 
