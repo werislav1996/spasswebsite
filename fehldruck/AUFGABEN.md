@@ -2,7 +2,7 @@
 
 Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsätzen Hochhaus, Tramdepot und Güterhafen. Die Änderungen betreffen ausschliesslich `fehldruck/`. Ein Haken steht für umgesetzt und geprüft. Offene Geräte- und Spielerprüfungen bleiben separat sichtbar.
 
-**Phase 5** · Ausgangspunkt ist [Phase 4D](https://github.com/werislav1996/spasswebsite/commit/79e31203da433a6a3903e48e17386c7167f3f244). Die ersten vier Phasen schlossen mit 42 von 43 Aufgaben ab. F4 bleibt als Prüfung mit unabhängigen Personen und echten Telefonen gesondert erfasst.
+**Phase 5** · Ausgangspunkt ist [Phase 4D](https://github.com/werislav1996/spasswebsite/commit/79e31203da433a6a3903e48e17386c7167f3f244). Insgesamt sind **50 von 51 Aufgaben** umgesetzt und geprüft. F4 bleibt als Prüfung mit unabhängigen Personen und echten Telefonen gesondert erfasst.
 
 ## Phase 5 · Kampf, Waffen und Spielwelt
 
@@ -13,7 +13,7 @@ Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsät
 - [x] 5E Doppelflinte, Maschinengewehr, Unterhebelgewehr, Kompaktpistole, Farbkapselwerfer, Druckluftlocher und Brechstange als spielbare Fundstücke, auf dem Schiessstand und in der Werkstatt anbieten.
 - [x] 5F Treffer und Folgeschäden im Druckhaus sichtbar machen. Materialien, fallende Gegenstände und Spuren prüfen.
 - [x] 5G Waffen, mechanische Handgriffe, Gegner, Beute und Einweisung mit eigenem räumlichem Ton versehen.
-- [ ] 5H Touch, Speicher, Waffen und Schwierigkeitsstufen prüfen. Kampagne bis in alle Ausgaben und fünf Einsätze bis zur Auswertung spielen, Fehler beheben und die öffentliche Fassung abgleichen.
+- [x] 5H Touch, Speicher, Waffen und Schwierigkeitsstufen prüfen. Kampagne bis in alle Ausgaben und fünf Einsätze bis zur Auswertung spielen, Fehler beheben und die öffentliche Fassung abgleichen.
 
 ## Phase 4D · Eine Nachtschicht, vier Ausgaben
 
@@ -96,6 +96,7 @@ Die erste Runde bis einschliesslich Phase 3 schloss mit 25 von 26 Aufgaben ab. I
 
 | Aufgaben | Nachweis |
 | --- | --- |
+| 5H · Phase 5 | [Spielversion af807b2](https://github.com/werislav1996/spasswebsite/commit/af807b273470a78c1b9c0fc751336c2c4287d088) · [Veröffentlichung](https://github.com/werislav1996/spasswebsite/actions/runs/50520569608) · [Abnahme](ABNAHME.md). 143 öffentliche Dateien und 186 lokale Spieldateien abgeglichen. Auf der unveränderten Website jeweils mit Tastatur und Touch vom Startpunkt geradeaus gegangen und das Signal an Diana gegeben. Die fünf Einsätze gestartet, neu geladen und den Posttunnel fortgesetzt. Mit automatischer Eingabe und Zeitschaltung im Testfenster alle vier Enden sowie Teds Zusatzweg bis ins Archiv geprüft. |
 | 5A–5C | [Einfahrt](previews/tor-einfahrt.jpg) · [Restmunition](previews/restmunition.jpg) · `tests/einweisen.py`, `tests/dienst.mjs`, `tests/beute.mjs` und `tests/lieferweg.mjs` prüfen Knopf und Fahrt, Sicht, Aufnahme, Tausch, zwölf Posten und die Ruhepositionen. |
 | 5D–5G | [Waffen](previews/waffen-1.png) · [Hochformat](previews/waffen-3.png) · [Druckfarbe](previews/druckfarbe.jpg) · [Ton](TON.md). Inspektion, Griffwechsel, Ladezustände und Waffenton im Browser geprüft. |
 | D9 · Phase 4D | [Spielversion df4343f](https://github.com/werislav1996/spasswebsite/commit/df4343f7aa0cb2f5d40daa382af01b063d83cb08) und [Veröffentlichung](https://github.com/werislav1996/spasswebsite/actions/runs/50515876400) geprüft. 127 öffentlich ausgelieferte Dateien stimmten mit der geprüften Fassung überein. Im Testbrowser liefen alle vier Zeitungen und der Weg mit Ted über die ausgelieferten Dateien bis ins Archiv. Die automatische Eingabe und Zeitschaltung waren nur im Testfenster aktiv. Über die reguläre Website wurden zusätzlich Suche, Spielstart, Rückkehr, Touch und die fünf Sondereinsätze geprüft. Der lokale Abgleich erfasste 167 identische Spieldateien. |
