@@ -1,6 +1,10 @@
 'use strict';
-// Original, sample-free effects. One cached mono take per variation, one stereo return per space.
+// The two-argument bank is also used by four other games. Only Last Boarding
+// opts into the new renderer and mixer, for both the workshop and the mission.
+(()=>{
+const assets=new WeakMap();
 window.boardingFoley=function(ctx,output,arsenal=false){
+  if(arsenal)return weaponMixer(ctx,output);
   const rate=32000,tau=2*Math.PI;
   // Tone, decay, sharpness, secondary impact, weight, colour of the closing click.
   const timbres=[
@@ -13,15 +17,6 @@ window.boardingFoley=function(ctx,output,arsenal=false){
     [82,.222,.7,.058,1.08,1190],[149,.117,.82,.023,.74,1810],
     [77,.36,1.08,.079,1.36,1570]
   ];
-  // Extended voices and transients are opt-in. Other games share the original bank.
-  if(arsenal)timbres.push(
-    [118,.172,.84,.027,.91,1620],[136,.132,.91,.023,.82,1840],
-    [112,.192,.86,.041,.97,1370],[83,.254,.77,.071,1.14,1065],
-    [125,.159,.79,.033,.95,1720],[139,.146,.73,.034,.79,1610],
-    [193,.086,.96,.014,.58,2250],[92,.257,.79,.078,1.09,1295],
-    [97,.235,.94,.063,1.02,1230],[106,.181,.81,.038,1.01,1540],
-    [89,.195,.7,.048,1.05,1050],[79,.286,.98,.087,1.19,1070],
-    [69,.312,.87,.117,1.23,870],[181,.097,1.04,.015,.65,2130]);
   const spaces={
     cabin:[.009,.018,.031,.134,.15],bridge:[.015,.028,.041,.225,.21],
     hall:[.031,.062,.094,.44,.25],tower:[.013,.021,.033,.203,.16],
@@ -37,8 +32,6 @@ window.boardingFoley=function(ctx,output,arsenal=false){
     const key=id*6+variant+(quiet?3:0);
     if(cache.has(key))return cache.get(key);
     const [base,length,edge,click,weight,ring]=timbres[id],random=rand(45901+key*6971);
-    const kind=arsenal&&window.boardingGear[id].kind;
-    const bite=kind==='lmg'?.33:kind==='pistol'?.21:kind==='smg'?.13:kind==='shotgun'?.44:kind==='sniper'?.26:.19;
     const decay=quiet?length*.59:length;
     const buffer=ctx.createBuffer(1,Math.ceil(rate*(decay*1.55+.053)),rate);
     const data=buffer.getChannelData(0);
@@ -59,13 +52,7 @@ window.boardingFoley=function(ctx,output,arsenal=false){
       const gold=id===14?.56*Math.sin(phase*4.08)*Math.exp(-t*22)+.54*(mid-low)*Math.exp(-t*8):0;
       const voice=quiet?.07*snap+.73*thud+.18*air+.69*tick+.21*double:
         snap+thud+air+tick+double+gold;
-      // Diffuse roar, short receiver chatter or a pitched echo after the crack.
-      const body=kind==='shotgun'?(low-slow)*6+mid:
-        kind==='sniper'?Math.sin(phase*2.43)*.64+mid:
-        kind==='lmg'?Math.sin(phase*.73)*.7+pink-low:
-        kind==='smg'?w-mid:kind==='pistol'?Math.sin(phase*3.14):pink-slow;
-      const resonance=arsenal?bite*body*Math.exp(-t*4/decay)*(quiet?.28:1):0;
-      data[i]=Math.tanh((voice+resonance)*1.28)*attack*fade;
+      data[i]=Math.tanh(voice*1.28)*attack*fade;
       peak=Math.max(peak,Math.abs(data[i]));previous=w;
     }
     const scale=(quiet?.29:.61)*weight/peak;
@@ -108,30 +95,25 @@ window.boardingFoley=function(ctx,output,arsenal=false){
     const variation=counts[id]++%3,away=distance>0;
     const strength=away?.62/(1+.105*distance):1;
     const speed=.982+Math.random()*.036;
-    // Only Last Boarding raises its own suppressed shots by 4.4 dB before
-    // the limiter. Keep the shared sound bank and remote mix unchanged.
-    const closeSuppressed=quiet&&arsenal&&!away;
-    source(render(id,variation,quiet),strength*(closeSuppressed?.48/.29:1),speed,pan,distance);
-    if(!away||alive.size<10)source(room(place),spaces[place][4]*strength*timbres[id][4]*(closeSuppressed?.34:quiet?.22:id===14?1.27:1),speed,0,0);
+    source(render(id,variation,quiet),strength,speed,pan,distance);
+    if(!away||alive.size<10)source(room(place),spaces[place][4]*strength*timbres[id][4]*(quiet?.22:id===14?1.27:1),speed,0,0);
   }
   const accents={
     cloth:[.16,380,.14,.82],out:[.094,940,.22,.42],in:[.107,660,.31,.47],
     snap:[.136,1570,.32,.33],pop:[.39,163,.59,.16],star:[.45,905,.3,.015]
   };
-  if(arsenal)Object.assign(accents,{dry:[.074,1860,.24,.31],draw:[.21,525,.25,.69],cycle:[.142,1140,.31,.52]});
   function cue(id,action){
     if(ctx.state!=='running'||alive.size>=24||!accents[action])return;
     const [len,hz,volume,hiss]=accents[action];
-    const key=arsenal?action+':'+id:action;
-    const pitch=arsenal?.64+timbres[id][5]/4000:1;
+    const key=action;
     if(!cache.has(key)){
       const b=ctx.createBuffer(1,Math.ceil(rate*len),rate),data=b.getChannelData(0),random=rand(hz);
       let low=0;
       for(let i=0;i<data.length;i++){
         const t=i/rate,q=t/len,n=random();low+=.22*(n-low);
-        const wave=tau*hz*pitch*t*(action==='pop'?1-.42*q:1);
+        const wave=tau*hz*t*(action==='pop'?1-.42*q:1);
         const ring=Math.sin(wave)+.42*Math.sin(wave*1.502);
-        const lag=arsenal?.14+2*timbres[id][3]:.28;
+        const lag=.28;
         const tap=Math.exp(-q*9)+.53*Math.exp(-Math.abs(q-lag)*38);
         const envelope=action==='cloth'?Math.sin(q*Math.PI):action==='star'?Math.exp(-q*3):tap;
         data[i]=Math.tanh((ring*(1-hiss)+hiss*(n+low*3))*envelope)*Math.min(1,i/32,(1-q)*48);
@@ -165,3 +147,333 @@ window.boardingFoley=function(ctx,output,arsenal=false){
   }
   return {play,stop,duck,warm,cue};
 };
+// Each row follows the permanent weapon ID. The pressure front, low chest
+// resonance, phone-band bark and steel strike can be tuned independently.
+// Hz, decay seconds, crack, port Hz, bark, air, steel Hz, action, peak
+const voices=[
+  [105,.184,.95,458,.56,.77,1540,.58,.70], // TED-AR
+  [151,.107,.72,635,.49,.45,2150,.48,.59], // MIAU-7
+  [ 83,.302,1.24,317,.68,.93,1140,.82,.81], // TED-VENTION
+  [ 63,.363,1.05,252,.93,1.2, 881,1.1,.87], // BARRETTED
+  [ 96,.212,.82,354,.82,.94,1210,.72,.75], // CAT-47
+  [173,.096,.61,792,.42,.56,2390,.39,.57], // PAW-90
+  [120,.148,.94,507,.67,.54,1730,.78,.66], // TED-45
+  [114,.191,1.1,567,.74,.68,2670,.89,.73], // GOLDEN TED
+  [157,.127,.83,624,.51,.59,1930,.63,.61], // SAMT-9
+  [ 74,.302,.97,286,.63,1.6, 950,.96,.85], // DONNERPFOTE
+  [ 86,.248,1.1,355,.57,1.4,1120,.98,.79], // KATER 12
+  [ 92,.182,.78,371,.79,.96, 966,1.2,.76], // ATLAS B7
+  [ 81,.215,.87,296,.87,1.1,1160,1.1,.80], // FELIX MAX
+  [142,.118,.82,711,.57,.42,1840,.51,.61], // LYNX 3
+  [ 72,.354,1.3,338,1.02,.93,1530,1.2,.91], // DESERT EAGLE GOLD
+  [115,.165,.89,493,.63,.67,1610,.63,.69], // AERO-C
+  [135,.138,1.1,585,.58,.62,1840,.61,.68], // FÉLIN F1
+  [108,.182,1.0,427,.62,.74,1380,.72,.71], // GATE-16
+  [ 85,.237,.89,328,.85,.97,1060,.86,.78], // FALKE
+  [123,.156,.78,534,.56,.76,1720,.58,.68], // TATZE-21
+  [127,.143,.69,476,.74,.58,1520,.66,.65], // UMPF-45
+  [186,.081,1.2,886,.62,.36,2240,.87,.58], // MINI MIEZ
+  [ 94,.268,.84,369,.71,.96,1290,.83,.79], // WACHT-2K
+  [ 98,.217,1.2,448,.73,.82,1230,.73,.77], // MOND-21
+  [106,.185,.86,405,.64,.83,1570,.92,.73], // AUGE H
+  [ 89,.196,.92,343,.73,.91,1060,1.3,.77], // MOGGI 4
+  [ 79,.273,1.1,312,.65,1.5,1070,.94,.82], // MURR-14
+  [ 68,.316,.79,269,.81,1.7, 864,1.1,.83], // WESTERN 87
+  [169,.105,1.1,730,.53,.54,2170,.81,.61]  // GLÖCKLI
+];
+// Pitch, blast width, transient, port resonance, steel. Independent noise
+// streams and mic colours are baked in instead of just pitching one sample.
+const takes=[
+  [1,1,1,1,1],[.958,1.12,.84,1.16,.88],[1.052,.91,1.13,.83,1.18],
+  [.981,.85,1.21,.96,.79],[1.027,1.08,.91,1.12,1.26],[.944,.98,.99,.89,1.11]
+];
+// First reflection, second and third arrival, tail length, return, diffusion, brightness.
+const rooms={
+  cabin:   [.006,.013,.026,.134,.17,.47,.27],
+  indoor:  [.009,.022,.037,.194,.24,.64,.49],
+  bridge:  [.015,.028,.041,.225,.22,.51,.62],
+  tower:   [.013,.021,.033,.203,.18,.57,.41],
+  terminal:[.028,.048,.081,.370,.23,.74,.48],
+  hall:    [.037,.072,.122,.534,.29,.91,.38],
+  apron:   [.102,.173,.267,.590,.13,.27,.24]
+};
+// Length, fundamental, mix gain, friction, second contact within the gesture.
+const cues={
+  cloth:[.16,380,.14,1,.69],out:[.133,940,.23,.59,.54],in:[.115,660,.32,.51,.18],
+  shell:[.098,1190,.29,.54,.24],snap:[.143,1570,.35,.38,.39],dry:[.063,1860,.21,.26,.13],
+  draw:[.192,525,.24,.74,.61],cycle:[.164,1140,.32,.62,.38],lock:[.126,790,.35,.35,.17],
+  pop:[.39,163,.59,.16,.28],star:[.45,905,.3,.015,.28]
+};
+const hz=32000,tau=2*Math.PI,variants=takes.length;
+function noise(seed){
+  return ()=>{seed=Math.imul(seed,1664525)+1013904223|0;return seed/2147483648;};
+}
+
+function weaponAssets(ctx){
+  // Workshop and gameplay share PCM data, never gain, ducking or voice state.
+  const clips=new Map();
+  let pending=new Set();
+  function render(key){
+    const variant=key%variants,id=Math.floor(key/variants/4),state=Math.floor(key/variants)%4;
+    const quiet=state&1,held=state&2,gun=window.boardingGear?.[id];
+    const [base,length,edge,port,bark,air,steel,action,level]=voices[gun?.handling?.voice??id];
+    const [pitch,width,snap,tone,metal]=takes[variant],random=noise(6971*key+45173);
+    const cycle=gun?.handling?.cycle??.104,manual=gun?.manual;
+    const decay=length*width*(quiet?.62:1),heavy=gun?.kind==='lmg',shells=gun?.kind==='shotgun';
+    const rearAt=heavy?.285:gun?.kind==='pistol'?.25:.235;
+    const extraction=manual?.008:cycle*rearAt,closing=manual||held?Infinity:cycle*.98;
+    const lengthSec=Math.max(decay*1.42+.042,manual?0:cycle+.046);
+    const buffer=ctx.createBuffer(1,Math.ceil(hz*lengthSec),hz),out=buffer.getChannelData(0);
+    let pink=0,mid=0,bass=0,dc=0,previous=0,phase=0,pipe=0,peak=0;
+    const f=tau*base*pitch/hz,p=tau*port*(1+.028*random())/hz;
+    const striker=tau*steel*(1+.053*random()),front=quiet?.0027:.00105;
+    const slap=(shells?.009:heavy?.005:.0038)*(1+.18*random());
+    const bodyRate=Math.exp(-5.25/(hz*decay)),airRate=Math.exp(-3.89/(hz*decay));
+    const portRate=Math.exp(-8.4/(hz*decay)),crackRate=Math.exp(-1/(hz*front*3.4));
+    const dropRate=Math.exp(-1/(hz*front*5.1));
+    let bodyEnv=1,airEnv=1,portEnv=1,crackEnv=1,drop=1;
+    for(let i=0;i<out.length;i++){
+      const t=i/hz,n=random();
+      pink+=.71*(n-pink);mid+=.244*(pink-mid);bass+=.071*(mid-bass);dc+=.008*(bass-dc);
+      phase+=f*(.79+drop*1.47+.18*mid);pipe+=p*(.87+.21*drop+.21*bass);
+      // Bipolar muzzle pressure wave followed by turbulent gas and a short,
+      // descending chest note. The uncorrelated mid-band survives phone speakers.
+      const pulse=t/front,blast=(1-pulse)*Math.exp(-pulse);
+      const crack=(1.17*blast+.67*(pink-mid)+.27*(n-previous))*crackEnv*edge*snap;
+      const chest=(.46*Math.sin(phase)+2.43*(bass-dc)+.15*Math.sin(phase*1.62))*bodyEnv;
+      const throat=(.54*Math.sin(pipe)+1.81*(mid-bass))*bark*tone*portEnv;
+      const gas=(1.22*(mid-bass)+.37*(pink-mid)+1.36*(bass-dc))*air*airEnv;
+      const echo=t-slap;
+      const barkBack=echo<0?0:(.66*mid+.21*pink)*Math.exp(-echo*(shells?81:171));
+      // Self loaders strike twice. A pistol locking open omits the closing
+      // strike. The long manual strokes are instead cued by the simulation.
+      const u=t-extraction,v=t-closing;
+      const rear=u<0?0:(.24*(n-mid)+.13*Math.sin(striker*u))*Math.exp(-u*137);
+      const seat=v<0?0:(.33*(pink-bass)+.22*Math.sin(striker*.73*v)+
+        .12*Math.sin(striker*1.72*v))*Math.exp(-v*(heavy?87:134));
+      const bolt=(rear+seat)*action*metal;
+      const mix=quiet?.128*crack+.79*chest+.45*throat+.16*gas+.21*barkBack+.96*bolt:
+        crack+chest+throat+gas+barkBack+.79*bolt;
+      out[i]=Math.tanh(1.24*mix)*Math.min(1,i/5,(out.length-i-1)/155);
+      peak=Math.max(peak,Math.abs(out[i]));previous=n;
+      bodyEnv*=bodyRate;airEnv*=airRate;portEnv*=portRate;crackEnv*=crackRate;drop*=dropRate;
+    }
+    // Retain extra low-mid weight on long, bass-heavy shots. Bright machine
+    // pistols have much more slide noise relative to their short blast.
+    const damped=gun?.power===3?.79:base>168?.56:.665;
+    const scale=level*(quiet?damped:1)/peak;
+    for(let i=0;i<out.length;i++)out[i]*=scale;
+    return buffer;
+  }
+  function room(name){
+    const [a,b,c,len,,diffuse,colour]=rooms[name],buffer=ctx.createBuffer(2,Math.ceil(len*hz),hz);
+    for(let side=0;side<2;side++){
+      const data=buffer.getChannelData(side),random=noise(8423+buffer.length+side*7717);
+      let air=0,low=0;
+      for(let i=0;i<data.length;i++){
+        const t=i/hz,u=t-a-side*.0014;
+        if(u<0)continue;
+        air+=colour*(random()-air);low+=.12*(air-low);
+        const early=Math.exp(-u*162)+.73*Math.exp(-Math.abs(t-b+side*.002)*194)+
+          .48*Math.exp(-Math.abs(t-c-side*.004)*137);
+        const late=diffuse*Math.exp(-u*5.1/len);
+        data[i]=Math.tanh((2.19*low+.5*air)*(.87*early+late))*Math.min(1,u*1180,(data.length-1-i)/170);
+      }
+    }
+    return buffer;
+  }
+  function gesture(key){
+    const [name,number]=key.split('/'),id=Number(number);
+    const [len,freq,,grit,lag]=cues[name],steel=voices[id][6];
+    const pitch=(.67+steel/4300)*(name==='shell'?1.27:1);
+    const random=noise(freq*91+id*417);
+    const b=ctx.createBuffer(1,Math.ceil(hz*len),hz),data=b.getChannelData(0);
+    let low=0,mid=0;
+    for(let i=0;i<data.length;i++){
+      const t=i/hz,q=t/len,n=random();
+      mid+=.41*(n-mid);low+=.093*(mid-low);
+      const wave=tau*freq*pitch*t*(name==='pop'?1-.42*q:1);
+      const strike=Math.exp(-q*15)+.71*Math.exp(-Math.abs(q-lag)*61);
+      const ring=Math.sin(wave)+.42*Math.sin(wave*1.502);
+      const slide=Math.sin(q*Math.PI)*(.78+mid);
+      const envelope=name==='cloth'?slide:name==='star'?Math.exp(-q*3):strike;
+      const rattle=(name==='cycle'||name==='draw'||name==='out')?.69*slide*(mid-low):0;
+      data[i]=Math.tanh((ring*(1-grit)+grit*(n-mid+low*3))*envelope+rattle)*Math.min(1,i/14,(1-q)*48);
+    }
+    return b;
+  }
+  function clip(key){
+    if(!clips.has(key))clips.set(key,typeof key==='number'?render(key):Object.hasOwn(rooms,key)?room(key):gesture(key));
+    return clips.get(key);
+  }
+  // A set coalesces repeated loadouts. Prepare one buffer per idle task,
+  // starting with the equipped suppressor settings and the immediate room.
+  function next(){
+    const key=pending.values().next().value;
+    pending.delete(key);clip(key);
+    if(pending.size)schedule();
+  }
+  function schedule(){
+    if(window.requestIdleCallback)window.requestIdleCallback(next,{timeout:150});
+    else setTimeout(next,33);
+  }
+  function queue(key){if(!clips.has(key))pending.add(key);}
+  function warm(ids,place,quiet=[]){
+    const backlog=pending;
+    pending=new Set();
+    queue(Object.hasOwn(rooms,place)?place:'terminal');
+    for(let i=0;i<variants;i++){
+      for(let k=0;k<ids.length;k++){
+        const id=ids[k];
+        if(!voices[id])continue;
+        const key=(id*4+(quiet[k]?1:0))*variants+i;
+        queue(key);
+        if(window.boardingGear?.[id]?.kind==='pistol')queue(key+2*variants);
+      }
+    }
+    for(const name in rooms)queue(name);
+    // These four IDs cover every non-player role, with both attachment states.
+    for(let i=0;i<variants;i++)for(const id of [6,5,4,3]){
+      queue(id*4*variants+i);queue((id*4+1)*variants+i);
+    }
+    for(const id of ids)if(voices[id]){
+      for(const name of ['cloth','out','in','snap','dry','draw'])queue(name+'/'+id);
+      if(window.boardingGear?.[id]?.manual){queue('cycle/'+id);queue('lock/'+id);}
+      if(window.boardingGear?.[id]?.kind==='shotgun')queue('shell/'+id);
+    }
+    for(const key of backlog)pending.add(key);
+    if(!backlog.size&&pending.size)schedule();
+  }
+  return {clip,warm};
+}
+function weaponMixer(ctx,output){
+  if(!assets.has(ctx))assets.set(ctx,weaponAssets(ctx));
+  const {clip,warm}=assets.get(ctx);
+  const bus=ctx.createGain(),limiter=ctx.createDynamicsCompressor();
+  bus.connect(limiter);
+  limiter.threshold.value=-9;limiter.knee.value=6;limiter.ratio.value=9;
+  limiter.attack.value=.002;limiter.release.value=.091;
+  // Soft ceiling after compression also protects the first few milliseconds
+  // of simultaneous attacks. Leave headroom for footsteps, radio and music.
+  if(ctx.createWaveShaper){
+    const ceiling=ctx.createWaveShaper(),curve=new Float32Array(2049);
+    for(let i=0;i<curve.length;i++){
+      const x=i/1024-1,a=Math.abs(x);
+      curve[i]=a<.58?x:Math.sign(x)*(.58+.24*Math.tanh((a-.58)/.24));
+    }
+    ceiling.curve=curve;limiter.connect(ceiling);ceiling.connect(output);
+  }else limiter.connect(output);
+
+  // Reuse all routing nodes. Only the one-shot AudioBufferSourceNode itself
+  // must be created for each start. A late ended event cannot free a new voice.
+  const slots=Array.from({length:24},()=>{
+    const slot={node:null,level:null,filter:null,stereo:null,priority:0,serial:0};
+    slot.finish=e=>{
+      if(slot.node!==e.target)return;
+      slot.node.disconnect?.();slot.node=null;
+    };
+    return slot;
+  });
+  let serial=0;
+  function release(slot){
+    const n=slot.node;
+    if(!n)return;
+    n.onended=null;n.stop();n.disconnect?.();slot.node=null;
+  }
+  function reserve(priority){
+    let victim=null;
+    for(const slot of slots){
+      if(!slot.node)return slot;
+      if(slot.priority>priority)continue;
+      if(!victim||slot.priority<victim.priority||slot.priority===victim.priority&&slot.serial<victim.serial)victim=slot;
+    }
+    return victim;
+  }
+  function start(slot,priority,buffer,volume,speed,pan,far,when){
+    release(slot);
+    if(!slot.level){
+      slot.level=ctx.createGain();slot.level.connect(bus);
+    }
+    const node=slot.node=ctx.createBufferSource();
+    node.buffer=buffer;node.playbackRate.value=speed;
+    let target=slot.level;
+    if(pan&&ctx.createStereoPanner){
+      if(!slot.stereo){slot.stereo=ctx.createStereoPanner();slot.stereo.connect(target);}
+      slot.stereo.pan.value=Math.max(-1,Math.min(1,pan));target=slot.stereo;
+    }
+    if(far&&ctx.createBiquadFilter){
+      if(!slot.filter){
+        slot.filter=ctx.createBiquadFilter();slot.filter.type='lowpass';slot.filter.Q.value=-2;
+      }else slot.filter.disconnect();
+      slot.filter.frequency.value=Math.max(1050,8800/(1+far*.16));
+      slot.filter.connect(target);target=slot.filter;
+    }
+    slot.level.gain.value=volume;slot.priority=priority;slot.serial=++serial;
+    node.connect(target);node.onended=slot.finish;node.start(when);
+  }
+  // A shuffle bag per weapon, distance class and suppressor mode. Remote fire
+  // never advances the player's sequence, even for an identical weapon.
+  const order=new Uint8Array(voices.length*4*variants);
+  const cursor=new Uint8Array(voices.length*4);
+  order.fill(255);
+  function take(group){
+    const base=group*variants;
+    if(!cursor[group]){
+      const last=order[base+variants-1];
+      for(let i=0;i<variants;i++)order[base+i]=i;
+      for(let i=variants-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1)),tmp=order[base+i];
+        order[base+i]=order[base+j];order[base+j]=tmp;
+      }
+      if(order[base]===last){order[base]=order[base+1];order[base+1]=last;}
+    }
+    const index=order[base+cursor[group]];
+    cursor[group]=(cursor[group]+1)%variants;
+    return index;
+  }
+  // A mobile unlock gesture and a trigger edge can arrive in the same task.
+  // Wait for resume only for that fresh local shot. A pause, mute or a long
+  // OS interruption must never replay accumulated fire on return.
+  let waiting=false,generation=0;
+  function play(id,place,distance=0,pan=0,quiet=false,event=null){
+    if(!voices[id])return false;
+    if(ctx.state!=='running'){
+      if(!event||distance>0||waiting||!ctx.resume||ctx.state==='closed')return false;
+      const token=generation,deadline=performance.now()+100,empty=event.empty;
+      waiting=true;
+      ctx.resume().then(()=>{
+        if(generation!==token)return;
+        waiting=false;
+        if(ctx.state==='running'&&performance.now()<deadline)play(id,place,distance,pan,quiet,{empty});
+      },()=>{if(generation===token)waiting=false;});
+      return true;
+    }
+    const away=distance>0,priority=away?1+1/(1+distance):5;
+    const direct=reserve(priority);
+    if(!direct)return false;
+    if(!Object.hasOwn(rooms,place))place='terminal';
+    const group=id*4+(quiet?1:0),variant=take(group+(away?2:0));
+    const locked=event?.empty&&window.boardingGear?.[id]?.kind==='pistol';
+    const shot=clip((group+(locked?2:0))*variants+variant);
+    const strength=away?.57/(1+.103*distance):1,speed=.989+Math.random()*.022;
+    const at=ctx.currentTime;
+    start(direct,priority,shot,strength,speed,pan,distance,at);
+    const roomPriority=away?0:3,tail=reserve(roomPriority);
+    if(tail){
+      const wet=rooms[place][4]*strength*voices[id][8]*(quiet?.44:1)*(away?.65:1);
+      start(tail,roomPriority,clip(place),wet,speed*(1.13-.00117*voices[id][0]),0,0,at);
+    }
+    return true;
+  }
+  function cue(id,action){
+    if(ctx.state!=='running'||!voices[id]||!Object.hasOwn(cues,action))return false;
+    const slot=reserve(4);
+    if(!slot)return false;
+    start(slot,4,clip(action+'/'+id),cues[action][2],.984+Math.random()*.032,0,0,ctx.currentTime);
+    return true;
+  }
+  function stop(){generation++;waiting=false;for(const slot of slots)release(slot);}
+  function duck(on){bus.gain.setTargetAtTime(on?.67:1,ctx.currentTime,on?.023:.125);}
+  return {play,stop,duck,warm,cue};
+}
+})();

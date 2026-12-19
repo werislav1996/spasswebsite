@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const window={},context=vm.createContext({window});
-for(const file of ['ballistics.js','gear.js']){
+for(const file of ['ballistics.js','gear.js','feedback.js']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../last-boarding',file),'utf8'),context,{filename:file});
 }
 const air=window.boardingBallistics,{spec}=window.boardingKit;
@@ -98,4 +98,33 @@ test('supply counters persist independently and emergency issue requires both we
   assert.equal(air.collect(cache,pair,p,1),false);
   assert.equal(air.left(cache,pair[0]),pair[0].capacity);
   assert.equal(air.left(cache,pair[1]),0);
+});
+
+test('hip reticle projects the exact dispersion envelope, including pellets and fitted attachments',()=>{
+  const hud=window.boardingSpread(),p={moving:.4,sprint:.23},stance={crouching:.5,airborne:false};
+  for(const {id} of window.boardingGear)for(const mods of [{},{laser:true,grip:true}]){
+    const s=spec(id,mods);
+    for(const aim of [0,.52])for(const projection of [215,580]){
+      hud.shot(s);
+      const cone=air.dispersion(s,aim,p,stance,hud.pulse);
+      const width=air.envelope(s,aim,cone);
+      assert.equal(width>cone,s.kind==='shotgun');
+      const expected=Math.round(Math.min(64,Math.max(3,width*projection+2)));
+      assert.equal(hud.gap(s,aim,false,p,stance,projection),expected);
+      assert.equal(hud.gap(s,aim,true,p,stance,projection),expected);
+    }
+  }
+});
+test('one shell at a time debits exactly one shared reserve round and never overfills an XL tube',()=>{
+  for(const id of [9,26,27]){
+    const s=spec(id,{extended:true}),stock=air.stock({},[s]);
+    let n=2;
+    while(n<s.capacity){
+      const previous=air.left(stock,s);
+      n=air.load(stock,s,n,1);
+      assert.equal(air.left(stock,s),previous-1);
+    }
+    assert.equal(air.load(stock,s,n,1),s.capacity);
+    assert.equal(air.left(stock,s),2);
+  }
 });

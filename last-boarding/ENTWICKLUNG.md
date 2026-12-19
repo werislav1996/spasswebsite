@@ -1,5 +1,7 @@
 # Operation Last Boarding – Mission, KI und Tests
 
+[Waffenprofile, Schussablauf und neue Messungen vom 19. Dezember 2026](WAFFENGEFUEHL.md) · DONNERPFOTE, MURR-14 und WESTERN 87 laden jede Patrone einzeln. Feuer beendet das Laden nach der laufenden Zuführung. Bei Dreierserien wartet ein Wechsel bis zum letzten Schuss.
+
 Stand 17. Dezember 2026. Grundlage ist `werislav1996/spasswebsite`, Branch `main`, Commit `20d58a1cfebba29db4aee3dc3d23eb9bce71abd5`. Die Änderungen betreffen dieses Spiel und seine Tests. Die vorhandenen Three.js-Modelle, die Werkstatt, das Training, das Flugbuch, die Zeitrennen und die lokalen Tonspuren bleiben eingebunden.
 
 Ergänzung vom 18. Dezember 2026 · [Waffen, Werkstatt, Bildvergleich und Abnahme](WAFFEN.md). Die folgenden Missions- und Testnotizen beziehen sich weiterhin auf den oben genannten Stand.

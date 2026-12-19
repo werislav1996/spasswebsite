@@ -34,13 +34,54 @@
     [27,'WESTERN 87','Winchester 1887','shotgun','lever',5,.79,1.78,1.02,3,'Kastanie','Terminal B',0x9d5933,0x362d2b,0xe4b674],
     [28,'GLÖCKLI','Glock 18','pistol','auto',18,.09,1.12,.63,1,'Polar','Terminal B',0x798c94,0x23363f,0x9be6d0]
   ];
+  // Profile rows follow the stable save IDs. Spring speed is in radians/s,
+  // damping is a ratio, ADS/draw/action times are seconds. Other values
+  // scale the neutral pose, impulse, flash diameter and case velocity.
+  const handling=[
+    // kick rise side  speed damp inertia walk sprint ads  draw cycle flash eject
+    [1.00, .94, .82, 28, .71, 1.00, .94, .96, .164,.196,.103,1.00,1.00], // TED-AR
+    [ .72, .66, .91, 34, .77,  .78,1.10, .82, .122,.152,.083, .84, .91], // MIAU-7
+    [1.25,1.11, .65, 21, .77, 1.23, .80,1.16, .213,.284,.768,1.14, .86], // TED-VENTION
+    [1.43,1.29, .79, 19, .68, 1.34, .77,1.21, .251,.312,.156,1.28,1.28], // BARRETTED
+    [1.15,1.21,1.32, 24, .61, 1.07,1.04,1.06, .183,.232,.128,1.16,1.14], // CAT-47
+    [ .61, .55, .62, 35, .82,  .81, .88, .77, .130,.165,.074, .79, .79], // PAW-90
+    [1.06,1.22, .83, 30, .63,  .71,1.19, .75, .104,.132,.118,1.06, .98], // TED-45
+    [ .93, .82, .63, 31, .74,  .94, .87, .90, .149,.179,.096,1.07,1.08], // GOLDEN TED
+    [ .79, .92, .73, 33, .73,  .74,1.12, .72, .111,.145,.098, .89, .89], // SAMT-9
+    [1.32,1.26,1.07, 22, .65, 1.18,1.02,1.13, .206,.251,.665,1.19, .85], // DONNERPFOTE
+    [1.12,1.04, .95, 24, .75, 1.12, .95,1.09, .194,.237,.143,1.05,1.06], // KATER 12
+    [1.09, .86,1.06, 21, .81, 1.29, .74,1.24, .248,.317,.118,1.09,1.21], // ATLAS B7
+    [1.18,1.05,1.18, 20, .74, 1.37, .82,1.27, .259,.331,.138,1.17,1.16], // FELIX MAX
+    [ .69, .51, .79, 32, .81,  .84, .98, .87, .136,.169,.087, .87,1.02], // LYNX 3
+    [1.37,1.41,1.14, 23, .57,  .99,1.07, .92, .158,.196,.155,1.37,1.25], // DESERT EAGLE
+    [ .86, .79, .75, 30, .76,  .93, .92, .93, .155,.188,.101, .93, .96], // AERO-C
+    [ .77, .84,1.04, 32, .68,  .96, .87, .88, .153,.202,.071, .94,1.13], // FÉLIN F1
+    [ .89, .97, .72, 29, .70, 1.05, .97,1.02, .177,.213,.084,1.02,1.05], // GATE-16
+    [1.21,1.16,1.11, 23, .64, 1.14,1.02,1.12, .195,.245,.129,1.14,1.12], // FALKE
+    [ .88, .75, .92, 30, .73,  .89, .86, .83, .146,.184,.094, .98, .94], // TATZE-21
+    [ .98,1.03, .94, 28, .66,  .92,1.04, .91, .144,.181,.108,1.03, .97], // UMPF-45
+    [ .64, .89,1.36, 36, .60,  .67,1.23, .68, .099,.124,.065, .97,1.09], // MINI MIEZ
+    [1.08, .88, .68, 23, .83, 1.25, .75,1.05, .224,.273,.141, .97, .91], // WACHT-2K
+    [1.02,1.07, .82, 25, .69, 1.11, .93,1.08, .192,.239,.124,1.03,1.03], // MOND-21
+    [ .91, .78, .87, 26, .76, 1.12, .81,1.02, .202,.248,.109, .96,1.04], // AUGE H
+    [1.03, .93,1.15, 23, .78, 1.26, .78,1.19, .237,.304,.105,1.06,1.26], // MOGGI 4
+    [1.16,1.14, .92, 25, .70, 1.08, .98,1.04, .181,.225,.134,1.10, .99], // MURR-14
+    [1.26,1.36,1.19, 21, .59, 1.03,1.11,1.01, .174,.218,.721,1.24, .77], // WESTERN 87
+    [ .71, .93,1.19, 34, .65,  .70,1.15, .71, .108,.137,.076, .91,1.07]  // GLÖCKLI
+  ].map(([kick,rise,side,returnSpeed,damping,inertia,walk,sprint,ads,draw,cycle,flash,eject],voice)=>
+    Object.freeze({kick,rise,side,returnSpeed,damping,inertia,walk,sprint,ads,draw,cycle,flash,eject,voice}));
   const modes={auto:'Automatik',semi:'Einzelfeuer',burst:'3er-Serie',bolt:'Repetierer',pump:'Vorderschaft',lever:'Unterhebel'};
   const types=window.boardingGear=catalog.map(([id,name,model,kind,mode,capacity,delay,duration,weight,power,finish,source,shell,shade,trim],index)=>{
     if(id!==index)throw Error('Waffen-ID '+id);
     const grip=!['pistol','shotgun'].includes(kind)&&![1,5,21,22,23,24].includes(id);
     return Object.freeze({id,name,model,kind,mode,capacity,delay,duration,weight,power,finish,source,shell,shade,trim,grip,
-      shape:window.boardingOutlines?.[id],manual:['bolt','pump','lever'].includes(mode),label:modes[mode]});
+      handling:handling[id],tube:kind==='shotgun'&&id!==10,shape:window.boardingOutlines?.[id],manual:['bolt','pump','lever'].includes(mode),label:modes[mode]});
   });
+  // A full tube takes one feed per cartridge. Short top-ups retain the
+  // catalog duration, and an empty chamber adds the closing stroke.
+  function reloadSpan(gun,empty,rounds=0){
+    return gun.duration*(empty?1.22:1)+.24*Math.max(0,rounds-3);
+  }
   function defaults(id){
     const optic=types[id]?.kind==='sniper'?'acog':
       [1,6,8,12,14,17,18,21,26,27,28].includes(id)?'iron':
@@ -64,7 +105,7 @@
     const kick=(.52+base.power*.24+base.delay*.65)*(mods.grip?.78:1);
     const spread={ar:.006,smg:.008,sniper:.016,pistol:.005,shotgun:.019,lmg:.012}[base.kind];
     return {...base,mods,zoom,kick,mass,spread:spread*(mods.laser?.76:1)*(mods.grip?.87:1),
-      draw:.105+.122*mass,ads:.07+.104*mass+(mods.optic==='acog'?.041:0),
+      draw:base.handling.draw+.122*(mass-base.weight),ads:base.handling.ads+.104*(mass-base.weight)+(mods.optic==='acog'?.041:0),
       pause:base.mode==='burst'?(id===16?.218:.265):0,
       capacity:mods.extended?Math.ceil(base.capacity*1.5):base.capacity};
   }
@@ -90,7 +131,7 @@
     return [{iron:'Offen',dot:'Rotpunkt',holo:'Holo',acog:'ACOG'}[m.optic],m.laser&&'Laser',m.grip&&'Griff',m.silenced&&'Gedämpft',m.extended&&'XL',
       ({night:'Nacht',sand:'Sand',aurora:'Aurora'})[m.skin]||types[id].finish].filter(Boolean).join(' · ');
   }
-  window.boardingKit={defaults,normalize,spec,find,same,describe,available:types.map((_,i)=>i).filter(i=>i!==7)};
+  window.boardingKit={defaults,normalize,spec,reloadSpan,find,same,describe,available:types.map((_,i)=>i).filter(i=>i!==7)};
 })();
 
 (() => {
@@ -149,20 +190,21 @@
       const reload=action==='reload'||action==='empty'?progress:0;
       const inspect=action==='inspect'?progress:0;
       const shotTime=!calm&&action==='shot'?Math.max(0,(ms-demo.at)/1000):Infinity;
-      const kick=Math.max(0,1-shotTime/.205);
+      const response=types[muzzle.id].handling;
+      const kick=Math.max(0,1-shotTime*response.returnSpeed/5.6);
       const turn=calm?0:Math.sin(inspect*Math.PI),tilt=calm?0:Math.sin(reload*Math.PI);
-      prop.userData.animate?.({reload,empty:action==='empty',inspect,shotTime});
+      prop.userData.animate?.({reload,empty:action==='empty',rounds:demo?.rounds,inspect,shotTime});
       const depth=extent.z*Math.abs(Math.sin(pitch))*.42;
       const clearance=aspect<2.4&&h<210?.69:.56;
       const radius=Math.max(.17,extent.z*.56/aspect,(extent.y+depth)*(clearance+turn*.14+tilt*.19))/zoom;
       camera.left=-radius*aspect;camera.right=radius*aspect;
       camera.top=radius;camera.bottom=-radius;camera.updateProjectionMatrix();
-      prop.rotation.set(pitch+.28*turn+.14*tilt,angle+turn*2.88,.031+.13*tilt+.1*turn+(calm?0:kick*kick*.047),'XYZ');
+      prop.rotation.set(pitch+.28*turn+.14*tilt,angle+turn*2.88,.031+.13*tilt+.1*turn+(calm?0:kick*kick*.047*response.rise),'XYZ');
       prop.position.copy(center).applyQuaternion(prop.quaternion).multiplyScalar(-1);
       prop.position.y+=tilt*extent.y*.1;
       if(action==='shot'&&!calm){
         // Keep the same local muzzle and moving mechanism at every turntable angle.
-        prop.position.addScaledVector(muzzle.axis.set(0,0,1).applyQuaternion(prop.quaternion),.07*kick*kick);
+        prop.position.addScaledVector(muzzle.axis.set(0,0,1).applyQuaternion(prop.quaternion),.07*kick*kick*response.kick);
         emitter.position.copy(prop.position);emitter.quaternion.copy(prop.quaternion);
         if(!demo.fired){demo.fired=true;plume.shot();}
         plume.update(Math.max(0,(ms-demo.last)/1000),muzzle,kit,0,aspect,1,progress>=1);
@@ -251,11 +293,11 @@
         }
         draw();schedule();
       },
-      play(button,action,duration){
+      play(button,action,duration,rounds){
         if(!prop)return;
         endDemo();spinMode(false);
         const at=performance.now();
-        demo={button,action,at,last:at,length:duration*1000};
+        demo={button,action,rounds,at,last:at,length:duration*1000};
         button.classList.add('playing');draw(at);schedule();
       },
       stop(){if(prop){scene.remove(prop);prop=null;renderer.renderLists.dispose();}cancelAnimationFrame(raf);raf=0;fingers.clear();spinMode(false);endDemo();current=-1;key='';}
@@ -384,7 +426,7 @@
       ['Rumpf-TP',s=>Number((flight.damage(s,distance)*flight.pellets(s)).toFixed(2)),3],
       ['Schuss/s',s=>Math.round(10/(s.delay+s.pause/3))/10,13],
       ['Zielen',s=>Math.round(s.ads*1000),350,' ms'],
-      ['Rückstoss',s=>Math.round(s.kick*50),105],
+      ['Rückstoss',s=>Math.round(s.kick*Math.sqrt(s.handling.rise)*50),105],
       ['Mobilität',s=>Math.round(100/Math.sqrt(s.mass)),133],
       ['Ladezeit',s=>s.duration,3,' s'],
       ['Magazin',s=>s.capacity,108]
@@ -396,6 +438,7 @@
     });
     function drawStats(){
       ranges.forEach(b=>set(b,Number(b.dataset.metres)===distance));
+      rows[5].title='Taktischer Wechsel oder bis zu drei einzelne Patronen';
       rows[0].title='Trefferpunkte bei vollem Körpertreffer auf '+distance+' m';
       const other=draft[1-slot],specs=[kit.spec(selected,mods[selected]),kit.spec(other,mods[other])];
       const caption=s=>compact(s.id)+(s.kind==='shotgun'?' ×'+flight.pellets(s):'');
@@ -473,9 +516,11 @@
       mods[selected][key]=!mods[selected][key];edited.add(selected);render();
     });
     const demos=choices('.gear-demo','demo',{inspect:'Ansehen',reload:'Nachladen',empty:'Leer',shot:'Schuss'},(action,b)=>{
-      const duration=types[selected].duration;
-      previewer.play(b,action,{shot:1.04,inspect:1.9,reload:duration,empty:duration*1.22}[action]);
-      listen?.(selected,{...mods[selected]},action);
+      const spec=kit.spec(selected,mods[selected]),empty=action==='empty';
+      const rounds=spec.tube?(empty?spec.capacity:3):0;
+      const duration=action==='shot'?1.04:action==='inspect'?1.9:kit.reloadSpan(spec,empty,rounds);
+      previewer.play(b,action,duration,rounds);
+      listen?.(selected,spec.mods,action,duration,rounds);
     });
     demos[2].title='Leeres Magazin nachladen';demos[2].setAttribute('aria-label',demos[2].title);
     demos[3].title='Schuss und Ton testen';

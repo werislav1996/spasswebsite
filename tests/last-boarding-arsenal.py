@@ -80,7 +80,10 @@ def acceptance(browser,url):
         tap('fire')
         assert state(.08)['shots']==1, name
         tap('load')
-        assert state(.12)['reload']>0, name
+        # The chamber must finish ejecting and a committed burst must finish.
+        state_after=state(.76)
+        assert state_after['reload']>0, (name,state_after)
+        assert state_after['shots']==(3 if i in (16,17) else 1), (name,state_after)
         state(3.6)
         tap('switch')
         assert state(.72)['id']!=i,name
@@ -164,6 +167,27 @@ def workshop(browser,url):
     page.set_viewport_size(dict(width=844,height=390))
     def tap(selector):
         page.locator(selector).tap(timeout=3500)
+    # Empty and tactical feeds must drive the same hand and cue count as play.
+    page.evaluate("""()=>{
+      const original=window.boardingFoley;
+      window.feedCues=[];
+      window.boardingFoley=(...args)=>{
+        const mix=original(...args),cue=mix.cue;
+        mix.cue=(id,key)=>{if(id===26)feedCues.push(key);return cue(id,key);};
+        return mix;
+      };
+      document.querySelector('#audio').click();
+    }""")
+    tap('[data-kind="shotgun"]')
+    tap('[data-type="26"]')
+    tap('[data-mod="extended"]')
+    for demo,count in [('empty',11),('reload',3)]:
+        page.evaluate('feedCues.length=0')
+        tap(f'[data-demo="{demo}"]')
+        page.wait_for_function("!document.querySelector('[data-demo].playing')",timeout=8000)
+        cues=page.evaluate('feedCues')
+        assert cues.count('shell')==count and ('snap' in cues)==(demo=='empty'),cues
+    tap('[data-kind="ar"]')
     tap('[data-type="7"]')
     assert page.locator('#gearApply').is_disabled()
     tap('[data-type="15"]')

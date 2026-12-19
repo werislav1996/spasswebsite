@@ -22,7 +22,7 @@ window.boardingLines={
   cabin:["General Ted", "Ich bleibe an der Tür. Hol den Koffer!", 59.835, 3.10381],
   reply:["Kapitänin Diana", "Die nächste Maschine nehme ich ohne euch.", 63.05881, 2.30206]
 };
-window.cabinRadio=function(duck){
+window.cabinRadio=function(duck,output=ctx=>ctx.destination){
   const extra=new Map(Object.values(boardingLines).map(([,line,...times])=>[line,times]));
   const departure=new Map(Object.values(window.boardingDeparture||{}).map(([,line,...times])=>[line,times]));
   const team=new Map(Object.values(window.boardingTeam||{}).map(([,line,...times])=>[line,times]));
@@ -331,7 +331,7 @@ window.cabinRadio=function(duck){
       }
     }
     const click=ctx.createBufferSource(),v=ctx.createGain();
-    click.buffer=tail;v.gain.value=gain*.51;click.connect(v);v.connect(ctx.destination);click.start(t);
+    click.buffer=tail;v.gain.value=gain*.51;click.connect(v);v.connect(output(ctx));click.start(t);
     available=t+tail.duration;
   }
   function cancel(){
@@ -368,12 +368,12 @@ window.cabinRadio=function(duck){
       if(pa&&ctx.createStereoPanner){
         const pan=ctx.createStereoPanner(),echo=ctx.createDelay(.3),tap=ctx.createGain();
         pan.pan.value=.54*direction;echo.delayTime.value=.137;tap.gain.value=.23;
-        vol.connect(pan);pan.connect(ctx.destination);vol.connect(echo);echo.connect(tap);tap.connect(ctx.destination);
+        vol.connect(pan);pan.connect(output(ctx));vol.connect(echo);echo.connect(tap);tap.connect(output(ctx));
       }else if(close&&ctx.createStereoPanner){
         const pan=ctx.createStereoPanner();
         pan.pan.value=.74*Math.max(-1,Math.min(1,direction));
-        vol.connect(pan);pan.connect(ctx.destination);
-      }else vol.connect(ctx.destination);
+        vol.connect(pan);pan.connect(output(ctx));
+      }else vol.connect(output(ctx));
       duck(true);source=speaker;speaker.start(Math.max(ctx.currentTime,available),start,duration);
       speaker.onended=()=>{vol.disconnect();if(source===speaker){source=null;duck(false);}};
     }catch{reels.delete(url);if(token===id)duck(false);}
