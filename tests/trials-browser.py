@@ -100,6 +100,7 @@ def test_desktop(page):
     press(page,"watch")
     page.wait_for_selector("#hud:visible")
     page.wait_for_selector(".badge",timeout=30000)
+    assert page.locator("#timer").text_content()=="00:09.487"
     press(page,"leave")
     press(page,"track:1")
     assert page.locator('[data-act=start]').is_enabled()
@@ -156,7 +157,15 @@ def test_editor(page):
     press(page,"quick")
     press(page,"custom")
     assert page.locator('[data-act^="ride:"]').count()==2
-    print("Editor, undo/redo, local persistence, Web JSON round trip and playable test route OK")
+    press(page,"ride:1")
+    ready(page)
+    page.keyboard.down("w")
+    page.wait_for_selector('[data-act=watch]',timeout=15000)
+    page.keyboard.up("w")
+    assert "Test" in page.locator(".dialog .kicker").text_content()
+    press(page,"leave")
+    assert page.locator('[data-act^="ride:"]').count()==2
+    print("Editor, undo/redo, JSON round trip, test ride and saved custom route to finish OK")
 
 
 def test_modes(page):
@@ -171,11 +180,13 @@ def test_modes(page):
         page.keyboard.up("w")
         if not driver:
             press(page,"turn")
-    assert "Spieler 2" in page.locator(".dialog").inner_text()
+    assert ["1. Spieler 1", "2. Spieler 2"] == [
+        row.split(" · ")[0] for row in page.locator(".dialog .spread b").all_text_contents()
+    ]
     press(page,"leave")
     press(page,"home")
     press(page,"quick")
-    for i in range(6):
+    for i in range(8):
         press(page,f"skill:{i}")
         page.wait_for_selector("#hud:visible")
         page.wait_for_function("document.querySelector('#timer').textContent==='00:30.000'")
@@ -192,7 +203,12 @@ def test_modes(page):
         assert f"art/{i}.webp" in page.locator("#backdrop").evaluate("el=>el.style.backgroundImage")
         page.keyboard.press("Escape")
         press(page,"leave")
-    print("Local two-player results, six skill challenges and all eight rendered worlds OK")
+    print("Local two-player results, eight skill challenges and all eight rendered worlds OK")
+
+
+def touch_point(page,key,i):
+    r=page.locator(f'#touch [data-key="{key}"]').bounding_box()
+    return {"x":r["x"]+r["width"]/2,"y":r["y"]+r["height"]/2,"id":i}
 
 
 def test_touch(page):
@@ -201,10 +217,7 @@ def test_touch(page):
     press(page,"start")
     ready(page)
     cdp=page.context.new_cdp_session(page)
-    def point(key,i):
-        r=page.locator(f'#touch [data-key="{key}"]').bounding_box()
-        return {"x":r["x"]+r["width"]/2,"y":r["y"]+r["height"]/2,"id":i}
-    gas,left=point("gas",1),point("left",2)
+    gas,left=touch_point(page,"gas",1),touch_point(page,"left",2)
     def touch(event,pts):
         cdp.send("Input.dispatchTouchEvent",{"type":event,"touchPoints":pts})
     touch("touchStart",[gas])
@@ -227,6 +240,151 @@ def test_touch(page):
     page.evaluate("pad.buttons[0].pressed=true")
     page.wait_for_function("document.querySelector('#faults').textContent==='02'")
     print("Two simultaneous Chrome touch contacts, touch retry and simulated gamepad OK")
+
+
+def test_skill_results(browser,control,hz,width,height):
+    # Drive the real frame loop (including WebGL and audio) at controlled
+    # timestamps, observing writes without modifying the saved values.
+    touch=control=="touch"
+    page=browser.new_page(viewport={"width":width,"height":height},is_mobile=touch,has_touch=touch)
+    page.add_init_script("""
+      localStorage['te.2.skills'] ??= JSON.stringify({jump:13.5});
+      const save=Storage.prototype.setItem;
+      window.skillWrites=0;
+      Storage.prototype.setItem=function(key,value){
+        if(key==='te.2.skills') window.skillWrites++;
+        return save.call(this,key,value);
+      };
+      const pending=[];
+      let now=0;
+      window.requestAnimationFrame=fn=>pending.push(fn);
+      window.advance=([ticks,hz])=>{
+        for(let i=0;i<ticks;i+=240/hz){
+          now+=1000/hz+1e-6; // stay just above the tick boundary despite float rounding
+          for(const fn of pending.splice(0)) fn(now);
+          if(document.body.dataset.screen==='result') break;
+        }
+      };
+    """)
+    setup(page)
+    if touch:
+        cdp=page.context.new_cdp_session(page)
+    if control=="gamepad":
+        page.evaluate("""()=>{
+          window.pad={buttons:Array.from({length:17},()=>({value:0,pressed:false})),axes:[0,0]};
+          Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});
+        }""")
+
+    def advance(ticks):
+        assert ticks%(240//hz)==0
+        page.evaluate("args=>advance(args)",[ticks,hz])
+
+    def drive(ticks,*buttons):
+        if touch:
+            pts=[touch_point(page,key,i+1) for i,key in enumerate(buttons)]
+            if pts:
+                cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":pts})
+            assert page.locator("#touch .down").count()==len(pts)
+            advance(ticks)
+            if pts:
+                cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+        elif control=="gamepad":
+            page.evaluate("""buttons=>{
+              pad.buttons[7].value=+buttons.includes("gas");
+              pad.buttons[6].value=+buttons.includes("brake");
+              pad.axes[0]=buttons.includes("right")-buttons.includes("left");
+            }""",buttons)
+            advance(ticks)
+            page.evaluate("pad.buttons[7].value=pad.buttons[6].value=pad.axes[0]=0")
+        else:
+            keys={"gas":"w","brake":"s","right":"d","left":"a"}
+            for key in buttons:
+                page.keyboard.down(keys[key])
+            advance(ticks)
+            for key in buttons:
+                page.keyboard.up(keys[key])
+
+    # Same inputs at each refresh rate. Round input edges to whole 30 Hz
+    # frames (8 physics steps). The Node tests use the exact 240 Hz references.
+    def approach(turbo,precision):
+        if turbo:
+            drive(128,"gas","right")
+            drive(96,"right")
+            drive(120,"gas","right")
+        if precision:
+            drive(80 if turbo else 544,"gas")
+            advance(256 if turbo else 168)
+            drive(40,"left")
+            advance(240 if turbo else 208)
+        else:
+            drive(136 if turbo else 744,"gas")
+
+    press(page,"quick")
+    for turbo in [False,True]:
+        if turbo:
+            press(page,"home")
+            press(page,"garage")
+            press(page,"bike:-1")
+            assert "Ted Turbo" in page.locator("h2").text_content()
+            press(page,"home")
+            press(page,"quick")
+        for skill,expected in [(6,85 if turbo else 100),(7,86 if turbo else 92)]:
+            press(page,f"skill:{skill}")
+            advance(192)
+            assert page.locator("#timer").text_content()=="00:30.000"
+            assert page.locator("#metric").is_visible() and page.locator("#message").is_visible()
+            before=page.evaluate("skillWrites")
+            approach(turbo,skill==6)
+            assert before==page.evaluate("skillWrites")
+            assert page.locator("#points").text_content()=="0/100"
+            if skill==6:
+                assert page.locator("#timer").text_content()=="00:26.000"
+                assert page.locator("#message").is_visible()
+                advance(1200)
+            else:
+                drive(1360,"brake")
+            headings=page.locator(".dialog h3").all_text_contents()
+            best=100 if skill==6 else 92
+            assert headings==["0 Fehler",f"{expected} Punkte · Rekord {best}"],(control,hz,skill,turbo,headings)
+            assert page.evaluate("skillWrites")==before+1
+            if control=="keyboard" and not turbo:
+                timer=page.locator("#timer").text_content()
+                press(page,"watch")
+                advance(1920)
+                assert page.locator(".dialog h3").all_text_contents()==headings
+                assert page.locator("#timer").text_content()==timer
+                assert page.evaluate("skillWrites")==before+1
+                if skill==6:
+                    press(page,"restart")
+                    approach(False,True)
+                    page.keyboard.press("r")
+                    drive(7200,"brake")
+                    assert "0 Punkte · Rekord 100" in page.locator(".dialog h3").all_text_contents()
+                    assert page.locator("#timer").text_content()=="00:00.000"
+                    assert page.evaluate("skillWrites")==before+2
+                    # R in the result restarts the clock. R during play keeps it.
+                    # This 1624-step exit reaches the finish exactly at tick 7200.
+                    page.keyboard.press("r")
+                    drive(5576,"brake")
+                    page.keyboard.press("r")
+                    drive(552,"gas")
+                    advance(160)
+                    drive(40,"left")
+                    advance(872)
+                    assert page.locator("#timer").text_content()=="00:00.000"
+                    assert page.locator("#points").text_content()=="92/100"
+                    advance(432)
+                    assert "92 Punkte · Rekord 100" in page.locator(".dialog h3").all_text_contents()
+                    assert page.evaluate("skillWrites")==before+3
+            press(page,"leave")
+    page.reload()
+    press(page,"quick")
+    assert page.evaluate("JSON.parse(localStorage['te.2.skills'])")=={"jump":13.5,"precision":100,"braking":92}
+    assert not page.evaluate("localStorage['te.2.career'] || localStorage['te.2.times']")
+    for i,record in [(6,100),(7,92)]:
+        assert f"Rekord {record} Punkte" in page.locator(f'[data-act="skill:{i}"]').text_content()
+    page.close()
+    print(f"Both skills to result and reload on Starter 125 and Ted Turbo, {control}, {hz} Hz, {width}x{height} OK")
 
 
 def test_tour(browser):
@@ -333,6 +491,10 @@ if __name__=="__main__":
             desktop.close()
             mobile=browser.new_page(viewport={"width":844,"height":390},is_mobile=True,has_touch=True)
             test_touch(mobile)
+            mobile.close()
+            test_skill_results(browser,"keyboard",30,1366,768)
+            test_skill_results(browser,"touch",60,390,844)
+            test_skill_results(browser,"gamepad",120,844,390)
             browser.close()
             assert not errors,errors
     finally:

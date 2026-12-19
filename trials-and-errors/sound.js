@@ -1,5 +1,6 @@
 // Browser-local procedural engine, tyres, wind and short one-shot sounds.
 window.TrialSound = (() => {
+  const P = TrialPhysics;
   let ctx,
     master,
     osc,
@@ -7,9 +8,12 @@ window.TrialSound = (() => {
     motor,
     noise,
     wind,
-    rubber,
-    enabled = true,
-    hit = 0;
+    rollers,
+    spin,
+    skid,
+    scraping = false,
+    nextScrape = 0,
+    enabled = true;
   function gain(v, target) {
     const g = ctx.createGain();
     g.gain.value = v;
@@ -40,7 +44,9 @@ window.TrialSound = (() => {
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     wind = hiss(430);
-    rubber = hiss(1500);
+    rollers = [hiss(1100), hiss(1100)];
+    spin = hiss(1250);
+    skid = hiss(2850);
   }
   function hiss(freq) {
     const g = gain(0, master),
@@ -92,38 +98,99 @@ window.TrialSound = (() => {
       note(0, 0.04, 0.13);
     }
   }
-  function update(s, vol = 1, impact = s?.impact, surface = s?.surface) {
-    if (!ctx) return;
+  // Copy peaks, not references to contacts overwritten by the next physics step.
+  function createPeak() {
+    return { wheels: [0, 1].map((axis) => ({ axis, impact: 0, type: '', tick: 0 })), quietUntil: 0 };
+  }
+  function clearPeak(peak, quietUntil = 0) {
+    if (!peak) return;
+    peak.quietUntil = quietUntil;
+    for (const p of peak.wheels) {
+      p.impact = p.tick = 0;
+      p.type = '';
+    }
+  }
+  function collect(peak, s) {
+    if (s.wreck || s.ticks < peak.quietUntil) return;
+    for (const p of peak.wheels) {
+      const c = s.wheels[p.axis].contact;
+      // Archived V1 has one aggregate impact and no individual contact samples.
+      const impact = c ? c.impact : p.axis ? 0 : s.impact;
+      if (impact > 2.2 && impact > p.impact) {
+        p.impact = impact;
+        p.type = c ? c.type : s.surface;
+        p.tick = s.ticks;
+      }
+    }
+  }
+  function strike(p, vol, delay) {
+    const v = Math.min(1.1, p.impact / 8 + 0.22) * vol,
+      material = P.material(p.type);
+    note(p.axis ? 142 : 114, 0.19, v * 0.4, delay, 44);
+    note(0, 0.12, v * 0.25, delay);
+    if (material === 'metal') note(1640, 0.18, v * 0.14, delay, 930);
+    if (material === 'wood') note(430, 0.095, v * 0.22, delay, 205);
+    if (material === 'ice') note(2860, 0.09, v * 0.08, delay, 1510);
+    if (p.type === 'r') for (let i = 0; i < 4; i++) note(0, 0.052, v * 0.128, delay + i * 0.036);
+  }
+  function landing(peak, s, vol) {
+    const [rear, front] = peak.wheels;
+    const first = rear.impact >= front.impact ? rear : front,
+      second = first === rear ? front : rear;
+    if (!first.impact) return;
+    // Give the other axle up to 25 ms across a frame boundary. A light
+    // touchdown must not suppress a harder blow during the old 140 ms lockout.
+    if (!second.impact && !s.finished && s.ticks - first.tick < 6) return;
+    strike(first, vol, 0);
+    if (second.impact && Math.abs(first.tick - second.tick) <= 6) strike(second, vol * 0.52, 0.04);
+    clearPeak(peak, s.ticks + 34);
+  }
+  const tones = { ice: 3400, wood: 660, metal: 2500, rubber: 310, gravel: 1100 };
+  function update(s, vol = 1, peak) {
+    if (!ctx) return clearPeak(peak);
     const t = ctx.currentTime,
       run = s && !s.wreck && enabled;
     const target = (param, v) => param.setTargetAtTime(v, t, 0.047);
     target(motor.gain, run ? (0.11 + 0.18 * s.gas) * vol : 0);
     target(wind.g.gain, run ? Math.abs(s.vx) * 0.012 * vol : 0);
-    target(
-      rubber.g.gain,
-      run && s.ground
-        ? Math.min(0.23, 0.006 * Math.abs(s.vx) + (s.surface === 'i' ? 0.025 : 0.009) * s.slip) * vol
-        : 0
-    );
-    if (!run) return;
+    let drive = 0, slide = 0, metal = false;
+    const load = run && Math.max(1000, s.wheels[0].load + s.wheels[1].load);
+    for (let i = 0; i < rollers.length; i++) {
+      const w = run && s.wheels[i], c = w?.contact;
+      let roll = 0;
+      if (w && (c ? c.loaded : w.down)) {
+        const material = P.material(c ? c.type : s.surface),
+          weight = w.load / load;
+        roll = Math.min(0.15, Math.abs(w.spin) * P.R * 0.006) * weight;
+        target(rollers[i].filter.frequency, tones[material]);
+        if (c) {
+          const volume = Math.min(0.21, Math.max(0, Math.abs(c.slip) - 0.6) * 0.022) * Math.sqrt(weight);
+          if (c.powered && c.slip > 0) drive = volume;
+          if (c.braking && c.slip < 0) slide = Math.max(slide, volume);
+          if (material === 'metal' && P.spray(s, i)) metal = true;
+        }
+      }
+      target(rollers[i].g.gain, roll * vol);
+    }
+    target(spin.g.gain, drive * vol);
+    target(skid.g.gain, slide * vol);
+    if (metal && !scraping && t >= nextScrape) {
+      note(1960, 0.085, 0.095 * vol, 0, 1250);
+      nextScrape = t + 0.19;
+    }
+    scraping = metal;
+    if (!run) return clearPeak(peak);
     const rpm = 38 + Math.abs(s.wheels[0].spin) * 1.7 + s.gas * (s.ground ? 37 : 62) + Math.sin(t * 31) * 2;
     target(osc.frequency, rpm);
     target(pulse.frequency, rpm * 0.501);
-    target(
-      rubber.filter.frequency,
-      { r: 1730, n: 2300, w: 660, s: 2500, i: 3400, t: 310 }[s.surface] || 1100
-    );
-    if (impact > 2.2 && t > hit + 0.14) {
-      hit = t;
-      note(114, 0.19, 0.4, 0, 44);
-      note(0, 0.12, 0.25);
-      if (surface === 'r') for (let i = 0; i < 4; i++) note(0, 0.052, 0.128, i * 0.036);
-      if ('spvlndmaqu'.includes(surface)) note(1640, 0.23, 0.14, 0, 930);
-    }
+    if (peak) landing(peak, s, vol);
   }
   return {
     init,
     effect,
+    createPeak,
+    clearPeak,
+    collect,
     update,
     set(v) {
       enabled = v;

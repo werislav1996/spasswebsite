@@ -714,9 +714,9 @@ Grab- und Flüssigkeitsrätsel · Canvas 2D · Speicheranker `nassfutter.progres
 Motorrad-Trial · Three.js · Speicheranker `te.2.` · Archiv `te.1.`
 
 - **Referenz** · Trials 2, Trials HD und Trials Evolution · späte 2000er bis frühe 2010er, ergänzend lokaler Zeitvergleich.
-- **Bestand** · Martin, Diana, Lara und Ted balancieren mit Gas, Bremse und Körperneigung. 48 Strecken mit je einer Sternaufgabe, 16 Verzweigungen, fünf Loopings, Karriere, Garage mit acht Extras und acht Lacken, lokaler Wettbewerb und Streckeneditor. Gold und Platin verlangen ab Strecke 02 eine kontrollierte Landung.
+- **Bestand** · Martin, Diana, Lara und Ted balancieren auf sechs Motorrädern mit Gas, Bremse und Körperneigung. 48 Strecken mit je einer Sternaufgabe, 16 Verzweigungen, fünf Loopings, Karriere, Garage mit acht Extras und acht Lacken, Zeitrennen, Geist, lokaler Wettbewerb und Streckeneditor. Gold und Platin verlangen ab Strecke 02 eine kontrollierte Landung. Unter «Schnelles Spiel» gibt es acht [Fahrprüfungen](trials-and-errors/README.md#fahrprüfungen). Bei der Punktlandung zählt der erste Bodenkontakt mit anschliessender Zielankunft, beim Bremsfenster der erste stabile Halt nach dem Eis.
 - **Gestaltungsziel** · Orthografische Seitenansicht mit Werkstatt als Menü. Zeit, Fehler und Checkpoint über der Linie. Motorlast, Reifen und Aufprall vor knapper Garagenmusik, Sturzkommentare erst nach dem Aufschlag.
-- **Erhalten und prüfen** · Radkontakt und Rotationsmoment an Rampenkanten prüfen. Zeit erst bei Eingabe starten, sichere Wiedereinstiege, Editor-Testfahrt und erneutes Laden eigener Strecken sichern.
+- **Erhalten und prüfen** · Radkontakt und Rotationsmoment an Rampenkanten prüfen. Spur, Geräusch und Körperhaltung müssen zum belasteten Rad passen. Zeit erst bei Eingabe starten, sichere Wiedereinstiege, Editor-Testfahrt und erneutes Laden eigener Strecken sichern. Prüfungsrekorde unter `te.2.skills` getrennt von der Karriere führen.
 
 **Code** · [trials-and-errors/](trials-and-errors/) · `classic/`, `courses.js`, `style.css`, `editor.js`, `game.js`, `physics.js`, `render.js`, `sound.js`, `tracks.js` · **Mitbenutzt** `assets/cast/three.min.js`
 

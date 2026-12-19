@@ -2,10 +2,11 @@
   'use strict';
   if (!window.TrialView) return;
   const D = TrialData,
-    { tracks, levels, worlds, riders, bikes, medals } = D,
+    { tracks, levels, worlds, riders, bikes, medals, skills, arena } = D,
     P = TrialPhysics,
     V = TrialView,
-    S = TrialSound;
+    S = TrialSound,
+    peak = S.createPeak();
   const $ = (id) => document.getElementById(id),
     ui = $('ui'),
     hud = $('hud');
@@ -76,8 +77,6 @@
     Number.isInteger(prefs.gear) && prefs.gear >= 0 && stars(prefs.gear) >= 3 ? prefs.gear : -1;
   const compatible = (r) => r?.physicsVersion === 2 && r.trackVersion === 2 && r.trackId === active.id;
   let inArchive = false,
-    peak = 0,
-    peakSurface = '',
     unlock = '',
     hintShown = false;
   function equip() {
@@ -146,14 +145,6 @@
     custom: 'Eigene Strecke',
     test: 'Probefahrt',
   };
-  const skills = [
-    ['wheelie', 'Hinterradheld', 'Längster Wheelie', 'm'],
-    ['jump', 'Weitsprung', 'Weitester gelandeter Sprung', 'm'],
-    ['back', 'Rückwärtsgang', 'Weitester gelandeter Rückwärtssalto', 'm'],
-    ['balance', 'Stillstand', 'Auf der markierten Wippe halten', 's'],
-    ['slow', 'Schneckentempo', 'So lange wie möglich zwischen 0,18 und 2,2 m/s fahren', 's'],
-    ['tricks', 'Kunstflug', 'So viele Saltos wie möglich', '×'],
-  ];
   const paint = () => prefs.paints[prefs.bike] || bikes[prefs.bike].color;
   let page = '',
     mode = 'career',
@@ -204,7 +195,10 @@
       ['run', 'pause', 'finish', 'result', 'replay', 'handoff', 'confirm'].includes(name)
     );
     if (name !== 'run') clearInput();
-    if (name !== 'run' && name !== 'replay' && name !== 'finish') S.update(null);
+    if (hud.hidden) {
+      S.clearPeak(peak);
+      S.update(null);
+    }
   }
   function logo() {
     const el = $('logo');
@@ -436,7 +430,7 @@
           .map(([id, name, desc, unit], i) =>
             btn(
               'skill:' + i,
-              '<span class="kicker">30 s &nbsp; / &nbsp; Rekord ' +
+              '<span class="kicker">' + pad(i + 1) + ' &nbsp; / &nbsp; 30 s &nbsp; / &nbsp; Rekord ' +
                 (scores[id] || 0) +
                 ' ' +
                 unit +
@@ -695,42 +689,6 @@
           .join('')
     );
   }
-  function arena(i) {
-    const [id, name, info] = skills[i],
-      parts = [];
-    let x = -6,
-      y = 0;
-    function add(d, h = 0, type = 's', extra = {}) {
-      parts.push({ x, y, X: x + d, Y: y + h, type, ...extra });
-      x += d;
-      y += h;
-    }
-    if (i === 3) {
-      add(14);
-      add(4, 0, 'p', { amp: 0.42, rate: 2.2 });
-      add(44);
-    } else if ([1, 2, 5].includes(i)) {
-      add(26);
-      for (let n = 0; n < 16; n++) {
-        add(6, 3.6, 'w');
-        x += 5;
-        y -= 3.6;
-        add(31);
-      }
-    } else add(720);
-    return {
-      id: 'skill-' + id,
-      name,
-      info,
-      world: i === 3 ? 2 : 7,
-      level: i,
-      parts,
-      cps: [{ x: 0, y: 0 }],
-      end: { x: x - 4, y: 0 },
-      loops: [],
-      balance: i === 3,
-    };
-  }
   function newRun(t) {
     $('toast').hidden = true;
     active = t;
@@ -759,6 +717,7 @@
       ? pic(replay?.r.who ?? prefs.who) + '<div><strong></strong><small></small></div>'
       : '';
     $('contract').hidden = !active.goal;
+    hud.classList.toggle('target', !!active.target);
     $('message').textContent = '';
     $('metric').textContent = '';
     notice = 0;
@@ -767,7 +726,7 @@
     best = typeof active.id === 'number' ? records[active.id] : null;
     replay = null;
     sim = P.create(active, (active.classic ? ClassicTrialData : D).bikes[prefs.bike]);
-    peak = 0;
+    S.clearPeak(peak);
     unlock = '';
     hintShown = false;
     equip();
@@ -797,7 +756,7 @@
           : document.body.classList.contains('touch')
             ? 'Gas zum Starten'
             : '↑ Gas   ·   ← → Balance   ·   R Checkpoint',
-      '',
+      active.target ? 'tip' : '',
       Infinity
     );
     V.race(sim, clock, 0, null, 0, true);
@@ -815,8 +774,10 @@
     const { s, r } = rec;
     while (rec.pos < r.log.length && r.log[rec.pos][0] <= s.ticks) {
       const [, a, b, c] = r.log[rec.pos++];
-      if (a === -1) P.retry(s);
-      else rec.c = [a, b, c];
+      if (a === -1) {
+        P.retry(s);
+        if (rec === replay) S.clearPeak(peak);
+      } else rec.c = [a, b, c];
     }
     P.step(s, ...rec.c);
   }
@@ -824,6 +785,7 @@
     if (!prevRun) return;
     V.equip(prevRun.gear);
     replay = playback(prevRun);
+    S.clearPeak(peak);
     sim = replay.s;
     ghost = null;
     lag = 0;
@@ -838,12 +800,41 @@
     $('message').className = cls;
     notice = clock + seconds;
   }
+  const decimal = (v) => v.toFixed(1).replace('.', ',');
+  function feedback(s) {
+    const a = s.attempt;
+    if (s.ticks >= P.skillTicks && !s.finished) return 'Zeit abgelaufen';
+    if (a.reason === 'slow') return 'Einfahrt zu langsam · mindestens 8 m/s';
+    if (a.reason === 'impact') return 'Zu hart gelandet · weniger Anlauf';
+    if (a.reason === 'angle') return 'Zu steil gelandet · in der Luft ausbalancieren';
+    if (a.reason === 'flight') return 'Zu kurz in der Luft · über die Lücke springen';
+    if (a.x == null) return active.skill === 'braking' ? 'Kein Halt nach dem Eis' : 'Keine Landung';
+    const d = Math.abs(a.offset);
+    if (d < 0.005) return 'Genau in der Mitte';
+    const distance = d < 0.1 ? Math.round(d * 100) + ' cm' : decimal(d) + ' m';
+    return distance + (a.offset > 0 ? ' zu weit' : ' zu kurz');
+  }
+  function targetMetric(s) {
+    const a = s.attempt;
+    if (s.finished || s.ticks >= P.skillTicks) return s.stats[active.skill] + ' / 100 Punkte';
+    if (s.wreck) return '';
+    if (active.skill === 'precision') {
+      if (a.tick != null) return a.reason ? 'Ausser Wertung' : 'Jetzt ins Ziel fahren';
+      return 'Punktlandung · ' + decimal(Math.max(0, active.target.center - s.x)) + ' m';
+    }
+    if (a.hold) return 'Halten · ' + Math.floor(100 * a.hold / P.holdTicks) + ' %';
+    const speed = decimal(Math.max(0, s.vx)) + ' m/s';
+    if (a.entry == null) return speed + ' · Einfahrt ab 8 m/s';
+    if (a.reason) return 'Einfahrt zu langsam';
+    const distance = active.target.center - s.x;
+    return speed + ' · ' + (distance > 0 ? 'noch ' + decimal(distance) + ' m' : 'Anhalten');
+  }
   function updateHUD() {
     const s = sim,
       p = P.clamp((s.x - active.cps[0].x) / (active.end.x - active.cps[0].x), 0, 1);
-    $('timer').textContent = fmt(skill ? Math.max(0, 30 - s.time) : (s.finish ?? s.time));
+    $('timer').textContent = fmt(skill ? Math.max(0, P.skillTicks * P.dt - s.time) : (s.finish ?? s.time));
     const faults = pad(s.faults),
-      points = s.cp + '/' + (active.cps.length - 1);
+      points = active.target ? s.stats[active.skill] + '/100' : s.cp + '/' + (active.cps.length - 1);
     if ($('faults').textContent !== faults) $('faults').innerHTML = icon('error') + faults;
     if ($('points').textContent !== points) $('points').innerHTML = icon('race') + points;
     const split = best?.splits?.[s.cp - 1],
@@ -879,14 +870,17 @@
     }
     $('progress').firstChild.style.width = p * 100 + '%';
     $('progress').children[1].style.left = p * 100 + '%';
-    $('metric').textContent = skill
-      ? skill[1] + '   ' + s.stats[skill[0]].toFixed(2) + ' ' + skill[3]
-      : mode === 'trick'
-        ? 'Saltos   ' + s.stats.tricks
-        : '';
+    $('metric').textContent = active.target
+      ? targetMetric(s)
+      : skill
+        ? skill[1] + '   ' + s.stats[skill[0]].toFixed(2) + ' ' + skill[3]
+        : mode === 'trick'
+          ? 'Saltos   ' + s.stats.tricks
+          : '';
     if (clock > notice && !s.wreck) $('message').textContent = '';
   }
   function retry() {
+    if (active?.target && (page === 'result' || page === 'finish')) return initRun();
     if (page !== 'run') return;
     if (mode === 'time') {
       initRun();
@@ -895,7 +889,8 @@
     if (waiting) return;
     run.log.push([sim.ticks, -1]);
     P.retry(sim);
-    message('Checkpoint ' + sim.cp, 'good', 0.66);
+    S.clearPeak(peak);
+    message(active.target ? 'Neuer Versuch' : 'Checkpoint ' + sim.cp, 'good', 0.66);
     S.effect('cp');
     lag = 0;
     V.race(sim, clock, 0, ghost?.s, 0, true);
@@ -912,6 +907,7 @@
       goal: !!sim.reward,
       tech: !!sim.tech,
     };
+    if (active.target) prevRun.feedback = feedback(sim);
     rank = -1;
     isRecord = false;
     if (active.limits) {
@@ -944,8 +940,9 @@
     }
     show('finish', '', '');
     post = 0;
-    S.effect('finish');
-    message(riders[prefs.who].win, 'good', 2);
+    const missed = active.target && !score;
+    S.effect(missed ? 'click' : 'finish');
+    message(prevRun.feedback || riders[prefs.who].win, missed ? 'bad' : 'good', 2);
   }
   function comparison() {
     if (!active.goal) return '';
@@ -1027,11 +1024,9 @@
               : '')
           : '') +
         comparison() +
-        '<p class="quote">' +
-        pic(prevRun.who) +
-        ' „' +
-        riders[prevRun.who].win +
-        '“</p>' +
+        (active.target
+          ? '<p class="mission">' + prevRun.feedback + '</p>'
+          : '<p class="quote">' + pic(prevRun.who) + ' „' + riders[prevRun.who].win + '“</p>') +
         (local
           ? results
               .slice()
@@ -1058,7 +1053,9 @@
             ? btn('next', 'Nächste Strecke ' + icon('next'), 'primary')
             : '') +
         '<div class="row">' +
-        (!more ? btn('restart', local ? 'Revanche' : 'Wiederholen') : '') +
+        (!more
+          ? btn('restart', local ? 'Revanche' : 'Wiederholen', active.target ? 'primary' : 'secondary')
+          : '') +
         (!local && active.goal ? btn('challenge', 'Gegen Geist') : '') +
         btn('watch', 'Wiederholung ansehen') +
         btn('leave', mode === 'test' ? 'Zum Editor' : 'Zurück') +
@@ -1370,7 +1367,9 @@
     if (e.repeat) return;
     S.init();
     keys[k] = true;
-    if (page === 'run') {
+    if (active?.target && (page === 'result' || page === 'finish') && (k === 'KeyR' || k === 'Backspace')) {
+      retry();
+    } else if (page === 'run') {
       if (k === 'Backspace' || k === 'KeyR') retry();
       if (k === 'Space') {
         space = clock || 0.001;
@@ -1425,7 +1424,8 @@
     if (page === 'run') {
       if (press(0)) retry();
       if (press(9)) pause();
-    } else if (press(9) && page === 'pause') resume();
+    } else if (page === 'finish' && active.target && press(0)) retry();
+    else if (press(9) && page === 'pause') resume();
     else if (press(1)) escapeKey();
     else if (page === 'home') {
       if (press(12)) navKey('ArrowUp');
@@ -1457,6 +1457,7 @@
     const s = sim;
     if (page === 'replay') {
       replayStep(replay);
+      S.collect(peak, s);
       if (s.ticks >= prevRun.ticks || s.finished) {
         updateHUD();
         result();
@@ -1482,10 +1483,7 @@
     const hadGoal = s.reward,
       hadTech = s.tech;
     P.step(s, ...input);
-    if (s.impact > peak) {
-      peak = s.impact;
-      peakSurface = s.surface;
-    }
+    S.collect(peak, s);
     if (!hadGoal && s.reward) {
       message('★ Aufgabe geschafft', 'good', 1.1);
       S.effect('star');
@@ -1498,21 +1496,27 @@
       if (notice < clock || $('message').className !== 'tip')
         message('✓ CP ' + s.cp + '   ' + fmt(s.time) + (old ? '   ' + diff(s.time - old) : ''), 'good');
     }
-    if (s.stats.tricks > tricks) message('Salto!   × ' + s.stats.tricks, 'good');
+    if (s.attempt?.tick === s.ticks && !s.finished) message(feedback(s), s.attempt.reason ? 'bad' : 'good');
+    else if (s.attempt?.entryTick === s.ticks)
+      message(
+        s.attempt.reason ? feedback(s) : '✓ Einfahrt · ' + decimal(s.attempt.entry) + ' m/s',
+        s.attempt.reason ? 'bad' : 'good',
+        1.1
+      );
+    else if (s.stats.tricks > tricks) message('Salto!   × ' + s.stats.tricks, 'good');
     if (s.wreck && !wreck) {
       S.effect('crash');
-      const lines = riders[prefs.who].lines;
+      const lines = riders[prefs.who].lines,
+        reason = active.skill === 'precision' && s.impact >= 10
+          ? 'Zu hart gelandet'
+          : '„' + lines[(s.faults + Math.floor(s.time * 7)) % lines.length] + '“';
       message(
-        '„' +
-          lines[(s.faults + Math.floor(s.time * 7)) % lines.length] +
-          '“  ·  ' +
-          (document.body.classList.contains('touch') ? '↺' : 'R') +
-          ' Neustart',
+        reason + '  ·  ' + (document.body.classList.contains('touch') ? '↺' : 'R') + ' Neustart',
         'bad',
         Infinity
       );
     }
-    if (s.finished || (skill && s.ticks >= 7200)) {
+    if (s.finished || (skill && s.ticks >= P.skillTicks)) {
       finish();
       return;
     }
@@ -1550,8 +1554,7 @@
       }
       updateHUD();
       V.race(sim, clock, delta, ghost?.s);
-      S.update(sim, 1, peak, peakSurface);
-      peak = 0;
+      S.update(sim, 1, peak);
     } else if (page === 'finish') {
       post += delta;
       if (!skill) {
@@ -1559,11 +1562,13 @@
         while (lag >= P.dt) {
           lag -= P.dt;
           P.step(sim, 0, 0.36, 0, true);
+          S.collect(peak, sim);
         }
       }
-      V.race(sim, clock, delta, null, post);
-      S.update(sim, 0.35);
-      if (post > 1.7 && (sim.ground || skill || post > 2.8)) result();
+      const missed = active.target && !score;
+      V.race(sim, clock, delta, null, missed ? 0 : post);
+      S.update(sim, 0.35, peak);
+      if (post > (missed ? 0.65 : 1.7) && (sim.ground || skill || post > 2.8)) result();
     } else if (!['pause', 'confirm', 'result'].includes(page)) {
       if (clock - lastMenu > (['home', 'garage', 'rider', 'options'].includes(page) ? 1 / 45 : 0.25)) {
         V.garage(clock, clock - lastMenu, page, prefs.who, prefs.bike, paint());

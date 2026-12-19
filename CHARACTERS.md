@@ -131,6 +131,8 @@ Die eingebetteten Fotoporträts sitzen auf modellierten Köpfen. In der Verfolge
 
 In [der Garage und in Fahrt](trials-and-errors/render.js) haben die vier Figuren offene Helmfronten und eigene Umrisse. Martin trägt den breiten orangen Kragen und ein Burgerabzeichen. Dianas pinke Finne und dunkler Zopf folgen ihrer tiefen Haltung. Lara hat eine helle Helmschale, einen seitlichen Haarbogen und ein Werkzeugfach. General Ted hat freie Ohren, breite Wangen, Pfoten und einen beweglichen Ringelschwanz. Alle vier verwenden ihre Originalporträts. Grösse und Haltung der sichtbaren Modelle ändern weder Fahrgewicht noch Kollisionspunkte.
 
+Beim Aufsetzen auf dem Hinterrad geben zuerst Becken und Knie nach. Trifft die Gabel zuerst auf, federn die Figuren mit Schultern und Ellbogen ab, der Kopf folgt leicht verzögert. Hände und Pfoten bleiben beim Abfedern an den Griffen, die Füsse auf den Rasten. Dianas kurze Kopfbewegung nach der Landung kommt dazu. Die [Landepose](trials-and-errors/render.js) folgt in Fahrt und Wiederholung demselben Simulationsschritt.
+
 ## Weitere Rollen und Grenzen
 
 | Figur oder Motiv | Beleg und Verwendung | Leitlinie für das Spiel |

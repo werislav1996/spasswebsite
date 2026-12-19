@@ -813,6 +813,20 @@ body.touch #touch {
 body.touch #metric {
   bottom: 26%;
 }
+#hud.target #metric {
+  font: var(--face);
+  font-size: clamp(14px, 1.45vw, 21px);
+  font-variant-numeric: tabular-nums;
+  width: max-content;
+  max-width: 92vw;
+}
+@media (orientation: landscape) and (min-width: 570px) {
+  #hud.target #metric {
+    top: 3.4vh;
+    bottom: auto;
+    padding: 0.42rem 0.75rem;
+  }
+}
 body.touch .foot span {
   display: none;
 }

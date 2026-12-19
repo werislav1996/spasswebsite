@@ -672,10 +672,9 @@
       body.position.set((hip.x + sh.x) * 0.5, (hip.y + sh.y) * 0.5, 0);
       body.rotation.z = angle;
       body.scale.setScalar(ted ? 0.86 : 1);
-      const sink = rag || stand ? 0 : Math.min(1, Math.max(0, (state?.wheels[1].travel - 0.059) * 6 || 0));
       const tuck = diana && !stand && state ? state.gas * 0.062 : 0;
       const hx = h.x + tuck,
-        hy = h.y + (ted ? -0.031 : 0.051) - sink * (martin ? 0.102 : 0.049) - tuck;
+        hy = h.y + (ted ? -0.031 : 0.051) - tuck;
       head.position.set(hx, hy, 0.018);
       link(neck, sh, { x: hx, y: hy }, 0.108, -0.021);
       head.rotation.z = rag
@@ -685,7 +684,6 @@
         stand * 0.012 +
         (1 - stand) * (lara ? 0.138 : 0.088) -
         (diana && state?.lastLanding && state.time - state.lastLanding < 0.34 ? 0.33 : 0);
-      body.position.y -= sink * 0.043;
       body.rotation.z -= tuck;
       const pitch = state?.a || 0;
       const trail = (o, x, y, z) =>
@@ -815,6 +813,32 @@
     batch(g);
   }
   let equipped = -1;
+  // P.pose returns fresh points. Move only the torso in bike coordinates, then
+  // solve both pairs of joints again with the original grips and foot pegs.
+  function ridingPose(s) {
+    const pose = P.pose(s),
+      [rear, front] = s.wheels,
+      c = P.cos(s.a),
+      t = P.sin(s.a);
+    const move = (p, forward, down) => {
+      p.x += c * forward + t * down;
+      p.y += t * forward - c * down;
+    };
+    // Travel gives small bumps a response too. The delayed impulse comes from
+    // simulation ticks, so playing a recording never depends on the frame rate.
+    const press = (wheel) =>
+      Math.min(1, (wheel.compression || 0) + P.clamp((wheel.travel - 0.065) * 1.2, 0, 0.14));
+    // At full lean the shoulders are already low. Keep the elbows clear of
+    // the singularity where the shoulder would pass through the handlebar.
+    const room = Math.min(1, 1.7 - 1.16 * s.lean * s.lean),
+      r = press(rear),
+      f = press(front) * room,
+      trail = (front.follow || 0) * room;
+    move(pose.hip, (0.09 - 0.27 * s.lean) * 0.32 * r, 0.108 * r + 0.045 * trail);
+    move(pose.shoulder, -0.024 * r + 0.026 * f, 0.041 * r + 0.126 * f);
+    move(pose.head, -0.026 * r - 0.046 * (f - trail), 0.037 * r + 0.061 * f + 0.071 * trail);
+    return P.skeleton(pose);
+  }
   function actor(parent, who, bike, paint, gear = equipped) {
     const g = group(parent),
       moto = motorcycle(g, bike, paint),
@@ -827,16 +851,17 @@
       sticker(boxFall, burger, 0, 0, 0.666, 0.54, 0.28);
     }
     boxFall.visible = false;
-    function update(s, time) {
+    function update(s) {
       const b = moto.g,
         cx = P.com(s);
       b.position.set(s.x - cx * Math.cos(s.a), s.y - cx * Math.sin(s.a), 0);
       b.rotation.z = s.a;
       const [r, f] = s.wheels;
       moto.update(r.travel, f.travel, r.angle, f.angle);
-      const pts = s.doll ? s.doll.pts : P.skeleton(P.pose(s));
-      driver.set(pts, time, 0, s.finished ? 1 : 0, !!s.doll, s);
-      if (s.doll && who === 3 && s.fall > 0.6) driver.g.position.x = 0.022 * Math.sin(time * 52);
+      const pts = s.doll ? s.doll.pts : ridingPose(s);
+      const won = s.finished && (!s.track.target || s.stats[s.track.skill] > 0);
+      driver.set(pts, s.time, 0, won ? 1 : 0, !!s.doll, s);
+      if (s.doll && who === 3 && s.fall > 0.6) driver.g.position.x = 0.022 * Math.sin(s.time * 52);
       else driver.g.position.x = 0;
       boxFall.visible = !!s.doll && !who && s.fall > 0.38;
       if (boxFall.visible) boxFall.position.set(pts[0].x, pts[0].y - 0.07, 0);
@@ -1422,25 +1447,91 @@
     }
     batch(props);
   }
+  function skillMarkers(t) {
+    const { center, radius } = t.target;
+    const road = t.parts.at(-1);
+    // Painted on the near edge of the deck. The inside of the brackets and
+    // the centre line use exactly the coordinates used by the judge.
+    const band = decal('target', (c) => {
+      c.fillStyle = '#0c1c21';
+      c.fillRect(0, 0, 512, 256);
+      c.fillStyle = '#59fbd7';
+      c.fillRect(0, 0, 512, 46);
+      c.fillRect(0, 210, 512, 46);
+      for (const x of [0, 494]) c.fillRect(x, 0, 18, 256);
+      c.lineWidth = 16;
+      c.strokeStyle = '#59fbd7';
+      for (const sign of [-1, 1])
+        for (const d of [118, 178]) {
+          c.beginPath();
+          c.moveTo(256 + sign * d, 69);
+          c.lineTo(256 + sign * (d - 35), 128);
+          c.lineTo(256 + sign * d, 187);
+          c.stroke();
+        }
+      c.fillStyle = '#ffcb36';
+      c.beginPath();
+      c.moveTo(256, 0);
+      c.lineTo(295, 134);
+      c.lineTo(217, 134);
+      c.fill();
+      c.fillRect(246, 122, 20, 134);
+    });
+    band.map.anisotropy = 4;
+    sticker(course, band, center, road.y - 0.278, 0.645, radius * 2, 0.576);
+    const pointer = sticker(course, decal('pointer', (c) => {
+      c.lineWidth = 39;
+      c.strokeStyle = '#151719';
+      c.fillStyle = '#ffcb36';
+      c.beginPath();
+      c.moveTo(53, 35);
+      c.lineTo(459, 35);
+      c.lineTo(256, 226);
+      c.closePath();
+      c.stroke();
+      c.fill();
+    }), 0, 0, 0.62, 0.376, 0.347);
+    moving.push((time, s) => {
+      pointer.visible = !s.wreck;
+      pointer.position.set(s.x, s.y - 0.134, 0.62);
+    });
+    if (t.skill === 'braking') {
+      const gate = group(course, t.gate, road.y, -0.72);
+      box(gate, ink, 0, 1.24, 0, 0.126, 2.53, 0.104);
+      for (let j = 0; j < 6; j++) box(gate, gold, 0, j * 0.4 + 0.15, 0.027, 0.137, 0.18, 0.114);
+      sticker(gate, label('8 m/s', '#ffd14c', '#11171d', 177), 0, 2.65, 0.08, 1.92, 0.785);
+      box(gate, gold, 0, -0.281, 1.36, 0.147, 0.59, 0.036);
+      sticker(course, label('STOPP', '#59fbd7', '#0c1c21', 165), center, road.y - 0.89, 0.65, 2.24, 0.65);
+    }
+  }
   function wheelSpray() {
     const flecks = Array.from({ length: 12 }, () => box(course, steel, 0, 0, 0, 0.037, 0.023, 0.026));
+    const colors = { ice: 0xe2ffff, metal: 0xffcd74, wood: 0xe3ae68, gravel: 0xbc9c7b, rubber: 0x474747 };
     moving.push((t, s) => {
-      const wheel = s.wheels[0],
-        ax = P.axle(s.bike, 0, wheel.travel),
-        rear = P.point(s, ax.x, ax.y);
-      const on = !s.wreck && wheel.down && s.slip > 1.2 && s.gas > 0.12;
-      for (let i = 0; i < flecks.length; i++) {
-        const bit = flecks[i];
-        bit.visible = on && i < Math.min(12, 2 + s.slip);
-        if (!bit.visible) continue;
-        const u = (t * 3.7 + 0.362 * i) % 1;
-        bit.position.set(
-          rear.x - 0.09 - u * (1 + i * 0.054),
-          rear.y - 0.28 + u * (1 - u) * (1.38 + 0.18 * (i % 5)),
-          0.22 + 0.011 * i
-        );
-        bit.rotation.z = i + u * 8;
-        bit.material = mat(s.surface === 'i' ? 0xb8fbff : 'smn'.includes(s.surface) ? gold : 0xbc9c7b);
+      // One shared pool for the player. Each axle has its own range so a
+      // simultaneous front lock and rear spin cannot overwrite one another.
+      for (let axle = 0; axle < 2; axle++) {
+        const c = s.wheels[axle].contact,
+          on = P.spray(s, axle),
+          kind = on && P.material(c.type),
+          ice = kind === 'ice',
+          metal = kind === 'metal',
+          wood = kind === 'wood',
+          count = !on ? 0 : metal ? +(t * 7 % 1 < 0.24) : ice ? 2 : 1 + Math.abs(c.slip);
+        for (let i = 0; i < (axle ? 4 : 8); i++) {
+          const bit = flecks[axle * 8 + i];
+          bit.visible = i < count;
+          if (!bit.visible) continue;
+          const u = (t * (axle ? 8 : 4) + 0.362 * i) % 1;
+          // Contact tangent (ny, -nx). A locked wheel scrapes forwards,
+          // while the driven tyre throws debris back along the ramp.
+          const along = -Math.sign(c.slip) * u * (axle || metal ? 0.51 : 0.94 + i * 0.068);
+          const lift = 0.016 + u * (1 - u) * (axle || ice || metal ? 0.32 : 1.12 + 0.25 * (i % 4));
+          bit.position.set(c.x + c.ny * along + c.nx * lift, c.y - c.nx * along + c.ny * lift, 0.23);
+          bit.rotation.z = Math.atan2(-c.nx, c.ny) + (wood ? i + u * 6 : 0);
+          bit.scale.set(axle || ice || metal ? 0.118 : wood ? 0.079 : 0.045, wood ? 0.014 : 0.024, 0.026);
+          bit.material = mat(colors[kind]);
+        }
       }
     });
   }
@@ -1497,13 +1588,14 @@
     t.cps.forEach((p, i) => marker(p, i));
     marker(t.end, -1, true);
     scenery(t);
+    if (t.target) skillMarkers(t);
     wheelSpray();
     camWidth = 0;
     camX = t.cps[0].x + 2.2;
     camY = t.cps[0].y + 1.25;
   }
   function race(s, time, dt, other, celebrate = 0, snap = false) {
-    hero.update(s, time);
+    hero.update(s);
     groundShadow.visible = false;
     if (!s.wreck) {
       const road = track.parts.find(
@@ -1520,7 +1612,7 @@
     }
     if (ghost) {
       ghost.g.visible = !!other;
-      if (other) ghost.update(other, time);
+      if (other) ghost.update(other);
     }
     for (const fn of moving) fn(s.time, s);
     for (const fn of anim) fn(time, s);
@@ -1547,17 +1639,29 @@
     const landing = split ? track.floor[Math.floor(fork.x + 4)] : ahead;
     const drop = track.floor && !s.wreck ? P.clamp(s.y - landing - 0.72, 0, 6.2) : 0;
     const viewH = Math.max(5.03, drop + 5.1);
+    // Before take-off and the ice gate show the next surface and the scoring
+    // band together, even in portrait. Ease back in as the rider slows down.
+    const approach = track.target && !s.wreck && !celebrate
+      ? P.clamp((track.target.center - s.x - 0.3) / 4, 0, 1) * P.clamp((s.vx - 2) / 6, 0, 1)
+      : 0;
+    const runway = track.skill === 'braking' ? 17.6 : Math.max(15.4, aspect * 8.6);
     const want = loop
       ? Math.max(2 * loop.r + 3, aspect * (2 * loop.r + 3.8))
-      : Math.max(aspect * viewH, wide + Math.min(aspect > 1 ? 3.4 : 2.2, Math.hypot(s.vx, s.vy) * 0.17)) *
+      : Math.max(
+          aspect * viewH,
+          wide + Math.min(aspect > 1 ? 3.4 : 2.2, Math.hypot(s.vx, s.vy) * 0.17),
+          approach * runway
+        ) *
         (celebrate ? 0.81 : 1);
     const k = snap ? 1 : 1 - Math.exp(-dt * 11);
     camWidth +=
       (want - camWidth) *
       (snap || !camWidth ? 1 : 1 - Math.exp(-dt * (loop ? 7 : want > camWidth ? 6 : 2.6)));
-    const lead = celebrate ? 0.1 : loop ? 0 : Math.min(0.23 * camWidth, 1.04 + Math.max(-5, s.vx) * 0.119);
-    const cy =
-      loop && s.stage ? loop.y + loop.r : target.y + 0.67 + (drop > 0.1 ? -0.46 * drop : slope * 0.435);
+    const lead = celebrate ? 0.1 : loop ? 0 :
+      Math.max(0.31 * approach * camWidth, Math.min(0.23 * camWidth, 1.04 + Math.max(-5, s.vx) * 0.119));
+    const cy = track.target && !s.wreck
+      ? 0.55 + 0.46 * (s.y - 0.705)
+      : loop && s.stage ? loop.y + loop.r : target.y + 0.67 + (drop > 0.1 ? -0.46 * drop : slope * 0.435);
     camX += ((loop && s.stage ? loop.x : target.x + lead) - camX) * k;
     camY += (cy - camY) * k;
     viewport(camWidth, camX, camY, 2.44);

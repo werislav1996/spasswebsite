@@ -6,7 +6,7 @@ Ein seitliches Motorrad-Trial für den Spielekatalog von Nassfutter Studios. Öf
 python -m http.server 8826 --bind 127.0.0.1
 ```
 
-[Spiel lokal starten](http://127.0.0.1:8826/trials-and-errors/index.html) · [Testergebnisse](#prüfung-vom-18-dezember-2026) · [Bildnachweis und Prompts](BILDER.md)
+[Spiel lokal starten](http://127.0.0.1:8826/trials-and-errors/index.html) · [Fahrprüfungen](#fahrprüfungen) · [Testergebnisse](#prüfung-vom-19-dezember-2026) · [Bildnachweis und Prompts](BILDER.md)
 
 Der Browser braucht WebGL 2. Three.js, Schriften, Porträts, Grafiken und die Web-Audio-Synthese liegen im Repository. Es gibt keinen Installationsschritt für das Spiel. HTTP vermeidet die lokalen Dateibeschränkungen für WebGL-Texturen.
 
@@ -23,7 +23,19 @@ Starte in der Karriere mit **Ölwechsel**. Die Uhr beginnt mit der ersten Steuer
 | Neu starten | Leertaste 0,8 s halten | Über Pause | Über Pause |
 | Pause | Esc | Start | Ⅱ |
 
-Die Karriere schaltet mit jeder Zielankunft die nächste Strecke frei. Unter **Schnelles Spiel** stehen alle 48 Strecken sofort offen. Beim Zeitrennen beginnt jeder Versuch wieder am Start. Der lokale Wettbewerb ist für zwei bis vier Spieler am gleichen Gerät. Die Wertung vergleicht zuerst die Fehler, dann die Zeit. Die sechs Geschicklichkeitsprüfungen dauern maximal 30 Sekunden. Die Rekordfahrt und die beste Medaille werden getrennt geführt.
+Die Karriere schaltet mit jeder Zielankunft die nächste Strecke frei. Unter **Schnelles Spiel** stehen alle 48 Strecken sofort offen. Beim Zeitrennen beginnt jeder Versuch wieder am Start. Der lokale Wettbewerb ist für zwei bis vier Spieler am gleichen Gerät. Die Wertung vergleicht zuerst die Fehler, dann die Zeit. Die Rekordfahrt und die beste Medaille werden getrennt geführt.
+
+**Welches Rad greift?** Beim Aufsetzen hinten federn zuerst Becken und Knie ein. Trifft die Gabel zuerst auf, geben Schultern und Ellbogen nach, dann folgt das Becken. Durchdrehende Hinterreifen werfen Material zurück. Eine kurze Schramme vorne zeigt, dass das gebremste Vorderrad rutscht. Auf Holz sieht man Splitter, auf Eis helle Striche. Auf Stahl hört man vor allem den kurzen metallischen Klang.
+
+## Fahrprüfungen
+
+Unter **Schnelles Spiel** findest du acht Geschicklichkeitsprüfungen. Die 30 Sekunden beginnen mit der ersten Eingabe. Die ersten sechs bleiben Hinterradheld, Weitsprung, Rückwärtsgang, Stillstand, Schneckentempo und Kunstflug. Bei den beiden neuen Prüfungen zeigt der gelbe Pfeil am Rahmen die gewertete Maschinenmitte. Richte ihn auf den gelben Strich im türkisfarbenen Feld aus.
+
+**07 · Punktlandung** — Die Holzrampe endet bei 19 m. Dosier das Gas vor der 3 m breiten Lücke. Wenn du zu weit springst, lass es im nächsten Versuch früher los. Lande möglichst waagrecht bei **27,2 m ± 1,4 m**. Das erste belastete Rad auf der Landefläche zählt. Die Anzeige nennt die Abweichung sofort. Nach mehr als 0,12 s Flug müssen das Aufpralltempo unter 10 m/s und der Winkel zur Waagrechten bei höchstens rund 26° liegen. Ein Nachhüpfer ändert die Messung nicht. Erst die sturzfreie Ausfahrt durchs Ziel bei 48 m bringt Punkte.
+
+**08 · Bremsfenster** — Überquere die schwarz-gelbe Messlinie bei 24 m mit **mindestens 8 m/s**. Der erste Durchgang zählt. Auf dem Eis bis 30 m kannst du ausrollen. Bremse auf dem griffigen Auslauf so, dass die Maschinenmitte bei **34,5 m ± 2 m** zum Stehen kommt. Beide Räder müssen 0,4 s am Stück Last tragen. Bleib dabei aufrecht und unter 0,45 m/s. Der Zähler beginnt bei jeder Unterbrechung von vorn. Der erste stabile Halt hinter dem Eis beendet die Prüfung, auch ausserhalb des Felds. Wer durchfährt, bekommt null Punkte.
+
+In der Mitte gibt es 100 Punkte, am Rand 50. Dazwischen nimmt die Punktzahl gleichmässig ab und wird auf ganze Punkte gerundet. Ausserhalb, bei ungültiger Fahrt oder Zeitablauf ohne Abschluss gibt es null Punkte. Ein Sturz oder Rücksetzen verwirft die laufende Messung. Während der Fahrt setzt **R** den Anlauf bei weiterlaufender Uhr zurück. Nach dem Abschluss starten **R** oder **Wiederholen** eine neue Runde. Die persönlichen Rekorde stehen unter `precision` und `braking` in `te.2.skills`. Fahrprüfungen schalten keine Karrierestrecken frei.
 
 ## Die neue Tour
 
@@ -68,6 +80,64 @@ Das Spiel liest die fünf bisherigen Schlüssel unter `te.1.` und belässt sie u
 - Die Federung ist ein reduziertes Modell mit geometrisch geführten Achsen. Es simuliert keine frei beweglichen Radmassen oder Reifenverformung. Das Fahrergewicht ist für alle vier Figuren gleich. Beim Sturz übernimmt eine Gelenkkette mit elf Punkten. R unterbricht sie sofort. Ein bereits gezählter Sturz wird beim Zurücksetzen nicht doppelt gewertet.
 - `render.js` baut Motorrad, Fahrer, Fahrbahnen, Garage und bewegliche Requisiten mit der lokalen Three.js-Version aus `assets/cast/`. Die 3D-Modelle stehen vor zweidimensionalen Hintergrundbildern. Die Gesichter verwenden die Fotos aus `assets/cast/`. `sound.js` erzeugt Motor, Fahrtwind, Reifen, Kontakte und Jubel. Die 52 Sturzkommentare erscheinen als Text.
 - `game.js` verwaltet Eingaben, Ansichten, Stoppuhr, Wertung und lokale Speicherung. Geist und Wiederholung simulieren die aufgezeichneten Eingaben erneut. `editor.js` übersetzt eigene Entwürfe in dieselbe Streckenstruktur.
+- `tracks.js` liefert mit `skills` und `arena(i)` dieselben Prüfungen für Spiel und Modelltests. `physics.js` erfasst in `measure` die Landung vor dem Zurücksetzen von `s.air` oder die erste Einfahrt und 96 zusammenhängende Halteschritte. Die Ergebnisse laufen über `finish` in `game.js`.
+- In Version 2 enthält jedes Rad genau eine wiederverwendete Kontaktprobe. `wheelSpray` und die Reifengeräusche nutzen den eigenen Kontakt. `sound.js` merkt sich den stärksten Schlag je Achse mit Material und Schritt. Bei nahezu gleichzeitigem Aufsetzen innerhalb von sechs Schritten kommt der kräftigere Schlag zuerst. Der Geist speist weder Partikel noch Ton. In Version 1 fehlen Einzelkontakte. Dort bleiben die zusammengefassten Tondaten erhalten und die neue Schlupfspur entfällt.
+- Die Landebewegung baut sich in 11 Schritten auf und klingt in 42 Schritten ab, rund 46 und 175 ms. `ridingPose` berechnet auf einer Kopie von `pose` die Gelenke mit `skeleton` neu. Griffe, Rasten, Kollisionspunkte und die Wertung der kontrollierten Landung bleiben unverändert.
+
+## Prüfung vom 19. Dezember 2026
+
+**TRIALS & ERRORS** · `trials-and-errors` · Windows, Node.js 24.15.0, Python 3.10.11, Playwright 1.63.0, Chrome 159.0.8154.108. Aus dem Stammverzeichnis von `spasswebsite` ausführen.
+
+```powershell
+node tests/trials-classic.cjs
+node tests/trials-physics.cjs
+node tests/trials-contacts.cjs
+node tests/trials-render.cjs
+node tests/trials-skills.cjs
+python tests/trials-browser.py
+python tests/catalog-browser.py
+git diff --check
+```
+
+### Radkontakte
+
+**M1, P2–P4 · Bestanden im Modell.** 48 Starter-Fahrten mit 225 963 Simulationsschritten. Die Messung vor der Änderung hat den Schlupf und das Material direkt in der Radschleife erfasst. Der Test wiederholt die alte Bedingung mit den erhaltenen Summenwerten. Gezählt sind mögliche Auslöser pro Physikschritt. Die beiden Fehlermengen überschneiden sich in 262 Schritten.
+
+| Messung | Vorher | Nachher |
+| --- | ---: | ---: |
+| Bedingung für die Antriebsspur erfüllt | 10 096 | 8 648 |
+| Davon eigener Hinterradschlupf im Betrag höchstens 1,2 | 1 138 | 0 |
+| Davon falsches Material | 590 | 0 |
+
+Bei unveränderter Schwelle von 1,2 bleiben zunächst 8 958 Fälle mit genügend eigenem Schlupf übrig. Davon entfallen 270 mit umgekehrtem Schlupf und 40 ohne positiven Antrieb. Bei «Kistenweise» in Schritt 332 bleibt die hintere Spur aus. Der Schlupf beträgt hinten +0,615 und vorne −3,322. Auf der beweglichen Wippe stimmt die interpolierte Geschwindigkeit am Kontaktpunkt. Die Tests decken auch getrennte Materialien, frei drehende Räder, Bremsrutschen, gleichzeitige Schläge, Ausfedern, Pause und Stummschaltung ab. Die Web-Audio-Prüfung beobachtet Pegel, Filter und Einsatzzeiten mit einem Testdouble.
+
+### Zwölf Fahrten bis zum Abschluss
+
+**M2, M4, M5, M8 · Bestanden.** Eingaben ab Schritt 0. Die Tabelle nennt die abgeschlossenen Simulationsschritte und die Position der Maschinenmitte. Alle sechs Sprünge endeten sturzfrei hinter der Ziellinie. Beim Bremsen ist der 96. stabile Schritt zugleich das Ende der Fahrt.
+
+| Maschine | Landung · Schritt | Position | Ziel · Schritt | Punkte | Halt · Schritt | Position | Punkte |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter 125 | 896 | 27,203 m | 1 657 | 100 | 1 236 | 34,637 m | 97 |
+| Berggeiss 250 | 859 | 27,329 m | 1 614 | 95 | 1 176 | 34,546 m | 99 |
+| Burger Express | 829 | 27,265 m | 1 556 | 98 | 1 151 | 34,344 m | 96 |
+| Diana Racing | 862 | 27,250 m | 1 629 | 98 | 1 161 | 34,513 m | 100 |
+| Alpine Pro | 843 | 27,282 m | 1 605 | 97 | 1 150 | 34,605 m | 97 |
+| Ted Turbo | 855 | 27,192 m | 1 635 | 100 | 1 148 | 34,460 m | 99 |
+
+Die Starter 125 erzielte mit Vollgas bei 30,73 m und mit Bremsbeginn in Schritt 770 bei 37,07 m jeweils null Punkte. Auch ein zu früher Halt bei 32,05 m und Durchfahren ohne Halt brachten null. Weitere Grenzfälle prüfen die einmalige Einfahrt, zu kurze Flugzeit, zu harten Aufprall, falschen Winkel, einen zweiten Kontakt, Abbruch nach 95 Halteschritten, Sturz und Rücksetzen.
+
+### Bestehende Fahrten und Darstellung
+
+- **M1, M7, T8 · Bestanden.** 53 Classic-Fahrten und 288 V2-Fahrten erreichten die gespeicherten Zielschritte. 48 Platinfahrten mit der Starter 125, 48 Sterne, 126 Wiedereinstiege, 16 untere Routen, sechs Sprints, 864 Versuche mit konstantem Gas sowie beide Linien der drei geprüften Gabelungen und der Fehlversuch bestanden. Die aufgezeichneten Eingaben blieben unverändert.
+- **P1, P2, P5 · Bestanden in den geprüften Ansichten.** Bei den 272 ersten kontrollierten Landungen begann der Impuls 182-mal hinten, 82-mal vorne und achtmal gleichzeitig. Die Szenenprüfung vergleicht vier Figuren, Beugerichtungen, Hand- und Fusspunkte, identische Posen bei unterschiedlicher Anzeigezeit sowie Partikel mit Geist. Sie prüft die Sicht auf die Zielfelder bei 30, 60 und 120 Hz in 390 × 844 und 844 × 390. Die WebGL-Ansichten wurden zusätzlich in Chrome betrachtet.
+
+### Browser und Geräte
+
+- **A3–A6, M8–M10, T1, T2, T4–T6 · Bestanden in Chrome.** Beide neuen Prüfungen mit Starter 125 und Ted Turbo über Tastatureingaben bei 30 Hz und 1366 × 768, emulierte Touchkontakte bei 60 Hz und 390 × 844 sowie ein simuliertes Gamepad bei 120 Hz und 844 × 390. Die Zeitstempel der Bilder sind vorgegeben. Für den Vergleich wechseln alle Eingaben an denselben 30-Hz-Bildgrenzen. Diese Rundung ergibt 100 und 92 Punkte mit der Starter 125 sowie 85 und 86 mit Ted Turbo. Die Tabelle oben verwendet die exakten 240-Hz-Eingaben.
+- **A6, M8, T4, T6 · Bestanden.** Beide Rekorde und ein alter Weitsprungwert blieben nach dem Neuladen erhalten. Eine Landung mit anschliessendem Rücksetzen und Zeitablauf gab null Punkte. Bei der Zielankunft genau in Schritt 7 200 wurde der Wert einmal gespeichert. Die Wiederholung schrieb keinen weiteren Rekord. Die Prüfungen änderten weder Karriere noch Bestzeiten.
+- **A5, M8, P3 · Zusätzliche Browserprüfung bestanden.** In 844 × 390 bei simulierten 60 Hz stand die Uhr während der Pause still. Nach dem Fortsetzen zeigte die Vollgasfahrt «3,5 m zu weit». Der zu steile Sprung, der zu späte Halt und das Durchfahren ohne Halt lieferten jeweils den passenden Hinweis im Ergebnis und null Punkte.
+- **A7, A8, M7, M9, M10, T5, T7 · Bestanden im geprüften Umfang.** Alle acht Prüfungskacheln und Welten gestartet, Karriere, Geist, vollständige Wiederholungen beider Touren, lokale Zweispielerwertung, Editor mit JSON-Export und -Import sowie die gespeicherte eigene Strecke bis ins Ziel geprüft. Migration, Prämien und gesperrter Speicher bestanden. Der Katalogtest prüfte unter dem Unterpfad Suche, Navigation, Speicher, den Spielelink und 16 Layouts. Keine im Test erfassten Seitenfehler oder fehlenden Ressourcen.
+- **T3, P3, P4 · Nicht geprüft auf Hardware.** Keine Messung der tatsächlichen Bildrate, der Latenz oder des Speicherverlaufs auf Mobilgeräten, kein physischer Controller und keine Hörprobe über Lautsprecher oder Kopfhörer. Die persönliche Einschätzung der Schwierigkeit bleibt offen.
 
 ## Prüfung vom 18. Dezember 2026
 

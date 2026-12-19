@@ -2,6 +2,8 @@
 (function (root) {
   'use strict';
   const dt = 1 / 240,
+    skillTicks = 30 / dt,
+    holdTicks = 96,
     R = 0.345,
     TAU = 2 * Math.PI,
     clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -85,6 +87,47 @@
     if (type === 'p') return { x, y: y - v, X, Y: Y + v, vy: -dv, VY: dv, type };
     return { x, y: y + v, X, Y: Y + v, vy: dv, VY: dv, type };
   }
+  // Reuse the same two contact samples. Unlike wheel.down (also true at
+  // spawn), loaded always means the solver applied a load in this step.
+  function clearContact(c) {
+    c.loaded = c.powered = c.braking = false;
+    c.type = '';
+    c.segment = -1;
+    c.x = c.y = c.nx = c.ny = c.load = c.slip = c.impact = 0;
+    return c;
+  }
+  function spray(s, i) {
+    const c = s.wheels[i].contact;
+    if (s.wreck || !c?.loaded) return false;
+    return i ? c.braking && c.slip < -1.2 : c.powered && s.gas > 0.12 && c.slip > 1.2;
+  }
+  function material(type) {
+    if (type === 'i') return 'ice';
+    if ('wkqu'.includes(type)) return 'wood';
+    if ('smnahdopvl'.includes(type)) return 'metal';
+    if ('tjbz'.includes(type)) return 'rubber';
+    return 'gravel';
+  }
+  // Visual response only. The wheel needs sustained unloading to rearm:
+  // clipping the damper force to zero on rebound is not a second landing.
+  function compression(age) {
+    const t = clamp(age <= 11 ? age / 11 : (53 - age) / 42, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function suspensionPose(w, tick) {
+    if (w.contact.loaded) {
+      if (w.free >= 10 && (tick - w.landed > 53 || w.free >= 29)) {
+        w.landed = tick;
+        w.strength = 0;
+      }
+      w.free = 0;
+    } else w.free++;
+    const age = tick - w.landed;
+    if (age <= 11 && w.contact.loaded)
+      w.strength = Math.max(w.strength, Math.min(1, w.contact.impact * 0.09 + w.travel * 2.3));
+    w.compression = w.strength * compression(age);
+    w.follow = w.strength * compression(age - 6);
+  }
   function reset(s) {
     if (s.track.classic) return classic.reset(s);
     const p = s.track.cps[s.cp];
@@ -98,7 +141,11 @@
       lean: 0,
       shift: 0,
       gas: 0,
-      wheels: [0, 1].map(() => ({ travel: 0.055, spin: 0, angle: 0, down: true, load: 0 })),
+      wheels: [0, 1].map(() => ({
+        travel: 0.055, spin: 0, angle: 0, down: true, load: 0,
+        contact: clearContact({}),
+        free: 0, landed: -60, strength: 0, compression: 0, follow: 0,
+      })),
       air: 0,
       ground: 2,
       wreck: false,
@@ -126,6 +173,10 @@
       flight: null,
       doll: null,
     });
+    if (s.track.target) {
+      s.attempt = { hold: 0 };
+      s.stats[s.track.skill] = 0;
+    }
     return s;
   }
   function create(track, bike) {
@@ -139,7 +190,7 @@
       splits: [],
       faults: 0,
       finished: false,
-      stats: { wheelie: 0, jump: 0, back: 0, front: 0, tricks: 0, balance: 0, slow: 0 },
+      stats: { wheelie: 0, jump: 0, back: 0, front: 0, tricks: 0, balance: 0, slow: 0, precision: 0, braking: 0 },
     });
   }
   function retry(s) {
@@ -202,6 +253,11 @@
   function crash(s) {
     if (s.wreck || s.finished) return;
     s.wreck = true;
+    if (s.track.target) s.attempt = { hold: 0 };
+    for (const w of s.wheels) {
+      clearContact(w.contact);
+      w.compression = w.follow = w.strength = 0;
+    }
     s.faults++;
     s.fall = 0;
     const pts = skeleton(pose(s));
@@ -306,6 +362,7 @@
       if (d >= min || d < 1e-6) continue;
       min = d;
       best = {
+        u,
         nx: rx / d,
         ny: ry / d,
         depth: r - d,
@@ -398,6 +455,37 @@
     }
     if (good) s.hits |= zone;
     s.reward = s.hits === s.track.all;
+  }
+  // The landing or stop is measured once. Only a completed attempt banks points.
+  function measure(s, previousX) {
+    const a = s.attempt,
+      { skill, gate, target, parts } = s.track;
+    if (a.tick != null) return;
+    const apron = parts.at(-1);
+    if (skill === 'precision') {
+      if (!s.ground || !s.wheels.some((w) => w.contact.segment === apron.idx)) return;
+      // s.air and s.flight still describe the uninterrupted flight before this contact.
+      if (!(s.air > 0.12 && s.flight?.x < apron.x)) a.reason = 'flight';
+      else if (s.impact >= 10) a.reason = 'impact';
+      else if (cos(s.a) < 0.9) a.reason = 'angle';
+    } else {
+      if (a.entry == null && previousX < gate && s.x >= gate) {
+        a.entry = s.vx;
+        a.entryTick = s.ticks;
+        if (a.entry < 8) a.reason = 'slow';
+      }
+      const stable =
+        a.entry != null && s.x > apron.x && s.ground === 2 && Math.abs(s.vx) < 0.45 && cos(s.a) > 0.96;
+      a.hold = stable ? a.hold + 1 : 0;
+      if (a.hold < holdTicks) return;
+      s.finished = true;
+      s.finish = s.time;
+    }
+    a.tick = s.ticks;
+    a.x = s.x;
+    a.offset = a.x - target.center;
+    if (a.x < target.center - target.radius || a.x > target.center + target.radius)
+      a.reason ??= 'outside';
   }
   function step(s, gas = 0, brake = 0, lean = 0, coasting = false) {
     if (s.track.classic) return classic.step(s, gas, brake, lean, coasting);
@@ -502,11 +590,28 @@
           if ('nuq'.includes(type) && s.triggers[part.idx] == null) {
             s.triggers = { ...s.triggers, [part.idx]: s.time };
           }
+          if (!s.wreck) {
+            const sample = w.contact;
+            sample.loaded = true;
+            sample.type = type;
+            sample.segment = part.idx;
+            sample.x = part.x + hit.u * (part.X - part.x);
+            sample.y = part.y + hit.u * (part.Y - part.y);
+            sample.nx = nx;
+            sample.ny = ny;
+            sample.load = normal;
+            sample.slip = slip;
+            sample.impact = Math.max(0, -vn);
+            sample.powered = motor > 0 && drive > 0;
+            sample.braking = brake > 0;
+          }
           s.surface = type;
           s.slip = Math.max(s.slip, Math.abs(slip));
           s.impact = Math.max(s.impact, -vn);
         }
       } else w.travel *= 0.87;
+      if (!w.down) clearContact(w.contact);
+      if (!s.wreck) suspensionPose(w, s.ticks);
       w.angle -= w.spin * dt;
     }
     if (!down) tau -= lean * I * 9.8;
@@ -515,6 +620,7 @@
     s.vy += (fy / m) * dt;
     const newI = m * (0.352 + 0.048 * s.lean * s.lean) * (b.half / 0.72) ** 2;
     s.w = (s.w * oldI + tau * dt) / newI;
+    const previousX = s.x;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.a += s.w * dt;
@@ -534,6 +640,7 @@
       return;
     }
     if (s.track.all) contract(s, zone, rear, front, gas, brake);
+    if (s.track.target) measure(s, previousX);
     if (!down && Math.abs(s.lean) > 0.32) s.aligned = true;
     if (down) {
       // The rider shifted weight in flight and landed below the hard-impact limit.
@@ -580,6 +687,8 @@
       s.finished = true;
       s.finish = s.time;
     }
+    if (s.finished && s.attempt?.tick && !s.attempt.reason && s.ticks <= skillTicks)
+      stats[s.track.skill] = Math.round(100 - 50 * Math.abs(s.attempt.offset) / s.track.target.radius);
   }
   // Career progression only needs a finish. A medal is independent of the star.
   function medal(s) {
@@ -591,6 +700,8 @@
   }
   const api = {
     medal,
+    skillTicks,
+    holdTicks,
     sin,
     cos,
     mobile,
@@ -603,6 +714,8 @@
     skeleton,
     links,
     platform,
+    material,
+    spray,
     step,
     create,
     retry,

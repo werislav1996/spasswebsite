@@ -177,7 +177,75 @@
     };
   }
   const tracks = old.tracks.map((t, i) => build(i, routes[i]));
-  const api = { ...old, bikes, tracks, paints, rewards };
+  const skills = [
+    ['wheelie', 'Hinterradheld', 'Längster Wheelie', 'm'],
+    ['jump', 'Weitsprung', 'Weitester gelandeter Sprung', 'm'],
+    ['back', 'Rückwärtsgang', 'Weitester gelandeter Rückwärtssalto', 'm'],
+    ['balance', 'Stillstand', 'Auf der markierten Wippe halten', 's'],
+    ['slow', 'Schneckentempo', 'So lange wie möglich zwischen 0,18 und 2,2 m/s fahren', 's'],
+    ['tricks', 'Kunstflug', 'So viele Saltos wie möglich', '×'],
+    ['precision', 'Punktlandung', 'Mit der Rahmenmitte im Feld landen und sturzfrei ins Ziel fahren.', 'Punkte'],
+    ['braking', 'Bremsfenster', 'Mit mindestens 8 m/s aufs Eis. Danach im Feld 0,4 s stillstehen.', 'Punkte'],
+  ];
+  function arena(i) {
+    const [id, name, info] = skills[i],
+      parts = [];
+    let x = -6,
+      y = 0,
+      target,
+      gate;
+    function add(d, h = 0, type = 's', extra = {}) {
+      parts.push({ x, y, X: x + d, Y: y + h, type, idx: parts.length, ...extra });
+      x += d;
+      y += h;
+    }
+    if (i === 3) {
+      add(14);
+      add(4, 0, 'p', { amp: 0.42, rate: 2.2 });
+      add(44);
+    } else if ([1, 2, 5].includes(i)) {
+      add(26);
+      for (let n = 0; n < 16; n++) {
+        add(6, 3.6, 'w');
+        x += 5;
+        y -= 3.6;
+        add(31);
+      }
+    } else if (id === 'precision') {
+      add(21);
+      add(4, 1.8, 'w');
+      x += 3;
+      y -= 1.8;
+      add(30);
+      target = { center: 27.2, radius: 1.4 };
+    } else if (id === 'braking') {
+      add(14);
+      add(6, 1, 'w');
+      add(4, 0, 'c');
+      add(6, -1, 'w');
+      gate = x;
+      add(6, 0, 'i');
+      add(24);
+      target = { center: 34.5, radius: 2 };
+    } else add(720);
+    return {
+      id: 'skill-' + id,
+      skill: id,
+      version: target ? 2 : undefined,
+      name,
+      info,
+      world: i === 3 ? 2 : id === 'braking' ? 3 : 7,
+      level: i,
+      parts,
+      cps: [{ x: 0, y: 0 }],
+      end: { x: x - 4, y },
+      loops: [],
+      balance: i === 3,
+      target,
+      gate,
+    };
+  }
+  const api = { ...old, bikes, tracks, paints, rewards, skills, arena };
   if (node) module.exports = api;
   else root.TrialData = api;
 })(globalThis);

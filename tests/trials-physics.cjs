@@ -15,6 +15,7 @@ assert.equal(routes.length, 288);
 assert.equal(new Set(routes.map((r) => r.id * 6 + r.bike)).size, 288);
 assert.equal(new Set(routes.filter((r) => r.bike === 0).map((r) => r.id)).size, 48);
 assert.equal(new Set(routes.map((r) => r.bike)).size, 6);
+const firstLanding = { rear: 0, front: 0, both: 0 };
 let vmax = 0,
   takeoff = 0,
   travel = 0,
@@ -35,7 +36,8 @@ for (const { id, bike, ticks, seq } of routes) {
     for (let i = 0; i < count; i++) {
       const x = s.x,
         y = s.y,
-        air = s.air;
+        air = s.air,
+        hadTech = s.tech;
       assert(!s.finished);
       P.step(s, g, b, l);
       assert(!s.wreck, t.name + ' crash at ' + s.ticks);
@@ -45,6 +47,12 @@ for (const { id, bike, ticks, seq } of routes) {
       travel = Math.max(travel, ...s.wheels.map((w) => w.travel));
       if (!air && s.air > 0) takeoff++;
       if (air > 0.1 && s.ground) landings++;
+      if (!hadTech && s.tech) {
+        const [rear, front] = s.wheels;
+        assert(air > 0.12 && (rear.down || front.down));
+        for (const wheel of s.wheels) assert.equal(wheel.landed === s.ticks, wheel.down);
+        firstLanding[rear.down && front.down ? 'both' : rear.down ? 'rear' : 'front']++;
+      }
     }
   }
   assert(s.finished && s.x >= t.end.x && s.faults === 0, t.name);
@@ -67,6 +75,8 @@ for (const { id, bike, ticks, seq } of routes) {
     );
 }
 assert(vmax > 19 && travel > 0.14 && landings >= 48 && takeoff > landings && loops === 5);
+assert.deepEqual(firstLanding, { rear: 182, front: 82, both: 8 });
+console.log({ firstLanding });
 const flat = {
   ...tracks[0],
   bins: null,
