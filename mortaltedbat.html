@@ -1832,7 +1832,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
   <section id="pauseOverlay" class="dialog-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
     <div class="modal-card pause-card"><span class="eyebrow">PAUSE</span><h2 id="pauseTitle">DER NAPF<br><span>KANN WARTEN.</span></h2><p>Ein kurzer Moment. Dann geht’s weiter.</p><div id="trainingTools" class="training-tools hidden"><div class="training-setting"><div><strong>Dummy blockt</strong><span>Übe, eine Deckung zu durchbrechen.</span></div><button id="trainingGuardToggle" class="switch-button" type="button" role="switch" aria-checked="false" aria-label="Trainingsgegner blockt"><i></i></button></div><div id="drillControls">
       <label for="counterMode">Konterübung</label>
-      <select id="counterMode"><option value="off">Freies Training</option><option value="high">Kopftritt</option><option value="low">Feger</option><option value="throw">Wurf</option></select>
+      <select id="counterMode"><option value="off">Freies Training</option><option value="high">Kopftritt</option><option value="low">Feger</option><option value="throw">Wurf</option><option value="cross">Seitenwechsel</option></select>
       <label for="guardMode">Deckung</label>
       <select id="guardMode"><option value="off">Aus</option><option value="high">Stehend</option><option value="low">Tief</option><option value="after">Nach Treffer</option><option value="random">Zufällig</option></select>
       <button id="savePosition" class="secondary-button">Merken · Z</button>
@@ -1881,7 +1881,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       <p>J schlägt hoch, N tief. K tritt zur Mitte, M zum Kopf. S + J ist der Uppercut, S + K der Feger. T provoziert und bringt ungestört 12 Energie. Spieler 2 nutzt auf dem Nummernblock Komma, Plus und Minus für Tiefschlag, Kopftritt und Provokation.</p>
       <p>Halte unten für vier zusätzliche Specials. Die Tasten unten im Kampf wechseln mit. Auf Touch nutzt du Block + Tritt für den Kopftritt, unten + Block + Faust für den Tiefschlag und Block + Ultimate für die Provokation.</p>
       <p>Beim Abschluss löst Faust + Finisher die persönliche Show aus. Tritt + Finisher stiftet Freundschaft. Wer gleichzeitig tief blockt, macht möglicherweise sauber.</p>
-      <p>Im Training speichert Z deine Situation und X stellt sie wieder her. In der Pause stellst du die Deckung ein oder übst Konter in Zeitlupe. Blocke den Kopftritt stehend und den Feger tief. Löse den Block und tritt sofort auf derselben Höhe zurück. Den Wurf unterbrichst du beim Ausholen mit der Faust. RESET oder R wiederholt. Die Combo-Prüfung verlangt drei bestätigte Ketten. R stellt beide Figuren für einen neuen Versuch auf.</p></div>
+      <p>Im Training speichert Z deine Situation und X stellt sie wieder her. In der Pause stellst du die Deckung ein oder übst Konter in Zeitlupe. Blocke den Kopftritt stehend und den Feger tief. Löse den Block und tritt sofort auf derselben Höhe zurück. Den Wurf unterbrichst du beim Ausholen mit der Faust. Beim Seitenwechsel wartest du auf die automatische Drehung und fängst die Landung mit der Faust ab. RESET oder R wiederholt. Die Combo-Prüfung verlangt drei bestätigte Ketten. R stellt beide Figuren für einen neuen Versuch auf.</p></div>
       <div class="fight-rules"><strong>ANGRIFFSKETTEN</strong>
       <p>Beginne im Stand aus der Nähe. Drücke nach jedem Treffer die nächste Taste. Ein Block unterbricht die Kette. Spieler 1 nutzt J und K, Spieler 2 die Tasten 1 und 2 auf dem Zahlenblock.</p>
       <div class="routes"><b>Martin · Gluttritt</b><span>Faust · Faust · Tritt</span><b>Lara · Frostspitze</b><span>Tritt · Faust · Faust</span><b>Diana · Blitzlicht</b><span>Faust · Tritt · Tritt</span><b>Ted · Krallensturm</b><span>Faust · Tritt · Faust</span></div>
@@ -2317,7 +2317,8 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     board.classList.toggle('coaching',!!(drill||branch));
     board.dataset.result=drill?.result||'';
     if(drill){
-      setText('practiceGoal',drill.cue);
+      const nextSide=drill.kind==='cross'&&drill.result&&state.time-drill.finishedAt>2;
+      setText('practiceGoal',nextSide?'Nächster Anlauf von '+(drill.side>0?'links':'rechts'):drill.cue);
       setText('inputHistory',drill.wins+' / '+drill.tries+' geschafft');
       setText('damageLog',drill.result?(touch?'RESET wiederholt':'R wiederholt'):'Zeitlupe · '+(state.history.slice(-3).join('  ')||'—'));
       return;
@@ -2771,6 +2772,10 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       finisher:move('Dosenthron','finisher',0,'Ted stapelt Katzenfutterdosen zu einem Thron und setzt seinem Gegner die letzte Dose auf.',
         {startup:.35,active:2.4,recovery:.65})}
   });
+  const DASH_DURATION=.158;
+  const shoes={cycle:171,offsets:[0,.5],support:.53};
+  const paws={cycle:120,offsets:[0,.5,.72,.22],support:.59};
+  const strideDistance=f=>(f.travel||0)-(f.strideOrigin||0);
   const Rig=(()=>{
   const TAU = Math.PI * 2;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -2808,6 +2813,9 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     return { hit: 1 - recover, wind: 0, recover };
   }
 
+  // Breathing and head motion move the actual hurt zones. Their phase must
+  // follow the character, even when the players exchange controllers.
+  const poseOffset=f=>f.id==='diana'?1:f.id==='lara'?2:0;
   const restingLow=f=>f.state==='idle'&&f.hp>0&&f.hp<=f.maxHp*.25&&f.grounded&&
     !f.action&&!f.jumpLoad&&!f.brake&&!f.landTimer&&!f.crouching&&!f.blocking;
   function brakeWeight(f){
@@ -2823,7 +2831,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       move('frontKnee',y*.32+x*.23,y*.35);move('rearKnee',-y*.3+x*.2,y*.32);
     };
     const to=(key,x,y,t)=>p[key]=point(p[key],[x,y],clamp(t));
-    const t=time*(m?3.1:d?4.1:5.6)+(f.slot||0)*1.8;
+    const t=time*(m?3.1:d?4.1:5.6)+poseOffset(f)*1.8;
     const idle=reduced?0:Math.sin(t),step=reduced?0:Math.sin((f.walk||0)*2);
     const walking=f.state==='walk';
     if(f.fall){
@@ -2935,7 +2943,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       rearElbow: [-35, -142], rearWrist: [-8, -180], frontElbow: [54, -143], frontWrist: [75, -178],
       frontBoot: 0, rearBoot: -.035, bodyAngle: 0, lift: 0 };
     const a = f.action, kind = a?.kind || '', e = actionEnvelope(a), attack = e.hit;
-    const breath = reduced ? 0 : Math.sin(time * 2.6 + (f.slot || 0)) * .65;
+    const breath = reduced ? 0 : Math.sin(time * 2.6 + poseOffset(f)) * .65;
     const crouch = f.crouching ? 1 : 0;
     const walking = f.state === 'walk' && !a;
     if (f.id === 'diana') {
@@ -2951,14 +2959,10 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     if (walking) {
       const walk = (Number.isFinite(f.walk) ? f.walk : time * 8) * 2;
       const travel = Math.sign((f.vx || 0) * (f.facing || 1)) || 1;
-      const step = phase => {
-        const q = ((phase % TAU) + TAU) % TAU;
-        // Support phase follows the model's travelled distance. Only the
-        // returning foot lifts; the other stays planted on the stone deck.
-        return q < Math.PI ? [travel * (42 - q / Math.PI * 84), -12] :
-          [travel * mix(-42, 42, smooth((q - Math.PI) / Math.PI)), -12 - Math.sin(q - Math.PI) * 21];
-      };
-      p.rearFoot = step(walk + Math.PI); p.frontFoot = step(walk);
+      for(const [i,side] of ['front','rear'].entries()){
+        const [x,y]=strideAt(strideDistance(f),shoes,i,23);
+        p[side+'Foot']=[x+(i?-6:6),-12+y];
+      }
       p.rearKnee = [(p.hip[0] + p.rearFoot[0]) * .5 - 10, -56 + (p.rearFoot[1] + 12) * .25];
       p.frontKnee = [(p.hip[0] + p.frontFoot[0]) * .5 + 19, -57 + (p.frontFoot[1] + 12) * .32];
       const weight = Math.abs(Math.sin(walk)) * 1.8;
@@ -3076,7 +3080,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     }
     /* SEARCH ANCHOR: TEDBAT_HEAD_REACTIONS */
     if(!reduced && f.state!=='ko'){
-      const phase=time*(f.id==='lara'?3.1:f.id==='diana'?2.75:2.5)+f.slot*1.7;
+      const phase=time*(f.id==='lara'?3.1:f.id==='diana'?2.75:2.5)+poseOffset(f)*1.7;
       const tired=restingLow(f);
       if(f.state==='hurt'){
         const t=clamp(1-(f.flash||0)/.15),snap=Math.sin(t*Math.PI*1.6)*(1-t);
@@ -3241,11 +3245,38 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     return point(root,goal,Math.min(1,r/Math.max(.01,Math.hypot(goal[0]-root[0],goal[1]-root[1]))));
   }
   // The support paw moves by the exact opposite of body displacement.
-  function strideAt(distance,cycle,offset,support,lift){
-    const u=((distance/cycle+offset)%1+1)%1,half=cycle*support/2;
+  function stridePhase(distance,gait,i){
+    return ((distance/gait.cycle+gait.offsets[i])%1+1)%1;
+  }
+  function strideAt(distance,gait,i,lift){
+    const {cycle,support}=gait,u=stridePhase(distance,gait,i),half=cycle*support/2;
     if(u<support)return [half-cycle*u,0];
     const v=(u-support)/(1-support);
     return [mix(-half,half,smooth(v)),-lift*Math.sin(Math.PI*v)**2];
+  }
+  function plantedX(f,p,i){
+    const leg=p.legs?.[i],foot=leg?leg.paw:i?p.rearFoot:p.frontFoot;
+    // A paw can still be raised while blending out of guard or a jump.
+    if(Math.abs(foot[1]+(leg?.near?9:12))<1e-6)return f.x+foot[0]*f.facing;
+  }
+  function supportX(f){
+    const p=pose(f);
+    for(let i=0;i<(p.legs?.length||2);i++){
+      const x=plantedX(f,p,i);
+      if(x!==undefined)return x;
+    }
+  }
+  // Enter support at the start of the cycle going forward, at its other
+  // end in reverse. Only sample the blended pose when a foot actually lands.
+  function footfalls(f,previous){
+    const cat=f.id==='ted',gait=cat?paws:shoes,contacts=[];
+    const from=previous-f.strideOrigin,to=strideDistance(f);
+    for(let i=0;i<gait.offsets.length;i++){
+      if(stridePhase(from,gait,i)<=gait.support||stridePhase(to,gait,i)>gait.support)continue;
+      const x=plantedX(f,pose(f),i);
+      if(x!==undefined)contacts.push(x);
+    }
+    return contacts;
   }
   function throneBeat(a){
     const t=unit(a.t/a.duration),i=clamp(Math.floor((t-.08)/.105),0,4);
@@ -3265,7 +3296,8 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     const flinch=f.state==='hurt'?unit(f.flash/.15)*(f.heavyFace?1:.7):0;
     const shock=flinch*(f.lastBlow?.side||-f.facing)*f.facing;
     const load=Math.sin(Math.PI*unit((f.jumpLoad||0)/.09)),land=unit((f.landTimer||0)/.18)*(f.landingForce||1);
-    const gait=walk?Math.sin((f.travel||0)*TAU/120):0;
+    const gait=walk?Math.sin(strideDistance(f)*TAU/paws.cycle):0;
+    const pressing=f.state==='brace'&&!a;
     const brace=!a&&(walk||f.state==='idle')?brakeWeight(f):0;
     const pant=tired?1+.45*Math.sin(t*7):0;
     const rise=guard?(f.crouching?.22:.72):k==='taunt'?v*.96:win?Math.sin(Math.PI*unit((f.poseAge??2)/.92))*.96:k==='rain'?unit(v+w*.65):high?v:royal?unit(.94*w+v*(1-u*.86)):
@@ -3291,6 +3323,10 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       p.chest=add(p.chest,g.weight*clamp(g.x-95,-28,28),g.weight*clamp(g.y+124,-63,6));
       p.pelvis=add(p.pelvis,0,g.weight*clamp((g.y+124)*.24,-24,0));
     }
+    if(pressing){
+      p.chest=add(p.chest,6,11);
+      p.pelvis=add(p.pelvis,-3,5);
+    }
     if(pant||brace){
       p.pelvis=add(p.pelvis,0,3*pant+4*brace);
       p.chest=add(p.chest,brace*f.brakeDir*9,8*pant+9*brace);
@@ -3312,10 +3348,11 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     }
     for(let i=0;i<4;i++){
       const hind=i>=2,near=i%2===0,side=near?1:-1;
-      const step=walk?strideAt(f.travel||0,120,[0,.5,.72,.22][i],.59,back?13:19):[0,0];
+      const step=walk?strideAt(strideDistance(f),paws,i,back?13:19):[0,0];
       const blade=walk?step[0]*.19:0;
       let base=add(hind?p.pelvis:p.chest,side*(hind?-10:10)+blade,3+step[1]*.28);
       let paw=[(hind?-48-side*15:32+side*15)+step[0],-9+step[1]-(near?0:3)];
+      if(pressing&&!hind)paw[0]+=side*11;
       const active=near&&(hind?kick:jab||low||royal||high);
       let pads=0,claws=0;
       if(air)paw=point(paw,[(hind?-94:85)+side*10,-43+side*10+clamp(f.vy/32,-20,18)],.94);
@@ -3417,7 +3454,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
         }
       }
     }
-    const adjust=f.id==='diana'&&f.state==='idle'&&!options.reducedMotion?Math.sin(Math.PI*clamp(((time+f.slot*1.43)%5.6-1.3)/.96))**2:0;
+    const adjust=f.id==='diana'&&f.state==='idle'&&!options.reducedMotion?Math.sin(Math.PI*clamp(((time+poseOffset(f)*1.43)%5.6-1.3)/.96))**2:0;
     if(adjust>0){
       p.frontWrist=point(p.frontWrist,[p.head[0]+36,p.head[1]-23],adjust);
       p.frontElbow=point(p.frontElbow,[73,-152],adjust);c.angles[0]*=1-adjust;
@@ -3480,19 +3517,22 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       if(!m)p.hip[1]-=f.crouching?0:7;
       if(f.grounded&&!f.crouching){
         lean(m?-3:d?2:5,m?2:d?-5:-8);
-        if(f.state==='walk'){
-          for(const [side,off] of [['front',0],['rear',.5]]){
-            const [x,y]=strideAt(f.travel||0,171,off,.53,23);
-            p[side+'Foot']=[x+(off?-6:6),-12+y];
-          }
-        }else if(!f.action&&!f.blocking&&f.state==='idle'){
+        if(!a&&!f.blocking&&f.state==='brace'){
+          // Martin loads both legs, Diana leads with her shoulder, Lara
+          // gathers the trailing foot. The strike rig takes over at startup.
+          lean(m?13:d?10:6,m?15:d?9:8);
+          p.frontFoot=[m?53:d?45:51,-12];p.rearFoot=[m?-63:d?-50:-42,-12];
+          p.rearBoot=p.frontBoot=0;
+          if(d){p.chest=add(p.chest,7,4);p.frontWrist=add(p.chest,52,-14);}
+          if(m)p.frontWrist=add(p.chest,57,-6);
+        }else if(!a&&!f.blocking&&f.state==='idle'){
           p.frontFoot=[m?54:d?46:55,-12];p.rearFoot=[m?-56:d?-46:-61,-12];
           p.rearWrist=add(p.chest,m?-12:d?-26:-9,m?17:d?13:9);
           p.frontWrist=add(p.chest,m?74:d?68:60,m?-3:d?-6:-13);
         }
       }
       if(f.dashTime>0){
-        const b=Math.sin(Math.PI*unit(f.dashTime/.158));
+        const b=Math.sin(Math.PI*unit(f.dashTime/DASH_DURATION));
         lean((f.dashDir*f.facing>0?24:-24)*b,(d?26:15)*b);
         p.headAngle+=.17*b*f.dashDir*f.facing;p.rearWrist[0]-=25*b;
       }
@@ -3508,7 +3548,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
           p.headAngle+=dir*brake*.06;
         }
         if(restingLow(f)){
-          const breath=Math.sin(time*(m?5.8:d?6.5:7.1)+f.slot*1.4);
+          const breath=Math.sin(time*(m?5.8:d?6.5:7.1)+poseOffset(f)*1.4);
           p.frontWrist=add(p.frontWrist,-5,17+breath*5);
           p.rearWrist=add(p.rearWrist,-3,12+breath*4);
           p.headAngle+=.07+.04*breath;
@@ -3751,8 +3791,8 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
   function phaseName(a){
     if(!a?.definition)return 'Bereit';
     const {startup,active,recovery}=a.definition;
-    if(a.t<startup)return a.t<startup*.2?'Vorbereiten':a.t<startup*.54?'Ausholen':'Beschleunigen';
-    if(a.t<startup+active)return a.contact?'Kontakt':'Aktiv';
+    if(a.phase==='startup')return a.t<startup*.2?'Vorbereiten':a.t<startup*.54?'Ausholen':'Beschleunigen';
+    if(a.phase==='active')return a.contact?'Kontakt':'Aktiv';
     return a.t<startup+active+.42*recovery?'Ausschwingen':'Rückkehr';
   }
   function debugPose(f){
@@ -3761,7 +3801,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       [p.head,p.chest,p.hip,...['front','rear'].flatMap(side=>['Shoulder','Elbow','Wrist','Hip','Knee','Foot'].map(key=>p[side+key]))];
     return {joints,zones:zones(f,p),attack:f.action?.phase==='active'?attackShape(f,p):[],phase:phaseName(f.action)};
   }
-  return Object.freeze({actionEnvelope,getPose,signature,strikeMotion,dianaFingers,catPose,throneBeat,humanPose,pose,zones,attackShape,intersect,debugPose,phaseName});
+  return Object.freeze({actionEnvelope,getPose,signature,strikeMotion,dianaFingers,catPose,throneBeat,humanPose,pose,footfalls,supportX,zones,attackShape,intersect,debugPose,phaseName});
   })();
 
   const ACTION_KEYS=['lowPunch','highKick','taunt','extra1','extra2','extra3','extra4','grab','punch','kick','special1','special2','special3','special4','ultimate','finisher'];
@@ -3800,7 +3840,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       return {id,slot,mirror:duo?slot>0&&id===p1:p1===p2,team:duo&&slot>0,comeback:false,damageTaken:0,hissed:false,route:null,chain:0,chainUntil:0,chainName:null,lastBlow:null,name:def.name,color:def.color,x:duo?[305,976,770][slot]:slot?895:385,y:FLOOR_Y,vx:0,vy:0,
         width:def.width,height:def.height,facing:slot?-1:1,hp:survival&&!slot?clamp(options.life??100,1,100):life,maxHp:life,
         meter:practice?100:survival&&!slot?clamp(options.energy??55,0,100):slot&&mode!=='local'?(tier==='midboss'?75:35):55,wins:0,
-        animTime:0,travel:0,poseFrom:null,blendTime:0,blendDuration:0,landTimer:0,jumpLoad:0,state:'idle',action:null,stun:0,guardStun:0,blocking:false,crouching:false,grounded:true,
+        animTime:0,travel:0,strideOrigin:0,sideTo:{},poseFrom:null,blendTime:0,blendDuration:0,landTimer:0,jumpLoad:0,state:'idle',action:null,stun:0,guardStun:0,blocking:false,crouching:false,grounded:true,
         brake:0,brakeDir:0,dashDir:0,dashTime:0,dashLock:0,tapDir:0,tapAt:-1,guardAge:1,guardHeld:false,
         comboDamage:0,airHits:0,juggled:false,wallReady:false,wallUsed:false,downTime:0,
         landingForce:0,perfectTime:0,frameAdvantage:null,combo:0,comboTimer:0,comboFrom:-1,receivedCombo:0,receivedComboTimer:0,invulnerable:0,
@@ -3814,16 +3854,26 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     /* SEARCH ANCHOR: TEDBAT_DUO_BOSS */
     if(duo)s.fighters.push(makeFighter('lara',2));
     setTrainingGuard(options.trainingGuard);
+    const crossRun=.42,crossGap=115;
     if(mode==='challenge')positionDrill();
     function positionDrill(){
       const [hero,dummy]=s.fighters;
-      hero.x=565;dummy.x=700;
+      if(s.drill?.kind==='cross'){
+        const {side}=s.drill,{speed,jump}=FIGHTERS[dummy.id];
+        // Reserve the last part of the fighter's jump for crossing into jab range.
+        hero.x=WIDTH/2-side*50;dummy.x=hero.x+side*(speed*(crossRun+2*jump/GRAVITY)-crossGap);
+        hero.facing=side;dummy.facing=-side;
+      }else{hero.x=565;dummy.x=700;}
     }
     let assistLock=0,previousBoss=0,pairClock=0,pairUsed=0;
-    function opponentOf(f){
-      if(f.slot)return s.fighters[0];
-      const [,a,b]=s.fighters;
-      return b&&Math.abs(f.x-b.x)<Math.abs(f.x-a.x)?b:a;
+    function opponentOf(f,positions=s.fighters){
+      const [hero,a,b]=positions;
+      if(f.slot)return hero;
+      return b&&Math.abs(hero.x-b.x)<Math.abs(hero.x-a.x)?b:a;
+    }
+    function faceOpponent(f,target){
+      if(!f.action&&f.stun<=0&&!f.downTime&&!f.juggled&&target.x!==f.x)
+        f.facing=Math.sign(target.x-f.x);
     }
     function syncBoss(target){
       if(!duo||!target.slot)return;
@@ -3943,12 +3993,14 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       if(!advance&&exercise.complete){exercise.index=0;exercise.complete=false;}
       exercise.delay=0;history.length=0;events.length=0;
       s.lastContact=null;s.grapple=null;s.fighters.forEach(f=>{resetFighter(f);f.wins=0;f.meter=100;});
-      if(mode==='challenge'||s.drill)positionDrill();
       if(s.drill){
         const {kind,wins,tries}=s.drill;
-        s.drill={kind,wins,tries,phase:'ready',cue:kind==='throw'?'Wurf · Warte auf die Faust-Aufforderung':
+        s.drill={kind,wins,tries,phase:'ready',cue:kind==='cross'?'Seitenwechsel · drehen lassen, dann Faust':
+          kind==='throw'?'Wurf · Warte auf die Faust-Aufforderung':
           kind==='low'?'Feger · Halte ↓ und warte mit Block':'Kopftritt · Warte mit Hochblock',result:null};
+        if(kind==='cross')s.drill.side=tries%2?-1:1;
       }
+      if(mode==='challenge'||s.drill)positionDrill();
       s.projectiles.length=0;s.effects.length=0;s.finisher=null;s.phase='fight';s.phaseTime=0;
       s.timer=roundSeconds;s.round=1;s.winner=null;s.roundWinner=null;s.hitStop=0;s.shake=0;
       previousInputs=[emptyInput(),emptyInput()];emit('trainingReset');return true;
@@ -3957,7 +4009,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
        The dummy uses ordinary buffered inputs. Contact, guard and interruption are
        judged by actual combat events rather than by predicting a hit at startup. */
     function setCounterDrill(kind){
-      if(mode!=='training'||!['off','high','low','throw'].includes(kind))return false;
+      if(mode!=='training'||!['off','high','low','throw','cross'].includes(kind))return false;
       s.drill=kind==='off'?null:{kind,wins:0,tries:0};
       return resetTraining();
     }
@@ -3965,11 +4017,28 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       const d=s.drill;
       if(d.result)return;
       d.tries++;if(success)d.wins++;
+      if(d.kind==='cross')d.finishedAt=s.time;
       d.result=success?'success':'retry';d.cue=reason;d.phase='done';
     }
     function counterInput(input,pressed,heroInput){
       const d=s.drill,[hero,dummy]=s.fighters;
       if(d.result)return;
+      if(d.kind==='cross'){
+        const lead=MOVES[hero.id].punch.startup;
+        if(d.phase==='ready'&&s.phaseTime>=.6)d.phase='run';
+        if(d.phase==='run'&&s.phaseTime>=.6+crossRun){d.phase='takeoff';pressed.up=true;}
+        if(d.phase==='run'||d.phase==='flight'){
+          const gap=(hero.x-dummy.x)*d.side;
+          if(gap<crossGap)input[d.side===1?'left':'right']=true;
+          if(d.phase==='flight'&&gap>0&&dummy.vy>0){
+            d.cue=dummy.y+(dummy.vy+GRAVITY*lead/2)*lead>=FLOOR_Y?'Jetzt Faust!':'Gedreht · auf die Landung warten';
+          }
+        }
+        // Stop prompting as soon as a fresh jab could no longer land in time.
+        const late=d.phase==='landed'&&(!dummy.landTimer||!hero.action&&dummy.landTimer<lead);
+        if(late||s.phaseTime>3)counterVerdict(false,'Ausser Reichweite');
+        return;
+      }
       d.block=heroInput.block;d.down=heroInput.down;
       if(d.phase==='ready'&&s.phaseTime>=1.25){
         d.phase='windup';
@@ -3992,6 +4061,25 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     function judgeCounter(type,e){
       const d=s.drill,hero=s.fighters[0];
       const fail=msg=>counterVerdict(false,msg);
+      if(d.kind==='cross'){
+        const gap=(hero.x-s.fighters[1].x)*d.side;
+        if(type==='jump'&&e.slot===1){
+          if(gap>=0)return fail('Ausser Reichweite');
+          d.phase='flight';
+        }else if(type==='land'&&e.slot===1){
+          if(d.phase!=='flight'||gap<=0)return fail('Ausser Reichweite');
+          d.phase='landed';d.cue='Jetzt Faust!';
+        }else if(type==='attack'&&e.slot===0){
+          if(hero.action.facing!==-d.side)return fail('Zu früh');
+          if(e.key!=='punch'||e.kind!=='punch')return fail('Normale Faust nutzen');
+        }else if(type==='miss'&&e.slot===0){
+          return fail(d.phase==='landed'?'Ausser Reichweite':'Zu früh');
+        }else if(type==='hit'&&e.source===0){
+          if(d.phase!=='landed'||e.airborne)return fail('Zu früh');
+          counterVerdict(true,'Landung abgefangen');
+        }
+        return;
+      }
       if(type==='attack'&&e.slot===0){
         if(d.phase==='ready'&&e.kind!=='parry')return fail('Zu früh · warte auf das Ausholen');
         if(d.phase==='reply'){
@@ -4055,7 +4143,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     function blendFrom(f,from,duration=.078){
       f.poseFrom=from;f.blendDuration=f.blendTime=duration;
     }
-    function startAction(f,key,branch,previousPose) {
+    function startAction(f,key,branch,previousPose,target) {
       if(s.phase!=='fight'||busy(f)||key==='finisher')return false;
       const base=MOVES[f.id][key];if(!base)return false;
       if(base.groundOnly&&!f.grounded)return false;
@@ -4105,7 +4193,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       blendFrom(f,previousPose,Math.min(startupBlend,def.startup*.78));
       f.action={id:++attackId,key,step,sequence,perfectReply,name:def.name,kind:def.kind,t:0,duration:def.duration,phase:'startup',level:def.level,
         facing:f.facing,definition:def,hitCounts:[0,0,0],nextHit:[0,0,0],spawned:0,released:false,
-        targetX:opponentOf(f).x,aimY:opponentOf(f).id==='ted'?-140:-181};
+        targetX:target.x,aimY:target.id==='ted'?-140:-181};
       f.lastMove=def;f.state='attack';f.vx=0;
       if(key==='taunt')emit('taunt',{slot:f.slot,line:FIGHTERS[f.id].taunt});
       if(!f.slot&&!practice&&mode!=='local')for(const enemy of s.fighters.slice(1)){
@@ -4117,8 +4205,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     }
     function startDash(f,dir){
       if(!dir||busy(f)||f.dashLock>0||!f.grounded||f.blocking||f.crouching)return;
-      f.dashDir=dir;f.dashTime=.158;f.dashLock=.41;f.tapDir=0;
-      effect('dust',f.x,FLOOR_Y,f.color,.9,.21);
+      f.dashDir=dir;f.dashTime=DASH_DURATION;f.dashLock=.41;f.tapDir=0;
       emit('dash',{slot:f.slot,back:dir!==f.facing});
     }
     function queueInput(f,pressed,input) {
@@ -4139,7 +4226,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
         f.inputBuffer={key,down:input.down,ttl:.19,branchFrom:branch?f.action.id:0};
       }
     }
-    function processQueued(f,input,dt) {
+    function processQueued(f,input,dt,target) {
       /* SEARCH ANCHOR: TEDBAT_PERFECT_BLOCK
          Only a fresh guard edge from a controllable stance opens the 90 ms window. */
       f.guardAge=input.block&&!f.guardHeld&&!busy(f)&&f.grounded?0:f.guardAge+dt;
@@ -4175,6 +4262,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       if(input.block&&!isComputer(f)&&f.action?.phase==='recovery'&&f.action.t>=f.action.duration-.12){
         cancel();f.inputBuffer=null;
       }
+      faceOpponent(f,target);
       if(!busy(f)){
         const previousPose=f.inputBuffer&&(!MOVES[f.id][f.inputBuffer.key].groundOnly||f.grounded)?Rig.pose(f):null;
         f.crouching=!!input.down&&f.grounded;
@@ -4185,7 +4273,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
         if(previousPose){
           const {key,down}=f.inputBuffer;
           f.crouching=!!down&&f.grounded;f.inputBuffer=null;
-          startAction(f,key,branch,previousPose);
+          startAction(f,key,branch,previousPose,target);
         }
       }else{
         if(f.stun>0||f.action)f.blocking=false;
@@ -4201,7 +4289,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       const oldSpeed=f.vx;
       f.brake=Math.max(0,f.brake-dt);
       if(f.downTime>0||f.jumpLoad>0)f.vx=0;
-      else if(f.dashTime>0)f.vx=f.dashDir*(f.dashDir===f.facing?865:735)*(.56+.64*Math.sin(Math.PI*f.dashTime/.158));
+      else if(f.dashTime>0)f.vx=f.dashDir*(f.dashDir===f.facing?865:735)*(.56+.64*Math.sin(Math.PI*f.dashTime/DASH_DURATION));
       else if(f.tether>0&&f.stun>0){
         const gap=(s.fighters[f.pulledBy]||opponentOf(f)).x-f.x;
         f.vx=Math.sign(gap)*Math.min(1750,Math.max(0,Math.abs(gap)-137)/dt);
@@ -4216,10 +4304,10 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       // through the stop, so braking never adds unwanted drift to the model.
       if(walking&&Math.abs(oldSpeed)>moveSpeed*.75&&oldSpeed*f.vx<=0&&!f.jumpLoad&&!f.blocking&&!f.crouching){
         f.brake=.115;f.brakeDir=Math.sign(oldSpeed)*f.facing;
-        effect('dust',f.x+Math.sign(oldSpeed)*33,FLOOR_Y,f.color,.52,.16);
       }
-      const origin=f.x;f.x+=f.vx*dt;constrain(f);
-      if(f.grounded&&!f.action)f.travel+=(f.x-origin)*f.facing;
+      const walkingNow=f.grounded&&!f.action&&!f.stun&&!f.guardStun&&!f.juggled&&!f.blocking&&!f.crouching;
+      const intent=walkingNow?f.vx*dt:0;
+      f.x+=f.vx*dt;constrain(f);
       f.animTime+=dt;
       if(f.blendTime>0){
         f.blendTime=Math.max(0,f.blendTime-dt);
@@ -4243,20 +4331,29 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
           effect('dust',f.x,FLOOR_Y,f.color,f.landingForce,.22);emit('land',{slot:f.slot});
         }
       }
-      const length=f.id==='ted'?120:171;
-      const stride=Math.floor(f.walk*2/Math.PI);
-      f.walk+=Math.abs(f.x-origin)*Math.PI/length;
-      if(f.grounded&&!f.action&&f.state==='walk'&&Math.floor(f.walk*2/Math.PI)!==stride){
-        const x=f.x+Math.sign(f.vx)*(f.id==='ted'?38:42);
-        emit('footfall',{slot:f.slot,x,y:FLOOR_Y});
-        effect('dust',x,FLOOR_Y,f.color,.42,.135);
-      }
+      return intent;
+    }
+    function settleStride(f,before,dt){
+      // Separation can cancel the whole step, push us backwards or carry
+      // us further than requested. None of that extra motion drives the gait.
+      const dir=Math.sign(before.intent);
+      if(!dir)return;
+      const distance=clamp((f.x-before.x)*dir,0,Math.abs(before.intent));
+      f.vx=distance<1e-8?0:dir*distance/dt;
+      if(!f.vx)return;
+      // Start in double support instead of completing a swing from a prior walk.
+      if(f.state!=='walk')f.strideOrigin=before.travel;
+      f.travel+=dir*distance*f.facing;
+      f.walk+=distance*Math.PI/(f.id==='ted'?paws:shoes).cycle;
     }
     function separateFighters(a,b) {
+      // Remember each pair's order even high in the air. Locked attacks and
+      // the other Duo partner can make facing an unreliable landing tie-break.
+      if(a.x!==b.x)a.sideTo[b.slot]=Math.sign(b.x-a.x);
       if(Math.abs(a.y-b.y)>90)return;
       const minimum=(FIGHTERS[a.id].hurtWidth+FIGHTERS[b.id].hurtWidth)/2+
         (a.id==='ted'?12:0)+(b.id==='ted'?12:0);
-      const direction=b.x>=a.x?1:-1,overlap=minimum-Math.abs(b.x-a.x);
+      const direction=a.sideTo[b.slot]||a.facing,overlap=minimum-Math.abs(b.x-a.x);
       if(overlap<=0)return;
       a.x-=direction*overlap/2;b.x+=direction*overlap/2;constrain(a);constrain(b);
       const remainder=minimum-Math.abs(b.x-a.x);
@@ -4266,7 +4363,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
         constrain(a);constrain(b);
       }
     }
-    function stateFor(f) {
+    function stateFor(f,intent=0) {
       if(f.hp<=0)return 'ko';
       if(f.downTime>0)return f.downTime>.37?'falling':f.downTime>.21?'down':'waking';
       if(f.stun>0||f.juggled)return 'hurt';
@@ -4274,7 +4371,8 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       if(f.blocking||f.guardStun>0)return 'block';
       if(!f.grounded)return 'jump';
       if(f.crouching)return 'crouch';
-      return Math.abs(f.vx)>15?'walk':'idle';
+      if(intent)return f.vx?'walk':'brace';
+      return 'idle';
     }
     function spawnProjectile(f,a,index) {
       if(s.projectiles.length>=48)return;
@@ -4791,24 +4889,33 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       }
       const check=s.projectiles.length||s.fighters.some(f=>f.action&&
         f.action.t+dt+1e-9>=f.action.definition.startup&&f.action.phase!=='recovery');
-      const oldPositions=check?s.fighters.map(f=>{
-        const p=Rig.pose(f);
-        return {x:f.x,zones:Rig.zones(f,p),attack:f.action?.phase==='active'?Rig.attackShape(f,p):null};
-      }):null;
+      // Lock targets and facing to one instant, even on a quiet startup tick.
+      // Only possible contacts need a second sample of the articulated rig.
+      const oldPositions=s.fighters.map(f=>{
+        const before={id:f.id,x:f.x,travel:f.travel,brake:f.brake,dash:f.dashTime===DASH_DURATION};
+        if(check){
+          const p=Rig.pose(f);
+          before.zones=Rig.zones(f,p);
+          if(f.action?.phase==='active')before.attack=Rig.attackShape(f,p);
+        }
+        return before;
+      });
       for(const i of (duo?(previousBoss===1?[0,2,1]:[0,1,2]):[0,1])){
-        const f=s.fighters[i],target=opponentOf(f);
+        const f=s.fighters[i],target=opponentOf(f,oldPositions);
         f.stun=Math.max(0,f.stun-dt);f.guardStun=Math.max(0,f.guardStun-dt);f.flash=Math.max(0,f.flash-dt);f.landTimer=Math.max(0,(f.landTimer||0)-dt);
         f.invulnerable=Math.max(0,f.invulnerable-dt);f.slowRemaining=Math.max(0,f.slowRemaining-dt);
         f.comboTimer=Math.max(0,f.comboTimer-dt);if(!f.comboTimer){f.combo=0;f.chainName=null}
         f.receivedComboTimer=Math.max(0,f.receivedComboTimer-dt);if(!f.receivedComboTimer)f.receivedCombo=0;
         f.meter=practice?100:clamp(f.meter+dt*(isComputer(f)?(s.bossPhase===2?3.6:1.3):2.2),0,100);
-        if(!f.action&&f.stun<=0&&!f.downTime&&!f.juggled)f.facing=target.x>=f.x?1:-1;
-        processQueued(f,activeInputs[i],dt);moveFighter(f,activeInputs[i],dt);
+        processQueued(f,activeInputs[i],dt,target);
+        oldPositions[i].intent=moveFighter(f,activeInputs[i],dt);
       }
       for(let pass=0;pass<(duo?4:1);pass++)
         for(let i=0;i<s.fighters.length;i++)for(let j=i+1;j<s.fighters.length;j++)separateFighters(s.fighters[i],s.fighters[j]);
+      for(const f of s.fighters)settleStride(f,oldPositions[f.slot],dt);
       const hits=[];
       for(const f of s.fighters)advanceAction(f,dt);
+      for(const f of s.fighters)if(s.grapple?.to!==f.slot)faceOpponent(f,opponentOf(f));
       if(check){
         const current=[];
         for(const f of s.fighters)checkMelee(f,oldPositions,current,hits);
@@ -4822,14 +4929,24 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
         emit('bossPhase');
       }
       for(const f of s.fighters){
-        const next=stateFor(f);
+        const before=oldPositions[f.slot],next=stateFor(f,before.intent);
         if(f.state!==next){
           if(next==='hurt'||f.downTime>0){f.blendTime=0;f.poseFrom=null;}
-          else if(!f.action&&['walk','idle','jump','crouch','block'].includes(f.state)){
+          else if(!f.action&&['walk','brace','idle','jump','crouch','block'].includes(f.state)){
             const source={...f,action:null,grounded:f.state!=='jump',crouching:f.state==='crouch',blocking:f.state==='block'};
             blendFrom(f,Rig.pose(source),next==='block'?.045:.075);
           }
           f.state=next;
+        }
+        const dashDust=next==='walk'&&before.dash;
+        const brakeDust=(next==='idle'||next==='walk')&&f.brake>before.brake;
+        if(dashDust||brakeDust){
+          const x=Rig.supportX(f);
+          if(x!==undefined)effect('dust',x,FLOOR_Y,f.color,dashDust?.9:.52,dashDust?.21:.16);
+        }
+        if(next==='walk')for(const x of Rig.footfalls(f,before.travel)){
+          emit('footfall',{slot:f.slot,x,y:FLOOR_Y});
+          effect('dust',x,FLOOR_Y,f.color,.42,.135);
         }
       }
       if(!practice){
@@ -8956,7 +9073,11 @@ function stageMotion(g,id,t,rage){
   nextScene.addEventListener('click',()=>advanceTour());
   skipScene.addEventListener('click',()=>advanceTour(true));
   tour.addEventListener('cancel',e=>{e.preventDefault();advanceTour(true);});
-  tour.addEventListener('keydown',e=>{e.stopPropagation();if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault();});
+  tour.addEventListener('keydown',e=>{
+    // WebKit may still deliver the first fight inputs to the closed dialog.
+    if(!tour.open)return;
+    e.stopPropagation();if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault();
+  });
   $('arcScores').addEventListener('click',()=>showScene('scores'));
   $('resultStory').addEventListener('click',()=>showScene('ending'));
 

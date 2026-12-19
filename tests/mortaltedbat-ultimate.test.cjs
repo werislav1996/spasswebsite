@@ -320,6 +320,58 @@ test('Counter drills require real contact for all 16 matchups and explain early,
   }
 });
 
+test('Seitenwechsel alternates the run-up and accepts a real landing jab on either side in all 16 pairings',()=>{
+  for(const hero of ids)for(const rival of ids){
+    const m=duel(hero,rival,135,'training');
+    assert.ok(m.setCounterDrill('cross'));
+    for(const side of [1,-1]){
+      const [a,b]=m.s.fighters,d=m.s.drill,start=b.x,label=[hero,rival,side].join(' / ');
+      assert.equal(Math.sign(b.x-a.x),side,label);
+      assert.equal(a.facing,side,label);
+      for(let i=0;i<180&&!d.cue.startsWith('Jetzt');i++)run(m,1);
+      assert.ok((start-b.x)*side>0&&!b.grounded&&b.vy>0,label);
+      assert.equal(events(m,'jump').length,1,label);
+      assert.equal(a.facing,-side,label);
+      assert.equal(d.result,null);
+      run(m,12,{punch:true});
+      const land=events(m,'land')[0],hit=events(m,'hit')[0];
+      assert.ok(land?.slot===1&&hit?.source===0&&m.events.indexOf(land)<m.events.indexOf(hit),label);
+      assert.equal(hit.kind,'punch');assert.equal(hit.dir,-side);assert.equal(hit.airborne,false);
+      assert.equal(d.result,'success',label);assert.equal(d.cue,'Landung abgefangen');
+      assert.equal(d.wins,side===1?1:2);assert.equal(d.tries,d.wins);
+      m.resetTraining();
+    }
+  }
+});
+
+test('Seitenwechsel rejects early and missed attempts, restores mid-jump and leaves dummy guard intact',()=>{
+  const early=counterDrill('martin','diana','cross',(_,i,m)=>({punch:m.s.fighters[0].facing<0}));
+  assert.equal(events(early,'hit')[0].airborne,true);
+  assert.equal(early.s.drill.cue,'Zu früh');
+  assert.equal(early.s.drill.wins,0);
+  early.resetTraining();
+  assert.ok(early.s.fighters[1].x<early.s.fighters[0].x);
+  const miss=counterDrill('lara','ted','cross',()=>({left:true}));
+  assert.equal(events(miss,'land').length,1);assert.equal(events(miss,'hit').length,0);
+  assert.equal(miss.s.drill.cue,'Ausser Reichweite');
+  const wrong=counterDrill('ted','martin','cross',d=>({kick:d.cue.startsWith('Jetzt')}));
+  assert.equal(wrong.s.drill.result,'retry');
+  const m=duel('lara','ted',135,'training');
+  m.setTrainingGuard('low');m.setCounterDrill('cross');run(m,90);
+  assert.equal(m.s.drill.phase,'flight');assert.ok(m.markTraining());
+  function replay(){
+    m.events.length=0;
+    for(let i=0;i<60&&!m.s.drill.result;i++)run(m,1,{punch:m.s.drill.cue.startsWith('Jetzt')});
+    assert.equal(m.s.drill.result,'success');
+    return JSON.stringify([m.s,m.events]);
+  }
+  const original=replay();
+  m.setCounterDrill('off');run(m,1);
+  assert.ok(m.s.fighters[1].blocking&&m.s.fighters[1].crouching);
+  assert.ok(m.restoreTraining());assert.equal(replay(),original);
+  assert.equal(duel('ted','martin').setCounterDrill('cross'),false);
+});
+
 test('Throws beat either guard and miss a jumping opponent. Only training can script the dummy',()=>{
   for(const hero of ids)for(const rival of ids)for(const down of [false,true]){
     const m=duel(hero,rival);

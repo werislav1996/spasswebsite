@@ -49,11 +49,14 @@ Wenn **Finish him!**, **Finish her!**, **Finish them!** oder **Schluss jetzt!** 
 
 ## Konter üben
 
-Wähle im Training über **Pause → Konterübung** einen Angriff. Die Zeitlupe gibt dir mehr Zeit zum Reagieren. Das Blockfenster bleibt bei 90 ms Spielzeit. Die Anzeige erklärt, wie der Versuch ausgegangen ist. Mit **R** oder **RESET** wiederholst du ihn. **Freies Training** stellt deine vorherige Dummy-Deckung wieder her.
+Wähle im Training über **Pause → Konterübung** eine der vier Übungen. Die Zeitlupe gibt dir mehr Zeit zum Reagieren. Das Blockfenster bleibt bei 90 ms Spielzeit. Die Anzeige erklärt, wie der Versuch ausgegangen ist. Mit **R** oder **RESET** wiederholst du ihn. **Freies Training** stellt deine vorherige Dummy-Deckung wieder her.
 
 - **Kopftritt** – Auf das Signal hin stehend blocken, Block lösen und sofort treten.
 - **Feger** – Unten halten und beim Signal blocken. Nur den Block lösen und tief zurücktreten.
 - **Wurf** – Beim Ausholen mit der Faust unterbrechen. Der Griff schlägt beide Deckungen. Springen weicht aus, zählt aber nicht als Konter.
+- **Seitenwechsel** – Bleib stehen und lass den Gegner über dich springen. Deine Figur dreht sich von selbst. Drücke bei «Jetzt Faust!» einmal **J** oder tippe auf **Faust**. Trifft der normale Schlag während der Landung, erscheint «Landung abgefangen». «Zu früh» bedeutet, dass du vor der Drehung zugeschlagen oder den Gegner in der Luft erwischt hast. Bei «Ausser Reichweite» prüfe Abstand und Zeitpunkt. Nach einem gewerteten Versuch startet der Gegner mit **R** oder **RESET** von der anderen Seite.
+
+Mit **Z** kannst du auch den Anlauf oder den Sprung speichern und mit **X** samt Anlaufseite und Übungsstand wiederholen. Die Übung ist freiwillig und schaltet nichts frei.
 
 ## Arena-Sprecher und Ton
 
@@ -67,6 +70,10 @@ Unter **Optionen → Arena-Sprecher** spielt die Hörprobe einen Rundenstart, «
 
 ## Bewegung und Treffer
 
+Zu Beginn jedes Physikschritts wählen beide Kämpfer ihre Blickrichtung nach denselben Ausgangspositionen. Stehen sie beim Überspringen genau übereinander, bleibt die letzte eindeutige Richtung erhalten. Freie Figuren drehen sich nach dem Wechsel. Ein begonnener Schlag behält seine Richtung bis zum Ende der Erholung bei.
+
+Beim Gehen zählen nur die eigenen Schritte, die nach dem Körperkontakt übrig bleiben. Wer sich in der Ecke oder gegen einen gleich schnellen Gegner stemmt, steht stabil. Ein Schubs kann die Figur verschieben, ohne dass Schritte zu hören sind. Mit **B** siehst du im Training die Füsse, Pfoten und Trefferzonen.
+
 Die Figur beginnt den Angriff mit einer Gewichtsverlagerung. Der Treffer wird erst in der aktiven Phase geprüft. Ein eingegebener Folgeangriff während der Trefferpause wird einmal übernommen. Beim Abbremsen folgt der Oberkörper der Bewegung, während die Figur am Boden bereits steht. Die Griffhand folgt dem Gegner bis zum Loslassen.
 
 Bei Martin zeigen glimmende Hände die volle Energie. Normale Schläge, Tritte, Feger und Schritte lassen den Boden frei. Der bestätigte **Gluttritt JJK** zieht einen kurzen Bogen am Fuss. **Glutfeger O** hinterlässt eine kurze Spur ohne zusätzlichen Schaden. Im Training kannst du die Angriffe mit **Z**, **X** und eingeblendeten Trefferzonen vergleichen.
@@ -77,7 +84,7 @@ Ab halbem Leben reagieren Publikum und Musik stärker. Bei höchstens einem Vier
 
 Alle Suchanker liegen in [mortaltedbat.html](../mortaltedbat.html).
 
-- TEDBAT_COUNTER_DRILLS wertet tatsächliche Treffer und Abwehraktionen aus. TEDBAT_ROUTE_BRANCHES enthält die beiden alternativen Abschlüsse.
+- `TEDBAT_COUNTER_DRILLS` wertet tatsächliche Treffer und Abwehraktionen aus. Beim Seitenwechsel bestimmen Lauftempo und Sprungstärke den Anlauf. `judgeCounter` zählt nur einen Fausttreffer nach dem Seitenwechsel ab dem Ereignis `land` während der 180 ms langen Landung. `TEDBAT_ROUTE_BRANCHES` enthält die beiden alternativen Abschlüsse.
 
 - `TEDBAT_COMBAT_MODEL` enthält `ROUTES`, `MOVES`, `createMatch` und die Physik. `tick` arbeitet in Schritten von maximal 1/120 Sekunde. `Rig.pose`, `Rig.zones` und `Rig.attackShape` liefern die Geometrie für Treffer und Trainingsansicht. `aiInput` berücksichtigt ausgeführte Aktionen zeitversetzt.
 - `TEDBAT_RUNTIME` steuert Menü, Einmärsche und Kämpfe über eine Animationsschleife. `attract` verwendet einen separaten Schaukampf ohne Punkte. `TEDBAT_KO_REPLAY` hält die letzten 60 Zustände vor dem entscheidenden K. o. im Speicher. Die Wiederholung ist vom Ergebnis aus erneut abrufbar. Bei reduzierter Bewegung entfallen Demo und Zeitlupen-Replay.
@@ -103,4 +110,4 @@ python -B -X utf8 tests/mortaltedbat.input.py
 python -B -X utf8 tests/mortaltedbat.effects.py
 ```
 
-Mit `--before PFAD` können die Eingabe- und Effektprüfungen eine ältere HTML-Fassung zum Vergleich laden. Bei der Effektprüfung schreibt `--shots ORDNER` die Einzelbilder dorthin. Die lokale Aufgabenliste und das Prüfprotokoll unterscheiden technische Prüfungen von der noch offenen Spiel- und Hörprobe mit Menschen.
+Mit `--before PFAD` können die Eingabe- und Effektprüfungen eine ältere HTML-Fassung zum Vergleich laden. Bei der Effektprüfung schreibt `--shots ORDNER` die Einzelbilder dorthin. Die neuen Kampftests vergleichen unter anderem die Eingabeframes 29 bis 31 bei 60 Hz, gespiegelte Kontakte, Stand und Schrittgeräusche unter Druck sowie die Landung auf beiden Seiten. Die lokale Aufgabenliste und das Prüfprotokoll unterscheiden technische Prüfungen von der noch offenen Spiel- und Hörprobe mit Menschen.

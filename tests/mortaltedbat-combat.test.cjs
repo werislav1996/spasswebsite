@@ -27,6 +27,118 @@ function motion(pose,reference){
   return Math.max(...pose.joints.map(([x,y],i)=>Math.hypot(x-reference.joints[i][0],y-reference.joints[i][1])));
 }
 
+function crossOver(j,frame,from='martin',against='diana',gap=135,stance={},dir=j?-1:1,moveUntil=70){
+  const m=duel(j?against:from,j?from:against,gap),f=m.s.fighters;
+  const jumper=f[j],striker=f[1-j],mid=(jumper.x+striker.x)/2;
+  // Swap the slots independently from the approach direction, around the same world midpoint.
+  jumper.x=mid-dir*gap/2;striker.x=mid+dir*gap/2;
+  let facing,aimError;
+  const phases=new Set();
+  for(let i=0;i<70;i++){
+    const input=[],x=jumper.x;
+    input[j]={up:i===0,[dir>0?'right':'left']:i<moveUntil};
+    input[1-j]=i<frame?stance:{punch:i===frame};
+    m.update(1/60,input);
+    const a=striker.action;
+    if(i===frame){
+      assert.equal(a?.phase,'startup');
+      facing=a.facing;aimError=a.targetX-x;
+    }
+    if(!a)continue;
+    assert.equal(a.facing,facing);
+    assert.equal(striker.facing,facing);
+    if(a.phase==='active'&&!phases.has('active')){
+      const p=Rig.pose(striker),tip=Rig.attackShape(striker,p)[0];
+      assert.ok(p.tip[0]>0);
+      assert.equal(tip.x,striker.x+facing*p.tip[0]);
+      assert.equal(tip.y,striker.y+p.tip[1]);
+    }
+    phases.add(a.phase);
+  }
+  assert.deepEqual([...phases],['startup','active','recovery']);
+  const hits=list(m,'hit');
+  const contacts=hits.map(e=>[e.zone,e.airborne,e.dir*dir,+((e.x-mid)*dir).toFixed(6),+e.y.toFixed(6)]);
+  const time=m.s.lastContact?.time;
+  return {outcome:[facing*dir,jumper.hp,hits.length],aimError,time,contacts};
+}
+
+test('Martin crossing Diana at 60 Hz gives the same punch on frames 29, 30 and 31 from either side and slot',()=>{
+  for(const frame of [29,30,31])for(const j of [0,1])for(const dir of [1,-1]){
+    const result=crossOver(j,frame,'martin','diana',135,{},dir);
+    assert.deepEqual(result.outcome,frame===31?[1,93,1]:[-1,100,0],[frame,j,dir].join(' / '));
+  }
+});
+
+test('Mirrored jump-ins keep the same aim, damage and world contacts for every pairing and stance',()=>{
+  for(const from of ids)for(const against of ids)for(const stance of [{},{down:true},{block:true}]){
+    for(const [gap,frame] of [[135,30],[167,42]]){
+      const label=[from,against,JSON.stringify(stance),gap,frame].join(' / ');
+      const left=crossOver(0,frame,from,against,gap,stance);
+      const right=crossOver(1,frame,from,against,gap,stance);
+      assert.equal(left.aimError,0,label);
+      assert.deepEqual(left,right,label);
+      if(frame===42)assert.equal(left.contacts.length,1,label);
+    }
+  }
+});
+
+test('An exact tie holds the previous facing until the free fighter crosses, even without a collision test',()=>{
+  for(const dir of [1,-1]){
+    const m=duel('lara','martin',dir),[a,b]=m.s.fighters;
+    a.grounded=false;a.y-=160;
+    tick(m);
+    a.x=b.x;
+    tick(m);
+    assert.deepEqual([a.facing,b.facing],[dir,-dir]);
+    tick(m,{[dir>0?'right':'left']:true},{punch:true});
+    assert.deepEqual([a.facing,b.facing,b.action?.facing],[-dir,-dir,-dir]);
+  }
+});
+
+test('A vertical landing resolves to the last unambiguous side even with the player slots reversed',()=>{
+  // Ted stops exactly over Lara for 16 frames before their bodies meet.
+  for(const j of [0,1])for(const dir of [1,-1]){
+    const result=crossOver(j,47,'ted','lara',149.625,{},dir,34);
+    assert.deepEqual(result.outcome,[-1,93,1]);
+  }
+});
+
+test('A punch that crosses a moving leg between samples still hits on both sides',()=>{
+  const left=crossOver(0,40,'martin','diana',222);
+  assert.deepEqual(left,crossOver(1,40,'martin','diana',222));
+  assert.deepEqual(left.outcome,[-1,93,1]);
+  assert.equal(left.contacts[0][0],'legs');
+});
+
+test('Simultaneous lethal punches give both players a hit and neither a round win',()=>{
+  for(const id of ids)for(const dir of [1,-1]){
+    const m=duel(id,id,135*dir),[a,b]=m.s.fighters;
+    a.hp=b.hp=1;
+    tick(m,{punch:true},{punch:true});
+    advanceWhile(m,()=>m.s.phase==='fight');
+    assert.deepEqual([a.hp,b.hp,a.wins,b.wins],[0,0,0,0]);
+    assert.deepEqual(list(m,'hit').map(e=>e.target).sort(),[0,1]);
+    assert.ok(m.s.draw&&m.s.phase==='roundover'&&m.s.roundWinner===null);
+    assert.equal(list(m,'finishPrompt').length,0);
+    assert.ok(m.nextRound());assert.equal(m.s.round,1);
+  }
+});
+
+test('Each Duo partner aims at the starting position. The hero targets the new nearest partner on the next step',()=>{
+  for(const slot of [1,2])for(const dir of [1,-1]){
+    const m=duel('ted','duo',150,{mode:'arcade'}),f=m.s.fighters;
+    const hero=f[0],boss=f[slot],mate=f[3-slot],start=hero.x;
+    boss.x=start+dir*145;mate.x=start-dir*146;boss.perfectTime=.16;
+    tick(m,{[dir>0?'left':'right']:true});
+    assert.equal(boss.action?.targetX,start);
+    assert.equal(boss.action.aimY,-140);
+    assert.equal(boss.action.facing,-dir);
+    tick(m,{punch:true});
+    assert.equal(hero.action?.targetX,mate.x);
+    assert.equal(hero.action.facing,-dir);
+  }
+});
+
 test('Normals start on the first 60 Hz frame. A low input no longer snaps to the full crouch',()=>{
   for(const id of ids)for(const dir of [1,-1]){
     const buttons=[{punch:true},{kick:true},{highKick:true},{down:true,punch:true},{down:true,kick:true}];
@@ -42,6 +154,7 @@ test('Normals start on the first 60 Hz frame. A low input no longer snaps to the
       advanceWhile(m,()=>f.action?.phase==='startup');
       assert.equal(list(m,'hit').length,1,label);
       assert.equal(f.action.phase,'active',label);
+      assert.equal(Rig.debugPose(f).phase,'Kontakt',label);
       assert.ok(f.action.t-f.action.definition.startup<1/120+1e-8,label);
       advanceWhile(m,()=>f.action?.phase==='active');
       assert.equal(Rig.attackShape(f).length,0,label);
@@ -223,5 +336,161 @@ test('Changing low life posture alone does not slow down a fighter or change the
       assert.equal(a.action?.phase,b.action?.phase);
       assert.equal(a.action?.t,b.action?.t);
     }
+  }
+});
+
+function plantedFeet(f){
+  const p=Rig.pose(f);
+  const feet=f.id==='ted'?p.legs.map(l=>[l.paw,l.near?9:12]):[[p.frontFoot,12],[p.rearFoot,12]];
+  return feet.map(([[x,y],pad])=>Math.abs(y+pad)<1e-8?f.x+x*f.facing:null);
+}
+
+test('Equal pressure plants every shoe and paw without walking, dust or sound until release',()=>{
+  for(const id of ids){
+    const m=duel(id,id,260),[a,b]=m.s.fighters;
+    const press=()=>tick(m,{right:true},{left:true});
+    for(let i=0;i<120;i++)press();
+    const stance=()=>[a,b].map(f=>[f.x,f.travel,f.walk,...plantedFeet(f)]);
+    const held=stance();
+    assert.ok(held.flat().every(Number.isFinite),id);
+    m.events.length=0;
+    for(let i=0;i<240;i++){
+      press();
+      assert.deepEqual(stance(),held,id);
+      assert.equal(a.state,'brace',id);assert.equal(b.state,'brace',id);
+      assert.ok(!m.s.effects.some(e=>e.kind==='dust'),id);
+    }
+    assert.equal(list(m,'footfall').length,0,id);
+    tick(m,{right:true});
+    assert.ok(a.x>held[0][0]&&a.travel>held[0][1]&&a.state==='walk',id);
+    assert.ok(b.x>held[1][0]&&b.travel===held[1][1]&&b.walk===held[1][2],id);
+  }
+});
+
+test('Forward and reverse steps sound once when the visible foot lands and raise dust there',()=>{
+  for(const id of ids)for(const dir of [1,-1]){
+    const m=duel(id,'lara',410*dir),a=m.s.fighters[0];
+    let feet=plantedFeet(a),distance=0;
+    for(const sign of [dir,-dir]){
+      let contacts=0;
+      for(let i=0;i<100;i++){
+        const x=a.x;
+        m.events.length=0;
+        tick(m,{right:sign>0,left:sign<0});
+        distance+=Math.abs(a.x-x);
+        assert.ok((a.x-x)*sign>0&&Math.abs(a.travel-(a.x-520)*dir)<1e-7,id);
+        assert.ok(Math.abs(a.walk-distance*Math.PI/(id==='ted'?120:171))<1e-7,id);
+        const prev=feet;feet=plantedFeet(a);
+        if(a.blendTime>0)continue;
+        const landed=feet.filter((x,j)=>x!==null&&prev[j]===null);
+        const steps=list(m,'footfall');
+        assert.equal(steps.length,landed.length,[id,dir,sign,i].join('/'));
+        for(const [j,x] of landed.entries()){
+          assert.ok(steps[j].slot===0&&steps[j].y===FLOOR_Y&&Math.abs(steps[j].x-x)<1e-6);
+          assert.ok(m.s.effects.some(e=>e.kind==='dust'&&!e.t&&e.y===FLOOR_Y&&Math.abs(e.x-x)<1e-6));
+          contacts++;
+        }
+      }
+      assert.ok(contacts>=(id==='ted'?7:2),id);
+    }
+  }
+});
+
+test('Restarting a walk never sounds a resting foot or a paw still raised from guard or a jump',()=>{
+  for(const id of ids)for(const change of ['rest','block','jump']){
+    const m=duel(id,id,640),a=m.s.fighters[0];
+    const stop={martin:34,diana:33,lara:28,ted:12}[id];
+    let contacts=0;
+    for(let i=0;i<210;i++){
+      m.events.length=0;
+      tick(m,{right:change!=='rest'||i<stop||i>=stop+40,
+        up:change==='jump'&&i===30,block:change==='block'&&i>20&&i<40});
+      const steps=list(m,'footfall');
+      if(change==='rest'&&i===stop+40)assert.equal(steps.length,0,id);
+      for(const e of steps){
+        assert.ok(plantedFeet(a).some(x=>x!==null&&Math.abs(x-e.x)<1e-6),[id,change,i].join('/'));
+        contacts++;
+      }
+    }
+    assert.ok(contacts>0);
+  }
+});
+
+test('Only movement under a fighter’s own power counts when pushing, resisting or retreating',()=>{
+  for(const dir of [1,-1])for(const other of [0,-1,1]){
+    const m=duel('lara','martin',dir*80),[a,b]=m.s.fighters;
+    const move=d=>({right:d>0,left:d<0}),x=a.x,y=b.x;
+    for(let i=0;i<120;i++)tick(m,move(dir),move(dir*other));
+    assert.ok((b.x-y)*dir>0&&Math.abs(a.travel-(a.x-x)*dir)<1e-7);
+    const retreat=other===1?FIGHTERS.martin.speed:0;
+    assert.ok(Math.abs(b.travel+retreat)<1e-7&&Math.abs(b.walk-retreat*Math.PI/171)<1e-7);
+    assert.equal(list(m,'footfall').some(e=>e.slot===1),!!retreat);
+  }
+});
+
+test('Corner pressure stops after the final separation pass, including both members of the duo',()=>{
+  for(const dir of [1,-1])for(const duo of [false,true]){
+    const m=duo?duel('martin','duo',82*dir,{mode:'arcade'}):duel('martin','diana',82*dir);
+    const [a,b,c]=m.s.fighters,wall=dir>0?sandbox.TedbatModel.WIDTH-90:90;
+    if(duo){b.ai.think=c.ai.think=50;c.x=b.x+dir*80;}
+    const press=()=>tick(m,{right:dir>0,left:dir<0});
+    for(let i=0;i<100;i++)press();
+    assert.ok(a.travel>0&&Math.abs(a.travel-(a.x-520)*dir)<1e-7);
+    for(let i=0;i<750;i++)press();
+    assert.equal((c||b).x,wall);
+    const snapshot=()=>m.s.fighters.map(f=>[f.x,f.travel,f.walk]);
+    const held=snapshot();m.events.length=0;
+    for(let i=0;i<120;i++)press();
+    assert.deepEqual(snapshot(),held);assert.equal(a.state,'brace');
+    assert.equal(list(m,'footfall').length,0);
+    assert.ok(!m.s.effects.some(e=>e.kind==='dust'));
+  }
+});
+
+test('A dash into the wall cannot create dust, footsteps or distance',()=>{
+  for(const dir of [-1,1]){
+    const m=duel('ted','lara',-340*dir),a=m.s.fighters[0];
+    a.x=dir>0?sandbox.TedbatModel.WIDTH-90:90;
+    const input={right:dir>0,left:dir<0};
+    tick(m,input);tick(m);tick(m,input);
+    assert.equal(list(m,'dash').length,1);
+    for(let i=0;i<24;i++){
+      tick(m,input);
+      assert.equal(a.state,'brace');
+      assert.ok(!m.s.effects.some(e=>e.kind==='dust'));
+    }
+    assert.equal(list(m,'footfall').length,0);
+    assert.equal(a.travel,0);
+  }
+});
+
+test('Hit stop, recoil, grapples, advancing specials and teleports never add voluntary steps',()=>{
+  for(const [id,key,event] of [['martin','punch','hit'],['martin','grab','grip'],['diana','special3','hit'],['lara','special3','teleport']]){
+    const m=duel(id,'martin'),[a,b]=m.s.fighters;
+    for(let i=0;i<180;i++){
+      const frozen=m.s.hitStop>1e-8,x=a.x,y=b.x;
+      tick(m,{[key]:!i});
+      if(frozen)assert.deepEqual([a.x,b.x],[x,y]);
+      assert.deepEqual([a.travel,a.walk,b.travel,b.walk],[0,0,0,0],key);
+    }
+    assert.equal(list(m,event).length,1,key);assert.equal(list(m,'footfall').length,0);
+    assert.ok(event==='teleport'?a.x>b.x:b.x!==655,key);
+  }
+});
+
+test('Leaving a brace preserves the timing and full reach of a normal punch',()=>{
+  for(const id of ids){
+    const m=duel(id,id,260),idle=duel(id,id,260);
+    for(let i=0;i<120;i++){tick(m,{right:true},{left:true});tick(idle);}
+    const [a,b]=m.s.fighters,[r,s]=idle.s.fighters;
+    assert.equal(a.state,'brace');
+    // Hold both targets out of reach so hit reactions cannot bend either arm.
+    r.x=a.x;s.x=b.x=a.x+400;
+    for(let i=0;i<60;i++){
+      tick(m,{punch:!i});tick(idle,{punch:!i});
+      assert.equal(a.action?.phase,r.action?.phase,id);
+      assert.deepEqual(Rig.attackShape(a),Rig.attackShape(r),id);
+    }
+    assert.equal(list(m,'attack').length,1);assert.equal(a.action,null);
   }
 });

@@ -163,6 +163,16 @@ def smoke(browser):
     ev("until(()=>by('practiceReadout').dataset.result==='success')")
     assert ev("statusNow().drill.tries===2 && statusNow().drill.wins===1")
     page.keyboard.press('Escape')
+    page.select_option('#counterMode','cross')
+    page.click('#resumeBtn')
+    for side in (1,-1):
+        assert ev('Math.sign(current.s.fighters[1].x-current.s.fighters[0].x)')==side
+        ev("until(()=>by('practiceGoal').textContent==='Jetzt Faust!')")
+        page.keyboard.press('j')
+        ev("until(()=>by('practiceGoal').textContent==='Landung abgefangen')")
+        assert ev("statusNow().drill.result==='success'")
+        page.keyboard.press('r')
+    page.keyboard.press('Escape')
     page.select_option('#counterMode','off')
     assert not page.is_disabled('#guardMode')
     page.click('#resumeBtn')
@@ -174,6 +184,35 @@ def smoke(browser):
     page.keyboard.press('NumpadAdd')
     ev('step(2)')
     assert ev("statusNow().fighters[1].action.key==='highKick'")
+    # Two independently held keys, audible steps until contact, then a real trade.
+    ev("""() => {
+      game.start({mode:'local',fighter:'diana',opponent:'diana',arena:'office'});readyFight();
+      const [a,b]=current.s.fighters;a.x=510;b.x=770;
+      const consume=painter.consume,play=TedbatAudio.prototype.step;
+      window.feet=[];window.sounds=0;
+      painter.consume=function(events){
+        for(const e of events)if(e.type==='footfall')feet.push(e.slot);
+        return consume.call(this,events);
+      };
+      TedbatAudio.prototype.step=function(id,land){if(!land)sounds++;return play.call(this,id,land)};
+      window.stopCounting=()=>{delete painter.consume;TedbatAudio.prototype.step=play};
+    }""")
+    page.keyboard.down('d')
+    page.keyboard.down('ArrowLeft')
+    ev("window.skipPaint=true;step(60);window.skipPaint=false;step()")
+    assert ev("current.s.fighters.every(f=>f.state==='brace')&&feet.includes(0)&&feet.includes(1)&&feet.length===sounds")
+    count=ev('sounds')
+    ev("window.skipPaint=true;step(120);window.skipPaint=false;step();stopCounting()")
+    assert ev('[sounds,feet.length]')==[count,count]
+    page.keyboard.up('d')
+    page.keyboard.up('ArrowLeft')
+    ev("current.s.fighters.forEach(f=>f.hp=1)")
+    page.keyboard.down('j')
+    page.keyboard.down('Numpad1')
+    ev('step(9)')
+    assert ev("current.s.draw&&current.s.phase==='roundover'&&current.s.fighters.every(f=>!f.hp)")
+    page.keyboard.up('j')
+    page.keyboard.up('Numpad1')
     ev("game.start({mode:'survival',fighter:'martin',opponent:'ted',arena:'gate'});readyFight();current.s.fighters[0].hp=47;decisive();finishFight()")
     assert ev("statusNow().streak===1 && !by('reviewReplay').hidden")
     page.click('#reviewReplay')
@@ -247,6 +286,16 @@ def touch_counters(browser):
         }"""),(width,height)
         page.tap('#trainingQuickResetBtn')
         assert ev("statusNow().drill.phase==='ready' && statusNow().drill.wins===1")
+        page.tap('#pauseBtn')
+        page.select_option('#counterMode','cross')
+        page.tap('#resumeBtn')
+        ev("for(let i=0;i<260&&by('practiceGoal').textContent!=='Jetzt Faust!';i++)step(1,20)")
+        assert ev("by('practiceGoal').textContent==='Jetzt Faust!'")
+        page.tap('#touchPunch')
+        ev('step(37,20)')
+        assert ev("by('practiceGoal').textContent==='Landung abgefangen'")
+        page.tap('#trainingQuickResetBtn')
+        assert ev("statusNow().fighters[1].x<statusNow().fighters[0].x")
         assert not errors,errors[:2]
         page.close()
 
