@@ -1,6 +1,8 @@
 import {editions} from './extras.js'
 // Meter. X nach Osten, Z nach Süden. Höhe der Interaktionspunkte ab Werkboden.
 export const spots = {
+  flare:[20.3,1.46,48.5], rivet:[54.97,1.47,11.63], shield:[96.39,5.99,23.64],
+  air:[69.55,1.45,59.05], baton:[77.36,5.99,5.15],
   newspaper:[15.9,1.05,74], call:[15,1.276,65.84], card:[6,1.35,50],
   dual:[7,1,56], med1:[6,1,54], bottle:[15.7,1.05,76], entrance:[19.75,1.25,32.5],
   mp:[18.2,1.05,28], ammo1:[16.9,1.05,28], bow:[30,2,28], hook:[29,2.5,26],
@@ -82,6 +84,7 @@ export function gateLift(s,name) {
     const start=closedAt(s.victoryAt??s.t);
     return start+(1-start)*ease((s.t-(s.victoryAt??-3))/.85);
   }
+  if(name==='staff')return s.flags.staff?ease((s.t-(s.crew?.gateAt??-2))/1.12):0;
   if(name==='crane')return s.hoist??(s.flags.crane?ease((s.t-s.hoistAt)/5):0);
   if(name==='lift')return s.flags.lift?ease((s.t-s.openAt)/.94):0;
   if(!s.flags[name])return 0;
@@ -118,6 +121,7 @@ export function floorAt(x,z,y=0,s) {
     return floor;
   }
   // Nur die Anbauten verschieben die bisherige Werkgrenze.
+  if(x>=100&&x<=115&&z>=46&&z<=66)return 0;
   const west=x>=.4&&x<4&&z>=40&&z<=64.5
   const north=z>=.4&&z<4&&x>=6&&x<=33.7
   if(!west&&!north&&(z<4||z>84||x<0||x>104||(z<66&&(x<4||x>100))))return -50;
@@ -186,11 +190,29 @@ east(64,100,66,0,1.1,'plaster');
 east(64,72,66,1.1,4.2,'glass'); windowRun('rampe',72,80,66,true,1.1,4.2,3); east(80,81.34,66,1.1,4.2,'glass');
 east(83.46,89,66,1.1,4.2,'glass'); windowRun('ost',89,97,66,true,1.1,4.2,3); east(97,100,66,1.1,4.2,'glass');
 east(81.34,83.46,66,1.1,2.1,'glass'); east(81.34,83.46,66,4.34,.96,'glass'); east(64,100,66,5.3,4.7,'plaster');
-east(100,104,66,0,3,'wire');
+east(100,101,66,0,3.5,'plaster');door(east,101,103.5,66,0,2.61,3.5,'staff');east(103.5,115,66,0,3.5,'plaster');
 // Alte Botenkammer mit niedriger Aktenrutsche. Die zweite Öffnung ist
 // auch aus dem Hof nur geduckt begehbar. Beide Wege bleiben freiwillig.
 south(4,42.6,4);south(42.6,44.5,4,1.34,8.66,'lintel');south(44.5,59.9,4)
-south(59.9,62.1,4,2.48,7.52,'lintel');south(62.1,66,4);south(4,66,100)
+south(59.9,62.1,4,2.48,7.52,'lintel');south(62.1,66,4);south(4,51.7,100);door(south,51.7,54.1,100,0,2.65,10)
+south(54.1,60.5,100);door(south,60.5,62.9,100,0,2.65,10);south(62.9,66,100)
+// Personalanbau, Ostseite. Alle Tischplatten und Kabinen sind echte Deckung.
+east(100,115,46,0,3.5,'plaster');south(46,66,115,0,3.5,'plaster')
+for(const z of [51,55,60])east(104,115,z,0,3.5,'partition',.18)
+for(const [a,b,m] of [[46,51,49],[51,55,53],[55,60,57.4],[60,66,62.6]]){
+ south(a,m-.93,104,0,3.5,'plaster',.18);door(south,m-.93,m+.93,104,0,2.43,3.5)
+ south(m+.93,b,104,0,3.5,'plaster',.18)
+}
+for(const [x,z,w,h,d,mat] of [
+ [109.9,47.02,8.2,.94,1.1,'wood'],[114.23,49.1,.86,2.24,3.1,'metal'],
+ [107.38,51.65,4.2,.87,.86,'tile'],[109.9,58.04,3.92,.82,1.19,'wood'],
+ [109.87,56.91,3.39,.47,.36,'wood'],[109.87,59.19,3.39,.47,.36,'wood'],
+ [114.14,57.7,1.14,2.07,3.43,'metal'],[109.63,64.31,4,.92,1.26,'wood'],
+ [114.12,63,1.05,2.36,4.8,'metal'],[100.66,56.93,.8,2.16,3.43,'metal']
+])prop('staffFurn',mat,x,z,w,h,d)
+for(const z of [51.99,53.99])prop('staffFurn','tile',114.12,z,1.08,.77,.64)
+south(51.1,52.12,112,0,2.04,'partition',.1);east(112,115,53,0,2.04,'partition',.1)
+
 south(40,64.5,.4,0,3.45,'brick',.24)
 east(.4,4,40,0,3.45,'brick',.24);east(.4,4,64.5,0,3.45,'brick',.24)
 prop('chute','metal',3.1,43.55,1.8,.3,1.9,1.34)
@@ -356,6 +378,16 @@ export function damageScale(s,b){
 export function tedPosition(s) {
   const t=s.t,f=s.flags,atHome={x:16.035,y:1.031,z:73.27,yaw:1.03,visible:true};
   if(s.mode==='title')return atHome;
+  const cat=s.crew?.cat
+  if(cat&&t<cat.until&&!s.op){
+    const a=t-cat.start,h=cat.goal,r=cat.origin
+    const u=ease(a/1.54)-ease(1-(cat.until-t)/1.38)
+    const pet=cat.kind==='pet',quiet=!!cat.abort,back=cat.until-t<1.38
+    return {x:r.x+(h.x-r.x)*u,y:r.y+(h.y-r.y)*u+.008,z:r.z+(h.z-r.z)*u,
+     yaw:Math.atan2(h.x-r.x,h.z-r.z)+(back||pet&&a>1.54?Math.PI:0),
+     visible:true,gait:u>.01&&u<.99?1:0,duct:!pet,latch:pet&&u>.8?.52+.42*Math.sin(a*6):0,
+     jump:pet?.08*(1+Math.sin(a*7)):0,crouch:quiet?1:1-u,curl:pet?u*.95:0}
+  }
   if(s.practice)return {...atHome,visible:false};
   if(f.started&&Number.isFinite(s.tedReturnAt)){
     const a=Math.max(0,t-s.tedReturnAt),out=ease(a/.54),run=ease((a-.43)/.88),jump=cut((a-1.31)/.53);

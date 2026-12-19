@@ -1,7 +1,7 @@
 // Ortsfeste Bediengeräusche und die beweglichen Schallquellen der Folgemissionen.
 import {editions,tramPose,boatPose,tubePose} from '../extras.js'
 import {darkAt,cartAt} from '../revier.js'
-import {cycles,pulse,railSpeed,liftLevel,counterPosition,steamAge} from '../soundscape.js'
+import {cycles,pulse,railSpeed,liftLevel,counterPosition,steamAge,bahnfahrt,imTunnel} from '../soundscape.js'
 
 const cut=x=>Math.max(0,Math.min(1,x))
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)
@@ -13,6 +13,12 @@ export const rooms={
 export function soundRoom(s){
  const {x,y,z}=s.p
  switch(s.op){
+ case 'bahnhof':return y>3?'signal':'depot'
+ case 'hotel':return s.transit?'cabin':y>8||y>=4.5&&z>40?'roof':y>4?'archive':'atrium'
+ case 'server':return x<23?'mail':x>40?'tube':'safe'
+ case 'zug':return y>3?'roof':'cabin'
+ case 'sturm':return y>4&&z>51?'customs':'dock'
+ case 'villa':return z>48||x<30&&z>35?'roof':x>30&&z<24?'safe':'bank'
  case 'tower':return s.transit?.kind==='lift'?'cabin':y>=14?'roof':y<4.5?'atrium':'archive'
  case 'depot':return y>4.5&&x>=38&&x<=56&&z>=32&&z<=47?'signal':'depot'
  case 'port':return x<29&&z>56?'customs':'dock'
@@ -21,6 +27,12 @@ export function soundRoom(s){
  }
 }
 export const contacts={
+ gepaeck:['latch','paper3'],fach:['open','key'],weiche:['railPoints','lineBell'],billet:['paper2','key'],
+ buch:['paper1','stampTable'],hotelLift:['shutter'],suite:['latch','camera'],linse:['camera','roller'],antenne:['squelch','verified'],
+ strom:['breakerOff','breakerOn'],kaltA:['lever','airValve'],kaltB:['lever','airValve'],bankrot:['tapeStart','latch'],fracht:['register','paper1'],
+ post:['rollTear0','gateOpen'],luke:['latch','shutter'],bremse:['coupler','airValve'],brief:['paper3','radio'],
+ stromkai:['breakerOn'],ketteA:['hook','chainLoad'],ketteB:['hook','chainLoad'],praege:['stampTable','latch'],seefunk:['squelch','radio'],
+ loge:['bell','gateOpen'],fluegel:['latch','piano'],buchwand:['paper2','gateOpen'],tresor:['vaultBolts','paper3'],satz:['register','stampTable'],ausgabe:['verified','roller'],
  pass:['click'],current:['breakerOn'],index:['paper3','key'],reel:['tapeStart'],lift:['shutter'],
  original:['open','tapeStart'],studio:['click','squelch'],west:['lever','roller'],east:['lever','roller'],air:['tapeStart'],
  orders:['paper1'],keyring:['hook','latch'],a:['railPoints'],b:['railPoints'],signal:['lever','alarm'],
@@ -91,6 +103,50 @@ export function soundscape(s,history,at,bed){
   if(!fixture||gap(lamp,p)<gap(fixture,p))fixture=lamp
  }
  bed('lamp',fixture&&[fixture.x,fixture.y-.17,fixture.z],fixture?.092:0,10,1,.107)
+ if(op==='bahnhof'){
+  for(const side of [-1,1]){
+   const q=bahnfahrt(t,side,p)
+   bed('railRun',[q.x,.45,q.z],.051+.47*q.speed,43,.69+.43*q.speed,.09,'reise'+side)
+  }
+  bed('belt',[p.x<27?18:36,2.1,p.z<28?17:40],.16,13,1.12)
+  periodic('einzug',24,8.1,()=>at('airValve',[-4,1,58],.47,49,.77))
+  periodic('abfahrt',24,16.7,()=>at('lineBell',[-4,3,42],.58,63,1.22))
+ }
+ if(op==='hotel'){
+  const drive=s.transit?Math.sin(Math.PI*cut((t-s.transit.start)/s.transit.duration)):0
+  bed('liftDrive',[24,p.y+1.5,2.1],.49*drive,15,.74+drive*.38,.067)
+  bed('quayWater',[p.x,2,55],p.y>=4?.31:.12,21,.89)
+  periodic('pendel',1,.26,n=>at('tick',[23,3,43],.16,18,n%2?1.08:.9))
+ }
+ if(op==='server'){
+  bed('vaultVent',[p.x<41?31:52,4,p.z],f.strom?.28:.43,23,f.strom?.76:1.26)
+  for(const [i,z] of [10,55].entries()){
+   const on=i?f.kaltB:f.kaltA
+   bed('pipeAir',[31,2.6,z],on?.45:.093,29,on?1.03:.7,.1,'kuehlring'+i)
+  }
+  periodic('kondensat',3.65,1.1,n=>at('drip',[31,2,13+n%5*10],.27,24,1+n%3*.1))
+ }
+ if(op==='zug'){
+  const innen=imTunnel(s)
+  bed('railRun',null,.33+innen*.16,1,1.33-innen*.18,.09)
+  bed('roofWind',null,p.y>3?.37:.058,1,1.17-innen*.45,.16)
+  periodic('stoss',2.33,.63,n=>at('railPoints',[n%2?0:12,0,p.z-4],.28,17,1.23))
+ }
+ if(op==='sturm'){
+  const shelter=p.y>4&&p.z>51&&p.z<67&&p.x>46&&p.x<65
+  bed('rain',null,shelter?.079:.285,1,.94,.16,'gewitter')
+  bed('quayWater',[41,1,p.z],.49,43,1.33)
+  bed('roofWind',null,.22+.12*Math.cos(t*.55),1,.97+Math.cos(t*.47)*.17,.13)
+  bed('boatEngine',[59,3,44],.31,49,.67)
+  periodic('pegel',13,3.24,()=>{at('contactArc',[16,11,14],.49,91,.63);at('crash',[11,12,11],.67,111,.38,7,.12);at('blowdown',[7,8,7],.71,95,.43,7,.23)})
+  periodic('boje',17,10.83,()=>at('shipHorn',[75,4,50],.43,79,.84))
+ }
+ if(op==='villa'){
+  bed('belt',[47,2,35],f.satz?.42:.095,27,f.satz?1:.59)
+  periodic('uhr',1,.34,n=>at('tick',[19,3,23],.22,23,n%2?1.01:.84))
+  if(f.fluegel)periodic('walze',1.26,.01,n=>at('piano',[9,1,9],.21,28,[1,1.5,1.335,1.25][n%4]))
+  if(final)periodic('auslauf',.59,0,()=>at('roller',[39,1,32],.36,29,1.16))
+ }
  if(op==='tower'){
   const roof=cut((p.y-12.2)/2.7)
   let pane=null

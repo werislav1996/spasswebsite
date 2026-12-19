@@ -1,4 +1,14 @@
-# FEHLDRUCK · Ton der Nachtschicht und der fünf Sondereinsätze
+# FEHLDRUCK · Klang der beiden Kampagnen und der fünf Sondereinsätze
+
+## Phase 7 und 8 · Druck, Distanz und Funk
+
+Der Audiokontext hält **627 Klänge**. Die 379 Aufnahmen in der Werkbank und 195 gesprochenen deutschen Zeilen kommen aus den beiden PCM-Dateien. General Ted steuert drei weitere Aufnahmen bei. Beim ersten Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 45 Puffer für die fünf neuen Waffen und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
+
+Eine nahe Explosion dämpft kurz die Höhen im Spielkanal. Stärke und Erholung hängen vom Abstand und den Hindernissen ab. Dialog und Menü bleiben verständlich. Geschlossene Tore dämpfen Pegel und Höhen. Die Ausrüstung klappert beim Sprint deutlicher als beim Gehen. In geduckter Haltung bleibt sie still. Die Werkstatt hat Metallboden, der Waschraum Fliesen, das Pausenzimmer Holz und das Büro einen mit Papier bedeckten Boden.
+
+Diana antwortet mit Blechbläsern, Lara mit gedämpften Saiten, Ted mit einem kurzen rhythmischen Motiv. Jeder der sechs Zwischengegner hat eine eigene Tonlage für seinen Befehl. In der [Zweiten Schicht](ZWEITE-SCHICHT.md) folgen sechs Partituren der jeweiligen Umgebung. Zugfahrt und Gewitter steuern auch, wann Schritte im Lärm untergehen. Die vier Schlussszenen der ersten Ausgabe haben je einen gesprochenen Nachtrag.
+
+Der Browserlauf in [audio.browser.py](tests/audio.browser.py) prüft beide Kanalbelegungen, die fünf neuen Zweitfunktionen, Gehäuse, Abstand zur Explosion und Begleitmotive. Für den Lautsprechertest auf iPhone und Android gilt [SPIELTEST.md](SPIELTEST.md).
 
 ## Phase 6 · Raumklang, Atem und Werksschutz
 
@@ -43,7 +53,7 @@ Nach dem Einweisen rastet der Rückwärtsgang ein. Zwischen 0,41 und 4,51 Sekund
 
 ## Waffen, Beute und Warnungen
 
-Jede der 15 Waffen besitzt vier eigene Aufnahmen für den Abzug oder Schlag und eine gesonderte Gehäuseresonanz. Die Hand löst zuerst den mechanischen Kontakt aus. Danach folgen Rasten, Feder und Gehäuse mit zur Waffe passender Verzögerung. Links und rechts geführte Magazine bleiben im Panorama unterscheidbar. An der näheren Seitenwand erklingt die erste Reflexion stärker. Papier dämpft sie mehr als Holz oder Beton.
+Jede der 15 ursprünglichen Waffen besitzt vier eigene Aufnahmen für den Abzug oder Schlag und eine gesonderte Gehäuseresonanz. Die Hand löst zuerst den mechanischen Kontakt aus. Danach folgen Rasten, Feder und Gehäuse mit zur Waffe passender Verzögerung. Links und rechts geführte Magazine bleiben im Panorama unterscheidbar. An der näheren Seitenwand erklingt die erste Reflexion stärker. Papier dämpft sie mehr als Holz oder Beton.
 
 | Waffe | Erkennbarer Klang |
 | --- | --- |
@@ -121,8 +131,8 @@ Phase 6 ergänzt 45 Aufnahmen für Geräusche, Musik und Raumantworten, 34 gespr
 ## Herkunft
 
 - [presswerk.py](audio/presswerk.py) erzeugt sämtliche 379 eigenen Effekt- und Instrumentenaufnahmen einschliesslich Raumtexturen. [werk.wav](audio/werk.wav) enthält PCM mit 32 kHz, 16 Bit und einem Kanal. [werk.js](audio/werk.js) verzeichnet die Samplegrenzen. Das Skript verwendet NumPy, Hüllkurven, Resonanzmodelle, Tonhöhenverläufe, gefiltertes Rauschen und deterministische Varianten. Es benötigt kein Ausgangssample.
-- Zusätzlich zu den 15 Waffen haben die gedämpfte Korrex, Doppelabzug, Sprühkapsel, Hochdruck und schwerer Stangenschlag je vier eigene Aufnahmen. Die Doppel-Korrex spielt die Schüsse versetzt. Die Sehne hat eine ausklingende harmonische Reihe, die Flinte mehrere gestaffelte Rauschbänder, das Gewehr eigene verzögerte Echos. Der Aufschlag des Bolzens entsteht beim Kontakt im Spiel. Trommel, Ladegriff, Repetieren und Hülsen werden getrennt ausgelöst. Ein leeres Magazin trifft nach 380 ms auf dem Boden auf. Bei einem taktischen Wechsel hört man den Stoff der Magazintasche. Das Rollenpaar der Schnellzug-Armbrust erklingt beim Spannen und beim Abschuss. Die Mündungsbremse des Sturmkarabiners bekommt zwei kurze, leicht versetzte Druckstösse.
-- [stimmen.py](audio/stimmen.py) vertont die 140 gesprochenen deutschen Zeilen aus [dialogue.js](dialogue.js) lokal mit Piper 1.9.2. Mit `--ergaenzen` übernimmt es die bereits vorhandenen Aufnahmen bei unverändertem Wortlaut. [satz.wav](audio/satz.wav) enthält Mono-PCM mit 16 kHz, [stimmen.js](audio/stimmen.js) den Index nach Rolle und Wortlaut. Die Rollenstimmen beruhen auf den Modellen de_DE-thorsten-high und de_DE-kerstin-low. Ihre lokal geprüften Modellkarten nennen [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin) mit CC0. Diana und Lara haben unterschiedliche Geschwindigkeit, Lage und Filterung. Der Korrektor hat eine tiefe Maskenresonanz, die Wache einen schmalen Funkkanal. Es wurden keine Personenstimmen nachgeahmt. Die Modelle gehören nicht zur Auslieferung.
+- Zusätzlich zu den 15 ursprünglichen Waffen haben die gedämpfte Korrex, Doppelabzug, Sprühkapsel, Hochdruck und schwerer Stangenschlag je vier eigene Aufnahmen. Die Doppel-Korrex spielt die Schüsse versetzt. Die Sehne hat eine ausklingende harmonische Reihe, die Flinte mehrere gestaffelte Rauschbänder, das Gewehr eigene verzögerte Echos. Der Aufschlag des Bolzens entsteht beim Kontakt im Spiel. Trommel, Ladegriff, Repetieren und Hülsen werden getrennt ausgelöst. Ein leeres Magazin trifft nach 380 ms auf dem Boden auf. Bei einem taktischen Wechsel hört man den Stoff der Magazintasche. Das Rollenpaar der Schnellzug-Armbrust erklingt beim Spannen und beim Abschuss. Die Mündungsbremse des Sturmkarabiners bekommt zwei kurze, leicht versetzte Druckstösse.
+- [stimmen.py](audio/stimmen.py) vertont die 195 gesprochenen deutschen Zeilen aus [dialogue.js](dialogue.js) lokal mit Piper 1.9.2. Mit `--ergaenzen` übernimmt es die bereits vorhandenen Aufnahmen bei unverändertem Wortlaut. [satz.wav](audio/satz.wav) enthält Mono-PCM mit 16 kHz, [stimmen.js](audio/stimmen.js) den Index nach Rolle und Wortlaut. Die Rollenstimmen beruhen auf den Modellen de_DE-thorsten-high und de_DE-kerstin-low. Ihre lokal geprüften Modellkarten nennen [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin) mit CC0. Diana und Lara haben unterschiedliche Geschwindigkeit, Lage und Filterung. Der Korrektor hat eine tiefe Maskenresonanz, die Wache einen schmalen Funkkanal. Es wurden keine Personenstimmen nachgeahmt. Die Modelle gehören nicht zur Auslieferung.
 - Ted verwendet die lokalen Ausschnitte mew, mrr und purr von Kerzoven aus [Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow), CC0 1.0, über [clips.js](../assets/audio/clips.js). Siehe [Credits](../assets/audio/CREDITS.txt). Die übrigen Sprach- und Effektclips dieser gemeinsamen Sammlung werden nicht abgespielt.
 
 ## Mischung und Prüfung
@@ -150,7 +160,7 @@ Die technische Prüfung am 19. Dezember 2026 ergab für den untersuchten Stand f
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| PCM-Grenzen, Inhalt, vier verschiedene Takes, Wortlautindex, Einsatz der Instrumente und Maschinenstille | Bestanden. 379 eigene Klänge und 140 gesprochene Zeilen. Die grösste gemessene Verzögerung bis zur Amplitude 2000/32768 in den Schussdateien betrug 0,469 ms. Dies misst den Dateianfang, die Audiolatenz des Geräts ist separat. |
+| PCM-Grenzen, Inhalt, vier verschiedene Takes, Wortlautindex, Einsatz der Instrumente und Maschinenstille | Bestanden. 379 eigene Klänge in der Werkbank und 195 gesprochene Zeilen. Die grösste gemessene Verzögerung bis zur Amplitude 2000/32768 in den Schussdateien betrug 0,469 ms. Dies misst den Dateianfang, die Audiolatenz des Geräts ist separat. |
 | Chrome 159.0.8154.108, Desktop 1366 × 768 und emuliertes Mobilformat 740 × 360 | Bestanden. Alle 522 Clips einschliesslich Ted geladen. Die Prüfung ordnete jedem gesprochenen Satz seinen Web-Audio-Puffer mit korrekter Länge, Abtastrate und Rolle zu. Zwei einzeln abgegriffene Kanäle am Desktop, Mono bei 9 % Hauptpegel im Touchformat. Beim Signal von rechts betrugen die gemessenen Effektivwerte links 0,035, rechts 0,278 und im separaten Monotest 0,016. |
 | Bedienung und Wachwechsel | `tests/audio-hof.py` speicherte die umgeschaltete Abstimmung auf Desktop und Touch, lud die Spieleinstellungen neu und aktivierte die ursprüngliche Abstimmung. Bei der Paarung im Hof antwortete der zweite Posten von seiner neuen Position. Im zweiten Versuch blieb der gefallene Partner stumm. |
 | Faltung und Vorbeiflug | Die Messung hinter beiden Faltungen ergab beim langen Feld einen Spitzenwert von rund 0,007 im Büro und 0,187 an der Rotation. Der Vorbeiflug wechselte die Stereoseite. Mehrfachereignisse derselben Schrotladung wurden abgefangen. |

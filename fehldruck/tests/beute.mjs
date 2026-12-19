@@ -154,7 +154,7 @@ for(const op of [null,...Object.keys(specials)]){
   assert.equal(restore(JSON.stringify(s),s.op),null)
  }
 }
-console.log(splashes+' Farbtreffer auf sechs Karten gespeichert und geladen.')
+console.log(splashes+' Farbtreffer auf '+(1+Object.keys(specials).length)+' Karten gespeichert und geladen.')
 for(const b of [...screens,...inkCans]){
  const s=start()
  Object.assign(s.p,{x:b.x,y:b.kind==='screen'?5:0,z:b.z+(b.kind==='screen'?1.55:b.damageId==='farbe2'?.88:2.2)})
@@ -171,4 +171,4 @@ for(const b of [...screens,...inkCans]){
   assert.deepEqual(saved(s).tracks,s.tracks)
  }
 }
-console.log('10 frontale Positionen, 93 Rufzeiten, Wagen, Schacht, Beute, Kartenvorrang, Magazingrenze, volle Kiste, Wand, Stockwerk, Archiv, fünf Tauschplätze, '+screens.length+' Bildschirme und drei Druckfarben bestanden.')
+console.log('10 frontale Positionen, 93 Rufzeiten, Wagen, Schacht, Beute, Kartenvorrang, Magazingrenze, volle Kiste, Wand, Stockwerk, Archiv, '+Object.keys(specials).length+' Tauschplätze, '+screens.length+' Bildschirme und drei Druckfarben bestanden.')

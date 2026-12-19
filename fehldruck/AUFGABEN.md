@@ -1,4 +1,12 @@
-# FEHLDRUCK · Aufgaben für die nächste Ausgabe
+# FEHLDRUCK · Aufgaben und Veröffentlichung
+
+## Phase 7 und 8 · Nacht- und Frühschicht
+
+[Aufgabenliste](PHASE-7-8.md) · [Prüfprotokoll](ABNAHME.md) · [Sechs neue Kapitel](ZWEITE-SCHICHT.md) · [Werksschutz](WERKSSCHUTZ.md) · [20 Waffen](WAFFEN.md)
+
+Die lokale Abnahme umfasst die erste Kampagne, fünf Einzelmissionen, sechs Duelle, die Zweite Schicht und den Datentransfer zwischen Browserprofilen. Die physische Geräteprüfung sowie die unabhängigen Erstspiele bleiben offen.
+
+## Frühere Ausgaben
 
 Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsätzen Hochhaus, Tramdepot und Güterhafen. Die Änderungen betreffen ausschliesslich `fehldruck/`. Ein Haken steht für umgesetzt und geprüft. Offene Geräte- und Spielerprüfungen bleiben separat sichtbar.
 

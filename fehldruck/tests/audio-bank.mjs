@@ -134,7 +134,19 @@ for(const op of [null,...Object.keys(scores)]){
 }
 console.log('Drei Wachstimmen, sechs Spielorte, vier Eskalationsstufen, zwei Hallfelder und Puls bei 30, 60 und 120 Hz bestanden.')
 
-const classes=Object.keys(GUNS)
+import {installSpecial} from '../sonderklang.js'
+import {installNight} from '../audio/nachtsatz.js'
+const temp=new Map(),fake={createBuffer(ch,n,sr){const a=new Float32Array(n);return {getChannelData:()=>a}}}
+installSpecial(fake,temp);assert.equal(temp.size,45)
+installNight(fake,temp);assert.equal(temp.size,50)
+for(const [id,b] of temp){const a=b.getChannelData(0);assert(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&a.some(v=>Math.abs(v)>.07),id)}
+assert.equal(Object.keys(GUNS).length,20)
+for(const id of Object.keys(GUNS).filter(id=>!werk['frame_'+id])){
+ assert(temp.has('frame_'+id))
+ const series=Array.from({length:8},(_,i)=>temp.get(id+(i<4?'':'Alt')+i%4).getChannelData(0))
+ for(let i=0;i<8;i++)for(let j=0;j<i;j++)assert.notDeepEqual(series[i],series[j])
+}
+const classes=Object.keys(GUNS).filter(id=>werk['frame_'+id])
 const weapons=[...classes,'quiet','both','pressure','spray','heave']
 assert.equal(classes.length,15)
 assert.equal(new Set(classes.map(id=>werk['frame_'+id]?.[0])).size,classes.length)

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101112"><meta name="color-scheme" content="dark">
 <title>FEHLDRUCK – Martin stirbt um fünf · Nassfutter Studios</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./nachtdienst.css">
 </head><body>
 <canvas id="view" aria-label="Das Druckhaus Morgenrot in Zürich-West"></canvas>
 <div id="loading" class="veil"><strong>MORGENROT</strong><span>Die Walzen laufen an …</span><button id="reloadGraphics" hidden>Spiel neu laden</button></div>
@@ -16,6 +16,7 @@
   <div id="actions">
    <button id="new" class="red">Neue Ausgabe <b>↗</b></button>
    <button id="continue" hidden>Fortsetzen <b>→</b></button>
+   <button id="secondShift" class="shift7">Zweite Schicht <b>06</b></button>
    <button id="special">Sondereinsätze <b>05</b></button>
    <div class="pair recordPair"><button id="archiveButton">Archiv <b id="modeLabel">Normal</b></button><button id="careerOpen">Laufbahn <b>↗</b></button></div>
    <div class="pair"><button id="practice">Üben</button><button id="options">Optionen</button></div>
@@ -36,7 +37,7 @@
   <div class="row"><button id="layoutCancel">Zurück</button><button id="layoutReset">Standard</button><button id="layoutSave" class="red">Speichern</button></div>
  </div>
  <div id="goal"><strong></strong><span></span></div>
- <div id="alarm"></div><button id="pause" aria-label="Pause">Ⅱ</button>
+ <div id="alarm"></div><button id="radio7" aria-label="Funk öffnen" title="Funk · T">Funk</button><button id="pause" aria-label="Pause">Ⅱ</button>
  <div id="strip" hidden></div>
  <div id="health"></div><div id="ammo"></div><div id="salvage" role="status" hidden></div>
  <div id="bubble" hidden><img alt=""><div><b></b><span></span></div></div>
@@ -96,7 +97,7 @@
 <div class="veil" id="modal" hidden>
  <div class="dialog" id="career" hidden>
   <div class="row"><div><small>Personalakte  /  Morgenrot</small><h2>Laufbahn</h2></div><button id="careerClose">Zurück</button></div>
-  <nav id="careerNav" aria-label="Laufbahn"><button data-page="bilanz">Bilanz</button><button data-page="auftraege">Aufträge</button><button data-page="meister">Waffen</button><button data-page="uhr">Zeitprüfung</button></nav>
+  <nav id="careerNav" aria-label="Laufbahn"><button data-page="bilanz">Bilanz</button><button data-page="auftraege">Aufträge</button><button data-page="meister">Waffen</button><button data-page="uhr">Zeitprüfung</button><button data-page="duell">Duelle</button><button data-page="papier">Sammlung</button></nav>
   <section id="careerSheet"></section><small id="careerNote" role="status"></small>
  </div>
  <div class="dialog" id="rangeResult" hidden>
@@ -160,8 +161,10 @@
   <div id="prefs"></div>
   <button id="editLayout">Touch-Tasten verschieben ↗</button>
   <small id="layoutStatus" role="status"></small>
-  <h3>Bedienung</h3><p id="keys">WASD bewegen · Maus blicken · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · X bei mehreren Zielen · R nachladen · I Waffe prüfen · V stossen · B Waffenfunktion · G Granate · 1–3 oder Mausrad wechseln · Esc Pause</p>
-  <p>Touch links laufen, aussen sprinten. Rechts ziehen zum Blicken, auch auf der Feuertaste. ◎ schaltet das Visier um. ⇄ kurz antippen, um weiterzuschalten. Für das Waffenrad gedrückt halten, zur Waffe ziehen und loslassen oder danach ein Feld antippen. «Prüfen» zeigt die Waffe in deiner Hand. Die Mitte schliesst das Rad. F benutzt Gegenstände. B aktiviert die Waffenfunktion. Stehen mehrere Dinge zur Auswahl, tippe auf den Zähler neben der Aktion oder drücke X. In «Laufbahn» findest du Aufträge, Zeitprüfungen und Neue Ausgabe+. Im Archiv wählst du die Munition für die nächste Partie. Unter «Üben» wählst du die ersten acht Waffen mit 1–8, die weiteren sieben mit Umschalt + 1–7. Munition für deine Waffen nimmst du im Vorbeigehen auf. Du kannst das oben ausschalten. Zum Tauschen wähle zuerst die abzugebende Waffe und dann F.</p>
+  <h3>Bedienung</h3><p id="keys">WASD bewegen · Maus blicken · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · X bei mehreren Zielen · T Funk · R nachladen · I Waffe prüfen · V stossen · B Waffenfunktion · G Granate · 1–3 oder Mausrad wechseln · Esc Pause</p>
+  <p><strong>Funk</strong> mit T, der Schaltfläche oben rechts oder der Ansichtstaste am Controller öffnen. Wähle eine Nummer oder tippe auf den Befehl. Im Druckhaus musst du zuerst Diana am Hoftor rufen. Der Personalgang mit Werkstatt und Kameras liegt im Osten des Versands.</p>
+  <p><strong>Controller</strong> · linker Stick laufen, drücken zum Sprinten · rechter Stick blicken, drücken für Nahkampf · LT zielen · RT feuern · A benutzen · B ducken oder abbrechen · X nachladen · Y wechseln · LB springen · RB Waffenfunktion · Steuerkreuz oben prüfen, unten Granate, links Ziel wechseln, beim Zielen seitlich lehnen · Menü für Pause.</p>
+  <p>Touch links laufen, aussen sprinten. Rechts ziehen zum Blicken, auch auf der Feuertaste. ◎ schaltet das Visier um. ⇄ kurz antippen, um weiterzuschalten. Für das Waffenrad gedrückt halten, zur Waffe ziehen und loslassen oder danach ein Feld antippen. «Prüfen» zeigt die Waffe in deiner Hand. Die Mitte schliesst das Rad. F benutzt Gegenstände. B aktiviert die Waffenfunktion. Stehen mehrere Dinge zur Auswahl, tippe auf den Zähler neben der Aktion oder drücke X. In «Laufbahn» findest du Aufträge, Zeitprüfungen und Neue Ausgabe+. Im Archiv wählst du die Munition für die nächste Partie. Unter «Üben» wählst du die ersten acht Waffen mit 1–8, die nächsten sieben mit Umschalt + 1–7. Die fünf Spezialwaffen liegen auf Umschalt + 8, 9, 0, Umschalt + 9 und Umschalt + 0. Munition für deine Waffen nimmst du im Vorbeigehen auf. Du kannst das oben ausschalten. Zum Tauschen wähle zuerst die abzugebende Waffe und dann F.</p>
  </div>
 </div>
 <div id="credits" hidden>
@@ -171,6 +174,12 @@
  <small id="storyScore"></small><p>Mit Martin, Diana, Lara und General Ted<br>Eine Nachtschicht von Nassfutter Studios</p>
  <button id="creditsHome">Zum Hauptmenü →</button><div class="pair"><button id="again" class="red">Noch einmal</button><a href="../index.html#spiele">Zur Spielbibliothek</a></div></div>
 </div>
+<dialog id="funk" aria-labelledby="funkruf">
+ <div id="rufkreis"><span>FM<br>07</span></div>
+ <div id="funkkopf"><small>Redaktionsfunk · Kanal 7</small><h2 id="funkruf"></h2>
+ <p id="funkspruch" aria-live="polite"></p>
+ <div class="pair"><button class="red" id="senden">Senden</button><button id="funkZu">Zurück</button></div></div>
+</dialog>
 <dialog id="issueReader" aria-labelledby="issueName">
  <div class="issueBody"><div id="issuePaper"></div><div class="issueStory">
  <div class="row"><small id="issueLabel"></small><button id="issueClose">Zurück ×</button></div>

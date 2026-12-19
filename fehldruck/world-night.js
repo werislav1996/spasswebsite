@@ -38,7 +38,18 @@ export function lighting(k,id,m,move){
   for(const a of [-1,1]){
    const X=x+a*(w/2-.15)
    box(X,y,z,.115,.34,d+.069,slate)
-   if(id==='port'&&i!==0){
+   if(m.chronik){
+    const stop=m.decks.find(([a,b,c,d,h])=>x>=a&&x<=b&&z>=c&&z<=d&&h>base)
+    const ceiling=stop?.[4]??(id==='bahnhof'?16:id==='server'?11.2:id==='villa'&&z<48?6.29:
+     id==='zug'&&(z<11||z>61)?4.75:id==='sturm'&&z>51&&base===5?9.26:id==='hotel'&&base===5&&z<40?9.75:null)
+    if(ceiling!=null)wire(X,y+.23,z,X,ceiling-.14,z,.047,black)
+    else if(a===-1){
+     const mast=id==='zug'?.37:x-2.15
+     wire(mast,base,z,mast,y+.66,z,.125,slate)
+     wire(mast,y+.66,z,x+1.5,y+.66,z,.127,slate)
+     for(const side of [-1,1])wire(x+side*1.49,y+.64,z,x+side*1.49,y+.22,z,.083,black)
+    }
+   }else if(id==='port'&&i!==0){
     if(a===-1){
      // Ausleger mit Rückverankerung am Leuchtenkasten.
      wire(x-1.51,y+.23,z,x+1.51,y+.91,z,.074,slate)

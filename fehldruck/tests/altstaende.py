@@ -1,4 +1,4 @@
-"""Alte v2-Stände mit den Originalrouten sieben bekannter Git-Versionen erzeugen und laden."""
+"""Alte v2-Stände mit den Originalrouten acht bekannter Git-Versionen erzeugen und laden."""
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -7,7 +7,9 @@ GAME=Path(__file__).resolve().parents[1]
 LATEST='e0ff3fca22cfb640c4d8d929dd1793d1df8f6ff5'
 PHASE4='79e31203da433a6a3903e48e17386c7167f3f244'
 PHASE5='9ec421ea2aef857556b6bb6162ee24b17b975d8a'
+PHASE6='b3bf9b69085a29c5d123988a6210b614f531c864'
 VERSIONS=[
+    (PHASE6,['direkt','leise','erkunden','einsatz']),
     (PHASE5,['direkt','leise','erkunden','einsatz']),
     (PHASE4,['direkt','leise','erkunden','einsatz']),
     (LATEST,['direkt','leise','erkunden','einsatz']),
@@ -32,7 +34,9 @@ assert.deepEqual(history.map(value=>JSON.parse(value).checkpoint),[1,2,3,4,5,6])
 for(raw of history){
  const old=JSON.parse(raw),s=load()
  assert(s,'Abgelehnter Kontrollpunkt '+old.checkpoint)
- for(const field of ['checkpoint','t','stats','items'])assert.deepEqual(s[field],old[field])
+ for(const field of ['checkpoint','t','stats'])assert.deepEqual(s[field],old[field])
+ for(const [key,item] of Object.entries(old.items))assert.deepEqual(s.items[key],item)
+ for(const k of Object.keys(s.items))if(!Object.hasOwn(old.items,k))assert(['flare','rivet','air','shield','baton'].includes(k))
  assert.deepEqual(s.w.slots,old.w.slots)
  assert.deepEqual(s.marks,old.marks??[]);assert.deepEqual(s.damage,old.damage??{})
  if(s.checkpoint>=5)assert(Number.isFinite(s.dispatchLift))
@@ -65,7 +69,7 @@ for commit,routes in VERSIONS:
             files.append('environment.js')
         if commit.startswith('9e87334'):
             files.extend(['extras.js','assignments.js'])
-        if commit in (LATEST,PHASE4,PHASE5):
+        if commit in (LATEST,PHASE4,PHASE5,PHASE6):
             files=modules(commit)+['tests/route.mjs','tests/stufen.mjs']
         for name in files:
             data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)
@@ -116,12 +120,12 @@ for(const [key,value] of history){
 assert.equal(stages.size,20)
 console.log('Sondereinsätze – alle 20 Abschnitte aus '+history.length+' alten Sicherungen geladen und fortgesetzt.')
 """
-for commit in ['bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4,PHASE5]:
+for commit in ['bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4,PHASE5,PHASE6]:
     with TemporaryDirectory(prefix='fehldruck-archiv-') as tmp:
         target=Path(tmp)
         (target/'tests').mkdir()
         files=modules(commit)+['tests/sondereinsaetze.mjs']
-        if commit in (LATEST,PHASE4,PHASE5):
+        if commit in (LATEST,PHASE4,PHASE5,PHASE6):
             files.append('tests/stufen.mjs')
         for name in files:
             data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)

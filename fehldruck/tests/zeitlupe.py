@@ -60,7 +60,7 @@ MEASURE = r"""async()=>{
  }
  if(window.contactSheets){
    // Gerenderte Griffposition, Inspektion, Kontakt und Anschlag nebeneinander.
-   const families=[['double','lmg','lever','compact'],['paint','nail','bar','pump']];
+   const families=[['double','lmg','lever','compact'],['paint','nail','bar','pump'],['flare','rivet','shield','air','baton']];
    for(const ids of families){
      const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d');
      sheet.width=4*480;sheet.height=ids.length*270;
@@ -78,6 +78,7 @@ MEASURE = r"""async()=>{
        }
        W.updateWeapons(s,{},dt);
        if(k===3){
+         if(id==='shield')g.alt=true;
          if(id==='bar'){g.alt=true;W.updateWeapons(s,{pressed:true},dt);s.t+=.71*.23;}
          else s.w.aim=1;
        }
@@ -89,7 +90,7 @@ MEASURE = r"""async()=>{
    }
  }
  {
-   const ids=['double','lmg','lever','compact','paint','nail','bar'];
+   const ids=['double','lmg','lever','compact','paint','nail','bar','flare','rivet','shield','air','baton'];
    const sheet=window.contactSheets&&document.createElement('canvas');
    if(sheet){sheet.width=ids.length*195;sheet.height=844;}
    r.setSize(390,844);
@@ -122,6 +123,15 @@ MEASURE = r"""async()=>{
      if(e.type==='shot')assert(audio.shot(e.id,e.silent),id+' Schuss verworfen');
    };
    W.updateWeapons(s,{pressed:true,fire:true},dt,hear);
+   if(id==='baton'){
+     assert(!events.some(e=>e.type==='shot')&&events.some(e=>e.action==='swing'),'Kontakt vor dem Stoss');
+     s.t=base+.43*.34;
+     W.updateWeapons(s,{},dt,hear);
+     const contact=readPose(s);
+     assert(events.some(e=>e.type==='shot'&&near(e.time,s.t))&&!contact.blitz&&g.mag===3,'Kontakt Elektrostab');
+     assert(rig.scene.getObjectByName('Lichtbogen').visible,'Kein Lichtbogen');
+     results.push({id,contact:s.t-base});continue;
+   }
    if(id==='bar'){
      assert(!events.some(e=>e.type==='shot')&&events.some(e=>e.action==='swing'),'Schlag ohne Ausholen');
      s.t=base+.41*.34;
@@ -148,10 +158,10 @@ MEASURE = r"""async()=>{
      return readPose(s);
    });
    const [start,back,high,low,end]=frames;
-   assert(rest.abzug===0&&!rest.blitz&&start.abzug>.35&&start.blitz===!['bow','paint','nail'].includes(id),id+' Schussbeginn');
+   assert(rest.abzug===0&&!rest.blitz&&start.abzug>.35&&start.blitz===!['bow','paint','nail','rivet','air'].includes(id),id+' Schussbeginn');
    assert(!frames.at(-1).blitz&&frames.at(-1).abzug===0,id+' Rückkehr');
    const cases=events.filter(e=>e.type==='case').map(e=>Math.round((e.time-base)*1000));
-   if(['pistol','mp','carbine','dual','compact'].includes(id)){
+   if(['pistol','mp','carbine','dual','compact','shield'].includes(id)){
      assert(back.schlitten>35&&low.schlitten===0&&back.blitz&&!high.blitz,id+' Verschluss');
      assert(cases.length===1&&cases[0]===16,id+' Hülse');
    }
@@ -263,6 +273,11 @@ MEASURE = r"""async()=>{
    case 'compact':assert(part('mag').position.y<-186,'Magazinprobe fehlt');break;
    case 'paint':assert(part('Schwenkarm').rotation.z>1.6,'Kapselrad schwenkt nicht aus');break;
    case 'nail':assert(part('Druckventil').rotation.x>1,'Ventil blockiert');break;
+   case 'flare':assert(part('Kipplauf').rotation.x<-.89,'Signalwerfer verriegelt');break;
+   case 'rivet':assert(part('slide').position.z>40,'Setzstempel unbeweglich');break;
+   case 'shield':assert(part('Schutzplatte').position.x<-409,'Schild verdeckt das Magazin');break;
+   case 'air':assert(part('Druckflasche').rotation.y>.19,'Kupplung unbeweglich');break;
+   case 'baton':assert(part('Teleskop').position.z<-261,'Prüfhub fehlt');break;
    case 'bar':assert(hand.position.distanceTo(gun.position)>390,'Klaue nicht geprüft');break;
    case 'dual':{
      const left=rig.scene.getObjectByName('dual-L');
@@ -335,6 +350,11 @@ MEASURE = r"""async()=>{
        assert([-1,1].filter(k=>body.getObjectByName('Patrone-'+k).visible).length===n,'Flintenläufe');
      }else if(id==='paint'){
        assert(Array.from({length:6},(_,i)=>body.getObjectByName('Farbkapsel-'+i)).filter(o=>o.visible).length===n,'Trommelstand');
+     }else if(id==='flare'){
+       assert(body.getObjectByName('Signalpatrone').visible===!!n,'Patronenlager Signalwaffe');
+     }else if(id==='air'||id==='baton'){
+       const indicators=Array.from({length:spec.cap},(_,i)=>body.getObjectByName('Ladeanzeige-'+i));
+       assert(indicators.filter(o=>o.visible).length===n,id+' Ladeanzeige');
      }else if(id==='bow'){
        assert(body.getObjectByName('arrow').visible===!!n,'Sichtbarer Bolzen');
      }else{
@@ -374,6 +394,29 @@ MEASURE = r"""async()=>{
    const free=wall(0,0),left=wall(-1,0),right=wall(1,0),front=wall(0,1);
    assert(left[0]>free[0]+50&&right[0]<free[0]-50&&left[3]<right[3],'Seitliche Wand ignoriert');
    assert(front[1]>free[1]+70&&front[2]<free[2]-.3&&front[4]>free[4]+.72,'Lauf nicht abgesetzt');
+ }
+ {
+   const s=fresh('mp'),g=W.current(s.w),body=rig.scene.getObjectByName('mp-R');
+   s.w.mods={mp:{grip:'rush'},pistol:{grip:'weight'}};
+   readPose(s);
+   assert(body.getObjectByName('Sportgriff').visible&&!body.getObjectByName('Ausgleichsgewicht').visible,'Griff des falschen Modells');
+   const clean=r.domElement.toDataURL();
+   for(const key of ['rain','dust','inkStain']){
+     s.w[key]=1;readPose(s);
+     assert(r.domElement.toDataURL()!==clean,key+' ohne Wirkung im Farbpass');
+     s.w[key]=0;
+   }
+   for(let i=0;i<135;i++){s.t+=dt;W.updateWeapons(s,{fire:true},dt)}
+   readPose(s);
+   const hot=body.getObjectByName('Laufhitze');
+   assert(hot.visible&&hot.material.opacity>.15,'Lauf nach Feuerstoss kalt');
+   readPose(s,{flash:true});assert(!hot.visible,'Laufhitze trotz Blitzreduktion');
+   s.t+=11;W.updateWeapons(s,{},dt);readPose(s);assert(!hot.visible,'Lauf kühlt nicht ab');
+   W.updateWeapons(s,{inspect:true},dt);s.t+=s.w.inspect.duration*.46;
+   readPose(s);
+   const shell=body.getObjectByName('Lagerpatrone');
+   assert(shell.visible&&shell.parent.visible,'Kammer mit Restpatrone nicht geprüft');
+   g.mag=0;readPose(s);assert(!shell.visible,'Leere Kammer gefüllt dargestellt');
  }
  for(const [variant,id,part] of [['match','pistol','Kompensator'],['kurz','mp','Kurzlauf'],
      ['sturm','carbine','Sturmbremse'],['sehne','bow','Hebelspanner'],
@@ -506,8 +549,9 @@ def main():
             page.goto(f"http://127.0.0.1:{host.server_port}/fehldruck/zeitlupe")
             if args.shots:
                 page.evaluate("window.contactSheets=[]")
-            page.evaluate("()=>{window.result=("+MEASURE+")()}")
-            page.wait_for_function("!!window.go")
+            page.evaluate("()=>{window.result=("+MEASURE+")().catch(e=>{window.failed=String(e);throw e})}")
+            page.wait_for_function("!!window.go || !!window.failed")
+            assert not page.evaluate("window.failed"),errors or page.evaluate("window.failed")
             page.locator("button").click()
             page.wait_for_function("window.ready!==undefined")
             try:

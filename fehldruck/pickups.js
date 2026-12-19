@@ -2,7 +2,8 @@
 // Ein Tausch lässt die abgelegte Waffe samt Patronen an dieser Stelle zurück.
 import {editions} from './extras.js';
 import {droppedModel} from './actors.js';
-import {additions,displayPoint} from './beute.js';
+import {benchModel} from './arms.js';
+import {additions,specialArms,displayPoint} from './beute.js';
 import {spots} from './layout.js';
 import {available} from './mission.js';
 import {GUNS} from './weapons.js';
@@ -159,7 +160,7 @@ export function createPickups(scene,world=scene){
         box(tray,red,0,46,232,303,74,15);
         legend(tray,GUNS[id].name.toUpperCase(),0,47,241,276,54);
         bake(tray);tray.scale.setScalar(.001);
-        const gun=droppedModel(id);
+        const gun=specialArms.includes(id)?benchModel(id,{},alt,true):droppedModel(id);
         base.add(gun);gun.rotation.y=PI/2;
         const b=new T.Box3().setFromObject(gun);
         gun.position.set(-(b.min.x+b.max.x)*.5,.047-b.min.y,-(b.min.z+b.max.z)*.5);

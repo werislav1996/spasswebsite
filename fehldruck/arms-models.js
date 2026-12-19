@@ -1,4 +1,5 @@
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
+import {specialTools} from './arms-sonder.js';
 import {workshop} from './arms-atelier.js';
 const T=globalThis.THREE;
 function ironSights(g,rear,front,y){
@@ -113,9 +114,10 @@ function feed(a,pistol=false){
   barrel(round,K,0,d/2+2,r*.43,1);
   oval(round,0xd6824e,0,0,-d/2+2,r*.92,r*.92,pistol?7:10);
   a.windows=[];
-  if(pistol)witness(mag,a.id==='compact'?9:12,-14*a.side,83,-3,77,12);
+  if(pistol)witness(mag,a.id==='compact'?9:a.id==='shield'?10:12,-14*a.side,83,-3,77,12);
   else if(a.id==='mp')witness(mag,30,-17.4,-7,-6,132,13);
   else if(a.id==='carbine')witness(mag,20,-17.9,-7,-4,102,21);
+  else if(a.id==='rivet')witness(mag,4,-19,-5,0,73,59,true);
   else witness(mag,5,-18,-5,0,49,25);
   if(pistol||a.id==='mp')for(let i=0;i<5;i++){
     const x=pistol?-14.5*a.side:-18,at=pistol?78-i*14:-22-i*21;
@@ -554,7 +556,8 @@ export function firearm(parent,id,side=1){
   const body=group(parent),a={body,id,side};
   body.name=id+(side<0?'-L':'-R');
   if(id!=='bar')grip(a,id);
-  if(workshop[id])workshop[id](a,{ironSights,stock,feed,witness});
+  if(specialTools[id])specialTools[id](a,{ironSights,stock,feed});
+  else if(workshop[id])workshop[id](a,{ironSights,stock,feed,witness});
   else if(id==='pistol'||id==='dual')pistol(a);
   else if(id==='revolver')revolver(a);
   else if(id==='bow')crossbow(a);
@@ -565,7 +568,7 @@ export function firearm(parent,id,side=1){
   }
   if(a.limbs)a.limbs.forEach((limb,i)=>{limb.name=i?'Bogen-R':'Bogen-L';});
   body.visible=false;
-  if(['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver'].includes(id))a.plume=powderTrail(a);
+  if(['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver','flare','shield','rivet'].includes(id))a.plume=powderTrail(a);
   if(!['pump','dual','bow','bar'].includes(id)){
     const edge=id==='double'?37:id==='lmg'?41:id==='paint'?37:id==='nail'?40:id==='revolver'?25:id==='pistol'||id==='compact'?24:31;
     const rocker=a.selector=group(body,-edge,-18,-20);
@@ -577,7 +580,7 @@ export function firearm(parent,id,side=1){
   a.flash=group(body,0,a.height,-a.front-4);
   a.flash.name='Mündungslicht';
   // Uneinheitliche gerissene Umrisse. Die Blitzform sitzt physisch an der Laufmündung.
-  if(!['bar','paint','nail','bow'].includes(id))for(let j=0;j<2;j++){
+  if(!['bar','paint','nail','bow','rivet','air','baton'].includes(id))for(let j=0;j<2;j++){
     const star=new T.Shape();
     for(let k=0;k<24;k++){
       const angle=k*PI/12,r=k%2?18:46+(k*67%71);
@@ -590,6 +593,39 @@ export function firearm(parent,id,side=1){
   }
   if(id==='double'){
     a.secondFlash=a.flash.clone();body.add(a.secondFlash);a.secondFlash.visible=false;
+  }
+  // Griffschalen und Beschwerung liegen auf dem Rahmen, nie auf dem Magazin.
+  const fast=a.rush=group(body),heavy=a.weight=group(body);
+  fast.name='Sportgriff';heavy.name='Ausgleichsgewicht';fast.visible=heavy.visible=false;
+  if(id==='bar'){
+    for(const z of [-74,-151,-241])barrel(fast,0x54d8c3,-62,z,22,17);
+    barrel(heavy,coal,-62,-387,26,93);
+    for(const z of [-428,-346])barrel(heavy,brass,-62,z,28,13);
+  }else{
+    for(const sign of [-1,1]){
+      for(let n=0;n<5;n++)box(fast,0x54d8c3,sign*20,-46-n*12,6+n*3,5,8,51,-.19);
+      box(fast,0x54d8c3,sign*23,-21,-48,5,8,46);
+      bevel(heavy,coal,sign*21,-72,13,9,92,43,4);
+      for(const y of [-106,-92])box(heavy,brass,sign*25,y,21,8,10,48);
+      box(heavy,brass,sign*24,-21,-49,6,16,51);
+      screw(heavy,sign*28,-21,-46);
+    }
+  }
+  if(['pistol','dual','mp','carbine','compact','shield','rifle','lmg','pump','lever'].includes(id)){
+    const side=id==='dual'?-a.side:-1;
+    const x=side*({pistol:23,dual:23,mp:31,carbine:33,shield:24,compact:21,rifle:32,lmg:44,pump:34,lever:29}[id]);
+    const port=a.port=group(body,x,12,-63);
+    port.name='Patronenlager';port.visible=false;
+    bevel(port,K,0,0,0,4,18,51,3);box(port,steel,side,9,0,6,2,50);
+    const round=a.chamber=group(port,3*side,0,0);round.name='Lagerpatrone';
+    barrel(round,brass,0,2,5,26);barrel(round,nickel,0,16,6,3);
+    oval(round,id==='pump'?red:0xbc6b34,0,0,-14,5,5,7);
+  }
+  if(a.plume){
+    const size=id==='flare'?34:id==='rivet'?19:id==='double'?29:15;
+    const band=a.hot=new T.Mesh(new T.CylinderGeometry(size+2,size,34,12,1,true),
+      new T.MeshBasicMaterial({color:0xff451d,transparent:true,depthWrite:false}));
+    band.rotation.x=PI/2;band.name='Laufhitze';band.visible=false;body.add(band);
   }
   return a;
 }

@@ -1,13 +1,16 @@
-// Die sieben neuen Fundstücke liegen an tatsächlich begehbaren Arbeitsplätzen.
+// Die zusätzlichen Fundstücke liegen an tatsächlich begehbaren Arbeitsplätzen.
 // Auch bei einem Tausch bleibt das abgelegte Exemplar mit seinem Ladestand erhalten.
 import {maxReserve,current,pickup,weaponSpec} from './weapons.js'
 import {dist,clear,eyes,sound} from './space.js'
 
 export const specials={
+ bahnhof:['flare',19,1.018,69.32],hotel:['baton',38,1.018,47.32],server:['air',6,1.018,41.32],
+ zug:['rivet',9,1.018,78.32],sturm:['shield',15,1.018,65.32],villa:['lever',48,1.018,54.32],
  tower:['compact',9.85,1.018,24.34],depot:['bar',6.14,1.018,72.29],
  port:['lmg',21.1,1.26,50.71],tunnel:['nail',24.49,1.26,64.43],vault:['paint',41.74,1.018,79.45]
 }
-export const additions=['compact','bar','nail','lever','paint','double','lmg']
+export const specialArms=['flare','rivet','shield','air','baton']
+export const additions=['compact','bar','nail','lever','paint','double','lmg',...specialArms]
 export function displayPoint(s){
  const [,x,y,z]=specials[s.op]
  return {x,y,z}

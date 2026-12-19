@@ -7,10 +7,10 @@ import {spots,floorAt} from '../layout.js'
 import {current,GUNS} from '../weapons.js'
 
 const stages=[
-  'call card dual compact bar med1 bottle entrance',
-  'mp ammo1 bow nail hook roll ladder carbine',
-  'rifle revolver lever paint power chair ashtray lock extinguisher table plate med2 bottle2',
-  'ted shotgun double lmg grenades med3 conveyor jam bypass stop swap ammo2 extinguisher2 ammo3',
+  'call card dual compact bar flare med1 bottle entrance',
+  'mp ammo1 bow nail rivet hook roll ladder carbine',
+  'rifle revolver lever paint shield baton power chair ashtray lock extinguisher table plate med2 bottle2',
+  'ted shotgun double lmg air grenades med3 conveyor jam bypass stop swap ammo2 extinguisher2 ammo3',
   'bundle press start newspaper'
 ]
 const dt=1/120
@@ -85,7 +85,7 @@ for(const [key,location] of Object.entries(spots)){
     const from=approach(s,key,b,level)
     if(weapon){
       assert.equal(current(s.w).id,weapon)
-      assert.equal(s.w.slots[0].id,'dual')
+      assert.equal(s.w.slots[0].id,seen.has('dual')||weapon==='dual'?'dual':'pistol')
       assert.ok(s.w.slots.length===3)
       seen.add(weapon);carried=s.w
     }else assert.ok(verify(s,key),'F ohne erwartete Wirkung')

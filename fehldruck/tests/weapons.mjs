@@ -185,7 +185,7 @@ for(const id of Object.keys(GUNS)){
     assert.deepEqual(actual,needed,id+' Mechanik nach Wechsel bei '+delay);
     assert.equal(r.events.slice(cut).filter(e=>e.action==='switch').length,1);
     assert.equal(current(weaponView(r.w)).id,slot);
-    assert.equal(r.shots().length,id==='bar'&&delay<17?0:1);
+    assert.equal(r.shots().length,(id==='bar'&&delay<17||id==='baton'&&delay<18)?0:1);
     assert.equal(r.w.pulses.length,0);
   }
 }
@@ -327,7 +327,7 @@ for(const id of Object.keys(GUNS)){
       }
       if(stop==='aim'&&id!=='dual'&&id!=='bar')assert.ok(r.w.aim>0);
       if(stop==='fire'){
-        if(id==='bar'){assert.ok(r.w.swing);assert.equal(r.shots().length,0);}
+        if(id==='bar'||id==='baton'){assert.ok(id==='bar'?r.w.swing:r.w.contact);assert.equal(r.shots().length,0);}
         else{
           assert.equal(r.shots().length,1);
           assert.equal(r.shots()[0].time,r.state.t);
@@ -346,7 +346,7 @@ for(const id of Object.keys(GUNS)){
   // Gleichzeitig gedrückter Abzug hat Vorrang. Ein leeres Patronenlager
   // bleibt bei der Prüfung leer, auch der vorgespannte Hahn bleibt gespannt.
   const r=testRig(id);
-  r.tick({inspect:true,pressed:true});if(id==='bar')r.advance(17);
+  r.tick({inspect:true,pressed:true});if(id==='bar'||id==='baton')r.advance(id==='bar'?17:18);
   assert.equal(r.shots().length,1);assert.ok(!r.w.inspect);
   const empty=testRig(id);
   empty.g.mag=empty.g.left=0;

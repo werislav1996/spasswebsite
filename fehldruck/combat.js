@@ -1,3 +1,6 @@
+import {releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
+import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
+import {pressure,flash,discharge,intercept} from './dienst-technik.js'
 import {duty,posts,serviceGun,sweep,rank,emptyHanded,heldDuty,veteran} from './dienst.js'
 import {recover,reloadRecovered,retreat,cover,guarding,plate,rally,challenge,investigateTrace,checkFixture} from './dienst-taktik.js'
 import {emergency} from './nebenwege.js'
@@ -5,7 +8,7 @@ export {serviceGun}
 import {darkAt} from './revier.js'
 import {noiseAt} from './soundscape.js'
 import {makeGun,takesLoad} from './weapons.js'
-import {editions} from './extras.js'
+import {allEditions as editions} from './extras.js'
 import {impact,blastDamage} from './environment.js'
 import {patrols,spots,floorAt,lamps,solids,gateLift} from './layout.js'
 import {point,dist,len,face,angle,vec,eyes,clear,wall,smokeFree,add,move,clamp,path,ground,sound,stand,yardLight} from './space.js'
@@ -21,7 +24,7 @@ export function enemies(groups=patrols){
    dead:-1,walk:0,raise:0,wind:0,aim:null,direction:1}
  }))
 }
-export const active=(s,e)=>e.hp>0&&e.group<=s.stage&&(e.group!==5||s.flags.swap)&&
+export const active=(s,e)=>e.hp>0&&!e.drillAbsent&&!e.onCall&&!e.escaped&&!e.resigned&&e.group<=s.stage&&(e.group!==5||s.flags.swap)&&
  (!s.flags.bossDead||s.t-s.victoryAt<5)
 const reaction=s=>(s.difficulty==='easy'?1.34:s.difficulty==='hard'?.81:1)*(veteran(s)?.86:1)
 
@@ -90,6 +93,7 @@ export function notice(s,where,radius,quiet=false){
 export function hurt(s,amount,src,emit){
  const p=s.p
  if(s.practice||p.hp<=0||s.flags.bossDead||s.mode!=='play')return
+ if(intercept(s,src,emit))return
  if(s.held==='chair'&&Math.abs(angle(face(p,src)-p.yaw))<1.18){
   if(--s.durability<=0){s.held=null;sound(emit,'wood',p)}
   else sound(emit,'punch',p)
@@ -113,7 +117,8 @@ export function injure(s,e,amount,at,id,emit,options={}){
  if(!active(s,e))return
  const p=s.p,front=Math.abs(angle(face(e,options.source||p)-e.yaw))<1.23
  const head=at.y-e.y>1.48&&id!=='bar'&&id!=='paint'
- const heavy=['pump','double','rifle','lever','revolver','grenade','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
+ const peace=s.rules?.includes('friedlich')
+ const heavy=id==='rivet'&&options.alt||['pump','double','rifle','lever','revolver','grenade','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
  const boss=e.kind==='boss'
  if(e.shield){
   const offset=(at.x-e.x)*Math.cos(e.yaw)+(at.z-e.z)*Math.sin(e.yaw)
@@ -142,10 +147,21 @@ export function injure(s,e,amount,at,id,emit,options={}){
  e.hit=s.t;e.zone=head?'head':at.y-e.y<.77?'leg':shoulder?'shoulder':Math.abs(side)>.235?'arm':'torso'
  e.direction=Math.sign(Math.abs(side)>.11?side:Math.sin(face(e,options.source||p)-e.yaw))||1
  if(s.armory===5&&!s.practice&&!boss){
+  if(e.assisting!=null||e.rescuedBy!=null)releasePair(s,e)
   delete e.fetch;delete e.support
+  if(head&&s.duel&&e.visor>0&&!options.environment){
+   e.visor--
+   amount*=options.hard?.32:.165
+   sound(emit,'metal',at);emit({type:'impact',mat:'metal',pos:copy(at),force:e.visor?4:9})
+   if(!e.visor)emit({type:'hint',text:'Visier gebrochen'})
+  }
   if(front&&e.zone==='torso'&&!options.ko&&!options.environment&&!['paint','punch','bar','chair','grenade'].includes(id))
    amount=plate(s,e,amount,at,emit,options.hard)
-  if(!options.ko&&amount>0&&id!=='paint'&&id!=='punch'&&e.hp>amount*(head?2.6:1))
+  if(amount>0&&id!=='paint'&&!options.ko&&id!=='air'){
+   if(head)e.helmetHit=s.t
+   else if(e.zone==='torso')e.vestHit=s.t
+  }
+  if(!peace&&!options.ko&&amount>0&&!['paint','punch','baton','air'].includes(id)&&e.hp>amount*(head?2.6:1))
    e.stain={x:e.x,y:e.y+.023,z:e.z,at:s.t}
  }
  e.hp=options.ko?0:Math.max(0,e.hp-amount*(head?2.6:1))
@@ -181,16 +197,19 @@ export function injure(s,e,amount,at,id,emit,options={}){
    }
   }
  }
- if(e.hp&&s.armory===5)rally(s,e,emit,position)
+ if(e.hp&&s.armory===5){
+  rally(s,e,emit,position)
+  if(e.hp<=28)startAid(s,e,emit)
+ }
  s.stats.hits++;s.hit=s.t
- const info={id,head,heavy,ko:!!options.ko,boss,at:copy(at),dir:face(options.source||p,e),target:e.id,press:id==='press'}
- emit({type:'blood',...info});sound(emit,options.ko?'punch':'flesh',at)
+ const info={id,head,heavy,ko:!!(options.ko||peace||id==='baton'),boss,at:copy(at),dir:face(options.source||p,e),target:e.id,press:id==='press'&&!peace}
+ emit({type:'blood',...info});sound(emit,info.ko?'punch':'flesh',at)
  if(e.hp)return
  e.dead=s.t;e.ko=info.ko;e.state=e.ko?'ko':'dead';e.wind=0;e.fall=info.dir
  e.visible=false;e.aim=null;e.reload=0;e.burstLeft=0
  if(s.armory===5&&!boss)e.fallStyle=e.ko?'grip':['roll','bundle','fall','chair','bar'].includes(id)?'slide':
    e.zone==='leg'?'knees':heavy||e.zone==='head'?'back':'side'
- e.sever=heavy&&!boss;e.push=id==='fall'?0:heavy?4.8:1.5;e.fallFrom=Math.max(e.fallFrom??0,e.y);e.braced=false
+ e.sever=heavy&&!boss&&!e.ko;e.push=id==='fall'?0:heavy?4.8:1.5;e.fallFrom=Math.max(e.fallFrom??0,e.y);e.braced=false
  if(!s.op&&!e.id&&!s.flags.card&&!s.practice)s.dropCard={x:e.x,y:e.y+.23,z:e.z}
  if(e.ko)s.stats.ko++;else s.stats.kills++
  if(head)s.stats.heads++
@@ -260,13 +279,19 @@ function inkSplash(s,at,victim,a,emit){
 }
 function contactHit(s,hit,a,emit,cosmetic=true){
  const {at,victim:e}=hit
+ if(a.id==='flare'){flash(s,a,hit,emit,active);return}
+ if(a.id==='baton'){
+  emit({type:'impact',pos:at,mat:'metal',force:a.alt?7:3})
+  if(e)discharge(s,e,a,at,emit,injure)
+  return
+ }
  if(a.id==='paint')inkSplash(s,at,e,a,emit)
  if(a.id==='paint'||a.id==='nail'||a.id==='bar')sound(emit,a.id+'Hit',at)
  if(!e){impact(s,hit,a,emit,cosmetic);return}
- injure(s,e,a.damage,at,a.id,emit,{alt:a.alt,hard:a.load==='hard'})
+ injure(s,e,a.damage,at,a.id,emit,{alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
  if(s.armory===5&&a.load==='soft'&&takesLoad(a.id)&&e.hp)e.markUntil=s.t+6
- if(!e.shield&&(a.id==='bar'||a.id==='nail')){
-  const force=a.id==='bar'?a.alt?6.3:3.9:a.alt?4.81:1.1
+ if(!e.shield&&['bar','nail','rivet'].includes(a.id)){
+  const force=a.id==='rivet'?a.alt?10.6:3.7:a.id==='bar'?a.alt?6.3:3.9:a.alt?4.81:1.1
   e.fall=face(s.p,e);e.push=force*(e.kind==='boss'?.34:1);e.fallFrom=e.y
   if(a.id==='nail'&&e.hp&&e.kind!=='boss'){
    e.pinUntil=s.t+(a.alt?.74:.34);e.stun=Math.max(e.stun,e.pinUntil)
@@ -276,10 +301,10 @@ function contactHit(s,hit,a,emit,cosmetic=true){
 // Tatsächliche Weglänge im Material, einschliesslich schräger Einschläge.
 // Nach einer Lage ist die Energie für einen zweiten Durchschuss verbraucht.
 function perforate(s,hit,v,a,emit){
- const b=hit.body,p=hit.at,hard=a.load==='hard'
- if(!b?.penetrable||s.armory!==5||b.gate||b.dynamic||b.floor||b.requires||!takesLoad(a.id)||
-   !hard&&(a.load==='soft'||!['rifle','lever'].includes(a.id)))return
- const limit=b.mat==='wood'?(hard?.84:.29):b.mat==='paper'?(hard?1.12:.54):0
+ const b=hit.body,p=hit.at,bolt=a.id==='rivet',hard=a.load==='hard'||bolt&&a.alt
+ if(!b?.penetrable||s.armory!==5||b.gate||b.dynamic||b.floor||b.requires||!bolt&&!takesLoad(a.id)||
+   !hard&&(a.load==='soft'||!bolt&&!['rifle','lever'].includes(a.id)))return
+ const limit=b.mat==='wood'?(bolt&&hard?1.24:hard?.84:.29):b.mat==='paper'?(bolt&&hard?1.65:hard?1.12:.54):0
  if(!limit)return
  const edge=(k,lo,hi)=>Math.abs(v[k])<1e-8?Infinity:((v[k]<0?lo:hi)-p[k])/v[k]
  const x=edge('x',b.left,b.right),y=edge('y',b.low,b.high),z=edge('z',b.back,b.front)
@@ -308,9 +333,10 @@ export function shot(s,a,emit){
  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296-.5)*2
  if(!clear(s,start,origin,0)){
   const d=len(start,origin),q=wall(s,start,{x:(origin.x-start.x)/d,y:(origin.y-start.y)/d,z:(origin.z-start.z)/d},d)
-  if(q.body)contactHit(s,q,a,emit)
+  if(q.body&&a.id!=='air')contactHit(s,q,a,emit)
   return
  }
+ if(a.id==='air'){pressure(s,a,vec(a.yaw,a.pitch),emit,active,injure);return}
  for(let i=0;i<a.pellets;i++){
   const dir=vec(a.yaw+a.spread*random(),a.pitch+a.spread*random()),hit=aimHit(s,start,dir,a.range),target=hit.at
   if(!clear(s,origin,target,.05)){const delta=len(origin,target),q=wall(s,origin,{x:(target.x-origin.x)/delta,y:(target.y-origin.y)/delta,z:(target.z-origin.z)/delta},delta)
@@ -319,11 +345,15 @@ export function shot(s,a,emit){
     if(q.body.penetrable)perforate(s,q,{x:(target.x-origin.x)/delta,y:(target.y-origin.y)/delta,z:(target.z-origin.z)/delta},a,emit)
     continue
    }}
+  if(hitPanel(s,start,dir,hit.d,emit))continue
+  if(a.id==='flare'){
+   emit({type:'trace',id:a.id,start:origin,end:target});flash(s,a,hit,emit,active);continue
+  }
   if(a.id==='bow'){
    const n=52/Math.max(.2,len(origin,target))
    s.projectiles.push({...origin,vx:(target.x-origin.x)*n,vy:(target.y-origin.y)*n+.64,vz:(target.z-origin.z)*n,born:s.t,item:'bow',damage:a.damage})
   }else if(hit.victim||hit.body){
-   if(!i&&a.id!=='bar'&&(hit.victim||a.id==='paint'||a.id==='nail'))emit({type:'trace',id:a.id,start:origin,end:target})
+   if(!i&&a.id!=='bar'&&a.id!=='baton'&&(hit.victim||a.id==='paint'||a.id==='nail'))emit({type:'trace',id:a.id,start:origin,end:target})
    contactHit(s,hit,a,emit,i<4)
    if(hit.body?.penetrable)perforate(s,hit,dir,a,emit)
   }
@@ -436,7 +466,7 @@ function rounds(s,e,a,emit){
  const body=s.enemies.find(q=>q.dead>=0&&!q.found&&Math.abs(q.y-e.y)<1.4&&dist(e,q)<8&&
   clear(s,a,{...q,y:q.y+.3})&&smokeFree(s,a,q))
  if(body){
-  body.found=true;shout(s,'down',e,emit);notice(s,body,13)
+  body.found=true;shout(s,'down',e,emit);notice(s,body,13);examine(s,e,body,investigate,emit)
   return
  }
  // Der Rundgang merkt sich einen Kollegen am zuletzt bestätigten Posten.
@@ -489,7 +519,7 @@ function sense(s,e,dt,emit){
  const unlit=!boss&&(s.op?editions[s.op].lamps||[]:lamps).some(b=>s.damage?.[b.damageId]&&dist(b,p)<b.radius&&b.y>p.y&&b.y-p.y<9)
  const beam=!s.op&&e.group===1&&p.y<1&&p.z<61&&p.z>41?yardLight(s):null
  const torch=!emptyHanded(e)&&duty(e,s)===posts.watch&&d<9.35&&Math.abs(angle(face(e,p)-e.yaw-sweep(e,t)))<.183
- const lit=torch||beam&&!beam.blocked&&((p.x-beam.x)/3.6)**2+((p.z-beam.z)/2.65)**2<1
+ const lit=torch||s.beacon?.until>t&&len(p,s.beacon)<9.4&&clear(s,eyes(p),s.beacon,.11)||beam&&!beam.blocked&&((p.x-beam.x)/3.6)**2+((p.z-beam.z)/2.65)**2<1
  const dark=!boss&&!lit&&(f.power&&e.group===3||unlit&&p.speed<3.8||darkAt(s,p)||s.armory===5&&emergency(s,p)),alerted=e.state==='combat'||t<e.heardUntil
  const limit=(dark?10:e.kind==='sniper'?46:alerted?39:33)*(p.crouch&&!alerted?.60:1)
  const looking=Math.abs(angle(face(e,p)-e.yaw))<(alerted?1.75:1.14)
@@ -497,6 +527,7 @@ function sense(s,e,dt,emit){
  e.visible=!!f.shot&&(d<1.7||looking&&d<limit)&&smokeFree(s,a,b)&&clear(s,a,b)
  if(!boss&&!e.visible&&e.state==='patrol'&&t>e.checkBody)rounds(s,e,a,emit)
  if(e.visible){
+  if(e.examining!=null){delete e.examining;delete e.examKneel}
   // Nur aus zwei Sichtproben vorhalten. Rauch, Wände und Sichtverlust
   // löschen die Beobachtung. Ein Richtungswechsel schlägt den Vorhalt.
   const elapsed=t-e.lastSeen
@@ -630,6 +661,9 @@ function reloadBehindCover(s,e,emit){
   return
  }
  e.reload=s.t+(job?.reload||2.2);e.volley=0;e.flank=null;e.cover=position(s,e,true);e.think=0
+ if(job&&dist(s.p,e)<18&&(s.reloadCall??-10)<s.t-1.45){
+  callGuard(e,'Ich lade nach!',emit);s.reloadCall=s.t
+ }
  if(job){if(!e.rearm)e.ammo=job.ammo;e.burstLeft=0;sound(emit,'enemyReload',copy(e),job.id)}
  else sound(emit,'magOut',e)
 }
@@ -647,6 +681,8 @@ function tableUnderStamp(s,e,aim){
 }
 export function ai(s,dt,emit){
  const {p,t}=s
+ runCommand(s,dt,emit,hurt,handoff)
+ if(s.beacon&&s.beacon.until<t)delete s.beacon
  let count=s.enemies.reduce((n,e)=>n+Number(active(s,e)&&e.wind>0),0);s.alert=0;s.reporting=null
  for(const e of s.enemies){
   if(e.hp<=0){displacement(s,e,dt,emit);continue}
@@ -657,10 +693,13 @@ export function ai(s,dt,emit){
   const job=heldDuty(e,s),boss=e.kind==='boss',unarmed=emptyHanded(e),melee=unarmed||e.kind==='melee'||boss&&!e.shield,d=dist(e,p)
   if(boss)e.braced=!e.shield&&!e.wind&&t>=e.stun&&d>2.95
   if(e.stun>t){e.walk=0;continue}
+  if(escape(s,e,dt,emit,order))continue
+  if((e.assisting!=null||e.rescuedBy!=null)&&rescue(s,e,dt,emit,order))continue
   if(e.rearm&&e.reload&&e.reload<=t)reloadRecovered(e,job)
   if(e.fetch&&e.state!=='combat')delete e.fetch
   if(t>=e.check){
    sense(s,e,Math.min(.16,t-(e.sensed??t-.08)),emit)
+   if(s.crew)divert(s,e,investigate)
    e.check=t+.075+.007*(e.id%5);e.sensed=t
   }
   if(boss&&e.shield&&!e.visible&&!e.wind&&e.y>=4.95){
@@ -690,7 +729,9 @@ export function ai(s,dt,emit){
    if(e.visible&&!e.wind)e.yaw+=clamp(angle(face(e,p)-e.yaw),-dt*(boss?2.32:5),dt*(boss?2.32:5))
    if(e.state==='suspect')continue
    if(unarmed&&s.armory===5&&recover(s,e,dt,emit,order))continue
+   if(!boss&&e.hp<=21&&morale(s,e,emit,disarm))continue
    const holding=guarding(s,e)
+   if(!holding&&e.shield&&screen(s,e,dt,emit,order))continue
    if(e.withdrawUntil>t&&e.cover&&!e.wind){
     order(s,e,e.cover,3.37,dt,emit);continue
    }
@@ -786,6 +827,7 @@ export function ai(s,dt,emit){
    }
   }else if(e.state==='inspect'||e.state==='search'){
    s.alert=Math.max(s.alert,1)
+   if(checkRoom(s,e,dt,emit))continue
    // Auf Schwer sichert die Wache einmal zusätzlich eine einsehbare
    // Flanke der letzten Sichtung, ohne Martin durch Wände zu verfolgen.
    if(s.difficulty==='hard'&&e.state==='search'&&e.searchAt<=t&&e.goal&&dist(e,e.goal)<1.2){

@@ -26,6 +26,12 @@ void main(){
 const fragmentShader=`
 varying vec3 n,pigment,local,eye;
 uniform float glint;
+uniform vec3 traces;
+float scatter(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
 void main(){
  #ifdef INK
  gl_FragColor=vec4(.027,.023,.032,1.);
@@ -44,15 +50,36 @@ void main(){
  float hatch=ink*(1.-smoothstep(.04,.37,key));
  vec3 rgb=pigment*(light+.024*brushed)*(1.-.47*hatch);
  rgb+=vec3(1.,.97,.87)*(metallic*polish+glint*(.16+.38*max(0.,-N.z)));
+ // Flecken und Tropfen bleiben beim Schwenken am jeweiligen Teil haften.
+ if(max(traces.x,max(traces.y,traces.z))>.002){
+   vec2 uv=vec2(local.z+local.x*.74,local.y+local.x*.31);
+   float grit=scatter(floor(uv*.83));
+   float speck=step(.64,grit)*(.25+.75*scatter(floor(uv*.112)));
+   rgb=mix(rgb,vec3(.76,.618,.46),traces.x*speck*.49);
+   if(traces.y>.002){
+     vec2 p=uv/vec2(12.,17.);float r=scatter(floor(p));
+     vec2 d=fract(p)-vec2(.22+.49*r,.28+.44*fract(r*47.));
+     float bead=(1.-smoothstep(.097,.134,length(d)))*step(.22,r);
+     float shine=1.-smoothstep(.018,.069,length(d+vec2(.044,-.046)));
+     rgb=rgb*(1.-traces.y*(.097+.31*bead))+vec3(.61,.78,.84)*traces.y*(.77*shine+.12*bead);
+   }
+   if(traces.z>.002){
+     vec2 p=uv/vec2(43.,32.);float r=scatter(floor(p));
+     float blip=length(fract(p)-vec2(.28+.47*r,.33+.38*fract(r*28.)));
+     float spill=(1.-smoothstep(.16,.22,blip+.076*grit))*step(.53,r);
+     rgb=mix(rgb,vec3(.11,.24,.41)*light,traces.z*min(1.,spill+.6*step(.962,grit)));
+   }
+ }
  gl_FragColor=vec4(rgb,1.);
  #endif
 }`;
-const viewport={value:new T.Vector2(1280,720)},glint={value:0};
-export function plateLight(w,h,flash){
+const viewport={value:new T.Vector2(1280,720)},glint={value:0},traces={value:new T.Vector3()};
+export function plateLight(w,h,flash,state){
+  traces.value.set(state?.dust||0,state?.rain||0,state?.inkStain||0);
   viewport.value.set(w,h);glint.value=flash;
 }
-const stock=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{viewport,glint}});
-const outline=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.BackSide,defines:{INK:1},uniforms:{viewport,glint}});
+const stock=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{viewport,glint,traces}});
+const outline=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.BackSide,defines:{INK:1},uniforms:{viewport,glint,traces}});
 const unitBox=new T.BoxGeometry(),ball=new T.SphereGeometry(1,10,7), tube=new T.CylinderGeometry(1,1,1,12,1);
 const mat=new T.Matrix4(),norm=new T.Matrix3(),P=new T.Vector3(),N=new T.Vector3(),C=new T.Color(),Q=new T.Quaternion(),E=new T.Euler();
 const V=(...a)=>new T.Vector3(...a);

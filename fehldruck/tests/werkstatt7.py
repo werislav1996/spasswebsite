@@ -1,0 +1,125 @@
+"""Drehbare Werkstatt und fünf neue Schiessstandplätze im echten WebGL testen."""
+import argparse
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+from browser import GAME, Handler, Run
+
+
+def workshop(browser, origin, mobile, shots):
+    r = Run(browser, origin, mobile, shots)
+    p = r.page
+    p.set_default_timeout(24000)
+    p.add_init_script("""window.touchTrail=[]
+      for(const key of ['pointerdown','pointerup','pointercancel','click'])
+       addEventListener(key,e=>touchTrail.push([key,e.target.id,e.clientX,e.clientY]),true)
+    """)
+    try:
+        p.goto(origin + "/fehldruck/index.html", wait_until="domcontentloaded")
+        r.menu()
+        r.click("#archiveButton")
+        r.click("#benchOpen")
+        r.visible("#benchCanvas")
+        r.wait("document.querySelector('#benchAngle').textContent.includes('100 %')")
+        assert p.locator("#benchGun option").count() == 20
+        r.shot("Werkstatt")
+        before = p.locator("#benchAngle").text_content()
+        x, y = r.center("#benchCanvas")
+        if mobile:
+            r.fingers("Start", (x, y))
+            r.fingers("Move", (x + 81, y + 21))
+            r.fingers("End")
+        else:
+            p.mouse.move(x, y)
+            p.mouse.down()
+            p.mouse.move(x + 81, y + 21, steps=5)
+            p.mouse.up()
+        r.wait(f"document.querySelector('#benchAngle').textContent!=={before!r}")
+        r.click("#benchHome")
+        r.wait(f"document.querySelector('#benchAngle').textContent==={before!r}")
+        ids = p.locator("#benchGun option").evaluate_all("opts=>opts.map(o=>o.value)")
+        assert ids[-5:] == ["flare", "rivet", "shield", "air", "baton"]
+        for name in ids:
+            p.select_option("#benchGun", name)
+            r.wait(f"document.querySelector('#benchCanvas').dataset.model==='{name}'")
+            p.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
+            assert p.locator("#benchStats dd").count() >= 3
+            if name in ("rivet", "shield"):
+                r.shot("Modell-" + name)
+            r.check()
+        p.select_option("#benchGun", "pistol")
+        p.select_option("#benchGrip", "rush")
+        p.select_option("#benchLoad", "soft")
+        p.select_option("#benchGun", "shield")
+        p.select_option("#benchGrip", "weight")
+        p.select_option("#benchLoad", "hard")
+        assert p.locator("#benchSaved").text_content() == "Gespeichert"
+        if mobile:
+            p.set_viewport_size({"width": 390, "height": 844})
+            p.locator("#benchGun").scroll_into_view_if_needed()
+            p.evaluate("document.getElementById('bench').scrollTop=0")
+            assert p.evaluate("bench.scrollWidth<=bench.clientWidth")
+            if shots:
+                p.screenshot(path=shots / "Werkstatt-Hochformat.png")
+            r.click("#benchClose")
+            p.set_viewport_size(r.viewport())
+        else:
+            p.keyboard.press("Escape")
+        r.visible("#archive")
+        r.click("#benchOpen")
+        p.select_option("#benchGun", "pistol")
+        assert p.locator("#benchGrip").input_value() == "rush"
+        assert p.locator("#benchLoad").input_value() == "soft"
+        r.click("#benchReset")
+        p.select_option("#benchGun", "shield")
+        assert p.locator("#benchGrip").input_value() == "weight"
+        assert p.locator("#benchLoad").input_value() == "hard"
+        r.click("#benchClose")
+        r.click("#archiveClose")
+        r.click("#practice")
+        r.enter()
+        for name, label, key in zip(ids[-5:], ("Leuchtfeuer", "Nietwerk", "Deckblatt", "Windstoss", "Kurzschluss"),
+                                    ("Shift+Digit8", "Digit9", "Digit0", "Shift+Digit9", "Shift+Digit0")):
+            if mobile:
+                r.fingers("Start", r.center('[data-key="swap"]'))
+                r.visible("#weaponWheel")
+                r.fingers("Move", r.center(f'#sectors [data-weapon="{name}"] text:first-of-type'))
+                if name == "shield":
+                    r.shot("Waffenrad")
+                r.fingers("End")
+            else:
+                p.keyboard.press(key)
+            r.wait(f"document.querySelector('#ammo small').textContent.includes('{label}')")
+            r.frames(3)
+            r.check()
+        print("Werkstatt mit 20 Modellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
+    except Exception:
+        print("Fehler", r.errors, p.evaluate("window.touchTrail.slice(-12)"), p.locator("body").inner_text()[:300], flush=True)
+        r.shot("Fehler-Werkstatt")
+        raise
+    finally:
+        r.context.close()
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--gpu", action="store_true")
+    args.add_argument("--shots", type=Path)
+    options = args.parse_args()
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(GAME.parent))) as host, sync_playwright() as pw:
+        Thread(target=host.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(channel="chrome", headless=True,
+            args=["--enable-gpu", "--use-angle=d3d11"] if options.gpu else ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+        try:
+            for mobile in [False, True]:
+                workshop(browser, f"http://127.0.0.1:{host.server_port}", mobile, options.shots)
+        finally:
+            browser.close()
+            host.shutdown()
+
+
+if __name__ == "__main__":
+    main()

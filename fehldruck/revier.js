@@ -15,11 +15,12 @@ export const valves={
 }
 const carts={tower:[9,35,0,3.2],depot:[32,81,-2.47,0],port:[20,82,3.2,0],tunnel:[23,53,-3.2,0],vault:[51,15,0,-3.2]}
 export function outfit(id,m){
- zones[id]=wiring[id].map(([x,z,yaw,index,name])=>{
+ if(m.valve)valves[id]=m.valve
+ zones[id]=(m.wiring||wiring[id]).map(([x,z,yaw,index,name])=>{
   const l=m.lamps[index]
   return {pos:[x,1.36,z],yaw,index,name,light:[l.x,l.base,l.z],radius:l.radius}
  })
- const [x,z,dx,dz]=carts[id]
+ const [x,z,dx,dz]=m.cartStart||carts[id]
  const b=m.solids.find(q=>q.x===x&&q.z===z&&['crate','strongbox'].includes(q.kind))
  Object.assign(b,{dynamic:'cart',dx,dz})
  m.cart=b

@@ -25,7 +25,7 @@ CHECK="""
     if(s.mode==='dead')throw Error('Tod '+s.t)
    }
    if(s.mode!=='ending')throw Error('Ende nicht erreicht '+s.mode)
-   for(let i=0;i<1202;i++)step(s,{},dt,emit)
+   for(let i=0;i<1844;i++)step(s,{},dt,emit)
    finish();return this.state()
   },
   async spin(n,fire=false){

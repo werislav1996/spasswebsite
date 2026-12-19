@@ -6,13 +6,35 @@ Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
+## Die nächste Schicht
+
+Im Hauptmenü führt **Zweite Schicht** vom Zürcher Hauptbahnhof über Seehotel, Rechenzentrum, Güterzug und Industriehafen zur Verlagsvilla. Du kannst direkt einsteigen. Hast du schon eine Zeitung gedruckt, beeinflusst deine Ausgabe die verfügbaren Wege. Jede Schwierigkeitsstufe hat einen eigenen Fortschritt. Unter **Sondereinsätze** bleiben die fünf Einzelmissionen verfügbar.
+
+[Die sechs Kapitel und ihre Entscheidungen](ZWEITE-SCHICHT.md) · [Waffen und 3D-Werkstatt](WAFFEN.md) · [Werksschutz und Duelle](WERKSSCHUTZ.md) · [Aufgabenliste für Phase 7 und 8](PHASE-7-8.md)
+
+[Hauptbahnhof](previews/hauptbahnhof.jpg) · [Rechenzentrum](previews/kuehlung.jpg) · [Industriehafen](previews/gewitter.jpg) · [Duell am Kai](previews/duell-kai.jpg)
+
+## Funk, Personalräume und Belege
+
+Rufe Diana am Hoftor. Öffne danach den **Funk** mit T, der Schaltfläche neben der Pause oder der Ansichtstaste am Controller. Während der Auswahl steht die Spielzeit still. Eine Zahl von 1 bis 9 sendet den Auftrag direkt. Die Pfeiltasten wechseln die Auswahl, F bestätigt und Esc schliesst den Funk. Bei gesperrten Befehlen zeigt das Rad die Voraussetzung oder die verbleibende Wartezeit.
+
+- **Diana** zieht den Wagen im Hof für 13 Sekunden in die Schusslinie. Nach dem Druckstart kann sie den Personalausgang zur Strasse öffnen.
+- **Lara** schaltet Kameras und Suchlicht für 20 Sekunden ab, markiert Wachen oder lenkt sie über die Lautsprecher ab.
+- **General Ted** holt die Karte, lenkt Wachen ab, weist auf einen übersehenen Fund hin und lässt sich streicheln. Bei Gefahr bricht er den Besuch ab.
+
+Zwei Durchgänge in der Ostwand des Versands führen zum Personalgang. In der [Werkstatt](previews/personal-werk.jpg) hängt der Löscher an der Tür. Lösche den Kurzschluss und schalte die Sicherung im Gang wieder ein. Im [Lohnbüro](previews/personal-lohn.jpg) zeigt der Monitor abwechselnd beide Kameras. Im Pausenraum lässt sich das Licht getrennt schalten. In den drei Räumen und im Waschraum liegt je ein Artikel für **Laufbahn → Sammlung**.
+
+Unter **Sammlung** kannst du eine JSON-Datei mit den gespeicherten Partien, Ausgaben, Einstellungen, Waffenprofilen und Rekorden herunterladen. Speichere vor einem Wechsel eine eigene Kopie. **Sicherung öffnen** prüft die Datei und zeigt die Zahl der Einträge. Erst **Lokale Daten ersetzen und neu laden** überschreibt die FEHLDRUCK-Daten dieses Browsers. Nicht gespeicherte Schritte seit dem letzten Kontrollpunkt sind in der Sicherung nicht enthalten.
+
 ## Laufbahn und Neue Ausgabe+
 
 Öffne **Laufbahn** im Hauptmenü. Unter **Bilanz** siehst du deine Spielzeit, Abschlüsse, beste Ränge, geborgene Patronen und Funkalarme. Das Dienstbuch zählt ab dieser Ausgabe und bleibt im aktuellen Browser. Im Schiessstand läuft die Spieluhr mit. Für die Waffenmeisterschaften zählen Treffer in Kampagne und Einsätzen.
 
 - **Nach dem Abspann** findest du unter **Bilanz → Neue Ausgabe+** die Gegenschicht. Du startest mit zwei Waffen aus der letzten Ausgabe oder der Werkstatt. Dein normaler Kontrollpunkt bleibt erhalten. Zum Weiterspielen wähle dieselbe Stufe im Archiv und gehe zurück zu **Bilanz → Ausgabe+ fortsetzen**.
 - **Aufträge** lassen sich kombinieren. Spiele ohne Funkalarm, unter Zeitdruck oder mit einem Drittel der Startreserve. Jeder Abschluss, jedes Meisterstück und jede erstmals bestandene Zeitprüfung bringen einen Freischaltpunkt. Mit einem, zwei und drei Punkten kommen «Nach Augenmass», «Ohne Sanität» und «Gegenschicht» dazu. Die Auswahl gilt ab der nächsten Partie. Sonderregeln und Ausgabe+ haben keinen Einfluss auf reguläre Bestzeiten.
-- **Waffen** zeigt dir für jede der 15 Waffen eine eigene Aufgabe. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
+- **Waffen** zeigt dir für jede der 20 Waffen eine eigene Aufgabe. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
+- **Duelle** starten sechs Prüfungen von je 90 Sekunden gegen die Wachleitung und ihre Begleitung. Es gilt die im Archiv gewählte Stufe. Bestzeiten zählen je Gegner und Stufe.
+- **Geist**, **Ohne Todesopfer**, **Überleben** und **Diensttausch** ergänzen die Aufträge. «Überleben» halbiert Gesundheit und Startreserve, streicht die Weste und die automatische Versorgung. «Letzte Reserve» gewährt einmal pro Abschnitt drei Notpatronen.
 - **Zeitprüfung** beginnt nach zwei Sekunden Vorlauf. «Blitzlicht» verlangt sechs Abschüsse in 20 Sekunden, «Punktlandung» fünf abschliessende Kopftreffer in 30 Sekunden. Bei «Setzkasten» hast du 35 Sekunden für sieben Ziele in der angezeigten Reihenfolge.
 
 Die Auswertung zeigt die Abzüge für Alarm, Neustart, Sichtungen ab der siebten, Überschreitung der Druckfrist und verfehlte Zusatzaufträge. **S** beginnt bei 95 Punkten, **A** bei 83, **B** bei 70 und **C** bei 55. Darunter gibt es **D**. Auch nach der Druckfrist kannst du das Ende erreichen.
@@ -35,7 +57,7 @@ Diana wartet vor der Einfahrt auf dein Signal. Geh zum türkisfarbenen Knopf an 
 
 Bei einem **neuen Spiel** triffst du in der Nachtschicht und in den fünf Sondereinsätzen auf zwölf verschiedene Posten sowie auf die Werkselite und einen eigenen Zwischengegner pro Schauplatz. Die Nachtwache sucht mit der Lampe. Der Funker meldet dich, die Streife feuert kurze Salven. Beim Deckungsschützen kannst du nach dem fünften Schuss die Stellung wechseln. Der Türbrecher muss nach zwei Schüssen nachladen. Achte auf das gelbe Visier des Scharfschützen. Am Kiosk bleibt die Wahl zwischen vier Ausgaben.
 
-**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 15 Waffen ausprobieren, ohne einen laufenden Spielstand anzutasten.
+**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 20 Waffen ausprobieren, ohne einen laufenden Spielstand anzutasten.
 
 [Signal am Tor](previews/tor-signal.jpg) · [Dianas Einfahrt](previews/tor-einfahrt.jpg) · [Waffen im Hochformat](previews/waffen-3.png) · [Waffenrad](previews/waffenrad-touch.jpg)
 
@@ -108,7 +130,7 @@ Die Korrex bleibt auf Platz 1. Nach dem Fund in der Loge schaltet erneutes Drüc
 | Walze 12 | Materialausgabe in der Plattenkammer | Stoss mit der Flinte |
 | Spalte 5 | Steg an Turm 02 | Einzelfeuer oder Automatik |
 
-Beim Üben wählen **1–8** die sieben Waffen und die Doppel-Korrex in dieser Reihenfolge. Für die weiteren sieben hältst du **Umschalt** und drückst die angegebene Ziffer. Auf Touch öffnet langes Drücken von **⇄** die Auswahl.
+Beim Üben wählen **1–8** die sieben Waffen und die Doppel-Korrex in dieser Reihenfolge. Für die nächsten sieben hältst du **Umschalt** und drückst die angegebene Ziffer. Auf Touch öffnet langes Drücken von **⇄** die Auswahl.
 
 | Umschalt + | Waffe | Fundort in der Kampagne | Funktion auf B |
 | --- | --- | --- | --- |
@@ -120,9 +142,25 @@ Beim Üben wählen **1–8** die sieben Waffen und die Doppel-Korrex in dieser R
 | 6 | Locher · Druckluftgerät | Papierstapel unter dem Steg | Leiser Einzelnagel oder Hochdruck für zwei Nägel |
 | 7 | Schlagzeile · Brechstange | Papierstapel im Hof | Querhieb oder schwerer Schlag. Mit F das Archiv laut aufhebeln |
 
+Für die fünf Spezialwerkzeuge stehen **Umschalt + 8**, **9**, **0**, **Umschalt + 9** und **Umschalt + 0** zur Verfügung. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
+
 [Schlussstrich bis Kleingedrucktes](previews/waffen-1.png) · [Blinddruck, Locher, Schlagzeile und Walze 12](previews/waffen-2.png)
 
 Die Übung verändert den Kampagnenspielstand nicht. Unter «Optionen» stehen vier Lautstärkeregler, Empfindlichkeit, Y-Umkehr, Touch-Zielhilfe, Kameraimpuls, Bewegungs- und Blitzreduktion, Comicgewalt und Kontaktstreifen zur Verfügung.
+
+### Controller
+
+Die Belegung ist für Standard-Gamepads ausgelegt. In Menüs bewegst du den Fokus mit dem Steuerkreuz. A bestätigt, B geht zurück. Im Funkrad wählt auch der rechte Stick eine Richtung. Bei Verbindungsverlust pausiert das laufende Spiel.
+
+| Aktion | Standardbelegung |
+| --- | --- |
+| Laufen, sprinten und schauen | Linker Stick, zum Sprinten drücken. Rechter Stick für den Blick. |
+| Zielen und feuern | LT und RT. Mit LT und links oder rechts am Steuerkreuz lehnst du dich zur Seite. |
+| Benutzen, ducken, nachladen, Waffe wechseln | A, B, X, Y |
+| Springen, Waffenfunktion, Nahkampf | LB, RB, rechten Stick drücken |
+| Ziel wechseln, inspizieren, Granate | Steuerkreuz links, oben, unten |
+| Rätsel und Dialog | A halten oder linken Stick bewegen. Für die Auswahl Steuerkreuz und A, zum Abbrechen B. |
+| Funk und Pause | Ansicht und Menü |
 
 ## Weg durch die Nachtschicht
 

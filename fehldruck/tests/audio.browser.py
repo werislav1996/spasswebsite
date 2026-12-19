@@ -76,7 +76,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             const v={when:t,now:this.context.currentTime,src:this,low:18000,pan:0,gains:[],offset:args[0],length:args[1]}
             v.name=labels.get(this.buffer)
             for(let n=next.get(this);n;n=next.get(n)){
-              if(n instanceof BiquadFilterNode&&n.type==='lowpass'){v.low=n.frequency.value;v.filter=n}
+              if(n instanceof BiquadFilterNode&&n.type==='lowpass'&&!v.filter&&n.frequency.value<20000){v.low=n.frequency.value;v.filter=n}
               if(n instanceof StereoPannerNode){v.pan=n.pan.value;v.stereo=n}
               if(n instanceof GainNode){
                 if(!v.gains.length)v.gain=n.gain.value
@@ -139,7 +139,17 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           a.set({master:mono?.09:.83,effects:1,dialog:.95,music:.48})
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=window.gunKeys
-          ok(keys.length===15,'Waffenliste')
+          ok(keys.length===20,'Waffenliste')
+          for(const role of ['Lara','Ted','Diana']){
+            a.reset();starts.length=0;a.motif(role)
+            ok(starts.length>=4&&starts.at(-1).when>starts[0].when+.19,'Musikmotiv '+role)
+          }
+          a.reset();a.update(s,.016);starts.length=0
+          a.play('explode',[15,1.6,72]);ok(starts.some(v=>v.name==='afterShock'),'Ohrensausen fehlt')
+          a.reset();a.update(s,.016);starts.length=0
+          a.play('explode',[15,1.6,51]);ok(!starts.some(v=>v.name==='afterShock'),'Ohrensausen in der Ferne')
+          a.play('step',s.p,{own:true,sprint:true,surface:'tile'})
+          ok(starts.some(v=>v.name?.startsWith('gear')),'Gürtelschnalle fehlt')
           const peaks=[]
           for(let spin=0;meter.context.currentTime<.36&&spin<120;spin++)await wait(25)
           ok(meter.context.currentTime>=.36,'Audiouhr startet nicht')
@@ -303,7 +313,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(a.mechanic({action:'string',variant:'sehne'})&&starts.at(-1).name==='pulleyPair','Rollenpaar')
           }
           a.reset()
-          for(const [id,key] of [['double','both'],['paint','spray'],['nail','pressure'],['bar','heave']]){
+          for(const [id,key] of [['double','both'],['paint','spray'],['nail','pressure'],['bar','heave'],...['air','shield','rivet','flare','baton'].map(id=>[id,id+'Alt'])]){
             a.reset();starts.length=0
             ok(a.shot(id,false,null,1,'',true)&&starts[0].name===key+'0',id+' Zweitfunktion')
             await audioWait(68)
@@ -399,7 +409,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             checkedLines.add(key)
           }
           ok(checkedLines.size===Object.keys(speechIndex).length,'Unbenutzte Sprachaufnahme')
-          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+3,'Unvollständige Tonbank')
+          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+53,'Unvollständige Tonbank')
           // Bei einer frühen Auswahl muss die Frage verstummen und die
           // jeweilige Antwort sofort mit der richtigen Stimme einsetzen.
           const replies=[]

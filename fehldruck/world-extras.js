@@ -1,4 +1,5 @@
 import {industry,weather} from './world-revier.js'
+import {shiftSet,shiftPiece} from './welt-schicht.js'
 import {special,bank,post} from './world-below.js'
 import {damagePiece,lighting,secretRoom,printLight,progress,rooftop} from './world-night.js'
 import {tramway,harbour} from './world-transport.js'
@@ -43,6 +44,7 @@ export function buildEdition(scene,id,images){
  function structure(b){
   const {x,y,z,w,h,d,kind,key}=b,lo=y-h/2,hi=y+h/2,wide=w>d,L=Math.max(w,d)
   if(b.track||key==='tram'||kind==='freight'||kind==='gantry')return
+  if(m.chronik&&shiftPiece(k,b,moving,m))return
   if(damagePiece(k,b,moving)||special(k,b,moving,id))return
   const edge=(at,height,span,depth,c,offset=0,mode=0)=>box(x+(wide?0:offset),at,z+(wide?offset:0),wide?span:depth,height,wide?depth:span,c,mode)
   if(!['water','roof','glass','shutter','cabin'].includes(kind))shade(x,lo,z,w+1,d+1)
@@ -126,18 +128,18 @@ export function buildEdition(scene,id,images){
    }
    const g=begin(x,hi,z)
    box(x,hi+.07,z,.95,.1,.72,petrol,12)
-   if(['orders','print','bill','manifest','index','proofBox','pass','bag','postmark','routeCard','carriage','sealBook','ledger','duplicate','compare','witness','secure','publish'].includes(key)){
+   if(['buch','fracht','brief','ausgabe','satz','post','billet','orders','print','bill','manifest','index','proofBox','pass','bag','postmark','routeCard','carriage','sealBook','ledger','duplicate','compare','witness','secure','publish'].includes(key)){
     for(let i=0;i<4;i++)box(x,hi+.15+.034*i,z,.52,.033,.38,paper,0,0,i*.095)
     box(x,hi+.289,z,.42,.02,.07,red)
-   }else if(['original','reel'].includes(key)){
+   }else if(['bankrot','linse','original','reel'].includes(key)){
     box(x,hi+.2,z,.86,.14,.56,black)
     for(const j of [-1,1]){
      cyl(x+j*.205,hi+.28,z,.36,.05,.36,light)
      cyl(x+j*.205,hi+.32,z,.1,.06,.1,ox)
     }
-   }else if(['a','b','winch','crane','brake','couple','points','pressure','address','relay','screen'].includes(key)){
+   }else if(['stromkai','ketteA','ketteB','weiche','bremse','kaltA','kaltB','strom','a','b','winch','crane','brake','couple','points','pressure','address','relay','screen'].includes(key)){
     wire(x,hi+.08,z,x+.26,hi+.58,z,.07,black);cyl(x+.26,hi+.58,z,.12,.36,.12,red,0,R)
-   }else if(['air','radio','studio'].includes(key)){
+   }else if(['seefunk','antenne','loge','air','radio','studio'].includes(key)){
     cyl(x,hi+.36,z,.05,.54,.05,slate)
     ell(x,hi+.68,z,.26,.35,.26,black)
     box(x,hi+.47,z,.39,.17,.38,red)
@@ -190,13 +192,13 @@ export function buildEdition(scene,id,images){
   }
  }
  if(tower||port)city()
- if(!port)box(w/2,-.18,d/2,w,.36,d,tower?light:vault?0xc9bda3:tunnel?0x716f67:steel,tower||vault?3:5)
- for(const [a,b,c,d,y] of m.decks)box((a+b)/2,y-.12,(c+d)/2,b-a,.24,d-c,tower?y===15?slate:light:steel,tower?3:7)
+ if(!port&&!m.chronik)box(w/2,-.18,d/2,w,.36,d,tower?light:vault?0xc9bda3:tunnel?0x716f67:steel,tower||vault?3:5)
+ for(const [a,b,c,d,y] of m.decks)if(!(id==='hotel'&&a===21&&c===0))box((a+b)/2,y-.12,(c+d)/2,b-a,.24,d-c,tower?y===15?slate:light:steel,tower?3:7)
  for(const b of m.solids)if(b.kind!=='steamPipe'&&b!==m.cart)structure(b)
  industry(k,id,m,moving,structure)
- lighting(k,id,m,moving);secretRoom(k,id,m)
+ lighting(k,id,m,moving);if(m.secret)secretRoom(k,id,m)
  for(const a of m.signs)sign(...a)
- stairwork(k,m.ramps,m.rails)
+ stairwork(k,id==='bahnhof'?[]:m.ramps,m.rails)
  if(tower){
   flat(29,.019,36.4,6.51,23,ox,17)
   for(const x of [25.9,32.1])flat(x,.025,36.4,.1,23,gold)
@@ -279,7 +281,7 @@ export function buildEdition(scene,id,images){
   sign('MS  MORGENROT',81,3.3,89,12,1.16,P,black,gold)
  }
  const dock=port?harbour(root,k,m,moving,images):null
- const cameraWork=tower?rooftop(k,moving):port?dock.finale:depot?tramway(k,m,moving):tunnel?post(k,moving):bank(k,moving)
+ const cameraWork=m.chronik?shiftSet(k,m,moving):tower?rooftop(k,moving):port?dock.finale:depot?tramway(k,m,moving):tunnel?post(k,moving):bank(k,moving)
  k.finish()
  printLight(root,k,id)
  weather(root,k,id,moving)

@@ -1,4 +1,5 @@
-import {editions,extraPose} from './extras.js'
+import {tacticSolid} from './dienst-raum.js'
+import {allEditions as editions,extraPose} from './extras.js'
 import {solids, floorAt, decks, ramps, rails, gateLift, machineProgress, damageScale, DEPART_AT} from './layout.js'
 export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), point=([x,y,z])=>({x,y,z})
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), len=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -8,6 +9,7 @@ export const add=(p,v,n=1)=>({x:p.x+v.x*n,y:p.y+v.y*n,z:p.z+v.z*n})
 export const eyes=p=>({x:p.x+Math.cos(p.yaw)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw)*(p.lean||0)})
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
 export function ground(p,s){
+ if(!s?.op&&p.x>100&&p.z<66)return p.z<51?'metal':p.z<55?'tile':p.z<60?'wood':'paper'
  if(!s?.op&&s?.damage){
   for(const id of ['wasserWest','wasserFalz'])if(s.damage[id]){
    const x=id==='wasserWest'?1.94:56.1,z=id==='wasserWest'?59.66:33.68
@@ -28,6 +30,11 @@ export function truck(s){
  const lane=s.stage<3?0:clamp((s.t-(s.officeAt??s.t-20))/13.6)
  const car=(x,z,angle,speed=0,steer=0)=>({x,z,y:0,angle,speed,steer,turn:u})
  if(!lane&&approach){
+  const a=s.t-s.crew?.driveAt
+  if(a>=0&&a<13){
+   const h=Math.min(1,a/4,(13-a)/4),v=h*h*(3-2*h)
+   return car(25,46+11*v,0,(a<4?1:a>9?-1:0)*16.5*h*(1-h))
+  }
   // Erst gerade durch die Pforte, dann leicht einschlagen und parallel zur Rampe ausrichten.
   const v=clamp((u-.41)/.45),steer=Math.sin(2*pi*v)
   return car(22.9+2.1*v*v*(3-2*v),71.8-25.8*u,-.25*Math.sin(pi*v),-25.8*6*k*(1-k)/5.1,-.49*steer)
@@ -164,6 +171,7 @@ export function stand(s,x,y,z,r=.33,h=1.77){
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
     (b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2))return false
  }
+ if(s.command&&overlaps(tacticSolid(s),x,y,z,r,h))return false
  if(s.op)return true
  if(z>18&&z<23||z>48&&z<52){
   const boxes=machineBoxes(s)
@@ -207,7 +215,7 @@ export function yardLight(s){
   if(u){const car=truck(s);x+=(lamp.x+(car.x-lamp.x)*1.43-x)*u;z+=(lamp.z+(car.z-lamp.z)*1.43-z)*u}
  }
  const ray={x:1/(x-lamp.x),y:-1/lamp.y,z:1/(z-lamp.z)}
- return {x,z,blocked:slab(lamp,ray,truckBox(s),1)<1}
+ return {x,z,blocked:s.crew?.blindUntil>s.t||slab(lamp,ray,truckBox(s),1)<1}
 }
 export function wall(s,p,v,range=80){
  const {all,groups,shortRays}=geometry(s)
@@ -221,6 +229,7 @@ export function wall(s,p,v,range=80){
   check(boxes.roll);check(boxes.conveyor);if(boxes.bundle)check(boxes.bundle)
   check(truckBox(s))
  }
+ if(s.command){const panel=tacticSolid(s);if(panel)check(panel)}
  for(const group of groups){
   if(slab(p,q,group.bounds,limit)>=limit)continue
   for(const part of group.parts)check(part)

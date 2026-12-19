@@ -1,5 +1,8 @@
 import {book,drills,format,flushBook,masters,mastered,jobs,terms,tests,unlock,requirements,prepareTrial,limits} from './bilanz.js'
-import {VARIANTS,GUNS,loads} from './weapons.js'
+import {backupPanel} from './sicherung.js'
+import {commands,setDuel} from './dienst-einsatz.js'
+import {cuttings} from './personal.js'
+import {VARIANTS,GUNS,loads,makeGun} from './weapons.js'
 import {editions} from './extras.js'
 import {newPlus,resumePlus,plusReady,preferred,levels,fresh,swapWatch,priorWatch} from './progress.js'
 
@@ -38,7 +41,7 @@ export function career(dialog,begin,menu){
  }
  function dashboard(){
   const t=book.totals,clock=node('div',undefined,'ticker')
-  cells(clock,[[format(t.ticks/120),'Spielzeit'],[t.clears,'Abschlüsse'],[masters(book).length+'/15','Meisterstücke']])
+  cells(clock,[[format(t.ticks/120),'Spielzeit'],[t.clears,'Abschlüsse'],[masters(book).length+'/'+Object.keys(GUNS).length,'Meisterstücke']])
   sheet.append(clock)
   const d=preferred().difficulty,carry=resumePlus(d)
   if(plusReady()){
@@ -63,7 +66,7 @@ export function career(dialog,begin,menu){
   pair('Lautlose Griffe',t.ko);pair('Patronen geborgen',t.salvage);pair('Funkalarme',t.alarms);pair('Tode',t.deaths)
   pair('Zeitprüfungen',t.trials);pair('Kampagnen / davon Ausgabe+',t.editions+' / '+t.plus)
   sheet.append(node('h3','Beste Ränge'))
-  for(const [key,label] of [['story','Druckhaus'],['plus','Druckhaus +'],...Object.entries(editions).map(([k,v])=>[k,v.name])])pair(label,book.tours[key]||'–')
+  for(const [key,label] of [['story','Druckhaus'],['plus','Druckhaus +'],['zweite','Zweite Schicht'],...Object.entries(editions).map(([k,v])=>[k,v.name])])pair(label,book.tours[key]||'–')
   sheet.append(node('p','Zeit seit Einführung der Laufbahn. Die Uhr zählt Spiel, Rätsel und Üben. Waffenwerte zählen nur ausserhalb des Schiessstands. Deine Daten bleiben in diesem Browser.','tip'))
  }
  function rules(){
@@ -81,18 +84,24 @@ export function career(dialog,begin,menu){
    sheet.append(row)
   }
   sheet.append(node('h3','Eilsache · Druckfristen'))
-  for(const [id,n] of Object.entries(limits))pair(editions[id]?.name||'Druckhaus',format(n))
-  sheet.append(node('h3','Rangliste'),node('p','S ab 95, A ab 83, B ab 70, C ab 55, sonst D. Von 100 Punkten kosten Alarm 7, Neustart 12 und ein verfehlter Auftrag 12 Punkte. Jede Sichtung ab der siebten kostet 1 Punkt. Jede angefangene halbe Minute nach Druckfrist kostet 2.'))
+  for(const [id,n] of Object.entries(limits))pair(editions[id]?.name||(id==='zweite'?'Zweite Schicht':id==='story'?'Druckhaus':id),format(n))
+  sheet.append(node('h3','Rangliste'),node('p','S ab 95, A ab 83, B ab 70, C ab 55, sonst D. Von 100 Punkten kosten Alarm 7, Neustart 12 und ein verfehlter Auftrag 12 Punkte. Jede Sichtung ab der siebten kostet 1 Punkt. Jede angefangene halbe Minute nach Druckfrist kostet 2. Beim Gesamtrang der Zweiten Schicht zählen Alarm, Neustart und Sichtung pro Kapitel im Durchschnitt.'))
  }
  function mastery(){
   sheet.append(node('p','Erfülle die Aufgabe in der Kampagne oder einem Einsatz. Du erhältst die Goldprägung für diese Waffe und einen Freischaltpunkt. Schau mit I oder «Prüfen» nach.'))
   for(const id of ['prisma','kurier'])pair(VARIANTS[id].name,book.found[id]?'Im Archiv verfügbar':'Im Druckhaus versteckt')
   for(const [id,[field,goal]] of Object.entries(tests)){
+   if(!book.guns[id])continue
    const data=book.guns[id],ready=mastered(book,id),card=node('article',undefined,'docket'+(ready?' done':''))
    const meter=node('progress');meter.max=goal;meter.value=Math.min(data[field],goal)
    meter.setAttribute('aria-label',GUNS[id].name+' · '+terms[field])
    card.append(node('strong',(ready?'★  ':'')+GUNS[id].name),node('p',terms[field]+' · '+data[field]+' / '+goal),meter,
     node('small',data.shots+(id==='bar'?' Hiebe':' Schüsse')+'  /  '+data.hits+' Treffer  /  '+data.kills+' Abschüsse'))
+   const records=Object.entries(levels).map(([k,name])=>{
+    const v=book.records[id+'.'+k]
+    return v?name+' '+v.hits+' T / '+v.kills+' A / '+v.heads+' K':null
+   }).filter(Boolean)
+   if(records.length)card.append(node('small','Rekorde pro Durchgang · Treffer / Abschüsse / Kopf · '+records.join(' · ')))
    sheet.append(card)
   }
  }
@@ -108,7 +117,55 @@ export function career(dialog,begin,menu){
   }
   sheet.append(button('Frei üben',()=>begin(fresh(null,true))))
  }
- const pages={bilanz:dashboard,auftraege:rules,meister:mastery,uhr:training}
+ const names={story:'Falzmeister',tower:'Sendeleiter',depot:'Rangiermeister',port:'Kaivorsteher',tunnel:'Streckenchef',vault:'Tresorwart'}
+ function duel(id){
+  const s=fresh(id==='story'?null:id,false,[])
+  s.duelId=setDuel(s);s.duelName=names[id]
+  if(s.duelId===null)throw Error('Keine Wachleitung für '+id)
+  s.w.slots=['pistol','mp','pump'].map(makeGun);s.w.slot=1
+  delete s.w.variant;delete s.w.mods;delete s.w.load;s.w.grenades=0
+  begin(s)
+ }
+ function duels(){
+  const d=preferred().difficulty
+  sheet.append(node('p','90 Sekunden · '+levels[d]+' · Besiege die Wachleitung mit Pistole, MP und Pumpflinte. Die Einsatzakten und die Waffenmeisterschaft bleiben unverändert.'))
+  for(const [id,name] of Object.entries(names)){
+   const record=book.duels[id+'.'+d],card=node('article',undefined,'docket'+(record?' done':''))
+   card.append(node('strong',name+' · '+(editions[id]?.name||'Versand')),node('p',commands[id].hint+' · '+commands[id].stop),
+    node('small',record?'Bestzeit · '+sec(record):'Noch keine Bestzeit'),button('Duell starten ↗',()=>duel(id)))
+   card.lastChild.id='duell-'+id;sheet.append(card)
+  }
+ }
+ function papers(){
+  sheet.append(node('h3','Daten sichern'),node('p','Enthält alle lokal gespeicherten Spielstände, Ausgaben, Laufbahndaten und Einstellungen.'))
+  backupPanel(sheet)
+  sheet.append(node('h3','Die Belegschaft · '+Object.keys(cuttings).filter(k=>book.paper[k]).length+' / 4'))
+  for(const [id,[room,date,title,text]] of Object.entries(cuttings)){
+   const clip=node('article',undefined,'clip7')
+   clip.append(node('small',room+'  /  '+(book.paper[id]?date:'Personalgang beim Versand')))
+   if(book.paper[id])clip.append(node('strong',title),node('p',text))
+   else clip.append(node('p','Ausschnitt noch nicht gefunden'))
+   sheet.append(clip)
+  }
+ }
+ function finished(s){
+  const e=s.enemies[s.duelId]
+  if(!s.duelEnd&&(s.p.hp<=0||e.hp<=0||s.t>=90)){
+   s.duelEnd=s.t;s.duelWon=s.p.hp>0&&e.hp<=0&&s.t<=90
+  }
+  return s.duelEnd!=null&&s.t-s.duelEnd>.94
+ }
+ function duelResult(s){
+  const id=s.op||'story',key=id+'.'+s.difficulty,ms=Math.round(1000*s.duelEnd)
+  const win=s.duelWon,best=win&&(!book.duels[key]||ms<book.duels[key])
+  if(best)book.duels[key]=ms
+  $('trialTitle').textContent=names[id]+' · '+(win?'Besiegt':s.duelEnd>=90?'Zeit um':'Gefallen')
+  const panel=$('trialScore');panel.replaceChildren()
+  cells(panel,[[sec(ms),'Zeit'],[s.stats.shots,'Schüsse'],[s.stats.hits,'Treffer']])
+  panel.append(node('small',(!flushBook(true)?'Nur Sitzung · ':'')+(best?'Neue Bestzeit':book.duels[key]?'Bestzeit · '+sec(book.duels[key]):'Noch keine Bestzeit')))
+  $('trialAgain').onclick=()=>duel(id);$('trialSelect').onclick=()=>{menu();open('duell')};dialog('rangeResult')
+ }
+ const pages={duell:duels,papier:papers,bilanz:dashboard,auftraege:rules,meister:mastery,uhr:training}
  function open(id){
   sheet.replaceChildren()
   for(const b of $('careerNav').children)b.setAttribute('aria-pressed',String(b.dataset.page===id))
@@ -121,6 +178,8 @@ export function career(dialog,begin,menu){
  $('openTrials').onclick=$('trialSelect').onclick=()=>{menu();open('uhr')}
  $('trialBack').onclick=menu
  function result(s){
+  if(s.duel)return duelResult(s)
+  $('trialSelect').onclick=()=>{menu();open('uhr')}
   const d=s.drill,[title,,goal]=drills[d.id]
   $('trialTitle').textContent=title+' · '+(d.hits>=goal?'Bestanden':'Zeit um')
   const panel=$('trialScore');panel.replaceChildren()
@@ -147,5 +206,5 @@ export function career(dialog,begin,menu){
    else $('watchHelp').textContent='Kein Wechsel möglich. Die Sicherung konnte nicht geprüft oder gespeichert werden.'
   }
  }
- return {result,paused}
+ return {result,paused,finished,rematch:s=>duel(s.op||'story')}
 }

@@ -11,15 +11,18 @@ import {restore} from '../save.js'
 
 const dt=1/120,silent=()=>{}
 globalThis.window=globalThis
-globalThis.document={createElement:()=>({getContext:()=>({drawImage(){}})})}
+globalThis.document={createElement:()=>({getContext:()=>({drawImage(){},fillText(){}})})}
 await import('../../assets/cast/three.min.js')
 const {cast,droppedModel}=await import('../actors.js')
+const {benchModel}=await import('../arms.js')
+const {specialArms}=await import('../beute.js')
 const images=Object.fromEntries(['ted','diana','lara','martin'].map(k=>[k,{width:30,height:40}]))
 const scene=new THREE.Scene(),crew=cast(scene,images,newGame())
 const kinds=Object.keys(GUNS)
-assert.equal(kinds.length,15)
+assert.equal(kinds.length,20)
 for(const id of kinds){
- const box=new THREE.Box3().setFromObject(droppedModel(id)),size=box.getSize(new THREE.Vector3())
+ const model=specialArms.includes(id)?benchModel(id,{},false,true):droppedModel(id)
+ const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3())
  assert(size.toArray().every(x=>Number.isFinite(x)&&x>.01&&x<1.3),id)
 }
 for(const op of [null,...Object.keys(editions)]){
@@ -160,4 +163,4 @@ assert(hit('bar').e.disarmed)
   assert(list.some(x=>x.type==='sound'&&x.name===(kind==='screen'?'paneBreak':'metal')))
  }
 }
-console.log('12 Dienstprofile in 6 Schauplätzen, 15 Bodenmodelle, Salven, Nachladen, Endposen, Bodenschatten, Farbe, Nagel und Brechstange bestanden.')
+console.log('12 Dienstprofile in 6 Schauplätzen, 20 Bodenmodelle, Salven, Nachladen, Endposen, Bodenschatten, Farbe, Nagel und Brechstange bestanden.')

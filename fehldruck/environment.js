@@ -1,4 +1,5 @@
 // Ort und Zeitpunkt des Treffers gelten für Physik, Geräusche und sichtbare Schäden.
+import {ignite} from './personal.js'
 import {vent} from './revier.js'
 import {editions} from './extras.js'
 import {breakables,damageScale,solids} from './layout.js'
@@ -55,6 +56,7 @@ const sounds={serviceDoor:'doorKick',sideboard:'furnitureBreak',waterLine:'pipeB
 export function impact(s,hit,a,emit,cosmetic=true){
  const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
  const paint=a.id==='paint'
+ if(!paint&&pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
  if(kind==='steamPipe'&&!paint)vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
  const heavy=['pump','double','rifle','lmg','lever','revolver','grenade'].includes(a.id)||a.id==='bar'&&a.alt

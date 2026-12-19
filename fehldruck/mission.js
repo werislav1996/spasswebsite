@@ -1,4 +1,7 @@
+import {counterTarget,stopCommand} from './dienst-einsatz.js'
+import {tickRadio,command} from './nachtfunk.js'
 import {trialText} from './bilanz.js'
+import {staffWays,useStaff,staffTick} from './personal.js'
 import {ways,useWay,updateWays} from './nebenwege.js'
 import {trackInk} from './druckspur.js'
 import {specials,additions,displayPoint,label as offer,take,gather,compatible,rounds} from './beute.js'
@@ -46,8 +49,9 @@ export function newGame(practice=false,op=null){
 }
 export function objective(s){
  const f=s.flags,p=s.p
+ if(s.duel)return [s.duelName+' · '+Math.max(0,Math.ceil(90-s.t))+' s',null]
  if(s.op)return assignment(s)
- if(s.practice)return [s.drill?trialText(s):'Schiessstand · 15 Waffen',null]
+ if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+Object.keys(GUNS).length+' Waffen',null]
  if(!f.call)return ['Rufknopf · Diana einweisen','call']
  if(!f.card){
   const q=s.dropCard
@@ -159,21 +163,24 @@ export function focus(s,cycle=false){
   if(score<=lowest){best=entry;lowest=score}
  }
  const map=editions[s.op]
- for(const [key,location] of Object.entries(map?.spots||spots))if(available(s,key)){
+ const counter=counterTarget(s)
+ if(counter)consider('counter',point(counter.pos),counter.prompt,null,counter.range)
+ if(!s.duel)for(const [key,location] of Object.entries(map?.spots||spots))if(available(s,key)){
   if(map?.tasks[key]){
    if(key!=='lift'||p.z<3.3)consider(key,point(location),key==='print'&&s.t<s.printReady?'Fahrbefehl von Hand drucken':map.tasks[key].label,null,2.68)
    continue
   }
   const gun=s.items[key]
-  consider(key,itemPosition(s,key,location),gun?offer(s.w,gun):key==='lock'&&current(s.w).id==='bar'?'Archiv aufhebeln · laut':key==='table'&&s.flags.proof?'Originalbeleg nochmals ansehen':labels[key],null,key==='hook'?4.6:key==='call'?3.08:2.72)
+  consider(key,itemPosition(s,key,location),gun?offer(s.w,gun):key==='press'&&s.rules?.includes('friedlich')?'Korrektor an der Presse überwältigen':key==='lock'&&current(s.w).id==='bar'?'Archiv aufhebeln · laut':key==='table'&&s.flags.proof?'Originalbeleg nochmals ansehen':labels[key],null,key==='hook'?4.6:key==='call'?3.08:2.72)
  }
- if(!s.op&&s.stage===3)for(const [key,q] of Object.entries(documents))
+ if(!s.duel&&!s.op&&s.stage===3)for(const [key,q] of Object.entries(documents))
   consider(key,point(q.pos),q.title+(s.flags[key]?' nochmals lesen':' lesen')+' · '+found(s)+'/3',null,2.36)
- if(!s.op)for(const key of optionsAt)if(offered(s,key))consider(key,point(desks[key].pos),desks[key].prompt,null,2.42)
+ if(!s.duel&&!s.op)for(const key of optionsAt)if(offered(s,key))consider(key,point(desks[key].pos),desks[key].prompt,null,2.42)
  if(map)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
- if(map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
+ if(!s.duel&&map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
  if(map&&s.items.bonus5)consider('bonus5',displayPoint(s),offer(s.w,s.items.bonus5))
- if(!s.op&&!s.practice)for(const [key,pos,label,range] of ways(s))consider(key,pos,label,null,range)
+ if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of staffWays(s))consider(key,pos,label,null,range)
+ if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of ways(s))consider(key,pos,label,null,range)
  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<2.5)consider('loot',e.drop,offer(s.w,e.drop.gun),e.id,2.46)
  if(s.dropCard&&!s.flags.card)consider('card',s.dropCard,labels.card)
  s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
@@ -191,7 +198,11 @@ export function focus(s,cycle=false){
 }
 function checkpoint(s,k,emit){
  s.stage=Math.min(k,5);s.checkpoint=k
- s.p.hp=Math.max(65,s.p.hp);s.p.armor=Math.max(10,s.p.armor)
+ if(!s.rules?.includes('ueberleben')){
+  const easy=s.difficulty==='easy',hard=s.difficulty==='hard'
+  if(!s.rules?.includes('ohne'))s.p.hp=Math.max(easy?80:hard?48:65,s.p.hp)
+  s.p.armor=Math.max(easy?20:hard?4:10,s.p.armor)
+ }
  emit({type:'save'});emit({type:'chapter',id:k})
 }
 const speak=(emit,key)=>emit({type:'say',key}),hint=(emit,text)=>emit({type:'hint',text})
@@ -203,6 +214,8 @@ function use(s,target,emit){
  if(!target){if(s.held){putDown(s);sound(emit,'wood')}return}
  const {key:k,pos,extra}=target
  selection.delete(s)
+ if(k==='counter'){if(stopCommand(s,emit))action(s,'use',.28);return}
+ if(!s.op&&!s.duel&&useStaff(s,target,emit)){action(s,'use',.3);return}
  if(!s.op&&useWay(s,target,emit)){
   if(k.startsWith('bogen'))notice(s,pos,15,true)
   action(s,'use',.32);return
@@ -225,11 +238,14 @@ function use(s,target,emit){
  if(k.startsWith('med')){
   if(s.rules?.includes('ohne')){hint(emit,'Ohne Sanität · Verband gesperrt');return}
   if(p.hp>=100&&p.armor>=30){hint(emit,'Gesundheit und Weste voll');return}
-  p.hp=100;p.armor=30;f[k]=true;sound(emit,'pickup');return
+  const hard=s.difficulty==='hard',limited=s.rules?.includes('ueberleben')
+  p.hp=Math.min(100,p.hp+(limited?28:hard?52:100));p.armor=Math.min(30,p.armor+(limited?6:hard?14:30));f[k]=true;sound(emit,'pickup');return
  }
  if(k.startsWith('ammo')){
   const count=()=>w.slots.reduce((n,g)=>n+(g?.reserve||0),0),before=count()
+  const prior=w.slots.map(g=>g?.reserve),factor=(s.difficulty==='hard'?.74:1)*(s.rules?.includes('spar')?.33:1)*(s.rules?.includes('ueberleben')?.5:1)
   supplies(w)
+  if(factor<1)w.slots.forEach((g,j)=>{if(g)g.reserve=prior[j]+Math.ceil((g.reserve-prior[j])*factor)})
   if(count()===before){hint(emit,'Reserve voll · Kiste bleibt hier');sound(emit,'lootFull',pos);return}
   s.reachAt=t;sound(emit,'ammoBox',pos);hint(emit,'Reserve +'+(count()-before));f[k]=true;return
  }
@@ -338,8 +354,10 @@ function events(s,emit){
  if(pose?.id==='throw'&&!pose.released&&t-pose.start>=pose.duration*.49){
   pose.released=true;toss(s,pose.item,pose.high,emit)
  }
- if(s.practice)return
+ if(s.practice||s.duel)return
+ tickRadio(s,emit,notice)
  if(s.op){extraEvents(s,emit);return}
+ staffTick(s,emit,notice,hurt)
  updateWays(s,emit)
  machinery(s,emit)
  if(offered(s,'dispatch')&&!f.stampHint&&p.z>49&&p.x>38&&p.x<70){
@@ -450,7 +468,7 @@ function locomotion(s,i,dt,emit){
   const masked=!s.op&&p.z<32&&p.x<64&&!s.flags.stopped&&(phase<.29||phase>=.46875&&phase<.82)
   const noise=s.op?noiseAt(s,p):0
   const quiet=p.crouch||masked&&!i.sprint||noise>.67
-  sound(emit,'step',p,{surface,quiet})
+  sound(emit,'step',p,{surface,quiet,own:true,sprint:!!i.sprint})
   if(!s.op)trackInk(s)
   if(!s.practice)notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true)
  }
@@ -476,6 +494,10 @@ function tick(s,i,dt,emit){
  }
  if(['dead','ending'].includes(s.mode)){
   s.t+=dt
+  if(s.mode==='ending'&&!s.flags.epilogue&&s.t-s.endAt>=9.71){
+   s.flags.epilogue=true;const id=outcome(s)
+   emit({type:'say',key:'credit_'+id,interrupt:true});emit({type:'motif',name:id==='foto'?'Lara':id==='original'?'Ted':'Diana'})
+  }
   if(s.mode==='ending'&&!s.flags.afterPaper&&s.t-s.endAt>=5.95){s.flags.afterPaper=true;emit({type:'say',key:endings[outcome(s)].last,interrupt:true})}
   return
  }
@@ -521,6 +543,7 @@ function tick(s,i,dt,emit){
  }
  s.t+=dt
  if(!s.practice)s.stats.seconds[s.stage-1]+=dt
+ if(i.order)command(s,i.order,emit)
  const {p,w,t,flags:f}=s
  if(s.practice){
   for(const e of s.enemies.slice(0,3))if(e.hp<=0&&t-e.dead>1.45)Object.assign(e,{hp:85,dead:-1,state:'patrol',push:0})
@@ -562,7 +585,12 @@ function tick(s,i,dt,emit){
  }
  if(s.mode!=='play')return
  if(!i.use&&!i.cycleFocus&&i.autoAmmo!==false)gather(s,emit)
- if(!w.slots[0].mag&&!w.slots[0].reserve&&(w.slots[0].id!=='dual'||!w.slots[0].left)){const n=s.rules?.includes('spar')?3:12;w.slots[0].reserve=n;hint(emit,'Notreserve · '+n+' Patronen')}
+ const sidearm=w.slots[0],scarce=s.rules?.includes('spar')
+ if(!sidearm.mag&&!sidearm.reserve&&(sidearm.id!=='dual'||!sidearm.left)&&!s.rules?.includes('ueberleben')&&(!scarce||s.emergencyAt!==s.stage)){
+  const n=scarce?3:12
+  if(scarce)s.emergencyAt=s.stage
+  sidearm.reserve=n;hint(emit,'Notreserve · '+n+' Patronen')
+ }
  const eye=eyes(p),d=wall(s,eye,vec(p.yaw,p.pitch),1.38).d
  let side=0
  if(d<1.38||w.near>.01){
@@ -581,7 +609,7 @@ function tick(s,i,dt,emit){
   }
   if(turn!==undefined){const r=dt*4*i.assist;p.yaw+=turn*r;p.pitch+=tilt*r}
  }
- updateWeapons(s,{...i,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.practice&&!s.op,near:clamp((1.14-d)*1.6)},dt,e=>{
+ updateWeapons(s,{...i,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.practice&&!s.op&&!s.duel,near:clamp((1.14-d)*1.6)},dt,e=>{
   if(e.type==='shot')shot(s,e,emit)
   else if(e.type==='melee'){action(s,'punch',.43);s.pose.force=2}
   else emit(e)

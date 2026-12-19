@@ -1,6 +1,18 @@
-# FEHLDRUCK · Erstspiel im Druckhaus und in den fünf Sondereinsätzen
+# FEHLDRUCK · Erstspiel im Druckhaus, in den Sondereinsätzen und in der Zweiten Schicht
 
 [Spiel mit lokalem Testbericht öffnen](https://werislav1996.github.io/spasswebsite/fehldruck/index.html?spieltest=1) · [Normales Spiel](https://werislav1996.github.io/spasswebsite/fehldruck/index.html)
+
+## Noch offen auf echten Geräten
+
+Je einen Durchgang auf einem Android-Gerät und einem iPhone aufnehmen. Gerätebezeichnung, Betriebssystem, Browser, Ausrichtung, Dauer und die gewählte Klangabstimmung notieren. Die Prüfungen am PC mit Touch-Emulation oder einem simulierten Gamepad sind gesondert dokumentiert.
+
+1. Ohne Anleitung Diana rufen, den Wagen beobachten und das Funkrad öffnen. Den Befehl für Teds Werkskarte finden. Prüfen, ob die Finger die Beschriftung verdecken.
+2. Beim Laufen zielen und schiessen, nachladen, die Haltung ändern und im Waffenrad zwischen benachbarten Feldern wechseln. Im Hochformat alle 20 Modelle und die 3D-Werkstatt prüfen.
+3. Im Versand die Seitenräume aufsuchen. Auf ein stockendes Bild beim Live-Monitor und in spiegelnden Pfützen achten. In der Zweiten Schicht den Wechsel zwischen Zug, Gewitter und Villa prüfen.
+4. Über die eingebauten Lautsprecher vergleichen, ob Funk, Musik und Schüsse auch leise verständlich bleiben. App wechseln, Display sperren und zurückkehren. Ton, Eingabe und Speicherstand nach dem Fortsetzen prüfen.
+5. Eine Sicherung lokal speichern und in einem leeren Browserprofil einlesen. Kontrollpunkt, Ausgabe, Schwierigkeit, Umbau, Touchbelegung und Duellrekorde vergleichen. Fremde Spielstände vorher sichern.
+
+Für den unabhängigen Erstversuch nur das Ziel des Spiels erklären. Festhalten, an welcher Stelle die Person von selbst weiterfindet und wo ein Hinweis nötig war.
 
 ## Vor dem Start
 

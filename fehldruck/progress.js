@@ -1,5 +1,6 @@
 // Getrennte Schlüssel halten Kampagne, Kapitelwiederholungen und Einsätze unabhängig.
-import {gear,book} from './bilanz.js'
+import {applyWorkshop} from './werkstatt-profil.js'
+import {gear,book,initialReserve} from './bilanz.js'
 import {outcome,endings} from './story.js'
 import {restore,save} from './save.js'
 import {editions} from './extras.js'
@@ -40,7 +41,7 @@ export function preferred(){
 export function prefer(difficulty,variant){
  return write('options',JSON.stringify({difficulty,variant:variant||null}))
 }
-export const arms=['mp','pump','carbine','rifle','revolver','bow','double','lmg','lever','compact','paint','nail','bar']
+export const arms=['mp','pump','carbine','rifle','revolver','bow','double','lmg','lever','compact','paint','nail','bar','flare','rivet','shield','air','baton']
 export function kit(){
  const {primary,secondary,quiet}=record('kit')
  const a=arms.includes(primary)?primary:'',b=arms.includes(secondary)&&a!==secondary?secondary:''
@@ -52,10 +53,11 @@ export function outfitFor(op,choice=kit()){
  const a=choice.primary||(first===choice.secondary?second:first)
  return [a,choice.secondary||(a===second?first:second)]
 }
-export function fresh(op=null,practice=false){
+export function fresh(op=null,practice=false,rules){
  const s=newGame(practice,op),p=preferred()
  s.difficulty=p.difficulty
  if(p.variant)s.w.variant=p.variant
+ applyWorkshop(s.w)
  if(op){
   const choice=kit()
   if(choice.primary||choice.secondary){
@@ -66,7 +68,7 @@ export function fresh(op=null,practice=false){
    s.w.slot=0;s.w.slots[0].alt=s.w.slots[0].silencer=true
   }
  }
- return gear(s)
+ return gear(s,rules)
 }
 // Der zusätzliche Durchgang läuft in einer eigenen Spur. Weder der
 // ursprüngliche Kontrollpunkt noch die Kapitelwahl werden überschrieben.
@@ -80,7 +82,7 @@ export function newPlus(){
  s.plus=true;s.startGuns=[a,b]
  s.rules=Array.from(new Set([...(s.rules||[]),'veteran']))
  s.w.slots.splice(1,2,...s.startGuns.map(makeGun))
- if(s.rules.includes('spar'))for(const g of s.w.slots.slice(1))g.reserve=Math.floor(g.reserve/3)
+ for(const g of s.w.slots.slice(1))g.reserve=initialReserve(s,g.reserve)
  if(choice.quiet)s.w.slots[0].alt=s.w.slots[0].silencer=true
  return s
 }
@@ -141,6 +143,7 @@ export function resumeChapter(n,d){
  if(!s||s.checkpoint!==n||tier(s)!==d)return null
  s.replay=true
  s.w.variant=preferred().variant
+ applyWorkshop(s.w)
  return s
 }
 // Das Ausgabenarchiv speichert nur die Angaben, die der Satzspiegel und der
@@ -150,7 +153,7 @@ export function clipping(id){
  if(!Object.hasOwn(endings,id))return null
  return editionRecord(id,record('cover.'+id))
 }
-function editionRecord(id,{flags,stats,difficulty}){
+export function editionRecord(id,{flags,stats,difficulty}){
  if(!flags||!stats||typeof difficulty!=='string'||!Object.hasOwn(levels,difficulty)||!traces.every(k=>typeof flags[k]==='boolean')||
     flags.caseClosed&&(!flags.abzug||!flags.nachtrag||!flags.archiv)||
     outcome({flags})!==id||!flags.bossDead||flags.tour&&!flags.list&&!flags.postTed)return null

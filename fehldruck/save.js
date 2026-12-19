@@ -1,5 +1,9 @@
 // Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
 // Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
+import {validDuty} from './dienst-einsatz.js'
+import {validCrew} from './nachtfunk.js'
+import {validWorkshop} from './werkstatt-profil.js'
+import {validRun,jobs} from './bilanz.js'
 import {serviceGun} from './dienst.js'
 import {additions} from './beute.js'
 import {newGame} from './mission.js'
@@ -55,6 +59,7 @@ function inventory(s,initial){
   if(!shape(w,defaultState.w)||!shape(s.items,initial.items)||Object.keys(s.items).length!==Object.keys(initial.items).length||!integer(w.slot,2)||
      !integer(w.grenades,2)||!list(w.slots,3,g=>g===null||gun(g))||w.slots.length!==3||
      !w.slots[w.slot]||!['pistol','dual'].includes(w.slots[0]?.id)||w.slots[0].id==='dual'&&!w.dual)return false
+  if(!validWorkshop(w))return false
   if(!Object.values(s.items).every(g=>g===null||gun(g)))return false
   // Jeder Tausch verschiebt genau eine Waffe. Erbeutete Pistolen liefern nur Munition.
   if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant)||w.load!=null&&!Object.hasOwn(loads,w.load))return false
@@ -213,20 +218,31 @@ export function restore(raw,op=null){
   if(s.remapped!=null&&(!bool(s.remapped)||s.armory!==5)||
      s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2)||
      s.legacyVan!=null&&(!bool(s.legacyVan)||s.op||!s.flags?.call)||
-     s.rules!=null&&(!list(s.rules,6,r=>['still','tempo','spar','ohne','visier','veteran'].includes(r))||
+     s.runId!=null&&!validRun(s.runId)||s.rosterSeed!=null&&!integer(s.rosterSeed,2147483647)||
+     s.emergencyAt!=null&&(!integer(s.emergencyAt,5)||s.emergencyAt<1)||
+     s.rules!=null&&(!list(s.rules,Object.keys(jobs).length,r=>typeof r==='string'&&Object.hasOwn(jobs,r))||
      new Set(s.rules).size!==s.rules.length))return null
   for(const key of ['bellAt','catVanAt'])if(s[key]!=null&&!between(s[key],0,s.t))return null
+  if(s.duel||s.duelId!=null||s.personal!=null&&(!record(s.personal)||!Object.entries(s.personal).every(([id,q])=>
+     Object.hasOwn(GUNS,id)&&record(q)&&Object.keys(q).length===3&&['hits','kills','heads'].every(k=>integer(q[k],1e9)))))return null
   if(![4,5].includes(s.armory)||s.reachAt!==undefined&&!between(s.reachAt,0,s.t))return null
   const initial=op||s.armory===4?newGame(false,op):defaultState,n=initial.enemies.length
   if(s.armory===4)for(const key of [...additions,'bonus5'])delete initial.items[key]
+  // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten
+  // Laden eines 5er-Stands tauchen neue, noch unberührte Fundorte auf.
+  if(!op&&s.armory===5&&record(s.items)){
+   const added=['flare','rivet','shield','air','baton']
+   if(!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=structuredClone(initial.items[id])
+  }
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
+  for(const k of ['foamAt','burnAt','exposedAt','cameraAt'])if(s[k]!=null&&(s.op||!between(s[k],0,s.t)))return null
   if(s.damage===undefined)s.damage={}
   if(s.marks===undefined)s.marks=[]
   if(!safeTree(s)||!shape(s,defaultState)||s.version!==2||s.mode!=='play'||s.reading!=null||s.practice||s.t<0||
     !shape(s.p,defaultState.p)||!xyz(s.p)||!between(s.p.hp,.01,100)||!between(s.p.armor,0,30)||
     !between(s.p.eye,.99,1.7)||!between(s.p.pitch,-1.48,1.48)||!between(s.p.lean,-.48,.48)||
     !shape(s.stats,defaultState.stats)||!list(s.stats.seconds,5,x=>finite(x)&&x>=0)||s.stats.seconds.length!==5||
-    !list(s.enemies,n,(e,i)=>enemy(e,i,initial))||s.enemies.length!==n||!inventory(s,initial)||
+    !list(s.enemies,n,(e,i)=>enemy(e,i,initial))||s.enemies.length!==n||!inventory(s,initial)||!validDuty(s)||!validCrew(s)||
     !(op?assignmentProgress(s,editions[op]):progress(s))||!surroundings(s))return null
   if(!['kills','ko','alarms','shots','hits','heads'].every(k=>integer(s.stats[k],1e9)))return null
   if(s.stats.detections!=null&&!integer(s.stats.detections,1e9))return null

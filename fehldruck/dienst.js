@@ -1,6 +1,9 @@
 // Dienstplan nach Posten, nie nach der aktuellen Position einer Wache.
 // Die alten kind-Werte steuern weiterhin Schilde, Funk, Aufgaben und das Tor.
+const night={0:'watch',1:'patrol',3:'pump',4:'patrol',6:'foreman',8:'breach',9:'hunter',11:'heavy',12:'escort',14:'heavy',15:'pump'}
 const shifts={
+ bahnhof:{...night,14:'escort'},hotel:{...night,14:'breach'},server:{...night,14:'hunter'},
+ zug:{...night,14:'pump'},sturm:{...night,14:'heavy'},villa:{...night,14:'foreman'},
  story:{0:'watch',2:'patrol',3:'foreman',4:'patrol',6:'pump',8:'escort',9:'hunter',12:'breach',14:'escort',16:'heavy',19:'pump',20:'patrol'},
  tower:{0:'watch',1:'patrol',4:'pump',5:'foreman',6:'hunter',8:'breach',10:'escort',13:'patrol',14:'pump',17:'foreman',18:'hunter',19:'heavy',22:'escort'},
  depot:{0:'watch',1:'foreman',4:'patrol',7:'pump',9:'hunter',12:'escort',13:'breach',14:'heavy',15:'hunter',18:'patrol',20:'pump',22:'escort',23:'foreman',25:'patrol'},
@@ -26,9 +29,17 @@ export const posts=Object.freeze({
  sniper:post('Scharfschütze','rifle',5,3,13,.71,1.97,2.41,45),
  melee:post('Stempler',null,0,0,15,.52,1.2,0,1.84)
 })
+const rotation=['watch','patrol','foreman','pump','breach','heavy','hunter','escort']
+function alternate(s,e){
+ // Die feste Besetzung der Spezialrollen und die erste Einweisung bleiben erhalten.
+ if(!s.rosterSeed||!s.rules?.includes('wechsel')||e.id===0||rank(e,s))return
+ let n=Math.imul(e.id+1,0x9e3779b1)^Math.imul(s.rosterSeed,0x85ebca6b)^Math.imul(s.op?.charCodeAt(0)||0,8999)
+ n=Math.imul(n^(n>>>16),0xc2b2ae35)
+ return rotation[(n^(n>>>13))&7]
+}
 export function duty(e,s){
  if(s?.armory!==5||e.kind==='boss')return null
- const key=e.kind==='guard'?(shifts[s.op||'story']?.[e.id]||'patrol'):e.kind
+ const key=e.kind==='guard'?(alternate(s,e)||shifts[s.op||'story']?.[e.id]||'patrol'):e.kind
  return posts[key]||null
 }
 export function serviceGun(e,s){
@@ -56,6 +67,9 @@ const squad=(advance,elite,leader,name)=>({
  [leader]:{name,leader:true}
 })
 const command={
+ bahnhof:squad(1,8,14,'Bahnhofskommandant'),hotel:squad(1,8,14,'Nachtportier'),
+ server:squad(1,8,14,'Netzmeister'),zug:squad(1,8,14,'Zugführer'),
+ sturm:squad(1,8,14,'Sturmwart'),villa:squad(1,8,14,'Verleger'),
  story:squad(2,8,16,'Falzmeister'),
  tower:squad(1,8,22,'Sendeleiter'),
  depot:squad(4,12,15,'Rangiermeister'),

@@ -211,6 +211,33 @@ function person(root,kind,images,job=null,grade=null){
  }
  const lamp=job===posts.watch?flashlight(root):null
  if(job)wear(shape,body,head,limbs,job===posts.shield?'shield':job.id)
+ // Gezackte Kanten greifen über den Rand, die dunkle Delle bleibt
+ // zusammen mit der beschädigten Weste bis zum Einsatzende sichtbar.
+ const visor=grade==='leader'?joint(head):null
+ if(visor){
+  shape(visor,ink,0,.019,.278,.437,.195,.057)
+  shape(visor,brass,0,.117,.276,.462,.036,.068)
+  shape(visor,red,0,.047,.309,.313,.029,.009)
+  for(const side of [-1,1]){
+   shape(visor,gray,.213*side,.092,.162,.041,.063,.225,0,-.18)
+   shape(visor,brass,.223*side,.112,.089,.062,.071,.071,1)
+  }
+ }
+ const helmetScar=!ally&&!boss?joint(head):null,vestScar=!ally&&!boss?joint(body):null
+ if(helmetScar){
+  for(const [x,y,z,a] of [[-.058,.209,.195,.42],[-.03,.177,.213,-.82],[-.048,.138,.238,.33],[-.026,.108,.305,-.96]]){
+   shape(helmetScar,paper,x,y,z,.017,.061,.013,0,0,0,a)
+   shape(helmetScar,ink,x+.013,y,z+.005,.015,.054,.011,0,0,0,a)
+  }
+  shape(helmetScar,gray,-.03,.184,.201,.094,.068,.043,1)
+  shape(helmetScar,ink,-.03,.184,.214,.078,.051,.04,1)
+  shape(vestScar,brass,0,0,0,.151,.1,.023,1)
+  shape(vestScar,ink,0,-.005,.008,.128,.09,.038,1)
+  for(let i=0;i<6;i++){
+   const a=i*1.047
+   shape(vestScar,i%2?paper:gray,.069*Math.sin(a),.062*Math.cos(a),.015,.018,.045+i%2*.034,.022,0,0,0,-a)
+  }
+ }
  const plates=grade?regalia(body,head,limbs,grade==='leader'):null
  const weapon=joint(limbs[0].elbow,0,-.315,0),stamp=joint(limbs[1].elbow,0,-.29,0)
  const mag=joint(weapon,0,-.132,-.038),shank=joint(stamp)
@@ -260,7 +287,7 @@ function person(root,kind,images,job=null,grade=null){
   shape(shield,ink,0,.727,.117,.61,.102,.056)
  }
  bake(root)
- return {root,body,head,limbs,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links,switchBox,lead,job,stain,lamp,grade,plates}
+ return {root,body,head,limbs,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links,switchBox,lead,job,stain,lamp,grade,plates,helmetScar,vestScar,visor}
 }
 // Der Hängeschalter bleibt nach dem Loslassen an der Kabelrinne. Die Glocke
 // läuft erst an, wenn die Hand am roten Taster angekommen ist.
@@ -367,7 +394,7 @@ function heldModel(r,job){
  const pair=weapons.get(job.id)
  frame.geometry=pair[0];mag.geometry=pair[1];r.equipped=job.id
 }
-function pose(r,e,t,drop){
+function pose(r,e,t,drop,patient){
  const {body,head,root,limbs,weapon,shield,stamp,hinges,panels,mag}=r
  const style=e.fallStyle,unarmed=emptyHanded(e)
  const duration=style==='knees'?.51:style==='grip'?.49:style==='slide'?.37:style==='back'?.41:.43
@@ -400,6 +427,15 @@ function pose(r,e,t,drop){
  const job=e.rearm?gunProfile(e.rearm.gun.id):r.job,cycle=job?.reload||2.2
  // Der Kontaktabzug kann die sichtbare Waffe von vor dem Treffer erneut zeigen.
  if(!unarmed)heldModel(r,job)
+ if(r.visor){
+  r.visor.visible=e.visor>0
+  r.visor.rotation.z=e.visor===1?-.23:0
+ }
+ if(r.helmetScar){
+  r.helmetScar.visible=e.helmetHit!=null;r.vestScar.visible=e.vestHit!=null
+  const plate=r.plates&&e.rallyAt==null
+  r.vestScar.position.set(e.id%2?.093:-.093,.312,plate?.353:.214)
+ }
  if(r.plates){
   const u=e.rallyAt==null?0:clamp((t-e.rallyAt)/.46)
   for(let j=0;j<2;j++){
@@ -631,6 +667,45 @@ function pose(r,e,t,drop){
     stamp.rotation.set(-.08,0,0)
   }
  }
+ if(e.hp>0){
+  const down=e.resigned?smooth((t-e.resignedAt)/.46):0
+  const check=e.examKneel!=null&&e.examining!=null?smooth((t-e.examKneel)/.31)*smooth((1.29-t+e.examKneel)/.29):0
+  const pull=patient?1-smooth((dist(e,patient)-.68)/.52):0,injured=e.rescuedBy!=null?1:0
+  const crouch=Math.max(check,.58*pull,.88*injured,.46*down)
+  if(crouch){
+   body.position.y-=.335*crouch;body.rotation.x+=.64*check+.29*pull-.46*injured
+   head.rotation.x+=.42*check+.15*down+.25*injured
+   if(pull||injured||check>.16)weapon.visible=false
+   for(const {side,arm,elbow,leg,knee,wrist} of limbs){
+    leg.position.y-=.335*crouch
+    leg.rotation.x-=crouch*(injured?1.35:.96)
+    knee.rotation.x+=crouch*(injured?.84:1.91)
+    if(e.resigned){
+     arm.rotation.set(-2.43*down,-side*.11,side*(.35+.47*down))
+     elbow.rotation.set(-.72*down,0,0);wrist.rotation.x=.34*down
+    }else if(check||pull||injured){
+     const reach=check?(side===1?-.81:-.17):pull?-1.02:.18
+     arm.rotation.set(reach,.09*side,side*(injured?.39:.08))
+     elbow.rotation.set(pull?-.33:injured?-.42:-.39,0,0)
+    }
+   }
+  }
+  if(pull){
+   const dx=Math.cos(patient.yaw)*.247,dz=Math.sin(patient.yaw)*.247
+   for(const limb of limbs)reach(r,limb,patient.x+limb.side*dx,patient.y+1.04,patient.z+limb.side*dz,pull)
+  }
+  if(e.flashUntil>t&&!e.shield){
+   const guard=smooth((e.flashUntil-t)/.31)
+   head.rotation.x+=guard*.29;head.rotation.y+=guard*.37
+   reach(r,limbs[1],.031,.76,.36,guard,false)
+  }
+  if(e.escapeGoal){
+   body.rotation.x+=.28
+   for(const {arm,elbow,side} of limbs){
+    arm.rotation.x=-.18+side*Math.sin(phase)*.89;elbow.rotation.x=-1.29
+   }
+  }
+ }
  if(r.cord){
   tearCord(r,e,breakAge)
   closeDispatch(r,e,t)
@@ -825,9 +900,9 @@ export function cast(scene,images,s,stage=scene){
   for(const e of s.enemies){
    const r=rigs[e.id]
    floorWeapon(r,e,p,t)
-   r.root.visible=e.group<=s.stage&&dist(p,e)<48&&(!f.bossDead||e.hp<=0||t-s.victoryAt<5)
+   r.root.visible=!e.drillAbsent&&!e.onCall&&!e.escaped&&e.group<=s.stage&&dist(p,e)<48&&(!f.bossDead||e.hp<=0||t-s.victoryAt<5)
    if(r.root.visible){
-    pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop);aimLight(r,s);r.limbs[0].arm.visible=!(e.sever&&options.gore==='full'&&e.dead>=0)
+    pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting]);aimLight(r,s);r.limbs[0].arm.visible=!(e.sever&&options.gore==='full'&&e.dead>=0)
     if(e.kind==='boss'&&f.crushed&&t-e.dead>.25)r.root.visible=false
    }
   }

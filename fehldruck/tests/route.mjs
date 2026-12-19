@@ -368,9 +368,9 @@ function play(quiet,explore=false,field=false){
     assert.equal(outcome(s),name)
     assert(!offered(s,'dispatch'))
     const cues=[]
-    const until=s.t+10.02
+    const until=s.t+15.34
     while(s.t<until)step(s,{},dt,e=>{if(e.type==='say')cues.push(e.key)})
-    assert.deepEqual(cues,[endings[name].last])
+    assert.deepEqual(cues,[endings[name].last,'credit_'+name])
     console.log('Ausgabe',name,'über',used.join(' → '))
   }
   if(output)writeFileSync(output,JSON.stringify(recording))

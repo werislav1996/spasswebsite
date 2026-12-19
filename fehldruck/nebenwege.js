@@ -17,6 +17,7 @@ export function recentDamage(s,e){
 }
 export function emergency(s,p){
  if(s.op||s.practice||p.x<4||p.z<4||p.z>66)return false
+ if(p.x>100)return !!(s.flags?.staffDark||s.flags?.staffLamp&&p.x>104&&p.z>55&&p.z<60)
  return !!(p.x<64&&p.z<32?s.damage?.stromNord:p.x>34&&p.z>32?s.damage?.stromSued:false)
 }
 

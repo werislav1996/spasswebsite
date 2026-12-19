@@ -1,7 +1,37 @@
-// Fünf Partituren. Zeiten in Sechzehnteln, Tonhöhen in Halbtönen ab D.
+// Zeiten in Sechzehnteln, Tonhöhen in Halbtönen ab D.
 // Pro Takt wechseln Grundton und Antwort. Die rechte Hand geht im nächsten
 // Abschnitt eine Stufe weiter, die Bassfigur bleibt an den Takt gebunden.
 export const scores={
+ bahnhof:{
+  title:'Umsteigen in Zürich',bpm:116,meter:16,lead:'marimba',reply:'celesta',
+  roots:[0,0,-3,-5,2,-1,-5,-2],bass:[0,3,10,14],back:[4,12],kick:[0,3,6,10,14],
+  question:[[1,7],[3,12],[6,10],[8,7],[13,5]],answer:[[1,2],[5,10],[7,7],[12,3]],coda:[7,12,10,5]
+ },
+ hotel:{
+  title:'Walzer ohne Gäste',bpm:77,meter:12,lead:'piano',reply:'reed',
+  roots:[3,0,-4,-2,-5,-2,0,2],bass:[0,6,8],back:[4,8],kick:[0,5,8],
+  question:[[0,12],[4,15],[6,14],[8,10],[10,7]],answer:[[0,5],[3,7],[7,3],[10,2]],coda:[12,10,3,7]
+ },
+ server:{
+  title:'Kalte Reserve',bpm:107,meter:14,lead:'celesta',reply:'stab',
+  roots:[-5,-2,-1,2,-5,-5,-2,0],bass:[0,3,8,11],back:[3,10],kick:[0,5,8,12],
+  question:[[0,0],[2,12],[5,1],[7,13],[11,0]],answer:[[1,3],[4,1],[9,5],[12,6]],coda:[1,8,3,0]
+ },
+ zug:{
+  title:'Vierzig Achsen',bpm:138,meter:16,lead:'cello',reply:'marimba',
+  roots:[-2,-5,0,-2,2,-5,3,0],bass:[0,2,6,8,10,14],back:[4,12],kick:[0,2,6,8,11,14],
+  question:[[0,5],[2,7],[6,10],[8,12],[10,10],[14,7]],answer:[[0,7],[3,12],[8,5],[11,2]],coda:[12,7,5,2]
+ },
+ sturm:{
+  title:'Fallender Druck',bpm:96,meter:20,lead:'reed',reply:'cello',
+  roots:[-5,-2,0,2,5,3,0,-2],bass:[0,6,8,14,18],back:[5,13,17],kick:[0,3,8,11,16],
+  question:[[0,12],[3,7],[8,10],[11,6],[16,3]],answer:[[2,0],[7,-2],[10,3],[14,1],[19,0]],coda:[14,8,5,0]
+ },
+ villa:{
+  title:'Dianas Handschrift',bpm:89,meter:12,lead:'piano',reply:'cello',
+  roots:[0,3,7,5,0,-2,-5,0],bass:[0,4,9],back:[4,10],kick:[0,6,9],
+  question:[[0,7],[2,12],[5,10],[7,7],[9,5],[11,3]],answer:[[0,0],[4,3],[7,7],[9,12]],coda:[7,10,14,12]
+ },
  tower:{
   title:'Aufzug nach oben',bpm:103,meter:16,lead:'celesta',reply:'piano',
   roots:[0,-2,-5,-2,3,0,-2,-1],bass:[0,7,10],back:[5,13],kick:[0,6,9,14],

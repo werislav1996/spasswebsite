@@ -1,5 +1,47 @@
 # FEHLDRUCK · Prüfung vom 19. Dezember 2026
 
+## Phase 7 und 8 · Nacht- und Frühschicht
+
+[Aufgabenliste](PHASE-7-8.md) · [Waffen](WAFFEN.md) · [Gegner](WERKSSCHUTZ.md) · [Zweite Schicht](ZWEITE-SCHICHT.md) · [Geräteprotokoll](SPIELTEST.md)
+
+Die Prüfungen liefen unter Windows. Für vollständige Fahrten speisen die Tests Eingabefolgen in die normale Simulation ein. Für einzelne Bedienstellen, Perspektiven und Messungen setzen sie im Testfenster gezielt Startzustände. Die veröffentlichte Spiellogik benötigt keine Testschalter. Aussagen über die öffentliche Version stehen getrennt in [AUFGABEN.md](AUFGABEN.md).
+
+| Bereich | Geprüftes Ergebnis |
+| --- | --- |
+| Abschlüsse | Die ursprüngliche Kampagne erreichte über vier Ausgaben und Teds Zustellweg den Abspann. Vier Szenen mit eigenen Kameraeinstellungen und gesprochenem Nachtrag wurden als Bilder verglichen. Nach zweimaligem Laden von Kontrollpunkt 6 blieben ein Abschluss und ein Freischaltpunkt erhalten. |
+| Langzeitdaten | 186 Kontrollpunkte aus 31 Kampagnenfahrten über acht frühere Git-Stände und 175 Sicherungen aus fünf Serien der Sondereinsätze wurden geladen und zwölf Takte fortgeführt. 361 Prüfungen bestanden. Der Import nahm alle elf Einsatztypen an, wies falsche Einträge zurück und stellte beim simulierten Schreibfehler die vorherigen Daten wieder her. |
+| Personaltrakt | Beide Verbindungen zum Versand und das Tor zur Strasse waren zu Fuss passierbar. Alle acht Bedienpunkte waren aus mehreren Richtungen erreichbar. Brand, Löschwolke, Licht, Kamerameldung, Unterbrechung und vier gesammelte Artikel wurden geprüft. Eine überstehende Nachbarfassade und die Verbindung der Sicherung zum Licht wurden korrigiert. |
+| Werksschutz | 84 bestehende Fahrten, fünf Sondereinsätze in Chrome und sechs Duelle bis zur Wertung. Die sechs Ortsaktionen liessen sich am Schalter und per Treffer unterbrechen. |
+| Waffen | 20 Modelle, 71 Füllstände, 290 unterbrochene Ladevorgänge, fünf Spezialwerkzeuge mit 45 eigenen Klangpuffern, Einzelprofile, Auflage, Wetter, Farbspritzer und Laufhitze. |
+| Grafik und Ton | 16 Scheiben und zwei Pfützen. Die Reflexion setzt bei verdecktem Blick, auf niedriger Stufe und bei Touch den Zusatzpass aus. Chrome lud 627 Klänge inklusive 195 gesprochener Zeilen in Stereo und Mono. Türdämpfung, Ohrensausen, Gürtelschnalle und drei Begleitmotive bestanden die Messungen. |
+| Eingabe | Neun Funkbefehle, Steuerkreuz, Menüs, Rätsel, Geräteverlust und unterdrückter Schuss beim Wiederverbinden mit simuliertem Standard-Gamepad. Chrome mit Maus und Tastatur sowie Touch-Emulation in 844 × 390, 740 × 360, 390 × 844 und 1024 × 768. |
+| Laufbahn | Ausgabe und Ausgabe+ mit unabhängiger Wiederaufnahme in Chrome, Firefox und WebKit. WebKit meldete beim Neuladen einen vorübergehenden Verlust des WebGL-Kontexts. Der Lauf erreichte anschliessend die Ergebnisse aller Prüfungen. |
+| Zweite Schicht | Sechs Kapitel mit je vier Abschnitten, 18 Zwischenkontrollpunkte, 29 Aufgaben, drei alternative Zugänge und sechs Partituren. Zwei unterschiedliche Entscheidungen am Magnetband und im Finale bis zur Schlussbilanz, dabei je sechs Wiederaufnahmen und genau eine Wertung. Weitere Fahrten auf Schwer mit unpräzisem Zielen. |
+
+### Wiederholung im Spielordner
+
+```sh
+node tests/nachtdienst.mjs
+node tests/werksschutz.mjs
+node tests/werkstatt7.mjs
+node tests/laufbahn.mjs
+node tests/schicht-akte.mjs
+node tests/zweite-schicht.mjs
+python -B -X utf8 tests/altstaende.py
+python -B -X utf8 tests/personal7.py --gpu
+python -B -X utf8 tests/bedienung7.py --gpu
+python -B -X utf8 tests/werkstatt7.py --gpu
+python -B -X utf8 tests/duelle.py
+python -B -X utf8 tests/spiegelregen.py
+python -B -X utf8 tests/audio.browser.py --gpu
+python -B -X utf8 tests/ausgaben.py --gpu
+python -B -X utf8 tests/laufbahn.py --gpu
+python -B -X utf8 tests/zweite-schicht.py --gpu
+python -B -X utf8 tests/zweite-schicht.py --gpu --touch --offen
+```
+
+**Offen** bleiben ein echtes iPhone, ein Android-Telefon, ein physischer Controller und unabhängige Erstspiele. Der Hörvergleich auf Telefonlautsprechern und die Erwärmung auf längeren Fahrten lassen sich am PC nicht beurteilen.
+
 ## Phase 6 · Werksschutz, Nebenwege und Laufbahn
 
 [Aufgabenliste](PHASE-6.md) · [Wegbeschreibung](NEBENWEGE.md) · [Ton](TON.md) · [Stufenvergleich](tests/STUFEN.md) · [Gerätetest](SPIELTEST.md)

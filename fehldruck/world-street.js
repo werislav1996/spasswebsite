@@ -29,7 +29,7 @@ export function street(k,prints,moving,fadeGroup,scene) {
     factory(12*i+1,95,11.2,10+random()*13,8);
     factory(12*i+2,-8,12.17,16+random()*18,8);
   }
-  for(let i=0;i<5;i++){factory(-7,12+i*17,9,11+random()*12,14);factory(112,10+i*17,11,9+random()*15,15);}
+  for(let i=0;i<5;i++){factory(-7,12+i*17,9,11+random()*12,14);factory(i===2||i===3?123:112,10+i*17,11,9+random()*15,15);}
   for(let i=0;i<7;i++){box(15*i,2.3,87,1.34,4.6,2,slate);box(15*i,4.36,87,5,.7,3,black);}
   box(50,5.1,87,125,1.03,3.3,charcoal);box(50,5.75,87,125,.35,3.6,steel);
   for(const z of [77.8,79.25]){box(52,.019,z,104,.027,.055,light);wire(-3,6.5,z,107,6.5,z,.045,black);}

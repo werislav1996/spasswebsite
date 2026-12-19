@@ -1,7 +1,8 @@
+import {machinery} from './dienst-zeichen.js'
 import {emptyHanded,heldDuty,posts} from './dienst.js'
 import {processColors} from './druckspur.js'
 import {valves} from './revier.js'
-import {editions} from './extras.js'
+import {allEditions as editions} from './extras.js'
 // Kurze Effekte im selben Weltkoordinatensystem wie der Treffer.
 // Alle Geometrien und der Abziehbildbogen bleiben über Kontrollpunkte hinweg bestehen.
 import {floorAt,solids,machineProgress,breakables,damageScale,gateLift} from './layout.js';
@@ -129,6 +130,11 @@ export function createFX(scene){
   const sprites=stencil(),tr=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(),color=new T.Color();
   const root=new T.Group();root.name='Druckfarbe und Hülsen';scene.add(root);
   const pools=[];
+  const beaconLight=new T.PointLight(0xffbe5c,0,10,1.7);
+  beaconLight.name='Licht des Leuchtsatzes';beaconLight.visible=false;root.add(beaconLight);
+  // Eigene Ringe sind vom Ausstoss bei einem Treffer unabhängig.
+  const casings=Array.from({length:58},()=>({life:0})),magazines=Array.from({length:14},()=>({life:0}));
+  let brassTip=0,magTip=0;
   function pool(geometry,max,opacity=1,stamped=false) {
     const mat=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:opacity<1,depthWrite:opacity>=1,opacity});
     if(stamped){
@@ -143,7 +149,7 @@ export function createFX(scene){
     m.setColorAt(0,color);m.instanceColor.setUsage(T.DynamicDrawUsage);
     m.visible=false;root.add(m);pools.push(m);return m;
   }
-  const bits=pool(new T.BoxGeometry(),330),reeds=pool(new T.CylinderGeometry(.5,.5,1,7),250);
+  const bits=pool(new T.BoxGeometry(),480),reeds=pool(new T.CylinderGeometry(.5,.5,1,7),364);
   const dust=pool(new T.IcosahedronGeometry(.5,0),124,.46);
   const spots=pool(new T.PlaneGeometry(),156,1,true);
   const scars=pool(new T.PlaneGeometry(),40,1,true);scars.name='Einschüsse';
@@ -162,7 +168,7 @@ export function createFX(scene){
   const bands=pool(new T.TorusGeometry(.49,.013,5,42),12);
   const glows=pool(new T.IcosahedronGeometry(.5,0),22,.39);
   const blob=pool(new T.IcosahedronGeometry(.5,1),66);
-  const shadow=pool(new T.CircleGeometry(.5,10),52,.45);
+  const shadow=pool(new T.CircleGeometry(.5,10),94,.45);
   const particles=Array.from({length:240},()=>({life:0}));
   const decals=Array.from({length:54},()=>({life:0}));
   const traces=Array.from({length:19},()=>({life:0}));
@@ -189,7 +195,7 @@ export function createFX(scene){
     put(flat?bits:reeds,(a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5,width,d,width,c,0,0,0,-1,rot);
   }
   function toss(kind,p,dx,dy,dz,size,c,life,payload=0) {
-    const a=particles[tip++%particles.length];
+    const a=kind==='case'?casings[brassTip++%casings.length]:kind==='magazine'?magazines[magTip++%magazines.length]:particles[tip++%particles.length];
     Object.assign(a,{kind,x:p.x,y:p.y,z:p.z,dx,dy,dz,size,c,life,full:life,age:0,bounces:0,angle:random()*6.2,turn:signed()*16,payload});
     return a;
   }
@@ -360,13 +366,25 @@ export function createFX(scene){
       }
       return;
     }
+    if(e.type==='flash'){
+      toss('flash',e.pos,0,0,0,options.flash?.72:e.mark?1.88:3.79,e.mark?brass:white,.21);
+      for(let i=0;i<9;i++)toss('dust',e.pos,signed()*.96,random()*1.7,signed()*.96,.094,brass,.34);
+      return;
+    }
+    if(e.type==='spentMag'){
+      const f=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),sgn=e.hand==='L'?-1:1;
+      const p=add(muzzle(s,e.hand),f,-.265);p.y-=.17;
+      const speed=sgn*(.61+random()*.46),long=['mp','rifle','carbine','rivet'].includes(e.id);
+      toss('magazine',p,side.x*speed+f.x*.23,-.91,side.z*speed+f.z*.23,long?.227:.155,charcoal,Infinity,e.remaining);
+      return;
+    }
     if(e.type==='case'){
       const v=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),left=e.hand==='L'?-1:1;
       const cartridge=e.id==='pump'||e.id==='double',long=['rifle','lmg','lever'].includes(e.id);
       const p=add(muzzle(s,e.hand),v,cartridge||long?-.49:-.225);
       const vel=left*(1.7+random()*1.25);
       toss('case',p,side.x*vel-v.x*.8,1.7+random()*.6,side.z*vel-v.z*.8,
-        cartridge?.116:long?.099:.071,cartridge?ox:brass,3.4+random()*.82);
+        cartridge?.116:long?.099:.071,cartridge?ox:brass,Infinity);
       return;
     }
     if(e.type==='trace'){trace(e.start,e.end,e.id==='paint'?teal:e.id==='nail'?steelColor:white,e.id==='paint'?.045:.016,.075);return;}
@@ -446,20 +464,27 @@ export function createFX(scene){
     if(a.life<=0 || (kind==='cut'||kind==='drop')&&options.gore!=='full'){a.life=0;return;}
     const gravity=kind==='dust'?2:kind==='smoke'?-.2:kind==='flash'?0:kind==='paper'?7:14.5;
     const steps=Math.min(6,Math.max(1,Math.ceil(dt*66))),h=dt/steps;
-    for(let i=0;i<steps;i++){
+    const hard=kind==='case'||kind==='magazine';
+    for(let i=0;i<steps&&(!hard||a.bounces<4);i++){
+      if(hard&&Math.hypot(a.dx,a.dz)>.1){
+        const speed=Math.hypot(a.dx,a.dz);
+        const edge=wall(s,a,{x:a.dx/speed,y:0,z:a.dz/speed},speed*h+.021);
+        if(edge.body){a.dx*=-.32;a.dz*=-.32;a.turn*=-.48}
+      }
       a.dy-=gravity*h;
       a.x+=a.dx*h;a.y+=a.dy*h;a.z+=a.dz*h;a.angle+=a.turn*h;
       if(kind==='smoke'||kind==='flash'||kind==='dust')continue;
       const floor=floorAt(a.x,a.z,a.y+.27,s);
-      const stop=floor+(kind==='case'?size*.175:kind==='radio'?.059:.019);
+      const stop=floor+(kind==='case'?size*.19:kind==='magazine'?.024:kind==='radio'?.059:.019);
       if(a.y<=stop){
         a.y=stop;
         if(kind==='drop'){
           if(a.size>.079&&random()<.4)lay(s,a,a.c,.23+random()*.21,0,3.15);
           a.life=0;return;
         }
-        const bounce=(kind==='case'&&a.bounces<3||kind==='shard'&&!a.bounces)&&a.dy<-.61;
+        const bounce=(kind==='case'&&a.bounces<3||kind==='magazine'&&!a.bounces||kind==='shard'&&!a.bounces)&&a.dy<-.61;
         if(bounce){
+          if(kind==='magazine')report?.({type:'sound',name:'metal',pos:{x:a.x,y:a.y,z:a.z}});
           if(kind==='case'&&a.bounces===0)report?.({type:'sound',name:'shell',pos:{x:a.x,y:a.y,z:a.z},detail:ground(a,s)});
           a.bounces++;a.dy*=-.31;a.dx*=.53;a.dz*=.53;a.turn*=.6;
         }else {
@@ -469,10 +494,21 @@ export function createFX(scene){
     }
     const {x,y,z,dx,dy,dz,angle}=a,amount=clamp(a.life/.18),sizeNow=size*(kind==='edition'?1:amount);
     const yaw=-s.p.yaw;
-    if(kind==='case'){
+    if(kind==='magazine'){
+      const tilt=a.bounces?R:angle*.76,yaw=angle*.4;
+      const part=(v,w,h,d,c)=>{
+        const d1=v*Math.sin(tilt);
+        put(bits,x+d1*Math.sin(yaw),y+v*Math.cos(tilt),z+d1*Math.cos(yaw),w,h,d,c,tilt,yaw);
+      };
+      part(0,.082,size,.046,c);
+      part(-size*.47,.095,.024,.054,black);part(size*.42,.087,.027,.05,grey);
+      if(a.payload)part(size*.5,.069,.018,.027,brass);
+      if(a.bounces)put(shadow,x,y-.018,z,.12,size*1.23,1,black,-R,yaw);
+    }else if(kind==='case'){
       const phi=a.bounces>2?R:angle;
       put(reeds,x,y,z,sizeNow*.38,sizeNow,sizeNow*.38,c,0,angle*.6,phi);
-      put(reeds,x,y,z,sizeNow*.428,sizeNow*.28,sizeNow*.428,brass,0,angle*.6,phi);
+      const rim=sizeNow*.389,dx=rim*Math.sin(phi);
+      put(reeds,x+dx*Math.cos(angle*.6),y-rim*Math.cos(phi),z-dx*Math.sin(angle*.6),sizeNow*.428,sizeNow*.22,sizeNow*.428,brass,0,angle*.6,phi);
       const y0=floorAt(x,z,y+.11,s);
       if(y0>=0)put(shadow,x,y0+.008,z,size*.91,size*.38,1,black,-R,angle*.6);
     }else if(kind==='radio'){
@@ -544,11 +580,13 @@ export function createFX(scene){
   function warnings(s){
     const p=s.p;
     for(const e of s.enemies){
-      if(e.hp<=0||e.group>s.stage||dist(e,p)>46)continue;
+      if(e.hp<=0||e.group>s.stage||e.drillAbsent||e.onCall||e.resigned||e.escaped||dist(e,p)>46)continue;
       if(e.wind>s.t&&e.aim&&s.armory===5&&!emptyHanded(e)&&heldDuty(e,s)===posts.sniper){
         const src=eyes(e),target=e.aim,d=len(src,target)
         const v={x:(target.x-src.x)/(d||1),y:(target.y-src.y)/(d||1),z:(target.z-src.z)/(d||1)}
-        const a=add(src,v,.51),end=wall(s,a,v,d).at
+        // Vor dem Auge enden. Andernfalls füllt der Querschnitt des
+        // Zielstrahls die Ansicht, sobald die Wache genau auf Martin zielt.
+        const a=add(src,v,.51),end=wall(s,a,v,Math.max(0,d-1.29)).at
         const u=clamp((s.t-e.raise)/(e.wind-e.raise||1))
         put(glows,a.x,a.y,a.z,.21+.23*u,.21+.23*u,.21+.23*u,brass)
         line(a,end,.008+.009*u,brass)
@@ -558,7 +596,7 @@ export function createFX(scene){
         if(e.shield) {
           const target=e.aim,d=len(a,target);
           const v={x:(target.x-a.x)/(d||1),y:(target.y-a.y)/(d||1),z:(target.z-a.z)/(d||1)};
-          const origin=add(a,v,.39),limit=wall(s,origin,v,d+1.4).at;
+          const origin=add(a,v,.39),limit=wall(s,origin,v,Math.max(0,d-1.17)).at;
           line(origin,limit,.015+.016*r,red);
           const py=floorAt(target.x,target.z,target.y,s);
           if(py>=0)put(bands,target.x,py+.021,target.z,1.68-r*.93,1.68-r*.93,1,red,-R);
@@ -625,6 +663,16 @@ export function createFX(scene){
     loosePaper(s);
     for(const pool of pools)pool.count=0;
     printMarks(s,true);paperTears(s);
+    machinery(s,put,bits,reeds,glows,line,bands);
+    const flare=s.beacon;
+    beaconLight.visible=flare?.until>t;
+    if(beaconLight.visible){
+      const r=clamp((flare.until-t)*1.6),{x,y,z}=flare;
+      beaconLight.position.set(x,y+.13,z);beaconLight.intensity=5.4*r;
+      put(glows,x,y,z,1.44*r,1.73*r,1.44*r,brass);
+      put(blob,x,y,z,.198*r,.29*r,.198*r,white);
+      for(let j=0;j<7;j++)put(dust,x+.14*Math.sin(j+t),y+((t+j*.16)%1.1),z+Math.cos(j+t)*.12,.21,.26,.25,j%3?brass:grey);
+    }
     // Dieselbe Spur wird vom Rundgang ausgewertet. Bei ausgeschalteter
     // Gewaltdarstellung bleibt ein dunkler Druckfarbenfleck als Hinweis.
     for(const e of s.enemies){
@@ -634,6 +682,7 @@ export function createFX(scene){
       put(spots,q.x,q.y,q.z,scale,scale*.74,1,optionsGore?ox:charcoal,-R,0,e.id*.937,0);
     }
     for(const a of particles)animate(s,a,dt,options);
+    for(const list of [casings,magazines])for(const a of list)if(a.life&&(!a.bounces||a.bounces<4||dist(a,s.p)<16))animate(s,a,dt,options);
     for(const a of decals)if(a.life>0){
       a.life-=dt;if(a.life<=0||!optionsGore&&(a.c===red||a.c===ox))continue;
       const size=a.scale*clamp(a.life/.42);
@@ -646,7 +695,7 @@ export function createFX(scene){
     // Nach einem Holztreffer übernimmt die Fundstückdarstellung den Bolzen.
     for(const q of s.clouds) {
       const phase=clamp((q.until-t)*2)*clamp((6.04-(q.until-t))*1.87);
-      if(q.steam&&s.op){
+      if(q.steam&&s.op&&!q.works&&valves[s.op]){
         const [x,y,z,yaw]=valves[s.op]
         for(let j=0;j<11;j++){
           const f=(j/11+t*1.54)%1,d=.26+1.46*f,r=(.11+.57*f)*phase
@@ -667,7 +716,8 @@ export function createFX(scene){
     }
   }
   function reset() {
-    for(const list of [particles,traces,decals])for(const a of list)a.life=0;
+    beaconLight.visible=false;brassTip=magTip=0;
+    for(const list of [particles,traces,decals,casings,magazines])for(const a of list)a.life=0;
     for(const batch of pools){batch.visible=false;batch.count=0;}
     impacts.clear();tears.clear();t=tip=clip=shot=0;lastCloud=-12;warningAt=-9;seed=29412;report=null;
   }

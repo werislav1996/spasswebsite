@@ -32,7 +32,7 @@ CHECK="""
     }
     if(s.mode==='dead')throw Error('Tod im Takt '+j)
    }
-   if(s.mode==='ending'&&s.t-s.endAt>10)finish()
+   if(s.mode==='ending'&&s.t-s.endAt>15.32)finish()
    if(s.mode!=='credits'){lag=dt;audio.update(s,.04);render(.04);await strip.ready}
    return review.state()
   }
@@ -132,7 +132,8 @@ def check(p,url,folder,issue,unlocked):
     assert status['mode']=='ending' and status['checkpoint']==6
     if mobile:assert status['flags']['postTed'] and not status['flags'].get('list')
     run(n,n+812);shot(p,issue+'-kiosk')
-    assert run(n+812,n+1204)['mode']=='credits'
+    run(n+812,n+1430);shot(p,issue+'-nachwort')
+    assert run(n+1430,n+1844)['mode']=='credits'
     assert p.get_attribute('#credits','data-edition')==expected
     assert headline in p.get_attribute('.coverpair canvas:last-child','aria-label')
     assert p.locator('.coverpair canvas').count()==2

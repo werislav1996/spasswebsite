@@ -1,0 +1,218 @@
+// Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
+// einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
+import {benchModel} from './arms.js'
+import {plateLight} from './arms-mesh.js'
+import {GUNS,VARIANTS,weaponSpec,variantFor,loads,takesLoad,cartridge,usesMagazine} from './weapons.js'
+import {profiles,saveProfiles} from './werkstatt-profil.js'
+import {collected,preferred,variants} from './progress.js'
+import {book} from './bilanz.js'
+
+const T=globalThis.THREE
+const ids=Object.keys(GUNS)
+const html=`
+ <header><div><small>MORGENROT &nbsp; / &nbsp; MATERIALAUSGABE</small><h2 id="benchTitle">Werkstatt</h2></div>
+   <button id="benchClose">Zurück</button></header>
+ <section class="benchSheet">
+  <div class="benchArt">
+   <div class="benchStage">
+    <canvas id="benchCanvas" tabindex="0" aria-label="3D-Modell drehen mit Ziehen oder Pfeiltasten"></canvas>
+    <span id="benchNumber"></span><span id="benchAngle"></span>
+   </div>
+   <div class="benchTools">
+    <button id="benchHome" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">Zentrieren</button>
+    <label>Zoom <input type="range" id="benchZoom" min="70" max="210" value="100"></label>
+   </div>
+   <small>Zum Drehen ziehen oder die Pfeiltasten verwenden.</small>
+   <dl id="benchStats"></dl>
+  </div>
+  <div class="benchForm">
+   <label>Modell<select id="benchGun"></select></label>
+   <p id="benchAction"></p>
+   <label>Griff<select id="benchGrip">
+     <option value="factory">Werksgriff</option>
+     <option value="rush">Sportgriff</option>
+     <option value="weight">Ausgleichsgewicht</option>
+   </select></label>
+   <label>Umbau<select id="benchVariant"></select></label>
+   <label>Ladung<select id="benchLoad"></select></label>
+   <p id="benchNote"></p><p id="benchHandling"></p>
+   <button id="benchReset">Dieses Modell zurücksetzen</button>
+  </div>
+ </section>
+ <footer><span id="benchSaved" role="status"></span><span>Gilt für neue Partien und den Schiessstand.</span></footer>`
+const round=n=>Math.round(n*100)/100
+const stat=(name,format,before,after)=>{
+ const changed=format(before)!==format(after)
+ return '<div><dt>'+name+'</dt><dd>'+(changed?'<del>'+format(before)+'</del> ':'')+format(after)+'</dd></div>'
+}
+function printStats(id,spec){
+ const melee=id==='bar'||id==='baton',base=GUNS[id]
+ const value=n=>String(round(n)).replace('.',',')
+ const damage=n=>base.pellets===1?value(n):base.pellets+' × '+value(n)
+ const action=id==='flare'?stat('Leuchtzeit',n=>value(n)+' s',7.25,7.25):stat('Schaden',damage,base.damage,spec.damage)
+ return action+
+  stat('Reichweite',n=>value(n)+' m',base.range,spec.range)+
+  (melee?'':stat('Rückstoss',n=>value(n)+'°',base.kick,spec.kick)+
+   stat('Streuung',n=>value(n*1000)+' mrad',base.spread,spec.spread))+
+  (melee||id==='dual'?'':stat('Anschlag',n=>Math.round(n*1000)+' ms',base.ads,spec.ads))+
+  stat('Takt',n=>Math.round(n*1000)+' ms',base.rate,spec.rate)
+}
+function turntable(canvas,zoom,home,angle){
+ let renderer,model,width,height,yaw,pitch,span,drag,frame=0
+ const scene=new T.Scene(),pivot=new T.Group(),bounds=new T.Box3(),size=new T.Vector3()
+ const camera=new T.OrthographicCamera(-1,1,1,-1,.1,7000)
+ camera.position.z=3100;scene.add(pivot)
+ function repaint(){
+  if(frame||!canvas.clientWidth)return
+  frame=requestAnimationFrame(()=>{
+   frame=0
+   if(!model||!canvas.clientWidth||!canvas.clientHeight)return
+   if(!renderer){
+    renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+    renderer.setPixelRatio(Math.min(1.75,devicePixelRatio))
+   }
+   const w=canvas.clientWidth,h=canvas.clientHeight
+   if(w!==width||h!==height){width=w;height=h;renderer.setSize(w,h,false);span=0}
+   const aspect=w/h
+   if(!span){
+    pivot.rotation.set(.165,1.31,-.045)
+    bounds.setFromObject(pivot).getSize(size)
+    span=Math.max(size.x/aspect,size.y)*.61
+   }
+   pivot.rotation.set(pitch,yaw,-.045)
+   const top=span*100/Number(zoom.value)
+   Object.assign(camera,{left:-top*aspect,right:top*aspect,top,bottom:-top})
+   camera.updateProjectionMatrix()
+   plateLight(canvas.width,canvas.height,0)
+   renderer.render(scene,camera)
+   const game=document.getElementById('view')
+   plateLight(game.width,game.height,0)
+   angle.textContent=((Math.round(yaw*180/Math.PI)%360+360)%360)+'°  /  '+zoom.value+' %'
+  })
+ }
+ function reset(){pitch=.165;yaw=1.31;zoom.value='100';repaint()}
+ function rotate(dx,dy){
+  yaw+=dx;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+dy));repaint()
+ }
+ canvas.onpointerdown=e=>{
+  if(e.button!==0||drag)return
+  canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true})
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+ }
+ canvas.onpointermove=e=>{
+  if(!drag||e.pointerId!==drag.id)return
+  rotate((e.clientX-drag.x)*.012,(e.clientY-drag.y)*.011)
+  drag.x=e.clientX;drag.y=e.clientY
+ }
+ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(e.pointerId===drag?.id)drag=null}
+ canvas.onkeydown=e=>{
+  const moves={ArrowRight:[.18,0],ArrowLeft:[-.18,0],ArrowDown:[0,.13],ArrowUp:[0,-.13]}
+  if(e.key==='Home')reset()
+  else if(moves[e.key])rotate(...moves[e.key])
+  else return
+  e.preventDefault()
+ }
+ canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
+ canvas.addEventListener('webglcontextrestored',repaint)
+ // Nach einer schnellen Drehgeste liefert Chrome gelegentlich pointerup
+ // ohne anschliessenden Klick. Zentrieren darf gefahrlos zweimal eintreffen.
+ home.onpointerup=e=>{
+  if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)===home)reset()
+ }
+ home.onclick=reset;zoom.oninput=repaint
+ new ResizeObserver(repaint).observe(canvas)
+ return {
+  show(id,mods,fresh){
+   pivot.clear()
+   model=benchModel(id,mods)
+   bounds.setFromObject(model).getCenter(size)
+   model.position.sub(size);pivot.add(model);span=0
+   canvas.dataset.model=id
+   if(fresh)reset();else repaint()
+  },
+  hide(){drag=null;pivot.clear();model=null;renderer?.renderLists.dispose()}
+ }
+}
+
+export function attachBench(){
+ const link=document.createElement('link')
+ link.rel='stylesheet';link.href=new URL('./werkstatt.css',import.meta.url);document.head.append(link)
+ const open=document.createElement('button')
+ open.id='benchOpen';open.textContent='3D-Werkstatt öffnen';open.setAttribute('aria-haspopup','dialog')
+ document.getElementById('variantInfo').after(open)
+ const box=document.createElement('dialog')
+ box.id='bench';box.setAttribute('aria-labelledby','benchTitle');box.innerHTML=html
+ document.body.append(box)
+ const el=name=>box.querySelector('#bench'+name)
+ const gun=el('Gun'),grip=el('Grip'),variant=el('Variant'),load=el('Load'),status=el('Saved')
+ const table=turntable(el('Canvas'),el('Zoom'),el('Home'),el('Angle'))
+ for(const id of ids)gun.add(new Option(GUNS[id].name,id))
+ let mods={}
+ function refresh(fresh=false){
+  const id=gun.value,g={id},p=mods[id]||{},global=preferred().variant
+  const w={mods,variant:global,load:book.load}
+  const active=variantFor(w,g),spec=weaponSpec(w,g)
+  grip.value=p.grip||'factory'
+  variant.replaceChildren()
+  const inherited=VARIANTS[global]?.id===id?VARIANTS[global].name:'Serie'
+  variant.add(new Option('Vorgabe · '+inherited,'auto'))
+  variant.add(new Option('Serie',''))
+  const finds=collected().length
+  let count=0
+  for(const [key,v] of Object.entries(VARIANTS)){
+   if(v.id!==id)continue
+   const unlocked=book.found[key]||finds>=variants[key]
+   const option=new Option(v.name+(unlocked?'':variants[key]?' · ab '+variants[key]+' Funden':' · versteckt'),key)
+   option.disabled=!unlocked;variant.add(option);count++
+  }
+  variant.value=p.variant??'auto'
+  variant.parentElement.hidden=!count
+  load.parentElement.hidden=!takesLoad(id)
+  load.replaceChildren(new Option('Vorgabe · '+loads[book.load][0],'auto'))
+  for(const [key,[name]] of Object.entries(loads))load.add(new Option(name,key))
+  load.value=active==='prisma'?'hard':p.load||'auto'
+  load.disabled=active==='prisma'
+  const close=id==='bar'||id==='baton'
+  const gripHelp=p.grip==='weight'?(close?'Mehr Schaden, kürzere Reichweite.':'Ruhigerer Lauf, langsamer im Anschlag.'):
+   p.grip==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
+  el('Note').textContent=[gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?loads[cartridge(w,g)][1]:''].filter(Boolean).join(' ')
+  el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
+  el('Action').textContent=GUNS[id].hint
+  el('Handling').textContent=usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
+   ({flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
+    baton:'Vier Zellen. Die Kontrollleuchten zeigen die Restladung.',
+    air:'Fünf Stösse pro Flasche. Der Zeiger zeigt den Restdruck.',
+    bar:'Der schwere Schlag reicht weiter und braucht mehr Zeit zum Ausholen.',
+    bow:'Nach jedem Schuss spannt die Stützhand die Sehne.',
+    paint:'Sechs Farbkapseln sitzen im ausschwenkbaren Kapselrad.',
+    nail:'Ein verstärkter Schuss verbraucht zwei Nägel.',
+    pump:'Du kannst das Befüllen mit einem Schuss unterbrechen.',
+    lever:'Beim Laden kannst du nach der ersten Patrone wieder schiessen.',
+    revolver:'Sechs Kammern. Der Auswerferstern hebt die leeren Hülsen aus der Trommel.',
+    double:'Zwei Patronen. Bei nur einer Ladung feuert auch im Doppelmodus ein einzelner Lauf.',
+    lmg:'Der Gurt führt 60 Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]
+  el('Stats').innerHTML=printStats(id,spec)
+  el('Reset').disabled=!mods[id]
+  table.show(id,{...p,variant:active||''},fresh)
+ }
+ function store(){
+  const ok=saveProfiles(mods)
+  status.textContent=ok?'Gespeichert':'Nur für diese Sitzung'
+  refresh()
+ }
+ for(const [select,key] of [[variant,'variant'],[grip,'grip'],[load,'load']])select.onchange=()=>{
+  const id=gun.value,p=(mods[id]??={})
+  if(select.value==='auto'||select.value==='factory')delete p[key];else p[key]=select.value
+  if(!Object.keys(p).length)delete mods[id]
+  store()
+ }
+ el('Reset').onclick=()=>{delete mods[gun.value];store()}
+ gun.onchange=()=>{status.textContent='';refresh(true)}
+ box.onkeydown=e=>e.stopPropagation()
+ el('Close').onclick=()=>box.close()
+ box.onclose=()=>{table.hide();open.focus({preventScroll:true})}
+ open.onclick=()=>{
+  mods=profiles();status.textContent=''
+  box.showModal();box.scrollTop=0;refresh(true)
+ }
+}

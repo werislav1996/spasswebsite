@@ -32,6 +32,20 @@ export function railSpeed(s){
  const a=cut((((s.shuntTime??s.t)%8)-2.2)/3)
  return 4*a*(1-a)
 }
+// Die Schallposition sitzt am nächsten Wagen. Das Tunnelband umfasst zehn
+// Joche von 8,71 m und wiederholt sich nach jeweils 180 m freier Strecke und Tunnel.
+export function bahnfahrt(t,side,p){
+ const phase=(t+(side>0?11:0))%24,inbound=cut(phase/8),out=cut((phase-17)/7)
+ const smooth=v=>v*v*(3-2*v)
+ const head=-77+141*smooth(inbound)+117*smooth(out)
+ const speed=4*(inbound*(1-inbound)+out*(1-out))
+ return {x:side>0?58:-4,z:Math.max(head-58,Math.min(head+8,p.z)),head,speed}
+}
+export const tunnelBand=(t,n)=>(t*19+180*n+136)%540-180
+export function imTunnel(s,p=s.p){
+ const at=((p.z-tunnelBand(s.t,0)+4.355)%180+180)%180
+ return windowAt(at,87.1,3.6,3.6)
+}
 export function floorGain(s,p=s.p){
  return s.op==='vault'&&p.y<.4&&(p.z>60||p.x>51&&p.z>24)?1.48:1
 }
@@ -47,6 +61,25 @@ function mask(s,p){
  for(const q of s.clouds||[])if(q.steam)
   take(windowAt(steamAge(s,q),2.49,.065,.36)*falloff(p,q.x,q.y,q.z,15),'Dampfstoss')
  switch(s.op){
+ case 'bahnhof':{
+  for(const side of [-1,1]){
+   const q=bahnfahrt(s.t,side,p)
+   take(q.speed*falloff(p,q.x,1.1,q.z,23),'Zugeinfahrt')
+  }
+  break
+ }
+ case 'hotel':take(liftSpeed(s)*falloff(p,24,p.y,3,16),'Glaslift');break
+ case 'server':
+  if(s.flags.kaltA)take(.53*falloff(p,31,1.2,10,18),'Kühlkreis A')
+  if(s.flags.kaltB)take(.53*falloff(p,31,1.2,55,18),'Kühlkreis B')
+  break
+ case 'zug':take(.72*imTunnel(s,p),'Tunnelfahrt');break
+ case 'sturm':
+  take(windowAt(s.t%13-3.24,2.18,.055,.86)*falloff(p,16,6,14,115),'Donner')
+  break
+ case 'villa':
+  if(s.flags.satz)take(.7*falloff(p,47,1.3,35,22),'Privatdruck')
+  break
  case 'tower':{
   const roof=cut((p.y-12.2)/2.7)
   take(.92*roof*pulse(s,'gust').amount,'Windböe')

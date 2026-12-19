@@ -1,4 +1,10 @@
+import {nachrichten} from './funk-schicht.js'
+import {voices,guardLines,afterWords} from './funk-texte.js'
 export const lines={
+ ...Object.fromEntries(Object.entries(voices).map(([id,v])=>['crew_'+id,[v]])),
+ ...Object.fromEntries(Object.entries(afterWords).map(([id,v])=>['credit_'+id,[v]])),
+ ...Object.fromEntries(guardLines.map((text,n)=>['watch7_'+n,[['Wache',text]]])),
+ ...Object.fromEntries(Object.entries(nachrichten).map(([id,q])=>['shift_'+id,q])),
  intro:[['Diana','Martin. Du stehst in der Zeitung.'],['Martin','Diesmal mit Foto?']],
  debt:[['Diana','Er hat die Rentenkasse der Nachtschicht geplündert. Unter den Überweisungen steht dein Name.'],['Martin','Ich unterschreibe nicht mal meine Stundenzettel.']],
  readyVan:[['Diana','Ich warte am Tor. Gib mir ein Zeichen.']],

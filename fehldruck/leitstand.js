@@ -1,0 +1,182 @@
+import {commands,blocked,command} from './nachtfunk.js'
+import {weaponChoices} from './controls.js'
+import {current,zoom} from './weapons.js'
+const $=id=>document.getElementById(id)
+const playing=s=>['play','table','lock','crane'].includes(s.mode)
+const padAxis=n=>Math.abs(n||0)<.17?0:Math.sign(n)*Math.pow((Math.min(1,Math.abs(n))-.17)/.83,1.45)
+function visibleButtons(){
+ const root=document.querySelector('dialog[open]')||(!$('modal').hidden?$('modal'):!$('credits').hidden?$('credits'):$('menu'))
+ return [...root.querySelectorAll('button,a[href],input,select,summary,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden')
+}
+function navigate(dir,interact,back){
+ const list=visibleButtons(),el=document.activeElement,k=list.indexOf(el)
+ if(back){
+  const dlg=el.closest('dialog[open]')||document.querySelector('dialog[open]')
+  if(dlg){
+   if(dlg.dispatchEvent(new Event('cancel',{cancelable:true})))dlg.close()
+  }else if(!$('credits').hidden)$('creditsHome').click()
+  else dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',cancelable:true}))
+  return
+ }
+ if((dir===1||dir===-1)&&k>=0&&(el.tagName==='SELECT'||el.type==='range')){
+  if(el.type==='range')dir>0?el.stepUp():el.stepDown()
+  else{
+   let n=el.selectedIndex+dir
+   while(el.options[n]?.disabled)n+=dir
+   if(!el.options[n])return
+   el.selectedIndex=n
+  }
+  for(const t of ['input','change'])el.dispatchEvent(new Event(t,{bubbles:true}))
+  return
+ }
+ if(k>=0&&interact){el.click();return}
+ if(k>=0&&el.id==='benchCanvas'&&Math.abs(dir)===1){
+  el.dispatchEvent(new KeyboardEvent('keydown',{key:dir>0?'ArrowRight':'ArrowLeft',cancelable:true}))
+  return
+ }
+ if(!list.length)return
+ const next=list[k<0?0:(k+list.length+Math.sign(dir))%list.length]
+ next.focus({preventScroll:true});next.scrollIntoView({block:'nearest'})
+}
+export function leitstand(state,pause,resume,dialog,emit,options){
+ const radio=$('funk'),plate=$('rufkreis'),info=$('funkspruch'),send=$('senden'),choices=[]
+ let index=0,origin=null
+ function highlight(n){
+  index=(n+commands.length)%commands.length
+  const [id,label,help,who]=commands[index],reason=blocked(state(),id)
+  $('funkruf').textContent=who+'  /  '+label
+  info.textContent=reason?help+' · '+reason:help
+  send.disabled=!!reason
+  choices.forEach((el,j)=>el.setAttribute('aria-pressed',String(j===index)))
+ }
+ function close(use=false){
+  if(!radio.open)return
+  const id=commands[index][0]
+  if(use&&blocked(state(),id))return
+  radio.close();resume()
+  if(use)command(state(),id,emit)
+ }
+ function open(){
+  const s=state()
+  if(s.mode!=='play'||s.practice||s.duel||radio.open||document.querySelector('dialog[open]'))return
+  pause();dialog(null)
+  choices.forEach((el,j)=>el.classList.toggle('gesperrt',!!blocked(s,commands[j][0])))
+  const next=commands.findIndex(([id])=>!blocked(s,id))
+  radio.showModal();highlight(next<0?0:next);choices[index].focus()
+ }
+ // Die Schaltflächen sind breiter als hoch. Die drei oberen und die zwei
+ // unteren Plätze brauchen mehr Abstand, besonders im Hochformat.
+ const seats=[[50,11],[81,21],[84,43],[81,66],[66,87],[34,87],[19,66],[16,43],[19,21]]
+ commands.forEach(([id,label,,who],j)=>{
+  const button=document.createElement('button'),[x,y]=seats[j]
+  button.dataset.ruf=id;button.type='button'
+  button.style.setProperty('--bx',x+'%')
+  button.style.setProperty('--by',y+'%')
+  const small=document.createElement('small')
+  small.textContent=(j+1)+' · '+who
+  button.append(small,document.createTextNode(label))
+  button.onfocus=button.onpointerenter=()=>highlight(j)
+  button.onclick=()=>{highlight(j);close(true)}
+  plate.append(button);choices.push(button)
+ })
+ $('radio7').onclick=open;$('funkZu').onclick=()=>close();send.onclick=()=>close(true)
+ radio.oncancel=e=>{e.preventDefault();close()}
+ addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+  if(!radio.open){
+   if(e.code==='KeyT'&&!e.repeat&&state().mode==='play'){e.preventDefault();open()}
+   return
+  }
+  const n=/^Digit[1-9]$/.test(e.code)?+e.code.slice(-1)-1:null
+  if(n===null&&!['KeyT','KeyF','ArrowDown','ArrowRight','ArrowUp','ArrowLeft','Escape'].includes(e.code))return
+  e.preventDefault();e.stopImmediatePropagation()
+  if(e.repeat)return
+  if(n!==null){highlight(n);close(true)}
+  else if(e.code==='Escape'||e.code==='KeyT')close()
+  else if(e.code==='KeyF')close(true)
+  else{highlight(index+(['ArrowDown','ArrowRight'].includes(e.code)?1:-1));choices[index].focus()}
+ },true)
+ // Flanken bleiben bis zum nächsten 120-Hz-Schritt erhalten. Bereits
+ // beim Menüwechsel gehaltene Tasten lösen im Spiel keinen Schuss aus.
+ let prior=[],pressed=new Set(),held=[],blockedKeys=new Set(),axes=[],mode,menuAt=0
+ function freeze(){
+  pressed.clear()
+  held.forEach((v,n)=>{if(v)blockedKeys.add(n)})
+  held=[]
+ }
+ function poll(now){
+  let pad
+  try{
+   const pads=[...(navigator.getGamepads?.()||[])].filter(q=>q&&q.connected!==false&&q.buttons.length>=12)
+   pad=pads.find(q=>q.index===origin)||pads[0]
+  }catch{return}
+  const s=state()
+  if(origin!==null&&pad?.index!==origin){
+   prior=[];pressed.clear();held=[];axes=[];blockedKeys.clear();origin=null
+   if(playing(s))pause()
+  }
+  if(!pad)return
+  origin=pad.index;axes=Array.from(pad.axes,padAxis)
+  const buttons=Array.from(pad.buttons,b=>!!b.pressed||b.value>.43)
+  if(mode!==s.mode){freeze();mode=s.mode}
+  buttons.forEach((v,n)=>{if(!v)blockedKeys.delete(n)})
+  held=buttons.map((v,n)=>v&&!blockedKeys.has(n))
+  const edge=n=>held[n]&&!prior[n]
+  const up=edge(12),down=edge(13),left=edge(14),right=edge(15)
+  let dir=up?-2:down?2:left?-1:right?1:0
+  if(!dir&&now>menuAt)dir=Math.abs(axes[1])>.55?Math.sign(axes[1])*2:Math.abs(axes[0])>.55?Math.sign(axes[0]):0
+  if(dir)menuAt=now+204
+  if(radio.open){
+   if(Math.hypot(axes[2],axes[3])>.6)highlight(Math.round(Math.atan2(axes[2],-axes[3])*commands.length/(Math.PI*2)))
+   else if(dir)highlight(index+Math.sign(dir))
+   if(edge(0))close(true)
+   else if(edge(1)||edge(8)||edge(9))close()
+  }else if(playing(s)){
+   if(edge(9))pause()
+   else if(edge(8)&&s.mode==='play')open()
+   else buttons.forEach((_,n)=>{if(edge(n))pressed.add(n)})
+  }else if(['ending','finale'].includes(s.mode)){
+   if(edge(0)||edge(9))$('skip').click()
+  }else if(s.mode!=='dead'&&(dir||edge(0)||edge(1)||edge(9))){
+   if(edge(9)&&s.mode==='paused'&&!$('escape').hidden)resume()
+   else navigate(dir,edge(0),edge(1))
+  }
+  prior=buttons
+ }
+ function merge(i,s,dt){
+  if(origin===null)return i
+  // Ein Menü kann unmittelbar in poll geschlossen werden. Schon vor dem
+  // ersten Simulationsschritt muss der zuvor gehaltene Abzug gesperrt sein.
+  if(mode!==s.mode){freeze();mode=s.mode}
+  const once=n=>pressed.has(n),v=held,x=axes[0]||0,y=axes[1]||0
+  i.x=(i.x||0)+x
+  if(s.mode!=='play'){
+   if(once(1))i.cancel=true
+   if(once(0)||once(2))i.use=true
+   if(v[0]||v[2])i.hold=true
+   if(once(12)||once(14))i.row=-1
+   if(once(13)||once(15))i.row=1
+   if(v[14]||v[15])i.x+=v[14]?-1:1
+   pressed.clear();return i
+  }
+  const turn=3.34*dt*options.sensitivity/Math.sqrt(zoom(s.w))
+  i.z=(i.z||0)-y;i.dx=(i.dx||0)+(axes[2]||0)*turn
+  i.dy=(i.dy||0)+(axes[3]||0)*turn*(options.invert?.76:-.76)
+  for(const [button,name] of [[0,'use'],[1,'crouch'],[2,'reload'],[4,'jump'],[5,'alt'],[7,'pressed'],[11,'melee'],[12,'inspect'],[13,'grenade']])if(once(button))i[name]=true
+  if(v[6]){i.aim=true;i.assist=options.assist}
+  if(v[7])i.fire=true
+  if(v[0])i.hold=true
+  if(v[10])i.sprint=true
+  if(v[6]&&(v[14]||v[15]))i.lean=v[14]?-1:1
+  else if(once(14)||once(15)){
+   if(once(14))i.cycleFocus=true
+   else i.alt=true
+  }
+  if(once(3)){
+   const list=weaponChoices(s),k=list.findIndex(g=>g.id===current(s.w).id)
+   if(list.length)i.slot=list[(k+1)%list.length].slot
+  }
+  pressed.clear();return i
+ }
+ return {poll,merge,freeze}
+}

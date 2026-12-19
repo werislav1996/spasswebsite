@@ -1,7 +1,7 @@
 import {armor,duty,emptyHanded,heldDuty,rank} from './dienst.js'
 import {add,angle,clamp,clear,dist,eyes,face,path,smokeFree,sound,stand,vec} from './space.js'
 import {breakables,floorAt} from './layout.js'
-import {editions} from './extras.js'
+import {allEditions as editions} from './extras.js'
 import {recentDamage} from './nebenwege.js'
 
 const copy=({x,y,z})=>({x,y,z})

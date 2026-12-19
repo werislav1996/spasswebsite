@@ -1,3 +1,4 @@
+import {attachBench} from './werkstatt.js'
 import {book} from './bilanz.js'
 import {margins} from './revier.js'
 import {editions} from './extras.js'
@@ -8,6 +9,7 @@ import {limits,preferred,prefer,variants,kit,setKit,arms,outfitFor,levels,resume
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const b=document.createElement(tag);b.textContent=text;return b}
 export function archive(dialog,begin,launch,refreshIssues){
+ attachBench()
  function workshop(){
   const load=kit()
   for(const [id,other] of [['primary','secondary'],['secondary','primary']]){

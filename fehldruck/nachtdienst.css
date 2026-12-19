@@ -1,0 +1,31 @@
+#radio7{position:absolute;pointer-events:auto;right:calc(var(--safe) + 49px);top:var(--safe);height:40px;font-size:18px;padding:.4em .55em;color:var(--paper);background:#121315cf;border:1px solid #f4f0df88;z-index:2}
+#game.ending #radio7,#game:has(#puzzle:not([hidden])) #radio7{display:none}
+#careerNav{grid-template-columns:repeat(3,minmax(0,1fr))}
+#careerSheet .clip7{border-block:3px double #121315;padding:12px 0;display:grid;gap:7px}
+#careerSheet .clip7 p{font:17px/1.43 Georgia,serif}
+#careerSheet .clip7 strong{font:28px/1 Block}
+#careerSheet .clip7 small{font:700 12px/1.3 monospace}
+#careerSheet .backup7{display:grid;gap:8px}
+#funk::backdrop{background:#0d1214ce;backdrop-filter:blur(3px)}
+#funk{color:var(--ink);background:var(--paper);padding:0;border:0;width:min(880px,96vw);max-height:96dvh;touch-action:pan-y}
+#funk[open]{display:grid;grid-template-columns:1.6fr 1fr;align-items:center}
+#funkkopf{padding:clamp(12px,2vw,26px)}
+#funkkopf h2{font:clamp(22px,4vw,42px)/.98 Block;text-transform:uppercase;margin:10px 0}
+#funkspruch{font:clamp(14px,1.75vw,17px)/1.38 Text;min-height:6em}
+#funkkopf button{background:var(--ink);color:var(--paper);text-align:center;font-size:clamp(16px,2.7vw,25px)}
+#funkkopf button:disabled{opacity:.45;cursor:default}
+#rufkreis{position:relative;isolation:isolate;height:min(480px,88dvh,58vw);min-height:262px;display:grid;place-items:center;overflow:hidden;background:repeating-radial-gradient(circle,#ffffff0d 0 1px,transparent 1px 22px),#151b1c}
+#rufkreis span{font:italic 900 clamp(19px,6vh,39px)/.84 Block;text-align:center;color:var(--mint);padding:.38em;border:2px solid;transform:rotate(-7deg)}
+#rufkreis button{position:absolute;left:var(--bx);top:var(--by);transform:translate(-50%,-50%);background:var(--paper);color:var(--ink);width:28.5%;padding:.38em 0 .44em;text-align:center;font-size:clamp(14px,min(2.6vw,3.9vh),22px);box-shadow:0 2px 0 #000a}
+#rufkreis button small{display:block;font:700 .61em/1.3 monospace;color:inherit}
+#rufkreis button.gesperrt{background:#a4aaa5}
+#rufkreis button[aria-pressed=true]{background:var(--red)!important;color:white!important;outline:2px solid var(--paper);outline-offset:1px}
+@media(max-aspect-ratio:1/1){
+ #funk[open]{grid-template-columns:1fr}
+ #rufkreis{height:min(96vw,57dvh)}
+ #rufkreis button{font-size:clamp(14px,4.45vw,21px)}
+ #funkspruch{min-height:3em;margin:6px 0 11px}
+ #funkkopf h2{margin:5px 0;font-size:26px}
+}
+@media(max-height:480px){#rufkreis{height:90dvh}#funkspruch{margin:6px 0;font-size:13px}#funkkopf{padding:11px}#funkkopf h2{font-size:24px}}
+:where(button,input,select,summary,a):focus-visible{outline:3px solid #0ba398;outline-offset:1px}

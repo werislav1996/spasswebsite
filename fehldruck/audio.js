@@ -1,6 +1,8 @@
 // FEHLDRUCK · Ein Kontext für Motoren, Handlung und Partitur. Keine laufenden Timer.
 import {reverberator,speakerEQ} from './audio/raum.js'
 import {createPulse,intensity,vitals,pressureNotes} from './audio/puls.js'
+import {installSpecial} from './sonderklang.js'
+import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
 import {stimmen} from './audio/stimmen.js'
 import {floorGain,noiseAt} from './soundscape.js'
@@ -23,8 +25,8 @@ const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76
   secretOpen:.83,rearmGun:.77,throughWood:.69,throughPaper:.54}
 const impacts=new Set(['gunDrop','paintHit','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
-const softShots={kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
-const alternate={double:'both',nail:'pressure',paint:'spray',bar:'heave'}
+const softShots={flare:.56,rivet:.72,air:.19,shield:.31,baton:.21,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
+const alternate={flare:'flareAlt',rivet:'rivetAlt',air:'airAlt',shield:'shieldAlt',baton:'batonAlt',double:'both',nail:'pressure',paint:'spray',bar:'heave'}
 const frameRates={switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
 const frameBass={lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
 const frameRate=id=>frameBass[id]??1
@@ -41,6 +43,7 @@ const presets = {
 
 function room(p) {
   if(p.z>=66)return 'street'
+  if(p.x>=100)return 'office'
   if(p.x<34&&p.z>=32)return 'yard'
   if(p.x<64&&p.z<32)return 'rotary'
   if(p.x>=64&&p.z<46)return 'office'
@@ -120,7 +123,10 @@ export function createAudio() {
       for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
-      bus.game=gain(bus.effects);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
+      installSpecial(ctx,clips);installNight(ctx,clips)
+      bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
+      bus.ear.connect(bus.effects)
+      bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
       bus.score=gain(bus.instruments);bus.space=gain(bus.game);bus.foley=gain(bus.game)
       hall=reverberator(ctx,clips,bus.space)
       const cats=['mew','mrr','purr'].map(async name=>{
@@ -166,6 +172,7 @@ export function createAudio() {
     next=beat=nextTick=nextCollar=release=lastStamp=scoreTime=lastBed=0
     oldZone='';place='street';lastTime=-1;onlyRain=engine=announced=oldCombat=false
     ownShots=dropped=stolen=voiceCount=stepCount=highWater=0;lastShot=null
+    if(ctx){bus.ear.frequency.cancelScheduledValues(ctx.currentTime);bus.ear.frequency.value=21000}
     if(ctx)for(const g of [bus.score,bus.space,bus.foley,bus.game,bus.instruments]){
       g.gain.cancelScheduledValues(ctx.currentTime);g.gain.value=1
     }
@@ -191,7 +198,7 @@ export function createAudio() {
     const right=(Math.cos(listener.yaw)*dx+Math.sin(listener.yaw)*dz)/Math.max(2,d)
     const behind=(-Math.sin(listener.yaw)*dx+Math.cos(listener.yaw)*dz)/Math.max(1,d)
     const block=state&&d>.32&&wall(state,ear,{x:dx/d,y:dy/d,z:dz/d},d-.26).body
-    const [transmit,cutoff]=block?(damping[block.mat]||damping.concrete):[1,17300]
+    const [transmit,cutoff]=block?.gate||block?.kind==='door'?[.26,920]:block?(damping[block.mat]||damping.concrete):[1,17300]
     const volume=transmit/(1+(d/range)**1.6)
     const lp=cutoff/(1+d*.057)*(1-.34*Math.max(0,behind))
     return {pan:clamp(right*.89,-.91,.91),volume,lp:clamp(lp,750,18400),d}
@@ -320,6 +327,15 @@ export function createAudio() {
     }
     if(reading(state))return false
     if(name==='whiz')return passBy(detail)
+    if(name==='explode'&&listener){
+      const a=spatial(pos,8),force=clamp((8-a.d)/7)*a.volume
+      if(force>.12){
+        const start=ctx.currentTime+.057,q=bus.ear.frequency
+        q.cancelScheduledValues(ctx.currentTime);q.setTargetAtTime(1100+3400*(1-force),start,.021)
+        q.setTargetAtTime(21000,start+.18+.55*force,.24)
+        sound('afterShock','effects',.42*force,8,start,1,-.25*a.pan)
+      }
+    }
     if(name==='tedCall')return !!locationSound('mew',pos,.81,13,1.03,7)
     if(name==='pipeBurst'){lastBed=0;name=detail==='steam'?'steamBurst':'waterBurst'}
     if(Object.hasOwn(eventLevels,name)){
@@ -355,7 +371,7 @@ export function createAudio() {
     if(pickups.has(name)){
       const a=spatial(pos,8),hand=name==='lootGun'||name==='lootSwap'
       const v=sound(name,'effects',name==='lootFull'?.46:.69,7,0,frameRate(detail),a.pan*.51,a.lp)
-      if(v&&hand&&werk['frame_'+detail]){
+      if(v&&hand&&clips.has('frame_'+detail)){
         const part=sound('frame_'+detail,'foley',.45,5,v.start+(name==='lootSwap'?.196:.114),1,.24)
         if(part)part.trigger=part.start
       }
@@ -366,7 +382,7 @@ export function createAudio() {
       const a=spatial(pos,warn?21:12),level=warn?.84:.61
       const v=sound(name,warn?'effects':'foley',level*(warn?Math.max(.32,a.volume):a.volume),
         warn?11:5,0,frameRate(detail),a.pan,warn?Math.max(4120,a.lp):a.lp)
-      if(v&&!warn&&werk['frame_'+detail])sound('frame_'+detail,'foley',.48*a.volume,4,
+      if(v&&!warn&&clips.has('frame_'+detail))sound('frame_'+detail,'foley',.48*a.volume,4,
         v.start+.263,.96,a.pan,a.lp)
       return !!v
     }
@@ -437,6 +453,10 @@ export function createAudio() {
       const low=Math.min(a.lp,14800+Math.min(0,rise)*8300)
       const marble=name==='marbleStep',vol=level*a.volume*(marble?1.28:1)
       const footstep=sound(key,'foley',vol,2,0,rate*(1+.072*rise),pan,low)
+      if(footstep&&detail?.own&&!detail.quiet&&live.size<21){
+        sound('gear'+stepCount%3,'foley',detail.sprint?.28:.117,2,footstep.start+.049,rate,-pan)
+        if(detail.surface==='tile')sound('tile'+stepCount%4,'foley',.09,1,footstep.start+.008,1.29,pan,3800,.27)
+      }
       if(footstep&&marble&&live.size<18){
         const delay=roomMix[0]
         sound(key,'space',vol*.32,0,footstep.start+delay,rate*.94,-pan*.85,Math.min(low,5850))
@@ -497,7 +517,7 @@ export function createAudio() {
     const ok=play(key)
     // Der erste Anschlag ist die Hand. Danach schwingen Gehäuse, Rasten
     // und Feder der gerade bewegten Waffe aus, auch beim Prüfen im Rad.
-    if(ok&&frameRates[action]&&werk['frame_'+id]){
+    if(ok&&frameRates[action]&&clips.has('frame_'+id)){
       const level=action==='switch'?.39:action==='lock'?.23:.32
       sound('frame_'+id,'foley',level,4,ctx.currentTime+.009,frameRates[action],pan*.72)
     }
@@ -508,6 +528,10 @@ export function createAudio() {
     }
     if(action==='string'&&variant==='sehne')sound('pulleyPair','foley',.43,5,ctx.currentTime+.009,.85,-pan)
     return ok
+  }
+  function motif(name){
+    if(!queue(()=>motif(name)))return
+    phrase(name,(tone,vol,n,pan,delay)=>sound(tone,'score',vol,4,ctx.currentTime+delay,2**(n/12),pan))
   }
   function speaking(){
     return live.has(speech)&&ctx.currentTime<speech.start+speech.duration
@@ -666,6 +690,7 @@ export function createAudio() {
       locationBed(steam?'steamJet':'waterJet',source,amount*(steam?.357:.434),9,
         .85+.16*amount,.094,key)
     }
+    if(s.flags.staffFire||beds.has('ember'))locationBed('ember',[112,1.1,47.2],s.flags.staffFire?.61:0,6)
     const f=s.flags,street=place==='street',yard=place==='yard',office=place==='office'
     const end=street&&f.started
     // Der dieselnde Motor sitzt in einem Kollisionskörper. Den hörbaren
@@ -798,6 +823,7 @@ export function createAudio() {
         const a=spatial(pos,range)
         if(a.volume*vol>.009)sound(name,'space',vol*a.volume,1,when,rate,a.pan,a.lp)
       })
+      leaderPulse(beat,s,level,instrument)
       pressureNotes(beat,s,pulse.stage,level,instrument)
       next+=tick;beat++
     }
@@ -807,5 +833,5 @@ export function createAudio() {
       phoneMix,eq:EQ?.stats(),hall:hall?.stats(),pressure:pulse.stage,stress:pulse.stress,
       fatigue:pulse.fatigue,passes,dropped,stolen,highWater,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
   }
-  return {unlock,set,play,shot,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
+  return {unlock,set,play,shot,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
 }

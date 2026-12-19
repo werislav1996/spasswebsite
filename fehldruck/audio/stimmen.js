@@ -559,5 +559,225 @@ export const stimmen = {
  "Lara/Auf dem zweiten Abzug sieht man ihn. Links, hinter der Scheibe.": [
   4663860,
   56849
+ ],
+ "Martin/Ted, die Karte aus der Loge. Bring sie her!": [
+  4720709,
+  36211
+ ],
+ "Martin/Du hast sie wirklich geholt! Gut gemacht, General.": [
+  4756920,
+  36886
+ ],
+ "Martin/Lenk sie kurz ab. Aber bleib unten!": [
+  4793806,
+  31840
+ ],
+ "Martin/Hast du etwas gefunden, Ted?": [
+  4825646,
+  24839
+ ],
+ "Martin/Komm her, General. Eine Pause haben wir uns verdient.": [
+  4850485,
+  44686
+ ],
+ "Martin/Runter, Ted! Ab in den Schacht!": [
+  4895171,
+  27327
+ ],
+ "Martin/Mein Name steht noch da. Diesmal unter dem Artikel.": [
+  4922498,
+  42172
+ ],
+ "Wache/Ich lade nach!": [
+  4964670,
+  10368
+ ],
+ "Wache/Ich hole ihn hier raus!": [
+  4975038,
+  16325
+ ],
+ "Wache/Nicht schiessen, ich gebe auf!": [
+  4991363,
+  21192
+ ],
+ "Wache/Weg hier!": [
+  5012555,
+  8971
+ ],
+ "Wache/Band läuft, Presse ab!": [
+  5021526,
+  20644
+ ],
+ "Wache/Studio an Zentrale, Verstärkung!": [
+  5042170,
+  26113
+ ],
+ "Wache/Weiche frei, Wagen vor!": [
+  5068283,
+  20306
+ ],
+ "Wache/Kran nach Steuerbord!": [
+  5088589,
+  15726
+ ],
+ "Wache/Dampf auf die Strecke!": [
+  5104315,
+  13764
+ ],
+ "Wache/Schalterhalle verriegeln!": [
+  5118079,
+  17202
+ ],
+ "Diana/Ich ziehe vor. Bleib hinter dem Wagen!": [
+  5135281,
+  36660
+ ],
+ "Diana/Der Personalausgang ist offen. Hinter der Werkstatt, ganz im Osten.": [
+  5171941,
+  71168
+ ],
+ "Lara/Die Kameras laufen jetzt in einer Schleife. Zwanzig Sekunden.": [
+  5243109,
+  60936
+ ],
+ "Lara/Auf dem Kontrollschirm sehe ich sie. Ich markiere die Positionen.": [
+  5304045,
+  57184
+ ],
+ "Lara/Achtung, die Nachtschicht bitte zur Stechuhr.": [
+  5361229,
+  36232
+ ],
+ "Diana/Nummer siebzehn fährt wieder. Papa, das erste Exemplar gehört dir.": [
+  5397461,
+  74477
+ ],
+ "Lara/Sechs Jahre habe ich das Negativ versteckt. Jetzt hängt es am Kiosk.": [
+  5471938,
+  64208
+ ],
+ "Diana/Die ganze Stadt weiss es. Und morgen fahren wir zum Bahnhof.": [
+  5536146,
+  62354
+ ],
+ "Diana/Martin, der Nachtzug ist da. Hol Emils Koffer aus der Gepäckhalle.": [
+  5598500,
+  67166
+ ],
+ "Lara/Ein falscher Boden. Die Nummer passt zum Schliessfach über dem Perron.": [
+  5665666,
+  55214
+ ],
+ "Diana/Stell die Weiche um. Ich halte den Zug am zweiten Gleis.": [
+  5720880,
+  54078
+ ],
+ "Lara/Im Fach liegt ein Zimmerschlüssel. Das Hotel steht gleich am See.": [
+  5774958,
+  60302
+ ],
+ "Diana/Es steht noch ein Name auf dem Anhänger. Meiner.": [
+  5835260,
+  37547
+ ],
+ "Lara/Such im Gästebuch nach Keller. Wer hat für Diana eingecheckt?": [
+  5872807,
+  53005
+ ],
+ "Diana/Mein Zimmer ist im ersten Stock. Und ich war nie hier.": [
+  5925812,
+  47166
+ ],
+ "Lara/Die Kamera auf dem Balkon zeigt auf die falsche Seeseite.": [
+  5972978,
+  51357
+ ],
+ "Diana/Aufs Dach! Da oben kommt das Kabel wieder raus.": [
+  6024335,
+  45093
+ ],
+ "Lara/Ihre Unterschrift ist gestohlen. Ich habe die Adresse des Rechners.": [
+  6069428,
+  55921
+ ],
+ "Diana/Hier unten kopieren sie die Unterschriften der ganzen Belegschaft.": [
+  6125349,
+  59953
+ ],
+ "Lara/Öffne beide Kühlkreise. Sonst überhitzen die Laufwerke.": [
+  6185302,
+  53543
+ ],
+ "Lara/Blau sind die Kopien. Das rote Band enthält die echten Namen.": [
+  6238845,
+  58784
+ ],
+ "Diana/Bring das Band zur Laderampe. Der Nachtzug fährt gleich wieder ab.": [
+  6297629,
+  61025
+ ],
+ "Lara/Die zweite Hälfte des Vertrags ist schon unterwegs zum Hafen.": [
+  6358654,
+  52145
+ ],
+ "Diana/Güterzug vierzig. Ich bin vorn. Du musst durch den Postwagen.": [
+  6410799,
+  72079
+ ],
+ "Lara/Die Schiebetür klemmt. Geh über das Dach zum nächsten Wagen.": [
+  6482878,
+  50966
+ ],
+ "Diana/Sie haben die Bremsleitung getrennt. Hol den Druck zurück.": [
+  6533844,
+  55133
+ ],
+ "Lara/Sieh auf den Frachtbrief. Welches Schiff übernimmt die Ladung?": [
+  6588977,
+  52257
+ ],
+ "Diana/Die Möwe. Und sie legt bei diesem Wetter tatsächlich ab.": [
+  6641234,
+  46410
+ ],
+ "Diana/Die Möwe liegt hinter den Kränen. Mach zuerst den Kai wieder hell.": [
+  6687644,
+  58999
+ ],
+ "Lara/Der Wind dreht. Löse die Ketten, bevor die Brücke fällt.": [
+  6746643,
+  52476
+ ],
+ "Diana/Geh über den Steg. Der Frachtbrief gehört dem Verleger persönlich.": [
+  6799119,
+  64379
+ ],
+ "Lara/Hol das Siegel aus dem Steuerhaus und ruf mich über Schiffsfunk.": [
+  6863498,
+  51765
+ ],
+ "Diana/Er wartet in seiner Villa. Jetzt haben wir seine Unterschrift.": [
+  6915263,
+  58736
+ ],
+ "Lara/Wir brauchen das unterschriebene Original aus dem Musikzimmer.": [
+  6973999,
+  49007
+ ],
+ "Diana/Papa hat dieses Klavier gestimmt. Schau unter den Deckel.": [
+  7023006,
+  56248
+ ],
+ "Lara/Hinter der Bibliothek geht es weiter. Die Mappe liegt im Tresor.": [
+  7079254,
+  58759
+ ],
+ "Diana/Eine Unterschrift fehlt noch. Diesmal schreibe ich meinen Namen selbst.": [
+  7138013,
+  70418
+ ],
+ "Lara/Die Gegendarstellung ist draussen. Martin, ich drucke dich heute nicht noch einmal.": [
+  7208431,
+  67922
  ]
 };

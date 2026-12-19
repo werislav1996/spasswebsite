@@ -1,9 +1,11 @@
+import {leitstand} from './leitstand.js'
 import {career} from './laufbahn.js'
 import {book,flushBook,recordEvent,countTime,trialHit,finishTrial,prepareTrial,fileRun} from './bilanz.js'
-import {VARIANTS} from './weapons.js'
+import {VARIANTS,fitVariant} from './weapons.js'
+import {spiegelregen} from './spiegelregen.js'
 import {storyScene} from './world-nacht.js'
 import {newsstand} from './ausgaben.js'
-import {suggestion} from './story.js'
+import {suggestion,outcome} from './story.js'
 import {observe} from './spieltest.js'
 import {tedPosition} from './layout.js'
 import {editions} from './extras.js'
@@ -21,6 +23,7 @@ import {createHUD} from './hud.js'
 import {newGame,step,objective,names} from './mission.js'
 import {load} from './save.js'
 import {fresh,newPlus,collect,collected,score,discretion,checkpoint as persist} from './progress.js'
+import {secondShift} from './zweite-schicht.js'
 import {archive} from './archive.js'
 import {touchLayout} from './touch-layout.js'
 import {input} from './controls.js'
@@ -65,6 +68,7 @@ async function boot(){
  let s=newGame(),previous=null,pausedMode='play',scale=1,samples=0,mean=0,elapsed=0,last=performance.now(),lag=0
  const story=new T.Group();scene.add(story)
  const world=buildWorld(story),night=storyScene(story,images),actors=cast(story,images,s,scene),papers=paperScene(story,pages,photo,images)
+ const regen=spiegelregen(scene,story,renderer,camera)
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
  let edition=null,checkpoint=null
@@ -96,6 +100,7 @@ async function boot(){
   $('view').setAttribute('aria-label',s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
  }
  function retry(){
+  if(s.duel){logbook.rematch(s);return}
   if(s.practice){const next=fresh(null,true);begin(s.drill?prepareTrial(next,s.drill.id):next);return}
   const next=structuredClone(checkpoint||load()||fresh())
   next.retries=(s.retries||0)+1
@@ -115,6 +120,7 @@ async function boot(){
  }
  function keepProgress(){if(replaceOp)showMissions();else dialog(null)}
  function report(){
+  if(shift.report(s)){controls.flush();unlock();audio.pause(true);strip.reset();$('game').hidden=$('skip').hidden=true;return}
   controls.flush();unlock();audio.pause(true);strip.reset()
   $('game').hidden=true;dialog('report')
   const m=editions[s.op]
@@ -127,16 +133,18 @@ async function boot(){
   $('continue').hidden=!load();$('menu').hidden=false;$('game').hidden=true
  }
  function begin(next,write=false){
+  // Derselbe historische Kontrollpunkt erhält beim Laden dieselbe Nummer.
+  if(!next.practice&&!next.runId)next.runId=['alt',next.op||'story',next.difficulty||'normal',next.plus?1:0,next.checkpoint,Math.round(next.t*120),next.stats.shots].join('-')
   clear();s=next;checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
-  $('menu').hidden=true;$('game').hidden=false
+  $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice)
   if(write&&!persist(s,{chapterStart:!s.retries}))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
-  if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'1–8 oder Umschalt + 1–7 · ⇄ halten für das Waffenrad'})
+  if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'1–0 und Umschalt + 1–0 · ⇄ halten für das Waffenrad'})
  }
  function pause(){
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
   flushBook();logbook.paused(s,checkpoint)
   pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
-  $('checkpoint').textContent=s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
+  $('checkpoint').textContent=s.duel?'Duell neu starten':s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
   $('chapter').textContent=s.op?editions[s.op].name+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
   $('discretion').hidden=!!(s.practice||s.replay)
   if(!$('discretion').hidden)$('discretion').textContent=discretion(s).status
@@ -157,6 +165,7 @@ async function boot(){
   audio.pause(true)
  }
  const logbook=career(dialog,begin,menu)
+ const pad=leitstand(()=>s,pause,resume,dialog,emit,options)
  // WebKit kann bei raschem Neuladen noch die Grafikspeicher alter Tabs halten.
  // Beim Zurückblättern aus dem Seitencache muss der Kontext intakt bleiben.
  let exiting=false,loading=true,losses=0,resuming=null,restored=null
@@ -179,10 +188,13 @@ async function boot(){
   flushBook()
   if(e.persisted)return
   exiting=true
+  world.surveillance.dispose()
+  regen.dispose?.()
   renderer.dispose()
   renderer.forceContextLoss()
  })
  const showMissions=archive(dialog,begin,launch,issues.refresh)
+ const shift=secondShift({begin,menu,dialog})
  touchLayout(controls,dialog)
  const on=(id,fn)=>$(id).addEventListener('click',fn)
  on('new',()=>launch(null,!!load()))
@@ -205,6 +217,7 @@ async function boot(){
    e.preventDefault();skip();return
   }
   if(e.code!=='Escape')return
+  if(shift.escape())return
   if(!$('settings').hidden)$('close').click()
   else if(!$('confirm').hidden)keepProgress()
   else if(!$('career').hidden){if(s.mode==='credits')menu();else dialog(null)}
@@ -244,13 +257,14 @@ async function boot(){
   if(s.drill)trialHit(s,e)
   const reward=recordEvent(s,e)
   if(reward)hud.event(s,{type:'hint',text:reward,duration:3.5})
+  if(e.type==='cutting'){book.paper[e.id]=true;flushBook(true)}
   if(e.type==='discovery'&&Object.hasOwn(book.found,e.id)){
    book.found[e.id]=true
-   s.w.variant=e.id
+   fitVariant(s.w,e.id)
    const saved=flushBook(true)
    hud.event(s,{type:'unlock',text:VARIANTS[e.id].name+' · '+(saved?'Umbau aktiv und im Archiv':'Umbau für diese Sitzung')})
   }
-  if(e.type==='extraSave'||e.type==='save'){
+  if(!s.duel&&(e.type==='extraSave'||e.type==='save')){
    checkpoint=structuredClone(s)
    if(!persist(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})
   }
@@ -266,6 +280,7 @@ async function boot(){
   }
   else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt,null,e.load);if(e.last)audio.play('last')}
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)
+  else if(e.type==='motif')audio.motif(e.name)
   else if(e.type==='mechanic')audio.mechanic(e)
   else if(e.type==='dry')audio.play('dry')
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
@@ -291,6 +306,19 @@ async function boot(){
    const out=options.motion?0:clamp((s.t-s.endAt-4.4)/4.6),pull=out*out*(3-2*out)
    camera.fov=51+7*pull;camera.position.set(17.31+pull*.94,1.73+.76*pull,74.6+pull*.6)
    camera.lookAt(15.81+(ted.x-15.91)*follow,1.23+(ted.y-1.07)*follow,74.05+(ted.z-74.02)*follow)
+   // Vier Schlusseinstellungen mit dem tatsächlich freigelegten Beleg.
+   const age=s.t-s.endAt
+   if(age>=9.59){
+    const f=options.motion?.47:clamp((age-9.59)/5.61),d=f*f*(3-2*f)
+    const [start,target,pan,focus]={
+     original:[[17.32,1.27,74.26],[15.92,1.065,74.05],[-.35,.15,-.23],42],
+     tour:[[17.21,1.43,75.29],[15.88,1.36,74.82],[-.56,.05,-.43],38],
+     foto:[[17.25,1.52,72.97],[15.86,1.41,73.48],[-.6,-.07,.47],39],
+     bund:[[17.17,1.56,74.1],[15.91,1.37,74.1],[1.51,.52,.32],54]
+    }[outcome(s)]
+    camera.fov=focus+(ratio<.9?15:0)
+    camera.position.set(...start.map((v,i)=>v+pan[i]*d));camera.lookAt(...target)
+   }
   }else{
    const eye=eyes(p),a=clamp(lag/dt)
    if(previous){eye.x+=(previous.x-eye.x)*(1-a);eye.y+=(previous.y-eye.y)*(1-a);eye.z+=(previous.z-eye.z)*(1-a)}
@@ -303,6 +331,8 @@ async function boot(){
   if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
   actors.update(s,delta,options);fx.update(s,delta,options)
+  if(!edition)world.surveillance(renderer,scene,s,options)
+  regen(s,options)
   renderer.render(scene,camera)
   if(title)return
   if(!end&&!final&&!crane)strip.render(s,options)
@@ -316,6 +346,7 @@ async function boot(){
  function animate(now){
   requestAnimationFrame(animate)
   const elapsedMs=now-last;last=now
+  if(!exiting&&!resuming&&!document.hidden)pad.poll(now)
   if(exiting||resuming||document.hidden||s.mode==='paused'||s.mode==='credits'||s.mode==='report'||s.mode==='trial')return
   playtest?.frame(s,elapsedMs,options.phoneMix)
   const delta=clamp(elapsedMs*.001,0,.1)
@@ -323,7 +354,8 @@ async function boot(){
   lag=Math.min(lag+delta,.1)
   while(lag>=dt-1e-8){
    previous=eyes(s.p);const mode=s.mode;playtest?.sample(s);countTime(s)
-   step(s,controls.sample(now-lag*1000+dt*1000),dt,emit);lag-=dt
+   step(s,pad.merge(controls.sample(now-lag*1000+dt*1000),s,dt),dt,emit);lag-=dt
+   if(s.duel&&logbook.finished(s)){trialReport();return}
    if(s.drill&&finishTrial(s)){trialReport();return}
    if(mode!==s.mode){
     controls.flush()
@@ -333,7 +365,7 @@ async function boot(){
   }
   if(s.mode==='report'){report();return}
   if(s.mode==='dead'&&s.t-s.died>1.28){retry();return}
-  if(s.mode==='ending'&&s.t-s.endAt>10){finish();return}
+  if(s.mode==='ending'&&s.t-s.endAt>15.32){finish();return}
   audio.update(s,delta);render(delta)
   if(elapsedMs<250){mean+=elapsedMs;samples++}
   elapsed+=delta

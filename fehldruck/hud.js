@@ -47,8 +47,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(e.type==='chapter'){hintAt=s.t+2.18;$('hint').textContent='0'+e.id+'    /    '+names[e.id]}
   if(e.type==='say'){
    if(e.ambient&&((s.uiTime??s.t)<until||dialog.length||audio.speaking?.()))return
-   if(e.interrupt||['end','boss','win','blind','office','run','tower3','afterPaper'].includes(e.key)||e.key.endsWith('Final')){dialog=[];until=0}
-   for(const [i,[name,text]] of spokenLines(e).entries()){
+   if(e.interrupt||['end','boss','win','blind','office','run','tower3','afterPaper'].includes(e.key)||e.key?.endsWith('Final')){dialog=[];until=0}
+   for(const [i,[name,text]] of (e.text?[[e.speaker||'Martin',e.text]]:spokenLines(e)).entries()){
     const actor=e.key==='crossfire'&&i===1?e.partner??-1:e.ambient?e.actor:null
     dialog.push({name,text,pos:e.pos,actor,ambient:e.ambient})
    }
@@ -179,7 +179,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   label($('goal').lastElementChild,goal)
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
-  update('ammo','<small>'+weaponSpec(s.w,gun).name+(gun.alt?' • B':'')+({hard:' · HK',soft:' · LS'}[cartridge(s.w,gun)]||'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'))
+  update('ammo','<small>'+weaponSpec(s.w,gun).name+(s.w.brace>.65?' · AUFGELEGT':'')+(gun.alt?' • B':'')+({hard:' · HK',soft:' · LS'}[cartridge(s.w,gun)]||'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'))
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s)
@@ -212,6 +212,12 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     c.strokeStyle='#0b090a';c.lineWidth=2
     for(const i of [-1,1]){c.beginPath();c.moveTo(mid+i*4,cy);c.lineTo(mid+i*r,cy);c.moveTo(mid,cy+i*4);c.lineTo(mid,cy+i*r);c.stroke()}
    }
+  }
+  if(s.crew?.clueUntil>t&&view.aim<.75)marker(s.crew.clue,true,'TED · '+Math.round(dist(s.crew.clue,p))+' m')
+  if(s.crew?.scoutUntil>t)for(const e of s.enemies){
+   if(e.hp<=0||e.drillAbsent||e.onCall||e.resigned||e.escaped||e.group>s.stage||dist(e,p)>24)continue
+   const spot={x:e.x,y:e.y+1.86,z:e.z}
+   if(project(spot).visible)marker(spot,false,'+'+Math.round(dist(e,p))+' m')
   }
   if(!picker.hidden)marker(currentFocus.pos,false,'▼')
   if(target){
@@ -253,7 +259,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(!f[key]&&dist(b,p)<8.4&&clear(s,a,b,.18))marker(b,false,'Indiz')
   }
   for(const e of s.enemies){
-   if(f.bossDead&&t-s.victoryAt>=5||!e.hp||e.group>s.stage||e.group===5&&!f.swap)continue
+   if(f.bossDead&&t-s.victoryAt>=5||!e.hp||e.drillAbsent||e.onCall||e.resigned||e.escaped||e.group>s.stage||e.group===5&&!f.swap)continue
    if((s.drill?.id==='folge'&&s.drill.target===e.id||e.markUntil>t)&&clear(s,a,eyes(e))){
     const q=project({...e,y:e.y+2.04})
     if(q.visible)text(s.drill?'▼  '+(e.id+1):'◆  '+Math.ceil(e.markUntil-t),q.x,q.y,21,mint)

@@ -1,3 +1,4 @@
+import {staffWing} from './world-personal.js'
 import {serviceWing} from './world-nebenwege.js';
 import {emergency} from './nebenwege.js';
 import {lightFittings,windowPiece} from './world-damage.js';
@@ -149,12 +150,14 @@ export function buildWorld(scene){
   street(k,prints,moving,fadeGroup,scene);
   furnish(k,prints,moving,fadeGroup);
   serviceWing(k,moving);
+  const surveillance=staffWing(k,moving,scene)
   finish();
-  return {update(s,dt=0,options={}) {
+  return {surveillance,update(s,dt=0,options={}) {
     const f=s.flags||{};
     const phase=machineClock(s);
     uniforms.tick.value=phase;
     uniforms.blackout.value=+!!f.power;
+    uniforms.staff.value.set(+!!f.staffDark,+!!f.staffLamp);
     // Gleiches Nachlassen an den Figuren im direkten Umfeld der Leuchte.
     uniforms.circuits.value.set(s.damage?.stromNord?1:0,s.damage?.stromSued?1:0);
     let shadow=emergency(s,s.p)||f.power&&s.p.x>64&&s.p.z<32?.48:0;

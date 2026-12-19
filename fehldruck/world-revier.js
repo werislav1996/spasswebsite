@@ -79,7 +79,7 @@ export function industry(k,id,m,moving,structure){
  const [tag,coat,ink]={
   tower:['SATZ  /  19. OG',ox,paper],depot:['VBZ   •   RESERVE',0x17456f,paper],
   port:['ZOLL   /   04',0xe0a328,black],tunnel:['S I H L P O S T',0xf7bf40,black],vault:['DEPOT  /  R 17',0x17483a,paper]
- }[id]
+ }[id]||[m.name.toUpperCase(),ox,paper]
  const cart=begin(x,y,z)
  structure({...b,h:b.h-.236,y:y+.118})
  box(x,.201,z,w+.04,.124,d+.04,black)
@@ -109,6 +109,7 @@ export function industry(k,id,m,moving,structure){
   cart.position.set(x+v.dx,y,z+v.dz)
  })
  // Im Schliessfach bleibt ein persönlicher Gegenstand neben der Randnotiz.
+ if(!m.secret)return
  const [sx,,sz]=m.secret,dir=sx<10?1:-1
  face(sx-dir*1.46,1.246,sz+(sz<10?.63:-.63),dir*R)
  box(0,0,.074,1.11,.052,.406,black)
@@ -146,11 +147,11 @@ export function industry(k,id,m,moving,structure){
 // Der Hintergrund folgt der Blickrichtung. Die Tropfen bleiben im Raum verankert.
 // Das Dach beginnt im Turm bei 15 m, der offene Kai grenzt an zwei Schutzdächer.
 export function weather(root,k,id,moving){
- if(id!=='port'&&id!=='tower')return
- const roof=id==='tower'
+ if(!['port','tower','hotel','zug','villa','sturm','bahnhof'].includes(id))return
+ const roof=id==='tower',storm=id==='sturm'
  const sky=new T.Mesh(new T.SphereGeometry(1,28,12),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
-  uniforms:{zenith:{value:new T.Vector3(...(roof?[.113,.201,.282]:[.123,.265,.285]))},
+  uniforms:{zenith:{value:new T.Vector3(...(roof?[.113,.201,.282]:storm?[.045,.068,.107]:id==='zug'?[.055,.085,.206]:[.123,.265,.285]))},
    dawn:{value:new T.Vector3(...(roof?[1,.53,.276]:[.77,.75,.588]))}},
   vertexShader:`varying vec3 ray;
    void main(){ray=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}`,
@@ -168,6 +169,7 @@ export function weather(root,k,id,moving){
    }`
  }))
  sky.frustumCulled=false;sky.renderOrder=-2;root.add(sky)
+ if(!roof&&id!=='port'&&!storm)return
  const pts=[]
  for(let i=0;i<1080;i++){
   const x=k.random()*48,z=k.random()*48,y=k.random()*21
@@ -187,7 +189,7 @@ export function weather(root,k,id,moving){
     p-=floor((head-center)/cell+.5)*cell;
     float dist=length(cameraPosition-p);
     a=.41*smoothstep(.61,3.,dist)*(1.-smoothstep(13.,23.,dist));
-    ${roof?'if(p.y<15.4)a=0.;':'if((p.x<29.1&&p.z>55.8&&p.y<7.1)||(p.x<7.4&&p.z>50.5&&p.y<4.8))a=0.;'}
+    ${storm?'if(p.x>46.&&p.x<65.&&p.z>51.&&p.z<67.&&p.y<9.2)a=0.;':roof?'if(p.y<15.4)a=0.;':'if((p.x<29.1&&p.z>55.8&&p.y<7.1)||(p.x<7.4&&p.z>50.5&&p.y<4.8))a=0.;'}
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,
   fragmentShader:'varying float a;void main(){gl_FragColor=vec4(.797,.879,.906,a);}'
@@ -196,5 +198,10 @@ export function weather(root,k,id,moving){
  moving.push((s,active,u,options)=>{
   rain.visible=!options.motion&&(!roof||s.p.y>=9.8||s.mode==='finale')
   rain.material.uniforms.time.value=s.t
+  if(storm){
+   const strike=options.flash?0:Math.max(0,1-Math.abs(s.t%13-3)*4.8)
+   sky.material.uniforms.zenith.value.set(.045+strike*.62,.068+strike*.72,.107+strike*.86)
+   sky.material.uniforms.dawn.value.set(.27+strike*.49,.32+strike*.56,.46+strike*.46)
+  }
  })
 }

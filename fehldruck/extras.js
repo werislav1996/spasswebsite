@@ -1,4 +1,5 @@
 import {tunnel,vault} from './world-maps.js'
+import {zweiteOrte} from './schicht-orte.js'
 import {outfit,cartAt} from './revier.js'
 // Sondereinsätze. Alle Masse in Metern. Positionen sind auch für Gegner,
 // Geschosse, Zielmarken und die tatsächlich gezeichneten Körper verbindlich.
@@ -258,6 +259,7 @@ function port(){
 const cut=t=>Math.min(1,Math.max(0,t))
 function smooth(t){const v=cut(t);return v*v*(3-2*v)}
 export function tramPose(s,x,u=0){
+ if(x===69&&s.command?.kind==='depot')return {x,z:55-s.command.shift,yaw:0,door:1,spark:0}
  const t=s.shuntTime??s.t??0
  if(x===54){
   const f=smooth((u-.083)/.854),z=64-46*f,b=cut((43-z)/21)
@@ -372,3 +374,10 @@ function fittings(id,m){
 }
 export const editions={tower:tower(),depot:depot(),port:port(),tunnel:tunnel(plan),vault:vault(plan)}
 for(const [id,m] of Object.entries(editions)){fittings(id,m);outfit(id,m)}
+const schicht=zweiteOrte(plan)
+for(const [id,m] of Object.entries(schicht)){
+ outfit(id,m)
+ // Die Einzeleinsatz-Auswahl durchläuft weiterhin nur ihre fünf Schauplätze.
+ Object.defineProperty(editions,id,{value:m})
+}
+export const allEditions={...editions,...schicht}

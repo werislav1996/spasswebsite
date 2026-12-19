@@ -70,9 +70,10 @@ function weaponWheel(getState){
    const name=GUNS[id].name,mag=s.practice&&!sidearm&&id!==active?GUNS[id].cap:gun.mag
    const count=id==='bar'?'∞':id==='dual'?gun.left+' | '+mag:mag
    const rotate=s.practice?' transform="rotate('+(a*180/Math.PI+(a>Math.PI?90:-90))+' '+x+' '+y+')"':''
-   const fit=s.practice&&name.length>10?' textLength="23" lengthAdjust="spacingAndGlyphs"':''
+   const fit=s.practice&&name.length>9?' textLength="23" lengthAdjust="spacingAndGlyphs"':''
+   const scale=s.practice&&list.length>16?' style="font-size:3.5px"':''
    const html='<g data-weapon="'+id+'" class="'+(id===active?'equipped':'')+'"><path d="'+path+'"/>'+
-     '<text'+rotate+fit+' x="'+x+'" y="'+(y-.35)+'">'+name+'</text><text'+rotate+' class="count" x="'+x+'" y="'+(y+4)+'">'+count+'</text></g>'
+     '<text'+scale+rotate+fit+' x="'+x+'" y="'+(y-.35)+'">'+name+'</text><text'+rotate+' class="count" x="'+x+'" y="'+(y+4)+'">'+count+'</text></g>'
    return html
   })
   ring.innerHTML=parts.join('')
@@ -163,9 +164,9 @@ export function input(getState,getOptions,pause){
   if(puzzle()&&!['KeyF','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))return
   keep(e,e.code,true)
   if(bindings[e.code]){e.preventDefault();send(e,bindings[e.code])}
-  if(/^Digit[1-8]$/.test(e.code)){
-   const s=getState(),offset=s.practice&&e.shiftKey&&e.code!=='Digit8'?8:0
-   const n=Number(e.code[5])-1+offset
+  if(/^Digit[0-9]$/.test(e.code)){
+   const s=getState(),d=Number(e.code[5]),shift=s.practice&&e.shiftKey
+   const n=d>0&&d<=8?d-1+(shift?8:0):16+Number(d===0)+(shift?2:0)
    if(s.practice||n<3)send(e,'slot',s.practice||n?n:'first')
   }
  })
@@ -198,7 +199,7 @@ export function input(getState,getOptions,pause){
    e.target.setPointerCapture(id);return
   }
   if(e.target.closest('#cyclePrompt')){e.preventDefault();send(e,'cycleFocus');return}
-  if(e.target.closest('#pause'))return
+  if(e.target.closest('#pause,#radio7'))return
   const button=e.target.closest('[data-key]')
   if(e.pointerType==='mouse'&&!button&&!wheel.open())return
   if(!button&&e.target!==canvas&&!wheel.open())return

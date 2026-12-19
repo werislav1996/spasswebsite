@@ -384,10 +384,10 @@ class Run:
         swap=self.center('[data-key="swap"]')
         self.fingers("Start",swap)
         self.visible("#weaponWheel")
-        assert p.locator("#sectors [data-weapon]").count()==15
+        assert p.locator("#sectors [data-weapon]").count()==20
         def sector(name):
             return self.center(f'#sectors [data-weapon="{name}"] text:first-of-type')
-        for name in ["pistol","mp","bow","revolver","rifle","pump","carbine","dual","double","lmg","lever","compact","paint","nail","bar"]:
+        for name in ["pistol","mp","bow","revolver","rifle","pump","carbine","dual","double","lmg","lever","compact","paint","nail","bar","flare","rivet","shield","air","baton"]:
             x,y=sector(name)
             assert 0<=x<self.width and 0<=y<self.height,(name,x,y)
         self.fingers("Move",sector("rifle"))
@@ -413,9 +413,9 @@ class Run:
         self.wait("document.querySelector('#ammo small').textContent.includes('Schlussstrich') && magazine()===2")
         self.fingers("Start",swap)
         self.visible("#weaponWheel")
-        self.fingers("Move",sector("bar"))
+        self.fingers("Move",sector("baton"))
         self.fingers("End")
-        self.wait("document.querySelector('#ammo small').textContent.includes('Schlagzeile')")
+        self.wait("document.querySelector('#ammo small').textContent.includes('Kurzschluss')")
         self.click('[data-key="swap"]')
         self.wait("document.querySelector('#ammo small').textContent.startsWith('Korrex 9') && magazine()===12")
         self.check()
