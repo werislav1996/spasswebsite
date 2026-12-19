@@ -237,3 +237,397 @@ test('progress extends v1/v2 without losing records or zero-fries completions', 
     assert.equal(p.tutorial,true);
   }
 });
+
+const toMs = n => 1250 + n * 1000 / 120;
+const finger = n => ({x:140 + 205*n/32, y:129});
+
+// Deliver raw world samples, including down and up. RAF can run before the
+// next pointer event at the same instant, even at a much higher frequency.
+function swipeTrial(hz, fps, reduced, hold=0) {
+  const e=new CB.Engine(10,'portrait').start();
+  e.ropeMotion=!reduced;
+  const input=new CB.SwipeClock(e,toMs(0));
+  assert.equal(e.getActionAt(finger(0).x,129,20),null);
+  input.begin(finger(0),toMs(0),9/.6);
+  for(let n=1;n<=32+hold;n++){
+    if(n%(120/fps)===0)input.frame(toMs(n));
+    if(n%(120/hz)!==0)continue;
+    const p=finger(n<=12 ? n : Math.max(12,n-hold));
+    if(n===32+hold)input.end(p,toMs(n));
+    else input.move(p,toMs(n));
+    if(n===12)assert.equal(e.cutCount,1,'first cut must precede pointerup');
+  }
+  assert.equal(e.time,(32+hold)*tick);
+  const events=[...e.takeEvents()];
+  for(let n=33+hold;n<=2400&&e.phase==='playing';n++){
+    if(n%(120/fps)===0)input.frame(toMs(n));
+    if(n===420||n===720){
+      input.advance(toMs(n));
+      e.activate(n===420?'air':'bubble');
+    }
+    events.push(...e.takeEvents());
+  }
+  const cuts=events.filter(v=>v.type==='cut').map(v=>[v.ropeId,Math.round(v.time/tick)]);
+  return {e,events,cuts};
+}
+
+for(const hz of [30,60,120])for(const reduced of [false,true]){
+  test('one kitchen swipe at '+hz+' Hz · reduced motion '+reduced,()=>{
+    for(const fps of [30,60,120]){
+      const {e,events,cuts}=swipeTrial(hz,fps,reduced);
+      assert.deepEqual(cuts,[['a',2],['b',19]]);
+      const fries=events.filter(v=>v.type==='fry');
+      assert.equal(fries.length,3);
+      assert.equal(new Set(fries.map(v=>v.id)).size,3);
+      assert.equal(events.filter(v=>v.type==='catch').length,1);
+      assert.equal(events.some(v=>v.type==='lost'),false);
+      assert.equal(e.phase,'won');
+      assert.equal(e.collected,3);
+    }
+  });
+}
+
+test('one long movement and irregular fractional samples cross the same tick boundaries',()=>{
+  for(const samples of [[32],[.25,1.4,1.5,4.25,17.8,18.1,18.5,22.25,32]]){
+    const e=new CB.Engine(10).start(),input=new CB.SwipeClock(e,toMs(0));
+    input.begin(finger(0),toMs(0),15);
+    for(const n of samples.slice(0,-1))input.move(finger(n),toMs(n));
+    input.end(finger(32),toMs(32));
+    input.frame(toMs(32));
+    assert.equal(e.time,32*tick);
+    const events=e.takeEvents().filter(v=>v.type==='cut');
+    assert.deepEqual(Array.from(events,v=>[v.ropeId,Math.round(v.time/tick)]),[['a',2],['b',19]]);
+    for(const v of events){
+      const fingerAtCut=finger(Math.round(v.time/tick));
+      assert.ok(Math.hypot(v.x-fingerAtCut.x,v.y-fingerAtCut.y)<=15.5);
+    }
+  }
+});
+
+test('deliberately lingering between ropes changes the swing',()=>{
+  const delayed=swipeTrial(120,60,false,1);
+  assert.deepEqual(delayed.cuts,[['a',2],['b',21]]);
+  const speed=trial=>trial.events.filter(v=>v.type==='cut')[1].vx;
+  assert.ok(speed(delayed)>speed(swipeTrial(120,60,false))+1);
+});
+
+test('directed cuts keep their order across subdivisions and exact ties',()=>{
+  for(const [xs,order] of [[[350,100],'ba'],[[350,220,100],'ba'],[[100,350],'ab']]){
+    const e=new CB.Engine(10).start(),input=new CB.SwipeClock(e,0);
+    input.begin({x:xs[0],y:150},0,9);
+    if(xs.length===3)input.move({x:xs[1],y:150},0);
+    input.end({x:xs.at(-1),y:150},0);
+    assert.equal(e.actions.join(''),order);
+    assert.equal(e.takeEvents().filter(v=>v.type==='cut').map(v=>v.ropeId).join(''),order);
+  }
+  const e=new CB.Engine(10).start();
+  e.ropes.reverse();
+  assert.deepEqual([...e.cutLine(165,270,165,270,0)],['a','b']);
+});
+
+test('parallel graze, rounded ends and exact taps report the actual string point',()=>{
+  for(const [line,expected] of [
+    [[329.5,60,329.5,250,9],[320,100]],
+    [[320,300,320,60,0],[320,260]],
+    [[320,193,320,193,0],[320,193]],
+    [[329.5,183,329.5,255,9],[320,183]],
+    [[330,197,300,197,0],[320,197]]
+  ]){
+    const e=new CB.Engine(0).start();
+    assert.deepEqual([...e.cutLine(...line)],['a']);
+    const v=e.takeEvents().find(v=>v.type==='cut');
+    assert.ok(Math.hypot(v.x-expected[0],v.y-expected[1])<1e-6);
+    assert.equal(e.cutLine(...line).length,0);
+  }
+  const e=new CB.Engine(0).start();
+  assert.equal(e.cutLine(320.001,110,320.001,240,0).length,0);
+  assert.equal(e.cutLine(329.501,100,329.501,240,9).length,0);
+});
+
+test('the narrow fork near the burger leaves a neighbouring rope intact',()=>{
+  for(const reduced of [false,true]){
+    const e=new CB.Engine(10).start();
+    e.ropeMotion=!reduced;
+    for(const rope of e.ropes){
+      const core=e.getRopePoints(rope),fibre=e.ropeFibre(core);
+      core.forEach((p,i)=>assert.ok(Math.hypot(p.x-fibre[i].x,p.y-fibre[i].y)<=.500001));
+    }
+    // At y=250 the centre of B is only 16.3 units right of A.
+    assert.deepEqual([...e.cutLine(140,250,165,250,9)],['a']);
+    assert.deepEqual([...e.cutLine(165,250,185,250,9)],['b']);
+  }
+});
+
+test('frozen contact is ordered once and never cuts through ice',()=>{
+  const e=new CB.Engine(15).start();
+  assert.deepEqual([...e.cutLine(350,130,50,130,9)],['a']);
+  assert.deepEqual([...e.cutLine(50,130,350,130,9)],[]);
+  assert.deepEqual(Array.from(e.takeEvents(),v=>v.type),['start','frozen','cut']);
+  assert.ok(e.activate('heat'));
+  assert.deepEqual([...e.cutLine(50,130,350,130,9)],['b']);
+});
+
+test('stationary, cancelled and stale fingers cannot cut a moving string',()=>{
+  const e=new CB.Engine(10).start(),input=new CB.SwipeClock(e,0);
+  input.begin({x:140,y:129},0,15);
+  input.move({x:200,y:129},3);
+  input.cancel(4);
+  input.end({x:350,y:129},20);
+  input.frame(30);
+  assert.equal(e.cutCount,0);
+  input.begin({x:140,y:129},35,15);
+  input.move({x:200,y:129},30); // out of order
+  for(let n=1;n<=10;n++)input.frame(35+n*10);
+  assert.equal(e.cutCount,0);
+  assert.ok(e.time>.06);
+  input.cancel(135);
+  const ice=new CB.Engine(12).start(),held=new CB.SwipeClock(ice,0);
+  const p=ice.getRopePoints('a')[3];
+  held.begin(p,0,9);
+  ice.activate('heat');
+  held.frame(75);held.move(p,100);held.end(p,125);
+  assert.equal(ice.cutCount,0);
+  held.begin(p,125,9);
+  assert.equal(ice.cutCount,1);
+});
+
+test('sub-tick bends survive release, including a frame before the next sample',()=>{
+  const e=new CB.Engine(10).start(),clock=new CB.SwipeClock(e,0);
+  const p={x:350,y:150};
+  clock.begin(p,0,9);
+  clock.move({x:100,y:150},2);
+  clock.frame(3);
+  clock.end(p,5);
+  clock.frame(9);
+  assert.equal(e.actions.join(''),'ba');
+  assert.equal(e.cutCount,2);
+});
+
+
+function serveOrder(index, layout, sequence) {
+  const e = new CB.Engine(index, layout).start(), events = [];
+  const advance = seconds => {
+    while (e.phase==='playing' && seconds-e.time>tick/2) {
+      e.step(Math.min(.1, seconds-e.time));
+      events.push(...e.takeEvents());
+    }
+  };
+  for (const action of sequence.split(' ')) {
+    const [, seconds, id] = action.match(/^([\d.]*)([a-z]+)$/);
+    advance(Number(seconds));
+    input(e,id);
+    events.push(...e.takeEvents());
+  }
+  advance(20);
+  return { e, events, served:events.find(ev=>ev.type==='catch') };
+}
+
+for (const layout of ['portrait','landscape']) {
+  test('Küchenumweg · only a carried bubble or unassisted swing earns a stamp · '+layout, () => {
+    const [portrait,landscape] = routes['der-kuechenumweg'];
+    const first = serveOrder(10,layout,layout==='portrait'?portrait:landscape);
+    assert.equal(first.served.route,'bubble');
+    assert.ok(first.events.some(ev=>ev.type==='bubbleCatch'));
+    assert.ok(first.events.some(ev=>ev.type==='air' && ev.affected));
+    const retry = serveOrder(10,layout,layout==='portrait'?'a .1air .7b':'a 1.5b 2air');
+    assert.ok(retry.events.some(ev=>ev.type==='air' && !ev.affected));
+    assert.equal(retry.served.route,'swing');
+    assert.equal(retry.served.collected,3);
+    assert.equal(retry.e.bubbles[0].state,'waiting');
+  });
+  test('Pommesgabel · actual entrance after a missed opposite jet · '+layout, () => {
+    for (const [route,side] of [['a .1return 1air','right'],['a .1air 1return','left']]) {
+      const {e,events,served} = serveOrder(36,layout,route);
+      assert.deepEqual(events.filter(ev=>ev.type==='air').map(ev=>ev.affected),[false,true]);
+      const portal=events.find(ev=>ev.type==='portal');
+      assert.equal(portal.fromX>e.w/2,side==='right');
+      assert.equal(served.route,side);
+      assert.equal(served.collected,3);
+      assert.equal(events.filter(ev=>ev.route).length,1);
+    }
+  });
+}
+
+test('a failed or two-fries delivery earns no route stamp', () => {
+  const lost=serveOrder(10,'portrait','a .2b');
+  assert.equal(lost.e.phase,'lost');
+  assert.ok(lost.events.every(ev=>!ev.route));
+  for(const route of ['a .9b','b a 3air 3.2bubble']){
+    const {served}=serveOrder(10,'portrait',route);
+    assert.equal(served.collected,2);
+    assert.equal(served.route,undefined);
+  }
+});
+
+test('old perfect records imply no route, valid v3 stamps survive a reload', () => {
+  const start=html.indexOf('/* @CB:APP');
+  const source=html.slice(start,html.indexOf('  async function init()',start))+
+    'g.readProgress=readProgress;})(globalThis);';
+  const id='der-kuechenumweg', best=Array(40).fill(3);
+  function load(version, data) {
+    const ctx={CB,localStorage:{getItem:k=>k==='cutBurger.progress.v'+version?JSON.stringify(data):null}};
+    runInNewContext(source,ctx);
+    return JSON.parse(JSON.stringify(ctx.readProgress()));
+  }
+  for(const version of [1,2,3]){
+    const p=load(version,{best});
+    assert.deepEqual(p.routes,{[id]:[],gabelung:[]});
+    assert.deepEqual(p.best,best);
+    assert.ok(p.done.every(Boolean));
+  }
+  const p=load(3,{best,routes:{[id]:['swing','unknown','swing'],gabelung:['left','right']}});
+  assert.deepEqual(p.routes,{[id]:['swing'],gabelung:['right','left']});
+  assert.deepEqual(load(3,p).routes,p.routes);
+  p.best[10]=2;
+  p.routes.gabelung='right';
+  assert.deepEqual(load(3,p).routes,{[id]:[],gabelung:[]});
+});
+
+// Canvas command log for the frame where a cut, bounce or bite first appears.
+function animationHarness() {
+  const commands = [];
+  const ctx = new Proxy({}, { get: (obj, key) => obj[key] ?? ((...args) => {
+    commands.push([key,...args]);
+    return { addColorStop() {} };
+  }) });
+  const canvas = { getContext:()=>ctx, getBoundingClientRect:()=>({width:640,height:920}) };
+  const renderer = new CB.Renderer(canvas,{});
+  return { renderer, ctx, commands };
+}
+
+test('cut fragments retain the curve, release under load and inherit the burger velocity', () => {
+  const {renderer:r,ctx,commands} = animationHarness();
+  const points=[{x:90,y:30},{x:85,y:90},{x:110,y:140},{x:180,y:160}];
+  const evt={type:'cut',points,x:95,y:110,segment:1,vx:230,vy:-120,slack:0};
+  r.onEvent(evt);
+  r.clock=.15;
+  r._fragments(ctx);
+  const p=r.cutPieces[0];
+  assert.equal(p.age,0);
+  const tip={x:95,y:110};
+  assert.deepEqual(Array.from(p.upper,v=>({...v})),[...points.slice(0,2),tip]);
+  assert.deepEqual(Array.from(p.lower,v=>({...v})),[tip,...points.slice(2)]);
+  assert.deepEqual(commands.filter(c=>c[0]==='moveTo').slice(0,1),[['moveTo',90,30]]);
+  assert.ok(commands.some(([op,x,y])=>op==='lineTo'&&x===95&&y===110));
+  p.age=.09;
+  const fast=r._fragment(p,true),loose=r._fragment({...p,tension:0},true);
+  assert.equal(fast[0].y,points[0].y);
+  assert.ok(fast.at(-1).y<loose.at(-1).y);
+  const bottom=r._fragment(p,false).at(-1);
+  assert.ok(bottom.x>180&&bottom.y<160);
+  r.onEvent({type:'reset'});
+  r.reduceMotion=true;r.onEvent(evt);commands.length=0;
+  r._fragments(ctx);assert.equal(commands.length,0);
+  r._swipe(ctx,[]);
+  assert.ok(commands.some(([op,x,y])=>op==='moveTo'&&x===95&&y<110));
+  assert.equal(r.particles.length,0);
+});
+
+test('spin follows relative contact velocity, slips on ice and survives release', () => {
+  function spin(kind,vx=0,speed=0) {
+    const e=new CB.Engine().start();
+    e.burger.vx=120;
+    e._surface({board:{kind,speed},vx,vy:0,nx:0,ny:-1,incoming:0},tick);
+    return e.burger.spin;
+  }
+  const wood=spin('wood');
+  assert.ok(wood>0&&spin('ice')<wood*.2);
+  assert.equal(spin('belt',0,120),0);
+  assert.equal(spin('lift',120),0);
+  assert.ok(spin('belt',0,200)<0);
+  const e=new CB.Engine(10).start();
+  e.cutRope('a');e.step(.2);
+  const {spin:angular,angle}=e.burger;
+  assert.ok(Math.abs(angular)>.01);
+  e.cutRope('b');e.step(tick);
+  assert.equal(e.burger.spin,angular);
+  assert.ok(Math.abs(e.burger.angle-angle-angular*tick)<1e-10);
+  assert.equal(new CB.Engine(10).burger.spin,0);
+});
+
+test('spring stretches along the exit velocity without changing the impulse', () => {
+  const e=new CB.Engine(29).start(),{renderer:r}=animationHarness();
+  e.cutRope('a');
+  let spring;
+  while(!spring&&e.time<2&&e.phase==='playing'){e.step(tick);spring=e.takeEvents().find(v=>v.type==='spring');}
+  assert.ok(spring);
+  const before={...e.burger};
+  r.onEvent(spring);
+  assert.equal(r.launch.direction,Math.atan2(before.vy,before.vx));
+  assert.notEqual(r.launch.direction,r.launch.normal);
+  assert.deepEqual({...e.burger},before);
+  r.onEvent({type:'reset'});assert.equal(r.launch,null);
+});
+
+test('portal leaves a gap in both collision sweeps and the painted trail', () => {
+  const e=new CB.Engine(26).start(),{renderer:r,ctx,commands}=animationHarness();
+  const {entry:a,exit:z}=e.portals[0],middle={x:(a.x+z.x)/2,y:(a.y+z.y)/2};
+  e.fries=[{...middle,r:8}];e.goal={...middle,r:15};e.ted={...middle,range:20};
+  e.cutRope('a');
+  while(!e.visits&&e.time<1&&e.phase==='playing'){
+    e.step(tick);
+    for(const v of e.takeEvents())if(v.type==='portal')r.onEvent(v);
+    r.clock+=tick;commands.length=0;r._trail(ctx,e,tick);
+  }
+  assert.equal(e.visits,1);assert.equal(e.collected,0);assert.equal(e.phase,'playing');
+  const i=r.trail.findIndex(p=>p.start);
+  assert.ok(i>0);
+  assert.equal(r.trail[i-1].y,a.y);assert.equal(r.trail[i].x,z.x);
+  let previous;
+  for(const [op,x,y] of commands){
+    if(op==='moveTo')previous={x,y};
+    if(op==='lineTo')assert.ok(Math.hypot(x-previous.x,y-previous.y)<15);
+  }
+  assert.ok(previous);
+});
+
+for(const collected of [2,3])for(const reduced of [false,true]){
+  test('Martin bites once per visible closing jaw · '+collected+' fries · reduced '+reduced,()=>{
+    const {renderer:r,ctx,commands}=animationHarness(),e=new CB.Engine().start(),audio=new CB.Audio();
+    const sounds=[];
+    audio.ctx={state:'running',currentTime:0};
+    audio._chew=(name,when)=>sounds.push([name,when]);
+    r.onBite=event=>audio.event(event);
+    e.phase='won';r.engine=e;r.reduceMotion=reduced;
+    r._composeFace=()=>({height:560});
+    r._watchBurger=()=>{};r._martinBody=()=>{};
+    const evt={type:'catch',collected,x:e.goal.x,y:e.goal.y-20,goalX:e.goal.x,goalY:e.goal.y};
+    function frame(n){
+      r.clock=audio.ctx.currentTime=n/60;
+      commands.length=0;r._martin(ctx,e,1/60);
+    }
+    r.onEvent(evt);
+    for(let i=0;i<80;i++){
+      frame(i);
+      if(i<18){assert.equal(r.mouthOpen,1);assert.equal(sounds.length,0);}
+      if(i===18){
+        assert.ok(r.mouthOpen<.7);
+        assert.ok(commands.some(([op])=>op==='clip'));
+        assert.deepEqual(sounds,[['bite1',i/60]]);
+      }
+    }
+    assert.deepEqual(sounds,[['bite1',18/60],[collected===3?'crunch':'bite2',43/60]]);
+    r.onEvent({type:'reset'});audio.setMuted(true);r.onEvent(evt);
+    frame(18);assert.equal(r.catchEvent.bites,1);assert.equal(sounds.length,2);
+    r.onEvent({type:'reset'});audio.setMuted(false);frame(43);
+    assert.equal(r.catchEvent,null);assert.equal(sounds.length,2);
+  });
+}
+
+test('decoded bites skip encoder silence and stop on retry or mute', async () => {
+  const audio=new CB.Audio(),samples=new Float32Array(1000),starts=[],stops=[];
+  samples[60]=.25;
+  scope.atob=atob;
+  audio.ctx={
+    state:'running',currentTime:1,decodeAudioData:async()=>({sampleRate:1000,getChannelData:()=>samples}),
+    createGain:()=>({gain:{},connect(){}}),
+    createBufferSource:()=>({playbackRate:{},connect(){},start:(...args)=>starts.push(args),stop:()=>stops.push(1)})
+  };
+  await audio._decodeBite('bite1','AA==');await audio._decodeBite('bite3','AA==');
+  audio.event({type:'bite',bite:0,collected:2});
+  assert.equal(starts[0][0],1);assert.ok(Math.abs(starts[0][1]-.059)<1e-9);
+  audio.stopChewing();assert.equal(stops.length,1);
+  audio.event({type:'bite',bite:0,collected:3});audio.setMuted(true);
+  assert.equal(stops.length,2);assert.equal(audio._chews.size,0);
+  audio.event({type:'bite',bite:1,collected:3});assert.equal(starts.length,2);
+});

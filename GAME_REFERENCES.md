@@ -659,9 +659,9 @@ Schleuderspiel · Canvas 2D mit eingebettetem Matter.js · Speicheranker `angryT
 Seil- und Schwungrätsel · Canvas 2D · Speicheranker `cutBurger.progress.v3`
 
 - **Referenz** · Cut the Rope · frühe 2010er, ergänzend Pendelrätsel.
-- **Bestand** · Seile im richtigen Moment schneiden, Pommes sammeln und Martin füttern. Ted stört den Service. 40 Rätsel in sieben Welten, wiederholbare Bestellungen und Sammelwertung.
-- **Gestaltungsziel** · Frontaler Diner-Schaukasten mit Speisekarte als Auswahl. Pommes und Wiederholen am Rand. Schnurlaut, Biss exakt beim Kontakt und beschwingte Diner-Musik lassen Martin aufleben.
-- **Erhalten und prüfen** · Schwung beim Schnitt bewahren. Berührung mit dem Mund, mehrere Schnitte pro Wisch und Neustart ohne Restkräfte prüfen. Ältere Fortschrittsversionen übernehmen.
+- **Bestand** · 40 Rätsel in sieben Welten. Ein Wisch trennt die Schnüre in Zugrichtung. Wie lange die zweite Schnur trägt, bestimmt den Schwung. Drei Pommes einsammeln, Ted ausweichen und Martin füttern. Nach dem ersten Sieg in «Der Küchenumweg» und «Die Pommesgabel» zeigt die Speisekarte je zwei freiwillige Wegstempel. Für die Goldene Schürze genügen weiterhin 120 Pommes.
+- **Gestaltungsziel** · Frontaler Diner-Schaukasten mit Speisekarte als Auswahl. Am Schnittpunkt schnellen die Fasern auseinander. Auf Eis gleitet der Burger, die Feder streckt ihn in Flugrichtung. Martin beisst im Takt der lokalen Aufnahmen zu.
+- **Erhalten und prüfen** · Der Wisch folgt der 120-Hz-Physik. Reduzierte Bewegung ändert die Treffer nicht. Bestzeiten und Abschlüsse mit null Pommes aus v1 bis v3 erhalten. Nur tatsächlich gespielte Wege mit drei Pommes in `routes` eintragen. [Eingabe, Spielstände und Abnahme](planung/cut-the-burger/ABNAHME.md)
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/bites.js`
 
