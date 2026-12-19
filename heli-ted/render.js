@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const { guns, fleet, maps } = HeliData,
-    { pivot, grip, clamp, FLOOR } = HeliSim;
+    { pivot, muzzle, clamp, FLOOR } = HeliSim;
   const {
     rect,
     oval,
@@ -627,7 +627,7 @@
             auto: 6,
             buck: 5,
           }[kind];
-          path(c, [-len, q.hand ? 5 * q.hand : 0, 0, 0], null, color, kind === 'belt' ? 6 : 3);
+          path(c, [-len, 0, 0, 0], null, color, kind === 'belt' ? 6 : 3);
         }
         if (['plasma', 'ice', 'lob', 'vortex', 'rail', 'laser'].includes(kind)) {
           c.rotate(t * 8);
@@ -650,6 +650,11 @@
       c.save();
       c.globalAlpha = Math.min(1, k * 1.6);
       switch (f.type) {
+        case 'trace':
+          c.globalAlpha = k;
+          path(c, f.points, null, f.color, 3);
+          oval(c, x, y, 3 + 8 * (1 - k), 3 + 8 * (1 - k), null, f.color, 2);
+          break;
         case 'text':
           c.font = '21px Barlow';
           c.textAlign = 'center';
@@ -719,10 +724,10 @@
     }
     reticle(c, g, i) {
       const p = g.player,
-        m = grip(p),
+        m = muzzle(p, p.aimHand),
         gun = g.gun;
-      const x = i.x ?? m.x + cos(p.angle) * 157,
-        y = i.y ?? m.y + sin(p.angle) * 157;
+      const x = i.x ?? m.base.x + m.dx * 157,
+        y = i.y ?? m.base.y + m.dy * 157;
       const radius = 10 + (gun.spread + p.bloom) * 61;
       c.save();
       c.translate(x, y);

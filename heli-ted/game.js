@@ -13,12 +13,101 @@
   function grip(p) {
     return { ...pivot(p), x: p.x + p.face * 14 };
   }
-  function muzzle(p) {
+  // The two barrels are parallel. The rear paw is set back and above the front one.
+  const offHand = { x: -7, y: -9 };
+  function nextHand(p) {
+    return guns[p.gun].type === 'twin' ? (p.hand === 1 ? -1 : 1) : 0;
+  }
+  function aimAngle(p, x, y) {
     const base = grip(p),
-      dx = Math.cos(p.angle),
-      dy = Math.sin(p.angle),
+      dx = x - base.x,
+      dy = y - base.y,
+      angle = Math.atan2(dy, dx);
+    if (nextHand(p) !== -1) return angle;
+    // The rear barrel is parallel to the front one. Rotate its lateral offset
+    // with the gun so a point target still lies on the firing line.
+    const distance = Math.hypot(dx, dy);
+    return distance > Math.abs(offHand.y) ? angle - Math.asin((offHand.y * p.face) / distance) : angle;
+  }
+  function muzzle(p, hand = p.hand, angle = p.angle) {
+    const base = grip(p),
+      dx = Math.cos(angle),
+      dy = Math.sin(angle),
       reach = guns[p.gun].length;
+    if (hand === -1) {
+      base.x += offHand.x * dx - offHand.y * dy * p.face;
+      base.y += offHand.x * dy + offHand.y * dx * p.face;
+    }
     return { x: base.x + dx * reach, y: base.y + dy * reach, dx, dy, base };
+  }
+  // The cockpit frame and the pilot are specified in unmirrored model pixels.
+  const pilot = { x: 22, y: -7.5, w: 24, h: 25 }, frameWidth = 2.7;
+  const airframes = fleet.map(({ id }) => {
+    const nose = [1, 8, 13].includes(id) ? 68 : 55,
+      heavy = [2, 3, 6, 10, 11, 12, 14, 15].includes(id),
+      top = heavy ? -28 : -21;
+    return {
+      nose, heavy, top,
+      hull: [-54, -7, -44, top, ...(heavy ? [-11, top - 2] : [3, -25]), 28, -21,
+        nose - 6, -6, nose, 9, nose - 11, 18, 25, 24, -33, 22, -49, 14],
+      glass: [4, -21, 24, -19, nose - 10, -5, nose - 6, 5, 23, 6, 3, 0],
+    };
+  });
+  function heliPose(e) {
+    // Use the simulation clock for the damaged airframe, never camera shake.
+    const angle = clamp(e.vx * e.dir * 0.0006, -0.18, 0.18) +
+      (e.hp < e.max * 0.3 ? Math.sin(e.age * 18) * 0.12 : 0);
+    return { x: e.x, y: e.y, sx: e.def.size * e.dir, sy: e.def.size, angle };
+  }
+  function cockpitCenter(e) {
+    if (e.def.id >= 12) return null;
+    const { x, y, sx, sy, angle } = heliPose(e), c = Math.cos(angle), s = Math.sin(angle);
+    return { x: x + sx * (pilot.x * c - pilot.y * s), y: y + sy * (pilot.x * s + pilot.y * c) };
+  }
+  function toLocal(p, pose) {
+    const x = (p.x - pose.x) / pose.sx, y = (p.y - pose.y) / pose.sy,
+      c = Math.cos(pose.angle), s = Math.sin(pose.angle);
+    return { x: x * c + y * s, y: y * c - x * s };
+  }
+  // Clip against the inward half-planes of a convex, clockwise Canvas path.
+  // Keep the exit fraction beyond 1 so the next tick can continue this passage.
+  function clipPath(a, b, path, inset) {
+    let enter = 0, exit = Infinity;
+    for (let j = path.length - 2, i = 0; i < path.length; j = i, i += 2) {
+      const dx = path[i] - path[j], dy = path[i + 1] - path[j + 1],
+        start = dx * (a.y - path[j + 1]) - dy * (a.x - path[j]) - inset * Math.hypot(dx, dy),
+        delta = dx * (b.y - a.y) - dy * (b.x - a.x);
+      if (delta > 0) enter = Math.max(enter, -start / delta);
+      else if (delta < 0) exit = Math.min(exit, -start / delta);
+      else if (start < 0) return null;
+      if (enter > exit || enter > 1) return null;
+    }
+    return { enter, exit };
+  }
+  function snipePassage(q, from, e, stop) {
+    const pose = heliPose(e), model = airframes[e.def.id],
+      last = q.passing?.get(e.id),
+      a = last?.dir === e.dir ? last.point : toLocal(from, pose),
+      b = toLocal(q, pose),
+      hull = clipPath(a, b, model.hull, -q.r / pose.sy);
+    // Keep the point relative to the moving aircraft. Recompute it after a flip
+    // so the cockpit never sweeps through the middle of the hull.
+    q.passing?.delete(e.id);
+    if (!hull || hull.enter >= stop) return last ? { obj: e, t: 0, entered: -1 } : null;
+    if (!e.def.boss) {
+      const glass = clipPath(a, b, model.glass, frameWidth / 2);
+      // Only the centreline crossing clear glass counts. The painted rim and
+      // contacts just with the bullet radius are ordinary hull hits.
+      if (glass && glass.enter < Math.min(glass.exit, hull.exit, stop, 1))
+        return { obj: e, t: glass.enter, cockpit: true };
+    }
+    if (hull.exit > 1 && stop > 1 && q.life > 0) {
+      q.passing ??= new Map();
+      q.passing.set(e.id, { point: b, dir: e.dir });
+      return null;
+    }
+    // Resolve an unfinished passage at cover or expiry, never beyond it.
+    return { obj: e, t: Math.min(hull.exit, stop, 1), entered: last ? -1 : hull.enter };
   }
   // Entry fraction on a swept segment against a radius-expanded rectangle.
   function contact(a, b, x, y, w, h, r = 0) {
@@ -40,10 +129,17 @@
     }
     return near;
   }
+  // Signed speeds and staggered arrivals keep the two lanes of the last pass distinct.
+  const flybys = [
+    { name: 'Späher von links', flights: [[0, 225, 270]] },
+    { name: 'Sturmfalke von rechts', flights: [[1, -345, 240]] },
+    { name: 'Kreuzflug', flights: [[2, 160, 195], [1, -380, 322, 2.4]] },
+  ];
   class HeliGame {
     constructor({
       level = 0,
       mode = 'campaign',
+      flyby = false,
       unlocked = 0,
       weapon = 0,
       checkpoint = null,
@@ -53,6 +149,10 @@
       rand = Math.random,
     } = {}) {
       this.mode = mode;
+      if (this.training && flyby) {
+        this.flyby = { round: 0, hits: 0, results: [], end: 1 };
+        weapon = 8;
+      }
       this.challenge = mode === 'challenge' ? challenges[challenge] : null;
       if (this.challenge) {
         level = this.challenge.level;
@@ -68,6 +168,7 @@
       this.scale = 1;
       this.timeLock = false;
       this.focus = false;
+      this.aimTarget = null;
       this.cinema = 0;
       this.pending = [];
       this.hazard = null;
@@ -115,6 +216,8 @@
         flip: 0,
         immune: 0,
         flash: 0,
+        flashOrigin: null,
+        recoil: 0,
         reload: 0,
         cool: 0,
         grenadeWait: 0,
@@ -130,6 +233,7 @@
         buffer: 0,
         burst: 0,
         spin: 0,
+        spinAngle: 0,
         hand: 0,
         gloat: 0,
         idle: 0,
@@ -184,7 +288,11 @@
       }
       if (this.map.boss && this.checkpoint && this.progress >= this.map.goal) this.startBoss(this.map.boss);
       else if (mode === 'rush') this.startBoss(12);
-      else if (mode === 'training') this.spawn(0, 800, 200);
+      else if (this.flyby) {
+        this.boxes = [];
+        this.decks = [];
+        this.nextFlyby();
+      } else if (mode === 'training') this.spawn(0, 800, 200);
       else this.spawn(this.targetType() ?? this.map.types[0], 835, 205);
       if (mode === 'campaign' && this.map.conveyor) this.startConveyor(this.checkpoint?.belt);
       if (!this.boss) this.say(mode === 'training' ? 11 : level === 0 ? 6 : 7 + (level % 5), true);
@@ -285,6 +393,7 @@
           Math.max(0, Math.ceil(this.challenge.limit - this.real)) +
           ' s'
         );
+      if (this.flyby) return 'Kanzel treffen · ' + this.flyby.hits + ' / ' + flybys.length;
       if (this.training) return 'Schiessstand · Esc zum Labor';
       if (this.mode === 'survival') return 'Überleben · Welle ' + (1 + Math.floor(this.world / 24));
       if (this.mode === 'rush') return 'Boss-Rush · ' + (this.stage + 1) + ' / 4';
@@ -339,12 +448,14 @@
       if (!p.bag[id]?.owned) return false;
       if (p.gun !== id) {
         p.gun = id;
-        p.burst = p.spin = p.kick = p.hand = p.flash = 0;
+        p.burst = p.spin = p.spinAngle = p.kick = p.recoil = p.hand = p.aimHand = p.flash = 0;
+        p.flashOrigin = null;
         p.cool = Math.min(p.cool, 0.085);
         p.reload = 0;
+        p.reloadRounds = 0;
         p.empty = 0;
         p.bloom = 0;
-        this.emit('switch');
+        this.emit('switch', id);
       }
       p.modified = this.variant >= 0;
       return true;
@@ -367,35 +478,47 @@
         p.burst = 0;
         p.reload = this.reloadTime;
         p.reloadTime = p.reload;
+        p.reloadRounds = Math.min(this.gun.mag - a.mag, this.infiniteAmmo ? Infinity : a.reserve);
         this.emit('reload');
       }
     }
     aim(i) {
-      const p = this.player,
-        c = pivot(p);
-      let ax = i.aimX,
-        ay = i.aimY;
-      const mouse = Number.isFinite(i.x) && Number.isFinite(i.y);
-      if (mouse) {
+      const p = this.player, previous = this.aimTarget;
+      this.aimTarget = null;
+      p.aimHand = nextHand(p);
+      if (Number.isFinite(i.x) && Number.isFinite(i.y)) {
         if (Math.abs(i.x - p.x) > 14) p.face = Math.sign(i.x - p.x);
-        ax = i.x - grip(p).x;
-        ay = i.y - c.y;
+        if (dist(i, grip(p)) > 0.001) p.angle = aimAngle(p, i.x, i.y);
+        return;
       }
-      if (!(Math.hypot(ax, ay) > 0.001)) return;
-      let a = Math.atan2(ay, ax);
-      if (i.assist) {
-        let best = 0.24;
-        for (const e of this.enemies) {
-          const dir = Math.atan2(e.y - c.y, e.x - grip(p).x),
-            gap = Math.abs(Math.atan2(Math.sin(dir - a), Math.cos(dir - a)));
-          if (gap < best && e.hp > 0) {
-            a = dir;
-            best = gap;
-          }
-        }
+      const length = Math.hypot(i.aimX, i.aimY);
+      if (!(length > 0.001)) return;
+      // Only the raw stick can cross the two facing thresholds around vertical.
+      if (Math.abs(i.aimX) > length * 0.1) p.face = Math.sign(i.aimX);
+      const raw = Math.atan2(i.aimY, i.aimX);
+      p.angle = raw;
+      if (!i.assist) return;
+      let best = 0.24;
+      for (const e of this.enemies) {
+        if (e.hp <= 0) continue;
+        const target = (this.gun.type === 'snipe' && cockpitCenter(e)) || e;
+        if (target.x < 0 || target.x > 1280 || target.y < 0 || target.y > FLOOR) continue;
+        const dir = aimAngle(p, target.x, target.y),
+          delta = dir - raw,
+          gap = Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)));
+        // Score every candidate against the same unassisted direction. A small
+        // angular advantage stops two crossing helicopters swapping every tick.
+        const cost = gap - (e.id === previous ? 0.055 : 0);
+        if (cost >= best) continue;
+        const m = muzzle(p, p.aimHand, dir);
+        if ((target.x - m.x) * m.dx + (target.y - m.y) * m.dy <= 0 ||
+            dist(m, target) > this.gun.speed * this.gun.life) continue;
+        if (this.boxes.some((b) => b.hp > 0 &&
+            contact(m, target, b.x, b.y - b.h / 2, b.w, b.h, 3) !== Infinity)) continue;
+        best = cost;
+        this.aimTarget = e.id;
+        p.angle = dir;
       }
-      p.angle = a;
-      if (!mouse && Math.abs(Math.cos(a)) > 0.04) p.face = Math.sign(Math.cos(a));
     }
     step(dt, i = {}) {
       if (this.over) return;
@@ -512,7 +635,13 @@
         'empty',
       ])
         p[k] = Math.max(0, p[k] - dt);
-      p.kick = approach(p.kick, 0, 35 * dt);
+      if (!p.flash) p.flashOrigin = null;
+      if (p.recoil) {
+        p.recoil = Math.max(0, p.recoil - dt);
+        // Peak at one quarter of the cycle, then settle before the next round.
+        const phase = 1 - p.recoil / p.recoilTime;
+        p.kick = p.recoil ? this.gun.kick * Math.sin(Math.PI * Math.sqrt(phase)) ** 2 : 0;
+      }
       p.bloom = approach(p.bloom, 0, 0.34 * dt);
       for (const deck of this.decks) {
         const old = deck.x;
@@ -602,9 +731,9 @@
         }
       }
       if (grounded && !p.ground) p.jumps = Math.max(1, p.jumps);
-      this.aim(i);
       if (i.switch) this.cycle(i.switch);
       if (i.slot != null) this.select(i.slot);
+      this.aim(i);
       if (i.reload) this.reload();
       if (p.reload) {
         p.reload = Math.max(0, p.reload - dt);
@@ -617,6 +746,9 @@
         }
       }
       p.spin = approach(p.spin, i.fire && p.gun === 7 && !p.reload ? 1 : 0, dt * 1.6);
+      // Six barrels per revolution. Integrate rather than multiplying time by
+      // spin, so releasing the trigger coasts to a stop without a phase jump.
+      if (p.spin) p.spinAngle = (p.spinAngle + (Math.PI / 3) * this.gun.rate * 1.55 * p.spin * dt) % (2 * Math.PI);
       if ((i.fire || p.burst) && !p.cool && !p.reload) this.shoot();
       if (!this.challenge && i.grenade && !p.grenadeWait && (p.grenades || this.training)) {
         if (!this.training) p.grenades--;
@@ -673,12 +805,14 @@
         if (!--p.burst) p.cool = 0.24;
       }
       if (g.type === 'spin') p.cool /= 1 + p.spin * 0.55;
-      p.hand = g.type === 'twin' ? (p.hand === 1 ? -1 : 1) : 0;
-      p.flash = Math.min(0.075, p.cool * 0.76);
-      p.kick = g.kick;
+      p.hand = nextHand(p);
+      const m = muzzle(p);
+      p.flashOrigin = m;
+      p.flash = p.flashTime = Math.min(0.075, p.cool * 0.76);
+      p.recoil = p.recoilTime = Math.min(p.cool * 0.96, 0.09 + g.kick * 0.045);
+      p.kick = 0;
       this.stats.usage[g.id]++;
       this.stats.shots += g.count;
-      const m = muzzle(p);
       const steady = (g.type === 'belt' && p.crouch) || (g.type === 'smg' && Math.abs(p.vx) > 370);
       for (let j = 0; j < g.count; j++) {
         const off =
@@ -798,7 +932,42 @@
       this.drop('gun', this.player.x, 320);
       if (this.mode === 'campaign') this.player.energy = 100;
     }
+    nextFlyby() {
+      const f = this.flyby, pass = flybys[f.round++];
+      f.results.push({ name: pass.name, hit: '' });
+      this.alert(pass.name, 1.5);
+      this.pending = pass.flights.map(([id, vx, y, delay = 0]) => ({
+        id, vx, y, side: Math.sign(vx), wait: 1.6 + delay,
+      }));
+    }
+    flybyStep(d) {
+      const f = this.flyby;
+      this.enemies = this.enemies.filter((e) => e.x >= -100 && e.x <= 1380);
+      for (const slot of this.pending) {
+        if ((slot.wait -= d) > 0) continue;
+        const e = this.spawn(slot.id, slot.side > 0 ? -90 : 1370, slot.y);
+        e.dir = slot.side;
+        e.vx = slot.vx;
+        e.ty = slot.y;
+        e.flybyRound = f.round;
+      }
+      this.pending = this.pending.filter((slot) => slot.wait > 0);
+      if (this.pending.length || this.enemies.length) return;
+      if (f.round < flybys.length) this.nextFlyby();
+      else if ((f.end -= d) <= 0) this.finish(f.hits === flybys.length);
+    }
+    scoreFlyby(e) {
+      const f = this.flyby;
+      if (!f || e.flybyRound !== f.round) return;
+      const result = f.results[f.round - 1],
+        { x } = cockpitCenter(e);
+      if (result.hit || x < 0 || x > 1280) return;
+      result.hit = e.def.name;
+      f.hits++;
+      this.float(e.x, e.y + 48, 'KANZEL ' + f.hits + ' / ' + flybys.length, '#caff58');
+    }
     director(d) {
+      if (this.flyby) return this.flybyStep(d);
       const m = this.map,
         p = this.player;
       this.delivery -= d;
@@ -990,6 +1159,12 @@
       d *= e.ice ? 0.32 : e.sauce ? 0.52 : 1;
       e.age += d;
       e.rotation += d * (f.id === 7 ? 59 : 42 / f.size);
+      if (e.flybyRound) {
+        e.x += e.vx * d;
+        e.y = e.ty + 14 * Math.sin(e.age * 1.8);
+        e.vy = 25.2 * Math.cos(e.age * 1.8);
+        return;
+      }
       e.turn -= d;
       e.retreat -= d;
       e.strafe -= d;
@@ -1320,7 +1495,9 @@
       const p = this.player;
       for (const q of this.bullets) {
         if (this.delay || this.over) break;
-        const d = q.enemy ? worldStep : worldStep / Math.max(this.scale, 0.35);
+        const snipe = !q.enemy && q.kind === 'snipe';
+        let d = q.enemy ? worldStep : worldStep / Math.max(this.scale, 0.35);
+        if (snipe) d = Math.min(d, q.life);
         if (q.kind === 'burger' && !q.enemy && q.travel != null) {
           const speed = Math.hypot(q.vx, q.vy);
           q.travel += speed * d;
@@ -1389,21 +1566,27 @@
           if (t !== Infinity) hits.push({ obj, t, part });
         };
         for (const b of this.boxes) if (b.hp > 0) test(b, b.x, b.y - b.h / 2, b.w, b.h);
+        if (q.y >= FLOOR) test(null, 640, FLOOR + 60, 1480, 120);
         if (q.enemy) {
           const h = p.crouch || p.roll ? 36 : 66;
           if (!p.immune) test(p, p.x, p.y - h / 2, 36, h);
           if (this.marked) test(this.ally, this.ally.x, this.ally.y, 85, 47);
           if (!q.near && Math.hypot(q.x - p.x, q.y - (p.y - h / 2)) < 68) q.near = true;
-        } else
+        } else {
+          const stop = snipe ? Math.min(...hits.map((hit) => hit.t)) : Infinity;
           for (const e of this.enemies) {
             if (e.hp <= 0 || q.hit.has(e.id) || q.source === e.id) continue;
             if (e.core) test(e, e.x + e.core.dx, e.y + e.core.dy, 35, 32, e.core);
             for (const part of e.parts) if (part.hp > 0) test(e, e.x + part.dx, e.y + part.dy, 50, 42, part);
-            test(e, e.x, e.y, 98 * e.def.size, 51 * e.def.size);
+            if (snipe && e.def.id < 16) {
+              const hit = snipePassage(q, from, e, stop);
+              if (hit) hits.push(hit);
+            } else test(e, e.x, e.y, 98 * e.def.size, 51 * e.def.size);
           }
-        if (q.y >= FLOOR) test(null, 640, FLOOR + 60, 1480, 120);
+        }
         const end = { x: q.x, y: q.y };
-        for (const { obj, t, part } of hits.sort((a, b) => a.t - b.t)) {
+        hits.sort((a, b) => a.t - b.t || (a.entered ?? a.t) - (b.entered ?? b.t));
+        for (const { obj, t, part, cockpit } of hits) {
           if (obj?.def && q.hit.has(obj.id)) continue;
           q.x = from.x + (end.x - from.x) * t;
           q.y = from.y + (end.y - from.y) * t;
@@ -1413,25 +1596,42 @@
             if (q.kind === 'zap') p.energy = Math.max(0, p.energy - 16);
           } else if (obj === this.ally) obj.hp -= q.damage;
           else if (obj?.def) {
-            // Project the line through the hull from the entry point. A grazing shot
-            // cannot score a precision bonus, even with expanded collision bounds.
-            const miss =
-              Math.abs((obj.x - q.x) * q.vy - (obj.y - q.y) * q.vx) / Math.max(1, Math.hypot(q.vx, q.vy));
-            const precise = (!!part && part === obj.core) || (!obj.def.boss && miss < 12 * obj.def.size);
+            // Other weapons keep their centre-line focus rule (including Zeitfenster).
+            const precise = obj.def.boss
+              ? part === obj.core
+              : snipe
+                ? cockpit
+                : Math.abs((obj.x - q.x) * q.vy - (obj.y - q.y) * q.vx) <
+                  12 * obj.def.size * Math.max(1, Math.hypot(q.vx, q.vy));
             let amount = q.damage;
-            if (precise && q.kind === 'snipe') amount *= 2;
+            if (precise && snipe) amount *= 2;
+            if (cockpit && this.flyby) this.scoreFlyby(obj);
+            if (cockpit && !q.focus && !this.flyby) this.float(q.x, q.y - 24, 'KANZEL ×2', '#8fffff');
+            if (precise && (q.focus || cockpit) && !q.precisionSound) {
+              q.precisionSound = true;
+              this.emit('precision');
+            }
             if (precise && q.focus && !q.precise) {
               q.precise = true;
               this.stats.precision++;
               this.score += 125;
-              this.float(q.x, q.y, 'FOKUS +125', '#8fffff');
-              this.emit('precision');
+              this.float(q.x, q.y, cockpit ? 'KANZEL ×2 · +125' : 'FOKUS +125', '#8fffff');
             }
             if (q.kind === 'laser') {
               amount *= 1 + obj.heat;
               obj.heat = Math.min(1, obj.heat + 0.29);
             }
             this.damage(obj, amount, q, part);
+            if (snipe) {
+              // Preserve the actual approach briefly, even on the final impact
+              // when the round disappears between two display frames.
+              this.fx.push({
+                type: 'trace', x: q.x, y: q.y, vx: 0, vy: 0, life: 0.13, max: 0.13,
+                points: q.tail.flatMap((p) => [p.x, p.y]).concat(q.x, q.y),
+                color: precise ? '#8fffff' : guns[8].color,
+              });
+            }
+            q.passing?.delete(obj.id);
             q.hit.add(obj.id);
             if (q.kind === 'fish' && q.bounces > 0) {
               const next = this.enemies
@@ -1927,7 +2127,10 @@
       };
     }
   }
-  const api = { HeliGame, pivot, grip, muzzle, contact, FLOOR, clamp };
+  const api = {
+    HeliGame, pivot, grip, offHand, nextHand, aimAngle, muzzle, contact, FLOOR, clamp,
+    airframes, pilot, frameWidth, heliPose, cockpitCenter,
+  };
   if (typeof module !== 'undefined') module.exports = api;
   else root.HeliSim = api;
 })(globalThis);

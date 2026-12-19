@@ -388,9 +388,9 @@ Arena-Ego-Shooter · Three.js · Speicheranker `serious-ted-v1`
 Seitlicher Action-Shooter · Canvas 2D · Speicheranker `nassfutter.heli-ted.v1`
 
 - **Referenz** · Heli Attack 2 und Heli Attack 3 · Flash der frühen bis mittleren 2000er, ergänzend Überlebensarenen.
-- **Bestand** · General Ted weicht Helikoptern aus, zielt frei, wechselt Waffen und nutzt Zeitlupe. Kampagne, Arsenal, Survival und Boss-Rush drehen sich um die Rückeroberung seines Napfs.
+- **Bestand** · General Ted weicht Helikoptern aus, zielt frei, wechselt zwischen 24 Waffen und nutzt Zeitlupe. Neben Kampagne, Survival, Boss-Rush und Herausforderungen bietet das Arsenal den Schiessstand und die freiwillige Cockpitübung «Überflug».
 - **Gestaltungsziel** · Schneller Einstieg vom Flugfeld mit markanter Schrift. Seitenkamera, sichtbare Waffe, Kombo und Zeitlupenenergie. Rotoren und kurze Funkzeilen über antreibender Musik, verlangsamte Treffer deutlich absetzen.
-- **Erhalten und prüfen** · Bewegung und Zielen unabhängig testen. Bei Zeitlupe Projektiltempo, Energieverbrauch und Rückkehr zur Normalzeit abstimmen. Freischaltung des Dreifachsprungs erhalten.
+- **Erhalten und prüfen** · Beim Rückwärtslaufen und Springen senkrecht zielen, beide Pistolenläufe und die sichtbare Kanzel prüfen. Bei Zeitlupe Projektiltempo, Energieverbrauch und Rückkehr zur Normalzeit abstimmen. Freischaltung des Dreifachsprungs erhalten.
 
 **Code** · [heli-ted/](heli-ted/) · `style.css`, `app.js`, `art.js`, `audio.js`, `data.js`, `game.js`, `render.js` · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
 

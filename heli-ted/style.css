@@ -497,6 +497,10 @@ h3 {
   justify-content: space-between;
   margin-top: 0.55em;
 }
+.labnav + .control {
+  width: 100%;
+  margin-top: 0.55em;
+}
 .labnav select {
   min-width: 0;
   flex: 1;

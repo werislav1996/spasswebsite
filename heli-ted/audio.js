@@ -41,6 +41,7 @@
       this.next = 0;
       this.throb = 0;
       this.paused = false;
+      this.shots = new Set();
       this.voice = new Audio();
       this.voice.preload = 'none';
     }
@@ -52,6 +53,9 @@
         this.main = c.createGain();
         this.main.connect(c.destination);
         this.scene = new TedScene(c, this.main);
+        this.weaponClips = new TedScene(c, this.main);
+        this.combat = c.createGain();
+        this.combat.connect(this.main);
         this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
         const data = this.noise.getChannelData(0);
         for (let j = 0; j < data.length; j++) data[j] = Math.random() * 2 - 1;
@@ -70,9 +74,15 @@
       if (on) {
         this.voice.pause();
         this.scene?.stop();
+        this.stopWeapon();
       }
     }
-    tone(freq, end, duration, gain, wave = 'sine', delay = 0) {
+    stopWeapon() {
+      this.weaponClips?.stop();
+      for (const s of this.shots) s.stop();
+      this.shots.clear();
+    }
+    tone(freq, end, duration, gain, wave = 'sine', delay = 0, group = '') {
       const c = this.ctx;
       if (!c || !gain || this.paused || this.settings.mute) return;
       const start = c.currentTime + delay,
@@ -93,15 +103,22 @@
       node.gain.setValueAtTime(0.0001, start);
       node.gain.linearRampToValueAtTime(gain, start + 0.004);
       node.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      node.connect(this.main);
+      node.connect(['shot', 'impact', 'boom', 'enemy'].includes(group) ? this.combat : this.main);
+      if (group === 'shot') {
+        this.shots.add(s);
+        s.onended = () => this.shots.delete(s);
+      }
       s.start(start);
       s.stop(start + duration + 0.012);
     }
-    play(name, v) {
+    play(name, v, scale = this.slow ? 0.28 : 1) {
+      // A reload latch and the factory relay share the switch sample. Only a
+      // real gun change cancels the previous slide, blast and delayed echoes.
+      if (name === 'switch' && Number.isInteger(v)) this.stopWeapon();
       if (!this.ctx || this.settings.mute || this.paused) return;
       const s = this.scene,
-        tone = this.tone.bind(this),
-        pitch = this.slow ? 0.65 : 1;
+        tone = (f, end, d, gain, wave, delay) => this.tone(f, end, d, gain, wave, delay, name),
+        pitch = scale < 1 && name !== 'shot' ? 0.65 : 1;
       switch (name) {
         case 'voice':
           if (!this.settings.voice) return;
@@ -120,11 +137,18 @@
           if (v.blast) tone(115 * pitch, 25, duration, 0.17, 'triangle');
           break;
         }
-        case 'precision':
-          tone(1100, 1740, 0.14, 0.09, 'sine');
+        case 'precision': {
+          const now = this.ctx.currentTime, gain = this.combat.gain;
+          if (now < this.nextPrecision) break;
+          this.nextPrecision = now + 0.055;
+          gain.cancelScheduledValues(now);
+          gain.setTargetAtTime(0.28, now, 0.004);
+          gain.setTargetAtTime(1, now + 0.09, 0.035);
+          tone(1100, 1740, 0.14, 0.115, 'sine');
           break;
+        }
         case 'impact':
-          tone(360 + v * 21, 154, 0.071, 0.049, 'triangle');
+          tone((360 + v * 21) * pitch, 154 * pitch, 0.071 / pitch, 0.049, 'triangle');
           break;
         case 'bounce':
           tone(480, 890, 0.12, 0.065, 'sine');
@@ -174,10 +198,13 @@
               j * 0.12,
             );
           break;
+        case 'reload':
+        case 'empty':
+        case 'switch':
+          this.weaponClips.play({ reload: 'slide', empty: 'relay', switch: 'clunk' }[name], 0.32);
+          break;
         default:
-          s.play({ reload: 'slide', empty: 'relay', switch: 'clunk' }[name] || 'switch', 0.32, {
-            rate: pitch,
-          });
+          s.play('switch', 0.32, { rate: pitch });
           break;
       }
     }

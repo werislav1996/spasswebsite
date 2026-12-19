@@ -97,10 +97,40 @@ def mobile_controls(page):
                                y=box["y"] + box["height"]*(.5+dy))
         session.send("Input.dispatchTouchEvent", dict(type=event, touchPoints=list(points.values())))
 
+    # Hold the right thumb still while Ted runs backwards under a helicopter.
+    # Sample every physics step, including those between two rendered frames.
+    touch("touchStart", "#aim", 2, 0, -.34)
+    touch("touchStart", "#move", 1, -.075)
+    page.wait_for_function("controls.assist && controls.fire && run.player.vx < 0")
+    page.evaluate("""() => {
+      const p = run.player, aim = run.aim;
+      run.pending = []; run.enemies = []; run.spawnWait = 5;
+      const e = run.spawn(11, p.x - 35, 245);
+      Object.assign(e, {vx:0, stagger:3, wait:5});
+      const log = window.overhead = {steps:0, bad:0, error:0, start:p.x, shots:run.stats.shots};
+      run.aim = function(i) {
+        aim.call(this, i);
+        const m = HeliSim.muzzle(p), x = m.x + (e.y - m.y) * m.dx / m.dy;
+        log.error = Math.max(log.error, Math.abs(x - e.x));
+        if (!(i.fire && i.assist && Math.abs(i.aimX) < 1 && i.aimY < -10 &&
+              i.move < 0 && p.face === 1 && m.dy < 0)) log.bad++;
+        if (++log.steps === 120) delete this.aim;
+      };
+    }""")
+    page.wait_for_function("overhead.steps === 120")
+    log = page.evaluate("""() => ({...overhead, distance:overhead.start-run.player.x,
+                                    fired:run.stats.shots-overhead.shots})""")
+    print("Vertical multitouch", page.viewport_size, log, flush=True)
+    assert log["bad"] == 0 and log["error"] < 1 and log["distance"] > 45 and log["fired"] >= 4, log
+    snap(page, f"overhead-{page.viewport_size['width']}")
+    touch("touchEnd", "#aim", 2)
+    touch("touchEnd", "#move", 1)
+    page.wait_for_function("!controls.fire && !controls.move")
     start = page.evaluate("run.player.x")
+    shots = page.evaluate("run.stats.shots")
     touch("touchStart", "#move", 1, -.35)
     touch("touchStart", "#aim", 2, .28, -.28)
-    page.wait_for_function("run.player.vx<0 && run.player.face===1 && run.stats.shots>=1")
+    page.wait_for_function(f"run.player.vx<0 && run.player.face===1 && run.stats.shots>{shots}")
     assert page.evaluate("run.player.x") < start
     touch("touchStart", "[data-key=slow]", 3)
     page.wait_for_function("run.scale<1")
@@ -126,6 +156,33 @@ def mobile_controls(page):
     assert page.locator("#shell").get_attribute("data-screen") == "pause"
     action(page, "resume", True)
     session.detach()
+    action(page, "pause", True)
+    action(page, "quit", True)
+    action(page, "lab", True)
+    flyby(page, True)
+
+
+def flyby(page, mobile=False):
+    storage = "localStorage.getItem('nassfutter.heli-ted.v1')"
+    before = page.evaluate(storage)
+    action(page, "flyby", mobile)
+    page.wait_for_function("window.run?.training && run.flyby?.round === 1 && run.player.gun === 8")
+    page.wait_for_function("run.enemies.some(e => e.def.id === 0 && e.vx > 0 && e.x > 70)")
+    assert "ÜBERFLUG" in page.locator("#mission").inner_text()
+    fits(page, "#mission, #objective")
+    snap(page, f"flyby-{page.viewport_size['width']}")
+    # Simulate the rest at the normal fixed timestep, without firing.
+    page.evaluate("() => { for (let n=0; n<4000 && !run.over; n++) run.step(1/120); }")
+    page.wait_for_selector("#shell[data-screen=report]")
+    assert "0 / 3" in page.locator("#panel").inner_text()
+    assert page.evaluate("run.flyby.hits === 0 && run.flyby.round === 3 && !run.stats.shots")
+    assert page.evaluate("panel.scrollWidth <= innerWidth+1")
+    action(page, "flyby", mobile)
+    page.wait_for_function("run.flyby?.round === 1 && !run.over")
+    action(page, "pause", mobile)
+    action(page, "quit", mobile)
+    page.wait_for_selector("#shell[data-screen=lab]")
+    assert page.evaluate(storage) == before
 
 
 def render_assets(page):
@@ -159,7 +216,7 @@ def render_assets(page):
       return frames.size;
     }""")
     assert result == 12
-    page.evaluate("""() => {
+    page.evaluate("""async () => {
       const canvas=document.createElement('canvas');
       canvas.width=1280;canvas.height=720;
       const r=new HeliRenderer(canvas);
@@ -179,7 +236,28 @@ def render_assets(page):
         r.world(g,{},{});
       }
       if(signatures.size!==HeliData.guns.length)throw Error('Duplicate sound');
-      audio.ctx.close();
+      audio.stopWeapon();
+      await audio.ctx.resume();
+      await audio.weaponClips.decode('slide');
+      audio.play('reload');
+      await Promise.resolve();
+      if(!audio.weaponClips.live.size)throw Error('Missing reload clip');
+      const notes=[];
+      audio.tone=(...args)=>{notes.push(args);tone(...args);};
+      audio.play('shot',HeliData.guns[8],1);
+      const n=notes.length;
+      audio.play('shot',HeliData.guns[8],0.28);
+      if(!audio.shots.size || notes[0][0]!==notes[n][0])throw Error('Shot clock');
+      audio.play('impact',1,1);
+      audio.play('impact',1,0.28);
+      if(notes.at(-1)[0]>=notes.at(-2)[0])throw Error('Impact clock');
+      audio.play('precision');
+      audio.play('precision');
+      if(notes.filter(a=>a[6]==='precision').length!==1)throw Error('Duplicate precision tone');
+      audio.play('switch',0);
+      if(audio.shots.size || audio.weaponClips.live.size)throw Error('Stale weapon voices');
+      audio.pause(true);
+      await audio.ctx.close();
     }""")
     if SHOTS:
         page.evaluate("""async () => {
@@ -241,6 +319,33 @@ def mouse_controls(page):
     action(page, "quit")
 
 
+def precision_challenge(page, gun):
+    # Stage two armoured cockpits per penetrating shot, or one HQ for the mint stream.
+    # Only mouse input and manual slow motion may advance these two objectives.
+    page.evaluate("""() => {
+        run.enemies = []; run.pending = []; run.boxes = [];
+        run.spawnWait = run.delivery = run.eventWait = 60;
+    }""")
+    page.keyboard.down("Shift")
+    for goal in ([2, 4, 6] if gun == 8 else [5]):
+        position = page.evaluate("""() => {
+          const snipe = run.player.gun === 8, x = HeliSim.grip(run.player).x;
+          for (const y of snipe ? [125, 245] : [200]) {
+            const e = run.spawn(snipe ? 2 : 11, x, y);
+            Object.assign(e, {dir:1, vx:0, stagger:20, wait:20});
+            if (snipe) e.x -= 22 * e.def.size;
+          }
+          const r = field.getBoundingClientRect();
+          return [r.left + x*r.width/1280, r.top + 200*r.height/720];
+        }""")
+        page.mouse.move(*position)
+        page.mouse.down()
+        page.wait_for_function(f"run.challengeProgress >= {goal}")
+        page.mouse.up()
+    page.keyboard.up("Shift")
+    assert page.evaluate("run.stats.precision") == (3 if gun == 8 else 5)
+
+
 def arcade_storage(page):
     watch(page)
     page.evaluate("""() => localStorage.setItem('nassfutter.heli-ted.v1',JSON.stringify({
@@ -281,9 +386,13 @@ def arcade_storage(page):
     page.keyboard.press("n")
     page.wait_for_function("run.player.gun===23")
     page.keyboard.down("Shift")
-    page.wait_for_function("run.focus && run.real>.55")
+    page.wait_for_function("run.focus && run.player.energy < 98 && run.real>.55")
     snap(page,"focus")
     page.keyboard.up("Shift")
+    page.wait_for_function("!run.focus && run.scale === 1")
+    for count in range(1, 4):
+        page.keyboard.press("Space")
+        page.wait_for_function(f"run.player.jumps === {count} && run.player.vy < 0")
     page.keyboard.press("Escape")
     action(page,"quit")
     for idx,gun in enumerate([8,20,21,23]):
@@ -295,10 +404,13 @@ def arcade_storage(page):
         page.keyboard.press("e")
         page.wait_for_function("run.real>.12")
         assert page.evaluate("run.player.gun===run.challenge.gun && run.variant===-1")
-        page.evaluate("""() => {
-          const key={kills:'kills',focus:'precision',reflect:'reflected'}[run.challenge.kind];
-          run.stats[key]=run.challenge.goal;
-        }""")
+        if gun in (8, 21):
+            precision_challenge(page, gun)
+        else:
+            page.evaluate("""() => {
+              const key = run.challenge.kind === 'kills' ? 'kills' : 'reflected';
+              run.stats[key] = run.challenge.goal;
+            }""")
         page.wait_for_selector("#shell[data-screen=report]")
         action(page,"menu")
     action(page,"scores")
@@ -381,6 +493,7 @@ def modes(page):
     page.mouse.click(700, 230)
     page.keyboard.press("Escape")
     action(page, "quit")
+    flyby(page)
     action(page, "menu")
     action(page, "rush")
     action(page, "launch")
@@ -448,5 +561,5 @@ if __name__ == "__main__":
         browser.close()
     server.shutdown()
     assert not ERRORS,ERRORS
-    print("HELI TED: 8 layouts, mouse, keyboard, multitouch, 24 guns, modes, v1 storage, medals, variants and catalog OK")
+    print("HELI TED: 8 layouts, mouse, keyboard, vertical multitouch, flyby, triple jump, 24 guns, modes, v1 storage, medals, variants and catalog OK")
 

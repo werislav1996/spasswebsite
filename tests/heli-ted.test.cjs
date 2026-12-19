@@ -4,7 +4,7 @@ const test = require('node:test'),
   fs = require('node:fs'),
   path = require('node:path');
 const { guns, fleet, bosses, maps, lines, formations, challenges, mods } = require('../heli-ted/data.js');
-const { HeliGame, pivot, grip, muzzle, contact, FLOOR } = require('../heli-ted/game.js');
+const { HeliGame, pivot, grip, muzzle, contact, FLOOR, cockpitCenter, heliPose } = require('../heli-ted/game.js');
 const dt = 1 / 120;
 function seeded(seed = 17) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -18,6 +18,102 @@ function advance(g, seconds, input = {}) {
 function near(a, b) {
   assert(Math.abs(a - b) < 0.00001, a + ' vs ' + b);
 }
+function range(weapon = 8, emit) {
+  const g = create({ weapon, emit, rand: () => 0.5 });
+  g.enemies = [];
+  g.boxes = [];
+  g.spawnWait = 20;
+  return g;
+}
+function snipe(g, pos, angle = -Math.PI / 2, extra = {}) {
+  const w = guns[8];
+  return g.bullet(pos, angle, w.speed, {
+    kind: w.type, damage: w.damage, pierce: 1, r: 3, focus: true, ...extra,
+  });
+}
+function projectX(p, y) {
+  const m = muzzle(p);
+  return m.x + (y - m.y) * m.dx / m.dy;
+}
+test('vertical stick holds either facing for 120 aims and projects through the selected point', () => {
+  for (const weapon of [0, 8]) for (const face of [-1, 1]) {
+    const g = range(weapon), e = g.spawn(11, 640, 245), p = g.player;
+    Object.assign(e, { vx: 0, vy: 0, dir: 1 });
+    Object.assign(p, { x: 640, y: 567, face });
+    const target = weapon === 8 ? cockpitCenter(e) : e;
+    for (let n = 0; n < 120; n++) {
+      g.aim({ aimX: 0, aimY: -1, assist: true });
+      assert.equal(p.face, face);
+      assert.equal(g.aimTarget, e.id);
+      assert(Math.abs(projectX(p, target.y) - target.x) < 1);
+    }
+    for (let n = 0; n < 8; n++) {
+      g.step(dt, { aimX: 0, aimY: -1, assist: true });
+      assert.equal(p.face, face);
+    }
+  }
+});
+test('stick follows a crossing target through jitter, releases blocked and lost targets and turns immediately', () => {
+  const g = range(0), p = g.player, up = { aimX: 0, aimY: -1, assist: true };
+  const x = grip(p).x, a = g.spawn(0, x, 250), b = g.spawn(1, x + 12, 250);
+  g.aim(up);
+  assert.equal(g.aimTarget, a.id);
+  for (let n = 0; n < 120; n++) {
+    a.x = x + (n - 60) * 0.4;
+    b.x = x - (n - 60) * 0.4 + (n % 2 ? 2 : -2);
+    g.aim(up);
+    assert.equal(g.aimTarget, a.id);
+    near(projectX(p, a.y), a.x);
+  }
+  a.hp = 0;
+  g.aim(up);
+  assert.equal(g.aimTarget, b.id);
+  g.boxes.push({ x, y: 460, w: 70, h: 30, hp: 80 });
+  g.aim(up);
+  assert.equal(g.aimTarget, null);
+  near(p.angle, -Math.PI / 2);
+  g.boxes = [];
+  g.aim({ ...up, assist: false });
+  near(p.angle, -Math.PI / 2);
+  g.aim({ ...up, aimX: -1, aimY: 0 });
+  assert.equal(p.face, -1);
+  near(p.angle, Math.PI);
+  for (let j = 0; j < 32; j++) {
+    g.step(dt, { ...up, aimX: j % 2 ? 0.07 : -0.07, move: 1, jump: j === 0, roll: j === 4, fire: j === 0 });
+    assert.equal(p.face, -1);
+    if (!j) assert.equal(g.stats.shots, 1);
+  }
+  assert(p.vx > 0 && p.roll > 0 && !p.ground);
+  g.aim({ ...up, aimX: 1, aimY: 0 });
+  assert.equal(p.face, 1);
+  near(p.angle, 0);
+  g.aim({ x: p.x, y: 150, assist: true });
+  near(projectX(p, 150), p.x);
+  assert.equal(g.aimTarget, null);
+});
+test('vertical rifle diagnostic: 24 pilot hits, no centre or rear bonuses, both directions', () => {
+  function vertical(id, dir, localX) {
+    const g = range(), e = g.spawn(id, 640, 245);
+    Object.assign(e, { dir, vx: 0, vy: 0 });
+    snipe(g, { x: e.x + localX * dir * e.def.size, y: 510 });
+    for (let n = 0; n < 22; n++) g.projectiles(dt);
+    assert.equal(g.stats.hits, 1);
+    return [g.stats.precision, e.max - e.hp];
+  }
+  for (const x of [22, 0, -22]) {
+    let total = 0;
+    for (let id = 0; id < 12; id++) for (const dir of [-1, 1]) {
+      const [bonus, damage] = vertical(id, dir, x);
+      total += bonus;
+      assert.equal(damage, x === 22 ? 336 : 168);
+    }
+    assert.equal(total, x === 22 ? 24 : 0);
+  }
+  for (const id of [16, 17, 18]) for (const x of [0, 22]) {
+    assert.deepEqual(vertical(id, 1, x), [0, 168]);
+  }
+});
+
 test('12 different locations, 24 weapons, 60 recorded comments and local art', () => {
   assert.equal(new Set(maps.map((m) => m.name)).size, 12);
   assert.equal(new Set(guns.map((g) => g.type)).size, 24);
@@ -51,9 +147,15 @@ test('independent movement, full circle, muzzle, shot direction, crouch and back
           m = muzzle(p);
         near(q.x, m.x);
         near(q.y, m.y);
-        near(q.x - base.x, Math.cos(a) * weapon.length);
-        near(q.y - base.y, Math.sin(a) * weapon.length);
-        const avg = g.bullets.reduce((sum, b) => sum + b.vy * Math.cos(a) - b.vx * Math.sin(a), 0);
+        if (q.hand === -1) {
+          const tx = base.x + Math.cos(a) * 420, ty = base.y + Math.sin(a) * 420;
+          near((tx - q.x) * m.dy - (ty - q.y) * m.dx, 0);
+          near((q.x - base.x) * m.dx + (q.y - base.y) * m.dy, weapon.length - 7);
+        } else {
+          near(q.x - base.x, Math.cos(a) * weapon.length);
+          near(q.y - base.y, Math.sin(a) * weapon.length);
+        }
+        const avg = g.bullets.reduce((sum, b) => sum + b.vy * m.dx - b.vx * m.dy, 0);
         near(avg, 0);
       }
 });
@@ -457,7 +559,7 @@ test('manual focus rewards only precise shots, cinema expires, damage throws deb
   g.enemies = [];
   g.spawnWait = 20;
   const e = g.spawn(0, 577, 350);
-  g.step(dt, { fire: true, slow: true, x: 577, y: 350 });
+  g.step(dt, { fire: true, slow: true, ...cockpitCenter(e) });
   advance(g, 0.13, { slow: true });
   assert.equal(g.stats.precision, 1);
   assert(g.score >= 125 + e.def.hp * 2 && g.player.gloat && g.cinema);
@@ -471,6 +573,105 @@ test('manual focus rewards only precise shots, cinema expires, damage throws deb
   for (let j = 0; j < 20; j++) h.projectiles(dt);
   assert(enemy.hp < enemy.max);
   assert.equal(h.stats.precision, 0);
+});
+test('moving, banked and damaged helicopters mirror the same local pilot and glass', () => {
+  for (const dir of [-1, 1]) for (const damaged of [false, true]) {
+    const g = range(), e = g.spawn(11, 640, 245);
+    Object.assign(e, { dir, vx: dir * 340, age: Math.PI / 36 });
+    if (damaged) e.hp = e.max * 0.25;
+    const tilt = 0.18 + (damaged ? 0.12 : 0), s = e.def.size;
+    near(heliPose(e).angle, tilt);
+    const c = cockpitCenter(e);
+    near(c.x, e.x + dir * s * (22 * Math.cos(tilt) + 7.5 * Math.sin(tilt)));
+    near(c.y, e.y + s * (22 * Math.sin(tilt) - 7.5 * Math.cos(tilt)));
+    // Match lateral velocity while crossing several individual simulation segments.
+    const q = snipe(g, { x: c.x, y: c.y + 140 });
+    q.vx = e.vx;
+    for (let k = 0; k < 12; k++) {
+      e.x += e.vx * dt;
+      e.age += dt;
+      g.projectiles(dt);
+    }
+    assert.equal(g.stats.precision, 1);
+    assert.equal(q.hit.size, 1);
+  }
+});
+test('a rifle round must reach clear glass before the end of its passage, cover or expiry', () => {
+  for (const [localX, startY, wall, life, damage] of [
+    [3.9, 510, 0, 5, 168],  // touches the black frame
+    [2.9, 510, 0, 5, 168],  // outside the glass despite the projectile radius
+    [50, 510, 0, 5, 168],   // front rim of the nose
+    [65, 510, 0, 5, 0],     // complete miss
+    [22, 218, 0, 5, 168],   // already beyond the pilot, heading away
+    [22, 510, 340, 5, 0],   // cover in front of the hull
+    [22, 510, 262, 5, 168], // cover inside the hull, before the window
+    [22, 510, 0, 0.099, 168],
+    [22, 510, 205, 5, 336], // reached the glass before the cover
+  ]) for (const tick of [dt, 0.16]) {
+    const g = range(), e = g.spawn(11, 640, 245);
+    Object.assign(e, { dir: 1, vx: 0 });
+    const x = e.x + localX * e.def.size;
+    if (wall) g.boxes.push({ x, y: wall, w: 18, h: 8, hp: 600 });
+    const q = snipe(g, { x, y: startY }, -Math.PI / 2, { life });
+    for (let k = 0; k < 22; k++) g.projectiles(tick);
+    assert.equal(e.max - e.hp, damage, JSON.stringify({ localX, startY, wall, life, tick }));
+    assert.equal(g.stats.precision, Number(damage === 336));
+    assert.equal(q.hit.size, Number(damage > 0));
+    if (wall) assert.equal(g.boxes[0].hp, 600 - guns[8].damage);
+  }
+});
+test('penetration hits only the first two targets and awards one focus bonus and precision cue', () => {
+  for (const focus of [true, false]) for (const tick of [dt, 0.2]) {
+    const sounds = [], g = range(8, (name) => sounds.push(name));
+    const fleet = [155, 400, 275].map((y) => g.spawn(11, 640, y));
+    for (const e of fleet) Object.assign(e, { vx: 0, dir: 1 });
+    const q = snipe(g, { x: cockpitCenter(fleet[0]).x, y: 510 }, -Math.PI / 2, { focus });
+    for (let n = 0; n < 26; n++) g.projectiles(tick);
+    assert.deepEqual(fleet.map((e) => e.max - e.hp), [0, 336, 336]);
+    assert.deepEqual([...q.hit], [fleet[1].id, fleet[2].id]);
+    assert.equal(g.stats.hits, 1);
+    assert.equal(g.stats.precision, Number(focus));
+    assert.equal(g.score, focus ? 125 : 0);
+    assert.equal(sounds.filter((name) => name === 'precision').length, 1);
+    assert.equal(sounds.filter((name) => name === 'impact').length, 2);
+  }
+});
+test('actual rifle paths reach all four cores from below and obliquely unless a live module intervenes', () => {
+  for (const id of [12, 13, 14, 15]) {
+    for (const slope of [0, -0.58, 0.58]) for (const intact of [false, true]) {
+      const g = range();
+      g.startBoss(id);
+      const e = g.boss;
+      g.fly(e, dt);
+      if (!intact) for (const part of e.parts) part.hp = 0;
+      const a = Math.atan2(-1, slope);
+      const q = snipe(g, {
+        x: e.x + e.core.dx - 200 * Math.cos(a),
+        y: e.y + e.core.dy - 200 * Math.sin(a),
+      }, a);
+      for (let k = 0; k < 22; k++) g.projectiles(dt);
+      const blocked = id === 15 && intact;
+      near(e.max - e.hp, guns[8].damage * (blocked ? 1 : 2 * 1.85));
+      if (blocked) near(e.parts[2].max - e.parts[2].hp, guns[8].damage);
+      assert.equal(g.stats.precision, Number(!blocked));
+      assert.equal(q.hit.size, 1);
+    }
+    const g = range();
+    g.startBoss(id);
+    const e = g.boss, module = e.parts[0];
+    g.fly(e, dt);
+    snipe(g, { x: e.x + module.dx - 60, y: e.y + module.dy + 160 }, Math.atan2(-160, 60));
+    for (let k = 0; k < 22; k++) g.projectiles(dt);
+    near(module.max - module.hp, guns[8].damage);
+    assert.equal(g.stats.precision, 0);
+    // An unmarked patch of hull still receives shield and generator reductions.
+    e.shield = 1;
+    const before = e.hp;
+    snipe(g, { x: e.x + 35, y: e.y + 200 });
+    for (let k = 0; k < 22; k++) g.projectiles(dt);
+    near(before - e.hp, guns[8].damage * 0.2 * (id === 15 ? 0.42 : 1));
+    assert.equal(g.stats.precision, 0);
+  }
 });
 test('boss cores move and each destructible component changes the encounter', () => {
   for (const id of [12, 13, 14, 15]) {
@@ -707,4 +908,135 @@ test('Factory preserves boost, mirrored cans, live relay damage, old saves and a
     assert.ok(!h.belt && !h.enemies.some((e) => e.leader));
   }
   assert.notDeepEqual(maps[1].orders.map(([key]) => key), maps[6].orders.map(([key]) => key));
+});
+
+test('Überflug announces three passes, keeps free controls and gives no results for misses', () => {
+  const g = create({ mode: 'training', flyby: true, weapon: 20 }), p = g.player;
+  assert.equal(g.gun.id, 8);
+  assert.equal(g.boxes.length, 0);
+  assert.match(g.banner, /Späher von links/);
+  g.step(dt, { aimX: -1, aimY: 0, move: 1, roll: true, jump: true, slow: true });
+  assert(p.roll && p.vy < 0 && p.vx > 0 && p.face === -1 && g.focus && p.energy < 100);
+  const flights = new Map(), waits = [];
+  let lastClear = 0, crossing = false;
+  for (let n = 0; n < 3600 && !g.over; n++) {
+    g.step(dt);
+    if (!g.enemies.length) continue;
+    if (g.enemies.length === 2) crossing = true;
+    for (const e of g.enemies) {
+      if (!flights.has(e.id)) {
+        assert(e.x < 0 || e.x > 1280);
+        if (g.flyby.round > waits.length) waits.push(g.world - lastClear);
+        flights.set(e.id, [g.flyby.round, e.def.id, e.dir, false]);
+      }
+      if ((e.x - p.x) * e.dir > 0) flights.get(e.id)[3] = true;
+    }
+    lastClear = g.world;
+  }
+  assert.deepEqual([...flights.values()], [[1, 0, 1, true], [2, 1, -1, true], [3, 2, 1, true], [3, 1, -1, true]]);
+  assert(crossing && waits.length === 3 && waits.every((t) => t >= 1 && t < 2));
+  assert(g.over && !g.win && !g.flyby.hits && !g.stats.kills && !g.stats.shots && !g.checkpoint);
+  assert.equal(p.face, -1);
+  const range = create({ mode: 'training', weapon: 20 });
+  assert(!range.flyby && range.gun.id === 20 && range.enemies.length === 1);
+  assert(!create({ flyby: true }).flyby);
+});
+
+test('Überflug scores only the first cockpit per pass, with and without manual focus', () => {
+  const g = create({ mode: 'training', flyby: true, rand: () => 0.5 });
+  // Fire through the usual input path. Lead each moving cockpit by the bullet flight time.
+  for (let n = 0; n < 3600 && !g.over; n++) {
+    const e = g.enemies.find((e) => Math.abs(e.x - g.player.x) < 170);
+    const slow = g.flyby.round === 2 && !!e;
+    if (!e || g.player.cool) {
+      g.step(dt, { slow });
+      continue;
+    }
+    const c = cockpitCenter(e), base = grip(g.player);
+    const travel = (Math.hypot(c.x - base.x, c.y - base.y) - g.gun.length) / g.gun.speed;
+    const time = travel * (slow ? 0.35 : 1);
+    g.step(dt, { fire: true, slow, x: c.x + e.vx * time, y: c.y + e.vy * time });
+  }
+  assert(g.over && g.win && !g.checkpoint);
+  assert.equal(g.stats.shots, 4);
+  assert.equal(g.stats.kills, 4);
+  assert.equal(g.stats.precision, 1);
+  assert.equal(g.flyby.hits, 3);
+  assert.deepEqual(g.flyby.results.map((r) => r.hit), ['Späher', 'Sturmfalke', 'Panzerheli']);
+});
+
+test('both pistol barrels start the shot and flash together before recoil, even overhead and running backwards', () => {
+  const { aimAngle, nextHand } = require('../heli-ted/game.js');
+  for (const face of [-1, 1])
+    for (const angle of [-Math.PI / 2 + face * 0.001, face === 1 ? -0.21 : Math.PI + 0.21]) {
+      const sounds = [];
+      const g = create({ weapon: 1, rand: () => 0.5, emit: (name) => sounds.push(name) }),
+        p = g.player;
+      Object.assign(p, { face, vx: -face * 240 });
+      for (const hand of [1, -1, 1, -1]) {
+        const base = grip(p),
+          x = base.x + Math.cos(angle) * 420,
+          y = base.y + Math.sin(angle) * 420;
+        assert.equal(nextHand(p), hand);
+        p.angle = aimAngle(p, x, y);
+        g.shoot();
+        const q = g.bullets.at(-1),
+          dx = Math.cos(p.angle),
+          dy = Math.sin(p.angle),
+          along = guns[1].length - (hand === -1 ? 7 : 0),
+          across = hand === -1 ? -9 * face : 0;
+        assert.equal(q.hand, hand);
+        assert.equal(p.kick, 0);
+        near(q.x, base.x + along * dx - across * dy);
+        near(q.y, base.y + along * dy + across * dx);
+        near((x - q.x) * q.vy - (y - q.y) * q.vx, 0);
+        g.move(dt, dt, { move: -face });
+        assert(p.kick > 0 && p.flash > 0 && p.vx * face < 0);
+        near(p.flashOrigin.x, q.x);
+        near(p.flashOrigin.y, q.y);
+        near(p.flashOrigin.dx, dx);
+        near(p.flashOrigin.dy, dy);
+        while (p.cool) g.move(dt, dt, { move: -face });
+        assert.equal(p.kick, 0);
+        assert.equal(p.flashOrigin, null);
+      }
+      assert.equal(sounds.filter((name) => name === 'shot').length, 4);
+    }
+});
+
+test('Ted recoils, spins down and reloads on his own clock, switching guns cancels the previous action', () => {
+  for (const weapon of [0, 7, 8, 9]) {
+    const a = create({ weapon }), b = create({ weapon });
+    const p = a.player, q = b.player;
+    advance(a, 0.025, { fire: true, slow: true });
+    advance(b, 0.025, { fire: true });
+    assert(p.kick > 0 && a.world < b.world);
+    near(p.kick, q.kick);
+    near(p.flash, q.flash);
+    near(p.spinAngle, q.spinAngle);
+    if (weapon === 7) {
+      advance(a, 0.75, { fire: true, slow: true });
+      near(p.spin, 1);
+      const angle = p.spinAngle;
+      a.step(dt);
+      assert(p.spin > 0 && p.spin < 1 && angle !== p.spinAngle);
+      advance(a, 0.7);
+      near(p.spin, 0);
+      const stopped = p.spinAngle;
+      advance(a, 0.1);
+      near(p.spinAngle, stopped);
+    }
+    if (weapon === 9) {
+      Object.assign(p.bag[9], { mag: 1, reserve: 2 });
+      a.reload();
+      assert.equal(p.reloadRounds, 2);
+      advance(a, 0.4, { slow: true });
+      near(p.reload, guns[9].reload - 0.4);
+    }
+    if (weapon === 0) a.equip(8);
+    else a.select(0);
+    assert.equal(p.flashOrigin, null);
+    for (const key of ['hand', 'spin', 'spinAngle', 'kick', 'recoil', 'flash', 'burst', 'reload'])
+      assert.equal(p[key], 0, key);
+  }
 });

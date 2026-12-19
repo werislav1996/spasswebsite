@@ -313,7 +313,9 @@
         opts +
         '</select>' +
         square('nextgun', 'play', 'Nächste Waffe') +
-        '</div></div><div><small>ARSENAL // ' +
+        '</div>' +
+        btn('flyby', 'Überflug · Präzisionsgewehr', 'target') +
+        '</div><div><small>ARSENAL // ' +
         n2(lab + 1) +
         ' VON ' +
         guns.length +
@@ -465,7 +467,7 @@
     (touch
       ? 'Links neben der Mitte liegen Zeitlupe, Rolle und Granate. Rechts liegen Nachladen, Wechsel und Sprung.'
       : 'Maus zielen · links feuern · rechts Granate · R nachladen · Q / E oder Rad wechseln · 1–0 Waffen 1–10 · Alt + Ziffer 11–20 · X, V, B, N für 21–24 · Esc Pause.') +
-    '</p><p>In Zeitlupe bringt ein mittiger Treffer +125. Der türkise Bosskern nimmt Extraschaden. Goldene Module lassen sich einzeln zerstören.</p>';
+    '</p><p>Im Fokus bringen mittige Treffer +125. Mit dem Präzisionsgewehr zählt die vordere Kanzel und der Schaden verdoppelt sich. Bei Bossen triff den türkisen Kern oder die goldenen Module.</p>';
   function options() {
     const toggle = (k, s) =>
       '<div class="line"><span>' +
@@ -510,6 +512,20 @@
     );
   }
   function report() {
+    if (game.flyby) {
+      const { hits, results } = game.flyby;
+      return windowUI(
+        'report',
+        'Überflug',
+        '<h3>Kanzel getroffen · ' + hits + ' / ' + results.length + '</h3>' +
+          rows(results.map(({ name, hit }) => [name, hit ? 'Treffer · ' + hit : 'Verpasst'])) +
+          '<p>Pro Anflug zählt der erste Treffer ins Cockpit mit dem Präzisionsgewehr. ' +
+          'Halte bei schnellen Helis etwas vor oder nutze die Zeitlupe.</p>',
+        btn('lab', 'Waffenarsenal', 'back', 'back') + btn('flyby', 'Wiederholen', 'reload', 'primary'),
+        'lab',
+        true,
+      );
+    }
     const g = game,
       s = g.stats,
       r = g.report(),
@@ -591,9 +607,9 @@
     if (name === 'boom') renderer.shake = Math.min(8, value * 0.08);
     if (name === 'hurt') renderer.shake = 6;
     if (name === 'shot') renderer.shake = Math.max(renderer.shake, value.kick * 0.5);
-    sound.play(name, value);
+    sound.play(name, value, game?.scale);
   }
-  function launch(checkpoint = null) {
+  function launch(checkpoint = null, flyby = false) {
     show('play');
     accumulator = 0;
     shownGun = -1;
@@ -601,6 +617,7 @@
     sound.slow = false;
     game = new HeliGame({
       mode,
+      flyby,
       level: chosen,
       unlocked,
       weapon: mode === 'training' ? lab : loadout,
@@ -667,9 +684,10 @@
         labUI();
         break;
       case 'train':
+      case 'flyby':
         mode = 'training';
         chosen = 0;
-        launch();
+        launch(null, id === 'flyby');
         break;
       case 'scores':
         scores();
@@ -745,7 +763,9 @@
         ? 'M ' + n2(g.map.id + 1) + '  //  ' + (g.belt ? 'Fabrik · Band ' + (g.belt.direction > 0 ? 'rechts' : 'links') : g.map.name)
         : g.challenge
           ? g.challenge.name
-          : { training: 'WAFFENARSENAL', rush: 'BOSS-RUSH', survival: 'SURVIVAL' }[g.mode],
+          : g.flyby
+            ? 'ÜBERFLUG · ' + g.flyby.round + ' / 3'
+            : { training: 'WAFFENARSENAL', rush: 'BOSS-RUSH', survival: 'SURVIVAL' }[g.mode],
     );
     put('objective', g.objective);
     $('progress').value = g.challenge
@@ -754,13 +774,15 @@
         ? g.progress / g.map.goal
         : g.mode === 'rush'
           ? g.stage / 4
-          : (g.world % 24) / 24;
+          : g.flyby
+            ? g.flyby.hits / 3
+            : (g.world % 24) / 24;
     put('points', String(g.score).padStart(7, '0'));
     put('combo', '×' + Math.min(g.combo, 8) + (g.combo > 8 ? ' · ' + g.combo : ''));
     $('chain').value = g.combo ? Math.max(0, g.chain / 5) : 0;
     $('hud').classList.toggle('focus', g.scale < 1);
     put('slowlabel', g.focus ? 'FOKUS' : g.scale < 1 ? 'ZEITLUPE ×5' : 'ZEITLUPE');
-    put('best', 'BEST ' + (records[recordKey()]?.score || 0));
+    put('best', g.flyby ? 'ÜBUNG' : 'BEST ' + (records[recordKey()]?.score || 0));
     if (shownGun !== p.gun) {
       shownGun = p.gun;
       HeliArt.icon($('gun').getContext('2d'), p.gun, g.variant >= 0);
@@ -908,10 +930,10 @@
     } else {
       delete input.x;
       delete input.y;
-      input.aimX = x;
-      input.aimY = y;
-      input.assist = settings.assist;
       input.fire = mag > limit * 0.18;
+      input.aimX = input.fire ? x : 0;
+      input.aimY = input.fire ? y : 0;
+      input.assist = settings.assist;
     }
   }
   $('touch').addEventListener('pointerdown', (e) => {
