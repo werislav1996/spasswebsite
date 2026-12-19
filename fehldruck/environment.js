@@ -51,22 +51,23 @@ export function moveBolts(s){
   at.x=b.x+at.offset.x;at.y=b.y+at.offset.y;at.z=b.z+at.offset.z
  }
 }
-const sounds={pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
+const sounds={screen:'paneBreak',inkCan:'metal',pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
 export function impact(s,hit,a,emit,cosmetic=true){
  const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
- if(kind==='steamPipe')vent(s,emit)
+ const paint=a.id==='paint'
+ if(kind==='steamPipe'&&!paint)vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
- const heavy=['pump','rifle','revolver','grenade'].includes(a.id)
+ const heavy=['pump','double','rifle','lmg','lever','revolver','grenade'].includes(a.id)||a.id==='bar'&&a.alt
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
- const tear=id&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
+ const tear=!paint&&id&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
  if(tear){
   const from=damageScale(s,b)
   s.damage[id]={level,at:s.t,from}
   if(roll)s.marks=s.marks.filter(m=>m.id!==id)
   emit({type:'damage',id,kind,level,pos,normal})
   sound(emit,sounds[kind],pos,level)
- }else if(cosmetic)sound(emit,mat,pos)
- if(tear||cosmetic)emit({type:'impact',pos,mat,force:a.id==='pump'?6:3,normal,damageId:id})
+ }else if(cosmetic&&!paint)sound(emit,mat,pos)
+ if(tear||cosmetic)emit({type:'impact',id:a.id,alt:!!a.alt,kind,pos,mat,force:paint?0:heavy?6:3,normal,damageId:id})
  if(a.id==='bow'&&mat==='wood'){
   if(s.bolts.length>=12)s.bolts.shift()
   const at={...pos}
@@ -78,6 +79,8 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(s.marks.length>=32)s.marks.shift()
  const mark={x:pos.x,y:pos.y,z:pos.z,nx:normal.x,ny:normal.y,nz:normal.z,mat}
  if(id)mark.id=id
+ if(paint)mark.effect='paint'
+ if(a.id==='nail'&&mat==='wood')mark.effect='nail'
  s.marks.push(mark)
 }
 export function blastDamage(s,src,emit){

@@ -16,10 +16,16 @@ export function ground(p,s){
  return p.z>66?'wet':p.y>0.4?(p.x>64&&p.z<32?'tile':'metal'):p.z<32?'metal':p.x>64?'paper':'concrete'
 }
 export function truck(s){
- const f=s.flags,k=clamp((s.t-s.vanAt)/3.6),u=k*k*(3-2*k),pi=Math.PI
+ const approach=s.armory===5&&!s.practice
+ const f=s.flags,k=clamp((s.t-s.vanAt)/(approach?5.1:3.6)),u=k*k*(3-2*k),pi=Math.PI
  // Die Fahrt von der Annahme durch das Hoftor bis zum Versand bleibt auch nach dem Laden stetig.
  const lane=s.stage<3?0:clamp((s.t-(s.officeAt??s.t-20))/13.6)
  const car=(x,z,angle,speed=0,steer=0)=>({x,z,y:0,angle,speed,steer,turn:u})
+ if(!lane&&approach){
+  // Erst gerade durch die Pforte, dann leicht einschlagen und parallel zur Rampe ausrichten.
+  const v=clamp((u-.41)/.45),steer=Math.sin(2*pi*v)
+  return car(22.9+2.1*v*v*(3-2*v),71.8-25.8*u,-.25*Math.sin(pi*v),-25.8*6*k*(1-k)/5.1,-.49*steer)
+ }
  if(!lane)return car(25-.76*Math.sin(u*pi),61-15*u,.156*Math.cos(pi*u)*Math.sin(pi*u),-25*k*(1-k),-.42*Math.sin(2*pi*u))
  const length=22+4*pi+50+3.5*pi
  let m=lane**2*(3-2*lane)*length
@@ -178,7 +184,13 @@ function slab(p,q,b,max){
 }
 const lamp={x:32.03,y:7.41,z:40}
 export function yardLight(s){
- const x=19+Math.sin(.63*s.t)*4,z=51+Math.cos(.63*s.t)*9
+ let x=19+Math.sin(.63*s.t)*4,z=51+Math.cos(.63*s.t)*9
+ if(s.armory===5&&s.flags.call&&!s.practice){
+  // Der Wachposten schwenkt zum rückwärts fahrenden Lieferwagen. Für das
+  // Bild und die Wachen bleibt die echte Schnittprobe am Wagendach massgeblich.
+  const t=s.t-s.vanAt,k=clamp((t-1.45)/1.2)*clamp((8.7-t)/1.1),u=k*k*(3-2*k)
+  if(u){const car=truck(s);x+=(lamp.x+(car.x-lamp.x)*1.43-x)*u;z+=(lamp.z+(car.z-lamp.z)*1.43-z)*u}
+ }
  const ray={x:1/(x-lamp.x),y:-1/lamp.y,z:1/(z-lamp.z)}
  return {x,z,blocked:slab(lamp,ray,truckBox(s),1)<1}
 }

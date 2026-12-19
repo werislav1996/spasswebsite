@@ -155,8 +155,8 @@ for(const key of ['chair','bottle','bottle2','ashtray']){
 // getragene Waffe bleibt mitsamt Magazin und Reserve über den Tausch erhalten.
 for(const occupied of [false,true]){
  let s=start()
- const e=s.enemies[0]
- Object.assign(e,{x:17,z:61.7,yaw:Math.PI,stun:18,volley:2})
+ const e=s.enemies[2]
+ Object.assign(e,{x:17,z:61.7,yaw:Math.PI,stun:18,ammo:10,volley:0})
  if(occupied){
   for(const key of ['revolver','bow'])s.items[key]=pickup(s.w,s.items[key],2)
   current(s.w).reserve=3
@@ -174,24 +174,24 @@ for(const occupied of [false,true]){
  assert.deepEqual([taken.id,taken.mag,taken.reserve],['mp',10,4])
  s=resume(s)
  assert.equal(current(s.w).id,'mp')
- const dropped=s.enemies[0].drop
+ const dropped=s.enemies[2].drop
  if(occupied){
   assert.equal(dropped.gun.id,'bow');assert.equal(dropped.gun.reserve,3)
   look(s,dropped);use(s,'loot')
   const next=resume(s)
-  assert.equal(current(next.w).id,'bow');assert.equal(next.enemies[0].drop.gun.mag,10)
+  assert.equal(current(next.w).id,'bow');assert.equal(next.enemies[2].drop.gun.mag,10)
  }else assert.equal(dropped,null)
- injure(s,s.enemies[0],200,eyes(s.enemies[0]),'pistol',silent)
- assert.equal(s.enemies[0].drop,dropped,'Zweite Waffe nach dem Tod')
+ injure(s,s.enemies[2],200,eyes(s.enemies[2]),'pistol',silent)
+ assert.equal(s.enemies[2].drop,dropped,'Zweite Waffe nach dem Tod')
 }
 {
- const s=start(),e=s.enemies[1]
+ const s=start(),e=s.enemies[0]
  Object.assign(e,{x:17,z:61.85,yaw:Math.PI})
  push(s,silent)
- const reserve=current(s.w).reserve,{gun}=e.drop
- assert.equal(gun.id,'pistol')
+ const reserve=current(s.w).reserve,{gun}=e.drop,rounds=gun.mag+gun.reserve
+ assert.equal(gun.id,'pistol');assert.equal(rounds,12)
  look(s,e.drop);use(s,'loot')
- assert.equal(current(resume(s).w).reserve,reserve+gun.mag+gun.reserve)
+ assert.equal(current(resume(s).w).reserve,reserve+rounds)
  assert.equal(e.drop,null)
 }
 
@@ -210,7 +210,7 @@ for(const [zone,side,h] of [['arm',1,1],['arm',-1,1],['shoulder',1,1.36],['leg',
 }
 
 // Nach dem gleichen Schuss rückt die Schildwache vor, der Schütze
-// vergrössert den Abstand, die einzelne MP-Wache sichert ihre Position.
+// vergrössert den Abstand, die einzelne Nachtwache sichert ihre Position.
 for(const kind of ['guard','shield','sniper','radio']){
  const s=start(),e=s.enemies.find(q=>q.kind===kind)
  s.stage=e.group
@@ -237,7 +237,7 @@ const exchanges=['easy','normal','hard'].map(difficulty=>{
  for(let i=0;i<400&&!shots.length;i++){
   s.t+=dt;ai(s,dt,event=>{if(event.type==='hostile')shots.push(event)})
  }
- assert.equal(shots.length,1);assert.equal(shots[0].id,'mp')
+ assert.equal(shots.length,1);assert.equal(shots[0].id,'pistol')
  return {delay:s.t-10,damage:30-s.p.armor}
 })
 assert(exchanges[0].delay>exchanges[1].delay&&exchanges[1].delay>exchanges[2].delay)

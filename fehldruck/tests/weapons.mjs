@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { VARIANTS, weaponSpec, GUNS, current, createWeapons, pickup, resetTrigger, select, cancelReload, updateWeapons, zoom, muzzle, breath, weaponKick, weaponView } from '../weapons.js';
+import { VARIANTS, weaponSpec, GUNS, current, createWeapons, pickup, resetTrigger, select, cancelReload, updateWeapons, zoom, muzzle, breath, weaponKick, weaponView, supplies } from '../weapons.js';
 import { timeline,weaponChoices } from '../controls.js';
 import { newGame,step } from '../mission.js';
 const dt = 1/120;
@@ -31,12 +31,18 @@ for(const id of Object.keys(GUNS)){
   const shots=run.events.filter(e=>e.type==='shot');
   assert.ok(shots.length>=1);
   assert.deepEqual(shots.map(s=>s.serial),shots.map((_,i)=>i+1));
-  for(let i=1;i<shots.length;i++)assert.ok(shots[i].time-shots[i-1].time>=GUNS[id].rate-1e-6);
+  const interval=id==='lever'?.425:id==='compact'?.084:GUNS[id].rate;
+  for(let i=1;i<shots.length;i++)assert.ok(shots[i].time-shots[i-1].time>=interval-1e-6,id+' Schussfolge');
   for(const e of shots){
-    assert.equal(e.pellets,id==='pump'?10:1);
+    assert.equal(e.pellets,GUNS[id].pellets*(id==='double'&&e.alt?2:1));
     assert.ok(Number.isFinite(e.seed+e.time+e.spread+e.origin.x+e.origin.y+e.origin.z));
   }
   console.log(id,shots.length,'Schüsse,',run.events.length,'Ereignisse, Rest',run.g.mag,run.g.left,run.g.reserve);
+  if(id==='bar'){
+    const r=testRig(id);supplies(r.w);r.tick({reload:true});
+    assert.equal(r.g.reserve,0);assert.equal(r.g.mag,1);assert.equal(r.w.reload,null);
+    continue;
+  }
   // Die Ladeanimation an beiden Seiten jeder Marke unterbrechen und serialisieren.
   for(const rounds of [0,Math.floor(GUNS[id].cap/2)]){
     const first=testRig(id);
@@ -157,7 +163,7 @@ for(const practice of [false,true]){
     assert.deepEqual(weaponChoices(s),[{id:'pistol',slot:'pistol'}]);
     for(const key of ['dual','carbine','rifle'])s.items[key]=pickup(s.w,s.items[key],s.t);
     assert.deepEqual(weaponChoices(s).map(q=>q.slot),['pistol','dual',1,2]);
-  }else assert.deepEqual(weaponChoices(s).map(q=>q.slot),[0,1,2,3,4,5,6,7]);
+  }else assert.deepEqual(weaponChoices(s).map(q=>q.slot),Object.keys(GUNS).map((_,i)=>i));
   for(const {id,slot} of weaponChoices(s)){
     step(s,{slot},dt);assert.equal(current(s.w).id,id);
   }
@@ -179,7 +185,7 @@ for(const id of Object.keys(GUNS)){
     assert.deepEqual(actual,needed,id+' Mechanik nach Wechsel bei '+delay);
     assert.equal(r.events.slice(cut).filter(e=>e.action==='switch').length,1);
     assert.equal(current(weaponView(r.w)).id,slot);
-    assert.equal(r.shots().length,1);
+    assert.equal(r.shots().length,id==='bar'&&delay<17?0:1);
     assert.equal(r.w.pulses.length,0);
   }
 }
@@ -210,9 +216,80 @@ for(const id of Object.keys(GUNS)){
 {
   const r=testRig('mp');
   r.advance(10,{fire:true,impulse:.8});
-  const before=weaponKick({...r.state,t:r.state.t+dt});
+  const before=weaponKick({...r.state,t:r.state.t+dt},.5,false);
   r.tick({fire:true,impulse:.8});
   assert.ok(before>0);assert.equal(r.shots()[1].pitch,before);
+}
+// Das Bild darf zur Ruhe kommen, ohne dass sich in der Simulation der
+// Haltepunkt, die Streuung oder die Zielrichtung des nächsten Schusses ändert.
+for(const id of Object.keys(GUNS)){
+  const fire=(motion,impulse)=>{
+    const r=testRig(id);
+    for(let n=0;n<182;n++)r.tick({aim:true,fire:n>=70,pressed:n===70||n===115||n===166,motion,impulse});
+    return r.shots();
+  };
+  const reference=fire(false,.5);
+  assert.ok(reference.length>0);
+  for(const motion of [false,true])for(const impulse of [0,.4,1]){
+    assert.deepEqual(fire(motion,impulse),reference,id+' Blickoption verändert Ballistik');
+  }
+}
+// Die Zweitfunktionen werden über die normale Eingabe geschaltet. Bei
+// zu wenig Munition darf der zweite Lauf keinen zusätzlichen Treffer erzeugen.
+function alternate(id,mag=GUNS[id].cap){
+  const r=testRig(id);r.g.mag=mag;r.tick({alt:true});r.advance(30);
+  assert.equal(r.g.alt,true);return r;
+}
+for(const id of ['double','nail'])for(const mag of [1,2]){
+  const r=alternate(id,mag);
+  r.tick({pressed:true});
+  const [shot]=r.shots();
+  assert.equal(shot.alt,mag===2);assert.equal(r.g.mag,0);
+  if(id==='double'){
+    assert.equal(shot.pellets,mag*9);assert.equal(r.g.spent,mag);
+    r.advance(30);r.tick({reload:true});r.advance(230);
+    assert.equal(r.g.mag,2);assert.equal(r.g.spent,0);
+    assert.equal(r.events.filter(e=>e.type==='case').length,mag);
+  }else{
+    assert.equal(shot.damage,mag===2?97:48);assert.equal(shot.silent,mag===1);
+    assert.ok(!r.events.some(e=>e.type==='case'));
+  }
+}
+for(const [id,n,interval] of [['compact',2,.084],['lmg',5,.094]]){
+  for(const count of [1,n,n+1]){
+    const r=alternate(id,count);r.tick({pressed:true});r.advance(80);
+    assert.equal(r.shots().length,Math.min(count,n));
+    assert.equal(r.g.mag,Math.max(0,count-n));
+    assert.equal(r.w.burst,0);
+    for(let i=1;i<r.shots().length;i++)assert(Math.abs(r.shots()[i].time-r.shots()[0].time-interval*i)<1e-6);
+  }
+}
+{
+  const r=testRig('lmg'),s=testRig('lmg');s.state.p.crouch=true;
+  for(const rig of [r,s])rig.advance(188,{fire:true,aim:true});
+  assert(s.shots().at(-1).spread<r.shots().at(-1).spread*.35);
+  assert.equal(s.events.filter(e=>e.action==='belt').length,s.shots().length);
+}
+{
+  const r=alternate('lever');r.advance(120,{fire:true,aim:true});
+  assert.equal(r.shots().length,3);assert.equal(r.w.aim,0);assert.equal(r.g.mag,4);
+  r.advance(83);r.tick({reload:true});r.advance(86);
+  assert.equal(r.g.mag,5);r.tick({pressed:true});r.advance(43);
+  assert.equal(r.g.mag,4);assert.equal(r.w.reload,null);assert.equal(r.shots().length,4);
+}
+{
+  const r=alternate('paint');r.tick({pressed:true});r.advance(69);
+  assert.equal(r.shots()[0].damage,21);assert(r.shots()[0].silent&&r.shots()[0].alt);
+  assert.equal(r.g.mag,5);assert.equal(r.events.filter(e=>e.type==='case').length,0);
+}
+for(const heavy of [false,true]){
+  const r=heavy?alternate('bar'):testRig('bar');
+  r.tick({pressed:true});const swing=r.w.swing;
+  assert(!r.shots().length&&r.events.some(e=>e.action==='swing'));
+  r.advance(Math.floor(swing.duration*.34/dt));assert.equal(r.shots().length,0);
+  r.tick();assert.equal(r.shots()[0].time,swing.start+swing.duration*.34);
+  assert.equal(r.shots()[0].damage,heavy?135:67);
+  r.advance(100);assert(!r.w.swing&&r.shots().length===1&&r.g.mag===1&&!r.g.reserve);
 }
 // Keine Prüfmarke darf einen Schuss, Auswurf, Ladestand oder eine
 // Waffenfunktion ändern. Vor und nach jedem Handkontakt erneut abbrechen.
@@ -233,7 +310,7 @@ for(const id of Object.keys(GUNS)){
     const delay=Math.floor((mark.time-check.start)/dt)+delta;
     for(const stop of ['fire','aim','switch','repeat','pause','blocked','reload']){
       const r=testRig(id);
-      if(stop==='reload')r.g.mag--;
+      if(stop==='reload'&&id!=='bar')r.g.mag--;
       const before=structuredClone(r.g);
       r.tick({inspect:true});r.advance(delay);
       const heard=r.events.filter(e=>e.inspection).length;
@@ -242,17 +319,20 @@ for(const id of Object.keys(GUNS)){
       r.tick({pressed:stop==='fire',fire:stop==='fire',aim:stop==='aim',inspect:stop==='repeat',
         blocked:stop==='blocked',reload:stop==='reload'});
       assert.ok(!r.w.inspect,stop+' wurde bei '+id+' ignoriert');
-      if(stop==='reload'){
+      if(stop==='reload'&&id!=='bar'){
         assert.ok(r.w.reload);
         const reload=structuredClone(r.w.reload);
         r.tick({inspect:true});assert.deepEqual(r.w.reload,reload);
         cancelReload(r.w);
       }
-      if(stop==='aim'&&id!=='dual')assert.ok(r.w.aim>0);
+      if(stop==='aim'&&id!=='dual'&&id!=='bar')assert.ok(r.w.aim>0);
       if(stop==='fire'){
-        assert.equal(r.shots().length,1);
-        assert.equal(r.shots()[0].time,r.state.t);
-        assert.equal(r.g.mag+r.g.left,before.mag+before.left-1);
+        if(id==='bar'){assert.ok(r.w.swing);assert.equal(r.shots().length,0);}
+        else{
+          assert.equal(r.shots().length,1);
+          assert.equal(r.shots()[0].time,r.state.t);
+          assert.equal(r.g.mag+r.g.left,before.mag+before.left-1);
+        }
       }else{
         assert.equal(r.shots().length,0);
         assert.equal(r.g.mag+r.g.left+r.g.reserve,before.mag+before.left+before.reserve);
@@ -266,7 +346,8 @@ for(const id of Object.keys(GUNS)){
   // Gleichzeitig gedrückter Abzug hat Vorrang. Ein leeres Patronenlager
   // bleibt bei der Prüfung leer, auch der vorgespannte Hahn bleibt gespannt.
   const r=testRig(id);
-  r.tick({inspect:true,pressed:true});assert.equal(r.shots().length,1);assert.ok(!r.w.inspect);
+  r.tick({inspect:true,pressed:true});if(id==='bar')r.advance(17);
+  assert.equal(r.shots().length,1);assert.ok(!r.w.inspect);
   const empty=testRig(id);
   empty.g.mag=empty.g.left=0;
   if(id==='revolver')empty.g.spent=6;

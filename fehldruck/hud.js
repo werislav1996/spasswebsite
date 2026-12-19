@@ -1,3 +1,4 @@
+import {displayPoint,rounds,compatible} from './beute.js'
 import {desks,optionsAt,offered} from './story.js'
 import {gauges} from './pruefpult.js'
 import {noiseCue,floorGain} from './soundscape.js'
@@ -21,9 +22,14 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(markup.get(id)===html)return
   markup.set(id,html);$(id).innerHTML=html
  }
- let dialog=[],until=0,hintAt=0,words=[],pageAt=-1,shotAt=-1
- function reset(){dialog=[];until=hintAt=0;words=[];pageAt=shotAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
+ let paperDown=false,ammoUntil=0,dialog=[],until=0,hintAt=0,words=[],pageAt=-1,shotAt=-1
+ function reset(){paperDown=false;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;words=[];pageAt=shotAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
  function event(s,e){
+  if(e.type==='salvage'){
+   ammoUntil=s.t+1.76
+   const name=weaponSpec(s.w,s.w.slots.find(g=>g?.id===e.id)||s.w.slots[0]).name
+   $('salvage').textContent='+'+e.amount+'  ·  '+name
+  }
   if(e.type==='speechEnd'){
    dialog=[];until=0;$('bubble').hidden=true;audio.endSpeech?.()
   }
@@ -153,13 +159,14 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   label($('goal').firstElementChild,map?map.sections[s.stage-1]:(s.practice?'ÜBEN':'0'+s.stage+'   /   '+clock))
   label($('goal').lastElementChild,goal)
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
-  update('ammo','<small>'+weaponSpec(s.w,gun).name+(gun.alt?' • B':'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>')
+  $('salvage').hidden=ammoUntil<=t||s.mode!=='play'
+  update('ammo','<small>'+weaponSpec(s.w,gun).name+(gun.alt?' • B':'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'))
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s)
   $('prompt').hidden=!currentFocus&&!s.held&&!(s.pose?.id==='plate')
   if(s.pose?.id==='plate')$('hint').hidden=true
-  if(currentFocus||s.held)label($('prompt'),'F   '+(currentFocus?.text||'Ablegen'))
+  if(currentFocus||s.held)label($('prompt'),(mobile?'': 'F   ')+(currentFocus?.text||'Ablegen'))
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
   document.querySelector('[data-key=use]').hidden=!currentFocus&&!s.held&&s.pose?.id!=='plate'
   $('hint').hidden=t>hintAt
@@ -168,7 +175,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const cinema=s.mode==='ending'||s.mode==='finale'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play')return
-  if(!s.op&&!s.practice&&t<2.72){
+  if(currentFocus?.key==='call'||f.call)paperDown=true
+  if(!s.op&&!s.practice&&!paperDown&&t<2.72){
    const n=clamp((t-2.25)/.47),height=Math.min(.8*h,w*1.02),width=height*800/1024
    c.save();c.translate(mid,h*(.53+n));c.rotate(-.046+n*.32);c.drawImage(f.shot?pages[2]:pages[0],-width/2,-height/2,width,height);c.restore()
    if(f.shot&&t<2.22)text('PAK',mid+width*.29,h*.32,44,red,-.2)
@@ -204,7 +212,14 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const q=point(map.secret)
    if(dist(p,q)<4&&clear(s,a,q,.18))marker(q,false,'Sonderdruck')
   }
-  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<3.5&&view.aim<.5&&clear(s,a,e.drop,.2))marker(e.drop,false)
+  if(map&&s.items.bonus5&&view.aim<.5){
+   const b=displayPoint(s)
+   if(dist(p,b)<7&&clear(s,a,b,.24))marker(b,false,weaponSpec(s.w,s.items.bonus5).name)
+  }
+  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<2.46&&view.aim<.5&&Math.abs(e.drop.y-p.y)<.84&&clear(s,a,e.drop,.06)){
+   const g=e.drop.gun,n=rounds(s.w,g)
+   if(n||!compatible(s.w,g))marker(e.drop,false,n?'+'+n:weaponSpec(s.w,g).name)
+  }
   if(!map&&!s.practice&&view.aim<.5)for(const key of optionsAt){
    if(!offered(s,key)||currentFocus?.key===key)continue
    const q=desks[key],b=point(q.pos)

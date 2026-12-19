@@ -1,3 +1,4 @@
+import {processColors} from './druckspur.js'
 import {valves} from './revier.js'
 import {editions} from './extras.js'
 // Kurze Effekte im selben Weltkoordinatensystem wie der Treffer.
@@ -192,7 +193,7 @@ export function createFX(scene){
   function trace(a,b,c,w,duration=.099){
     Object.assign(traces[shot++%traces.length],{a:{...a},b:{...b},c,w,life:duration,full:duration});
   }
-  function printMarks(s){
+  function printMarks(s,live=false){
     // Der Spielstand besitzt die bleibenden Marken. Ihr Orientierungswinkel
     // hängt vom Aufschlagort ab und bleibt auch nach dem Laden gleich.
     for(const m of s.marks||[]){
@@ -200,10 +201,20 @@ export function createFX(scene){
       dir.set(m.nx,m.ny,m.nz).normalize();
       const angle=17*m.x+7*m.y+3*m.z;
       rot.setFromUnitVectors(axisZ,dir).multiply(twist.setFromAxisAngle(axisZ,angle));
+      if(m.effect==='paint'){
+        const size=.53+.091*Math.cos(angle)
+        put(scars,m.x+.013*dir.x,m.y+.013*dir.y,m.z+.013*dir.z,size,size,1,teal,0,0,0,0,rot)
+        continue
+      }
       const fibrous=m.mat==='paper'||m.mat==='wood',steel=m.mat==='metal';
-      const width=(fibrous?.245:steel?.149:.194)*(1+.14*Math.sin(angle));
+      const width=m.effect==='nail'?.128:(fibrous?.245:steel?.149:.194)*(1+.14*Math.sin(angle));
       put(scars,m.x+.011*dir.x,m.y+.011*dir.y,m.z+.011*dir.z,width,width,1,
         steel?0xbec6cb:fibrous?0xd2c3a8:white,0,0,0,fibrous?17:steel?18:16,rot);
+      if(live&&m.effect==='nail'){
+        const tip=add(m,dir,.124)
+        line(m,tip,.016,steelColor)
+        line(tip,add(m,dir,.138),.033,black)
+      }
     }
     for(const e of s.stamps||s.enemies){
       const p=e.tableHit;
@@ -230,7 +241,12 @@ export function createFX(scene){
   }
   function fracture(s,e,options){
     const p=e.pos,n=e.normal||{x:0,y:1,z:0},b=fixtures.get(s.op||'story').get(e.id);
-    const glass=e.kind==='pane',lamp=e.kind==='lamp',large=e.level===2;
+    const glass=e.kind==='pane'||e.kind==='screen',lamp=e.kind==='lamp',large=e.level===2;
+    if(e.kind==='inkCan'){
+      const tint=processColors[Number(e.id.slice(-1))]??teal
+      for(let j=0;j<24;j++)toss('ink',p,n.x*2+signed()*1.72,1.58+signed()*1.65,n.z*2+signed()*1.72,.055+random()*.115,j%3?tint:0x28252b,.51+random()*.43)
+      return
+    }
     if(e.kind==='roll'&&b)tears.set(e.id,{...p,at:s.t});
     const count=glass?38:lamp?19:large?29:18;
     for(let j=0;j<count;j++){
@@ -259,7 +275,7 @@ export function createFX(scene){
   }
   function spray(s,e,options) {
     const full=options.gore==='full',dry=options.gore==='off',point=e.at;
-    const narrow=e.id==='bow',burst=e.id==='mp',fan=e.id==='pump';
+    const narrow=e.id==='bow'||e.id==='nail',burst=e.id==='mp'||e.id==='lmg',fan=e.id==='pump'||e.id==='double';
     const lots=fan?12:e.heavy?17:narrow?5:burst?4:8;
     const width=narrow?.09:fan?1.17:burst?.24:.64;
     const weight=e.heavy?1.5:1;
@@ -279,9 +295,9 @@ export function createFX(scene){
     if(e.type==='damage'){fracture(s,e,options);return;}
     if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
-      if(e.id==='bow')return;
+      if(['bow','paint','bar'].includes(e.id))return;
       const origin=e.origin;
-      if(!e.silent && (s.w.chain>=4||e.id==='pump'||e.id==='revolver'||e.id==='rifle')&&s.t-lastCloud>.074){
+      if(!e.silent && (s.w.chain>=4||['pump','double','lmg','lever','revolver','rifle'].includes(e.id))&&s.t-lastCloud>.074){
         lastCloud=s.t;
         for(let j=0;j<3;j++)toss('smoke',origin,signed()*.38,.26+random()*.32,signed()*.36,.104,grey,.42+random()*.08);
       }
@@ -289,15 +305,17 @@ export function createFX(scene){
     }
     if(e.type==='case'){
       const v=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),left=e.hand==='L'?-1:1;
-      const p=add(muzzle(s,e.hand),v,e.id==='pump'||e.id==='rifle'?-.49:-.225);
+      const cartridge=e.id==='pump'||e.id==='double',long=['rifle','lmg','lever'].includes(e.id);
+      const p=add(muzzle(s,e.hand),v,cartridge||long?-.49:-.225);
       const vel=left*(1.7+random()*1.25);
       toss('case',p,side.x*vel-v.x*.8,1.7+random()*.6,side.z*vel-v.z*.8,
-        e.id==='pump'?.116:e.id==='rifle'?.099:.071,e.id==='pump'?ox:brass,3.4+random()*.82);
+        cartridge?.116:long?.099:.071,cartridge?ox:brass,3.4+random()*.82);
       return;
     }
-    if(e.type==='trace'){trace(e.start,e.end,white,.016,.075);return;}
+    if(e.type==='trace'){trace(e.start,e.end,e.id==='paint'?teal:e.id==='nail'?steelColor:white,e.id==='paint'?.045:.016,.075);return;}
     if(e.type==='hostile'){
-      trace(e.pos,e.end,e.id==='rifle'?red:white,e.id==='rifle'?.038:.018,.111);
+      if(e.pellets)for(const end of e.pellets)trace(e.pos,end,brass,.012,.08)
+      else trace(e.pos,e.end,e.id==='rifle'?red:e.id==='lmg'?brass:white,e.id==='rifle'?.038:.018,.111);
       if(!options.flash)toss('flash',e.pos,0,0,0,.35,white,.09);
       return;
     }
@@ -309,7 +327,16 @@ export function createFX(scene){
       }
       lay(s,e.pos,black,3.78,0,8);return;
     }
+    if(e.type==='splash'){
+      const size=e.radius?2.25:.86
+      for(let j=0;j<(e.radius?28:13);j++){
+        const a=2.4*j,v=size*(1+1.82*random())
+        toss('ink',e.pos,Math.sin(a)*v,(random()-.24)*v,Math.cos(a)*v,.05+.086*random(),j%4?teal:0x008f92,.36+random()*.41)
+      }
+      return
+    }
     if(e.type==='impact'){
+      if(e.id==='paint')return;
       const p=e.pos,hard=e.mat==='metal'||e.mat==='tile',glass=e.mat==='glass';
       const n=Math.min(18,(e.force||2)*(hard?2:1)+2),normal=e.normal;
       for(let i=0;i<n;i++) {
@@ -322,7 +349,7 @@ export function createFX(scene){
       if(!normal&&!e.damageId)scar(s,p,black,glass?.45:.16,glass?0:4,9);
       return;
     }
-    if(e.type==='blood'&&!e.ko){spray(s,e,options);return;}
+    if(e.type==='blood'&&!e.ko&&e.id!=='paint'){spray(s,e,options);return;}
     if(e.type!=='kill'||e.ko)return;
     if(s.enemies[e.target]?.kind==='radio'){
       const radio=toss('radio',e.at,1.23,1.8,2.7,.344,charcoal,3.8);
@@ -399,6 +426,8 @@ export function createFX(scene){
       put(shards,x,y,z,sizeNow,sizeNow*.71,1,c,flat?-R:angle,flat?0:angle*.61,angle*.4);
     }else if(kind==='paper'){
       put(bits,x,y,z,sizeNow,.009,sizeNow*.65,c,a.bounces?0:angle,angle*.47);
+    }else if(kind==='ink'){
+      put(blob,x,y,z,sizeNow,a.bounces?.008:sizeNow,sizeNow,c)
     }else if(kind==='drop'||kind==='spark'){
       const length=kind==='spark'?.046:a.payload===2?.094:a.payload===1?.06:.041;
       line(a,{x:x-dx*length,y:y-dy*length,z:z-dz*length},sizeNow*(kind==='spark'?.13:.53),c,true);
@@ -446,6 +475,14 @@ export function createFX(scene){
     const p=s.p;
     for(const e of s.enemies){
       if(e.hp<=0||e.group>s.stage||dist(e,p)>46)continue;
+      if(e.wind>s.t&&e.aim&&e.kind==='sniper'&&s.armory===5&&!e.disarmed){
+        const src=eyes(e),target=e.aim,d=len(src,target)
+        const v={x:(target.x-src.x)/(d||1),y:(target.y-src.y)/(d||1),z:(target.z-src.z)/(d||1)}
+        const a=add(src,v,.51),end=wall(s,a,v,d).at
+        const u=clamp((s.t-e.raise)/(e.wind-e.raise||1))
+        put(glows,a.x,a.y,a.z,.21+.23*u,.21+.23*u,.21+.23*u,brass)
+        line(a,end,.008+.009*u,brass)
+      }
       if(e.wind>s.t&&e.aim&&e.kind==='boss'){
         const a=eyes(e),r=clamp((s.t-e.raise)/(e.wind-e.raise||1));
         if(e.shield) {
@@ -517,7 +554,7 @@ export function createFX(scene){
     t=s.t;optionsGore=options.gore!=='off';
     loosePaper(s);
     for(const pool of pools)pool.count=0;
-    printMarks(s);paperTears(s);
+    printMarks(s,true);paperTears(s);
     for(const a of particles)animate(s,a,dt,options);
     for(const a of decals)if(a.life>0){
       a.life-=dt;if(a.life<=0||!optionsGore&&(a.c===red||a.c===ox))continue;

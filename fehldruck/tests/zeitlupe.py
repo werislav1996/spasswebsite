@@ -5,6 +5,7 @@ Die Simulation wird in kleinen Schritten abgetastet. Gemessen werden die
 Modellpose und der Startauftrag für den Audiopuffer, keine Lautsprecherlatenz.
 """
 import argparse
+from base64 import b64decode
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -47,29 +48,95 @@ MEASURE = r"""async()=>{
    r.clear();rig.render(r,s,dt,option);
    const root=rig.scene.children[0];
    const groups=obj=>obj.children.filter(o=>o.isGroup);
-   const flare=o=>o.children.some(m=>m.geometry?.type==='ShapeGeometry');
+   const flare=o=>o.name==='Mündungslicht';
    const body=groups(root).find(o=>o.visible&&groups(o).some(flare));
    const nodes=groups(body),trigger=nodes.find(o=>o.position.y===-26&&o.position.z===-38);
-   assert(trigger&&r.info.render.calls>0,'Kein gezeichnetes Abzugsmodell');
+   assert((trigger||body.name==='bar-R')&&r.info.render.calls>0,'Kein gezeichnetes Waffenmodell');
    const flash=nodes.find(flare);
-   return {abzug:trigger.rotation.x,blitz:flash.visible,winkel:body.rotation.x,
+   return {abzug:trigger?.rotation.x??0,blitz:flash.visible,winkel:body.rotation.x,
      schlitten:body.getObjectByName('slide')?.position.z,
      vorderschaft:body.getObjectByName('pump')?.position.z,
      hebel:body.getObjectByName('bolt')?.rotation.z};
  }
+ if(window.contactSheets){
+   // Gerenderte Griffposition, Inspektion, Kontakt und Anschlag nebeneinander.
+   const families=[['double','lmg','lever','compact'],['paint','nail','bar','pump']];
+   for(const ids of families){
+     const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d');
+     sheet.width=4*480;sheet.height=ids.length*270;
+     r.setClearColor(0x857967);
+     for(const [j,id] of ids.entries())for(let k=0;k<4;k++){
+       const s=fresh(id),g=W.current(s.w);
+       if(k===1){
+         W.updateWeapons(s,{inspect:true},dt);s.t+=s.w.inspect.duration*.48;
+       }else if(k===2){
+         if(id==='bar'){W.updateWeapons(s,{pressed:true},dt);s.t+=.41*.34;}
+         else{
+           g.mag=0;if(id==='double')g.spent=2;
+           W.updateWeapons(s,{reload:true},dt);s.t+=s.w.reload.duration*(id==='double'?.58:id==='lever'?.49:.54);
+         }
+       }
+       W.updateWeapons(s,{},dt);
+       if(k===3){
+         if(id==='bar'){g.alt=true;W.updateWeapons(s,{pressed:true},dt);s.t+=.71*.23;}
+         else s.w.aim=1;
+       }
+       readPose(s);
+       ctx.drawImage(r.domElement,k*480,j*270,480,270);
+       ctx.fillStyle='#fff';ctx.font='bold 16px monospace';ctx.fillText(W.GUNS[id].name,k*480+10,j*270+20);
+     }
+     window.contactSheets.push(sheet.toDataURL('image/png').split(',')[1]);
+   }
+ }
+ {
+   const ids=['double','lmg','lever','compact','paint','nail','bar'];
+   const sheet=window.contactSheets&&document.createElement('canvas');
+   if(sheet){sheet.width=ids.length*195;sheet.height=844;}
+   r.setSize(390,844);
+   for(const [column,id] of ids.entries())for(let j=0;j<2;j++){
+     const s=fresh(id),g=W.current(s.w);
+     const body=rig.scene.getObjectByName(id+'-R');
+     if(j===1){
+       if(id==='bar'){W.updateWeapons(s,{pressed:true},dt);s.t+=.41*.34;}
+       else{
+         g.mag=0;
+         if(id==='double')g.spent=2;
+         W.updateWeapons(s,{reload:true},dt);
+         s.t+=s.w.reload.duration*({double:.52,paint:.462,lmg:.618,nail:.41}[id]??.489);
+       }
+       W.updateWeapons(s,{},dt);
+     }
+     readPose(s);
+     const grip=new THREE.Vector3(3,-66,8).applyMatrix4(body.matrixWorld).project(rig.camera);
+     assert(Number.isFinite(grip.x+grip.y)&&Math.abs(grip.x)<1&&Math.abs(grip.y)<1,id+' Griff ausserhalb des Hochformats');
+     if(sheet)sheet.getContext('2d').drawImage(r.domElement,column*195,j*422,195,422);
+   }
+   r.setSize(640,360);
+   if(sheet)window.contactSheets.push(sheet.toDataURL('image/png').split(',')[1]);
+ }
  for(const id of Object.keys(W.GUNS)){
    const s=fresh(id),g=W.current(s.w),events=[];
    const rest=readPose(s),before=starts.length,base=s.t;
-   W.updateWeapons(s,{pressed:true,fire:true},dt,e=>{
+   const hear=e=>{
      events.push(e);
      if(e.type==='shot')assert(audio.shot(e.id,e.silent),id+' Schuss verworfen');
-   });
+   };
+   W.updateWeapons(s,{pressed:true,fire:true},dt,hear);
+   if(id==='bar'){
+     assert(!events.some(e=>e.type==='shot')&&events.some(e=>e.action==='swing'),'Schlag ohne Ausholen');
+     s.t=base+.41*.34;
+     W.updateWeapons(s,{},dt,hear);
+     const contact=readPose(s);
+     assert(events.some(e=>e.type==='shot'&&near(e.time,s.t))&&!contact.blitz&&g.mag===1,'Kontakt Brechstange');
+     results.push({id,contact:s.t-base});continue;
+   }
    const event=events.find(e=>e.type==='shot'),sound=starts[before];
    assert(event?.time===base&&s.w.pulses.at(-1).time===event.time,id+' Impulsversatz');
    assert(sound&&near(sound.when,audio.stats().lastShot.at)&&sound.when<=sound.now+.001,
       id+' Ton nicht sofort eingeplant');
    assert(sound.pcm>=0&&sound.pcm<15,id+' Pufferanfang unplausibel '+sound.pcm);
    const keys=id==='pump'?[0,60,230,410,620,820]:id==='rifle'?[0,190,350,510,765,870]:
+      id==='lever'?[0,73,161,328,512,680]:
       [0,16,45,95,170];
    const frames=keys.map(ms=>{
      const target=base+ms*.001;
@@ -81,10 +148,10 @@ MEASURE = r"""async()=>{
      return readPose(s);
    });
    const [start,back,high,low,end]=frames;
-   assert(rest.abzug===0&&!rest.blitz&&start.abzug>.35&&start.blitz===(id!=='bow'),id+' Schussbeginn');
+   assert(rest.abzug===0&&!rest.blitz&&start.abzug>.35&&start.blitz===!['bow','paint','nail'].includes(id),id+' Schussbeginn');
    assert(!frames.at(-1).blitz&&frames.at(-1).abzug===0,id+' Rückkehr');
    const cases=events.filter(e=>e.type==='case').map(e=>Math.round((e.time-base)*1000));
-   if(['pistol','mp','carbine','dual'].includes(id)){
+   if(['pistol','mp','carbine','dual','compact'].includes(id)){
      assert(back.schlitten>35&&low.schlitten===0&&back.blitz&&!high.blitz,id+' Verschluss');
      assert(cases.length===1&&cases[0]===16,id+' Hülse');
    }
@@ -102,7 +169,19 @@ MEASURE = r"""async()=>{
      assert(cases.length===1&&cases[0]===425,'Gewehrhülse');
    }
    if(id==='bow'||id==='revolver')assert(cases.length===0,id+' unerwartete Hülse');
+   if(id==='lever')assert(cases.length===1&&cases[0]===327,'Auswurf beim Rückhub');
+   if(id==='lmg')assert(cases.length===1&&cases[0]===20,'Gurtauswurf');
+   if(['double','paint','nail'].includes(id))assert(!cases.length,id+' falscher Auswurf');
    results.push({id,frames:keys,firstSampleMs:+sound.pcm.toFixed(3),cases});
+ }
+ for(const touch of ['vanAt','reachAt']){
+   const s=fresh('pistol'),root=rig.scene.getObjectByName('Hand-L');
+   readPose(s);const rest=root.position.clone();
+   s.flags={call:touch==='vanAt'};s[touch]=s.t;s.t+=.202;readPose(s);
+   assert(rest.distanceTo(root.position)>95,touch+' ohne Handbewegung');
+   assert(touch==='vanAt'?root.position.z< -574:root.position.y< -179,touch+' falsche Bewegung');
+   W.updateWeapons(s,{pressed:true},dt);assert(readPose(s).blitz,touch+' sperrt den Abzug');
+   assert(rest.distanceTo(root.position)<12,touch+' hält die Hand nach dem Schuss fest');
  }
  for(const setting of ['leer','reduziert','gedämpft']){
    const s=fresh('pistol'),g=W.current(s.w);
@@ -178,6 +257,13 @@ MEASURE = r"""async()=>{
    case 'rifle':assert(part('knob').rotation.y>.4,'Optikturm dreht nicht');break;
    case 'pump':assert(part('gate').rotation.x< -.28,'Ladeklappe bewegt sich nicht');break;
    case 'carbine':assert(Math.abs(part('fold').rotation.x)<.01,'Klappvisier öffnet nicht');break;
+   case 'double':assert(part('Kipplauf').rotation.x<-.7,'Flinte bleibt verriegelt');break;
+   case 'lever':assert(part('Unterhebel').rotation.x>.14,'Hebel bleibt starr');break;
+   case 'lmg':assert(part('Gurtdeckel').rotation.x<-1,'Deckel klemmt');break;
+   case 'compact':assert(part('mag').position.y<-186,'Magazinprobe fehlt');break;
+   case 'paint':assert(part('Schwenkarm').rotation.z>1.6,'Kapselrad schwenkt nicht aus');break;
+   case 'nail':assert(part('Druckventil').rotation.x>1,'Ventil blockiert');break;
+   case 'bar':assert(hand.position.distanceTo(gun.position)>390,'Klaue nicht geprüft');break;
    case 'dual':{
      const left=rig.scene.getObjectByName('dual-L');
      drawAt(.61);assert(frames[0].y>0&&gun.position.y< -85&&left.visible&&left.position.y>0,
@@ -222,7 +308,7 @@ MEASURE = r"""async()=>{
    }
    changesOfMag.push(id);
  }
- assert(strikes.size===8,'Gleiche Kontaktposition für verschiedene Waffen');
+ assert(strikes.size===Object.keys(W.GUNS).length,'Gleiche Kontaktposition für verschiedene Waffen');
  // Wirkliche Zeichenspannen des Messingfensters messen, einschliesslich
  // leerer Magazine, einzeln gefüllter Rohre und beider Seiten der Doppelwaffe.
  function brass(group){
@@ -233,6 +319,7 @@ MEASURE = r"""async()=>{
  }
  let counts=0;
  for(const [id,spec] of Object.entries(W.GUNS)){
+   if(id==='bar')continue;
    const s=fresh(id),body=rig.scene.getObjectByName(id+'-R'),g=W.current(s.w);
    W.updateWeapons(s,{inspect:true},dt);
    s.t+=s.w.inspect.duration*(id==='revolver'?.45:.65);
@@ -244,6 +331,10 @@ MEASURE = r"""async()=>{
      if(id==='revolver'){
        const primers=Array.from({length:6},(_,i)=>body.getObjectByName('Zündhütchen-'+i));
        assert(primers.every(o=>o.parent.visible)&&primers.filter(o=>o.visible).length===n,'Scharfe und leere Kammern');
+     }else if(id==='double'){
+       assert([-1,1].filter(k=>body.getObjectByName('Patrone-'+k).visible).length===n,'Flintenläufe');
+     }else if(id==='paint'){
+       assert(Array.from({length:6},(_,i)=>body.getObjectByName('Farbkapsel-'+i)).filter(o=>o.visible).length===n,'Trommelstand');
      }else if(id==='bow'){
        assert(body.getObjectByName('arrow').visible===!!n,'Sichtbarer Bolzen');
      }else{
@@ -365,6 +456,7 @@ MEASURE = r"""async()=>{
  }
  let cuts=0;
  for(const id of Object.keys(W.GUNS)){
+   if(id==='bar')continue;
    function empty(){
      const s=fresh(id),g=W.current(s.w);
      g.mag=0;g.left=0;
@@ -394,6 +486,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root',nargs='?',type=Path,default=GAME.parent)
     parser.add_argument('--gpu',action='store_true')
+    parser.add_argument('--shots',type=Path,help='Ordner für Kontaktbögen im Quer- und Hochformat')
     args=parser.parse_args()
     root=args.root.resolve()
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(root))) as host, sync_playwright() as pw:
@@ -410,11 +503,19 @@ def main():
                 '<script src="../assets/cast/three.min.js"></script>'
                 '<script src="../assets/audio/clips.js"></script>'))
             page.goto(f"http://127.0.0.1:{host.server_port}/fehldruck/zeitlupe")
+            if args.shots:
+                page.evaluate("window.contactSheets=[]")
             page.evaluate("()=>{window.result=("+MEASURE+")()}")
             page.wait_for_function("!!window.go")
             page.locator("button").click()
             page.wait_for_function("window.ready!==undefined")
-            data=page.evaluate("()=>{go();return result}")
+            try:
+                data=page.evaluate("()=>{go();return result}")
+            finally:
+                if args.shots:
+                    args.shots.mkdir(parents=True,exist_ok=True)
+                    for number,src in enumerate(page.evaluate("window.contactSheets"),1):
+                        (args.shots/f"waffen-{number}.png").write_bytes(b64decode(src))
             assert not errors,errors
             for row in data["results"]:
                 print(row)

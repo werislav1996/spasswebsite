@@ -407,5 +407,13 @@ export const stimmen = {
  "Diana/Die Uhr auf dem Beleg gehörte dem Korrektor. Die Krone war abgebrochen.": [
   3893227,
   70226
+ ],
+ "Diana/Ich warte am Tor. Gib mir ein Zeichen.": [
+  3963453,
+  32357
+ ],
+ "Diana/Verstanden. Hinter mir hast du Deckung.": [
+  3995810,
+  36248
  ]
 };

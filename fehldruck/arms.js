@@ -2,6 +2,7 @@ import {current,GUNS,weaponView,weaponSpec} from './weapons.js';
 import {PI,bake,group,plateLight,glove,sleeve,join} from './arms-mesh.js';
 import {firearm} from './arms-models.js';
 import {props,act} from './arms-actions.js';
+import {workPose,workHands} from './arms-work.js';
 
 const T=globalThis.THREE;
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -10,6 +11,7 @@ const clamp=t=>Math.max(0,Math.min(1,t)),smooth=t=>(t=clamp(t),t*t*(3-2*t));
 const ramp=(t,a,b)=>smooth((t-a)/(b-a));
 const pulse=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
 const mix=(a,b,u)=>a+(b-a)*u;
+const peakTime={mp:.17,revolver:.19,lmg:.228,lever:.182,compact:.134,paint:.242,nail:.105,double:.128};
 
 export function recoil(id,t){
   if(t<0)return 0;
@@ -17,7 +19,7 @@ export function recoil(id,t){
   if(u>=1)return 0;
   if(id==='pistol'||id==='dual')return .69*ramp(t,0,.016)+.31*ramp(t,.016,.045)-.871*ramp(t,.045,.095)-.129*ramp(t,.095,.17);
   if(id==='pump')return ramp(t,0,.060)*(1-.78*ramp(t,.060,.23)-.22*ramp(t,.23,.41));
-  const peak=id==='mp'?.17:id==='revolver'?.19:.14;
+  const peak=peakTime[id]??.14;
   return ramp(u,0,peak)*(1-ramp(u,peak,1))*(1-.14*Math.sin(PI*u));
 }
 function track(g,parent,x,y,z,rx=0,ry=0,rz=0,f=1){
@@ -37,7 +39,14 @@ const poses={
   revolver:[[109,-22,-291,.16,1.21,.13],[89,-13,-285,.06,.57,.86]],
   rifle:[[93,-57,-529,.15,1.21,.04],[86,-75,-482,.21,.96,.49]],
   pump:[[112,-24,-506,.14,1.27,-.12],[82,3,-522,-.02,1.09,-1.29]],
-  carbine:[[103,-53,-492,.07,1.19,.16],[92,-55,-506,.16,.96,.54]]
+  carbine:[[103,-53,-492,.07,1.19,.16],[92,-55,-506,.16,.96,.54]],
+  double:[[120,-41,-478,.087,1.26,-.19],[71,5,-446,-.11,1.04,-.56]],
+  lmg:[[136,-41,-538,.086,1.14,.13],[103,-68,-503,.089,.91,-.58]],
+  lever:[[108,-27,-481,.135,1.17,.11],[95,12,-445,.105,1.07,.76]],
+  compact:[[66,-9,-218,.05,1.24,.21],[78,17,-239,-.05,.91,.81]],
+  paint:[[93,-12,-401,.083,1.19,.07],[93,14,-391,.05,.66,.12]],
+  nail:[[105,-13,-367,.07,1.27,.06],[88,4,-344,.048,.57,-.43]],
+  bar:[[116,-3,-484,.41,.924,-.24],[125,-24,-423,.148,1.13,1.24]]
 };
 function examine(a,g,w,t,view){
   const {id,side,body}=a,{fit}=view;
@@ -64,7 +73,7 @@ function examine(a,g,w,t,view){
     rx=mix(from[3],to[3],second);ry=mix(from[4],to[4],second);rz=mix(from[5],to[5],second);
     if(id==='pistol'&&g.alt){x+=38;z-=52;}
   }
-  const short=id==='pistol'||id==='revolver'||id==='dual';
+  const short=id==='pistol'||id==='revolver'||id==='dual'||id==='compact';
   const portrait=1-fit;
   x*=1-.39*portrait;
   z-=(short?440:id==='mp'?771:1170)*portrait;
@@ -130,11 +139,19 @@ const strikes={
   // Diagonaler Hieb mit dem Gehäuse unter dem Reflexvisier.
   carbine:[[191,-59,-383,.39,1.02,-.37],[144,-116,-568,-.24,.91,1.12]],
   // Eine Pistole pariert, die andere geht vor.
-  dual:[[181,-117,-309,.29,.14,-.04],[64,-53,-579,.61,.32,-.63]]
+  dual:[[181,-117,-309,.29,.14,-.04],[64,-53,-579,.61,.32,-.63]],
+  double:[[211,-119,-401,.16,.78,.14],[122,-71,-567,.19,1.49,.32]],
+  lmg:[[183,-172,-412,.28,.55,.41],[109,-42,-539,.02,.76,-.92]],
+  lever:[[169,-94,-435,.29,.22,-.07],[61,-33,-634,.085,.38,-.32]],
+  compact:[[193,-143,-302,-.16,.33,.25],[-23,12,-515,.68,-.25,-.29]],
+  paint:[[161,-128,-328,.12,.72,.19],[74,-41,-617,.14,.81,-.62]],
+  nail:[[141,-86,-287,.28,.09,-.14],[9,-44,-631,.029,.14,-.096]],
+  bar:[[236,-74,-313,.62,-.84,-.28],[51,-57,-556,.052,.094,-.64]],
+  overhead:[[101,79,-326,1.64,.011,.24],[14,-83,-581,.112,.026,.036]]
 };
 function strikePose(a,view){
   const {u,fit}=view,{side,body,id}=a;
-  const [from,to]=strikes[id],parry=id==='dual'&&side<0;
+  const [from,to]=strikes[view.heavy?'overhead':id],parry=id==='dual'&&side<0;
   const hit=ramp(u,.135,.34),recover=ramp(u,.394,.93);
   const weight=ramp(u,0,.132)*(1-recover);
   const arc=Math.sin(PI*hit),swing=parry?.37:1;
@@ -167,7 +184,7 @@ function loadedRounds(parts,n,cap){
 // Gürtel, greift beide Magazine und dreht sie nebeneinander unter den
 // Schacht. An der Verriegelung tauschen die zwei Modelle ihre Aufgaben.
 function retain(a,g,initial,rp){
-  const {mag,spare,side,id}=a,[x,y,z]=a.magHome,short=id==='pistol';
+  const {mag,spare,side,id}=a,[x,y,z]=a.magHome,short=id==='pistol'||id==='compact';
   const draw=1-ramp(rp,.042,.195),seat=ramp(rp,.484,.69),put=ramp(rp,.69,.848);
   const pull=ramp(rp,.2,.371)*(1-seat),turn=ramp(rp,.344,.512);
   const arc=Math.sin(turn*PI),span=short?41:48,back=short?34:47;
@@ -184,7 +201,7 @@ function retain(a,g,initial,rp){
 }
 function exchange(a,g,reload,rp,weight,u){
   const {id,mag,spare,side}=a,[x,y,z]=a.magHome;
-  const short=id==='pistol'||id==='dual',left=side<0,cap=GUNS[id].cap;
+  const short=id==='pistol'||id==='dual'||id==='compact',left=side<0,cap=GUNS[id].cap;
   const initial=left?reload?.initialLeft:reload?.initial;
   if(initial>0&&id!=='dual')return retain(a,g,initial,rp);
   const n=left?g.left:g.mag;
@@ -193,7 +210,7 @@ function exchange(a,g,reload,rp,weight,u){
   // von unten, kippt auf die Schachtachse und rastet an der Tonmarke ein.
   const keep=!!reload&&!empty&&rp<.69;
   const check=weight*(id==='dual'?pulse(u,left?.42:.11,left?.51:.21,left?.68:.33,left?.77:.44):
-    id==='mp'?pulse(u,.346,.43,.508,.55):pulse(u,.52,.617,.732,.816));
+    id==='mp'?pulse(u,.346,.43,.508,.55):id==='compact'?pulse(u,.29,.39,.56,.65):pulse(u,.52,.617,.732,.816));
   const extract=id==='dual'?35:short?96:id==='mp'?23:21;
   const lift=rp<.69?out:0,fall=empty&&rp<.69?clamp((rp-.208)/.236):0;
   const tuck=keep?ramp(rp,.43,.648):0;
@@ -211,11 +228,37 @@ function exchange(a,g,reload,rp,weight,u){
   loadedRounds(a.feeder,reload&&rp<.69?initial:n,cap);
   if(spare.visible)loadedRounds(a.spareFeeder,Math.min(cap,initial+g.reserve),cap);
 }
+// Ein Griff ans Pult oder zur Tasche verwendet die freie Hand. Ein Schuss
+// übernimmt im selben Bild wieder beide Hände und die unveränderte Mündung.
+function interact(rig,s,fit,free){
+  const {t,w}=s;
+  if(s.pose||s.held||w.reload||w.mode||w.inspect||w.swing||w.held||t-w.last<.19)return;
+  const call=s.flags?.call?s.vanAt:-10,button=call>(s.reachAt??-10);
+  const u=(t-(button?call:s.reachAt??-10))/(button?.462:.416);
+  if(u<=0||u>=1)return;
+  const left=rig.L,dual=rig.guns.dual[1].body;
+  const weight=free*pulse(u,.025,.385,.533,1);
+  if(dual.visible){
+    dual.position.y-=313*weight;
+    dual.updateMatrixWorld(true);
+    track(left.g,dual,-3,-66,8,-.13,0,0);
+    return;
+  }
+  const reach=cycleHand(u),press=pulse(u,.306,.411,.498,.578);
+  tmp.set((-63-43*reach)*fit,button?-52+17*reach:-143-63*reach,button?-539-54*press:-412-93*reach);
+  left.g.position.lerp(tmp,weight);
+  q.setFromEuler(angles.set(button?.04:-.35,button?-.12:-.53,button?.88:1.123,'YXZ'));
+  left.g.quaternion.slerp(q,weight);
+  left.finger.rotation.x+=(button?-.27:.73)*weight;
+  left.finger.rotation.y-=weight*(button?.79:.18);
+  left.thumb.rotation.x-=.52*weight*press;
+}
+const cycleHand=u=>Math.sin(Math.PI*ramp(u,.127,.898));
 function mount(rig,s,a,view){
   const {t,w,p}=s,g=current(w),spec=weaponSpec(w,g),id=g.id;
   const {side,body}=a,hand=side<0?'L':'R',main=rig[hand],off=rig[side<0?'R':'L'];
   const {fit,free,amount,aim,shake,run,bob,nod,lag,step,drop,raise,reach}=view;
-  const dual=id==='dual',short=dual||id==='pistol'||id==='revolver',scope=id==='rifle'||id==='bow';
+  const dual=id==='dual',short=dual||id==='pistol'||id==='revolver'||id==='compact',scope=id==='rifle'||id==='bow';
   const reload=w.reload,elapsed=reload?t-reload.start:0;
   const progress=reload?clamp(elapsed/reload.duration):0;
   const rp=dual?clamp(progress*2-(side<0?1:0)):progress;
@@ -242,7 +285,8 @@ function mount(rig,s,a,view){
   }
   const age=mostRecent?t-mostRecent.time:20;
   const swing=age<.18?Math.sin(PI*age/.18)*Math.exp(-age*16):0;
-  const kick=impulse*spec.kick*PI/180*(1-aim*.68)*amount;
+  const heavy=mostRecent?.alt&&(id==='double'||id==='nail');
+  const kick=impulse*spec.kick*PI/180*(1-aim*.68)*amount*(heavy?1.51:1);
   // Masse der Schulterstütze und ein kleiner seitlicher Sattelimpuls.
   // Aus der Schussnummer abgeleitet, damit Zeitlupe und Wiederholung übereinstimmen.
   const bias=mostRecent?((mostRecent.seed>>>8)%23-11)/11:0;
@@ -251,16 +295,24 @@ function mount(rig,s,a,view){
   const roll=(.023+.018*bias)*rock*spec.kick/4;
   const pump=id==='pump'?pulse(age,.23,.41,.46,.65):0;
   const charge=id==='rifle'?pulse(age,.318,.51,.55,.765):0;
-  const loadRoll=id==='pump'?-1.18:id==='revolver'?.58:a.mag?(short?-.48:-.53):.76;
+  // Anschlagschulter, Verschluss und Ladearm geben zu unterschiedlichen
+  // Zeitpunkten nach. Der Lauf bleibt beim ersten Schuss auf dem Ziel.
+  const braceIn=amount*free;
+  const drive=id==='mp'?.32*clamp((w.chain-1)/6):id==='lmg'?.61*clamp((w.chain-1)/10):0;
+  const after=drive*braceIn*(1-ramp(age,.028,.279));
+  const twist=(id==='revolver'?.172:dual?.083:id==='carbine'?-.052:0)*braceIn*pulse(age,0,.052,.079,spec.settle);
+  const catchMag=(id==='mp'?1.22:id==='carbine'?.76:id==='pistol'?.43:id==='compact'?.32:0)*
+    braceIn*(initial===0?1:.58)*pulse(rp,.651,.691,.704,.771);
+  const loadRoll=id==='pump'?-1.18:id==='revolver'?.58:id==='lever'?.94:id==='double'?.29:id==='lmg'?-.24:id==='nail'?.53:a.mag?(short?-.48:-.53):.76;
   const present=a.mag?loading:0;
   const seat=loading*pulse(rp,.63,.685,.69,.76);
-  const flash=mostRecent&&!mostRecent.suppress&&id!=='bow'&&age>=0&&
+  const flash=mostRecent&&!mostRecent.suppress&&a.flash.children.length>0&&age>=0&&
     (age<.028||mostRecent.serial!==a.seen&&age<.068);
   const rest=free*(short?-.049:-.023);
   body.visible=reach<.96;
   const hipX=dual?207:short?139:id==='bow'?123:151;
-  const hipY=short?-113:scope?-166:-149;
-  const hipZ=short?-369:-373;
+  const hipY=short?-113:scope||id==='lmg'?-166:id==='bar'?-62:-149;
+  const hipZ=id==='compact'?-310:id==='bar'?-335:short?-369:-373;
   const adsZ=scope?-212:short?-325:-284;
   const fitting=(1-fit)*free;
   const pushed=(short?14:20)*compression*amount*(.76+.057*spec.kick)+rock*spec.kick*1.34;
@@ -276,19 +328,28 @@ function mount(rig,s,a,view){
     side*((short?.214:.17)*free*fit+lag*.14+.24*loading+.37*run-.04*thread+.026*swing+.19*release+.121*tactical+roll*.36+handGuard*(short?.52:.84))+edge*.29,
     side*(rest+step*.019+.16*run+loadRoll*loading+.09*thread+.03*shake-.155*drop-.42*handGuard+.073*charge+roll+.24*release-.195*tactical)+edge*.45,
     'YXZ');
+  body.position.y+=18*after+16*catchMag;
+  body.position.z-=11*catchMag;
+  body.rotation.z+=side*(twist-.064*after+braceIn*(.184*charge-.119*pump)-.035*catchMag);
+  if(id==='rifle')body.rotation.y+=.123*braceIn*charge;
   if(dual){
     // Beim Magazinwechsel bleibt die andere Pistole in der Hand.
     body.position.y-=pulse(progress,0,.079,.93,1)*(1-loading)*76;
   }
+  if(id==='bar'){
+    body.rotation.x+=.495*free;body.rotation.y-=.183*free;body.rotation.z-=.51*free;
+  }
   if(view.strike)strikePose(a,view);
   const check=view.strike?null:examine(a,g,w,t,view);
   const u=check?.u||0,weight=check?.weight||0;
-  a.trigger.rotation.x=age<.097?.38*(1-ramp(age,.024,.097)):0;
-  main.finger.rotation.x=.42*a.trigger.rotation.x;
+  if(a.trigger){
+    a.trigger.rotation.x=age<.097?.38*(1-ramp(age,.024,.097)):0;
+    main.finger.rotation.x=.42*a.trigger.rotation.x;
+  }
   a.flash.visible=!!flash&&!view.reduced;
   if(flash){
     a.flash.rotation.z=(mostRecent.seed%47)/7;
-    a.flash.scale.setScalar((id==='pump'?1.43:id==='mp'?.63:1)*(1-clamp(age/.075)*.75));
+    a.flash.scale.setScalar((id==='pump'?1.43:id==='double'?1.27:id==='compact'?.51:id==='mp'?.63:1)*(1-clamp(age/.075)*.75));
     rig.flash=Math.max(rig.flash,view.reduced?.025:.7);
   }
   if(mostRecent)a.seen=mostRecent.serial;
@@ -309,7 +370,8 @@ function mount(rig,s,a,view){
   }
   a.flash.position.z=-front-4;
   if(a.plume){
-    const hot=w.pulses.length>=5&&t-w.pulses.at(-5).time<1.58;
+    const hot=id==='double'||id==='pump'||id==='rifle'||id==='revolver'||id==='lever'||
+      w.pulses.length>=5&&t-w.pulses.at(-5).time<1.58;
     a.plume.visible=hot&&age<.84&&!view.reduced;
     if(a.plume.visible){
       a.plume.position.set(0,a.height+83+38*age,-front-(mostRecent.suppress?149:4));
@@ -360,8 +422,11 @@ function mount(rig,s,a,view){
     join(a.crane,tmp.set(0,-28,-125),attach.set(-74*open,-3-13*open,-127+7*open));
     a.rotor.rotation.z=(g.count-1+ramp(age,0,.063))*PI/3+open*PI*.58;
     a.rotor.rotation.z+=weight*PI/3*pulse(u,.411,.52,.574,.69);
+    const extract=29*pulse(rp,.249,.31,.321,.402);
+    a.ejector.position.z=extract;
     for(let j=0;j<a.chambers.length;j++){
       a.chambers[j].visible=open>.015&&j<g.mag+g.spent;
+      a.chambers[j].position.z=40+(j<g.mag?.22:1)*extract;
       a.primers[j].visible=j<g.mag;
     }
     a.hammer.rotation.x=g.alt?.76*ramp(t-(w.mode?.start??-9),.035,.173):.48*(1-ramp(age,0,.022));
@@ -397,6 +462,7 @@ function mount(rig,s,a,view){
       }
     }
   }
+  const work=workPose(a,g,w,t,{age,elapsed,rp,loading,free,aim,weight,u,reload,mostRecent,view});
   body.updateMatrixWorld(true);
   track(main.g,body,side*3,-66,8,-.13,0,0);
   if(!dual){
@@ -448,6 +514,9 @@ function mount(rig,s,a,view){
       const {x,y,z}=a.loader.position;
       const grab=pulse(rp,.32,.4,.74,.82);
       track(off.g,body,mix(a.rotor.position.x-30,x-21,grab),mix(-18,y-6,grab),mix(-74,z,grab),.24,.52,.28,loading);
+      const tap=pulse(rp,.218,.285,.324,.406);
+      track(off.g,body,a.rotor.position.x-24,a.rotor.position.y-7,-170+a.ejector.position.z,.24,.61,1.02,tap);
+      off.thumb.rotation.y-=tap*.39;
     }
     if(a.limbs&&reload){
       const drawTime=rp*GUNS.bow.empty,pull=ramp(drawTime,.29,.74),bolt=ramp(drawTime,.74,.81);
@@ -465,6 +534,7 @@ function mount(rig,s,a,view){
     }
   }
   if(check)checkGrip(a,main,off,check);
+  if(work)workHands(a,main,off,work,track);
 }
 export function createArms(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,16/9,4,2600),root=group(scene);
@@ -513,12 +583,12 @@ export function createArms(){
     air+=(+!ground-air)*(1-Math.exp(-d*22));
     const crouch=clamp((1.65-(p.eye??1.65))/.64);
     const raise=amount*(8*crouch-13*air-12*pulse(t-landed,0,.047,.056,.19))*free;
-    const pose=s.pose,idle=s.held?1:0;
+    const pose=s.pose||w.swing,idle=s.held?1:0;
     const u=pose?clamp((t-pose.start)/pose.duration):0;
     const inHand=pose?.id==='throw'&&pose.item!=='grenade';
-    const strike=pose?.id==='punch'&&!s.held;
+    const strike=(pose?.id==='punch'||!!w.swing)&&!s.held;
     const reach=strike?0:idle||(inHand?1-ramp(u,.829,1):pose?pulse(u,0,.157,.829,1):0);
-    const view={aim,free,amount,strike,u,fit,step,bob,raise,reach,run:w.sprint*free,
+    const view={aim,free,amount,strike,heavy:!!w.swing?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,
       lag:(clamp((yaw-p.yaw)*2+.5)-.5)*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
       shake:pulse(t-(p.hurt??-1),0,.035,.062,.22)*amount,
       drop:Math.max(w.outgoing?.drop||0,1-ramp(t-w.draw,0,.14),s.practice||s.op?0:1-ramp(t,1.64,1.93)),
@@ -529,6 +599,7 @@ export function createArms(){
     for(const [key,list] of Object.entries(rig.guns))for(const gun of list){
       if(key===id)mount(rig,s,gun,view);else gun.body.visible=false;
     }
+    interact(rig,s,fit,free);
     if(!strike&&(s.held||pose)){
       for(const [i,h] of [rig.L,rig.R].entries()){
         before[i].at.copy(h.g.position);before[i].turn.copy(h.g.quaternion);

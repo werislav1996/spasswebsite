@@ -1,5 +1,26 @@
 # FEHLDRUCK · Prüfung vom 19. Dezember 2026
 
+## Phase 5 · Das Signal am Tor
+
+Für die Spielwege wurden Eingaben aufgezeichnet und unter Chrome 159 mit WebGL wiedergegeben. Die gesonderten Ansichten von Tor, Monitor und Farbtöpfen verwenden feste Kamerastandorte. Die Tests verändern keine öffentlich bereitgestellte Eingabesteuerung. Die Stufenfahrten laufen als Simulation unter Node 24.15.
+
+| Bereich | Beobachtung und Nachweis |
+| --- | --- |
+| Rufknopf | Zehn frontale Stand- und Hockpositionen. 93 Rufzeiten mit gemeinsamer Deckung zwischen Sekunde 4,7 und 6,7 nach dem Signal. Frontal, links und rechts je mit F und Touch über Browserereignisse, frühester Druck bei 2,35 Sekunden. Auch ein zweiter Tastendruck löste nur eine Fahrt aus. Beide Fahrstrecken in `tests/lieferweg.mjs` geprüft. |
+| Munition | Die Testfigur hält die Lettern 36. Von elf Korrex-Patronen passen fünf in die Reserve. Sechs bleiben am Boden. Mit und ohne Automatik auf beiden Eingabearten geprüft. Zusätzlich volle Kiste, Stockwerk, Wand, Kartenvorrang, erneutes Aufheben und Tausch in allen Einsätzen. |
+| Werksschutz | Zwölf Dienstprofile in sechs Schauplätzen. Einzel-, Doppel-, Drei- und Fünferschüsse, Magazinrest und Nachladen geprüft. Nach dem Sturz bleiben Position, Blick, Gliedmassen und Ausrüstung ohne laufende Gehbewegung. Die Prüfung vergleicht die Gelenkmatrizen mehrmals bis zur siebten Sekunde und nach erneuter Darstellung des Sturzes. Sie umfasst auch den K.o. und den Korrektor. |
+| Waffen | 47 Fundorte und Schalter bedient. Sieben neue Koffer aus je zwei Blickwinkeln geprüft. 15 Inspektionen, 15 Nahkampfbewegungen, sechs Magazinübergaben, 53 sichtbare Ladestände, 220 Abbrüche an Lademarken und 728 Inspektionsabbrüche. Die Schussbahnen stimmen bei 0, 40 und 100 Prozent Kameraimpuls mit und ohne Bewegungsreduktion überein. |
+| Druckhaus | Vier Monitore und drei Farbtöpfe getroffen. `tests/einweisen.py` vergleicht die Zustände vor und nach dem Treffer und zählt sechs Sohlenabdrücke mit je fünf Profilteilen. Die letzten 18 Schritte mit Farbe bleiben im Spielstand. 198 Farbtreffer auf zerbrechlichen Gegenständen aller Karten gespeichert und geladen. Eine ungültige Objektkennung wird abgelehnt. |
+| Ton | [Tonprüfung](TON.md) mit 334 Geräusch- und Instrumentenaufnahmen, 104 Dialogzeilen und drei Katzenlauten. Alle 60 Waffenaufnahmen numerisch zugeordnet. Chrome hat 441 Clips geladen. Stereoposition am PC und Mono im emulierten Touchformat geprüft. |
+| Spielwege | Vier reguläre Wege bis zum Abspann und zum Neustart. Fünf weitere Fahrten zu den vier Titelseiten einschliesslich Teds Ersatzweg, PNG und Archiv nach erneutem Laden. Hochhaus, Tramdepot, Güterhafen, Posttunnel und Banktresor im Browser bis zur Auswertung ohne Neustart. Die [84 Fahrten](tests/STUFEN.md) über alle drei Stufen und beide Eingabeprofile waren erfolgreich. |
+| Wiederaufnahme | Aus sechs früheren Git-Ständen wurden 138 Kampagnenstände und aus drei davon zusätzlich 105 Einsatzstände erzeugt. Alle 243 liessen sich laden und weitere zwölf Takte simulieren. Frühere Spielstände behalten ihre damalige Ausrüstung, Wachverteilung und Lieferfahrt. |
+| Bedienung | Chrome unter Windows mit Maus und Tastatur, Touch emuliert bei 740 × 360, 844 × 390, 390 × 844 und 1024 × 768. Drei Finger, Abbruch, Waffenrad, Drehung, Pause, Tabwechsel, Spielertod, Speichersperre und Rückkehr geprüft. |
+| Bildzeit | Kurzer Belastungstest mit je 66 Bildern auf einer Radeon 740M unter Direct3D 11. Bei 1366 × 768 lag der Median bei 16,7 ms und das 95. Perzentil bei 28,0 ms. Bei 844 × 390 waren es 16,6 und 18,8 ms. Die zweite Messung verwendet dieselbe PC-Grafik. |
+
+[Signal](previews/tor-signal.jpg) · [Lieferwagen](previews/tor-einfahrt.jpg) · [Restmunition](previews/restmunition.jpg) · [Satzbild](previews/satzbild.jpg) · [Druckfarbe](previews/druckfarbe.jpg) · [Waffenrad](previews/waffenrad-touch.jpg) · [Waffengriffe I](previews/waffen-1.png) · [II](previews/waffen-2.png) · [Hochformat](previews/waffen-3.png)
+
+Offen bleibt F4 mit echten Android- und iOS-Geräten, einer menschlichen Hörprobe und drei bis fünf unabhängigen Erstspielen. Die älteren Abschnitte dokumentieren die jeweilige frühere Fassung.
+
 ## Phase 4D · Die vier Ausgaben
 
 Die Prüfung verwendet Node 24.15 und Chrome 159 unter Windows. Die Eingabefahrten steuern die Spielfigur bis zum Kiosk. Im Browser gibt der Test die Simulationstakte und den Bildaufbau vor. Antworten kommen über die Bedienelemente des Spiels. Bei den Bildern des Druckhauses mit fester Kamera wurde der jeweilige Zustand gezielt eingestellt.

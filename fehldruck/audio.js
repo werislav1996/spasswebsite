@@ -15,7 +15,14 @@ const surfaces = new Set(['paper','glass','wood','metal','flesh','concrete','til
 const damping={glass:[.73,2670],wood:[.58,2160],paper:[.52,1880],metal:[.44,1540],tile:[.37,1450],concrete:[.33,1240]}
 const longRooms=new Set(['bank','atrium','safe','tube','depot','rotary','fold'])
 const warnings = new Set(['radio','alarm','windup','stamp','explode','hurt','death','bounce','shield','bell',
-  'gateWarn','gateClose','gateStop','gateOpen','stampTable'])
+  'gateWarn','gateClose','gateStop','gateOpen','stampTable','scopeWarn','heavyWarn'])
+const impacts=new Set(['gunDrop','paintHit','nailHit','barHit'])
+const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
+const softShots={quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
+const alternate={double:'both',nail:'pressure',paint:'spray',bar:'heave'}
+const frameRates={switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
+const frameBass={lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
+const frameRate=id=>frameBass[id]??1
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
 const reading = s=>s?.mode==='table'||s?.mode==='lock'||s?.mode==='crane'
@@ -69,7 +76,7 @@ export function createAudio() {
   let ownShots=0,dropped=0,stolen=0,voiceCount=0,stepCount=0,lastShot,highWater=0
   let speech=null,oldZone='',lastBed=0,serial=0
   const clocks=new Map(),running=new Map()
-  let roomMix=presets.street,departed=false,loadedCopies=0,readAt=null,gateMotor=null
+  let earlyPan=0,earlyGain=1,roomMix=presets.street,departed=false,loadedCopies=0,readAt=null,gateMotor=null
   let handle=null,finale=false
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext
   const warm=Ctx?Promise.all([loadBank('werk',werk,32000,clips),loadBank('satz',stimmen,16000,clips)])
@@ -139,7 +146,7 @@ export function createAudio() {
   function reset() {
     for(const v of live)free(v,true)
     for(const v of beds.values())stopLoop(v)
-    clocks.clear();running.clear();departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
+    clocks.clear();running.clear();earlyPan=0;earlyGain=1;departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
     gateMotor=handle=null;finale=false;warningUntil=0
     beds.clear();pending.length=0;counters.clear()
     state=listener=speech=null
@@ -223,15 +230,30 @@ export function createAudio() {
     clocks.set(lane,{time,when})
     return when
   }
-  function shot(id,silent=false,pos=null,time,variant='') {
+  // Die nähere Seitenwand bestimmt die Seite des ersten Rückwurfs. Weiche
+  // Materialien tragen weniger bei als Metall, Glas oder Stein.
+  function sideWalls(s) {
+    const a=eyes(s.p),x=Math.cos(s.p.yaw),z=Math.sin(s.p.yaw)
+    const side=dir=>{
+      const h=wall(s,a,{x:x*dir,y:0,z:z*dir},7)
+      return h.body?(1-h.d/7)*(h.body.mat==='paper'?.23:h.body.mat==='wood'?.54:1):0
+    }
+    const left=side(-1),right=side(1)
+    earlyPan=(right-left)*.74
+    earlyGain=1+.19*(left+right)
+  }
+  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker) {
     if(reading(state))return false
-    if(!queue(()=>shot(id,silent,pos,time,variant)))return false
-    const own=!pos,base=id==='dual'?'pistol':id==='shotgun'?'pump':id
-    const key=base==='pistol'&&silent?'quiet':base
+    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker)))return false
+    const own=!pos,base=id==='shotgun'?'pump':id
+    const key=base==='pistol'&&silent?'quiet':alt&&alternate[base]||base
     const take=choose(counters,key)
     const a=spatial(pos,15),level=own?.91:.76*a.volume
-    const lane=own?'own':'enemy',now=onset(lane,time)
-    const v=sound(take,own?'effects':'foley',level,own?10:4,now,1,a.pan,own?18000:Math.min(a.lp,7900),own?1:.64)
+    // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
+    // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
+    const lane=own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
+    const pan=own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
+    const v=sound(take,own?'effects':'foley',level,own?10:5,now,1,pan,own?18000:Math.min(a.lp,9100),own?1:.72)
     if(!v)return false
     if(own){ownShots++;lastShot={name:take,at:v.start}}
     // Der Audio-Thread kann beim Erzeugen der Knoten schon den folgenden
@@ -240,11 +262,12 @@ export function createAudio() {
     if(clocks.has(lane))clocks.get(lane).when=v.start
     const [delay,gain,lp]=roomMix
     // Die Raumantwort bekommt jeweils einen eigenen Platz niedriger Priorität.
-    const send=level*gain*(key==='bow'||key==='quiet'?.18:1)
-    const reflection=sound(take,'space',send,0,v.start+delay,.95,-.48*a.pan+.145,Math.min(a.lp,lp),.82)
+    const send=level*gain*(softShots[key]??1)
+    const reflection=sound(take,'space',send*earlyGain,0,v.start+delay,.95,
+      clamp(-.48*pan+earlyPan,-.91,.91),Math.min(a.lp,lp),.82)
     if(reflection)reflection.trigger=v.start
     if(own&&live.size<15){
-      const back=sound(take,'space',send*.42,0,v.start+delay*1.84,.9,-.26,lp*.64,.78)
+      const back=sound(take,'space',send*.42,0,v.start+delay*1.84,.9,-.26-earlyPan*.61,lp*.64,.78)
       if(back)back.trigger=v.start
       if(longRooms.has(place)){
         const tail=sound(take,'space',send*.27,0,v.start+delay*3.37,.86,.32,lp*.41,.61)
@@ -284,6 +307,33 @@ export function createAudio() {
       return !!sound(name,'effects',a.volume*.76,7,0,1,a.pan,a.lp,name==='cart'?.33:1)
     }
     if(warnings.has(name))warningUntil=ctx.currentTime+.48
+    if(impacts.has(name)){
+      const a=spatial(pos,12),key=choose(counters,name),drop=name==='gunDrop'
+      const [delay,gain,lp]=roomMix,at=ctx.currentTime+(drop?.39:0)+Math.min(.096,a.d/343)
+      const level=(drop?.61:name==='barHit'?.85:.68)*a.volume
+      const v=sound(key,'foley',level,drop?4:6,at,1,a.pan,a.lp)
+      if(v&&live.size<21)sound(key,'space',level*gain*earlyGain,0,v.start+delay,
+        .93,-a.pan*.47+earlyPan,Math.min(a.lp,lp),.78)
+      return !!v
+    }
+    if(pickups.has(name)){
+      const a=spatial(pos,8),hand=name==='lootGun'||name==='lootSwap'
+      const v=sound(name,'effects',name==='lootFull'?.46:.69,7,0,frameRate(detail),a.pan*.51,a.lp)
+      if(v&&hand&&werk['frame_'+detail]){
+        const part=sound('frame_'+detail,'foley',.45,5,v.start+(name==='lootSwap'?.196:.114),1,.24)
+        if(part)part.trigger=part.start
+      }
+      return !!v
+    }
+    if(name==='enemyReload'||name==='scopeWarn'||name==='heavyWarn'){
+      const warn=name!=='enemyReload'
+      const a=spatial(pos,warn?21:12),level=warn?.84:.61
+      const v=sound(name,warn?'effects':'foley',level*(warn?Math.max(.32,a.volume):a.volume),
+        warn?11:5,0,frameRate(detail),a.pan,warn?Math.max(4120,a.lp):a.lp)
+      if(v&&!warn&&werk['frame_'+detail])sound('frame_'+detail,'foley',.48*a.volume,4,
+        v.start+.263,.96,a.pan,a.lp)
+      return !!v
+    }
     if(name==='rollTear'&&(detail?.level??detail)===2)name='rollBurst'
     if(damageSounds.has(name)){
       lastBed=0
@@ -377,9 +427,23 @@ export function createAudio() {
   }
   function mechanic(event){
     if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
-    const {action,hand,variant,empty}=event
-    const ok=play(action==='shell'?'shellIn':action)
+    const {action,hand,variant,empty,id}=event
     const pan=hand==='L'?-.31:.31
+    const key=action==='shell'?'shellIn':action==='belt'?'feedBelt':action
+    // Beim Feuern läuft genau ein Kettenglied bzw. ein kurzer Luftstoss.
+    // Der ganze Aufnahmeweg gehört allein zum Laden und Inspizieren.
+    if(!event.inspection&&empty===undefined&&(action==='belt'||action==='valve')){
+      const belt=action==='belt'
+      return !!sound(key,'foley',belt?.29:.32,4,0,belt?1.08:1.18,belt?-.16:.15,14600,belt?.115:.32)
+    }
+    if(action==='swing')return !!sound(key,'effects',event.alt?.82:.67,7,0,event.alt?.74:1.18,.19)
+    const ok=play(key)
+    // Der erste Anschlag ist die Hand. Danach schwingen Gehäuse, Rasten
+    // und Feder der gerade bewegten Waffe aus, auch beim Prüfen im Rad.
+    if(ok&&frameRates[action]&&werk['frame_'+id]){
+      const level=action==='switch'?.39:action==='lock'?.23:.32
+      sound('frame_'+id,'foley',level,4,ctx.currentTime+.009,frameRates[action],pan*.72)
+    }
     if(action==='out'&&typeof empty==='boolean'){
       const layer=sound(empty?'emptyMag':'magPouch','foley',empty?.41:.29,4,
         ctx.currentTime+(empty?.38:.046),hand==='L'?1.045:.98,pan)
@@ -404,7 +468,8 @@ export function createAudio() {
     if(role==='Wache'&&spokenUntil>now)return 0
     if(speech&&live.has(speech))free(speech,true)
     if(!pos&&state){
-      if(role==='Korrektor'&&!state.op)pos=state.enemies?.at(-1)
+      if(role==='Diana'&&state.armory===5&&!state.op&&state.stage===1&&!state.practice)pos=truck(state)
+      else if(role==='Korrektor'&&!state.op)pos=state.enemies?.at(-1)
       else if(role==='Ted')pos=catHead(state)
       else if(role==='Lara'&&state.mode==='table'&&!state.reading)pos=[85,6.6,27.52]
     }
@@ -504,6 +569,30 @@ export function createAudio() {
       if(n%2===0||key==='bundle')sound(choose(counters,'paper'),'space',.28*a.volume,2,now,.79+.25*speed,a.pan,a.lp)
     }
   }
+  // Am Tor steht der Laster im Leerlauf. Der Zeitstempel des Rufknopfs
+  // bindet Gangwahl, Rückfahrwarner und Bremsluft an die 5,1-s-Fahrt.
+  function arrival(s){
+    if(s.armory!==5||s.practice||s.stage!==1)return
+    if(!running.has('newsstand')){
+      running.set('newsstand',true)
+      if(s.t<.55)locationSound('newsstand',[15.9,1.05,74],.58,6,1,4)
+    }
+    if(!s.flags.call)return
+    const age=s.t-s.vanAt
+    if(age<0||age>5.36)return
+    function contact(name,i,due,gain){
+      const key='arrival/'+i
+      if(age<due||age-due>.24||running.has(key))return
+      running.set(key,true)
+      const box=truckBox(s)
+      const pos=[clamp(s.p.x,box.left,box.right),1.19,clamp(s.p.z,box.back,box.front)]
+      locationSound(name,pos,gain,18,1,6)
+    }
+    contact('reverseGear',0,.08,.76)
+    const pulse=Math.floor((age-.41)/.82)
+    if(pulse>=0&&pulse<6)contact('reversePulse',1+pulse,.41+pulse*.82,.41)
+    contact('dockBrake',7,4.9,.89)
+  }
   function atmosphere(s,now){
     if(s.op){
       soundscape(s,running,locationSound,locationBed)
@@ -527,7 +616,10 @@ export function createAudio() {
       lamp={...spatial({...fixture,y:fixture.y-fixture.h*.5-.025},8),distance:d}
     }
     loop('rain',street?.242:yard?.12:.012,.06,.27,street?16700:yard?7900:1520)
-    loop('diesel',end||s.practice?0:van.volume*(yard||street?.294:.14)*(1+.31*speed),van.pan,.19,van.lp,1+.23*speed)
+    const backing=s.armory===5&&s.stage===1
+    const idle=backing&&!f.call?.88:1
+    const rpm=backing?idle+.43*speed:1+.23*speed
+    loop('diesel',end||s.practice?0:van.volume*(yard||street?.294:.14)*(1+(backing?.58:.31)*speed),van.pan,.19,van.lp,rpm)
     loop('rotor',f.stopped||end||s.practice?0:motor.volume*(
       office?.171:street?.055:yard&&!f.entry?.09:.376),motor.pan,f.stopped?.052:.255,motor.lp)
     loop('lamp',lamp&&!end&&!s.practice?lamp.volume*(office?.174:.069):0,lamp?.pan,.13,lamp?.lp)
@@ -584,7 +676,7 @@ export function createAudio() {
     }
     const blend=lastTime<0?1:1-Math.exp(-Math.max(0,dt)/.19)
     roomMix=roomMix.map((v,i)=>v+(presets[place][i]-v)*blend)
-    if(!s.op)machinery(s,now)
+    if(!s.op){machinery(s,now);arrival(s)}
     if(!finale&&s.mode==='finale'){
       // Noch geplante Einsätze der Kampfmusik nicht ins Finale ziehen.
       for(const v of live)if(v.pulse||v.channel==='score'&&v.start>now)free(v,true)
@@ -605,7 +697,7 @@ export function createAudio() {
       }
     }
     if(now>=lastBed||place!==oldZone||s.flags.stopped!==lastStamp||s.flags.started&&!engine){
-      atmosphere(s,now)
+      sideWalls(s);atmosphere(s,now)
       oldZone=place;lastBed=now+(s.op==='depot'||finale?.034:.09);lastStamp=s.flags.stopped
     }
     // Nur einen kurzen Vorlauf planen. Nach einem Fokuswechsel bleibt keine Taktschlange.

@@ -114,16 +114,23 @@ export function street(k,prints,moving,fadeGroup,scene) {
   sign('▼   LIEFERHOF   ·   01',19.5,4.93,66.17,5.26,.48,0,black,paper);
   for(const x of [14.4,18.8,23.75])box(x,5.25,66,.71,.11,1.06,white,12);
   box(15,.748,65.48,.54,1.5,.56,black);box(15,1.28,65.783,.49,.43,.076,petrol,12);
-  sign('RUF',15,.862,65.79,.47,.21,0,white,null);
+  sign('TOR 01',15,.862,65.79,.47,.21,0,white,null);
   // Eine gemalte Wegfolge bleibt im Regen und ohne HUD lesbar.
   box(14.91,1.979,65.517,.091,1.183,.079,black);
-  sign('DIANA',14.923,2.537,65.593,1.159,.347,0,white,black);
-  sign('▼  RUF',14.923,2.174,65.593,1.162,.359,0,black,petrol);
+  sign('DIANA',14.923 ,2.537,65.593,1.159,.347,0,white,black);
+  sign('▼  SIGNAL',14.923,2.174,65.593,1.162,.359,0,black,petrol);
   const callLight=begin(15,1.276,65.837);
   halo(15,1.276,65.837,.344,.344,.162,white,12);
   quad(15,1.276,65.853,1.461,1.461,1,petrol,13);
   end();
+  const accepted=begin(15,1.276,65.86);
+  box(15,1.276,65.862,.42,.32,.053,petrol,12);
+  sign('✓  OK',15,1.28,65.895,.384,.239,0,black,petrol);
+  end();
   moving.push(s=>{
+    accepted.visible=!!s.flags.call;
+    const travel=s.t-s.vanAt;
+    accepted.position.z=65.86-(travel>=0&&travel<.28?.06*Math.sin(Math.PI*travel/.28):0);
     callLight.visible=!s.flags.call;
     callLight.scale.setScalar(1+.104*Math.sin(s.t*3.4));
   });

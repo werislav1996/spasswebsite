@@ -8,22 +8,26 @@ Jede Zeile fasst 14 Fahrten zusammen. Die LP-Spalte zeigt den niedrigsten **Ends
 
 | Stufe | Eingabe | Wenigste LP am Ende | Fahrt | Schüsse | Entdeckungen | Alarme |
 |---|---|---:|---|---:|---:|---:|
-| Leicht | präzise | 68 | Einsatz | 584 | 139 | 8 |
-| Leicht | ungenau | 89 | Einsatz | 827 | 178 | 12 |
-| Normal | präzise | 21 | Einsatz | 575 | 148 | 9 |
-| Normal | ungenau | 63 | Einsatz | 827 | 205 | 13 |
-| Schwer | präzise | 44 | Banktresor, umgekehrt | 578 | 175 | 10 |
-| Schwer | ungenau | 35 | Banktresor, umgekehrt | 828 | 216 | 12 |
+| Leicht | präzise | 72 | Einsatz | 580 | 135 | 9 |
+| Leicht | ungenau | 100 | alle 14 Fahrten | 895 | 179 | 10 |
+| Normal | präzise | 59 | Einsatz | 585 | 146 | 10 |
+| Normal | ungenau | 88 | Banktresor, direkt | 918 | 202 | 9 |
+| Schwer | präzise | 32 | Einsatz | 574 | 170 | 9 |
+| Schwer | ungenau | 39 | Einsatz | 887 | 223 | 11 |
 
-- Auf der leisen, präzisen Route auf Leicht sahen drei Wachen Martin. Es fiel kein Gegenschuss und kein Funker schloss seine Meldung ab. Jede Wache zählt bei bestätigter Sicht höchstens einmal. Der Korrektor und die drei bestellten Liftwachen sind ausgenommen.
-- In der Kampagnenfahrt `einsatz` mit ungenauer Eingabe blieben nach dem Schlusskampf 89, 63 und 42 LP auf Leicht, Normal und Schwer. Der Test wartet bewusst den ersten Gewehrschuss und den Stempelschlag ab.
-- In einer ersten Fahrt mit ungenauer Eingabe scheiterte Martin im Hafen auf Normal und Schwer mit dem Präzisionsgewehr. Mit der MP endete der direkte Weg mit 100, 95 und 53 LP. Die höhere Schusszahl bei ungenauer Eingabe enthält diesen Waffenwechsel.
+- Alle 84 Fahrten liefen mit den zwölf Dienstprofilen durch. Die präzise leise Route auf Leicht hatte drei bestätigte Sichtungen. Bei ungenauer Eingabe waren es vier. Auf beiden Wegen beendete kein Funker seine Meldung. Eine Wache zählt bei bestätigter Sicht höchstens einmal. Der Korrektor und die drei bestellten Liftwachen sind ausgenommen.
+- Im Schlusskampf von `einsatz` mit ungenauer Eingabe blieben nach dem letzten Stempelschlag 100, 100 und 39 LP auf Leicht, Normal und Schwer. Der Lauf auf Schwer scheiterte zuerst am zweiten Stempeltreffer. Der Fahrer reagiert jetzt auf die Ankündigung und weicht seitlich aus.
+- Im Güterhafen endete der direkte Weg mit der MP bei ungenauer Eingabe mit 100, 100 und 98 LP. Die höhere Schusszahl enthält diesen Waffenwechsel.
 
 ## Eingaben und Ausrüstung
 
 Die Simulation läuft mit 120 Schritten pro Sekunde. `UNGENAU=1` verschiebt das Ziel beim Anvisieren eines Gegners mit einer wiederholbaren Schwingung. Auf 20 m entspricht die Abweichung höchstens rund 25 cm quer und 19 cm in der Höhe. Nach einem Zielwechsel vergehen zusätzlich 67 bis 133 ms bis zur Feuerfreigabe. Wegpunkte, Bedienfelder und Rätsel bleiben gezielt bedienbar.
 
-Beide Profile starten mit der Standardausrüstung der Karte. Auf der langen Schusslinie im Posttunnel wählen beide den Karabiner. Das ungenaue Profil wählt im Güterhafen die MP und holt in der Kampagnenfahrt `einsatz` vor dem Finale den Verbandskasten bei der Förderstrecke. Ohne diese Versorgung starb Martin im ersten ungenauen Versuch auf Schwer im Schlusskampf. Deshalb können die Endstände mit ungenauer Eingabe höher ausfallen. Ein Vergleich der Stufen ist innerhalb desselben Profils aussagekräftiger.
+Beide Profile starten mit der Standardausrüstung der Karte. Auf der langen Schusslinie im Posttunnel wählen beide den Karabiner. Das ungenaue Profil wählt im Güterhafen die MP. In der Kampagnenfahrt `einsatz` holt es vor dem Finale den Verbandskasten bei der Förderstrecke. Die Endstände mit ungenauer Eingabe können deshalb höher ausfallen. Vergleiche die Stufen innerhalb desselben Profils.
+
+Der leise Fahrer priorisiert Funkmeldungen und geht mit schwankendem Visier rechts an der Rufsäule vorbei, damit er in die Loge sieht. Auf Erkundung bekommt die Nachtwache Zeit für ihren ersten Schuss. Im Hochhaus wartet der umgekehrte Weg an der geöffneten Lifttür auf Gegenfeuer und nutzt einen Seitenschritt. Die zusätzliche Liftprüfung läuft weiterhin auf einer Kopie des Spielstands.
+
+Der separate Test `node tests/dienst.mjs` kontrolliert die Ausstattung an allen sechs Schauplätzen, 15 Bodenmodelle, die Schussfolgen und Magazinwechsel. Er lädt eine begonnene Salve aus dem Speicher, prüft die Unterbrechung durch Treffer und vergleicht die Gelenke mehrmals zwischen drei und sieben Sekunden nach Tod oder K. o. Auch die horizontale Lage der Bodenschatten sowie die Treffer von Farbe, Nagel und Brechstange sind abgedeckt.
 
 Für einzelne Fahrten in PowerShell gelten `STUFE=easy|normal|hard` und `UNGENAU=0|1`. Ohne Vorgaben laufen die präzisen Fahrten auf Normal.
 

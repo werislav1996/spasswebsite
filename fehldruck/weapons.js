@@ -11,7 +11,14 @@ export const GUNS=Object.freeze({
   rifle:weapon('Randnotiz',5,1.08,.34,7,.51,1.96,2.35,144,.008,.97,'Atem halten und stärker vergrössern'),
   pump:weapon('Walze 12',5,.82,.26,12,.41,2.95,2.95,19,.071,.93,'Zurückstossen · einzeln nachladen',10),
   carbine:weapon('Spalte 5',20,.126,.20,3.5,.19,1.52,1.86,43,.009,.87,'Einzelfeuer oder Automatik'),
-  dual:weapon('Doppel-Korrex',12,.111,.14,5,.19,1.92,2.28,37,.032,.66,'Abwechselnd feuern · einzeln über Platz 1')
+  dual:weapon('Doppel-Korrex',12,.111,.14,5,.19,1.92,2.28,37,.032,.66,'Abwechselnd feuern · einzeln über Platz 1'),
+  double:weapon('Schlussstrich',2,.225,.22,11,.35,1.51,1.86,16,.063,.86,'Einzeln oder beide Läufe auf einmal',9),
+  lmg:weapon('Dauerauftrag',60,.094,.31,4.6,.18,2.67,3.08,32,.024,.99,'Dauerfeuer oder Fünfersalve · geduckt abstützen'),
+  lever:weapon('Nachtrag',7,.68,.19,6.6,.35,3.25,3.25,81,.011,.92,'Gezielt oder schnell aus der Hüfte repetieren'),
+  compact:weapon('Kleingedrucktes',9,.175,.097,3.1,.135,1.01,1.26,31,.017,.49,'Einzelfeuer oder Doppelschuss'),
+  paint:{...weapon('Blinddruck',6,.41,.15,2.7,.22,1.91,2.18,34,.012,.71,'Gezielt markieren oder Sprühkapsel zerplatzen lassen'),range:42},
+  nail:{...weapon('Locher',15,.155,.17,2.1,.14,1.48,1.73,48,.009,.68,'Leise nageln oder Hochdruck · kostet zwei Nägel'),range:38},
+  bar:{...weapon('Schlagzeile',1,.41,.15,0,.16,0,0,67,0,.73,'Querhieb oder schwerer Schlag von oben'),range:2.1}
 });
 // Die Seriennummer, das Magazin und der Platz im Inventar bleiben beim
 // Umbau erhalten. Auch beim Wegstecken gilt die jeweils sichtbare Waffe.
@@ -32,7 +39,7 @@ export function weaponSpec(w,g=current(w)){
 const clamp=x=>Math.max(0,Math.min(1,x));
 const eps=1e-7;
 export function makeGun(id) {
-  return {id,mag:GUNS[id].cap,left:id==='dual'?12:0,reserve:id==='bow'?9:GUNS[id].cap*3,
+  return {id,mag:GUNS[id].cap,left:id==='dual'?12:0,reserve:id==='bar'?0:id==='bow'?9:id==='double'?16:GUNS[id].cap*3,
     spent:0,alt:false,silencer:false,turn:'R',fireAt:0,count:0};
 }
 export function createWeapons(){
@@ -51,7 +58,14 @@ const checks={
   rifle:[2.78,[.16,'grip'],[.42,'tick'],[.56,'tick'],[.75,'grip']],
   pump:[2.38,[.13,'grip'],[.43,'lever'],[.6,'spring']],
   carbine:[2.31,[.17,'grip'],[.38,'click'],[.67,'latch']],
-  dual:[2.64,[.13,'grip','R'],[.45,'grip','L'],[.72,'grip','R']]
+  dual:[2.64,[.13,'grip','R'],[.45,'grip','L'],[.72,'grip','R']],
+  double:[2.41,[.11,'grip'],[.32,'open'],[.59,'tick'],[.73,'latch']],
+  lmg:[2.85,[.14,'grip'],[.32,'lid'],[.49,'belt'],[.72,'lock']],
+  lever:[2.46,[.16,'grip'],[.4,'lever'],[.53,'spring'],[.72,'grip']],
+  compact:[1.91,[.16,'grip'],[.35,'click'],[.63,'lock']],
+  paint:[2.37,[.16,'grip'],[.39,'open'],[.53,'tick'],[.7,'latch']],
+  nail:[2.24,[.15,'grip'],[.36,'valve'],[.58,'spring'],[.73,'grip']],
+  bar:[2.17,[.12,'grip'],[.46,'tick'],[.76,'grip']]
 };
 function inspect(w,g,t,i,emit){
   const busy=i.aim||i.pressed||i.fire||i.alt||i.reload||i.use||i.sprint||i.jump||
@@ -89,9 +103,9 @@ export function weaponKick(s,impulse=s.w.impulse??0,motion=s.w.reducedMotion){
   const settle=Math.sin(u*7.8)*Math.exp(-u*2.1)*(1-u);
   return impulse*spec.kick*.0029*(spring+.22*settle);
 }
-export function breath({w,t,p}){
+export function breath({w,t,p},reduced=w.reducedMotion){
   const v=weaponView(w);
-  if(!v.aim||current(v).id!=='rifle'||w.reducedMotion)return still;
+  if(!v.aim||current(v).id!=='rifle'||reduced)return still;
   const amplitude=smooth(v.aim)*(1-.946*smooth(v.focus||0))*(p.crouch?.64:1);
   return {yaw:amplitude*(.0024*Math.sin(1.31*t)+.00066*Math.sin(3.19*t)),
     pitch:amplitude*(.0037*Math.sin(1.76*t+.82)+.00083*Math.sin(2.83*t))};
@@ -103,6 +117,7 @@ export function zoom(w){
 }
 export function resetTrigger(w){
   if(w.inspect)delete w.inspect;
+  if(w.swing)delete w.swing;
   w.held=false; w.dry=false; w.burst=0; w.buffer=-1; w.chain=0; w.queuedReload=false;
 }
 export function cancelReload(w){
@@ -112,7 +127,7 @@ export function cancelReload(w){
 function draw(w,t,previous){
   if(!w.outgoing||t>=w.draw){
     if(w.outgoing)w.pulses.length=0;
-    const hold=previous.id==='pump'?.65:previous.id==='rifle'?.90:previous.id==='bow'?.055:.097;
+    const hold=previous.id==='pump'?.65:previous.id==='rifle'?.90:previous.id==='lever'?(previous.alt?.36:.59):previous.id==='bow'?.055:.097;
     const lower=Math.max(t,(w.pulses.at(-1)?.time??-10)+hold);
     w.outgoing={gun:previous,start:t,lower,aim:w.aim,focus:w.focus||0,
       optic:w.optic??+previous.alt,draw:w.draw,drop:0};
@@ -163,7 +178,7 @@ export function pickup(w,item,t=0){
   w.slots[i]=g;w.slot=i;draw(w,t,previous);return old;
 }
 export function supplies(w){
-  for(const g of w.slots)if(g)g.reserve=Math.max(g.reserve,g.id==='bow'?8:GUNS[g.id].cap*3);
+  for(const g of w.slots)if(g&&g.id!=='bar')g.reserve=Math.max(g.reserve,g.id==='bow'?8:g.id==='double'?16:GUNS[g.id].cap*3);
 }
 export function muzzle(s,hand='R'){
   const p=s.p,w=weaponView(s.w),g=current(w),sign=hand==='L'?-1:1;
@@ -211,7 +226,7 @@ function activate(w,g,t,emit){
 // Eine Patrone oder ein Magazin wechselt den Besitzer erst beim Einrasten.
 function beginReload(w,g,t){
   const {id,mag,left}=g, spec=weaponSpec(w,g);
-  if(!g.reserve||mag>=spec.cap&&(id!=='dual'||left>=12))return;
+  if(id==='bar'||!g.reserve||mag>=spec.cap&&(id!=='dual'||left>=12))return;
   const empty=!mag||(id==='dual'&&!left);
   let duration=empty?spec.empty:spec.tactical, marks=[];
   function magazine(start,len,side,isEmpty){
@@ -219,7 +234,21 @@ function beginReload(w,g,t){
       if(action!=='slide'||isEmpty)marks.push([start+frac*len,action,side]);
     }
   }
-  if(id==='pump'){
+  if(id==='double'){
+    marks=[[.09,'grip'],[.2,'open'],[.32,'eject'],[.58,'insert'],[.68,'lock'],[.84,'latch']].map(([n,k])=>[n*duration,k]);
+  }else if(id==='lever'){
+    const n=Math.min(spec.cap-mag,g.reserve);
+    duration=.31+n*.38+.28;
+    marks=[[.13,'open'],[.29,'grip']];
+    for(let i=1;i<=n;i++)marks.push([.31+.38*i,'shell']);
+    marks.push([duration-.13,'latch']);
+  }else if(id==='lmg'){
+    marks=[[.07,'grip'],[.18,'lid'],[.34,'out'],[.53,'insert'],[.63,'belt'],[.76,'lock']];
+    if(empty)marks.push([.89,'boltBack'],[.938,'boltForward']);
+    marks=marks.map(([n,k])=>[n*duration,k]);
+  }else if(id==='paint'||id==='nail'){
+    marks=[[.08,'grip'],[.19,'open'],[.31,'out'],[.58,'insert'],[.7,'lock'],[.845,id==='paint'?'latch':'valve']].map(([n,k])=>[n*duration,k]);
+  }else if(id==='pump'){
     const n=Math.min(spec.cap-mag,g.reserve);
     duration=.33+n*.46+.32;
     marks.push([.12,'open'],[.33,'grip']);
@@ -246,7 +275,7 @@ function processReload(w,g,t,emit){
       g.spent=0;
     }
     if(action==='shell'){g.mag++;g.reserve--;}
-    if(action===(g.id==='bow'?'insert':'lock')&&g.id!=='pump'){
+    if(action===(g.id==='bow'?'insert':'lock')&&g.id!=='pump'&&g.id!=='lever'){
       const key=hand==='L'?'left':'mag',n=Math.min(GUNS[g.id].cap-g[key],g.reserve);
       g[key]+=n; g.reserve-=n;
     }
@@ -262,24 +291,37 @@ function shoot(s,g,time,emit){
     hand=(!g.mag||g.turn==='L'&&g.left)?'L':'R';
     g.turn=hand==='L'?'R':'L';
   }
-  const key=hand==='L'?'left':'mag',last=--g[key]===0;
+  const key=hand==='L'?'left':'mag';
+  const paired=(id==='double'||id==='nail')&&g.alt&&g.mag>=2;
+  const alt=id==='double'||id==='nail'?paired:g.alt;
+  const cost=id==='bar'?0:paired?2:1;
+  g[key]-=cost;
+  const last=g[key]===0;
   const suppress=id==='pistol'&&g.alt, cocked=id==='revolver'&&g.alt;
-  const action=suppress?'silenced':id==='bow'?'bolt':cocked?'cocked':last?'last':'fire';
+  const action=suppress?'silenced':id==='bow'?'bolt':cocked?'cocked':id==='double'&&paired?'both':last?'last':'fire';
   if(id==='revolver'){g.spent++;g.alt=false;}
-  if(id==='mp'||id==='carbine'||id==='dual')w.chain=(time-w.last<spec.rate+.052)?w.chain+1:1;
+  if(id==='double')g.spent+=cost;
+  if(id==='mp'||id==='carbine'||id==='dual'||id==='lmg'||id==='compact')w.chain=(time-w.last<spec.rate+.052)?w.chain+1:1;
   else w.chain=1;
-  const kick=weaponKick(s);
+  // Die Abweichung wird einmal auf der Simulationsuhr bestimmt. Der
+  // Kameraimpuls und die reduzierte Bewegung sind reine Anzeigeoptionen.
+  const kick=weaponKick(s,.5,false);
   w.last=time;
-  const sustained=clamp((w.chain-3)/11);
-  const focus=cocked?0:id==='pump'?1-.16*w.aim:(1-.93*w.aim)*(id==='rifle'?1-.78*smooth(w.focus):1);
-  const spread=spec.spread*focus*(1+sustained*1.65)*(p.crouch?.73:1)*(1+Math.min(1,p.speed*.15||0));
+  const braced=id==='lmg'&&p.crouch&&p.ground!==false&&!(p.speed>.36);
+  const sustained=clamp((w.chain-3)/11)*(braced?.32:1);
+  const focus=cocked?0:spec.pellets>1?1-.16*w.aim:id==='lever'&&alt?2.15:
+    (1-(id==='lmg'?.61:.93)*w.aim)*(id==='rifle'?1-.78*smooth(w.focus):1);
+  const spread=spec.spread*focus*(1+sustained*1.65)*(braced?.48:p.crouch?.73:1)*(1+Math.min(1,p.speed*.15||0));
   const origin=muzzle(s,hand),seed=(Math.imul(serial,1664525)+1013904223)>>>0;
-  const drift=breath(s);
-  const shot={...event(id,time,action,hand,'shot'),serial,origin,
-    yaw:p.yaw+drift.yaw+sustained*.011,pitch:p.pitch+kick+drift.pitch+sustained*.018,seed,spread,damage:spec.damage,
-    pellets:spec.pellets,range:spec.range,silent:suppress||id==='bow',last,variant:spec.id?w.variant:null};
-  g.count++; g.fireAt=time+spec.rate;
-  w.pulses.push({time,hand,seed,serial,last,suppress,cocked});
+  const drift=breath(s,false);
+  const damage=!alt?spec.damage:id==='bar'?135:id==='nail'?97:id==='paint'?21:spec.damage;
+  const shot={...event(id,time,action,hand,'shot'),serial,origin,alt,
+    yaw:p.yaw+drift.yaw+sustained*.011,pitch:p.pitch+kick+drift.pitch+sustained*.018,seed,spread,damage,
+    pellets:spec.pellets*(id==='double'&&paired?2:1),range:id==='bar'&&alt?2.42:spec.range,
+    silent:suppress||id==='bow'||id==='paint'||id==='bar'||id==='nail'&&!alt,last,variant:spec.id?w.variant:null};
+  g.count++;
+  if(id!=='bar')g.fireAt=time+(id==='lever'&&alt?.425:id==='compact'&&w.burst===2?.084:id==='nail'&&alt?.291:spec.rate);
+  w.pulses.push({time,hand,seed,serial,last,suppress,cocked,alt});
   if(w.pulses.length>8)w.pulses.shift();
   if(id==='pump'){
     schedule(w,id,time+.23,'pumpBack');
@@ -288,9 +330,21 @@ function shoot(s,g,time,emit){
   }else if(id==='rifle'){
     for(const [delay,k] of [[.19,'boltLift'],[.35,'boltBack'],[.59,'boltForward'],[.84,'boltClose']])schedule(w,id,time+delay,k);
     schedule(w,id,time+.425,'eject',hand,'case');
+  }else if(id==='lever'){
+    const duration=alt?.425:.68;
+    schedule(w,id,time+duration*.28,'lever');
+    schedule(w,id,time+duration*.481,'eject',hand,'case');
+    schedule(w,id,time+duration*.8,'latch');
+  }else if(id==='lmg'){
+    schedule(w,id,time+.02,'eject',hand,'case');
+    schedule(w,id,time+.054,'belt');
+  }else if(id==='paint'){
+    schedule(w,id,time+.145,'tick');
+  }else if(id==='nail'){
+    schedule(w,id,time+(alt?.169:.088),'valve');
   }else if(id==='bow'){
     w.queuedReload=true;
-  }else if(id!=='revolver'){
+  }else if(id!=='revolver'&&id!=='double'&&id!=='bar'){
     schedule(w,id,time+.016,'eject',hand,'case');
     if(last)schedule(w,id,time+.048,'slide',hand);
   }
@@ -305,7 +359,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   w.near+=(clamp((input.near||0)+(spec.reach-GUNS[id].reach)*1.6*(input.near?1:0))-w.near)*(1-Math.exp(-dt*22));
   if(w.mode&&t>=w.mode.start+w.mode.duration)w.mode=null;
   const scope=id==='rifle'||id==='bow';
-  const aim=input.aim&&!blocked&&!run&&id!=='dual'&&!w.reload&&(t>=w.ready||scope&&w.mode)&&w.near<.52;
+  const aim=input.aim&&!blocked&&!run&&id!=='dual'&&id!=='bar'&&!(id==='lever'&&g.alt)&&!w.reload&&(t>=w.ready||scope&&w.mode)&&w.near<.52;
   w.aim=clamp(w.aim+(aim?1:-1.24)*dt/spec.ads);
   w.reducedMotion=!!input.motion;
   w.impulse=clamp(input.impulse??0);
@@ -320,6 +374,11 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     if(t+eps>=w.draw){w.outgoing=null;w.pulses.length=0;}
   }
   if(blocked){cancelReload(w);return;}
+  if(w.swing){
+    const a=w.swing,contact=a.start+a.duration*.34;
+    if(!a.hit&&t+eps>=contact){a.hit=true;shoot(s,g,contact,emit);}
+    if(t+eps>=a.start+a.duration)delete w.swing;
+  }
   if(input.inspect||w.inspect)inspect(w,g,t,input,emit);
   processReload(w,g,t,emit);
   const press=!!input.pressed||(input.fire&&!w.held), heldBefore=w.held;
@@ -330,18 +389,19 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   }
   if(w.reload){
     const r=w.reload;
-    if(id==='pump'&&press&&g.mag&&!r.closing){
-      r.closing=true; r.duration=t-r.start+.32;
+    if((id==='pump'||id==='lever')&&press&&g.mag&&!r.closing){
+      const close=id==='lever'?.28:.32;
+      r.closing=true; r.duration=t-r.start+close;
       r.marks.length=r.at;
-      r.marks.push([r.duration-.14,'lock'],[r.duration,'ready']);
-      w.buffer=t+.33;
+      r.marks.push([r.duration-.14,id==='lever'?'latch':'lock'],[r.duration,'ready']);
+      w.buffer=t+close+.01;
     }else if(press&&r.start+r.duration-t<=.08)w.buffer=t+.082;
     return;
   }
   if(input.alt&&t>=w.ready&&t>=g.fireAt){activate(w,g,t,emit);return;}
   if(input.reload)w.queuedReload=true;
   if(w.queuedReload&&t>=w.ready){
-    const mechanism=id==='pump'||id==='rifle';
+    const mechanism=id==='pump'||id==='rifle'||id==='lever'||id==='nail'||id==='paint'||id==='double';
     const start=!g.count?0:mechanism?g.fireAt:g.fireAt-spec.rate+(id==='bow'?.055:.093);
     if(t+eps>=start){
       w.queuedReload=false;
@@ -349,7 +409,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
       if(w.reload)return;
     }
   }
-  const automatic=id==='dual'||id==='mp'&&!g.alt||id==='carbine'&&g.alt;
+  const automatic=id==='dual'||(id==='mp'||id==='lmg')&&!g.alt||id==='carbine'&&g.alt||id==='nail'&&!g.alt||id==='bar'||id==='lever'&&g.alt;
   const ready=Math.max(g.fireAt,w.ready);
   if(press&&ready-t<=.08+eps)w.buffer=t+.082;
   if(run||t+eps<ready||!(w.buffer+eps>=t||w.burst>0||automatic&&input.fire))return;
@@ -360,9 +420,19 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     return;
   }
   const continuation=w.burst>0||automatic&&heldBefore;
-  if(id==='mp'&&g.alt&&!w.burst)w.burst=Math.min(3,g.mag);
+  if(g.alt&&!w.burst){
+    const rounds=id==='mp'?3:id==='lmg'?5:id==='compact'?2:0;
+    if(rounds)w.burst=Math.min(rounds,g.mag);
+  }
   // Den Rest bis zur nächsten festen Zeitscheibe nicht auf den Takt aufschlagen.
   const time=continuation&&t-ready<=dt+eps?Math.min(t,ready):t;
   w.buffer=-1;
+  if(id==='bar'){
+    const duration=g.alt?.71:.41;
+    w.swing={start:time,duration,alt:g.alt,hit:false};
+    g.fireAt=time+duration;
+    emit({...event(id,time,'swing'),alt:g.alt});
+    return;
+  }
   shoot(s,g,time,emit);
 }

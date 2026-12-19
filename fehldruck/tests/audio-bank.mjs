@@ -9,6 +9,7 @@ import {scores,playScore,scoreStep} from '../audio/fahrplan.js'
 import {contacts,operate,soundscape} from '../audio/einsatzklang.js'
 import {editions} from '../extras.js'
 import {newGame} from '../mission.js'
+import {GUNS} from '../weapons.js'
 import {endings,desks} from '../story.js'
 
 function read(file,rate,index){
@@ -55,7 +56,22 @@ for(const [name,duration] of Object.entries({gateWarn:.54,gateClose:1.15,gateSto
 }
 console.log('Glas, Leuchten, zwei Papierlagen und Stahlrost mit je vier Takes, vier Torphasen und Tischanschlag bestanden.')
 
-const weapons=['pistol','quiet','mp','bow','revolver','rifle','pump','carbine']
+const classes=Object.keys(GUNS)
+const weapons=[...classes,'quiet','both','pressure','spray','heave']
+assert.equal(classes.length,15)
+assert.equal(new Set(classes.map(id=>werk['frame_'+id]?.[0])).size,classes.length)
+for(const name of [...classes.map(id=>'frame_'+id),'scopeWarn','heavyWarn','enemyReload','swing',
+  'feedBelt','lid','valve','newsstand','reverseGear','reversePulse','dockBrake','callSwitch',
+  'lootAmmo','lootGun','lootSwap','lootFull','ammoBox']){
+  assert(fx[name]?.length>sr*.08,name)
+}
+assert(fx.belt.length>2*sr&&fx.feedBelt.length<sr*.4)
+for(const kind of ['gunDrop','barHit','paintHit','nailHit']){
+  for(let i=0;i<4;i++){
+    assert(fx[kind+i]?.length>sr*.25)
+    for(let j=0;j<i;j++)assert.notDeepEqual(fx[kind+i],fx[kind+j])
+  }
+}
 const signatures=new Set()
 for(const id of weapons){
   const group=Array.from({length:4},(_,i)=>fx[id+i])
@@ -97,7 +113,6 @@ function timbre(samples){
   }
   return r.map(e=>Math.sqrt(e/total))
 }
-const classes=weapons.filter(k=>k!=='quiet')
 const takes=classes.flatMap(id=>[0,1,2,3].map(index=>({id,index,vector:timbre(fx[id+index])})))
 let correct=0
 for(const unknown of takes){
@@ -105,8 +120,10 @@ for(const unknown of takes){
   const distance=t=>t.vector.reduce((a,v,j)=>a+(v-unknown.vector[j])**2,0)
   candidates.sort((a,b)=>distance(a)-distance(b))
   if(unknown.id===candidates[0].id)correct++
+  else console.log('Verwechslung',unknown.id+unknown.index,'mit',candidates[0].id+candidates[0].index)
 }
 console.log('Klangvergleich über 140 ms ohne Pegel und Gesamtlänge:',correct,'von',takes.length,'richtig zugeordnet')
+assert(correct>=takes.length*.95,'Die Aufnahmen unterscheiden sich zu wenig')
 assert.equal(measure*8,1.25)
 function track(flags,alert=0){
   const notes=[],sounds=[]
@@ -129,6 +146,11 @@ function seconds(key){
   return lines[key].reduce((sum,[role,text])=>sum+Math.max(1.4,text.length*.043,spoken[role+'/'+text].length/16000+.295),0)
 }
 // Am Kiosk bleiben ab 5,95 s bis zum Abspann je vier Sekunden.
+for(const key of ['readyVan','van','vanLegacy']){
+  assert.equal(lines[key][0][0],'Diana')
+  assert(seconds(key)>1&&seconds(key)<4.8)
+  console.log(key,seconds(key).toFixed(3),'s mit Anzeige')
+}
 assert(seconds('end')<5.95,'Erster Dialog am Kiosk zu lang')
 assert.equal(new Set(Object.values(endings).map(e=>e.last)).size,4)
 for(const {run,last} of Object.values(endings)){
@@ -206,7 +228,7 @@ console.log(total,'Bedienstellen geprüft,',effects.size,'verschiedene Raum- und
 if(process.argv[2]==='--blind'){
   const path=process.argv[3]
   assert(path?.toLowerCase().endsWith('.wav'))
-  const names=weapons.filter(x=>x!=='quiet')
+  const names=[...classes]
   for(let i=names.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1))
     ;[names[i],names[j]]=[names[j],names[i]]

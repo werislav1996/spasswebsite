@@ -1,7 +1,7 @@
 import {editions} from './extras.js'
 // Meter. X nach Osten, Z nach Süden. Höhe der Interaktionspunkte ab Werkboden.
 export const spots = {
-  newspaper:[15.9,1.05,74], call:[15,1.2,65], card:[6,1.35,50],
+  newspaper:[15.9,1.05,74], call:[15,1.276,65.84], card:[6,1.35,50],
   dual:[7,1,56], med1:[6,1,54], bottle:[15.7,1.05,76], entrance:[19.75,1.25,32.5],
   mp:[18.2,1.05,28], ammo1:[16.9,1.05,28], bow:[30,2,28], hook:[29,2.5,26],
   roll:[14.5,1.12,22], ladder:[31,1.5,20.43], carbine:[49,5.95,18.95],
@@ -10,8 +10,11 @@ export const spots = {
   extinguisher:[82.4,6,17], table:[85,5.95,26], plate:[89,6,29], med2:[92,5.96,28],
   ted:[64.5,6,42], shotgun:[78,6,41], grenades:[85,1,57], med3:[83,1,57],
   conveyor:[72.3,1.12,51], jam:[60,1.15,49], bypass:[55,1.22,47.9],
-  stop:[43,1.25,33.5], swap:[51,1.28,33.5], ammo2:[38,1,46],
+  stop:[43,1.25,33.5], swap:[51,1.28,34.12], ammo2:[37.38,1.04,46],
   bundle:[56,1.22,42.5], press:[36.8,1.1,55], start:[50.5,1.26,60],
+  compact:[9.18,.1,47.66],bar:[20.71,1.196,59.78],nail:[53.27,1.486,11.67],
+  lever:[78.47,5.989,8.89],paint:[74.27,5.989,27.52],
+  double:[89.5,5.989,40.51],lmg:[38.39,1.066,46.17],
   bottle2:[68.8,5.97,9], extinguisher2:[60.9,1.05,60], ammo3:[54,1,58],
 };
 export const patrols = [
@@ -279,6 +282,18 @@ export const lamps=[
   const b=prop('lamp','glass',x,z,w,h,d,y-h*.5);
   b.damageId=damageId;b.radius=radius;return b;
 });
+// Die Monitore stehen auf vorhandenen Tischen, die Farbtöpfe an der
+// Vorderkante der jeweiligen Anlage. Ein Treffer öffnet nur den Aufsatz.
+export const screens=solids.filter(b=>b.kind==='newsroom').map(({x,z,y,h},i)=>{
+  const panel=prop('screen','glass',x,z,.947,.63,.23,y+h/2+.265)
+  panel.damageId='bild'+i
+  return panel
+})
+export const inkCans=[[22.8,15.405],[43.21,55.205],[59.84,46.755]].map(([x,z],i)=>{
+  const can=prop('inkCan','metal',x,z,.49,.84,.47,.54)
+  can.damageId='farbe'+i
+  return can
+})
 export const breakables=solids.filter(b=>b.damageId);
 // Jede Lage löst sich in 0,37 s. Bei einem unmittelbaren Doppeltreffer läuft
 // die Rolle vom ersten Treffer an ohne Rücksprung bis auf den Restkern.

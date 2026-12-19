@@ -1,10 +1,12 @@
-import {solids,machineProgress,SALVO,distribution,COPIES,printedCopy} from './layout.js';
+import {damageAtWork} from './world-spur.js';
+import {screens,solids,machineProgress,SALVO,distribution,COPIES,printedCopy} from './layout.js';
 import {paperDamage} from './world-damage.js';
 import {truck} from './space.js';
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
 const P=Math.PI,R=P/2;
 export function furnish(k,prints,moving,fadeGroup) {
   const {box,cyl,ell,halo,wire,flat,quad,shade,sign,poster,begin,end,random}=k;
+  damageAtWork(k,moving);
   function pallet(x,y,z,w,d) {
     for(const f of [-1,0,1])box(x+w*.39*f,y+.085,z,w*.17,.17,d,slate);
     box(x,y+.18,z,w,.08,d,light,17);
@@ -153,9 +155,12 @@ export function furnish(k,prints,moving,fadeGroup) {
       const shift=w>d?1:0;
       box(x,top+.032,z,.58,.06,.396,black);
       box(x,top+.32,z,.075,.61,.07,black);
+      const display=begin(x,top+.58,z),screen=screens.find(b=>b.x===x&&b.z===z);
       box(x,top+.58,z,.947,.63,.16,black);
       box(x,top+.59,z-.089,.858,.518,.037,paper,12);
       poster(prints.rota,x,top+.59,z-.118,.854,.514,P);
+      end();
+      moving.push(s=>display.visible=!s.damage?.[screen.damageId]);
       box(x,top+.037,z-.539,.791,.073,.233,charcoal,7);
       box(x+w*.33*shift,y-.074,z+d*.33*(1-shift),.581,h-.18,.571,slate,6);
       for(let i=0;i<3;i++)poster(prints.bad,x+(shift?-.85:0),top+.015+i*.006,z+(shift?0:1.1),.591,.771,.13*i,0,-R);

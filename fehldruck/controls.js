@@ -58,6 +58,7 @@ function weaponWheel(getState){
   if(!layer.hidden)return
   const s=getState(),active=current(s.w).id
   list=weaponChoices(s)
+  disc.classList.toggle('range',s.practice)
   const unit=tau/list.length
   const xy=(a,r)=>[50+Math.sin(a)*r,50-Math.cos(a)*r]
   const parts=list.map(({id},j)=>{
@@ -67,9 +68,11 @@ function weaponWheel(getState){
    const [x,y]=xy(a,35),sidearm=id==='pistol'||id==='dual'
    const gun=sidearm?s.w.slots[0]:s.w.slots.find(g=>g?.id===id)
    const name=GUNS[id].name,mag=s.practice&&!sidearm&&id!==active?GUNS[id].cap:gun.mag
-   const count=id==='dual'?gun.left+' | '+mag:mag
+   const count=id==='bar'?'∞':id==='dual'?gun.left+' | '+mag:mag
+   const rotate=s.practice?' transform="rotate('+(a*180/Math.PI+(a>Math.PI?90:-90))+' '+x+' '+y+')"':''
+   const fit=s.practice&&name.length>10?' textLength="23" lengthAdjust="spacingAndGlyphs"':''
    const html='<g data-weapon="'+id+'" class="'+(id===active?'equipped':'')+'"><path d="'+path+'"/>'+
-     '<text x="'+x+'" y="'+(y-.4)+'">'+name+'</text><text class="count" x="'+x+'" y="'+(y+5)+'">'+count+'</text></g>'
+     '<text'+rotate+fit+' x="'+x+'" y="'+(y-.35)+'">'+name+'</text><text'+rotate+' class="count" x="'+x+'" y="'+(y+4)+'">'+count+'</text></g>'
    return html
   })
   ring.innerHTML=parts.join('')
@@ -161,7 +164,8 @@ export function input(getState,getOptions,pause){
   keep(e,e.code,true)
   if(bindings[e.code]){e.preventDefault();send(e,bindings[e.code])}
   if(/^Digit[1-8]$/.test(e.code)){
-   const n=Number(e.code[5])-1,s=getState()
+   const s=getState(),offset=s.practice&&e.shiftKey&&e.code!=='Digit8'?8:0
+   const n=Number(e.code[5])-1+offset
    if(s.practice||n<3)send(e,'slot',s.practice||n?n:'first')
   }
  })
@@ -293,6 +297,7 @@ export function input(getState,getOptions,pause){
    i.slot=list[((k+i.wheel)%n+n)%n].slot
    delete i.wheel
   }
+  i.autoAmmo=o.autoAmmo!==false
   i.motion=o.motion;i.impulse=o.impulse;i.assist=mobile?o.assist:0
   return i
  }

@@ -1,7 +1,9 @@
 export const lines={
  intro:[['Diana','Martin. Du stehst in der Zeitung.'],['Martin','Diesmal mit Foto?']],
  debt:[['Diana','Er hat die Rentenkasse der Nachtschicht geplündert. Unter den Überweisungen steht dein Name.'],['Martin','Ich unterschreibe nicht mal meine Stundenzettel.']],
- van:[['Diana','Ich nehme ihm das Licht. Hinter mir ist frei.']],
+ readyVan:[['Diana','Ich warte am Tor. Gib mir ein Zeichen.']],
+ van:[['Diana','Verstanden. Hinter mir hast du Deckung.']],
+ vanLegacy:[['Diana','Ich nehme ihm das Licht. Hinter mir ist frei.']],
  key:[['Martin','Die Werkskarte. Jetzt zur Rollenannahme.']],
  hook:[['Martin','Durch die Luft kostet es keinen Zuschlag.']],
  blind:[['Lara','Wenn du mich siehst, duck dich.']],

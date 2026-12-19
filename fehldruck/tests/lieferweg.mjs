@@ -15,10 +15,11 @@ function blocked(v,b){
  }
  return true
 }
+for(const armory of [4,5]){
 let last=null
 for(let i=0;i<39*120;i++){
  const t=i/120
- const s={stage:t<6?2:t<21?3:5,flags:{started:t>=22},vanAt:0,officeAt:6,printAt:22,t}
+ const s={armory,stage:t<6?2:t<21?3:5,flags:{started:t>=22},vanAt:0,officeAt:6,printAt:22,t}
  const v=truck(s)
  if(last)assert(dist(last,v)<.13,'Unstete Fahrt bei '+t)
  assert.deepEqual(v,truck(JSON.parse(JSON.stringify(s))))
@@ -27,6 +28,7 @@ for(let i=0;i<39*120;i++){
 }
 assert.deepEqual([...errors],[])
 assert(last.x<0)
+}
 // Der letzte Bund muss vor dem Anfahren durch die Dachluke gefallen sein.
 for(let j=0;j<COPIES;j++){
  let previous=null,throughPress=false,throughBay=false

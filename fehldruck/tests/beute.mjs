@@ -1,0 +1,172 @@
+// Reale Interaktionspunkte, Munitionsbilanzen und Wiederaufnahme.
+import assert from 'node:assert/strict'
+import {newGame,step,focus} from '../mission.js'
+import {current,pickup,GUNS} from '../weapons.js'
+import {specials,displayPoint,gather} from '../beute.js'
+import {trackInk} from '../druckspur.js'
+import {editions} from '../extras.js'
+import {impact} from '../environment.js'
+import {spots,screens,inkCans,breakables} from '../layout.js'
+import {clear,stand,eyes,face,dist,yardLight,truck,point} from '../space.js'
+import {injure,shot} from '../combat.js'
+import {restore} from '../save.js'
+import {suggestion} from '../story.js'
+
+const dt=1/120,silent=()=>{}
+function aim(s,q){
+ const {p}=s
+ p.yaw=face(p,q);p.pitch=Math.atan2(q.y-eyes(p).y,dist(p,q))
+}
+function start(){
+ const s=newGame()
+ s.t=10;s.vanAt=0;s.flags.call=s.flags.shot=s.flags.debt=s.flags.intro=true
+ Object.assign(s.p,{x:17,z:63,yaw:0,pitch:0})
+ return s
+}
+function saved(s){
+ const v=restore(JSON.stringify(s),s.op)
+ assert(v,'Abgelehnter Stand · '+(s.op||'Werk'))
+ return v
+}
+function equip(s,id){
+ const g=s.items[id]
+ s.items[id]=pickup(s.w,g,s.t)
+ return g
+}
+function down(s,i){
+ const e=s.enemies[i]
+ Object.assign(e,{x:17,z:62,yaw:Math.PI,stun:19})
+ injure(s,e,200,eyes(e),'pistol',silent)
+ assert(e.drop)
+ s.t+=.5
+ return e
+}
+for(const crouch of [false,true])for(const z of [66.2,66.5,67,67.5,68.1]){
+ const s=newGame();Object.assign(s.p,{x:15,z,crouch,eye:crouch?1.13:1.65})
+ assert(stand(s,15,0,z))
+ aim(s,point(spots.call));assert.equal(focus(s)?.key,'call','Ruf frontal '+z)
+ step(s,{use:true},dt);assert(s.flags.call);assert.notEqual(focus(s)?.key,'call')
+}
+for(let t=2;t<=25;t+=.25){
+ const s=newGame();s.t=t;s.vanAt=t;s.flags.call=true
+ assert(truck(s).z>66)
+ for(let j=0;j<=240;j++){s.t=t+4.7+j/120;assert(yardLight(s).blocked,'Deckung bei '+s.t)}
+ s.flags.list=s.flags.tour=false;s.flags.listDecided=true
+ assert(!suggestion(s).includes('Gib ihr'))
+}
+for(const [key,x,y,z] of [['bow',31.9,0,28],['swap',52.5,0,34.75]]){
+ const s=start();s.flags.plate=s.flags.stopped=true;s.stage=4
+ Object.assign(s.p,{x,y,z});assert(stand(s,x,y,z))
+ aim(s,point(spots[key]));assert.equal(focus(s)?.key,key)
+}
+{
+ const s=start(),mp=equip(s,'mp'),e=down(s,2)
+ const n=e.drop.gun.mag+e.drop.gun.reserve,active=s.w.slot
+ assert.equal(focus(s)?.key,'loot')
+ step(s,{autoAmmo:false},dt);assert.equal(mp.reserve,90)
+ step(s,{autoAmmo:true},dt);assert.equal(mp.reserve,90+n);assert.equal(mp.mag,30)
+ assert.notEqual(focus(s)?.key,'loot');assert.equal(s.w.slot,active);assert.equal(e.drop.gun.mag+e.drop.gun.reserve,0)
+ const v=saved(s);step(v,{use:true},dt);assert.equal(current(v.w).reserve,90+n)
+ assert.equal(current(v.w).id,'mp')
+}
+{
+ const s=start(),mp=equip(s,'mp'),e=down(s,2)
+ mp.reserve=149
+ const prev=e.drop.gun.mag+e.drop.gun.reserve
+ step(s,{},dt);assert.equal(mp.reserve,150)
+ assert.equal(e.drop.gun.mag+e.drop.gun.reserve,prev-1)
+ mp.reserve=130;step(s,{use:true},dt);assert.equal(mp.reserve,130+prev-1)
+ assert.equal(current(saved(s).w).mag,30)
+}
+{
+ const s=start();equip(s,'mp')
+ const e=down(s,0),q=e.drop
+ assert.equal(focus(s)?.key,'card')
+ const n=q.gun.mag+q.gun.reserve
+ step(s,{use:true},dt);assert(s.flags.card)
+ Object.assign(s.p,{x:q.x,z:q.z})
+ assert.equal(focus(s)?.key,'loot')
+ // Das Aufheben der Karte belegt die Hand. Ein zweiter Griff kurz vor
+ // Ende der Bewegung wird nur am selben Fundstück nachgeholt.
+ for(let n=0;n<26;n++)step(s,{autoAmmo:false},dt)
+ step(s,{use:true,autoAmmo:false},dt)
+ for(let n=0;n<18;n++)step(s,{autoAmmo:false},dt)
+ assert.equal(e.drop,null)
+ assert.equal(s.w.slots[0].reserve,36+n);assert.equal(current(saved(s).w).id,'mp')
+}
+{
+ const s=start(),e=down(s,2)
+ equip(s,'mp')
+ const original=structuredClone(e.drop),m=current(s.w)
+ Object.assign(s.p,{x:15,z:66.4});Object.assign(e.drop,{x:15,y:.12,z:65.06})
+ assert(!clear(s,eyes(s.p),e.drop,.065))
+ gather(s,silent);assert.equal(m.reserve,90)
+ Object.assign(e.drop,original);s.p.y=5;s.p.x=e.drop.x;s.p.z=e.drop.z
+ gather(s,silent);assert.equal(m.reserve,90)
+}
+{
+ const s=start();Object.assign(s.p,{x:16.9,z:29.52})
+ aim(s,point(spots.ammo1));assert.equal(focus(s)?.key,'ammo1')
+ step(s,{use:true},dt);assert(!s.flags.ammo1)
+ current(s.w).reserve=4;step(s,{use:true},dt)
+ assert(s.flags.ammo1);assert.equal(current(s.w).reserve,36)
+}
+{
+ const s=start();equip(s,'bar')
+ Object.assign(s.p,{x:87.7,y:5,z:13.45});aim(s,point(spots.lock))
+ step(s,{use:true},dt);assert(s.flags.lock&&s.mode==='play')
+}
+for(const op of Object.keys(specials)){
+ const s=newGame(false,op),b=displayPoint(s)
+ const n=s.items.bonus5.id
+ let reached=false
+ for(let j=0;j<48&&!reached;j++){
+  const x=b.x+Math.sin(j*.3)*1.88,z=b.z+Math.cos(j*.3)*1.88
+  if(!stand(s,x,0,z))continue
+  Object.assign(s.p,{x,z,y:0});aim(s,b)
+  if(focus(s)?.key!=='bonus5')continue
+  const old=current(s.w).id
+  step(s,{use:true},dt)
+  const copy=saved(s)
+  assert.equal(current(copy.w).id,n)
+  assert.equal(copy.items.bonus5.id,old)
+  reached=true
+ }
+ assert(reached,'Unzugängliche Kiste '+op)
+}
+let splashes=0
+for(const op of [null,...Object.keys(specials)]){
+ const s=op?newGame(false,op):start()
+ for(const b of (op?editions[op].breakables:breakables)){
+  const at={x:b.x,y:b.y,z:b.z+b.d*.5}
+  impact(s,{body:b,at},{id:'paint'},silent)
+  assert.equal(s.damage[b.damageId],undefined)
+  const m=s.marks.at(-1)
+  if(b.requires||b.gate||b.dynamic)continue
+  assert.equal(m.id,b.damageId)
+  assert.deepEqual(saved(s).marks.at(-1),m)
+  splashes++
+ }
+ if(s.marks.length){
+  s.marks.at(-1).id='nichtVorhanden'
+  assert.equal(restore(JSON.stringify(s),s.op),null)
+ }
+}
+console.log(splashes+' Farbtreffer auf sechs Karten gespeichert und geladen.')
+for(const b of [...screens,...inkCans]){
+ const s=start()
+ Object.assign(s.p,{x:b.x,y:b.kind==='screen'?5:0,z:b.z+(b.kind==='screen'?1.55:b.damageId==='farbe2'?.88:2.2)})
+ aim(s,b)
+ const origin=eyes(s.p)
+ shot(s,{id:'pistol',origin,pellets:1,yaw:s.p.yaw,pitch:s.p.pitch,spread:0,damage:37,range:30,seed:12},silent)
+ assert(s.damage[b.damageId],b.damageId)
+ if(b.kind==='inkCan'){
+  s.t+=2;s.p.z=b.z+.84;trackInk(s)
+  assert.equal(s.tracks.length,1)
+  s.p.x+=2
+  for(let j=0;j<12;j++)trackInk(s)
+  assert.equal(s.tracks.length,8);assert(!s.sole)
+  assert.deepEqual(saved(s).tracks,s.tracks)
+ }
+}
+console.log('10 frontale Positionen, 93 Rufzeiten, Wagen, Schacht, Beute, Kartenvorrang, Magazingrenze, volle Kiste, Wand, Stockwerk, Archiv, fünf Tauschplätze, '+screens.length+' Bildschirme und drei Druckfarben bestanden.')

@@ -142,6 +142,9 @@ function run(id,reverse=false){
   assert.equal(s.stage,n+1)
   if(id==='tower'&&s.stage===3){
    verifyLift(structuredClone(s))
+   // Im Rückweg den ersten Schuss an der offenen Lifttür wirklich
+   // abwarten, dabei sidesteppen und erst dann die Schildbolzen treffen.
+   if(reverse)for(let k=0;k<224&&!shots;k++)advance({x:k>120&&k<143?.72:0,aim:true})
    for(let k=0;k<210;k++)fight()
   }
   for(const group of section)for(const key of reverse?[...group].reverse():group){

@@ -2,7 +2,18 @@
 
 Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsätzen Hochhaus, Tramdepot und Güterhafen. Die Änderungen betreffen ausschliesslich `fehldruck/`. Ein Haken steht für umgesetzt und geprüft. Offene Geräte- und Spielerprüfungen bleiben separat sichtbar.
 
-**Stand vom 19. Dezember 2026** · 42 von 43 Aufgaben erledigt. Die ausstehende Geräte- und Spielerprüfung ist unter F4 erfasst.
+**Phase 5** · Ausgangspunkt ist [Phase 4D](https://github.com/werislav1996/spasswebsite/commit/79e31203da433a6a3903e48e17386c7167f3f244). Die ersten vier Phasen schlossen mit 42 von 43 Aufgaben ab. F4 bleibt als Prüfung mit unabhängigen Personen und echten Telefonen gesondert erfasst.
+
+## Phase 5 · Kampf, Waffen und Spielwelt
+
+- [x] 5A Dianas Einweisung, Fahrt und Deckung synchronisieren. Bedienflächen korrigieren. Gefallene nach dem Sturz ruhig liegen lassen, K.o. unterscheidbar halten.
+- [x] 5B Passende Munition ohne Waffenwechsel übernehmen, automatische Aufnahme abschaltbar machen, bei voller Reserve Reste und Kisten erhalten. Fundstücke und Tausch auf Touch und PC anzeigen.
+- [x] 5C Erkennbare Gegnerprofile mit eigener Ausrüstung, Verhalten, Nachladen und dazu passender Beute in allen sechs Schauplätzen einsetzen.
+- [x] 5D Die bestehenden Waffen in Handhabung, Rückstoss, Nachladen und Rückmeldung unterscheiden. Bewegungsreduktion und Kameraimpuls von der Schussbahn trennen.
+- [x] 5E Doppelflinte, Maschinengewehr, Unterhebelgewehr, Kompaktpistole, Farbkapselwerfer, Druckluftlocher und Brechstange als spielbare Fundstücke, auf dem Schiessstand und in der Werkstatt anbieten.
+- [x] 5F Treffer und Folgeschäden im Druckhaus sichtbar machen. Materialien, fallende Gegenstände und Spuren prüfen.
+- [x] 5G Waffen, mechanische Handgriffe, Gegner, Beute und Einweisung mit eigenem räumlichem Ton versehen.
+- [ ] 5H Touch, Speicher, Waffen und Schwierigkeitsstufen prüfen. Kampagne bis in alle Ausgaben und fünf Einsätze bis zur Auswertung spielen, Fehler beheben und die öffentliche Fassung abgleichen.
 
 ## Phase 4D · Eine Nachtschicht, vier Ausgaben
 
@@ -85,6 +96,8 @@ Die erste Runde bis einschliesslich Phase 3 schloss mit 25 von 26 Aufgaben ab. I
 
 | Aufgaben | Nachweis |
 | --- | --- |
+| 5A–5C | [Einfahrt](previews/tor-einfahrt.jpg) · [Restmunition](previews/restmunition.jpg) · `tests/einweisen.py`, `tests/dienst.mjs`, `tests/beute.mjs` und `tests/lieferweg.mjs` prüfen Knopf und Fahrt, Sicht, Aufnahme, Tausch, zwölf Posten und die Ruhepositionen. |
+| 5D–5G | [Waffen](previews/waffen-1.png) · [Hochformat](previews/waffen-3.png) · [Druckfarbe](previews/druckfarbe.jpg) · [Ton](TON.md). Inspektion, Griffwechsel, Ladezustände und Waffenton im Browser geprüft. |
 | D9 · Phase 4D | [Spielversion df4343f](https://github.com/werislav1996/spasswebsite/commit/df4343f7aa0cb2f5d40daa382af01b063d83cb08) und [Veröffentlichung](https://github.com/werislav1996/spasswebsite/actions/runs/50515876400) geprüft. 127 öffentlich ausgelieferte Dateien stimmten mit der geprüften Fassung überein. Im Testbrowser liefen alle vier Zeitungen und der Weg mit Ted über die ausgelieferten Dateien bis ins Archiv. Die automatische Eingabe und Zeitschaltung waren nur im Testfenster aktiv. Über die reguläre Website wurden zusätzlich Suche, Spielstart, Rückkehr, Touch und die fünf Sondereinsätze geprüft. Der lokale Abgleich erfasste 167 identische Spieldateien. |
 | D5–D7 | [Spielbilder und Abnahme](ABNAHME.md) · `tests/ausgaben.py` fährt vier Ausgaben und Teds Weg im Browser bis zum Kiosk. `tests/druckbilder.py` prüft Satzspiegel, Druckplatte, Pakete und Aushang. 33 zusätzliche synthetische Sprachzeilen. |
 | D8 | `tests/entscheidungen.mjs` prüft 42 Kombinationen, Kapitel und Erstdruck. `tests/altstaende.py` lädt 114 Kampagnenstände und 70 Sicherungen aus den fünf Sondereinsätzen. |

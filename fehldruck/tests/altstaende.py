@@ -1,11 +1,13 @@
-"""Alte v2-Stände mit den Originalrouten fünf bekannter Git-Versionen erzeugen und laden."""
+"""Alte v2-Stände mit den Originalrouten sechs bekannter Git-Versionen erzeugen und laden."""
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
 GAME=Path(__file__).resolve().parents[1]
 LATEST='e0ff3fca22cfb640c4d8d929dd1793d1df8f6ff5'
+PHASE4='79e31203da433a6a3903e48e17386c7167f3f244'
 VERSIONS=[
+    (PHASE4,['direkt','leise','erkunden','einsatz']),
     (LATEST,['direkt','leise','erkunden','einsatz']),
     ('9e8733418306dadfcd6e9df66f5c115c51da3b36',['direkt','leise','erkunden','einsatz']),
     ('e1c083cc7aa7f33af3bbf70e5bf47acc53862c9a',['direkt','leise','erkunden','einsatz']),
@@ -50,7 +52,7 @@ for commit,routes in VERSIONS:
             files.append('environment.js')
         if commit.startswith('9e87334'):
             files.extend(['extras.js','assignments.js'])
-        if commit==LATEST:
+        if commit in (LATEST,PHASE4):
             files=modules(commit)+['tests/route.mjs','tests/stufen.mjs']
         for name in files:
             data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)
@@ -90,12 +92,12 @@ for(const [key,value] of history){
 assert.equal(stages.size,20)
 console.log('Sondereinsätze – alle 20 Abschnitte aus '+history.length+' alten Sicherungen geladen und fortgesetzt.')
 """
-for commit in ['bffb6f5893d74da9508856853f08719deafb79a6',LATEST]:
+for commit in ['bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4]:
     with TemporaryDirectory(prefix='fehldruck-archiv-') as tmp:
         target=Path(tmp)
         (target/'tests').mkdir()
         files=modules(commit)+['tests/sondereinsaetze.mjs']
-        if commit==LATEST:
+        if commit in (LATEST,PHASE4):
             files.append('tests/stufen.mjs')
         for name in files:
             data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)

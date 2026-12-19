@@ -1,4 +1,5 @@
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
+import {workshop} from './arms-atelier.js';
 const T=globalThis.THREE;
 function ironSights(g,rear,front,y){
   bevel(g,K,0,y-11,rear,41,10,16,3);
@@ -78,7 +79,7 @@ function grip(a,id){
 // Die Messingpunkte sitzen unter den Kontrollöffnungen im Magazinkörper.
 // Sichtstreifen am Magazin. Ein durchgehendes Messinggitter wird einmal
 // gebacken. Seine Zeichenspanne endet an der letzten belegten Reihe.
-function witness(parent,n,x,y,z,span,width){
+function witness(parent,n,x,y,z,span,width,strip=false){
   const holder=group(parent,x,y,z),step=span/n,r=step*.39;
   holder.rotation.y=x>0?PI:0;
   box(holder,K,0,-span/2,0,2.1,span+3,width+3);
@@ -86,9 +87,15 @@ function witness(parent,n,x,y,z,span,width){
   const rounds=group(holder);rounds.name='Sichtpatronen';
   for(let j=0;j<n;j++){
     const yy=-(j+.5)*step;
-    barrel(rounds,brass,yy,0,r,width*.76,-1.33);
-    barrel(rounds,nickel,yy,width*.39,r*1.04,1.57,-1.33);
-    oval(rounds,0xc88243,-1.33,yy,-width*.39,r*.91,r*.86,width*.145);
+    if(strip){
+      barrel(rounds,steel,yy,0,r*.59,width*.91,-1.85);
+      barrel(rounds,nickel,yy,width*.447,r*1.17,2.1,-1.85);
+      barrel(rounds,nickel,yy,-width*.436,r*.41,5,-1.85);
+    }else{
+      barrel(rounds,brass,yy,0,r,width*.76,-1.33);
+      barrel(rounds,nickel,yy,width*.39,r*1.04,1.57,-1.33);
+      oval(rounds,0xc88243,-1.33,yy,-width*.39,r*.91,r*.86,width*.145);
+    }
     if(j===0)rounds.userData.indices=rounds.userData.build.i.length;
     if((j+1)%5===0)box(holder,nickel,-1.8,yy,-width/2-3.1,2.3,1.8,3);
   }
@@ -106,7 +113,7 @@ function feed(a,pistol=false){
   barrel(round,K,0,d/2+2,r*.43,1);
   oval(round,0xd6824e,0,0,-d/2+2,r*.92,r*.92,pistol?7:10);
   a.windows=[];
-  if(pistol)witness(mag,12,-14*a.side,83,-3,77,12);
+  if(pistol)witness(mag,a.id==='compact'?9:12,-14*a.side,83,-3,77,12);
   else if(a.id==='mp')witness(mag,30,-17.4,-7,-6,132,13);
   else if(a.id==='carbine')witness(mag,20,-17.9,-7,-4,102,21);
   else witness(mag,5,-18,-5,0,49,25);
@@ -227,7 +234,14 @@ function revolver(a){
   wear(g,-18.68,20,-208,117,41,steel,white);
   for(let i=0;i<3;i++)streak(g,iron,-21.8,9-i*4,18,12,1.2,.42);
   box(rot,rust,-32.6,0,20,1.3,4,14);
-  barrel(rot,nickel,0,40,7,6);
+  const star=a.ejector=group(rot);star.name='Auswerferstern';
+  barrel(star,nickel,0,40,7,6);
+  barrel(star,iron,0,-18,4,123);
+  barrel(star,coal,0,-78,7,18);
+  for(let n=0;n<6;n++){
+    const angle=(n+.5)*PI/3;
+    box(star,steel,12*Math.sin(angle),12*Math.cos(angle),41,4,20,3,0,0,-angle);
+  }
   a.hammer=group(g,0,12,38);
   box(a.hammer,iron,0,12,7,16,26,12,-.35);
   box(a.hammer,K,0,23,17,20,9,20,-.27);
@@ -501,8 +515,9 @@ function powderTrail(a){
 export function firearm(parent,id,side=1){
   const body=group(parent),a={body,id,side};
   body.name=id+(side<0?'-L':'-R');
-  grip(a,id);
-  if(id==='pistol'||id==='dual')pistol(a);
+  if(id!=='bar')grip(a,id);
+  if(workshop[id])workshop[id](a,{ironSights,stock,feed,witness});
+  else if(id==='pistol'||id==='dual')pistol(a);
   else if(id==='revolver')revolver(a);
   else if(id==='bow')crossbow(a);
   else repeater(a,id);
@@ -511,10 +526,19 @@ export function firearm(parent,id,side=1){
   }
   if(a.limbs)a.limbs.forEach((limb,i)=>{limb.name=i?'Bogen-R':'Bogen-L';});
   body.visible=false;
-  if(['mp','carbine','dual','pistol'].includes(id))a.plume=powderTrail(a);
+  if(['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver'].includes(id))a.plume=powderTrail(a);
+  if(!['pump','dual','bow','bar'].includes(id)){
+    const edge=id==='double'?37:id==='lmg'?41:id==='paint'?37:id==='nail'?40:id==='revolver'?25:id==='pistol'||id==='compact'?24:31;
+    const rocker=a.selector=group(body,-edge,-18,-20);
+    rocker.name='Wahlhebel';
+    cyl(rocker,coal,0,0,0,6,6,0,0,PI/2);
+    box(rocker,steel,-3,0,7,5,7,18);
+    box(rocker,red,-6,0,13,3,6,6);
+  }
   a.flash=group(body,0,a.height,-a.front-4);
+  a.flash.name='Mündungslicht';
   // Uneinheitliche gerissene Umrisse. Die Blitzform sitzt physisch an der Laufmündung.
-  for(let j=0;j<2;j++){
+  if(!['bar','paint','nail','bow'].includes(id))for(let j=0;j<2;j++){
     const star=new T.Shape();
     for(let k=0;k<24;k++){
       const angle=k*PI/12,r=k%2?18:46+(k*67%71);
@@ -524,6 +548,9 @@ export function firearm(parent,id,side=1){
     star.closePath();
     const flare=new T.Mesh(new T.ShapeGeometry(star),new T.MeshBasicMaterial({color:j?0xfff7dd:0xfc3919,side:T.DoubleSide}));
     flare.scale.setScalar(j?.66:1);flare.position.z=j*1.2;a.flash.add(flare);
+  }
+  if(id==='double'){
+    a.secondFlash=a.flash.clone();body.add(a.secondFlash);a.secondFlash.visible=false;
   }
   return a;
 }

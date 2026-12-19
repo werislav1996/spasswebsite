@@ -6,6 +6,16 @@ Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
+## Neu im Druckhaus
+
+Diana wartet vor der Einfahrt auf dein Signal. Geh zum türkisfarbenen Knopf an Tor 01 und drücke **F** oder tippe auf die Aktionstaste. Auch von der Seite kannst du ihn erreichen. Achte auf den Rückfahrton rechts von dir. Der Lieferwagen deckt dich auf dem Weg zur Loge, sobald er den Suchstrahl kreuzt.
+
+Bei einem **neuen Spiel** triffst du in der Nachtschicht und in den fünf Sondereinsätzen auf zwölf verschiedene Posten. Die Nachtwache sucht mit der Lampe. Der Funker meldet dich, die Streife feuert kurze Salven. Beim Deckungsschützen kannst du nach dem fünften Schuss die Stellung wechseln. Der Türbrecher muss nach zwei Schüssen nachladen. Achte auf das gelbe Visier des Scharfschützen. Am Kiosk bleibt die Wahl zwischen vier Ausgaben.
+
+**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 15 Waffen ausprobieren, ohne einen laufenden Spielstand anzutasten.
+
+[Signal am Tor](previews/tor-signal.jpg) · [Dianas Einfahrt](previews/tor-einfahrt.jpg) · [Waffen im Hochformat](previews/waffen-3.png) · [Waffenrad](previews/waffenrad-touch.jpg)
+
 ## Eine Nachtschicht, vier Ausgaben
 
 Warum steht Dianas Vater nach 31 Dienstjahren mit null Franken in der Liste? Und wer hat den Sicherheitschef aus Laras Foto geschnitten? In der Pförtnerloge, im Fotolabor und im Versand kannst du den beiden zuhören und entscheiden, was am Morgen in der Zeitung steht. Alle drei Gespräche sind freiwillig. Ohne Freigaben bleibt es bei **«Martin lebt. Die Renten auch.»**
@@ -74,11 +84,25 @@ Die Korrex bleibt auf Platz 1. Nach dem Fund in der Loge schaltet erneutes Drüc
 | Walze 12 | Materialausgabe in der Plattenkammer | Stoss mit der Flinte |
 | Spalte 5 | Steg an Turm 02 | Einzelfeuer oder Automatik |
 
-Beim Üben wählen 1–8 direkt die sieben Waffen und die Doppel-Korrex in dieser Reihenfolge. Die Übung verändert den Kampagnenspielstand nicht. Unter «Optionen» stehen vier Lautstärkeregler, Empfindlichkeit, Y-Umkehr, Touch-Zielhilfe, Kameraimpuls, Bewegungs- und Blitzreduktion, Comicgewalt und Kontaktstreifen zur Verfügung.
+Beim Üben wählen **1–8** die sieben Waffen und die Doppel-Korrex in dieser Reihenfolge. Für die weiteren sieben hältst du **Umschalt** und drückst die angegebene Ziffer. Auf Touch öffnet langes Drücken von **⇄** die Auswahl.
+
+| Umschalt + | Waffe | Fundort in der Kampagne | Funktion auf B |
+| --- | --- | --- | --- |
+| 1 | Schlussstrich · Doppelflinte | Arbeitstisch in der Plattenkammer | Beide Läufe zusammen abfeuern |
+| 2 | Dauerauftrag · Maschinengewehr | Abnahmewagen beim Falzwerk | Fünfersalve oder Dauerfeuer. Geduckt abstützen |
+| 3 | Nachtrag · Unterhebelgewehr | Redaktion beim Aschenbecher | Schnell aus der Hüfte repetieren |
+| 4 | Kleingedrucktes · Kompaktpistole | Am Boden in der Loge | Doppelschuss oder Einzelschuss |
+| 5 | Blinddruck · Farbkapselwerfer | Redaktion neben der Zeitung | Gezielte Markierung oder Sprühkapsel |
+| 6 | Locher · Druckluftgerät | Papierstapel unter dem Steg | Leiser Einzelnagel oder Hochdruck für zwei Nägel |
+| 7 | Schlagzeile · Brechstange | Papierstapel im Hof | Querhieb oder schwerer Schlag. Mit F das Archiv laut aufhebeln |
+
+[Schlussstrich bis Kleingedrucktes](previews/waffen-1.png) · [Blinddruck, Locher, Schlagzeile und Walze 12](previews/waffen-2.png)
+
+Die Übung verändert den Kampagnenspielstand nicht. Unter «Optionen» stehen vier Lautstärkeregler, Empfindlichkeit, Y-Umkehr, Touch-Zielhilfe, Kameraimpuls, Bewegungs- und Blitzreduktion, Comicgewalt und Kontaktstreifen zur Verfügung.
 
 ## Weg durch die Nachtschicht
 
-Am Archivschloss, am Leuchttisch und beim Lesen der drei Indizien ruht die Spielwelt. Laufende Dialoge und Untertitel bleiben hör- und lesbar. Ein Tabwechsel pausiert auch die Erklärung. Die sechs Kontrollpunkte speichern beschädigte Scheiben, Lampen und Rollen. Schwere Treffer lösen jeweils eine Lage einer stehenden Rolle. Fensterrahmen und Sicherungsstreben bleiben stehen.
+Am Archivschloss, am Leuchttisch und beim Lesen der drei Indizien ruht die Spielwelt. Laufende Dialoge und Untertitel bleiben hör- und lesbar. Ein Tabwechsel pausiert auch die Erklärung. Die sechs Kontrollpunkte speichern beschädigte Scheiben, Lampen, Rollen, Bildschirme und Farbtöpfe. In der Redaktion fliegen beim Treffer Stifte und Papier vom Tisch. Wer durch ausgelaufene Druckfarbe läuft, hinterlässt eine Spur. Schwere Treffer lösen jeweils eine Lage einer stehenden Rolle. Fensterrahmen und Sicherungsstreben bleiben stehen.
 
 1. **Der eigene Nachruf** – Am Knopf neben dem Hoftor Diana zur Rampe rufen. Die Werkskarte hängt in der Loge oder liegt beim Pförtner. Die Rollenannahme befindet sich hinter der Laderampe.
 2. **Die Rotation** – Links an den Papierrollen zur Nordtreppe oder rechts zum Wartungshaken. Die Leiter ist eine weitere Möglichkeit, den Steg zu erreichen. Der Doppelanschlag der Presse kaschiert leise Schritte. Auf Laras Zeichen ducken.
@@ -112,9 +136,11 @@ Pro Stufe und Auftrag zählt die kürzeste Zeit inklusive Rätseln und verlorene
 
 In jedem Sondereinsatz ist ein gesiegelter Sonderdruck in einem begehbaren Nebenraum verborgen. Mit F sicherst du ihn sofort. Wiederholte Funde im selben Raum zählen einmal. Nach einem Fund lässt sich die präzisere, langsamere Korrex wählen, nach drei Funden die kurze MP. Sie kommt schneller ins Visier und streut stärker. Der vierte Fund schaltet den ruhigeren Karabiner «Sturm» frei. Er geht langsamer in den Anschlag. Mit fünf Funden gibt es für die Falke den «Schnellzug», der beim Spannen Zeit spart und dafür weniger Schaden verursacht. Du erkennst die gewählte Variante am Namen im HUD. Im Archiv liegen zu deinen Funden persönliche **Notizen am Rand**.
 
-In der **Werkstatt** wählst du für neue Sondereinsätze zwei verschiedene Waffen und auf Wunsch den Schalldämpfer für die Korrex. «Nach Einsatz» übernimmt den Vorschlag der Karte. Bei **Weiter** gilt die Ausrüstung am Kontrollpunkt. Prüfe die Waffe mit I oder im Waffenrad, um den Ladestand zu sehen. Wer vor dem letzten Schuss wechselt, spart je nach Waffe einen Handgriff. An einer Wand zieht Martin die Mündung zur freien Seite.
+In der **Werkstatt** wählst du für neue Sondereinsätze zwei verschiedene Waffen und auf Wunsch den Schalldämpfer für die Korrex. «Nach Einsatz» übernimmt den Vorschlag der Karte. Bei **Fortsetzen** gilt die Ausrüstung am Kontrollpunkt. Prüfe die Waffe mit I oder im Waffenrad, um den Ladestand zu sehen. Wer vor dem letzten Schuss wechselt, spart je nach Waffe einen Handgriff. An einer Wand zieht Martin die Mündung zur freien Seite.
 
-Mit F lassen sich Waffen entwaffneter Wachen übernehmen. Ist das Inventar voll, bleibt die getauschte Waffe am Boden. Aus einer Korrex nimmst du die verbliebenen Patronen. Gegenstände, die du mit F ablegst, liegen an der tatsächlich gewählten Stelle.
+**Beute** liegt neben der entwaffneten oder gefallenen Wache. Gehst du nahe genug heran, wandern Patronen für eine bereits mitgeführte Waffe in deine Reserve. Die Anzeige nennt Waffe und Menge. Dein aktives Magazin und der gewählte Platz bleiben erhalten. Den Rest kannst du später holen. Über **Optionen → Munition automatisch nehmen** stellst du auf manuelles Aufheben mit F oder der Aktionstaste um. Deine eigenen abgelegten Waffen werden nie automatisch geleert.
+
+Um eine andere Waffe zu nehmen, drücke **F**. Wenn beide zusätzlichen Plätze belegt sind, siehst du vorher, welche Waffe samt Munition du abgibst. Von der Korrex aus tauschst du Platz 3. Eine volle Munitionskiste bleibt stehen, wenn sie keine deiner Reserven erhöhen kann.
 
 Unter **Optionen → Touch-Tasten verschieben** ziehst du die zwölf Tasten in freie Bereiche. Mit **Linkshändig** wechseln die Seiten für Gehen und Blicksteuerung. Der Grössenregler reicht von 85 bis 125 Prozent. Drehe das Gerät für die zweite Belegung. **Speichern** übernimmt beide Ausrichtungen, **Standard** setzt das aktuelle Format zurück, **Zurück** verwirft den Entwurf. Die Belegungen liegen unter `nassfutter.fehldruck.touch.v1`.
 
@@ -151,7 +177,8 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 | Druckhaus und Licht | `world.js` mit `buildWorld`, `world-ink.js` mit `pressKit`, `world-print.js` mit `printing`, `world-street.js` mit `street`, `world-props.js` mit `furnish` |
 | Figuren und Beweis | `actors.js` mit `cast`, `person`, `delivery` und `cat`, `world-acting.js` mit `reach` und `portrait`, `labor.js` mit `labGlass`, `laraWalk` und `labPose`, `paper.js` mit `negative`, `front` und `paperScene` |
 | Waffen und Kampf | `weapons.js` mit `GUNS`, `weaponView`, `weaponKick`, `breath`, `muzzle`, `updateWeapons`. `combat.js` mit `sense`, `ai`, `position`, `fireBack`, `displacement`, `shot`, `injure`, `fly` und `toss` |
-| Erste Person | `arms.js` mit `createArms` und `recoil`, `arms-models.js` mit `firearm`, `arms-mesh.js` mit `glove` und `sleeve`, `arms-actions.js` mit `act`, `pickups.js` mit `createPickups` |
+| Wachen, Beute und Spuren | `dienst.js` mit `posts`, `duty` und `serviceGun`, `dienst-modelle.js` für Kleidung und Waffen. `beute.js` mit `gather`, `take` und `displayPoint`. `druckspur.js` und `world-spur.js` für Farbtöpfe, Abdrücke und Monitore. |
+| Erste Person | `arms.js` mit `createArms` und `recoil`, `arms-models.js` mit `firearm`, `arms-atelier.js` und `arms-work.js` für die neuen Modelle und Bewegungen, `arms-mesh.js` mit `glove` und `sleeve`, `arms-actions.js` mit `act`, `pickups.js` mit `createPickups` |
 | Bildfolgen | `fx.js` mit `createFX`, `strip.js` mit `contactStrip` und `capture`, `hud.js` mit `createHUD` und `evidence` |
 | Ton | `dialogue.js` mit `lines`, `audio.js` mit `createAudio`, `audio/partitur.js` mit `orchestrate`. Samplebanken und Erzeugung sind in [TON.md](TON.md) verzeichnet |
 | Bibliothek | `../index.html` mit `data-game="fehldruck"` in Action, Release 66. `../assets/thumbnails/fehldruck.webp` und `../assets/thumbnails/720/fehldruck.webp` |
@@ -164,6 +191,9 @@ Zum schnellen Prüfen im Stammverzeichnis ausführen.
 
 ~~~powershell
 node fehldruck/tests/sondereinsaetze.mjs
+node fehldruck/tests/beute.mjs
+node fehldruck/tests/dienst.mjs
+python -B -X utf8 fehldruck/tests/einweisen.py --gpu
 node fehldruck/tests/archiv.mjs
 node fehldruck/tests/kontrollpunkt.mjs
 node fehldruck/tests/entscheidungen.mjs

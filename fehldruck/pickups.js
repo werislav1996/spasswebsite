@@ -1,14 +1,16 @@
 // Die Stücke auf dem Werkstattwagen bleiben liegen, bis Martin sie wirklich nimmt.
 // Ein Tausch lässt die abgelegte Waffe samt Patronen an dieser Stelle zurück.
 import {editions} from './extras.js';
+import {droppedModel} from './actors.js';
+import {additions,displayPoint} from './beute.js';
 import {spots} from './layout.js';
 import {available} from './mission.js';
 import {GUNS} from './weapons.js';
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,bake,box,oval,cyl,barrel,rod,ring,bevel,legend} from './arms-mesh.js';
 
 const T=globalThis.THREE, petrol=0x28d7c6;
-const heights={dual:.94,mp:.98,bow:1.93,carbine:5.88,rifle:5.89,revolver:6.119,shotgun:5.93,
- bottle:1.01,bottle2:5.89,ashtray:5.89,chair:5,grenades:.93,med1:.94,med2:5.89,med3:.93,ammo1:.98,ammo2:.93,ammo3:.93,extinguisher:5,extinguisher2:0};
+const heights={...Object.fromEntries(additions.map(key=>[key,spots[key][1]-.10])),dual:.94,mp:.98,bow:1.93,carbine:5.88,rifle:5.89,revolver:6.119,shotgun:5.93,
+ bottle:1.01,bottle2:5.89,ashtray:5.89,chair:5,grenades:.93,med1:.94,med2:5.89,med3:.93,ammo1:.98,ammo2:.966,ammo3:.966,extinguisher:5,extinguisher2:0};
 
 function weaponStand(g,id,alt){
   const small=id==='pistol'||id==='dual',rev=id==='revolver',mp=id==='mp',bow=id==='bow',pump=id==='pump',rifle=id==='rifle';
@@ -143,6 +145,27 @@ export function createPickups(scene,world=scene){
   const make=(id,alt=false)=>{
     const key=id+Number(alt);
     if(!cache.has(key)){
+      if(additions.includes(id)){
+        // Einlagen, Messingriegel und Typenschild sind Teil des Koffers.
+        const base=group(),tray=group(base);
+        const width=id==='compact'?.61:id==='lmg'?1.23:1.11;
+        box(tray,K,0,17,0,width*1000,34,452);
+        box(tray,0x22433e,0,37,0,width*1000-19,13,434);
+        for(const side of [-1,1]){
+          box(tray,steel,0,42,side*219,width*1000,33,17);
+          box(tray,brass,side*width*369,31,231,64,39,16);
+          box(tray,iron,side*(width*500-10),44,0,21,44,428);
+        }
+        box(tray,red,0,46,232,303,74,15);
+        legend(tray,GUNS[id].name.toUpperCase(),0,47,241,276,54);
+        bake(tray);tray.scale.setScalar(.001);
+        const gun=droppedModel(id);
+        base.add(gun);gun.rotation.y=PI/2;
+        const b=new T.Box3().setFromObject(gun);
+        gun.position.set(-(b.min.x+b.max.x)*.5,.047-b.min.y,-(b.min.z+b.max.z)*.5);
+        cache.set(key,base);
+        return base.clone();
+      }
       const g=group();
       if(id in GUNS)weaponStand(g,id,alt);else ordinary(g,id);
       bake(g);g.scale.setScalar(.001);cache.set(key,g);
@@ -162,6 +185,8 @@ export function createPickups(scene,world=scene){
     if(!weapon)root.add(make(key));
     records.push({root,key,weapon,model:null,home:root.position.clone()});
   }
+  const locker=group(world);locker.name='Einsatzreserve';
+  let lockerModel;
   const dropped=make('card');scene.add(dropped);
   const bolt=group();
   barrel(bolt,nickel,0,198,5,400);
@@ -182,6 +207,12 @@ export function createPickups(scene,world=scene){
       if(!at)continue;
       obj.position.copy(at);
       obj.rotation.set(at.ny?-at.ny*1.43:-.077,at.nx?at.nx*PI/2:at.nz<0?PI:0,.372,'YXZ');
+    }
+    const bonus=s.op&&s.items.bonus5;
+    locker.visible=!!bonus;
+    if(bonus){
+      const at=displayPoint(s);locker.position.set(at.x,at.y-.104,at.z);
+      if(lockerModel!==bonus.id){locker.clear();locker.add(make(bonus.id));lockerModel=bonus.id;}
     }
     if(s.op)return;
     for(const row of records){

@@ -1,4 +1,6 @@
-import {clamp,dist,face,truck,angle} from './space.js'
+import {uniforms,wear,hardware} from './dienst-modelle.js'
+import {duty,posts,sweep} from './dienst.js'
+import {clamp,dist,face,truck,angle,wall,vec,eyes} from './space.js'
 import {labGlass,laraWalk,labPose} from './labor.js'
 import {tedPosition,DEPART_AT} from './layout.js'
 import {desks} from './story.js'
@@ -64,10 +66,29 @@ function imprint(e,boss){
  const sin=Math.sin(e.yaw),cos=Math.cos(e.yaw),reach=boss?.849:.642
  return {x:e.x+reach*sin-.176*cos,y:e.y+(boss?1.124:.604),z:e.z-reach*cos-.176*sin}
 }
-function person(root,kind,images){
+// Der sichtbare Lichtkegel endet am ersten Hindernis. Die Wahrnehmung
+// verwendet denselben Schwenkwinkel und prüft die Sichtlinie separat.
+const rayShape=new T.CylinderGeometry(.012,.185,1,14,1,true)
+const rayMat=new T.MeshBasicMaterial({color:0xffe495,opacity:.071,transparent:true,depthWrite:false})
+function flashlight(root){
+ const beam=joint(root,0,1.87,.238)
+ beam.name='Nachtwache · Lichtsuche'
+ const cone=new T.Mesh(rayShape,rayMat)
+ cone.rotation.x=-Math.PI/2;cone.position.z=.5
+ beam.add(cone)
+ return beam
+}
+function aimLight(r,s){
+ const beam=r.lamp
+ if(!beam?.visible)return
+ beam.getWorldPosition(jointA);beam.getWorldDirection(jointB)
+ const length=Math.max(.01,wall(s,jointA,jointB,9.35).d)
+ beam.scale.setScalar(length)
+}
+function person(root,kind,images,job=null){
  const boss=kind==='boss',large=boss||kind==='shield',ally=!!images[kind]
  const body=joint(root,0,.88),head=joint(body,0,.77,0),l=large?1.21:1
- const suit=ally?teal:boss?paper:kind==='radio'?0x4b4847:coat
+ const suit=ally?teal:boss?paper:uniforms[job?.id]||coat
  const limbs=[],hinges=[],panels=[],folds=[],links=[]
  const cord=boss?joint(root):null
  const switchBox=boss?joint(root):null,lead=boss?joint(root):null
@@ -152,18 +173,29 @@ function person(root,kind,images){
    shape(cape,red,0,-.937,0,.135,.039,.11)
   }
  }
+ const stain=ally?null:joint(head)
+ if(stain){
+  shape(stain,0x00bcb3,0,.039,.245,.322,.093,.027)
+  for(let i=0;i<5;i++)shape(stain,0x15d5cd,(i-2)*.062,-.012,.249,.027,.047+i%3*.039,.017)
+  stain.visible=false
+ }
+ const lamp=job===posts.watch?flashlight(root):null
+ if(job)wear(shape,body,head,limbs,job===posts.shield?'shield':job.id)
  const weapon=joint(limbs[0].elbow,0,-.315,0),stamp=joint(limbs[1].elbow,0,-.29,0)
  const mag=joint(weapon,0,-.132,-.038),shank=joint(stamp)
  if(!ally){
-  shape(mag,ink,0,.033,-.063,.091,.156,.286)
-  shape(mag,gray,0,.033,-.19,.105,.167,.051)
-  for(let j=0;j<3;j++)shape(mag,gray,.047,.031,-.136+j*.044,.012,.073,.019)
-  const length=kind==='sniper'?.94:kind==='radio'||kind==='shield'?.28:.54
-  shape(weapon,ink,0,-.158,.045,.117,length,.16)
-  shape(weapon,gray,0,-.14,.139,.092,length*.76,.045)
-  shape(weapon,ink,0,-length*.6-.165,.059,.081,.223,.081,2)
-  shape(weapon,red,0,-length*.6-.28,.059,.075,.02,.075,2)
-  shape(weapon,paper,.06,-.27,.017,.078,.185,.078,2)
+  if(job?.id)hardware(shape,weapon,mag,job.id)
+  else if(!job){
+   shape(mag,ink,0,.033,-.063,.091,.156,.286)
+   shape(mag,gray,0,.033,-.19,.105,.167,.051)
+   for(let j=0;j<3;j++)shape(mag,gray,.047,.031,-.136+j*.044,.012,.073,.019)
+   const length=kind==='sniper'?.94:kind==='radio'||kind==='shield'?.28:.54
+   shape(weapon,ink,0,-.158,.045,.117,length,.16)
+   shape(weapon,gray,0,-.14,.139,.092,length*.76,.045)
+   shape(weapon,ink,0,-length*.6-.165,.059,.081,.223,.081,2)
+   shape(weapon,red,0,-length*.6-.28,.059,.075,.02,.075,2)
+   shape(weapon,paper,.06,-.27,.017,.078,.185,.078,2)
+  }
   shape(shank,brass,0,-.18,0,.072,.6,.072,2)
   shape(stamp,ink,0,-.515,0,.413,.118,.235)
   shape(stamp,red,0,-.579,0,.392,.029,.215)
@@ -197,7 +229,7 @@ function person(root,kind,images){
   shape(shield,ink,0,.727,.117,.61,.102,.056)
  }
  bake(root)
- return {root,body,head,limbs,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links,switchBox,lead}
+ return {root,body,head,limbs,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links,switchBox,lead,job,stain,lamp}
 }
 // Der Hängeschalter bleibt nach dem Loslassen an der Kabelrinne. Die Glocke
 // läuft erst an, wenn die Hand am roten Taster angekommen ist.
@@ -230,31 +262,62 @@ function closeDispatch(r,e,t){
 }
 // Die Waffe liegt unabhängig von der Wache in der Welt. Auch ein Tausch
 // bleibt hier sichtbar. Die Geometrie wird pro Typ nur einmal aufgebaut.
-function droppedModel(id){
- const root=new T.Group(),g=joint(root),pistol=id==='pistol',revolver=id==='revolver',mp=id==='mp',bow=id==='bow'
- const short=pistol||revolver,wood=id==='pump'||id==='rifle',front=short?revolver?.286:.202:mp?.33:id==='carbine'?.52:.62
- g.name=id;g.rotation.z=Math.PI/2;g.position.z=front*.41
- shape(g,short||mp?gray:coat,0,0,-.07,.068,.082,.224)
- shape(g,ink,0,-.081,.008,.046,.119,.065,0,-.19)
- shape(g,ink,0,0,-(front+.125)/2,.042,.042,front-.125,2,Math.PI/2)
- shape(g,brass,0,0,-front+.018,.049,.049,.016,2,Math.PI/2)
- shape(g,teal,-.035,.022,-.066,.008,.013,.133)
- shape(g,paper,-.035,.022,-.131,.01,.013,.027)
- if(revolver)shape(g,gray,0,0,-.074,.09,.09,.084,2,Math.PI/2)
- if(!short){
-  shape(g,wood?0x8d543b:gray,0,-.016,.128,.056,mp?.026:.068,mp?.174:.231)
-  shape(g,ink,0,-.044,mp?.216:.245,.062,.107,.022)
-  shape(g,wood?0x9e5932:ink,0,-.01,mp?-.215:-.28,.071,.072,mp?.106:.21)
-  if(!wood&&!bow)shape(g,ink,0,-.1,-.116,.053,.18,.072,0,.14)
-  if(id==='rifle'||bow)shape(g,ink,0,.065,-.069,.065,.065,.203,2,Math.PI/2)
-  if(bow){
-   g.rotation.z=0;g.position.y=.053
-   for(const side of [-1,1]){
-    shape(g,gray,side*.139,0,-.44,.327,.042,.03,0,-side*.36)
-    shape(g,red,side*.293,0,-.385,.068,.024,.068,2)
-    shape(g,ink,side*.148,0,-.259,.391,.008,.009,0,side*.704)
-   }
+export function droppedModel(id){
+ const root=new T.Group(),g=joint(root)
+ g.name=id
+ if(id==='bar'){
+  shape(g,red,0,0,0,.04,.879,.04,2,Math.PI/2)
+  shape(g,ink,0,0,.384,.043,.161,.043,2,Math.PI/2)
+  for(const side of [-1,1])shape(g,gray,side*.013,0,.48,.022,.099,.019,0,Math.PI/2,.09)
+  for(let k=0;k<7;k++){
+   const a=.52*k
+   shape(g,k<4?red:gray,.068-.068*Math.cos(a),0,-.427-.081*Math.sin(a),.046,.05,.04,0,Math.PI/2,-a)
   }
+  shape(g,gray,.133,0,-.373,.046,.023,.123)
+ }else if(id==='bow'){
+  shape(g,ink,0,.019,-.061,.083,.073,.689)
+  shape(g,0x95512d,0,.014,.299,.081,.089,.249)
+  shape(g,gray,0,.069,-.114,.021,.017,.589)
+  shape(g,brass,0,.11,-.044,.079,.21,.073,2,Math.PI/2)
+  for(const side of [-1,1]){
+   shape(g,gray,side*.139,.036,-.342,.327,.042,.03,0,-side*.36)
+   shape(g,red,side*.293,.037,-.286,.068,.024,.068,2)
+   shape(g,ink,side*.148,.041,-.16,.391,.008,.009,0,side*.704)
+  }
+ }else{
+  const pair=id==='dual'
+  for(const side of pair?[-1,1]:[0]){
+   const mount=joint(g,side*.136,0,0)
+   mount.quaternion.set(.5,.5,.5,.5)
+   const front=hardware(shape,mount,joint(mount,0,-.132,-.038),pair?'pistol':id)
+   mount.position.z=front*.34
+  }
+ }
+ bake(root);return root
+}
+// Eine gemeinsame Geometrie pro Munitionsart. Die Beilage verschwindet,
+// sobald die letzte Patrone übernommen wurde. Keine zweite Beutetabelle.
+function droppedAmmo(id){
+ const root=new T.Group()
+ root.name='Restmunition'
+ const shell=id==='double'||id==='pump',single=id==='revolver'||id==='lever'||id==='rifle'
+ if(shell||single){
+  const tray=joint(root)
+  shape(tray,ink,0,.007,0,.147,.014,.104)
+  for(let i=-1;i<=1;i++){
+   const x=i*.044,h=shell?.079:.088,d=shell?.037:.024
+   shape(tray,shell?red:brass,x,.033,0,d,h,d,2,Math.PI/2)
+   shape(tray,shell?brass:gray,x,.033,.039,d+.004,.013,d+.004,2,Math.PI/2)
+   if(!shell)shape(tray,0x96502d,x,.033,-.052,.024,.032,.024,4,-Math.PI/2)
+  }
+ }else{
+  const heavy=id==='lmg',long=heavy||id==='carbine'||id==='mp',l=long?.198:.132,w=heavy?.156:.078,h=heavy?.102:.044
+  shape(root,ink,0,h*.5,0,w,h,l)
+  shape(root,gray,0,h*.5,l*.51,w+.01,h+.006,.017)
+  shape(root,teal,0,h*.5,l*.24,w+.005,h+.004,.026)
+  for(let j=-1;j<=1;j++)shape(root,gray,j*w*.27,h,0,.006,.003,l*.28)
+  for(let j=0;j<(heavy?4:1);j++)
+   shape(root,brass,0,h*.61,-l*.54+j*.025,w*.23,.064,w*.23,2,0,0,Math.PI/2)
  }
  bake(root);return root
 }
@@ -263,6 +326,7 @@ function pose(r,e,t){
  const boss=e.kind==='boss',age=t-e.hit,hit=clamp(1-age/.29),dead=e.dead>=0?clamp((t-e.dead)/.43):0
  // Der Brustkorb gibt vor dem Kopf nach. Das Standbein fängt den Impuls
  // später ab. Die Richtung ist an die Welt gebunden, auch beim Drehen.
+ const awake=1-smooth(dead),settle=smooth((dead-.21)/.79),low=e.direction||1
  const recoil=age<0||age>.52?0:Math.exp(-age*7.8)*Math.sin(age*20.5)*(e.impactWeight||0)
  const brace=age<0||age>.43?0:Math.sin(Math.PI*smooth((age-.045)/.38))*(e.impactWeight||0)
  const impactAngle=(e.impactYaw??e.yaw)-e.yaw
@@ -279,11 +343,12 @@ function pose(r,e,t){
  const flinchSide=-(e.direction||1)
  const swing=e.wind?clamp((t-e.raise)/(e.wind-e.raise)):0
  const after=t-(e.slam??-3),stuck=t-(e.missedAt??-3)
- const planted=stuck>=0&&stuck<1.19?1-smooth((stuck-.77)/.42):0
- const impact=Math.max(planted,clamp(1-after/.47))
+ const planted=stuck>=0&&stuck<1.19?awake*(1-smooth((stuck-.77)/.42)):0
+ const impact=Math.max(planted,awake*clamp(1-after/.47))
  const strike=e.wind&&(e.disarmed||e.kind==='melee'||boss&&!e.shield)?smooth((swing-.706)/.294):0
  const attack=Math.max(impact,strike)
- const reload=clamp((e.reload-t)/2.2),walk=clamp(e.walk/1.7),phase=e.phase
+ const job=r.job,cycle=job?.reload||2.2
+ const reload=awake*clamp((e.reload-t)/cycle),walk=awake*clamp(e.walk/1.7),phase=e.phase
  const step=walk*(1-attack)
  const breakAge=t-(e.breakAt??-3),broken=smooth(breakAge/.48),opening=boss?smooth((t-(e.deployAt??-1))/.42):1
  root.position.set(e.x,e.y+.012+dead*.22,e.z)
@@ -301,7 +366,16 @@ function pose(r,e,t){
   root.rotateOnWorldAxis(fallAxis,(1.53*dead*dead+.028*Math.sin(dead*Math.PI))*(e.ko?.96:1))
  }
  root.scale.setScalar(boss?1.145:1)
- body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.008*Math.sin(t*2.6+e.id)-.108*attack-.201*legHit
+ // Der Schatten bleibt auf dem Boden, auch wenn sich die Figur über
+ // ihre Füsse dreht. Dieselbe Berechnung gilt für den Kontaktabzug.
+ if(r.shadow){
+  const sh=r.shadow,yaw=e.fall??e.yaw,length=.7*dead,scale=root.scale.y
+  const inv=facing.copy(root.quaternion).invert()
+  sh.position.set(Math.sin(yaw)*length,(.007-dead*.22)/scale,-Math.cos(yaw)*length).applyQuaternion(inv)
+  sh.rotation.set(-Math.PI/2,-yaw,0,'YXZ');sh.quaternion.premultiply(inv)
+  sh.scale.y=.65+1.27*dead;sh.visible=!e.vy
+ }
+ body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.008*awake*Math.sin(t*2.6+e.id)-.108*attack-.201*legHit
  body.position.y-=.083*brace+.097*retreat
  body.position.y-=.071*limp*(.61+.39*Math.cos(phase)*step*(e.limpSide||1))
  body.position.x=.075*flinchSide*(armHit-legHit-.68*shoulderHit)
@@ -313,17 +387,19 @@ function pose(r,e,t){
  body.rotation.y+=.67*shoulderHit*flinchSide
  body.rotation.z+=.28*shoulderHit*flinchSide+.11*sag*(e.shoulderSide||0)
  head.rotation.set(-headHit*.79-.143*chest+.19*reload+.081*attack,
-   .44*Math.sin(t*2+e.id)*(e.state==='combat'?.08:1)+.343*headHit*flinchSide,-(.253*headHit+.107*chest)*flinchSide)
+   .44*awake*Math.sin(t*2+e.id)*(e.state==='combat'?.08:1)+.343*headHit*flinchSide,-(.253*headHit+.107*chest)*flinchSide)
  head.rotation.x-=.21*recoil*forward
  head.rotation.z+=.21*recoil*lateral
- head.rotation.y+=.418*signal
+ head.rotation.y+=.418*signal+settle*low*(e.ko?.25:.39)
+ head.rotation.z+=settle*low*.092
  if(r.eyes){
-  r.eyes.scale.y=1-.87*hit+.38*swing
-  r.eyes.position.x=Math.sin(t*1.72+e.id)*.018*(e.state==='combat'?.12:1)
+  r.eyes.scale.y=Math.max(.001,awake*(1-.87*hit+.38*swing))
+  r.eyes.visible=awake>.01&&!(e.paintUntil>t)
+  r.eyes.position.x=awake*Math.sin(t*1.72+e.id)*.018*(e.state==='combat'?.12:1)
  }
  for(let i=0;i<r.folds.length;i++)r.folds[i].rotation.x=.22+.13*step*Math.sin(phase+i*.56)+.23*attack
  shield.visible=!!e.shield||breakAge>=0&&breakAge<.48
- shield.rotation.x=e.shield?.038*Math.sin(t*2):broken*.66
+ shield.rotation.x=e.shield?.038*awake*Math.sin(t*2):broken*.66
  hinges.forEach((m,i)=>{
   const side=i?1:-1
   m.visible=!!e.shield?.[i]
@@ -338,6 +414,29 @@ function pose(r,e,t){
  const grip=reload?smooth((1-reload)/.20)*smooth(reload/.27):0
  mag.position.z=-.038-.29*slide;mag.rotation.x=slide*.49
  weapon.rotation.set(.124-.31*reload,0,.52*grip)
+ // Kurzer Rücklauf am Schultergurt. Bei Flinten arbeitet der ganze
+ // Vorderschaft, beim MG kippt die Kassette aus dem Gurtkasten.
+ const shotAge=t-(e.shotAt??-20)
+ const kick=shotAge>=0&&shotAge<.29?awake*Math.sin(Math.PI*smooth(shotAge/.29)):0
+ const pump=shotAge>=0&&shotAge<.62?awake*Math.sin(Math.PI*smooth((shotAge-.114)/.49)):0
+ if(job&&job.id){
+  const wheel=job===posts.foreman
+  if(job===posts.pump){mag.position.y=-.132+.143*pump;mag.position.z=-.038;mag.rotation.x=0}
+  if(job===posts.breach){mag.rotation.x=.83*grip;mag.position.z=-.038}
+  if(job===posts.hunter){mag.rotation.x=-.88*Math.max(pump,grip);mag.position.z=-.038}
+  if(wheel){mag.position.x=.127*slide;mag.position.z=-.038;mag.rotation.y=Math.PI/3*(e.attacks+slide)}
+  if(job===posts.heavy){mag.rotation.z=.88*slide;mag.position.x=.146*slide}
+  weapon.rotation.x-=kick*(job===posts.foreman?.43:.197)
+ }
+ if(r.stain){
+  r.stain.visible=e.paintUntil>t
+  if(r.stain.visible)r.stain.scale.setScalar(.58+.42*smooth((e.paintUntil-t)/.36))
+ }
+ if(r.lamp){
+  r.lamp.visible=!dead&&e.hp>0&&e.stun<=t&&!e.disarmed
+  r.lamp.rotation.set(.194,r.lamp.visible?-sweep(e,t):0,0,'YXZ')
+ }
+
  for(const j of limbs){
   const {side,arm,elbow,leg,knee}=j,q=Math.sin(phase)*side*step
   const struck=side===flinchSide?1:.22
@@ -358,7 +457,7 @@ function pose(r,e,t){
   arm.rotation.y=-side*(.24+.41*armHit*struck)
   arm.rotation.x-=.779*armHit*struck
   elbow.rotation.x+=.409*armHit*struck
-  arm.rotation.x-=.29*forward*recoil
+  arm.rotation.x-=.29*forward*recoil+.102*kick
   arm.rotation.z+=side*.33*brace
   if(side===flinchSide)arm.rotation.x+=1.04*shoulderHit
   if(side===-e.shoulderSide)arm.rotation.x+=.41*sag
@@ -378,7 +477,7 @@ function pose(r,e,t){
  }else if(signal>.001){
   reach(r,limbs[1],.782,.744,.226,signal,false)
  }else if(!stamp.visible&&e.state==='report')reach(r,limbs[1],.208,.719,.17,1,false)
- else if(!stamp.visible&&e.shield){
+ else if(!stamp.visible&&e.shield&&!dead){
   reach(r,limbs[1],.261,.327,.32,1,false)
   reach(r,limbs[0],-.829,.467,.312,1,false)
   limbs[0].elbow.getWorldQuaternion(weapon.quaternion).invert()
@@ -388,6 +487,20 @@ function pose(r,e,t){
  else if(!stamp.visible&&grip>.001){
   contact.set(.048,.027,-.076);mag.localToWorld(contact)
   reach(r,limbs[1],contact.x,contact.y,contact.z,grip)
+ }
+ if(job?.id&&weapon.visible&&!e.shield&&!e.disarmed&&!dead&&e.state==='combat'&&!reload&&signal<.001){
+  // Beide Hände greifen die lange Waffe. Die Stützhand folgt nach dem
+  // Abzug dem Pumpgriff. Kurzwaffen bleiben für das Funkgerät einhändig.
+  const long=!['pistol','compact','revolver'].includes(job.id)
+  const pose=clamp(1-hit)
+  reach(r,limbs[0],long?-.104:-.184,.483+.054*kick,long?.249:.45,pose,false)
+  limbs[0].elbow.getWorldQuaternion(weapon.quaternion).invert()
+  weapon.quaternion.multiply(root.getWorldQuaternion(facing))
+  weapon.rotateX(-Math.PI/2-.11*kick+.046*step)
+  if(long){
+   contact.set(0,-.225+(job===posts.pump?.101*pump:0),.023)
+   weapon.localToWorld(contact);reach(r,limbs[1],contact.x,contact.y,contact.z,pose)
+  }
  }
  if(stamp.visible){
   const arm=limbs[1],shank=r.shank
@@ -518,14 +631,21 @@ function delivery(scene,images){
  shape(cab,teal,0,1.115,.18,2.37,1.04,2.37);shape(cab,ink,0,2.66,0,2.49,.179,2.18)
  shape(cab,ink,0,.704,1.42,2.54,.24,.229)
  for(let i=-3;i<=3;i++)shape(cab,ink,0,1.084+i*.071,1.402,1.188,.042,.08)
- const lights=joint(root)
+ const lights=joint(root),reverseLamp=joint(root)
+ reverseLamp.name='Rückfahrlicht';lights.name='Bremsleuchten'
  for(const j of [-1,1]){
   shape(cab,ink,j*1.289,2.148,.852,.312,.067,.069)
   shape(cab,ink,j*1.412,2.151,.827,.124,.363,.193,1)
   shape(cab,gray,j*1.412,2.154,.757,.113,.299,.079,1)
   for(const f of [-1,1])shape(cab,teal,j*1.12,2,.89*f,.13,1.22,.116)
   shape(cab,paper,j*.878,1.153,1.399,.41,.296,.077)
-  shape(lights,red,j*.986,.983,-3.508,.314,.218,.125)
+  shape(root,ink,j*.927,.983,-3.52,.496,.245,.069)
+  shape(root,0x712123,j*.986,.983,-3.55,.307,.196,.055)
+  shape(root,gray,j*.761,.983,-3.55,.107,.196,.055)
+  shape(lights,0xff3628,j*.986,.983,-3.572,.308,.197,.05)
+  shape(lights,0xffc398,j*.986,.994,-3.604,.267,.048,.021)
+  shape(reverseLamp,0xffffed,j*.761,.983,-3.567,.113,.196,.056)
+  shape(reverseLamp,0xffdf78,j*.761,.979,-3.6,.112,.046,.013)
   shape(root,ink,j*.072,1.92,-3.496,.046,2.45,.038)
   for(const z of [-2.15,2.32]){
    const pivot=joint(root,j*1.138,.521,z),wheel=joint(pivot)
@@ -550,7 +670,7 @@ function delivery(scene,images){
     [.056,.176,.114,.032,0],[.067,.112,.032,.158,-.42],[.052,.121,.092,.017,0]])
   shape(route,ink,x,y,.024,w,h,.009,0,0,0,r)
  bake(route)
- return {root,door,diana,lights,wheels,hatch,shutter,column,route}
+ return {root,door,diana,lights,reverseLamp,wheels,hatch,shutter,column,route}
 }
 export function cast(scene,images,s,stage=scene){
  const models=new Map()
@@ -562,8 +682,16 @@ export function cast(scene,images,s,stage=scene){
   if(id!==r.lootType){
    if(!models.has(id))models.set(id,droppedModel(id))
    r.loot.clear();r.loot.add(models.get(id).clone());r.lootType=id
+   if(!models.has('ammo-'+id))models.set('ammo-'+id,droppedAmmo(id))
+   r.supply=models.get('ammo-'+id).clone();r.loot.add(r.supply)
   }
   const age=t-(e.disarmedAt??-1),u=clamp(age/.39),bounce=Math.max(0,1-(age-.39)/.18)
+  r.supply.visible=!at.exchanged&&age>.19&&at.gun.mag+at.gun.reserve>0&&dist(at,p)<12
+  if(r.supply.visible){
+   const q=clamp((age-.19)/.43)
+   r.supply.position.set((id==='lmg'?.32:.216)*q,-.043+.26*Math.sin(q*Math.PI),.082*q)
+   r.supply.rotation.set(0,-.45*q,(1-q)*2.1)
+  }
   const y=1.29*(1-u*u)+(u===1?.105*Math.sin(Math.PI*bounce):0)
   r.loot.position.set(at.x,at.y-.073+y,at.z)
   r.loot.rotation.set(.91*(1-u),e.id*1.753+3.6*(1-u),.34*(1-u),'YXZ')
@@ -582,9 +710,11 @@ export function cast(scene,images,s,stage=scene){
  bake(marker)
  const reflection=person(joint(scene),'boss',images),twin=person(joint(scene),'boss',images)
  labGlass(scene,twin)
+ const shadowDisk=new T.CircleGeometry(.47,12)
  const shadowMat=new T.MeshBasicMaterial({color:0x080808,transparent:true,opacity:.51,depthWrite:false})
  function shadow(r){
-  const m=new T.Mesh(new T.CircleGeometry(.47,12),shadowMat);m.rotation.x=-Math.PI/2;m.position.y=.019;m.scale.y=.65;r.root.add(m)
+  const m=joint(r.root);m.add(new T.Mesh(shadowDisk,shadowMat))
+  m.rotation.x=-Math.PI/2;m.position.y=.019;m.scale.y=.65;r.shadow=m
  }
  shadow(lara);shadow(ted)
  // Die Besetzung kann sich ändern. Je Wachtentyp nur die grösste benötigte Anzahl aufbauen.
@@ -592,9 +722,10 @@ export function cast(scene,images,s,stage=scene){
   for(const r of pool){r.assigned=false;r.root.visible=r.loot.visible=false}
   rigs.length=0
   for(const e of s.enemies){
-   let rig=pool.find(r=>!r.assigned&&r.role===e.kind)
+   const job=duty(e,s)
+   let rig=pool.find(r=>!r.assigned&&r.role===e.kind&&r.job===job)
    if(!rig){
-    rig=person(joint(stage),e.kind,images);rig.role=e.kind;rig.loot=joint(stage);rig.loot.name='Beutewaffe';shadow(rig);pool.push(rig)
+    rig=person(joint(stage),e.kind,images,job);rig.role=e.kind;rig.root.name=job?.name||e.kind;rig.loot=joint(stage);rig.loot.name='Beutewaffe';shadow(rig);pool.push(rig)
    }
    rig.assigned=true;rigs.push(rig)
   }
@@ -607,7 +738,7 @@ export function cast(scene,images,s,stage=scene){
    floorWeapon(r,e,p,t)
    r.root.visible=e.group<=s.stage&&dist(p,e)<48&&(!f.bossDead||e.hp<=0||t-s.victoryAt<5)
    if(r.root.visible){
-    pose(r,e,t);r.limbs[0].arm.visible=!(e.sever&&options.gore==='full'&&e.dead>=0)
+    pose(r,e,t);aimLight(r,s);r.limbs[0].arm.visible=!(e.sever&&options.gore==='full'&&e.dead>=0)
     if(e.kind==='boss'&&f.crushed&&t-e.dead>.25)r.root.visible=false
    }
   }
@@ -650,9 +781,10 @@ export function cast(scene,images,s,stage=scene){
    van.route.rotation.set(-.08-1.34*(1-ticket),car.angle-Math.PI/2,.27*Math.cos(age*7.6),'YXZ')
   }
   const drive=s.stage<3?0:smooth((t-(s.officeAt??t-20))/13.6)
-  const travel=15*car.turn-(72+7.5*Math.PI)*drive-clamp(age-DEPART_AT,0,8.2)*11.71
+  const travel=(s.armory===5&&!s.practice?25.8:15)*car.turn-(72+7.5*Math.PI)*drive-clamp(age-DEPART_AT,0,8.2)*11.71
   for(const w of van.wheels){w.wheel.rotation.x=travel*1.95;w.pivot.rotation.y=w.front?car.steer:0}
-  van.lights.visible=Math.abs(car.speed)<1
+  van.reverseLamp.visible=car.speed<-.05
+  van.lights.visible=Math.abs(car.speed)<1||car.speed<0&&car.turn>.8||car.speed>0&&age>DEPART_AT+7.58
   const lab=labPose(s),wave=s.stage===2&&!f.blind&&p.x>39&&p.z<28
   lara.root.position.set(lab.x,5,lab.z);lara.root.rotation.y=lab.turn
   // Das signierte Blatt läuft unter der festen Schutzscheibe hindurch.

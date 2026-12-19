@@ -28,9 +28,9 @@ const $=id=>document.getElementById(id),T=globalThis.THREE
 const optionKey='nassfutter.fehldruck.options.v1'
 const options={
  master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,impulse:.5,assist:.5,
- invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
+ autoAmmo:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
 }
-const captions={master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
+const captions={autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
 function preferences(audio){
  let data={}
  try{data=JSON.parse(localStorage.getItem(optionKey))||{}}catch{}
@@ -127,7 +127,7 @@ async function boot(){
   clear();s=next;checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false
   if(write&&!persist(s,{chapterStart:!s.retries}))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
-  if(s.practice)hud.event(s,{type:'hint',text:'1–8 wechseln · I prüfen · ⇄ halten für das Waffenrad'})
+  if(s.practice)hud.event(s,{type:'hint',text:'1–8 oder Umschalt + 1–7 · ⇄ halten für das Waffenrad'})
  }
  function pause(){
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
@@ -204,8 +204,8 @@ async function boot(){
    const bonus=v>n&&reward?' · '+reward+' frei':''
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }
-  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant);if(e.last)audio.play('last')}
-  else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t)
+  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt);if(e.last)audio.play('last')}
+  else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)
   else if(e.type==='mechanic')audio.mechanic(e)
   else if(e.type==='dry')audio.play('dry')
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)

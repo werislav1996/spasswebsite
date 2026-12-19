@@ -38,6 +38,8 @@ class Host(http.server.SimpleHTTPRequestHandler):
           import {stimmen} from '/fehldruck/audio/stimmen.js'
           import {editions} from '/fehldruck/extras.js'
           import {newGame} from '/fehldruck/mission.js'
+          import {GUNS} from '/fehldruck/weapons.js'
+          window.gunKeys=Object.keys(GUNS)
           import {desks,decide} from '/fehldruck/story.js'
           window.story={desks,decide}
           window.maps=editions
@@ -130,23 +132,34 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           ok(meter.channelCount===(mono?1:2),'falsche Kanalzahl')
           a.set({master:mono?.09:.83,effects:1,dialog:.95,music:.48})
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
-          const keys=['pistol','mp','bow','revolver','rifle','pump','carbine','dual']
+          const keys=window.gunKeys
+          ok(keys.length===15,'Waffenliste')
           const peaks=[]
           for(let spin=0;meter.context.currentTime<.36&&spin<120;spin++)await wait(25)
           ok(meter.context.currentTime>=.36,'Audiouhr startet nicht')
           for(const id of keys){
+            a.reset()
             for(let i=0;i<4;i++){
-              ok(a.shot(id),id);await wait(44)
+              ok(a.shot(id),id);await audioWait(54)
               peaks.push(meterPeak())
               if(i===0)window.names=[]
               names.push(a.stats().lastShot.name)
             }
-            ok(new Set(names).size===4,id+' Varianten')
+            ok(new Set(names).size===4&&names.every(n=>n.startsWith(id)),id+' Varianten')
+            ok(peaks.slice(-4).some(v=>v>.001),id+' stumm')
           }
-          ok(peaks.filter(x=>x>.001).length>=29,'Stumm '+JSON.stringify([peaks,a.stats(),meter.context.currentTime]))
+          ok(peaks.filter(x=>x>.001).length>=keys.length*4-3,'Stumm '+JSON.stringify([peaks,a.stats(),meter.context.currentTime]))
           ok(Math.max(...peaks)<1,'Clipping')
           a.reset()
           const near=(a,b)=>Math.abs(a-b)<.002
+          // Ein gleichzeitiger zweiter Schütze darf den Rhythmus des MG nicht ändern.
+          const squad=[]
+          for(const [id,actor,t] of [['lmg',4,10],['lmg',4,10.082],['compact',5,10.082],['lmg',4,10.164]]){
+            const first=starts.length
+            ok(a.shot(id,false,[17,1,40],t,'',false,actor),'Dienstwaffe '+id)
+            squad.push(starts[first].when)
+          }
+          ok(near(squad[1]-squad[0],.082)&&squad[2]<squad[1]-.03,'Schussuhren kreuzen sich '+squad)
           const paired=[]
           for(const pos of [null,[23,1.3,30]]){
             a.reset();starts.length=0
@@ -284,6 +297,56 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(a.mechanic({action:'string',variant:'sehne'})&&starts.at(-1).name==='pulleyPair','Rollenpaar')
           }
           a.reset()
+          for(const [id,key] of [['double','both'],['paint','spray'],['nail','pressure'],['bar','heave']]){
+            a.reset();starts.length=0
+            ok(a.shot(id,false,null,1,'',true)&&starts[0].name===key+'0',id+' Zweitfunktion')
+            await audioWait(68)
+            ok(meterPeak()>.001,id+' Zweitfunktion stumm')
+          }
+          for(const id of keys){
+            a.reset();starts.length=0
+            ok(a.mechanic({id,action:'switch'})&&starts.some(v=>v.name==='frame_'+id),id+' Gehäuse')
+          }
+          for(const [action,key] of [['belt','feedBelt'],['valve','valve']]){
+            a.reset();starts.length=0
+            ok(a.mechanic({action})&&a.mechanic({action,empty:true}),key)
+            ok(starts[0].name===key&&starts[1].name===key&&starts[0].length<starts[1].length*.4,key+' Ladeweg')
+          }
+          for(const action of ['swing','lid','lever','shove'])ok(a.mechanic({action}),action)
+          for(const key of ['gunDrop','nailHit','paintHit','barHit','lootGun','lootAmmo','lootSwap','lootFull',
+            'ammoBox','callSwitch','scopeWarn','heavyWarn','enemyReload']){
+            a.reset();a.update(s,.016);starts.length=0
+            ok(a.play(key,[s.p.x+2,s.p.y+1,s.p.z],'lmg'),key)
+            const v=starts[0]
+            ok(v.name.startsWith(key)&&v.pan>.2,key+' Ort oder Quelle')
+            if(key==='gunDrop')ok(v.when-v.now>.381&&v.when-v.now<.416,'Bodenkontakt')
+            if(['lootGun','lootSwap','enemyReload'].includes(key))ok(starts.some(v=>v.name==='frame_lmg'),key+' Mechanik')
+          }
+          const wallSide=[]
+          for(const yaw of [0,Math.PI]){
+            const q=session()
+            q.p.yaw=yaw
+            a.reset();a.update(q,.016);starts.length=0
+            ok(a.shot('pistol'),'Kiosk')
+            wallSide.push(starts[1].pan)
+          }
+          ok(wallSide[0]<-.025&&wallSide[1]>.025,'Seitenwand '+wallSide)
+          const van=session()
+          a.reset();starts.length=0;a.update(van,.016)
+          const count=key=>starts.filter(v=>v.name===key).length
+          ok(count('newsstand')===1&&count('diesel')===1&&count('reversePulse')===0,'Kiosk oder Leerlauf')
+          van.t=van.vanAt=7;van.flags.call=true
+          for(let i=0;i<140;i++){
+            van.t=7+i/25
+            a.update(van,.04)
+            if(i%20===0)await audioWait(12)
+          }
+          const backing=['reverseGear','reversePulse','dockBrake'].map(count)
+          ok(String(backing)==='1,6,1','Anfahrt '+backing)
+          a.reset();starts.length=0;delete van.armory
+          for(let i=0;i<140;i++){van.t=7+i/25;a.update(van,.04)}
+          ok(!count('reversePulse')&&!count('dockBrake'),'alter v2-Stand')
+          a.reset()
           const reports=[],returns=[]
           for(const [x,z,y,zone] of [[16,74,0,'street'],[10,44,0,'yard'],[35,18,0,'rotary'],
             [80,15,5,'office'],[94,50,4,'stairs'],[82,51,0,'shipping'],[46,54,0,'fold']]){
@@ -303,7 +366,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           for(const id of keys)ok(a.shot(id),'verlorener Schuss '+id)
           ok(a.play('windup'),'Warnung')
           const loaded=a.stats()
-          ok(loaded.ownShots===8&&loaded.active<=42&&loaded.dropped>0&&loaded.stolen>0,'Priorität')
+          ok(loaded.ownShots===keys.length&&loaded.active<=42&&loaded.dropped>0&&loaded.stolen>0,'Priorität')
           await wait(80)
           ok(meterPeak()<=.96,'Überlastung des Ausgangs')
           await pause(true)
@@ -374,6 +437,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           a.reset();starts.length=0
           for(let i=0;i<40;i++)ok(a.shot('mp'),'Schuss unter Volllast '+i)
           ok(a.play('windup')&&a.play('gateWarn')&&a.stats().active===42,'zwei reservierte Warnplätze')
+          a.reset()
+          for(let i=0;i<40;i++)ok(a.shot('lmg'),'MG bei Volllast')
+          ok(a.play('heavyWarn')&&a.play('scopeWarn')&&a.stats().active===42,'Warnungen unter MG-Feuer')
           const assignments=[],returnsExtra=[],finales=[]
           const profiles=[
             ['tower','archive',29,5,21,19],['tower','cabin',29,7,2.5,11],['tower','roof',25,15,24,113],
@@ -500,7 +566,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(!a.stats().reading&&a.stats().loops===starts.filter(v=>v.src.loop&&v.name!=='winchWheel').length,'Kurbel läuft weiter')
           }
           a.reset();a.pause()
-          return {mono,power,files:a.stats().files,voices:checkedLines.size,replies,reports,returns,assignments,returnsExtra,finales,peaks:[Math.min(...peaks),Math.max(...peaks)],
+          return {mono,power,backing,wallSide,files:a.stats().files,voices:checkedLines.size,replies,reports,returns,assignments,returnsExtra,finales,peaks:[Math.min(...peaks),Math.max(...peaks)],
             cadence:paired.at(-1)-paired.at(-2),collar,gate:[shut.low,open.low],belt:[high,beltLow],
             pane:[windowClosed.low,windowOpen.low],dispatch:[gateDown.low,gateUp.low],cues:cues.length,
             hitDelayMs:Math.round(1000*(farHit.when-farHit.now)),reading:true,

@@ -44,6 +44,7 @@ function play(quiet,explore=false,field=false){
         combat.hostile++;if(e.attacker===24)combat.bossShots++
         trace(note(),'Gegenfeuer',e.attacker)
       }
+      if(e.type==='sound'&&['alarm','radio','hurt'].includes(e.name))trace(note(),e.name,e.pos?.id,combat.damage)
       if(e.type==='say'&&e.key==='shield')combat.broken=+(s.t-s.bossAt).toFixed(2)
       if(e.type==='sound'&&['stamp','stampMiss','stampTable'].includes(e.name)&&
         (e.pos?.id===24||s.enemies.at(-1).slam===s.t)){combat.stamps++;if(e.name!=='stamp')combat.missed++}
@@ -89,11 +90,15 @@ function play(quiet,explore=false,field=false){
     for(const e of s.enemies)if(active(s,e)){
       const d=dist(s.p,e),boss=e.kind==='boss'
       if(boss&&waitingForPress&&e.hp<=115)continue
+      // Auf Erkundung beim ersten Besuch des Hofs eine Meldung
+      // und den angekündigten Schuss der Nachtwache ausspielen.
+      if(explore&&!combat.hostile&&e.id===0&&s.t<6.5)continue
       // Nur diese Fahrt testet beide angekündigten Angriffe bis zum Kontakt.
       // Die drei übrigen dürfen jeden Treffer sofort ausnutzen.
       if(field&&boss&&(e.shield?(!combat.bossShots||!clear(s,eyes(s.p),eyes(e))||e.wind):!combat.stamps&&(e.wind||e.hp<=115)))continue
       if(d>32||d<.4)continue
-      const score=d+(boss?5:0)-(e.wind?6:0)
+      // Der hörbare Alarm hat auf dem leisen Weg Vorrang vor der nächsten Wache.
+      const score=d+(boss?5:0)-(e.wind?6:0)-(quiet&&e.state==='report'?12:0)
       if(score>=best)continue
       const target={x:e.x,y:e.y+(e.shield?1.29:field?1.26:1.695),z:e.z}
       if(e.shield){
@@ -142,6 +147,12 @@ function play(quiet,explore=false,field=false){
     if(field&&b.shield&&b.wind&&s.t-b.raise>.14){
       const a=face(p,{x:b.aim.x-1.76,z:b.aim.z+.2})-p.yaw-(i.dx||0)
       i.z=Math.cos(a);i.x=Math.sin(a);i.aim=i.sprint=false
+    }
+    // Bei unruhigem Visier braucht ein dritter Körpertreffer länger.
+    // Am Falzwerk seitlich aus dem angezeigten Stempelfeld laufen.
+    if(field&&unsteady&&!dest&&!b.shield&&b.wind&&s.t-b.raise>.14){
+      const a=face(p,{x:b.aim.x+.32,z:b.aim.z+(b.aim.z>45.7?-2.38:2.38)})-p.yaw-(i.dx||0)
+      i.z=Math.cos(a);i.x=Math.sin(a);i.aim=i.fire=i.pressed=false;i.sprint=true
     }
     advance(i)
   }
@@ -228,6 +239,9 @@ function play(quiet,explore=false,field=false){
     }
   }
   if(quiet){wait(1.94,false);advance({alt:true});wait(.63,false);assert(current(s.w).alt)}
+  // Mit schwankendem Visier rechts an der Säule vorbeischauen.
+  // Von hier ist der Funker durch die Öffnung der Loge zu erreichen.
+  if(quiet&&unsteady)go(18.65,70.25)
   go(16.1,65.2);use('call')
   via([16.5,61],[9.5,60])
   if(explore){via([9.5,57.7],[7.6,57.66]);examine('dual');go(9.5,57.7)}

@@ -1,5 +1,7 @@
 // Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
 // Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
+import {serviceGun} from './dienst.js'
+import {additions} from './beute.js'
 import {newGame} from './mission.js'
 import {editions} from './extras.js'
 import {GUNS,resetTrigger,VARIANTS} from './weapons.js'
@@ -50,7 +52,7 @@ function gun(g){
 }
 function inventory(s,initial){
   const w=s.w
-  if(!shape(w,defaultState.w)||!shape(s.items,initial.items)||!integer(w.slot,2)||
+  if(!shape(w,defaultState.w)||!shape(s.items,initial.items)||Object.keys(s.items).length!==Object.keys(initial.items).length||!integer(w.slot,2)||
      !integer(w.grenades,2)||!list(w.slots,3,g=>g===null||gun(g))||w.slots.length!==3||
      !w.slots[w.slot]||!['pistol','dual'].includes(w.slots[0]?.id)||w.slots[0].id==='dual'&&!w.dual)return false
   if(!Object.values(s.items).every(g=>g===null||gun(g)))return false
@@ -68,12 +70,11 @@ function inventory(s,initial){
   for(const e of s.enemies){
     if(e.disarmed){
       if(['boss','melee'].includes(e.kind))return false
-      if(e.kind==='guard')stock.push('mp')
-      else if(e.kind==='sniper')stock.push('carbine')
-      else if(e.drop)stock.push('pistol')
+      const id=serviceGun(e,s)
+      if(id!=='pistol'||e.drop)stock.push(id)
     }
     if(e.drop){
-      if(!e.disarmed||!xyz(e.drop)||!gun(e.drop.gun))return false
+      if(!e.disarmed||!xyz(e.drop)||e.drop.exchanged!=null&&!bool(e.drop.exchanged)||!gun(e.drop.gun))return false
       guns.push(e.drop.gun.id)
     }
   }
@@ -82,6 +83,8 @@ function inventory(s,initial){
      w.reducedMotion!==undefined&&!bool(w.reducedMotion))return false
   const a=w.outgoing
   if(a!=null&&(!record(a)||!gun(a.gun)||!['start','lower','aim','optic','focus','draw','drop'].every(k=>finite(a[k]))))return false
+  if(w.swing!=null&&(!record(w.swing)||w.slots[w.slot].id!=='bar'||!between(w.swing.start,0,s.t)||
+    !between(w.swing.duration,.1,1)||!bool(w.swing.alt)||!bool(w.swing.hit)))return false
   const r=w.reload
   if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,4)||
     !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,4)&&typeof m[1]==='string'&&
@@ -99,6 +102,8 @@ function enemy(e,i,initial){
      !['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
   if((e.hp===0)!==['dead','ko'].includes(e.state))return false
   if(e.wind>0&&!xyz(e.aim))return false
+  if(e.burstLeft!=null&&!integer(e.burstLeft,4)||e.ammo!=null&&!integer(e.ammo,20))return false
+  for(const k of ['shotAt','burstAt','paintUntil','pinUntil'])if(e[k]!=null&&!finite(e[k]))return false
   if(e.tableHit!=null&&!xyz(e.tableHit)||e.volley!==undefined&&!integer(e.volley,4)||
      e.zone!==undefined&&!['head','torso','arm','shoulder','leg'].includes(e.zone))return false
   if(e.shield!==null&&(!spawn.shield||!list(e.shield,2,x=>x===0||x===1)||e.shield.length!==2))return false
@@ -151,8 +156,13 @@ function surroundings(s){
     return b&&record(h)&&integer(h.level,b.kind==='roll'?2:1)&&h.level>0&&
       between(h.at,0,s.t)&&between(h.from,.46,1)
   }))return false
-  if(!list(s.marks,32,m=>xyz(m)&&surfaces.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
-    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||fixtures.get(m.id)?.kind==='roll')))return false
+  if(s.tracks!=null&&(s.op||!list(s.tracks,18,p=>xyz(p)&&p.y===0&&between(p.yaw,-1e6,1e6)&&
+     integer(p.ink,2)&&s.damage['farbe'+p.ink]&&bool(p.left)&&between(p.at,0,s.t))))return false
+  if(s.sole!=null&&(!record(s.sole)||!integer(s.sole.ink,2)||!s.damage['farbe'+s.sole.ink]||
+     !integer(s.sole.steps,8)||!bool(s.sole.left)))return false
+  if(!list(s.marks,32,m=>xyz(m)&&(m.effect==null||['paint','nail'].includes(m.effect))&&surfaces.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
+    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||fixtures.get(m.id)?.kind==='roll'||
+      m.effect==='paint'&&fixtures.has(m.id)&&fixtures.get(m.id).mat===m.mat)))return false
   if(s.uiTime!==undefined&&!between(s.uiTime,s.t-1e-6,1e9)||
      s.tableUiAt!==undefined&&!between(s.tableUiAt,0,s.uiTime))return false
   if([s.dispatchMotor,s.dispatchPhase,s.dispatchLift].every(k=>k===undefined))return true
@@ -181,7 +191,12 @@ export function restore(raw,op=null){
   let s
   try{s=JSON.parse(raw)}catch{return null}
   if(!record(s)||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
-  const initial=op?newGame(false,op):defaultState,n=initial.enemies.length
+  // Bei alten Fortschritten gelten die damaligen Waffen und die frühere
+  // Startposition des Wagens. Ein Neubeginn verwendet den neuen Dienstplan.
+  if(s.armory===undefined)s.armory=4
+  if(![4,5].includes(s.armory)||s.reachAt!==undefined&&!between(s.reachAt,0,s.t))return null
+  const initial=op||s.armory===4?newGame(false,op):defaultState,n=initial.enemies.length
+  if(s.armory===4)for(const key of [...additions,'bonus5'])delete initial.items[key]
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
   if(s.damage===undefined)s.damage={}
   if(s.marks===undefined)s.marks=[]

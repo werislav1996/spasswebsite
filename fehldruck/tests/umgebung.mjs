@@ -142,7 +142,9 @@ function fire(s,emit,to,id='pistol',pellets=1){
 }
 {
  const {s,emit}=setup()
- s.t=.9;s.vanAt=0
+ s.t=.9;s.vanAt=0;s.armory=4
+ assert(yardLight(s).blocked)
+ s.armory=5;s.flags.call=true;s.t=5.2
  assert(yardLight(s).blocked)
  const e=s.enemies[0]
  for(const [zone,x,y] of [['head',0,1.7],['leg',.05,.4],['arm',.3,1],['torso',0,1]]){

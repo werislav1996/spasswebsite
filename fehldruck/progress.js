@@ -39,7 +39,7 @@ export function preferred(){
 export function prefer(difficulty,variant){
  return write('options',JSON.stringify({difficulty,variant:variant||null}))
 }
-export const arms=['mp','pump','carbine','rifle','revolver','bow']
+export const arms=['mp','pump','carbine','rifle','revolver','bow','double','lmg','lever','compact','paint','nail','bar']
 export function kit(){
  const {primary,secondary,quiet}=record('kit')
  const a=arms.includes(primary)?primary:'',b=arms.includes(secondary)&&a!==secondary?secondary:''

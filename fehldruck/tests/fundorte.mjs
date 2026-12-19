@@ -7,10 +7,10 @@ import {spots,floorAt} from '../layout.js'
 import {current,GUNS} from '../weapons.js'
 
 const stages=[
-  'call card dual med1 bottle entrance',
-  'mp ammo1 bow hook roll ladder carbine',
-  'rifle revolver power chair ashtray lock extinguisher table plate med2 bottle2',
-  'ted shotgun grenades med3 conveyor jam bypass stop swap ammo2 extinguisher2 ammo3',
+  'call card dual compact bar med1 bottle entrance',
+  'mp ammo1 bow nail hook roll ladder carbine',
+  'rifle revolver lever paint power chair ashtray lock extinguisher table plate med2 bottle2',
+  'ted shotgun double lmg grenades med3 conveyor jam bypass stop swap ammo2 extinguisher2 ammo3',
   'bundle press start newspaper'
 ]
 const dt=1/120

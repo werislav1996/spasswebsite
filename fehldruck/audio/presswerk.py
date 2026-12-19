@@ -53,6 +53,7 @@ def put(name, x, peak=.8, drive=1., loop=False):
         p *= np.minimum(np.arange(len(p))[::-1] / (SR * .008), 1)
         p *= np.minimum(np.arange(len(p)) / (SR * .0002), 1)
     assert np.isfinite(p).all() and np.max(abs(p)) > .00001
+    assert name not in takes, name
     takes[name] = p * (peak / np.max(np.abs(p)))
 
 
@@ -589,6 +590,162 @@ def detail():
         put(name, hum+slap+mode(t, length-.212, 191, .041, .64)+metal(t, length-.191, pitch, .047, .51), .76)
 
 
+def night_shift():
+    """Vier eigenständige Aufnahmen pro Abzug, auch für die Sonderfunktionen."""
+    for i, j in enumerate((1., .971, 1.036, 1.012)):
+        k = rnd.uniform(.94, 1.06)
+        # Wechselnde Fensterseite, dünnere Läufe und die Feder der zweiten Korrex.
+        t = time(.281)
+        pair = (burst(t, 0, 2500, 12700, .006, 1.08)+burst(t, .004, 510, 3310, .018, .41)
+                +mode(t, .001, 167*j, .023, .84, 2.65, .005)+metal(t, .016*k, 1638*j, .02, .49)
+                +metal(t, .054*k, 922*j, .016, .39)+mode(t, .058, 363, .024, .23))
+        put(f'dual{i}', pair, .865, 1.23)
+
+        # Zwei parallele Läufe im Holzschaft. Für den Doppelabzug liegen die
+        # Zündungen dicht beieinander, mit getrennten Druck- und Mündungsanteilen.
+        t = time(.647)
+        def barrel(d, pitch):
+            return (burst(t, d, 600, 13500, .007, 1.35)+burst(t, d+.003, 231, 1130, .031, .65)
+                    +mode(t, d, pitch*j, .052, 1.42, 3.6, .008)
+                    +mode(t, d+.012*k, 137*j, .087, .69, .42)
+                    +burst(t, d+.005, 58, 188, .074, .5)+burst(t, d+.042, 700, 7200, .051, .19))
+        # Der unbenutzte Nachbarlauf klingt auf zwei Eigenfrequenzen mit.
+        left = (barrel(0, 79)+metal(t, .084*k, 458*j, .045, .31)
+                +mode(t, .018, 416*j, .061, .43, .071, .019)
+                +mode(t, .031, 1087*j, .051, .26, .03, .013)
+                +mode(t, .073, 837*j, .032, .81, .11, .007, .003))
+        put(f'double{i}', echo(left, (.018, .19), (.074, .24)), .964, 1.19)
+        pair = left+barrel(.013*k, 69)+mode(t, .016, 49, .11, .86, .76)
+        put(f'both{i}', echo(pair, (.043, .23), (.093, .17)), .994, 1.32)
+
+        # Das Gurtglied springt nach dem Rücklauf ab. Die nächste Patrone
+        # rastet noch vor dem darauf folgenden Schuss hörbar ein.
+        t = time(.235)
+        lmg = (mode(t, 0, 94*j, .034, 1.13, 1.7, .009)+burst(t, 0, 150, 800, .017, .71)
+               +burst(t, 0, 3700, 11900, .009, .75)+mode(t, .004, 262, .031, .39, .3)
+               +metal(t, .027*k, 535*j, .023, .53)+metal(t, .049*k, 2590*j, .023, .46)
+               +metal(t, .061*k, 1390*j, .009, .27))
+        put(f'lmg{i}', lmg, .88, 1.43)
+
+        t = time(.474)
+        rip = (burst(t, 0, 3160, 14000, .004, 1.18)+burst(t, .008, 1200, 3700, .011, .65)
+               +mode(t, .001, 123*j, .045, .84, .53, .022)+mode(t, .002, 371*j, .044, .53, 1.2, .006)
+               +burst(t, .006, 313, 860, .05, .26)+metal(t, .016, 834*j, .056, .32)
+               +mode(t, .053*k, 2018*j, .076, .14, .021))
+        put(f'lever{i}', echo(rip, (.066, .29), (.099, .112)), .939, 1.27)
+
+        t = time(.191)
+        snap = (burst(t, 0, 900, 9400, .006, 1.12)+mode(t, .001, 289*j, .015, .86, 2.04, .003)
+                +metal(t, .01, 3490, .009, .51)+metal(t, .038*k, 1761*j, .011, .55)
+                +burst(t, .018*k, 139, 380, .02, .33))
+        put(f'compact{i}', snap, .84, 1.09)
+
+        t = time(.384)
+        valve = (burst(t, 0, 1351, 6400, .014, .6)+mode(t, 0, 127*j, .043, .88, 4.05, .014)
+                 +mode(t, .009, 535*j, .039, .48, 1.62, .028)+metal(t, .052*k, 689*j, .024, .38))
+        fluid = sum(mode(t, a*k, p*j, .012, .32, -.51, .012)
+                    for a,p in [(.014,1161),(.038,880),(.051,1297),(.074,720)])
+        put(f'paint{i}', valve+fluid+burst(t, .022, 524, 3621, .04, .14), .775)
+        put(f'spray{i}', valve+fluid+burst(t, .019, 590, 10100, .084, .35, .021)
+            +burst(t, .064*k, 220, 810, .053, .43)+metal(t, .112, 736, .03, .28), .872)
+
+        t = time(.219)
+        tap = (metal(t, 0, 976*j, .009, .95)+mode(t, 0, 341*j, .014, .78, 1.16, .004)
+               +burst(t, .002, 3730, 13970, .012, .39)+metal(t, .023*k, 3057*j, .011, .42)
+               +burst(t, .032, 1380, 7240, .023, .09))
+        put(f'nail{i}', tap, .55)
+        put(f'pressure{i}', tap+mode(t, .002, 108*j, .029, .84, 3.6, .004)
+            +burst(t, .012, 862, 7984, .034, .42)+metal(t, .049, 870*j, .026, .62), .861, 1.34)
+
+        # Am Ende des Schwungs federt die Stange in der Hand. Das getroffene
+        # Material erklingt zusätzlich am Auftreffpunkt.
+        t = time(.332)
+        grip = (burst(t, 0, 183, 1143, .026, .41)+mode(t, .001, 203*j, .025, .63, 1.17)
+                +mode(t, .002, 865*j, .068, .27)+mode(t, .004, 1865*j, .036, .12))
+        put(f'bar{i}', grip, .49)
+        put(f'heave{i}', grip+mode(t, .002, 74*j, .042, .89, 1.39)
+            +metal(t, .014*k, 408*j, .102, .41), .72)
+
+        # Oberflächenkontakte enthalten keine Anflugzeit. Die Entfernung und
+        # die Wandreflexion berechnet die Laufzeitmischung.
+        t = time(.407)
+        ink = burst(t, 0, 81, 569, .031, .78)+burst(t, 0, 1310, 5700, .037, .41)
+        for onset in sorted(rnd.uniform(.003, .131, 17)):
+            ink += mode(t, onset, rnd.uniform(411, 1971), .011, rnd.uniform(.13, .29), -.51, .006)
+        put(f'paintHit{i}', ink+burst(t, .117*k, 330, 3360, .047, .133), .86)
+        put(f'nailHit{i}', metal(t, 0, 1890*j, .076, .8)+mode(t, .004, 181*j, .028, .66, .63)
+            +burst(t, .001, 357, 1580, .017, .64)+metal(t, .027*k, 4368*j, .026, .31), .852)
+        put(f'barHit{i}', mode(t, 0, 86*j, .048, 1.4, 1.61)+metal(t, 0, 442*j, .151, .89)
+            +metal(t, .008, 1098*j, .105, .51)+burst(t, .018*k, 243, 6183, .031, .4), .968, 1.32)
+        drop = sum(a*(metal(t, d*k, f*j, .051, .56)+burst(t, d*k, 250, 1620, .014, .51)
+                      +mode(t, d*k, 152*j, .025, .78)) for d,f,a in [(0,580,1),(.044,1546,.73),(.126,946,.42),(.191,1681,.22)])
+        put(f'gunDrop{i}', drop, .85)
+
+
+def hardware():
+    # Unterschiedliche Mechanik beim Öffnen, Laden und Einrasten.
+    t = time(.326)
+    put('swing', burst(t, 0, 83, 878, .062, .46, .089)+burst(t, .021, 1140, 6500, .043, .38, .072)
+        +mode(t, .018, 181, .11, .27, 1.18, .056, .051), .59)
+    put('shove', mode(t, 0, 96, .037, .63, 1.43)+burst(t, 0, 98, 790, .038, .43), .65)
+    put('feedBelt', sum(metal(t, i*.031, 1393+i%3*648, .024, .49)+mode(t, i*.031, 302, .023, .53)
+                    for i in range(7))+burst(t, 0, 773, 3889, .181, .12), .718)
+    put('lid', metal(t, 0, 368, .089, .83)+metal(t, .067, 1801, .032, .57)
+        +mode(t, .076, 86, .037, .64, 1.82)+burst(t, .064, 197, 1916, .018, .48), .88)
+    put('valve', metal(t, 0, 1242, .021, .59)+burst(t, .008, 1211, 11648, .078, .42, .014)
+        +mode(t, .011, 527, .062, .37, 2.48, .032)+metal(t, .158, 1791, .019, .38), .724)
+    # Zweite, waffenspezifische Ebene unter dem Kontakt der Hand. Tonhöhen,
+    # Reibung und Abstand der Rastpunkte folgen den verschiedenen Bauformen.
+    parts = dict(pistol=(721, .041, 1668, 1), dual=(958,.034,2308,2), mp=(1297,.057,716,3),
+                 bow=(386,.109,1473,5), revolver=(1643,.082,3021,6), rifle=(553,.136,1890,2),
+                 pump=(321,.088,773,3), carbine=(906,.075,1652,2), compact=(1824,.033,2468,1),
+                 double=(473,.077,1357,2), lmg=(306,.147,890,5), lever=(573,.119,1054,3),
+                 nail=(2012,.046,1447,4), paint=(411,.081,587,2), bar=(612,.062,1211,1))
+    for gun,(f,d,lock,n) in parts.items():
+        rub = burst(t, 0, f*.4, f*3, d*.61, .23, d*.36)
+        teeth = sum(metal(t, d*i/n, f*(1+.038*i), .014, .46) for i in range(n))
+        close = metal(t, d, lock, .041, .64)+mode(t, d, 64+f*.157, .032, .62, .78)
+        if gun == 'bow':
+            close += mode(t, d, 437, .074, .67, -.45, .033)
+        if gun == 'paint':
+            close += sum(mode(t, d+i*.016, 802-i*136, .022, .47, -.38) for i in range(4))
+        put('frame_'+gun, rub+teeth+close, .71)
+    t = time(.439)
+    cloth = burst(t, 0, 340, 2630, .081, .39, .014)+burst(t, .073, 910, 6180, .039, .21, .013)
+    rounds = sum(metal(t, d, f, .041, .48) for d,f in [(0,1788),(.031,2147),(.051,2909),(.104,3467)])
+    sling = mode(t, .026, 152, .042, .81, .61)+metal(t, .065, 651, .025, .62)
+    put('lootAmmo', rounds+cloth+mode(t, .137, 319, .03, .51), .67)
+    put('lootGun', cloth+sling+metal(t, .165, 1437, .038, .69), .76)
+    put('lootSwap', sling+metal(t, .032, 462, .049, .61)+cloth+metal(t, .192, 1134, .057, .87)
+        +mode(t, .201, 219, .041, .75, .9), .83)
+    put('ammoBox', rounds+metal(t, 0, 417, .097, .72)+mode(t, 0, 101, .061, .95, 1.31)
+        +sum(metal(t, .16+i*.018, 1310+i*254, .049, .48) for i in range(6)), .84)
+    put('lootFull', cloth*.6+mode(t, 0, 365, .047, .57)+mode(t, .113, 274, .041, .62), .5)
+    put('callSwitch', metal(t, 0, 1641, .017, .62)+mode(t, .014, 183, .032, .71, .51)
+        +metal(t, .092, 847, .05, .41)+mode(t, .116, 1153, .074, .45), .73)
+    put('enemyReload', metal(t, 0, 615, .051, .85)+burst(t, .019, 873, 7210, .098, .33, .039)
+        +metal(t, .109, 1351, .074, .61)+mode(t, .113, 282, .043, .74), .834)
+    put('scopeWarn', mode(t, 0, 1273, .118, .62, -.42, .074)+mode(t, .056, 2471, .087, .31, -.18, .062)
+        +metal(t, .007, 3114, .025, .41)+burst(t, 0, 1210, 7760, .047, .14), .779)
+    put('heavyWarn', mode(t, 0, 101, .087, .72, 1.16)+metal(t, 0, 547, .064, .81)
+        +metal(t, .087, 281, .076, .93)+metal(t, .101, 1334, .034, .76)
+        +burst(t, .027, 533, 4108, .06, .24), .937, 1.26)
+
+    # Hofdurchfahrt. Die akustischen Impulse hängen am Fahrweg des Lasters.
+    t = time(.71)
+    put('reverseGear', metal(t, 0, 321, .093, .76)+mode(t, .013, 73, .083, 1.02, 1.21)
+        +burst(t, .074, 443, 4533, .113, .43, .017)+metal(t, .148, 450, .057, .59), .897)
+    signal = np.minimum(t/.009, 1)*np.clip((.219-t)/.022, 0, 1)
+    put('reversePulse', signal*(np.sin(TAU*1083*t)+.19*np.sin(TAU*2166*t))
+        +metal(t, .222, 781, .012, .16), .56)
+    put('dockBrake', burst(t, 0, 1170, 9040, .132, .58, .022)
+        +mode(t, .028, 438, .114, .42, .51, .077)+mode(t, .194, 61, .097, 1.02, .82)
+        +metal(t, .201, 308, .138, .78)+metal(t, .284, 960, .113, .39), .917)
+    put('newsstand', burst(t, 0, 585, 5808, .121, .27, .022)
+        +sum(burst(t, d, 1314, 9844, .031, .43, .003)+mode(t, d, 232, .025, .43)
+             for d in (.03,.084,.171,.192,.331))+mode(t, .294, 137, .078, .58, .37), .771)
+
+
 if __name__ == '__main__':
     guns()
     mechanical()
@@ -600,6 +757,8 @@ if __name__ == '__main__':
     locations()
     soloists()
     detail()
+    night_shift()
+    hardware()
     index = {}
     with wave.open(str(ROOT / 'werk.wav'), 'wb') as wav:
         wav.setparams((1, 2, SR, 0, 'NONE', 'not compressed'))

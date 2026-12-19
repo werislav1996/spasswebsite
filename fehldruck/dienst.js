@@ -1,0 +1,40 @@
+// Dienstplan nach Posten, nie nach der aktuellen Position einer Wache.
+// Die alten kind-Werte steuern weiterhin Schilde, Funk, Aufgaben und das Tor.
+const shifts={
+ story:{0:'watch',2:'patrol',3:'foreman',4:'patrol',6:'pump',8:'escort',9:'hunter',12:'breach',14:'escort',16:'heavy',19:'pump',20:'patrol'},
+ tower:{0:'watch',1:'patrol',4:'pump',5:'foreman',6:'hunter',8:'breach',10:'escort',13:'patrol',14:'pump',17:'foreman',18:'hunter',19:'heavy',22:'escort'},
+ depot:{0:'watch',1:'foreman',4:'patrol',7:'pump',9:'hunter',12:'escort',13:'breach',14:'heavy',15:'hunter',18:'patrol',20:'pump',22:'escort',23:'foreman',25:'patrol'},
+ port:{0:'watch',2:'patrol',4:'hunter',5:'foreman',7:'escort',9:'pump',12:'watch',13:'breach',15:'heavy',20:'patrol',23:'pump',24:'hunter'},
+ tunnel:{0:'watch',1:'pump',5:'patrol',6:'foreman',9:'hunter',12:'breach',16:'escort',18:'heavy',21:'patrol',23:'breach'},
+ vault:{0:'watch',1:'patrol',5:'pump',10:'foreman',11:'hunter',14:'escort',18:'heavy',20:'breach',22:'watch'}
+}
+// Magazinstand bei Dienstantritt, pro Schuss abgeführt. Ein Posten darf
+// vorzeitig in Deckung wechseln, wenn sein Partner den Gang sichert.
+const post=(name,id,ammo,reserve,damage,ready,delay,reload,range,burst=1,cadence=0,spread=0)=>
+ Object.freeze({name,id,ammo,reserve,damage,ready,delay,reload,range,burst,cadence,spread})
+export const posts=Object.freeze({
+ watch:post('Nachtwache','pistol',8,4,7,.35,1.13,1.7,29),
+ patrol:post('Streife','mp',12,4,3,.39,1.12,2.07,26,3,.092,.012),
+ radio:post('Funker','compact',8,4,5,.30,.98,1.53,23),
+ shield:post('Schildwache','pistol',7,5,6,.48,1.18,2.2,26),
+ foreman:post('Setzer','revolver',6,3,10,.51,1.42,2.45,35),
+ pump:post('Hallenschutz','pump',4,3,3,.52,1.34,2.54,15,1,0,.049),
+ breach:post('Türbrecher','double',2,2,3,.68,.71,2.83,12,1,0,.071),
+ heavy:post('Deckungsschütze','lmg',20,9,2,.72,1.54,3.04,38,5,.10,.017),
+ hunter:post('Jäger','lever',5,3,11,.59,1.5,2.59,39),
+ escort:post('Sicherung','carbine',8,5,5,.44,1.35,1.87,35,2,.154,.007),
+ sniper:post('Scharfschütze','rifle',5,3,13,.71,1.97,2.41,45),
+ melee:post('Stempler',null,0,0,15,.52,1.2,0,1.84)
+})
+export function duty(e,s){
+ if(s?.armory!==5||e.kind==='boss')return null
+ const key=e.kind==='guard'?(shifts[s.op||'story']?.[e.id]||'patrol'):e.kind
+ return posts[key]||null
+}
+export function serviceGun(e,s){
+ const p=duty(e,s)
+ if(p)return p.id
+ return e.kind==='sniper'?'carbine':e.kind==='guard'?'mp':e.kind==='boss'?'rifle':e.kind==='melee'?null:'pistol'
+}
+// Lampengehäuse und wirksamer Lichtkegel führen dieselbe Suchbewegung aus.
+export const sweep=(e,t)=>e.state==='combat'?0:Math.sin(t*1.83+e.id)*.49
