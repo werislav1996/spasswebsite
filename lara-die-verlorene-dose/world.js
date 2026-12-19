@@ -53,6 +53,7 @@ function mechanism(o, r, l) {
     paw(m, 0, 0, 0.15, 0.21, bronze);
     m.position.y = 0.23;
   } else if (k === 'block') {
+    base.position.x = l.locks[o.k].solid.x;
     box(m, 0x7d6655, 0, -0.25, 0, 1.48, 1.49, 1.48, 'wall');
     paw(m, 0, -0.25, 0.75, 0.88);
     for (const j of [-1, 1]) box(m, gold, 0, -0.25 + j * 0.6, 0, 1.52, 0.053, 1.52);
@@ -459,7 +460,7 @@ export class World {
     }
     this.motes.position.set(p.x + Math.sin(t * 0.28), p.y + Math.sin(t * 0.41) * 0.56, -p.z);
     for (const { o, base, m, beam, dial, actor } of this.objects) {
-      const a = s.locks[o.k];
+      const a = s.locks[o.k], contact = p.interaction?.o === o ? p.interaction : null;
       base.visible = distance(o, p) < 40 || !!g.shot;
       if (o.kind === 'pump') {
         base.visible &&= available(g, o);
@@ -467,7 +468,8 @@ export class World {
         continue;
       }
       if (o.kind === 'block') {
-        base.position.x += (o.x + a.dial - base.position.x) * Math.min(1, dt * 12);
+        if (contact) base.position.x = contact.block;
+        else base.position.x += (o.x + a.dial - base.position.x) * (1 - Math.exp(-dt * 16));
         continue;
       }
       if (actor) {
@@ -494,9 +496,9 @@ export class World {
         continue;
       }
       if (['relic', 'cog', 'half', 'half2', 'exit', 'key', 'cache'].includes(o.kind)) {
-        base.visible &&= available(g, o);
+        base.visible &&= contact ? !contact.taken : available(g, o);
         m.rotation.y = t * 1.31;
-        m.position.y = 1.21 + 0.13 * Math.sin(t * 2.1);
+        m.position.y = contact?.height ?? 1.21 + 0.13 * Math.sin(s.time * 2.1);
         continue;
       }
       if (o.kind.startsWith('bell')) {
@@ -513,7 +515,7 @@ export class World {
         });
       } else if (o.kind === 'rope') m.position.y = 1 + a.dial * 0.47;
       else if (['gear', 'drain', 'flood'].includes(o.kind)) m.rotation.z = (a.dial + a.water) * 1.48;
-      else m.rotation.z = available(g, o) ? 0.51 : -0.89;
+      else m.rotation.z = contact?.angle ?? (available(g, o) ? 0.51 : -0.89);
       if (o.kind === 'pylon') m.visible = available(g, o);
     }
     for (const { r, b } of this.foes) {
@@ -597,13 +599,14 @@ export class World {
     const { g } = this,
       { s, level: l } = g,
       p = s.p,
-      h = p.crawl ? 0.57 : p.swim ? 0.61 : 1.32;
+      h = p.pull ? this.hero.hips.position.y + 0.415 * Math.cos(this.hero.body.rotation.x)
+        : p.crawl ? 0.57 : p.swim ? 0.72 : 1.32;
     const look = new T.Vector3(p.x, p.y + h, -p.z);
     const dz = Math.cos(s.yaw),
       dx = Math.sin(s.yaw),
       pitch = p.dive ? clamp(s.pitch, -0.58, 0.54) : s.pitch;
     const dir = new T.Vector3(-dx * Math.cos(pitch), Math.sin(pitch), dz * Math.cos(pitch));
-    let dist = p.hang || p.climb ? 5.3 : p.long ? 5.15 : 4.55;
+    let dist = p.hang || p.climb || p.pull ? 5.3 : p.long ? 5.15 : 4.55;
     const test = look.clone();
     for (let r = 0.16; r <= dist; r += 0.085) {
       test.copy(look).addScaledVector(dir, r);

@@ -475,7 +475,7 @@ function step(dt) {
     g.manual = Math.max(0, g.manual - dt);
     // Keep a stable control frame during side/back jumps and free look.
     if (!g.manual && !p.jumpDir && !p.swim && !p.roll) {
-      const climbing = p.climb || p.hang;
+      const climbing = p.climb || p.hang || p.pull;
       const moving = i.y > 0.6 && Math.abs(i.x) < 0.12;
       const settle = p.ground && g.idleLook > 0.65 && !p.action && !g.near;
       if (climbing || moving || settle) {

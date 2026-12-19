@@ -1,4 +1,5 @@
 import { inscriptions } from './story.js';
+import { blocked, clamp, floor } from './terrain.js';
 import { glyphs, names, chapters, treasures, discovery } from './expedition.js';
 export const marks = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
 export const pattern = (n) => [n, (n + 2) % 4, (n + 1) % 4];
@@ -201,7 +202,9 @@ export function solve(g, k) {
     a = s.locks[k];
   if (a.done || (l.locks[k].needsKey && !a.key)) return;
   a.done = true;
-  g.pose('relief', 0.75);
+  // Finish transferring the weight to the mechanism before releasing it.
+  if (s.p.interaction?.o.k === k) s.p.interaction.solved = true;
+  else g.pose('relief', 0.75);
   g.sound('solve');
   g.say(l.id ? discovery[l.id] : 'Der Stein sitzt. Noch einmal?');
   if (l.custom) {
@@ -239,15 +242,88 @@ export function callTed(g, q) {
   g.say('Ted · Ich übernehme die wissenschaftliche Leitung.');
   g.save();
 }
+const pickups = ['relic', 'key', 'cog', 'half', 'half2', 'cache'];
+function ease(t) {
+  t = clamp(t, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+// Only the accepted puzzle action mutates the save. The scene and the rig read
+// the very same transient object transform, including the moving block face.
+function contact(g, o, pose, duration, shift = 0) {
+  const p = g.s.p;
+  // A swimmer or a player still under the crawl lintel cannot take a standing
+  // step. Leave those locomotion poses intact when accepting the action.
+  if (!p.ground || p.swim || blocked(g.level, p.x, p.z, p.y, 1.76, 0.29)) return;
+  g.pose(pose, duration);
+  const x = shift ? g.level.locks[o.k].solid.x : o.x;
+  const side = p.z > o.z ? -1 : 1;
+  const yaw = shift ? (side > 0 ? 0 : Math.PI) : Math.atan2(x - p.x, o.z - p.z);
+  // Stand slightly across the lever arc so the same shoulder can follow the
+  // knob from either side. The block instead needs a square, two-handed stance.
+  const lever = pose === 'lever';
+  const stance = shift ? 1.34 : lever ? 0.48 : 0.54;
+  const standX = x + (lever ? 0.07 : 0) - Math.sin(yaw) * stance;
+  const standZ = o.z - Math.cos(yaw) * stance;
+  const approach = clamp(Math.hypot(standX - p.x, standZ - p.z) / (6.5 * duration), 0.33, 0.5);
+  Object.defineProperty(p, 'interaction', {
+    configurable: true,
+    value: {
+      o, pose, duration, side, shift, approach, standX, standZ,
+      yaw: lever ? yaw - 0.72 : yaw, from: x,
+    },
+  });
+}
+
+export function updateInteraction(g, i, dt) {
+  const p = g.s.p, a = p.interaction;
+  if (!a) return;
+  const interrupted = !p.ground || p.swim || Math.hypot(i.x, i.y) > 0.05;
+  if (!p.action || p.pose !== a.pose || interrupted) {
+    delete p.interaction;
+    if (interrupted && p.pose === a.pose) p.action = 0;
+    if (!interrupted && a.solved && !p.action) g.pose('relief', 0.75 - a.duration);
+    return;
+  }
+  const u = 1 - p.action / a.duration;
+  const stroke = ease((u - a.approach) / (0.75 - a.approach));
+  a.weight = ease(u / a.approach) * ease((1 - u) / 0.24);
+  if (a.pose === 'lever') a.angle = 0.51 - 1.4 * stroke;
+  else if (a.shift) a.block = a.from + a.shift * stroke;
+  else {
+    // The find keeps hovering until the glove closes, then follows the hand.
+    const held = ease((u - a.approach) / 0.22);
+    a.height = (1.21 + 0.13 * Math.sin(g.s.time * 2.1)) * (1 - held) + 0.53 * held;
+    a.taken = u >= 0.65;
+  }
+
+  // A short approach is interruptible on every tick. Do not align through a
+  // wall, over a drop or onto another storey just because an item is in range.
+  const dx = a.standX + a.shift * stroke * 0.5 - p.x, dz = a.standZ - p.z;
+  const f = Math.min(1, (dt * 6.5) / (Math.hypot(dx, dz) || 1));
+  const x = p.x + dx * f, z = p.z + dz * f;
+  const b = floor(g.level, x, z, p.y, 0);
+  if (b && Math.abs(b.top - p.y) < 0.025 && !blocked(g.level, x, z, b.top)) {
+    p.x = x;
+    p.z = z;
+    p.y = b.top;
+  }
+  const turn = a.yaw - p.yaw;
+  p.yaw += clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -dt * 18, dt * 18);
+}
+
 export function use(g, o, pull) {
   const { level: l, s } = g,
     k = o.k,
     a = s.locks[k],
     q = l.locks[k];
+  if (s.p.interaction && s.p.interaction.o !== o) delete s.p.interaction;
   if (l.use?.(g, o, pull)) return;
   const tell = (t) => g.say(t);
-  g.sound('switch');
-  g.pose('lever', 0.55);
+  if (!pickups.includes(o.kind) && !['block', 'lever', 'lever2'].includes(o.kind)) {
+    g.sound('switch');
+    g.pose('lever', 0.55);
+  }
   if (q?.needsKey && !a.key && [q.kind, 'block', 'cat', 'lever2'].includes(o.kind)) {
     tell(target(g));
     return;
@@ -268,6 +344,8 @@ export function use(g, o, pull) {
       g.save();
       return;
     case 'cache':
+      if (s.cache) return;
+      contact(g, o, 'pickup', 0.62);
       s.cache = true;
       s.small++;
       g.sound('secret');
@@ -328,9 +406,10 @@ export function use(g, o, pull) {
       return;
     case 'relic': {
       const i = (l.id - 1) * 5 + k;
-      if (!s.found.includes(i)) s.found.push(i);
+      if (s.found.includes(i)) return;
+      s.found.push(i);
       if (!g.profile.collection.includes(i)) g.profile.collection.push(i);
-      g.pose('pickup', 0.7);
+      contact(g, o, 'pickup', 0.7);
       g.pick = { kind: 'relic' + k, title: relicName(i), t: 3 };
       g.sound('secret');
       g.line(5 + k);
@@ -348,8 +427,9 @@ export function use(g, o, pull) {
     case 'cog':
     case 'half':
     case 'half2':
+      if (a[o.kind]) return;
       a[o.kind] = true;
-      g.pose('pickup', 0.62);
+      contact(g, o, 'pickup', 0.62);
       g.pick = { kind: o.kind, title: o.label, t: 2.2 };
       g.sound('secret');
       g.save();
@@ -393,14 +473,15 @@ export function use(g, o, pull) {
       break;
     case 'block': {
       const next = Math.max(-1, Math.min(3, a.dial + (pull ? -1 : 1)));
+      if (next === a.dial) return;
       const p = s.p,
         tx = q.x + next;
       if (Math.abs(p.x - tx) < 1.03 && Math.abs(p.z - q.z) < 1.04) {
         tell('Stell dich an die breite Vorderseite des Steins.');
         return;
       }
+      contact(g, o, pull ? 'pull' : 'push', 0.55, next - a.dial);
       a.dial = next;
-      g.pose(pull ? 'pull' : 'push', 0.55);
       g.sound('slide');
       if (a.dial !== 3) return;
       if (q.kind === 'duet' && !a.pressed) {
@@ -419,6 +500,9 @@ export function use(g, o, pull) {
       return;
     case 'lever':
     case 'lever2':
+      if (a[o.kind === 'lever' ? 'left' : 'right']) return;
+      contact(g, o, 'lever', 0.55);
+      g.sound('switch');
       a[o.kind === 'lever' ? 'left' : 'right'] = true;
       if (!a.left || !a.right) {
         tell('Ein Riegel bleibt. Suche den zweiten Hebel.');

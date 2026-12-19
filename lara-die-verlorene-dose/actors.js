@@ -1,3 +1,8 @@
+import { ledgePose } from './ledge-pose.js';
+import { ease, mix, right } from './ledge.js';
+import { reach } from './ik.js';
+import { interact } from './interaction.js';
+import { plantLeg, poseStride } from './stride.js';
 import { T, group, pi } from './art.js';
 import { instance } from './sculpt.js';
 import { humanHead, expression } from './portrait.js';
@@ -21,8 +26,11 @@ function humanRig(name) {
 }
 const smooth = (o, k, v, s) => (o[k] += (v - o[k]) * s);
 export function animate(r, pose, t, phase, dt, p) {
+  const water = pose === 'swim' || pose === 'dive';
+  if (water && p && phase === p.step) phase = p.swimPhase ?? phase;
+  r.waterExit = water ? 0.35 : Math.max(0, (r.waterExit || 0) - dt);
   const { body, head, hips, limbs, lid } = r,
-    s = Math.min(1, dt * 13),
+    s = 1 - Math.exp(-14 * dt),
     wave = Math.sin(phase);
   expression(r.face, t, pose, r.name);
   if (r.pack) {
@@ -75,8 +83,8 @@ export function animate(r, pose, t, phase, dt, p) {
   }
   if (pose === 'swim' || pose === 'dive') {
     tilt = pose === 'swim' ? 1.27 : 1.63;
-    h = 0.49;
-    lift = -0.48;
+    h = pose === 'swim' ? 0.735 : 0.49;
+    lift = pose === 'swim' ? -0.69 : -0.48;
   }
   if (pose === 'crouch' || pose === 'crawl') {
     h = 0.346;
@@ -132,6 +140,7 @@ export function animate(r, pose, t, phase, dt, p) {
   }
   const cock = r.name === 'lara' ? -0.048 : diana ? 0.035 : 0.018;
   smooth(head.rotation, 'z', cock + (pose === 'look' ? 0.057 * Math.sin(t) : 0), s);
+  hips.position.x = 0;
   smooth(hips.position, 'y', h, s);
   smooth(hips.position, 'z', slide, s);
   if (pose === 'roll') hips.rotation.x = tilt;
@@ -169,6 +178,11 @@ export function animate(r, pose, t, phase, dt, p) {
       k = 0.88;
       z = j * (pose === 'fall' ? 1.46 : 1.04);
       a = pose === 'backjump' ? -2 : -0.92 + j * 0.32;
+      if (p?.reaching) {
+        a = -2.67;
+        z = 0.08 * j;
+        e = -0.15;
+      }
     }
     if (['land', 'brake', 'roll', 'pickup', 'sit'].includes(pose)) {
       v = pose === 'sit' ? -1.48 : -1.03;
@@ -195,15 +209,17 @@ export function animate(r, pose, t, phase, dt, p) {
       z = pose === 'rope' ? -j * 0.3 : pose === 'wall' ? j * 0.26 : 0.04 * j;
     }
     if (pose === 'pullup') {
-      a = -1.49;
-      e = -0.36;
+      a = -0.29;
+      e = -0.48;
       v = -1 + j * 0.56;
       k = 1.54;
     }
     if (pose === 'swim' || pose === 'dive') {
-      a = pose === 'dive' ? -2.91 : (phase % (pi * 2)) + (j < 0 ? pi : 0);
-      z = j * 0.34;
-      v = 0.39 * f;
+      const paddling = (p?.stroke ?? 1) < 0.12;
+      a = pose === 'dive' ? -2.91 : paddling ? -1.07 + f * 0.29 : phase + (j < 0 ? pi : 0);
+      z = j * (pose === 'dive' ? 0.105 : paddling ? 0.83 : 0.34);
+      e = pose === 'dive' ? -0.12 : paddling ? -0.74 : -0.49 + 0.29 * Math.cos(phase) * j;
+      v = (paddling ? 0.13 : 0.39) * f;
       k = 0.27;
     }
     if (pose === 'crawl' || pose === 'crouch') {
@@ -246,115 +262,65 @@ export function animate(r, pose, t, phase, dt, p) {
     }
     smooth(arm.rotation, 'y', 0, s);
     smooth(leg.rotation, 'y', 0, s);
-    smooth(arm.rotation, 'x', a, s);
+    smooth(leg.rotation, 'z', 0, s);
+    // Follow the nearest equivalent angle, also when leaving the water.
+    const delta = a - arm.rotation.x;
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta)) * s;
+    const limit = r.waterExit ? dt * 9.6 : Infinity;
+    arm.rotation.x += Math.max(-limit, Math.min(limit, turn));
     smooth(arm.rotation, 'z', z, s);
     smooth(elbow.rotation, 'x', e, s);
     smooth(leg.rotation, 'x', v, s);
     smooth(knee.rotation, 'x', k, s);
   }
-  // Match the contact interval to simulation.step rather than rotating a rigid
-  // leg through the floor. During stance the local sole travels back by exactly
-  // the distance covered by the root. The return stroke lifts the knee.
-  const grounded =
-    (p?.ground || !p) &&
-    (walking ||
-      [
-        'idle',
-        'look',
-        'inspect',
-        'brake',
-        'land',
-        'lever',
-        'push',
-        'pull',
-        'pickup',
-        'relief',
-        'startled',
-        'open',
-        'flare',
-      ].includes(pose));
-  if (grounded) {
-    const speed = p
-      ? Math.hypot(p.vx || 0, p.vz || 0)
-      : pose === 'walk'
-        ? 1.85
-        : pose === 'sprint'
-          ? 7.3
-          : 4.85;
-    const length = speed / (2 + speed * 1.78);
-    const step = pose === 'walk' || pose === 'balance' ? 0.258 : pose === 'sprint' ? 0.397 : 0.353;
-    const stance = Math.min(pi * 0.5, step / Math.max(0.001, length));
-    const reach = stance * length;
-    const support = Math.abs(Math.asin(Math.sin(phase)));
-    if (walking) {
-      const extension = Math.sqrt(0.765 ** 2 - (length * Math.min(support, stance)) ** 2);
-      hips.position.y = Math.min(0.145 + extension, 0.862 - 0.019 * Math.cos(phase * 2));
-    } else if (pose === 'idle' || pose === 'look' || pose === 'inspect') hips.position.y = 0.905;
-    for (const { leg, knee, j } of limbs) {
-      let z = pose === 'push' || pose === 'pull' ? 0.205 * j : 0.017 * j,
-        lift = 0;
-      if (walking) {
-        const angle = phase - (j === 1 ? pi : 0);
-        const arc = Math.atan2(Math.sin(angle), Math.cos(angle));
-        if (Math.abs(arc) <= stance) z = -length * arc;
-        else {
-          const u = ((arc < 0 ? arc + 2 * pi : arc) - stance) / (2 * (pi - stance));
-          z = -reach * Math.cos(pi * u);
-          lift = Math.sin(pi * u) ** 1.5 * (pose === 'sprint' ? 0.246 : pose === 'run' ? 0.183 : 0.084);
-        }
-      }
-      const down = hips.position.y - 0.043 - 0.102 - lift;
-      const a = 0.403,
-        b = 0.364;
-      const bend = Math.acos(Math.min(1, Math.max(-1, (down * down + z * z - a * a - b * b) / (2 * a * b))));
-      leg.rotation.set(Math.atan2(-z, down) - Math.atan2(b * Math.sin(bend), a + b * Math.cos(bend)), 0, 0);
-      knee.rotation.x = bend;
+  const grip = p?.hang || p?.pull?.h;
+  if (grip && r.name === 'lara') {
+    ledgePose(r, p, grip);
+    return;
+  }
+  const grounded = poseStride(r, pose, phase, p, dt);
+  if (p?.reaching && !p.ground) {
+    const h = p.reaching, w = ease(2.6 - (h.top - p.y), 0, 0.54);
+    hips.position.y = mix(hips.position.y, 1.02, w);
+    body.rotation.set(mix(body.rotation.x, 0.12, w), 0, 0);
+    r.root.updateMatrixWorld(true);
+    for (const { arm, elbow, j } of limbs) {
+      const dx = -j * right(h) * 0.232;
+      const target = new T.Vector3(h.axis === 'x' ? h.edge : p.x + dx, h.top,
+        h.axis === 'z' ? -h.edge : -p.z - dx);
+      const from = arm.quaternion.clone(), lower = elbow.quaternion.clone();
+      reach(arm, elbow, target, j);
+      arm.quaternion.slerp(from, 1 - w);
+      elbow.quaternion.slerp(lower, 1 - w);
     }
   }
+  if (p?.interaction && r.name === 'lara') interact(r, p, pose);
+  if (grounded || pose === 'roll') return;
   if (climbing && p?.climb) {
-    const c = p.climb;
-    for (const { arm, elbow, leg, knee, j } of limbs) {
+    const c = p.climb, above = p.y - c.base, remaining = c.top - p.y;
+    const approach = ease(1.45 - remaining, 0, 0.75);
+    hips.position.set(0, Math.min(0.91, remaining - 0.17), -0.06 * approach);
+    body.rotation.set(0.88 * approach, 0, 0);
+    r.root.updateMatrixWorld(true);
+    for (const limb of limbs) {
+      const { arm, elbow, leg, j } = limb;
       const step = 0.335,
-        above = p.y - c.base,
         rung = Math.min(
           c.top - c.base - 0.02,
           0.23 + step * Math.round((above + 1.38 + j * wave * 0.19) / step)
         );
       const foot = 0.23 + step * Math.round((above - 0.11 - j * wave * 0.14) / step);
-      place(leg, knee, 0.403, 0.364, foot - above + 0.102 - hips.position.y + 0.043, 0.15, 0, 1);
-      const reach =
-        c.type === 'rope' ? -j * 0.245 : c.type === 'wall' ? -0.35 * Math.sin(rung * 8) - j * 0.232 : 0;
-      place(arm, elbow, 0.314, 0.297, rung - above - hips.position.y - 0.47, 0.23, reach, -1);
+      plantLeg(limb, 0, foot - above - hips.position.y - leg.position.y, 0.15 - hips.position.z);
+      const x = c.type === 'rope' ? -j * 0.013 : c.type === 'wall' ? -0.35 * Math.sin(rung * 8) : j * 0.232;
+      const target = new T.Vector3(mix(x, j * 0.232, approach), mix(rung - above, remaining, approach),
+        mix(0.23, 0.37, approach));
+      reach(arm, elbow, r.root.localToWorld(target), j);
     }
+    return;
   }
-  // Fix both glove centres on the ledge in world space after pose interpolation.
-  if (hanging && p?.hang) {
-    r.root.updateMatrixWorld(true);
-    for (const { arm, elbow, j } of limbs) {
-      const target = r.root.localToWorld(new T.Vector3(j * 0.232, 1.9, 0.35));
-      const from = arm.getWorldPosition(new T.Vector3()),
-        d = target.sub(from);
-      const local = d.applyQuaternion(body.getWorldQuaternion(new T.Quaternion()).invert());
-      arm.scale.y = local.length() / 0.611;
-      arm.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), local.normalize());
-      elbow.rotation.set(0, 0, 0);
-    }
-  } else for (const { arm } of limbs) arm.scale.y = 1;
-  for (const { leg, knee, foot } of limbs) {
-    const plant = grounded || climbing;
-    const flex = plant ? -(leg.rotation.x + knee.rotation.x) : pose === 'swim' || pose === 'dive' ? 0.74 : 0;
-    foot.rotation.x = plant ? flex : foot.rotation.x + (flex - foot.rotation.x) * s;
+  for (const { foot } of limbs) {
+    smooth(foot.rotation, 'y', 0, s);
+    smooth(foot.rotation, 'z', 0, s);
+    smooth(foot.rotation, 'x', water ? 0.74 : 0, s);
   }
-}
-// Solve a two-link chain in the vertical plane through the contact point.
-function place(upper, lower, a, b, y, z, x, dir) {
-  const d = Math.max(0.025, Math.min(a + b - 0.001, Math.hypot(x, y, z)));
-  const angle = Math.acos(Math.max(-1, Math.min(1, (d * d - a * a - b * b) / (2 * a * b)))) * dir;
-  upper.rotation.set(
-    Math.atan2(-Math.hypot(x, z), -y) - Math.atan2(b * Math.sin(angle), a + b * Math.cos(angle)),
-    Math.atan2(x, z),
-    0,
-    'YXZ'
-  );
-  lower.rotation.x = angle;
 }

@@ -116,6 +116,43 @@ def check_actors(browser, url, output):
         for i in range(2):
             page.evaluate("mode=>drawStudy(mode)", i)
             page.screenshot(path=output / f"actors-{i}.png")
+    motion = page.evaluate("""async () => {
+      const {harness, driver} = await import('../tests/lara-route.mjs');
+      const {start, enter, blocked} = await import('./simulation.js');
+      const {World} = await import('./world.js');
+      const g = harness();
+      enter(g, start(0));
+      const world = new World(g), camera = new THREE.PerspectiveCamera(59, 16/9, 0.045, 135);
+      const {run, go, assert} = driver(g);
+      const p = g.s.p, original = g.level.afterStep;
+      let samples = 0, peak = 0, grip = 0, last;
+      g.level.afterStep = (game, dt) => {
+        original?.call(g.level, game, dt);
+        world.update(game.s.time, dt, camera);
+        const h = p.hang || p.pull?.h;
+        if (h && h.edge === 42) {
+          const v = camera.position;
+          assert(world.hero.root.visible && !blocked(g.level, v.x, -v.z, v.y, .05, .05), 'camera obstructed');
+          if (last) peak = Math.max(peak, v.distanceTo(last));
+          last = v.clone();
+          if (p.hang) {
+            const hand = world.hero.limbs[h.support].hand.getWorldPosition(new THREE.Vector3());
+            const goal = new THREE.Vector3(h.hands[h.support].at, h.top, -h.edge);
+            grip = Math.max(grip, hand.distanceTo(goal));
+          }
+          samples++;
+        } else last = null;
+      };
+      go(0,25.4); go(-12,25.4); go(-12,40); go(-4,40); go(0,41.53);
+      run(1,{jump:1,y:1}); run(41,{y:1,grip:1}); run(25,{x:1});
+      run(1,{jump:1}); run(64);
+      assert(p.ground && p.y === 2.6, 'pull');
+      go(p.x,42.275); run(1,{hit:1}); run(90);
+      assert(p.hang && samples >= 190 && grip < .025 && peak < .15, 'camera or grip '+[samples,grip,peak]);
+      world.dispose();
+      return {samples, grip, peak};
+    }""")
+    print("Villa hand error and maximum camera step [m]", motion)
     page.close()
     assert not errors and not images, (errors, images)
     print("Lit actor meshes, hand and foot contacts OK. Triangles", report)

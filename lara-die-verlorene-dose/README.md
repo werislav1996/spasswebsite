@@ -96,7 +96,10 @@ Alle folgenden Dateien liegen in `lara-die-verlorene-dose/`, soweit kein anderer
 | `companion.js` | `command`, `path`, `segment`, `regroup`, `companion`. Wegsuche mit Sprungprüfung, Ortsprüfung und Pfotenbewegung |
 | `temple.js` | `court`, `approach`, `temple`. Gewölbe, Kapitelsilhouetten, Inschriften, Licht, Wasserfälle und Abschlussinszenierung |
 | `simulation.js` | `start`, `enter`, `sync`, `nearby`, `grab`, `climbStep`, `locomotion`, `recover`, `danger` und `tick` |
-| `puzzles.js` | `target`, `pattern`, `hint`, `label`, `combine`, `use` und `solve`. Rätsel, Hilfestufen, Zwischenspeicherung und Torfahrten |
+| `ledge.js` und `ledge-pose.js` | `grips`, `shuffle`, `transfer`, `transferStep`, `pelvis` und `ledgePose`. Belastete Hand, Beckenbahn, Aufstieg und Absenken |
+| `ik.js` und `stride.js` | `reach`, `advanceStride`, `plantLeg`, `poseStride`, `land` und `rollStep`. Arme, Sohlen, Sprungphasen und Rollen |
+| `interaction.js` | `interact` bewegt die Hände und das Knie gemäss dem in `puzzles.js` berechneten Objektkontakt |
+| `puzzles.js` | `target`, `pattern`, `hint`, `label`, `combine`, `updateInteraction`, `use` und `solve`. Rätsel, Hilfestufen, Zwischenspeicherung und Torfahrten |
 | `world.js` | `mechanism`, `World.update`, `World.camera` und `World.dispose`. Perspektive, Kollisionsabstand, Mechanik, Schatten, Lichtstrahl und Figuren |
 | `landmarks.js` | `landmarks`, `frieze`, `horizon`. Kapitelarchitektur, Fenster, Bewuchs, Fernsilhouetten und Reliefbänder |
 | `scenery.js` | `decorate`, `fire`, `liquid`, `ripple`, `motes`, `sign`. Wiederverwendbare Kulissen und Effekte |
@@ -114,6 +117,9 @@ Alle folgenden Dateien liegen in `lara-die-verlorene-dose/`, soweit kein anderer
 | `../tests/lara-route.mjs` | `driver`, `play`, `villa`. Reproduzierbare Wege über die echte Bewegungssimulation |
 | `../tests/lara-sanctuaries.mjs` | `expedition`. Eingaberouten der Kapitel 9 bis 14 mit Rückwegen und allen Funden |
 | `../tests/lara-mechanics.mjs` | Isolierte Ausgangszustände für Kollision, Klettern, Wasser, Kontrollpunkte und Ted |
+| `../tests/lara-model.mjs` und `../tests/lara-motion.mjs` | Lokales Three.js-Modell, Villa, Kanten in vier Richtungen, Griffwechsel, Aufstieg, Absenken und Schwimmwinkel |
+| `../tests/lara-stride.mjs` und `../tests/lara-interactions.mjs` | Schritte, Sprünge, Rollen, Auflagepunkte, Geräusche, Hebel, Block, Funde und Begleiter |
+| `../tests/lara-actors.py`, `../tests/lara-frames.py` und `../tests/lara-frames.mjs` | Playwright prüft die Gelenke und die Kamera und rendert auf Wunsch vergleichbare Bewegungsfolgen |
 | `../tests/lara-browser.py` | `desktop`, `mobile`. Playwright, temporärer HTTP-Server, Speichern, Eingaben und Browserdurchlauf |
 
 ### Übernommene Technik und eigener Zustand
@@ -127,6 +133,43 @@ Die Logik verwendet positive Z-Werte nach Norden. Im Renderer entspricht das der
 `localStorage` trennt das Profil `lara.dose.v1.profile` mit Optionen, Bestzeit, Sammlung und Freischaltungen von der Automatik `lara.dose.v1.0` und den manuellen Plätzen `.1` bis `.3`. Der Zustand enthält Spielzeit, Inventar, Position, Begleiter, Wasserfortschritt, Schalter, Blöcke, Türzustände, Hinweise und besuchte Räume. Beim Laden rekonstruiert `enter` die Welt aus Kapitelnummer und `layoutVersion`. Neue Reisen und neu betretene Kapitel verwenden Version 2. Ein Stand ohne Versionsangabe verbleibt bis zum Kapitelwechsel auf der ursprünglichen Karte. So bleiben auch Sprünge, Tauchgänge und Positionen auf beweglichen Plattformen räumlich zugeordnet. `sync` überträgt die gespeicherten Werte. Im Training bleibt der automatische Kampagnenspielstand erhalten. Eine neue Expedition oder Kapitelwiederholung ersetzt den automatischen Stand. Manuelle Stände bleiben erhalten. Die Daten sind an Browserprofil, Protokoll, Host und Port gebunden.
 
 Die neuen Kapitel belegen die Nummern 9 bis 14 und die neuen Artefakte die Nummern 40 bis 69. Ein alter Abschlussbericht aus Kapitel 8 bietet „Weiterreisen“ an. Die Wegsuche speichert keine Objektverweise im Spielstand. `enter` erstellt den räumlichen Index und baut einen Weg aus dem gespeicherten Auftrag neu auf. Der Zeitwert älterer Ted-Aufträge hat keine Wirkung auf Schalter.
+
+## Körpergewicht und Bewegungsprüfung am 19. Dezember 2026
+
+[Wechselgriff](bewegungspruefung/Wechselgriff.jpg) · [Hochziehen](bewegungspruefung/Hochziehen.jpg) · [Herablassen](bewegungspruefung/Herablassen.jpg) · [Landung](bewegungspruefung/Landung.jpg) · [Kraulen](bewegungspruefung/Kraulen.jpg)
+
+Jede Tafel zeigt sieben Zeitpunkte mit gleichen Eingaben vor und nach der Änderung. Oben ist das Profil zu sehen, unten ein Ausschnitt aus der kollisionsgeprüften Spielkamera. Der Zähler läuft in Schritten von 1/90 s. Die Höhenangabe gehört zu Laras Position in der Simulation. Wenn sie das Bein über die Kante zieht, kann ein Stiefel noch tiefer hängen. Die Bildfolgen stammen aus Chrome 159 mit der lokalen Three.js r180.
+
+### Wie die Figur ihr Gewicht verlagert
+
+- Beim Anflug streckt Lara die Arme aus. Der eigentliche Fangbereich bleibt unverändert. Der Griff speichert die Kante, die Handpositionen und die belastete Seite. Die freie Hand greift nach jeweils 21,5 cm tatsächlich zurückgelegtem Weg um. Bei einem kurzen Gegenimpuls geht sie auf ihrem bisherigen Weg zurück. Ein Hindernis oder der Rand stoppt den Vorschub.
+- Beim Hochziehen übergibt der Hang dieselben Griffpunkte an den Aufstieg. Nach rund 0,33 s liegt das vordere Knie auf. Der erste Stiefel übernimmt, bevor die Arme loslassen. Nach rund 0,61 s steht Lara 55 cm hinter der Kante. E am Rand beginnt die umgekehrte Bewegung mit einem Schritt und einer Drehung. Sie dauert 0,9 s. Die Simulation prüft den Weg des Körpers und des Kopfes vorab und während der Bewegung. Wird der Ausstieg versperrt, geht Lara auf dem freien Teil der Bahn zurück. Bricht die Stütze weg, fällt sie.
+- Die Phase für Schritte und Klettergriffe folgt dem Weg nach der Kollisionsprüfung. Für jede Sohle werden Untergrund und Neigung getrennt ermittelt. Die Landung verwendet die Geschwindigkeit vor dem Aufsetzen. Nur die aktiv ausgelöste Ausweichrolle besitzt das bisherige Schutzfenster. Der Schwimmzyklus läuft separat. Beim Treiben paddelt Lara, mit Vortrieb krault sie.
+- Die Rätsel reagieren weiterhin auf den Tastendruck. Der logische Block und sein Kollisionskörper wechseln dabei sofort das Feld. Die sichtbare Bewegung folgt dem Griff. Am Hebel, Block und Fund darf Lara sich auf freier Fläche kurz ausrichten. Bewegungseingaben unterbrechen diesen Schritt. Unter einer niedrigen Decke und im Wasser bleibt die dort erforderliche Körperhaltung erhalten.
+- Die Schlüssel unter `lara.dose.v1.` und die Auswahl der Kartenversion bleiben erhalten. Beim Laden prüft `enter` eine vorhandene Kante und berechnet Griffpunkte neu. Ein älterer Stand ohne diese Zusatzfelder funktioniert weiterhin. Ein Verweis auf ein Objekt der laufenden Szene wird nicht mitgespeichert.
+
+### Messungen
+
+Der Vergleich verwendet den Ausgangsstand von `simulation.js` (`9a28ea5d6784`) und `actors.js` (`c762496cb629`). Der Test spielt den vollständigen Villaweg mit allen vorherigen Aufstiegen. Er aktualisiert das Modell nach jedem Simulationsschritt. Für die Hand zählt die Handschuhmitte in Weltkoordinaten, für die Sohle ein Punkt 10,2 cm unter dem Fussgelenk und für die Kniestütze die Unterseite 8,2 cm unter dem Kniegelenk. Das sind geometrische Kontaktmessungen. Kräfte oder Druckverteilungen werden nicht simuliert.
+
+| Messstelle | Ausgangsstand | Neuer Stand |
+| --- | --- | --- |
+| Abstand beider Handschuhe zur Kantenlinie beim Hochziehbefehl | je 217,7 mm | 4,1 mm und unter 0,1 mm |
+| Zwei Schritte später | 520,7 und 535,2 mm | 3,3 mm und unter 0,1 mm |
+| 45 Schritte am seitlichen Anschlag | `shimmy`, Phase +3 rad | `hang`, Phase unverändert, kein Bewegungston |
+| Herablassen bei z ≈ 42,43 | 1,90 m Höhenverlust im ersten Schritt | Im Eingabeschritt kein Versatz, danach höchstens 5,8 cm räumlicher Weg pro Schritt |
+| Landung aus 1,0 und 3,2 m Höhe | tiefste Hüfte jeweils 0,682 m | 0,689 und 0,577 m, unterschiedliche Aufsetzgeräusche |
+| Grösster Rücklauf beim Kraulen mit 30 / 60 / 90 / 120 Bildern pro Sekunde | 148,36° / 74,18° / 49,45° / 37,09° | 0° bei allen vier Bildraten |
+
+Die belastete Hand blieb über 192 gemessene Hangelschritte mit 18 Wechseln innerhalb von 0,1 mm am Weltpunkt. Alle 56 Bilder vom Hochziehbefehl bis zum Stand hatten mindestens eine Stütze. Die Knie- und Fusskontakte belegten davon fünf bzw. 17 Bilder, teils gleichzeitig mit den Händen. Auf ebenem Boden, Rampe und Balken lagen Sohlenfehler und Drift in den geprüften Stützphasen unter 0,1 mm. Beim Kraulen betrug die grösste Vorwärtsdrehung nach dem Einschwingen 7,64° / 3,82° / 2,55° / 1,91° pro Bild. Die Messung verfolgt beide Oberarme im Raum über mehr als zwei volle Umdrehungen.
+
+### Ausführung und Grenzen
+
+Alle elf unten aufgeführten Node-Läufe bestanden mit Node 24.15.0. Die automatisierten Routen erreichten alle 14 Kapitel, 42 Hauptaufgaben, 70 Funde und acht Geheimfächer. Die isolierten Fälle umfassen unter anderem 81 Aufstiege, 15 Becken und 106 Prüfungen von Start und Rückkehr. Die neuen Prüfungen erfassen auch wiederholte kurze Gegenimpulse, eine seitliche Wand im Drehweg des Kopfes, eine brechende Kante, die Abwehrrolle und die Landerolle sowie die Kontakte an Rätselobjekten.
+
+Die beiden Python-Prüfungen bestanden unter Windows in Chrome 159 und Firefox 155 mit isolierten Playwright-Profilen. In 206 Bildern an der Villakante betrug der grösste gemessene Kameraschritt 10,2 cm. Geprüft wurden Tastatur, Maus, emulierte Touch-Eingaben und simulierte Gamepad-Eingaben. Die Fenstergrössen des Spieltests waren 1160 × 680, 390 × 844 und 844 × 390 Pixel. In Firefox laufen die zwei Ziehgesten über den Mauszeiger. Physische Mobilgeräte, ein echter Controller, Safari, die veröffentlichte Website und ein manueller Echtzeitdurchlauf bleiben ungeprüft.
+
+Für neue Tafeln aus dem Stammordner `python tests/lara-frames.py --output bildvergleich` ausführen. Mit `--before PFAD` kommt ein zweiter vollständiger Ausgangsstand für die Vergleichsreihen hinzu. Der Browser lädt beide Fassungen über lokale HTTP-Server. Die Tafeln messen ausgewählte Zeitpunkte. Die lückenlose Kontaktprüfung übernimmt `tests/lara-motion.mjs`.
 
 ## Prüfung der Wasserwege in Kapitel 4
 
@@ -144,6 +187,10 @@ node tests/lara-monastery.mjs
 node tests/lara-caverns.mjs
 node tests/lara-waterworks.mjs
 node tests/lara-mechanics.mjs
+node tests/lara-journey.mjs
+node tests/lara-motion.mjs
+node tests/lara-stride.mjs
+node tests/lara-interactions.mjs
 python tests/lara-actors.py
 python tests/lara-browser.py
 ```

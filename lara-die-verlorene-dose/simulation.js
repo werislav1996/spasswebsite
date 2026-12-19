@@ -1,8 +1,10 @@
+import { carries, facing, grips, release, right, shuffle, transfer, transferStep } from './ledge.js';
+import { advanceStride, land } from './stride.js';
 import { indexTerrain, clamp, distance, inside, floor, blocked } from './terrain.js';
 export { clamp, distance, inside, floor, blocked } from './terrain.js';
 import { companion } from './companion.js';
 import { layout } from './expedition.js';
-import { use, solve } from './puzzles.js';
+import { use, solve, updateInteraction } from './puzzles.js';
 
 const point = (x, z, y = 0) => ({ x, z, y });
 const fresh = (x, z) => ({
@@ -69,6 +71,7 @@ export function start(id, old, version = 2) {
 }
 export function enter(g, s) {
   g.s = s;
+  delete s.p.interaction;
   // Older slots may contain an active call, an interrupted jump or no command.
   s.ted.mode ??= 'follow';
   g.nav = {};
@@ -94,6 +97,24 @@ export function enter(g, s) {
   if (!l.id) for (const [i, b] of l.walls.filter((b) => b.top === 2.6).entries()) b.flag = i;
   indexTerrain(l);
   sync(g, 0);
+  // Never restore animation anchors from a different instance of the level.
+  // Rebuild valid legacy grips from geometry, including pulls saved mid-air.
+  const p = s.p, h = p.hang || p.pull?.h;
+  delete p.reaching;
+  if (h) {
+    if (!carries(g, h)) p.pose = release(p);
+    else {
+      grips(h, p);
+      delete h.move;
+      if (p.pull) {
+        const m = p.pull;
+        m.start ??= h.along ? 0 : 0.4;
+        m.end ??= h.edge + h.sign * 0.55;
+        m.down ??= false;
+        m.yaw ??= p.yaw;
+      }
+    }
+  }
 }
 export function available(g, o) {
   const local = g.level.available?.(g, o);
@@ -277,7 +298,7 @@ function grab(g, down = false, automatic = false) {
     )
       continue;
     const dy = b.top - p.y;
-    if (down ? Math.abs(dy) > 0.08 : dy < 0.7 || dy > 2.02) continue;
+    if (down ? Math.abs(dy) > 0.08 : dy < 0.7 || dy > 2.65) continue;
     for (const axis of ['z', 'x']) {
       const along = axis === 'x' ? 'z' : 'x',
         size = axis === 'x' ? b.w : b.d,
@@ -295,6 +316,12 @@ function grab(g, down = false, automatic = false) {
           blocked(l, x + (axis === 'x' ? sign * 0.85 : 0), z + (axis === 'z' ? sign * 0.85 : 0), b.top)
         )
           continue;
+        if (!down && dy > 2.02) {
+          // Anticipate a reachable lip without extending the acquisition range.
+          if (p.vy > 0 && dy - p.vy ** 2 / 40 <= 2.02 && (!p.reaching || d < p.reaching.d))
+            p.reaching = { axis, edge, sign, d, top: b.top };
+          continue;
+        }
         candidates.push({
           axis,
           along,
@@ -310,75 +337,52 @@ function grab(g, down = false, automatic = false) {
     }
   }
   const h = candidates.sort((a, b) => a.d - b.d)[0];
-  if (!h) return;
-  p.hang = h;
-  p.action = 0;
-  p.jumpDir = null;
-  p.crawl = false;
-  p.ground = p.swim = p.dive = false;
-  p.vx = p.vz = p.vy = 0;
-  p.yaw = h.axis === 'x' ? (h.sign * Math.PI) / 2 : h.sign === 1 ? 0 : Math.PI;
-  p[h.axis] = h.edge - h.sign * 0.35;
-  p.y = h.top - 1.9;
-  g.sound('clink');
-}
-function pull(g, h) {
-  const p = g.s.p;
-  const x = h.axis === 'x' ? h.edge + h.sign * 0.55 : p.x;
-  const z = h.axis === 'z' ? h.edge + h.sign * 0.55 : p.z;
-  if (
-    blocked(g.level, x, z, h.top) ||
-    blocked(g.level, p.x, p.z, h.top) ||
-    Math.abs((floor(g.level, x, z, h.top)?.top ?? -100) - h.top) > 0.05
-  ) {
-    g.say('Hier ist kein Platz zum Hochziehen.');
+  if (!h) {
+    if (p.reaching) {
+      const angle = facing(p.reaching) - p.yaw;
+      p.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * 0.42;
+    }
     return;
   }
-  p.pull = { h, at: p[h.axis], y: p.y, t: 0 };
-  p.hang = p.climb = null;
+  if (down) {
+    if (!transfer(g, h, true)) return;
+  } else {
+    p.hang = h;
+    grips(h, p);
+    h.swing = clamp((Math.abs(p.vy) + Math.hypot(p.vx, p.vz)) / 9, 0.18, 1);
+    h.age = 0;
+    h.catchY = p.y - (h.top - 1.9);
+    p.yaw = facing(h);
+    p[h.axis] = h.edge - h.sign * 0.35;
+    if (blocked(l, p.x, p.z, p.y, 1.78, 0.3)) h.catchY = 0;
+    p.y = h.top - 1.9 + h.catchY;
+  }
+  p.action = p.roll = 0;
+  p.jumpDir = null;
+  p.long = p.crawl = p.reaching = false;
+  p.ground = p.swim = p.dive = false;
+  p.vx = p.vz = p.vy = 0;
+  g.sound('clink');
 }
 function climbStep(g, i, dt) {
-  const p = g.s.p,
-    l = g.level;
-  const grip = p.pull?.h || p.hang;
-  if (grip?.fragile != null && g.s.fallen[grip.fragile] > 1.55) {
-    p.hang = p.pull = null;
-    p.wait = 0.4;
-    p.vy = -1;
-    return 'fall';
-  }
-  if (p.pull) {
-    const m = p.pull,
-      h = m.h,
-      t = (m.t = Math.min(1, m.t + dt * 1.65));
-    if (blocked(l, p.x, p.z, p.y, 1.72, 0.28)) {
-      p.pull = null;
-      p.wait = 0.4;
-      return 'fall';
-    }
-    p.y = m.y + (h.top - m.y) * Math.sin((Math.min(1, t / 0.7) * Math.PI) / 2);
-    p[h.axis] = m.at + (h.edge + h.sign * 0.55 - m.at) * clamp((t - 0.7) / 0.3, 0, 1);
-    if (t >= 1) {
-      p.pull = null;
-      p.ground = true;
-      p.wait = 0.25;
-    }
-    return 'pullup';
-  }
-  if (i.drop) {
-    p.climb = p.hang = null;
-    p.wait = 0.55;
-    p.vy = -1;
-    return 'fall';
-  }
+  const p = g.s.p, l = g.level;
+  const h = p.pull?.h || p.hang;
+  if (i.drop || (h && !carries(g, h))) return release(p, i.drop ? 0.55 : 0.4);
+  if (h) h.age = Math.min(2, (h.age || 0) + dt);
+  if (p.pull) return transferStep(g, dt);
   if (p.hang) {
-    const h = p.hang,
-      dir = (h.axis === 'z' ? 1 : -1) * h.sign;
+    if (h.catchY) {
+      p.y = h.top - 1.9 + h.catchY * (1 - Math.min(1, h.age / 0.22)) ** 2;
+      if (h.age >= 0.22) delete h.catchY;
+    }
+    if (blocked(l, p.x, p.z, p.y, 1.78, 0.3)) return release(p);
     const old = p[h.along];
-    p[h.along] = clamp(old + i.x * dir * dt * 2.15, h.min, h.max);
-    if (blocked(l, p.x, p.z, p.y)) p[h.along] = old;
-    if (i.jump || (i.y > 0.5 && i.hit)) pull(g, h);
-    return i.x ? 'shimmy' : 'hang';
+    p[h.along] = clamp(old + clamp(i.x, -1, 1) * right(h) * dt * 2.15, h.min, h.max);
+    if (blocked(l, p.x, p.z, p.y) || !carries(g, h)) p[h.along] = old;
+    const delta = p[h.along] - old;
+    shuffle(h, p, delta, dt);
+    if ((i.jump || (i.y > 0.5 && i.hit)) && transfer(g, h)) return 'pullup';
+    return delta ? 'shimmy' : 'hang';
   }
   const c = p.climb;
   if (c.from && c.align < 1) {
@@ -391,19 +395,22 @@ function climbStep(g, i, dt) {
     p.x = c.x;
     p.z = c.z - c.side * 0.37;
   }
-  const ny = clamp(p.y + i.y * dt * 2.95, c.base, c.top);
+  const limit = i.y > 0 ? Math.max(p.y, c.top - 0.7) : c.top;
+  const ny = clamp(p.y + i.y * dt * 2.95, c.base, limit);
   if (!blocked(l, p.x, p.z, ny, 1.72, 0.3)) p.y = ny;
   if (i.y < 0 && p.y === c.base) {
     p.climb = null;
     p.wait = 0.25;
     p.ground = !!floor(l, p.x, p.z, p.y);
-  } else if (p.y >= c.top - 0.7 && (i.y > 0 || i.jump))
-    pull(g, { axis: 'z', edge: c.z, sign: c.side, top: c.top });
+  } else if (p.y >= c.top - 0.7 && (i.y > 0 || i.jump)) {
+    if (transfer(g, { axis: 'z', edge: c.z, sign: c.side, top: c.top })) return 'pullup';
+  }
   return c.type;
 }
 function locomotion(g, i, dt) {
   const { s, level: l } = g,
     p = s.p;
+  p.reaching = false;
   p.wait = Math.max(0, p.wait - dt);
   p.flash = Math.max(0, p.flash - dt);
   if (p.hp <= 0) {
@@ -436,7 +443,7 @@ function locomotion(g, i, dt) {
   }
   if (i.hit && p.ground && !p.swim) {
     grab(g, true);
-    if (p.hang) return 'hang';
+    if (p.pull) return 'pullup';
   }
   const sin = Math.sin(s.yaw),
     cos = Math.cos(s.yaw);
@@ -457,7 +464,6 @@ function locomotion(g, i, dt) {
     p.wait = 0.83;
     p.rollYaw = moving ? Math.atan2(x, z) : p.yaw;
     p.action = 0;
-    g.sound('step1');
   }
   if (p.roll) {
     p.yaw = p.rollYaw;
@@ -526,8 +532,7 @@ function locomotion(g, i, dt) {
   if (b && p.vy <= 0 && p.y <= b.top + (p.ground && b.slope ? 0.11 : 0.035)) {
     if (!p.ground && p.vy < -5 && !p.swim) {
       if (p.vy < -14) hurt(g, 28);
-      g.pose(i.run && p.vy < -10 ? 'roll' : 'land', i.run && p.vy < -10 ? 0.48 : 0.2);
-      g.sound('step1');
+      land(g, i.run);
     }
     p.y = b.top;
     p.ground = true;
@@ -731,12 +736,19 @@ export function tick(g, i, dt) {
     g.pose('flare', 0.6);
   }
   p.action = Math.max(0, p.action - dt);
+  const previous = { x: p.x, y: p.y, z: p.z, ground: p.ground };
   const state = locomotion(g, i, dt);
   if (!p.action) p.pose = state;
-  p.step += dt * (p.climb ? i.y * 9 : p.hang ? i.x * 6 : p.swim ? 4 : 2 + Math.hypot(p.vx, p.vz) * 1.78);
-  if (p.ground && Math.hypot(p.vx, p.vz) > 1 && Math.floor(p.step / Math.PI) !== p.last) {
-    p.last = Math.floor(p.step / Math.PI);
-    g.sound(s.id === 1 || !s.id ? 'step0' : s.id === 2 ? 'step2' : 'step1');
+  if (s.p === p) {
+    updateInteraction(g, i, dt);
+    advanceStride(g, previous, dt);
+    if (p.climb) p.step += (p.y - previous.y) * (9 / 2.95);
+    if (!p.swim) delete p.stroke;
+    else {
+      const speed = Math.hypot(p.x - previous.x, p.z - previous.z) / dt;
+      p.stroke = clamp(speed / 1.35, 0, 1);
+      p.swimPhase = (p.swimPhase || 0) + dt * (1.65 + 2.35 * p.stroke);
+    }
   }
   companion(g, dt);
   danger(g, dt);
