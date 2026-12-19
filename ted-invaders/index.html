@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070918">
 <title>TED INVADERS – Die letzte Dose · Nassfutter Studios</title>
-<meta name="description" content="Schütze Teds letzte Dose vor 34 Angreifern. Weiche im fliegenden Futternapf aus und warte auf die Lücke in der Deckung.">
+<meta name="description" content="Schütze Teds letzte Dose vor 34 Angreifern, meistere drei Arcade-Wellen oder sichere die Lieferung in vier Räumen im Dosenlager.">
 <link rel="icon" type="image/png" href="../assets/studio/favicon.png">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -25,6 +25,7 @@
   <div id="variant" role="group" aria-label="Spielart">
    <button id="classic" aria-pressed="true" title="Eine Welle">Klassik</button>
    <button id="arcade" aria-pressed="false" title="Drei Wellen">Arcade</button>
+   <button id="warehouse" aria-pressed="false" title="Alarm im Dosenlager · vier Räume">Dosenlager</button>
   </div>
   <button id="pause" aria-label="Pause" title="Pause (P)" hidden><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zm6 0h4v12H9z"/></svg></button>
   <button id="monitor" aria-label="Grünmonitor" title="Grünmonitor (G)" aria-pressed="false"><svg viewBox="0 0 18 18"><path fill-rule="evenodd" d="M0 2h18v12H0zM2 4v8h14V4zM5 15h8v2H5zM4 6h8v1H4zm0 3h10v1H4z"/></svg></button>
@@ -35,6 +36,7 @@
  <section id="board" aria-label="Ted Invaders – Die letzte Dose">
   <canvas id="screen" width="640" height="676" aria-label="Verteidige Teds Napf. Mit Pfeiltasten oder A und D fahren, mit Leertaste feuern, mit P pausieren. Es kann nur ein eigener Schuss fliegen."></canvas>
   <button id="play" aria-label="Spiel starten"><canvas width="122" height="12" aria-hidden="true"></canvas></button>
+  <button id="practice" hidden><span></span><small>Ohne Wertung</small></button>
   <div class="sr" id="status" role="status"></div>
  </section>
  <div class="keys"><span><kbd>←</kbd> <kbd>→</kbd> BEWEGEN</span><span><kbd>LEERTASTE</kbd> FEUERN</span><span><kbd>P</kbd> PAUSE</span></div>
@@ -48,7 +50,9 @@
 <img hidden id="ted-soft" alt="" src="ted-soft.webp">
 <img hidden id="ted-alert" alt="" src="ted-alert.webp">
 <script src="rules.js"></script>
+<script src="mission.js"></script>
 <script src="art.js"></script>
+<script src="warehouse-art.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

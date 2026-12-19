@@ -23,12 +23,20 @@ button:active,button.down{transform:translateY(2px);color:var(--ice);background:
 .actions button{height:42px;width:42px;color:#ccdcff}
 .actions svg{width:22px;height:22px;fill:currentColor}
 [hidden],#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none!important}
-#board{position:relative;width:var(--w);aspect-ratio:320/338}
+#board{position:relative;width:var(--w);aspect-ratio:320/338;container-type:inline-size}
 #screen{width:100%;height:100%}
+/* Unterhalb des Spielrasters würden sonst ganze Schriftzeilen wegfallen. */
+@container (width < 320px){#screen{image-rendering:auto}}
 #play{position:absolute;left:27%;right:27%;width:46%;height:7.75%;top:61.4%;background:#ffdb67;box-shadow:none;color:#141026;clip-path:polygon(0 16%,3% 16%,3% 0,97% 0,97% 16%,100% 16%,100% 84%,97% 84%,97% 100%,3% 100%,3% 84%,0 84%);background:linear-gradient(#fff5a4 0 11%,#ffdb67 11% 79%,#f69b43 79% 89%,#af493c 89%);filter:drop-shadow(0 0 12px #ffaf4522)}
 #play:hover,#play:focus-visible{filter:brightness(1.16)}
 #play:focus-visible{background:linear-gradient(#fff 0 11%,#a5ffed 11% 79%,#53d8ca 79% 89%,#3b83a4 89%)}
-#play canvas{width:83%;height:auto;margin-bottom:3%}
+#play canvas{width:83%;min-width:122px;height:auto;margin-bottom:3%}
+#practice{position:absolute;top:74%;left:27%;width:46%;height:9%;min-height:38px;flex-direction:column;gap:2px;text-transform:uppercase;color:var(--ice);font-size:clamp(11px,1.5vw,16px)}
+#practice small{font-size:.85em;color:#ccdcff}
+#variant{display:flex;gap:3px;position:absolute;top:54px;right:0;flex-direction:column}
+#variant button{width:auto;min-width:94px;padding:0 7px;font-size:12px;text-transform:uppercase}
+#variant button[aria-pressed=true]{background:var(--ice);color:#11132e}
+#variant button:focus-visible{outline-offset:0;z-index:1}
 .keys{display:flex;align-items:center;justify-content:center;gap:clamp(16px,2vw,36px);color:#bac4e2;letter-spacing:.08em;height:36px;font-size:clamp(10px,1vw,14px)}
 .keys span{white-space:nowrap}
 kbd{background:#12162d;border:1px solid #4e5678;border-bottom:3px solid #41456a;padding:.27em .48em;font:inherit;color:#f5f4ff}
@@ -36,43 +44,50 @@ kbd{background:#12162d;border:1px solid #4e5678;border-bottom:3px solid #41456a;
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:1030px){.studio span{display:none}}
 @media(max-aspect-ratio:10/7) and (min-aspect-ratio:11/10) and (min-height:571px){
- :root{--w:min(71vw,calc((100svh - 61px)*320/338))}
+ :root{--w:min(71vw,calc(100vw - 232px),calc((100svh - 61px)*320/338))}
+ #pause{position:absolute;top:54px;right:0;width:94px}
  .studio span{display:none}
 }
-@media(max-aspect-ratio:11/10),(max-width:680px),(pointer:coarse){
- :root{--w:min(98vw,calc((100svh - 164px)*320/338),750px)}
- main{padding-top:50px;padding-bottom:max(12px,env(safe-area-inset-bottom));gap:14px}
+@media(max-aspect-ratio:11/10),(max-width:680px),(max-height:570px),(pointer:coarse){
+ :root{--head:max(60px,calc(env(safe-area-inset-top) + 50px));--foot:max(12px,env(safe-area-inset-bottom));--keys:clamp(46px,8.5svh,72px);--w:min(98vw,calc((100svh - var(--head) - var(--foot) - 14px - var(--keys))*320/338),750px)}
+ main{padding-top:var(--head);padding-bottom:var(--foot);gap:14px}
  header{top:max(10px,env(safe-area-inset-top))}
+ #pause{position:relative;top:auto;width:42px}
  .studio span{display:block;font-size:10px}
+ #variant{position:static;flex-direction:row}
+ #variant button{min-width:0;font-size:11px}
  #play{top:65.3%;translate:0 -50%;min-height:42px}
  #play canvas{width:90%}
  .keys{display:none}
  .controls{display:flex;width:min(91vw,510px);padding:0 4px;gap:13px}
- .controls button{height:clamp(46px,8.5svh,72px);width:24%;font-size:18px}
+ .controls button{height:var(--keys);width:24%;font-size:18px}
  .controls svg{height:25px;fill:currentColor}
  #shoot{margin-left:auto;width:41%;background:#ea5e58;color:#fff9da;box-shadow:0 4px #8f2848,inset 0 3px #ffa088;letter-spacing:.09em}
  #shoot.down,#shoot:active{background:#b94358}
 }
+@media(max-width:475px){
+ .studio span{display:none}
+ .actions{gap:5px}
+}
+@media(max-width:379px){
+ .studio svg,.actions button{width:38px;height:38px}
+ #variant button{font-size:10px;padding:0 4px}
+}
 @media(max-height:570px) and (orientation:landscape){
- :root{--w:min(64vw,94svh)}
+ :root{--w:min(64vw,94svh,calc(100vw - 206px))}
  main{padding:0}
  header{top:9px}
  .studio span,.keys{display:none}
  .actions{gap:5px}
  .actions button{width:38px;height:38px}
+ #variant{position:absolute;top:49px;right:0;flex-direction:column}
+ #variant button{min-width:81px;font-size:11px}
  .controls{display:block;position:absolute;inset:0;pointer-events:none;padding:0;width:100%}
  .controls button{position:absolute;bottom:12%;height:54px;width:clamp(44px,7.8vw,74px)}
  #left{left:1.5%}#right{left:max(10.5%,55px)}#shoot{right:3%;width:13%;font-size:14px}
 }
 @media(max-height:570px) and (max-width:740px) and (orientation:landscape){
- body[data-mode=playing] #monitor{display:none}
+ .actions{display:grid;grid-template-columns:38px 38px}
+ #pause{grid-column:span 2;width:100%}
 }
 @media(prefers-reduced-motion:reduce){.glass{display:none}}
-
-#variant:not([hidden]){display:flex;gap:2px}
-#variant button{width:auto;padding:0 7px;font-size:11px;text-transform:uppercase}
-#variant button[aria-pressed=true]{background:var(--ice);color:#11132e}
-@media(max-width:475px){body:has(#variant:not([hidden])) .studio span{display:none}.actions{gap:5px}}
-@media(max-height:570px) and (orientation:landscape){
- #variant{position:absolute;top:49px;right:0;flex-direction:column}
-}

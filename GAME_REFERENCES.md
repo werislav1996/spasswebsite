@@ -55,11 +55,11 @@ Der Katalog enthält **63 lokale Spiele**, den externen Spieleintrag **CATGPT** 
 Formationsshooter · Canvas 2D · Speicheranker `ted-invaders.one-wave.v1`
 
 - **Referenz** · Frühe Formationsshooter der Spielhallen wie Space Invaders. Eigene Figuren, Punkteverteilung und Formation. Entwurf und Vergleich (lokal unter `planung/ted-invaders/AUFGABEN.md`).
-- **Bestand** · «Die letzte Dose» umfasst eine Welle mit 34 Gegnern, vier beschädigbaren Bunkern und drei Leben. Ted muss zum Schiessen Deckung aufgeben oder Löcher riskieren. Die Formation beschleunigt mit jedem Abschuss. Die geflügelte Dose bringt 125 Zusatzpunkte. Im zusätzlichen Arcade-Modus folgen Keil, Flanken und Raute aufeinander. Sein Rekord bleibt getrennt von der klassischen Einzelwelle.
+- **Bestand** · «Die letzte Dose» umfasst eine Welle mit 34 Gegnern, vier beschädigbaren Bunkern und drei Leben. Ted muss zum Schiessen Deckung aufgeben oder Löcher riskieren. Die Formation beschleunigt mit jedem Abschuss. Die geflügelte Dose bringt 125 Zusatzpunkte. Im zusätzlichen Arcade-Modus folgen Keil, Flanken und Raute aufeinander. In «Alarm im Dosenlager» löst Ted Riegel, befreit drei Kisten, schaltet zwei Feuerreihen aus und trifft den Chefsauger an Bürsten und Motor. Alle drei Spielarten haben eigene Rekorde. Ein verlorener Raum lässt sich ohne Wertung üben.
 - **Gestaltungsziel** · Die Pfoten bleiben auf dem fliegenden Napf. Teds Blick zeigt auch auf dem Grünmonitor, ob sein Schuss noch unterwegs ist. Die Suche nach «Ted Invaders» führt zuerst hierher und danach zum horizontalen [TED ’EM UP](#spiel-ted-shooter).
-- **Erhalten und prüfen** · Ein Schuss pro Tastendruck und höchstens einer in der Luft. Nach einem Treffer, einer Pause oder einem Eingabeabbruch die Steuerung prüfen. Ein-Wellen-Rekorde getrennt von späteren Spielarten halten.
+- **Erhalten und prüfen** · Ein Schuss pro Tastendruck und höchstens einer in der Luft. Nach einem Treffer, einer Pause oder einem Eingabeabbruch die Steuerung prüfen. Die drei Schussspalten, die beiden Pixel der gegnerischen Spitze, den Vorlauf der Schützen und die getrennten Rekorde auch auf dem Grünmonitor prüfen.
 
-**Code** · [ted-invaders/](ted-invaders/) · `rules.js`, `art.js`, `game.js`, `style.css` · [Anleitung](ted-invaders/README.md)
+**Code** · [ted-invaders/](ted-invaders/) · `rules.js`, `mission.js`, `art.js`, `warehouse-art.js`, `game.js`, `style.css` · [Anleitung](ted-invaders/README.md)
 
 <a id="spiel-gold-meiner"></a>
 

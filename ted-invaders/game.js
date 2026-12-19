@@ -1,22 +1,35 @@
 'use strict';
 let g=gameState(),record=0,enabled=true,mono=false,synth=null;
 const storageKey='ted-invaders.one-wave.v1', arcadeKey='ted-invaders.arcade.v1';
-let arcadeBest=0;
-try{
-  const best=JSON.parse(localStorage.getItem(arcadeKey))?.best;
-  if(Number.isSafeInteger(best)&&best>=0&&best<100000)arcadeBest=best;
-}catch{}
+const warehouseKey='ted-invaders.dosenlager.v1';
+function validBest(best){
+  return Number.isSafeInteger(best)&&best>=0&&best<100000?best:0;
+}
+function readBest(key){
+  try{return validBest(JSON.parse(localStorage.getItem(key))?.best)}catch{return 0}
+}
+let arcadeBest=readBest(arcadeKey),warehouseBest=readBest(warehouseKey);
 try{
   // Die identische Ein-Wellen-Probe nur beim ersten Besuch übernehmen.
   const current=localStorage.getItem(storageKey);
   const saved=JSON.parse(current??localStorage.getItem('ted-invaders.preview.v1'));
-  if(Number.isSafeInteger(saved?.best)&&saved.best>=0&&saved.best<100000)record=saved.best;
+  record=validBest(saved?.best);
   enabled=saved?.sound!==false;
   mono=saved?.mono===true;
   if(current===null&&saved)save();
 }catch{}
 function save(){
   try{localStorage.setItem(storageKey,JSON.stringify({best:record,sound:enabled,mono}))}catch{}
+}
+function bestFor(game){
+  return game.mission?warehouseBest:game.arcade?arcadeBest:record;
+}
+function updateBest(){
+  if(g.practice||g.score<=bestFor(g))return;
+  if(g.mission)warehouseBest=g.score;
+  else if(g.arcade)arcadeBest=g.score;
+  else{record=g.score;save();return}
+  try{localStorage.setItem(g.mission?warehouseKey:arcadeKey,JSON.stringify({best:g.score}))}catch{}
 }
 function displayMode(){
   document.body.classList.toggle('mono',mono);
@@ -28,37 +41,66 @@ function wake(){
   if(!enabled||!window.AudioContext)return;
   try{
     if(!synth)synth=new AudioContext();
-    if(synth.state==='suspended')synth.resume().catch(()=>{});
+    synth.resume().catch(()=>{});
   }catch{}
 }
-function tone(from,to,length,gain=.035,type='square'){
+// Auch die verzögerten Teile eines Motivs gehören zum selben Stimmenlimit.
+const voices=new Set();
+function stopVoice(o){
+  voices.delete(o);o.disconnect();o.stop();
+}
+function silence(){
+  for(const o of voices)stopVoice(o);
+  if(synth?.state==='running')synth.suspend().catch(()=>{});
+}
+function tone(from,to,length,gain=.035,type='square',delay=0){
   if(!enabled||synth?.state!=='running')return;
-  const t=synth.currentTime,o=synth.createOscillator(),v=synth.createGain();
-  o.type=type;o.frequency.value=from;o.frequency.exponentialRampToValueAtTime(to,t+length);
-  v.gain.value=gain;v.gain.exponentialRampToValueAtTime(.0001,t+length);
-  o.connect(v).connect(synth.destination);o.start();o.stop(t+length+.005);
+  if(voices.size>=8)stopVoice(voices.values().next().value);
+  const t=synth.currentTime+delay,o=synth.createOscillator(),v=synth.createGain();
+  o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+length);
+  v.gain.setValueAtTime(gain,t);v.gain.exponentialRampToValueAtTime(.0001,t+length);
+  voices.add(o);
+  o.onended=()=>{voices.delete(o);o.disconnect();v.disconnect()};
+  o.connect(v).connect(synth.destination);o.start(t);o.stop(t+length+.005);
+}
+function hitSound(row){
+  switch(row){
+    case 0: // Flügelschläge
+      for(let i=0;i<3;i++)tone(620-i*125,230-i*60,.062,.035,'sawtooth',i*.046);
+      break;
+    case 1: // Zwei aufsteigende Blasen
+      tone(265,890,.095,.07,'sine');tone(450,1380,.082,.055,'sine',.061);
+      break;
+    case 2:
+      tone(1460,610,.025,.041);tone(1050,380,.032,.036,'square',.05);
+      break;
+    case 3:
+      tone(167,52,.24,.07,'sawtooth');tone(455,270,.115,.046,'triangle');
+      break;
+  }
 }
 function signal(event,beat=0){
-  if(event==='step')tone([96,81,72,108][beat%4],48,.105,.055,'triangle');
-  if(event==='fire')tone(820,145,.14);
-  if(event==='hit')tone(290,54,.13,.06,'sawtooth');
-  if(event==='bonus')tone(330,880,.5);
-  if(event==='ouch')tone(152,26,.44,.08,'sawtooth');
-  if(event==='between'){tone(235,710,.55);sync()}
-  if(event==='lost'||event==='won'){
-    tone(event==='won'?320:170,event==='won'?970:23,.75,.072);
-    sync();
+  updateBest();
+  switch(event){
+    case 'step':tone([96,81,72,108][beat%4],48,.105,.055,'triangle');break;
+    case 'fire':tone(820,145,.14);break;
+    case 'hit':hitSound(beat);break;
+    case 'cover':tone(390,65,.043,.055,'sawtooth');break;
+    case 'warn':tone(987,1175,.092,.032);break;
+    case 'bonus':tone(330,880,.5);break;
+    case 'can':tone(660,1320,.25,.053,'triangle');tone(990,1980,.24,.05,'triangle',.09);break;
+    case 'ouch':tone(152,26,.44,.08,'sawtooth');break;
+    case 'target':tone(523,523,.095);tone(784,784,.14,.032,'square',.062);break;
+    case 'block':tone(110,93,.09,.044);break;
+    case 'clear':tone(392,784,.32,.055,'triangle');break;
+    case 'between':tone(235,710,.55);sync();break;
+    case 'lost':case 'won':
+      tone(event==='won'?320:170,event==='won'?970:23,.75,.072);sync();break;
   }
-  if(g.arcade){
-    if(g.score>arcadeBest){
-      arcadeBest=g.score;
-      try{localStorage.setItem(arcadeKey,JSON.stringify({best:arcadeBest}))}catch{}
-    }
-  }else if(g.score>record){record=g.score;save()}
 }
 function sound(){
   enabled=!enabled;$('sound').setAttribute('aria-pressed',String(enabled));
-  if(enabled){wake();tone(420,720,.09)}else if(synth?.state==='running')synth.suspend().catch(()=>{});
+  if(enabled){wake();tone(420,720,.09)}else silence();
   save();
 }
 $('sound').setAttribute('aria-pressed',String(enabled));
@@ -68,41 +110,57 @@ function clearInput(){
   for(const b of document.querySelectorAll('.down'))b.classList.remove('down');
 }
 function sync(){
-  const mode=g.state,play=$('play');
+  const mode=g.state,play=$('play'),practice=$('practice');
   clearInput();
   document.body.dataset.mode=mode;
   $('variant').hidden=!['ready','won','lost'].includes(mode);
-  $('classic').setAttribute('aria-pressed',String(!g.arcade));
-  $('arcade').setAttribute('aria-pressed',String(g.arcade));
+  const selected=g.mission?'warehouse':g.arcade?'arcade':'classic';
+  for(const b of $('variant').children)b.setAttribute('aria-pressed',String(b.id===selected));
+  practice.hidden=mode!=='lost'||!g.mission;
+  if(!practice.hidden)practice.firstElementChild.textContent='Raum '+(g.wave+1)+' üben';
   play.hidden=mode==='playing';$('pause').hidden=mode!=='playing';
-  if(play.hidden){$('status').textContent=g.arcade?'Welle '+(g.wave+1)+' · '+waves[g.wave].name:'Jagd läuft';return}
-  const txt=mode==='ready'?'SPIEL STARTEN':mode==='between'?'NÄCHSTE WELLE':mode==='paused'?'WEITER':'NOCH MAL';
+  if(play.hidden){
+    $('status').textContent=g.mission?(g.practice?'Übung · ':'')+g.mission.name+' · '+g.mission.hint:
+      g.arcade?'Welle '+(g.wave+1)+' · '+waves[g.wave].name:'Jagd läuft';
+    return;
+  }
+  const txt=mode==='ready'?'SPIEL STARTEN':mode==='paused'?'WEITER':
+    mode==='between'?(g.mission?'NÄCHSTER RAUM':'NÄCHSTE WELLE'):g.mission?'EINSATZ NEU':'NOCH MAL';
   play.setAttribute('aria-label',txt);
   const c=play.firstElementChild.getContext('2d');
   c.clearRect(0,0,122,12);
   label(c,txt,68,2,1,'#211735');
   const x=68-Math.floor(txt.length*3)-14;
   for(let i=0;i<6;i++)box(c,x+i,1+i,1,11-i*2,'#211735');
-  const message={ready:g.arcade?'Arcade · drei Wellen':'Eine Welle. Schütze Teds Napf.',between:'Welle geschafft',paused:'Pause',lost:'Napf verloren',won:'Napf gerettet'};
+  const message={
+    ready:g.mission?'Alarm im Dosenlager · vier Räume':g.arcade?'Arcade · drei Wellen':'Eine Welle. Schütze Teds Napf.',
+    between:g.mission?'Raum geschafft':'Welle geschafft',paused:'Pause',lost:'Napf verloren',
+    won:g.practice?'Übung geschafft':g.mission?'Lieferung gesichert':'Napf gerettet'
+  };
   $('status').textContent=message[mode]+' · '+g.score+' Punkte';
 }
 function play(){
   if(g.state==='playing')return;
   wake();
   if(g.state==='between')g=advanceWave(g);
-  else if(g.state!=='paused')g=gameState(g.arcade);
+  else if(g.state==='lost'||g.state==='won')g=g.mission?missionState():gameState(g.arcade);
+  last=performance.now();acc=0;
   g.state='playing';sync();tone(235,510,.22);
 }
 function pause(){
   if(g.state!=='playing')return;
-  g.state='paused';sync();
-  if(synth?.state==='running')synth.suspend().catch(()=>{});
+  g.state='paused';sync();silence();
 }
 $('play').onclick=play;$('sound').onclick=sound;$('pause').onclick=pause;
 $('monitor').onclick=switchDisplay;
-for(const id of ['classic','arcade'])$(id).onclick=()=>{
+$('practice').onclick=()=>{
+  if(g.state!=='lost'||!g.mission)return;
+  g=missionState(g.wave,true);play();
+};
+for(const id of ['classic','arcade','warehouse'])$(id).onclick=()=>{
   if(!['ready','won','lost'].includes(g.state))return;
-  g=gameState(id==='arcade');sync();$('play').focus({preventScroll:true});
+  g=id==='warehouse'?missionState():gameState(id==='arcade');
+  sync();$('play').focus({preventScroll:true});
 };
 for(const side of ['left','right','shoot']){
   const b=$(side);
@@ -126,8 +184,10 @@ for(const side of ['left','right','shoot']){
 const movement={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
+  // Eingabe auf der fokussierten Feuertaste darf keinen Dauerbeschuss auslösen.
+  if(e.repeat&&e.code==='Enter'){e.preventDefault();return}
   if(e.code==='Enter'&&document.activeElement?.matches('button,a'))return;
-  if(e.code==='Space'&&$('variant').contains(document.activeElement))return;
+  if(e.code==='Space'&&($('variant').contains(document.activeElement)||document.activeElement===$('practice')))return;
   if(!movement[e.code]&&!['KeyG','KeyM','KeyP','Escape','Space','Enter'].includes(e.code))return;
   e.preventDefault();if(e.repeat)return;
   if(e.code==='KeyG'){switchDisplay();return}
