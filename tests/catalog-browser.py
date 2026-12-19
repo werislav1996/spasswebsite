@@ -55,9 +55,9 @@ def check_layout(page, width, height, theme):
         page.locator("#open-search").click()
         assert page.evaluate("document.activeElement.id === 'search-input'")
     page.locator(".hero [data-view=spiele]").click()
-    assert page.locator("#spiele").is_visible() and len(results(page)) == 64
-    assert page.locator("#game-results").inner_text() == "64"
-    assert page.locator(".projects li").count() == 65
+    assert page.locator("#spiele").is_visible() and len(results(page)) == 65
+    assert page.locator("#game-results").inner_text() == "65"
+    assert page.locator(".projects li").count() == 66
     assert page.locator(".projects li:visible").evaluate_all("""cards => {
       const first = cards[0].offsetTop;
       const count = cards.filter(c => c.offsetTop === first).length;
@@ -88,8 +88,8 @@ def check_library(page, touch=False):
     activate("nav [data-view=start]")
     activate("#new .more")
     assert page.url == base + "#spiele"
-    assert results(page)[:6] == ["tedolution","black-white-ted","nassfutter-sports","nassfutter-duels","nintenteds","the-last-can"]
-    assert len(set(page.locator(".projects li").evaluate_all("items=>items.map(i=>i.dataset.release)"))) == 65
+    assert results(page)[:7] == ["fehldruck","tedolution","black-white-ted","nassfutter-sports","nassfutter-duels","nintenteds","the-last-can"]
+    assert len(set(page.locator(".projects li").evaluate_all("items=>items.map(i=>i.dataset.release)"))) == 66
     activate("[data-order=abc]")
     assert page.locator(".projects li:visible .project-title").evaluate_all("""items=>{
       const titles=items.map(i=>i.textContent.trim().replace(/\\s+/g," "));
@@ -166,7 +166,7 @@ def check_search_reset(page, touch):
     activate(".projects [data-game=martin-kart] .save")
     assert page.locator("#reset-search").inner_text() == "Spiele entdecken"
     activate("#reset-search")
-    assert page.url == base + "#spiele" and len(results(page)) == 64
+    assert page.url == base + "#spiele" and len(results(page)) == 65
 
 
 def check_game_updates(page):
@@ -267,6 +267,7 @@ def check_catalog(page):
         ("arcade", "hau-den-martin", "hau-den-martin"),
         ("arcade", "ted-snake", "ted-snake"),
         ("arcade", "ted-invaders", "ted-invaders"),
+        ("action", "fehldruck", "fehldruck"),
         ("action", "tedolution", "tedolution"),
         ("action", "black-white-ted", "black-white-ted"),
         ("action", "crimson-ted", "crimson-ted"),
