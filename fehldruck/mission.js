@@ -1,3 +1,5 @@
+import {trialText} from './bilanz.js'
+import {ways,useWay,updateWays} from './nebenwege.js'
 import {trackInk} from './druckspur.js'
 import {specials,additions,displayPoint,label as offer,take,gather,compatible,rounds} from './beute.js'
 import {desks,optionsAt,offered,decide,endings,outcome} from './story.js'
@@ -45,17 +47,17 @@ export function newGame(practice=false,op=null){
 export function objective(s){
  const f=s.flags,p=s.p
  if(s.op)return assignment(s)
- if(s.practice)return ['Schiessstand · 15 Waffen',null]
+ if(s.practice)return [s.drill?trialText(s):'Schiessstand · 15 Waffen',null]
  if(!f.call)return ['Rufknopf · Diana einweisen','call']
  if(!f.card){
   const q=s.dropCard
   if(q&&dist(p,q)<dist(p,point(spots.card))&&clear(s,eyes(p),q,.18))
    return ['Werkskarte des Pförtners',[q.x,q.y+.3,q.z]]
-  if(s.armory===5&&s.t-s.vanAt<2.65){
+  if(s.armory===5&&!s.legacyVan&&s.t-s.vanAt<2.65){
    const v=truck(s)
    return ['Rechts · Diana fährt ein',[v.x,2.72,v.z]]
   }
-  if(s.t-s.vanAt<(s.armory===5?5.1:3.6))return ['Hinter Diana zur Loge','card']
+  if(s.t-s.vanAt<(s.armory===5&&!s.legacyVan?5.1:3.6))return ['Hinter Diana zur Loge','card']
   return ['Karte in der Loge oder beim Pförtner','card']
  }
  if(!f.entry)return ['Zur Rollenannahme','entrance']
@@ -128,10 +130,11 @@ function putDown(s){
  }
 }
 const selection=new WeakMap(),waiting=new WeakMap()
-export function focus(s){
+export function focus(s,cycle=false){
  if(s.practice||s.transit?.kind==='lift')return null
  const p=s.p,a=eyes(p),dir=vec(p.yaw,p.pitch)
  let best=null,lowest=Infinity
+ const choices=[]
  const prior=selection.get(s)
  function consider(key,b,text,extra,range=2.54){
   const ground=key==='loot'||key==='card'&&b===s.dropCard||key==='compact'
@@ -144,14 +147,16 @@ export function focus(s){
   if(empty&&!g.mag&&!g.reserve||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
   const stick=prior?.key===key&&prior.extra===extra&&s.t>=prior.t&&s.t-prior.t<.17
   const score=(ground?flat:d)*.3+(1-dot)*(near?.77:2)+(empty?2.5:0)+(key==='loot'?.31:0)-(card?.74:0)-(stick?.065:0)
-  if(score>lowest||!near&&dot<(d<1.48?-.13:panel?.08:.34))return
+  if(!near&&dot<(d<1.48?-.13:panel?.08:.34))return
   if(!clear(s,a,b,ground?.06:panel?.12:.63)){
    if(!panel&&key!=='bow')return
    const body=wall(s,a,{x:(b.x-a.x)/d,y:(b.y-a.y)/d,z:(b.z-a.z)/d},d).body
    const fixture=key==='call'?'button':key==='swap'?'slot':'cart'
    if(body?.kind!==fixture||Math.abs(body.x-b.x)>.1||Math.abs(body.z-b.z)>1.04)return
   }
-  best={key,pos:b,text,extra};lowest=score
+  const entry={key,pos:b,text,extra}
+  choices.push(entry)
+  if(score<=lowest){best=entry;lowest=score}
  }
  const map=editions[s.op]
  for(const [key,location] of Object.entries(map?.spots||spots))if(available(s,key)){
@@ -165,16 +170,23 @@ export function focus(s){
  if(!s.op&&s.stage===3)for(const [key,q] of Object.entries(documents))
   consider(key,point(q.pos),q.title+(s.flags[key]?' nochmals lesen':' lesen')+' · '+found(s)+'/3',null,2.36)
  if(!s.op)for(const key of optionsAt)if(offered(s,key))consider(key,point(desks[key].pos),desks[key].prompt,null,2.42)
- if(map&&!best)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
+ if(map)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
  if(map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
  if(map&&s.items.bonus5)consider('bonus5',displayPoint(s),offer(s.w,s.items.bonus5))
+ if(!s.op&&!s.practice)for(const [key,pos,label,range] of ways(s))consider(key,pos,label,null,range)
  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<2.5)consider('loot',e.drop,offer(s.w,e.drop.gun),e.id,2.46)
  if(s.dropCard&&!s.flags.card)consider('card',s.dropCard,labels.card)
  s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
  for(const e of s.enemies)if(active(s,e)&&e.kind!=='boss'&&Math.abs(angle(face(e,p)-e.yaw))>1.87)
   consider('grip',eyes(e),labels.grip,e.id,1.93)
- if(best)selection.set(s,{key:best.key,extra:best.extra,t:s.t})
- else selection.delete(s)
+ if(best){
+  const held=prior?.until>s.t&&choices.find(q=>q.key===prior.key&&q.extra===prior.extra)
+  if(held)best=held
+  if(cycle&&choices.length>1)best=choices[(choices.indexOf(best)+1)%choices.length]
+  const until=cycle?s.t+3.6:held?prior.until:0
+  selection.set(s,{key:best.key,extra:best.extra,t:s.t,until})
+  best.count=choices.length;best.index=choices.indexOf(best)+1
+ }else selection.delete(s)
  return best
 }
 function checkpoint(s,k,emit){
@@ -190,6 +202,11 @@ function use(s,target,emit){
  const {p,w,flags:f,t}=s
  if(!target){if(s.held){putDown(s);sound(emit,'wood')}return}
  const {key:k,pos,extra}=target
+ selection.delete(s)
+ if(!s.op&&useWay(s,target,emit)){
+  if(k.startsWith('bogen'))notice(s,pos,15,true)
+  action(s,'use',.32);return
+ }
  if(s.op&&editions[s.op].tasks[k]){perform(s,k,emit);return}
  if(s.op&&interact(s,target,emit)){action(s,'use',.35);if(k==='steam')notice(s,pos,9,true);return}
  if(offered(s,k)){
@@ -206,6 +223,7 @@ function use(s,target,emit){
   f[k]=true;s.reading=k;s.mode='table';resetTrigger(w);sound(emit,'paper');return
  }
  if(k.startsWith('med')){
+  if(s.rules?.includes('ohne')){hint(emit,'Ohne Sanität · Verband gesperrt');return}
   if(p.hp>=100&&p.armor>=30){hint(emit,'Gesundheit und Weste voll');return}
   p.hp=100;p.armor=30;f[k]=true;sound(emit,'pickup');return
  }
@@ -322,6 +340,7 @@ function events(s,emit){
  }
  if(s.practice)return
  if(s.op){extraEvents(s,emit);return}
+ updateWays(s,emit)
  machinery(s,emit)
  if(offered(s,'dispatch')&&!f.stampHint&&p.z>49&&p.x>38&&p.x<70){
   f.stampHint=true;hint(emit,'Optional · Tour 17 vor dem Druck am Versandwagen stempeln')
@@ -335,7 +354,7 @@ function events(s,emit){
  if(!f.call&&s.armory===5&&!f.waitingVan&&t>3.95&&(p.z<71.6||t>5.3)){
   f.waitingVan=true;emit({type:'say',key:'readyVan',interrupt:true})
  }
- if(f.call&&!f.brake&&t-s.vanAt>(s.armory===5?5.03:3.5)){
+ if(f.call&&!f.brake&&t-s.vanAt>(s.armory===5&&!s.legacyVan?5.03:3.5)){
   f.brake=true
   if(s.armory!==5)sound(emit,'brake',[25,1,46])
   if(!f.card)hint(emit,'Links zur Loge · Fahrerliste am Tisch, Karte auch beim Pförtner')
@@ -396,13 +415,13 @@ function locomotion(s,i,dt,emit){
   if(u===1){s.transit=null;p.ground=true;p.vy=0}
   return
  }
- if(i.crouch)p.crouch=!p.crouch
+ if(i.crouch&&(!p.crouch||stand(s,p.x,p.y,p.z,.32,1.76)))p.crouch=!p.crouch
  p.eye+=((p.crouch?1.01:1.65)-p.eye)*(1-Math.exp(-15*dt))
  const lateral=vec(p.yaw+Math.PI/2),straight=vec(p.yaw)
  const lean=(i.lean||0)*.47,leanAt=add({...p,y:p.y+p.eye},lateral,lean)
  p.lean+=((clear(s,{...p,y:p.y+p.eye},leanAt,0)?lean:0)-p.lean)*(1-Math.exp(-dt*13))
  const x=i.x||0,z=i.z||0,l=Math.max(1,Math.hypot(x,z)),r=(p.crouch?1.72:i.aim?2.03:i.sprint?5.82:3.45)/l
- if(i.jump&&p.ground&&!s.pose){
+ if(i.jump&&p.ground&&!s.pose&&stand(s,p.x,p.y,p.z,.32,2.12)){
   const v=wall(s,{...p,y:p.y+.53},straight,1.21)
   if(v.body&&v.body.high-p.y<1.36&&!v.body.gate){
    for(let m=1.45;m<=3.4;m+=.18){
@@ -505,7 +524,7 @@ function tick(s,i,dt,emit){
  const {p,w,t,flags:f}=s
  if(s.practice){
   for(const e of s.enemies.slice(0,3))if(e.hp<=0&&t-e.dead>1.45)Object.assign(e,{hp:85,dead:-1,state:'patrol',push:0})
-  supplies(w);w.grenades=2
+  supplies(w,true);w.grenades=2
  }
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
  if(s.op==='depot')shunt(s,dt)
@@ -515,6 +534,7 @@ function tick(s,i,dt,emit){
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
  if(s.transit?.kind==='lift')i={reload:i.reload,slot:i.slot,wheel:i.wheel}
+ if(i.cycleFocus&&!s.pose)focus(s,true)
  if(i.use&&s.pose&&s.pose.id!=='plate'){
   const target=focus(s)
   if(target)waiting.set(s,{until:t+.19,key:target.key,extra:target.extra})
@@ -541,8 +561,8 @@ function tick(s,i,dt,emit){
   else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);s.pose.force=s.held?1.8:1}
  }
  if(s.mode!=='play')return
- if(!i.use&&i.autoAmmo!==false)gather(s,emit)
- if(!w.slots[0].mag&&!w.slots[0].reserve&&(w.slots[0].id!=='dual'||!w.slots[0].left)){w.slots[0].reserve=12;hint(emit,'Notreserve · 12 Patronen')}
+ if(!i.use&&!i.cycleFocus&&i.autoAmmo!==false)gather(s,emit)
+ if(!w.slots[0].mag&&!w.slots[0].reserve&&(w.slots[0].id!=='dual'||!w.slots[0].left)){const n=s.rules?.includes('spar')?3:12;w.slots[0].reserve=n;hint(emit,'Notreserve · '+n+' Patronen')}
  const eye=eyes(p),d=wall(s,eye,vec(p.yaw,p.pitch),1.38).d
  let side=0
  if(d<1.38||w.near>.01){
@@ -561,7 +581,7 @@ function tick(s,i,dt,emit){
   }
   if(turn!==undefined){const r=dt*4*i.assist;p.yaw+=turn*r;p.pitch+=tilt*r}
  }
- updateWeapons(s,{...i,blocked:!!s.pose||s.t<1.88&&!s.practice&&!s.op,near:clamp((1.14-d)*1.6)},dt,e=>{
+ updateWeapons(s,{...i,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.practice&&!s.op,near:clamp((1.14-d)*1.6)},dt,e=>{
   if(e.type==='shot')shot(s,e,emit)
   else if(e.type==='melee'){action(s,'punch',.43);s.pose.force=2}
   else emit(e)

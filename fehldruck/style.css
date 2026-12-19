@@ -22,7 +22,7 @@ h1{font:24cqw/.97 Block;letter-spacing:-.035em;margin:.015em 0 .044em -.033em;tr
 footer{border-top:2px solid;padding-top:1.7vh;font-size:3.2cqw;letter-spacing:0}.locator{position:absolute;right:4vw;bottom:5vh;background:var(--ink);padding:10px 16px;border-left:9px solid var(--red)}
 .veil,#credits{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#0d1015ae;z-index:6}
 .veil>strong{font:clamp(43px,9vw,120px)/1 Block}.veil>span{font:bold 14px monospace;text-transform:uppercase}
-#fail p{max-width:480px;text-align:center}#loading{background:var(--ink)}
+#fail p{max-width:480px;text-align:center}#loading{background:var(--ink);z-index:10;padding:20px;text-align:center}#reloadGraphics{background:var(--mint);color:var(--ink)}
 #death{background:var(--paper);color:var(--ink);clip-path:polygon(0 35%,9% 30%,13% 34%,28% 27%,31% 32%,52% 29%,70% 16%,69% 24%,100% 17%,100% 68%,82% 73%,86% 67%,54% 78%,55% 73%,0 85%);animation:tear .27s ease-out}
 @keyframes tear{from{transform:translateX(-100%)}}
 .dialog{width:min(460px,91vw);padding:clamp(18px,4vh,38px);display:grid;gap:10px;max-height:94dvh;overflow-y:auto;touch-action:pan-y}
@@ -294,3 +294,68 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
  #prompt{max-width:min(60vw,620px);font-size:clamp(14px,3vh,19px)}
 }
 @media (orientation:portrait){#prompt{max-width:85vw;width:max-content}}
+/* Laufbahn auf dem Satzspiegel des Archivs */
+#careerOpen{color:var(--mint);border-left:5px solid var(--mint)}
+.recordPair #modeLabel{font-size:.52em;margin-top:.38em}
+.recordPair button{min-width:0;white-space:nowrap}
+#career{width:min(720px,94vw);grid-template-columns:minmax(0,1fr);gap:13px}
+#career .row{align-items:end}#career h2{font-size:clamp(36px,6vh,62px)}
+#careerNav{display:grid;grid-template-columns:1fr 1.23fr 1fr 1.4fr;gap:3px}
+#careerNav button{font-size:clamp(15px,2.8vw,22px);padding:.61em .18em;text-align:center}
+#careerNav button[aria-pressed=true]{background:var(--red);color:white;box-shadow:inset 0 -4px #0003}
+#careerSheet{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+#careerSheet p{font:500 clamp(13px,1.75vh,16px)/1.4 Text;margin:0}
+#careerSheet button{font-size:clamp(18px,3.1vh,25px)}
+#careerSheet h3{margin-top:.35em}
+#careerNote:empty{display:none}
+#careerSheet .ticker,#trialScore{display:grid;gap:2px;grid-template-columns:repeat(3,1fr);background:var(--ink);color:var(--paper);padding:11px 8px}
+.ticker span,#trialScore span{display:grid;gap:3px;text-align:center;font:700 11px Text;text-transform:uppercase}
+.ticker b,#trialScore b{font:clamp(25px,4vh,38px)/1 Block;color:var(--mint)}
+#careerSheet .line{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #12131560;font:700 14px Text;padding:6px 0;align-items:center}
+#careerSheet .line b{text-align:right}
+#careerSheet .docket{position:relative;display:grid;gap:4px;padding:10px 13px;border-left:5px solid var(--ink);background:#e6e1d2}
+#careerSheet .docket.done{border-left-color:#146557;background:#d0e4d7}
+#careerSheet .docket strong{font:24px Block;text-transform:uppercase}
+#careerSheet progress{width:100%;height:9px;border:none;accent-color:var(--red)}
+#careerSheet label.docket{grid-template-columns:auto 1fr;cursor:pointer;align-items:center;column-gap:10px}
+#careerSheet label input{grid-row:1/4;width:22px;height:22px}
+#careerSheet label:has(input:checked){border-left-color:#167967}
+#careerSheet label:has(input:disabled){opacity:.7}
+#careerSheet .tip{padding:10px 0;border-block:1px solid currentColor}
+#choices{position:absolute;left:50%;top:61%;transform:translateX(-50%);width:max-content;max-width:min(74vw,760px);display:flex;align-items:stretch;gap:4px}
+#choices #prompt{position:static;transform:none;max-width:100%;width:auto;display:flex;align-items:center;justify-content:center}
+#cyclePrompt{position:relative;pointer-events:auto;touch-action:none;white-space:nowrap;flex-shrink:0;z-index:4;background:var(--mint);color:var(--ink);padding:5px 12px;min-height:40px;text-align:center;font:19px Block}
+.touch #choices{top:62%;max-width:41%;left:48%}
+#trialScore small{grid-column:1/-1;color:var(--mint);text-align:center;margin-top:9px}
+#salvage{white-space:pre-line;max-width:72vw}
+#watchOption{padding:10px 0;border-top:2px solid var(--ink)}
+#watchOption summary{cursor:pointer;font:22px Block}
+#runGoals{white-space:pre-line}
+@media(max-width:540px){
+ #career{padding:14px;gap:10px}
+ #career .row small{font-size:10px}
+ #actions .recordPair button{font-size:clamp(16px,5vw,22px);padding-inline:.42em}
+ .touch #choices{top:56%;left:50%;max-width:79%}
+ #archive label{flex-wrap:wrap}
+ #archive select{max-width:100%}
+}
+@media(max-height:520px){
+ #career{padding:12px 18px}
+ #career .row{padding-bottom:6px}
+ #career .row small{display:none}
+ #careerNav button{padding:.33em .21em;font-size:17px}
+ #cyclePrompt{font-size:16px;min-height:36px;padding:3px 9px}
+ .touch #choices #prompt{font-size:14px;padding:4px 7px}
+ .touch #salvage{top:5%;max-width:42vw;font-size:15px}
+ #actions .recordPair button{font-size:clamp(14px,4.3vh,19px);padding-inline:.43em}
+}
+
+@media(orientation:portrait){
+ .touch #choices{top:55%;left:50%;max-width:79%}
+ .touch #bubble{left:auto;right:3.8%;bottom:27.8%;max-width:65vw;transform:rotate(-.65deg)}
+ .touch:has(#touch.mirrored) #bubble{right:auto;left:3.8%}
+ .touch #salvage{max-width:89vw;width:max-content}
+}
+@media(orientation:landscape) and (pointer:coarse){
+ .touch #salvage{top:4%;max-width:40vw}
+}

@@ -106,6 +106,9 @@ export function hardware(shape,o,mag,id){
   shape(o,tint,0,.177,.058,.072,.297,.083,0,-.118)
   shape(o,black,0,.335,.023,.081,.031,.143)
   if(id==='mp'){
+   shape(mag,black,0,.036,-.032,.068,.094,.226,0,-.078)
+   shape(mag,grey,0,.039,-.147,.08,.101,.027,0,-.078)
+   for(const side of [-1,1])shape(mag,grey,side*.034,.041,-.042,.007,.015,.118,0,-.078)
    shape(o,black,0,-.237,.068,.088,.149,.091)
    shape(o,grey,0,-.334,.093,.096,.081,.111,2)
   }else if(id==='lever'){

@@ -51,7 +51,7 @@ export function moveBolts(s){
   at.x=b.x+at.offset.x;at.y=b.y+at.offset.y;at.z=b.z+at.offset.z
  }
 }
-const sounds={screen:'paneBreak',inkCan:'metal',pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
+const sounds={serviceDoor:'doorKick',sideboard:'furnitureBreak',waterLine:'pipeBurst',steamLine:'pipeBurst',breaker:'shortCircuit',bin:'metal',screen:'paneBreak',inkCan:'metal',pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
 export function impact(s,hit,a,emit,cosmetic=true){
  const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
  const paint=a.id==='paint'
@@ -59,22 +59,33 @@ export function impact(s,hit,a,emit,cosmetic=true){
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
  const heavy=['pump','double','rifle','lmg','lever','revolver','grenade'].includes(a.id)||a.id==='bar'&&a.alt
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
- const tear=!paint&&id&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
+ const tear=!paint&&id&&(kind!=='bin'||a.id==='grenade')&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
  if(tear){
   const from=damageScale(s,b)
   s.damage[id]={level,at:s.t,from}
-  if(roll)s.marks=s.marks.filter(m=>m.id!==id)
+  // Tinte gehört zum getroffenen Objekt. Nach dem Bruch schwebt keine
+  // alte Markierung in der Tür. Geborgene Bolzen landen auf der Schwelle.
+  if(s.marks.length)s.marks=s.marks.filter(m=>m.id!==id)
+  if(mat==='wood')for(const bolt of s.bolts){
+   if(Math.abs(bolt.x-b.x)<=b.w/2+.003&&Math.abs(bolt.z-b.z)<=b.d/2+.003&&Math.abs(bolt.y-b.y)<=b.h/2+.003){
+    bolt.y=b.low+.03;bolt.ny=1;bolt.nx=bolt.nz=0
+   }
+  }
+  if(kind==='steamLine'){
+   const steam={x:b.x+(b.w<b.d?1.18:0),y:b.y,z:b.z+(b.w>b.d?1.18:0),until:s.t+7,steam:true}
+   s.clouds.push(steam)
+  }
   emit({type:'damage',id,kind,level,pos,normal})
-  sound(emit,sounds[kind],pos,level)
+  sound(emit,sounds[kind],pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
  }else if(cosmetic&&!paint)sound(emit,mat,pos)
  if(tear||cosmetic)emit({type:'impact',id:a.id,alt:!!a.alt,kind,pos,mat,force:paint?0:heavy?6:3,normal,damageId:id})
- if(a.id==='bow'&&mat==='wood'){
+ if(a.id==='bow'&&mat==='wood'&&!tear){
   if(s.bolts.length>=12)s.bolts.shift()
   const at={...pos}
   attachBolt(at,b,normal)
   s.bolts.push(at)
  }
- if(!cosmetic||tear||last||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
+ if(!cosmetic||tear||last||kind==='bin'&&!paint||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
     ['grenade','ashtray','bottle','bow'].includes(a.id))return
  if(s.marks.length>=32)s.marks.shift()
  const mark={x:pos.x,y:pos.y,z:pos.z,nx:normal.x,ny:normal.y,nz:normal.z,mat}

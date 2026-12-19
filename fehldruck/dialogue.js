@@ -20,11 +20,8 @@ export const lines={
  win:[['Diana','Das Tor ist frei. Lass die Wahrheit laufen.']],
  run:[['Lara','Achtzigtausend Exemplare. Keine weiteren Korrekturen.']],
  end:[['Martin','Ein Exemplar, bitte.'],['Diana','Das sind jetzt achtzigtausend.']],
- radio:[['Wache','Zentrale, hört ihr mich?']],
- lost:[['Wache','Wo ist er hin?']],
- found:[['Wache','Da vorne!']],
- down:[['Wache','Mann am Boden!']],
- flank:[['Wache','Ich nehme die andere Seite.']],
+ kurierNote:[['Diana','Das ist Papas Tasche. Er hat die Briefe sogar sonntags ausgetragen.']],
+ prismaNote:[['Lara','Auf dem zweiten Abzug sieht man ihn. Links, hinter der Scheibe.']],
  caseLead:[['Lara','Drei Belege? Bring sie mir. Ich knack den Code.']],
  caseProof:[['Lara','Die Kostenstelle ist der Türcode! Nimm die Wartungstür.'],['Martin','Dann war die Buchhaltung doch für was gut.']],
  tedRoute:[['Martin','Das Gitter ist offen. Wer hat dem Kater einen Schlüssel gegeben?']],
@@ -85,4 +82,37 @@ export const lines={
  vault3:[['Diana','Mach eine Aufnahme vom zweiten Buch. Dann versiegeln wir beides.']],
  vault4:[['Martin','Die Nachtschicht wartet. Zeit für den richtigen Kontostand.']],
  vaultFinal:[['Diana','Jetzt können sie ihre Rente zurückfordern.'],['Martin','Alle.']]
+}
+
+// Der Index dient auch dem Sprachrenderer. Pro Posten bleibt die gleiche
+// Stimme erhalten. Funksprüche mit Antwort entstehen nur bei bestätigter Deckung.
+const serviceVoices={
+ radio:['Zentrale, hört ihr mich?', 'Zentrale, kommen!', 'Leitstelle, hört ihr mich?'],
+ lost:['Wo ist er hin?', 'Kein Sichtkontakt mehr!', 'Jetzt ist er weg!'],
+ found:['Da vorne!', 'Ich seh ihn!', 'Da ist er!'],
+ down:['Mann am Boden!', 'Hier liegt jemand!', 'Kollege am Boden!'],
+ flank:['Ich nehme die andere Seite.', 'Ich geh aussen rum.', 'Ich komme von der Seite.'],
+ coverMe:['Gib mir Deckung!', 'Halt ihn auf Abstand!', 'Deck mich!'],
+ covering:['Los, ich deck dich!', 'Ich halte ihn auf!', 'Geh schon, ich hab ihn!'],
+ rearm:['Hab die Waffe!', 'Ich bin wieder dabei!', 'Waffe gesichert!'],
+ evidence:['Hier ist Blut.', 'Blut auf dem Boden!', 'Da ist eine Blutspur.'],
+ gateCheck:['Die Tür war doch zu!', 'Wer hat das aufgebrochen?', 'Die Tür ist hin!'],
+ damageCheck:['Die Maschine ist hin!', 'Woher kam der Krach?', 'Wer macht hier alles kaputt?'],
+ elite:['Für dich ist hier Schluss.', 'Bis hierher und nicht weiter!', 'Jetzt übernehme ich.'],
+ eliteBreak:['Dann eben ohne Schutz!', 'Alle auf meine Seite!', 'Schluss mit dem Versteckspiel!']
+}
+const guards=['Wache','Streife','Wachleiter']
+for(const [key,variants] of Object.entries(serviceVoices))
+ for(let i=0;i<guards.length;i++)lines[key+(i||'')]=[[guards[i],variants[i]]]
+for(let i=0;i<guards.length;i++)
+ lines['crossfire'+(i||'')]=[...lines['coverMe'+(i||'')],...lines['covering'+((i+1)%3||'')]]
+
+export function spokenLines(e){
+ if(!Object.hasOwn(serviceVoices,e.key)&&e.key!=='crossfire')return lines[e.key]
+ const speaker=Number.isInteger(e.actor)?Math.abs(e.actor)%3:0
+ if(e.key==='crossfire'&&Number.isInteger(e.partner)){
+  const other=Math.abs(e.partner)%3
+  if(other!==speaker)return [...lines['coverMe'+(speaker||'')],...lines['covering'+(other||'')]]
+ }
+ return lines[e.key+(speaker||'')]
 }

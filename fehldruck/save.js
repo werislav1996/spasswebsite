@@ -4,7 +4,7 @@ import {serviceGun} from './dienst.js'
 import {additions} from './beute.js'
 import {newGame} from './mission.js'
 import {editions} from './extras.js'
-import {GUNS,resetTrigger,VARIANTS} from './weapons.js'
+import {GUNS,resetTrigger,VARIANTS,loads} from './weapons.js'
 import {floorAt,breakables,solids} from './layout.js'
 import {restoreGate} from './environment.js'
 import {stand} from './space.js'
@@ -57,9 +57,9 @@ function inventory(s,initial){
      !w.slots[w.slot]||!['pistol','dual'].includes(w.slots[0]?.id)||w.slots[0].id==='dual'&&!w.dual)return false
   if(!Object.values(s.items).every(g=>g===null||gun(g)))return false
   // Jeder Tausch verschiebt genau eine Waffe. Erbeutete Pistolen liefern nur Munition.
-  if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant))return false
+  if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant)||w.load!=null&&!Object.hasOwn(loads,w.load))return false
   if(!w.dual&&w.slots[0].left!==0||s.op&&w.dual)return false
-  if(s.startGuns!==undefined&&(!s.op||!list(s.startGuns,2,id=>typeof id==='string'&&
+  if(s.startGuns!==undefined&&(!s.op&&!s.plus||!list(s.startGuns,2,id=>typeof id==='string'&&
      Object.hasOwn(GUNS,id)&&!['pistol','dual'].includes(id))||new Set(s.startGuns).size!==2))return false
   if(w.wallSide!=null&&!between(w.wallSide,-1,1))return false
   const starting=s.startGuns?.map(id=>({id}))??initial.w.slots.slice(1)
@@ -67,11 +67,21 @@ function inventory(s,initial){
   const carried=w.slots.slice(1).filter(Boolean).map(g=>g.id)
   if(carried.length!==new Set(carried).size||carried.some(id=>['pistol','dual'].includes(id)))return false
   const guns=[...carried,...Object.values(s.items).filter(Boolean).map(g=>g.id)]
+  const taken=new Set()
+  for(const e of s.enemies)if(e.rearm){
+    const q=e.rearm
+    if(s.armory!==5||!record(q)||!integer(q.from,s.enemies.length-1)||!e.disarmed||e.hp<=0||
+       taken.has(q.from)||!s.enemies[q.from].disarmed||s.enemies[q.from].drop||!gun(q.gun))return false
+    const origin=s.enemies[q.from]
+    if(q.gun.id!==serviceGun(origin,origin.legacyDrop?{armory:4}:s)||e.ammo!==q.gun.mag)return false
+    taken.add(q.from)
+    guns.push(q.gun.id)
+  }
   for(const e of s.enemies){
     if(e.disarmed){
       if(['boss','melee'].includes(e.kind))return false
-      const id=serviceGun(e,s)
-      if(id!=='pistol'||e.drop)stock.push(id)
+      const id=serviceGun(e,e.legacyDrop?{armory:4}:s)
+      if(id!=='pistol'||e.drop||taken.has(e.id))stock.push(id)
     }
     if(e.drop){
       if(!e.disarmed||!xyz(e.drop)||e.drop.exchanged!=null&&!bool(e.drop.exchanged)||!gun(e.drop.gun))return false
@@ -100,10 +110,16 @@ function enemy(e,i,initial){
   if(!shape(e,spawn)||!xyz(e)||e.kind!==spawn.kind||(e.group!==spawn.group&&!(initial.op==='depot'&&spawn.trigger==='signal'&&e.group===3))||e.id!==i||
      !states.includes(e.state)||!between(e.hp,0,spawn.hp)||!xyz(e.home)||
      !['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
+  const other=q=>integer(q,initial.enemies.length-1)
+  if(e.fetch!=null&&(!other(e.fetch.from)||!finite(e.fetch.until)||e.fetch.grab!=null&&!finite(e.fetch.grab))||
+     e.support!=null&&(!other(e.support.id)||!xyz(e.support)||!finite(e.support.until))||
+     e.stain!=null&&(!xyz(e.stain)||!finite(e.stain.at)||e.stain.found!=null&&!bool(e.stain.found))||
+     e.vest!=null&&!between(e.vest,0,80)||e.legacyDrop!=null&&(!bool(e.legacyDrop)||!e.disarmed)||
+     e.fallStyle!=null&&!['side','knees','back','slide','grip'].includes(e.fallStyle))return false
   if((e.hp===0)!==['dead','ko'].includes(e.state))return false
   if(e.wind>0&&!xyz(e.aim))return false
   if(e.burstLeft!=null&&!integer(e.burstLeft,4)||e.ammo!=null&&!integer(e.ammo,20))return false
-  for(const k of ['shotAt','burstAt','paintUntil','pinUntil'])if(e[k]!=null&&!finite(e[k]))return false
+  for(const k of ['shotAt','burstAt','paintUntil','pinUntil','rearmAt','retryAt','rallyAt','warnedAt','checkedAt','markUntil','coverAt','barkAt'])if(e[k]!=null&&!finite(e[k]))return false
   if(e.tableHit!=null&&!xyz(e.tableHit)||e.volley!==undefined&&!integer(e.volley,4)||
      e.zone!==undefined&&!['head','torso','arm','shoulder','leg'].includes(e.zone))return false
   if(e.shield!==null&&(!spawn.shield||!list(e.shield,2,x=>x===0||x===1)||e.shield.length!==2))return false
@@ -194,6 +210,12 @@ export function restore(raw,op=null){
   // Bei alten Fortschritten gelten die damaligen Waffen und die frühere
   // Startposition des Wagens. Ein Neubeginn verwendet den neuen Dienstplan.
   if(s.armory===undefined)s.armory=4
+  if(s.remapped!=null&&(!bool(s.remapped)||s.armory!==5)||
+     s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2)||
+     s.legacyVan!=null&&(!bool(s.legacyVan)||s.op||!s.flags?.call)||
+     s.rules!=null&&(!list(s.rules,6,r=>['still','tempo','spar','ohne','visier','veteran'].includes(r))||
+     new Set(s.rules).size!==s.rules.length))return null
+  for(const key of ['bellAt','catVanAt'])if(s[key]!=null&&!between(s[key],0,s.t))return null
   if(![4,5].includes(s.armory)||s.reachAt!==undefined&&!between(s.reachAt,0,s.t))return null
   const initial=op||s.armory===4?newGame(false,op):defaultState,n=initial.enemies.length
   if(s.armory===4)for(const key of [...additions,'bonus5'])delete initial.items[key]

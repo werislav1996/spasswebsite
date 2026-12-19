@@ -27,6 +27,7 @@ const source=id=>'fixture['+lamps.findIndex(b=>b.damageId===id)+']';
 const FRAG=`
 uniform sampler2D sheet;
 uniform float tick,blackout,halt;
+uniform vec2 circuits;
 uniform vec4 fixture[${lamps.length}],searchBeam;
 varying vec3 world,norm;
 varying vec4 dye,printUV;
@@ -156,6 +157,16 @@ void main(){
     }
   }
   if(mode==12.&&world.x>64.&&world.z<32.&&world.y>7.96)light*=1.-blackout*.84;
+  // Eigene Sicherungen in der Rotation und der Versandhalle. Die roten
+  // Leitstreifen und Schilder sind an der Notstromschiene angeschlossen.
+  if(world.x>4. && world.z>4. && world.z<66.){
+    float loss=world.z<32.&&world.x<64.?circuits.x:world.z>32.&&world.x>34.?circuits.y:0.;
+    if(mode==12.&&world.y>7.94)light*=1.-.92*loss;
+    if(mode!=12.&&mode!=1.&&mode!=13.){
+      float lamp=1.-smoothstep(.36,4.,abs(mod(world.x-1.,9.)-4.5));
+      c=mix(c,c*vec3(.63,.43,.40)+vec3(.17,.017,.009)*lamp,loss);
+    }
+  }
   c*=light;
   float fog=smoothstep(10.,82.,d);
   c=mix(c,vec3(.57,.578,.565),fog*.82);
@@ -170,7 +181,7 @@ export function pressKit(scene) {
   const ctx=canvas.getContext('2d'),tiles=new Map();
   const sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=4;
-  const uniforms={sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
+  const uniforms={circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
      fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
   const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:FRAG,uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;

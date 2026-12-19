@@ -1,3 +1,4 @@
+import {emergency} from './nebenwege.js';
 import {black,charcoal,slate,steel,light,paper,white,red,ox} from './world-ink.js';
 import {lamps,damageScale} from './layout.js';
 
@@ -105,7 +106,7 @@ export function lightFittings(k,moving){
     moving.push(s=>{
       const hit=s.damage?.[id];
       cracked.visible=!!hit?.level;
-      on.visible=!cracked.visible&&!(id==='satz'&&s.flags.power);
+      on.visible=!cracked.visible&&!(id==='satz'&&s.flags.power)&&!emergency(s,{x,z});
       uniforms.fixture.value[i].w=on.visible?radius:-radius;
       if(cracked.visible){
         const age=Math.min(3,Math.max(0,s.t-(hit.at??-8)));

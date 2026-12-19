@@ -376,12 +376,13 @@ MEASURE = r"""async()=>{
    assert(front[1]>free[1]+70&&front[2]<free[2]-.3&&front[4]>free[4]+.72,'Lauf nicht abgesetzt');
  }
  for(const [variant,id,part] of [['match','pistol','Kompensator'],['kurz','mp','Kurzlauf'],
-     ['sturm','carbine','Sturmbremse'],['sehne','bow','Hebelspanner']]){
+     ['sturm','carbine','Sturmbremse'],['sehne','bow','Hebelspanner'],
+     ['kurier','mp','Kurier 17 · Mantel'],['prisma','rifle','Prisma 7 · Messingoptik']]){
    const s=fresh(id),body=rig.scene.getObjectByName(id+'-R');
    readPose(s);assert(!body.getObjectByName(part).visible,id+' Umbau vor Wahl sichtbar');
    s.w.variant=variant;readPose(s);
    assert(body.getObjectByName(part).visible,id+' Umbau fehlt');
-   if(id==='mp')assert(!body.getObjectByName('Schulterstütze').visible,'Doppelte Stütze');
+   if(id==='mp')assert(body.getObjectByName('Schulterstütze').visible===(variant==='kurier'),'Falsche Stütze');
    if(id==='bow'){
      W.current(s.w).mag=0;
      W.updateWeapons(s,{reload:true},dt);

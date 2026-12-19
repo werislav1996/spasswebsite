@@ -1,9 +1,11 @@
 // FEHLDRUCK · Ein Kontext für Motoren, Handlung und Partitur. Keine laufenden Timer.
+import {reverberator,speakerEQ} from './audio/raum.js'
+import {createPulse,intensity,vitals,pressureNotes} from './audio/puls.js'
 import {werk} from './audio/werk.js'
 import {stimmen} from './audio/stimmen.js'
 import {floorGain,noiseAt} from './soundscape.js'
 import {wall, eyes, ground, truck, truckBox} from './space.js'
-import {machineProgress, machineClock, tedPosition, DEPART_AT, COPIES, printedCopy, lamps} from './layout.js'
+import {workshop, machineProgress, machineClock, tedPosition, DEPART_AT, COPIES, printedCopy, lamps} from './layout.js'
 import {orchestrate, measure} from './audio/partitur.js'
 import {scoreStep,playScore} from './audio/fahrplan.js'
 import {rooms,soundRoom,operate,soundscape} from './audio/einsatzklang.js'
@@ -16,9 +18,12 @@ const damping={glass:[.73,2670],wood:[.58,2160],paper:[.52,1880],metal:[.44,1540
 const longRooms=new Set(['bank','atrium','safe','tube','depot','rotary','fold'])
 const warnings = new Set(['radio','alarm','windup','stamp','explode','hurt','death','bounce','shield','bell',
   'gateWarn','gateClose','gateStop','gateOpen','stampTable','scopeWarn','heavyWarn'])
+const pipes=workshop.filter(b=>b.kind==='steamLine'||b.kind==='waterLine')
+const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76,shortCircuit:.79,
+  secretOpen:.83,rearmGun:.77,throughWood:.69,throughPaper:.54}
 const impacts=new Set(['gunDrop','paintHit','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
-const softShots={quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
+const softShots={kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
 const alternate={double:'both',nail:'pressure',paint:'spray',bar:'heave'}
 const frameRates={switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
 const frameBass={lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
@@ -70,8 +75,9 @@ function choose(counters,name) {
 export function createAudio() {
   const clips=new Map(),live=new Set(),beds=new Map(),counters=new Map()
   const mix={master:.82,music:.62,effects:.91,dialog:1},bus={},pending=[]
+  let EQ,hall,phoneMix=false,pulse=createPulse(),passes=0
   let ctx,ready=false,paused=false,setup,failed=false,state,place='street',listener
-  let beat=0,next=0,lastTime=-1,release=0,warningUntil=0,spokenUntil=0,announced=false,oldCombat=false
+  let beat=0,next=0,lastTime=-1,release=0,warningUntil=0,announced=false,oldCombat=false
   let nextTick=0,nextCollar=0,lastStamp=0,scoreTime=0,onlyRain=false,engine=false
   let ownShots=0,dropped=0,stolen=0,voiceCount=0,stepCount=0,lastShot,highWater=0
   let speech=null,oldZone='',lastBed=0,serial=0
@@ -86,6 +92,10 @@ export function createAudio() {
     param.setTargetAtTime(val,ctx.currentTime,fade)
   }
   function set(values={}) {
+    if(typeof values.phoneMix==='boolean'&&values.phoneMix!==phoneMix){
+      phoneMix=values.phoneMix
+      EQ?.set(phoneMix)
+    }
     for(const key of Object.keys(mix))if(Number.isFinite(values[key])){
       mix[key]=clamp(values[key])
       if(ctx)target(bus[key].gain,mix[key])
@@ -106,11 +116,13 @@ export function createAudio() {
         return u<=.67?x:Math.sign(x)*(.67+.28*Math.tanh((u-.67)/.28))
       })
       limit.connect(headroom).connect(bus.master)
-      for(const key of ['music','effects','dialog'])bus[key]=gain(limit,mix[key])
+      EQ=speakerEQ(ctx,limit,phoneMix)
+      for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
       bus.game=gain(bus.effects);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
       bus.score=gain(bus.instruments);bus.space=gain(bus.game);bus.foley=gain(bus.game)
+      hall=reverberator(ctx,clips,bus.space)
       const cats=['mew','mrr','purr'].map(async name=>{
         const b64=globalThis.TED_SOUNDS?.[name]
         if(!b64)return
@@ -149,8 +161,9 @@ export function createAudio() {
     clocks.clear();running.clear();earlyPan=0;earlyGain=1;departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
     gateMotor=handle=null;finale=false;warningUntil=0
     beds.clear();pending.length=0;counters.clear()
+    hall?.clear();pulse=createPulse();passes=0
     state=listener=speech=null
-    next=beat=nextTick=nextCollar=release=spokenUntil=lastStamp=scoreTime=lastBed=0
+    next=beat=nextTick=nextCollar=release=lastStamp=scoreTime=lastBed=0
     oldZone='';place='street';lastTime=-1;onlyRain=engine=announced=oldCombat=false
     ownShots=dropped=stolen=voiceCount=stepCount=highWater=0;lastShot=null
     if(ctx)for(const g of [bus.score,bus.space,bus.foley,bus.game,bus.instruments]){
@@ -241,20 +254,26 @@ export function createAudio() {
     const left=side(-1),right=side(1)
     earlyPan=(right-left)*.74
     earlyGain=1+.19*(left+right)
+    hall.update(place,left+right)
   }
-  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker) {
+  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load) {
     if(reading(state))return false
-    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker)))return false
+    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load)))return false
     const own=!pos,base=id==='shotgun'?'pump':id
-    const key=base==='pistol'&&silent?'quiet':alt&&alternate[base]||base
+    const special=base==='mp'&&variant==='kurier'||base==='rifle'&&variant==='prisma'
+    const key=special?variant:base==='pistol'&&silent?'quiet':alt&&alternate[base]||base
     const take=choose(counters,key)
-    const a=spatial(pos,15),level=own?.91:.76*a.volume
+    const light=load==='soft',roomSend=(softShots[key]??1)*(light?.38:1)
+    const a=spatial(pos,15),level=own?(light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
     // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
     const lane=own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
     const pan=own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
-    const v=sound(take,own?'effects':'foley',level,own?10:5,now,1,pan,own?18000:Math.min(a.lp,9100),own?1:.72)
+    const v=sound(take,own?'effects':'foley',level,own?10:5,now,light?.942:1,pan,own?(light?4530:18000):Math.min(a.lp,9100),own?1:.72)
     if(!v)return false
+    // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
+    // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.
+    hall.send(v,place,(earlyGain-1)/.19,roomSend*(own?1:.69))
     if(own){ownShots++;lastShot={name:take,at:v.start}}
     // Der Audio-Thread kann beim Erzeugen der Knoten schon den folgenden
     // Block erreicht haben. Alle Abstände am wirklichen Einsatz verankern.
@@ -262,7 +281,7 @@ export function createAudio() {
     if(clocks.has(lane))clocks.get(lane).when=v.start
     const [delay,gain,lp]=roomMix
     // Die Raumantwort bekommt jeweils einen eigenen Platz niedriger Priorität.
-    const send=level*gain*(softShots[key]??1)
+    const send=level*gain*roomSend
     const reflection=sound(take,'space',send*earlyGain,0,v.start+delay,.95,
       clamp(-.48*pan+earlyPan,-.91,.91),Math.min(a.lp,lp),.82)
     if(reflection)reflection.trigger=v.start
@@ -273,6 +292,12 @@ export function createAudio() {
         const tail=sound(take,'space',send*.27,0,v.start+delay*3.37,.86,.32,lp*.41,.61)
         if(tail)tail.trigger=v.start
       }
+    }
+    if(own&&(load==='hard'||load==='soft')){
+      const hard=load==='hard'
+      const part=sound(hard?'hardLoad':'softLoad','foley',hard?.3:.24,5,v.start+.002,
+        frameRate(base),pan)
+      if(part)part.trigger=v.start
     }
     const brake=variant==='sturm'&&base==='carbine',pulley=variant==='sehne'&&base==='bow'
     if(brake||pulley){
@@ -294,6 +319,17 @@ export function createAudio() {
       return operate(state,detail,pos,locationSound)
     }
     if(reading(state))return false
+    if(name==='whiz')return passBy(detail)
+    if(name==='tedCall')return !!locationSound('mew',pos,.81,13,1.03,7)
+    if(name==='pipeBurst'){lastBed=0;name=detail==='steam'?'steamBurst':'waterBurst'}
+    if(Object.hasOwn(eventLevels,name)){
+      const a=spatial(pos,15),priority=name==='secretOpen'?8:name==='doorKick'||name==='rearmGun'?6:4
+      const level=eventLevels[name]*(name==='secretOpen'?Math.max(.57,a.volume):a.volume)
+      const v=sound(name,'foley',level,priority,ctx.currentTime+Math.min(.099,a.d/343),
+        [.973,1.022,1,.939][serial++%4],a.pan,a.lp)
+      if(v)hall.send(v,place,(earlyGain-1)/.19,name==='doorKick'?1:.58)
+      return !!v
+    }
     if(name==='purr'&&beds.has('purr'))return true
     if(state&&['mrr','purr','mew'].includes(name))pos=catHead(state)
     if(pos===listener)pos=null
@@ -425,6 +461,27 @@ export function createAudio() {
     if(v&&name==='last')v.trigger=when
     return !!v
   }
+  // Ein physisch freier Schuss über dem Ohr erhält einen kurzen Knall.
+  // Das Ausschwingen überquert die Hörposition auf derselben Körperseite.
+  function passBy(detail){
+    if(!state||state.mode!=='play'||!(detail?.miss>=0&&detail.miss<2.2)||!detail.side||
+        state.t-pulse.lastPass<.081)return false
+    const proximity=1-detail.miss/2.2,dir=Math.sign(detail.side),now=ctx.currentTime
+    const rapid=detail.id==='rifle'||detail.id==='carbine'
+    const speed=rapid?1.14:detail.id==='pump'||detail.id==='double'?.83:1
+    const v=sound(choose(counters,'whiz'),'effects',.185+.59*proximity,10,now,speed,
+      dir*.31,6160+proximity*8950)
+    if(!v)return false
+    const pan=v.nodes.find(n=>n.pan)?.pan
+    if(pan){
+      pan.setValueAtTime(dir*.31,v.start)
+      pan.linearRampToValueAtTime(dir*(.69+.29*proximity),v.start+.045/speed)
+      pan.linearRampToValueAtTime(dir*.28,v.start+.21/speed)
+    }
+    pulse.pass=pulse.lastPass=state.t;passes++
+    warningUntil=Math.max(warningUntil,now+.26)
+    return true
+  }
   function mechanic(event){
     if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
     const {action,hand,variant,empty,id}=event
@@ -452,10 +509,13 @@ export function createAudio() {
     if(action==='string'&&variant==='sehne')sound('pulleyPair','foley',.43,5,ctx.currentTime+.009,.85,-pan)
     return ok
   }
+  function speaking(){
+    return live.has(speech)&&ctx.currentTime<speech.start+speech.duration
+  }
   function endSpeech(){
     if(!ctx)return
     if(speech&&live.has(speech))free(speech,true)
-    speech=null;spokenUntil=0
+    speech=null
     for(const g of [bus.score,bus.space,bus.foley]){
       g.gain.cancelScheduledValues(ctx.currentTime);target(g.gain,1,.09)
     }
@@ -465,7 +525,6 @@ export function createAudio() {
     const duration=stimmen[key]?stimmen[key][1]/16000+.115:.24
     if(!queue(()=>voice(role,pos,text)))return duration
     const now=ctx.currentTime
-    if(role==='Wache'&&spokenUntil>now)return 0
     if(speech&&live.has(speech))free(speech,true)
     if(!pos&&state){
       if(role==='Diana'&&state.armory===5&&!state.op&&state.stage===1&&!state.practice)pos=truck(state)
@@ -481,7 +540,7 @@ export function createAudio() {
       speech=sound(key,'dialog',.81*(.74+.26*a.volume),9,now+.095,1,pan,radio?4780:Math.max(5800,a.lp))
       if(speech)voiceCount++
     }
-    spokenUntil=now+duration
+    const spokenUntil=now+duration
     if(mix.dialog>0){
       for(const [g,vol] of [[bus.score,.37],[bus.space,.55],[bus.foley,.74]]){
         g.gain.cancelScheduledValues(now)
@@ -598,6 +657,15 @@ export function createAudio() {
       soundscape(s,running,locationSound,locationBed)
       return
     }
+    for(const pipe of pipes){
+      const key=pipe.damageId,steam=pipe.kind==='steamLine',duration=steam?7:12
+      const age=s.t-(s.damage?.[key]?.at??-100)
+      const amount=!s.practice&&age>=0?clamp((duration-age)/1.45):0
+      if(!amount&&!beds.has(key))continue
+      const source={x:pipe.x,y:pipe.y+.18,z:pipe.z}
+      locationBed(steam?'steamJet':'waterJet',source,amount*(steam?.357:.434),9,
+        .85+.16*amount,.094,key)
+    }
     const f=s.flags,street=place==='street',yard=place==='yard',office=place==='office'
     const end=street&&f.started
     // Der dieselnde Motor sitzt in einem Kollisionskörper. Den hörbaren
@@ -654,7 +722,7 @@ export function createAudio() {
     const now=ctx.currentTime
     if(reading(s)){
       if(readAt===null){
-        readAt=now;clocks.clear()
+        readAt=now;clocks.clear();hall.clear()
         for(const key of running.keys())if(key.startsWith('pulse/'))running.delete(key)
         target(bus.game.gain,0,.044);target(bus.instruments.gain,0,.069)
         for(const v of live){
@@ -677,6 +745,13 @@ export function createAudio() {
     const blend=lastTime<0?1:1-Math.exp(-Math.max(0,dt)/.19)
     roomMix=roomMix.map((v,i)=>v+(presets[place][i]-v)*blend)
     if(!s.op){machinery(s,now);arrival(s)}
+    vitals(pulse,s,(key,vol,rate,pan)=>{
+      const heart=key==='heartbeat'
+      const v=sound(choose(counters,key),'foley',vol*(heart&&phoneMix?1.41:1),heart?5:3,
+        now,rate,pan)
+      if(v)v.pulse=true
+    })
+    intensity(pulse,s)
     if(!finale&&s.mode==='finale'){
       // Noch geplante Einsätze der Kampfmusik nicht ins Finale ziehen.
       for(const v of live)if(v.pulse||v.channel==='score'&&v.start>now)free(v,true)
@@ -723,12 +798,14 @@ export function createAudio() {
         const a=spatial(pos,range)
         if(a.volume*vol>.009)sound(name,'space',vol*a.volume,1,when,rate,a.pan,a.lp)
       })
+      pressureNotes(beat,s,pulse.stage,level,instrument)
       next+=tick;beat++
     }
   }
   function stats(){
     return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,ownShots,voiceCount,stepCount,
-      dropped,stolen,highWater,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
+      phoneMix,eq:EQ?.stats(),hall:hall?.stats(),pressure:pulse.stage,stress:pulse.stress,
+      fatigue:pulse.fatigue,passes,dropped,stolen,highWater,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
   }
-  return {unlock,set,play,shot,voice,endSpeech,mechanic,pause,reset,update,stats}
+  return {unlock,set,play,shot,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
 }

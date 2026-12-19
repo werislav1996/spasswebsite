@@ -402,6 +402,12 @@ for(const [variant,definition] of Object.entries(VARIANTS)){
     assert.equal(tuned.g.mag,1);
     assert.equal(tuned.g.reserve,8);
     assert.ok(tuned.events.some(e=>e.action==='string'&&e.empty&&e.variant===variant));
+  }else if(variant==='prisma'){
+    assert.ok(changed.damage>stock.damage&&changed.spread<stock.spread);
+    assert.equal(changed.load,'hard');assert.ok(tuned.g.fireAt>base.g.fireAt);
+  }else if(variant==='kurier'){
+    assert.ok(changed.silent&&!stock.silent&&changed.damage<stock.damage);
+    assert.ok(changed.origin.z<stock.origin.z&&tuned.g.fireAt<base.g.fireAt);
   }else assert.fail('Ungeprüfter Umbau '+variant);
 }
 // Die Leermeldung hängt bei der Doppel-Korrex von der jeweiligen Hand ab.

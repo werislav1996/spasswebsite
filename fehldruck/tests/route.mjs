@@ -1,5 +1,5 @@
 // Kampagne ausschliesslich mit Spielereingaben, einschliesslich Abbrechen und Wiederholen.
-// Start: node fehldruck/tests/route.mjs [leise|direkt|erkunden|einsatz]
+// Start: node fehldruck/tests/route.mjs [leise|direkt|erkunden|einsatz] [--plus]
 import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -9,9 +9,20 @@ import {documents,found} from '../spuren.js'
 import {spots} from '../layout.js'
 import {dist,face,point,angle,clear,eyes,clamp,smokeFree} from '../space.js'
 import {active} from '../combat.js'
-import {current} from '../weapons.js'
-import {save as storeCheckpoint, load} from '../save.js'
+import {current,makeGun} from '../weapons.js'
+import {rounds,compatible} from '../beute.js'
+import {save as storeCheckpoint,load,restore} from '../save.js'
 
+const plus=process.argv.includes('--plus')
+function checkpoint(s){
+ if(!plus){storeCheckpoint(s);return load()}
+ // Den regulären Speicherplatz beim Prüfen der Neuen Ausgabe nie berühren.
+ const restored=restore(JSON.stringify(s))
+ assert(restored?.plus,'Neue Ausgabe+ am Kontrollpunkt '+s.checkpoint)
+ assert.deepEqual(restored.startGuns,['mp','lever'])
+ assert.deepEqual(restored.rules,['veteran'])
+ return restored
+}
 const editionIndex=process.argv.indexOf('--edition')
 const issue=editionIndex<0?null:process.argv[editionIndex+1]
 if(editionIndex>=0)assert(['original','tour','foto','bund','ted'].includes(issue))
@@ -24,6 +35,11 @@ function play(quiet,explore=false,field=false){
   let lastTarget=-1,reactAt=0
   const recording={dt,difficulty,unsteady,route:field?'einsatz':explore?'erkunden':quiet?'leise':'direkt',inputs:[],events:[],points:[],decisions:[],issue}
   let s=newGame(),ticks=0,checkpoints=[],ended=false,waitingForPress=false,used=[]
+  if(plus){
+    Object.assign(s,{plus:true,rules:['veteran'],startGuns:['mp','lever']})
+    s.w.slots=[s.w.slots[0],...s.startGuns.map(makeGun)]
+    recording.plus=true
+  }
   s.difficulty=difficulty
   const combat={hostile:0,damage:0,bossShots:0,stamps:0,missed:0,broken:null}
   const where=q=>[q.x,q.y,q.z].map(n=>n.toFixed(2)).join('/')
@@ -59,8 +75,7 @@ function play(quiet,explore=false,field=false){
       recording.points.push({tick:ticks,x,y,z,yaw,pitch,stage:s.stage,mode:s.mode,focus:focus(s)?.key})
     }
     if(ticks++===0||save){
-      storeCheckpoint(s)
-      const loaded=load()
+      const loaded=checkpoint(s)
       assert.equal(loaded?.checkpoint,s.checkpoint,'Kontrollpunkt '+s.checkpoint)
       assert.equal(loaded.t,s.t)
       assert.deepEqual(loaded.w.slots,s.w.slots)
@@ -204,8 +219,7 @@ function play(quiet,explore=false,field=false){
     assert.equal(s.mode,'play');assert.equal(s.flags[flag],!choice)
     assert(!offered(s,key));assert.equal(s.conversation,undefined)
     assert.equal(s.t,reopenedAt)
-    storeCheckpoint(s)
-    const back=load()
+    const back=checkpoint(s)
     assert(back&&back.t===s.t&&back.flags[flag]===!choice,key+' lässt sich nicht laden')
     s=back
     recording.decisions.push({key,open,reopen,reply,choice,end:ticks})
@@ -230,9 +244,13 @@ function play(quiet,explore=false,field=false){
     const b=point(spots[key])
     const r=aim(b),ticks=Math.ceil(Math.max(Math.abs(r.dx),Math.abs(r.dy))/.019)
     for(let n=0;n<ticks;n++)advance({dx:r.dx/ticks,dy:r.dy/ticks})
-    const id=s.items[key]?.id
+    const item=s.items[key],id=item?.id,mine=item&&compatible(s.w,item)
+    const amount=mine?rounds(s.w,item):0,expected=mine?mine.reserve+amount:0
     use(key)
-    if(id){
+    if(mine){
+      assert.equal(mine.reserve,expected)
+      assert.equal(current(s.w).id,'pistol')
+    }else if(id){
       assert.equal(current(s.w).id,id)
       advance({slot:'pistol'})
       assert.equal(current(s.w).id,'pistol')
@@ -343,10 +361,10 @@ function play(quiet,explore=false,field=false){
   go(50.5,58.95);use('start')
   via([53.1,61.4],[53.1,68],[36,68.55],[25,68.7],[17.5,73.9]);use('newspaper')
   assert(ended);assert.equal(s.mode,'ending');assert.deepEqual(checkpoints,[1,2,3,4,5,6])
-  assert.equal(s.w.slots.filter(Boolean).length,explore?3:1)
+  assert.equal(s.w.slots.filter(Boolean).length,explore||plus?3:1)
   if(explore)assert.equal(found(s),3)
-  if(issue){
-    const name=issue==='ted'?'bund':issue
+  if(issue||plus){
+    const name=issue==='ted'?'bund':issue||outcome(s)
     assert.equal(outcome(s),name)
     assert(!offered(s,'dispatch'))
     const cues=[]
@@ -359,7 +377,7 @@ function play(quiet,explore=false,field=false){
   const restart=newGame()
   assert.equal(restart.checkpoint,1);assert.equal(restart.stats.shots,0);assert(!restart.flags.started)
   measure(s,recording.route)
-  console.log(field?'Einsatz':explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({difficulty,unsteady,detections:s.stats.detections||0,active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
+  console.log(plus?'Neue Ausgabe+':field?'Einsatz':explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({difficulty,unsteady,detections:s.stats.detections||0,active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
     combat,bossDuration:+(s.victoryAt-s.bossAt).toFixed(2),checkpoints,used,health:s.p.hp,shots:s.stats.shots,kills:s.stats.kills,alarms:s.stats.alarms,press:s.flags.crushed}))
 }
 if(process.argv[2]==='einsatz')play(false,false,true)

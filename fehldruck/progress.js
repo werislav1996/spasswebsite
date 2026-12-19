@@ -1,4 +1,5 @@
 // Getrennte Schlüssel halten Kampagne, Kapitelwiederholungen und Einsätze unabhängig.
+import {gear,book} from './bilanz.js'
 import {outcome,endings} from './story.js'
 import {restore,save} from './save.js'
 import {editions} from './extras.js'
@@ -34,7 +35,7 @@ export function collect(op){return Object.hasOwn(editions,op)&&write('find.'+op,
 export function preferred(){
  const {difficulty,variant}=record('options')
  return {difficulty:Object.hasOwn(levels,difficulty)?difficulty:'normal',variant:
-  Object.hasOwn(variants,variant)&&collected().length>=variants[variant]?variant:null}
+  (Object.hasOwn(variants,variant)&&collected().length>=variants[variant]||Object.hasOwn(book.found,variant)&&book.found[variant])?variant:null}
 }
 export function prefer(difficulty,variant){
  return write('options',JSON.stringify({difficulty,variant:variant||null}))
@@ -65,11 +66,61 @@ export function fresh(op=null,practice=false){
    s.w.slot=0;s.w.slots[0].alt=s.w.slots[0].silencer=true
   }
  }
+ return gear(s)
+}
+// Der zusätzliche Durchgang läuft in einer eigenen Spur. Weder der
+// ursprüngliche Kontrollpunkt noch die Kapitelwahl werden überschrieben.
+export const plusReady=()=>!!(book.totals.editions||Object.keys(levels).some(d=>best(null,d))||
+ Object.keys(endings).some(id=>clipping(id)))
+export function newPlus(){
+ if(!plusReady())return null
+ const s=fresh(),choice=kit(),last=record('carry')
+ const a=choice.primary||(arms.includes(last[0])?last[0]:'mp')
+ const b=[choice.secondary,last[1],'lever','pump'].find(id=>arms.includes(id)&&a!==id)
+ s.plus=true;s.startGuns=[a,b]
+ s.rules=Array.from(new Set([...(s.rules||[]),'veteran']))
+ s.w.slots.splice(1,2,...s.startGuns.map(makeGun))
+ if(s.rules.includes('spar'))for(const g of s.w.slots.slice(1))g.reserve=Math.floor(g.reserve/3)
+ if(choice.quiet)s.w.slots[0].alt=s.w.slots[0].silencer=true
  return s
+}
+export function resumePlus(d=preferred().difficulty){
+ const s=restore(read('plus.'+d))
+ return s?.plus&&tier(s)===d?s:null
+}
+const previous=s=>'previous.'+(s.op||'story')+'.'+tier(s)
+export function priorWatch(s){
+ if(!s.remapped)return null
+ const old=restore(read(previous(s)),s.op)
+ return old?.armory===4&&tier(old)===tier(s)?old:null
+}
+export function remapWatch(original){
+ if(original.armory!==4||original.practice||original.replay||original.plus)return null
+ const s=structuredClone(original),defaults=newGame(false,s.op)
+ for(const [key,g] of Object.entries(defaults.items))if(!Object.hasOwn(s.items,key))s.items[key]=g
+ for(const e of s.enemies){
+  if(e.disarmed)e.legacyDrop=true
+  else if(e.hp>0){delete e.ammo;e.burstLeft=e.volley=e.wind=0;e.aim=null;e.reload=0}
+ }
+ if(!s.op&&s.flags.call)s.legacyVan=true
+ s.armory=5;s.remapped=true
+ return restore(JSON.stringify(s),s.op)
+}
+export function swapWatch(original){
+ if(original.practice||original.replay||original.plus)return null
+ const old=original.armory===4
+ const next=old?remapWatch(original):priorWatch(original)
+ if(!next||old&&!write(previous(original),JSON.stringify(original)))return null
+ if(!checkpoint(next,{chapterStart:false})){
+  checkpoint(original,{chapterStart:false})
+  return null
+ }
+ return next
 }
 export function checkpoint(s,{chapterStart=true}={}){
  if(s.practice||s.replay)return true
  const raw=JSON.stringify(s)
+ if(s.plus)return !!restore(raw)&&write('plus.'+tier(s),raw)
  if(s.op){
   if(!restore(raw,s.op))return false
   return write(file(s.op,tier(s)),raw)
@@ -134,10 +185,12 @@ export function score(s){
  const count=(n,one,many)=>n+' '+(n===1?one:many)
  const covert=discretion(s).pass
  const stamps=1+Number(!s.retries)+Number(covert)
- const prev=best(s.op,tier(s)),valid=!s.practice&&!s.replay
+ const extra=!!s.plus||!!s.rules?.length
+ const prev=extra?null:best(s.op,tier(s)),valid=!s.practice&&!s.replay
+ if(valid&&!s.op&&s.mode==='ending')write('carry',JSON.stringify(s.w.slots.slice(1).map(q=>q?.id||'')))
  const result={time:Math.min(time,prev?.time??Infinity),stamps:Math.max(stamps,prev?.stamps??0)}
- const ok=!valid||write(results(s.op,tier(s)),JSON.stringify(result))
- const note=s.replay?' · Kapitelwiederholung':!ok?' · Nur Sitzung':!prev||prev.time>time?' · Neue Bestzeit':''
+ const ok=!valid||extra||write(results(s.op,tier(s)),JSON.stringify(result))
+ const note=s.replay?' · Kapitelwiederholung':!ok?' · Nur Sitzung':extra?s.plus?' · Neue Ausgabe+':' · Sonderregeln':!prev||prev.time>time?' · Neue Bestzeit':''
  return levels[tier(s)]+' · '+clock(time)+' · '+stamps+'/3 Stempel'+note+
   '\n'+[count(s.stats.kills,'Abschuss','Abschüsse'),count(s.stats.ko,'Griff','Griffe'),
    count(seen,'Entdeckung','Entdeckungen'),count(s.stats.alarms,'Alarm','Alarme'),count(s.retries||0,'Neustart','Neustarts')].join(' · ')

@@ -512,6 +512,44 @@ function powderTrail(a){
   const plume=new T.Mesh(new T.PlaneGeometry(126,169),material);
   a.body.add(plume);plume.visible=false;return plume;
 }
+// Die beiden Signaturen der Setzerei mit gestanzten Blechen und sichtbaren
+// Schellen. Alle Teile liegen im lokalen Koordinatensystem des Verschlusses.
+function signature(a){
+  const g=a.print=group(a.body),ink=0x145051,dye=0x70ecda;
+  g.visible=false;
+  if(a.id==='mp'){
+    g.name='Kurier 17 · Mantel';
+    barrel(g,ink,6,-368,24,143);
+    for(let i=0;i<9;i++)barrel(g,i===1?brass:coal,6,-308-i*15,25,4);
+    for(const side of [-1,1]){
+      for(let j=0;j<3;j++)box(g,dye,29*side,-2,-52-j*13,4,34,6,-.38);
+      rod(g,ink,[side*23,-1,32],[side*26,-54,155],6);
+      box(g,brass,side*23,-32,105,15,22,12,.43);
+    }
+    barrel(g,steel,6,-438,22,8);
+    barrel(g,K,6,-443,14,5);
+    bevel(g,ink,0,1,-159,62,44,74,7);
+    legend(g,'K 17',-31.4,2,-157,53,21,-PI/2,0,'#8cfee6');
+  }else{
+    g.name='Prisma 7 · Messingoptik';
+    for(const z of [-167,-152,-45,-26]){
+      barrel(g,brass,75,z,31,9);
+      barrel(g,ink,75,z+4,32,3);
+    }
+    bevel(g,ink,0,76,-110,59,59,53,8);
+    cyl(g,brass,0,110,-110,15,13);
+    cyl(g,coal,0,118,-110,13,4);
+    for(let j=0;j<12;j++)box(g,white,14*Math.sin(j*PI/6),111,-110+14*Math.cos(j*PI/6),2,7,2);
+    bevel(g,iron,0,6,-643,46,43,91,8);
+    for(let j=0;j<3;j++)for(const k of [-1,1]){
+      box(g,K,k*22.8,6,-619-j*18,3,23,10);
+      box(g,brass,k*29,-16,-154-j*18,4,46,7,.35);
+    }
+    barrel(g,brass,6,-688,17,7);barrel(g,K,6,-693,12,4);
+    box(g,ink,-27.5,-11,-279,5,31,119);
+    legend(g,'PRISMA 7',-30.2,-10,-279,99,21,-PI/2,0,'#ffd880');
+  }
+}
 export function firearm(parent,id,side=1){
   const body=group(parent),a={body,id,side};
   body.name=id+(side<0?'-L':'-R');
@@ -521,6 +559,7 @@ export function firearm(parent,id,side=1){
   else if(id==='revolver')revolver(a);
   else if(id==='bow')crossbow(a);
   else repeater(a,id);
+  if(id==='mp'||id==='rifle')signature(a);
   for(const name of ['mag','slide','rotor','knob','fold','gate','pump','arrow','bolt']){
     if(a[name])a[name].name=name;
   }

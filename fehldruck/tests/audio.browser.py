@@ -71,12 +71,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             if(val instanceof AudioBuffer)labels.set(val,key)
             return store.call(this,key,val)
           }
-          window.starts=[]
+          window.starts=[];window.fields=[]
           AudioBufferSourceNode.prototype.start=function(t,...args){
             const v={when:t,now:this.context.currentTime,src:this,low:18000,pan:0,gains:[],offset:args[0],length:args[1]}
             v.name=labels.get(this.buffer)
             for(let n=next.get(this);n;n=next.get(n)){
-              if(n instanceof BiquadFilterNode){v.low=n.frequency.value;v.filter=n}
+              if(n instanceof BiquadFilterNode&&n.type==='lowpass'){v.low=n.frequency.value;v.filter=n}
               if(n instanceof StereoPannerNode){v.pan=n.pan.value;v.stereo=n}
               if(n instanceof GainNode){
                 if(!v.gains.length)v.gain=n.gain.value
@@ -88,6 +88,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           }
           AudioNode.prototype.connect=function(dst,...args){
             next.set(this,dst)
+            if(this instanceof ConvolverNode){
+              const measure=this.context.createAnalyser()
+              measure.fftSize=4096
+              nativeConnect.call(this,measure)
+              fields.push({node:this,measure})
+            }
             if(dst instanceof AudioDestinationNode){
               const meter=window.meter=this.context.createAnalyser()
               meter.fftSize=4096
@@ -565,14 +571,115 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             q.mode='play';a.update(q,.016)
             ok(!a.stats().reading&&a.stats().loops===starts.filter(v=>v.src.loop&&v.name!=='winchWheel').length,'Kurbel läuft weiter')
           }
+          // Der Zusatzweg wird im Test direkt hinter beiden Faltungen
+          // abgegriffen. Das Messsignal gelangt nicht zurück zum Ausgang.
+          const spaces=[]
+          for(const [x,z,area] of [[77,15,'office'],[30,21,'rotary']]){
+            a.reset();starts.length=fields.length=0
+            const q=session();Object.assign(q.p,{x,z,y:area==='office'?5:0})
+            q.t=4
+            a.update(q,.04)
+            ok(a.shot('pistol')&&fields.length===2,'Faltungsfelder '+area)
+            ok(a.stats().room===area&&a.stats().hall.fields===2,'Raumzuordnung '+area)
+            ok(fields.every(v=>v.node.buffer.numberOfChannels===2&&v.node.buffer.sampleRate===meter.context.sampleRate),'Stereofeld '+area)
+            const [early,late]=fields
+            ok(early.node.buffer.duration<.24&&late.node.buffer.duration>.8,'Raumgrössen')
+            const peak=[0,0]
+            for(let i=0;i<7;i++){
+              await audioWait(30)
+              for(let j=0;j<2;j++){
+                fields[j].measure.getFloatTimeDomainData(d)
+                peak[j]=Math.max(peak[j],...d.map(Math.abs))
+              }
+            }
+            ok(peak.every(v=>v>.00001),'kein Hall '+area+' '+peak)
+            spaces.push(peak)
+            ok(a.shot('mp')&&a.stats().hall.fields===2&&fields.length===2,'Faltung pro Einzelschuss')
+            q.mode='table';a.update(q,.01)
+            ok(!a.stats().hall.fields,'Hall in der Lektüre')
+          }
+          ok(spaces[1][1]>spaces[0][1]*3&&spaces[0][0]>spaces[1][0]*1.15,'Halle und Büro '+spaces)
+          a.reset();const moving=session();moving.t=10
+          a.update(moving,.016);starts.length=0
+          for(const side of [-1,1]){
+            moving.t+=.15
+            ok(a.play('whiz',null,{id:'rifle',side,miss:.31}),'Vorbeiflug fehlt')
+            const src=starts.at(-1)
+            ok(src.name.startsWith('whiz')&&Math.sign(src.pan)===side,'Vorbeiflug im falschen Ohr')
+            ok(!a.play('whiz',null,{id:'rifle',side,miss:.77}),'Doppelte Fahne')
+            ok(!a.play('whiz',null,{id:'rifle',side,miss:2.3}),'Entfernungsgrenze')
+          }
+          ok(a.stats().passes===2,'Vorbeiflugzähler')
+          a.reset();moving.p.speed=5.8
+          for(let j=0;j<31;j++){moving.t+=.2;a.update(moving,.2)}
+          const stress=a.stats().stress
+          ok(a.stats().fatigue>.96&&stress>.49,'Belastung steigt nicht '+stress)
+          for(const key of ['heartbeat','inhale','exhale'])ok(starts.some(v=>v.name.startsWith(key)),key+' fehlt')
+          moving.p.speed=0;moving.p.crouch=true
+          for(let j=0;j<58;j++){moving.t+=.2;a.update(moving,.2)}
+          ok(a.stats().fatigue===0&&a.stats().stress<.01,'Erholung')
+          const scoreLayers=[]
+          for(const [stage,beat,pattern] of [[0,0,'bass'],[1,13,'countWheel'],[2,0,'wireBass'],
+              [3,1,'brakeBow'],[3,2,'railDrum']]){
+            a.reset();starts.length=0
+            const s=session();s.alert=Math.min(stage,2);s.p.hp=stage===3?30:100
+            s.t=beat?(.15625*(beat-.1)):0
+            a.update(s,.016)
+            ok(a.stats().pressure===stage&&present(pattern),'Eskalation '+stage+' '+pattern+' '+starts.map(v=>v.name))
+            scoreLayers.push(pattern)
+          }
+          const loads=[]
+          for(const load of ['normal','hard','soft']){
+            a.reset();starts.length=0
+            ok(a.shot('carbine',load==='soft',null,6,'',false,null,load),'Ladung '+load)
+            const [dry,wet]=starts
+            if(load!=='normal')ok(present(load+'Load'),'kein Ladesignal '+load)
+            loads.push([dry.gain,wet.gain,dry.low])
+          }
+          ok(loads[2][0]<loads[0][0]*.7&&loads[2][1]<loads[0][1]*.28&&loads[2][2]<5100,'Leuchtspur '+loads)
+          const menu=[]
+          for(const [id,variant,load] of [['rifle','prisma','hard'],['mp','kurier','soft']]){
+            a.reset();starts.length=0
+            ok(a.shot(id,false,null,5,variant,false,null,load)&&present(variant+'0')&&present(load+'Load'),variant)
+            menu.push(starts[0].name)
+          }
+          for(const key of ['doorKick','furnitureBreak','pipeBurst','shortCircuit','secretOpen','tedCall','rearmGun','throughWood','throughPaper']){
+            a.reset();starts.length=0;a.update(moving,.04)
+            ok(a.play(key,[moving.p.x+1.7,moving.p.y+1.6,moving.p.z],'water'),key+' Kontakt')
+            const contact=starts.at(-1)
+            ok(contact.pan>.17&&contact.name===(key==='pipeBurst'?'waterBurst':key==='tedCall'?'mew':key),key+' Ort')
+          }
+          a.reset();starts.length=0
+          const plant=session()
+          plant.p.z=33;plant.p.x=55;plant.t=6
+          plant.damage.wasserFalz={at:3,level:1};plant.damage.dampfSued={at:3,level:1}
+          a.update(plant,.016)
+          ok(present('waterJet')&&present('steamJet')&&a.play('pipeBurst',[55,1,33],'steam')&&present('steamBurst'),'Rohrbruch')
+          await audioWait(130)
+          const water=starts.find(v=>v.name==='waterJet'),steam=starts.find(v=>v.name==='steamJet')
+          const oldWater=water.gains[0].value,oldSteam=steam.gains[0].value
+          plant.t=11;a.update(plant,.1);await audioWait(365)
+          ok(steam.gains[0].value<oldSteam*.09&&water.gains[0].value>oldWater,'Dampf nicht abgeklungen')
+          plant.t=15.5;a.update(plant,.1);await audioWait(420)
+          ok(water.gains[0].value<oldWater*.09,'Wasser nicht abgeklungen')
+          a.reset();a.set({phoneMix:true});await audioWait(250)
+          const eq=a.stats().eq
+          ok(a.stats().phoneMix&&eq[0]<-7&&eq[1]>2.5&&eq[2]<-2.6,'Lautsprecher-EQ '+eq)
+          ok(a.shot('rifle',false,null,4,'prisma'),'Telefon')
+          await audioWait(80)
+          ok(meterPeak()>.002&&meterPeak()<1,'Telefonpegel')
+          a.set({phoneMix:false});await audioWait(250)
+          ok(a.stats().eq.every(value=>Math.abs(value)<.04),'Kopfhörer-EQ')
+          const overtime={spaces,stress,eq,menu,loads,scoreLayers}
           a.reset();a.pause()
-          return {mono,power,backing,wallSide,files:a.stats().files,voices:checkedLines.size,replies,reports,returns,assignments,returnsExtra,finales,peaks:[Math.min(...peaks),Math.max(...peaks)],
+          return {mono,overtime,power,backing,wallSide,files:a.stats().files,voices:checkedLines.size,replies,reports,returns,assignments,returnsExtra,finales,peaks:[Math.min(...peaks),Math.max(...peaks)],
             cadence:paired.at(-1)-paired.at(-2),collar,gate:[shut.low,open.low],belt:[high,beltLow],
             pane:[windowClosed.low,windowOpen.low],dispatch:[gateDown.low,gateUp.low],cues:cues.length,
             hitDelayMs:Math.round(1000*(farHit.when-farHit.now)),reading:true,
             ownShots:loaded.ownShots,active:loaded.active,stolen:loaded.stolen,loops}
         }""")
         print(metrics)
+        print('Zusatzprüfung',metrics['mono'],metrics['files'],metrics['voices'],metrics['overtime'],flush=True)
         assert metrics['mono'] is mono,metrics
         assert not errors,errors
         page.close()

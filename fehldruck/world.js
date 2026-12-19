@@ -1,3 +1,5 @@
+import {serviceWing} from './world-nebenwege.js';
+import {emergency} from './nebenwege.js';
 import {lightFittings,windowPiece} from './world-damage.js';
 import {lamps,solids,ramps,decks,gateLift,rails,machineClock} from './layout.js';
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
@@ -146,20 +148,22 @@ export function buildWorld(scene){
   sign('HAKEN',29,3.25,26.02,1.6,.36,0,black,petrol);
   street(k,prints,moving,fadeGroup,scene);
   furnish(k,prints,moving,fadeGroup);
+  serviceWing(k,moving);
   finish();
-  return {update(s,dt=0) {
+  return {update(s,dt=0,options={}) {
     const f=s.flags||{};
     const phase=machineClock(s);
     uniforms.tick.value=phase;
     uniforms.blackout.value=+!!f.power;
     // Gleiches Nachlassen an den Figuren im direkten Umfeld der Leuchte.
-    let shadow=f.power&&s.p.x>64&&s.p.z<32?.48:0;
+    uniforms.circuits.value.set(s.damage?.stromNord?1:0,s.damage?.stromSued?1:0);
+    let shadow=emergency(s,s.p)||f.power&&s.p.x>64&&s.p.z<32?.48:0;
     for(const b of lamps)if(s.damage?.[b.damageId]?.level){
       const r=Math.hypot(s.p.x-b.x,s.p.z-b.z)/b.radius;
       if(r<1)shadow=Math.max(shadow,.48*(1-r*r));
     }
     lightSky.intensity=1.69*(1-shadow);key.intensity=2.12*(1-shadow);
-    for(const advance of moving)advance(s,dt,phase);
+    for(const advance of moving)advance(s,dt,phase,options);
   }};
 }
 

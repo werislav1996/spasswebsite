@@ -29,7 +29,7 @@ export const solids = [];
 // Dieselben Abschnitte ergeben Handlauf und Körperkollision. Die Lücken liegen an der
 // Leiter und an zwei nach unten offenen Übergabestellen für Material.
 export const rails = [
-  [24,6,33,6,5],[24,10,29,10,5],[29,10,29,19.92,5],[33,6,33,16,5],
+  [24,6,29.85,6,5],[32.35,6,33,6,5],[29.85,4,29.85,6,5],[32.35,4,32.35,6,5],[24,10,29,10,5],[29,10,29,19.92,5],[33,6,33,16,5],
   [33,16,40,16,5],[42,16,64,16,5],[29,20,29.88,20,5],[32.3,20,64,20,5],
   [47,36,64,36,5],[47,40,51,40,5],[53.4,40,64,40,5],[33,26,33,30,1]
 ];
@@ -94,10 +94,10 @@ export function gateLift(s,name) {
 export const ramps = [
   // Bounds, axis, height at min, height at max.
   [12,24,6,10,'x',0,5], [37,47,36,40,'x',0,5], [91,97,46,58,'z',5,0],
-  [26,28,26,30,'x',0,1],
+  [26,28,26,30,'x',0,1], [16,28,.76,3.51,'x',0,5],
 ];
 export const decks = [
-  [24,33,6,10,5], [29,33,10,16,5], [29,64,16,20,5], [28,33,26,30,1],
+  [28,33.7,.4,4,5], [29.85,32.35,4,6,5], [24,33,6,10,5], [29,33,10,16,5], [29,64,16,20,5], [28,33,26,30,1],
   [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5],
 ];
 export function floorAt(x,z,y=0,s) {
@@ -117,7 +117,10 @@ export function floorAt(x,z,y=0,s) {
       if(x>=a&&x<=b&&z>=c&&z<=d&&y>=h-.64)floor=Math.max(floor,h);
     return floor;
   }
-  if (z<4 || z>84 || x<0 || x>104 || (z<66 && (x<4||x>100))) return -50;
+  // Nur die Anbauten verschieben die bisherige Werkgrenze.
+  const west=x>=.4&&x<4&&z>=40&&z<=64.5
+  const north=z>=.4&&z<4&&x>=6&&x<=33.7
+  if(!west&&!north&&(z<4||z>84||x<0||x>104||(z<66&&(x<4||x>100))))return -50;
   for (const [x0,x1,z0,z1,a,h0,h1] of ramps) {
     if (x>=x0 && x<=x1 && z>=z0 && z<=z1) {
       const top=h0+(h1-h0)*(a==='x'?(x-x0)/(x1-x0):(z-z0)/(z1-z0));
@@ -184,7 +187,26 @@ east(64,72,66,1.1,4.2,'glass'); windowRun('rampe',72,80,66,true,1.1,4.2,3); east
 east(83.46,89,66,1.1,4.2,'glass'); windowRun('ost',89,97,66,true,1.1,4.2,3); east(97,100,66,1.1,4.2,'glass');
 east(81.34,83.46,66,1.1,2.1,'glass'); east(81.34,83.46,66,4.34,.96,'glass'); east(64,100,66,5.3,4.7,'plaster');
 east(100,104,66,0,3,'wire');
-south(4,66,4); south(4,66,100); east(4,100,4);
+// Alte Botenkammer mit niedriger Aktenrutsche. Die zweite Öffnung ist
+// auch aus dem Hof nur geduckt begehbar. Beide Wege bleiben freiwillig.
+south(4,42.6,4);south(42.6,44.5,4,1.34,8.66,'lintel');south(44.5,59.9,4)
+south(59.9,62.1,4,2.48,7.52,'lintel');south(62.1,66,4);south(4,66,100)
+south(40,64.5,.4,0,3.45,'brick',.24)
+east(.4,4,40,0,3.45,'brick',.24);east(.4,4,64.5,0,3.45,'brick',.24)
+prop('chute','metal',3.1,43.55,1.8,.3,1.9,1.34)
+east(2.2,4,42.6,0,1.34,'partition',.1);east(2.2,4,44.5,0,1.34,'partition',.1)
+// Retusche mit Aussentreppe zum Nordsteg. Der Dachweg führt in
+// dieselbe Halle zurück, ohne die Werkskarte oder die Redaktion zu umgehen.
+east(4,9,4);east(9,11.4,4,2.48,7.52,'lintel');east(11.4,29.85,4)
+east(29.85,32.35,4,0,5);east(29.85,32.35,4,7.48,2.52,'lintel');east(32.35,100,4)
+east(6,16,.4,0,3.5,'brick',.24);south(.4,4,6,0,3.5,'brick',.24)
+south(.4,4,33.7,0,6.3,'brick',.24);east(28,33.7,.4,0,6.3,'brick',.24)
+east(28,33.7,.4,6.3,1.36,'wire',.12);south(.4,4,33.7,6.3,1.36,'wire',.12)
+prop('recordDesk','wood',1.14,51.54,.88,.96,1.88)
+prop('recordDesk','wood',7.79,1.08,1.86,.96,.89)
+prop('parcels','paper',1.1,55,.96,1.12,2.05).penetrable=true
+prop('parcels','paper',1.1,57.36,.96,1.28,1.36).penetrable=true
+prop('parcels','paper',13.51,1.05,2,1.2,.92).penetrable=true
 south(32,66,34,0,3.5); south(32,66,34,3.5,4,'glass'); south(32,66,34,7.5,2.5);
 prop('kiosk','wood',13,74.5,4.55,3.25,5);
 desk(15.62,74.5,.72,4.95,0,'counter',1.01);
@@ -294,6 +316,29 @@ export const inkCans=[[22.8,15.405],[43.21,55.205],[59.84,46.755]].map(([x,z],i)
   can.damageId='farbe'+i
   return can
 })
+// Die Seitenflügel und ihre Installationen werden gemeinsam registriert.
+export const workshop=[]
+function fixture(id,kind,mat,x,z,w,h,d,base=0){
+ const b=prop(kind,mat,x,z,w,h,d,base)
+ b.damageId=id;workshop.push(b)
+ return b
+}
+fixture('bogenWest','serviceDoor','wood',4,61,.163,2.46,2.2)
+fixture('bogenNord','serviceDoor','wood',10.2,4,2.4,2.46,.163)
+fixture('bogenOben','serviceDoor','wood',31.1,4,2.5,2.46,.163,5)
+fixture('schrankWest','sideboard','wood',1.19,47,.79,1.23,1.84).penetrable=true
+fixture('schrankNord','sideboard','wood',61.95,4.7,2.1,1.23,.79).penetrable=true
+fixture('schrankSued','sideboard','wood',98.98,64.29,.79,1.23,1.67).penetrable=true
+fixture('wasserWest','waterLine','metal',.88,59.66,.49,.54,.6,1.17)
+fixture('wasserFalz','waterLine','metal',56.1,32.61,.6,.54,.49,1.17)
+fixture('dampfNord','steamLine','metal',34.2,4.59,.6,.54,.49,1.24)
+fixture('dampfSued','steamLine','metal',34.56,48.17,.49,.54,.6,1.24)
+fixture('stromNord','breaker','metal',15.76,4.52,.78,1.02,.48,1.1)
+fixture('stromSued','breaker','metal',41,32.55,.78,1.02,.48,1.1)
+fixture('korbWest','bin','metal',1.53,53.26,.56,.77,.56)
+fixture('korbNord','bin','metal',12.17,1.1,.56,.77,.56)
+fixture('korbSued','bin','metal',97.98,64.11,.56,.77,.56)
+for(const b of solids)if(b.kind==='partition'||b.kind==='stack')b.penetrable=true
 export const breakables=solids.filter(b=>b.damageId);
 // Jede Lage löst sich in 0,37 s. Bei einem unmittelbaren Doppeltreffer läuft
 // die Rolle vom ersten Treffer an ohne Rücksprung bis auf den Restkern.
@@ -320,6 +365,19 @@ export function tedPosition(s) {
       z:76.41-2.08*run-.31*ease(jump),yaw:1.57+1.57*ease((a-.34)/.34)+1.24*ease((a-1.12)/.36)+2.59*onStack-.84*curl,
       flap:ease(a/.145)*(1-ease((a-.45)/.28)),crouch:1-ease((a-.25)/.24),gait:a<1.31?1:0,
       jump,curl,returning:true,visible:true};
+  }
+  // Ted läuft aus der Wandklappe zum mechanischen Riegel, streckt
+  // die Pfote und verschwindet auf demselben Weg hinter den Paketen.
+  for(const [flag,key,north] of [['catBell','bellAt',false],['catVan','catVanAt',true]]){
+    const age=t-s[key]
+    if(!f[flag]||!(age>=0&&age<3.69))continue
+    const out=ease(age/1.13),back=ease((age-2.57)/1.12)
+    const u=out-back,jump=cut((age-1.04)/.72),turn=ease((age-1.81)/.58)
+    const latch=ease((age-1.11)/.23)*(1-ease((age-1.44)/.25))
+    const y=.02+.48*Math.sin(Math.PI*jump)+(north?5:0)
+    return {x:north?33.54-1.67*u:4.72,y,z:north?3.28:64.31-2.45*u,
+      yaw:(north?-Math.PI/2:Math.PI)+turn*Math.PI+1.16*latch,
+      visible:true,duct:true,crouch:1-u,latch,jump,gait:age<1.1||age>2.57?1:0}
   }
   if(f.stopped&&Number.isFinite(s.stopAt)){
     const a=t-s.stopAt,leap=cut(a/.59);

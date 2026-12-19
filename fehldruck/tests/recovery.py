@@ -78,6 +78,45 @@ def lifecycle(run):
           "Tabwechsel, Zeitstillstand und Rückkehr mit Ton bestanden.",flush=True)
 
 
+def graphics_and_report(browser,origin):
+    run=Run(browser,origin,True,None)
+    p=run.page
+    try:
+        p.goto(origin+'/fehldruck/?spieltest=1')
+        run.menu()
+        run.click('#new')
+        run.enter()
+        run.fingers('Start',(124,292),(440,164),run.center('[data-key="fire"]'))
+        run.wait('probe.peak>=3')
+        run.frames(6)
+        run.fingers('End')
+        run.resize(390,844)
+        run.frames(8)
+        p.evaluate("""() => {
+          window.extension=document.querySelector('#view').getContext('webgl2').getExtension('WEBGL_lose_context')
+          window.extension.loseContext()
+        }""")
+        run.visible('#loading')
+        run.wait("observation()[0]==='paused' && mixer().paused")
+        frozen=p.evaluate('observation()')
+        p.wait_for_timeout(320)
+        assert p.evaluate('observation()')==frozen
+        p.evaluate('window.extension.restoreContext()')
+        run.wait("document.querySelector('#loading').hidden")
+        run.resume()
+        run.wait(f"observation()[0]==='play' && observation()[4]>{frozen[4]+.2}")
+        run.pause()
+        with p.expect_download() as receipt:
+            p.locator('#escape').get_by_text('Testbericht lokal speichern').tap()
+        text=receipt.value.path().read_text('utf8')
+        for expected in ('Bildtakt ','Hoch und Quer','Finger gleichzeitig bis 3','Telefonklang an','Patronen geborgen'):
+            assert expected in text,text
+        run.check()
+        print('WebGL-Verlust, Wiederherstellung und lokaler Bericht mit Bildtakt und drei Fingern bestanden.',flush=True)
+    finally:
+        run.context.close()
+
+
 def formats(browser,origin,mobile):
     run=Run(browser,origin,mobile,None)
     p=run.page
@@ -128,6 +167,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(TestSite,directory=args.root.re
         p.wait_for_load_state('networkidle')
         p.close()
         assert not errors,errors
+        graphics_and_report(b,base.rstrip('/'))
         for mobile in (False,True):
             formats(b,base.rstrip('/'),mobile)
         print('WebGL-Hinweis, Rücklink, Speichersperre, Tod, automatische Wiederaufnahme, Pause und Fortsetzen bestanden.')

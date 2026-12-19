@@ -1,5 +1,6 @@
+import {book,mastered} from './bilanz.js';
 import {current,GUNS,weaponView,weaponSpec} from './weapons.js';
-import {PI,bake,group,plateLight,glove,sleeve,join} from './arms-mesh.js';
+import {PI,bake,group,plateLight,glove,sleeve,join,brass,coal,cyl,box} from './arms-mesh.js';
 import {firearm} from './arms-models.js';
 import {props,act} from './arms-actions.js';
 import {workPose,workHands} from './arms-work.js';
@@ -368,6 +369,10 @@ function mount(rig,s,a,view){
     a.brake.visible=w.variant==='sturm';
     if(a.brake.visible)front+=52;
   }
+  if(a.print){
+    a.print.visible=id==='mp'?w.variant==='kurier':w.variant==='prisma';
+    if(a.print.visible)front=id==='mp'?446:696;
+  }
   a.flash.position.z=-front-4;
   if(a.plume){
     const hot=id==='double'||id==='pump'||id==='rifle'||id==='revolver'||id==='lever'||
@@ -547,6 +552,15 @@ export function createArms(){
     h.g.name=side<0?'Hand-L':'Hand-R';
     rig[side<0?'L':'R']=h;
     h.sleeve=sleeve(root,side);
+    // Der Meisterstreifen ist auf die Manschette der führenden Hand genäht.
+    if(side>0){
+      const seal=rig.seal=group(h.sleeve);seal.name='Meisterprägung';
+      cyl(seal,brass,0,.413,0,51,.089);
+      for(const edge of [-1,1])cyl(seal,coal,0,.414+edge*.052,0,51.5,.012);
+      for(let i=0;i<12;i++){
+        const a=i*PI/6;box(seal,coal,51*Math.sin(a),.413,51*Math.cos(a),6,.051,2,0,a,0);
+      }
+    }
   }
   bake(root);
   // Geometrie und Material teilen, den Ladestand getrennt darstellen.
@@ -558,6 +572,7 @@ export function createArms(){
   function render(renderer,s,dt,options={}){
     if(s.w.outgoing)s={...s,w:weaponView(s.w)};
     const {w,t,p}=s,id=current(w).id;
+    rig.seal.visible=mastered(book,id);
     const canvas=renderer.domElement,aspect=canvas.width/Math.max(1,canvas.height);
     if(camera.aspect!==aspect){
       camera.aspect=aspect;

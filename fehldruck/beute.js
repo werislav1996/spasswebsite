@@ -1,6 +1,6 @@
 // Die sieben neuen Fundstücke liegen an tatsächlich begehbaren Arbeitsplätzen.
 // Auch bei einem Tausch bleibt das abgelegte Exemplar mit seinem Ladestand erhalten.
-import {GUNS,current,pickup,weaponSpec} from './weapons.js'
+import {maxReserve,current,pickup,weaponSpec} from './weapons.js'
 import {dist,clear,eyes,sound} from './space.js'
 
 export const specials={
@@ -17,7 +17,7 @@ export function compatible(w,g){
  return g.id==='pistol'?w.slots[0]:w.slots.find(q=>q?.id===g.id)
 }
 function space(g){
- const max=({bow:15,double:24,bar:0})[g.id]??GUNS[g.id].cap*5
+ const max=maxReserve(g.id)
  return Math.max(0,max-g.reserve)
 }
 export function rounds(w,g){
@@ -45,6 +45,14 @@ function transfer(s,g,emit,pos){
  sound(emit,'lootAmmo',pos,g.id)
  emit({type:'salvage',id:g.id,amount:n})
  return n
+}
+// Funde im selben Griff erscheinen als gemeinsame Quittung, getrennt je Waffe.
+export function receipt(list,t,id,amount,name){
+ const recent=list.filter(q=>t>=q.at&&t-q.at<1.76)
+ const row=recent.find(q=>q.id===id)
+ if(row){row.amount+=amount;row.at=t}
+ else recent.push({id,name,at:t,amount})
+ return recent
 }
 export function take(s,key,index,pos,emit){
  const e=key==='loot'?s.enemies[index]:null

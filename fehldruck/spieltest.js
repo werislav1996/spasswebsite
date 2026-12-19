@@ -19,13 +19,30 @@ const room=p=>{
 }
 
 export function sessionReport(names){
- let rows,seen,op=null
+ let rows,seen,op=null,lastRow
  function reset(id=null){
   op=id
-  rows=(op?editions[op].sections:names.slice(1,6)).map(name=>({name,active:0,read:0,deaths:0,shots:{},path:[]}))
+  rows=(op?editions[op].sections:names.slice(1,6)).map(name=>({name,active:0,read:0,deaths:0,shots:{},path:[],ammo:0,frames:0,ms:0,slow:0,formats:0,peak:0,mix:0,plus:false}))
   seen=new Set()
+  lastRow=null
  }
  reset()
+ // Nur Summen pro Abschnitt. Keine Gerätekennung, Eingabepositionen oder Bildinhalte.
+ function frame(s,ms,portrait,fingers,phoneMix){
+  if(s.practice||s.mode!=='play'||!(ms>0)){lastRow=null;return}
+  if((s.op??null)!==op)reset(s.op)
+  const r=rows[s.stage-1]
+  if(!r){lastRow=null;return}
+  r.formats|=portrait?1:2
+  r.mix|=phoneMix?1:2
+  r.peak=Math.max(r.peak,fingers)
+  r.plus=!!s.plus
+  if(lastRow===r){
+   r.frames++;r.ms+=ms
+   if(ms>50)r.slow++
+  }
+  lastRow=r
+ }
  function sample(s){
   if(s.practice)return
   if((s.op??null)!==op)reset(s.op)
@@ -43,6 +60,7 @@ export function sessionReport(names){
   if(s.practice)return
   if((s.op??null)!==op)reset(s.op)
   const row=rows[s.stage-1]
+  if(e.type==='salvage')row.ammo+=e.amount
   if(e.type==='dead'){row.deaths++;row.path.push('†')}
   const weapon=e.type==='shot'?GUNS[e.id].name:e.type==='boom'?'Satzfehler':null
   if(weapon)row.shots[weapon]=(row.shots[weapon]||0)+1
@@ -51,9 +69,13 @@ export function sessionReport(names){
   const out=['FEHLDRUCK  /  Spieltest  /  '+(op?editions[op].name:'Druckhaus'),'Aktive Spielzeit inkl. neuer Versuche, Lesen und Rätsel separat.',
    op?'Nur dieser Tab. Die Folge zeigt die offenen Arbeitsaufträge.':'Nur dieser Tab seit Beginn der Aufzeichnung. Bereiche sind aus der Position geschätzt.', '']
   for(const r of rows){
-   out.push(r.name,'Spiel '+seconds(r.active)+'  ·  Lesen und Rätsel '+seconds(r.read)+'  ·  Tode '+r.deaths,
+   out.push(r.name+(r.plus?' · Ausgabe+':''),'Spiel '+seconds(r.active)+'  ·  Lesen und Rätsel '+seconds(r.read)+'  ·  Tode '+r.deaths,
     'Weg '+(r.path.join(' → ')||'–'),
-    'Schüsse und Granaten '+(Object.entries(r.shots).map(([id,n])=>id+' × '+n).join(', ')||'–'),'')
+    'Schüsse und Granaten '+(Object.entries(r.shots).map(([id,n])=>id+' × '+n).join(', ')||'–'),
+    'Patronen geborgen '+r.ammo)
+   if(r.frames)out.push('Bildtakt '+(r.frames*1000/r.ms).toFixed(1).replace('.',',')+' Bilder/s · '+r.slow+' von '+r.frames+' Abständen über 50 ms',
+    'Ansicht '+['–','Hoch','Quer','Hoch und Quer'][r.formats]+' · Finger gleichzeitig bis '+r.peak+' · Telefonklang '+['–','an','aus','gewechselt'][r.mix])
+   out.push('')
   }
   const missed=Object.entries(documents).filter(([id])=>!seen.has(id)).map(([,q])=>q.title)
   if(!op)out.push('In dieser Sitzung ungeöffnete Indizien',missed.join(', ')||'Alle gelesen.','')
@@ -61,11 +83,15 @@ export function sessionReport(names){
     'Welche Warnung oder Stimme ging im Geräusch der Maschinen unter?')
   return out.join('\n')
  }
- return {sample,event,reset,report}
+ return {sample,event,frame,reset,report}
 }
 
 export function observe(names){
- const log=sessionReport(names)
+ const log=sessionReport(names),active=new Set()
+ addEventListener('pointerdown',e=>{if(e.pointerType==='touch')active.add(e.pointerId)},true)
+ for(const name of ['pointerup','pointercancel'])addEventListener(name,e=>active.delete(e.pointerId),true)
+ addEventListener('blur',()=>active.clear())
+ document.addEventListener('visibilitychange',()=>active.clear())
  const buttons=['escape','credits','report'].map(id=>{
   const button=document.createElement('button')
   button.textContent='Testbericht lokal speichern'
@@ -78,7 +104,9 @@ export function observe(names){
   document.querySelector(id==='credits'?'.outro':'#'+id).append(button)
   return button
  })
- return {...log,begin(s,fresh){
+ return {...log,
+  frame(s,ms,mix){log.frame(s,ms,innerWidth<innerHeight,active.size,mix)},
+  begin(s,fresh){
   if(fresh&&!s.practice)log.reset(s.op)
   for(const b of buttons)b.hidden=!!s.practice
  }}

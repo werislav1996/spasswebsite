@@ -1,5 +1,49 @@
 # FEHLDRUCK · Prüfung vom 19. Dezember 2026
 
+## Phase 6 · Werksschutz, Nebenwege und Laufbahn
+
+[Aufgabenliste](PHASE-6.md) · [Wegbeschreibung](NEBENWEGE.md) · [Ton](TON.md) · [Stufenvergleich](tests/STUFEN.md) · [Gerätetest](SPIELTEST.md)
+
+Die Spielfahrten verwenden aufgezeichnete oder berechnete Eingaben. Die Browserprüfungen für einzelne Szenen stellen zusätzlich Kameras, Spielzustände und Zeitpunkte im Testfenster ein. Die Auswertung trennt diese Prüfungen von einem freien menschlichen Durchgang.
+
+| Bereich | Ergebnis |
+| --- | --- |
+| 6A · Munition und Zielwahl | Die Korrex erreicht an der Kiste 60 Reservepatronen. Eine volle Reserve verbraucht die Kiste nicht. Zweimal vier ergibt [eine Meldung über acht](previews/sammelbetrag.jpg). [Zwei Ziele](previews/zielwahl-touch.jpg) lassen sich über X und Antippen des Zählers wechseln. Die Westtür sperrt verdeckte Beute. |
+| 6A · Historische Daten | `tests/altstaende.py` erzeugte 162 Kampagnenstände aus 27 Fahrten und 140 Einsatzstände aus vier Serien. Alle 302 luden und liefen zwölf Simulationstakte weiter. Bei alter Besetzung wurde eine Kopie umgestellt und mit den bisherigen Waffen, Werten und Entscheidungen geprüft. Im Browser wurde die alte Fassung nach dem Wechsel wiederhergestellt. Bei gesperrtem Speicher unterbleibt der Wechsel. |
+| 6B · Wachen | `tests/dienst6.mjs` prüft Bergung, Feuerschutz, Rückzug, Spuren und Dienstgrade sowie fünf Stürze mit stiller Endlage. Beim Laden während einer Salve, beim Nachladen und nach dem Magazinwechsel blieben 6, 4 und 4 Schuss in der geborgenen MP. Jede der sechs Karten hat einen eigenen Zwischengegner. |
+| 6C · Ausrüstung | 15 Waffen, 53 sichtbare Ladestände, 220 Abbrüche vor und nach Lademarken und 728 Inspektionsabbrüche. Die [Prisma 7](previews/prisma-7.jpg) und die [Kurier 17](previews/kurier-17.jpg) sind Umbauten mit eigener Geometrie, Optik oder Dämpfer, Klang und Schussverhalten. Dünne Holz- und Papierflächen wurden auf Durchschuss, berechnete Austrittsstelle und verbleibenden Schaden geprüft. |
+| 6D · Druckhaus | Die Simulation erreichte beide Nebenwege zu Fuss, einschliesslich geduckter Aktenrutsche und Dach. Zwei Riegel für Ted, zwei Geschichten und 15 Schadensstellen wurden geprüft. Im Browser wurden beide Funde mit F und Touch bestätigt. [Botenzimmer](previews/botenzimmer.jpg) · [Retusche im Hochformat](previews/retusche-hoch.jpg) · [Notlicht](previews/notlicht.jpg) |
+| 6E · Ton | 379 eigene Effekte und Instrumentenklänge, 140 synthetisierte deutsche Zeilen und drei Ted-Laute ergeben 522 Clips. Chrome lud sie in Stereo und emuliertem Touch-Mono. Vier Musikstufen, Reflexionen, Vorbeiflüge, Atem, Puls, der Wechsel der Telefonabstimmung und die ausbleibende Antwort eines gefallenen Partners sind im [Tonprotokoll](TON.md) erfasst. Der Deckungsdialog wurde auch mit 2,62 Sekunden künstlichem Vorsprung der Spieluhr geprüft. Die Antwort wartet auf das tatsächliche Ende der Frage. |
+| 6F · Laufbahn | Alle 15 Meisterschaften, sechs Bedingungen, Freischaltpunkte und die fünf Ränge wurden in der Simulation geprüft. Sämtliche Zeitprüfungen liefen mit gezielten Schüssen bis zum Erfolg und separat bis zum Fristablauf. Die erneute Prüfung verschlechterte die Bestmarke nicht. [Bilanz](previews/laufbahn.jpg) · [Setzkasten](previews/setzkasten.jpg) · [Neue Ausgabe+](previews/ausgabe-plus.jpg) |
+| Spielfahrten | Zweimal 84 von 84 Fahrten mit allen drei Stufen und zwei Eingabeprofilen. Vier zusätzliche Wege mit Ausgabe+ auf Normal erreichten alle sechs Kontrollpunkte und den Abspann. Chrome erreichte auf den vier regulären Kampagnenwegen den Abspann und den Neustart, dazu alle vier Titelseiten, Teds Zusatzweg und die Schlusswertung der fünf Sondereinsätze. |
+| Browser und Touch | Chrome 159 und WebKit 26.6 am Windows-PC mit Desktop und emuliertem Touch sowie Firefox 155 am Desktop. Ausgaben und Ausgabe+ bis zum Ende mit unabhängigen Spielständen und anschliessender Wiederaufnahme. In Chrome zusätzlich drei Finger, Waffenrad, Tabwechsel und Drehung in 844 × 390, 740 × 360, 390 × 844 und 1024 × 768. |
+| Grafikunterbrechung | Beim fünften raschen Neuladen meldete WebKit auf Windows während der Grafikvorbereitung einen Kontextverlust. Das Spiel wartet auf Wiederherstellung. Bei ausbleibender Antwort vor dem ersten Bild versucht es bei verfügbarem Sitzungsspeicher einmal einen neuen Seitenstart. Die anschliessenden Touch- und Speicherprüfungen liefen durch. Chrome pausierte nach absichtlich entzogenem WebGL-Kontext mitten im Spiel, behielt den Zustand und setzte nach Wiederherstellung fort. Der lokale Testbericht enthielt beide Formate, Bildtakt, drei Finger und Telefonklang. |
+| Leistung am PC | Chrome 159 mit Direct3D 11 auf einer Radeon 740M. Je 66 Messbilder. Bei 1366 × 768 lag der Median bei 16,7 ms und das 95. Perzentil bei 17,4 ms. Bei emulierten 844 × 390 waren es 16,7 und 17,3 ms. Diese kurze Lastprobe misst die PC-Grafikkarte. |
+
+**Offen bleibt 6A.5.** Beim Prüfen waren weder ein Android-Gerät über ADB noch ein iPhone verbunden. Die [Anleitung für beide Telefone](SPIELTEST.md) enthält auch den Klangvergleich am Gerät. Der ältere Erstspieltest F4 mit drei bis fünf unabhängigen Erwachsenen steht weiter aus.
+
+### Phase 6 erneut prüfen
+
+Im Verzeichnis `fehldruck` mit Node, Python, Playwright und den betreffenden Browsern ausführen. Die Prüfung historischer Daten braucht die Git-Historie. Bei den automatisierten Tests dienen die Eingriffe in die Zeitsteuerung nur der Reproduktion im Testfenster.
+
+```sh
+node tests/dienst6.mjs
+node tests/beute.mjs
+node tests/nebenwege.mjs
+node tests/laufbahn.mjs
+node tests/audio-bank.mjs
+node tests/stufen.mjs
+node tests/route.mjs direkt --plus
+python -B -X utf8 tests/altstaende.py
+python -B -X utf8 tests/nebenwege.py --gpu
+python -B -X utf8 tests/zeitlupe.py --gpu
+python -B -X utf8 tests/audio-hof.py --gpu
+python -B -X utf8 tests/recovery.py --gpu
+python -B -X utf8 tests/laufbahn.py --gpu
+python -B -X utf8 tests/laufbahn.py --browser webkit
+python -B -X utf8 tests/laufbahn.py --browser firefox
+```
+
 ## Phase 5 · Das Signal am Tor
 
 Für die Spielwege wurden Eingaben aufgezeichnet und unter Chrome 159 mit WebGL wiedergegeben. Die gesonderten Ansichten von Tor, Monitor und Farbtöpfen verwenden feste Kamerastandorte. Die Tests verändern keine öffentlich bereitgestellte Eingabesteuerung. Die Stufenfahrten laufen als Simulation unter Node 24.15.

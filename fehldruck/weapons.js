@@ -23,6 +23,10 @@ export const GUNS=Object.freeze({
 // Die Seriennummer, das Magazin und der Platz im Inventar bleiben beim
 // Umbau erhalten. Auch beim Wegstecken gilt die jeweils sichtbare Waffe.
 export const VARIANTS=Object.freeze({
+  prisma:{...GUNS.rifle,id:'rifle',name:'Prisma 7',damage:193,rate:1.32,kick:10,spread:.0018,reach:1.018,
+    hint:'Prismenoptik · 3–6-fach, Hartkern, schwerer Verschluss'},
+  kurier:{...GUNS.mp,id:'mp',name:'Kurier 17',damage:20,rate:.071,kick:1.48,spread:.012,reach:.81,
+    hint:'Integrierter Dämpfer · leise Salven, weniger Einzelschaden'},
   match:{...GUNS.pistol,id:'pistol',name:'Korrex 9 · Präzision',kick:2.45,spread:.0065,rate:.235,reach:.695,
     hint:'Kompensator · weniger Rückstoss und Streuung, langsamere Schussfolge'},
   kurz:{...GUNS.mp,id:'mp',name:'Lettern 36 · Kurzlauf',ads:.105,reach:.641,spread:.022,
@@ -32,9 +36,23 @@ export const VARIANTS=Object.freeze({
   sehne:{...GUNS.bow,id:'bow',name:'Falke · Schnellzug',rate:.90,empty:.90,tactical:.90,damage:102,
     hint:'Hebelspanner mit Umlenkrollen · schneller gespannt, weniger Schaden'}
 });
+export const loads={
+  normal:['Standard','Gewohnte Wirkung und Reichweite.'],
+  hard:['Hartkern','Durch dünne Bretter und Papier. Mehr Rückstoss, längere Schussabstände.'],
+  soft:['Leuchtspur','Leiser Treffer markiert das Ziel sechs Sekunden. Weniger Schaden.']
+};
+export const takesLoad=id=>['pistol','compact','dual','mp','revolver','carbine','rifle','lmg','lever'].includes(id);
+export function cartridge(w,g=current(w)){
+  if(!takesLoad(g.id))return 'normal';
+  if(w.variant==='prisma'&&g.id==='rifle')return 'hard';
+  return w.load||'normal';
+}
 export function weaponSpec(w,g=current(w)){
   const v=VARIANTS[w.variant];
-  return v?.id===g.id?v:GUNS[g.id];
+  const b=v?.id===g.id?v:GUNS[g.id],load=cartridge(w,g);
+  if(load==='normal'||b===VARIANTS.prisma)return b;
+  return load==='hard'?{...b,rate:b.rate*1.14,kick:b.kick*1.27,spread:b.spread*1.08}:
+    {...b,damage:Math.ceil(b.damage*.71),kick:b.kick*.81,range:b.range*.78};
 }
 const clamp=x=>Math.max(0,Math.min(1,x));
 const eps=1e-7;
@@ -112,7 +130,7 @@ export function breath({w,t,p},reduced=w.reducedMotion){
 }
 export function zoom(w){
   const v=weaponView(w),g=current(v),optic=smooth(v.optic??+g.alt);
-  const factor=g.id==='rifle'?2.4+2.4*optic:g.id==='bow'?1.85+1.45*optic:g.id==='dual'?1:1.29;
+  const factor=g.id==='rifle'?(v.variant==='prisma'?3+3*optic:2.4+2.4*optic):g.id==='bow'?1.85+1.45*optic:g.id==='dual'?1:1.29;
   return 1+(factor-1)*smooth(v.aim);
 }
 export function resetTrigger(w){
@@ -177,8 +195,14 @@ export function pickup(w,item,t=0){
   const old=w.slots[i],previous={...current(w)};
   w.slots[i]=g;w.slot=i;draw(w,t,previous);return old;
 }
-export function supplies(w){
-  for(const g of w.slots)if(g&&g.id!=='bar')g.reserve=Math.max(g.reserve,g.id==='bow'?8:g.id==='double'?16:GUNS[g.id].cap*3);
+export function maxReserve(id){
+  return ({bow:15,double:24,bar:0})[id]??GUNS[id].cap*5;
+}
+export function supplies(w,practice=false){
+  for(const g of w.slots)if(g&&g.id!=='bar'){
+    const n=practice?(g.id==='bow'?8:g.id==='double'?16:GUNS[g.id].cap*3):maxReserve(g.id);
+    g.reserve=Math.max(g.reserve,n);
+  }
 }
 export function muzzle(s,hand='R'){
   const p=s.p,w=weaponView(s.w),g=current(w),sign=hand==='L'?-1:1;
@@ -297,7 +321,7 @@ function shoot(s,g,time,emit){
   const cost=id==='bar'?0:paired?2:1;
   g[key]-=cost;
   const last=g[key]===0;
-  const suppress=id==='pistol'&&g.alt, cocked=id==='revolver'&&g.alt;
+  const load=cartridge(w,g),suppress=id==='pistol'&&g.alt||id==='mp'&&w.variant==='kurier'||load==='soft', cocked=id==='revolver'&&g.alt;
   const action=suppress?'silenced':id==='bow'?'bolt':cocked?'cocked':id==='double'&&paired?'both':last?'last':'fire';
   if(id==='revolver'){g.spent++;g.alt=false;}
   if(id==='double')g.spent+=cost;
@@ -315,7 +339,7 @@ function shoot(s,g,time,emit){
   const origin=muzzle(s,hand),seed=(Math.imul(serial,1664525)+1013904223)>>>0;
   const drift=breath(s,false);
   const damage=!alt?spec.damage:id==='bar'?135:id==='nail'?97:id==='paint'?21:spec.damage;
-  const shot={...event(id,time,action,hand,'shot'),serial,origin,alt,
+  const shot={...event(id,time,action,hand,'shot'),serial,origin,alt,load,tuning:spec.id?w.variant:null,
     yaw:p.yaw+drift.yaw+sustained*.011,pitch:p.pitch+kick+drift.pitch+sustained*.018,seed,spread,damage,
     pellets:spec.pellets*(id==='double'&&paired?2:1),range:id==='bar'&&alt?2.42:spec.range,
     silent:suppress||id==='bow'||id==='paint'||id==='bar'||id==='nail'&&!alt,last,variant:spec.id?w.variant:null};

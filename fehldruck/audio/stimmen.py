@@ -22,6 +22,8 @@ roles = {
     'Diana': (args.kerstin, .945, .945),
     'Lara': (args.kerstin, 1.045, 1.082),
     'Wache': (args.thorsten, .974, 1.124),
+    'Streife': (args.kerstin, .919, 1.018),
+    'Wachleiter': (args.thorsten, .893, .915),
     'Korrektor': (args.thorsten, .954, .868)
 }
 rate = 16000
@@ -39,11 +41,16 @@ def spoken(text, role, speaker):
     x = x[max(0, active[0] - int(sr * .038)):active[-1] + int(sr * .085)]
     x = np.interp(np.arange(0, len(x), tone * sr / rate), np.arange(len(x)), x)
     f = np.fft.rfftfreq(len(x), 1 / rate)
-    lo, hi = {'Wache':(315, 3800), 'Korrektor':(88, 5850),
+    lo, hi = {'Wache':(315, 3800), 'Streife':(221, 5210), 'Wachleiter':(145, 4530),
+              'Korrektor':(88, 5850),
               'Diana':(141, 5420), 'Lara':(157, 5860)}.get(role, (83, 6940))
     band = 1 / ((1 + (lo / (f+.01))**4) * (1 + (f / hi)**8))
     y = np.fft.irfft(np.fft.rfft(x) * band, n=len(x))
     y += .25 * (y - np.convolve(y, np.ones(6)/6, 'same'))
+    if role == 'Wachleiter':
+        # Kratziger Brustlaut und eine kurze Reflexion vom Helm.
+        y = np.tanh(y*2.4)
+        y[116:] += .15*y[:-116]
     if role == 'Korrektor':
         # Kurzer blecherner Resonanzraum hinter der Maske, direkte Stimme bleibt vorne.
         for d, g in [(71, .22), (106, .14), (544, .11), (1424, .058)]:

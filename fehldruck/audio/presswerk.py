@@ -746,6 +746,126 @@ def hardware():
              for d in (.03,.084,.171,.192,.331))+mode(t, .294, 137, .078, .58, .37), .771)
 
 
+def overtime():
+    # Der Knall ist ein scharfes Doppelereignis. Die Luftfahne läuft durch
+    # drei Resonanzbänder. Rechts und links folgen erst bei der Wiedergabe.
+    for j in range(4):
+        pitch = [1.03, .972, 1.097, .918][j]
+        t = time(.263)
+        crossing = .042 + j*.003
+        x = (t-crossing)/.013
+        sweep = np.cumsum((1930-1130*np.tanh(x))*pitch)/SR
+        wake = (np.sin(TAU*sweep)*.22 + .09*np.sin(TAU*sweep*1.438)
+                + .38*noise(t, 850, 4300) + .23*noise(t, 2520, 12500))
+        wake *= np.exp(-abs(x)*np.where(x < 0, 2.1, .37))
+        hit = burst(t, crossing-.003, 2830, 14800, .005, .97, .0001)
+        hit += mode(t, crossing, 270*pitch, .019, .84, 1.9, .006)
+        hit += burst(t, crossing+.011, 770, 3600, .008, .48)
+        put(f'whiz{j}', wake+hit, .88, 1.14)
+
+        t = time(.247)
+        slap = burst(t, 0, 155, 840, .018, .74) + burst(t, 0, 1273, 3974, .009, .23)
+        body = mode(t, .002, 126*pitch, .023, .83, 1.38, .009)
+        action = metal(t, .026, 2037*pitch, .009, .54) + metal(t, .061, 868*pitch, .016, .46)
+        put(f'kurier{j}', slap+body+action, .69)
+        t = time(.682)
+        crack = burst(t, 0, 2310, 13140, .014, 1.18) + burst(t, .007, 370, 2080, .028, .74)
+        knock = mode(t, 0, 71*pitch, .089, 1.49, 2.81, .019)
+        knock += mode(t, .008, 153, .075, .77, .42)+burst(t, .004, 81, 248, .087, .55)
+        shoulder = metal(t, .061, 1196*pitch, .018, .37)+mode(t, .091, 213, .058, .59)
+        shoulder += mode(t, .003, 2511*pitch, .051, .23)
+        put(f'prisma{j}', echo(crack+knock+shoulder, (.038,.17),(.103,.073)), .93, 1.4)
+
+        # Ohne Sprachsample. Schmale Rauschbänder der Mundhöhle über weichem
+        # Luftstrom, ein kurzer Kehllaut beim Ausatmen. Pro Atemzug andere Dauer.
+        length = [.921, .832, .875, .962][j]
+        t = time(length)
+        u = t/length
+        breath = (.21*noise(t, 152, 315)+.40*noise(t, 458, 688)
+                  +.26*noise(t, 1020, 1320)+.13*noise(t, 2800, 5770))
+        breath *= np.sin(np.pi*u)**1.65 * (1+.078*np.sin(TAU*(12*u+.32*np.sin(41*u))))
+        put(f'inhale{j}', breath*(1-u)**.43 + burst(t, .023, 702, 1522, .044, .071,.021), .53)
+        stream = .27*noise(t, 185, 455)+.27*noise(t, 795, 1205)+.092*noise(t, 1986, 3893)
+        intone = np.cumsum((117-28*u+1.23*np.sin(52*t))*pitch)/SR
+        throat = sum(a*np.sin(TAU*intone*n) for n,a in [(1,.22),(2,.23),(3,.116),(5,.066)])
+        breath = stream*(.62+.38*np.sin(np.pi*u)) + throat*np.exp(-7*u)
+        put(f'exhale{j}', breath*np.minimum(1,t/.052)**1.5*np.exp(-2.39*u)*(1-u), .65)
+        t = time(.327)
+        pulse = mode(t, .008, 60*pitch, .048, .93, .64, .026, .011)
+        pulse += mode(t, .011, 125*pitch, .033, .38, .39, .011, .008)
+        pulse += burst(t, 0, 64, 315, .054, .167, .021)
+        pulse += mode(t, .164, 78*pitch, .038, .62, .61, .018, .008)
+        pulse += mode(t, .167, 168*pitch, .026, .25, .31, .013, .008)
+        pulse += burst(t, .161, 102, 366, .035, .123, .01)
+        put(f'heartbeat{j}', pulse, .76, 1.37)
+
+    t = time(.35)
+    put('hardLoad', burst(t,0,2167,13089,.012,.93)+mode(t,.003,154,.021,.91,1.17)
+        +metal(t,.009,2766,.021,.49),.76)
+    put('softLoad', burst(t,0,183,1098,.023,.65)+mode(t,0,86,.055,1.34,.92)
+        +mode(t,.015,273,.042,.53,.73),.79)
+    put('rearmGun', metal(t,0,537,.051,.76)+burst(t,.043,628,4037,.094,.27,.032)
+        +metal(t,.145,1364,.021,.78)+metal(t,.173,809,.049,.57),.74)
+    put('throughWood', burst(t,0,563,3648,.032,.63)+mode(t,0,343,.04,1.14,.43)
+        +sum(mode(t,.008*j,1322+j*127,.019,.32,-.23) for j in range(5)),.87)
+    put('throughPaper', burst(t,0,1507,11081,.017,.81)+burst(t,.016,912,4424,.04,.31)
+        +sum(burst(t,.009*j,623,8160,.008,.41) for j in range(7)),.68)
+
+    t = time(1.11)
+    put('doorKick', mode(t,0,72,.105,1.32,1.57)+mode(t,.007,158,.126,.73)
+        +burst(t,.006,227,3938,.057,.71)+metal(t,.042,539,.061,.69)
+        +metal(t,.093,1417,.074,.44)+mode(t,.273,93,.109,1.09,1.14)
+        +metal(t,.39,437,.139,.33)+burst(t,.54,415,1668,.107,.14),.94,1.26)
+    snap = burst(t,0,400,3643,.061,.87)+mode(t,0,162,.069,.97,.87)
+    for i in range(9):
+        tt = .037+i*.069+rnd.uniform(-.018,.022)
+        snap += (mode(t,tt,162+(i%4)*123,.044,.63)+burst(t,tt,620,9210,.018,.44))*(1-i*.067)
+    put('furnitureBreak', snap,.9,1.16)
+    valve = metal(t,.004,327,.193,.72) + metal(t,.013,1154,.082,.66)
+    put('waterBurst', valve+burst(t,.014,204,3277,.17,.71)+burst(t,.029,811,8718,.233,.19,.054)
+        +sum(mode(t,.06+j*.021,488+167*j,.03,.25,-.48,.007) for j in range(9)),.82)
+    put('steamBurst', valve+burst(t,.016,1164,14210,.247,.73,.007)
+        +mode(t,.012,1777,.21,.29,-.42,.075),.81)
+    put('shortCircuit', sum(burst(t,d,1670,14450,.007,.93)+mode(t,d,100,.014,.71,.37)
+        for d in (0,.017,.023,.096,.149,.176,.31,.328,.469)) + metal(t,.54,874,.038,.61),.89)
+    rail = sum(metal(t,.036*i,387+130*(i%3),.036,.36) for i in range(5))
+    put('secretOpen',rail+burst(t,.053,151,1227,.229,.38,.096)
+        +mode(t,.443,91,.105,.96,1.33)+metal(t,.451,673,.093,.71)
+        +mode(t,.517,587.33,.187,.29)+mode(t,.682,880,.129,.33),.82)
+    t = time(2)
+    jet = (.37*noise(t,122,863)+.16*noise(t,866,4280))*(.68+.16*np.sin(9*TAU*t)+.12*np.sin(12.5*TAU*t))
+    for j in range(52):
+        jet += mode(t, rnd.uniform(.01,1.87),rnd.uniform(713,2920),.015,.16,-.44,.009)
+    put('waterJet', jet,.77,loop=True)
+    steam = noise(t,1350,10361)*(.231+.039*np.sin(7.5*TAU*t)+.024*np.sin(2*TAU*t))
+    put('steamJet', steam+.086*np.sin(TAU*1733*t+4*np.sin(3.5*TAU*t)),.64,loop=True)
+
+    # Zwei diffuse Nachhallfelder. Der erste gerichtete Wurf bleibt direkt
+    # im Spiel berechnet. Die vier Faltungskanäle enthalten nur spätere Energie.
+    for name,length,offset,decay,cutoff in [('booth',.23,.013,.036,4091),('hall',.82,.037,.147,6310)]:
+        for ear in ['L','R']:
+            t=time(length)
+            lo=noise(t,134,1180)*np.exp(-t/decay)
+            air=noise(t,1208,cutoff)*np.exp(-t/(decay*.53))
+            u=np.maximum(t-offset,0)
+            put(name+ear, (.43*lo+.56*air)*np.minimum(u/.013,1),.51,.47)
+
+    # Stimme der schleichenden Rotation, Schlag der Zählwerke und enges
+    # Oktavpaar für den letzten Einsatz im bestehenden Grundton D.
+    t=time(.697)
+    wobble=2.9*np.sin(TAU*4.8*t)
+    put('wireBass', sum(a*np.sin(TAU*f*t+wobble*f*.0018)
+        for f,a in [(73.416,.55),(146.832,.34),(220.248,.23),(293.664,.15)])
+        *envelope(t,0,.188,.009)+burst(t,0,620,1940,.016,.21),.72)
+    put('countWheel',metal(t,0,1897,.021,.66)+mode(t,.003,175,.024,.77)
+        +metal(t,.034,2413,.02,.53)+mode(t,.034,376,.038,.46),.74)
+    put('brakeBow',sum(a*np.sin(TAU*f*t+.24*np.sin(31*t)) for f,a in
+        [(146.83,.36),(147.91,.34),(293.66,.23),(439.68,.116),(586.88,.164)])
+        *envelope(t,.001,.277,.076)+burst(t,0,715,2641,.092,.082,.033),.68)
+    put('railDrum',mode(t,0,89,.071,1.13,1.46)+metal(t,.005,480,.087,.59)
+        +burst(t,0,593,4593,.032,.48)+mode(t,.023,239,.084,.44),.87)
+
+
 if __name__ == '__main__':
     guns()
     mechanical()
@@ -759,6 +879,7 @@ if __name__ == '__main__':
     detail()
     night_shift()
     hardware()
+    overtime()
     index = {}
     with wave.open(str(ROOT / 'werk.wav'), 'wb') as wav:
         wav.setparams((1, 2, SR, 0, 'NONE', 'not compressed'))

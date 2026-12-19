@@ -107,9 +107,11 @@ for(const [key,x,y,z] of [['bow',31.9,0,28],['swap',52.5,0,34.75]]){
 {
  const s=start();Object.assign(s.p,{x:16.9,z:29.52})
  aim(s,point(spots.ammo1));assert.equal(focus(s)?.key,'ammo1')
+ step(s,{use:true},dt);assert(s.flags.ammo1);assert.equal(current(s.w).reserve,60)
+ delete s.flags.ammo1
  step(s,{use:true},dt);assert(!s.flags.ammo1)
  current(s.w).reserve=4;step(s,{use:true},dt)
- assert(s.flags.ammo1);assert.equal(current(s.w).reserve,36)
+ assert(s.flags.ammo1);assert.equal(current(s.w).reserve,60)
 }
 {
  const s=start();equip(s,'bar')

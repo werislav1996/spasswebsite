@@ -415,5 +415,149 @@ export const stimmen = {
  "Diana/Verstanden. Hinter mir hast du Deckung.": [
   3995810,
   36248
+ ],
+ "Wachleiter/Leitstelle, hört ihr mich?": [
+  4032058,
+  23869
+ ],
+ "Wachleiter/Jetzt ist er weg!": [
+  4055927,
+  13096
+ ],
+ "Wachleiter/Da ist er!": [
+  4069023,
+  11302
+ ],
+ "Wachleiter/Kollege am Boden!": [
+  4080325,
+  16029
+ ],
+ "Wachleiter/Ich komme von der Seite.": [
+  4096354,
+  18207
+ ],
+ "Wache/Gib mir Deckung!": [
+  4114561,
+  10583
+ ],
+ "Wachleiter/Deck mich!": [
+  4125144,
+  10249
+ ],
+ "Wache/Los, ich deck dich!": [
+  4135393,
+  15815
+ ],
+ "Wachleiter/Geh schon, ich hab ihn!": [
+  4151208,
+  19942
+ ],
+ "Wache/Hab die Waffe!": [
+  4171150,
+  10611
+ ],
+ "Wachleiter/Waffe gesichert!": [
+  4181761,
+  14015
+ ],
+ "Wache/Hier ist Blut.": [
+  4195776,
+  10678
+ ],
+ "Wachleiter/Da ist eine Blutspur.": [
+  4206454,
+  19172
+ ],
+ "Wache/Die Tür war doch zu!": [
+  4225626,
+  14173
+ ],
+ "Wachleiter/Die Tür ist hin!": [
+  4239799,
+  14259
+ ],
+ "Wache/Die Maschine ist hin!": [
+  4254058,
+  14565
+ ],
+ "Wachleiter/Wer macht hier alles kaputt?": [
+  4268623,
+  22466
+ ],
+ "Wache/Für dich ist hier Schluss.": [
+  4291089,
+  15769
+ ],
+ "Wachleiter/Jetzt übernehme ich.": [
+  4306858,
+  15398
+ ],
+ "Wache/Dann eben ohne Schutz!": [
+  4322256,
+  16073
+ ],
+ "Wachleiter/Schluss mit dem Versteckspiel!": [
+  4338329,
+  19437
+ ],
+ "Streife/Zentrale, kommen!": [
+  4357766,
+  18498
+ ],
+ "Streife/Kein Sichtkontakt mehr!": [
+  4376264,
+  19546
+ ],
+ "Streife/Ich seh ihn!": [
+  4395810,
+  10189
+ ],
+ "Streife/Hier liegt jemand!": [
+  4405999,
+  15802
+ ],
+ "Streife/Ich geh aussen rum.": [
+  4421801,
+  13698
+ ],
+ "Streife/Halt ihn auf Abstand!": [
+  4435499,
+  19781
+ ],
+ "Streife/Ich halte ihn auf!": [
+  4455280,
+  14994
+ ],
+ "Streife/Ich bin wieder dabei!": [
+  4470274,
+  16693
+ ],
+ "Streife/Blut auf dem Boden!": [
+  4486967,
+  20687
+ ],
+ "Streife/Wer hat das aufgebrochen?": [
+  4507654,
+  23067
+ ],
+ "Streife/Woher kam der Krach?": [
+  4530721,
+  20990
+ ],
+ "Streife/Bis hierher und nicht weiter!": [
+  4551711,
+  20400
+ ],
+ "Streife/Alle auf meine Seite!": [
+  4572111,
+  22814
+ ],
+ "Diana/Das ist Papas Tasche. Er hat die Briefe sogar sonntags ausgetragen.": [
+  4594925,
+  68935
+ ],
+ "Lara/Auf dem zweiten Abzug sieht man ihn. Links, hinter der Scheibe.": [
+  4663860,
+  56849
  ]
 };

@@ -145,7 +145,7 @@ export function input(getState,getOptions,pause){
   const o=getOptions(),n=(e.pointerType==='mouse'?.0021:.0046)*o.sensitivity
   send(e,'dx',x*n);send(e,'dy',y*n*(o.invert?1:-1))
  }
- const bindings={KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
+ const bindings={KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
  addEventListener('keydown',e=>{
   if(!playing()||e.isComposing||e.code==='KeyI'&&(e.altKey||e.metaKey||e.ctrlKey))return
   if(e.repeat){if(bindings[e.code]||e.code==='Escape')e.preventDefault();return}
@@ -197,6 +197,7 @@ export function input(getState,getOptions,pause){
    pointers.set(id,{x,y,kind:hold?'hold':'drag',target:e.target})
    e.target.setPointerCapture(id);return
   }
+  if(e.target.closest('#cyclePrompt')){e.preventDefault();send(e,'cycleFocus');return}
   if(e.target.closest('#pause'))return
   const button=e.target.closest('[data-key]')
   if(e.pointerType==='mouse'&&!button&&!wheel.open())return

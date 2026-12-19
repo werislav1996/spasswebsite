@@ -1,3 +1,6 @@
+import {career} from './laufbahn.js'
+import {book,flushBook,recordEvent,countTime,trialHit,finishTrial,prepareTrial,fileRun} from './bilanz.js'
+import {VARIANTS} from './weapons.js'
 import {storyScene} from './world-nacht.js'
 import {newsstand} from './ausgaben.js'
 import {suggestion} from './story.js'
@@ -17,7 +20,7 @@ import {loadCast,negative,front,paperScene} from './paper.js'
 import {createHUD} from './hud.js'
 import {newGame,step,objective,names} from './mission.js'
 import {load} from './save.js'
-import {fresh,collect,collected,score,discretion,checkpoint as persist} from './progress.js'
+import {fresh,newPlus,collect,collected,score,discretion,checkpoint as persist} from './progress.js'
 import {archive} from './archive.js'
 import {touchLayout} from './touch-layout.js'
 import {input} from './controls.js'
@@ -28,9 +31,9 @@ const $=id=>document.getElementById(id),T=globalThis.THREE
 const optionKey='nassfutter.fehldruck.options.v1'
 const options={
  master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,impulse:.5,assist:.5,
- autoAmmo:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
+ phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
 }
-const captions={autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
+const captions={phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
 function preferences(audio){
  let data={}
  try{data=JSON.parse(localStorage.getItem(optionKey))||{}}catch{}
@@ -77,11 +80,11 @@ async function boot(){
  }
  function dialog(id){
   $('modal').hidden=!id
-  for(const k of ['settings','confirm','escape','editions','report','archive'])$(k).hidden=k!==id
+  for(const k of ['settings','confirm','escape','editions','report','archive','career','rangeResult'])$(k).hidden=k!==id
  }
  function unlock(){controls.unlock()}
  function clear(){
-  controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
+  flushBook();controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
   $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending');dialog(null)
  }
  function selectMap(){
@@ -93,7 +96,7 @@ async function boot(){
   $('view').setAttribute('aria-label',s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
  }
  function retry(){
-  if(s.practice){begin(fresh(null,true));return}
+  if(s.practice){const next=fresh(null,true);begin(s.drill?prepareTrial(next,s.drill.id):next);return}
   const next=structuredClone(checkpoint||load()||fresh())
   next.retries=(s.retries||0)+1
   next.stats.alarms=Math.max(next.stats.alarms,s.stats.alarms)
@@ -117,7 +120,7 @@ async function boot(){
   const m=editions[s.op]
   $('report').querySelector('h2').textContent=m.title
   $('report').querySelector('p').textContent=m.result
-  $('score').textContent=score(s)+(s.flags.secret?'\nSonderdruck gesichert':'')
+  $('score').textContent=score(s)+'\n'+fileRun(s)+(s.flags.secret?'\nSonderdruck gesichert':'')
  }
  function menu(){
   clear();s=newGame();s.mode='title';selectMap();checkpoint=null;unlock();audio.pause(true)
@@ -127,10 +130,11 @@ async function boot(){
   clear();s=next;checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false
   if(write&&!persist(s,{chapterStart:!s.retries}))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
-  if(s.practice)hud.event(s,{type:'hint',text:'1–8 oder Umschalt + 1–7 · ⇄ halten für das Waffenrad'})
+  if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'1–8 oder Umschalt + 1–7 · ⇄ halten für das Waffenrad'})
  }
  function pause(){
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
+  flushBook();logbook.paused(s,checkpoint)
   pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
   $('checkpoint').textContent=s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
   $('chapter').textContent=s.op?editions[s.op].name+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
@@ -146,19 +150,45 @@ async function boot(){
   audio.unlock();audio.pause(false);dialog(null);if(s.mode==='play')controls.lock()
  }
  function finish(){
-  $('storyScore').textContent=score(s)
+  $('storyScore').textContent=score(s)+'\n'+fileRun(s)
   issues.conclude(s)
   s.mode='credits';unlock();controls.flush();$('game').hidden=true;$('credits').hidden=false
   document.querySelector('.coverpair').replaceChildren(pages[0],front(images,photo,true,s))
   audio.pause(true)
  }
+ const logbook=career(dialog,begin,menu)
+ // WebKit kann bei raschem Neuladen noch die Grafikspeicher alter Tabs halten.
+ // Beim Zurückblättern aus dem Seitencache muss der Kontext intakt bleiben.
+ let exiting=false,loading=true,losses=0,resuming=null,restored=null
+ let restoreTimer
+ const graphicsRetry='nassfutter.fehldruck.grafik.neustart'
+ function restartGraphics(){
+  // Ausschliesslich vor dem Hauptmenü. Ein Neustart pro Tab bis zum
+  // nächsten erfolgreichen Bild, damit keine Ladeschleife entstehen kann.
+  if(loading&&!exiting){
+   try{
+    if(!sessionStorage.getItem(graphicsRetry)){
+     sessionStorage.setItem(graphicsRetry,'1')
+     if(sessionStorage.getItem(graphicsRetry)==='1'){location.reload();return}
+    }
+   }catch{}
+  }
+  $('reloadGraphics').hidden=false
+ }
+ addEventListener('pagehide',e=>{
+  flushBook()
+  if(e.persisted)return
+  exiting=true
+  renderer.dispose()
+  renderer.forceContextLoss()
+ })
  const showMissions=archive(dialog,begin,launch,issues.refresh)
  touchLayout(controls,dialog)
  const on=(id,fn)=>$(id).addEventListener('click',fn)
  on('new',()=>launch(null,!!load()))
  on('no',keepProgress);on('yes',()=>launch(replaceOp))
  on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(fresh(null,true)))
- on('again',()=>begin(fresh(),true))
+ on('again',()=>begin(s.plus?newPlus():fresh(),true))
  on('options',()=>dialog('settings'));on('pauseOpt',()=>dialog('settings'));on('close',()=>dialog(s.mode==='paused'?'escape':null))
  on('home',menu);on('pause',pause);on('resume',resume)
  on('checkpoint',retry)
@@ -177,6 +207,8 @@ async function boot(){
   if(e.code!=='Escape')return
   if(!$('settings').hidden)$('close').click()
   else if(!$('confirm').hidden)keepProgress()
+  else if(!$('career').hidden){if(s.mode==='credits')menu();else dialog(null)}
+  else if(!$('rangeResult').hidden)menu()
   else if(!$('editions').hidden||!$('archive').hidden)dialog(null)
   else if(!$('report').hidden)menu()
   else if(s.mode==='paused')resume()
@@ -187,9 +219,37 @@ async function boot(){
   if(document.hidden){controls.flush();pause();audio.pause(true)}
   else{last=performance.now();lag=0;if(s.mode==='ending')audio.pause(false)}
  })
- $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()})
+ function lost(){
+  if(resuming||exiting)return
+  losses++;pause();controls.flush()
+  resuming=new Promise(resolve=>{restored=resolve})
+  restoreTimer=setTimeout(restartGraphics,loading?3800:8000)
+  $('loading').querySelector('span').textContent='Grafik unterbrochen · Verbindung wird wiederhergestellt'
+  $('loading').hidden=false
+ }
+ $('reloadGraphics').onclick=()=>location.reload()
+ $('view').addEventListener('webglcontextlost',e=>{
+  if(exiting)return
+  e.preventDefault();lost()
+ })
+ $('view').addEventListener('webglcontextrestored',()=>{
+  if(exiting)return
+  clearTimeout(restoreTimer);$('reloadGraphics').hidden=true
+  strip.reset();resize();last=performance.now();lag=0
+  $('loading').hidden=!loading
+  restored?.();restored=resuming=null
+ })
  function emit(e){
   playtest?.event(s,e)
+  if(s.drill)trialHit(s,e)
+  const reward=recordEvent(s,e)
+  if(reward)hud.event(s,{type:'hint',text:reward,duration:3.5})
+  if(e.type==='discovery'&&Object.hasOwn(book.found,e.id)){
+   book.found[e.id]=true
+   s.w.variant=e.id
+   const saved=flushBook(true)
+   hud.event(s,{type:'unlock',text:VARIANTS[e.id].name+' · '+(saved?'Umbau aktiv und im Archiv':'Umbau für diese Sitzung')})
+  }
   if(e.type==='extraSave'||e.type==='save'){
    checkpoint=structuredClone(s)
    if(!persist(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})
@@ -204,7 +264,7 @@ async function boot(){
    const bonus=v>n&&reward?' · '+reward+' frei':''
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }
-  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt);if(e.last)audio.play('last')}
+  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt,null,e.load);if(e.last)audio.play('last')}
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)
   else if(e.type==='mechanic')audio.mechanic(e)
   else if(e.type==='dry')audio.play('dry')
@@ -240,7 +300,7 @@ async function boot(){
    camera.fov=2*Math.atan(Math.tan((ratio<.86?84:67)*Math.PI/360)/zoom(s.w))*180/Math.PI
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  if(!edition){world.update(s,delta);papers(s);night(s,options)}
+  if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
   actors.update(s,delta,options);fx.update(s,delta,options)
   renderer.render(scene,camera)
@@ -249,16 +309,22 @@ async function boot(){
   if(!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
   hud.draw(s,options,controls.mobile())
  }
+ function trialReport(){
+  s.mode='trial';controls.flush();unlock();audio.pause(true);strip.reset()
+  $('game').hidden=true;logbook.result(s)
+ }
  function animate(now){
   requestAnimationFrame(animate)
   const elapsedMs=now-last;last=now
-  if(document.hidden||s.mode==='paused'||s.mode==='credits'||s.mode==='report')return
+  if(exiting||resuming||document.hidden||s.mode==='paused'||s.mode==='credits'||s.mode==='report'||s.mode==='trial')return
+  playtest?.frame(s,elapsedMs,options.phoneMix)
   const delta=clamp(elapsedMs*.001,0,.1)
   if(s.mode==='title'){s.t+=delta;render(delta);return}
   lag=Math.min(lag+delta,.1)
   while(lag>=dt-1e-8){
-   previous=eyes(s.p);const mode=s.mode;playtest?.sample(s)
+   previous=eyes(s.p);const mode=s.mode;playtest?.sample(s);countTime(s)
    step(s,controls.sample(now-lag*1000+dt*1000),dt,emit);lag-=dt
+   if(s.drill&&finishTrial(s)){trialReport();return}
    if(mode!==s.mode){
     controls.flush()
     if(s.mode==='table'||s.mode==='lock'||s.mode==='crane'){previous=null;resetTrigger(s.w);unlock()}
@@ -280,19 +346,39 @@ async function boot(){
   }
  }
  resize();menu();$('menu').hidden=true
- render(0);fx.prepare(renderer)
- renderer.compile(scene,camera)
- // Auch verdeckte Hallen und die Handkamera brauchen beim ersten Einsatz
- // Vertexpuffer. Im Ladebild reicht ein winziges Zeichenfenster für den Upload.
- const warm=newGame()
- warm.stage=5;warm.t=1;warm.flags.swap=true;warm.bossAt=1
- Object.assign(warm.p,{x:47,y:0,z:36});actors.update(warm,0,options)
- renderer.setScissorTest(true);renderer.setScissor(0,0,4,4)
- try{arms.render(renderer,warm,0,options)}finally{renderer.setScissorTest(false)}
- try{await strip.prepare()}finally{fx.reset()}
- render(0);$('menu').hidden=false;$('loading').hidden=true;last=performance.now();requestAnimationFrame(animate)
+ async function prepareGraphics(){
+  render(0);fx.prepare(renderer)
+  renderer.compile(scene,camera)
+  // Auch verdeckte Hallen und die Handkamera brauchen beim ersten Einsatz
+  // Vertexpuffer. Im Ladebild reicht ein winziges Zeichenfenster für den Upload.
+  const warm=newGame()
+  warm.stage=5;warm.t=1;warm.flags.swap=true;warm.bossAt=1
+  Object.assign(warm.p,{x:47,y:0,z:36});actors.update(warm,0,options)
+  renderer.setScissorTest(true);renderer.setScissor(0,0,4,4)
+  try{arms.render(renderer,warm,0,options)}finally{renderer.setScissorTest(false)}
+  try{await strip.prepare()}finally{fx.reset()}
+ }
+ // Beim Neustart können die ersten asynchronen Bildtransfers abbrechen,
+ // während WebKit gerade den WebGL-Kontext erneuert.
+ for(let attempt=0;attempt<3;attempt++){
+  if(gl.isContextLost())lost()
+  if(resuming)await resuming
+  const turn=losses
+  try{
+   renderer.setRenderTarget(null)
+   await prepareGraphics()
+   if(!gl.isContextLost()&&turn===losses)break
+  }catch(err){
+   if(!gl.isContextLost()&&turn===losses)throw err
+  }
+  if(attempt===2)throw Error('Grafikkontext beim Laden mehrfach unterbrochen')
+ }
+ render(0)
+ loading=false
+ try{sessionStorage.removeItem(graphicsRetry)}catch{}
+ $('menu').hidden=false;$('loading').hidden=true;last=performance.now();requestAnimationFrame(animate)
 }
 boot().catch(e=>{
- console.error(e);$('loading').hidden=true;$('fail').hidden=false
+ console.error(e?.message||String(e),e?.stack||'');$('loading').hidden=true;$('fail').hidden=false
  $('fail').querySelector('p').textContent='Die Druckerei konnte nicht geladen werden. Öffne das Spiel über einen lokalen HTTP-Server mit WebGL 2.'
 })

@@ -2,6 +2,10 @@
 
 Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsätzen Hochhaus, Tramdepot und Güterhafen. Die Änderungen betreffen ausschliesslich `fehldruck/`. Ein Haken steht für umgesetzt und geprüft. Offene Geräte- und Spielerprüfungen bleiben separat sichtbar.
 
+**[Phase 6 · Feinschliff und Spieltiefe](PHASE-6.md)** hat 38 von 39 Prüfungen bestanden. Offen ist 6A.5 auf Android und iPhone. Die älteren Erstspieltests mit unabhängigen Personen bleiben unter F4 erfasst.
+
+[Spiel starten](index.html) · [Laufbahn und Bedienung](README.md) · [Abnahme](ABNAHME.md) · [Geräteprüfung](SPIELTEST.md)
+
 **Phase 5** · Ausgangspunkt ist [Phase 4D](https://github.com/werislav1996/spasswebsite/commit/79e31203da433a6a3903e48e17386c7167f3f244). Insgesamt sind **50 von 51 Aufgaben** umgesetzt und geprüft. F4 bleibt als Prüfung mit unabhängigen Personen und echten Telefonen gesondert erfasst.
 
 ## Phase 5 · Kampf, Waffen und Spielwelt

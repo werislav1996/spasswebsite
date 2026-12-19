@@ -6,13 +6,36 @@ Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
+## Laufbahn und Neue Ausgabe+
+
+Öffne **Laufbahn** im Hauptmenü. Unter **Bilanz** siehst du deine Spielzeit, Abschlüsse, beste Ränge, geborgene Patronen und Funkalarme. Das Dienstbuch zählt ab dieser Ausgabe und bleibt im aktuellen Browser. Im Schiessstand läuft die Spieluhr mit. Für die Waffenmeisterschaften zählen Treffer in Kampagne und Einsätzen.
+
+- **Nach dem Abspann** findest du unter **Bilanz → Neue Ausgabe+** die Gegenschicht. Du startest mit zwei Waffen aus der letzten Ausgabe oder der Werkstatt. Dein normaler Kontrollpunkt bleibt erhalten. Zum Weiterspielen wähle dieselbe Stufe im Archiv und gehe zurück zu **Bilanz → Ausgabe+ fortsetzen**.
+- **Aufträge** lassen sich kombinieren. Spiele ohne Funkalarm, unter Zeitdruck oder mit einem Drittel der Startreserve. Jeder Abschluss, jedes Meisterstück und jede erstmals bestandene Zeitprüfung bringen einen Freischaltpunkt. Mit einem, zwei und drei Punkten kommen «Nach Augenmass», «Ohne Sanität» und «Gegenschicht» dazu. Die Auswahl gilt ab der nächsten Partie. Sonderregeln und Ausgabe+ haben keinen Einfluss auf reguläre Bestzeiten.
+- **Waffen** zeigt dir für jede der 15 Waffen eine eigene Aufgabe. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
+- **Zeitprüfung** beginnt nach zwei Sekunden Vorlauf. «Blitzlicht» verlangt sechs Abschüsse in 20 Sekunden, «Punktlandung» fünf abschliessende Kopftreffer in 30 Sekunden. Bei «Setzkasten» hast du 35 Sekunden für sieben Ziele in der angezeigten Reihenfolge.
+
+Die Auswertung zeigt die Abzüge für Alarm, Neustart, Sichtungen ab der siebten, Überschreitung der Druckfrist und verfehlte Zusatzaufträge. **S** beginnt bei 95 Punkten, **A** bei 83, **B** bei 70 und **C** bei 55. Darunter gibt es **D**. Auch nach der Druckfrist kannst du das Ende erreichen.
+
+[Laufbahn](previews/laufbahn.jpg) · [Zeitprüfung](previews/setzkasten.jpg) · [Auswertung am Kiosk](previews/ausgabe-plus.jpg)
+
+## Geheimräume und Ausrüstung
+
+Achte in der Loge und auf dem Weg zum Steg auf die kleinen Glocken. General Ted kann zwei Türen leise entriegeln. Wer sie auftritt, muss mit neugierigen Wachen rechnen. Auch Schäden an Maschinen und Blutspuren können eine Suche auslösen. Verwundete gehen in Deckung, Kameraden sichern den Rückzug. Lass eine geladene Waffe liegen und eine entwaffnete Wache kann sie vor dir erreichen.
+
+In zwei Verstecken liegen die schallgedämpfte **Kurier 17** für die MP und die **Prisma 7** für das Gewehr. Beide nutzen den Platz der zugehörigen Grundwaffe und haben eigene Anbauteile und Schussklänge. Du kannst den gefundenen Umbau später im Archiv wieder wählen.
+
+Wähle im **Archiv** die Ladung für die nächste Partie. **Hartkern** durchschlägt eine dünne Schicht Holz oder Papier, erhöht aber den Rückstoss und bremst die Schussfolge. Die Prisma verwendet immer Hartkern. **Leuchtspur** markiert Gegner sechs Sekunden lang und verursacht weniger Schaden. Die Standardladung der beiden langläufigen Gewehre kann sehr dünnes Material ebenfalls durchdringen.
+
+[Prisma 7](previews/prisma-7.jpg) · [Kurier 17](previews/kurier-17.jpg) · [Notlicht](previews/notlicht.jpg) · [Beide Wege mit Fundorten](NEBENWEGE.md) · [Klang für Telefonlautsprecher](TON.md)
+
 ## Neu im Druckhaus
 
 Diana wartet vor der Einfahrt auf dein Signal. Geh zum türkisfarbenen Knopf an Tor 01 und drücke **F** oder tippe auf die Aktionstaste. Auch von der Seite kannst du ihn erreichen. Achte auf den Rückfahrton rechts von dir. Der Lieferwagen deckt dich auf dem Weg zur Loge, sobald er den Suchstrahl kreuzt.
 
-Bei einem **neuen Spiel** triffst du in der Nachtschicht und in den fünf Sondereinsätzen auf zwölf verschiedene Posten. Die Nachtwache sucht mit der Lampe. Der Funker meldet dich, die Streife feuert kurze Salven. Beim Deckungsschützen kannst du nach dem fünften Schuss die Stellung wechseln. Der Türbrecher muss nach zwei Schüssen nachladen. Achte auf das gelbe Visier des Scharfschützen. Am Kiosk bleibt die Wahl zwischen vier Ausgaben.
+Bei einem **neuen Spiel** triffst du in der Nachtschicht und in den fünf Sondereinsätzen auf zwölf verschiedene Posten sowie auf die Werkselite und einen eigenen Zwischengegner pro Schauplatz. Die Nachtwache sucht mit der Lampe. Der Funker meldet dich, die Streife feuert kurze Salven. Beim Deckungsschützen kannst du nach dem fünften Schuss die Stellung wechseln. Der Türbrecher muss nach zwei Schüssen nachladen. Achte auf das gelbe Visier des Scharfschützen. Am Kiosk bleibt die Wahl zwischen vier Ausgaben.
 
-**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 15 Waffen ausprobieren, ohne einen laufenden Spielstand anzutasten.
+**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 15 Waffen ausprobieren, ohne einen laufenden Spielstand anzutasten.
 
 [Signal am Tor](previews/tor-signal.jpg) · [Dianas Einfahrt](previews/tor-einfahrt.jpg) · [Waffen im Hochformat](previews/waffen-3.png) · [Waffenrad](previews/waffenrad-touch.jpg)
 
@@ -63,6 +86,7 @@ python fehldruck/serve.py
 | Schiessen | Linke Maustaste | ✛ halten und zum Nachführen ziehen |
 | Waffe und Funktion | 1–3 oder Mausrad, B, R zum Nachladen | ⇄ antippen für Wechsel, für das Waffenrad halten und zur Waffe ziehen, B, ↻ |
 | Waffe prüfen | I | ⇄ halten, dann «Prüfen» wählen |
+| Zwischen nahen Zielen wählen | X, dann F zum Benutzen | Auf den Zähler bei der Aktion tippen, dann F |
 | Gegenstand, Werkzeug, Griff | F im Nahbereich, F ohne Ziel legt den Gegenstand ab | Eingeblendete F-Taste |
 | Nahkampf und Granate | V, G für weiten Wurf, mit Visier kurz | V, G mit bzw. ohne ◎ |
 | Ducken, springen, übersteigen | C oder Strg, Leertaste | ↓, ↑ |
@@ -138,7 +162,7 @@ In jedem Sondereinsatz ist ein gesiegelter Sonderdruck in einem begehbaren Neben
 
 In der **Werkstatt** wählst du für neue Sondereinsätze zwei verschiedene Waffen und auf Wunsch den Schalldämpfer für die Korrex. «Nach Einsatz» übernimmt den Vorschlag der Karte. Bei **Fortsetzen** gilt die Ausrüstung am Kontrollpunkt. Prüfe die Waffe mit I oder im Waffenrad, um den Ladestand zu sehen. Wer vor dem letzten Schuss wechselt, spart je nach Waffe einen Handgriff. An einer Wand zieht Martin die Mündung zur freien Seite.
 
-**Beute** liegt neben der entwaffneten oder gefallenen Wache. Gehst du nahe genug heran, wandern Patronen für eine bereits mitgeführte Waffe in deine Reserve. Die Anzeige nennt Waffe und Menge. Dein aktives Magazin und der gewählte Platz bleiben erhalten. Den Rest kannst du später holen. Über **Optionen → Munition automatisch nehmen** stellst du auf manuelles Aufheben mit F oder der Aktionstaste um. Deine eigenen abgelegten Waffen werden nie automatisch geleert.
+**Beute** liegt neben der entwaffneten oder gefallenen Wache. Gehst du nahe genug heran, wandern Patronen für eine bereits mitgeführte Waffe in deine Reserve. Die Anzeige addiert rasch nacheinander geborgene Patronen pro Waffe. Die Reserve der Korrex 9 fasst 60 Patronen. Dein aktives Magazin und der gewählte Platz bleiben erhalten. Den Rest kannst du später holen. Über **Optionen → Munition automatisch nehmen** stellst du auf manuelles Aufheben mit F oder der Aktionstaste um. Deine eigenen abgelegten Waffen werden nie automatisch geleert.
 
 Um eine andere Waffe zu nehmen, drücke **F**. Wenn beide zusätzlichen Plätze belegt sind, siehst du vorher, welche Waffe samt Munition du abgibst. Von der Korrex aus tauschst du Platz 3. Eine volle Munitionskiste bleibt stehen, wenn sie keine deiner Reserven erhöhen kann.
 
@@ -165,6 +189,9 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 | Bereich | Einstieg im Code |
 | --- | --- |
 | Seite, Layout, Menüs, Eingaben | `index.html` mit `#menu` und `#touch`, `style.css`, `controls.js` mit `input`, `timeline`, `weaponWheel`, `sample` und `flush` |
+| Laufbahn und Ausgabe+ | `laufbahn.js` für die vier Ansichten, `bilanz.js` für Aufgaben, Ränge, Statistik unter `nassfutter.fehldruck.laufbahn.v1` und Zeitprüfungen. `progress.js` mit `newPlus`, `resumePlus`, `remapWatch` und `swapWatch` |
+| Werksschutz und Nebenwege | `dienst-taktik.js` für Deckung und Bergung, `dienst.js` für Dienstgrade. `nebenwege.js`, `world-nebenwege.js` und `world-technik.js` für Riegel, versteckte Umbauten, Leitungen und Notlicht |
+| Raumklang und Musik | `audio/raum.js`, `audio/puls.js` und `audio.js`. Messungen und Quellen im [Tonprotokoll](TON.md) |
 | Sondereinsätze | `extras.js` und `world-maps.js` mit `tower`, `depot`, `port`, `tunnel` und `vault` für Grundrisse, Aufgaben und Wachen. `assignments.js` mit `assignment`, `perform`, `liftTravel` und `extraEvents`. `world-extras.js` mit `buildEdition` für Geometrie und bewegliche Teile |
 | Strom, Dampf, Schall und Rätsel | `revier.js` und `world-revier.js` für interaktive Gegenstände, Lichtkreise und Wetter, `soundscape.js` für die Hörbarkeit, `pruefpult.js` für Druck und Buchvergleich |
 | Archiv und Layout | `progress.js` für Kontrollpunkte, Stempel und Freischaltungen, `save.js` für die Prüfung der Stände, `archive.js` für die Auswahl, `touch-layout.js` für die Tastenpositionen |

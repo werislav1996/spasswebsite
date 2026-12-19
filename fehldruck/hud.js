@@ -1,4 +1,5 @@
-import {displayPoint,rounds,compatible} from './beute.js'
+import {book,mastered} from './bilanz.js'
+import {displayPoint,rounds,compatible,receipt} from './beute.js'
 import {desks,optionsAt,offered} from './story.js'
 import {gauges} from './pruefpult.js'
 import {noiseCue,floorGain} from './soundscape.js'
@@ -9,8 +10,8 @@ import {documents,found} from './spuren.js'
 import {focus,objective,available,names,itemPosition} from './mission.js'
 import {spots} from './layout.js'
 import {point,eyes,dist,angle,face,clear,clamp} from './space.js'
-import {current,weaponView,weaponSpec} from './weapons.js'
-import {lines} from './dialogue.js'
+import {current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
+import {lines,spokenLines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
 export function createHUD(camera,audio,images,pages,photo,papers){
@@ -22,33 +23,51 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(markup.get(id)===html)return
   markup.set(id,html);$(id).innerHTML=html
  }
- let paperDown=false,ammoUntil=0,dialog=[],until=0,hintAt=0,words=[],pageAt=-1,shotAt=-1
- function reset(){paperDown=false;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;words=[];pageAt=shotAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
+ let slips=[],paperDown=false,ammoUntil=0,dialog=[],until=0,hintAt=0,words=[],pageAt=-1,shotAt=-1
+ function reset(){slips=[];paperDown=false;$('cyclePrompt').hidden=true;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;words=[];pageAt=shotAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
  function event(s,e){
+  if(e.type==='unlock'){
+   slips=[];ammoUntil=s.t+5.5;$('salvage').textContent='★   '+e.text
+  }
   if(e.type==='salvage'){
    ammoUntil=s.t+1.76
    const name=weaponSpec(s.w,s.w.slots.find(g=>g?.id===e.id)||s.w.slots[0]).name
-   $('salvage').textContent='+'+e.amount+'  ·  '+name
+   slips=receipt(slips,s.t,e.id,e.amount,name)
+   $('salvage').textContent=slips.map(q=>'+'+q.amount+'  ·  '+q.name).join('\n')
+  }
+  if(e.type==='watch'&&['elite','phase'].includes(e.action)&&s.t>=hintAt){
+   hintAt=s.t+2.1;$('hint').textContent=(e.name||'Werksschutz')+(e.action==='phase'?' · Geht in die Flanke':' · Schwere Weste')
   }
   if(e.type==='speechEnd'){
    dialog=[];until=0;$('bubble').hidden=true;audio.endSpeech?.()
   }
   if(e.type==='say'&&e.key==='boss')hintAt=0
-  if(e.type==='hint'){hintAt=s.t+2.42;$('hint').textContent=e.text}
+  if(e.type==='hint'){hintAt=s.t+(e.duration??2.42);$('hint').textContent=e.text}
   if(e.type==='word'&&words.length<6)words.push({...e,born:s.t})
   if(e.type==='chapter'){hintAt=s.t+2.18;$('hint').textContent='0'+e.id+'    /    '+names[e.id]}
   if(e.type==='say'){
-   if(e.ambient&&((s.uiTime??s.t)<until||dialog.length))return
+   if(e.ambient&&((s.uiTime??s.t)<until||dialog.length||audio.speaking?.()))return
    if(e.interrupt||['end','boss','win','blind','office','run','tower3','afterPaper'].includes(e.key)||e.key.endsWith('Final')){dialog=[];until=0}
-   for(const [name,text] of lines[e.key])dialog.push({name,text,pos:e.pos})
+   for(const [i,[name,text]] of spokenLines(e).entries()){
+    const actor=e.key==='crossfire'&&i===1?e.partner??-1:e.ambient?e.actor:null
+    dialog.push({name,text,pos:e.pos,actor,ambient:e.ambient})
+   }
   }
   if(e.type==='shot')shotAt=s.t
  }
  function bubble(s){
   const b=$('bubble')
   if((s.uiTime??s.t)<until)return
+  // Bei verzögerter Audioausgabe kann die Spieluhr der Frage vorauseilen.
+  // Die Antwort bleibt mit ihrem Untertitel bis zum Tonende vorgemerkt.
+  if(dialog[0]?.ambient&&audio.speaking?.())return
+  // Wenn der deckende Posten inzwischen gefallen ist, entfällt seine
+  // Antwort. Ansonsten kommt sie von seinem aktuellen Standort.
+  while(dialog[0]?.actor!=null&&!(s.enemies[dialog[0].actor]?.hp>0))dialog.shift()
   if(!dialog.length){b.hidden=true;return}
-  const {name,text,pos}=dialog.shift(),img=b.querySelector('img')
+  const turn=dialog.shift(),{name,text}=turn,img=b.querySelector('img')
+  const actor=turn.actor!=null?s.enemies[turn.actor]:null
+  const pos=actor?{x:actor.x,y:actor.y+1.54,z:actor.z}:turn.pos
   const face=images[name.toLowerCase()]
   img.hidden=!face;if(face)img.src=face.src
   b.querySelector('b').textContent=name;b.querySelector('span').textContent=text;b.hidden=false
@@ -156,20 +175,23 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(['lock','table','crane'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
-  label($('goal').firstElementChild,map?map.sections[s.stage-1]:(s.practice?'ÜBEN':'0'+s.stage+'   /   '+clock))
+  label($('goal').firstElementChild,map?map.sections[s.stage-1]:(s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock))
   label($('goal').lastElementChild,goal)
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
-  $('salvage').hidden=ammoUntil<=t||s.mode!=='play'
-  update('ammo','<small>'+weaponSpec(s.w,gun).name+(gun.alt?' • B':'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'))
+  $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
+  update('ammo','<small>'+weaponSpec(s.w,gun).name+(gun.alt?' • B':'')+({hard:' · HK',soft:' · LS'}[cartridge(s.w,gun)]||'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'))
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s)
+  const picker=$('cyclePrompt')
+  picker.hidden=!(currentFocus?.count>1&&s.mode==='play'&&!s.pose&&$('weaponWheel').hidden)
+  if(!picker.hidden)label(picker, (mobile?'↻  ':'X   ')+currentFocus.index+' / '+currentFocus.count)
   $('prompt').hidden=!currentFocus&&!s.held&&!(s.pose?.id==='plate')
   if(s.pose?.id==='plate')$('hint').hidden=true
   if(currentFocus||s.held)label($('prompt'),(mobile?'': 'F   ')+(currentFocus?.text||'Ablegen'))
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
   document.querySelector('[data-key=use]').hidden=!currentFocus&&!s.held&&s.pose?.id!=='plate'
-  $('hint').hidden=t>hintAt
+  $('hint').hidden=t>hintAt||!!s.w.inspect
   bubble(s)
   if(s.conversation)$('bubble').hidden=true
   const cinema=s.mode==='ending'||s.mode==='finale'
@@ -191,6 +213,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     for(const i of [-1,1]){c.beginPath();c.moveTo(mid+i*4,cy);c.lineTo(mid+i*r,cy);c.moveTo(mid,cy+i*4);c.lineTo(mid,cy+i*r);c.stroke()}
    }
   }
+  if(!picker.hidden)marker(currentFocus.pos,false,'▼')
   if(target){
    const b=point(typeof target==='string'?spots[target]:target),d=dist(p,b)
    if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,Math.round(d)+' m')
@@ -231,6 +254,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   for(const e of s.enemies){
    if(f.bossDead&&t-s.victoryAt>=5||!e.hp||e.group>s.stage||e.group===5&&!f.swap)continue
+   if((s.drill?.id==='folge'&&s.drill.target===e.id||e.markUntil>t)&&clear(s,a,eyes(e))){
+    const q=project({...e,y:e.y+2.04})
+    if(q.visible)text(s.drill?'▼  '+(e.id+1):'◆  '+Math.ceil(e.markUntil-t),q.x,q.y,21,mint)
+   }
    if(e.shield&&e.kind==='boss'&&view.aim>.22&&t-(e.deployAt??0)>.44){
     for(const [i,intact] of e.shield.entries())if(intact){
      const side=i?.527:-.527,co=Math.cos(e.yaw),si=Math.sin(e.yaw)
@@ -259,10 +286,11 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
   if(t-s.hit<.175)c.rotate(.79)
   const gap=5+8*clamp(1-(t-shotAt)*6)+p.speed*.53
-  if(!s.w.inspect&&(view.aim<.8||t-s.hit<.175))for(let i=0;i<4;i++){
+  const reticle=!s.w.inspect&&!s.rules?.includes('visier')
+  if(reticle&&(view.aim<.8||t-s.hit<.175))for(let i=0;i<4;i++){
    c.fillStyle=ink;c.fillRect(-2,gap-1,4,9);c.fillStyle=t-s.hit<.175?'#ff4135':white;c.fillRect(-1,gap,2,7);c.rotate(1.570796)
   }
-  if(!s.w.inspect){c.fillStyle=red;c.fillRect(-1.3,-1.3,2.6,2.6)}
+  if(reticle){c.fillStyle=red;c.fillRect(-1.3,-1.3,2.6,2.6)}
   if(s.w.reload){c.strokeStyle=mint;c.lineWidth=3;c.beginPath();c.arc(0,0,24,-1.57,-1.57+6.28*clamp((t-s.w.reload.start)/s.w.reload.duration));c.stroke()}
   c.restore()
   if(s.w.inspect){
@@ -270,13 +298,29 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(u>.18&&u<.83){
     const cap=weaponSpec(s.w,gun).cap
     const count=gun.id==='dual'?gun.left+' | '+gun.mag:gun.mag+' / '+cap
-    text((gun.id==='bow'?'BOLZEN':gun.id==='revolver'?'TROMMEL':'MAGAZIN')+'   '+count,mid,h*.295,Math.min(25,w*.046),mint)
+    const stamp=mastered(book,gun.id),title=gun.id==='bar'?'SCHLAGZEILE':(gun.id==='bow'?'BOLZEN':gun.id==='revolver'?'TROMMEL':'MAGAZIN')+'  '+count
+    text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
+    // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
+    if(gun.id!=='bar'){
+     const rows=gun.id==='dual'?[gun.left,gun.mag]:[gun.mag],load=cartridge(s.w,gun)
+     const cells=Math.min(cap,20),bands=Math.ceil(cap/cells),pitch=Math.min(12,w*.52/cells)
+     const bw=cells*pitch,by=h*.272+8
+     c.fillStyle=ink;c.fillRect(mid-bw/2-6,by-3,bw+12,bands*rows.length*9+5)
+     rows.forEach((used,i)=>{
+      for(let j=0;j<cap;j++){
+       const x=mid-bw/2+(j%cells)*pitch,y=by+9*(Math.floor(j/cells)+i*bands)
+       c.fillStyle=j<used?(load==='soft'?mint:load==='hard'?'#f38155':'#ffce71'):'#504f4e'
+       c.fillRect(x,y,pitch-2,6)
+      }
+     })
+     if(takesLoad(gun.id))text(loads[load][0].toUpperCase(),mid,by+bands*rows.length*9+16,15,white)
+    }
    }
   }else if(map&&!currentFocus&&$('hint').hidden&&!s.reporting&&s.alert<2){
    const cue=noiseCue(s,p)||(darkAt(s,p)?'IM SCHATTEN':floorGain(s,p)>1.1&&p.speed>.5?'MARMOR · SCHRITTE HALLEN':'')
    if(cue)text(cue,mid,Math.max(36,h*.114),Math.min(18,w*.035),mint)
   }
-  if(s.practice&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text(weaponSpec(s.w,gun).hint,mid,h*.27,Math.min(21,w*.037),white)
+  if(s.practice&&!s.drill&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text(weaponSpec(s.w,gun).hint,mid,h*.27,Math.min(21,w*.037),white)
   if(f.crushed&&t-s.victoryAt<1.42){
    const d=t-s.victoryAt
    const u=clamp((d-.085)/.49),leave=clamp((d-1.06)/.36)

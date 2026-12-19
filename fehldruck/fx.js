@@ -1,3 +1,4 @@
+import {emptyHanded,heldDuty,posts} from './dienst.js'
 import {processColors} from './druckspur.js'
 import {valves} from './revier.js'
 import {editions} from './extras.js'
@@ -92,6 +93,33 @@ function stencil(){
     c.fillStyle='#fff';c.font='900 38px Impact, Arial';c.textAlign='center';
     c.fillText('KORREKTUR',0,12,186);
     c.fillRect(-87,25,174,4);c.fillRect(-87,-29,174,4);
+  });
+  // Längsrisse im Brett, muschelförmige Abplatzung in Kacheln
+  // und sternförmige Brüche im Sicherheitsglas.
+  cell(20,c=>{
+    for(let i=-4;i<=4;i++){
+      const x=8*i,d=103-9*Math.abs(i);
+      c.fillStyle=i%2?'#dca873':'#ffefd2';
+      c.beginPath();c.moveTo(x-6,-d+Math.sin(i*7)*17);c.lineTo(x+5,13);
+      c.lineTo(x+Math.sin(i)*4,d+12*Math.cos(i*3));c.lineTo(x-10,11);c.fill();
+    }
+    c.fillStyle='#2c1814';c.beginPath();c.ellipse(0,4,22,39,.08,0,P*2);c.fill();
+  });
+  cell(21,c=>{
+    for(let i=0;i<7;i++){
+      const r=56+21*Math.cos(i*3.1);
+      c.rotate(2*P/7);c.fillStyle=i%2?'#c0beb8':'#fff6e2';
+      c.beginPath();c.moveTo(-22,14);c.lineTo(9,r);c.lineTo(38,r*.82);c.lineTo(31,17);c.fill();
+    }
+    c.fillStyle='#37373a';c.beginPath();c.ellipse(1,-4,37,28,.66,0,P*2);c.fill();
+  });
+  cell(22,c=>{
+    c.lineWidth=2.8;c.strokeStyle='#eafbff';
+    for(let i=0;i<11;i++){
+      c.rotate(2*P/11);c.beginPath();c.moveTo(0,0);c.lineTo(8,53);c.lineTo(-4,73);
+      c.lineTo(18,99+13*Math.sin(i*5));c.moveTo(8,53);c.lineTo(-21,49);c.stroke();
+    }
+    c.beginPath();c.ellipse(0,0,21,17,.14,0,P*2);c.fill();
   });
   const texture=new T.CanvasTexture(cv);texture.colorSpace=T.SRGBColorSpace;
   return texture;
@@ -199,17 +227,18 @@ export function createFX(scene){
     for(const m of s.marks||[]){
       if(m.id&&s.damage?.[m.id]?.level)continue;
       dir.set(m.nx,m.ny,m.nz).normalize();
-      const angle=17*m.x+7*m.y+3*m.z;
+      const base=17*m.x+7*m.y+3*m.z,angle=m.mat==='wood'?.13*Math.sin(base):base;
       rot.setFromUnitVectors(axisZ,dir).multiply(twist.setFromAxisAngle(axisZ,angle));
       if(m.effect==='paint'){
         const size=.53+.091*Math.cos(angle)
         put(scars,m.x+.013*dir.x,m.y+.013*dir.y,m.z+.013*dir.z,size,size,1,teal,0,0,0,0,rot)
         continue
       }
-      const fibrous=m.mat==='paper'||m.mat==='wood',steel=m.mat==='metal';
-      const width=m.effect==='nail'?.128:(fibrous?.245:steel?.149:.194)*(1+.14*Math.sin(angle));
+      const wood=m.mat==='wood',steel=m.mat==='metal',paper=m.mat==='paper',glass=m.mat==='glass';
+      const stencil=wood?20:steel?18:paper?17:glass?22:m.mat==='tile'?21:16;
+      const width=m.effect==='nail'?.128:(wood?.307:glass?.42:paper?.245:steel?.149:.194)*(1+.14*Math.sin(base));
       put(scars,m.x+.011*dir.x,m.y+.011*dir.y,m.z+.011*dir.z,width,width,1,
-        steel?0xbec6cb:fibrous?0xd2c3a8:white,0,0,0,fibrous?17:steel?18:16,rot);
+        steel?0xbec6cb:paper?0xefe1bc:white,0,0,0,stencil,rot);
       if(live&&m.effect==='nail'){
         const tip=add(m,dir,.124)
         line(m,tip,.016,steelColor)
@@ -242,6 +271,34 @@ export function createFX(scene){
   function fracture(s,e,options){
     const p=e.pos,n=e.normal||{x:0,y:1,z:0},b=fixtures.get(s.op||'story').get(e.id);
     const glass=e.kind==='pane'||e.kind==='screen',lamp=e.kind==='lamp',large=e.level===2;
+    if(e.kind==='waterLine'||e.kind==='steamLine'||e.kind==='breaker'){
+      const steam=e.kind==='steamLine',arc=e.kind==='breaker';
+      if(arc&&!options.flash)toss('flash',p,0,0,0,.63,white,.081);
+      for(let j=0;j<22;j++){
+        const v=1.4+random()*4.23,dx=n.x*v+signed()*.94,dy=n.y*v+.48+signed()*1.54,dz=n.z*v+signed()*.94;
+        if(arc)toss('spark',p,dx,dy,dz,.101,j%3?brass:white,.14+.28*random());
+        else if(steam)toss('smoke',p,dx*.62,dy*.52+.78,dz*.62,.146+.12*random(),j%2?white:grey,.32+.42*random());
+        else toss('ink',p,dx,dy+.89,dz,.03+.021*random(),j%3?0x85bdc7:white,.49+random()*.37);
+      }
+      return;
+    }
+    if(e.kind==='serviceDoor'||e.kind==='sideboard'){
+      const door=e.kind==='serviceDoor';
+      for(let j=0;j<(door?23:15);j++){
+        const v=1+random()*3.1;
+        toss('chip',p,n.x*v+signed()*1.48,1.5+signed()*2.1,n.z*v+signed()*1.48,.14+random()*.23,
+          j<3?brass:j%2?0xd8ab76:0x6e4430,.97+random()*.71);
+      }
+      // Aus der Schublade lösen sich Karteikarten. Am Türblatt springt
+      // die Riegelplatte mit den beiden Messingschrauben ab.
+      if(door)toss('latch',p,n.x*1.83,.36,n.z*1.83,.18,0xa37a4c,1.81);
+      else for(let j=0;j<9;j++)toss('paper',p,n.x*1.31+signed(),1.4+signed(),n.z*1.31+signed(),.18,paperCuts[j%4],1.45);
+      return;
+    }
+    if(e.kind==='bin'){
+      for(let j=0;j<17;j++)toss('paper',p,signed()*2.47,2.4+random()*2.43,signed()*2.47,.19+random()*.16,paperCuts[j%4],1.33+.81*random());
+      return;
+    }
     if(e.kind==='inkCan'){
       const tint=processColors[Number(e.id.slice(-1))]??teal
       for(let j=0;j<24;j++)toss('ink',p,n.x*2+signed()*1.72,1.58+signed()*1.65,n.z*2+signed()*1.72,.055+random()*.115,j%3?tint:0x28252b,.51+random()*.43)
@@ -336,17 +393,19 @@ export function createFX(scene){
       return
     }
     if(e.type==='impact'){
-      if(e.id==='paint')return;
-      const p=e.pos,hard=e.mat==='metal'||e.mat==='tile',glass=e.mat==='glass';
-      const n=Math.min(18,(e.force||2)*(hard?2:1)+2),normal=e.normal;
+      if(e.id==='paint'||e.kind==='bin')return;
+      const p=e.pos,hard=e.mat==='metal',glass=e.mat==='glass',wood=e.mat==='wood',paper=e.mat==='paper';
+      const normal=e.normal,kind=hard?'spark':glass?'shard':wood?'chip':paper?'paper':'stone';
+      const n=Math.min(18,(e.force||2)*(hard?2:1)+2);
       for(let i=0;i<n;i++) {
-        const c=glass?i%2?white:grey:hard?i%2?brass:white:e.mat==='wood'?0x9b8063:paperCuts[i%4];
-        const out=normal?random()*2.6:0;
-        toss(hard?'spark':glass?'shard':'paper',p,signed()*2.1+out*(normal?.x||0),
-          random()*3.9+out*(normal?.y||0),signed()*2.1+out*(normal?.z||0),.063+random()*.089,c,hard?.19+random()*.16:.73);
+        const c=glass?i%2?white:grey:hard?i%2?brass:white:wood?i%2?0x9b6840:0xd8ac75:paper?paperCuts[i%4]:i%2?0xe4dfd2:grey;
+        const out=normal?(e.exit?2.54:1.26)+random()*(hard?4.16:2.7):0;
+        const x=signed()*1.95+out*(normal?.x||0),z=signed()*1.95+out*(normal?.z||0);
+        const y=random()*3.35+out*(normal?.y||0),size=(wood?.128:.054)+random()*.086;
+        toss(kind,p,x,y,z,size,c,hard?.19+random()*.16:wood?.96:.73);
       }
-      if(!glass&&!hard)for(let j=0;j<3;j++)toss('dust',p,signed()*.91,random()*.73,signed()*.91,.15,grey,.31);
-      if(!normal&&!e.damageId)scar(s,p,black,glass?.45:.16,glass?0:4,9);
+      if(!glass&&!hard)for(let j=0;j<(paper?2:5);j++)toss('dust',p,signed()*.82,random()*.73,signed()*.82,.13,wood?0xad896d:grey,.31);
+      if(!normal&&!e.damageId&&e.kind!=='plate')scar(s,p,black,glass?.45:.16,glass?0:4,9);
       return;
     }
     if(e.type==='blood'&&!e.ko&&e.id!=='paint'){spray(s,e,options);return;}
@@ -424,6 +483,17 @@ export function createFX(scene){
     }else if(kind==='shard'){
       const flat=a.bounces>1;
       put(shards,x,y,z,sizeNow,sizeNow*.71,1,c,flat?-R:angle,flat?0:angle*.61,angle*.4);
+    }else if(kind==='latch'){
+      const tilt=a.bounces?0:angle;
+      put(bits,x,y,z,sizeNow*.48,.018,sizeNow,c,tilt,0);
+      for(const side of [-1,1]){
+        const offset=side*sizeNow*.37;
+        put(blob,x,y+.013*Math.cos(tilt)-offset*Math.sin(tilt),z+.013*Math.sin(tilt)+offset*Math.cos(tilt),.026*amount,.026*amount,.026*amount,brass);
+      }
+    }else if(kind==='chip'||kind==='stone'){
+      const chip=kind==='chip';
+      put(bits,x,y,z,sizeNow*(chip?.15:.61),sizeNow*(chip?.09:.38),sizeNow,c,
+        a.bounces?0:angle,angle*.47,a.bounces?0:-angle*.32);
     }else if(kind==='paper'){
       put(bits,x,y,z,sizeNow,.009,sizeNow*.65,c,a.bounces?0:angle,angle*.47);
     }else if(kind==='ink'){
@@ -475,7 +545,7 @@ export function createFX(scene){
     const p=s.p;
     for(const e of s.enemies){
       if(e.hp<=0||e.group>s.stage||dist(e,p)>46)continue;
-      if(e.wind>s.t&&e.aim&&e.kind==='sniper'&&s.armory===5&&!e.disarmed){
+      if(e.wind>s.t&&e.aim&&s.armory===5&&!emptyHanded(e)&&heldDuty(e,s)===posts.sniper){
         const src=eyes(e),target=e.aim,d=len(src,target)
         const v={x:(target.x-src.x)/(d||1),y:(target.y-src.y)/(d||1),z:(target.z-src.z)/(d||1)}
         const a=add(src,v,.51),end=wall(s,a,v,d).at
@@ -555,6 +625,14 @@ export function createFX(scene){
     loosePaper(s);
     for(const pool of pools)pool.count=0;
     printMarks(s,true);paperTears(s);
+    // Dieselbe Spur wird vom Rundgang ausgewertet. Bei ausgeschalteter
+    // Gewaltdarstellung bleibt ein dunkler Druckfarbenfleck als Hinweis.
+    for(const e of s.enemies){
+      const q=e.stain;
+      if(!q||s.t-q.at>=10||s.t<q.at||dist(s.p,q)>23)continue;
+      const scale=.45*clamp((10-s.t+q.at)/.91);
+      put(spots,q.x,q.y,q.z,scale,scale*.74,1,optionsGore?ox:charcoal,-R,0,e.id*.937,0);
+    }
     for(const a of particles)animate(s,a,dt,options);
     for(const a of decals)if(a.life>0){
       a.life-=dt;if(a.life<=0||!optionsGore&&(a.c===red||a.c===ox))continue;

@@ -1,4 +1,4 @@
-"""Alte v2-Stände mit den Originalrouten sechs bekannter Git-Versionen erzeugen und laden."""
+"""Alte v2-Stände mit den Originalrouten sieben bekannter Git-Versionen erzeugen und laden."""
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -6,7 +6,9 @@ from tempfile import TemporaryDirectory
 GAME=Path(__file__).resolve().parents[1]
 LATEST='e0ff3fca22cfb640c4d8d929dd1793d1df8f6ff5'
 PHASE4='79e31203da433a6a3903e48e17386c7167f3f244'
+PHASE5='9ec421ea2aef857556b6bb6162ee24b17b975d8a'
 VERSIONS=[
+    (PHASE5,['direkt','leise','erkunden','einsatz']),
     (PHASE4,['direkt','leise','erkunden','einsatz']),
     (LATEST,['direkt','leise','erkunden','einsatz']),
     ('9e8733418306dadfcd6e9df66f5c115c51da3b36',['direkt','leise','erkunden','einsatz']),
@@ -18,6 +20,7 @@ CHECK="""
 import assert from 'node:assert/strict'
 import {load} from 'GAME/save.js'
 import {step} from 'GAME/mission.js'
+import {remapWatch} from 'GAME/progress.js'
 let raw
 const history=[]
 Object.defineProperty(globalThis,'localStorage',{value:{
@@ -33,6 +36,16 @@ for(raw of history){
  assert.deepEqual(s.w.slots,old.w.slots)
  assert.deepEqual(s.marks,old.marks??[]);assert.deepEqual(s.damage,old.damage??{})
  if(s.checkpoint>=5)assert(Number.isFinite(s.dispatchLift))
+ if(s.armory===4){
+  const modern=remapWatch(s)
+  assert(modern,'Keine Umstellung möglich '+(s.op||'Werk')+' / '+s.stage)
+  assert.deepEqual(modern.w.slots,s.w.slots)
+  assert.deepEqual(modern.stats,s.stats)
+  assert.deepEqual(modern.flags,s.flags)
+  assert.equal(modern.armory,5)
+  for(let j=0;j<12;j++)step(modern,{},1/120)
+  assert(modern.t>old.t)
+ }
  for(let j=0;j<12;j++)step(s,{},1/120)
  assert(s.t>old.t)
 }
@@ -52,7 +65,7 @@ for commit,routes in VERSIONS:
             files.append('environment.js')
         if commit.startswith('9e87334'):
             files.extend(['extras.js','assignments.js'])
-        if commit in (LATEST,PHASE4):
+        if commit in (LATEST,PHASE4,PHASE5):
             files=modules(commit)+['tests/route.mjs','tests/stufen.mjs']
         for name in files:
             data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)
@@ -62,10 +75,11 @@ for commit,routes in VERSIONS:
             subprocess.run(['node','vergleich.mjs',route],cwd=target,stdout=subprocess.DEVNULL,check=True)
             print(commit[:7],route,'6 von 6 Kontrollpunkten geladen und fortgesetzt.',flush=True)
 
-# Beide älteren Fassungen mit fünf Sondereinsätzen erzeugen eigene Stände.
+# Die vier früheren Fassungen mit fünf Sondereinsätzen erzeugen eigene Stände.
 SIDE="""
 import assert from 'node:assert/strict'
 import {step} from 'GAME/mission.js'
+import {remapWatch} from 'GAME/progress.js'
 import {resumeMission} from 'GAME/progress.js'
 import {editions} from 'GAME/extras.js'
 import {checkpoint as original} from './progress.js'
@@ -85,6 +99,16 @@ for(const [key,value] of history){
  assert(s,old.op+' / '+old.stage)
  for(const k of ['stage','flags','p','stats'])assert.deepEqual(s[k],old[k])
  assert.deepEqual(s.w.slots,old.w.slots)
+ if(s.armory===4){
+  const modern=remapWatch(s)
+  assert(modern,'Keine Umstellung möglich '+(s.op||'Werk')+' / '+s.stage)
+  assert.deepEqual(modern.w.slots,s.w.slots)
+  assert.deepEqual(modern.stats,s.stats)
+  assert.deepEqual(modern.flags,s.flags)
+  assert.equal(modern.armory,5)
+  for(let j=0;j<12;j++)step(modern,{},1/120)
+  assert(modern.t>old.t)
+ }
  for(let j=0;j<12;j++)step(s,{},1/120)
  assert(s.t>old.t)
  stages.add(old.op+s.stage)
@@ -92,12 +116,12 @@ for(const [key,value] of history){
 assert.equal(stages.size,20)
 console.log('Sondereinsätze – alle 20 Abschnitte aus '+history.length+' alten Sicherungen geladen und fortgesetzt.')
 """
-for commit in ['bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4]:
+for commit in ['bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4,PHASE5]:
     with TemporaryDirectory(prefix='fehldruck-archiv-') as tmp:
         target=Path(tmp)
         (target/'tests').mkdir()
         files=modules(commit)+['tests/sondereinsaetze.mjs']
-        if commit in (LATEST,PHASE4):
+        if commit in (LATEST,PHASE4,PHASE5):
             files.append('tests/stufen.mjs')
         for name in files:
             data=subprocess.check_output(['git','show',commit+':fehldruck/'+name],cwd=GAME)

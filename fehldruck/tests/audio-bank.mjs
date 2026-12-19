@@ -56,6 +56,84 @@ for(const [name,duration] of Object.entries({gateWarn:.54,gateClose:1.15,gateSto
 }
 console.log('Glas, Leuchten, zwei Papierlagen und Stahlrost mit je vier Takes, vier Torphasen und Tischanschlag bestanden.')
 
+// Die vier Schichten der Maschinenpartitur und die Körpergeräusche dürfen
+// unabhängig von der Framerate und dem jeweiligen Takt funktionieren.
+import {createPulse,pressureNotes,vitals,intensity} from '../audio/puls.js'
+import {hallMix} from '../audio/raum.js'
+import {spokenLines} from '../dialogue.js'
+for(const key of ['radio','lost','found','down','flank','coverMe','covering','rearm','evidence','gateCheck','damageCheck','elite','eliteBreak','crossfire']){
+  const turns=[0,1,2].map(actor=>spokenLines({key,actor}))
+  assert.equal(new Set(turns.map(t=>t[0][0])).size,3)
+  assert.equal(new Set(turns.map(t=>t[0][1])).size,3)
+  for(const t of turns){
+    assert.equal(t.length,key==='crossfire'?2:1)
+    assert.equal(new Set(t.map(([role])=>role)).size,t.length)
+    for(const [role,word] of t)assert(spoken[role+'/'+word]?.length,word)
+  }
+}
+const extras=['doorKick','furnitureBreak','waterBurst','steamBurst','shortCircuit','secretOpen','waterJet','steamJet',
+  'hardLoad','softLoad','throughWood','throughPaper','rearmGun','wireBass','countWheel','railDrum','brakeBow']
+for(const name of extras)assert(fx[name].length>.05*sr,name)
+for(const key of ['whiz','inhale','exhale','heartbeat','kurier','prisma']){
+  const takes=Array.from({length:4},(_,i)=>fx[key+i])
+  for(const [i,clip] of takes.entries()){
+    assert(clip.length>.175*sr)
+    for(let j=0;j<i;j++)assert.notDeepEqual(clip,takes[j])
+    if(key==='whiz'){
+      const onset=clip.findIndex(v=>Math.abs(v)>600)
+      assert(onset>.012*sr&&onset<.061*sr)
+    }
+  }
+}
+for(const [room,duration] of [['booth',.23],['hall',.82]]){
+  const L=fx[room+'L'],R=fx[room+'R']
+  assert.equal(L.length,sr*duration)
+  assert.equal(R.length,L.length)
+  const energy=s=>s.reduce((n,x)=>n+x*x,0)
+  const corr=L.reduce((n,x,i)=>n+x*R[i],0)/Math.sqrt(energy(L)*energy(R))
+  assert(Math.abs(corr)<.16,'Gleiche Stereoantwort '+room)
+  assert(energy(L.subarray(0,L.length/3))>energy(L.subarray(L.length/3*2))*60)
+}
+assert(hallMix('rotary',0)[1]>10*hallMix('office',0)[1])
+assert(hallMix('tube',0)[1]>hallMix('roof',2)[1]*3)
+
+function breathProfile(rate){
+  const state=newGame(),pulse=createPulse(),row=[]
+  for(let i=0;i<=rate*16;i++){
+    const t=state.t=i/rate
+    state.p.speed=t>=2&&t<7?5.82:0
+    state.p.crouch=t>=7
+    vitals(pulse,state,(key,gain,speed)=>row.push([key,t,gain,speed]))
+  }
+  assert(pulse.fatigue===0&&pulse.stress<.015)
+  assert(row.every(([,t,g,r])=>t>2&&t<13&&g>0&&g<.51&&r>.65&&r<1.33))
+  assert(row.some(([k])=>k==='heartbeat'))
+  const turns=row.filter(([k])=>k!=='heartbeat')
+  assert(turns.length>=5)
+  turns.forEach(([k],i)=>assert.equal(k,i%2?'exhale':'inhale'))
+  return row
+}
+const runs=[30,60,120].map(breathProfile)
+assert(Math.abs(runs[0].length-runs[2].length)<=2)
+for(const op of [null,...Object.keys(scores)]){
+  const s=newGame(false,op),p=createPulse()
+  for(const stage of [0,1,2,3]){
+    s.t=stage*3;s.alert=Math.min(stage,2);s.p.hp=stage===3?28:100
+    intensity(p,s)
+    assert.equal(p.stage,stage,op+' Druckstufe '+stage)
+    const melody=new Set()
+    for(let i=0;i<160;i++)pressureNotes(i,s,p.stage,1,(name,velocity,pitch,side)=>{
+      assert(fx[name]&&velocity>0&&Number.isFinite(pitch)&&Math.abs(side)<1)
+      melody.add(name)
+    })
+    assert.equal(melody.size,[0,1,2,4][stage])
+  }
+  s.t+=.18;s.alert=0;intensity(p,s);assert.equal(p.stage,3)
+  s.t+=2;intensity(p,s);assert.equal(p.stage,0)
+  s.flags.stopped=true;s.alert=2;intensity(p,s);assert.equal(p.stage,0)
+}
+console.log('Drei Wachstimmen, sechs Spielorte, vier Eskalationsstufen, zwei Hallfelder und Puls bei 30, 60 und 120 Hz bestanden.')
+
 const classes=Object.keys(GUNS)
 const weapons=[...classes,'quiet','both','pressure','spray','heave']
 assert.equal(classes.length,15)
@@ -146,6 +224,10 @@ function seconds(key){
   return lines[key].reduce((sum,[role,text])=>sum+Math.max(1.4,text.length*.043,spoken[role+'/'+text].length/16000+.295),0)
 }
 // Am Kiosk bleiben ab 5,95 s bis zum Abspann je vier Sekunden.
+for(const key of ['kurierNote','prismaNote']){
+  assert.equal(lines[key][0][0],key==='kurierNote'?'Diana':'Lara')
+  assert(seconds(key)>2&&seconds(key)<6,'Fundort '+key)
+}
 for(const key of ['readyVan','van','vanLegacy']){
   assert.equal(lines[key][0][0],'Diana')
   assert(seconds(key)>1&&seconds(key)<4.8)

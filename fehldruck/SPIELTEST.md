@@ -61,6 +61,25 @@ Für den Hörvergleich [die sieben Waffen](previews/hoerprobe.wav) zuerst ohne A
 
 ## Geräte und Entscheidung zur Erweiterung
 
-Auf Android und iPhone je eine ganze Partie mit Drehung, drei gleichzeitigen Fingern, Waffenrad, Unterbrechung beim Lesen, Tod, Ton nach dem Entsperren und Neustart prüfen. Gerät, Browser, Wärmeentwicklung, auffällige Bildaussetzer und Tonverzögerung festhalten. In der Rotation sind stabile 30 Bilder pro Sekunde das Ziel.
+### Phase 6A.5 · offen auf beiden Geräten
+
+Scanne den Code mit der Kamera des Telefons. Er öffnet das Spiel mit lokalem Testbericht. Für den regulären Durchgang kannst du [das Spiel ohne Bericht öffnen](https://werislav1996.github.io/spasswebsite/fehldruck/index.html).
+
+[![QR-Code zum Spieltest auf dem Telefon](previews/spieltest-qr.png)](https://werislav1996.github.io/spasswebsite/fehldruck/index.html?spieltest=1)
+
+Der Testlink hält pro Abschnitt zusätzlich die geborgene Munition, die verwendeten Bildformate, die höchste Zahl gleichzeitig erkannter Finger und die Stellung der Telefonabstimmung fest. Der Bildtakt ist der Mittelwert aus den Zeitabständen der Browserbilder während des aktiven Spiels. Abstände über 50 ms werden gezählt. Das misst weder die Latenz des Lautsprechers noch die Temperatur des Geräts. Gerätekennungen und Berührungspositionen stehen nicht im Bericht.
+
+Auf Android mit Chrome und auf dem iPhone mit Safari je eine ganze Partie mit Drehung, drei gleichzeitigen Fingern, Waffenrad, Unterbrechung beim Lesen, Tod, Ton nach dem Entsperren und Neustart prüfen. Gerät, Browser, Wärmeentwicklung, auffällige Bildaussetzer und Tonverzögerung festhalten. In der Rotation sind stabile 30 Bilder pro Sekunde das Ziel.
+
+1. Am Hoftor diagonal auf den Knopf zugehen und Diana rufen. Beim Gehen nachführen und feuern. Im Gedränge mit dem Zähler zwischen Aktionen wechseln. Die gewählte Aktion muss bis zum Antippen von F stabil bleiben.
+2. Korrex mit 36 Reservepatronen an einer Kiste auffüllen. Bei 60 Patronen soll die Reserve voll sein. Zwei nahe Magazinreste derselben Waffe müssen als Summe erscheinen. Im Waffenrad «Prüfen» wählen.
+3. Teds Glocke, Geheimraum und Aktenrutsche ausprobieren. Während der Antwort eines Charakters ins Hochformat wechseln. Achte auf die Lehnen-Tasten, die Sprechblase und den unteren Bildschirmrand.
+4. Vor und nach einem App-Wechsel Vorbeiflüge, Funk, Schuss und Atem mit und ohne Telefonabstimmung vergleichen. Nach der Rückkehr muss das Spiel pausiert sein. Beim Fortsetzen darf kein Schuss nachgeholt werden.
+5. Am Kiosk **Testbericht lokal speichern** wählen. Neue Ausgabe+ beginnen, die Seite neu laden und beide Spielstände prüfen. Im Schiessstand die drei Zeitprüfungen auf beiden Geräten testen.
+
+| Physisches Gerät | Vollständiger Lauf | Bericht und Messwerte | Ton und Bedienung |
+| --- | --- | --- | --- |
+| Android mit Chrome | Offen | Offen | Offen |
+| iPhone mit Safari | Offen | Offen | Offen |
 
 Die Zielzeit von 10 bis 15 Minuten gilt für den ersten menschlichen Durchlauf. Bei wiederholten Orientierungsproblemen zuerst Blickführung und Beschilderung nacharbeiten. Neue Wege oder Begegnungen dort planen, wo der Ablauf verstanden wurde und mehrere Personen gerne weitergespielt hätten. Die vier automatisierten Fahrten dienen ausschliesslich dem technischen Vergleich.

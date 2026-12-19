@@ -8,6 +8,12 @@ export const add=(p,v,n=1)=>({x:p.x+v.x*n,y:p.y+v.y*n,z:p.z+v.z*n})
 export const eyes=p=>({x:p.x+Math.cos(p.yaw)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw)*(p.lean||0)})
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
 export function ground(p,s){
+ if(!s?.op&&s?.damage){
+  for(const id of ['wasserWest','wasserFalz'])if(s.damage[id]){
+   const x=id==='wasserWest'?1.94:56.1,z=id==='wasserWest'?59.66:33.68
+   if(p.y<.09&&Math.hypot(p.x-x,p.z-z)<1.32)return 'wet'
+  }
+ }
  if(s?.op==='tunnel')return p.y>0?'metal':'wet'
  if(s?.op==='vault')return p.y>0?'metal':'tile'
  if(s?.op==='tower')return p.y>14?'wet':p.y%5?'metal':'tile'
@@ -16,7 +22,7 @@ export function ground(p,s){
  return p.z>66?'wet':p.y>0.4?(p.x>64&&p.z<32?'tile':'metal'):p.z<32?'metal':p.x>64?'paper':'concrete'
 }
 export function truck(s){
- const approach=s.armory===5&&!s.practice
+ const approach=s.armory===5&&!s.legacyVan&&!s.practice
  const f=s.flags,k=clamp((s.t-s.vanAt)/(approach?5.1:3.6)),u=k*k*(3-2*k),pi=Math.PI
  // Die Fahrt von der Annahme durch das Hoftor bis zum Versand bleibt auch nach dem Laden stetig.
  const lane=s.stage<3?0:clamp((s.t-(s.officeAt??s.t-20))/13.6)
@@ -77,6 +83,9 @@ function collisionMap({solids,decks,ramps,rails}){
   groups.push({bounds:box((x+xx)/2,(start+end)/2+.4,(z+zz)/2,dx+.26,Math.abs(end-start)+1.56,dz+.26),parts,
    hand:{axis,slope,intercept:start+1.02-slope*(h?x:z),bars:[0,1].map(i=>box(x+dx*(h?.5:i),0,z+dz*(h?i:.5),h?dx:.081,.081,h?.081:dz))}})
  }
+ // Dünne Hölzer lassen einen Resttreffer zu. Die tatsächliche
+ // Weglänge im Material entscheidet erst beim Schuss über den Austritt.
+ for(const b of solids)if(b.kind==='supply'&&b.mat==='wood'&&Math.min(b.w,b.d)<=.84)b.penetrable=true
  const grid=new Map(),shortRays=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors]
  for(const b of [...all,...barriers]){
   b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
@@ -114,6 +123,12 @@ export function machineBoxes(s){
 }
 export function obstacle(s,b){
  if(b.damageId&&s.damage?.[b.damageId]){
+  if(b.kind==='serviceDoor'){
+   const elapsed=s.t-s.damage[b.damageId].at
+   if(!s.flags['quiet_'+b.damageId])return elapsed<.28?b:null
+   const u=clamp(elapsed/.65),rise=b.h*u*u*(3-2*u)
+   return u<.995?{...b,low:b.low+rise,high:b.high+rise}:null
+  }
   if(b.kind!=='roll')return null
   const w=b.w*damageScale(s,b),r=w/2
   return {...b,w,d:w,left:b.x-r,right:b.x+r,back:b.z-r,front:b.z+r}
@@ -185,7 +200,7 @@ function slab(p,q,b,max){
 const lamp={x:32.03,y:7.41,z:40}
 export function yardLight(s){
  let x=19+Math.sin(.63*s.t)*4,z=51+Math.cos(.63*s.t)*9
- if(s.armory===5&&s.flags.call&&!s.practice){
+ if(s.armory===5&&!s.legacyVan&&s.flags.call&&!s.practice){
   // Der Wachposten schwenkt zum rückwärts fahrenden Lieferwagen. Für das
   // Bild und die Wachen bleibt die echte Schnittprobe am Wagendach massgeblich.
   const t=s.t-s.vanAt,k=clamp((t-1.45)/1.2)*clamp((8.7-t)/1.1),u=k*k*(3-2*k)

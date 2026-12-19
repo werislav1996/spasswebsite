@@ -9,14 +9,14 @@ Jede Zeile fasst 14 Fahrten zusammen. Die LP-Spalte zeigt den niedrigsten **Ends
 | Stufe | Eingabe | Wenigste LP am Ende | Fahrt | Schüsse | Entdeckungen | Alarme |
 |---|---|---:|---|---:|---:|---:|
 | Leicht | präzise | 72 | Einsatz | 580 | 135 | 9 |
-| Leicht | ungenau | 100 | alle 14 Fahrten | 895 | 179 | 10 |
-| Normal | präzise | 59 | Einsatz | 585 | 146 | 10 |
-| Normal | ungenau | 88 | Banktresor, direkt | 918 | 202 | 9 |
+| Leicht | ungenau | 94 | Einsatz | 885 | 178 | 10 |
+| Normal | präzise | 64 | Einsatz | 586 | 148 | 10 |
+| Normal | ungenau | 88 | Banktresor, direkt | 909 | 203 | 8 |
 | Schwer | präzise | 32 | Einsatz | 574 | 170 | 9 |
-| Schwer | ungenau | 39 | Einsatz | 887 | 223 | 11 |
+| Schwer | ungenau | 76 | Einsatz | 899 | 220 | 11 |
 
-- Alle 84 Fahrten liefen mit den zwölf Dienstprofilen durch. Die präzise leise Route auf Leicht hatte drei bestätigte Sichtungen. Bei ungenauer Eingabe waren es vier. Auf beiden Wegen beendete kein Funker seine Meldung. Eine Wache zählt bei bestätigter Sicht höchstens einmal. Der Korrektor und die drei bestellten Liftwachen sind ausgenommen.
-- Im Schlusskampf von `einsatz` mit ungenauer Eingabe blieben nach dem letzten Stempelschlag 100, 100 und 39 LP auf Leicht, Normal und Schwer. Der Lauf auf Schwer scheiterte zuerst am zweiten Stempeltreffer. Der Fahrer reagiert jetzt auf die Ankündigung und weicht seitlich aus.
+- In Phase 6 liefen alle 84 Fahrten mit den zwölf Dienstprofilen, Elite und Zwischengegnern durch. Zwei vollständige Durchgänge ergaben die gleichen Summen. Die präzise leise Route auf Leicht hatte drei bestätigte Sichtungen. Bei ungenauer Eingabe waren es vier. Auf beiden Wegen beendete kein Funker seine Meldung. Eine Wache zählt bei bestätigter Sicht höchstens einmal. Der Korrektor und die drei bestellten Liftwachen sind ausgenommen.
+- Auf der Kampagnenroute `einsatz` mit ungenauer Eingabe blieben 94, 100 und 76 LP auf Leicht, Normal und Schwer. Der Fahrer weicht dem angekündigten Stempelschlag seitlich aus.
 - Im Güterhafen endete der direkte Weg mit der MP bei ungenauer Eingabe mit 100, 100 und 98 LP. Die höhere Schusszahl enthält diesen Waffenwechsel.
 
 ## Eingaben und Ausrüstung
@@ -28,6 +28,16 @@ Beide Profile starten mit der Standardausrüstung der Karte. Auf der langen Schu
 Der leise Fahrer priorisiert Funkmeldungen und geht mit schwankendem Visier rechts an der Rufsäule vorbei, damit er in die Loge sieht. Auf Erkundung bekommt die Nachtwache Zeit für ihren ersten Schuss. Im Hochhaus wartet der umgekehrte Weg an der geöffneten Lifttür auf Gegenfeuer und nutzt einen Seitenschritt. Die zusätzliche Liftprüfung läuft weiterhin auf einer Kopie des Spielstands.
 
 Der separate Test `node tests/dienst.mjs` kontrolliert die Ausstattung an allen sechs Schauplätzen, 15 Bodenmodelle, die Schussfolgen und Magazinwechsel. Er lädt eine begonnene Salve aus dem Speicher, prüft die Unterbrechung durch Treffer und vergleicht die Gelenke mehrmals zwischen drei und sieben Sekunden nach Tod oder K. o. Auch die horizontale Lage der Bodenschatten sowie die Treffer von Farbe, Nagel und Brechstange sind abgedeckt.
+
+## Zusätzliche Prüfungen in Phase 6
+
+`node tests/dienst6.mjs` verfolgt den Weg einer Dienstwaffe bis zur erneuten Ablage. Beim Magazinwechsel wird der Träger vor und nach dem Einsetzen des Magazins unterbrochen. Die Prüfung zählt die verschossenen Patronen und den tatsächlich verbleibenden Vorrat. Der Spieler kann der Wache beim Bücken zuvorkommen. Tauschwaffen und leere Waffen bleiben liegen. Die weiteren Szenen prüfen Feuerschutz mit und ohne einsatzbereiten Partner, die Suche am Fundort, fünf Stürze mit Ruhepose und die Modellwechsel aller Dienstwaffen.
+
+Hartkernmunition durchdringt eine gekennzeichnete Lage mit höchstens 84 cm Holz oder 112 cm Papier auf der tatsächlichen Flugbahn. Mit Standardmunition schaffen Scharfschützengewehr und Unterhebel 29 cm Holz oder 54 cm Papier. Der Test prüft Eintritt und Austritt an einer Trennwand und einem Paketstapel, den verringerten Schaden und den Stopp an der zweiten Wand. Die Leuchtspur markiert ein getroffenes Ziel für sechs Sekunden.
+
+`node tests/route.mjs direkt --plus` startet die Neue Ausgabe+ mit MP, Unterhebel und der Vorgabe Veteran. Jeder der sechs Kontrollpunkte wird im Speicher serialisiert und neu geladen. Der reguläre Spielstand bleibt unberührt. Geprüft werden auch die letzte Dialogzeile und die zehn Sekunden bis zum Wechsel in den Abspann. Die vier Zusatzfahrten sind separat gezählt. Auf Normal mit präziser Eingabe endeten sie mit 100 LP auf `direkt`, 73 auf `leise`, 100 auf `erkunden` und 37 auf `einsatz`.
+
+## Einzelne Fahrten
 
 Für einzelne Fahrten in PowerShell gelten `STUFE=easy|normal|hard` und `UNGENAU=0|1`. Ohne Vorgaben laufen die präzisen Fahrten auf Normal.
 

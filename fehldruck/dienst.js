@@ -38,3 +38,34 @@ export function serviceGun(e,s){
 }
 // Lampengehäuse und wirksamer Lichtkegel führen dieselbe Suchbewegung aus.
 export const sweep=(e,t)=>e.state==='combat'?0:Math.sin(t*1.83+e.id)*.49
+
+// Der Dienstposten ändert sich beim Griff nach einer fremden Waffe nicht.
+// Nur für Schussfolge und Handhaltung gilt das Profil des ursprünglichen Besitzers.
+export const emptyHanded=e=>!!e.disarmed&&!e.rearm
+const gunProfiles=new Map(Object.values(posts).filter(p=>p.id&&p!==posts.shield).map(p=>[p.id,p]))
+export const gunProfile=id=>gunProfiles.get(id)
+export function heldDuty(e,s){
+ if(!e.rearm)return duty(e,s)
+ const original=duty(s.enemies[e.rearm.from],s)
+ return original?.id===e.rearm.gun.id?original:gunProfile(e.rearm.gun.id)
+}
+export const veteran=s=>s.armory===5&&!!s.rules?.includes('veteran')
+const squad=(advance,elite,leader,name)=>({
+ [advance]:{name:'Vorhut',advance:true},
+ [elite]:{name:'Werkselite'},
+ [leader]:{name,leader:true}
+})
+const command={
+ story:squad(2,8,16,'Falzmeister'),
+ tower:squad(1,8,22,'Sendeleiter'),
+ depot:squad(4,12,15,'Rangiermeister'),
+ port:squad(2,7,13,'Kaivorsteher'),
+ tunnel:squad(1,9,18,'Streckenchef'),
+ vault:squad(1,10,20,'Tresorwart')
+}
+export function rank(e,s){
+ if(e.kind!=='guard'||s.armory!==5||s.practice)return null
+ const d=command[s.op||'story']?.[e.id]
+ return d&&(!d.advance||veteran(s))?d:null
+}
+export const armor=(r,s)=>(r.leader?46:23)+(veteran(s)?18:0)

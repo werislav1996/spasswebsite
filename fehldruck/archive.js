@@ -1,3 +1,4 @@
+import {book} from './bilanz.js'
 import {margins} from './revier.js'
 import {editions} from './extras.js'
 import {names} from './mission.js'
@@ -36,6 +37,10 @@ export function archive(dialog,begin,launch,refreshIssues){
    const active=finds.length>=n,option=new Option(VARIANTS[id].name+(active?'':' · ab '+n),id)
    option.disabled=!active;$('variant').add(option)
   }
+  for(const [id,found] of Object.entries(book.found)){
+   const option=new Option(found?VARIANTS[id].name:'Geheimdruck · '+(id==='kurier'?'Kurier':'Prisma'),id)
+   option.disabled=!found;$('variant').add(option)
+  }
   $('variant').value=v||''
   $('variantInfo').textContent=v?VARIANTS[v].hint:'Finde Sonderdrucke in den fünf Nebenräumen. 1 · Präzisionspistole, 3 · Kurzlauf, 4 · Sturm, 5 · Schnellzug.'
   $('finds').textContent=finds.length+' / 5 Sonderdrucke'+finds.map(id=>' · '+editions[id].name).join('')
@@ -62,7 +67,7 @@ export function archive(dialog,begin,launch,refreshIssues){
  function missions(){
   const d=preferred().difficulty
   $('missions').replaceChildren()
-  $('sideInfo').textContent=levels[d]+' · Eigener Spielstand je Einsatz und Stufe'
+  $('sideInfo').textContent=levels[d]+' · Eigener Spielstand je Einsatz und Stufe'+(book.chosen.length?' · '+book.chosen.length+' Zusatzregeln für neue Einsätze':'')
   for(const [i,[id,m]] of Object.entries(editions).entries()){
    const row=document.createElement('div'),b=document.createElement('button'),saved=resumeMission(id,d)
    row.className='missionRow';b.id=id
@@ -71,6 +76,7 @@ export function archive(dialog,begin,launch,refreshIssues){
    if(!saved)b.append(node('small',outfitFor(id).map(key=>GUNS[key].name).join('  /  ')))
    row.append(b)
    if(saved){
+
     const next=node('button','Neu starten')
     next.className='carry';next.id='restart-'+id
     next.setAttribute('aria-label',m.name+' neu starten')
