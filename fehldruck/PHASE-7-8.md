@@ -62,4 +62,4 @@ Ausgangspunkt ist [Phase 6](https://github.com/werislav1996/spasswebsite/commit/
 
 - [x] Historische Spielstände, Einsatzfahrten, alle Zeitungsausgaben und der neue Schluss.
 - [x] Maus, Tastatur, emuliertes Touch und Controller, Grafik und Audio.
-- [ ] Öffentliche Spielseite, Testbericht und Abgleich der Dateien.
+- [x] Öffentliche Spielseite, Testbericht und Abgleich der Dateien. [Ergebnisse vom 19. Dezember](AUFGABEN.md).

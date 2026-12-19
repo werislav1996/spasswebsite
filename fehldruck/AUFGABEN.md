@@ -6,6 +6,17 @@
 
 Die lokale Abnahme umfasst die erste Kampagne, fünf Einzelmissionen, sechs Duelle, die Zweite Schicht und den Datentransfer zwischen Browserprofilen. Die physische Geräteprüfung sowie die unabhängigen Erstspiele bleiben offen.
 
+### Öffentlicher Spieltest vom 19. Dezember 2026
+
+[FEHLDRUCK spielen](https://werislav1996.github.io/spasswebsite/fehldruck/index.html) · [Spielstand e67256b](https://github.com/werislav1996/spasswebsite/commit/e67256b066e996f0a8113a82167480d6db16ae5e) · [Erfolgreicher Pages-Lauf](https://github.com/werislav1996/spasswebsite/actions/runs/50536294917)
+
+**34 von 35 Punkten** sind umgesetzt und geprüft. Offen bleibt die gemeinsame Prüfung auf physischen Telefonen und mit unabhängigen Erstspielern. Ein physischer Controller wurde nicht gepr?ft.
+
+- Alle 199 abgefragten Programm-, Ton-, Bild- und Dokumentationsdateien entsprachen dem veröffentlichten Stand. Der Abgleich des Desktop-Spielordners umfasste 259 Dateien ohne Abweichung.
+- Die öffentliche Spielbibliothek fand FEHLDRUCK und öffnete das Spiel. Im unveränderten Browserlauf bestanden Maus, Tastatur, emuliertes Touch, Waffenrad, Fokuswechsel, Pause, Neustart, Fortsetzen und Rückkehr zur Bibliothek. Alle fünf Einzelmissionen starteten und blieben nach dem Neuladen verfügbar.
+- Für reproduzierbare Fahrten verglich der Test zuerst die ausgelieferte Hauptdatei mit dem Commit und steuerte anschliessend die Spieluhr und die Eingaben im jeweiligen Testfenster. Alle vier Ausgaben, Teds Weg und Ausgabe+ erreichten den Abspann. Titelseiten, Archiv, Zeitprüfungen, Reserven, Umbauten und Rücksicherung wurden geprüft.
+- Die Zweite Schicht lief auf der öffentlichen Version vom Hauptbahnhof bis zur Entscheidung in der Villa. Sechs Wiederaufnahmen, die Schlussbilanz «Zwölf Schlüssel», die Dateisicherung mit allen sechs Kapiteln und die erneute Anzeige der Bilanz ergaben genau eine Wertung.
+
 ## Frühere Ausgaben
 
 Ausgangspunkt ist der Git-Stand `9e87334` mit der Kampagne und den Sondereinsätzen Hochhaus, Tramdepot und Güterhafen. Die Änderungen betreffen ausschliesslich `fehldruck/`. Ein Haken steht für umgesetzt und geprüft. Offene Geräte- und Spielerprüfungen bleiben separat sichtbar.
