@@ -3,7 +3,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../martin-kart.html'),'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
-for(const source of scripts.slice(2,4))Function(source)();
+for(const source of [scripts[2],scripts[3],scripts[5]])Function(source)();
 const race=(opt={})=>{const g=new KartGame().start(opt);g.phase='racing';return g;};
 const place=(g,r,s,offset,speed=30)=>{
  const p=g.track.sample(s,offset);
@@ -178,6 +178,198 @@ for(const item of KART_ITEMS){
   default:assert.equal(g.projectiles.length,1);for(let j=0;j<50;j++)g._updateItems(.01);assert.ok(o.stunTime,item.id);
  }
 }
+// Enter each jump too slowly. Only steer and accelerate after the initial placement.
+for(const [id,steer,len,entryStep,entrySpeed,launchStep,launchSpeed] of [
+ ['chefetage',.2,78,98,19.34,102,20.05],['katzenbaum',.12,102,101,18.48,110,20.02],['minze',1,45,75,19.48,78,20.01]
+]){
+ for(const accelerate of [false,true]){
+  const g=race({mode:'trial',trackId:id}),r=g.player,c=g.track.shortcut,pad=g.track.boostPads.find(p=>p.jump);
+  const start=c.centre-32;
+  place(g,r,start,c.lane(start),22);
+  let entry,ready,hop;
+  for(let j=1;j<=550&&!r.rescueTime&&r.s<c.centre+27;j++){
+   g.update(1/120,{steer:j<=len?steer:0,throttle:accelerate&&r.s>=c.centre-14.5?1:0});
+   if(r._cut===1&&Math.abs(r.s-pad.s)<pad.length/2&&Math.abs(r.offset-pad.offset)<pad.width/2){
+    entry??=[j,+r.speed.toFixed(2)];
+    if(r.speed>=pad.minSpeed)ready??=[j,+r.speed.toFixed(2)];
+    else assert(!r._padCooldown[pad.id],id+' premature cooldown');
+   }
+   if(r.airborne)hop??=j;
+  }
+  assert(entry&&entry[1]<pad.minSpeed);
+  if(accelerate){
+   assert.deepEqual([entry,ready,hop],[[entryStep,entrySpeed],[launchStep,launchSpeed],launchStep],id);
+   assert(r.s>=c.centre+27&&r.stats.cuts===1&&!r.stats.rescues,id+' late acceleration');
+   console.log(id,'entry',entry,'launch',ready,'cuts',r.stats.cuts,'rescues',r.stats.rescues);
+  }else assert(!ready&&!hop&&!r.stats.cuts&&r.stats.rescues===1,id+' no free launch');
+ }
+}
+{
+ const g=race({mode:'trial',trackId:'airlines'}),r=g.player,c=g.track.shortcut,pad=g.track.boostPads.find(p=>p.cut);
+ r.speed=25;
+ for(let d=-34;d<=2;d++)g._driveCut(r,c.sample(c.centre+d-1).s,c.sample(c.centre+d));
+ assert.equal(r._cut,2);
+ place(g,r,pad.s,pad.offset,24);g._pickups(0);
+ assert(!r.boostTime&&!r._padCooldown[pad.id]);
+ r.speed=25;g._pickups(0);assert.equal(r.boostKind,'pad');
+}
+{
+ const g=race({mode:'trial',trackId:'chefetage'}),r=g.player,c=g.track.shortcut,pad=g.track.boostPads.find(p=>p.jump);
+ for(let d=-34;d<=-16;d++)g._driveCut(r,c.sample(c.centre+d-1).s,c.sample(c.centre+d));
+ place(g,r,pad.s,pad.offset+pad.width/2,25);g._pickups(0);
+ assert(!r.airborne&&!r._padCooldown[pad.id],'outside jump lane');
+ place(g,r,pad.s,pad.offset,25);g._hop(r);g._pickups(0);
+ assert(!r._rampAir&&!r._padCooldown[pad.id],'already airborne');
+ g._driveCut(r,c.centre-14,c.sample(c.centre+1)); // Impossible advance across the middle.
+ assert.equal(r._cut,0);
+ g._driveCut(r,c.centre+24,c.sample(c.centre+26));assert.equal(r.stats.cuts,0);
+}
+{
+ // Even on the low-gravity course a short drift hop cannot replace a valid launch.
+ const g=race({mode:'trial',trackId:'minze'}),r=g.player,c=g.track.shortcut;
+ place(g,r,c.centre-32,c.lane(c.centre-32),22);
+ let hop=false;
+ for(let j=1;j<=550&&!r.rescueTime&&r.s<c.centre+27;j++){
+  g.update(1/120,{steer:j<=45?1:0,drift:!hop&&r.s>=c.centre-10});
+  if(!hop&&r.airborne){hop=true;assert(r.speed<20&&!r._rampAir);}
+ }
+ assert(hop&&!r.stats.cuts&&r.stats.rescues===1);
+}
+const boostState=r=>[r.boostKind,r.boostTier,r.boostStrength,r.boostTime];
+{
+ const g=race({mode:'trial',trackId:'burgerhof'}),r=g.player,p=g.track.boostPads[0],events=[];
+ g.onEvent=e=>events.push(e);
+ place(g,r,p.s,p.offset,32);r.brake=1;g._pickups(0);
+ assert(!r._padCooldown[p.id]&&!r.boostTime,'braking does not consume the pad');
+ r.brake=0;Object.assign(r,{driftDir:1,driftTier:3,_driftDistance:30,driftState:'drifting'});
+ g._releaseDrift(r);
+ assert.deepEqual(boostState(r),['drift',3,1,2.08]);
+ g._pickups(0);
+ assert.deepEqual(boostState(r),['drift',3,1,2.08]);
+ const padEvent=events.find(e=>e.type==='boost'&&e.kind==='pad');
+ assert.equal(padEvent.leading,false);
+ assert.equal(events.filter(e=>e.type==='pad'&&e.padId===p.id).length,1);
+ const speed=r.speed;
+ for(let j=1;j<240;j++){g.time=j/120;g._pickups(1/120);}
+ assert.equal(r.speed,speed);
+ const pads=()=>events.filter(e=>e.type==='boost'&&e.kind==='pad').length;
+ assert.equal(pads(),1);g.time=2;g._pickups(0);assert.equal(pads(),2);
+}
+{
+ const g=race({mode:'trial'}),r=g.player,events=[];
+ g.onEvent=e=>events.push(e.type);
+ assert.equal(g._boost(r,1.6,'pad'),true);
+ assert.equal(g._boost(r,.4,'drift',3),true);
+ for(let j=0;j<47;j++)g.update(1/120,{});
+ assert.equal(r.boostStrength,1);
+ const speed=r.speed;
+ g.update(1/60,{});
+ assert(r.speed<=speed&&Math.abs(r.boostTime-1.2)<.01&&r.boostKind==='pad'&&r.boostStrength===.6);
+ assert.equal(events.filter(type=>type==='boost').length,2,'no new impulse on fallback');
+ assert.deepEqual(boostState(g.replayAt(1).player),['pad',0,.6,g.history.at(-1).racers[0].boostTime]);
+ for(let j=0;j<145;j++)g.update(1/120,{});
+ assert.deepEqual(boostState(r),['',0,0,0]);
+}
+{
+ const g=race({second:'ted',mirror:true});
+ for(const [i,r] of g.racers.entries()){
+  const pair=[['special',0],['drift',3]];
+  for(const [kind,tier] of i%2?pair:pair.reverse())g._boost(r,.6,kind,tier);
+  assert.deepEqual(boostState(r),['drift',3,1,.6],'same tie-break for CPU and both players');
+ }
+ g.update(1/120,{brake:1,second:{throttle:1}});
+ assert(!g.player.boostTime&&g.second.boostTime>0);
+}
+for(const cause of ['brake','hit','spin','rescue','red']){
+ const g=race({mode:'trial',trackId:'feierabend'}),r=g.player,c=g.track.shortcut;
+ g._boost(r,1.6,'pad');g._boost(r,.4,'drift',3);
+ if(cause==='brake')g.update(1/120,{brake:1});
+ if(cause==='hit')assert(g._hit(r,'burger'));
+ if(cause==='spin')g._impact(r,'rail',25);
+ if(cause==='rescue')g.rescue();
+ if(cause==='red'){
+  g.time=.3;
+  for(let d=-34;d<=1;d++)g._driveCut(r,c.sample(c.centre+d-1).s,c.sample(c.centre+d));
+ }
+ assert.deepEqual(boostState(r),['',0,0,0],cause);
+ for(let i=0;i<10;i++)g.update(.1,{});
+ assert.deepEqual(boostState(r),['',0,0,0],cause+' cannot revive a weaker boost');
+}
+// Midpoints come from the recorded physics, never from hand-built replay poses.
+const turn=2*Math.PI,midpoint=g=>g.replayAt(1-.5/(g.history.length-1)).player;
+function fly(hz,action='clean'){
+ const late=action==='late',g=race({mode:'trial',trackId:late?'airlines':'burgerhof'}),r=g.player,events=[];
+ place(g,r,g.track.ramps[0].s-2,0,38);
+ // Observe the audio dispatcher without opening an audio device.
+ const cues=[],audio=Object.assign(new KartAudio(),{_playerId:r.id,playing:true,unlocked:true,
+  context:{state:'running'},_land:()=>cues.push('contact'),_boost:()=>cues.push('generic'),
+  _noise:()=>{},_notes:notes=>cues.push(notes)});
+ g.onEvent=e=>{
+  if(['land','trick','trickBoost','boost'].includes(e.type))events.push(e.type);
+  if(e.type==='land'||e.type==='trickBoost'||e.type==='boost'&&e.kind==='trick'){
+   audio.context.currentTime=g.time;audio.event(e);
+  }
+  // Isolate a rejected bonus while a different source is still running.
+  if(action==='reject'&&e.type==='land'){assert.equal(r.boostKind,'pad');r.brake=1;}
+ };
+ for(let j=0;j<hz*(late?.9:1.2);j++){
+  if(j===Math.round(hz*(late?.7:.2))){
+   g.trick();assert(r.trickReady);
+   g._boost(r,1.6,'pad');g._boost(r,.4,'drift',3);
+   const before=[g.time,r.airY,r.trickRotation,...boostState(r)];
+   g.pause();g.update(.1,{brake:1});g.pause(false);
+   assert.deepEqual([g.time,r.airY,r.trickRotation,...boostState(r)],before);
+  }
+  g.update(1/hz,action==='brake'&&j>=hz*.8?{brake:1}:{throttle:1});
+ }
+ assert.deepEqual(cues,action==='brake'||action==='reject'?['contact']:['contact',[74,81,86]]);
+ const count=type=>events.filter(e=>e===type).length;
+ assert.deepEqual([count('trick'),count('land'),count('trickBoost')],[1,1,Number(action!=='brake'&&action!=='reject')]);
+ const a=g.history.at(-2).racers[0],b=g.history.at(-1).racers[0];
+ assert(a.airborne&&!b.airborne&&a.trickRotation>0&&b.trickRotation===0);
+ if(late)assert.equal(b.boostKind,'drift','successful trick under a stronger flame');
+ // The body reaches the interpolated road at contact, even between two samples.
+ const t0=g.history.at(-2).time,t1=g.history.at(-1).time;
+ const u=(b.landedAt-t0)/(t1-t0);
+ const contact=g.replayAt(1-(1-u)/(g.history.length-1)).player;
+ const road=(a.y-a.airY)*(1-u)+b.y*u;
+ assert(u>0&&u<=1&&Math.abs(contact.y-road)<1e-8&&contact.airY<1e-8,action+' wheels on contact');
+ const original=JSON.stringify([g.history,r.stats,events,g.run]);
+ const mid=midpoint(g);
+ assert.equal(mid.trickRotation,midpoint(g).trickRotation);
+ assert.equal(JSON.stringify([g.history,r.stats,events,g.run]),original);
+ if(late){
+  const before=g.replayAt(1-.8/(g.history.length-1)).player,after=g.replayAt(1-.2/(g.history.length-1)).player;
+  assert(before.airborne&&before.trickRotation>a.trickRotation&&before.trickRotation<=turn);
+  assert(!after.airborne&&after.trickRotation===0);
+ }else assert(Math.abs(Math.cos(mid.trickRotation)-1)<1e-8);
+ if(action==='clean')assert.equal(g.replayAt(1).player.boostStrength,.62);
+ return [g.run,r.x,r.y,r.z,r.speed,r.wheelSpin,...boostState(r),events];
+}
+const trace=fly(30);
+assert.deepEqual(fly(60),trace);assert.deepEqual(fly(120),trace);
+fly(120,'brake');fly(120,'reject');fly(120,'late');
+{
+ const g=race({mode:'trial'}),r=g.player;
+ r.yaw=3;g._record();r.yaw=-3;r.wheelSpin=9;g.time=.1;g._record();
+ assert.equal(midpoint(g).wheelSpin,4.5);
+ assert(Math.abs(Math.cos(midpoint(g).yaw)+1)<1e-8);
+}
+for(const action of ['hit','rescue','spinRescue','spinEnd']){
+ const g=race({mode:'trial'}),r=g.player,spin=action.startsWith('spin'),key=spin?'hitSpin':'trickRotation';
+ if(spin)g._hit(r,'burger');
+ else place(g,r,g.track.ramps[0].s-2,0,38);
+ for(let j=0;j<(action==='spinEnd'?96:60);j++){
+  if(!spin&&j===24)g.trick();
+  if(j===57&&action!=='spinEnd')action==='hit'?g._hit(r,'burger'):g.rescue();
+  g.update(1/120,{throttle:1});
+ }
+ const previous=g.history.at(-2).racers[0][key],mid=midpoint(g)[key];
+ assert(previous>0&&mid>=previous&&mid<=turn&&g.replayAt(1).player[key]===0,action);
+ if(action!=='spinEnd')assert(mid-previous<.6,action+' no forced extra rotation');
+}
+assert.equal(KART_RULES.handlingVersion,6);
+console.log('Pad thresholds, concurrent boosts, trick landings, spin replay and 30/60/120 Hz passed');
 const start=new KartGame().start({second:'ted'});
 for(let i=0;i<30;i++)start.update(.1,{throttle:i>=23?1:0,second:{throttle:1}});
 assert.equal(start.player.boostKind,'start');assert.equal(start.second.boostTime,0);
@@ -264,12 +456,44 @@ if(process.argv.includes('--classes')){
 // Optional reproducible handling benchmark. Same steering controller and seed,
 // no player items. This is a regression check, not a sample of human drivers.
 if(process.argv.includes('--balance')){
+ const audit={tricks:0,trickBoosts:0,withoutBoost:0,downgrades:0,landings:0,fullTurns:0,backwards:0};
+ const observe=g=>{
+  const boost=g._boost;
+  let lastFrame,acceptedAt;
+  g._boost=function(r,duration,...args){
+   const strength=r.boostStrength,time=r.boostTime,result=boost.call(this,r,duration,...args);
+   if(time>duration&&r.boostStrength<strength)audit.downgrades++;
+   return result;
+  };
+  g.onEvent=e=>{
+   if(e.type==='trick')audit.tricks++;
+   if(e.type==='boost'&&e.kind==='trick')acceptedAt=g.time;
+   if(e.type==='trickBoost'){
+    audit.trickBoosts++;
+    if(!g.player.boostTime||acceptedAt!==g.time)audit.withoutBoost++;
+    acceptedAt=null;
+   }
+  };
+  return ()=>{
+   const h=g.highlight;
+   if(g.highlightType!=='trick'||h.length<12||lastFrame===h.at(-1))return;
+   lastFrame=h.at(-1);
+   const a=h.at(-2).racers[0],b=lastFrame.racers[0];
+   if(!a.airborne||b.airborne||!a.trickRotation)return;
+   audit.landings++;
+   const mid=g.replayAt(1-.5/(h.length-1)).player.trickRotation;
+   if(a.trickRotation===turn)audit.fullTurns++;
+   if(mid!==0&&mid<a.trickRotation-1e-8)audit.backwards++;
+  };
+ };
  const drive=(t,mode,skill)=>{
   const g=race({trackId:t.id,character:'martin',cc:100,mode,seed:1731});
+  const checkReplay=skill&&observe(g);
   while(g.phase==='racing'){
    const c=g.getAIInput();
    if(skill&&g.player._rampAir&&g.player._airTime>.11)g.trick();
    g.update(1/30,skill?c:{steer:c.steer,throttle:1,brake:0,drift:false});
+   if(skill)checkReplay();
   }
   assert(g.result.finished,t.id+' benchmark completion');
   return g.result;
@@ -282,5 +506,8 @@ if(process.argv.includes('--balance')){
   total+=gain;wins+=Number(raceResult.position===1);
  }
  console.log('Mean time saved',(100*total/KART_TRACKS.length).toFixed(2)+'%','flat wins',wins);
+ console.log('Trial audit',audit);
+ assert(audit.tricks&&audit.trickBoosts&&audit.landings&&audit.fullTurns);
+ assert.deepEqual([audit.withoutBoost,audit.downgrades,audit.backwards],[0,0,0]);
  assert(total/KART_TRACKS.length>.06&&wins<KART_TRACKS.length/2);
 }
