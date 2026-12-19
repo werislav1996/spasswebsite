@@ -145,6 +145,7 @@ h1 span { display: block; font-size: .68em; color: #ffd04b; transform: rotate(2d
 .feedback-track { height: 6px; overflow: hidden; border: 1px solid #54331b; border-radius: 2px; background: #553b23; box-shadow: inset 0 1px 2px #2d1c0f80; }
 .feedback-track > div { height: 100%; width: 0; background: #f5d266; box-shadow: inset 0 1px #ffedab; transition: width .06s linear; }
 .weapon-feedback[data-kind=bloom] .feedback-track > div { background: #efa16a; }
+.weapon-feedback[data-kind=return] .feedback-track > div { transition: none; }
 .weapon-feedback[data-kind=stability] .feedback-track > div { background: #c6d27d; }
 .weapon-bottom { min-height: 42px; }
 .weapon-slots { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
@@ -707,7 +708,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
   // Search anchor: WEAPON_FEEL. Every family changes the shot itself as well as its animation.
   const WEAPON_FEEL = {
     bow:{feelLabel:'SPANNEN & LÖSEN',mechanic:'charge',tip:'Halten spannt den Bogen. Voll gespannt durchdringt der Pfeil zwei Ziele.',chargeTime:.65,minDraw:.12,projectileSpeed:2300,maxHits:2,recoilRecovery:12,impact:80,description:'Kurzer Tap: schneller Pfeil. Halten und loslassen: kräftiger Durchschuss.'},
-    boomerang:{feelLabel:'HIN & ZURÜCK',mechanic:'return',tip:'Ein Wurf, zwei Flugbahnen. Der Bumerang kehrt automatisch in Teds Pfoten zurück.',projectileSpeed:1100,pierce:4,recoilRecovery:14,impact:105,description:'Der Bumerang trifft auf der Hinreise und auf dem gekrümmten Rückweg.'},
+    boomerang:{feelLabel:'HIN & ZURÜCK',mechanic:'return',tip:'Nach dem Fang auf «Wurfbereit» achten. Halten wirft automatisch erneut.',projectileSpeed:1100,pierce:4,recoilRecovery:14,impact:105,description:'Der Bumerang trifft auf der Hinreise und auf dem gekrümmten Rückweg.'},
     crossbow:{feelLabel:'GERADER DURCHSCHUSS',mechanic:'pierce',tip:'Zwei Meister hintereinander erwischen: Ein Bolzen durchdringt beide.',maxHits:2,pierce:2,recoilRecovery:14,impact:110,description:'Ein gerader, schneller Bolzen durchdringt zwei Ziele auf einer Linie.'},
     dual_crossbow:{feelLabel:'ZWEI FLUGBAHNEN',mechanic:'split',tip:'Zwei leicht aufgefächerte Bolzen fangen nebeneinander fliegende Meister.',pierce:1,recoilRecovery:15,impact:100,description:'Zwei Bolzen fliegen leicht auseinander und treffen bis zu zwei Ziele.'},
     revolver:{feelLabel:'SCHWERER EINZELSCHUSS',mechanic:'punch',tip:'Präzise zielen: Der kräftige Rückstoß setzt jeden Treffer in Szene.',recoilRecovery:9,impact:190,description:'Ein präziser, schwerer Schuss mit kräftigem Rückstoß und langsamem Zurückfedern.'},
@@ -789,7 +790,9 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
   const targetKind = t => Object.hasOwn(TARGET_TYPES,t.kind);
   const LIMITS = Object.freeze({particles:150,projectiles:32,targets:42,traces:96});
   const EPS = 1e-9;
+  const EQUIP_DELAY = .20;
   const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
+  const ease = value => {const t=clamp(value,0,1);return t*t*(3-2*t);};
   const rand = (a, b) => a + Math.random() * (b - a);
 
   // Shared by the physics and the renderer so arrows leave the visible weapon.
@@ -969,7 +972,9 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this.variant='redemption';
       this.completed=false;
       this.camera=0;
+      this.encounters={};
       this.nextBirdCall=2;
+      this.nextWingAt=0;this.nextFarCall=.7;
       this.mailUntil=0;
       this.mode = 'menu'; this.elapsed = 0; this.time = 0;
       this.score = 0; this.combo = 0; this.bestCombo = 0; this.hits = 0; this.shots = 0;
@@ -977,6 +982,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this.weaponShots = WEAPONS.map(() => 0);
       this.reloadLeft = 0; this.reloadDuration = 0; this.reloadWeapon = -1;
       this.nextShot = 0; this.lastHit = -100; this.lastHitShot = -1;
+      this.nextThrowAt=0;
       this.firing = false; this.spin = 0; this.spinPending = false; this.heat = 0; this.recoil = 0;
       this.bloom = 0; this.stability = 0;
       this.charge = 0; this.chargeLeft = 0; this.chargeDuration = 0; this.chargeWeapon = -1;
@@ -1005,22 +1011,48 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     get remaining() { return Math.max(0,CLASSIC_DURATION-this.elapsed); }
     get weapon() { return this.classic?FLINTE:WEAPONS[this.weaponIndex]; }
     get reloadProgress() { return this.reloadLeft > 0 ? 1-this.reloadLeft/this.reloadDuration : null; }
+    get classicAction() {
+      const {age,from}=this.shot;
+      if(age>=.33)return {kick:0,pump:0};
+      // Continue from the last painted pose on a quick second press. The
+      // rear stop and forward stroke follow the shotgun sounds at .19/.28 s.
+      const kick=age<.033?from.kick+(1-from.kick)*ease(age/.033):1-ease((age-.033)/.20);
+      const pump=age<.10?from.pump*(1-ease(age/.10)):
+        age<.19?ease((age-.10)/.09):1-ease((age-.19)/.14);
+      return {kick,pump};
+    }
     get equipProgress() { return clamp(this.equipAge/.32,0,1); }
     get spreadRadius() { return this.getSpreadRadius(this.weapon); }
+    // A read-only decision shared by input, held fire, sight and HUD.
+    get fireBlock() {
+      const w=this.weapon;
+      if(this.mode!=='playing')return 'inactive';
+      if(this.reloadLeft>0||this.chargeWeapon>=0||this.burstRemaining>0)return 'busy';
+      if(w.id==='boomerang'&&this.projectiles.some(p=>p.kind==='boomerang'))return 'flight';
+      if(this.nextShot>EPS)return 'interval';
+      if(this.ammo[this.weaponIndex]<=0)return 'empty';
+      if(w.projectile&&this.projectiles.length+w.projectileCount>LIMITS.projectiles)return 'full';
+      return null;
+    }
     get feedback() {
       const w=this.weapon;
       if(this.reloadLeft>0)return {kind:'reload',label:'NACHLADEN',value:this.reloadProgress,status:'Gleich bereit',hint:w.tip};
       if(w.id==='boomerang') {
-        const p=this.projectiles.find(p=>p.kind==='boomerang');
-        return {kind:'return',label:w.feelLabel,value:p?clamp(p.age/p.maxLife,0,1):1,
-          status:p?(p.returning?'Kehrt zurück …':'Unterwegs …'):'Wurfbereit',hint:w.tip};
+        const block=this.fireBlock,p=this.projectiles.find(p=>p.kind==='boomerang');
+        const catching=this.nextThrowAt>this.time+EPS;
+        const value=Math.min(p?p.age/p.maxLife:1,this.equipAge/EQUIP_DELAY,1-this.nextShot/w.interval);
+        const status=!block?'Wurfbereit':block==='inactive'?'Pause':
+          p?(p.returning?'Kehrt zurück …':'Unterwegs …'):
+          block==='interval'?(catching?'Fängt auf …':'Greift zu …'):'Wartet …';
+        return {kind:'return',label:w.feelLabel,ready:!block,status,hint:w.tip,
+          value:!block?1:block==='full'?0:clamp(value,0,.99)};
       }
       if(w.id==='bow')return {kind:'charge',label:w.feelLabel,value:this.charge,
         status:this.charge>=.95?'Voll gespannt · 2 Ziele':this.chargeWeapon>=0?(this.chargeReleased?'Pfeil löst …':'Loslassen zum Schießen'):'Halten oder kurz tippen',hint:w.tip};
       if(w.id==='smg')return {kind:'bloom',label:w.feelLabel,value:this.bloom,status:this.bloom>.6?'Breiter Fächer':this.bloom>.2?'Streuung wächst':'Präzise bereit',hint:w.tip};
       if(w.id==='lmg')return {kind:'stability',label:w.feelLabel,value:this.stability,status:this.stability>.8?'Stabil im Dauerfeuer':this.firing?'Wird ruhiger …':'Halten stabilisiert',hint:w.tip};
       if(w.family==='rotary')return {kind:'spin',label:w.feelLabel,value:this.spin,status:this.spin>.9?'Volle Drehzahl':this.firing||this.spinPending?'Läuft an …':this.spin>.04?'Läuft aus …':'Bereit zum Anlaufen',hint:w.tip};
-      return {kind:w.mechanic,label:w.feelLabel,value:clamp(1-this.nextShot/w.interval,0,1),status:this.nextShot>EPS?'Nächster Impuls …':'Schussbereit',hint:w.tip};
+      return {kind:w.mechanic,label:w.feelLabel,value:w.interval?clamp(1-this.nextShot/w.interval,0,1):Number(!this.fireBlock),status:this.fireBlock?'Nächster Impuls …':'Schussbereit',hint:w.tip};
     }
     get progression() {
       const current = WEAPONS[this.unlocked], next = WEAPONS[this.unlocked+1];
@@ -1031,28 +1063,45 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
 
     resize(w, h) {
       if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) return;
+      if(w===this.width&&h===this.height)return;
       const sx = w/this.width, sy = h/this.height;
+      const scale=Math.min(w,h)/Math.min(this.width,this.height);
+      this.width=w; this.height=h;
+      this.camera=clamp(this.camera*sx,-w*.65,w*.65);
+      const hunter=getHunterLayout(w,h);
       for (const t of this.targets) {
-        t.x*=sx; t.y*=sy; t.baseY*=sy;
-        if(this.classic) this.classicLayout(t,w,h);
-        if(Number.isFinite(t.lowY))t.lowY*=sy;
-        if(Number.isFinite(t.highY))t.highY*=sy;
-        if(t.kind==='runner'&&!t.hit)t.baseY=this.runnerLane(w,h);
-        if (Number.isFinite(t.prevX)) t.prevX*=sx;
-        if (Number.isFinite(t.prevY)) t.prevY*=sy;
+        t.x*=sx;
+        if(t.hit){
+          t.y*=sy; // Falling birds have left their flight lane.
+        }else{
+          if(this.classic){
+            this.classicLayout(t,w,h);
+          }else{
+            t.baseY=t.kind==='runner'?this.runnerLane(w,h):t.baseY*sy;
+            t.lowY*=sy;t.highY*=sy;t.wave*=sy;
+            t.flightScale=(t.flightScale||1)*sy;
+          }
+          this.flightPose(t,hunter);
+        }
+        // A resize takes no simulation time. Never sweep across two layouts.
+        t.prevX=t.x;t.prevY=t.y;
       }
       for (const p of this.projectiles) {
-        p.x*=sx; p.prevX*=sx; p.vx*=sx;
-        p.y*=sy; p.prevY*=sy; p.vy*=sy;
-        if(Number.isFinite(p.startX)){p.startX*=sx;p.startY*=sy;p.targetX*=sx;p.targetY*=sy;}
+        p.x*=sx;p.y*=sy;p.prevX=p.x;p.prevY=p.y;
+        p.vx*=sx;p.vy*=sy;
+        if(p.arc){
+          p.startX*=sx;p.startY*=sy;p.targetX*=sx;p.targetY*=sy;
+          p.arc.x*=sx;p.arc.y*=sy;
+          if(p.back){p.back.x*=sx;p.back.y*=sy;}
+        }else{p.marginX*=sx;p.marginY*=sy;}
         p.angle=Math.atan2(p.vy,p.vx);
       }
+      if(this.ted.catchPoint){this.ted.catchPoint.x*=sx;this.ted.catchPoint.y*=sy;}
       for (const p of this.particles) {p.x*=sx;p.y*=sy;}
+      this.shot.x*=sx;this.shot.y*=sy;
       for (const shot of this.pendingShots.values()){shot.x*=sx;shot.y*=sy;}
-      for (const t of this.traces) {t.x1*=sx;t.x2*=sx;t.y1*=sy;t.y2*=sy;if(t.radius)t.radius*=Math.min(sx,sy);}
+      for (const t of this.traces) {t.x1*=sx;t.x2*=sx;t.y1*=sy;t.y2*=sy;if(t.radius)t.radius*=scale;}
       this.aim.x=clamp(this.aim.x*sx,0,w); this.aim.y=clamp(this.aim.y*sy,0,h);
-      this.camera*=sx;
-      this.width=w; this.height=h;
     }
 
     start(variant='redemption') {
@@ -1065,6 +1114,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         for(const [distance,offset] of [['near',.22],['middle',.51],['far',.76]]){
           const t=this.spawn(false,distance);
           t.x=t.prevX=this.width*offset;
+          this.flightPose(t,getHunterLayout(this.width,this.height));t.prevY=t.y;
         }
         this.spawnIn=.75;
       }
@@ -1126,7 +1176,9 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       if(this.classic)return false;
       this.cancelPending(automatic);
       this.weaponIndex=index; this.reloadLeft=0; this.reloadDuration=0; this.reloadWeapon=-1;
-      this.spin=0; this.heat=0; this.bloom=0; this.stability=0; this.charge=0; this.nextShot=.20; this.equipAge=0;
+      this.spin=0; this.heat=0; this.bloom=0; this.stability=0; this.charge=0; this.nextShot=EQUIP_DELAY; this.equipAge=0;
+      if(this.weapon.id==='boomerang')this.nextShot=Math.max(this.nextShot,this.nextThrowAt-this.time);
+      this.ted.catchPoint=null;
       if(automatic)this.ammo[index]=WEAPONS[index].ammo;
       // Keep the old shot's identity. The renderer will not flash the new weapon.
     }
@@ -1157,15 +1209,12 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
 
     fire() {
-      if(this.mode!=='playing'||this.nextShot>EPS||this.reloadLeft>0||this.chargeWeapon>=0||this.burstRemaining>0)return false;
-      const w=this.weapon;
-      if(this.ammo[this.weaponIndex]<=0){
+      const w=this.weapon,block=this.fireBlock;
+      if(block==='empty'){
         if(this.classic){this.ted.react('empty');this.emit('empty');}
         else this.reload();
-        return false;
       }
-      if(w.projectile&&this.projectiles.length+w.projectileCount>LIMITS.projectiles)return false;
-      if(w.id==='boomerang'&&this.projectiles.some(p=>p.kind==='boomerang'))return false;
+      if(block)return false;
       if(w.chargeTime){
         this.chargeDuration=w.chargeTime;this.chargeLeft=w.chargeTime;this.chargeWeapon=this.weaponIndex;this.charge=0;
         this.chargeElapsed=0;this.chargeReleased=!this.firing;
@@ -1205,7 +1254,9 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     discharge(w, index, startCycle, details) {
       if(this.mode!=='playing'||index!==this.weaponIndex||this.ammo[index]<=0)return false;
       if(w.projectile&&this.projectiles.length+w.projectileCount>LIMITS.projectiles)return false;
-      if(startCycle)this.nextShot=Math.max(-1/120,this.nextShot)+this.shotInterval(w);
+      if(w.id==='boomerang'){
+        this.nextShot=w.interval;this.nextThrowAt=this.time+w.interval;
+      }else if(startCycle)this.nextShot=Math.max(-1/120,this.nextShot)+this.shotInterval(w);
       if(Number.isFinite(this.ammo[index]))this.ammo[index]--;
       this.shots++; this.weaponShots[index]++;
       const charge=details&&details.charge||0,power=details&&details.power||1;
@@ -1213,7 +1264,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this.recoil=kick;
       const side=['dual_pistols','dual_smg'].includes(w.id)?(this.weaponShots[index]-1)%2:0;
       this.shot={age:0,x:this.aim.x,y:this.aim.y,weapon:w.id,seed:Math.random(),index:this.shots,side,
-        charge,power,kick,spin:this.spin,pierce:details&&details.pierce||w.pierce||1,spreadRadius:this.getSpreadRadius(w)};
+        charge,power,kick,spin:this.spin,pierce:details&&details.pierce||w.pierce||1,spreadRadius:this.getSpreadRadius(w),
+        from:this.classic?this.classicAction:null};
       const shot=this.shot;
       this.ted.input();
       this.pendingShots.set(shot.index,{x:shot.x,y:shot.y,contacts:0,near:null,
@@ -1227,7 +1279,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         this.resolveShot(shot.index);
         if(w.family!=='energy') {
           const hunter=getHunterLayout(this.width,this.height);
-          this.addParticle({x:hunter.shoulderX,y:hunter.shoulderY,vx:rand(-70,-25),vy:rand(-170,-100),life:.65,maxLife:.65,size:5,color:'#e8bb62',kind:'shell',rotation:Math.random()*6});
+          this.addParticle({x:hunter.shoulderX,y:hunter.shoulderY,vx:rand(-70,-25),vy:rand(-170,-100),life:.65,maxLife:.65,
+            size:this.classic?7:5,color:this.classic?'#b34c33':'#e8bb62',kind:'shell',rotation:Math.random()*6,delay:this.classic?.19:0});
         }
       }
       if(w.id==='smg'&&this.weaponIndex===index)this.bloom=clamp(this.bloom+.14,0,1);
@@ -1341,8 +1394,14 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         const duration=clamp(Math.hypot(dx,dy)/w.projectileSpeed,.23,.68);
         const boomerang=w.projectile==='boomerang';
         const lifetime=boomerang?duration*2.2:duration;
+        // The two lateral offsets and the lob live in launch coordinates.
+        // Their projections need not be perpendicular after a rotation.
+        const distance=Math.max(1,Math.hypot(dx,dy));
+        const lateral=k=>({x:-dy*k,y:dx*k});
+        const arc=boomerang?lateral(Math.min(22/distance,.05)):{x:0,y:-Math.min(115,distance*.21)};
+        const back=boomerang?lateral(-Math.min(78/distance,.17)):null;
         this.projectiles.push({id:++this.projectileUid,x:origin.x,y:origin.y,prevX:origin.x,prevY:origin.y,
-          startX:origin.x,startY:origin.y,targetX:tx,targetY:ty,turnAt:duration,returning:false,
+          startX:origin.x,startY:origin.y,targetX:tx,targetY:ty,turnAt:duration,returning:false,arc,back,
           vx:dx/duration,vy:dy/duration,angle:Math.atan2(dy,dx),kind:w.projectile,
           weapon:w.id,weaponIndex:this.weaponIndex,age:0,life:lifetime,maxLife:lifetime,size:boomerang?35:22,
           volley,shotIndex:shot.index,power:shot.power,charge:shot.charge,pierceLeft:shot.pierce,hitIds:new Set()});
@@ -1360,7 +1419,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         const lifetime=clamp(Math.hypot(tx-x,ty-y)/speed+.35,.65,1.5);
         this.projectiles.push({id:++this.projectileUid,x,y,prevX:x,prevY:y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
           angle,kind:w.projectile,weapon:w.id,weaponIndex:this.weaponIndex,age:0,life:lifetime,maxLife:lifetime,
-          size:w.projectile==='arrow'?31:23,volley,shotIndex:shot.index,power:shot.power,charge:shot.charge,
+          size:w.projectile==='arrow'?31:23,marginX:90,marginY:90,volley,shotIndex:shot.index,power:shot.power,charge:shot.charge,
           pierceLeft:shot.pierce,hitIds:new Set()});
       }
     }
@@ -1380,17 +1439,11 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     moveProjectile(p,dt) {
       p.prevX=p.x;p.prevY=p.y;p.age+=dt;p.life=Math.max(0,p.life-dt);
       if(p.kind!=='boomerang'&&p.kind!=='grenade'){p.x+=p.vx*dt;p.y+=p.vy*dt;return;}
-      const dx=p.targetX-p.startX,dy=p.targetY-p.startY,distance=Math.max(1,Math.hypot(dx,dy));
-      if(p.kind==='grenade') {
-        const f=clamp(p.age/p.turnAt,0,1);
-        p.x=p.startX+dx*f;p.y=p.startY+dy*f-Math.min(115,distance*.21)*Math.sin(Math.PI*f);
-      } else {
-        if(p.age>=p.turnAt)p.returning=true;
-        const f=p.returning?clamp((p.age-p.turnAt)/(p.maxLife-p.turnAt),0,1):clamp(p.age/p.turnAt,0,1);
-        const at=p.returning?1-f:f;
-        const arc=Math.min(p.returning?78:22,distance*(p.returning?.17:.05))*Math.sin(Math.PI*f)*(p.returning?-1:1);
-        p.x=p.startX+dx*at-dy/distance*arc;p.y=p.startY+dy*at+dx/distance*arc;
-      }
+      p.returning=!!p.back&&p.age>=p.turnAt;
+      const f=p.returning?clamp((p.age-p.turnAt)/(p.maxLife-p.turnAt),0,1):clamp(p.age/p.turnAt,0,1);
+      const at=p.returning?1-f:f, bend=p.returning?p.back:p.arc, wave=Math.sin(Math.PI*f);
+      p.x=p.startX+(p.targetX-p.startX)*at+bend.x*wave;
+      p.y=p.startY+(p.targetY-p.startY)*at+bend.y*wave;
       p.vx=(p.x-p.prevX)/dt;p.vy=(p.y-p.prevY)/dt;p.angle=Math.atan2(p.vy,p.vx);
     }
 
@@ -1443,10 +1496,15 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         }
         if(p.kind==='boomerang') {
           // Even after its hit cap is reached, the same reusable weapon visibly comes back.
-          if(p.life<=EPS){this.ted.catchAt=this.ted.time;this.emit('boomReturn',{weapon:p.weapon});this.retireProjectile(p);}else keep.push(p);
+          if(p.life<=EPS){
+            this.ted.catchAt=this.ted.time;
+            this.ted.catchPoint=this.weapon.id==='boomerang'?{x:p.startX,y:p.startY}:null;
+            this.emit('boomReturn',{weapon:p.weapon});this.retireProjectile(p);
+          }else keep.push(p);
           continue;
         }
-        if(p.pierceLeft<=0||volley.hits>=volley.maxHits||p.life<=0||p.x< -90||p.x>this.width+90||p.y< -90||p.y>this.height+90)this.retireProjectile(p);
+        if(p.pierceLeft<=0||volley.hits>=volley.maxHits||p.life<=0||
+          p.x< -p.marginX||p.x>this.width+p.marginX||p.y< -p.marginY||p.y>this.height+p.marginY)this.retireProjectile(p);
         else keep.push(p);
       }
       this.projectiles=keep;
@@ -1747,7 +1805,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       if(!shift)return;
       this.camera=next;
       for(const t of this.targets){t.x-=shift;t.prevX-=shift;}
-      for(const p of this.particles)if(p.kind==='text'||p.kind==='feather')p.x-=shift;
+      for(const t of this.traces){t.x1-=shift;t.x2-=shift;}
+      for(const p of this.particles)if(p.kind==='text'||p.kind==='feather'||p.kind==='star')p.x-=shift;
     }
     classicLayout(t,w,h) {
       const spec=DISTANCES[t.distance], compact=w<650, short=h<500;
@@ -1756,7 +1815,6 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       t.highY=Math.max(t.lowY,h-(short?78:compact?135:117)-t.size*.44);
       t.baseY=clamp(h*(spec.band+t.altitude),t.lowY,t.highY);
       t.wave=Math.min(28,h*.043);
-      if(!t.hit)t.y=t.prevY=t.baseY;
     }
     classicBird(forced) {
       const roll=Math.random();
@@ -1770,8 +1828,71 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this.classicLayout(t,this.width,this.height);
       t.x=t.prevX=dir>0?-t.size:this.width+t.size;
       t.maneuver=rand(.2,.75)*this.width/Math.abs(t.vx);
+      if(!forced)this.planEncounter(t);
+      this.flightPose(t,getHunterLayout(this.width,this.height));
+      t.prevY=t.y;
       this.targets.push(t);
       return t;
+    }
+
+    // Reserve only ordinary, consecutive arrivals. Never reroll a distance,
+    // extend a window for a full lane or move a bird already on screen.
+    planEncounter(t) {
+      const now=this.elapsed, w=this.width,h=this.height, seen=this.encounters;
+      // On wide screens reserve the approach before the first crossing at 12 s.
+      const scene=now>=8&&now<24?'reeds':now>=34&&now<52?'post':now>=64&&now<80?'cross':null;
+      if(!scene||seen[scene]||t.distance==='gold'||h<340||w<320)return;
+      const speed=Math.abs(t.vx);
+      if(scene==='post'){
+        if(t.distance!=='middle'||t.highY<h*.56)return;
+        const hunter=getHunterLayout(w,h);
+        for(const post of this.classicCover()){
+          const x=post.x+post.w/2;
+          if(post.kind!=='timber'||Math.min(x,w-x)<t.size*.42)continue;
+          if(x>hunter.x-52*hunter.scale-t.size*.45-105&&hunter.y-183*hunter.scale-t.size*.27<h*.56)continue;
+          const dir=x<w/2?1:-1, edge=dir>0?-t.size:w+t.size;
+          const travel=Math.abs(edge-x)/speed;
+          if(now+travel+1>52)continue;
+          t.x=t.prevX=edge;
+          t.vx=dir*speed;
+          t.encounter={scene,at:travel};
+          seen.post=true;
+          return;
+        }
+        return;
+      }
+
+      const first=this.targets.find(b=>b.id===seen.lead&&!b.hit);
+      seen.lead=t.id;
+      if(!first||first.id!==t.id-1||first.motionAge>1.3*this.spawnInterval())return;
+      if(scene==='reeds'&&!(first.distance==='near'&&t.distance==='far'||first.distance==='far'&&t.distance==='near'))return;
+      const dir=first.vx>0?-1:1, edge=dir>0?-t.size:w+t.size;
+      const travel=(edge-first.x)/(first.vx-dir*speed), x=first.x+first.vx*travel;
+      if(scene==='reeds'&&now+travel<12)return;
+      if(travel<1.25||now+travel>(scene==='reeds'?24:80)||x<w*.22||x>w*.76)return;
+      if(this.classicCover().some(c=>x>=c.x-12&&x<=c.x+c.w+12))return;
+      t.x=t.prevX=edge;
+      t.vx=dir*speed;
+      const approach=Math.min(2.6,travel);
+      first.encounter={scene,at:first.motionAge+travel,approach};
+      t.encounter={scene,at:travel,approach};
+      seen[scene]=true;
+    }
+
+    // Ease the real flight path towards a meeting point, then back to its
+    // original bob. Motion age survives pauses and changes of aspect ratio.
+    encounterPose(t) {
+      const {scene,at}=t.encounter, u=t.motionAge-at, h=this.height;
+      const post=scene==='post', near=scene==='reeds'&&t.distance==='near';
+      const approach=post?1.2:t.encounter.approach, exit=near?3.3:post?1.2:1.9;
+      if(u<=-approach||u>=exit)return;
+      const weight=ease((u+approach)/approach)*ease((exit-u)/exit);
+      const y=post?h*.56:scene==='cross'?h*.42+Math.sign(t.vx)*t.size*.16:
+        near?h*(.61+.10*ease((u+1)/2.2)):h*(.48+.08*ease(Math.abs(u)/1.1));
+      t.y+=weight*(clamp(y,t.lowY,t.highY)-t.y);
+      t.angle*=1-weight;
+      if(near)t.glide=Math.max(t.glide,weight);
+      if(post)t.fan=Math.max(t.fan,weight);
     }
     classicCover() {
       const w=this.width, h=this.height, scale=clamp(Math.min(w/580,h/620),.66,1);
@@ -1859,6 +1980,69 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       return t;
     }
 
+    // Evaluate the live trajectory without advancing it. Re-layout and the
+    // 120 Hz simulation use the same phase, including the arc over Ted.
+    flightPose(t,hunter) {
+      const a=t.motionAge,p=t.phase,u=a-t.maneuver;
+      const nervous=t.flight==='nervous',bold=t.flight==='bold';
+      const rate=t.kind==='turbo'?21:t.kind==='chaos'?14.5:t.kind==='boss'?6.8:t.kind==='mini'?15:
+        (nervous?16:bold?7.7:10.5)*(t.distance==='near'?.80:1);
+      let flap=Math.sin(a*rate+p);
+      t.glide=0;t.fan=t.turn||0;
+      if(t.kind==='chaos') {
+        const zig=Math.sin(a*4.8+p)*.75+Math.sin(a*7.1+p*.6)*.25;
+        t.y=clamp(t.baseY+zig*t.wave,t.lowY,t.highY);t.angle=zig*.23;
+      }else if(t.kind==='runner') {
+        t.y=t.baseY-Math.abs(Math.sin(a*8+p))*t.wave;t.angle=Math.sin(a*8+p)*.035;
+      }else {
+        const scale=t.flightScale||1;
+        const bob=Math.sin(a*(bold?1.55:nervous?4.1:2.25)+p);
+        let dy=bob*t.wave*(bold?.46:1)+(nervous?Math.sin(9*a+p)*5*scale:0);
+        let pitch=bold?-.068:bob*(nervous?.14:.08);
+        if(t.flight==='dodge'){
+          // The derivative of the very same dodge arc pitches the body.
+          // For a dive the climb starts half a cycle later, at the bottom.
+          const lift=t.baseY>(t.lowY+t.highY)*.5?-1:1;
+          const height=Math.min(40*scale,(t.highY-t.lowY)*.42);
+          if(u>0&&u<1){
+            dy+=lift*height*Math.sin(u*Math.PI)**2;
+            pitch+=lift*.29*Math.sin(2*u*Math.PI);
+          }
+          const climb=u-(lift>0?.5:0);
+          const drive=clamp((.2-Math.abs(climb))/.1,0,1);
+          flap+=(-1.16*Math.sin(clamp(climb/.1,-1,1)*Math.PI*.5)-flap)*drive;
+          t.glide=clamp((.24-Math.abs(climb-.5))/.14,0,1);
+          t.fan=clamp(1-Math.abs(u-(lift>0?.5:1))/.24,0,1);
+        }
+        t.y=t.event||!Number.isFinite(t.lowY)?t.baseY+dy:clamp(t.baseY+dy,t.lowY,t.highY);
+        const turn=t.turn||0;
+        t.angle=(t.vx<0?-1:1)*(pitch-turn*.64)*(1-turn);
+      }
+      if(t.encounter)this.encounterPose(t);
+      t.flap=flap*(1-t.glide)*(1-(t.turn||0)*.7);
+      const ceiling=hunter.y-183*hunter.scale-t.size*.27;
+      if(t.y>ceiling&&t.event!=='formation'){
+        const f=clamp((t.x-hunter.x+52*hunter.scale+t.size*.45+105)/105,0,1);
+        t.y-=(t.y-ceiling)*f*f*(3-2*f);
+      }
+    }
+
+    flightSound(t,previousFlap) {
+      if(this.mode!=='playing'||t.frozenLeft>0||t.kind==='runner'||t.x<=0||t.x>=this.width||
+          (this.classic&&this.remaining<=3))return;
+      const pan=(t.x/this.width-.5)*1.3;
+      if(t.kind==='mini'){
+        if(!t.called&&this.time>=this.nextFarCall){
+          t.called=true;this.nextFarCall=this.time+4.5;
+          this.emit('farCall',{pan});
+        }
+      }else if(previousFlap>0&&t.flap<=0&&t.glide<.5&&this.time>=this.nextWingAt){
+        // One passing downstroke at a time, following the bird through a pan.
+        this.nextWingAt=this.time+.29;
+        this.emit('wing',{pan,intensity:t.distance==='near'||t.kind==='boss'?1:.45});
+      }
+    }
+
     update(realDt) {
       if(this.mode!=='playing'&&this.mode!=='menu')return;
       if(!Number.isFinite(realDt)||realDt<=0)return;
@@ -1923,43 +2107,35 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
           // A single sign change on each leg keeps the sprite and swept path in sync.
           if(t.flight==='turn'&&u>=0&&!t.turned){t.turned=true;t.vx*=-1;}
           if(t.turned&&u>.62&&!t.returned){t.returned=true;t.vx*=-1;}
-          const nervous=t.flight==='nervous';
-          t.x+=t.vx*dt*slow*(nervous?1+Math.sin(6.8*a+p)*.21:1);
+          // Ease to a stop at both reversals and fold into the same turn on screen.
+          t.turn=t.flight==='turn'?clamp(1-Math.min(Math.abs(u),Math.abs(u-.62))/.22,0,1):0;
+          const pace=t.flight==='nervous'?1+Math.sin(6.8*a+p)*.21:1-t.turn;
+          t.x+=t.vx*dt*slow*pace;
           if(!t.seen&&t.x>t.size*.25&&t.x<this.width-t.size*.25){
             t.seen=true;
             if(this.mode==='playing'&&(t.kind==='boss'||t.kind==='gold'))this.ted.react('rare');
           }
-          if(t.kind==='chaos') {
-            // Two out-of-phase oscillations create changing direction and amplitude.
-            const zig=Math.sin(a*4.8+p)*.75+Math.sin(a*7.1+p*.6)*.25;
-            t.y=clamp(t.baseY+zig*t.wave,t.lowY,t.highY);t.angle=zig*.23;
-          }else if(t.kind==='runner') {
-            t.y=t.baseY-Math.abs(Math.sin(a*8+p))*t.wave;t.angle=Math.sin(a*8+p)*.035;
-          }else {
-            const bold=t.flight==='bold';
-            const bob=Math.sin(a*(bold?1.55:nervous?4.1:2.25)+p);
-            const dodge=t.flight==='dodge'&&u>0&&u<1?Math.sin(u*Math.PI)**2:0;
-            const lift=t.baseY>(t.lowY+t.highY)*.5?-1:1;
-            const dy=bob*t.wave*(bold?.46:1)+(nervous?Math.sin(9*a+p)*5:0)+lift*dodge*Math.min(40,(t.highY-t.lowY)*.42);
-            t.y=t.event||!Number.isFinite(t.lowY)?t.baseY+dy:clamp(t.baseY+dy,t.lowY,t.highY);
-            t.angle=bold?-.068:bob*(nervous?.14:.08)+dodge*.23;
-          }
-          // Skim over Ted's ears at the edge of the pond. The same continuous
-          // curve is used for the actual swept collision, not a render offset.
-          const ceiling=hunter.y-183*hunter.scale-t.size*.27;
-          if(t.y>ceiling&&t.event!=='formation'){
-            const f=clamp((t.x-hunter.x+52*hunter.scale+t.size*.45+105)/105,0,1);
-            t.y-=(t.y-ceiling)*f*f*(3-2*f);
-          }
+          const previousFlap=t.flap;
+          this.flightPose(t,hunter);
+          this.flightSound(t,previousFlap);
         }
       }
       const extent=this.classic?this.width*.65:0;
       this.targets=this.targets.filter(t=>{
         if(t.hit)return t.hitAge<1.1&&t.y<this.height+100;
         const x=t.x+this.camera;
-        return x>-extent-t.size*2&&x<this.width+extent+t.size*2;
+        // The projected spawn edge can be more than two bird widths away
+        // after a rotation. Keep arrivals that are still flying into view.
+        return (x>-extent-t.size*2||t.vx>0)&&(x<this.width+extent+t.size*2||t.vx<0);
       });
       for(const p of this.particles){
+        if(p.delay>0){
+          p.delay-=dt;
+          if(p.delay>EPS)continue;
+          p.delay=0;
+          const port=getMuzzlePosition(this.width,this.height,this.aim,{muzzle:23});
+          p.x=port.x;p.y=port.y;
+        }
         p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
         if(p.kind==='smoke')p.size+=dt*16;
         else if(p.kind!=='text')p.vy+=dt*(p.kind==='feather'?125:420);
@@ -2001,8 +2177,11 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       const spinRate=spinTarget?this.weapon.spinRate:this.weapon.spinCoast||4;
       this.spin+=(spinTarget-this.spin)*(1-Math.exp(-dt*spinRate));
       this.heat=clamp(this.heat+dt*(rotary&&this.firing&&this.reloadLeft===0?.13:-.25),0,1);
-      if(!this.classic&&(this.firing||this.spinPending)&&this.chargeWeapon<0&&this.burstRemaining===0&&this.reloadLeft===0)this.fire();
+      const throwing=this.weapon.id==='boomerang';
+      if(!this.classic&&!throwing&&(this.firing||this.spinPending))this.fire();
       this.updateProjectiles(dt);
+      // A held throw can start on the catch step, never before retirement.
+      if(throwing&&this.firing&&this.weapon.id==='boomerang')this.fire();
       if(this.combo&&this.elapsed-this.lastHit>2.8){
         if(this.combo>=4)this.ted.react('relax');
         this.combo=0;
@@ -2014,6 +2193,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         classic:this.classic,camera:this.camera,cover:this.classic?this.classicCover():[],mail:this.mailUntil>this.elapsed,
         props:this.props.map(p=>({...p,...this.propPosition(p)})),targets:this.targets,particles:this.particles,projectiles:this.projectiles,traces:this.traces,
         aim:this.aim,shot:this.shot,weapon:this.weapon.id,weaponConfig:this.weapon,recoil:this.recoil,heat:this.heat,
+        action:this.classic?this.classicAction:null,missing:this.classic?FLINTE.ammo-this.ammo[0]:0,
         reloadProgress:this.reloadProgress,spin:this.spin,charge:this.charge,equipProgress:this.equipProgress,firing:this.firing,
         triggerHeld:this.firing,bloom:this.bloom,stability:this.stability,spreadRadius:this.spreadRadius,feedback:this.feedback,
         score:this.score,combo:this.combo,kills:this.hits,stage:this.unlocked,reducedMotion:this.reducedMotion};
@@ -2069,14 +2249,14 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     const shot = state.shot && state.shot.weapon === id ? state.shot : null;
     const age = shot && Number.isFinite(shot.age) ? shot.age : 99;
     const power = shot && Number.isFinite(shot.power) ? clamp(shot.power, .35, 1.35) : 1;
-    const pulse = age >= 0 && age < .65 ? Math.exp(-age * profile.decay) * power : 0;
+    const pulse = state.action?state.action.kick:age >= 0 && age < .65 ? Math.exp(-age * profile.decay) * power : 0;
     const quiet = state.reducedMotion ? .16 : 1;
     const bloom = clamp(state.bloom || 0, 0, 1), stability = clamp(state.stability || 0, 0, 1);
     const spin = clamp(state.spin || 0, 0, 1);
     const smgSway = !state.reducedMotion && (id === 'smg' || id === 'dual_smg') && state.triggerHeld ? Math.sin(time * 47) * bloom : 0;
     const motor = !state.reducedMotion && (id === 'gatling' || id === 'minigun') ? Math.sin(time * (id === 'gatling' ? 39 : 103)) * spin : 0;
     const settle = id === 'lmg' ? 1 - stability * .45 : 1;
-    return { profile, pulse, kick:profile.kick * pulse * quiet * settle,
+    return { profile, pulse, pump:state.action?-22*state.action.pump*quiet:0, kick:profile.kick * pulse * quiet * settle,
       lift:(profile.lift * pulse * settle + smgSway * .007) * quiet,
       bob:smgSway * .55 + motor * (id === 'gatling' ? .38 : .23),
       body:profile.body * pulse * quiet,
@@ -2567,21 +2747,21 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       ctx.restore();
     }
 
-    wing(ctx, x, y, angle, front, gold, colors) {
+    wing(ctx, x, y, angle, front, gold, colors, distant) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
       const base = colors ? (front?colors[0]:colors[1]) : gold ? '#d7a344' : (front ? '#a46a44' : '#704933');
       const tip = colors ? (front?colors[2]:colors[0]) : gold ? '#f4d284' : (front ? '#cf9a61' : '#93704b');
       // Separate primary feathers create a legible wing sweep at small sizes.
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 6; i+=distant?2:1) {
         const len = 36 - Math.abs(i - 2.5) * 4;
-        leaf(ctx, -i * 2.2, i * 2.8 - 5, len, 5.7, -2.7 + i * .075, i % 2 ? base : tip);
+        leaf(ctx, -i * 2.2, i * 2.8 - 5, len, distant?7:5.7, -2.7 + i * .075, i % 2 ? base : tip);
       }
       ctx.beginPath(); ctx.moveTo(8, 3);
       ctx.bezierCurveTo(-3, -11, -16, -12, -27, -4);
       ctx.bezierCurveTo(-22, 3, -12, 13, 0, 14);
       ctx.bezierCurveTo(8, 13, 12, 8, 8, 3);
       ctx.fillStyle = base; ctx.fill();
-      for (let i = 0; i < 3; i++) {
+      if(!distant)for (let i = 0; i < 3; i++) {
         ctx.beginPath(); ctx.moveTo(0 - i * 5, 3 + i * 2);
         ctx.quadraticCurveTo(-9 - i * 4, -1, -16 - i * 4, 2);
         ctx.strokeStyle = gold ? '#9e7235' : '#795039'; ctx.lineWidth = 1.3; ctx.stroke();
@@ -2598,14 +2778,14 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       const phase = bird.phase || 0, hit = !!bird.hit;
       const arrowHit = hit && /^(bow|crossbow|dual_crossbow)$/.test(bird.hitWeapon || '');
       const hitAge = bird.hitAge || 0;
-      const wingRate=turbo?21:chaos?14.5:boss?6.8:mini?15:bird.flight==='nervous'?16:bird.flight==='bold'?7.7:10.5;
+      const turn=hit||reduced?0:bird.turn||0, fan=hit||reduced?0:bird.fan||0;
       if(!hit&&Number.isFinite(bird.motionAge))time=bird.motionAge;
       const taunt=bird.taunt>0&&!hit&&!frozen;
       const wave=taunt&&!reduced?Math.sin(bird.taunt*Math.PI/.9):0;
-      const flap = hit ? !reduced&&bird.fallStyle==='flutter'?Math.sin(hitAge*25):arrowHit ? .35 : .85 + (reduced ? 0 : Math.exp(-hitAge * 12) * .4) :
-        frozen ? -.28 : runner ? -.17+(reduced?0:Math.sin(time*12+phase)*.17) : reduced ? Math.sin(time * 6 + phase) * .25 : Math.sin(time * wingRate + phase);
+      const flap = hit ? arrowHit?.35:.76+(reduced?0:Math.exp(-hitAge*9)*(bird.fallStyle==='flutter'?Math.sin(hitAge*25):.4)) :
+        frozen ? -.28 : runner ? -.17+(reduced?0:Math.sin(time*12+phase)*.17) : (bird.flap||0)*(reduced?.2:1);
       const facing = bird.vx < 0 ? -1 : 1;
-      const bank = reduced&&!hit?0:hit ? (bird.angle || (bird.hitAge || 0) * 5.4) : (bird.angle || (reduced ? 0 : Math.sin(time * 2 + phase) * .09));
+      const bank = reduced?0:bird.angle||0;
       // Distinct feather palettes make special targets recognizable without reading.
       // Gold retains its unmistakable gold body and glints.
       const palette = mini?['#c5b9a1','#726b5b','#e4d3b3','#ccc3b1','#9a9281','#746b58']:
@@ -2637,11 +2817,17 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
           line(ctx, x, y - 3, x, y + 3, '#fff4ba', 1.5);
         }
       }
-      // Tail, far wing, and legs. A runner has a visible alternating stride.
-      leaf(ctx, -22, 10, turbo?36:30, 8, -2.76, gold ? '#b68537' : palette?palette[1]:'#573f2e');
+      // At the reversal, tuck the tail behind the body and spread the
+      // wings to either side of the centred head before flying away.
+      if(turn){ctx.save();ctx.scale(1-turn*.8,1);}
+      leaf(ctx, -22, 10, turbo?36:30, 8, -2.76+fan*.38, gold ? '#b68537' : palette?palette[1]:'#573f2e');
       leaf(ctx, -23, 10, turbo?34:28, 8, -3.2, gold ? '#dfb759' : palette?palette[0]:'#987347');
-      leaf(ctx, -20, 10, turbo?31:24, 7, -3.63, gold ? '#edc975' : palette?palette[2]:'#ba8a52');
-      this.wing(ctx, -3, -3, -.32 - flap * .85, false, gold,palette);
+      leaf(ctx, -20, 10, turbo?31:24, 7, -3.63-fan*.38, gold ? '#edc975' : palette?palette[2]:'#ba8a52');
+      if(turn){
+        ctx.restore();ctx.save();ctx.translate(14*turn,0);ctx.scale(1-2*turn,1);
+      }
+      this.wing(ctx, -3, -3, -.32 - flap * .85, false, gold,palette,mini);
+      if(turn)ctx.restore();
       for (let leg = 0; leg < 2; leg++) {
         const lx = -2 + leg * 12, ly = 22;
         const stride=runner&&!hit&&!reduced&&!frozen?Math.sin(time*19+phase+leg*Math.PI):0;
@@ -2657,7 +2843,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       body.addColorStop(1, gold ? '#96712e' : palette?palette[5]:'#60402d');
       ellipse(ctx,0,6,boss?31:28,boss?26:23,body,-.17);
       ellipse(ctx,14,7,16,19,gold?'#edc77c':palette?palette[2]:'#d3a570',-.3);
-      for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+      if(!mini)for (let row = 0; row < (bird.distance==='middle'?1:3); row++) for (let col = 0; col < 3; col++) {
         const fx = 9 + col * 5 - row * 1.5, fy = 5 + row * 7;
         ctx.beginPath(); ctx.moveTo(fx - 2, fy); ctx.quadraticCurveTo(fx + 1, fy + 3.5, fx + 3, fy);
         ctx.strokeStyle = gold ? 'rgba(130,91,26,.35)' : 'rgba(75,54,33,.28)'; ctx.lineWidth = 1.1; ctx.stroke();
@@ -2666,8 +2852,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       leaf(ctx,23,-6,14,5,-1.1,gold?'#c79a38':palette?palette[0]:'#9b6c43');
       // Each opponent has an original photographic face; maintain the same
       // orientation when flying left (never mirror the portrait itself).
-      const headBob = hit || reduced || frozen ? 0 : Math.sin(time * wingRate + phase + .4) * (boss?2:1.4);
-      ctx.save(); ctx.translate(20, -16 + headBob); ctx.rotate(-bank * .4);
+      const headBob = hit || reduced || frozen ? 0 : flap * (boss?2:1.4);
+      ctx.save(); ctx.translate(20*(1-turn), -16 + headBob); ctx.rotate(-bank * facing * .4);
       if (facing < 0) ctx.scale(-1, 1);
       const face=Number.isInteger(bird.face)?bird.face:turbo||chaos?1:armor||runner||boss?2:0;
       ctx.rotate(wave*-.21);
@@ -2707,7 +2893,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         leaf(ctx,-4,19,19,4.7,2.7,'#c95b37');
       }
       ctx.restore();
-      this.wing(ctx,-7,6,-.14+flap*(boss?1.22:1.05)*(1-wave)-wave*(1.25+.3*Math.sin(time*18)),true,gold,palette);
+      this.wing(ctx,-7-10*turn,6,-.14+flap*(boss?1.22:1.05)*(1-wave)-wave*(1.25+.3*Math.sin(time*18)),true,gold,palette,mini);
       if(hit&&!reduced&&hitAge<.58){
         ctx.save();ctx.globalAlpha=1-hitAge/.58;
         if(bird.fallStyle==='dizzy'||bird.fallStyle==='spin'){
@@ -2918,7 +3104,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       ctx.restore();
     }
 
-    gun(ctx, weapon, state, time) {
+    gun(ctx, weapon, state, time, inFlight) {
       const def = state.weaponConfig || {};
       const currentShot = !!state.shot && state.shot.weapon === weapon;
       const age = currentShot ? state.shot.age : 99;
@@ -2939,7 +3125,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       const lift = twoHands ? 0 : motion.lift;
       const slideTime = weapon === 'pistol' || weapon === 'dual_pistols' ? .115 : .105;
       const slide = age < slideTime ? Math.sin(clamp(age / slideTime, 0, 1) * Math.PI) * 13 * (state.reducedMotion ? .55 : 1) : 0;
-      const pump = weapon === 'shotgun' && age > .12 && age < .48 ? Math.sin((age-.12)/.36*Math.PI)*-16 : reloading && weapon === 'shotgun' ? -12*Math.sin(reload*Math.PI*2) : 0;
+      const pump = state.classic?motion.pump:weapon === 'shotgun' && age > .12 && age < .48 ? Math.sin((age-.12)/.36*Math.PI)*-16 : reloading && weapon === 'shotgun' ? -12*Math.sin(reload*Math.PI*2) : 0;
       const metal = '#657d6d', edge = '#203b31', light = '#b5c3a7', wood = '#9c6b41';
       const magTravel = reloading ? 38 * Math.sin(reload * Math.PI) : 0;
       let genericPaws = true, frontPaw = 57;
@@ -2987,18 +3173,25 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         this.paw(ctx,handX,6+loadWave*17,8.5,-.25-loadWave*.5);
       } else if(weapon==='boomerang'){
         genericPaws=false;
-        const inFlight=(state.projectiles||[]).some(p=>p.kind==='boomerang');
         // Empty palm follows the release and opens until the real projectile
         // returns, so there is never a second boomerang in Ted's paw.
-        const throwPose=age<.32?Math.sin(clamp(age/.32,0,1)*Math.PI):0;
-        const catchAge=state.ted?state.ted.time-state.ted.catchAt:10;
-        const caught=state.reducedMotion?0:Math.max(0,1-catchAge/.26)**2;
-        const reach=inFlight?52+throwPose*10:34+caught*16;
-        const height=inFlight?-6-throwPose*15:3-caught*9;
+        const throwPose=!state.reducedMotion&&age<.32?Math.sin(age/.32*Math.PI):0;
+        let reach=inFlight?52+throwPose*10:34,height=inFlight?-6-throwPose*15:3;
+        // The hand follows the launch point, even when the sight crosses Ted.
+        // Invert the painted arm transform (aim, mirror, equip, recoil and DPR).
+        const grip=inFlight?{x:inFlight.startX,y:inFlight.startY}:state.ted.catchPoint;
+        const lead=state.reducedMotion?.07:.19;
+        const blend=inFlight?clamp(1-inFlight.life/lead,0,1):clamp(1-(state.ted.time-state.ted.catchAt)/lead,0,1);
+        if(grip&&blend>0){
+          const local=ctx.getTransform().inverse().transformPoint({x:grip.x*this.dpr,y:grip.y*this.dpr});
+          const scale=Math.min(1,82/Math.max(1,Math.hypot(local.x,local.y)));
+          const weight=blend*blend*(3-2*blend);
+          reach=mix(reach,local.x*scale,weight);height=mix(height,local.y*scale,weight);
+        }
         ctx.beginPath();ctx.moveTo(-5,17);ctx.quadraticCurveTo(12,26,reach,height);
         ctx.strokeStyle='#718054';ctx.lineWidth=14;ctx.stroke();
         this.paw(ctx,reach,height,11,inFlight?.21:-.4);
-        if(!inFlight)this.boomerang(ctx,reach+9,height-8,-.1+loadWave*.2);
+        if(!inFlight)this.boomerang(ctx,reach+7,height-5,-.1);
         this.paw(ctx,3,17,9,-.5);
       } else if (weapon === 'crossbow' || weapon === 'dual_crossbow') {
         const dual = weapon === 'dual_crossbow'; frontPaw = 48;
@@ -3120,7 +3313,26 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         roundRect(ctx,137,-11,7,12,2,'#294337');
         roundRect(ctx,17,-6,17,6,2,'#a8b397');ellipse(ctx,23,-3,2,2,'#273b2d');
         frontPaw=60+pump*.9;
-        if(reloading){const p=(reload*3)%1;ctx.save();ctx.globalAlpha*=Math.sin(p*Math.PI);this.ammunition(ctx,16,32-p*25,-.45+p*.45,1);ctx.restore();}
+        if(state.classic){
+          genericPaws=false;
+          const weight=loadWave*(state.reducedMotion?.25:1);
+          // Keep the forward paw on the slide. The rear paw feeds the shells
+          // through the gate, then settles on the trigger for reloadDone.
+          const feed=clamp((reload-.10)/.77,0,1);
+          const stroke=feed*(state.reducedMotion?1:state.missing)%1;
+          const press=Math.sin(Math.PI*stroke);
+          const handX=weight*(12+7*press),handY=14+weight*(25-21*press);
+          ctx.beginPath();ctx.moveTo(-4,15);ctx.quadraticCurveTo(frontPaw*.5,34,frontPaw,16);
+          ctx.strokeStyle='#6b7950';ctx.lineWidth=16;ctx.stroke();
+          this.paw(ctx,frontPaw,16,12,-.25+weight*.32);
+          if(reloading){
+            ctx.beginPath();ctx.moveTo(-12,19);ctx.quadraticCurveTo(-3,30,handX,handY);
+            ctx.strokeStyle='#526545';ctx.lineWidth=14;ctx.stroke();
+            ctx.save();ctx.globalAlpha*=Math.min(1,press*3);
+            this.ammunition(ctx,handX+4,handY-9,-.8+press*.55,1);ctx.restore();
+          }
+          this.paw(ctx,handX,handY,10,-.3-weight*.42);
+        }else if(reloading){const p=(reload*3)%1;ctx.save();ctx.globalAlpha*=Math.sin(p*Math.PI);this.ammunition(ctx,16,32-p*25,-.45+p*.45,1);ctx.restore();}
       } else if (weapon === 'smg') {
         frontPaw=49;
         // A wire stock, short perforated barrel and long straight magazine set the compact silhouette.
@@ -3410,7 +3622,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       for(const p of projectiles){
         if(!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
         const angle=Math.atan2(p.vy||0,p.vx||1);
-        const fade=p.life===undefined?1:clamp(p.life/.08,0,1);
+        const fade=p.kind==='boomerang'||p.life===undefined?1:clamp(p.life/.08,0,1);
         if(!reduced&&Number.isFinite(p.prevX)&&Number.isFinite(p.prevY)){
           const dx=p.x-p.prevX,dy=p.y-p.prevY,dist=Math.hypot(dx,dy),length=Math.min((p.power||0)>.8?115:75,dist);
           if(dist>1){ctx.save();ctx.globalAlpha=((p.power||0)>.8?.26:.15)*fade;line(ctx,p.x-dx/dist*length,p.y-dy/dist*length,p.x,p.y,p.kind==='bolt'?'#d9edb4':p.kind==='grenade'?'#e4e2c0':p.returning?'#dfeab0':'#f5e0a6',p.kind==='grenade'?3:2);ctx.restore();}
@@ -3573,6 +3785,21 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     hunter(ctx, state, time) {
       const p = this.getHunterLayout(), aim = state.aim || { x: this.w * .45, y: this.h * .4 };
       const ted=state.ted, pose=!state.reducedMotion&&ted?ted.pose:null;
+      const flight=state.weapon==='boomerang'&&state.projectiles.find(b=>b.kind==='boomerang');
+      const ground=p.y;
+      // After an aspect change the projected release point can be beyond
+      // arm's length. Step towards it for the catch, leaving physics alone.
+      if(state.weapon==='boomerang'){
+        const arriving=flight&&flight.life<.28;
+        const grip=arriving?{x:flight.startX,y:flight.startY}:ted.catchPoint;
+        const dt=arriving?flight.life:ted.time-ted.catchAt;
+        if(grip&&dt<.28){
+          const dx=grip.x-p.shoulderX,dy=grip.y-p.shoulderY;
+          const f=1-dt/.28,step=f*f*(3-2*f)*Math.max(0,1-72*p.scale/Math.max(1,Math.hypot(dx,dy)));
+          p.x+=dx*step;p.shoulderX+=dx*step;
+          p.y+=dy*step;p.shoulderY+=dy*step;
+        }
+      }
       const idle=state.reducedMotion?0:Math.sin(time*2.18)*1.5+Math.sin(time*1.09)*.32;
       const motion = weaponMotion(state, time);
       const angle = Math.atan2(aim.y - p.shoulderY, aim.x - p.shoulderX);
@@ -3592,7 +3819,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       const tail=(pose?.tail||0)+(state.reducedMotion?0:Math.sin(time*1.8)*4);
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.scale, p.scale);
       // Soft ground contact, curved tail and boots.
-      ellipse(ctx, 8, 5, 61, 10, 'rgba(10,31,24,.3)');
+      ellipse(ctx, 8, 5+Math.max(0,ground-p.y)/p.scale, 61, 10, 'rgba(10,31,24,.3)');
       ctx.beginPath(); ctx.moveTo(26,-38); ctx.bezierCurveTo(69,-34,77,-73+tail*.5,60+tail*.45,-81+tail);
       ctx.strokeStyle = '#4c5946'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(32,-38); ctx.bezierCurveTo(68,-37,69,-69+tail*.5,60+tail*.45,-75+tail);
@@ -3645,12 +3872,12 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       ctx.scale(1,isRight?1:-1);
       ctx.globalAlpha *= .55+.45*equip;
       // Forward arm is joined to the coat, then concealed by the weapon/paw.
-      if(weapon!=='bow'&&weapon!=='boomerang'&&weapon!=='dual_pistols'&&weapon!=='dual_smg'&&weapon!=='gatling'){
+      if(!state.classic&&weapon!=='bow'&&weapon!=='boomerang'&&weapon!=='dual_pistols'&&weapon!=='dual_smg'&&weapon!=='gatling'){
         const reach=weapon==='pistol'||weapon==='revolver'?12:weapon==='smg'?47:weapon==='hmg'?77:weapon==='rifle'||weapon==='precision_rifle'?73:57;
         ctx.beginPath(); ctx.moveTo(-4,15); ctx.quadraticCurveTo(reach*.53,32,reach,17);
         ctx.strokeStyle = '#6b7950'; ctx.lineWidth = 16; ctx.lineCap='round'; ctx.stroke();
       }
-      const muzzle=this.gun(ctx,weapon,state,time);
+      const muzzle=this.gun(ctx,weapon,state,time,flight);
       ctx.restore();
       // Keep Ted recognisable when a raised bow or barrel passes beside his face.
       // His unchanged photographic head sits in front of the far equipment layer.
@@ -3679,7 +3906,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     particles(ctx, particles, reduced) {
       if (!particles) return;
       for (const p of particles) {
-        if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+        if (p.delay>0 || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
         const ratio = clamp((p.life === undefined ? 1 : p.life) / (p.maxLife || 1),0,1);
         ctx.save(); ctx.translate(p.x,p.y); ctx.globalAlpha = Math.min(1,ratio*2.3);
         if (reduced && p.kind !== 'text') ctx.globalAlpha *= .4;
@@ -3738,7 +3965,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
           line(ctx,-5,-radius-6,-2,-radius-9,green,1.4);line(ctx,2,-radius-9,5,-radius-6,green,1.4);
         }
       } else if(id==='boomerang'){
-        const returning=(state.projectiles||[]).some(p=>p.kind==='boomerang');
+        const returning=!state.feedback.ready;
         ctx.rotate(direction);
         arc(17,-1.9,.15,returning?warm:white,1.4);arc(17,1.24,3.28,returning?warm:white,1.4);
         path(ctx,[[16,-2],[18,6],[11,3]],returning?warm:green);path(ctx,[[-16,2],[-18,-6],[-11,-3]],returning?warm:green);
@@ -3987,7 +4214,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     boomerang: .06, dual_smg: .025, precision_rifle: .04, grenade: .07,
     frost: .035, tesla: .04,
     hit: .027, chickenFall: .38, combo: .16, armor: .085, bossSpawn: .7, bossHit: .085,
-    boomReturn: .08, blast: .07, freeze: .085, chain: .08
+    boomReturn: .08, blast: .07, freeze: .085, chain: .08, wing: .26, farCall: 4
   });
 
   class GameAudio {
@@ -4284,7 +4511,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this._register(voice, [lowerFormant, upperFormant, envelope], at + duration + .015);
     }
 
-    _noise(duration, level, frequency, delay = 0, filterType = 'lowpass', endFrequency, pan = 0) {
+    _noise(duration, level, frequency, delay = 0, filterType = 'lowpass', endFrequency, pan = 0, attack = .003) {
       const ctx = this.context;
       const at = ctx.currentTime + Math.max(0, delay);
       const source = ctx.createBufferSource();
@@ -4298,7 +4525,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         filter.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), at + duration);
       }
       envelope.gain.setValueAtTime(0.0001, at);
-      envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), at + 0.003);
+      envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), at + attack);
       envelope.gain.exponentialRampToValueAtTime(0.0001, at + duration);
       source.connect(filter);
       filter.connect(envelope);
@@ -4607,6 +4834,14 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
             this.scene?.play(options.id==='bell'?'bell':'wood',.33,{variant:.08});
             this._chime(options.id==='bell'?[784,1175]:[392,587],.052,.062,.2);
             break;
+          case 'wing':
+            // Leave room for shots and impacts even in a full flock.
+            if(this.voices.size>=this.maxVoices-4)return false;
+            this._noise(.21,.085*intensity,1350*pitch,0,'bandpass',370,options.pan,.046);
+            break;
+          case 'farCall':
+            this.scene?.play('bird',.11,{x:options.pan*.55,low:4600,rate:1.07,variant:.14,gap:3});
+            break;
           case 'moor':
             this.scene?.play('bird',.16,{rate:.89,variant:.15,gap:3});
             this._noise(.82,.024,850,0,'lowpass',450,-.42);
@@ -4895,13 +5130,14 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       clearInput();sound.setPaused(true);setMode('paused');syncUI();return;
     }
     if(type==='resume'){
-      clearInput();sound.setPaused(false);sound.unlock();setMode('playing');canvas.focus({preventScroll:true});return;
+      clearInput();sound.setPaused(false);sound.unlock();setMode('playing');syncUI();canvas.focus({preventScroll:true});return;
     }
     if(type==='end'){
       clearInput();sound.setPaused(true);sound.setPaused(false);showSummary();return;
     }
     if(type==='unlock'){
       const w=WEAPONS[details.index];
+      syncUI();
       sound.play('unlock');$('toast-kicker').textContent='NEUE WAFFE!';showToast(details.name,w.id==='minigun'?"Jetzt fliegen die Federn!":'Weiter geht die Jagd!');
       $('announcer').textContent=details.name+' freigeschaltet und ausgerüstet.';
       if(!reducedMotion&&navigator.vibrate)try{navigator.vibrate([30,30,50]);}catch(_){}
@@ -4918,6 +5154,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       return;
     }
     if(type==='select'){needsPaint=true;sound.play('click');syncUI();return;}
+    if(type==='reloadDone')syncUI();
     sound.play(type,details);
     if(type==='hit'||type==='gold')sound.play('chickenFall');
     // Brief impulses on heavy shots complement the visual kick where supported.
@@ -5042,6 +5279,10 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     if(!drag.moved&&Math.hypot(dx,dy)<10)return;
     drag.moved=true;engine.pan(drag.last-e.clientX);drag.last=e.clientX;
   }
+  function pressTrigger(){
+    engine.triggerDown();
+    if(engine.weapon.id==='boomerang')syncFeedback(engine.feedback);
+  }
   document.addEventListener('pointerdown',e=>{
     if(engine.mode!=='playing'||!engine.classic||e.pointerType!=='touch')return;
     fingers.add(e.pointerId);
@@ -5061,7 +5302,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     if(engine.classic&&e.pointerType==='touch'){
       edgePan=0;
       drag={x:e.clientX,y:e.clientY,last:e.clientX,moved:false,cancelled:fingers.size!==1};
-    }else engine.triggerDown();
+    }else pressTrigger();
   });
   canvas.addEventListener('pointermove',e=>{
     if(engine.mode!=='playing')return;
@@ -5116,7 +5357,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     if(key==='q'||key==='e'){if(!e.repeat)cycleWeapon(key==='q'?-1:1);return;}
     if(key===' '){
       syncClock();
-      if(engine.mode==='playing'&&!keyboardFire&&!e.repeat){keyboardFire=true;engine.triggerDown();}
+      if(engine.mode==='playing'&&!keyboardFire&&!e.repeat){keyboardFire=true;pressTrigger();}
       return;
     }
     if(key.startsWith('arrow')){edgePan=0;keys.add(key);engine.aim.active=true;}
@@ -5128,6 +5369,20 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     else {lastFrame=performance.now();if(engine.mode==='menu')sound.setPaused(false);}
   });
 
+  function syncFeedback(feedback){
+    const value=Math.round(feedback.value*100);
+    const meter=$('feedback-meter');
+    if($('feedback-status').textContent!==feedback.status||$('feedback-label').textContent!==feedback.label){
+      $('weapon-feedback').dataset.kind=feedback.kind;
+      $('feedback-label').textContent=feedback.label;$('feedback-status').textContent=feedback.status;
+      $('feedback-hint').textContent=feedback.hint;
+      meter.setAttribute('aria-label',feedback.label);
+      meter.setAttribute('aria-valuetext',feedback.status+'. '+feedback.hint);
+    }
+    if(meter.getAttribute('aria-valuenow')!==String(value)){
+      $('feedback-fill').style.width=value+'%';meter.setAttribute('aria-valuenow',String(value));
+    }
+  }
   function syncUI(){
     const w=engine.weapon;
     const scoreText=number(engine.score);
@@ -5148,13 +5403,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     els.reloadFill.style.width=engine.charge>0?(engine.charge*100)+'%':engine.reloadLeft>0?(engine.reloadProgress*100)+'%':'0%';
     if(lastWeaponVisual!==w.id){lastWeaponVisual=w.id;$('weapon-symbol').innerHTML=weaponIcon(w.id);}
     if(engine.classic)return;
-    const feedback=engine.feedback||{kind:'ready',label:w.feelLabel||w.kicker,value:1,status:'BEREIT',hint:w.tip||w.description};
-    const feedbackValue=Math.round(Math.max(0,Math.min(1,Number(feedback.value)||0))*100);
-    $('weapon-feedback').dataset.kind=feedback.kind||'ready';
-    $('feedback-label').textContent=feedback.label||w.kicker;$('feedback-status').textContent=feedback.status||'';
-    $('feedback-hint').textContent=feedback.hint||w.tip||'';$('feedback-fill').style.width=feedbackValue+'%';
-    $('feedback-meter').setAttribute('aria-label',feedback.label||'Waffenwirkung');$('feedback-meter').setAttribute('aria-valuenow',String(feedbackValue));
-    $('feedback-meter').setAttribute('aria-valuetext',(feedback.status||'')+'. '+(feedback.hint||''));
+    syncFeedback(engine.feedback);
     const progress=engine.progression, ev=engine.special;
     $('event-hint').hidden=!ev;
     $('progress').classList.toggle('event',!!ev);
@@ -5223,6 +5472,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
     if(!document.hidden&&(needsPaint||engine.mode==='playing'||engine.mode==='menu')){
       const state=engine.renderState();
+      if(state.weapon==='boomerang')syncFeedback(state.feedback);
       sound.updateContinuous(state);
       renderer.render(state);needsPaint=false;
     }

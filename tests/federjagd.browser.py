@@ -1,7 +1,8 @@
 """Classic and Redemption, on a throwaway Chrome profile under the deployment prefix.
 
-Run with python -B tests/federjagd.browser.py. The optional ?test hook is used
-for deterministic targets, score thresholds and skipping idle seconds only.
+Run with python -B tests/federjagd.browser.py and Playwright with Chrome.
+The ?test hook controls fixtures and inspects game state. Use browser events
+for the actual inputs, including the shot just before time runs out.
 """
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -23,7 +24,7 @@ def wait(page, expr):
     page.wait_for_function(f"() => {{const q={QA}, g=q?.engine;return ({expr})}}")
 
 
-def open_game(browser, width, height, errors, init=None):
+def open_game(browser, width, height, errors, init=None, *, timed=False):
     touch = width < 1000
     page = browser.new_page(viewport=dict(width=width, height=height), has_touch=touch, is_mobile=touch)
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -32,8 +33,12 @@ def open_game(browser, width, height, errors, init=None):
     page.set_default_timeout(12000)
     if init:
         page.add_init_script(init)
+    if timed:
+        page.clock.install(time=1_700_000_000)
     page.goto(URL)
     wait(page, "q?.ready")
+    if timed:
+        page.clock.pause_at(1_700_000_060)
     layout(page, "#start-classic,#start,#howto,#menu-arsenal")
     assert page.locator("#start-classic").is_enabled() and page.locator("#start").is_enabled()
     return page
@@ -173,6 +178,128 @@ def desktop(browser, errors):
     p.close()
 
 
+def check_catch_pose(p):
+    # Inspect a real draw, including the transforms from the hunter and arm.
+    # The projectile is still airborne. No duplicate may be drawn in the paw.
+    p.evaluate("""()=>{
+      const {engine:g,renderer:r}=window.__FEDERJAGD_TEST__, p=g.projectiles[0];
+      const paws=[], throws=[];
+      for(const [name,list] of [['paw',paws],['boomerang',throws]]){
+        const draw=r[name];
+        r[name]=function(ctx,x,y,...args){
+          const pt=ctx.getTransform().transformPoint({x,y});
+          list.push([pt.x/r.dpr,pt.y/r.dpr]);
+          return draw.call(this,ctx,x,y,...args);
+        };
+      }
+      try{
+        r.render(g.renderState());
+        if(throws.length!==1 || Math.hypot(throws[0][0]-p.x,throws[0][1]-p.y)>.5)
+          throw Error('Expected one flying boomerang at the simulated position');
+        if(!paws.some(([x,y])=>Math.hypot(x-p.startX,y-p.startY)<16))
+          throw Error('No paw at the throw origin just before the catch');
+      }finally{delete r.paw;delete r.boomerang;}
+    }""")
+
+
+def timed_inputs(browser, errors):
+    # Drive the browser clock, including syncClock in the input handlers.
+    p = open_game(browser, 1366, 768, errors, timed=True)
+    p.click("#start-classic")
+    p.mouse.move(1, 300)
+    p.clock.fast_forward(300)
+    p.mouse.move(600, 300)
+    assert check(p, "g.camera < -100")
+    still_bird(p, "near")
+    x, y = p.evaluate("""()=>{
+      const g=window.__FEDERJAGD_TEST__.engine, t=g.targets[0];
+      const mail=g.renderState().cover.find(c=>c.kind==='mail');
+      t.x=t.prevX=mail.x+6;
+      t.baseY=t.y=t.prevY=mail.y+mail.h/2;
+      return [t.x,t.y];
+    }""")
+    p.clock.fast_forward(100)
+    p.mouse.click(x, y)
+    assert check(p, "g.renderState().mail && !g.hits && !g.score && g.shots===1")
+    p.mouse.click(x-12, y)
+    assert check(p, "g.score===5 && g.hits===1 && g.shots===2")
+    for _ in range(5):
+        p.mouse.click(420, 200)
+    assert check(p, "g.ammo[0]===1")
+    p.clock.fast_forward(89_500)
+    p.mouse.click(*still_bird(p))
+    assert check(p, "Math.abs(g.elapsed-89.9)<1e-6 && g.shots===8 && g.hits===2 && g.score===30")
+    p.clock.fast_forward(120)
+    assert check(p, "g.mode==='summary' && g.completed && g.elapsed===90")
+    assert p.locator("#final-score").inner_text() == "30"
+    assert p.locator("#final-accuracy").inner_text() == "25 %"
+    p.click("#back-menu")
+    assert p.locator("#classic-best").inner_text() == "30"
+
+    p.click("#start")
+    p.evaluate("""()=>{
+      const {engine:g,sound}=window.__FEDERJAGD_TEST__, play=sound.play.bind(sound);
+      window.catches=0;
+      sound.play=(name,...args)=>{if(name==='boomReturn')window.catches++;return play(name,...args)};
+      g.score=300;g.checkUnlocks();g.spawnIn=20;
+    }""")
+
+    def feedback(ready, text=None):
+        status = p.locator("#feedback-status").text_content()
+        meter = int(p.locator("#feedback-meter").get_attribute("aria-valuenow"))
+        assert status == check(p, "g.feedback.status"), status
+        assert (status == "Wurfbereit") == ready and (meter == 100) == ready, (status, meter)
+        assert p.locator("#feedback-fill").evaluate("el=>parseInt(el.style.width)") == meter
+        if text:
+            assert status == text, status
+
+    p.clock.fast_forward(100)
+    feedback(False)
+    p.clock.fast_forward(200)
+    feedback(True)
+    short, long = (1140, 482), (120, 150)
+    p.mouse.click(*short)
+    feedback(False)
+    p.mouse.move(1340, 650)  # Turn across the shoulder while the throw is in flight.
+    p.clock.fast_forward(300)
+    assert check(p, "g.projectiles[0].returning && !window.catches")
+    feedback(False)
+    p.clock.fast_forward(195)
+    check_catch_pose(p)
+    p.clock.fast_forward(65)
+    assert check(p, "!g.projectiles.length && window.catches===1 && g.nextShot>0")
+    feedback(False, "Fängt auf …")
+    p.mouse.click(*short)
+    p.clock.fast_forward(280)
+    assert check(p, "g.shots===1")
+    feedback(True)
+    p.mouse.click(*long)
+    p.clock.fast_forward(480)
+    p.clock.fast_forward(480)
+    assert check(p, "g.shots===2 && g.projectiles[0].returning && g.nextShot<=0")
+    feedback(False)
+    p.keyboard.press("q")
+    p.clock.fast_forward(400)
+    p.clock.fast_forward(240)
+    assert check(p, "g.weapon.id==='bow' && !g.projectiles.length && window.catches===2")
+    p.keyboard.press("e")
+    feedback(False)
+    p.clock.fast_forward(260)
+    feedback(True)
+    p.mouse.move(*short)
+    p.mouse.down()
+    p.clock.fast_forward(480)
+    p.clock.fast_forward(370)
+    p.mouse.up()
+    assert check(p, "g.shots===4 && g.projectiles.length===1 && window.catches===3")
+    p.clock.fast_forward(450)
+    p.clock.fast_forward(400)
+    assert check(p, "g.shots===4 && !g.projectiles.length && window.catches===4")
+    feedback(True)
+    print("Panned mail cover, eighth shot at 89.9 s, boomerang HUD, switch and hold passed")
+    p.close()
+
+
 def mobile(browser, width, height, errors):
     p = open_game(browser, width, height, errors)
     p.tap("#start-classic")
@@ -206,20 +333,65 @@ def mobile(browser, width, height, errors):
     wait(p, "!g.reloadLeft && g.ammo[0]===8")
     p.tap("#sound")
     assert check(p, "q.sound.muted")
+    # Rotate a live target, then keep it through repeated ResizeObserver-style
+    # notifications. The next tap aims at the bird visible in the paused frame.
+    target_id = check(p, """(() => {
+      g.targets.length=0;g.spawnIn=20;
+      const t=g.spawn(false,'middle');
+      Object.assign(t,{x:g.width*.46,prevX:g.width*.46,vx:0,flight:'cruise'});
+      return t.id;
+    })()""")
     p.set_viewport_size(dict(width=height, height=width))
     wait(p, "g.mode==='paused' && g.width===innerWidth && g.height===innerHeight")
+    snapshot = "[g.elapsed,g.camera,g.aim,g.targets,g.shots,g.score]"
+    paused = check(p, snapshot)
+    check(p, "Array.from({length:5},()=>q.resize())")
+    assert check(p, snapshot) == paused
+    bird = paused[3][0]
+    assert bird["id"] == target_id and bird["prevY"] == bird["y"] and bird["prevX"] == bird["x"]
     p.tap("#resume")
     layout(p, "#reload,#pause,#time")
-    p.touchscreen.tap(*still_bird(p, "middle"))
+    p.touchscreen.tap(bird["x"], bird["y"])
     assert check(p, "g.shots===2 && g.hits===2 && g.score===35")
     p.tap("#pause")
     p.tap("#back-to-menu")
     assert p.locator("#classic-best").inner_text() == "0"
     p.tap("#start")
+    aim = (height * .46, width * .39)  # The viewport has been rotated.
+    touch("touchStart", aim)
+    touch("touchCancel")
+    assert check(p, "!g.shots && !g.firing && g.chargeWeapon===-1")
     p.touchscreen.tap(*still_bird(p, "normal"))
     wait(p, "g.hits===1")
     assert check(p, "g.shots===1 && q.sound.muted")
-    p.tap("#pause")
+    check(p, "(g.score=300,g.checkUnlocks(),g.spawnIn=20,g.targets.length=0)")
+    ready = "g.feedback.status==='Wurfbereit' && document.querySelector('#feedback-status').textContent==='Wurfbereit'"
+    wait(p, ready)
+    p.touchscreen.tap(*aim)
+    assert check(p, "g.shots===2 && !g.firing")
+    wait(p, ready)
+    touch("touchStart", aim)
+    wait(p, "g.shots===4")
+    touch("touchCancel")
+    wait(p, ready)
+    assert check(p, "!g.firing && g.shots===4 && !g.projectiles.length")
+    # Rotate during a real throw. Advance to the last 10 ms in one browser
+    # task so sampling the paw is independent of the host's frame rate.
+    p.evaluate("""()=>{
+      const g=window.__FEDERJAGD_TEST__.engine;
+      g.targets.length=0;g.spawnIn=20;
+      g.aimAt(90,220);g.triggerDown();g.triggerUp();g.update(.2);g.pause();
+    }""")
+    p.set_viewport_size(dict(width=width, height=height))
+    wait(p, "g.mode==='paused' && g.width===innerWidth && g.height===innerHeight")
+    p.evaluate("""()=>{
+      const g=window.__FEDERJAGD_TEST__.engine, b=g.projectiles[0];
+      g.resume();g.aimAt(g.width-5,g.height-10);
+      for(let i=0;i<4&&b.life>.01001;i++)g.update(Math.min(.4,b.life-.01));
+      if(Math.abs(b.life-.01)>.0001)throw Error('Missed the catch frame');
+      g.pause();
+    }""")
+    check_catch_pose(p)
     p.tap("#finish")
     p.tap("#restart")
     assert check(p, "!g.classic && g.mode==='playing' && !g.shots")
@@ -281,6 +453,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(channel="chrome")
         try:
+            timed_inputs(browser, errors)
             desktop(browser, errors)
             mobile(browser, 390, 844, errors)
             mobile(browser, 844, 390, errors)
