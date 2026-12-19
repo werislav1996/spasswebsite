@@ -31,7 +31,7 @@
     energy: ['Ted XL Energiefutter', 110, 'Doppeltes Einzugstempo für die ersten 20 Sekunden.'],
     watch: ['Schweizer Präzisionsuhr', 145, 'Nächste Runde 8 Sekunden länger graben.'],
     winch: ['Premium-Seilwinde', 95, 'Nächste Runde 20 % schneller einziehen. Frisch geölt.'],
-    filter: ['Martin-Filter', 35, 'Warnt in der nächsten Runde, wenn die Kralle auf Martin zeigt.'],
+    filter: ['Martin-Filter', 35, 'Warnt, wenn du jetzt Martin greifen würdest.'],
     insurance: ['Karottenversicherung', 40, 'Nächste Runde einmal 2 Sekunden Zeitabzug verhindern.']
   };
   const upgradeNames = Object.fromEntries(Object.entries(goods).map(([id, a]) => [id, a[0]]));
@@ -108,6 +108,16 @@
         rail.y = Math.max(rail.y, o.y + o.ry);
       }
     }
+    aim(g);
+    return g;
+  }
+
+  function exercise(id) {
+    const objects = GM.exerciseLayout(id);
+    const { world, time, target } = GM.exercises[id];
+    const g = create('practice');
+    Object.assign(g, { exercise: id, world, objects, time, target, dynamite: 0 });
+    if (id === 'window') g.upgrades.filter = true;
     aim(g);
     return g;
   }
@@ -200,14 +210,57 @@
     // Nahezu gleichförmig in der Mitte, weiches Abbremsen vor der Umkehr.
     c.angle = SWEEP * Math.asin(.96 * Math.sin(g.phase)) / Math.asin(.96);
     position(c, REST);
-    if (g.upgrades.filter) {
-      const hit = firstHit(g.objects, c.x, c.y, X + 900 * Math.sin(c.angle), Y + 900 * Math.cos(c.angle));
-      g.warning = hit?.item.kind === 'martin';
+    g.warning = wouldCatchMartin(g);
+  }
+  function canFire(g) {
+    return g.status === 'playing' && g.time > 0 && g.claw.state === 'PENDULUM' &&
+      !(g.exercise === 'window' && g.shots);
+  }
+  // Nur die beweglichen Fundorte brauchen eigene Koordinaten. Der synchrone
+  // Vorlauf endet beim ersten Kontakt, ohne Ereignisse oder einen Aufruf von aim.
+  const preview = { objects: [], chain: [], claw: {} }, movers = [];
+  function wouldCatchMartin(g) {
+    if (!g.upgrades.filter || !canFire(g)) return false;
+    const c = g.claw;
+    // Ein freier Strahl, der schon an Martins Kontur vorbeigeht, kann ihn
+    // auch mit fahrenden Hindernissen nicht erreichen.
+    let possible = false;
+    for (const o of g.objects) {
+      if (o.kind !== 'martin') continue;
+      const reach = limit(c) - c.length;
+      if (o.range || contact(o, c.x - o.x, c.y - o.y,
+          reach * Math.sin(c.angle), reach * Math.cos(c.angle)) !== Infinity) {
+        possible = true;
+        break;
+      }
     }
+    if (!possible) return false;
+
+    const p = preview.claw;
+    p.x = c.x; p.y = c.y; p.angle = c.angle; p.length = c.length;
+    transition(p, 'LAUNCH');
+    preview.objects.length = 0;
+    let index = 0;
+    for (const o of g.objects) {
+      if (!o.range) preview.objects.push(o);
+      else {
+        const copy = movers[index++] ||= {};
+        copy.belt = o.belt;
+        preview.objects.push(Object.assign(copy, o));
+      }
+    }
+    preview.chain.length = 0;
+    for (const o of g.chain) preview.chain.push({ ...o });
+    while (p.state === 'LAUNCH' || p.state === 'EXTENDING') {
+      moveField(preview);
+      const item = advanceShot(preview.objects, p);
+      if (item) return item.kind === 'martin';
+    }
+    return false;
   }
   function fire(g) {
     const c = g.claw;
-    if (g.status !== 'playing' || g.time <= 0 || c.state !== 'PENDULUM') return false;
+    if (!canFire(g)) return false;
     g.warning = false;
     g.shots++;
     transition(c, 'LAUNCH');
@@ -223,6 +276,7 @@
     if (!canBlast(g)) return false;
     g.dynamite--;
     g.claw.fuse = 0;
+    g.claw.speed = 0;
     emit(g, 'dynamite', g.claw.item.kind);
     return true;
   }
@@ -230,23 +284,56 @@
     g.objects.splice(g.objects.indexOf(o), 1);
   }
   function explode(g, o) {
-    emit(g, 'explosion', 'tnt', { x: o.x, y: o.y });
+    if (g.events) emit(g, 'explosion', 'tnt', { x: o.x, y: o.y });
     for (const victim of g.objects.slice()) {
       if (Math.hypot(victim.x - o.x, victim.y - o.y) > 155) continue;
       remove(g, victim);
       if (victim.kind === 'tnt') g.chain.push({ ...victim, timer: .115 });
-      else if (living.includes(victim.kind)) emit(g, 'escape', victim.kind, { x: victim.x, y: victim.y });
+      else if (g.events && living.includes(victim.kind)) emit(g, 'escape', victim.kind, { x: victim.x, y: victim.y });
     }
   }
-  function extend(g, c) {
-    const limit = Math.min(580 / Math.abs(Math.sin(c.angle)), 572 / Math.cos(c.angle));
-    const start = c.length, end = Math.min(limit, start + EXTEND * STEP);
+  function moveField(g) {
+    for (const o of g.objects) if (o.range) move(o);
+    for (let i = g.chain.length - 1; i >= 0; i--) {
+      if ((g.chain[i].timer -= STEP) <= 0) explode(g, g.chain.splice(i, 1)[0]);
+    }
+  }
+  function limit(c) {
+    return Math.min(580 / Math.abs(Math.sin(c.angle)), 572 / Math.cos(c.angle));
+  }
+  function advanceShot(objects, c) {
+    c.age += STEP;
+    if (c.state === 'LAUNCH') {
+      if (c.age >= .04) transition(c, 'EXTENDING');
+      return;
+    }
+    const edge = limit(c);
+    const start = c.length, end = Math.min(edge, start + EXTEND * STEP);
     const x = c.x, y = c.y;
     position(c, end);
-    const hit = firstHit(g.objects, x, y, c.x, c.y, true);
+    const hit = firstHit(objects, x, y, c.x, c.y, true);
     if (hit) {
-      const o = hit.item;
       position(c, start + (end - start) * hit.t);
+      return hit.item;
+    }
+    if (end >= edge) transition(c, 'RETRACTING');
+  }
+  // Nur der echte Schuss liefert eine Rückmeldung. Vergleiche auf Höhe des
+  // Maulwurfs beide Positionen zum selben Zeitpunkt, nie seine spätere Lage.
+  function passage(g, x, y, c) {
+    const mole = g.objects.find(o => o.kind === 'mole');
+    if (!mole || mole.pause || y > mole.y || c.y < mole.y || y === c.y) return;
+    const dx = mole.x - mole.prevX;
+    if (!dx) return;
+    const t = (mole.y - y) / (c.y - y);
+    const gap = x - mole.prevX + t * (c.x - x - dx);
+    if (Math.abs(gap) > mole.rx + TIP) g.passage = gap * dx > 0 ? 'ahead' : 'behind';
+  }
+  function extend(g, c) {
+    const x = c.x, y = c.y;
+    const o = advanceShot(g.objects, c);
+    if (g.exercise === 'window' && o?.kind !== 'mole') passage(g, x, y, c);
+    if (o) {
       remove(g, o);
       if (o.kind === 'tnt') {
         explode(g, o);
@@ -255,12 +342,12 @@
         c.item = o;
         c.grabX = o.x;
         c.grabY = o.y;
+        c.grabLength = c.length;
         transition(c, 'GRABBING');
         emit(g, 'grab', o.kind);
       }
-    } else if (end >= limit) {
+    } else if (c.state === 'RETRACTING') {
       emit(g, 'miss');
-      transition(c, 'RETRACTING');
     }
   }
 
@@ -298,6 +385,7 @@
     return { amount, reaction: reward };
   }
   function deliver(g, o) {
+    if (g.exercise) g.lastCatch = o.kind;
     let amount = o.value, reaction = o.kind;
     if (packages.includes(o.kind)) ({ amount, reaction } = unpack(g));
     if (g.upgrades.polish && (o.kind === 'diamond' || o.cargo === 'diamond')) amount = 900;
@@ -327,8 +415,22 @@
     g.money += amount;
     if (reachesGoal) emit(g, 'goal');
   }
+  // Erst greifen, dann den Gurt straffen. Zeichnung und Last folgen derselben
+  // Kurve innerhalb der vorhandenen 140 ms.
+  function tension(open) {
+    const t = Math.max(0, 1 - open / .45);
+    return t * t * (3 - 2 * t);
+  }
   function hook(c, progress) {
     const o = c.item;
+    // Ein am Rand gepackter Brocken behält seinen Versatz zur Spitze.
+    // Menschen steigen in den Gurt, alte Spielstände behalten ihre Aufhängung.
+    if (c.grabLength !== undefined && !living.includes(o.kind)) {
+      const travel = c.length - c.grabLength;
+      o.x = c.grabX + travel * Math.sin(c.angle);
+      o.y = c.grabY + travel * Math.cos(c.angle);
+      return;
+    }
     const drop = o.ry * (people.includes(o.kind) ? .95 : .7);
     o.x = c.grabX + (c.x - c.grabX) * progress;
     o.y = c.grabY + (c.y + drop - c.grabY) * progress;
@@ -336,6 +438,7 @@
 
   function advanceClaw(g) {
     const c = g.claw;
+    if (c.state === 'LAUNCH' || c.state === 'EXTENDING') return extend(g, c);
     c.age += STEP;
     if (c.fuse >= 0) {
       c.fuse = Math.min(1, c.fuse + STEP / .35);
@@ -357,16 +460,10 @@
         aim(g);
         break;
       }
-      case 'LAUNCH':
-        if (c.age >= .04) transition(c, 'EXTENDING');
-        break;
-      case 'EXTENDING':
-        extend(g, c);
-        break;
       case 'GRABBING': {
         const close = Math.min(1, c.age / .14);
         c.open = 1 - close;
-        hook(c, close);
+        hook(c, tension(c.open));
         if (close >= 1) {
           if (c.item.kind === 'carrot') {
             carrot(g);
@@ -395,6 +492,7 @@
         const fraction = Math.min(1, c.age / duration);
         c.open = fraction;
         hook(c, 1);
+        c.item.x -= (c.item.x - c.x) * fraction;
         c.item.y -= (c.item.y - Y) * fraction;
         if (fraction >= 1) {
           deliver(g, c.item);
@@ -405,7 +503,10 @@
       }
       case 'RETURNING':
         position(c, Math.min(REST, c.length + STEP * 400));
-        if (c.age >= .12 && c.length === REST) transition(c, 'PENDULUM');
+        if (c.age >= .12 && c.length === REST) {
+          transition(c, 'PENDULUM');
+          g.warning = wouldCatchMartin(g);
+        }
         break;
     }
   }
@@ -422,15 +523,19 @@
     if (g.upgrades.energy && g.elapsed >= 20 - 1e-9) g.upgrades.energy = false;
     g.reactionTime = Math.max(0, g.reactionTime - STEP);
     if (!g.reactionTime) g.reaction = '';
-    for (const o of g.objects) if (o.range) move(o);
-    for (let i = g.chain.length - 1; i >= 0; i--) {
-      if ((g.chain[i].timer -= STEP) <= 0) explode(g, g.chain.splice(i, 1)[0]);
-    }
+    moveField(g);
     advanceClaw(g);
     const now = Math.ceil(g.time);
     if (now < previous && now > 0 && now <= 10) emit(g, 'tick', '', { amount: now });
     if (g.claw.state === 'PENDULUM' && !g.chain.length) {
-      if (g.mode === 'practice') {
+      if (g.exercise) {
+        const windowShot = g.exercise === 'window';
+        if (windowShot ? g.shots : !g.time || g.money >= g.target) {
+          g.success = windowShot ? g.lastCatch === 'mole' : g.money >= g.target;
+          g.status = 'practiced';
+          g.warning = false;
+        }
+      } else if (g.mode === 'practice') {
         if (!g.objects.length) {
           g.objects = GM.layout('practice', 1, g.seed);
           g.dynamite = 9;
@@ -451,6 +556,7 @@
   // JSON enthält nur die veränderlichen Daten. Preise, Konturen, Fundwerte
   // und Modusregeln werden aus dem geprüften Level neu aufgebaut.
   function save(g) {
+    if (g.exercise) return null;
     const { mode, level, startMoney, money, dynamite, seed, rng, time, elapsed, carry, status,
       phase, upgrades, shots, catches, reaction, reactionTime } = g;
     function compact(o) {
@@ -495,6 +601,7 @@
         (c.fuse >= 0 && !c.item) || (data.status !== 'playing' && c.state !== 'PENDULUM') ||
         (c.item && !['GRABBING', 'RETRACTING', 'DELIVERING'].includes(c.state)) ||
         (!c.item && ['GRABBING', 'DELIVERING'].includes(c.state)) ||
+        (c.grabLength !== undefined && !number(c.grabLength, REST, 850)) ||
         (c.item && (!number(c.grabX, 0, 1200) || !number(c.grabY, 0, 760)))) return null;
 
     const field = g.objects;
@@ -514,8 +621,8 @@
     g.chain = data.chain.map(o => read(o, false, true));
     const item = c.item ? read(c.item, true, false) : null;
     if (g.objects.includes(null) || g.chain.includes(null) || (c.item && !item)) return null;
-    Object.assign(g.claw, { state: c.state, angle: c.angle, age: c.age, open: c.open, speed: c.speed,
-      fuse: c.fuse, item, grabX: c.grabX, grabY: c.grabY });
+    Object.assign(g.claw, { state: c.state, angle: c.angle, age: c.age, open: c.open, speed: c.fuse >= 0 ? 0 : c.speed,
+      fuse: c.fuse, item, grabX: c.grabX, grabY: c.grabY, grabLength: c.grabLength });
     position(g.claw, c.length);
     for (const key of ['money', 'dynamite', 'rng', 'elapsed', 'carry', 'status', 'phase', 'shots', 'catches', 'reaction', 'reactionTime']) {
       g[key] = data[key];
@@ -538,6 +645,7 @@
     return g;
   }
 
-  Object.assign(GM, { create, fire, canBlast, blast, step, drain, buy, next, goal, firstHit, save, restore, upgradeNames });
+  Object.assign(GM, { create, exercise, fire, canBlast, blast, step, drain, buy, next, goal, firstHit, wouldCatchMartin,
+    tension, turn: length => (REST - length) / 26, save, restore, upgradeNames });
   if (typeof module !== 'undefined' && module.exports) module.exports = GM;
 })(typeof module !== 'undefined' && module.exports ? (require('./levels.js'), globalThis.GM) : globalThis.GM);

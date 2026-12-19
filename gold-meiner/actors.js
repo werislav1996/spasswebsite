@@ -264,8 +264,8 @@
     const photo = GM.images.ted;
     const breathe = sin(3.3 * t);
     const startle = s.fear * clamp(1 - s.age * 3.1);
-    const strain = sin(2 * s.turn);
-    const y = 66 + breathe * 1.4 + s.load * strain * 2.5 + s.dip * 45
+    const strain = s.effort;
+    const y = 66 + breathe * 1.4 + s.shoulders + s.dip * 45
       + 3.5 * s.sad - 5 * startle - 3.8 * s.happy * abs(sin(9 * t));
     c.save();
     c.translate(555 + 4 * s.look + 4 * s.load + 12 * s.dip, y);
@@ -336,7 +336,7 @@
     paw(c, u, v, .55 * Math.atan2((v - h) * .65, (u - elbow) * side) * side, side);
   }
   function worker(c, t, s) {
-    const bob = sin(3.3 * t) * 1.6 + s.load * sin(s.turn) * 2;
+    const bob = sin(3.3 * t) * 1.6 + s.shoulders;
     c.save();
     c.translate(551, 112 + bob + s.dip * 9);
     shape(c, 'M-43 8 Q-40 -31 -3 -34 Q38 -34 40 10 Q34 24 -3 22 Q-42 23 -43 8Z',
@@ -357,7 +357,7 @@
     head(c, t, s);
     foreleg(c, 519, 113 + bob, left - .18 * up, 116 - up, -1);
   }
-  function winding(c, t, s) {
+  function winding(c, s) {
     const a = s.turn;
     gear(c, 685, 64, 18, a * 1.5, 10);
     gear(c, 649, 119, 15, -a * 1.4, 10);
@@ -371,12 +371,54 @@
     bolt(c, 613, 116, 4.3);
     oval(c, hx, hy, 5.5, 5.5, '#b4441f', ink, 2.6);
     const release = max(s.panic, s.throwing);
-    foreleg(c, 579, 114 + s.dip * 11, hx + (601 - hx) * release, hy + (82 - hy) * release);
-    const load = -2.49 + 2.05 * s.load + .08 * sin(t * 9) * s.load;
+    foreleg(c, 579, 114 + s.shoulders + s.dip * 11, hx + (601 - hx) * release, hy + (82 - hy) * release);
+    const load = -2.49 + (2.05 + .08 * s.effort) * s.load;
     line(c, '#762518', 2, 675, 131, 675 + 8.3 * cos(load), 131 + 8.3 * sin(load));
     oval(c, 675, 131, 2, 2, ink, null);
   }
-  function crane(c, g, t, fx = {}) {
+  // Gemeinsamer Drehpunkt für Last, Zangen und Schäkel. Nur die Darstellung
+  // federt nach, Konturen und Fangkoordinaten bleiben in der Simulation.
+  function grip(g, reduced) {
+    const cl = g.claw;
+    const { item, state, angle } = cl;
+    const closing = state === 'GRABBING';
+    const taut = closing ? GM.tension(cl.open) : item ? 1 - cl.open : 0;
+    // Erst anlegen, dann die Backen schliessen und zuletzt das Seil straffen.
+    const open = closing ? 1 - clamp((1 - cl.open - .13) / .48) : cl.open;
+    const load = item ? taut * clamp((item.pull - 1.6) / 6.4) : 0;
+    const guide = clamp((cl.length - 27) / 75);
+    // Nach dem Anfahren bleibt der Fang kurz zurück. Bei flachen Schüssen
+    // geht mehr vom Geschwindigkeitswechsel in seitliches Pendeln über.
+    let lag = 0, swing = 0;
+    if (!reduced && item && state === 'RETRACTING' && cl.fuse < 0) {
+      // Die XL-Dose halbiert beim Auslaufen das Tempo. Beide Impulse
+      // lassen sich auch nach dem Laden aus den Spielzeiten rekonstruieren.
+      const sinceXL = g.elapsed - 20;
+      const slowed = g.upgrades.energy === false && sinceXL >= -1e-9 && cl.age > sinceXL + 1 / 120 + 1e-9;
+      const impulse = (speed, age) => {
+        const amplitude = Math.sign(speed) * min(1.5, abs(speed) / 410) * guide * Math.exp(-5.4 * age);
+        lag += 7 * amplitude * sin(23 * age);
+        swing -= .29 * sin(angle) * amplitude * sin(17 * age);
+      };
+      impulse(cl.speed * (slowed ? 2 : 1), cl.age);
+      if (slowed) impulse(-cl.speed, max(0, sinceXL));
+    }
+    if (!reduced && state === 'DELIVERING' && ['box', 'bag'].includes(item.kind))
+      swing = .18 * sin(cl.age * 64);
+    // Auch am schräg getroffenen Rand greifen die Backen in Richtung
+    // des Fundes. Bei Personen richtet sich die Kralle über dem Gurt aus.
+    const solid = item && !human(item.kind) && cl.grabLength !== undefined;
+    const aim = solid ? -Math.atan2(item.x - cl.x, item.y - cl.y) + swing : 0;
+    return {
+      open, taut, load, swing, reduced,
+      shock: closing ? clamp((1 - cl.open) * 3) : state === 'RETRACTING' ? clamp(1 - cl.age * 3) : 0,
+      relief: state === 'DELIVERING' ? cl.open : 0,
+      x: cl.x + lag * sin(angle), y: cl.y + lag * cos(angle),
+      angle: -angle + (aim + angle) * taut * guide
+    };
+  }
+  function crane(c, g, t, fx, grip) {
+    const turn = fx.turn ?? 0;
     const cl = g.claw;
     const item = cl.item;
     const kind = item?.kind;
@@ -386,11 +428,13 @@
     const fear = +(mood === 'carrot');
     const dip = fear * clamp((age - .15) * 4) * clamp((1.15 - age) * 4);
     const happy = +['premium', 'can', 'golden', 'fish'].includes(mood);
-    const load = kind && !fear ? clamp((item.pull - 1.6) / 6.4) : 0;
+    const { load, reduced } = grip;
+    const effort = reduced ? 0 : sin(turn);
+    const shoulders = load * (7 + 3 * effort);
     const sad = +(mood === 'rock1' || mood === 'rock2' || mood === 'dry' ||
       (mood === 'martin' && (!kind || cl.age > 2.3)));
     const s = {
-      turn: fx.turn ?? 0, look: sin(cl.angle), load, sad, fear, happy, dip, age,
+      turn, look: sin(cl.angle), load, effort, shoulders, sad, fear, happy, dip, age,
       idle: cl.state === 'PENDULUM' && !reaction,
       alert: max(fear, happy), smile: happy || mood.startsWith('gold') || mood === 'diamond',
       panic: fear * clamp((1.03 - age) * 4),
@@ -399,7 +443,7 @@
     setUp(c);
     // Trotz schwankendem Aufbau bleibt der Seilauslass fest am Drehpunkt.
     c.translate(600, 168);
-    c.rotate(load ** 2 * .009 * sin(11 * t));
+    c.rotate(load ** 2 * .009 * effort);
     c.translate(-600, -168);
     tail(c, t, s.panic);
     deck(c);
@@ -410,7 +454,7 @@
     c.clip();
     worker(c, t, s);
     c.restore();
-    winding(c, t, s);
+    winding(c, s);
     c.restore();
   }
 
@@ -419,6 +463,7 @@
     c.scale(side, 1);
     c.translate(7, -17);
     c.rotate(-.65 * opening - .28 * size);
+    c.scale(1, 1 + .1 * (1 - opening));
     // Die Stahlschalen drehen um ihre eigenen Bolzen.
     shape(c, 'M-3 2 Q-5 -4 1 -4 L11 1 Q17 10 9 17 Q6 20 -2 21 L1 17 Q9 13 6 6 L-3 4Z',
       metal(c, -4, 25), ink, 2.8);
@@ -427,17 +472,19 @@
     bolt(c, 0, 0, 3.4);
     c.restore();
   }
-  function grabber(c, cl) {
+  function grabber(c, cl, grip) {
     const item = cl.item;
     const person = human(item?.kind);
-    const open = cl.open;
+    const { open, angle: a, load } = grip;
     const size = item && !person ? clamp((item.rx - 12) / 46) * (1 - open) : 0;
-    // Beim Greifen richtet sich das Gelenk senkrecht aus. Der Schäkel bleibt
-    // auch nach sehr flachen Schüssen mit dem gespannten Seil verbunden.
-    const a = -cl.angle * (item ? open : 1);
-    const x = cl.x + 23 * sin(a), y = cl.y - 23 * cos(a);
+    // Seil und Zündschnur enden exakt in der skalierten Öse.
+    const scale = .68 + .32 * clamp(cl.length / 35);
+    // Beim Schliessen überbrücken die Zähne den Radius der Greifspitze.
+    const bite = item && !person ? 7 * (1 - open) : 0;
+    const tipX = grip.x - bite * sin(a), tipY = grip.y + bite * cos(a);
+    const x = tipX + 26 * scale * sin(a), y = tipY - 26 * scale * cos(a);
     if (cl.length > 2) {
-      line(c, '#281d26', item?.pull > 5 ? 7.2 : 6, 600, 168, x, y);
+      line(c, '#281d26', 6 + 1.5 * load, 600, 168, x, y);
       line(c, '#bd7833', 3.7, 600, 168, x, y);
       c.setLineDash([3.8, 4.2]);
       c.lineDashOffset = -cl.length % 8;
@@ -445,9 +492,8 @@
       c.setLineDash([]);
     }
     c.save();
-    c.translate(cl.x, cl.y);
+    c.translate(tipX, tipY);
     c.rotate(a);
-    const scale = .68 + .32 * clamp(cl.length / 35);
     c.scale(scale, scale);
     oval(c, 0, -26, 5.6, 6.6, metal(c, -32, 12), ink, 2.5);
     oval(c, 0, -27, 2.4, 2.6, ink, null);
@@ -456,6 +502,10 @@
     line(c, ink, 2.3, 0, -16, 3, -22);
     jaw(c, -1, open, size);
     jaw(c, 1, open, size);
+    if (cl.state === 'GRABBING' && !grip.taut) {
+      // Der helle Anschlag bleibt auch bei reduzierter Bewegung sichtbar.
+      for (const side of [-1, 1]) line(c, sun, 3, 23 * side, -5, 31 * side, -8);
+    }
     c.restore();
     oval(c, 600, 168, 9.7, 9.7, metal(c, 157, 21), ink, 2.7);
     bolt(c, 600, 168, 4);
@@ -488,10 +538,15 @@
     shape(c, 'M0 -8 L2 -2 L8 -1 L3 2 L3 8 L-1 3 L-7 5 L-4 0 L-7 -4 L-2 -3 Z', '#fffec4', '#ff9225', 2);
     c.restore();
   }
-  function rope(c, g, t) {
+  function rope(c, g, t, grip) {
     setUp(c);
     const cl = g.claw;
-    const [u, v] = grabber(c, cl);
+    const [u, v] = grabber(c, cl, grip);
+    if (g.warning) {
+      shape(c, 'M600 147 L619 178 H581 Z', '#ffcf3d', ink, 3.7);
+      line(c, ink, 4.5, 600, 158, 600, 165);
+      oval(c, 600, 172, 2.5, 2.5, ink, null);
+    }
     if (cl.fuse >= 0) charge(c, cl, t, u, v);
     c.restore();
   }
@@ -609,7 +664,7 @@
     }
     c.restore();
   }
-  function portrait(c, kind, t, pose, lift) {
+  function portrait(c, kind, t, pose, lift, tilt) {
     const img = GM.images[kind];
     const shop = pose === 'happy' || pose === 'sad' || pose === 'shop';
     const martin = kind === 'martin';
@@ -618,7 +673,7 @@
     const w = h * img.naturalWidth / img.naturalHeight;
     c.save();
     c.translate(0, -20 + lift + 1.2 * sin(t * 3.3) + (pose === 'happy' ? 2.2 * sin(t * 13) : 0));
-    c.rotate((shop ? .035 : .06) * sin(t * 2.7) + (pose === 'sad' ? -.19 : 0));
+    c.rotate(tilt + (shop ? .035 : .06) * sin(t * 2.7) + (pose === 'sad' ? -.19 : 0));
     if (kind === 'diana') {
       oval(c, -12, -22, 11, 8, '#473437', ink, 2.4);
       oval(c, 0, -4, 21, 24, '#4b3835', ink, 2.8);
@@ -660,7 +715,7 @@
     }
     oval(c, 0, -45, 5.5, 6.5, metal(c, -51, 10), ink, 2.1);
   }
-  function person(c, kind, x, y, rx, ry, t, pose = 'idle') {
+  function person(c, kind, x, y, rx, ry, t, pose = 'idle', action) {
     const martin = kind === 'martin';
     const lara = kind === 'lara';
     const shop = pose === 'shop' || pose === 'happy' || pose === 'sad';
@@ -668,6 +723,10 @@
     const escape = pose === 'escape';
     const active = held || escape;
     const sitting = martin && !active;
+    // Beim Anschlag schnappt Martin den Burger an sich. Erst an der Winde
+    // oder unter dem offenen Schirm lässt er die Schultern wieder sinken.
+    const shock = martin && held ? action.shock : 0;
+    const relief = martin && active ? action.relief : 0;
     const shirt = martin ? ['#95d6fc', '#3675ad', '#233658']
       : lara ? ['#84f1c3', '#27b09e', '#16596a'] : ['#ff8d76', '#e23450', '#7e2342'];
     const skin = martin ? '#d6925c' : '#f7b48d';
@@ -676,12 +735,12 @@
     c.translate(x, y);
     c.scale(ry / 50, ry / 50);
     if (escape) chute(c, t);
-    if (active) {
-      c.translate(0, -47.5);
-      c.rotate(.13 * sin(t * 5.4));
-      c.translate(0, 47.5);
+    if (held) {
+      c.save();
+      c.globalAlpha *= action.taut;
+      harness(c, martin ? 33 : 28);
+      c.restore();
     }
-    if (held) harness(c, martin ? 33 : 28);
     if (!shop && !active) {
       oval(c, 0, 42, .95 * rx * 50 / ry, 6.2, '#2e152260', null);
       if (sitting) {
@@ -690,14 +749,16 @@
           null, '#fff2c3', 3);
       }
     }
-    for (const d of [-1, 1]) boot(c, d, active ? .44 * wave * d - .24 : 0, sitting, shop);
+    const kick = .44 * wave * (1 - relief);
+    for (const d of [-1, 1]) boot(c, d, active ? kick * d - .24 - .58 * shock : 0, sitting, shop);
     suit(c, kind, shirt);
-    portrait(c, kind, t, pose, active ? 7 : 0);
+    portrait(c, kind, t, pose, active ? 7 - 5 * shock + 2 * relief : 0, -.16 * shock + .12 * relief);
     const cheer = pose === 'happy';
-    arm(c, -1, active ? -37 : -29, active ? 4 + wave * 11 : cheer ? -8 + wave * 6 : 17,
-      shirt, '', t, skin);
+    const reach = 4 + wave * 11 * (1 - relief) - 23 * shock + 16 * relief;
+    arm(c, -1, active ? -37 : -29, active ? reach : cheer ? -8 + wave * 6 : 17, shirt, '', t, skin);
     if (martin) {
-      arm(c, 1, 31 + 2 * wave, 15 + (active ? wave * 5 : sin(t * 2) * 2), shirt, 'burger', t, skin);
+      const burger = active ? wave * 5 * (1 - relief) - 9 * shock - 13 * relief : sin(t * 2) * 2;
+      arm(c, 1, 31 + 2 * wave - 9 * shock - 12 * relief, 15 + burger, shirt, 'burger', t, skin);
     } else if (lara) {
       arm(c, 1, 29, (cheer ? 0 : 12) + (active || cheer ? wave * 5 : 1.4 * sin(t * 2.1)),
         shirt, 'wrench', t, skin);
@@ -707,5 +768,5 @@
     c.restore();
   }
 
-  Object.assign(GM, { crane, rope, person });
+  Object.assign(GM, { grip, crane, rope, person });
 })();

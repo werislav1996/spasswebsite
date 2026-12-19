@@ -4,7 +4,9 @@
 
 [sound.js](sound.js) spielt den eigenen «Seilwinden-Swing» mit gezupftem Bass, kurzen Gitarrenschlägen, Banjo, Mundharmonika und Percussion. Die fünf Reviere haben unterschiedliche Tonarten, Akkordfolgen, Tempi und Einsätze. Im Laden spielt die Band langsamer. In den letzten zehn Sekunden macht die Melodie Platz für die Uhr.
 
-Der Ausschwung der Kralle, der Abschuss, das Zuschnappen, ein leerer Versuch und der Einzug lösen unterschiedliche Klänge aus. Geschwindigkeit und Last der Winde steuern das Ratschen und Knarzen. Material und Art des Fangs bestimmen den Klang der Auszahlung. Die Zündschnur und die Explosion sind getrennt. Bei mehreren Explosionen in enger Folge sinkt der Pegel.
+Der Ausschwung der Kralle, der Abschuss, das Zuschnappen, ein leerer Versuch und der Einzug lösen unterschiedliche Klänge aus. Material und Art des Fangs bestimmen den Klang der Auszahlung. Die Zündschnur und die Explosion sind getrennt. Bei mehreren Explosionen in enger Folge sinkt der Pegel.
+
+Für die sichtbare Kurbel und die Ratsche gilt derselbe Winkel `(73 − Seillänge) / 26` im Bogenmass. `Sound.update` prüft den tatsächlich zurückgelegten Weg im aktuellen Bild. Beim Einzug schlägt die Ratsche an sechs Stellen pro Umdrehung an. Die Tonhöhe folgt dem Weg pro Simulationssekunde. Unter schwerer Last knarzt die Winde bei jeder halben Umdrehung. Beim Zurückstellen klingt ein leiserer Anschlag. Bei Stillstand und während der Zündschnur setzt kein neuer Kurbelschlag ein. Zünden und Entkommen haben eigene Klänge. Nach dem Laden oder Fortsetzen gibt es keine aufgestauten Schläge.
 
 Die Seite lädt [audio/bank.js](audio/bank.js) vor [sound.js](sound.js). Die Bank enthält die Audiodaten direkt, damit auch der lokale Start über eine entpackte Datei ohne Netzwerkzugriff funktioniert. Ein gemeinsamer Web-Audio-Kontext entsteht beim ersten bedienten Tonstart. Er mischt Musik, Effekte und Stimme getrennt. Der Takt läuft auf der Audiouhr. Pause, Stummschalten und ein ausgeblendeter Tab beenden die laufenden Stimmen und stoppen den Musiktakt.
 

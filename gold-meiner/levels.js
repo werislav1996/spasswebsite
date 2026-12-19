@@ -165,6 +165,19 @@
     'premium:132,576 box:322,554 rock1:498,551 burger:769,545 golden:995,574',
     'gold4:201,676 cheese:454,681 mole:745,671:147,88 tnt:1114,678'];
 
+  const exercises = {
+    window: { title: 'Das freie Fenster', world: 5, time: Infinity, target: 0,
+      task: 'Fange den Maulwurf mit einem Schuss. Der Filter warnt vor Martin.' },
+    two: { title: 'Zwei Züge vor Schluss', world: 3, time: 4, target: 1200,
+      task: 'Hole 1’200 CHF in 4 Sekunden. Der letzte Schuss zählt noch.' }
+  };
+  function exerciseLayout(id) {
+    // Die ursprünglichen IDs bestimmen Laufrichtung und Länge der Wendepause.
+    if (id === 'window') return layout('classic', 25).filter(o => o.kind === 'mole' || o.kind === 'martin');
+    if (id === 'two') return parseField('diamond:380,486 gold4:600,577 diamond:820,486');
+    throw new RangeError('Unbekannte Übung');
+  }
+
   // Drittes Wegfeld A/B: Ein Antrieb pro Förderband. Die Ladung wendet
   // gleichzeitig, auch wenn die Kralle schon ein Stück herausgepickt hat.
   const shafts = [
@@ -217,24 +230,27 @@
     const count = layoutVersion === 1 ? 5 : shafts.length;
     const variant = endless ? endlessVariant(level, seed, count) : 0;
     const field = mode === 'practice' ? training : endless ? shafts[variant % count] : fields[level - 1];
-    const entries = field.slice(mode === 'hard' ? 1 : 2).join(' ').split(' ');
-    return entries.map((entry, id) => {
+    const entries = field.slice(mode === 'hard' ? 1 : 2).join(' ');
+    return parseField(entries, seed, level, variant % (2 * count) >= count, variant >= 2 * count);
+  }
+  function parseField(entries, seed = 1, level = 1, mirror = false, reverse = false) {
+    return entries.split(' ').map((entry, id) => {
       const [kind, coords, track] = entry.split(':');
       const [rx, ry, value, basePull] = items[kind];
       const pull = kind === 'bag' ? (14 + mix(seed + level * 129 + id) % 17) / 10 : basePull;
       let [x, y] = coords.split(',').map(Number);
-      if (variant % (2 * count) >= count) x = 1200 - x;
+      if (mirror) x = 1200 - x;
       const [distance = 0, speed = 0, belt] = track ? track.split(',') : [];
       const range = Number(distance);
       const direction = belt ? (belt === 'A' ? 1 : -1) : (id % 2 ? 1 : -1);
-      const vx = speed * direction * (variant >= 2 * count ? -1 : 1);
+      const vx = speed * direction * (reverse ? -1 : 1);
       const cargo = kind === 'cart' || kind === 'mole' ? 'diamond' : '';
       return { id, kind, x, y, rx, ry, value, pull, homeX: x, range, vx, pause: 0, cargo, ...(belt && { belt }) };
     });
   }
 
   Object.assign(GM, {
-    items, hulls, layout,
+    items, hulls, layout, exercises, exerciseLayout,
     shaftName: (level, seed) => shafts[endlessVariant(level, seed, shafts.length) % shafts.length][0],
     worldName: world => worlds[world - 1],
     levelName: level => fields[level - 1]?.[0] || 'Schacht ' + level

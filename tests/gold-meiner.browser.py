@@ -2,13 +2,15 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
+from base64 import b64decode
+from math import pi
 from subprocess import run
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 import os
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path(os.environ.get("GOLD_SHOTS", ROOT / "gold-meiner" / "previews"))
+OUT = Path(os.environ.get("GOLD_SHOTS") or mkdtemp(prefix="gold-meiner-bilder-"))
 KEY = 'nassfutter.gold-meiner.v1'
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -27,7 +29,11 @@ def shot(p, name):
 
 
 def ready(p):
-    p.wait_for_selector('#stage[data-scene=menu]', state='attached', timeout=6000)
+    try:
+        p.wait_for_selector('#stage[data-scene=menu]', state='attached', timeout=15000)
+    except PlaywrightTimeoutError as error:
+        notice = p.evaluate("document.getElementById('notice')?.textContent")
+        raise AssertionError(f'Kein Hauptmenü in {p.url}, letzter Hinweis {notice!r}') from error
     p.evaluate("document.fonts.ready")
 
 
@@ -49,6 +55,7 @@ CLOCK = """
 let now=500, frame;
 window.requestAnimationFrame = f => {frame=f;return 1};
 performance.now=()=>now;
+window.redraw=()=>frame(now);
 window.advance=(s,fps=2)=>{
   while (s>1e-8) {
     const dt=Math.min(1/fps,s);
@@ -59,6 +66,8 @@ window.advance=(s,fps=2)=>{
 HOOK = """
 const field=GM.art.field;
 GM.art.field=(c,g,fx)=>{window.round=g;window.currentFx=fx;field(c,g,fx)};
+const grip=GM.grip;
+GM.grip=(g,reduced)=>window.currentGrip=grip(g,reduced);
 window.key=code=>document.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true}));
 window.aim=kind=>{
   const clone=GM.restore(GM.save(round));
@@ -184,6 +193,14 @@ def campaign(p, url):
             assert p.evaluate("round.money===round.startMoney && currentFx.events.some(e=>e.type==='escape')")
             p.keyboard.press('p')
             act(p, 'restart')
+        if level == 25:
+            assert p.evaluate('round.upgrades.filter')
+            p.keyboard.press('p')
+            act(p, 'restart')
+            p.evaluate('advance(8/120,120)')
+            assert p.is_visible('#martinWarning')
+            p.keyboard.press('p')
+            act(p, 'restart')
         if level in [11, 17, 25]:
             p.evaluate("advance(.025)")
             shot(p, "welt-" + str(level))
@@ -194,6 +211,11 @@ def campaign(p, url):
         if level == 1:
             shot(p, "08-geschafft")
         act(p, 'shop')
+        if level == 24:
+            p.get_by_role('button', name='Martin-Filter').click()
+            assert 'Warnt, wenn du jetzt Martin greifen würdest.' in p.inner_text('#info')
+            act(p, 'buy')
+            assert p.evaluate("round.pending.filter")
         if level == 1:
             shot(p, "06-laden")
             p.set_viewport_size({'width': 390, 'height': 844})
@@ -271,7 +293,12 @@ def mobile(p, url):
     act(p, 'menu')
     act(p, 'guide')
     act(p, 'practice')
+    assert scene(p) == 'exercises'
+    p.tap('[data-act=free]')
     assert p.evaluate("round.time===Infinity")
+    p.tap('[data-act=pause]')
+    p.tap('[data-act=practice]')
+    exercises(p, touch=True)
     print('Touch, Drehung, Pause, Nebenmodi und Schutz vor Doppelaktionen bestätigt.')
 
 
@@ -328,6 +355,296 @@ def endless(p, url, touch=False):
     print('Endlos, Förderbänder mit Diamant und TNT, Pause und Neustart geprüft.', 'Touch' if touch else 'Tastatur')
 
 
+# Die Kamera nimmt denselben Canvas und die Endmischung des echten AudioContext
+# auf. Die gezählten Quellen gehören entweder zum Ereignis oder zum Kurbelweg.
+AUDIO = """
+const connect=AudioNode.prototype.connect;
+AudioNode.prototype.connect=function(to,...args){
+  if(to===this.context.destination){
+    window.ctxTest=this.context;
+    window.meter=ctxTest.createAnalyser();
+    window.mix=ctxTest.createMediaStreamDestination();
+    connect.call(this,meter);
+    connect.call(this,mix);
+  }
+  return connect.call(this,to,...args);
+};
+window.sources=[];
+window.strokes=[];
+window.sourceTag=null;
+for(const proto of [AudioBufferSourceNode.prototype,OscillatorNode.prototype]){
+  const start=proto.start;
+  proto.start=function(...args){
+    if(sourceTag)sources.push(sourceTag);
+    return start.apply(this,args);
+  };
+}
+"""
+SOUND_CALLS = """
+for(const method of ['event','update']){
+  const run=GM.Sound[method];
+  GM.Sound[method]=function(...args){
+    sourceTag=method==='event'?args[0].type:'crank';
+    const count=sources.length;
+    try {return run.apply(this,args)} finally {
+      if(method==='update' && sources.length>count)strokes.push(args[1]);
+      sourceTag=null;
+    }
+  };
+}
+window.record=async()=>{
+  const stream=document.getElementById('field').captureStream(30);
+  stream.addTrack(mix.stream.getAudioTracks()[0]);
+  // Erst auf das erste echte Canvas-Bild warten, auch bei kaltem Grafiktreiber.
+  const video=document.createElement('video');
+  video.muted=true;
+  video.srcObject=stream;
+  await video.play();
+  const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8,opus'});
+  const chunks=[];
+  recorder.ondataavailable=e=>chunks.push(e.data);
+  recorder.start(200);
+  // Warte auf den ersten kodierten Block. Die Spieluhr bleibt dabei stehen.
+  for(let i=0;i<80 && !chunks.some(c=>c.size>1000);i++){
+    redraw();
+    await new Promise(r=>setTimeout(r,50));
+  }
+  window.finishClip=()=>new Promise(resolve=>{
+    recorder.onstop=()=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result.split(',').at(-1));
+      reader.readAsDataURL(new Blob(chunks));
+    };
+    recorder.stop();
+  });
+};
+const waveform=new Float32Array(2048);
+window.peak=0;
+window.ticks=async n=>{
+  while(n>0){
+    const step=Math.min(4,n);
+    advance(step/120,60); n-=step;
+    await new Promise(r=>setTimeout(r,step*1000/120));
+    meter.getFloatTimeDomainData(waveform);
+    peak=Math.max(peak,...waveform.map(Math.abs));
+  }
+};
+"""
+
+
+def pulls(p, url):
+    p.add_init_script(CLOCK)
+    p.add_init_script('(()=>{'+AUDIO+'})()')
+    p.goto(url)
+    ready(p)
+    for kind, level, tick, speed in [('diamond', 25, 93, 410), ('gold4', 1, 30, 410/6.9), ('martin', 25, 8, 410/8)]:
+        p.evaluate("""([key,level])=>{
+          const s=GM.save(GM.create('classic',level,0,2,1,{filter:true}));
+          localStorage.setItem(key,JSON.stringify({v:1,mode:'classic',music:false,
+            runs:{classic:{g:s,start:s}},best:{}}));
+        }""", [KEY, level])
+        p.reload()
+        ready(p)
+        hook(p)
+        p.evaluate('()=>{'+SOUND_CALLS+'}')
+        p.click('#start')
+        p.wait_for_function("ctxTest.state==='running'", polling=30)
+        p.evaluate('tick=>{advance(tick/120,60);return record()}', tick)
+        assert p.is_visible('#martinWarning') == (kind == 'martin')
+        p.keyboard.press('Space')
+        assert not p.is_visible('#martinWarning')
+        p.evaluate("""async()=>{
+          for(let i=0;i<35 && round.claw.state!=='RETRACTING';i++)await ticks(4);
+        }""")
+        assert p.evaluate('round.claw.item.kind') == kind
+        start, turn = p.evaluate('strokes.length=0; [round.claw.length,currentFx.turn]')
+        p.evaluate('ticks(12)')
+        assert p.evaluate('!currentGrip.reduced && currentGrip.taut===1')
+        if kind == 'diamond':
+            assert p.evaluate('Math.abs(currentGrip.swing)>.05 && currentGrip.load===0')
+        else:
+            assert p.evaluate('currentGrip.load>.8')
+        p.evaluate('ticks(60)')
+        distance = start - p.evaluate('round.claw.length')
+        assert abs(distance - speed*.6) < 1e-6
+        assert abs(p.evaluate('currentFx.turn') - turn - distance/26) < 1e-6
+        assert p.evaluate("sources.includes('grab') && peak>0.001")
+        strokes = p.evaluate('strokes')
+        assert all(d > 0 for d in strokes)
+        # Sechs Anschläge je Umdrehung, je nach Startphase auf- oder abgerundet.
+        assert abs(len(strokes) - distance / 26 * 3 / pi) < 1, strokes
+        if kind == 'martin':
+            p.keyboard.press('w')
+            assert p.evaluate("sources.includes('dynamite')")
+            p.evaluate('sources.length=strokes.length=0')
+            before = p.evaluate('[round.claw.length,currentFx.turn]')
+            p.evaluate('ticks(36)')
+            assert before == p.evaluate('[round.claw.length,currentFx.turn]')
+            assert p.evaluate("round.claw.fuse>0 && !sources.length")
+            p.screenshot(path=str(OUT / 'martin-zuendschnur.jpg'), quality=91)
+            p.evaluate('ticks(40)')
+            assert p.evaluate("!round.claw.item && sources.includes('escape') && sources.includes('crank')")
+        else:
+            p.screenshot(path=str(OUT / (kind+'-zug.jpg')), quality=91)
+        clip = b64decode(p.evaluate('finishClip()'))
+        assert len(clip)>1000
+        (OUT / (kind+'.webm')).write_bytes(clip)
+        print(f'{kind}, Weg in 0.60 s {distance:.2f}, Anschläge {len(strokes)}, '
+              f'Web-Audio-Spitze {p.evaluate("peak"):.3f}')
+        p.keyboard.press('p')
+        p.wait_for_function("ctxTest.state==='suspended'", polling=30)
+        if kind == 'gold4':
+            before = p.evaluate('[round.claw.length,currentFx.turn]')
+            p.evaluate('sources.length=0; advance(1)')
+            act(p, 'resume')
+            p.evaluate('advance(.0001)')
+            assert p.evaluate('!sources.length')
+            assert before == p.evaluate('[round.claw.length,currentFx.turn]')
+            p.keyboard.press('p')
+            p.reload()
+            ready(p)
+            hook(p)
+            p.evaluate('()=>{'+SOUND_CALLS+'}')
+            p.click('#start')
+            p.evaluate('advance(.0001)')
+            assert p.evaluate('!sources.length')
+            assert before == p.evaluate('[round.claw.length,currentFx.turn]')
+            p.click('[data-act=sound]')
+            p.wait_for_function("ctxTest.state==='suspended'", polling=30)
+            p.evaluate('advance(.7,60)')
+            assert p.evaluate('round.claw.length') < before[0] and p.evaluate('!sources.length')
+            p.keyboard.press('p')
+        act(p, 'menu')
+
+
+def exercises(p, touch=False):
+    before = p.evaluate('key=>JSON.parse(localStorage.getItem(key))', KEY)
+    select = p.tap if touch else p.click
+    if not touch:
+        for _ in range(3):
+            p.keyboard.press('ArrowRight')
+        select('#start')
+    assert scene(p) == 'exercises'
+    assert 'Freies Graben' in p.inner_text('#actions')
+    assert 'Das freie Fenster' in p.inner_text('#actions')
+    assert 'Zwei Züge vor Schluss' in p.inner_text('#actions')
+    if touch:
+        p.set_viewport_size({'width': 390, 'height': 844})
+        shot(p, 'uebungen-hoch')
+    else:
+        shot(p, 'uebungen-offline')
+    select('[data-act=window]')
+    if touch:
+        p.tap('[data-act=sound]')
+        assert p.get_attribute('[data-act=sound]', 'aria-pressed') == 'false'
+    assert p.evaluate("round.exercise==='window' && round.upgrades.filter")
+    p.evaluate('advance(8/120,120)')
+    assert p.inner_text('#martinWarning') == 'Achtung, Martin!'
+    assert p.is_visible('#martinWarning')
+    if touch:
+        for w, h in [(320,568), (390,844), (844,390)]:
+            p.set_viewport_size({'width':w,'height':h})
+            assert p.locator('#martinWarning').evaluate("""el=>{
+              const r=el.getBoundingClientRect(), field=document.getElementById('field').getBoundingClientRect();
+              return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=field.top+field.height*168/760 &&
+                el.scrollWidth<=el.clientWidth+1 && parseFloat(getComputedStyle(el).fontSize)>=12;
+            }"""), (w,h)
+            shot(p, f'filter-{w}')
+    select('#field')
+    assert not p.is_visible('#martinWarning')
+    p.evaluate('advance(.75,60)')
+    assert p.evaluate('currentGrip.reduced && currentGrip.swing===0 && currentGrip.load===1')
+    p.evaluate('advance(8)')
+    assert scene(p) == 'result' and not p.evaluate('round.success')
+    assert 'Martin' in p.inner_text('#copy')
+    assert p.inner_text('#actions [data-act=restart]') == 'Noch einmal'
+    select('[data-act=restart]')
+    assert p.evaluate("round.shots===0 && round.elapsed===0 && round.exercise==='window'")
+    p.evaluate('advance(388/120)')
+    assert not p.is_visible('#martinWarning')
+    select('#field')
+    p.evaluate('advance(3)')
+    assert scene(p) == 'result' and p.evaluate("round.success && round.lastCatch==='mole'")
+    assert 'Maulwurf' in p.inner_text('#copy')
+    select('[data-act=practice]')
+    if touch:
+        shot(p, 'uebungen-quer')
+    select('[data-act=two]')
+    assert p.evaluate("round.exercise==='two' && round.target===1200")
+    p.evaluate('advance(34/120)')
+    select('#field')
+    p.evaluate('advance(10)')
+    assert scene(p) == 'result' and p.evaluate("!round.success && round.money===500")
+    assert 'Gold' in p.inner_text('#copy')
+    select('[data-act=restart]')
+    p.evaluate('advance(72/120)')
+    select('#field')
+    p.evaluate('advance(396/120)')
+    assert p.evaluate("round.money===600 && round.time>0")
+    if touch:
+        p.set_viewport_size({'width': 390, 'height': 844})
+        p.tap('#fire')
+    else:
+        p.keyboard.press('ArrowDown')
+    p.evaluate('advance(.3)')
+    assert p.evaluate("!round.time && round.status==='playing' && round.shots===2")
+    p.evaluate('advance(3,60)')
+    assert scene(p) == 'result' and p.evaluate('round.success && round.money===1200')
+    assert p.inner_text('#money') == "1'200 CHF"
+    assert 'Diamanten' in p.inner_text('#copy')
+    if touch:
+        shot(p, 'uebung-geschafft')
+    select('[data-act=menu]')
+    after = p.evaluate('key=>JSON.parse(localStorage.getItem(key))', KEY)
+    for key in ['runs', 'best', 'endless']:
+        assert before[key] == after[key]
+    print('Beide Übungen mit Fehlschlag, Wiederholung und Sieg geprüft.', 'Touch, stumm' if touch else 'Offline')
+
+
+def benchmark(p, url):
+    # Echte Browseruhr, keine simulierten Frames. Schwer 25 hat die meisten
+    # Objekte mit Martin, Endlos 6 (Seed 1) die meisten beweglichen davon.
+    p.goto(url)
+    ready(p)
+    for mode, level, count, moving in [('hard', 25, 21, 2), ('endless', 6, 19, 8)]:
+        for enabled in [False, True]:
+            ms = p.evaluate("""([key,mode,level,filter,count,moving])=>{
+              const make=()=>GM.create(mode,level,GM.goal(mode,level-1),2,1,{filter});
+              const g=make(), s=GM.save(g);
+              if (!g.objects.some(o=>o.kind==='martin') || g.objects.length!==count ||
+                  g.objects.filter(o=>o.range).length!==moving) throw Error('Feld hat sich geändert');
+              localStorage.setItem(key,JSON.stringify({v:1,mode,sound:false,music:false,endless:true,
+                runs:{[mode]:{g:s,start:s}},best:{}}));
+              const samples=[];
+              for(let n=0;n<9;n++){
+                const game=make(), start=performance.now();
+                GM.step(game,60);
+                if(n>=2)samples.push(performance.now()-start);
+              }
+              return samples.sort((a,b)=>a-b)[3];
+            }""", [KEY, mode, level, enabled, count, moving])
+            p.reload()
+            ready(p)
+            hook(p)
+            p.click('#start')
+            assert p.evaluate('round.upgrades.filter') == enabled
+            p.wait_for_timeout(1300)  # Erstes Zeichnen und Shader-Aufbau vor der Messung.
+            if scene(p) == 'paused':
+                act(p, 'resume')
+            stats = p.evaluate("""async()=>{
+              const times=[], start=round.elapsed;
+              for (let i=0;i<121;i++) times.push(await new Promise(requestAnimationFrame));
+              const delta=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b);
+              return [(times.at(-1)-times[0])/120,delta[113],round.elapsed-start];
+            }""")
+            assert scene(p) == 'game' and stats[2] > 0
+            print(f'{mode} {level}, Filter {enabled}, 7200 Ticks Median {ms:.2f} ms, '
+                  f'120 Bildabstände Mittel {stats[0]:.2f} ms, p95 {stats[1]:.2f} ms')
+            # pagehide soll die nächste vorbereitete Schicht nicht überschreiben.
+            p.keyboard.press('p')
+            act(p, 'menu')
+
+
 def render_checks(p, url):
     # Dieselbe Eingabefolge läuft bei drei simulierten Renderfrequenzen.
     p.add_init_script(CLOCK)
@@ -369,8 +686,13 @@ def render_checks(p, url):
 
 
 def watch(p, errors):
-    p.on("pageerror", lambda err: errors.append(str(err)))
-    p.on("response", lambda r: errors.append(r.url[:140]) if r.status >= 400 else None)
+    def report(message):
+        print(message, flush=True)
+        errors.append(message)
+
+    p.on("pageerror", lambda err: report(f'JavaScript in {p.url}: {err}'))
+    p.on("response", lambda r: report(f'HTTP {r.status} {r.url[:140]}') if r.status >= 400 else None)
+    p.on("requestfailed", lambda r: print('Netzwerk', r.failure, r.url[:140], flush=True))
     p.set_default_timeout(6000)
     return p
 
@@ -391,6 +713,17 @@ def offline(p, path):
     assert scene(p) == "paused"
     assert p.evaluate("JSON.parse(localStorage.getItem('nassfutter.gold-meiner.v1')).runs.classic.g.shots") == 1
     print('Einzeldatei ohne Netzwerk mit realer Browseruhr gestartet, geschossen und pausiert.')
+
+
+def offline_exercises(p, url):
+    p.add_init_script(CLOCK)
+    p.goto(url)
+    ready(p)
+    hook(p)
+    act(p, 'start')
+    act(p, 'pause')
+    act(p, 'menu')
+    exercises(p)
 
 
 def catalogue(p, base):
@@ -423,25 +756,34 @@ if __name__ == '__main__':
     base = f'http://127.0.0.1:{server.server_port}/{ROOT.name}/'
     game = base + 'gold-meiner/index.html'
     errors = []
+    print('Aufnahmen in', OUT)
     with sync_playwright() as pw, TemporaryDirectory() as folder:
         browser = pw.chromium.launch(channel='chrome')
         print('Chrome', browser.version)
         options = dict(viewport={'width': 1366, 'height': 768}, reduced_motion='reduce')
-        catalogue(watch(browser.new_page(**options), errors), base)
-        campaign(watch(browser.new_page(**options), errors), game)
-        mobile(watch(browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
-                                      reduced_motion='reduce'), errors), game)
-        endless(watch(browser.new_page(**options), errors), game)
-        endless(watch(browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True,
-                                       is_mobile=True, reduced_motion='reduce'), errors), game, True)
-        render_checks(watch(browser.new_page(**options), errors), game)
-        page = watch(browser.new_page(**options), errors)
+        desktop = dict(viewport=options['viewport'])
+        phone = dict(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
+                     reduced_motion='reduce')
+
+        def check(fn, path, *args, settings=options, disconnected=False):
+            with browser.new_context(**settings) as context:
+                if disconnected:
+                    context.set_offline(True)
+                fn(watch(context.new_page(), errors), path, *args)
+
+        check(benchmark, game, settings=desktop)
+        check(pulls, game, settings=desktop)
+        check(catalogue, base)
+        check(campaign, game)
+        check(mobile, game, settings=phone)
+        check(endless, game)
+        check(endless, game, True, settings=phone)
+        check(render_checks, game)
         single = Path(folder) / 'Gold Meiner.html'
         run(['node', str(ROOT / 'tools/gold-meiner-offline.cjs'), str(single)], check=True)
-        offline(page, single)
-        packed = watch(browser.new_page(**options), errors)
-        packed.context.set_offline(True)
-        endless(packed, single.as_uri())
+        check(offline, single)
+        check(endless, single.as_uri(), disconnected=True)
+        check(offline_exercises, single.as_uri(), disconnected=True)
         browser.close()
     server.shutdown()
     assert not errors, errors

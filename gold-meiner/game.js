@@ -10,7 +10,7 @@
     classic:['Klassisch','60 Sekunden · 25 Level'],
     relaxed:['Entspannt','90 Sekunden · ruhigere Kralle'],
     hard:['Schwer','Mehr Steine · höhere Ziele'],
-    practice:['Übung','Freies Graben ohne Zeitlimit'],
+    practice:['Übung','Freies Graben und zwei Aufgaben'],
     endless:['Endlos','Unbegrenzt viele Schichten']
   };
   const titles=GM.titles={gold1:'Goldsplitter',gold2:'Goldstück',gold3:'Goldklumpen',gold4:'Riesennugget',
@@ -80,15 +80,16 @@
   function screen(name){
     scene=name;
     $('stage').dataset.scene=name;
-    $('menu').hidden=!['menu','guide','scores','confirm'].includes(name);
-    $('game').hidden=!['game','paused','lost','won','complete'].includes(name);
+    const front=['menu','guide','scores','confirm','exercises'].includes(name);
+    $('menu').hidden=!front;
+    $('game').hidden=!['game','paused','lost','won','complete','result'].includes(name);
     $('shop').hidden=name!=='shop';
     $('overlay').hidden=['menu','game','shop'].includes(name);
     $('tools').hidden=!$('overlay').hidden;
     for(const id of ['menu','game','shop'])$(id).inert=!$('overlay').hidden;
     button('pause').hidden=name!=='game';
     button('shop-menu').hidden=name!=='shop';
-    sound.scene(['guide','scores','confirm'].includes(name)?'menu':name);
+    sound.scene(front?'menu':name);
     previous=performance.now();
   }
   function settings(){
@@ -111,7 +112,8 @@
     $('start').innerHTML=locked?'Gesperrt':'<svg><use href="#play"/></svg>'+(slot?'Weiter · '+slot.g.level:'Spielen');
     $('start').disabled=locked;
     $('fresh').hidden=!slot;
-    if(['guide','scores','confirm'].includes(from)) lastFocus?.focus({preventScroll:true});
+    if(from==='exercises')$('start').focus({preventScroll:true});
+    else if(['guide','scores','confirm'].includes(from)) lastFocus?.focus({preventScroll:true});
   }
   function modal(name,sub,title,content,actions){
     lastFocus=document.activeElement;
@@ -120,9 +122,12 @@
     $('heading').textContent=title;
     $('copy').innerHTML=content;
     $('actions').replaceChildren();
-    for(const [key,label] of actions){
+    for(const [key,label,detail] of actions){
       const b=document.createElement('button');b.dataset.act=key;
       b.className=$('actions').childElementCount?'brass':'go';b.textContent=label;
+      if(detail){
+        const small=document.createElement('small');small.textContent=detail;b.append(small);
+      }
       $('actions').append(b);
     }
     $('actions').firstElementChild.focus({preventScroll:true});
@@ -142,22 +147,45 @@
     modal('scores',blocked?'In diesem Fenster':'Auf diesem Gerät','Rekorde',table+
       '<p>'+(data.endless?'Endlosmodus freigeschaltet!':'Schliesse Level 25 ab, um endlos zu graben.')+'</p>',[['menu','Zurück']]);
   }
+  function exercises(){
+    modal('exercises','Übungsfeld','Was übst du heute?','',[
+      ['free','Freies Graben','Ohne Zeitlimit. Vergleiche Wert und Zugdauer.'],
+      ...Object.entries(GM.exercises).map(([key,o])=>[key,o.title,o.task]),
+      ['menu','Zurück']
+    ]);
+  }
+  function result(){
+    let detail;
+    if(g.exercise==='window'){
+      detail=g.success?'Maulwurf gefangen! Sein Diamant ist an der Winde.':
+        (g.lastCatch==='martin'?'Du hast Martin gegriffen.':'Die Kralle blieb leer.')+
+        (g.passage?' Du hast '+(g.passage==='ahead'?'vor':'hinter')+' dem Maulwurf vorbeigegriffen.':'');
+    }else{
+      detail=chf(g.money)+' von '+chf(g.target)+'. '+
+        (g.success?'Beide Diamanten sind oben!':g.lastCatch==='gold4'?'Das Gold hat zu viel Zeit gekostet.':
+          g.money?'Ein Diamant fehlt noch.':'Ziele auf die beiden Diamanten am Rand.');
+    }
+    modal('result',GM.exercises[g.exercise].title,g.success?'Geschafft!':'Ziel verfehlt',
+      '<p>'+detail+'</p>',[['restart','Noch einmal'],['practice','Übungen'],['menu','Hauptmenü']]);
+  }
   function pause(){
     if(scene!=='game')return;
     persist();
     const active=Object.keys(g.upgrades).filter(id=>g.upgrades[id]).map(id=>GM.upgradeNames[id]);
     modal('paused',actName(g.mode)+' · '+GM.worldName(g.world),'Pause',
-      '<p>'+(g.mode==='practice'?'Probebohrung':roundName())+'</p>'+
+      '<p>'+roundName()+'</p>'+
       (active.length?'<p><b>Aktiv</b> · '+active.join(', ')+'</p>':'')+
-      '<p>'+(g.mode==='practice'?'Freies Graben ohne Zeitlimit.':blocked?'Lauf in diesem Fenster verfügbar.':'Fortschritt gespeichert.')+'</p>',
-      [['resume','Weiter'],['restart','Level neu'],['menu','Hauptmenü']]);
+      '<p>'+(g.exercise?GM.exercises[g.exercise].task:g.mode==='practice'?'Freies Graben ohne Zeitlimit.':blocked?'Lauf in diesem Fenster verfügbar.':'Fortschritt gespeichert.')+'</p>',
+      [['resume','Weiter'],['restart',g.exercise?'Noch einmal':'Level neu'],
+        ...(g.mode==='practice'?[['practice','Übungen']]:[]),['menu','Hauptmenü']]);
   }
   function finish(){
+    set('money',chf(g.money));set('hint','');
+    if(g.exercise)return result();
     record();persist();
     const win=g.status!=='lost', final=g.status==='complete';
     const last=fx.events.find(e=>e.type==='deliver');
     const box=fx.events.find(e=>e.type==='open');
-    set('money',chf(g.money));set('hint','');
     const action=win?(final?['endless',data.runs.endless?'Endlos fortsetzen':'Endlos spielen']:['shop','Zu Lara']):['restart','Noch mal'];
     modal(g.status,actName(g.mode)+' · Level '+g.level,
       final?'Alle 25 geschafft!':win?'Schicht geschafft!':'Ziel verfehlt',
@@ -170,6 +198,7 @@
     set('line','');
   }
   function roundName(){
+    if(g.mode==='practice')return g.exercise?GM.exercises[g.exercise].title:'Probebohrung';
     if(g.mode!=='endless')return GM.levelName(g.level);
     return 'Schacht '+g.level+(g.belts.length?' · '+GM.shaftName(g.level,g.seed):'');
   }
@@ -177,11 +206,11 @@
     g=game;mode=g.mode;
     startState=checkpoint || GM.save(g);
     $('hint').classList.toggle('belt',!!g.belts?.length);
-    fx={events:[],turn:0,age:5,mood:'idle',shake:0};
+    fx={events:[],turn:GM.turn(g.claw.length),age:5,mood:'idle',shake:0};
     lastTime=-1;lastBuffs=null;drawnCash=g.money;lineUntil=0;
     $('line').textContent='';
     $('location').innerHTML='<small>'+actName(g.mode)+'</small>'+GM.worldName(g.world);
-    set('terrainName',g.mode==='practice'?'Probebohrung':roundName());
+    set('terrainName',roundName());
     if(g.mode!=='practice'){data.mode=mode;persist()}
     if(g.status==='won'){openShop();return}
     screen('game');resize();hud();draw();
@@ -193,6 +222,7 @@
   }
   function start(){
     if(scene!=='menu'||$('start').disabled)return;
+    if(mode==='practice')return exercises();
     const run=data.runs[mode];
     if(run)enter(GM.restore(run.g),run.start);
     else begin(mode);
@@ -215,13 +245,14 @@
     if($(id).textContent!==String(value))$(id).textContent=value;
   }
   function hud(){
+    $('martinWarning').hidden=!g.warning;
     const clock=Number.isFinite(g.time)?Math.ceil(g.time):'∞';
     if(lastTime!==clock){
       set('time',clock==='∞'?clock:clock+' s');lastTime=clock;
       $('clock').classList.toggle('urgent',clock<=10);
     }
     set('level',g.mode==='practice'?'Übung':g.level);
-    set('money',chf(drawnCash));set('target',g.target?chf(g.target):'Frei');
+    set('money',chf(drawnCash));set('target',g.exercise==='window'?'Maulwurf':g.target?chf(g.target):'Frei');
     const pct=g.target?Math.min(1,g.money/g.target):0;
     $('fill').style.transform='scaleX('+pct+')';$('fill').classList.toggle('done',pct>=1);
     set('ammo','×'+g.dynamite);
@@ -237,7 +268,8 @@
     }
     if(g.elapsed>=lineUntil)set('line','');
     let hint='';
-    if(!g.shots && g.level===1)hint=matchMedia('(pointer: coarse)').matches?
+    if(g.exercise && !g.shots)hint=g.exercise==='window'?'Ein Schuss für den Maulwurf. Achte auf den Filter!':'Zwei Züge vor Schluss · Der letzte Schuss zählt!';
+    else if(!g.shots && g.level===1)hint=matchMedia('(pointer: coarse)').matches?
       'Tippe, wenn die Kralle auf deinen Fund zeigt.':'Im richtigen Winkel klicken oder Leertaste drücken';
     else if(!g.shots && g.elapsed<2.8)hint=GM.worldName(g.world)+' · '+roundName();
     else if(g.mode==='practice'&&g.claw.item){
@@ -338,7 +370,9 @@
       case 'start':start();break;
       case 'fresh':modal('confirm',actName(mode),'Neu anfangen?','Der bisherige Lauf in diesem Modus wird ersetzt. Dein Rekord bleibt.',[['menu','Zurück'],['new','Neu anfangen']]);break;
       case 'new':begin(mode);break;
-      case 'practice':begin(key);break;
+      case 'practice':exercises();break;
+      case 'free':begin('practice');break;
+      case 'window':case 'two':enter(GM.exercise(key));break;
       case 'endless':
         if(data.runs.endless){
           const slot=data.runs.endless;
@@ -352,7 +386,10 @@
       case 'sound':case 'music':data[key]=!data[key];settings();store();break;
       case 'pause':pause();break;
       case 'resume':screen('game');break;
-      case 'restart':enter(GM.restore(startState),startState);break;
+      case 'restart':
+        if(g.exercise)enter(GM.exercise(g.exercise));
+        else enter(GM.restore(startState),startState);
+        break;
       case 'shop':openShop();break;
       case 'buy':purchase();break;
       case 'continue':leaveShop();break;
@@ -387,7 +424,7 @@
     else if(key==='Escape'||key==='KeyP'){
       if(scene==='game')pause();
       else if(scene==='paused')action('resume');
-      else if(['guide','scores','confirm','shop'].includes(scene)&&!shopping)menu();
+      else if(['guide','scores','confirm','shop','exercises','result'].includes(scene)&&!shopping)menu();
     }else if(scene==='game'){
       if(key==='ArrowUp'||key==='KeyW')strike(true);
       if(key==='ArrowDown'||key==='Space')strike(false);
@@ -405,15 +442,15 @@
     if(scene==='game'){
       if(dt>.65){pause()}
       else {
-        const l=g.claw.length;
-        GM.step(g,dt);fx.age+=dt;fx.turn+=(l-g.claw.length)/26;
+        const length=g.claw.length, elapsed=g.elapsed;
+        GM.step(g,dt);fx.age+=dt;fx.turn=GM.turn(g.claw.length);
         fx.shake=Math.max(0,fx.shake-dt*25);
         fx.events=fx.events.filter(e=>g.elapsed-e.at<e.life);
-        events();sound.update(g,dt);
+        events();sound.update(g,length-g.claw.length,g.elapsed-elapsed);
         drawnCash+=Math.sign(g.money-drawnCash)*Math.min(Math.abs(g.money-drawnCash),Math.ceil(dt*Math.max(80,Math.abs(g.money-drawnCash)*12)));
         hud();draw();
         if(g.status!=='playing')finish();
-        else if(g.elapsed-savedAt>=1.5)persist();
+        else if(g.mode!=='practice'&&g.elapsed-savedAt>=1.5)persist();
       }
     }else if(scene==='shop'&&!document.hidden){
       shopTime+=dt;shopReaction-=dt;

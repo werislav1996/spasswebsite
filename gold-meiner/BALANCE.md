@@ -10,6 +10,25 @@
 
 `PENDULUM → LAUNCH → EXTENDING → GRABBING → RETRACTING → DELIVERING → RETURNING` beschreibt einen vollständigen Fang. Geld gibt es am Ende von `DELIVERING`. Ein leerer Schuss, eine abgeworfene Karotte und eine Befreiung springen über die Auszahlung hinweg. Die Zeit darf während eines Fangs ablaufen. Dann wartet die Wertung noch auf diesen Fang und allfällige Kettenreaktionen. Ein Zeitbeutel nach dem letzten Gong bringt 150 CHF Zeitguthaben. Eine leere Mine beendet eine Schicht vorzeitig. Im freien Übungsfeld erscheinen die Funde und neun Ladungen Dynamit wieder, sobald alles abgeräumt ist.
 
+## Martin-Filter und Winde
+
+`wouldCatchMartin` prüft zuerst, ob die auslösbare Kralle einen noch vorhandenen Martin überhaupt erreichen kann. Für den stehenden Martin genügt dazu ein Segment gegen Kopf und Körper bis zum Feldrand. Nur bei einem möglichen Treffer folgt die Vorschau. Sie übernimmt Winkel, Länge und Spitze, liest feste Fundorte und verwendet für bewegliche Objekte einen eigenen, wiederverwendbaren Speicher. Ausstehende TNT-Ketten laufen dort ohne Ereignisausgabe. Jeder Schritt bewegt zuerst das Feld mit `moveField`. Danach verwendet `advanceShot` denselben Start wie beim Schuss (fünf Schritte bis mindestens 40 ms), dieselbe Geschwindigkeit, Randbegrenzung und Trefferreihenfolge. Die Vorschau endet beim ersten Kontakt oder am Rand.
+
+Die 140 ms bis zum Einzug umfassen Anlegen, Schliessen und Straffen. Ein seitlich gegriffener Fund behält seinen Abstand zur Spitze. Das optionale Feld `claw.grabLength` im Spielstand v1 hält die Seillänge beim Kontakt fest. Ohne diesen Wert gilt die bisherige Aufhängung. Der Gurt hebt Personen beim Straffen an. Das Nachfedern in `GM.grip` ändert keine Kollisionskontur. Die Kurbelphase ergibt sich auch nach dem Laden direkt aus der Seillänge. [Ton und Seilweg](TON.md).
+
+## Die beiden Übungen
+
+Jede Zeitangabe zählt ab Start der jeweiligen Aufgabe in Schritten von 1/120 s. Die [Tests](../tests/gold-meiner.test.cjs) verwenden reguläres Auslösen und warten auf die Auszahlung.
+
+| Aufgabe | Auslösen bei Tick | Ergebnis |
+| --- | --- | --- |
+| Das freie Fenster | 388 | Keine Warnung. Der Maulwurf liefert den Diamanten. |
+| Das freie Fenster | 8 | Warnung. Die Kralle passiert den Maulwurf hinter ihm und greift Martin. |
+| Zwei Züge vor Schluss | 72 und 468 | Rechter Diamant bei 0,60 s, linker bei 3,90 s. Beim Gong nach 4 s sind 600 CHF oben. Der zweite Fang zählt noch. Nach 5,55 s sind es 1’200 CHF. |
+| Zwei Züge vor Schluss | 34 | Das Gold bindet die Kralle bis 6,53 s. Die 500 CHF reichen allein nicht. |
+
+Der Maulwurf behält seine Objekt-ID aus Schicht 25 und damit seine Laufrichtung und Wendepausen. Beim Überqueren seiner Höhe vergleicht `passage` die interpolierten Positionen im selben Simulationsschritt. Bei Stillstand, Umkehr oder fehlender eindeutiger Trennung entfällt die Richtungsangabe. Die vier Sekunden, das Ziel und der leere Dynamitvorrat gelten nur im jeweiligen Aufgabenfeld. Preise und Zugzeiten stammen aus den normalen Funddaten.
+
 ## So lässt sich die Prüfung wiederholen
 
 Auf dem lokalen Stand vom 18. Dezember 2026 wurden mit Node.js 24.15.0 im Website-Verzeichnis beide Prüfungen ausgeführt.

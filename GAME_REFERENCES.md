@@ -70,8 +70,8 @@ Formationsshooter · Canvas 2D · Speicheranker `ted-invaders.one-wave.v1`
 Timing-Arcade · Canvas 2D und Web Audio · Speicheranker `nassfutter.gold-meiner.v1`
 
 - **Referenz** · Pendelbewegung, Gewicht und Einkauf zwischen den Runden orientieren sich an der [Flash-Mechanik von Gold Miner](https://jayisgames.com/review/gold-miner.php). Eigene Schweizer Schauplätze, persönliche Figuren und Regeln für Karotten, Bergung und Werkstatt.
-- **Bestand** · Fünf Welten mit je fünf Schichten, drei Schwierigkeitsgrade, Übungsfeld und freischaltbarer Endlosmodus. Die erste Berührung entlang des Seils bestimmt den Fang. Erst an der Winde gibt es CHF. Lara verkauft vier wechselnde Artikel aus zehn Angeboten.
-- **Erhalten und prüfen** · Zeitablauf mitten im Fang, Wiedereinstieg am Seil und im Laden, Schutz der Personen bei Sprengungen sowie 95 [simulierte Gewinnwege](gold-meiner/BALANCE.md). [Bedienung, Offline-Fassung und Prüfungen](gold-meiner/README.md).
+- **Bestand** · Fünf Welten mit je fünf Schichten, drei Schwierigkeitsgrade, freies Graben, zwei wiederholbare Übungen und freischaltbarer Endlosmodus. Die erste Berührung entlang des Seils bestimmt den Fang. Erst an der Winde gibt es CHF. Lara verkauft vier wechselnde Artikel aus zehn Angeboten.
+- **Erhalten und prüfen** · Martin-Filter bei bewegten Hindernissen, Kurbelstillstand an der Zündschnur, letzter Schuss vor dem Gong, Wiedereinstieg am Seil und im Laden, Schutz bei Sprengungen und 115 [simulierte Gewinnwege](gold-meiner/BALANCE.md). [Bedienung, Offline-Fassung und Prüfungen](gold-meiner/README.md).
 
 **Code** · [gold-meiner/](gold-meiner/) · `levels.js`, `engine.js`, `actors.js`, `art.js`, `sound.js`, `game.js` · **Mitbenutzt** `assets/cast`, Schriften aus `flappy-ted/art`, lokale [Sprach- und Effektbank](gold-meiner/TON.md).
 

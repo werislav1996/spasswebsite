@@ -109,7 +109,7 @@
     polygon(c,[[0,-r],[r*.19,-r*.14],[r*.86,0],[r*.13,r*.18],[0,r],[-r*.16,r*.16],[-r*.86,0],[-r*.16,-r*.17]],'#fffdd5','#ffef93a6',1.6);
     c.restore();
   }
-  function drawObject(c,o,t,pose='idle',swing=0) {
+  function drawObject(c,o,t,pose='idle',action) {
     const {x,y,rx,ry,kind:k}=o;
     const idle=pose==='idle', moving=idle && o.range && !o.pause;
     if (people.includes(k)) {
@@ -118,10 +118,10 @@
         shade.addColorStop(0,'#15091bcc');shade.addColorStop(1,'#170c1700');c.fillStyle=shade;
         c.fillRect(x-ry*1.45,y-ry*1.45,ry*2.9,ry*2.9);
       }
-      GM.person(c,k,x,y,rx,ry,t,pose);return;
+      GM.person(c,k,x,y,rx,ry,lowMotion?0:t,pose,action);return;
     }
     c.save();c.translate(x,y);
-    if (swing) c.rotate(swing);
+    if (pose==='escape'&&!lowMotion) c.rotate(action.angle);
     if(moving && !o.belt && !lowMotion) {
       if(k==='ball') c.rotate((x-o.homeX)/rx);
       else if(k!=='cart') c.translate(0,sin(t*(k==='bird'?11:22))*1.9);
@@ -238,12 +238,14 @@
       if(e.type==='escape'||e.type==='carrot') {
         const [rx,ry]=GM.items[e.kind];
         const y=e.y+(e.type==='carrot'?25+530*a*a:130*a-sin(a*3)*56);
-        const x=e.x+sin(5*a)*18;
+        const x=e.x+(lowMotion?0:sin(5*a)*18);
         if(!people.includes(e.kind) && e.type==='escape'){
           c.beginPath();c.arc(x,y-ry-28,30,PI,2*PI);c.fillStyle='#ff5647';c.fill();
           polygon(c,[[x-30,y-ry-28],[x,y],[x+30,y-ry-28]],null,'#fff4c7',1.5);
         }
-        drawObject(c,{kind:e.kind,x,y,rx,ry,id:0},t,'escape',a*4);
+        drawObject(c,{kind:e.kind,x,y,rx,ry,id:0},t,'escape',{
+          angle:e.type==='carrot'?a*4:.14*sin(a*5),relief:min(1,a*3)
+        });
         if(e.type==='carrot')text(c,e.text,max(80,min(1120,e.x)),e.y-25-a*44,34,'#ff9e52');
       }
       if(e.type==='deliver' && e.amount){
@@ -278,15 +280,18 @@
     terrain(c,g);
     for(const o of g.objects) drawObject(c,o,t);
     for(const o of g.chain) drawObject(c,o,t);
-    GM.crane(c,g,t,fx);
-    const cl=g.claw;
+    const cl=g.claw, grip=GM.grip(g,lowMotion);
+    GM.crane(c,g,lowMotion?0:t,fx,grip);
     if(cl.item){
-      let swing=cl.state==='RETRACTING'?.11*sin(cl.age*6)/(1+cl.item.pull*.28):0;
-      if(cl.state==='DELIVERING' && ['box','bag'].includes(cl.item.kind)) swing=sin(cl.age*64)*.18;
-      drawObject(c,cl.item,t,'held',swing);
+      // Last und Gurt drehen um den Kontakt mit der Kralle.
+      c.save();
+      c.translate(grip.x,grip.y);
+      c.rotate(grip.swing);
+      c.translate(-cl.x,-cl.y);
+      drawObject(c,cl.item,t,'held',grip);
+      c.restore();
     }
-    GM.rope(c,g,t,fx);
-    if(g.warning) text(c,'Achtung, Martin!',600,288,32,'#ffac64');
+    GM.rope(c,g,lowMotion?0:t,grip);
     effects(c,g,fx,t);
     if(g.time<=10) {
       const grad=c.createLinearGradient(0,720,0,760);
@@ -298,7 +303,7 @@
   function shop(c,t,pose){
     c.drawImage(img.shop,0,0,1200,760);
     c.save();c.beginPath();c.rect(0,0,1200,384);c.clip();
-    GM.person(c,'lara',705,303,129,161,t,pose);
+    GM.person(c,'lara',705,303,129,161,lowMotion?0:t,pose);
     c.restore();
     if(!lowMotion) glint(c,119,162,11+5*cos(t*4),t);
   }

@@ -118,7 +118,7 @@ test('Winkel bleibt nach dem Schuss gesperrt, Luftschuss ohne Fang, kein zweiter
 });
 
 test('Alle sieben Zustände, Einzugszeiten für eine Strecke von 410 px', () => {
-  const times = { fish: .8, diamond: 1, gold1: 1.5, can: 1.8, gold2: 3, gold3: 5.5, rock2: 6.5, martin: 8 };
+  const times = { fish: .8, diamond: 1, gold1: 1.5, can: 1.8, gold2: 3, gold3: 5.5, gold4: 6.9, rock2: 6.5, martin: 8 };
   for (const [kind, expected] of Object.entries(times)) {
     const g = rig(kind);
     assert.ok(GM.fire(g));
@@ -265,6 +265,272 @@ test('Zugkraft, Winde und Energiefutter verändern die tatsächliche Dauer und l
   assert.equal(g.warning, true);
   GM.fire(g);
   assert.equal(g.warning, false);
+});
+
+// Die Referenz schiesst auf einer isolierten Kopie ohne Filter bis zum ersten Kontakt.
+function firstCatch(g) {
+  const shot = structuredClone(g);
+  shot.upgrades.filter = false;
+  assert.ok(GM.fire(shot));
+  until(shot, () => !['LAUNCH', 'EXTENDING'].includes(shot.claw.state), 160);
+  return shot.claw.item?.kind;
+}
+
+test('Martin-Filter in Schicht 25 bei Tick 8 und 388, auch direkt nach dem Laden', () => {
+  for (const [tick, kind] of [[8, 'martin'], [388, 'mole']]) {
+    const g = GM.create('classic', 25, 0, 2, 1, { filter: true });
+    GM.step(g, tick / 120);
+    const copy = GM.restore(wire(g));
+    for (const field of [g, copy]) {
+      assert.equal(field.warning, kind === 'martin');
+      assert.equal(firstCatch(field), kind);
+      assert.ok(GM.fire(field));
+      assert.equal(field.warning, false);
+      assert.equal(GM.wouldCatchMartin(field), false);
+      until(field, () => field.claw.state === 'GRABBING');
+      assert.equal(field.claw.item.kind, kind);
+    }
+    assert.deepEqual(wire(copy), wire(g));
+  }
+});
+
+test("Martin-Filter für 7'200 erste Schüsse auf dem unberührten Feld", () => {
+  const g = GM.create('classic', 25, 0, 2, 1, { filter: true });
+  const counts = { caught: 0, missed: 0, extra: 0 };
+  for (let tick = 0; tick < 7200; tick++) {
+    if (firstCatch(g) === 'martin') {
+      counts.caught++;
+      if (!g.warning) counts.missed++;
+    } else if (g.warning) counts.extra++;
+    GM.step(g, 1 / 120);
+  }
+  assert.deepEqual(counts, { caught: 446, missed: 0, extra: 0 });
+  assert.equal(g.warning, false);
+});
+
+test('Wendepausen von Maulwurf und Förderband ändern den ersten Treffer. Die Vorschau bleibt folgenlos', () => {
+  for (const [mode, level, tick, parked, moving] of [
+    ['classic', 25, 4629, 'martin', 'mole'], ['endless', 46, 3584, 'ruby', 'martin']
+  ]) {
+    const g = GM.create(mode, level, 0, 2, 1, { filter: true });
+    GM.step(g, tick / 120);
+    assert.ok(g.objects.some(o => o.pause > 0));
+    const data = wire(g);
+    for (const o of data.objects) o.pause = 0;
+    const rolling = GM.restore(data);
+    const before = structuredClone(g);
+    assert.equal(firstCatch(g), parked);
+    assert.equal(firstCatch(rolling), moving);
+    assert.equal(g.warning, parked === 'martin');
+    assert.equal(rolling.warning, moving === 'martin');
+    for (let i = 0; i < 20; i++) {
+      assert.equal(GM.wouldCatchMartin(g), parked === 'martin');
+      assert.equal(GM.wouldCatchMartin(rolling), moving === 'martin');
+    }
+    assert.deepEqual(g, before);
+  }
+});
+
+test('Eine laufende TNT-Kette wirkt in der Vorschau nur auf die Kopie', () => {
+  const g = rig('martin', { filter: true });
+  assert.equal(g.warning, true);
+  g.chain.push({ ...object('tnt', 720, 600, 2), timer: .05 });
+  const before = structuredClone(g);
+  assert.equal(GM.wouldCatchMartin(g), false);
+  assert.deepEqual(g, before);
+  assert.equal(firstCatch(g), undefined);
+  const events = catchOnce(g);
+  assert.equal(events.filter(e => e.type === 'escape' && e.kind === 'martin').length, 1);
+  assert.equal(g.catches, 0);
+});
+
+test('Entfernter Maulwurf gibt Martin sofort bei der Rückkehr frei. Der letzte Schuss zählt', () => {
+  function play(filter) {
+    const g = GM.create('classic', 25, 0, 2, 1, { filter });
+    GM.step(g, 388 / 120);
+    const events = catchOnce(g);
+    assert.equal(g.claw.age, 0);
+    assert.equal(g.warning, filter);
+    assert.ok(!g.objects.some(o => o.kind === 'mole'));
+    assert.equal(g.money, 600);
+    const last = GM.restore({ ...wire(g), time: 1 / 120 });
+    assert.equal(last.warning, filter);
+    assert.equal(GM.wouldCatchMartin(last), filter);
+    assert.equal(firstCatch(last), 'martin');
+    events.push(...catchOnce(last));
+    assert.equal(last.time, 0);
+    assert.equal(last.status, 'lost');
+    assert.equal(last.catches, 2);
+    assert.equal(last.warning, false);
+    assert.equal(GM.fire(last), false);
+    assert.deepEqual(events.filter(e => e.type === 'deliver').map(e => e.kind), ['mole', 'martin']);
+    const save = wire(last);
+    delete save.upgrades.filter;
+    return { save, events };
+  }
+  assert.deepEqual(play(true), play(false));
+});
+
+test('Gleiche Eingaben mit und ohne Vorschau bei 30, 60 und 120 Hz', () => {
+  function play(hz, filter) {
+    const g = GM.create('classic', 25, 0, 2, 1, { filter });
+    const events = [];
+    for (let tick = 0; tick < 1920; tick += 120 / hz) {
+      if (!filter || tick > 620) assert.equal(g.warning, false);
+      if ([388, 532, 812, 1228, 1600].includes(tick)) {
+        assert.equal(g.warning, filter && tick === 532);
+        assert.ok(GM.fire(g));
+      }
+      if (tick === 620) assert.ok(GM.blast(g));
+      GM.step(g, 1 / hz);
+      events.push(...GM.drain(g));
+    }
+    assert.deepEqual(events.filter(e => e.type === 'grab').map(e => e.kind), ['mole','martin','lara','golden','diamond']);
+    assert.ok(!g.objects.some(o => o.kind === 'martin'));
+    const save = wire(g);
+    delete save.upgrades.filter;
+    return { save, events };
+  }
+  const reference = play(120, false);
+  for (const hz of [30, 60, 120]) {
+    assert.deepEqual(play(hz, true), reference);
+    if (hz !== 120) assert.deepEqual(play(hz, false), reference);
+  }
+});
+
+test('140 ms Greifzeit, Laden unter Last und Stillstand während der Zündschnur', () => {
+  const g = GM.create('classic', 25, 0, 2, 1, { filter: true });
+  GM.step(g, 8 / 120);
+  assert.ok(GM.fire(g));
+  until(g, () => g.claw.state === 'GRABBING');
+  const contact = g.claw.length;
+  GM.step(g, 16 / 120);
+  assert.equal(g.claw.state, 'GRABBING');
+  GM.step(g, 1 / 120);
+  assert.equal(g.claw.state, 'RETRACTING');
+  assert.equal(g.claw.length, contact);
+  GM.step(g, 12 / 120);
+  const copy = GM.restore(wire(g));
+  const length = copy.claw.length;
+  close(contact - length, 51.25 * .1);
+  assert.equal(copy.warning, false);
+  assert.ok(GM.blast(copy));
+  assert.equal(copy.claw.speed, 0);
+  GM.step(copy, 36 / 120);
+  assert.equal(copy.claw.length, length);
+  assert.ok(copy.claw.fuse > 0);
+  const old = wire(copy);
+  old.claw.speed = 51.25;
+  const lit = GM.restore(old);
+  assert.equal(lit.claw.speed, 0);
+  until(lit, () => lit.claw.fuse < 0);
+  assert.equal(lit.claw.length, length);
+  assert.ok(GM.drain(lit).some(e => e.type === 'escape' && e.kind === 'martin'));
+  GM.step(lit, 1 / 120);
+  assert.ok(lit.claw.length < length);
+  until(lit, resting);
+  until(copy, resting);
+  assert.deepEqual(wire(lit), wire(copy));
+});
+
+test('Randgriff bleibt am Gold, auch nach dem Laden. Alte Aufhängung bleibt lesbar', () => {
+  const g = GM.create();
+  GM.step(g, 24 / 120);
+  assert.ok(GM.fire(g));
+  until(g, () => g.claw.state === 'GRABBING');
+  const c = g.claw, o = c.item;
+  assert.equal(o.kind, 'gold4');
+  const dx = o.x - c.x, dy = o.y - c.y;
+  assert.ok(Math.abs(dx) > 10);
+  for (const dt of [8 / 120, 9 / 120, .5]) {
+    GM.step(g, dt);
+    close(o.x - c.x, dx);
+    close(o.y - c.y, dy);
+  }
+  const copy = GM.restore(wire(g));
+  close(GM.turn(copy.claw.length), GM.turn(c.length));
+  GM.step(g, .25);
+  GM.step(copy, .25);
+  assert.deepEqual(wire(copy), wire(g));
+  const old = wire(g);
+  delete old.claw.grabLength;
+  old.claw.item.x = c.x;
+  old.claw.item.y = c.y + .7 * o.ry;
+  const legacy = GM.restore(old);
+  assert.ok(legacy);
+  GM.step(legacy, 1 / 120);
+  close(legacy.claw.item.x, legacy.claw.x);
+  until(legacy, resting);
+  assert.equal(legacy.money, 500);
+});
+
+test('Das freie Fenster behält Schicht 25, wertet genau einen Schuss und nur belegte Richtungen', () => {
+  const original = GM.layout('classic', 25).filter(o => ['mole','martin'].includes(o.kind));
+  for (const [tick, kind, side] of [
+    [388, 'mole'], [8, 'martin', 'behind'], [20, undefined, 'behind'], [108, undefined, 'ahead'],
+    [87, undefined, undefined]
+  ]) {
+    const g = GM.exercise('window');
+    assert.deepEqual(g.objects, original);
+    assert.equal(g.time, Infinity);
+    assert.equal(g.upgrades.filter, true);
+    GM.step(g, tick / 120);
+    assert.equal(g.warning, kind === 'martin');
+    assert.ok(GM.fire(g));
+    GM.step(g, 10);
+    assert.equal(g.lastCatch, kind);
+    assert.equal(g.passage, side);
+    assert.equal(g.success, kind === 'mole');
+    assert.equal(g.status, 'practiced');
+    assert.equal(g.shots, 1);
+    assert.equal(GM.fire(g), false);
+    assert.equal(GM.save(g), null);
+    assert.equal(GM.next(g), null);
+    assert.deepEqual(g.offers, []);
+  }
+});
+
+test('Zwei Züge vor Schluss bei 30/60/120 Hz. Zwei Diamanten schlagen das Gold vor dem Gong', () => {
+  for (const hz of [30, 60, 120]) {
+    const g = GM.exercise('two');
+    assert.equal(g.time, 4);
+    assert.equal(g.target, 1200);
+    assert.equal(g.dynamite, 0);
+    for (let step = 0; step < hz * 4; step++) {
+      if (step === hz * .6 || step === hz * 3.9) assert.ok(GM.fire(g));
+      GM.step(g, 1 / hz);
+    }
+    assert.equal(g.time, 0);
+    assert.equal(g.money, 600);
+    assert.equal(g.status, 'playing');
+    until(g, resting);
+    assert.equal(g.status, 'practiced');
+    assert.equal(g.success, true);
+    assert.equal(g.money, 1200);
+    assert.equal(g.catches, 2);
+    close(g.elapsed, 5.55);
+    assert.deepEqual(g.objects.map(o => o.kind), ['gold4']);
+    assert.equal(GM.save(g), null);
+    assert.equal(GM.next(g), null);
+    assert.deepEqual(g.offers, []);
+  }
+  const gold = GM.exercise('two');
+  GM.step(gold, 34 / 120);
+  assert.ok(GM.fire(gold));
+  GM.step(gold, 4);
+  assert.equal(gold.claw.item.kind, 'gold4');
+  assert.equal(gold.money, 0);
+  assert.equal(gold.time, 0);
+  until(gold, resting);
+  assert.equal(gold.money, 500);
+  assert.equal(gold.success, false);
+  assert.equal(GM.fire(gold), false);
+  const late = GM.exercise('two');
+  GM.step(late, 4);
+  assert.equal(late.status, 'practiced');
+  assert.equal(late.success, false);
+  assert.equal(GM.fire(late), false);
+  assert.equal(GM.create('practice').time, Infinity);
 });
 
 test('Handbuch und Politur werten Funde einschliesslich transportierter Edelsteine auf', () => {

@@ -13,7 +13,7 @@
   const playing = new Set();
   let ctx, band, effects, voice, noise, timer;
   let enabled = true, musicEnabled = true, scene = 'menu', world = 1;
-  let nextBeat = 0, count = 0, rush = false, lastCrank = 0, lastWood = 0, lastBoom = -1;
+  let nextBeat = 0, count = 0, rush = false, lastBoom = -1;
   let nextLine = 0, nextVoice = 0;
   const recent = [], spoken = new Set();
 
@@ -334,8 +334,6 @@
         sample('clunk', .44, at + .019, .94, pan);
         if (k === 'martin' || k === 'rock2' || k === 'gold4') {
           note(165, 57, .19, at + .076, .53, 'triangle', pan);
-          sample('creak', .46, at + .092, .81);
-          lastWood = at;
         }
         break;
       case 'miss':
@@ -344,7 +342,6 @@
         break;
       case 'retract':
         note(192, 395, .06, at, .18, 'triangle');
-        lastCrank = at - .2;
         break;
       case 'carrot':
         note(330, 1100, .112, at, .165, 'triangle', pan);
@@ -391,7 +388,7 @@
     }
   }
 
-  function update(g) {
+  function update(g, travel, seconds) {
     if (!active() || scene !== 'game') return;
     if (world !== g.world && arrangements[g.world]) {
       world = g.world;
@@ -399,20 +396,23 @@
     }
     rush = g.time <= 10;
     const c = g.claw;
-    if (c.state !== 'RETRACTING' && c.state !== 'RETURNING') return;
+    if (!travel || !(seconds > 0) || c.fuse >= 0) return;
+    const winding = travel > 0;
+    if (c.state !== (winding ? 'RETRACTING' : 'RETURNING')) return;
+    // Sechs Zähne je Umdrehung. Nur der gerade durchlaufene Weg zählt,
+    // auch im ersten Bild nach einer Pause oder dem Laden.
+    const tooth = length => Math.floor(GM.turn(length) * 3 / PI);
+    const before = tooth(c.length + travel), after = tooth(c.length);
+    if (before === after) return;
     const at = ctx.currentTime;
-    const pull = c.item?.pull ?? 0;
-    const heavy = pull >= 5;
-    const pitch = clamp(abs(c.speed || 300) / 275, .27, 1.65);
-    const spacing = clamp(.137 / pitch, .087, .39);
-    if (at - lastCrank >= spacing) {
-      lastCrank = at;
-      clack(at, 0, heavy ? .63 : .37);
-      note(143 * pitch + 80, 123 * pitch + 63, .043, at, spacing * 1.42, 'triangle');
-      rustle(1250 * pitch, 590 * pitch, .057, at + .019, spacing * 1.2);
-    }
-    if (heavy && at - lastWood > 1.21) {
-      lastWood = at;
+    const heavy = winding && c.item?.pull >= 5;
+    const pitch = clamp(abs(travel) / seconds / 275, .27, 1.65);
+    const duration = clamp(.1 / pitch, .055, .34);
+    clack(at, 0, heavy ? .63 : winding ? .37 : .22);
+    if (!winding) return;
+    note(143 * pitch + 80, 123 * pitch + 63, .043, at, duration, 'triangle');
+    rustle(1250 * pitch, 590 * pitch, .057, at, duration);
+    if (heavy && Math.floor(before / 3) !== Math.floor(after / 3)) {
       sample('creak', .38, at, .74 + random() * .2);
       note(208, 74, .075, at, .42, 'triangle');
     }
@@ -422,7 +422,7 @@
     const prior = scene;
     scene = name;
     if (ctx) {
-      if (name === 'paused' || !['won','lost','complete'].includes(name)) {
+      if (!['won','lost','complete','result'].includes(name)) {
         stopVoices();
         for (const bus of [effects, band]) {
           bus.gain.cancelScheduledValues(ctx.currentTime);

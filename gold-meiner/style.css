@@ -52,6 +52,7 @@ h1{position:absolute;left:3.6%;top:76.6%;color:white;text-transform:uppercase;le
 #notice.warning{top:12%;background:#491311ee;padding:.3em;font-size:1.5cqw}
 #game{cursor:crosshair}
 #field{touch-action:none}
+#martinWarning{position:absolute;left:1%;top:15.3%;width:25%;pointer-events:none;text-align:center;background:#491914;color:#ffdf78;border:.12em solid;border-radius:.42em;font:400 2.33cqw/1.22 Lilita,sans-serif;box-shadow:0 .12em #2b1117}
 .meter{position:absolute;top:1.3%;font-size:2.1cqw;line-height:1.1;padding:.85cqw 1.4cqw 1.12cqw;pointer-events:none;text-shadow:var(--shadow);font-weight:400}
 .meter span{display:flex;justify-content:space-between;align-items:center;gap:1.2cqw}
 .meter strong{font-weight:400;font-size:2.55cqw;white-space:nowrap}
@@ -113,6 +114,11 @@ h1{position:absolute;left:3.6%;top:76.6%;color:white;text-transform:uppercase;le
 #copy canvas{width:7cqw;height:7cqw;vertical-align:middle}
 #actions{margin-top:2.1cqw}
 #actions button{min-width:11cqw;font-size:2.05cqw}
+[data-scene=exercises] #actions{flex-direction:column}
+[data-scene=exercises] #actions button:has(small){width:95%;flex-direction:column;gap:.08em;padding:.4em .55em;white-space:normal}
+[data-scene=exercises] #actions small{font:800 .74em/1.2 Nunito,sans-serif;text-wrap:balance}
+[data-scene=exercises] #actions .go small{-webkit-text-stroke:0;text-shadow:none;color:#173b0a}
+[data-scene=exercises] #actions [data-act=menu]{background:none;box-shadow:none;border:0;text-decoration:underline;color:var(--cream);text-shadow:var(--shadow)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.star{display:none}}
 
 /* Schmale Geräte behalten das ganze Grubenbild. Die Bedienung wandert unter die Erde. */
@@ -137,6 +143,7 @@ h1{position:absolute;left:3.6%;top:76.6%;color:white;text-transform:uppercase;le
   #game{background:linear-gradient(#19091677,#361c1955),url("art/shop.webp") center bottom/240% 345%}
   #game:not([hidden])~#tools{right:4%;gap:2cqw;top:2cqh}
   #board{top:28%;bottom:auto;height:63.333cqw;box-shadow:0 -.9cqw #ba6528,0 -1.6cqw #321214,0 .6cqw #c67832,0 1.3cqw #331312}
+  #martinWarning{top:2%;width:auto;padding:.12em .42em;font-size:4.1cqw}
   .meter{top:10.8%;font-size:4.8cqw;padding:1.2cqw 2.3cqw 2cqw;border-radius:2cqw}
   #cash{width:56%;left:3%}#clock{width:34%;right:3%}
   .meter strong{font-size:5.2cqw}.meter span:first-child strong{font-size:6.4cqw}
