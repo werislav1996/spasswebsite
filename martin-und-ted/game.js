@@ -89,6 +89,7 @@
     startAction,
     testSkill = -1
   const sound = new Score(prefs),
+    touchInput = matchMedia('(pointer:coarse)'),
     overlay = $('overlay'),
     canvas = $('view')
   let stage
@@ -318,7 +319,7 @@
       }
       const info = skills.filter((s) => s[3] === x).map((s) => s[0] + ' · ' + s[1])
       if (x === 8) info.push('Weltraumproviant · ein zusätzlicher Burger für alle Welten!')
-      const touch = matchMedia('(pointer:coarse)').matches
+      const touch = touchInput.matches
       const firstGate = touch
         ? 'Zur Windmühle links vom Napf · E am Tor'
         : 'Zur Windmühle links vom Napf · E am Tor · Tab für die Karte'
@@ -390,7 +391,7 @@
         (_, i) => '<i style="opacity:' + (i < a.hp ? 1 : 0.27) + '">' + icon('burger') + '</i>',
       ).join('')
     $('ability').innerHTML = a.ted
-      ? (a.activeTed ? 'Ted solo' : 'Martin solo') + ' · G vereint'
+      ? (a.activeTed ? 'Ted solo' : 'Martin solo') + ' · ' + skills[a.special][0] + ' · G vereint'
       : 'Q · ' + skills[a.special][0]
     const touch = [
       ['jump', '↑'],
@@ -411,10 +412,12 @@
   function hud() {
     const q = a.nearest(),
       p = $('prompt')
+    const grip = !!(a.p.swing || a.p.climb)
+    $('hud').classList.toggle('gripping', grip)
     const wall =
       a.has(3) &&
       a.map.pads.some((tile) => tile.kind === 'climb' && MT.inside(a.p, tile, 0.9) && a.p.y < tile.y)
-    const prompt =
+    let prompt =
       q?.type === 'switch' && !a.record.can2
         ? a.id === 7 ? MT.shiftPrompt(a, q) : q.label + ' · ' + MT.journeys[a.id].lights[1]
         : a.driving
@@ -424,8 +427,13 @@
             : wall
               ? 'E halten · Klettern'
               : q
-                ? 'E  ·  ' + q.label
+                ? 'E  ·  ' + (q.type === 'guide' ? 'Teamprüfung' : q.label)
                 : ''
+    if (grip) prompt = ''
+    else if ((!q || q.type === 'guide') && a.map.hook && a.has(7) && MT.distance(a.p, a.map.hook) < 7)
+      prompt = touchInput.matches
+        ? a.special === 7 ? 'Ted halten · Wollfaden' : 'Q · Wollfaden wählen'
+        : 'V / RT halten · Wollfaden'
     if (p.textContent !== prompt) p.textContent = prompt
     p.hidden = !prompt
     for (const [name, end] of [
@@ -798,7 +806,7 @@
         button('quality', 'Grafik · ' + ['Sparsam', 'Normal', 'Hoch'][prefs.quality]) +
         button('invert', 'Kamera Y · ' + (prefs.invert ? 'Umgekehrt' : 'Normal'))
       right =
-        '<h3>Steuerung</h3><p>Maus ziehen oder ins Bild klicken für freie Sicht. Esc löst die Maus und pausiert. Tab öffnet das Album.</p><p>Controller · Linker Stick laufen, rechter Stick Kamera. A springt, B wirbelt, X interagiert, Y nutzt Teds Trick. LB wechselt, RB sprintet. Steuerkreuz für Team und Ducken.</p><p>Am Handy links laufen, rechts wischen. Halte ↑ zum Gleiten und Ted für den Wollfaden.</p>'
+        '<h3>Steuerung</h3><p>Maus ziehen oder ins Bild klicken für freie Sicht. Esc löst die Maus und pausiert. Tab öffnet das Album.</p><p>Controller · Linker Stick laufen, rechter Stick Kamera. A springt, B wirbelt, X interagiert, Y nutzt Teds Trick. LB wechselt, RB sprintet. LT duckt, RT hält den Wollfaden. Steuerkreuz hoch wechselt, unten ruft Ted.</p><p>Am Handy links laufen, rechts wischen. Halte ↑ zum Gleiten. Mit Q den Wollfaden wählen, dann Ted halten. Am Ring lässt du im Aufschwung los, um weiterzufliegen.</p>'
     }
     overlay.innerHTML =
       '<div class="album"><div class="tabs">' +
@@ -1046,6 +1054,7 @@
     })
   }
   function rotate(x, y) {
+    if (x || y) stage.manualOrbit = true
     stage.yaw -= x * 0.005
     stage.pitch = clamp(stage.pitch + y * 0.004 * (prefs.invert ? -1 : 1), -0.074, 1.168)
   }
@@ -1193,7 +1202,7 @@
         crouch: down('crouch'),
         run: down('run') || Math.hypot(joy.x, joy.z) > 0.91,
         use: down('use'),
-        rope: down('rope') || down('ted'),
+        rope: down('rope') || (a.special === 7 && down('ted')),
       }
       const steps = Math.ceil(dt * 90)
       for (let i = 0; i < steps && playing(); i++) a.tick(dt / steps, u)

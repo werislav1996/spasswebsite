@@ -120,7 +120,7 @@
       w = v.clone(),
       center = v.clone()
     const controls = path.points
-    function pose(t, pack, activity, sleep) {
+    function pose(t, pack, activity, sleep, drag) {
       const swish = sin(3.2 * t) + activity * 0.25 * sin(8 * t),
         flick = sin(3.2 * t - 1.1) + activity * 0.28 * sin(8 * t - 1.5)
       if (pack) {
@@ -141,6 +141,12 @@
           0.862 - 0.782 * sleep + 0.07 * activity,
           -0.383 + 0.629 * sleep + 0.064 * flick,
         )
+      }
+      // The weight shifts furthest at the tip, leaving the base attached to the spine.
+      for (let i = 2; i < controls.length; i++) {
+        const amount = drag * ((i - 1) / 4) ** 2
+        controls[i].z -= amount * 0.29
+        controls[i].y += amount * 0.16
       }
       v.set(0, 1, 0)
       for (let i = 0; i <= rings; i++) {
@@ -177,6 +183,7 @@
     const joint = group(body, side * (front ? 0.191 : 0.164), front ? 0.395 : 0.249, front ? 0.156 : -0.075)
     cap(joint, 0x737e94, 0, -0.109, 0, 0.17, 0.184, 0.158)
     const foot = group(joint, 0, -0.197, 0.042)
+    joint.grip = foot
     ball(foot, 0xaeb6c5, 0, 0, 0, 0.226, 0.174, 0.215)
     for (const n of [-1, 0, 1]) {
       ball(foot, 0xcbd0d6, n * 0.059, -0.006, 0.061 - 0.015 * n * n, 0.092, 0.134, 0.11)
@@ -203,13 +210,32 @@
     ball(belly, 0xd6d7d9, 0, 0.399, 0.191, 0.426, 0.29, 0.226)
     const feet = [paw(body, -1, false), paw(body, -1, true), paw(body, 1, false), paw(body, 1, true)]
     const tail = makeTail(body)
+    let wrist = 0, earLag = 0, tailLag = 0, glance = 0
     function animate(t, p = {}, pack = false, look = 0, talk = false, action = {}) {
-      const speed = p.moving || 0,
-        sprint = p.sprint || 0,
+      const hang = p.swing,
+        hand = root.userData.hand || 1,
+        speed = hang || p.climb || p.ground === false ? 0 : p.moving || 0,
+        sprint = hang ? 0 : p.sprint || 0,
         step = sin(p.stride || 0) * speed
+      // The load reverses as the ring passes overhead. Resolve it in Ted's frame
+      // since he faces the other way when travelling in the pack.
+      const hook = action.hook,
+        yaw = root.rotation.y,
+        tilt = hang && hook
+          ? Math.atan2((hook.x - p.x) * sin(yaw) + (hook.z - p.z) * cos(yaw), hook.y - p.y) * hang.pull
+          : 0,
+        dt = action.dt ?? 0,
+        load = action.calm ? 0.32 * tilt : tilt
+      wrist = T.MathUtils.damp(wrist, load, 31, dt)
+      earLag = T.MathUtils.damp(earLag, load, 17, dt)
+      tailLag = T.MathUtils.damp(tailLag, load, 9, dt)
+      // Peek around a shoulder on take-off. Keep the turn on the same side through release.
+      const ahead = hang ? hang.pull : !p.ground && !p.swim && !p.climb && (p.jumps || p.coast) ? 1 : 0
+      const aim = -(action.shoulder || 1) * ahead * (action.calm ? 0.5 : 1)
+      glance = pack ? T.MathUtils.damp(glance, aim, 12, dt) : 0
       const pet = action.pet || 0
       const excitement = action.food || 0
-      const alert = !!(p.alert || p.hit || p.vy < -5 || p.stamp)
+      const alert = !!(hang || p.alert || p.hit || p.vy < -5 || p.stamp)
       const joy = Math.max(excitement, Math.min(1, (p.cheer || 0) * 2.3))
       const awake = talk || alert || joy > 0 || pet > 0 || speed > 0.08 || p.ground === false
       const idle = awake ? 0 : p.idle || 0
@@ -237,7 +263,15 @@
         0.008 * breath +
         bounce -
         (pack ? 0.09 : 0.021) * sleep
-      body.rotation.z = step * 0.04
+      // Lean out of the pack before turning so the two heads stay clear.
+      body.position.x = 0.14 * glance
+      body.position.z = 0.24 * Math.abs(glance)
+      body.rotation.set(
+        0.17 * wrist,
+        0.55 * glance,
+        hang && !pack ? hand * 0.11 * hang.pull : step * 0.04 - 0.11 * glance,
+      )
+      if (!pack && p.land) body.position.y -= 0.036 * p.land
       head.position.set(
         (pack ? 0.048 * sin(2 * t) + 0.097 * sprint : 0) - wash * 0.073,
         0.718 + 0.013 * breath - 0.108 * sleep - 0.066 * wash + 0.026 * surprise,
@@ -258,6 +292,16 @@
           0.18 * wash +
           0.09 * joy * sin(t * 10),
       )
+      if (glance) {
+        head.position.x += 0.24 * glance
+        head.position.z += 0.18 * Math.abs(glance)
+        head.rotation.y = head.rotation.y * (1 - Math.abs(glance)) + 1.18 * glance
+        if (p.vy < 0) head.rotation.x += 0.23 * Math.abs(glance)
+      }
+      if (hang) {
+        if (!pack) head.position.x -= 0.108 * hand
+        head.rotation.x -= 0.16 + 0.21 * tilt
+      }
       ears.forEach((ear, i) => {
         const twitch = beat((t + i * 0.28) % 5.46, 0.41, 1.04, 0.24) * sin(t * 28 + i) * 0.145
         ear.rotation.z =
@@ -269,12 +313,14 @@
             0.29 * sprint +
             (alert ? 0.48 : 0) -
             0.1 * joy)
-        ear.rotation.x = -0.025 + sleep * 0.23 + look * (i ? -0.19 : 0.19)
+        ear.rotation.x = -0.025 + sleep * 0.23 + look * (i ? -0.19 : 0.19) - earLag * 0.56
       })
       feet.forEach((foot, i) => {
         const front = i % 2 === 1,
           side = i < 2 ? -1 : 1
         const wave = i === 1 ? greet : 0
+        foot.rotation.y = 0
+        foot.position.x = side * (front ? 0.191 : 0.164)
         foot.position.y = front ? 0.396 : 0.249
         foot.position.z = front ? 0.156 : -0.075
         if (!front && !pack) foot.position.y += 0.09 * Math.max(0, step * side)
@@ -295,11 +341,23 @@
           }
         }
         if (p.spin || p.jumps === 2 || p.stamp || p.push || p.toss) foot.rotation.z = side * 1.36
+        if (hang) {
+          if (front) {
+            foot.position.x += side * 0.075
+            foot.position.y += 0.084 * hang.pull
+            foot.rotation.x = -2.46 + wrist * 0.61 + (side === hand ? 0 : 0.54)
+            foot.rotation.z = side * (side === hand ? 1.09 : 0.84)
+          } else foot.rotation.x = -0.23 - wrist * 0.63 + 0.24 * side
+        } else if (!pack && p.climb) {
+          const lift = side * (front ? 1 : -1) * sin(p.stride || 0)
+          foot.rotation.x = (front ? -1.9 : -0.68) - lift * 0.61
+        }
       })
-      tail.pose(t, pack, surprise, sleep)
+      tail.pose(t, pack, surprise, sleep, tailLag)
     }
     animate(0)
-    return { root, body, head, ears, feet, tail: tail.mesh, animate }
+    const grips = [feet[1].grip, feet[3].grip]
+    return { root, body, head, ears, feet, grips, tail: tail.mesh, animate }
   }
   function tedGreeting(parent) {
     const shape = new T.Shape()

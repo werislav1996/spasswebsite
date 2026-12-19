@@ -86,6 +86,153 @@ assert.ok(training.p.y > 1.9 && training.p.z < 14)
 for (let i = 0; i < 90; i++) training.tick(dt)
 assert.ok(training.p.ground && training.p.y === 0)
 assert.equal(training.use(10), false)
+
+// Short, isolated contact probes. The campaign below still takes the walking route to the sink.
+function movementChecks() {
+  const soundCount = (sim, key) => sim.sounds.filter(k => k === key).length
+  function scene(id) {
+    const data = fresh(), sounds = []
+    for (let i = 1; i <= 3; i++) for (let n = 0; n < 10; n++) data.records[i]['can' + n] = true
+    const sim = new Adventure(data, (type, key) => { if (type === 'sound') sounds.push(key) })
+    assert.ok(sim.enter(id))
+    sim.sounds = sounds
+    return sim
+  }
+  function catchAt(dx, dz = 0, id = 4) {
+    const sim = scene(id), h = sim.map.hook
+    Object.assign(sim.p, point(h.x + dx, h.z + dz))
+    sim.tick(dt)
+    if (id === 7) sim.act('split')
+    const { p } = sim
+    sim.special = 7
+    sim.act('ted')
+    assert.equal(!!p.swing, Math.hypot(dx, dz) < 7)
+    assert.deepEqual([p.x, p.y, p.z], [h.x + dx, 0, h.z + dz])
+    return sim
+  }
+  const hold = (sim, ticks, rope = true) => {
+    for (let i = 0; i < ticks; i++) sim.tick(dt, { rope })
+  }
+  const locked = new Adventure(fresh())
+  Object.assign(locked.p, point(locked.map.hook.x - 4, locked.map.hook.z))
+  locked.act('rope')
+  assert.ok(!locked.p.swing)
+  catchAt(-7)
+  const tap = catchAt(0)
+  tap.tick(dt)
+  assert.ok(!tap.record.can8 && !tap.p.swing && !tap.p.vx && !tap.p.vy && !tap.p.vz)
+  for (const dx of [0, 2.74, -2.74]) {
+    const sim = catchAt(dx)
+    hold(sim, 130)
+    assert.ok(!sim.record.can8)
+  }
+  const short = catchAt(-4)
+  hold(short, 61)
+  assert.ok(short.p.swing.crossed && !short.record.can8)
+  hold(short, 11, false)
+  assert.ok(short.p.x > short.map.hook.x + 1.25 && !short.record.can8)
+  short.act('rope')
+  hold(short, 80)
+  assert.ok(!short.record.can8, 'an unfinished crossing must not survive a new grip')
+  for (const sign of [-1, 1]) {
+    const edge = catchAt(sign * 2.75)
+    hold(edge, 76)
+    assert.ok(edge.record.can8 && edge.p.swing)
+    for (const n of [40, 76, 140]) {
+      const sim = catchAt(4 * sign, -1.4), { p, map } = sim
+      const grip = p.swing
+      sim.tick(dt, { rope: true })
+      assert.ok(Math.abs(p.x - map.hook.x) <= 4 && Math.abs(p.x - grip.start.x) < 0.01)
+      assert.ok(Math.abs(p.z - grip.start.z) < 0.01 && p.y >= 0 && p.y < 0.03)
+      for (const key of ['rope', 'ted', 'jump', 'attack', 'stomp', 'box', 'dash', 'use']) sim.act(key)
+      assert.equal(p.swing, grip)
+      assert.ok(!p.hidden && !p.spin && !p.stamp && !p.boost)
+      let tick = 1
+      while (p.swing && tick < 155) {
+        const before = [p.x, p.y, p.z]
+        sim.tick(dt, { rope: ++tick <= n })
+        if (p.swing) continue
+        const v = [p.vx, p.vy, p.vz]
+        ;[p.x, p.y, p.z].forEach((x, i) => assert.ok(Math.abs((x - before[i]) / dt - v[i]) < 0.22))
+      }
+      assert.ok(!p.swing && p.coast)
+      assert.equal(!!sim.record.can8, n >= 76)
+      assert.equal(soundCount(sim, 'tension'), 1)
+      assert.equal(soundCount(sim, 'release'), 1)
+      if (n === 140) {
+        assert.ok(tick < n && Math.hypot(p.vx, p.vy, p.vz) < 0.01)
+        sim.tick(dt)
+        assert.ok(p.vy < 0)
+      } else {
+        assert.equal(tick, n + 1)
+        assert.ok(p.vx * sign < -5 && p.vz > 1 && (n === 40 ? p.vy < -1 : p.vy > 1))
+        const vx = p.vx
+        sim.tick(dt)
+        assert.equal(p.vx, vx)
+        sim.tick(dt, { x: sign })
+        assert.ok((p.vx - vx) * sign > 0 && Math.abs(p.vx - vx) < 0.2)
+      }
+      hold(sim, 80, false)
+      assert.ok(p.ground && !p.coast && !p.vx && !p.vz)
+    }
+  }
+  const far = catchAt(-5.4, 4.4)
+  hold(far, 57)
+  far.tick(dt)
+  assert.ok(Math.abs(Math.hypot(far.p.vx, far.p.vy, far.p.vz) - 16) < 0.001)
+  assert.ok(Math.abs(far.p.vx / far.p.vz + 5.4 / 4.4) < 0.001)
+  for (const contact of ['wall', 'platform', 'water', 'death', 'scene']) {
+    const sim = catchAt(-4)
+    hold(sim, 40)
+    sim.tick(dt)
+    const p = sim.p
+    if (contact === 'wall') sim.map.walls.push({ ...point(p.x + 0.45, p.z, 4), w: 0.2, d: 2 })
+    if (contact === 'platform') sim.map.pads.push({ ...point(p.x, p.z, p.y - 0.02), w: 2, d: 2 })
+    if (contact === 'death') { sim.hp = 1; sim.hurt() }
+    if (contact === 'scene') sim.enter(0)
+    hold(sim, contact === 'water' ? 25 : 1, false)
+    assert.ok(!sim.p.swing && !sim.p.coast && !sim.p.vx && !sim.p.vz, contact)
+    if (contact === 'water') assert.equal(soundCount(sim, 'splash'), 1)
+    if (contact === 'platform') {
+      assert.ok(p.ground && p.land > 0 && p.landDuration >= 0.08 && p.landDuration <= 0.15)
+      sim.act('jump')
+      assert.ok(!p.ground && p.vy > 0)
+    }
+  }
+  const solo = catchAt(-4, 0, 7), ted = solo.ted
+  hold(solo, 40)
+  assert.ok(ted.swing && !solo.martin.swing)
+  solo.act('split')
+  assert.ok(!ted.swing && ted.coast && solo.p === solo.martin)
+  solo.act('rope')
+  assert.ok(solo.martin.swing && !ted.swing)
+  solo.act('join')
+  hold(solo, 500, false)
+  assert.ok(!solo.ted && !solo.p.swing && !solo.p.coast)
+  const climb = scene(3), wall = climb.map.pads.find(q => q.kind === 'climb')
+  Object.assign(climb.p, point(wall.x, wall.z))
+  for (let i = 0; i < 100; i++) climb.tick(dt, { use: true })
+  assert.ok(Math.abs(climb.p.y - 5) < 1e-8 && Math.abs(climb.p.stride - 5 * Math.PI) < 1e-8)
+  for (let i = 0; i < 50; i++) climb.tick(dt, { use: true })
+  assert.equal(climb.p.support, wall)
+  assert.equal(soundCount(climb, 'grip'), 6)
+  assert.equal(climb.sounds.filter(k => ['step', 'skill3', 'land'].includes(k)).length, 0)
+  const belt = scene(7), tile = belt.map.pads.find(q => q.kind === 'belt')
+  Object.assign(belt.p, point(tile.x, tile.z, tile.y))
+  hold(belt, 200, false)
+  assert.ok(Math.abs(belt.p.x - tile.x - 5) < 1e-8)
+  assert.ok(!belt.p.stride && !belt.p.footing && !soundCount(belt, 'step'))
+  const x = belt.p.x
+  for (let i = 0; i < 200; i++) belt.tick(dt, { x: -2.5 / 5.8 })
+  assert.ok(Math.abs(belt.p.x - x) < 0.18 && belt.p.footing && belt.p.stride > 9.5)
+  assert.equal(soundCount(belt, 'step'), 3)
+  const hay = scene(1), bale = hay.map.pads.find(q => q.motion)
+  Object.assign(hay.p, point(bale.x, bale.z, bale.y), { support: bale })
+  hold(hay, 300, false)
+  assert.ok(hay.p.x === bale.x && !hay.p.stride && !soundCount(hay, 'step'))
+}
+movementChecks()
+console.log('Yarn catches, tangents, releases, solo handoff, impacts, climbing and moving ground passed')
 const a = new Adventure(save, (...args) => events.push(args))
 assert.equal(a.enter(8), false)
 const run = (seconds, u = {}) => {
@@ -866,4 +1013,66 @@ for (const first of [0, 1]) for (const meeting of [0, 1, 2]) {
   assert.equal(payments, 1)
 }
 console.log('Factory: both job orders, six meeting routes, saved half-shifts and one tin each')
+
+// Repeat each route from the world entrance, sampling the stick once per rendered frame.
+function climbSummit(id, fps) {
+  const progress = fresh()
+  for (let n = 1; n < id; n++) for (let j = 0; j < 10; j++) progress.records[n]['can' + j] = true
+  const trip = new Adventure(progress)
+  assert.ok(trip.enter(id))
+  const { p, map, record } = trip,
+    route = map.pads.slice(0, 6),
+    start = point(route[0].x, route[0].z + 2.7),
+    frameDt = 1 / fps,
+    steps = Math.ceil(frameDt * 90)
+  function steer(target, run = false) {
+    const d = Math.max(1, D(p, target))
+    const input = { x: (target.x - p.x) / d, z: (target.z - p.z) / d, run }
+    for (let j = 0; j < steps; j++) trip.tick(frameDt / steps, input)
+  }
+  for (let n = 0; n < fps * 16 && D(p, start) > 0.18; n++) steer(start, true)
+  assert.ok(p.ground && D(p, start) <= 0.18, 'approach ' + id)
+  for (let n = 0; n < fps / 3; n++) steer(start)
+  for (const [i, q] of route.entries()) {
+    const label = 'world ' + id + ', ' + fps + ' FPS, pad ' + i
+    assert.equal(q.kind, i === 4 ? 'beam' : id === 4 && i === 1 ? 'spring' : 'step', label)
+    if (p.ground) trip.act('jump') // The kitchen spring supplies the next take-off.
+    for (let n = 0; n < fps * 2.5; n++) {
+      steer(q)
+      if (p.ground || (q.kind === 'spring' && p.vy > 12)) break
+    }
+    if (q.kind === 'spring') assert.ok(!p.ground && p.vy > 12 && MT.inside(p, q), label)
+    else assert.equal(p.support, q, label)
+    assert.ok(record['fish' + i], label)
+  }
+  assert.ok(record.can1 && Math.abs(p.y - 7.32) < 0.001, 'summit ' + id)
+}
+const layouts = new Set()
+for (let id = 1; id <= 8; id++) {
+  const m = MT.course(id), b = m.stops[1]
+  const route = m.pads.slice(0, 6)
+  const offsets = route.map(q => [q.x - b.x, q.z - b.z].map(n => +n.toFixed(2)))
+  layouts.add(JSON.stringify(offsets))
+  assert.deepEqual([route[5].x, route[5].z], [b.x + 2, b.z])
+  const summit = m.items.find(o => o.key === 'summit0')
+  assert.deepEqual([summit.x, summit.y, summit.z], [route[5].x, route[5].y, route[5].z])
+  const photo = m.spots.find(o => o.type === 'photo')
+  assert.ok(m.pads.slice(6).some(q => D(q, photo) === 0 && q.y === photo.y))
+  for (const [i, q] of route.entries()) {
+    const fish = m.items.find(o => o.key === 'fish' + i)
+    assert.deepEqual([q.y, q.w, q.d], [(i + 1) * 1.22, i === 4 ? 1.65 : 3.7, 3.2])
+    assert.deepEqual([fish.x, fish.y, fish.z], [q.x, q.y, q.z])
+  }
+  const trail = m.items.filter(q => q.type === 'fish' && q.n >= 6)
+  assert.equal(trail.length, 94)
+  for (const q of trail) {
+    assert.ok(!m.pads.some(o => MT.inside(q, o, 0.35)), id + ' ' + q.key)
+    assert.ok(!m.props.some(o => o.kind !== 'Grotte' && D(o, q) < 2.4))
+    assert.ok(!m.walls.some(o => MT.inside(q, o, 1)))
+    assert.ok(!m.obstacles.some(o => D(q, o) < o.radius + 0.5))
+  }
+  for (const fps of [30, 60, 120]) climbSummit(id, fps)
+}
+assert.equal(layouts.size, 8)
+console.log('8 distinct ascents at 30/60/120 FPS from spawn, six fish and summit tin each, 752 trail fish clear')
 if (process.argv.includes('--save')) console.log(JSON.stringify(save))

@@ -162,13 +162,15 @@
       { ears, mouth } = face,
       feet = [],
       tail = group(body, 0.13, 0.24, -0.19)
+    const grips = []
     ball(body, color, 0, 0.34, 0, 0.5, 0.64, 0.51)
     ball(body, light, 0, 0.32, 0.143, 0.38, 0.46, 0.32)
     for (const j of [-1, 1]) {
       for (let i = 0; i < 2; i++) {
         const leg = group(body, j * 0.179, i ? 0.42 : 0.23, i ? 0.185 : -0.09)
         cap(leg, color, 0, -0.108, 0, 0.167, 0.19, 0.175)
-        ball(leg, light, 0, -0.233, 0.043, 0.189, 0.15, 0.218)
+        const pad = ball(leg, light, 0, -0.233, 0.043, 0.189, 0.15, 0.218)
+        if (i) grips.push(pad)
         for (let n = -1; n <= 1; n++) ball(leg, 0xc7c4c2, n * 0.048, -0.245, 0.115, 0.06, 0.075, 0.088)
         feet.push(leg)
       }
@@ -202,10 +204,12 @@
             : -0.1
           : step * (i === 0 || i === 3 ? 1 : -1)
         f.rotation.z = p.spin || p.jumps === 2 || p.stamp || p.push || p.toss ? (i < 2 ? -1 : 1) * 1.55 : 0
+        if (p.swing && i % 2) f.rotation.set(-2.47, 0, i === 3 ? 1.07 : -1.07)
       })
+      if (p.swing) head.position.x -= 0.127 * (root.userData.hand || 1)
       face.animate(t, p, talk, look, sleep)
     }
-    return { root, body, head, feet, ears, tail, animate, mouth }
+    return { root, body, head, feet, ears, tail, animate, mouth, grips }
   }
   function humanHead(head, man, lara, hair) {
     ball(head, skin, 0, 0.237, 0, 1.007, 1.024, 0.926)
@@ -260,7 +264,10 @@
       body = group(root, 0, 0.76, 0),
       head = group(body, 0, 0.937, 0.01),
       arms = [],
-      legs = []
+      legs = [],
+      knees = [],
+      boots = []
+    const grips = []
     const man = name === 'Martin',
       lara = name === 'Lara',
       hair = man ? 0x60351d : lara ? 0x4b291c : 0x332129
@@ -281,14 +288,19 @@
       legs.push(leg)
       cap(arm, shirt, 0, -0.102, 0, 0.306, 0.225, 0.312)
       cap(arm, tone, 0, -0.337, 0, 0.22, 0.286, 0.228)
-      ball(arm, tone, 0, -0.571, 0.035, 0.268, 0.282, 0.286)
+      grips.push(ball(arm, tone, 0, -0.571, 0.035, 0.268, 0.282, 0.286))
       ball(arm, tone, -j * 0.101, -0.515, 0.131, 0.134, 0.161, 0.143)
-      cap(leg, 0x265993, 0, -0.266, 0, 0.316, 0.428, 0.355)
-      cap(leg, 0x3375b0, 0, -0.476, 0, 0.33, 0.1, 0.34)
-      ball(leg, shoe, 0, -0.599, 0.075, 0.373, 0.313, 0.545)
-      ball(leg, 0xffd692, 0, -0.693, 0.075, 0.384, 0.123, 0.55)
+      const knee = group(leg, 0, -0.3, 0),
+        boot = group(knee, 0, -0.299, 0)
+      knees.push(knee)
+      boots.push(boot)
+      cap(leg, 0x265993, 0, -0.166, 0, 0.316, 0.317, 0.355)
+      cap(knee, 0x265993, 0, -0.092, 0, 0.313, 0.243, 0.346)
+      cap(knee, 0x3375b0, 0, -0.176, 0, 0.33, 0.1, 0.34)
+      ball(boot, shoe, 0, 0, 0.075, 0.373, 0.313, 0.545)
+      ball(boot, 0xffd692, 0, -0.094, 0.075, 0.384, 0.123, 0.55)
       for (let i = 0; i < 2; i++)
-        box(leg, cream, 0, -0.509 - i * 0.036, 0.212 + i * 0.04, 0.2, 0.032, 0.064)
+        box(boot, cream, 0, 0.09 - i * 0.036, 0.212 + i * 0.04, 0.2, 0.032, 0.064)
       if (man) {
         cap(body, 0x643824, j * 0.255, 0.54, 0.218, 0.102, 0.427, 0.109)
         box(body, gold, j * 0.255, 0.48, 0.277, 0.118, 0.089, 0.04)
@@ -296,11 +308,24 @@
     }
     const pack = man ? bag(body, 0, 0.355, -0.354) : null
     if (pack) pack.rotation.y = pi
-    function animate(t, p = {}, talk = false, carry = false) {
-      const step = Math.sin(p.stride || 0) * (p.moving || 0),
-        air = p.ground === false
+    function animate(t, p = {}, talk = false, carry = false, calm = false) {
+      const air = p.ground === false,
+        hang = p.swing,
+        hand = root.userData.hand || 1,
+        phase = Math.sin(p.stride || 0),
+        step = hang || p.climb || air ? 0 : phase * (p.moving || 0),
+        ledge = p.ledge || 0,
+        over = T.MathUtils.smoothstep(ledge, 0.56, 1),
+        brace = p.climbPad ? T.MathUtils.smoothstep(p.y - p.climbPad.y, -1.65, -1) : 0,
+        rise = T.MathUtils.smoothstep(p.vy || 0, 0, 9),
+        fall = T.MathUtils.smoothstep(-(p.vy || 0), 0, 8),
+        land = !air && !p.climb ? (p.land || 0) * (calm ? 0.48 : 0.72) : 0,
+        pull = hang ? hang.pull : 0,
+        swing = hang ? pull * Math.min(1, Math.hypot(hang.vx, hang.vz) / 15) : 0
       const crouch = p.duck || p.roll || p.hidden
-      body.position.y = 0.76 + Math.abs(step) * 0.092 + Math.sin(3 * t) * 0.015 - (crouch ? 0.31 : 0)
+      body.position.y =
+        0.76 + Math.abs(step) * 0.092 + (p.climb ? 0 : Math.sin(3 * t) * 0.015) -
+        (crouch ? 0.31 : 0) - 0.599 * (1 - Math.cos(land))
       body.rotation.set(
         p.roll
           ? (pi * 2 * p.roll) / 0.5
@@ -323,32 +348,78 @@
         Math.sin(t * 1.25) * 0.16,
         Math.sin(t * 2.5) * 0.05,
       )
+      if (hang) {
+        body.rotation.set(-0.1 - swing * 0.22, 0, hand * 0.13 * pull)
+        head.rotation.set(-0.19 + swing * 0.23, hand * 0.18 * pull, -hand * 0.12)
+      } else if (p.climb) {
+        body.position.y += (1 - ledge) * T.MathUtils.smoothstep(ledge, 0.08, 0.54)
+        body.rotation.set(0.06 * (1 - over) + 0.34 * Math.sin(pi * ledge), 0, -0.084 * phase * (1 - over))
+        head.rotation.set(-0.31 * (1 - over), 0.11 * phase, 0)
+      } else if (land) {
+        body.rotation.x += 0.4 * land
+        head.rotation.x -= 0.19 * land
+      }
       arms.forEach((m, i) => {
-        const j = i ? 1 : -1
-        m.rotation.x = carry
-          ? -2.4
-          : p.climb
-            ? -2 + step * j
-            : p.swim
-              ? 2 * t + i * pi
-              : p.swing
-                ? -2.8
-                : step * j * 0.94
+        const j = i ? 1 : -1,
+          leg = legs[i],
+          knee = knees[i],
+          boot = boots[i]
+        m.rotation.y = 0
+        m.rotation.x = carry ? -2.4 : p.swim ? 2 * t + i * pi : step * j * 0.94
         m.rotation.z = j * (p.cheer ? 2.55 : p.spin || p.balance || p.glide ? 1.57 : air ? 1.11 : 0.159)
-        legs[i].rotation.x = p.climb
-          ? step * j - 0.52
-          : air
-            ? j * 0.58 - 0.21
-            : -step * j * 0.86 - (crouch ? 0.83 : 0)
+        leg.rotation.x = -step * j * 0.86 - (crouch ? 0.83 : 0)
+        knee.rotation.x = boot.rotation.x = 0
+        if (hang) {
+          // Keep the loaded fist clear of the head. The free arm and knees trail the arc.
+          m.rotation.x = j === hand ? -2.1 - 0.32 * pull : -1.3 + 0.7 * swing
+          m.rotation.z = j * (j === hand ? 0.72 : 0.85 + 0.37 * swing)
+          leg.rotation.x = -0.43 + 0.6 * swing + 0.23 * j
+          knee.rotation.x = 0.56 + 0.32 * swing - 0.19 * j
+        } else if (p.climb) {
+          // The first diagonal is left hand / right foot. No animation clock drives a hold.
+          const reach = j * phase,
+            hookKnee = i ? 0 : Math.sin(pi * ledge)
+          // Plant the hands on the lip, then let the elbows pass back as the hips come up.
+          const press = -1.08 + 0.67 * Math.sin(pi * ledge)
+          m.rotation.x = T.MathUtils.lerp(-1.76 - reach * 0.63, press, brace) * (1 - over)
+          m.rotation.z = j * 0.12
+          leg.rotation.x = (-0.71 + 0.45 * reach * (1 - brace)) * (1 - over) - 0.85 * hookKnee
+          knee.rotation.x = (0.57 - 0.38 * reach) * (1 - over) + 0.74 * hookKnee
+          boot.rotation.x = -0.32 * (1 - over)
+        } else if (air && !p.swim) {
+          if (p.stamp) {
+            leg.rotation.x = -body.rotation.x - 0.1
+            knee.rotation.x = 0.11
+            m.rotation.x = 0.95
+            m.rotation.z = j * 0.32
+          } else if (p.glide) {
+            leg.rotation.x = 0.27 + 0.12 * j
+            knee.rotation.x = 0.48 - j * 0.17
+          } else {
+            const tuck = p.jumps === 2 ? 1 - fall : 0
+            leg.rotation.x = -0.52 - 0.36 * tuck + 0.48 * fall + j * (0.29 + rise * 0.51 - fall * 0.2)
+            knee.rotation.x = 0.83 + 0.37 * tuck - 0.68 * fall + j * 0.12 * rise
+            boot.rotation.x = -0.21 + 0.2 * rise
+            if (!carry && !p.spin && !p.cheer) {
+              m.rotation.x = -0.56 - j * rise
+              m.rotation.z = j * (0.96 + 0.37 * fall + 0.54 * tuck)
+            }
+          }
+        } else if (land) {
+          // Two equal links fold around the knee while the sole stays level.
+          leg.rotation.x -= body.rotation.x + land
+          knee.rotation.x = 2 * land
+          boot.rotation.x = -land
+        }
       })
-      if (p.push) {
+      if (p.push && !p.swing && !p.climb) {
         body.rotation.x = 0.31
         for (const arm of arms) {
           arm.rotation.x = -1.87
           arm.rotation.z = 0
         }
       }
-      if (p.toss) arms[1].rotation.x = -1.52 - p.toss * 3
+      if (p.toss && !p.swing && !p.climb) arms[1].rotation.x = -1.52 - p.toss * 3
       if (p.alert && !p.spin && !air) head.rotation.y += 0.62 * Math.sin(t * 4)
       if (pack) pack.rotation.x = step * 0.125
       if (p.tired) {
@@ -357,7 +428,7 @@
       }
       face.animate(t, p, talk)
     }
-    return { root, body, head, arms, legs, pack, animate, mouth }
+    return { root, body, head, arms, legs, knees, boots, grips, pack, animate, mouth }
   }
   function cast(parent, name) {
     const actor = name === 'Ted' ? MT.ted(parent) || cat(parent) : human(parent, name, name)

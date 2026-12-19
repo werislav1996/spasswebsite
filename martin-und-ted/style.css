@@ -476,6 +476,10 @@ footer,
   display: flex;
   animation: pop 0.34s;
 }
+/* Keep both ends of the thread and the last handhold in view. */
+#hud.gripping :is(#message, #region, #pickup) {
+  display: none;
+}
 #pickup {
   top: 31%;
   font-size: 1.7em;

@@ -561,13 +561,131 @@
       },
     }
   }
+  // The painted take-off sits just inside the real edge, aimed at the next landing.
+  function chevron(g, color, x, y, z, yaw) {
+    const mark = group(g, x, y, z)
+    mark.rotation.y = yaw
+    for (const side of [-1, 1])
+      box(mark, color, side * 0.17, 0, 0, 0.13, 0.012, 0.49).rotation.y = -side * 0.86
+  }
+  function summitDeck(g, q, pads) {
+    const { w, d, y, scenery } = q,
+      i = pads.indexOf(q),
+      next = i < 5 ? pads[i + 1] : null
+    const [base, top, paint] = {
+      mill: [shoe, 0xedab58, red],
+      pier: [0x185570, 0xf0be75, 0x12659c],
+      snow: [0x779ab6, white, red],
+      shelf: [0xb25623, 0xffdc88, 0xa32e1f],
+      fair: [0x5b2661, 0xc35485, 0xfff2a0],
+      temple: [0x645844, 0xd7b877, 0x096356],
+      shaft: [0x304659, 0x68929e, 0xffda49],
+      asteroid: [0x473478, 0x9582d3, 0x91ffff],
+    }[scenery]
+    box(g, base, 0, -0.38, 0, w, 0.44, d)
+    box(g, q.kind === 'spring' ? red : top, 0, -0.08, 0, w, 0.16, d)
+    // End supports inside the deck so their upper faces never flicker through the landing.
+    const x = w * 0.38, z = d * 0.38, post = -(y + 0.4) / 2
+    if (scenery === 'mill' || scenery === 'pier') {
+      const pier = scenery === 'pier'
+      for (let j = -2; j <= 2; j++) box(g, shoe, 0, 0.003, j * d / 6, w, 0.006, 0.035)
+      for (const side of [-1, 1]) {
+        const dx = side * x
+        if (pier) {
+          for (const dz of [-z, z]) {
+            tube(g, shoe, dx, post, dz, 0.3, y - 0.4)
+            tube(g, cream, dx, -0.8, dz, 0.34, 0.16)
+          }
+          if (i >= 3) {
+            const reef = group(g, dx, -y, side * z)
+            rock(reef, 0x669ca0, 0, 0.15, 0, 1.2, 1, 1.1)
+            for (const j of [-1, 0, 1])
+              bar(reef, 0xff745d, [0, 0.3, 0], [j * 0.35, 1.45 - 0.3 * Math.abs(j), 0], 0.16)
+          }
+        } else {
+          box(g, shoe, dx, post, 0, 0.31, y - 0.4, 0.38)
+          bar(g, 0xa95626, [dx, -0.55, side * z], [dx, -Math.min(1.9, y), 0], 0.22)
+          box(g, red, dx, -0.34, d / 2, 0.33, 0.35, 0.06)
+          ball(g, cream, dx, -0.34, d / 2 + 0.03, 0.13)
+        }
+      }
+    } else if (scenery === 'snow' || scenery === 'asteroid') {
+      const snow = scenery === 'snow', h = snow ? y : Math.min(y, 2.1)
+      rock(g, base, 0, -(h + 0.3) / 2, 0, w, h - 0.3, d)
+      for (const side of [-1, 1]) {
+        rock(g, snow ? 0xaacad9 : 0x6550a5, x * side * 0.8, -0.51, 0, w * 0.44, 0.85, d)
+        if (snow) box(g, red, x * side, -0.24, d / 2, 0.19, 0.42, 0.05)
+        else {
+          tube(g, 0x6c58a5, x * side, 0.003, -z * 0.64, 0.31, 0.006)
+          rock(g, paint, side * x, -0.63, z, 0.35, 0.66, 0.36)
+        }
+      }
+    } else if (scenery === 'shelf') {
+      for (const side of [-1, 1]) {
+        box(g, shoe, side * x, post, -z, 0.22, y - 0.4, 0.26)
+        bar(g, base, [side * x, -0.52, z], [side * x, -Math.min(y, 1.95), -z], 0.17)
+        ball(g, gold, side * x, -0.34, d / 2, 0.189)
+      }
+      if (q.kind === 'spring')
+        for (const side of [-1, 1]) box(g, cream, side * x, 0.005, 0, 0.22, 0.01, d)
+    } else if (scenery === 'fair') {
+      for (const side of [-1, 1]) {
+        tube(g, base, side * x, post, 0, 0.2, y - 0.4)
+        bar(g, 0xaa4883, [side * x, -y, 0], [-side * x, -0.58, 0], 0.13)
+        for (let j = -2; j <= 2; j++) {
+          ball(g, paint, j * x / 2, -0.3, side * d / 2, 0.19)
+          ball(g, 0xffab4e, side * w / 2, -0.3, j * z / 2, 0.19)
+        }
+      }
+    } else if (scenery === 'temple') {
+      const levels = i + 1, rise = (y - 0.4) / levels
+      for (let j = 0; j < levels; j++) {
+        const width = 0.58 + 0.37 * (1 - j / levels)
+        box(g, j % 2 ? 0x968356 : 0xb39b65, 0, -y + (j + 0.5) * rise, 0, w * width, rise, d * width)
+      }
+      if (i === 2) {
+        const shrine = group(g, 4, -y, -1.55)
+        for (let j = 0; j < 4; j++)
+          box(shrine, j % 2 ? 0x968356 : 0xb39b65, 0, j * 0.55 + 0.275, 0, 3.9 - j * 0.56, 0.55, 5 - j * 0.72)
+        tube(shrine, paint, 0, 2.24, 0, 1.96, 0.09)
+        rock(shrine, 0x369a83, 0, 2.7, 0, 1.3, 1.33, 1.3)
+      }
+      box(g, paint, 0, -0.43, 0, w + 0.04, 0.11, d + 0.04)
+      paw(g, 0, -0.29, d * 0.5 + 0.04, 0.52, gold)
+    } else if (scenery === 'shaft') {
+      if (i === 0) {
+        const axle = group(g, (pads[2].x - q.x) / 2, -y, (pads[2].z - q.z) / 2)
+        tube(axle, 0x8fabb8, 0, 1.8, 0, 0.56, 3.6)
+        for (const h of [0.3, 2.6, 3.6]) tube(axle, gold, 0, h, 0, 0.83, 0.15)
+      }
+      // Put the guard on the outer side, clear of both jump directions.
+      const side = i === 1 || i === 2 ? 1 : -1
+      for (const dz of [-z, z]) {
+        box(g, base, 0, post, dz, w * 0.36, y - 0.4, 0.25)
+        tube(g, base, side * w / 2, 0.32, dz, 0.1, 0.64)
+      }
+      box(g, paint, side * w / 2, 0.63, 0, 0.12, 0.12, 2 * z + 0.1)
+      for (let j = -2; j <= 2; j++)
+        box(g, gold, j * x / 2, -0.37, d / 2, 0.16, 0.39, 0.04).rotation.z = -0.39
+    }
+    if (next) {
+      const dx = next.x - q.x, dz = next.z - q.z
+      const k = Math.max(Math.abs(dx) / (w / 2 - 0.4), Math.abs(dz) / (d / 2 - 0.4))
+      chevron(g, q.kind === 'spring' ? cream : paint, dx / k, 0.016, dz / k, Math.atan2(dx, dz))
+    }
+  }
   function landscape(s, a) {
     const { solid: g, live, anim } = s,
       { map: m, id, record: r } = a,
       w = worlds[id]
+    // The ship and the pier are distinct routes across the bay. Keep their silhouettes
+    // visible from the entrance without raising the draw distance of the entire island.
+    const coast = id === 2 ? group(g) : null
+    if (coast) s.scene.fog.far = 105
     const night = id === 5 || id === 8
     for (const q of m.props) {
-      const h = prop(g, q.kind, q.x, q.z, q.size, (fn) => anim(() => fn(a.clock)))
+      const parent = coast && q.kind === 'Piratenschiff' ? coast : g
+      const h = prop(parent, q.kind, q.x, q.z, q.size, (fn) => anim(() => fn(a.clock)))
       if (!id && worlds.some((w) => w.ride === q.kind)) h.rotation.y = Math.atan2(-q.x, -q.z)
       shadow(g, q.x, q.z, q.size * 7, 5 * q.size)
       if (
@@ -614,8 +732,9 @@
         z = rand(i + 327) * 76 - 38
       if (
         m.water.some((p) => MT.inside({ x, z }, p)) ||
+        m.pads.some((q) => q.scenery && MT.inside({ x, z }, q, 1)) ||
         m.items.some((q) => D(q, { x, z }) < 1.5) ||
-        m.spots.some((q) => D(q, { x, z }) < 2.8)
+        m.spots.some((q) => D(q, { x, z }) < (q.type === 'mill' ? 4.8 : 2.8))
       )
         continue
       if (i < 20 && Math.hypot(x, z) > 12 && id !== 7 && id !== 4 && id !== 8) {
@@ -680,19 +799,20 @@
     for (const q of m.pads) {
       if (q.kind === 'bowl') continue
       const lift = q.kind === 'lift',
-        platform = group(lift || q.motion ? live : g, q.x, q.y, q.z)
+        deck = id === 2 && q.kind === 'island' && q.z === -15,
+        parent = lift || q.motion ? live : deck || q.scenery === 'pier' ? coast : g,
+        platform = group(parent, q.x, q.y, q.z)
       if (q.motion)
         anim(() => {
           platform.position.x = q.x
         })
       if (lift) anim(() => (platform.visible = !!(a.lever || r.can8)))
-      const deck = id === 2 && q.kind === 'island' && q.z === -15
+      shadow(g, q.x, q.z, q.w + 1, q.d + 1)
+      if (q.scenery) {
+        summitDeck(platform, q, m.pads)
+        continue
+      }
       const h = deck ? 0.32 : ['climb', 'hay', 'ruin', 'island'].includes(q.kind) ? q.y : 0.716
-      if (q.kind === 'step' && [1, 3, 6, 7].includes(id))
-        for (const side of [-1, 1]) {
-          tube(platform, id === 3 ? 0xa0cbe7 : shoe, q.w * 0.36 * side, -q.y / 2, 0, 0.31, q.y)
-          box(platform, cream, side * q.w * 0.37, -0.282, q.d / 2 + 0.014, 0.23, 0.257, 0.046)
-        }
       const finish = {
         hay: [0xdaa333, 0xffde65],
         island: deck ? [shoe, 0xbd703b] : [0xba6b3b, 0xffe19b],
@@ -747,12 +867,21 @@
           )
       if (q.kind === 'hay')
         for (let j of [-1, 1]) box(platform, shoe, j * 0.976, -0.57, 0, 0.148, 1.231, q.d + 0.149)
-      if (q.kind === 'belt')
-        for (let j = -2; j <= 2; j++) box(platform, 0x233f56, j * 0.79, 0.02, 0, 0.172, 0.042, q.d)
+      if (q.kind === 'belt') {
+        const pitch = q.w / 5, stripes = group(live, q.x, q.y + 0.02, q.z)
+        for (let j = 0; j < 5; j++) box(stripes, 0x233f56, j * pitch, 0, 0, 0.172, 0.026, q.d)
+        batch(stripes)
+        anim(() => {
+          stripes.position.x = q.x - q.w / 2 + (a.clock * q.beltSpeed) % pitch
+        })
+      }
       if (q.kind === 'climb') for (let i = 1; i < 6; i++) paw(platform, 0, -i, q.d * 0.5 + 0.05, 0.817)
       if (q.kind === 'spring')
         for (let i = -1; i <= 1; i++) box(platform, cream, i * 0.83, 0.012, 0, 0.227, 0.027, q.d)
-      shadow(g, q.x, q.z, q.w + 1, q.d + 1)
+    }
+    if (coast) {
+      s.landmarks = batch(coast, true)
+      for (const cell of s.landmarks) cell.userData.landmark = true
     }
     for (const q of m.spots) {
       const { x, z, type, n } = q
@@ -764,7 +893,7 @@
         ? n + ' · ' + worlds[n].entry + (off ? '  •  ' + worlds[n].cost + ' Dosen' : '')
         : type === 'guide'
           ? 'Teamprüfung'
-          : q.label
+          : type === 'mill' ? 'Mühlenaufwind' : q.label
       const sign = billboard(
         live,
         x,
@@ -783,7 +912,8 @@
       }
       anim((t) => {
         sign.visible =
-          D(a.p, q) < (portal ? 33 : type === 'photo' ? 5 : 17) &&
+          D(a.p, q) < (portal ? 33 : type === 'photo' || (id === 2 && type === 'npc') ? 5 : 17) &&
+          !(type === 'guide' && (a.p.climb || a.p.swing)) &&
           !(type === 'boss' && r.can9) &&
           !(
             id === 2 &&
@@ -844,6 +974,24 @@
       const h = m.hook
       hoop(g, gold, h.x, h.y, h.z, 2.7)
       ball(g, red, h.x, h.y, h.z, 0.979)
+      if (id === 4) {
+        // Read the approach until the catch, then hold that direction across the centre.
+        const { start, goal } = MT.swingTrial, band = group(live, h.x, 0.143, h.z)
+        const green = 0x5ede43
+        box(band, gold, -start - 1.65, 0, 0, 3.3, 0.04, 0.43)
+        box(band, green, goal + 1.65, 0, 0, 3.3, 0.04, 0.43)
+        for (const side of [-1, 1]) {
+          box(band, side < 0 ? gold : green, side < 0 ? -start : goal, 0, 0, 0.18, 0.05, 2.15)
+          chevron(band, cream, side * 0.68 - 0.6, 0, 0, pi / 2)
+        }
+        batch(band)
+        anim(() => {
+          if (a.p.swing || a.p.ground) {
+            const from = a.p.swing?.from ?? Math.sign(a.p.x - h.x)
+            band.rotation.y = from > 0 ? pi : 0
+          }
+        })
+      }
     }
     if (!id) {
       const demo = group(live)
@@ -854,8 +1002,10 @@
       const d = m.stops[3],
         c = m.stops[2],
         p = m.plate || d
-      tube(g, red, p.x, 0.046, p.z, 3.34, 0.086)
-      tube(g, gold, p.x, 0.1, p.z, 2.775, 0.033)
+      if (id !== 4) {
+        tube(g, red, p.x, 0.046, p.z, 3.34, 0.086)
+        tube(g, gold, p.x, 0.1, p.z, 2.775, 0.033)
+      }
       if ([2, 5].includes(id))
         hoop(g, teal, d.x, id === 2 ? 1.6 : 3.715, d.z, 3.92, 4, 3).rotation.y = pi / 2
       if (id === 6) {
@@ -947,20 +1097,65 @@
       ted = cast(live, 'Ted'),
       ms = shadow(live, 0, 0, 2.5, 1.75),
       ts = shadow(live, 0, 0, 1.49, 1.23)
+    stage.martinActor = martin
     stage.tedActor = ted
+    ms.name = 'Schatten Martin'
+    ts.name = 'Schatten Ted'
+    const calm = stage.reducedMotion
+    function chooseGrip(actor, p) {
+      const swing = p?.swing
+      if (swing === actor.hold) return
+      actor.hold = swing
+      if (!swing) return
+      // Pick the near hand once. Orbiting the camera must never swap a loaded hand.
+      const yaw = swing.nx || swing.nz ? Math.atan2(-swing.nx, -swing.nz) : p.yaw
+      const side = Math.sin(stage.yaw - yaw) < 0 ? -1 : 1
+      actor.root.userData.hand = side
+      actor.grip.name = ''
+      actor.grip = actor.grips[side === 1 ? 1 : 0]
+      actor.grip.name = 'Griff ' + actor.root.userData.cast
+      // Keep the last visible wrist position even when catching straight out of a swim.
+      actor.catchPose = [actor.body, actor.grip.parent].map((joint) => ({
+        joint, position: joint.position.clone(), rotation: joint.quaternion.clone(),
+      }))
+    }
+    function reach(actor) {
+      if (!actor.hold || actor.hold.time >= 0.14) return
+      const remaining = 1 - T.MathUtils.smoothstep(actor.hold.time, 0, 0.14)
+      for (const { joint, position, rotation } of actor.catchPose) {
+        joint.position.lerp(position, remaining)
+        joint.quaternion.slerp(rotation, remaining)
+      }
+    }
+    function yarn(actor, name) {
+      const rope = tube(live, red, 0, 0, 0, 0.067, 1),
+        hand = vec(), line = vec(), up = vec(0, 1, 0)
+      rope.name = 'Wollfaden ' + name
+      actor.grip = actor.grips[1]
+      actor.grip.name = 'Griff ' + name
+      return (p) => {
+        rope.visible = !!(p?.swing && actor.root.visible && a.map.hook)
+        if (!rope.visible) return
+        actor.grip.getWorldPosition(hand)
+        line.copy(a.map.hook).sub(hand)
+        rope.position.copy(hand).addScaledVector(line, 0.5)
+        rope.scale.y = line.length()
+        rope.quaternion.setFromUnitVectors(up, line.normalize())
+      }
+    }
+    const martinThread = yarn(martin, 'Martin'), tedThread = yarn(ted, 'Ted')
     if (a.map.vault && a.id <= 4) {
       const transform = MT.disguise(live, a.id)
       anim((t) => transform(t, a))
     }
     const carton = group(live),
-      wing = group(martin.body, 0, 1.96, 0),
-      rope = tube(live, red, 0, 0, 0, 0.067, 1)
+      wing = group(martin.body, 0, 1.96, 0)
     box(carton, 0xc77e39, 0, 0.798, 0, 1.62, 1.6, 1.62)
     box(carton, 0xf2bd70, 0, 1.606, 0, 0.252, 0.045, 1.65)
     box(carton, dark, 0, 1.194, 0.823, 0.927, 0.228, 0.024)
     eyes(carton, 0.228, 1.196, 0.839)
     for (let j of [-1, 1]) {
-      bar(wing, shoe, [0, -1, 0], [j * 1.604, 0.224, 0], 0.075)
+      bar(wing, shoe, [j * 0.951, -1.343, 0.035], [j * 1.604, 0.224, 0], 0.075)
       ball(wing, j === 1 ? gold : red, j * 0.817, 0.234, 0, 2.223, 0.186, 1.67).rotation.z = j * 0.159
     }
     const arrow = group(live)
@@ -992,8 +1187,8 @@
             (o) =>
               !o.off &&
               (o.kind !== 'lift' || a.lever || (!a.map.room && a.record.can8)) &&
-              MT.inside(p, o) &&
-              p.y >= o.y - 0.05,
+              MT.inside(p, o, 0.18) &&
+              (p.y >= o.y - 0.075 || (p.climbPad === o && p.ledge >= 0.4)),
           )
           .map((o) => o.y),
         a.map.water.some((o) => MT.inside(p, o)) ? a.tide : 0,
@@ -1005,6 +1200,8 @@
       const p = a.p,
         m = a.martin,
         k = a.ted || m
+      chooseGrip(martin, m)
+      chooseGrip(ted, a.ted)
       prize.visible = !!p.cheer || (!a.id && a.save.ending && D(p, { x: 14, z: 11.5 }) < 4)
       if (prize.visible) {
         prize.position.set(p.x, p.y + 2.96 + 0.14 * Math.cos(t * 4), p.z)
@@ -1027,7 +1224,7 @@
       swoosh.rotation.y = Math.sin(t * 24) * 0.2
       dust.forEach((m, j) => {
         const u = (t * 2 + j * 0.2) % 1
-        m.visible = !!((p.ground && p.moving > 0.55) || p.dive)
+        m.visible = !calm.matches && !!((p.footing && !p.swim && p.moving > 0.55) || p.dive)
         if (m.visible) {
           m.position.set(
             p.x - u * Math.sin(p.yaw) + 0.2 * Math.cos(j * 3),
@@ -1044,15 +1241,13 @@
         throwFish.rotation.z = t * 12
       }
       martin.root.visible = !m.hidden && !a.tiny
-      martin.root.position.set(
-        m.x,
-        m.y + (a.driving ? 1.13 : 0) - (m.dive ? 1.61 : m.swim ? 0.525 : 0),
-        m.z,
-      )
+      const dip = m.swing ? (m.swing.dip || 0) * (1 - m.swing.pull) : m.dive ? 1.61 : m.swim ? 0.525 : 0
+      martin.root.position.set(m.x, m.y + (a.driving ? 1.13 : 0) - dip, m.z)
       martin.root.rotation.y = m.yaw
       const threat = a.boss || a.map.foes.find((q) => !q.stun && D(k, q) < 5)
       m.alert = k.alert = !!threat
-      martin.animate(t, m, stage.talk === 'Martin', a.carry)
+      martin.animate(t, m, stage.talk === 'Martin', a.carry, calm.matches)
+      reach(martin)
       foot(ms, m)
       carton.visible = p.hidden && !a.tiny
       carton.position.copy(p)
@@ -1060,14 +1255,8 @@
       ted.root.visible = !k.hidden && !a.tiny
       ts.visible = !!a.ted
       wing.visible = !a.tiny && (!!m.glide || (!!a.flight && a.id === 1))
-      rope.visible = !!m.swing
-      if (m.swing) {
-        const v = vec().copy(a.map.hook),
-          u = vec(m.x, m.y + 1.6, m.z)
-        rope.position.copy(u).lerp(v, 0.5)
-        rope.scale.y = u.distanceTo(v)
-        rope.quaternion.setFromUnitVectors(vec(0, 1, 0), v.sub(u).normalize())
-      }
+      if (wing.visible)
+        martin.arms.forEach((arm, i) => arm.rotation.set(0, 0, (i ? 1 : -1) * pi / 2))
       const fish = threat || a.map.items.find((q) => q.type === 'fish' && !a.record[q.key] && D(k, q) < 4)
       const look = fish
         ? clamp(Math.sin(Math.atan2(fish.x - k.x, fish.z - k.z) - k.yaw - (a.ted ? 0 : pi)), -0.8, 0.8)
@@ -1103,7 +1292,15 @@
       ted.animate(t, k, !a.ted, look, stage.talk === 'Ted', {
         food: Math.min(1, foodTime * 1.6),
         dim: stage.night || a.map.vault,
+        hook: a.map.hook,
+        shoulder: m.swing || m.coast ? martin.root.userData.hand : Math.sign(Math.sin(stage.yaw - m.yaw)),
+        calm: calm.matches,
+        dt,
       })
+      // Read the animated hand and paw after both screen-space separation offsets.
+      reach(ted)
+      martinThread(m)
+      tedThread(a.ted)
       const target = a.radar && a.target()
       arrow.visible = !!target
       if (target) {
@@ -1115,6 +1312,7 @@
   class Stage {
     constructor(canvas) {
       this.canvas = canvas
+      this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
       this.renderer = new T.WebGLRenderer({
         canvas,
         antialias: true,
@@ -1160,15 +1358,19 @@
       this.a = a
       this.run = 0
       this.menu = !a
-      this.yaw = 0
-      this.pitch = 0.334
+      const bayEntrance = a?.id === 2 && !a.map.room && a.p.z === 33
+      this.yaw = bayEntrance ? 0.36 : 0
+      this.pitch = bayEntrance ? 0.29 : 0.334
       this.range = 7.65
+      this.manualOrbit = false
       this.focus = null
       this.arm = null
       this.hits = []
       this.blocks = []
+      this.landmarks = []
       this.sparkle = null
       this.tedHit = this.petTed = null
+      this.martinActor = null
       this.tedClose = null
       this.scene = new T.Scene()
       this.live = group(this.scene)
@@ -1190,7 +1392,7 @@
         }
         duo(this, a)
       }
-      this.cells = batch(this.solid, !this.menu)
+      this.cells = batch(this.solid, !this.menu).concat(this.landmarks)
     }
     pick(x, y) {
       const ray = new T.Raycaster()
@@ -1223,9 +1425,8 @@
         )
         cam.lookAt(x - r * 0.728, thin ? 1.948 : 1.529 + r * 0.14, 0)
       } else {
-        const a = this.a,
-          p = a.p,
-          dist = this.range + Math.min(1.5, p.y * 0.17) + a.look * 0.833 + (a.boss ? 4 : 0)
+        const a = this.a, p = a.p
+        let dist = this.range + Math.min(1.5, p.y * 0.17) + a.look * 0.833 + (a.boss ? 4 : 0)
         this.canvas.style.filter = p.dive ? 'saturate(.68) hue-rotate(18deg) brightness(.75)' : ''
         cam.fov = asp < 0.92 ? 66 : 53
         const at = vec(
@@ -1233,9 +1434,44 @@
           p.y * 0.94 + (a.tiny ? 0.55 : p.cat ? 0.84 : 1.29),
           p.z + clamp(p.vz * 0.072, -0.75, 0.75),
         )
+        // Share the frame with the landing, keeping stick axes and manual orbit unchanged.
+        // Remember the spring as a take-off even though it never reports a grounded frame.
+        const floor = p.support || (!p.ground && p.takeoff)
+        const index = floor?.scenery ? a.map.pads.indexOf(floor) : -1
+        const next = index >= 0 && index < 5 ? a.map.pads[index + 1] : null
+        // At rest on the mill, show where the unlocked updraft starts.
+        // A manual camera move always takes priority, including on the way up.
+        let lift = 0, extra = 0
+        if (index === 5 && a.id === 1 && a.record.can10 && p.ground && p.idle > 0.45 &&
+            !this.manualOrbit && !this.reducedMotion.matches) {
+          const wind = a.map.spots.find(q => q.type === 'mill')
+          const angle = Math.atan2(p.x - wind.x, p.z - wind.z) - (asp < 0.92 ? 0.34 : 0.46) - this.yaw
+          this.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 1.7))
+          lift = 0.18
+          extra = asp < 0.92 ? 3.7 : 1.45
+        }
+        if (next && D(p, next) < 9) {
+          const dx = next.x - p.x, dz = next.z - p.z
+          const across = Math.abs(dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw))
+          at.x += dx * 0.43
+          at.z += dz * 0.43
+          at.y += (next.y + 0.42 - at.y) * 0.35
+          lift = this.reducedMotion.matches ? 0.15 : 0.27
+          extra = asp < 0.92 ? 1.45 + across * 0.68 : 0.85
+        } else if (a.map.hook && a.has(7)) {
+          const h = a.map.hook, weight = p.swing ? 1 : clamp((8 - D(p, h)) / 3, 0, 1)
+          at.x += (h.x - p.x) * 0.32 * weight
+          at.z += (h.z - p.z) * 0.32 * weight
+          at.y += (h.y - at.y) * 0.34 * weight
+          extra = (asp < 0.92 ? 4.8 : 2.3) * weight
+        }
+        const ease = this.focus ? 1 - Math.exp(-dt * 8) : 1
+        this.lift = (this.lift || 0) * (1 - ease) + lift * ease
+        this.extra = (this.extra || 0) * (1 - ease) + extra * ease
+        dist += this.extra
         if (!this.focus) this.focus = at
         this.focus.lerp(at, 1 - Math.exp(-dt * 15))
-        const pitch = clamp(this.pitch + (a.boss ? 0.27 : 0) + (p.vy < -4 ? 0.07 : 0), -0.08, 1.25)
+        const pitch = clamp(this.pitch + this.lift + (a.boss ? 0.27 : 0) + (p.vy < -4 ? 0.07 : 0), -0.08, 1.25)
         const dir = vec(
           Math.sin(this.yaw) * Math.cos(pitch),
           Math.sin(pitch),
@@ -1272,6 +1508,7 @@
         cam.lookAt(this.focus)
         for (const cell of this.cells)
           cell.visible =
+            cell.userData.landmark ||
             cell.boundingSphere.center.distanceTo(cam.position) <
             [27, 43, 63][this.quality] + cell.boundingSphere.radius
       }

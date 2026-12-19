@@ -62,6 +62,20 @@
   }
   const maxWorld = (s) => Math.max(...s.visited)
   const open = (s, i) => total(s, 'can') >= worlds[i].cost
+  const swingTrial = { start: 2.75, goal: 1.25, height: 0.55 }
+  const smooth = (t) => t * t * (3 - 2 * t)
+  function stopCoast(p) {
+    if (!p.coast) return
+    p.coast = false
+    p.vx = p.vz = 0
+  }
+  function landingSound(p, q) {
+    if (p.swim) return 'splash'
+    if (p.stamp) return 'boom'
+    if (['mill', 'pier', 'shelf'].includes(q?.scenery) || ['raft', 'island'].includes(q?.kind)) return 'wood'
+    if (['fair', 'shaft'].includes(q?.scenery) || ['belt', 'duct', 'lift'].includes(q?.kind)) return 'metal'
+    return 'land'
+  }
   const hero = (q, cat = false) => ({
     ...point(q.x, q.z, q.y),
     cat,
@@ -72,6 +86,11 @@
     ground: true,
     stride: 0,
     moving: 0,
+    swing: null,
+    coast: false,
+    footing: false,
+    land: 0,
+    ledge: 0,
     sprint: 0,
     idle: 0,
     jumps: 0,
@@ -236,12 +255,71 @@
       } while (!this.has(this.special))
       this.hint('Ted · ' + skills[this.special][0])
     }
-    use(i) {
+    use(i, cue = 'skill' + i) {
       if (!this.has(i)) return false
-      this.sound('skill' + i)
+      if (cue) this.sound(cue)
       if (!this.save.trained.includes(i)) this.save.trained.push(i)
       this.event('learned', i)
       return true
+    }
+    grab(p) {
+      const h = this.map.hook
+      if (!h || p.swing || this.carry || this.returning || D(p, h) >= 7 || !this.use(7, null)) return
+      const dx = p.x - h.x, dz = p.z - h.z, radius = Math.hypot(dx, dz)
+      // Swing in the vertical plane through the actual catch, including diagonal approaches.
+      p.swing = {
+        start: point(p.x, p.z, p.y),
+        dip: p.dive ? 1.61 : p.swim ? 0.525 : 0,
+        from: Math.sign(dx),
+        nx: radius ? dx / radius : 0,
+        nz: radius ? dz / radius : 0,
+        amplitude: Math.asin(Math.min(0.86, radius / 6)),
+        time: 0, pull: 0, vx: 0, vy: 0, vz: 0,
+        eligible: Math.abs(dx) >= swingTrial.start,
+        crossed: false,
+      }
+      p.ground = p.swim = p.dive = p.footing = p.coast = p.hidden = false
+      p.climb = p.glide = p.autoGlide = p.stamp = p.landedStamp = p.duck = false
+      p.support = p.takeoff = p.climbPad = null
+      p.spin = p.roll = p.boost = p.land = p.ledge = p.idle = p.coyote = 0
+      p.vx = p.vy = p.vz = 0
+      p.jumps = Math.max(1, p.jumps)
+    }
+    release(p) {
+      const s = p.swing
+      if (!s) return
+      const scale = 16 / Math.max(16, Math.hypot(s.vx, s.vy, s.vz))
+      p.vx = s.vx * scale
+      p.vy = s.vy * scale
+      p.vz = s.vz * scale
+      p.swing = null
+      p.coast = true
+      this.sound('release')
+    }
+    pendulum(p, dt, held) {
+      const s = p.swing, h = this.map.hook
+      s.time += dt
+      const phase = Math.min(Math.PI, 2.7 * s.time)
+      const angle = s.amplitude * Math.cos(phase)
+      const radius = 6 * Math.sin(angle), drop = 6 * Math.cos(angle)
+      const pull = smooth(Math.min(1, s.time / 0.28))
+      if (s.pull < 1 && pull === 1) this.sound('tension')
+      s.pull = pull
+      p.x = s.start.x + (h.x + s.nx * radius - s.start.x) * pull
+      p.z = s.start.z + (h.z + s.nz * radius - s.start.z) * pull
+      p.y = s.start.y + (h.y - drop - s.start.y) * pull
+      // Only angular motion contributes momentum. Never launch with the take-up of the thread.
+      const rate = phase === Math.PI ? 0 : -2.7 * s.amplitude * Math.sin(phase) * pull
+      p.vx = s.vx = s.nx * drop * rate
+      p.vz = s.vz = s.nz * drop * rate
+      p.vy = s.vy = radius * rate
+      if (s.nx || s.nz) {
+        const turn = Math.atan2(-s.nx, -s.nz) - p.yaw
+        p.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 12))
+      }
+      p.steer.track(p, dt, 0, false)
+      if (s.eligible && s.from * (p.x - h.x) <= 0) s.crossed = true
+      if (!held || phase === Math.PI) this.release(p)
     }
     act(key) {
       let p = this.p
@@ -279,6 +357,7 @@
         return
       }
       if (this.flight) return
+      if (p.swing && key !== 'split' && key !== 'join') return
       if (this.driving) {
         if (key === 'use' || key === 'jump') {
           this.driving = false
@@ -301,6 +380,7 @@
       }
       if (key === 'use') {
         this.interact()
+        if (this.ride || this.flight) stopCoast(p)
         return
       }
       if (this.ride) {
@@ -314,12 +394,14 @@
       if (key === 'split' && (this.tiny || (this.boss && this.id !== 7)))
         return this.hint('Hier bleibt das Duo zusammen.')
       if (key === 'split' && this.has(10)) {
+        this.release(p)
         this.retryTime = 0
         if (!this.ted) {
           this.ted = hero(this.martin, true)
           this.ted.yaw = p.yaw
           this.ted.ground = p.ground
           this.ted.vy = p.vy
+          if (p.coast) Object.assign(this.ted, { coast: true, vx: p.vx, vz: p.vz, coyote: 0 })
           p.hidden = false
           this.hint('T wechselt · G ruft Ted · H folgt')
         }
@@ -334,6 +416,7 @@
         return
       }
       if (key === 'join' && this.ted) {
+        this.release(p)
         if (this.carry) this.drop()
         this.activeTed = false
         this.follow = true
@@ -398,11 +481,7 @@
         p.hidden = false
       }
       if (key === 'box' && !this.ted && this.use(8)) p.hidden = !p.hidden
-      if (key === 'rope' && this.map.hook && D(p, this.map.hook) < 7 && this.use(7)) {
-        p.swing = 0.01
-        p.from = p.x <= this.map.hook.x ? -1 : 1
-        p.ropeStart = point(p.x, p.z, p.y)
-      }
+      if (key === 'rope') this.grab(p)
       if (key === 'glide' && this.has(9) && !p.ground) p.autoGlide = true
     }
     drop(thrown = false) {
@@ -692,6 +771,14 @@
         map = this.map
       for (const k of ['spin', 'roll', 'boost', 'hit', 'cheer', 'toss'])
         p[k] = Math.max(0, (p[k] || 0) - dt)
+      if (p.swing) {
+        this.pendulum(p, dt, held.rope)
+        return
+      }
+      if (p.land) {
+        p.landTime = Math.max(0, p.landTime - dt)
+        p.land = p.ground ? p.impact * smooth(p.landTime / p.landDuration) : 0
+      }
       let x = held.x || 0,
         z = held.z || 0
       if (p !== this.p && this.follow) {
@@ -743,13 +830,22 @@
       const ox = p.x,
         oz = p.z,
         oy = p.y
-      p.steer.steer(p, p.ice ? dt * 0.21 : dt, x * speed, z * speed, running)
+      if (p.coast) {
+        // In flight, input can turn the velocity gradually. An idle stick does not brake.
+        if (x || z) {
+          const dx = x * speed - p.vx, dz = z * speed - p.vz
+          const amount = Math.min(1, (dt * 15 * Math.hypot(x, z)) / Math.max(0.001, Math.hypot(dx, dz)))
+          p.vx += dx * amount
+          p.vz += dz * amount
+        }
+      } else p.steer.steer(p, p.ice ? dt * 0.21 : dt, x * speed, z * speed, running)
       if (x || z)
         p.yaw +=
           Math.atan2(Math.sin(Math.atan2(x, z) - p.yaw), Math.cos(Math.atan2(x, z) - p.yaw)) *
           Math.min(1, dt * 19)
       p.x = clamp(p.x + p.vx * dt, -39, 39)
       p.z = clamp(p.z + p.vz * dt, -39, 39)
+      if (Math.abs(p.x) === 39 || Math.abs(p.z) === 39) stopCoast(p)
       if (map.arena) {
         p.x = clamp(p.x, -11.5, 11.5)
         p.z = clamp(p.z, -11.5, 11.5)
@@ -768,11 +864,16 @@
           return
         }
       }
-      if (map.block) MT.push(this, p, dt, held, oz)
+      if (map.block) {
+        const before = p.z
+        MT.push(this, p, dt, held, oz)
+        if (p.z !== before) stopCoast(p)
+      }
       if (p.y < 2.7)
         for (const obstacle of map.obstacles) {
           const d = D(p, obstacle)
           if (d >= obstacle.radius) continue
+          stopCoast(p)
           const angle = d > 0.001 ? Math.atan2(p.z - obstacle.z, p.x - obstacle.x) : 0
           const steer = p !== this.p ? dt * 3 : 0
           p.x = obstacle.x + Math.cos(angle + steer) * obstacle.radius
@@ -786,10 +887,14 @@
         ) {
           p.x = ox
           if (inside(p, wall, 0.28)) p.z = oz
+          stopCoast(p)
         }
       let floor = 0,
         under = null
+      const priorClimb = p.climbPad
+      p.climbPad = null
       p.climb = false
+      p.ledge = 0
       const wet = map.water.some((q) => inside(p, q))
       if (wet) floor = this.tide
       p.swim = wet && p.y <= floor + 0.05
@@ -802,19 +907,35 @@
           p.vz = 0
         }
       }
-      if (map.arena) MT.conveyor(this, p, dt)
+      // Hay bales have moved both feet before ox/oz were taken. Count only
+      // additional displacement applied during this step as ground transport.
+      let carriedX = 0, carriedZ = 0
+      if (map.arena) {
+        const before = p.z
+        MT.conveyor(this, p, dt)
+        carriedZ = p.z - before
+      }
       for (const q of map.pads) {
         if (q.off || (q.kind === 'lift' && !this.lever && (map.room || !this.record.can8))) continue
         if (q.kind === 'climb' && inside(p, q, 0.9) && p.y < q.y && held.use && this.has(3)) {
-          p.climb = true
-          p.vy = 5
-          if (!p.climbing) this.use(3)
-          if (q.y - p.y < 0.13) {
-            p.x = q.x
-            p.z = q.z
-            p.y = q.y
-            p.vy = 0
+          stopCoast(p)
+          if (priorClimb !== q) {
+            this.use(3, null)
+            p.stride = 0
           }
+          p.climb = true
+          p.climbPad = q
+          p.vx = p.vz = 0
+          p.yaw = Math.PI
+          p.y = Math.min(q.y, oy + dt * 5)
+          if (q.y - p.y < 1e-8) p.y = q.y
+          p.vy = p.y === q.y ? 0 : 5
+          p.ledge = clamp(1 - (q.y - p.y), 0, 1)
+          const reach = 1 - Math.exp(-dt * 24)
+          p.x += (q.x - p.x) * reach
+          const face = q.z + q.d / 2 + 0.52
+          p.z += (face - p.z) * reach
+          if (p.ledge) p.z = face - 1.3 * smooth(p.ledge)
         }
         if (inside(p, q, 0.18) && q.y <= p.y + 0.075 && q.y > floor) {
           floor = q.y
@@ -822,26 +943,11 @@
           p.swim = false
         }
       }
-      p.climbing = p.climb
       p.glide = !!((held.jump || p.autoGlide) && p.vy < 0 && this.has(9) && !p.cat && !p.stamp && !p.ground)
       if (p.glide && !p.wasGlide) this.use(9)
       p.wasGlide = p.glide
-      if (p.swing) {
-        const h = map.hook
-        p.swing += dt * 2.4
-        const angle = Math.cos(p.swing) * 1.02
-        const ease = Math.min(1, p.swing / 0.93)
-        p.x = p.ropeStart.x * (1 - ease) + (h.x + p.from * Math.sin(angle) * 6) * ease
-        p.z = p.ropeStart.z * (1 - ease) + h.z * ease
-        p.y = p.ropeStart.y * (1 - ease) + (h.y - Math.cos(angle) * 6) * ease
-        p.vy = 0
-        if (p.swing > Math.PI || (!held.rope && p.swing > 0.3)) {
-          p.swing = 0
-          p.vy = 6
-          p.vx = -p.from * 9
-        }
-      } else {
-        if (!p.climb) p.vy -= dt * (this.boss?.gravity || (this.id === 8 ? 12 : 25))
+      if (!p.climb) {
+        p.vy -= dt * (this.boss?.gravity || (this.id === 8 ? 12 : 25))
         if (p.glide) p.vy = Math.max(p.vy, this.save.records[4].pack0 ? -1.55 : -2.15)
         if (
           p.glide &&
@@ -856,8 +962,15 @@
         p.y += p.vy * dt
       }
       p.landedStamp = false
+      const wasGrounded = p.ground
       if (p.y <= floor + 0.001 && p.vy <= 0) {
-        if (!p.ground && p.vy < -5) this.sound(p.stamp ? 'boom' : 'land')
+        stopCoast(p)
+        p.swim = wet && !under && floor === this.tide
+        if (!wasGrounded && !p.climb && p.vy < -1 && under?.kind !== 'spring') {
+          p.land = p.impact = clamp(-p.vy / 16, 0.16, 1)
+          p.landTime = p.landDuration = 0.08 + 0.07 * p.impact
+          this.sound(landingSound(p, under))
+        }
         p.landedStamp = !!p.stamp
         p.y = floor
         p.ground = true
@@ -865,12 +978,17 @@
         p.stamp = p.autoGlide = false
         p.vy = 0
         p.coyote = 0.11
+        p.takeoff = under
         if (under?.kind === 'spring') {
           p.vy = 16
           p.ground = false
           this.sound('skill0')
         }
-        if (under?.kind === 'belt') p.x += dt * 2.5
+        if (under?.kind === 'belt') {
+          const before = p.x
+          p.x = clamp(p.x + dt * under.beltSpeed, -39, 39)
+          carriedX = p.x - before
+        }
       } else {
         p.ground = false
         p.coyote = Math.max(0, p.coyote - dt)
@@ -889,13 +1007,17 @@
       p.ice = (under?.kind === 'ice' || (map.arena && this.boss?.slip)) && p.ground
       p.tired = this.hp === 1 && p.ground
       p.dive = !!(p.swim && held.crouch)
-      const delta = Math.hypot(ox - p.x, oz - p.z)
-      p.steer.track(p, dt, delta, running)
-      p.idle = delta > 0.002 || Math.abs(oy - p.y) > 0.01 ? 0 : p.idle + dt
-      const step = Math.floor(p.stride / Math.PI)
-      p.stride += delta * 2
-      if (p === this.p && step !== Math.floor(p.stride / Math.PI) && p.ground)
-        this.sound(p.swim ? 'water' : 'step')
+      const delta = Math.hypot(p.x - ox - carriedX, p.z - oz - carriedZ)
+      p.footing = wasGrounded && p.ground && !p.climb && delta > 0.00001
+      p.steer.track(p, dt, p.footing ? delta : 0, running)
+      p.idle = p.footing || !p.ground || p.climb ? 0 : p.idle + dt
+      // Hand contact is at maximum reach, half a phase before the next diagonal.
+      const offset = p.climb ? 0.5 : 0
+      const step = Math.floor(p.stride / Math.PI + offset + 1e-8)
+      if (p.climb) p.stride += (p.y - oy) * Math.PI
+      else if (p.footing) p.stride += delta * 2
+      if (p === this.p && step !== Math.floor(p.stride / Math.PI + offset + 1e-8))
+        this.sound(p.climb ? 'grip' : p.swim ? 'water' : 'step')
     }
     hurt() {
       if (this.inv) return
@@ -1017,7 +1139,8 @@
             near && p.landedStamp,
             near && p.boost,
             near && p.y >= 5.95 && p.climb,
-            near && p.swing,
+            p.swing?.crossed && !this.ted && p.y > swingTrial.height &&
+              (map.hook.x - p.x) * p.swing.from >= swingTrial.goal,
             near && p.glide && p.y > 2,
             near && p.hidden,
             this.lever && !this.ted && p.y >= 3 && D(p, { x: d.x, z: d.z - 6 }) < 2,
@@ -1075,6 +1198,7 @@
     }
   }
   Object.assign(MT, {
+    swingTrial,
     restore,
     limits,
     quota,

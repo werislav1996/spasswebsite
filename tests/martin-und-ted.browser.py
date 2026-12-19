@@ -15,8 +15,12 @@ class Handler(SimpleHTTPRequestHandler):
         try: super().handle()
         except ConnectionError: pass
 
+class GameServer(ThreadingHTTPServer):
+    # Chromium can open more concurrent script connections than the default backlog of five.
+    request_queue_size=64
+
 errors=[]
-server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+server=GameServer(('127.0.0.1',0),Handler)
 Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_port}/'
 
@@ -158,6 +162,217 @@ def start(p,touch=False):
     }""")
     assert p.evaluate('a.id===0 && s.renderer.getContext() instanceof WebGL2RenderingContext')
 
+def check_landings(p):
+    # These are camera fixtures, separate from the input-only ascents in the Node test.
+    sample=p.evaluate("""() => {
+      for(let k=1;k<=4;k++)for(let n=0;n<10;n++)a.save.records[k]['can'+n]=true
+      const V=THREE.Vector3
+      const inFrame=v=>{
+        const pt=v.clone().project(s.camera)
+        return Math.max(Math.abs(pt.x),Math.abs(pt.y),Math.abs(pt.z))<1
+      }
+      let min=9, seen=0
+      for(let id=1;id<=8;id++){
+        if(!a.enter(id)) throw Error('world '+id)
+        for(let i=0;i<5;i++){
+          const q=a.map.pads[i], r=a.map.pads[i+1]
+          Object.assign(a.p,MT.point(q.x,q.z,q.y),{support:q,ground:true,vy:0})
+          s.arm=s.focus=null
+          s.draw(1,.1)
+          const foot=s.live.getObjectByName('Schatten Martin')
+          const sole=Math.min(...s.martinActor.legs.map(leg=>new THREE.Box3().setFromObject(leg,true).min.y))
+          if(!foot.visible || !inFrame(foot.position) || Math.abs(sole-q.y)>.10 ||
+             Math.hypot(foot.position.x-q.x,foot.position.z-q.z)>.01 ||
+             !(foot.position.y>q.y && foot.position.y<q.y+.15)) throw Error('contact '+[id,i,sole,q.y])
+          if(q.kind==='spring'){
+            a.tick(.01)
+            if(a.p.ground || a.p.takeoff!==q || a.p.vy<=0) throw Error('missing spring launch')
+            s.draw(1.01,.01)
+          }
+          // Sample the surface itself. A projected centre alone won't detect a cupboard in front.
+          let clear=0
+          const eye=s.camera.position, solid=s.cells.filter(mesh=>mesh.visible)
+          for(const x of [-.32,0,.32])for(const z of [-.32,0,.32]){
+            const pt=new V(r.x+x*r.w,r.y+.10,r.z+z*r.d)
+            if(!inFrame(pt)) continue
+            const ray=new THREE.Raycaster(eye,pt.clone().sub(eye).normalize(),0,eye.distanceTo(pt)-.01)
+            if(!ray.intersectObjects(solid,false).length) clear++
+          }
+          if(clear<5) throw Error('obstructed landing '+[id,i+1,clear])
+          min=Math.min(min,clear)
+          seen++
+        }
+        if(id===1){
+          const top=a.map.pads[5], wind=a.map.spots.find(o=>o.type==='mill')
+          Object.assign(a.p,MT.point(top.x,top.z,top.y),{support:top,idle:.6})
+          const yaw=s.yaw
+          s.draw(2,.1)
+          if(s.yaw!==yaw) throw Error('premature mill reveal')
+          a.record.can10=true
+          s.draw(4,2)
+          delete a.record.can10
+          if(!inFrame(new V(wind.x,3,wind.z))) throw Error('updraft out of frame')
+        }
+      }
+      // Approach the barn with the camera behind it. Orbit away and let the arm extend.
+      a.enter(1)
+      const barn=s.blocks.find(q=>q.x===-12 && q.z===-19)
+      Object.assign(a.p,MT.point(barn.x,barn.z-6))
+      s.draw(1,.1)
+      const close=s.arm
+      if(s.camera.position.z>=barn.z-barn.d/2 || !inFrame(new V(a.p.x,1,a.p.z)))
+        throw Error('camera behind barn')
+      s.yaw=Math.PI
+      s.draw(2,.5)
+      if(!(s.arm>close+1)) throw Error('camera stayed blocked')
+      return [innerWidth,innerHeight,seen,min]
+    }""")
+    print('Viewport, landings, minimum unobstructed samples out of 9',sample,flush=True)
+
+def check_grips(p):
+    result=p.evaluate("""() => {
+      let max=0, count=0
+      const node=name=>s.live.getObjectByName(name)
+      const screen=v=>{
+        const pt=v.project(s.camera)
+        if(Math.max(Math.abs(pt.x),Math.abs(pt.y),Math.abs(pt.z))>=1) throw Error('offscreen grip')
+        return new THREE.Vector2(pt.x*innerWidth/2,pt.y*innerHeight/2)
+      }
+      for(const name of ['Martin','Ted'])for(const dx of [-4,4]){
+        a.enter(name==='Ted'?7:4)
+        const h=a.map.hook
+        Object.assign(a.p,MT.point(h.x+dx,h.z+.5))
+        if(name==='Ted') a.act('split')
+        a.tick(.01)
+        s.draw(0,.05)
+        const actor=name==='Ted'?s.tedActor:s.martinActor
+        const hands=actor.grips.map(g=>g.getWorldPosition(new THREE.Vector3()))
+        a.act('rope')
+        s.draw(0,0)
+        const caught=actor.grip.getWorldPosition(new THREE.Vector3())
+        if(caught.distanceTo(hands[actor.grips.indexOf(actor.grip)])>.001) throw Error('hand jumped '+name)
+        for(let i=1;i<=76;i++){
+          a.tick(.01,{rope:true})
+          if(![1,18,40,60,76].includes(i)) continue
+          s.draw(i/100,.16)
+          const rope=node('Wollfaden '+name), hand=node('Griff '+name)
+          if(!rope.visible || !a.p.swing || node('Wollfaden '+(name==='Ted'?'Martin':'Ted')).visible)
+            throw Error('wrong rope '+name)
+          const end=rope.localToWorld(new THREE.Vector3(0,-.5,0))
+          const top=rope.localToWorld(new THREE.Vector3(0,.5,0))
+          if(top.distanceTo(h)>.01) throw Error('detached hook')
+          const gap=screen(end).distanceTo(screen(hand.getWorldPosition(new THREE.Vector3())))
+          max=Math.max(max,gap)
+          count++
+          if(name==='Ted'){
+            const shadow=node('Schatten Ted'), root=s.tedActor.root.position
+            if(!shadow.visible || Math.hypot(shadow.position.x-root.x,shadow.position.z-root.z)>.01)
+              throw Error('detached solo shadow')
+          }
+        }
+        if(name==='Ted'){
+          a.act('split')
+          a.act('rope')
+          s.draw(1,.08)
+          if(node('Wollfaden Ted').visible || !node('Wollfaden Martin').visible) throw Error('rope handoff')
+          a.act('join')
+        } else a.tick(.01)
+        s.draw(1,.03)
+        if(node('Wollfaden Martin').visible || node('Wollfaden Ted').visible) throw Error('stale rope')
+      }
+      return [count,max]
+    }""")
+    assert result[0]==20 and result[1]<.5,result
+    print('Duo and solo projected rope contacts, max gap in CSS px',result,flush=True)
+
+def check_audio(p):
+    # Observe the real mixer and audio nodes. Leave the game's output path connected.
+    counts=p.evaluate("""async () => {
+      const proto=MT.Score.prototype, {play,note}=proto, cues=[], voices=[]
+      const mixer=TedScene.prototype, sample=mixer.play, buffers=[]
+      const clips={wood:'wood2',metal:'clunk',splash:'water'}
+      let cue, score
+      proto.play=function(k){
+        score=this
+        cue=k
+        cues.push(k)
+        try { return play.call(this,k) } finally { cue=null }
+      }
+      proto.note=function(...args){
+        const voice=note.apply(this,args)
+        if(cue && this.ctx.state==='running' && this.out.gain.value>0 && voice instanceof OscillatorNode)
+          voices.push(cue)
+        return voice
+      }
+      mixer.play=function(name,...args){
+        const ok=sample.call(this,name,...args)
+        if(ok && clips[cue]===name && this.output.gain.value>0){
+          voices.push(cue)
+          buffers.push(this.decode(name))
+        }
+        return ok
+      }
+      try {
+        for(const [id,surface] of [[1,'wood'],[7,'metal'],[4,'splash']]){
+          a.enter(id)
+          const q=id===4?a.map.hook:a.map.pads[0]
+          Object.assign(a.p,MT.point(q.x,q.z,id===4?2:q.y+2),{ground:false})
+          for(let j=0;j<90;j++) a.tick(.01)
+          if(!a.p.ground || cues.filter(k=>k===surface).length!==1) throw Error('landing '+cues)
+          const buffer=await buffers.at(-1)
+          if(!buffer || ![...score.mixer.live].some(n=>n.source.buffer===buffer)) throw Error('sample '+surface)
+        }
+        a.act('rope')
+        for(let i=0;i<45;i++) a.tick(.01,{rope:i<40})
+        a.enter(3)
+        const wall=a.map.pads.find(q=>q.kind==='climb')
+        Object.assign(a.p,MT.point(wall.x,wall.z))
+        for(let i=0;i<140;i++) a.tick(.01,{use:true})
+        const counts={}
+        for(const k of ['wood','metal','splash','tension','release','grip']){
+          counts[k]=cues.filter(c=>c===k).length
+          if(counts[k] !== (k==='grip'?6:1) || voices.filter(v=>v===k).length!==counts[k])
+            throw Error('audio '+[k,cues,voices])
+        }
+        if(cues.includes('skill3') || cues.includes('skill7')) throw Error('duplicate learning cue')
+        return counts
+      } finally { Object.assign(proto,{play,note}); mixer.play=sample }
+    }""")
+    print('Contact events with active Web Audio voices',counts,flush=True)
+
+def check_touch_release(p,touch):
+    p.evaluate("""() => {
+      a.enter(4)
+      Object.assign(a.p,MT.point(a.map.hook.x-4,a.map.hook.z))
+      a.special=6
+    }""")
+    p.locator('[data-key="next"]').tap()
+    assert p.evaluate('a.special===7')
+    r=p.locator('[data-key="ted"]').bounding_box()
+    point=(r['x']+r['width']/2,r['y']+r['height']/2)
+    for event in ['touchEnd','touchCancel']:
+        p.evaluate("""() => {
+          a.enter(4)
+          delete a.record.can8
+          Object.assign(a.p,MT.point(a.map.hook.x-4,a.map.hook.z))
+          window.dropTime=null
+          a.tick=function(dt,input){
+            const prior=this.p.swing
+            MT.Adventure.prototype.tick.call(this,dt,input)
+            if(prior && !this.p.swing) window.dropTime=[prior.time,input.rope]
+          }
+        }""")
+        touch('touchStart',[point])
+        p.wait_for_function("""() => a.p.swing?.time>.28 && document.querySelector('#hud.gripping') &&
+          ['message','region','pickup','prompt'].every(id=>!document.getElementById(id).getClientRects().length)""")
+        touch('touchMove',[(point[0]-110,point[1])])
+        touch(event,[])
+        p.wait_for_function('dropTime!==null')
+        drop=p.evaluate('delete a.tick;dropTime')
+        assert .28<drop[0]<1.15 and not drop[1],drop
+        p.wait_for_function("!s.live.getObjectByName('Wollfaden Martin').visible && !document.querySelector('#hud.gripping')")
+    print('Touch release outside button and cancellation OK',flush=True)
+
 def desktop(p):
     watch(p)
     p.goto(base + '#spiele')
@@ -236,6 +451,29 @@ def desktop(p):
     print('World, calls, triangles, textures, geometries',stats,flush=True)
     assert max(x[3] for x in stats)<55
     assert max(x[4] for x in stats)<30
+    check_landings(p)
+    check_grips(p)
+    check_audio(p)
+    ev("a.enter(4);Object.assign(a.p,MT.point(a.map.hook.x-4,a.map.hook.z))")
+    p.keyboard.down('v')
+    p.wait_for_function('a.p.swing?.time>.15')
+    key('Tab')
+    p.keyboard.up('v')
+    assert ev("MT.runtime.mode==='album' && !!a.p.swing")
+    frozen=ev('[a.clock,a.p.swing.time,a.p.x,a.p.y,a.save.time]')
+    button(p,'page5').click()
+    button(p,'sound').click()
+    assert ev("JSON.parse(localStorage.getItem('tedland.v1.prefs')).mute")
+    assert ev('[a.clock,a.p.swing.time,a.p.x,a.p.y,a.save.time]')==frozen
+    button(p,'resume').click()
+    p.wait_for_function("!a.p.swing && !s.live.getObjectByName('Wollfaden Martin').visible")
+    key('Tab')
+    button(p,'page5').click()
+    button(p,'sound').click()
+    assert ev("!JSON.parse(localStorage.getItem('tedland.v1.prefs')).mute")
+    button(p,'reset').click()
+    assert ev("a.id===4 && !a.p.swing && !a.p.coast && MT.distance(a.p,a.map.spawn)<.1")
+    ev("a.enter(7)")
     # The first action must already be on disk when the next page opens.
     ev("""() => {
       delete a.record.can2;
@@ -324,8 +562,10 @@ def desktop(p):
     p.wait_for_function("a.p.ground")
     ev("pad.buttons[6].pressed=true")
     p.wait_for_function("a.p.duck")
+    ev("pad.buttons[6].pressed=false;Object.assign(a.p,MT.point(a.map.hook.x-4,a.map.hook.z));pad.buttons[7].pressed=true")
+    p.wait_for_function("a.p.swing?.time>.15")
     ev("window.pad=null")
-    p.wait_for_function("!a.p.duck")
+    p.wait_for_function("!a.p.duck && !a.p.swing && a.p.ground")
     key('t')
     assert ev("!!a.p.cat")
     assert ev("""() => {
@@ -392,6 +632,7 @@ def desktop(p):
     button(p,'slot1').click()
     p.wait_for_function("MT.runtime.mode==='play'")
     assert ev("JSON.parse(localStorage.getItem('tedland.v1.slot1')).version===2")
+    assert ev("MT.runtime.game.save.records[4].can8 && MT.runtime.game.save.records[4].can1")
     key('Tab')
     button(p,'home').click()
     button(p,'new').click()
@@ -431,10 +672,16 @@ def mobile(p):
     p.wait_for_function("a.id===1")
     p.locator('[data-key="attack"]').tap()
     p.wait_for_function("a.p.spin>0")
+    check_landings(p)
+    check_grips(p)
+    check_touch_release(p,touch)
     button(p,'map').tap()
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
     p.set_viewport_size(dict(width=844,height=390))
     button(p,'resume').tap()
+    check_landings(p)
+    check_grips(p)
+    check_touch_release(p,touch)
     button(p,'pause').tap()
     assert p.evaluate("MT.runtime.mode==='album' && document.documentElement.scrollWidth<=innerWidth")
     print('Phone portrait, multitouch, landscape OK',flush=True)

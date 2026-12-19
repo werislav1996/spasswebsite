@@ -3,6 +3,19 @@
   const point = (x, z, y = 0) => ({ x, z, y })
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
   const inside = (p, q, r = 0) => Math.abs(p.x - q.x) <= q.w / 2 + r && Math.abs(p.z - q.z) <= q.d / 2 + r
+  // Six landings relative to the second stop. Keep the traversal kind independent of the artwork.
+  const routes = [
+    [],
+    [[0, 17], [0, 13.6], [0, 10.2], [2, 7.2], [2, 3.6], [2, 0]],
+    [[4, 14], [4, 10.5], [0, 10.5], [0, 7], [2, 3.5], [2, 0]],
+    [[3, 12], [-0.6, 12], [-2.3, 8.5], [1.3, 8.5], [2, 4.2], [2, 0]],
+    [[-1, 17], [0.5, 13.6], [-1, 10.2], [-2.5, 7.4], [0, 3.6], [2, 0]],
+    [[8, 11], [10, 8], [10, 4.2], [8, 1], [5, -1], [2, 0]],
+    [[-1, 13], [-4, 11], [-6, 8], [-5, 4.5], [-2, 2], [2, 0]],
+    [[0, 11.2], [3.8, 11.2], [3.8, 7.6], [0, 7.6], [0, 3.8], [2, 0]],
+    [[-7, 16], [-2, 16], [2, 13], [7, 10], [6, 4.5], [2, 0]],
+  ]
+  const scenery = ['', 'mill', 'pier', 'snow', 'shelf', 'fair', 'temple', 'shaft', 'asteroid']
   function course(id) {
     const world = worlds[id],
       items = [],
@@ -144,21 +157,22 @@
     item(b.x + 5, b.z - 3, 'cat', 2)
     item(e.x + 2, e.z + 2, 'cat', 3)
     item(f.x + 4, f.z - 3, 'cat', 4)
-    // Each summit can also be climbed by single jumps. The last two steps form a narrow beam.
+    // Keep the six fish and the mill shortcut tied to the same landing centres.
     for (let i = 0; i < 6; i++) {
-      const x = b.x + (i % 2) * 2,
-        z = b.z + 17 - i * 3.4
-      pad(
-        x,
-        z,
+      const [dx, dz] = routes[id][i]
+      const q = pad(
+        b.x + dx,
+        b.z + dz,
         (i + 1) * 1.22,
         i === 4 ? 1.65 : 3.7,
         3.2,
         i === 4 ? 'beam' : id === 4 && i === 1 ? 'spring' : 'step',
       )
-      item(x, z, 'fish', i, (i + 1) * 1.22)
+      q.scenery = scenery[id]
+      item(q.x, q.z, 'fish', i, q.y)
     }
-    item(b.x + 2, b.z, 'summit', 0, 7.32)
+    const summit = pads[5]
+    item(summit.x, summit.z, 'summit', 0, summit.y)
     const pattern = [
       [0, 1, 2],
       [1, 0, 2],
@@ -191,7 +205,8 @@
       pond(16, 17, 14, 10)
     } else if (id === 4) pond(x, z, 14, 7)
     else if (id !== 8) pond(-12, 6, 10, 7)
-    if (id === 7) for (let j = 0; j < 4; j++) pad(-14 + j * 4, 16, 0.32, 4, 3, 'belt')
+    if (id === 7)
+      for (let j = 0; j < 4; j++) pad(-14 + j * 4, 16, 0.32, 4, 3, 'belt').beltSpeed = 2.5
     if (id === 8) for (let j = 0; j < 5; j++) pad(10 + j * 4, 2 + j, 1 + j * 1.3, 3, 3, 'moon')
     switch (id) {
       case 1:
@@ -296,7 +311,7 @@
         ['Piratenschiff', -26, -15],
         ['Leuchtturm', 16, 28],
         ['Boot', -28, 14],
-        ['Palme', -7, 16],
+        ['Palme', -20, 22],
         ['Palme', 22, 5],
       ],
       [
@@ -309,10 +324,10 @@
       [
         ['Kühlschrank', -4, -33],
         ['Tisch', -15, 14],
-        ['Wasserhahn', 33, -16],
+        ['Wasserhahn', 37.4, -17],
         ['Gabel', 10, 20],
         ['Burger', -26, -15],
-        ['Schublade', -15, -10],
+        ['Schublade', -10, -13],
       ],
       [
         ['Riesenrad', -13, -24],
@@ -327,21 +342,21 @@
         ['Statue', -14, 16],
         ['Statue', 14, 16],
         ['Tempel', 22, 24],
-        ['Palme', -27, 2],
+        ['Palme', -18, 2],
         ['Statue', 9, -26],
       ],
       [
         ['Dosenpresse', -12, 13],
-        ['Dosenpresse', 4, 14],
+        ['Dosenpresse', 13.5, 0.5],
         ['Garage', -26, -19],
-        ['Rohre', -12, -11],
+        ['Rohre', -7, -11],
         ['Rohre', 19, 14],
         ['Roboter', -22, 25],
       ],
       [
         ['Rakete', -15, 16],
         ['Station', 14, -10],
-        ['Planet', -14, -13],
+        ['Planet', -9, -16],
         ['Planet', 23, 13],
         ['Station', -22, -27],
         ['Rakete', 32, -7],
@@ -354,6 +369,15 @@
         kind,
         kind === 'Kuh' || kind === 'Auto' || kind === 'Bergbahn' || kind === 'Riesenrad' ? 1 : 1.45,
       )
+    // Select the original photo finish before adding quest pads, then clear both sets for fish.
+    const side = pads.filter((q) =>
+      ['hay', 'island', 'ice', 'cheese', 'circus', 'ruin', 'duct', 'moon'].includes(q.kind),
+    )
+    if (side.length) {
+      const last = side.at(-1)
+      spot(last.x, last.z, 'photo', 'Erinnerungsfoto', 0, last.y)
+    }
+    MT.extendMap(map)
     // Space the remaining 94 treats along the two loops and spokes. Keep landings clear.
     const start = point(0, 28),
       mid = point(0, 7)
@@ -400,15 +424,6 @@
       [16, -4],
     ])
       add(foes, px, pz, { ox: px, oz: pz, stun: 0 })
-    // Keep a safe landing on every route. Side routes have a viewfinder at the top.
-    const side = pads.filter((q) =>
-      ['hay', 'island', 'ice', 'cheese', 'circus', 'ruin', 'duct', 'moon'].includes(q.kind),
-    )
-    if (side.length) {
-      const last = side.at(-1)
-      spot(last.x, last.z, 'photo', 'Erinnerungsfoto', 0, last.y)
-    }
-    MT.extendMap(map)
     return finish()
   }
   Object.assign(MT, { course, point, inside, distance })

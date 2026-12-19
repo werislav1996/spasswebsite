@@ -16,7 +16,6 @@
     heart: [330, 392, 523, 659],
     post: [784, 659, 988, 1046],
     step: [119],
-    land: [136, 91],
     roll: [174, 130, 97],
     hurt: [231, 174, 96],
     light: [523, 659, 784],
@@ -30,6 +29,19 @@
     can: [392, 494, 587, 784, 988, 1175, 1568],
     paper: [333, 247],
     button: [659, 880],
+  }
+  // One contact, one voice. The short pitch sweeps belong to the yarn and the paw holds.
+  const contacts = {
+    wood: ['wood2', 0.42, 0.86],
+    metal: ['clunk', 0.39, 1.18],
+    splash: ['water', 0.47, 0.87],
+    water: ['water', 0.24, 1.25],
+  }
+  const gestures = {
+    tension: [197, 525, 0.19, 0.105],
+    release: [714, 205, 0.098, 0.095],
+    grip: [203, 87, 0.071, 0.125],
+    land: [142, 56, 0.13, 0.17],
   }
   class Score {
     constructor(prefs) {
@@ -80,7 +92,17 @@
     }
     play(k) {
       if (!this.ctx || this.prefs.mute) return
-      if (['mew', 'paper', 'water'].includes(k)) this.mixer.play(k, 0.31)
+      if (contacts[k]) {
+        const [clip, volume, rate] = contacts[k]
+        this.mixer.play(clip, volume, { rate })
+        return
+      }
+      if (gestures[k]) {
+        const [from, to, duration, volume] = gestures[k]
+        this.note(from, duration, volume, 'triangle', this.ctx.currentTime, false, to)
+        return
+      }
+      if (['mew', 'paper'].includes(k)) this.mixer.play(k, 0.31)
       const skill = k.startsWith('skill') ? +k.slice(5) : -1
       const f = 235 + skill * 53,
         seq =

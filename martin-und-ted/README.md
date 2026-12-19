@@ -22,13 +22,17 @@ Die Windmühle links hinter dem grossen Futternapf führt zur Bauernwiese. Mit E
 | Radar, Stampfer, Katzensprint | R, C in der Luft, X |
 | Fischli-Wurf | J oder über Q auswählen und mit Rechtsklick werfen. Die Richtung entspricht Martins Blick. Eure gesammelten Fischli bleiben erhalten. |
 | Gemeinsam schieben | Als Duo hinter dem Block E halten und zur Pfote laufen. |
-| Nach einem Absturz | Vier Sekunden lang Z oder im Album „Letzte Plattform“. Eine rote Fahne mit E sichert einen Rastplatz und füllt die Burger auf. |
-| Klettern, schwingen, Karton | E an der Pfotenwand halten, V am Wollring halten, B |
+| Nach einem Absturz | Innerhalb von vier Sekunden Z drücken oder im Album „Letzte Plattform“ wählen. Eine rote Fahne mit E sichert einen Rastplatz und füllt die Burger auf. |
+| Klettern, schwingen, Karton | E an der Pfotenwand halten, V am Wollring halten und im Aufschwung loslassen, B |
 | Trennen und wechseln, folgen oder warten, vereinen | T, H, G |
 | Dialog, Schalter, Fahrt, Foto | E, Dialoge auch mit Eingabe oder Klick |
 | Album und Pause | Tab oder Esc. Der Eingang und TEDLAND sind von dort aus erreichbar. |
 
 Am Touchscreen links steuern und rechts wischen. Den Stick ganz auslenken zum Rennen. „Ted“ führt den mit Q gewählten Trick aus. Auf dem Controller bewegen die Sticks Figur und Kamera. A springt, B greift an, X interagiert, Y nutzt den Trick. LB wechselt den Trick, RB sprintet, LT duckt und RT schwingt. Steuerkreuz hoch trennt oder wechselt, unten ruft Ted. Start öffnet die Pause. In der Spielhalle mit den Pfeilen und „Aktion“ spielen. Memory, Schatzsuche und Quiz unterstützen auch direktes Antippen.
+
+**Wollfaden.** Ab der Küche könnt ihr in weniger als sieben Metern horizontalem Abstand zum Ring greifen. Haltet V oder RT. Mit ausgewähltem Wollfaden gehen auch die rechte Maustaste, Y oder die Touch-Taste «Ted». Der Faden strafft sich von eurer Position aus. Beim Loslassen fliegt ihr in der aktuellen Richtung weiter. Wer früh loslässt, sinkt noch, wer bis zum Umkehrpunkt wartet, fällt fast senkrecht. Im Flug könnt ihr gegensteuern. Ein weiterer Druck während desselben Griffs startet den Bogen nicht neu. T und G lösen den Griff beim Wechsel bzw. Rückruf. Auch Ted allein kann in der Fabrik schwingen.
+
+**Am Spülbecken** startet das Duo links oder rechts im goldenen Bereich, mindestens 2,75 Meter seitlich von der Ringmitte. Haltet den Faden über die Mitte hinweg, bis ihr auf der Gegenseite die grüne Linie erreicht. Sie liegt 1,25 Meter hinter der Mitte. Dabei müsst ihr noch hängen und mehr als 55 Zentimeter über dem Wasser sein. Das genügt für die Dose. Ihr braucht das andere Ufer nicht zu erreichen. Ein Griff direkt unter dem Ring oder ein Überqueren im freien Flug zählt nicht. Früher verdiente Dosen bleiben erhalten.
 
 ## Die acht Reiseziele
 
@@ -37,11 +41,26 @@ Am Touchscreen links steuern und rechts wischen. Den Stick ganz auslenken zum Re
 | Bauernwiese | 0 | Auf die Apfelplatte stampfen | Hühner einfangen, Burgerstapeln |
 | Burgerbucht | 3 | Mit Katzensprint durchs Tor | Bootsfahrt, Schatzsuche |
 | Schweizer Gipfel | 7 | Die Pfotenwand erklimmen | Schlittenrennen, Plattform-Zeitrennen |
-| Gigantische Küche | 11 | Am Wollring über das Wasser schwingen | Burgerstapeln, Zielwerfen |
+| Gigantische Küche | 11 | Als Duo am Wollring vom goldenen Band durch die Mitte bis ins Grün schwingen | Burgerstapeln, Zielwerfen |
 | Jahrmarkt | 16 | Vom Sprungbrett durch den Stern gleiten | Autoscooter, Memory |
 | Katzenstadt | 21 | Im Karton zum goldenen Auge schleichen | Katzenrennen, Schatzsuche |
 | Nassfutterfabrik | 27 | Martin hält die Platte, Ted geht durch die Klappe und zieht den Hebel. Mit G vereinen und auf den Lift springen. | Zielwerfen, Plattform-Zeitrennen |
 | Planet Thunfisch | 34 | Als Martin solo die Kiste auf den Stern legen | Fischfang, Quiz der Geschäftsleitung |
+
+### Der Weg zur Gipfeldose
+
+Je sechs Fischli zeichnen den Aufstieg vor. Die Markierung an der Kante zeigt zum nächsten Absatz. Die Kamera nimmt die Landung mit ins Bild und lässt sich weiter frei drehen. Auf dem schmalen Balken hilft es, die Renntaste loszulassen.
+
+| Welt | Worauf ihr beim Absprung achten könnt |
+| --- | --- |
+| Bauernwiese | Folgt den geraden Mühlenbrettern und wechselt dann die Seite. Nach dem Hühnerauftrag seht ihr vom Gipfel den Aufwind, der euch von unten wieder hinaufträgt. |
+| Burgerbucht | Der Steg biegt zur zweiten Reihe ab und führt über das Riff. Das Piratenschiff mit dem Pfotensegel hat einen eigenen Zugang. |
+| Schweizer Gipfel | Richtet euch an den roten Schneekanten für die beiden Kehren aus. Die Landeflächen haben Halt. |
+| Küche | Schaut vor der Landung auf dem roten Federbrett schon zum nächsten Regal. Die Feder übernimmt den Absprung. |
+| Jahrmarkt | Folgt den Lampen um die Kurve der Wartungspodeste. |
+| Katzenstadt | Lauft aussen um den gestuften Tempelsockel. Die nächste Kante liegt hinter der Ecke. |
+| Fabrik | Die Geländer kennzeichnen die Aussenseite der beiden Querungen am Schacht. Die Bänder unten fahren mit euch zu den Ventilen. |
+| Planet Thunfisch | Nutzt die längere Flugzeit zwischen den Felsinseln und blickt an der Wende zur nächsten Landung. |
 
 ## Dreizehn Dosen je Welt
 
@@ -92,17 +111,17 @@ Die Tauchgrotte im Westen der Burgerbucht bleibt neben dem Schiffsbauch als zus�
 | `index.html`, `style.css`, `interface.js` | `#garden`, `#hud`, `#overlay`, `#bubble`, `icon` und `paths` für Schriftzug, Symbole, Dialoge, Album und Touch-Layout |
 | `game.js` | `setMode`, `begin`, `notify`, `loop`, `poll`, `press`, `album`, `chart` und `startMini` verbinden Browser, Eingaben und Spielzustand |
 | `atlas.js` | `worlds`, `skills`, `lines`, `intro`, `jokes`, `finale`, `trials` und `hints` enthalten die Spielinhalte |
-| `course.js` | `course`, `route`, `finish`, `legs` und `theme` erzeugen Orte, Kollisionsflächen, Attraktionen, Fischlispuren und Nebenwege |
+| `course.js` | `course`, `routes`, `route`, `finish`, `legs` und `theme` erzeugen Orte, Kollisionsflächen, Attraktionen, Fischlispuren und Nebenwege |
 | `journeys.js` | `journeys`, `extendMap`, `fieldTick`, `switchLight`, `push` und `projectile` für Aufträge, Lichter, Verstecke, Würfe und Schienen |
 | `rooms.js` | `room`, `interior`, `roomAction`, `roomTick` und `drawRoom` für Gebäude, Tauchgrotte, geheime Räume und Rückwege |
 | `arenas.js` | `arena`, `startBoss`, `reset`, `fightBoss` und die acht Kampfabläufe von `tractor` bis `king` |
 | `expedition-art.js` | `drawField`, `drawInterior` und `drawArena` lesen die beweglichen Objekte und Gefahren aus derselben Simulation |
-| `adventure.js` | `restore`, `quota`, `found`, `Adventure.enter`, `act`, `interact`, `move`, `tick`, `fight`, `award` und `winMini` steuern die Simulation unabhängig von WebGL |
+| `adventure.js` | `restore`, `quota`, `found`, `Adventure.enter`, `act`, `grab`, `pendulum`, `release`, `interact`, `move`, `tick`, `fight`, `award` und `winMini` steuern die Simulation unabhängig von WebGL |
 | `models.js`, `scenery.js` | `human`, `cat`, `resident`, `guest`, `disguise`, `bag`, `paw`, `prop`, `cabin`, `tree` und `flower` modellieren Gelenke, Gegenstände und Vegetation |
 | `faces.js`, `models.js` | `cast` ordnet die vier Rollen zu. `profiles`, `shape`, `earShell`, `attach` und `faceShader` verbinden Foto, Kopf, Lider, Blick und Kiefer. |
 | `ted.js` | `ted` bewegt Ohren, Pfoten, Kopf und Körper. `tedPigment` zeichnet Teds Augen und Schnauze. `makeTail` bewegt den Schwanz. `tedGreeting` steuert die Reaktion auf Berührungen im Garten. |
 | `portraits-offline.js`, `../tools/martin-und-ted-offline.cjs` | Vier lokale WebP-Dateien für den direkten Dateistart. Die Kopien lassen sich mit `node tools/martin-und-ted-offline.cjs --check` gegen die Originale prüfen. |
-| `stage.js` | `garden`, `landscape`, `puppet`, `duo`, `batch`, `Stage.build`, `draw` und `dispose` verwalten die Szene und Kamera |
+| `stage.js` | `garden`, `landscape`, `summitDeck`, `puppet`, `duo`, `yarn`, `batch`, `Stage.build`, `draw` und `dispose` verwalten Szene, Griffpunkte und Kamera |
 | `diorama.js` | `dioramas`, `castPortrait` und `tedPortrait` zeichnen Miniaturen mit demselben WebGL-Kontext |
 | `sound.js` | `songs`, `Score.tick`, `play`, `speak` und `note` erzeugen Musik, kurze Geräusche und Sprachsilben |
 | `arcade.js` | `piece`, `Mini.press`, `tap`, `tick` und `draw` verwalten Zeit, Regeln, Eingaben und Zeichnung der zwölf Spiele |
@@ -139,6 +158,41 @@ Bei neuen Vorlagen die Bildpunkte in `profiles` neu bestimmen und die Offline-Ko
 
 - Das Datenformat hat Version 2. Vor der Übernahme älterer Plätze sichert `loadSlot` den ursprünglichen Eintrag unter dem bisherigen Schlüssel mit dem Zusatz `.before2`. Scheitert diese Sicherung, bleibt der Platz vor dem Überschreiben geschützt. Eine bestätigte Löschung betrifft auch die Sicherung. Ein vollständiges altes Album mit 960 Funden zeigt nach der Erweiterung 93 Prozent. Fotos, bisherige Fundnummern, Zeiten, Weltbesuche, Erfolge und Finale bleiben erhalten.
 - `Score.tick` spielt je Welt ein eigenes Motiv. Im Gebäude erklingt eine kurze Begleitfigur, in der Höhle ein Echo und im Wasser die tiefere Melodie mit gleitenden Tönen. Die Figurenstimmen werden beim Weiterschalten beendet.
+
+### Bewegung und Kontakte
+
+- `grab` hält den Ausgangspunkt und die seitliche Startposition fest. `pendulum` spannt in der Ebene zwischen Figur und Ring einen Bogen auf. `release` übernimmt dessen dreidimensionale Tangente ohne den Anteil des Straffens. Die Geschwindigkeitsgrenze von 16 m/s skaliert den ganzen Vektor. Bis zum Kontakt steuert `move` diesen Flug unabhängig von der Bodenbremsung. `swingTrial` liefert die Abstände für Aufgabe und Markierungen.
+- Der Laufweg zählt relativ zum Boden. Das Band und das Arenaband werden im Bewegungsschritt abgezogen. Bewegliche Ballen haben die Figur schon vorher mitgenommen. Beim Klettern bestimmen Höhengewinn und Griffwechsel die Schrittlänge. Die Figur federt nach der Landung je nach Fallgeschwindigkeit 80 bis 150 ms ab und kann sofort wieder springen.
+- `Score.play` nutzt für Holz, Metall und Wasser die lokalen Aufnahmen `wood2`, `clunk` und `water`. Fadenzug, Lösen und Handkontakte haben eigene kurze Tonverläufe. Die Einstellung für reduzierte Bewegung dämpft Teds Reaktion und die Landepose und unterdrückt Staub und den automatischen Kameraschwenk an der Mühle.
+- `pads[0..5]` gehören weiter zu `fish0` bis `fish5`. `scenery` wählt das Bauwerk, `kind` die Spielfunktion. Der Mühlenaufwind und `summit0` nutzen die letzte Plattform. Die Fotoroute wird vor dem Ergänzen der Auftragsflächen gewählt. Erst danach wird der Platz für die übrigen 94 Fischli je Welt geprüft.
+
+## Prüfstand vom 19. Dezember 2026
+
+MARTIN & TED (`martin-und-ted`), Ausgangsdateien `adventure.js` mit Git-Präfix `64cca9e7f1ac` und `course.js` mit `07619928b3ad`. Der isolierte Versuch läuft unter Node 24.15.0 mit 10 ms je Schritt. Die ersten beiden Zahlen sind die aus der letzten Positionsänderung berechneten Geschwindigkeiten in X und Y, danach folgt der übernommene Vektor in denselben Achsen. Kleine Differenzen entstehen zwischen dem Mittelwert des letzten Schritts und der Tangente am Ende.
+
+| Eingabe in der Küche | Vorher in m/s | Nachher in m/s | Erster Schritt mit Dose und Löseschritt, vorher → nachher |
+| --- | --- | --- | --- |
+| Direkt unter dem Ring tippen | (−11,94 / 8,10) → (9 / 6) | (0 / 0,37) → (0 / 0) | 1 und 13 → keine und 1 |
+| 0,40 s halten | (10,31 / −6,55) → (9 / 6) | (9,92 / −3,45) → (10,01 / −3,39) | keine und 41 → keine und 41 |
+| 0,76 s halten | (13,60 / 3,87) → (9 / 6) | (9,79 / 3,53) → (9,68 / 3,59) | 49 und 77 → 69 und 77 |
+| Bis zum Scheitel halten | (0 / −0,01) → (9 / 6) | (0,02 / 0,01) → (0 / 0) | 49 und 131 → 69 und 117 |
+
+Auf der Pfotenwand legt Martin in einer Sekunde weiterhin fünf Meter zurück. Die Phase wächst von 0 auf 15,71 rad. Am Ende der sechs Meter sind sechs Handkontakte zu hören. Auf dem Förderband bleiben nach zwei Sekunden fünf Meter Transport. Die Laufphase sank von 10 auf 0 rad, die Zahl der Schrittgeräusche von drei auf null. Gegenlaufen mit Bandtempo ergibt drei Schritte bei weniger als 18 cm Ortsänderung.
+
+| Prüfung | Status | Nachweis und Umfang |
+| --- | --- | --- |
+| M1, M2, M4–M9, T4, T5 | Bestanden | `node tests/martin-und-ted.test.cjs` erreichte vor und nach dem Umbau das Finale mit 14 Fähigkeiten und 1’032 Funden. Neue Einzelprüfungen decken auch den seitlichen Grenzfall, diagonale Griffe, den Abbruch vor dem grünen Band, das erneute Greifen, Gegensteuern, Wandkontakt, Rückruf, Ballen und Förderband ab. |
+| M2, M5, T8 | Bestanden | `climbSummit` lief von allen acht Einstiegen bei 30, 60 und 120 simulierten Bildern pro Sekunde. Alle 24 Läufe erreichten über normale Sprünge und Zielsteuerung sechs Fischli und die Gipfeldose. Pro Bild gab es wie in `game.js` genau `Math.ceil(dt * 90)` Teilschritte. Zwischen den Stufen wurde keine Figur versetzt. Alle 752 weiteren Fischli bestanden die Abstandsprüfungen. |
+| T7, T8, A9, D1–D3 | Bestanden | Skriptprüfung mit `node --check`, vier eingebettete Bilder mit `node tools/martin-und-ted-offline.cjs --check` und Änderungsumfang mit `git diff --check` geprüft. Der Modellnutzer Nassfutter Sports bestand `python -B nassfutter-sports/tests/lineup.py` in Chrome. Die gemeinsame Datei `last-boarding/mobility.js` blieb unverändert. |
+| A1, A2, A4–A6, A8, T1, T2, T4–T7 | Bestanden | `python -B tests/martin-und-ted.browser.py` im lokalen Checkout mit Python 3.10.11 und Playwright. Chrome 159 mit Software-WebGL 2 unter Windows. Katalog, Dateistart, Kraulen, Figurenvergleich, V, simuliertes RT mit Verbindungsabbruch, Pause am Ring, Wiedereinstieg, drei Plätze, Übernahme von v1 samt Gipfel- und Küchendose und Schreibfehler geprüft. Der Windows-Alias `python3` startete keinen Interpreter. |
+| P1, P2, P5, T1, T2 | Bestanden | 1100 × 650 am Desktop sowie 390 × 844 und 844 × 390 mit emuliertem Touchscreen. Je 40 Übergänge mit den Ausgangswinkeln der jeweiligen Welt, Sohlen und Schatten geprüft. Von neun Messpunkten der nächsten Landung lagen mindestens 9, 7 bzw. 9 im Bild und hatten freie Sicht durch die statische Kulisse. Der Abstand zwischen projiziertem Seilende und Griff blieb bei allen 60 Messungen unter 0,001 CSS-Pixeln. Beide Richtungen, Duo und Ted solo, Wechsel und Rückruf geprüft. |
+| P5, T2 | Bestanden | Im ersten Sichttest verdeckten Hinweise den Griff am Spülbecken. In beiden Handyansichten blieben Griff, Ring und Markierung nach der Korrektur frei. Die Touch-Taste löste auch beim Loslassen ausserhalb des Knopfs und beim Abbruch der Berührung. Schwenk an der freigespielten Mühle und Verkürzung der Kameradistanz hinter der Scheune geprüft. |
+| P3, P4 | Bestanden | Web Audio spielte in den isolierten Kontakten je einmal Holz, Metall, Wasser, Zug und Lösen sowie sechsmal den Handkontakt. Geprüft wurden aktive Audioquellen, dekodierte Aufnahmen, das Ausbleiben doppelter Lernsignale und die gespeicherte Stummschaltung. |
+| T3, T6 | Bestanden | Stichprobe der acht Einstiegsbilder mit 324 bis 441 Zeichenaufrufen und 227’202 bis 412’806 Dreiecken. In TEDLAND meldete der Renderer nach zehn Rückwegen neun Texturen und 22 Geometrien. |
+| M10 | Nicht zutreffend | Einzelspiel mit einem aktiven Eingabeziel. Der Wechsel zwischen den beiden Figuren gehört zu den Bewegungsprüfungen. |
+| M4, P3, T1–T3 | Nicht geprüft | Vollständig manueller 100-Prozent-Lauf, alle möglichen Reihenfolgen, Hörvergleich über Lautsprecher, echte Mobilgeräte, physische Controller, andere Browser und dauerhafte Bildrate. Die Bildraten der Aufstiegstests sind Simulationsvorgaben. |
+
+Der Kampagnentest bewegt die Figuren über die Spielphysik, kann Welten erneut betreten und kennt die Lösungen der Budenspiele. Die Browserproben setzen die Figuren gezielt auf Absätze oder an den Ring. Die 24 Aufstiegsläufe starten separat am jeweiligen Welteingang. Die Prüfungen erfolgten lokal.
 
 ## Prüfstand von Teds Modell am 17. Dezember 2026
 
