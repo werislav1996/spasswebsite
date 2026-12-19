@@ -262,12 +262,13 @@
   });
   function can(parent) {
     const a = group(parent);
-    cyl(a, canLabel, 0, 0, 0, 0.189, 0.35);
+    // The lip and pull tab also fit inside the model's 19 × 20 cm half-extents.
+    cyl(a, canLabel, 0, 0, 0, 0.184, 0.35);
     for (const d of [-1, 1]) {
-      cyl(a, mat.steel, 0, 0.183 * d, 0, 0.197, 0.026);
-      ring(a, mat.white, 0, 0.195 * d, 0, 0.186, 0.006);
+      cyl(a, mat.steel, 0, 0.183 * d, 0, 0.19, 0.026);
+      ring(a, mat.white, 0, 0.194 * d, 0, 0.183, 0.006);
     }
-    ring(a, mat.frame, 0, 0.2, -0.053, 0.043, 0.009);
+    ring(a, mat.frame, 0, 0.194, -0.053, 0.043, 0.006);
     return a;
   }
   function portalShape() {

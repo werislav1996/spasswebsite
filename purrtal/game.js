@@ -781,7 +781,8 @@
           .join('') +
         '<p>Mintgrüne Düsen transportieren Ted oder eine Dose. Lenke Licht durch die Klappen auf den passenden Empfänger. Ein grüner Empfänger bleibt aktiv. Miaue auf einer violetten Waage, damit Echo-Ted sie für dich hält.</p>' +
         '<p>Ein Mikrofon hört dich aus der Nähe auch direkt. Schau das gewünschte Ohr an oder nutze eine Klappe für grössere Entfernungen. Schall geht durch Gitter. Glas und Wände halten ihn auf.</p>' +
-        '<p>Auf eine Waage mit Dosensymbol gehört eine Dose. Du kannst sie tragen, schubsen oder fliegen lassen. Besondere Lösungswege zählen für den Meisterstern.</p>' +
+        '<p>Für einen kurzen Sprung lenkst du den Stick nur wenig aus oder schleichst beim Anlauf. Ein langer Fall gibt dir Schwung für einen weiten Flug.</p>' +
+        '<p>Auf eine Waage mit Dosensymbol gehört eine Dose. Du kannst sie tragen, schubsen oder fliegen lassen. An Hindernissen zieht Ted sie zu sich. Ist es zu eng zum Ablegen, geh einen Schritt zurück. Besondere Lösungswege zählen für den Meisterstern.</p>' +
         '<p>Die Pfote dreht Spiegel und startet Schalter. Die Pfeile auf einem Band zeigen die Fahrtrichtung. Miauen schaltet den Lüfter am Ohr. Eine fahrende weisse Platte nimmt ihre Klappe mit.</p>' +
         '<p>Besuche Pfotensiegel in der Nähe versteckter Bons mit der Pfotentaste. Deine Hauptkammer wartet, während du den Nebenraum erkundest. In der Versuchsakte findest du alle freigeschalteten Geräte und Ziele.</p>' +
         '<p>Durch Gitter kannst du zielen. Glas stoppt die Pfote. Wenn du dich verläufst, zeigt dir die grüne Markierung den offenen Ausgang. Im Pausenmenü kannst du verlorene Dosen zurückholen.</p>' +
@@ -1036,7 +1037,7 @@
       message(
         mode === 'workshop'
           ? 'Teste alle Geräte · einzeln zurücksetzen mit Pause'
-          : 'Freies Experiment · keine Zeitbegrenzung',
+          : 'Freiwillig · Dritter Durchgang',
         3,
       );
     } else if (reset) audio.say('reset');
@@ -1363,7 +1364,7 @@
   }
   function events() {
     for (const e of run.drain()) {
-      if (e.name !== 'tip') audio.fx(e.name, pan(e.pos), e.strength, e.via, e.pos);
+      if (e.name !== 'tip') audio.fx(e.name, pan(e.pos), e.strength, e.via, e.pos, e.relativeVelocity);
       world.event(e);
       if (e.wrongEar) audio.react?.('wrongEar');
       if (e.wrongOrder) audio.react?.('order');
@@ -1499,13 +1500,14 @@
     const goal = (t, done) =>
       '<span class="' + (done ? 'ok' : '') + '">' + (done ? '✓ ' : '') + t + '</span>';
     const parts = [];
-    if (mode === 'lab')
+    if (mode === 'lab') {
+      const tasks = ['Dritter Durchgang', '1/3 · Noch ein Fall', '2/3 · Wandklappe', '3/3 · Im Ring landen'];
       parts.push(
-        goal('Tempo ' + run.player.v.length().toFixed(1).replace('.', ',') + ' m/s', false) +
-          ' ' +
-          goal('Durchgänge ' + run.player.warps, true),
+        goal('Tempo ' + run.player.v.length().toFixed(1).replace('.', ',') + ' m/s', false),
+        goal('Durchgänge ' + run.player.warps, false),
+        goal(tasks[run.landingSuccess ? 0 : run.landingPasses], run.landingSuccess),
       );
-    else if (mode === 'workshop') parts.push(goal('Flug', run.flights > 0));
+    } else if (mode === 'workshop') parts.push(goal('Flug', run.flights > 0));
     else if (mode === 'secret')
       parts.push(goal('Fund ' + num(activeSecret), progress.artifacts.includes(activeSecret)));
     else if (mode !== 'story')
@@ -1666,6 +1668,7 @@
       if (state.reducedMotion) state.practiceTin = null;
     }
     app.classList.toggle('calm', options.reduced);
+    if (options.reduced) $('glint').classList.remove('trigger');
     mix();
     persist();
     resize = true;

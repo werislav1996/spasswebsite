@@ -456,6 +456,8 @@
         vy = 0,
         grounded = true,
         carrying = false,
+        heldPoint,
+        clearance = 0.18,
         hat = false,
         reduced = false,
         showBody = false,
@@ -690,9 +692,18 @@
       const tangent = Math.tan((fov * PI) / 360);
       const size = 0.18 * tangent,
         radius = clamp(aspect, 0.53, 1);
-      // Align the cuffs to the world-space tin at different fields of view.
-      const grip = clamp(0.235 / tangent + 0.138 * radius, 0.273, 0.61);
-      const liftToTin = clamp(0.9 - (0.36 - this.carryOffset.y / 0.68) / tangent, 0.21, 0.56);
+      // Project the actual load into the paws' camera plane. Only the wrists
+      // absorb the small pickup/landing bounce. Never move the collider here.
+      const depth = max(0.12, -(heldPoint?.z ?? -0.68) - 0.25 * this.carryOffset.z);
+      // Bring the camera-layer paws forward with a retracted tin. Uniform
+      // scaling around the eye preserves their projected size and finger pose.
+      this.hands.scale.setScalar(clamp(clearance / 0.16, 0.025, 1));
+      const span = depth * tangent;
+      const edge = max(0.22, aspect * 0.83);
+      const grip = clamp(0.18 / span + 0.115 * radius, 0.21, min(0.96, edge));
+      const centre = clamp((heldPoint?.x ?? 0) / span, grip - edge, edge - grip);
+      const height = (heldPoint?.y ?? -0.245) + 0.25 * this.carryOffset.y;
+      const liftToTin = clamp(0.9 + height / span, 0.14, 0.78);
       const reach = clamp(aspect * 0.47, 0.35, 0.91);
       const downward = fade(0.16, 1.04, -pitch);
       for (const { wrist, paw, fingers, led, side, sleeve, shell } of this.paws) {
@@ -734,7 +745,7 @@
             0.033 * groom * lick +
             0.045 * groom * rub);
         wrist.position.set(
-          size * xPos,
+          size * (xPos + centre * contact),
           size * (-0.99 + hover),
           -0.18 - 0.028 * mitt - 0.006 * wave + 0.015 * groom,
         );

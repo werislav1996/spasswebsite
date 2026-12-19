@@ -4,7 +4,8 @@
    audio.unlock() in the input gesture. room(1..36) or menu() sets the ambience.
    say('intro'|'hint'|'solved'|'reset'|'offer'|'bonus'|'shortcut'|'daily'|'night'|'archive'|'final')
    say('secret1'..'secret12'|'discover1'..'discover12'|'shift1'..'shift10'|'lounge'), award(0..3, 'time'|'gates'|'master'|'shortcut')
-   fx(name, stereoPan = 0, strength = 1, via = false, position = null), pause(bool), settings({ music, effects, voice })
+   fx(name, stereoPan = 0, strength = 1, via = false, position = null, relativeVelocity = null)
+   pause(bool), settings({ music, effects, voice })
    react('fall'|'groom'|'wrongEar'|'order') queues at most one optional intercom aside.
    spatial(run, dt) goes after physics and before dispatching events.
    Levels are 0..1. Muting Diana keeps the timed subtitles. dispose() releases the context. */
@@ -24,7 +25,7 @@
     bounce: 0.065,
     meow: 0.42,
     ui: 0.045,
-    warp: 0.1,
+    warp: 0.28, // longer than the full exit envelope, including the bell
     jet: 0.14,
     light: 0.085,
     echo: 0.24,
@@ -41,6 +42,7 @@
   };
   // The force of a button press and the loudness at the listener are independent.
   const apparatus = new Set([
+    'warp',
     'belt',
     'fan',
     'spin',
@@ -680,8 +682,14 @@
       if (moved || pair !== m.paired) this.targets.delete(this.pair.gain);
       this._move(this.pair.gain, pairLevel, 0.097, 0.006);
       m.paired = pair;
+      // Colour a dive more darkly than a level flight. Only the lateral
+      // component of the wind should move across Ted's ears as he turns.
+      const speed = Math.max(0.001, m.speed),
+        descent = clamp(-v.y / speed),
+        crosswind = (v.x * rightX + v.z * rightZ) / speed;
       this._move(this.wind.gain, m.jet * (0.119 + 0.063 * m.jet), m.jet > 0 ? 0.073 : 0.03);
-      this._move(this.wind.hz, 442 + 1430 * m.jet, 0.071, 24);
+      this._move(this.wind.hz, 442 + (1630 - 780 * descent) * m.jet, 0.071, 24);
+      this._move(this.wind.pan, 0.52 * crosswind * m.jet, 0.065, 0.015);
       this._move(this.wind.rate, 0.78 + 0.66 * m.jet, 0.072, 0.009);
       // Pick the most audible rolling tin. A held, airborne or stationary one
       // never rubs against the floor. A light seam click follows actual travel.
@@ -1244,7 +1252,7 @@
           this._fade(p, clamp(x, -0.95, 0.95), 0.09);
       });
     }
-    fx(name, pan = 0, strength = 1, via = false, position = null) {
+    fx(name, pan = 0, strength = 1, via = false, position = null, relativeVelocity = null) {
       if (this.closed || this.paused) return;
       const clock = this._time(),
         v = clamp(strength, 0, 1.5);
@@ -1416,14 +1424,21 @@
           air(1610, 720, 0.19, 0.056);
           break;
         case 'warp': {
+          if (!this.volume.effects) break;
+          // Sampled in the exit frame at the crossing. The body may already
+          // have accelerated again (or landed) by the time the frame is drawn.
           const prev = Math.abs(x) < 0.15 ? -0.48 : -x,
-            exit = Math.abs(x) < 0.15 ? 0.48 : x;
-          air(1350, 273, 0.185, 0.23, 0, prev, 0.63);
-          note(111, 48, 0.45, 0.205, 0.033);
-          const flight = v >= 0.9 ? this.motion?.jet || 0 : 0;
-          note(190 + 64 * flight, 782 + 460 * flight, 0.28, 0.078 + 0.021 * flight, 0.09, exit, 0.026);
-          air(360, 2620 + 1080 * flight, 0.47, 0.155 + 0.065 * flight, 0.099, exit, 0.18);
-          bell(659, 0.044, 0.2, exit, 0.6);
+            exit = Math.abs(x) < 0.15 ? 0.48 : x,
+            speed = relativeVelocity?.length() ?? (v >= 0.9 ? this.motion?.speed : 0) ?? 0,
+            falling = relativeVelocity?.y < -0.7 * speed,
+            rush = clamp(speed / 24),
+            pitch = 0.82 + 0.48 * rush,
+            gain = 0.62 + 0.38 * rush;
+          air(1350 * pitch, 273 * pitch, 0.095, 0.22 * gain, 0, prev, 0.63);
+          note(111 * pitch, 48 * pitch, 0.19, 0.19 * gain, 0.018);
+          note((falling ? 745 : 220) * pitch, (falling ? 165 : 835) * pitch, 0.17, 0.078 * gain, 0.05, exit, 0.026);
+          air((falling ? 2160 : 360) * pitch, (falling ? 415 : 2620) * pitch, 0.2, 0.19 * gain, 0.058, exit);
+          bell((falling ? 329.63 : 659.25) * pitch, 0.044 * gain, 0.084, exit, 0.17);
           break;
         }
         case 'step': {

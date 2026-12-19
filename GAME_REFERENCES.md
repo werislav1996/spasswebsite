@@ -610,9 +610,9 @@ Physik-Kletterspiel · Three.js · Speicheranker `getting-over-ted.v2`
 Räumliches Physikrätsel · Three.js · Speicheranker `purrtal.store.1`
 
 - **Referenz** · Portal und Portal 2 · späte 2000er bis frühe 2010er, ergänzend Labor- und Echo-Rätsel.
-- **Bestand** · Ted setzt zwei Klappen auf geeignete Keramik, transportiert Dosen und lenkt Licht. Echo-Ted, 36 Kammern, Versuchsakte, Nachtschicht und Tagesnapf erweitern das Institut.
+- **Bestand** · Ted setzt zwei Klappen auf geeignete Keramik, transportiert Dosen und lenkt Licht. Echo-Ted, 36 Kammern, Versuchsakte, Nachtschicht und Tagesnapf erweitern das Institut. Im freien Labor ist der «Dritte Durchgang» freiwillig. Nach zwei Fallrunden führt die Wandklappe zum Landering. Der Versuch bleibt ohne Einfluss auf die Akte.
 - **Gestaltungsziel** · Niedrige Ego-Sicht, sterile Versuchstafel mit Kammerwahl. Klappenfarben, Zielpunkt und Gerätezustand statt Lösungspfeilen. Trockene Institutsstimme, dezente Elektronik und klare Aktivierungstöne für die versprochene Dose.
-- **Erhalten und prüfen** · Impuls, Blickrichtung, Portalbild und Kollision durch beide Klappen prüfen. Jede geänderte Kammer ab Start lösen, Zeit und Klappenzahl getrennt werten.
+- **Erhalten und prüfen** · Der Stick dosiert Sprünge, höherer Schwung bleibt erhalten. Die ganze Dose muss beim Schwenken, Ablegen und Stossen Platz haben. Impuls, Blickrichtung, Portalbild und Klang durch beide Klappen prüfen. Jede geänderte Kammer ab Start lösen, Zeit und Klappenzahl getrennt werten. [Prüfprotokoll](purrtal/PRUEFUNG-DURCHGANG.md)
 
 **Code** · [purrtal/](purrtal/) · `style.css`, `art.js`, `campaign.js`, `dressing.js`, `ending.js`, `game.js`, `levels.js`, `machines.js`, `model.js`, `sound.js`, `ted.js`, `title.js`, `trials.js`, `voices.js`, `voices2.js`, `voices3.js`, `world.js` · **Mitbenutzt** `assets/cast/three.min.js`, `tedple-run/ted.js`
 

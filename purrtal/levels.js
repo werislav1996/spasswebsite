@@ -1572,10 +1572,11 @@
     window.PurrLab = room({
       id: 0,
       name: 'Freies Labor',
-      objective: 'Setze Klappen frei an Wände, Boden und Decke. Die Tür führt zurück.',
+      landingZone: { x: 0, z: 5.1, radius: 1.25 },
+      objective: 'Frei experimentieren oder zweimal fallen, durch die Wand fliegen und im Ring landen.',
       hint: 'Stell dich auf die grosse Bodenplatte und verbinde sie mit der Platte über dir. Die Fallgeschwindigkeit steigt mit jeder Runde.',
       solution:
-        'Hier gibt es keine Pflichtaufgabe. Setze zwei Klappen nebeneinander, um Ted von vorn zu sehen. Für einen weiten Flug tauschst du die Deckenklappe beim Fallen gegen eine Wandklappe.',
+        'Dritter Durchgang (freiwillig) · Verbinde Boden und Decke in der Raummitte. Falle zweimal durch die Bodenklappe. Versetze beim nächsten Fall die Deckenklappe an die Wand gegenüber dem Ring, etwas über halber Wandhöhe. Lande direkt im Ring. Die Tür bleibt offen. Für ein Selbstporträt setzt du beide Klappen nebeneinander.',
       spawn: [0, 0, 4.96, 0, 0.04],
       exit: [4.77, 0, 6.84],
       boxes: [slab(-4.68, 5.48, 2.6, 4.4, 0.58), slab(-5.31, 6.78, 1.38, 1.98, 1.12)],

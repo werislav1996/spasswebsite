@@ -22,7 +22,7 @@
       gate,
       bake,
     } = A;
-  const { V, basis, transfer, ahead } = root.PurrGame;
+  const { V, basis, transfer, ahead, angles } = root.PurrGame;
   const { sin, cos, max, min, abs, hypot, PI } = Math;
   const sky = [0xb7d6e3, 0x82a0b7, 0xffdcc3, 0x9edfcc, 0xd5afdf, 0x4f6090];
   const secretLights = [
@@ -119,6 +119,30 @@
       for (const radius of [76, 19]) {
         ctx.shadowBlur = radius;
         ctx.fill();
+      }
+      // Paint the exact touchdown boundary into the glaze. It also appears in
+      // the portal cameras, with no extra geometry or flashing HUD overlay.
+      if (run.landingZone) {
+        const { x, z, radius } = run.landingZone;
+        ctx.shadowBlur = 0;
+        ctx.translate(x, z);
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, 2 * PI);
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(PI / 2);
+          ctx.moveTo(0, radius - 0.18);
+          ctx.lineTo(0, radius + 0.09);
+        }
+        for (const [colour, width] of [
+          ['#15333f', 0.115],
+          ['#ffcf65', 0.056],
+        ]) {
+          ctx.strokeStyle = colour;
+          ctx.lineWidth = width;
+          ctx.stroke();
+        }
+        ctx.rotate(PI);
+        stamp(ctx, 0, 0, 0.36, '#1a3944');
       }
     });
     floor.shininess = 38;
@@ -756,6 +780,42 @@
     }
   }
 
+  // When crouching over a lid the eye can be just 3 mm above it. Constrain
+  // downward camera bob before choosing the near plane and paw depth.
+  function eyeClearance(run, camera, eye) {
+    let gap = 0.18;
+    for (const tin of run.cans) {
+      const side = hypot(eye.x - tin.p.x, eye.z - tin.p.z) - tin.ext.x;
+      if (side >= 0.18 || (tin.mirror && tin !== run.held)) continue;
+      const top = tin.p.y + tin.ext.y;
+      if (side < 0.05 && eye.y >= top)
+        camera.position.y = max(camera.position.y, min(eye.y, top + 0.05));
+      gap = min(gap, max(side, abs(camera.position.y - tin.p.y) - tin.ext.y));
+    }
+    return gap;
+  }
+
+  // A rolling tin can still swing its lid into a wall after a sideways push.
+  // Sweep the horizontal excursion of both ends with the model's full radius.
+  function rollTin(run, tin, obj) {
+    obj.rotateOnWorldAxis(tin.rollAxis, tin.roll);
+    if (
+      run.paired &&
+      run.gates.some((g) => abs(ahead(g, tin.p)) < 0.3 && root.PurrGame.contains(g, tin.p, tin))
+    )
+      return;
+    const up = V(0, 1, 0).applyQuaternion(obj.quaternion);
+    const offset = up.clone().setY(0).multiplyScalar(tin.ext.y);
+    const t = min(
+      run.reach(tin, tin.p, tin.p.clone().add(offset)),
+      run.reach(tin, tin.p, tin.p.clone().sub(offset)),
+    );
+    if (t >= 1) return;
+    const axis = up.clone().multiplyScalar(t);
+    axis.y = (up.y < 0 ? -1 : 1) * Math.sqrt(max(0, 1 - axis.x ** 2 - axis.z ** 2));
+    obj.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(up, axis));
+  }
+
   class World {
     constructor(renderer) {
       this.renderer = renderer;
@@ -841,14 +901,28 @@
       if (e.name === 'warp') {
         this.flash[0] = this.flash[1] = 0.68;
         if (e.viewOffset) {
-          this.drift.copy(e.viewOffset);
+          // Carry any remaining optical correction through a second opening.
+          // Bound the tilt, then favour the flight path on fast wall exits.
+          this.drift.premultiply(e.viewOffset);
           const angle = this.neutral.angleTo(this.drift);
           if (angle > 0.54) this.drift.slerp(this.neutral, 1 - 0.54 / angle);
+          const v = e.relativeVelocity;
+          if (v && e.exitFace?.[1] !== 'y') {
+            const lead = min(1, (hypot(v.x, v.z) - 4.5) / 6);
+            if (lead > 0) {
+              const [yaw, pitch] = angles(v.clone().normalize());
+              const frame = new T.Quaternion().setFromEuler(
+                new T.Euler(this.run.pitch, this.run.yaw, 0, 'YXZ'),
+              );
+              const flight = new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ'));
+              this.drift.slerp(frame.invert().multiply(flight), 0.88 * lead);
+            }
+          }
         }
       }
       if (e.name === 'jet' && e.strength === 1) this.ted.act('jump');
       if (e.name === 'land') this.landing = min(1.9, this.landing + 1.68 * e.strength);
-      if (e.name === 'fall') this.drift.identity();
+      if (e.name === 'fall' && e.player) this.drift.identity();
       if (e.name === 'meow' && e.pos) {
         this.timer = 0.63;
         this.echo.position.copy(e.pos);
@@ -949,19 +1023,21 @@
       this.flight += (rush - this.flight) * (1 - Math.exp(-dt * 6));
       this.roll += (max(-0.032, min(0.032, -strafe * 0.006)) - this.roll) * (1 - Math.exp(-dt * 8));
       if (b.grounded) this.stride += dt * speed * (3.02 + 1.23 * b.sneak);
-      c.position.copy(run.eye);
+      const eye = run.eye;
+      c.position.copy(eye);
       if (!reduced) c.position.y += -this.bump + (b.grounded ? 0.013 * pace * sin(this.stride) : 0);
+      const clearance = eyeClearance(run, c, eye);
+      c.near = min(0.035, max(0.002, 0.6 * clearance));
       c.rotation.set(run.pitch, run.yaw, reduced ? 0 : this.roll, 'YXZ');
-      if (reduced) this.drift.identity();
-      else {
+      this.correcting = !reduced && abs(this.drift.w) < 0.999999;
+      if (this.correcting) {
         c.quaternion.multiply(this.drift);
         this.drift.slerp(this.neutral, 1 - Math.exp(-dt * 13));
-      }
+      } else this.drift.identity();
       c.fov = (aspect < 1 ? min(96, options.fov + 15) : options.fov) + (reduced ? 0 : 6 * this.flight);
       c.aspect = aspect;
       c.updateProjectionMatrix();
       c.updateMatrixWorld();
-      this.correcting = !reduced && abs(this.drift.w) < 0.999999;
       const aim = this.aim();
       let brightness = 0.38 + 0.085 * cos(b.p.z * 2.41);
       let nearest = 12,
@@ -1003,6 +1079,8 @@
         soundSide,
         light: min(1, brightness) * light,
         carrying: !!run.held,
+        heldPoint: run.held?.p.clone().applyMatrix4(c.matrixWorldInverse),
+        clearance,
         hat: options.hat,
         reduced,
       });
@@ -1054,17 +1132,7 @@
         if (!m.visible) continue;
         m.position.copy(a.p);
         m.rotation.set(0, a === run.held ? run.yaw + PI / 3 : PI / 3, 0);
-        if (a.roll) m.rotateOnWorldAxis(a.rollAxis, a.roll);
-        if (a === run.held) {
-          const q = V(0, -0.245 + ted.carryOffset.y, -0.68 + ted.carryOffset.z)
-            .applyQuaternion(c.quaternion)
-            .add(c.position);
-          if (run.sight(c.position, q)) {
-            m.position.copy(q);
-            m.quaternion.copy(c.quaternion);
-            m.rotateY(PI / 3);
-          }
-        }
+        if (a.roll) rollTin(run, a, m);
         if (run.paired && a !== run.held) {
           for (const [j, g] of run.gates.entries()) {
             if (abs(ahead(g, a.p)) < 0.21 && root.PurrGame.contains(g, a.p, a)) {
@@ -1080,8 +1148,8 @@
       this.ghost.visible = false;
       for (let i = 0; i < 2; i++) {
         const portal = this.portals[i];
-        this.flash[i] *= Math.exp(-dt * 5);
-        portal.update(run.gates[i], t, reduced ? 0 : this.flash[i]);
+        this.flash[i] = reduced ? 0 : this.flash[i] * Math.exp(-dt * 5);
+        portal.update(run.gates[i], t, this.flash[i]);
         portal.screen.material = portal.closed;
       }
       if (run.paired) this.windows.draw(this, options);

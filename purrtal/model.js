@@ -190,6 +190,27 @@
   }
   const inside = (b, box) =>
     axes.every((k) => b.p[k] + b.ext[k] > box.min[k] + 1e-5 && b.p[k] - b.ext[k] < box.max[k] - 1e-5);
+  // Trace a centre through a box expanded by the load's half extents. Return
+  // the first contact on [0, 1]. Sliding on a face (including the floor) is fine.
+  function sweep(from, to, ext, box) {
+    let enter = 0,
+      leave = 1;
+    for (const a of axes) {
+      const lo = box.min[a] - ext[a] + 1e-7,
+        hi = box.max[a] + ext[a] - 1e-7,
+        delta = to[a] - from[a];
+      if (abs(delta) < 1e-10) {
+        if (from[a] <= lo || from[a] >= hi) return 1;
+      } else {
+        const first = (lo - from[a]) / delta,
+          last = (hi - from[a]) / delta;
+        enter = max(enter, min(first, last));
+        leave = min(leave, max(first, last));
+        if (enter >= leave) return 1;
+      }
+    }
+    return enter;
+  }
   const onDeck = (b, m) =>
     abs(b.p.x - m.p.x) <= m.w / 2 && abs(b.p.z - m.p.z) <= m.d / 2 && abs(b.p.y - b.ext.y - m.p.y) < 0.009;
   const mix = (a, b, t) => a + (b - a) * t;
@@ -229,6 +250,9 @@
         jetWarps: 0,
       };
       this.level = level;
+      this.landingZone = level.landingZone;
+      this.landingPasses = 0;
+      this.landingSuccess = false;
       const [x, y, z, yaw = 0, pitch = 0] = level.spawn;
       this.player = body(x, y, z, true);
       this.yaw = yaw;
@@ -265,6 +289,7 @@
       this.won = false;
       this.nextStep = 0;
       this.held = null;
+      this.grabTime = -1;
       this.coyote = 0.12;
       this.jumpBuffer = 0;
       this.voiceUntil = 0;
@@ -310,6 +335,10 @@
     turn(dx, dy) {
       this.yaw += dx;
       this.pitch = clamp(this.pitch + dy, -1.564, 1.564);
+      if (this.held && (dx || dy)) this.updateCarry();
+    }
+    passable(s) {
+      return (s === this.door && this.open) || (s === this.barrier && this.lifting);
     }
     ray(origin, direction, passGrate = false) {
       let dist = Infinity,
@@ -317,12 +346,7 @@
       const ray = new T.Ray(origin, direction),
         p = V();
       for (const s of this.solid) {
-        if (
-          (s === this.door && this.open) ||
-          (s === this.barrier && this.lifting) ||
-          (passGrate && s.kind === 'grate')
-        )
-          continue;
+        if (this.passable(s) || (passGrate && s.kind === 'grate')) continue;
         if (ray.intersectBox(s, p)) {
           const d = origin.distanceTo(p);
           if (d < dist) {
@@ -404,10 +428,7 @@
           ? V(length, height, width)
           : V(width, height, length);
       const space = new T.Box3().setFromCenterAndSize(centre, size);
-      return !this.solid.some(
-        (s) =>
-          !(s === this.door && this.open) && !(s === this.barrier && this.lifting) && space.intersectsBox(s),
-      );
+      return !this.solid.some((s) => !this.passable(s) && space.intersectsBox(s));
     }
     preview(g, next) {
       const reason = this.valid(g, next);
@@ -510,10 +531,7 @@
     interactMachine(m, key) {
       if (m.kind === 'mirror') {
         if (m.portable && key === 'use') {
-          this.held = m.carrier;
-          this.held.v.set(0, 0, 0);
-          this.held.ride = null;
-          this.event('pickup', 'Spiegelwürfel aufgenommen', m.p);
+          this.grab(m.carrier);
         } else {
           m.angle = (m.angle + ((m.turn || 1) * PI) / 4) % (2 * PI);
           m.normal.copy(normalFor(m, m.angle));
@@ -637,13 +655,20 @@
         return true;
       }
       const newBox = m.box.clone().translate(delta);
-      const barriers = this.solid.filter(
-        (s) => s !== m.box && !(s === this.door && this.open) && !(s === this.barrier && this.lifting),
-      );
+      const barriers = this.solid.filter((s) => s !== m.box && !this.passable(s));
       if (barriers.some((s) => newBox.clone().expandByScalar(-0.0001).intersectsBox(s))) return false;
       const riders = [];
       for (const b of [this.player, ...this.cans]) {
-        if (b === this.held) continue;
+        if (b === this.held) {
+          // The rider and its load travel together. Otherwise sweep the moving
+          // deck in its own frame, including a one-step return to the depot.
+          if (riders.includes(this.player)) {
+            const next = b.p.clone().add(delta);
+            if (barriers.some((s) => sweep(b.p, next, b.ext, s) < 1)) return false;
+            riders.push(b);
+          } else if (sweep(b.p, b.p.clone().sub(delta), b.ext, m.box) < 1) return false;
+          continue;
+        }
         const crossing =
           this.paired &&
           this.gates.some(
@@ -778,19 +803,88 @@
       }
       return choice;
     }
-    carryPoint() {
-      const origin = this.eye,
-        dir = this.dir;
-      const dist = this.ray(origin, dir).dist;
-      const p = origin.clone().addScaledVector(dir, min(0.83, max(0.06, dist - 0.24)));
-      p.y = max(this.player.p.y - H + 0.207, p.y - 0.16);
-      for (const a of axes)
-        p[a] = clamp(
-          p[a],
-          a === 'y' ? 0.202 : a === 'x' ? -5.799 : -7.799,
-          a === 'y' ? 6.799 : a === 'x' ? 5.799 : 7.799,
-        );
+    reach(b, from, to) {
+      let t = 1;
+      for (const s of this.solid) {
+        if (!this.passable(s)) t = min(t, sweep(from, to, b.ext, s));
+      }
+      return t;
+    }
+    overPad(b, x, y, z) {
+      return hypot(b.p.x - x, b.p.z - z) < 0.71 && this.reach(b, b.p, V(x, y + b.ext.y, z)) === 1;
+    }
+    carryAnchor(b) {
+      const p = this.eye;
+      p.y = max(this.player.p.y - H + b.ext.y + 0.007, p.y - 0.26);
+      // Ted can straddle a linked cutout. Keep the whole load on his current
+      // side until his centre crosses, then start afresh at the exit.
+      if (this.paired) {
+        for (const g of this.gates) {
+          const a = g.face[1],
+            depth = ahead(g, this.player.p);
+          if (depth >= 0 && depth < this.player.ext[a] && contains(g, this.player.p, this.player))
+            p.addScaledVector(g.n, max(0, b.ext[a] + 0.001 - ahead(g, p)));
+        }
+      }
       return p;
+    }
+    carryPoint(b = this.held, rebase = false) {
+      if (!b) return null;
+      const start = this.carryAnchor(b);
+      if (this.reach(b, start, start) < 1) return null;
+      const cat = this.player;
+      const pace = cat.grounded ? min(1, hypot(cat.v.x, cat.v.z) / 4.5) : 0;
+      const bob = this.reducedMotion ? 0 : 0.009 * pace * sin(this.time * 13);
+      const dip = this.reducedMotion ? 0 : 0.045 * Math.exp(-8 * (this.time - this.grabTime));
+      // Keep the top below the reticle even when aiming at ceiling ceramic.
+      const down = look(this.yaw, this.pitch - PI / 2),
+        eye = this.eye;
+      const target = eye.clone()
+        .addScaledVector(this.dir, 0.83 + dip - bob)
+        .addScaledVector(down, 0.245 - bob + dip);
+      target.y = max(cat.p.y - H + b.ext.y + 0.007, target.y);
+      const t = this.reach(b, start, target);
+      if (t < 1) target.lerpVectors(start, target, max(0, t - 0.001));
+      // A wall can retract an upward grip right into the eye, especially
+      // while sneaking. Lower it along a second checked path from the paws.
+      if (
+        hypot(target.x - eye.x, target.z - eye.z) < b.ext.x + 0.03 &&
+        abs(target.y - eye.y) < b.ext.y + 0.003
+      ) {
+        target.y = start.y;
+        const room = this.reach(b, start, target);
+        if (room < 1) target.lerpVectors(start, target, max(0, room - 0.001));
+      }
+      if (rebase || this.reach(b, b.p, target) === 1) return target;
+      // Even when both endpoints are visible, a fast turn can cut a corner.
+      // Retract first, then extend from the paws on the next step.
+      if (this.reach(b, b.p, start) === 1) return start;
+      // Slide off a raised shelf at the original height before lowering the load.
+      const above = start.clone().setY(b.p.y);
+      if (b.p.y > start.y && this.reach(b, b.p, above) === 1 && this.reach(b, above, start) === 1)
+        return start;
+      return null;
+    }
+    updateCarry(rebase = false) {
+      const p = this.carryPoint(this.held, rebase);
+      if (p) this.held.p.copy(p);
+      return !!p;
+    }
+    grab(b) {
+      this.grabTime = this.time;
+      this.held = b;
+      if (!this.updateCarry()) {
+        this.held = null;
+        this.event('bad', 'Kein Platz zum Greifen · geh etwas näher');
+        return;
+      }
+      if (!b.mirror) this.stats.pickups++;
+      b.ride = null;
+      b.grounded = false;
+      b.launched = false;
+      b.v.set(0, 0, 0);
+      b.roll = b.spin = 0;
+      this.event('pickup', b.mirror ? 'Spiegelwürfel aufgenommen' : '', b.p);
     }
     release(push) {
       const b = this.held || this.closestCan();
@@ -798,14 +892,17 @@
         this.event('bad', 'Geh näher an die Dose');
         return;
       }
-      if (b === this.held) b.p.copy(this.carryPoint());
+      if (b === this.held && this.reach(b, this.carryAnchor(b), b.p) < 1) {
+        this.event('bad', 'Kein Platz zum Ablegen · geh einen Schritt zurück');
+        return;
+      }
       this.held = null;
       if (!b.mirror) {
         if (push) this.stats.pushes++;
         else this.stats.drops++;
       } else {
         // A gentle magnetic foot lets a hand-placed cube rejoin its optical path.
-        if (!push && b.p.distanceTo(b.spawn) < 0.87) b.p.copy(b.spawn);
+        if (!push && b.p.distanceTo(b.spawn) < 0.87 && this.reach(b, b.p, b.spawn) === 1) b.p.copy(b.spawn);
         this.optics = null;
       }
       b.ride = null;
@@ -820,7 +917,11 @@
         // A gentle magnetic lip makes placing a can predictable at cat eye height.
         for (const [x, y, z] of this.level.pads || []) {
           const target = V(x, y + 0.203, z);
-          if (hypot(b.p.x - x, b.p.z - z) < 0.85 && abs(b.p.y - target.y) < 1.24 && this.sight(b.p, target)) {
+          if (
+            hypot(b.p.x - x, b.p.z - z) < 0.85 &&
+            abs(b.p.y - target.y) < 1.24 &&
+            this.reach(b, b.p, target) === 1
+          ) {
             b.p.copy(target);
             break;
           }
@@ -828,7 +929,7 @@
       }
       if (!push && !b.mirror && this.stats.drops === 1)
         this.stats.firstDropOnPad = !!this.level.pads?.some(
-          ([x, y, z]) => abs(b.p.y - y - 0.2) < 0.09 && hypot(b.p.x - x, b.p.z - z) < 0.71,
+          ([x, y, z]) => abs(b.p.y - y - b.ext.y) < 0.09 && this.overPad(b, x, y, z),
         );
       this.event(push ? 'push' : 'drop', '', b.p);
     }
@@ -859,13 +960,7 @@
           this.event('bad', 'Geh näher an die Dose');
           return;
         }
-        this.held = b;
-        b.ride = null;
-        this.stats.pickups++;
-        b.launched = false;
-        b.v.set(0, 0, 0);
-        b.roll = b.spin = 0;
-        this.event('pickup', '', b.p);
+        this.grab(b);
       }
     }
     recall(index = null) {
@@ -1029,6 +1124,7 @@
       const rotation = new T.Matrix3().setFromMatrix4(matrix);
       if (g.machine) b.v.sub(g.machine.v);
       b.v.applyMatrix3(rotation);
+      const relativeVelocity = b.v.clone();
       if (out.machine) b.v.add(out.machine.v);
       b.ride = null;
       if (b.cat) {
@@ -1036,6 +1132,12 @@
         if (g.machine?.v.lengthSq() > 0.001 || out.machine?.v.lengthSq() > 0.001) this.stats.movingWarps++;
         b.airChain = (b.airChain || 0) + 1;
         this.stats.airWarps = max(this.stats.airWarps, b.airChain);
+        // Only a falling loop, a second loop and then a turn through a wall count.
+        if (this.landingZone) {
+          const next = this.landingPasses + 1;
+          const exit = next <= 2 ? out.n.y === -1 : next === 3 && !out.n.y;
+          this.landingPasses = b.airChain === next && g.n.y === 1 && exit ? next : 0;
+        }
       } else if (b.mirror) this.stats.mirrorWarps++;
       b.p.addScaledVector(out.n, 0.003);
       if (b.cat) {
@@ -1054,6 +1156,7 @@
         if (this.held) {
           this.canWarps++;
           this.held.warps++;
+          this.updateCarry(true);
         }
       } else {
         this.canWarps++;
@@ -1064,6 +1167,7 @@
       b.warps++;
       b.grounded = false;
       this.event('warp', '', out.pos, b.cat ? 1 : 0.62);
+      Object.assign(this.events.at(-1), { relativeVelocity, exitFace: out.face });
       // Keep the optical exit orientation separate from the upright movement frame.
       if (gaze) {
         const upright = new T.Quaternion().setFromEuler(new T.Euler(this.pitch, this.yaw, 0, 'YXZ'));
@@ -1254,7 +1358,7 @@
             h = b.ext[a];
           b.p[a] += inc[a];
           for (const s of this.solid) {
-            if ((s === this.door && this.open) || (s === this.barrier && this.lifting)) continue;
+            if (this.passable(s)) continue;
             const face = sign > 0 ? s.min[a] : s.max[a];
             if ((b.p[a] - face) * sign < -h || (from[a] - face) * sign > 0.001) continue;
             if (
@@ -1292,7 +1396,7 @@
               !b.cat &&
               floor &&
               this.level.pads?.some(
-                ([x, y, z]) => abs(y - face) < 0.082 && hypot(x - b.p.x, z - b.p.z) < 0.71,
+                ([x, y, z]) => abs(y - face) < 0.082 && this.overPad(b, x, y, z),
               );
             const tray =
               floor && !b.cat && !grounded && this.machines.some((m) => m.kind === 'belt' && onDeck(b, m));
@@ -1339,7 +1443,6 @@
       if (!b.grounded && support?.kind === 'platform' && b.warps === warps && grounded) b.v.add(support.v);
       b.ride = deck || null;
       if (b.grounded) {
-        b.airChain = 0;
         if (wasLaunched && b.cat) this.stats.landedJet = true;
         if (deck && deck !== support) {
           if (deck.kind === 'platform') {
@@ -1371,8 +1474,8 @@
           if (
             b.v.y <= 0 &&
             abs(b.p.y - y - 0.2) < 0.082 &&
-            hypot(x - b.p.x, z - b.p.z) < 0.71 &&
-            (b.grounded || b.v.y < -0.1)
+            (b.grounded || b.v.y < -0.1) &&
+            this.overPad(b, x, y, z)
           ) {
             b.p.set(x, y + 0.2, z);
             b.v.set(0, 0, 0);
@@ -1389,9 +1492,26 @@
         abs(b.p.z) > 8.07 ||
         (b.p.y - b.ext.y < 0.05 &&
           (this.level.pit || []).some(([x, z, w, d]) => abs(b.p.x - x) < w / 2 && abs(b.p.z - z) < d / 2));
+      if (b.grounded || lost) {
+        if (b.cat && this.landingZone) {
+          const { x, z, radius } = this.landingZone;
+          if (
+            !lost &&
+            !this.landingSuccess &&
+            this.landingPasses === 3 &&
+            abs(b.p.y - H) < 0.001 &&
+            hypot(b.p.x - x, b.p.z - z) <= radius
+          ) {
+            this.landingSuccess = true;
+            this.event('chime', 'Dritter Durchgang bestanden · Landung aktenkundig.', b.p);
+          }
+          this.landingPasses = 0;
+          if (lost) this.landingSuccess = false;
+        }
+        b.airChain = 0;
+      }
       if (lost) {
         b.ride = null;
-        b.airChain = 0;
         b.p.copy(b.spawn);
         b.v.set(0, 0, 0);
         b.grounded = true;
@@ -1402,6 +1522,7 @@
         if (b.cat) {
           this.yaw = b.spawnView?.yaw ?? (this.level.spawn[3] || 0);
           this.pitch = b.spawnView?.pitch ?? (this.level.spawn[4] || 0);
+          if (this.held) this.updateCarry(true);
         }
         this.event('fall', b.cat ? 'Noch einmal · zurück auf festem Boden' : 'Dose zurück an der Ausgabe');
         this.events.at(-1).player = b.cat;
@@ -1420,7 +1541,7 @@
               b !== this.held &&
               (!delivery || (!b.mirror && b.grounded)) &&
               abs(b.p.y - b.ext.y - y) < 0.09 &&
-              hypot(b.p.x - x, b.p.z - z) < 0.71,
+              this.overPad(b, x, y, z),
           );
         if (yes !== this.pads[i] && signals) this.event('pad', '', V(x, y, z), yes ? 1 : 0.55);
         this.pads[i] = yes;
@@ -1493,8 +1614,10 @@
       }
       demo.physics(tin, dt);
       for (const e of demo.drain()) {
-        if (e.name === 'warp' || e.name === 'can' || e.name === 'bounce')
+        if (e.name === 'warp' || e.name === 'can' || e.name === 'bounce') {
           this.event(e.name, '', e.pos, e.strength * 0.43);
+          if (e.relativeVelocity) this.events.at(-1).relativeVelocity = e.relativeVelocity;
+        }
       }
     }
     step(dt, control) {
@@ -1523,10 +1646,14 @@
           b.v.x += (targetX - b.v.x) * smooth;
           b.v.z += (targetZ - b.v.z) * smooth;
         } else if (side || forward) {
-          const alignment = (b.v.x * targetX + b.v.z * targetZ) / 4.5;
-          const extra = clamp(4.5 - alignment, 0, dt * 9);
-          b.v.x += (targetX * extra) / 4.5;
-          b.v.z += (targetZ * extra) / 4.5;
+          // Accelerate only the requested component. A fling may already be faster.
+          const wish = hypot(targetX, targetZ);
+          if (wish > 1e-9) {
+            const along = (b.v.x * targetX + b.v.z * targetZ) / wish;
+            const gain = clamp(wish - along, 0, (9 * dt * wish) / 4.5);
+            b.v.x += (targetX * gain) / wish;
+            b.v.z += (targetZ * gain) / wish;
+          }
         }
       }
       if (this.jumpBuffer > 0 && this.coyote > 0) {
@@ -1545,7 +1672,7 @@
       }
       for (const c of this.cans) {
         if (c === this.held) {
-          c.p.copy(this.carryPoint());
+          this.updateCarry();
           continue;
         }
         this.physics(c, dt);

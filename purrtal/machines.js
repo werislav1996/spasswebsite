@@ -1299,17 +1299,9 @@
     let first = true;
     return (dt, time, reduced, focus) => {
       const carrying = run.held?.mirror === m;
-      mount.position.copy(m.p);
+      mount.position.copy(carrying ? m.carrier.p : m.p);
       base.visible = marker.visible = !carrying;
       turn.scale.setScalar(carrying ? 0.27 : 1);
-      if (carrying) {
-        // Keep the grip low in camera space, even when looking straight down.
-        const front = run.dir;
-        const right = V(cos(run.yaw), 0, -sin(run.yaw));
-        const up = right.cross(front);
-        const grip = run.eye.addScaledVector(front, 0.68).addScaledVector(up, -0.235);
-        if (run.sight(run.eye, grip)) mount.position.copy(grip);
-      }
       glass.material.opacity = m.active ? 1 : 0.36;
       sheen.visible = m.active;
       turnHint.visible = focus === m && !m.fixed && !carrying;
