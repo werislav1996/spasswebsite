@@ -689,7 +689,9 @@ Grab- und Flüssigkeitsrätsel · Canvas 2D · Speicheranker `nassfutter.progres
 - **Referenz** · Where’s My Water? · frühe 2010er, ergänzend Schwerkraftlabyrinthe.
 - **Bestand** · Von der Dose oben einen Weg für die Sauce in Teds Napf graben. 50 Rätsel in zehn Kapiteln, Sammelwertung und Garderobe. Martin verantwortet die fragwürdige Fütterungstechnik.
 - **Gestaltungsziel** · Seitlicher Querschnitt, Kapitelwahl am Futterapparat. Füllstand, Sammelziele und Wiederholen frei halten. Gluckern, Napfklang und erwartungsvolle Musik, jeder verlorene Tropfen wird persönlich genommen.
-- **Erhalten und prüfen** · Dünne Wände, schmale Kanäle, Randberührungen und Restfluss prüfen. Der tatsächliche Napfinhalt bestimmt den Erfolg. Garderobe und Fortschritt erhalten.
+- **Rohr und Napf** · Auf einer senkrechten Rasterlinie teilen sich zwei Zellen die Mündung. An jeder Seite endet der Ausfluss an der ersten festen Zelle. Ein Querstrich zeigt Rückstau, ein heller Pfeil die Fliessrichtung. Der Durchbruch löst einen Gluckser aus. Nur tatsächlich eingetroffene Sauce füllt Teds Napf.
+- **Freiwillige Extras** · Nach dem ersten Sieg im jeweiligen Level bietet der Speiseplan eine Zusatzaufgabe an. In Level 6 zuerst eine Seitenrinne zum Napf graben, mindestens 60 Einheiten stauen und die Mündung freilegen. In Level 38 in einem Zug vom Napf zur Dose graben und loslassen. Beide Aufgaben verlangen drei Fischmarken. Die Erfolge stehen unter `challenges` im bisherigen Spielstand. Fischwertung, Freischaltungen und Garderobe bleiben unabhängig davon.
+- **Erhalten und prüfen** · Die [Modelltests](tests/where-is-my-nassfutter.test.cjs) prüfen unter anderem Massenbilanz, alle 50 Leitfäden und Spielfortschritt bei 30, 60 und 120 Hz Anzeige. Der [Browsertest](tests/where-is-my-nassfutter.browser.py) prüft Grabgesten, Abbrüche, Rohrdarstellung und das Laden gespeicherter Erfolge.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/bowl.js`, `assets/audio/scene.js`
 

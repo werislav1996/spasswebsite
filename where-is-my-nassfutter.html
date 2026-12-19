@@ -347,8 +347,20 @@ body[data-extra=true] .status-line{color:#fff5d5;clip-path:none;position:static;
 #chapter-tabs .chapter-tab-name{display:none}
 #level-grid .level-card{border-top:5px solid var(--chapter-color);background:linear-gradient(145deg,#fffcf2, color-mix(in srgb,var(--chapter-color) 13%,#fffbed))}
 #level-grid .level-card:disabled{border-top-color:#b1bba6;background:#e9eddf}
+#level-grid .level-card[data-challenge]{background:#fff1b9;border-top-color:#cd7d32}
+#level-grid [data-challenge] .level-card-note{color:#615238}
+#level-grid [data-challenge] .level-card-number{background:#245d54;color:#fff6da}
 #level-grid .level-card:not(:disabled):before{background:var(--chapter-color);opacity:.75}
 #map-title{color:color-mix(in srgb,var(--pantry,#245a4b) 66%,#152e28)}
+@media(orientation:landscape) and (max-height:480px){
+ #bowl-label{display:block;white-space:normal;text-wrap:balance}
+ .map-screen{padding-block:calc(8px + var(--safe-top)) calc(8px + var(--safe-bottom))}
+ .fridge-panel{padding-block:8px}.map-footnote{display:none}
+ #chapter-tabs{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:4px 0;background-size:100% 100%}
+ #chapter-tabs svg{width:clamp(17px,3vw,29px)}
+ #chapter-tabs .chapter-tab{padding-inline:0}
+ #level-grid .level-card{gap:5px;padding-block:13px 9px}
+}
 #newLook{position:static;display:block;width:126px;height:90px;margin:0 auto 4px;background:#e1efe1;border-radius:50%;box-shadow:0 2px #c7d9bd}
 @media(max-width:360px){#chapter-tabs svg{width:19px}#chapter-tabs .chapter-tab-number{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){
@@ -450,9 +462,10 @@ body[data-extra=true] .status-line{color:#fff5d5;clip-path:none;position:static;
       <div class="dialog-card help-card" data-dialog-scroll>
         <header class="dialog-heading"><div><span class="eyebrow">Wenig Technik. Viel Appetit.</span><h2 id="help-title">So kommt das Futter zu Ted.</h2></div><button id="btn-help-close" class="icon-button close-button" type="button" aria-label="Spielanleitung schließen"><svg aria-hidden="true"><use href="#icon-close"/></svg></button></header>
         <div class="help-steps"><article><span class="help-icon"><svg aria-hidden="true"><use href="#icon-hand"/></svg></span><div><h3>Wische einen Weg frei.</h3><p>Finger oder gedrückte Maustaste entfernen die hellen Krümelschichten. Feste Wände bleiben stehen. Beginne einen Grabzug auf den Krümeln; Geräte werden angetippt. Bereite die Rinne vor und öffne die Dose zuletzt.</p></div></article><article><span class="help-icon food-icon"><svg aria-hidden="true"><use href="#icon-drop"/></svg></span><div><h3>Leite die gute Sauce.</h3><p>Die braune Sauce füllt den Napf. Violettes Spülwasser und graue Pampe sind ungenießbar. Triffst du mit Sauce eine Fischmarke, gehört sie dir.</p></div></article><article><span class="help-icon"><svg aria-hidden="true"><use href="#icon-bowl"/></svg></span><div><h3>Erreiche die Napfmarkierung.</h3><p>Dann ist das Level geschafft. Drei Fischmarken sind ein freiwilliges Extra. Du darfst in Ruhe überlegen und jederzeit von vorn anfangen.</p></div></article></div>
-        <details class="help-details"><summary>Die Küchengeräte<span aria-hidden="true">+</span></summary><div><p><strong>Schleusen:</strong> Antippen öffnet oder schließt den Durchgang.</p><p><strong>Rohre:</strong> Halte ein Gerät kurz gedrückt, um seine Verbindungen zu sehen. Flüssigkeit kommt unverändert am zugehörigen Ausgang wieder heraus.</p><p><strong>Füllbecher:</strong> Bis zur Markierung füllen. Das verbundene Tor bleibt danach offen. Jede Flüssigkeit kann das leisten.</p><p><strong>Pumpen:</strong> Erst Flüssigkeit sammeln, dann die bereite Pumpe einmal antippen. Die Portion wird nach oben befördert.</p><p><strong>Schwämme:</strong> Sie saugen jede Flüssigkeit auf, bis sie voll sind. Danach fließt weiterer Inhalt außen vorbei.</p></div></details>
+        <details class="help-details"><summary>Die Küchengeräte<span aria-hidden="true">+</span></summary><div><p><strong>Schleusen:</strong> Antippen öffnet oder schließt den Durchgang.</p><p><strong>Rohre:</strong> Halte ein Gerät kurz gedrückt, um seine Verbindungen zu sehen. Ein heller Pfeil zeigt die Fliessrichtung. Bei einem Querstrich staut sich die Flüssigkeit. Grabe die Mündung direkt unter dem goldenen Rand frei.</p><p><strong>Füllbecher:</strong> Bis zur Markierung füllen. Das verbundene Tor bleibt danach offen. Jede Flüssigkeit kann das leisten.</p><p><strong>Pumpen:</strong> Erst Flüssigkeit sammeln, dann die bereite Pumpe einmal antippen. Die Portion wird nach oben befördert.</p><p><strong>Schwämme:</strong> Sie saugen jede Flüssigkeit auf, bis sie voll sind. Danach fließt weiterer Inhalt außen vorbei.</p></div></details>
         <details class="help-details"><summary>Spülwasser, Vorrat und Tipps<span aria-hidden="true">+</span></summary><div><p>Gleiche Mengen Sauce und Spülwasser werden beim Kontakt zu grauer Pampe. Diese Pampe verdirbt keine weitere Sauce. Ted lässt nur sauberes Futter in seinen Napf.</p><p>Ein kleiner Verlust muss noch nicht das Ende sein. In einer Quelle oder Pumpe wartendes Futter ist weiterhin da. Ein ruhender Strom kann durch weiteres Graben wieder losfließen.</p><p><strong>Hinweis</strong> hilft in drei Stufen. <strong>Neustart</strong> stellt dieselbe Ausgangslage wieder her. Ein Wechsel in den Hintergrund pausiert die Anlage.</p><p>Fortschritt und Fischmarken werden auf diesem Gerät gespeichert. Am Handy ist das Hochformat die beste Ansicht.</p></div></details>
         <details class="help-details"><summary>Ab Kapitel 6 und Garderobe</summary><div><p>Grabe unter Steinen bis zur Platte. Tippe rote Geräte an, bis die Verbindung grün ist. Grabe vom goldenen Ausgang weiter. Bei Diana erst das Warnsignal abwarten.</p><p>Milch und Brühe haben eigene Näpfe. Im Finale zählt der abgerundete Durchschnitt der vier Runden. Fische schalten Kleidung dauerhaft frei. Du kannst einen Napf und ein Outfit kombinieren.</p></div></details>
+        <details class="help-details"><summary>Freiwillige Zusatzaufgaben<span aria-hidden="true">+</span></summary><div><p>Nach dem ersten Sieg in Level 6 und 38 findest du die jeweilige Zusatzaufgabe im Speiseplan. Hole im selben Versuch alle drei Fische. Deine normale Wertung bleibt erhalten.</p><p><strong>Erst stauen, dann öffnen</strong> · Grabe links oder rechts neben dem Auslass bis zum Napf. Öffne den Zulauf und warte auf mindestens 60 Einheiten im Rohr. Entferne erst dann den letzten Steg.</p><p><strong>In einem Zug</strong> · Ziehe vom Napf in einer Kurve bis zur Dose. Lass erst am Ende los. Eine Pause mitten im Zug bricht ihn ab.</p></div></details>
         <p class="help-bottom">Unten wechselst du zwischen normaler und feiner Grabbreite. Mit „Zurück“ spulst du bis zu drei Spielsekunden zurück, auch nach einem Fehlversuch. „Tempo“ schaltet zwischen 1× und 2× um. Teds Tipp: Erst den Weg. Dann die Dose.</p>
       </div>
     </section>
@@ -487,15 +500,26 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
       for(let x=Math.max(0,Math.floor(rect.x/S));x<Math.min(C,Math.ceil((rect.x+rect.w)/S));x++)list.push(y*C+x);
     return list;
   }
+  // An outlet starts at the top of its row. On a vertical grid line both
+  // adjacent cells share the mouth. At the map edge only the inside half exists.
+  function outletCells({x,y}){
+    const row=clamp(Math.floor(y/S),0,R-1)*C,col=clamp(Math.floor(x/S),0,C-1);
+    return x===col*S&&col>0?[row+col-1,row+col]:[row+col];
+  }
+  NF.CHALLENGES={
+    6:{title:'Erst stauen, dann öffnen',note:'Grabe seitlich zum Napf. Staue 60 Einheiten im Rohr. Öffne den Steg und hole alle drei Fische.'},
+    38:{title:'In einem Zug',note:'Grabe vom Napf bis zur Dose. Hole alle drei Fische, ohne abzusetzen.'}
+  };
   class Engine{
-    constructor(level=1){this.reset(level);}
-    reset(which=this.level?.id||1){
+    constructor(level=1,challenge=false){this.reset(level,challenge);}
+    reset(which=this.level?.id||1,challenge=false){
       const source=typeof which==='object'?which:(NF.LEVELS||[]).find(l=>l.id===which);
       if(!source)throw new Error('Unbekanntes Level: '+which);
+      this.challenge=challenge&&NF.CHALLENGES[source.id]?{phase:source.id===6?'dig':'start'}:null;
       this.level=clone(source);this.terrain=new Uint8Array(N);this.fluid=[new Float32Array(N),new Float32Array(N),new Float32Array(N)];
       this.time=0;this.started=false;this.status='playing';this.tick=0;this.accumulator=0;this.events=[];
       this.stats={dug:0,spilled:0,rejected:0,mixed:0,pumps:0,actions:0,delivered:0};
-      this.losses=[0,0,0];this.rejectedKinds=[0,0,0];this.initial=[0,0,0];this._feedNotice=0;this._mixNotice=0;this._spillNotice=0;this._rejectNotice=0;
+      this.losses=[0,0,0];this.rejectedKinds=[0,0,0];this.initial=[0,0,0];this._feedNotice=-Infinity;this._mixNotice=0;this._spillNotice=0;this._rejectNotice=0;
       const paint=(list,kind)=>{for(const r of list||[])for(const i of indices(r))this.terrain[i]=kind;};
       paint(source.soil,1);paint(source.walls,2);paint(source.air,0);
       this.sources=clone(source.sources||[]).map((s,i)=>({...s,id:s.id||'source-'+i,label:s.label||(s.kind===1?'Spülwasser':'Nassfutter'),remaining:0,initial:0}));
@@ -506,10 +530,12 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
         for(let j=cells.length-1;j>=0&&amount>EPS;j--){const n=Math.min(1,amount);this.fluid[s.kind||0][cells[j]]=n;amount-=n;s.initial+=n;}
         s.amount=s.initial;s.remaining=s.initial;this.initial[s.kind||0]+=s.initial;
       }
-      this.devices=clone(source.devices||[]).map((d,i)=>({...d,id:d.id||'device-'+i,stored:[0,0,0],buffer:[0,0,0],ready:false,latched:false,pulse:0,open:d.open===true,capacity:d.capacity||0}));
+      this.devices=clone(source.devices||[]).map((d,i)=>({...d,id:d.id||'device-'+i,stored:[0,0,0],buffer:[0,0,0],
+        outlet:d.out?outletCells(d.out):[],emitted:[0,0,0],flowCells:[],flowAt:-Infinity,flowKind:null,
+        flowPhase:0,flowStrength:0,blocked:false,blockedAt:-Infinity,ready:false,latched:false,pulse:0,open:d.open===true,capacity:d.capacity||0}));
       for(const d of this.devices){d.cells=indices(d);if(['valve','gate'].includes(d.type))for(const i of d.cells)this.terrain[i]=d.open?0:2;}
       this.fish=clone(source.fish||[]).map(f=>({...f,r:f.r||12,got:false,wet:0}));
-      this.bowl={...clone(source.bowl||{x:145,y:490,w:70,h:15,goal:35}),filled:0,rejected:0};
+      this.bowl={...clone(source.bowl||{x:145,y:490,w:70,h:15,goal:35}),filled:0,rejected:0,feedAt:-Infinity,feedX:null};
       this._bowlCells=indices(this.bowl);this.drains=clone(source.drains||[]);this._drainCells=this.drains.flatMap(indices);
       this._deviceById=new Map(this.devices.map(d=>[d.id,d]));
       this.sides=(this.level.sides||[]).map(b=>({...b,cells:indices(b)}));
@@ -517,6 +543,41 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
     }
     drainEvents(){const e=this.events;this.events=[];return e;}
     _event(type,x,y,extra={}){this.events.push({type,x,y,...extra});}
+    get challengeWon(){
+      return this.challenge?.phase==='released'&&this.status==='won'&&this.fish.filter(f=>f.got).length===3;
+    }
+    beginGesture(){
+      const c=this.challenge;
+      if(c&&this.level.id===38)c.phase=c.phase==='start'?'drawing':'failed';
+    }
+    endGesture(cancelled){
+      const c=this.challenge;
+      if(c?.phase==='drawing')c.phase=cancelled?'failed':'released';
+    }
+    _checkChannel(){
+      const c=this.challenge,d=this.devices[0];
+      if(c.phase==='failed'||c.phase==='released')return;
+      if(d.outlet.some(i=>!this.terrain[i])){
+        if(c.phase!=='ready')c.phase='failed';
+        return;
+      }
+      if(c.phase!=='dig')return;
+      // Trace a continuous open channel uphill from the bowl, never across a diagonal.
+      // Start inside the bank above the bowl. The open strip below the soil
+      // also leads to the drains and the outside edges of the map.
+      const row=Math.floor(d.out.y/S),bank=Math.max(...this.level.soil.map(r=>r.y+r.h))-S;
+      const seen=new Uint8Array(N),queue=indices({x:this.bowl.x,w:this.bowl.w,y:bank,h:S});
+      for(let j=0;j<queue.length;j++){
+        const i=queue[j],x=i%C,y=Math.floor(i/C);
+        if(seen[i]||this.terrain[i])continue;
+        seen[i]=1;
+        if(y===row){
+          c.phase='store';c.sideX=(x+.5)*S;return;
+        }
+        if(y>row)queue.push(i-C);
+        if(x>0)queue.push(i-1);if(x<C-1)queue.push(i+1);
+      }
+    }
     carve(x1,y1,x2,y2,radius=13){
       if(this.status!=='playing'||![x1,y1,x2,y2,radius].every(Number.isFinite))return 0;
       radius=clamp(radius,5,22);let removed=0;
@@ -527,6 +588,10 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
         const i=y*C+x;if(this.terrain[i]!==1)continue;
         const px=(x+.5)*S,py=(y+.5)*S,t=len?clamp(((px-x1)*dx+(py-y1)*dy)/len,0,1):0;
         if((px-x1-t*dx)**2+(py-y1-t*dy)**2<=radius*radius){this.terrain[i]=0;removed++;}
+      }
+      if(removed&&this.challenge){
+        if(this.level.id===6)this._checkChannel();
+        else if(this.challenge.phase!=='drawing')this.challenge.phase='failed';
       }
       if(removed){this.started=true;this.stats.dug+=removed;this.stats.actions++;this._event('dig',x2,y2,{amount:removed});}
       return removed;
@@ -581,15 +646,46 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
       for(let k=0;k<3;k++){const v=this.fluid[k][from]*ratio;this.fluid[k][from]=Math.max(0,this.fluid[k][from]-v);this.fluid[k][to]+=v;}return n;
     }
     _emit(d){
-      const amount=sum(d.buffer);if(amount<EPS||!d.out)return;
-      const ox=clamp(Math.floor(d.out.x/S),0,C-1),oy=clamp(Math.floor(d.out.y/S),0,R-1);
-      let allowance=Math.min(amount,d.rate||1.8);
-      // Exact outlet and its immediate horizontal opening only: never inject through a wall.
-      for(const off of [0,-1,1,-2,2]){
-        const x=ox+off;if(x<0||x>=C)continue;const i=oy*C+x;if(this.terrain[i])continue;
-        const room=Math.max(0,1-this._total(i)),n=Math.min(room,allowance,sum(d.buffer));if(n<EPS)continue;
-        const total=sum(d.buffer);for(let k=0;k<3;k++){const v=d.buffer[k]*n/total;d.buffer[k]-=v;this.fluid[k][i]+=v;}allowance-=n;if(allowance<EPS)break;
+      let allowance=Math.min(sum(d.buffer),d.rate||1.8);
+      if(allowance<EPS||!d.outlet.length)return;
+      let left=d.outlet[0],right=d.outlet.at(-1);
+      // Each side stops at its first solid cell. A full cell still conducts.
+      for(let depth=0;depth<=2&&allowance>=EPS;depth++){
+        if(left>=0&&this.terrain[left])left=-1;
+        if(right>=0&&this.terrain[right])right=-1;
+        if(left<0&&right<0)break;
+        const a=left<0?0:Math.max(0,1-this._total(left));
+        const b=right<0||right===left?0:Math.max(0,1-this._total(right));
+        // Equal distances split the budget, returning unused room to the other side.
+        const n=Math.min(allowance,a+b),share=clamp(n/2,n-b,a);
+        if(n>=EPS){
+          if(share>0)this._discharge(d,left,share);
+          if(n>share)this._discharge(d,right,n-share);
+          allowance-=n;
+        }
+        left=left>=0&&left%C>0?left-1:-1;
+        right=right>=0&&right%C<C-1?right+1:-1;
       }
+    }
+    _discharge(d,i,n){
+      const ratio=Math.min(1,n/sum(d.buffer));
+      for(let k=0;k<3;k++){
+        const v=d.buffer[k]*ratio;
+        d.buffer[k]-=v;this.fluid[k][i]+=v;d.emitted[k]+=v;
+      }
+      if(!d.flowCells.includes(i))d.flowCells.push(i);
+    }
+    _flowState(d){
+      const out=sum(d.emitted),waiting=out<EPS&&sum(d.buffer)>=EPS;
+      if(waiting&&!d.blocked)d.blockedAt=this.time;
+      if(out>=EPS){
+        if(d.blocked)this._event('release',d.out.x,d.out.y,{id:d.id,amount:out});
+        d.flowAt=this.time;d.flowKind=d.emitted.indexOf(Math.max(...d.emitted));
+        d.flowStrength=Math.sqrt(Math.min(1,out/((d.rate||1.8)*(d.type==='station'?1:2))));
+      }
+      d.blocked=waiting;
+      if(!waiting&&this.time-d.flowAt<.24)
+        d.flowPhase+=(36+110*d.flowStrength)*DT*(1-(this.time-d.flowAt)/.24);
     }
     _unlock(key){
       const gate=this._deviceById.get(key);
@@ -628,7 +724,6 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
       for(const i of d.cells){
         if(this.terrain[i])continue;
         const v=this._total(i);if(v<EPS)continue;
-        d.flow=.28;
         if(helper||d.mode==='drop'){
           const absorb=helper?v:Math.min(v,Math.max(0,d.threshold-sum(d.stored)));
           if(absorb>0)this._take(i,absorb,d.stored);
@@ -639,7 +734,6 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
           if(n>.02&&this.time-this._spillNotice>.4){this._event('spill',x,y);this._spillNotice=this.time;}
         }else this._take(i,this._total(i),d.mode==='bucket'&&!d.latched?d.stored:d.buffer);
       }
-      if(d.flow>0)d.flow=Math.max(0,d.flow-DT);
       if(d.threshold&&sum(d.stored)>=d.threshold-.001&&!d.latched){
         if(d.mode==='foam')d.rise=d.rise||.01;
         else if(d.mode==='freeze')d.ready=true;
@@ -706,16 +800,34 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
         if(fish.wet>=.006){fish.got=true;this._event('collect',fish.x,fish.y,{index:f,count:this.fish.filter(q=>q.got).length});}
       }
       let fed=0,rejected=0,weightedX=0;
-      for(const i of this._bowlCells){weightedX+=this.fluid[0][i]*(i%C+.5)*S;fed+=this.fluid[0][i];this.fluid[0][i]=0;for(let k=1;k<3;k++){rejected+=this.fluid[k][i];this.rejectedKinds[k]+=this.fluid[k][i];this.fluid[k][i]=0;}}
+      for(const i of this._bowlCells){
+        const n=this.fluid[0][i];weightedX+=n*(i%C+.5)*S;fed+=n;
+        for(let k=1;k<3;k++){
+          rejected+=this.fluid[k][i];this.rejectedKinds[k]+=this.fluid[k][i];this.fluid[k][i]=0;
+        }
+      }
+      if(fed>EPS){
+        // Project the centroid onto a wet cell if separated jets straddle a dry gap.
+        const x=weightedX/fed;
+        let hit;
+        for(const i of this._bowlCells)if(this.fluid[0][i]>0){
+          const edge=i%C*S,at=clamp(x,edge,edge+S);
+          if(hit===undefined||Math.abs(at-x)<Math.abs(hit-x))hit=at;
+        }
+        this.bowl.feedAt=this.time;this.bowl.feedX=hit;
+      }
+      for(const i of this._bowlCells)this.fluid[0][i]=0;
       this.bowl.filled+=fed;this.bowl.rejected+=rejected;this.stats.delivered+=fed;this.stats.rejected+=rejected;
-      if(fed>.01&&this.time-this._feedNotice>.12){this._feedNotice=this.time;this._event('feed',weightedX/fed,this.bowl.y,{amount:fed,progress:this.bowl.filled/this.bowl.goal});}
+      if(fed>.01&&this.time-this._feedNotice>.12){this._feedNotice=this.time;this._event('feed',weightedX/fed,this.bowl.y,{impactX:this.bowl.feedX,amount:fed,progress:this.bowl.filled/this.bowl.goal});}
       if(rejected>.01&&this.time-this._rejectNotice>.4){this._rejectNotice=this.time;this._event('reject',this.bowl.x+this.bowl.w/2,this.bowl.y,{amount:rejected});}
       const drain=i=>{for(let k=0;k<3;k++){const v=this.fluid[k][i];this.losses[k]+=v;this.stats.spilled+=v;this.fluid[k][i]=0;}};
       const before=this.stats.spilled;for(const i of this._drainCells)drain(i);for(let x=0;x<C;x++)drain((R-1)*C+x);
       if(this.stats.spilled-before>.05&&this.time-this._spillNotice>.6){this._spillNotice=this.time;this._event('spill',this.bowl.x,this.bowl.y,{amount:this.stats.spilled-before});}
     }
     _fixed(){
-      this.tick++;this.time+=DT;this.factoryPass=false;this._devices();
+      this.tick++;this.time+=DT;
+      for(const d of this.devices){d.emitted.fill(0);d.flowCells.length=0;}
+      this.factoryPass=false;this._devices();
       const reverse=this.tick%2;
       for(let y=R-2;y>=0;y--)for(let q=0;q<C;q++){
         const x=reverse?C-1-q:q,i=y*C+x;if(this.terrain[i]||this._total(i)<EPS)continue;
@@ -734,7 +846,15 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
       }
       this.stats.mixed+=mixed;
       if(mixed>.01&&this.time-this._mixNotice>.5){this._mixNotice=this.time;this._event('mix',180,250,{amount:mixed});}
-      this.factoryPass=true;this._devices();this._extras();this._collectAndDrain();
+      this.factoryPass=true;this._devices();
+      for(const d of this.devices)if(d.out)this._flowState(d);
+      this._extras();this._collectAndDrain();
+      if(this.challenge&&this.level.id===6){
+        const c=this.challenge,d=this.devices[0],load=d.buffer[0];
+        if(c.phase==='dig'&&load>EPS)c.phase='failed';
+        if(c.phase==='store'&&d.blocked&&load>=60)c.phase='ready';
+        if(c.phase==='ready'&&d.emitted[0]>EPS)c.phase='released';
+      }
       if(this.bowl.filled+1e-5>=this.bowl.goal&&this.sides.every(b=>b.done)){
         if(this.level.id===50){
           const earned=this.medals.concat(this.fish.filter(f=>f.got).length);
@@ -800,6 +920,24 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       const later=wait?'Manchmal braucht die Küche einen Moment.':path?'Hier ist noch ein Stück Erde.':'Schau mal, was sich hier bewegt.';
       return {key,spot,other,words:[key===0?clue:later,why,how],path,device:device?.id,wait};
     }
+    const c=e.challenge;
+    if(c&&c.phase!=='failed'){
+      if(c.phase==='start'){
+        const path=actions[0].path.concat(actions[1].path.slice(1));
+        return step('curve',path[0],path.at(-1),'Verbinde die beiden Becken unter der Platte hindurch.','Ziehe mit normaler Breite vom Napf bis in die Dose, ohne abzusetzen.',path);
+      }
+      if(id===6){
+        const d=devices[0],{x,y}=d.out;
+        if(c.phase==='dig')return step('side',[x-25,y],center(e.bowl),'Lass direkt am Ausgang einen Steg stehen.','Grabe links oder rechts neben dem Rohr zum Napf.',[[x-25,y],[x-25,e.bowl.y-12],[x,e.bowl.y]]);
+        if(c.phase==='store'){
+          const path=actions[1].path.concat(actions[2].path.slice(1));
+          if(needed(e,path))return step('inlet',path[0],path.at(-1),'Die Dose muss das Rohr füllen.','Ziehe vom Einlass zur Dose und lass den Ausgang zu.',path);
+          return step('wait',[x,y],null,'Der Steg hält die Sauce zurück.','Warte mit dem Durchbruch, bis mindestens 60 Einheiten im Rohr sind.',null,d,true);
+        }
+        if(c.phase==='ready')return step('open',[x,y],[c.sideX,y],'Jetzt wartet genug Sauce.','Verbinde den Ausgang mit deiner Rinne.',[[x,y],[c.sideX,y]]);
+      }
+      if(c.phase==='released')return step('released',center(e.bowl),null,'Alle drei Fische müssen nass werden.','Lass die Sauce zum Napf laufen.',null,null,true);
+    }
     for(const [i,a] of actions.entries()){
       if(a.tap){
         const d=devices.find(v=>v.id===a.tap),p=center(d),dest=d.target?center(devices.find(v=>v.id===d.target)):d.out?[d.out.x,d.out.y]:null;
@@ -848,7 +986,8 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
   const hash=(x,y=0)=>{let n=(Math.imul(x+31,374761393)+Math.imul(y+71,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296;};
   const amount=a=>Array.isArray(a)||ArrayBuffer.isView(a)?a.reduce((s,v)=>s+finite(v),0):finite(a);
   const dominant=a=>!a||!a.length?0:a[1]>a[0]&&a[1]>=a[2]?1:a[2]>a[0]?2:0;
-  const inkFor=k=>[P.food,P.soap,P.slop][k]||P.food;
+  const inkFor=(k,e)=>e.sides.length&&k?k===1?'#e3f5ff':'#f9c730':[P.food,P.soap,P.slop][k];
+  const flowing=(d,e)=>!d.blocked&&e.time-d.flowAt<.24;
   function pathRound(c,x,y,w,h,r=5){r=Math.max(0,Math.min(r,w/2,h/2));c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);}
   function box(c,x,y,w,h,r,fill,stroke,width=1){if(w<=0||h<=0)return;c.beginPath();pathRound(c,x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
   function ellipse(c,x,y,rx,ry,fill,stroke,width=1){if(rx<=0||ry<=0)return;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
@@ -982,7 +1121,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       this.bounds={x:this.offsetX,y:this.offsetY,width:W*this.scale,height:H*this.scale,scale:this.scale};return this.bounds;
     }
     toWorld(clientX,clientY){const r=this.canvas.getBoundingClientRect?.()||{left:0,top:0};const x=(clientX-finite(r.left)-this.offsetX)/this.scale,y=(clientY-finite(r.top)-this.offsetY)/this.scale;return{x,y,inside:x>=0&&x<=W&&y>=0&&y<=H};}
-    reset(){this.clock=0;this.displayFluid=null;this.pose=null;this.catPosition=null;this.victory=0;this.splash=null;this.effects.length=0;this.cacheKey='';for(const key of Object.keys(this.reaction))this.reaction[key]=0;}
+    reset(){this.clock=0;this.displayFluid=null;this.pose=null;this.eyes=null;this.catPosition=null;this.victory=0;this.splash=null;this.effects.length=0;this.cacheKey='';for(const key of Object.keys(this.reaction))this.reaction[key]=0;}
     events(events){
       for(const e of events||[]){
         if(e.type==='feed')this.reaction.feed=1.25;if(e.type==='reject'||e.type==='mix')this.reaction.reject=e.type==='reject'?1.8:.35;
@@ -991,12 +1130,12 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
         // Follow the actual stream across the rim. The droplets never enter the fluid grid.
         if(e.type==='feed'&&!this.reduced){
           const force=clamp(Math.sqrt(finite(e.amount,.25))*.78,.22,1);
-          this.splash={x:e.x,force,time:this.clock};
+          this.splash={x:e.impactX??e.x,force,time:this.clock};
           count=Math.round(2+force*4);
         }
         if(this.reduced)count=0;
         count=Math.min(count,64-this.effects.length);
-        const x=finite(e.x,W/2),y=finite(e.y,e.type==='win'?470:280);
+        const x=finite(e.impactX??e.x,W/2),y=finite(e.y,e.type==='win'?470:280);
         for(let i=0;i<count;i++){
           const seed=hash(i+this.effects.length,Math.round(this.clock*100));
           if(e.type==='feed'){
@@ -1041,7 +1180,20 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     _terrain(eCtx,e){
       const t=e.terrain;if(!t)return;
       const key=(e.level?.id||0)+':'+finite(e.stats?.dug)+':'+finite(e.stats?.actions)+':'+finite(e.terrainRevision)+':'+(e.devices||[]).filter(d=>d.type==='gate'||d.type==='valve').map(d=>d.id+Number(d.open)).join(',');
-      if(key!==this.cacheKey){this.cacheKey=key;const c=this._terrainCanvas?.getContext('2d');if(c){c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,W,H);this._paintTerrain(c,t);}}
+      if(key!==this.cacheKey){
+        this.cacheKey=key;
+        // Cache open runs with the terrain. Smoothing and specular strokes may
+        // reach a bank, but cannot cover a single solid cell or a closed gate.
+        this.channel=new Path2D();
+        for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;){
+          if(t[y*COLS+x]){x++;continue;}
+          const start=x;
+          while(x<COLS&&!t[y*COLS+x])x++;
+          this.channel.rect(start*CELL,y*CELL,(x-start)*CELL,CELL);
+        }
+        const c=this._terrainCanvas?.getContext('2d');
+        if(c){c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,W,H);this._paintTerrain(c,t);}
+      }
       if(this._terrainCanvas)eCtx.drawImage(this._terrainCanvas,0,0,W,H);else this._paintTerrain(eCtx,t);
     }
     _paintTerrain(c,t){
@@ -1088,7 +1240,6 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       line(c,on?[[x-2,y],[x-.4,y+1.5],[x+2,y-1.6]]:[[x-1.8,y],[x+1.8,y]],'#fffbe1',1.3);
     }
     _links(c,e){
-      const t=this.reduced?0:this.clock;
       for(const d of e.devices){
         const x=d.x+d.w/2,y=d.y+d.h/2;
         for(const g of this._linked(d,e).filter(v=>v.type==='gate')){
@@ -1099,18 +1250,31 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
           c.restore();
         }
         if(!d.out||d.target)continue;
-        const u=d.out.x,v=d.out.y,run=e.time-d.flowAt<.24||amount(d.buffer)>.01;
-        c.save();c.beginPath();
-        if(d.mode==='turn'){
-          const exit=x+Math.sign(u-x)*22;
-          c.moveTo(exit,y);c.bezierCurveTo(exit+Math.sign(u-x)*24,y,u,v-20,u,v);
-        }else{c.moveTo(x,y);c.bezierCurveTo(x,y+(v-y)*.65,u,v-(v-y)*.65,u,v);}
+        const first=d.outlet[0],u=(first%COLS+d.outlet.length/2)*CELL,v=Math.floor(first/COLS)*CELL;
+        const run=flowing(d,e),fade=run?1-(e.time-d.flowAt)/.24:0;
+        const wet=run||d.blocked,ink=wet?inkFor(d.blocked?dominant(d.buffer):d.flowKind,e):'#4a7177';
+        const turn=d.mode==='turn',dir=Math.sign(u-x),start=turn?x+dir*22:x;
+        const ax=turn?start+dir*24:x,ay=turn?y:y+(v-y)*.65,by=turn?v-20:v-(v-y)*.65;
+        const end=v-6;
+        c.save();c.beginPath();c.moveTo(start,y);c.bezierCurveTo(ax,ay,u,by,u,end);
         c.lineCap='round';
-        for(const [size,color] of [[12,'#2c484c'],[9,'#9bb6b6'],[6,run?inkFor(d.flowKind||0):'#4a7177']]){
+        for(const [size,color] of [[12,'#2c484c'],[9,'#9bb6b6'],[6,ink]]){
           c.lineWidth=size;c.strokeStyle=color;c.stroke();
         }
-        c.lineWidth=1.8;c.strokeStyle='#e6fff8ad';if(run){c.setLineDash([9,10]);c.lineDashOffset=-t*52;}c.stroke();c.restore();
-        this._port(c,u,v,'',run,'#e29e3d');
+        c.lineWidth=1.2;c.strokeStyle=wet?'#fff3cd61':'#e6fff889';c.stroke();
+        if(run){
+          c.globalAlpha=fade*(.5+.5*d.flowStrength);
+          if(!this.reduced){
+            c.lineWidth=1.4+1.7*d.flowStrength;c.strokeStyle='#fffce6';
+            c.setLineDash([9,22]);c.lineDashOffset=-d.flowPhase;c.stroke();c.setLineDash([]);
+          }
+          // Tangent at the midpoint of the cubic, also legible without animation.
+          c.translate((start+3*ax+4*u)/8,(y+3*ay+3*by+end)/8);
+          c.rotate(Math.atan2(end-y+by-ay,2*u-start-ax));
+          for(const [color,w] of [['#463629',4],['#fffbd8',2]])line(c,[[-3,-3],[1,0],[-3,3]],color,w);
+        }
+        c.restore();
+        this._port(c,u,v,run,d,e);
       }
     }
     _emblem(c,x,y,k){
@@ -1138,14 +1302,15 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     }
     _fluid(c,e){
       if(!e.fluid)return;
-      const t=this.reduced?0:this.clock,mask=this.liquidMask||(this.liquidMask=new Uint8Array(COLS*ROWS));
+      const t=this.reduced?0:this.clock*(e.level.thick?.36:1),mask=this.liquidMask||(this.liquidMask=new Uint8Array(COLS*ROWS));
       const colors=[['#ec9a48','#cb642a','#9f421e','#783213','#ffe4a0'],['#c2b1f5','#9881d3','#7160a8','#58467e','#f5edff'],['#bbabb6','#978b99','#766878','#564b61','#e1d8df']];
       if(e.sides?.length){colors[1]=['#fffdf4','#f1faff','#cadce9','#7493a9','#ffffff'];colors[2]=['#ffe879','#f9c730','#db9413','#a77429','#ffffe9'];}
       // Keep short-lived visual samples separate from mass, switches and goals.
       const fresh=!this.displayFluid||Math.abs(e.time-this.sampleTime)>.15;
       if(fresh)this.displayFluid=e.fluid.map(a=>a.slice());
-      const blend=fresh||this.reduced||e.status!=='playing'?1:1-Math.exp(-this.motionDT*38);
+      const blend=fresh||this.reduced||e.status!=='playing'?1:1-Math.exp(-this.motionDT*(e.level.thick?17:38));
       this.sampleTime=e.time;
+      c.save();c.clip(this.channel);
       for(let k=2;k>=0;k--){
         const raw=e.fluid[k],a=this.displayFluid[k],palette=colors[k];if(!a)continue;
         let count=0;mask.fill(0);
@@ -1189,13 +1354,45 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
         }
         c.restore();
       }
+      // Show the first deposit even before the smoothed field catches up.
+      for(const d of e.devices)if(d.flowCells.length){
+        const i=d.flowCells[0],x=(i%COLS+.5)*CELL,y=Math.floor(i/COLS)*CELL;
+        c.globalAlpha=.4+.6*d.flowStrength;
+        ellipse(c,x,y+2,2.4,2.8,inkFor(d.flowKind,e));
+        ellipse(c,x-.6,y+1.6,.7,1.4,'#fff8ca');
+      }
+      c.restore();
     }
-    _port(c,x,y,label,active=false,color=P.teal){
-      ellipse(c,x,y,12,12,color,'#f3efd5',2);ellipse(c,x,y,7.2,7.2,'#173b38','#b3cbbb',1.2);if(label)txt(c,String(label).slice(0,2),x,y+.3,9,'#f9f3d7');else{ellipse(c,x,y,2.8,2.8,active?'#f3c063':'#9ab9a7');}
+    _port(c,x,y,active,d,e){
+      if(!d){
+        ellipse(c,x,y,12,12,P.teal,'#f3efd5',2);
+        ellipse(c,x,y,7.2,7.2,'#173b38','#b3cbbb',1.2);
+        ellipse(c,x,y,2.8,2.8,active?'#f3c063':'#9ab9a7');
+        return;
+      }
+      // The brass lip ends immediately above exactly the cell(s) used by _emit.
+      const w=d.outlet.length*CELL,age=e.time-d.blockedAt;
+      if(d.blocked&&!this.reduced&&age<.45){
+        c.save();c.globalAlpha=1-age/.45;
+        ellipse(c,x,y-5,12+age*26,9+age*20,null,'#ffefad',2.8);c.restore();
+      }
+      box(c,x-w/2-5,y-15,w+10,14,4,'#dc9130','#613d2b',1.5);
+      box(c,x-w/2-6,y-6,w+12,6,2,'#ffd477','#613d2b',1.3);
+      box(c,x-w/2,y-10,w,10,1,'#244442');
+      for(const i of d.outlet){
+        const u=i%COLS*CELL;
+        if(e.terrain[i])box(c,u,y-4,CELL,4,0,e.terrain[i]===1?'#ad6638':'#547f77');
+        else if(active)box(c,u,y-9,CELL,9,0,inkFor(d.flowKind,e));
+      }
+      if(d.blocked){
+        box(c,x-w/2,y-10,w,5,1,inkFor(dominant(d.buffer),e));
+        line(c,[[x-5,y-4],[x+5,y-4]],'#932e1e',4);
+        line(c,[[x-4,y-4],[x+4,y-4]],'#ffe5a5',1.4);
+      }else if(active)line(c,[[x-2,y-7],[x,y-4],[x+2,y-7]],'#fffad4',1.5);
     }
-    _stored(c,d,color){
+    _stored(c,d,e){
       const sum=amount(d.stored),cap=Math.max(.001,finite(d.capacity,1)),ratio=clamp(sum/cap,0,1),pad=3,x=d.x+pad,y=d.y+pad,w=Math.max(1,d.w-2*pad),h=Math.max(1,d.h-2*pad);
-      box(c,d.x,d.y,d.w,d.h,4,'#eef5e354','#426d63',1.4);if(ratio>0){c.save();c.beginPath();pathRound(c,x,y,w,h,2);c.clip();c.fillStyle=color||inkFor(dominant(d.stored));c.globalAlpha=.92;c.fillRect(x,y+h*(1-ratio),w,h*ratio);c.globalAlpha=1;line(c,[[x,y+h*(1-ratio)+.5],[x+w,y+h*(1-ratio)+.5]],'#fff2d580',1);c.restore();}
+      box(c,d.x,d.y,d.w,d.h,4,'#eef5e354','#426d63',1.4);if(ratio>0){c.save();c.beginPath();pathRound(c,x,y,w,h,2);c.clip();c.fillStyle=inkFor(dominant(d.stored),e);c.globalAlpha=.92;c.fillRect(x,y+h*(1-ratio),w,h*ratio);c.globalAlpha=1;line(c,[[x,y+h*(1-ratio)+.5],[x+w,y+h*(1-ratio)+.5]],'#fff2d580',1);c.restore();}
       line(c,[[d.x+3,d.y+5],[d.x+d.w-3,d.y+5]],'#e9aa59',1.5);
       for(let n=1;n<4;n++)line(c,[[d.x+d.w-5,d.y+d.h*(n/4)],[d.x+d.w-2,d.y+d.h*(n/4)]],'#f5f9e4',1);
       line(c,[[d.x+3,d.y+4],[d.x+3,d.y+d.h-4]],'#ffffef70',1.1);return ratio;
@@ -1204,7 +1401,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     _machine(c,d,e){
       const x=d.x+d.w/2,y=d.y+d.h/2,t=this.reduced?0:this.clock,m=d.mode;
       const pulse=this.reduced?0:d.pulse,metal='#325153',brass='#f8bc53',cream='#fff5cc';
-      const ratio=d.latched?1:Math.min(1,amount(d.stored)/(d.threshold||1));
+      const ratio=d.latched&&m!=='bucket'?1:Math.min(1,amount(d.stored)/(d.threshold||1));
       const feedback=this.meta.feedback;
       if(d.type==='stone'){
         const b=d.base,down=d.latched?12:feedback?.id==='plate-'+d.id?4*Math.sin(feedback.left*10):0;
@@ -1278,7 +1475,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
         ellipse(c,0,3,4,4,brass,metal);line(c,[[-16,4],[-16,-8]],'#fff',2);
       }else if(m==='drop'){
         this._sponge(c,-24,-11,48,22,ratio);
-      }else if(m==='pipe')this._port(c,0,0,'',!!d.flow);
+      }else if(m==='pipe')this._port(c,0,0,flowing(d,e));
       else{
         box(c,-23,-15,46,29,6,'#e0f7ff9d',metal,2);
         box(c,-20,11-ratio*23,40,ratio*23,4,m==='butter'?'#ff9a4f':'#80cce2');
@@ -1377,12 +1574,12 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     _device(c,d,e){
       if(['stone','control','station'].includes(d.type))return this._machine(c,d,e);
       const {x,y,w,h}=d,cx=x+w/2,cy=y+h/2,p=this.reduced?0:d.pulse,metal='#335357';
-      if(d.type==='pipe')this._port(c,cx,cy,'',d.flowAt>e.time-.3);
+      if(d.type==='pipe')this._port(c,cx,cy,flowing(d,e));
       if(d.type==='sponge')this._sponge(c,x,y,w,h,amount(d.stored)/d.capacity);
-      if(d.type==='cup'){this._stored(c,d);this._lamp(c,x+w,y+4,d.latched);}
+      if(d.type==='cup'){this._stored(c,d,e);this._lamp(c,x+w,y+4,d.latched);}
       if(d.type==='pump'){
-        const ratio=this._stored(c,d),pumping=amount(d.buffer)>0;
-        const lift=d.ready?12:pumping?12*p:ratio*8;
+        const ratio=this._stored(c,d,e);
+        const lift=d.ready?12:p>0?12*p:ratio*8;
         const ty=y-7-lift+(this.meta.feedback?.id===d.id?2:0);
         line(c,[[cx,ty],[cx,y+8]],metal,5);
         box(c,cx-14,ty-4,28,8,4,'#c9422b','#6c2f25',1.4);
@@ -1434,7 +1631,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       ellipse(c,x+w/2,y,w/2+3,5,'#b5d0b9','#2b5b50',1.2);ellipse(c,x+w/2,y,w/2-2,3.3,ratio>.015?'#bf7a36':'#355c50');
       if(ratio>.015){c.save();c.beginPath();c.ellipse(x+w/2,y,w/2-2,3.5,0,0,Math.PI*2);c.clip();for(let n=0;n<7;n++)ellipse(c,x+8+n*(w-16)/6,y+Math.sin(n*2)*1.5,2,1.2,n%2?'#dba65e':'#935c2c');c.restore();}
       c.save();c.globalAlpha=.8;line(c,[[x+7,y+5],[x+9,y+h-5]],'#a9c9ae',1.3);c.restore();fish(c,x+w/2,y+h*.58,Math.min(8,w/9),'#d9e3bb',null);
-      if(this.splash&&!this.reduced){
+      if(b.filled>0&&this.splash&&!this.reduced){
         const phase=(this.clock-this.splash.time)/.42;
         if(phase<1){
           c.save();c.globalAlpha=(1-phase)*.83;
@@ -1443,7 +1640,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
           c.restore();
         }
       }
-      if(this.gear?.bowl||e.level?.id===50)for(let i=0;i<3;i++)star(c,x+w*(.24+i*.25),y+5,3+Math.sin(this.clock*4+i),'#fffde5');
+      if(this.gear?.bowl||e.level?.id===50)for(let i=0;i<3;i++)star(c,x+w*(.24+i*.25),y+5,3+(this.reduced?0:Math.sin(this.clock*4+i)),'#fffde5');
       const bx=x+5,by=y+h+10,bw=Math.max(10,w-10);box(c,bx,by,bw,5,2,'#eef3d9','#8ca07c',.7);if(ratio>0)box(c,bx,by,bw*ratio,5,2,ratio>=1?'#6e9b61':'#dca251');
       if(ratio>=1)star(c,x+w/2,by+13,6,P.gold);
       if(this.reaction.reject>0){const xx=x+w+8,yy=y-2;line(c,[[xx-3,yy-3],[xx+3,yy+3]],'#967eaa',1.7);line(c,[[xx+3,yy-3],[xx-3,yy+3]],'#967eaa',1.7);}
@@ -1459,9 +1656,21 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       const win=e.status==='won',lost=e.status==='lost',r=this.reaction;
       const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
       const reject=!win&&r.reject>0,sad=!win&&(lost||r.spill>0);
-      let near=false;
-      if(e.started&&!win)for(let j=83;j<98&&!near;j++)for(let i=Math.floor(b.x/CELL);i<(b.x+b.w)/CELL;i++)if(e.fluid[0][j*COLS+i]>.1){near=true;break;}
-      const food=!win&&!reject&&(near||r.feed>0);
+      // Follow the lowest row of approaching sauce, then the actual point of impact.
+      let streamX=null,streamY=b.y;
+      if(e.started&&!win&&!lost){
+        if(e.time-b.feedAt<.12)streamX=b.feedX;
+        for(let j=Math.floor(b.y/CELL)-1;j>=Math.floor(b.y/CELL)-15&&streamX===null;j--){
+          let volume=0,moment=0;
+          for(let i=Math.floor(b.x/CELL);i<(b.x+b.w)/CELL;i++){
+            const n=e.fluid[0][j*COLS+i];volume+=n;moment+=n*(i+.5)*CELL;
+          }
+          if(volume>.1){streamX=moment/volume;streamY=(j+.5)*CELL;}
+        }
+      }
+      const food=!win&&!reject&&(streamX!==null||r.feed>0);
+      const stalled=!win&&!lost&&!reject&&streamX===null&&
+        (e.devices.some(d=>d.blocked)||e.time-b.feedAt>.3&&e.time-b.feedAt<1.8);
       const distance=Math.abs(mid-home)-51,travelTime=clamp(distance/190,.5,1.12);
       this.victory=win?(this.victory||0)+dt:0;
       const u=this.reduced?0:smooth((this.victory-.09)/travelTime);
@@ -1491,8 +1700,13 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       const ease=this.reduced?1:1-Math.exp(-dt*14);
       Object.keys(pose).forEach((key,i)=>pose[key]+=(look[i]-pose[key])*ease);
       const feet=551-20*u-(this.reduced?0:hop*7);
+      const aim=streamX!==null&&!reject;
+      const eyes=this.eyes||(this.eyes={x:0,y:0,ear:0});
+      eyes.x+=((aim?clamp((streamX-x)/130,-1.65,1.65):0)-eyes.x)*ease;
+      eyes.y+=((aim?clamp((streamY-feet+61)/55,-1,.8):0)-eyes.y)*ease;
+      eyes.ear+=(Number(stalled)-eyes.ear)*ease;
       this._cat(c,x,feet,e.sides?.length&&!win?(e.sides.length===2?.49:.74):1,{time:t,look:dir,pose,walk,phase:travel*Math.PI/15,pet,hop,
-        reject,sad,win,lap,lick,dip,feast,delight,reduced:this.reduced});
+        reject,sad,win,lap,lick,dip,feast,delight,eyes,reduced:this.reduced});
       if(feast>.05){
         // Keep the rim in front of the chin as Ted laps from the near side.
         c.save();c.globalAlpha=feast;
@@ -1570,7 +1784,21 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       const img=this.images.ted,headH=67;
       if(readyImage(img)){
         const headW=headH*(img.naturalWidth||img.width)/(img.naturalHeight||img.height);
-        c.drawImage(img,-headW/2,-33.5,headW,headH);
+        const {eyes}=state;
+        // Pivot the original ear around its base. Leave the rest of the head rigid.
+        if(eyes?.ear>.03){
+          c.save();c.translate(16,-18);c.rotate(-.28*eyes.ear);c.translate(-16,18-2*eyes.ear);
+          c.beginPath();c.moveTo(8,-34);c.lineTo(8,-21);c.lineTo(26,-10);c.lineTo(27,-34);c.closePath();c.clip();
+          c.drawImage(img,-headW/2,-33.5,headW,headH);c.restore();
+          c.save();c.beginPath();c.rect(-32,-34,64,68);c.moveTo(9,-34);c.lineTo(9,-25);c.lineTo(26,-15);c.lineTo(26,-34);c.closePath();c.clip('evenodd');
+          c.drawImage(img,-headW/2,-33.5,headW,headH);c.restore();
+        }else c.drawImage(img,-headW/2,-33.5,headW,headH);
+        if(eyes&&Math.abs(eyes.x)+Math.abs(eyes.y)>.03){
+          c.save();c.beginPath();
+          c.ellipse(-10,-2.2,4.25,2.65,.21,0,Math.PI*2);
+          c.moveTo(15,-4);c.ellipse(10.4,-4,4.1,2.6,-.24,0,Math.PI*2);c.clip();
+          c.drawImage(img,-headW/2+eyes.x,-33.5+eyes.y,headW,headH);c.restore();
+        }
         const blink=state.reduced?0:Math.min(1,Math.max(bell(t%5.9,1.7,.093),bell(t%5.9,4.94,.13),pet*.97,lick*.98,(state.delight||0)*.74,state.sad?.46:0));
         if(blink>.05)for(const side of [-1,1]){
           c.save();c.translate(side<0?-9.8:10.3,side<0?-2.3:-3.7);c.rotate(side<0?.18:-.2);
@@ -1582,7 +1810,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
           c.strokeStyle='#241f1d';c.lineWidth=1;c.stroke();c.restore();
         }
         this._outfit(c,state.reduced?0:t);
-        const tongue=Math.max(lap,lick*Math.max(0,Math.sin(t*12)),(state.delight||0)*.72);
+        const tongue=Math.max(lap,lick*Math.max(0,Math.sin(t*12)));
         if(tongue>.05){
           c.save();c.translate(1,16);c.rotate(-dir*lick*.8);
           ellipse(c,0,2*tongue,2.4,4*tongue,'#ee948d','#944f4f',.45);
@@ -1673,7 +1901,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(n)?n:a));
   const midi=n=>440*Math.pow(2,(n-69)/12);
   const LIMIT=24,CHANNEL_LIMIT={music:12,sfx:15,flow:4};
-  const COOLDOWNS={dig:.065,feed:.14,mix:.32,reject:.65,spill:.48,pump:.14,valve:.07,cup:.10,sponge:.22,click:.055,error:.15};
+  const COOLDOWNS={release:.65,dig:.065,feed:.14,mix:.32,reject:.65,spill:.48,pump:.14,valve:.07,cup:.10,sponge:.22,click:.055,error:.15};
   class KitchenAudio{
     constructor(){
       this.ctx=null;this.ready=false;this.muted=false;this.paused=false;this.running=false;this.chapter=1;
@@ -1831,13 +2059,17 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     }
     event(input){
       const e=typeof input==='string'?{type:input}:input||{},type=e.type,now=this._now();
+      if(type==='round'){this._silence('flow');this.bowlSounds?.stop();this._wet=0;this._last.clear();}
       if(type==='win'||type==='fail'){this.bowlSounds?.stop();this.running=false;this._silence('music');}
       if(!this.ctx||!this.ready||this.paused||this.muted||this._destroyed||this.volumes.sfx<=0)return false;
       const cooldown=COOLDOWNS[type]||0;if(cooldown&&now-(this._last.get(type)??-100)<cooldown)return false;
-      const known=['ready','impact','heat','wind','snap','alarm','round','pet','dig','feed','valve','cup','pump','sponge','mix','collect','reject','spill','win','fail','click','error','start','resume'];if(!known.includes(type))return false;
+      const known=['release','ready','impact','heat','wind','snap','alarm','round','pet','dig','feed','valve','cup','pump','sponge','mix','collect','reject','spill','win','fail','click','error','start','resume'];if(!known.includes(type))return false;
       this._last.set(type,now);this.telemetry.events++;this.telemetry.kinds[type]=(this.telemetry.kinds[type]||0)+1;
       const pan=Number.isFinite(e.x)?clamp((e.x/360-.5)*.7,-.35,.35):0,before=this.telemetry.admitted;
-      if(type==='impact'||type==='snap'){
+      if(type==='release'){
+        this.bowlSounds?.play('blob0',.42,{x:pan,rate:.63,low:950,group:'pipe',gap:.65});
+        this._tone(84,now,.24,.22,'sine','sfx',{pan,attack:.018,end:148,importance:2});
+      }else if(type==='impact'||type==='snap'){
         this._noise(now,.09,.16,'sfx',{pan,filter:{frequency:type==='impact'?370:2100}});
         this._tone(type==='impact'?140:580,now,.18,.19,'triangle','sfx',{pan,end:type==='impact'?46:300});
       }else if(type==='ready'){
@@ -1912,7 +2144,9 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     if(raw&&typeof raw==='object'&&raw.completed&&typeof raw.completed==='object'){
       for(let i=1;i<=50;i++){const n=raw.completed[i];if(Number.isInteger(n)&&n>=0&&n<=3)completed[i]=n;}
     }
-    return{version:1,completed,lastLevel:Number.isInteger(raw?.lastLevel)?clamp(raw.lastLevel,1,50):1};
+    const challenges={};
+    for(const id of Object.keys(NF.CHALLENGES))if(completed[id]===3&&raw?.challenges?.[id]===true)challenges[id]=true;
+    return{version:1,completed,challenges,lastLevel:Number.isInteger(raw?.lastLevel)?clamp(raw.lastLevel,1,50):1};
   }
   function volume(value,fallback){return Number.isFinite(value)?clamp(value,0,1):fallback;}
   function make(tag,className,value){const el=document.createElement(tag);if(className)el.className=className;if(value!==undefined)el.textContent=String(value);return el;}
@@ -1955,7 +2189,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       if(c&&A.renderer._cat){c.clearRect(0,0,350,250);c.save();c.scale(2,2);A.renderer._cat(c,55,118,.91,{time:0,look:1,reduced:true});A.renderer._bowl(c,{x:102,y:77,w:61,h:16,filled:0,goal:1},A.engine);c.restore();}
     }
     Object.assign(A,{start,openMap,closeMap,goMenu,pause:setPause,openHelp,showHint,closeOverlay,
-      selectChapter,toggleMute,setVolume,restart:()=>start(A.engine.level.id),next:nextLevel,
+      selectChapter,toggleMute,setVolume,restart,next:nextLevel,
       unlockedLevel,completedCount,fishTotal});
     A.audio.setMuted(rawSound.muted===true);A.audio.setVolumes(A.volumes.music,A.volumes.sfx);
     document.querySelectorAll('img[data-asset]').forEach(img=>{const name=img.dataset.asset;if(NF.ASSETS[name])img.src=NF.ASSETS[name];});
@@ -1971,7 +2205,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
         if(['level','_deviceById','events','_bowlCells','_drainCells'].includes(key))continue;
         const value=e[key];
         copy[key]=key==='terrain'?value.slice():key==='fluid'?value.map(v=>v.slice()):
-          value&&typeof value==='object'?JSON.parse(JSON.stringify(value)):value;
+          value&&typeof value==='object'?structuredClone(value):value;
       }
       copy._deviceById=new Map(copy.devices.map(d=>[d.id,d]));
       history.push(copy);
@@ -1984,10 +2218,12 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       let i=history.length-1;
       while(i>=0&&history[i].tick>goal)i--;
       if(goal>0&&history[i]?.tick!==goal&&history[i+1]?.tick< A.engine.tick)i++;
-      const old=A.engine;
-      A.engine=i<0?Object.assign(new NF.Engine(old.level),{round:old.round,medals:old.medals.slice()}):history[i];
+      const old=A.engine;clearInput();
+      A.engine=i<0?Object.assign(new NF.Engine(old.level,!!old.challenge),{round:old.round,medals:old.medals.slice()}):history[i];
       history.length=Math.max(0,i);
-      clearInput();A.result=null;A.paused=false;A.renderer.reset();A.audio.stop();unlockSound();
+      // A snapshot cannot restore pointer capture, or erase a second gesture.
+      if(i>=0&&old.level.id===38&&old.challenge&&(old.challenge.phase==='failed'||A.engine.challenge.phase==='drawing'))A.engine.challenge.phase='failed';
+      A.result=null;A.paused=false;A.renderer.reset();A.audio.stop();unlockSound();
       A.audio.setPaused(false);A.audio.start(A.engine.level.chapter);setScreen('play');
       notify(A.engine.started?'Zurückgespult':'Zurück am Anfang',.8);canvas.focus();
     }
@@ -2006,8 +2242,9 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     function notify(message,seconds=3){
       if(!message)return;text('toast',message);show('toast',true);A.toastLeft=seconds;
     }
-    function cancelStroke(release=true){
+    function cancelStroke(release=true,cancelled=true){
       const stroke=A.stroke;A.stroke=null;A.pointer=null;
+      if(stroke)A.engine.endGesture(cancelled);
       if(stroke&&release){try{canvas.releasePointerCapture(stroke.id);}catch{}}
     }
     function clearInput(){
@@ -2040,7 +2277,11 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     }
     function syncHUD(){
       const e=A.engine,l=e.level,chapter=chapterInfo(),fish=e.fish.filter(f=>f.got).length;
-      text('level-number',String(l.id).padStart(2,'0')+' / 50'+(l.id===50?' · Runde '+(e.round+1)+'/4':''));text('level-title',l.title);text('chapter-name',chapter.name);
+      const number=String(l.id).padStart(2,'0'),stage=e.challenge?.phase;
+      const task=stage==='store'?'Stau · '+Math.floor(e.devices[0].buffer[0])+' / 60':
+        stage==='drawing'&&e.status==='won'?'Loslassen':({dig:'Rinne graben',ready:'Jetzt öffnen!',start:'In einem Zug',drawing:'Weiterziehen',released:'3 Fische holen',failed:'Extra verpasst'})[stage];
+      text('level-number',stage?'Extra · '+number:number+' / 50'+(l.id===50?' · Runde '+(e.round+1)+'/4':''));
+      text('level-title',task||l.title);text('chapter-name',stage?NF.CHALLENGES[l.id].title:chapter.name);
       disabled('btn-undo',!isRunning()||!e.started);disabled('btn-speed',!isRunning());
       text('rate',speed+'×');$('btn-speed').setAttribute('aria-pressed',String(speed===2));
       text('fish-count',fish+' / 3');
@@ -2059,9 +2300,11 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       text('btn-mute',A.audio.muted?'Ton einschalten':'Ton ausschalten');$('btn-mute')?.setAttribute('aria-pressed',String(!!A.audio.muted));
       document.body.dataset.muted=String(!!A.audio.muted);
     }
-    function start(id){
+    function restart(){return start(A.engine.level.id,!!A.engine.challenge);}
+    function start(id,challenge=false){
       id=Number(id);if(!Number.isInteger(id)||id<1||id>50||id>unlockedLevel())return false;
-      unlockSound();A.audio.stop();history=[];speed=1;A.engine=new NF.Engine(id);A.paused=false;A.overlay=null;A.helpReturn=null;A.mapReturn=null;
+      if(challenge&&(!NF.CHALLENGES[id]||A.progress.completed[id]===undefined))return false;
+      unlockSound();A.audio.stop();history=[];speed=1;A.engine=new NF.Engine(id,challenge);A.paused=false;A.overlay=null;A.helpReturn=null;A.mapReturn=null;
       A.hintStage=0;A.feedback=null;A.result=null;A.toastLeft=0;show('toast',false);A.progress.lastLevel=id;saveProgress();
       A.renderer.reset?.();A.audio.setPaused(false);A.audio.start(A.engine.level.chapter);setScreen('play');
       processEvents();syncHUD();canvas.focus?.({preventScroll:true});return true;
@@ -2123,6 +2366,15 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
         card.append(make('span','level-card-number',String(level.id).padStart(2,'0')),make('strong','level-card-title',level.title),make('span','level-card-fish',done?fish+' / 3 Fische':open?'3 Fische finden':'Noch verschlossen'));
         const note=make('span','level-card-note',done?'Noch einmal spielen':open?'Dose öffnen':'Erst Level '+(level.id-1));card.append(note);
         card.addEventListener('click',()=>{if(A.screen==='levels'&&open)start(level.id);});grid.append(card);
+        const challenge=NF.CHALLENGES[level.id];
+        if(challenge&&done&&open){
+          const extra=make('button','level-card'),won=A.progress.challenges[level.id];
+          extra.type='button';extra.dataset.challenge=String(level.id);
+          extra.style.setProperty('--chapter-color','#ce7835');
+          extra.append(make('span','level-card-number','Extra · '+level.id),make('strong','level-card-title',challenge.title),
+            make('span','level-card-note',challenge.note),make('strong','level-card-note',won?'Geschafft · Noch einmal':'Zusatzaufgabe starten'));
+          extra.addEventListener('click',()=>{if(A.screen==='levels')start(level.id,true);});grid.append(extra);
+        }
       }
     }
     function setPause(value){
@@ -2168,13 +2420,15 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       A.renderer.events?.(events);
       for(const event of events){
         if(event.type!=='win'&&event.type!=='fail')A.audio.event(event);
-        if(event.type==='round'){clearInput();history=[];speed=1;A.hintStage=0;A.renderer.reset?.();syncHUD();}
+        if(event.type==='round'){clearInput();history=[];speed=1;A.hintStage=0;A.feedback=null;A.renderer.reset?.();syncHUD();}
       }
     }
     function finish(){
       if(A.screen!=='play'||!['won','lost'].includes(A.engine.status))return;
       const won=A.engine.status==='won',fish=A.engine.fish.filter(f=>f.got).length,id=A.engine.level.id;
-      const previous=fishTotal();A.result={won,fish,id};clearInput();A.paused=false;A.overlay=null;A.audio.stop();A.audio.setPaused(false);
+      const previous=fishTotal(),first=A.progress.completed[id]===undefined,challengeWon=A.engine.challengeWon;
+      A.result={won,fish,id,challengeWon};clearInput();A.paused=false;A.overlay=null;A.audio.stop();A.audio.setPaused(false);
+      if(challengeWon)A.progress.challenges[id]=true;
       if(won){A.progress.completed[id]=Math.max(A.progress.completed[id]??-1,fish);A.progress.lastLevel=Math.min(50,id+1);saveProgress();}
       text('result-title',won?(id===50?'Abendessen gerettet!':'Napf voll!'):'Da fehlt noch Sauce.');
       text('result-note',won?(id===50?'Ted: „Gut. Und jetzt der Hauptgang.“':fish===3?'Drei Fische und ein zufriedener Kater.':'Ted ist zufrieden. Für alle Fische gibt es noch einen eleganteren Weg.'):'Zu viel gutes Futter ging verloren. Mit einem neuen Versuch ist die Dose sofort wieder voll.');
@@ -2183,6 +2437,8 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       const earned=rewards.filter(([n])=>previous<n&&n<=fishTotal());
       const jokes={25:'Ted hat noch Platz für fünf weitere Kapitel.',30:'Martin schwört, die Küche war vorher schon so.',35:'Ted hätte das gern noch einmal auf Zimmertemperatur.',40:'Lara serviert drei Gänge. Ted gibt vier Pfoten.',45:'Diana bestreitet jede Beteiligung.'};
       if(won&&jokes[id])text('result-note',jokes[id]);
+      if(A.engine.challenge)text('result-note',NF.CHALLENGES[id].title+' · '+(challengeWon?'Zusatzaufgabe geschafft!':won?'Napf voll, die Zusatzaufgabe bleibt offen.':'Versuche die Zusatzaufgabe noch einmal.'));
+      else if(won&&first&&NF.CHALLENGES[id])text('result-note','Neu im Speiseplan · Zusatzaufgabe „'+NF.CHALLENGES[id].title+'“');
       $('newLook')?.remove();
       if(earned.length){
         const preview=make('canvas');preview.id='newLook';preview.width=350;preview.height=250;
@@ -2227,15 +2483,16 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       if(!point?.inside)return;
       unlockSound();canvas.focus?.({preventScroll:true});
       const device=A.engine.hitDevice?.(point.x,point.y,deviceRadius());
-      A.stroke={id:ev.pointerId,x:point.x,y:point.y,clientX:ev.clientX,clientY:ev.clientY,startX:point.x,startY:point.y,device:device?.id||null,moved:false,held:0};
+      A.stroke={id:ev.pointerId,x:point.x,y:point.y,clientX:ev.clientX,clientY:ev.clientY,startX:point.x,startY:point.y,device:device?.id||null,pipe:device?.type==='pipe',moved:false,held:0};
       A.pointer={x:point.x,y:point.y,visible:!device,active:true,radius:A.radius};
+      A.engine.beginGesture();
       if(!device){A.engine.carve(point.x,point.y,point.x,point.y,A.radius);processEvents();}
     });
     function trace(ev){
       const stroke=A.stroke;if(!stroke||stroke.id!==ev.pointerId||A.blockedGesture||!isRunning())return;
       const point=eventWorld(ev);if(!point?.inside){cancelStroke();return;}
       if(Math.hypot(ev.clientX-stroke.clientX,ev.clientY-stroke.clientY)>10)stroke.moved=true;
-      if(stroke.device?.startsWith('plate-')&&stroke.moved&&stroke.held<.5){
+      if(stroke.device&&stroke.moved&&(stroke.pipe||stroke.device.startsWith('plate-')&&stroke.held<.5)){
         stroke.device=null;stroke.x=stroke.startX;stroke.y=stroke.startY;
       }
       if(!stroke.device){
@@ -2268,7 +2525,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
         }
         if(!cancelled&&!stroke.moved&&!stroke.device&&isRunning()&&!A.blockedGesture)
           if(A.renderer.pet?.(stroke.x,stroke.y))A.audio.event('pet');
-        cancelStroke();syncHUD();
+        cancelStroke(true,cancelled||A.blockedGesture||!eventWorld(ev)?.inside);syncHUD();
       }
       if(A.pointers.size===0)A.blockedGesture=false;
     }
@@ -2285,18 +2542,18 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     bind('btn-level-select',()=>{if(A.screen==='menu'&&!A.overlay)openMap();});
     bind('btn-help',()=>{if(A.screen==='menu')openHelp();});bind('btn-help-close',closeOverlay);
     bind('btn-map',()=>{if(isRunning())openMap();});bind('btn-map-close',closeMap);
-    bind('btn-restart',()=>{if(isRunning())start(A.engine.level.id);});
+    bind('btn-restart',()=>{if(isRunning())restart();});
     bind('btn-pause',()=>{if(isRunning())setPause(true);});
     bind('btn-hint',showHint);bind('hint-more',showHint);bind('btn-hint-close',closeOverlay);
     bind('btn-resume',()=>{if(A.screen==='play'&&A.paused&&!A.overlay)setPause(false);});
-    bind('btn-pause-restart',()=>{if(A.screen==='play'&&A.paused&&!A.overlay)start(A.engine.level.id);});
+    bind('btn-pause-restart',()=>{if(A.screen==='play'&&A.paused&&!A.overlay)restart();});
     bind('btn-pause-map',()=>{if(A.screen==='play'&&A.paused&&!A.overlay)openMap();});
     bind('btn-pause-help',()=>{if(A.screen==='play'&&A.paused&&!A.overlay)openHelp();});
     bind('btn-pause-menu',()=>{if(A.screen==='play'&&A.paused&&!A.overlay)goMenu();});
     bind('btn-mute',()=>{if(A.screen==='play'&&A.paused&&!A.overlay)toggleMute();});
     bind('btn-undo',undo);bind('btn-rescue',undo);bind('btn-speed',toggleSpeed);
     bind('btn-next',nextLevel);
-    bind('btn-replay',()=>{if(A.screen==='result')start(A.engine.level.id);});
+    bind('btn-replay',()=>{if(A.screen==='result')restart();});
     bind('btn-result-map',()=>{if(A.screen==='result')openMap();});
     for(const which of ['music','sfx'])$(which+'-volume')?.addEventListener('input',ev=>setVolume(which,ev.target.value));
     function activePanel(){return A.overlay==='closet'?$('closet'):A.overlay==='help'?$('help'):A.overlay==='hint'?$('hint-card'):A.screen==='levels'?$('levels'):A.screen==='result'?$('results'):A.screen==='play'&&A.paused?$('pause'):null;}
@@ -2324,13 +2581,14 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       if(ev.key.toLowerCase()==='z'){undo();return;}
       if(ev.key.toLowerCase()==='t'){toggleSpeed();return;}
       if(ev.key===' '&&A.screen==='play'){ev.preventDefault();setPause(!A.paused);}
-      else if(ev.key.toLowerCase()==='r'&&isRunning()){ev.preventDefault();start(A.engine.level.id);}
+      else if(ev.key.toLowerCase()==='r'&&isRunning()){ev.preventDefault();restart();}
       else if(ev.key.toLowerCase()==='h'&&isRunning()){ev.preventDefault();showHint();}
     });
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){clearInput();if(A.screen==='play')setPause(true);A.audio.setPaused(true);}
       else syncPanels();A.lastTime=performance.now();
     });
+    g.addEventListener('blur',()=>{if(A.stroke)clearInput();});
     g.addEventListener('pagehide',()=>{clearInput();if(A.screen==='play')setPause(true);A.audio.setPaused(true);});
     const resize=()=>{clearInput();A.renderer.resize();};
     g.addEventListener('resize',resize);
@@ -2338,7 +2596,9 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     reduce?.addEventListener?.('change',event=>{A.reducedMotion=!!event.matches;});
     function frame(now){
       const dt=clamp((now-(A.lastTime||now))/1000,0,.1);A.lastTime=now;
-      if(isRunning()){for(let pass=0;pass<speed&&isRunning();pass++){A.engine.step(dt);remember();}processEvents();if(A.engine.status!=='playing')finish();}
+      if(isRunning()){for(let pass=0;pass<speed&&isRunning();pass++){A.engine.step(dt);remember();}processEvents();}
+      // A full bowl can precede pointerup. Only a confirmed release counts.
+      if(A.screen==='play'&&A.engine.status!=='playing'&&!(A.engine.status==='won'&&A.engine.challenge?.phase==='drawing'&&A.stroke))finish();
       if(!document.hidden){
         if(A.overlay==='hint'){
           A.hintAge+=dt;
