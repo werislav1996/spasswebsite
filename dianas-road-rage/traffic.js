@@ -40,7 +40,10 @@ const roadTraffic = (() => {
     for (const time of [1, 1.5, 2, 2.5, 3]) {
       const group = actors.filter(b => Math.abs(b.z - r.z + (b.speed - r.speed) * time) < 13);
       if (group.length < 3 || lanes.some(x => !group.some(b => occupies(b, x, 0.56)))) continue;
-      const last = group.filter(b => !b.prop && b.kind !== 9 && b.speed > 5).sort((a, b) => a.z - b.z)[0];
+      // Pick the rearmost vehicle *at the encounter*. The current tail
+      // can be overtaking the others when the group reaches the rider.
+      const last = group.filter(b => !b.prop && b.kind !== 9 && b.speed > 5)
+        .sort((a, b) => a.z - b.z + (a.speed - b.speed) * time)[0];
       if (last) last.brakeTime = Math.max(last.brakeTime || 0, 1.12);
       break;
     }
@@ -97,7 +100,10 @@ const roadTraffic = (() => {
       a.blink = 0;
     }
     if (a.plan != null && (a.timer -= dt) <= 0) {
-      if ((a.id || a.z - r.z > 10) && clear(r, a, a.plan, 0)) a.target = a.plan;
+      if ((a.id || a.z - r.z > 10) && clear(r, a, a.plan, 0)) {
+        a.originLane = a.x;
+        a.target = a.plan;
+      }
       else a.blink = 0;
       a.plan = undefined;
     }
@@ -105,12 +111,29 @@ const roadTraffic = (() => {
     const lateral = clamp(a.target - a.x, -step, step);
     a.vx = lateral / dt;
     a.x += lateral;
-    if (a.plan == null && a.target === a.x) a.blink = 0;
+    if (a.plan == null && a.target === a.x) {
+      a.blink = 0;
+      a.originLane = undefined;
+    }
   }
-  function leader(r, a) {
+  // A sideswipe interrupts the manoeuvre. Ease back along the committed
+  // path if there is still room, without snapping through an occupied lane.
+  function abortTurn(r, a, side) {
+    if (a.target == null || (a.target - a.x) * side >= 0) return;
+    const origin = a.originLane ?? a.target + side;
+    const occupied = [...r.traffic, ...r.npc, ...r.features].some(b => b !== a && solid(b) &&
+      raceRoad.shared(r, a, b) && Math.abs(b.z - a.z) < 10 && occupies(b, origin));
+    a.target = !occupied && lanes.includes(origin) && (origin - a.x) * side > 0 &&
+      (!raceRoad.forkAt(r, a.z) || raceRoad.side(origin) === raceRoad.side(a.x)) ? origin : a.x;
+    a.plan = a.originLane = undefined;
+    a.blink = Math.sign(a.target - a.x);
+    a.vx = 0;
+  }
+  function leader(r, a, includeRivals = !!a.id) {
     let first;
-    for (const b of a.id ? [...r.traffic, ...r.npc] : r.traffic) {
+    for (const b of includeRivals ? [...r.traffic, ...r.npc] : r.traffic) {
       if (b === a || b.z <= a.z || !solid(b) || (first && b.z >= first.z)) continue;
+      if (!raceRoad.shared(r, a, b)) continue;
       if (occupies(b, a.x) || occupies(b, a.target)) first = b;
     }
     return first;
@@ -119,7 +142,7 @@ const roadTraffic = (() => {
   // vehicle. In a queue the bump may reach one neighbour, never recurse.
   function push(r, a, impulse) {
     if (a.kind === 9) return;
-    const front = leader(r, a);
+    const front = leader(r, a, true);
     if (front) {
       const gap = front.z - a.z;
       const headroom = Math.sqrt(49 + 28 * Math.max(0, gap - 7)) - 7;
@@ -200,5 +223,5 @@ const roadTraffic = (() => {
     a.speed += clamp(wanted - a.speed, -(slowing ? 14 : 0.35) * dt, dt * (p === impatient ? 6 : 4));
     a.z += a.speed * dt;
   }
-  return { insert, update, request, rival, stagger, push };
+  return { insert, update, request, rival, stagger, push, abortTurn };
 })();

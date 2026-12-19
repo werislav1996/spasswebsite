@@ -876,17 +876,18 @@ function vehicle(a, d) {
 }
 
 function impactTrail(r, pose) {
+  if (calmArcade.matches) return;
   const side = r.contactSide || 1;
   const { f, scrape } = pose;
-  if (!scrape) {
+  const d = r.z - g.z;
+  const [x, y, width] = project(d, r.x);
+  if (!scrape && !r.airborne) {
     const length = Math.min(2.2, r.z - r.crashZ);
     if (length > 0) {
-      const [x, y] = project(0, r.x);
-      const [tx, ty] = project(-length, r.x - r.vx * length / Math.max(2, r.speed));
+      const [tx, ty] = project(d - length, r.x - r.vx * length / Math.max(2, r.speed));
       line('#190f28a8', 5, x, y, tx, ty);
     }
   }
-  const [x, y, width] = project(0, r.x);
   const u = width / 175;
   c.save();
   c.translate(x, y);
@@ -908,14 +909,14 @@ function impactTrail(r, pose) {
   }
   c.restore();
 }
-function stuntTyre(rider, x, y, width, rim) {
+function stuntTyre(spin, x, y, width, rim) {
   c.save();
   c.translate(x, y);
   c.scale(width, 1);
   oval(0, 0, 42, 42, ink);
   oval(0, 0, 32, 32, rim);
   oval(0, 0, 27, 27, '#282139');
-  c.rotate(calmArcade.matches ? 0 : rider.z * 1.2);
+  c.rotate(calmArcade.matches ? 0 : spin);
   for (let i = 0; i < 3; i++) {
     c.rotate(Math.PI / 3);
     line(rim, 4, 0, -28, 0, 28);
@@ -923,19 +924,21 @@ function stuntTyre(rider, x, y, width, rim) {
   c.restore();
 }
 // Reveal the far wheel in three-quarter view as the fork comes up.
-function liftedFrontWheel(rider, lift, side, rim, accent) {
+function liftedFrontWheel(ride, lift, side, rim, accent, gripX, gripY) {
   c.save();
   c.scale(side, 1);
-  c.globalAlpha *= Math.min(1, lift * 4);
-  const x = 145 * lift, y = -42 - 120 * lift;
+  const flying = Math.min(1, ride.jump * 1.6);
+  c.globalAlpha *= Math.min(1, lift * 4 + flying);
+  const x = 145 * lift + flying * (82 + 16 * ride.steerAngle);
+  const y = -42 - 120 * lift - 94 * Math.sin(ride.pitch);
   c.lineCap = 'round';
   line(ink, 29, 0, -51, x * .62, y + 44 * lift, x * .73, y - 25);
   line(accent, 18, 0, -51, x * .62, y + 44 * lift, x * .73, y - 25);
   line('#fff1dc', 4, 12, -56, x * .62, y + 39 * lift);
-  stuntTyre(rider, x, y, .35 + .54 * lift, rim);
+  stuntTyre(ride.spin, x, y, .35 + .54 * lift + .14 * flying, rim);
   poly(ink, x - 41, y - 9, x - 35, y - 36, x - 10, y - 49, x + 23, y - 43, x + 31, y - 32, x - 6, y - 36);
   poly(accent, x - 36, y - 18, x - 31, y - 33, x - 9, y - 44, x + 18, y - 39, x - 8, y - 40);
-  const grip = 68 + 25 * lift, bar = -116 - 66 * lift;
+  const grip = side * gripX, bar = gripY;
   line(ink, 16, x, y, grip, bar, 0, bar + 12);
   line('#cbd5eb', 8, x, y, grip, bar, 0, bar + 12);
   line(accent, 10, x, y, mix(x, grip, .48), mix(y, bar, .48));
@@ -943,62 +946,87 @@ function liftedFrontWheel(rider, lift, side, rim, accent) {
   oval(x, y, 5, 5, '#fff5cc');
   c.restore();
 }
-function bike(x, y, u, hero = false, ghost = false, peer = null) {
-  const rider = peer || g;
-  const live = !hero && (!ghost || !!peer);
-  const pose = live && impactPose(rider);
-  const model = rider?.bike ?? save.bike,
-    neon = [null, '#ff1999', '#32f8ff', '#ffef52'][save.neon],
-    rim = ['#6d6f93', '#f8c359', '#5eedff'][save.rims];
-
-  const lean = hero ? -0.14 + 0.02 * Math.sin(clock * 2) : live ? rider.lean * 0.27 + (pose?.roll || 0) : 0;
-  const accent = peer?.color || (ghost ? '#7dfff8' : g?.color || paints[save.paint]),
-    boost = !hero && !ghost && g.boost;
-  const stunt = live && wheeliePose(rider);
-  const wheel = stunt?.lift || 0, side = stunt?.side || 1;
-  const hand = hero ? $('modal').hidden : !ghost && (g.hand || g.boost > 4.15);
+const neonColors = [null, '#ff1999', '#32f8ff', '#ffef52'];
+function underglow(neon) {
+  const halo = c.createRadialGradient(0, -10, 5, 0, -10, 95);
+  halo.addColorStop(0, neon + 'b0');
+  halo.addColorStop(1, neon + '00');
+  c.save();
+  c.scale(1, .34);
+  rect(-100, -132, 200, 200, halo);
+  c.restore();
+}
+function bikeShadow(rider) {
+  const [x, y, width] = project(rider.z - g.z, rider.x);
+  const u = rider === g ? Math.min(width / 198, H / 1010) : width / 222;
+  const fade = Math.min(1, (rider.jump || 0) / 3);
   c.save();
   c.translate(x, y);
   c.scale(u, u);
-  if (ghost && !peer) c.globalAlpha = 0.42;
+  c.globalAlpha *= 1 - .35 * fade;
+  oval(0, -4, 88 - 18 * fade, 12 - 4 * fade, '#10092180');
+  if (save.neon) {
+    c.globalAlpha *= 1 - fade;
+    underglow(neonColors[save.neon]);
+  }
+  c.restore();
+}
+function bike(x, y, u, hero = false, ghost = false, rider = g, metre = 0) {
+  const live = !hero && !ghost;
+  const ride = ridePose(hero ? {} : rider);
+  const { impact: pose, stunt, spin, steerAngle, lead, tuck, brake } = ride;
+  const model = rider?.bike ?? save.bike,
+    neon = neonColors[save.neon],
+    rim = ['#6d6f93', '#f8c359', '#5eedff'][save.rims];
+
+  const lean = hero ? -.14 + .02 * Math.sin(clock * 2) : ride.lean * .29 + (pose?.roll || 0);
+  const accent = ghost ? '#7dfff8' : rider?.color || paints[save.paint];
+  const boost = live && rider.boost;
+  const wheel = stunt?.lift || 0, side = stunt?.side || 1;
+  const hand = hero ? $('modal').hidden : live && rider.hand;
+  const brace = pose?.pitch || 0, nose = Math.sin(ride.pitch) * 94;
+  const barSin = Math.sin(steerAngle), barCos = Math.cos(steerAngle);
+  const fork = 18 * ride.front, tail = 16 * ride.rear;
+  const bodyX = -side * 12 * wheel + lead * 9;
+  const bodyY = -23 * wheel - nose * .43 + (fork - tail) * .4 + 13 * tuck + 6 * brace;
+  function grip(s) {
+    const bent = live && (s < 0 ? rider.leftDamage : rider.rightDamage) >= 2;
+    return [s * 68 * barCos - 21 * barSin + side * 25 * wheel,
+      -116 - 66 * wheel - nose + fork + s * 30 * barSin + (bent ? 8 : 0)];
+  }
+  c.save();
+  c.translate(x, y - ride.jump * metre);
+  c.scale(u, u);
+  if (ghost) c.globalAlpha = .42;
+  if (!live) oval(0, -4, 88, 12, '#10092180');
   const portraitBasis = (pose || wheel) && c.getTransform();
-  oval(0, -4, 88, 12, '#10092180');
-  if (pose) {
-    // The front wheel swings out while the rear contact patch stays planted.
-    const fork = Math.sin(pose.yaw);
-    if (Math.abs(fork) > 0.18) {
-      oval(107 * fork, -37, 30, 38, ink);
-      oval(107 * fork, -37, 19, 24, rim);
-      oval(107 * fork, -37, 13, 18, ink);
-      line(accent, 13, 107 * fork, -37, 72 * fork, -118, 0, -94);
+  if (pose?.yaw) {
+    // The front tyre leads, the tail slides in the impact direction.
+    const slide = Math.sin(pose.yaw);
+    if (Math.abs(slide) > .18) {
+      stuntTyre(spin, -31 * slide, -49, .68, rim);
+      line(accent, 13, -31 * slide, -49, -8 * slide, -118, 0, -94);
     }
-    c.translate(0, -14 * pose.pitch);
-    c.transform(1 - 0.36 * Math.abs(fork), 0, -fork * 0.29, 1 - pose.pitch * 0.09, 0, 0);
+    c.translate(78 * slide, 0);
+    c.transform(1 - .36 * Math.abs(slide), 0, slide * .48, 1, 0, 0);
   }
+  c.translate(0, nose * .5);
   c.rotate(lean);
-  if (neon && !ghost) {
-    const halo = c.createRadialGradient(0, -10, 5, 0, -10, 95);
-    halo.addColorStop(0, neon + 'b0');
-    halo.addColorStop(1, neon + '00');
-    c.save();
-    c.scale(1, 0.34);
-    rect(-100, -132, 200, 200, halo);
-    c.restore();
-  }
-  const b = Math.sin(hero ? clock * 5 : rider.t * 28) * 1.5;
+  if (hero && neon) underglow(neon);
+  const b = hero ? Math.sin(clock * 5) * 1.5 : 0;
   // Keep the tyre in contact with the road as the fork compresses.
   const time = hero ? (performance.now() - careerBounceAt) / 440 : 1;
   const compression = time >= 0 && time < 1 ? 19 * Math.sin(time * 2 * Math.PI) * (1 - time) ** 2 : 0;
-  if (wheel) liftedFrontWheel(rider, wheel, side, rim, accent);
+  if (wheel || ride.air) liftedFrontWheel(ride, wheel, side, rim, accent, ...grip(side));
   // Tyre and polished forks
   c.save();
   c.scale([0.72, 0.9, 1, 1.2, 1.35][model], 1);
-  oval(0, -40, 26, 44, ink);
+  oval(0, -42, 26, 42, ink);
   rect(-26, -57, 52, 38, ink);
   rect(-17, -45, 34, 37, '#322946');
   oval(0, -9, 17, 6, '#322946');
   for (let j = 0; j < 4; j++) {
-    const yy = -8 - j * 10 - ((hero ? clock * 15 : rider.z * 2) % 10);
+    const yy = -8 - j * 10 - ((hero ? clock * 15 : spin * 90 / (2 * Math.PI)) % 10);
     line('#171327', 3, -16, yy - 5, 0, yy, 16, yy - 5);
   }
   for (let s of [-1, 1]) line(rim, 3, s * 19, -18, s * 21, -47 + compression);
@@ -1006,12 +1034,12 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   if (wheel) {
     c.save();
     c.globalAlpha *= wheel;
-    stuntTyre(rider, 0, -39, .87, rim);
+    stuntTyre(spin, 0, -42, .87, rim);
     line(ink, 16, 0, -39, side * 52, -81);
     line('#cbd5eb', 7, 0, -39, side * 52, -81);
     c.restore();
   }
-  c.translate(0, compression);
+  c.translate(0, compression + tail);
   for (const s of [-1, 1]) {
     c.save();
     c.scale(s, 1);
@@ -1045,7 +1073,7 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     if (boost) oval(37, -40, 8, 5, '#fff7bd');
     c.restore();
   }
-  c.translate(0, b + 16 * (stunt?.compression || 0));
+  c.translate(0, b);
   if (wheel) {
     // The tank and saddle connect the tail to the exposed steering head.
     c.save();
@@ -1067,30 +1095,34 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     c.scale(s, 1);
     c.save();
     c.translate(s * side * 19 * wheel, -9 * wheel);
-    line(ink, 29, 23, -125, 56, -81, 56, -47);
-    line('#432661', 18, 24, -125, 55, -81, 55, -47);
+    const knee = 56 + 9 * tuck, kneeY = -81 - 8 * tuck;
+    line(ink, 29, 23, -125 + 6 * tuck, knee, kneeY, 56, -47);
+    line('#432661', 18, 24, -125 + 6 * tuck, knee, kneeY, 55, -47);
     poly(ink, 40, -58, 68, -60, 72, -36, 45, -35);
     rect(48, -46, 21, 5, accent);
     c.restore();
     const level = live && (s < 0 ? rider.leftDamage : rider.rightDamage);
+    const [gx, gy] = grip(s);
+    c.translate(s * gx - 68, gy + 116 - tail);
+    line(ink, 9, 42, -110, 68, -116, 78, -116);
+    line('#c8d7ef', 3, 42, -112, 64, -117);
     if (level) {
       c.translate(52, -119);
       c.rotate(level >= 2 ? 0.92 : 0.38);
       c.translate(-52, 119);
     }
-    c.translate(s * side * 25 * wheel, -66 * wheel);
     line(ink, 9, 52, -119, 75, -145);
     oval(78, -146, 15, 9, ink);
     oval(78, -147, 11, 5, level > 1 ? '#433249' : '#8bc1de');
     c.restore();
   }
   c.save();
-  c.translate(-side * 12 * wheel, -23 * wheel);
+  c.translate(bodyX, bodyY);
   poly(ink, -45, -155, -25, -171, 25, -171, 45, -155, 30, -97, -30, -97);
   poly(accent, -39, -151, -22, -166, 22, -166, 39, -151, 26, -101, -26, -101);
   poly('#461551', -34, -143, 0, -127, 34, -143, 27, -114, 0, -102, -27, -114);
   const driver = rider?.driver || 'diana';
-  const glance = hero ? 1 : clamp((rider?.glance || 0) - (pose?.yaw || 0) * 0.67, -1, 1);
+  const glance = hero ? 1 : clamp((rider.glance || 0) + lead * .13 - (pose?.yaw || 0) * .67, -1, 1);
   const twist = hero ? 0 : glance;
   label(driver[0].toUpperCase(), -twist * 6, -116, 34, '#fff9cf');
   if (!hero) {
@@ -1101,19 +1133,23 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   for (const s of [-1, 1]) {
     c.save();
     c.scale(s, 1);
-    const up = hand && (hero || g.boost > 4.15 || g.side === s || g.side === 2);
-    const lift = up ? (hero || g.boost > 4.15 ? 1 : handLift(g)) : 0;
-    const endX = 68 + lift * 28 + s * side * 37 * wheel * (1 - lift),
-      endY = -116 - 43 * wheel * (1 - lift) + lift * (-67 + 7 * Math.sin(clock * 4 + s));
-    const elbow = 51 + 25 * lift + s * side * 16 * wheel;
+    const up = hand && (hero || rider.side === s || rider.side === 2);
+    const lift = up ? (hero ? 1 : handLift(rider)) : 0;
+    const recoil = pose?.scrape && rider.contactSide === s ? Math.sin(Math.PI * pose.f) : 0;
+    const [gx, gy] = grip(s);
+    const endX = mix(s * (gx - bodyX), 96, lift);
+    const endY = mix(gy - bodyY - tail, -183 + 7 * Math.sin((hero ? clock : rider.t) * 4 + s), lift);
+    const elbow = 51 + 25 * lift + s * side * 16 * wheel + 10 * brake + 13 * brace - 7 * recoil;
+    const elbowY = -130 + 10 * brake + 13 * brace - 13 * recoil + 13 * s * barSin;
+    const sx = 29 - 7 * recoil, sy = -150 - 12 * recoil;
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    line(ink, 30, 29, -150, elbow, -130, endX, endY);
-    line(accent, 21, 29, -150, elbow, -130, endX, endY);
-    line('#fff0d9', 5, 31, -155, elbow, -136, endX, endY - 4);
+    line(ink, 30, sx, sy, elbow, elbowY, endX, endY);
+    line(accent, 21, sx, sy, elbow, elbowY, endX, endY);
+    line('#fff0d9', 5, sx + 2, sy - 5, elbow, elbowY - 6, endX, endY - 4);
     oval(endX, endY, 13, 13, ink);
     if (lift > .32) {
-      gesture(s, endX, endY - 24);
+      gesture(s, endX, endY - 24, rider?.friendly || driver === 'ted' || friendlyHands());
     }
     c.restore();
   }
@@ -1142,7 +1178,7 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     oval(0, -87, 44, 27, accent);
     rect(-39, -92, 78, 5, '#ffeed6');
     oval(0, -93, 20, 15, ink);
-    oval(0, -94, 17, 12, hero ? '#fff6ce' : '#ff1042');
+    oval(0, -94, 17, 12, hero || rider.braking ? '#fff6ce' : '#ff1042');
     oval(-4, -98, 11, 3, '#fffab2');
     for (const side of [-1, 1]) oval(side * 39, -82, 9, 6, '#ffb250');
   } else if (model === 1) {
@@ -1190,7 +1226,8 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   rect(-22, -70, 44, 13, '#fff7e5');
   label(save.plate || 'ZH 1', 0, -59, (save.plate || '').length > 7 ? 10 : 12, ink);
   c.restore();
-  c.translate(19 * twist - side * 12 * wheel, -199 - 23 * wheel - 3 * Math.sin((hero ? clock : rider.t) * 3) + 5 * Math.abs(twist));
+  const breath = calmArcade.matches ? 0 : 3 * Math.sin((hero ? clock : rider.t) * 3);
+  c.translate(19 * twist + bodyX, -199 + bodyY - breath + 5 * Math.abs(twist));
   if (portraitBasis) {
     // Keep the portrait round even in a side view of the bike.
     const { a, b, c: skew, d } = portraitBasis;
@@ -1270,6 +1307,19 @@ function drawScene() {
 function arcadePad(marker, d) {
   const [x, y, u] = project(d, marker.x);
   const color = { jump: '#ffd648', repair: '#35ed89', shortcut: '#20e8ff' }[marker.kind];
+  if (marker.kind === 'jump') {
+    // Five metres of chevrons end at the actual take-off edge.
+    const edge = [x, y, u], start = project(d - 5, marker.x);
+    mat(start, edge, -.43, .43, ink);
+    mat(start, edge, -.39, .39, color);
+    mat(project(d - .16, marker.x), edge, -.43, .43, '#fff5dc');
+    for (const step of [1.6, 3, 4.4]) {
+      const [cx, cy, w] = project(d - step, marker.x);
+      const [fx, fy] = project(d - step + .78, marker.x);
+      line(ink, w * .055, cx - w * .24, cy, fx, fy, cx + w * .24, cy);
+    }
+    return;
+  }
   c.save();
   c.translate(x, y);
   c.scale(u, u);
@@ -1279,10 +1329,8 @@ function arcadePad(marker, d) {
     rect(-0.05, -0.13, 0.1, 0.24, ink);
     rect(-0.15, -0.055, 0.3, 0.09, ink);
   } else {
-    const count = marker.kind === 'jump' ? 1 : 3;
-    for (let n = 0; n < count; n++) {
-      const dx = (n - (count - 1) / 2) * 0.23,
-        w = count === 1 ? 0.24 : 0.105;
+    for (let n = 0; n < 3; n++) {
+      const dx = (n - 1) * .23, w = .105;
       poly(ink, dx - w, 0.1, dx, -0.13, dx + w, 0.1, dx, 0.005);
     }
   }
@@ -1314,15 +1362,9 @@ function drawArcade(opponent) {
   roadBend = bend(z, i);
   camera = g ? g.x * 0.76 : -0.62;
   c.save();
-  const pose = impactPose(g);
-  if (pose?.shake) {
-    c.translate(Math.sin((g.t - g.crashAt) * 58) * pose.shake * 5, 0);
-    if (!save.high) {
-      c.translate(W / 2, H / 2);
-      c.scale(1.05, 1.05);
-      c.translate(-W / 2, -H / 2);
-    }
-  }
+  const pose = g && ridePose(g).impact;
+  if (pose?.shake && save.high && !calmArcade.matches)
+    c.translate(Math.sin((g.t - g.crashAt) * 58) * pose.shake * 3, 0);
   if (g && save.high) {
     c.translate(W * 0.5, H * 0.5);
     if (!calmArcade.matches) c.rotate(g.lean * -0.014);
@@ -1394,8 +1436,11 @@ function drawArcade(opponent) {
       if (d <= -2 || d > 185 || marker.used || !visibleRoad(marker.x,marker.z)) continue;
       arcadePad(marker, d);
     }
-  if (opponent && visibleRoad(opponent.x,opponent.z) && opponent.z >= z - 2 && opponent.z < z + 200)
+  if (g) bikeShadow(g);
+  if (opponent && visibleRoad(opponent.x,opponent.z) && opponent.z >= z - 2 && opponent.z < z + 200) {
+    bikeShadow(opponent);
     layers.push({ d: opponent.z - z, ghost: opponent.x, peer: opponent });
+  }
   layers.sort((a, b) => b.d - a.d);
   for (let item of layers) {
     let { a, d, j, side, finish, ghost } = item;
@@ -1403,7 +1448,10 @@ function drawArcade(opponent) {
     else if (finish) finishGate(d);
     else if (ghost !== undefined) {
       const [x, y, u] = project(d, ghost);
-      bike(x, y, u / 222, false, true, item.peer);
+      const rider = item.peer || { x: ghost, z: z + d, t: g.t };
+      const impact = item.peer && ridePose(rider).impact;
+      if (impact) impactTrail(rider, impact);
+      bike(x, y, u / 222, false, !item.peer, rider, u / 3.68);
     } else {
       let [x, y, u] = project(d, side * 2.48);
       if (x >= -2 * u && x <= W + 2 * u) roadside(x, y, u, j, side, i);
@@ -1413,7 +1461,7 @@ function drawArcade(opponent) {
   if (g) {
     const [x, y, u] = project(0, g.x);
     if (pose) impactTrail(g, pose);
-    bike(x, y - (g.jump || 0) * u * 0.17, Math.min(u / 198, H / 1010));
+    bike(x, y, Math.min(u / 198, H / 1010), false, false, g, u / 3.68);
     scatterFX(g);
     if (!calmArcade.matches && g.boost) {
       for (let j = 0; j < 20; j++) {
@@ -1457,15 +1505,17 @@ function drawArcade(opponent) {
   c.restore();
 }
 function animate(now) {
-  let dt = Math.min(0.08, (now - prevTime) / 1000);
+  const dt = clamp((now - prevTime) / 1000, 0, .08);
   prevTime = now;
   poll();
   if (state !== 'paused') clock += dt;
   if (state === 'play') {
     elapsed += dt;
-    while (elapsed >= 1 / 120 && state === 'play') {
+    // The same wall-clock boundary can round a few ulps below a full tick
+    // when timestamps arrive in 30, 60 or 120 Hz batches.
+    while (elapsed + 1e-9 >= 1 / 120 && state === 'play') {
       simulate(1 / 120);
-      elapsed -= 1 / 120;
+      elapsed = Math.max(0, elapsed - 1 / 120);
     }
     if (frame % 3 === 0) hud();
   } else elapsed = 0;

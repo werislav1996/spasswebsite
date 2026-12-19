@@ -35,7 +35,7 @@
         <div><small id="stage"></small><b id="position"></b></div>
         <div class="meter"><span id="progress"></span></div>
         <div><small id="distance"></small><b id="timer"></b></div>
-        <button onclick="pause()" aria-label="Pause">Ⅱ</button>
+        <button onclick="pause()" onpointerdown="if(event.pointerType==='touch' && state==='play'){event.preventDefault();pause()}" aria-label="Pause">Ⅱ</button>
       </div>
       <div id="conditions"><span id="weather"></span><span id="damage"></span></div>
       <div id="note"></div>
@@ -72,13 +72,13 @@
     <script src="../assets/cast/three.min.js"></script>
     <script src="workshop.js"></script>
     <script src="routes.js?v=tour2"></script>
-    <script src="roadshow.js?v=tour2"></script>
-    <script src="traffic.js?v=tour2"></script>
-    <script src="game.js?v=wheelie1"></script>
-    <script src="duel.js?v=tour2"></script>
+    <script src="roadshow.js?v=fahrt1"></script>
+    <script src="traffic.js?v=fahrt1"></script>
+    <script src="game.js?v=fahrt1"></script>
+    <script src="duel.js?v=fahrt1"></script>
     <script src="cast3d.js"></script>
     <script src="heads.js"></script>
-    <script src="world.js?v=wheelie1"></script>
-    <script src="visual.js?v=wheelie1"></script>
+    <script src="world.js?v=fahrt1"></script>
+    <script src="visual.js?v=fahrt1"></script>
   </body>
 </html>

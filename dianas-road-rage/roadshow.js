@@ -184,16 +184,17 @@ const roadShow = (() => {
 
 // Both cameras sample the same collision curve. No effects mutate actors.
 function impactPose(r) {
-  if (!r?.crash || calmArcade.matches) return null;
+  if (!r?.crash) return null;
+  const calm = calmArcade.matches;
   const f = clamp((r.t - r.crashAt) / r.crashDuration, 0, 1);
   const swing = Math.sin(Math.PI * f);
   const spin = r.crashType === 'spin', scrape = r.crashType === 'scrape';
-  const yaw = spin ? r.crashDir * 1.38 * swing * Math.cos(f * 1.95) * 1.55 : 0;
+  const yaw = spin ? r.crashDir * swing * (calm ? .16 : 1.38 * Math.cos(f * 1.95) * 1.55) : 0;
   return {
     f, yaw, scrape,
-    roll: r.crashDir * swing * (spin ? 0.52 : scrape ? 0.17 : 0.07),
-    pitch: !spin && !scrape ? Math.sin(Math.PI * Math.min(1, f * 1.8)) : 0,
-    shake: scrape ? 0 : Math.max(0, 1 - f * 4) * (spin ? 1 : 0.7),
+    roll: r.crashDir * swing * (calm ? .04 : spin ? .52 : scrape ? .17 : .07),
+    pitch: !spin && !scrape ? Math.sin(Math.PI * Math.min(1, f * 1.8)) * (calm ? .55 : 1) : 0,
+    shake: calm || scrape ? 0 : Math.max(0, 1 - f * 4) * (spin ? 1 : .7),
   };
 }
 function indicatorLit(t) {

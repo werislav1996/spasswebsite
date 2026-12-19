@@ -490,7 +490,7 @@ function options() {
       ) +
       button('Tipps · ' + (save.help ? 'An' : 'Aus'), 'save.help=!save.help;persist();options()') +
       (document.fullscreenEnabled ? button('Vollbild umschalten', 'screenToggle()') : '') +
-      (navigator.vibrate ? button('Gesten-Vibration · ' + (save.haptics ? 'An' : 'Aus'),
+      (navigator.vibrate ? button('Vibration · ' + (save.haptics ? 'An' : 'Aus'),
         'save.haptics=!save.haptics;persist();options()') : '') +
       button('Steuerung', 'how()') +
       '<p><small>' +
@@ -511,7 +511,8 @@ function how() {
     opened = !$('modal').hidden;
   dialog(
     'So spielst du',
-    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe bittet um Platz, wenn die Nachbarspur frei ist. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Weiche den Streckenhindernissen aus (+8) oder fahre mit angehobenem Vorderrad darüber (+25). Sammle drei Snacks für einen Bonus. Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Gelbe Pfeile kündigen Spurwechsel an. Bei roten Bremslichtern Abstand lassen und mit ↓, S oder der Bremstaste auf dem Bildschirm bremsen. Kratzer, kaputte Leuchten und Rauch verschwinden an der grünen Reparaturstation. Im Ergebnis zeigt U oder „Unfall ansehen“ den letzten Treffer in Zeitlupe. Mit Esc oder ▶▶ zurück.</p><p>Auf dem Handy mit dem linken Daumen weiterlenken und rechts einmal auf das Doppelsymbol tippen. Der Leuchtbalken zeigt, wann die Geste wieder bereit ist.</p>',
+    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe bittet um Platz, wenn die Nachbarspur frei ist. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Weiche den Streckenhindernissen aus (+8) oder fahre mit angehobenem Vorderrad darüber (+25). Sammle drei Snacks für einen Bonus.</p>' +
+    '<p>Fahre mit mindestens 36 km/h über die weisse Kante der gelben Rampe (+14). Je schneller du ankommst, desto weiter fliegst du. Hohe Fahrzeuge brauchen mehr Platz. Wähle die Spur vorher, denn in der Luft kannst du nur leicht korrigieren. Wenn die Federung nachgibt, hast du wieder Bodenhaftung. Drücke für den nächsten Wheelie erneut.</p><p>Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Gelbe Pfeile kündigen Spurwechsel an. Bei roten Bremslichtern Abstand lassen und mit ↓, S oder der Bremstaste auf dem Bildschirm bremsen. Kratzer, kaputte Leuchten und Rauch verschwinden an der grünen Reparaturstation. Im Ergebnis zeigt U oder „Unfall ansehen“ den letzten Treffer in Zeitlupe. Mit Esc oder ▶▶ zurück.</p><p>Auf dem Handy mit dem linken Daumen weiterlenken und rechts einmal auf das Doppelsymbol tippen. Der Leuchtbalken zeigt, wann die Geste wieder bereit ist.</p>',
     opened
       ? () => {
           $('sheet').innerHTML = old;
@@ -799,8 +800,7 @@ function conversation(driver, i, chapter, mode) {
 
 // Fixed distances keep ghosts, two-player runs and keyboard/touch runs comparable.
 function updateRaceEnvironment(dt) {
-  for (const key of ['surge', 'airtime', 'friendTime', 'shortcut']) g[key] = Math.max(0, g[key] - dt);
-  g.jump = g.airtime > 0 ? 2.55 * Math.sin((Math.PI * g.airtime) / 1.15) : 0;
+  for (const key of ['surge', 'friendTime', 'shortcut']) g[key] = Math.max(0, g[key] - dt);
   const district = districts[g.i];
   const portion = (g.z % tracks[g.i][3]) / tracks[g.i][3];
   const part = Math.min(district.weather.length - 1, Math.floor(portion * district.weather.length));
@@ -861,17 +861,10 @@ function updateRaceEnvironment(dt) {
     }
   }
   for (const m of g.markers) {
+    if (m.kind === 'jump') continue; // Needs the actual path of this tick.
     if (!raceRoad.shared(g,m) || m.used || m.z < g.z - 4 || m.z > g.z + 3 || Math.abs(g.x - m.x) > 0.51 || g.crash) continue;
     m.used = true;
-    if (m.kind === 'jump') {
-      g.airtime = 1.15;
-      g.jumps++;
-      roadShow.say('jump');
-      if (g.mode !== 'duel') save.jumps++;
-      anger(14);
-      notice('ABHEBEN! +14', 0.86);
-      tone(190, 0.41, 0.12, 'sine', 0, 800);
-    } else if (m.kind === 'repair') {
+    if (m.kind === 'repair') {
       const damaged = g.damage > 0;
       roadShow.say('repair');
       g.damage = g.damageSide = g.leftDamage = g.rightDamage = 0;
@@ -890,6 +883,129 @@ function updateRaceEnvironment(dt) {
     }
   }
   g.markers = g.markers.filter((m) => !m.used && m.z > g.z - 12);
+}
+
+// The yellow chevrons end at the lip. The authored pad is one lane wide.
+const ramp = { minSpeed: 10, halfWidth: .51, slope: .20, maxKick: 11, gravity: 20 };
+function onRamp(m, x) {
+  return m.kind === 'jump' && !m.used && !m.passed && (!m.branch || m.branch === raceRoad.side(x)) &&
+    raceRoad.shared(g, m, { x, z: m.z }) && Math.abs(x - m.x) <= ramp.halfWidth;
+}
+function crossRamps(path, dt) {
+  if (g.z <= path.z) return;
+  for (const m of g.markers) {
+    if (m.kind !== 'jump' || m.z < path.z || m.z > g.z) continue;
+    const u = (m.z - path.z) / (g.z - path.z), x = mix(path.x, g.x, u);
+    if (path.airborne || g.crash || !g.lives || g.speed < ramp.minSpeed || !onRamp(m, x)) {
+      m.passed = true; // Even an invalid crossing exactly at tick end cannot repeat.
+      continue;
+    }
+    const road = raceRoad.sample(g, m.z, x);
+    // Compress flight time above racing pace. At constant grade even the
+    // fastest turbo covers at most 75 m, with the same readable apex.
+    const rate = clamp(g.speed / 68, 1, 2.2);
+    g.gravity = ramp.gravity * rate * rate;
+    g.vy = road.grade * g.speed + Math.min(ramp.maxKick, 2.2 + ramp.slope * g.speed) * rate;
+    g.y = road.y;
+    g.launchSpeed = g.speed;
+    g.airborne = true;
+    g.wheel = g.airtime = g.landing = 0;
+    m.used = true;
+    g.jumps++;
+    roadShow.say('jump');
+    if (g.mode !== 'duel') save.jumps++;
+    anger(14);
+    notice('ABHEBEN! +14', .86);
+    tone(190, .41, .12, 'sine', 0, 800);
+    advanceFlight({ x, z: m.z, y: g.y, vy: g.vy }, dt * (1 - u));
+    break;
+  }
+}
+
+// y and vy are world coordinates. jump is always the clearance above the
+// actual road, including the selected pass, descent or endless lap.
+function clearance(path, dt, u) {
+  const time = dt * u;
+  return path.y + (path.vy - .5 * g.gravity * time) * time -
+    raceRoad.sample(g, mix(path.z, g.z, u), mix(path.x, g.x, u)).y;
+}
+// The endpoints bracket one transition within this 1/120 s step.
+function firstCrossing(lo, hi, crossed) {
+  for (let n = 0; n < 12; n++) {
+    const u = (lo + hi) / 2;
+    if (crossed(u)) hi = u;
+    else lo = u;
+  }
+  return hi;
+}
+function advanceFlight(path, dt) {
+  const road = raceRoad.sample(g, g.z);
+  g.y += (g.vy - .5 * g.gravity * dt) * dt;
+  g.vy -= g.gravity * dt;
+  g.jump = Math.max(0, g.y - road.y);
+  g.airtime += dt;
+  if (g.jump || g.vy > road.grade * g.speed) {
+    const angle = Math.atan2(g.vy, g.speed) - Math.atan(road.grade);
+    g.pitch = clamp(angle, -.23, .27) * Math.min(1, g.jump * 3.5);
+    return;
+  }
+  // Locate the falling crossing inside the step, before clearing velocity.
+  const u = firstCrossing(0, 1, t => clearance(path, dt, t) <= 0);
+  const at = raceRoad.sample(g, mix(path.z, g.z, u), mix(path.x, g.x, u));
+  g.impactSpeed = Math.max(0, at.grade * g.speed - (path.vy - g.gravity * dt * u));
+  g.landedAt = g.t - (1 - u) * dt;
+  g.airborne = false;
+  g.y = road.y;
+  g.jump = g.airtime = g.vy = g.pitch = 0;
+}
+function landingFeedback() {
+  if (g.crash || !g.lives) return; // The crash owns sound and haptics.
+  const force = clamp(g.impactSpeed / 12, .25, 1);
+  tone(110, .13, .16 * force, 'triangle', 0, 42);
+  noise(.075, .09 * force);
+  if (save.haptics) navigator.vibrate?.(Math.round(12 + 17 * force));
+}
+function suspension(dt) {
+  const force = clamp(g.impactSpeed / 12, 0, 1);
+  const age = (g.t - g.landedAt) / (.042 + .038 * force);
+  // Critically damped impulse: a single compression, no second bounce.
+  g.landing = !g.airborne && age < 9 ? force * age * Math.exp(1 - age) : 0;
+  const braking = clamp(-g.acceleration / 30, 0, 1), throttle = clamp(g.acceleration / 18, 0, 1);
+  let preload = 0;
+  if (!g.airborne && !g.crash && g.speed >= ramp.minSpeed) {
+    for (const m of g.markers) {
+      const seconds = (m.z - g.z) / g.speed;
+      if (seconds >= 0 && seconds < .35 && onRamp(m, g.x))
+        preload = 1 - seconds / .35;
+    }
+  }
+  g.preload = preload;
+  const extension = g.airborne ? Math.min(1, g.jump * 3.5) : 0;
+  g.front = g.airborne ? -.85 * extension : clamp(.65 * braking - .23 * throttle + .36 * preload + g.landing, -1, 1);
+  g.rear = g.airborne ? -.56 * extension : clamp(.45 * throttle - .23 * braking + .32 * preload + .83 * g.landing, -1, 1);
+  const crouch = g.airborne ? .36 + .34 * extension : Math.max(preload, g.landing, .34 * braking);
+  g.tuck = mix(g.tuck, crouch, Math.min(1, dt * 25));
+}
+
+// Neither camera advances the bike or owns timers. Old ghosts provide
+// positions only, so they roll on the road with no invented flight data.
+function ridePose(r) {
+  const impact = impactPose(r), stunt = wheeliePose(r);
+  const steer = r.steer || 0, lean = r.lean || 0, air = !!r.airborne;
+  const brake = air ? 0 : clamp(-(r.acceleration || 0) / 30, 0, 1);
+  const accel = air ? 0 : clamp((r.acceleration || 0) / 18, 0, 1);
+  return {
+    steer, lean, air, brake, accel, impact, stunt,
+    steerAngle: steer * (.075 + .39 * clamp(1 - (r.speed || 0) / 18, 0, 1)),
+    lead: mix(lean, steer, air ? .15 : .68),
+    front: clamp((r.front || 0) + (impact?.pitch || 0) + (stunt?.compression || 0) - .63 * (stunt?.lift || 0), -1, 1),
+    rear: clamp((r.rear || 0) + .42 * (stunt?.lift || 0) - .24 * (impact?.pitch || 0), -1, 1),
+    tuck: r.tuck || 0, pitch: r.pitch || 0, jump: r.jump || 0, landing: r.landing || 0,
+    spin: r.spin ?? (r.z || 0) / wheelRadius(r),
+  };
+}
+function wheelRadius(r) {
+  return (r.bike ?? save.bike) === 0 ? .36 : .423;
 }
 
 // A frame owns its actors. The time-trial ghost needs only nearby samples,
@@ -913,18 +1029,26 @@ function snapshot(r) {
   for (const key of ['traffic', 'npc', 'features', 'markers']) frame[key] = r[key].map(a => ({ ...a }));
   return frame;
 }
-function recordFrame(force, peer = null) {
-  const at = Math.max(g.crashAt, peer?.crashAt ?? -10);
-  if (g.t < 0 || (!force && g.t < g.recordAt && g.t !== at)) return;
-  const frames = g.recording;
-  if (frames.at(-1)?.t === g.t) return;
-  g.recordAt = g.t + 1 / 30 - 1e-7;
-  frames.push({ rider: snapshot(g), peer: peer && snapshot(peer), t: g.t });
+function recordFrame(force, peer = null, rider = g) {
+  if (rider.replay || rider.t < 0) return;
+  const at = Math.max(rider.crashAt, peer?.crashAt ?? -10);
+  const frames = rider.recording;
+  const last = frames.at(-1);
+  const changed = (r, old) => r && (!old || r.airborne !== old.airborne ||
+    r.damage !== old.damage || r.crashAt !== old.crashAt || r.stuntAt !== old.stuntAt);
+  const transition = changed(rider, last?.rider) || changed(peer, last?.peer);
+  if (!force && rider.t < rider.recordAt && !transition) return;
+  if (last?.t === rider.t) {
+    if (!transition) return;
+    frames.pop(); // An input can arrive after this tick was sampled.
+  }
+  rider.recordAt = rider.t + 1 / 30 - 1e-7;
+  frames.push({ rider: snapshot(rider), peer: peer && snapshot(peer), t: rider.t });
   if (frames.length > 92) frames.shift();
   // Keep the last incident even if the finish is minutes later.
-  if (at >= 0 && at !== g.savedImpact && (force || g.t - at >= 1.45)) {
-    g.accidentClip = frames.slice();
-    g.savedImpact = at;
+  if (at >= 0 && at !== rider.savedImpact && (force || rider.t - at >= 1.45)) {
+    rider.accidentClip = frames.slice();
+    rider.savedImpact = at;
   }
 }
 function replayButtons(photo = false) {
@@ -962,22 +1086,28 @@ function stopReplay() {
   hud();
 }
 function replayRider(a, b, u) {
-  const r = { ...a };
+  if (b && u >= 1) return snapshot(b);
+  const r = snapshot(a);
   if (!b) return r;
-  for (const field of ['x', 'z', 'lean', 't', 'jump', 'hand', 'glance'])
-    r[field] = mix(a[field], b[field], u);
-  // Only interpolate the countdown, never a new stunt or a crash cancellation.
-  if (b.wheel <= a.wheel && a.crashAt === b.crashAt) r.wheel = mix(a.wheel, b.wheel, u);
-  // Discrete contact, light and damage changes happen on the recorded tick.
-  if (a.crashAt === b.crashAt) {
-    r.crash = mix(a.crash, b.crash, u);
-    r.speed = mix(a.speed, b.speed, u);
+  const interpolate = fields => {
+    for (const key of fields)
+      if (Number.isFinite(a[key]) && Number.isFinite(b[key])) r[key] = mix(a[key], b[key], u);
+  };
+  interpolate(['x', 'z', 't', 'spin', 'steer', 'glance', 'lean']);
+  if (a.crashAt === b.crashAt && a.airborne === b.airborne) {
+    interpolate(['crash', 'speed', 'acceleration', 'vx', 'y', 'vy', 'jump', 'airtime', 'pitch',
+      'landing', 'front', 'rear', 'tuck', 'preload']);
+    if (b.wheel <= a.wheel && a.stuntAt === b.stuntAt) interpolate(['wheel']);
+    if (b.hand <= a.hand) interpolate(['hand']);
   }
   for (const key of ['traffic', 'npc']) {
-    r[key] = a[key].map(car => {
+    for (const car of r[key]) {
       const next = b[key].find(other => car.id ? other.id === car.id : other.uid === car.uid);
-      return next ? { ...car, x: mix(car.x, next.x, u), z: mix(car.z, next.z, u) } : car;
-    });
+      if (next) {
+        car.x = mix(car.x, next.x, u);
+        car.z = mix(car.z, next.z, u);
+      }
+    }
   }
   return r;
 }
@@ -1013,7 +1143,17 @@ function start(mode, i, roadVersion=2) {
     i,
     z: 0,
     x: 0,
+    bike: save.bike,
+    steer: 0,
+    steering: 0,
+    vx: 0,
     lean: 0,
+    spin: 0,
+    front: 0,
+    rear: 0,
+    preload: 0,
+    tuck: 0,
+    pitch: 0,
     speed: 0,
     t: -2.5,
     len: mode === 'endless' ? Infinity : tracks[i][3],
@@ -1067,6 +1207,14 @@ function start(mode, i, roadVersion=2) {
     nextMarker: roadVersion===1 ? 180 : raceRoad.courses[i].pads[0][0],
     markerIndex: 0,
     jump: 0,
+    airborne: false,
+    y: 0,
+    vy: 0,
+    launchSpeed: 0,
+    gravity: 20,
+    landing: 0,
+    landedAt: -10,
+    impactSpeed: 0,
     airtime: 0,
     damage: 0,
     shortcut: 0,
@@ -1344,10 +1492,13 @@ const touchHands = matchMedia('(pointer: coarse)');
 const calmHands = matchMedia('(prefers-reduced-motion: reduce)');
 // The stunt counts during the first second. The rest of the timer is recovery.
 function wheeliePose(rider) {
-  if (!rider.wheel || rider.wheel <= .82) return null;
+  if (rider.airborne || rider.crash || !rider.wheel || rider.wheel <= .82) return null;
   const t = 2 - rider.wheel;
   const f = clamp(Math.min(t / .26, (1 - t) / .29), 0, 1);
-  const lift = f * f * (3 - 2 * f);
+  // Put the front wheel down during the last 140 ms of the approach.
+  // The ramp then owns pitch, without adding a second lift or an action.
+  const approach = clamp((1 - (rider.preload || 0)) / .4, 0, 1);
+  const lift = f * f * (3 - 2 * f) * approach * approach * (3 - 2 * approach);
   const landing = clamp((t - 1) / .18, 0, 1);
   return {
     lift,
@@ -1435,12 +1586,15 @@ function action(k) {
         a.reaction = a.kind === 9 ? 'MUUUH!' : roadShow.pick('horn');
       }
   }
-  if ((k === 'KeyW' || k === 'ArrowUp') && !g.wheel && g.speed > 12) {
+  if ((k === 'KeyW' || k === 'ArrowUp') && !g.wheel && !g.airborne && !g.crash && g.speed > 12) {
     g.wheel = 2;
+    g.stuntAt = g.t;
     g.wheelSide = g.x > 0 ? -1 : 1;
     g.tips.wheel = true;
     anger(8);
     notice('WHEELIE!', 0.8);
+    if (g.mode === 'duel') window.recordDuelStunt?.();
+    else recordFrame(false);
   }
   if (k === 'Space') {
     if (g.rage >= 100 && !g.boost) {
@@ -1461,25 +1615,91 @@ function anger(n) {
 function contactWidth(a) {
   return a.kind === 8 ? 0.36 : [2, 3, 4, 10, 11, 12, 13].includes(a.kind) ? 0.54 : 0.48;
 }
+const laneMetres = 3.68;
+const contactLength = a => contactWidth(a) > .5 ? 3.25 : 2.35;
+// Measure from the tyre to the road. Forgive roughly 30 cm of roof trim,
+// mirrors and helmets on the stylised models in both views.
+function roofHeight(a) {
+  if (a.id) return 2.8;
+  if (a.kind === 4) return 2.5;
+  if (a.kind === 5) return 1.32;
+  if (a.kind === 8) return 2.15;
+  if (a.kind === 9) return 1.8;
+  return contactWidth(a) > .5 ? 2.85 : 1.5;
+}
+// Sweep the two centres against the combined box in relative metres.
+// The later of the two slab entries supplies the first loaded face.
+function sweptContact(a, x, z, path, dt) {
+  const width = contactWidth(a) * laneMetres, length = contactLength(a);
+  const x0 = (x - path.x) * laneMetres, z0 = z - path.z;
+  const dx = (a.x - g.x) * laneMetres - x0, dz = a.z - g.z - z0;
+  if (Math.abs(z0) > length + Math.abs(dz) || Math.abs(x0) > width + Math.abs(dx)) return;
+  if ((!dx && Math.abs(x0) >= width) || (!dz && Math.abs(z0) >= length)) return;
+  const tx = dx ? (-Math.sign(dx) * width - x0) / dx : -Infinity;
+  const tz = dz ? (-Math.sign(dz) * length - z0) / dz : -Infinity;
+  const exit = Math.min(1, dx ? (Math.sign(dx) * width - x0) / dx : Infinity,
+    dz ? (Math.sign(dz) * length - z0) / dz : Infinity);
+  let u = Math.max(0, tx, tz);
+  if (u > exit || exit <= 0) return;
+  let axis = tx > tz ? 'x' : 'z';
+  if (tx < 0 && tz < 0) {
+    // Already embedded: load the shallower face, never the exit face.
+    // A stationary axis carries no impulse (e.g. two parallel vehicles).
+    axis = dx && (!dz || width - Math.abs(x0) < length - Math.abs(z0)) ? 'x' : 'z';
+  }
+  let closing = axis === 'x' ? -Math.sign(x0 + u * dx) * dx / dt : -Math.sign(z0 + u * dz) * dz / dt;
+  const sharedAt = t => raceRoad.shared(g,
+    { x: mix(x, a.x, t), z: mix(z, a.z, t) }, { x: mix(path.x, g.x, t), z: mix(path.z, g.z, t) });
+  if (!sharedAt(u)) {
+    if (!sharedAt(exit)) return;
+    // The median can end while the two boxes are already side by side.
+    u = firstCrossing(u, exit, sharedAt);
+  }
+  if (path.airborne) {
+    const roof = roofHeight(a);
+    if (clearance(path, dt, u) >= roof) {
+      if (clearance(path, dt, exit) >= roof) return;
+      // Crossed the roof while the footprints still overlapped.
+      u = firstCrossing(u, exit, t => clearance(path, dt, t) < roof);
+      axis = 'y';
+      const road = raceRoad.sample(g, mix(path.z, g.z, u), mix(path.x, g.x, u));
+      closing = road.grade * (g.z - path.z) / dt - path.vy + g.gravity * dt * u;
+    }
+  }
+  if (closing <= .01) return;
+  const rider = { x: mix(path.x, g.x, u), z: mix(path.z, g.z, u) };
+  const other = { x: mix(x, a.x, u), z: mix(z, a.z, u) };
+  if (!raceRoad.shared(g, other, rider)) return;
+  return { a, u, axis, closing, dx: other.x - rider.x, dz: other.z - rider.z,
+    z: rider.z, relative: -dz / dt, lateral: -dx / dt, otherVx: (a.x - x) / dt };
+}
 function impactLabel(r) {
   if (!r.damage || r.t - r.crashAt > 1.5 || !r.crashType) return '';
   const side = r.contactSide < 0 ? ' LINKS' : r.contactSide > 0 ? ' RECHTS' : '';
   return { scrape: 'STREIFER', rear: 'AUFFAHRUNFALL', spin: 'DREHER' }[r.crashType] + side;
 }
-function hit(a) {
-  if (!raceRoad.shared(g,a) || g.replay || a.contact || g.hit || g.boost || g.friendTime || g.jump > 0.55 || pickups.includes(a.kind)) return;
-  const dx = a.x - g.x, dz = a.z - g.z;
+function hit(a, contact) {
+  if (g.replay || a.contact || g.hit || g.boost || g.friendTime || pickups.includes(a.kind)) return;
+  if (!contact) {
+    // A contact reported directly has no previous positions. Project its
+    // current velocities back one step and use the same sweep.
+    const dt = 1 / 120;
+    if (g.jump >= roofHeight(a)) return;
+    contact = sweptContact(a, a.x - (a.vx || 0) * dt, a.z - a.speed * dt,
+      { x: g.x - g.vx * dt, z: g.z - g.speed * dt }, dt);
+    if (!contact) return;
+  }
+  const { dx, dz, closing, relative, lateral, axis } = contact;
   const overlap = 1 - Math.abs(dx) / contactWidth(a);
-  const relative = g.speed - a.speed, lateral = (g.vx || 0) - (a.vx || 0);
-  const closing = Math.hypot(relative, lateral * 3.68);
   const side = Math.abs(dx) < 0.04 ? 0 : Math.sign(dx);
-  const oblique = overlap < 0.69 || (side && Math.abs(lateral) > 2.1);
-  const type = overlap < 0.25 || closing < 5 ? 'scrape' : oblique && closing >= 17 ? 'spin' : 'rear';
-  const fromBehind = dz < 0 && relative < 0;
-  const cutIn = side && (a.vx || 0) * side < -0.35;
+  const oblique = overlap < .69 || (side && Math.abs(lateral) > 2.1 * laneMetres);
+  const type = axis === 'x' ? (closing >= 10 ? 'spin' : 'scrape') :
+    overlap < .25 || closing < 5 ? 'scrape' : oblique && closing >= 17 ? 'spin' : 'rear';
+  const fromBehind = axis === 'z' && dz < 0 && relative < 0;
+  const cutIn = side && contact.otherVx * side < -.35;
   g.crashType = type;
   g.crashAt = g.t;
-  g.crashZ = g.z;
+  g.crashZ = contact.z;
   g.crashDir = -side || 0;
   g.contactSide = g.damageSide = side;
   g.crashDuration = g.crash = { scrape: 0.43, rear: 0.78, spin: 1.32 }[type];
@@ -1489,11 +1709,12 @@ function hit(a) {
   g.hit = [2.9, 2.35, 1.95][g.difficulty];
   // Transfer forward momentum once. Friction then acts over the slide,
   // independently of camera shake, frame rate and the chosen graphics mode.
-  const impulse = Math.min(12, Math.abs(relative) * (type === 'scrape' ? 0.06 : 0.44));
+  const impulse = Math.min(12, closing * (type === 'scrape' ? .06 : .44));
+  g.sideImpulse = Math.min(type === 'spin' ? .86 : .46, closing * .055);
   if (fromBehind) {
     g.speed += impulse;
     a.speed = Math.max(0, a.speed - impulse);
-  } else {
+  } else if (axis === 'z') {
     g.speed = Math.max(0, g.speed - impulse);
     roadTraffic.push(g, a, impulse * (contactWidth(a) > 0.5 ? 0.56 : 1));
     if (type === 'rear' && dz >= 0) g.speed = Math.min(g.speed, Math.max(0, a.speed - 2));
@@ -1503,6 +1724,10 @@ function hit(a) {
   g.skid = Math.min(g.speed * 0.65, closing * friction, fromBehind ? impulse * 0.6 : 20);
   g.hitSpeed = g.speed;
   a.contact = true;
+  if (axis === 'x') {
+    a.blockSide = side;
+    if (cutIn) roadTraffic.abortTurn(g, a, side);
+  }
   a.damageSide = -side;
   a.damage = type === 'scrape' ? 1 : 2;
   a.brakeTime = Math.max(a.brakeTime || 0, g.crash);
@@ -1524,6 +1749,7 @@ function hit(a) {
       other.reaction = 'ALLES GUT? ♥';
     }
   g.hand = g.side = g.wheel = g.comboEnd = 0;
+  if (save.haptics) navigator.vibrate?.(type === 'scrape' ? 15 : 36);
   if (g.mode === 'endless' && --g.lives === 0) {
     g.finalZ = g.z;
     g.finalTime = g.t;
@@ -1650,6 +1876,51 @@ function updateRival(a, dt) {
   a.z += a.speed * dt;
   if (a.z >= g.len && a.finish == null) a.finish = g.t;
 }
+// Keep each actor's old coordinates until its motion and crossing have
+// been measured. Only the ordered contact list can apply an impulse.
+function advanceActors(actors, path, dt) {
+  const contacts = [], passes = new Map();
+  for (const a of actors) {
+    const x = a.x, z = a.z;
+    if (a.id) updateRival(a, dt);
+    else updateTraffic(a, dt);
+    if (!g.lives || pickups.includes(a.kind)) continue;
+    if (!a.passed && z >= path.z && a.z < g.z) {
+      const u = (z - path.z) / (z - path.z + g.z - a.z);
+      passes.set(a, mix(x - path.x, a.x - g.x, u));
+    }
+    if (a.contact) {
+      // Hysteresis keeps a vibrating edge latched. The rider's protection
+      // timer remains independent of this pair's separation.
+      if (Math.abs(z - path.z) > contactLength(a) + 1 || Math.abs(x - path.x) > contactWidth(a) + .12) {
+        a.contact = false;
+        a.blockSide = 0;
+      } else continue;
+    }
+    const contact = sweptContact(a, x, z, path, dt);
+    if (contact) contacts.push(contact);
+  }
+  if (!g.lives) return passes;
+  // Resolve the earliest contact regardless of traffic array order. A crash
+  // at the lip preempts launch, a crash on touchdown preempts its sound.
+  for (const contact of contacts.sort((a, b) => a.u - b.u)) {
+    if (g.hit) contact.a.contact = true;
+    else hit(contact.a, contact);
+  }
+  // Slide along, never reflect off, a flank. Bound the correction even
+  // for a deep initial overlap. It cannot carry the rider across a median.
+  if (g.hit && !g.boost && !g.friendTime) {
+    for (const a of actors) {
+      const side = a.blockSide;
+      if (!side || !raceRoad.shared(g, a) || Math.abs(a.z - g.z) >= contactLength(a) || g.jump >= roofHeight(a)) continue;
+      const depth = contactWidth(a) - side * (a.x - g.x);
+      const x = clamp(g.x - side * clamp(depth, 0, .055), -2.08, 2.08);
+      if (!raceRoad.forkAt(g, g.z) || x * raceRoad.side(g.x) >= .18) g.x = x;
+    }
+  }
+  return passes;
+}
+
 // Turn the torso and head together. Keep the pose in race time for replay and pause.
 function turnHead(rider, target, dt) {
   const old = rider.glance || 0;
@@ -1671,9 +1942,12 @@ function shoulderLook(dt) {
   }
 }
 function simulate(dt) {
-  if (g.finished || g.replay) return;
+  if (state !== 'play' || g.finished || g.replay) return;
   const prev = g.t;
   g.t += dt;
+  // Let the bars move during the countdown, before the tyres can roll.
+  const steer = Number(held('ArrowRight') || held('KeyD')) - Number(held('ArrowLeft') || held('KeyA'));
+  g.steer = mix(g.steer, steer, Math.min(1, dt * 36));
   shoulderLook(dt);
   if (g.t <= 0) {
     if (Math.ceil(prev) !== Math.ceil(g.t)) tone(360, 0.12, 0.25);
@@ -1685,33 +1959,34 @@ function simulate(dt) {
   }
   for (const p of ['hit', 'boost', 'hand', 'wheel', 'horn', 'cool', 'crash']) g[p] = Math.max(0, g[p] - dt);
   if (g.lives) updateRaceEnvironment(dt);
-  const oldX = g.x;
+  const path = { x: g.x, z: g.z, y: g.y, vy: g.vy, airborne: g.airborne };
   const road = raceRoad.sample(g,g.z);
   const splitBefore = raceRoad.forkAt(g,g.z);
   const slide = g.crash ? g.crash / g.crashDuration : 0;
   const control = 1 - slide * (g.crashType === 'spin' ? 0.95 : 0.35);
-  const steer = Number(held('ArrowRight') || held('KeyD')) - Number(held('ArrowLeft') || held('KeyA'));
   if (steer) g.help = 1;
-  g.lean = mix(
-    g.lean,
-    steer * control,
-    Math.min(1, dt * (g.weather === 'snow' ? 10 : g.weather === 'rain' || g.weather === 'storm' ? 12 : 15)),
-  );
-  g.x = clamp(
-    g.x +
-      dt *
-        (slide * g.crashDir * (g.crashType === 'spin' ? 0.86 : 0.46) +
-          g.lean * control * (4.1 + save.grades[1] * 0.23) * bikes[save.bike][3] * (g.wheel > 1 ? 0.64 : 1) -
-          road.bend * g.speed * 0.014),
-    -2.08,
-    2.08,
-  );
+  // Cancel the old steering command faster when the input reverses.
+  const response = g.weather === 'snow' ? 10 : g.weather === 'rain' || g.weather === 'storm' ? 12 : 15;
+  const rate = response * (steer * g.steering < 0 ? 1.8 : 1);
+  const pace = clamp(g.speed / 16, 0, 1);
+  const grip = pace * pace * (3 - 2 * pace);
+  const handling = (4.1 + save.grades[1] * .23) * bikes[g.bike][3];
+  const curve = road.bend * g.speed * .014;
+  if (g.airborne) {
+    // Carry take-off velocity. A full second of steering can add less
+    // than a quarter of the normal lane-change speed.
+    g.vx += g.steer * .78 * control * dt;
+  } else {
+    g.steering = mix(g.steering, steer * control, Math.min(1, dt * rate));
+    g.vx = g.steering * control * handling * grip * (g.wheel > 1 ? .64 : 1) -
+      curve + slide * g.crashDir * (g.sideImpulse || 0);
+  }
+  g.x = clamp(g.x + g.vx * dt, -2.08, 2.08);
   // A continuous median prevents crossing once the two roads have separated.
   if (splitBefore) {
-    const side = raceRoad.side(oldX);
+    const side = raceRoad.side(path.x);
     g.x = side*Math.max(.18,side*g.x);
   }
-  g.vx = (g.x - oldX) / dt;
   const braking = held('ArrowDown') || held('KeyS'), off = Math.abs(g.x) > 1.91;
   g.braking = braking;
   const oldSpeed = g.speed;
@@ -1723,7 +1998,9 @@ function simulate(dt) {
     (g.boost ? 1.42 : g.friendTime ? 1.31 : g.shortcut ? 1.24 : g.near ? 1.1 : 1) *
     (assist ? 0.52 : off ? 0.65 : 1) *
     (1 - g.damage * 0.012) * (1-road.grade*.87);
-  g.speed = clamp(
+  if (g.airborne) {
+    g.speed = Math.max(0, g.speed - dt * (braking ? 2.4 : .4));
+  } else g.speed = clamp(
     g.speed +
       dt *
         (braking
@@ -1734,7 +2011,7 @@ function simulate(dt) {
     0,
     Math.max(vmax, g.speed),
   );
-  if (slide && !g.boost && !g.friendTime) {
+  if (slide && !g.airborne && !g.boost && !g.friendTime) {
     const coast = g.hitSpeed - g.skid * (1 - slide * slide);
     g.speed = braking ? Math.min(g.speed, coast) : Math.min(oldSpeed, coast);
   }
@@ -1745,26 +2022,37 @@ function simulate(dt) {
     g.x = raceRoad.side(g.x)*Math.max(.18,Math.abs(g.x));
     roadShow.say(g.x<0?'Ted, halt die Ohren fest!':'Licht an. Wer hat hier miaut?',g.driver||'diana',2);
   }
+  g.spin += (g.airborne ? g.launchSpeed * dt : g.z - path.z) / wheelRadius(g);
+  if (path.airborne) {
+    advanceFlight(path, dt);
+  } else g.y = raceRoad.sample(g, g.z).y;
   const engineLoad = (g.speed * 3.6) / maxSpeed();
   g.gear = clamp(Math.floor(engineLoad * 5.8) + 1, 1, 6);
   g.rpm = clamp(0.18 + 0.79 * (engineLoad * 5.8 - g.gear + 1), 0.18, 1);
-  if (g.mode === 'time' && g.trail.length <= Math.floor(g.t * 5) && g.trail.length < 4500)
-    g.trail.push([Math.round(g.z * 10) / 10, Math.round(g.x * 100) / 100]);
   if (g.lives) {
     roadShow.step(dt);
     spawnTraffic();
     roadTraffic.stagger(g);
   }
-  for (const a of g.traffic) updateTraffic(a, dt);
-  for (const a of g.npc) updateRival(a, dt);
+  const actors = [...g.traffic, ...g.npc];
+  const passes = advanceActors(actors, path, dt);
+  g.vx = (g.x - path.x) / dt;
+  const lean = clamp((g.vx + curve * grip) / handling, -1, 1);
+  g.lean = mix(g.lean, lean, Math.min(1, dt * 20));
+  if (path.airborne && !g.airborne) g.steering = lean;
+  crossRamps(path, dt);
+  if (path.airborne && !g.airborne) landingFeedback();
+  suspension(dt);
   if (!g.lives) {
     // Let the last impact play out without collecting anything after death.
     if (g.crash) recordFrame(false);
     else finish();
     return;
   }
+  if (g.mode === 'time' && g.trail.length <= Math.floor(g.t * 5) && g.trail.length < 4500)
+    g.trail.push([Math.round(g.z * 10) / 10, Math.round(g.x * 100) / 100]);
   g.near = 0;
-  for (const a of [...g.traffic, ...g.npc]) {
+  for (const a of actors) {
     if (!raceRoad.shared(g,a)) continue;
     const d = a.z - g.z,
       dx = Math.abs(a.x - g.x);
@@ -1775,29 +2063,24 @@ function simulate(dt) {
     }
     if (d > 4 && d < 23 && dx < 0.42 && a.speed > 0) g.near = 1;
     const width = contactWidth(a);
-    if (a.contact && !g.hit && Math.abs(d) > 20) a.contact = false;
-    if (Math.abs(d) < (width > 0.5 ? 3.25 : 2.35) && dx < width) {
-      if (g.hit) a.contact = true;
-      else hit(a);
-      if (!g.lives) break;
-    }
-    if (d < 0 && !a.passed) {
+    if (passes.has(a)) {
       a.passed = true;
+      const offset = passes.get(a), gap = Math.abs(offset);
       if (a.id) roadShow.say({ martin: 'passMart', ted: 'passTed', lara: 'passLara' }[a.id], a.id, 2);
       if (a.kind === 9 && dx < 1.6) roadShow.say('cow');
-      if (dx < 0.95 && dx > width && !g.hit && !a.contact) {
+      if (gap < .95 && gap > width && !g.hit && !a.contact) {
         if (g.t > g.glanceUntil + 0.75 && !g.hand && !held('KeyV')) {
-          g.glanceSide = a.x < g.x ? -1 : 1;
+          g.glanceSide = Math.sign(offset);
           g.glanceUntil = g.t + 0.72;
         }
-        flyBy(a.x - g.x, g.speed);
+        flyBy(offset, g.speed);
         anger(15);
         g.passes++;
         roadShow.say('near');
         tone(880, 0.12, 0.1, 'sine', 0, 1330);
         notice('KNAPP! +15', 0.65);
       }
-      if (dx < 1.4) {
+      if (dx < 1.4 && !a.contact) {
         if (a.kind !== 9 && g.mode !== 'duel') {
           roadAudio?.play('pass', .37 * save.fx, {
             x: clamp((a.x - g.x) * .52, -.68, .68), rate: .77 + Math.min(g.speed, 75) / 155,
@@ -2208,7 +2491,7 @@ function stationBeat(n, d, root) {
 function sound() {
   if (!audio) return;
   const t = audio.currentTime,
-    run = state === 'play' || state === 'replay',
+    run = state === 'play',
     s = run ? g.speed : 0,
     stage = g?.i || 0,
     boost = run && (g.boost || g.friendTime || g.shortcut);
@@ -2237,7 +2520,7 @@ function sound() {
   const pitch =
     ([37, 42, 33, 43, 54][save.bike] + rpm * [53, 91, 104, 126, 173][save.bike]) * (boost ? 1.12 : 1);
   engine.frequency.setTargetAtTime(
-    pitch * (1 + 0.028 * Math.sin(t * 15) * (g?.damage || 0)) * (g?.airtime > 0 ? 1.17 : 1),
+    pitch * (1 + 0.028 * Math.sin(t * 15) * (g?.damage || 0)) * (g?.airborne ? 1.17 : 1),
     t,
     0.025,
   );
@@ -2261,7 +2544,7 @@ function sound() {
     t,
     0.09,
   );
-  if (t < nextBeat || state === 'paused' || document.hidden) return;
+  if (t < nextBeat || state === 'paused' || state === 'replay' || document.hidden) return;
   if (save.radio === 3) return;
   const interval = 30 / (run ? tracks[stage][8] + (boost ? 24 : g.rage * 0.09) : 105);
   nextBeat = t + interval;

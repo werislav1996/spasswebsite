@@ -142,7 +142,7 @@ test('Brake lights lead a wave through the queue, leaving clearance', () => {
 test('Jump, boost, Ted greetings and repair retain their protection and reset damage', () => {
   const game = setup(), r = game.race('career', 2);
   const ted = r.npc[0];
-  Object.assign(ted, { x: 0.3, z: 105 });
+  Object.assign(ted, { x: 0.3, z: 102 });
   game.action('KeyE');
   r.t += 2.1;
   r.cool = 0;
@@ -156,13 +156,18 @@ test('Jump, boost, Ted greetings and repair retain their protection and reset da
   game.hit(ted);
   assert.ok(r.boost && !r.damage);
   r.boost = 0;
-  ted.z = r.z + 10;
+  ted.z = r.z + 90;
   r.markers.push({ x: 0, z: 100, kind: 'jump' });
-  game.step(12);
-  assert.ok(r.jump > 0.55);
+  game.step(64);
+  assert.ok(r.airborne && r.jump > 2.8);
+  // Same relative contact at the apex and after the actual touchdown.
+  Object.assign(ted, { x: r.x + .3, z: r.z + 2, speed: 14, vx: 0 });
   game.hit(ted);
   assert.equal(r.damage, 0);
-  r.airtime = r.jump = 0;
+  ted.z = r.z + 90;
+  game.step(90);
+  assert.ok(!r.airborne && r.impactSpeed > 0);
+  Object.assign(ted, { x: r.x + .3, z: r.z + 2, speed: 14, vx: 0 });
   game.hit(ted);
   assert.ok(ted.concern && r.rightDamage);
   r.npc = [];

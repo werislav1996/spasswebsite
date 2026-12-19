@@ -114,6 +114,10 @@
     for (const panel of meters) labelHands(panel, friend);
     refreshDuel();
   };
+  // A stunt can begin between simulation ticks, even while g is the guest.
+  window.recordDuelStunt = () => {
+    if (duelHost && window.duelPeer) recordFrame(false, window.duelPeer, duelHost);
+  };
   function asPeer(fn) {
     const player = g,
       originalKeys = keys,
