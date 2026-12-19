@@ -336,7 +336,7 @@ function carryCase(){
   bagView.visible=stage===8&&mode==='play';
   if(!bagView.visible)return;
   const t=Math.min(1,(clock-returnStart)*3.4),k=Math.tan(camera.fov*pi/360)*.51;
-  const swing=calm?0:Math.sin(player.stride)*player.moving;
+  const swing=calm?0:Math.sin(player.stride)*player.gait;
   bagView.scale.setScalar(k*.57*Math.min(1,camera.aspect*1.65));
   bagView.position.set(k*(Math.min(.62,camera.aspect*.45)+swing*.022),k*(-1.18-(1-t)*.65+Math.abs(swing)*.035),-.51);
   bagView.rotation.set(.18,-.41,.07+swing*.055);
@@ -410,8 +410,11 @@ const loadout=[
   {name:'TED-AR',capacity:30,delay:.145,duration:1.35},
   {name:'MIAU-7',capacity:12,delay:.105,duration:1.04}
 ];
-const view=createTerminalView(T,scene,camera);
-let context,noise,aimMix=0;
+// One set of contacts for the hand, moving parts and their sounds.
+const reloadMarks={release:.18,seat:.66,rack:.83,grip:.96};
+const view=createTerminalView(T,scene,camera,reloadMarks);
+let context,noise,output,aimMix=0;
+const reports=[];
 let muted=false,voice=false,localVoice=null;
 const speech=window.speechSynthesis;
 function chooseVoice(){
@@ -426,6 +429,7 @@ $('voice').onclick=()=>{
 $('audio').onclick=()=>{
   muted=!muted;$('audio').textContent=muted?'Ton aus':'Ton an';
   $('audio').setAttribute('aria-pressed',!muted);if(muted)speech?.cancel();
+  if(output)output.gain.setTargetAtTime(muted?0:1,context.currentTime,.004);
 };
 const radar=createTerminalRadar($('map'),blocks);
 const headings=['N','NO','O','SO','S','SW','W','NW'];
@@ -433,26 +437,56 @@ const shapes=['M1 9h20V6h29V3h10v3h11l5 3 21-4v12H77l-5-4H60l-2 9h-7l1-10h-8l3 1
 function label(id,value){
   const el=$(id);if(el.textContent!==value)el.textContent=value;
 }
+function effects(){
+  if(!output){
+    output=context.createGain();output.connect(context.destination);
+  }
+  return output;
+}
+// Mix the pressure wave, crack and return of the action into one reusable
+// mono sample. A discharged round starts exactly one source, even on a hit.
+function report(short){
+  const rate=context.sampleRate,buffer=context.createBuffer(1,Math.ceil(rate*(short?.1:.14)),rate);
+  const data=buffer.getChannelData(0);
+  let low=0,phase=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/rate,white=Math.random()*2-1;
+    low+=.29*(white-low);
+    phase+=2*pi*((short?121:54)+(short?270:130)*Math.exp(-t*92))/rate;
+    const pressure=Math.sin(phase)*(short?.21:.4)*Math.exp(-t*(short?90:41));
+    const crack=(short?white:low)*.56*Math.exp(-t*(short?112:72));
+    const u=t-(short?.053:.082);
+    const latch=u<0?0:(white*.13+.1*Math.sin(u*2*pi*(short?1690:840)))*Math.exp(-u*108);
+    data[i]=pressure+crack+latch;
+  }
+  return buffer;
+}
 function burst(kind,distance=0){
   if(muted||!context||context.state!=='running')return;
+  const now=context.currentTime,src=context.createBufferSource(),amp=context.createGain();
+  if(kind!==2){
+    src.buffer=reports[kind]??=report(kind===1);
+    amp.gain.value=voice&&speech?.speaking ? .24 : .45;
+    src.connect(amp);amp.connect(effects());src.start(now);
+    return;
+  }
   if(!noise){
     noise=context.createBuffer(1,Math.ceil(context.sampleRate*.28),context.sampleRate);
     const data=noise.getChannelData(0);
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
   }
-  const now=context.currentTime,src=context.createBufferSource(),filter=context.createBiquadFilter(),amp=context.createGain();
-  const volume=(kind===2?.18:.28)/(1+distance*.13);
-  src.buffer=noise;filter.type='lowpass';filter.frequency.value=[3300,5100,2200][kind];
-  amp.gain.setValueAtTime(volume,now);amp.gain.exponentialRampToValueAtTime(.0001,now+(kind===1?.115:.24));
-  src.connect(filter);filter.connect(amp);amp.connect(context.destination);src.start(now);
-  sound([180,250,130][kind],34,kind===1?.085:.14,volume*.55);
+  const filter=context.createBiquadFilter(),volume=.18/(1+distance*.13);
+  src.buffer=noise;filter.type='lowpass';filter.frequency.value=2200;
+  amp.gain.setValueAtTime(volume,now);amp.gain.exponentialRampToValueAtTime(.0001,now+.24);
+  src.connect(filter);filter.connect(amp);amp.connect(effects());src.start(now);
+  sound(130,34,.14,volume*.55);
 }
 function sound(hz,end,length,volume=.04){
   if(muted||!context||context.state!=='running')return;
   const t=context.currentTime,o=context.createOscillator(),g=context.createGain();
   o.type='triangle';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+length);
   g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.0001,t+length);
-  o.connect(g);g.connect(context.destination);o.start(t);o.stop(t+length);
+  o.connect(g);g.connect(effects());o.start(t);o.stop(t+length);
 }
 function message(text,seconds=2.25){
   const [who,...parts]=text.split(' · ');
@@ -477,7 +511,7 @@ function chime(){
   if(!muted&&context?.state==='running'){
     const o=context.createOscillator(),g=context.createGain(),t=context.currentTime+.16;
     o.frequency.value=840;g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+.51);
-    o.connect(g);g.connect(context.destination);o.start(t);o.stop(t+.51);
+    o.connect(g);g.connect(effects());o.start(t);o.stop(t+.51);
   }
 }
 function chapterCue(){
@@ -518,7 +552,7 @@ function restoreProgress(){
   returnStart=clock-1;bagView.visible=c.stage===8;
   clearEffects();clear();aimMix=0;hurt=hit=regenDelay=0;secondAct=false;bonus=c.bonus;stage=c.stage;
   Object.assign(player,{x:c.x,z:c.z,yaw:c.yaw,pitch:0,hp:100,ammo:loadout[c.weapon].capacity,weapon:c.weapon,next:c.weapon,
-    clips:loadout.map(s=>s.capacity),cooldown:0,swap:0,reload:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0});
+    clips:loadout.map(s=>s.capacity),cooldown:0,shotAge:Infinity,cycling:false,swap:0,reload:0,moving:0,gait:0,sprint:0,stride:0,stepDistance:0,lean:0});
   foes.forEach((f,i)=>{
     resetPatrol(f);f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
     f.mesh.visible=f.shade.visible=false;
@@ -526,7 +560,8 @@ function restoreProgress(){
   stats.retries++;updateObjective();chapterCue();message('Kontrollpunkt · '+currentTask()[0]);
 }
 function reset(){
-  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:30,clips:[30,12],weapon:0,swap:0,next:0,reload:0,cooldown:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0};
+  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:30,clips:[30,12],weapon:0,swap:0,next:0,reload:0,cooldown:0,shotAge:Infinity,cycling:false,moving:0,gait:0,sprint:0,stride:0,stepDistance:0,lean:0};
+  clear();
   search=false;action=gateTime=tedTalking=returnStart=0;
   checkpoint=null;bonus=secondAct=false;regenDelay=chapterTime=0;
   stats={shots:0,hits:0,retries:0};caseMesh.position.set(9.6,rise,jetZ);caseMesh.rotation.y=-1.38;caseMesh.visible=true;cabinDoor.visible=false;
@@ -559,7 +594,9 @@ function advance(){
   }
   if(stage===7){
     sound(315,132,.18,.07);returnStart=clock;caseMesh.visible=false;clearEffects();focus(false);
-    player.reload=player.swap=player.cooldown=0;firing=queued=false;
+    player.reload=player.swap=player.cooldown=0;player.shotAge=Infinity;
+    for(const t of touches.values())t.shot=false;
+    cancelBuffer();syncFire();
   }
   if(stage===tasks.length-1){
     forgetChapter();caseMesh.visible=false;bagView.visible=false;finishTime=performance.now();view.reset();chime();overlay('won');return;
@@ -594,7 +631,7 @@ function sight(x,z,u,v){
 }
 function pointCamera(){
   const p=player;
-  const weight=calm?0:p.moving*(1-aimMix);
+  const weight=calm?0:p.gait*(1-aimMix);
   const bob=Math.sin(p.stride*2)*weight*(.014+.01*p.sprint);
   camera.position.set(p.x,1.57+floorAt(p.z)+bob,p.z);
   camera.rotation.set(p.pitch,-p.yaw,weight*(p.lean*.012+Math.sin(p.stride)*.003),'YXZ');camera.updateMatrixWorld();
@@ -629,6 +666,9 @@ function move(dt){
   if(walkable(p.x,z))p.z=z;
   const distance=Math.hypot(p.x-startX,p.z-startZ);
   if(distance<.001)p.moving*=Math.max(0,1-dt*16);
+  // Input still controls acceleration. The view follows the distance after collision.
+  const motion=distance<.001?0:Math.min(1,distance/(dt*speed));
+  p.gait+=clamp(motion-p.gait,-dt*10,dt*9);
   const cadence=1.55+p.sprint*.19;
   p.stepDistance+=distance;p.stride+=distance*pi/cadence;
   if(p.stepDistance>=cadence){
@@ -642,22 +682,40 @@ function move(dt){
   if(p.z<4.31&&p.z>-5.35&&walkable(p.x,p.z-dt*1.7))p.z-=dt*1.7;
   pointCamera();
 }
+function cancelBuffer(){
+  queued=false;
+  for(const t of touches.values())t.pending=false;
+}
 function switchWeapon(index=1-player.weapon){
   const p=player;
   if(stage===8||p.swap||p.weapon===index)return;
   p.reload=0;p.next=index;p.swap=.46;p.clips[p.weapon]=p.ammo;
-  p.cooldown=0;sound(240,94,.09);
+  cancelBuffer();p.cycling=false;p.shotAge=Infinity;p.cooldown=0;sound(240,94,.09);
 }
 function reload(){
   const p=player,spec=loadout[p.weapon];
-  if(stage!==8&&!p.reload&&!p.swap&&p.ammo<spec.capacity){p.reload=spec.duration;sound(220,110,.1);}
+  if(stage===8||p.reload||p.swap||p.ammo>=spec.capacity)return;
+  cancelBuffer();p.cycling=false;p.reload=spec.duration;sound(p.weapon?355:220,110,.09,.026);
 }
-function fire(){
+function updateReload(dt){
+  const p=player,spec=loadout[p.weapon],before=1-p.reload/spec.duration;
+  p.reload=p.reload-dt>1e-9?p.reload-dt:0;
+  const after=1-p.reload/spec.duration,short=p.weapon===1;
+  const crossed=mark=>before<mark&&after>=mark;
+  if(crossed(reloadMarks.release))sound(short?960:670,210,.055,.034);
+  if(crossed(reloadMarks.seat))sound(short?490:350,86,.093,.058);
+  if(crossed(reloadMarks.rack))sound(short?1340:880,240,.071,.042);
+  if(crossed(reloadMarks.grip))sound(short?240:190,91,.074,.028);
+  if(!p.reload)p.ammo=p.clips[p.weapon]=spec.capacity;
+}
+function fire(overrun=0){
   const p=player;
   if(stage===8||p.cooldown>0||p.reload||p.swap)return;
   if(!p.ammo){reload();return;}
   hearNoise(p.weapon===0?18:14);
-  stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=loadout[p.weapon].delay;burst(p.weapon);
+  stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;
+  p.cooldown=loadout[p.weapon].delay-overrun;p.shotAge=0;p.cycling=firing&&p.ammo>0;
+  burst(p.weapon);
   ray.setFromCamera({x:0,y:0},camera);
   let best=Infinity,victim=null;
   for(const f of foes){
@@ -849,7 +907,11 @@ function hud(){
 
 function step(dt){
   clock+=dt;hurt-=dt;hit-=dt;
-  player.cooldown=Math.max(0,player.cooldown-dt);
+  // Only an uninterrupted hold carries the fraction of the due tick.
+  const remaining=player.cooldown-dt;
+  const overrun=player.cycling&&firing&&player.cooldown>0?clamp(-remaining,0,.02):0;
+  player.cooldown=remaining>1e-9?remaining:0;
+  player.shotAge+=dt;
   if(player.swap){
     player.swap=Math.max(0,player.swap-dt);
     if(player.swap<=.23&&player.weapon!==player.next){
@@ -858,10 +920,7 @@ function step(dt){
   }
   const targetAim=aim&&!player.reload&&!player.swap?1:0;
   aimMix=calm?targetAim:aimMix+clamp(targetAim-aimMix,-dt*7,dt*6);
-  if(player.reload>0){
-    player.reload=Math.max(0,player.reload-dt);
-    if(player.reload===0){player.ammo=player.clips[player.weapon]=loadout[player.weapon].capacity;sound(190,330,.11);}
-  }
+  if(player.reload>0)updateReload(dt);
   regenDelay=Math.max(0,regenDelay-dt);
   if(!regenDelay&&player.hp>0&&player.hp<100)player.hp=Math.min(100,player.hp+dt*7);
   move(dt);enemies(dt);
@@ -874,8 +933,9 @@ function step(dt){
   }
   if(!player.hp){overlay('lost');return;}
   if(firing||queued){
-    const buffered=queued&&player.cooldown>0&&player.cooldown<.095&&!player.reload&&!player.swap;
-    fire();queued=buffered;
+    const buffer=stage!==8&&player.cooldown>0&&player.cooldown<.095&&!player.reload&&!player.swap;
+    if(!buffer)cancelBuffer();
+    fire(overrun);
   }
   if(search){
     const bag=lobby.bagAt(calm?0:clock);
@@ -897,8 +957,14 @@ function step(dt){
 function focus(on){
   aim=on&&stage!==8;$('aim').setAttribute('aria-pressed',String(aim));
 }
+function syncFire(){
+  firing=stage!==8&&Array.from(touches.values()).some(t=>t.shot);
+  if(!firing)player.cycling=false;
+  $('fire').classList.toggle('pressed',firing);
+}
 function clear(){
-  keys.clear();touches.clear();firing=queued=false;stick.x=stick.y=0;$('nub').style.transform='';focus(false);
+  keys.clear();touches.clear();cancelBuffer();syncFire();
+  stick.x=stick.y=0;$('nub').style.transform='';focus(false);
 }
 function overlay(next){
   mode=next;clear();document.exitPointerLock?.();if(voice)speech?.cancel();
@@ -949,7 +1015,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyR')reload();
   if(e.code==='KeyQ')switchWeapon();
   if(e.code==='Digit1'||e.code==='Digit2')switchWeapon(e.code==='Digit1'?0:1);
-  if(e.code==='Space'){e.preventDefault();queued=true;}
+  if(e.code==='Space'){e.preventDefault();queued=stage!==8&&!player.reload&&!player.swap;}
   keys.add(e.code);
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
@@ -973,13 +1039,15 @@ for(const id of ['look','pad','fire','aim','load','switch']){
     if(mode!=='play')return;e.preventDefault();
     if(id==='switch'){switchWeapon();return;}
     if(id==='load'){reload();return;}
+    if(id==='pad'&&Array.from(touches.values()).some(t=>t.id==='pad'))return;
     if(e.button===2||id==='aim'){focus(!aim);if(e.button===2)return;}
     if(e.pointerType==='mouse'&&!document.pointerLockElement)lock();
     if(!document.pointerLockElement)try{el.setPointerCapture(e.pointerId);}catch(e){}
-    const shot=id==='fire'||(id==='look'&&e.pointerType==='mouse');
-    touches.set(e.pointerId,{x:e.clientX,y:e.clientY,id,shot});
+    const shot=stage!==8&&(id==='fire'||(id==='look'&&e.pointerType==='mouse'));
+    const pending=shot&&!player.reload&&!player.swap;
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY,id,shot,pending});
     if(id==='pad')joystick(e);
-    if(shot&&stage!==8)firing=queued=true;
+    syncFire();
   };
 }
 window.addEventListener('pointermove',e=>{
@@ -991,9 +1059,11 @@ window.addEventListener('pointermove',e=>{
 function release(e){
   const t=touches.get(e.pointerId);if(!t)return;
   if(t.id==='pad'){stick.x=stick.y=0;$('nub').style.transform='';}
-  touches.delete(e.pointerId);firing=Array.from(touches.values()).some(v=>v.shot);
+  // Only a completed, unconsumed tap survives the pointer. A cancel never does.
+  if(e.type==='pointerup'&&t.pending&&stage!==8)queued=true;
+  touches.delete(e.pointerId);syncFire();
 }
-for(const name of ['pointerup','pointercancel'])window.addEventListener(name,release);
+for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,release);
 let last=0,frame=0,live=true;
 const qualityMenu=$('quality');
 let preference='auto',sampleTime=0,samples=0,headroom=0;
@@ -1056,11 +1126,11 @@ function draw(ms){
     animateActors(dt);
     general.update({player,stage,search,searchStart,time:clock,gateTime,carrying:stage===8,talking:clock<tedTalking});
     const p=player,spec=loadout[p.weapon];
-    const fov=(camera.aspect<.8?85:67)*(1-.25*aimMix)+(calm?0:4*p.sprint*(1-aimMix));
+    const fov=(camera.aspect<.8?85:67)*(1-.25*aimMix)+(calm?0:4*p.sprint*p.gait*(1-aimMix));
     if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
     carryCase();
-    if(stage===8)view.reset();else view.update({dt,time:clock,weapon:p.weapon,aim:aimMix,kick:p.cooldown/spec.delay,
-      reload:p.reload?1-p.reload/spec.duration:0,swap:Math.sin(pi*p.swap/.46),moving:p.moving,sprint:p.sprint,calm});
+    if(stage===8)view.reset();else view.update({weapon:p.weapon,aim:aimMix,shotAge:p.shotAge,stride:p.stride,
+      reload:p.reload?1-p.reload/spec.duration:0,swap:Math.sin(pi*p.swap/.46),moving:p.gait,sprint:p.sprint*p.gait,calm});
     hud();
   }else if(mode==='won'){
     const t=calm?1:clamp((ms-finishTime)/4800,0,1);

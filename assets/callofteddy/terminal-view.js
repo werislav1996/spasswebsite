@@ -1,6 +1,6 @@
 // A camera-local, stylised prop for the Terminal mission. Static details are
 // assembled into one coloured mesh per animated part, with no external assets.
-window.createTerminalView=function createTerminalView(T,scene,camera){
+window.createTerminalView=function createTerminalView(T,scene,camera,reloadMarks){
   'use strict';
   const PI=Math.PI,clamp=x=>Math.max(0,Math.min(1,x));
   if(!camera.parent)scene.add(camera);
@@ -104,14 +104,19 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
   }
   function make(short){
     const group=new T.Group();root.add(group);
+    const magazine=new T.Group(),action=new T.Group();
+    magazine.name='magazine';action.name=short?'slide':'bolt';
+    group.add(magazine,action);
+    const mag=batch(magazine),moving=batch(action);
     const {add,box,tube,ell,seal}=batch(group),shell=short?0x434e59:0xbc9662,
       shade=short?0x29313c:0x846641,trim=short?0x89bdc3:0xe1be86;
     const end=short?-.61:-.91,front=short?-.435:-.68;
     // Distinct angular silhouettes, inset panels, stepped trim and paw badges.
     box(0,-.193,.003,short?.147:.135,.177,.495,shade,.022);
     box(0,-.157,.018,.151,.099,.478,shell,.016);
-    box(0,-.141,.269,.157,.125,.107,shade,.024);
-    box(0,-.147,.315,.139,.116,.051,shell,.018);
+    const rear=short?moving.box:box;
+    rear(0,-.141,.269,.157,.125,.107,shade,.024);
+    rear(0,-.147,.315,.139,.116,.051,shell,.018);
     box(0,-.155,.36,.122,.101,.11,ink,.024);
     box(0,-.179,.457,.135,.139,.165,short?rubber:shell,.03);
     box(0,-.121,.427,.099,.03,.187,short?steel:shade,.012);
@@ -136,19 +141,26 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     for(const side of [-1,1]){
       box(side*.073,-.149,.02,.016,.038,.32,shade,.005);
       box(side*.079,-.144,.033,.011,.017,.216,ink,.003);
-      box(side*.081,-.142,.092,.012,.01,.069,edge,.003);
+      moving.box(side*.081,-.142,.058,.012,.01,.069,edge,.003);
+      moving.box(side*.098,-.134,.088,.039,.026,.025,steel,.004);
+      moving.box(side*.116,-.133,.088,.008,.027,.026,trim,.002);
       for(let i=0;i<(short?4:8);i++)box(side*.058,-.137,front+.049+i*.052,.011,.025,.033,ink,.004);
-      box(side*.055,-.144,.316,.012,.041,.025,trim,.002);
-      tube(side*.052,-.134,.345,.007,.008,steel,8);
-      tube(side*.052,-.134,.349,.003,.003,ink,6);
+      rear(side*.055,-.144,.316,.012,.041,.025,trim,.002);
+      const pin=short?moving.tube:tube;
+      pin(side*.052,-.134,.345,.007,.008,steel,8);
+      pin(side*.052,-.134,.349,.003,.003,ink,6);
     }
     if(short){
-      box(0,-.234,-.193,.102,.159,.119,rubber,.016,-.15);
+      mag.box(0,0,0,.102,.159,.119,rubber,.016,-.15);
+      mag.box(0,-.078,.012,.11,.017,.122,steel,.005,-.15);
+      for(let i=0;i<4;i++)moving.box(0,-.079,.243+i*.016,.114,.012,.009,steel,.002);
       box(0,-.185,-.415,.138,.112,.052,ink,.014);
       box(0,-.114,-.427,.126,.025,.029,trim,.005);
     }else{
-      box(0,-.26,-.116,.105,.247,.146,ink,.018,-.19);
-      for(let i=0;i<3;i++)box(0,-.237-i*.035,-.111,.11,.017,.148,steel,.004,-.19);
+      mag.box(0,0,0,.105,.247,.146,ink,.018,-.19);
+      for(let i=0;i<3;i++)mag.box(0,.023-i*.035,.005,.11,.017,.148,steel,.004,-.19);
+      moving.box(0,-.077,.168,.116,.025,.023,shade,.006);
+      moving.box(0,-.065,.168,.106,.008,.02,trim,.002);
       box(0,-.151,-.61,.134,.123,.035,ink,.013);
     }
     // The opening is real geometry. Its origin stays on the camera optical axis.
@@ -177,42 +189,68 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     const lens=new T.Mesh(new T.PlaneGeometry(w-.026,h-.028),glass);
     lens.renderOrder=902;group.add(lens);
     // Tiny crew insignia on the rear cap.
-    ell(0,-.147,.345,.013,.009,.002,trim);
-    for(let i=-1;i<=1;i++)ell(i*.012,-.13+(.004*(1-Math.abs(i))),.345,.004,.005,.002,trim);
-    seal();
+    const badge=short?moving.ell:ell;
+    badge(0,-.147,.345,.013,.009,.002,trim);
+    for(let i=-1;i<=1;i++)badge(i*.012,-.13+(.004*(1-Math.abs(i))),.345,.004,.005,.002,trim);
+    mag.seal();moving.seal();seal();
     const left=new T.Group(),right=new T.Group();group.add(left,right);
     gloveAndSleeve(left,true,short);gloveAndSleeve(right,false,short);
     right.position.set(.029,-.259,.213);
-    const flash=new T.Mesh(new T.OctahedronGeometry(.056),gleam);
-    flash.position.set(0,-.15,end-.041);flash.renderOrder=903;group.add(flash);
-    return {group,left,flash};
+    const flash=new T.Mesh(new T.OctahedronGeometry(.106),gleam);
+    flash.position.set(0,-.15,end-.09);flash.renderOrder=903;group.add(flash);
+    const rays=new T.Mesh(flash.geometry,gleam);
+    rays.rotation.z=.72;rays.scale.set(1.65,1.47,.35);rays.renderOrder=903;flash.add(rays);
+    return {group,left,flash,magazine,action};
   }
   const models=[make(false),make(true)];
+  const arm=new T.Vector3(-.59,-.45,.81).normalize(),elbow=new T.Vector3(-.48,-.92,.51).normalize();
+  const local=new T.Vector3(),inverse=new T.Quaternion();
   const reset=()=>{root.visible=false;};
   reset();
-  function update({time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false}){
+  function ease(value,from,to){
+    const t=clamp((value-from)/(to-from));
+    return t*t*(3-2*t);
+  }
+  function update({stride=0,weapon=0,aim=0,shotAge=Infinity,reload=0,swap=0,moving=0,sprint=0,calm=false}){
     root.visible=true;
     const index=weapon===1?1:0,short=index===1;
-    const {group,left,flash}=models[index];
+    const {group,left,flash,magazine,action}=models[index];
     models[1-index].group.visible=false;group.visible=true;
-    const ads=clamp(aim),free=1-ads,cycle=time*10.3,walk=calm?0:moving*free;
-    const run=clamp(sprint)*free,bump=calm?0:clamp(kick),drop=clamp(swap);
-    const load=Math.sin(clamp(reload)*PI),tilt=load*(calm?.35:1);
+    const ads=clamp(aim),free=1-ads,walk=calm?0:moving*free;
+    const run=calm?0:clamp(sprint)*free,drop=clamp(swap);
+    const bump=calm?0:1-ease(shotAge,0,short?.1:.125);
+    const {release,seat,rack,grip}=reloadMarks;
+    const reach=ease(reload,0,release)-ease(reload,rack,grip);
+    const withdrawn=ease(reload,release,.4)-ease(reload,.5,seat);
+    const pull=ease(reload,seat,.76)-ease(reload,.76,rack);
+    const tilt=(ease(reload,0,.25)-ease(reload,rack,1))*(calm?.35:1);
     const scale=Math.tan(camera.fov*PI/360)/.666;
     const width=Math.min(1,Math.max(.67+.11*ads,camera.aspect*1.18));
     root.scale.set(scale*width,scale,1);
-    const bob=walk*(.005+.005*run),swing=Math.sin(cycle);
-    group.position.set(free*(short?.148:.144)+swing*bob+.065*tilt+.065*run,
-      free*(short?-.181:-.165)-Math.cos(cycle*2)*bob-.32*drop-.078*load-.104*run+.009*bump*free,
-      -.618+.073*ads-.145*Math.max(0,1-camera.aspect)*ads+.018*bump-.05*drop+.024*run);
-    group.rotation.set(.105*free+.029*bump*free-.24*drop+.094*tilt-.083*run,
-      (short?.207:.153)*free-.073*tilt+.29*run,
-      -.012*free+.36*tilt-.16*run+swing*bob*.95,'YXZ');
-    left.position.set(-.014-.064*load,-.209-.205*load,(short?-.31:-.435)+load*(short?.21:.34));
-    left.rotation.z=-.4*tilt;
-    flash.visible=!calm&&bump>.62&&ads<.06&&!load&&!drop;
-    flash.scale.set(bump,bump*.73,bump*1.96);
-    gleam.opacity=.72*bump;
+    const bob=walk*(.005+.005*run),swing=Math.sin(stride);
+    group.position.set(free*(short?.148:.144)+swing*bob+.068*tilt+.065*run,
+      free*(short?-.181:-.165)-Math.cos(stride*2)*bob-.32*drop+.067*tilt-.104*run+(short?.021:.009)*bump*free,
+      -.618+.073*ads-.145*Math.max(0,1-camera.aspect)*ads+(short?.012:.026)*bump-.05*drop+.024*run-.09*tilt);
+    group.rotation.set(.105*free+(short?.079:.027)*bump*free-.24*drop+.023*tilt-.083*run,
+      (short?.207:.153)*free+.41*tilt+.29*run,
+      -.012*free-.93*tilt-.16*run+swing*bob*.95,'YXZ');
+    // Pull the magazine and support hand out together. On the return stroke
+    // the palm moves up to the bolt before closing around the fore-end again.
+    const fore=short?-.31:-.435;
+    magazine.position.set(-.15*withdrawn,(short?-.234:-.26)-.37*withdrawn,(short?-.193:-.116)+.09*withdrawn);
+    magazine.rotation.z=-.3*withdrawn;
+    left.position.set(-.014+reach*(magazine.position.x-.021)-.07*pull,
+      -.209+reach*(magazine.position.y+.17)+.19*pull,
+      fore+reach*(magazine.position.z-fore)+pull*(.14-magazine.position.z));
+    // The wrist follows the magazine, the elbow stays down as the gun rolls.
+    local.copy(elbow).applyQuaternion(inverse.copy(group.quaternion).invert());
+    local.lerp(arm,1-tilt).normalize();
+    left.quaternion.setFromUnitVectors(arm,local);
+    const recoil=calm?0:1-ease(shotAge,.014,short?.067:.094);
+    action.position.z=(short?.047:.055)*Math.max(recoil,pull);
+    flash.visible=!calm&&shotAge<.048&&ads<.06&&!reload&&!drop;
+    flash.scale.set(bump*.86,bump*1.03,bump*1.73);
+    gleam.opacity=.86*bump;
   }
   return {update,reset};
 };
