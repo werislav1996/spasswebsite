@@ -104,9 +104,10 @@ window.makeTed = function(scene) {
       arc(head,0xeee9db,.004,[s*.172,y,.403],[s*.336,y+.013,.399],[s*(.586-.021*i),y+.068-.068*i,.332]);
     }
     for(const a of [-1,1]) {
-      const foot=group(body,s*.199,.245,.246*a-.042);paws.push(foot);
+      // Pivot to sole = .157 + .18 / 2. Breathing scales about the sole plane.
+      const foot=group(body,s*.199,.247,.246*a-.042);paws.push(foot);
       part(foot,fur,0,-.048,0,.232,.304,.237);
-      part(foot,0xa9aab1,0,-.157,.046,.255,.18,.29);
+      part(foot,0xa9aab1,0,-.157,.046,.255,.18,.29).name='Ted · Pfote';
       for(const v of [-1,1]) part(foot,light,v*.041,-.161,.178,.012,.069,.014);
     }
     part(body,fur,.232*s,.229,-.275,.345,.423,.427);
@@ -122,14 +123,41 @@ window.makeTed = function(scene) {
   const spike=new T.ConeGeometry(.5,1,5);
   for(let i=0;i<7;i++) part(crown,0xffc32b,.194*cos(i*PI*2/7),.135,.194*sin(i*PI*2/7),.18,.21,.17,spike);
   const ring=part(root,0xff8c19,0,.18,0,1,1,1,new T.TorusGeometry(.46,.093,10,28)).rotateX(PI/2);
-  const carton=group(root);
-  part(carton,0xbe814a,0,.22,0,.84,.43,.84,cube);
-  for(const side of [-1,1]) part(carton,0xe0ab6a,side*.488,.451,0,.24,.03,.82,cube).rotation.z=side*.26;
-  part(carton,0xefc889,0,.22,.425,.21,.43,.019,cube);
+  // Two halves hinge at the tape. Once struck the box stays in world space.
+  const carton=group(scene),panels=[];
+  carton.name='Schutzkarton';
+  for(const side of [-1,1]) {
+    const panel=group(carton);
+    part(panel,0xbe814a,side*.21,.22,0,.42,.43,.84,cube);
+    part(panel,0xefc889,side*.0525,.22,.425,.105,.43,.019,cube);
+    const flap=group(panel,side*.42,.43,0);
+    part(flap,0xe0ab6a,side*.103,0,0,.24,.03,.82,cube);
+    panels.push({side,panel,flap});
+  }
+  function boxPose(size,{shield,hit,ticks}) {
+    const f=hit&&!shield?(ticks-hit.tick)/16:0;
+    carton.visible=!!shield||!!hit&&f<1;
+    if(!carton.visible)return;
+    if(shield) {
+      carton.position.copy(root.position);
+      carton.rotation.y=root.rotation.y;
+    } else carton.position.set(hit.x,hit.height+.14*sin(PI*f),-hit.y);
+    const split=max(0,(f-.22)/.78),crease=sin(min(1,f/.3)*PI);
+    carton.scale.set(size*(1-split*split),size*(1-.51*crease-.91*split),size*(1-split));
+    for(const {side,panel,flap} of panels) {
+      panel.position.x=side*.86*split;
+      panel.rotation.z=side*(.29*crease-1.09*split);
+      flap.rotation.z=side*(.26+1.05*crease-.94*split);
+    }
+  }
   let yaw=0,look=0,last=0;
   function pose(x,y,z,size,t,opts) {
     const {menu,dir,air,idle,watch,fear,balance,ice,relief,happy,loss,age,hat}=opts;
-    const crouch=opts.crouch?.105:0, stretch=air*.116;
+    const {hop,contact}=opts;
+    const push=menu?opts.crouch:hop<=2;
+    const reach=hop>=11?min(1,(hop-10)/4):0;
+    const settle=contact!=null && contact<6?sin((contact+1)*PI/7):0;
+    const crouch=push?.15:.109*settle,stretch=air*.136;
     root.position.set(x,y,z);root.scale.setScalar(size);
     faceFill.value=opts.night?.53:0;
     damp.value=opts.wet?1:0;
@@ -142,12 +170,12 @@ window.makeTed = function(scene) {
     const blend=1-exp(-min(.15,max(0,t-last))*14);last=t;
     yaw+=(target-yaw)*blend;look+=(watch-look)*blend;
     root.rotation.y=yaw;
-    body.scale.set(1+crouch,1-crouch+stretch+.012*sin(t*3.7),1);
-    body.position.y=fear*.098+(happy?.31*abs(sin(min(age,1)*PI*2)):0);
-    body.rotation.x=(dir==='up'?-.075:.088)*air+(happy?.22:0);
-    body.rotation.z=(balance?.113*sin(t*5):0)+(ice?.186*sin(t*8):0)+
+    body.scale.set(1+crouch*.62-air*.056,1-crouch+stretch+.012*sin(t*3.7),1+.115*air);
+    body.position.y=happy?.31*abs(sin(min(age,1)*PI*2)):0;
+    body.rotation.x=(dir==='up'?-.075:.088)*air+.055*reach+.028*settle+(happy?.22:0);
+    body.rotation.z=(balance?.075*sin(t*5)*(1-.5*settle):0)+(ice?.186*sin(t*8):0)+
       (loss?sin(age*22)*.21:0)+relief*.054*sin(t*12)-turn*air*.125;
-    head.position.set(0,menu?.815:.83,menu?.065:-.01);
+    head.position.set(0,menu?.815:.83+.076*fear-.034*settle,menu?.065:-.01+.069*reach);
     head.scale.setScalar(menu?1:1.025);
     head.rotation.x=(menu?-.105:-.711)+.034*cos(t*2.1)+.26*Number(happy)-.112*fear;
     head.rotation.y=menu?.217*sin(t*1.31):(.22-yaw)*.65+look*.32+(idle>1.4?.27*sin(t*1.72):0);
@@ -159,15 +187,32 @@ window.makeTed = function(scene) {
       e.rotation.y=look*.46;e.rotation.x=-.23*max(0,look*side)+fear*.38;
     });
     paws.forEach((p,i)=>{
-      p.rotation.x=(i%2?-1:1)*(air*(turn?.69:1.04)+(ice?.57:0)+(happy&&i%2?1.42:0));
+      const front=i%2===1,extend=air*(turn?.69:1.04);
+      const swing=front?extend*(1-.84*reach)+.19*reach:push?.18:extend;
+      p.rotation.x=(front?-1:1)*(swing+(ice?.57:0)+(happy&&front?1.42:0));
       p.rotation.z=(i>1?1:-1)*(.45*fear+.27*abs(turn)*air);
-      p.position.y=.245+(i===1 && idle>2.7?.083*max(0,sin(t*9)):0);
+      const drive=!front&&push&&!menu?min(.17,opts.lift/body.scale.y):0;
+      p.position.set(i>1?.199:-.199,.247-drive+(front?-.044*reach:.012*settle),
+        front?.204+.084*reach:-.288-.048*air);
+      // Near a platform end Ted tucks the outside paws in. Move the joints
+      // along world X only, leaving the simulated centre and facing untouched.
+      if(opts.perch) {
+        const {center,len}=opts.perch,edge=len/2-.048;
+        const offset=x-center+size*(p.position.x*body.scale.x*cos(yaw)+(p.position.z+.046)*sin(yaw));
+        const shift=(max(-edge,min(edge,offset))-offset)/size;
+        p.position.x+=shift*cos(yaw)/body.scale.x;
+        p.position.z+=shift*sin(yaw);
+      }
+      if(i===1 && !balance && idle>2.7) p.position.y+=.083*max(0,sin(t*9));
     });
     tail.forEach((m,i)=>{
-      const f=i/(tail.length-1);
-      m.position.set(.704*sin(f*2.15)+.112*f*sin(t*2.4+f*3),.24+f*f*.74+f*.065*cos(t*3.1),-.36-.16*sin(f*PI));
+      const f=i/(tail.length-1),counter=turn*air;
+      const sway=.704*sin(f*2.15)+.112*f*sin(t*2.4+f*3);
+      m.position.set(sway*(1-abs(counter))-.83*f*counter,.24+f*f*.74+f*.065*cos(t*3.1),
+        -.36-.16*sin(f*PI)-.24*f*abs(counter));
     });
-    ring.visible=!!opts.ring;carton.visible=!!opts.shield||loss==='traffic';
+    ring.visible=!!opts.ring;ring.position.y=opts.floating?.041:.18;
+    boxPose(size,opts);
     hats.slice(1).forEach((h,i)=>h.visible=hat===i+1);
   }
   return {root,pose};

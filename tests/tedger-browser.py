@@ -103,27 +103,285 @@ def test_menu(page):
     assert page.evaluate("Object.keys(JSON.parse(localStorage['tedger.v1']).days).length") == 1
 
 
+def toggle_settings(page, *options, back="resume"):
+    click(page, "pause")
+    click(page, "settings")
+    for option in options:
+        click(page, "set-" + option)
+    click(page, "pause")
+    click(page, back)
+
+
 def mobile(page, browser):
     inspect(page)
     click(page, "campaign")
     click(page, "level0")
     assert page.locator("#pad").is_visible()
-    page.locator('[data-dir="left"]').tap()
-    page.wait_for_function("state.x===-1 && !state.jump")
+    toggle_settings(page, "pad")
+    assert not page.locator("#pad").is_visible()
+    toggle_settings(page, "pad")
     client = browser.new_cdp_session(page)
-    for event, x in [("touchStart", 105), ("touchMove", 192), ("touchEnd", None)]:
-        client.send("Input.dispatchTouchEvent", dict(type=event, touchPoints=[] if x is None else [dict(x=x, y=450)]))
-    page.wait_for_function("state.x===0 && !state.jump")
-    capture(page, "game-390")
-    click(page, "pause")
-    click(page, "settings")
-    click(page, "set-pad")
-    click(page, "pause")
-    click(page, "resume")
+    for w, h in [(390, 844), (844, 390)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        page.locator('[data-dir="left"]').tap()
+        page.wait_for_function("state.x===-1 && !state.jump")
+        for event, x in [("touchStart", 105), ("touchMove", 192), ("touchEnd", None)]:
+            points = [] if x is None else [dict(x=x, y=h//2)]
+            client.send("Input.dispatchTouchEvent", dict(type=event, touchPoints=points))
+        page.wait_for_function("state.x===0 && !state.jump")
+        capture(page, "game-" + str(w))
+    toggle_settings(page, "pad")
     assert not page.locator("#pad").is_visible()
     page.reload()
     click(page, "classic")
     assert not page.locator("#pad").is_visible()
+
+
+def timing(page):
+    # Only replace the rAF clock. Count real draws, sound events and Web Audio starts.
+    page.add_init_script("""{
+      const raf=requestAnimationFrame, start=AudioScheduledSourceNode.prototype.start;
+      window.requestAnimationFrame=fn=>fn.name==='frame'?(window.simFrame=fn):raf(fn);
+      window.sounds=[]; window.tones=0; window.draws=0;
+      AudioScheduledSourceNode.prototype.start=function(...args){tones++;return start.apply(this,args)};
+      let scene, sound;
+      Object.defineProperty(window,'TedScene',{
+        set(fn){scene=canvas=>{
+          const view=fn(canvas),draw=view.draw;
+          view.draw=(...args)=>{
+            window.relief=args[2].relief;
+            if(!window.fast){draws++;draw(...args)}
+          };
+          return view;
+        }},get(){return scene}
+      });
+      Object.defineProperty(window,'TedSound',{
+        set(fn){sound=()=>{
+          const audio=fn(),play=audio.play;
+          audio.play=key=>{
+            const before=tones;
+            play(key);
+            sounds.push([key,window.state?.ticks,tones-before]);
+          };
+          return audio;
+        }},get(){return sound}
+      });
+    }""")
+    page.goto(base)
+    page.evaluate("""() => {
+      const create=TedEngine.create;
+      TedEngine.create=(...args)=>window.state=create(...args);
+      let now=performance.now();
+      simFrame(now);
+      window.redraw=()=>simFrame(now);
+      window.advance=(n,hz=60)=>{for(let i=0;i<n;i++)simFrame(now+=1000/hz)};
+      window.moves=path=>{
+        window.fast=true;
+        for(const action of path) {
+          if(typeof action==='number')advance(action);
+          else {
+            const key='Arrow'+action[0].toUpperCase()+action.slice(1);
+            dispatchEvent(new KeyboardEvent('keydown',{key}));
+            dispatchEvent(new KeyboardEvent('keyup',{key}));
+            advance(TedEngine.HOP);
+          }
+        }
+        window.fast=false;
+      };
+      window.keysPlayed=()=>sounds.map(([key])=>key);
+    }""")
+    click(page, "campaign")
+    click(page, "level2")
+    for hz in [30, 60, 120]:
+        page.keyboard.press("r")
+        page.evaluate("draws=0; sounds.length=0")
+        for key in ["a", "ArrowRight", "ArrowLeft"]:
+            page.keyboard.press(key)
+        page.evaluate("hz=>advance(16*hz/60,hz)", hz)
+        assert page.evaluate("state.ticks===16 && state.jump.age===1 && state.dir==='right'")
+        page.evaluate("hz=>advance(44*hz/60,hz)", hz)
+        assert page.evaluate("[state.ticks,state.x,state.jump,draws]") == [60, 0, None, hz]
+        assert page.evaluate("sounds.filter(([key])=>key==='land').map(([,tick])=>tick)") == [15, 30]
+        assert page.evaluate("keysPlayed().join()==='hop,land,hop,land' && sounds.every(s=>s[2]>0)")
+    toggle_settings(page, "hold", "sound")
+    page.evaluate("tones=0")
+    page.keyboard.down("a")
+    page.evaluate("advance(20)")
+    page.keyboard.up("a")
+    page.evaluate("advance(30)")
+    assert page.evaluate("state.x===-2 && !state.jump && tones===0")
+    page.keyboard.down("d")
+    page.evaluate("advance(5);dispatchEvent(new Event('blur'))")
+    frozen = page.evaluate("[state.ticks,state.t,state.x,state.jump.age]")
+    page.evaluate("advance(30)")
+    assert frozen == page.evaluate("[state.ticks,state.t,state.x,state.jump.age]")
+    click(page, "resume")
+    page.evaluate("advance(35)")
+    page.keyboard.up("d")
+    assert page.evaluate("state.x===-1 && !state.jump && tones===0")
+    client = page.context.new_cdp_session(page)
+    box = page.locator('[data-dir="left"]').bounding_box()
+    point = dict(x=box["x"]+box["width"]/2, y=box["y"]+box["height"]/2)
+    client.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=[point]))
+    page.evaluate("advance(18)")
+    client.send("Input.dispatchTouchEvent", dict(type="touchCancel", touchPoints=[]))
+    page.evaluate("advance(31)")
+    assert page.evaluate("state.x===-3 && !state.jump && tones===0")
+    toggle_settings(page, "hold", "sound", back="retry")
+    print("30/60/120 Hz controlled rAF, buffered hop, hold, touch cancel, blur, resume and mute passed.")
+
+
+def tasks(page):
+    def intro(name):
+        page.wait_for_function("world.width===innerWidth && world.height===innerHeight")
+        page.evaluate("redraw()")
+        assert name in page.locator("#message .task").inner_text()
+        assert page.locator("#message").evaluate("""el=>{
+          const b=el.getBoundingClientRect();
+          return b.top>=document.querySelector('#hud').getBoundingClientRect().bottom &&
+            b.bottom<=innerHeight/2 && b.left>=0 && b.right<=innerWidth && el.scrollWidth<=el.clientWidth+1;
+        }""")
+
+    # Collect a ring on row 2 and miss the boat on row 6 using ordinary inputs.
+    save_keys = "Object.keys(JSON.parse(localStorage['tedger.v1'])).sort()"
+    before = page.evaluate(save_keys)
+    page.evaluate("""sounds.length=0; moves(['up','up','right','left','left','left','left',
+        'up','up','up','up',10])""")
+    assert page.evaluate("state.row===6 && !state.reason && TedEngine.support(state).kind==='ring'")
+    assert page.evaluate("keysPlayed().filter(k=>['water','splash','wood'].includes(k))") == ["splash"]
+    for delay, label, bonus in [(110, "Erfüllt", 2), (95, "Verpasst", 1)]:
+        page.keyboard.press("r")
+        page.set_viewport_size(dict(width=390, height=844))
+        intro("Eine Schnurrhaarbreite")
+        capture(page, "truck-start")
+        page.evaluate("""n=>{moves(['up','up','left','left','left','up','up','up','right','up','up','up',n]);
+            sounds.length=0;moves(['up','up'])}""", delay)
+        assert not page.locator("#message .task").count()
+        assert page.evaluate("keysPlayed().filter(k=>['shield','near'].includes(k))") == [
+            "near" if bonus == 2 else "shield"]
+        assert page.locator("#toast").is_visible() == (bonus == 2)
+        assert page.evaluate("relief>0") == (bonus == 2)
+        if bonus == 2:
+            assert page.locator("#toast").inner_text() == "Knapp vorbei! +50"
+        page.evaluate("moves(['up','right','right','right','right']);advance(62)")
+        assert page.evaluate("state.win")
+        assert label in page.locator("#card .task").inner_text()
+        assert f"Beinaheunfälle × {bonus}" in page.locator("#card").inner_text()
+        assert f"+{bonus * 50}" in page.locator("#card").inner_text()
+        capture(page, "truck-result-" + str(delay))
+    click(page, "campaign")
+    for _ in range(3):
+        click(page, "next")
+    page.set_viewport_size(dict(width=844, height=390))
+    click(page, "level16")
+    intro("Trockene Pfoten")
+    capture(page, "logs-start")
+    page.evaluate("sounds.length=0; moves(TedEngine.route(state.level,0,true).path);advance(62)")
+    assert page.evaluate("state.win && state.fish===3")
+    assert "Erfüllt" in page.locator("#card .task").inner_text()
+    assert page.locator('#card [data-do="advance"]').evaluate("""el=>
+        el.getBoundingClientRect().bottom<=document.querySelector('#card').getBoundingClientRect().bottom""")
+    capture(page, "logs-result")
+    assert page.evaluate("sounds.filter(([k,t])=>k==='wood'&&[51,207].includes(t)).map(s=>s[1])") == [51, 207]
+    click(page, "retry")
+    page.evaluate("sounds.length=0; moves([80,'up']);advance(45)")
+    assert page.evaluate("state.reason==='water' && keysPlayed().join()==='hop,water'")
+    assert "Verpasst" in page.locator("#card .task").inner_text()
+    assert page.evaluate(save_keys) == before
+    print("Campaign tasks, shield vs. near, wood, ring and single water loss sound passed.")
+
+
+def contact_geometry(page):
+    # Measure transformed Three.js vertices and the actual deck instance, independently of pose().
+    for width, height in [(1280, 720), (390, 844)]:
+        page.set_viewport_size(dict(width=width, height=height))
+        page.wait_for_function("view.renderer.getSize(new THREE.Vector2()).x===innerWidth")
+        values = page.evaluate("""() => {
+          const E=TedEngine, T=THREE, opts={age:0,fear:0,relief:0,hat:0};
+          const renderer=view.renderer,render=renderer.render;
+          let scene;
+          renderer.render=function(world,camera){scene=world;render.call(this,world,camera)};
+          const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+          const state=()=>E.create(TedLevels.build('Messung','4',null,0,3,.6,991));
+          const results=[],matrix=new T.Matrix4(),tint=new T.Color();
+          try {
+            for(const up of [false,true])for(const d of [0,.25,.5,.54,.56]) {
+              let worst=0,top;
+              for(const x of [-1.315,0,1.315]) {
+                const s=state(),r=s.level.rows[1];
+                s.row=s.y=s.furthest=1;s.x=x;
+                r.phase=up?4.9-d/3:3+d/3;r.offset=-E.travel(r,0);
+                view.draw(s,(up?4.9-d/3:3+d/3)+x,opts);
+                const deck=scene.getObjectByName('Stamm · Trittfläche');
+                top=null;
+                for(let i=0;i<deck.count;i++) {
+                  deck.getMatrixAt(i,matrix);
+                  const m=matrix.elements;
+                  if(Math.abs(m[12])<1e-5 && Math.abs(m[14]+1)<1e-5)top=m[13]+m[5]/2;
+                }
+                check(top!==null && Math.abs(top-(.39-.76*d))<1e-6,'deck '+d);
+                check(E.support(s).kind===(d<.55?'platform':'none'),'support '+d);
+                if(d>=.55)continue;
+                const paws=scene.getObjectsByProperty('name','Ted · Pfote');
+                check(paws.length===4,'paw count');
+                for(const paw of paws) {
+                  const bounds=new T.Box3().setFromObject(paw,true);
+                  check(Math.abs(bounds.getCenter(new T.Vector3()).x)<=r.len/2,'paw outside log');
+                  worst=Math.max(worst,Math.abs(bounds.min.y-top));
+                }
+              }
+              check(worst<=.03,'paw error '+worst);
+              results.push([up?'rising':'diving',d,+top.toFixed(4),d<.55?+worst.toFixed(5):null]);
+            }
+            // Compare the last riding pose to the first frame of a water loss.
+            const rider=state(),log=rider.level.rows[1];
+            log.phase=2;log.offset=-E.travel(log,0);rider.row=rider.y=1;
+            E.step(rider,null,70);view.draw(rider,rider.t,opts);
+            const soles=()=>scene.getObjectsByProperty('name','Ted · Pfote')
+              .map(m=>new T.Box3().setFromObject(m,true).min.y);
+            const before=soles();
+            E.step(rider,null,2);view.draw(rider,rider.t,opts);
+            check(rider.reason==='water' && soles().every((y,i)=>Math.abs(y-before[i])<.03),'loss transition');
+            // Check eight strokes of the four corners against the eventual contact.
+            for(const mode of ['straight','ride','gap','ring']) {
+              const s=state(),r=s.level.rows[1];
+              const gap=mode==='gap'||mode==='ring';
+              r.phase=gap?3:1;r.offset=-E.travel(r,0);s.until[0]=7;
+              if(mode==='ride')s.row=s.y=1;
+              if(mode==='ring')s.until[4]=60;
+              E.step(s,mode==='ride'?'right':'up',3);view.draw(s,s.t,opts);
+              const corners=[];
+              for(const mesh of scene.children.filter(m=>m.isInstancedMesh && m.material.isMeshBasicMaterial)) {
+                for(let i=0;i<mesh.count;i++) {
+                  mesh.getColorAt(i,tint);
+                  if(tint.getHex()!==0xfff687)continue;
+                  mesh.getMatrixAt(i,matrix);
+                  corners.push(new T.Vector3().setFromMatrixPosition(matrix));
+                }
+              }
+              E.step(s,null,12);
+              check(corners.length===(gap?0:8) && !!s.reason===(mode==='gap'),'marker count');
+              for(const p of corners) {
+                check(Math.abs(p.y-E.support(s).height-.024)<1e-6,'marker elevation');
+                check(Math.abs(Math.abs(p.x-s.x)-(Math.abs(p.z+s.row)>.35?.34:.42))<1e-6,'marker offset');
+              }
+            }
+            const truck=E.create(TedLevels.campaign(2));
+            for(const a of ['up','up','left','left','left','up','up','up','right','up','up','up'])E.step(truck,a);
+            E.step(truck,null,95);E.step(truck,'up',7);view.draw(truck,truck.t,opts);
+            const carton=scene.getObjectByName('Schutzkarton'),size=carton.scale.y;
+            check(carton.visible,'missing shield');
+            E.tick(truck);
+            const hit=truck.shieldHit;
+            E.step(truck,null,2);view.draw(truck,truck.t,opts);
+            check(carton.visible && carton.scale.y<size && carton.position.z===-hit.y &&
+              carton.position.x===hit.x && truck.y!==hit.y,'carton should fold in place');
+            E.step(truck,null,14);view.draw(truck,truck.t,opts);
+            check(!carton.visible,'shield not released');
+            return results;
+          } finally {renderer.render=render}
+        }""")
+        print("Deck and paws", width, values)
 
 
 def render_worlds(page):
@@ -374,6 +632,7 @@ if __name__ == "__main__":
     errors = []
     with sync_playwright() as api:
         browser = api.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"])
+        print("Chrome", browser.version)
         def watch(page):
             page.set_default_timeout(12000)
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -382,11 +641,16 @@ if __name__ == "__main__":
         page = watch(browser.new_page())
         inspect(page)
         test_menu(page)
+        contact_geometry(page)
         render_worlds(page)
         page.close()
         touch = watch(browser.new_page(viewport=dict(width=390, height=844), has_touch=True, is_mobile=True))
         mobile(touch, touch.context)
         touch.close()
+        timed = watch(browser.new_page(viewport=dict(width=640, height=480), has_touch=True, is_mobile=True))
+        timing(timed)
+        tasks(timed)
+        timed.close()
         win = watch(browser.new_page(viewport=dict(width=640, height=480)))
         play_to_win(win)
         win.close()

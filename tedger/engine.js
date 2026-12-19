@@ -48,6 +48,54 @@
     const p = cycle(r,t);
     return clamp(min((p-3)*3,(4.9-p)*3),0,1);
   }
+  const afloat=(r,t)=>depth(r,t)<.55;
+  const platformBase=(r,t,x)=>(r.water ? sin(t*2+x)*.018 : .036)-depth(r,t)*.76;
+  function deckHeight(r) {
+    if(r.key==='l'||r.key==='dive')return .39;
+    if(r.key==='crane')return .27;
+    if(r.key==='ferry')return .2455;
+    if(['i','aBoat','rapid'].includes(r.key))return .26;
+    return .2325;
+  }
+  // Sample the surface only. No pickups, rescues, collision checks or other side effects.
+  function support(s,row=s.row,x=s.x,t=s.t,ticks=s.ticks) {
+    const r=s.level.rows[row];
+    const water=r.water || r.act==='bridge', surface=water?-.065:0;
+    if(abs(x)>4.48 || !passage(r,x,t,s.unlocked)) {
+      const why=water ? 'water' : abs(x)>4.48||r.act==='lift' ? 'edge' : 'machine';
+      return {kind:'none',height:surface,why};
+    }
+    if(!r.platform) {
+      const raised=r.act==='bridge'||r.act==='lift'||r.key==='escalator';
+      const height=raised ? .105 : r.island ? .045 : r.safe||r.ice ? .018 : 0;
+      return {kind:'ground',height};
+    }
+    const c=center(r,t,x),base=platformBase(r,t,c);
+    const holds=afloat(r,t) && abs(c-x)<=r.len/2-.085;
+    const kind=holds ? 'platform' : water && s.until[4]>ticks ? 'ring' : 'none';
+    return {kind,center:c,base,depth:depth(r,t),height:holds?base+deckHeight(r):surface,
+      missed:!holds,why:kind==='none'?(water?'water':'edge'):''};
+  }
+  const timeStep=(s,ticks)=>(s.until[0]>ticks ? .45 : 1)/HZ;
+  const beltPosition=x=>clamp(x,-EDGE,EDGE);
+  // Match tick's increment-before-expiry order, including a mid-hop end to slow motion.
+  function landing(s) {
+    const j=s.jump;
+    if(!j)return null;
+    const r=s.level.rows[j.from];
+    let t=s.t,x=j.x,ticks=s.ticks;
+    for(let i=j.age;i<HOP;i++) {
+      const old=t;
+      t+=timeStep(s,++ticks);
+      if(j.ride)x+=travel(r,t)-travel(r,old);
+    }
+    if(s.level.rows[j.to].belt)x=beltPosition(x);
+    return {x,row:j.to,t,ticks,...support(s,j.to,x,t,ticks)};
+  }
+  function hopBase(s,target=landing(s)) {
+    const j=s.jump;
+    return j.takeoff+(target.height-j.takeoff)*j.age/HOP;
+  }
   // A turning vehicle uses both rows. Renderer and contacts sample the same curve.
   function turn(r,x) {
     const f=clamp((r.dir*x+1.55)/3.1,0,1);
@@ -98,7 +146,20 @@
     return {level,x,y:0,t:0,ticks:0,row:0,jump:null,dir:'up',height:0,furthest:0,
       fish:0,mask:0,score:0,bonus:0,until:[0,0,0,0,0,0],vacuum:0,burgers:[],
       reason:'',win:false,near:false,grace:0,signals:[],idle:0,checkpoint:0,
-      unlocked:0,nearCount:0,nearBank:0,wetUntil:0,panicUntil:0};
+      unlocked:0,nearCount:0,nearBank:0,contacted:false,wetUntil:0,panicUntil:0,
+      landTick:null,shieldHit:null,splash:null,inWater:false,standHeight:null,lossHeight:0,
+      objective:level.task==='truck'?{ready:false,passed:false}:
+        level.task==='logs'?{dives:0,rescued:false}:null};
+  }
+  function task(s) {
+    const o=s.objective;
+    if(s.level.task==='truck')return {name:'Eine Schnurrhaarbreite',
+      description:'Mit Karton von Ufer 8 bis 10 knapp am Müllwagen vorbei und zum Napf.',
+      complete:s.win && o.passed};
+    if(s.level.task==='logs')return {name:'Trockene Pfoten',
+      description:'Alle drei Fischli, auf beiden Tauchstämmen landen. Ohne Wasserrettung zum Napf.',
+      complete:s.win && s.fish===3 && o.dives===3 && !o.rescued};
+    return null;
   }
   // Respawns never rewind traffic, earned points, fish or the stopwatch.
   function revive(s) {
@@ -106,7 +167,8 @@
     if(!part || s.win) return false;
     if(s.reason==='water') s.wetUntil=s.ticks+6*HZ;
     Object.assign(s,{row:part.start,y:part.start,x:part.x,jump:null,dir:'up',height:0,
-      reason:'',near:false,idle:0,skid:0,signals:[],burgers:[],grace:0,panicUntil:0});
+      reason:'',near:false,contacted:false,idle:0,skid:0,signals:[],burgers:[],grace:0,panicUntil:0,
+      landTick:null,shieldHit:null,splash:null,inWater:false,standHeight:null,lossHeight:0});
     return true;
   }
   const active = (s,id)=>s.until[id]>s.ticks;
@@ -120,15 +182,19 @@
     if (abs(x)>EDGE+.01 || !passage(r,x,s.t,s.unlocked)) return false;
     if(r.barrier && dy>0 && warning(r,s.t,x)) return false;
     s.dir=action;s.skid=0;
-    s.jump={from:s.row,to,start:s.x,x,age:0,arc:r.platform?.58:r.belt||r.ice?.43:dx?.29:.34,
+    s.jump={from:s.row,to,start:s.x,x,age:0,takeoff:support(s).height,arc:r.platform?.58:r.belt||r.ice?.43:dx?.29:.34,
       ride:dy===0 && (from.platform||from.belt), slide:from.ice || r.ice};
     s.idle=0;
     s.signals.push('hop');
     return true;
   }
   function lose(s,why) {
+    // Protection changes the consequence of contact, never the crossing's eligibility.
+    s.near=false;s.contacted=true;
     if (s.grace>s.ticks && why!=='time') return;
     if (active(s,2) && why!=='time') {
+      const height=s.jump?hopBase(s)+s.height:support(s).height;
+      s.shieldHit={x:s.x,y:s.y,height,tick:s.ticks};
       s.until[2]=0;
       s.grace=s.ticks+60;
       s.signals.push('shield');
@@ -182,32 +248,64 @@
       if(r.act==='turn' && abs(s.y-turn(r,x).row)>.59) continue;
       const gap=abs(x-s.x)-r.len/2;
       if (gap<.205) return lose(s, r.key==='n'?'snow':r.key==='x'?'rocks':'traffic');
-      if (gap<.39) {s.near=true;s.panicUntil=s.ticks+26;}
+      if (gap<.39) {
+        s.panicUntil=s.ticks+26;
+        if(!s.contacted)s.near=true;
+      }
       if (r.act==='race' && gap<1.15 && s.ticks>=(s.horn||0)) {
         s.horn=s.ticks+100; s.signals.push('horn');
       }
     }
   }
-  function footing(s,r) {
-    if (abs(s.x)>4.48) { lose(s,r.water?'water':'edge'); return; }
-    if(!passage(r,s.x,s.t,s.unlocked)) {
-      lose(s,r.act==='bridge'?'water':r.act==='lift'?'edge':'machine');return;
+  function footing(s,r,landed) {
+    const foot=support(s),wet=foot.kind==='ring'||foot.why==='water';
+    if(wet && s.level.task==='logs')s.objective.rescued=true;
+    if(foot.kind==='none') {
+      if(foot.missed && active(s,3) && s.row<s.level.end) {
+        s.until[3]=0;
+        if(launch(s,'up')) {s.jump.arc=.8;s.signals.push('double');return false;}
+      }
+      s.lossHeight=landed?foot.height:s.standHeight??foot.height;
+      lose(s,foot.why);
+      if(s.reason) {
+        if(wet)s.splash={x:s.x,y:s.y,tick:s.ticks};
+        return false; // finish plays the single water loss sound.
+      }
     }
-    if (!r.platform) return;
-    const gap=abs(center(r,s.t,s.x)-s.x);
-    if (depth(r,s.t)<.55 && gap<=r.len/2-.085) return;
-    if (r.water && active(s,4)) return;
-    if (active(s,3) && s.row<s.level.end) {
-      s.until[3]=0;
-      if(launch(s,'up')) {s.jump.arc=.8; s.signals.push('double');return;}
+    if(wet && (landed || !s.inWater)) {
+      s.splash={x:s.x,y:s.y,tick:s.ticks};
+      s.signals.push('splash');
     }
-    lose(s,r.water?'water':'edge');
+    s.inWater=wet;
+    s.standHeight=foot.height;
+    if(foot.kind==='none')return false;
+    if(landed) {
+      s.landTick=s.ticks;
+      if(!wet)s.signals.push(r.key==='l'||r.key==='dive'?'wood':'land');
+      if(s.level.task==='logs' && r.key==='dive' && foot.kind==='platform') {
+        if(s.row===3)s.objective.dives|=1;
+        if(s.row===8)s.objective.dives|=2;
+      }
+    }
+    return true;
+  }
+  function bank(s) {
+    const bonus=s.near && !s.contacted && s.row>s.nearBank && s.row===s.furthest;
+    if(bonus) {
+      s.nearBank=s.row;s.nearCount++;s.score+=50;s.signals.push('near');
+    }
+    if(s.level.task==='truck') {
+      const o=s.objective;
+      if(bonus && o.ready && s.row===10 && active(s,2))o.passed=true;
+      o.ready=s.row===8 && active(s,2);
+    }
+    s.near=false;s.contacted=false;
   }
   function tick(s) {
     if (s.reason || s.win) return;
     s.ticks++; s.idle++;
     const old=s.t;
-    s.t+=(active(s,0)?.45:1)/HZ;
+    s.t+=timeStep(s,s.ticks);
     if (s.ticks>s.level.limit*HZ) {lose(s,'time');return;}
     const j=s.jump, r=s.level.rows[s.row];
     const carry=(r.platform || r.belt) ? travel(r,s.t)-travel(r,old) : 0;
@@ -237,22 +335,16 @@
     events(s,old); collisions(s);
     if (s.reason || s.jump) return;
     const here=s.level.rows[s.row];
-    footing(s,here);
-    if (s.reason || s.jump) return;
+    if(!footing(s,here,!!j))return;
     collect(s);
     if(here.plate && here.safe && s.x===here.plate && s.unlocked<=s.row) {
       s.unlocked=s.row+1;s.plateTick=s.ticks;s.signals.push('plate');
     }
-    if (s.near && here.safe && restTarget(here,s.x)===s.x) {
-      if(s.row>s.nearBank && s.row===s.furthest) {
-        s.nearBank=s.row;s.nearCount++;s.score+=50;s.signals.push('near');
-      }
-      s.near=false;
-    }
+    if(here.safe && restTarget(here,s.x)===s.x)bank(s);
     if(here.checkpoint>s.checkpoint) {
       s.checkpoint=here.checkpoint;s.signals.push('checkpoint');
     }
-    if (here.belt) s.x=clamp(s.x,-4,4);
+    if (here.belt) s.x=beltPosition(s.x);
     if (s.row===s.level.end && (!s.level.requireFish || s.fish===s.level.fishTotal) &&
         (s.level.goal===null || (s.level.goals||[s.level.goal]).includes(round(s.x)))) {
       s.win=true;
@@ -260,7 +352,8 @@
     }
   }
   function copy(s) {
-    return {...s,jump:s.jump&&{...s.jump},until:s.until.slice(),signals:[],burgers:s.burgers.map(b=>({...b}))};
+    return {...s,jump:s.jump&&{...s.jump},objective:s.objective&&{...s.objective},
+      until:s.until.slice(),signals:[],burgers:s.burgers.map(b=>({...b}))};
   }
   function step(s,action,frames=HOP) {
     if (action && !launch(s,action)) return false;
@@ -357,7 +450,8 @@
     return fallback;
   }
   const api={HZ,HOP,EDGE,actions,clamp,mod,restTarget,travel,cycle,depth,center,turn,signal,opening,passage,timed,
-    warning,create,revive,launch,tick,step,route,generate,active,missing};
+    warning,create,revive,launch,tick,step,route,generate,active,missing,task,
+    afloat,platformBase,deckHeight,support,landing,hopBase};
   if (typeof module !== 'undefined') module.exports=api;
   else root.TedEngine=api;
 })(globalThis);

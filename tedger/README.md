@@ -14,12 +14,14 @@ Die beiden Aufnahmen aus dem ersten Kampagnenlevel zeigen Teds Gesicht und die K
 
 Das Spiel läuft ohne Build und benötigt WebGL 2. Für eine lokale Website im Repository-Stamm `python -m http.server 8000 --bind 127.0.0.1` ausführen und `http://127.0.0.1:8000/tedger/` öffnen. Chrome kann auch die HTML-Datei direkt öffnen. Die Browser behandeln den Dateistart und die HTTP-Adresse als getrennte Speicherorte.
 
-- Mit WASD, Pfeiltasten oder einer Wischbewegung springt Ted ein Feld. Der Sprung startet direkt. Während des Sprungs merkt sich das Spiel eine weitere Richtung. Unter Einstellungen lassen sich Touch-Tasten und Wiederholen bei gedrückter Taste zuschalten. Wiederholungen des Betriebssystems lösen keine Sprünge aus.
+- Mit WASD, Pfeiltasten oder einer Wischbewegung springt Ted ein Feld. Während des Flugs merkt er sich die erste weitere Richtung und springt beim Aufsetzen sofort weiter. Unter Einstellungen lassen sich «Richtungstasten» und «Gedrückt halten» einschalten. Wiederholungen des Betriebssystems lösen keine Sprünge aus.
 - P oder Esc pausiert. R startet den gewählten Modus neu. Beim Verlassen des Fensters pausiert das Spiel automatisch.
-- Stämme, Boote, Stege und Paletten tragen Ted. Blasen und ein blinkender Streifen kündigen das Abtauchen an. Der gelbe Pfeil markiert den Napf. Auf dem letzten Ufer zeigt der Hinweis die fehlenden Seitensprünge.
+- Stämme, Boote, Stege und Paletten tragen Ted. Blasen und blinkende Streifen warnen vor dem Abtauchen. Die vier Ecken im Sprung zeigen den erwarteten Halt bei der Landung. Über einer Lücke verschwinden sie, auch mit Schwimmring. Achte weiterhin auf den Verkehr. Der gelbe Pfeil markiert den Napf. Auf dem letzten Ufer zeigt der Hinweis die fehlenden Seitensprünge.
+- **Knapp vorbei!** Weiche einem Fahrzeug knapp aus und erreiche das nächste neue Ufer ohne Treffer. Erst am Ruheplatz gibt es einmalig 50 Punkte, auch nach mehreren knappen Spuren. Jeder Treffer streicht den Bonus für diese Querung, selbst mit Karton oder während der Schonzeit. Ein unversehrter Karton ist erlaubt.
 - In den Leveln 6, 7, 12, 16, 17, 26 und 31 tragen gelbe Pfeile Ted zu den grünen Rastplätzen. Auf der Mittelinsel wartet er in einer der drei mittleren Spalten. Auf den zwei Randinseln ruht er in den drei äusseren Spalten jeder Seite. Ted kann unterwegs abspringen. Die alten Ufer behalten ihre Fischlis und Dosen.
 - In der Kampagne sind alle 40 Level frei wählbar. Der Napf bringt eine Pfote, mindestens ein Fischli eine zweite und alle drei die dritte. Nach 1, 8 und 40 verschiedenen abgeschlossenen Leveln sind Schleife, Mütze und Krone verfügbar.
-- Die Abenteuerkarte bietet acht frei wählbare Strecken mit insgesamt 57 Abschnitten. Der kleine Napf markiert eine sichere Insel. Die gesamte Reihe aktiviert den Checkpoint. Ted startet mit fünf Leben und bekommt an jedem neuen Checkpoint bis zu diesem Maximum ein Leben zurück. Bei einem Unfall bleibt die Verkehrsuhr erhalten. Die erneute Überquerung bereits gewerteter Felder bringt keine weiteren Wegpunkte. Ein Beinaheunfall bringt einmalig 50 Punkte beim Erreichen des neuen sicheren Ufers.
+- Zwei freiwillige Kampagnenaufgaben stehen am Start, in der Pause und im Ergebnis. In Level 3 «Eine Schnurrhaarbreite» brauchst du den Karton an Ufer 8, den Bonus beim Müllwagen und den unversehrten Karton an Ufer 10. In Level 17 «Trockene Pfoten» brauchst du alle drei Fischli und eine Landung mit Halt auf beiden Tauchstämmen in Reihe 3 und 8. Jede Wasserrettung lässt die Aufgabe scheitern. Beide Aufgaben zählen erst am Napf und nur im laufenden Versuch. Sie ändern weder Punkte noch Freischaltungen oder Spielstände.
+- Die Abenteuerkarte bietet acht frei wählbare Strecken mit insgesamt 57 Abschnitten. Der kleine Napf markiert eine sichere Insel. Die gesamte Reihe aktiviert den Checkpoint. Ted startet mit fünf Leben und bekommt an jedem neuen Checkpoint bis zu diesem Maximum ein Leben zurück. Bei einem Unfall bleibt die Verkehrsuhr erhalten. Die erneute Überquerung bereits gewerteter Felder bringt keine weiteren Wegpunkte.
 - Im Zeitrennen stehen alle 48 Strecken ohne Hilfsdosen und ohne Countdown bereit. Unfälle kosten auf langen Strecken jeweils drei Sekunden. Bei der Fischli-Jagd muss Ted das Fischli auf der jeweiligen Insel holen, bevor er vorwärts springen kann. Die Bestzeiten der Modi zählen getrennt.
 - Klassisch beginnt mit neun Leben. Drei verschiedene Näpfe pro Runde, ein neues Zeitlimit pro Überquerung. Ein verlorenes Leben setzt bereits erreichte Näpfe der Runde nicht zurück.
 - Endlos zählt neu erreichte Reihen. Nach einer Ziellinie beginnt die nächste geprüfte Etappe in derselben Spalte. Landschaft, Licht, Niederschlag und Tempo wechseln. Die Tagesroute nutzt das Datum in `Europe/Zurich` als Seed.
@@ -48,6 +50,8 @@ Die Markierung mit dem Blitz kennzeichnet die zeitweise offene Abkürzung. Der b
 | Abenteuer und Zusatzmodi | [levels.js](levels.js) – `adventures`, `adventure`, `challenge`, `scenery`. Ein Leerzeichen trennt Überquerungen mit einer sicheren Bank. `sections` ordnet den Reihen Schauplatz und Checkpoint zu. Die Prüfungen verwenden dieselben Streckendefinitionen wie das Spiel. |
 | Hindernisse | [engine.js](engine.js) – `turn`, `signal`, `opening`, `passage`, `revive`. [districts.js](districts.js) verwendet diese Zeitfunktionen für die sichtbaren Spuren, Signale und Maschinen. |
 | Bewegungen und Treffer | [engine.js](engine.js) – `launch`, `tick`, `travel`, `center`, `collisions`, `footing`. Der 60-Hz-Schritt läuft unabhängig vom Zeichnen. Ein Sprung dauert 15 Schritte. Beide berührten Reihen werden auch im Sprung geprüft. |
+| Auflage und Ankunft | [engine.js](engine.js) – `support`, `platformBase`, `deckHeight`, `landing`, `hopBase`. Die Abfrage trennt Boden, Träger, Ring und fehlenden Halt. `footing` entscheidet über Rettung und Verlust. `landing` rechnet bis zum letzten Sprungtick mit Mitfahrt und Ablauf der Zeitlupe. |
+| Bonus und Aufgaben | [engine.js](engine.js) – `lose`, `bank`, `task`, `copy`. Die Sperre endet am Ruheplatz. [levels.js](levels.js) kennzeichnet die beiden Kurse in `campaign` und entfernt die Aufgabe in `challenge`. [game.js](game.js) – `assignment`, `input`, `simulate`, `result`. |
 | Routenprüfung | [engine.js](engine.js) – `cross`, `route`, `generate`. Die Suche probiert Seitensprünge und Wartezeiten auf sicheren Ufern. Sie simuliert die Überquerung zusätzlich mit 6 und 12 Schritten Versatz. Für Endlos und Tagesroute ist ein vollständiger Weg mit drei Fischlis nötig. Auch die Ersatzstrecke wird geprüft. Die Suche kann brauchbare Kandidaten verwerfen. |
 | Ereignisse und Extras | [engine.js](engine.js) – `cycle`, `warning`, `depth`, `events`, `collect`, `lose`. Der Doppelsprung löst bei einer verfehlten Plattform automatisch aus. Die Farbe der Hilfsdose bestimmt die Wirkung. |
 | Ted | [cat.js](cat.js) – `sculptHead`, `earShell`, `pose`, `faceFill`. Die Vorderseite des modellierten Kopfes und die beweglichen Ohren verwenden [Teds Originalfoto](../assets/cast/ted.webp). Die Blickrichtung ist von der Bewegungsrichtung entkoppelt. Kontur, Nachtaufhellung und der grössere Massstab im Hochformat ändern keine Kollision. |
@@ -58,6 +62,15 @@ Die Markierung mit dem Blitz kennzeichnet die zeitweise offene Abkürzung. Der b
 | Katalog | [index.html](../index.html) – `data-game="tedger"` in `data-category="arcade"`. [catalog.js](../assets/catalog.js) übernimmt die Karte aus dem DOM. [catalog.css](../assets/catalog.css) regelt das 16:9-Format. |
 
 Das Spiel verwendet die lokale [Three.js-Version r180](../assets/cast/three.min.js). Die Trennung von Kopfvolumen und Gesichtsseite folgt dem Ansatz `KOPF_ORIENTIERUNG` in [Martin Kart](../martin-kart.html). Der Gepäckwagen und die Instanzen greifen `boardingSetpieces.cart` aus [Last Boarding](../last-boarding/setpieces.js) auf. Die Fahrzeugdarstellung in [Martin City](../martin-city/architecture.js) zeichnet auf einem 2D-Canvas. TEDGER verwendet eigene räumliche Modelle und lädt keine Spielskripte der anderen Titel.
+
+## Prüfung vom 19. Dezember 2026
+
+Das [Prüfprotokoll](PRUEFPROTOKOLL-2026-12-19.md) enthält den Vergleich der 480 Müllwagenfahrten, die Pfotenmessung am gerenderten Stamm, beide Aufgaben und die Eingabeprüfungen. Die beiden folgenden Befehle im Repository-Stamm starten die Simulationstests und den lokalen Chrome-Test mit Playwright.
+
+```sh
+node --test tests/tedger.test.cjs tests/tedger-adventure.test.cjs
+python tests/tedger-browser.py
+```
 
 ## Prüfung der Rastinseln
 

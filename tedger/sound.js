@@ -34,6 +34,16 @@ window.TedSound = function() {
   function minAttack(d) {return Math.min(.042,d*.14);}
   function play(key) {
     if(key==='hop') tone(245,568,.127,.19,'triangle');
+    else if(key==='land') {
+      tone(1720,1720,.041,.19,'noise');
+      tone(176,81,.045,.12,'triangle');
+    } else if(key==='wood') {
+      tone(490,320,.043,.16,'triangle');
+      tone(196,157,.116,.2);
+    } else if(key==='splash') {
+      tone(1350,1350,.155,.26,'noise');
+      tone(414,754,.082,.15,'sine',.017);
+    }
     else if(key==='tap') tone(511,681,.078,.14);
     else if(key==='fish'||key==='burger') {tone(783,809,.174);tone(1175,1250,.22,.19,'sine',.087);}
     else if(key==='water') {
@@ -44,7 +54,8 @@ window.TedSound = function() {
     } else if(key==='win') {
       [523,659,784,1046].forEach((f,i)=>tone(f,f,.39,.24,'triangle',i*.094));
       for(let i=0;i<19;i++) tone(66,51,.117,.32,'triangle',.4+i*.047);
-    } else if(key==='mew'||key==='near') {tone(571,803,.14,.19);tone(803,362,.34,.21,'triangle',.111);}
+    } else if(key==='mew') {tone(571,803,.14,.19);tone(803,362,.34,.21,'triangle',.111);}
+    else if(key==='near') {tone(698,784,.082,.16,'triangle');tone(1047,1175,.185,.18,'sine',.068);}
     else if(key==='loss') {tone(310,82,.42,.3,'triangle');tone(231,88,.41,.24,'sine',.18);}
     else if(key==='rail') {tone(930,903,.48);tone(766,761,.44,.16,'sine',.2);tone(169,132,.8,.43,'noise');}
     else if(key==='checkpoint'||key==='plate') {
@@ -65,7 +76,7 @@ window.TedSound = function() {
     if(t<ambient) return;
     ambient=t+.32;
     const r=s.level.rows[s.row+1]||s.level.rows[s.row];
-    if(r.water) tone(940,140,.69,.11,'noise');
+    // Only a real water contact plays splash or the longer water loss cue.
     if(!r.hz) return;
     const delta=TedEngine.center(r,s.t,s.x)-s.x;
     const f=r.hz*(delta*r.dir>0?.89:1.08);

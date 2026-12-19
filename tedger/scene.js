@@ -283,7 +283,7 @@
       for(let x=x0-r.pitch*Math.ceil(range/r.pitch); x<=range; x+=r.pitch) {
         if(x < -range) continue;
         if(r.platform) {
-          at(x,(r.water?sin(t*2+x)*.018:.036)-E.depth(r,t)*.76,z,r.dir);
+          at(x,E.platformBase(r,t,x),z,r.dir);
           platform(r,t,warn);
         } else {
           const curve=r.act==='turn'?E.turn(r,x):null;
@@ -361,13 +361,13 @@
       for(const b of s.burgers) if(!b.taken){at();burger(b.x,.18,-b.y,.53);}
       const r=l.rows[s.row],ahead=l.rows[s.row+1],loss=s.reason,age=opts.age;
       const lift=s.height*(loss?max(0,1-age*4):1);
-      const air=lift*2.5;
+      const j=s.jump,air=j?lift/j.arc:0,arrival=E.landing(s);
+      const support=j?null:E.support(s);
+      const planted=support && (support.kind==='platform'||support.kind==='ground');
+      const contact=!loss && !j && s.landTick!=null?s.ticks-s.landTick:null;
       let catX=s.x;
-      const top=row=>row?.act==='bridge'||row?.act==='lift'||row?.key==='escalator'?.105:
-        !row?.platform?0:E.depth(row,t)>.54?0:row.key==='l'||row.key==='dive'?.36:.25;
-      let h=top(r);
-      if(s.jump) h+=(top(l.rows[s.jump.to])-h)*s.jump.age/E.HOP;
-      if(s.reason==='water') h=-.49*sin(min(PI,age*4));
+      let h=j?E.hopBase(s,arrival):support.height;
+      if(loss==='water') h=(s.lossHeight??h)-.49*sin(min(PI,age*4));
       if(loss==='snow') {
         const plough=l.rows[Math.round(s.y)].dir;
         catX+=plough*.82*(1-(1-min(1,age*2.3))**2);
@@ -377,9 +377,11 @@
           ball(catX+sin(j*4)*f,.16+sin(PI*f)*(.44+.09*j),z+cos(j*4)*f,.12,.12,.12,0xffffff);
         }
       }
-      if(loss==='water'||(r.water&&s.idle<26)) {
-        const p=loss?min(1,age):s.idle/26;
-        for(let i=0;i<10;i++) ball(s.x+cos(i*17)*p,.1+sin(p*PI)*(.41+i*.046),z+sin(i*17)*p,.095,.14,.092,0xcafcff);
+      const splash=s.splash;
+      if(splash) {
+        const p=(s.ticks-splash.tick+(loss?age*E.HZ:0))/26;
+        if(p<1) for(let i=0;i<10;i++) ball(splash.x+cos(i*17)*p,
+          -.056+sin(p*PI)*(.41+i*.046),-splash.y+sin(i*17)*p,.095,.14,.092,0xcafcff);
       }
       const watch=ahead?.hz ? E.clamp(E.center(ahead,t,s.x)-s.x,-1,1) : 0;
       const wet=loss==='water'||s.ticks<s.wetUntil;
@@ -387,12 +389,12 @@
         const f=E.mod(time*1.8+j*.41,1);
         ball(catX+.42*cos(j*2.4),h+lift+.87*(1-f),z+.38*sin(j*2.4),.058,.12,.059,0x72dbff);
       }
-      if(s.jump&&!loss) {
-        const j=s.jump,target=l.rows[j.to],arrival=t+(E.HOP-j.age)*(E.active(s,0)?.45:1)/E.HZ;
-        const x=j.x+(j.ride?E.travel(r,arrival)-E.travel(r,t):0);
+      // Mark a physical perch only. No promise about oncoming traffic.
+      if(arrival&&!loss && (arrival.kind==='ground'||arrival.kind==='platform')) {
+        const {x,height,row}=arrival;
         for(const a of [-1,1])for(const b of [-1,1]) {
-          lamp(x+a*.34,top(target)+.105,-j.to+b*.39,.235,.033,.067,0xfff687);
-          lamp(x+a*.42,top(target)+.105,-j.to+b*.312,.071,.032,.21,0xfff687);
+          lamp(x+a*.34,height+.024,-row+b*.39,.235,.033,.067,0xfff687);
+          lamp(x+a*.42,height+.024,-row+b*.312,.071,.032,.21,0xfff687);
         }
       }
       if(s.win)for(let j=0;j<26;j++) {
@@ -400,16 +402,18 @@
         if(f>0&&f<1)box(catX+cos(j*4)*f*2.46,.48+sin(f*PI)*(1.6+j%4*.35),z+sin(j*4)*f*1.57,
           .094,.18,.052,[red,gold,0x21dfa8,milk][j%4],j+time*6,j,age*8);
       }
-      shade(catX,z,.83,.57,h+.042);
+      if(planted) shade(catX,z,.83,.57,h+.012);
       const angle=time*2.85;
       for(let j=0;j<4;j++) {
         const a=PI/4+PI/2*j;
-        lamp(s.x+cos(a)*.595,h+.05,z+sin(a)*.595,.163,.021,.049,0xfff789,0,a+PI/4);
+        if(planted&&!loss) lamp(s.x+cos(a)*.595,h+.025,z+sin(a)*.595,.163,.021,.049,0xfff789,0,a+PI/4);
         if(loss) lamp(catX+.53*cos(angle+j*1.57),1.37,z+.4*sin(angle+j*1.57),.103,.13,.111,gold);
       }
-      ted.pose(catX,h+lift+.041,z,portrait?1.08:1,time,{dir:s.furthest||s.jump||s.x?s.dir:'down',air,idle:s.idle/60,
-        watch,wet,fear:max(opts.fear,s.ticks<s.panicUntil?1:0),crouch:s.jump?.age<=2,balance:r.water,ice:r.ice,relief:opts.relief,
-        happy:s.win,loss,age,night,hat:opts.hat,ring:E.active(s,4),shield:E.active(s,2)});
+      ted.pose(catX,h+lift,z,portrait?1.08:1,time,{dir:s.furthest||j||s.x?s.dir:'down',air,idle:s.idle/E.HZ,
+        watch,wet,fear:max(opts.fear,s.ticks<s.panicUntil?1:0),hop:j?.age,contact,lift,
+        balance:planted&&r.water,ice:r.ice,relief:opts.relief,happy:s.win,loss,age,night,hat:opts.hat,
+        perch:support?.kind==='platform'?{center:support.center,len:r.len}:null,
+        ring:E.active(s,4),floating:support?.kind==='ring',shield:E.active(s,2),hit:s.shieldHit,ticks:s.ticks});
       if(w===6||opts.weather) {
         const snow=w===6||opts.weather===2;
         for(let j=0;j<100;j++){

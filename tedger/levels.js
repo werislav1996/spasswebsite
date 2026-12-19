@@ -136,7 +136,10 @@
     return {name,seed,world,rows,items,goal,end:rows.length-1,limit:Math.round(43+rows.length*1.2-difficulty*15)};
   }
   function campaign(i) {
-    return build(...courses[i], Math.floor(i/5), i/39, 4110+i*137);
+    const level=build(...courses[i], Math.floor(i/5), i/39, 4110+i*137);
+    if(i===2) level.task='truck';
+    if(i===16) level.task='logs';
+    return level;
   }
   function classic(round) {
     const level = build('Neun Leben', 'cF.bUm.s.Tl.1L', [-2,1,3],0,round%8,Math.min(1.55,round*.16),224+round);
@@ -286,6 +289,7 @@
   // Time trials and collections have one catalogue: 0–39 short, 40–47 long.
   function challenge(mode,index) {
     const level=index<courses.length?campaign(index):adventure(index-courses.length);
+    delete level.task;
     if(mode==='race') {
       level.items=level.items.filter(item=>item.kind==='fish');
       level.limit=Infinity;

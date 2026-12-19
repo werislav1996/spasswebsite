@@ -50,6 +50,16 @@ small,.kicker{text-transform:uppercase;font-size:12px;font-weight:950;letter-spa
 .big{font-size:37px;margin:4px 0 11px}
 .line{border-top:1px solid #d3d4c7;padding:13px 1px;text-align:left}
 .line b{color:#187b72}
+.line.missed b{color:#7b5642}
+span.task{display:block;max-width:39em;margin-inline:auto;line-height:1.3;text-wrap:balance;font-size:.94em;font-weight:650}
+span.task b{display:block;margin-bottom:.2em;font-weight:950;color:#166866}
+#message .task b{color:#ffda5b}
+@media(max-height:550px){
+  #card:has(.line.task) .line{padding:5px 1px;font-size:14px}
+  #card:has(.line.task) .big{font-size:23px;margin:0}
+  #card:has(.line.task) p{font-size:14px;margin:5px 0 9px}
+  #card:has(.line.task) .action{font-size:16px;min-height:44px;margin-top:9px;padding:7px 12px 10px}
+}
 .rowbtn{justify-content:space-between}
 .rowbtn strong{color:#1a806e;font-size:15px}
 .helptext{text-align:left}

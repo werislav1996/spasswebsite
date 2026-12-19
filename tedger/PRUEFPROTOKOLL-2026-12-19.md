@@ -1,0 +1,90 @@
+# TEDGER · Prüfprotokoll vom 19. Dezember 2026
+
+**Ergebnis** · Alle 480 Müllwagenfahrten endeten auf Reihe 10 ohne Verlust. In 45 Fällen entfiel der unberechtigte Bonus. Alle 30 sauberen knappen Querungen behielten ihre 50 Punkte. Die grösste gemessene Abweichung einer aufgesetzten Pfote vom Tauchstamm betrug 0,01626 Welteinheiten bei einem Zielwert von höchstens 0,03.
+
+Geprüft wurde das lokale Spiel `tedger/index.html` in `werislav1996/spasswebsite`. Die TEDGER-Dateien und Tests entsprachen zu Beginn dem lokalen Stand von `origin/main` bei `e06e4ac97b67`. Der Ausgangsblob von `tedger/engine.js` war `0456492d3a5991c5d520b612739f35348ba216ac`. Der lokale Hauptzweig hatte bereits abweichende, uncommittete Dateien. Der Patch bezieht sich auf den vorgefundenen TEDGER-Stand. Er enthält keine Änderungen an anderen Spielen, gemeinsamen Assets oder am Katalog.
+
+## Level 3 · Der gelbe Riese
+
+Für jede Wartezeit von 0 bis 479 Ticks startete eine neue Simulation. Der Weg zu Ufer 8 war ↑ ↑ ← ← ← ↑ ↑ ↑ → ↑ ↑ ↑. Nach der Pause folgten zwei Sprünge nach oben. Die Tabelle zählt nur die Ereignisse `shield` und `near`. Sprung- und Landetöne bleiben unberücksichtigt. Die Häufigkeiten gelten ausschliesslich für diese Eingabefolge.
+
+| Ergebnis von Ufer 8 bis 10 | Vorher | Nachher | Punkte vorher | Punkte nachher |
+| --- | ---: | ---: | ---: | ---: |
+| Karton verbraucht | 211 | 256 | 20 | 20 |
+| Karton verbraucht und Bonus | 45 | 0 | 70 | entfällt |
+| Sauber knapp vorbei | 30 | 30 | 70 | 70 |
+| Freie Lücke | 194 | 194 | 20 | 20 |
+| Summe der Fahrten | 480 | 480 | | |
+
+Ted hatte vor dieser Querung jeweils schon einen Bonus und 355 Punkte. Zwei neue Reihen bringen 20 Punkte. Nur das bestätigte `near` erhöht `nearCount` und bringt weitere 50 Punkte.
+
+| Pause in Ticks | Ereignisse vorher → nachher | Punktezuwachs vorher → nachher | Zähler ab Ufer 8, vorher / nachher | «Eine Schnurrhaarbreite» am Napf |
+| ---: | --- | ---: | --- | --- |
+| 0 | Karton → Karton | 20 → 20 | 1→1 / 1→1 | Verpasst |
+| 95 | Karton und Bonus → Karton | 70 → 20 | 1→2 / 1→1 | Verpasst |
+| 110 | Bonus → Bonus | 70 → 70 | 1→2 / 1→2 | Erfüllt |
+| 120 | Frei → frei | 20 → 20 | 1→1 / 1→1 | Verpasst |
+
+Ab Reihe 10 erreichten alle vier Läufe mit ↑ → → → → den Napf. Im Browser ergaben 95 und 110 Warteticks 835 beziehungsweise 885 Punkte und zwei Fischli. Das Ergebnis zeigte einen beziehungsweise zwei Beinaheunfälle. Beim Treffer knickte der Karton an der Kontaktposition ein und war nach 16 Ticks verschwunden. Kein zweiter Bonus, Klang oder Erleichterungseffekt.
+
+## Tauchstamm und Landung
+
+Der Browser-Test `contact_geometry` liest die transformierten Geometrien aller vier Pfotenballen und die Oberseite der gezeichneten Holzinstanz aus Three.js aus. Gemessen wurde mit neutraler Körperhaltung in 1280 × 720 und 390 × 844, jeweils in der Mitte und an beiden nutzbaren Rändern (±1,315). Für diese Messreihe lag der Mittelpunkt bei x = 0 und die Simulationszeit bei 0. Die Phasen der Stämme wurden gezielt gesetzt. Die Fehler sind die jeweiligen Maxima beider Formate und aller Messpositionen.
+
+| Tiefe | Holzoberseite in Welteinheiten | Fehler beim Abtauchen | Fehler beim Auftauchen | Halt |
+| ---: | ---: | ---: | ---: | --- |
+| 0,00 | 0,3900 | 0,01355 | 0,01286 | ja |
+| 0,25 | 0,2000 | 0,00887 | 0,01577 | ja |
+| 0,50 | 0,0100 | 0,00653 | 0,01618 | ja |
+| 0,54 | −0,0204 | 0,00750 | 0,01626 | ja |
+| 0,56 | −0,0356 | entfällt | entfällt | nein |
+
+Im Fahrversuch mit Phase 2 war Ted bei Tick 70 mit Tiefe 0,50 genau in der Stammmitte. Die Auflage lag mit Wellenbewegung bei 0,00530. Bei Tick 71 trat der Wasserverlust ein. Die Verlustanimation begann auf der letzten Auflagehöhe. Separate Simulationen prüften 0,5499 und 0,5501 in beiden Richtungen sowie beide Ränder und Punkte knapp ausserhalb.
+
+Alle 15 Prognosen eines Seitensprungs stimmten bei Strömung in beiden Richtungen, Tauchstamm, Rollbändern und Rolltreppe mit Position und Zeit beim Aufsetzen überein. Die Zeitlupe lief vor, während oder nach dem Sprung aus. Auch die Begrenzung am Bandende wurde geprüft. Im Browser erschienen acht Leuchtsegmente für vier Ecken über tragenden Flächen. Über der Lücke gab es auch mit Ring keine Markierung. Die Ecken sagen keinen freien Verkehr voraus.
+
+## Level 17 · Unter Wasser
+
+`E.route(L.campaign(16),0,true)` lieferte einen Weg, den `replay` in einem neuen Zustand nachspielte. Der Lauf endete nach 449 Ticks mit drei Fischli, 900 Punkten und erfüllter Aufgabe «Trockene Pfoten».
+
+| Reihe | Landetick | Abstand zur Stammmitte | Erlaubt | Auflagehöhe |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 51 | 1,239 | 1,315 | 0,39800 |
+| 8 | 207 | 0,622 | 1,315 | 0,40413 |
+
+Ohne die erste Pause verfehlte Ted den ersten Tauchstamm. Bei einem weiteren Lauf holte Ted auf Reihe 4 den Karton und verfehlte ein Boot. Trotz drei Fischli, beiden Stammlandungen und Zieleinlauf blieb die Aufgabe verpasst. Die Aufgaben vergeben keine eigenen Punkte. Die Zeitrennen und die Fischli-Jagd enthalten keine Aufgaben.
+
+Die separat mitgelieferte Aufnahme `TEDGER-Tauchphase.webm` zeigt einen weiteren Versuch. Nach der Landung auf Reihe 8 bleibt Ted stehen. Bei Tick 339 trägt ihn der Stamm noch (Tiefe 0,537), bei Tick 340 verliert er den Halt (0,587). Die stumme Chrome-Aufnahme dauert 6,17 Sekunden bei 30 Bildern/s. Zoom, Messanzeige und die Wiedergabe mit Vierteltempo ab Tick 320 gehören nur zur Aufnahme.
+
+## Ausgeführte Prüfungen
+
+Windows, Node.js 24.15.0, Python 3.10.11, Playwright 1.63.0, Chrome 159.0.8154.108, AMD Radeon 740M über ANGLE und Direct3D 11. Für alle Befehle ist der Repository-Stamm das Arbeitsverzeichnis.
+
+| Prüfpunkte | Status | Nachweis |
+| --- | --- | --- |
+| M1, M3, M4, M8, T8 | Bestanden | `node --test tests/tedger.test.cjs` vor der Änderung 9/9, danach 21/21. Alle bisherigen Tests bleiben erhalten. Die Ergänzungen prüfen unter anderem beide Kontaktfolgen, Schonzeit, Rückweg, spätes Ankommen auf dem Förderband, Doppelsprung, Ring und Zugwarnschwelle. |
+| M2, M7, M9, T8 | Bestanden | `node --test tests/tedger.test.cjs tests/tedger-adventure.test.cjs` mit 28/28 Tests. Alle 40 Kampagnenwege mit drei Fischli, mindestens 10 von 13 erfolgreichen Startversätzen pro Kurs, acht Abenteuer, alle 49 Speicherinseln, je 48 Zeitrennen und Fischli-Jagden, 16 klassische Runden, 512 Endlosabschnitte und 100 Tages-Seeds. |
+| A2–A6, P1–P5, T1, T2 | Bestanden | `python tests/tedger-browser.py` mit Tastatur, emulierten Wischgesten und in den Einstellungen zugeschalteten Tasten bei 390 × 844 und 844 × 390. Halten, Loslassen, Touch-Abbruch, Fokusverlust, Pause, Rückkehr, Neustart, beide Aufgaben, Ergebnis und Karton geprüft. Menü von 320 × 568 bis 1440 × 900. |
+| M1, P2, P3, T3 | Bestanden | Bei kontrollierten 30, 60 und 120 Bildaufrufen in einer Sekunde jeweils 60 Simulationsticks, zwei Landungen in Tick 15 und 30. Nur die erste weitere Richtung wurde gepuffert. Kurze Live-Stichprobe über 41 Bildabstände bei 1280 × 720 mit 60 Bildern/s, 70 Zeichenaufrufen und 98 464 Dreiecken. |
+| P3, P4 | Bestanden | Der Browser zählte Web-Audio-Starts und Ereignisse für Absprung, trockene Landung, Holz, Ring und Wasserverlust. Kein wiederholter Ton bei Mitfahrt und kein doppeltes Platschen. Stumm entstanden keine neuen Audioquellen. Die Blasen blieben sichtbar. |
+| A1, A8, T4, T5, T7 | Bestanden | Lokales HTTP, direkter Dateistart bei gesperrtem Speicher, synthetischer Altspielstand, Neuladen, Checkpoint, Bestzeiten, unveränderte Schlüssel von `tedger.v1` und Erhalt eines fremden Eintrags. Der abschliessende Browserlauf meldete keine Skript- oder HTTP-Fehler. |
+| A9, D1–D4 | Bestanden | Projektregeln und Spieleintrag mit Katalog, Anleitung und Code verglichen. TEDGER-Diff und Suchanker geprüft. Alle JavaScript-Dateien unter `tedger/` mit `node --check` geprüft. |
+| T1–T3, P4 | Nicht geprüft | Physische Mobilgeräte, echte 30-/120-Hz-Displays, weitere Browser, längere Leistungsmessungen und Klang über Lautsprecher. Emulierte Berührungen und kontrollierte Bildintervalle belegen keine Hardwarelatenz oder subjektive Klangqualität. |
+| A7, T7 | Nicht geprüft | Kein erneuter vollständiger Katalogtest und keine Prüfung einer veröffentlichten Website. Der Einstieg und die gemeinsamen Dateien sind unverändert. |
+| M5, M6, M10 | Nicht zutreffend | Keine neuen Rätsel, Bosskämpfe oder Mehrspielerfunktionen im Auftrag. |
+
+## Geänderte Dateien und Suchanker
+
+| Datei | Suchanker |
+| --- | --- |
+| `tedger/engine.js` | `support`, `landing`, `hopBase`, `launch`, `lose`, `collisions`, `footing`, `bank`, `task`, `revive`, `copy` |
+| `tedger/levels.js` | `campaign`, `challenge` |
+| `tedger/art.js` | `platform`, `logDeck` |
+| `tedger/scene.js` | `ground`, `playScene`, `arrival` |
+| `tedger/cat.js` | `pose`, `boxPose`, `paws.forEach`, `tail.forEach` |
+| `tedger/game.js` | `assignment`, `input`, `simulate`, `frame`, `hud`, `result`, `help` |
+| `tedger/sound.js` | `play`, `environment` |
+| `tedger/style.css` | `span.task`, `.line.missed`, `#card:has(.line.task)` |
+| `tests/tedger.test.cjs` | `truck`, `lane`, `replay`, `Tauchstamm`, `Landepunkt`, `Trockene Pfoten` |
+| `tests/tedger-browser.py` | `mobile`, `timing`, `tasks`, `contact_geometry` |
+| `tedger/README.md` und dieses Prüfprotokoll | Start und Steuerung, Suchanker, Prüfung vom 19. Dezember 2026 |

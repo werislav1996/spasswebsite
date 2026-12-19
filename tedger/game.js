@@ -4,7 +4,9 @@
   const icon=(id,cls='')=>'<svg aria-hidden="true" class="'+cls+'"><use href="#i-'+id+'"/></svg>';
   const button=(id,label,cls='action')=>'<button class="'+cls+'" data-do="'+id+'">'+label+'</button>';
   const back=(id='home',label='Zurück')=>button(id,label,'flat');
-  const line=(label,value)=>'<div class="line"><span>'+label+'</span><b>'+value+'</b></div>';
+  const line=(label,value,cls='')=>'<div class="line'+(cls?' '+cls:'')+'"><span>'+label+'</span><b>'+value+'</b></div>';
+  const assignment=task=>task?'<span class="task"><b>Freiwillig · '+task.name+'</b>'+task.description+'</span>':'';
+  const nearText='Knapp vorbei! +50';
   const paws=n=>'<span class="paws" aria-label="'+n+' von 3 Pfoten">'+[1,2,3].map(i=>icon('paw',i<=n?'won':'')).join('')+'</span>';
   const modes={adventure:'Abenteuer',campaign:'Kampagne',classic:'Klassisch',race:'Zeitrennen',
     fish:'Fischli-Jagd',endless:'Endlos',daily:'Tagesroute'};
@@ -67,7 +69,7 @@
     console.error(error);return;
   }
   let run=null,s=null,stage='home',page=Math.max(0,Math.floor(data.marks.findIndex(n=>!n)/5));
-  let queue=[],held='',swipe=null,clock=0,age=0,talk=0,fear=0,relief=0,acc=0,previous=performance.now(),lastText='';
+  let queued='',held='',swipe=null,clock=0,age=0,talk=0,fear=0,relief=0,acc=0,previous=performance.now(),lastText='';
   let oldWarning='',lastComment=0;
   let selection=Math.max(0,data.journeys.findIndex(n=>!n)),picker='campaign',toastTime=0;
   const tile=(id,symbol,label,arrow=true)=>button(id,icon(symbol,'art')+'<span>'+label+'</span>'+(arrow?icon('go','go'):''),'tile'+(id==='adventure'?' primary':''));
@@ -80,7 +82,7 @@
     $('volume').parentNode.parentNode.setAttribute('aria-label',data.sound?'Ton ausschalten':'Ton einschalten');
   }
   volume();
-  function clearInput(){queue=[];held='';swipe=null;acc=0;}
+  function clearInput(){queued='';held='';swipe=null;acc=0;}
   function modal(id,kicker,heading,content,focus='button') {
     clearInput();stage=id;
     $('card').classList.toggle('atlas',id==='map');
@@ -153,19 +155,20 @@
   }
   function help() {
     modal('help','Spielanleitung','Ab zum Napf!',
-      '<div class="helptext"><p><b>Ein Feld pro Sprung.</b> Wische in die gewünschte Richtung oder nutze WASD und die Pfeiltasten. Unter Einstellungen findest du Richtungstasten fürs Display.</p>'+
-      '<p>Auf Wasser und Bändern fährst du mit. Blasen warnen vor dem Abtauchen. Auf Eis gleitet Ted bis zur Feldmitte. Eine knappe Überquerung bringt am nächsten sicheren Ufer 50 Punkte.</p>'+
+      '<div class="helptext"><p><b>Ein Feld pro Sprung.</b> Wische oder nutze WASD und die Pfeiltasten. Im Flug merkt sich Ted eine weitere Richtung. Unter Einstellungen kannst du Bildschirmtasten und Wiederholen beim Gedrückthalten einschalten.</p>'+
+      '<p>Stämme und Bänder tragen dich mit. Blasen warnen vor dem Abtauchen. Die vier Ecken zeigen, wo du voraussichtlich Halt findest. Achte trotzdem auf den Verkehr. Auf Eis gleitet Ted bis zur Feldmitte.</p>'+
+      '<p><b>Knapp vorbei!</b> Springst du knapp an einem Fahrzeug vorbei, gibt es am nächsten neuen Ufer 50 Punkte. Jeder Treffer auf dem Weg dorthin streicht den Bonus, auch mit Karton oder in der Schonzeit.</p>'+
       '<p><b>Rastinseln.</b> Gelbe Pfeile tragen Ted zur grünen Pausemarke in der Mitte oder am Rand. Du kannst unterwegs abspringen oder die nächste Lücke dort abwarten.</p>'+
       '<p><b>Abenteuer.</b> Die türkisfarbene Insel mit dem kleinen Napf speichert deinen Abschnitt. Du hast fünf Leben und erhältst an jeder neuen Insel eines zurück. Die Karte lässt dich am letzten Napf weiterspielen.</p>'+
       '<p>Der markierte Durchgang bleibt frei. Beim Blitz öffnet sich eine Abkürzung. Tritt auf gelbe Druckplatten, um Tore zu öffnen. Bei Maschinen heisst Grün los, Gelb schnell weg und Rot warten. Ampeln gelten für die Autos.</p>'+
       '<p><b>Zeitrennen</b> misst deine Zeit ohne Hilfsdosen. In langen Rennen kostet jeder Unfall drei Sekunden. Bei der <b>Fischli-Jagd</b> geht es erst weiter, wenn du den Fisch auf deiner Insel hast.</p>'+
-      '<p><b>Eine Pfote</b> für den Napf, zwei mit mindestens einem Fischli, drei mit allen Fischlis. Im klassischen Spiel füllst du pro Runde drei Näpfe.</p>'+
+      '<p><b>Eine Pfote</b> für den Napf, zwei mit mindestens einem Fischli, drei mit allen Fischlis. Die freiwilligen Aufgaben in Level 3 und 17 gelten nur für diesen Versuch und bringen keine Extrapunkte. Im klassischen Spiel füllst du pro Runde drei Näpfe.</p>'+
       '<p>Die Dosen mit Kreuz helfen dir. Violett bremst die Welt, Rot zieht Fischlis an, Braun schützt vor einem Treffer. Blau löst bei einer verpassten Plattform einen Doppelsprung aus, Türkis lässt dich schwimmen und Gold verdreifacht Punkte für Felder und Fischlis.</p>'+
       '<p>Pause mit P oder Esc. R startet einen neuen Versuch. Tageswechsel um Mitternacht in Zürich.</p></div>'+button(run?'pause':'home','Verstanden','action primary'));
   }
   function pause() {
     if(!run || stage==='result' || stage==='summary') return;
-    modal('pause',modes[run.mode],'Pause',button('resume','Weiterspielen','action primary')+
+    modal('pause',modes[run.mode],'Pause',assignment(E.task(s))+button('resume','Weiterspielen','action primary')+
       button('retry','Neu starten')+button('settings','Einstellungen')+button('help','Spielanleitung')+back('home','Hauptmenü'));
   }
   function start(mode,index=0,resume=false) {
@@ -186,6 +189,8 @@
       level.goals=level.goals.filter(x=>!run.done.includes(x));
     } else level=E.generate(seed,section,startX,mode==='daily');
     s=E.create(level,startX);
+    run.intro=assignment(E.task(s));
+    $('message').replaceChildren();
     if(wet)s.wetUntil=6*E.HZ;
     if(resume) {
       const trail=data.trails[index];
@@ -207,7 +212,6 @@
   }
   function bankReached() {
     run.lives=Math.min(5,run.lives+1);
-    toast('Napf '+s.checkpoint+' erreicht · '+s.level.sections[s.checkpoint].title);
     if(run.mode!=='adventure')return;
     const {checkpoint,ticks,t,mask,score,unlocked,nearCount,nearBank,until}=s;
     if(number(data.trails[run.index]?.checkpoint)>checkpoint)return;
@@ -269,12 +273,14 @@
     if(mode==='endless' && s.win) {
       run.distance+=s.level.end;run.score+=s.score;run.section++;load(s.x);return;
     }
+    const task=E.task(s);
     const rating=s.win && ['campaign','adventure'].includes(mode)?'<div class="big">'+paws(grade())+'</div>':'';
     const next=s.win && timedMode(mode) && index<(mode==='adventure'?7:mode==='campaign'?39:47);
     const label=mode==='endless'?run.distance+s.furthest+' Felder':run.score+s.score+' Punkte';
     const h=s.win?(mode==='campaign'&&index===39 || s.level.adventure===7?'Festmahl!':'Napf erreicht!'):s.reason==='time'?'Zeit abgelaufen':mode==='classic'?'Neun Leben später …':'Knapp daneben!';
     modal('summary',modes[mode],h,rating+(data.comments?'<p>«'+run.comment+'»</p>':'')+
       line(label,s.fish+' / '+totalFish()+' Fischlis')+(s.nearCount?line('Beinaheunfälle × '+s.nearCount,'+'+50*s.nearCount):'')+
+      (task?line(task.name,task.complete?'Erfüllt':'Verpasst',task.complete?'task':'task missed'):'')+
       (s.win&&timedMode(mode)?line(run.record?'Neue Bestzeit!':'Deine Zeit',duration(elapsed()))+(!run.record?line('Bestzeit',bestTime(mode,index)):''):'')+
       (next?button('advance','Nächstes Level','action primary'):'')+
       (!s.win&&mode==='adventure'&&data.trails[index]?button('continue','Ab Checkpoint','action primary'):'')+
@@ -323,8 +329,8 @@
   });
   function input(dir) {
     if(stage!=='run')return;
-    if(!s.jump && !queue.length)E.launch(s,dir);
-    else if(!queue.length)queue.push(dir);
+    if(s.jump)queued ||= dir;
+    else E.launch(s,dir);
   }
   const keys={w:'up',s:'down',a:'left',d:'right',arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right'};
   addEventListener('keydown',ev=>{
@@ -412,7 +418,11 @@
     const restHint=!island?'':here.island && E.restTarget(here,s.x)===s.x?'Sicherer Rastplatz':
       island==='middle'?'Grüne Rastinsel in der Mitte':'Grüne Rastinseln am Rand';
     const msg=stage==='result'?'':alert||guide||sideHint||restHint||(s.ticks<265 && !s.furthest && !s.jump?help:'');
-    if($('message').textContent!==msg) {
+    if(run.intro && stage==='run' && !s.jump && !alert) {
+      if(!$('message').firstElementChild) {
+        $('message').className='';$('message').innerHTML=run.intro;
+      }
+    } else if($('message').textContent!==msg) {
       $('message').textContent=msg;$('message').className=msg && msg===alert?'warn':'';
     }
     const active=L.powerNames.flatMap((name,i)=>E.active(s,i)?[name+' '+Math.ceil((s.until[i]-s.ticks)/60)+' s']:[]);
@@ -421,37 +431,53 @@
     if($('effect').textContent!==txt)$('effect').textContent=txt;
   }
   function simulate() {
-    if(!s.jump) {
-      const dir=queue.shift()||(data.hold?held:'');
-      if(dir)E.launch(s,dir);
-    }
+    if(!s.jump && data.hold && held)E.launch(s,held);
     E.tick(s);
+    // Consume only the first buffered direction, after footing and any automatic double jump.
+    if(!s.jump && queued) {
+      E.launch(s,queued);
+      queued='';
+    }
+    let notice='';
     for(const key of s.signals) {
       audio.play(key);
+      if(key==='hop')run.intro='';
       if(key==='horn'){fear=1;say(quote(key));}
-      if(key==='near'){relief=1;say(quote(key));toast('Knapp vorbei! +50');}
-      if(key==='checkpoint')bankReached();
-      if(key==='plate')toast('Tor geöffnet!');
+      if(key==='near'){relief=1;say(quote(key));}
+      if(key==='shield') {
+        relief=talk=0;$('bubble').hidden=true;
+        if($('toast').textContent.includes(nearText))$('toast').hidden=true;
+      }
+      if(key==='checkpoint') {
+        bankReached();
+        notice='Napf '+s.checkpoint+' erreicht · '+s.level.sections[s.checkpoint].title;
+      }
+      if(key==='plate')notice='Tor geöffnet!';
       if(key==='fish'||key==='burger')say(quote(key));
       if(key==='hop' && s.level.rows[s.row].ice)say(quote('ice'));
     }
+    if(s.signals.includes('near'))notice=notice?notice+' · '+nearText:nearText;
+    if(notice)toast(notice);
     s.signals.length=0;
     if(s.ticks>lastComment+380 && s.idle>230) {say(quote(s.furthest?'idle':'start'));audio.play('mew');lastComment=s.ticks;}
     if(s.win||s.reason)finish();
   }
   let lastDraw=0;
   function frame(now) {
-    const dt=Math.min(.25,(now-previous)*.001);
+    const dt=E.clamp((now-previous)*.001,0,.25);
     previous=now;
     if(document.hidden){requestAnimationFrame(frame);return;}
-    if(stage==='run'||stage==='result'||!s) clock+=dt;
-    fear=Math.max(0,fear-dt*2.45);relief=Math.max(0,relief-dt);
-    if(talk>0 && (talk-=dt)<=0) $('bubble').hidden=true;
-    if(toastTime>0 && (toastTime-=dt)<=0)$('toast').hidden=true;
+    if(stage==='run'||stage==='result'||!s) {
+      clock+=dt;
+      fear=Math.max(0,fear-dt*2.45);relief=Math.max(0,relief-dt);
+      if(talk>0 && (talk-=dt)<=0) $('bubble').hidden=true;
+      if(toastTime>0 && (toastTime-=dt)<=0)$('toast').hidden=true;
+    }
     if(stage==='run'){
       acc+=dt*E.HZ;
-      while(acc>=1 && stage==='run'){acc-=1;simulate();}
-      audio.environment(s);hud();
+      // Rounded frame timestamps can miss an exact tick boundary by a few ulps.
+      while(acc>=1-1e-9 && stage==='run'){acc-=1;simulate();}
+      if(stage==='run'){audio.environment(s);hud();}
     } else if(stage==='result' && (age+=dt)>(s.win?(s.level.sections?1.62:.94):.68)) result();
     if(now-lastDraw>=(data.eco?32:s && stage==='run'?0:1000/45)) {
       view.draw(s,clock,{age,fear,relief,hat:data.hat,done:run?.done,

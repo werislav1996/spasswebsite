@@ -14,6 +14,8 @@
       scene.add(m); batches[name]=m;
     }
     batch('box',new T.BoxGeometry(),4800);
+    batch('logDeck',new T.BoxGeometry(),80);
+    batches.logDeck.name='Stamm · Trittfläche';
     batch('lamp',new T.BoxGeometry(),1400,glow,false);
     batch('ball',new T.SphereGeometry(.5,12,8),1800);
     batch('rock',new T.DodecahedronGeometry(.5),1200);
@@ -35,7 +37,7 @@
     function at(x=0,y=0,z=0,d=1,scale=1,angle=0) {ox=x;oy=y;oz=z;dir=d;k=scale;yaw=angle;}
     function grow(key,old) {
       batch(key,old.geometry,old.instanceMatrix.count*2,old.material,old.castShadow);
-      const fresh=batches[key];
+      const fresh=batches[key];fresh.name=old.name;
       fresh.count=old.count;
       fresh.setColorAt(0,tint);
       fresh.instanceColor.array.set(old.instanceColor.array);
@@ -88,7 +90,7 @@
       cyl(x-.33,.45,0,.08,.42,.08,c,0,0,.39);
     }
     function platform(r,t,warn) {
-      const len=r.len, a=len/2, c=r.color;
+      const len=r.len, a=len/2, c=r.color,deck=TedEngine.deckHeight(r);
       if(r.water) {
         // Broken bands of reflected hull colour and foam move with this platform.
         const surface=-.049-oy;
@@ -101,7 +103,7 @@
       }
       if(r.key==='crane') {
         box(0,.12,0,len,.23,.83,ink);
-        box(0,.24,0,len,.06,.82,c);
+        box(0,deck-.03,0,len,.06,.82,c);
         for(const s of [-1,1]) {
           box(s*(a-.14),1.12,-.33,.045,1.82,.045,ink);
           box(s*(a-.14),.16,.418,.23,.14,.022,gold,0,0,.44);
@@ -110,34 +112,52 @@
         box(0,2.26,-.33,.11,.4,.11,ink);
       } else if(r.key==='ferry') {
         box(0,.054,0,len,.28,.88,c);
-        box(0,.214,0,len-.08,.063,.88,milk);
+        box(0,deck-.0315,0,len-.08,.063,.88,milk);
         box(-a+.36,.42,-.18,.65,.42,.45,milk);box(-a+.36,.48,-.18,.66,.17,.48,glass);
         cyl(-a+.36,.77,-.18,.18,.35,.18,red);
         for(let i=-1;i<=1;i++) cyl(i,.09,.449,.19,.07,.19,ink,PI/2);
         for(let j=-2;j<=2;j++) box(j*.47+.26,.259,0,.06,.026,.58,0x6fb8c3);
       } else if(r.key==='l'||r.key==='dive') {
-        cyl(0,.085,0,.61,len,.61,c,0,0,PI/2);
+        // The trunk is planed flat across the paw span. Its cap and both
+        // landing probes share the same local datum, even under water.
+        cyl(0,.065,0,.61,len,.7,c,0,0,PI/2);
+        part('logDeck',0,deck-.049,0,len,.098,.69,c);
         for(const s of [-1,1]) {
-          cyl(s*a,.085,0,.51,.021,.51,0xf1b46a,0,0,PI/2);
-          cyl(s*(a+.014),.085,0,.32,.022,.32,0xc27b40,0,0,PI/2);
-          cyl(s*a*.66,.085,0,.619,.07,.619,0x774731,0,0,PI/2);
+          cyl(s*a,.065,0,.51,.021,.59,0xf1b46a,0,0,PI/2);
+          cyl(s*(a+.014),.065,0,.32,.022,.36,0xc27b40,0,0,PI/2);
+          cyl(s*a*.66,.065,0,.619,.07,.71,0x774731,0,0,PI/2);
+          box(s*a*.66,deck-.043,0,.07,.094,.7,0x774731);
         }
-        box(.18,.374,0,len*.55,.018,.062,0xe19854);
-        if(warn) {
-          for(let j=-1;j<=1;j++) ball(j*.49,.38+(t*1.6+j*.3)% .56,.28,.13,.13,.13,0xdbffff);
-          lamp(0,.48,0,1.38,.065,.095,sin(t*16)>0?red:gold);
+        box(.18,deck+.002,0,len*.55,.008,.062,0xe19854);
+        if(r.key==='dive' && warn) {
+          // The bubbles break at the waterline even when the wood is hidden.
+          const water=-.049-oy,afloat=TedEngine.afloat(r,t);
+          if(!afloat && deck>water-.045) {
+            box(0,deck+.015,0,len+.02,.015,.73,0x21afb9);
+            lamp(sin(t*5)*.4,deck+.026,.17,.59,.009,.033,0x99f5ea);
+          }
+          for(const side of [-1,1]) {
+            for(let i=0;i<3;i++) {
+              const f=(t*1.73+i/3+(side+1)*.11)%1;
+              const x=side*(a-.36+.12*sin(8*f+i)),y=Math.max(deck,water)+f*.56;
+              const d=.085+.093*(1-f);
+              ball(x,y,.29,d,d,d,0xc8ffff);
+              lamp(x-.021,y+d*.34,.29+d*.28,.049,.033,.043,0xffffff);
+            }
+            if(afloat) lamp(side*.8,deck+.018,.2,.68,.021,.085,sin(t*16)>0?red:gold);
+          }
         }
       } else if(r.key==='i'||r.key==='aBoat'||r.key==='rapid') {
-        box(0,.06,0,len-.29,.21,.67,0xa65d37);
+        box(0,deck-.1575,0,len-.29,.315,.67,0xa65d37);
         for (const s of [-1,1]) {
           cyl(0,.17,s*.32,.22,len-.3,.22,c,0,0,PI/2);
           ball(s*(a-.17),.17,0,.45,.3,.85,c);
-          box(s*.4,.23,0,.18,.06,.64,milk);
+          box(s*.4,deck-.026,0,.18,.06,.64,milk);
           if(r.key==='aBoat') box(s*.07,.29,s*.29,.07,.05,.85,0x78442c,0,.8);
         }
       } else {
         box(0,.04,0,len,.21,.77,0x865337);
-        for(let j=0;j<floor(len*4);j++) box(-a+.14+j*.25,.19,0,.232,.085,.8,j%2?c:0xe9ae67);
+        for(let j=0;j<floor(len*4);j++) box(-a+.14+j*.25,deck-.0425,0,.232,.085,.8,j%2?c:0xe9ae67);
         for(const s of [-1,1]) box(0,.24,s*.28,len,.024,.05,0x875135);
       }
     }
