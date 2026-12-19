@@ -99,6 +99,7 @@ class Sound {
   constructor(settings) {
     this.settings = settings;
     this.nextBeat = 0;
+    this.sources = new Set();
   }
   unlock() {
     if (!window.AudioContext) return;
@@ -112,6 +113,7 @@ class Sound {
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   }
   sync() {
+    if (this.settings.mute) this.stop();
     if (this.ctx)
       this.volume.gain.setTargetAtTime(
         this.settings.mute ? 0 : this.settings.volume / 100,
@@ -119,7 +121,19 @@ class Sound {
         0.015
       );
   }
+  stop() {
+    this.scene?.stop();
+    for (const source of this.sources) source.stop();
+    this.sources.clear();
+  }
+  start(source, at, duration) {
+    this.sources.add(source);
+    source.onended = () => this.sources.delete(source);
+    source.start(at);
+    source.stop(at + duration);
+  }
   clip(name, gain = 0.5, rate = 1) {
+    if (this.settings.mute) return;
     this.scene?.play(name, gain, { rate, variant: 0.1, room: 0.18 });
   }
   tone(from, to, len, delay = 0, wave = 'sine', gain = 0.15) {
@@ -132,17 +146,35 @@ class Sound {
     osc.frequency.setValueAtTime(from, start);
     osc.frequency.exponentialRampToValueAtTime(to, start + len);
     envelope.gain.setValueAtTime(0.001, start);
-    envelope.gain.linearRampToValueAtTime(gain, start + 0.009);
+    envelope.gain.linearRampToValueAtTime(gain, start + Math.min(0.009, len * 0.06));
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + len);
     osc.connect(envelope).connect(this.volume);
-    osc.start(start);
-    osc.stop(start + len + 0.01);
+    this.start(osc, start, len + 0.01);
+  }
+  // Ein kurzer, abwärts gefilterter Luftzug. Der Puffer wird beim ersten Leerschlag erzeugt.
+  air() {
+    const ctx = this.ctx, t = ctx.currentTime;
+    if (!this.noise) {
+      this.noise = ctx.createBuffer(1, Math.ceil(0.1 * ctx.sampleRate), ctx.sampleRate);
+      const data = this.noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    source.buffer = this.noise;
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2400, t);
+    filter.frequency.exponentialRampToValueAtTime(360, t + 0.09);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.38, t + 0.022);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+    source.connect(filter).connect(gain).connect(this.volume);
+    this.start(source, t, 0.1);
   }
   melody(notes, speed = 0.09, gain = 0.17) {
     notes.forEach((f, i) => this.tone(f, f, 0.32, i * speed, 'triangle', gain));
   }
   background(arena) {
-    if (!this.ctx || !this.settings.ambient || this.ctx.currentTime < this.nextBeat) return;
+    if (!this.ctx || this.settings.mute || !this.settings.ambient || this.ctx.currentTime < this.nextBeat) return;
     this.nextBeat = this.ctx.currentTime + 2.35;
     const base = [392, 330, 262, 440, 294, 494, 311, 349][arena];
     this.melody([base, base * 1.5, base * 2, base * 1.5], 0.16, 0.035);
@@ -153,7 +185,8 @@ class Sound {
     });
     this.scene.play('clunk', 0.07, { x: -0.2, wait: 1.4 });
   }
-  play(type, kind) {
+  play(type, kind, targets = 1) {
+    if (!this.ctx || this.settings.mute) return;
     switch (type) {
       case 'switch':
         this.clip('switch');
@@ -170,27 +203,35 @@ class Sound {
         this.melody([523, 659, 784, 1047], 0.07);
         break;
       case 'spawn':
-        this.tone(170, 710, 0.135, 0, 'triangle', 0.07);
-        this.clip('slide', 0.1, 1.6);
+        // Die Klinke löst sich, die Feder schnellt nach oben.
+        this.tone(1360, 590, 0.022, 0, 'triangle', 0.09);
+        this.tone(220, 790, 0.105, 0.006, 'triangle', 0.09);
         break;
       case 'miss':
-        this.tone(175, 52, 0.14);
-        this.clip('wood2', 0.37);
-        break;
-      case 'hit':
-        this.tone(260, 47, 0.105, 0, 'sine', 0.42);
-        this.tone(120, 380, 0.088, 0.045, 'triangle', 0.24);
-        this.clip('wood', 0.36, 1.28);
-        if (kind === 'ted') {
-          this.clip('mew', 0.94);
-          this.melody([392, 311, 196], 0.13);
-        } else if (kind === 'gold') this.melody([740, 988, 1319, 1760]);
-        else {
-          const f = { martin: 320, diana: 920, lara: 570 }[kind];
-          this.tone(f, f * 0.38, 0.21, 0.027, 'triangle', 0.16);
-          this.melody([f * 1.5, f * 2], 0.062, 0.11);
+        if (kind === 'shield') {
+          this.tone(640, 190, 0.07, 0, 'triangle', 0.22);
+          this.tone(240, 830, 0.14, 0.036, 'sine', 0.18);
+        } else if (kind === 'rim') {
+          this.tone(820, 280, 0.035, 0, 'triangle', 0.2);
+          this.clip('wood2', 0.31, 1.57);
+        } else {
+          this.air();
+          if (kind === 'early') this.tone(350, 240, 0.047, 0.014, 'triangle', 0.09);
         }
         break;
+      case 'hit': {
+        // Kurzer Gummianschlag, darunter klingt das Gehäuse aus.
+        const pitch = { martin: 320, diana: 690, lara: 510, ted: 245, gold: 830 }[kind];
+        const level = 1 / Math.sqrt(targets);
+        this.tone(pitch, 135, 0.051, 0, 'triangle', 0.25 * level);
+        this.tone(138, 64, 0.125, 0.005, 'sine', 0.24 * level);
+        this.tone(170, pitch * 0.8, 0.062, 0.029, 'sine', 0.1 * level);
+        if (kind === 'ted') {
+          this.scene.play('mew', 0.76, { speech: true, room: 0.12 });
+          this.melody([392, 311, 196], 0.09, 0.1);
+        } else if (kind === 'gold') this.melody([740, 988, 1319, 1760], 0.07, 0.12 * level);
+        break;
+      }
       case 'bonus':
         this.melody([523, 784, 988, 1047]);
         break;

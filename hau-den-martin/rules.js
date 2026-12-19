@@ -22,6 +22,18 @@ const Arcade = (() => {
     ['Das Bergkino Rex', '#9b30bc', '#380c4f', '#361453', '#972e64', 'Zombie-Premiere', 'slide'],
     ['Die Geschäftsleitung', '#e5a02c', '#794218', '#05313b', '#107769', 'Chefsache', 'mrr'],
   ];
+  // Ziffernblock und Abstand zum nächsten Auftritt in Zehnteln eines Takts.
+  // Jede Folge hat im Mittel einen Takt pro Figur, einschliesslich der Pausen.
+  const patterns = [
+    [['753951', [8, 10, 19, 10, 7, 6]], ['15937', [8, 8, 14, 8, 12]], ['35791', [7, 9, 16, 8, 10]]],
+    [['4628', [5, 13, 9, 13]], ['8264', [6, 15, 5, 14]], ['17539', [5, 14, 12, 5, 14]]],
+    [['17395', [9, 9, 9, 13, 10]], ['93715', [8, 11, 8, 15, 8]], ['31975', [11, 7, 11, 7, 14]]],
+    [['789654', [8, 8, 13, 8, 8, 15]], ['321456', [7, 8, 15, 7, 8, 15]], ['456987', [9, 8, 12, 9, 8, 14]]],
+    [['794613', [7, 12, 7, 12, 7, 15]], ['215487', [8, 13, 8, 13, 8, 10]], ['895623', [9, 12, 9, 12, 9, 9]]],
+    [['147963', [9, 9, 16, 9, 9, 8]], ['369741', [9, 10, 15, 9, 10, 7]], ['258741', [10, 9, 14, 10, 9, 8]]],
+    [['519', [15, 5, 10]], ['7328', [5, 15, 5, 15]], ['6482', [5, 16, 5, 14]]],
+    [['2856', [8, 10, 14, 8]], ['6491', [7, 12, 15, 6]], ['1357', [9, 9, 16, 6]]],
+  ];
   const powers = [
     'Doppelhammer',
     'Riesenhammer',
@@ -49,22 +61,29 @@ const Arcade = (() => {
     return () => (x = (Math.imul(1664525, x) + 1013904223) >>> 0) / 4294967296;
   }
   const goal = (mode, kind) => kind !== 'ted' && (mode !== 3 || kind === 'martin' || kind === 'gold');
+  const smooth = (u) => u * u * (3 - 2 * u);
   function pose(a, time) {
     const age = time - a.born,
       left = a.until - time;
     const hit = time - a.hit;
     const rise = a.act === 0 ? 0.31 : a.act === 1 ? 0.085 : 0.16;
-    let height = Math.min(clamp(age / rise), clamp(left / 0.19));
+    // Die Feder beschleunigt, bremst oben und schwingt einmal nach. Beim
+    // Einziehen löst die Rastung erst langsam, dann fällt der Schlitten.
+    const lift = smooth(clamp(age / rise));
+    const settle = clamp((age - rise) / 0.14);
+    const stop = 0.026 * Math.sin(settle * Math.PI * 2) * (1 - settle);
+    let height = (lift + stop) * (1 - clamp(1 - left / 0.19) ** 2);
     if (a.kind === 'diana' && a.trick) height *= 1 - 0.64 * Math.exp(-(((age - 0.36) / 0.09) ** 2));
     if (a.kind === 'martin' && a.trick) height *= 1 - 0.48 * Math.exp(-(((age - 0.62) / 0.14) ** 2));
-    if (a.hit != null) height = a.atHit * (1 - clamp((hit - 0.16) / 0.23));
+    if (a.hit != null) height = a.atHit * (1 - smooth(clamp((hit - 0.14) / 0.24)));
     const shield =
       a.kind === 'lara' &&
       a.trick &&
       age > 0.12 &&
       age < Math.min(0.64, (a.until - a.born) * 0.51) &&
       a.hit == null;
-    return { age, height, shield, hit: a.hit == null ? -1 : hit };
+    const block = shield && a.blocked != null ? time - a.blocked : -1;
+    return { age, height, shield, block, hit: a.hit == null ? -1 : hit };
   }
 
   // Time and slot alone determine the moving side edges. A hammer still
@@ -82,6 +101,11 @@ const Arcade = (() => {
         arena,
         seed,
         random: rng(seed),
+        rhythm: rng(Math.imul(seed, 0x9e3779b1)),
+        pattern: 0,
+        beat: 0,
+        lastSlot: -1,
+        lastDeadline: 0,
         elapsed: 0,
         time: 0,
         remaining: modes[mode][1],
@@ -139,20 +163,66 @@ const Arcade = (() => {
       const phase = time - (2.8 + turn*4.5);
       return phase < 1.2 ? 'warning' : phase < 3.7 ? 'closed' : '';
     }
+    nextBeat() {
+      const choices = patterns[this.arena];
+      if (this.beat === choices[this.pattern][0].length) {
+        // Bei jedem Wechsel eine andere Folge, manchmal mit einem freien Zwischenton.
+        this.pattern = (this.pattern + 1 + Math.floor(this.rhythm() * 2)) % choices.length;
+        this.beat = 0;
+        if (this.rhythm() < 0.4) return { slot: -1, pace: 1, step: -1 };
+      }
+      const [keys, gaps] = choices[this.pattern];
+      const step = this.beat++;
+      return { slot: '789456123'.indexOf(keys[step]), pace: gaps[step] / 10, step };
+    }
+    chooseSlot(open, slot, t) {
+      const draw = this.random();
+      if (this.arena === 4) {
+        const alternate = open.filter((i) => i % 3 !== this.lastSlot % 3);
+        if (alternate.length) open = alternate;
+      }
+      if (open.includes(slot)) return slot;
+      // Ersatz möglichst in derselben Bewegung: Ecke, Fahrspur oder Spalte.
+      const row = (i) => Math.floor(i / 3);
+      const preferred = open.filter((i) => {
+        if (this.arena === 6) return i !== 4;
+        if (slot < 0) return true;
+        if (this.arena === 2) return i % 2 === 0 && i !== 4;
+        if (this.arena === 3) return row(i) === row(slot);
+        if (this.arena === 4 || this.arena === 5) return i % 3 === slot % 3;
+        return row(i) === row(slot) || i % 3 === slot % 3;
+      });
+      const candidates = preferred.length ? preferred : open;
+      if (this.arena === 3 && slot >= 0) {
+        // Bei mehreren Ausweichspuren die am weitesten zur Mitte offene wählen.
+        const offset = (i) => {
+          const { left, right } = laneWindow(i, t + 0.16);
+          return Math.abs(left + right);
+        };
+        return candidates.reduce((a, b) => offset(a) < offset(b) ? a : b);
+      }
+      return candidates[Math.floor(draw * candidates.length)];
+    }
     spawn() {
       const r = this.random,
         t = this.next,
         d = this.difficulty;
       // Reservierungen bleiben auch nach einem Treffer bestehen. So sieht Spieler 2 denselben Plan.
-      // Reserve the longest office appearance including Lara's delay
-      // and the hammer animation before a desk is closed.
+      // Die längste Bürofigur inklusive Laras Verzögerung und Rücklauf muss Platz haben.
       const open = this.free.flatMap((end, i) =>
         end <= t && !this.desk(i,t) && !this.desk(i,t+2.55) ? [i] : []);
-      this.next += (0.64 - d * 0.34) * (0.76 + r() * 0.48) * (this.special === 'Martin-Invasion' ? 0.65 : 1);
+      const { slot, pace, step } = this.nextBeat();
+      const tempo = (0.64 - d * 0.34) * (this.special === 'Martin-Invasion' ? 0.65 : 1);
+      const gap = tempo * pace * (0.96 + r() * 0.08) * (this.arena === 5 ? 1.02 : 1);
+      this.next += this.mode === 2 ? Math.max(0.22, gap) : gap;
       if (!open.length) return;
-      const i = open[Math.floor(r() * open.length)];
+      const i = this.chooseSlot(open, slot, t);
+      this.lastSlot = i;
+      // Bei der Geschäftsleitung bündelt sich Teds übliche Chance auf dem dritten Takt.
+      // Gold wird genau einmal regulär ausgewürfelt. Sonderregeln behalten Vorrang.
+      const board = this.arena === 7 && step >= 0 && !this.special && this.mode !== 4;
       const roll = r(),
-        ted = this.special === 'Chefsache' ? 0.58 : this.mode === 4 ? 0.48 : 0.18;
+        ted = this.special === 'Chefsache' ? 0.58 : this.mode === 4 ? 0.48 : board ? [0, 0, 0.54, 0.18][step] : 0.18;
       let kind =
         roll < 0.018
           ? 'gold'
@@ -168,13 +238,19 @@ const Arcade = (() => {
         if (this.special === 'Diana übernimmt' && kind !== 'ted') kind = 'diana';
         if (this.special === 'Kaffeepause' && kind !== 'ted' && r() < 0.65) kind = 'lara';
       }
-      const born = t + (kind === 'lara' ? r() * 0.32 : 0);
+      if (this.arena === 7 && kind === 'gold') this.next = Math.max(this.next, t + tempo * 1.5);
+      const born = t + (kind === 'lara' ? r() * Math.min(0.32, gap * 0.55) : 0);
       const span =
         { martin: 1.65, ted: 1.66, diana: 1.19, lara: 1.52, gold: 0.95 }[kind] *
         (1 - 0.31 * d) *
         (0.93 + 0.15 * r()) *
-        (this.special === 'Schneegestöber' ? 1.5 : 1);
-      const until = born + span;
+        (this.special === 'Schneegestöber' ? 1.5 : this.arena === 5 ? 1.015 : 1);
+      let until = born + span;
+      if (this.mode === 2 && goal(this.mode, kind)) {
+        // Auch bei kurzen Paaren und nach einem langen Auftritt nie zwei Leben auf einmal verlieren.
+        until = Math.max(until, this.lastDeadline + 0.2);
+        this.lastDeadline = until;
+      }
       this.free[i] = until + 0.42;
       const a = {
         i,
@@ -186,6 +262,11 @@ const Arcade = (() => {
         trick: r() < 0.34,
         hit: null,
       };
+      if (board && step < 2) a.trick = false;
+      if (board && step === 2) {
+        a.trick = true;
+        if (kind === 'ted') a.act = 0;
+      }
       this.holes[i] = a;
       this.emit('spawn', { a });
     }
@@ -244,21 +325,31 @@ const Arcade = (() => {
       const p = pose(a, this.time);
       return p.height > 0.12 && !p.shield;
     }
-    strike(a, neighbours = []) {
+    strike(a, neighbours = [], contact = {}) {
       if (this.over || (a && a.hit != null)) return;
-      this.attempts++;
-      if (!this.eligible(a)) {
-        this.breakCombo();
-        this.emit('miss', { a });
-        return;
-      }
+      // Ein einziges Ergebnis für Wertung, Ton und Bild. grant() kann den
+      // Hammer schon mitten in der Auswertung des ersten Ziels wechseln.
       const power = this.power;
+      const shot = { ...contact, id: a?.id, i: a?.i ?? contact.i, power, time: this.time, hits: [] };
+      this.attempts++;
+      if (contact.miss || !this.eligible(a)) {
+        const shield = a && this.holes[a.i] === a && this.desk(a.i) !== 'closed' && pose(a, this.time).shield;
+        shot.result = contact.miss || (shield ? 'shield' : a ? 'early' : 'empty');
+        if (shot.result === 'shield') {
+          a.blocked = this.time;
+          a.side = contact.side ?? 0;
+        }
+        this.breakCombo();
+        this.emit('miss', { a, shot });
+        return shot;
+      }
+      shot.result = 'hit';
       const valid = goal(this.mode, a.kind);
       if (valid) this.success++;
       const targets = [a];
       if (valid && (power === 0 || power === 1)) {
         for (const other of neighbours) {
-          if (other === a || !this.eligible(other) || !goal(this.mode, other.kind)) continue;
+          if (targets.includes(other) || !this.eligible(other) || !goal(this.mode, other.kind)) continue;
           targets.push(other);
           if (power === 0) break;
         }
@@ -266,6 +357,7 @@ const Arcade = (() => {
       for (const b of targets) {
         const kind = b.kind;
         b.atHit = pose(b, this.time).height;
+        b.side = b === a ? contact.side ?? 0 : 0;
         b.hit = this.time;
         let points = scores[kind];
         if (valid) {
@@ -294,8 +386,11 @@ const Arcade = (() => {
           }
         }
         this.score += points;
-        this.emit('hit', { a: b, points });
+        const hit = { a: b, points };
+        shot.hits.push(hit);
+        this.emit('hit', { ...hit, shot });
       }
+      return shot;
     }
   }
   return { modes, arenas, events, powers, Round, pose, clamp, goal, rng, laneWindow };

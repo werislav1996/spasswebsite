@@ -194,12 +194,13 @@ function adapt() {
 function menu() {
   $('panel').close();
   game.round = null;
-  stage.fx = [];
+  stage.reset();
   phase('menu');
   adapt();
 }
 function start(player = 1) {
   if ($('start').disabled) return;
+  sound.stop();
   sound.unlock();
   sound.play('coin');
   $('panel').close();
@@ -215,9 +216,7 @@ function start(player = 1) {
     noticeEnd: 0,
     tick: -1,
   });
-  stage.fx = [];
-  stage.lastMove = -100;
-  stage.lastSwing = -100;
+  stage.reset();
   phase('count');
   label('count', '');
   hud();
@@ -225,7 +224,8 @@ function start(player = 1) {
 function pause() {
   if (game.phase !== 'play') return;
   phase('paused');
-  sound.scene?.stop();
+  sound.stop();
+  stage.reset();
   panel(
     'Pause',
     '<p>' +
@@ -251,31 +251,33 @@ function resume() {
 }
 function cues() {
   const r = game.round;
-  for (const { type, a, points, key } of r.cues.splice(0)) {
+  for (const { type, a, points, key, shot } of r.cues.splice(0)) {
     switch (type) {
       case 'spawn':
-        sound.play('spawn');
+        // Die Reservierung kann (besonders bei Lara) vor dem Auftritt liegen.
+        a.waiting = true;
         break;
       case 'hit':
-        stage.burst(a, (points > 0 ? '+' : '') + points, game.now);
-        sound.play('hit', a.kind);
+        stage.burst(a.i === shot.i ? shot : shot.extra.get(a), a.kind, (points > 0 ? '+' : '') + points);
+        sound.play('hit', a.kind, shot.hits.length);
         game.quote = line(
           points < 0 && a.kind !== 'ted' ? 'wrong' : points > 0 && r.combo % 10 === 0 ? 'combo' : a.kind
         );
         break;
-      case 'miss':
-        sound.play('miss');
-        stage.burst(a, a ? 'BLOCK!' : 'DANEBEN', game.now);
-        game.quote = line(a ? 'shield' : 'miss');
-        for (const b of r.holes) if (b?.kind === 'lara') b.annoyed = r.time + 0.36;
+      case 'miss': {
+        const reason = shot.result;
+        sound.play('miss', reason);
+        stage.burst(shot, null, { shield: 'BLOCK!', rim: 'RAND', early: 'ZU TIEF', empty: 'DANEBEN' }[reason]);
+        game.quote = line(reason === 'shield' ? 'shield' : 'miss');
         break;
+      }
       case 'bonus':
         sound.play('bonus');
         game.notice = 'Bonus! ' + powers[key];
         game.noticeEnd = game.now + 1.25;
         break;
       case 'event':
-        sound.clip(arenas[game.arena][6], 0.77);
+        if (settings.ambient) sound.clip(arenas[game.arena][6], 0.77);
         sound.play('bonus');
         break;
       case 'escape':
@@ -284,27 +286,46 @@ function cues() {
         break;
     }
   }
+  for (const a of r.holes) {
+    if (!a?.waiting || a.born > r.time) continue;
+    a.waiting = false;
+    if (!r.over && a.hit == null && r.time - a.born < 0.2) sound.play('spawn');
+  }
   if (r.over && game.phase === 'play') {
     phase('finish');
     sound.play('finish');
   }
   hud();
 }
-function strike(a, x, y) {
+function strike(a, x, y, method = 'mouse', missed) {
   if (game.phase !== 'play') return;
   const r = game.round;
-  stage.swing(x, y, game.now);
-  r.strike(a, stage.nearby(a, r.power));
+  const b = stage.actors.find((item) => item.a === a);
+  const side = b ? Math.max(-1, Math.min(1, (x - b.x) / (52 * b.size * b.body))) : 0;
+  const extra = new Map();
+  if (a && !missed && (r.power === 0 || r.power === 1)) {
+    for (const other of stage.nearby(a, r.power)) {
+      if (other === a || !r.eligible(other) || !Arcade.goal(r.mode, other.kind)) continue;
+      const point = stage.visiblePoint(other);
+      if (point) extra.set(other, point);
+      if (r.power === 0 && extra.size) break;
+    }
+  }
+  const shot = r.strike(a, extra.keys(), { x, y, method, now: game.now, side, extra, ...missed });
+  if (!shot) return;
+  if (shot.power === 0 && shot.hits.length > 1) shot.second = extra.get(shot.hits[1].a);
+  stage.swing(x, y, game.now, shot);
   cues();
 }
 $('deck').addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'touch') stage.move(e, game.now);
 });
 $('deck').addEventListener('pointerdown', (e) => {
-  if (game.phase !== 'play' || e.button !== 0 || !e.isPrimary) return;
+  if (game.phase !== 'play' || e.button !== 0 || (!e.isPrimary && e.pointerType !== 'touch')) return;
   e.preventDefault();
   const { x, y } = stage.move(e, game.now);
-  strike(stage.pick(x, y), x, y);
+  const a = stage.pick(x, y);
+  strike(a, x, y, e.pointerType, a ? null : stage.missAt(x, y, game.round));
 });
 $('deck').addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -433,6 +454,7 @@ function scores() {
 }
 function summary() {
   phase('result');
+  stage.reset();
   const r = game.round,
     c = r.counts;
   const top = results();
@@ -574,9 +596,14 @@ document.addEventListener('keydown', (e) => {
   }
   const key = '789456123'.indexOf(e.key);
   if (key >= 0) {
-    const b = stage.actors.find((b) => b.i === key);
-    const { x, y } = stage.location(key, game.arena, game.round.time);
-    strike(b?.p.height >= 0.5 ? b.a : null, x, y - 35);
+    const r = game.round;
+    const a = r.holes[key];
+    const point = stage.visiblePoint(a);
+    if (point) strike(a, point.x, point.y, 'keyboard');
+    else {
+      const { x, y } = stage.location(key, game.arena, r.time);
+      strike(a, x, y, 'keyboard', { i: key, miss: a ? 'early' : 'empty' });
+    }
   }
 });
 document.addEventListener('visibilitychange', () => {

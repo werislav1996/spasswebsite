@@ -6,6 +6,7 @@ const Stage = (() => {
   const chrome = ['#576286', '#fafaff', '#9899a6', '#353448', '#fff', '#9298ab', '#fafaff', '#495172'];
   const brass = ['#c06106', '#fff888', '#ffac13', '#e97107', '#ffe878', '#fff69c', '#f39400', '#9a3700'];
   const ink = '#0b0b22';
+  const press = 0.042, rebound = 0.085, settle = 0.095;
   function layer(w, h) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(w);
@@ -217,7 +218,7 @@ const Stage = (() => {
       this.fx = [];
       this.aim = { x: 695, y: 360 };
       this.cursor = { ...this.aim };
-      this.lastSwing = -1000;
+      this.swings = [];
       this.lastMove = -1000;
       const hitCanvas = document.createElement('canvas');
       hitCanvas.width = hitCanvas.height = 3;
@@ -312,6 +313,37 @@ const Stage = (() => {
       }
       return null;
     }
+    // Kopfmitte, dann sichtbare Ausschnitte knapp an der Vorderkante.
+    // Tastatur und Zusatztreffer müssen dieselbe Maske wie ein Klick treffen.
+    visiblePoint(a) {
+      const b = this.actors.find((item) => item.a === a);
+      if (!b || b.p.height < 0.5) return null;
+      const head = (1 - b.p.height) * 173 - 65;
+      for (const dy of [0, -16, -32, 14, -46]) {
+        const y = b.y + Math.min(12, (head + dy) * b.body) * b.size;
+        if (y < 0) continue;
+        for (const dx of [0, -16, 16, -30, 30]) {
+          const x = b.x + dx * b.size * b.body;
+          if (this.pick(x, y) === a) return { x, y };
+        }
+      }
+      return null;
+    }
+    missAt(x, y, round) {
+      let nearest = { i: null, miss: 'empty' };
+      for (let i = 8; i >= 0; i--) {
+        const port = this.location(i, round.arena, round.time);
+        const scale = port.size * rimScale[round.arena];
+        const dx = (x - port.x) / scale, dy = (y - port.y) / scale;
+        if (Math.hypot(dx / 111, dy / 43) <= 1 && Math.hypot(dx / 85, dy / 26) > 1)
+          return { i, miss: 'rim' };
+        if (nearest.i == null && Math.abs(dx) <= 85 && dy >= -130 && dy <= 26) {
+          const a = round.holes[i];
+          nearest = { i, miss: a && a.hit == null && pose(a, round.time).height < 0.5 ? 'early' : 'empty' };
+        }
+      }
+      return nearest;
+    }
     nearby(a, power) {
       const all = this.actors,
         home = all.find((b) => b.a === a);
@@ -332,81 +364,113 @@ const Stage = (() => {
       this.touch = event.pointerType === 'touch';
       return this.aim;
     }
-    swing(x, y, now) {
+    reset() {
+      this.swings = [];
+      this.fx = [];
+      this.lastMove = -1000;
+      this.touch = false;
+    }
+    swing(x, y, now, shot = {}) {
       this.cursor = { x, y };
       this.aim = { x, y };
-      this.lastSwing = now;
+      this.touch = shot.method === 'touch';
       this.lastMove = now;
+      (this.swings ??= []).push({ ...shot, x, y, now });
     }
-    burst(a, text, now) {
-      const b = this.actors.find((b) => b.a === a);
-      this.fx.push({
-        x: b?.x ?? this.cursor.x,
-        y: b ? b.y - 42 * b.size : this.cursor.y,
-        kind: a?.kind,
-        text,
-        born: now,
-      });
+    burst({ x, y }, kind, text) {
+      this.fx.push({ x, y, kind, text });
     }
     effects(c, t, quiet) {
-      this.fx = this.fx.filter((f) => t - f.born < 0.69);
+      this.fx = this.fx.filter((f) => t - (f.born ??= t) < 0.46);
       for (const f of this.fx) {
         const age = t - f.born;
         c.save();
         c.translate(f.x, f.y);
-        c.globalAlpha = clamp((0.69 - age) * 5);
+        c.globalAlpha = clamp((0.46 - age) * 7);
         const color =
-          { martin: '#ffca1a', gold: '#fff16c', lara: '#e8b2ff', diana: '#ff83bd', ted: '#ff4c42' }[f.kind] ||
+          { martin: '#ffca1a', gold: '#fff16c', lara: '#e8b2ff', diana: '#ff83bd', ted: '#ff7068' }[f.kind] ||
           '#eee';
-        if (!quiet)
-          for (let i = 0; i < 10; i++) {
-            const a = (i * Math.PI) / 5;
-            const d = 28 + age * (120 + (i % 3) * 79);
-            const x = Math.cos(a) * d,
-              y = Math.sin(a) * d + age * age * 170;
-            if (i % 2) star(c, x, y, 10 - age * 9, color, a + age * 4);
-            else ellipse(c, x, y, 3, 5, '#fff7af');
+        // Der Abdruck bleibt auch bei abgebrochenem Rückprall am Trefferort.
+        if (age < 0.18) {
+          const radius = 17 + (quiet ? 0 : 22 * age / 0.18);
+          ellipse(c, 0, 0, radius, radius * 0.55, '#fff3', ink, 6);
+          ellipse(c, 0, 0, radius, radius * 0.55, null, color, 3);
+        }
+        if (!quiet && f.kind && age < 0.27)
+          for (let i = 0; i < 5; i++) {
+            const angle = i * 2 * Math.PI / 5;
+            const d = 24 + age * 135;
+            star(c, Math.cos(angle) * d, Math.sin(angle) * d, 7 - age * 17, color, angle + age * 4);
           }
         c.textAlign = 'center';
-        c.font = '44px Comic';
-        c.lineWidth = 7;
+        c.font = '30px Comic';
+        c.lineWidth = 5;
         c.strokeStyle = ink;
         c.fillStyle = color;
-        const y = Math.max(40 - f.y, -26 - age * 82);
-        c.strokeText(f.text, 0, y);
-        c.fillText(f.text, 0, y);
+        const offset = f.x > 700 ? 48 : -48;
+        const x = Math.max(66 - f.x, Math.min(934 - f.x, offset));
+        const y = Math.max(29 - f.y, -22 - (quiet ? 0 : age * 58));
+        c.strokeText(f.text, x, y, 128);
+        c.fillText(f.text, x, y, 128);
         c.restore();
       }
     }
-    hammer(c, now, dt, menu, power) {
-      const age = now - this.lastSwing;
-      if (menu && now - this.lastMove > 1.35) {
-        this.aim = { x: 585 + 9 * Math.cos(now * 2), y: this.h * 0.855 + 6 * Math.sin(now * 3) };
-      } else if (!menu && ((this.touch && age > 0.31) || this.lastMove < 0)) return;
-      const k = 1 - Math.exp(-dt * 31);
-      this.cursor.x += (this.aim.x - this.cursor.x) * k;
-      this.cursor.y += (this.aim.y - this.cursor.y) * k;
-      const hit = Math.exp(-(((age - 0.082) / 0.037) ** 2));
-      const wind = Math.exp(-(((age - 0.026) / 0.019) ** 2));
-      const spring = Math.exp(-(((age - 0.17) / 0.056) ** 2));
-      const s = (menu ? 154 : 125) * (power === 1 ? 1.45 : 1) * Math.min(1.2, this.h / 390);
+    mallet(c, point, power, lift, menu, touch, factor = 1) {
+      // hammer.webp (512 × 542). Mittelpunkt der linken roten Gummischeibe
+      // bei (42, 122). Alle Drehungen und Stauchungen erfolgen um diesen Punkt.
+      const s = (menu ? 154 : 125) * factor * (power === 1 ? 1.45 : 1) * Math.min(1.2, this.h / 390);
+      const unit = s / 512;
       c.save();
-      c.translate(this.cursor.x, this.cursor.y);
-      if (this.cursor.x > 785) c.scale(-1, 1);
-      if (!menu) {
-        ellipse(c, 0, 0, 8, 8, '#fff2', '#fff', 2);
-        ellipse(c, 0, 0, 2, 2, '#fff');
-      }
-      c.translate((0.49 - 0.37 * hit) * s, (-0.35 - 0.1 * wind + 0.34 * hit - 0.13 * spring) * s);
-      c.rotate(-0.66 + 0.28 * wind - 0.7 * hit + 0.17 * spring);
-      c.scale(1 - hit * 0.22, 1 + hit * 0.2);
+      c.translate(point.x, point.y);
+      if (point.x > 700) c.scale(-1, 1);
+      // Unter der Anzeige flacher anschlagen, damit der Kopf sichtbar bleibt.
+      const room = clamp((point.y / s - 0.22) / 0.66);
+      const rise = Math.min(s * (touch ? 0.45 : 0.22), Math.max(0, point.y - 16));
+      c.translate(lift * s * (touch ? 0.65 : 0.25), -lift * rise);
+      c.rotate((-1.29 + 0.63 * lift) * room);
+      c.scale(0.82 + 0.18 * lift, 1.12 - 0.12 * lift);
       c.shadowColor = '#07001c99';
       c.shadowBlur = 8;
       c.shadowOffsetY = 7;
       if (power === 6) c.filter = 'sepia(1) saturate(5)';
-      c.drawImage(this.images.hammer, -s * 0.5, -s * 0.24, s, s * 1.06);
-      if (power === 0) c.drawImage(this.images.hammer, -s * 0.14, -s * 0.66, s * 0.72, s * 0.76);
+      c.drawImage(this.images.hammer, -42 * unit, -122 * unit, s, 542 * unit);
       c.restore();
+    }
+    hammer(c, now, dt, menu, power, quiet, closing) {
+      // Erst das wirklich gezeichnete Bild startet die Druckphase, auch nach
+      // einem langen Frame. Keine Eingabe muss auf den vorigen Hammer warten.
+      this.swings = this.swings.filter((shot) => now - (shot.start ??= now) < press + rebound + settle);
+      const latest = this.swings.at(-1);
+      if (closing && !latest) return;
+      if (menu && now - this.lastMove > 1.35) {
+        this.aim = { x: 585 + 9 * Math.cos(now * 2), y: this.h * 0.855 + 6 * Math.sin(now * 3) };
+      } else if (!menu && !latest && (this.touch || this.lastMove < 0)) return;
+      if (!menu && !closing && !this.touch) {
+        ellipse(c, this.aim.x, this.aim.y, 8, 8, '#fff2', '#fff', 2);
+        ellipse(c, this.aim.x, this.aim.y, 2, 2, '#fff');
+      }
+      if (!latest || now - latest.start > press + rebound) {
+        const k = 1 - Math.exp(-dt * 31);
+        this.cursor.x += (this.aim.x - this.cursor.x) * k;
+        this.cursor.y += (this.aim.y - this.cursor.y) * k;
+      }
+      if (!latest) {
+        this.mallet(c, this.cursor, power, 1, menu, false);
+        return;
+      }
+      for (const shot of this.swings) {
+        const age = now - shot.start;
+        if (shot !== latest && age > press) continue;
+        const u = clamp((age - press) / rebound);
+        const v = clamp((age - press - rebound) / settle);
+        const lift = u * (2 - u) + (quiet ? 0 : 0.15 * Math.sin(Math.PI * v * 2) * (1 - v));
+        const touch = shot.method === 'touch';
+        c.save();
+        if (touch || closing) c.globalAlpha = 1 - v;
+        this.mallet(c, v ? this.cursor : shot, shot.power, lift, false, touch);
+        if (shot.second) this.mallet(c, shot.second, shot.power, lift, false, touch, 0.82);
+        c.restore();
+      }
     }
     render({ arena, now, dt, round, menu, quiet, closing, count }) {
       if (this.cached?.arena !== arena) this.cache(arena);
@@ -418,6 +482,7 @@ const Stage = (() => {
         images: this.images,
         arena,
         menu,
+        quiet,
         look: Math.max(-1, Math.min(1, (this.cursor.x - 500) / 200)),
         special,
         time,
@@ -486,7 +551,7 @@ const Stage = (() => {
             age: quiet ? 1 : now + i,
           };
         } else if (a) {
-          p = pose(a, time);
+          p = pose(a, a.hit != null && closing != null ? time + closing : time);
           if (closing != null) p.height *= 1 - clamp((closing - i * 0.055) / 0.26);
         }
         if (!a || p.height <= 0) continue;
@@ -517,7 +582,7 @@ const Stage = (() => {
           }
           c.restore();
         }
-        if (p.hit >= 0 || a.act === 5 || a.kind === 'gold') {
+        if (!quiet && p.hit < 0 && (a.act === 5 || a.kind === 'gold')) {
           const head = y - size * b.body * (113 - (1 - p.height) * 170);
           for (let z = 0; z < 3; z++) {
             const ang = z * 2.094 + time * 5;
@@ -537,8 +602,8 @@ const Stage = (() => {
         c.fillText('z Z', -22, -115 + Math.sin(time * 4) * 5);
         c.restore();
       }
+      if (!count) this.hammer(c, now, dt, menu, round?.power, quiet, closing != null);
       this.effects(c, now, quiet);
-      if (!count && closing == null) this.hammer(c, now, dt, menu, round?.power);
     }
   };
 })();

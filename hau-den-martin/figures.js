@@ -98,12 +98,14 @@ const Ink = (() => {
       star(c, 1, -19, 11, '#ffea36');
     }
   }
-  function umbrella(c) {
+  function umbrella(c, bend, side) {
     path(c, 'M54 -99V-14q0 19 -13 8', null, edge, 7);
     path(c, 'M54 -99V-14q0 19 -13 8', null, '#f7db66', 4);
     c.save();
-    c.translate(6, -79);
-    c.rotate(0.18);
+    // Der Griff bleibt in der Hand. Nur die Rippen geben am Schlagpunkt nach.
+    c.translate(6, -79 + 7 * bend);
+    c.rotate(0.18 + 0.16 * side * bend);
+    c.scale(1 + 0.06 * bend, 1 - 0.28 * bend);
     path(
       c,
       'M-81 -5Q-72 -62 0 -65Q72 -62 81 -5Q59 -20 39 0Q0 -18 -37 0Q-59 -20 -81 -5Z',
@@ -115,11 +117,33 @@ const Ink = (() => {
     ellipse(c, 0, -65, 6, 6, '#ffdb17', edge);
     c.restore();
   }
+  // Die beiden Ohrspitzen des Fotos klappen um ihre schrägen Ansätze.
+  // Dieselben Ausschnitte bewegen sich auch in der lokalen Alphamaske.
+  function tedHead(c, face, box, fold) {
+    c.save();
+    c.clip(new Path2D('M-62 -17L-19 -39L11 -46L62 -21V64H-62Z'));
+    c.drawImage(face, ...box);
+    c.restore();
+    for (const side of [-1, 1]) {
+      c.save();
+      const x = side < 0 ? -19 : 11,
+        y = side < 0 ? -39 : -46;
+      const angle = side * 0.47;
+      c.translate(x, y);
+      c.rotate(angle);
+      c.transform(1, 0, -side * 0.28 * fold, 1 - 0.72 * fold, 0, 0);
+      c.rotate(-angle);
+      c.translate(-x, -y);
+      c.clip(new Path2D(side < 0 ? 'M-62 -16L-19 -38V-64H-62Z' : 'M11 -45L62 -20V-64H11Z'));
+      c.drawImage(face, ...box);
+      c.restore();
+    }
+  }
   function expression(c, k, cat, s) {
     if (k === 'surprise' || k === 'sleep' || k === 'annoyed') {
       for (const sign of [-1, 1]) {
         c.save();
-        c.translate(sign * 20, cat ? -4 : 1);
+        c.translate(sign * 20 + (cat ? -4 : 0), cat ? (k === 'annoyed' ? -10 : -4) : 1);
         c.scale(sign, 1);
         if (k === 'surprise') {
           ellipse(c, 0, 0, 10, 12, '#fff9e9', edge, 2);
@@ -130,7 +154,8 @@ const Ink = (() => {
         c.restore();
       }
       if (k === 'surprise') ellipse(c, 0, cat ? 19 : 26, 7, 9, '#4a1127', edge);
-      if (k === 'annoyed') path(c, 'M-11 29Q0 21 11 29', null, '#5f1828', 3.5);
+      if (k === 'annoyed')
+        path(c, cat ? 'M-15 25Q-4 18 7 25' : 'M-11 29Q0 21 11 29', null, cat ? edge : '#5f1828', 3.5);
     } else if (k === 'grin') {
       path(c, 'M-20 22Q0 28 20 22Q-1 44 -20 22', '#fffbed', '#642432', 2);
     } else if (k === 'glasses') {
@@ -164,11 +189,16 @@ const Ink = (() => {
       yawn = cat && act === 13;
     const reach = cat && env.menu;
     const dipping = act === 3 ? Math.sin(t * 7) * 0.19 : 0;
-    const recoil = struck
-      ? Math.sin(Math.min(1, hit / 0.23) * Math.PI)
-      : act === 4
-        ? Math.max(0, s) * 0.28
-        : 0;
+    const motion = env.quiet ? 0.35 : 1;
+    const side = a.side || 0;
+    const force = motion * Math.min(1, p.height);
+    const impact = struck ? force * Math.sin(Math.min(1, hit / (martin ? 0.21 : 0.15)) * Math.PI) : 0;
+    const recoil = impact + (act === 4 ? Math.max(0, s) * 0.28 : 0);
+    const dodge = kind === 'diana' && a.trick
+      ? (a.i % 2 ? 1 : -1) * Math.exp(-(((t - 0.39) / 0.105) ** 2))
+      : 0;
+    const release = Math.max(0, p.block - 0.04);
+    const bend = p.block >= 0 ? motion * Math.exp(-14 * release) * Math.cos(42 * release) : 0;
     const face = images[gold ? 'martin' : kind];
     const color = gold
       ? '#ffc203'
@@ -180,9 +210,9 @@ const Ink = (() => {
             ? '#fb297b'
             : '#7135c3';
     c.save();
-    c.translate(0, (1 - p.height) * 173 + recoil * 10);
-    c.rotate(dipping + (struck ? Math.sin(hit * 41) * 0.14 : 0));
-    c.scale(1 + recoil * 0.12, 1 - recoil * 0.14);
+    c.translate(15 * dodge - side * impact * 6, (1 - p.height) * 173 + recoil * (martin ? 13 : 6));
+    c.rotate(dipping + 0.10 * dodge - side * impact * 0.12);
+    c.scale(1 + recoil * 0.09, 1 - recoil * (martin ? 0.13 : 0.07));
     // Torso, Ärmel und Nähte
     rect(
       c,
@@ -204,6 +234,7 @@ const Ink = (() => {
       c.save();
       c.translate(sign * 33, -15);
       c.scale(sign, 1);
+      c.rotate(-impact * (0.24 + sign * side * 0.12));
       const lift = sign === 1 && (wave || (!cat && act === 15));
       if (lift) c.rotate(reach ? -0.43 + bob * 0.3 : -1.2 + s * 0.42);
       path(c, 'M-7 4Q16 -22 24 8', null, edge, 26);
@@ -217,16 +248,17 @@ const Ink = (() => {
     }
     // Eigener Drehpunkt für den Kopf und die originalen Fotoausschnitte.
     c.save();
-    const shake = act === 10 || a.annoyed > env.time;
+    const annoyed = p.block >= 0 && p.block < 0.36;
+    const shake = act === 10 || annoyed;
     c.translate(
-      (cat ? look * 5 : 0) + (shake ? s * 6 : 0),
-      -65 + bob * 2 + (act === 0 ? Math.max(0, s) * 8 : 0) + (sleep ? 22 : 0)
+      (cat ? look * 5 : 0) + (shake ? s * 6 : 0) - side * impact * 6,
+      -65 + bob * 2 + (act === 0 ? Math.max(0, s) * 8 : 0) + (sleep ? 22 : 0) + impact * 5
     );
     c.rotate(
       (shake ? s * 0.175 : bob * 0.046) +
         (cat ? look * 0.12 : 0) +
         (sleep ? 0.35 : 0) +
-        (act === 9 ? -0.22 : 0)
+        (act === 9 ? -0.22 : 0) - side * impact * 0.17
     );
     const faceBox = cat
       ? [-61, -64, 122, 127]
@@ -235,17 +267,19 @@ const Ink = (() => {
         : kind === 'diana'
           ? [-44, -60, 88, 116]
           : [-61, -65, 122, 130];
-    c.drawImage(face, ...faceBox);
+    if (cat && struck) tedHead(c, face, faceBox, Math.min(1, hit / 0.048));
+    else c.drawImage(face, ...faceBox);
     if (arena === 6 || special === 'Zombie-Premiere') {
       path(c, 'M-29 -32l23 14m-19 -16l-5 8m13 -4l-6 10m13 -5l-6 9', null, '#311c31', 3);
       ellipse(c, -19, 2, 12, 9, '#b8f457', edge);
       ellipse(c, -19, 2, 4, 6, edge);
     }
     const surprise = (struck && (cat || act % 3 === 1)) || (act === 4 && s > 0.3);
-    if (surprise) expression(c, 'surprise', cat, s);
+    if (cat && hit >= 0.055) expression(c, 'annoyed', true, s);
+    else if (surprise) expression(c, 'surprise', cat, s);
     else if (sleep) expression(c, 'sleep', cat, s);
     else if (act === 6) expression(c, 'glasses', cat, s);
-    else if (act === 9 || a.annoyed > env.time) expression(c, 'annoyed', cat, s);
+    else if (act === 9 || annoyed) expression(c, 'annoyed', cat, s);
     else if (act === 2 && s > -0.55) expression(c, 'grin', cat, s);
     if (yawn && !struck) ellipse(c, 0, 22, 12, 4 + 14 * Math.abs(bob), '#5f122a', edge, 3);
     if (special === 'Schnurrbartalarm' || special === 'Wäschetag') {
@@ -253,8 +287,8 @@ const Ink = (() => {
     }
     if (gold || act === 7 || (cat && arena === 7)) {
       c.save();
-      c.translate(0, -36 - (struck ? hit * 230 : 0));
-      c.rotate(struck ? hit * 7 : -0.12);
+      c.translate(0, -36 - (struck ? hit * 230 * motion : 0));
+      c.rotate(struck ? hit * 7 * motion : -0.12);
       hat(c, gold ? 'crown' : cat && arena === 7 ? 'general' : 'cap');
       c.restore();
     }
@@ -270,20 +304,21 @@ const Ink = (() => {
       ellipse(c, 31 + s * 7, -27, 16, 5, '#d7d4cf', edge);
       star(c, 31 + s * 7, -11, 8, '#a92314');
     }
-    if (kind === 'diana' && !struck && act !== 11) {
+    if (kind === 'diana' && act !== 11) {
       for (const sign of [-1, 1]) {
         c.save();
-        c.translate(sign * 49, -15 + s * 3);
-        c.rotate(sign * (0.22 + 0.13 * bob));
+        c.translate(sign * (49 + 5 * impact), -15 + s * 3 - 6 * impact);
+        c.rotate(sign * (0.22 + 0.13 * bob + 0.32 * impact));
         c.drawImage(images[sign === 1 ? 'handR' : 'handL'], -19, -40, 38, 55);
         c.restore();
       }
     } else {
-      paw(c, -45, withBurger ? -11 : cat && act === 12 ? -35 + 9 * s : 4, cat);
-      if (!wave && act !== 15) paw(c, 45, 5, cat);
+      const lift = (cat ? 14 : 8) * impact;
+      paw(c, -45, (withBurger ? -11 : cat && act === 12 ? -35 + 9 * s : 4) - lift, cat, impact * 0.3);
+      if (!wave && act !== 15) paw(c, 45, 5 - lift, cat, -impact * 0.3);
     }
     if (cat && act === 15) paw(c, 46 + s * 7, -3, true, -0.5);
-    if (p.shield) umbrella(c);
+    if (p.shield) umbrella(c, bend, side);
     c.restore();
   }
   return { ellipse, rect, gradient, path, star, puppet, burger };
