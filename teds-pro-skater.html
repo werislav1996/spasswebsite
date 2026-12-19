@@ -347,6 +347,8 @@ kbd{display:inline-grid;place-items:center;min-width:23px;min-height:22px;paddin
 [data-layout=landscape][data-action-rows="2"] .action svg{width:17px;height:17px}
 [data-layout=landscape][data-action-rows="2"] .action>small{display:none}
 [data-layout=landscape] .toast{top:calc(63px + var(--safe-top,0px));font-size:14px;padding:7px 12px}
+#app[data-layout=landscape] .toast.spot-step{left:auto;right:calc(12px + var(--safe-right));max-width:32vw;transform:none;font-size:12px;padding:4px 8px}
+#app[data-compact-scene=true] .toast.spot-step{top:calc(123px + var(--safe-top))}
 [data-layout=landscape] .tutorial{top:calc(64px + var(--safe-top,0px));left:auto;right:calc(12px + var(--safe-right,0px));width:230px;padding:9px 12px}
 [data-layout=landscape] .tutorial>strong{font-size:24px}
 [data-layout=landscape] .tutorial p{font-size:14px}
@@ -625,6 +627,8 @@ kbd{display:inline-grid;place-items:center;min-width:23px;min-height:22px;paddin
 }
 #app[data-layout=desktop][data-compact-charge=true] #flowHint{display:block}
 #app[data-compact-scene=true] #comboNames{font-size:15px}
+#app .combo.manual-queued #comboStatus{display:block;color:var(--lime);letter-spacing:.6px}
+#app[data-compact-scene=true] .combo.manual-queued #comboNames{display:none}
 #app[data-layout=desktop] #comboNames{padding-block:1px}
 #app[data-layout=desktop] .practice-tools{grid-template-columns:1.25fr 1fr}
 #app[data-layout=desktop] .practice-tools>button{font-size:13px}
@@ -807,7 +811,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <section id="goalsModal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="goalsTitle"><div class="modal goals-modal"><button id="closeGoals" class="close-button" aria-label="Aufgaben schließen">×</button><p class="eyebrow">DEINE TO-DO-LISTE. AUSNAHMSWEISE GUT.</p><h2 id="goalsTitle">DEINE AUFGABEN.</h2><div id="goalList" class="goal-list"></div><p class="modal-note">Diese Pause zählt nicht zur Session.</p><button id="goalsDone" class="main-button">WEITERFAHREN</button></div></section>
  <section id="resultModal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-modal"><p id="resultEyebrow" class="eyebrow">SESSION GESICHERT.</p><img id="resultFace" class="result-face" alt="Deine Figur"><h2 id="resultTitle">SAUBERE LINIE.</h2><strong id="resultScore" class="result-score">0</strong><p id="resultCopy"></p><div class="result-stats"><div><span>BESTE KOMBO</span><strong id="resultCombo">0</strong></div><div><span>SAUBER GELANDET</span><strong id="resultLanded">0</strong></div><div><span>AUFGABEN</span><strong id="resultGoals">0 / 18</strong></div><div><span>TRICKVIELFALT</span><strong id="resultVariety">0</strong></div><div><span>PERFECTS</span><strong id="resultPerfect">0</strong></div><div><span>REVERTS</span><strong id="resultReverts">0</strong></div></div><div id="resultBadge" class="result-badge"></div><button id="againButton" class="main-button">NOCH EIN LAUF</button><button id="resultMenuButton" class="text-button">Andere Figur wählen</button></div></section>
  <section id="helpModal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="modal help-modal"><button id="closeHelp" class="close-button" aria-label="Anleitung schließen">×</button><p class="eyebrow">DEIN PARK. DEINE REIHENFOLGE.</p><h2 id="helpTitle">DEINE TRICKS. DEINE LINIE.</h2><p>Fahre mit A/D oder den Pfeiltasten. Auf dem Handy hältst du die Richtungswippe. Du kannst weiterlenken und deine Tricks unabhängig davon wählen.</p>
-  <div class="help-grid"><article><svg><use href="#i-jump"/></svg><h3>OLLIE · SPACE</h3><p>Kurz tippen und loslassen für einen normalen Ollie. Bis zur vollen Anzeige halten für mehr Höhe; beim Loslassen springst du ab. Du kannst einen Trick schon während der Vorbereitung vormerken. Mit Fahrt verbindet ein neuer Absprung die Linie. Aufladen hält die Uhr nicht an.</p></article><article><svg><use href="#i-flip"/></svg><h3>FLIP · X / GRAB · Z / SPIN · V</h3><p>Antippen wechselt automatisch. Gezielt wählen mit Umschalt + Pfeil + X, Z oder V. A/D lenken weiter. Auf dem Handy direkt über die Tricktaste wischen. ↑ → ↓ ← entsprechen den Plätzen 1 bis 4. Unter DEIN TRICKSET im Startmenü bestimmst du ihre Reihenfolge für jede Figur. Die Direktwahl lässt die automatische Reihenfolge unverändert. Ein Folgetrick kann vorgemerkt werden.</p></article><article><svg><use href="#i-line"/></svg><h3>LINE · C</h3><p>Im Sinkflug kurz vor dem Railkontakt LINE drücken. Auf der Rail den Grindstil wechseln. Am Boden einen Manual beginnen oder zwischen Manual und Nosemanual wechseln. OLLIE springt wieder ab.</p></article></div>
+  <div class="help-grid"><article><svg><use href="#i-jump"/></svg><h3>OLLIE · SPACE</h3><p>Kurz tippen und loslassen für einen normalen Ollie. Bis zur vollen Anzeige halten für mehr Höhe; beim Loslassen springst du ab. Du kannst einen Trick schon während der Vorbereitung vormerken. Mit Fahrt verbindet ein neuer Absprung die Linie. Aufladen hält die Uhr nicht an.</p></article><article><svg><use href="#i-flip"/></svg><h3>FLIP · X / GRAB · Z / SPIN · V</h3><p>Antippen wechselt automatisch. Gezielt wählen mit Umschalt + Pfeil + X, Z oder V. A/D lenken weiter. Auf dem Handy direkt über die Tricktaste wischen. ↑ → ↓ ← entsprechen den Plätzen 1 bis 4. Unter DEIN TRICKSET im Startmenü bestimmst du ihre Reihenfolge für jede Figur. Die Direktwahl lässt die automatische Reihenfolge unverändert. Ein Folgetrick kann vorgemerkt werden.</p></article><article><svg><use href="#i-line"/></svg><h3>LINE · C</h3><p>Drücke C oder tippe auf LINE. Im Sinkflug fängst du die Rail. Beim Grinden wechselst du den Stil. Ganz am Railende oder beim Herunterfallen merkst du einen Manual für die Landung vor. Am Boden startest du ihn direkt oder wechselst zum Nosemanual. Mit OLLIE springst du ab.</p></article></div>
   <h3>WG-Tricks</h3><p id="wgHelp"></p>
   <h3>Fünf Spots, eine Strecke</h3><p><strong>Burgerhof:</strong> niedrige Box und erste Rail. <strong>Chefetage:</strong> von der Funbox mit einem kräftigen Ollie auf die erhöhte Route, weiter zum Dach und zur oberen Rail. <strong>Ted Airlines:</strong> neue Absprungrampe, Landebank und große Quarterpipe. Über die Quarterpipe geht es weiter zum Bahnhofplatz. Im Menü startet jedes Spot-Foto eine freie Fahrt vor Ort.</p>
   <div id="spotRoutes"></div>
@@ -857,7 +861,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const GRIND_STYLES=[{id:'50-50',name:'50–50 Grind'},{id:'boardslide',name:'Boardslide'},{id:'nosegrind',name:'Nosegrind'}];
   const MANUAL_STYLES=[{id:'manual',name:'Manual'},{id:'nosemanual',name:'Nosemanual'}];
   // SKATE_REGELN — movement is identical for all four skaters and all devices.
-  const RULES=Object.freeze({seconds:180,maxOvertime:4,countdown:3,fixedStep:1/120,gravity:920,airGravity:460,pushSpeed:420,maxSpeed:540,pushAcceleration:660,brakeAcceleration:900,airAcceleration:175,jumpSpeed:340,maxJumpSpeed:450,jumpChargeSeconds:.36,coyote:.12,jumpBuffer:.20,preTrickBuffer:.20,lineBuffer:1.22,manualSeconds:2.6,comboGrace:.55,bailSeconds:.78,hardImpact:1080,turnEnd:.68,frontCatch:.78,deckCatch:.88,landingTolerance:.065,landingMomentum:.85,revertDuration:.26,revertWindow:.38,perfectBonus:20,bronze:2000,silver:6000,gold:12000});
+  const RULES=Object.freeze({seconds:180,maxOvertime:4,countdown:3,fixedStep:1/120,gravity:920,airGravity:460,pushSpeed:420,maxSpeed:540,pushAcceleration:660,brakeAcceleration:900,airAcceleration:175,jumpSpeed:340,maxJumpSpeed:450,jumpChargeSeconds:.36,coyote:.12,jumpBuffer:.20,preTrickBuffer:.20,lineBuffer:1.22,grindMinDistance:24,railManualWindow:.08,manualSeconds:2.6,comboGrace:.55,bailSeconds:.78,hardImpact:1080,turnEnd:.68,frontCatch:.78,deckCatch:.88,landingTolerance:.065,landingMomentum:.85,revertDuration:.26,revertWindow:.38,perfectBonus:20,bronze:2000,silver:6000,gold:12000});
   const EPS=1e-7,STEP=RULES.fixedStep;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const approach=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
@@ -933,14 +937,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     getTrickOrder(){return Object.fromEntries(FAMILIES.map(f=>[f,[...this._trickOrder[f]]]));}
     setTrickOrder(order){if(this.phase!=='ready'&&this.phase!=='finished')return this._invalid('Die Trickreihenfolge stellst du vor der Session ein.');this._trickOrder=this._normalizeTrickOrder(order);this._familyCursor={flip:0,grab:0,spin:0};this.message='';return true;}
     _blankStats(){return {bestCombo:0,landed:0,bails:0,tricks:0,gaps:0,letters:0,specials:0,reverts:0,perfectLandings:0,uniqueTricks:0,distance:0,grindDistance:0,manualDistance:0,airTime:0,bestSpeed:0,chainBest:0,bernRetour:0};}
-    _resetCombo(){this.combo=emptyCombo();this._comboInfo={keys:new Set(),moves:new Map(),repeats:new Map(),charge:0,gapIds:new Set(),specials:0,reverts:0,railDistance:new Map(),sectors:new Set(),minX:Infinity,maxX:-Infinity,linked:false,hbStep:0,badiStep:0,retour:0};}
+    _resetCombo(){this.combo=emptyCombo();this._comboInfo={keys:new Set(),moves:new Map(),repeats:new Map(),charge:0,gapIds:new Set(),specials:0,reverts:0,railDistance:new Map(),sectors:new Set(),minX:Infinity,maxX:-Infinity,linked:false,hbStep:0,badiStep:0,retour:0,spotTask:null};}
     _reset(character,mode){
       this.character=castFor(character).id;this.mode=mode==='free'?'free':'session';this.time=0;this.remaining=this.mode==='free'?0:RULES.seconds;this.countdown=0;this.overtime=0;this.score=0;this.charge=0;this.message='';this.result=null;
       this.stats=this._blankStats();this._resetCombo();this._visits=new Map();this._recent=[];this._landedGaps=new Set();this._uniqueLandedTricks=new Set();this._trickOrder=this._normalizeTrickOrder();this._familyCursor={flip:0,grab:0,spin:0};this._accumulator=0;this._events=[];this._ended=false;this._axis=0;this._lastCountdown=3;this.checkpoint=null;this._checkpointData=null;
       this.letters=[{id:'T',x:930,y:145,collected:false},{id:'E',x:2130,y:205,collected:false},{id:'D',x:3570,y:122,collected:false}];
       this.goals=[{id:'score',label:'6.000 Punkte holen',done:false,progress:0,target:6000},{id:'letters',label:'T · E · D einsammeln',done:false,progress:0,target:3},{id:'gaps',label:'Alle vier Gaps springen',done:false,progress:0,target:this.world.gaps.filter(g=>!g.zoneId).length},{id:'chain',label:'Flip + Grind + Manual in einer Kombo',done:false,progress:0,target:3},{id:'special',label:'Deinen Spezialtrick landen',done:false,progress:0,target:1}];
       // SPOT_ZIELE — the original four gaps retain their own progress.
-      for(const [zone,id,label,target=1] of [
+      for(const [zone,id,label,target=1,route] of [
         ['burgerhof','hof-stil','Auf der Meister-Rail den Stil wechseln und sichern'],
         ['chefetage','dach','Mit Grab über den Lift und mit Flip aufs Dach'],
         ['chefetage','dach-rail','Auf der oberen Rail mindestens 80 cm sichern'],
@@ -950,12 +954,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         ['zuerich','gleis-zwei','Die zweite Bank treffen'],
         ['zuerich','lange-rail','300 cm am Stück auf der HB-Rail grinden',300],
         ['zuerich','gleiswechsel','Dosenflip → 300 cm auf der Rail → Pfotenwechsel'],
+        ['zuerich','letzter-zug','Letzter Zug',1,'Dosenflip → 300 cm auf der HB-Rail → vor dem Ende abspringen → Grab fangen und sauber ausrollen.'],
         ['bern','brett','Auf dem oberen Sprungbrett landen'],
         ['bern','becken','Bademeister-Flug übers zweite Becken sichern'],
         ['bern','badetag','Sofakanten-Grab → Sprungbrett → Dosenflip'],
-        ['bern','rand-rail','Am hinteren Beckenrand 80 cm grinden und sichern']
-      ])this.goals.push({zone,id,label,target,progress:0,done:false});
-      this.player={id:this.character,x:430,y:0,surfaceId:'ground',vx:0,vy:0,facing:1,stance:1,angle:0,state:'roll',animTime:0,pushPhase:0,landTimer:0,landQuality:'clean',bailTimer:0,manualTime:0,manualStyle:'manual',grindRailId:null,grindStyle:'50-50',trick:null,crouch:0,airTime:0,railSpeed:0,manualBalance:0,transfer:null,railLean:0,looseBoard:null,bailReason:null,popTime:0,catchOffset:0,deckParity:0,catchTimer:0,revertTime:0,revertDuration:RULES.revertDuration,revertProgress:0,revertFromStance:1,revertDirection:1,revertReady:false,revertWindow:0,jumpHeld:false,jumpCharge:0,jumpChargeSeconds:0,lastJumpPower:0};
+        ['bern','rand-rail','Am hinteren Beckenrand 80 cm grinden und sichern'],
+        ['bern','trockene-fuesse','Trockene Füsse',1,'Mit Sofakanten-Grab aufs Sprungbrett → mit Dosenflip übers Becken → 80 cm auf der Rand-Rail → Manual halten und sichern.']
+      ])this.goals.push({zone,id,label,target,progress:0,done:false,...(route?{optional:true,route}:{})});
+      this.player={id:this.character,x:430,y:0,surfaceId:'ground',vx:0,vy:0,facing:1,stance:1,angle:0,state:'roll',animTime:0,pushPhase:0,landTimer:0,landQuality:'clean',bailTimer:0,manualTime:0,manualStyle:'manual',grindRailId:null,grindStyle:'50-50',trick:null,crouch:0,airTime:0,railSpeed:0,manualBalance:0,transfer:null,railLean:0,looseBoard:null,bailReason:null,popTime:0,catchOffset:0,deckParity:0,catchTimer:0,railManual:null,landingManual:null,revertTime:0,revertDuration:RULES.revertDuration,revertProgress:0,revertFromStance:1,revertDirection:1,revertReady:false,revertWindow:0,jumpHeld:false,jumpCharge:0,jumpChargeSeconds:0,lastJumpPower:0};
       this._speed=0;this._flight=null;this._jumpBuffer=0;this._jumpBufferPower=0;this._jumpHeldAge=0;this._coyote=0;this._jumpUsed=false;this._bufferedTrick=null;this.queuedTrick=null;this.queuedFor=null;this._railIgnore=0;this._pushClock=0;this._manualCooldown=0;this._manualDistance=0;this._manualSegmentDistance=0;this._manualStyleTime=0;this._manualRecorded=false;this._grindDistance=0;this._grindSegmentDistance=0;this._grindStyleTime=0;this._grindRecorded=false;this._railStall=0;this._revertWindow=0;this._revertUsed=false;this._revertData=null;this._lastZoneId=this.currentZone.id;
     }
     resetDemo(character='ted'){const mute=this._muted;this._muted=true;this._reset(character,'session');this.phase='ready';this._muted=mute;return this;}
@@ -1078,9 +1084,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       return value+dt*(drift+axis*(.16+1.06*risk));
     }
     _beginAir(vx,vy,coyote=false,consumeQueue=true){
+      if(this.spotTask?.next==='roll'||this.spotTask?.next==='bank')this._comboInfo.spotTask=null;
       const p=this.player,startSurfaceId=p.surfaceId;if(p.revertTime>0)this._completeRevert();p.state='air';p.surfaceId=null;p.vx=vx;p.vy=vy;p.airTime=0;p.manualTime=0;p.manualBalance=0;p.grindRailId=null;p.railSpeed=0;
+      p.railManual=p.landingManual=null;
       this._coyote=coyote?RULES.coyote:0;this._jumpUsed=!coyote;
-      this._flight={startX:p.x,startY:p.y,startSurfaceId,maxY:p.y,minX:p.x,maxX:p.x,completedTricks:0,lastCatchAt:-1,direct:new Set(),kinds:new Set()};
+      this._flight={startX:p.x,startY:p.y,startSurfaceId,takeoffAngle:Math.abs(vx)>EPS?Math.atan(vy/vx):p.angle,maxY:p.y,minX:p.x,maxX:p.x,completedTricks:0,lastCatchAt:-1,direct:new Set(),kinds:new Set()};
       this.combo.grace=0;this._revertWindow=0;p.revertWindow=0;p.revertReady=false;
       if(consumeQueue)this._consumeTakeoffQueue();
     }
@@ -1097,25 +1105,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     jump(){return this._action(()=>{this._stopJumpHold();return this._attemptJump(0);});}
     _attemptJump(power=0){
       if(!this._canAct()||this.player.state==='bail')return this._invalid('Gleich geht es weiter.');
-      power=clamp(Number(power)||0,0,1);const p=this.player,impulse=RULES.jumpSpeed+(RULES.maxJumpSpeed-RULES.jumpSpeed)*power;if(p.state==='air'){
-        if(this._coyote>0&&!this._jumpUsed){const theta=p.angle;p.vx=clamp(p.vx-Math.sin(theta)*impulse*.35,-RULES.maxSpeed,RULES.maxSpeed);p.vy=Math.max(p.vy,0)+Math.cos(theta)*impulse;this._coyote=0;this._jumpUsed=true;this._jumpBuffer=0;this._jumpBufferPower=0;p.lastJumpPower=power;p.crouch=1;p.popTime=.26;this._emit('jump',{buffered:false,coyote:true,power,impulse,holdTime:power*RULES.jumpChargeSeconds});this.message='';this._consumeTakeoffQueue();return true;}
+      const p=this.player;power=clamp(Number(power)||0,0,1);
+      p.railManual=p.landingManual=null;
+      if(p.state==='air'&&(this._coyote<=0||this._jumpUsed)){
         this._jumpBuffer=RULES.jumpBuffer;this._jumpBufferPower=power;this.message='Ollie für die Landung vorgemerkt.';return true;
       }
       return this._doJump(false,power);
     }
     _doJump(buffered,power=0){
-      const p=this.player,theta=p.angle,was=p.state,surfaceId=p.surfaceId,impulse=RULES.jumpSpeed+(RULES.maxJumpSpeed-RULES.jumpSpeed)*power;let vx=p.vx,vy=p.vy;
-      if(p.revertTime>0)this._completeRevert();
-      if(was==='grind')this._endGrind('jump',false);
-      else if(was==='manual')this._endManual('jump',false);
-      // A buffered jump goes through the very same link test as a released Ollie.
-      const linked=was==='grind'?this._grindDistance>=24:was==='manual'?this._manualDistance>=24:
-        this.combo.grace>0&&this._comboInfo.linked&&Math.abs(this._speed)>=75;
-      if(this.combo.raw>0&&!linked)this._bankCombo();
-      if(!this._canAct())return false;
-      // A small normal component follows the ramp; the vertical pop stays readable.
-      vx=clamp(vx-Math.sin(theta)*impulse*.35,-RULES.maxSpeed,RULES.maxSpeed);vy+=Math.max(.45,Math.cos(theta))*impulse;
-      this._railIgnore=.2;this._beginAir(vx,vy,false,false);this._jumpBuffer=0;this._jumpBufferPower=0;p.lastJumpPower=power;p.crouch=1;p.popTime=.26;this.message='';this._emit('jump',{buffered,from:was,surfaceId,power,impulse,holdTime:power*RULES.jumpChargeSeconds});this._consumeTakeoffQueue();return true;
+      const p=this.player,was=p.state,coyote=was==='air',surfaceId=coyote?this._flight.startSurfaceId:p.surfaceId;
+      // Keep the takeoff tangent even as the airborne deck turns towards the ground.
+      // vx and vy already include all steering, drag and gravity since leaving the edge.
+      const theta=coyote?this._flight.takeoffAngle:p.angle,impulse=RULES.jumpSpeed+(RULES.maxJumpSpeed-RULES.jumpSpeed)*power;
+      const vx=clamp(p.vx-Math.sin(theta)*impulse*.35,-RULES.maxSpeed,RULES.maxSpeed);
+      const vy=p.vy+Math.max(.45,Math.cos(theta))*impulse;
+      if(coyote){
+        p.vx=vx;p.vy=vy;this._coyote=0;this._jumpUsed=true;
+      }else{
+        if(p.revertTime>0)this._completeRevert();
+        if(was==='grind')this._endGrind('jump',false);
+        else if(was==='manual')this._endManual('jump',false);
+        const linked=was==='grind'?this._grindDistance+EPS>=RULES.grindMinDistance:was==='manual'?this._manualDistance>=24:
+          this.combo.grace>0&&this._comboInfo.linked&&Math.abs(this._speed)>=75;
+        if(this.combo.raw>0&&!linked)this._bankCombo();
+        if(!this._canAct())return false;
+        this._railIgnore=.2;this._beginAir(vx,vy,false,false);
+      }
+      this._jumpBuffer=0;this._jumpBufferPower=0;p.lastJumpPower=power;p.crouch=1;p.popTime=.26;this.message='';
+      this._emit('jump',{buffered,coyote,from:was,surfaceId,power,impulse,holdTime:power*RULES.jumpChargeSeconds});
+      this._consumeTakeoffQueue();return true;
     }
     getTrickKind(input='flip'){
       if(typeof input==='number'){const d=normAxis(input)*this.player.facing;if(d<-.22&&this.charge>=100-EPS)return 'special';return d>.22?'grab':'flip';}
@@ -1133,11 +1151,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(this._bufferedTrick)return this._invalid('Ein weiterer Trick ist schon vorgemerkt.');
       this._bufferedTrick={request,mode,ttl:mode==='takeoff'?RULES.preTrickBuffer:1.2};this.queuedTrick=request.descriptor;this.queuedFor=mode;this.message=mode==='takeoff'?request.descriptor.name+' für den Ollie vorgemerkt.':'';return true;
     }
-    _expireQueue(dt){if(!this._bufferedTrick)return;if(this._bufferedTrick.mode==='takeoff'&&this.player.jumpHeld)return;this._bufferedTrick.ttl-=dt;if(this._bufferedTrick.ttl<=EPS){this._clearQueue();this.message='';}}
+    _expireQueue(dt){
+      const queued=this._bufferedTrick;
+      if(!queued||queued.mode==='takeoff'&&this.player.jumpHeld)return;
+      queued.ttl-=dt;
+      if(queued.ttl<=EPS||queued.waitForPop&&this._coyote<=0){
+        this._clearQueue();this.message='';
+        if(queued.waitForPop)this._skipLateTrick(queued.request);
+      }
+    }
     _skipLateTrick(request){this.message='Zu spät für '+request.descriptor.name+' — beim nächsten Ollie.';this._emit('trickSkipped',{id:request.descriptor.id,kind:request.descriptor.kind,name:request.descriptor.name,reason:'late'});return false;}
     _consumeTakeoffQueue(){
       const queued=this._bufferedTrick;if(!queued||queued.mode!=='takeoff'||this.player.state!=='air'||this.player.trick||this.player.jumpHeld)return;
-      this._clearQueue();if(this._timeToContact()+RULES.landingTolerance-.025>=queued.request.descriptor.duration)this._beginTrick(queued.request);else this._skipLateTrick(queued.request);
+      const fits=this._timeToContact()+RULES.landingTolerance-.025>=queued.request.descriptor.duration;
+      // A short drop may still become an Ollie. Preserve the request and its original TTL.
+      if(!fits&&this._coyote>0){queued.waitForPop=true;return;}
+      this._clearQueue();
+      if(fits)this._beginTrick(queued.request);else this._skipLateTrick(queued.request);
     }
     trick(input='flip',slot=null){return this._action(()=>{
       const p=this.player;if(!this._canAct()||p.state==='bail')return this._invalid('Gleich geht es weiter.');
@@ -1180,6 +1210,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     _finishTrick(allowBuffered=false){
       const p=this.player,t=p.trick;if(!t)return;
+      if(t.caught)this._spotTrick(t);
       const factor=this._recordMove(t.kind,t.name,t.points,t.id);if(t.kind==='spin'&&t.spinDegrees%360===180)p.stance=-t.stanceStart;
       if(this._flight){this._flight.completedTricks++;this._flight.kinds.add(t.kind);}
       if(t.id==='dosenflip')p.catchOffset=.20;
@@ -1190,16 +1221,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(this._timeToContact()+RULES.landingTolerance-.025>=queued.request.descriptor.duration)this._beginTrick(queued.request);else this._skipLateTrick(queued.request);
       }
     }
-    _timeToContact(horizon=2.6){
-      const p=this.player;if(p.state!=='air')return 0;let x=p.x,y=p.y,vx=p.vx,vy=p.vy;const dt=1/60;
+    // Same sweep as the next physics ticks. The longer trick estimate keeps
+    // its existing 60 Hz sampling and returns seconds, never a pose.
+    railApproach(){
+      const p=this.player;
+      if(p.state!=='air'||!p.catchTimer||p.landingManual||this._railIgnore>.1)return null;
+      return this._timeToContact(.1,true);
+    }
+    _timeToContact(horizon=2.6,preview=false){
+      const p=this.player;if(p.state!=='air')return 0;
+      let x=p.x,y=p.y,vx=p.vx,vy=p.vy,angle=p.angle;
+      const dt=preview?STEP:1/60;
       for(let elapsed=0;elapsed<horizon-EPS;elapsed+=dt){
         vx=clamp(vx+this._axis*RULES.airAcceleration*dt,-RULES.maxSpeed,RULES.maxSpeed)*(1-.025*dt);vy-=RULES.airGravity*dt;
         let nx=x+vx*dt;const ny=y+vy*dt;if(nx<18||nx>this.world.length-18){nx=clamp(nx,18,this.world.length-18);vx=-vx*.18;}
-        let hit=this._groundHit(x,y,nx,ny);
-        if(p.catchTimer>elapsed&&this._railIgnore<=elapsed)for(const rail of this.world.rails){const other=this._segmentHit(x,y,nx,ny,{x:rail.x1,y:rail.y1},{x:rail.x2,y:rail.y2});if(other&&(!hit||other.t<hit.t))hit=other;}
-        if(hit)return elapsed+hit.t*dt;x=nx;y=ny;
+        const ground=this._groundHit(x,y,nx,ny),rail=this._railHit(x,y,nx,ny,elapsed+(preview?dt:0));
+        const hit=rail&&(!ground||rail.t<ground.t-(preview?EPS:0))?rail:ground;
+        if(hit){
+          const time=elapsed+hit.t*dt;
+          if(!preview)return time;
+          const t=p.trick;
+          if(!hit.rail||t&&t.elapsed+time+EPS<Math.max(t.duration*RULES.deckCatch,t.duration-RULES.landingTolerance))return null;
+          const theta=Math.atan(hit.slope),impact=Math.max(0,vx*Math.sin(theta)-vy*Math.cos(theta));
+          if(this._unsafeImpact(impact,theta,angle))return null;
+          return {rail:hit.rail,time,theta,impact};
+        }
+        x=nx;y=ny;
+        if(preview)angle=this._airAngle(x,y,vy,angle,dt);
       }
-      return horizon;
+      return preview?null:horizon;
     }
     _resolveTrickContact(){
       const t=this.player.trick;if(!t)return true;
@@ -1211,7 +1261,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const p=this.player;if(!this._canAct()||p.state==='bail')return this._invalid('Gleich geht es weiter.');
       if(p.state==='grind')return this._changeGrind();
       if(p.state==='manual')return this._changeManual();
-      if(p.state==='air'){p.catchTimer=RULES.lineBuffer;this.message='';return true;}
+      if(p.state==='air'){p.landingManual=null;p.catchTimer=RULES.lineBuffer;this.message='';return true;}
       return this._startManual();
     });}
     _startManual(){
@@ -1221,6 +1271,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(p.revertTime>0)this._completeRevert();
       // BERN_RETOUR · one continuous manual connects both aerial tricks.
       const info=this._comboInfo;
+      if(this.spotTask?.next==='roll')info.spotTask=null;
       if(info.retour===1)info.retour=this.currentZone.id==='zuerich'&&this._speed<0?2:0;
       p.state='manual';p.manualStyle='manual';p.transfer=null;this._transferred=false;p.manualTime=RULES.manualSeconds;p.manualBalance=0;p.catchTimer=RULES.lineBuffer;this.combo.grace=0;this._manualDistance=0;this._manualSegmentDistance=0;this._manualStyleTime=0;this._manualRecorded=false;this._manualFactor=1;this._balanceAge=0;this.message='';this._emit('manualStart',{duration:RULES.manualSeconds,style:p.manualStyle,name:'Manual'});return true;
     }
@@ -1263,6 +1314,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     canRevert(){const p=this.player;return this._canAct()&&!p.jumpHeld&&(p.state==='roll'||p.state==='manual')&&this._revertWindow>EPS&&!this._revertUsed&&p.revertTime<=0&&Math.abs(this._speed)>=75&&this.combo.raw>0;}
     _startRevert(){
       if(!this.canRevert())return this._invalid('Revert direkt nach einer bewegten Landung.');const p=this.player;
+      if(this.spotTask?.next==='roll'||this.spotTask?.next==='bank')this._comboInfo.spotTask=null;
       if(p.state==='manual')this._endManual('revert');this._revertUsed=true;this._revertWindow=0;p.revertWindow=0;p.revertReady=false;
       p.revertTime=RULES.revertDuration;p.revertDuration=RULES.revertDuration;p.revertProgress=0;p.revertFromStance=p.stance;p.revertDirection=p.facing;
       this._revertData={from:p.stance,to:-p.stance,x:p.x};this.combo.grace=RULES.comboGrace;this.message='';
@@ -1291,25 +1343,31 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       for(const p of this.world.platforms){const hit=this._segmentHit(x0,y0,x1,y1,{x:p.x1,y:p.y1},{x:p.x2,y:p.y2});if(hit&&(!best||hit.t<best.t))best={...hit,surface:'platform',surfaceId:p.id};}
       return best;
     }
-    _railHit(x0,y0,x1,y1){let best=null;if(this.player.catchTimer<=0||this._railIgnore>0)return null;for(const rail of this.world.rails){const hit=this._segmentHit(x0,y0,x1,y1,{x:rail.x1,y:rail.y1},{x:rail.x2,y:rail.y2});if(hit&&(!best||hit.t<best.t))best={...hit,surface:'rail',rail};}return best;}
+    _railHit(x0,y0,x1,y1,elapsed=0){let best=null;if(this.player.catchTimer<=elapsed||this._railIgnore>elapsed)return null;for(const rail of this.world.rails){const hit=this._segmentHit(x0,y0,x1,y1,{x:rail.x1,y:rail.y1},{x:rail.x2,y:rail.y2});if(hit&&(!best||hit.t<best.t))best={...hit,surface:'rail',rail};}return best;}
+    _unsafeImpact(impact,theta,angle){return impact>RULES.hardImpact||impact>600&&Math.abs(theta-angle)>.55;}
+    _airAngle(x,y,vy,angle,dt){
+      const target=Math.atan(this.supportAt(x,y)?.slope??this.groundAt(x).slope);
+      return angle+(target-angle)*Math.min(1,dt*(vy<0?9:3));
+    }
     _airStep(dt,axis){
       const p=this.player;if(p.state!=='air')return;
       p.vx=clamp(p.vx+axis*RULES.airAcceleration*dt,-RULES.maxSpeed,RULES.maxSpeed);p.vx*=Math.max(0,1-.025*dt);p.vy-=RULES.airGravity*dt;
       const x0=p.x,y0=p.y;let x1=x0+p.vx*dt,y1=y0+p.vy*dt;
       if(x1<18||x1>this.world.length-18){x1=clamp(x1,18,this.world.length-18);p.vx=-p.vx*.18;}
+      if(p.landingManual&&(p.vx*p.landingManual.direction<=0||p.animTime>p.landingManual.expires+EPS))p.landingManual=null;
       const ground=this._groundHit(x0,y0,x1,y1),rail=this._railHit(x0,y0,x1,y1),hit=rail&&(!ground||rail.t<ground.t-EPS)?rail:ground;
       // Only the fraction before contact can contribute to a catch.
       const airborne=dt*(hit?.t??1);
       this._advanceTrick(airborne);p.airTime+=airborne;this.stats.airTime+=airborne;
       if(hit){p.x=hit.x;p.y=hit.y;const theta=Math.atan(hit.slope),impact=Math.max(0,p.vx*Math.sin(theta)-p.vy*Math.cos(theta));
-        if(!this._resolveTrickContact())return;if(impact>RULES.hardImpact||(impact>600&&Math.abs(theta-p.angle)>.55)){
+        if(!this._resolveTrickContact())return;if(this._unsafeImpact(impact,theta,p.angle)){
           this._bail(hit.surface==='rail'?'rail-slip':'landing');return;
         }
         if(hit.surface==='rail')this._catchRail(hit.rail,impact);else this._land(hit,impact);return;
       }
       p.x=x1;p.y=y1;
       if(this._flight){this._flight.maxY=Math.max(this._flight.maxY,p.y);this._flight.minX=Math.min(this._flight.minX,p.x);this._flight.maxX=Math.max(this._flight.maxX,p.x);}
-      const support=this.supportAt(p.x,p.y),target=Math.atan(support?.slope??this.groundAt(p.x).slope);p.angle+=(target-p.angle)*Math.min(1,dt*(p.vy<0?9:3));
+      p.angle=this._airAngle(p.x,p.y,p.vy,p.angle,dt);
       if(p.y<this.groundAt(p.x).y-100||p.y< -160)this._bail('recovery');
     }
     _landingQuality(flight,impact,theta){
@@ -1347,15 +1405,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(this._comboInfo.badiStep===1)this._comboInfo.badiStep=2;
       }
       this._awardGaps(flight);if(this.combo.raw>0)this.combo.grace=RULES.comboGrace;
+      this._spotContact(p.surfaceId,flight,grade.quality);
       this._revertWindow=flight&&airTime>=.18&&this.combo.raw>0?RULES.revertWindow:0;this._revertUsed=false;p.revertWindow=this._revertWindow;p.revertReady=this.canRevert();
       this._emit('land',{impact,speed:Math.abs(p.vx),surface:hit.surface||'ground',surfaceId:p.surfaceId,...grade});
-      if(p.catchTimer>0)this._startManual();p.catchTimer=0;
+      const manual=p.catchTimer>0||(p.landingManual&&this._speed*p.landingManual.direction>0);
+      p.landingManual=null;
+      if(manual)this._startManual();p.catchTimer=0;
       if(this._jumpBuffer>0&&!p.jumpHeld)this._doJump(true,this._jumpBufferPower);
     }
     _catchRail(rail,impact){
       const p=this.player,theta=Math.atan2(rail.y2-rail.y1,rail.x2-rail.x1),grade=this._landingQuality(this._flight,impact,theta),speed=clamp(p.vx*Math.cos(theta)+p.vy*Math.sin(theta),-RULES.maxSpeed,RULES.maxSpeed);
-      p.state='grind';p.railLean=0;p.surfaceId=null;p.grindRailId=rail.id;p.grindStyle='50-50';p.angle=theta;p.railSpeed=speed;p.vx=speed*Math.cos(theta);p.vy=speed*Math.sin(theta);p.airTime=0;p.catchTimer=0;p.landTimer=.13;p.trick=null;
+      p.landingManual=null;p.state='grind';p.railLean=0;p.surfaceId=null;p.grindRailId=rail.id;p.grindStyle='50-50';p.angle=theta;p.railSpeed=speed;p.vx=speed*Math.cos(theta);p.vy=speed*Math.sin(theta);p.airTime=0;p.catchTimer=0;p.landTimer=.13;p.trick=null;
       this._awardGaps(this._flight);
+      this._spotContact(rail.id,this._flight,grade.quality);
       this._flight=null;this._coyote=0;if(this._bufferedTrick?.mode!=='takeoff')this._clearQueue();this._grindDistance=0;this._grindSegmentDistance=0;this._grindStyleTime=0;this._grindRecorded=false;this._grindFactor=1;this._railStall=0;this._balanceAge=0;this.combo.grace=0;this._revertWindow=0;p.revertWindow=0;p.revertReady=false;
       this._emit('land',{impact,speed:Math.abs(speed),surface:'rail',...grade});this._emit('grindStart',{railId:rail.id,style:p.grindStyle,name:'50–50 Grind',impact,speed:Math.abs(speed)});
       if(this._jumpBuffer>0&&!p.jumpHeld)this._doJump(true,this._jumpBufferPower);
@@ -1366,25 +1428,61 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       let speed=p.railSpeed;speed=approach(speed,0,25*dt);speed=clamp(speed+(-RULES.gravity*Math.sin(theta)+axis*(axis*speed<0?220:85))*dt,-RULES.maxSpeed,RULES.maxSpeed);
       const oldX=p.x,next=p.x+speed*Math.cos(theta)*dt;p.x=clamp(next,rail.x1,rail.x2);p.y=rail.y1+(p.x-rail.x1)*Math.tan(theta);p.railSpeed=speed;p.vx=speed*Math.cos(theta);p.vy=speed*Math.sin(theta);p.angle=theta;
       const distance=Math.abs(p.x-oldX)/Math.cos(theta);this._grindDistance+=distance;this._grindSegmentDistance+=distance;this._grindStyleTime+=dt;this.stats.grindDistance+=distance;
-      let credit=0;if(!this._grindRecorded&&this._grindSegmentDistance>=24){const style=GRIND_STYLES.find(s=>s.id===p.grindStyle);this._grindFactor=this._recordMove('grind',style.name,0,style.id);this._grindRecorded=true;credit=this._grindSegmentDistance;}else if(this._grindRecorded)credit=distance;
+      let credit=0;if(!this._grindRecorded&&this._grindSegmentDistance+EPS>=RULES.grindMinDistance){const style=GRIND_STYLES.find(s=>s.id===p.grindStyle);this._grindFactor=this._recordMove('grind',style.name,0,style.id);this._grindRecorded=true;credit=this._grindSegmentDistance;}else if(this._grindRecorded)credit=distance;
       if(rail.id==='flatbar'&&this._grindRecorded&&p.grindStyle!=='50-50')this._comboInfo.flatStyle=true;
       const oldCredit=this._comboInfo.railDistance.get(rail.id)||0,award=Math.min(credit,Math.max(0,length-oldCredit));if(award>0){this._comboInfo.railDistance.set(rail.id,oldCredit+award);this._addRaw(award*.65*this._grindFactor);}
       if(rail.id==='hb-rail'&&this._grindDistance>=300&&this._comboInfo.hbStep===1)this._comboInfo.hbStep=2;
+      if(this.spotTask?.next==='hb-grind'&&this._grindDistance>=300)this._spotStep('letzter-zug','jump','Jetzt OLLIE + GRAB');
+      if(this.spotTask?.next==='badi-grind'&&this._grindDistance>=80)this._spotStep('trockene-fuesse','manual','Am Ende LINE für Manual');
       this._railStall=Math.abs(speed)<24?this._railStall+dt:0;
       p.railLean=this._balance(p.railLean,axis,dt);
-      if(next<rail.x1-EPS||next>rail.x2+EPS)this._leaveRail('end');
-      else if(Math.abs(p.railLean)>=1||this._railStall>.3)this._bail('rail-slip');
+      if(Math.abs(p.railLean)>=1||this._railStall>.3){this._bail('rail-slip');return;}
+      const end=next<rail.x1-EPS||next>rail.x2+EPS;
+      if(p.railManual){
+        // Test the actual edge crossing, including the partial final physics step.
+        const at=end?p.animTime-dt+distance/Math.abs(speed):p.animTime;
+        if(p.railManual.railId!==rail.id||speed*p.railManual.direction<=0||at>p.railManual.expires+EPS)p.railManual=null;
+      }
+      if(end)this._leaveRail('end');
+    }
+    // RAIL_AUSFAHRT — signed travel on the actual segment, independent of the camera.
+    railExit(){
+      const p=this.player,rail=this.world.rails.find(r=>r.id===p.grindRailId);
+      if(!rail)return null;
+      const dx=rail.x2-rail.x1,direction=Math.sign(p.railSpeed),speed=Math.abs(p.railSpeed);
+      const fraction=clamp((p.x-rail.x1)/dx,0,1);
+      const distance=(direction<0?fraction:1-fraction)*Math.hypot(dx,rail.y2-rail.y1);
+      return {rail,direction,distance,time:speed>EPS?distance/speed:Infinity};
+    }
+    _canChangeGrind(){
+      return this._grindRecorded&&this._grindStyleTime>=.26&&this._grindSegmentDistance>=48&&Math.abs(this.player.railSpeed)>=40;
+    }
+    canQueueRailManual(){
+      const exit=this.railExit();
+      return !!exit&&this._canChangeGrind()&&exit.distance<RULES.grindMinDistance-EPS&&exit.time<=RULES.railManualWindow+EPS;
     }
     _changeGrind(){
-      const p=this.player;if(this._grindStyleTime<.26||this._grindSegmentDistance<48||Math.abs(p.railSpeed)<40)return this._invalid('Grind kurz halten, dann den Stil wechseln.');
-      const from=p.grindStyle,index=GRIND_STYLES.findIndex(s=>s.id===from),next=GRIND_STYLES[(index+1)%GRIND_STYLES.length];p.grindStyle=next.id;this._grindSegmentDistance=0;this._grindStyleTime=0;this._grindRecorded=false;this.message='';this._emit('grindChange',{railId:p.grindRailId,style:next.id,from,name:next.name});return true;
+      const p=this.player;if(!this._canChangeGrind())return this._invalid('Grind kurz halten, dann den Stil wechseln.');
+      if(this.canQueueRailManual()){
+        p.railManual??={railId:p.grindRailId,direction:sign(p.railSpeed),expires:p.animTime+RULES.railManualWindow};
+        this.message='';return true;
+      }
+      p.railManual=null;
+      const from=p.grindStyle,index=GRIND_STYLES.findIndex(s=>s.id===from),next=GRIND_STYLES[(index+1)%GRIND_STYLES.length];p.grindStyle=next.id;this._grindSegmentDistance=0;this._grindStyleTime=0;this._grindRecorded=false;this.message='';this._emit('grindChange',{railId:p.grindRailId,style:next.id,from,name:next.name,speed:Math.abs(p.railSpeed)});return true;
     }
     _endGrind(reason,setAir=true){
-      const p=this.player;if(p.state!=='grind')return;const railId=p.grindRailId;
+      const p=this.player;if(p.state!=='grind')return;const railId=p.grindRailId,speed=Math.abs(p.railSpeed);
       if(railId==='hb-rail')this._comboInfo.hbBest=Math.max(this._comboInfo.hbBest||0,this._grindDistance);
-      p.grindRailId=null;p.railSpeed=0;p.railLean=0;this._railIgnore=.22;this._emit('grindEnd',{railId,reason,style:p.grindStyle,distance:this._grindDistance});if(setAir)this._beginAir(p.vx,p.vy,true);
+      if(this.spotTask?.next==='jump'&&reason==='jump'&&this.railExit()?.distance>EPS)this._spotStep('letzter-zug','grab','Grab fangen');
+      else if(this.spotTask?.next!=='manual')this._comboInfo.spotTask=null;
+      p.railManual=null;p.grindRailId=null;p.railSpeed=0;p.railLean=0;this._railIgnore=.22;this._emit('grindEnd',{railId,reason,style:p.grindStyle,speed,distance:this._grindDistance});if(setAir)this._beginAir(p.vx,p.vy,true);
     }
-    _leaveRail(reason){const p=this.player;this._endGrind(reason,true);p.catchTimer=0;}
+    _leaveRail(reason){
+      const p=this.player,request=p.railManual;
+      this._endGrind(reason,true);p.catchTimer=0;
+      // A ground manual is not a rail catch. Only a fresh airborne LINE can grab another rail.
+      if(reason==='end'&&request)p.landingManual={direction:request.direction,expires:p.animTime+RULES.lineBuffer};
+    }
 
     // KOMBO_WERTUNG — only completed tricks; distinct moves multiply; repeats stale.
     _cover(x){
@@ -1414,6 +1512,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(key==='pfotenwechsel'&&info.hbStep===2)info.hbStep=3;
       }
       if(this.currentZone.id==='bern'){
+        if(key==='manual'&&this.spotTask?.next==='manual')this._spotStep('trockene-fuesse','bank','Manual halten und ausrollen');
         if(key==='dosenflip'&&this.player.vx<0)info.retour=1;
         if(key==='sofakante'&&!info.badiStep)info.badiStep=1;
         if(key==='dosenflip'&&info.badiStep===2)info.badiStep=3;
@@ -1429,6 +1528,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(!flight||flight.maxY-flight.startY<14)return;const p=this.player;
       for(const gap of this.world.gaps){const crossed=(flight.startX<=gap.x1+8&&p.x>=gap.x2-8)||(flight.startX>=gap.x2-8&&p.x<=gap.x1+8);if(!crossed)continue;
         if(gap.id==='airlines-gap'&&flight.kinds.has('flip')&&flight.kinds.has('grab'))this._comboInfo.takeoff=true;
+        if(gap.id==='becken-gap')flight.crossedPool=true;
         this._recordMove('gap',gap.name,300,'gap:'+gap.id);this._comboInfo.gapIds.add(gap.id);this._emit('gap',{id:gap.id,name:gap.name});
       }
     }
@@ -1458,10 +1558,39 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(info.badiStep===3)this._spotGoal('badetag');
       if(info.gapIds.has('becken-gap'))this._spotGoal('becken');
       const before=this.charge;this.charge=clamp(this.charge+Math.min(68,info.charge),0,100);this._resetCombo();this.message='';this._updateGoals();
+      if(info.spotTask?.next==='roll'||info.spotTask?.next==='bank')this._spotGoal(info.spotTask.id);
       if(retour)this._emit('retour',{practice:this.mode==='free'});
       this._emit('bank',{points,multiplier,names,kinds,ids:[...info.keys]});if(before<100-EPS&&this.charge>=100-EPS)this._emit('specialReady',{name:castFor(this.character).specialName});if(this.phase==='overtime')this._finish();return true;
     }
     _collectLetters(){const p=this.player;for(const letter of this.letters)if(!letter.collected&&Math.hypot(p.x-letter.x,p.y+42-letter.y)<36){letter.collected=true;this.stats.letters++;this._emit('letter',{id:letter.id,x:letter.x,y:letter.y});}this._updateGoals();}
+    // FREIWILLIGE_LINIEN — a single attempt belongs to the open combo. Only banking can award it.
+    get spotTask(){return this._comboInfo.spotTask;}
+    _spotStep(id,next,hint){
+      const goal=this.goals.find(g=>g.id===id);
+      if(goal.done)return;
+      this._comboInfo.spotTask={id,next,hint};
+      this._emit('spotStep',{id,label:goal.label,hint});
+    }
+    _spotTrick(t){
+      const zone=this.currentZone.id,next=this.spotTask?.next;
+      if(zone==='zuerich'){
+        if(t.kind==='grab'&&next==='grab')this._spotStep('letzter-zug','land','Sauber landen');
+        else if(t.id==='dosenflip'&&next!=='grab'&&next!=='land')this._spotStep('letzter-zug','hb-rail','LINE an der HB-Rail');
+      }else if(zone==='bern'){
+        if(t.id==='sofakante'&&!next)this._spotStep('trockene-fuesse','badi-brett','Auf dem Sprungbrett landen');
+        if(t.id==='dosenflip'&&next==='dosenflip'&&this._flight.startSurfaceId==='badi-brett')
+          this._spotStep('trockene-fuesse','badi-rail','Über das Becken zur Rand-Rail');
+      }
+    }
+    _spotContact(surface,flight,quality){
+      const next=this.spotTask?.next;if(!next)return;
+      if(next==='hb-rail'&&surface===next)this._spotStep('letzter-zug','hb-grind','300 cm grinden');
+      else if(next==='land'&&surface==='ground'&&this.currentZone.id==='zuerich'&&quality!=='close')
+        this._spotStep('letzter-zug','roll','Ausrollen');
+      else if(next==='badi-brett'&&surface===next)this._spotStep('trockene-fuesse','dosenflip','Mit Dosenflip abspringen');
+      else if(next==='badi-rail'&&surface===next&&flight.crossedPool)this._spotStep('trockene-fuesse','badi-grind','80 cm grinden');
+      else if(next!=='manual'||this.player.state==='grind')this._comboInfo.spotTask=null;
+    }
     _spotGoal(id,value=1){
       const goal=this.goals.find(g=>g.id===id);
       if(!goal||goal.done)return;
@@ -1475,6 +1604,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     _bail(reason){
       const p=this.player;if(p.state==='bail')return;const lost=this.combo.total;
       if(p.state==='grind')this._endGrind('bail',false);if(p.state==='manual')this._endManual('bail',false);
+      p.railManual=p.landingManual=null;
       this._resetCombo();this.stats.bails++;p.state='bail';p.bailTimer=RULES.bailSeconds;p.trick=null;p.catchTimer=0;p.manualTime=0;p.manualBalance=0;p.grindRailId=null;p.railSpeed=0;p.crouch=0;p.revertTime=0;p.revertProgress=0;p.revertWindow=0;p.revertReady=false;this._revertData=null;this._revertWindow=0;this._clearQueue();this._stopJumpHold();this._jumpBuffer=0;this._jumpBufferPower=0;this._flight=null;this._coyote=0;
       if(!Number.isFinite(p.x+p.y)){p.x=430;p.y=0;}p.x=clamp(p.x,18,this.world.length-18);const support=this.supportAt(p.x,p.y)||this.surfaceAt(p.x);p.surfaceId=support.id;p.y=Math.max(p.y,support.y);p.vx=clamp(Number(p.vx)||0,-180,180);p.vy=0;
       p.bailReason=reason;p.catchOffset=p.popTime=0;
@@ -1528,7 +1658,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(this.mode!=='free'||this.phase!=='playing')return this._invalid('Zurück zum Checkpoint geht nur beim freien Fahren.');
       const data=this._checkpointData;if(!this._validCheckpoint(data))return this._invalid('Setze zuerst einen sicheren Checkpoint.');
       const p=this.player;this.time=data.time;this.remaining=0;this.overtime=0;this.score=data.score;this.charge=data.charge;this.stats={...data.stats};this.letters=data.letters.map(l=>({...l}));this.goals=data.goals.map(g=>({...g}));this._recent=[...data.recent];this._visits=new Map(data.visits);this._landedGaps=new Set(data.landedGaps);this._uniqueLandedTricks=new Set(data.unique);this._trickOrder=this._normalizeTrickOrder(data.trickOrder);this._familyCursor={...data.cursor};this._resetCombo();
-      Object.assign(p,data.player,{state:'roll',trick:null,transfer:null,popTime:0,catchOffset:0,railLean:0,looseBoard:null,bailReason:null,bailTimer:0,landTimer:.12,landQuality:'clean',manualTime:0,manualStyle:'manual',manualBalance:0,grindRailId:null,grindStyle:'50-50',railSpeed:0,airTime:0,crouch:0,catchTimer:0,revertTime:0,revertProgress:0,revertWindow:0,revertReady:false});
+      Object.assign(p,data.player,{state:'roll',trick:null,transfer:null,popTime:0,catchOffset:0,railLean:0,looseBoard:null,bailReason:null,bailTimer:0,landTimer:.12,landQuality:'clean',manualTime:0,manualStyle:'manual',manualBalance:0,grindRailId:null,grindStyle:'50-50',railSpeed:0,airTime:0,crouch:0,catchTimer:0,railManual:null,landingManual:null,revertTime:0,revertProgress:0,revertWindow:0,revertReady:false});
       this._stopJumpHold();this._clearQueue();this._speed=data.speed;this._flight=null;this._jumpBuffer=0;this._jumpBufferPower=0;this._coyote=0;this._jumpUsed=false;this._axis=0;this._accumulator=0;this._railIgnore=.1;this._pushClock=data.pushClock;this._manualCooldown=0;this._manualDistance=0;this._manualSegmentDistance=0;this._manualStyleTime=0;this._manualRecorded=false;this._grindDistance=0;this._grindSegmentDistance=0;this._grindStyleTime=0;this._grindRecorded=false;this._railStall=0;this._revertWindow=0;this._revertUsed=false;this._revertData=null;this._lastZoneId=this.currentZone.id;this.result=null;this._ended=false;
       this.message='Zurück zum Checkpoint.';this._emit('checkpointRestore',{checkpoint:this.checkpoint,surfaceId:p.surfaceId});return true;
     });}
@@ -1549,9 +1679,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
     }
     _finish(){
-      if(this._ended)return;this._ended=true;this.phase='finished';this.remaining=0;this._jumpBuffer=0;this._jumpBufferPower=0;this._stopJumpHold();this._clearQueue();this.player.trick=null;this.player.catchTimer=0;this.player.revertTime=0;this.player.revertReady=false;this._revertData=null;this._revertWindow=0;
+      if(this._ended)return;this._ended=true;this.player.railManual=this.player.landingManual=null;this.phase='finished';this.remaining=0;this._jumpBuffer=0;this._jumpBufferPower=0;this._stopJumpHold();this._clearQueue();this.player.trick=null;this.player.catchTimer=0;this.player.revertTime=0;this.player.revertReady=false;this._revertData=null;this._revertWindow=0;
       const medal=this.score>=RULES.gold?'gold':this.score>=RULES.silver?'silver':this.score>=RULES.bronze?'bronze':'none';
-      this.result={score:this.score,bestCombo:this.stats.bestCombo,landed:this.stats.landed,bails:this.stats.bails,tricks:this.stats.tricks,uniqueTricks:this.stats.uniqueTricks,perfectLandings:this.stats.perfectLandings,reverts:this.stats.reverts,gaps:this.stats.gaps,letters:this.stats.letters,goals:this.goals.map(g=>({...g})),completedGoals:this.goals.filter(g=>g.done).length,medal,time:this.time+this.overtime,sessionTime:this.time,overtime:this.overtime,character:this.character,mode:this.mode};
+      this.result={score:this.score,bestCombo:this.stats.bestCombo,landed:this.stats.landed,bails:this.stats.bails,tricks:this.stats.tricks,uniqueTricks:this.stats.uniqueTricks,perfectLandings:this.stats.perfectLandings,reverts:this.stats.reverts,gaps:this.stats.gaps,letters:this.stats.letters,goals:this.goals.map(g=>({...g})),completedGoals:this.goals.filter(g=>g.done&&!g.optional).length,completedOptional:this.goals.filter(g=>g.done&&g.optional).length,medal,time:this.time+this.overtime,sessionTime:this.time,overtime:this.overtime,character:this.character,mode:this.mode};
       this._emit('end',{result:this.result});
     }
   }
@@ -1632,9 +1762,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     diana:{width:17,arms:33,drop:5,reach:-6},
     lara:{width:14,arms:21,drop:3,reach:3}
   };
-  function deckContacts(id,length,pop,slide,offset){
+  const TRUCK=18,AXLE_BASE=4.1-1.25,DECK_BASE=5.8;
+  function deckContacts(id,length,pop,slide,offset,stance){
     const width=STANCE[id]?.width||18;
-    const rear=-width-5*pop+offset,front=width+5*slide-3*pop+offset;
+    // These pairs stay anatomical in switch. The trailing foot presses the tail.
+    const rear=-width+(stance>0?-5*pop:3*pop-5*slide)+offset;
+    const front=width+(stance>0?5*slide-3*pop:5*pop)+offset;
     return {
       shoes:[[rear,8,-2],[front,8,2]],
       paws:[[rear-2,8,-5],[rear+3,8,5],[front-3,8,-5],[front+2,8,5]],
@@ -1684,8 +1817,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(e.type==='push'){this.fx.push=.38;this._emit(x,y+2,4,'dust','#ded8bc',45);}
       if(e.type==='jump'){this._emit(x,y+3,8,'dust','#d9d8bc',80);this.rings.push({x,y,life:.25,max:.25,kind:'pop'});}
       if(e.type==='land'){this.fx.land=.24;this.fx.perfect=e.quality==='perfect'?.24:0;this._emit(x,y+1,Math.min(16,6+num(e.impact)/65),'dust','#d9d7bf',clamp(num(e.impact,180)*.25,45,120));this.rings.push({x,y,life:.28,max:.28,kind:'land'});}
-      if(e.type==='grindStart'){this._emit(x,y,12,'spark',C.lime,105);}
-      if(['grindStart','grindEnd','grindChange','manualStart','manualEnd','manualChange'].includes(e.type)){this.lineFrom=this._lastPose?.lineControls||{yaw:0,pitch:0,supportX:0,supportY:0,lean:0,amount:0};this.fx.line=.15;}
+      if(['reset','start','checkpointRestore','jumpChargeStart','jump','trickStart','transferStart','revert','land','bail','push','grindStart','manualStart'].includes(e.type)){
+        this.railRelease=null;this.lineFrom=null;this.fx.line=0;
+      }
+      if(e.type==='grindStart'){this.railImpact=clamp(num(e.impact)/460,0,1);this._emit(x,y,12,'spark',C.lime,105);}
+      if(e.type==='grindEnd'&&e.reason==='end')this.railRelease={x,y,id:e.railId,style:e.style};
+      if(['grindChange','manualEnd','manualChange'].includes(e.type)){this.lineFrom=this._lastPose?.lineControls;this.fx.line=.15;}
       if(e.type==='trickStart'&&e.kind==='special'){this.fx.special=num(e.duration,.85);this._emit(x,y+22,9,'star',C[id]||C.lime,75);}
       if(e.type==='trickComplete'){this.fx.catch=.10;this._emit(x,y+15,4,'star',e.kind==='special'?C.lime:C.paper,55);}
       if(e.type==='revert')this._emit(x,y+2,5,'dust','#d9d7bf',55);
@@ -1953,20 +2090,55 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(this.reducedMotion)return;for(const t of this.trails){c.globalAlpha=t.life/t.max*.17;line(c,[[t.x-21,-t.y-7],[t.x+20,-t.y-7]],C.lime,3);}c.globalAlpha=1;
     }
     // SKATER_RIG: feet meet the deck; only the board flips, faces retain their identity.
-    _lineMotion(p,baseYaw){
-      const nose=p.facing,end=Math.sign(Math.cos(baseYaw))*nose,target={yaw:0,pitch:0,supportX:0,supportY:0,lean:0,amount:0};
-      if(p.state==='grind'){
-        target.amount=1;
-        if(p.grindStyle==='boardslide'){target.yaw=Math.PI/2;target.supportY=5.8;target.lean=-3;}
-        else if(p.grindStyle==='nosegrind'){target.pitch=-.25*nose;target.supportX=18*end;target.lean=11*nose;}
+    _lineMotion(p,game,baseYaw,scale){
+      const grind=p.state==='grind',exit=grind?game.railExit():null,dir=exit?.direction||p.facing;
+      const air=p.state==='air',ready=air&&!p.jumpHeld&&!game.queuedTrick&&!p.popTime;
+      const entry=ready&&(!p.trick||p.trick.caught)?game.railApproach():null;
+      const brace=entry?1-ramp(entry.time,0,.10):0;
+      const release=ready&&!p.trick&&!p.catchTimer&&p.airTime<.16&&this.railRelease;
+      const rail=exit?.rail||(release&&game.world.rails.find(r=>r.id===release.id));
+      const t={yaw:0,pitch:0,supportX:0,supportY:AXLE_BASE*brace,lean:0,brace,rail,
+        angle:entry?mix(p.angle,entry.theta,brace):p.angle,offsetY:0};
+      const wheel=TRUCK*scale;
+      if(rail){
+        const style=release?release.style:p.grindStyle;
+        if(style==='boardslide'){t.yaw=Math.PI/2;t.lean=-3*dir;}
+        if(style==='nosegrind'){t.pitch=-.25*dir;t.lean=11*dir;}
+        t.lean+=num(p.railLean)*10;
       }else if(p.state==='manual'){
         const load=p.transfer?.load??Number(p.manualStyle==='nosemanual');
-        target.amount=1;target.pitch=mix(.19,-.20,load)*nose+num(p.manualBalance)*.10;
-        target.supportX=mix(-18,18,load)*end;target.lean=mix(-8,8,load)*nose;
+        t.pitch=mix(.19,-.20,load)*dir+num(p.manualBalance)*.10;
+        t.lean=mix(-10,8,load)*dir-dir*5*clamp(p.landTimer/.23,0,1);
       }
-      if(p.state==='grind')target.lean+=p.railLean*14*p.facing;
-      if(this.fx.line>0&&this.lineFrom&&!p.transfer){const t=ease(1-this.fx.line/.15);for(const k of Object.keys(target))target[k]=mix(num(this.lineFrom[k]),target[k],t);}
-      return target;
+      if(this.fx.line>0&&this.lineFrom&&!p.transfer&&!this.reducedMotion){
+        const q=1-this.fx.line/.15,from=this.lineFrom;
+        // Turn the deck flat before lifting the rear truck into a nosegrind.
+        const turnFirst=from.yaw&&t.pitch;
+        t.yaw=mix(from.yaw,t.yaw,ramp(q,0,turnFirst?.60:1));
+        t.pitch=mix(from.pitch,t.pitch,ramp(q,turnFirst?.60:0,1));
+        t.lean=mix(from.lean,t.lean,ease(q));
+      }
+      if(rail){
+        // The front axle runs out of steel one half-wheelbase before the rider.
+        // After the centre leaves, follow the last support only until it clears.
+        const theta=Math.atan2(rail.y2-rail.y1,rail.x2-rail.x1);
+        const remaining=exit?exit.distance:-Math.abs(p.x-release.x)/Math.cos(theta);
+        if(!t.yaw){
+          t.pitch*=ramp(remaining,wheel,wheel*2);
+          t.pitch+=dir*.085*(1-ramp(remaining,0,wheel));
+        }
+        t.supportY=mix(AXLE_BASE,DECK_BASE,ramp(t.yaw,.25,.85));
+        if(release){
+          const clear=t.yaw?0:Math.min(.07,wheel*Math.cos(theta)/Math.max(1,Math.abs(p.vx)));
+          const weight=1-ramp(p.airTime,clear,clear+.09);
+          t.angle=mix(p.angle,theta,weight);
+          t.offsetY=(p.y-release.y-(p.x-release.x)*Math.tan(theta))*weight;
+          t.pitch*=weight;t.yaw*=weight;t.lean*=weight;t.supportY*=weight;
+          if(p.airTime>clear)t.rail=null;
+        }
+      }
+      if(t.pitch)t.supportX=-Math.sign(t.pitch*Math.cos(baseYaw))*TRUCK;
+      return t;
     }
     // Project the same anatomical side throughout a spin. Only a detached board
     // can swap ends. That swap happens with the feet already clear of the deck.
@@ -1995,21 +2167,33 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const hold=ramp(progress,.08,.28)*release,clear=ramp(progress,0,.13)*release;
       const reverting=num(p.revertTime)>0,rev=reverting?clamp(num(p.revertProgress,1-p.revertTime/(p.revertDuration||.26)),0,1):0;
       const stance=(trick?.stanceStart??(reverting?p.revertFromStance:p.stance))<0?-1:1,baseBody=(f<0?Math.PI:0)+(stance<0?Math.PI:0),baseDeck=baseBody+num(p.deckParity)*Math.PI;
-      const yawDelta=num(motion.yaw)*turn,revertYaw=reverting?(p.revertDirection<0?-1:1)*Math.PI*ease(rev):0,lineControls=this._lineMotion(p,baseDeck);
-      const bodyYaw=baseBody+(motion.bodySpin?yawDelta:0)+revertYaw+lineControls.yaw*.64,shoulderYaw=bodyYaw+(motion.bodySpin?Math.sin(yawDelta)*.16:0);
       const length=id==='ted'?64:60,deckScale=clamp(43/(z*length),1,1.48),dir=Math.cos(baseBody);
-      const popAge=.26-num(p.popTime),pop=air?ramp(popAge,.022,.067)*(1-ramp(popAge,.08,.23)):0;
-      const slide=air?ramp(popAge,.055,.14)*(1-ramp(popAge,.15,.26)):0;
-      const shift=animation==='dosenflip'?ramp(progress,.42,.74):ease(num(p.catchOffset)/.20);
-      const contacts=deckContacts(id,length,pop,slide,shift*4);
+      const yawDelta=num(motion.yaw)*turn,revertYaw=reverting?(p.revertDirection<0?-1:1)*Math.PI*ease(rev):0,lineControls=this._lineMotion(p,game,baseDeck,deckScale);
+      const bodyYaw=baseBody+(motion.bodySpin?yawDelta:0)+revertYaw+lineControls.yaw*.64;
+      const shoulderYaw=bodyYaw-lineControls.yaw*.38+(motion.bodySpin?Math.sin(yawDelta)*.16:0);
+      const popAge=.26-num(p.popTime),popping=air&&!trick&&!p.jumpHeld;
+      const pop=popping?ramp(popAge,0,.045)*(1-ramp(popAge,.06,.20)):0;
+      const slide=popping?ramp(popAge,.055,.14)*(1-ramp(popAge,.15,.26)):0;
+      const brace=lineControls.brace,shift=grind||manual?0:(1-brace)*(animation==='dosenflip'?ramp(progress,.42,.74):ease(num(p.catchOffset)/.20));
+      const contacts=deckContacts(id,length,pop,slide,shift*4,stance);
       const model={length,scale:deckScale,roll:num(motion.roll)*turn+num(motion.rollPose)*hold,
         yaw:baseDeck+yawDelta+revertYaw+lineControls.yaw,
-        pitch:num(p.angle)+lineControls.pitch+dir*(pop*.36+num(motion.pitch)*hold),
+        pitch:lineControls.angle+lineControls.pitch+f*pop*.36+dir*num(motion.pitch)*hold,
         offset:{x:0,y:0}};
-      const support=boardPoint(model,lineControls.supportX,lineControls.supportY,0,false);
-      if(lineControls.amount>.0001){
-        // Rotate around the loaded truck without sliding the whole rider by a wheelbase.
-        model.offset.y=-support.y-support.x*Math.tan(p.angle);
+      if(lineControls.supportX||lineControls.supportY){
+        // Fix the loaded point in both axes of the rail, independent of deck yaw.
+        const {supportX,supportY,angle}=lineControls,anchor=supportX*deckScale*Math.cos(baseDeck);
+        const support=boardPoint(model,supportX,supportY,0,false);
+        model.offset.x=anchor*Math.cos(angle)-support.x;
+        model.offset.y=-anchor*Math.sin(angle)-support.y+lineControls.offsetY;
+      }
+      const railContacts=[],rail=lineControls.rail;
+      if(rail){
+        const supports=lineControls.pitch||lineControls.yaw?[lineControls.supportX]:[-TRUCK,TRUCK];
+        for(const axle of supports){
+          const q=boardPoint(model,axle,lineControls.supportY);
+          if(p.x+q.x>=rail.x1&&p.x+q.x<=rail.x2)railContacts.push(q);
+        }
       }
       model.offset.x-=dir*shift*9;
       model.offset.y+=shift*2;
@@ -2032,22 +2216,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(contact)foot.angle=-Math.atan(contact.slope)*(pushU<.63?1:1-ease((pushU-.63)/.37));
         else{foot.x=rest.x;foot.y=rest.y;foot.attached=true;}
       }
-      const land=clamp(num(p.landTimer)/.23,0,1),style=STANCE[id],slip=num(p.railLean);
+      const style=STANCE[id],slip=grind?num(p.railLean):0;
+      const settle=clamp(num(p.landTimer)/.13,0,1);
+      const land=grind?settle*(.28+.68*num(this.railImpact)):clamp(num(p.landTimer)/.23,0,1);
       const transfer=p.transfer?Math.sin(Math.PI*p.transfer.progress):0;
-      const loss=bail?ramp(1-p.bailTimer/root.SKATE_RULES.bailSeconds,0,.32):slip;
-      const crouch=clamp(Math.max(num(p.crouch)*.72,charging?.16+charge*.74:0)+land*.70+(air?.17:0)+hold*num(motion.tuck)/58+(reverting?Math.sin(rev*Math.PI)*.32:0),0,1);
-      const lean=clamp(num(p.vx)/540,-1,1)*4+f*push*6+num(motion.lean)*hold*Math.cos(baseBody)*R+lineControls.lean*R;
+      const loss=bail?ramp(1-p.bailTimer/root.SKATE_RULES.bailSeconds,0,.32):0;
+      const crouch=clamp(Math.max(num(p.crouch)*.72,charging?.16+charge*.74:0)+land*.70+(air?.17:0)+brace*.28+hold*num(motion.tuck)/58+(reverting?Math.sin(rev*Math.PI)*.32:0),0,1);
+      const lean=clamp(num(p.vx)/540,-1,1)*4+f*(push*6-pop*6)+num(motion.lean)*hold*Math.cos(baseBody)*R+lineControls.lean*R;
       const canReact=rolling&&!trick&&!reverting&&!charging&&!game.queuedTrick,bank=canReact?reaction(this.fx.bank,.55):0,result=canReact?reaction(this.fx.result,.72):0,recover=canReact?reaction(this.fx.recover,.42):0;
       const recoverProgress=1-this.fx.recover/.42,shake=id==='ted'&&recover&&!this.reducedMotion?Math.sin(recoverProgress*Math.PI*6)*recover:0;
       const stanceY=personal*(id==='martin'?3:id==='lara'?-1.5:0)*R,stanceX=personal*(id==='diana'?2.2:id==='lara'?-1:0)*f*R;
-      const hip={x:model.offset.x+lean+stanceX+f*land*(style?.reach||0)*.55,
+      const hip={x:model.offset.x+lean+stanceX+f*land*(manual?0:style?.reach||0)*.55,
         y:model.offset.y+(-38+crouch*11-lift*11+land*(style?.drop||0)-transfer*4+loss*9)*R+stanceY};
-      const shoulder={x:hip.x+num(motion.lean)*hold*dir*R*.30+f*(push*2+charge*6+loss*8+land*(style?.reach||0))*R+personal*(id==='martin'?2:id==='diana'?-2.5:0)*f*R,
+      const counter=slip*(id==='diana'?19:13);
+      const shoulder={x:hip.x+num(motion.lean)*hold*dir*R*.30+f*(push*2+charge*6+loss*8+land*(manual?0:style?.reach||0))*R-counter*R+personal*(id==='martin'?2:id==='diana'?-2.5:0)*f*R,
         y:hip.y-(id==='lara'&&personal?26:24)*R+(motion.grip?hold*10*R:0)};
       const hips=[-1,1].map(side=>{const a=bodyPoint(bodyYaw,side*6*R,0,side*2*R);return{x:hip.x+a.x,y:hip.y+a.y,depth:a.depth};});
-      const shoulders=[-1,1].map(side=>{const a=bodyPoint(shoulderYaw,side*(id==='martin'&&personal?11:10)*R,0,side*2*R);return{x:shoulder.x+a.x,y:shoulder.y+a.y+personal*(id==='diana'?side*.8:0)*R,depth:a.depth};});
+      const shoulders=[-1,1].map(side=>{const a=bodyPoint(shoulderYaw,side*(id==='martin'&&personal?11:10)*R,0,side*2*R);return{x:shoulder.x+a.x,y:shoulder.y+a.y+side*(personal*(id==='diana'?.8:0)-dir*counter*.32)*R,depth:a.depth};});
       const catFast=personal*speed*(1-charge*.55),headWidth=Math.max(HEAD_W[id],(this.height<190?25:31)/z);
-      const shouldersUp=pop*5+slide*2+lift*3-land*4+transfer*3;
+      const shouldersUp=stance*(pop*5+slide*2)+lift*3-land*4+transfer*3-slip*dir*4;
       const catCenter={x:model.offset.x+lean*.72+shake*1.5*R+dir*(pop*2+land*3),
         y:model.offset.y+(-30+crouch*5+catFast*3-lift*15-(motion.grip?hold*5:0)-pop*3-land*.5+loss*5-bank*1.5)*R};
       const catFront=bodyPoint(bodyYaw,(16+catFast*2+slide*2)*R,(-5-shouldersUp)*R,0);
@@ -2057,7 +2244,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const gripRaw=localGrip?[localGrip[0]*end,localGrip[1],localGrip[2]*end]:null;
       const grip=gripRaw?boardPoint(model,...gripRaw):null;
       if(bail)for(const foot of feet)foot.attached=false;
-      return{owner:p,id,contacts,dir,loss,transfer,pop,slide,shift,shouldersUp,rig:R,f,air,grind,manual,bail,trick,animation,motion,progress,turn,hold,clear,detached,phase:progress<.1?'prepare':progress<root.SKATE_RULES.turnEnd?'active':progress<root.SKATE_RULES.deckCatch?'catch':'ready',special:trick?.kind==='special',grab:!!motion.grip,flip:!!motion.roll,crouch,push,pushU,land,model,bodyModel,baseBody,bodyYaw,shoulderYaw,lineControls,feet,hips,shoulders,hip,shoulder,catCenter,headBase,headWidth,headTilt,catFast,charging,charge,personal,speed,bank,result,recover,shake,grip,gripRaw,gripHand:motion.grip==='melon'||motion.grip==='nose'?1:0,finished:game.phase==='finished',reverting,rev};
+      return{owner:p,id,contacts,railContacts,slip,dir,loss,transfer,pop,slide,shift,shouldersUp,rig:R,f,air,grind,manual,bail,trick,animation,motion,progress,turn,hold,clear,detached,phase:progress<.1?'prepare':progress<root.SKATE_RULES.turnEnd?'active':progress<root.SKATE_RULES.deckCatch?'catch':'ready',special:trick?.kind==='special',grab:!!motion.grip,flip:!!motion.roll,crouch,push,pushU,land,model,bodyModel,baseBody,bodyYaw,shoulderYaw,lineControls,feet,hips,shoulders,hip,shoulder,catCenter,headBase,headWidth,headTilt,catFast,charging,charge,personal,speed,bank,result,recover,shake,grip,gripRaw,gripHand:motion.grip==='melon'||motion.grip==='nose'?1:0,finished:game.phase==='finished',reverting,rev};
     }
     _keepPhoto(p,s){
       if(this.lastMenu)return;const image=this.photos[s.id];if(!image)return;
@@ -2078,14 +2265,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(cause==='rail-slip')c.scale(1-.16*s.loss,1-.12*s.loss);
       }
       if(bailAngle)c.rotate(bailAngle);if(id==='ted')this._cat(c,p,s,bailAngle);else this._human(c,p,s,id,bailAngle);c.restore();
-      if(s.grind&&!this.reducedMotion){const t=this.time;for(let i=0;i<4;i++){const x=-s.f*(5+(t*100+i*8)%35),y=1+i%2*3;line(c,[[x,y],[x-s.f*4,y+3]],i%2?C.lime:C.paper,1.5);}}
+      if(s.grind&&Math.abs(p.railSpeed)>24&&!this.reducedMotion)for(const q of s.railContacts){
+        for(let i=0;i<2;i++){const d=(this.time*100+i*8)%16,x=q.x-s.f*d,y=q.y+d*(.22+s.f*Math.tan(p.angle));line(c,[[x,y],[x-s.f*4,y+2]],i?C.lime:C.paper,1.5);}
+      }
       this.metrics.animation=s.animation;this.metrics.phase=s.phase;this.metrics.boardAxes={roll:s.model.roll,yaw:s.model.yaw,pitch:s.model.pitch};this.metrics.footContacts=id==='ted'?this.metrics.catContacts:s.feet.map(a=>({x:a.x,y:a.y,target:{x:a.target.x,y:a.target.y},attached:a.attached}));
       c.restore();
     }
     _board(c,p,s,id){
       const m=s.model,L=m.length,W=8,parts=[],point=(x,y,z)=>boardPoint(m,x,y,z),depth=vs=>vs.reduce((n,v)=>n+v.depth,0)/vs.length;
       const outline=[[-L/2,3],[-L/2+4,W],[L/2-4,W],[L/2,3],[L/2,-3],[L/2-4,-W],[-L/2+4,-W],[-L/2,-3]],tip=x=>Math.abs(x)>L/2-4?2.5:0;
-      const top=outline.map(([x,z])=>point(x,8+tip(x),z)),bottom=outline.map(([x,z])=>point(x,5.8+tip(x),z));
+      const top=outline.map(([x,z])=>point(x,8+tip(x),z)),bottom=outline.map(([x,z])=>point(x,DECK_BASE+tip(x),z));
       const facing=vs=>{const a=vs[0],b=vs[1],d=vs[2],u={x:b.wx-a.wx,y:b.wy-a.wy,z:b.wz-a.wz},v={x:d.wx-a.wx,y:d.wy-a.wy,z:d.wz-a.wz};return(u.y*v.z-u.z*v.y)*.34+(u.z*v.x-u.x*v.z)*.18-(u.x*v.y-u.y*v.x)>0;};
       const addFace=(vs,fill,check=true)=>{if(!check||facing(vs))parts.push({vs,fill,line:C.ink,lw:1.25,depth:depth(vs)});};
       addFace(top,'#293f47');addFace([...bottom].reverse(),C[id]||C.coral);
@@ -2093,11 +2282,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(facing(top)){
         const nose=[point(L/2-11,8.2,-4),point(L/2-4,8.2,0),point(L/2-11,8.2,4)];parts.push({vs:nose,fill:C.coral,depth:depth(nose)-.05});
         const tail=[point(-L/2+6,8.2,-3),point(-L/2+10,8.2,-3),point(-L/2+10,8.2,3),point(-L/2+6,8.2,3)];parts.push({vs:tail,fill:C.mint,depth:depth(tail)-.05});
-        for(const x of [-18,18])for(const z of [-3,3]){const q=point(x,8.3,z);parts.push({dot:q,r:.65,fill:'#d2ddca',depth:q.depth-.06});}
+        for(const x of [-TRUCK,TRUCK])for(const z of [-3,3]){const q=point(x,8.3,z);parts.push({dot:q,r:.65,fill:'#d2ddca',depth:q.depth-.06});}
       }else{
         const stripe=[point(-15,5.6,-3),point(7,5.6,-3),point(15,5.6,3),point(-7,5.6,3)];parts.push({vs:stripe,fill:C.paper,depth:depth(stripe)-.04});
       }
-      for(const x of [-18,18]){
+      for(const x of [-TRUCK,TRUCK]){
         const axle=[point(x,4.1,-7),point(x,4.1,7)];parts.push({vs:axle,line:'#d2d8c2',lw:2.5,depth:depth(axle)});
         for(const z of [-6,6]){const wheel=[];for(let i=0;i<12;i++){const a=i*TAU/12;wheel.push(point(x+Math.cos(a)*3.5,3.5+Math.sin(a)*3.5,z));}parts.push({vs:wheel,fill:C.paper,line:C.ink,lw:1.25,depth:depth(wheel)});const hub=point(x,3.5,z);parts.push({dot:hub,r:1.05,fill:'#77958c',depth:hub.depth-.02});}
       }
@@ -2139,10 +2328,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(id==='diana')handTo(0,s.hip.x-15*R,s.hip.y-2*R);
         if(id==='lara'){handTo(0,s.shoulder.x-17*R,s.shoulder.y+18*R);handTo(1,s.shoulder.x+17*R,s.shoulder.y+17*R);}
       }
+      const reach=id==='lara'?Math.max(Math.sqrt(s.lineControls.brace),s.grind?1:0):0;
       for(let i=0;i<2;i++){
         const side=i?1:-1;
-        hands[i].x+=s.dir*side*(s.land*style.drop+s.transfer*9+s.loss*11)*R;
-        hands[i].y+=(s.land*(style.reach*side-6)+s.transfer*side*14-s.loss*(i?26:12)-s.pop*7)*R;
+        hands[i].x+=s.dir*side*(s.land*style.drop+s.transfer*9+s.loss*11+reach*10)*R;
+        hands[i].y+=(s.land*(style.reach*side-6)+s.transfer*side*14-s.loss*(i?26:12)-s.pop*7-reach*6-side*s.dir*s.slip*(id==='lara'?19:12))*R;
       }
       if(s.charging){const q=.2+s.charge*.8;handTo(0,s.hip.x-f*20*R,s.hip.y-4*R,q);handTo(1,s.shoulder.x-f*9*R,s.shoulder.y+19*R,q);}
       if(m.bodySpin)for(let i=0;i<2;i++){hands[i].y+=(i?1:-1)*Math.sin(num(m.yaw)*s.turn)*8*R;}
@@ -2189,7 +2379,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const wave=this.reducedMotion?0:Math.sin(p.animTime*3+num(p.pushPhase))*2+s.shake*3;
       const balance=clamp((s.model.pitch-p.angle)*s.dir*18+s.lineControls.lean*s.dir*1.5,-16,16);
       const stream=s.catFast*17+s.charge*8+balance-9*s.transfer+s.loss*12;
-      const tail=[project(-18*R,0),project(-42*R,(-5+wave)*R),project((-52-wave)*R,(-24+stream*.6)*R),project((-38-wave-s.catFast*15)*R,(-41+stream-s.bank*7)*R)];
+      const tailSwing=s.slip*s.dir*(this.reducedMotion?5:18);
+      const tail=[project(-18*R,0),project(-42*R,(-5+wave)*R),project((-52-wave-tailSwing*.5)*R,(-24+stream*.6)*R),project((-38-wave-s.catFast*15-tailSwing)*R,(-41+stream-s.bank*7)*R)];
       const curve=(t,k)=>tail[0][k]*(1-t)**3+3*tail[1][k]*t*(1-t)**2+3*tail[2][k]*t*t*(1-t)+tail[3][k]*t**3;
       const path=Array.from({length:25},(_,i)=>[curve(i/24,'x'),curve(i/24,'y')]);
       line(c,path,C.ink,8.6*R);line(c,path,'#84858b',6.2*R);
@@ -2198,15 +2389,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       line(c,path.map(([x,y])=>[x,y-1.8*R]),'#e1dfe44c',1.1*R);
       const clearance=fore=>!s.detached?0:fore?ramp(s.progress,0,.10)*(1-ramp(s.progress,root.SKATE_RULES.turnEnd,root.SKATE_RULES.frontCatch)):s.clear;
       const feet=this._contacts(s.contacts.paws,s.model,s.bodyModel,clearance,m,R,s.dir);
-      const gripIndex=2+s.gripHand;
+      const gripIndex=2+s.gripHand,trailing=s.f===s.dir?0:1;
       const paws=feet.map((paw,i)=>{
-        const fore=i>=2,side=i%2?1:-1;
-        const root=project((fore?14+s.slide*3-(m.grip==='sofa'?s.hold*6:0):-14-s.pop*3)*R,(fore?2-s.shouldersUp:2+s.pop*2)*R,side*6*R);
+        const fore=i>=2,side=i%2?1:-1,back=Number(fore)===trailing;
+        const reach=14+(back?s.pop:s.slide)*3;
+        const root=project((fore?reach-(m.grip==='sofa'?s.hold*6:0):-reach)*R,(2-(fore?s.shouldersUp:0)+(back?s.pop*2:0))*R,side*6*R);
         const move=(to,t)=>{if(t<=0)return;paw.x=mix(paw.x,to.x,t);paw.y=mix(paw.y,to.y,t);paw.depth=mix(paw.depth,num(to.depth),t);paw.attached=false;};
         if(s.grip&&i===gripIndex)move(s.grip,s.hold);
         if(fore&&m.signature==='paws')move({x:s.headBase.x+side*(s.headWidth*.55+8*R),y:s.headBase.y-6*R},s.hold*clearance(true));
         if(i===2&&!s.trick)move({x:s.headBase.x-s.dir*16*R,y:s.headBase.y-6*R},Math.max(s.bank,s.result));
-        const trailing=s.f===s.dir?0:1;
         if(i===trailing*2&&s.push>0)move(s.feet[trailing],s.push);
         if(s.bail)paw.attached=false;
         return {root,paw,fore,side,depth:root.depth+paw.depth};
@@ -2317,7 +2508,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(ids.includes(game.character))this._character=game.character;
    if(typeof game.phase==='string')this._phase=game.phase;
    this._nextZone=game.currentZone?.id||'burgerhof';
-   const p=game.player||{};this._speed=clamp(Math.abs(finite(p.vx)),0,900);this._riderState=p.state||'roll';
+   const p=game.player||{};this._speed=clamp(Math.abs(finite(p.state==='grind'?p.railSpeed:p.vx)),0,900);this._riderState=p.state||'roll';
    if(railSounds[p.grindStyle])this._grindStyle=p.grindStyle;
    if(p.manualStyle==='manual'||p.manualStyle==='nosemanual')this._manualStyle=p.manualStyle;
    this._energy=clamp(finite(game.combo?.multiplier,1)/8,0,1);
@@ -2357,8 +2548,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(!this._canPlay())return;
    const ui=['click','select','selected','invalid','pause','countdown','start','end'];
    if(!this.playing&&!ui.includes(e.type))return;
-   const gaps={push:.17,jump:.06,land:.055,grindStart:.06,grindChange:.10,grindEnd:.06,manualStart:.08,manualChange:.10,revert:.15,bank:.08,bail:.3,letter:.06,gap:.08,goal:.08,specialReady:.4,invalid:.16,click:.035,select:.08,selected:.08};
+   // A rail landing and grindStart describe one contact. The trucks own its sound.
+   if(e.type==='land'&&e.surface==='rail')return;
+   const gaps={push:.17,jump:.06,deckCatch:.04,land:.055,grindStart:.06,grindChange:.10,grindEnd:.06,manualStart:.08,manualChange:.10,revert:.15,bank:.08,bail:.3,letter:.06,gap:.08,goal:.08,specialReady:.4,invalid:.16,click:.035,select:.08,selected:.08};
    if(gaps[e.type]&&!this._allow(e.type,gaps[e.type]))return;
+   const recent=type=>this.context.currentTime-this._last[type]<.065;
    try{
     switch(e.type){
      case 'countdown':this._tone({f:hz(Number(e.value)===1?71:64),duration:.10,volume:.065,wave:'triangle',bus:'ui'});this._noise({duration:.025,volume:.022,filter:'bandpass',cutoff:1800,bus:'ui'});break;
@@ -2374,13 +2568,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      case 'trickComplete':
       if(e.kind==='special')this._notes([76,79,83],.045,.13,.034,{wave:'triangle'});
       break;
-     case 'grindStart':this._grindCue(this._grindStyle,false);break;
-     case 'grindChange':this._grindCue(this._grindStyle,true);break;
-     case 'grindEnd':this._metal(760,.075,.021);break;
-     case 'manualStart':this._manualCue(this._manualStyle,false);break;
+     case 'grindStart':case 'grindChange':
+      this._grindCue(this._grindStyle,e,recent('deckCatch'));break;
+     case 'grindEnd':
+      if(e.reason==='bail')break;
+      if(style==='boardslide')this._noise({duration:.045,volume:.022,filter:'bandpass',cutoff:880,endCutoff:460});
+      else this._metal(style==='nosegrind'?1080:760,.055,e.reason==='jump'?.009:.012+.010*clamp(finite(e.speed)/540,0,1));
+      break;
+     case 'manualStart':this._manualCue(this._manualStyle,false,recent('land'));break;
      case 'manualChange':this._manualCue(this._manualStyle,true);break;
      case 'revert':this._revert(e);break;
-     case 'land':this._land(e.impact,e.quality);break;
+     case 'land':this._land(e.impact,e.quality,recent('deckCatch'));break;
      case 'bank':this._bank(e);break;
      case 'bail':this._bail();break;
      case 'letter':{
@@ -2426,12 +2624,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     this._tone({f:s.flick,end:s.flick*.83,duration:.055,volume:.012,wave:'triangle',pan:s.direction*.07});
    }
   }
-  _grindCue(style,change){
-   const scale=change?.65:1;
+  _grindCue(style,e,caught){
+   const force=e.type==='grindChange'?.42+.23*clamp(finite(e.speed)/540,0,1):.62+.48*clamp(finite(e.impact)/520,0,1);
+   const scale=force*(caught?.68:1);
    if(style==='boardslide'){
     this._tone({f:180,end:110,duration:.075,volume:.042*scale,wave:'triangle'});
     this._noise({duration:.08,volume:.048*scale,filter:'bandpass',cutoff:950,endCutoff:500});
-    this._metal(680,.09,.016*scale);
+    this._metal(680,.055,.008*scale);
    }else if(style==='nosegrind'){
     this._metal(1760,.11,.030*scale);
     this._noise({duration:.04,volume:.035*scale,filter:'highpass',cutoff:3600});
@@ -2440,8 +2639,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     this._noise({duration:.055,volume:.05*scale,filter:'highpass',cutoff:2800});
    }
   }
-  _manualCue(style,change){
-   const nose=style==='nosemanual',scale=change?.78:1;
+  _manualCue(style,change,landed=false){
+   const nose=style==='nosemanual',scale=landed?.30:change?.78:1;
    this._tone({f:nose?255:175,end:nose?170:122,duration:.075,volume:.029*scale,wave:'triangle'});
    this._noise({duration:.055,volume:.021*scale,filter:'bandpass',cutoff:nose?1750:1150,endCutoff:nose?1050:1900});
   }
@@ -2473,11 +2672,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    this._tone({f:s.catch,end:s.catch*.47,duration:.05,volume:.032*soft,wave:'triangle'});
    this._noise({duration:.028,volume:.032*soft,filter:'bandpass',cutoff:1800+s.catch*1.3,endCutoff:1000+s.catch*.65});
   }
-  _land(impact,quality){
-   const force=clamp(Math.abs(finite(impact,230))/600,.25,1),v=.035+.075*force;
+  _land(impact,quality,caught){
+   const force=clamp(Math.abs(finite(impact,230))/600,.25,1),v=(.035+.075*force)*(caught?.70:1);
    this._tone({f:110+force*45,end:48,duration:.13,volume:v,wave:'sine'});
    this._noise({duration:.065+force*.065,volume:v*.78,filter:'bandpass',cutoff:1200+force*900,endCutoff:480});
-   this._tone({f:250,end:120,duration:.035,delay:.018,volume:.022+force*.025,wave:'triangle'});
+   if(!caught)this._tone({f:250,end:120,duration:.035,delay:.018,volume:.022+force*.025,wave:'triangle'});
    if(quality==='perfect'&&this._allow('perfect-landing',.18)){
     this._tone({f:hz(76),duration:.09,delay:.018,volume:.022,wave:'triangle'});
     this._tone({f:hz(83),duration:.13,delay:.055,volume:.014,wave:'sine'});
@@ -2857,7 +3056,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   ['DAS ERSTE MAL ABHEBEN.','Nimm Schwung. OLLIE kurz tippen und loslassen. Für mehr Höhe kurz halten. Auf dem PC: Leertaste.'],
   ['DEINE TRICKTASTEN.','FLIP / X, dann GRAB / Z oder SPIN / V. Wischen oder Umschalt + Pfeil + Taste wählt ↑ → ↓ ←. Mit A/D weiterlenken.'],
   ['DEINE ERSTE RAIL.','Spring auf eine Rail und drücke kurz davor LINE. Der Grind rastet ein; OLLIE lässt dich abspringen.'],
-  ['HALTE DIE LINIE.','Mit Tempo abspringen oder LINE für Manual. Kurz gegenlenken, danach ausrollen.'],
+  ['HALTE DIE LINIE.','C oder LINE am Railende für Manual. Kurz gegenlenken, danach ausrollen. Mit OLLIE springst du ab.'],
   ...wg.map(t=>[t.name.toUpperCase(),t.lesson]),
   ['DEIN HOF. DEINE LINIE.','Du hast die Grundlagen. Wechsle Trickfamilien und Grindstile. Sichere Kombos, um dein Special aufzuladen.']
  ];
@@ -2911,7 +3110,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(state!=='playing')return;$('pauseReason').textContent=reason;$('restartButton').textContent=mode==='free'?'NEU IM PARK STARTEN':mode==='lesson'?'TRAINING NEU STARTEN':'NEUE SESSION';screen('paused');focusModal('pauseModal');
  }
  function resume(){if(state!=='paused')return;audio?.unlock();screen('playing');restoreFocus();}
- function toast(text,seconds=2.5){if(!text)return;$('toast').textContent=String(text);toastUntil=performance.now()+seconds*1000;$('toast').classList.add('show');}
+ let toastTask=null;
+ function toast(text,seconds=2.5,task=null){
+  if(!text)return;toastTask=task;
+  const el=$('toast');el.classList.toggle('spot-step',!!task);el.textContent=task&&layout.kind==='landscape'?task.hint:String(text);
+  toastUntil=performance.now()+seconds*1000;el.classList.add('show');
+ }
  function notice(title,copy,seconds=.85){$('announcementTitle').textContent=title;$('announcementCopy').textContent=copy;$('announcement').classList.toggle('long',title.length>7);noticeUntil=performance.now()+seconds*1000;}
  function choose(id){
   if(!validIds.includes(id)||!ready)return;clearComboFeedback();character=id;game.resetDemo(id);game.setTrickOrder?.(trickOrders[id]);renderer.event({type:'reset'});
@@ -2937,8 +3141,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function finish(result){
   if(state==='result')return;result=result||game.result||{};const score=Math.round(Number(result.score??game.score)||0),old=Number(best[character])||0,newBest=score>old;
   if(mode==='session'&&newBest){best[character]=score;persist();}
-  const count=(game.goals||[]).filter(g=>g.done).length,stats=game.stats||{};
-  $('resultScore').textContent=fmt(score);$('resultCombo').textContent=fmt(result.bestCombo??stats.bestCombo??0);$('resultLanded').textContent=fmt(result.landed??stats.landed??0);$('resultGoals').textContent=count+' / '+game.goals.length;
+  const goals=game.goals.filter(g=>!g.optional),stats=game.stats||{};
+  $('resultScore').textContent=fmt(score);$('resultCombo').textContent=fmt(result.bestCombo??stats.bestCombo??0);$('resultLanded').textContent=fmt(result.landed??stats.landed??0);
+  $('resultGoals').textContent=result.completedGoals+' / '+goals.length+(result.completedOptional?' + '+result.completedOptional:'');
   $('resultVariety').textContent=fmt(result.uniqueTricks??stats.uniqueTricks??0);$('resultPerfect').textContent=fmt(result.perfectLandings??stats.perfectLandings??0);$('resultReverts').textContent=fmt(result.reverts??stats.reverts??0);
   $('resultEyebrow').textContent='FEIERABEND SESSION · '+cast(character).name.toUpperCase();
   $('resultTitle').textContent=newBest?'NEUER HIGHSCORE!':score>0?'RUN ABGESCHLOSSEN.':'NOCH EIN RUN?';
@@ -2974,6 +3179,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(e.type==='gap')toast(e.name||'Gap geschafft!',1.8);
   if(e.type==='retour')toast((e.practice?'ÜBUNG':'SPEZIALLINIE')+' · BERN → ZÜRICH GESICHERT!',2.7);
   if(e.type==='goal')toast('ERLEDIGT · '+(e.label||'Aufgabe geschafft'),2.2);
+  if(e.type==='spotStep'&&mode!=='lesson'&&game.spotTask?.id===e.id)toast(e.label+' · '+e.hint,1.25,game.spotTask);
   if(e.type==='specialReady')toast('SPECIAL BEREIT · In der Luft SPECIAL / F drücken.',2.2);
   if(e.type==='land'){landUntil=performance.now()+650;lastLanding=e.quality||'clean';if(e.quality==='perfect'){perfectUntil=landUntil;lastPerfectBonus=e.bonus||0;pulseCombo();}}
   if(e.type==='trickSkipped'||e.type==='trickBufferDropped')toast('Zu wenig Höhe für den Folgetrick. Sauber landen!',1.4);
@@ -3013,7 +3219,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     currentZone=g.zone;const z=game.world.zones.find(z=>z.id===currentZone);
     const h=document.createElement('h3'),p=document.createElement('p');h.textContent=z.name;p.textContent=z.route;frag.append(h,p);
    }
-   const row=document.createElement('div');row.className='goal-row'+(g.done?' done':'');const check=document.createElement('i');check.textContent=g.done?'✓':'○';const copy=document.createElement('div'),name=document.createElement('strong'),progress=document.createElement('small');name.textContent=g.label||g.id;progress.textContent=g.done?'GESCHAFFT':typeof g.progress==='number'&&typeof g.target==='number'?fmt(g.progress)+' / '+fmt(g.target):'Noch offen';copy.append(name,progress);row.append(check,copy);frag.append(row);}
+   const row=document.createElement('div');row.className='goal-row'+(g.done?' done':'');const check=document.createElement('i');check.textContent=g.done?'✓':'○';
+   const copy=document.createElement('div'),name=document.createElement('strong'),progress=document.createElement('small');
+   name.textContent=g.label||g.id;
+   if(g.optional){
+    row.dataset.optional=g.id;name.textContent+=' · freiwillig';
+    const route=document.createElement('small');route.textContent=g.route;copy.append(name,route);
+    progress.textContent=g.done?'GESCHAFFT':game.spotTask?.id===g.id?'Weiter · '+game.spotTask.hint:'In einer Kombo sichern';
+   }else{
+    copy.append(name);progress.textContent=g.done?'GESCHAFFT':fmt(g.progress)+' / '+fmt(g.target);
+   }
+   copy.append(progress);row.append(check,copy);frag.append(row);
+  }
   const extra=document.createElement('h3'),tip=document.createElement('p');
   extra.textContent=(game.stats.bernRetour?'✓ ':'')+'Speziallinie · '+(mode==='session'?'Session':'Übung');
   tip.textContent=game.world.zones.find(z=>z.id==='bern').retour;
@@ -3029,7 +3246,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(!game)return;const p=game.player,c=game.combo||{},now=performance.now();
   $('score').textContent=scoreLabel(game.score,layout.hud?.score.w??layout.w);$('score').setAttribute('aria-label',fmt(game.score)+' gesicherte Punkte');$('clock').textContent=mode==='session'?clock(game.remaining??(180-game.time)):'∞';$('runLabel').textContent=mode==='lesson'?'TRAINING':mode==='free'?'FREI FAHREN':game.phase==='overtime'?'LETZTE LINIE':'SESSION';
   $('timeBlock').classList.toggle('urgent',mode==='session'&&(game.remaining??180)<15);
-  const goals=game.goals||[];$('goalCount').textContent=goals.filter(g=>g.done).length+' / '+goals.length;$('styleCount').textContent=fmt(game.stats?.uniqueTricks||0)+' TRICKS';
+  const goals=game.goals.filter(g=>!g.optional);$('goalCount').textContent=goals.filter(g=>g.done).length+' / '+goals.length;$('styleCount').textContent=fmt(game.stats?.uniqueTricks||0)+' TRICKS';
   const charge=Math.max(0,Math.min(100,Number(game.charge)||0));$('chargeFill').style.width=charge+'%';$('specialButton').classList.toggle('special-ready',charge>=100);$('specialButton').classList.toggle('charging',charge<100);
   const meter=$('hudSpecial');if(meter){meter.classList.toggle('ready',charge>=100);meter.setAttribute('aria-valuenow',String(Math.round(charge)));meter.setAttribute('aria-valuetext',charge>=100?'Special bereit':Math.round(charge)+' Prozent geladen');}
   if($('hudSpecialFill'))$('hudSpecialFill').style.width=charge+'%';setText('hudSpecialLabel',charge>=100?'BEREIT':'SPECIAL');setText('hudRiderName',cast(character).name.toUpperCase());setText('hudZone',(game.currentZone?.name||'DEIN PARK').toUpperCase());
@@ -3045,8 +3262,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   const revert=!!game.canRevert?.()&&selectSlot()<0&&!$('spinButton').classList.contains('pressed');$('spinLabel').textContent=revert?'REVERT':'SPIN';if(revert)$('spinNext').textContent=compactPad?'Kombo':'Verbinden';$('spinButton').classList.toggle('revert-ready',revert);
   const grinds={'50-50':'Boardslide',boardslide:'Nosegrind',nosegrind:'50–50'},manuals={manual:'Nosemanual',nosemanual:'Manual'};
-  $('lineLabel').textContent=p.state==='grind'?'LINE':p.state==='manual'?'LINE':p.state==='air'?'GRIND':'MANUAL';
-  $('lineNext').textContent=p.state==='grind'?(grinds[p.grindStyle]||'Grindstil'):p.state==='manual'?(manuals[p.manualStyle]||'Balance'):p.state==='air'?(compactPad?'Rail':'Einrasten'):(compactPad?'Kombo':'Verbinden');
+  const manualQueued=!!(p.railManual||p.landingManual),nearExit=p.state==='grind'&&game.canQueueRailManual();
+  $('lineButton').classList.toggle('queued',manualQueued);
+  $('lineLabel').textContent=p.state==='roll'?'MANUAL':'LINE';
+  $('lineNext').textContent=manualQueued?'Gemerkt':nearExit?'Manual':p.state==='grind'?(grinds[p.grindStyle]||'Grindstil'):p.state==='manual'?(manuals[p.manualStyle]||'Balance'):p.state==='air'?(compactPad?'Rail / Man.':'Rail/Manual'):(compactPad?'Kombo':'Verbinden');
   const speed=Math.max(0,Math.min(100,Math.abs(p.vx)/(window.SKATE_RULES?.maxSpeed||540)*100));$('speedFill').style.width=speed+'%';$('speedLabel').textContent=speed<3?'BEREIT ZUM ROLLEN':speed>77?'VOLLES TEMPO':'TEMPO '+Math.round(speed)+' %';
   const queued=game.queuedTrick;for(const [kind,id]of [['flip','trickButton'],['grab','grabButton'],['spin','spinButton'],['special','specialButton']]){$(id).classList.toggle('queued',queued?.kind===kind&&!queued.key);$(id).classList.toggle('executing',p.trick?.kind===kind&&!p.trick.key);}
   for(const t of wg){
@@ -3054,7 +3273,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    b.classList.toggle('executing',p.trick?.id===t.id||p.transfer?.id===t.id);
   }
   const active=(c.total||c.raw||0)>0,bailed=!active&&now<bailUntil&&!!lastBail,banked=!active&&!bailed&&now<bankUntil&&!!lastBank,linking=active&&p.state==='roll'&&(c.grace||0)>0;
-  $('flowHint').textContent=p.transfer?'PFOTENWECHSEL · VORN HALTEN':p.jumpHeld?(queued?queued.name+' VORGEMERKT · OLLIE LOSLASSEN':'OLLIE LOSLASSEN · '+Math.round(jumpCharge*100)+' % POP'):queued?'VORGEMERKT · '+queued.name:now<perfectUntil?'PERFECT LANDING'+(lastPerfectBonus?' · +'+fmt(lastPerfectBonus):''):linking?(Math.abs(p.vx)<75?'MIT TEMPO VERBINDEN':'JETZT VERBINDEN · OLLIE / LINE'):p.trick?p.trick.name:p.state==='grind'?'LINE wechselt den Grindstil.':p.state==='manual'?'OLLIE verbindet den nächsten Trick.':(game.currentZone?.name||'DEIN PARK').toUpperCase()+' · OLLIE + TRICK';
+  $('flowHint').textContent=manualQueued?'MANUAL VORGEMERKT':nearExit?'LINE · MANUAL BEI LANDUNG':p.transfer?'PFOTENWECHSEL · VORN HALTEN':p.jumpHeld?(queued?queued.name+' VORGEMERKT · OLLIE LOSLASSEN':'OLLIE LOSLASSEN · '+Math.round(jumpCharge*100)+' % POP'):queued?'VORGEMERKT · '+queued.name:now<perfectUntil?'PERFECT LANDING'+(lastPerfectBonus?' · +'+fmt(lastPerfectBonus):''):linking?(Math.abs(p.vx)<75?'MIT TEMPO VERBINDEN':'JETZT VERBINDEN · OLLIE / LINE'):p.trick?p.trick.name:p.state==='grind'?'LINE wechselt den Grindstil.':p.state==='manual'?'OLLIE verbindet den nächsten Trick.':(game.currentZone?.name||'DEIN PARK').toUpperCase()+' · OLLIE + TRICK';
   const comboState=bailed?'bailed':banked?'banked':linking?'linking':active?'active':'idle';
   $('stance').hidden=state!=='playing'||!['manual','grind'].includes(p.state);
   if(!$('stance').hidden){
@@ -3065,7 +3284,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   const streak=banked?lastBank.multiplier:c.multiplier;
   $('combo').style.setProperty('--ink-color',bailed?'#ff7060':streak>=5?'#ff68cc':streak>=3?'#ffb132':'#ceff40');
-  $('combo').dataset.state=comboState;$('combo').classList.toggle('perfect',active&&now<perfectUntil);
+  $('combo').dataset.state=comboState;$('combo').classList.toggle('manual-queued',manualQueued);$('combo').classList.toggle('perfect',active&&now<perfectUntil);
   $('combo').hidden=state!=='playing'||comboState==='idle';$('combo').classList.toggle('banked',banked);$('combo').classList.toggle('bailed',bailed);$('combo').classList.toggle('linking',linking);$('combo').classList.toggle('pop',state==='playing'&&effects&&now<comboPopUntil&&comboState!=='idle');
   if(layout.compactScene)$('combo').style.left=(p.facing<0?layout.safe.left+12:layout.combo.x)+'px';
   if(active||banked||bailed){
@@ -3074,12 +3293,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const amount=bailed?(lastBail.points>0?'−':'')+fmt(lastBail.points):banked?'+'+fmt(lastBank.points):fmt(c.raw??c.total),factor=active?' × '+(c.multiplier||1):' PUNKTE',signature=amount+'|'+factor;
    if(signature!==comboSignature){const val=document.createTextNode(amount),mult=document.createElement('i');mult.className='combo-multiplier';mult.textContent=factor;$('comboValue').replaceChildren(val,mult);comboSignature=signature;}
    const status=bailed?(lastBail.cause||'BAIL'):banked?'GESICHERT':now<perfectUntil?'PERFECT LANDING':now<landUntil&&lastLanding==='close'?'KNAPP GELANDET':now<landUntil&&lastLanding==='clean'?'SAUBER GELANDET':linking?'JETZT VERBINDEN':p.state==='grind'?'GRIND-KOMBO':p.state==='manual'?'MANUAL-KOMBO':'TRICK-KOMBO';
-   setText('comboStatus',status);setText('comboTotal',active?'= '+fmt(c.total??((c.raw||0)*(c.multiplier||1))):'');
+   setText('comboStatus',manualQueued?'MANUAL VORGEMERKT':status);setText('comboTotal',active?'= '+fmt(c.total??((c.raw||0)*(c.multiplier||1))):'');
   }
   $('comboLink').hidden=!linking;$('linkLabel').hidden=!linking;$('linkFill').style.width=Math.max(0,Math.min(100,(c.grace||0)/(c.linkMax||1.05)*100))+'%';$('linkLabel').textContent='OLLIE / LINE · KOMBO HALTEN';
   if(state==='playing'&&game.phase==='countdown'){$('announcement').hidden=false;$('announcement').classList.remove('long');$('announcementTitle').textContent=String(Math.max(1,Math.ceil(game.countdown)));$('announcementCopy').textContent='DEIN HOF. DEINE LINIE.';}
   else $('announcement').hidden=state!=='playing'||now>=noticeUntil;
-  $('toast').classList.toggle('show',now<toastUntil);updateLesson();
+  $('toast').classList.toggle('show',now<toastUntil&&(!toastTask||toastTask===game.spotTask&&!p.railManual));updateLesson();
  }
  function buildTrickBook(){
   const catalog=window.SKATE_TRICKS||[],frag=document.createDocumentFragment();
@@ -3267,6 +3486,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const secret=document.createElement('details'),summary=document.createElement('summary'),tip=document.createElement('p');
     summary.textContent='Versteckte Linie anzeigen';tip.textContent=z.secret;secret.append(summary,tip);
     $('spotRoutes').append(title,route,line,secret);
+    const optional=game.goals.find(g=>g.zone===z.id&&g.optional);
+    if(optional){
+      const tip=document.createElement('p');tip.textContent='Freiwillig · '+optional.label+' · '+optional.route;
+      $('spotRoutes').append(tip);
+    }
     if(z.retour){
       const tip=document.createElement('p');tip.textContent='Speziallinie · '+z.retour;
       $('spotRoutes').append(tip);
