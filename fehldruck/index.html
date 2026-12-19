@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de-CH"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101112"><meta name="color-scheme" content="dark">
+<title>FEHLDRUCK – Martin stirbt um fünf · Nassfutter Studios</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+</head><body>
+<canvas id="view" aria-label="Das Druckhaus Morgenrot in Zürich-West"></canvas>
+<div id="loading" class="veil"><strong>MORGENROT</strong><span>Die Walzen laufen an …</span></div>
+<div id="fail" class="veil" hidden><strong>Die Presse steht.</strong><p>Für dieses Spiel braucht dein Browser WebGL 2 und aktivierte Grafikbeschleunigung.</p><a href="../index.html#spiele">Zur Spielbibliothek</a></div>
+<section id="menu" hidden>
+ <div class="menuPanel">
+  <div class="edition"><span>NASSFUTTER STUDIOS</span><span>19.12.26&nbsp; / &nbsp;04:47</span></div>
+  <h1>FEHLDRUCK</h1>
+  <div class="deck"><span>MARTIN STIRBT UM FÜNF</span><i></i></div>
+  <div id="actions">
+   <button id="new" class="red">Neue Ausgabe <b>↗</b></button>
+   <button id="continue" hidden>Fortsetzen <b>→</b></button>
+   <div class="pair"><button id="practice">Üben</button><button id="options">Optionen</button></div>
+   <a class="back" href="../index.html#spiele">← Zurück zur Spielbibliothek</a>
+  </div>
+  <footer>Für Erwachsene · Stilisierte Gewalt einstellbar</footer>
+ </div>
+ <div class="locator">ZÜRICH-WEST &nbsp; / &nbsp; NACHTVERKAUF</div>
+</section>
+<div id="game" hidden>
+ <canvas id="overlay"></canvas>
+ <div id="goal"><strong></strong><span></span></div>
+ <div id="alarm"></div><button id="pause" aria-label="Pause">Ⅱ</button>
+ <div id="strip" hidden></div>
+ <div id="health"></div><div id="ammo"></div>
+ <div id="bubble" hidden><img alt=""><div><b></b><span></span></div></div>
+ <div id="prompt" hidden></div><div id="hint" hidden></div>
+ <div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button data-key="aim" aria-label="Zielen">◎</button>
+  <button data-key="fire" aria-label="Feuern">✛</button>
+  <button data-key="reload" aria-label="Nachladen">↻</button>
+  <button data-key="jump" aria-label="Springen">↑</button>
+  <button data-key="crouch" aria-label="Ducken">↓</button>
+  <button data-key="grenade" aria-label="Granate">G</button>
+  <button data-key="alt" aria-label="Alternativfunktion">B</button>
+  <button data-key="swap" aria-label="Waffenwechsel">⇄</button>
+  <button data-key="melee" aria-label="Stoss">V</button>
+  <button data-key="left" aria-label="Links lehnen">‹</button>
+  <button data-key="right" aria-label="Rechts lehnen">›</button>
+  <button data-key="use" aria-label="Benutzen">F</button>
+ </div>
+ <div id="puzzle" hidden>
+  <div id="negative"></div><div class="puzzleLine"><button id="cancel">Abbrechen</button><span></span><button id="hold">Halten →</button></div>
+ </div>
+ <div id="death" class="veil" hidden><strong>FEHLDRUCK</strong><span>Der letzte Kontrollpunkt wird geladen.</span></div>
+</div>
+<div class="veil" id="modal" hidden>
+ <div class="dialog" id="escape" hidden>
+  <small id="chapter"></small><h2>Redaktionspause</h2><p id="pausedGoal"></p>
+  <button id="resume" class="red">Weiterspielen</button><button id="checkpoint">Letzter Kontrollpunkt</button>
+  <button id="pauseOpt">Optionen</button><button id="home">Hauptmenü</button>
+ </div>
+ <div class="dialog" id="confirm" hidden><small>Neue Ausgabe</small><h2>Spielstand ersetzen?</h2>
+  <p>Der bisherige Kontrollpunkt wird beim Start überschrieben.</p><div class="pair"><button id="no">Abbrechen</button><button id="yes" class="red">Neu starten</button></div>
+ </div>
+ <div class="dialog" id="settings" hidden>
+  <div class="row"><h2>Optionen</h2><button id="close" class="red">Zurück</button></div>
+  <div id="prefs"></div>
+  <h3>Bedienung</h3><p id="keys">WASD bewegen · Maus blicken · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · R nachladen · V stossen · B Waffenfunktion · G Granate · 1–3 oder Mausrad wechseln · Esc Pause</p>
+  <p>Touch links laufen, aussen sprinten. Rechts ziehen zum Blicken, auch auf der Feuertaste. ◎ schaltet das Visier um. ⇄ wechselt die Waffe. F benutzt Gegenstände. B aktiviert die Waffenfunktion. Unter «Üben» sind alle Waffen direkt verfügbar.</p>
+ </div>
+</div>
+<div id="credits" hidden>
+ <div class="coverpair"></div>
+ <div class="outro"><small>05:00 &nbsp; • &nbsp; ZÜRICH-WEST</small><h2>Redaktionsschluss</h2>
+ <p>Mit Martin, Diana, Lara und General Ted<br>Eine Nachtschicht von Nassfutter Studios</p>
+ <div class="pair"><button id="again" class="red">Noch einmal</button><a href="../index.html#spiele">Zur Spielbibliothek</a></div></div>
+</div>
+<script src="../assets/cast/three.min.js"></script><script src="../assets/audio/clips.js"></script>
+<script type="module" src="./main.js"></script>
+</body></html>

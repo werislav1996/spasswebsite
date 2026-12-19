@@ -1,0 +1,286 @@
+import {spots,floorAt} from './layout.js'
+import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree} from './space.js'
+import {enemies,active,notice,ai,injure,push,shot,fly,toss} from './combat.js'
+import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,resetTrigger,GUNS} from './weapons.js'
+export const names=['','Der eigene Nachruf','Die Rotation','Der Rand des Bildes','Spätausgabe','Redaktionsschluss','Die echte Ausgabe']
+export const labels={
+ call:'Diana zur Rampe rufen',card:'Werkskarte nehmen',entrance:'Rollenannahme öffnen',newspaper:'Echte Ausgabe nehmen',
+ med1:'Verbandskasten',med2:'Verbandskasten',med3:'Verbandskasten',bottle:'Flasche greifen',bottle2:'Flasche greifen',chair:'Stuhl vorhalten',ashtray:'Aschenbecher nehmen',
+ extinguisher:'Löschwolke auslösen',extinguisher2:'Löschwolke auslösen',ammo1:'Munition',ammo2:'Munition',ammo3:'Munition',roll:'Sicherung lösen',
+ hook:'Wartungshaken einhängen',ladder:'Leiter hinauf',power:'Bürostrom abschalten',lock:'Archivschloss drehen',table:'Ausschnitt prüfen',
+ plate:'Beweisplatte nehmen',ted:'Ted durch den Schacht schicken',grenades:'Zwei Satzfehler nehmen',conveyor:'Bündel versetzen',
+ jam:'Lichtschranke freilegen',bypass:'Stau überbrücken',stop:'Turm 02 anhalten',swap:'Druckplatte wechseln',bundle:'Papierbündel ausklinken',
+ press:'Korrektor in die Presse stossen',start:'▲ Druck starten',grip:'Lautlos überwältigen',bolt:'Bolzen bergen'
+}
+export function newGame(practice=false){
+ const w=createWeapons(),foes=enemies(),items={}
+ for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
+ const s={version:2,t:0,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ w,items,enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
+ vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice}
+ if(practice){
+  Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2;w.dual=true;w.slots[0].left=12
+  for(let i=0;i<3;i++)Object.assign(foes[i],{x:[15,23,20][i],z:[54,51,56][i],yaw:Math.PI,kind:'guard'})
+ }
+ return s
+}
+export function objective(s){
+ const f=s.flags,p=s.p
+ if(s.practice)return ['Schiessstand · 1–8 wechseln',null]
+ if(!f.call)return ['Rufknopf am Hoftor','call']
+ if(!f.card)return ['Werkskarte in der Loge','card']
+ if(!f.entry)return ['Zur Rollenannahme','entrance']
+ if(s.stage===2)return p.y<4?['Haken oder Nordtreppe','hook']:['Über den Steg zur Redaktion',[65,6,18]]
+ if(!f.proof)return ['Leuchttisch im Fotolabor','table']
+ if(!f.plate)return ['Beweisplatte am Ausgabefach','plate']
+ if(!f.side&&p.x>=64&&p.y>3)return p.z<32?['In die Plattenkammer',[89,6,34]]:f.ted?['Durch Teds Gitter',[62,6,38]]:['Ted rufen oder Osttreppe','ted']
+ if(!f.side&&p.x>=64)return ['Zum Falzwerk',[62,1,54]]
+ if(!f.jam)return ['Papierstau lösen oder überbrücken','jam']
+ if(!f.stopped&&!f.started)return ['Turm 02 anhalten','stop']
+ if(!f.swap)return ['Platte einsetzen','swap']
+ if(!f.bossDead){
+  const b=s.enemies.at(-1)
+  return [b.shield?'Scharniere treffen · flankieren':b.hp<=115?'Zur Presse oder feuern':'Dem Stempel ausweichen',[b.x,b.y+1.5,b.z]]
+ }
+ if(!f.started)return ['▲ Presse starten','start']
+ if(p.z<66&&p.x>34)return ['Durch die Nebenspur',[54,1,68]]
+ return ['Zum Kiosk zurück','newspaper']
+}
+export function available(s,key){
+ const f=s.flags
+ if(key in s.items)return !!s.items[key]
+ switch(key){
+ case 'entrance':return !f.entry
+ case 'newspaper':return f.started
+ case 'plate':return f.proof&&!f.plate
+ case 'table':return !f.plate
+ case 'hook':case 'ladder':return s.p.y<2
+ case 'ted':return !f.ted&&!f.calledTed
+ case 'stop':return f.plate&&!f.stopped&&!f.started
+ case 'swap':return f.stopped&&!f.swap
+ case 'start':return f.bossDead&&!f.started
+ case 'bundle':return f.swap&&!f.bossDead&&!f.bundle
+ case 'press':return f.swap&&!f.bossDead&&s.enemies.at(-1).hp<=115
+ case 'jam':case 'bypass':return f.plate&&!f.jam
+ default:return !f[key]
+ }
+}
+export function focus(s){
+ if(s.practice)return null
+ const p=s.p,a=eyes(p),dir=vec(p.yaw,p.pitch)
+ let best=null,lowest=Infinity
+ function consider(key,b,text,extra,range=2.54){
+  const d=len(a,b)
+  if(d>range||Math.abs(b.y-a.y)>2.2)return
+  const dot=((b.x-a.x)*dir.x+(b.y-a.y)*dir.y+(b.z-a.z)*dir.z)/(d||1)
+  const score=d*.3+(1-dot)*2
+  if(dot<(d<1.48?-.13:.34)||score>lowest||!clear(s,a,b,.63))return
+  best={key,pos:b,text,extra};lowest=score
+ }
+ for(const [key,location] of Object.entries(spots))if(available(s,key)){
+  const gun=s.items[key]
+  consider(key,point(location),gun?GUNS[gun.id].name+' nehmen':key==='table'&&s.flags.proof?'Originalbeleg nochmals ansehen':labels[key],null,key==='hook'?4.6:2.72)
+ }
+ if(s.dropCard&&!s.flags.card)consider('card',s.dropCard,labels.card)
+ s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
+ for(const e of s.enemies)if(active(s,e)&&e.kind!=='boss'&&Math.abs(angle(face(e,p)-e.yaw))>1.87)
+  consider('grip',eyes(e),labels.grip,e.id,1.93)
+ return best
+}
+function checkpoint(s,k,emit){
+ s.stage=Math.min(k,5);s.checkpoint=k
+ s.p.hp=Math.max(65,s.p.hp);s.p.armor=Math.max(10,s.p.armor)
+ emit({type:'save'});emit({type:'chapter',id:k})
+}
+const speak=(emit,key)=>emit({type:'say',key}),hint=(emit,text)=>emit({type:'hint',text})
+function action(s,id,duration,item){
+ s.pose={id,start:s.t,duration,item};resetTrigger(s.w)
+}
+function use(s,target,emit){
+ const {p,w,flags:f,t}=s
+ if(!target){if(s.held){s.flags[s.heldKey]=false;s.held=null;sound(emit,'wood')}return}
+ const {key:k,pos,extra}=target
+ if(s.items[k]){
+  const g=s.items[k]
+  s.items[k]=pickup(w,g,t);hint(emit,GUNS[g.id].name+' · B  '+GUNS[g.id].hint);sound(emit,'pickup');return
+ }
+ if(k.startsWith('med')){
+  if(p.hp>=100&&p.armor>=30){hint(emit,'Gesundheit und Weste voll');return}
+  p.hp=100;p.armor=30;f[k]=true;sound(emit,'pickup');return
+ }
+ if(k.startsWith('ammo')){supplies(w);sound(emit,'pickup');hint(emit,'Reserve aufgefüllt');f[k]=true;return}
+ if(k.startsWith('extinguisher')){
+  f[k]=true;s.clouds.push({...pos,until:t+6});sound(emit,'hiss',pos);notice(s,pos,10);return
+ }
+ switch(k){
+ case 'card':f.card=true;s.dropCard=null;speak(emit,'key');break
+ case 'call':f.call=true;s.vanAt=t;speak(emit,'van');sound(emit,'van',[25,1,61]);break
+ case 'entrance':
+  if(!f.call||!f.card){hint(emit,!f.call?'Zuerst Diana am Hoftor einweisen':'Werkskarte in der Loge oder beim Pförtner');return}
+  f.entry=true;s.entryAt=t;checkpoint(s,2,emit);sound(emit,'door',pos);break
+ case 'grip':{
+  const e=s.enemies[extra];action(s,'grip',.61);injure(s,e,999,eyes(e),'grip',emit,{ko:true})
+  const v=vec(p.yaw+1.57);for(let i=0;i<7;i++)move(s,e,v.x*.12,v.z*.12)
+  return}
+ case 'hook':case 'ladder':
+  s.transit={from:{x:p.x,y:p.y,z:p.z},to:{x:31,y:5,z:18},start:t,duration:k==='hook'?1.28:1.63,kind:k}
+  if(k==='hook'){speak(emit,'hook');sound(emit,'hook',pos)}
+  f[k]=true;action(s,k,s.transit.duration);return
+ case 'roll':case 'conveyor':case 'bundle':
+  f[k]=true;s[k+'At']=t;sound(emit,'crash',pos);notice(s,pos,19)
+  for(const e of s.enemies)if(active(s,e)){
+   const caught=k==='roll'?e.x>12&&e.x<26&&Math.abs(e.z-20.5)<2.8:k==='conveyor'?e.x>64&&e.x<79&&Math.abs(e.z-51)<4:e.kind==='boss'&&e.shield
+   if(caught){if(k==='conveyor')e.x=Math.max(65,e.x-3);injure(s,e,k==='bundle'?55:145,{...e,y:e.y+1},k,emit,{environment:true})}
+  }break
+ case 'bottle':case 'bottle2':case 'chair':case 'ashtray':
+  if(s.held)f[s.heldKey]=false
+  s.held=k.startsWith('bottle')?'bottle':k;s.heldKey=k;f[k]=true;s.durability=4
+  hint(emit,(k==='chair'?'Feuern zum Stossen':'Feuern zum Werfen')+' · F zum Ablegen');break
+ case 'power':f.power=true;for(const e of s.enemies)if(e.group===3&&e.hp>0){e.state='search';e.until=t+1.5;e.wind=0;e.suspicion=0}break
+ case 'lock':s.mode='lock';s.dial=0;sound(emit,'click');return
+ case 'table':s.mode='table';if(!f.proof){s.tableAt=t;speak(emit,'table')}sound(emit,'paper');return
+ case 'plate':f.plate=true;s.plateAt=t;speak(emit,'plate');checkpoint(s,4,emit);break
+ case 'ted':f.calledTed=true;s.tedAt=t;speak(emit,'ted');sound(emit,'mrr',pos);break
+ case 'grenades':w.grenades=2;f.grenades=true;hint(emit,'Satzfehler · G weit, beim Zielen kurz');break
+ case 'jam':case 'bypass':f.jam=true;speak(emit,'jam');sound(emit,'paper',pos);break
+ case 'stop':
+  if(!f.jam){hint(emit,'Zuerst die Lichtschranke freilegen');return}
+  f.stopped=true;s.stopAt=t;speak(emit,'stop');sound(emit,'lever',pos);break
+ case 'swap':action(s,'plate',2.65);s.plateStep=0;sound(emit,'latch',pos);return
+ case 'press':if(dist(s.enemies.at(-1),pos)>4.6){hint(emit,'Locke ihn an die Presse und stosse ihn mit V.');return}
+  injure(s,s.enemies.at(-1),999,pos,'press',emit,{environment:true});sound(emit,'press',pos);return
+ case 'start':f.started=true;f.stopped=false;s.printAt=t;speak(emit,'run');sound(emit,'press',pos);break
+ case 'newspaper':s.mode='ending';s.endAt=t;speak(emit,'end');sound(emit,'purr',pos);emit({type:'ending'});return
+ case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;g.reserve++;s.bolts.splice(extra,1);break}
+ }
+ action(s,'use',.34);sound(emit,'pickup',pos)
+}
+function events(s,emit){
+ const {p,flags:f,t}=s
+ if(s.practice)return
+ if(!f.intro){f.intro=true;speak(emit,'intro')}
+ if(t>=1.82&&!f.shot){f.shot=true;sound(emit,'glass',[17,1.7,73]);emit({type:'hostile',id:'rifle',pos:{x:22,y:6,z:32},end:{x:17,y:1.7,z:73}})}
+ if(t>4&&!f.debt){f.debt=true;speak(emit,'debt')}
+ if(f.call&&!f.brake&&t-s.vanAt>3.5){f.brake=true;sound(emit,'brake',[25,1,46])}
+ if(s.stage===2&&p.x>48&&p.y>4&&!f.warning){f.warning=true;s.blindAt=t;speak(emit,'blind')}
+ if(f.warning&&!f.blind&&t-s.blindAt>1.65){
+  f.blind=true;sound(emit,'shutter',[62,7,18]);for(let j=0;j<3;j++)emit({type:'hostile',id:'mp',pos:{x:71,y:6,z:18+j*.3},end:{x:63,y:6.6,z:17+j}})
+  if(!p.crouch)notice(s,p,20)
+ }
+ if(s.stage===2&&p.x>64.4&&p.y>4&&p.z<32){s.officeAt=t;checkpoint(s,3,emit);speak(emit,'office')}
+ if(f.plate&&!f.pa&&p.z>32){f.pa=true;speak(emit,'pa');notice(s,{x:69,y:5,z:36},24,true)}
+ if(f.calledTed&&!f.ted){
+  const d=t-s.tedAt
+  if(d>(s.taps||0)*.28){sound(emit,'step',[64,6,44-d*2],'metal');s.taps=(s.taps||0)+1}
+  if(d>1.89){f.ted=true;s.grateAt=t;sound(emit,'crash',[64,6,40]);sound(emit,'latch',[64,6,39])}
+ }
+ if(f.plate&&p.z>32&&p.z<66&&p.x<64&&p.x>34&&!f.side){f.side=true;s.sideAt=t;if(!f.ted)s.grateAt=t;f.ted=true;sound(emit,'door',[47,1,32])}
+ if(s.pose?.id==='plate'){
+  const d=t-s.pose.start
+  if(dist(p,point(spots.swap))>3||p.y>1){s.pose=null;hint(emit,'Platte am Fach erneut einsetzen');return}
+  if(d>[.32,.71,1.4,2,2.4][s.plateStep])sound(emit,['click','latch','metal','rack','latch'][s.plateStep++])
+  if(d>=s.pose.duration){s.pose=null;f.swap=true;s.bossAt=t;checkpoint(s,5,emit);speak(emit,'boss')}
+ }
+}
+
+function locomotion(s,i,dt,emit){
+ const {p,t}=s
+ p.yaw=angle(p.yaw+(i.dx||0));p.pitch=clamp(p.pitch+(i.dy||0),-1.47,1.47)
+ if(s.transit){
+  const {from,to,start,duration,kind}=s.transit,u=clamp((t-start)/duration),a=u*u*(3-2*u)
+  p.x=from.x+(to.x-from.x)*a+(kind==='hook'?Math.sin(u*Math.PI):0)
+  p.z=from.z+(to.z-from.z)*(kind==='ladder'?a**3:a);p.y=from.y+(to.y-from.y)*a+(kind==='hook'?Math.sin(u*Math.PI)*2.2:kind==='vault'?Math.sin(u*Math.PI)*1.5:0)
+  p.ground=false;p.speed=0
+  if(u===1){s.transit=null;p.ground=true;p.vy=0}
+  return
+ }
+ if(i.crouch)p.crouch=!p.crouch
+ p.eye+=((p.crouch?1.01:1.65)-p.eye)*(1-Math.exp(-15*dt))
+ const lateral=vec(p.yaw+Math.PI/2),straight=vec(p.yaw)
+ const lean=(i.lean||0)*.47,leanAt=add({...p,y:p.y+p.eye},lateral,lean)
+ p.lean+=((clear(s,{...p,y:p.y+p.eye},leanAt,0)?lean:0)-p.lean)*(1-Math.exp(-dt*13))
+ const x=i.x||0,z=i.z||0,l=Math.max(1,Math.hypot(x,z)),r=(p.crouch?1.72:i.aim?2.03:i.sprint?5.82:3.45)/l
+ if(i.jump&&p.ground){
+  const v=wall(s,{...p,y:p.y+.53},straight,1.21)
+  if(v.body&&v.body.high-p.y<1.36){
+   for(let m=1.45;m<=3.4;m+=.18){
+    const to=add(p,straight,m)
+    if(!stand(s,to.x,p.y,to.z)||!clear(s,{...p,y:p.y+1.49},{...to,y:p.y+1.49}))continue
+    s.transit={kind:'vault',from:{x:p.x,y:p.y,z:p.z},to,start:t,duration:.54};action(s,'vault',.54);return
+   }
+  }
+  p.vy=4.4;p.ground=false
+ }
+ const px=p.x,pz=p.z
+ move(s,p,(straight.x*z+lateral.x*x)*r*dt,(straight.z*z+lateral.z*x)*r*dt,.32,true)
+ const y=floorAt(p.x,p.z,p.y)
+ p.vy-=14*dt;p.y+=p.vy*dt
+ p.ground=p.y<=y&&p.vy<=0
+ if(p.ground){p.y=y;p.vy=0}
+ const dl=Math.hypot(px-p.x,pz-p.z)
+ p.speed+=(dl/dt-p.speed)*(1-Math.exp(-dt*17))
+ if(p.ground)p.step+=dl
+ if(p.step>(i.sprint?1.94:1.48)){
+  p.step=0;const surface=ground(p),quiet=p.crouch||p.z<32&&p.x<64&&!s.flags.stopped&&t%1.25<.74
+  sound(emit,'step',p,{surface,quiet})
+  if(!s.practice)notice(s,p,(quiet?1.4:i.sprint?10:4.5)*(surface==='metal'?1.35:1),true)
+ }
+}
+export function step(s,i,dt,emit=()=>{}){
+ if(['dead','ending'].includes(s.mode)){s.t+=dt;return}
+ if(!['play','table','lock'].includes(s.mode))return
+ s.t+=dt
+ if(!s.practice)s.stats.seconds[s.stage-1]+=dt
+ const {p,w,t,flags:f}=s
+ if(s.mode==='table'||s.mode==='lock'){
+  const table=s.mode==='table'
+  if(i.cancel||table&&f.proof&&(i.use||i.hold)){s.mode='play';resetTrigger(w);return}
+  if(table&&f.proof)return
+  const key=table?'mask':'dial'
+  s[key]=clamp(s[key]+(i.drag||0)+(i.x||0)*dt*.6+(i.hold?dt*.48:0))
+  if(s[key]>=.997){
+   if(table){f.proof=true;s.proofAt=t;speak(emit,'proof');sound(emit,'camera')}
+   else{f.lock=true;s.unlockedAt=t;sound(emit,'latch')}
+   s.mode='play';resetTrigger(w)
+  }
+  return
+ }
+ if(s.practice){
+  for(const e of s.enemies.slice(0,3))if(e.hp<=0&&t-e.dead>1.45)Object.assign(e,{hp:85,dead:-1,state:'patrol',push:0})
+  supplies(w);w.grenades=2
+ }
+ if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
+ locomotion(s,i,dt,emit);events(s,emit)
+ if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
+ if(!s.pose){
+  if(i.use)use(s,focus(s),emit)
+  else if(i.slot!==undefined){
+   if(s.practice&&typeof i.slot==='number'){
+    const id=Object.keys(GUNS)[i.slot]
+    if(id)pickup(w,id,t)
+   }else select(w,i.slot,t)
+  }else if(i.wheel){
+   const list=w.slots.flatMap((g,n)=>!g?[]:n?[n]:w.dual?['pistol','dual']:['pistol'])
+   const k=list.indexOf(w.slot||current(w).id);select(w,list[(k+i.wheel+list.length)%list.length],t)
+  }
+  if(i.grenade&&w.grenades>0){w.grenades--;action(s,'throw',.49,'grenade');toss(s,'grenade',!i.aim,emit)}
+  else if(i.pressed&&s.held&&s.held!=='chair'){action(s,'throw',.46,s.held);toss(s,s.held,!i.aim,emit);s.held=null}
+  else if(i.melee||i.pressed&&s.held==='chair'){action(s,'punch',.38);push(s,emit,s.held?1.8:1)}
+ }
+ if(s.mode!=='play')return
+ if(!w.slots[0].mag&&!w.slots[0].reserve&&(w.slots[0].id!=='dual'||!w.slots[0].left)){w.slots[0].reserve=12;hint(emit,'Notreserve · 12 Patronen')}
+ const eye=eyes(p),d=wall(s,eye,vec(p.yaw,p.pitch),1.38).d
+ if(i.assist&&i.aim)for(const e of s.enemies){
+  if(!active(s,e)||dist(p,e)>25)continue
+  const a=angle(face(p,e)-p.yaw),b=Math.atan2(e.y+1.32-eye.y,dist(p,e))-p.pitch
+  if(Math.hypot(a,b)<.092&&clear(s,eye,eyes(e))&&smokeFree(s,eye,eyes(e))){
+   const r=dt*4*i.assist;p.yaw+=a*r;p.pitch+=b*r;break
+  }
+ }
+ updateWeapons(s,{...i,blocked:!!s.pose||s.t<1.88&&!s.practice,near:clamp((1.14-d)*1.6)},dt,e=>{
+  if(e.type==='shot')shot(s,e,emit)
+  else if(e.type==='melee'){action(s,'punch',.43);push(s,emit,2)}
+  else emit(e)
+ })
+ fly(s,dt,emit);ai(s,dt,emit)
+}

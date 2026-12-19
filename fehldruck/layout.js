@@ -1,0 +1,163 @@
+// Meter. X nach Osten, Z nach Süden. Höhe der Interaktionspunkte ab Werkboden.
+export const spots = {
+  newspaper:[15.9,1.05,74], call:[15,1.2,65], card:[6,1.35,50],
+  dual:[7,1,56], med1:[6,1,54], bottle:[15.7,1.05,76], entrance:[19.75,1.25,32.5],
+  mp:[18.2,1.05,28], ammo1:[16.9,1.05,28], bow:[30,2,28], hook:[29,2.5,26],
+  roll:[14.5,1.12,22], ladder:[31,1.5,20.43], carbine:[49,5.95,18.95],
+  rifle:[66.1,5.94,13.5], revolver:[72.9,6.12,15.3], power:[72.7,6.27,13.7],
+  chair:[78,5.52,20], ashtray:[79.3,5.9,9], lock:[87.7,6.19,12],
+  extinguisher:[82.4,6,17], table:[85,5.95,26], plate:[89,6,29], med2:[92,5.96,28],
+  ted:[64.5,6,42], shotgun:[78,6,41], grenades:[85,1,57], med3:[83,1,57],
+  conveyor:[72.3,1.12,51], jam:[60,1.15,49], bypass:[55,1.22,47.9],
+  stop:[43,1.25,33.5], swap:[51,1.28,33.5], ammo2:[38,1,46],
+  bundle:[56,1.22,42.5], press:[36.8,1.1,55], start:[50.5,1.26,60],
+  bottle2:[68.8,5.97,9], extinguisher2:[60.9,1.05,60], ammo3:[54,1,58],
+};
+export const patrols = [
+  // [x,y,z, Aufgabe]
+  [[17,0,55,'guard'],[12,0,51,'radio'],[22,0,39,'guard']],
+  [[22,0,25,'guard'],[25,0,25,'guard'],[10,0,16,'radio'],[38,0,13,'guard'],[42,5,18,'sniper'],[57,5,18,'guard']],
+  [[76,5,17,'guard'],[76,5,7,'radio'],[90,5,11,'sniper'],[82,5,24,'guard'],[94,5,19,'melee']],
+  [[82,5,37,'guard'],[94,0,61,'radio'],[80,0,54,'guard'],[66,0,54,'shield'],[52,0,52,'melee'],[40,0,41,'guard']],
+  [[42,0,57,'guard'],[56,0,62,'radio'],[60,5,38,'sniper'],[47,0,47,'melee'],[51,5,38,'boss']],
+];
+export const solids = [];
+// Sichtlinie, Körperkollision und Darstellung benutzen beim Öffnen dieselbe Uhr.
+export function gateLift(s,name) {
+  if(!s.flags[name])return 0;
+  const start=name==='entry'?s.entryAt:name==='plate'?s.plateAt:name==='lock'?s.unlockedAt:
+    name==='side'?s.sideAt:name==='started'?s.printAt:name==='ted'?s.grateAt:undefined;
+  if(!Number.isFinite(start))return 1;
+  const q=Math.max(0,Math.min(1,(s.t-start)/(name==='entry'?.95:.58)));
+  return q*q*(3-2*q);
+}
+export const ramps = [
+  // Bounds, axis, height at min, height at max.
+  [12,24,6,10,'x',0,5], [37,47,36,40,'x',0,5], [91,97,46,58,'z',5,0],
+  [26,28,26,30,'x',0,1],
+];
+export const decks = [
+  [24,33,6,10,5], [29,33,10,16,5], [29,64,16,20,5], [28,33,26,30,1],
+  [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5],
+];
+export function floorAt(x,z,y=0) {
+  if (z<4 || z>84 || x<0 || x>104 || (z<66 && (x<4||x>100))) return -50;
+  for (const [x0,x1,z0,z1,a,h0,h1] of ramps) {
+    if (x>=x0 && x<=x1 && z>=z0 && z<=z1) {
+      const top=h0+(h1-h0)*(a==='x'?(x-x0)/(x1-x0):(z-z0)/(z1-z0));
+      if (y>top-0.64 || top-y<2.05) return top;
+    }
+  }
+  if (x>=64 && z<=46) return 5;
+  for (const [x0,x1,z0,z1,h] of decks) {
+    if (x>=x0 && x<=x1 && z>=z0 && z<=z1 && y>=h-.64) return h;
+  }
+  return 0;
+}
+
+// Gemeinsame Baukörper für Sichtprüfung, Geschosse, Navigation und Geometrie.
+// Keine zufälligen Hindernisse. Auch die beweglichen Deckungen haben zwei feste Endlagen.
+function block(x,y,z,w,h,d,mat='metal',kind='wall',gate,requires) {
+  const solid={x,y:y+h/2,z,w,h,d,mat,kind};
+  if (gate) solid.gate=gate;
+  if (requires) solid.requires=requires;
+  solids.push(solid);
+}
+function wall(a,b,at,alongX,y=0,h=10,kind='brick',thick=.4,gate){
+  block(alongX?(a+b)/2:at,y,alongX?at:(a+b)/2,alongX?b-a:thick,h,alongX?thick:b-a,
+    ({brick:'tile',plaster:'tile',glass:'glass',wire:'metal',frost:'glass',partition:'wood'})[kind]||'metal',kind,gate);
+}
+const east=(a,b,z,...p)=>wall(a,b,z,true,...p), south=(a,b,x,...p)=>wall(a,b,x,false,...p);
+const door=(fn,a,b,at,y,h,H,gate)=>{fn(a,b,at,y+h,H-h,'lintel');if(gate)fn(a,b,at,y,h,'gate',.31,gate);};
+const prop=(kind,mat,x,z,w,h,d,y=0,gate,requires)=>block(x,y,z,w,h,d,mat,kind,gate,requires);
+const desk=(x,z,w,d,y=0,kind='desk',h=.89)=>prop(kind,'wood',x,z,w,h,d,y);
+const bobbin=(x,z,h=1.85,r=1.07)=>prop('roll','paper',x,z,r*2,h,r*2);
+const stack=(x,z,w,h,d)=>prop('stack','paper',x,z,w,h,d);
+
+// Strasse, Kiosk, Hof, Loge.
+east(0,104,84,0,2.2,'wire');
+south(66,76,0,0,2.2,'wire'); south(82,84,0,0,2.2,'wire'); south(76,82,0,0,2.2,'gate',.22,'started'); south(66,84,104,0,2.2,'wire');
+east(0,14,66,0,3.5,'wire'); east(25,34,66,0,3.5,'wire');
+east(14,25,66,5.3,1.23,'lintel');
+east(34,49,66,0,10,'brick'); east(59,64,66,0,10,'brick'); door(east,49,59,66,0,5.7,10,'started');
+east(64,100,66,0,1.1,'plaster'); east(64,100,66,1.1,4.2,'glass'); east(64,100,66,5.3,4.7,'plaster');
+east(100,104,66,0,3,'wire');
+south(4,66,4); south(4,66,100); east(4,100,4);
+south(32,66,34,0,3.5); south(32,66,34,3.5,4,'glass'); south(32,66,34,7.5,2.5);
+prop('kiosk','wood',13,74.5,4.55,3.25,5);
+desk(15.62,74.5,.72,4.95,0,'counter',1.01);
+prop('button','metal',15,65.48,.52,1.48,.56);
+east(5,13,46,0,3.5,'plaster'); south(46,59,5,0,3.5,'plaster');
+east(5,8,59,0,3.5,'plaster'); east(11,13,59,0,3.5,'plaster');
+south(46,50,13,0,3.5,'frost'); south(54,59,13,0,3.5,'frost');
+desk(6.68,55.2,1.95,3.2,0,'desk',.94);
+prop('locker','metal',9,46.67,3.7,2.15,.93);
+prop('pillar','metal',19,39,.49,5.8,.49);
+prop('pillar','metal',30,39,.49,5.8,.49);
+bobbin(10,39,2.5); bobbin(12,40); bobbin(13,38,2.5); bobbin(16,43,1.3);
+stack(21,48,3.2,1.36,2.37); stack(20,59,2.8,1.08,2.25);
+prop('skip','metal',30,52,3,1.78,5);
+prop('barricade','metal',29.2,63,4.45,1.08,.68);
+prop('barricade','metal',33,80.5,.68,1.04,3.5);
+prop('barricade','metal',63,80.5,.68,1.04,3.5);
+
+// Querwände samt Rollenannahme, Nebenpforte, Redaktionstür und Plattenschleuse.
+east(4,20,32); east(27,45,32); east(49,64,32); door(east,20,27,32,0,5.35,10,'entry'); door(east,45,49,32,0,3.5,10,'side');
+south(4,32,64,0,5,'plaster'); south(4,16,64,5,5,'glass'); south(20,32,64,5,5,'glass'); door(south,16,20,64,5,3.4,5);
+east(64,86,32,5,5,'plaster'); east(92,100,32,5,5,'plaster'); door(east,86,92,32,5,3.45,5,'plate');
+south(32,46,64,0,5,'plaster'); south(32,36,64,5,5,'plaster'); south(40,46,64,5,5,'plaster'); door(south,36,40,64,5,3.1,5,'ted');
+south(46,52,64,0,10,'plaster'); south(57,66,64,0,10,'plaster'); door(south,52,57,64,0,5,10);
+east(64,91,46,0,10,'plaster'); east(97,100,46,0,10,'plaster'); door(east,91,97,46,5,3.7,5); east(91,97,46,0,4.72,'plaster');
+
+// Rotation. Die beiden Druckstrassen sind bis auf die Schmierstände geschlossen.
+prop('offset','metal',26,13.1,21,4.45,4.1); prop('offset','metal',47.2,24.5,25.3,4.45,4.6);
+prop('tower','metal',51,29,6,7.25,3.55);
+prop('rollLoose','paper',14,20.5,2.35,2.35,3.2,0,'roll');
+prop('rollLanded','paper',23,20.5,2.35,2.35,3.2,0,null,'roll');
+bobbin(7,26,3.5); bobbin(9.3,26,1.6); bobbin(7.2,23.4,1.6);
+bobbin(42,8,2.6); bobbin(44.3,8); bobbin(46.5,8,1.34);
+stack(54,11,4,1.37,2.2);
+prop('cart','metal',17.5,28,3.08,.98,1.36);
+prop('cart','metal',30.05,28,2.3,.93,1.13,1);
+prop('cart','metal',49,19.19,2.9,.88,1.11,5);
+for (const [x,z] of [[30,9],[32,14],[38,19.6],[49,16.4],[61,19.6],[47.55,36.45],[57.8,39.5]])
+  prop('pillar','metal',x,z,.36,4.8,.36);
+// Die Stege zeichnet world.js direkt aus decks. space.js verwendet dieselben Flächen für Strahlen.
+
+// Redaktion: Küche im Norden, über Eck verlaufende Glastrennung, Archiv und Labor.
+east(64,69,11,5,4.92,'partition',.19); east(72,80,11,5,4.92,'frost',.19);
+south(4,7,80,5,4.92,'partition',.2); south(10,11,80,5,4.92,'partition',.2);
+desk(73.5,4.95,10,1.3,5,'coffee'); desk(68.8,8.84,2.6,1,5); desk(78.7,8.8,1.94,1.17,5);
+desk(66.1,13.55,2.5,1,5);
+prop('copier','metal',72.95,14.68,1.62,1.06,2.2,5);
+desk(75.9,20.86,3.69,1.61,5,'newsroom'); desk(70,24.6,1.61,4.7,5,'newsroom');
+desk(76,27,4.65,1.6,5,'newsroom'); desk(96,23.3,2.9,1.55,5,'newsroom');
+east(83,88,12,5,4.95,'partition',.21); east(91,100,12,5,4.95,'partition',.21);
+south(4,12,83,5,4.95,'frost',.19); door(east,88,91,12,5,2.51,4.95,'lock');
+prop('archive','wood',86,7.83,.9,2.3,3.7,5); prop('archive','wood',93,7.7,.95,2.3,4.2,5);
+prop('archive','wood',97.4,8,.95,2.3,4.2,5);
+south(22,32,81,5,4.95,'glass',.12); east(83,88,20,5,4.95,'frost',.17);
+for(let i=0;i<6;i++) prop('skew','glass',81.15+i/3,21.85-i/3,.34,4.95,.34,5);
+east(92,94,20,5,4.95,'frost',.17); south(20,25,94,5,4.95,'partition',.19);
+south(28,32,94,5,4.95,'partition',.19);
+desk(85,26,3.3,1.8,5,'lightbox',.91); desk(89.1,29.3,2.26,1.25,5,'dryer',.94);
+desk(92.16,28.33,1.8,1,5,'desk',.89);
+prop('locker','metal',70,32.79,7,2.2,.91,5); prop('locker','metal',76,44.85,8.4,2.2,1,5);
+prop('cart','metal',78,41,2.65,.93,1.3,5); desk(89.5,39,1.18,4.3,5,'desk');
+prop('archive','wood',71,38,1.1,2.41,4.4,5);
+
+// Versand und Falzwerk. Hauptdurchlass bei Z 52–57, technische Galerie darüber.
+prop('belt','metal',76.7,50,22.8,.82,1.8);
+prop('bundleA','paper',77,50,3.13,1.71,1.77,.82,'conveyor');
+prop('bundleB','paper',68,50,3.13,1.71,1.77,.82,null,'conveyor');
+desk(84,57,4.13,1.57,0,'desk',.93);
+stack(76,57,4,1.75,2.7); stack(69,60,3.7,1.35,3.6); stack(86,62,5,1.45,2.62);
+prop('cart','metal',38,46,2.8,.93,1.3); prop('cart','metal',54,58,2.8,.93,1.3);
+prop('belt','metal',58,49,10,.96,1.98);
+prop('fold','metal',60,44,4,3.7,5); prop('fold','metal',44,52,3.5,3.24,5.9);
+prop('baler','metal',35.65,55,2.75,3.6,5);
+prop('console','metal',43,33.1,1.92,1.17,1.17);
+prop('slot','metal',51,33.12,3.87,2.84,1.73);
+prop('console','metal',50.5,60.43,1.78,1.13,1);
+prop('console','metal',56,42.85,1.15,1.11,.86);
+stack(40,62,3.83,1.7,2.2); stack(45.8,44,3.36,1.05,1.74); stack(60,55,2,1.6,2.65);

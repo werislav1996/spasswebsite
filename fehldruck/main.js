@@ -1,0 +1,190 @@
+import {buildWorld} from './world.js'
+import {createPickups} from './pickups.js'
+import {cast} from './actors.js'
+import {createArms} from './arms.js'
+import {createFX} from './fx.js'
+import {createAudio} from './audio.js'
+import {contactStrip} from './strip.js'
+import {loadCast,negative,front,paperScene} from './paper.js'
+import {createHUD} from './hud.js'
+import {newGame,step,objective,names} from './mission.js'
+import {save,load} from './save.js'
+import {input} from './controls.js'
+import {current,resetTrigger,zoom,GUNS} from './weapons.js'
+import {eyes,clamp} from './space.js'
+
+const $=id=>document.getElementById(id),T=globalThis.THREE
+const optionKey='nassfutter.fehldruck.options.v1'
+const options={
+ master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,impulse:.5,assist:.5,
+ invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
+}
+const captions={master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
+function preferences(audio){
+ let data={}
+ try{data=JSON.parse(localStorage.getItem(optionKey))||{}}catch{}
+ for(const [key,v] of Object.entries(options)){
+  const row=document.createElement('label'),el=document.createElement(typeof v==='string'?'select':'input')
+  row.textContent=captions[key];row.append(el);el.id=key==='strip'?'pref-strip':key;$('prefs').append(row)
+  if(typeof v==='string'){
+   for(const [id,name] of [['full','Voll'],key==='strip'?['compact','Kompakt']:['reduced','Reduziert'],['off','Aus']])el.add(new Option(name,id))
+   el.value=data[key]??v;if(!el.value)el.value=v
+  }else if(typeof v==='number'){
+   el.type='range';el.min=key==='sensitivity'?.3:0;el.max=key==='sensitivity'?2.4:1;el.step=.01
+   el.value=Number.isFinite(data[key])?data[key]:v
+  }else{el.type='checkbox';el.checked=typeof data[key]==='boolean'?data[key]:v}
+  function read(){options[key]=typeof v==='string'?el.value:typeof v==='number'?+el.value:el.checked}
+  read()
+  el.oninput=()=>{read();audio.set(options);try{localStorage.setItem(optionKey,JSON.stringify(options))}catch{}}
+ }
+ audio.set(options)
+}
+async function boot(){
+ const gl=$('view').getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+ if(!gl){$('loading').hidden=true;$('fail').hidden=false;return}
+ const renderer=new T.WebGLRenderer({canvas:$('view'),context:gl,alpha:false})
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.048,196),audio=createAudio()
+ preferences(audio)
+ const images=await loadCast(),photo=negative(images)
+ const pages=[front(images,photo),front(images,photo,true),front(images,photo,false,null,true)]
+ let s=newGame(),previous=null,pausedMode='play',scale=1,samples=0,mean=0,elapsed=0,last=performance.now(),lag=0
+ const world=buildWorld(scene),actors=cast(scene,images,s),papers=paperScene(scene,pages,photo)
+ const pickups=createPickups(scene),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
+ const hud=createHUD(camera,audio,images,pages,photo),controls=input(()=>s,()=>options,pause)
+ const dt=1/120
+ function resize(){
+  const cap=controls.mobile()?1280:1920
+  renderer.setPixelRatio(Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight))*scale)
+  renderer.setSize(innerWidth,innerHeight,false)
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+ }
+ function dialog(id){
+  $('modal').hidden=!id
+  for(const k of ['settings','confirm','escape'])$(k).hidden=k!==id
+ }
+ function unlock(){if(document.pointerLockElement)document.exitPointerLock()}
+ function clear(){
+  controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
+  $('credits').hidden=true;dialog(null)
+ }
+ function menu(){
+  clear();s=newGame();s.mode='title';unlock();audio.pause(true)
+  $('continue').hidden=!load();$('menu').hidden=false;$('game').hidden=true
+ }
+ function begin(next,write=false){
+  clear();s=next;resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
+  $('menu').hidden=true;$('game').hidden=false
+  if(write&&!save(s))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
+  if(s.practice)hud.event(s,{type:'hint',text:'Üben · 1 bis 8 oder ⇄ für alle Waffen'})
+ }
+ function pause(){
+  if(!['play','table','lock'].includes(s.mode))return
+  pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
+  $('checkpoint').textContent=s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
+  $('chapter').textContent=s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
+  $('pausedGoal').textContent=objective(s)[0]
+ }
+ function resume(){
+  if(s.mode!=='paused')return
+  controls.flush();resetTrigger(s.w);s.mode=pausedMode;lag=0;last=performance.now()
+  audio.unlock();audio.pause(false);dialog(null);if(s.mode==='play')controls.lock()
+ }
+ function finish(){
+  s.mode='credits';unlock();controls.flush();$('game').hidden=true;$('credits').hidden=false
+  document.querySelector('.coverpair').replaceChildren(pages[0],front(images,photo,true,s))
+  audio.pause(true)
+ }
+ const on=(id,fn)=>$(id).addEventListener('click',fn)
+ on('new',()=>load()?dialog('confirm'):begin(newGame(),true))
+ on('no',()=>dialog(null));on('yes',()=>begin(newGame(),true))
+ on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(newGame(true)))
+ on('again',()=>begin(newGame(),true))
+ on('options',()=>dialog('settings'));on('pauseOpt',()=>dialog('settings'));on('close',()=>dialog(s.mode==='paused'?'escape':null))
+ on('home',menu);on('pause',pause);on('resume',resume)
+ on('checkpoint',()=>begin(s.practice?newGame(true):load()||newGame()))
+ addEventListener('keydown',e=>{
+  if(e.code!=='Escape'||e.defaultPrevented)return
+  if(!$('settings').hidden)$('close').click()
+  else if(!$('confirm').hidden)dialog(null)
+  else if(s.mode==='paused')resume()
+ })
+ addEventListener('resize',()=>{controls.flush();resetTrigger(s.w);resize()})
+ addEventListener('blur',()=>{controls.flush();pause()})
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){controls.flush();pause();audio.pause(true)}
+  else{last=performance.now();lag=0;if(s.mode==='ending')audio.pause(false)}
+ })
+ $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()})
+ function emit(e){
+  if(e.type==='save'){if(!save(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})}
+  else if(e.type==='shot'){audio.shot(e.id,e.silent);if(e.last)audio.play('last')}
+  else if(e.type==='hostile')audio.shot(e.id,false,e.pos)
+  else if(e.type==='mechanic')audio.mechanic(e)
+  else if(e.type==='dry')audio.play('dry')
+  else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
+  else if(e.type==='kill')strip.start(s,e,options)
+  else if(e.type==='dead'||e.type==='ending'){controls.flush();unlock();strip.reset()}
+  hud.event(s,e);fx.event(s,e,options,emit)
+ }
+ function render(delta){
+  const title=s.mode==='title',end=s.mode==='ending',p=s.p
+  const ratio=innerWidth/innerHeight
+  if(title){
+   camera.fov=ratio<1?76:57
+   camera.position.set(21.7,1.97,78.9)
+   camera.lookAt(ratio<1?15.85:13.25,ratio<1?1.22:2.8,70.5)
+  }else if(end){
+   camera.fov=51;camera.position.set(17.31,1.73,74.6);camera.lookAt(15.81,1.23,74.05)
+  }else{
+   const eye=eyes(p),a=clamp(lag/dt)
+   if(previous){eye.x+=(previous.x-eye.x)*(1-a);eye.y+=(previous.y-eye.y)*(1-a);eye.z+=(previous.z-eye.z)*(1-a)}
+   camera.position.copy(eye)
+   const kick=options.motion?0:options.impulse*GUNS[current(s.w).id].kick*.0029*clamp(1-(s.t-s.w.last)/.14)
+   camera.rotation.set(p.pitch+kick,-p.yaw,0,'YXZ')
+   camera.fov=2*Math.atan(Math.tan((ratio<.86?84:67)*Math.PI/360)/zoom(s.w))*180/Math.PI
+  }
+  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  world.update(s,delta);actors.update(s,delta,options);papers(s);pickups.update(s,delta);fx.update(s,delta,options)
+  renderer.render(scene,camera)
+  if(title)return
+  strip.render(s,options)
+  if(!end&&s.mode!=='dead')arms.render(renderer,s,delta,options)
+  hud.draw(s,options,controls.mobile())
+ }
+ function animate(now){
+  requestAnimationFrame(animate)
+  const elapsedMs=now-last;last=now
+  if(document.hidden||s.mode==='paused'||s.mode==='credits')return
+  const delta=clamp(elapsedMs*.001,0,.1)
+  if(s.mode==='title'){s.t+=delta;render(delta);return}
+  lag=Math.min(lag+delta,.1)
+  while(lag>=dt-1e-8){
+   previous=eyes(s.p);const mode=s.mode
+   step(s,controls.sample(now-lag*1000+dt*1000),dt,emit);lag-=dt
+   if(mode!==s.mode){
+    controls.flush()
+    if(s.mode==='table'||s.mode==='lock')unlock()
+    if(s.mode==='play')controls.lock()
+   }
+  }
+  if(s.mode==='dead'&&s.t-s.died>1.28){begin(load()||newGame());return}
+  if(s.mode==='ending'&&s.t-s.endAt>5.95){finish();return}
+  audio.update(s,delta);render(delta)
+  if(elapsedMs<250){mean+=elapsedMs;samples++}
+  elapsed+=delta
+  if(elapsed>1.6&&samples>6){
+   const ms=mean/samples,old=scale
+   const target=controls.mobile()?33:19
+   scale=clamp(scale+(ms>target*1.33?-.1:ms<target*.84?.06:0),controls.mobile()?.55:.65,1)
+   if(scale!==old)resize()
+   options.low=scale<.72;elapsed=mean=samples=0
+  }
+ }
+ resize();menu()
+ renderer.compile(scene,camera);renderer.compile(arms.scene,arms.camera)
+ render(0);$('loading').hidden=true;requestAnimationFrame(animate)
+}
+boot().catch(e=>{
+ console.error(e);$('loading').hidden=true;$('fail').hidden=false
+ $('fail').querySelector('p').textContent='Die Druckerei konnte nicht geladen werden. Öffne das Spiel über einen lokalen HTTP-Server mit WebGL 2.'
+})

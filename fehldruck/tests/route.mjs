@@ -1,0 +1,244 @@
+// Kampagne ausschliesslich mit Spielereingaben, einschliesslich Abbrechen und Wiederholen.
+// Start: node fehldruck/tests/route.mjs [leise|direkt]
+import {writeFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {newGame,step,focus,objective} from '../mission.js'
+import {spots} from '../layout.js'
+import {dist,face,point,angle,clear,eyes,clamp,smokeFree} from '../space.js'
+import {active} from '../combat.js'
+import {current} from '../weapons.js'
+import {save as storeCheckpoint, load} from '../save.js'
+
+const outputIndex=process.argv.indexOf('--out')
+const output=outputIndex<0?null:process.argv[outputIndex+1]
+if(outputIndex>=0)assert(output&&['leise','direkt'].includes(process.argv[2]),'route.mjs direkt|leise --out datei.json')
+const dt=1/120
+const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
+function play(quiet,explore=false){
+  const recording={dt,route:quiet?'leise':'direkt',inputs:[],events:[],points:[]}
+  let s=newGame(),ticks=0,checkpoints=[],ended=false,waitingForPress=false,used=[]
+  const where=q=>[q.x,q.y,q.z].map(n=>n.toFixed(2)).join('/')
+  const note=()=>[s.t.toFixed(2),where(s.p),s.p.hp,objective(s)[0],s.mode,'#'+s.checkpoint].join(' · ')
+  function fail(msg){
+    console.error(note(),msg)
+    console.error(s.enemies.filter(e=>active(s,e)).map(e=>[e.kind,e.hp,where(e),e.state,e.shield,e.goal&&where(e.goal)]))
+    throw Error(msg)
+  }
+  function advance(input={}){
+    let save=false
+    if(output)recording.inputs.push(input)
+    step(s,input,dt,e=>{
+      if(e.type==='save')save=true
+      if(output&&['save','say','chapter','ending','kill','dead','hint','shot'].includes(e.type))
+        recording.events.push({tick:ticks,type:e.type,id:e.id,key:e.key,target:e.target,boss:e.boss,head:e.head,press:e.press})
+      if(e.type==='ending')ended=true
+      if(e.type==='kill'||e.type==='hint'||e.type==='chapter')trace(note(),e.type,e.target??e.text??e.id)
+    })
+    if(output&&(ticks%30===0||save||input.use||ended)){
+      const {x,y,z,yaw,pitch}=s.p
+      recording.points.push({tick:ticks,x,y,z,yaw,pitch,stage:s.stage,mode:s.mode,focus:focus(s)?.key})
+    }
+    if(ticks++===0||save){
+      storeCheckpoint(s)
+      const loaded=load()
+      assert.equal(loaded?.checkpoint,s.checkpoint,'Kontrollpunkt '+s.checkpoint)
+      assert.equal(loaded.t,s.t)
+      assert.deepEqual(loaded.w.slots,s.w.slots)
+      assert.deepEqual(loaded.stats,s.stats)
+      assert.deepEqual(loaded.flags,s.flags)
+      assert.equal(loaded.enemies.length,25)
+      assert.equal(loaded.w.slots[0].id,'pistol')
+      checkpoints.push(loaded.checkpoint)
+      s=loaded
+    }
+    if(s.mode==='dead')fail('Gestorben')
+    if(s.t>900)fail('Zeitlimit der Testfahrt')
+  }
+  function aim(target){
+    const eye=eyes(s.p)
+    return {dx:angle(face(eye,target)-s.p.yaw),dy:Math.atan2(target.y-eye.y,dist(eye,target))-s.p.pitch}
+  }
+  function enemy(){
+    if(!s.flags.shot||s.flags.bossDead||s.transit||s.pose)return null
+    let best=Infinity,q=null
+    for(const e of s.enemies)if(active(s,e)){
+      const d=dist(s.p,e),boss=e.kind==='boss'
+      if(boss&&waitingForPress&&e.hp<=115)continue
+      if(d>32||d<.4)continue
+      const score=d+(boss?5:0)-(e.wind?6:0)
+      if(score>=best)continue
+      const target={x:e.x,y:e.y+(e.shield?1.29:1.695),z:e.z}
+      if(e.shield){
+        const side=e.shield[0]?-.44:.44
+        target.x+=Math.cos(e.yaw)*side;target.z+=Math.sin(e.yaw)*side
+      }
+      if(!clear(s,eyes(s.p),target)||!smokeFree(s,eyes(s.p),target))continue
+      best=score;q=target
+    }
+    return q
+  }
+  function drive(dest,stealth=quiet&&s.stage<5){
+    const p=s.p,g=current(s.w)
+    const target=enemy()
+    const i={crouch:p.crouch!==stealth}
+    if(target){
+      const {dx,dy}=aim(target)
+      i.dx=clamp(dx,-.074,.074);i.dy=clamp(dy,-.064,.064)
+      i.aim=true
+      if(s.t>1.89&&!s.w.reload&&s.t>=g.fireAt&&s.w.aim>.84&&Math.abs(dx)<.08&&Math.abs(dy)<.07)
+        i.fire=i.pressed=true
+    }else if(waitingForPress&&!dest&&!s.flags.bossDead){
+      // Beim Locken verfolgen wir den Stempelträger mit dem Blick bis er an der Presse ist.
+      const boss=s.enemies.at(-1)
+      const {dx,dy}=aim({...boss,y:boss.y+1.22})
+      i.dx=clamp(dx,-.074,.074);i.dy=clamp(dy,-.064,.064)
+    }else if(dest){
+      i.dx=clamp(angle(face(p,dest)-p.yaw),-.061,.061)
+      i.dy=clamp(-p.pitch,-.046,.046)
+      i.sprint=!quiet&&!explore
+    }
+    if((g.mag===0||!target&&g.mag<7)&&!s.w.reload&&!s.pose)i.reload=true
+    if(dest){
+      const a=face(p,dest)-p.yaw-(i.dx||0)
+      i.z=Math.cos(a);i.x=Math.sin(a)
+    }
+    advance(i)
+  }
+  function go(x,z){
+    const target={x,z}
+    let limit=120*38,stuck=0,last=Infinity
+    while(dist(s.p,target)>.104){
+      drive(target)
+      const d=dist(s.p,target)
+      stuck=d>=last-.0001?stuck+1:0;last=d
+      if(--limit<=0||stuck>=80)fail('Weg versperrt nach '+x+'/'+z)
+    }
+    trace(note(),'Wegpunkt',x,z)
+  }
+  function via(...route){for(const [x,z] of route)go(x,z)}
+  function wait(seconds,shoot=true){
+    const until=s.t+seconds
+    while(s.t<until)shoot?drive():advance()
+  }
+  function use(key){
+    while(s.pose)advance()
+    const target=point(spots[key])
+    advance(aim(target))
+    if(focus(s)?.key!==key)fail('Erwartet '+key+', im Fokus '+focus(s)?.key)
+    trace(note(),'F',key);used.push(key)
+    if(output)recording.events.push({tick:ticks,type:'use',key})
+    advance({use:true})
+  }
+  function puzzle(key){
+    use(key)
+    assert.equal(s.mode,key)
+    for(let k=0;k<45;k++)advance({x:1})
+    advance({cancel:true})
+    assert.equal(s.mode,'play')
+    assert.ok(!s.flags[key==='table'?'proof':'lock'])
+    use(key)
+    for(let j=0;j<320&&s.mode!== 'play';j++)advance({hold:true})
+    assert.equal(s.mode,'play')
+    assert.ok(s.flags[key==='table'?'proof':'lock'])
+  }
+  function examine(key){
+    const b=point(spots[key])
+    const r=aim(b),ticks=Math.ceil(Math.max(Math.abs(r.dx),Math.abs(r.dy))/.019)
+    for(let n=0;n<ticks;n++)advance({dx:r.dx/ticks,dy:r.dy/ticks})
+    const id=s.items[key]?.id
+    use(key)
+    if(id){
+      assert.equal(current(s.w).id,id)
+      advance({slot:'pistol'})
+      assert.equal(current(s.w).id,'pistol')
+    }
+  }
+  if(quiet){wait(1.94,false);advance({alt:true});wait(.63,false);assert(current(s.w).alt)}
+  go(16.1,65.2);use('call')
+  via([16.5,61],[9.5,60])
+  if(explore){via([9.5,57.7],[7.6,57.66]);examine('dual');go(9.5,57.7)}
+  via([9.5,51],[7.3,50]);use('card')
+  via([10,52],[16.9,52],[18.1,46],[18,38],[20.7,34]);use('entrance')
+  go(22.3,30)
+  if(explore){
+    go(18.2,29.55);examine('mp');go(16.9,29.55);examine('ammo1')
+    via([24,29.5],[28,29.45],[30,29.45]);examine('bow')
+    via([25,29.5],[22.3,30],[21,24.3],[14.5,23.6]);examine('roll');go(18,24.5)
+  }
+  if(quiet){
+    via([25,28],[28.2,27]);use('hook')
+    while(s.transit)advance()
+    assert.equal(s.p.y,5)
+  }else{
+    via([19.9,25],[12.1,24],[11.2,16.5],[11.2,8],[25,8],[31,8],[31,18])
+    assert.equal(s.p.y,5)
+  }
+  via([39,17.8],[50,17.8]);if(explore)examine('carbine')
+  go(65.5,17.8)
+  if(explore){go(66.1,15.1);examine('rifle');go(66.1,17.7);go(72.9,16.9);examine('revolver')}
+  go(70.4,17.6)
+  if(quiet||explore){
+    go(70.6,13.7);use('power')
+    via([70.7,10],[71,7],[76,7],[81.6,7.62],[82,14])
+    go(87.7,13.45);puzzle('lock')
+    via([89.4,13.5],[89.4,9.7],[89.4,14.4])
+  }else go(84,17.6)
+  via([89,18],[89,23.3],[85,24.2]);puzzle('table')
+  if(explore){use('table');assert.equal(s.mode,'table');advance({cancel:true});assert.equal(s.mode,'play')}
+  via([88.3,24.3],[88.8,27.55]);use('plate')
+  via([87,27.6],[87,31],[88,34.7])
+  if(explore){
+    via([79,35],[78,39.5]);examine('shotgun');via([78,35],[88,35])
+  }
+  if(quiet){
+    via([79,35],[68,35],[67,40.5],[65.8,42]);use('ted')
+    go(66.2,38.2);while(!s.flags.ted)drive()
+    via([62,38.1],[49,38],[36.4,38],[36.4,42.2],[42,42.2],[50,42.1],[53,45.7],[55.2,46.5])
+    assert.equal(s.p.y,0)
+    use('bypass')
+  }else{
+    via([94,35],[94,44],[94,59],[90,58.7])
+    if(explore){go(85,58.7);examine('grenades');go(89,58.7)}
+    via([88.6,54.1],[71,54])
+    if(explore){go(72.3,52.6);examine('conveyor');go(71,54)}
+    via([64,54],[62,51.7],[60,51])
+    assert.equal(s.p.y,0)
+    use('jam')
+    via([52,52],[51,46])
+  }
+  via([50.3,44],[49.9,40.9],[46,40.9],[46,35.3],[43,35]);use('stop')
+  go(51,35.4);use('swap');wait(.89,false);advance({cancel:true});assert(!s.flags.swap)
+  use('swap');wait(2.72,false)
+  assert.equal(s.stage,5)
+  waitingForPress=quiet
+  via([51,40.65],[52.5,43.5],[51.3,46.7])
+  if(quiet){
+    via([49,47],[41,47.5],[39.2,52.5],[38.6,55])
+    const b=s.enemies.at(-1)
+    for(let j=0;j<120*18&&!(b.hp<=115&&dist(b,point(spots.press))<4.55);j++)drive()
+    if(b.hp>115||dist(b,point(spots.press))>=4.55)fail('Korrektor nicht an der Presse')
+    use('press')
+    assert.equal(s.flags.crushed,true)
+    via([39.5,58.5],[48.8,58.2])
+  }else {
+    for(let j=0;j<120*15&&!s.flags.bossDead;j++)drive()
+    if(!s.flags.bossDead)fail('Korrektor im Schussfeld nicht bezwungen')
+    assert.equal(s.flags.crushed,false)
+    go(50.8,57.4)
+  }
+  assert.equal(s.flags.bossDead,true)
+  go(50.5,58.95);use('start')
+  via([53.1,61.4],[53.1,68],[36,68.55],[25,68.7],[17.5,73.9]);use('newspaper')
+  assert(ended);assert.equal(s.mode,'ending');assert.deepEqual(checkpoints,[1,2,3,4,5,6])
+  assert.equal(s.w.slots.filter(Boolean).length,explore?3:1)
+  if(output)writeFileSync(output,JSON.stringify(recording))
+  const restart=newGame()
+  assert.equal(restart.checkpoint,1);assert.equal(restart.stats.shots,0);assert(!restart.flags.started)
+  console.log(explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
+    checkpoints,used,health:s.p.hp,shots:s.stats.shots,kills:s.stats.kills,alarms:s.stats.alarms,press:s.flags.crushed}))
+}
+if(process.argv[2]==='erkunden')play(false,true)
+else{
+  if(process.argv[2]!=='leise')play(false)
+  if(process.argv[2]!=='direkt')play(true)
+}

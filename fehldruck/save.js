@@ -1,0 +1,135 @@
+// Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
+// Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
+import {newGame} from './mission.js'
+import {GUNS,resetTrigger} from './weapons.js'
+import {floorAt} from './layout.js'
+import {stand} from './space.js'
+
+const KEY='nassfutter.fehldruck.v2'
+const defaultState=newGame()
+const finite=Number.isFinite
+const between=(x,min,max)=>finite(x)&&x>=min&&x<=max
+const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
+const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
+const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
+const xyz=p=>record(p)&&between(p.x,-5,109)&&between(p.y,-2,24)&&between(p.z,-5,89)
+const bool=x=>typeof x==='boolean'
+let memory=null,volatile=false
+
+function shape(obj,defaults){
+  if(!record(obj))return false
+  for(const [key,value] of Object.entries(defaults)){
+    if(!Object.hasOwn(obj,key))return false
+    if(typeof value==='number'&&!finite(obj[key]))return false
+    if(typeof value==='boolean'&&!bool(obj[key]))return false
+    if(typeof value==='string'&&typeof obj[key]!=='string')return false
+  }
+  return true
+}
+function safeTree(x,depth=0){
+  if(depth>12)return false
+  if(typeof x==='number')return finite(x)&&Math.abs(x)<1e10
+  if(x===null||bool(x))return true
+  if(typeof x==='string')return x.length<128
+  if(Array.isArray(x))return x.length<=512&&x.every(item=>safeTree(item,depth+1))
+  return record(x)&&Object.keys(x).every(k=>!['constructor','__proto__','prototype'].includes(k)&&safeTree(x[k],depth+1))
+}
+function gun(g){
+  const def=record(g)&&Object.hasOwn(GUNS,g.id)&&GUNS[g.id]
+  return !!def&&integer(g.mag,def.cap)&&integer(g.left,12)&&integer(g.reserve,2048)&&
+    integer(g.count,1e8)&&integer(g.spent,6)&&bool(g.alt)&&bool(g.silencer)&&
+    ['L','R'].includes(g.turn)&&finite(g.fireAt)
+}
+function inventory(s){
+  const w=s.w
+  if(!shape(w,defaultState.w)||!shape(s.items,defaultState.items)||!integer(w.slot,2)||
+     !integer(w.grenades,2)||!list(w.slots,3,g=>g===null||gun(g))||w.slots.length!==3||
+     !w.slots[w.slot]||!['pistol','dual'].includes(w.slots[0]?.id)||w.slots[0].id==='dual'&&!w.dual)return false
+  if(!Object.values(s.items).every(g=>g===null||gun(g)))return false
+  // Alle sechs Lang-/Kurzwaffen existieren genau einmal, am Fundort oder im Inventar.
+  const guns=[...w.slots.slice(1),...Object.values(s.items)].filter(Boolean).map(g=>g.id)
+  if(guns.length!==(w.dual?6:7)||new Set(guns).size!==guns.length||guns.includes('pistol')||
+     guns.includes('dual')===w.dual||!w.dual&&w.slots[0].left!==0)return false
+  const r=w.reload
+  if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,4)||
+    !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,4)&&typeof m[1]==='string'&&
+      (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false
+  if(w.mode&&(!record(w.mode)||!finite(w.mode.start)||!between(w.mode.duration,.01,1)))return false
+  return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&['L','R'].includes(e.hand))&&
+    list(w.events,40,e=>record(e)&&finite(e.time)&&['case','mechanic'].includes(e.type)&&
+      Object.hasOwn(GUNS,e.id)&&typeof e.action==='string')
+}
+const states=['patrol','suspect','inspect','report','combat','search','return','ko','dead','flee']
+function enemy(e,i){
+  const spawn=defaultState.enemies[i]
+  if(!shape(e,spawn)||!xyz(e)||e.kind!==spawn.kind||e.group!==spawn.group||e.id!==i||
+     !states.includes(e.state)||!between(e.hp,0,spawn.hp)||!xyz(e.home)||
+     !['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
+  if((e.hp===0)!==['dead','ko'].includes(e.state))return false
+  if(e.wind>0&&!xyz(e.aim))return false
+  if(e.shield!==null&&(!spawn.shield||!list(e.shield,2,x=>x===0||x===1)||e.shield.length!==2))return false
+  if(e.goal&&!xyz(e.goal)||e.cover&&!xyz(e.cover))return false
+  return ['until','sensed','slam','push','fall','fallFrom'].every(key=>e[key]===undefined||finite(e[key]))
+}
+function progress(s){
+  const k=s.checkpoint,f=s.flags
+  if(!integer(k,6)||k<1||s.stage!==Math.min(5,k)||!record(f)||!Object.values(f).every(bool))return false
+  if(Boolean(f.entry)!==(k>=2)||Boolean(f.plate)!==(k>=4)||Boolean(f.swap)!==(k>=5)||
+     Boolean(f.bossDead)!==(k===6)||f.started)return false
+  if(k>=2&&(!f.call||!f.card||!finite(s.entryAt)||s.vanAt>s.t))return false
+  if(k>=4&&(!f.proof||s.mask<.997||!finite(s.proofAt)||!finite(s.plateAt)))return false
+  if(k>=5&&(!f.jam||!f.stopped||!f.side||!finite(s.stopAt)||!finite(s.bossAt)))return false
+  if(k===6&&(!finite(s.victoryAt)||s.enemies.at(-1).hp!==0||!bool(f.crushed)))return false
+  if(k<6&&s.enemies.at(-1).hp===0)return false
+  if(f.stopped&&!f.jam||f.calledTed&&s.tedAt>s.t||f.blind&&!f.warning)return false
+  for(const flag of ['roll','conveyor','bundle','warning'])
+    if(f[flag]&&!finite(s[flag==='warning'?'blindAt':flag+'At']))return false
+  return true
+}
+
+function restore(raw){
+  if(typeof raw!=='string'||raw.length>260000)return null
+  let s
+  try{s=JSON.parse(raw)}catch{return null}
+  if(!safeTree(s)||!shape(s,defaultState)||s.version!==2||s.mode!=='play'||s.practice||s.t<0||
+    !shape(s.p,defaultState.p)||!xyz(s.p)||!between(s.p.hp,.01,100)||!between(s.p.armor,0,30)||
+    !between(s.p.eye,.99,1.7)||!between(s.p.pitch,-1.48,1.48)||!between(s.p.lean,-.48,.48)||
+    !shape(s.stats,defaultState.stats)||!list(s.stats.seconds,5,x=>finite(x)&&x>=0)||s.stats.seconds.length!==5||
+    !list(s.enemies,25,enemy)||s.enemies.length!==25||!inventory(s)||!progress(s))return null
+  if(!list(s.bolts,12,xyz)||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
+     !list(s.projectiles,24,q=>xyz(q)&&[q.vx,q.vy,q.vz,q.born].every(finite)&&
+      ['grenade','bow','bottle','ashtray'].includes(q.item)))return null
+  if(s.pose&&(!record(s.pose)||!finite(s.pose.start)||!between(s.pose.duration,.05,4)))return null
+  if(s.held!==null&&(!['chair','bottle','ashtray'].includes(s.held)||!s.flags[s.heldKey]||!integer(s.durability,4)))return null
+  if(s.transit){
+    if(!xyz(s.transit.to)||!xyz(s.transit.from)||!finite(s.transit.start)||
+      !between(s.transit.duration,.1,2)||!['vault','hook','ladder'].includes(s.transit.kind))return null
+  }else{
+    const {x,y,z}=s.p
+    if(y<0||y>8||floorAt(x,z,y)<0||!stand(s,x,y,z,.308,s.p.crouch?1.1:1.74))return null
+  }
+  if(s.reporting!=null){
+    if(!integer(s.reporting.id,24))return null
+    s.reporting=s.enemies[s.reporting.id]
+  }
+  // Die fest montierte Ersatzkarte in der Loge bleibt immer erreichbar.
+  if(s.flags.card||s.dropCard&&(!xyz(s.dropCard)||floorAt(s.dropCard.x,s.dropCard.z,s.dropCard.y)<0))s.dropCard=null
+  resetTrigger(s.w)
+  if(s.w.slots[s.w.slot].id==='bow'&&s.w.slots[s.w.slot].mag===0&&!s.w.reload)s.w.queuedReload=true
+  return s
+}
+export function save(s){
+  let raw
+  try{raw=JSON.stringify(s);if(!restore(raw))return false}catch{return false}
+  memory=raw
+  try{
+    globalThis.localStorage.setItem(KEY,raw)
+    volatile=globalThis.localStorage.getItem(KEY)!==raw
+  }catch{volatile=true}
+  return !volatile
+}
+export function load(){
+  if(volatile)return restore(memory)
+  try{return restore(globalThis.localStorage.getItem(KEY))}
+  catch{return restore(memory)}
+}

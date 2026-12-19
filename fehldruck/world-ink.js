@@ -1,0 +1,218 @@
+// Weltfeste Schraffur. Der Stempelatlas wird nur einmal beschrieben.
+// Statische Bauteile werden je Hallensegment und Grundform gemeinsam gezeichnet.
+const T=globalThis.THREE;
+export const black=0x111418, charcoal=0x26282b, slate=0x515457, steel=0x858789, light=0xc0beb5,
+  paper=0xf8f3df, white=0xfffdf3, red=0xe22427, ox=0x812124, petrol=0x1cd6c5;
+const VERTEX=`
+attribute vec4 pigment;
+attribute vec4 atlas;
+varying vec3 world,norm;
+varying vec4 dye,printUV;
+varying vec2 rim;
+void main() {
+  mat4 m=modelMatrix*instanceMatrix;
+  vec4 p=m*vec4(position,1.);
+  world=p.xyz;
+  mat3 b=mat3(m);
+  norm=normalize(b*(normal/vec3(dot(b[0],b[0]),dot(b[1],b[1]),dot(b[2],b[2]))));
+  dye=pigment;
+  rim=uv;
+  printUV=vec4(atlas.xy+uv*atlas.zw,atlas.z,atlas.w);
+  gl_Position=projectionMatrix*viewMatrix*p;
+}`;
+const FRAG=`
+uniform sampler2D sheet;
+uniform float tick,blackout,halt;
+varying vec3 world,norm;
+varying vec4 dye,printUV;
+varying vec2 rim;
+float rule(float p,float weight) {
+  float a=max(.001,fwidth(p));
+  return (1.-smoothstep(weight,weight+a*.8,abs(fract(p+.5)-.5)))*(1.-smoothstep(.38,.81,a));
+}
+float hash(vec2 p) {
+  vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+  p3+=dot(p3,p3.yzx+33.33);
+  return fract((p3.x+p3.y)*p3.z);
+}
+void main(){
+  vec3 c=dye.rgb, n=normalize(norm);
+  float mode=floor(dye.a+.5), d=length(cameraPosition-world), alpha=1.;
+  vec3 a=abs(n);
+  vec2 uv=a.y>.69?world.xz:(a.x>.72?world.zy:world.xy);
+  float fade=1.-smoothstep(17.,55.,d);
+  float grain=hash(floor(uv*115.));
+  float dots=rule((uv.x+uv.y)*12.5,.089);
+  float ticked=rule((uv.x-uv.y)*15.3,.045);
+  float key=dot(n,vec3(-.48,.75,.45));
+  bool street=world.z>66. || (world.x<34. && world.z>32.);
+  float light=key<-.49?.39:key<-.1?.59:key<.3?.77:key<.62?.92:1.;
+  if(mode==1.) { // Atlas
+    vec4 tex=texture2D(sheet,printUV.xy);
+    if(tex.a<.43)discard;
+    c=tex.rgb; light=1.;
+  } else if (mode==2.) { // klinkers, mortar and the occasional repointed brick
+    vec2 q=uv*vec2(1.53,3.6);q.x+=mod(floor(q.y),2.)*.5;
+    float mortar=max(rule(q.y,.027),rule(q.x,.014));
+    c=mix(c*(.72+.32*hash(floor(q))),vec3(.092),mortar*.84);
+    if (mod(floor(uv.y*3.6),9.)<1.) c*=.77;
+  } else if (mode==3.) {
+    vec2 q=uv*1.35;float tileTone=hash(floor(q));
+    c*=.81+.19*tileTone;
+    c*=1.-.47*max(rule(q.x,.009),rule(q.y,.009));
+    c*=1.-.18*step(.934,tileTone);
+    c*=1.-.3*(1.-smoothstep(0.,.11,abs(uv.y-5.)))*(1.-a.y);
+  } else if(mode==4.) { // asphalt
+    float ripple=hash(floor(uv*vec2(1.7,19.)));
+    float noise=hash(floor(uv*vec2(1.,4.)));
+    float wet=step(.47,noise*.57+ripple*.43);
+    c=c*(.93+grain*.13)+vec3(.17,.17,.155)*wet*(.5+ripple*.66);
+    float ribbon=abs(fract((uv.x+.18*ripple)/8.)-.5);
+    c+=vec3(.25,.235,.225)*(1.-smoothstep(.01,.095,ribbon))*step(.4,ripple);
+    if (uv.x>14. && uv.x<26. && uv.y>65.)c+=vec3(.23,-.005,.0)*wet*(1.-smoothstep(0.,13.,uv.y-65.));
+  } else if(mode==5.) { // concrete floor
+    float joint=max(rule(uv.x/3.,.004),rule(uv.y/3.,.004));
+    c*=.88+.09*hash(floor(uv/3.))+.09*hash(floor(uv*4.))*fade;
+    c*=1.-.62*joint;
+    vec2 q=abs(fract(uv/vec2(11.,8.))-.5);
+    float spill=1.-smoothstep(.26,.51,length(q));
+    c*=.69+spill*.39;
+    c+=vec3(.048)*step(.76,hash(floor(vec2(uv.x*2.,uv.y*48.))))*spill*fade;
+  } else if(mode==6.) {
+    c*=1.-.65*rule(uv.y*5.,.037);
+    c*=.91+.09*fract(uv.y*5.);
+  } else if(mode==7.) {
+    c*=1.-.44*max(rule((uv.x+.49*uv.y)*6.,.039),rule((uv.x-.49*uv.y)*6.,.039));
+  } else if(mode==8.) { // clear & wired glass
+    alpha=.12+.15*rule((uv.x-.3*uv.y)*.5,.056);
+    light=1.;
+  } else if(mode==9.) {
+    alpha=.42+.21*rule(uv.y*8.,.18)+.16*(1.-smoothstep(1.12,1.55,mod(world.y,5.)));
+    light=1.;
+  } else if(mode==10.) {
+    float mesh=max(rule((uv.x-.55*uv.y)*4.,.047),rule((uv.x+.55*uv.y)*4.,.047));
+    if (mesh<.13) discard;
+    alpha=.73;
+  } else if(mode==11.) {
+    c=mix(vec3(.06,.06,.065),c,smoothstep(.40,.47,fract((uv.x-uv.y)*2.8)));
+  } else if(mode==12.) { // unlit
+    light=1.;
+  } else if(mode==13.) { // traffic cones, glow cutouts
+    float dist=length(rim-.5)*2.;
+    if(dist>=1.)discard;
+    alpha=(1.-smoothstep(.01,1.,dist))*.47;
+    light=1.;
+  } else if(mode==14.) {
+    c*=1.-.31*rule(uv.y*29.,.035);
+    c*=.91+.11*hash(floor(uv*vec2(2.,54.)));
+  } else if(mode==15.) {
+    alpha=.05+.074*(1.-rim.y);light=1.;
+  } else if(mode==16.) {
+    float radius=max(abs(rim.x-.5),abs(rim.y-.5));
+    alpha=.59*(1.-smoothstep(.26,.5,radius));
+    light=1.;
+  } else if(mode==17.) {
+    c*=.9+.07*hash(floor(uv*48.));
+    c*=1.-.32*rule(uv.y*2.,.02);
+  } else if(mode==18.) {
+    float band=fract(rim.x+tick*.57);
+    c*=1.-.55*step(.82,band);
+  }
+  if(mode!=1. && mode!=12. && mode!=13. && mode!=15. && mode!=16.) {
+    if(!street && world.x>64. && world.z<32.)light*=1.-blackout*.44;
+    if(mode!=4. && a.y<.65 && mode<8.)light*=.79+.21*smoothstep(.02,1.,mod(world.y,5.));
+    float hatch=clamp((1.08-light)*1.8,0.,1.)*fade;
+    c*=1.-.42*hatch*dots-.27*hatch*hatch*ticked;
+    c+=vec3(.029)*(grain-.47)*fade;
+    float edge=min(min(rim.x,1.-rim.x)/max(.000001,fwidth(rim.x)),min(rim.y,1.-rim.y)/max(.000001,fwidth(rim.y)));
+    if(mode<8. || mode==11. || mode==14. || mode==17.) {
+      c*=.43+.57*smoothstep(.0,1.1,edge);
+    }
+  }
+  c*=light;
+  float fog=smoothstep(10.,82.,d);
+  c=mix(c,vec3(.57,.578,.565),fog*.82);
+  gl_FragColor=vec4(c,alpha);
+}`;
+
+export function pressKit(scene) {
+  let seed=1729;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=2048;
+  const ctx=canvas.getContext('2d'),tiles=new Map();
+  const sheet=new T.CanvasTexture(canvas);
+  sheet.anisotropy=4;
+  const uniforms={sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0}};
+  const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:FRAG,uniforms});
+  const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;
+  const cube=new T.BoxGeometry(), tube=new T.CylinderGeometry(.5,.5,1,16),
+    orb=new T.SphereGeometry(.5,10,7), plane=new T.PlaneGeometry(),
+    cone=new T.CylinderGeometry(.05,.5,1,24,1,true),ring=new T.TorusGeometry(.44,.06,6,20);
+  const batches=new Map(),tr=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3();
+  let current=scene, origin=new T.Vector3();
+  function begin(x=0,y=0,z=0) {
+    current=new T.Group(); current.position.set(x,y,z); origin.copy(current.position);scene.add(current);return current;
+  }
+  function end(){current=scene;origin.set(0,0,0);}
+  function place(g,x,y,z,w,h,d,color,mode=0,rx=0,ry=0,rz=0,uv=null,q=null) {
+    const transparent=[8,9,10,13,15,16].includes(mode);
+    const id=current.id+'-'+g.id+'-'+transparent+'-'+(current===scene?[Math.floor(x/25),Math.floor(z/23)].join('/'):'');
+    let batch=batches.get(id);
+    if(!batch) {batch={group:current,geo:g,mat:transparent?glaze:ink,poses:[],colors:[],uv:[]};batches.set(id,batch);}
+    tr.position.set(x,y,z).sub(origin);
+    if(q)tr.quaternion.copy(q);else tr.rotation.set(rx,ry,rz,'YXZ');
+    tr.scale.set(w,h,d);tr.updateMatrix();
+    batch.poses.push(...tr.matrix.elements);
+    batch.colors.push((color>>16&255)/255,(color>>8&255)/255,(color&255)/255,mode);
+    if(uv)batch.uv.push(...uv);else batch.uv.push(0,0,0,0);
+  }
+  const box=(...args)=>place(cube,...args), cyl=(...args)=>place(tube,...args), ell=(...args)=>place(orb,...args),
+    halo=(...args)=>place(ring,...args), quad=(...args)=>place(plane,...args), shaft=(...args)=>place(cone,...args);
+  const zrot=Math.PI/2;
+  const flat=(x,y,z,w,d,c,mode=0,theta=0)=>quad(x,y,z,w,d,1,c,mode,-zrot,theta);
+  const shade=(x,y,z,w,d)=>flat(x,y+.009,z,w,d,black,16);
+  const q=new T.Quaternion();
+  function wire(x,y,z,xx,yy,zz,width,color,form='tube',mode=0){
+    dir.set(xx-x,yy-y,zz-z);const len=dir.length();q.setFromUnitVectors(up,dir.normalize());
+    place(form==='tube'?tube:cube,(x+xx)/2,(y+yy)/2,(z+zz)/2,width,len,width,color,mode,0,0,0,null,q);
+  }
+  const css=n=>'#'+n.toString(16).padStart(6,'0');
+  let ax=3,ay=3,rowH=0;
+  function stamp(key,ratio,draw,high=76) {
+    if(tiles.has(key))return tiles.get(key);
+    const h=high,w=Math.min(640,Math.max(46,Math.round(h*ratio)));
+    if(ax+w+4>2048){ax=3;ay+=rowH+6;rowH=0;}
+    if(ay+h>2048)throw Error('Satzspiegel voll: '+key);
+    ctx.save();ctx.translate(ax,ay);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();draw(ctx,w,h,css);ctx.restore();
+    const v=[(ax+1)/2048,1-(ay+h-1)/2048,(w-2)/2048,(h-2)/2048];tiles.set(key,v);
+    ax+=w+6;rowH=Math.max(rowH,h);return v;
+  }
+  function sign(str,x,y,z,w,h,angle=0,fg=paper,bg=black,roll=0,tilt=0) {
+    const uv=stamp([str,fg,bg].join('/'),w/h,(c,W,H)=>{
+      if(bg!==null){c.fillStyle=css(bg);c.fillRect(0,0,W,H);}
+      c.fillStyle=css(fg);
+      const family='Impact, "Arial Narrow", Arial, sans-serif';
+      c.font='900 '+Math.round(H*.97)+'px '+family;c.textAlign='center';c.textBaseline='middle';
+      c.translate(W/2,H*.52);
+      c.scale(W*.9/c.measureText(str).width,1);
+      c.fillText(str,0,0);
+    },str.length<4?104:74);
+    quad(x,y,z,w,h,1,white,1,tilt,angle,roll,uv);
+  }
+  function poster(uv,x,y,z,w,h,angle=0,roll=0,tilt=0) {
+    quad(x,y,z,w,h,1,white,1,tilt,angle,roll,uv);
+  }
+  function finish() {
+    for(const {group,geo,mat,poses,colors,uv} of batches.values()){
+      const g=geo.clone();
+      g.setAttribute('pigment',new T.InstancedBufferAttribute(new Float32Array(colors),4));
+      g.setAttribute('atlas',new T.InstancedBufferAttribute(new Float32Array(uv),4));
+      const obj=new T.InstancedMesh(g,mat,poses.length/16);
+      obj.instanceMatrix.array.set(poses); obj.instanceMatrix.needsUpdate=true; obj.computeBoundingSphere();
+      group.add(obj);
+    }
+    batches.clear();sheet.needsUpdate=true;
+  }
+  return {box,cyl,ell,halo,quad,shaft,flat,shade,wire,stamp,sign,poster,begin,end,random,finish,uniforms};
+}

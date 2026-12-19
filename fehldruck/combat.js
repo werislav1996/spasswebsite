@@ -1,0 +1,314 @@
+import {patrols,spots,floorAt} from './layout.js'
+import {point,dist,len,face,angle,vec,eyes,clear,wall,smokeFree,add,move,clamp,path,ground,sound,stand} from './space.js'
+
+const copy=({x,y,z})=>({x,y,z})
+export function enemies(){
+ let n=0
+ return patrols.flatMap((group,k)=>group.map(([x,y,z,kind])=>{
+  const id=n++,boss=kind==='boss',shield=boss||kind==='shield'
+  return {id,x,y,z,kind,group:k+1,home:{x,y,z},yaw:k===0?Math.PI:k===1&&y?-1.57:Math.PI*.65,
+   hp:boss?300:shield?118:85,shield:shield?[1,1]:null,state:'patrol',route:[],suspicion:0,
+   check:0,checkBody:1,think:0,shot:0,reload:0,stun:0,lastSeen:-10,attacks:0,step:0,phase:id,hit:-8,
+   dead:-1,walk:0,raise:0,wind:0,aim:null,direction:1}
+ }))
+}
+export const active=(s,e)=>e.hp>0&&e.group<=s.stage&&(e.group!==5||s.flags.swap)
+export function notice(s,where,radius,quiet=false){
+ for(const e of s.enemies){
+  if(!active(s,e)||e.state==='combat'||e.state==='report')continue
+  const d=dist(e,where)
+  if(d>radius||Math.abs(e.y-where.y)>5.6)continue
+  if(d>radius*.48&&!clear(s,eyes(e),{...where,y:where.y+1},.3))continue
+  e.goal=copy(where);e.state='inspect';e.until=s.t+(quiet?3.5:6);e.think=0
+  e.suspicion=Math.max(e.suspicion,quiet?.2:.46)
+ }
+}
+export function hurt(s,amount,src,emit){
+ const p=s.p
+ if(s.practice||p.hp<=0||s.flags.bossDead||s.mode!=='play')return
+ if(s.held==='chair'&&Math.abs(angle(face(p,src)-p.yaw))<1.18){
+  if(--s.durability<=0){s.held=null;sound(emit,'wood',p)}
+  else sound(emit,'punch',p)
+  return
+ }
+ const armor=Math.min(amount,p.armor)
+ p.armor-=armor;p.hp=Math.max(0,p.hp-amount+armor);p.hurt=s.t;p.from=face(p,src)
+ sound(emit,'hurt')
+ if(!p.hp){s.mode='dead';s.died=s.t;sound(emit,'death');emit({type:'dead'})}
+}
+function breakShield(s,e,emit){
+ e.shield=null;e.stun=s.t+.59;e.wind=0;e.aim=null
+ sound(emit,'shield',e);emit({type:'impact',pos:eyes(e),mat:'metal',force:9})
+ if(e.kind==='boss'){
+  emit({type:'say',key:'shield'});s.flags.broken=true;e.think=0
+  e.state='combat';e.goal=copy(s.p);e.lastSeen=s.t;e.route=[]
+ }
+}
+export function injure(s,e,amount,at,id,emit,options={}){
+ if(!active(s,e))return
+ const p=s.p,front=Math.abs(angle(face(e,options.source||p)-e.yaw))<1.23
+ const head=at.y-e.y>1.48,heavy=['pump','rifle','revolver','grenade','chair','roll','bundle'].includes(id)
+ const boss=e.kind==='boss'
+ if(e.shield){
+  const offset=(at.x-e.x)*Math.cos(e.yaw)+(at.z-e.z)*Math.sin(e.yaw)
+  const hinge=Math.abs(offset)>.16&&at.y-e.y>.93&&at.y-e.y<1.77
+  if(!front||id==='bundle'||id==='roll'||heavy&&!boss)breakShield(s,e,emit)
+  else{
+   if(hinge)e.shield[offset<0?0:1]=0
+   if(id==='grenade')e.shield=[0,0]
+   if(!e.shield.some(Boolean))breakShield(s,e,emit)
+   else{sound(emit,'metal',at);emit({type:'impact',mat:'metal',pos:at,force:4})
+    if(boss)emit({type:'hint',text:'Die beiden hellen Scharniere treffen oder flankieren.'})}
+   return
+  }
+ }
+ e.hit=s.t;e.direction=Math.sign(Math.sin(face(e,p)-e.yaw))||1
+ e.hp=options.ko?0:Math.max(0,e.hp-amount*(head?2.6:1))
+ e.stun=Math.max(e.stun,s.t+(boss?.08:heavy?.47:.19));e.state='combat'
+ e.goal=copy(p);e.lastSeen=s.t;e.suspicion=1
+ if(!boss)e.wind=0
+ s.stats.hits++;s.hit=s.t
+ const info={id,head,heavy,ko:!!options.ko,boss,at:copy(at),dir:face(options.source||p,e),target:e.id,press:id==='press'}
+ emit({type:'blood',...info});sound(emit,options.ko?'punch':'flesh',at)
+ if(e.hp)return
+ e.dead=s.t;e.ko=info.ko;e.state=e.ko?'ko':'dead';e.wind=0;e.fall=info.dir
+ e.sever=heavy&&!boss;e.push=heavy?4.8:1.5;e.fallFrom=e.y
+ if(!e.id&&!s.flags.card&&!s.practice)s.dropCard={x:e.x,y:e.y+.23,z:e.z}
+ if(e.ko)s.stats.ko++;else s.stats.kills++
+ if(head)s.stats.heads++
+ emit({type:'kill',...info,special:boss||head||id==='bow'||options.environment||e.y>3&&heavy})
+ if(boss){
+  s.flags.bossDead=true;s.flags.crushed=info.press;s.victoryAt=s.t
+  for(const m of s.enemies)if(m.hp>0){m.state='flee';m.wind=0}
+  emit({type:'say',key:'win'});s.checkpoint=6;emit({type:'save'})
+ }
+}
+export function aimHit(s,start,v,range){
+ const stop=wall(s,start,v,range)
+ let d=stop.d,victim=null
+ for(const e of s.enemies){
+  if(!active(s,e))continue
+  const flat=v.x*v.x+v.z*v.z,t=((e.x-start.x)*v.x+(e.z-start.z)*v.z)/(flat||.0001)
+  const u=clamp(t,0,d)
+  if(t<-.1||t>d+.8)continue
+  const y=start.y+v.y*u-e.y,dx=start.x+v.x*u-e.x,dz=start.z+v.z*u-e.z
+  const radius=e.shield?.72:e.kind==='boss'?.47:y>1.5?.245:.36
+  if(y<-.025||y>(e.kind==='boss'?2.12:1.92)||dx*dx+dz*dz>radius*radius)continue
+  const near=Math.max(0,t-Math.sqrt(Math.max(0,radius*radius-(start.x+v.x*t-e.x)**2-(start.z+v.z*t-e.z)**2))/Math.sqrt(flat||1))
+  if(near<d){victim=e;d=near}
+ }
+ return {at:add(start,v,d),d,victim,body:victim?null:stop.body}
+}
+export function push(s,emit,force=1){
+ const p=s.p
+ sound(emit,'punch')
+ for(const e of s.enemies)if(active(s,e)&&len(p,e)<2.65&&Math.abs(angle(face(p,e)-p.yaw))<1.02&&clear(s,eyes(p),eyes(e))){
+  if(e.kind==='boss'&&e.hp<=115&&dist(e,point(spots.press))<4.6){
+   injure(s,e,999,eyes(e),'press',emit,{environment:true});sound(emit,'press',e);return
+  }
+  const v=vec(face(p,e))
+  for(let i=0;i<14*force;i++)move(s,e,v.x*.126,v.z*.126,.31,true)
+  injure(s,e,33*force,{...e,y:e.y+1},s.held==='chair'?'chair':'punch',emit)
+  e.stun=s.t+.6
+  if(s.held==='chair'&&--s.durability<=0){s.held=null;sound(emit,'wood',e)}
+  break
+ }
+}
+function impact(s,hit,a,emit){
+ const mat=hit.body.mat
+ sound(emit,mat,hit.at);emit({type:'impact',pos:hit.at,mat,force:a.id==='pump'?6:3})
+ if(a.id==='bow'&&mat==='wood'){
+  if(s.bolts.length>=12)s.bolts.shift()
+  s.bolts.push(hit.at)
+ }
+}
+export function shot(s,a,emit){
+ const p=s.p,start=eyes(p),origin=a.origin
+ emit(a);s.stats.shots++;notice(s,p,a.silent?3.5:27)
+ let seed=a.seed
+ const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296-.5)*2
+ if(!clear(s,start,origin,0)){
+  const d=len(start,origin),q=wall(s,start,{x:(origin.x-start.x)/d,y:(origin.y-start.y)/d,z:(origin.z-start.z)/d},d)
+  if(q.body)impact(s,q,a,emit)
+  return
+ }
+ for(let i=0;i<a.pellets;i++){
+  const dir=vec(a.yaw+a.spread*random(),a.pitch+a.spread*random()),hit=aimHit(s,start,dir,a.range),target=hit.at
+  if(!clear(s,origin,target,.05)){const delta=len(origin,target),q=wall(s,origin,{x:(target.x-origin.x)/delta,y:(target.y-origin.y)/delta,z:(target.z-origin.z)/delta},delta)
+   if(q.body){impact(s,q,a,emit);continue}}
+  if(a.id==='bow'){
+   const n=52/Math.max(.2,len(origin,target))
+   s.projectiles.push({...origin,vx:(target.x-origin.x)*n,vy:(target.y-origin.y)*n+.64,vz:(target.z-origin.z)*n,born:s.t,item:'bow',damage:a.damage})
+  }else if(hit.victim){
+   if(!i)emit({type:'trace',start:origin,end:target})
+   injure(s,hit.victim,a.damage,target,a.id,emit)
+  }else if(hit.body&&i<4)impact(s,hit,a,emit)
+ }
+}
+export function toss(s,item,high,emit){
+ const p=s.p,v=vec(p.yaw,p.pitch+(high?.39:.14)),speed=high?15:7
+ s.projectiles.push({...eyes(p),vx:v.x*speed,vy:v.y*speed+1,vz:v.z*speed,born:s.t,bounces:0,item})
+ sound(emit,'throw')
+}
+export function fly(s,dt,emit){
+ s.projectiles=s.projectiles.filter(q=>{
+  const age=s.t-q.born,bow=q.item==='bow',bomb=q.item==='grenade'
+  q.vy-=(bow?5.5:15)*dt
+  const speed=Math.hypot(q.vx,q.vy,q.vz),v={x:q.vx/(speed||1),y:q.vy/(speed||1),z:q.vz/(speed||1)}
+  const hit=aimHit(s,q,v,speed*dt),at=hit.at
+  if(bow&&(hit.victim||hit.body)){
+   if(hit.victim)injure(s,hit.victim,q.damage,at,'bow',emit)
+   else impact(s,hit,{id:'bow'},emit)
+   return false
+  }
+  if(!bow&&(hit.body||hit.victim||at.y<=floorAt(at.x,at.z,q.y)+.06)){
+   if(!bomb){
+    if(hit.victim)injure(s,hit.victim,21,at,q.item,emit)
+    sound(emit,q.item==='ashtray'?'metal':'glass',at);notice(s,at,15,true)
+    emit({type:'impact',pos:at,mat:'glass',force:11});return false
+   }
+   if(q.bounces<2){sound(emit,'bounce',q);q.bounces++}
+   if(hit.body&&hit.body.high>q.y+.1||hit.victim){q.vx*=-.32;q.vz*=-.32}
+   else{q.vy=q.bounces>=2?0:Math.abs(q.vy)*.43;q.vx*=.62;q.vz*=.62}
+  }else Object.assign(q,at)
+  if(bomb&&age>2.12){
+   const src={...q,y:q.y+.23}
+   sound(emit,'explode',q);notice(s,q,35);emit({type:'boom',pos:src})
+   for(const e of s.enemies)if(active(s,e)&&len(q,e)<6&&clear(s,src,eyes(e)))injure(s,e,220-25*len(q,e),{...e,y:e.y+1},'grenade',emit,{environment:true,source:q})
+   if(len(q,s.p)<5&&clear(s,src,eyes(s.p)))hurt(s,Math.round(75-13*len(q,s.p)),q,emit)
+   return false
+  }
+  return age<4
+ })
+ s.clouds=s.clouds.filter(q=>q.until>s.t)
+}
+
+function order(s,e,dest,speed,dt,emit){
+ if(dist(e,dest)<.32){e.walk=0;return}
+ if(s.t>=e.think){
+  e.think=s.t+.8+e.id%4*.09
+  e.route=clear(s,{...e,y:e.y+.44},{...dest,y:dest.y+.44})&&Math.abs(e.y-dest.y)<.35?[]:path(s,e,dest,320)
+ }
+ while(e.route.length&&dist(e,e.route[0])<.28)e.route.shift()
+ const toward=e.route[0]||dest,a=face(e,toward),dx=Math.sin(a),dz=-Math.cos(a)
+ const old=copy(e)
+ move(s,e,dx*dt*speed,dz*dt*speed,.3)
+ const delta=dist(e,old)
+ e.walk=delta/dt;e.phase+=delta*4.5;e.step+=delta
+ if(e.state!=='combat'||s.t-e.lastSeen>.4)e.yaw+=clamp(angle(a-e.yaw),-dt*4,dt*4)
+ if(e.step>1.38){
+  e.step=0
+  if(dist(e,s.p)<17){sound(emit,'step',e,ground(e));if(dist(e,s.p)<9&&!clear(s,eyes(s.p),eyes(e)))emit({type:'word',pos:eyes(e),word:'TAPP'})}
+ }
+}
+const shout=(s,key,e,emit)=>{if(s.t>s.nextBark){s.nextBark=s.t+4;emit({type:'say',key,pos:copy(e),ambient:true})}}
+function sense(s,e,dt,emit){
+ const p=s.p,f=s.flags,t=s.t,d=dist(e,p),boss=e.kind==='boss'
+ const dark=f.power&&e.group===3,limit=(dark?10:e.kind==='sniper'?39:25)*(p.crouch?.65:1)
+ const looking=Math.abs(angle(face(e,p)-e.yaw))<(e.state==='combat'?1.56:.94)
+ const a=eyes(e),b=eyes(p)
+ e.visible=!!f.shot&&(d<1.7||looking&&d<limit)&&smokeFree(s,a,b)&&clear(s,a,b)
+ if(!e.visible&&e.state==='patrol'&&t>e.checkBody){
+  e.checkBody=t+1
+  const body=s.enemies.find(q=>q.ko&&!q.found&&dist(e,q)<8&&clear(s,a,{...q,y:q.y+.3}))
+  if(body){body.found=true;shout(s,'down',e,emit);notice(s,body,13)}
+ }
+ if(e.visible||boss&&!e.shield&&e.y>4){
+  e.goal=copy(p);e.lastSeen=t
+  e.suspicion=clamp(e.suspicion+dt*(boss?10:1.5)*(p.crouch?.58:1)*(d<6?2:1))
+  if(e.state==='report'){
+   if(t>=e.until){e.state='combat';s.stats.alarms++;notice(s,e,29);sound(emit,'alarm',e)}
+  }else if(e.suspicion>=.995&&e.state!=='combat'){
+   e.state=e.kind==='radio'&&!dark?'report':'combat'
+   if(e.state==='report'){e.until=t+1.3;sound(emit,'radio',e);shout(s,'radio',e,emit)}
+   else if(!boss){shout(s,'found',e,emit);notice(s,e,11)}
+   e.shot=t+.36
+  }else if(e.state!=='combat')e.state='suspect'
+ }else{
+  if(e.state==='report'&&t>=e.until){e.state='combat';s.stats.alarms++;notice(s,e,29);sound(emit,'alarm',e)}
+  if(e.state==='suspect'){e.state='inspect';e.until=t+3.6}
+  if(e.state==='combat'&&t-e.lastSeen>3.5){e.state='search';e.until=t+5;shout(s,'lost',e,emit)}
+  if(['inspect','search'].includes(e.state)&&t>e.until){e.state='return';e.think=0}
+  e.suspicion=clamp(e.suspicion-dt*.21)
+ }
+}
+export function ai(s,dt,emit){
+ const {p,t}=s
+ let count=s.enemies.reduce((n,e)=>n+Number(active(s,e)&&e.wind>0),0);s.alert=0;s.reporting=null
+ for(const e of s.enemies){
+  if(e.hp<=0){
+   if(e.push>.01||e.y>floorAt(e.x,e.z,e.y)+.01){
+    const v=vec(e.fall)
+    move(s,e,v.x*dt*e.push,v.z*dt*e.push,.24,true);e.push*=Math.exp(-dt*3.5)
+    e.y=Math.max(floorAt(e.x,e.z,e.y),e.y-dt*7)
+   }
+   continue
+  }
+  if(!active(s,e))continue
+  if(s.practice){if(e.id===1)e.x=22+3*Math.sin(t);if(e.id===2)e.x=20+2.8*Math.sin(t*.6);continue}
+  if(s.flags.bossDead){if(t-s.victoryAt<5)order(s,e,e.home,3,dt,emit);continue}
+  if(dist(e,p)>46&&e.state==='patrol')continue
+  const boss=e.kind==='boss',melee=e.kind==='melee'||boss&&!e.shield,d=dist(e,p)
+  if(e.stun>t){e.walk=0;continue}
+  if(t>=e.check){
+   sense(s,e,Math.min(.16,t-(e.sensed??t-.08)),emit)
+   e.check=t+.075+.007*(e.id%5);e.sensed=t
+  }
+  if(boss&&e.state!=='combat'&&e.shield&&t-e.lastSeen>2){
+   e.yaw+=clamp(angle(face(e,p)-e.yaw),-dt*.88,dt*.88)
+  }
+  if(e.state==='report'){s.reporting=e;s.alert=Math.max(1,s.alert);continue}
+  e.walk=0
+  if(e.state==='combat'||e.state==='suspect'){
+   s.alert=Math.max(s.alert,e.state==='combat'?2:1)
+   if(e.visible&&!e.wind)e.yaw+=clamp(angle(face(e,p)-e.yaw),-dt*(boss?1.12:5),dt*(boss?1.12:5))
+   if(e.state==='suspect')continue
+   if(e.reload>t){if(e.cover)order(s,e,e.cover,1.83,dt,emit);continue}
+   const inRange=melee?d<(boss?2.95:1.84)&&Math.abs(e.y-p.y)<1.3:d<42
+   if(e.wind){
+    if(t>=e.wind){
+     const aim=e.aim,src=eyes(e)
+     e.wind=0;e.shot=t+(boss?1.32:melee?1.2:e.kind==='sniper'?2.35:1.54)
+     const line=clear(s,src,eyes(p))&&smokeFree(s,src,eyes(p))&&Math.abs(angle(face(e,p)-e.yaw))<(melee?.94:.43)
+     if(melee){
+      sound(emit,'stamp',e);e.slam=t
+      if(line&&inRange&&dist(aim,p)<1.35)hurt(s,boss?28:15,e,emit)
+      else {e.stun=t+1.23;emit({type:'word',word:'KLONK',pos:aim})}
+     }else{
+      emit({type:'hostile',pos:src,end:aim,id:boss?'rifle':e.kind==='sniper'?'carbine':'pistol'})
+      if(line&&inRange&&len(aim,eyes(p))<(boss?.73:.49))hurt(s,boss?22:e.kind==='sniper'?13:7,e,emit)
+      if(++e.attacks%4===0&&!boss){
+       e.reload=t+2.2;sound(emit,'magOut',e)
+       e.cover=[-1,1].map(i=>add(e,vec(e.yaw+i*1.58),2.2)).find(q=>stand(s,q.x,q.y,q.z)&&!clear(s,eyes(p),{...q,y:e.y+1.1}))||null
+      }
+     }
+    }
+   }else if(e.visible&&inRange&&t>=e.shot&&count<4&&Math.abs(angle(face(e,p)-e.yaw))<.21){
+    e.raise=t;e.wind=t+(boss?melee?.84:1.24:melee?.55:e.kind==='sniper'?.84:.58);e.aim=eyes(p)
+    if(melee||boss)sound(emit,'windup',e)
+    count++
+   }else if(!e.visible||melee&&!inRange||!boss&&d>13&&e.kind!=='sniper'){
+    let goal=e.goal||e.home
+    if(boss&&!e.shield&&e.y>0&&p.y<2)goal={x:36,y:0,z:38}
+    if(!boss&&e.group===2&&e.id%2&&d>12&&e.visible){
+     const side=add(goal,vec(e.yaw+1.57),e.id%3?3:-3)
+     if(stand(s,side.x,side.y,side.z)){goal=side;if(!e.flank){shout(s,'flank',e,emit);e.flank=true}}
+    }
+    order(s,e,goal,melee?boss?3.35:3.1:1.95,dt,emit)
+   }
+  }else if(e.state==='inspect'||e.state==='search'){
+   s.alert=Math.max(s.alert,1)
+   if(e.goal&&dist(e,e.goal)>.8)order(s,e,e.goal,1.63,dt,emit)
+   else e.yaw+=Math.sin(t*2.4)*dt*1.55
+  }else if(e.state==='return'){
+   if(dist(e,e.home)<.67)e.state='patrol'
+   else order(s,e,e.home,1.15,dt,emit)
+  }else if(!boss){
+   const target={...e.home}
+   if(e.kind==='sniper'||e.kind==='radio'){e.yaw+=Math.cos(t*.91+e.id)*dt*.6;continue}
+   const dir=e.id%2?'x':'z'
+   target[dir]+=Math.sin(t*.38+e.id)*2.95
+   order(s,e,target,.81,dt,emit)
+  }
+ }
+}

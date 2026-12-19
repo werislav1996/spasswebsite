@@ -1,0 +1,90 @@
+# FEHLDRUCK · Martin stirbt um fünf
+
+Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss die Beweise aus dem Verlag holen und die Schlagzeile ändern, bevor die Zeitung ausgeliefert wird. Die Werksuhr rückt mit der Geschichte vor. Es gibt keinen Countdown. Einzelspieler, fünf zusammenhängende Abschnitte, für Erwachsene. Die Stärke der Comicgewalt lässt sich vor dem Start einstellen.
+
+[Spiel starten](index.html) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Ton und Quellen](TON.md)
+
+![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
+
+## Lokal spielen
+
+Im Stammverzeichnis von **spasswebsite** genügt Python 3.
+
+~~~powershell
+python fehldruck/serve.py
+~~~
+
+Öffne [das Druckhaus](http://127.0.0.1:8197/fehldruck/) oder [die Spielebibliothek](http://127.0.0.1:8197/index.html#spiele). «Neue Ausgabe» beginnt am Kiosk. «Üben» führt direkt zum Waffenstand. Falls der Port belegt ist, akzeptiert das Skript etwa `--port 8198`. Mit Strg+C endet der lokale Server. Für die ES-Module und Tondateien braucht das Spiel HTTP und für die Grafik WebGL 2. Die Auslieferung funktioniert statisch unter einem Unterpfad. Alle Medien liegen lokal. Zum Spielen sind weder Node noch Python-Pakete erforderlich.
+
+## Bedienung
+
+| Handlung | Tastatur und Maus | Touch |
+| --- | --- | --- |
+| Gehen und sprinten | WASD, Umschalt | Links aufsetzen und ziehen, für Sprint über den Ring hinaus |
+| Blick und Visier | Maus, rechte Maustaste halten | Rechts ziehen, ◎ schaltet das Visier um |
+| Schiessen | Linke Maustaste | ✛ halten und zum Nachführen ziehen |
+| Waffe und Funktion | 1–3 oder Mausrad, B, R zum Nachladen | ⇄, B, ↻ |
+| Gegenstand, Werkzeug, Griff | F im Nahbereich, F ohne Ziel legt den Gegenstand ab | Eingeblendete F-Taste |
+| Nahkampf und Granate | V, G für weiten Wurf, mit Visier kurz | V, G mit bzw. ohne ◎ |
+| Ducken, springen, übersteigen | C oder Strg, Leertaste | ↓, ↑ |
+| Lehnen | Q und E | ‹ und › |
+| Schloss und Negativ | Rechts ziehen, D oder →, auch F halten. Esc bricht ab | Nach rechts schieben oder «Halten →» drücken |
+| Pause | Esc oder P | Ⅱ |
+
+Die Korrex bleibt auf Platz 1. Nach dem Fund in der Loge schaltet erneutes Drücken von 1 zwischen Einzel- und Doppel-Korrex um. Auf den beiden weiteren Plätzen bleiben die gefundenen Waffen mit ihrem individuellen Ladestand erhalten. Beim Tauschen liegt die abgelegte Waffe am Fundort. Die Doppel-Korrex hat zwei Magazine. Eine völlig leere Korrex erhält eine Notreserve zum Nachladen.
+
+| Waffe | Fundort | Funktion auf B |
+| --- | --- | --- |
+| Korrex 9 | Start, zweite in der Loge | Schalldämpfer |
+| Lettern 36 | Wartungswagen in der Rotation | Dreiersalve oder Dauerfeuer |
+| Falke | Montagebucht beim Haken | Zweite Vergrösserung. Bolzen aus Holz mit F bergen |
+| Setzer .44 | Kopierer | Hahn vorspannen |
+| Randnotiz | Redaktionsfenster | Atem beruhigen und stärker vergrössern |
+| Walze 12 | Materialausgabe in der Plattenkammer | Stoss mit der Flinte |
+| Spalte 5 | Steg an Turm 02 | Einzelfeuer oder Automatik |
+
+Beim Üben wählen 1–8 direkt die sieben Waffen und die Doppel-Korrex in dieser Reihenfolge. Die Übung verändert den Kampagnenspielstand nicht. Unter «Optionen» stehen vier Lautstärkeregler, Empfindlichkeit, Y-Umkehr, Touch-Zielhilfe, Kameraimpuls, Bewegungs- und Blitzreduktion, Comicgewalt und Kontaktstreifen zur Verfügung.
+
+## Weg durch die Nachtschicht
+
+1. **Der eigene Nachruf** – Am Knopf neben dem Hoftor Diana zur Rampe rufen. Die Werkskarte hängt in der Loge oder liegt beim Pförtner. Die Rollenannahme befindet sich hinter der Laderampe.
+2. **Die Rotation** – Links an den Papierrollen zur Nordtreppe oder rechts zum Wartungshaken. Die Leiter ist eine weitere Möglichkeit, den Steg zu erreichen. Auf Laras Zeichen ducken.
+3. **Der Rand des Bildes** – Durch die Redaktion oder über die Küche zum Fotolabor. Am Leuchttisch die Maske nach rechts ziehen. Vor Abholung der Beweisplatte lässt sich das ganze Bild erneut ansehen.
+4. **Spätausgabe** – Ted am Gitter rufen oder die Osttreppe in den Versand nehmen. Den Stau an der Lichtschranke beseitigen oder am Wartungspult überbrücken. Turm 02 anhalten, die Platte am Fach wechseln. Weggehen, F oder Feuern unterbricht den Vorgang. Danach kann man neu ansetzen.
+5. **Redaktionsschluss** – Beide hellen Scharniere treffen, den Korrektor flankieren oder das Papierbündel lösen. Nach dem Schildbruch dem Stempel ausweichen. Für den Pressenabschluss den geschwächten Gegner an die Makulaturpresse locken und dort F drücken. Alternativ mit der Waffe abschliessen. Den Hebel mit ▲ umlegen, zur Strasse hinausgehen und am Kiosk die echte Ausgabe nehmen.
+
+Die fünf Abschnittsanfänge und der Sieg bilden sechs Kontrollpunkte. Der letzte Eintrag nach dem Sieg setzt vor dem Starthebel wieder ein. Der Spielstand liegt unter `nassfutter.fehldruck.v2`, die Einstellungen unter `nassfutter.fehldruck.options.v1`. Bei gesperrtem Speicher bleibt der Kontrollpunkt im aktuellen Tab verfügbar, bis die Seite neu lädt. Beim Tod übernimmt das Spiel den letzten gültigen Stand. «Neue Ausgabe» bestätigt das Überschreiben, «Noch einmal» startet aus dem Abspann direkt neu.
+
+## Dateien und Suchanker
+
+Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
+
+| Bereich | Einstieg im Code |
+| --- | --- |
+| Seite, Layout, Menüs, Eingaben | `index.html` mit `#menu` und `#touch`, `style.css`, `controls.js` mit `input`, `sample` und `flush` |
+| Spielschleife und Ergebnis | `main.js` mit `boot`, `animate`, `begin`, `finish`. Feste 120 Hz, begrenzte Nachholzeit, adaptive Renderauflösung |
+| Mission und Speicherung | `mission.js` mit `newGame`, `objective`, `focus`, `use`, `events` und `step`. `save.js` mit `restore`, `save`, `load` |
+| Ort und Bewegung | `layout.js` mit `spots`, `patrols`, `solids`, `ramps`, `decks` und `gateLift`. `space.js` mit `truck`, `stand`, `move`, `wall` und `path` |
+| Druckhaus und Licht | `world.js` mit `buildWorld`, `world-ink.js` mit `pressKit`, `world-print.js` mit `printing`, `world-street.js` mit `street`, `world-props.js` mit `furnish` |
+| Figuren und Beweis | `actors.js` mit `cast`, `person`, `delivery` und `cat`, `labor.js` mit `labGlass` und `laraWalk`, `paper.js` mit `negative`, `front` und `paperScene` |
+| Waffen und Kampf | `weapons.js` mit `GUNS`, `muzzle`, `updateWeapons`. `combat.js` mit `sense`, `ai`, `shot`, `injure`, `fly` und `toss` |
+| Erste Person | `arms.js` mit `createArms` und `recoil`, `arms-models.js` mit `firearm`, `arms-mesh.js` mit `glove` und `sleeve`, `arms-actions.js` mit `act`, `pickups.js` mit `createPickups` |
+| Bildfolgen | `fx.js` mit `createFX`, `strip.js` mit `contactStrip` und `capture`, `hud.js` mit `createHUD` und `evidence` |
+| Ton | `dialogue.js` mit `lines`, `audio.js` mit `createAudio`, `audio/partitur.js` mit `orchestrate`. Samplebanken und Erzeugung sind in [TON.md](TON.md) verzeichnet |
+| Bibliothek | `../index.html` mit `data-game="fehldruck"` in Action, Release 66. `../assets/thumbnails/fehldruck.webp` und `../assets/thumbnails/720/fehldruck.webp` |
+
+## Bildquellen und Tests
+
+Die vier Porträts stammen einzeln aus [assets/cast](../assets/cast/) als martin.webp, diana.webp, lara.webp und ted.webp. Die lokale Three.js-Fassung r180 liegt dort in three.min.js. Die vorhandenen Schriften Barlow Condensed und DM Sans kommen aus [assets/fonts](../assets/fonts/). Architektur, Figurenkörper, Waffen, Druckraster, Requisiten, Bildbeweis, beide Titelseiten und der Titelaufdruck auf dem Katalogbild entstehen aus den eigenen Geometrien, Shadern und Canvas-Zeichnungen des Spiels. Die Katalogbilder verwenden eine im Spiel gerenderte Ansicht aus `tests/replay.py` mit der Funktion `cover`.
+
+Zum schnellen Prüfen im Stammverzeichnis ausführen.
+
+~~~powershell
+node fehldruck/tests/route.mjs
+node fehldruck/tests/route.mjs erkunden
+node fehldruck/tests/weapons.mjs
+python -B -X utf8 fehldruck/tests/replay.py --gpu
+python -B -X utf8 fehldruck/tests/browser.py --gpu
+~~~
+
+Weitere Befehle, Voraussetzungen, Messwerte, Aufnahmen und Grenzen stehen im [Prüfprotokoll](ABNAHME.md).

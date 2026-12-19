@@ -1,0 +1,329 @@
+import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend} from './arms-mesh.js';
+const T=globalThis.THREE;
+function ironSights(g,rear,front,y){
+  bevel(g,K,0,y-11,rear,41,10,16,3);
+  for(const sign of [-1,1]){
+    box(g,K,sign*12,y-5,rear,12,14,14);
+    barrel(g,white,y-4,rear+7.4,2.7,1,sign*12);
+  }
+  box(g,K,0,y-7,front,7,13,15);
+  box(g,red,0,y-3,front+7,4,6,3);
+}
+function torpedo(g,y,start,end,r=12){
+  barrel(g,coal,y,(start+end)/2,r,start-end);
+  barrel(g,steel,y,end+12,r+1.4,18);
+  barrel(g,K,y,end-1,r*.76,4);
+  ring(g,nickel,0,y,end-2,r-.5,1.5);
+}
+function stock(g,id){
+  const walnut=id==='pump'||id==='rifle';
+  bevel(g,coal,0,-9,62,42,52,57);
+  bevel(g,walnut?wood:iron,0,-23,125,46,65,111,12);
+  bevel(g,walnut?leather:coal,0,-35,209,51,79,94,13);
+  bevel(g,K,0,-37,257,55,93,16);
+  if(walnut){
+    for(let i=0;i<4;i++)box(g,leather,-23,-9-i*7,131,2,2,78,.073*i);
+  }else{
+    for(let j=0;j<6;j++)box(g,coal,0,7,95+j*12,34,5,8);
+    box(g,nickel,-23,-19,128,3,4,84);
+  }
+}
+function scope(g,y,z,len){
+  // Offene, koaxiale Ringe. Kein zweites gerendertes Bild für das Fernrohr.
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++)ring(g,i===1?steel:coal,0,y,z+side*(len/2-i*5),32,5.1);
+    ring(g,nickel,0,y,z+side*(len/2+3),34,2);
+    ring(g,K,0,y,z+side*(len/2+3),29,2.5);
+    bevel(g,K,0,y-32,z+side*len*.32,27,15,18);
+  }
+  for(let j=0;j<12;j++){
+    const a=j*Math.PI/6;
+    box(g,j%3===0?steel:coal,32*Math.cos(a),y+32*Math.sin(a),z,6,19,len-22,0,0,a);
+  }
+  cyl(g,coal,0,y+37,z,16,21);
+  cyl(g,iron,0,y+47,z,18,9);
+  cyl(g,K,0,y+53,z,15,3);
+  for(let i=0;i<10;i++)box(g,steel,17*Math.sin(i*.628),y+47,z+17*Math.cos(i*.628),3,8,4,0,i*.628);
+  for(const side of [-1,1])cyl(g,coal,side*36,y,z,14,14,0,0,PI/2);
+  for(const side of [-1,1]){
+    box(g,K,side*15,y,z,26,1.3,1);
+    box(g,K,0,y+side*15,z,1.3,26,1);
+  }
+  box(g,red,0,y,z,1.8,1.8,1);
+}
+function grip(a,id){
+  const g=a.body,revolver=id==='revolver';
+  for(const side of [-1,1]){
+    box(g,revolver?leather:coal,side*15,-65,10,7,74,44,-.23);
+    for(let n=0;n<7;n++)box(g,revolver?wood:iron,side*18,-43-8*n,5+n*2,3,3,33,-.054);
+    screw(g,side*19,-45,4);screw(g,side*19,-88,14);
+  }
+  box(g,revolver?wood:K,0,-67,8,32,92,48,-.23);
+  oval(g,K,0,-108,17,23,10,26);
+  box(g,coal,0,-42,-71,13,44,7,.23);
+  box(g,K,0,-61,-43,12,6,52);
+  a.trigger=group(g,0,-26,-38);
+  rod(a.trigger,nickel,[0,0,0],[0,-16,-5],4);
+  rod(a.trigger,steel,[0,-16,-5],[0,-24,-11],4);
+}
+function pistol(a){
+  const g=a.body;
+  bevel(g,coal,0,-12,-65,40,25,183);
+  box(g,K,0,-26,-111,28,5,62);
+  for(let i=0;i<5;i++)box(g,iron,0,-29,-91-i*12,28,5,6);
+  for(const side of [-1,1]){
+    box(g,iron,side*21,-16,-33,3,8,102);
+    box(g,rust,side*23,-14,-12,4,9,29,.095);
+    screw(g,side*22,-14,-69);screw(g,side*22,-14,15);
+  }
+  const slide=a.slide=group(g);
+  bevel(slide,iron,0,9,-72,44,34,215,6);
+  bevel(slide,steel,0,18,-72,43,17,211,5);
+  box(slide,nickel,0,26,-73,30,2,203);
+  box(slide,K,0,27.3,-54,25,2,51);
+  box(slide,coal,0,28,-54,22,2,45);
+  box(slide,steel,0,29.2,-66,19,1,21);
+  for(const side of [-1,1]){
+    box(slide,nickel,side*21,16,-73,2,3,188);
+    for(let i=0;i<7;i++)box(slide,K,side*22,10,26-i*6,2,24,3,-.26);
+    for(let i=0;i<4;i++)box(slide,coal,side*22,11,-148-i*7,2,23,3,-.27);
+  }
+  bevel(slide,K,0,9,36,35,26,4,5);
+  barrel(slide,steel,10,38,8,4);
+  barrel(slide,K,10,40,5,2);
+  barrel(slide,red,10,41,3,1);
+  box(slide,red,0,27.4,-148,6,1,48);
+  legend(slide,'KORREX   /   9',-22.4,7,-80,90,17,-PI/2);
+  legend(slide,'09',0,11,41,22,9);
+  ironSights(slide,19,-164,40);
+  a.barrel=group(g);
+  torpedo(a.barrel,10,-45,-188,12);
+  a.can=group(g,0,10,-185);
+  barrel(a.can,coal,0,-73,20,147);
+  for(let i=0;i<9;i++)barrel(a.can,i===2?red:iron,0,-6-i*5,21,2);
+  for(let i=0;i<3;i++)barrel(a.can,i===2?steel:K,0,-132-i*6,21,3);
+  barrel(a.can,K,0,-147,13,3);
+  legend(a.can,'SILENT',-20,0,-89,60,15,-PI/2);
+  a.mag=group(g,0,-107,17);
+  bevel(a.mag,iron,0,45,0,27,88,36);
+  bevel(a.mag,K,0,-5,0,40,10,51,4);
+  box(a.mag,red,0,-4,24,22,3,5);
+  Object.assign(a,{front:188,height:10,sight:40,off:[-27,-74,-16],magHome:[0,-107,17],magHold:[-12,-5,0]});
+}
+function revolver(a){
+  const g=a.body,rot=a.rotor=group(g,0,-3,-92);
+  a.crane=group(g);
+  cyl(a.crane,steel,0,0,0,6,1);
+  bevel(g,nickel,0,-7,1,43,55,84,8);
+  bevel(g,steel,0,25,-53,47,15,153);
+  bevel(g,iron,0,-34,-84,35,10,102);
+  bevel(g,nickel,0,7,-202,37,43,147,5);
+  torpedo(g,12,-139,-283,13);
+  barrel(g,iron,-12,-199,10,127);
+  for(let i=0;i<7;i++){
+    box(g,iron,0,29,-149-i*18,28,8,14);
+    box(g,K,0,31,-150-i*18,30,5,9);
+  }
+  cyl(g,brass,-24,5,-6,6,5,0,0,PI/2);
+  screw(g,-24,-13,-6,4);
+  legend(g,'SETZER  .44',-18.8,8,-205,105,18,-PI/2,0,'#241e1a');
+  barrel(rot,steel,0,0,32,74);
+  barrel(rot,coal,0,37,30,4);
+  for(let i=0;i<6;i++){
+    const u=Math.sin(i*PI/3),v=Math.cos(i*PI/3);
+    barrel(rot,iron,29*v,-7,7,49,29*u);
+    barrel(rot,brass,19*v,39,7,3,19*u);
+    barrel(rot,K,19*v,41,2,1,19*u);
+  }
+  barrel(rot,nickel,0,40,7,6);
+  a.hammer=group(g,0,12,38);
+  box(a.hammer,iron,0,12,7,16,26,12,-.35);
+  box(a.hammer,K,0,23,17,20,9,20,-.27);
+  for(let i=0;i<3;i++)box(a.hammer,nickel,0,27+i,10+i*6,18,2,3);
+  ironSights(g,17,-259,47);
+  a.loader=group(g);
+  barrel(a.loader,K,0,0,26,22);
+  for(let i=0;i<6;i++)barrel(a.loader,brass,19*Math.cos(i*PI/3),-23,6,31,19*Math.sin(i*PI/3));
+  Object.assign(a,{front:284,height:12,sight:47,off:[-35,-70,-19]});
+}
+function magazine(a,z,depth,curve){
+  const mag=a.mag=group(a.body,0,-36,z);
+  bevel(mag,coal,0,-depth*.29,0,32,depth*.64,58,5);
+  box(mag,iron,0,-depth*.77,-curve,33,depth*.52,57,curve*.019);
+  box(mag,K,0,-depth,-1.44*curve,39,10,64,curve*.019);
+  for(const side of [-1,1]){
+    for(let j=0;j<3;j++)box(mag,K,side*17,-depth*.36,-16+j*16,3,depth*.53,6);
+    box(mag,red,side*17,-depth*.86,-curve,3,10,55,curve*.019);
+  }
+  barrel(mag,brass,4,0,5,43,-7);
+  a.magHome=[0,-36,z];a.magHold=[-18,-depth*.54,0];
+}
+function repeater(a,id){
+  const g=a.body,pump=id==='pump',rifle=id==='rifle',mp=id==='mp',carbine=id==='carbine';
+  const length=pump?583:rifle?641:mp?320:524;
+  const y=6;
+  if(!mp)stock(g,id);
+  else{
+    for(const side of [-1,1]){
+      rod(g,steel,[side*21,-6,0],[side*22,-36,156],5);
+      rod(g,K,[side*22,-36,156],[side*22,-89,164],6);
+    }
+    box(g,coal,0,-57,159,47,59,16);
+  }
+  bevel(g,mp?steel:coal,0,-3,-71,53,63,234,9);
+  bevel(g,iron,0,14,-77,52,31,230);
+  for(const side of [-1,1]){
+    for(let i=0;i<3;i++)screw(g,side*27,-12,28-i*88,4);
+    box(g,nickel,side*26,16,-80,2,3,205);
+    box(g,rust,side*28,-14,-23,3,9,38,.18);
+    box(g,red,side*29,-11,-36,3,4,9);
+  }
+  bevel(g,K,0,0,38,47,47,19);
+  torpedo(g,y,-125,-length,pump?17:12);
+  for(let j=0;j<3;j++)barrel(g,j===2?steel:coal,y,-length+32+j*7,pump?19:15,5);
+  a.slide=group(g);
+  bevel(a.slide,nickel,0,5,-72,56,19,72);
+  barrel(a.slide,steel,18,-76,13,69);
+  box(a.slide,K,0,31,-72,13,2,46);
+  if(pump){
+    barrel(g,iron,-28,-325,16,366);
+    barrel(g,steel,-28,-497,20,27);
+    a.pump=group(g);
+    bevel(a.pump,wood,0,-22,-314,59,58,196,14);
+    for(let j=0;j<11;j++)bevel(a.pump,j%3?leather:coal,0,-23,-237-j*15,62,60,6,14);
+    box(g,red,0,31,-152,11,4,49);
+    a.shell=group(g);
+    barrel(a.shell,red,0,0,11,64);
+    barrel(a.shell,brass,0,29,12,14);
+    barrel(a.shell,coal,0,36,5,2);
+    ironSights(g,24,-530,45);
+    box(g,K,0,26,-532,16,23,31);
+    legend(g,'WALZE  12',-27,-2,-138,82,17,-PI/2);
+    Object.assign(a,{sight:45,off:[-19,-46,-320]});
+  }else if(rifle){
+    bevel(g,wood,0,-18,-239,52,50,322,13);
+    for(let j=0;j<7;j++)box(g,leather,-26,-22,-247-j*18,2,26,6,.33);
+    a.bolt=group(a.slide,0,4,-21);
+    rod(a.bolt,steel,[0,0,0],[52,-15,13],6);
+    oval(a.bolt,coal,53,-16,14,14,13,14);
+    oval(a.bolt,nickel,55,-14,20,8,7,9);
+    scope(g,75,-55,179);
+    magazine(a,-121,71,0);
+    legend(g,'RANDNOTIZ',-27,-13,-270,120,22,-PI/2);
+    Object.assign(a,{sight:75,off:[-18,-37,-282]});
+  }else{
+    const end=mp?259:423;
+    bevel(g,mp?coal:iron,0,1,-(end+179)/2,49,50,end-179,9);
+    for(let j=0;j<(mp?6:14);j++){
+      bevel(g,K,0,-1,-191-j*16,52,55,8,7);
+      for(const side of [-1,1])box(g,steel,side*26,12,-192-j*16,4,6,6);
+    }
+    for(let j=0;j<(mp?8:20);j++)box(g,coal,0,31,17-j*13,35,8,7);
+    if(carbine){
+      bevel(g,steel,0,47,-50,51,18,46);
+      ring(g,K,0,72,-51,24,5);
+      ring(g,nickel,0,72,-46,24,1.4);
+      barrel(g,red,72,-54,1.5,4);
+      barrel(g,K,6,-491,18,54);
+      for(let i=0;i<4;i++)barrel(g,iron,6,-474-i*11,20,6);
+    }else{
+      ironSights(g,17,-250,51);
+      box(g,coal,0,32,-250,21,17,19);
+      rod(g,steel,[-29,6,-124],[-50,11,-123],5);
+      oval(g,K,-50,10,-122,7,7,13);
+    }
+    magazine(a,-127,mp?169:139,mp?3:16);
+    legend(g,mp?'LETTERN 36':'SPALTE 5',-27.4,23,-86,115,13,-PI/2);
+    Object.assign(a,{sight:mp?51:72,off:[-21,-22,mp?-215:-309]});
+  }
+  Object.assign(a,{front:length,height:y});
+}
+function crossbow(a){
+  const g=a.body;
+  stock(g,'rifle');
+  bevel(g,iron,0,-6,-177,58,50,411);
+  bevel(g,coal,0,-7,-443,48,39,185);
+  for(const sign of [-1,1]){
+    box(g,nickel,sign*15,19,-262,13,9,530);
+    box(g,red,sign*21,0,-482,6,17,83);
+    box(g,K,sign*31,2,-115,4,18,233);
+    for(let j=0;j<4;j++)screw(g,sign*32,2,-67-j*38);
+  }
+  bevel(g,leather,0,-36,-245,46,30,171);
+  for(let i=0;i<9;i++)bevel(g,wood,0,-35,-169-i*19,51,32,10);
+  a.limbs=[];a.strings=[];
+  for(const sign of [-1,1]){
+    const limb=group(g,sign*23,8,-487);
+    limb.scale.x=sign;
+    for(const y of [-12,12]){
+      rod(limb,coal,[0,y,0],[106,y,23],12);
+      rod(limb,iron,[96,y,21],[228,y,112],9);
+      rod(limb,nickel,[226,y,111],[281,y,131],7);
+      rod(limb,red,[116,y+5,30],[203,y+5,92],3.5);
+    }
+    cyl(limb,coal,279,0,127,32,18);
+    cyl(limb,brass,279,10,127,24,4);
+    cyl(limb,K,279,13,127,17,4);
+    cyl(limb,steel,279,0,127,7,36);
+    a.limbs.push(limb);
+    const cord=group(g);
+    cyl(cord,K,0,0,0,2.4,1);
+    a.strings.push(cord);
+  }
+  a.arrow=group(g,0,27,0);
+  barrel(a.arrow,nickel,0,-345,4,508);
+  barrel(a.arrow,K,0,-591,7,33);
+  for(const side of [-1,1])box(a.arrow,red,side*7,0,-126,14,5,54,0,side*.099);
+  scope(g,71,-36,92);
+  legend(g,'FALKE',-33.4,2,-147,96,18,-PI/2);
+  Object.assign(a,{sight:71,off:[-23,-55,-256],front:605,height:27});
+}
+function powderTrail(a){
+  const uniforms={phase:{value:0}};
+  const material=new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`
+      varying vec2 st;
+      void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+    `,
+    fragmentShader:`
+      varying vec2 st;
+      uniform float phase;
+      void main(){
+        float v=st.y;
+        float curl=.055*sin(v*13.-phase*6.)+.094*sin(v*9.-phase*8.);
+        float dist=abs(st.x-.5-curl*v*1.7);
+        float fog=1.-smoothstep(.011,.072+v*.11,dist);
+        float ink=1.-smoothstep(.007,.022,abs(dist-.023-.06*v));
+        float fade=(1.-v)*(1.-smoothstep(.38,.84,phase));
+        gl_FragColor=vec4(.95,.94,.89,(fog*.22+ink*.17)*fade);
+      }
+    `
+  });
+  const plume=new T.Mesh(new T.PlaneGeometry(126,169),material);
+  a.body.add(plume);plume.visible=false;return plume;
+}
+export function firearm(parent,id,side=1){
+  const body=group(parent),a={body,id,side};
+  grip(a,id);
+  if(id==='pistol'||id==='dual')pistol(a);
+  else if(id==='revolver')revolver(a);
+  else if(id==='bow')crossbow(a);
+  else repeater(a,id);
+  body.visible=false;
+  if(['mp','carbine','dual','pistol'].includes(id))a.plume=powderTrail(a);
+  a.flash=group(body,0,a.height,-a.front-4);
+  // Uneinheitliche gerissene Umrisse. Die Blitzform sitzt physisch an der Laufmündung.
+  for(let j=0;j<2;j++){
+    const star=new T.Shape();
+    for(let k=0;k<24;k++){
+      const angle=k*PI/12,r=k%2?18:46+(k*67%71);
+      const x=r*Math.cos(angle),y=r*Math.sin(angle);
+      if(k===0)star.moveTo(x,y);else star.lineTo(x,y);
+    }
+    star.closePath();
+    const flare=new T.Mesh(new T.ShapeGeometry(star),new T.MeshBasicMaterial({color:j?0xfff7dd:0xfc3919,side:T.DoubleSide}));
+    flare.scale.setScalar(j?.66:1);flare.position.z=j*1.2;a.flash.add(flare);
+  }
+  return a;
+}
