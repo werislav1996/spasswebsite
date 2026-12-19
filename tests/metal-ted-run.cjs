@@ -110,6 +110,7 @@ function play(game, limit = 220, trace = () => {}, routeId = null, options = {})
       aimPointX: spot ? spot.x + spot.w / 2 : (aim?.x ?? x + 220),
       aimPointY: spot ? spot.y + spot.h / 2 : aim ? aim.y - aim.h * 0.48 : p.y - 40,
     };
+    options.record?.(input);
     game.update(0.025, input);
     prevJump = !!jump;
     stuck = move && Math.abs(x - priorX) < 0.05 ? stuck + 0.025 : 0;

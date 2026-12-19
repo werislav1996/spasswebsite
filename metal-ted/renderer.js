@@ -10,6 +10,8 @@
     GROUND = 420;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     n = (v, f = 0) => (Number.isFinite(v) ? v : f);
+  // The magazine can already be empty while the bolt, pump or coils are still moving.
+  const RECOVERY = { mg: 0.06, shotgun: 0.15, rocket: 0.265, charge: 0.19, flame: 0.09 };
   const hash = (x) => {
     const v = Math.sin(x * 127.1 + 311.7) * 43758.5453;
     return v - Math.floor(v);
@@ -1007,8 +1009,12 @@
           text(c, tunnel.label.toUpperCase(), entry + 144, 499, 19, '#bdefdb', 'center');
           text(c, '↗', exit - 156, 536, 28, '#ffdc64', 'center');
         }
-        plate(c, entry - 56, 420, 112, 14, '#263d3d');
-        for (let j = -5; j <= 5; j++) rect(c, entry + j * 10, 422, 4, 10, '#89a29a');
+        const rattle = g.opening?.grateAt == null ? Infinity : g.time - g.opening.grateAt,
+          shake = !this.reducedMotion && rattle < 0.46 ? Math.sin(rattle * 72) * 3 * (1 - rattle / 0.46) : 0,
+          grateX = entry + shake;
+        plate(c, grateX - 56, 420, 112, 14, '#263d3d');
+        for (let j = -5; j <= 5; j++)
+          rect(c, grateX + j * 10, 422, 4, 10, rattle < 0.46 ? '#ffe290' : '#89a29a');
         text(c, '↓ SCHACHT', entry, 454, 14, '#ffdf78', 'center');
       }
       const bridge = world.bypass;
@@ -1032,7 +1038,8 @@
         }
       for (const l of world.ladders)
         if (inView(l.x)) {
-          for (const dx of [-17, 17])
+          const { rail, first, pitch } = root.METAL_LADDER;
+          for (const dx of [-rail, rail])
             line(
               c,
               [
@@ -1042,17 +1049,17 @@
               INK,
               7
             );
-          for (let y = l.top - 9; y < l.bottom; y += 16)
+          for (let y = l.top + first; y < l.bottom; y += pitch)
             line(
               c,
               [
-                [l.x - 17, y],
-                [l.x + 17, y],
+                [l.x - rail, y],
+                [l.x + rail, y],
               ],
               '#ffce54',
               5
             );
-          for (const dx of [-17, 17])
+          for (const dx of [-rail, rail])
             line(
               c,
               [
@@ -1073,6 +1080,16 @@
               '#fff6cd',
               4
             );
+          const climb = g.opening?.lightAt == null ? Infinity : g.time - g.opening.lightAt;
+          if (climb < 0.95 && l.routeId === g.opening.upper.id) {
+            const y = this.reducedMotion ? l.top + 50 : l.bottom - (l.bottom - l.top) * climb / 0.95;
+            for (let rung = l.top + first; rung < l.bottom; rung += pitch) {
+              if (Math.abs(y - rung) > pitch) continue;
+              line(c, [[l.x - rail, rung], [l.x + rail, rung]], '#ffb43866', 15);
+              line(c, [[l.x - rail, rung], [l.x + rail, rung]], '#fff9bf', 5);
+              star(c, l.x - rail, rung, 8, 3, '#fff8b0', 4);
+            }
+          }
         }
       if (id === 'abriss' && inView(1580, 1100)) {
         for (const x of [1600, 2130]) {
@@ -2003,7 +2020,7 @@
         c.save();
         c.translate(15, -64);
         c.rotate(Math.atan2(v.aim.y, v.aim.x * s));
-        this._gun(c, root.METAL_VEHICLES[k].gun, v.fireFlash, true, 60);
+        this._gun(c, root.METAL_VEHICLES[k].gun, v.fireFlash, true, 60, v.shotTime, v.shotCycle);
         c.restore();
       } else text(c, '▼', 0, -139 + Math.sin(t * 4) * 6, 24, '#ffdb6f', 'center');
       if (v.hp < v.maxHp * 0.6)
@@ -2546,9 +2563,6 @@
       this.flash = 0;
       this._catStride = 0;
       this._tankStride = 0;
-      this._shotAge = 2;
-      this._shotCycle = 0.24;
-      this._shotWeapon = 'pistol';
       this.reducedMotion = false;
       this.photos = {};
       this._portraits = new Map();
@@ -2703,7 +2717,6 @@
         this.flash = 0;
         this._catStride = 0;
         this._tankStride = 0;
-        this._shotAge = 2;
         return;
       }
       if (e.type === 'explosion') {
@@ -2715,40 +2728,39 @@
         this.flash = Math.max(this.flash, 0.065);
       } else if (e.type === 'enemyShoot') {
         this.bursts.push({ x, y, kind: 'muzzle', life: 0.095, max: 0.095, size: 12 });
-      } else if (e.type === 'hit' && ['arc', 'acid', 'ice', 'charge', 'mini', 'food', 'plasma'].includes(e.weapon))
-        this._scatter(x, y, 6, root.METAL_WEAPONS[e.weapon].color, 'star', 2.4);
-      else if (e.type === 'hit') {
+      } else if (e.type === 'hit') {
         const shield = e.blocked || e.material === 'shield',
           metal = e.material === 'metal' || e.target === 'boss',
+          glass = e.material === 'glass',
+          wood = e.material === 'wood',
           weak = !!e.weakpoint;
+        if (!shield && ['arc', 'acid', 'ice', 'charge', 'mini', 'food', 'plasma'].includes(e.weapon))
+          this._scatter(x, y, 5, root.METAL_WEAPONS[e.weapon].color, 'star', 2.4);
         this._scatter(
           x,
           y,
           weak ? 11 : shield ? 7 : e.target === 'player' ? 9 : 5,
-          weak ? '#fff5ac' : shield ? '#b8e0dd' : metal ? '#ffd786' : '#edbc82',
-          'spark',
-          weak ? 4.5 : 2.5
+          weak ? '#fff5ac' : shield ? '#b8f6ff' : metal ? '#ffd786' : glass ? '#c7f9ff' : '#edbc82',
+          wood || glass ? 'debris' : 'spark',
+          weak ? 4.5 : shield ? 3.6 : 2.5
         );
         if (shield || weak || metal)
           this.bursts.push({
             x,
             y,
             kind: weak ? 'weakpoint' : shield ? 'ricochet' : 'armor',
-            life: weak ? 0.23 : 0.15,
-            max: weak ? 0.23 : 0.15,
-            size: weak ? 24 : shield ? 17 : 11,
+            life: weak || shield ? 0.23 : 0.15,
+            max: weak || shield ? 0.23 : 0.15,
+            size: weak ? 24 : shield ? 22 : 11,
+            side: e.side,
           });
         if (e.target === 'player') {
           this.shake = Math.max(this.shake, 5);
           this.bursts.push({ x, y: y - 25, kind: 'hurt', life: 0.3, max: 0.3, size: 45 });
         } else if (weak) this.shake = Math.max(this.shake, 1.5);
       } else if (e.type === 'shoot') {
-        this._shotAge = 0;
-        this._shotCycle = n(e.cycle, root.METAL_WEAPONS?.[e.weapon]?.rate || 0.24);
-        this._shotWeapon = e.weapon || 'pistol';
-        const p = this._lastGame?.player,
-          aim = p?.aim || { x: 1, y: 0 },
-          side = p?.facing || 1;
+        const aim = { x: n(e.dx, 1), y: n(e.dy) },
+          side = e.facing || 1;
         if (['pistol', 'mg', 'shotgun'].includes(e.weapon) && !e.vehicle) {
           this.particles.push({
             x: x - aim.x * 22,
@@ -2859,7 +2871,6 @@
       }
     }
     _effects(dt) {
-      this._shotAge = Math.min(2, this._shotAge + dt);
       for (const g of this.ghosts) {
         g.life -= dt;
         g.x += g.vx * dt;
@@ -6200,6 +6211,41 @@
       c.restore();
     }
 
+    // World-space grips: the loaded diagonal stays on the same two rungs.
+    // Only the other pair arcs to its next support, even when aim reverses.
+    _climbPose(p) {
+      const l = p.ladder,
+        grid = root.METAL_LADDER,
+        rung = grid.rung(l, p.y),
+        last = Math.ceil((l.bottom - l.top - grid.first) / grid.pitch) - 1,
+        t = clamp(rung - grid.phase(l, p.y), 0, 1),
+        reach = t * t * (3 - 2 * t),
+        side = rung % 2 ? -1 : 1,
+        arc = this.reducedMotion ? 0 : Math.sin(t * Math.PI),
+        over = clamp(1 - (p.y - l.top - 2) / 45, 0, 1),
+        transfer = over * over * (3 - 2 * over);
+      const paw = (front, fixed) => {
+        const sign = front === fixed ? side : -side,
+          bar = fixed ? rung : Math.max(0, rung + 1 - 2 * reach),
+          x = l.x + sign * (grid.rail - 3 + (fixed ? 0 : arc * 5)),
+          y = l.top + grid.first + Math.min(last, bar + (front ? 0 : 3)) * grid.pitch;
+        // Plant the forepaw over the lip before the hind paws follow.
+        const weight = front ? Math.min(1, transfer * 2) : transfer;
+        return {
+          x: x + (p.x + sign * 21 - x) * weight,
+          y: y + ((front ? l.top : p.y) - y) * weight,
+        };
+      };
+      return {
+        hang: 1 - transfer,
+        sway: arc * side * (1 - transfer),
+        hand: paw(true, true),
+        foot: paw(false, true),
+        freeHand: paw(true, false),
+        freeFoot: paw(false, false),
+      };
+    }
+
     // TED_KATZENRIG: separately animated rear/front paws, body, tail, original head and weapon.
     _ted(c, p, dt) {
       const x = n(p.x),
@@ -6209,9 +6255,12 @@
         speed = Math.abs(n(p.vx)),
         moving = speed > 12,
         grounded = p.grounded !== false,
-        jump = !grounded,
+        climbing = !!(p.climbing && p.ladder),
+        jump = !grounded && !climbing,
         duck = !!p.crouch,
         flash = n(p.fireFlash),
+        grippingGun = climbing && !(p.throwTime > 0 || p.reload > 0) &&
+          (flash > 0 || (p.shotSerial > 0 && p.shotTime < Math.min(0.22, p.shotCycle)) || p.charge > 0),
         hurt = n(p.hurtTime),
         invisible = n(p.invulnerable) > 0 && Math.floor(this.time * 13) % 3 === 0;
       const travel = Math.sign(n(p.vx)) * dir,
@@ -6233,6 +6282,8 @@
             hp: p.vehicle.hp,
             maxHp: p.vehicle.maxHp,
             fireFlash: flash,
+            shotTime: p.shotTime,
+            shotCycle: p.shotCycle,
             dir: driveDir,
             moveFacing: driveDir,
             aimFacing: dir,
@@ -6245,7 +6296,7 @@
         );
         return;
       }
-      ell(c, x, y + 2, 39, 6, '#172e2880');
+      if (!climbing) ell(c, x, y + 2, 39, 6, '#172e2880');
       c.save();
       c.translate(x, y);
       c.scale(dir, 1);
@@ -6254,15 +6305,23 @@
         c.rotate(0.18);
       }
       if (invisible) c.globalAlpha = 0.58;
-      const bob = grounded && !duck ? (moving ? Math.abs(Math.sin(run)) * 2.1 : Math.sin(run) * 0.55) : 0;
-      const bodyY = -29 + bob + (duck ? 12 : 0) + n(p.landed) * 29 - n(p.proud) * 3,
-        bodyRot = jump ? clamp(n(p.vy) * 0.00015, -0.12, 0.16) : moving ? -0.035 * travel : 0;
+      const climb = climbing ? this._climbPose(p) : null,
+        hang = climb?.hang || 0,
+        sway = (climb?.sway || 0) * dir,
+        bob = grounded && !duck ? (moving ? Math.abs(Math.sin(run)) * 2.1 : Math.sin(run) * 0.55) : 0,
+        bodyY = -29 + bob + (duck ? 12 : 0) + n(p.landed) * 29 - n(p.proud) * 3 - 5 * hang,
+        bodyRot = climb
+          ? -0.9 * hang + sway * 0.07
+          : jump ? clamp(n(p.vy) * 0.00015, -0.12, 0.16) : moving ? -0.035 * travel : 0;
       // Tail is anchored to the rump and sways independently of travel direction.
       c.save();
-      c.translate(-27, bodyY);
+      if (climb) c.translate(-27 * Math.cos(bodyRot), bodyY - 27 * Math.sin(bodyRot));
+      else c.translate(-27, bodyY);
       c.beginPath();
       c.moveTo(0, 0);
-      c.bezierCurveTo(-18, -4, -36, -17, -35 + Math.sin(t * 3) * 4, -31 + Math.sin(t * 4) * 5);
+      if (climb)
+        c.bezierCurveTo(-18, -4 + hang * 8, -36 + sway * 5, -17 + hang * 24, -35 + sway * 7, -31 + hang * 25);
+      else c.bezierCurveTo(-18, -4, -36, -17, -35 + Math.sin(t * 3) * 4, -31 + Math.sin(t * 4) * 5);
       c.strokeStyle = INK;
       c.lineWidth = 13;
       c.lineCap = 'round';
@@ -6278,8 +6337,10 @@
           px2 = px + (jump ? (back ? -8 : 5) : swing * (duck ? 5 : 9));
         this._catPaw(c, px, bodyY + 9, px2, py, back);
       };
-      paw(-22, Math.PI, true);
-      paw(19, 0, true);
+      if (!climb) {
+        paw(-22, Math.PI, true);
+        paw(19, 0, true);
+      }
       c.save();
       c.translate(0, bodyY);
       c.rotate(bodyRot);
@@ -6353,16 +6414,33 @@
       rounded(c, -24, -7, 12, 15, 2, '#8b8e5c', INK, 1.5);
       bolt(c, -17, -1, 2);
       c.restore();
-      paw(-20, 0, false);
-      paw(21, Math.PI, false);
+      if (climb) {
+        // Bend the knees away from the dark rails. The hips stay inside
+        // the tilted torso, even when Ted aims across the ladder.
+        const grip = (point, front) => {
+          const px = (point.x - x) * dir,
+            py = point.y - y,
+            startX = front ? 0 : -7 * hang + Math.sign(px) * 12 * (1 - hang),
+            startY = bodyY + (front ? -2 : 8),
+            joint = [(startX + px) * 0.5 + (front ? -6 : 4), (startY + py - 4) * 0.5];
+          this._catPaw(c, startX, startY, px - 4, py, !front, joint);
+        };
+        grip(climb.freeFoot, false);
+        grip(climb.foot, false);
+        if (!grippingGun && !(p.throwTime > 0 || p.reload > 0)) grip(climb.freeHand, true);
+        grip(climb.hand, true);
+      } else {
+        paw(-20, 0, false);
+        paw(21, Math.PI, false);
+      }
       // Original cat face remains large enough to read at the normal gameplay scale.
       const aimPitch = clamp(n(p.aim?.y), -1, 1),
         headY = (duck ? -22 : bodyY - 31 + (jump ? -1 : 0)) + aimPitch * 3,
-        headX = 23 + (moving ? 1 : 0),
+        headX = 23 + (moving ? 1 : 0) - hang * 7 + sway * 2,
         headRot =
           (p.startle > 0 ? -0.33 : p.hp === 1 ? Math.sin(t * 13) * 0.075 : p.idle > 3 ? Math.sin(t * 3) * 0.13 : 0) +
           aimPitch * 0.19 +
-          (jump ? -0.05 : Math.sin(t * 2.4) * 0.018) +
+          (climb ? sway * 0.035 : jump ? -0.05 : Math.sin(t * 2.4) * 0.018) +
           (p.anim === 'victory' ? Math.sin(this.time * 7) * 0.09 : 0) +
           (hurt > 0 ? -0.13 : 0);
       line(
@@ -6376,19 +6454,29 @@
         5
       );
       bolt(c, 15, bodyY - 8, 2);
-      const muzzle = root.METAL_MUZZLE.position(p, p.weapon || 'pistol'),
+      // SUCHANKER: SCHUSSABSCHLUSS — the simulation owns the clock, even on redraw and retry.
+      // Only the gun and its cycle follow the shot. The mount follows Ted's current stance and aim.
+      const age = p.shotSerial > 0 ? n(p.shotTime, 2) : 2,
+        cycle = n(p.shotCycle, 0.24),
+        pumpEnd = p.lastShotWeapon === 'shotgun' ? cycle * root.METAL_WEAPONS.shotgun.pump.end : 0,
+        finishing = age < Math.max(0.075, RECOVERY[p.lastShotWeapon] || 0.12, pumpEnd),
+        gun = finishing ? p.lastShotWeapon : p.weapon || 'pistol',
+        muzzle = root.METAL_MUZZLE.position(p, gun),
         angle = Math.atan2(muzzle.dy, muzzle.dx * dir);
       c.save();
       c.translate((muzzle.pivotX - x) * dir, muzzle.pivotY - y);
-      c.rotate(angle + n(p.switching) * 1.85);
+      c.rotate(angle + (finishing ? 0 : n(p.switching) * 1.85));
+      if (grippingGun) this._catPaw(c, 0, 3, 11, 11, false);
       this._gun(
         c,
-        p.weapon || 'pistol',
-        flash,
+        gun,
+        finishing ? flash : 0,
         true,
         muzzle.length,
-        p.lastShotWeapon && p.lastShotWeapon !== p.weapon ? 2 : n(p.shotTime, this._shotAge),
-        n(p.shotCycle, this._shotCycle)
+        gun === p.lastShotWeapon ? age : 2,
+        cycle,
+        p.charge,
+        p.lastShotCharge
       );
       c.restore();
       // The face stays in front of the shoulder mount at steep aim angles and while crouched.
@@ -6412,9 +6500,8 @@
           p.skin === 1 ? '#f65043' : '#62edfa',
           7
         );
-      if (p.idle > 5 && p.idle % 8 < 2) this._catPaw(c, 15, bodyY, 27, headY + 21 + Math.sin(t * 9) * 4, false);
+      if (!climb && p.idle > 5 && p.idle % 8 < 2) this._catPaw(c, 15, bodyY, 27, headY + 21 + Math.sin(t * 9) * 4, false);
       if (p.proud > 0 || p.switching > 0) star(c, 51, headY - 26, 9, 4, '#ffdf64', 5, t * 4);
-      if (p.charge) ell(c, 42, -47, 3 + p.charge * 12, 3 + p.charge * 12, '#ffee8baa', CREAM, 1);
       if (p.helper > 0) this._drone(c, -34 * dir, -110 + Math.sin(t * 4) * 6);
       if (this._lastGame?.mission.id === 'frost' && this._lastGame.zone?.kind !== 'warm' && !this.reducedMotion) {
         const u = (t * 1.3) % 1;
@@ -6460,16 +6547,13 @@
       }
       c.restore();
     }
-    _catPaw(c, hipX, hipY, footX, footY, back) {
-      line(
-        c,
-        [
-          [hipX, hipY],
-          [footX, footY - 6],
-        ],
-        back ? '#394b42' : '#5d6b5b',
-        10
-      );
+    _catPaw(c, hipX, hipY, footX, footY, back, joint = null) {
+      const limb = [[hipX, hipY], [footX, footY - 6]];
+      if (joint) {
+        limb.splice(1, 0, joint);
+        line(c, limb, INK, 12);
+        line(c, limb, back ? '#71806a' : '#98a082', 8);
+      } else line(c, limb, back ? '#394b42' : '#5d6b5b', 10);
       ell(c, footX + 4, footY - 4, 10, 5, back ? '#657466' : '#9b9d82', INK, 1.8);
       line(
         c,
@@ -6482,9 +6566,12 @@
       );
     }
     // SUCHANKER: WAFFEN_CHARAKTER — each gun has a distinct mechanical firing cycle.
-    _gun(c, id, flash = 0, hero = false, muzzleLength = null, shotTime = 2, shotCycle = null) {
+    _gun(c, id, flash = 0, hero = false, muzzleLength = null, shotTime = 2, shotCycle = null, charge = 0, power = 0) {
       const age = clamp(n(shotTime, 2), 0, 2),
-        pulse = flash > 0 ? clamp(flash / 0.075, 0, 1) : Math.max(0, 1 - age / 0.1),
+        recovery = RECOVERY[id] || 0.12,
+        // Start at the physical muzzle, kick back, then return more slowly under load.
+        pulse = age === 2 ? clamp(flash / 0.075, 0, 1)
+          : Math.min(1, age / 0.018) * Math.max(0, 1 - age / recovery),
         force =
           {
             pistol: 2.5,
@@ -6502,15 +6589,16 @@
             plasma: 5,
           }[id] || 2;
       const cycle = Math.max(0.1, n(shotCycle, root.METAL_WEAPONS?.[id]?.rate || 0.52)),
-        recoil = force * pulse,
-        pump =
-          id === 'shotgun' && age > cycle * 0.22 && age < cycle * 0.66
-            ? Math.sin(((age - cycle * 0.22) / (cycle * 0.44)) * Math.PI) * 10
-            : 0;
+        recoil = force * pulse * (this.reducedMotion ? 0.4 : 1),
+        slide = id === 'shotgun' && root.METAL_WEAPONS.shotgun.pump,
+        pump = slide && age > cycle * slide.start && age < cycle * slide.end
+          ? Math.sin(((age / cycle - slide.start) / (slide.end - slide.start)) * Math.PI) * 10
+          : 0;
       c.save();
       c.translate(-recoil, 0);
       const main = hero ? '#7e8970' : '#687668',
         accent = hero ? '#cfad5d' : '#a6ab8a';
+      if (muzzleLength === 60) rect(c, 39, -4, 21, 8, main, INK, 2);
       if (['ice', 'food', 'mini', 'arc', 'plasma', 'charge', 'acid'].includes(id)) {
         const color = root.METAL_WEAPONS[id].color;
         plate(c, -5, -8, 35, 17, '#3e4e50');
@@ -6520,7 +6608,16 @@
         if (id === 'acid') rounded(c, -9, -18, 16, 33, 7, color, INK, 2);
         if (id === 'mini') for (let i = -1; i <= 1; i++) plate(c, 10, i * 10 - 4, 33, 8, color);
         if (id === 'food') for (const x of [2, 18]) rounded(c, x, -16, 15, 29, 5, color, INK, 2);
-        if (id === 'charge') for (const y of [-12, 6]) plate(c, 3, y, 40, 6, color);
+        if (id === 'charge') {
+          const discharge = Math.max(0, 1 - age / recovery),
+            energy = Math.max(charge, discharge * power);
+          for (const y of [-12, 6]) {
+            plate(c, 3, y, 40, 6, color);
+            if (energy) rect(c, 5, y + 1, 36 * energy, 3, CREAM);
+          }
+          if (charge) ell(c, 44, 0, 3 + charge * 12, 3 + charge * 12, '#ffee8baa', CREAM, 1);
+          if (discharge) ell(c, 44, 0, 4 + (1 - discharge) * 10, 6 + 9 * power, null, CREAM, 3 * discharge);
+        }
         if (id === 'ice') star(c, 24, 0, 16, 7, color, 6, age * 2);
       } else if (id === 'rocket') {
         rounded(c, 0, -9, 40, 18, 5, main, INK, 2.2);
@@ -6567,6 +6664,10 @@
             '#6f5434',
             1.3
           );
+        if (hero && muzzleLength === 44 && pump > 0) {
+          ell(c, 18 - pump, 11, 9, 5, '#9b9d82', INK, 1.5);
+          for (const x of [15, 20]) line(c, [[x - pump, 8], [x - pump, 11]], '#485a4b', 1.5);
+        }
         poly(
           c,
           [
@@ -6659,8 +6760,8 @@
           1.4
         );
       }
-      c.restore();
       if (flash > 0) this._muzzleFlash(c, muzzleLength ?? (id === 'pistol' ? 35 : 44), id, false);
+      c.restore();
     }
     // SUCHANKER: GEMEINSAME_MUENDUNG — flash transform equals the engine shot origin.
     _muzzleFlash(c, length, weapon, tank = false) {
@@ -8318,7 +8419,8 @@
             2
           );
         } else if (kind === 'shotgun') {
-          ell(c, 0, 0, 4.3, 2.8, '#ffe4b0', INK, 1.4);
+          // Six overlapping black outlines would look like an extra barrel inside the flash.
+          const spread = clamp((root.METAL_WEAPONS.shotgun.life - n(p.life)) / 0.075, 0, 1);
           line(
             c,
             [
@@ -8328,6 +8430,7 @@
             '#f0c67e99',
             2
           );
+          ell(c, 0, 0, 3.3 + spread, 1.5 + spread * 1.3, '#ffe4b0', 'rgba(24,35,33,' + spread ** 2 + ')', 1.4);
         } else if (kind === 'mg') {
           rect(c, -18, -2.5, 24, 5, '#48512d');
           rect(c, -17, -1.4, 23, 2.8, '#ffe7a1');
@@ -8370,6 +8473,16 @@
             2
           );
           text(c, '!', x, bottom - 31, 21, '#ffe0a0', 'center');
+          // Vent sparks belong to the real warning window, including after a retry.
+          if (game.world?.id === 'burgerhof' && h.kind === 'steam' && bottom === game.world.tunnel.floor) {
+            for (let i = 0; i < 8; i++) {
+              const u = ((this.reducedMotion ? 0 : h.timer * 2.8) + i * 0.37) % 1;
+              const side = i % 2 ? 1 : -1;
+              const sx = x + side * (9 + u * (21 + i * 4)),
+                sy = bottom - 5 - 134 * u + 117 * u * u;
+              line(c, [[sx, sy], [sx + side * 5, sy - 7 + 12 * u]], i % 3 ? '#ffbb44' : '#fff7a2', 3);
+            }
+          }
         } else if (!warn && front) {
           if (h.kind === 'stamp' || h.kind === 'press' || h.kind === 'slam') {
             const headH = Math.min(43, hh),
@@ -8517,6 +8630,17 @@
             color = weak ? '#fff6ac' : b.kind === 'ricochet' ? '#c1e6de' : '#ffd596';
           c.globalAlpha = 1 - u;
           star(c, 0, 0, b.size * (1 + u * 0.5), weak ? 7 : 3, color, weak ? 8 : 5, u);
+          if (b.kind === 'ricochet') {
+            // A short, cold fan on the side the round came from.
+            c.scale(b.side || -1, 1);
+            const r = b.size * (this.reducedMotion ? 0.9 : 0.7 + u);
+            for (const slope of [-0.95, -0.36, 0.55]) {
+              const ray = [[r * 0.45, r * slope * 0.45], [r * 1.2, r * slope * 1.2]];
+              line(c, ray, '#204659', 4);
+              line(c, ray, '#9af5ff', 2);
+            }
+            star(c, 0, 0, r * 0.66, 4, '#ffffff', 4, 0.15);
+          }
           if (weak) {
             c.strokeStyle = '#f9f1b1';
             c.lineWidth = 2.5;

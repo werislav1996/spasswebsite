@@ -707,6 +707,7 @@
       this._engine = null;
       this._flame = null;
       this._flameUntil = 0;
+      this._weaponMechanism = null;
       this._pan = 0;
       this._gain = 1;
       this._noiseVariation = 0;
@@ -920,13 +921,12 @@
             this._say('Operation Nassfutter. Los, Ted!');
             break;
           case 'shoot': {
-            const weapon =
-              e.vehicle && this._game?.player?.vehicle?.type === 'tank' ? 'cannon' : this._weapon(e.weapon);
-            const voice = { arc: 980, acid: 325, plasma: 540, charge: 180, mini: 248, ice: 1430, food: 119 }[e.weapon];
+            const weapon = e.vehicleType === 'tank' ? 'cannon' : this._weapon(e.weapon);
+            const voice = { arc: 980, acid: 325, plasma: 540, mini: 248, ice: 1430, food: 119 }[e.weapon];
             if (voice)
               this._tone({
                 f: voice,
-                end: voice * (e.weapon === 'charge' ? 4 : 0.38),
+                end: voice * 0.38,
                 duration: 0.16,
                 volume: 0.09,
                 wave: e.weapon === 'ice' ? 'sine' : 'sawtooth',
@@ -941,20 +941,19 @@
               break;
             }
             this._stopFlame(false);
+            if (e.weapon === 'charge') {
+              const power = clamp(finite(e.charge), 0, 1);
+              this._tone({ f: 180, end: 560 + power * 420, duration: 0.14, volume: 0.1, wave: 'sawtooth' });
+              this._tone({ f: 150, end: 52, duration: 0.16 + power * 0.12, volume: 0.14, wave: 'triangle' });
+              break;
+            }
             if (this._allow('shot:' + weapon, 0.032)) {
               const volume =
                 { pistol: 0.38, mg: 0.31, shotgun: 0.53, rocket: 0.44, flame: 0.34, paper: 0.32, cannon: 0.58 }[
                   weapon
                 ] || 0.35;
               this._sample(weapon, { volume, rate: 0.97 + (this._noiseVariation++ % 5) * 0.015 });
-              if (weapon === 'shotgun') {
-                const cycle = clamp(finite(e.cycle, 0.52), 0.16, 0.7);
-                this._sample('pump', {
-                  volume: 0.27,
-                  delay: clamp(cycle * 0.44, 0.065, 0.23),
-                  rate: clamp(0.25 / (cycle * 0.49), 0.95, 1.8),
-                });
-              }
+              if (weapon === 'shotgun' && !e.empty && !e.reloading) this._weaponAction(e);
             }
             break;
           }
@@ -971,6 +970,7 @@
             break;
           }
           case 'hit': {
+            if (e.silent) break;
             const target = e.target || 'enemy';
             const kind =
               e.blocked || e.shield || e.material === 'shield'
@@ -1006,7 +1006,7 @@
                         : target === 'boss'
                           ? 0.25
                           : 0.22,
-              rate: e.weapon === 'shotgun' ? 0.88 : 1,
+              rate: e.material === 'glass' ? 1.75 : e.breaking ? 0.85 : e.weapon === 'shotgun' ? 0.88 : 1,
             });
             if (target === 'player') {
               this._duck(0.42, 0.35);
@@ -1046,12 +1046,9 @@
               });
             }
             break;
-          case 'propBreak':
-            if (this._allow('propBreak', 0.07))
-              this._sample(e.kind === 'crate' ? 'wood' : 'metal', { volume: 0.29, rate: 0.85 });
-            break;
           case 'weaponEmpty':
-            this._sample('metal', { volume: 0.14, rate: 1.8, bus: 'ui', pan: 0 });
+          case 'reload':
+            this._weaponAction(e);
             break;
           case 'waveClear':
             if (this._allow('waveClear', 0.6))
@@ -1088,6 +1085,10 @@
           }
           case 'jump':
             if (this._allow('jump', 0.1)) this._sample('jump', { volume: 0.25 });
+            break;
+          case 'rung':
+            if (this._allow('rung', 0.065))
+              this._sample('metal', { volume: 0.049, rate: e.rung % 2 ? 1.55 : 1.78 });
             break;
           case 'land':
             if (this._allow('land', 0.12))
@@ -1164,9 +1165,6 @@
             if (this._allow('checkpoint', 0.8))
               this._notes([69, 74, 78], 0.085, 0.17, 0.065, { wave: 'triangle', bus: 'ui' });
             break;
-          case 'reload':
-            this._sample('pump', { volume: 0.18, rate: 1.2 });
-            break;
           case 'vehicleEnter':
             this._sample('metal', { volume: 0.29 });
             this._sample('servo', { volume: 0.39, rate: 0.78, delay: 0.08 });
@@ -1187,6 +1185,25 @@
       this._lastCommand = now;
     }
 
+    // Only one mechanism can be heard at a time, including already scheduled Web Audio sources.
+    _weaponAction(e) {
+      this._stopVoice(this._weaponMechanism);
+      const cycle = finite(e.cycle, 0.52),
+        slide = e.weapon === 'shotgun' && root.METAL_WEAPONS.shotgun.pump;
+      if (e.type === 'weaponEmpty') {
+        this._weaponMechanism = this._sample('metal', {
+          volume: 0.16,
+          rate: 1.8,
+          delay: slide ? cycle * (slide.start + slide.end) / 2 : clamp(cycle * 0.42, 0.045, 0.18),
+        });
+      } else {
+        this._weaponMechanism = this._sample('pump', {
+          volume: slide ? 0.27 : 0.18,
+          delay: slide ? cycle * slide.start : 0.095,
+          rate: slide ? clamp(0.25 / (cycle * (slide.end - slide.start)), 0.95, 2.4) : 1.2,
+        });
+      }
+    }
     _weapon(value) {
       const id = typeof value === 'string' ? value : value?.id;
       if (['pistol', 'mg', 'shotgun', 'rocket', 'flame', 'paper', 'cannon'].includes(id)) return id;
@@ -1599,7 +1616,6 @@
         !['play', 'boss'].includes(scene) ||
         !this.volume.sfx ||
         player?.vehicle ||
-        (player?.weapon && player.weapon !== 'flame') ||
         now > this._flameUntil
       ) {
         this._stopFlame(false);
@@ -1758,6 +1774,7 @@
         } catch (_) {}
       if (this._engine === v) this._engine = null;
       if (this._flame === v) this._flame = null;
+      if (this._weaponMechanism === v) this._weaponMechanism = null;
       if (this._ambience === v) this._ambience = null;
     }
     _stopVoice(v) {

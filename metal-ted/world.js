@@ -389,11 +389,12 @@
       mini: 'railgun',
       miniName: 'Gepanzerter Geschützwaggon',
       color: '#abafff',
-      subtitle: 'Wechsle am gelben Steg auf den Gegenzug. Spring über die Kupplungen, bevor die Wagen abreißen.',
+      subtitle: 'Am gelben Steg zum Gegenzug wechseln. Extra · Über die erste Leiter aufs Dach, einen Gegner besiegen und bis zum Dachende oben bleiben.',
       length: 7310,
       card: 300,
       vehicle: ['jeep', 2160, 3600],
       challenge: 'Auf den Gegenzug',
+      rooftop: { label: 'Auf dem Zugdach', bonus: 350 },
       checkpoints: [1750, 3630, 4590, 6010],
       sections: [
         [0, 'Nachtbahnhof', 'station'],
@@ -903,7 +904,7 @@
       });
     }
     const deck = (...args) => addDeck(w, ...args);
-    const ladder = (x, top, bottom) => w.ladders.push({ x, top, bottom });
+    const ladder = (x, top, bottom, routeId) => w.ladders.push({ x, top, bottom, routeId });
     const trap = (kind, x, y = GROUND) => w.traps.push({ kind, x, y, next: 0 });
     const pickup = (type, x, y = GROUND, weapon) => w.pickups.push({ type, x, y: y - 26, ttl: Infinity, weapon });
     d.buildings.forEach((a) => building(...a));
@@ -920,7 +921,7 @@
       const x = from + (access === 'ladder' ? 30 : access === 'lift' ? 137 : 236),
         span = to - x;
       w.routes.push({ ...spec, id: routeId, start: x });
-      if (access === 'ladder') ladder(x + 15, y, GROUND);
+      if (access === 'ladder') ladder(x + 15, y, GROUND, routeId);
       else if (access === 'lift') {
         deck(from, y, 155, 'lift', routeId);
         ladder(x - 28, y, GROUND);

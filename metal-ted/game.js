@@ -229,6 +229,7 @@
       life: 0.32,
       r: 4,
       pellets: 6,
+      pump: { start: 0.18, end: 0.54 }, // fractions of the actual firing cycle, shared by motion and sound
     },
     rocket: {
       id: 'rocket',
@@ -466,6 +467,21 @@
   };
   root.METAL_BOSSES = BOSSES;
 
+  // The rail, rungs and planted paw use one world-space grid. The leading
+  // paw reaches 56 units above the feet, then holds until the next grip.
+  const LADDER = {
+    rail: 17,
+    first: -9,
+    pitch: 16,
+    phase(l, y) {
+      return (y - 56 - l.top - this.first) / this.pitch;
+    },
+    rung(l, y) {
+      return Math.max(0, Math.ceil(this.phase(l, y)));
+    },
+  };
+  root.METAL_LADDER = LADDER;
+
   // Shared with rendering: weapon geometry, its flash, and the physical shot
   // all use the same pivot and direction, including upright and diagonal aim.
   const MUZZLE = {
@@ -538,7 +554,7 @@
     }
     return { t: Math.max(0, near), nx, ny, shape: b, material: b.material || 'metal' };
   }
-  function slopeContact(x0, y0, x1, y1, r, s) {
+  function slopeContact(x0, y0, x1, y1, r, s, includeEnd) {
     const sx = s.x2 - s.x1,
       sy = s.y2 - s.y1,
       len = Math.hypot(sx, sy);
@@ -548,8 +564,10 @@
     const d0 = (x0 - s.x1) * nx + (y0 - s.y1) * ny,
       d1 = (x1 - s.x1) * nx + (y1 - s.y1) * ny;
     let t;
-    if (d0 >= r - 1e-7 && d1 < r && d1 < d0) t = (d0 - r) / (d0 - d1);
-    else if (d0 <= -r + 1e-7 && d1 > -r && d1 > d0) {
+    // Include a bullet touching the slope exactly at t=1, as for rectangles.
+    // Grenade steps retain their original strict crossing and rebound timing.
+    if (d0 >= r - 1e-7 && (includeEnd ? d1 <= r : d1 < r) && d1 < d0) t = (d0 - r) / (d0 - d1);
+    else if (d0 <= -r + 1e-7 && (includeEnd ? d1 >= -r : d1 > -r) && d1 > d0) {
       t = (-r - d0) / (d1 - d0);
       nx = -nx;
       ny = -ny;
@@ -564,7 +582,8 @@
     const flag = kind === 'grenade' ? 'blockGrenades' : 'blockShots';
     let best = null;
     const add = (hit) => {
-      if (hit && (!best || hit.t < best.t)) best = hit;
+      if (hit && (!best || hit.t < best.t || (kind === 'shot' && hit.t === best.t && hit.shape.id < best.shape.id)))
+        best = hit;
     };
     if (game) {
       const low = Math.min(x0, x1) - r,
@@ -572,7 +591,8 @@
       for (const s of [...(game.solids || []), ...(game.platforms || [])])
         if (!s.gone && s[flag] === true && s.x <= high && s.x + s.w >= low) add(rectContact(x0, y0, x1, y1, r, s));
       for (const s of game.ramps || [])
-        if (!s.gone && s[flag] === true && s.x1 <= high && s.x2 >= low) add(slopeContact(x0, y0, x1, y1, r, s));
+        if (!s.gone && s[flag] === true && s.x1 <= high && s.x2 >= low)
+          add(slopeContact(x0, y0, x1, y1, r, s, kind === 'shot'));
     }
     const cellar = game?.world?.tunnel,
       below = cellar && y0 > GROUND + 1 && x0 >= cellar.entry - 80 && x0 <= cellar.exit + 80;
@@ -673,6 +693,15 @@
   function body(a, shrink = 0) {
     const h = a.crouch ? Math.min(a.h, 37) : a.h;
     return { x: a.x - a.w / 2 + shrink, y: a.y - h + shrink, w: a.w - 2 * shrink, h: h - 2 * shrink };
+  }
+  function bossArmor(b) {
+    return { x: b.x - b.w / 2 + 10, y: b.y - b.h * 0.7, w: b.w - 20, h: b.h * 0.7 };
+  }
+  function shootable(prop) {
+    return !prop.destroyed && !(prop.open > 0.8);
+  }
+  function propMaterial(prop) {
+    return prop.type === 'crate' ? 'wood' : prop.type === 'window' ? 'glass' : prop.material || 'metal';
   }
   function overlaps(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -802,6 +831,8 @@
         overdrive: 0,
         shield: false,
         grounded: true,
+        climbing: false,
+        ladder: null,
         supportId: 'ground',
         routeId: null,
         crouch: false,
@@ -920,6 +951,10 @@
       this.waitingGuards = [];
       this.saved = [];
       this.flags = { belt: 1, heated: [], routes: [], secrets: [], alarm: false, challenge: false };
+      this.opening =
+        m.id === 'burgerhof' || m.rooftop
+          ? { upper: w.routes.find((r) => r.access === 'ladder'), crossing: null, completed: null, rooftop: false }
+          : null;
       this.stats = { items: 0, minis: 0, vehicles: 0, maxCombo: 0, bonus: 0 };
       this.cameraY = 0;
       this.zoom = 1;
@@ -994,6 +1029,45 @@
     _gap(x) {
       return this.world.gaps.find((g) => x > g.from && x < g.to);
     }
+    // Shots keep the actual attempt, even across a shared checkpoint clone.
+    // A rocket fired below, by a helper or on a previous ascent cannot count.
+    _roofOrigin() {
+      return this.mission.rooftop ? this.opening.crossing : null;
+    }
+    _markRoute(id) {
+      if (this.flags.routes.includes(id)) return;
+      this.flags.routes.push(id);
+      this._bonus(150, this.player.x, this.player.y - 60, 'UMWEG');
+      if (id === 'path-5360' || id === 'path-1560') this.flags.challenge = true;
+    }
+    _trackOpening(previousX, ladder) {
+      const o = this.opening,
+        r = o.upper,
+        p = this.player;
+      if (this.mission.id === 'burgerhof' && !p.underground && p.y === GROUND) {
+        if (Math.abs(p.x - r.from) < 170) o.lightAt ??= this.time;
+        if (Math.abs(p.x - this.world.tunnel.entry) < 90) o.grateAt ??= this.time;
+      }
+      if (ladder?.routeId === r.id && p.grounded && p.routeId === r.id)
+        o.crossing = { defended: false };
+      if (!o.crossing) return;
+      // routeId survives a jump. Dropping through the deck also keeps it until landing.
+      if (p.routeId !== r.id || p.y > r.y || p.x < r.from) {
+        o.crossing = null;
+        return;
+      }
+      if (previousX < r.to && p.x >= r.to) {
+        o.completed ||= r.id;
+        this._markRoute(r.id);
+        if (this.mission.rooftop && o.crossing.defended && !o.rooftop) {
+          o.rooftop = true;
+          const { label, bonus } = this.mission.rooftop;
+          this._bonus(bonus, p.x, p.y - 60, label.toUpperCase());
+          this._emit('notice', { label: '✓ ' + label });
+        }
+        o.crossing = null;
+      }
+    }
     _movingWorld(dt) {
       const p = this.player,
         w = this.world;
@@ -1057,11 +1131,9 @@
         }
         this._emit('notice', { label: w.tunnel.label.toUpperCase() + ' · AUSGANG RECHTS' });
       }
-      if (p.routeId && p.grounded && !this.flags.routes.includes(p.routeId)) {
-        this.flags.routes.push(p.routeId);
-        this._bonus(150, p.x, p.y - 60, 'UMWEG');
-        if (p.routeId === 'path-5360' || p.routeId === 'path-1560') this.flags.challenge = true;
-      }
+      // The first fork only pays on exit. Other routes keep their original entry bonus.
+      const payOnExit = this.mission.id === 'burgerhof' && (p.routeId === this.opening.upper.id || p.underground);
+      if (p.routeId && p.grounded && !payOnExit) this._markRoute(p.routeId);
       if (this.zone.kind === 'warm' && !this.flags.heated.includes(this.zone.id)) {
         this.flags.heated.push(this.zone.id);
         p.hp = Math.min(p.maxHp, p.hp + 1);
@@ -1278,6 +1350,10 @@
           a.supportId = 'underground';
         }
         if (a.x >= tunnel.exit) {
+          if (a === this.player && this.mission.id === 'burgerhof' && this.flags.tunnel && oldX < tunnel.exit) {
+            this.opening.completed ||= 'underground';
+            this._markRoute('underground');
+          }
           a.underground = false;
           a.y = GROUND;
           a.routeId = null;
@@ -1392,11 +1468,24 @@
       const ladder =
         !v &&
         !p.underground &&
-        i.jump &&
+        (i.jump || (p.ladder && p.y <= p.ladder.top + 3)) &&
         this.world.ladders.find((l) => Math.abs(p.x - l.x) < 35 && p.y > l.top + 2 && p.y <= l.bottom + 4);
+      const lastLadder = p.ladder;
+      if (lastLadder && !ladder) p.vy = Math.max(0, p.vy);
+      p.ladder = ladder || null;
       p.climbing = !!ladder;
       if (ladder) {
-        p.x = lerp(p.x, ladder.x, 0.25);
+        p.crouch = false;
+        // A lift may be below its landing. Shift the weight onto the actual
+        // fixed edge over the last two rungs, even when jump alone is held.
+        const transfer = clamp(1 - (p.y - ladder.top) / (2 * LADDER.pitch), 0, 1);
+        const deck = transfer > 0 && this.platforms.find(
+          (s) => !s.gone && s.blockActors !== false && s.type !== 'lift' && s.y === ladder.top &&
+            ladder.x >= s.x - 35 && ladder.x <= s.x + s.w + 35
+        );
+        const reach = p.w * 0.35 - 6; // Leave six units of overlap for the final easing step.
+        const edge = deck ? clamp(ladder.x, deck.x - reach, deck.x + deck.w + reach) : ladder.x;
+        p.x = lerp(p.x, lerp(ladder.x, edge, transfer), 0.25);
         p.vx = 0;
         p.vy = -211;
         this._jumpBuffer = 0;
@@ -1420,10 +1509,18 @@
       p.y += p.vy * dt;
       p.grounded = false;
       const fallSpeed = p.vy;
-      this._resolveActorMotion(p, previousX, previousY, wasGrounded);
-      if (ladder && p.y <= ladder.top + 2) {
+      const dismount = ladder && p.y <= ladder.top + 2;
+      if (dismount) {
         p.y = ladder.top;
         p.vy = 0;
+        p.climbing = false;
+        p.ladder = null;
+      }
+      this._resolveActorMotion(p, previousX, dismount ? p.y : previousY, wasGrounded);
+      if (p.climbing && ladder === lastLadder) {
+        const rung = LADDER.rung(ladder, p.y);
+        if (rung < LADDER.rung(ladder, previousY))
+          this._emit('rung', { x: ladder.x, y: ladder.top + LADDER.first + rung * LADDER.pitch, rung });
       }
       if (p.grounded && fallSpeed > 160) {
         p.landed = 0.18;
@@ -1433,6 +1530,7 @@
       let right = this.boss ? this.boss.left + (this.boss.family === 'squad' ? 798 : 608) : this.mission.length - 42;
       if (this.gate) right = Math.min(right, this.gate.x);
       p.x = clamp(p.x, bossLeft, right);
+      if (this.opening && !this.rush) this._trackOpening(previousX, ladder);
       this.nearSwitch = this.props.find(
         (q) => q.type === 'switch' && !q.used && !q.destroyed && Math.hypot(q.x - p.x, q.y - p.y) < 91
       );
@@ -1466,12 +1564,14 @@
       const firing = i.fire || (i.autoFire && target?.hittable);
       if (!p.vehicle && p.weapon === 'charge') {
         if (firing) p.charge = Math.min(1, (p.charge || 0) + dt * 1.28);
-        if (p.charge && !this.boss?.dead && (!firing || p.charge >= 1) && this._gunCooldown <= 0) {
-          this._shoot();
-          p.charge = 0;
-        }
+        if (p.charge && !this.boss?.dead && (!firing || p.charge >= 1) && this._gunCooldown <= 0) this._shoot();
       } else if (firing && this._gunCooldown <= 0 && !this.boss?.dead) this._shoot();
       p.animTime += dt;
+      // Damage, throwing and the weapon retain their own overlay timers.
+      if (p.climbing) {
+        p.anim = 'climb';
+        return;
+      }
       p.anim =
         p.hurtTime > 0
           ? 'hurt'
@@ -1521,70 +1621,55 @@
     _findAimTarget() {
       const p = this.player,
         manual = p.requestedAim || { x: 1, y: 0 },
-        pivot = MUZZLE.pivot(p),
-        candidates = [];
-      for (const e of this.enemies)
-        if (!e.dead && !e.hidden && !e.disabled && !!p.underground === (e.routeId === 'underground'))
-          candidates.push({ bounds: body(e, 3), target: e });
-      const b = this.boss;
-      if (b && !b.dead && b.family !== 'squad')
-        candidates.push({
-          bounds: { x: b.x - b.w / 2 + 10, y: b.y - b.h * 0.7, w: b.w - 20, h: b.h * 0.7 },
-          target: b,
-        });
-      for (const q of this.props)
-        if (!q.destroyed && !(q.open > 0.8) && q.type !== 'barrel') candidates.push({ bounds: body(q), target: q });
-      const weapon = W[p.vehicle ? VEHICLES[p.vehicle.type].gun : p.weapon] || W.pistol,
-        reach = Math.min(weapon.speed * weapon.life, this.viewWidth * 1.1, 900);
-      const automatic = this._input.autoFire && p.aimSource === 'retained' && this.assist;
-      const maxCone = ((automatic ? 88 : 12) * Math.PI) / 180,
+        key = p.vehicle ? VEHICLES[p.vehicle.type].gun : p.weapon,
+        weapon = W[key] || W.pistol,
+        muzzle = MUZZLE.position(p, key),
+        reach = muzzle.length + Math.min(weapon.speed * weapon.life, this.viewWidth * 1.1, 900),
+        ray = { x: muzzle.pivotX, y: muzzle.pivotY, vx: 0, vy: 0, life: 0, r: weapon.r,
+          team: 'player', underground: !!p.underground };
+      const visible = (r) => r.y + r.h >= this.cameraY && r.y <= this.cameraY + 540 / this.zoom &&
+        r.x + r.w >= this.cameraX && r.x <= this.cameraX + this.viewWidth;
+      const trace = (dir) => this._shotContact(ray, ray.x + dir.x * reach, ray.y + dir.y * reach, true);
+      // A direct shot needs no correction, even with aim assist disabled. The
+      // optional trigger still requires a real, visible target on that ray.
+      const direct = trace(manual);
+      if (direct && direct.type !== 'terrain' && direct.target.type !== 'barrel' && !direct.target.disabled &&
+          visible(direct.shape))
+        return { target: direct.target, direction: manual, rotation: 0, hittable: true };
+      if (!this.assist) return null;
+      const automatic = this._input.autoFire && p.aimSource === 'retained',
+        maxCone = ((automatic ? 88 : 12) * Math.PI) / 180,
         maxCorrection = ((automatic ? 88 : 6) * Math.PI) / 180;
       let best = null,
         bestScore = Infinity;
-      for (const q of candidates) {
-        const r = q.bounds;
-        if (
-          r.y + r.h < this.cameraY ||
-          r.y > this.cameraY + 540 / this.zoom ||
-          r.x + r.w < this.cameraX ||
-          r.x > this.cameraX + this.viewWidth
-        )
-          continue;
+      const consider = (target, r) => {
+        if (!visible(r)) return;
         const cx = r.x + r.w * 0.5,
           cy = r.y + r.h * 0.5,
-          along = (cx - pivot.x) * manual.x + (cy - pivot.y) * manual.y;
-        // Closest body point to the requested ray, not a snap to head center.
-        const tx = clamp(pivot.x + manual.x * Math.max(0, along), r.x + 1, r.x + r.w - 1);
-        const ty = clamp(pivot.y + manual.y * Math.max(0, along), r.y + 1, r.y + r.h - 1);
-        const dx = tx - pivot.x,
-          dy = ty - pivot.y,
-          d = Math.hypot(dx, dy);
-        if (d < 0.001 || dx * manual.x + dy * manual.y <= 0) continue;
-        const delta = Math.atan2(manual.x * dy - manual.y * dx, manual.x * dx + manual.y * dy);
-        if (Math.abs(delta) > maxCone + 1e-8) continue;
-        const rotation = this.assist ? clamp(delta, -maxCorrection, maxCorrection) : 0;
-        const co = Math.cos(rotation),
+          along = (cx - ray.x) * manual.x + (cy - ray.y) * manual.y;
+        if (along <= 0) return;
+        // Closest body point to the requested ray, without snapping to the head.
+        const dx = clamp(ray.x + manual.x * along, r.x + 1, r.x + r.w - 1) - ray.x,
+          dy = clamp(ray.y + manual.y * along, r.y + 1, r.y + r.h - 1) - ray.y,
+          delta = Math.atan2(manual.x * dy - manual.y * dx, manual.x * dx + manual.y * dy);
+        if (Math.abs(delta) > maxCone + 1e-8) return;
+        const score = Math.abs(delta) * 500 + Math.hypot(dx, dy) + (target.type ? 100 : 0);
+        if (score > bestScore || (score === bestScore && target.id >= best.target.id)) return;
+        const rotation = clamp(delta, -maxCorrection, maxCorrection),
+          co = Math.cos(rotation),
           si = Math.sin(rotation),
           direction = { x: manual.x * co - manual.y * si, y: manual.x * si + manual.y * co };
-        const muzzle = MUZZLE.position({ ...p, aim: direction }, p.vehicle ? VEHICLES[p.vehicle.type].gun : p.weapon);
-        const nearestX = clamp(muzzle.x, r.x, r.x + r.w),
-          nearestY = clamp(muzzle.y, r.y, r.y + r.h);
-        if (Math.hypot(nearestX - muzzle.x, nearestY - muzzle.y) > reach + weapon.r) continue;
-        if (!this._clearShot(muzzle.x, muzzle.y, tx, ty, weapon.r)) continue;
-        const hittable = sweep(
-          muzzle.x,
-          muzzle.y,
-          muzzle.x + direction.x * reach,
-          muzzle.y + direction.y * reach,
-          weapon.r,
-          r
-        );
-        const score = (hittable ? 0 : 10000) + Math.abs(delta) * 500 + d + (q.target.type ? 100 : 0);
-        if (score < bestScore) {
-          best = { ...q, x: tx, y: ty, direction, rotation, hittable };
-          bestScore = score;
-        }
-      }
+        if (trace(direction)?.target !== target) return;
+        best = { target, direction, rotation, hittable: true };
+        bestScore = score;
+      };
+      for (const e of this.enemies)
+        if (!e.dead && !e.hidden && !e.disabled && !!p.underground === (e.routeId === 'underground'))
+          consider(e, body(e, 3));
+      const b = this.boss;
+      if (b && !b.dead && b.family !== 'squad' && !p.underground) consider(b, bossArmor(b));
+      for (const prop of this.props)
+        if (shootable(prop) && prop.type !== 'barrel' && !!p.underground === (prop.y > GROUND)) consider(prop, body(prop));
       return best;
     }
     _shoot() {
@@ -1600,55 +1685,77 @@
       if (key !== 'pistol' && !p.vehicle && p.overdrive <= 0) p.ammo = Math.max(0, p.ammo - 1);
       p.fireFlash = 0.075;
       p.shotTime = 0;
-      p.shotCycle = this._gunCooldown;
+      p.switching = 0;
+      p.lastShotCharge = key === 'charge' ? p.charge || 0 : 0;
+      if (key === 'charge') p.charge = 0;
       p.lastShotWeapon = key;
       p.shotSerial++;
       const muzzle = MUZZLE.position(p, key),
         x = muzzle.x,
         y = muzzle.y,
         a = Math.atan2(muzzle.dy, muzzle.dx);
-      const count = w.pellets || (p.triple > 0 ? 3 : 1);
+      const count = w.pellets || (p.triple > 0 ? 3 : 1),
+        volley = [];
       for (let n = 0; n < count; n++) {
         const spread = count > 1 ? (n - (count - 1) / 2) * 0.095 : key === 'mg' ? (this._rand() - 0.5) * 0.025 : 0,
           ang = a + spread;
-        const birth = terrainContact(this, muzzle.pivotX, muzzle.pivotY, x, y, w.r, 'shot');
-        this._projectile({
-          x: birth?.x ?? x,
-          y: birth?.y ?? y,
+        const q = this._projectile({
+          x: muzzle.pivotX,
+          y: muzzle.pivotY,
+          underground: !!p.underground,
           vx: Math.cos(ang) * w.speed,
           vy: Math.sin(ang) * w.speed,
           r: w.r,
           kind: key,
           team: 'player',
+          fromRoof: this._roofOrigin(),
           life: w.life,
           damage:
             w.damage *
             (p.vehicle ? 1.45 : 1) *
             (p.berserk > 0 ? 1.5 : 1) *
-            (key === 'charge' ? 1 + 3 * (p.charge || 0) : 1),
+            (1 + 3 * p.lastShotCharge),
           explosive: w.explosive || (p.explosive > 0 ? 55 : 0),
           pierce: w.pierce || 0,
-          _terrainBirth: birth,
         });
-        this.shots++;
+        volley.push(q);
       }
-      if (
+      this.shots += count;
+      const reloading =
         !p.vehicle &&
         key !== 'pistol' &&
         key !== 'flame' &&
         p.ammo > 0 &&
         p.overdrive <= 0 &&
-        p.ammo % ({ mg: 32, shotgun: 8, rocket: 4, mini: 12 }[key] || 16) === 0
-      ) {
+        p.ammo % ({ mg: 32, shotgun: 8, rocket: 4, mini: 12 }[key] || 16) === 0;
+      const empty = key !== 'pistol' && !p.vehicle && p.ammo <= 0;
+      if (reloading) {
         p.reload = 0.43;
         this._gunCooldown = Math.max(this._gunCooldown, 0.43);
-        this._emit('reload', { x: p.x, y: p.y });
       }
-      this._emit('shoot', { x, y, weapon: key, vehicle: !!p.vehicle, cycle: this._gunCooldown });
-      if (key !== 'pistol' && !p.vehicle && p.ammo <= 0) {
+      p.shotCycle = this._gunCooldown;
+      const shot = { weapon: key, shotSerial: p.shotSerial, cycle: p.shotCycle };
+      this._emit('shoot', {
+        ...shot,
+        x,
+        y,
+        dx: muzzle.dx,
+        dy: muzzle.dy,
+        facing: p.facing,
+        vehicle: !!p.vehicle,
+        vehicleType: p.vehicle?.type,
+        charge: p.lastShotCharge,
+        empty,
+        reloading,
+      });
+      // Emit the shot before any point-blank impacts. Each projectile keeps
+      // its remaining hit budget when spread starts at the bore exit.
+      for (const q of volley) this._travelShot(q, x, y, true);
+      if (reloading) this._emit('reload', { ...shot, x: p.x, y: p.y });
+      else if (empty) {
         p.weapon = 'pistol';
         p.switching = 0.35;
-        this._emit('weaponEmpty', { x: p.x, y: p.y });
+        this._emit('weaponEmpty', { ...shot, x: p.x, y: p.y });
       }
     }
     _projectile(data) {
@@ -1666,6 +1773,7 @@
         damage: 1,
         team: 'enemy',
         explosive: 0,
+        underground: data.y > GROUND,
         ...data,
         hitIds: new Set(),
       };
@@ -1687,6 +1795,7 @@
       p.throwTime = 0.3;
       this._grenadeCooldown = 0.55;
       const g = this._projectile(GRENADE.launch(p));
+      g.fromRoof = this._roofOrigin();
       if (p.grenadesXL > 0) {
         g.explosive *= 1.55;
         g.damage *= 1.65;
@@ -1710,7 +1819,7 @@
       for (const e of this.enemies)
         if (!e.dead && !e.hidden && Math.hypot(e.x - p.x, e.y - p.y) < radius) {
           e.x += Math.sign(e.x - p.x) * 48;
-          this._damageEnemy(e, 65, { kind: 'nova' });
+          this._damageEnemy(e, 65, { kind: 'nova', fromRoof: this._roofOrigin() });
         }
       if (this.boss && !this.boss.dead && Math.abs(this.boss.x - p.x) < radius + this.boss.w / 2) this._damageBoss(130);
       this._emit('nova', { x: p.x, y: p.y - 35, size: radius });
@@ -1743,11 +1852,16 @@
     _enterVehicle() {
       const p = this.player;
       if (!this.vehicle?.available) return;
+      // Changing mounts must never carry a live flash or a pending charge across.
+      p.fireFlash = p.charge = p.reload = p.switching = 0;
+      p.shotTime = 99;
       p.vehicle = { type: this.vehicle.type, hp: this.vehicle.hp, maxHp: this.vehicle.maxHp, cool: 0, boost: 0 };
       p.boarding = 0.4;
       this._say('ride', 2);
       this.vehicle.available = false;
       p.invulnerable = 1.2;
+      p.climbing = false;
+      p.ladder = null;
       p.y = GROUND;
       p.vy = 0;
       this._emit('vehicleEnter', { x: p.x, y: p.y });
@@ -1763,6 +1877,8 @@
       if (destroyed) this.stats.vehicles++;
       p.boarding = 0.3;
       p.vehicle = null;
+      p.fireFlash = 0;
+      p.shotTime = 99;
       p.invulnerable = 1.7;
       p.vy = -230;
       p.grounded = false;
@@ -2323,7 +2439,7 @@
         e.burnTick -= dt;
         if (e.burnTick <= 0) {
           e.burnTick = 0.22;
-          this._damageEnemy(e, e.acid ? 5 : 2.4, { kind: 'burn' });
+          this._damageEnemy(e, e.acid ? 5 : 2.4, { kind: 'burn', fromRoof: e.burnFromRoof });
           if (e.dead) return;
         }
       }
@@ -3010,28 +3126,90 @@
             : { x: b.x - 39, y: b.y - 130, w: 80, h: 65 };
       return { ...r, open: !!b.weakOpen && !b.dead, family: b.family };
     }
-    _bossShotHit(q, oldX, oldY) {
+    _bossShotHit(q, x, y) {
       const b = this.boss;
-      if (!b || b.dead) return null;
-      if (b.family === 'squad') return null;
+      if (!b || b.dead || b.family === 'squad' || q.hitIds?.has(b.id)) return null;
+      // Look ahead only to decide whether the silhouette has an opening along
+      // this ray. Damage is always resolved on the current, uncut segment.
+      const farX = x + q.vx * q.life,
+        farY = y + q.vy * q.life;
+      let opening = null;
+      const consider = (bounds, part) => {
+        const hit = rectContact(q.x, q.y, farX, farY, q.r, bounds);
+        if (hit && (!opening || hit.t < opening.t || (hit.t === opening.t && part?.name < opening.part?.name)))
+          opening = { t: hit.t, bounds, part };
+      };
       for (const part of b.parts)
-        if (part.hp > 0) {
-          const r = { x: b.x + part.x - 21, y: b.y + part.y - 21, w: 42, h: 42 };
-          if (sweep(oldX, oldY, q.x + q.vx * q.life, q.y + q.vy * q.life, q.r, r)) {
-            if (sweep(oldX, oldY, q.x, q.y, q.r, r)) return { part, x: q.x, y: q.y };
-            return null;
+        if (part.hp > 0) consider({ x: b.x + part.x - 21, y: b.y + part.y - 21, w: 42, h: 42 }, part);
+      const spot = this.getBossWeakspot();
+      if (spot.open) consider(spot, null);
+      const hit = rectContact(q.x, q.y, x, y, q.r, opening?.bounds || bossArmor(b));
+      return hit && { ...hit, part: opening?.part, weakpoint: opening?.bounds === spot };
+    }
+    // SUCHANKER: ERSTER_KONTAKT. Compare t on the same segment, including the
+    // barrel. Exact ties: cover, frontal shield, then immutable target ID.
+    _shotContact(q, x, y, barrel = false) {
+      const friendly = q.team === 'player',
+        low = Math.min(q.x, x) - q.r,
+        high = Math.max(q.x, x) + q.r,
+        terrain = terrainContact(this, q.x, q.y, x, y, q.r, 'shot', true);
+      let first = null;
+      const add = (hit, type, target, priority = 2) => {
+        if (friendly && type !== 'terrain') {
+          // A wide body behind Ted can enclose the pivot and even the entire
+          // barrel. Stay clear until exit. A later ricochet can hit it again.
+          if (hit?.t !== 0) q.exiting?.delete(target.id);
+          else if (q.exiting?.has(target.id)) return;
+          else if (barrel) {
+            const r = hit.shape;
+            if ((r.x + r.w / 2 - q.x) * (x - q.x) + (r.y + r.h / 2 - q.y) * (y - q.y) <= 0) {
+              if (q.hitIds) (q.exiting ??= new Set()).add(target.id);
+              return;
+            }
           }
         }
-      const armor = { x: b.x - b.w / 2 + 10, y: b.y - b.h * 0.7, w: b.w - 20, h: b.h * 0.7 },
-        spot = this.getBossWeakspot();
-      if (spot.open && sweep(oldX, oldY, q.x + q.vx * q.life, q.y + q.vy * q.life, q.r, spot)) {
-        // A shot aimed at the visible front-facing opening crosses the outer
-        // silhouette first. Let it reach the real opening, rather than absorb
-        // it at the silhouette's left edge before a critical hit is possible.
-        if (sweep(oldX, oldY, q.x, q.y, q.r, spot)) return { weakpoint: true, x: q.x, y: q.y };
-        return null;
+        if (!hit) return;
+        if (first && hit.t > first.t) return;
+        if (first && hit.t === first.t) {
+          if (priority > first.priority || (priority === first.priority && target.id >= first.target.id)) return;
+        }
+        first = { ...hit, type, target, priority };
+      };
+      if (terrain) {
+        const wall = this.props.find((o) => o.id === terrain.shape.id && o.type === 'wall');
+        if (!wall) add(terrain, 'terrain', terrain.shape, 0);
+        else if (shootable(wall) && !q.hitIds?.has(wall.id)) add(terrain, 'prop', wall, 0);
       }
-      return sweep(oldX, oldY, q.x, q.y, q.r, armor) ? { weakpoint: false, x: q.x, y: q.y } : null;
+      const contact = (target, shrink = 0) => {
+        if (target.x + target.w / 2 < low || target.x - target.w / 2 > high || q.hitIds?.has(target.id)) return null;
+        return rectContact(q.x, q.y, x, y, q.r, body(target, shrink));
+      };
+      for (const prop of this.props) {
+        if (!shootable(prop) || !!q.underground !== (prop.y > GROUND)) continue;
+        const cover = ['metal', 'crate', 'wall', 'car'].includes(prop.type);
+        if (friendly || cover) add(contact(prop), 'prop', prop, cover ? 0 : 2);
+      }
+      if (friendly) {
+        for (const e of this.enemies) {
+          if (e.dead || e.hidden || !!q.underground !== (e.routeId === 'underground')) continue;
+          const hit = contact(e, 3);
+          if (!hit) {
+            q.exiting?.delete(e.id);
+            continue;
+          }
+          hit.blocked = e.role === 'shield' && ['sentry', 'walk', 'aim', 'enter'].includes(e.state) &&
+            (q.x - e.x) * e.dir > 0;
+          add(hit, 'enemy', e, hit.blocked ? 1 : 2);
+        }
+        if (this.boss && !q.underground) add(this._bossShotHit(q, x, y), 'boss', this.boss);
+      } else if (!!q.underground === !!this.player.underground) {
+        add(contact(this.player, this.player.vehicle ? 0 : 7), 'player', this.player);
+      }
+      if (first) {
+        first.x = lerp(q.x, x, first.t);
+        first.y = lerp(q.y, y, first.t);
+      }
+      return first;
     }
     _breakPart(b, part) {
       part.hp = 0;
@@ -3067,6 +3245,7 @@
         x: finite(hit.x, b.x - 80),
         y: finite(hit.y, b.y - 90),
         target: 'boss',
+        silent: !!hit.silent,
         family: b.family,
         damage: dealt,
         weapon: hit.weapon || 'blast',
@@ -3094,15 +3273,18 @@
     _damageEnemy(e, damage, projectile = {}, hit = {}) {
       if (e.dead || e.hidden) return;
       const weapon = projectile.kind || 'pistol',
-        blocked = !!hit.blocked;
+        blocked = !!hit.blocked,
+        armored = e.armor > 0 && !(e.role === 'exo' && projectile.y < e.y - 65);
       if (e.field > this.time) damage *= 0.38;
-      if (e.armor > 0 && !(e.role === 'exo' && projectile.y < e.y - 65)) {
+      if (armored) {
         e.armor -= damage;
         damage *= 0.46;
-        if (e.armor <= 0) this._emit('explosion', { x: e.x, y: e.y - 43, size: 24, kind: 'armor' });
+        if (e.armor <= 0)
+          this._emit('explosion', { x: finite(hit.x, e.x), y: finite(hit.y, e.y - 43), size: 24, kind: 'armor' });
       }
       if (weapon === 'ice') e.frozen = this.time + 1.45;
       if (weapon === 'acid') {
+        e.burnFromRoof = projectile.fromRoof;
         e.acid = true;
         e.burnTime = 1.8;
         e.burnTick = 0.12;
@@ -3116,13 +3298,14 @@
           );
           if (!next) break;
           this.fx.push({ from, to: next, until: this.time + 0.2, kind: 'arc' });
-          this._damageEnemy(next, damage * 0.6, { kind: 'chain' });
+          this._damageEnemy(next, damage * 0.6, { kind: 'chain', fromRoof: projectile.fromRoof }, { silent: true });
           used.add(next);
           from = next;
         }
       }
 
       if (weapon === 'flame' && !blocked) {
+        e.burnFromRoof = projectile.fromRoof;
         e.burnTime = 1.05;
         e.burnTick = Math.min(e.burnTick, 0.22);
       }
@@ -3134,13 +3317,15 @@
         target: 'enemy',
         family: e.family,
         role: e.role,
-        x: e.x,
-        y: e.y - e.h * 0.5,
+        x: finite(hit.x, e.x),
+        y: finite(hit.y, e.y - e.h * 0.5),
+        silent: !!hit.silent,
         damage,
         weapon,
-        material: blocked ? 'shield' : 'flesh',
+        material: blocked ? 'shield' : armored ? 'metal' : 'flesh',
         blocked,
         shield: blocked,
+        side: blocked ? e.dir : undefined,
       });
       if (e.hp <= 0) {
         e.hp = 0;
@@ -3149,6 +3334,8 @@
         e.stateTime = 0;
         e.vx = e.dir * -90;
         this.kills++;
+        if (projectile.fromRoof && projectile.fromRoof === this.opening?.crossing)
+          this.opening.crossing.defended = true;
         this.combo = this.time < this.comboUntil ? this.combo + 1 : 1;
         this.comboUntil = this.time + 3.5;
         this.stats.maxCombo = Math.max(this.combo, this.stats.maxCombo);
@@ -3166,13 +3353,13 @@
         if (this._rand() < 0.2) this._addPickup(this._rand() < 0.52 ? 'ammo' : 'nova', e.x, e.y - 18, { ttl: 24 });
       }
     }
-    _hurtPlayer(damage, sourceX) {
+    _hurtPlayer(damage, sourceX, hit = {}) {
       const p = this.player;
       if (p.invulnerable > 0 || this.boss?.dead || this.state === 'defeat' || this.state === 'victory') return;
       if (p.shield && !p.vehicle) {
         p.shield = false;
         p.invulnerable = 1.25;
-        this._emit('shieldBreak', { x: p.x, y: p.y - 35 });
+        this._emit('shieldBreak', { x: finite(hit.x, p.x), y: finite(hit.y, p.y - 35) });
         return;
       }
       if (p.vehicle) {
@@ -3187,21 +3374,23 @@
       }
       if (p.hp === 1) this._say('low', 3);
       p.hurtTime = 0.22;
-      this._emit('hit', { target: 'player', x: p.x, y: p.y - 35, damage, sourceX });
+      this._emit('hit', { target: 'player', x: finite(hit.x, p.x), y: finite(hit.y, p.y - 35), damage, sourceX });
       if (p.hp <= 0) this._finish(false);
     }
-    _damageProp(prop, damage, weapon = 'pistol') {
+    _damageProp(prop, damage, weapon = 'pistol', hit = {}) {
       if (prop.destroyed) return;
       prop.hp -= damage;
       prop.hurt = 0.1;
       prop.stage = Math.min(3, Math.floor((1 - prop.hp / prop.maxHp) * 4));
       this._emit('hit', {
         target: 'prop',
-        x: prop.x,
-        y: prop.y - prop.h * 0.5,
+        x: finite(hit.x, prop.x),
+        y: finite(hit.y, prop.y - prop.h * 0.5),
+        silent: !!hit.silent,
+        breaking: prop.hp <= 0,
         damage,
         weapon,
-        material: prop.type === 'crate' ? 'wood' : prop.type === 'window' ? 'glass' : 'metal',
+        material: propMaterial(prop),
       });
       if (prop.hp > 0) return;
       prop.destroyed = true;
@@ -3217,7 +3406,7 @@
       }
       if (type === 'wall') {
         const wall = this.solids.find((q) => q.id === prop.id);
-        if (wall) wall.blockActors = wall.blockGrenades = false;
+        if (wall) wall.blockActors = wall.blockGrenades = wall.blockShots = false;
         // The breached wall reveals a walk-in alcove and a second, jumpable shelf.
         this.platforms.push({
           id: prop.id + '-loft',
@@ -3280,14 +3469,17 @@
       }
       this._emit('explosion', { x, y, size: radius, kind, team });
       if (team === 'player') {
+        // The direct impact is already proven. A door or a wall can be wider
+        // than the splash radius, and its own solid must not shield its centre.
+        const impact = (target) => hit.target === target ? hit : { silent: true };
         for (const e of this.enemies)
           if (
             !e.dead &&
             !e.hidden &&
-            Math.hypot(e.x - x, e.y - e.h * 0.4 - y) < radius + e.w * 0.35 &&
-            this._clearShot(x, y, e.x, e.y - e.h * 0.4)
+            (hit.target === e || (Math.hypot(e.x - x, e.y - e.h * 0.4 - y) < radius + e.w * 0.35 &&
+              this._clearShot(x, y, e.x, e.y - e.h * 0.4)))
           )
-            this._damageEnemy(e, damage, { kind });
+            this._damageEnemy(e, damage, { kind, fromRoof: hit.fromRoof }, impact(e));
         const b = this.boss;
         if (
           b &&
@@ -3297,29 +3489,83 @@
         ) {
           const spot = this.getBossWeakspot(),
             weakpoint = spot.open && (hit.weakpoint || overlaps({ x: x - 8, y: y - 8, w: 16, h: 16 }, spot));
-          this._damageBoss(damage, { x, y, weapon: kind, weakpoint });
+          this._damageBoss(damage, { ...impact(b), x, y, weapon: kind, weakpoint });
         }
         for (const q of this.props)
           if (
-            !q.destroyed &&
-            Math.hypot(q.x - x, q.y - q.h * 0.5 - y) < radius &&
-            this._clearShot(x, y, q.x, q.y - q.h * 0.5)
+            shootable(q) &&
+            (hit.target === q || (Math.hypot(q.x - x, q.y - q.h * 0.5 - y) < radius &&
+              this._clearShot(x, y, q.x, q.y - q.h * 0.5)))
           )
-            this._damageProp(q, damage, kind);
+            this._damageProp(q, damage, kind, impact(q));
       } else {
         const p = this.player;
-        if (sweep(x, y, x, y, radius * 0.68, body(p, 8)) && this._clearShot(x, y, p.x, p.y - p.h * 0.4))
-          this._hurtPlayer(1, x);
+        if (hit.target === p || (hit.type !== 'prop' && sweep(x, y, x, y, radius * 0.68, body(p, 8)) &&
+            this._clearShot(x, y, p.x, p.y - p.h * 0.4)))
+          this._hurtPlayer(1, x, hit.target === p ? hit : {});
+      }
+    }
+    _travelShot(q, x, y, barrel = false) {
+      // Every continuation either spends one bounce or adds a new hit ID.
+      // The old segment ends at the impact, never at the intended endpoint.
+      while (true) {
+        const hit = this._shotContact(q, x, y, barrel);
+        if (!hit) {
+          q.x = x;
+          q.y = y;
+          return;
+        }
+        q.x = hit.x;
+        q.y = hit.y;
+        const { type, target } = hit;
+        hit.silent = !!q.sounded;
+        q.sounded = true;
+        if (type === 'terrain' || (type === 'prop' && q.team === 'enemy')) {
+          this._emit('hit', {
+            target: 'terrain', x: q.x, y: q.y, weapon: q.kind, silent: hit.silent,
+            material: type === 'prop' ? propMaterial(target) : target.glass ? 'glass' : hit.material,
+          });
+          if (q.kind === 'plasma' && (q.bounces || 0) < 3) {
+            q.bounces = (q.bounces || 0) + 1;
+            const normal = q.vx * hit.nx + q.vy * hit.ny,
+              remaining = Math.hypot(x - q.x, y - q.y) / Math.hypot(q.vx, q.vy);
+            q.vx -= 2 * normal * hit.nx;
+            q.vy -= 2 * normal * hit.ny;
+            q.x += hit.nx * 0.001;
+            q.y += hit.ny * 0.001;
+            x = q.x + q.vx * remaining;
+            y = q.y + q.vy * remaining;
+            barrel = false;
+            continue;
+          }
+        } else if (q.team === 'player') {
+          q.hitIds.add(target.id);
+          if (!q.scoredHit) {
+            this.hits++;
+            q.scoredHit = true;
+          }
+          if (!q.explosive) {
+            if (type === 'enemy') {
+              this._damageEnemy(target, q.damage * (hit.blocked ? 0.16 : 1), q, hit);
+              if (q.pierce > 0) {
+                q.pierce--;
+                continue;
+              }
+            } else if (type === 'boss') this._damageBoss(q.damage, { ...hit, weapon: q.kind });
+            else this._damageProp(target, q.damage, q.kind, hit);
+          }
+        } else if (!q.explosive) this._hurtPlayer(1, q.x, hit);
+        q.life = 0;
+        if (q.explosive) {
+          q.detonated = true;
+          this._explode(q.x, q.y, q.explosive, q.damage, q.team, q.kind, { ...hit, fromRoof: q.fromRoof });
+        }
+        return;
       }
     }
     _updateProjectiles(dt) {
-      const p = this.player;
       for (const q of this.projectiles) {
-        const step = q.team === 'enemy' && p.slow > 0 ? dt * 0.48 : dt;
         if (q.life <= 0) continue;
-        const oldX = q.x,
-          oldY = q.y;
-        let terrainHit = null;
         if (q.kind === 'grenade') {
           GRENADE.step(q, dt, this);
           if (q.bounceHit?.speed > 80)
@@ -3330,126 +3576,15 @@
               strength: clamp(q.bounceHit.speed / 650, 0, 1),
             });
         } else {
+          const step = Math.min(q.life, q.team === 'enemy' && this.player.slow > 0 ? dt * 0.48 : dt);
           q.life -= step;
           q.vy += q.gravity * step;
-          q.x += q.vx * step;
-          q.y += q.vy * step;
-          terrainHit = q._terrainBirth || terrainContact(this, oldX, oldY, q.x, q.y, q.r, 'shot', true);
-          q._terrainBirth = null;
-          if (terrainHit) {
-            q.x = terrainHit.x;
-            q.y = terrainHit.y;
-            if (q.kind === 'plasma' && (q.bounces || 0) < 3) {
-              q.bounces = (q.bounces || 0) + 1;
-              const dot = q.vx * terrainHit.nx + q.vy * terrainHit.ny;
-              q.vx -= 2 * dot * terrainHit.nx;
-              q.vy -= 2 * dot * terrainHit.ny;
-              q.x += terrainHit.nx * 2;
-              q.y += terrainHit.ny * 2;
-              terrainHit = null;
-            }
-          }
+          this._travelShot(q, q.x + q.vx * step, q.y + q.vy * step);
         }
-        if (q.kind === 'grenade') {
-          if (q.life <= 0) {
-            this._explode(q.x, q.y, q.explosive, q.damage, 'player', 'grenade');
-            continue;
-          }
-        }
-        if (q.life <= 0) {
-          if (q.explosive) this._explode(q.x, q.y, q.explosive, q.damage, q.team, q.kind);
-          continue;
-        }
-        if (q.y < -720 || q.y > this.world.tunnel.floor + 70 || q.x < 0 || q.x > this.mission.length + 80) {
+        if (q.life <= 0 && q.explosive && !q.detonated)
+          this._explode(q.x, q.y, q.explosive, q.damage, q.team, q.kind, { fromRoof: q.fromRoof });
+        if (q.y < -720 || q.y > this.world.tunnel.floor + 70 || q.x < 0 || q.x > this.mission.length + 80)
           q.life = 0;
-          continue;
-        }
-        if (q.team === 'player') {
-          if (q.kind === 'grenade') continue;
-          let hit = false;
-          for (const e of this.enemies) {
-            if (e.dead || e.hidden || q.hitIds.has(e.id) || !sweep(oldX, oldY, q.x, q.y, q.r, body(e, 3))) continue;
-            if (!q.scoredHit) {
-              this.hits++;
-              q.scoredHit = true;
-            }
-            if (q.explosive) {
-              this._explode(q.x, q.y, q.explosive, q.damage, 'player', q.kind);
-              q.life = 0;
-              hit = true;
-              break;
-            }
-            const shield =
-              e.role === 'shield' && ['sentry', 'walk', 'aim', 'enter'].includes(e.state) && (oldX - e.x) * e.dir > 0;
-            this._damageEnemy(e, q.damage * (shield ? 0.16 : 1), q, { blocked: shield });
-            q.hitIds.add(e.id);
-            if (q.pierce <= 0) {
-              q.life = 0;
-              hit = true;
-              break;
-            }
-            q.pierce--;
-          }
-          if (hit) continue;
-          const b = this.boss;
-          const bossHit = b && !b.dead && !q.hitIds.has(b.id) ? this._bossShotHit(q, oldX, oldY) : null;
-          if (bossHit) {
-            if (!q.scoredHit) {
-              this.hits++;
-              q.scoredHit = true;
-            }
-            if (q.explosive) this._explode(q.x, q.y, q.explosive, q.damage, 'player', q.kind, bossHit);
-            else this._damageBoss(q.damage, { ...bossHit, weapon: q.kind });
-            q.hitIds.add(b.id);
-            q.life = 0;
-            continue;
-          }
-          for (const prop of this.props) {
-            if (
-              prop.destroyed ||
-              prop.open > 0.8 ||
-              q.hitIds.has(prop.id) ||
-              !sweep(oldX, oldY, q.x, q.y, q.r, body(prop))
-            )
-              continue;
-            if (!q.scoredHit) {
-              this.hits++;
-              q.scoredHit = true;
-            }
-            if (q.explosive) this._explode(q.x, q.y, q.explosive, q.damage, 'player', q.kind);
-            else this._damageProp(prop, q.damage, q.kind);
-            q.hitIds.add(prop.id);
-            q.life = 0;
-            break;
-          }
-        } else if (
-          this.props.some(
-            (v) =>
-              !v.destroyed &&
-              ['metal', 'crate', 'wall', 'car'].includes(v.type) &&
-              sweep(oldX, oldY, q.x, q.y, q.r, body(v))
-          )
-        ) {
-          q.life = 0;
-          this._emit('hit', { target: 'terrain', x: q.x, y: q.y, material: 'metal', weapon: q.kind });
-        } else if (sweep(oldX, oldY, q.x, q.y, q.r, body(p, p.vehicle ? 0 : 7))) {
-          if (q.explosive) this._explode(q.x, q.y, q.explosive, q.damage, 'enemy', q.kind);
-          else this._hurtPlayer(1, q.x);
-          q.life = 0;
-        }
-        if (terrainHit && q.life > 0) {
-          this._emit('hit', {
-            target: 'terrain',
-            x: q.x,
-            y: q.y,
-            weapon: q.kind,
-            material: terrainHit.material,
-            blocked: false,
-            armored: true,
-          });
-          if (q.explosive) this._explode(q.x, q.y, q.explosive, q.damage, q.team, q.kind);
-          q.life = 0;
-        }
       }
     }
     _hazard(kind, x, y, w, h, warn, active) {
@@ -3558,6 +3693,7 @@
           p.ammo = q.ammo || W[key].ammo;
           p.switching = 0.42;
           p.charge = 0;
+          p.reload = 0;
           this._say('weapon');
         }
       } else if (q.type === 'ammo') {
@@ -3628,6 +3764,8 @@
         ...this.stats,
         secrets: [...this.flags.secrets],
         challenge: this.flags.challenge,
+        openingRoute: this.opening?.completed || null,
+        rooftop: !!(won && this.opening?.rooftop),
         quip: QUIPS.win[Math.floor(this._rand() * QUIPS.win.length)],
       };
       this._emit(won ? 'victory' : 'defeat', {

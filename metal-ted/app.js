@@ -69,6 +69,7 @@
       cleared: !!(r?.cleared || r?.score > 0 || r?.time > 0),
       secrets: Array.isArray(r?.secrets) ? r.secrets : [],
       challenge: !!r?.challenge,
+      ...(m.rooftop && { rooftop: r?.rooftop === true }),
     };
   }
   selected = clamp(Math.floor(finite(stored.selected)), 0, Math.max(0, MISSIONS.length - 1));
@@ -470,7 +471,9 @@
         '   ·   ' +
         (r.score ? points(r.score) + ' PTS  ·  ' + nowTime(r.time) + '  ·  ' + r.rank : 'NOCH KEIN REKORD')
     );
-    text('briefChallenge', (r.challenge ? '✓ ' : '☆ ') + m.challenge + '   ·   ' + m.miniName);
+    const goals = [(r.challenge ? '✓ ' : '☆ ') + m.challenge];
+    if (m.rooftop) goals.push((r.rooftop ? '✓ ' : '☆ ') + m.rooftop.label);
+    text('briefChallenge', [...goals, m.miniName].join('   ·   '));
     if (reset && game) {
       game.reset(m.id);
       game.setViewport(currentLayout?.viewWidth || 960);
@@ -690,12 +693,14 @@
     };
     const last = selected === MISSIONS.length - 1,
       old = records[r.missionId],
+      firstWin = r.won && !rush && !old.cleared,
       record = r.won && !rush && r.score > old.score;
     if (!resultSaved && !rush) {
       old.secrets = [...new Set([...old.secrets, ...r.secrets])];
       if (r.won) {
         old.cleared = true;
         old.challenge ||= r.challenge;
+        if (r.rooftop) old.rooftop = true;
         if (record) {
           old.score = r.score;
           old.rank = r.rank;
@@ -725,12 +730,25 @@
         : 'NOCH HUNGRIG!'
     );
     text('rank', r.won ? r.rank : '!');
+    let routeNote = '';
+    if (firstWin && r.missionId === 'burgerhof') {
+      const tip = r.openingRoute === 'underground'
+        ? 'An der Feuerleiter Sprung halten und oben seitlich feuern.'
+        : r.openingRoute === game.opening.upper.id
+          ? 'Am Gitter nach unten drücken und durch Kanal 9 schleichen.'
+          : 'Feuerleiter mit Sprung oder Kanal 9 mit ↓ am Gitter ausprobieren.';
+      routeNote = ' Tipp für die nächste Runde · ' + tip;
+    }
+    if (r.rooftop && !rush) {
+      const { label, bonus } = game.mission.rooftop;
+      routeNote = '  ✓ ' + label + ' · +' + bonus;
+    }
     text(
       'resultStory',
       r.won
         ? last && !rush
           ? 'Ted sieht die Dose an. „Das ist aber nicht meine Sorte.“'
-          : 'Ted · „' + r.quip + '“'
+          : 'Ted · „' + r.quip + '“' + routeNote
         : game.checkpoint
           ? '„Ich habe neun Leben. Hoffentlich.“ Weiter am Kontrollpunkt.'
           : '„Ich bin offiziell unterfüttert.“'
@@ -849,6 +867,8 @@
         '  ·  ' +
         Math.ceil(p[active === 'grenades' ? 'grenadesXL' : active]) +
         ' s';
+    if (game.mission.rooftop && game.opening.crossing && !game.opening.rooftop && !game._activeGate)
+      task = game.opening.crossing.defended ? '✓ Gegner abgewehrt · Dachende →' : '☆ Vom Dach einen Gegner besiegen';
     const bridge = game.world.bypass;
     if (bridge && !game.rush && !game._activeGate) {
       if (p.x < 1280)

@@ -2,7 +2,7 @@
 
 [Spiel öffnen](../metal-ted.html) · [35 Kartenabschnitte vergleichen](vergleich-karten.jpg) · [35 Kampfphasen vergleichen](vergleich-bosse.jpg)
 
-Stand vom 17. Dezember 2026, ausgehend von `origin/main` bei `20d58a1`. Der Einstieg bleibt `metal-ted.html`. Die fünf Skripte und `campaign.css` müssen beim Kopieren mit im Unterordner `metal-ted` bleiben. Das Spiel läuft direkt im Browser ohne Paketinstallation, Build, Server oder CDN. Die beiden Vergleichsbilder dienen nur der Dokumentation.
+Stand vom 19. Dezember 2026. Der Einstieg bleibt `metal-ted.html`. Die fünf Skripte und `campaign.css` müssen beim Kopieren mit im Unterordner `metal-ted` bleiben. Das Spiel läuft direkt im Browser ohne Paketinstallation, Build, Server oder CDN. Die beiden Vergleichsbilder dokumentieren den Stand vom 17. Dezember.
 
 ## Einstieg und Steuerung
 
@@ -13,7 +13,7 @@ In der Kampagne sind alle sieben Einsätze direkt wählbar. Wer mit den alten Mi
 | Laufen, ducken, Schacht betreten | A und D oder Pfeiltasten, S oder ↓ am Gitter | Linker Stick, am Gitter nach unten |
 | Springen und klettern | Leertaste, W oder ↑. An der Leiter halten | B, an der Leiter halten |
 | Plattform nach unten verlassen | ↓ und Sprung | Linker Stick nach unten und B |
-| Zielen und schießen | Maus und linke Taste, alternativ J | Rechter Stick |
+| Zielen und schiessen | Maus und linke Taste, alternativ J | Rechter Stick |
 | Schalter, Waffenwechsel, ein- und aussteigen | E | Eingeblendete Aktion |
 | Wurf vorsehen und auslösen | Rechte Maustaste, G oder K halten und loslassen | C halten und loslassen |
 | Fahrzeug-Spezial und Miau-Nova | Granatentaste im Fahrzeug, Q oder L für Nova | C im Fahrzeug, N für Nova |
@@ -21,7 +21,19 @@ In der Kampagne sind alle sieben Einsätze direkt wählbar. Wer mit den alten Mi
 
 Zielhilfe und automatisches Feuern sind getrennt einstellbar. Die Kamera folgt dem Höhenwechsel und blickt in Laufrichtung voraus. Im Fahrzeug und beim Bosskampf erweitert sich bei Bedarf der Ausschnitt. Auf Treppen und Rampen zuerst aufspringen. In Dianas Abbruchhaus an der langen gelben Leiter die Sprungtaste gedrückt halten und oben nach rechts über den Kran laufen.
 
-## Kampagne und tatsächliche Abschlüsse
+### Feuern im Lauf und an der Leiter
+
+Halte an der Leiter Sprung und ziele mit der Maus oder dem rechten Stick nach links oder rechts. Auch während des Aufstiegs kannst du weiterfeuern. Wenn du in der Mitte loslässt, fällt Ted. Halte Sprung erneut, solange er noch bei den Sprossen ist. Oben kannst du direkt weiterlaufen.
+
+Ein blauweisser Funke zeigt, wo die Kugel am Schild abgefangen wurde. Von hinten ist der Träger ungeschützt. Auch direkt vor dem Lauf kannst du Gegner und Gegenstände treffen. Beim letzten Schuss siehst du noch den Rückstoss der abgefeuerten Waffe. Die Pistole übernimmt im selben Wechsel.
+
+### Zwei Wege beim Grill und ein freiwilliger Auftrag im Zug
+
+Im **Burgerviertel** läuft ein Licht die Feuerleiter hoch. Oben kannst du beide Wachen mit waagrechtem Feuer abwehren. Am vibrierenden Gitter führt ↓ in Kanal 9. Funken warnen vor dem Dampf. Die 150 Umwegpunkte gibt es beim Verlassen des gewählten Wegs. Nach dem ersten Sieg verrät die Auswertung den anderen Zugang.
+
+Für **Auf dem Zugdach** im Nachtexpress nimm die erste Leiter, besiege von oben einen Gegner und bleibe bis zum Dachende oben. Du darfst über die Kante springen. Ein Absprung auf die untere Strecke vor dem Ende beendet den Versuch. Der Weg über das Dach bringt zusätzlich 350 Punkte. Nach dem Sieg steht der Erfolg unter `records.express.rooftop` in `metal-ted-v1`. Der Auftrag am Gegenzug zählt separat. Du kannst die Mission auch am Boden abschliessen.
+
+## Kampagne und tatsächliche Abschlüsse vom 17. Dezember 2026
 
 Die sieben Hauptläufe unten erreichten in Chrome den Zustand `victory` und die Ergebnisanzeige. Die Zeit ist die gerundete Spielzeit des automatisierten Laufs mit Standard-Seed. Sie ist keine Schätzung für einen ersten menschlichen Durchgang. Die Spalte „Wege“ zählt die zusätzlich zur Hauptroute konfigurierten Abzweigungen.
 
@@ -126,6 +138,40 @@ Die sieben Musikthemen nutzen lokale Web-Audio-Synthese. Kampfdichte, Zwischenbo
 - `ROLES`, `FAMILIES`, `patterns` und `retreats` beschreiben die Figuren. Das Verhalten liegt in `_spawnEnemy`, `_enemyState`, `_updateEnemy`, `_ally`, `_attackEnemy` und `_enemyShoot`.
 - `VEHICLES`, `_interactVehicle`, `_enterVehicle`, `_exitVehicle` und `_special` steuern die Fahrzeuge. `EXTRA_WEAPONS`, `POWER`, `_shoot`, `_updateProjectiles`, `_takePickup` und `_activateNova` steuern Teds Arsenal. Die Kommentare stehen in `QUIPS` und `_say`.
 - `BOSSES`, `_beginBoss`, `_nextBossAttack`, `_updateBoss`, `_machineAttack`, `_breakPart` und `_afterBoss` steuern die Arenen. `_saveCheckpoint`, `retryCheckpoint` und `_finish` halten den Fortschritt fest.
+
+## Abnahme vom 19. Dezember 2026
+
+Ausgangspunkt waren die Git-Blobs `fa68dc3000e1` für [game.js](game.js) und `1c7df55f877a` für [renderer.js](renderer.js). Die fünf Diagnosen wurden vor und nach dem Patch mit Seed 732 ausgeführt. Die Ausgangssuite bestand bereits alle 48 Tests.
+
+| Prüfung | Vorher | Nachher |
+| --- | --- | --- |
+| Schild vor Schütze, normale und umgekehrte Liste | Schaden 1,6 / 0 oder 0 / 10 | Beide Male 1,6 / 0 bei x = 136, ein Treffer |
+| Vier Abstände zur Lampe und zwei zum Stromkasten | 10, 0, 0, 0 und 10, 0 | Alle sechs Schüsse je 10 Schaden, Zielrichtung waagrecht |
+| Letzte Patrone bei MG, Schrot, Rakete und Ladekanone | Pistole, Länge 35, Alter 2 s | Abgefeuerte Waffe, Länge 44, Alter 0 s, Blitz 0,075 s |
+| Erster Aufstieg in Burgerviertel, Chefetage, Nachtexpress und Finale | 121 / 120 / 122 / 126 Sprungbilder und je ein Fallbild | Gleich viele Kletterbilder, direkt aufs Deck, je fünf Schüsse und fünf Herzen |
+| Nachtexpress oben, Burgerviertel oben und unten, Chefetage oben | Siege nach 44 / 51 / 49 / 63 s | Siege nach 44 / 51 / 49 / 65 s. Die Zugwache fällt bei x ≈ 772, der Ausstieg zählt im Sprung über x = 1250. |
+
+### Suchanker und Prüfungen
+
+- **Treffer** · [game.js](game.js) verwendet `_shotContact` für Zielwahl, Lauf und Flug. Auf derselben Strecke gewinnt das kleinste `t`. Nur bei Gleichstand entscheiden zuerst Deckung, dann ein frontaler Schild und zuletzt die stabile Objekt-ID. `_bossShotHit` lässt Schüsse zur offenen Schwachstelle durch die Silhouette. `_travelShot` verbraucht nach Durchschlag oder Reflexion nur den verbleibenden Weg. [Kontakttests](../tests/metal-ted-contacts.test.cjs) prüfen auch die Gegenrichtung, die Rüstung, Materialgeräusche und die Granatenvorschau.
+- **Waffe und Griff** · `_shoot`, `METAL_MUZZLE` und `METAL_LADDER` in [game.js](game.js), `_climbPose`, `SCHUSSABSCHLUSS`, `WAFFEN_CHARAKTER` und `ricochet` in [renderer.js](renderer.js), `_weaponAction` und `rung` in [audio.js](audio.js). [Waffentests](../tests/metal-ted-weapon.test.cjs) und [Leitertests](../tests/metal-ted-ladder.test.cjs) decken Nachgreifen, Wechsel, Schussalter, Tonereignisse und die 13 festen Leitern ab.
+- **Wege** · `rooftop` in [world.js](world.js), `_trackOpening`, `_roofOrigin` und `_markRoute` in [game.js](game.js). Die Referenz auf den laufenden Versuch wird mit dem Geschoss im Kontrollpunkt gesichert. [Routentests](../tests/metal-ted-routes.test.cjs) prüfen auch den verpassten Auftrag, die Begleitdrohne, den Abstieg und wiederholtes Laden. In [app.js](app.js) sind `briefChallenge`, `firstWin` und `routeNote` die Einstiegspunkte.
+- **Browser** · [metal-ted-browser.cjs](../tests/metal-ted-browser.cjs) ruft [metal-ted-browser-checks.cjs](../tests/metal-ted-browser-checks.cjs) auf. `campaignFrames` verwendet die Eingabefolge aus [metal-ted-run.cjs](../tests/metal-ted-run.cjs) mit 25 ms Abstand und trennt Simulationsschritte genau an jeder Eingabe- und Bildgrenze.
+
+Unter Windows mit Node 24.15.0 und Playwright 1.66.0 im Modulpfad ausführen. Die Browserprüfung benötigt lokal installiertes Chrome. Ohne `METAL_FULL_FRAMES` entfallen die 21 vollständigen Bildratenläufe.
+
+```powershell
+node --test "tests/metal-ted*.test.cjs"
+$env:METAL_FULL_FRAMES = '1'
+node tests/metal-ted-browser.cjs
+```
+
+| Bereich | Status | Beobachtung |
+| --- | --- | --- |
+| M1–M4, M6–M9, T8 | Bestanden | 89 Node-Tests einschliesslich der 48 bisherigen. Alle sieben Einsätze, 27 alternative Wege und Wiedereinstieg an sämtlichen 44 Kampagnenkontrollpunkten bis zum Sieg. |
+| A4–A6, A8, T1, T2, T4, alter Rekord aus T5 | Bestanden | Chrome 159 unter Windows mit 1360 × 840 sowie emuliertem Touch bei 390 × 844, 844 × 390 und 360 × 740. Tastatur, Maus, drei Berührungen, Richtungswechsel, Abbruch, Pause und Rückkehr. Alter Rekord mit 8321 Punkten, eigener Dachauftrag und erneutes Laden. Sieben Kampagnenabschlüsse, Boss-Rush und 27 alternative Wege ohne gemeldete JavaScript-Fehler. |
+| P2, sichtbare Rückmeldungen aus P3, zeitgleiche Eingaben | Bestanden | Aufstieg, Schildfunke und Waffenwechsel im Canvas geprüft. Sieben identische Eingabefolgen bei 30, 60 und 120 Hz mit übereinstimmendem Ergebnis, Schüssen, Treffern, Herzen und Kontrollpunkten. Die Frequenzen sind vorgegeben und messen keine Hardwareleistung. |
+| Hörprobe, physische Mobilgeräte, andere Browser, Langzeitlast | Nicht geprüft | Audioereignisse, ausgewählte Klänge und Stummschaltung wurden automatisiert geprüft. Lautstärkeverhältnisse, echte Touchhardware und die dauerhaft erreichbare Bildrate bleiben offen. |
 
 ## Finale und Kontrollpunkte vom 18. Dezember 2026
 

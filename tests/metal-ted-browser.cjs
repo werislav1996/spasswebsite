@@ -34,7 +34,7 @@ async function run() {
     bosses = [];
   const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome', headless: true });
   const errors = [];
-  async function open(width, height, touch = false) {
+  async function open(width, height, touch = false, legacy = true) {
     const page = await browser.newPage({
       viewport: { width, height },
       hasTouch: touch,
@@ -45,7 +45,7 @@ async function run() {
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    await page.addInitScript(() =>
+    if (legacy) await page.addInitScript(() =>
       !localStorage.getItem('metal-ted-v1') && localStorage.setItem(
         'metal-ted-v1',
         JSON.stringify({ selected: 1, records: { burgerhof: { score: 8321, time: 143, rank: 'B' } } })
@@ -60,6 +60,8 @@ async function run() {
     await page.screenshot({ path: path.join(out, name + '.png') });
   }
   try {
+    console.log('Browser', browser.version());
+    await require('./metal-ted-browser-checks.cjs')(open, snap);
     const page = await open(1360, 840);
     await page.click('#missionSelectButton');
     assert.equal(await page.locator('[data-mission]').count(), 7);
