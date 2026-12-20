@@ -27,7 +27,7 @@
       name: 'Dosen-TÜV',
       who: 'Diana',
       goal: 'Prüfe die Etiketten',
-      help: 'Was ist in der Dose? Wähle das passende Symbol. Links ist der Fisch, in der Mitte der Burger, rechts die Socke. Beeil dich, die Dosen rollen weiter!',
+      help: 'Wähle das passende Etikett, solange der Balken läuft. Links Fisch, Mitte Burger, rechts Socke. Bei Fehlern oder Zeitablauf geht die Dose zurück.',
       target: 14,
     },
     {
@@ -41,7 +41,7 @@
       name: 'Sonnenplatz',
       who: 'Lara',
       goal: 'Halte Ted im Licht',
-      help: 'Wechsle mit den drei Tasten auf den sonnigen Platz. Bleib dort, bis das Herz voll ist. Weiche dem Topf aus, bevor Günther landet!',
+      help: 'Spring bei jedem Wechsel ins Licht. Bleib nach der Landung dort, bis der Balken voll ist. Über Günther springen ist erlaubt, am Topf landen kostet das Herz!',
       target: 11,
     },
   ];
@@ -681,6 +681,12 @@
   // Real-time rounds are session-only. A result can be claimed exactly once.
   function createRound(mode, random = Math.random) {
     if (!positive(mode) || mode >= games.length) throw new RangeError('Unbekanntes Minispiel');
+    // Each round has its own supply. Draw without replacement, including the first can.
+    const labels = [];
+    function nextLabel() {
+      if (!labels.length) labels.push(0, 1, 2, 0, 1, 2);
+      return labels.splice(Math.floor(random() * labels.length), 1)[0];
+    }
     const state = {
       mode,
       time: 0,
@@ -696,9 +702,10 @@
       cursor: 17,
       target: 94,
       size: 18,
-      item: Math.floor(random() * 3),
+      item: mode === 2 ? nextLabel() : Math.floor(random() * 3),
       speed: 2.5,
       change: 2.5,
+      duration: 2.5,
       waiting: false,
       selected: -1,
     };
@@ -752,6 +759,10 @@
       }
     }
     // Sixteen sunny spots. Günther descends only after a clear warning.
+    const waveLength = 25 / 16;
+    const warning = 0.44;
+    const hold = 0.43;
+    const epsilon = 1e-10;
     function nextSpot(number) {
       const from = state.sun?.spot ?? 1;
       const spot = (from + 1 + Math.floor(random() * 2)) % 3;
@@ -761,7 +772,10 @@
         from,
         spot,
         plant,
+        warning,
+        hold,
         warm: 0,
+        contact: null,
         blocked: false,
         scored: false,
         phase: 0,
@@ -769,29 +783,74 @@
       };
       state.feedback = 'rustle';
     }
+    function jump(lane) {
+      const r = state;
+      r.sun.moved = true;
+      if (lane === r.lane) return;
+      r.lane = lane;
+      if (!r.sun.scored) r.sun.warm = 0;
+      if (!r.flight) r.takeoff = { time: r.time, lane: r.runner };
+      // Redirect from the current height, even directly over a middle lane.
+      const distance = Math.abs(lane - r.runner);
+      const duration = Math.max(distance * 0.1, r.hop * 0.005);
+      r.flight = duration ? { start: r.time, end: r.time + duration, from: r.runner, height: r.hop } : null;
+      if (!duration) r.takeoff = null;
+    }
+    function moveTo(time) {
+      const r = state, f = r.flight;
+      if (!f) return;
+      if (time >= f.end - epsilon) {
+        r.runner = r.lane;
+        r.hop = 0;
+        r.landedAt = f.end;
+        r.flight = null;
+        return;
+      }
+      const p = (time - f.start) / (f.end - f.start);
+      const arc = Math.max(0, 5 + 3 * Math.abs(r.lane - f.from) - f.height);
+      r.runner = f.from + (r.lane - f.from) * p;
+      r.hop = (1 - p) * (f.height + 4 * arc * p);
+    }
     function sunshine(t, dt) {
-      const wave = Math.min(15, Math.floor((t * 16) / 25));
-      if (wave !== state.sun.number) nextSpot(wave);
-      const a = state.sun;
-      a.phase = (t * 16) / 25 - wave;
-      state.runner += clamp(state.lane - state.runner, -dt * 9, dt * 9);
-      if (a.phase < 0.44 || a.blocked || a.scored) return;
-      if (state.lane === a.plant) {
-        a.blocked = true;
-        hit(false);
-        state.feedback = 'rustle';
-      } else if (a.moved && state.lane === a.spot) {
-        a.warm += dt;
-        if (a.warm >= 0.43) {
-          a.scored = true;
-          hit(true);
-          state.feedback = 'sun';
+      const r = state;
+      // The interval belongs to the pose at its start. Resolve arrivals and
+      // the falling pot at its end, including a landing on the very last tick.
+      let now = t - dt;
+      while (now < t) {
+        const a = r.sun;
+        const end = (a.number + 1) * waveLength;
+        const drop = (a.number + warning) * waveLength;
+        const until = Math.min(t, end, now < drop - epsilon ? drop : end, r.flight?.end ?? end);
+        if (now >= drop - epsilon && !r.flight && a.moved && !a.blocked && !a.scored && r.runner === a.spot) {
+          a.warm += until - now;
+          if (a.warm >= hold - epsilon) {
+            a.warm = hold;
+            a.scored = true;
+            hit(true);
+            r.feedback = 'sun';
+          }
         }
-      } else a.warm = 0;
+        now = until;
+        moveTo(now);
+        if (now >= end - epsilon && a.number < 15) {
+          nextSpot(a.number + 1);
+          continue;
+        }
+        a.phase = now / waveLength - a.number;
+        if (now >= drop - epsilon) a.phase = Math.max(a.phase, warning);
+        if (now >= drop - epsilon && !r.flight && !a.blocked && !a.scored && r.runner === a.plant) {
+          a.blocked = true;
+          a.contact = now;
+          hit(false);
+        }
+      }
     }
     if (mode === 3) deal(0);
     if (mode === 4) {
       state.runner = 1;
+      state.hop = 0;
+      state.flight = null;
+      state.landedAt = -1;
       nextSpot(0);
     }
     function hit(ok) {
@@ -806,14 +865,30 @@
     function sort(ok) {
       hit(ok);
       state.waiting = true;
-      state.change = 0.34;
+      state.feedback = ok ? 'stamp' : 'return';
+      state.change = state.duration = ok ? 0.34 : 1.52;
+    }
+    function conveyor(dt) {
+      const r = state;
+      while (dt + epsilon >= r.change) {
+        dt = Math.max(0, dt - r.change);
+        if (!r.waiting) sort(false);
+        else {
+          r.waiting = false;
+          r.item = nextLabel();
+          r.selected = -1;
+          r.speed = 2.5 - (r.time - dt) * 0.055;
+          r.change = r.duration = r.speed;
+        }
+      }
+      r.change -= dt;
     }
     function input(lane) {
       const r = state;
       if (r.time >= 25 || lane < 0 || lane > 2) return;
       if (!Number.isInteger(lane)) return;
-      if (!mode || mode === 4) r.lane = lane;
-      if (mode === 4) r.sun.moved = true;
+      if (!mode) r.lane = lane;
+      if (mode === 4) jump(lane);
       if (mode === 3 && r.box.phase === 'guess' && r.box.choice === -1) {
         r.box.choice = lane;
         r.box.phase = 'show';
@@ -832,7 +907,7 @@
     function tick(seconds) {
       const r = state;
       if (r.time >= 25 || !Number.isFinite(seconds) || seconds <= 0) return;
-      if (mode >= 3 && seconds > 1 / 30) {
+      if (mode === 3 && seconds > 1 / 30) {
         const length = Math.min(seconds, 25 - r.time);
         for (let left = length; left > 0; left -= 1 / 60) tick(Math.min(left, 1 / 60));
         return;
@@ -864,19 +939,7 @@
         r.cursor = 82 + 63 * Math.sin(r.time * (2.4 + 0.041 * r.time));
       } else if (mode === 3) shuffle(r.time);
       else if (mode === 4) sunshine(r.time, dt);
-      else {
-        r.change -= dt;
-        if (r.change <= 0) {
-          if (!r.waiting) sort(false);
-          else {
-            r.waiting = false;
-            r.item = Math.floor(random() * 3);
-            r.selected = -1;
-            r.speed = 2.5 - r.time * 0.055;
-            r.change = r.speed;
-          }
-        }
-      }
+      else conveyor(dt);
     }
     function finish(s, now) {
       const r = state;

@@ -1368,3 +1368,36 @@ ul.meals {
     padding: 5px;
   }
 }
+.keys button[aria-disabled='true'],
+#miniKeys button[aria-disabled='true'] {
+  filter: saturate(0.35);
+  opacity: 0.7;
+  cursor: default;
+}
+/* Keep the entire key row within reach when the note needs to scroll. */
+@media (orientation: landscape) and (max-height: 385px) {
+  #device {
+    align-self: flex-start;
+  }
+}
+@media (max-height: 540px) and (orientation: portrait) {
+  #miniView {
+    display: flex;
+    flex-direction: column;
+  }
+  #miniView .choices {
+    order: -1;
+    margin: 0 0 8px;
+  }
+}
+@container (max-width: 265px) {
+  .keys button {
+    position: relative;
+  }
+  .keys button::before {
+    content: '';
+    position: absolute;
+    width: min(21cqw, 44px);
+    height: 44px;
+  }
+}

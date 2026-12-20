@@ -4,7 +4,24 @@
   const $ = (id) => document.getElementById(id);
   const screen = $('lcd'),
     draw = new TedPixels(screen);
-  const audio = new TedAudio('pet'),
+  // Suspending Web Audio freezes scheduled notes as well. Give this game's
+  // instruments fresh inputs on pause/mute so old voices cannot resume.
+  class PetAudio extends TedAudio {
+    _mix(initial = false) {
+      if (initial) this.outputs = { song: this.song, sfx: this.sfx };
+      if (this.outputs) {
+        for (const bus of ['song', 'sfx']) {
+          const enabled = bus === 'song' ? this.music : this.effects;
+          if (!initial && !this.paused && enabled) continue;
+          if (!initial) this[bus].disconnect();
+          this[bus] = this.ctx.createGain();
+          this[bus].connect(this.outputs[bus]);
+        }
+      }
+      super._mix(initial);
+    }
+  }
+  const audio = new PetAudio('pet'),
     dialog = $('dialog');
   const glyphs = {
     back: 'M20 12H4m7 7-7-7 7-7',
@@ -94,6 +111,10 @@
     memoryPage = null,
     memoryClock = 0,
     lastMemory = 0;
+  // Only this visit to the living room remembers what Ted just did.
+  let followUp = '',
+    idleTime = 0,
+    petSide = -1;
   function warn(txt) {
     $('warning').hidden = false;
     $('warning').textContent = txt;
@@ -151,7 +172,13 @@
     applySettings();
     persist();
   }
+  function silence() {
+    sounds = [];
+    if (round) round.state.feedback = null;
+    audio.pause(true);
+  }
   function applySettings() {
+    if (!s.effects) sounds = [];
     audio.setMusic(s.music);
     audio.setEffects(s.effects);
     document.body.classList.toggle('reduced', s.reduced);
@@ -161,10 +188,29 @@
     messageTime = seconds;
   }
   function animate(name, len = 1.65, queue = []) {
+    followUp = '';
+    idleTime = 0;
+    rendered = 0;
     pose = name;
     animTime = 0;
     animLength = len;
     sounds = queue;
+  }
+  function idleScene(dt) {
+    if (pose !== 'idle') return;
+    if (s.nature < 0 || s.sleep || s.neglect || Math.min(...s.stats) <= 36 || M.begs(s)) {
+      followUp = '';
+      idleTime = 0;
+      return;
+    }
+    idleTime += dt;
+    const elapsed = idleTime - (followUp ? 0.45 : 5);
+    if (elapsed < 0) return;
+    if (elapsed < 2.5) {
+      return { name: followUp || ['pounce', 'sniff', 'cuddle'][s.nature], p: elapsed / 2.5 };
+    }
+    followUp = '';
+    idleTime = 0;
   }
   function actResult(result) {
     if (!result) return;
@@ -226,6 +272,8 @@
     const feedback = result.text || (result.value !== undefined ? M.names[result.value] + ' +12 · 1 Fischmarke' : text);
     say((result.recovered ? result.recovered + ' ' : '') + feedback + suffix, result.recovered ? 6 : 4);
     animate(action, duration, queue);
+    if (action === 'eat' && s.nature === 1) followUp = 'groom';
+    if (action === 'pet' && s.nature === 2) followUp = 'cuddle';
     audio.play(sound);
     if (bonus && !bonus.startsWith('+')) sounds.push([1.1, 'level']);
     persist();
@@ -249,7 +297,7 @@
       return '<button data-op="care1">' + icon('love') + '«Hast du einen Platz auf dem Schoss?»</button>';
     if (s.litter) return 'Ted scharrt. Unter «Pflege» kannst du das Katzenklo leeren.';
     if (s.nature === 1) return '«War das eine Dose, die da aufgegangen ist?»';
-    if (s.stats[0] >= 80) return 'Er schaut hungrig. Im WG-Buch steht etwas anderes.';
+    if (s.stats[0] >= 80) return 'Ted ist satt. Wer ihn gefüttert hat, steht im WG-Buch.';
     if (!s.playedRounds) return 'Spiel mit der WG und verdiene Fischmarken!';
     if (s.task.count < M.targets[s.task.type]) return 'Heute: ' + M.goals[s.task.type] + '.';
     return 'Schnurrt. Tut so, als wäre es der Kühlschrank.';
@@ -378,7 +426,7 @@
       dialog.querySelector('.close');
     target.focus({ preventScroll: true });
     if (kind === 'pause') {
-      audio.pause(true);
+      silence();
       persist();
     }
   }
@@ -443,8 +491,10 @@
   function start(i) {
     close();
     select(-1);
+    animate('idle', 0);
     round = M.createRound(i);
     round.state.collar = s.collar;
+    round.state.reduced = s.reduced;
     countdown = 2.6;
     $('miniView').hidden = false;
     $('careView').hidden = true;
@@ -475,6 +525,7 @@
     round = null;
     countdown = 0;
     keyLabels();
+    for (const b of keyButtons) b.removeAttribute('aria-disabled');
     $('miniView').hidden = true;
     $('careView').hidden = false;
     $('hud').hidden = true;
@@ -492,8 +543,14 @@
       $('countdown').hidden = !countdown;
       if (old !== Math.ceil(countdown)) audio.play(countdown ? 'click' : 'confirm');
     } else round.tick(dt);
+    if (r.mode === 2) {
+      const locked = String(r.waiting || countdown > 0);
+      if (keyButtons[0].getAttribute('aria-disabled') !== locked) {
+        for (const b of [...keyButtons, ...$('miniKeys').children]) b.setAttribute('aria-disabled', locked);
+      }
+    }
     if (r.feedback) {
-      audio.play(r.feedback === 'catch' && r.mode === 2 ? 'stamp' : r.feedback);
+      audio.play(r.feedback === 'return' ? 'tile' : r.feedback);
       if (r.feedback === 'sun' && r.score % 4 === 0) audio.play('purr');
       r.feedback = null;
     }
@@ -507,6 +564,8 @@
       const score = r.score;
       audio.play(result.record ? 'level' : score ? 'win' : 'deny');
       if (score) animate('happy', 1.55);
+      if (r.mode === 3 && s.nature === 0) followUp = 'peek';
+      if (r.mode === 4 && score && s.nature === 2) followUp = 'stretch';
       show(
         'result',
         result.record ? 'Neuer Rekord!' : score ? 'Geschafft!' : 'Knapp daneben',
@@ -812,7 +871,8 @@
         '<p>Tippe direkt auf Ted zum Kraulen oder auf den Napf zum Füttern. Über das WG-Buch siehst du, wann Ted zuletzt gefressen hat. Er flunkert gern.</p>' +
         '<h3>Der Futterbluff</h3><p>Nach dem Essen verlangt Ted manchmal Nachschlag. Tippe auf die Nachricht, prüfe, wer ihn gefüttert hat, und lenke ihn mit dem Karton ab. Mit dem Glöckchen lockst du ihn gleich nach dem Essen.</p>' +
         '<p>Du kannst ihn auch ermahnen. Unfaire Vorwürfe und Nachgeben verschlechtern die Erziehung. Gut erzogen gibt er schneller auf.</p>' +
-        '<p>Chaos, Gourmet oder Schmuse? Im WG-Buch siehst du, wie eure Erlebnisse Ted prägen. Dort stehen auch Tages- und Wochenauftrag. Im WG-Album findest du Tipps für alle elf Erinnerungen.</p>' +
+        '<p>Chaos, Gourmet oder Schmuse? Im WG-Buch siehst du, wie eure Erlebnisse Ted prägen. Schau auf seine Ohren und Pfoten, wenn er nach dem Spielen oder Fressen zur Ruhe kommt.</p>' +
+        '<p>Im WG-Buch stehen auch Tages- und Wochenauftrag. Im WG-Album findest du Tipps für alle elf Erinnerungen.</p>' +
         '<h3>Endlos und entspannt</h3><p>Drück P für Pause. Bei Abwesenheit sinken die Werte langsamer. Nach acht Stunden übernimmt die WG. Du kannst Ted jederzeit wieder aufpäppeln.</p>' +
         btn('close', 'Zu Ted', 'primary fill'),
     );
@@ -926,6 +986,7 @@
       );
     else if (op === 'erase') {
       s = M.fresh(Date.now());
+      petSide = -1;
       messageTime = 0;
       animate('idle', 0);
       applySettings();
@@ -958,7 +1019,7 @@
     hud();
   }
   function press(i) {
-    if (dialog.open) return;
+    if (hidden || dialog.open || countdown > 0 || round?.state.waiting) return;
     const b = keyButtons[i];
     b.classList.add('down');
     const k = $('miniKeys')?.children[round?.state.mode === 1 ? 0 : i];
@@ -968,7 +1029,9 @@
       k?.classList.remove('pressed');
     }, 105);
     if (round) {
-      if (countdown <= 0) round.input(i);
+      round.input(i);
+      // Show the contact frame and consume its sound before advancing time.
+      if (round.state.mode === 2 || round.state.mode === 4) updateRound(0);
       return;
     }
     if (i === 1) {
@@ -981,10 +1044,18 @@
     }
   }
   if (!document.fullscreenEnabled) document.querySelector('[data-op=fullscreen]').hidden = true;
-  document.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
+  // Judge a touch when it begins. A release after a return or a countdown
+  // belongs to the old can, even if the button is playable again by then.
+  const controls = '[data-key], [data-lane]';
+  document.addEventListener('pointerdown', (e) => {
+    audio.unlock();
+    const b = e.target.closest(controls);
+    if (round && b && e.button === 0) press(Number(b.dataset.key ?? b.dataset.lane));
+  }, { passive: true });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
+    if (round && b.matches(controls) && e.detail) return; // Keep keyboard and assistive clicks.
     audio.unlock();
     if (b.dataset.key !== undefined) press(+b.dataset.key);
     else if (b.dataset.lane !== undefined) press(+b.dataset.lane);
@@ -1002,10 +1073,20 @@
     else if (s.sleep) audio.play('sleep');
     else if (x > 0.61 && y > 0.65) operation('care0');
     else if (x < 0.2 && y > 0.2) operation('care2');
-    else operation('care1');
+    else {
+      petSide = x * screen.width < 74 ? -1 : 1;
+      operation('care1');
+    }
+  });
+  screen.addEventListener('pointermove', (e) => {
+    if (pose === 'pet' && e.buttons && Math.abs(e.movementX) >= 2) petSide = Math.sign(e.movementX);
   });
   document.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.repeat) {
+      if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+      return;
+    }
     audio.unlock();
     if (dialog.open) {
       if (e.key.toLowerCase() === 'p' && popup === 'pause') {
@@ -1060,7 +1141,7 @@
     if (hidden) return;
     hidden = true;
     if (round && !popup) operation('pause');
-    audio.pause(true);
+    else silence();
     persist();
   }
   function resumeHome(paused) {
@@ -1107,6 +1188,7 @@
         tint += dt;
         while (sounds.length && sounds[0][0] <= animTime) audio.play(sounds.shift()[1]);
         if (animTime >= animLength) pose = 'idle';
+        const scene = idleScene(dt);
         if (ts >= nextHud) {
           hud();
           nextHud = ts + 150;
@@ -1114,7 +1196,8 @@
         if (ts >= rendered) {
           const time = s.reduced ? 2.5 : tint;
           const p = s.sleep ? Math.min(1, ((s.night || 20) - s.sleep) / 0.6) : Math.min(1, animTime / (animLength || 1));
-          draw.home(s, time, s.sleep ? 'sleep' : pose, s.reduced ? (s.sleep ? 1 : 0.5) : p);
+          const name = s.sleep ? 'sleep' : scene?.name || pose;
+          draw.home(s, time, name, s.reduced ? (s.sleep ? 1 : 0.5) : scene?.p ?? p, petSide);
           rendered = ts + (s.reduced ? 200 : 65);
         }
         if (ts >= saveAfter) {

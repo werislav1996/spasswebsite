@@ -628,3 +628,305 @@ test('WG prompts wait through sleep and all three new album scenes survive reloa
   s.guest = 8;
   assert.equal(M.visit(s, night)[2], 'Punkt suchen');
 });
+
+// Sunshine: warning, landing and contact are independent instants, even in a single tick.
+const wave = 25 / 16, warning = wave * 0.44;
+const sunny = () => M.createRound(4, () => 0);
+function near(actual, expected) {
+  assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ≠ ${expected}`);
+}
+
+test('a late jump towards the pot only fails on touchdown, then stays lost', () => {
+  const r = sunny(), s = r.state;
+  for (let j = 0; j < 42; j++) r.tick(1 / 60);
+  s.feedback = null;
+  r.input(s.sun.plant);
+  r.tick(1 / 60);
+  assert.equal(s.lane, 0);
+  assert.ok(s.runner > 0 && s.runner < 1 && s.hop > 0);
+  assert.equal(s.sun.blocked, false);
+  assert.equal(s.feedback, null);
+  r.tick(0.8 - s.time);
+  assert.equal(s.runner, 0);
+  assert.equal(s.flight, null);
+  assert.equal(s.hop, 0);
+  assert.equal(s.sun.blocked, true);
+  assert.equal(s.feedback, 'miss');
+  s.feedback = null;
+  r.input(s.sun.spot);
+  r.tick(0.7);
+  assert.equal(s.sun.blocked, true);
+  assert.equal(s.score, 0);
+  assert.equal(s.feedback, null);
+});
+
+test('a resting cat is hit as the pot lands, even without a choice in this wave', () => {
+  const r = sunny(), s = r.state;
+  r.tick(wave + warning - 0.001);
+  assert.equal(s.sun.plant, s.runner);
+  assert.equal(s.sun.moved, false);
+  assert.equal(s.sun.blocked, false);
+  r.tick(0.001);
+  assert.equal(s.sun.blocked, true);
+  r.tick(wave);
+  assert.equal(s.sun.blocked, false);
+  r.tick(25);
+  assert.equal(s.score, 0);
+});
+
+test('two lanes take one arc, then a full 430 ms on the ground for one heart', () => {
+  const r = sunny(), s = r.state;
+  r.input(0);
+  for (let j = 0; j < 40; j++) r.tick(1 / 60);
+  r.input(2);
+  let arrival;
+  for (let j = 0; j < 53 && !s.score; j++) {
+    r.tick(1 / 60);
+    if (s.runner === 2) arrival ??= s.time;
+    else assert.ok(s.hop > 0);
+  }
+  assert.ok(s.time - arrival >= 0.43 && s.time - arrival <= 0.43 + 1 / 60);
+  assert.equal(s.feedback, 'sun');
+  assert.equal(s.score, 1);
+  r.input(2);
+  r.tick(0.25);
+  assert.equal(s.score, 1);
+  // Next wave has the pot in the middle. Crossing its centre in flight is safe.
+  r.tick(wave + warning - s.time);
+  assert.equal(s.sun.plant, 1);
+  r.input(0);
+  r.tick(0.1);
+  near(s.runner, 1);
+  assert.ok(s.hop > 0);
+  assert.equal(s.sun.blocked, false);
+  r.tick(0.1 + 0.123);
+  near(s.sun.warm, 0.123);
+  r.tick(0.307);
+  assert.equal(s.score, 2);
+});
+
+test('only continuous time after the warning and touchdown fills the meter', () => {
+  const r = sunny(), s = r.state;
+  r.input(2);
+  r.tick(warning + 0.05);
+  near(s.sun.warm, 0.05);
+  r.input(2);
+  assert.equal(s.flight, null);
+  r.tick(0.01);
+  near(s.sun.warm, 0.06);
+  r.input(1);
+  r.tick(0.1);
+  assert.equal(s.sun.warm, 0);
+  r.input(2);
+  r.tick(0.1 + 0.4299);
+  near(s.sun.warm, 0.4299);
+  assert.equal(s.score, 0);
+  r.tick(0.0001);
+  assert.equal(s.score, 1);
+  near(s.sun.warm, 0.43);
+});
+
+test('one or two midair corrections preserve position and only the final landing counts', () => {
+  for (const reverseAgain of [false, true]) {
+    const r = sunny(), s = r.state;
+    r.tick(0.7);
+    r.input(0);
+    r.tick(0.04);
+    const x = s.runner, height = s.hop;
+    r.input(2);
+    assert.equal(s.runner, x);
+    near(s.hop, height);
+    r.tick(0.03);
+    assert.ok(s.runner > x && s.hop > 0);
+    if (reverseAgain) r.input(0);
+    assert.equal(s.sun.blocked, false);
+    r.tick(0.65);
+    assert.equal(s.sun.blocked, reverseAgain);
+    assert.equal(s.score, reverseAgain ? 0 : 1);
+  }
+});
+
+test('a jump carries over to a new wave, its input does not', () => {
+  const r = sunny(), s = r.state;
+  r.tick(wave - 0.04);
+  r.input(0);
+  r.tick(0.08);
+  assert.equal(s.sun.number, 1);
+  assert.ok(s.flight && s.hop > 0);
+  assert.equal(s.sun.moved, false);
+  r.tick(warning + 0.1);
+  assert.equal(s.runner, s.sun.spot);
+  assert.equal(s.sun.warm, 0);
+  r.input(s.runner);
+  assert.equal(s.flight, null);
+  r.tick(0.43);
+  assert.equal(s.score, 1);
+});
+
+function seeded(seed) {
+  return () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32);
+}
+
+test('one deliberate tap per wave can earn all 16 hearts at 30, 60 and 120 Hz', () => {
+  assert.equal(M.games[4].target, 11);
+  for (const hz of [30, 60, 120]) {
+    const r = M.createRound(4, seeded(2026));
+    for (let j = 0; j < 25 * hz; j++) {
+      const sun = r.state.sun;
+      if (!sun.moved) r.input(sun.spot);
+      r.tick(1 / hz);
+    }
+    assert.equal(r.state.time, 25);
+    assert.equal(r.state.score, 16);
+  }
+});
+
+const returnTime = 1.52;
+
+test('Dosen-TÜV draws two of each label per bag from its own random stream', () => {
+  function draw(seed) {
+    const r = M.createRound(2, seeded(seed)), labels = [];
+    for (let i = 0; i < 24; i++) {
+      labels.push(r.state.item);
+      r.input(r.state.item);
+      r.tick(0.34);
+    }
+    for (let i = 0; i < labels.length; i += 6)
+      assert.deepEqual(labels.slice(i, i + 6).sort(), [0, 0, 1, 1, 2, 2]);
+    return labels;
+  }
+  const a = draw(123);
+  assert.notDeepEqual(draw(456), a);
+  assert.deepEqual(draw(123), a);
+});
+
+test('one choice and sound per can, with the same return after a mistake or timeout', () => {
+  for (const action of ['stamp', 'mistake', 'timeout']) {
+    const r = M.createRound(2, seeded(23)), s = r.state;
+    const ok = action === 'stamp', duration = ok ? 0.34 : returnTime;
+    const item = s.item, choice = action === 'timeout' ? -1 : (item + Number(!ok)) % 3;
+    if (choice === -1) r.tick(2.5);
+    else r.input(choice);
+    assert.equal(s.waiting, true);
+    assert.equal(s.good, ok);
+    assert.equal(s.feedback, ok ? 'stamp' : 'return');
+    assert.equal(s.duration, duration);
+    near(s.change, duration);
+    s.feedback = null;
+    r.input(item);
+    r.tick(duration - 0.0001);
+    r.input((item + 1) % 3);
+    assert.equal(s.waiting, true);
+    assert.equal(s.item, item);
+    assert.equal(s.selected, choice);
+    r.tick(0.0001);
+    assert.equal(s.waiting, false);
+    assert.equal(s.selected, -1);
+    assert.ok(s.speed < 2.5);
+    near(s.duration, s.speed);
+    near(s.change, s.speed);
+    r.tick(0.1);
+    assert.equal(s.feedback, null);
+    assert.equal(s.waiting, false);
+    assert.equal(s.score, Number(ok));
+  }
+});
+
+test('one large step consumes multiple timeouts and the rest of the next decision', () => {
+  const r = M.createRound(2, seeded(23)), s = r.state;
+  const first = 2.5 + returnTime, second = first + (2.5 - first * 0.055) + returnTime;
+  r.tick(second + 0.125);
+  assert.equal(s.waiting, false);
+  near(s.speed, 2.5 - second * 0.055);
+  near(s.change, s.speed - 0.125);
+  r.input(s.item);
+  r.tick(0.34 + 0.15);
+  near(s.change, s.speed - 0.15);
+  r.input((s.item + 1) % 3);
+  r.tick(returnTime + 0.2);
+  near(s.change, s.speed - 0.2);
+  assert.equal(s.score, 1);
+});
+
+test('Dosen-TÜV preserves the old record and pays each reward tier exactly once', () => {
+  assert.equal(M.games[2].target, 14);
+  for (const [score, fish] of [[0, 0], [1, 1], [6, 1], [7, 2], [13, 2], [14, 3]]) {
+    const r = M.createRound(2, seeded(7)), s = reload(oldSaves.v1);
+    M.away(s, s.saved + 11000);
+    for (let i = 0; i < score; i++) {
+      r.input(r.state.item);
+      r.tick(0.34);
+    }
+    assert.equal(r.finish(s, now), null);
+    r.tick(25);
+    assert.equal(r.state.score, score);
+    const balance = s.fish;
+    assert.equal(r.finish(s, now).fish, fish);
+    assert.equal(s.fish, balance + fish);
+    assert.equal(s.high[2], 19);
+    const paid = reload(s);
+    r.input(r.state.item);
+    r.tick(1);
+    assert.equal(r.finish(s, now), null);
+    assert.deepEqual(s, paid);
+  }
+});
+
+// Count the actual key presses, including ignored presses during the return.
+function strategy(hz, mode, taps = 5, firstSeed = 1) {
+  let full = 0, points = 0;
+  for (let seed = firstSeed; seed < firstSeed + 500; seed++) {
+    const r = M.createRound(2, seeded(seed));
+    let think = 0, picks = 0;
+    for (let j = 0; j < 25 * hz; j++) {
+      if (mode === 'targeted') {
+        if (r.state.waiting) think = 0;
+        else if (++think === 0.6 * hz) {
+          r.input((r.state.item + Number(++picks % 5 === 0)) % 3);
+          think = 0;
+        }
+      } else if (j % (hz / taps) === 0) r.input(mode === 'left' ? 0 : picks++ % 3);
+      r.tick(1 / hz);
+    }
+    assert.equal(r.state.time, 25);
+    full += Number(r.state.score >= 14);
+    points += r.state.score;
+  }
+  return { full, mean: points / 500 };
+}
+
+for (const hz of [30, 60, 120])
+  test('Dosen-TÜV rewards reading the label at ' + hz + ' Hz over 500 seeds', (t) => {
+    const left = strategy(hz, 'left'), cycle = strategy(hz, 'cycle'), targeted = strategy(hz, 'targeted');
+    t.diagnostic(JSON.stringify({ hz, left, cycle, targeted }));
+    assert.ok(left.full <= 25);
+    assert.ok(cycle.full <= 50);
+    assert.ok(targeted.full >= 475);
+  });
+
+test('blind taps at other rates and seeds rarely reach 14 stamps', (t) => {
+  for (const taps of [2, 3, 4, 10, 12]) {
+    const left = strategy(60, 'left', taps, 1001), cycle = strategy(60, 'cycle', taps, 1001);
+    t.diagnostic(JSON.stringify({ taps, left, cycle }));
+    assert.ok(left.full <= 25 && cycle.full <= 50, taps + ' taps/s');
+  }
+});
+
+test('night starts at 20:00 local time and ends once at 07:00 across a date change', () => {
+  const start = new Date(2026, 11, 20, 20).getTime(), morning = new Date(2026, 11, 21, 7).getTime();
+  const s = M.fresh(start - 1);
+  assert.equal(M.special(s, 'night', start - 1), undefined);
+  assert.equal(M.special(s, 'night', start).action, 'sleep');
+  assert.equal(s.sleep, 11 * 3600);
+  M.away(s, morning - 1000);
+  assert.equal(s.sleep, 1);
+  assert.equal(s.task.date, 20261221);
+  const a = reload(s);
+  M.away(a, morning);
+  assert.equal(a.sleep, 0);
+  assert.equal(M.nightSeconds(morning), 0);
+  assert.equal(M.special(a, 'night', morning), undefined);
+  const awake = reload(a);
+  M.away(a, morning);
+  assert.deepEqual(a, awake);
+});

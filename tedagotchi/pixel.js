@@ -132,8 +132,8 @@ window.TedPixels = function TedPixels(canvas) {
     dot(x - 6, y, ink);
     line(x + 5, y, x + 7, y + 1, body);
   }
-  function plant(x, base, style, t) {
-    const a = round(sin(t * 1.25));
+  function plant(x, base, style, t, impact = 0) {
+    const a = round(sin(t * 1.25) + impact * 5);
     function leaf(lx, ly, dx, dy) {
       const endX = lx + dx,
         endY = ly + dy;
@@ -209,6 +209,9 @@ window.TedPixels = function TedPixels(canvas) {
         }
       }
     }
+    flowerpot(x, base);
+  }
+  function flowerpot(x, base) {
     poly([x - 7, base - 11, x + 7, base - 11, x + 5, base, x - 5, base], 0);
     poly([x - 5, base - 9, x + 5, base - 9, x + 3, base - 1, x - 3, base - 1], 4);
     box(x - 3, base - 8, 4, 6, 6);
@@ -348,7 +351,7 @@ window.TedPixels = function TedPixels(canvas) {
       line(x + 7, y - 1, x + 9, y - 4, 0, 2);
     }
   }
-  function tail(t, low) {
+  function tail(t, low, curl = 0) {
     // Each joint follows the previous joint, so the tip leads the flick.
     const wag = sin(t * 2.05) * 3 + Math.pow(Math.max(0, sin(t * 1.1)), 12) * 4;
     const points = [];
@@ -361,7 +364,12 @@ window.TedPixels = function TedPixels(canvas) {
         3 * 94 * p * q * q +
         3 * (58 + low) * p * p * q +
         (59 + low + sin(t * 2.3) * 2) * p * p * p;
-      points.push([x, y]);
+      if (curl) {
+        // From the same root, bring the tip back inside a narrowing loop.
+        const angle = PI * (0.5 + 1.65 * p), radius = 16 - 12 * p;
+        const cx = 29 + 20 * q ** 4 + radius * cos(angle), cy = 81 + radius * sin(angle);
+        points.push([x + (cx - x) * curl, y + (cy - y) * curl]);
+      } else points.push([x, y]);
     }
     for (const [x, y] of points) oval(x, y, 6, 6, 10);
     for (const [x, y] of points) oval(x, y, 5, 5, 13);
@@ -398,7 +406,7 @@ window.TedPixels = function TedPixels(canvas) {
   }
   // Ted's portrait is asymmetric: the left ear sits slightly lower, both lids
   // slope in towards the nose. Keep the same cheek and jaw contour in every pose.
-  function head(x, y, t, pose, wear, p = 0, scale = 1) {
+  function head(x, y, t, pose, wear, p = 0, scale = 1, motion = {}) {
     const x0 = X,
       y0 = Y,
       scene = g;
@@ -409,19 +417,19 @@ window.TedPixels = function TedPixels(canvas) {
     const pet = pose === 'pet',
       curious = pose === 'ask' || pose === 'chaos' || pose === 'sniff',
       eating = pose === 'eat';
-    const tilt = pose === 'cuddle' ? 0.95 : pose === 'chaos' ? -0.6
-      : pet ? Math.max(0, Math.min(1, (p - 0.14) / 0.24, (0.95 - p) / 0.27)) : 0;
-    const blink = pet
+    const tilt = motion.tilt ?? (pose === 'chaos' ? -0.6
+      : pet ? Math.max(0, Math.min(1, (p - 0.14) / 0.24, (0.95 - p) / 0.27)) : 0);
+    const blink = motion.blink ?? (pet
       ? Math.max(0, 1 - Math.abs(0.68 - p) * 5.2)
-      : pose === 'sleep' || pose === 'clean' || pose === 'happy' || pose === 'wake' || pose === 'cuddle'
+      : pose === 'sleep' || pose === 'clean' || pose === 'happy' || pose === 'wake'
         ? 1
         : eating
           ? 0.44 + 0.23 * sin(t * 11)
-          : Math.max(0, 1 - Math.abs((t % 5.7) - 4.1) * 8);
-    const raised = curious || pose === 'box';
-    const earFlick = t % 5.1 < 0.24 || pose === 'refuse';
+          : Math.max(0, 1 - Math.abs((t % 5.7) - 4.1) * 8));
+    const raised = curious || pose === 'box' || pose === 'peek' || pose === 'pounce';
+    const earFlick = (pose !== 'idle' && t % 5.1 < 0.24) || pose === 'refuse';
     for (const k of [-1, 1]) {
-      const q = (k === 1 && earFlick ? 3 : 0) + (pose === 'sleep' ? 3 : 0);
+      const q = (k === 1 && earFlick ? 3 : 0) + (pose === 'sleep' || motion.ear === k ? 3 : 0);
       const h = k === 1 ? -25 : -23;
       poly(
         [
@@ -544,8 +552,9 @@ window.TedPixels = function TedPixels(canvas) {
         oval(k * 10, cy, 5, 3, 10);
         oval(k * 10, cy, 4, 3, 20);
         oval(k * 10, cy, 3, 3, raised ? 21 : 20);
-        oval(k * 10, cy - 1, raised ? 3 : 2, 3, 10);
-        dot(k * 10 - 1, cy - 1, 22);
+        const pupilX = k * 10 + (motion.look || 0), pupilY = cy - 1 + (motion.down || 0);
+        oval(pupilX, pupilY, raised ? 3 : 2, 3, 10);
+        dot(pupilX - 1, pupilY, 22);
         const inner = cy - 1 + lid + round(blink * 4),
           outer = cy - 4 + lid + round(blink * 6);
         poly([k * 3, cy - 5, k * 17, cy - 6, k * 17, outer, k * 10, outer + 1, k * 4, inner + 1], 14);
@@ -567,6 +576,7 @@ window.TedPixels = function TedPixels(canvas) {
       path([-5, 14, -3, 14, 0, 12, 3, 14, 5, 14], 11);
       line(-2, 15, 2, 15, 14);
     }
+    if (motion.lick) oval(0, 15, 2, 2, 17);
     if (wear === 11) {
       poly([-10, -15, -13, -25, -5, -21, 0, -27, 5, -21, 12, -25, 9, -15], 0);
       poly([-8, -16, -10, -22, -5, -19, 0, -24, 5, -19, 9, -22, 7, -16], 8);
@@ -583,24 +593,65 @@ window.TedPixels = function TedPixels(canvas) {
     g.drawImage(face, -40, -36);
     g.restore();
   }
-  function cat(t, pose, p, stage, wear) {
+  // Timings are fractions of a scene. Each gesture has a lead-in, a hold
+  // and a release. The middle frame also works as the reduced-motion still.
+  function gesture(pose, p, side) {
+    const beat = (start, peak, hold, end) =>
+      Math.max(0, Math.min(1, (p - start) / (peak - start), (end - p) / (end - hold)));
+    const lean = beat(0, 0.29, 0.72, 1);
+    if (pose === 'pounce') {
+      const swat = beat(0.36, 0.49, 0.65, 0.88);
+      return {
+        crouch: lean * 0.76 - swat * 0.36, dx: -10 * lean, tilt: 0.4 * lean,
+        look: -2, down: 1, ear: -1, swat, lift: beat(0.25, 0.36, 0.38, 0.49),
+        light: beat(0, 0.12, 0.72, 0.92), dodge: beat(0.4, 0.48, 0.92, 1),
+      };
+    }
+    if (pose === 'peek') {
+      const lift = beat(0.23, 0.42, 0.73, 0.9);
+      return {
+        crouch: 0.46 * lean, dx: 9 * lean, tilt: -0.35 * lift,
+        look: p < 0.57 ? -2 : 2, blink: 0, lift,
+        edge: -3 + 68 * beat(0, 0.23, 0.76, 1) - 11 * lift,
+      };
+    }
+    if (pose === 'sniff') {
+      const sniff = beat(0.22, 0.31, 0.35, 0.43) + beat(0.45, 0.54, 0.59, 0.7);
+      return { reach: 0.69 * lean + 0.23 * sniff, look: 2, down: 1, ear: 1, blink: 0.42 * sniff };
+    }
+    if (pose === 'groom') {
+      const wipe = beat(0.39, 0.57, 0.65, 0.82);
+      return { lift: lean, wipe, lick: p > 0.24 && p < 0.38, dy: 5 * lean,
+        down: 1, tilt: -0.4 * wipe, blink: beat(0.33, 0.46, 0.66, 0.84) };
+    }
+    if (pose === 'cuddle') {
+      return { dx: 8 * side * lean, tilt: side * -lean, ear: side,
+        blink: beat(0.19, 0.36, 0.7, 0.91) };
+    }
+    if (pose === 'stretch') {
+      return { stretch: lean, crouch: 0.67 * lean, dx: 5 * lean,
+        curl: beat(0.11, 0.48, 0.75, 1), blink: beat(0.17, 0.35, 0.64, 0.86) };
+    }
+    return {};
+  }
+  function cat(t, pose, p, stage, wear, side = -1) {
+    const m = gesture(pose, p, side);
     const snooze = pose === 'sleep',
       eat = pose === 'eat',
       clean = pose === 'clean',
       playing = pose === 'happy',
       pet = pose === 'pet',
       refuse = pose === 'refuse';
-    const tilt = round(sin(t * 2.7) * 0.85),
+    const tilt = pose === 'idle' ? 0 : round(sin(t * 2.7) * 0.85),
       pulse = sin(p * PI);
-    const reach = pose === 'sniff' ? 0.62 + sin(t * 3) * 0.06
-      : eat ? Math.min(1, Math.max(0, Math.min(p * 5, (1 - p) * 5))) : 0;
+    const reach = eat ? Math.min(1, Math.max(0, Math.min(p * 5, (1 - p) * 5))) : m.reach || 0;
     const crouch = snooze
       ? sin((p * PI) / 2)
       : pose === 'wake'
         ? Math.max(0, 1 - p * 3)
         : pose === 'tired'
           ? 0.55
-          : 0;
+          : m.crouch || 0;
     const hop = playing ? abs(sin(p * PI * 3)) * 9 : 0;
     const px = X,
       py = Y;
@@ -608,10 +659,11 @@ window.TedPixels = function TedPixels(canvas) {
     Y -= round(hop);
     const rise = round(crouch * 15 + reach * 6 + (2 - stage) * 1.4);
     const hx = 74 + round(reach * 27 - crouch * 5 - (pet ? pulse * 2 : 0) +
-      (refuse ? sin(t * 14) * 3 : 0) - (pose === 'cuddle' ? 7 : 0));
+      (refuse ? sin(t * 14) * 3 : 0) + (m.dx || 0));
     const hy =
-      51 + rise + round(crouch * 6 + reach * (16 + sin(t * 14) * 2) + (clean ? sin(t * 11) * 3 : 0) + tilt);
-    tail(t, crouch * 20);
+      51 + rise + round(crouch * 6 + reach * (16 + (eat ? sin(t * 14) * 2 : 0)) +
+        (clean ? sin(t * 11) * 3 : 0) + tilt + (m.dy || 0));
+    tail(pose === 'idle' ? 0 : t, crouch * 20, m.curl);
     oval(65, 84, 28, 19, 10);
     oval(65, 83, 26, 18, 13);
     oval(61, 82, 22, 16, 14);
@@ -624,9 +676,12 @@ window.TedPixels = function TedPixels(canvas) {
     oval(49, 88, 9, 7, 15);
     line(58, 90, 56, 98, 13, 2);
     paw(55, 100);
+    const leftPaw = m.swat || (m.lift && pose !== 'peek');
+    const rightPaw = m.lift && pose === 'peek';
     if (!snooze) {
       for (const xx of [84, 67]) {
-      const lift = pose === 'chaos' && xx === 84 ? 18 : clean && xx === 67 ? round(pulse * 19) : 0;
+        if (m.stretch || (xx === 67 ? leftPaw : rightPaw)) continue;
+        const lift = pose === 'chaos' && xx === 84 ? 18 : clean && xx === 67 ? round(pulse * 19) : 0;
         box(xx - 6, 85, 13, 14 - lift * 0.5, 11);
         box(xx - 5, 83, 11, 15 - lift * 0.5, 14);
         box(xx - 4, 85, 3, 11 - lift * 0.4, 15);
@@ -637,7 +692,30 @@ window.TedPixels = function TedPixels(canvas) {
       paw(68, 100);
     }
     if (reach < 0.45 && crouch < 0.8) collar(hx, Math.min(93, hy + 22), wear);
-    head(hx, hy, t, pose, wear, p);
+    head(hx, hy, t, pose, wear, p, 1, m);
+    function foreleg(from, x, y) {
+      line(from - 4, 85, x - 4, y - 5, 10, 9);
+      line(from - 3, 85, x - 3, y - 5, 14, 7);
+      paw(x, y);
+    }
+    if (m.light) {
+      const x = 42 - 19 * m.dodge;
+      oval(x, 102, 8 * m.light, 3 * m.light, 8);
+      oval(x, 102, 6 * m.light, 2 * m.light, 9);
+      sparkle(x - 1, 101, round(3 * m.light));
+    }
+    if (pose === 'pounce' && leftPaw)
+      foreleg(67, 68 - 26 * m.swat, 100 - 14 * m.lift + 3 * m.swat);
+    if (pose === 'peek') {
+      carton(87, m.edge, 1.45);
+      if (m.lift) foreleg(84 + 8 * m.lift, 85 + 23 * m.lift, 100 - 43 * m.lift);
+    }
+    if (pose === 'groom' && m.lift)
+      foreleg(67, 68 + 6 * m.lift + 13 * m.wipe, 100 + (hy - 81) * m.lift - 10 * m.wipe);
+    if (m.stretch) {
+      foreleg(67, 68 - 8 * m.stretch, 100 + 6 * m.stretch);
+      foreleg(84, 85 + 8 * m.stretch, 100 + 6 * m.stretch);
+    }
     if (pose === 'chaos') {
       const y = 72 + round(sin(t * 4) * 4);
       line(84, 88, 102, y, 11, 8);
@@ -690,7 +768,7 @@ window.TedPixels = function TedPixels(canvas) {
       box(92, y - 2, 13, 5, 0);
     }
   }
-  function home(s, t, pose, p) {
+  function home(s, t, pose, p, side) {
     const dark = !!PetModel.nightSeconds(Date.now());
     P = dark ? night : day;
     room(t, s.wear, dark);
@@ -701,12 +779,10 @@ window.TedPixels = function TedPixels(canvas) {
       oval(154, 16, 4, 4, 2);
     }
     const min = Math.min(...s.stats);
-    const ask = min <= 36 ? s.stats.indexOf(min) : 0;
-    const wait = t % 17 > 14.8;
+    const ask = s.stats.indexOf(min);
     if (pose === 'idle') {
       if (s.neglect || min < 15) pose = 'tired';
       else if (PetModel.begs(s)) pose = 'ask';
-      else pose = ['chaos', 'sniff', 'cuddle'][s.nature] || (wait ? 'ask' : 'idle');
     }
     const count = Math.max(0, Math.min(3, Math.round((s.stats.reduce((a, b) => a + b, 0) / 400) * 3)));
     for (let i = 0; i < 3; i++) heart(19 + i * 17, 7, i < count, i === 1 ? 1 : 0);
@@ -715,7 +791,7 @@ window.TedPixels = function TedPixels(canvas) {
       full = s.stats[0] > 79 || (eating && p < 0.85);
     const x = 118 + (pose === 'refuse' ? round(12 * sin(PI * p)) : 0);
     if (eating) bowl(x, full, t, false);
-    cat(t, pose, p, PetModel.age(s).step, s.collar === false ? -2 : s.wear[3]);
+    cat(t, pose, p, PetModel.age(s).step, s.collar === false ? -2 : s.wear[3], side);
     if (eating) {
       // Front rim stays in front of the chin while Ted leans over the bowl.
       box(x - 13, 94, 27, 2, 0);
@@ -724,7 +800,7 @@ window.TedPixels = function TedPixels(canvas) {
       box(x - 10, 96, 15, 5, 5);
       box(x - 8, 96, 3, 4, 7);
     }
-    if (!eating) bowl(x, full, t, ask === 0 && min < 38 && !s.sleep);
+    if (!eating) bowl(x, full, t, ask === 0 && min <= 36 && !s.sleep);
     if (pose === 'box') {
       const bounce = sin(Math.min(1, p * 2) * PI) * 7;
       carton(73, 104 + round(Math.max(0, 1 - p * 6) * 30 - bounce), 2, true);
@@ -748,10 +824,9 @@ window.TedPixels = function TedPixels(canvas) {
         const y = 51 + round(sin(t * 12));
         path([x, y, x + 3, y + 4, x, y + 8, x + 3, y + 12], 1, 2);
       }
-    } else if (['idle', 'ask', 'tired', 'refuse', 'sniff', 'cuddle', 'chaos'].includes(pose)) {
-      if (min <= 36 || PetModel.begs(s)) thought(t, PetModel.begs(s) ? 0 : ask);
-      else if (pose === 'cuddle') heart(102, 22 + sin(t * 3), true, 0);
-      else if (pose === 'sniff' || pose === 'ask') thought(t, 0);
+    } else if (['idle', 'ask', 'tired', 'refuse'].includes(pose)) {
+      if (min <= 36) thought(t, ask);
+      else if (PetModel.begs(s)) thought(t, 0);
     }
     if (pose === 'sleep') {
       for (let i = 0; i < 3; i++) {
@@ -880,9 +955,9 @@ window.TedPixels = function TedPixels(canvas) {
   }
   function sunshineGame(r) {
     const a = r.sun,
-      t = r.time;
+      t = r.reduced ? 1 : r.time;
     const toX = (lane) => 31 + lane * 51;
-    const travel = Math.min(1, a.phase / 0.41);
+    const travel = r.reduced ? 1 : Math.min(1, a.phase / 0.41);
     const sun = toX(a.from + (a.spot - a.from) * (0.5 - 0.5 * cos(travel * PI)));
     box(0, 14, 164, 76, 3);
     for (let i = 0; i < 3; i++) {
@@ -909,26 +984,110 @@ window.TedPixels = function TedPixels(canvas) {
     oval(light, 29, 6, 6, 9);
     const pot = toX(a.plant);
     shadow(pot, 93, 13);
-    const down = Math.min(1, Math.max(0, (a.phase - 0.16) / 0.28));
-    plant(pot, round(54 + 38 * down), 6, t);
-    if (a.phase < 0.44) path([pot - 5, 72, pot, 77, pot + 5, 72], 0, 2);
+    const warned = a.phase < a.warning;
+    const down = r.reduced ? Number(!warned) : Math.min(1, Math.max(0, (a.phase - 0.16) / (a.warning - 0.16)));
+    const touch = a.blocked ? r.time - a.contact : Infinity;
+    const wobble = !r.reduced && touch < 0.32 ? sin(touch * 32) * (1 - touch / 0.32) : 0;
+    plant(pot, round(54 + 38 * down), 6, 0, wobble);
     const x = toX(r.runner);
-    const hop = abs(sin(r.runner * PI)) * 9;
-    oval(x, 83 - hop, 14, 9, 10);
-    oval(x, 82 - hop, 13, 8, 14);
-    oval(x - 8, 90 - hop, 5, 3, 13);
-    oval(x + 8, 90 - hop, 5, 3, 13);
-    head(x, 68 - hop, t, a.scored ? 'happy' : a.blocked ? 'refuse' : 'idle', -2, 0, 0.68);
+    const hop = r.reduced ? (r.flight ? 4 : 0) : r.hop;
+    const bend = r.reduced || r.flight ? 0 : 3 * Math.max(0, 1 - (r.time - r.landedAt) / 0.12);
+    if (!r.reduced && r.takeoff && r.time - r.takeoff.time < 0.18) {
+      const foot = toX(r.takeoff.lane);
+      oval(foot, 96, 3, 2, 2);
+      for (const k of [-1, 0, 1]) oval(foot + k * 3, 92 + abs(k), 1, 1, 2);
+    }
+    if (r.flight) shadow(x, 94, 13);
+    oval(x, 83 - hop + bend, 14 + bend, 9 - bend, 10);
+    oval(x, 82 - hop + bend, 13 + bend, 8 - bend, 14);
+    oval(x - 8 - bend, 90 - hop, 5, 3, 13);
+    oval(x + 8 + bend, 90 - hop, 5, 3, 13);
+    head(x, 68 - hop + bend, t, a.scored ? 'happy' : a.blocked ? 'refuse' : 'idle', -2, 0, 0.68,
+      a.blocked ? { ear: -1, blink: !r.reduced && touch < 0.1 ? 1 : 0 } : {});
+    if (a.blocked) flowerpot(pot, 92);
     for (let i = 0; i < 3; i++) {
       const y = toX(i);
       box(y - 11, 103, 22, 4, 4);
-      if (i === a.spot) box(y - 11, 103, Math.min(22, (22 * a.warm) / 0.43), 4, 0);
+      if (i === a.spot) box(y - 11, 103, floor(22 * a.warm / a.hold), 4, 0);
     }
-    if (a.scored) heart(x, 31, true, 0);
-    if (a.blocked) {
-      line(pot - 4, 34, pot + 4, 42, 0, 2);
-      line(pot + 4, 34, pot - 4, 42, 0, 2);
+    if (a.scored) heart(x, 29, true, 0);
+    if (warned) {
+      const arrow = pot + (a.plant === 2 ? -17 : 17);
+      box(arrow - 2, 23, 5, 9, 0);
+      poly([arrow - 6, 29, arrow + 6, 29, arrow, 36], 0);
+      line(arrow, 25, arrow, 32, 9);
     }
+    if (a.blocked) cross(pot, 34);
+  }
+  function cross(x, y) {
+    line(x - 4, y - 4, x + 4, y + 4, 0, 3);
+    line(x + 4, y - 4, x - 4, y + 4, 0, 3);
+  }
+
+  function canGame(r, lanes) {
+    const stamped = r.waiting && r.good, returning = r.waiting && !r.good;
+    const progress = 1 - r.change / r.duration;
+    const part = (start, end) => Math.max(0, Math.min(1, (progress - start) / (end - start)));
+    const slide = r.reduced ? 0 : returning ? -57 * part(0.26, 0.78) : stamped ? 105 * part(0.35, 1) : 0;
+    const x = 82 + round(slide);
+    const open = returning ? (r.reduced ? 1 : Math.min(part(0.09, 0.3), 1 - part(0.8, 1))) : 0;
+
+    // The return shutter opens before the belt reverses, then covers the can.
+    box(2, 18, 46, 49, 0);
+    box(4, 20, 42, 45, 3);
+    box(5, 21, 40, 44, 1);
+    box(0, 65, W, 11, 1);
+    box(0, 67, W, 7, 3);
+    for (let i = -15; i < W + 15; i += 15) {
+      const axle = i + (round(slide) % 15);
+      oval(axle, 70, 4, 4, 1);
+      oval(axle, 70, 2, 2, 5);
+    }
+    head(137, 44, r.reduced ? 1 : r.time, 'box', -2, 0, 0.72, {
+      look: Math.max(-2, Math.min(2, round(-1 + slide / 29))), down: 1,
+    });
+    for (const k of [-1, 1]) paw(137 + k * 12, 64);
+
+    box(x - 18, 27, 37, 38, 0);
+    box(x - 16, 29, 33, 34, 4);
+    box(x - 16, 34, 33, 24, 7);
+    box(x - 14, 59, 25, 2, 6);
+    oval(x, 27, 18, 4, 0);
+    oval(x, 27, 15, 2, 5);
+    oval(x, 27, 6, 1, 1);
+    drawChoice(r.item, x, 46);
+    const door = round(43 * (1 - open));
+    box(5, 21, 40, door, 4);
+    for (let i = 1; i < door - 2; i += 6) {
+      box(6, 21 + i, 38, 1, 5);
+      box(6, 22 + i, 38, 1, 2);
+    }
+    if (door > 3) box(5, 17 + door, 40, 4, 0);
+
+    if (stamped) {
+      const lift = r.reduced ? 0 : round(14 * part(0.14, 0.36));
+      box(78, 14 - lift, 9, 11, 0);
+      box(69, 21 - lift, 27, 7, 0);
+      box(71, 22 - lift, 23, 3, 8);
+      oval(x + 12, 54, 9, 9, 0);
+      oval(x + 12, 54, 7, 7, 9);
+      path([x + 7, 53, x + 10, 56, x + 16, 50], 0, 2);
+    } else if (returning) {
+      cross(107, 25);
+      path([63, 19, 55, 24, 63, 29], 0, 2);
+      box(56, 23, 18, 3, 0);
+    } else {
+      box(50, 18, 64, 3, 3);
+      box(50, 18, 64 * r.change / r.duration, 3, 0);
+    }
+    lanes.forEach((a, i) => {
+      const answer = r.waiting && i === r.item;
+      box(a - 19, 80, 39, 24, 0);
+      box(a - 17, 82, 35, 20, answer ? 9 : r.waiting ? 4 : 7);
+      drawChoice(i, a, 92);
+      if (answer) path([a + 6, 84, a + 9, 87, a + 15, 81], 0, 2);
+      if (returning && i === r.selected) cross(a + 12, 86);
+    });
   }
   // Eight separate, replayable pixel scenes. These use the live Ted renderer,
   // never photos, CSS silhouettes or screenshots of game states.
@@ -1013,7 +1172,7 @@ window.TedPixels = function TedPixels(canvas) {
       for (let i = 0; i < 18; i++) oval(90 + (i * 31) % 40, 101 + i % 8, 2, 1, 23);
     } else if (index === 10) {
       room(t, [2, -1, -1, -1], false);
-      cat(t, 'cuddle', 0, 2, -2);
+      cat(t, 'cuddle', 0.5, 2, -2);
       box(105, 79, 38, 25, 23);
       box(106, 80, 36, 23, 26);
       box(102, 75, 44, 7, 24);
@@ -1107,30 +1266,8 @@ window.TedPixels = function TedPixels(canvas) {
       box(u, 87, 1, 12, 5);
     } else if (r.mode === 3) boxGame(r);
     else if (r.mode === 4) sunshineGame(r);
-    else {
-      box(0, 65, W, 5, 1);
-      box(0, 70, W, 6, 3);
-      for (let x = -15; x < 175; x += 15) {
-        oval(x + (round(t * 20) % 15), 70, 4, 4, 1);
-        oval(x + (round(t * 20) % 15), 70, 2, 2, 5);
-      }
-      const x = r.waiting ? 82 + (1 - r.change / 0.34) * 68 : 82;
-      box(x - 18, 27, 37, 37, 0);
-      box(x - 16, 29, 33, 33, 4);
-      box(x - 16, 34, 33, 24, 7);
-      oval(x, 27, 18, 4, 0);
-      oval(x, 27, 15, 2, 5);
-      oval(x, 27, 6, 1, 1);
-      drawChoice(r.item, x, 46);
-      box(50, 18, 64, 3, 3);
-      box(50, 18, r.waiting ? 0 : (64 * r.change) / r.speed, 3, 0);
-      lanes.forEach((a, i) => {
-        box(a - 19, 80, 39, 24, 0);
-        box(a - 17, 82, 35, 20, r.selected === i ? 3 : 5);
-        drawChoice(i, a, 92);
-      });
-    }
-    if (r.fx > 0) {
+    else canGame(r, lanes);
+    if (r.fx > 0 && r.mode !== 2 && r.mode !== 4) {
       if (r.good)
         for (let i = 0; i < 4; i++) sparkle(22 + i * 39, 30 + sin(t * 5 + i) * 9, round(r.fx * 10), 1);
       else {
