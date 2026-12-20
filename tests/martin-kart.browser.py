@@ -1,4 +1,5 @@
-"""Run with python tests/martin-kart.browser.py and Playwright plus Chrome."""
+"""Playwright + Chrome. Set MARTIN_KART_SCREENSHOTS to a directory for finish photos."""
+from os import getenv
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -34,6 +35,11 @@ with sync_playwright() as pw:
     def frame():
         page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))")
         assert not errors, errors
+
+    def capture(view, name):
+        if folder := getenv("MARTIN_KART_SCREENSHOTS"):
+            Path(folder).mkdir(parents=True, exist_ok=True)
+            view.screenshot(path=Path(folder) / f"{name}.png")
 
     load()
     page.locator("#cupMode").click()
@@ -89,6 +95,34 @@ with sync_playwright() as pw:
             assert page.locator("#photo").is_visible()
         click("#resultMenuButton")
         print(cup["name"], "passed", flush=True)
+    # A shared win splits 5 + 3 equally, even when the second finisher is the player.
+    click("#startButton")
+    page.evaluate("""()=>{
+      const g=__KART_APP__.game;g.phase='racing';g.time=122;
+      g._finishRacer(g.racers.find(r=>!r.isPlayer));g._finishRacer(g.player);g._endRace();
+    }""")
+    frame()
+    click("#skipScene")
+    assert page.locator("#cupTable .points strong").all_inner_texts() == ["4 P.", "4 P.", "2 P.", "1 P."]
+    assert page.locator("#cupTable .points b").all_inner_texts() == ["1.", "1.", "3.", "4."]
+    assert page.locator("#resultRankings .result-row span:first-child").all_inner_texts()[:3] == ["1.", "1.", "3."]
+    assert page.locator("#sprintButton").is_hidden()
+    # A tie in the last race must not award the cup to the first ID alone.
+    for i in range(1, len(order)):
+        click("#againButton")
+        page.evaluate("""final=>{
+          const a=__KART_APP__,g=a.game;g.phase='racing';g.time=122;
+          a.prefs.effects=final;
+          g._finishRacer(g.player);g._finishRacer(g.racers.find(r=>!r.isPlayer));g._endRace();
+        }""", i == len(order) - 1)
+        if i == len(order) - 1:
+            page.wait_for_function("__KART_APP__.renderer.podium.visible")
+            assert page.evaluate("""()=>{const [a,b]=__KART_APP__.renderer.plinths;
+              return a.base.scale.y===b.base.scale.y && a.sign.material===b.sign.material}""")
+            assert "&" in page.locator("#raceTag").inner_text()
+        click("#skipScene")
+    assert page.locator("#cupTable .points b").all_inner_texts()[:3] == ["1.", "1.", "3."]
+    assert page.locator("#cupPodium [data-rank='1']").count() == 2
     load()
     assert page.evaluate("Object.keys(__KART_APP__.prefs.awards).length") == 4
     assert page.evaluate("__KART_APP__.prefs.custom") == 123
@@ -134,7 +168,7 @@ with sync_playwright() as pw:
         g.update(1/30,g.getAIInput());
       }
       a.prefs.effects=true;
-      return [g.result.finished,g.result.lapTimes.length,g.run.length,g.time,g.player.stats]
+      return [g.result.finished,g.result.lapTimes.length,g.run.length,g.result.time,g.player.stats]
     }""")
     assert result[0] and result[1] == 3 and result[2] > 2000 and result[4]["tricks"] > 0, result
     page.wait_for_function("document.querySelector('#raceTag').innerText.includes('WIEDERHOLUNG')")
@@ -142,7 +176,7 @@ with sync_playwright() as pw:
     assert page.evaluate("""()=>{const a=__KART_APP__,g=a.game,v=a.renderer.lastGame;
       return a.screen==='finish'&&g.phase==='finished'&&v!==g&&v.time<g.time&&v.player!==g.player}""")
     assert page.evaluate("""()=>{const a=__KART_APP__,g=a.game;a.prefs.effects=false;
-      return [g.run.length,g.time,g.player.stats]}""") == result[2:]
+      return [g.run.length,g.player.finishTime,g.player.stats]}""") == result[2:]
     click("#skipScene")
     load()
     click("#trialMode")
@@ -150,6 +184,7 @@ with sync_playwright() as pw:
     assert page.evaluate("__KART_APP__.game.ghost.length") == result[2]
     assert page.evaluate("__KART_APP__.prefs.bests['burgerhof:ted:route4:handling6:trial'].time") == result[3]
     assert page.evaluate("JSON.parse(localStorage.getItem('martin-kart-v1:ghost:burgerhof:ted:route4:handling6:trial')).run.length") == result[2]
+    assert page.evaluate("JSON.parse(localStorage.getItem('martin-kart-v1:ghost:burgerhof:ted:route4:handling6:trial')).time") == result[3]
     assert page.evaluate("__KART_APP__.prefs.bests['burgerhof:ted:route4:trial'].time") == 81
     assert page.evaluate("JSON.parse(localStorage.getItem('martin-kart-v1:ghost:burgerhof:ted:route4:trial')).run.length") == 8
     assert page.locator("#mapCaption").inner_text() == "GEIST AKTIV"
@@ -325,6 +360,131 @@ with sync_playwright() as pw:
     assert not errors, errors
     page.evaluate("__KART_APP__.menu()")
     print("Chassis, motion cues, lap event and reduced motion passed.",flush=True)
+
+    def photo_finish(view, track, touch=False):
+        def activate(selector):
+            control = view.locator(selector)
+            if touch:
+                control.tap()
+            else:
+                control.click()
+
+        activate("#toTitle")
+        activate("#singleMode")
+        activate("#wgCup" if track == "zuerichsee" else "#burgerCup")
+        activate(f"[data-track={track}]")
+        activate("[data-character=martin]")
+        activate("#two")
+        view.locator("#secondDriver").select_option("ted")
+        activate("#settingsButton")
+        view.locator("#effectsSetting").set_checked(not touch)
+        view.locator("#soundSetting").set_checked(not touch)
+        activate("#settingsDone")
+        activate("#startButton")
+        if not touch:
+            view.keyboard.press("Enter")
+            view.keyboard.down("w")
+            view.keyboard.down("ArrowUp")
+            assert view.evaluate("__KART_APP__.input.throttle && __KART_APP__.input.second.throttle")
+        # Prepare positions only. Two keyboard players in the desktop run. In touch
+        # emulation the two-player driving layout is keyboard-only, so feed both pedals.
+        drive_finish = """({touch,tie})=>{
+          const a=__KART_APP__,g=a.game,t=g.track,p=t.start,X=Math.sin(p.yaw),Z=Math.cos(p.yaw);
+          g.phase='racing';g.time=100;g._accumulator=0;a.renderer.cameraReady=false;
+          const field=[g.player,g.second,...g.racers.filter(r=>r!==g.player&&r!==g.second)];
+          for(const [i,r] of field.entries()){
+            const d=tie&&i<2?.075:[2.37,touch?2.73:2.49,28,36][i],o=i%2*3,x=p.x+Z*o-X*d,z=p.z-X*o-Z*d;
+            const q=t.project(x,z,0),progress=(q.s>t.length/2?2:3)*t.length+q.s;
+            Object.assign(r,{x,y:q.y,z,s:q.s,_prevS:q.s,yaw:p.yaw,_moveYaw:p.yaw,
+              offset:q.offset,speed:30,_projectIndex:q.index,progress,_geometricProgress:progress,
+              _legalProgress:progress,_nextGate:3*t.checkpointCount,_completedLaps:2,
+              lap:3,lapTimes:[33,33],_lapStarted:66});
+            g._syncSurface(r);
+          }
+          if(tie){g.update(1/120,{});return;}
+          const input=touch?{throttle:1,second:{throttle:1}}:a.input;
+          for(let i=0;i<10;i++)g.update(1/120,input);
+          if(touch)g.pause(true);
+        }"""
+        view.evaluate(drive_finish, {"touch": touch, "tie": False})
+        if touch:
+            # Inspect both real viewports between the two crossing steps.
+            view.wait_for_function("""document.querySelector('#raceNotice').hidden&&
+                document.querySelector('#splitHUD b').innerText.includes('ZIEL')""")
+            assert view.locator("#splitHUD").is_visible()
+            assert view.evaluate("""()=>{const a=__KART_APP__,g=a.game;
+              return a.screen==='playing'&&g.player.finished&&!g.second.finished&&!g.photo&&
+                a.renderer.lastGame===g&&!!a.renderer.secondCamera&&!a.audio.enabled}""")
+            capture(view, track + "-split")
+            view.evaluate("""()=>{const g=__KART_APP__.game;g.pause(false);
+              g.update(1/120,{throttle:1,second:{throttle:1}})}""")
+        else:
+            view.keyboard.up("w")
+            view.keyboard.up("ArrowUp")
+        view.wait_for_function("""()=>{const a=__KART_APP__,g=a.game;
+          return a.screen==='finish'&&a.renderer.lastGame.time===g.finishFrame?.time&&
+            document.querySelector('#raceTag').innerText.toLowerCase().includes('fotofinish')}""")
+        assert view.locator("#raceTag").is_visible() and view.locator("#splitHUD").is_hidden()
+        assert view.locator("#finishStill").is_visible()
+        gap = view.evaluate("Math.round(__KART_APP__.game.photoFinish.gap*1000)")
+        assert gap == (10 if touch else 3), gap
+        label = f"martin gewinnt mit {gap} ms"
+        assert label in view.locator("#raceTag").inner_text().lower()
+        assert view.evaluate("""()=>{const a=__KART_APP__,g=a.game,v=a.renderer,f=v.lastGame;
+          const screen=id=>v.models.get(id).root.position.clone().project(v.finishCamera);
+          const winner=screen('martin'),runnerUp=screen('ted');
+          return !v.models.get('martin').salute&&v.finishCamera.isOrthographicCamera&&Math.abs(winner.x)<1e-6&&runnerUp.x<0&&
+            runnerUp.x>-1&&Math.abs(winner.y)<1&&Math.abs(runnerUp.y)<1&&
+            f!==g&&f.time===g.player.finishTime&&f.racers.length===g.racers.length&&
+            f.racers.find(r=>r.id==='martin').finished&&!f.racers.find(r=>r.id==='ted').finished&&
+            v.reducedMotion===!a.prefs.effects&&v.metrics.drawCalls>0}""")
+        capture(view, track + "-fotofinish")
+        if touch:
+            activate("#skipScene")
+        else:
+            view.wait_for_function("""()=>{const v=__KART_APP__.renderer,g=v.lastGame;
+              return !!g.salute && g.time>g.player.finishTime && v.models.get('martin').salute}""")
+            capture(view, track + "-jubel")
+            view.keyboard.press("Space")
+        assert view.locator("#resultGap").is_visible() and label in view.locator("#resultGap").inner_text().lower()
+        assert view.locator("#finishStill").is_hidden()
+        assert view.locator("#photo").is_visible() and view.locator("#sprintButton").is_visible()
+        assert "martin" in view.locator("#resultRankings .result-row").first.inner_text().lower()
+        capture(view, track + "-ergebnis")
+        saved = "JSON.stringify([__KART_APP__.cup,__KART_APP__.prefs.bests,{...localStorage}])"
+        before = view.evaluate(saved)
+        lanes = []
+        for attempt in (1, 2):
+            activate("#sprintButton")
+            assert view.evaluate("__KART_APP__.game.sprint") == attempt
+            lanes.append(view.evaluate("__KART_APP__.game.player.offset-__KART_APP__.game.second.offset"))
+            assert view.evaluate("""()=>{
+              const g=__KART_APP__.game;
+              if(g.racers.length!==2||g.result||g.photoFinish||g.finishFrame)return false;
+              for(let i=0;i<2400&&g.phase!=='finished';i++)
+                g.update(1/30,{...g.getAIInput(g.player),second:g.getAIInput(g.second)});
+              return g.result?.rankings.every(r=>r.finished);
+            }""")
+            activate("#skipScene")
+            assert view.evaluate(saved) == before
+        assert lanes[0]*lanes[1] < 0, lanes
+        activate("#againButton")
+        assert view.evaluate("""()=>{const g=__KART_APP__.game;
+          return !g.sprint&&g.racers.length===4&&g.player.lap===1&&!!g.second&&!g.result}""")
+        if not touch:
+            view.keyboard.press("Enter")
+            view.evaluate(drive_finish, {"touch": False, "tie": True})
+            view.wait_for_function("!document.querySelector('#finishStill').hidden")
+            assert view.evaluate("__KART_APP__.game.photoFinish.gap===0")
+            assert "Zeitgleich" in view.locator("#raceTag").inner_text()
+            capture(view, track + "-gleichstand")
+            view.keyboard.press("Space")
+            assert view.locator("#resultRankings .result-row span:first-child").all_inner_texts()[:3] == ["1.", "1.", "3."]
+        view.evaluate("__KART_APP__.menu()")
+        assert not errors, errors
+        print(track, "photo finish, two practice sprints and full restart passed.", flush=True)
+
+    photo_finish(page, "burgerhof")
     # Touch targets in a separate profile and graceful recovery from malformed storage.
     mobile = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, reduced_motion="reduce")
     mobile.on("pageerror", lambda error: errors.append(str(error)))
@@ -370,6 +530,7 @@ with sync_playwright() as pw:
         assert mobile.evaluate("__KART_APP__.game.player.boostKind==='trick'")
         assert mobile.locator("#toast").inner_text() == "Saubere Landung. Trick-Boost!"
         mobile.evaluate("__KART_APP__.menu()")
+    photo_finish(mobile, "zuerichsee", touch=True)
     assert not errors, errors
     print("Mirrored three-touch tricks, pause in flight, landing and malformed save recovery passed.")
     browser.close()

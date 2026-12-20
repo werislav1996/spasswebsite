@@ -149,6 +149,208 @@ for(const [time,open] of [[.3,false],[3,true]]){
  }
 }
 console.log('7 route types, 15 missed entrances, recoveries, lap validation and a mirrored split race passed');
+// Start on separate lanes relative to the real finish plane, independently of the road projection.
+const tick=1/120,gas={throttle:1,second:{throttle:1}};
+const line=(t,r)=>(r.x-t.start.x)*Math.sin(t.start.yaw)+(r.z-t.start.z)*Math.cos(t.start.yaw);
+function approachLine(g,r,d,offset=0,lap=3){
+ const t=g.track,p=t.start,X=Math.sin(p.yaw),Z=Math.cos(p.yaw);
+ const x=p.x+Z*offset-X*d,z=p.z-X*offset-Z*d,q=t.project(x,z,0);
+ const progress=(lap-(q.s>t.length/2?1:0))*t.length+q.s;
+ Object.assign(r,{x,y:q.y,z,s:q.s,_prevS:q.s,yaw:p.yaw,_moveYaw:p.yaw,speed:30,offset:q.offset,
+  _projectIndex:q.index,progress,_geometricProgress:progress,_legalProgress:progress,
+  _nextGate:lap*t.checkpointCount,_completedLaps:lap-1,lap});
+ g._syncSurface(r);
+}
+function duel(a,b,trackId='burgerhof'){
+ const g=race({trackId,character:'martin',second:'ted'});
+ g.time=100;
+ for(const [i,r] of [g.player,g.second].entries()){
+  approachLine(g,r,i?b:a,3*i);
+  r.lapTimes=[33,33];r._lapStarted=66;
+ }
+ return g;
+}
+const near=(actual,expected,label)=>assert(Math.abs(actual-expected)<1e-9,label+' '+actual+' vs '+expected);
+function observeFinish(g){
+ const events=[];
+ g.onEvent=e=>{if(e.type==='finish')events.push([e.racerId,e.position,e.time]);if(e.type==='end')events.push('end');};
+ return events;
+}
+function checkOrder(g,events,ids,places=ids.map((_,i)=>i+1)){
+ const order=ids.map((id,i)=>[id,places[i],g.racers.find(r=>r.id===id).finishTime]);
+ assert.deepEqual(g._finishOrder,ids);
+ assert.deepEqual(g.result.rankings.filter(r=>r.finished).map(r=>[r.id,r.position,r.time]),order);
+ assert.deepEqual(events,[...order,'end']);
+ assert.equal(g.result.position,g.player.position);assert.equal(g.result.time,g.player.finishTime);
+}
+for(const first of ['martin','ted'])for(const reverse of [false,true]){
+ for(const t of KART_TRACKS){
+  const martin=first==='martin',g=duel(martin?2.37:2.49,martin?2.49:2.37,t.id),events=observeFinish(g);
+  if(reverse)g.racers.reverse();
+  const pair=martin?[g.player,g.second]:[g.second,g.player];
+  for(let j=0;j<9;j++)g.update(tick,gas);
+  const start=g.time,before=pair.map(r=>line(t,r)),geo=pair.map(r=>r._geometricProgress);
+  assert(!events.length);
+  g.update(tick,gas);
+  const plane=pair.map((r,i)=>-before[i]/(line(t,r)-before[i]));
+  const gate=pair.map((r,i)=>(3*t.length-geo[i])/(r._geometricProgress-geo[i]));
+  for(const [a,b] of [plane,gate])assert(0<a&&a<b&&b<1,t.id+' unambiguous crossing');
+  checkOrder(g,events,pair.map(r=>r.id));
+  for(const [i,r] of pair.entries()){
+   near(r.finishTime,start+plane[i]*tick,t.id+' centre');
+   near(r.lapTimes.reduce((a,b)=>a+b),r.finishTime,t.id+' laps');
+  }
+  near(g.photoFinish.gap,pair[1].finishTime-pair[0].finishTime,t.id+' gap');
+  near(g.finishFrame.time,pair[0].finishTime,t.id+' freeze');
+  const [winner,other]=pair.map(r=>g.finishFrame.racers.find(o=>o.id===r.id));
+  near(line(t,winner),0,t.id+' finish plane');
+  assert(winner.finished&&!other.finished&&line(t,other)<0,t.id);
+  const replay=g.replayAt(1);
+  near(replay.time,g.finishFrame.time,t.id+' replay time');
+  assert.deepEqual(replay.racers.filter(r=>r.finished).map(r=>r.id),[first]);
+  near(line(t,replay.racers.find(r=>r.id===first)),0,t.id+' replay centre');
+ }
+ console.log(first,reverse?'reversed':'normal',KART_TRACKS.length+'/16 photo finishes passed');
+}
+for(const reverse of [false,true]){
+ // Coasting at equal speed gives an exact tie. Under power the same gap can be below 1 ms.
+ const g=duel(.075,.075),events=observeFinish(g);
+ if(reverse)g.racers.reverse();
+ g.update(tick,{});
+ assert.equal(g.player.finishTime,g.second.finishTime);assert.equal(g.photoFinish.gap,0);
+ checkOrder(g,events,['martin','ted'],[1,1]);
+ const h=duel(.22,.22),log=observeFinish(h);
+ approachLine(h,h.racers.find(r=>r.id==='diana'),.05,-3);
+ if(reverse)h.racers.reverse();
+ h.update(tick,gas);h.update(tick,gas);
+ checkOrder(h,log,['diana','ted','martin']);
+ assert(h.player.finishTime>h.second.finishTime&&h.player.finishTime-h.second.finishTime<.001);
+}
+{
+ // Projection on the outside lane can reach s=0 a step before the actual line.
+ const g=duel(.25,.255),events=observeFinish(g);
+ g.update(tick,gas);
+ const d=line(g.track,g.second),start=g.time;
+ assert(g.player.finished&&d<0&&!g.second.finished);
+ g.update(tick,gas);
+ checkOrder(g,events,['martin','ted']);
+ near(g.second.finishTime,start-tick*d/(line(g.track,g.second)-d),'outside lane');
+}
+{
+ const g=duel(.12,.2),t=g.track,cpu=g.racers[1];
+ Object.assign(cpu,{yaw:Math.PI-.001,_moveYaw:-Math.PI+.001});
+ Object.assign(g.player,{driftSlip:.17,yaw:t.start.yaw+.17,visualLean:.03,steer:.25,frontLoad:.4});
+ g._hop(g.second);g._hit(g.racers[2],'burger');
+ const before=g.racers.map(r=>({...r}));
+ g.update(tick,gas);
+ const frame=g.finishFrame,k=(g.player.finishTime-100)/tick;
+ assert.equal(frame.racers.length,g.racers.length);
+ for(const [i,a] of before.entries()){
+  const b=g.racers[i],q=frame.racers.find(r=>r.id===a.id);
+  for(const key of ['x','y','z','airY','steer','wheelSpin','driftSlip','visualLean','frontLoad','longAccel','lateralAccel'])
+   near(q[key],a[key]+(b[key]-a[key])*k,a.id+' '+key);
+  const delta=b.yaw-a.yaw;
+  near(Math.sin(q.yaw),Math.sin(a.yaw+Math.atan2(Math.sin(delta),Math.cos(delta))*k),a.id+' yaw');
+ }
+ const frozen=JSON.stringify(frame);
+ g.player.x++;g.racers[2].hitTurn.end++;g.player.lapTimes.push(99);g.traffic[0].x++;
+ assert.equal(JSON.stringify(frame),frozen,'detached photo');
+}
+{
+ const g=race({mode:'trial'}),r=g.player;
+ let previous=0;
+ for(let lap=1;lap<=3;lap++){
+  g.time=33*lap;approachLine(g,r,.22-.05*lap,3,lap);
+  const d=line(g.track,r),start=g.time;
+  g.update(tick,gas);
+  const time=start-tick*d/(line(g.track,r)-d);
+  near(r.lapTimes[lap-1],time-previous,'lap '+lap);previous=time;
+ }
+ near(g.result.bestLap,Math.min(...r.lapTimes),'best lap');
+ near(g.result.lapTimes.reduce((a,b)=>a+b),g.result.time,'trial total');
+}
+for(const cause of ['backwards','missed gate','rescue']){
+ const g=duel(.075,.12),r=g.player;
+ if(cause==='backwards'){approachLine(g,r,-.035);r.speed=-9;}
+ if(cause==='missed gate')r._nextGate--;
+ if(cause==='rescue')g.rescue();
+ g.update(tick,gas);
+ assert(!r.finished&&r.lapTimes.length===2&&g.phase==='racing',cause);
+ if(cause==='backwards')assert(line(g.track,r)<0);
+ else assert(r.rescueTime>0&&r.stats.rescues===1);
+}
+{
+ const g=duel(.075,.06),r=g.player;
+ assert(g._hit(r,'burger'));
+ g.update(tick,gas);
+ assert(r.finished&&r.stunTime>0&&r.stats.hits===1&&r.position===2);
+}
+{
+ const g=duel(.075,.6),r=g.player;
+ // An overlapping kart and a live trap must not affect a kart that just crossed.
+ approachLine(g,g.second,.6,.35);
+ g.hazards.push({type:'burger',x:r.x,y:r.y,z:r.z,radius:1,ttl:3,age:0,owner:g.second.id});
+ g.update(tick,gas);
+ assert(r.finished&&!r.stats.hits&&g.hazards.length===1&&line(g.track,r)<.2);
+}
+{
+ // Initially clear of one another. The rear kart catches up and pushes the leader over the line.
+ const g=duel(.26,2.99),events=observeFinish(g);
+ approachLine(g,g.second,2.99);g.second.speed=44;
+ g.update(tick,gas);
+ assert.equal(g.player.stats.collisions,1);
+ near(line(g.track,g.player),0,'contact stops at the line');
+ assert(g.player.finished&&!g.second.finished&&g.player.finishTime<=g.time);
+ for(let i=0;i<30&&g.phase==='racing';i++)g.update(tick,gas);
+ checkOrder(g,events,['martin','ted']);
+ assert(!g.player.stats.rescues);
+}
+{
+ const g=duel(.075,.21),events=observeFinish(g);
+ g.time=g.maxTime-.004;g.update(tick,gas);
+ assert(g.player.finishTime<g.maxTime&&!g.second.finished&&g.second.finishTime===null);
+ checkOrder(g,events,['martin']);
+}
+for(const d of [1.4,1.68,80]){
+ const g=duel(.075,d),events=observeFinish(g);
+ g.update(tick,gas);
+ const first=g.player.finishTime;
+ assert(g.phase==='racing'&&g.player.finished&&!g.second.finished&&!g.result);
+ for(let i=0;i<360&&g.phase==='racing';i++)g.update(tick,gas);
+ assert.equal(g.player.finishTime,first);
+ if(d===80)assert(g.second.finishTime-first>2);
+ assert.equal(!!g.photoFinish,d===1.4);
+ if(g.photoFinish)near(g.finishFrame.time,first,'previous step');
+ checkOrder(g,events,['martin','ted']);
+}
+// A solo leader who passes in an earlier tick can still have a photo finish with a CPU.
+for(const d of [.8,2]){
+ const g=race(),ted=g.racers.find(r=>r.id==='ted'),events=observeFinish(g);
+ g.time=100;approachLine(g,g.player,.1);approachLine(g,ted,d,3);
+ for(let i=0;i<12;i++)g.update(tick,gas);
+ assert.equal(!!g.photoFinish,d===.8);
+ assert(g.time<=g.player.finishTime+.05&&g.result.time===g.player.finishTime);
+ checkOrder(g,events,d===.8?['martin','ted']:['martin']);
+}
+{
+ const g=duel(.075,.12),sounds=[];
+ const audio=Object.assign(new KartAudio(),{_game:g,_playerId:g.player.id,playing:true,unlocked:true,
+  context:{state:'running',currentTime:100},_notes:()=>sounds.push('signal'),_finish:()=>sounds.push('end'),
+  _stopMusic:()=>{},_stopVoices:()=>{}});
+ g.onEvent=e=>audio.event(e);
+ g.update(tick,gas);g._endRace();g.replayAt(1);
+ assert.deepEqual(sounds,['signal','end']);
+}
+function finishAt(hz){
+ const g=duel(7.9,8.05),events=observeFinish(g);
+ // All four frame rates reach the same input transition at 20 simulation steps.
+ for(let i=0;i<hz;i++)g.update(1/hz,i<hz/6?{}:gas);
+ assert(g.result&&g.photoFinish);
+ return [g.result,events,g.finishFrame];
+}
+const reference=finishAt(120);
+for(const hz of [30,60,144])assert.deepEqual(finishAt(hz),reference,hz+' Hz finish');
+console.log('Ties, three karts, finish poses, lap timing, late arrivals, time limit and 30/60/120/144 Hz passed');
 for(const c of KART_CAST){
  const g=race({character:c.id}),p=g.player;p.position=3;
  const rolled=new Set(Array.from({length:500},()=>g._rollItem(p)));
@@ -438,6 +640,42 @@ for(const t of KART_TRACKS){
  assert(!g._hit(r,'rocket',o.id)&&!r.threatUntil);
 }
 console.log('48 driving sectors, lap changes, replay, overtaking and warnings passed');
+// Practice uses the real last two checkpoint sectors, including traffic and slipstream.
+for(const t of KART_TRACKS){
+ const allowed=['burgerhof','zuerichsee'].includes(t.id),g=duel(.075,.12,t.id);
+ g.update(tick,gas);
+ assert.equal(g.canSprint,allowed,t.id+' sprint availability');
+ if(!allowed){
+  g.start({trackId:t.id,second:'ted',sprint:1});
+  assert(!g.sprint&&g.racers.length===4);
+  continue;
+ }
+ for(const cc of [50,100,150])for(const mirror of [false,true])for(const sprint of [1,2]){
+  const opt={trackId:t.id,character:'martin',second:'ted',cc,mirror,sprint};
+  g.start(opt);
+  assert.equal(g.racers.length,2);assert.equal(g.sectorLap,3);
+  const rear=sprint===1?g.player:g.second,front=rear===g.player?g.second:g.player;
+  assert(rear.offset<0&&front.offset>0&&front.progress-rear.progress>2*KART_RULES.kartRadius);
+  for(const r of g.racers){
+   assert.equal(r._nextGate,3*t.checkpointCount-1);
+   assert(r.speed>18&&!r.offroad&&r.lap===3&&!r.lapTimes.length);
+  }
+  while(g.phase==='countdown')g.update(tick,gas);
+  for(let i=0;i<120;i++)g.update(tick,gas);
+  assert.equal(rear.stats.drafts,1);
+  assert(g.racers.every(r=>!r.stats.collisions&&!r.stats.rescues&&!r.stats.obstacles));
+  g.start(opt);
+  const gates=g.racers.map(r=>[r._nextGate]);
+  for(let i=0;i<600&&g.phase!=='finished';i++){
+   g.update(1/30,{...g.getAIInput(g.player),second:g.getAIInput(g.second)});
+   g.racers.forEach((r,i)=>{if(r._nextGate!==gates[i].at(-1))gates[i].push(r._nextGate);});
+  }
+  assert.deepEqual(gates,[[35,36,37],[35,36,37]]);
+  assert(g.result&&g.racers.every(r=>r.finished&&!r.stats.rescues&&!r.stats.obstacles));
+  assert(!g.ghost&&!g.run.length);
+ }
+}
+console.log('24 flying starts and complete two-sector sprints passed, including lane swaps and mirror');
 const summary=kartChecks();
 console.log(summary.passed+' built-in checks passed',summary.times);
 
