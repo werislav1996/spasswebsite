@@ -1,5 +1,65 @@
 # NINTENTEDS · Entwicklungs- und Prüfstand
 
+## Teds Kopf und das Spiel mit der Pfote · 20. Dezember 2026
+
+Vergleichsbasis ist `42b1350`. Die fünf geprüften Git-Blobs für `free.js`, `play.js`, `mechanics.js`, `model.js` und `input.js` stimmen mit dem Auftrag überein. Die älteren Abschnitte weiter unten beschreiben den jeweils damaligen Stand. Der [Fotovergleich](TED_REFERENCE.md) hält die Anhaltspunkte für Kopf, Augen, Nase, Ohren und Fell aus den 33 CATGPT-Motiven fest.
+
+### Welches Ereignis zählt?
+
+1. [main.js](main.js) ruft zuerst `play.update`, dann `actor.update` auf. [play.js](toys/play.js) prüft vor der nächsten Bewegung des Spielzeugs die zuletzt fertiggestellte Modellpose. [pawSweep](toys/contact.js) verbindet zwei verschiedene `poseVersion`-Werte und prüft die relative Bewegung von Pfote und Spielzeug. Bei einem Schlag zählt die geführte Vorderpfote, bei einem Fang können beide greifen. Die Federblätter liegen unter der Öse. Beim Ring zählt der Schlauch.
+2. [free.js](toys/free.js) führt für den Tennisball `bat` aus. `otherPaw` bleibt der Trick «Andere Pfote». Das Annäherungstempo an der Kontaktfläche und die seitliche Pfotenbewegung bestimmen den Stoss, die Masse begrenzt das Tempo. Ein langsamer Ball kann erst unter der Pfote ruhen. Beim anschliessenden Stups gehören Impuls, Schlaggeräusch und Wertung zur selben Aktualisierung. Ein verfehlter Schlag klingt ohne Wertung aus. Ted schaut nach und versucht es bei freiem Weg erneut. Ein neuer Wurf verwirft den offenen Versuch.
+3. [model.js](ted/model.js) führt Augen, Kopf, Schultern und Gewichtsverlagerung zeitlich versetzt. [play-motion.js](ted/play-motion.js) steuert das Aufsetzen der Pfote und die Kopfbewegung beim Tragen. [fetch.js](toys/fetch.js) prüft die Route und einen freien Ablageort. Maus und gelernter kleiner Ball folgen dem Fang erst bei weniger als 8 mm Abstand zum Mundanker. Ted senkt den Kopf auch beim Ablegen. Bei blockiertem Rückweg bleibt das Spielzeug vor Ort erreichbar.
+4. [input.js](core/input.js) erfasst die CSS-Grösse beim Aufsetzen. Nur die Wurflänge wird mit `390 / min(Breite, Höhe)` multipliziert, einschliesslich der Schwellen 14 und 26. Zeit und Richtung bleiben an Geste und Kamera gebunden. Ein zweiter Finger, Abbruch oder Formatwechsel beendet den Zug. [advance](toys/mechanics.js) trennt Flug, Rückprall, Rollen und Ruhe. Es löst den Zeitpunkt des Aufsetzens innerhalb des Schritts und verarbeitet die Restzeit weiter. Nur Bodenweg dreht den Ball. Zu den Aufsetzern siehe [Klangprüfung](AUDIO.md).
+
+### Modellmessungen
+
+100 Tests in 15 Dateien bestanden. Die [Kontaktprüfung](tests/contact.test.mjs) nutzt Three.js, Navigation, Figur und Spielablauf mit konstanter Zufallsquelle 0,5. Der Wurf geht in 280 ms um 32 CSS-Pixel nach rechts. Gemessen wird vom Pfotenpunkt zum Ballmittelpunkt beim Aufruf der Belohnung. Die Grenze beträgt 14,3 cm aus 7 cm Ballradius und 7,3 cm um den Pfotenpunkt.
+
+| Takt | Abstand vorher | Abstand neu | Erste Wertung neu |
+|---:|---:|---:|---:|
+| 15 Hz | 27,62 cm | 9,70 cm | 4,133 s |
+| 30 Hz | 28,28 cm | 9,74 cm | 4,167 s |
+| 60 Hz | 28,89 cm | 10,71 cm | 4,183 s |
+| 120 Hz | 29,09 cm | 10,66 cm | 4,208 s |
+
+Bei allen vier Takten gab es genau einen Schlag mit einer Münze. Zusätzlich wurde die sichtbare Pfotenoberfläche mit 4 mm Toleranz geprüft. Beim absichtlich wegrollenden zweiten Ball blieben Münze, Schlaggeräusch und Schlagimpuls aus. Der erneute Anlauf traf. Die [Bildfolgen](tests/contact_review.py) zeigen drei kontrollierte Abläufe bei 60 Hz mit realer Spielsteuerung und neutraler Studiokulisse. Für den Fehlschlag bewegt die Probe den Ball vor dem Kontakt 44 cm weiter.
+
+[Wurfprüfung](tests/throws.test.mjs) mit 30 % der kurzen Seite in 200 ms, zehn Schritten bei 60 Hz und sofortiger Ankunft am Start. Die neue Probe übergibt explizite CSS-Rechtecke. Die Geschwindigkeit ist der horizontale Startwert vor Luftwiderstand.
+
+| Kurze Seite | Weg vorher | Weg neu | Tempo vorher | Tempo neu |
+|---:|---:|---:|---:|---:|
+| 360 px | 30,71 cm | 33,85 cm | 1,898 m/s | 2,056 m/s |
+| 720 px | 61,55 cm | 33,85 cm | 3,796 m/s | 2,056 m/s |
+| 1’080 px | 74,96 cm | 33,85 cm | 4,600 m/s | 2,056 m/s |
+
+Auf freiem Parkett mit 1 m/s horizontal und 3,78 m/s aufwärts wurde der Weg nach zehn Sekunden bei 15, 30, 60, 90, 120 und 144 Hz gemessen. Die Spalte rechts zählt Rückgaben von `advance` über 1,08 m/s. Die Zahl hörbarer Töne hängt vom Mixer ab.
+
+| Spielzeug | Weg vorher | Weg neu bei allen Takten | Meldungen neu |
+|---|---:|---:|---:|
+| Wollknäuel | 1,384–1,411 m | 1,467 m | 1 |
+| Tennisball | 2,938–3,052 m | 3,182 m | 4 |
+| Ring | 2,878–2,903 m | 2,942 m | 2 |
+| Springball | 3,871–4,161 m | 4,585 m | 11 |
+
+Der Springball meldete vorher neun bis zehn Aufpralle. Die getrennte Flugphase ohne Rollwiderstand und die genaue Restzeit führen zu längeren Bahnen. Nach zwei Sekunden lag seine Mitte bei 24,5 cm. Fliesen, Teppich, Gras, Tischbein, Ruhe ohne Rotation, gedrehte Kamera, beide Ausrichtungen, Pixeldichten 1 bis 3, langsames Ziehen und Tippen sind separat abgedeckt.
+
+### Browser und Grenzen der Prüfung
+
+- Chrome 159 unter Windows führte [112 Spielrunden und 24 Ansichtswechsel](tests/session.py) aus. Nach dem Verschieben einer Lampe kehrte Ted von fünf erhöhten Plätzen zurück. Auch Spielabbruch und erneuter Einstieg wurden geprüft. Die letzten drei Zyklen hatten gleiche Zähler für Geometrien, Texturen und Programme.
+- Die [Bewegungsprüfung](tests/motion_review.py) erfasste 770 Bilder in acht Folgen und einen Besuch über 24 Sekunden ohne gemeldete Grenzwertverletzung. Die [Gestenprüfung](tests/gesture_review.py) umfasste neun Folgen, die [Fotoprüfung](tests/portraits.py) alle 33 Motive.
+- [Emulierter Touch](tests/mobile_touch.py) durchlief alle acht Minispiele und prüfte Abbruch, zweiten Finger, Drehung und Streicheln. Sieben zusätzliche Wischproben in Chrome ergaben 33,830–33,847 cm Weg und 2,0527–2,0537 m/s im Mittel des ersten Schritts. Eine halbe Kameradrehung kehrte die Richtung um.
+- [Pause und Fortsetzen](tests/mobile_resume.py) funktionierten im Dialog und im Spiel. Der erste Wurf nach dem Fortsetzen zählte bei stummem Ton mit Pegel 0. [Export und Import](tests/browser.py) über die Einstellungen brachten das PNG «Fensterplatz» mit 569’617 Byte, Titel und Favorit in einem leeren Browserprofil identisch zurück. Die Schlüssel `nintenteds.save.v2` und `nintenteds.album` blieben erhalten.
+- Offen bleiben physische Mobilgeräte, echte Betriebssystemunterbrechungen und eine Hörprobe auf Lautsprechern. Der zweite Tab verdeckte das Spiel im automatisierten Lauf nicht. Die Ähnlichkeit zu Ted bleibt von Menschen zu beurteilen, die ihn kennen.
+
+### Prüfungen wiederholen
+
+Im Stammverzeichnis mit lokalem Chrome, Playwright, Python und Node ausführen. Weitere Befehle stehen weiter unten im Abschnitt «Wiederholen».
+
+    node --test nintenteds/tests/*.test.mjs
+    python -B nintenteds/tests/contact_review.py --output ../Ted-Vergleich/spiel
+
+## Frühere Abnahme der Einrichtung
+
 Stand vom 18. Dezember 2026. Das neue Einrichtungsmenü baut auf dem veröffentlichten Stand `823086d` auf. Die Website bleibt statisch. Der lokale Arbeitsbaum von spasswebsite enthält weitere Änderungen ausserhalb des Spiels.
 
 **Spielbar** · Ted wecken, besuchen, berühren, zum Essen oder Spielen holen, in der Wohnung begleiten und fotografieren. Die [Anleitung](README.md) erklärt die Bedienung. Die 33 [Fotoposen](tools/posen.html?id=15) und die [Hörprobe](tools/hoerprobe.html) öffnen sich getrennt vom Spielstand. Die Einschätzung durch Menschen, die Ted kennen, sowie Geräte- und Hörtests bleiben offen.

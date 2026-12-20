@@ -10,7 +10,7 @@ const {createPlay,toyNames,gameNames,trickNames,missionNames}=await import('../t
 const {toyModel,release}=await import('../toys/objects.js');
 const {Scene,Vector3,PerspectiveCamera,Raycaster}=THREE;
 
-function rig(contactAt){
+function rig(contactAt=.18){
   const state=defaultState(), world=navigation(), events=[], rewards=[], routeLog=[];
   const cat=new Vector3().copy(world.spots.blanket), scene=new Scene(), camera=new PerspectiveCamera(48,1,.01,30);
   let yaw=0,action='sleep',clock=0,arrival=null,miss=null,actionStart=0;
@@ -33,10 +33,18 @@ function rig(contactAt){
     },
     audio:{play:name=>events.push('audio:'+name)},reward:(...a)=>rewards.push(a),notify:msg=>events.push('msg:'+msg),
   };
-  if(contactAt!=null)env.ted={legs:[{front:true,s:1,paw:{
+  // Der schnelle Regeltest simuliert explizite Pfoten- und Maulpositionen.
+  // Der vollständige Weg mit Modell und Physik steht in contact.test.mjs.
+  env.ted={poseVersion:0,head:{
+    localToWorld(point){
+      const cue=env.ted.playCue;
+      if(cue?.kind==='pickup')return point.copy(cue.point);
+      return point.set(cat.x,cat.y+(cue?.kind==='drop'?cue.r:.42),cat.z+.395);
+    }
+  },legs:[{front:true,s:1,paw:{
     localToWorld(point){
       const age=clock-actionStart;
-      if(age>=contactAt&&age<contactAt+.09)point.copy(scene.children[0].children[0].position);
+      if(age>=contactAt&&age<contactAt+.09)point.copy(play.focus??scene.children[0].children[0].position);
       else point.set(0,4,0);
       return point;
     }
@@ -47,6 +55,8 @@ function rig(contactAt){
       clock+=1/fps;
       if(arrival && arrival.t<=clock){const a=arrival;arrival=null;a.run();}
       play.update(1/fps);
+      env.ted.poseVersion++;
+      env.ted.playCue?.follow?.();
     }
   }
   function aimAt(point) {
@@ -60,7 +70,7 @@ function rig(contactAt){
     aimAt(p);
     ray.set(camera.position,p.sub(camera.position).normalize());
     points.forEach(([x,y],i)=>{
-      play.pointer(i===0?'down':i===points.length-1?'up':'move',ray,x,y);
+      play.pointer(i===0?'down':i===points.length-1?'up':'move',ray,x,y,1000+330*i);
       if(i!==points.length-1) tick(.04);
     });
   }
@@ -150,7 +160,8 @@ test('Feder: erst nach vier neuen Gesten. Ball: ohne Wurf keine Punkte, Bringen 
     for(let n=0;n<(mode===1?3:4);n++){
       const p=r.world.centers[0];
       r.swipe(65,-46,{x:p.x+(n%2?-.52:.62),y:0,z:p.z+.74});
-      r.tick(2.64,30);
+      // Mit dem abgesenkten Kopf nimmt die Rückgabe etwas mehr Zeit in Anspruch.
+      r.tick(mode===1?3.6:2.64,30);
       assert.equal(r.rewards.length,n===(mode===1?2:3)?1:0,r.play.status);
     }
     assert.ok(r.state.scores['game'+mode]>0);

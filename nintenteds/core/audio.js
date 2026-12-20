@@ -200,7 +200,7 @@ export function createAudio() {
     }
     startPurr();
     // Kurzgeräusche mit sichtbarem Pfoten- oder Zungenkontakt laden, bevor die erste Aktion beginnt.
-    for (const id of ['katze_miau','mrr','mew','step0','step1','step2','blob0','blob1','bite1','bite2','bite3','crunch']) load(id);
+    for (const id of ['katze_miau','mrr','mew','step0','step1','step2','blob0','blob1','bite1','bite2','bite3','crunch','wood','wood2']) load(id);
   }
 
   function startPurr() {
@@ -374,9 +374,11 @@ export function createAudio() {
     if (!ctx || paused || ctx.state === 'closed' || active.size >= 24 || !soundNames.includes(name)) return false;
     const when = ctx.currentTime;
     const gap = name === 'step' ? .042 : name === 'brush' || name === 'feather' ? .16 : .076;
-    if (when - (throttle[name] ?? -1) < gap) return false;
+    // Ein Aufsetzer darf den unmittelbar folgenden Pfotenschlag nicht stummschalten.
+    const key = name === 'impact' && options.surface ? 'bounce' : name;
+    if (when - (throttle[key] ?? -1) < gap) return false;
     const v = clamp(options.volume ?? options.level ?? 1, 0, 1.25) * rand(.93,1.02);
-    throttle[name] = when;
+    throttle[key] = when;
     if (calls[name]) {
       if (pendingCall || activeVoice || when < duckUntil-.17) return false;
       meow(name,v,serial);
@@ -384,6 +386,13 @@ export function createAudio() {
     }
     const c = outdoors.has(name) ? bus.ambience : toys.has(name) ? bus.toys :
       name === 'click' ? bus.ui : bus.voice;
+    if (key === 'bounce') {
+      const surface = options.surface === 'carpet' ? 'rug' : options.surface;
+      const [g,filterHz,speed] = material[surface] || material.wood;
+      sample(key,c,[clips.impact[0],g*1.7,speed*.76,filterHz,.16],when,v,serial);
+      if (surface === 'grass') hiss(c,textures.rustle,when,v*.48);
+      return true;
+    }
     if (name === 'step' || name === 'land') {
       const surface = options.surface === 'carpet' ? 'rug' : options.surface;
       const [g,filterHz,speed,pitch] = material[surface] || material.wood;

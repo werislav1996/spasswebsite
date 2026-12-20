@@ -1,8 +1,10 @@
 import { specs, still, tether, advance, throwSpeed, clamp, dist } from './mechanics.js';
+import { batImpulse } from './contact.js';
+import { fetchToy } from './fetch.js';
 import { toyModel, coursePiece, cord, shadow } from './objects.js';
 
 const {Vector3}=THREE;
-const zero=new Vector3(), up=new Vector3(0,1,0);
+const up=new Vector3(0,1,0);
 const yawTo=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 const rand=()=>Math.random()*2-1;
 
@@ -134,8 +136,14 @@ function moving(s,spec,model,start){
   const {id,r}=spec, {cat,world,state,mode}=s;
   const p=model.position, v=new Vector3();
   const anchor=p.clone(), aim=p.clone(), axis=new Vector3(), spin=new Vector3();
+  let lastPull=null;
+  // Auch nach dem letzten Punkt klingt der Impuls bis zur Ergebnisblende aus.
+  s.coast=true;
   let sign=0, n=0, attempts=0, variation=0, delay=0, chase=false;
-  let held=false, carried=false, launched=false, surge=0, distance=0, motor=false;
+  let held=false, fetch=null, surge=0, distance=0, motor=false;
+  let attempt=0,lastPin=-Infinity,lastDuck=-Infinity,passedAt=-Infinity;
+  const feather=id===3 || id===16,soft=id===10 || id===12;
+  const retrieve=id===4 || id===1 && (state.tricks[8]||0)>=3;
   let fresh=false, prepared=false, attention=0, seen=0, cooldown=0;
   p.y=id===17?.002:id===3?.43:id===16?.52:r;
   aim.copy(p);
@@ -153,10 +161,18 @@ function moving(s,spec,model,start){
     if(s.time>=cooldown){s.play(spec.sound);cooldown=s.time+.21;}
   }
   function launch(){
-    noise();
-    launched=fresh=true;
+    // Ein neuer Wurf entwertet auch eine noch ausstehende Ankunft.
+    if(chase)s.act('stand',.22);
+    s.swing=null;
+    s.cue(null);
+    fetch=null;
+    chase=false;
+    prepared=false;
+    fresh=true;
+    attempt++;
     attempts++;
-    delay=.18+(1-spec.appeal)*.44;
+    if(id!==2)noise();
+    delay=feather?.33:.18+(1-spec.appeal)*.44;
   }
   function pointAt(point){
     if(!point) return;
@@ -178,8 +194,20 @@ function moving(s,spec,model,start){
       const dx=x-aim.x,dz=z-aim.z;
       distance+=Math.hypot(dx,dz);
       if(Math.abs(dx)>.028 && Math.sign(dx)!==sign) {
-        if(sign) variation++;
+        if(sign)variation++;
         sign=Math.sign(dx);
+      }
+      if(feather && Math.hypot(dx,dz)>.012){
+        const direction=new Vector3(dx,0,dz).normalize();
+        if(!s.swing && lastPull && lastPull.dot(direction)<-.35 && s.time-lastDuck>.85){
+          // Beim Richtungswechsel ducken. Die Feder bleibt unter dem Finger.
+          lastDuck=s.time;
+          chase=false;
+          attempt++;
+          s.act('crouch',.38);
+          delay=.23;
+        }
+        lastPull=direction;
       }
       aim.x=x; aim.z=z;
       aim.y=id===17?.002:id===16?.49:id===3?.4+.1*Math.sin(s.time*3.8):r;
@@ -189,8 +217,8 @@ function moving(s,spec,model,start){
     held=false;
     if(id===16) aim.copy(anchor).setY(.49);
   };
-  s.input=({type,point,dx,dy,seconds})=>{
-    if(carried) return false;
+  s.input=({type,point,dx,dy,seconds,throwScale})=>{
+    if(fetch?.attached) return false;
     if(type==='down'){
       held=true;
       if(!fresh) distance=0;
@@ -218,14 +246,15 @@ function moving(s,spec,model,start){
       s.say('Der Käfer läuft. Tippen hält ihn an.');
     }
     if(id===10 || id===12) {pointAt(point); launch(); return;}
-    if(mode===1 && length<26){s.say('Ziehe den Finger ein Stück und lass los.');return;}
+    const swipe=length*throwScale;
+    if(mode===1 && swipe<26){s.say('Ziehe den Finger ein Stück und lass los.');return;}
     // Bildschirmrichtung in die waagrechte Kameraebene projizieren. Ein Wurf bleibt
     // dadurch bei um 180 Grad gedrehter Kamera vorhersagbar.
     s.camera.updateMatrixWorld();
     axis.setFromMatrixColumn(s.camera.matrixWorld,0).setY(0).normalize();
     const forward=spin.crossVectors(up,axis).normalize();
-    const power=throwSpeed(spec,length/Math.max(seconds,.07));
-    if(length>14) {
+    const power=throwSpeed(spec,swipe/Math.max(seconds,.07));
+    if(swipe>14) {
       v.copy(axis).multiplyScalar(dx).addScaledVector(forward,-dy).normalize().multiplyScalar(power);
     } else if(point && dist(p,point)>.12) v.copy(point).sub(p).setY(0).normalize().multiplyScalar(1.15);
     else v.set(.72*rand(),0,-1.05);
@@ -247,69 +276,122 @@ function moving(s,spec,model,start){
     if(mode<0) s.credit(1,.3,spec.name);
     instruction();
   }
-  function contact(){
-    if(!fresh || carried || !launched) return;
-    const d=dist(cat,p);
-    if(d>.65 || Math.abs(p.y-cat.y)>.78 || d<.16 && id!==12) {delay=.15;return;}
-    const yaw=s.yaw();
-    const align=((p.x-cat.x)*Math.sin(yaw)+(p.z-cat.z)*Math.cos(yaw))/Math.max(.01,d);
-    if(align<.57 && id!==12) {delay=.2;return;}
-    const fetch=(id===4 || (id===1 && (state.tricks[8]||0)>=3));
-    noise();
-    if(fetch){
-      carried=true; v.copy(zero);
-      s.act('carry',2);
-      s.move({...start,yaw:0,gait:'run'},'drop',.84,()=>{
-        carried=false;
-        p.set(cat.x+.03,cat.y+.24,cat.z+.46);
-        v.set(.12,.16,.24);
-        s.play('impact');score();delay=1.2;
-      });
-      return;
-    }
-    if(tether(id)){
-      p.x=cat.x+.44*Math.sin(yaw);p.z=cat.z+.44*Math.cos(yaw);
-      aim.x+=.13*Math.cos(yaw);aim.z-=.13*Math.sin(yaw);
-      if(id!==17) v.y=1.11;
-    } else if(id!==10 && id!==12) {
-      const angle=yaw+.55*rand();
-      const force=clamp(2.21*Math.sqrt(44/spec.mass),.8,3.7);
-      v.set(Math.sin(angle)*force,id===14?0:id===18?2.3:.66,Math.cos(angle)*force);
-    }
-    if(id===8) motor=false;
-    score();
-    launched=false;
-    delay=1.1;
+  function miss(){
+    chase=false;
+    s.act('stand',.4);
+    s.cue('miss',p,r);
+    // Die Pfoten schwingen aus. Der Finger darf schon den nächsten Zug machen.
+    delay=feather?.31:.22;
+  }
+  function unreachable(){
+    chase=fresh=false;
+    s.say('Ausser Reichweite · Wische das Spielzeug zurück.');
+  }
+  function collect(){
+    fetch=fetchToy(s,model,spec,start,result=>{
+      fetch=null;
+      chase=false;
+      if(result==='miss')miss();
+      else if(result==='blocked'){
+        fresh=false;
+        s.say('Der Rückweg ist zu eng. Das Spielzeug bleibt hier.');
+      }else {
+        v.set(0,0,0);
+        score();
+      }
+    });
+  }
+  function swat(kind){
+    const catching=kind==='catch';
+    let pinned=false;
+    s.cue(kind,p,r);
+    s.reach(model,spec,catching,(hit,age)=>{
+      if(!hit){miss();return;}
+      if(tether(id)){
+        // Ein Fang lenkt den Zug ab, ohne das Spielzeug zu versetzen.
+        if(feather)v.addScaledVector(hit.velocity,.4).clampLength(0,1.5);
+        else aim.addScaledVector(hit.velocity,.035);
+      }else{
+        if(kind==='pin' && age<.245){
+          // Zum Festhalten muss die Zehenkuppe am Ball bleiben. Für
+          // einen streifenden Schlag genügt der durchlaufene Kontakt.
+          if(!pinned && hit.separation<=r+.046 && hit.relative.dot(hit.normal)>0){
+            v.set(0,0,0);
+            pinned=true;
+          }
+          return false;
+        }
+        if(!batImpulse(v,hit,spec))return false;
+        motor=false;
+        surge=0;
+      }
+      s.play(spec.sound);
+      score();
+      chase=false;
+      delay=1.1;
+      if(!tether(id) && ['kick','wave','paw'].includes(spec.reaction)){
+        const current=attempt;
+        s.after(.52,()=>{if(attempt===current)s.act(spec.reaction,1.05);});
+      }
+    });
   }
   function pursue(){
-    const d=dist(cat,p);
-    if(chase || !launched || !fresh || delay>0 || carried || id===12 && held || id===10 && held) return;
-    if(p.y>.92 || v.length()>3.25) return;
+    if(chase || !fresh || delay>0 || fetch || soft && held)return;
+    if(p.y>.92 || v.length()>3.25)return;
+    const d=dist(cat,p),yaw=s.yaw();
+    const cross=!retrieve && !soft && !tether(id) && p.y<.25 &&
+      Math.abs(v.x*Math.cos(yaw)-v.z*Math.sin(yaw))>.48 && s.time-passedAt>.7;
+    // Bei einem Querwurf kann Ted die Bahn bereits vor dem Körper kreuzen.
+    // Bei längeren Wegen wird nur die Anlaufstelle vorgehalten, nie die Pfote.
+    const lead=p.clone().addScaledVector(v,.18);
+    const along=(lead.x-cat.x)*Math.sin(yaw)+(lead.z-cat.z)*Math.cos(yaw);
+    const across=(lead.x-cat.x)*Math.cos(yaw)-(lead.z-cat.z)*Math.sin(yaw);
+    if(cross && along>.28 && along<.56 && Math.abs(across)<.19){
+      chase=true;
+      passedAt=s.time;
+      s.act('bat',1);
+      swat('cross');
+      return;
+    }
     if(!prepared && Math.random()>.5+.3*spec.appeal+.002*state.needs.curiosity+.015*Math.min(8,state.preferences.toys[id]||0)){
       prepared=true;
       delay=.5; s.act('crouch',.52); return;
     }
     prepared=false;
-    chase=true;
-    const target=s.approach(p,id===12?.16:id===10?.32:.43);
-    if(!target) {
-      chase=false;
-      fresh=false;
-      launched=false;
-      s.say('Ausser Reichweite · Wische das Spielzeug zurück.');
-      return;
-    }
+    const point=cross && world.free(lead,r+.015)?lead:p;
+    const target=s.approach(point,retrieve?.395:id===12?.16:id===10?.32:.43);
+    if(!target){unreachable();return;}
     target.gait=d>1.18?'run':id===4 || id===8?'creep':'walk';
-    s.move(target,spec.reaction,1.06,()=>{
-      if(dist(cat,p)>.7) {chase=false;delay=.12;return;}
-      const fetch=id===4 || id===1 && (state.tricks[8]||0)>=3;
-      const bat=spec.reaction==='bat'&&!fetch;
-      if(!bat&&id!==3){s.after(.22,()=>{chase=false;contact();});return;}
-      s.reach(()=>id===3?s.touched(p,.165):s.touched(p,r+.042,1),hit=>{
-        chase=false;
-        if(hit)contact();else delay=.18;
-      });
-    });
+    const current=attempt;
+    chase=true;
+    const catching=feather || id===18 && p.y>.26;
+    const action=retrieve?'sniff':soft?spec.reaction:catching?'catch':'bat';
+    s.move(target,action,1.06,()=>{
+      if(current!==attempt)return;
+      if(dist(cat,p)>.7){miss();return;}
+      if(retrieve){
+        if(surge>0 || v.length()>.24 || Math.abs(dist(cat,p)-.395)>.06){miss();return;}
+        collect();
+      }else if(soft){
+        // Der Bär liegt an der Wange, das breite Kissen unter beiden Pfoten.
+        s.after(.22,()=>{
+          if(current!==attempt)return;
+          chase=false;
+          if(!held && dist(cat,p)<.43){
+            s.play(spec.sound);
+            score();
+          }
+        });
+      }else if(catching)swat('catch');
+      else if(!tether(id) && id!==14 && v.length()<.4 && s.time-lastPin>1.5){
+        lastPin=s.time;
+        swat('pin');
+      }else {
+        const passing=cross && v.length()>.4;
+        if(passing)passedAt=s.time;
+        swat(passing?'cross':'bat');
+      }
+    },unreachable);
   }
   function string(){
     if(!line) return;
@@ -328,11 +410,11 @@ function moving(s,spec,model,start){
   }
   s.tick=dt=>{
     delay-=dt;
-    if(carried){
-      const yaw=s.yaw();
-      s.muzzle(p,r);
-      model.rotation.set(0,yaw,0);
-    } else if(tether(id) || id===10 || id===12){
+    if(s.pose && !fetch && s.pose.age>.87)s.cue(null);
+    fetch?.update();
+    if(fetch?.attached){
+      v.set(0,0,0);
+    }else if(tether(id) || soft){
       const spring=id===16?40:id===17?260:68;
       const damping=id===16?2.4:id===17?23:11;
       const parts=Math.ceil(dt*90);
@@ -365,15 +447,16 @@ function moving(s,spec,model,start){
           model.rotation.y=Math.atan2(v.x,v.z);
         }
       }
-      const impact=advance(p,v,spec,dt,world,(dx,dz)=>{
+      advance(p,v,spec,dt,world,(dx,dz)=>{
         const d=Math.hypot(dx,dz);
         if(!d || id===4 || id===8 || id===9) return;
         if(id===14) {
           model.rotation.y=Math.atan2(dx,dz);
           model.rotation.x+=d/r;
         } else model.rotateOnWorldAxis(axis.set(dz,0,-dx).normalize(),d/r);
+      },(impact,surface)=>{
+        if(impact>1.08)s.play('impact',{surface,volume:clamp(impact*.15,.16,.62)});
       });
-      if(impact>1.08) noise();
     }
     if(fresh) {
       seen+=dt;
@@ -385,7 +468,7 @@ function moving(s,spec,model,start){
     shade.position.set(p.x,height,p.z);
     shade.material.opacity=.22/(1+Math.max(0,p.y-r)*4);
     string();
-    if(!carried) {
+    if(!fetch?.attached && !s.done) {
       s.focus=p;
       pursue();
       if(!held) {

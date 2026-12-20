@@ -48,6 +48,9 @@ def exercise(p, base, out, log):
     p.wait_for_timeout(550)
     assert start==e(snapshot),[start,e(snapshot)]
     log['dialog-paused']=True
+    tap('#panel [data-value=settings]')
+    p.locator('input[data-volume=master]').press('Home')
+    assert e('game.state.settings.volumes.master')==0
     tap('#sheet [data-do=close]')
     p.wait_for_function('t=>game.actor.time!==t',arg=start[0])
     assert e('game.play.active&&game.play.mode===1')
@@ -103,6 +106,10 @@ def exercise(p, base, out, log):
         cdp.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=[dict(x=x,y=y,id=1) for x,y in points]))
     p.wait_for_function("game.play.status.includes('1/3')",timeout=15000)
     log['first-throw']=e('game.play.status')
+    # Die Runde muss trotz stummgeschaltetem, weiter aktivem Web-Audio-Mixer zählen.
+    probe=e('game.audio.probe()')
+    assert probe['state']=='running' and probe['peak']<.000005,probe
+    log['mutedPeak']=probe['peak']
     tap('#status button')
     p.wait_for_function('!game.play.active')
     assert not log['errors'] and not log['layout'],log

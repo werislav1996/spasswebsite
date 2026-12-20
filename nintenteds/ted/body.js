@@ -59,11 +59,11 @@ export function spine(parent,fur){
   // into the chest. A lowered head reaches forwards and a grooming head
   // passes round the side of the rib cage instead of through its centre.
   const axis=V(),reach=V(),collar=V(),rotation=new T.Quaternion(),forward=V(0,0,1);
-  function neck(head,rest,groom,scratch){
+  function neck(head,rest,groom,scratch,dip=0){
     const centre=bones[5].position,skull=head.position;
     const care=clamp(groom+scratch);
     axis.subVectors(skull,centre);
-    const span=.226-.022*care-.009*rest.amount;
+    const span=.226-.022*care-.009*rest.amount-.067*dip;
     const length=axis.length();
     if(length<span){
       // Bias the correction towards the muzzle. A purely radial projection

@@ -1,4 +1,6 @@
 import { toyNames,gameNames,trickNames,missionNames,dist } from './mechanics.js';
+import { mouthPoint } from '../ted/play-motion.js';
+import { pawSweep } from './contact.js';
 import { release } from './objects.js';
 import { freePlay } from './free.js';
 import { hiding, hunt, course, bubbles, training, photography } from './activities.js';
@@ -17,6 +19,7 @@ export function createPlay(env){
   function stop(){
     if(!round) return;
     round.cancel?.();
+    round.cue(null);
     // Der Lernsteg und die Kissen verschwinden nach der Runde. Den letzten
     // Sprung dabei fertig ausführen und über einen freien Bodenpunkt absteigen.
     if(round.landing) go(round.landing,'stand',1.2);
@@ -45,32 +48,18 @@ export function createPlay(env){
       },
       after(seconds,fn){events.push({at:s.time+seconds,fn});},
       say(msg){s.status=msg;},
-      play(name){audio.play(name);},
+      play(name,options){audio.play(name,options);},
       aim(p) {s.focus=p?new Vector3(p.x,p.y??0,p.z):null;},
-      touched(point,radius,side=0){
-        if(!s.ted?.legs) return true;
-        const toe=new Vector3();
-        return s.ted.legs.some(leg=>{
-          if(!leg.front || side && side!==leg.s)return false;
-          leg.paw.localToWorld(toe.set(0,0,.045));
-          return toe.distanceTo(point)<=radius+.073;
-        });
+      // Die Bewegung und ein allfälliger Mundanker gehören nur dieser Runde.
+      cue(kind,point,r,follow){
+        s.pose=kind?{kind,point,r,follow,age:0}:null;
+        if(s.ted)s.ted.playCue=s.pose;
       },
-      // Follow actual paw contact over the reach, including slow frames.
-      // The result belongs to this round and can fire only once.
-      reach(test,complete){
-        const start=s.time;
-        function check(){
-          const hit=test();
-          if(hit||s.time-start>=.51)complete(hit);
-          else s.after(1/120,check);
-        }
-        s.after(.115,check);
+      reach(model,spec,catching,complete){
+        s.swing={sample:pawSweep(s,model,spec,catching),start:s.time,complete,catching};
       },
       muzzle(out,r=.062){
-        if(s.ted?.head) return s.ted.head.localToWorld(out.set(0,-.083-r*.25,.149+r*.58));
-        const yaw=s.yaw();
-        return out.set(cat.x+.445*Math.sin(yaw),cat.y+.42,cat.z+.445*Math.cos(yaw));
+        return mouthPoint(s.ted,r,out);
       },
       // Unabhängig von der Kamera funktioniert die Suche auch auf einem offenen Bodenstück im Nachbarraum.
       clear(p,r=.23) {
@@ -82,7 +71,7 @@ export function createPlay(env){
         }
         return {...world.centers[world.roomAt(p)]};
       },
-      move(target,action,duration,arrived=()=>{}){
+      move(target,action,duration,arrived=()=>{},blocked){
         if(target?.straight && target.y>.03) {
           const floorPoint=s.clear({x:target.x,z:target.z+.56,y:0});
           s.landing={...floorPoint,y:0,room:world.roomAt(floorPoint),jump:true,straight:true};
@@ -92,6 +81,7 @@ export function createPlay(env){
           if(round===s && !s.done) arrived();
         });
         if(ok===false && round===s) {
+          if(blocked){blocked();return false;}
           stop();
           notify('Hier fehlt der Platz. Versuch es auf einer freien Fläche.');
         }
@@ -114,6 +104,8 @@ export function createPlay(env){
       finish(points,text,coins=6){
         if(s.done || s!==round) return;
         s.done=true;
+        if(!s.coast)s.cue(null);
+        s.swing=null;
         events.length=0;
         s.focus=null;
         if(mode>=0) {
@@ -145,7 +137,7 @@ export function createPlay(env){
     else hooks[mode](s);
   }
 
-  function pointer(type,raycaster,x,y,timeStamp) {
+  function pointer(type,raycaster,x,y,timeStamp,rect) {
     const s=round;
     if(type==='cancel'){
       if(drag && s) s.cancel?.();
@@ -154,9 +146,15 @@ export function createPlay(env){
     }
     if(!s || s.done || !s.input) return false;
     if(s.locked) return false;
-    if(type==='down')drag={x,y,t:s.time,timeStamp,points:[{x,y}]};
+    if(type==='down'){
+      // CSS-Masse beim Aufsetzen festhalten. Die Zeichenpufferauflösung ist vom Gerät abhängig.
+      const width=rect?.width??390,height=rect?.height??390;
+      if(!(width>0 && height>0))return false;
+      drag={x,y,t:s.time,timeStamp,points:[{x,y}],width,height};
+    }
     if(!drag) return false;
     const d=drag;
+    if(rect && (rect.width!==d.width || rect.height!==d.height))return pointer('cancel');
     if(type!=='down') d.points.push({x,y});
     // Feder und Schnur liegen über dem Boden. Die Projektion auf Fanghöhe
     // hält die Feder auch bei einer flachen Kamera direkt unter dem Finger.
@@ -177,7 +175,7 @@ export function createPlay(env){
       return -1;
     };
     const seconds=Number.isFinite(timeStamp-d.timeStamp)?(timeStamp-d.timeStamp)/1000:s.time-d.t;
-    const consumed=s.input({type,x,y,dx:x-d.x,dy:y-d.y,seconds,points:d.points,point,hit});
+    const consumed=s.input({type,x,y,dx:x-d.x,dy:y-d.y,seconds,throwScale:390/Math.min(d.width,d.height),points:d.points,point,hit});
     if(type==='up' || consumed===false) drag=null;
     return consumed!==false;
   }
@@ -194,6 +192,20 @@ export function createPlay(env){
       if(!s || !Number.isFinite(dt) || dt<=0) return;
       dt=Math.min(dt,.1);
       s.time+=dt;
+      if(s.pose)s.pose.age+=dt;
+      // Vor dem Fortschreiben des Balls gehört seine Position zur zuletzt
+      // abgeschlossenen Modellpose. Pro Pose genau ein relatives Segment prüfen.
+      const swing=s.swing;
+      if(swing){
+        const age=s.time-swing.start,hit=swing.sample();
+        if(age>=(swing.catching?.085:.06) && hit){
+          if(swing.complete(hit,age)!==false)s.swing=null;
+        }
+        if(s.swing===swing && age>=(swing.catching?.59:.49)){
+          s.swing=null;
+          swing.complete(null,age);
+        }
+      }
       for(let i=s.events.length-1; i>=0 && s===round; --i){
         const event=s.events[i];
         if(event && event.at<=s.time){
@@ -201,7 +213,7 @@ export function createPlay(env){
           event.fn();
         }
       }
-      if(s===round && !s.done) s.tick?.(dt);
+      if(s===round && (!s.done || s.coast))s.tick?.(dt);
     },
     photo(meta){return !!(round && !round.done && round.photo?.(meta));},
     get status(){return round?.status??'';},

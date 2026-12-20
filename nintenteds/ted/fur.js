@@ -49,6 +49,25 @@ export function createFur(face=false) {
     ctx.lineWidth=face?.33+r()*.66:.4+r()*.78;ctx.beginPath();ctx.moveTo(x,y);
     ctx.lineTo(x+l*cos(a),y+l*sin(a));ctx.stroke();
   }
+  if(face){
+    // The coat parts above the nose, sweeps around each eye and lies out
+    // towards the cheek. Draw neighbouring guard hairs in small locks.
+    for(let i=0;i<12800;i++){
+      const x=275+r()*474,y=45+r()*414,dx=x-w/2,dy=y-280;
+      const socket=exp(-(((abs(dx)-67)/56)**2)-((dy+39)/34)**2);
+      const brow=sin((y-247)/26)*socket;
+      const base=Math.atan2(dy-20,dx*(dy<0?.74:1.45))+.12*sin(.039*x+.023*y)
+        +Math.sign(dx)*(.64*brow+.23*socket)+.25*(r()-.5);
+      const reach=(3.4+r()*7.8)*(1-.36*socket),pale=r()<.51;
+      for(let j=0;j<4;j++){
+        const u=x+r()*3-1.5,v=y+r()*2.7-1.35;
+        const angle=base+.22*(r()-.5),d=reach*(.61+.52*r());
+        ctx.strokeStyle=(j===3?!pale:pale)?'rgba(237,235,223,.29)':'rgba(17,18,27,.33)';
+        ctx.lineWidth=.34+r()*.52;ctx.beginPath();ctx.moveTo(u,v);
+        ctx.lineTo(u+d*cos(angle),v+d*sin(angle));ctx.stroke();
+      }
+    }
+  }
   const tex=new T.CanvasTexture(canvas);
   tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
   tex.anisotropy=4;
@@ -79,7 +98,14 @@ export function hairs(parent,source,count,len,seed){
     const d=len*(.32+.68*r()),side=V(r()-.5,r()-.5,r()-.5).cross(normal).normalize().multiplyScalar(.00054);
     const end=v.clone().addScaledVector(normal,d);end.y-=d*.45;
     if(source.isSkinnedMesh)end.z-=d*.92;
-    else{end.x+=v.x*d*3;end.y+=v.y*d*2.2;}
+    else if(target){
+      // Fur follows the surface rather than pointing straight at the camera.
+      const cheek=clamp((.054-v.y)*12),chin=clamp((-v.y-.08)*22);
+      end.addScaledVector(normal,-.36*d);
+      end.x+=d*v.x*(6.4+4*cheek);
+      end.y+=d*(1.06-1.31*cheek-.12*chin);
+      end.z-=d*(.42+cheek*.26);
+    }else{end.x+=v.x*d*3;end.y+=v.y*d*2.2;}
     vert.push(...v.clone().sub(side).toArray(),...v.add(side).toArray(),...end.toArray());
     // Keep the hair roots on the chin while the jaws open. All three
     // vertices follow the same barycentric displacement as their follicle.
@@ -89,7 +115,7 @@ export function hairs(parent,source,count,len,seed){
         target.getY(id)-p.getY(id),target.getZ(id)-p.getZ(id)),w[i]));
       for(let j=vert.length-9;j<vert.length;j+=3)posed.push(vert[j]+shift.x,vert[j+1]+shift.y,vert[j+2]+shift.z);
     }
-    const brightness=(.084+r()*.12);
+    const brightness=target?.079+r()*.112:.084+r()*.12;
     for(let m=0;m<3;m++){
       const l=brightness*(m===2?1.32:1);
       color.push(col.x*l*.94,col.y*l*.97,col.z*l*1.09);

@@ -91,3 +91,41 @@ export async function measure(factory=createAudio) {
     await audio.dispose();
   }
 }
+
+// Den Spielzeugkanal allein messen. Die zufälligen Aufnahmevarianten können
+// unterschiedliche Spitzen haben, daher nur Signal, Stille und Sperren prüfen.
+export async function measureImpacts() {
+  if(location.hostname!=='127.0.0.1' || location.search!=='?nintenteds-audio-test')throw Error('Nur im lokalen Testtab.');
+  const audio=createAudio();
+  try {
+    if(!await audio.unlock())throw Error('Audiostart fehlgeschlagen.');
+    audio.setVolumes({master:1,toys:1,purr:0,voice:0,ambience:0,music:0,ui:0});
+    audio.update({distance:.4,music:'off'});
+    await sleep(650);
+    const peaks={};
+    async function sample(surface) {
+      if(!audio.play('impact',{surface,volume:.55}))throw Error('Aufsetzer gesperrt');
+      let peak=0;
+      for(let i=0;i<32;i++){
+        await sleep(10);
+        peak=Math.max(peak,audio.probe().peak);
+      }
+      return peak;
+    }
+    for(const surface of ['wood','tile','carpet','grass']){
+      peaks[surface]=await sample(surface);
+      if(!peaks[surface])throw Error('Kein Signal für '+surface);
+    }
+    if(!audio.play('impact',{surface:'wood',volume:.4}) || !audio.play('impact'))throw Error('Schlag nach Aufsetzer blockiert');
+    audio.setVolumes({toys:0});
+    await sleep(1000);
+    const muted=await sample('tile');
+    if(muted>1e-6)throw Error('Spielzeugspur nicht stumm');
+    await audio.suspend();
+    if(audio.play('impact',{surface:'wood',volume:.6}))throw Error('Klang in Pause');
+    await audio.resume();
+    const {failed,state}=audio.probe();
+    if(failed || state!=='running')throw Error('Wiederaufnahme oder Dekodierung fehlgeschlagen');
+    return {peaks,muted,failed,state};
+  } finally {await audio.dispose();}
+}

@@ -12,6 +12,7 @@ export function installInput(g){
     const rect=canvas.getBoundingClientRect();
     ndc.set(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height);
     ray.setFromCamera(ndc,view.camera);
+    return rect;
   }
   function hit(){
     if(!ted.root.visible||view.currentRoom!==world.roomAt(actor.cat))return null;
@@ -72,11 +73,11 @@ export function installInput(g){
     if(!canvas.hasPointerCapture(e.pointerId))canvas.setPointerCapture(e.pointerId);
     const x=e.clientX,y=e.clientY;pointers.set(e.pointerId,{x,y});
     if(pointers.size>1){clear();gesture=pair();return;}
-    project(e);
+    const rect=project(e);
     current={x,y,startX:x,startY:y,time:performance.now(),startTime:e.timeStamp,moved:false,type:'orbit'};
     if(e.button===2||e.shiftKey){current.type='pan';return;}
     if(g.editor.active)return;
-    if(!g.paused&&play.pointer('down',ray,x,y,e.timeStamp)){
+    if(!g.paused&&play.pointer('down',ray,x,y,e.timeStamp,rect)){
       current.type=play.mode===7?'photoTap':'game';
       return;
     }
@@ -101,13 +102,13 @@ export function installInput(g){
       gesture=pairNow;return;
     }
     if(!current)return;
-    const now=performance.now(),dx=x-current.x,dy=y-current.y;project(e);
+    const now=performance.now(),dx=x-current.x,dy=y-current.y,rect=project(e);
     if(Math.hypot(x-current.startX,y-current.startY)>7)current.moved=true;
     if(current.type==='photoTap'&&current.moved){
       play.pointer('cancel',ray,x,y);
       current.type='orbit';
     }
-    if(current.type==='game')play.pointer('move',ray,x,y,e.timeStamp);
+    if(current.type==='game')play.pointer('move',ray,x,y,e.timeStamp,rect);
     else if(current.type==='photoTap')return;
     else if(current.type==='pan')view.slide(dx,dy);
     else if(current.type==='pet'){
@@ -120,10 +121,10 @@ export function installInput(g){
   function end(e){
     if(!pointers.delete(e.pointerId))return;
     if(current&&e.type==='pointerup'&&!g.panels.current&&g.mode==='game'){
-      project(e);
+      const rect=project(e);
       const tap=!current.moved&&Math.hypot(e.clientX-current.startX,e.clientY-current.startY)<8;
       if(current.type==='game'||current.type==='photoTap'){
-        play.pointer(g.paused?'cancel':'up',ray,e.clientX,e.clientY,e.timeStamp);
+        play.pointer(g.paused?'cancel':'up',ray,e.clientX,e.clientY,e.timeStamp,rect);
       }else if(current.type==='pet'&&tap&&e.timeStamp-current.startTime<275){
         if(priorTap && e.timeStamp-priorTap.time<320 && Math.hypot(e.clientX-priorTap.x,e.clientY-priorTap.y)<45){
           if(view.mode==='photo')view.zoom=.62;else view.set('close');

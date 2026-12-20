@@ -8,6 +8,16 @@ Werkzeug im Ordner spasswebsite mit Python und Pillow ausführen
 
 Die lokale index.html in refs ist der Kontaktbogen. photos.json ordnet Bildnummer, Aufnahme, Kennung, Grösse und Prüfsumme zu. Die Bilder bleiben ausserhalb der Website. Alle 33 Motive wurden als Übersicht angeschaut, 05, 15, 19 und 33 zusätzlich in voller Grösse. Das Studioporträt, die Pixelgrafik in Tedagotchi, die Aufteilung in TALKING TED und das Laufmodell in Tedple Run sind sekundär. TRIALS & ERRORS nutzt eine Porträttextur und das gemeinsame Three.js. Die neue Figur braucht eine eigene bewegliche Oberfläche.
 
+## Kopfvergleich vom 20. Dezember 2026
+
+Für die neue Kopfform wurden die 33 Vollmotive aus CATGPT erneut den entsprechenden Kameras im Atelier gegenübergestellt. Die Frontansichten 02, 05, 12 und 15 zeigen die Breite der Wangen und den Verlauf der Lider am besten. An 03, 18, 19 und 33 lassen sich die Neigung der Ohren, das kurze Profil und der Übergang zum Kinn prüfen. Besonders bei 33 unterscheiden sich Kopfneigung und Unterlage noch sichtbar. Die Aufnahmen enthalten keine kalibrierten Angaben zu Brennweite, Beleuchtung oder Tiefe.
+
+- [Gesicht](ted/face.js) und [Fang](ted/muzzle.js) bilden den breiten, oben flacheren Kopf, die tiefen Wangen, einen kürzeren Mundspalt, abgerundete Nasenflügel und die schrägen Oberlider. Die Ohren setzen weiter vorn an und haben leicht unterschiedlich hohe Spitzen, einen verdickten Rand und Haare an der Innenseite.
+- [Fell](ted/fur.js) und Schnurrhaare folgen den Wangen. Die feinen Haare werden mit zunehmendem Abstand weniger auffällig. Beim Blinzeln, Putzen, Miauen und Tragen bleiben die beweglichen Flächen mit dem Kopf verbunden.
+- Die frontale [Geometrieprüfung](tests/face.test.mjs) ergibt für den Abstand der Augenmitten 36,7 % der maximalen Kopfbreite, für die Nasenbreite 13,0 % und für die Breite eines Auges vor der Abdeckung durch die Lider 16,3 %. Auf Foto 05 sind es ungefähr 39 %, 13 % und 14–16 % sichtbare Augenöffnung, bezogen auf die Breite auf Augenhöhe. Das sind Anhaltspunkte für Proportionen. Die Wiedererkennbarkeit und der Ausdruck bleiben eine visuelle Beurteilung.
+
+Alle 33 Posen nutzen denselben Kopf. Mit `python -B nintenteds/tests/portraits.py --output ../Ted-Vergleich/kopf --size 1600` lassen sich die gerenderten Ansichten für den lokalen Vergleich ausgeben. Die privaten Referenzbilder bleiben im separaten Vergleichsordner.
+
 ## Blickwinkel, Körper und Ausdruck
 
 | Auswahl | Sichtbare Information |

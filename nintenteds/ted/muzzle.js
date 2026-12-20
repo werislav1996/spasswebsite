@@ -5,35 +5,39 @@ const T=THREE;
 // meets the philtrum, while the top edge blends into the furry bridge.
 export function muzzle(head,front){
   const nose=new T.Group();head.add(nose);
-  const skin=new T.MeshStandardMaterial({color:0x29282c,roughness:.64,vertexColors:true,side:T.DoubleSide});
+  const skin=new T.MeshStandardMaterial({color:0x333238,roughness:.5,vertexColors:true,side:T.DoubleSide});
   const charcoal=new T.MeshStandardMaterial({color:0x170f14,roughness:.94,side:T.DoubleSide});
+  const wing=new T.MeshStandardMaterial({color:0x47464a,roughness:.52});
   const lip=new T.MeshStandardMaterial({color:0x36262d,roughness:.96,side:T.DoubleSide});
   const dark=new T.MeshStandardMaterial({color:0x3f1b21,side:T.DoubleSide,vertexColors:true});
   const rose=new T.MeshStandardMaterial({color:0xd57f8a,roughness:.42,vertexColors:true,side:T.DoubleSide});
   const ivory=new T.MeshStandardMaterial({color:0xf7e4ca,roughness:.55,side:T.DoubleSide});
   const pad=grid(50,28,(u,v)=>{
     const a=2*PI*u,edge=sin(v*PI)**.32;
-    const x=.0274*(.17+.91*v**.7)*sin(a)*edge;
-    const y=-.072+.024*v+.0044*sin(a)**2;
-    const z=.17+.0155*cos(a)*edge-.0023*Math.exp(-(x*x)/.000004)*(1-v);
-    return [x,y,z,.61+.48*v+.26*cos(u*92)*sin(v*54)];
+    const x=.0274*(.14+.95*v**.69)*sin(a)*edge;
+    const y=-.071+.023*v+.0032*sin(a)**2;
+    const z=.171+.0162*cos(a)*edge-.0018*Math.exp(-(x*x)/.000004)*(1-v)
+      -.0019*Math.exp(-(((abs(x)-.013)/.005)**2)-((v-.59)/.19)**2);
+    return [x,y,z,.48+.68*v+.33*cos(u*92)*sin(v*54)+.31*sin(a)**4];
   });
   mesh(nose,pad,skin,0,0,0,'head');
-  nose.scale.x=.928;
-  const groove=curve(nose,[[0,-.059,.1855],[0,-.065,.184],[0,-.070,.180],[0,-.076,front(0,-.076)+.001],[0,-.083,front(0,-.083)+.002]],.00091,lip);
+  nose.scale.x=.964;
+  const groove=curve(nose,[[0,-.059,.1855],[0,-.065,.184],[0,-.070,.180],[0,-.076,front(0,-.076)+.001],[0,-.083,front(0,-.083)+.002]],.00076,lip);
   const tongueTip=new T.Object3D();tongueTip.name='Zungenspitze';head.add(tongueTip);
   const teeth=new T.Group();head.add(teeth);
   for(const s of [-1,1]){
     // A short, curved nostril cuts into the turned-up edge of each wing.
     const slit=grid(20,9,(u,v)=>{
-      const x=.0038+.0182*u;
-      const y=-.064+.011*u+.0039*sin(u*PI)+.0062*(v-.5)*sin(u*PI)**.45;
-      return [s*x,y,.1868+.0018*sin(PI*u)-.0081*u**2];
+      const x=.0046+.0167*u;
+      const y=-.063+.01*u+.0026*sin(u*PI)+.0078*(v-.5)*sin(u*PI)**.45;
+      return [s*x,y,.1875+.0016*sin(PI*u)-.0081*u**2];
     });
     mesh(nose,slit,charcoal);
-    curve(nose,[[s*.007,-.061,.187],[s*.011,-.058,.187],[s*.016,-.0563,.1855],[s*.0208,-.054,.181]],.00115,charcoal);
-    const fold=[[0,-.082],[.007,-.0885],[.018,-.094],[.03,-.0955],[.041,-.094]].map(([x,y])=>[s*x,y,front(x,y)+.0011]);
-    curve(head,fold,.00124,lip);
+    // The nostril turns up under a raised, light-catching outer wing.
+    curve(nose,[[s*.006,-.06,.187],[s*.011,-.056,.1875],[s*.016,-.0536,.1849],
+      [s*.0206,-.052,.1815]],.00115,wing);
+    const fold=[[0,-.082],[.005,-.087],[.012,-.093],[.019,-.096],[.029,-.097]].map(([x,y])=>[s*x,y,front(x,y)+.00044]);
+    curve(head,fold,.00064,lip);
     const tooth=new T.ConeGeometry(.0032,.0108,9);
     mesh(teeth,tooth,ivory,s*.021,-.0985,.164).rotation.z=PI-s*.16;
   }

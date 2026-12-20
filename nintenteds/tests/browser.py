@@ -55,6 +55,45 @@ def observe_page(page, errors):
     return network
 
 
+def restore_profile(page, base, errors):
+    """Spielstand und echtes Albumfoto über die Oberfläche in ein leeres Profil übernehmen."""
+    page.locator('#sheet [data-do=close]').click()
+    page.locator('#home [data-value=settings]').click()
+    page.locator('input[data-volume=master]').press('Home')
+    with page.expect_download() as download:
+        page.locator('#panel [data-do=export]').click()
+    file=download.value.path()
+    backup=json.loads(file.read_text(encoding='utf-8'))
+    assert backup['state']['settings']['volumes']['master']==0
+    assert len(backup['album'])==1 and backup['album'][0]['title']=='Fensterplatz'
+    assert backup['album'][0]['favorite']
+    with page.context.browser.new_context(viewport=dict(width=390,height=844)) as clean:
+        other=clean.new_page()
+        observe_page(other,errors)
+        other.goto(base)
+        other.wait_for_selector('#wake')
+        assert other.evaluate('async()=>!localStorage.length && !(await indexedDB.databases()).length')
+        other.locator('#wake').click()
+        other.locator('#home [data-value=settings]').click()
+        other.locator('#panel [data-value=load]').click()
+        with other.expect_file_chooser() as chooser:
+            other.locator('#panel [data-do=load]').click()
+        with other.expect_navigation(wait_until='load'):
+            chooser.value.set_files(file)
+        other.locator('#wake').click()
+        assert other.evaluate("JSON.parse(localStorage.getItem('nintenteds.save.v2')).settings.volumes.master")==0
+        other.locator('#home [data-value=album]').click()
+        other.wait_for_selector('#panel .card img')
+        assert other.locator('#panel [data-title]').input_value()=='Fensterplatz'
+        assert other.locator('#panel .selected').count()==1
+        with other.expect_download() as png:
+            other.locator('#panel .card a[download]').click()
+        from base64 import b64decode
+        image=png.value.path().read_bytes()
+        assert image==b64decode(backup['album'][0]['data'].split(',',1)[1])
+        return dict(pngBytes=len(image),title='Fensterplatz',favorite=True,master=0)
+
+
 def check(page,base,out,errors):
     page.set_default_timeout(16000)
     network = observe_page(page, errors)
@@ -100,6 +139,7 @@ def check(page,base,out,errors):
     page.wait_for_selector('#panel .card img')
     assert page.locator('#panel [data-title]').input_value()=='Fensterplatz'
     assert page.locator('#panel .selected').count()==1
+    restored=restore_profile(page,base,errors)
     page.goto(base+'?dev')
     page.wait_for_function('!!window.game')
     page.evaluate('()=>{game.visit();game.dev.hour=13;game.dev.snap=true;game.actor.act("sit",3600);game.state.settings.quality="high";game.view.resize();}')
@@ -138,7 +178,7 @@ def check(page,base,out,errors):
            quality:game.view.quality,buffer:[r.domElement.width,r.domElement.height],draws:r.info.render.calls,triangles:r.info.render.triangles,
            memory:r.info.memory,gesture:true};}""")
         results.append(perf)
-    return dict(browser=page.context.browser.version,viewports=SIZES,pet=record,performance=results,network=network,errors=errors)
+    return dict(browser=page.context.browser.version,viewports=SIZES,restored=restored,pet=record,performance=results,network=network,errors=errors)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,required=True)

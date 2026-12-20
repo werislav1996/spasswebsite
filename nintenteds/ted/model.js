@@ -4,6 +4,7 @@ import {portraits} from './portraits.js';
 import {registerPose} from './portrait-rig.js';
 import {restMotion,restingLeg} from './rest.js';
 import {plant,stridePose,turningSteps,adjustTurn} from './gait.js';
+import {playMotion,pinStroke} from './play-motion.js';
 import {createHead} from './face.js';
 import {spine,leg,tail} from './body.js';
 const T=THREE;
@@ -27,13 +28,13 @@ export function createTed(){
   const legs=[leg(torso,-1,true,coat),leg(torso,1,true,coat),leg(torso,-1,false,coat),leg(torso,1,false,coat)];
   const settleRest=restMotion(),jump=jumpMotion(),pivotSteps=turningSteps();
   const touch={power:0,side:0,along:0,brush:0,chin:0,cheek:0,back:0,frontL:0,frontR:0,hindL:0,hindR:0};
-  const playPoint=V(),pawPoint=V();
+  const playPoint=V(),pawPoint=V(),toyPose=playMotion();
   let careTime=0,licking=false,attackTime=5,attack='',rollTime=2,spinTime=2;
   let remembered=null,recall=0,previousBack=0,release=0,exitWeight=0,entryTime=0;
   const accents={pitch:0,yaw:0,roll:0,lid:0,ear:0};
   const gaze=new T.Vector2(),target=V(),weights={},hits=[];
   root.traverse(m=>{if(m.userData.zone)hits.push(m)});
-  const state={root,head:face.head,hits,legs,body,open:0,breath:0,action:'sleep',time:0,step:0};
+  const state={root,head:face.head,hits,legs,body,poseVersion:0,playCue:null,open:0,breath:0,action:'sleep',time:0,step:0};
   let t=0,step=0,breathPhase=0,nextBlink=2.7,blinkTime=-5,blinkLength=.34,lookX=0,lookY=0,first=true,spinAngle=0,rollAngle=0,handSide=-1;
   const w=(...keys)=>keys.reduce((n,key)=>n+(weights[key]||0),0);
   const orient=(v,goal,d)=>mix(v,goal,1-Math.exp(-d));
@@ -53,6 +54,10 @@ export function createTed(){
     if(cleaning)careTime+=dt;
     state.time+=dt;
     const flight=jump(action,changed,dt,!!params.sequence||air>0);
+    const cue=state.playCue,kind=cue?.kind;
+    const dip=toyPose.update(cue,dt,root);
+    const missed=kind==='miss'?sin(PI*clamp(cue.age/.41)):0;
+    if(kind==='carry')focus=null;
     const strike=action==='catch'||action==='feather'||action==='bat';
     if(changed&&strike){
       attackTime=0;attack=action;
@@ -63,7 +68,9 @@ export function createTed(){
     if(strike&&action!=='feather'&&attackTime>1.22)attackTime=0;
     attackTime+=dt;
     const swat=attack==='bat';
-    const hunting=ease(attackTime,0,swat?.204:.288)*(1-ease(attackTime,swat?.276:.387,swat?.58:.785));
+    const pin=swat&&kind==='pin';
+    const hunting=ease(attackTime,0,swat?.204:.288)*(1-ease(attackTime,pin?.345:swat?.276:.387,swat?.58:.785));
+    const brace=swat?hunting*(kind==='cross'?1:.54):0;
     if(strike&&attackTime<(swat?.21:.264)&&focus){
       target.copy(focus);root.worldToLocal(target);
       const k=1-Math.exp(-dt*27);
@@ -131,7 +138,7 @@ export function createTed(){
     const turnStep=pivotSteps(dt,turnRate,(1-lie)*(1-sit)*(1-walk)*(1-air),spinAngle);
     const reaching=bell?.phase==='reach'?sin(PI*clamp(bell.t/1.26)):0;
     const landing=Math.max(flight.absorb,land*ease(1-land,0,.27));
-    const lower=.081*excitement+.076*reaching+landing*.078+.08*feed+.029*air+.064*flight.load+.034*(swat?hunting:0);
+    const lower=.081*excitement+.076*reaching+landing*.078+.08*feed+.029*air+.064*flight.load+.034*(swat?hunting:0)+.084*dip;
     const grab=swat?0:hunting;
     const rear=w('rear','scratch')+grab*(.17+.46*ease(playPoint.y,.20,.62));
     const stretch=w('stretch');
@@ -148,7 +155,7 @@ export function createTed(){
       lie=max(lie,grounded);sit=min(sit,1-lie);
     }
     state.rest=rest;
-    body.pose({lie,sit,breath,step,walk,run,lower,arch,rear,wag:sway+.016*strokeSide+.012*touch.cheek+.009*turnStep.effort*sin(turnStep.phase),stretch,rest});
+    body.pose({lie,sit,breath,step,walk,run,lower,arch,rear,wag:sway-.049*brace+.016*strokeSide+.012*touch.cheek+.009*turnStep.effort*sin(turnStep.phase),stretch,rest});
     rollAxis.position.y=rest.pivot;torso.position.y=-.181;
     rollAxis.rotation.z=roll+.068*w('fluff')*sin(27*t);
     rollAxis.rotation.y=spinAngle;
@@ -213,7 +220,10 @@ export function createTed(){
     }
     const match=portrait||(recall>0?remembered:null);
     const portraitFit=match?registerPose(match,rest,body,face.head,t,breath,portrait?1:recall):null;
-    if(!portrait)body.neck(face.head,rest,groom,scratchEar);
+    if(!portrait){
+      toyPose.nod(face.head,dip);
+      body.neck(face.head,rest,groom,scratchEar,dip);
+    }
     body.support(rest);
     state.headHeight=face.head.position.y;
     if(t>nextBlink){blinkTime=t;blinkLength=.22+Math.random()**2*.75;nextBlink=t+2+Math.random()*6;}
@@ -228,7 +238,7 @@ export function createTed(){
     const meow=clamp((portrait?.id===11?.28:0)+mouth+yawn+feed*(.28+.2*sin(t*rate))+.16*groom+.22*w('chatter')*abs(sin(t*26))+ .19*w('carry','treat')+(carrying?.16:0));
     face.update({t,dt,stroke,strokeSide,brushing,wetPaw,wipe,hunting,open,gaze,pupil:clamp(.262+.239*play+.435*(1-light)+.03*sin(t*1.15),.14,.62),light,
       foldEar:[-1,1].map(s=>clamp((.12-.19*cos(roll)-s*.165*sin(roll))*4)*clamp(Math.abs(roll))),
-      earTurn:accents.ear,noseLick:action==='lick',ears:play+alert-.45*activePet-(zone==='tail'?1:0),meow,lick:clamp(lickPaw+tongue*max(0,sin(t*rate))),sniff:w('sniff','beg'),sleep});
+      earTurn:accents.ear+.45*missed,noseLick:action==='lick',ears:play-.94*missed+alert-.45*activePet-(zone==='tail'?1:0),meow:max(meow,toyPose.jaw),lick:clamp(lickPaw+tongue*max(0,sin(t*rate))),sniff:w('sniff','beg'),sleep});
     face.fuzz.visible=quality!=='low';body.fuzz.visible=quality==='high';
     body.coat.update();
     const pending=portraitFit?[]:null;
@@ -243,6 +253,13 @@ export function createTed(){
       const foot=V(s*(front?.058:.086),.0385+(.061+.032*run)*lift,(front?.184:-.218)+strideZ);
       adjustTurn(l,foot,turnStep);
       if(front){
+        top.z+=s*.031*brace;
+        top.y-=s*.010*brace;
+        if(missed){
+          const correct=sin(PI*clamp((cue.age-(s<0?.082:0))/.27));
+          foot.y+=.023*correct;
+          foot.z+=.029*correct;
+        }
         const show=(s===handSide?w('hand'):0)+(s===-1?w('paw','wave','cover'):w('otherPaw'));
         foot.x+=s*(.028*lie-.006*sit)+.048*w('wave')*sin(t*8);
         foot.z+=lie*(s<0?.164:.204)+stretch*.16+show*.13+rear*.085+.058*w('scratch')*sin(t*9+s);
@@ -280,9 +297,10 @@ export function createTed(){
           const amount=s>0||swat?hunting:
             ease(attackTime,.033,.323)*(1-ease(attackTime,.402,.81));
           pawPoint.copy(playPoint);
-          pawPoint.x+=swat?.065*sin(attackTime*12-2.52):s*.061;
+          pawPoint.x+=swat?(pin?0:.065*sin(attackTime*12-2.52)):s*.061;
           pawPoint.z-=swat?.094:.029;
           pawPoint.y+=(swat?.083:.042)*sin(PI*amount)+(swat?.022:s*.014-.033);
+          if(pin)pinStroke(pawPoint,attackTime);
           foot.lerp(pawPoint,amount);
         }
         foot.y+=.067*(s<0?touch.frontL:touch.frontR);
@@ -315,6 +333,8 @@ export function createTed(){
       tipTouch:params.tipTouch||(zone==='tail'?force:0),wrap:w('wrap'),tailWash,air:jumpLift,land:landing,
       dream:w('dream')*sin(t*22)*max(0,cos(t*3.6))**2,portraitFit:portrait?portraitFit:null});
     first=false;
+    state.poseVersion++;
+    cue?.follow?.();
   };
   state.zone=function(hit){
     const key=hit.object.userData.zone,p=hit.point.clone();

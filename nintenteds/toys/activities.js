@@ -1,4 +1,5 @@
-import {dist,clamp,trickNames,missionNames,gestureHelp,gestures,matchesGesture,aptitude,missionMatches} from './mechanics.js';
+import {fetchToy} from './fetch.js';
+import {specs,dist,clamp,trickNames,missionNames,gestureHelp,gestures,matchesGesture,aptitude,missionMatches} from './mechanics.js';
 import {carton,toyModel,coursePiece,release} from './objects.js';
 
 
@@ -236,8 +237,8 @@ export function bubbles(s){
         const p=b.model.position;
         s.focus=p;
         s.move({...s.approach(p,.43),gait:'run'},'catch',.7,()=>{
-          s.reach(()=>bubbles.includes(b)&&dist(s.cat,p)<.65&&p.y<=.79&&s.touched(p,.157),hit=>{
-            if(hit)pop(b,true);
+          s.reach(b.model,{r:.106},true,hit=>{
+            if(hit && bubbles.includes(b))pop(b,true);
             target=null; s.focus=null; wait=.42;
           });
         });
@@ -251,7 +252,7 @@ export function training(s){
   const {option:id,cat,state}=s;
   const start=at(s,0,-.68);
   s.stage({...start,yaw:0},()=>{
-    let misses=0,prop=null,carried=false;
+    let misses=0,prop=null,fetch=null;
     const target=id===11?at(s,1.02,-.21):at(s,0,.65);
     if(id===6) prop=s.add(coursePiece('hoop'),at(s,0,-.025));
     if(id===7) prop=s.add(toyModel(12),{...target,y:.101});
@@ -263,11 +264,7 @@ export function training(s){
     const instruction=gestureHelp[id]+' '+gestures[id];
     const hint=()=>s.say(instruction+' · '+Math.min(previous,3)+'/3');
     hint();
-    s.tick=()=>{
-      if(carried) {
-        s.muzzle(prop.position);
-      }
-    };
+    s.tick=()=>fetch?.update();
     function passed(){
       const count=state.tricks[id]=previous+1;
       s.focus=null;
@@ -284,13 +281,15 @@ export function training(s){
       } else if(id===6 || id===7){
         s.move({...target,jump:true,straight:true,y:id===6?0:.191},id===6?'look':'knead',1.66,()=>s.after(.65,passed));
       } else if(id===8){
-        s.move(s.approach(prop.position,.42),'sniff',.6,()=>{
-          s.after(.42,()=>{
-            carried=true;s.play('ball');
-            s.move({...start,yaw:0},'drop',1.5,()=>{
-              carried=false;prop.position.set(cat.x,cat.y+.062,cat.z+.44);
-              s.play('impact');s.after(.52,passed);
-            });
+        s.move(s.approach(prop.position,.395),'sniff',1,()=>{
+          fetch=fetchToy(s,prop,specs[1],start,result=>{
+            fetch=null;
+            if(result==='home')passed();
+            else {
+              s.locked=false;
+              s.focus=prop.position;
+              s.say('Noch einmal · '+instruction);
+            }
           });
         });
       } else if(id===10){

@@ -45,3 +45,31 @@ test('Kinn und Fell folgen derselben Öffnung, auch nach einer kurzen Lautäusse
   assert.equal(hairs.attributes.position.count,hairs.morphAttributes.position[0].count);
   assert.ok(hairs.morphAttributes.position[0].array.every(Number.isFinite));
 });
+
+test('Kopfproportionen und unterschiedlich hohe Ohrspitzen nach CATGPT 05 und 15',()=>{
+  const ted=make(),{head}=ted;
+  ted.update(defaults);
+  head.updateMatrixWorld(true);
+  // Frontale Modellansicht ohne perspektivische Verkürzung. Die Messung
+  // umfasst den Träger der Iris, die Lider verdecken davon einen Teil.
+  const bounds=o=>new THREE.Box3().setFromObject(o,true);
+  const width=box=>box.max.x-box.min.x;
+  const skull=bounds(head.children.find(o=>o.userData.zone==='head'));
+  const span=width(skull);
+  const eyes=head.children.filter(o=>o.material?.uniforms?.openEye).map(bounds);
+  const wings=head.children.flatMap(o=>o.children).find(o=>o.userData.zone==='head');
+  const ears=head.children.flatMap(o=>o.children).filter(o=>o.userData.zone==='ear').map(bounds);
+  assert.equal(eyes.length,2);
+  assert.equal(ears.length,2);
+  const centre=box=>(box.min.x+box.max.x)/2;
+  const distance=(centre(eyes[1])-centre(eyes[0]))/span;
+  assert.ok(distance>.35 && distance<.40);
+  for(const eye of eyes)assert.ok(width(eye)/span>.14 && width(eye)/span<.17);
+  assert.ok(Math.abs(width(bounds(wings))/span-40/305)<.012);
+  for(const ear of ears){
+    const tip=(ear.max.y-skull.max.y)/span;
+    assert.ok(tip>.04 && tip<.12);
+    assert.ok(ear.min.y<skull.max.y && ear.intersectsBox(skull));
+  }
+  assert.ok(Math.abs(ears[0].max.y-ears[1].max.y)>.002);
+});

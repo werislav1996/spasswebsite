@@ -21,6 +21,14 @@ Ziehe neben Ted, um die Kamera zu drehen. Zwei Finger verschieben und zoomen. Am
 - **Räume → Einrichten** öffnet die Wohnung von oben. Wähle ein Möbelstück direkt im Zimmer oder über sein Bild und tippe auf **Einlagern**.
 - **Kamera** bietet Folge-, Raum-, Nah-, Katzen-, Frei-, Foto- und Ruheansicht. Im Fotomodus lassen sich Zeit, Filter, Zoom und Pause wählen. Der Auslöser speichert nur die Spielszene. In **Fotoalbum** kannst du Bilder betiteln, favorisieren, als PNG herunterladen und nach Bestätigung löschen. **Sammlung** zeigt Erinnerungen und Vorlieben.
 
+## Mit Ted spielen
+
+Wische in die gewünschte Richtung und lass los. Für einen vergleichbaren Wurf auf dem Telefon und dem Tablet streichst du in der gleichen Zeit über den gleichen Anteil der kürzeren Bildschirmseite. Eine zweite Berührung oder ein Wechsel ins Querformat bricht den Wurf ab.
+
+Schau auf Teds Augen, wenn du den Tennisball langsam vor ihm vorbeirollen lässt. Er kann ihn mit der Pfote stoppen und ein Stück weiterstupsen. Bei einem schnellen Querwurf lehnt er sich zur Seite. Verfehlt er den Ball, darfst du gleich wieder werfen. Bei der Feder lohnt es sich, nach einem kleinen Bogen die Richtung zu wechseln. Dann duckt sich Ted kurz vor dem Fang.
+
+Die Maus trägt Ted im Maul. Beim kleinen Ball tut er das, sobald er **Ball bringen** beherrscht. Ist der Rückweg verstellt, bleibt das Spielzeug bei ihm in Reichweite. Du kannst es mit einem Wisch wieder ins Spiel bringen.
+
 ## Die Wohnung einrichten
 
 Mit den Pfeilen neben dem Raumnamen wechselst du das Zimmer. Du kannst den Raum drehen und zoomen. Das Fadenkreuz setzt die Ansicht zurück. Ein grüner Rahmen und ein Häkchen zeigen deine Auswahl.

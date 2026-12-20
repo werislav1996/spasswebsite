@@ -120,11 +120,19 @@ def check(page, url, out, report):
                     print('Feder',ascii(tick(4.7)),flush=True)
                     if ev('game.state.scores.game0'): break
             elif i==1:
+                ball="game.scene.getObjectByName('Kleiner Ball').position.toArray()"
+                initial=ev(ball)
                 touch('Start',(155,163));touch('Move',(225,156));touch('Cancel');tick(3)
-                assert '0/3' in status(),status()
+                assert '0/3' in status() and ev(ball)==initial,status()
+                # Zweiter Finger erst nach dem Beginn eines gültig langen Wischs.
+                touch('Start',(155,163));touch('Move',(225,156))
+                touch('Start',(225,156),(455,172));touch('Move',(247,155),(421,165))
+                touch('End');tick(2)
+                assert '0/3' in status() and ev(ball)==initial,status()
                 touch('Start',(255,179));touch('Move',(310,174))
                 size(375,667);touch('End');tick(4)
-                if '0/3' not in status():report['errors'].append('Abgebrochener Wurf nach Drehung gewertet')
+                assert '0/3' in status() and ev(ball)==initial,status()
+                report['noThrow']=['cancel','secondPointer','rotation']
                 size(w,h)
                 for j in range(6):
                     swipe(54 if j%2 else -54, -24 if j%2 else 36);tick(7)

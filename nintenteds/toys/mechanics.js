@@ -23,7 +23,7 @@ const rows = [
   // Radius, Masse (g), Rückprall, Reibung, Reiz, Klang, Reaktion, Handhabung
   [.080,  44, .19, 1.44, .84, 'rustle', 'bat', 'Wische, um die Wolle abzurollen.'],
   [.062,  35, .57,  .82, .85, 'ball', 'bat', 'Wirf den Ball mit einer Wischbewegung.'],
-  [.070,  59, .72,  .62, .73, 'impact', 'otherPaw', 'Wische für einen weiten Wurf.'],
+  [.070,  59, .72,  .62, .73, 'impact', 'bat', 'Wische für einen weiten Wurf.'],
   [.047,  13, .11,  .60, .98, 'feather', 'catch', 'Ziehe die Feder in kleinen Bögen an Ted vorbei.'],
   [.046,  28, .08, 2.54, .96, 'mouse', 'carry', 'Tippe für eine kurze Mäuseflucht.'],
   [.066,  17, .27, 2.37, .89, 'paper', 'kick', 'Wische, damit die Folie knistert.'],
@@ -49,37 +49,58 @@ export const dist = (a,b) => Math.hypot(a.x-b.x, a.z-b.z);
 export const still = id => [6,7,11,15,19].includes(id);
 export const tether = id => id===3 || id===16 || id===17;
 
-// Kleine Zeitschritte verhindern das Überspringen schmaler Tischbeine bei schwacher Bildrate.
-// Ein achsenweiser Test erhält die Komponente entlang einer getroffenen Wand.
-export function advance(p,v,s,dt,world,roll) {
-  const steps = Math.max(1, Math.ceil(dt * Math.max(75, 1.9*Math.hypot(v.x,v.z) / s.r)));
-  const h = dt / steps;
-  let impact = 0;
-  for (let i=0; i<steps; ++i) {
-    const surface = world.surface(p);
-    const carpet = surface==='carpet' || surface==='grass';
-    const grip = carpet ? 2.3 : surface==='tile' ? .73 : 1;
-    const damping = Math.exp(-h * (p.y <= s.r+.003 ? s.drag * grip : .15));
-    v.y -= 9.81*h;
-    p.y += v.y*h;
-    if (p.y <= s.r) {
-      p.y = s.r;
-      impact = Math.max(impact, -v.y);
-      v.y = Math.abs(v.y)>.44 ? -v.y*s.bounce*(carpet?.58:1) : 0;
-    }
-    const dx = p.x, dz = p.z;
-    for (const axis of ['x','z']) {
-      v[axis] = Math.abs(v[axis])<.024 ? 0 : v[axis]*damping;
-      const old = p[axis];
-      p[axis] += h*v[axis];
-      if (!world.free(p,s.r+.015)) {
-        p[axis] = old;
-        impact = Math.max(impact,Math.abs(v[axis]));
-        v[axis] *= -(.22+.58*s.bounce);
+const gravity=9.81, stopSpeed=.024;
+const soft=surface=>surface==='carpet' || surface==='grass';
+
+// Der nächste Bodenkontakt begrenzt den Flugabschnitt. Die übrige Zeit gehört
+// schon zum Rückprall oder zum Rollen. Kleine Wegstücke schützen Tischbeine.
+export function advance(p,v,s,dt,world,roll,onImpact) {
+  if(!Number.isFinite(dt) || dt<=0)return 0;
+  let impact=0, material;
+  p.y=Math.max(p.y,s.r);
+  while(dt>0) {
+    const flying=p.y>s.r || v.y!==0;
+    const speed=Math.hypot(v.x,v.z);
+    if(!flying && speed<=stopSpeed){v.x=v.z=0;break;}
+    const surface=world.surface(p);
+    const grip=soft(surface) ? 2.3 : surface==='tile' ? .73 : 1;
+    const drag=flying ? .15 : s.drag*grip;
+    const landing=flying?(v.y+Math.sqrt(v.y*v.y+2*gravity*(p.y-s.r)))/gravity:Infinity;
+    const h=Math.min(dt,landing,.5*s.r/Math.max(.001,speed));
+    dt-=h;
+
+    // Exakte Strecke bei exponentiellem Widerstand, auch im letzten Teilstück
+    // vor dem Stillstand. In der Luft dreht die Rollbewegung nicht weiter.
+    const travel=flying?h:Math.min(h,Math.log(speed/stopSpeed)/drag);
+    const distance=-Math.expm1(-drag*travel)/drag, damping=Math.exp(-drag*travel);
+    const x=p.x,z=p.z;
+    for(const axis of ['x','z']) {
+      if(!v[axis])continue;
+      const old=p[axis];
+      p[axis]+=v[axis]*distance;
+      v[axis]*=damping;
+      if(!world.free(p,s.r+.015)) {
+        p[axis]=old;
+        if(Math.abs(v[axis])>impact){impact=Math.abs(v[axis]);material=surface;}
+        v[axis]*=-(.22+.58*s.bounce);
       }
     }
-    if (p.y < s.r+.022 && roll) roll(p.x-dx,p.z-dz);
+    if(!flying) {
+      if(travel<h)v.x=v.z=0;
+      if(p.x!==x || p.z!==z)roll?.(p.x-x,p.z-z);
+      continue;
+    }
+    p.y+=h*(v.y-.5*gravity*h);
+    v.y-=gravity*h;
+    if(h===landing) {
+      p.y=s.r;
+      const ground=world.surface(p);
+      if(-v.y>impact){impact=-v.y;material=ground;}
+      const bounce=soft(ground) ? .58 : 1;
+      v.y=-v.y>.44 ? -v.y*s.bounce*bounce : 0;
+    }
   }
+  if(impact>0)onImpact?.(impact,material);
   return impact;
 }
 

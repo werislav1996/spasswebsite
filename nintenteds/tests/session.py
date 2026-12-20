@@ -28,6 +28,51 @@ def exercise(page,base,out):
         scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry.uuid)});
         return {objects:scene.children.length,sceneGeometries:geometries.size,...v.renderer.info.memory,programs:v.renderer.info.programs.length}
       };
+      // Die Lampe wird vor der Runde auf der typischen Wurfbahn neu platziert.
+      const moved=[{x:1.8,z:-.6},{x:1.14,z:.35}];
+      for(const point of moved){
+        if(!w.place('f36',point,a.cat))throw Error('Lampe nicht verschoben');
+      }
+      const descents=[];
+      for(const key of ['window','pillow','tree','bed','hammock']){
+        await cmd('sleep',key);
+        for(let i=0;i<1500 && a.action!=='sleep';i++)step();
+        if(a.spot!==key || a.action!=='sleep')throw Error('Schlafplatz '+key);
+        const height=a.cat.y;
+        await cmd('toy','2');
+        let jumped=false;
+        for(let i=0;i<900 && !scene.getObjectByName('Tennisball');i++){
+          step();jumped ||= a.air>0;
+        }
+        if(!jumped || !p.active || !scene.getObjectByName('Tennisball') ||
+           a.cat.y!==0 || !w.free(a.cat))throw Error('Abstieg '+key);
+        const sample={key,height,landing:a.cat.toArray()};
+        descents.push(sample);
+        const coins=game.state.coins;
+        if(key==='window'){
+          const ball=scene.getObjectByName('Tennisball').position;
+          const ray=new THREE.Raycaster(new THREE.Vector3(.35,2,.48),new THREE.Vector3(0,-1,0));
+          const rect={width:390,height:844};
+          v.camera.quaternion.identity();
+          p.pointer('down',ray,100,100,1000,rect);
+          p.pointer('up',ray,270,100,1200,rect);
+          const xs=[];
+          for(let i=0;i<11;i++){
+            step();xs.push(ball.x);
+            if(!w.free(ball,.07))throw Error('Ball in der Lampe');
+          }
+          const max=Math.max(...xs);
+          if(max<.72 || xs.at(-1)>=max-.08)throw Error('Kein Rückprall '+xs);
+          sample.rebound=xs;
+        }
+        await cmd('cancel');
+        for(let i=0;i<90;i++)step();
+        if(p.active || scene.getObjectByName('Tennisball') || game.state.coins!==coins)
+          throw Error('Verspätete Wertung nach Abbruch '+key);
+      }
+      if(!w.remove('f36',a.cat))throw Error('Lampe belegt');
+      await cmd('room','0');
+      for(let i=0;i<1500 && a.route.length;i++)step();
       const cycles=[];
       for(let c=0;c<4;c++){
         for(let i=0;i<28;i++){
@@ -50,7 +95,7 @@ def exercise(page,base,out):
         v.set('follow');a.cat.copy(w.spots.rug);a.act('sit',20);step();render();
         cycles.push(count());
       }
-      return {cycles,limits: [performance.memory?.usedJSHeapSize,performance.memory?.jsHeapSizeLimit]};
+      return {moved,descents,cycles,limits: [performance.memory?.usedJSHeapSize,performance.memory?.jsHeapSizeLimit]};
     }""")
     print('Cycles',result)
     prev,last=result['cycles'][-2:]
