@@ -26,8 +26,8 @@
       ],
       [
         job('position', 'Durch die Scheune oder über die Weide', 0, 16),
-        group('Alpabzug', 68, [0, 0, 22, 5, 9]),
-        group('Zweite Herde', 32, [22, 3, 1], 'sides', 'remaining', 14),
+        group('Alpabzug', 68, [0, 0, 22, 5, 9], 'westGate'),
+        group('Zweite Herde', 32, [22, 3, 1], 'eastGate', 'remaining', 14),
       ],
       [
         group('Landefähre abfangen', 35, [1, 2, 3, 5]),
@@ -59,7 +59,7 @@
       [
         job('key', 'Sonnensiegel · Halle oder Westgalerie', 7, -34),
         switchAt('Sonnentor entriegeln', 19, -55),
-        group('Fluch der Klingen', 75, [23, 23, 12, 11], 'ring'),
+        group('Fluch der Klingen', 75, [23, 23, 12, 11], 'blades'),
       ],
       [
         generator(0, -31),
@@ -139,7 +139,7 @@
   }
   // Each packet keeps its own approach sector. Interleave packets when the
   // active limit is low, so even the first reinforcements use both wings.
-  function enlist(g, n, ids, formation = 'advance', entry) {
+  function enlist(g, n, ids, formation = 'advance', entry, delay = 0) {
     if (n <= 0) return;
     const count = Math.max(3, Math.min(29, Math.ceil(n / 7)));
     const squads = [];
@@ -154,7 +154,7 @@
         pace: 0.94 + g.rand() * 0.13,
       });
     }
-    g.reserves.push({ n, ids, formation, entry, placed: 0, squads });
+    g.reserves.push({ n, ids, formation, entry, placed: 0, squads, ready: g.world + delay });
     deploy(g);
   }
   function deploy(g) {
@@ -166,16 +166,24 @@
         type = ST.types[id],
         squad = q.squads[(i + Math.floor(i / q.squads.length)) % q.squads.length],
         s = i % 2 ? 1 : -1;
+      // A follow-up overlaps live combat. A cleared front never leaves an empty arena on a timer.
+      if (!i && q.ready > g.world && (g.enemies.length || g.task)) return;
       let x,
         z,
         found = false;
       for (let retry = 0; retry < 64; retry++) {
         const u = g.rand() - 0.5,
           v = g.rand() - 0.5;
-        if (q.entry) {
-          const [dx, dz] = q.entry[(i + Math.floor(retry / 12)) % q.entry.length];
-          x = c.x + dx + u * 12;
-          z = c.z + dz + v * 11;
+        if (q.formation === 'blades' && retry < 44) {
+          // Six ranks with clear fire lanes between the inner pillars. Try another
+          // file if a pursuer or Ted has moved into the formation during a refill.
+          const slot = (i + retry * 11) % 48;
+          x = c.x + ((slot % 8) - 3.5) * 4 + u * 0.5;
+          z = c.z - 26 + Math.floor(slot / 8) * 5 + v * 0.5;
+        } else if (q.entry) {
+          const [dx, dz, w = 12, d = 11] = q.entry[(i + Math.floor(retry / 12)) % q.entry.length];
+          x = c.x + dx + u * w;
+          z = c.z + dz + v * d;
         } else if (q.formation === 'ring' || retry >= 44) {
           const a = i * 2.39996 + u * 1.67;
           x = c.x + Math.sin(a) * c.w * (0.34 + v * 0.235);
@@ -213,11 +221,25 @@
           .sort((a, b) => ST.dist(g.p, b) - ST.dist(g.p, a))[0];
         if (!safe) return;
         ({ x, z } = safe);
+        // Ted may be camping a narrow gate while the active cap clears.
+        if (ST.dist(g.p, safe) < 16) {
+          const offset = [-24, 24, -38, 38].find(
+            (dz) => g.map.legal(x, z + dz, 1.5, g.cleared) && ST.dist(g.p, { x, z: z + dz }) >= 16,
+          );
+          if (!offset) return;
+          z += offset;
+        }
       }
       const e = ST.spawn(g, id, x, z);
       if (!e) break;
-      // Short scripted pursuits and rescues retain their original deadlines.
-      if (!q.entry && !g.task) {
+      // The front advances straight. Preserve the staggered phase jumps.
+      if (q.formation === 'blades' || q.formation === 'westFlank') {
+        if (id === 12) {
+          e.wing = ST.clamp((x - c.x) / 16, -1, 1);
+          e.warp = 2.3 + e.clock * 0.62;
+        }
+      } else if (!q.entry && !g.task) {
+        // Short scripted pursuits and rescues retain their original deadlines.
         const bearing = Math.atan2(g.p.x - c.x, g.p.z - c.z);
         const wing = ((x - c.x) * Math.cos(bearing) - (z - c.z) * Math.sin(bearing)) / c.w;
         if (id === 12) e.warp = 1.87 + e.clock * 0.43;
@@ -228,11 +250,70 @@
         e.altitude = type.fly ? (g.rand() - 0.5) * 3.8 : 0;
       }
       e.yaw = Math.atan2(g.p.x - x, g.p.z - z);
+      // Commit to the open gate for the initial stride, then resume pursuit.
+      const gate = q.formation === 'westGate' && id === 5 ? -172 : q.formation === 'eastGate' && id === 3 ? -181 : 0;
+      if (gate && z < gate && g.p.z > gate) {
+        e.yaw = 0;
+        e.dz = 1;
+        e.think = Math.min(4, (gate - z) / type.speed);
+      }
       if (i % 17 === 12 && g.id > 0 && g.mode === 'campaign') {
         e.elite = true;
         e.max = e.hp = Math.ceil(e.hp * 1.42);
       }
       if (++q.placed >= q.n) g.reserves.shift();
+    }
+  }
+  function warnAt(g, x, z, kind, text) {
+    g.emit('flank', { x, z, y: g.map.height(x, z) + 1.5 }, kind);
+    g.notice = text;
+    g.toast = 2;
+  }
+  // The recurring pasture hazard uses the same entrance as the second herd.
+  // A single cue covers both groups if their timings overlap.
+  function pastureRun(g, count) {
+    if (count <= 0) return;
+    if (g.world - (g.map.state.lastBell ?? -Infinity) > 3) {
+      g.map.state.lastBell = g.world;
+      warnAt(g, 68, -181, 'pasture', 'Kernläufer am Ostgatter!');
+    }
+    enlist(
+      g,
+      count,
+      [3],
+      'eastGate',
+      [
+        [19.5, -30, 3.6, 13],
+        [19.5, -41, 3.6, 13],
+      ],
+      1.15,
+    );
+  }
+  function herd(g, a) {
+    // Keep the two original rosters, including their final incomplete repetitions.
+    const first = a.formation === 'westGate',
+      id = first ? 5 : 3,
+      others = Array.from({ length: a.n }, (_, i) => a.ids[i % a.ids.length]).filter((t) => t !== id),
+      count = a.n - others.length;
+    // Relative to the pasture centre (46, -166). The two moving leaves in
+    // passages.js span x=15..27 and 63..75. Leave the workshop and the east meadow clear.
+    if (first) {
+      g.map.state.herd = g.world;
+      g.emit('cowbells');
+      enlist(g, count, [id], a.formation, [[-25, -19, 10, 15]]);
+      enlist(g, others.length, others, a.formation, [
+        [-20, -45],
+        [-3, -41],
+        [14, -48],
+        [-6, -62],
+      ]);
+    } else {
+      enlist(g, others.length, others, a.formation, [
+        [-3, -49],
+        [12, -55],
+        [26, -61],
+      ]);
+      pastureRun(g, count);
     }
   }
   function encounter(g) {
@@ -267,7 +348,23 @@
       } else {
         if (['portals', 'pods', 'dropship'].includes(a.formation)) g.emit('arrival', a.formation);
         g.entryTime = g.world;
-        if (g.id === 2 && g.area === 0 && a.trigger === 'remaining') {
+        if (a.formation === 'blades') {
+          enlist(g, 48, a.ids, a.formation);
+          enlist(
+            g,
+            a.n - 48,
+            a.ids,
+            'westFlank',
+            [
+              [-34, -32],
+              [-48, -44],
+              [-32, -58],
+            ],
+            2.6,
+          );
+        } else if (a.formation === 'westGate' || a.formation === 'eastGate') {
+          herd(g, a);
+        } else if (g.id === 2 && g.area === 0 && a.trigger === 'remaining') {
           enlist(g, a.n - 8, a.ids, a.formation);
           enlist(g, 8, [1, 6, 13], 'gallery', [
             [-58, -59],
@@ -282,10 +379,6 @@
           ]);
         } else enlist(g, a.n, a.ids, a.formation);
         if (g.id === 0 && g.area === 0 && g.map.state.bypassed) g.title = 'Hinterhalt am Hoftor';
-        if (g.id === 0 && g.area === 1 && g.wave === 1) {
-          g.map.state.herd = g.world;
-          g.emit('cowbells');
-        }
         if (g.id === 7 && g.area === 2 && a.formation) g.map.state.hangar ??= g.world;
       }
       for (const item of g.map.items)
@@ -598,7 +691,7 @@
           for (let j = g.map.blocks.length - 1; j >= 0; j--) if (g.map.blocks[j].coffin) g.map.blocks.splice(j, 1);
           g.flow = ST.field(g);
         }
-        if (g.id === 2) g.radio('lara', 'Die Särge gehen auf. Die Inschrift sagte «Ablaufdatum», nicht «Todestag».');
+        if (g.id === 2) g.radio('lara', 'Klingen in der Halle! Verstärkung kommt aus der Westgalerie.');
       }
       if (g.id === 7) {
         g.gravity = 0.34;
@@ -664,24 +757,30 @@
     if (g.approach || !g.task || g.task.done) return;
     const c = g.map.centres[g.area];
     if (g.id === 2 && g.area === 1 && g.task.kind === 'key' && g.p.z < c.z + 41 && ST.dist(g.p, g.task) > 8) {
+      if (g.p.x < c.x - 17) {
+        // The reliefs shelter the crossing. Telegraph the exit before the patrol
+        // steps out beyond the last pillar, while the seal is still ahead.
+        if (g.p.z > c.z + 3) return;
+        warnAt(g, -72, -220, 'gallery', 'Hinterhalt am Galerieausgang!');
+        enlist(
+          g,
+          6,
+          [5, 23, 9],
+          'gallery',
+          [
+            [-28, -43],
+            [-12, -39],
+          ],
+          0.7,
+        );
+      } else {
+        enlist(g, 5, [1, 13, 6], 'gallery', [
+          [30, -21],
+          [-27, -34],
+        ]);
+        g.emit('gate');
+      }
       g.approach = true;
-      const gallery = g.p.x < c.x - 17;
-      enlist(
-        g,
-        gallery ? 6 : 5,
-        gallery ? [5, 23, 9] : [1, 13, 6],
-        'gallery',
-        gallery
-          ? [
-              [-37, -29],
-              [-53, 2],
-            ]
-          : [
-              [30, -21],
-              [-27, -34],
-            ],
-      );
-      g.emit('gate');
     } else if (g.id === 2 && g.area === 2 && g.task.kind === 'generator' && g.p.z < c.z + 55) {
       g.approach = true;
       enlist(g, 6, [23, 1, 10], 'guard', [
@@ -785,5 +884,16 @@
       position: 'Wähle deinen Weg durch das Gebiet. Die nächste Gruppe rückt über die ganze Breite an.',
     }[t.kind];
   }
-  Object.assign(ST, { pressTime, help, scripts, enlist, beginSection, direct, coreDistance, damageCore, hint });
+  Object.assign(ST, {
+    pressTime,
+    help,
+    scripts,
+    enlist,
+    pastureRun,
+    beginSection,
+    direct,
+    coreDistance,
+    damageCore,
+    hint,
+  });
 })();

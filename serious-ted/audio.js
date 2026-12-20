@@ -5,6 +5,10 @@
       foley,
       music,
       fx,
+      contacts,
+      charging,
+      nextSurface = 0,
+      nextPierce = 0,
       beat = 0,
       at = 0,
       warning = 0,
@@ -100,9 +104,36 @@
       tune(m.cut.Q, p.sawMetal ? 3.6 : 1.22);
       tune(m.bus.gain, 0.128 + rpm * 0.161 + load * 0.09);
     }
+    function stopCharge() {
+      if (!charging) return;
+      const { osc, level } = charging,
+        now = ctx.currentTime;
+      level.gain.cancelScheduledValues(now);
+      level.gain.setTargetAtTime(0, now, 0.005);
+      osc.stop(now + 0.03);
+      osc.onended = () => level.disconnect();
+      charging = null;
+    }
+    function chargeSound(charge) {
+      if (!charging) {
+        const osc = ctx.createOscillator(),
+          level = ctx.createGain();
+        osc.type = 'triangle';
+        level.gain.value = 0;
+        osc.frequency.value = 78;
+        osc.connect(level).connect(fx);
+        osc.start();
+        charging = { osc, level };
+      }
+      charging.osc.frequency.setTargetAtTime(78 * 7 ** charge, ctx.currentTime, 0.018);
+      charging.level.gain.setTargetAtTime(0.09 + 0.12 * charge, ctx.currentTime, 0.012);
+    }
     function levels() {
       if (!ctx) return;
-      if (settings.mute || !settings.fx) stopEngine();
+      if (settings.mute || !settings.fx) {
+        stopEngine();
+        stopCharge();
+      }
       if (meow) meow.muted = settings.mute;
       fx.gain.setTargetAtTime(settings.mute ? 0 : settings.fx * 0.53, ctx.currentTime, 0.03);
       music.gain.setTargetAtTime(settings.mute ? 0 : settings.music * 0.55, ctx.currentTime, 0.06);
@@ -117,6 +148,8 @@
       ctx = new Audio();
       music = ctx.createGain();
       fx = ctx.createGain();
+      contacts = ctx.createGain();
+      contacts.connect(fx);
       const limiter = ctx.createDynamicsCompressor();
       limiter.connect(ctx.destination);
       music.connect(limiter);
@@ -181,7 +214,48 @@
         const p = g.p;
         return Math.sin(Math.atan2(target.x - p.x, p.z - target.z) - p.yaw);
       }
+      if (k === 'fire' || k === 'swap' || k === 'cancelCharge') stopCharge();
       if (k === 'fire' && a === 16) return;
+      if (k === 'flank') {
+        const pan = stereo(a);
+        // Two blades scraping in succession, or a gate latch and rattling rails.
+        if (b === 'gallery') {
+          for (const dt of [0, 0.19]) {
+            tone(3400, 370, 0.22, 0.37, 'noise', pan, now + dt);
+            tone(985, 694, 0.24, 0.23, 'triangle', pan, now + dt);
+          }
+        } else {
+          tone(511, 124, 0.22, 0.37, 'square', pan);
+          for (const dt of [0.09, 0.19, 0.26]) {
+            tone(1960, 171, 0.12, 0.38, 'noise', pan, now + dt);
+            tone(221, 70, 0.14, 0.31, 'triangle', pan, now + dt);
+          }
+        }
+      }
+      if (k === 'impact' && a.source === 21) {
+        // Resolve close ranks into short individual taps, with a bounded tail.
+        nextPierce = Math.max(nextPierce, now);
+        if (nextPierce < now + 0.1) {
+          tone(a.t.family === 'Maschine' ? 780 : 245, 82, 0.077, 0.22, 'triangle', stereo(a), nextPierce, contacts);
+          nextPierce += 0.017;
+        }
+      }
+      if (k === 'surface') {
+        const cannon = a.id === 21 && !a.enemy;
+        if (!cannon && now < nextSurface) return;
+        nextSurface = now + 0.064;
+        const material = ST.surfaceMaterial(a.block, b),
+          pan = stereo(a);
+        const gain = (cannon ? 0.43 : 0.14) / (1 + ST.dist(a, g.p) * 0.022);
+        if (cannon) tone(127, 32, 0.31, gain, 'sine', pan, now, contacts);
+        if (material === 'wood') {
+          tone(397, 97, 0.08, gain, 'triangle', pan, now, contacts);
+          tone(1800, 140, 0.055, gain, 'noise', pan, now, contacts);
+        } else if (material === 'metal') {
+          tone(3780, 470, 0.06, gain, 'noise', pan, now, contacts);
+          tone(1030, 972, 0.23, gain * 0.61, 'sine', pan, now, contacts);
+        } else tone(material === 'earth' ? 690 : 3100, 160, 0.13, gain, 'noise', pan, now, contacts);
+      }
       if (k === 'swap' && a !== 16) stopEngine();
       if (k === 'cowbells') {
         for (let i = 0; i < 7; i++) {
@@ -263,7 +337,7 @@
             [201, 47, 0.33, 'sine'],
             [1160, 170, 0.32, 'noise'],
             [3100, 56, 0.65, 'noise'],
-            [115, 28, 0.91, 'sine'],
+            [146 - 31 * (b?.charge || 0), 28, 0.26 + 0.51 * (b?.charge || 0), 'sine'],
             [55, 1400, 0.91, 'sawtooth'],
             [322, 2130, 0.35, 'triangle'],
             [387, 69, 0.32, 'square'],
@@ -275,12 +349,16 @@
         }
         if (a >= 9 && a < 15) tone(370 + a * 39, a === 12 ? 2100 : 75, 0.16 + a * 0.009, 0.23, 'sawtooth');
         if (a === 0) tone(1760, 621, 0.44, 0.41);
-      } else if (k === 'charge') tone(63, 606, 0.84, 0.29, 'sawtooth');
+      } else if (k === 'charge' && settings.fx) chargeSound(0);
       else if (k === 'scope') tone(1780, 690, 0.14, 0.21, 'noise');
       else if (k === 'break') tone(2410, 371, 0.31, 0.37, 'square');
       else if (k === 'warn' && a.id === 3 && g) {
         if (now < urgent) return;
         urgent = now + 0.13;
+        // The warning has its own cooldown and ducks even already ringing hits.
+        contacts.gain.cancelScheduledValues(now);
+        contacts.gain.setTargetAtTime(0.24, now, 0.006);
+        contacts.gain.setTargetAtTime(1, now + Math.max(0.31, a.t.wind), 0.05);
         const pan = stereo(a);
         for (let j = 0; j < 3; j++) {
           tone(1260 + j * 337, 2100 + j * 216, 0.109, 0.38, 'square', pan, now + 0.103 * j);
@@ -333,6 +411,9 @@
     // Schedule eighth notes against the audio clock. Switch arrangements on the next beat.
     function tick(g, paused) {
       motor(g, paused);
+      if (ctx && !paused && !settings.mute && settings.fx && g?.status === 'play' && g.p.weapon === 21 && g.p.charge)
+        chargeSound(g.p.charge);
+      else stopCharge();
       if (!ctx || settings.mute || !settings.music || paused) return;
       const m = g?.map.m || ST.missions[2],
         busy = (g?.fighting || g?.enemies.length) && g.mode !== 'lab',
@@ -384,7 +465,7 @@
         beat++;
       }
     }
-    return { unlock, levels, event, tick, stopEngine };
+    return { unlock, levels, event, tick, stopEngine, stopCharge };
   }
   ST.audio = audio;
 })();

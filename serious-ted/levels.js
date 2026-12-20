@@ -441,6 +441,63 @@
     ],
   ];
   const heights = [2.4, 3.6, 4.3, 2, 3.9, 2.8, 2.3, 4.6];
+  // A sphere meets a convex face, the cylinder around an edge, or the sphere
+  // around a vertex. The expanded bounds only reject distant obstacles.
+  const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+  const along = (a, d, t) => ({ x: a.x + d.x * t, y: a.y + d.y * t, z: a.z + d.z * t });
+  const cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+  function unit(v) {
+    const length = Math.hypot(v.x, v.y, v.z);
+    return { x: v.x / length, y: v.y / length, z: v.z / length };
+  }
+  function ring(a, y, inset = 0) {
+    const x = a.w / 2 - inset,
+      z = a.d / 2 - inset;
+    return [
+      { x: a.x - x, y, z: a.z - z },
+      { x: a.x - x, y, z: a.z + z },
+      { x: a.x + x, y, z: a.z + z },
+      { x: a.x + x, y, z: a.z - z },
+    ];
+  }
+  function sweepFace(a, v, r, points, contact) {
+    const n = unit(cross(sub(points[1], points[0]), sub(points[2], points[0])));
+    const gap = dot(n, sub(a, points[0])),
+      speed = dot(n, v);
+    if (gap < -1e-8 || gap + Math.min(speed, 0) > r + 1e-8) return;
+    const t = gap <= r ? 0 : (r - gap) / speed;
+    if (speed <= 0 && t >= 0 && t <= 1) {
+      const p = along(along(a, v, t), n, -Math.min(gap, r));
+      if (points.every((q, i) => dot(n, cross(sub(points[(i + 1) % 4], q), sub(p, q))) >= -1e-8)) {
+        contact(t, p, n);
+        return;
+      }
+    }
+    // Distance squared to a line is quadratic after removing the component
+    // parallel to it. Test its endpoints separately, including true tangency.
+    for (let i = 0; i < 4; i++) {
+      const q = points[i],
+        edge = sub(points[(i + 1) % 4], q),
+        len2 = dot(edge, edge);
+      const offset = sub(a, q);
+      for (const line of [false, true]) {
+        const u = line ? dot(offset, edge) / len2 : 0,
+          du = line ? dot(v, edge) / len2 : 0;
+        const d = along(offset, edge, -u),
+          w = along(v, edge, -du);
+        const A = dot(w, w),
+          B = dot(d, w),
+          C = dot(d, d) - r * r;
+        if (B >= 0 || A === 0 || B * B - A * C < -1e-9 * A) continue;
+        const t = C <= 0 ? 0 : C / (-B + Math.sqrt(Math.max(0, B * B - A * C)));
+        const s = u + du * t;
+        if (t > 1 || s < 0 || s > 1) continue;
+        const p = along(q, edge, s);
+        contact(t, p, unit(sub(along(a, v, t), p)));
+      }
+    }
+  }
   function level(id, mode = 'campaign') {
     const campaign = mode === 'campaign',
       canopies = [],
@@ -741,8 +798,97 @@
       }
       return hi < lo ? NaN : clamp(desired, lo, hi);
     }
+    const obstacles = [blocks, canopies, shells];
+    const grades =
+      campaign && (id === 2 || id === 4)
+        ? links.flatMap((a) => [a.z - a.d / 2 + 2, a.z + a.d / 2 - 2]).sort((a, b) => a - b)
+        : [];
+    // v is the displacement of this step, t a fraction of it. Keep the
+    // surface point separate from the centre (important at grazing angles).
+    function sweep(a, v, r, followFloor = false) {
+      const minX = Math.min(a.x, a.x + v.x) - r,
+        maxX = Math.max(a.x, a.x + v.x) + r;
+      const minZ = Math.min(a.z, a.z + v.z) - r,
+        maxZ = Math.max(a.z, a.z + v.z) + r;
+      const minY = Math.min(a.y, a.y + v.y) - r,
+        maxY = Math.max(a.y, a.y + v.y) + r;
+      let result = null,
+        block = null;
+      function contact(t, point, normal) {
+        if (result && t >= result.t) return;
+        // Bias towards free space so the very first trace cannot hit its own face.
+        result = { t, ...along(point, normal, 0.001), normal, block };
+      }
+      function nearby(b) {
+        return b.x + b.w / 2 >= minX && b.x - b.w / 2 <= maxX && b.z + b.d / 2 >= minZ && b.z - b.d / 2 <= maxZ;
+      }
+      function volume(b, lo, hi, inset = 0) {
+        if (hi < minY || lo > maxY) return;
+        const base = ring(b, lo),
+          top = ring(b, hi, inset);
+        sweepFace(a, v, r, top, contact);
+        for (let i = 0; i < 4; i++) {
+          const j = (i + 1) % 4;
+          sweepFace(a, v, r, [base[i], base[j], top[j], top[i]], contact);
+        }
+        if (block) sweepFace(a, v, r, base.reverse(), contact);
+      }
+      for (const list of obstacles)
+        for (const b of list) {
+          if (!nearby(b) || inactive(b)) continue;
+          block = b;
+          const y = datum(b.z);
+          const lo = y + (b.base || 0),
+            hi = y + b.h;
+          if (a.y >= lo && a.y <= hi && inside(b, a.x, a.z)) {
+            // A muzzle may already be embedded when a solid appears.
+            const exits = [
+              [a.x - b.x + b.w / 2, -1, 0, 0],
+              [b.x + b.w / 2 - a.x, 1, 0, 0],
+              [a.z - b.z + b.d / 2, 0, 0, -1],
+              [b.z + b.d / 2 - a.z, 0, 0, 1],
+              [a.y - lo, 0, -1, 0],
+              [hi - a.y, 0, 1, 0],
+            ];
+            const [depth, x, dy, z] = exits.reduce((l, r) => (l[0] < r[0] ? l : r));
+            const normal = { x, y: dy, z };
+            contact(0, along(a, normal, depth), normal);
+          } else volume(b, lo, hi);
+        }
+      if (followFloor) return result;
+      block = null;
+      // Each ridge has a flat top and four sloping sides. The ramps between
+      // districts are separate strips and change gradient only at the landings.
+      for (const b of ridges) {
+        if (!nearby(b)) continue;
+        const y = datum(b.z);
+        volume(b, y, y + b.h, b.slope);
+      }
+      for (const b of platforms) if (nearby(b)) volume(b, Math.min(datum(b.z), b.h - 0.01), b.h);
+      if (minY <= Math.max(datum(minZ), datum(maxZ))) {
+        let z = minZ - 1;
+        for (const end of [...grades.filter((s) => s > z && s < maxZ + 1), maxZ + 1]) {
+          const low = datum(z),
+            high = datum(end);
+          sweepFace(
+            a,
+            v,
+            r,
+            [
+              { x: minX - 1, y: low, z },
+              { x: minX - 1, y: high, z: end },
+              { x: maxX + 1, y: high, z: end },
+              { x: maxX + 1, y: low, z },
+            ],
+            contact,
+          );
+          z = end;
+        }
+      }
+      return result;
+    }
     function solid(x, y, z) {
-      for (const list of [blocks, canopies, shells])
+      for (const list of obstacles)
         for (const a of list) {
           if (!inside(a, x, z) || inactive(a)) continue;
           const above = y - datum(a.z);
@@ -751,7 +897,7 @@
     }
     // Parametric intersection with horizontal slabs, shared by shots and line of sight.
     function trace(a, v, max) {
-      for (const list of [blocks, canopies, shells])
+      for (const list of obstacles)
         for (const b of list) {
           if (inactive(b)) continue;
           const bottom = b.base || 0;
@@ -833,6 +979,7 @@
       canopies,
       shells,
       solid,
+      sweep,
       airspace,
       datum,
       m,

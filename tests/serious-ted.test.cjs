@@ -1253,7 +1253,7 @@ test('The procession and west gallery remain walkable and take the seal forward 
         Object.assign(g.p, { x: g.task.x, z: g.task.z });
         ST.direct(g, { use: true }, 0.01);
         assert.ok(!g.map.blocks.some((a) => a.coffin));
-        assert.equal(g.enemies.length, 75);
+        assert.equal(g.enemies.length + g.reserves.reduce((n, q) => n + q.n - q.placed, 0), 75);
       }
     }
     assert.equal(g.keys, 1);
@@ -1418,4 +1418,523 @@ test('A full wave of fallen actors cannot evict a nearby kill or a boss with dis
   }
   assert.equal(slots.length, 32);
   assert.ok(slots.some((e) => e.id === 25) && slots.some((e) => e.oz === 3));
+});
+
+test('Pillar, open lane and workshop reproduce both sides of cover at 30, 60 and 120 Hz', () => {
+  for (const hz of [30, 60, 120]) {
+    const dt = 1 / (hz * Math.ceil(90 / hz));
+    function fly(g) {
+      for (let t = 0; t < 1 && g.bullets.length; t += dt) missiles(g, dt, dt);
+    }
+    for (const [weapon, x, charge, radius, connects] of [
+      [7, -15, 0, 0.24, false],
+      [7, -9, 0, 0.24, true],
+      [21, -12, 0, 0.53, true],
+      [21, -12, 1, 1.32, false],
+      [21, -11.3, 1, 1.32, true],
+    ]) {
+      const g = fresh('campaign', 2),
+        m = g.map,
+        p = g.p;
+      const z = weapon === 7 ? 12.5 : 10;
+      Object.assign(p, { x, z: 28, y: m.height(x, 28) + 1.68, yaw: 0, pitch: 0, weapon, charge });
+      p.ammo[ST.weapons[weapon].pool] = 10;
+      const e = spawn(g, 0, x, z);
+      assert.ok(m.legal(x, p.z, 0.86, g.cleared));
+      assert.deepEqual([e.x, e.z], [x, z]);
+      // Offset this control from the rocket's path so it can only take splash.
+      const front = x === -15 && spawn(g, 0, -13, 21);
+      const impacts = [],
+        surfaces = [];
+      g.emit = (key, a) => {
+        if (key === 'impact') impacts.push(a);
+        if (key === 'surface') surfaces.push(a);
+      };
+      fire(g);
+      nearValue(g.bullets[0].radius, radius);
+      fly(g);
+      if (connects) assert.ok(e.hp <= 0, [hz, weapon, x, charge].join('/'));
+      else assert.equal(e.hp, e.max);
+      assert.equal(impacts.length, connects || front ? 1 : 0);
+      assert.equal(g.hits, impacts.length);
+      if (front) {
+        assert.ok(front.hp < front.max);
+        assert.deepEqual([impacts[0].x, impacts[0].z], [front.x, front.z]);
+        assert.equal(e.flash, 0);
+        assert.equal(g.kills, 1);
+      }
+      if (!connects) {
+        assert.equal(surfaces.length, 1);
+        const a = surfaces[0];
+        assert.equal(a.block.site, 'pillar');
+        assert.ok(!m.solid(a.x, a.y, a.z));
+        assert.ok(a.normal.z > 0 && a.z > 18.2);
+        nearValue(a.normal.x, weapon === 7 ? 0 : 0.8 / radius);
+      }
+    }
+    for (const wall of [true, false]) {
+      const g = game({ id: 0 }),
+        p = g.p;
+      g.area = g.cleared = 1;
+      Object.assign(p, { x: -2.2, z: -150, y: g.map.height(-2.2, -150) + 1.68 });
+      const walls = g.map.blocks,
+        i = walls.findIndex((b) => b.site === 'workshop' && b.x < 0);
+      assert.ok(i >= 0);
+      if (!wall) walls.splice(i, 1);
+      const hp = p.hp,
+        armor = p.armor;
+      let hurts = 0;
+      g.emit = (k) => {
+        if (k === 'hurt') hurts++;
+      };
+      ST.launch(g, { x: -12, y: 1.74, z: -150 }, { x: 17, y: 0, z: 0 }, 7, 11, true, 2.7);
+      fly(g);
+      assert.deepEqual([hp - p.hp, armor - p.armor, hurts], wall ? [0, 0, 0] : [4, 7, 1]);
+    }
+  }
+});
+
+test('The first contact follows the rounded edge, tangent, corner and underside of the real roof', () => {
+  const m = level(2),
+    v = { x: 0, y: 0, z: -18 };
+  const shot = (x, y = 1.68, z = 28) => m.sweep({ x, y, z }, v, 1.32);
+  nearValue(shot(-12).t, (28 - 18.2 - Math.sqrt(1.32 ** 2 - 0.8 ** 2)) / 18);
+  nearValue(shot(-11.48).t, (28 - 18.2) / 18);
+  assert.equal(shot(-11.479), null);
+  assert.equal(shot(-15, 1.68, 19).t, 0);
+  assert.equal(m.sweep({ x: -15, y: 1.68, z: 19 }, { x: 0, y: 0, z: 4 }, 1.32), null);
+  // The centre fits underneath at y=16.8 but the full sphere grazes the lintel.
+  const low = shot(0, 16.8, 41);
+  assert.equal(low.block, m.canopies[0]);
+  nearValue(low.normal.y, -1.2 / 1.32);
+  assert.equal(m.sweep({ x: 0, y: 16.8, z: 41 }, v, 0.53), null);
+  assert.equal(shot(27, 17, 41), null); // Inside expanded bounds, outside the rounded corner.
+  const corner = shot(26.8, 17.2, 41);
+  nearValue(corner.t, (41 - 35.5 - Math.sqrt(1.32 ** 2 - 2 * 0.8 ** 2)) / 18);
+  assert.ok(corner.normal.x > 0 && corner.normal.y < 0 && corner.normal.z > 0);
+  const door = m.shells.find((a) => a.link === 1);
+  assert.equal(shot(door.x, 1.68, door.z + 5).block, door);
+  m.state.cleared = 1;
+  assert.equal(shot(door.x, 1.68, door.z + 5), null);
+  const tomb = shot(-42, 9, -113);
+  assert.equal(tomb.block, m.canopies[1]);
+  nearValue(tomb.y, m.datum(tomb.block.z) + tomb.block.base, 0.002);
+});
+
+test('Ridge and ramp normals follow the terrain. Bowling rolls and grenades rebound', () => {
+  const g = fresh('campaign', 2),
+    m = g.map;
+  const a = { x: 24, y: 1.68, z: 21 },
+    v = { x: 18, y: 0, z: 0 };
+  const ridge = m.sweep(a, v, 1.32);
+  assert.ok(ridge.normal.x < 0 && ridge.normal.y > 0);
+  nearValue(ridge.y, m.height(ridge.x, ridge.z), 0.002);
+  nearValue(24 + 18 * ridge.t, 28.5 + ((1.68 - 1.32 * Math.hypot(1, 4 / 7)) * 7) / 4);
+  const ramp = m.sweep({ x: -42, y: -3.3, z: -108 }, { x: 0, y: 0, z: 26 }, 1.32);
+  assert.ok(ramp.normal.z < 0 && ramp.normal.y > 0);
+  nearValue(ramp.y, m.height(ramp.x, ramp.z), 0.002);
+  const roll = ST.launch(g, a, v, 13, 5, false);
+  missiles(g, 1, 1);
+  nearValue(roll.x, 42);
+  nearValue(roll.y, m.height(42, 21) + 0.85);
+  const arc = ST.launch(g, { x: 0, y: 0.3, z: 6 }, { x: 0, y: -5, z: -3 }, 8, 5, false, 9);
+  missiles(g, 0.02, 0.02);
+  assert.ok(arc.vy > 0 && arc.y >= arc.radius);
+});
+
+test('A shoulder receives grazing splash, full cover shields the generator and distant targets cost no rays', () => {
+  const g = fresh(),
+    b = { x: 0, y: 1.68, z: 9, id: 7 };
+  const e = spawn(g, 15, 0, 3);
+  const wall = { x: -0.7, z: 6, w: 2, d: 0.3, h: 5 };
+  const core = (g.task = { kind: 'generator', x: 0, y: 1.9, z: 2, hp: 330 });
+  const blast = () => {
+    e.hp = e.max;
+    ST.explode(g, b, 8, 60);
+    return e.max - e.hp;
+  };
+  const all = blast();
+  assert.ok(all > 0);
+  assert.equal(core.hp, 270);
+  g.map.blocks.push(wall);
+  nearValue(blast(), all / 3);
+  wall.w = 5;
+  g.p.hit = e.flash = 0;
+  assert.equal(blast(), 0);
+  assert.equal(core.hp, 270);
+  assert.equal(g.p.hit + e.flash, 0);
+  g.map.trace = () => assert.fail('out of range');
+  ST.explode(g, { ...b, y: 40 }, 8, 60);
+  assert.equal(core.hp, 270);
+  assert.equal(e.hp, e.max);
+});
+
+test('Column collapse immediately opens both the blast path and the flight path', () => {
+  const g = fresh('survival'),
+    boss = spawn(g, 25, 0, -21);
+  const column = g.map.blocks.find((a) => a.owner === boss.serial);
+  const origin = { x: column.x, y: 1.68, z: column.z + 2, id: 7 };
+  const behind = spawn(g, 0, column.x, column.z - 3);
+  const path = () => g.map.sweep(origin, { x: 0, y: 0, z: -6 }, 0.24);
+  assert.equal(path().block, column);
+  ST.explode(g, origin, 8, 60);
+  assert.equal(behind.hp, behind.max);
+  hit(g, boss, 1e5, false, false, 12);
+  crowd(g, 0.01);
+  assert.equal(boss.phase, 2);
+  assert.equal(path(), null);
+  ST.explode(g, origin, 8, 60);
+  assert.ok(behind.hp < behind.max);
+});
+
+test('Direct rockets damage once, use armour and grace, and keep marked areas and superbomb distinct', () => {
+  const g = fresh('campaign', 2),
+    p = g.p;
+  g.difficulty = 1.55;
+  Object.assign(p, { x: -15, z: 12.5, y: 1.68 });
+  const shoot = () => {
+    ST.launch(g, { x: -15, y: 1.3, z: 9 }, { x: 0, y: 0, z: 20 }, 7, 11, true, 2.7);
+    missiles(g, 0.25, 0.25);
+  };
+  shoot();
+  shoot();
+  assert.deepEqual([p.hp, p.armor], [93, 24]);
+  assert.equal(p.grace, 0.22);
+  p.grace = 0;
+  ST.explode(g, { x: -15, y: 1.68, z: 19 }, 9, 28, true);
+  assert.deepEqual([p.hp, p.armor], [93, 24]);
+  g.marks.push({ x: -15, z: 19, r: 9, t: 0.01 });
+  missiles(g, 0.02, 0.02);
+  assert.ok(p.hp < 93);
+  const e = spawn(g, 0, -15, 20);
+  g.marks.push({ x: p.x, z: p.z, r: 9, t: 0.01, friendly: true });
+  missiles(g, 0.02, 0.02);
+  assert.ok(e.hp <= 0);
+  const next = spawn(g, 0, -15, 20);
+  p.weapon = 22;
+  p.ammo[7] = 1;
+  fire(g);
+  assert.ok(next.hp <= 0);
+  const lab = fresh();
+  const core = (lab.task = { kind: 'generator', x: 0, z: 7, y: 1.9, hp: 330 });
+  lab.p.weapon = 7;
+  fire(lab);
+  missiles(lab, 0.2, 0.2);
+  assert.equal(core.hp, 330 - ST.weapons[7].damage);
+});
+
+test('One long sweep hits in flight order, once each before the wall, including after a swap', () => {
+  const g = fresh('campaign', 2),
+    p = g.p;
+  Object.assign(p, { x: -15, z: 28, y: 1.68, weapon: 21, charge: 1 });
+  const hidden = spawn(g, 0, -15, 11),
+    far = spawn(g, 15, -15, 20.5),
+    near = spawn(g, 0, -15, 24);
+  for (const e of g.enemies) e.hp = 5000;
+  const events = [];
+  g.emit = (k, a) => {
+    if (k === 'impact') events.push([a.t.id, a.source]);
+    if (k === 'surface') events.push([a.block.site, a.id]);
+  };
+  fire(g);
+  const bolt = g.bullets[0];
+  ST.equip(g, 17);
+  missiles(g, 0.02, 0.02);
+  missiles(g, 0.25, 0.25);
+  assert.deepEqual(events, [
+    [0, 21],
+    [15, 21],
+    ['pillar', 21],
+  ]);
+  assert.equal(near.hp, 5000 - bolt.damage);
+  assert.equal(far.hp, near.hp);
+  assert.equal(hidden.hp, 5000);
+  assert.deepEqual([...bolt.seen], [near.serial, far.serial]);
+  assert.equal(g.bullets.length, 0);
+  const reused = ST.launch(g, p, { x: 0, y: 0, z: -5 }, 7, 11, true, 2.7);
+  assert.equal(reused, bolt);
+  assert.deepEqual(
+    [reused.radius, reused.seen, reused.bounces, reused.lock, reused.serial],
+    [0.24, null, 0, null, undefined],
+  );
+});
+
+test('Manual hold and release set the actual radius, including release under auto-fire and the 400-shot cap', () => {
+  for (const steps of [9, 99]) {
+    const g = fresh(),
+      p = g.p;
+    p.weapon = 21;
+    spawn(g, 0, 0, 2);
+    const events = [];
+    g.emit = (k, id, shot) => {
+      if (k === 'fire') {
+        events.push([id, shot.serial]);
+        nearValue(g.bullets[0].radius, 0.53 + 0.79 * shot.charge);
+      }
+    };
+    for (let i = 0; i < steps; i++) update(g, { fire: true, auto: true }, 1 / 90);
+    const charge = Math.min(1, steps / 90 / 1.05);
+    nearValue(p.charge, charge);
+    assert.equal(g.shots + g.bullets.length, 0);
+    update(g, { auto: true }, 1 / 90);
+    assert.deepEqual(events, [[21, 1]]);
+    const bolt = g.bullets[0];
+    nearValue(bolt.radius, 0.53 + 0.79 * charge);
+    ST.equip(g, 17);
+    missiles(g, 0.4, 0.4);
+    assert.equal(g.hits, 1);
+    nearValue(bolt.radius, 0.53 + 0.79 * charge);
+  }
+  const g = fresh('campaign', 2),
+    p = g.p;
+  Object.assign(p, { x: 0, y: 1.68, z: 28, weapon: 21 });
+  const add = (enemy) => ST.launch(g, { x: 0, y: 2, z: 8 }, { x: 1, y: 0, z: 0 }, 7, 11, enemy);
+  const friend = add(false),
+    hostile = add(true);
+  for (let i = 2; i < 400; i++) assert.ok(add(true));
+  assert.equal(add(false), undefined);
+  const ammo = p.ammo[5];
+  ST.trigger(g, { fire: true }, 0.05);
+  ST.trigger(g, {}, 0.01);
+  assert.deepEqual([g.bullets.length, p.charge, g.shots, p.flash, p.ammo[5]], [400, 0, 0, 0, ammo]);
+  missiles(g, 0.1, 0.034);
+  nearValue(friend.x, 0.1);
+  nearValue(hostile.x, 0.034);
+});
+
+require('../serious-ted/effects.js');
+require('../serious-ted/weapon-effects.js');
+test('Cannon dial, spring, muzzle and flash follow the released shot through recoil and switching', () => {
+  function sample(held) {
+    const { g, p, gun } = armed(21),
+      unit = gun.userData.units[0],
+      n = unit.nodes,
+      scene = new THREE.Scene(),
+      fx = ST.weaponEffects(scene),
+      lamp = scene.children.find((o) => o.isPointLight),
+      smoke = scene.children.find((o) => o.geometry?.isInstancedBufferGeometry);
+    function draw() {
+      ST.weaponPose(gun, g, 1 / 120, 16 / 9, false);
+      fx.tick(gun, g, 1 / 120);
+    }
+    for (let i = 0; i < held; i++) ST.trigger(g, { fire: true }, 1 / 120);
+    draw();
+    const charge = p.charge,
+      needle = n.gauge.rotation.z,
+      ready = n.cannon.position.z;
+    assert.equal(g.shots, 0);
+    assert.equal(lamp.intensity, 0);
+    nearValue(needle, 1.1 - 2.2 * charge);
+    ST.trigger(g, {}, 1 / 120);
+    draw();
+    assert.equal(ST.weaponAction(g, 21, 1).charge, charge);
+    assert.equal(p.charge, 0);
+    nearValue(n.gauge.rotation.z, needle);
+    nearValue(n.cannon.position.z, ready);
+    const flash = lamp.intensity;
+    assert.ok(flash > 0 && smoke.visible);
+    g.time += 0.05;
+    draw();
+    const recoil = n.cannon.position.z - n.cannon.userData.rest.z,
+      compression = 1 - n.tension.scale.z;
+    assert.ok(n.gauge.rotation.z > needle && n.gauge.rotation.z < 1.1);
+    assert.ok(n.cannon.position.z > ready && n.tension.position.z > n.tension.userData.rest.z);
+    assert.equal(unit.muzzles[0].parent, n.cannon);
+    g.time += 0.15;
+    draw();
+    assert.ok(n.cannon.position.z < recoil + n.cannon.userData.rest.z);
+    ST.equip(g, 17);
+    ST.equip(g, 21);
+    draw();
+    nearValue(n.cannon.position.z, n.cannon.userData.rest.z);
+    nearValue(n.tension.scale.z, 1);
+    nearValue(n.gauge.rotation.z, 1.1);
+    assert.equal(lamp.intensity, 0);
+    assert.ok(!smoke.visible);
+    assert.equal(g.bullets.length, 1);
+    return { recoil, compression, flash };
+  }
+  const small = sample(10),
+    full = sample(130);
+  assert.ok(full.recoil > 2 * small.recoil && full.compression > 2 * small.compression);
+  assert.ok(full.flash > 1.5 * small.flash);
+});
+
+test('Surface cues distinguish wood, metal and stone on real hitscan paths', () => {
+  for (const [id, x, z, yaw, site, material] of [
+    [0, -12, -150, Math.PI / 2, 'workshop', 'wood'],
+    [0, 73, -178, 0, 'tractor', 'metal'],
+    [2, -15, 28, 0, 'pillar', 'stone'],
+  ]) {
+    const g = fresh('campaign', id);
+    Object.assign(g.p, { x, z, yaw, pitch: 0, y: g.map.height(x, z) + 1.68, weapon: 17 });
+    const surfaces = [];
+    g.emit = (k, a, b) => {
+      if (k === 'surface') surfaces.push([a, b]);
+    };
+    fire(g);
+    assert.equal(surfaces.length, 1);
+    const [[contact, mission]] = surfaces;
+    assert.equal(contact.block.site, site);
+    assert.equal(ST.surfaceMaterial(contact.block, mission), material);
+    nearValue(contact.normal.x, -Math.sin(yaw));
+    nearValue(contact.normal.z, Math.cos(yaw));
+  }
+});
+
+test('The west gallery gives advance warning on the way to the seal, then the blade ranks and flank share 75 slots', () => {
+  const cues = [];
+  const g = game({
+    id: 2,
+    emit: (k, a, b) => {
+      if (k === 'flank') cues.push([a.x, a.z, b]);
+    },
+  });
+  g.enemies.length = 0;
+  ST.enter(g, 1);
+  const step = (x, z, seconds, use = false) => {
+    Object.assign(g.p, { x, z, y: g.map.height(x, z) + 1.68 });
+    g.time += seconds;
+    g.world += seconds;
+    ST.direct(g, { use }, 0.01);
+  };
+  step(-77, -176, 0);
+  assert.equal(g.enemies.length + cues.length, 0);
+  step(-77, -189, 1);
+  assert.deepEqual(cues, [[-72, -220, 'gallery']]);
+  assert.equal(g.task.kind, 'key');
+  step(-77, -195, 0.5);
+  assert.equal(g.enemies.length, 0);
+  step(-77, -200, 0.25);
+  assert.equal(g.enemies.length, 6);
+  assert.ok(g.enemies.every((e) => e.z < -220 && dist(e, g.p) >= 16));
+  assert.equal(cues.length, 1);
+  g.enemies.length = 0;
+  step(-35, -225, 1);
+  step(-23, -246, 1, true);
+  const c = g.map.centres[1];
+  assert.equal(g.enemies.length, 48);
+  assert.ok(g.enemies.every((e) => Math.abs(e.x - c.x) < 15 && dist(e, g.p) >= 16));
+  assert.equal(new Set(g.enemies.map((e) => Math.round(e.x))).size, 8);
+  step(-23, -246, 2.5);
+  assert.equal(g.enemies.length, 48);
+  step(-23, -246, 0.15);
+  assert.equal(g.enemies.length, 75);
+  assert.ok(g.enemies.slice(48).every((e) => e.x < c.x - 24 && dist(e, g.p) >= 16));
+  assert.equal(g.reserves.length, 0);
+  assert.deepEqual(
+    [23, 12, 11].map((id) => g.enemies.filter((e) => e.id === id).length),
+    [38, 19, 18],
+  );
+});
+
+test('Pasture keeps both rosters, sends claws through the west gate and warns before the east run', () => {
+  const cues = [];
+  const g = game({
+    emit: (k, a, b) => {
+      if (k === 'flank') cues.push([a.x, a.z, b]);
+    },
+  });
+  g.enemies.length = 0;
+  ST.enter(g, 1);
+  Object.assign(g.p, { x: 24, z: -113 });
+  ST.direct(g, {}, 0.01);
+  const count = (id) => g.enemies.filter((e) => e.id === id).length;
+  assert.deepEqual([5, 0, 22, 9].map(count), [13, 28, 14, 13]);
+  assert.ok(g.enemies.slice(0, 13).every((e) => e.id === 5 && e.x > 15 && e.x < 27 && e.z < -172));
+  assert.ok(g.enemies.slice(13).every((e) => e.z < -198));
+  for (let i = 0; i < 100; i++) update(g, {}, 0.02);
+  assert.ok(g.enemies.some((e) => e.id === 5 && e.z > -172 && e.x > 15 && e.x < 27));
+  assert.ok(g.enemies.every((e) => e.id === 5 || e.z < -172));
+  g.enemies.length = 0;
+  ST.direct(g, {}, 0.01);
+  assert.equal(g.wave, 2);
+  assert.deepEqual(cues, [[68, -181, 'pasture']]);
+  assert.deepEqual([22, 1, 3].map(count), [11, 10, 0]);
+  for (let i = 0; i < 50; i++) update(g, {}, 0.02);
+  assert.equal(count(3), 0);
+  for (let i = 0; i < 10; i++) update(g, {}, 0.02);
+  assert.equal(g.enemies.length, 32);
+  assert.equal(count(3), 11);
+  assert.ok(g.enemies.filter((e) => e.id === 3).every((e) => e.x > 63 && e.x < 75 && e.z < -181));
+  assert.equal(cues.length, 1);
+});
+
+test('Overlapping hit zones never reach through a thin partition, even before the next flight step', () => {
+  for (const victim of ['ted', 'generator', 'enemy']) {
+    const g = fresh('campaign', 2);
+    g.map.blocks.push({ x: 0, z: 6, w: 8, d: 0.12, h: 5 });
+    const core = { kind: 'generator', x: 0, y: 1.68, z: 4.8, hp: 330 };
+    if (victim === 'generator') g.task = core;
+    const e = victim === 'enemy' && spawn(g, 17, 0, 4.8);
+    if (victim === 'ted') Object.assign(g.p, { x: 0, y: 1.68, z: 5.48 });
+    const events = [];
+    g.emit = (k) => events.push(k);
+    ST.launch(g, { x: 0, y: 1.68, z: 10 }, { x: 0, y: 0, z: -30 }, 7, 55, victim === 'ted', 6);
+    for (let i = 0; i < 20; i++) missiles(g, 0.01, 0.01);
+    assert.deepEqual(events, ['surface', 'boom'], victim);
+    assert.equal(core.hp, 330);
+    assert.equal(g.p.armor, 35);
+    if (e) assert.equal(e.hp, e.max);
+  }
+});
+
+test('The heavy end cue belongs to the wall alone. A reused ball can pierce the same living targets again', () => {
+  const g = fresh(),
+    p = g.p,
+    events = [];
+  const a = spawn(g, 15, 0, 7),
+    b = spawn(g, 15, 0, 4);
+  g.emit = (k) => events.push(k);
+  function launch() {
+    const bolt = ST.launch(g, p, { x: 0, y: 0, z: -40 }, 21, 20, false);
+    bolt.radius = 1.32;
+    bolt.life = 0.25;
+    assert.equal(bolt.seen.size, 0);
+    for (let i = 0; i < 30; i++) missiles(g, 0.01, 0.01);
+    assert.equal(bolt.seen.size, 2);
+    return bolt;
+  }
+  const first = launch();
+  g.world += 1;
+  assert.equal(launch(), first);
+  assert.deepEqual(events, Array(4).fill('impact'));
+  assert.deepEqual([a.max - a.hp, b.max - b.hp], [40, 40]);
+  assert.equal(g.bullets.length, 0);
+});
+
+test('A cleared front never waits for the flank, including when Ted stands in the reserve lane', () => {
+  for (const limit of [4, 32, 64]) {
+    for (const id of [0, 2]) {
+      const g = game({ id, limit });
+      g.enemies.length = 0;
+      ST.enter(g, 1);
+      const positions =
+        id === 0
+          ? [[24, -113]]
+          : [
+              [-35, -225],
+              [-23, -246],
+            ];
+      let placed = 0;
+      g.emit = (k, e) => {
+        if (k !== 'spawn') return;
+        assert.ok(dist(e, g.p) >= 16);
+        placed++;
+      };
+      for (const [x, z] of positions) {
+        Object.assign(g.p, { x, z });
+        ST.direct(g, { use: true }, 0.01);
+      }
+      Object.assign(g.p, id === 0 ? { x: 66, z: -202 } : { x: -76, z: -223 });
+      for (let i = 0; i < 50 && g.cleared === 1; i++) {
+        assert.ok(g.enemies.length > 0 && g.enemies.length <= limit);
+        g.enemies.length = 0;
+        ST.direct(g, {}, 0.01);
+      }
+      assert.equal(g.cleared, 2);
+      assert.equal(placed, id === 0 ? 100 : 75);
+      assert.equal(g.reserves.length, 0);
+    }
+  }
 });

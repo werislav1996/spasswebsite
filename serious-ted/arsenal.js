@@ -274,9 +274,11 @@
       tube(b, rubber, 0, 0, 0.105, 0.169, 0.016);
       tube(b, bronze, 0, 0, 0.114, 0.153, 0.011);
       tube(b, ink, 0, 0, 0.122, 0.135, 0.011);
-      const gauge = u.part('gauge', 0, 0, 0.131);
-      gauge.plate(c, 0, 0.022, 0.132, 0.009, 0.07, 0.005);
-      gauge.orb(edge, 0, 0, 0.136, 0.023);
+      if (id !== 21) {
+        const gauge = u.part('gauge', 0, 0, 0.131);
+        gauge.plate(c, 0, 0.022, 0.132, 0.009, 0.07, 0.005);
+        gauge.orb(edge, 0, 0, 0.136, 0.023);
+      }
     } else {
       if (id === 9) {
         b.plate(ink, 0, 0.011, 0.123, 0.277, 0.165, 0.053);
@@ -497,6 +499,30 @@
       b.rim(brass, 0, 0, 0.136, 0.233, 0.233, 0.279);
       for (let j = 0; j < 4; j++) b.rim(bronze, 0, 0, 0.066 - 0.065 * j, 0.409, 0.409, 0.352);
       u.part('charge', 0, 0, 0.149).gem(0xff9a1a, 0, 0, 0.149, 0.107, 0.115, 0.048);
+      // Offset the pressure dial so even a fully lit charge can't hide the needle.
+      const x = -0.158,
+        y = 0.167;
+      tube(b, bronze, x, y, 0.024, 0.167, 0.114);
+      tube(b, brass, x, y, 0.084, 0.171, 0.019);
+      tube(b, ink, x, y, 0.096, 0.148, 0.008);
+      for (let j = -4; j <= 4; j++) {
+        const a = j * 0.275;
+        b.plate(
+          j >= 3 ? 0xff6232 : 0xffedb7,
+          x + Math.sin(a) * 0.059,
+          y + Math.cos(a) * 0.059,
+          0.102,
+          0.005,
+          j % 2 ? 0.009 : 0.016,
+          0.003,
+          0,
+          0,
+          -a,
+        );
+      }
+      const gauge = u.part('gauge', x, y, 0.106);
+      gauge.plate(0xffb320, x, y + 0.022, 0.106, 0.009, 0.069, 0.005);
+      gauge.orb(edge, x, y, 0.11, 0.023);
     } else if (id === 23) {
       radial(6, 0.134, (x, y, a, j) => {
         const flap = u.part('lid' + j, x, y, -0.314);

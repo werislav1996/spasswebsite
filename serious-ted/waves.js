@@ -322,7 +322,9 @@
       g.hazard -= world;
       if (g.hazard <= 0) {
         g.hazard = 11;
-        if (g.id === 0 || g.id === 3) for (let i = 0; i < 4; i++) place(g, g.id === 0 ? 3 : 9, i);
+        if (g.mode === 'campaign' && g.id === 0 && g.area === 1)
+          ST.pastureRun(g, Math.min(4, g.limit - g.enemies.length));
+        else if (g.id === 0 || g.id === 3) for (let i = 0; i < 4; i++) place(g, g.id === 0 ? 3 : 9, i);
         else if (g.id === 1 || g.id === 5) {
           g.p.power[g.id === 1 ? 7 : 6] = 4;
           g.notice = g.id === 1 ? 'Rückenwind' : 'Steinuhr aktiviert';

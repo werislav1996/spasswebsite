@@ -44,6 +44,7 @@
       },
     };
   }
+  const debrisColour = { stone: 0xe4c297, wood: 0xb57639, metal: 0xffac33, earth: 0x817344, ice: 0xb4dbff };
   function effects(scene, fires = []) {
     const mat = new T.MeshBasicMaterial({ vertexColors: false }),
       lit = new T.MeshLambertMaterial({ flatShading: true });
@@ -156,6 +157,18 @@
       queued.length = 0;
       nozzle.copy(muzzle);
     }
+    // Keep each chip's tangential velocity, then eject it towards the free
+    // side of the face. A rounded edge supplies the same unit normal.
+    function deflect(chip, n) {
+      if (!n) return;
+      const outward = 1.3 + 2.1 * Math.random() - chip.vx * n.x - chip.vy * n.y - chip.vz * n.z;
+      chip.vx += outward * n.x;
+      chip.vy += outward * n.y;
+      chip.vz += outward * n.z;
+      chip.x += n.x * 0.065;
+      chip.y += n.y * 0.065;
+      chip.z += n.z * 0.065;
+    }
     function event(k, a, b, c, d) {
       if (k === 'nova') nova = { x: a.x, y: a.y - 1.68, z: a.z, t: 0 };
       if (k === 'flame') {
@@ -235,26 +248,40 @@
         }
       }
       if (k === 'impact' || k === 'surface') {
-        const hide = a.t?.family === 'Bestie',
-          steel = k === 'surface' ? b === 3 || b >= 6 : a.t?.family === 'Maschine';
-        const frost = k === 'surface' ? b === 4 : b === 0x77ffff,
-          earth = b === 5 || b === 0;
-        const shade = hide ? 0xa02338 : steel ? 0xffac33 : frost ? 0xb4dbff : earth ? 0x817344 : 0xc78952;
-        for (let j = 0; j < (steel ? 9 : 5); j++) {
-          const bright = steel && j < 6;
-          add(
+        const material = k === 'surface' ? ST.surfaceMaterial(a.block, b) : null;
+        const steel = material === 'metal' || a.t?.family === 'Maschine',
+          stone = material === 'stone',
+          cannon = material && a.id === 21 && !a.enemy,
+          pierce = k === 'impact' && a.source === 21;
+        const shade = material
+          ? debrisColour[material]
+          : a.t?.family === 'Bestie'
+            ? 0xa02338
+            : steel
+              ? 0xffac33
+              : b === 0x77ffff
+                ? 0xb4dbff
+                : 0xc78952;
+        const count = cannon ? 18 : pierce ? 4 : steel ? 9 : 5;
+        for (let j = 0; j < count; j++) {
+          const bright = (steel || stone) && j < count * 0.6;
+          const chip = add(
             a,
-            bright ? 0.17 : 0.35,
-            bright ? (j % 2 ? 0xffb530 : 0xffef8d) : shade,
-            bright ? 0.032 : 0.086,
+            bright || pierce ? 0.17 : 0.35,
+            bright ? (stone ? 0xfff3cc : j % 2 ? 0xffb530 : 0xffef8d) : shade,
+            (bright ? 0.032 : 0.086) * (cannon ? 1.55 : 1),
             bright ? 16 : 7,
             bright ? 4 : 0,
           );
+          if (material) deflect(chip, a.normal);
         }
-        if (!steel) {
-          for (let j = 0; j < 3; j++) add(a, 0.38 + 0.083 * j, shade, 0.74 + j * 0.34, 2.39, 3);
+        if (!steel && !pierce) {
+          for (let j = 0; j < 3; j++) {
+            const dust = add(a, 0.38 + 0.083 * j, shade, 0.74 + j * 0.34, 2.39, 3);
+            if (material) deflect(dust, a.normal);
+          }
         }
-        if (k === 'impact') add(a, 0.112, b || 0xffaa55, 0.29, 0, 2);
+        if (k === 'impact') add(a, pierce ? 0.079 : 0.112, b || 0xffaa55, 0.29, 0, 2);
       }
       if (k === 'boom' || k === 'kill') {
         // Keep the central view clear when a superbomb detonates at the camera.

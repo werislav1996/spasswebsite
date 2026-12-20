@@ -114,10 +114,10 @@ Die klassischen Skripte laden in der Reihenfolge aus [index.html](index.html). D
 | --- | --- |
 | [main.js](main.js), [game.css](game.css) | `state`, `dispatch`, `frame`, `netPage` für Menüs, Spielzustände und Terminal. Die Simulation unterteilt die verstrichene Bildzeit in Schritte bis 1/90 s. |
 | [data.js](data.js) | `missions`, `weapons`, `types`, `powers` für Missionsdaten, 26 Waffen, 22 reguläre Gegner, sieben Bosse und Pickups |
-| [levels.js](levels.js), [waves.js](waves.js) | `level`, `datum`, `height`, `legal`, `trace`, `airspace`, `field`, `enter`, `wave`, `checkpoint`, `guide`, `demoInput` für begehbare Flächen, Höhen, Deckung, die übrigen Modi, Speichergrenzen und Vorführung |
-| [encounters.js](encounters.js) | `scripts`, `direct`, `crossing`, `approach`, `taskTick`, `enlist` und `deploy` für Auslöser, Aufgaben, Formationen und Reserven. Die Gegnergrenze verzögert in der Kampagne den Nachschub. |
+| [levels.js](levels.js), [waves.js](waves.js) | `level`, `datum`, `height`, `legal`, `trace`, `sweep`, `airspace`, `field`, `enter`, `wave`, `checkpoint`, `guide`, `demoInput` für begehbare Flächen, Höhen, Deckung, die übrigen Modi, Speichergrenzen und Vorführung |
+| [encounters.js](encounters.js) | `scripts`, `direct`, `crossing`, `approach`, `taskTick`, `enlist`, `deploy`, `herd` und `pastureRun` für Auslöser, Aufgaben, Formationen und Reserven. Die Gegnergrenze verzögert in der Kampagne den Nachschub. |
 | [input.js](input.js), [player.js](player.js) | `controls`, `walk`, `pickup`, `equip`, `interact`, `hurt` für Pointer Lock, Maus-Ersatzsteuerung, Multitouch, Bewegung und Inventar |
-| [weapons.js](weapons.js), [projectiles.js](projectiles.js) | `aim`, `beam`, `fire`, `socket`, `hit`, `launch`, `missiles`, `explode` für Strahlen, Streuung, Abpraller, Trefferzonen und Flächenschaden |
+| [weapons.js](weapons.js), [projectiles.js](projectiles.js) | `aim`, `beam`, `fire`, `socket`, `hit`, `launch`, `missiles`, `contacts`, `exposure`, `explode` für Strahlen, Streuung, Abpraller, Trefferzonen und Flächenschaden |
 | [enemies.js](enemies.js) | `spawn`, `fly`, `crowd`, `openRanks`, `makeRoom`, `attack`, `boss` für Nachbarschaftsraster, Flanken, Abstände im Nahkampf, Vorwarnungen, Spezialangriffe und drei Bossphasen |
 | [render.js](render.js), [scenery.js](scenery.js), [landmarks.js](landmarks.js), [district.js](district.js) | `renderer`, `view`, `previewFrame`, `skyDome`, `scenery`, `landmarks`, `district` für Welt, separate Waffenkamera, Terminalmodelle und animierte Kulissen |
 | [passages.js](passages.js) | `passages` baut Wegeverbindungen, Werkstatt, Torflügel, Lichtspuren, Wehrschwellen, Warnleuchten und Hangars aus dem Missionszustand auf. |
@@ -147,6 +147,49 @@ Die Umsetzung verwendet die lokale Three.js-Ausgabe r180 und `boardingFoley` aus
 Als technische Vorbilder dienten `TeddyAudio`, `TeddyMouseController`, `createEnemy`, `reload`, `switchWeapon`, `fire` und `renderWeapon` in [Call of Teddy](../callofteddy.html), `_fire` in [TEDOOM](../tedoom.html) und die Schrotverteilung in [Ted Zombies](../ted-zombies/game.js). Aus Last Boarding wurden `pointCamera` und `poseView` in [mission.js](../last-boarding/mission.js), die Geometriebündelung in [view.js](../last-boarding/view.js), der Porträtaufbau in [general.js](../last-boarding/general.js) und die Audiotrennung in [soundtrack.js](../last-boarding/soundtrack.js) geprüft. Ted schiesst hier direkt aus dem Munitionsvorrat. Es gibt keine Nachladepflicht.
 
 [Grafikquellen und genaue Prompts](BILDER.md) dokumentieren Cover, Menüfigur und Schriftzug. Die Katalogkarte hat den Suchanker `data-game="serious-ted"` in [../index.html](../index.html).
+
+## Deckung und Schiffskanone · Prüfung vom 20. Dezember 2026
+
+**Im Gefecht.** Eine Säule hält die Druckwelle einer Rakete auf. Auf der Einschlagseite bleibt der Bereich gefährlich. Bei grossen Gegnern zählen die Körpermitte und beide Schultern zu je einem Drittel für den Flächenschaden. Die Superbombe und die angekündigten Bodenmarkierungen behalten ihre Flächenwirkung. Aus markierten Angriffen musst du weiterhin herauslaufen oder rechtzeitig springen. Bosswechsel, der Einsturz von Säulen und die Pressen folgen ihren eigenen Auslösern.
+
+**Schiffskanone.** Halte die linke Maustaste oder die Feuertaste auf dem Touchscreen. Der Zeiger steigt in 1,05 Sekunden bis zum Anschlag. Beim Loslassen feuert Ted auch mit aktivem Automatikfeuer sofort, sofern noch ein Geschossplatz frei ist. Ein abgebrochener Touch, ein Fokusverlust oder ein Waffenwechsel verwirft die laufende Ladung. Die abgefeuerte Kugel behält ihren Radius und durchschlägt jeden Gegner auf freier Strecke einmal. Zwischen zwei Säulen kann sich ein kurzer Schuss lohnen. Bei voller Ladung fahren Rohr und Feder weiter zurück. Ein kurzer Ton begleitet jeden Durchschuss. Der schwere Endschlag kommt erst am Hindernis. Die Richtungswarnung des Kernläufers senkt den Pegel der Einschläge vorübergehend.
+
+**Anmarsch.** Auf der Kuhweide führen 13 Klauenjäger die 68 Angreifer des «Alpabzugs» durch das Westgatter an. In der zweiten Herde kommen 11 der 32 Gegner als Kernläufer vom Ostgatter. Das Rasseln warnt vor ihrem Anlauf. Der wiederkehrende Nachschub der Weide nutzt denselben Zugang. In den Pyramiden folgt die Westgalerie auf die Sandfront des Sonnenhofs. Am Ausgang kündigt ein Schaben die Patrouille an. Nach dem Sonnensiegel und dem Schalter rücken bei «Fluch der Klingen» zuerst 48 Gegner in acht Spuren an, dann 27 über die Westflanke. Die Flanke folgt nach 2,6 Sekunden Weltzeit oder bereits beim Räumen der Front. Die regulären Gegnerlimits und Reserven gelten weiter.
+
+### Modell und Routen
+
+Ausgangsstand `e900bd9` mit 48 bestandenen Tests. Die Tabelle vergleicht die gezielten Schüsse bei 30, 60 und 120 Hz mit der Unterteilung aus `main.js`. Beide Werkstattproben starten mit einer neuen Karte, nur für die freie Probe entfällt die Westwand. Das gegnerische Geschoss wurde gezielt gestartet. Die Probe bewertet keine Schussentscheidung der KI.
+
+| Probe | Vorher | Nachher |
+| --- | --- | --- |
+| Rakete x = −15, Legionär hinter der Säule | tot | 65 von 65 LP |
+| Zweiter Legionär auf der Einschlagseite bei (−13, 21) | tot | tot, ausschliesslich durch die Druckwelle |
+| Rakete x = −9 | Direkttreffer | Direkttreffer |
+| Kanone x = −12, Radius 0,53 m | Treffer | Treffer, 0,27 m Abstand zur Säule |
+| Kanone x = −12, Radius 1,32 m | Treffer | Kantenkontakt, Ziel unverletzt |
+| Kanone x = −11,3, Radius 1,32 m | Treffer | Treffer |
+| Werkstatt mit Wand | −4 LP, −7 Rüstung | kein Verlust |
+| Werkstatt ohne Wand | −4 LP, −7 Rüstung | −4 LP, −7 Rüstung |
+
+Die Rakete explodierte vorher je nach Zeitschritt bei z = 17,889 oder 18,083 innerhalb der Säule. Jetzt liegt der Ursprung bei z = 18,201, einen Millimeter vor der Fläche. [levels.js](levels.js) prüft in `sweep` und `sweepFace` den Weg der Kugel gegen Flächen, Kanten und Eckpunkte der aktiven Geometrie. [projectiles.js](projectiles.js) ordnet in `contacts` die Treffer bis zum ersten Hindernis. `explode` prüft für konventionelle Explosionen zuerst die Reichweite, dann die freien Strahlen. `hurt` und `damageCore` verarbeiten den Schaden wie bisher.
+
+- **Bestanden** · Node.js 24.15.0, `node --test tests/serious-ted.test.cjs`, 63 von 63 Tests. Darunter Tangenten, niedrige Durchgänge, Rampen, Deckung im Phasenwechsel, Trefferreihenfolge, Pool, 400er-Grenze, getrennte Weltzeit, Eingabe, Waffenwechsel, die lokalen Three.js-Modelle und beide neuen Formationen.
+- **Bestanden** · 78 von 78 Pilotenläufen mit 0,55, 1 und 1,55. Pro Stufe acht Missionen, acht Nebenwege, Halle und Galerie separat sowie sechs Schleusenfolgen und beide Fluchtstege. Auf Stufe 1 dauerte der direkte Bauernhoflauf 111 Sekunden, der Weg über die Säge 104 Sekunden, die Halle 130 und die Galerie 139 Sekunden.
+- **Erster Versuch fehlgeschlagen, Wiederholung bestanden** · Der bisherige Pilot verlor auf 1,55 den Gipfelpass nach beiden Anfahrten. In den grossen Gruppen am Pass bevorzugt er jetzt den durchschlagenden Laser vor den Raketen. Damit erreichte er das Ziel mit 100 bzw. 22 LP. Ausrüstung, Schwierigkeitsgrad und Siegbedingungen blieben gleich. Die Läufe belegen die Lösbarkeit mit regulärer Ausrüstung. Sie messen keine menschliche Reaktionszeit.
+
+### Browser und Aufnahme
+
+**Bestanden** · [Browserprüfung](../tests/serious-ted.browser.py) mit Playwright, Chrome 159 unter Windows, lokalem HTTP-Unterpfad und Dateistart. Geprüft wurden unter anderem Maus und Tastatur, Touch-Emulation in beiden Ausrichtungen, Abbruch einer Berührung, Loslassen ausserhalb der Taste mit Automatikfeuer, Fokusverlust, Kamera mit normaler und reduzierter Bewegung sowie das Web-Audio-Signal. Vor der Korrektur löste ein abgebrochener Fingerdruck einen Schuss aus und die Automatik lud beim Loslassen mit Ziel im Visier weiter. Beide Fälle sind als Browserprüfungen enthalten.
+
+Bei 1280 × 720 und einer AMD Radeon 740M über ANGLE/D3D11 erreichte Chrome im Raster mit 64, 128 und 300 Gegnern 60,2, 60,1 und 60,2 Bilder/s. Der Anmarsch mit 300 Gegnern erreichte 60,1 Bilder/s. Mit 72 Abschüssen und Nachschub blieben mindestens 288 Gegner aktiv, bei 60,2 Bildern/s und einem 95. Perzentil der Bildzeit von 17,8 ms. Jedes Messfenster dauerte fünf Sekunden.
+
+Die [Vergleichsaufnahme](../tests/serious-ted-film.py) lässt sich im Repository-Stamm erzeugen. Sie zeigt zwei Schüsse aus derselben Position im Sonnenhof bei x = −12. Für den Vergleich steht das Ziel im Labormodus auf der Kampagnenkarte still. Der erste Schuss nutzt exakt die Mindestgrösse, der zweite die volle Ladung. Die Flugphasen laufen mit einem Viertel des Tempos. Die Draufsicht verwendet die physikalischen Radien.
+
+```powershell
+python tests/serious-ted-film.py "$env:TEMP\Schiffskanone-Sonnenhof.webm" cannon
+```
+
+**Nicht geprüft** · Physisches Touchgerät, subjektive Klangbalance nach Gehör und veröffentlichte Website. Die Messung am Web-Audio-Ausgang belegt ein Signal und die Kanalverteilung.
 
 ## Prüfung vom 18. Dezember 2026
 

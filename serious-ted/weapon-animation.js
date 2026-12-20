@@ -50,7 +50,8 @@
         ? Math.max(0, g.time - rec.start)
         : Infinity;
     const t = rec ? Math.min(1, age / rec.length) : 1;
-    return { age, t, rec, count: rec?.count || 0, alt: !!rec?.alt };
+    const charge = id === 21 && t < 1 ? rec.charge : 0;
+    return { age, t, rec, charge, count: rec?.count || 0, alt: !!rec?.alt };
   }
   const along = new T.Vector3(0, 0, 1),
     elbow = new T.Vector3(),
@@ -91,14 +92,14 @@
     );
     gun.scale.setScalar(f.size * (0.78 + 0.22 * narrow));
     for (const u of units) {
-      const { age, t, count, alt, rec } = action(g, id, u.side),
+      const { age, t, count, alt, rec, charge } = action(g, id, u.side),
         n = u.nodes,
         root = u.root,
         side = u.side;
       // Critically damped recoil, independent of the cam that indexes the action.
-      const q = age * f.spring * 2.6;
+      const q = (age * f.spring * 2.6) / (id === 21 ? 0.68 + 0.78 * charge : 1);
       const spring = q < 35 ? q * Math.exp(1 - q) * (1 - ease(t, 0.72, 1)) : 0;
-      const kick = spring * (alt ? 1.24 : 1),
+      const kick = spring * (alt ? 1.24 : 1) * (id === 21 ? 0.4 + 0.6 * charge : 1),
         pulse = Math.sin(t * pi);
       const half = stroke(t, 0.01, 0.2, 0.31, 0.68);
       root.position.set(
@@ -122,7 +123,7 @@
       if (n.triggerPawDigits) n.triggerPawDigits.rotation.x = half * 0.12;
       if (n.support) n.support.rotation.z = 0.055 * step - 0.092 * kick;
       if (n.bank) n.bank.scale.y = 0.92 + 0.27 * half + 0.032 * Math.sin(time * 7);
-      if (n.gauge) n.gauge.rotation.z = 1.1 - 2.2 * (id === 6 ? p.heat || 0 : id === 21 ? p.charge : half);
+      if (n.gauge && id !== 21) n.gauge.rotation.z = 1.1 - 2.2 * (id === 6 ? p.heat || 0 : half);
       const index = ((count - 1 + ease(t, 0.12, 0.66)) * pi) / 3;
       switch (id) {
         case 0: {
@@ -283,13 +284,20 @@
           n.valve.rotation.y = pulse * 1.84;
           n.pilot.scale.z = (age < 0.109 ? 3.6 : 1) + 0.19 * Math.sin(time * 46);
           break;
-        case 21:
-          n.cannon.position.z += p.charge * 0.082 + kick * 0.193;
-          n.tension.scale.z = 1 - 0.62 * p.charge;
-          n.charge.scale.setScalar(0.49 + p.charge * 1.14 + kick * 0.34);
-          root.rotation.z += Math.sin(time * 91) * 0.023 * p.charge;
-          root.position.y += 0.008 * Math.cos(time * 93) * p.charge;
+        case 21: {
+          // At release the piston starts where the live charge left it. Let the
+          // needle bleed down while the barrel compresses the return spring.
+          const pressure = Math.max(p.charge, charge * (1 - ease(t, 0, 0.22)));
+          const travel = pressure * 0.082 + kick * 0.095;
+          n.gauge.rotation.z = 1.1 - 2.2 * pressure;
+          n.cannon.position.z += travel;
+          n.tension.position.z += travel * 0.36;
+          n.tension.scale.z = 1 - travel * 3.3;
+          n.charge.scale.setScalar(0.49 + pressure * 1.14 + kick * 0.22);
+          root.rotation.z += Math.sin(time * 91) * 0.023 * p.charge * m;
+          root.position.y += 0.008 * Math.cos(time * 93) * p.charge * m;
           break;
+        }
         case 22: {
           const prep = stroke(t, 0.01, 0.18, 0.31, 0.56),
             throwing = stroke(t, 0.31, 0.48, 0.67, 0.98);

@@ -65,7 +65,7 @@
       e.lastImpact = g.world;
       e.flinch = 0.26;
       e.impulse = impulse;
-      g.emit('impact', { x, y, z, t: e.t }, weak ? 0xff2266 : e.ice ? 0x77ffff : 0xffd462);
+      g.emit('impact', { x, y, z, t: e.t, source }, weak ? 0xff2266 : e.ice ? 0x77ffff : 0xffd462);
     } else e.impulse = Math.min(1, e.impulse + impulse * 0.32);
   }
   function hit(g, e, dmg, weak = false, freeze = false, source = -1, node = -1, at = null) {
@@ -132,6 +132,17 @@
     else if (e.id === 0 || e.id === 2 || e.id === 9) g.say(e.id ? 'burger' : 'green');
     else if (g.kills % 6 === 0) g.say('kill');
   }
+  // Effects and positional sound use the struck object, including the timber
+  // workshop and the metal wrecks on the same stretch of pasture.
+  function surfaceMaterial(block, mission) {
+    const site = block?.site;
+    if (block?.workshop || ['workshop', 'bench', 'barn', 'hay'].includes(site)) return 'wood';
+    if (mission >= 6 || ['tractor', 'pod', 'wreck', 'steam', 'hangar', 'tank', 'rack', 'core'].includes(site))
+      return 'metal';
+    if (!block && mission === 4) return 'ice';
+    if (!block && (mission === 0 || mission === 5)) return 'earth';
+    return 'stone';
+  }
   function beam(g, v, w, damage) {
     const p = g.p,
       id = w.id,
@@ -195,12 +206,18 @@
       }
     }
     if (id === 9) stop = wall;
-    if (stop === wall && wall < 145)
-      g.emit(
-        'surface',
-        { x: p.x + v.x * (stop - 0.07), y: p.y + v.y * (stop - 0.07), z: p.z + v.z * (stop - 0.07) },
-        g.id,
-      );
+    if (stop === wall && wall < 145) {
+      const x = p.x + v.x * stop,
+        y = p.y + v.y * stop,
+        z = p.z + v.z * stop;
+      const block = g.map.solid(x + v.x * 1e-5, y + v.y * 1e-5, z + v.z * 1e-5);
+      let normal = { x: 0, y: Math.sign(-v.y) || 1, z: 0 };
+      if (block && v.x && Math.abs(Math.abs(x - block.x) - block.w / 2) < 1e-5)
+        normal = { x: Math.sign(-v.x), y: 0, z: 0 };
+      else if (block && v.z && Math.abs(Math.abs(z - block.z) - block.d / 2) < 1e-5)
+        normal = { x: 0, y: 0, z: Math.sign(-v.z) };
+      g.emit('surface', { x, y, z, block, normal, id }, g.id);
+    }
     const side = (id === 1 || id === 25) && p.hand < 0 ? -0.29 : 0.29;
     g.emit(
       'line',
@@ -213,7 +230,9 @@
   function trigger(g, input, dt) {
     const p = g.p,
       id = p.weapon;
-    const active = input.fire || (input.auto && aim(g, 0.135));
+    // Releasing a manually held shot takes precedence over touch auto-fire.
+    const releasing = id === 21 && p.charge > 0 && p.manualCharge && !input.fire;
+    const active = input.fire || (!releasing && input.auto && aim(g, 0.135));
     if (id === 20 && input.alt && !p.altDown) {
       p.zoom = !p.zoom;
       g.emit('scope');
@@ -241,6 +260,7 @@
     if (id === 21 && active && !input.alt) {
       if (p.cool <= 0) {
         if (!p.charge) g.emit('charge');
+        p.manualCharge = !!input.fire;
         p.charge = Math.min(1, p.charge + dt / 1.05);
         if (input.auto && !input.fire && p.charge === 1) fire(g, false, input.assist);
       }
@@ -261,6 +281,10 @@
     if (id === 22) alt = false;
     const charge = p.charge;
     p.charge = 0;
+    if (id === 21 && g.bullets.length >= ST.projectileLimit) {
+      g.emit('cancelCharge');
+      return;
+    }
     const cost = alt && id !== 22 ? 2 : 1;
     if (w.pool >= 0 && !free) {
       if (p.ammo[w.pool] < cost) {
@@ -276,7 +300,7 @@
     p.cool = (id === 6 ? 0.12 - 0.082 * p.spin : w.delay) * (alt ? 1.55 : 1) * (p.power[9] ? 0.54 : 1);
     p.cycleLength = p.cool;
     p.flash = 0.066;
-    p.kick = w.kick;
+    p.kick = w.kick * (id === 21 ? 0.4 + 0.6 * charge : 1);
     const damage =
       w.damage * (id === 21 ? 1 + charge * 2.35 : 1) * (alt ? 1.86 : 1) * (p.power[5] ? 4 : 1) * (p.power[9] ? 2 : 1);
     // Each hand retains its own completed chamber count. Only successful shots
@@ -295,12 +319,13 @@
       count: (actions[key]?.count || 0) + 1,
     };
     actions[key] = shot;
-    g.emit('fire', id, shot);
+    // Publish the cannon shot only once its live projectile has the final radius.
+    if (id !== 21) g.emit('fire', id, shot);
     const lock = assist || id === 11 ? aim(g, id === 11 ? 0.2 : 0.15) : null;
     const yaw = lock ? Math.atan2(lock.x - p.x, p.z - lock.z) : p.yaw;
     const pitch = lock ? Math.atan2(lock.y - p.y, dist(p, lock)) : p.pitch;
     if (id === 22) {
-      ST.explode(g, { x: p.x, y: p.y, z: p.z, id }, w.blast, damage);
+      ST.explode(g, { x: p.x, y: p.y, z: p.z, id }, w.blast, damage, false, null, 'nova');
       for (const b of g.bullets)
         if (b.enemy && dist(b, p) < w.blast) {
           b.life = 0;
@@ -382,10 +407,13 @@
           false,
           w.blast * (alt ? 1.35 : 1),
         );
-        if (bolt && id === 21) bolt.radius = 0.53 + 0.79 * charge;
+        if (bolt && id === 21) {
+          bolt.radius = 0.53 + 0.79 * charge;
+          g.emit('fire', id, shot);
+        }
         if (bolt && id === 23) bolt.seek = i;
       }
     }
   }
-  Object.assign(ST, { direction, hit, fire, aim, trigger, socket });
+  Object.assign(ST, { direction, hit, fire, aim, trigger, socket, surfaceMaterial });
 })();

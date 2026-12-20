@@ -2,7 +2,7 @@
 (() => {
   const T = THREE;
   // Camera-space ejecta never take part in gameplay. Spent cases are detached from
-  // the action at its release marker. All instances survive a weapon change.
+  // the action at its release marker and survive a weapon change.
   const eject = { 1: 0.18, 2: 0.397, 3: 0.23, 4: 0.19, 5: 0.21, 6: 0.1, 8: 0.31, 18: 0.455, 20: 0.477 };
   const fireColours = {
     laser: 0x67ecff,
@@ -23,7 +23,8 @@
     const smoke = ST.plumes(scene, 96);
     const debris = Array.from({ length: 48 }, () => ({ t: 0 })),
       haze = Array.from({ length: 96 }, () => ({ t: 0 }));
-    let exhaustAt = -1;
+    let exhaustAt = -1,
+      drawnAfter = 0;
     let ic = 0,
       ih = 0;
     const orientation = new T.Euler(),
@@ -86,6 +87,12 @@
       smoke.clear();
       const { id, profile, units } = gun.userData,
         style = profile.flash;
+      if ((g.drawnAfter || 0) !== drawnAfter) {
+        // Discard muzzle light and smoke on holstering. Detached cases keep falling.
+        drawnAfter = g.drawnAfter || 0;
+        light.intensity = 0;
+        for (const a of haze) a.t = 0;
+      }
       light.intensity *= Math.exp(-dt * 34);
       if (id === 16 && g.p.weapon === 16 && g.time >= exhaustAt) {
         const rpm = g.p.sawRPM || 0;
@@ -94,7 +101,7 @@
         exhaustAt = g.time + 0.21 - 0.145 * rpm;
       }
       for (const u of units) {
-        const { rec, t, age } = ST.weaponAction(g, id, u.side);
+        const { rec, t, age, charge } = ST.weaponAction(g, id, u.side);
         if (id === 16 || !rec || age > rec.length + 0.1 || id !== g.p.weapon) continue;
         if (u.lastRecord !== rec) {
           u.lastRecord = rec;
@@ -119,7 +126,7 @@
             const c = id === 9 ? [0x2df3ff, 0xff2751, 0xc272ff, 0x99ff5c][j] : fireColours[style] || 0xff952c;
             const size =
               (id === 21
-                ? 0.48
+                ? 0.24 + 0.24 * charge
                 : id === 7 || id === 14
                   ? 0.366
                   : id === 2
@@ -131,18 +138,12 @@
             if (first) {
               u.lit |= 1 << j;
               muzzle.getWorldPosition(tip);
-              const puffs =
-                id === 19
-                  ? 0
-                  : id === 12 || id === 7 || id === 21
-                    ? 6
-                    : id === 2 || id === 18
-                      ? 4
-                      : id === 6 && g.p.heat > 0.51
-                        ? 3
-                        : id === 17 || id === 25
-                          ? 3
-                          : 1;
+              let puffs = 1;
+              if (id === 19) puffs = 0;
+              else if (id === 21) puffs = 2 + Math.round(charge * 4);
+              else if (id === 12 || id === 7) puffs = 6;
+              else if (id === 2 || id === 18) puffs = 4;
+              else if ((id === 6 && g.p.heat > 0.51) || id === 17 || id === 25) puffs = 3;
               for (let k = 0; k < puffs; k++)
                 puff(
                   tip.x,

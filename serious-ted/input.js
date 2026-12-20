@@ -12,11 +12,15 @@
       locked = false,
       edge = 0;
     const play = () => app.screen === 'play' && !app.g.demo;
+    function cancelCharge() {
+      app.g.p.charge = 0;
+      app.audio.stopCharge();
+    }
     function reset() {
       if (app.g) {
         app.g.p.sawUntil = app.g.p.sawLoad = 0;
         app.g.p.sawGas = false;
-        app.g.p.charge = 0;
+        cancelCharge();
         app.g.p.altDown = false;
       }
       keys.clear();
@@ -106,11 +110,20 @@
       e.preventDefault();
     });
     function release(e) {
-      if (e.pointerType === 'mouse') {
+      const rec = touch.get(e.pointerId);
+      const mouse = e.pointerType === 'mouse';
+      // A cancelled pointer is not a trigger release. Discard even a tap
+      // queued between two simulation steps, without cancelling a second finger's aim.
+      if (e.type === 'pointercancel') {
+        if (mouse || rec?.key === 'fire') {
+          flags.fire = flags.tap = false;
+          if (app.g) cancelCharge();
+        }
+        if (mouse || rec?.key === 'alt') flags.alt = flags.right = false;
+      } else if (mouse) {
         if (e.button === 0) flags.fire = false;
         if (e.button === 2) flags.alt = false;
       }
-      const rec = touch.get(e.pointerId);
       if (!rec) return;
       touch.delete(e.pointerId);
       if (rec.key === 'stick') {

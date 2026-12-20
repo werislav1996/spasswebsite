@@ -38,9 +38,10 @@ def ready(page, screen):
     page.wait_for_function("s => window.seriousTed?.screen === s", arg=screen)
 
 
-def open_game(browser, mobile=False):
+def open_game(browser, mobile=False, reduced=False):
     page = browser.new_page(viewport={"width": 844 if mobile else 1280, "height": 390 if mobile else 720},
-                            has_touch=mobile, is_mobile=mobile)
+                            has_touch=mobile, is_mobile=mobile,
+                            reduced_motion="reduce" if reduced else "no-preference")
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     page.on("response", lambda res: errors.append(res.url) if res.status >= 400 else None)
@@ -352,6 +353,105 @@ def mobile_input(browser):
     p.close()
 
 
+def cannon_input(browser, mobile=False):
+    p = open_game(browser, mobile, reduced=mobile)
+    assert p.evaluate("seriousTed.settings.motion") == (not mobile)
+    # Observe the actual camera, launched projectile and audio output. Never drive
+    # the trigger or advance time from this probe.
+    p.evaluate("""() => {
+      seriousTed.settings.music=0;
+      const create=AudioContext.prototype.createDynamicsCompressor;
+      AudioContext.prototype.createDynamicsCompressor=function(){
+        const node=create.call(this);
+        if(!window.meter){
+          const meter=this.createAnalyser(), samples=new Float32Array(meter.fftSize);
+          node.connect(meter);
+          window.meter=()=>{
+            meter.getFloatTimeDomainData(samples);
+            return Math.sqrt(samples.reduce((n,x)=>n+x*x,0)/samples.length);
+          };
+        }
+        return node;
+      };
+      const effects=ST.effects, trigger=ST.trigger;
+      window.probe={shots:[],kick:0};
+      // A frame can contain several substeps and outlast the 66 ms flash.
+      ST.trigger=(g,input,dt)=>{
+        trigger(g,input,dt);
+        if(probe.shots.length<g.shots) {
+          const shot=g.actions[42];
+          probe.shots.push({charge:shot.charge,radius:g.bullets.at(-1)?.radius,flash:g.p.flash});
+        }
+      };
+      ST.effects=(...args)=>{
+        const fx=effects(...args), tick=fx.tick;
+        fx.tick=(g,dt,t,cam)=>{
+          tick(g,dt,t,cam);
+          if(!g || g.p.weapon!==21 || !g.shots)return;
+          probe.kick=Math.max(probe.kick,Math.abs(cam.rotation.x-g.p.pitch));
+        };
+        return fx;
+      };
+    }""")
+    if mobile:
+        p.locator('#menu [data-cmd="lab"]').tap()
+        p.locator('[data-key="wheel"]').tap()
+        p.locator('[data-cmd="equip-21"]').tap()
+        session = p.context.new_cdp_session(p)
+        rect = p.locator('[data-key="fire"]').bounding_box()
+
+        def finger(kind):
+            points = []
+            if kind in ("Start", "Move"):
+                x = rect["x"] + rect["width"]/2 - (160 if kind == "Move" else 0)
+                points = [{"x": x, "y": rect["y"] + rect["height"]/2, "id": 1}]
+            session.send("Input.dispatchTouchEvent", {"type": "touch"+kind, "touchPoints": points})
+
+        down, up = lambda: finger("Start"), lambda: finger("End")
+    else:
+        click(p, "lab")
+        p.keyboard.press("Alt+Digit2")
+        down, up = p.mouse.down, p.mouse.up
+    p.wait_for_function("seriousTed.g.p.weapon===21 && !seriousTed.g.p.cool && seriousTed.g.time>.8")
+    down()
+    p.wait_for_function("seriousTed.g.p.charge>.3 && meter()>.002")
+    if mobile:
+        finger("Cancel")
+    else:
+        p.evaluate("window.dispatchEvent(new Event('blur'))")
+        ready(p, "pause")
+        up()
+    p.wait_for_timeout(250)
+    assert p.evaluate("!seriousTed.g.p.charge && !seriousTed.g.shots && meter()<.002")
+    if not mobile:
+        click(p, "resume")
+        ready(p, "play")
+
+    down()
+    if mobile:
+        # Manual release has priority even when automatic fire sees a target.
+        assert p.evaluate("!!ST.aim(seriousTed.g,.135)")
+        p.evaluate("seriousTed.settings.auto=true")
+        finger("Move")  # Slide off the button while held.
+    p.wait_for_function("seriousTed.g.p.charge>.11")
+    up()
+    p.wait_for_function("probe.shots.length===1")
+    p.evaluate("seriousTed.settings.auto=false")
+    assert p.evaluate("probe.shots[0].charge>=.11 && probe.shots[0].charge<.6")
+    p.wait_for_function("!seriousTed.g.p.cool")
+    down()
+    p.wait_for_function("seriousTed.g.p.charge===1")
+    assert p.evaluate("seriousTed.g.shots===1 && !seriousTed.g.p.flash")
+    shot(p, "cannon-held-"+str(mobile))
+    up()
+    p.wait_for_function("probe.shots.length===2 && meter()>.002")
+    assert p.evaluate("""probe.shots[1].charge===1 && seriousTed.g.p.charge===0 &&
+      probe.shots.every(s=>s.flash>0 && Math.abs(s.radius-(.53+.79*s.charge))<1e-6)"""), p.evaluate("probe")
+    assert p.evaluate("probe.kick===0" if mobile else "probe.kick>0")
+    assert not errors, errors
+    p.close()
+
+
 def idle_and_file(browser):
     p = open_game(browser)
     p.clock.install()
@@ -495,6 +595,8 @@ if __name__ == "__main__":
             desktop(b)
             encounters(b)
             mobile_input(b)
+            cannon_input(b)
+            cannon_input(b, True)
             idle_and_file(b)
             motor_and_navigation(b)
             load_test(b,64)

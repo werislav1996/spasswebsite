@@ -114,13 +114,16 @@ function pilot(g, t, route) {
   }
   const yaw = Math.atan2(x - p.x, p.z - z);
   if (target) {
+    // On the summit pass the second wave crosses the bunkers. Use the
+    // piercing laser along open ranks before spending rockets on cover.
+    const pass = g.id === 4 && g.area === 2;
     const order =
       target === task
         ? [17]
         : target.t.boss
           ? [20, 14, 6, 5, 17]
           : g.enemies.length > 12
-            ? [22, 14, 7, 9, 6, 5, 4, 3, 18, 25, 17]
+            ? [22, 14, ...(pass ? [9, 7] : [7, 9]), 6, 5, 4, 3, 18, 25, 17]
             : target.t.hp > 200
               ? [20, 6, 5, 9, 25, 17]
               : [6, 5, 9, 25, 17];
