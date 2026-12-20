@@ -30,6 +30,11 @@ House.origin=function(id,room,side,lane,mini,fork=false){
   if(fork&&['window','rail','cover','ice','tank','door'].includes(kind)){
     x=side*1.91;z=-7.48;
   }
+  // Keep the low service hatches in front of the second group's tall doors.
+  if(room.low&&kind==='cover'){x=side*.99;z=-6.24;}
+  if(k==='pump'&&kind==='water'&&id==='leap'){
+    return {kind,side,x:-1.08,y:-1.08,z:-4.36,lead:.68};
+  }
   if(!lane&&kind==='door')x=0;
   return {kind,x,y,z,side};
 };

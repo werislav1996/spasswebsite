@@ -102,6 +102,22 @@ House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,ba
       anim.push(()=>steam.material.opacity=.72*fx.heat);
     }
   }
+  if(k==='pump'&&!room.low){
+    // Foam is transparent so it can never stop a shot aimed at the emerging jaw.
+    for(let i=0;i<3;i++){
+      const foam=own(new T.MeshBasicMaterial({color:0xa0ffe4,transparent:true,depthWrite:false}));
+      const ring=mesh(hall,'ring',foam,0,.05,0,1,1,.14);
+      ring.rotation.x=-pi/2;ring.visible=false;
+      anim.push(t=>{
+        ring.visible=fx.wake>0;
+        if(!ring.visible)return;
+        const f=(t*1.48+i/3)%1;
+        foam.opacity=Math.sqrt(fx.wake)*(1-f);
+        ring.scale.set(.49+2.68*f,.5+2.16*f,.22);
+        ring.position.set(fx.wakeX-.26*f,.057+.031*Math.sin(t*12+i),fx.wakeZ-.43*f);
+      });
+    }
+  }
   if(k==='basin')for(let i=0;i<4;i++){
     const wave=mesh(hall,'ring',0x9fffe1,0,.085,0,1,1,.12,true);
     wave.rotation.x=-pi/2;

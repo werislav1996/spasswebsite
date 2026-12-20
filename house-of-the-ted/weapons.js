@@ -11,11 +11,12 @@ House.weapons = function(g,coarse){
   const pulse=(t,a,b,c,d)=>ease(t,a,b)*(1-ease(t,c,d));
   const up=new V(0,1,0),direction=new V(),aim=new V(),turn=new T.Matrix4(),tip=new V();
   const size=[.0208,.0196,.0129,.0168,.0172,.014,.0133];
-  const lift=[.176,.199,.318,.097,.407,.132,.293];
+  const lift=[.176,.199,.318,.077,.407,.132,.293];
   const push=[.066,.073,.14,.037,.118,.059,.122];
   const bank=[-1.12,-1.01,-1.32,-.94,.57,.75,.87];
   const stage=new T.Group();scene.add(stage);
   const slots=[],models=new Map(),brass=new WeakMap(),pool=[],prototypes=[];
+  const origins=new WeakMap();
   const glow=document.createElement('canvas');glow.width=glow.height=128;
   const ink=glow.getContext('2d'),radial=ink.createRadialGradient(64,64,0,64,64,64);
   for(const [at,c] of [[0,'#fff'],[.21,'#fffff4ef'],[.46,'#fff7ca65'],[1,'#ffedb100']])radial.addColorStop(at,c);
@@ -51,7 +52,6 @@ House.weapons = function(g,coarse){
       if(state.owner!==p||state.id!==p.gun){
         state.drawTime=state.owner===p?.189:0;
         state.owner=p;state.id=p.gun;state.x=p.x;state.y=p.y;
-        state.shot=null;state.tracer=null;
       }
       if(p.kick)state.drawTime=0;
       state.drawTime=Math.max(0,state.drawTime-dt);
@@ -60,8 +60,11 @@ House.weapons = function(g,coarse){
     }
   }
   function mechanisms(r,p,hand,t){
-    const {id,side}=r,time=p.hands[hand],length=g.weapon(p).cycle;
-    const f=time?clamp(1-time/length,0,1):1;
+    const {id,side}=r,{cycle,rate}=g.weapon(p);
+    // The bolt and the coils must return before the next automatic impulse.
+    // Each pistol has a full cycle of its own while the other hand fires.
+    const length=id===3||id===5?Math.min(cycle,rate):cycle;
+    const f=clamp((cycle-p.hands[hand])/length,0,1);
     const slide=pulse(f,-.09,.157,.22,.66);
     r.index.rotation.y=-side*.39*pulse(f,-.12,.09,.25,.8);
     if(id<=1||id===3){
@@ -141,11 +144,14 @@ House.weapons = function(g,coarse){
     arm.scale.set(scale,scale,direction.distanceTo(arm.position));
     arm.lookAt(direction);
   }
-  function pose(p,s,hand){
+  function pose(p,s,hand,shot){
     const id=p.gun,gun=g.weapon(p),dual=id===1,two=g.players.length===2;
     const side=(two&&!p.i?-1:1)*(hand?-1:1),key=p.i+'/'+id+'/'+side+'/'+!!gun.variant;
     if(!models.has(key))models.set(key,build(id,side,p.i,gun.variant));
     const r=models.get(key),{root}=r,aspect=lens.aspect,portrait=aspect<1;
+    // Reconstruct the muzzle at discharge even when a second shot or a new
+    // pointer position arrived before the renderer saw this frame.
+    if(shot)p={...p,x:shot.x,y:shot.y,kick:.134,load:0,hands:[gun.cycle,gun.cycle]};
     const calm=g.options.calm,weight=calm?0:1-ease(p.kick,0,.073);
     const dx=clamp(p.x-s.x,-.22,.22)*weight,dy=clamp(p.y-s.y,-.19,.19)*weight;
     // Carry the same gun low through the doorway. Bring it back onto the
@@ -161,7 +167,7 @@ House.weapons = function(g,coarse){
     const spread=dual?side*(two?.074:portrait?.214:.154):0;
     const center=base+spread+(x-.5)*(two?.226:dual?.385:portrait?.409:.479);
     const height=(portrait&&coarse?.765:.836)+(y-.5)*(portrait?.153:.187);
-    const breath=calm?0:Math.sin(g.time*2.95+hand*2+p.i)*.003;
+    const breath=calm?0:Math.sin((shot?.at??g.time)*2.95+hand*2+p.i)*.003;
     const progress=p.load?1-p.load/gun.load:0;
     const t=dual?clamp((progress-hand*.308)/.692,0,1):progress;
     const load=pulse(t,0,.25,.713,1),draw=ease(s.drawTime,0,.189);
@@ -185,6 +191,10 @@ House.weapons = function(g,coarse){
       root.rotateX(-.107*carry-.39*stow);
       root.rotateZ(-side*.19*carry);
     }
+    if(shot){
+      origins.set(shot,onScreen(r.tip.getWorldPosition(tip)));
+      return;
+    }
     stage.add(root);root.updateMatrixWorld(true);
     sleeve(r.arm,r.wrist,side,scale,.159);
     if(r.support?.parent.visible)sleeve(r.sleeve,r.support,-side,scale,.163);
@@ -194,10 +204,7 @@ House.weapons = function(g,coarse){
   function effects(p,s){
     const r=s.hands[p.hand]||s.hands[0],id=p.gun,gun=g.weapon(p);
     r.tip.getWorldPosition(tip);
-    if(s.shot!==p.shot&&p.kick){
-      s.shot=p.shot;
-      s.tracer=onScreen(direction.copy(tip));
-    }
+    // A single light per player is enough, even for two shots in one frame.
     const age=.134-p.kick,flash=1-ease(age,.018,id===5?.114:.086);
     const heat=(g.options.calm?.58:1)*flash;
     if(flash>0){
@@ -223,7 +230,8 @@ House.weapons = function(g,coarse){
     }
     for(const c of p.casings){
       if(c.gun!==id||!r.port)continue;
-      const shell=id===2,t=c.t-(shell?.234:.019);
+      // At 40% of the pump cycle the breech has opened far enough to eject.
+      const shell=id===2,t=c.t-(shell?gun.cycle*.4:.019);
       if(t<0)continue;
       const hand=s.hands[c.hand];
       let eject=brass.get(c);
@@ -256,6 +264,9 @@ House.weapons = function(g,coarse){
     for(const p of g.players){
       if(!p.lives)continue;
       const s=slots[p.i];s.hands.length=0;
+      for(const shot of p.recentShots){
+        if(!origins.has(shot))pose(p,s,shot.hand,shot);
+      }
       pose(p,s,0);if(p.gun===1)pose(p,s,1);
       effects(p,s);
     }
@@ -284,7 +295,7 @@ House.weapons = function(g,coarse){
     }
     return samples.get(id);
   }
-  return {tick,draw,preview,tracer:i=>slots[i]?.tracer,
+  return {tick,draw,preview,tracer:(i,shot=g.players[i]?.shot)=>origins.get(shot),
     inspect(i){
       const s=slots[i];if(!s?.owner||!visible())return [];
       return s.hands.map(r=>({id:r.id,variant:r.variant,grip:onScreen(r.root.getWorldPosition(tip)),

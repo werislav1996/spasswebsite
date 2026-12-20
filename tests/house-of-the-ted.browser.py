@@ -55,7 +55,7 @@ const raf = window.requestAnimationFrame;
 window.requestAnimationFrame = fn => fn.name==='draw' ? 1 : raf(fn);
 window.pads=[];
 Object.defineProperty(navigator,'getGamepads',{value:()=>window.pads});
-window.pad=()=>({axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))});
+window.pad=index=>({index,axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))});
 window.sounds=0;
 const sourceStart=AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start=function(...args){window.sounds++;return sourceStart.apply(this,args)};
@@ -498,6 +498,72 @@ def weapon_checks(page, shot):
     print('First-person view passed for 7 weapons, both axes, recoil, reload, four pistols and fixed shot origin', flush=True)
 
 
+def discharge_checks(page):
+    """Use real targets to change gun or phase on the first of two due rounds."""
+    page.evaluate("""()=>{
+      const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+      const arm=()=>{
+        g.loadout[3]={...House.guns[3],spread:0};
+        for(const p of g.players){
+          Object.assign(p,{gun:3,ammo:28,x:.01,y:.01,held:true});
+          g.fire(p);
+        }
+        frame(.07,false);
+      };
+      g.inspectRoom(0,0);step(3.5,false);arm();
+      const martin=g.players[0],crate=g.actors.find(a=>a.id==='crate');
+      Object.assign(martin,aimAt(crate));
+      frame(.1,false);step(.3,false);
+      check(martin.gun===1&&martin.ammo===16&&martin.shots===2&&!martin.held,'burst crossed crate');
+
+      g.inspectRoom(0,5);step(g.rail.duration+.1,false);g.skip();g.join();
+      step(.2,false);arm();
+      const boss=g.boss,limit=boss.low;
+      boss.armor=0;boss.hp=limit+.01;
+      const target=aimAt(boss,'weak');
+      check(target,'missing phase target');
+      for(const p of g.players)Object.assign(p,target);
+      frame(.1,false);
+      check(boss.phase===1&&boss.hp===limit&&boss.armor===2,'damage crossed phase');
+      check(g.players[0].shots===2&&g.players[1].shots===1,'rounds from old phase');
+      frame(.077,false);
+      check(g.players[0].shots===3&&g.players[1].shots===2,'held triggers after phase');
+
+      // Fix the pellet angle and radius so six stray pellets hit the civilian.
+      // The centre ray is clear. A direct hit on the same target must still count.
+      g.inspectRoom(0,1);step(g.rail.duration+.25,false);
+      const person=g.event.person,aim=aimAt(person),p=g.players[0];
+      const at=y=>g.intersect(aim.x,y)?.object.userData.actor;
+      const spread=House.guns[2].spread*.5;
+      let y=aim.y;
+      while(y>0&&at(y))y-=.004;
+      check(y>0&&at(y+spread)===person,'missing scatter target');
+      Object.assign(p,{gun:2,ammo:5,x:aim.x,y});
+      const random=Math.random;
+      try{Math.random=()=>.25;g.fire(p);}finally{Math.random=random;}
+      check(!g.event.done&&p.ammo===4&&!p.block,'stray pellets harmed civilian');
+      g.join();Object.assign(g.players[1],aim);g.fire(g.players[1]);
+      check(g.event.done&&!g.event.ok&&g.players[1].block>0,'direct hit ignored');
+
+      // Interrupt a telegraphed strike and a throw with a nonlethal head hit.
+      for(const id of ['butcher','cook']){
+        g.inspectRoom(0,0);g.queue=[[id]];
+        step(g.rail.duration*.6,false);
+        const foe=g.actors.find(a=>a.id===id),p=g.players[0];
+        step(foe.duration*.91-foe.age,false);
+        const age=foe.age,head=aimAt(foe,'head');
+        check(foe.warn&&head,'wind-up '+id);
+        Object.assign(p,head);g.fire(p);g.reload(p);
+        check(!foe.dead&&!foe.warn&&foe.retreat>0&&!foe.exposure,'interrupted '+id);
+        step(.05,false);check(foe.age<=age&&foe.state==='stagger','no forward jump '+id);
+        step(1.02,false);
+        check(p.lives===5&&p.ammo===8&&!g.actors.some(a=>a.role==='hazard'),'reload window '+id);
+      }
+      action('home');
+    }""")
+    print('Crate, co-op phase boundary, civilian scatter protection and attack interruptions passed', flush=True)
+
+
 def arcade_checks(page, shot):
     """Exercise shots, rewards, the local profile and real decoded announcer cues."""
     page.click('nav [data-do=arsenal]')
@@ -778,6 +844,172 @@ def passage_checks(page, shot):
                                   for k, f in [('gap', max), ('clearance', min), ('frame', min)]}, flush=True)
 
 
+def trigger_checks(page):
+    """Exercise Chrome's actual primary/secondary touch dispatch and pointer capture."""
+    cdp = page.context.new_cdp_session(page)
+    a = dict(x=99, y=222, id=1)
+
+    def touch(event, *points):
+        cdp.send('Input.dispatchTouchEvent', dict(type=event, touchPoints=list(points)))
+
+    def hold():
+        page.evaluate("""()=>{
+          action('home');g.inspectRoom(0,0);step(3.5,false);
+          const p=g.players[0];Object.assign(p,{gun:3,ammo:g.loadout[3].cap});
+          document.querySelector('#world').addEventListener('pointerdown',e=>window.finger=e.pointerId,{once:true});
+        }""")
+        touch('touchStart', a)
+        assert page.evaluate("""g.players[0].held&&g.players[0].shots===1&&
+          document.querySelector('#world').hasPointerCapture(finger)""")
+
+    def tap_second(key):
+        box = page.locator(f'[data-do={key}]').bounding_box()
+        b = dict(x=box['x']+box['width']/2, y=box['y']+box['height']/2, id=2)
+        touch('touchStart', a, b)
+        b['y'] += 100 if key == 'pause' else -100
+        touch('touchMove', a, b)
+        touch('touchEnd', b)
+
+    def stopped():
+        assert page.evaluate("""()=>{
+          const p=g.players[0],count=p.shots;
+          if(p.held)return false;
+          step(1.6,false);return !p.held&&p.shots===count;
+        }""")
+
+    results = []
+    for second in (False, True):
+        hold()
+        aim = page.evaluate("[g.players[0].x,g.players[0].y]")
+        if second:
+            tap_second('special')
+        else:
+            page.evaluate("action('special')")
+        result = page.evaluate("""()=>{
+          for(let i=0;i<30;i++)frame(1/60,false);
+          const p=g.players[0];return [p.shots,p.held,p.power,p.x,p.y];
+        }""")
+        assert result == [7, True, 0, *aim], result
+        results.append(result)
+        touch('touchEnd')
+        stopped()
+    assert results[0] == results[1]
+
+    for end in ('cancel', 'capture', 'outside', 'reload', 'pause', 'blur'):
+        hold()
+        if end == 'cancel':
+            touch('touchCancel')
+        elif end == 'capture':
+            touch('touchMove', dict(a, x=a['x']+17))  # Commit Chrome's pending capture.
+            page.wait_for_function("g.players[0].x*innerWidth>110")
+            page.evaluate("document.querySelector('#world').releasePointerCapture(finger)")
+            touch('touchMove', dict(a, x=a['x']+35))
+        elif end == 'outside':
+            touch('touchMove', dict(a, x=-15))
+        elif end == 'blur':
+            page.evaluate("dispatchEvent(new Event('blur'));dispatchEvent(new Event('focus'))")
+        else:
+            tap_second(end)
+            if end == 'pause':
+                assert page.evaluate('g.paused')
+                page.evaluate("action('resume')")
+            else:
+                assert page.evaluate('g.players[0].load>0')
+        if end in ('capture', 'outside'):
+            page.wait_for_function('!g.players[0].held')  # Chrome may coalesce pointer moves.
+        stopped()
+        if end != 'cancel':
+            touch('touchEnd')
+    cdp.detach()
+    print('Multi-touch control / second finger', results, 'and six trigger interruptions passed', flush=True)
+
+
+def pad_checks(page):
+    """Sparse hardware indices survive disconnect, reassignment and simultaneous mouse input."""
+    page.evaluate("""()=>{
+      action('home');g.inspectRoom(0,0);g.join();step(3.5,false);
+      for(const p of g.players)Object.assign(p,{gun:3,ammo:28,x:.15,y:.15});
+      window.verify=(ok,msg)=>{if(!ok)throw Error(msg)};
+      const [m,l]=g.players,first=pad(2),last=pad(5);
+      pads=[null,null,first,null,null,last];frame(0,false);
+      first.buttons[7].pressed=true;frame(.1,false);
+      verify(m.shots===1&&m.held&&!l.shots,'new RT inherited elapsed time');
+      frame(.075,false);verify(m.shots===1,'early second shot');
+      frame(.001,false);verify(m.shots===2,'missing second shot');
+      pads=[last];frame(.1,false);step(.2,false);
+      verify(m.shots===2&&!m.held&&!l.held&&!l.shots,'removed RT');
+      last.buttons[0].pressed=true;frame(.1,false);
+      verify(l.shots===1&&l.held,'single pad A');
+      pads=[first,last];frame(.1,false);
+      verify(l.shots===2&&l.held&&!m.held&&m.shots===2,'stale RT or surviving A interrupted');
+      pads=[first];step(.2,false);
+      verify(!m.held&&!l.held&&m.shots===2&&l.shots===2,'RT transferred to Lara');
+      first.buttons[7].pressed=false;frame(.1,false);
+      first.buttons[7].pressed=true;frame(.1,false);
+      verify(l.shots===3&&l.held,'new RT on Lara');
+      pads=[first,last];step(.2,false);
+      verify(!m.held&&!l.held&&m.shots===2&&l.shots===3,'held A or RT replayed on reassignment');
+      first.buttons[7].pressed=last.buttons[0].pressed=false;frame(.1,false);
+      action('pause');first.buttons[7].pressed=true;action('resume');step(.2,false);
+      verify(!m.held&&m.shots===2,'RT pressed while polling was suspended');
+      first.buttons[7].pressed=false;frame(.1,false);
+    }""")
+    page.mouse.move(119, 158)
+    page.mouse.down()
+    page.evaluate("""()=>{
+      const p=g.players[0],n=p.shots;
+      pads[0].buttons[7].pressed=true;frame(.05,false);
+      pads=[pads[1]];frame(.05,false);
+      verify(p.held&&p.shots===n+1,'unplug released mouse');
+      pads=[pad(2),pads[0]];frame(.05,false);
+      pads[0].buttons[7].pressed=true;frame(.05,false);
+    }""")
+    page.mouse.up()
+    page.evaluate("""()=>{
+      const [m,l]=g.players,first=pads[0];
+      verify(m.held,'mouse release interrupted RT');
+      pads[1].buttons[0].pressed=true;frame(.1,false);
+      for(const event of ['blur','pause']){
+        const count=m.shots+l.shots;
+        if(event==='pause'){action('pause');step(.4,false);action('resume');}
+        else{dispatchEvent(new Event('blur'));frame(.1,false);dispatchEvent(new Event('focus'));}
+        step(.3,false);
+        verify(!m.held&&!l.held&&m.shots+l.shots===count,'stale buttons after '+event);
+        first.buttons[7].pressed=pads[1].buttons[0].pressed=false;frame(.1,false);
+        first.buttons[7].pressed=pads[1].buttons[0].pressed=true;frame(.1,false);
+        verify(m.held&&l.held&&m.shots+l.shots===count+2,'fresh press after '+event);
+      }
+      m.lives=l.lives=1;
+      for(let j=0;j<800&&g.mode!=='continue';j++)frame(.1,false);
+      verify(g.mode==='continue','missed Continue');
+      const count=m.shots+l.shots;
+      first.buttons[0].pressed=true;frame(.1,false);step(.3,false);
+      verify(g.active()&&!m.held&&!l.held&&m.shots+l.shots===count,'Continue A caused shots');
+      first.buttons[0].pressed=first.buttons[7].pressed=false;frame(.1,false);
+      first.buttons[0].pressed=true;frame(.1,false);
+      verify(m.held&&!l.held&&m.shots===count-l.shots+1,'A after Continue');
+      pads=[];action('home');
+    }""")
+    # The second input starts in precisely the frame in which the pointer hits a crate.
+    page.evaluate("""()=>{
+      g.inspectRoom(0,0);g.join();pads=[pad(2),pad(5)];step(3.5,false);
+      g.loadout[3]={...House.guns[3],spread:0};Object.assign(g.players[0],{gun:3,ammo:28});
+    }""")
+    page.mouse.move(100, 105)
+    page.mouse.down()
+    target = page.evaluate("""()=>{
+      frame(.07,false);return aimAt(g.actors.find(a=>a.id==='crate'));
+    }""")
+    page.mouse.move(round(target['x']*1120), round(target['y']*630))
+    assert page.evaluate("""()=>{
+      pads[0].buttons[7].pressed=true;frame(.1,false);step(.3,false);
+      const p=g.players[0];return p.gun===1&&p.shots===2&&p.ammo===16&&!p.held;
+    }""")
+    page.mouse.up()
+    page.evaluate("pads=[];action('home')")
+    print('Two indexed pads, hotplug, concurrent mouse, crate, pause, blur and Continue passed', flush=True)
+
+
 def run(browser, base):
     errors = []
 
@@ -809,12 +1041,17 @@ def run(browser, base):
     shot('menu')
     remaster(page, shot)
     weapon_checks(page, shot)
+    print('Weapons', page.evaluate((ROOT / 'tests/house-of-the-ted-weapons.js').read_text(encoding='utf-8')), flush=True)
     page.close()
     page = open_page()
     arcade_checks(page, shot)
     page.close()
     page = open_page()
     passage_checks(page, shot)
+    page.close()
+    page = open_page()
+    discharge_checks(page)
+    print('Rescues', page.evaluate((ROOT / 'tests/house-of-the-ted-rescues.js').read_text(encoding='utf-8')), flush=True)
     page.close()
 
     # Save data written by earlier versions still addresses the same IDs.
@@ -1090,6 +1327,8 @@ def run(browser, base):
     page = open_page(mobile=True, local=True)
     assert "TIPPEN" in page.inner_text("#prompt").upper()
     shot('touch-menu')
+    trigger_checks(page)
+    page.evaluate("action('home')")
     page.tap('[data-do=options]')
     page.check('[data-key=retro]')
     page.check('[data-key=campaign]')
@@ -1142,6 +1381,7 @@ def run(browser, base):
     assert page.evaluate("g.players[0].load>0&&!g.players[1].load&&g.players[1].ammo===7&&g.players[0].x<.5&&g.players[1].x>.62")
     assert page.evaluate("display.weapons.inspect(0)[0].grip.x<display.weapons.inspect(1)[0].grip.x")
     shot("pads")
+    pad_checks(page)
     page.close()
 
     # Unmodified requestAnimationFrame loop on an emulated mobile viewport.

@@ -264,15 +264,15 @@ House.display = function(g,canvas,coarse,scores){
     if(p.hit>0)for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);line(5,5,13,13,p.crit?gold:cream,3);}
     if(p.load)arc(0,0,span+8,gold,3,-Math.PI/2,Math.PI*(1.5-2*p.load/g.weapon(p).load));
     ctx.restore();
-    if(p.kick>0&&p.shot){
-      const x=p.shot.x*w,y=p.shot.y*h;
+    for(const shot of p.recentShots){
+      const x=shot.x*w,y=shot.y*h,kick=.134-(g.time-shot.at);
       const color=g.weapon(p).color;
-      ctx.save();ctx.globalAlpha=Math.min(1,p.kick*9);
-      const from=g.options.weapon&&weapons.tracer(p.i);
+      ctx.save();ctx.globalAlpha=Math.min(1,kick*9);
+      const from=g.options.weapon&&weapons.tracer(p.i,shot);
       line(from?from.x*w:w*(p.i?.65:g.players.length===2?.35:.5),from?from.y*h:h,x,y,color+'77',p.gun===5?5:1.6);
-      const r=(16+p.gun*3)*u*(1.3-p.kick*4);
+      const r=(16+p.gun*3)*u*(1.3-kick*4);
       for(let i=0;i<6+p.gun;i++){
-        const a=i*2.4+p.ammo;
+        const a=i*2.4+shot.at*13;
         line(x+Math.cos(a)*6,y+Math.sin(a)*6,x+Math.cos(a)*r,y+Math.sin(a)*r,color,2.4);
       }
       ctx.restore();
@@ -306,7 +306,7 @@ House.display = function(g,canvas,coarse,scores){
   function threat(a){
     if(!a.root.visible||a.dead||a.escape)return;
     const [x,y]=project(a.root.position,a.height+.14);
-    if(a.role==='civil')tag(x,y,'✚  SCHÜTZEN',mint);
+    if(a.role==='civil')tag(x,y-(g.room.low&&a.rail?.visible?Math.max(18,20*u):0),'✚  SCHÜTZEN',mint);
     if(a.role==='item'&&a.text){tag(x,y,a.text.toUpperCase(),gold);const [cx,cy]=project(a.root.position);arc(cx,cy,20*u,gold,2);}
     if(a.role==='hazard'||a.warn&&!a.boss&&!a.entryLocked){
       const [cx,cy]=project(a.root.position,a.role==='hazard'?0:a.air?.1:.58*a.height);

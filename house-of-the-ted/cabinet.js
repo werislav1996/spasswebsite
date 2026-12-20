@@ -39,7 +39,7 @@
  const display=House.display(g,$('hud'),coarse,scores);
  const storm=$('storm'),rain=storm.getContext('2d'),cursor=$('cursor'),sheet=$('sheet');
  const drops=Array.from({length:226},()=>[Math.random(),Math.random(),.32+Math.random()]);
- let panel='',lastMode='',lastTime=0,mouseX=.5,mouseY=.5,previous=[],rainTime=0;
+ let panel='',lastMode='',lastTime=0,mouseX=.5,mouseY=.5,rainTime=0;
  function resize(){
    world.resize();display.resize();storm.width=innerWidth;storm.height=innerHeight;
    document.body.classList.toggle('retro',options.retro);
@@ -175,7 +175,7 @@
      levels()+'<label>Lara mit Gamepad<input type="checkbox" id="two"></label>'+btn('fight','Boss-Rush starten','primary'));
  }
  function paused(){
-   g.pause(true);
+   g.pause(true);clearInactive();
    box('pause','Pause',btn('resume','Weiter','primary')+btn('options','Optionen')+
      (g.players.length===1&&['rail','live','clear','exit','card','dossier','boss'].includes(g.mode)?btn('join','Lara beitreten lassen'):'')+btn('home','Hauptmenü')+
      '<p>'+esc(g.room.name)+' · '+(g.campaign?'Kampagne':'Arcade')+' · '+g.rescues+' gerettet</p>'+
@@ -225,7 +225,8 @@
    if(key==='back')g.paused?paused():close();
    if(key==='home'){g.home();close();}
    if(key==='continue'||key==='repeat'){g.revive(key==='repeat');close();}
-   if(key==='reload')g.reload(g.players[0]);
+   if(['resume','join','continue','repeat'].includes(key))sampleButtons();
+   if(key==='reload')reload(g.players[0]);
    if(key==='special')g.special(g.players[0]);
    if(key==='skip')g.skip();
    if(key==='save'){
@@ -244,6 +245,7 @@
  }
  function sync(){
    if(lastMode!==g.mode){
+     clearInactive();
      const m=lastMode=g.mode;
      if(m==='continue')countdown();
      if(m==='dossier')g.portrait=photo(g.boss.id,g.boss.boss);
@@ -278,23 +280,68 @@
    const button=e.target.closest('[data-do]');
    if(button){action(button.dataset.do);audio.tone(526,.123,.041,'triangle',1.99);}
  });
+ const surface=$('world'),sources=new Map(),previous=new Map();
+ let pointerId=null,focused=true;
+ const ready=p=>p?.lives&&!p.load&&g.players[p.i]===p&&!panel&&!g.paused&&focused&&(g.active()||g.mode==='clear');
+ const continuous=p=>p.held&&g.weapon(p).auto;
+ function press(keys,p,elapsed=0){
+   if(!ready(p))return;
+   for(const key of keys)sources.set(key,p);
+   if(continuous(p))return;
+   p.held=true;g.fire(p,elapsed);
+   if(!p.held)clearInactive();
+ }
+ function release(key){
+   const p=sources.get(key);if(!p)return;
+   sources.delete(key);
+   if(key===surface){
+     const id=pointerId;pointerId=null;
+     if(surface.hasPointerCapture(id))surface.releasePointerCapture(id);
+   }
+   if(![...sources.values()].includes(p))g.release(p);
+ }
+ function clearInactive(){
+   // The director also ends a pull on reload, pickup, death and room changes.
+   for(const [key,p] of sources)if(!p.held||!ready(p))release(key);
+ }
+ function reload(p){
+   g.reload(p);clearInactive();
+ }
  function pointer(e){
+   if(pointerId!==null&&e.pointerId!==pointerId)return;
    g.idles=0;mouseX=e.clientX/innerWidth;mouseY=e.clientY/innerHeight;
    const p=g.players[0];if(p&&!panel&&!e.target.closest('#play button')){p.x=mouseX;p.y=mouseY;}
    if(!cursor.hidden){cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';cursor.classList.toggle('hot',!!e.target.closest('button,a'));}
  }
- document.addEventListener('pointermove',pointer);
+ function endPointer(e){if(e.pointerId===pointerId)release(surface);}
+ document.addEventListener('pointermove',e=>{
+   if(e.pointerType==='touch'&&e.pointerId!==pointerId)return;
+   if(e.clientX<0||e.clientY<0||e.clientX>=innerWidth||e.clientY>=innerHeight){endPointer(e);return;}
+   pointer(e);
+ });
  document.addEventListener('pointerdown',e=>{
+   // A second touch does not generate a normal click while the trigger is held.
+   const control=e.target.closest('#touch button,#pause');
+   if(control&&e.pointerType==='touch'&&!e.isPrimary){
+     e.preventDefault();control.click();return;
+   }
+   if(pointerId!==null&&e.pointerId!==pointerId)return;
    pointer(e);
    if(panel||e.target.closest('button,a,input,select'))return;
    if(g.mode==='attract'){g.home();sync();return;}
    if(g.mode==='title'){if(e.button===0)start(0,false);return;}
    const p=g.players[0];if(!p)return;
-   if(e.button===2||options.edge&&Math.min(p.x,p.y,1-p.x,1-p.y)<.035){g.reload(p);return;}
-   if(e.button===0&&(g.active()||g.mode==='clear')){p.held=true;g.fire(p);}
+   if(e.button===2||options.edge&&Math.min(p.x,p.y,1-p.x,1-p.y)<.035){reload(p);return;}
+   if(e.button!==0||!ready(p)||pointerId!==null)return;
+   pointerId=e.pointerId;
+   try{surface.setPointerCapture(pointerId);}catch(error){if(error.name!=='NotFoundError')throw error;}
+   const elapsed=lastTime?Math.min(House.maxStep,Math.max(0,(performance.now()-lastTime)/1000)):0;
+   press([surface],p,elapsed);
  });
- function release(){if(g.players[0])g.players[0].held=false;}
- for(const name of ['pointerup','pointercancel','blur'])window.addEventListener(name,release);
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,endPointer);
+ surface.addEventListener('pointerleave',endPointer);
+ window.addEventListener('blur',()=>{focused=false;clearInactive();});
+ window.addEventListener('focus',()=>{focused=true;sampleButtons();});
  document.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('keydown',e=>{
    g.idles=0;if(e.repeat)return;
@@ -310,7 +357,7 @@
    if(panel||e.target.closest('button,a,input,select'))return;
    if(g.mode==='title'&&e.code==='Digit2'){start(0,true);return;}
    if(g.mode==='title'&&['Enter','Digit1'].includes(e.code)){start(0,false);return;}
-   if(e.code==='KeyR')g.reload(g.players[0]);
+   if(e.code==='KeyR')reload(g.players[0]);
    if(e.code==='Space'){e.preventDefault();g.special(g.players[0]);}
    if(e.code==='Enter'&&g.mode!=='title')g.skip();
  });
@@ -318,32 +365,64 @@
    if(document.hidden&&!panel&&!['title','attract','over'].includes(g.mode))paused();
    lastTime=performance.now();
  });
- function pads(){return Array.from(navigator.getGamepads?.()||[]).filter(Boolean);}
+ function pads(){
+   const connected=Array.from(navigator.getGamepads?.()||[],(pad,slot)=>
+     pad&&pad.connected!==false?{pad,index:pad.index??slot}:null).filter(Boolean).slice(0,2);
+   return connected.map(({pad,index},i)=>({pad,index,id:pad.id,player:g.players[connected.length===1?1:i],
+     down:pad.buttons.map(b=>b.pressed||b.value>.55)}));
+ }
+ function sampleButtons(){
+   // RAF may have stopped while the menu was open. Held buttons are not fresh edges.
+   previous.clear();
+   for(const state of pads())previous.set(state.index,state);
+ }
+ const triggers=[0,7];
+ function disconnect(index){
+   previous.delete(index);
+   for(const n of triggers)release(index+':'+n);
+ }
+ window.addEventListener('gamepaddisconnected',e=>disconnect(e.gamepad.index));
  function gamepads(dt){
-   const connected=pads();g.waiting=g.players.length===2&&!connected.length;
-   connected.slice(0,2).forEach((pad,i)=>{
-     const old=previous[i],down=pad.buttons.map(b=>b.pressed||b.value>.55),edge=n=>down[n]&&!old?.[n];
-     previous[i]=down;
+   const connected=pads(),pending=[],menu=panel;
+   g.waiting=g.players.length===2&&!connected.length;
+   for(const index of previous.keys())if(!connected.some(c=>c.index===index))disconnect(index);
+   connected.forEach(state=>{
+     const {pad,index,player:p,down}=state,old=previous.get(index);
+     const same=old&&old.id===pad.id&&old.player===p,edge=n=>down[n]&&!old?.down[n];
+     previous.set(index,state);
+     for(const n of triggers)if(!same||!down[n])release(index+':'+n);
+     if(!focused||panel!==menu)return;
      if(panel==='pause'&&edge(9)){action('resume');return;}
      if(panel==='continue'&&edge(0)){action('continue');return;}
      if(panel)return;
      if(g.mode==='title'&&(edge(9)||edge(0))){start(0,true);return;}
-     if(g.players.length===1&&(edge(9)||edge(0))){g.join();return;}
-     const p=g.players[connected.length===1?1:i];if(!p)return;
+     if(g.players.length===1&&(edge(9)||edge(0))){g.join();sampleButtons();return;}
+     if(!p)return;
      if(edge(9)){paused();return;}
      const axis=n=>Math.abs(n||0)<.14?0:Math.sign(n)*Math.pow((Math.abs(n)-.14)/.86,1.48);
-     p.x=THREE.MathUtils.clamp(p.x+axis(pad.axes[0])*dt*.84,.01,.99);
-     p.y=THREE.MathUtils.clamp(p.y+axis(pad.axes[1])*dt*1.11,.01,.99);
-     if(edge(2))g.reload(p);if(edge(3))g.special(p);
-     if(edge(7)||edge(0))g.fire(p);
-     if(p.i||connected.length>1)p.held=down[7]||down[0];
+     if(p.i||pointerId===null){
+       p.x=THREE.MathUtils.clamp(p.x+axis(pad.axes[0])*dt*.84,.01,.99);
+       p.y=THREE.MathUtils.clamp(p.y+axis(pad.axes[1])*dt*1.11,.01,.99);
+     }
+     if(edge(2))reload(p);if(edge(3))g.special(p);
+     if(!same||!ready(p))return;
+     const keys=triggers.filter(edge).map(n=>index+':'+n);
+     if(!keys.length)return;
+     // A second source keeps an existing pull alive and shares any interruption.
+     if(continuous(p))press(keys,p);
+     else pending.push([keys,p]);
    });
-   if(!connected.length){previous=[];if(g.players[1])g.players[1].held=false;}
+   return pending;
  }
  let rendered=0;
  function frame(dt,render=true){
-   gamepads(dt);
+   dt=Math.min(House.maxStep,Math.max(0,dt));
+   clearInactive();
+   // Release before advancing. A newly sampled trigger only starts at this frame's end.
+   const pending=gamepads(dt);
    if(!panel||g.mode==='continue')g.tick(dt);
+   clearInactive();
+   for(const [keys,p] of pending)press(keys,p);
    sync();
    display.weapons.tick(dt);
    if(!render)return;
@@ -351,7 +430,7 @@
    if(!g.paused&&g.mode!=='report'){world.draw(display.weapons);display.draw();rendered++;}
  }
  function draw(now){
-   const dt=Math.min(.1,Math.max(0,(now-lastTime)/1000));lastTime=now;
+   const dt=(now-lastTime)/1000;lastTime=now;
    frame(dt);requestAnimationFrame(draw);
  }
  $('prompt').textContent=coarse?'Zum Starten tippen':'Zum Starten schiessen';

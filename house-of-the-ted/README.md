@@ -8,7 +8,7 @@ Ein deutschsprachiger 3D-Rail-Shooter für ein oder zwei Personen. Das Spiel sta
 
 | Aktion | Martin | Lara | Touch |
 | --- | --- | --- | --- |
-| Zielen | Mausposition | Linker Stick | Ziel antippen |
+| Zielen | Mausposition | Linker Stick | Ziel antippen und mit demselben Finger nachführen |
 | Feuern | Linksklick | RT oder A | Tippen, bei Automatik halten |
 | Nachladen | Rechtsklick oder R | X | Nachladen |
 | Zeitimpuls | Leertaste | Y | Impuls |
@@ -16,15 +16,19 @@ Ein deutschsprachiger 3D-Rail-Shooter für ein oder zwei Personen. Das Spiel sta
 
 Die blaue Anzeige gehört Martin (1P), die rote Lara (2P). Die Punkte stehen oben, Leben, Zeitimpuls und einzelne Patronen unten. Die Markierung am Gegner kündigt einen Angriff an. Der Bossbalken zeigt die drei Abschnitte, das nächste Ziel und die Zeit bis zum nächsten Angriffszyklus. Ein Ziel antippen oder mit der Maus direkt darauf schiessen. Der Lauf folgt dem Ziel. Der Treffer richtet sich nach dem Fadenkreuz.
 
+Bei Doppelpistolen, MP, Energiestrahler und Teds Dosenöffner kannst du den Abzug halten. Dienstpistole, Schrotflinte und schwerer Revolver brauchen für jeden Schuss einen neuen Druck. Das gilt auch für die Varianten. Nachladen bleibt bei allen Waffen Handarbeit.
+
+Auf dem Touchscreen kannst du mit einem Finger feuern und mit einem zweiten den **Impuls** antippen. Das Ziel bleibt beim ersten Finger. Das Dauerfeuer stoppt, sobald du diesen Finger anhebst, die Spielfläche verlässt, nachlädst oder pausierst. Der Impuls verlangsamt die Gegnerwelt für 4,6 Sekunden. Du kannst in dieser Zeit normal schiessen und nachladen.
+
 Auf dem Titelbild starten `1` oder Eingabe einen Sololauf und `2` den Koop. Im Menü **Fallakten** lässt sich das Startkapitel wählen.
 
 **Koop**
 
-Bei einem angeschlossenen Gamepad steuert es Lara. Während eines Einzeleinsatzes kann sie mit Start oder A einsteigen. Bei zwei Gamepads steuert das erste Martin. Beide sehen denselben Weg. Punkte, Lebenspunkte, Impuls und Magazine sind getrennt. Für einen Continue müssen beide ihre Leben verloren haben.
+Ein einzelnes Gamepad steuert Lara. Während eines Einzeleinsatzes kann sie mit Start oder A einsteigen. Bei zwei Gamepads steuert das erste Martin und das zweite Lara. Wird ein Pad neu zugeordnet, lasse dessen Abzug los und drücke erneut. Das gilt auch nach Fokusverlust, Pause und Continue. Wenn du gleichzeitig mit der Maus feuerst, bleibt diese Eingabe beim Abziehen eines Pads erhalten. Beide sehen denselben Weg. Punkte, Lebenspunkte, Impuls und Magazine sind getrennt. Für einen Continue müssen beide ihre Leben verloren haben.
 
 **Hilfe im Einsatz**
 
-Grüne Kreuze kennzeichnen die Belegschaft. Bei einer verschlossenen Tür oder einem Gitter musst du zusätzlich das gelbe Schloss treffen. Gelbe Waffenkisten rüsten den Schützen sofort aus. Rote Ziele zeigen verwundbare Stellen. Fliegende Geschosse lassen sich abschiessen. Verschlossene Kisten mit Kreuzstreben enthalten Goldkonserven für 1’000 Punkte und ein Leben. Rote Gasflaschen explodieren und beseitigen Gegner in der Nähe sowie aktive Geschosse.
+Triff einen regulären Gegner während des Ausholens an seiner Schwachstelle, um den Hieb oder Wurf abzubrechen. Der Gegner weicht zurück. Nutze die Zeit zum Nachladen. Grüne Kreuze kennzeichnen die Belegschaft. Bei einer verschlossenen Tür oder einem Gitter musst du zusätzlich das gelbe Schloss treffen. Gelbe Waffenkisten rüsten den Schützen sofort aus. Rote Ziele zeigen verwundbare Stellen. Fliegende Geschosse lassen sich abschiessen. Verschlossene Kisten mit Kreuzstreben enthalten Goldkonserven für 1’000 Punkte und ein Leben. Rote Gasflaschen explodieren und beseitigen Gegner in der Nähe sowie aktive Geschosse.
 
 **Betriebsarten und Speicherung**
 
@@ -77,7 +81,7 @@ Jedes Kapitel führt durch fünf Räume zum Boss. Der dritte und fünfte Raum ha
 
 ### Schleuse vor der Rettung in Kapitel 4
 
-Im Regenüberlauf entscheidest du per Schuss, wohin das Boot fährt. Links lässt du Wasser ab. Am freigelegten Wartungssteg befreist du die Pumpenwartin zuerst aus dem Gitter und gibst dann Deckung. Rechts flutest du die Pumpstation und verteidigst den Wachmann. Ohne Schuss bleibt nach neun Sekunden der Weg zur Wache offen. Die Wahl gilt auch bei einer Wiederholung des Rettungsraums.
+Im Regenüberlauf entscheidest du per Schuss, wohin das Boot fährt. Links lässt du Wasser ab. Am freigelegten Wartungssteg führt der Blick zum Schloss am Gitter der Pumpenwartin. Danach kommen die Kanalbestie und der Kriecher dicht über dem Steg auf dich zu. Sobald das Schloss offen und die erste Gruppe besiegt ist, bleiben dir gut 1,6 Sekunden zum Nachladen. Rechts flutest du die Pumpstation und verteidigst den Wachmann. Achte nach der ersten Gruppe auf die Schaumringe hinter ihm. Die Sprungbestie taucht seitlich versetzt auf. Ohne Schuss bleibt nach neun Sekunden der Weg zur Wache offen. Die Wahl gilt auch bei einer Wiederholung des Rettungsraums.
 
 Pro Durchlauf ist hier eine Person erreichbar. Gelingt die Rettung, geht es durch den Schmugglerkanal, sonst durchs Abflussrohr. Der spätere Schalter am Fluttor zählt separat. Er führt zur Messstation mit Akte 04 oder bei Zeitablauf ins Faulbecken. Beide Wasserstände erlauben alle drei Enden.
 
@@ -157,7 +161,7 @@ Die Trefferzonen in `userData.zone` steuern Schaden und Pose. Ein Kopftreffer sc
 
 Lokale Lampen, Nebel, Niederschlag, Funken und Dampf reagieren auf die Szene. Zu den weichen Kontaktschatten kommt der gerichtete Schatten der beweglichen Körper auf Böden und Wänden. Die Röhrenansicht ist optional.
 
-[director.js](director.js) führt die Kamera entlang von Kurven für Position und Blick. Sie zögert kurz vor einer Schwelle, folgt der Richtung des Auftritts und weicht beim Angriff zurück. Ein kräftiger Schwenk setzt die Sichtzeit zurück. `expose` prüft Bildausschnitt und Sichtlinie mit der normalen Trefferabfrage. Vor Schaden zählen mindestens 0,76 Sekunden für Nahkampf und 0,85 Sekunden für Geschosse. Die Anfahrt lässt frühe Schüsse zu und sperrt Schaden am Spieler. `intersect` berücksichtigt feste Hindernisse, bewegliche Abdeckungen, Sichtbarkeit und die CRT-Verzeichnung.
+[director.js](director.js) führt die Kamera entlang von Kurven für Position und Blick. Sie zögert kurz vor einer Schwelle, folgt der Richtung des Auftritts und weicht beim Angriff zurück. Ein kräftiger Schwenk oder eine Verdeckung setzt die Sichtzeit zurück. Das erste freie Bild startet die Messung. `expose` prüft Bildausschnitt und Sichtlinie mit der normalen Trefferabfrage. Vor Schaden zählen mindestens 0,76 Sekunden für Nahkampf und 0,85 Sekunden für Geschosse. Die Anfahrt lässt frühe Schüsse zu und sperrt Schaden am Spieler. `intersect` berücksichtigt feste Hindernisse, bewegliche Abdeckungen, Sichtbarkeit und die CRT-Verzeichnung.
 
 [bosses.js](bosses.js) verbindet die sechs Auftritte mit den drei Phasen pro Gegner. Ein gemeinsamer Zeitpunkt steuert das Ausholen, das Auslösen und das Ausschwingen einer Salve. Der Wechsel der Phase setzt die Angriffsuhr zurück. Beschädigte Ausrüstung, Bedienelemente, Heizung, Wellen, Schutzplatten und Reaktoreinsturz bestimmen, wann die Schwachstelle offenliegt. [finales.js](finales.js) richtet die Kamera über den Einschlag auf die zusammenbrechende Figur aus. Der Nachtkoch verliert sein Beil, der Fleischwolf wirft zwei Sägeblätter ab, der Eispanzer zersplittert, die Kanalbestie versinkt, der Prototyp verliert seine drei Platten und die Mutterkultur zieht sich unter Dampfstössen zusammen. `detach` in [creatures.js](creatures.js) gibt den abgetrennten Teilen eigene Flugbahnen und entfernt ihre Trefferzonen. Die Laserscanner vor den Labortüren fahren bei der Annäherung der Kamera hoch.
 
@@ -180,7 +184,13 @@ Beim Zielen folgen Griff und Lauf dem Fadenkreuz horizontal und vertikal. Die Ha
 
 [armory.js](armory.js) baut die sieben 3D-Modelle samt Handschuhen und Unterarmen. Starre Teile eines Gelenks teilen sich Geometrie und Material. [weapons.js](weapons.js) richtet die Waffen mit einer eigenen Perspektivkamera aus. `pose` führt den Lauf zum Zielstrahl, `mechanisms` bewegt die Gelenke und `effects` setzt Licht, Rauch und ausgeworfene Hülsen. Die Hülsen bewegen sich nach dem Auswurf unabhängig von der Waffe. [factory.js](factory.js) zeichnet die Hände nach dem Raum und vor dem optionalen CRT-Effekt.
 
-`fire`, `reload` und `intersect` in [director.js](director.js) steuern Schussabstand, Streuung, Treffer und Ladezeit. Die Animation folgt den Zeitwerten aus [casebook.js](casebook.js) und der gewählten Variante in [arcade.js](arcade.js). Eine Leuchtspur verbindet die beim Schuss projizierte Mündung mit der gespeicherten Zielposition. Ein Schwenk während der kurzen Leuchtdauer verschiebt die Spur nicht. Der Wechsel an einer gelben Kiste bricht die alte Mechanik ab. Auf dem Weg durch den nächsten Durchgang bleibt die Waffe tief im Bild. Vor der Bossakte senkt sie sich ganz ab. Vor dem ersten möglichen Schuss richtet sie sich wieder am Fadenkreuz aus.
+[cabinet.js](cabinet.js) ordnet den Abzug der Zeiger-ID oder der Kombination aus Gamepad-Index und Taste zu. Die Spielschleife verarbeitet das Loslassen vor dem Zeitschritt und neue Gamepad-Schüsse an dessen Ende. Ein Zeigerdruck wirkt sofort. Das nächste Intervall beginnt genau im Moment des Drucks.
+
+In [director.js](director.js) trennt `fire` die verbleibende Sperre `delay` vom nächsten Termin `nextShot` einer gehaltenen Serie. `automatic` verarbeitet die fälligen Schüsse beider Personen nach Spielzeit. Bei höchstens 100 ms pro Bild und der schnellsten Waffe mit 76 ms Abstand sind das bis zu zwei Schüsse pro Person. `discharge` koppelt den Munitionsverbrauch an Hand, Ziel, Zeitpunkt, Hülsen und Ton. Ein Bossphasenwechsel stoppt ausstehende Treffer auf die alte Phase. `reload` und `intersect` steuern das Nachladen und die Trefferprüfung.
+
+Der Hülsenauswurf der Schrotflinte folgt dem Vorderschaft nach 40 % der Repetierzeit. Das entspricht 233,2 ms bei der Standardwaffe und 276,8 ms bei **Engpass**. Im Koop wirkt der Rückstoss auf die eigene Waffe. Während Funksprüchen und Ansagen senkt [sound.js](sound.js) den Pegel der Waffen. Liegen die Tonaufrufe derselben Person weniger als 16 ms auseinander, erklingt der zweite um 24 ms versetzt.
+
+Die Animation folgt den Zeitwerten aus [casebook.js](casebook.js) und der gewählten Variante in [arcade.js](arcade.js). Eine Leuchtspur verbindet die beim Schuss projizierte Mündung mit der gespeicherten Zielposition. Ein Schwenk während der kurzen Leuchtdauer verschiebt die Spur nicht. Der Wechsel an einer gelben Kiste bricht die alte Mechanik ab. Auf dem Weg durch den nächsten Durchgang bleibt die Waffe tief im Bild. Vor der Bossakte senkt sie sich ganz ab. Vor dem ersten möglichen Schuss richtet sie sich wieder am Fadenkreuz aus.
 
 | Waffe | Patronen | Bewegung |
 | --- | ---: | --- |
@@ -216,6 +226,38 @@ Der Remaster basiert auf `origin/main` mit dem Stand `5de3bbc9f57d67e26698f03d19
 - Die Dialoge verwenden die lokalen Windows-Stimmen Stefan, Hedda, Katja und Karsten. Das sind synthetische Stimmen. Die Schlüssel in `House.voices` sind die vollständigen Funkzeilen inklusive Sprecherkennung. Jede Zeile enthält die Abspieldauer und die MP3-Daten. Die Schriftarten Barlow Condensed, Jersey 10 und DM Sans liegen mit ihren Lizenzen in `assets/fonts/`.
 - Das integrierte Imagegen-Werkzeug lieferte das [Titelmotiv](factory.webp), die überarbeitete Illustration für das [Cover in 1600 × 900](../assets/thumbnails/house-of-the-ted.webp) und die [Katalogfassung in 720 × 405](../assets/thumbnails/720/house-of-the-ted.webp). Für das alte Titelbild des Katalogs dienten die drei Originalporträts als Grundlage. Auf dem aktuellen Motiv ersetzt ein Infizierter den alten Automaten.
 - Zwei neue Texturbögen liefern 16 Materialflächen sowie vier Gesichter erwachsener Infizierter. [surfaces.js](surfaces.js) enthält die mit Sharp getrennten und als WebP eingebetteten Felder zu 256 × 256 Pixeln. [Bildanweisungen und Verarbeitung](art-prompts.txt) nennen die ursprüngliche Fassung vom 17. Dezember und die Änderungen vom 18. Dezember getrennt. Modellierung, Gelenke, Bewegungen, Waffen, Logo und Anzeigen entstehen im Code.
+
+## Prüfung am 20.12.2026
+
+Die [Logiktests](../tests/house-of-the-ted.test.cjs) laufen mit Node.js und dem echten Director ohne Rendering. Der [Browsertest](../tests/house-of-the-ted.browser.py) lädt die zusätzlichen Prüfungen für [Waffen und Ton](../tests/house-of-the-ted-weapons.js) sowie [Rettungen und Sichtlinien](../tests/house-of-the-ted-rescues.js) über Playwright.
+
+```powershell
+node --test tests/house-of-the-ted.test.cjs
+python -X utf8 tests/house-of-the-ted.browser.py
+```
+
+Die Tabelle zeigt die Spielzeit vom ersten Schuss bis zum Bild mit Schuss 28 der Standard-MP. Die Ausgangsmessung stammt aus `director.js` mit dem Git-Blob `7572abe1ff4d`. Der Sollzeitpunkt liegt bei 27 × 76 ms = 2,052 s.
+
+| Simulation | Vorher | Jetzt | Abstand zum Soll |
+| --- | ---: | ---: | ---: |
+| 30 Hz | 2,7000 s | 2,0667 s | +14,7 ms |
+| 60 Hz | 2,2500 s | 2,0667 s | +14,7 ms |
+| 90 Hz | 2,1000 s | 2,0556 s | +3,6 ms |
+| 120 Hz | 2,2500 s | 2,0583 s | +6,3 ms |
+| 144 Hz | 2,0625 s | 2,0556 s | +3,6 ms |
+| 8 / 17 / 33 / 100 ms im Wechsel | 4,2660 s | 2,0540 s | +2,0 ms |
+
+Bei denselben wechselnden Schritten brauchte **Langschicht** für 40 Schüsse vorher 6,162 s und jetzt 3,002 s bei einem Soll von 2,964 s. Die zwölf Schüsse der **Zwillinge** dauerten vorher 1,738 s und jetzt 1,164 s bei einem Soll von 1,155 s.
+
+**Bestanden** in Node.js 24.15.0 und Chrome 159.0.8154.108 auf Windows mit isolierten Browserprofilen, unter anderem bei 1120 × 630, 390 × 844 und 844 × 390.
+
+- Alle 13 Logiktests einschliesslich der Einzelzeitpunkte, Magazine und Tonereignisse für sieben Standardwaffen und sieben Varianten. Bei Einzelschuss setzt der Test jeweils einen neuen Druck zum Sollzeitpunkt. Eine eigene Prüfung hält den Abzug nach dem ersten Schuss gedrückt.
+- Die beiden Touch-Serien in Chrome ergaben je sieben Schüsse in 0,5 s mit gleichem Ziel und einem verbrauchten Impuls. Loslassen, Abbruch, Verlust der Zeigererfassung, Verlassen der Fläche, Nachladen, Pause und Fokuswechsel stoppten das Feuer. Zwei simulierte Pads mit den Indizes 2 und 5 prüften Abziehen, Neuzuordnung, gleichzeitige Mausbedienung und Continue.
+- Beim Wechsel der Waffe oder der Bossphase blieb die Folgekugel aus dem alten Zeitfenster gesperrt. Streutreffer verschonten die Zivilperson. Ein gezielter, nicht tödlicher Kopftreffer unterbrach Hieb und Messerwurf lange genug zum Nachladen.
+- Alle sechs Kapitel, 49 Schauplätze, 58 Durchfahrten, 18 Bossphasen, Koop-Boss-Rush und alle drei Enden bei beiden Wasserständen. Beide Rettungen gelangen solo und zu zweit auch nach einem Continue. Die Sichtprüfung lief mit und ohne ein vorübergehendes Hindernis im Trefferstrahl. Arsenal, Optionen, Archiv und Highscores blieben unter den vier bisherigen Schlüsseln lesbar.
+- Die Audioprüfung renderte alle sieben Waffen einzeln und zu zweit in Stereo mit 48 kHz. Bei zwei gleichzeitig geleerten MP-Magazinen in 100-ms-Schritten wurden 56 direkte Schussklänge und 56 Raumantworten erzeugt. Der höchste absolute Abtastwert betrug 0,6956 ohne und 0,8344 mit Funk bei einem digitalen Vollpegel von 1. Der seitliche Signalanteil sank während des Funks auf 51 % der Vergleichsmessung.
+
+**Nicht geprüft** sind physische Touchgeräte und Controller, das subjektive Abhören über Kopfhörer oder Lautsprecher sowie die Verständlichkeit des Funks im Raum. Chrome emulierte die Eingaben. Die Pegelmessungen stammen aus `OfflineAudioContext`.
 
 ## Prüfung am 18.12.2026
 
