@@ -704,8 +704,7 @@
           this.trigger('run');
         }
       }
-      if (p.walk || p.dash) this.sinceMove = this.time;
-      if (this.time - (this.sinceMove || 0) > 2) this.trigger('still');
+      if (p.dash) this.sinceMove = this.time;
       if (this.time - max(0, this.lastHurt) > 8) this.trigger('flawless');
     },
   });

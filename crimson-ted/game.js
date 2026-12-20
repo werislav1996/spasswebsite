@@ -33,17 +33,32 @@
     constructor() {
       this.cells = Array.from({ length: 4096 }, () => []);
       this.dirty = [];
+      this.queries = [];
     }
     reset() {
       for (const cell of this.dirty) cell.length = 0;
       this.dirty.length = 0;
     }
+    index(e) {
+      return 32 + floor(e.x / 64) + 64 * (32 + floor(e.y / 64));
+    }
+    update(e) {
+      if (e.cell === undefined || this.index(e) === e.cell) return;
+      const old = this.cells[e.cell];
+      const slot = old.indexOf(e);
+      if (slot === -1) return;
+      old.splice(slot, 1);
+      this.put(e);
+    }
     put(e) {
-      const cell = this.cells[32 + floor(e.x / 64) + 64 * (32 + floor(e.y / 64))];
+      e.cell = this.index(e);
+      const cell = this.cells[e.cell];
       if (!cell.length) this.dirty.push(cell);
       cell.push(e);
     }
-    near(p, r, fn) {
+    // Separation and target selection only read positions. Stream those
+    // frequent queries directly, without allocating a list for each enemy.
+    read(p, r, fn) {
       const x0 = max(0, 32 + floor((p.x - r) / 64)),
         x1 = min(63, 32 + floor((p.x + r) / 64)),
         y1 = min(63, 32 + floor((p.y + r) / 64));
@@ -52,6 +67,15 @@
           const cell = this.cells[x + y * 64];
           for (let i = 0; i < cell.length; i++) if (!cell[i].dead && fn(cell[i])) return;
         }
+    }
+    near(p, r, fn) {
+      // A hit can move its target across cells and immediately start a nested
+      // query. Snapshot just these buckets so neither query skips or repeats it.
+      const candidates = this.queries.pop() || [];
+      this.read(p, r, e => { candidates.push(e); });
+      for (const e of candidates) if (!e.dead && fn(e)) break;
+      candidates.length = 0;
+      this.queries.push(candidates);
     }
   }
   function onRoute(point, a, b) {
@@ -139,6 +163,9 @@
         nextBoss: mode === 4 || m?.type === 'boss' ? 0 : 82,
         nextGun: 12,
         grid: new Grid(),
+        contacts: [],
+        sinceMove: 0,
+        drift: 0,
         props: [],
         enemies: [],
         bullets: [],
@@ -169,6 +196,9 @@
           stride: 0,
           idle: 0,
           walk: 0,
+          input: 0,
+          moveAngle: 0,
+          land: 0,
         },
         notice: '',
         note: 0,
@@ -214,7 +244,12 @@
       this.setup();
       makeProps(this);
       if (this.nextBoss === 0) this.startBoss();
-      else
+      else if (m?.defense) {
+        const ring = this.targets[0];
+        this.formation(m.defense.opening, ring, PI / 2, ring.r + 90);
+        this.defenseWave = 0;
+        this.clock = 3;
+      } else
         for (let i = 0; i < (mode === 2 ? 24 : mode === 6 ? 16 : 6); i++)
           this.reinforce((i * tau) / (mode === 2 ? 24 : mode === 6 ? 16 : 6), 330 + this.rand() * 145);
     }
@@ -272,6 +307,11 @@
             type: i === 2 ? 'Ausgang' : 'Tor ' + (i + 1),
           });
       if (t === 'defend') this.targets.push({ x: 0, y: 0, type: 'Halten', r: 158 });
+      if (m.defense) {
+        const ring = this.targets[0];
+        this.props.push({ ...vec(ring, PI, ring.r + 170), kind: this.arena, r: 35,
+          fixed: true, hp: Infinity, max: 86, spin: 0 });
+      }
       if (['rescue', 'escort', 'protect'].includes(t)) {
         const name = t === 'rescue' ? 'Martin' : t === 'escort' ? 'Diana' : 'Lara';
         this.ally = { ...vec(this.p, a, t === 'rescue' ? 520 : 70), type: name, hp: 240, max: 240, r: 18, inv: 0 };
@@ -300,7 +340,7 @@
     // At the first checkpoint the direct corridor closes. Both side gates
     // remain live until Ted (and Diana, if present) reach the same one.
     passGate() {
-      this.targets.shift();
+      const checkpoint = this.targets.shift();
       this.emit('pickup', this.p);
       if (this.targets.length === 2) {
         const a = this.m.id * 1.618;
@@ -311,7 +351,10 @@
         }
         Object.assign(this.targets[0], this.routes[0].gate);
         this.shortcut = this.routes[1].gate;
-        this.summon({ ...this.shortcut, r:36 }, this.m.focus, 3);
+        if (this.m.ambush) {
+          this.busStop = checkpoint;
+          this.clock = 0;
+        } else this.summon({ ...this.shortcut, r:36 }, this.m.focus, 3);
         this.say('Lara · Tor zu! Umweg oder durch die Wache?', true);
       } else if (this.targets.length === 1) {
         Object.assign(this.targets[0], this.routes[this.usedShortcut ? 1 : 0].exit);
@@ -451,7 +494,7 @@
       if (!m || this.finish > 0) return;
       if (['survive', 'fixed', 'protect', 'escape'].includes(t)) this.progress += dt;
       if (t === 'clear' && this.spawned >= m.goal && !this.enemies.some((e) => !e.dead)) this.progress = m.goal;
-      if (t === 'defend' && dist(p, this.targets[0]) < 158) this.progress += dt;
+      if (t === 'defend' && dist(p, this.targets[0]) < this.targets[0].r) this.progress += dt;
       if (t === 'collect') {
         this.targets = this.targets.filter((o) => {
           if (dist(p, o) > 45) return true;
@@ -489,7 +532,7 @@
             if (this.targets.length === 1) this.end(true, o.type + ' ist in Sicherheit.');
             else {
               this.passGate();
-              this.summon(o, this.m.focus, 4);
+              if (!m.ambush) this.summon(o, this.m.focus, 4);
             }
           }
         }
@@ -497,29 +540,131 @@
       }
       if (t !== 'boss' && this.progress >= m.goal) this.end(true, 'Auftrag erfüllt.');
     }
-    move(e, a, d, slide = false, fly = false) {
+    // Only spawn, landing and newly raised barriers can start inside a prop.
+    // Try the nearest surface, then its exposed edges if a neighbour blocks it.
+    place(e, inside) {
       const b = limit - e.r;
-      e.x += cos(a) * d;
-      e.y += sin(a) * d;
-      if (!fly)
+      let best = Infinity, x = e.x, y = e.y;
+      const tryPoint = (px, py) => {
+        const d = hypot(px - e.x, py - e.y);
+        if (d >= best || Math.abs(px) > b + 1e-8 || Math.abs(py) > b + 1e-8) return;
+        if (this.props.some(o => hypot(px - o.x, py - o.y) < o.r + e.r - 1e-8)) return;
+        best = d;
+        x = px;
+        y = py;
+      };
+      const project = (o, a) => tryPoint(o.x + (o.r + e.r) * cos(a), o.y + (o.r + e.r) * sin(a));
+      project(inside, angle(inside, e));
+      if (!Number.isFinite(best)) {
         for (const o of this.props) {
-          const r = o.r + e.r,
-            x = e.x - o.x,
-            y = e.y - o.y;
-          if (Math.abs(x) > r || Math.abs(y) > r || x * x + y * y >= r * r) continue;
-          const t = atan2(y, x),
-            f = slide ? Math.sign(sin(a - t) || 1) * d * 0.84 : 0;
-          e.x = o.x + cos(t) * r - sin(t) * f;
-          e.y = o.y + sin(t) * r + cos(t) * f;
+          const r = e.r + o.r;
+          project(o, angle(o, e));
+          for (const other of this.props) {
+            const d = dist(o, other), q = e.r + other.r;
+            if (!d || d > r + q || d < Math.abs(r - q)) continue;
+            const a = angle(o, other), offset = Math.acos(clamp((r*r + d*d - q*q) / (2*r*d), -1, 1));
+            project(o, a - offset);
+            project(o, a + offset);
+          }
+          for (const edge of [-b, b]) {
+            const dy = Math.sqrt(r*r - (edge - o.x) ** 2), dx = Math.sqrt(r*r - (edge - o.y) ** 2);
+            if (dy >= 0) for (const sign of [-1, 1]) tryPoint(edge, o.y + sign * dy);
+            if (dx >= 0) for (const sign of [-1, 1]) tryPoint(o.x + sign * dx, edge);
+          }
         }
+      }
+      e.x = clamp(x, -b, b);
+      e.y = clamp(y, -b, b);
+    }
+    airborne(e) {
+      return e.ai === 'swarm' || e.air || e.ghost || (e.ai === 'jump' && e.run > 0 && e.wait <= 0);
+    }
+    contact(e, o, nx, ny) {
+      const a = atan2(ny, nx);
+      if (e.num) {
+        e.contactAngle = a;
+        e.brace = 0.2;
+      }
+      const x = o.x + nx * o.r, y = o.y + ny * o.r;
+      const recent = this.contacts;
+      while (recent.length && this.time - recent[0].time >= 0.09) recent.shift();
+      if (recent.length >= 4 || recent.some(c => hypot(x - c.x, y - c.y) < 90)) return;
+      const material = o.shutter ? 'metal' : o.kind === 0 ? 'stone' : o.kind === 4 ? 'wood' : 'metal';
+      const point = { x, y, a, material, time: this.time };
+      recent.push(point);
+      this.emit('contact', point);
+    }
+    move(e, a, d, slide = false, fly = d !== 0 && this.airborne(e)) {
+      this.moveBy(e, cos(a) * d, sin(a) * d, slide, fly);
+    }
+    moveBy(e, dx, dy, slide, fly) {
+      const b = limit - e.r, startX = e.x, startY = e.y;
       e.x = clamp(e.x, -b, b);
       e.y = clamp(e.y, -b, b);
+      // Sweep the centre against expanded circles. With a valid start every
+      // iteration spends distance or removes the inward velocity component.
+      sweep: for (let pass = 0; pass < 4; pass++) {
+        const len2 = dx * dx + dy * dy;
+        let t = 1, nx = 0, ny = 0, hit = null;
+        if (Math.abs(e.x + dx) > b) {
+          nx = -Math.sign(dx);
+          t = (-nx * b - e.x) / dx;
+        }
+        if (Math.abs(e.y + dy * t) > b) {
+          nx = 0;
+          ny = -Math.sign(dy);
+          t = (-ny * b - e.y) / dy;
+        }
+        if (!fly) for (const o of this.props) {
+          const x = e.x - o.x, r = o.r + e.r;
+          if (Math.abs(x) > r + Math.abs(dx)) continue;
+          const y = e.y - o.y;
+          if (Math.abs(y) > r + Math.abs(dy)) continue;
+          const gap = x*x + y*y - r*r;
+          if (!pass && gap < -1e-6) {
+            this.place(e, o);
+            continue sweep;
+          }
+          const approach = -(x*dx + y*dy);
+          if (approach <= 1e-9) continue; // tangent or moving away
+          const det = approach * approach - len2 * gap;
+          if (det <= 0) continue;
+          const enter = max(0, gap) / (approach + Math.sqrt(det));
+          if (enter > t) continue;
+          t = enter;
+          hit = o;
+          nx = (x + t * dx) / r;
+          ny = (y + t * dy) / r;
+        }
+        e.x += dx * t;
+        e.y += dy * t;
+        if (hit && !slide && !e.dead && -(dx*nx + dy*ny) >= 8) this.contact(e, hit, nx, ny);
+        // A second surface blocking the tangent at the same point is a
+        // corner. Projecting again there would bounce between both normals.
+        if (t === 1 || (hit && !slide) || (pass && t <= 1e-9)) break;
+        const inward = dx * nx + dy * ny;
+        dx = (1 - t) * (dx - inward * nx);
+        dy = (1 - t) * (dy - inward * ny);
+        if (dx*dx + dy*dy < 1e-18) break;
+      }
+      this.grid.update(e);
+      if (e === this.p) {
+        // Include impulses before player() and suction during horde(), even
+        // when two opposite moves cancel within the same simulation step.
+        this.drift += hypot(e.x - startX, e.y - startY);
+        if (this.drift > 1e-8) {
+          this.sinceMove = this.time;
+          this.drift = 0;
+        }
+      }
     }
     player(i, dt) {
       const p = this.p,
         k = this.k;
-      for (const key of ['inv', 'dash', 'dodge', 'special', 'hurt', 'recoil', 'happy'])
+      const jumping = p.dash > 0;
+      for (const key of ['inv', 'dash', 'dodge', 'special', 'hurt', 'recoil', 'happy', 'land'])
         p[key] = max(0, p[key] - dt);
+      if (jumping && !p.dash) p.land = 0.14;
       p.fire = p.fire > 0 ? p.fire - dt : 0;
       if (p.reload > 0) {
         p.reload = max(0, p.reload - dt);
@@ -566,11 +711,15 @@
         (this.boost ? 1.52 : 1) *
         (i.fire && !k.strafe ? 0.86 : 1) *
         (this.mud ? 1 - 0.48 * 0.5 ** k.boots : 1);
-      p.walk = min(1, len);
-      p.stride += dt * speed * p.walk * 0.052;
-      p.idle = len || i.fire ? 0 : p.idle + dt;
+      const x = p.x, y = p.y;
+      p.input = min(1, len);
       if (p.dash) this.move(p, p.da, dt * 890 * (1 + 0.25 * k.long));
-      else if (len) this.move(p, a, dt * speed * p.walk);
+      else if (len) this.move(p, a, dt * speed * p.input, true);
+      const travel = p.dash ? 0 : hypot(p.x - x, p.y - y);
+      p.walk = dt > 0 ? min(1, travel / (dt * speed)) : 0;
+      p.stride += travel * 0.052;
+      if (travel > 1e-9) p.moveAngle = atan2(p.y - y, p.x - x);
+      p.idle = travel || p.dash || i.fire ? 0 : p.idle + dt;
       this.tickTalents(dt, i);
       if (i.reload) this.reload(true);
       if (i.fire && !p.dash && !p.reload && p.fire <= 1e-9) this.shoot();
@@ -656,6 +805,8 @@
       this.tickZones(world);
       this.player(i, dt);
       this.horde(world);
+      // Enemy attacks can still have moved Ted after his own input.
+      if (this.state === 'play' && this.time - this.sinceMove > 2) this.trigger('still');
       this.projectiles(dt, world);
       if (this.buffs[11] && !this.drone) {
         const e = this.nearest(p, 500);

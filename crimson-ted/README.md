@@ -37,6 +37,15 @@ Wähle in der Kampagne den ersten Einsatz oder in Survival eine Arena. Die Stufe
 
 Der rechte Touch-Stick unterstützt auf Wunsch die Zielrichtung. Grösse, Höhe und Seitenabstand beider Sticks sind einstellbar. Vollbild hängt vom Browser ab. Briefings, Funkmeldungen und Bossansagen erscheinen als Text. Die Erzählerstimme ist deaktiviert. «Funkton & Ted» regelt das kurze Funksignal und Teds Laute. Musik und Effekte haben eigene Regler. Effekte, Kamerawackeln, Lichtblitze und Schadenszahlen lassen sich anpassen.
 
+## Impuls und Bewegung
+
+Lauf zum Ausweichen quer zur Schussrichtung oder feuere beim Rückzug weiter. Teds Pfoten folgen dem Weg am Boden. Wenn ein Hindernis ihn vollständig blockiert, kann er auch mit gedrücktem Stick nach zwei Sekunden «Lauerstellung» und die anderen Stand-Perks auslösen. Ein Schritt zur Seite, ein Sprung oder eine tatsächliche Verschiebung durch Gegner beendet die Standserie.
+
+Der Impuls stösst Gegner auf freiem Boden um 88 Einheiten zurück. Steht ein fester Gegenstand im Weg, endet der Stoss am ersten Kontakt. Zerbricht die Deckung durch die Welle, wird der Weg sofort frei. Die [Bildfolge](kontakt.webp) zeigt, wie Käfer, Ratte und Fabrikarbeiter den Stoss abfangen.
+
+- **Pfoten vom Napf** · Erst von unten, dann von links und rechts. Warte beim linken Anlauf, bis der Fächer-Käfer zwischen Ted und dem Pflanztopf steht. Für die seltene Waffe im Norden musst du kurz aus dem Kreis. Nur innerhalb des Radius von 158 Einheiten zählen die 35 Sekunden.
+- **Letzter Bus** · Nach dem Sammelpunkt steht eine gelb markierte Wache vor dem Servicetor. Der grüne Umweg zum Notausgang gibt mehr Platz, doch aus der Seitenstrasse kommen Kuriere. Achte an jedem Tor darauf, dass Diana bei dir ist.
+
 ## Beute und Fortschritt
 
 - **Waffe** · Ted trägt eine Hauptwaffe. Mit E oder Tausch ersetzt er sie durch den nahen Fund. Die Farbe steht für Gewöhnlich, Verbessert, Selten, Episch oder Legendär. Jede Stufe gibt 15 % mehr Schaden. Die Stufen ergänzen nacheinander schnelleres Nachladen, Durchschlag, Feuer und ein weiteres Geschoss.

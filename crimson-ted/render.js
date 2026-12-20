@@ -79,7 +79,8 @@
         this.marks.push({ x, y, a, id, r, col });
       };
       const add = (kind, life, color, r = 3, vx = 0, vy = 0, data) => {
-        if (this.fx.length > (this.s.reduced ? 90 : 430 * this.quality) && kind !== 'link') return;
+        const priority = kind === 'link' || (name === 'pulse' && kind === 'ring');
+        if (!priority && this.fx.length >= (this.s.reduced ? 90 : 430 * this.quality)) return;
         let q = this.pool.pop() || {};
         Object.assign(q, { kind, x, y, vx, vy, life, total: life, color, r, data });
         this.fx.push(q);
@@ -100,6 +101,15 @@
         if (this.s.numbers && v >= 1)
           add('num', 0.54, crit ? amber : white, crit ? 21 : 15, rand() * 40 - 20, -66, Math.round(v));
         if (v > 3) spray(crit ? 6 : 3, crit ? amber : '#ffe7bb', 108);
+      } else if (name === 'contact') {
+        const col = pos.material === 'wood' ? '#edb66d' : pos.material === 'metal' ? '#a8e6ff' : '#ece1cf';
+        const count = this.s.reduced ? 2 : Math.ceil(6 * this.quality);
+        // Vom Berührpunkt fächerförmig zurück in den freien Halbraum.
+        for (let j = 0; j < count; j++) {
+          const dir = pos.a + ((j + rand()) / count - 0.5) * 2.55,
+            speed = 112 + rand() * 94;
+          add('spark', 0.11 + 0.06 * rand(), col, 2.5, cos(dir) * speed, sin(dir) * speed);
+        }
       } else if (name === 'kill') {
         const col = pos.id >= 15 && pos.id <= 20 ? '#8a8173' : pos.id >= 21 && pos.id < 27 ? '#82b352' : '#ad2938';
         mark('stain', pos.r, col);
@@ -231,7 +241,7 @@
             void: '#b02aff',
             grease: '#ff8232',
           }[f.kind];
-        oval(c, f.x, f.y, f.r, f.r, k + '42', k, 2);
+        oval(c, f.x, f.y, f.r, f.r, k + '42', warn ? null : k, 2);
         if (warn || f.kind === 'void')
           oval(c, f.x, f.y, f.r * (1 - f.life / f.total), f.r * (1 - f.life / f.total), k + '52', k, 3);
         if (f.kind === 'web')
@@ -241,10 +251,11 @@
       const targets = g.targets.filter((o, j) => !j || !['escape', 'escort'].includes(g.m.type));
       if (g.shortcut) targets.push(g.shortcut);
       for (const o of targets) {
-        const r = o.r || 38;
-        oval(c, o.x, o.y, r, r, '#6cffad19', '#72ffbf', 3);
+        const r = o.r || 38,
+          shortcut = o === g.shortcut;
+        oval(c, o.x, o.y, r, r, shortcut ? '#ffc56421' : '#6cffad19', shortcut ? amber : '#72ffbf', 3);
         if (o.type === 'Dose') power(c, 1, o.x, o.y, 19);
-        label(c, o.type.toUpperCase(), o.x, o.y - r - 14, 18, '#acffca', 'center');
+        label(c, o.type.toUpperCase(), o.x, o.y - r - 14, 18, shortcut ? amber : '#acffca', 'center');
       }
       for (const o of g.props)
         if (visible(o)) {
@@ -288,17 +299,22 @@
         const r = e.r,
           x = e.x,
           y = e.y,
-          wiggle = sin(e.step * 2.4 + e.num),
+          wiggle = sin((e.air || e.ai === 'swarm' ? e.age * 15 : e.step * 2.4) + e.num),
+          flash = s.flash && e.flash > 0,
           jump = e.ai === 'jump' && e.run > 0 ? sin((e.run / 0.37) * PI) * 24 : 0;
         if (this.quality > 0.6 || e.boss || e.elite) shadow(c, x, y, r);
-        if (e.elite || e.guard || e.ice > 0 || e.burn > 0 || e.flash > 0)
+        if (e.sentry && e.wait > 0) {
+          oval(c, x, y, r + 4, r + 4, '#ffc56428', amber, 2);
+          label(c, '!', x, y - r - 12, 19, amber, 'center');
+        }
+        if (e.elite || e.guard || e.ice > 0 || e.burn > 0 || flash)
           oval(
             c,
             x,
             y,
             r * 1.21,
             r * 1.21,
-            e.flash > 0 ? '#ff623698' : null,
+            flash ? '#ff623698' : null,
             e.guard || e.ice > 0 ? cyan : e.burn > 0 ? red : amber,
             2,
           );
@@ -316,13 +332,13 @@
           const to = vec(e, e.aim, 260);
           line(c, x, y, to.x, to.y, '#ff693cb0', 4);
         }
-        if (e.ghost || e.flash > 0.05) c.globalAlpha = e.ghost ? 0.37 : 0.7;
+        if (e.ghost || (flash && e.flash > 0.05)) c.globalAlpha = e.ghost ? 0.37 : 0.7;
         const id = e.id === 34 ? [34, 29, 27][e.phase || 0] : e.id;
         const rot =
           e.stationary && e.ai !== 'part'
             ? 0
             : e.a - PI / 2 + (e.ai === 'part' ? e.age + t * 5 : e.ai === 'suck' ? 0 : wiggle * 0.075);
-        sprite(c, id, x, y - jump, r * (e.boss ? 2.65 : 2.36) + jump * 0.5, rot, 1 + wiggle * 0.045);
+        sprite(c, id, x, y - jump, r * (e.boss ? 2.65 : 2.36) + jump * 0.5, rot, 1 + wiggle * 0.045, e);
         c.globalAlpha = 1;
         if (e.nest || e.elite || e.parent || e.egg)
           bar(c, x - r, y - r - 10, 2 * r, 4, e.hp / e.max, e.elite ? amber : red);
@@ -403,6 +419,9 @@
         }
       }
       c.globalAlpha = 1;
+      // Die äussere Gefahrenkante bleibt über Impulsring und Funken lesbar.
+      for (const f of g.fields)
+        if (f.kind === 'warn') oval(c, f.x, f.y, f.r, f.r, null, '#ff3b29', 2);
       c.restore();
       if (!this.vignette || this.vw !== w || this.vh !== h) {
         this.vignette = c.createRadialGradient(w / 2, h / 2, h * 0.12, w / 2, h / 2, Math.hypot(w, h) * 0.53);

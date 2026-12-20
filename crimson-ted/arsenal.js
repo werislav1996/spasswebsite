@@ -418,7 +418,7 @@
           break;
         }
         case 'rain':
-          b.a += sin((p.da || 0) - a) * p.walk * 0.08;
+          b.a += sin((p.da || 0) - a) * p.input * 0.08;
           break;
         case 'edge':
           b.r = 10;
@@ -577,7 +577,7 @@
       const w = b.weapon,
         a = b.a,
         dmg = b.dmg,
-        free = !e.boss && !e.stationary;
+        free = !e.dead && !e.boss && !e.stationary;
       if (this.k.chamber && b.last && b.round.paid && e.dead) b.extra.stored = true;
       if (w.effect === 'halo' && e.dead) this.burstAt(e, a, 6, tau, dmg * 0.4, b.color);
       if (w.effect === 'drain' && e.dead && this.ready('drain', 0.33)) this.heal(2);

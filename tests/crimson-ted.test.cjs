@@ -420,3 +420,271 @@ test('Hohe Projektilzahl bleibt begrenzt und der Pool wird erneut verwendet', ()
   assert.equal(g.pool.length, 899);
   assert.equal(g.bullets.length, 1);
 });
+
+function closeTo(value, expected, eps = 1e-7) {
+  assert.ok(Math.abs(value - expected) < eps, value + ' ≠ ' + expected);
+}
+function garden(options = {}) {
+  const g = new Game({ mode: 0, mission: 0, seed: 71, ...options });
+  g.clock = 9999;
+  const o = g.props.find(b => b.fixed && (!g.mode || (Math.abs(b.x) < 650 && Math.abs(b.y) < 780)));
+  return { g, p: g.p, o };
+}
+function pulseAgainst(id, solid, options) {
+  const events = [];
+  const { g, p, o } = garden({ ...options, emit: (event, at) => events.push([event, at]) });
+  Object.assign(p, { x: o.x - 210, y: o.y });
+  const e = g.spawn(id, { x: o.x - o.r - enemies[id].r - 1, y: o.y });
+  const x = e.x;
+  if (!solid) g.props.splice(g.props.indexOf(o), 1);
+  g.step(dt, { special: true });
+  assert.ok(e.hp > 0 && !e.dead);
+  assert.equal(events.filter(([name]) => name === 'pulse').length, 1);
+  assert.equal(events.filter(([name, at]) => name === 'hit' && at === e).length, 1);
+  const contacts = events.filter(([name]) => name === 'contact');
+  if (solid) {
+    assert.ok(e.x < o.x && dist(e, o) >= o.r + e.r - 1e-7, e.name + ' / ' + g.arena);
+    assert.ok(e.x - x <= 1 + 1e-7);
+    assert.ok(e.brace > 0);
+    const point = contacts.find(([, at]) => Math.abs(at.x - (o.x - o.r)) < 1e-7)?.[1];
+    assert.ok(point);
+    closeTo(point.y, o.y);
+    closeTo(Math.cos(point.a), -1);
+  } else {
+    assert.equal(e.brace, 0);
+    assert.ok(e.x - x > 86 && e.x - x < 88);
+  }
+  return { dx: e.x - x, hp: e.hp };
+}
+test('Impuls im Garten · erster Kontakt vor dem KI-Schritt und freier Vergleich', () => {
+  for (const id of [2, 5, 14]) {
+    const wall = pulseAgainst(id, true), free = pulseAgainst(id, false);
+    assert.equal(wall.hp, free.hp);
+    assert.ok(wall.dx < free.dx);
+    closeTo(free.dx - wall.dx, 87);
+  }
+});
+test('Impuls in allen acht Survival-Arenen hält den Käfer auf Teds Seite', () => {
+  for (let arena = 0; arena < 8; arena++) pulseAgainst(5, true, { mode: 1, arena });
+});
+test('Kreisstrecke · frühester Kontakt, Sog, Tangente, Engstelle, Platzierung und Rand', () => {
+  const g = arena(), p = g.p;
+  const obstacle = (x, y) => ({ x, y, r: 34, fixed: true });
+  g.props = [obstacle(105, 0), obstacle(0, 0)];
+  p.x = -70;
+  g.move(p, 0, 280);
+  closeTo(p.x, -50);
+  g.move(p, 0, 12);
+  closeTo(p.x, -50);
+  g.move(p, 0, -32);
+  closeTo(p.x, -82);
+  g.move(p, Math.PI, -200);
+  closeTo(p.x, -50);
+  g.move(p, Math.PI / 2, 40);
+  closeTo(p.y, 40);
+  Object.assign(p, { x: -70, y: -30 });
+  g.move(p, 0, 100, true);
+  // Nach 30 px bei (-40,-30) bleiben von 70 px nur 42 px tangential.
+  closeTo(p.x, -40 + 0.36 * 70);
+  closeTo(p.y, -30 - 0.48 * 70);
+  g.props = [obstacle(0, 30), obstacle(0, -30)];
+  Object.assign(p, { x: -70, y: 0 });
+  for (let i = 0; i < 120; i++) g.move(p, 0, 88, true);
+  closeTo(p.x, -40);
+  closeTo(p.y, 0);
+  p.x = 0;
+  g.move(p, 0, 0);
+  for (const o of g.props) closeTo(dist(p, o), 50);
+  g.props = [obstacle(1080, 0)];
+  Object.assign(p, { x: 1110, y: 0 });
+  g.move(p, 0, 0);
+  assert.ok(p.x <= CT.limit - p.r);
+  closeTo(dist(p, g.props[0]), 50);
+  Object.assign(p, { x: 1100, y: 1100 });
+  g.move(p, Math.PI / 4, 88);
+  closeTo(p.x, CT.limit - p.r);
+  closeTo(p.y, CT.limit - p.r);
+});
+test('Welle räumt zerstörte Deckung vor dem Schub weg und trifft jede Figur genau einmal', () => {
+  for (const hp of [86, 200, Infinity]) {
+    const events = [];
+    const g = arena({ emit: (type, at) => events.push([type, at]) });
+    const o = { x: 115, y: 0, r: 25, kind: 4, hp, fixed: hp === Infinity };
+    g.props = [o];
+    const group = Array.from({ length: 100 }, () => {
+      const e = g.spawn(2, { x: 60, y: 0 }, false, { hp: 400 });
+      g.grid.put(e);
+      return e;
+    });
+    const victim = g.spawn(0, { x: 61, y: 0 }, true);
+    g.grid.put(victim);
+    g.pulse();
+    const hits = events.filter(([type]) => type === 'hit');
+    assert.equal(hits.length, 101);
+    assert.equal(new Set(hits.map(([, e]) => e)).size, 101);
+    assert.equal(g.kills, 1);
+    assert.equal(g.drops.filter(d => d.weapon).length, 1);
+    assert.equal(g.props.length, Number(hp > 145));
+    assert.equal(o.hp, hp - 145);
+    assert.equal(g.damage, hp < 145 ? 1250 : 0);
+    const contacts = events.filter(([type]) => type === 'contact');
+    assert.equal(contacts.length, Number(hp > 145));
+    if (contacts.length) assert.equal(contacts[0][1].material, 'wood');
+    assert.equal(events.filter(([type]) => type === 'pulse').length, 1);
+    for (const e of group) {
+      closeTo(e.x, hp > 145 ? 67 : 148);
+      assert.equal(e.brace > 0, hp > 145);
+    }
+  }
+});
+test('Raster bleibt während eines Treffers und für das nächste Projektil aktuell', () => {
+  const g = arena();
+  const e = g.spawn(2, { x: 61, y: 0 }, false, { hp: 500 });
+  g.grid.put(e);
+  let visits = 0;
+  g.grid.near(g.p, 250, target => {
+    visits++;
+    g.move(target, 0, 140);
+    assert.equal(g.nearest({ x: 201, y: 0 }, 2), target);
+    assert.equal(g.nearest({ x: 61, y: 0 }, 2), undefined);
+  });
+  assert.equal(visits, 1);
+  g.launch(e, 0, 0, 1, 40, 'slug', '#fff');
+  g.projectiles(dt, dt);
+  assert.equal(e.hp, 460);
+});
+test('Stuhl, Seitenwind, Enterhaken, Sog und gegnerische Druckzone bleiben an Deckung hängen', () => {
+  for (const id of [36, 57, 68, 'pull']) {
+    const g = arena(), pull = id === 68 || id === 'pull';
+    g.props = [{ x: 125, y: 0, r: 25, fixed: true }];
+    const e = g.spawn(2, { x: pull ? 174 : 76, y: 0 }, false, { hp: 2000 });
+    g.grid.put(e);
+    if (id === 'pull') g.blast(g.p, 235, 1, 'pull');
+    else {
+      g.equip(id);
+      g.shoot();
+      const b = g.bullets[0];
+      b.a = id === 57 ? -Math.PI / 2 : 0;
+      g.impact(b, e);
+    }
+    closeTo(e.x, pull ? 173 : 77);
+    assert.ok(e.brace > 0);
+  }
+  const g = arena();
+  g.props = [{ x: 38, y: 0, r: 21, fixed: true }];
+  g.zone(g.p, 'push', 57, dt, { a: 0 });
+  g.step(dt);
+  closeTo(g.p.x, 1);
+});
+test('Gangphase folgt dem Boden, Flug, Geister und gegnerische Sprünge behalten ihre Ausnahme', () => {
+  for (const id of [2, 4, 6, 26]) {
+    const g = arena();
+    g.p.x = 200;
+    g.props = [{ x: 0, y: 0, r: 25, fixed: true }];
+    const start = -25 - enemies[id].r;
+    const e = g.spawn(id, { x: start, y: 0 }, false, { run: id === 4 ? 0.35 : 0, aim: 0 });
+    advance(g, 3);
+    if (id === 2) {
+      closeTo(e.x, start);
+      closeTo(e.step, 0);
+      g.props.length = 0;
+      g.step(dt);
+      closeTo(e.step, (e.x - start) / e.r);
+    } else {
+      assert.ok(e.x > start);
+      closeTo(e.step, 0);
+    }
+  }
+});
+
+test('150 Schritte am Gartenhindernis · neutral und blockiert bleibt Ted in Lauerstellung', () => {
+  for (const x of [0, 1]) {
+    const { g, p, o } = garden();
+    Object.assign(p, { x: o.x - o.r - p.r, y: o.y });
+    g.grant(perks.find(k => k.name === 'Lauerstellung'));
+    const start = { ...p };
+    let distance = 0;
+    for (let j = 0; j < 150; j++) {
+      const pos = { x: p.x, y: p.y };
+      g.step(dt, { x, y: 0 });
+      distance += dist(p, pos);
+    }
+    closeTo(distance, 0);
+    closeTo(dist(p, start), 0);
+    closeTo(p.stride - start.stride, 0);
+    closeTo(p.walk, 0);
+    assert.ok(g.timers.lucky > g.time);
+  }
+});
+test('Freier Gang und Gleiten zählen den echten Weg unabhängig von Zielrichtung und Zeitschritt', () => {
+  for (const tick of [1 / 30, dt, 1 / 120]) {
+    const g = arena(), p = g.p;
+    g.step(tick, { x: 0.5, aim: Math.PI, fire: true });
+    closeTo(p.x, 235 * tick * 0.5 * 0.86);
+    closeTo(p.walk, 0.5);
+    closeTo(p.stride, p.x * 0.052);
+    closeTo(p.moveAngle, 0);
+    closeTo(p.a, Math.PI);
+    g.props.push({ x: p.x + p.r + 33, y: 0, r: 33, fixed: true });
+    const start = { ...p };
+    g.step(tick, { x: 1, y: 1, aim: 0 });
+    closeTo(p.x, start.x);
+    closeTo(p.moveAngle, Math.PI / 2);
+    closeTo(p.walk, Math.SQRT1_2);
+    closeTo(p.stride - start.stride, dist(p, start) * 0.052);
+  }
+});
+test('Teds Sprung endet vor der Deckung, unterbricht den Stand und federt erst beim Landen', () => {
+  const g = arena(), p = g.p;
+  g.props.push({ x: 48, y: 0, r: 32, fixed: true });
+  grant(g, 't-still-lucky');
+  advance(g, 119);
+  g.step(dt, { dash: true, x: 1 });
+  assert.ok(p.dash && p.dodge && !p.land);
+  advance(g, 9, { x: 1 });
+  assert.ok(p.dash > 0);
+  closeTo(p.x, 0);
+  closeTo(p.walk, 0);
+  closeTo(p.stride, 0);
+  g.step(dt);
+  assert.ok(!p.dash && p.land > 0);
+  advance(g, 115);
+  assert.ok(!p.land && !g.timers.lucky);
+  advance(g, 6);
+  assert.ok(g.timers.lucky > g.time);
+});
+test('Seitwärtsschritt, langsames Schleichen und fremde Kräfte unterbrechen die Standserie', () => {
+  for (const mode of ['side', 'creep', 'belt', 'suck', 'opposite']) {
+    const g = arena(), p = g.p;
+    grant(g, 't-still-lucky');
+    advance(g, 119);
+    if (mode === 'side') g.step(dt, { y: 0.12 });
+    if (mode === 'creep') advance(g, 150, { x: 1e-7 });
+    if (mode === 'belt') g.zone(p, 'belt', 30, 0.4, { a: 0 });
+    if (mode === 'suck') g.spawn(17, { x: 170, y: 0 });
+    if (mode === 'opposite') {
+      g.zone(p, 'push', 90, dt, { a: 0 });
+      g.zone(p, 'push', 90, dt, { a: Math.PI });
+    }
+    advance(g, 8);
+    assert.ok(!g.timers.lucky && g.sinceMove > 1.98, mode);
+    if (mode === 'opposite') closeTo(dist(p, { x: 0, y: 0 }), 0);
+  }
+  const g = arena();
+  grant(g, 't-still-lucky');
+  advance(g, 150, { x: 1e-14 });
+  assert.ok(g.timers.lucky > g.time);
+});
+test('Giesskannenorgel nutzt weiterhin den Stick, unabhängig von der Laufpose', () => {
+  const volleys = [false, true].map(blocked => {
+    const g = arena();
+    g.equip(weapons.find(w => w.family === 'rain').id);
+    if (blocked) g.props.push({ x: 48, y: 0, r: 32, fixed: true });
+    g.step(dt, { x: 1, aim: Math.PI / 2, fire: true });
+    closeTo(g.p.walk, blocked ? 0 : 1);
+    assert.ok(g.bullets.length > 0);
+    for (const b of g.bullets) closeTo(b.a - b.spawnAngle, -0.08);
+    return [g.p.fire, g.p.ammo, ...g.bullets.map(b => b.a)];
+  });
+  assert.deepEqual(volleys[0], volleys[1]);
+});

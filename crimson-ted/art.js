@@ -52,6 +52,32 @@
   imgs.arsenal = load('waffen.webp');
   const guns = CT.weapons.map(() => surface(128, 56).canvas);
   const tiles = [];
+  // In den Originalkoordinaten ausschneiden. Das Archiv behält die ungeteilten Bilder.
+  function separate(image, overlap, ...outlines) {
+    const body = surface(image.width);
+    body.drawImage(image, 0, 0);
+    // Die Gelenke bleiben unter dem Rumpf, der Panzer gleitet auf einer dunklen Schale.
+    body.globalCompositeOperation = overlap ? 'destination-out' : 'source-atop';
+    body.fillStyle = '#291913';
+    body.translate(0, overlap);
+    const parts = outlines.map((outline) => {
+      const path = new Path2D(outline),
+        layer = surface(image.width);
+      layer.clip(path);
+      layer.drawImage(image, 0, 0);
+      body.fill(path);
+      return layer.canvas;
+    });
+    return { body: body.canvas, parts };
+  }
+  let ted;
+  imgs.ted.onload = () => {
+    ted = separate(imgs.ted, 22,
+      'M25 251 Q63 219 84 251 L101 320 H0Z',
+      'M224 267 Q238 251 247 261 L282 271 L295 320 H209Z',
+    );
+  };
+  const poses = {}, outfits = {};
   // Die Werkbank setzt Schaft, Läufe und Ladungsbehälter einmal beim Laden zusammen.
   // Das Spielfeld zeichnet danach nur noch fertige Kacheln.
   function workshop(w) {
@@ -174,7 +200,13 @@
         for (let n = -1; n <= 1; n++) line(c, sign * 24, n * 7, sign * 38, n * 7, accent, 3);
       }
     }
-    c.drawImage(skin, -35, -35, 70, 70);
+    // Bei Varianten wie dem Fächer-Käfer bleiben Anbauteile und Abzeichen
+    // auch beim Abfangen sichtbar. Nur der Körper dazwischen bewegt sich.
+    const layers = poses[e.skin] && { back: surface(90), front: c.canvas };
+    if (layers) {
+      layers.back.drawImage(c.canvas, 0, 0);
+      c.clearRect(-45, -45, 90, 90);
+    } else c.drawImage(skin, -35, -35, 70, 70);
     // Abzeichen und Schulterplatten bleiben auch bei ausgeschalteten Effekten sichtbar.
     const y = j % 2 === 0 ? -18 : 15;
     const kit =
@@ -220,7 +252,14 @@
     oval(c, 0, y + 5, 6, 6, ink, accent, 2);
     if (j % 3 === 0) line(c, -3, y + 5, 3, y + 5, accent, 2);
     else oval(c, 0, y + 5, 2, 2, accent);
-    tiles[e.id] = c.canvas;
+    if (layers) {
+      const whole = surface(90);
+      whole.drawImage(layers.back.canvas, 0, 0);
+      whole.drawImage(skin, 10, 10, 70, 70);
+      whole.drawImage(layers.front, 0, 0);
+      tiles[e.id] = whole.canvas;
+      outfits[e.id] = layers;
+    } else tiles[e.id] = c.canvas;
   }
   imgs.arsenal.onload = () => {
     const lines = [52, 210, 381, 546, 709, 877, 1024, 1192];
@@ -256,7 +295,7 @@
   };
   imgs.sheet.onload = () => {
     for (let id = 0; id < 36; id++) {
-      const c = surface(id >= 27 ? 174 : 78);
+      const c = surface(id >= 27 ? 174 : [2, 5, 14].includes(id) ? 209 : 78);
       c.imageSmoothingQuality = 'high';
       c.drawImage(
         imgs.sheet,
@@ -271,15 +310,78 @@
       );
       tiles[id] = c.canvas;
     }
+    poses[2] = separate(tiles[2], 9,
+      'M39 148 Q48 140 62 146 L61 168 L69 193 L29 199 L38 164Z',
+      'M149 147 Q159 139 172 149 L171 163 L183 199 H142 L146 169Z',
+    );
+    poses[5] = separate(tiles[5], 0,
+      'M49 94 Q45 70 55 49 Q55 29 78 16 L75 25 L93 19 L105 5 L117 20 L136 26 L131 16 Q154 24 155 50 Q165 73 161 94 L145 112 Q104 87 65 112Z',
+    );
+    poses[14] = separate(tiles[14], 8,
+      'M56 140 L88 150 L94 205 H52Z',
+      'M118 150 L148 138 L152 205 H114Z',
+    );
     for (const e of CT.enemies) if (e.skin != null) outfit(e);
   };
-  function sprite(c, id, x, y, size, rot = 0, squash = 1) {
+  function brace(c, e, size, rot) {
+    const base = e.skin ?? e.id,
+      { body, parts } = poses[base],
+      remaining = e.brace / 0.2,
+      phase = 1 - remaining,
+      nx = cos(e.contactAngle - rot),
+      ny = sin(e.contactAngle - rot);
+    c.scale(size / 209, size / 209);
+    c.translate(-104.5, -104.5);
+    c.lineCap = 'round';
+    if (base === 5) {
+      // Zuerst sitzt der Rückenpanzer auf, dann federn die Beine nach.
+      const spring = cos(phase * 2.7 * Math.PI) * remaining,
+        load = sin(phase * Math.PI) * remaining;
+      c.drawImage(body, nx * load * 11, ny * load * 11);
+      c.drawImage(parts[0], nx * spring * 14, ny * spring * 14);
+    } else if (base === 2) {
+      // Die Vorderpfoten greifen voraus, bevor das Gewicht auf ihnen landet.
+      const reach = remaining * remaining,
+        plant = sin(phase * Math.PI) * remaining * 2;
+      for (let j = 0; j < 2; j++) {
+        const side = j ? 1 : -1,
+          dx = nx * reach * 10 + side * plant * 9,
+          dy = ny * reach * 6 + reach * 10;
+        line(c, 105 + side * 52, 135, 105 + side * 53 + dx, 157 + dy, '#38221c', 24);
+        line(c, 105 + side * 52, 135, 105 + side * 53 + dx, 157 + dy, '#7e5141', 19);
+        c.drawImage(parts[j], dx, dy);
+      }
+      c.drawImage(body, nx * plant * 7, ny * plant * 7 - 8 * reach, 209, 209 + 16 * reach);
+    } else {
+      // Die Stiefel tragen das Gewicht, die Knie gehen nach aussen.
+      const bend = sin((0.2 + 0.8 * phase) * Math.PI);
+      for (let j = 0; j < 2; j++) {
+        const side = j ? 1 : -1,
+          x = 104 + side * 28,
+          knee = x + side * 17 * bend,
+          y = 150 + 20 * bend;
+        c.drawImage(parts[j], side * bend * 10, bend * 4);
+        line(c, x, 143, knee, y, '#241e20', 22);
+        oval(c, knee, y, 11, 9, '#5c5350', '#201d21', 3);
+        line(c, knee - 6, y - 3, knee + 5, y - 4, '#bca387', 2);
+      }
+      c.drawImage(body, nx * bend * 10, (ny * 5 + 12) * bend);
+    }
+  }
+  function sprite(c, id, x, y, size, rot = 0, squash = 1, actor) {
     if (!imgs.sheet.naturalWidth) return;
     c.save();
     c.translate(x, y);
     if (rot) c.rotate(rot);
     const s = size / 2;
-    if (tiles[id]) c.drawImage(tiles[id], -s, -s * squash, size, size * squash);
+    if (actor?.brace > 0 && poses[actor.skin ?? actor.id]) {
+      const layers = outfits[id];
+      if (layers) c.drawImage(layers.back.canvas, -s, -s, size, size);
+      c.save();
+      brace(c, actor, layers ? size * 70 / 90 : size, rot);
+      c.restore();
+      if (layers) c.drawImage(layers.front, -s, -s, size, size);
+    } else if (tiles[id]) c.drawImage(tiles[id], -s, -s * squash, size, size * squash);
     c.restore();
   }
   function shadow(c, x, y, r) {
@@ -288,12 +390,18 @@
   function paintTed(c, g, t, win = false) {
     const p = g.p,
       w = g.gun,
-      run = sin(p.stride) * p.walk,
+      walk = p.dash ? 0 : p.walk,
+      run = sin(p.stride) * walk,
+      across = -sin((p.moveAngle ?? p.a) - p.a),
+      along = cos((p.moveAngle ?? p.a) - p.a),
+      jump = p.dash ? 0.45 + 0.55 * sin(Math.PI * p.dash / 0.155) : 0,
+      land = p.land ? sin(Math.PI * p.land / 0.14) : 0,
+      breath = sin(t * 3.5) * (1 - walk) * (1 - jump),
       clean = p.idle > 4 && p.idle % 8 > 4 && g.enemies.every((e) => CT.dist(e, p) > 300);
-    shadow(c, p.x, p.y, 23);
+    shadow(c, p.x, p.y, 23 - 5 * jump);
     c.save();
-    c.translate(p.x, p.y);
-    c.rotate(p.a - Math.PI / 2 + (p.dash ? p.dash * 40 : 0) + (win ? 0.3 * sin(t * 10) : 0));
+    c.translate(p.x, p.y - 10 * jump + 2 * land);
+    c.rotate(p.a - Math.PI / 2 + (win ? 0.3 * sin(t * 10) : 0));
     if (win) {
       if (g.arena % 3 === 0) c.rotate(t * 7);
       else if (g.arena % 3 === 1) c.translate(sin(t * 13) * 10, 0);
@@ -315,13 +423,31 @@
       c.strokeStyle = col;
       c.stroke();
     }
-    for (const s of [-1, 1]) {
-      oval(c, 12 * s, -14 + run * 6 * s, 6, 9, '#797982', '#141923');
-      oval(c, 15 * s, 16 - run * 5 * s, 5, 7, '#b2ada6', '#151719');
+    // Die lokale Y-Achse zeigt zum Fadenkreuz. Je ein diagonales Paar trägt.
+    for (let j = 0; j < 2; j++) {
+      const s = j ? 1 : -1,
+        swing = run * s,
+        lift = Math.max(0, cos(p.stride) * s) * walk,
+        stance = 2.5 * land - 5 * jump,
+        dx = s * stance - across * swing * 8,
+        dy = 2 * land - 9 * jump - along * swing * 8;
+      if (ted) {
+        const rearX = (13 + stance) * s + across * swing * 8,
+          rearY = -17 + along * swing * 8 + 6 * jump;
+        line(c, 12 * s, -9, rearX, rearY, '#383845', 9);
+        c.save();
+        c.translate(rearX, rearY);
+        c.rotate(Math.PI - 0.24 * s);
+        c.drawImage(ted.parts[0], 28, 242, 71, 78, -6, -7, 12 - lift, 14 - lift);
+        c.restore();
+        line(c, 15 * s, 10, 15 * s + dx, 20 + dy, '#39373f', 10);
+        line(c, 15 * s, 10, 15 * s + dx, 20 + dy, '#655f65', 7);
+        c.drawImage(ted.parts[j], -26 + dx, -26 + dy, 52, 53);
+      }
     }
-    if (imgs.ted.naturalWidth) {
-      const h = g.health < 0.28 ? 45 : w.kick > 8 && p.recoil ? 46 : 53;
-      c.drawImage(imgs.ted, -26, -h * 0.5, 52, h);
+    if (ted) {
+      const h = (g.health < 0.28 ? 45 : w.kick > 8 && p.recoil ? 46 : 53) + 1.6 * breath - 5 * land;
+      c.drawImage(ted.body, -26 - land, -h * 0.5, 52 + 2 * land, h);
     }
     if (g.box > 0) {
       rect(c, -26, -26, 52, 50, '#bd8b53');

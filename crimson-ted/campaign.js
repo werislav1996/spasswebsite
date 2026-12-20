@@ -303,6 +303,26 @@
     focus,
     arena: Math.floor(id / 6),
   }));
+  // Vorstösse ersetzen den regulären Nachschub. Zeiten zählen im Schutzkreis,
+  // die kurze Atempause nach jeder Gruppe läuft auch ausserhalb weiter.
+  missions[4].defense = {
+    opening: [0, 0, 1, 1, 0, 0],
+    waves: [
+      { at: 6, dir: Math.PI, ids: [2, 79, 2], call: 'Diana · Links! Stoss sie gegen den Pflanztopf!' },
+      { at: 13, dir: 0, ids: [4, 59, 4, 59, 4], call: 'Diana · Jetzt von rechts!' },
+      { at: 24, weapon: true, pause: 5, call: 'Diana · Waffe über dem Kreis! Draussen steht die Uhr.' },
+      { at: 29, dir: Math.PI / 2, ids: [7, 38, 2, 38, 7], call: 'Diana · Zurück zum Napf, letzte Gruppe!' },
+    ],
+  };
+  missions[7].ambush = {
+    // Die Wache steht vor dem gelben Tor. Die Kuriere reagieren erst auf den Umweg.
+    sentries: [109, 111, 109],
+    ahead: 155,
+    lookout: { forward: 85, side: 105 },
+    couriers: [89, 92, 98],
+    approach: 425,
+    call: 'Diana · Kuriere aus der Seitenstrasse!',
+  };
   const endings = [
     'Im Schlüsselbund steckt eine Lieferscheinnummer. Letzter Halt vor Mitternacht – Martin City.',
     'Unter der Fritteuse gurgelt ein Abfluss. Aus der Tiefe piepst Martins Handy.',

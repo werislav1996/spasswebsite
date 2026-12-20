@@ -387,3 +387,48 @@ test('Training speichert nichts, alte Sammlungen funktionieren unverändert', ()
   assert.ok(saved.unlocks[10] && saved.unlocks[20]);
   assert.ok(saved.defeated[27] && saved.defeated[45] && saved.found[199] && saved.perks[perks.at(-1).key]);
 });
+
+const stillCards = perks.filter(card => card.trigger === 'still');
+assert.equal(stillCards.length, 9);
+for (const card of stillCards) {
+  test(card.name + ' · echter Stillstand, Perk-Pause und sechs Sekunden Abklingzeit', () => {
+    const g = scene(), p = g.p;
+    p.hp = 50;
+    g.props.push({ x: p.r + 30, y: 0, r: 30, fixed: true });
+    const e = target(g, -80);
+    g.grant(card);
+    const blocked = { x: 1 }, cooldown = 'cd-' + card.key;
+    const active = {
+      lucky: () => g.timers.lucky > g.time,
+      turret: () => g.buffs[11] > 0,
+      cold: () => e.ice > 0,
+      pull: () => g.fields.some(f => f.kind === 'void'),
+      guard: () => p.shield === 11,
+      heal: () => p.hp === 56,
+      fire: () => g.zones.some(z => z.kind === 'flame'),
+      wall: () => p.inv > 0,
+      pierce: () => g.timers.pierce > g.time,
+    };
+    frames(g, 119, blocked);
+    assert.ok(!g.lastTalent && !g.timers[cooldown]);
+    frames(g, 3, blocked);
+    assert.equal(g.lastTalent.name, card.name);
+    assert.ok(active[card.reward]());
+    const expiry = g.timers[cooldown];
+    assert.equal(card.cd, 6);
+    assert.ok(expiry >= 8 && expiry <= 8 + 2 * step);
+    frames(g, 28, blocked);
+    assert.equal(p.walk, 0);
+    assert.equal(p.stride, 0);
+    g.offer();
+    const state = () => JSON.stringify([g.time, g.sinceMove, p, e, g.fields, g.zones, g.buffs, g.timers, g.lastTalent]);
+    const paused = state();
+    frames(g, 420, { y: 1, dash: true, special: true, fire: true });
+    assert.equal(state(), paused);
+    g.select(0);
+    frames(g, 329, blocked);
+    assert.equal(g.timers[cooldown], expiry);
+    frames(g, 4, blocked);
+    assert.ok(g.timers[cooldown] >= expiry + 6);
+  });
+}

@@ -5,7 +5,7 @@
   Object.assign(Game.prototype, {
     nearest(p, r, skip, aim) {
       let best;
-      this.grid.near(p, r, (e) => {
+      this.grid.read(p, r, (e) => {
         if (e === skip || skip?.has?.(e)) return;
         const d = dist(p, e);
         if (d < r && (aim === undefined || cos(angle(p, e) - aim) > 0.92)) {
@@ -184,21 +184,23 @@
     },
     blast(at, r, dmg, kind) {
       if (kind !== 'wave' || r < 200) this.emit('boom', at, r);
+      // Resolve cover once before displacement. Broken props leave the
+      // whole path free, surviving ones still block at first contact.
+      for (let j = this.props.length - 1; j >= 0; j--) {
+        const o = this.props[j];
+        if (dist(o, at) < r + o.r) this.damageProp(o, dmg);
+      }
       this.grid.near(at, r + 65, (e) => {
         const d = max(0, dist(e, at) - e.r);
         if (d > r) return;
         this.hit(e, dmg * (1 - (0.55 * d) / r));
-        if (!e.boss && !e.stationary)
+        if (!e.dead && !e.boss && !e.stationary)
           this.move(e, angle(at, e), kind === 'pull' ? -min(95, d) : kind === 'wave' ? 88 : 14);
         if (kind === 'burger' || kind === 'fire') {
           e.burn = 2;
           e.heat = 36;
         }
       });
-      for (let j = this.props.length - 1; j >= 0; j--) {
-        let o = this.props[j];
-        if (dist(o, at) < r + o.r) this.damageProp(o, dmg);
-      }
     },
     launch(p, a, v, life, dmg, kind, color, options = {}) {
       if (this.bullets.length >= 900) return;
@@ -340,7 +342,7 @@
       }
       if (b.kind === 'grit') e.slow = 2;
       if (b.kind === 'mint' && !e.boss) e.panic = 1;
-      if (!e.stationary && !e.boss && ['chair', 'push', 'wave'].includes(b.kind))
+      if (!e.dead && !e.stationary && !e.boss && ['chair', 'push', 'wave'].includes(b.kind))
         this.move(e, b.a, b.kind === 'chair' ? 80 : 36);
       if (this.k.steam && e.ice > 0 && e.burn > 0 && !(e.steam > this.time)) {
         e.ice = 0;

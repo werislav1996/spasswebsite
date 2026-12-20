@@ -1,5 +1,6 @@
 """Chrome, Python Playwright. Testprofil im Speicher, lokaler HTTP-Unterpfad."""
 import argparse
+import base64
 import functools
 import json
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -12,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 arg = argparse.ArgumentParser()
 arg.add_argument('--bench', action="store_true")
 arg.add_argument('--shots', type=Path)
+arg.add_argument('--kontakt', type=Path, metavar='DATEI.webp',
+                 help='Nur die Bildfolge der drei Gegner am festen Gartenhindernis speichern.')
 args = arg.parse_args()
 
 
@@ -44,6 +47,65 @@ def shot(page, name):
         page.wait_for_timeout(170)
         args.shots.mkdir(exist_ok=True, parents=True)
         page.screenshot(path=args.shots / (name + '.jpg'), quality=93)
+
+
+def frozen(page, screen):
+    # Ein blinkendes Menü darf weder die Kampfzeit noch einzelne Bewegungen weiterlaufen lassen.
+    snapshot = """() => {
+      const {game:g,app,view}=crimson;
+      return JSON.stringify([app.screen,g.time,g.p,g.progress,g.clock,g.shots,g.buffs,g.timers,
+        g.enemies.map(e=>[e.x,e.y,e.hp,e.cool,e.step,e.brace]),
+        ...[g.bullets,g.drops,g.fields,g.zones,view.fx].map(items=>items.map(f=>[f.x,f.y,f.life]))]);
+    }"""
+    assert page.evaluate("crimson.app.screen") == screen
+    assert page.evaluate("crimson.app.audio.paused && crimson.game.p.special>0")
+    before = page.evaluate(snapshot)
+    page.wait_for_timeout(200)
+    assert page.evaluate(snapshot) == before
+
+
+def contact_feedback(page):
+    # Deterministische Web-Audio-Ereignisse prüfen. Die echten Audiokanäle laufen separat im Spiel.
+    assert page.evaluate("""() => {
+      const settings={...crimson.app.s,flash:false,reduced:false};
+      const rack=new CT.AudioRack(settings), voices=[], sounds=new Set();
+      rack.ctx={currentTime:1};
+      rack.play=(...args)=>voices.push(args);
+      const hit={x:20,y:30,a:2.1};
+      for(const material of ['wood','stone','metal']){
+        rack.event('contact',{...hit,material});
+        if(!voices.length || voices.length>2) return false;
+        sounds.add(JSON.stringify(voices.splice(0)));
+        rack.ctx.currentTime+=1;
+      }
+      if(sounds.size!==3) return false;
+      for(let i=0;i<100;i++)
+        rack.event('contact',{...hit,material:i%2?'wood':'metal'});
+      if(!voices.length || voices.length>2) return false;
+      voices.length=0;
+      rack.event('boss',{});
+      if(!voices.length) return false;
+      voices.length=0;
+      rack.ctx.currentTime+=.2;
+      rack.event('contact',hit);
+      rack.ctx.currentTime+=1;
+      settings.fx=0;
+      rack.event('contact',hit);
+      if(voices.length) return false;
+      settings.fx=65;
+      const view=new CT.Renderer(document.createElement('canvas'),settings);
+      view.begin(crimson.game);
+      const spray=()=>{
+        view.fx.length=0;
+        view.emit('contact',{...hit,material:'stone'});
+        return !view.shake && view.fx.length && view.fx.every(f=>f.kind==='spark' &&
+          f.x===hit.x && f.y===hit.y && f.vx*Math.cos(hit.a)+f.vy*Math.sin(hit.a)>0);
+      };
+      if(!spray()) return false;
+      const normal=view.fx.length;
+      settings.reduced=true;
+      return spray() && view.fx.length<normal;
+    }""")
 
 
 def check(page):
@@ -94,6 +156,7 @@ def check(page):
             assert '2 / ' in page.locator('#pages').inner_text()
             page.locator('#older').click()
         if action in ('guns','perks','enemies'):
+            profile = page.evaluate('crimson.profile.s')
             name={'guns':'Pfandwerfer','perks':'Isolierpfoten','enemies':'Kabelmaus'}[action]
             page.locator('#lookup').fill(name)
             assert page.locator('.row').count()==1
@@ -110,7 +173,7 @@ def check(page):
             page.keyboard.press('Escape')
             click(page,'archiveBack')
             assert page.locator('#lookup').input_value()==name
-            assert page.evaluate('crimson.profile.s.plays')==0
+            assert page.evaluate('crimson.profile.s') == profile
             page.locator('#lookup').fill('')
             page.locator('#newer').click()
             page.locator('#newer').click()
@@ -140,16 +203,18 @@ def check(page):
     assert page.evaluate("narrationCalls") == []
     click(page, 'start:0')
     page.wait_for_function("crimson.game.time>.05")
+    contact_feedback(page)
     assert page.evaluate("""() => {
         const g=crimson.game;
         g.say('Diana · Funkprobe',true);
         return g.radioTime>0 && g.speech==='Diana · Funkprobe' && crimson.app.audio.voice.gain.value>.9;
     }""")
     assert page.evaluate("narrationCalls") == []
-    page.mouse.move(920, 410)
+    # Rückwärts feuern, später mit den beiden Sticks quer zur Laufrichtung zielen.
+    page.mouse.move(320, 384)
     page.mouse.down()
     page.keyboard.down('d')
-    page.wait_for_function('crimson.game.p.x>22&&crimson.game.shots>=1')
+    page.wait_for_function('crimson.game.p.x>22 && Math.abs(crimson.game.p.a)>3 && crimson.game.shots>=1')
     page.keyboard.up('d')
     page.mouse.up()
     page.keyboard.press('r')
@@ -162,9 +227,7 @@ def check(page):
     assert page.evaluate('crimson.input.tab')
     page.keyboard.up('Tab')
     page.keyboard.press('Escape')
-    t=page.evaluate('crimson.game.time')
-    page.wait_for_timeout(160)
-    assert page.evaluate('crimson.game.time') == t
+    frozen(page, 'pause')
     click(page,'settings')
     click(page,'back')
     click(page,'resume')
@@ -174,13 +237,18 @@ def check(page):
     page.evaluate('crimson.game.xp=crimson.game.need')
     page.wait_for_function("crimson.app.screen==='perk'")
     shot(page, 'perk')
-    t=page.evaluate('crimson.game.time')
-    page.wait_for_timeout(200)
-    assert page.evaluate('crimson.game.time')==t
+    frozen(page, 'perk')
     page.keyboard.press('2')
     page.wait_for_function("crimson.app.screen==='play'&&Object.values(crimson.game.k).includes(1)")
+    page.keyboard.down('s')
+    page.mouse.down()
+    page.wait_for_function("crimson.input.held && crimson.input.keys.has('KeyS')")
     page.evaluate("window.dispatchEvent(new Event('blur'))")
     page.wait_for_function("crimson.app.screen==='pause'")
+    assert page.evaluate("!crimson.input.held && !crimson.input.keys.size")
+    frozen(page, 'pause')
+    page.keyboard.up('s')
+    page.mouse.up()
     click(page,'restart')
     assert page.evaluate('crimson.game.level===1 && !crimson.game.shots')
     page.evaluate("crimson.game.hurt(900,crimson.game.p)")
@@ -201,6 +269,7 @@ def check(page):
     click(page,'start:1')
     page.reload()
     assert page.evaluate("crimson.profile.next===1 && crimson.profile.s.kills>=20")
+    assert page.evaluate("JSON.parse(localStorage.getItem('nassfutter.crimsonTed.v1')).missions[0]")
     for mode in range(1,8):
         if mode==1:
             click(page,'survival')
@@ -211,6 +280,8 @@ def check(page):
         click(page,'launch')
         page.wait_for_function('crimson.game.time>.2')
         assert page.evaluate('crimson.game.mode')==mode
+        if mode==7:
+            assert page.evaluate("crimson.game.daily.day===new Date().toISOString().slice(0,10)")
         assert page.evaluate("crimson.app.audio.ctx.state==='running' && crimson.app.audio.music.gain.value<.3")
         if mode in (2,4):
             page.wait_for_timeout(650)
@@ -235,11 +306,12 @@ def check(page):
     page.evaluate("""() => {
       window.buttons=Array.from({length:17},()=>({pressed:false}));
       navigator.getGamepads=()=>[{connected:true,buttons,axes:[1,0,0,1]}];
-      crimson.start({mode:1}); buttons[7].pressed=true;
+      crimson.start({mode:1}); buttons[7].pressed=buttons[6].pressed=true;
     }""")
-    page.wait_for_function('crimson.game.p.x>15 && crimson.game.shots>0 && crimson.game.p.a>1.5')
+    page.wait_for_function('crimson.game.p.x>15 && crimson.game.shots>0 && crimson.game.p.a>1.5 && crimson.game.p.special>0')
     page.evaluate('buttons[9].pressed=true')
     page.wait_for_function("crimson.app.screen==='pause'")
+    frozen(page, 'pause')
     assert page.evaluate("narrationCalls") == []
     page.close()
 
@@ -260,20 +332,78 @@ def mobile(browser, size):
     left,right=[p.locator('#'+s).bounding_box() for s in ('left','right')]
     assert left['x'] + left['width'] < right['x']
     cdp=p.context.new_cdp_session(p)
-    points=[{'x':o['x']+o['width']*.78,'y':o['y']+o['height']*.48,'id':i+1} for i,o in enumerate((left,right))]
+    points=[{'x':left['x']+left['width']*.8, 'y':left['y']+left['height']*.5, 'id':1},
+            {'x':right['x']+right['width']*.5, 'y':right['y']+right['height']*.2, 'id':2}]
     cdp.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=points))
-    p.wait_for_function("crimson.game.p.x>16 && crimson.game.shots>0")
-    cdp.send('Input.dispatchTouchEvent',dict(type='touchCancel',touchPoints=[]))
-    p.wait_for_function("crimson.input.pointers.size===0")
-    p.locator('[data-key="special"]').tap()
-    p.wait_for_function("crimson.game.p.special>0")
+    p.wait_for_function("crimson.game.p.x>16 && crimson.game.shots>0 && crimson.game.p.a < -1.1")
+    impulse=p.locator('[data-key="special"]').bounding_box()
+    points.append({'x':impulse['x']+impulse['width']/2, 'y':impulse['y']+impulse['height']/2, 'id':3})
+    cdp.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=points))
+    p.wait_for_function("""crimson.game.p.special>0 && crimson.input.pointers.size===2 &&
+                        crimson.input.left.x>.5 && crimson.input.right.y<-.5""")
     shot(p,'touch-'+str(size[0]))
+    cdp.send('Input.dispatchTouchEvent',dict(type='touchCancel',touchPoints=[]))
+    p.wait_for_function("!crimson.input.pointers.size && !crimson.input.left.x && !crimson.input.right.y")
     p.locator('#pause').tap()
     p.wait_for_function("crimson.app.screen==='pause'")
+    frozen(p, 'pause')
     p.set_viewport_size(dict(width=size[1],height=size[0]))
     click(p,'resume')
     p.wait_for_function("crimson.app.screen==='play'")
     p.close()
+
+
+def contact_sheet(browser, path):
+    """Festgelegte 60-Hz-Schritte direkt aus dem Spielrenderer, keine interpolierten Zwischenbilder."""
+    page=page_for(browser,(1664,1040))
+    page.goto(url+'?test')
+    page.wait_for_function('Object.values(CT.imgs).every(img=>img.naturalWidth) && document.fonts.status==="loaded"')
+    data=page.evaluate("""save => {
+      const steps=[0,1,4,8], w=504, h=180, gap=8, top=44;
+      const sheet=CT.surface((w+gap)*steps.length+gap,top+3*(h+gap));
+      CT.rect(sheet,0,0,sheet.canvas.width,sheet.canvas.height,'#101317');
+      ['Vor dem Impuls','Kontakt · 17 ms','Abfangen · 67 ms','Nachfedern · 133 ms'].forEach((name,i)=>
+        CT.label(sheet,name,gap+i*(w+gap)+w/2,top/2,21,i===1?'#ffc564':'#fff6de','center'));
+      const view=new CT.Renderer(document.createElement('canvas'),{...crimson.app.s,shake:false,flash:false});
+      for(const [row,id] of [5,2,14].entries()){
+        // Nur in dieser eigenen Testseite auch das kosmetische Partikelrauschen reproduzierbar machen.
+        Math.random=CT.random(71);
+        const events=[];
+        const g=new CT.Game({mode:0,mission:0,seed:71,emit:(...args)=>{
+          events.push(args[0]); view.emit(...args);
+        }});
+        g.clock=9999;
+        const o=g.props.find(b=>b.fixed);
+        Object.assign(g.p,{x:o.x-220,y:o.y});
+        const e=g.spawn(id,{x:o.x-o.r-CT.enemies[id].r-30,y:o.y});
+        view.begin(g);
+        let lastBrace=Infinity;
+        for(let frame=0;frame<=steps.at(-1);frame++){
+          if(frame) g.step(1/60,{special:frame===1});
+          view.draw(g,g.time,frame?1/60:0,{mouse:{x:innerWidth-70,y:innerHeight/2}},false);
+          if(!steps.includes(frame)) continue;
+          if(e.dead || e.x>o.x || CT.dist(e,o)<o.r+e.r-1e-6 || (frame && !(e.brace>0 && e.brace<lastBrace)))
+            throw Error('Kontakt fehlt: '+e.name+' / '+frame);
+          if(frame) lastBrace=e.brace;
+          const x=gap+steps.indexOf(frame)*(w+gap), y=top+row*(h+gap);
+          sheet.drawImage(view.c.canvas,innerWidth/2-90,innerHeight/2-h/2,w,h,x,y,w,h);
+          if(!frame){
+            CT.rect(sheet,x,y,w,28,'#080b0ec9');
+            CT.label(sheet,e.name,x+10,y+14,18);
+          }
+        }
+        // Das zerstörbare Objekt hinter Ted hat einen eigenen, kleineren Explosionsring.
+        if(events.filter(n=>n==='pulse').length!==1 || events.filter(n=>n==='contact').length!==1 ||
+           view.fx.filter(f=>f.kind==='ring' && f.r===225).length!==1) throw Error('Impuls und Kontakt: '+events);
+      }
+      if(save) return sheet.canvas.toDataURL('image/webp',.95);
+    }""",bool(path))
+    if path:
+        assert data.startswith('data:image/webp;base64,')
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_bytes(base64.b64decode(data.split(',',1)[1]))
+        print('Bildfolge',path)
+    page.close()
 
 
 def bench(browser):
@@ -322,11 +452,14 @@ if __name__=='__main__':
     with sync_playwright() as playwright:
         browser=playwright.chromium.launch(channel='chrome')
         print('Chrome',browser.version)
-        if args.bench:
+        if args.kontakt:
+            contact_sheet(browser,args.kontakt)
+        elif args.bench:
             bench(browser)
         else:
             check(page_for(browser))
             for size in [(390,844),(844,390)]:mobile(browser,size)
+            contact_sheet(browser,args.shots/'kontakt.webp' if args.shots else None)
             p=page_for(browser)
             p.add_init_script('Object.defineProperty(window,"localStorage",{get(){ throw Error("blocked") }})')
             p.goto((ROOT/'crimson-ted/index.html').as_uri()+'?test')

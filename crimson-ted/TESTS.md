@@ -1,4 +1,4 @@
-# Crimson Ted · Prüfprotokoll vom 17. Dezember 2026
+# Crimson Ted · Prüfprotokoll
 
 Geprüft wurde der lokale Stand der Karte `crimson-ted` unter **Action & Kampf**. Der Test verwendet eigene Browserprofile, einen lokalen HTTP-Server unter `/spasswebsite/` sowie einen separaten Dateistart. Die Prüfpunkte beziehen sich auf die [Qualitätscheckliste](../QUALITY_CHECKLIST.md).
 
@@ -8,15 +8,58 @@ Im Repository-Stamm mit Node.js 24.15.0, Python 3.10, Playwright für Python und
 
 ```powershell
 node --test tests/crimson-ted.test.cjs tests/crimson-ted-expansion.test.cjs
+node --test tests/crimson-ted-routes.test.cjs
 node tests/crimson-ted-run.cjs
 node tests/crimson-ted-stress.cjs
 node planung/crimson-ted/perk-takt.cjs --vergleich
 python tests/crimson-ted.browser.py
 python tests/catalog-browser.py
 python tests/crimson-ted.browser.py --bench
+python tests/crimson-ted.browser.py --kontakt crimson-ted/kontakt.webp
 ```
 
 Mit `--shots VERZEICHNIS` speichert der Spieltest zusätzlich Screenshots. Die optionale URL-Ergänzung `?test` gibt den laufenden Zustand für den automatisierten Browserzugriff frei. Tests von Eingaben und Grenzen benutzen getrennte Verfahren. Die Missionsläufe steuern Ted über den Eingabevektor der Simulation. Der Grenztest setzt gezielt Position, Treffer, verbleibende Zeit und Bossleben, um einzelne Übergänge auszulösen.
+
+## Bewegung, Impuls und Einsätze vom 20. Dezember 2026
+
+Vergleich mit `e900bd9` unter Windows, Node.js 24.15.0 und Chrome 159.0.8154.108 über Playwright. Im ersten Einsatz mit Startwert 71 stand der Käfer eine Einheit vor dem ersten festen Pflanztopf, Ted 210 Einheiten links von dessen Mitte. Der Versatz umfasst den KI-Schritt. Für den freien Vergleich fehlte nur dieser Topf in einer zweiten Instanz.
+
+| Messung | Vorher | Nachher |
+| --- | ---: | ---: |
+| Käfer mit Topf, horizontale Verschiebung | +108,42 | +0,07 |
+| Käfer ohne Topf, horizontale Verschiebung | +87,07 | +87,07 |
+| 150 Schritte gegen den Topf, Weg / Schrittphase / Laufpose | 0 / 30,55 / 1 | 0 / 0 / 0 |
+| Lauerstellung nach 2,5 s unter Druck | inaktiv | aktiv |
+| Bildrate bei 60 / 300 / 1’000 Gegnern | 56,5 / 60,0 / 57,0 FPS | 57,8 / 60,0 / 60,0 FPS |
+| 95. Perzentil der Bildintervalle | 16,8 / 16,8 / 32,9 ms | 17,1 / 17,1 / 16,8 ms |
+
+Die Lastzeilen zeigen je den Median aus drei kurzen `--bench`-Läufen pro Stand bei 1366 × 768. Die Szene mit unbegrenzter Minigun-Munition und hohen Gegnerleben misst nach 0,6 s Aufwärmzeit rund vier Sekunden. Die 1’000 Gegner überschreiten absichtlich die reguläre Nachschubgrenze. Bei 1’000 Gegnern reichten die Einzelwerte vorher von 16,9 bis 59,8 FPS, nachher lagen sie dreimal bei gerundet 60,0 FPS. Bei 60 Gegnern reichten sie vorher von 47,2 bis 60,0 und nachher von 51,3 bis 58,0 FPS. Gerade beim Start schwankte die Last. Daraus lässt sich kein allgemeiner Geschwindigkeitsgewinn ableiten.
+
+**Bestanden · M1, M3, M8, M9, T8.** 43 Tests in [Grundfunktionen](../tests/crimson-ted.test.cjs) und [Erweiterung](../tests/crimson-ted-expansion.test.cjs). Ratte, Käfer und Fabrikarbeiter bleiben auf der Ausgangsseite, der Käfer auch in allen acht Survival-Arenen. Geprüft sind unter anderem schräge Kontakte, zwei nahe Kreise, Platzierung am Rand, Zug und Schub, Sprung, zerstörbare Deckung, 100 gleichzeitige Kontakte, einmalige Beute und ein weiterer Treffer nach dem Zellwechsel. Nach dem ersten Test federte Ted zwischen zwei Kreisen abwechselnd in beide Richtungen. Im Nachtest blieb der Kontaktpunkt über 120 Versuche stabil. Alle neun Stand-Perks wurden einzeln mit Wirkung, sechs Sekunden Abklingzeit, Perk-Pause und erneutem Auslösen geprüft.
+
+### Drei festgelegte Missionsläufe
+
+**Bestanden · M2–M4, M8, M9.** Die [zehn Routentests](../tests/crimson-ted-routes.test.cjs) enthalten sieben Geometrieprüfungen und die folgenden drei vollständigen Kämpfe. Je ein Lauf auf Normal mit Startwert 71 und gewöhnlicher Startausrüstung. Der Test steuert Bewegung, Schüsse, Impuls, Tausch und Kartenwahl. Er protokolliert Ankünfte und kontrolliert die Abstände zu Ted und Diana.
+
+| Situation | Beobachtung |
+| --- | --- |
+| Pfoten vom Napf | Mit der Maschinenpistole begonnen. Impuls bei 7,52 s gegen den Fächer-Käfer vor dem westlichen Pflanztopf. Nach 24 s im Kreis fünf Sekunden Nachschubpause. Waffe nach 25,33 s ausserhalb getauscht. Die Uhr blieb dort stehen. Sieg nach 35,45 s für 35 s im Radius 158. |
+| Letzter Bus · Umweg | Die Kuriere kamen quer zum Weg. Mit dem Sturmgewehr zum Notausgang in 10,93 s. Diana erreichte ihn mit 240/240 Leben. |
+| Letzter Bus · Abkürzung | Wache am gelben Weg, keine seitlichen Kuriere. Mit dem Sturmgewehr zum Servicetor in 9,32 s. Diana erreichte es mit 240/240 Leben. |
+
+In der ersten Chrome-Ansicht lag die Wache unter dem Bildrand. Nach dem Versetzen eines Postens war sein gelber Ring mit Ausrufezeichen bei der Wegwahl über dem Funktext sichtbar.
+
+**Bestanden · M4, M6, M8, T3.** Der [allgemeine Testspieler](../tests/crimson-ted-run.cjs) gewann alle 48 Einsätze auf Normal und erfüllte die Prüfziele aller sieben Zusatzmodi. Er verwendet bis zu vier Startwerte. Bei den Einsätzen 5, 15, 21, 25, 32, 33, 37 und 46 brauchte er weitere Versuche. Die drei gezielten Läufe oben verwenden unabhängig davon ausschliesslich den Startwert 71. Rush endete nach 90 s, Boss Rush nach 69 s mit acht besiegten Bossen. Der [Dauerlauf](../tests/crimson-ted-stress.cjs) umfasste 20 simulierte Minuten ohne Grafik, alle 200 Waffen und einen unverwundbaren Testspieler. Er verzeichnete 42’643 Abschüsse. Höchststände waren 286 Gegner, 236 Projektile, 127 Felder, 48 zusätzliche Wirkungszonen und 70 Funde. Alle Positions- und Mengenprüfungen bestanden.
+
+### Bildfolge und Browser
+
+![Vier Zeitpunkte am Pflanztopf mit Käfer, Ratte und Fabrikarbeiter](kontakt.webp)
+
+Die [Browserprüfung](../tests/crimson-ted.browser.py) zeichnet vor dem Impuls sowie nach 1, 4 und 8 Schritten mit 60 Hz. Für den sichtbaren Anlauf stehen die Gegner 30 Einheiten vor dem Topf und Ted 220 Einheiten links von der Topfmitte. Kamerawackeln und Lichtblitze sind für die Aufnahme aus. Die Prüfung zählt einen Impulsring und einen Kontakt je Szene.
+
+**Bestanden · A1, A4–A8, P2–P4, T1, T2, T4–T7.** Chrome im Headless-Modus, Katalog und Spiel im Unterpfad, Dateistart mit gesperrtem Speicher, Profil unter `nassfutter.crimsonTed.v1`, UTC-Tageslauf und unverändertes Profil nach allen drei Trainingsarten. Rückwärtsfeuer mit Maus und Tastatur, Fokusverlust mit gehaltenen Tasten, Pause und Perk-Wahl mit eingefrorenen Zuständen. Standard-Gamepad simuliert. Touch in 390 × 844 und 844 × 390 emuliert, beide Sticks gleichzeitig mit Impuls durch den dritten Finger. Echter Audiokontext nach Interaktion, kein Aufruf der Sprachsynthese. Instrumentierte Tonaufrufe für Holz, Stein, Metall, Stummschaltung, Bossvorrang und 100 Kontakte. Partikelrichtung und reduzierte Effekte separat geprüft.
+
+**Nicht geprüft.** Physisches Gamepad und Touchgerät, Firefox, Safari und weitere Browser, subjektive Hörprobe, Eingabelatenz am Gerät und mehrstündige Speicherentwicklung. Die Kampagne wurde automatisiert gespielt. Die älteren Abschnitte dokumentieren frühere Stände.
 
 ## Prüfung der Erweiterung am 17. Dezember 2026
 

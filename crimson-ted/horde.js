@@ -32,6 +32,8 @@
         wait: 0,
         run: 0,
         step: 0,
+        brace: 0,
+        contactAngle: 0,
         age: 0,
         cast: 0,
         stationary: id === 35,
@@ -45,12 +47,16 @@
       const p = this.p;
       for (let j = 0; j < 12; j++) {
         const pos = vec(p, a, d);
-        if (abs(pos.x) < limit - 60 && abs(pos.y) < limit - 60 && !this.props.some((o) => dist(pos, o) < o.r + 40))
+        if (abs(pos.x) < limit - 60 && abs(pos.y) < limit - 60 &&
+            (!this.m?.ambush || dist(pos, this.ally) > 240) &&
+            !this.props.some((o) => dist(pos, o) < o.r + 40))
           return pos;
         a += 2.4;
         d = max(305, d * 0.93);
       }
-      return vec(p, angle(p, { x: 0, y: 0 }), 360);
+      const inward = angle(p, { x: 0, y: 0 }), fallback = vec(p, inward, 360);
+      // Bei getrennten Wegen kann Diana genau am üblichen Ersatzpunkt stehen.
+      return this.m?.ambush && dist(fallback, this.ally) < 305 ? vec(p, inward, 980) : fallback;
     },
     reinforce(a, d) {
       const m = this.m,
@@ -68,9 +74,29 @@
       if (this.m?.type === 'clear' || this.enemies.length > 680) return;
       for (let j = 0; j < count; j++) {
         let pos = vec(e, this.rand() * tau, e.r + 34);
-        if (dist(pos, this.p) < 140) pos = this.point(angle(this.p, e) + (j - (count - 1) / 2) * 0.45, 160);
+        if (dist(pos, this.p) < 140 || (this.m?.ambush && dist(pos, this.ally) < 140))
+          pos = this.point(angle(this.p, e) + (j - (count - 1) / 2) * 0.45, 160);
         this.spawn(id, pos, false, { wait: 0.38 });
       }
+    },
+    // Eine ganze Reihe versetzen, wenn Ted oder Diana den geplanten Anlauf kreuzen.
+    formation(ids, origin, dir, distance, sentry = false) {
+      for (let step = 0; step < 9; step++) {
+        const center = vec(origin, dir, distance + step * 52);
+        const row = ids.map((_, i) => vec(center, dir + Math.PI / 2, (i - (ids.length - 1) / 2) * 48));
+        if (sentry) {
+          // Der erste Posten ist schon bei der Wegwahl oberhalb des Funktexts sichtbar.
+          const { forward, side } = this.m.ambush.lookout;
+          row[0] = vec(vec(center, dir, -forward), dir - Math.PI / 2, side);
+        }
+        if (row.some((pos, i) => abs(pos.x) > limit - 60 || abs(pos.y) > limit - 60 ||
+            dist(pos, this.p) <= 240 || (this.ally && dist(pos, this.ally) <= 240) ||
+            this.props.some(o => dist(pos, o) < o.r + CT.enemyById.get(ids[i]).r))) continue;
+        ids.forEach((id, i) => this.spawn(id, row[i], false, { wait: sentry ? 1.15 : 0.28, sentry }));
+        this.spawned += ids.length;
+        return true;
+      }
+      return false;
     },
     startBoss() {
       const id = this.m?.arena ?? this.bossKills % 8;
@@ -133,9 +159,46 @@
       const rest = this.waveTime > 22.5 && this.mode !== 2;
       const size = min(18, 1 + floor(level * 0.65 + (this.mode === 2 ? 4 : 0)));
       this.clock = clamp(size / ((1.5 + level * 1.08) * intensity), 0.18, 1.15) * (rest ? 3 : 1);
+      const wavePlan = this.m?.defense?.waves[this.defenseWave];
+      if (wavePlan && this.progress < wavePlan.at) this.clock = min(this.clock, wavePlan.at - this.progress);
+      if (wavePlan && this.progress >= wavePlan.at) {
+        const ring = this.targets[0];
+        if (wavePlan.weapon) {
+          this.drop(vec(ring, -Math.PI / 2, ring.r + 110), this.nextWeapon(), 2);
+          this.clock = wavePlan.pause;
+        } else {
+          if (tight || this.enemies.length + wavePlan.ids.length > cap ||
+              !this.formation(wavePlan.ids, ring, wavePlan.dir, ring.r + 104)) return;
+          this.clock = 2.4;
+        }
+        this.say(wavePlan.call, true);
+        this.defenseWave++;
+        return;
+      }
       if (tight || this.enemies.length >= cap || (rest && this.enemies.length > 10)) return;
+      if (this.shortcut && this.busStop) {
+        const { sentries, ahead, couriers, approach, call } = this.m.ambush;
+        const gate = this.targets[0];
+        if (!this.watchPosted) {
+          const dir = angle(this.busStop, this.shortcut);
+          if (this.enemies.length + sentries.length <= cap &&
+              this.formation(sentries, this.busStop, dir, dist(this.busStop, this.shortcut) - ahead, true))
+            this.watchPosted = true;
+          return;
+        }
+        if (dist(p, gate) < approach) {
+          const dir = angle(this.busStop, gate);
+          if (this.enemies.length + couriers.length <= cap &&
+              this.formation(couriers, vec(gate, dir, -160), dir + Math.PI / 2, 275)) {
+            this.say(call, true);
+            this.busStop = null;
+          }
+          return;
+        }
+      }
       const a = this.rand() * tau;
-      for (let j = 0; j < size; j++) {
+      const slots = this.m?.defense || this.m?.ambush ? min(size, floor(cap) - this.enemies.length) : size;
+      for (let j = 0; j < slots; j++) {
         let dir = (a + (this.time > 49 && j % 2 ? Math.PI : 0) + (this.rand() - 0.5) * 1.2 + tau) % tau;
         if (floor((dir * 8) / tau) === open) dir += tau / 5;
         this.reinforce(dir, (this.daily ? 615 : clamp(this.screenR, 450, 780)) + this.rand() * 95);
@@ -291,6 +354,7 @@
         const e = this.enemies[j];
         if (e.dead) continue;
         e.flash = max(0, e.flash - dt);
+        e.brace = max(0, e.brace - dt);
         if (e.burn > 0) {
           e.burn -= dt;
           this.hit(e, dt * e.heat);
@@ -298,6 +362,7 @@
         }
         if (e.parent) {
           Object.assign(e, vec(e.parent, e.orbit + e.parent.age * 1.8, 84));
+          this.grid.update(e);
           e.a = e.orbit + e.parent.age * 1.8;
           if (dist(e, p) < e.r + p.r) this.hurt(13, e);
           continue;
@@ -386,7 +451,7 @@
             if (ai === 'spit' || ai === 'lob')
               this.volley(e, e.id === 11 ? 2 : 1, 204, ai === 'lob' ? 'grease' : 'acid', 0.3);
             if (ai === 'heal')
-              this.grid.near(e, 170, (b) => {
+              this.grid.read(e, 170, (b) => {
                 if (b !== e && b.hp < b.max && dist(e, b) < 170 && !b.boss) {
                   b.hp = min(b.max, b.hp + 33);
                   this.emit('link', e, b);
@@ -397,6 +462,7 @@
             if (ai === 'warp') {
               this.emit('warp', e);
               Object.assign(e, this.point(this.rand() * tau, 235));
+              this.grid.update(e);
               this.emit('warp', e);
               e.wait = 0.45;
               continue;
@@ -404,10 +470,9 @@
           }
         }
         if (e.panic > 0) a += Math.PI;
+        let sx = 0, sy = 0;
         if (!e.run && !e.boss && e.wait <= 0) {
-          let sx = 0,
-            sy = 0;
-          this.grid.near(e, e.r + 31, (b) => {
+          this.grid.read(e, e.r + 31, (b) => {
             if (e === b) return;
             const dx = e.x - b.x,
               dy = e.y - b.y,
@@ -419,13 +484,14 @@
             sx += (dx || 0.03) * force;
             sy += (dy || 0.03) * force;
           });
-          e.x += clamp(sx, -185, 185) * dt;
-          e.y += clamp(sy, -185, 185) * dt;
+          sx = clamp(sx, -185, 185);
+          sy = clamp(sy, -185, 185);
         }
         if (d < target.r + e.r + 2 && !e.run && e.panic <= 0 && cos(a - to) > 0.6) v = 0;
         e.a = a;
-        e.step += (dt * v) / e.r;
-        this.move(e, a, v * dt, true, ai === 'swarm' || e.air || e.ghost || (ai === 'jump' && e.run > 0));
+        const x = e.x, y = e.y, fly = this.airborne(e);
+        this.moveBy(e, (cos(a) * v + sx) * dt, (sin(a) * v + sy) * dt, true, fly);
+        if (!fly) e.step += hypot(e.x - x, e.y - y) / e.r;
         if (dist(e, p) < e.r + p.r + (e.id === 9 ? 6 : 0) && !e.ghost) {
           if (p.inv <= 0 && this.k.thorns) this.hit(e, this.k.thorns * 85);
           if (!e.dead) this.hurt(e.boss ? 22 : e.elite ? 18 : 10 + floor(e.r / 6), e);

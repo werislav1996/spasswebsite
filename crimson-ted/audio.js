@@ -12,6 +12,10 @@
     [0, 1, 0, 6, 0, 12, 10, 6],
     [0, 0, -5, 0, 3, -2, -5, 0],
   ];
+  const intervals = {
+    contact: 0.09, hit: 0.07, kill: 0.11, hurt: 0.22, mew: 2, hiss: 2,
+    boom: 0.07, shot: 0.025, link: 0.09, warp: 0.25,
+  };
   class AudioRack {
     constructor(settings) {
       this.s = settings;
@@ -122,12 +126,11 @@
     event(name, o, v) {
       if (!this.ctx || this.muted || this.paused) return;
       const time = this.ctx.currentTime;
+      // Alle Materialien teilen eine Sperre. Die Bossansage hat Vorrang.
+      if (name === 'boss') this.limits.contact = time + 0.35;
+      if (name === 'contact' && !this.s.fx) return;
       if (time < (this.limits[name] || 0)) return;
-      this.limits[name] =
-        time +
-        ({ hit: 0.07, kill: 0.11, hurt: 0.22, mew: 2, hiss: 2, boom: 0.07, shot: 0.025, link: 0.09, warp: 0.25 }[
-          name
-        ] || 0.05);
+      this.limits[name] = time + (intervals[name] || 0.05);
       const tone = (...args) => this.play(...args);
       if (name === 'shot') {
         const w = v,
@@ -142,6 +145,17 @@
           0.128,
           w.id % 2 ? 'sawtooth' : 'square',
         );
+      } else if (name === 'contact') {
+        if (o.material === 'wood') {
+          tone(530, 225, 0.075, 0.16, 'triangle');
+          tone(163, 105, 0.09, 0.12);
+        } else if (o.material === 'metal') {
+          tone(1575, 1440, 0.13, 0.11);
+          tone(2690, 2580, 0.068, 0.06);
+        } else {
+          tone(3200, 1, 0.058, 0.21, 'noise');
+          tone(280, 76, 0.065, 0.14, 'triangle');
+        }
       } else if (name === 'radio') {
         tone(1870, 1, 0.18, 0.15, 'noise', 'voice');
         tone(980, 935, 0.12, 0.1, 'sine', 'voice');
