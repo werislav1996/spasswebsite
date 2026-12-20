@@ -1,4 +1,4 @@
-import {lessons,formations} from '../combat/training.js';
+import {lessons,lessonOrder,formations} from '../combat/training.js';
 import {techniques} from '../combat/techniques.js';
 import {routes} from '../combat/rules.js';
 
@@ -19,13 +19,21 @@ export function drillPrompt(t,scheme){
   const k=bindings[scheme],messages=prompts[t.lesson];
   if(t.done)return 'Geschafft! Weiter zur nächsten Übung.';
   if(t.reason)return t.reason;
+  if(t.goal){
+    if(t.passed)return (k.reset||'Neu')+' · Zweiter Standort';
+    if(t.blocked)return t.blocked;
+    if(t.step===1)return k.target+' · '+t.goal.mountName+' wählen';
+    if(t.step===2)return k.grab+' · Zur '+t.goal.mountName+' werfen';
+    if(t.step===3)return t.flight?'Flug verfolgen':(k.reset||'Neu')+' · Neu aufstellen';
+    return k.grab+' · Wache greifen';
+  }
   return (messages[t.step]||'').replace(/\{(\w+)\}/g,(_,key)=>k[key]);
 }
 const write=(id,value)=>{
   const el=document.getElementById(id);
   if(el.textContent!==value)el.textContent=value;
 };
-export function drawTraining(g){
+export function drawTraining(g,view){
   const t=g.training;
   if(!t)return;
   const p=g.player,offers=document.getElementById('offers');
@@ -37,17 +45,31 @@ export function drawTraining(g){
     offers.innerHTML=controls.map(([key,prefix,name])=>'<button data-key="'+key+'" data-drill="'+mode+'">'+
       (prefix?prefix+' · ':'')+name+'</button>').join('');
   }
-  if(t.lesson){
+  if(t.goal){
+    write('objective',lessons[t.lesson]+'  /  '+(t.round+1)+' von 2');
+    write('assignment',t.done?'Übung geschafft':t.passed?'Winkel wechseln':t.goal.mountName);
+    write('context',drillPrompt(t,mode));
+    document.getElementById('progress').style.transform='scaleX('+((t.round+Number(!!t.passed))/2)+')';
+    if(t.mark&&g.time<t.mark.until&&!g.held){
+      const q=view.project(t.mark.station,2.35),mark=document.getElementById('mark');
+      if(!q.behind){
+        write('mark',t.mark.text+' ▼');
+        mark.style.left='clamp(6.5em, '+q.x+'px, 100% - 6.5em)';
+        const edge=innerHeight>innerWidth?'36%':'max(26%, 118px)';
+        mark.style.top='clamp('+edge+', '+q.y+'px, 66%)';
+      }
+    }
+  }else if(t.lesson){
     const n=prompts[t.lesson].length;
     write('objective',lessons[t.lesson]+'   /   '+Math.min(n,t.done?n:t.step+1)+' von '+n);
-    write('assignment',t.done?'Übung geschafft':t.reason?'Noch einmal':'Übung '+t.lesson+' von 5');
+    write('assignment',t.done?'Übung geschafft':t.reason?'Noch einmal':'Übung '+lessonOrder.indexOf(t.lesson)+' von '+(lessons.length-1));
     write('context',drillPrompt(t,mode));
     document.getElementById('progress').style.transform='scaleX('+(t.done?1:t.step/n)+')';
   }else{
     write('objective',formations[t.form]+'  /  '+t.count+(t.count===1?' Wache':' Wachen'));
     const weapon=techniques[p.weapon],route=routes[g.hero][p.routeReady];
-    if(mode==='pad'&&g.held)write('context','RB · Wurf   /   LB · Falle   /   Y · Finisher');
-    else if(mode==='pad'&&p.aerial)write('context','X · Luftserie   /   Y · Sturzschlag');
+    if(g.held||g.chainChoice)return;
+    if(mode==='pad'&&p.aerial)write('context','X · Luftserie   /   Y · Sturzschlag');
     else if(mode==='pad'&&g.context&&g.context!=='Greifen')write('context','RB · '+g.context);
     else if(route&&!g.held)write('context',k.heavy+' antippen · '+route.title);
     else if(!g.held&&!p.aerial&&p.state!=='route'&&(!g.context||g.context==='Greifen')){

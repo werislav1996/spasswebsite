@@ -56,6 +56,14 @@ Kugeln an jedem Gelenk und jeder Segmentmitte prüfen die Bodenhöhe, Wände und
 
 Die Lauf- und Trefferkollision bleibt bei der Kampfsimulation. Das Becken folgt im Flug weich dem Spielkörper. Die Glieder übertragen keine zusätzlichen Schadensimpulse. Der Löser arbeitet diskret mit begrenzten Iterationen. Winkelgrenzen sind Näherungen, die bei starken Kontakten kurz überschritten werden können. Freie Drehungen um die Gliedachse sowie kleine Überschneidungen von Schuhen und Ausrüstung sind möglich.
 
+## Vom Griff bis zum Gerät
+
+Beim Greifen gehen die Figuren in die Knie und schliessen die Handschuhe oder Greifer. [throwPose.js](throwPose.js) setzt die beiden Hände mit [gripAt](contact.js) an die Flanken der Wache. Die Reichweite folgt dem von der Simulation begrenzten Trageabstand. Beim Gehen arbeiten die Beine weiter. Erneutes Greifen gibt die Wache sofort frei. In den folgenden 310 ms stemmt sich Martin aus den Beinen, Diana dreht aus dem Ausfallschritt, Lara setzt den vorderen Fuss nach und Teds Kolben schieben kurz vor. Die vier Finger jedes Handschuhs hängen an einem gemeinsamen Gelenk.
+
+Beim Abwurf übernimmt die [Gelenksimulation](../combat/ragdoll.js) die Neigung der Wache. Der Lüfter kippt sie bereits beim Ausstoss in die neue Flugrichtung. Die Feder steht beim Kontakt kurz unter Druck und schnellt danach hoch. An der Einzugspresse liest die [Körperpose](../levels/mechanics.js) dieselbe Hubkurve wie der [Stempel](../levels/furnishings-workshop.js). Während des Festhaltens ruht die Gelenksimulation. Bei einem Maschinenabschluss bleibt das Skelett bis zum Einzug zusammen. Die Option für reduzierte Bewegung verkürzt den sichtbaren Einzug und dämpft die Drehungen beim Abgang.
+
+Der [Ton](../audio/sound.js) folgt den Ereignissen der Simulation. `grab` schliesst den Griff, `throw` erzeugt den Luftzug. Der Materialklang kommt beim bestätigten `trap` oder bei einem `roomHit` mit Materialangabe. Die zugehörige Schadensmeldung und der Maschinenabschluss lösen keinen weiteren Aufschlag aus.
+
 ## Maschinenbruch
 
 [curtain.js](curtain.js) löst die Knochen der Ausrüstung zu festgelegten Zeitpunkten vom bisherigen Gelenk. Die Ausgangslage folgt der aktuellen Pose. Die Teile drehen sich im freien Flug, springen einmal auf der lokalen Bodenebene auf und schrumpfen. Sie bleiben Bestandteile des gemeinsamen Skeletts. Die Flugbahnen der Trümmer prüfen keine zusätzlichen Wand- und Körperkontakte. Die Senderwachen verlieren je nach Ausstattung etwa Schild, Rollen, Unterarm, Kopf oder Rotoren.
@@ -74,6 +82,8 @@ Jeder Boss hat einen eigenen Ablauf über 2,35 Sekunden.
 | Aufsichtsrat | Vier Monitore und die Kamerahände fliegen ab. Das Bild schrumpft zu einer Linie und erlischt. |
 
 ## Kontrolle und Grenzen
+
+[Wurfprüfungen](../tests/throw-presentation.mjs) vergleichen Standbein, Griff, Handöffnung und die vier Bewegungen bei 30, 60 und 120 Aktualisierungen pro Sekunde. Sie prüfen ausserdem Pressenhub, Freigabe, Lüfterneigung, Federweg und die Anzahl der Klangaufrufe bei Trefferstopp und Zeitlupe. Die Tests messen Gelenkstellungen und Aufrufe im Mischer. Für Bildrate, Hörbarkeit und die Sicht aus verschiedenen Kamerawinkeln braucht es zusätzliche Spielproben.
 
 Aus dem Spielordner mit `node characters/models.test.mjs` prüfen. Die Tests untersuchen die Geometrien, die Skelettmatrizen in 34 Aktionszuständen, alle Kostümwechsel durch Neuerzeugung der Figur, 24 Waffenwechsel pro Figur sowie den Bodenabstand von Martins Hammer beim schweren Erstkontakt. Bei der ersten Messung sank der Hammerkopf zu tief. Nach Anpassung der Hand- und Schulterwinkel liegt die Unterkante zu Beginn des Trefferfensters nahe dem Boden.
 

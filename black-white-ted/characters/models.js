@@ -77,7 +77,7 @@ export function createActor(kind,index,costume,ink){
     }
     blend(b,a)
     if(floor)touchStage(b,a,floor)
-    if(a.state==='dead'){
+    if(a.state==='dead'&&!a.machine){
       mesh.boundingSphere.radius=5.3
       curtain(b,mesh,a)
     }

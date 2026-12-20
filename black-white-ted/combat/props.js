@@ -1,17 +1,18 @@
-import {hardware as propTypes,aimThrow,hurl} from './machines.js';
+import {hardware as propTypes,hurl} from './machines.js';
 import {state,angle,dist,cone,impulse,weapons} from './rules.js';
 import {damagePlayer} from './opponents.js';
 import {scenery,operate} from './scenery.js';
 import {roomAction,kickFurnishing,hitWithProp} from './roomCombat.js';
-import {tickMachines} from './throws.js';
+import {tickMachines,updateThrow} from './throws.js';
 import {moveToContact,occupiedOrigin} from './propContacts.js';
 
 export function contextAction(g) {
-  if(g.held){
-    g.throwAim=aimThrow(g,g.player.yaw,g.player.speed>.25);
+  if(g.held&&g.player.state!=='finisher'){
+    updateThrow(g);
     return {label:g.throwAim?(g.throwAim.railName||g.throwAim.name||g.throwAim.mountName||propTypes[g.throwAim.type].name):'Werfen',action:'throw',item:g.throwAim};
   }
-  g.throwAim=g.throwLock=null;
+  g.throwPlan=g.throwAim=g.throwLock=null;g.trapCycle=false;
+  if(g.held)return {label:'Finisher',action:null};
   const p=g.player,candidates=[];
   for(const o of g.props)if(o.active&&!o.cooldown&&['weapon','prop'].includes(o.kind)&&dist(o,p)<2.25&&Math.abs(o.y-p.y)<1.65&&g.floor.clear(p,o)) {
     const w=o.kind==='weapon';
@@ -25,12 +26,12 @@ export function contextAction(g) {
   return candidates.sort((a,b)=>a.cost-b.cost)[0]||{label:'Greifen',action:null};
 }
 export function interact(g,i) {
+  if(g.held)return hurl(g,i);
   const p=g.player,{action,item:o}=contextAction(g);
-  if(action==='throw') {
-    hurl(g,i);
-  }else if(action==='grab'){
+  if(action==='grab'){
     g.held=o;g.throwLock=null;g.trapCycle=false;g.lock=g.target=null;o.trapHistory=null;
     state(p,'grab',.18);state(o,'held');p.yaw=angle(p,o);o.vx=o.vy=o.vz=0;
+    g.emit('grab',{enemy:o.type});
   }else if(action==='weapon'){
     state(p,'pickup',.16);g.equip(o.type);o.active=false;o.cooldown=18;
   }else if(action==='room'){

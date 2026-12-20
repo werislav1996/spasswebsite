@@ -1,13 +1,15 @@
 // Physische Rollenbahnen, Hubwerke, Greifer und Antriebe.
+import {pressTravel,springTravel} from './mechanics.js';
 const P=Math.PI,H=P/2,sin=Math.sin,cos=Math.cos;
-function platform({b,w,h,d,name,model,part,stripe,sides,n}){
+const elapsed=(p,m)=>p.legacy?.95-m:.9*(1-m);
+function platform({b,w,h,d,name,model,part,stripe,sides,n,p}){
   const grid=model==='grate'||model==='vent', lift=model==='lift',spring=model==='spring';
   const opening=/Wanne|wanne|Grube|grube|Rinne|rinne|Schotter|Auslauf/.test(name);
   b.box(0,0,.153,0,.988,.303,.989);
   if(spring){
     b.cyl(0,0,.229,0,.993,.192,.989);
     for(const y of [.315,.46,.61])b.ring(y===.46?'red':239,0,y,0,.736,.69,1.71,H);
-    const pad=part(0,.744,0,(a,t,q,k)=>{a.position.y=.744+q*.74-.29*k;a.rotation.z=.08*k;});
+    const pad=part(0,.744,0,(a,t,q,k,m)=>{a.position.y=.744+springTravel(elapsed(p,m))*.74;a.rotation.z=.04*k;});
     pad.cyl('red',0,0,0,.953,.368,.916);
     pad.cyl(19,0,.203,0,.825,.075,.77);
     for(let j=0;j<7;j++)pad.box(j===3?'red':233,.1*(j-3),.25,0,.028,.025,.561-.036*(j-3)**2);
@@ -19,7 +21,7 @@ function platform({b,w,h,d,name,model,part,stripe,sides,n}){
     b.box(222,.389*s,.435,0,.018,.489,.089);
   }
   const a=part(0,lift?.776:.697,0,(a,t,q,k,m,s)=>{
-    a.position.y=(lift?.776:.697)+(lift?q*1.29+.055*sin(t*2):-.28*q)-.235*s;
+    a.position.y=(lift?.776:.697)+(lift?springTravel(elapsed(p,m))*.96+.055*sin(t*2):-.28*q)-.235*s;
     a.rotation.x=lift?-.056*k:-(grid?.062:.201)*q;
   });
   if(grid){
@@ -181,7 +183,7 @@ function motor({b,w,h,d,name,n,part,wheel,model,pedestal,sides,stripe}){
   }
 }
 
-function press({b,part,name,frame,stripe,sides,index,n}){
+function press({b,part,name,frame,stripe,sides,index,n,p}){
   const paper=/Papier|Kopier|Heft|Binde|Protokoll|Drucker|Siegel|Archiv/.test(name);
   if(paper){
     b.box(0,0,.363,0,.934,.706,.845);b.box(237,0,.293,.359,.877,.517,.218);
@@ -209,7 +211,9 @@ function press({b,part,name,frame,stripe,sides,index,n}){
   }
   b.box(0,0,.929,-.015,.982,.129,.83);
   stripe(b,0,.934,.409,.855,.086);
-  const ram=part(0,.612,.009,(a,t,q,k,m,s,off)=>{a.position.y=.614-(off?0:.04*sin(t*2.3))-.238*q-.224*s;});
+  const ram=part(0,.795,.009,(a,t,q,k,m,s,off)=>{
+    a.position.y=.795-(off?0:.018*sin(t*2.3))-.196*pressTravel(elapsed(p,m))-.224*s;
+  });
   ram.box(5,0,0,0,.647,.149,.746);
   ram.box('red',0,-.047,.014,.623,.061,.764);
   if(/Stempel|Fal[tz]|Vorpresse/.test(name))ram.cyl(243,0,-.11,0,.342,.103,.422);

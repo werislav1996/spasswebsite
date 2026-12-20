@@ -46,6 +46,7 @@ export class View{
   this.reset();this.level=g.level;this.hero=g.hero;this.costume=g.player.costume;
   this.closeup=new Closeup(g,this.ink);
   this.stage=buildWorld(this.scene,g.level,this.ink);this.signs=createSigns(this.scene);this.effects=new Effects(this.scene);this.impact=impact(this.scene);
+  this.stage.settings=this.s;
   this.cutouts=this.scene.userData.occluders.map(obj=>({obj,box:new T.Box3().setFromObject(obj),tint:vary(obj,'visibility')}));
   this.camera.fov=innerWidth/innerHeight<1.25?66:54;this.camera.updateProjectionMatrix();
   this.rig.yaw=g.player.yaw-Math.PI;
@@ -91,7 +92,7 @@ export class View{
     m.skip=far&&!m.skip;
     if(!m.skip){
      if(a===g.player)a.lookAt=g.target?{x:g.target.x,y:g.target.y,z:g.target.z}:null;
-     m.update(a,step*(far?2:1),g.floor);updateMechanics(m,a,g);
+     m.update(a,step*(far?2:1),g.floor);updateMechanics(m,a,g,this.s.reduced);
     }
     m.trail?.draw(!portrait&&!this.s.reduced&&['special','dodge','dash','route'].includes(a.state));
    }

@@ -1,3 +1,4 @@
+import {travel,motion} from './flight.js';
 import {clamp,state,dist} from './rules.js';
 import {damagePlayer} from './opponents.js';
 import {scatter} from './scenery.js';
@@ -123,9 +124,8 @@ function drive(g,r,dt){
   return old;
 }
 
-const travel=(a,b)=>clamp(dist(a,b)/16+.13,.27,.91);
 function targets(g,r){
-  const p=g.player,o=r.targets,side=p.x>X?1:-1;
+  const p=g.held||g.player,o=r.targets,side=p.x>X?1:-1;
   const set=(i,x,y,z,active)=>Object.assign(o[i],{x,y,z,active:!!active,cooldown:0});
   const face={x:X,z:r.z+r.dir*L};
   // Drei Näherungsschritte lösen den Vorhalt für die bewegte Stirnfläche.
@@ -160,7 +160,13 @@ function sideContact(r,a,b,radius){
   const gap=Math.abs(a.x-X)-B;
   if(gap<radius-.01)return false;
   const u=clamp(1-radius/gap,0,1);
-  const t=-Math.log(1-u*(1-Math.exp(-.59*travel(a,b))))/.59;
+  let lo=0,hi=travel(a,b);
+  const range=u*motion(hi).range;
+  for(let j=0;j<12;j++){
+    const mid=(lo+hi)/2;
+    if(motion(mid).range<range)lo=mid;else hi=mid;
+  }
+  const t=(lo+hi)/2;
   const local=a.z+(b.z-a.z)*u-position(r,t);
   if(b.railSlot===1)return Math.abs(local)<track.door-.08;
   return Math.abs(local)<L-.25&&!(a.x<X&&r.phase==='halt'&&Math.abs(local)<track.door+.08);
@@ -173,12 +179,16 @@ export function railTarget(g,a,b,radius=.38){
   if(b.railSlot===11)return r.visible&&sideContact(r,a,b,radius);
   return r.visible;
 }
-export function railTrace(g,a,b,after,target){
+// Wie beim Aufprall bewegen sich Wache und Wagen im selben Zeitabschnitt.
+export function railTrace(g,a,b,before,after,radius){
   const r=g.railway;
-  if(!r||g.challenge||target?.railSlot!=null&&target.railSlot!==2)return true;
-  const z=position(r,after);
-  if(z-L>=track.south||z+L<=r.north||Math.min(a.y,b.y)>track.roof)return true;
-  return boxEntry(a.x-X,a.z-z,b.x-X,b.z-z,B+.25,L+.25)===null;
+  if(!r||g.challenge)return null;
+  const prior=position(r,before),z=position(r,after);
+  if(z-L>=track.south||z+L<=r.north)return null;
+  const u=boxEntry(a.x-X,a.z-prior,b.x-X,b.z-z,B+radius,L+radius);
+  if(u===null)return null;
+  const hitZ=a.z+(b.z-a.z)*u;
+  return hitZ>track.south+.06||hitZ<r.north-.06?null:u;
 }
 
 function railDamage(g,r,a,slot,yaw,raw){

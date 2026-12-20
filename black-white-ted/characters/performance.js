@@ -15,9 +15,11 @@ export function transition(b,a,dt){
   }
   const name=a.move?.route||a.move?.name||a.state
   if(b.motionState!==name||(a.t||0)<b.sampleTime){
+    b.releasing=a.state==='throw'&&(b.motionState==='carry'||b.motionState==='grab')
     b.blendAge=b.motionState===undefined||a.state==='dead'||a.rag?1:0
     b.motionState=name
     b.blendDuration=min(a.active>0?a.active*.63:.12,a.duration>0?a.duration*.48:.12,b.kind==='hero'?.104:.135)
+    if(b.releasing)b.blendDuration=.034
     for(const pose of b.bridge){
       pose.from.copy(pose.node.quaternion)
       pose.xyz.copy(pose.node.position)

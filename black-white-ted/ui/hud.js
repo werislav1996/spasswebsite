@@ -33,7 +33,8 @@ export class HUD{
   if(type==='trap'&&d.slot!=null)return;
   if(type==='trap'||type==='finisher'){
    this.view.rig.shake=Math.max(this.view.rig.shake,.18);
-   this.say('banner',type==='finisher'?d.name+'!':(d.chain>1?d.chain+'er-Kette · ':'Volltreffer · ')+(d.mountName||d.name),1.15);
+   if(type==='finisher'||!g.training?.goal)
+    this.say('banner',type==='finisher'?d.name+'!':(d.chain>1?d.chain+'er-Kette · ':'Volltreffer · ')+(d.mountName||d.name),1.15);
    this.view.effects?.burst({...d,special:true,heavy:true},this.s,g.level);
   }
   if(type==='hazard')this.say('banner','Achtung! '+d.name,1.35);
@@ -89,18 +90,21 @@ export class HUD{
   print('assignment',objective&&!b&&!c?(objective.done?'Auftrag erfüllt':objective.label+' '+objective.progress+'/'+objective.goal+' oder '+objective.kills+'/'+objective.limit+' K. o.'):'');
   if(g.mode==='sandbox')print('assignment',this.routeUntil>g.time?'Zuletzt · '+this.lastRoute:
     foe?'':g.config.foeMode==='alternate'?variants[g.config.enemy??0].name:'Einzelziel · Gruppe · Rolle');
-  const pin=!g.held&&!c&&g.roomPin;
-  const target=pin||(g.held&&p.state!=='finisher'&&g.throwAim);
+  const fourth=g.chainChoice;
+  const pin=!fourth&&!g.held&&!c&&g.roomPin;
+  const target=fourth?fourth.target:pin||(g.held&&p.state!=='finisher'&&g.throwAim);
   if(target){
    const q=this.view.project(target,2.26);
-   const marked=pin?(pin.active?pin.name+' · '+Math.round(Math.hypot(p.x-pin.x,p.z-pin.z))+' m':'Fahrphase abwarten'):g.context;
+   const marked=fourth?'4 · '+(target.mountName||target.name||'Gerät'):pin?(pin.active?pin.name+' · '+Math.round(Math.hypot(p.x-pin.x,p.z-pin.z))+' m':'Fahrphase abwarten'):g.context;
    print('mark',q.behind?'Ziel hinter dir':marked+' ▼');
    $('mark').style.left=Math.max(13,Math.min(87,q.behind?50:q.x/innerWidth*100))+'%';
    $('mark').style.top=Math.max(26,Math.min(68,q.behind?63:q.y/innerHeight*100))+'%';
   }else print('mark','');
   const name=g.context||'Greifen',mobile=document.body.classList.contains('touch');
   print('verb',g.held?'Wurf':name==='Greifen'?'Griff':name==='Werfen'?'Wurf':'Aktion');
-  print('context',c?c.goal:g.held?(mobile?'C · Wurf   /   Ziel   /   B · Finisher':'E · Wurf   /   Tab · Ziel   /   K · Finisher'):p.aerial?(mobile?'A · Luftserie   /   B · Sturz':'J · Luftserie   /   K · Sturzschlag'):(mobile?'C':'E')+' · '+name+(p.energy>=100&&!mobile?'     Q · Spezial':''));
+  const cast=g.throwAim?'Wurf':'Freier Wurf';
+  const carry=mobile?'C · '+cast+'  /  Ziel  /  B · Finisher':g.padActive?'RB · '+cast+'  /  LB · Ziel  /  Y · Finisher':'E · '+cast+'  /  Tab · Ziel  /  K · Finisher';
+  print('context',c?c.goal:g.held?(p.state==='finisher'?'Finisher':carry):p.aerial?(mobile?'A · Luftserie   /   B · Sturz':'J · Luftserie   /   K · Sturzschlag'):(mobile?'C':'E')+' · '+name+(p.energy>=100&&!mobile?'     Q · Spezial':''));
   if(!g.held&&!c&&!p.aerial){
    const route=routes[g.hero][p.routeReady];
    if(g.mode==='sandbox'){
@@ -112,6 +116,7 @@ export class HUD{
    }else if(this.helpUntil>g.time&&p.state!=='route'&&p.routeReady)print('context',(mobile?'B':'K')+' kurz drücken · '+route.title);
   }
   if(g.roomLink&&!g.held&&!c)print('context',(mobile?'C':g.padActive?'RB':'E')+' · '+g.context);
+  if(fourth)print('context',fourth.target?'Richtung halten für Kontakt 4 · Loslassen zum Beenden':'Kein viertes Ziel frei');
   directions(this,g);
   const key=g.mode==='story'&&!c&&!b?(g.bossReady?5:Math.min(g.unlocked,4)):0;
   if(key!==this.offerKey){

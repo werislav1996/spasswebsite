@@ -1,3 +1,4 @@
+import {placeHeld} from './throws.js';
 import {fire} from './arsenal.js';
 import {danger} from '../levels/danger.js';
 import {hitStructure} from './roomCombat.js';
@@ -136,6 +137,10 @@ function thrown(g,e,dt) {
   const {vx,vz}=e;
   const wall=g.floor.integrate(e,dt,true);
   const speed=Math.hypot(e.vx,e.vz);
+  // Nach einer Sperre endet die Zielmarkierung. Der bereits übernommene
+  // Impuls bleibt unverändert, auch wenn das Gerät wegrückt oder ausfällt.
+  const target=e.trapTarget;
+  if(wall||target&&target.railSlot==null&&(!target.active||target.cooldown||target.spent||target.wreck||target.moving||target.flight))e.trapTarget=null;
   if(contactDevice(g,e,dt,true))return;
   for(const other of g.enemies) {
     if(other===e||other===g.held||other.hp<=0||!g.floor.clear(e,other)||e.collided.has(other)||dist(e,other)>1.32||Math.abs(e.y-other.y)>2.2)continue;
@@ -153,10 +158,7 @@ export function opponent(g,e,dt) {
   if(!e.boss)release(g,e);
   if(e.hp<=0){g.floor.integrate(e,dt,true);return;}
   if(holdInMachine(e,dt))return;
-  if(e===g.held) {
-    e.x=p.x+Math.sin(p.yaw)*.92;e.z=p.z+Math.cos(p.yaw)*.92;e.y=p.y+.6;e.yaw=p.yaw+Math.PI;
-    g.floor.resolve(e);return;
-  }
+  if(e===g.held){placeHeld(g);return;}
   if(e.state==='thrown'){thrown(g,e,dt);return;}
   const {vx,vz}=e,collision=g.floor.integrate(e,dt);
   if(contactDevice(g,e,dt,false))return;

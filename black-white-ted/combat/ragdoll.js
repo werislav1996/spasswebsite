@@ -10,18 +10,29 @@ const separation=(p,q)=>hypot(p.x-q.x,p.y-q.y,p.z-q.z)
 const MAX_DOLLS=4, REACH=14
 const move=(p,x,y,z)=>{p.x+=x;p.y+=y;p.z+=z}
 
-function create(e){
+function create(e,dt){
   const [w,h]=proportions(e.type)
   const c=cos(e.yaw),s=sin(e.yaw)
   const force=1/sqrt(max(.55,e.mass||1)),speed=hypot(e.vx,e.vz)
   const dx=speed>.01?e.vx/speed:-s,dz=speed>.01?e.vz/speed:-c
   const spin=clamp((2.1+speed*.37)*force,1.5,8.2)
+  // Die erste Gliederpose behält die Neigung aus dem Griff bzw. vom
+  // Ausstoss. Der Schwerpunkt des Handwurfs hat diesen Schritt schon hinter sich.
+  const hand=e.state==='thrown'&&e.trapChain===0&&!e.pushed
+  const eject=e.trapChain&&e.reaction?.eject
+  const tilt=eject==='fan'?.94:eject==='spring'?.57:hand?.36:0
+  const back=hand&&e.t<=dt+.0001?dt:0
   const points=[],links=[],braces=[],limits=[],pairs=[]
   function point(x,y,z,radius,mass){
+    if(tilt){
+      const dy=y-.88
+      y=.88+dy*cos(tilt)-z*sin(tilt)
+      z=dy*sin(tilt)+z*cos(tilt)
+    }
     x*=w; y*=h; z*=h
     // Die Füsse bleiben bei einem Schlag zurück, Kopf und Schultern eilen voraus.
     const kick=(y-.71*h)*spin
-    points.push({x:e.x+c*x+s*z,y:e.y+y,z:e.z-s*x+c*z,radius:radius*h,
+    points.push({x:e.x-e.vx*back+c*x+s*z,y:e.y-e.vy*back+y,z:e.z-e.vz*back-s*x+c*z,radius:radius*h,
       weight:1/mass,vx:e.vx+kick*dx,vy:e.vy-(x*.91+z*.4)*spin,vz:e.vz+kick*dz})
   }
   point(0,.88,0,.19,5.2)
@@ -197,7 +208,7 @@ function step(g,e,r,dt){
 }
 
 export function ragdoll(g,e,dt){
-  if(e.machine){e.rag=null;return}
+  if(e.machine||e.caught&&e.hp>0){e.rag=null;return}
   if(e.state==='dead'&&!e.boss&&!e.scattered){
     e.scattered=true
     const robot=[5,6,9,11,15].includes(e.type)
@@ -208,7 +219,7 @@ export function ragdoll(g,e,dt){
   if(!(dt>0))return
   if(!e.rag){
     if(g.enemies.filter(other=>other.rag).length>=MAX_DOLLS)return
-    e.rag=create(e)
+    e.rag=create(e,dt)
   }
   const r=e.rag
   r.age+=dt;r.cooldown-=dt;r.maxImpact=0

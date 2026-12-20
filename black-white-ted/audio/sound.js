@@ -6,6 +6,7 @@ const arrangements=[
 ];
 const whacks=['wood','clunk','clink','slide','crack','clink','clunk','wood2','wood','drawer','relay','clunk','door','clink','wood2','crack','creak','water','slide','relay','bell','keys','switch','cup'];
 const scenery=['bell','engine','pass','keys','water','creak','switch','relay'];
+const material={press:'door',jaws:'crack',spring:'creak',fan:'engine',arc:'relay',screen:'clink'};
 export const channels={master:'Gesamt',music:'Musik',fight:'Kampf',room:'Umgebung',voices:'Stimmen',booth:'Kommentatoren',ui:'Menü'};
 export class Sound{
  constructor(s){this.s=s;this.beat=0;this.bus={};this.next=0}
@@ -58,6 +59,9 @@ export class Sound{
  }
  cue(event,d={}){
   const n=this.note.bind(this),w=d.weapon>=0?d.weapon:0;
+  // Ein Gerätekontakt meldet auch Schaden. Das Tram meldet zusätzlich
+  // roomHit ohne Stil. Nur der Kontakt mit Materialangabe vertont den Aufprall.
+  if(event==='hit'&&d.device)return;
   if(['trap','bossWin','finisher','airchain','rank'].includes(event)&&d.up!==false&&this.ctx)this.crowd(event,d);
   if(event==='tell'||event==='bossMove'){
    if(!d.variant&&!d.ambush&&!d.breaker&&event!=='bossMove')return;
@@ -77,14 +81,22 @@ export class Sound{
    }else if(d.phase==='closing'||d.phase==='warning'){
     n('room',895,747,.38,.14,'sine');n('room',920,810,.42,.13,'sine',.32);
    }
-  }else if(event==='roomHit'&&d.style){
-   if(this.ctx&&(d.kill||d.combo))this.crowd('trap',d);
-   const clip={press:'door',jaws:'crack',spring:'creak',fan:'engine',arc:'relay'}[d.style];
-   this.props?.play(clip,.78,{room:.67,rate:.88+(d.slot%5)*.063,variant:.13});
-   n('fight',d.kind==='cut'?1250:204,52,.29,.35,d.kind==='cut'?'sawtooth':'triangle');
+  }else if(event==='grab'){
+   this.foley?.play(d.hero===3?'clunk':'switch',.65,{rate:d.hero===3?.8:1.13,gap:0});
+   n('fight',165,82,.084,.21,'triangle');
+  }else if(event==='throw'){
+   n('fight',540,3600,.23,.49,'noise');
+  }else if(event==='trap'||event==='roomHit'&&d.style){
+   const trap=event==='trap';
+   if(!trap&&this.ctx&&(d.kill||d.combo))this.crowd('trap',d);
+   this.props?.play(material[d.style]||'clunk',trap?.88:.78,
+    {room:trap?.8:.67,rate:trap?.92:.88+(d.slot%5)*.063,variant:.13,gap:0});
+   n('fight',d.kind==='cut'?1250:204,52,.29,trap?.55:.35,d.kind==='cut'?'sawtooth':'triangle');
    if(d.kind==='spark'||d.kind==='smash')n('room',3300,210,.54,.39,'noise');
+   if(d.style==='spring')n('room',132,1720,.46,.35,'triangle');
+   if(d.style==='fan')n('room',2550,240,.36,.37,'noise');
    if(d.combo)n('fight',105,41,.32,.53,'triangle',.09);
-  }else if(event==='coverBreak'||event==='machineFinish'){
+  }else if(event==='coverBreak'){
    n('fight',220,41,.32,.26,'noise');n('fight',99,42,.35,.27,'triangle');
   }else if(event==='technique'){
    n('fight',720,105,.18,.115,'triangle');
@@ -92,13 +104,6 @@ export class Sound{
    this.band?.duck?.(.72);
    this.props?.play('relay',.53,{variant:.03});
    for(let i=0;i<3;i++)n('room',635+i*135,650+i*135,.12,.22,'triangle',i*.24);
-  }else if(event==='trap'){
-   const clip={press:'door',jaws:'crack',spring:'creak',fan:'engine',arc:'relay'}[d.style];
-   this.props?.play(clip,.88,{room:.8,rate:.92,variant:.24});
-   this.props?.play('clunk',.57,{wait:.21,rate:.7,room:.6});
-   n('fight',184,30,.39,.65);n('room',4300,170,.63,.64,'noise');
-   if(d.style==='arc')for(let i=0;i<5;i++)n('fight',1080+74*i,54,.11,.13,'sawtooth',.056*i);
-   if(d.style==='spring')n('room',132,1720,.46,.35,'triangle');
   }else if(event==='finisher'||event==='airchain'||event==='branch'){
    n('fight',410,42,.33,.18,'sawtooth');n('fight',5400,110,.27,.45,'noise');
   }else if(event==='hit'){
@@ -109,7 +114,7 @@ export class Sound{
    n('fight',490+w*53,82,.19*k,.16,'triangle',.013);
    n('voices',195+(d.enemy||0)*11,62,.23,.073,'sawtooth',.015);
    if(d.kill||d.special)n('room',880,1820,.84,.37,'noise',.04);
-  }else if(['throw','dodge','jump','swing'].includes(event)){
+  }else if(['dodge','jump','swing'].includes(event)){
    n('fight',410+w*23,2870,.18,.37,'noise');n('fight',209,59,.17,.11,'triangle');
   }else if(['special','boss','phase','bossWin','end'].includes(event)){
    if(event==='special')this.cast?.play(['clunk','engine','slide','mew'][d.hero],.72,{rate:1.1});

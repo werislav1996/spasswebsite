@@ -105,7 +105,8 @@ function make(stage,index,p,floor){
   let motor=0,lastT=-1;
   function update(o,t){
     const elapsed=lastT<0?0:Math.min(.1,t-lastT);lastT=t;
-    const m=clamp(o.motion||0),q=sin(PI*(1-m)**.47),shock=clamp((o.flash||0)/.48);
+    const m=clamp(o.motion||0),q=sin(PI*(1-m)**.47);
+    const shock=stage.settings?.reduced?0:clamp((o.flash||0)/.48);
     const spent=o.spent?1-clamp((m-.39)*2.8):0;
     const stopped=o.spent||o.cooldown>0;
     if(!stopped)motor+=elapsed;
@@ -174,7 +175,7 @@ function display(v,visibility=v.visibility??255){
   const layer=v.layer;
   if(!layer)return;
   const p=v.source;
-  const state=p.flash>0?129+Math.round(126*clamp(p.flash/.48)):p.spent?0:p.cooldown>0?51:128;
+  const state=p.flash>0&&!v.reduceFlash?129+Math.round(126*clamp(p.flash/.48)):p.spent?0:p.cooldown>0?51:128;
   if(state===v.state&&visibility===v.visibility)return;
   v.visibility=visibility;v.state=state;
   const data=layer.array;
@@ -290,7 +291,7 @@ export function furnishings(stage,index){
   stage.jobs.push((game,t)=>{
     elapsed=t;
     const items=game?.roomProps,mounts=game?.roomMounts;
-    active=!!items&&!game.challenge&&game.mode!=='challenge'&&!(game.mode==='sandbox'&&game.training?.lesson);
+    active=!!items&&!game.challenge&&game.mode!=='challenge'&&game.roomInventory===game.props;
     if(!active){
       for(const {mesh} of rooms)mesh.visible=false;
       for(const v of objects)if(v)v.root.visible=false;
@@ -304,7 +305,7 @@ export function furnishings(stage,index){
     }
     for(let i=0;i<objects.length;i++){
       const v=objects[i];if(!v)continue;
-      v.source=list[i];v.root.visible=(v.visibility??255)>162;
+      v.source=list[i];v.root.visible=(v.visibility??255)>162;v.reduceFlash=stage.settings?.flashes;
       v.update(list[i],t);display(v);
     }
     for(const bucket of rooms){bucket.mesh.visible=true;bucket.fit();}

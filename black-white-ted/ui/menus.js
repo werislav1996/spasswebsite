@@ -1,5 +1,5 @@
 import {variants} from '../combat/foeMoves.js';
-import {lessons,formations} from '../combat/training.js';
+import {lessons,lessonOrder,formations,trainingLevel} from '../combat/training.js';
 import {routes} from '../combat/rules.js';
 import {heroes,weapons,enemies,ranks,challenges} from '../combat/game.js';
 import {levels,propTypes} from '../levels/data.js';
@@ -8,7 +8,7 @@ import {best,badges,ranges} from '../core/save.js';
 import {channels} from '../audio/sound.js';
 import {strips,illustration} from './comics.js';
 export const modes={story:'Story',arena:'Arena',time:'Zeitangriff',rush:'Boss Rush',endless:'Endless Madness',sandbox:'Sandbox',challenge:'Herausforderungen'};
-export const rules={story:'Löse die Sperre per Wurf oder Schalter. Wähle den Weg über oder unter dem Steg. Stelle dich dem Zwischenboss und rufe am Tor den Boss.',arena:'Überlebe die nächste Welle. Jede Runde bringt stärkere Gegner.',time:'120 Sekunden für deine beste Show. Jede Aktion zählt.',rush:'Alle acht Chefs, ein Durchlauf. Zwischen Kämpfen werden deine Lebenspunkte aufgefüllt.',endless:'Überlebe jede Welle und wähle eine von drei Verbesserungen.',sandbox:'Freies Training mit eigener Aufstellung oder fünf Übungen mit fester Ausrüstung. Volle Energie, keine Rekorde oder Freischaltungen.'};
+export const rules={story:'Löse die Sperre per Wurf oder Schalter. Wähle den Weg über oder unter dem Steg. Stelle dich dem Zwischenboss und rufe am Tor den Boss.',arena:'Überlebe die nächste Welle. Jede Runde bringt stärkere Gegner.',time:'120 Sekunden für deine beste Show. Jede Aktion zählt.',rush:'Alle acht Chefs, ein Durchlauf. Zwischen Kämpfen werden deine Lebenspunkte aufgefüllt.',endless:'Überlebe jede Welle und wähle eine von drei Verbesserungen.',sandbox:'Freies Training mit eigener Aufstellung oder sieben Übungen mit fester Ausrüstung. Die Wurfvarianten führen nach Zürich und in die Fabrik. Volle Energie, keine Rekorde oder Freischaltungen.'};
 export const styles=[
  ['Wuchtige Würfe und viel Ausdauer. Langsamer Antritt.','Ein Hammerschlag erschüttert den Boden.','Ich wollte nur kurz zum Burgerstand.'],
  ['Rasche Trefferfolge und flinke Schritte. Weniger Wucht.','Rast in mehreren Schüben durch die Menge.','Die linke Spur gehört mir.'],
@@ -45,7 +45,10 @@ function dojo(practice){
   {optionId:'alternate',name:'Zweite Technik'},{optionId:'dummy',name:'Stillhalten'}
  ];
  return '<div class="form dojo">'+
-  select('lesson','Übung',lessons,practice.lesson??0)+
+  select('lesson','Übung',lessonOrder.map(optionId=>{
+    const district=trainingLevel({mode:'sandbox',lesson:optionId});
+    return {optionId,name:lessons[optionId]+(district==null?'':' · '+levels[district].name)};
+  }),practice.lesson??0)+
   select('count','Grösse',[1,2,3].map(n=>({optionId:n,name:n===1?'Eine Wache':n+' Wachen'})),practice.count??1)+
   select('formation','Aufstellung',formations,practice.formation??0)+
   select('enemy','Gegner',enemies,practice.enemy)+
@@ -99,7 +102,7 @@ export function help(paused){
  <div class="guide">${routes.map((r,i)=>'<div><span>'+heroes[i].name+'</span><span>'+r.single.title+'</span><span>'+r.group.title+'</span><span>'+r.evade.title+'</span></div>').join('')}</div>
  <p>Eine Markierung am Boden zeigt die Bahn, der helle Streifen läuft bis zum Kontakt. Ein Balken kennzeichnet das erste Ziel, zwei das zweite. In der Sandbox lässt sich die zweite Technik jeder Klasse gezielt üben.</p>
  <p>Greife einen Gegner. Beim Tragen wählst du mit Tab oder Ziel ein Stück der Umgebung. In der Pause zeigt der Raumplan die möglichen Ziele und verrät eine Kombination pro Raum. Erscheint nach dem Aufprall ein Pfeil, drücke erneut Greifen. Die rote Flugbahn zeigt den Wurf. Nochmals greifen zum Werfen, schwer angreifen für den Finisher. Schleudern und Lüfter treffen weitere Geräte. Halte beim dritten Treffer die Richtung zum vierten Ziel.</p><p>Für die Luftserie Schwer halten und springen. In der Luft mehrfach schnell angreifen, mit Schwer zum Sturzschlag ansetzen. Nach Spezial sofort Schnell oder Schwer für eine Eilfolge oder einen Kraftschluss drücken. Im Sprung startet Spezial eine Luftserie.</p><h3>Waffen</h3><p>Dreimal Schnell mit einer Waffe löst ihren eigenen Abschluss aus. Für die Waffenaktion am Boden Block halten und Schwer neu drücken. Das kostet keine Spezialenergie. Bei Kontakt oder Abschuss sinkt die Haltbarkeit einmal.</p>
- <h3>Training</h3><p>Wähle eine bis drei Wachen. Für Dianas Slalom passt die Reihe, für Teds Doppelkolben die Flanken. «Stillhalten» lässt die Wachen abwarten. T oder Steuerkreuz unten schaltet durch die Aufstellungen. Wechsle mit 1 und 2 oder Steuerkreuz links und rechts zwischen Freikampf und Übungen. R oder Steuerkreuz oben startet den Versuch neu. Auf Touch die eingeblendeten Felder antippen.</p>
+ <h3>Training</h3><p>Wähle eine bis drei Wachen. Für Dianas Slalom passt die Reihe, für Teds Doppelkolben die Flanken. «Stillhalten» lässt die Wachen abwarten. T oder Steuerkreuz unten schaltet durch die Aufstellungen. Wechsle mit 1 und 2 oder Steuerkreuz links und rechts zwischen Freikampf und Übungen. R, «Neu» oder Steuerkreuz oben stellt die Wache neu auf. Bei Bahnsteigwechsel und Schichtwechsel gelangst du so nach dem ersten gelungenen Wurf zum zweiten Standort.</p>
  <h3>Story</h3><p>Öffne die Sperre mit einem gezielten Wurf oder am Schalter. Gehe über den Steg oder durch die Unterführung. Aktiviere die beiden markierten Stationen per Griff. Sichere jede mit einem gezielten Gerätewurf oder vier K. o. Lenke den Zwischenboss in ein Gerät oder weiche seinem Ansturm vor der Sperre aus, um die Deckung zu brechen. Nutze den Schalter in der Bosszone. Am markierten Tor R, das Bossfeld oder Steuerkreuz oben drücken.</p><h3>Tonstudio</h3><p>E-Gitarre · N. P. Brosowsky, <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener noreferrer">Tonejs-Instruments</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Zwei Aufnahmen werden im Spiel gestimmt und verstärkt. Stimmen · Piper, Thorsten Emotional und Karlsson.</p></div>`;
 }
 const tips=['Schneller Haken. Seitlich ausweichen.','Landung abwarten und greifen.','Nur geschwächt oder betäubt tragbar.','Seitlich angreifen oder aufladen.','Beim Ausholen die Distanz schliessen.','Den Ansturm seitlich kreuzen.','Panzerung mit schweren Schlägen knacken.','Nach der Vorbeifahrt kontern.','Nach der Serie antworten.','Beim Ausholen Abstand halten.','Vor der Landung wegrollen.','In die Luft springen und zuschlagen.','Konter statt Schlagabtausch.','Vor den anderen ausschalten.','Auf die Silhouette achten.','Im Rücken angreifen.'];

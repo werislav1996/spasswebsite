@@ -1,4 +1,18 @@
-# BLACK, WHITE & TED · Arbeitsstand vom 18. Dezember 2026
+# BLACK, WHITE & TED · Wurfprüfung vom 20. Dezember 2026
+
+Zürich Underground, Arena, Martin mit der ersten Wache. Der freie Wurf geht mit vollem Anlauf ohne Zielhilfe in Richtung 180°. Gemessen wird ab dem jeweiligen Abwurfpunkt, jetzt an der getragenen Wache. Für 0,42 s werden die Schritte 25 und 26 interpoliert. Der Zieltest verwendet 55° mit Zielhilfe.
+
+| Messung | Vorher | Nachher |
+| --- | --- | --- |
+| Vorschau und erster Schritt | 18,708 und 16,900 m/s | beide 18,708 m/s |
+| Vorschau und Strecke nach 0,42 s | 6,960 und 6,318 m | beide 6,994 m |
+| Angekündigt und getroffen bei 0,20 | Schirmständer und Warteschlange | zweimal Schirmständer |
+
+[Flugtests](tests/throw-flight.mjs) prüfen alle vier Figuren, zwei Gewichtsklassen, drei Anlaufstufen, vier kleine Lenkausschläge, Hindernisse und die vierte Wahl. [Darstellung und Ton](tests/throw-presentation.mjs) prüfen Handpositionen, Standbein, Gerätebewegung, Kameraziel und die Zahl der Tonereignisse. [Die Trainingsfälle](tests/training-throws.mjs) spielen die beiden Standorte jeder Variante mit und ohne Zielhilfe durch.
+
+Die [Browserprüfung](tests/throw-browser.py) lädt lokale Dateien unter `/spasswebsite/` und speichert je eine Bildfolge für Griff, ersten freien Flugschritt und Gerätetreffer. [Die Sandboxprüfung](tests/training-browser.py) spielt beide Varianten mit Tastatur und simulierten Eingaben. Die [Befehle](README.md) stehen in der Anleitung. 30, 60 und 120 Hz sind simulierte Bildtakte. Echte Touchscreens, physische Controller, Bildraten auf Zielgeräten und die klangliche Abstimmung nach Gehör bleiben offen. In der frontalen Ansicht kann Teds Hammer kurz die Presse verdecken.
+
+## Arbeitsstand vom 18. Dezember 2026
 
 Lokaler Arbeitsstand von `werislav1996/spasswebsite` · ID `black-white-ted` · [Spiel](index.html) · [Anleitung](README.md). Der Zürcher Abschnitt lief zunächst mit Kopien der lokalen Website-Abhängigkeiten. Die folgenden Abschlussläufe erfolgten im integrierten Projekt unter einem HTTP-Unterpfad. Der Stand ist lokal und unveröffentlicht.
 

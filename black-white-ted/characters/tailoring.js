@@ -1,4 +1,4 @@
-import {shape,stroke,box,ball,stud,sides,K,W,G,R} from './sculpt.js'
+import {shape,stroke,box,ball,stud,sides,joint,K,W,G,R} from './sculpt.js'
 
 // Von Knöchel zu Zehen werden Schaft, Kappe und Profilsohle breiter und flacher.
 export function boot(foot,heavy,trim){
@@ -28,9 +28,10 @@ export function boot(foot,heavy,trim){
 export function glove(palm,a,heavy,trim){
   const k=heavy?1:.748
   shape(palm,K,[[-.155*k,.128*k,.161*k],[-.123*k,.213*k,.223*k],[-.063*k,.248*k,.242*k],[.038*k,.214*k,.226*k],[.085*k,.166*k,.161*k]],.748)
+  const fingers=palm.fingers=joint(palm,'Finger'+a,a*.076*k,-.082*k,0)
   for(let j=0;j<4;j++){
     const z=(j-1.5)*.053*k,y=(-.088+.009*abs(j-2))*k
-    ball(palm,heavy?41:65,-a*.041*k,y,z,.165*k,.138*k,.065*k,-.085,0,a*.119)
+    ball(fingers,heavy?41:65,-a*.117*k,y+.082*k,z,.165*k,.138*k,.065*k,-.085,0,a*.119)
     stud(palm,trim,a*.073*k,y-.022*k,z,.059*k,.086*k,.055*k)
     stroke(palm,G,.004,[[a*.1*k,y+.013*k,z],[a*.119*k,y+.058*k,z],[a*.092*k,y+.107*k,z]],[.34,.07],4)
   }

@@ -78,7 +78,7 @@ test('Martins Hammer trifft den Boden im aktiven Zeitfenster',()=>{
   const model=createActor('hero',0,0,ink)
   model.update({state:'heavy',t:.185,active:.185,end:.32,duration:.56,speed:0,weapon:-1},.016)
   model.root.updateMatrixWorld(true)
-  const hammer=model.root.getObjectByName('Griff-1').children[0]
+  const hammer=model.rig.limbs[0].tool
   const box=new THREE.Box3().setFromObject(hammer,true)
   assert.ok(box.min.y>=-.04 && box.min.y<=.1,box.min.y.toFixed(2))
   assert.ok(box.max.z>1.68)

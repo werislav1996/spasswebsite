@@ -53,6 +53,11 @@ export function initRooms(g){
   const [name,start,end]=spec.combo;
   row[start].follow=row[end];row[start].combo=name;
  }
+ mountDevices(g);
+}
+// Die zwei Wurfübungen verwenden dieselben benannten Stationen und Modelle
+// wie der vollständige Raum. Die Zuordnung erfolgt vor der Auswahl des Paars.
+export function mountDevices(g){
  for(const [index,o] of g.props.filter(o=>o.trap).entries()){
   const [name,model]=mounts[g.level][index];
   const p=furnishing(name,model,o.x,o.z,o.mountYaw,o.y);
@@ -67,14 +72,14 @@ const ready=o=>o?.active&&!o.spent&&!o.cooldown&&!o.moving;
 const side=(o,a)=>(a.x-o.x)*Math.cos(o.yaw)-(a.z-o.z)*Math.sin(o.yaw);
 const forward=(o,a)=>(a.x-o.x)*Math.sin(o.yaw)+(a.z-o.z)*Math.cos(o.yaw);
 const visible=(g,p,o)=>Math.abs(p.y-o.baseY)<1.65&&g.floor.clear(p,o,.09);
-export function roomTargets(g,p,reach,radius){
+export function roomTargets(g,p,reach,radius,from){
  if(!enabled(g))return [];
  return g.roomProps.filter(o=>{
   if(!ready(o))return false;
   const d=dist(p,o);
   if(d<.85||d>reach)return false;
   if(o.railSlot==null&&(!visible(g,p,o)||g.floor.elevated(p)!==o.deck&&g.floor.underpass(o)))return false;
-  return openArc(g,p,o,radius);
+  return openArc(g,p,o,radius,from);
  });
 }
 export function roomAction(g){
@@ -163,17 +168,23 @@ function impact(g,o,e,fromThrow,speed,dir,direct=false){
  g.roomPrint={...d,start:g.time,cx:o.x,cz:o.z,base:o.baseY,model:o.model,robot:[5,6,9,11,15].includes(e.type)};
  g.emit('roomHit',d);
 }
-export function contactRoom(g,e,fromThrow){
- if(!enabled(g)||e.boss||e===g.held||e.hp<=0||e.trapRest>g.time)return false;
- const speed=Math.hypot(e.vx,e.vz), target=e.trapTarget;
+export function roomAt(g,e,target,history){
+ if(!enabled(g))return;
  for(const o of target?[target]:g.roomProps){
-  if(!o.furnishing||o.railSlot!=null||!ready(o)||e.trapHistory?.has(o.id)&&fromThrow)continue;
+  if(!o.furnishing||o.railSlot!=null||!ready(o)||history?.has(o.id))continue;
   if(Math.abs(e.x-o.x)>2.2||Math.abs(e.z-o.z)>2.2||!touches(o,e)||!g.floor.clear(e,o,.04))continue;
   if(o.deck&&e.y<o.baseY-.35||!o.deck&&g.floor.underpass(o)&&e.y>=g.floor.bridge[4]-.25)continue;
-  if(speed<3&&Math.abs(e.vy)<3&&!target)continue;
-  impact(g,o,e,fromThrow,Math.hypot(speed,e.vy*.48),Math.atan2(e.vx,e.vz));return true;
+  return o;
  }
- return false;
+}
+export function contactRoom(g,e,fromThrow){
+ if(e.boss||e===g.held||e.hp<=0||e.trapRest>g.time)return false;
+ const speed=Math.hypot(e.vx,e.vz),target=e.trapTarget;
+ if(speed<3&&Math.abs(e.vy)<3&&!target)return false;
+ const o=roomAt(g,e,target,fromThrow?e.trapHistory:null);
+ if(!o)return false;
+ impact(g,o,e,fromThrow,Math.hypot(speed,e.vy*.48),Math.atan2(e.vx,e.vz));
+ return true;
 }
 export function roomFollow(g,press){
  const link=g.roomLink;
@@ -254,14 +265,15 @@ export function hitFurnishing(g,p,m){
  if(best){m.furnitureHit=true;kickFurnishing(g,best,g.previous);}
 }
 export function stepRooms(g,dt){
- if(!enabled(g))return;
- if(g.roomPin?.spent)g.roomPin=null;
- deflect(g,g.player,dt);
- for(const e of g.enemies)deflect(g,e,dt);
+ if(g.challenge||g.roomInventory!==g.props)return;
  for(const m of g.roomMounts){
   const p=m.source;
   m.cooldown=p.cooldown;m.flash=p.flash;m.motion=p.trip||0;m.spent=!!p.wreck;
  }
+ if(!enabled(g))return;
+ if(g.roomPin?.spent)g.roomPin=null;
+ deflect(g,g.player,dt);
+ for(const e of g.enemies)deflect(g,e,dt);
  for(const o of g.roomProps){
   if(o.railSlot!=null)continue;
   if(o.moving)runOver(g,o,dt);

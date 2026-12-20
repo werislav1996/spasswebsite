@@ -47,7 +47,10 @@ function impact(g,c){
  for(const a of [g.player,...g.enemies]){
   if(!a.hp||g.held===a||Math.abs(a.y-c.y)>1.8)continue;
   if(coverDistance(c,a)>a.radius+.16)continue;
-  if(a.state==='thrown'||a.boss&&a.rush&&a.state==='attack'||Math.hypot(a.vx,a.vz)>9.3)return true;
+  // Für Würfe meldet Floor.resolve den echten Eintritt mit c.struck.
+  // Ein Auslösen im Vorfeld würde die Blende vor dem Aufprall entfernen.
+  if(a.state==='thrown')continue;
+  if(a.boss&&a.rush&&a.state==='attack'||Math.hypot(a.vx,a.vz)>9.3)return true;
  }
  return g.props.some(o=>o.flight>0&&Math.abs(o.y-c.y)<1.7&&coverDistance(c,o)<(o.radius||.52)+.19);
 }
@@ -158,7 +161,10 @@ function chance(g){
    const a=i*Math.PI/6,q={x:o.x+Math.sin(a)*3.6,z:o.z+Math.cos(a)*3.6};
    q.y=f.height(q);
    if(dist(q,b)<2.65||dist(q,p)<1.9||Math.abs(o.y-q.y)>1.1)continue;
-   if(!f.free(q,.6)||!f.clear(q,o,.47)||f.cover.some(c=>c.opening>0&&coverDistance(c,q)<1))continue;
+   if(!f.free(q,.6)||!f.clear(q,o,.47))continue;
+   // Auch der Wurf aus der Hand muss nach dem Blendenwechsel frei sein.
+   if(f.cover.some(c=>c.opening>0&&(coverDistance(c,q)<1||
+     !c.active&&f.wallBetween(q,o,.78,c.wall))))continue;
    if(g.props.some(v=>v.active&&dist(q,v)<1.64))continue;
    const cost=dist(q,p)+(f.clear(p,q,.1)?0:8)+(cone(p,q)<.08?3:0);
    if(cost<best){spot=q;best=cost;}

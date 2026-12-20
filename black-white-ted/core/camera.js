@@ -11,7 +11,7 @@ export class Rig {
   this.manual=2;
  }
  follow(g,dt,s,fly=0){
-  const a=g.player,b=g.chainChoice?.target||(g.held?g.throwAim:g.target?.hp>0?g.target:g.boss);
+  const a=g.player,b=g.chainChoice?g.chainChoice.target:g.held?g.throwAim:g.target?.hp>0?g.target:g.boss;
   const show=g.floor.show;
   // Bei Angriffen wird die Warnfläche nie durch den Maschinenschwenk verdrängt.
   const unsafe=show&&(g.boss?.hazard||g.shots?.length||g.shells?.length||

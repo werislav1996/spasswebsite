@@ -40,9 +40,11 @@ Nach einem oder zwei **bestätigten schnellen Treffern am Boden** Schwer kurz dr
 
 **Gegner üben** · Sandbox öffnen, Figur und Bezirk wählen. Unter Angriffsart zwischen freier Wahl, Grundangriff und zweiter Technik wechseln. Zum Üben der unbewaffneten Bewegungen bei der Waffe «Leere Hände» auswählen. Die Unterstützungseinheit erhält für den Verbindungsstrahl im gezielten Training einen verletzten Partner. Die [Gegnerübersicht](KAMPFPLAN.md) beschreibt jede Warnung und den passenden Konter. In der Galerie des Spiels stehen die Hinweise bei den Gegnern.
 
+**Wurftraining** · In der [Sandbox](TRAINING.md) kannst du bis zu drei Wachen aufstellen und sieben geführte Übungen absolvieren. Direkt nach «Wurfkette» folgen «Bahnsteigwechsel» und «Schichtwechsel». Nach dem ersten gelungenen Versuch kommst du mit R, Neu oder Steuerkreuz oben zum zweiten Standort. Mit 1 und 2 oder Steuerkreuz links und rechts wechselst du die Übung.
+
 ### Würfe und Kombinationen
 
-- **Fallenwurf** · Einen tragbaren Gegner greifen und sich auf ein Gerät zubewegen. Der rote Bogen zeigt die Flugbahn. Mit Tab, Ziel oder LB lässt sich ein anderes erreichbares Gerät fest auswählen. Mit derselben Grifftaste werfen. Ein Treffer erfordert einen echten Kontakt. Pressen und Zangen halten den Körper fest. Gebläse und Sprungflächen können ihn bis in eine dritte Maschine befördern. Die Bodenpfeile erlöschen, solange das Gerät zurücksetzt. Ohne gültiges Gerät bleibt der freie Wurf.
+- **Fallenwurf** · Eine Wache greifen und mit der Laufrichtung zielen. Beim Loslassen des Sticks bleibt die letzte Richtung erhalten, auch wenn du die Kamera drehst. Der rote Bogen beginnt bei der getragenen Wache und endet am ersten erkannten Hindernis. Tab, Ziel oder LB hält ein erreichbares Gerät fest, solange es frei und in Reichweite bleibt. Mit derselben Grifftaste werfen. Anlauf gibt dem freien Wurf mehr Tempo. Nach dem Abwurf kann eine Blende den Flug noch unterbrechen. Nur ein echter Kontakt zählt. Pressen und Zangen halten den Körper fest. Gebläse und Sprungflächen können ihn bis in eine dritte Maschine befördern. Halte dann die Richtung zum gewünschten vierten Gerät, solange das Wahlfenster offen ist. Lass die Richtung los, um nach dem dritten Kontakt aufzuhören. Während der Erholzeit ist die Stelle für den Zielwechsel gesperrt. Ohne gültiges Gerät bleibt der freie Wurf.
 - **Finisher** · Den Gegner erst greifen, dann K, B auf Touch oder Y am Controller drücken. Jede Figur hat einen eigenen Abschluss. Bei schweren Wachen vorher die Deckung brechen oder sie schwächen.
 - **Luftserie** · K halten, F antippen und nach dem Treffer mit J nachlegen. K beendet die Serie mit einem Sturzschlag. Auf Touch B und Sprung kombinieren, mit A nachsetzen und mit B landen.
 - **Spezial** · Bei voller Energie Q allein, zusammen mit J oder K oder im Sprung auslösen. Die schnelle und die schwere Folge lassen sich auch noch vor dem ersten Kontakt wählen.
@@ -94,6 +96,8 @@ Aus diesem Spielordner mit Node 24 sowie für die Browserprüfungen Python, Play
 node --test --test-isolation=none tests/*.mjs characters/models.test.mjs levels/*.test.mjs
 node tools/soak.mjs
 node tools/fightstats.mjs
+python -B tests/throw-browser.py ../../Black-White-Ted-Pruefung
+python -B tests/training-browser.py
 python -B tools/fightcheck.py ../../Black-White-Ted-Pruefung
 python -B tools/browser.py ../../Black-White-Ted-Pruefung
 python -B tools/campaign.py ../../Black-White-Ted-Pruefung

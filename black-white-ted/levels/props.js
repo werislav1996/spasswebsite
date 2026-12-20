@@ -312,7 +312,7 @@ export function populate(stage){
     for(const row of pool.values())for(const group of row)group.visible=false;
     used.clear();
     for(const p of game?.props||[]){
-      if(p.mountName&&game.roomInventory===game.props&&!game.challenge&&!game.training?.lesson)continue;
+      if(p.mountName&&game.roomInventory===game.props&&!game.challenge)continue;
       if(p.active===false || (p.locked&&!game.unlocked))continue;
       const key=(p.trap?'trap':p.kind)+'-'+p.type;
       if(!pool.has(key))pool.set(key,[]);
@@ -327,7 +327,7 @@ export function populate(stage){
       if((p.kind==='target'||p.kind==='checkpoint')&&game.player){
         g.rotation.y=Math.atan2(game.player.x-p.x,game.player.z-p.z);
       }
-      g.rotation.z=p.flash>0?Math.sin(t*39)*.1:0;
+      g.rotation.z=p.flash>0&&!stage.settings?.reduced?Math.sin(t*39)*.1:0;
       const effect=p.kind==='prop'&&propTypes[p.type].effect;
       if(p.flight>0&&effect==='throw')g.rotation.z+=p.flight*8;
       g.rotation.x=p.flight>0&&['tin','drum'].includes(propTypes[p.type].model)?p.flight*10:0;

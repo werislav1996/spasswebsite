@@ -100,6 +100,7 @@ function capture(g,p,e,eligible){
   state(e,'held')
   state(p,'grab',.16)
   p.yaw=angle(p,e)
+  g.emit('grab',{enemy:e.type})
 }
 
 function contact(g,p,m,e){

@@ -1,8 +1,44 @@
 // Die Simulation hält das ausgeschaltete Modell am Maschinensockel.
 // Mit dem letzten Bild verschwindet es, die Restzeit der Maschine läuft weiter.
 const P=Math.PI;
-export function updateMechanics(m,a,g){
+const ramp=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
+// Sekunden seit dem Kontakt. Das zusammengedrückte Brett bleibt während
+// des Trefferstopps unten. Danach schnellt es dem Körper hinterher.
+export const springTravel=t=>-.32+1.32*ramp((t-.025)/.112)-ramp((t-.137)/.245);
+export const pressTravel=t=>ramp((t-.035)/.144)*(1-ramp((t-.254)/.17));
+
+// Die Gelenke liegen längs zwischen den Backen. Die Position der
+// Unterplatte und der Hub des Stempels sind dieselben wie am Raumgerät.
+function intake(m,o,mount,finish,reduced){
+ const t=o.furnishing?.9*(1-o.motion):.95-o.trip;
+ const belt=mount?.model==='belt',ram=mount?.model==='press';
+ const turn=mount?.yaw??o.mountYaw??0;
+ const stroke=belt?0:pressTravel(t),k=finish?Math.max(.001,1-ramp((t-.205)/.235)):1;
+ const base=belt?.89*mount.height:ram?.269*mount.height:.17;
+ const b=m.rig,r=m.root,sy=(belt?.96:.87-.41*stroke)*k;
+ const depth=belt?0:.19-(reduced?.07:.21)*stroke;
+ r.position.set(o.x+Math.sin(turn)*depth,(o.baseY??o.y)+base+(.39-.88*b.height)*sy,o.z+Math.cos(turn)*depth);
+ r.rotation.set(0,turn+(belt?P*.5:0),0);
+ r.scale.set(k,sy,k);m.inPress=true;
+ b.hips.position.set(0,.88,0);
+ b.hips.rotation.set(P*.5,0,0);b.body.rotation.set(0,0,0);
+ b.head.rotation.set(-.21+.17*stroke,0,.18);
+ for(const l of b.limbs){
+  l.arm.rotation.set(0,0,l.a*(2.38+.38*stroke));
+  l.elbow.rotation.set(-.31,0,0);
+  l.leg.rotation.set(-.19,0,l.a*.22);
+  l.knee.rotation.set(.58-.28*stroke,0,0);
+ }
+}
+
+export function updateMechanics(m,a,g,reduced=false){
  const c=a.machine;
+ if(m.inPress){m.root.scale.setScalar(1);m.inPress=false;}
+ const o=c?.o||a.caught?.o;
+ if(o&&(o.trapStyle==='press'||o.model==='press')){
+  const mount=o.furnishing?o:g.roomMounts?.find(v=>v.source===o);
+  if(mount?.model==='belt'||mount?.model==='press'||!mount&&(!c||c.style==='press'))return intake(m,o,mount,c,reduced);
+ }
  if(!c)return;
  const q=Math.min(1,1-c.left/c.span),hit=Math.sin(P*q);
  const r=m.root,b=m.rig,k=Math.max(.001,Math.min(1,(1-q)*4));
@@ -28,6 +64,7 @@ export function updateMechanics(m,a,g){
    depth=.26-.51*q;turn=.15*Math.sin(14*P*q);arms=2.8;rise=-.11*q;legs=.36;
    shut=1-.29*hit;break;
  }
+ if(reduced){pitch*=.23;roll*=.23;turn*=.23;rise*=.38;}
  r.position.set(c.o.x+Math.sin(c.yaw)*depth,c.o.y+.1+rise,c.o.z+Math.cos(c.yaw)*depth);
  r.rotation.set(pitch,c.yaw+P+turn,roll,'YXZ');
  const flat=c.style==='press'?1-.78*Math.sin(Math.min(q*2.8,1)*P*.5)

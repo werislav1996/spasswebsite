@@ -10,6 +10,7 @@ import {flourish,expression} from './performance.js'
 import {physicalPose} from './physicalPose.js'
 import {bossMotion} from './bosses.js'
 import {pilotMotion} from './mech.js'
+import {throwPose} from './throwPose.js'
 const {abs,sin,cos,PI,min,max,acos,atan2,hypot}=Math
 const sat=x=>min(1,max(0,x))
 const ease=x=>{x=sat(x);return x*x*(3-2*x)}
@@ -67,8 +68,8 @@ export function animate(b,a,dt){
   const wide=state==='finisher'||state==='plunge'||state==='heavy'||state==='charged'||state==='special'||state==='charge'||state==='finish'||(boss&&!rush&&!shot&&!pull)||ring
   const hitHand=(state==='link'&&a.weapon<0)||(spin&&a.pulse%2)?1:-1
   const recoil=hurt?(a.reaction?.blocked?0:a.reaction?.heavy?.58:.36)*(1-ease(u)):0
-  const dive=state==='throw'?1-ease(u):0
-  const reach=state==='grab'?ease(u):state==='pickup'?sin(PI*u):0
+  const dive=state==='throw'&&!b.releasing?1-ease(u):0
+  const reach=state==='pickup'?sin(PI*u):0
   const drop=falls.has(state)&&!boss?(state==='rise'?1-ease(u):ease((state==='loss'?b.lastPoseTime:t)/.32)):0
   const roll=defensive?sin(u*PI):0
   const thrown=state==='thrown',held=state==='held'
@@ -88,7 +89,8 @@ export function animate(b,a,dt){
   const yaw=-gait*.184+hitHand*(prep*.505-strike*.465)+recoil*.52
   const flop=drop*1.50
   b.hips.position.set(.04*walk*cos(beat),mix(hip,.225,drop),-.18*drop+.054*strike)
-  b.hips.rotation.set(-flop+(thrown?min(t*8,5.4):held?.92:0),.26*yaw,roll*.72+recoil*.18+side*walk*.163)
+  const tilt=a.trapChain&&a.reaction?.eject==='fan'?.94:a.trapChain&&a.reaction?.eject==='spring'?.57:.36
+  b.hips.rotation.set(-flop+(thrown?min(tilt+t*8,5.4):held?.36:0),.26*yaw,roll*.72+recoil*.18+side*walk*.163)
   b.body.rotation.set(pitch,yaw*.74+wave*.21,-.26*gait*side+sin(b.clock*1.83)*.012-.05*strike)
   b.head.rotation.set(-pitch*.8+.047*breath+.16*recoil-.094*wave,-.75*yaw+cos(b.clock*.957)*.113,.045*breath+wave*.14)
   const blink=1-.967*max(0,(abs(sin(b.clock*.847+.592))-.995)/.005)
@@ -169,10 +171,10 @@ export function animate(b,a,dt){
       if(a.pattern==='can'){upper-=1.18*prep;turn+=.51*prep}
     }
     if(guard){upper=-.58;flex=-1.89;spread=sign*.182}
-    if(carry||reach||dive){
-      const amount=carry?1:max(reach,dive)
-      upper=mix(upper,carry?-2.144:-1.422,amount)
-      flex=mix(flex,carry?-.545:-.26,amount)
+    if(reach||dive){
+      const amount=max(reach,dive)
+      upper=mix(upper,-1.422,amount)
+      flex=mix(flex,-.26,amount)
       spread=mix(spread,sign*.127,amount)
     }
     if(held||thrown){upper=.35*cos(t*9+sign);flex=-.22;spread=sign*1.044}
@@ -201,6 +203,7 @@ export function animate(b,a,dt){
     arm.rotation.set(upper,turn,spread,'YZX')
     elbow.rotation.set(flex,0,0)
     palm.rotation.set(hand,0,0)
+    if(palm.fingers)palm.fingers.rotation.z=0
     // Diese fünf Senderwachen tragen fest montierte Werkzeuge. Der Handballen bleibt am Griff.
     if(b.kind==='enemy'&&([4,5,9,12,13].includes(b.id))&&(!off||b.id===12)){
       const point=b.id===9?1.91:b.id===4?1.21:1.637
@@ -226,7 +229,8 @@ export function animate(b,a,dt){
   }
   expression(b,a,dt,{strike,prep,walk,win,guard,hurt,breath})
   if(hero){
-    if(state==='route'&&a.move?.route)routePose(b,a)
+    if(state==='grab'||carry||b.releasing)throwPose(b,a,u)
+    else if(state==='route'&&a.move?.route)routePose(b,a)
     else if(a.move?.technique)weaponPose(b,a)
     else{
       striking(b,a,state)

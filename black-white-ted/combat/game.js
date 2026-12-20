@@ -1,7 +1,8 @@
+import {placeHeld,throwDirection} from './throws.js';
 import {initRooms,stepRooms,hitFurnishing,roomFollow} from './roomCombat.js';
 import {initRailway,tickRailway} from './railway.js';
 import {setupDistrict,refresh,useSwitch,miniStep,blockMini} from './district.js';
-import {startTraining,trainingInput,trainingFrame} from './training.js';
+import {startTraining,trainingLevel,trainingInput,trainingFrame} from './training.js';
 import {hitCover,prepareDevices} from './scenery.js';
 import {startTechnique,techniqueStep} from './arsenal.js';
 import {levels} from '../levels/data.js';
@@ -44,7 +45,7 @@ export class Game {
     this.previous={};this.buttons={};this.slowTime=0;
     this.player=actor(0,0,0,0,this.c.hp);
     Object.assign(this.player,{hero:this.hero,costume:config.costume??0,energy:75,radius:.48,mass:this.c.grip});
-    this.load(this.mode==='rush'?0:config.level??0);
+    this.load(this.mode==='rush'?0:trainingLevel(config)??config.level??0);
   }
   random() {
     this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
@@ -66,7 +67,7 @@ export class Game {
     this.checkpoint=this.mode==='story'?clamp(Math.floor(Number(this.config.checkpoint)||0),0,5):0;
     this.unlocked=this.mode==='story'?this.checkpoint:5;
     if(this.checkpoint)this.score=this.plan.thresholds[this.checkpoint-1];
-    this.throwAim=this.throwLock=null;this.trapCycle=false;nextObjective(this);
+    this.throwPlan=this.throwAim=this.throwLock=null;this.trapCycle=false;nextObjective(this);
     this.floor.open=this.unlocked>=3;this.bossReady=this.mode==='story'&&this.unlocked>=5;
     const p=this.player;
     [p.x,p.z]=this.plan.spawn;p.y=this.floor.height(p);p.yaw=Math.PI;p.inv=1;
@@ -141,7 +142,7 @@ export class Game {
     if(this.boss||this.challenge)return;
     this.clearInput();
     this.enemies=[];this.shots=[];this.target=this.lock=this.held=null;this.bossReady=false;
-    this.throwAim=this.throwLock=null;this.trapCycle=false;this.queue=this.objective=null;
+    this.throwPlan=this.throwAim=this.throwLock=null;this.trapCycle=false;this.queue=this.objective=null;
     const p=this.player,[x,z]=this.plan.gate;
     const sites=[[0,4],[0,-4],[-4,0],[4,0],[0,3],[-3,1],[3,1]];
     const offset=sites.find(([u,v])=>this.floor.free({x:x+u,z:z+v},.55)&&this.floor.clear({x,z},{x:x+u,z:z+v},.5));
@@ -219,11 +220,17 @@ export class Game {
     objects(this,scaled);projectileStep(this,scaled);
     stepRooms(this,scaled);
     if(this.railway)tickRailway(this,scaled);
+    if(this.held)placeHeld(this);
     if(this.phase!=='play')return;
     this.enemies=this.enemies.filter(e=>e.hp>0||e.boss||e.t<.67);
     progress(this);
-    if(this.mode==='sandbox'){p.hp=p.maxHp;p.energy=100;}
-    this.advance(dt);this.updateContext();
+    if(this.mode==='sandbox'){
+      // Die Übung liest das bereits bestätigte Ziel desselben Schritts.
+      p.hp=p.maxHp;p.energy=100;
+      this.updateContext();this.advance(dt);
+    }else{
+      this.advance(dt);this.updateContext();
+    }
     p.routeReady=currentRoute(this,p)?.route??null;
   }
   advance(dt) {
@@ -294,9 +301,10 @@ export class Game {
     const key=this.held?(pressed.grab?'grab':pressed.heavy?'heavy':null):launch?'launch':actions.find(k=>pressed[k]);
     queueAction(this,p,pressed,key);
     const want=this.queue?.key||(!this.challenge&&!this.held&&!p.rollChoice&&(i.light?'light':i.heavy?'heavy':null));
-    if(p.t>=p.duration && p.state!=='charge') state(p,wasAir?'jump':this.held?'carry':'idle');
-    const ready=neutral.includes(p.state);
-    if(ready&&!this.lock&&!this.autoAim){
+    const release=this.held&&want==='grab'&&p.state==='grab'&&p.t>=p.duration;
+    if(!release&&p.t>=p.duration&&p.state!=='charge')state(p,wasAir?'jump':this.held?'carry':'idle');
+    const ready=release||neutral.includes(p.state);
+    if(ready&&!this.held&&!this.lock&&!this.autoAim){
       if(speed>.06)p.yaw=dir;
       else if(i.aimX||i.aimZ)p.yaw=Math.atan2(i.aimX,i.aimZ);
     }
@@ -333,7 +341,8 @@ export class Game {
     if(neutral.includes(p.state)) {
       const label=this.held?'carry':wasAir?'jump':i.block?'block':speed>.06?'run':'idle';
       if(label!==p.state && !(p.state==='land'&&p.t<.085))state(p,label);
-      if(this.lock&&!this.held)p.yaw=angle(p,this.lock);
+      if(this.held)p.yaw=throwDirection(p,i).dir;
+      else if(this.lock)p.yaw=angle(p,this.lock);
       else if(speed>.06)p.yaw=dir;
       else if(!this.autoAim && (i.aimX||i.aimZ)) p.yaw=Math.atan2(i.aimX,i.aimZ);
     }
@@ -465,6 +474,7 @@ export class Game {
     award(this,family+(w?':'+w.effect:''),base+bonus,environment?500:0,extra,routeMove);
     if(!special)p.energy=Math.min(100,p.energy+(heavy?9:6)+(kill?7:0));
     this.hitstop=Math.max(this.hitstop,stop);
-    this.emit('hit',{x:e.x,y:e.y+1,z:e.z,yaw,amount,heavy,kill,kind,weapon:p.weapon,enemy:e.type,player:false,special,blocked,route:routeMove?.route});
+    this.emit('hit',{x:e.x,y:e.y+1,z:e.z,yaw,amount,heavy,kill,kind,weapon:p.weapon,enemy:e.type,player:false,special,blocked,
+      device:environment&&e.trapRest>this.time,route:routeMove?.route});
   }
 }

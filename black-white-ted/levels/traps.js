@@ -1,5 +1,6 @@
 // Die roten Dreierpfeile kennzeichnen Einwurfstellen. Die aktive Zeit
 // kommt aus der Simulation. Es gibt hier weder Treffer noch eigene Timer.
+import {pressTravel,springTravel} from './mechanics.js';
 const P=Math.PI;
 export function trap(stage,p){
   const b=stage.batch(),{box,cyl,ring}=b;
@@ -175,16 +176,15 @@ export function trap(stage,p){
       leaf.rotation.z=s*.72*wreck;
       leaf.position.y=-.36*wreck;
     }
-    if(kind==='press')device.position.y=1.75+.05*beat-1.22*strike-.13*recoil;
+    if(kind==='press')device.position.y=1.75+.05*beat-.97*pressTravel(.95*(1-u));
     if(kind==='screen'){
-      device.position.x=.055*recoil*Math.sin(t*82);
+      device.position.x=stage.settings?.reduced?0:.055*recoil*Math.sin(t*82);
       device.rotation.z=.1*strike+.37*wreck;device.rotation.x=-1.22*wreck;
       device.position.y=-.16*wreck;
-      device.visible=!u||u>.42||Math.sin(52*t)>0;
+      device.visible=!!stage.settings?.flashes||!u||u>.42||Math.sin(52*t)>0;
     }
-    if(kind==='fan')device.rotation.z=time*(p.type===41?1.4:2.06)-(p.type===33?21:15)*u;
+    if(kind==='fan')device.rotation.z=time*(p.type===41?1.4:2.06)-(stage.settings?.reduced?2:p.type===33?21:15)*u;
     if(p.type===23)device.rotation.x=-.54*strike;
-    if(p.type===14)device.position.y=1.76-1.32*Math.min(1,(1-u)*4)*Math.min(1,u*2.1);
     if(claw){
       claw.position.y=2.48-.92*strike+.31*recoil;
       claw.scale.x=1-.56*recoil;
@@ -202,7 +202,7 @@ export function trap(stage,p){
       device.visible=ready;device.position.set(0,1.69+.087*beat-.94*strike,-.1);
       device.rotation.z=.12*Math.sin(time*8.5);device.scale.y=1+recoil*5;
     }
-    if(kind==='spring')device.position.y=.48+.045*beat+1.13*strike+.19*recoil;
+    if(kind==='spring')device.position.y=.48+.032*beat+.63*springTravel(.95*(1-u));
     if(kind==='jaws')device.scale.x=.96+.04*beat-.74*strike;
     // Jedes Gestänge bricht in seiner eigenen Bewegungsrichtung. Am Ende
     // der Ladezeit fährt dasselbe Teil in seine Ausgangslage zurück.

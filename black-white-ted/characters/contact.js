@@ -35,6 +35,15 @@ function fold(l,target){
   l.palm.updateWorldMatrix(true,false)
 }
 
+// Ziel im Raum der Spielfigur (in Metern), vor der Rückführung an eine Wand.
+export function gripAt(b,l,x,y,z,amount){
+  const root=b.hips.parent.parent
+  l.palm.updateWorldMatrix(true,false)
+  wanted.set(x,y,z).applyMatrix4(root.matrixWorld)
+  if(amount<1)wanted.lerp(start.setFromMatrixPosition(l.palm.matrixWorld),1-amount)
+  fold(l,wanted)
+}
+
 // Die erste berührte Stelle entscheidet. Bei einem frontalen Anschlag wird
 // der Schaft an die Oberfläche gekippt, ohne Griff oder Waffe zu verkürzen.
 function guide(tool,floor,a,l){

@@ -84,6 +84,7 @@ function flip(){
 function play(){
  intro=0;pages=[];
  if(ending){ending=false;result();return;}
+ if(g?.held)g.updateContext();
  show('play','');sound.wake();
 }
 function suspendAudio(){
@@ -227,7 +228,7 @@ function tick(dt){
   while(lag>=1/60&&screen==='play'){
    g.step(1/60,input.read(view.rig.yaw));lag-=1/60;dispatch();
   }
-  if(screen==='play'){g.padActive=input.connected;booth.tick(dt,g);hud.draw(g,dt);if(g.mode==='sandbox')drawTraining(g)}
+  if(screen==='play'){g.padActive=input.connected;booth.tick(dt,g);hud.draw(g,dt);if(g.mode==='sandbox')drawTraining(g,view)}
  }
  if(screen==='cast'||screen==='result')booth.tick(dt,g||{player:{state:'select'}});
  if(!g||['play','intro','result'].includes(screen)){

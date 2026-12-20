@@ -1,3 +1,4 @@
+import {airStep} from './flight.js';
 import {inside,edgeDistance,collideOutline,sweepInside,cornerNodes} from '../levels/footprints.js';
 import {upper} from '../levels/extensions.js';
 import {coverFor} from './scenery.js';
@@ -113,12 +114,16 @@ export class Floor {
     }
     for(const w of this.open?this.walls:this.closedWalls){
       if(Math.min(a.y,b.y)>w[4]+ground(this.level,w[0],w[1])&&(this.open||!this.partition.has(w)))continue;
-      const sx=w[0]-a.x,sz=w[1]-a.z,hx=w[2]/2+r,hz=w[3]/2+r;
-      const x1=(sx-hx)/(dx||1e-9),x2=(sx+hx)/(dx||1e-9);
-      const z1=(sz-hz)/(dz||1e-9),z2=(sz+hz)/(dz||1e-9);
-      if(Math.max(0,Math.min(x1,x2),Math.min(z1,z2))<=Math.min(1,Math.max(x1,x2),Math.max(z1,z2))) return false;
+      if(this.wallBetween(a,b,r,w))return false;
     }
     return true;
+  }
+  wallBetween(a,b,r,w){
+    const dx=b.x-a.x,dz=b.z-a.z;
+    const sx=w[0]-a.x,sz=w[1]-a.z,hx=w[2]/2+r,hz=w[3]/2+r;
+    const x1=(sx-hx)/(dx||1e-9),x2=(sx+hx)/(dx||1e-9);
+    const z1=(sz-hz)/(dz||1e-9),z2=(sz+hz)/(dz||1e-9);
+    return Math.max(0,Math.min(x1,x2),Math.min(z1,z2))<=Math.min(1,Math.max(x1,x2),Math.max(z1,z2));
   }
   // Bei verdecktem Spieler zum nächsten sichtbaren Eckpunkt des kürzesten Wegs.
   steer(a,b) {
@@ -247,17 +252,21 @@ export class Floor {
   integrate(a,dt,thrown=false) {
     const surface=this.height(a);
     const airborne=a.y>surface+(this.elevated(a)?.17:.025)||a.vy>0;
-    a.x+=a.vx*dt;a.z+=a.vz*dt;
+    const air=thrown&&airStep(a.vx,a.vy,a.vz,dt);
+    a.x+=air?air.dx:a.vx*dt;a.z+=air?air.dz:a.vz*dt;
     const hit=this.resolve(a,thrown?.54:0);
     const h=this.height(a);
     const stepOff=a.y>h+.36;
-    a.y=airborne||stepOff?Math.max(h,a.y+(a.vy-=21*dt)*dt):h;
+    if(airborne||stepOff){
+      if(air){a.vy=air.vy;a.y=Math.max(h,a.y+air.dy);}
+      else a.y=Math.max(h,a.y+(a.vy-=21*dt)*dt);
+    }else a.y=h;
     // Sprünge und Katapulte von unten prallen an der Unterkante ab.
     if(this.underpass(a)&&h<this.bridge[4]-.3){
       const ceiling=this.bridge[4]-(thrown?.94:2.12);
       if(a.y>ceiling){a.y=Math.max(ceiling,h);a.vy=Math.min(0,a.vy);}
     }
-    const drag=Math.exp(-dt*(thrown?(a.y>h?.59:4.4):7.7));
+    const drag=air&&a.y>h?air.drag:Math.exp(-dt*(thrown?4.4:7.7));
     a.vx*=drag;a.vz*=drag;
     if(a.y===h) a.vy=thrown&&a.vy<-4?-a.vy*.22:0;
     return hit;
