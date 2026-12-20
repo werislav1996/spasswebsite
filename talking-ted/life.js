@@ -6,6 +6,7 @@
   const range=(a,b)=>a+random()*(b-a);
   const pick=items=>items[Math.floor(random()*items.length)];
   const pulse=(t,start,end,fade=.23)=>ease((t-start)/fade)*ease((end-t)/fade);
+  const softPart=part=>['cheek','head','chin'].includes(part);
   const defaults={pose:'lounge',x:0,y:580,scale:1,jump:0,roll:0,alpha:1,run:0,wiggle:0,
     close:0,focus:0,tilt:0,press:0,wide:0,fear:0,sniff:0,dip:0,chin:0,shake:0,tail:0,
     paw0:0,paw1:0,ear0:0,ear1:0,lick:0,lickDir:0,drink:0,yawn:0,groom:0,lift:0,reach:0,
@@ -73,9 +74,9 @@
       const due=this.memories.get(kind)?.due??this.time+12;
       this.memories.set(kind,{kind,toy,due});
     }
-    releaseToy(x,y){
+    releaseToy(x,y,stamp){
       if(!this.ball.drag)return;
-      this.ball.up(x,y);
+      this.ball.up(x,y,stamp);
       if(this.ball.power>80)this.remember('ball',this.ball.material);
     }
     recall(){
@@ -194,6 +195,20 @@
       if(this.purring)this.audio.loop('purr',false);
       this.purring=false;this.touch=null;
     }
+    // Die Kontaktdauer läuft unabhängig vom Abstand zwischen sichtbaren Reaktionen.
+    petFor(seconds,rubbing,part){
+      if(!this.touch)return;
+      this.lastTouch=this.time;
+      this.touch.until=max(this.touch.until,this.time+.16);
+      if(!softPart(part))return;
+      const m=this.mood;
+      this.patTime+=seconds*(rubbing?1.35:1);
+      m.content=clamp(m.content+.12*seconds);m.cuddle=clamp(m.cuddle-.06*seconds);
+      const limit=(1.1+2.5*m.content+2.3*m.cuddle)*this.likes.company+1.25;
+      if(this.scene==='idle'&&(this.patTime>limit||m.cuddle<.11||m.patience<.08)){
+        m.cuddle=.09;m.patience=.16;this.patTime=0;this.enter('distance');
+      }
+    }
     pet(part,style,x) {
       if(!part||this.stuck||this.away)return;
       if(this.scene==='night'&&this.view?.bedPhase==='curl'&&style==='tap'){
@@ -201,23 +216,22 @@
       }
       if(this.scene==='sleep'&&part!=='cheek'&&part!=='chin')this.enter('wake');
       if(this.scene==='distance'&&this.age<5)return;
-      const m=this.mood,soft=['cheek','head','chin'].includes(part);
+      const m=this.mood,soft=softPart(part);
+      if(!soft&&this.purring)this.stopPet();
       const more=style!=='tap';
       const dt=this.time-this.lastTouch;
+      const elapsed=more&&this.touch?.until>=this.time?dt:0;
       if(dt>2.6)this.patTime=0;
       this.lastTouch=this.time;
       this.touch={part,style,x,until:this.time+(more?.77:.57)};
       if(soft&&(more||part!=='head')){
-        this.patTime+=more?min(.21,dt)* (style==='rub'?1.35:1):.53;
-        const limit=(1.1+2.5*m.content+2.3*m.cuddle)*this.likes.company+1.25;
-        if(this.scene==='idle'&&(this.patTime>limit||m.cuddle<.11||m.patience<.08)){
-          m.cuddle=.09;m.patience=.16;this.patTime=0;this.enter('distance');return;
-        }
+        if(!more)this.patTime+=.53;
+        this.petFor(elapsed,style==='rub',part);
+        if(!this.touch)return;
         if(!this.purring&&m.cuddle>.19){
           this.purring=true;this.audio.loop('purr',true);
           if(this.scene==='idle'&&random()<.21)this.say('kraulen');
         }
-        m.content=clamp(m.content+.012);m.cuddle=clamp(m.cuddle-.006);
         if(this.scene==='idle'&&more)this.pose='loaf';
       }else if(!more){
         if(part==='nose') {this.sneeze=random()<.38;this.fx(this.sneeze?'sneeze':'chirp',0,.6);}
@@ -376,7 +390,7 @@
           if(at(3.38))this.fx('thud',-.7);if(at(4.16))this.say('sofa');end(7.6);break;
         }
         case 'ball':{
-          this.ball.update(dt);
+          this.ball.update(dt,min(scale,1),m.play);
           if(!this.ball.active){this.pose='loaf';this.enter('idle');break;}
           const a=this.ball.cat;
           v.focus=.75;v.pose='lean';v.quick=true;
@@ -384,9 +398,26 @@
             Object.assign(v,{x:a.x,y:a.y,scale:a.scale*min(scale,1),jump:a.jump,run:a.run,
               flight:a.flight,push:a.push,land:a.land,extension:a.extension,
               wiggle:a.wiggle,pose:a.rest>.06?'curl':a.crouch>.34?'prowl':'stand',close:a.rest});
-            v[a.pawSide===1?'paw1':'paw0']=a.paw;v.dip=a.crouch*.76;
+            v.hunt=a.foot;
+            v[a.pawSide===1?'paw1':'paw0']=a.paw;
+            v.dip=a.crouch*.63+.22*a.paw;
+            if(a.turn)v.tilt=.19*a.pawSide*a.turn/.24;
           }
-          look(this.ball.x,this.ball.y);break;
+          const bell=this.ball.bell, age=bell?this.ball.clock-bell.at:Infinity;
+          if(age<.32)v[bell.side<0?'ear0':'ear1']+=.94*(1-ease((age-.09)/.23));
+          look(age<.09?bell.x:this.ball.x,age<.09?bell.y:this.ball.y);
+          if(this.ball.kind===2){
+            // Beim Steigen den Scheitel vorwegnehmen, danach der echten Höhe folgen.
+            const apex=this.ball.z+max(0,this.ball.vz)**2/4160;
+            v.dip-=.62*clamp((apex+this.ball.z)/395);
+            v.lookY=clamp(v.lookY-.38*clamp(apex/190),-1,1);
+          }
+          if(this.ball.mode==='search'){
+            const wait=this.ball.kind===1&&this.ball.hidden==='chair'?.36:0;
+            v.dip+=.41*ease((this.ball.timer-wait)/.38);
+            v.tilt=(a?.pawSide||1)*.16*ease(this.ball.timer/.4);
+          }
+          break;
         }
         case 'wet':case 'dry':case 'water':{
           const wet=scene==='wet',water=scene==='water',dry=scene==='dry';
@@ -531,7 +562,10 @@
       if(this.touch){
         const {part,style,x}=this.touch, rubbing=style==='rub', held=style==='hold';
         const amt=held?.64:rubbing?1:.8;
-        if(part==='head'){v.close=.81;v.tilt=-x*.18;v.lookX=-x;}
+        if(part==='head'){
+          v.close=.81;v.tilt=-x*.18;v.lookX=x;
+          v.ear0+=.38*max(0,-x);v.ear1+=.38*max(0,x);
+        }
         if(part.startsWith('ear')){v[part]=amt;v.lookX=part==='ear0'?-.75:.75;v.tilt=v.lookX*.14;}
         if(part==='nose'){v.sniff=1;if(this.sneeze){v.shake=.81;v.close=.91;}}
         if(part==='chin'||part==='cheek'||this.purring){

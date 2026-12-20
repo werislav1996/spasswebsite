@@ -168,3 +168,160 @@ test('Ausrichtungswechsel während Sprung, Ziehen und raschem Neustart', () => {
   advance(b, 28);
   assert.equal(b.active, false);
 });
+
+test('Griffversatz, Mindestdauer, Temposchranke und Stillhalten vor dem Loslassen', () => {
+  function flick(pause, dx = 50, duration = 100) {
+    const { b } = setup();
+    const x = b.x + 14, y = b.y - 12;
+    b.down(x, y, 0);
+    b.move(x - dx, y - 110, duration);
+    assert.equal(b.x, x - dx - 14);
+    assert.equal(b.y, y - 110 + 12);
+    b.move(x - dx, y - 110, duration + pause / 2);
+    b.up(x - dx, y - 110, duration + pause);
+    return b;
+  }
+  const full = flick(0);
+  for (const [pause, fraction] of [[50, 1], [72.5, .5], [95, 0], [500, 0]]) {
+    const b = flick(pause);
+    for (const key of ['vx', 'vy', 'vz']) assert.equal(b[key], fraction ? full[key] * fraction : 0);
+    if (!fraction) {
+      const z = b.z;
+      b.update(.05);
+      assert.ok(b.z < z && b.vz < 0);
+    }
+  }
+  const { b } = setup();
+  const { x, y } = b;
+  b.down(x, y, 0);
+  b.up(x - 8, y, 200);
+  assert.ok(b.vz > 0); // Tipp
+  b.down(b.x, b.y, 300);
+  b.up(b.x - 9, b.y, 304);
+  assert.equal(b.vx, -9 * (940 / 18));
+  const fast = flick(0, 600, 10);
+  assert.ok(Math.abs(Math.hypot(fast.vx, fast.vz / .39) - 1810) < 1e-9);
+});
+
+test('Ein langes Wegstück wird an der Fenstergrenze geteilt, auch vor einer Umkehr', () => {
+  const { b } = setup();
+  const { x, y } = b;
+  b.down(x, y, 0);
+  b.up(x - 50, y, 250);
+  assert.equal(b.vx, -188); // 20 Einheiten in den letzten 100 ms
+  b.down(b.x, b.y, 300);
+  b.move(x - 90, y, 340);
+  b.move(x - 150, y, 440);
+  b.up(x - 95, y, 500);
+  assert.ok(Math.abs(b.vx - 31 * 9.4) < 1e-9); // Bei 400 ms lag der Griff bei x - 126.
+});
+
+test('Gleiche oder rückläufige Zeitstempel, Zwischenhalt und Abbruch erzeugen keinen Zusatzimpuls', () => {
+  const { b } = setup();
+  const { x, y } = b;
+  b.down(x, y, 10);
+  b.move(x - 60, y, 10);
+  b.up(x - 140, y, 9);
+  assert.equal(b.power, 0);
+  b.down(b.x, b.y, 20);
+  b.move(x - 170, y, 80);
+  b.move(x - 160, y, 79);
+  b.move(x - 160, y, 250);
+  b.up(x - 200, y, 300);
+  assert.equal(b.vx, -376); // Die letzten 100 ms enthalten 50 ms Stillstand.
+  for (const cancel of ['cancel', 'start', 'stop']) {
+    b.down(b.x, b.y, 500);
+    b.move(x - 240, y - 40, 600);
+    b[cancel]();
+    const velocity = [b.vx, b.vy, b.vz];
+    b.up(x, y, 620);
+    assert.equal(b.drag, null);
+    assert.deepEqual([b.vx, b.vy, b.vz], velocity);
+  }
+});
+
+const rates = [30, 60, 120, 240, 45, 75, 90, 144, 165];
+function swipe(hz, fps, path, kind = 0) {
+  const { b } = setup();
+  const half = 390 * 500 / 844;
+  b.layout({ half, top: 730, bottom: 843, chair: half * .8, sofa: -half * .805, seatY: 565 });
+  for (let i = 0; i <= kind; i++) b.start();
+  b.stop();
+  const { x, y } = b;
+  b.down(x, y, 0);
+  let frame = 0;
+  function renderUntil(t) {
+    while ((frame + 1) * 1000 / fps <= t) {
+      b.update(1 / fps);
+      frame++;
+    }
+  }
+  for (let i = 1; i <= Math.ceil(hz / 5); i++) {
+    const t = Math.min(200, i * 1000 / hz);
+    renderUntil(t);
+    const [dx, dy] = path(t / 200);
+    b.move(x - dx, y - dy, t);
+  }
+  renderUntil(250);
+  b.update(.25 - frame / fps);
+  const [dx, dy] = path(1);
+  b.up(x - dx, y - dy, 250);
+  const { vx, vy, vz } = b;
+  const speed = Math.hypot(vx, vy, vz);
+  const elevation = Math.atan2(vz, Math.hypot(vx, vy)) * 180 / Math.PI;
+  const bearing = Math.atan2(-vy, -vx) * 180 / Math.PI;
+  let apex = b.z;
+  for (let i = 0; i < 1.5 * fps && !b.hidden; i++) {
+    b.update(Math.min(1 / fps, 1.5 - i / fps));
+    apex = Math.max(apex, b.z);
+  }
+  return { speed, elevation, bearing, apex, end: b.hidden || 'frei', b };
+}
+
+function spread(rows, key) {
+  const values = rows.map(row => row[key]);
+  return Math.max(...values) - Math.min(...values);
+}
+
+test('272 Wischbahnen bleiben bei neun Eingaberaten einschliesslich des verkürzten letzten Schritts gleich', t => {
+  let goals = 0, deviation = 0, angle = 0;
+  for (const dx of [70,80,90,100,110,120,130,140,150,160,170,180,200,210,240,260]) {
+    for (const dy of [15,25,30,35,40,45,50,55,60,65,70,75,80,90,100,120,140]) {
+      // 30, 60 und 120 Bilder/s allein würden eine variable Schrittlänge verdecken.
+      const rows = rates.flatMap(hz => rates.map(fps => swipe(hz, fps, f => [dx * f ** 3, dy * f ** 3])));
+      const end = rows[0].end;
+      assert.ok(rows.every(row => row.end === end), `${dx}/${dy}: ${rows.map(row => row.end)}`);
+      if (end === 'goal') goals++;
+      deviation = Math.max(deviation, spread(rows, 'speed') / Math.min(...rows.map(r => r.speed)));
+      angle = Math.max(angle, spread(rows, 'elevation'), spread(rows, 'bearing'));
+      if ((dx === 90 && dy === 35) || (dx === 140 && dy === 120)) {
+        assert.equal(end, dx === 90 ? 'goal' : 'chair');
+        const range = fn => {
+          const values = rows.map(fn);
+          return [Math.min(...values), Math.max(...values)].map(v => v.toFixed(4)).join('–');
+        };
+        const depth = range(({ b }) => (end === 'goal' ? b.box.y + 6 : b.top) - b.floor);
+        const side = range(({ b }) => end === 'goal' ? b.box.w * .63 - Math.abs(b.x - b.box.x)
+          : b.leg - 25 - Math.abs(b.x));
+        t.diagnostic(`${dx}/${dy} → ${end}, Tempo ${range(r => r.speed)}, Höhe ${range(r => r.elevation)}°, ` +
+          `hinter der Öffnung ${depth}, seitlicher Spielraum ${side}`);
+      }
+    }
+  }
+  t.diagnostic(`${goals} Kartontreffer, grösste Streuung ${(100 * deviation).toFixed(4)} %, ${angle.toFixed(5)}°`);
+  assert.equal(goals, 11);
+  assert.ok(deviation <= .01 && angle <= 1);
+});
+
+test('Langsam, schnell und im Bogen mit jedem Material bei unabhängigen Eingabe- und Bildraten', () => {
+  const paths = [f => [34 * f, 12 * f], f => [270 * f ** 3, 140 * f ** 3], f => [120 * f, 58 * f ** 2]];
+  for (let kind = 0; kind < 3; kind++) {
+    for (const path of paths) {
+      const rows = rates.flatMap(hz => rates.map(fps => swipe(hz, fps, path, kind)));
+      assert.ok(rows.every(r => r.b.kind === kind && r.end === rows[0].end));
+      assert.ok(spread(rows, 'speed') <= .01 * Math.min(...rows.map(r => r.speed)));
+      assert.ok(spread(rows, 'elevation') <= 1 && spread(rows, 'bearing') <= 1);
+      assert.ok(spread(rows, 'apex') < 1);
+    }
+  }
+});

@@ -1,6 +1,73 @@
 # TALKING TED · Umsetzungs- und Prüfbericht
 
-**17. Dezember 2026** · Lokale Arbeitskopie von `spasswebsite` · [Spiel](index.html) · [Anleitung](README.md) · [Vorschau auf dem Smartphone](previews/telefon-390.jpg) · [Offline-Spiel](../talking-ted.zip)
+**19. Dezember 2026** · Lokale Arbeitskopie von `spasswebsite` · [Spiel](index.html) · [Anleitung](README.md) · [Vorschau auf dem Smartphone](previews/telefon-390.jpg) · [Offline-Spiel](../talking-ted.zip)
+
+## 19. Dezember 2026 · Würfe, Berührungen und Balljagd
+
+Der lokale Ausgangsstand entsprach bei den betroffenen Dateien `64e2f68`. Alle vier Git-Anker stimmten überein (`ball.js` 5f8306aca91d, `game.js` ca4155df9f84, `life.js` 8df2c9184eaf, `cat.js` 692908be8c6b). Die drei Diagnosen aus dem Auftrag reproduzierten die Unterschiede bei Würfen, der geraden Kopfbewegung und dem dritten Stopp. Die 18 bisherigen Node-Tests bestanden bereits vor dem Umbau.
+
+### Modell · M1, M9, P2–P3, T2 und T8 bestanden
+
+**34 von 34 Node-Tests** mit Node.js 24.15.0 unter Windows. Die 16 Ergänzungen stehen in den Tests für Ball, Verhalten und Bewegung. Der Entscheidungstest blieb unverändert.
+
+Bei den Würfen wurden 272 beschleunigte Wege mit dem Wollknäuel bei 390 × 844 geprüft. Die Modellgrenzen des Teppichs lagen bei 730 und 843. Der letzte Eingabeschritt endet exakt bei 200 ms, darauf folgen 50 ms Stillstand. «Frei» bedeutet, dass der Ball in den folgenden 1,5 Sekunden in keinem Versteck verschwand. Ein späteres Versteck ist möglich.
+
+| Variation | Unterschiedliche Ergebnisse vorher | Nachher |
+| --- | ---: | ---: |
+| Eingabe mit 30, 60, 120 und 240 Hz bei 120 Bildern/s | 30 von 272 | 0 von 272 |
+| Eingabe zusätzlich mit 45, 75, 90, 144 und 165 Hz bei 120 Bildern/s | 39 von 272 | 0 von 272 |
+| Neun Bildraten bei 120 Hz Eingabe | 41 von 272 nach Korrektur des Wurfs, vor festem Physiktakt | 0 von 272 |
+| Alle neun Eingabe- mit allen neun Bildraten, 22 032 Würfe | nicht erhoben | 0 von 272 |
+
+Elf Wege trafen durchgehend den Karton und 81 den Sessel. 80/40 blieb frei, 90/65 traf den Sessel und 100/35 den Karton. Maximale Streuung des Abwurftempos (Maximum geteilt durch Minimum minus eins) **0,0588 %**, Abweichung in Höhen- und Seitenwinkel jeweils **unter 0,00001°**. Für jedes der drei Materialien gab es einen langsamen, einen schnellen und einen gebogenen Zug mit je 81 Frequenzpaaren. Alle 729 Zusatzwürfe blieben innerhalb von 1 % und 1°.
+
+| Weg links/oben | Ziel | Tempo in Spieleinheiten/s | Höhenwinkel | Tiefe hinter der Öffnung | Seitlicher Spielraum |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 90/35 | Karton | 752,4474–752,8897 | 8,5810° | 0,2410–1,5615 | 26,7830–30,2530 |
+| 140/120 | Sessel | 1240,9582–1241,6877 | 18,0705° | 0,0051–1,6915 | 73,8562–77,7305 |
+
+Die Abstände gelten am Ende des ersten Bildes mit registriertem Versteck. Die Tiefe misst den Weg über die Eintrittslinie, der seitliche Spielraum den Abstand zur näheren Grenze in x. Bei 120 Bildern/s betrugen die Tiefen 0,2410–0,3154 bzw. 0,0051–0,4456. Besonders der zweite Weg bleibt knapp. Schon geringfügig andere Fingerwege können ein anderes Ergebnis liefern. Keine Öffnung wurde verändert.
+
+**Grenzfälle ausserhalb der 272 Wege.** Bei einer zusätzlichen Suche in Schritten von 0,01 Spieleinheiten traf 89,92/35 mit 45 und 75 Hz den Karton und blieb bei den sieben übrigen Eingaberaten frei. Bei 140/120,35 verfehlte nur die Eingabe mit 45 Hz den Sessel. Beide Proben liefen mit 120 Bildern/s. Zwischen zwei Abtastungen bleibt der genaue Weg unbekannt.
+
+**Wurf.** `game.js` ordnet gebündelte Pointer-Ereignisse nach Zeit und entfernt doppelte Endpunkte. `TedBall.move` bewahrt absolute Punkte samt Stützpunkt vor den letzten 100 ms echter Bewegung. Lineare Interpolation allein liess noch die zwei Tabellenfälle schwanken. Bei gleichgerichteter Bewegung mit vergleichbaren Zeitabständen schätzt `windowStart` die Krümmung aus drei Punkten. Bei Umkehr, grossen Zeitunterschieden oder drohendem Überschwingen bleibt die Interpolation linear. Bis 50 ms Ruhe bleibt der Impuls erhalten, bis 95 ms klingt er aus. Der Faktor 940, die Mindestdauer 18 ms, die Obergrenze 1810 und die Tippgrenze unter neun Einheiten bleiben erhalten. `TedBall.update` nimmt Restzeit bis zum nächsten festen 1/120-Sekunden-Schritt mit. Das verhindert, dass die Bildrate den Zeitpunkt des ersten Abprallers verändert.
+
+**Nähe.** Die echten Canvas-Handler liefen mit kontrollierter Kopftrefferfläche. Bei 20, 30, 60, 120 und 240 Hz Eingabe und 30, 60 und 120 Bildern/s führten alle 45 geraden, senkrechten und diagonalen Züge über 120 Einheiten in 200 ms zu einem Tipp und zwei Streichelreaktionen. Angerechnet wurden jeweils 0,200 s. Schnurrbeginn nach 71–100 ms, Halten bei leichtem Zittern nach 471–500 ms. Bei gleicher Ausgangsstimmung (Nähe 0,8, Gesellschaft 0,75) zog sich Ted nach 4,892–4,900 s Streicheln bzw. 3,746–3,767 s Kraulen zurück. Zwei kurze bestätigte Wenden lösen Kraulen aus. `petFor` gewichtet die Kontaktdauer dabei mit 1,35. Abbruch, Verlust der Pointer-Erfassung, Verlassen, Wiederaufnahme, Pause, zweiter Finger und Vorrang von Ball, Körper und Futter wurden separat geprüft.
+
+**Pfote.** Bei Seed 96 und 1360 × 800 lag die nähere Zone beim dritten Stopp früher 56 Einheiten entfernt (5,70 s). Nun überschneiden sich die Radien um 11,57 Einheiten (5,05 s bei 60 Hz, mit dem nominalen Ballradius). `TedMotion.forepaw` begrenzt die Bewegung ab der belasteten Schulter. `touches` prüft die relative Bahn mit Teppichtiefe und Höhe sowie die Projektion. 228 Stopps und Schläge ohne Zeichnen bei beiden Formaten, allen drei Materialien, 30/60/120 Hz und beiden Bewegungseinstellungen hatten einen grössten vorzeichenbehafteten Abstand von −2,06. Links und rechts traten auf, Kontaktzeiten blieben bei reduzierter Bewegung gleich. Der separate Zeichentest verglich Pfotenpunkt und Zone. Pro Schlag gab es genau einen Aufruf des Materialeffekts und keine Positionsänderung durch den Impuls.
+
+### Browser · A1–A5, A7–A8, M1, M9, P1–P5, T1–T4 und T6–T8 im geprüften Umfang bestanden
+
+Die Browserprüfungen verwenden `window.onTalkingTedReady` in isolierten Profilen. Chrome 159.0.8154.108 prüfte den Einstieg über den Katalog, die direkte URL unter `/spasswebsite/`, Maus und emulierte Touch-Eingaben in 1920 × 1080, 1366 × 768, 360 × 800, 390 × 844, 412 × 915, 844 × 390 und 768 × 1024. Einzelne und gebündelte Eingaben lieferten in den drei Gestenansichten dieselben Komponenten (−584,374 / −117,801 / 176,701). Geprüft wurden auch Halten per Maus, zweiter Finger, Abbruch, Pause, stummgeschaltete Kanäle, weniger Bewegung, Einstellungen nach Neuladen, kurze und lange Antworten, sofortiger Neuanruf, Ablehnung des Mikrofons und die 50 Entscheidungsmöglichkeiten im ergänzenden Modelltest.
+
+**Drei Minuten bei 1366 × 768.** Die abschliessende Fassung mit festem Physiktakt erreichte 10 787 Bilder, durchschnittlich 59,92 FPS und 18,1 ms im 95. Perzentil. Gleichzeitig aktiv waren höchstens fünf Audioobjekte und eine Sprechstimme. Der Cache enthielt maximal 26 Puffer. Ein Zeitlimit beim Warten auf eine Entscheidung in einem Vorlauf bei 390 × 844 trat bei Wiederholung und in den vollständigen Durchläufen nicht mehr auf. Beim Verlassen des Katalogs meldete der lokale Testserver abgebrochene Verbindungen (WinError 10053). Chrome erfasste keine Konsolen-, HTTP- oder Skriptfehler. Der lokale Start aus der entpackten ZIP mit gesperrtem Netzwerk bestand einschliesslich Telefon, Sprache und Gesten.
+
+Die Bildserie mit `--shots` zeigt bei jeder Ballsorte einen Schritt vor dem ersten Schlag, den Schlag und 100 ms danach. Die Spieluhr wurde dazu in Schritten von 1/120 s geführt. Bei 1366 × 768 mit Gummi sank der projizierte Abstand von +1,87 auf −3,62, die horizontale Geschwindigkeit wechselte von −107,65 auf +716,92 und blieb auch nach 100 ms bei +716,92. Der Browser zeichnete die echte Szene. Bei der Sichtkontrolle verdeckten anfangs Karton bzw. Entscheidungstaste Teile des Gesichts und der Ballbahn. Nach dem Ändern der Zeichenreihenfolge und der Tastenposition waren Pfotenrand und Ball gemeinsam sichtbar.
+
+**Reichweite.** Bei 60 Hz Eingabe und 120 Hz Physik kam ein mittlerer quadratischer Zug von 120/65 in 200 ms mit Wolle im breiten Modell nach 154,21 statt 211,32 Einheiten erstmals auf dem Boden an. Die Scheitelhöhe sank von 10,45 auf 7,67. Der Sessel blieb erreichbar. Beim schnellen hohen Wurf 180/140 blieben 738,18 und 98,14 erhalten. Darum blieb die Verstärkung unverändert. Zusätzlich wurden vier von Hand festgelegte ungleichmässige Mauswege über Chrome in beiden Formaten mit allen Materialien abgespielt. Im breiten Zimmer rollten Wolle, Schelle und Gummi beim sanften Zug in 1,2 s rund 51, 98 und 78 Einheiten weit. Der hohe Zug erreichte 98,83 Einheiten Höhe und 746,56 Einheiten bis zur ersten Landung. Nach 130 ms Halten war das Abwurftempo null. An einer Möbelkante kann der fallende Ball anschliessend abgelenkt werden.
+
+**Ton und Offline-Spiel.** Der Test mit virtuellem WAV-Eingang lief in Chrome auf dem Desktop, mit emulierter Mobilansicht und entpackt ohne Netz. Automatische und manuelle Wiedergabe, Stopp und Freigabe der Spuren bestanden. Unter HTTP gab es je eine Telefonantwort und bei beiden Pegelprüfungen den Spitzenwert 1. Der separate Firefox-Test (155.0) prüfte über HTTP alle 282 WAV-Dateien einschliesslich Mundspuren sowie bei HTTP- und Dateistart die simulierten Audiozustände. Die Zuordnungen in `lines.js`, die Sprachdateien und die Schlüssel `talking-ted.settings.v1` und `talking-ted.sprueche.v1` blieben unverändert.
+
+Der Download aus den Einstellungen war bytegleich mit der neu gepackten ZIP. `--check` verglich jede der 359 Dateien. Im Zusatzlauf wurde die Ansicht beim Ziehen von 390 × 844 auf 844 × 390 gedreht. Drei Materialwechsel per Touch, das Wegziehen langsam abgelegter Wolle unter der Pfote und der Wechsel ins Schlafzimmer bei aktivem Griff bestanden. Ein erster Versuch mit frei laufendem Ball hatte innerhalb von 8,5 s keine Haltegeste erreicht. Der gezielte Versuch legte das Knäuel deshalb langsam ab.
+
+### Reproduzieren und Änderungen · A9, D1–D4
+
+Die Befehle starten im Projektstamm. Die ZIP entstand in einer temporären Arbeitskopie und wurde danach im Checkout mit `--check` gegen die Spieldateien geprüft. Unter Windows kam der Interpreter `python` zum Einsatz. Mit `--shots` und einem Ausgabeordner erzeugt der Browserlauf zusätzlich die Kontaktbilder. Die Tests nutzen simulierte Medien. Die Grenzsuche in Hundertstelschritten und die frei gewählten Mauswege waren ergänzende Einzelprüfungen.
+
+```sh
+node --test tests/talking-ted-ball.test.cjs tests/talking-ted-life.test.cjs tests/talking-ted-motion.test.cjs tests/talking-ted-decision.test.cjs
+python -B -X utf8 tools/talking-ted-offline.py
+python -B -X utf8 tools/talking-ted-offline.py --check
+python -B -X utf8 tests/talking-ted.browser.py --minutes 3 --zip
+python -B -X utf8 tests/talking-ted-mic.browser.py --zip
+python -B -X utf8 tools/talking-ted-audio-test.py --browser firefox
+```
+
+Im Spielordner änderten sich `game.js`, `life.js`, `ball.js`, `motion.js`, `cat.js`, `room.js`, `audio.js`, `ui.js`, `style.css`, `index.html`, `README.md` und dieser Bericht. Dazu kommen die drei erweiterten Node-Testdateien, `tests/talking-ted.browser.py` und `talking-ted.zip`. Der Vergleich verwendet die geprüften Ausgangsdateien einschliesslich der im lokalen Git-Index noch fehlenden Dateien. An anderen Spielen, am Katalog und am Packwerkzeug gab es für diesen Auftrag keine Änderungen.
+
+### Gerät und Grenzen
+
+**Nicht geprüft** wurden ein physisches Smartphone, echte Finger- und Stifteingaben, ein physisches Mikrofon, der native Freigabedialog und die akustische Wirkung über Lautsprecher. Die Kalibrierung verwendet vorgegebene Zeigerwege und Sichtkontrollen. Die Ergebnisse zur Bildrate gelten nur für diese Windows-Testumgebung. Keine Veröffentlichung und kein Push.
 
 ## Update vom 18. Dezember 2026 · Raumwahl, Entscheidungen und Futtergeräusche
 
@@ -119,4 +186,4 @@ Mit `--shots` und einem Verzeichnis schreibt der letzte Test zusätzliche Screen
 | Material | `talking-ted/art/`, `audio/`, `credits/`, `previews/`, `assets/thumbnails/talking-ted.webp` und `assets/thumbnails/720/talking-ted.webp` |
 | Katalog und Dokumentation | `index.html`, `GAME_REFERENCES.md`, `GAME_DESIGN.md`, `CHARACTERS.md`, `ASSET_GUIDE.md` sowie `README.md`, `AUDIO.md`, `BILDER.md` und `PRUEFBERICHT.md` im Spielordner |
 | Tests und Werkzeuge | `tests/catalog-browser.py`, `tests/talking-ted.browser.py`, `tests/talking-ted-mic.browser.py`, `tests/talking-ted-ball.test.cjs`, `tests/talking-ted-life.test.cjs`, `tests/talking-ted-motion.test.cjs`, `tests/talking-ted-decision.test.cjs`, `tools/talking-ted-futter.py`, `tools/talking-ted-audio.py`, `tools/talking-ted-audio-produce.py`, `tools/talking-ted-audio-test.py` und `tools/talking-ted-offline.py` |
-| Download | `talking-ted.zip` im Repository-Stamm, 359 Dateien, 26 875 232 Bytes, SHA-256 `a83e00034c0202ccbcf5c1d7f2e7361303d3001e06b3122202f2280b20ae3af0` |
+| Download | `talking-ted.zip` im Repository-Stamm, 359 Dateien, 26 880 200 Bytes, SHA-256 `39373f0105a056d8157652a296bdd5dd6860117ebd4b8dc23662a15983727ff9` |

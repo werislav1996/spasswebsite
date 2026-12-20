@@ -46,7 +46,7 @@
     }
     if(paused)return;
     audio.unlock();
-    if(drag?.ball)cancel();
+    if(drag)cancel();
     life.act(action);
   });
   life=new TedLife(audio,ui,ball);
@@ -60,6 +60,7 @@
     ball.layout(layout.ball);
   }
   function cancel(){
+    if(drag?.pet)life.stopPet();
     drag=null;ball.cancel();
   }
   function pause(){
@@ -77,9 +78,19 @@
     if(paused){life.stopPet();audio.pause(!modal);life.echoAt=0;}
     else{audio.resume();if(ready)id=requestAnimationFrame(frame);}
   }
-  function position(e){
-    const rect=canvas.getBoundingClientRect();
-    return {x:(e.clientX-rect.left-rect.width/2)*1000/rect.height,y:(e.clientY-rect.top)*1000/rect.height};
+  function position(e,rect=canvas.getBoundingClientRect()){
+    const stamp=Number.isFinite(e.timeStamp)?e.timeStamp:performance.now();
+    return {x:(e.clientX-rect.left-rect.width/2)*1000/rect.height,y:(e.clientY-rect.top)*1000/rect.height,
+      t:stamp>1e12?stamp-performance.timeOrigin:stamp};
+  }
+  // Auch auf Geräten ohne getCoalescedEvents bleiben Aufsetzen, Weg und Loslassen auf derselben Uhr.
+  function samples(e){
+    const rect=canvas.getBoundingClientRect(),end=position(e,rect);
+    const points=(e.getCoalescedEvents?.()||[]).map(v=>position(v,rect)).sort((a,b)=>a.t-b.t);
+    const last=points.at(-1);
+    if(!last||last.x!==end.x||last.y!==end.y)points.push(end);
+    else if(last.t===end.t)points[points.length-1]=end;
+    return {points,end};
   }
   function actionAt(x,y){
     if(life.stuck)return 'help';
@@ -92,48 +103,91 @@
     if(body==='tail'&&['carrot','dry','wet','water'].includes(item))return item;
     return body?'@'+body:item;
   }
+  function beginPet(d,p,part,style){
+    d.path={from:p,tip:p,part,distance:0,turn:-Infinity,rub:false,at:p.t,counted:p.t};
+    life.pet(part,style,Math.sign(p.x-cat.s.x)||1);
+  }
+  function trace(path,p){
+    const {from,tip}=path,dx=p.x-tip.x,dy=p.y-tip.y;
+    const step=Math.hypot(dx,dy);
+    if(step<3)return;
+    // Erst acht Einheiten zurück entlang der letzten Strecke bestätigen die Wende.
+    // Das Skalarprodukt funktioniert auch bei einer senkrechten Bewegung.
+    const ux=tip.x-from.x,uy=tip.y-from.y,length=Math.hypot(ux,uy);
+    const back=-(dx*ux+dy*uy)/Math.max(1,length);
+    if(length>=8&&back>.6*step){
+      if(back<8)return;
+      path.from=tip;
+      path.rub=length<=60&&p.t-path.turn<=320;
+      path.turn=length<=60?p.t:-Infinity;
+    }else if(length>60||p.t-path.turn>320){
+      path.rub=false;
+    }
+    path.distance+=step;
+    path.tip=p;
+  }
+  function petAt(d,p,moving){
+    if(d.path&&!life.touch){d.pet=false;return;} // Ted hat sich zurückgezogen.
+    if(!d.path&&!moving)return;
+    const path=d.path;
+    if(path&&p.t>path.counted){
+      life.petFor((p.t-path.counted)/1000,path.rub,path.part);
+      path.counted=p.t;
+      if(!life.touch){d.pet=false;return;}
+    }
+    const hit=cat.hit(p.x,p.y);
+    if(!hit){life.stopPet();d.path=null;return;}
+    if(!path){beginPet(d,p,hit,'stroke');return;}
+    path.part=hit;
+    if(moving)trace(path,p);
+    const still=p.t-path.tip.t>=470;
+    if(p.t-path.at<(still?140:67)||(!still&&path.distance<14))return;
+    const style=still?'hold':path.rub?'rub':'stroke';
+    if(still){path.from=path.tip;path.turn=-Infinity;path.rub=false;}
+    const offset=(p.x-cat.s.x)/cat.s.scale;
+    const side=hit==='head'?Math.max(-1,Math.min(1,(offset-cat.headX)/125)):Math.sign(offset)||1;
+    life.pet(hit,style,side);
+    path.at=p.t;path.distance=0;
+  }
   canvas.addEventListener('pointerdown',e=>{
-    if(!ready||!life.view||paused||drag||e.button!==0)return;
+    if(!ready||!life.view||paused||drag||e.button!==0||e.isPrimary===false)return;
     e.preventDefault();audio.unlock();canvas.setPointerCapture(e.pointerId);
-    const {x,y}=position(e);
+    const p=position(e),{x,y,t}=p;
     life.point(x,y);
     const a=actionAt(x,y);
-    drag={id:e.pointerId,x,y,distance:0,part:a.slice(1),start:life.time,at:life.time,
-      ball:a==='throw',pet:a.startsWith('@')};
+    drag={id:e.pointerId,p,ball:a==='throw',pet:a.startsWith('@')};
     if(drag.ball){
       if(life.scene!=='ball')life.enter('ball');
-      ball.down(x,y);
+      ball.down(x,y,t);
     }else if(drag.pet){
-      life.pet(drag.part,'tap',Math.sign(x-cat.s.x)||1);
+      beginPet(drag,p,a.slice(1),'tap');
     }else if(a==='dismiss')life.enter('idle');
     else if(a==='scratch'){audio.fx('scratch',x/layout.half);life.say('kratzen');}
     else if(a)life.act(a);
   });
+  function follow(e,up){
+    const {points,end}=samples(e);
+    for(const p of points){
+      const {x,y,t}=drag.p;
+      if(p.t<t||p.t===t&&p.x===x&&p.y===y)continue;
+      life.point(p.x,p.y);
+      if(drag.ball&&(!up||p!==end))ball.move(p.x,p.y,p.t);
+      if(drag.pet)petAt(drag,p,true);
+      drag.p=p;
+    }
+    if(up&&drag.ball)life.releaseToy(end.x,end.y,Math.max(end.t,drag.p.t));
+    if(up&&drag.pet&&end.t>drag.p.t)petAt(drag,end,false);
+  }
   canvas.addEventListener('pointermove',e=>{
     if(!ready||!life.view||paused||(drag&&e.pointerId!==drag.id))return;
+    if(drag){follow(e,false);return;}
     const {x,y}=position(e);
     life.point(x,y);
-    if(!drag){canvas.style.cursor=actionAt(x,y)?'pointer':'default';return;}
-    if(drag.ball)ball.move(x,y);
-    if(drag.pet){
-      const dist=Math.hypot(x-drag.x,y-drag.y);
-      drag.distance+=dist;
-      if(drag.distance>14&&life.time-drag.at>.067){
-        const hit=cat.hit(x,y);
-        if(hit){
-          const direction=Math.sign(x-drag.x);
-          const reversing=drag.dir&&direction!==drag.dir;
-          drag.dir=direction;drag.part=hit;
-          life.pet(hit,reversing||dist<17?'rub':'stroke',Math.sign(x-cat.s.x)||1);
-          drag.at=life.time;drag.distance=0;
-        }
-      }
-    }
-    drag.x=x;drag.y=y;
+    canvas.style.cursor=actionAt(x,y)?'pointer':'default';
   });
   canvas.addEventListener('pointerup',e=>{
     if(e.pointerId!==drag?.id)return;
-    if(drag.ball){const {x,y}=position(e);life.releaseToy(x,y);}
+    follow(e,true);
     drag=null;
   });
   for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{
@@ -147,7 +201,7 @@
   window.addEventListener('pagehide',e=>{
     stopTest();
     if(e.persisted){audio.listen(null);blurred=true;pause();}
-    else{cancelAnimationFrame(id);audio.close();}
+    else{cancel();life.stopPet();cancelAnimationFrame(id);audio.close();}
   });
   window.addEventListener('pageshow',e=>{if(e.persisted){blurred=false;pause();}});
   function frame(stamp){
@@ -155,10 +209,7 @@
     const elapsed=last?(stamp-last)/1000:1/60;
     const dt=Math.min(.083,elapsed);
     last=stamp;
-    if(drag?.pet&&life.time-drag.start>.47&&life.time-drag.at>.14){
-      if(cat.hit(drag.x,drag.y))life.pet(drag.part,'hold',Math.sign(drag.x-cat.s.x)||1);
-      drag.at=life.time;
-    }
+    if(drag?.pet)petAt(drag,{...drag.p,t:stamp},false);
     const v=life.step(dt,layout);
     cat.step(dt,v);
     room.draw(v,dt,cat,ball);

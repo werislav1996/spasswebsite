@@ -75,7 +75,7 @@
         c.fillStyle=g;c.fillRect(x,y,w,h);
       });
       this.legs={front:leg(body,[817,0,252,620]),side:leg(art.walk,[446,396,218,356]),
-        back:leg(art.walk,[60,396,228,356])};
+        back:leg(art.walk,[60,396,228,356]),toes:leg(body,[830,468,225,150])};
       this.zones=[];
       this.time=0; this.blinkAt=1.65; this.blinkStart=-2; this.blinkTime=.3;
       this.flicks=[{at:1.6,start:-2},{at:2.9,start:-2}];
@@ -118,6 +118,9 @@
         if(k==='roll'&&s[k]<-PI&&value>-.5)s[k]+=tau;
         s[k]=mix(s[k]??value,value,1-exp(-dt*speed));
       }
+      // Beim Greifen ist die Pfote bereits in den Physikschritten geführt.
+      // Ein zweiter Positionsfilter würde den Rumpf hinter dem Treffer zurücklassen.
+      if(v.hunt)Object.assign(s,{x:v.x,y:v.y,scale:v.scale,jump:0,roll:0});
       this.prone=mix(this.prone,['curl','side'].includes(v.pose)?1:0,1-exp(-dt*7.5));
       const target=poses[v.pose]||poses.sit;
       for(let i=0;i<r.length;i++)r[i]=mix(r[i],target[i],1-exp(-dt*(v.quick?10:5.6)));
@@ -130,6 +133,7 @@
       this.rhythm={breath,pace,amount,blink};
       const answer = v.sign*Math.sin(v.answer*PI*3.6)*sin(v.answer*PI);
       this.headX=r[0]+lean+pace*3+(v.sign<0?answer*21:0)+s.shake*6*sin(t*28);
+      if(v.hunt)this.headX+=v.hunt.shift*.66;
       this.headY=r[1]-breath*3+s.lookY*7+s.dip*55-s.chin*18+(v.sign>0?answer*17:0)+abs(pace)*5+v.voice.open*2;
       this.headY+=this.sink+8*s.chew-17*s.flight;
       this.headA=.055*weight+.064*s.chewSide+.067*s.extension+r[2]+s.tilt + s.lookX*.068 + s.press*.12 + (v.sign<0?answer*.15:0)+sin(t*1.48)*.014*amount;
@@ -141,6 +145,12 @@
         y:this.ground+(this.headY+12+pass*174)*s.scale,hand:s.hand};
       this.feet=[0,1].map(i=>{
         const side=i?1:-1,load=s['knead'+i],lift=s['knead'+(1-i)];
+        if(v.hunt){
+          const p=v.hunt;
+          if(side===p.side)return {x:(p.x-s.x)/s.scale,y:(p.y-this.ground)/s.scale,load,p};
+          // Das Gegenbein trägt den Rumpf bis zum Ende des Schlags.
+          return {x:side*72,y:0,load};
+        }
         const x=r[8+i*2]+side*(pace*38+s['paw'+i]*37+load*8+14*s.flight);
         const y=r[9+i*2]-max(0,side*pace)*48-s['paw'+i]*90+load*13-lift*43
           -s.flight*41+74*s.extension;
@@ -273,7 +283,7 @@
         ox=x;oy=y;
       }
     }
-    limb(c,side,x,y,toX,toY,front) {
+    limb(c,side,x,y,toX,toY,front,paw) {
       const d=hypot(toX-x,toY-y);
       const a=atan2(x-toX,toY-y);
       const coat=this.art.body;
@@ -283,8 +293,8 @@
       } else {
         // Zweigliedrige Kette. Schulter und Pfote sind die Ziele, der Ellbogen knickt aussen ab.
         // Erst beim hohen Greifen beugt sich das Handgelenk nach oben.
-        const ex=mix(x,toX,.5)+side*(front?32:43*flex);
-        const ey=front?max(y,toY-53)+min(72,abs(toY-y)*.63+18):
+        const ex=mix(x,toX,.5)+side*(paw?18+34*flex:front?32:43*flex);
+        const ey=paw?mix(y,toY,.5)+39*flex:front?max(y,toY-53)+min(72,abs(toY-y)*.63+18):
           mix(y,toY,.48)+52*ease(1-(toY-y)/95);
         const upper=atan2(x-ex,ey-y),lower=atan2(ex-toX,toY-ey);
         const arm=(img,angle,px,py,H,W)=>{
@@ -292,11 +302,16 @@
         };
         arm(this.upper,upper,(x+ex)/2,(y+ey)/2,hypot(x-ex,y-ey)+47,90);
         const offset=front?0:19;
-        const forearm=()=>arm(this.forearm,lower,(ex+toX)/2+sin(lower)*offset,
-          (ey+toY)/2-cos(lower)*offset,hypot(ex-toX,ey-toY)+56,88);
+        const forearm=()=>{
+          arm(paw?this.legs.front:this.forearm,lower,(ex+toX)/2+sin(lower)*offset,
+            (ey+toY)/2-cos(lower)*offset,hypot(ex-toX,ey-toY)+(paw?39:56),88);
+          // Die Zehen behalten beim Beugen ihre Länge und liegen auf dem Knäuel.
+          if(paw)arm(this.legs.toes,lower*.27,toX,toY-3,68,86);
+        };
         if(front)front.push(forearm);else forearm();
       }
-      this.zone(side<0?'paw0':'paw1',toX,toY-15,47,50,a);
+      if(paw)this.zone(side<0?'paw0':'paw1',toX,toY,paw.r/this.s.scale,paw.r/this.s.scale);
+      else this.zone(side<0?'paw0':'paw1',toX,toY-15,47,50,a);
     }
     circle(c,v){
       // Das Gewicht wandert um die vier Auftrittspunkte. Während des Bodenkontakts
@@ -370,6 +385,7 @@
     }
     draw(c,v,handset) {
       this.zones.length=0;
+      this.overBall=null;
       const s=this.s,t=this.time,r=this.rig;
       if(s.alpha<.01)return;
       c.save();c.globalAlpha*=s.alpha;
@@ -394,7 +410,7 @@
       if(prone<.997){
         c.save();c.globalAlpha*=1-prone;
         const w=r[6]*1.32+breath*4+this.sink*.35, h=r[7]*1.11+breath*5-this.sink;
-        c.translate((s.knead1-s.knead0)*10,-s.flight*24);
+        c.translate((s.knead1-s.knead0)*10+(v.hunt?.shift||0),-s.flight*24);
         c.translate(r[3]+wiggle*.57,-h*.49-24*s.run); c.rotate(r[5]*.19);
         c.drawImage(this.art.seated,-w/2,-h/2,w,h);c.restore();
       }
@@ -410,8 +426,9 @@
       for(let i=0;i<2;i++){
         const side=i?1:-1;
         const reach=s['paw'+i];
-        let {x,y}=this.feet[i];
-        const ax=side*65+r[3]*.22+r[0]*.28,ay=min(-128,r[4]-63)+this.sink;
+        let {x,y,p}=this.feet[i];
+        const ax=p?(p.ax-s.x)/s.scale:side*65+r[3]*.22+r[0]*.28+(v.hunt?.shift||0);
+        const ay=p?(p.ay-this.ground)/s.scale:min(-128,r[4]-63)+this.sink;
         if(prone>.98&&reach<.02){
           this.zone(i?'paw1':'paw0',i?-61:-162,-10,52,30);continue;
         }
@@ -427,9 +444,9 @@
           x=mix(x,this.headX+53,s.groom);y=mix(y,this.headY+110,s.groom);
         }
         if(y>-8&&s.flight<.08)shadow(c,x,4,61,14,.8);
-        const front=grip>.12||i===1&&s.groom>.15;
+        const front=p||grip>.12||i===1&&s.groom>.15;
         c.save();c.globalAlpha*=clamp(1-prone*(1-reach));
-        this.limb(c,side,ax,ay,x,y,front?paws:null);
+        this.limb(c,side,ax,ay,x,y,front?paws:null,p);
         c.restore();
       }
       this.tail(c,true);
@@ -437,8 +454,12 @@
       c.restore();
       handset(this.receiver);
       if(paws.length){
-        c.save(); c.translate(s.x,this.ground);c.scale(s.scale,s.scale);c.globalAlpha=s.alpha;
-        for(const draw of paws)draw(); c.restore();
+        const paint=()=>{
+          c.save(); c.translate(s.x,this.ground);c.scale(s.scale,s.scale);c.globalAlpha=s.alpha;
+          for(const draw of paws)draw(); c.restore();
+        };
+        if(v.hunt)this.overBall=paint;
+        else paint();
       }
     }
   }

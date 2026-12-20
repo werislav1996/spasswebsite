@@ -210,6 +210,138 @@ def direct_objects(page, touch):
     assert page.evaluate("new Set(lines.slice(-6)).size===6 && g.audio.speech.line.id===lines.at(-1)")
 
 
+def gestures(page, touch):
+    """Gleicher Wurf als einzelne und als gebündelte DOM-Ereignisse."""
+    page.evaluate("g.life.enter('idle');g.life.pose='lounge';g.life.next=90")
+    page.locator("#options").click()
+    for name in ("voice", "cat", "room", "fx"):
+        page.locator(f'[data-setting="{name}"]').fill("0")
+    page.locator('[data-setting="reduce"]').check()
+    page.locator("#done").click()
+    page.wait_for_function("g.life.view.scene==='idle' && g.life.age>.6 && !g.audio.paused")
+    # Ein inaktiver Web-Audio-Kanal muss seinen Gain-Wert nicht fortschreiben.
+    page.evaluate("g.audio.unlock();g.audio.fx('bounce')")
+    page.wait_for_function("g.audio.channels.fx.gain.value<.001")
+    assert page.evaluate("""g.ui.settings.reduce && Object.values(g.audio.levels).every(v=>v===0)
+        && Object.values(TedLines).flat().length===282 && !micCalls""")
+    result = page.evaluate("""pointerType=>{
+      const {life,cat,ball,audio}=g, canvas=document.querySelector('#stage');
+      const rect=canvas.getBoundingClientRect(), k=rect.height/1000;
+      const stamp=performance.now();
+      function event(type,x,y,t,id=1,batch){
+        const e=new PointerEvent(type,{pointerId:id,pointerType,isPrimary:id===1,button:0,bubbles:true,
+          clientX:rect.left+rect.width/2+k*x,clientY:rect.top+k*y});
+        Object.defineProperty(e,'timeStamp',{value:stamp+t});
+        Object.defineProperty(e,'getCoalescedEvents',{value:batch?()=>batch:undefined});
+        return e;
+      }
+      const send=(...args)=>canvas.dispatchEvent(event(...args));
+      function swipe(bundled,pause=50){
+        life.enter('idle');
+        const {x,y}=ball;
+        send('pointerdown',x,y,0);
+        const path=[[x-5,y-4,55],[x-25,y-7,130],[x-75,y-54,200]];
+        if(bundled){
+          // Vertauschte Reihenfolge inklusive des äusseren Endpunkts.
+          const batch=[2,0,1].map(i=>event('pointermove',...path[i]));
+          send('pointermove',...path[2],1,batch);
+        }else for(const p of path)send('pointermove',...p);
+        send('pointerup',x-75,y-54,200+pause);
+        return [ball.vx,ball.vy,ball.vz];
+      }
+      // Synthetische Pointer besitzen im Browser keine Capture-ID.
+      canvas.setPointerCapture=()=>{};
+      try{
+        life.mood.cuddle=.9;life.mood.patience=1;
+        const head=cat.zones.find(z=>z.kind==='head'), {x}=head,y=head.y-25;
+        send('pointerdown',x-23,y,0);
+        const tap=life.touch?.style;
+        send('pointerdown',ball.x,ball.y,10,2);
+        send('pointerup',ball.x,ball.y,20,2);
+        send('pointermove',x,y,80);
+        send('pointermove',x+23,y,160);
+        const stroke=life.touch?.style;
+        send('pointermove',x,y,240);
+        send('pointermove',x+23,y,320);
+        const rub=life.touch?.style, purr=life.purring && audio.wanted.has('purr');
+        send('pointermove',0,5,340);
+        const clean=()=>!life.touch&&!life.purring&&!audio.wanted.has('purr')&&!audio.loops.has('purr');
+        const left=clean();
+        send('pointerup',0,5,350);
+        send('pointerdown',x-30,y,360);
+        send('pointermove',x+30,y,450);
+        const resumed=life.purring;
+        send('pointercancel',x+30,y,460);
+        const cancelled=clean() && life.scene==='idle';
+        const single=swipe(false), batch=swipe(true), drop=swipe(true,120);
+        life.enter('idle');
+        send('pointerdown',ball.x,ball.y,0);
+        send('pointermove',ball.x-50,ball.y-165,100);
+        const dragged=!!ball.drag && ball.z>0;
+        document.querySelector('#options').click();
+        send('pointerup',ball.x,ball.y,105);
+        return {tap,stroke,rub,purr,left,resumed,cancelled,single,batch,drop,dragged,
+          paused:audio.paused && !ball.drag && !ball.power && !ball.vz && !audio.voices.size};
+      }finally{ delete canvas.setPointerCapture; }
+    }""", "touch" if touch else "mouse")
+    assert [result.get(key) for key in ("tap","stroke","rub")] == ["tap","stroke","rub"], result
+    assert all(result.get(key) for key in ("purr","left","resumed","cancelled","dragged","paused")), result
+    vx,vy,vz = result["single"]
+    assert vx < -100 and vy < 0 < vz and result["batch"] == result["single"], result
+    assert result["drop"] == [0,0,0], result
+    page.locator("#done").click()
+    page.wait_for_function("!g.audio.paused && !g.ball.drag && !g.audio.wanted.has('purr')")
+    print("Gesten, Pause, stumm, weniger Bewegung", page.viewport_size, result["single"], flush=True)
+
+
+def contacts(page):
+    """Spieluhr in Einzelschritten. Der Browser zeichnet die Originalszene samt Bedienung."""
+    width = page.viewport_size["width"]
+    page.evaluate("window.dispatchEvent(new Event('blur'))")
+    for kind, name in enumerate(("wolle", "schelle", "gummi")):
+        page.evaluate("""kind=>{
+          const {life,cat,ball,room}=g;
+          function reset(){
+            life.enter('idle');
+            let seed=96;
+            ball.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+            life.mood.play=.32;
+            ball.kind=kind;
+            ball.layout(room.l.ball);
+            life.act('ball');
+          }
+          reset();
+          let n=0;
+          while(!ball.kicks && ++n<1200)life.step(1/120,room.l);
+          if(!ball.kicks)throw Error('Kein Pfotentreffer');
+          reset();
+          window.showStep=count=>{
+            for(let i=0;i<count;i++)cat.step(1/120,life.step(1/120,room.l));
+            room.draw(life.view,1/120,cat,ball);
+            const foot=ball.cat.foot;
+            const zone=cat.zones.find(z=>z.kind===(foot.side<0?'paw0':'paw1'));
+            const gap=Math.hypot(zone.x-ball.x,zone.y-ball.y)-zone.w-ball.r;
+            const el=document.elementFromPoint(innerWidth/2+ball.x*innerHeight/1000,ball.y*innerHeight/1000);
+            return {gap,kicks:ball.kicks,x:ball.x,vx:ball.vx,stage:el?.id,
+              error:Math.hypot(zone.x-foot.x,zone.y-foot.y),side:foot.side};
+          };
+          window.beforeKick=showStep(n-1);
+        }""", kind)
+        controls(page)
+        before = page.evaluate("beforeKick")
+        shot(page, f"pfote-{width}-{name}-1-vorher")
+        hit = page.evaluate("showStep(1)")
+        shot(page, f"pfote-{width}-{name}-2-kontakt")
+        after = page.evaluate("showStep(12)")
+        shot(page, f"pfote-{width}-{name}-3-danach")
+        assert [s["kicks"] for s in (before, hit, after)] == [0, 1, 1]
+        assert hit["gap"] <= 0 and hit["error"] < 1e-6 and hit["stage"] == "stage", hit
+        assert abs(hit["x"] - before["x"]) < 16 and abs(hit["x"] - after["x"]) > 8
+        print("Pfote", width, name, hit["side"], "Abstand und vx",
+              [(round(s["gap"], 2), round(s["vx"], 2)) for s in (before, hit, after)], flush=True)
+    page.evaluate("g.life.enter('idle');g.ball.random=Math.random;window.dispatchEvent(new Event('focus'))")
+
+
 def layouts(browser):
     for w, h in SIZES:
         touch = w < 900
@@ -255,6 +387,9 @@ def layouts(browser):
         direct_objects(page,touch)
         if w in (390, 1366):
             body_motion(page,touch)
+        if w in (390, 844, 1366):
+            gestures(page,touch)
+            contacts(page)
         assert not errors, errors
         print("Layout, Gegenstände, Sprüche, Anruf und Rückkehr", w, h, flush=True)
         page.close()
@@ -276,6 +411,13 @@ def points(page):
         assert point, name
         page.mouse.click(*point)
         assert page.evaluate("g.life.touch?.part") == name, (name, point, page.evaluate("g.life.touch"))
+        if name == "head":
+            # Echter gedrückter Mauszeiger ohne weitere Bewegungsereignisse.
+            start = page.evaluate("performance.now()")
+            page.mouse.down()
+            page.wait_for_function("g.life.touch?.style==='hold' && g.life.purring")
+            assert page.evaluate("performance.now()") - start >= 450
+            page.mouse.up()
         page.evaluate("g.life.stopPet();g.life.pose='lounge';g.life.patTime=0")
         page.wait_for_timeout(190)
     page.evaluate("g.life.mood.cuddle=.9;g.life.mood.patience=1")
@@ -454,6 +596,9 @@ def offline(browser):
         assert page.evaluate("g.life.phone && g.audio.speech.line.id===lines.at(-1)")
         action(page,"night")
         page.wait_for_function("g.room.night>.92")
+        place(page, "idle")
+        page.wait_for_function("g.room.night<.02")
+        gestures(page, False)
         page.close()
     print("Entpackte Offline-Fassung OK",flush=True)
 

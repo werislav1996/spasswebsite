@@ -317,7 +317,7 @@
       return {gain, frequency};
     }
 
-    fx(name, pan = 0, gain = 1) {
+    fx(name, pan = 0, gain = 1, bell = false) {
       if (this.closed || this.paused || !this.ctx && !this.local) return;
       if (this.voices.size > 22 && name !== 'hang') return;
       const v = this.start(channel(name), clamp(gain, 0, 2) * (mix[name] || 1), pan);
@@ -360,6 +360,10 @@
         noise(520, 180, .4, .24);
       } else if (name === 'laugh') {
         for (let i=0; i<3; i++) noise(520, 240, .19, .37, i*.145);
+      } else if (bell) {
+        // Ein kurzer Metallnachklang auf derselben Effektstimme wie der Anschlag.
+        tone(1940, 1925, .18, .102);
+        tone(3075, 3050, .115, .056, .009);
       } else if (name === 'bounce') {
         tone(184+Math.random()*36, 85, .104, .21);
       } else if (name === 'pick' || name === 'hang') {

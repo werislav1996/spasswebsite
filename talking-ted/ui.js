@@ -292,6 +292,7 @@
         control('night').querySelector('span').textContent = night ? 'Wohnzimmer' : 'Schlafzimmer';
       }
       if (state.ball !== ball) {
+        $('.dock').classList.toggle('playing', ball);
         control('ball').querySelector('span').textContent = ball ? 'Ball wechseln' : 'Ball';
       }
       if (state.away !== away || state.stuck !== stuck) {

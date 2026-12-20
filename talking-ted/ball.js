@@ -6,11 +6,47 @@
   const clamp = (n, low, high) => min(high, max(low, n));
   const unit = n => clamp(n, 0, 1);
   const ease = n => unit(n) ** 2 * (3 - 2 * unit(n));
+  const throwWindow = 100; // ms bis zur letzten tatsächlichen Bewegung
+  const eventTime = stamp => Number.isFinite(stamp) ? stamp : performance.now();
+
+  function windowStart(samples, t) {
+    const [a, b, c] = samples;
+    if (t <= a.t) return a;
+    const dt = b.t - a.t;
+    const f = unit((t - a.t) / max(.001, dt));
+    function coordinate(key) {
+      const step = b[key] - a[key];
+      const linear = a[key] + f * step;
+      // Bei stetiger Beschleunigung die Krümmung mit dem nächsten Punkt
+      // schätzen. An Wendepunkten, bei grossen Lücken und vor einem
+      // Überschwingen bleibt es bei der Geraden zwischen a und b.
+      if (!c || step * (c[key] - b[key]) <= 0) return linear;
+      const next = c.t - b.t;
+      if (next < dt / 2 || next > 2 * dt) return linear;
+      const bend = ((c[key] - b[key]) * dt / next - step) * dt / (c.t - a.t);
+      return abs(bend) <= abs(step) ? linear - f * (1 - f) * bend : linear;
+    }
+    return { x: coordinate('x'), y: coordinate('y') };
+  }
+
   const toys = [
     { name: 'Wollknäuel', r: 38, bounce: .33, brake: 282, sound: 'thud' },
     { name: 'Schellenball', r: 34, bounce: .56, brake: 146, sound: 'click' },
     { name: 'Gummiball', r: 36, bounce: .77, brake: 184, sound: 'bounce' },
   ];
+
+  // Nächster Punkt auf der relativen Bahn im selben Physikschritt. Neben
+  // der räumlichen Distanz muss auch die projizierte Pfotenkante passen.
+  function touches(a, b, p, q) {
+    if (!p || p.side !== q.side) return false;
+    const x = a.x - p.x, y = (a.floor - p.floor) / .56, z = a.height - p.height;
+    const dx = b.x - q.x - x, dy = (b.floor - q.floor) / .56 - y, dz = b.height - q.height - z;
+    const t = unit(-(x * dx + y * dy + z * dz) / max(.000001, dx * dx + dy * dy + dz * dz));
+    const u = x + t * dx, v = y + t * dy, w = z + t * dz;
+    // Etwas innerhalb des Fells bleiben, auch wenn der Ball beim Stups nachgibt.
+    const radius = b.r * .93 + q.r;
+    return hypot(u, v, w) <= radius && hypot(u, v * .56 - w) <= radius;
+  }
 
   class TedBall {
     constructor(audio, random = Math.random) {
@@ -20,6 +56,9 @@
       this.active = this.rolling = false;
       this.cat = this.drag = null;
       this.clock = this.angle = this.pan = 0;
+      this.remainder = 0;
+      this.size = 1;
+      this.play = .32;
       this.layout({ half: 850, top: 730, bottom: 845, chair: 280, sofa: -650 });
     }
 
@@ -49,7 +88,9 @@
         }
       }
       this.hidden = null;
-      if (this.mode === 'search') this.switch('chase');
+      if (this.cat) this.cat.foot = null;
+      if (this.mode === 'search' || this.mode === 'hold') this.switch('chase');
+      this.sweep = this.bell = this.retrieving = null;
       this.cancel();
     }
 
@@ -69,7 +110,7 @@
       this.hidden = null;
     }
 
-    start() {
+    start(sound = true) {
       if (this.active) {
         this.kind = (this.kind + 1) % toys.length;
         this.r = toys[this.kind].r * (this.half < 475 ? .94 : 1);
@@ -82,12 +123,16 @@
         this.age = 0;
         this.active = true;
       }
-      this.idle = this.kicks = this.cool = 0;
+      this.idle = this.kicks = this.cool = this.remainder = 0;
+      this.sweep = this.bell = this.retrieving = this.overhead = null;
       this.switch(this.cat ? 'chase' : 'watch');
       this.vx = this.x > 0 ? -540 : 540;
       this.vy = -35;
       this.vz = 310;
-      this.sound(1);
+      if (sound) {
+        this.sound(1);
+        this.listenForBell();
+      }
     }
 
     stop() {
@@ -100,6 +145,11 @@
     switch(mode) {
       this.mode = mode;
       this.timer = 0;
+      if (mode !== 'stalk') this.sweep = null;
+      if (mode === 'chase' || mode === 'search') {
+        this.cat.foot = null;
+        this.cat.pawSide = Math.sign(this.x - this.cat.x) || 1;
+      }
       if (mode === 'return' || mode === 'leap') {
         this.from = { ...this.cat };
         this.to = mode === 'leap' ? {
@@ -117,10 +167,11 @@
           (this.hidden && abs(x - this.x) < 90 && abs(y - this.top) < 90)));
     }
 
-    down(x, y) {
+    down(x, y, stamp) {
       if (!this.hit(x, y)) return false;
-      if (!this.active) this.start();
+      if (!this.active) this.start(false);
       this.idle = this.kicks = this.vx = this.vy = this.vz = 0;
+      this.retrieving = this.overhead = this.bell = null;
       this.hidden = null;
       this.hide = 0;
       if (this.cat && this.mode !== 'leap') this.switch('chase');
@@ -130,25 +181,29 @@
         this.floor = this.top + this.depth * .56;
         this.z = 0;
       }
-      this.drag = { x, y, dx: this.x - x, dy: this.y - y, distance: 0,
-        stamp: performance.now(), samples: [] };
+      const t = eventTime(stamp);
+      this.drag = { dx: this.x - x, dy: this.y - y, distance: 0,
+        stamp: t, samples: [{ x, y, t }] };
       return true;
     }
 
-    move(x, y) {
+    move(x, y, stamp) {
       const d = this.drag;
       if (!d) return;
-      const now = performance.now();
-      const dx = x - d.x, dy = y - d.y;
-      d.distance += hypot(dx, dy);
-      // Die letzten 95 ms zählen. Nach einer Pause darf der Ball einfach fallen.
+      const t = max(d.stamp, eventTime(stamp));
+      const points = d.samples;
+      const last = points[points.length - 1];
+      const dx = x - last.x, dy = y - last.y;
       if (dx || dy) {
-        d.samples.push({ dx, dy, dt: clamp(now - d.stamp, 5, 80), t: now });
-        d.x = x;
-        d.y = y;
-        d.stamp = now;
+        d.distance += hypot(dx, dy);
+        // Eine Pause erst beim Weiterziehen in die Bahn aufnehmen. Gleiche
+        // Zeitstempel liefern einen einzigen Punkt ohne künstliche Teilzeiten.
+        if (last.t < d.stamp && d.stamp < t) points.push({ x: last.x, y: last.y, t: d.stamp });
+        if (last.t === t) points.pop();
+        points.push({ x, y, t });
+        while (points.length > 2 && points[1].t < t - throwWindow) points.shift();
       }
-      d.samples = d.samples.filter(s => now - s.t <= 95).slice(-12);
+      d.stamp = t;
       this.angle += dx / this.r * .4;
       this.x = clamp(x + d.dx, -this.limit, this.limit);
       const foot = y + d.dy + this.r;
@@ -156,30 +211,33 @@
       this.z = clamp(this.floor - foot, 0, this.floor - this.r * 2);
     }
 
-    up(x, y) {
+    up(x, y, stamp) {
       if (!this.drag) return;
-      this.move(x, y);
-      const { samples, distance } = this.drag;
+      this.move(x, y, stamp);
+      const { samples, distance, stamp: now } = this.drag;
       this.drag = null;
-      this.idle = 0;
+      this.idle = this.remainder = 0;
       if (distance < 9) {
         this.vx = (this.x < 0 ? 1 : -1) * (560 + this.random() * 360);
         this.vy = this.floor < this.top + this.depth * .45 ? 142 : -88;
         this.vz = 220;
       } else {
-        let dx = 0, dy = 0, ms = 0;
-        for (const sample of samples) {
-          dx += sample.dx;
-          dy += sample.dy;
-          ms += sample.dt;
-        }
+        const q = samples[samples.length - 1];
+        const t0 = max(samples[0].t, q.t - throwWindow);
+        const p = windowStart(samples, t0);
+        const dx = q.x - p.x, dy = q.y - p.y, ms = q.t - t0;
+        const impulse = ease((95 - (now - q.t)) / 45);
+        if (!impulse || !ms) return;
         const factor = min(940 / max(ms, 18), 1810 / max(1, hypot(dx, dy)));
-        this.vx = dx * factor;
-        this.vy = clamp(dy * factor * .26, -410, 410);
-        this.vz = clamp(-dy * factor * .39, -500, 750);
+        this.vx = dx * factor * impulse;
+        this.vy = clamp(dy * factor * .26, -410, 410) * impulse;
+        this.vz = clamp(-dy * factor * .39, -500, 750) * impulse;
       }
       if (this.vz > 0 && this.z > 0) this.vz = min(this.vz, Math.sqrt(3500 * max(0, this.y - this.r)));
-      if (this.power > 80) this.sound(.65);
+      if (this.power > 80) {
+        this.sound(.65);
+        this.listenForBell();
+      }
     }
 
     cancel() {
@@ -188,29 +246,45 @@
       this.vx = this.vy = this.vz = this.idle = 0;
     }
 
+    listenForBell() {
+      if (this.kind !== 1) return;
+      this.bell = { at: this.clock, side: Math.sign(this.x - (this.cat?.x || 0)) || 1,
+        x: this.cat?.lookX ?? this.x, y: this.cat?.lookY ?? this.y };
+    }
+
     sound(gain, name = toys[this.kind].sound) {
       if (this.cool > 0 || gain < .08) return;
-      this.audio.fx(name, this.x / this.half, min(1, gain));
+      this.audio.fx(name, this.x / this.half, min(1, gain), this.kind === 1 && name === 'click');
       this.cool = .095;
     }
 
-    update(dt) {
+    center() {
+      const r = this.r * (.95 + .08 * unit((this.floor - this.top) / this.depth));
+      return { x: this.x, floor: this.floor, height: this.z + r * (1 - this.squash), r };
+    }
+
+    update(dt, size = 1, play = .32) {
       if (!this.active || !(dt > 0)) return;
-      // Selbst beim schnellsten Wurf pro Schritt weniger als ein halber Radius.
-      const period = min(dt, .12);
-      const steps = Math.ceil(period * 120);
+      this.size = size;
+      this.play = play;
+      // Kanten und Boden immer im gleichen Takt prüfen. Eine Aufteilung pro
+      // Bild verschiebt den ersten Abpraller etwa bei 75 oder 144 Hz.
+      const h = 1 / 120, period = this.remainder + min(dt, .12);
+      const steps = Math.floor(period / h + 1e-9);
+      this.remainder = max(0, period - steps * h);
       for (let i = 0; i < steps && this.active; i++) {
-        const h = period / steps;
         this.clock += h;
         this.age += h;
         this.timer += h;
         this.cool -= h;
         if (!this.drag) this.idle += h;
+        const before = this.center(), vx = this.vx, vy = this.vy;
         this.squash *= Math.exp(-14 * h);
         this.bump = max(0, this.bump - h);
         this.goal = max(0, this.goal - h);
         if (!this.drag && this.mode !== 'hold' && this.mode !== 'return') this.integrate(h);
-        this.hunt(h);
+        if (this.kind === 1 && !this.drag && vx * this.vx + vy * this.vy < -2500) this.listenForBell();
+        this.hunt(h, before);
       }
       const roll = this.active && !this.drag && !this.hidden && this.z < 2 && this.power > 83;
       const pan = this.x / this.half;
@@ -231,6 +305,11 @@
       if (this.z <= 0) {
         this.z = 0;
         if (this.vz < -110) {
+          if (this.kind === 2 && this.overhead && this.mode === 'chase') {
+            this.overhead = false;
+            this.switch('chase');
+            this.cat.turn = .24;
+          }
           this.sound(-this.vz / 950);
           this.squash = min(.21, -this.vz * .00022);
           this.vz *= -mat.bounce;
@@ -261,6 +340,9 @@
         this.floor = max(this.top - 42, this.floor);
         return;
       }
+      // Beim Herausangeln durch dieselbe Öffnung zurück auf den Teppich rollen.
+      if (this.retrieving && this.floor <= this.box.y + 6 && this.vy > 0) return;
+      this.retrieving = false;
       if (this.z < 60) {
         // Die Tiefe des Teppichs ist gegenüber der Breite verkürzt.
         for (const x of [-this.leg, this.leg]) {
@@ -317,7 +399,7 @@
       if (this.cat && this.mode !== 'leap' && this.mode !== 'return') this.switch('search');
       if (what === 'sofa' && !this.audio.busy) this.audio.say('ball', 'ball_03');
     }
-    hunt(h) {
+    hunt(h, before) {
       if (this.mode === 'watch') {
         if (this.timer < .7) return;
         this.cat = { x: 0, y: this.seatY, scale: 1,
@@ -325,12 +407,15 @@
         this.switch('leap');
       }
       const c = this.cat;
-      c.lookX = this.x;
-      c.lookY = this.y;
-      c.pawSide = this.x < c.x ? -1 : 1;
+      const listening = this.bell && this.clock - this.bell.at < .09;
+      c.lookX = listening ? this.bell.x : this.x;
+      c.lookY = listening ? this.bell.y : this.y;
+      c.turn = max(0, (c.turn || 0) - h);
       c.wiggle = c.paw = c.run = c.rest = c.crouch = c.jump = 0;
       c.flight = c.push = c.land = c.extension = 0;
       if (this.mode === 'leap' || this.mode === 'return') {
+        c.foot = null;
+        c.pawSide = Math.sign(this.x - c.x) || 1;
         const back = this.mode === 'return';
         const t = unit(this.timer / (back ? 1 : .66));
         const { f, air, push, land, reach } = TedMotion.leap(t);
@@ -362,25 +447,43 @@
       if (this.mode === 'stalk') {
         c.crouch = ease(t * 5);
         c.wiggle = c.crouch * (.5 + .5 * sin(27 * t));
+        if (this.sweep && t < .31) {
+          const { foot, dir } = this.sweep;
+          c.paw = 1 - ease((t - .095) / .215);
+          c.foot = TedMotion.forepaw(c, c.scale * this.size, {
+            x: foot.x + dir * 49 * ease(t / .14), floor: foot.floor,
+            height: foot.height + 19 * sin(PI * t / .31),
+          }, h);
+        } else c.foot = null;
         if (t > .6) this.switch('chase');
-      } else if (this.mode === 'hold' || this.mode === 'rest') {
+      } else if (this.mode === 'rest') {
         c.crouch = .87;
-        if (this.mode === 'hold') {
-          c.paw = .6 + .38 * ease((t - .27) * 6);
-          if (t > .52) this.kick();
-        } else {
-          c.rest = ease(t * 1.7);
-          if (t > 2.75) this.switch('return');
-        }
+        c.foot = null;
+        c.rest = ease(t * 1.7);
+        if (t > 2.75) this.switch('return');
+      } else if (this.mode === 'hold') {
+        // Nur die langsame Wolle bleibt unter der Pfote. Beim Heranziehen
+        // bewegt sich das Knäuel um kleine Wegstücke ohne Positionssprung.
+        c.crouch = .84;
+        c.paw = 1;
+        const { x, pull } = this.grip;
+        const next = x + pull * ease((t - .06) / .28);
+        this.angle += (next - this.x) / this.r;
+        this.x = next;
+        this.reachBall(h, before, true, false);
       } else {
         const searching = this.mode === 'search';
         const finish = !this.drag && (this.idle > 13 || this.kicks >= 4);
-        const lead = searching || finish ? 0 : .135;
+        const lead = searching ? 0 : c.turn ? .2 : .135;
         let future = this.x + this.vx * lead;
         if (abs(future) > this.limit) future = Math.sign(future) * (2 * this.limit - abs(future));
-        const side = abs(future) > this.reach - 42 ? Math.sign(future) : Math.sign(future - c.x) || 1;
-        const tx = clamp(future - side * (finish ? 24 : 53), -this.reach, this.reach);
-        const ty = clamp(this.floor - 4, this.top + 14, this.bottom - 7);
+        // Die Seite erst wechseln, wenn der Ball deutlich am Standbein vorbei ist.
+        if ((this.x - c.x) * c.pawSide < -49 && (c.foot == null || abs(this.x - c.x) > 115)) {
+          c.pawSide *= -1;
+          c.foot = null;
+        }
+        const tx = clamp(future - c.pawSide * 76 * this.size, -this.reach, this.reach);
+        const ty = clamp(this.floor - 4, this.top + (searching ? 3 : 10), this.bottom - 7);
         const dx = tx - c.x, dy = ty - c.y;
         const wasFast = abs(c.vx) > 520;
         // Massenträgheit lässt Ted beim Richtungswechsel erst ein Stück rutschen.
@@ -391,51 +494,77 @@
         const dist = hypot(c.x - this.x, (c.y - this.floor) * 1.6);
         c.run = unit(hypot(c.vx, c.vy * 1.5) / 710);
         c.crouch = .33 + .36 * (1 - c.run);
-        if (wasFast && dx * c.vx < 0) c.crouch = .87;
+        if (wasFast && dx * c.vx < 0 || c.turn) c.crouch = .87;
         if (c.run > .45 && Math.floor(this.clock * 8) !== Math.floor((this.clock - h) * 8)) {
           this.audio.fx('step', c.x / this.half, c.run * .33);
         }
+        c.scale = .58 + .084 * unit((c.y - this.top) / this.depth);
+        const close = ease((206 - dist) / 109);
+        const soft = !this.kind && !searching && this.power < 225 && this.z < 1 && !this.vz;
         if (searching) {
+          const wait = this.kind === 1 && this.hidden === 'chair' ? 1.32 : .93;
           c.crouch = .89;
-          c.paw = dist < 135 ? .55 + .42 * sin(14 * t) : .07;
+          c.paw = close * ease((t - wait) * 4);
           c.wiggle = .36 * (1 + sin(11 * t));
-          if ((dist < 135 && t > 1.18) || t > 2.6) {
-            this.floor = this.top + this.depth * .45;
-            this.hidden = null;
-            this.kick();
-          }
         } else {
-          const close = unit((165 - dist) / 90);
-          c.paw = close * (.85 + .15 * sin(this.clock * 13));
-          c.jump = close * min(92, this.z * .64) * max(0, sin(t * 6.2));
-          if (!this.drag && dist < 103 && this.z < 54 && t > .27) {
-            if (finish && (abs(dx) > 8 || abs(dy) > 6 || this.power > 10)) {
-              this.vx *= Math.exp(-14 * h);
-              this.vy *= Math.exp(-14 * h);
-            } else {
-              this.vx = this.vy = this.vz = this.z = c.vx = c.vy = 0;
-              this.switch(finish ? 'rest' : 'hold');
-            }
-          }
+          c.paw = close * ease((t - .09) / .22);
+          if (this.kind === 2 && this.z > 115 && dist < 140) this.overhead = true;
         }
+        this.reachBall(h, before, soft, finish);
       }
-      c.scale = .58 + .084 * unit((c.y - this.top) / this.depth);
       if (this.idle > 23 && !this.drag && this.mode !== 'return') this.switch('return');
     }
 
-    kick() {
+    reachBall(h, before, soft, finish) {
+      const c = this.cat, previous = c.foot, b = this.center();
+      const holding = this.mode === 'hold', search = this.mode === 'search';
+      const k = c.scale * this.size;
+      const high = soft ? b.r + 10 * k : 5;
+      // Vor dem Auflegen die Zehen heben. Bei der Suche erst unter den Rand greifen.
+      const target = { x: b.x + c.pawSide * (soft ? 6 : -b.r * .52), floor: b.floor,
+        height: b.height + high + (soft ? 26 * sin(PI * c.paw) : 0) };
+      c.foot = TedMotion.forepaw(c, k, target, h);
+      if (this.drag || c.paw < .64 || (!search && !holding && this.timer < .27)) return;
+      const contact = touches(before, b, previous, c.foot);
+      if (holding) {
+        if (!contact) this.switch('chase');
+        else if (this.timer >= .52) this.kick(true);
+        return;
+      }
+      if (!contact) return;
+      c.vx = c.vy = c.run = 0;
+      if (!search && (soft || finish && !this.z && !this.vz)) {
+        this.vx = this.vy = 0;
+        this.squash = .055;
+        this.grip = { x: this.x, pull: clamp((c.x - this.x) * .31, -24, 24) };
+        this.switch(finish ? 'rest' : 'hold');
+      } else this.kick(false);
+    }
+
+    kick(soft) {
+      const c = this.cat, found = this.hidden;
+      this.hidden = null;
+      this.retrieving = !!found;
       this.kicks++;
       const dir = abs(this.x) < this.half * .22 ? (this.random() < .5 ? 1 : -1) : -Math.sign(this.x);
-      this.vx = dir * (620 + this.random() * 504);
+      const drive = .9 + .22 * this.play;
+      this.vx = dir * drive * (soft ? 315 + this.random() * 145 : 620 + this.random() * 504);
       this.vy = this.floor < this.top + this.depth * .4 ? 134 : this.random() * 260 - 188;
-      this.vz = 100 + 290 * this.random();
-      this.sound(.85);
+      this.vz = (100 + 290 * this.random()) * (soft ? .32 : 1);
+      if (found) {
+        this.vy = 295;
+        this.vx *= found === 'goal' ? .08 : .38;
+      }
+      this.squash = soft ? .08 : .17;
+      this.cool = 0;
+      this.sound(soft ? .39 : .85);
+      this.listenForBell();
+      this.sweep = { foot: c.foot, dir };
       this.switch('stalk');
       if (this.kicks === 2 && this.random() < .45 && !this.audio.busy) this.audio.say('ball');
     }
 
-    draw(ctx) {
-      ctx.save();
+    drawToys(ctx) {
       if (this.active) {
         ctx.save();
         ctx.globalAlpha *= ease(this.age * 4) * (this.mode === 'return' ? 1 - ease(this.timer * 1.8) : 1);
@@ -443,13 +572,17 @@
         drawPillow(ctx, this.pillow, this.bump);
         ctx.restore();
       }
+    }
+
+    draw(ctx) {
+      ctx.save();
       if (this.hidden) {
         // Nur das letzte Stück verschwindet hinter der niedrigen Kante.
         ctx.beginPath();
         ctx.rect(-this.half, this.top - this.r * 2 + this.hide * 360, this.half * 2, 300);
         ctx.clip();
       }
-      const r = this.r * (.95 + .08 * unit((this.floor - this.top) / this.depth));
+      const { r } = this.center();
       shadow(ctx, this.x + this.z * .07, this.floor - 2, r * 1.43 + this.z * .18, r * .38, .67 / (1 + this.z * .016));
       ctx.translate(this.x, this.y + this.r - r + this.squash * r);
       ctx.scale(r * (1 + this.squash * .62), r * (1 - this.squash));

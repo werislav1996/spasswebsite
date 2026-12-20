@@ -355,7 +355,10 @@
         c.restore();
       }
       if(this.night<.98&&this.out<.3&&!v.net&&!['sofa','distance','fly'].includes(v.scene)){
+        const above=v.hunt && (ball.drag || ball.z>v.hunt.height);
+        if(above)cat.overBall?.();
         c.save();c.globalAlpha*=1-this.night;ball.draw(c);c.restore();
+        if(!above)cat.overBall?.();
       }
       const dim=mix(v.dark,.38,this.night);
       if(dim>0){
@@ -376,6 +379,8 @@
       this.background(v,dt,cat);
       this.lift=cat.s.lift;
       if(this.lift<.015)this.telephone(v,cat.receiver);
+      // Ted läuft vor dem Karton und dem Kissen. Sein Gesicht bleibt sichtbar.
+      ball.drawToys(this.ctx);
       cat.draw(this.ctx,v,end=>{if(this.lift>=.015)this.telephone(v,end);});
       this.foreground(v,cat,ball);
     }

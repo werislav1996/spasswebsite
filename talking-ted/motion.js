@@ -16,6 +16,31 @@
     return {f,air,push,land,reach:air*(2*f-1)};
   }
 
+  // Gemeinsames Ziel für Gelenke, Trefferfläche und Ball. Die Teppichtiefe ist
+  // verkürzt. Eine Pfote kann deshalb im Bild vor einem zu hohen Ball liegen.
+  function forepaw(c,k,target,h){
+    const side=c.pawSide, load=c.paw;
+    const shift=-side*22*load;
+    const ax=c.x+(side*65+shift)*k, ay=c.y-(196-37*c.crouch)*k;
+    const startX=c.x+side*72*k;
+    let x=startX+(target.x-startX)*load;
+    let floor=c.y+(target.floor-c.y)*load;
+    let height=24*k+(min(target.height,155*k)-24*k)*load;
+    const prev=c.foot;
+    if(prev && prev.side===side){
+      // Auch ein sehr schneller Ball zieht die Pfote nicht mit sich.
+      const d=Math.hypot(x-prev.x,(floor-prev.floor)/.56,height-prev.height);
+      const f=min(1,1280*k*h/max(.001,d));
+      x=prev.x+(x-prev.x)*f;
+      floor=prev.floor+(floor-prev.floor)*f;
+      height=prev.height+(height-prev.height)*f;
+    }
+    const dx=x-ax,depth=floor-c.y,dz=height-(c.y-ay);
+    const reach=218*k, f=min(1,reach/max(.001,Math.hypot(dx,depth/.56,dz),Math.hypot(dx,depth-dz)));
+    x=ax+dx*f;floor=c.y+depth*f;height=c.y-ay+dz*f;
+    return {side,ax,ay,shift,x,floor,height,y:floor-height,r:27*k};
+  }
+
   function call(v,active,hangHand){
     // Nach neun Sekunden wechselt Ted jeweils nach zwölf weiteren Sekunden die Seite.
     const t=v.t,elapsed=max(0,t-9),pass=ramp(elapsed%12,0,1.55);
@@ -93,5 +118,5 @@
       v.knead0*=.43;v.knead1*=.43;v.glance*=.42;v.glanceX*=.42;
     }
   }
-  globalThis.TedMotion={leap,call,meal,bed,expression};
+  globalThis.TedMotion={leap,forepaw,call,meal,bed,expression};
 })();
