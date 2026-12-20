@@ -1,4 +1,71 @@
-# LEFT 4 TED · Prüfbericht vom 18. Dezember 2026
+# LEFT 4 TED · Prüfberichte
+
+## Sturz und Rettung am 20. Dezember 2026
+
+Geprüft wurde `left-4-ted` im lokalen Branch `codex/left-4-ted-rettung-2012` auf Basis von `2038caa`. Die vier im Auftrag genannten Git-Blobs stimmten mit diesem Stand überein. Windows, Node 24.15.0, Playwright für Python und Chrome 159.0.8154.108 mit WebGL. Alle Zeiten im Spiel beziehen sich auf die Simulationsuhr.
+
+[![Martin stürzt im Sprung. General Ted kniet ab, fasst seinen Unterarm und zieht ihn hoch.](previews/sturz-und-rettung.webp)](previews/sturz-und-rettung.webp)
+
+Die acht Bilder stammen aus der laufenden Simulation im Sonnenhof. Der [Modelltest](../tests/left-4-ted-contact.browser.py) verwendet dafür zwei feste Kamerapositionen und ein zusätzliches Licht. Mit `python -X utf8 tests/left-4-ted-contact.browser.py left-4-ted/previews` lässt sich die Folge neu aufnehmen.
+
+### Zeit und Flugbahn vor und nach der Änderung
+
+**M1, M9 · Ausgangsstand fehlgeschlagen.** Beide Diagnoseblöcke aus dem Auftrag liefen einzeln mit `node --input-type=commonjs` im Projektstamm. Vor den Änderungen am Spiel schlugen 23 der ersten 29 [Regressionstests](../tests/left-4-ted-contact.test.cjs) fehl. Nach 3,5 Sekunden Verband übernahm das Aufhelfen 93,78 % Fortschritt. Der Feuerkontakt im Sprung liess Martin über dem Boden liegen.
+
+| Vorherige Behandlung | Fortschritt nach dem Treffer vorher → jetzt | Dauer der Rettung vorher → jetzt | Ergebnis jetzt |
+| --- | --- | --- | --- |
+| Nur im Trefferschritt | 0,44 % → 0 % | 3,10 → 3,10 s | 1 Hilfe, Verband behalten |
+| 3,5 s | 93,78 % → 0 % | 0,20 → 3,10 s | 1 Hilfe, Verband behalten |
+
+| Frequenz | Scheitel gesund und getroffen vorher → jetzt | Resthöhe getroffen nach 2 s vorher → jetzt | Schritte im gesunden Sprung vorher → jetzt |
+| --- | --- | --- | --- |
+| 30 Hz | 1,260 → 1,210 m | 1,257 → 0 m | 0,367 s → keine |
+| 60 Hz | 1,210 → 1,210 m | 1,208 → 0 m | 0,350 und 0,700 s → keine |
+| 120 Hz | 1,185 → 1,210 m | 1,184 → 0 m | 0,342 und 0,683 s → keine |
+
+**M1, M9 · Wiederholung bestanden.** Beide Rettungen dauerten 186 Schritte bei 60 Hz. Die Behandlung danach brauchte mit bereits gewähltem Verband alle 225 Schritte. Nach dem Aufhelfen gab es 1 Lebenspunkt, 34 vorübergehende Punkte und 1,8 s Schutz. Bei zwei Helfern zählte genau ein Abschluss. Geprüft wurden auch Loslassen, Zielwechsel, Entfernung, Wand, Schaden, Griff, Tod, Steuerungswechsel und die Pistole am Boden.
+
+In allen sechs Sprüngen der Diagnose gab es genau einen Landekontakt. Nach dem Treffer blieb Martin kampfunfähig. Auch die Treffer kurz vor dem Scheitel und im letzten Flugabschnitt endeten am Boden. Bei 60 Hz blieb der Abstand über der 1 m hohen Sperre im Sonnenhof 21 cm. Bei durchgehendem Vorwärtslaufen ab z = −13 m landete Martin wie zuvor im 49. Schritt bei z = −16,961 m. Weitere Fälle waren Glas, eine Kiste auf 4,42 m, die Kante danach, Treppen, Stoss, Fänger, Botübernahme, MG und Schutzkammer.
+
+### Rettungen im Spiel und im Koop
+
+**A4, M3, M9, T1, T2 · Bestanden.** Im [Browserlauf unter Druck](../tests/left-4-ted-rescue.browser.py) stand Diana mit einem Lebenspunkt vor Martin. Ein Feuerkontakt unterbrach ihren Verband. Die Testuhr wartete auf die Eingaben. Ab dem Aufhelfen griffen drei gewöhnliche Infizierte aus rund neun Metern an. Treffer, Botentscheidungen und Abschluss liefen im regulären Spielkern auf Normal mit Startwert 418 und Einsatz 7342. Alle sechs Versuche endeten mit einer einzigen Hilfe und Martins unbenutztem Verband.
+
+| Ort | Tastatur und Maus | Emulierter Touch | Abschluss ab Martins Wechsel auf «Retten» |
+| --- | --- | --- | --- |
+| Sonnenhof | 1366 × 768 | 844 × 390 | Martin nach 3,100 s |
+| Station Süd, Spitalflur | 1366 × 768 | 390 × 844 | Martin nach 3,100 s |
+| Bergstation auf 3,50 m | 1366 × 768 | 844 × 390 | Martin wurde getroffen. Lara beendete ihren eigenen Versuch nach insgesamt 3,217 s. |
+
+**M10, P3 · Erster Anzeigetest fehlgeschlagen.** Der Balken stand bei 89,78 %, obwohl die Simulation bereits 90,32 % meldete. Bei einem Steuerungswechsel ohne weiteren Schritt blieb die alte Anzeige kurz sichtbar.
+
+**M10, P3 · Wiederholung bestanden.** `node tests/left-4-ted-net.cjs` prüfte vier Verbindungen zum lokalen Server. Im [Koop-Browsertest](../tests/left-4-ted-aid-net.browser.py) verglichen vier getrennte Chrome-Profile mit je 800 × 500 Pixeln dieselben Serverstände. Die Testuhr hielt zwischen den Eingaben an. Beim ersten Abbruch fiel Diana aus 1,208 m Höhe unter Botsteuerung weiter und landete bei 0,817 s. Beim zweiten Abbruch verschwand Martins Fortschritt nach 168 von 186 Schritten auch bei Diana. Beide Beobachter sahen das Hilfesymbol. Nach der Rückkehr startete Martin bei null. Alle vier Clients erhielten einmal dasselbe Ereignis 7 bei 7,217 s, genau 3,1 s nach dem Neustart der Aktion.
+
+### Weitere Abnahme
+
+| Prüfung | Status | Beobachtung |
+| --- | --- | --- |
+| M1–M4, M7–M10, T8 | Bestanden | `node --test tests/left-4-ted-*.test.cjs` bestand 334 von 334 Tests, davon 33 für Hilfe und Bodenkontakt. Dazu gehören bestehende Prüfungen für Schalter, Relais, Winden, die eingerastete Bremse, Vorräte und Team-KI. |
+| M2, M4, M8 | Bestanden | `node tests/left-4-ted-sim-route.cjs all <Stufe> <Startwert>` schloss alle zwölf Kapitel auf jeder Stufe ab. Stufen 0 bis 3 mit 7342, 9137, 4821 und 1925 ergaben 48 erfolgreiche automatisierte Wege. |
+| P1, P2, P5 | Bestanden | Die Browserprüfungen `contact`, `actors`, `models` und `hud` deckten unter anderem 24 Treffer, fünf Spezialgegner, verdeckte Hilfe, Treppe und Wand ab. Bei zwölf geordneten Figurenpaaren, vier Abständen von 1,10 bis 2,18 m und drei Fortschrittsständen lag der Abstand der Messpunkte an Hand und Unterarm zwischen 1,4 und 13,5 cm. Die Hüfte hob sich erst im letzten Drittel. |
+| A4, P2, P3 | Bestanden | `weapons` und `combat` prüften Ego-Ansicht, Bodenkontakt, Abbruch, Nachladen und Rückkehr. Bei 360 Schüssen betrug die grösste Abweichung der Zielrichtung 7,4 × 10⁻¹⁶. |
+| P3, P4 | Bestanden | `audio` mass bei 48 kHz den Effektivwert der Landung auf Stahl. Er stieg von 0,00161 bei 2,3 m/s auf 0,00262 bei 6 m/s. Stummschaltung, Abbruch vor dem Griff und Wiedereinstieg nach der Griffphase erzeugten kein neues Signal. |
+| A1, A2, A4–A8, T1, T2, T4, T5, T7 | Bestanden | [Browserablauf](../tests/left-4-ted.browser.py) mit Katalog, Unterpfad, Pause, Speichern, Fortsetzen, defekten Daten, gesperrtem Speicher, Mehrfingereingabe und zwei Koop-Profilen. Der beschleunigte Durchlauf erreichte neun Kapitelwechsel, alle drei Abschlüsse, Niederlage und Neustart. |
+| T7 | Bestanden | `node tools/left-4-ted-offline.cjs` und anschliessend `node tools/left-4-ted-offline.cjs --check` ergaben 5 290 292 Bytes. Der bytegleiche Download startete über `file:` bei gesperrtem Netz bis zur ersten Überlebenswelle in Kapitelindex 7 ohne HTTP-Anfrage. |
+| A9, D1–D4 | Bestanden | Spielprofil, Katalog, Figuren und Quellen abgeglichen. Die Änderungen betreffen nur dieses Spiel, seine Anleitung, technische Beschreibung, Nachweise und Tests. |
+| M5, M6 | Nicht zutreffend | Keine neuen Rätsel oder geänderten Bossphasen. |
+| A3, M10, P3, T1–T3 | Nicht geprüft | Keine Spielrunde mit vier Menschen über das Internet, keine Erstspielerbefragung, kein Hörtest mit Lautsprechern oder Kopfhörern, kein physisches Touchgerät und kein Leistungsvergleich auf Mobilhardware. Latenz, Haptik und Klangbalance unter diesen Bedingungen bleiben offen. |
+
+Die Browserprüfungen in der Tabelle laufen mit `python -X utf8 tests/left-4-ted-<Name>.browser.py`. Die Angaben gelten für die beschriebenen lokalen Fälle. Für die früheren Messreihen unten gilt jeweils der damalige Stand.
+
+### Geänderte Dateien
+
+- In `left-4-ted/` betreffen `sim.js`, `nav.js` und `net.js` die gemeinsame Simulation und die Darstellung empfangener Positionen.
+- `models-actors.js`, `models-arms.js`, `models.js`, `play.js`, `presentation.js`, `style.css`, `main.js` und `audio.js` betreffen Figuren, Ego-Ansicht, Anzeige, Steuerungshilfe und Ton.
+- Dazu kommen `Left-4-Ted-offline.html`, `README.md`, `technik.md`, `TESTS.md` und `previews/sturz-und-rettung.webp`.
+- In `tests/` sind `left-4-ted-contact.test.cjs`, `left-4-ted-contact.browser.py`, `left-4-ted-rescue.browser.py` und `left-4-ted-aid-net.browser.py` neu. Erweitert wurden `left-4-ted-net.cjs`, `left-4-ted-weapons.browser.py` und `left-4-ted-audio.browser.py`.
+
+## Prüfstand vom 18. Dezember 2026
 
 Lokale Arbeitskopie von `spasswebsite`, Spiel-ID `left-4-ted`. Geprüft unter Windows mit Chrome 159.0.8154.60, Playwright für Python 3.10 und Node 24.15.0. Die Tests liefen mit eigenen Browserprofilen und lokalen Servern. Es gab keinen Push und kein Deployment.
 

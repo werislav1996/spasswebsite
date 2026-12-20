@@ -36,7 +36,9 @@ L4.connect = async function connect(url, options, receive, message) {
         const index=new Map(old.map(v=>[v.id,v]));
         return current.map(v=>{
           const p=index.get(v.id);
-          if(!p || Math.hypot(p.x-v.x,p.z-v.z)>4)return v;
+          // Beim ersten Bodenkontakt gehören Füsse, Geräusch und Pose zur
+          // selben Position, auch an der Kante einer Kiste.
+          if(!p || p.airborne && !v.airborne || Math.hypot(p.x-v.x,p.z-v.z)>4)return v;
           const delta=v.yaw-p.yaw;
           return {...v,x:p.x+(v.x-p.x)*k,z:p.z+(v.z-p.z)*k,y:p.y+(v.y-p.y)*k,
             yaw:p.yaw+Math.atan2(Math.sin(delta),Math.cos(delta))*k};

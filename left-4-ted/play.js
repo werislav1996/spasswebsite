@@ -13,7 +13,7 @@
    // Ein allgemeiner Funkspruch darf die gerade eingeblendete Gefahr nicht verdrängen.
    const priority={grab:4,help:4,warning:3,marked:2,alarm:2,fallen:2};
    let width=0,height=0,ratio=1,lastEvent=0,walk=0,hit=0,tilt=0,shotLight=0,speech=null,sayUntil=0,record=0;
-   let count=0,windowTime=0,adapt=1;
+   let count=0,windowTime=0,adapt=1,wasHelping=false;
    renderer.autoClear=false;
    function resize(){
      const limit=options.quality==='low'?.68:options.quality==='high'?1.4:adapt;
@@ -36,7 +36,7 @@
      doorState={stage:s.stage,open:s.open,scene:s.scene};geometry=L.nav(map,doorState);
      models=L.models(scene,camera,geometry.sight,{floor:map.floor,free:geometry.free,zoneAt:map.zoneAt,ray:geometry.ray});
      lastEvent=walk=hit=tilt=shotLight=sayUntil=record=0;
-     count=windowTime=0;adapt=mobile?.86:1;speech=null;resize();
+     count=windowTime=0;adapt=mobile?.86:1;speech=null;wasHelping=false;resize();
    }
    // Der Cursor gehört zum Raum und zum aktuellen Kapitel. Beim Wiedereinstieg
    // erhalten alle Effektkanäle denselben Stand, auch bei noch sichtbarem flash.
@@ -145,8 +145,9 @@
      // Der Strahl beginnt auf Augenhöhe, auch beim Laufen. Nur die Rollachse
      // ist kosmetisch. Versatz und mechanische Anschläge gehören zu aimAngles.
      const aim=L.aimAngles(p,look&&!follow&&p.mounted==null?look:p);
-     const pace=Math.min(1,(p.speed||0)/4);
-     walk+=dt*(p.speed||0)*1.39;
+     const speed=p.airborne?0:p.speed||0;
+     const pace=Math.min(1,speed/4);
+     walk+=dt*speed*1.39;
      const limp=p.hp+p.temp<30;
      const roll=p.zoom||p.mounted!=null||p.down?0:
        Math.cos(walk)*pace*(p.crouch?.003:limp?.014:.007);
@@ -165,7 +166,11 @@
      models.update(s,p.id,dt,motion);
      renderer.clear();renderer.render(scene,camera);
      if(!p.zoom&&!p.dead)models.render(renderer);
-     if(!still&&(record<=s.time||events.length)){
+     // Beim Helfen den Balken mit den Händen zeichnen. Ein Abbruch bei
+     // Rollenwechsel kann auch ohne neuen Simulationsschritt eintreffen.
+     const helping=s.heroes.some(a=>a.aidTarget!=null&&(a.id===hero||a.aidTarget===hero));
+     if(!still&&(record<=s.time||events.length||helping||wasHelping)){
+       wasHelping=helping;
        let call=!follow&&s.time<sayUntil?speech:null;
        const danger=!follow&&silentWarning(s,p,aim.yaw);
        const pointer=$('threatBearing');

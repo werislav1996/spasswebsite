@@ -95,7 +95,9 @@ L4.nav = function nav(map, state) {
       else if(dz && ok(x,z+dz)) actor.z+=dz;
       else break;
     }
-    actor.y=floor(actor.x,actor.z);
+    // Auch ein Stoss oder der Zug des Fängers darf die laufende Flugbahn
+    // nicht auf den Boden setzen. Nur die Simulation ändert die Sprunghöhe.
+    actor.y=floor(actor.x,actor.z)+(actor.lift||0);
     return actor.x!==startX || actor.z!==startZ;
   }
   // Slab-Schnitt auch bei parallelen Achsen. Kurze Strahlen prüfen nur nahe Zellen.

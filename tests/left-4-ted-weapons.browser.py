@@ -196,6 +196,47 @@ FIXTURE = r"""() => {
     require(out[0].dir.every((d,i)=>Math.abs(d-out[1].dir[i])<1e-8),'Bewegungsoption ändert Achse')
     return out
   }
+  // Identische Kamerazeit und Blickrichtung. Nur Zustand und Schrittgeschwindigkeit wechseln.
+  window.hands=()=>{
+    const {s,p,paint}=setup('uzi')
+    const pose=(patch={},motion=true)=>{
+      options.motion=motion
+      const frame={...s,heroes:[{...p,...patch}]}
+      const camera=paint(frame,.16),parts={}
+      weaponScene.traverseVisible(o=>{
+        if(o.name.startsWith('fp:'))parts[o.name]=o.getWorldPosition(new T.Vector3())
+      })
+      return {parts,roll:view.camera.rotation.z,dir:camera.dir}
+    }
+    const hand=f=>f.parts['fp:grasp:0:1']
+    const air=pose({airborne:true,speed:4.8}),idle=pose({airborne:true})
+    require(air.roll===0&&hand(air).distanceTo(hand(idle))<1e-7,'Laufwippen im Flug')
+    const landed={impact:6,landedAt:s.time-.055}
+    const contact=pose(landed),rest=pose()
+    require([air,contact].every(f=>f.dir.every((d,i)=>Math.abs(d-rest.dir[i])<1e-8)),'Sprung ändert Zielachse')
+    const offset=hand(contact).y-hand(rest).y
+    require(offset<-.006&&offset>-.04,'Aufsetzen fehlt oder zu stark')
+    require(hand(pose(landed,false)).equals(hand(pose({},false))),'Nachfedern bei reduzierter Bewegung')
+    require(hand(pose({...landed,landedAt:s.time-.4})).equals(hand(pose())),'Dauerhafter Versatz')
+    const aid={aidTarget:1,useKind:'revive',progress:.46}
+    for(const weapon of ['uzi','kit','dual','pills']){
+      const before=pose({weapon}),reach=pose({weapon,...aid}),pull=pose({weapon,...aid,progress:.92})
+      const key='fp:'+(weapon==='dual'?'pistol':weapon)
+      require(before.parts[key]&&!reach.parts[key]&&!pull.parts[key],'Ausrüstung beim Aufhelfen '+weapon)
+      require(hand(pull).y>hand(reach).y+.035&&hand(pull).z>hand(reach).z+.04,'Zug fehlt '+weapon)
+      require(Object.keys(reach.parts).filter(k=>/^fp:(grasp|carry)/.test(k)).length===2,'Hände fehlen '+weapon)
+      const cancel=pose({weapon,useKind:'revive'})
+      require(cancel.parts[key]&&hand(cancel).equals(hand(before)),'Griff nach Abbruch '+weapon)
+    }
+    require(pose({useKind:'task',progress:.8}).parts['fp:uzi'],'Freie Hände am Schalter')
+    const dressing=pose({weapon:'kit',...aid,useKind:'heal'})
+    const released=pose({weapon:'kit'})
+    require(dressing.parts['fp:kit']&&dressing.parts['fp:bandage']&&!released.parts['fp:bandage']&&
+      hand(dressing).distanceTo(hand(released))>.045,'Verband fehlt oder bleibt in der Hand')
+    require(hand(pose(aid,false)).equals(hand(pose({...aid,progress:.92},false))),'Zug bei reduzierter Bewegung')
+    require(pose({weapon:'pistol',down:true,...landed}).parts['fp:pistol'],'Pistole beim Sturz')
+    return {offset,roll:air.roll}
+  }
   window.interrupt=(k)=>{
     const {s,p,paint,advance,dt}=setup(k)
     // Zwei Patronen fehlen. Ein vollständiger Zyklus, danach Abbruch mitten
@@ -282,6 +323,7 @@ def run(page):
     result["rejoin"] = page.evaluate("window.rejoin()")
     result["limit"] = page.evaluate("window.limit()")
     result["motion"] = page.evaluate("window.stride()")
+    result["hands"] = page.evaluate("window.hands()")
     result["switch"] = page.evaluate("window.switchAtPump()")
     result["interrupt"] = [page.evaluate("k=>window.interrupt(k)", k) for k in ["pump", "auto"]]
     for weapon in ["uzi", "m16", "pistol", "dual", "mini"]:
@@ -324,7 +366,7 @@ with sync_playwright() as pw:
     errors = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.set_content('<style>body {margin:0} canvas {display:block;width:100vw;height:100vh}</style><canvas id="screen"></canvas>')
+    page.set_content('<style>body {margin:0} canvas {display:block;width:100vw;height:100vh}</style><canvas id="screen"></canvas><div id="siteEvent"></div><div id="attackSide"></div>')
     for name in ["assets/cast/three.min.js", *["left-4-ted/" + n + ".js" for n in
                 ("portraits", "world", "nav", "sim", "models-geometry", "models-actors", "models-arms", "models", "play")]]:
         page.add_script_tag(path=ROOT / name)

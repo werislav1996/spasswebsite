@@ -321,7 +321,7 @@
       sway.y=(sway.y-Math.max(-.013,Math.min(.013,(p.pitch-oldPitch)*.085))*weight)*Math.exp(-11*dt)
       if(!weight)sway.x=sway.y=0
       oldYaw=p.yaw;oldPitch=p.pitch
-      phase+=(p.speed||0)*dt*(p.crouch?2.41:2.86)
+      if(!p.airborne)phase+=(p.speed||0)*dt*(p.crouch?2.41:2.86)
       flare.intensity*=Math.exp(-41*dt)
       // Bei einem langsameren Bild als Simulation kann dieselbe Nachricht
       // mehrere Schüsse enthalten. Jede Hülse bekommt ihren eigenen Zeitpunkt.
@@ -404,7 +404,11 @@
     function team(state){
       pose.state=state
       assisted.clear();holds.clear()
-      for(const a of state.heroes)if(a.progress>0&&a.aidTarget!=null&&a.aidTarget!==a.id)assisted.set(a.aidTarget,a)
+      // Bei zwei Helfern folgt der Patient der weiter fortgeschrittenen Aktion.
+      for(const a of state.heroes){
+        const id=a.aidTarget
+        if(id!=null&&id!==a.id&&a.progress>(assisted.get(id)?.progress||0))assisted.set(id,a)
+      }
       for(const a of state.enemies)if(a.victim!=null&&!a.dead)holds.set(a.victim,a.kind)
       for(const table of [reactions,strikes,alerts,forces])for(const [id,event] of table)if(state.time-event.time>.82)table.delete(id)
       for(const e of state.events||[]){
@@ -578,6 +582,7 @@
       frame++
       const p=state.heroes[localHeroIndex],time=state.time
       clock.value=time
+      pose.motion=motion
       team(state)
       camera.getWorldDirection(forward)
       for(const b of batches)b.reset()
@@ -618,7 +623,11 @@
           const s=a.kind==='koloss'?2.08:a.kind==='rammer'?1.34:a.kind==='blaeh'?1.56:a.dead||a.down?1.4:.94
           if(!a.leap&&!a.climb){
             const pos=q.mesh.position
-            if(a.dead&&ground){
+            if(a.id<4&&a.airborne){
+              // Schatten bleibt auf der Fläche unter den Füssen.
+              const y=L.art.support(ground,pos.x,pos.z,pos.y-(a.lift||0))
+              shadows.add(pos.x,y+.017,pos.z,s,s*.85,1,0x050a0d)
+            }else if(a.dead&&ground&&a.id>=4){
               const yaw=q.mesh.rotation.y
               for(const u of [-.48,0,.46]){
                 const x=pos.x+u*Math.sin(yaw),z=pos.z+u*Math.cos(yaw)

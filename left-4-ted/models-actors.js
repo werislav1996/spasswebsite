@@ -780,6 +780,7 @@
     })
   }
 
+  const heroScale=[1.031,.967,.982,.873]
   function actor(bank,a) {
     const hero=a.id<4, variant=hero?a.id:(a.variant??a.id)%16
     const guard=!hero&&a.kind==='common'&&a.gear==='shield'
@@ -820,7 +821,7 @@
     }
     mesh.bind(new T.Skeleton(list))
     if(hero)bones.head.add(photo(bank,variant))
-    const scale=hero?[1.031,.967,.982,.873][variant]:
+    const scale=hero?heroScale[variant]:
       ({koloss:1.43,blaeh:1.087,faenger:1.107,springer:.93,trauernde:.949,rammer:2.08/1.8,acid:1.87/1.8,shield:1})[type]||(.97+.017*(variant%5))
     const width=type==='common'?.94+(variant%4)*.045:1
     mesh.scale.set(scale*width,scale,scale)
@@ -838,7 +839,7 @@
       ghost.renderOrder=6
       mesh.add(ghost)
     }
-    let cycle=variant*.986+a.id*2.397, fall=a.down||a.pinned!=null?1:0, pace=0, prevYaw=a.yaw||0
+    let cycle=variant*.986+a.id*2.397, fall=a.down||a.dead||a.pinned!=null?1:0, pace=0, prevYaw=a.yaw||0
     // Zwei Gelenke pro Arm. Der Ellbogen liegt auf dem Schnittkreis beider
     // Reichweiten und wird nach aussen und unten geführt. Dadurch folgt die
     // Stützhand dem Schaft auch bei hohem Ziel und beim Waffenwechsel.
@@ -1308,7 +1309,8 @@
         fore.rotation.x+=.17*run-.24*stagger-.09*high
       }
     }
-    let marker,aid=0,banking=0
+    const aidPoint=vector(0,0,0)
+    let marker,banking=0
     function update(a,time,dt,covered,ctx) {
       if(!hero&&a.dead){collapse(a,ctx?.ground);return}
       rest=null;alive=true
@@ -1320,8 +1322,18 @@
       const strike=clamp((a.attack||0)/.42)
       const pulled=captive&&ctx?.holds.get(a.id)==='faenger'
       const helping=hero&&a.aidTarget!=null&&a.progress>0
-      const patient=helping&&ctx?.state.heroes[a.aidTarget]
-      const helper=hero&&ctx?.assisted.get(a.id),assisted=!!helper
+      const helper=hero&&!helping&&ctx?.assisted.get(a.id),assisted=!!helper
+      const partner=helping?ctx?.state.heroes[a.aidTarget]:helper
+      const action=helping?a:helper
+      const progress=action?.progress||0,revive=action?.useKind==='revive'
+      const reachIn=ramp(progress,0,.14),pull=revive?ramp(progress,2/3,1):0
+      const aid=helping?reachIn:0,receiving=assisted&&revive?reachIn:0
+      const air=hero&&a.airborne,descending=air?ramp(-(a.vy||0),-1,5.7):0
+      const since=hero&&!air&&a.landedAt!=null?time-a.landedAt:Infinity
+      const motion=ctx?.motion!==false
+      const impact=motion&&since>=0&&since<.32?clamp((a.impact||0)/6):0
+      const shoulder=impact*pulse(since,-.025,.035,.055,.21)
+      const hips=impact*pulse(since,.035,.12,.135,.32)
       const event=hero&&ctx?.reactions.get(a.id)
       const recover=event?1-ramp(time-event.time,.04,.63):0
       const shock=Math.sin(PI*hurt)*(.68+.45*(a.impactPower??.5)), hitLeg=a.hitZone==='leg'?shock:0
@@ -1330,9 +1342,11 @@
       const hitSide=-(a.hitSide||sgn),sideHit=a.impactYaw==null?0:Math.sin(a.impactYaw-a.yaw)
       const limp=sick?.37:Math.max(hitLeg*.55,.5*clamp((a.slow||0)*2))
       fall+=Math.min(1,dt*9)*((free?0:1)-fall)
-      aid+=Math.min(1,dt*10)*((helping?1:0)-aid)
-      pace+=Math.min(1,dt*11)*((free?move:0)-pace)
-      cycle+=dt*(.7+Math.min(14,speed*(hero?3.26:2.7+(variant%4)*.19)))*(giant?.79:ram?.847:guard?.817:wet?.87:spring?1.16:1)
+      // Flug und Landung hängen von der gemeinsamen Simulationszeit ab.
+      // Ohne tragenden Fuss bleibt die Schrittphase stehen.
+      if(air||helping)pace=0
+      else pace+=Math.min(1,dt*11)*((free?move:0)-pace)
+      if(!air&&!helping)cycle+=dt*(.7+Math.min(14,speed*(hero?3.26:2.7+(variant%4)*.19)))*(giant?.79:ram?.847:guard?.817:wet?.87:spring?1.16:1)
       mesh.position.set(a.x,a.y,a.z)
       if(!hero&&type!=='common'){
         mesh.rotation.y=PI-a.yaw
@@ -1348,35 +1362,59 @@
       const grip=captive?.5+.5*Math.sin(time*13):0
       const blade=hero?0:Math.sin(strike*PI)
       const tilt=hero?Math.max(-.68,Math.min(.68,a.pitch||0)):0
-      const bent=Math.min(1.11,hitLeg*.56+Math.max(kneel*.82,aid*.98)+.135*pace)
+      const bent=Math.min(1.11,hitLeg*.56+Math.max(kneel*.82,aid*.98*(1-.75*pull))+.135*pace)
       const turn=angle(a.yaw-prevYaw)
       banking=banking*Math.exp(-11*dt)+Math.max(-.85,Math.min(.85,turn))
       prevYaw=a.yaw
-      const reach=patient&&patient!==a?angle(Math.atan2(patient.x-a.x,a.z-patient.z)-a.yaw):0
-      mesh.rotation.y=PI-a.yaw-reach*aid
+      const reach=partner&&partner!==a?angle(Math.atan2(partner.x-a.x,a.z-partner.z)-a.yaw):0
+      mesh.rotation.y=PI-a.yaw-reach*reachIn
       const sinking=pulled?.457:captive?.622:.626
       const stepRoll=(sag?.081:.028)*gait*pace+.058*dragStep*sgn
-      const back=hero?0:-Math.sin(lean)*.55
-      const rise=event?.kind==='revived'?recover:0
+      // Bei grossem Abstand den Ausfallschritt verlängern. Die sitzende
+      // Person beugt sich vor, beide Armlängen bleiben unverändert.
+      const stretch=revive&&partner?clamp((Math.hypot(partner.x-a.x,partner.z-a.z)-1.1)/1.08)
+        *reachIn*(1-ramp(progress,.935,1)):0
+      const back=hero?stretch*((helping?.405:.16)+.08*pull)/scale:-Math.sin(lean)*.55
+      const rise=free&&event?.kind==='revived'?recover:0
+      // Beim Ausfall kippt zuerst der Oberkörper. Erst nach Schulterkontakt
+      // belastet das Becken die Unterlage. Der Modellursprung bleibt bei a.y.
+      const settle=air?.24+.38*descending:1-impact*.38*(1-ramp(since,.035,.17))
+      const seated=rise?.38*rise:fall*(1-receiving*.62*pull)
       const seatedLean=pulled?-.37:captive?-1.21:a.dead?-1.45:-.85
-      bones.hips.position.set(0,.87-.041*bob-.23*bent*bent-sinking*fall
-        +.005*breath-.06*limp-.087*climb-.15*rise,back)
-      bones.hips.rotation.set(seatedLean*fall,.106*gait*pace,.026*idle+.06*limp+.1*sgn*fall+stepRoll)
+      const brace=revive?aid*(1-.79*pull):0
+      const depth=.87-.041*bob-.23*bent*bent-sinking*seated*settle
+        +.005*breath-.06*limp-.087*climb-hips*(free?.105:.018)
+      const low=.482+.31*pull
+      bones.hips.position.set(0,depth+(low-depth)*brace,back)
+      bones.hips.rotation.set(seatedLean*seated,.106*gait*pace,.026*idle+.06*limp+.1*sgn*seated+stepRoll)
       const chestHit=shock*(a.hitZone==='body'?.4:.16)*Math.cos((a.impactYaw??a.yaw+PI)-a.yaw)
-      bones.chest.rotation.set(lean*(1-fall)-tilt*.5*(1-fall)+.017*breath+chestHit+.09*grip+.39*aid+.16*rise,
+      const tumble=fall*(air?.4:.41*shoulder)
+      bones.chest.rotation.set((lean-.5*tilt)*(1-fall)*(1-aid)+.017*breath+chestHit+.09*grip
+        +stretch*((helping?.4:.68)+.17*pull)+.28*aid+.37*brace+.36*rise+.88*receiving*(1-.54*pull)-tumble+.17*shoulder*(1-fall),
         -.176*gait*pace+.36*sgn*blade+.05*idle+.05*turn+.245*hitSide*(a.hitZone==='arm'?shock:0),
         hitSide*.133*shock+sideHit*.21*shock+.08*limp+.158*sgn*fall+stepRoll+(sag?.081*sgn:0))
       bones.head.rotation.set(-.58*lean+.08*idle-.41*tilt+(a.hitZone==='head'?-.72*shock:0)
-        +.27*fall+.19*(a.action==='stun'?1:0)+.27*aid, idle*(hero?.088:.18)+.15*blade+.34*sideHit*shock,
+        +.27*fall+.19*(a.action==='stun'?1:0)+.27*aid-.53*stretch, idle*(hero?.088:.18)+.15*blade+.34*sideHit*shock,
         .076*breath+hitSide*.19*shock+(sag?-.24*sgn:0))
       if(bones.tail){
         bones.tail.rotation.y=.35*Math.sin(2.34*time)+.25*pace
         bones.tip.rotation.set(.37*idle,.52*Math.sin(3.4*time),0)
       }
-      const partner=helper||patient
-      if(partner&&partner!==a){
-        bones.chest.updateWorldMatrix(true,false)
-        local.copy(bones.chest.matrixWorld).invert()
+      if(action){
+        if(partner&&partner!==a){
+          // Beide Skelette führen ihre Arme an denselben Griff. Die Höhe
+          // berücksichtigt Teds kleinere Rüstung auf beiden Seiten.
+          const patient=helping?partner:a
+          const dx=patient.x-action.x,dz=patient.z-action.z
+          const fraction=revive?.6-.11*pull:.67
+          const height=(heroScale[action.id]+heroScale[patient.id])*.5
+          aidPoint.set(action.x+dx*fraction,(action.y+patient.y)*.5+height*(revive?.58+.41*pull:1.03),action.z+dz*fraction)
+          bones.chest.updateWorldMatrix(true,false)
+          local.copy(bones.chest.matrixWorld).invert()
+          aidPoint.applyMatrix4(local)
+          // Das Set bleibt auch am Rand der Reichweite in den Händen.
+          if(!revive){aidPoint.y-=.467;aidPoint.clampLength(0,.53);aidPoint.y+=.467}
+        }else aidPoint.set(0,.221,.244)
       }
       for(const s of sides) {
         const weak=hobble&&s===sgn,weight=weak?.48:1
@@ -1387,7 +1425,7 @@
           -s*.06,s*(.052+.09*fall))
         calf.rotation.set(.73*lift+1.84*bent*(1-fall)+.86*climb+.64*leap+1.62*fold+.59*buckle,0,0)
         foot.rotation.set(-.81*bent-.32*lift+.18*pace-.18*fall,-s*.08,0)
-        if(hero&&fall>.001){
+        if(hero&&fall>.001&&(air||captive)){
           // Im Sitzen liegen die Fersen vor der Hüfte. Die unterschiedliche
           // Kniehöhe lässt Raum für die Waffe und die helfende Person.
           const thighAngle=s===sgn?-1.85:-1.64
@@ -1397,6 +1435,21 @@
           calf.rotation.x+=(shin-thighAngle-calf.rotation.x)*fall
           foot.rotation.x+=(-.29-shin-foot.rotation.x)*fall
         }
+        if(air){
+          const tuck=(1-descending)*(s===sgn?1:.71)
+          thigh.rotation.x-=.19+.76*tuck
+          calf.rotation.x+=.34+.83*tuck
+          foot.rotation.x+=.19*(1-descending)
+        }else if(hero&&!captive&&(a.down||a.dead||rise>0)){
+          // Fersen tragen beim Aufprall und rücken beim Aufstehen unter
+          // die Knie. Die Beckenneigung ist in der Beinlösung schon enthalten.
+          const reach=(s===sgn?.63:.56)*seated
+          plant(s,reach,0,.08+.06*seated,-.21*seated)
+          thigh.rotation.x-=bones.hips.rotation.x
+        }else if(brace>0){
+          const backLeg=s===-1
+          plant(s,brace*(backLeg?-.393:.32),backLeg?.044*brace:0,.154*brace,backLeg?.73*brace:0)
+        }else if(hero&&free&&hips>0)plant(s,.06*s*hips,0,.08,0)
         const upper=bones['upper'+s],fore=bones['fore'+s]
         const armHurt=a.hitZone==='arm'&&s===hitSide?shock:0
         if(hero) {
@@ -1405,13 +1458,19 @@
             upper.rotation.set(pulled?-.77:-.65-.35*grip,s*.11,s*(pulled?.23:.74))
             fore.rotation.set(pulled?-2.26:-1.25+.36*grip,s*.23,-s*(pulled?.78:.64))
           }else if(helping||assisted){
-            const phase=Math.sin(time*10+s*.66)
-            if(partner&&partner!==a){
-              const dx=partner.x-a.x,dz=partner.z-a.z
-              const offset=s*.096/Math.max(.14,Math.hypot(dx,dz))
-              target.set((a.x+partner.x)*.5+dz*offset,(a.y+partner.y)*.5+.68+.022*phase,
-                (a.z+partner.z)*.5-dx*offset).applyMatrix4(local)
-            }else target.set(.12*s,.124+.035*phase,.22)
+            target.copy(aidPoint)
+            if(revive){
+              // Erst den Unterarm fassen, dann mit der zweiten Hand sichern.
+              target.x+=s*.145
+              target.z+=helping?.04:.055
+              const grip=ramp(progress,s===1?0:.09,s===1?.16:.27)
+              target.lerp(end.set(s*.25,.014,.2),1-grip)
+            }else{
+              const wrap=motion?Math.sin(progress*PI*12):0
+              target.x+=s*.125
+              target.y+=helping?(s===1?-.036:.039+.034*wrap):-.083
+              target.z+=s===-1?.024*wrap:0
+            }
             grasp(s,target)
           }else{
             const sh=clamp((a.shove||0)/.35), reload=a.reload||0
@@ -1446,7 +1505,7 @@
             mesh.add(marker)
           }
           marker.material=mat;marker.name='Status '+cue
-          marker.position.set(0,a.down?1.28:captive?(pulled?1.65:1.14):2.04,0)
+          marker.position.set(0,a.down?1.28+.56*receiving*pull:captive?(pulled?1.65:1.14):2.04,0)
           const size=Math.min(1.64,Math.max(.19,(ctx?.camera.position.distanceTo(mesh.position)||4)*.054))/scale
           marker.scale.setScalar(size)
         }
@@ -1460,13 +1519,17 @@
           }
         }
         if(weapon) {
-          weapon.visible=!(a.dead||captive||helping||assisted)
+          const dressing=helping&&!revive&&equipped==='kit'
+          weapon.visible=dressing||!(a.dead||captive||helping||assisted)
           const brace=Math.sin((a.shove||0)*PI/.35)
           const sidearm=equipped==='pistol'||equipped==='dual'
           const distance=(sidearm?.465:.29)+.078*brace-(a.flash||0)*.56
           weapon.position.set(-.067,.438+.006*breath,distance)
           weapon.rotation.set(-tilt*.45+.31*Math.sin((a.reload||0)*PI),PI,-.27*(a.reload||0))
-          if(weapon.visible){
+          if(dressing){
+            weapon.position.copy(aidPoint)
+            weapon.rotation.set(-.22,0,.06)
+          }else if(weapon.visible){
             const stockOffset=sidearm?.037:equipped==='pump'||equipped==='mini'?.071:.012
             const supportOffset=sidearm?.003:equipped==='uzi'?.15:.218
             target.set(-.006,-.066,stockOffset).applyQuaternion(weapon.quaternion).add(weapon.position)

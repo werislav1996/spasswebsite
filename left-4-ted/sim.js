@@ -355,10 +355,11 @@
         kit: old?.kit !== false, pills: !!old?.pills, slot: 1, loaded: weapons[gun].mag,
         stock: reserveFor({bot:!humans.includes(i)},gun), side: old?.dual ? 24 : 12, mounted: null, heat: 0, overheat: false,
         recoilYaw: 0, recoilPitch: 0, mountYaw: null,
+        lift: 0, vy: 0, airborne: false, landedAt: null, impact: 0,
         reload: 0, flash: 0, shove: 0, light: false, zoom: false, marked: 0, progress: 0, prompt: '', useKind: '', healTarget: null, aidTarget: null,
         kills: 0, shots: 0, headshots: 0, hits: 0, revives: 0, eye: i === 3 ? 1.42 : 1.62, hurtYaw: 0
       });
-      Object.assign(mind(p), { prev: {}, vy: 0, reload: 0, shove: 0, aid: null, assist: 0, botAt: 0, focus: 0 });
+      Object.assign(mind(p), { prev: {}, reload: 0, shove: 0, aid: null, aidKind: null, assist: 0, botAt: 0, focus: 0 });
       loadout(p);
       heroes.push(p);
     }
@@ -388,6 +389,7 @@
         mind(p).prev = {};
         p.prompt=p.useKind=''; p.healTarget=null;
         cancelAid(p);
+        mind(p).patient=null;
         if (p.bot) { dismount(p); select(p, 1); }
       }
     }
@@ -427,12 +429,52 @@
       const x = a.x, z = a.z;
       nav.move(a, dx, dz, .32);
       const travelled = Math.hypot(a.x - x, a.z - z);
-      mind(a).step += travelled;
-      if (a.id < 4 && mind(a).step > (a.hp < 30 ? 1.04 : 1.64)) {
-        mind(a).step = 0;
-        event('step', a, { mat: map.surface?.(a.x, a.z) || 'stone' });
-      }
+      if (a.id<4 && active(a) && !a.airborne) mind(a).step+=travelled;
       return travelled;
+    }
+    function resetMotion(p) {
+      const m=mind(p);
+      m.step=m.vx=m.vz=0; m.knockback=null;
+      p.lift=p.vy=p.impact=p.speed=0; p.airborne=false; p.landedAt=null;
+      p.y=map.floor(p.x,p.z);
+    }
+    // Einmal pro Figur und Tick, auch bei Steuerungswechsel, Griff und Tod.
+    // Die Höhe vor dem Fall entscheidet, auf welcher Kante die Füsse landen.
+    function vertical(p,dt) {
+      if (p.mounted!=null) return;
+      const ground=map.floor(p.x,p.z), m=mind(p);
+      let top=0, mat;
+      if (p.lift>0) for (const i of breakable) {
+        const b=map.blocks[i];
+        if (!b.low || s.open[i] || wallDistance(p,b)>=.32 || ground+p.lift+.15<b.y+b.h) continue;
+        if (b.weak && b.mat==='glass') unlock(i,p);
+        else if (b.y+b.h-ground>top) {
+          top=b.y+b.h-ground;
+          mat=b.mat==='metal'?'steel':b.mat;
+        }
+      }
+      const falling=p.airborne || p.lift>top;
+      if (falling) {
+        m.step=0;
+        // Exakte Bahn bei konstanter Schwerkraft. Bei 60 Hz entspricht der
+        // erste Weg weiterhin 5,9 / 60 m, unabhängig von der Eingabe danach.
+        const lift=p.lift+(p.vy-7.5*dt)*dt;
+        if (lift>top) {
+          p.airborne=true;
+          p.lift=lift; p.vy-=15*dt;
+          p.y=ground+lift;
+          return;
+        }
+        p.impact=p.vy<0 ? Math.sqrt(Math.max(0,p.vy*p.vy+30*(p.lift-top))) : 0;
+        p.landedAt=s.time;
+      }
+      p.airborne=false; p.vy=0; p.lift=top; p.y=ground+top;
+      if (falling && p.impact>=1) {
+        event('land',p,{mat:mat || map.surface(p.x,p.z),impact:p.impact});
+      } else if (m.step>(p.hp<30?1.04:1.64) && active(p)) {
+        m.step=0;
+        event('step',p,{mat:mat || map.surface(p.x,p.z)});
+      }
     }
     function shoveVector(a, yaw, speed) {
       mind(a).vx = Math.sin(yaw)*speed;
@@ -1539,11 +1581,21 @@
 
     function cancelAid(p) {
       const m=mind(p);
-      if(p.bot && p.slot===4 && p.kit && m.aid){
+      if(p.bot && p.kit && m.aidKind==='heal'){
         m.treatAfter=s.time+.95;
         m.patient=null;
       }
-      m.aid=null; p.aidTarget=null; p.progress=0;
+      m.aid=m.aidKind=null; p.aidTarget=null; p.progress=0;
+    }
+    // Auch früher im selben Tick ausgewertete Helfer sofort lösen. Bei einem
+    // Sturz steht so bereits die neue Aktion auf der Touch-Taste.
+    function stopHelpers(patient) {
+      for (const p of heroes) {
+        if (mind(p).aid!==patient) continue;
+        cancelAid(p);
+        p.prompt=p.useKind=''; p.healTarget=null;
+        if (!p.bot && active(p)) showUse(p);
+      }
     }
     function stopReload(p) {
       if (mind(p).reload>0) event('reloadCancel',p,{weapon:p.weapon,mag:p.mag});
@@ -1592,12 +1644,14 @@
       if (p.down || p.downs >= 2) {
         p.down = false; p.dead = true; p.bleed = 0; p.light = false;
         p.hit = p.marked = p.flash = p.shove = p.attack = 0;
-        event('dead',p); say(p.name + ' ist gefallen.',p,true,'fallen');
+        event('dead',p,{airborne:p.airborne}); say(p.name + ' ist gefallen.',p,true,'fallen');
       } else {
         p.down = true; p.downs++; p.bleed = 120;
+        p.eye=.62;
         select(p, 2);
-        event('down',p); say(p.name + ' braucht Hilfe!',p,true,'help');
+        event('down',p,{airborne:p.airborne}); say(p.name + ' braucht Hilfe!',p,true,'help');
       }
+      stopHelpers(p);
     }
     function hurt(p, damage, source, ceiling=Infinity) {
       if (p.dead || mind(p).assist > 0) return false;
@@ -1761,7 +1815,7 @@
           if(!active(p))return finishCharge(e,false);
           // Keine Bewegung durch Deckung, über eine Kante oder ins Feuer.
           // Die Richtung bleibt spielbar, der Blick wird nie übernommen.
-          mind(p).knockback={u,y:p.y,left:1.8};
+          mind(p).knockback={u,y:map.floor(p.x,p.z),left:1.8};
         }
       }
       e.charge-=dt;
@@ -2235,6 +2289,7 @@
       } else if (kind === 'rescue') {
         const ally = heroes.find(q=>q.dead && !q.bot) || heroes.find(q=>q.dead);
         Object.assign(ally,ground(a),{dead:false,down:false,critical:false,bleed:0,hp:45,temp:0,downs:0,death:0});
+        cancelAid(ally); resetMotion(ally);
         mind(ally).assist=2; p.revives++;
         select(ally,1); event('revive',ally); say(ally.name+' ist wieder dabei.',p,true,'rescue');
       } else if (kind === 'turret') {
@@ -2242,7 +2297,7 @@
         a.user = p.id; a.heat = a.heat || 0; p.mounted = a.id;
         const back = offset(a,direction(a.yaw),-.68);
         if (nav.free(back.x,back.z) && visible(p,back)) Object.assign(p,ground(back));
-        p.lift=0; mind(p).airborne=false; mind(p).vy=0;
+        resetMotion(p);
         p.heat = a.heat; p.overheat = !!a.overheat;
         p.zoom = false; p.yaw = a.yaw; p.pitch = 0;
       } else p[kind] = true;
@@ -2339,8 +2394,8 @@
       const m=mind(p);
       if (p.hit>0) { cancelAid(p); return; }
       if (m.aid!==rescue) {
-        stopReload(p);
-        m.aid=rescue; p.aidTarget=null;
+        stopReload(p); cancelAid(p);
+        m.aid=rescue;
         p.progress=rescue.latched?.5:0;
       }
       const brake=rescue.kind==='gondola';
@@ -2548,22 +2603,28 @@
           p!==q && !visible(p,q) || !revive && (!p.kit || q.hp>=100)) {
         cancelAid(p); return;
       }
-      if (m.aid !== q) { stopReload(p); p.progress=0; m.aid=q; }
+      const kind = revive ? 'revive' : 'heal';
+      if (m.aid!==q || m.aidKind!==kind) {
+        stopReload(p); p.zoom=false;
+        m.aid=q; m.aidKind=kind; p.progress=0;
+      }
       p.aidTarget=q.id;
       p.progress = Math.min(1,p.progress + dt/(revive ? 3.1 : 3.75));
-      p.useKind = revive ? 'revive' : 'heal';
+      p.useKind=kind;
       p.prompt = revive ? q.name+' aufhelfen' : q===p ? 'Verband anlegen' : q.name+' versorgen';
-      if (p.progress >= 1) {
+      if (p.progress >= 1-1e-8) {
         if (revive) {
           q.down = false; q.bleed = 0; q.hp=1; q.temp=34;
+          q.eye=(q.id===3 ? 1.42 : 1.62) - (q.crouch?.48:0);
           mind(q).assist=1.8; p.revives++;
           event('revive',q,{ helper:p.id });
           say(q.name+': Bin wieder auf den Beinen!',q,true,'revived');
         } else {
           q.hp = Math.min(100,q.hp+Math.ceil((100-q.hp)*.85)); q.downs=0; q.temp=0;
           p.kit=false; event('heal',q,{helper:p.id}); select(p,p.bot && !p.stock && !p.loaded?2:1);
+          p.prompt=p.useKind=''; p.healTarget=null;
         }
-        cancelAid(p);
+        stopHelpers(q);
       }
     }
     function pills(p) {
@@ -2585,7 +2646,7 @@
       } else if (p.slot===5 || p.slot===3) p.prompt=p.slot===5?'Feuer · Tabletten nehmen':'Feuer · Werfen';
       return use;
     }
-    function player(p,input,dt) {
+    function movePlayer(p,input,dt) {
       const m=mind(p), prev=m.prev;
       m.prev={...input};
       const pressed = key => input[key] && !prev[key];
@@ -2594,7 +2655,7 @@
       if (p.pinned!=null) { p.prompt='Festgehalten · Hilfe nötig'; return; }
       if (pressed('light')) p.light=!p.light;
       if (input.slot && input.slot!==prev.slot) select(p,input.slot);
-      if (pressed('zoom') && p.weapon==='mini') p.zoom=!p.zoom;
+      if (pressed('zoom') && p.weapon==='mini' && !m.aidKind) p.zoom=!p.zoom;
       if (p.mounted!=null) {
         const item = s.items.find(a=>a.id===p.mounted);
         p.yaw = item.yaw+clamp(delta(p.yaw,item.yaw),-1.14,1.14);
@@ -2605,21 +2666,13 @@
         const f=clamp(finite(input.forward),-1,1), r=clamp(finite(input.right),-1,1);
         const speed=(health(p)<30 ? 2.28 : 4.85)*(p.crouch?.5:p.zoom?.55:1)*(m.aid?.14:1);
         const stride=dt*speed/Math.max(1,Math.hypot(f,r));
-        if (pressed('jump') && !m.airborne && !m.aid) { m.vy=5.9; m.airborne=true; }
+        if (pressed('jump') && !p.airborne && !m.aid) { p.vy=6.025; p.airborne=true; }
         walk(p,(f*Math.sin(p.yaw)+r*Math.cos(p.yaw))*stride,(-f*Math.cos(p.yaw)+r*Math.sin(p.yaw))*stride);
-        const ground = map.floor(p.x,p.z);
-        p.lift = (p.lift || 0)+m.vy*dt;
-        let top = 0;
-        if (p.lift > .3) for (const i of breakable) {
-          const b = map.blocks[i];
-          if (!b.low || s.open[i] || wallDistance(p,b)>=.32 || ground+p.lift+.18<b.y+b.h) continue;
-          if (b.weak && b.mat==='glass') unlock(i,p);
-          else top=Math.max(top,b.y+b.h-ground);
-        }
-        if (p.lift<=top) { p.lift=top; m.vy=0; m.airborne=false; }
-        else { m.vy -= 15*dt; m.airborne=true; }
-        p.y=ground+p.lift;
       }
+      return pressed;
+    }
+    function player(p,input,pressed,dt) {
+      const m=mind(p);
       const use=showUse(p);
       if (input.use && use?.aid) { help(p,use.aid,true,dt); return; }
       if (input.use && use?.hold) {
@@ -2628,7 +2681,7 @@
         else operate(p,dt);
         return;
       }
-      if (pressed('use') && use?.run) { use.run(); return; }
+      if (pressed('use') && use?.run) { cancelAid(p); use.run(); return; }
       if (p.mounted==null && p.slot===4 && (input.fire || input.shove)) {
         const q=input.shove?heroes[p.healTarget]:p;
         if (q) { help(p,q,false,dt); return; }
@@ -2836,7 +2889,7 @@
     }
     function tend(p,dt,safe) {
       const m=mind(p);
-      if(p.slot===4 && m.aid){
+      if(m.aidKind==='heal'){
         // Der engere Radius gilt nur für den Beginn. Danach prüft help
         // denselben Kontakt und dieselbe Sicht wie beim manuellen Verband.
         if(safe){
@@ -2919,7 +2972,7 @@
         const rescuers=heroes.filter(q=>active(q) && q.bot && !mind(q).rescueJob);
         const responder = down && (rescuers.find(q=>mind(q).aid===down) ||
           rescuers.sort((a,b)=>dist(a,down)-dist(b,down))[0]);
-        const treating=team.find(q=>mind(q).aid===p && q.slot===4);
+        const treating=team.find(q=>mind(q).aid===p && mind(q).aidKind==='heal');
         const safe=!pinned && !assignments.size && !down && danger>7 && m.hurtAt<s.time-1.2;
         if(tend(p,dt,safe && !treating))return;
         if(p.slot>2)select(p,!p.stock && !p.loaded?2:1);
@@ -3034,11 +3087,10 @@
       }
     }
 
-    function heroTick(p,dt,input) {
+    function controlHero(p,dt,input) {
       const m = mind(p);
       p.useKind=''; p.healTarget=null;
       if (p.dead) { p.death+=dt; p.prompt='Gefallen · Schutzkammer nötig'; return; }
-      const x=p.x, z=p.z;
       p.prompt='';
       for (const k of ['flash','attack','hit','shove']) countdown(p,k,dt);
       for (const k of ['cooldown','shove','assist']) countdown(m,k,dt);
@@ -3049,9 +3101,20 @@
       p.critical = p.downs>=2 && !p.down;
       p.eye=p.down || p.pinned!=null ? .62 : (p.id===3 ? 1.42 : 1.62) - (p.crouch?.48:0);
       reloading(p,dt);
-      impulse(p,dt);
-      displace(p,dt);
-      if (p.bot) bot(p,dt); else player(p,input || {},dt);
+      if (p.mounted==null) {
+        impulse(p,dt);
+        displace(p,dt);
+      }
+      if (p.bot) bot(p,dt);
+      else return movePlayer(p,input,dt);
+    }
+    function heroTick(p,dt,input) {
+      input ||= {};
+      const x=p.x, z=p.z, pressed=controlHero(p,dt,input);
+      vertical(p,dt);
+      if (p.dead) return;
+      if (pressed) player(p,input,pressed,dt);
+      if (mind(p).aidKind && !p.useKind) cancelAid(p);
       relax(p,dt);
       p.speed=Math.min(9,Math.hypot(p.x-x,p.z-z)/dt);
       loadout(p);
@@ -3151,7 +3214,7 @@
       e.action='grab'; e.victim=p.id; e.attack=.4;
       resetRecoil(p);
       p.pinned=e.id;
-      cancelAid(p); dismount(p); stopReload(p);
+      cancelAid(p); stopHelpers(p); dismount(p); stopReload(p);
       p.zoom=false;
       mind(e).cooldown=.54;
       event('grab',e,{enemy:e.kind,target:p.id});

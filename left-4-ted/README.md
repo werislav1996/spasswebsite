@@ -97,7 +97,7 @@ Acht Sekunden vor dem Einstieg siehst du die Lok einfahren, den Helikopter lande
 
 **Maus und Touchscreen am selben Gerät** · Unter Einstellungen könnt ihr die Eingabe automatisch wechseln lassen oder Maus beziehungsweise Touch fest wählen. Bei automatischer Wahl übernimmt der erste Finger die Steuerung. Der erste Mausklick ins Spielfeld danach bindet den Zeiger wieder. Erst der nächste Klick feuert.
 
-**Touch** funktioniert im Hoch- und Querformat. Links ziehen bewegt die Figur, rechts ziehen dreht die Sicht. Auf der Feuertaste lässt sich gleichzeitig zielen und schiessen. Oben die Ausrüstung antippen. Die Aktionstaste erscheint, wenn du etwas bedienen kannst. Zum Aufhelfen «Helfen» gedrückt halten. Mit ausgewähltem Verband behandelt «Helfen» eine verletzte Person vor dir. «Zoom» erscheint beim Jagdgewehr. Bei niedriger Bildrate die Bildqualität auf «Sparsam» setzen. «Bewegung und Licht» beruhigt die Kamera sowie das Blaulicht.
+**Touch** funktioniert im Hoch- und Querformat. Links ziehen bewegt die Figur, rechts ziehen dreht die Sicht. Auf der Feuertaste lässt sich gleichzeitig zielen und schiessen. Oben die Ausrüstung antippen. Die Aktionstaste erscheint, wenn du etwas bedienen kannst. Zum Aufhelfen «Retten» 3,1 Sekunden gedrückt halten. Mit ausgewähltem Verband behandelt «Helfen» eine verletzte Person vor dir. «Zoom» erscheint beim Jagdgewehr. Bei niedriger Bildrate die Bildqualität auf «Sparsam» setzen. «Bewegung und Licht» beruhigt die Kamera sowie das Blaulicht.
 
 ## Zielen und Gefahren hören
 
@@ -138,6 +138,10 @@ Im Krankenzimmer klingen Schritte und Schüsse kürzer als in der Bahnhofshalle.
 ## Überleben als Team
 
 **Decke beim Verteidigen den zweiten Zugang.** Hinter der ersten Gruppe kann ein Spezialinfizierter auftauchen. Achte besonders auf dem Spitaldach auf die andere Seite, sobald du den ersten Ruf hörst. Wer vorgestossen ist, braucht beim Öffnen einer Tür oder beim Aufhelfen Rückendeckung.
+
+**Geht die Person beim Verbinden zu Boden, wechsle sofort auf E oder «Retten».** Der Verband bleibt im Gepäck. Das Aufhelfen dauert volle 3,1 Sekunden, auch wenn der Verband schon fast fertig war. Bleib in Reichweite und halte die Sichtlinie frei. Wenn du loslässt, einen Treffer kassierst oder gepackt wirst, musst du neu ansetzen. Helfen zwei gleichzeitig, sieht die Person am Boden den weiter fortgeschrittenen Balken. Sobald sie wieder steht, kannst du sie in 3,75 Sekunden verbinden.
+
+**Achte beim Springen auf die Landung.** In der Luft verstummen die Schritte. Beim Aufsetzen hörst du den Untergrund. Auch wer im Sprung getroffen wird, fällt bis auf die Strasse oder eine Kiste. Am Boden kannst du mit der Pistole weiter Deckung geben, während dir jemand aufhilft.
 
 Die Bots drehen sich zu Geräuschen und schiessen mit Uzi und M16 kurze Salven. Auf Normal und Schwer brauchen sie nach einem Treffer oder beim Wechsel zwischen Angreifern Zeit zum Nachzielen. Ihr Abwehrstoss trifft unter gewöhnlichen Infizierten nur den anvisierten Gegner. Den Griff eines Spezialinfizierten können sie weiterhin schnell lösen.
 

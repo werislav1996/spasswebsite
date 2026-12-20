@@ -9,7 +9,7 @@ L4.sound=function sound(settings) {
     const x=i/1024-1;
     return Math.abs(x)<.65 ? x : Math.sign(x)*(.65+.32*Math.tanh((Math.abs(x)-.65)/.32));
   });
-  const groups=new Set(), loading=new Map(), actors=new Map();
+  const groups=new Set(), loading=new Map(), aiding=new Map(), actors=new Map();
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
   let ctx,noise,tail,master,lanes,music,wind,roof,listener,sight,space;
   let machine=null,distant=null,nextSiren=0,scenery;
@@ -148,7 +148,7 @@ L4.sound=function sound(settings) {
   function reset(){
     for(const group of groups)drop(group);
     infected?.clear();scenery=null;
-    loading.clear();infected=null;actors.clear();repeated.clear();
+    loading.clear();aiding.clear();infected=null;actors.clear();repeated.clear();
     electric=advance=machine=distant=motor=line=waiting=conduct=scoreMix=null;
     space=null;nextSiren=0;
     listener=sight=alarm=null;
@@ -317,7 +317,10 @@ L4.sound=function sound(settings) {
     const power=(enemy?1.23:1)*clamp(speed*.25+.32,.4,1.52)*(heavy?1.9:rammer?1.52:1);
     voice(g,'noise',hz,240,t,.17*power);
     voice(g,'sine',bass,45,t*.85,.12*power);
-    if(heavy){
+    if(pos.kind==='land'){
+      // Ein Kontakt auf dem jeweiligen Belag, mit einem kurzen Rascheln der Kleidung.
+      voice(g,'noise',880,280,.18,.13*power,.021);
+    }else if(heavy){
       voice(g,'noise',557,188,.32,power*.29,.156);
       voice(g,'sine',98,38,.43,power*.22,.164);
       voice(g,'triangle',251,137,.19,power*.061,.177);
@@ -416,6 +419,25 @@ L4.sound=function sound(settings) {
     }else{
       voice(c,'noise',f*.9,f*1.65,.08,.16,e.weapon==='auto'?.036:.024);
       voice(c,'triangle',h*3,h,.095,.13,.065);
+    }
+  }
+  // Nur beim Greifen und Ziehen raschelt Stoff. Nach einer Rückkehr bleibt
+  // die bereits verstrichene Phase stumm, auch bei einem anderen Helfer.
+  function aidSounds(s){
+    for(const p of s.heroes||[]){
+      const r=aiding.get(p.id),heal=p.useKind==='heal';
+      const active=p.progress>0&&p.aidTarget!=null&&(heal||p.useKind==='revive');
+      if(!active||!r||r.kind!==p.useKind||r.target!==p.aidTarget||r.last>p.progress){
+        if(r){slowDown(r.sound,.018);aiding.delete(p.id);}
+        if(active)aiding.set(p.id,{kind:p.useKind,target:p.aidTarget,last:p.progress});
+        continue;
+      }
+      const pull=p.progress>=.7,at=pull?.7:.14;
+      if(r.last<at&&p.progress>=at&&p.progress-at<.1){
+        r.sound=channel(p,2,'aid',p.id);
+        voice(r.sound,'noise',heal?3440:1240,heal?1160:420,pull?.24:.18,heal?.22:.18,0,[.031,.34]);
+      }
+      r.last=p.progress;
     }
   }
   const urgency={depart:10,grab:9,help:9,alarm:8,warning:8,marked:7,fallen:7,
@@ -876,6 +898,7 @@ L4.sound=function sound(settings) {
       case 'task':case 'door':case 'relay':mechanism(e,map,s);return;
       case 'shot':gunshot(e);return;
       case 'step':step(e,e.mat);return;
+      case 'land':step(e,e.mat,e.impact);return;
       case 'warn':case 'burst':case 'strike':case 'horde':case 'shield':case 'charge':case 'acid':return;
       case 'throw':if(e.weapon==='rock')return;break;
       case 'alarm':alarm={...e,eye:1.8};signal=now;return;
@@ -916,6 +939,10 @@ L4.sound=function sound(settings) {
       case 'release':
         hiss(632,3150,.24,.42);tone(237,461,.31,.19);tone(545,363,.19,.13,.096);break;
       case 'down':case 'dead':
+        // Beim Sturz im Flug kommt der dumpfe Schlag erst vom Bodenkontakt.
+        if(e.airborne||actors.get(e.who)?.landedAt===e.time){
+          hiss(973,280,.23,.39);break;
+        }
         tone(165,42,.94,.4);hiss(973,129,.66,.62);
         tone(63,39,.49,.52,.27);hiss(411,195,.47,.42,.26);break;
       case 'pickup':case 'switch':
@@ -991,7 +1018,7 @@ L4.sound=function sound(settings) {
     }
     speak(s.level);
     if(s.rescue?.phase!=='depart'){
-      reloads(s);
+      reloads(s);aidSounds(s);
       if(level('infected'))infected.tick(s,p,map,accepted);
       else{fade();infected.clear();}
     }else{fade();infected.clear();}

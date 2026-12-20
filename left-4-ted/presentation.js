@@ -214,7 +214,7 @@
    if(p.weapon==='kit')return 'heal';
    return '';
  }
- function handling(p,w,kind,danger,touch){
+ function handling(p,w,kind,danger,touch,helper){
    const awake=!p.dead&&p.pinned==null,free=awake&&!p.down,mobile=free&&p.mounted==null;
    const canUse=free&&['loot','use','task','revive'].includes(kind);
    const helping=p.weapon==='kit'&&p.healTarget!=null;
@@ -225,11 +225,13 @@
    const fire=awake&&!holding&&(w&&(p.mag>0||p.reserve!==0)||self||pills||throwItem)&&!p.overheat&&
      (!loading||w?.pellets>1&&p.mag>0);
    visible(controls.light,awake);
-   visible(controls.zoom,mobile&&p.weapon==='mini'&&!loading);
+   visible(controls.zoom,mobile&&p.weapon==='mini'&&!loading&&p.aidTarget==null);
    visible(controls.crouch,mobile);visible(controls.jump,mobile&&!p.progress);
    visible(controls.shove,mobile&&!holding);visible(controls.fire,fire);
    visible(controls.reload,awake&&p.mounted==null&&w&&p.mag<w.mag&&p.reserve!==0&&!loading&&!p.progress);
    visible(controls.use,canUse);
+   const useLabel=kind==='revive'?'Retten':'Aktion';
+   label('use',useLabel);
    visible($('pad'),mobile);
    pressed(controls.light,p.light);pressed(controls.zoom,p.zoom);pressed(controls.crouch,p.crouch);
    label('shove',helping?'Helfen':'Stoss',helping?'heal':'shove');
@@ -247,11 +249,15 @@
      if(kind==='heal'){
        const own=prompt==='Verband anlegen';
        hint=touch?(own?'Verband':'Helfen'):(own?'Feuer':'Stoss');
-     }else hint=touch?'Aktion':'E halten';
+     }else hint=touch?useLabel:'E halten';
    }else if(free&&(kind==='revive'||kind==='task')){
-     hint=touch?'Aktion halten':'E halten';text=prompt;
+     hint=touch?useLabel+' halten':'E halten';text=prompt;
    }else if(loading){
      mode='reload';text='Nachladen';amount=p.reload;
+   }else if(helper){
+     mode=helper.useKind;
+     text=names[helper.id]+(mode==='revive'?' hilft dir auf':' verbindet dich');
+     amount=helper.progress;
    }else if(canUse&&!(kind==='loot'&&danger)){
      hint=kind==='task'?(touch?'Aktion halten':'E halten'):(touch?'Aktion':'E');text=prompt;
    }else if(free&&(kind==='wait'||kind==='zone'))text=prompt;
@@ -282,7 +288,10 @@
    const kind=useKind(p);
    const danger=warnings(s,p,subtitle,say,kind);
    encounter(s,p,view);
-   const free=handling(p,w,kind,danger,touch);
+   // Derselbe Griff wie im Modell. Die beiden Zeiten werden nie addiert.
+   let helper=null;
+   for(const q of s.heroes)if(q!==p&&q.aidTarget===p.id&&q.progress>(helper?.progress||0))helper=q;
+   const free=handling(p,w,kind,danger,touch,helper);
    setText(chapter,s.mode==='survival'?'Überleben · Welle '+s.wave:titles[s.level>>2]+' / 0'+(s.level%4+1));
    setText(goal,s.objective);
    const landing=s.rescue?.kind==='heli'&&s.rescue.phase==='action';

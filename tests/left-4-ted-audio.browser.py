@@ -74,7 +74,7 @@ MEASURE = """async saveSamples => {
       };
     }
     try {
-      const options={effects:67,music:0};
+      const options={effects:setup.effects??67,music:0};
       const audio=monitored(options);audio.init();
       const listener={id:0,x:0,y:0,z:0,yaw:0,hp:100,temp:0,slot:1,weapon:'uzi',reload:0};
       const state={level:10,alarm:0,boss:false,intensity:0,time:0,enemies:[]};
@@ -227,6 +227,30 @@ MEASURE = """async saveSamples => {
   });
   for(const [label,speed,mat] of [['lauf',4,'wood'],['gang',1.5,'wood'],['stahl',4,'steel'],['still',0,'steel']])
     await render(label,footsteps(speed),{mat});
+  const contact={kind:'land',impact:6,mat:'steel'};
+  for(const [key,patch] of [['aufprall',{}],['weich',{impact:2.3}],['schnee',{mat:'snow'}]]){
+    await render(key,[{list:[{...contact,...patch}]}]);
+  }
+  await render('kontaktStumm',[{list:[contact]}],{effects:0});
+  await render('kontaktLeise',[{list:[contact]}],{effects:25});
+  await render('leiseLeer',[{}],{effects:25});
+  await render('kontaktDoppelt',[{list:[contact,{...contact,id:1}]}]);
+  const fall={kind:'down',airborne:true};
+  await render('flugTreffer',[{list:[fall]}]);
+  await render('kontaktTreffer',[{list:[contact,{kind:'down'}],hero:{landedAt:0}}],{hero:true});
+  await render('flugKontakt',[{list:[contact,fall]}]);
+  const aid=(at,progress,useKind='revive')=>({at,hero:{aidTarget:progress?1:null,progress,useKind}});
+  for(const [name,frames] of [
+    ['griffBeginn',[aid(0,.02),aid(.39,.15),aid(.56,.2)]],
+    ['griffAbbruch',[aid(0,.02),aid(.39,0),aid(.56,0)]],
+    ['verband',[aid(0,.02,'heal'),aid(.39,.15,'heal'),aid(.56,.2,'heal')]],
+    ['griffRueckkehr',[aid(0,.9),aid(.12,.94)]],
+    ['hochziehen',[aid(0,.62),aid(.32,.72)]]
+  ]){
+    await render(name,frames,{hero:true});
+    // Der Wind reagiert auf jeden Takt. Die Referenz bekommt dieselben Zeitpunkte.
+    await render(name+'Leer',frames.map(({at})=>({at})),{hero:true});
+  }
   const between=(items,fn)=>Math.min(...items.flatMap((a,i)=>items.slice(i+1).map(b=>fn(a,b))));
   const halo=(a,from,to)=>[0,1].map(c=>rms(a,'leer',from,to,c));
   const brightness=a=>rms(a,'leer',0,.36,null,true)/rms(a,'leer',0,.36);
@@ -251,7 +275,12 @@ MEASURE = """async saveSamples => {
     simultaneousDelta:rms('schnell','bestaetigt'),simultaneousSignal:rms('schnell'),
     peak:[0,1].reduce((peak,channel)=>buffers.warnung.getChannelData(channel).reduce((a,b)=>Math.max(a,Math.abs(b)),peak),0),
     stepSources:['still','gang','lauf'].map(k=>observations[k].started),
-    materialDelta:rms('lauf','stahl'),stepStereo:halo('lauf',.02,1.62)
+    materialDelta:rms('lauf','stahl'),stepStereo:halo('lauf',.02,1.62),
+    landing:{hard:rms('aufprall'),soft:rms('weich'),mat:rms('aufprall','schnee'),
+      quiet:rms('kontaktLeise','leiseLeer'),mute:rms('kontaktStumm',null),dup:rms('kontaktDoppelt','aufprall'),
+      airborne:rms('flugTreffer','boden'),sameFrame:rms('kontaktTreffer','flugKontakt')},
+    aid:{grab:rms('griffBeginn','griffBeginnLeer'),cancel:rms('griffAbbruch','griffAbbruchLeer'),bandage:rms('griffBeginn','verband'),
+      rejoin:rms('griffRueckkehr','griffRueckkehrLeer'),pull:rms('hochziehen','hochziehenLeer')}
   };
   // Echte Ausgabepuffer und die Übergänge der lokalen Klangsteuerung
   // gemeinsam prüfen. Ein Ereignis ohne hörbares Signal reicht nicht.
@@ -508,6 +537,13 @@ def verify(pairs, c, live):
         assert [e["mag"] for e in events if e["kind"] == "reloadSeat"] == [3, 4]
     still, walk, run = c["stepSources"]
     assert run > walk > still and c["materialDelta"] > 1e-4
+    land, aid = c["landing"], c["aid"]
+    assert land["hard"] > land["soft"] > 1e-4 and .3 < land["quiet"] / land["hard"] < .45, land
+    assert min(land["mat"], land["airborne"]) > 1e-4, land
+    assert max(land["mute"], land["dup"], land["sameFrame"]) < 1e-6, land
+    assert min(aid["grab"], aid["bandage"], aid["pull"]) > 1e-4, aid
+    assert max(aid["cancel"], aid["rejoin"]) < 1e-6, aid
+    print("Landung und Hilfe", land, aid)
     assert live["paused"] == "suspended" and live["resumed"] == "running", live
     assert live["quickResume"] == "running", live
     assert min(live["live"], live["fresh"]) > .001 and live["quiet"] < 1e-5, live

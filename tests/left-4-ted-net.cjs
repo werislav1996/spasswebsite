@@ -96,6 +96,98 @@ const sleep=t=>new Promise(resolve=>setTimeout(resolve,t));
     const next=await connections[1].next(f=>f.serial===3);
     assert.equal(next.level,5);
     assert.deepEqual(next.state.variant,L4.variation(first.state.variant.seed,5));
+    // Gleicher Raum, jetzt im Atrium. Nur Aufstellung und Feuerkontakt
+    // vorgeben. Die Testuhr hält zwischen den Paketen an, damit die echten
+    // Streamabbrüche unabhängig von der Rechnerlast exakt denselben Tick treffen.
+    const {game}=room,{state,step}=game,patient=state.heroes[1];
+    state.items=[];state.enemies=[];state.projectiles=[];
+    Object.assign(patient,{x:0,z:-1,y:0,hp:1});
+    Object.assign(state.heroes[2],{x:0,z:0,y:0});
+    let remaining=0,seq=0;
+    game.step=(dt,inputs)=>{if(remaining>0){remaining--;step(dt,inputs);}};
+    async function sharedFrame(when){
+      const views=await Promise.all(connections.filter(Boolean).map(stream=>
+        stream.next(f=>f.serial===next.serial && when(f.state))));
+      const [view,...others]=views.map(f=>f.state);
+      for(const other of others){
+        assert.equal(other.time,view.time);
+        assert.deepEqual(other.heroes,view.heroes);
+        assert.deepEqual(other.events,view.events);
+      }
+      return view;
+    }
+    async function play(ticks,inputs={}){
+      let view;
+      while(ticks>0){
+        // Gehaltene Eingaben vor dem 500-ms-Leerlauf des Dienstes erneuern.
+        seq++;
+        await Promise.all(players.map((p,i)=>connections[i] &&
+          call('input',{...p,serial:next.serial,seq,input:inputs[i]||{}})));
+        remaining=Math.min(ticks,12);
+        const until=state.time+remaining/60;
+        ticks-=remaining;
+        view=await sharedFrame(s=>s.time>=until-.0001);
+      }
+      return view;
+    }
+    async function toggleConnection(i){
+      if(connections[i]){
+        connections[i].disconnect();
+        connections[i]=null;
+      }else connections[i]=await watch(players[i]);
+      return sharedFrame(s=>s.heroes[i].bot===!connections[i]);
+    }
+    const bandage={slot:4,shove:true},rescue={2:{use:true}};
+    const jump=await play(24,{1:{jump:true},2:bandage});
+    assert.equal(jump.heroes[2].useKind,'heal');
+    assert.equal(jump.heroes[2].aidTarget,1);
+    assert.ok(jump.heroes[2].progress>0);
+    state.projectiles.push({id:955,kind:'fire',owner:3,x:0,y:0,z:-1,life:.04,radius:.35});
+    const hit=await play(1,{2:bandage});
+    assert.ok(hit.heroes[1].down && hit.heroes[1].y>1.18);
+    assert.equal(hit.heroes[2].aidTarget,null);
+    assert.equal(hit.heroes[2].progress,0);
+    assert.equal(hit.heroes[2].useKind,'revive');
+    const lost=await toggleConnection(1);
+    assert.equal(lost.heroes[1].y,hit.heroes[1].y);
+    const landed=await play(30);
+    assert.ok(landed.heroes[1].bot && landed.heroes[1].down);
+    assert.equal(landed.heroes[1].y,0);
+    assert.equal(hit.heroes[1].airborne,true);
+    assert.equal(landed.heroes[1].airborne,false);
+    assert.equal(landed.heroes[1].vy,0);
+    assert.ok(landed.heroes[1].landedAt>hit.time);
+    const contacts=landed.events.filter(e=>e.kind==='land' && e.who===1);
+    assert.deepEqual(contacts.map(e=>e.time),[landed.heroes[1].landedAt]);
+    const back=await toggleConnection(1);
+    assert.ok(back.heroes[1].down && !back.heroes[1].bot);
+    assert.equal(back.heroes[1].landedAt,landed.heroes[1].landedAt);
+    const held=await play(168,rescue);
+    const helper=held.heroes[2];
+    assert.equal(helper.useKind,'revive');
+    assert.equal(helper.aidTarget,1);
+    assert.ok(Math.abs(helper.progress-.9)<.005 && helper.kit && held.heroes[1].down);
+    const cut=await toggleConnection(2);
+    assert.equal(cut.heroes[2].progress,0);
+    assert.equal(cut.heroes[2].aidTarget,null);
+    const bot=await play(24);
+    assert.ok(bot.heroes[1].down && bot.heroes[2].bot);
+    assert.ok(Math.abs(bot.heroes[2].progress-24/186)<.0001);
+    const human=await toggleConnection(2);
+    assert.equal(human.heroes[2].progress,0);
+    assert.equal(human.heroes[2].aidTarget,null);
+    const pending=await play(185,rescue);
+    assert.ok(pending.heroes[1].down && pending.heroes[2].progress>.99);
+    const saved=await play(2,rescue);
+    assert.equal(saved.heroes[1].down,false);
+    assert.equal(saved.heroes[1].y,0);
+    assert.equal(saved.heroes[2].revives,1);
+    assert.equal(saved.heroes[2].aidTarget,null);
+    assert.equal(saved.heroes[2].progress,0);
+    assert.ok(saved.heroes[2].kit);
+    assert.deepEqual(saved.events.filter(e=>e.kind==='revive').map(e=>[e.who,e.helper]),[[1,2]]);
+    game.step=step;
+    console.log('Koop · Vier gleiche Sichten auf Verband, Sturz und Rettung. Abbruch im Flug und bei '+(helper.progress*100).toFixed(2)+' % bestanden.');
     await call('leave',host);
     const f=await connections[1].next(f=>f.players.length===3);
     assert.notEqual(f.host,0);

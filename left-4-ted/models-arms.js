@@ -488,8 +488,8 @@
   function held(bank,k,hero,side=1,dual=false) {
     const mount=new T.Group(),model=new T.Group(),close=metal(bank)
     mount.add(model);model.scale.setScalar(.001)
-    const part=(key,build,mat=close)=>{
-      const o=bank.mesh('fp:'+key,mat,build);model.add(o);return o
+    const part=(key,build,mat=close,parent=model)=>{
+      const o=bank.mesh('fp:'+key,mat,build);parent.add(o);return o
     }
     const gun=!!lengths[k], shells=shellGun(k), turret=k==='turret'
     const shot=k==='pistol', prefix=hero+':'+side
@@ -502,15 +502,18 @@
     const single=shells&&part('round',b=>shell(b,0,0,0))
     const right=part('grasp:'+prefix,b=>glove(b,side,hero,false),polymer(bank))
     const left=!dual&&(gun||k==='kit')&&part('carry:'+prefix,b=>glove(b,-1,hero,!turret),polymer(bank))
-    if(!gun){
-      if(k==='kit')right.position.set(119,-16,17)
-      else right.position.set(k==='pipe'?9:17,-59,0)
-    }else if(turret)right.position.set(106,7,129)
+    const bandage=k==='kit'&&part('bandage',b=>{
+      b.cyl(white,0,0,0,29,69,29,0,0,0,16)
+      for(const y of [-27,-17,-5,11,21,30])b.cyl(0xdad4bc,0,y,0,30,2)
+      b.cyl(ash,0,35,0,13,2)
+    },polymer(bank))
+    if(!gun)right.position.set(k==='pipe'?9:17,-59,0)
+    else if(turret)right.position.set(106,7,129)
     else right.position.set(side*4,-77,k==='mini'||k==='pump'?73:13)
     // Die Handschuhe bleiben bei Schaft und Magazin. Der Ärmel geht vom
     // mitbewegten Handgelenk zum Ellbogen ausserhalb des Bildausschnitts.
     const axis=vector(0,0,1), line=vector(0,0,0), inv=new T.Quaternion()
-    function sleeve(hand,sign) {
+    function sleeve(hand,sign,parent=model) {
       const end=vector(sign*.261,-.451,-.024)
       const cloth=part('sleeve:'+hero,b=>{
         const fabric=[0x70462e,0x28313a,0x8e3429,parker][hero]
@@ -525,7 +528,7 @@
           for(let i=0;i<4;i++)b.tube(i===1?brass:oxide,0,0,39+i*9,54,4)
         }
         for(const s of sides)b.link(hero===3?steel:ash,s*4,46,25,s*4,61,170,.85,1.3,5)
-      },polymer(bank))
+      },polymer(bank),parent)
       return ()=>{
         cloth.position.set(31*sign,-36,61).applyQuaternion(hand.quaternion).add(hand.position)
         inv.copy(mount.quaternion).invert()
@@ -535,6 +538,32 @@
       }
     }
     const alignRight=sleeve(right,side),alignLeft=left&&sleeve(left,-1)
+    // Dasselbe Paar freie Hände für alle Plätze. Die ausgewählte Waffe
+    // bleibt montiert, damit sie beim Loslassen sofort wieder bereit ist.
+    let rescue
+    function bareHands(){
+      const rig=new T.Group()
+      mount.add(rig);rig.scale.setScalar(.001)
+      const hands=sides.map(sign=>{
+        const hand=part('grasp:'+hero+':'+sign,b=>glove(b,sign,hero,false),polymer(bank),rig)
+        return {hand,align:sleeve(hand,sign,rig)}
+      })
+      return {rig,hands}
+    }
+    function assist(f,motion,portrait){
+      if(!rescue)rescue=bareHands()
+      rescue.rig.visible=true
+      const reach=motion?ramp(f,0,.16):1,brace=motion?ramp(f,.1,.27):1
+      const pull=motion?ramp(f,2/3,.97):0
+      mount.position.set(0,hero===3?.016:0,-portrait*.116)
+      mount.rotation.set(0,0,0)
+      const [support,grip]=rescue.hands
+      grip.hand.position.set(151-87*reach,-218+69*reach+62*pull,-305-159*reach+98*pull)
+      grip.hand.rotation.set(-.42+.4*pull,.29,-.75+.23*pull)
+      support.hand.position.set(-171+106*brace,-236+69*brace+48*pull,-332-68*brace+47*pull)
+      support.hand.rotation.set(-.14,-.26,.86-.18*pull)
+      grip.align();support.align()
+    }
     const blast=flash(bank)
     blast.position.z=-(lengths[k]||0)*1000;model.add(blast)
     const port=new T.Object3D()
@@ -573,7 +602,9 @@
       const reload=ready, grip=shells?pulse(alpha,0,.22,.81,1):pulse(alpha,.09,.3,.69,.9)
       const punch=Math.sin(PI*(p.shove||0)/.35)
       const kick=(1-ramp(elapsed,.005,returnTime))*strength*(p.crouch?.76:1)*(motion?1:.24)
-      const stable=turret||p.down||p.pinned!=null||!motion
+      const stable=turret||p.down||p.pinned!=null||!motion||p.airborne
+      const age=stable||p.landedAt==null?1:time-p.landedAt
+      const settle=age>=.27?0:(pulse(age,0,.05,.06,.16)-.23*pulse(age,.13,.18,.19,.27))*clamp((p.impact||0)/6)
       const jog=stable?0:clamp((p.speed||0)/4)*(p.crouch?.61:1)
       const breath=stable?0:Math.sin(time*(p.hp+p.temp<30?3.15:2.1))*(p.crouch?.001:.0023)
       const zoom=p.zoom?1:0,crush=p.pinned!=null?.13:0
@@ -581,18 +612,37 @@
       const y=turret?-.193:k==='m16'?-.168:k==='mini'?-.177:shot?-.104:k==='uzi'?-.126:gun?-.148:-.124
       const z=turret?-.527:shot?-.344:k==='mini'?-.437:gun?-.385:k==='kit'?-.465:-.342
       const portrait=clamp((1.22-aspect)/.66)
-      const use=Math.sin(PI*(p.progress||0))
+      const helping=p.progress>0&&p.aidTarget!=null
+      model.visible=!(helping&&p.useKind==='revive')
+      if(!model.visible){
+        if(side===1)assist(p.progress,motion,portrait)
+        return
+      }
+      if(rescue)rescue.rig.visible=false
+      const treating=helping&&p.useKind==='heal'
+      const use=treating&&!motion?.6:Math.sin(PI*(p.progress||0))
       // Beim einzelnen Einschieben bleibt die Flinte schussbereit. Den
       // Ladeschacht durch Rollen öffnen, ohne den Lauf zur Seite zu schwenken.
       mount.position.set(
         side*x*(1-.4*portrait)*(1-zoom)+.009*Math.sin(phase)*jog+sway.x+.012*side*reload-.044*punch,
-        y+breath+.006*Math.sin(2*phase)*jog+sway.y+.011*kick+(shells?.032:.084)*reload-.022*punch+.067*zoom-off-crush-.037*use,
+        y+breath-.019*settle+.006*Math.sin(2*phase)*jog+sway.y+.011*kick+(shells?.032:.084)*reload-.022*punch+.067*zoom-off-crush-.037*use,
         z+.022*kick-.122*reload-.109*punch-.108*portrait+.05*zoom-.051*use)
       mount.rotation.set(
-        (turret?.059:shot?.118:.104)+.062*kick-.23*wind+(shells?-.016:.092)*reload-.108*punch+.012*jog*Math.sin(phase)+.087*use,
+        (turret?.059:shot?.118:.104)+.062*kick-.23*wind+(shells?-.016:.092)*reload-.108*punch+.012*jog*Math.sin(phase)+.087*use-.036*settle,
         side*(turret?0:shot?.154:.173)*(1-.3*portrait)*(1-zoom)+side*(shells?.012:.245)*reload+.251*punch,
         -.046-side*angle*reload+.14*wind+.024*Math.sin(phase)*jog-.52*punch-.039*kick-.18*use)
-      if(k==='kit')mount.rotation.y=.43-.19*use
+      if(k==='kit'){
+        mount.position.x-=.095*portrait
+        mount.position.z-=.114*portrait
+        mount.rotation.y=.43-.19*use
+        bandage.visible=treating
+        const reach=treating?(motion?ramp(p.progress,0,.14):1):0
+        const wrap=treating&&motion?pulse(p.progress,.21,.43,.55,.7):0
+        right.position.set(119-63*reach-80*wrap,-16+58*reach-39*wrap,17+113*reach)
+        right.rotation.set(-.35*reach,.31*reach,-.27*reach-.3*wrap)
+        bandage.position.set(-3,6,-27).applyQuaternion(right.quaternion).add(right.position)
+        bandage.quaternion.copy(right.quaternion)
+      }
       if(turret){
         spin=(spin+dt*42*(1-ramp(elapsed,.063,.443)))%(2*PI)
         bolt.rotation.z=spin
