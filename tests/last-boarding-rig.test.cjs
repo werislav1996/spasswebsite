@@ -19,22 +19,91 @@ function range(){
   return {view,camera,frame,part};
 }
 
-test('the full sight axis stays on the camera ray for every optic during recoil and cycling',()=>{
+function projection(camera,sight,z,width=1366,height=768){
+  const p=sight.localToWorld(new T.Vector3(0,0,z)).project(camera);
+  return Math.hypot(p.x*width/2,p.y*height/2);
+}
+
+test('all fitted rear openings stay on the ray while the front rises and returns',()=>{
   const {frame,view,camera,part}=range();
   for(const gun of gear)for(const optic of ['iron','dot','holo','acog']){
     const opts={aim:1,mods:{optic,silenced:true},moving:1,lean:.9,airborne:1,
       feel:{weight:gun.weight,x:.04,y:-.03,roll:.08,shock:.2}};
-    frame(gun.id,.5,0,opts);
+    view.reset();frame(gun.id,.5,0,opts);
+    const sight=part('Visierung'),{rear,front}=sight.userData;
+    const tip=part('Festes Korn')||sight;
+    const name=gun.name+' '+optic;
+    assert.ok(rear>front&&projection(camera,sight,rear)<1e-6,name);
+    assert.ok(projection(camera,tip,front)<1e-6,name);
     view.shot({weapon:gun.id,time:0,side:.87,power:1});
     frame(gun.id,0,0,opts);
     let previous=0;
-    for(const t of [.02,gun.handling.cycle*.5]){
-      frame(gun.id,t-previous,t,opts);previous=t;
-      const sight=part('Visierung');
-      const y=gun.kind==='pistol'&&optic==='iron'?-.0485:0;
-      for(const z of [-.25,.08]){
-        const p=sight.localToWorld(new T.Vector3(0,y,z)).project(camera);
-        assert.ok(Math.abs(p.x)+Math.abs(p.y)<1e-6,gun.name+' '+optic);
+    for(const t of [.02,gun.handling.cycle*.5,1]){
+      const pose=frame(gun.id,t-previous,t,opts);previous=t;
+      assert.ok(projection(camera,sight,rear)<1e-6,name);
+      const shift=projection(camera,tip,front);
+      if(t===1||gun.kind==='sniper'&&optic==='acog')assert.ok(shift<1e-6,name);
+      else {
+        assert.ok(shift<5,name+' '+shift);
+        if(t===.02)assert.ok(shift>.01&&Math.abs(pose.rotation.z)>.0001,name);
+      }
+    }
+  }
+});
+
+test('the actual blade top sits between two equal daylight gaps on every open sight',()=>{
+  const {frame,camera,part}=range();
+  for(const gun of gear){
+    frame(gun.id,.5,0,{aim:1,mods:{optic:'iron'}});
+    const sight=part('Visierung'),tip=part('Festes Korn')||sight;
+    // Sample the top faces of the machined geometry, independently of
+    // the stations used to position the rig. X is in 844 x 390 CSS pixels.
+    camera.aspect=844/390;camera.updateProjectionMatrix();
+    function edges(mesh,front){
+      const verts=mesh.geometry.attributes.position,xs=[];
+      for(let i=0;i<verts.count;i++){
+        const v=new T.Vector3().fromBufferAttribute(verts,i);
+        if(Math.abs(v.y)>1e-7||(v.z<0)!==front)continue;
+        const p=mesh.localToWorld(v).project(camera);
+        assert.ok(Math.abs(p.y)*195<.01,gun.name);
+        xs.push(p.x*422);
+      }
+      assert.ok(xs.length,gun.name);
+      return xs;
+    }
+    const notch=edges(sight,false),blade=edges(tip,true);
+    const left=Math.min(...blade)-Math.max(...notch.filter(x=>x<0));
+    const right=Math.min(...notch.filter(x=>x>0))-Math.max(...blade);
+    assert.ok(left>2&&Math.abs(left-right)<.01,[gun.name,left,right]);
+    assert.ok(Math.abs(Math.min(...blade)+Math.max(...blade))<.01,gun.name);
+  }
+});
+
+test('uniform framing survives reversal and a scope is coaxial throughout both fades',()=>{
+  const {frame,camera,part,view}=range();
+  for(const [width,height] of [[390,844],[844,390],[1366,768]]){
+    camera.aspect=width/height;
+    for(const id of [0,2,3,5,6,11,22,23]){
+      const mods=kit.defaults(id),spec=kit.spec(id,mods);
+      const samples=new Map();
+      view.reset();frame(id,.5);
+      for(const aim of [0,.33,.5,.68,.71,.8,.9,.92,1,.9,.71,.5,.71,.8,1]){
+        camera.fov=(camera.aspect<.8?85:67)*(1-spec.zoom*aim);camera.updateProjectionMatrix();
+        const world=camera.projectionMatrix.clone(),pose=frame(id,0,0,{mods,aim});
+        assert.ok(world.equals(camera.projectionMatrix));
+        const root=pose.parent,sight=part('Visierung');
+        assert.equal(root.scale.x,root.scale.y);
+        const coords=[...pose.position.toArray(),...pose.quaternion.toArray(),view.scopeBlend,view.scopeSize];
+        if(samples.has(aim))assert.deepEqual(coords,samples.get(aim));
+        samples.set(aim,coords);
+        if(spec.kind==='sniper'){
+          if(aim>=.68)for(const z of [sight.userData.front,sight.userData.rear]){
+            assert.ok(projection(camera,sight,z,width,height)<1e-6);
+          }
+          assert.equal(view.scopeBlend>0,aim>.68);
+          assert.equal(root.visible,aim<.92);
+          if(aim>=.92)assert.ok(Math.abs(view.scopeSize-.94)<1e-6);
+        }else assert.equal(view.scopeBlend,0);
       }
     }
   }
@@ -157,4 +226,85 @@ test('extended tubes present every round and an interrupted exchange stays in th
   assert.ok(old.distanceTo(part('Stützhand').position)<.15);
   frame(1,.02,.03,{swap:1});
   assert.equal(part('Magazin B').visible,false);
+});
+
+// Check the actual fingertips against the cassette / cartridge in its own
+// coordinate system. A nearby wrist alone can still leave visible daylight.
+function fingerGap(hand,pack,tube=false){
+  hand.updateWorldMatrix(true,true);pack.updateWorldMatrix(true,false);
+  const fingers=hand.children.find(p=>p.isInstancedMesh);
+  const local=pack.matrixWorld.clone().invert().multiply(fingers.matrixWorld);
+  const m=new T.Matrix4(),p=new T.Vector3(),vertices=fingers.geometry.getAttribute('position');
+  let gap=Infinity;
+  for(let i=1;i<8;i+=2){
+    fingers.getMatrixAt(i,m);m.premultiply(local);
+    for(let j=0;j<vertices.count;j+=3){
+      p.fromBufferAttribute(vertices,j).applyMatrix4(m);
+      const d=tube?Math.max(Math.hypot(p.x,p.y)-.025,Math.abs(p.z)-.055):
+        Math.max(Math.abs(p.x)-.0425,Math.abs(p.y)-.021,Math.abs(p.z)-.2055);
+      gap=Math.min(gap,d);
+    }
+  }
+  return gap;
+}
+
+test('the PAW-90 clears its bridge sideways and the glove stays on the rotating cassette',()=>{
+  const {frame,part}=range();
+  for(const extended of [false,true])for(const empty of [false,true]){
+    const mods={...kit.defaults(5),extended};
+    frame(5,.5,0,{mods});
+    const origin=part('Magazin A').position.clone();
+    let grip;
+    for(const reload of [.20,.24,.28,.35,.54,.59,.62,.65]){
+      frame(5,.016,0,{mods,empty,reload,moving:1,crouch:1});
+      const pack=part(reload<.436?'Magazin A':'Magazin B'),hand=part('Stützhand');
+      if(reload===.24){
+        assert.ok(pack.position.x<-.02);
+        assert.equal(pack.position.y,origin.y);
+        assert.equal(pack.quaternion.w,1);
+      }
+      if(reload===.35)assert.ok(pack.position.y>origin.y+.06&&pack.position.x<-.2);
+      if(reload===.65)assert.ok(pack.position.distanceTo(origin)<1e-7);
+      const point=pack.worldToLocal(hand.getWorldPosition(new T.Vector3()));
+      grip??=point;
+      assert.ok(point.distanceTo(grip)<1e-6);
+      const gap=fingerGap(hand,pack);
+      assert.ok(gap<.003&&gap>-.015,[extended,reload,gap]);
+    }
+  }
+});
+
+test('the glove carries each visible shell, including those in extended tubes',()=>{
+  const {frame,part}=range();
+  for(const id of [9,26,27]){
+    const mods={...kit.defaults(id),extended:true},rounds=kit.spec(id,mods).capacity;
+    for(let i=0;i<rounds;i++)for(const u of [.25,.57,.8]){
+      frame(id,.016,0,{mods,rounds,reload:.18+.5*(i+u)/rounds,empty:true});
+      const shell=part('Ladepatrone');
+      assert.equal(shell.visible,true);
+      const gap=fingerGap(part('Stützhand'),shell,true);
+      assert.ok(gap<.003&&gap>-.015,[id,i,u,gap]);
+    }
+  }
+});
+
+test('cover closes in the palm before the charging stroke, and dry manual actions stay in hand',()=>{
+  const {frame,part}=range();
+  for(const id of [11,25])for(const empty of [false,true]){
+    for(const reload of [.09,.13,.159,.685,.71,.729]){
+      frame(id,.016,0,{empty,reload});
+      const lid=part('Gurtdeckel');
+      assert.ok(lid.rotation.x<0);
+      assert.ok(part('Stützhand').position.distanceTo(lid.parent.userData.lidGrip)<1e-7);
+      assert.equal(part('Verschluss').position.z,0);
+    }
+    frame(id,.016,0,{empty,reload:.82});
+    assert.equal(Math.abs(part('Gurtdeckel').rotation.x),0);
+    assert.equal(part('Verschluss').position.z>0,empty);
+  }
+  for(const id of [2,27])for(const reload of [.73,.82,.88]){
+    frame(id,.016,0,{empty:true,reload});
+    const joint=part(id===2?'Kammerstängel':'Unterhebel');
+    assert.ok(part('Abzugshand').position.distanceTo(joint.parent.userData.gripPoint)<1e-7);
+  }
 });

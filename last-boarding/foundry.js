@@ -183,7 +183,11 @@ window.boardingFoundry=function(T,batch){
             [183,38,212,110,270,118,355,40]);
           pad(117,78);bar(-211,27,167,39,131,d,6);
           bar(-223,193,94,8,61,iron);bar(-223,198,79,3,44,black);
-          bar(20,-93,317,28,61,iron);for(const u of [-129,169])bar(u,-60,34,79,66,black);
+          // A cantilever on the right leaves a continuous slot for either
+          // cassette to slide out to the left, below the sight rail.
+          bar(20,-117,317,16,110,iron,3,16);
+          for(const u of [-129,169])bar(u,-74,34,91,18,black,3,62);
+          bar(43,-39,513,10,87,d,2);
           break;
         case 7:
           plate([-200,-60,686,-60,675,27,279,36,238,95,74,90,29,47,-193,50],118,s,5);
@@ -326,8 +330,11 @@ window.boardingFoundry=function(T,batch){
     }
     if(id!==5)plate([-23,35,8,37,-9,79,4,96,-16,92,-26,77],19,t,1);
     // Dorsal seat, ejection port, serial punch and enamel paw with three toes.
-    const topV=id===5?-92:-54;
-    if(!pistol)bar(0,topV,144,36,69,iron,3);
+    if(!pistol&&id!==5)bar(0,-54,144,36,69,iron,3);
+    if(mag==='belt'||mag==='pouch'){
+      bar(feed,-37,214,15,75,iron,3,-87);
+      stud(feed+106,-52,-120,11,steel,12);
+    }
     if(id===9)bar(-176,-49,36,65,91,steel,3);
     if(id===17)ribs(315,786,-36,25,47,46,-.1,black);
     if(id===27)bar(-125,-42,29,51,39,iron,3,0,.37);
@@ -360,7 +367,7 @@ window.boardingFoundry=function(T,batch){
       if(!pistol)for(let j=0;j<5;j++)bar(113+j*10,11,6,13,5,(id+1)&(1<<j)?t:steel,0,x);
     }
     const geo=b.seal();geo.computeBoundingBox();
-    const packY=mag==='heel'?-.36:mag==='top'?-.099:mag==='tube'?-.203:mag==='vector'?-.309:-.205;
+    const packY=mag==='heel'?-.36:mag==='top'?-.079:mag==='tube'?-.203:mag==='vector'?-.309:-.205;
     return cache[id]={id,kind,geo,pistol,short,heavy,tower,cargo,double,smg,wood,mag,packY,bull,port,portU,
       anchor:-feed*.001,reach:reach*.001,sweep:travel*.001,end:-end*.001,front:-nose*.001,
       width:pistol?.103:smg?.119:heavy?.139:.128,panel:w*.001,shell:s,shade:d,trim:t,heel:heel*.001};

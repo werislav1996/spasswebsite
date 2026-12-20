@@ -13,7 +13,8 @@ function studio(gear=true){
   const live=new Set(),played=[],buffers=[];
   let gains=0,maximum=0;
   const node=()=>({connect(dest){this.dest=dest;},disconnect(){this.dest=null;},
-    gain:{},threshold:{},knee:{},ratio:{},attack:{},release:{},playbackRate:{},frequency:{},pan:{},Q:{}});
+    gain:{setTargetAtTime(value,at,seconds){this.target={value,at,seconds};}},
+    threshold:{},knee:{},ratio:{},attack:{},release:{},playbackRate:{},frequency:{},pan:{},Q:{}});
   const ctx={
     currentTime:0,state:'running',createGain(){gains++;return node();},
     createDynamicsCompressor:node,createBiquadFilter:node,createStereoPanner:node,
@@ -114,6 +115,56 @@ test('a full 24-voice graph always admits local attacks and recycles its routing
   assert.equal(live.size,0);
   assert.ok(mix.cue(27,'lock'));assert.ok(mix.cue(9,'shell'));
   mix.stop();assert.equal(live.size,0);
+});
+
+test('rapid fire reduces overlapping returns without attenuating the leading edge or the next isolated shot',()=>{
+  const {mix,played,ctx,window}=studio();
+  function shot(room,id=5,far=0,quiet=false){
+    assert.ok(mix.play(id,room,far,0,quiet));
+    const [direct,wet]=played.slice(-2);
+    assert.equal(direct.buffer.numberOfChannels,1);
+    assert.equal(wet.buffer.numberOfChannels,2);
+    if(!far)assert.equal(direct.dest.gain.value,1);
+    return wet.dest.gain.value;
+  }
+  for(const gun of window.boardingGear.filter(g=>g.mode==='auto'||g.mode==='burst')){
+    const first=shot('hall',gun.id);
+    ctx.currentTime+=gun.delay;
+    const second=shot('hall',gun.id);
+    assert.ok(second>0&&second<=first,gun.name);
+    if(gun.delay<.15)assert.ok(second<first*.6,gun.name);
+    mix.stop();
+    assert.equal(shot('hall',gun.id),first,'pause clears the previous tail');
+    mix.stop();
+  }
+  const first=shot('hall');
+  ctx.currentTime+=1;
+  shot('hall',4,3);
+  assert.equal(shot('hall'),first,'remote fire leaves local room sends alone');
+  ctx.currentTime+=1;
+  assert.ok(shot('hall',5,0,true)<first*.4);
+  ctx.currentTime+=1;
+  const cabin=shot('cabin');
+  ctx.currentTime+=.11;
+  assert.equal(shot('cabin'),cabin,'no pumping in short rooms');
+});
+
+test('radio ducks existing reflections sooner and further, then recycled slots route cues to the direct bus',()=>{
+  const {mix,played,ctx}=studio();
+  mix.play(5,'terminal');
+  const direct=played[0].dest.dest,room=played[1].dest.dest;
+  assert.notEqual(room,direct);
+  assert.equal(room.dest,direct);
+  ctx.currentTime=.04;mix.duck(true);
+  const a=direct.gain.target,b=room.gain.target;
+  assert.equal(a.at,ctx.currentTime);assert.equal(b.at,ctx.currentTime);
+  assert.ok(b.seconds<a.seconds&&b.value<a.value&&a.value<1);
+  ctx.currentTime=.21;mix.duck(false);
+  assert.equal(direct.gain.target.value,1);assert.equal(room.gain.target.value,1);
+  const slot=played[1].dest;
+  played[1].finish();mix.cue(5,'in');
+  assert.equal(played.at(-1).dest,slot);
+  assert.equal(slot.dest,direct);
 });
 
 test('same-gesture audio unlock retains one fresh attack and drops old or cancelled ones',async()=>{

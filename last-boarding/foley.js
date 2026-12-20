@@ -219,14 +219,20 @@ function weaponAssets(ctx){
     const [base,length,edge,port,bark,air,steel,action,level]=voices[gun?.handling?.voice??id];
     const [pitch,width,snap,tone,metal]=takes[variant],random=noise(6971*key+45173);
     const cycle=gun?.handling?.cycle??.104,manual=gun?.manual;
-    const decay=length*width*(quiet?.62:1),heavy=gun?.kind==='lmg',shells=gun?.kind==='shotgun';
+    const rapid=gun?.mode==='auto'||gun?.mode==='burst',mass=gun?.handling?.inertia??1;
+    // Leave the end of a short cycle to the latch. Keep the full resonance
+    // of a deliberate single shot, even on a short, light pistol.
+    const decay=Math.min(length*width,rapid?gun.delay*1.22:Infinity)*(quiet?.59:1);
+    const heavy=gun?.kind==='lmg',shells=gun?.kind==='shotgun';
     const rearAt=heavy?.285:gun?.kind==='pistol'?.25:.235;
     const extraction=manual?.008:cycle*rearAt,closing=manual||held?Infinity:cycle*.98;
     const lengthSec=Math.max(decay*1.42+.042,manual?0:cycle+.046);
     const buffer=ctx.createBuffer(1,Math.ceil(hz*lengthSec),hz),out=buffer.getChannelData(0);
     let pink=0,mid=0,bass=0,dc=0,previous=0,phase=0,pipe=0,peak=0;
     const f=tau*base*pitch/hz,p=tau*port*(1+.028*random())/hz;
-    const striker=tau*steel*(1+.053*random()),front=quiet?.0027:.00105;
+    const striker=tau*steel*(1+.053*random()),front=(quiet?.0026:.001)*(.72+.28*mass);
+    const seatRate=rapid?Math.max(110,2/Math.max(.009,gun.delay-closing)):heavy?87:134;
+    const body=.68+.35*mass,impact=(quiet?1.03:.9)*action*metal;
     const slap=(shells?.009:heavy?.005:.0038)*(1+.18*random());
     const bodyRate=Math.exp(-5.25/(hz*decay)),airRate=Math.exp(-3.89/(hz*decay));
     const portRate=Math.exp(-8.4/(hz*decay)),crackRate=Math.exp(-1/(hz*front*3.4));
@@ -250,17 +256,18 @@ function weaponAssets(ctx){
       const u=t-extraction,v=t-closing;
       const rear=u<0?0:(.24*(n-mid)+.13*Math.sin(striker*u))*Math.exp(-u*137);
       const seat=v<0?0:(.33*(pink-bass)+.22*Math.sin(striker*.73*v)+
-        .12*Math.sin(striker*1.72*v))*Math.exp(-v*(heavy?87:134));
-      const bolt=(rear+seat)*action*metal;
-      const mix=quiet?.128*crack+.79*chest+.45*throat+.16*gas+.21*barkBack+.96*bolt:
-        crack+chest+throat+gas+barkBack+.79*bolt;
+        .12*Math.sin(striker*1.72*v))*Math.exp(-v*seatRate);
+      // A suppressor attenuates muzzle pressure, not the action beside the ear.
+      const bolt=(.87*rear+seat)*impact;
+      const mix=quiet?.092*crack+.78*body*chest+.4*throat+.13*gas+.18*barkBack+bolt:
+        1.1*crack+body*chest+throat+.91*gas+barkBack+bolt;
       out[i]=Math.tanh(1.24*mix)*Math.min(1,i/5,(out.length-i-1)/155);
       peak=Math.max(peak,Math.abs(out[i]));previous=n;
       bodyEnv*=bodyRate;airEnv*=airRate;portEnv*=portRate;crackEnv*=crackRate;drop*=dropRate;
     }
     // Retain extra low-mid weight on long, bass-heavy shots. Bright machine
     // pistols have much more slide noise relative to their short blast.
-    const damped=gun?.power===3?.79:base>168?.56:.665;
+    const damped=gun?.power===3?.73:base>168?.50:.61;
     const scale=level*(quiet?damped:1)/peak;
     for(let i=0;i<out.length;i++)out[i]*=scale;
     return buffer;
@@ -349,8 +356,8 @@ function weaponAssets(ctx){
 function weaponMixer(ctx,output){
   if(!assets.has(ctx))assets.set(ctx,weaponAssets(ctx));
   const {clip,warm}=assets.get(ctx);
-  const bus=ctx.createGain(),limiter=ctx.createDynamicsCompressor();
-  bus.connect(limiter);
+  const bus=ctx.createGain(),reflections=ctx.createGain(),limiter=ctx.createDynamicsCompressor();
+  reflections.connect(bus);bus.connect(limiter);
   limiter.threshold.value=-9;limiter.knee.value=6;limiter.ratio.value=9;
   limiter.attack.value=.002;limiter.release.value=.091;
   // Soft ceiling after compression also protects the first few milliseconds
@@ -389,10 +396,13 @@ function weaponMixer(ctx,output){
     }
     return victim;
   }
-  function start(slot,priority,buffer,volume,speed,pan,far,when){
+  function start(slot,priority,buffer,volume,speed,pan,far,when,room=false){
     release(slot);
-    if(!slot.level){
-      slot.level=ctx.createGain();slot.level.connect(bus);
+    if(!slot.level)slot.level=ctx.createGain();
+    const output=room?reflections:bus;
+    if(slot.output!==output){
+      if(slot.output)slot.level.disconnect();
+      slot.level.connect(output);slot.output=output;
     }
     const node=slot.node=ctx.createBufferSource();
     node.buffer=buffer;node.playbackRate.value=speed;
@@ -434,7 +444,7 @@ function weaponMixer(ctx,output){
   // A mobile unlock gesture and a trigger edge can arrive in the same task.
   // Wait for resume only for that fresh local shot. A pause, mute or a long
   // OS interruption must never replay accumulated fire on return.
-  let waiting=false,generation=0;
+  let waiting=false,generation=0,lastLocal=-Infinity;
   function play(id,place,distance=0,pan=0,quiet=false,event=null){
     if(!voices[id])return false;
     if(ctx.state!=='running'){
@@ -456,12 +466,19 @@ function weaponMixer(ctx,output){
     const locked=event?.empty&&window.boardingGear?.[id]?.kind==='pistol';
     const shot=clip((group+(locked?2:0))*variants+variant);
     const strength=away?.57/(1+.103*distance):1,speed=.989+Math.random()*.022;
-    const at=ctx.currentTime;
+    const at=ctx.currentTime,gun=window.boardingGear?.[id];
+    // Keep the leading reflection on the first shot. Subsequent shots in
+    // a burst send less energy into long rooms. Enemy shots have no say.
+    const spacing=at-lastLocal;
+    if(!away)lastLocal=at;
     start(direct,priority,shot,strength,speed,pan,distance,at);
     const roomPriority=away?0:3,tail=reserve(roomPriority);
     if(tail){
-      const wet=rooms[place][4]*strength*voices[id][8]*(quiet?.44:1)*(away?.65:1);
-      start(tail,roomPriority,clip(place),wet,speed*(1.13-.00117*voices[id][0]),0,0,at);
+      const room=rooms[place],mass=gun?.handling?.inertia??1;
+      const overlap=away?0:Math.max(0,1-spacing/(room[3]*.72));
+      const send=(.64+.33*mass)*(quiet?.32:1)*(away?.65:1-.78*overlap);
+      const wet=room[4]*strength*voices[id][8]*send;
+      start(tail,roomPriority,clip(place),wet,speed*(1.13-.00117*voices[id][0]),0,0,at,true);
     }
     return true;
   }
@@ -472,8 +489,11 @@ function weaponMixer(ctx,output){
     start(slot,4,clip(action+'/'+id),cues[action][2],.984+Math.random()*.032,0,0,ctx.currentTime);
     return true;
   }
-  function stop(){generation++;waiting=false;for(const slot of slots)release(slot);}
-  function duck(on){bus.gain.setTargetAtTime(on?.67:1,ctx.currentTime,on?.023:.125);}
+  function stop(){generation++;waiting=false;lastLocal=-Infinity;for(const slot of slots)release(slot);}
+  function duck(on){
+    bus.gain.setTargetAtTime(on?.67:1,ctx.currentTime,on?.023:.125);
+    reflections.gain.setTargetAtTime(on?.35:1,ctx.currentTime,on?.009:.18);
+  }
   return {play,stop,duck,warm,cue};
 }
 })();

@@ -32,8 +32,8 @@ test('the workshop shares 29 animated models across six classes with compatible 
 });
 test('each voice has a separate damped variant and Gold has greater sound energy',()=>{
   const played=[];
-  const node=()=>({connect(){},gain:{},threshold:{},knee:{},ratio:{},attack:{},release:{},playbackRate:{}});
-  const ctx={state:'running',createGain:node,createDynamicsCompressor:node,
+  const node=()=>({connect(){},disconnect(){},gain:{},threshold:{},knee:{},ratio:{},attack:{},release:{},playbackRate:{}});
+  const ctx={state:'running',currentTime:0,createGain:node,createDynamicsCompressor:node,
     createBuffer(channels,n){
       const data=Array.from({length:channels},()=>new Float32Array(n));
       return {length:n,getChannelData:i=>data[i]};
@@ -149,8 +149,8 @@ test('permanent IDs, matching outlines and visible attachment geometry',()=>{
 
 test('shared Foley stays independent of boardingGear unless the expanded bank is selected',()=>{
   const clips=[];
-  const node=()=>({connect(){},gain:{},threshold:{},knee:{},ratio:{},attack:{},release:{},playbackRate:{}});
-  const ctx={state:'running',createGain:node,createDynamicsCompressor:node,
+  const node=()=>({connect(){},disconnect(){},gain:{},threshold:{},knee:{},ratio:{},attack:{},release:{},playbackRate:{}});
+  const ctx={state:'running',currentTime:0,createGain:node,createDynamicsCompressor:node,
     createBuffer(channels,length){
       const data=Array.from({length:channels},()=>new Float32Array(length));
       return {length,getChannelData:i=>data[i]};

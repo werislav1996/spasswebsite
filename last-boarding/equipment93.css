@@ -10,10 +10,14 @@
 #pop svg{color:#ffd17f}#star svg{color:#a7eaff}
 #extras button:disabled{opacity:.36}
 #extras button:active,#extras button:focus-visible{background:#44402add;border-color:#ffe4a7}
+#hud.aim[data-optic="dot"] #reticle{
+  width:clamp(2.5px,.46vmin,3.5px);height:clamp(2.5px,.46vmin,3.5px);
+  background:#ff4127;box-shadow:0 0 0 .7px #561810bd,0 0 3px #ff5838
+}
 #hud.aim[data-optic="iron"] #reticle{background:none;box-shadow:none}
-#hud.aim[data-optic="acog"] #reticle{width:4px;height:4px;background:#e56a48;box-shadow:0 0 2px #220e01}
+#hud.aim[data-optic="acog"] #reticle{width:3px;height:3px;background:#ff593d;box-shadow:0 0 2px #220e01}
 #hud.aim[data-optic="acog"] #reticle:before{
-  content:"";position:absolute;inset:-16px;
+  content:"";position:absolute;inset:-13px;filter:drop-shadow(0 0 1px #fff9);
   background:linear-gradient(#201c19,#201c19) center 100%/1.5px 10px no-repeat,
     linear-gradient(#201c19,#201c19) left center/10px 1.5px no-repeat,
     linear-gradient(#201c19,#201c19) right center/10px 1.5px no-repeat
@@ -54,13 +58,16 @@
 /* The optical centre is independent of safe areas and of the HUD text. */
 #scopeGlass{
   position:absolute;inset:0;display:grid;place-items:center;
-  background:radial-gradient(circle closest-side,#9ccec302 43%,#355e5420 73%,#08171c8a 86%,#0a0e11 89%,#232a2b 90%,#070a0cf7 92%);
+  background:radial-gradient(circle calc(var(--eyepiece,94vmin) / 1.88),#9ccec302 43%,#355e5420 73%,#08171c8a 86%,#0a0e11 89%,#232a2b 90%,#070a0cf7 92%);
 }
 #scopeGlass[hidden],#hud.cinematic #scopeGlass{display:none}
-#scopeGlass svg{width:94vmin;height:94vmin;filter:drop-shadow(0 0 1px #eee5)}
+#scopeGlass svg{width:var(--eyepiece,94vmin);height:var(--eyepiece,94vmin);filter:drop-shadow(0 0 1px #eee5)}
 #hud.aim[data-optic="holo"] #reticle{background:#ff553a;width:3px;height:3px}
 #hud.aim[data-optic="holo"] #reticle::before{
-  content:"";position:absolute;inset:-11px;border:1.5px solid #ff563b;border-radius:100%;
+  content:"";position:absolute;inset:-9px;border:1.5px solid #ff563b;border-radius:100%;
   box-shadow:0 0 3px #ff513b9c,inset 0 0 3px #ff513b8a
+}
+@media (orientation:portrait){
+  #hud:has(#scopeGlass:not([hidden])) #stamp{top:clamp(5%,calc(50% - 48vmin - 44px),20%)}
 }
 #silhouette,#pickup path{fill-rule:evenodd}

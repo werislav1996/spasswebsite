@@ -1,5 +1,26 @@
 # Last Boarding · Waffen und Testbericht
 
+## Visierungen und Handgriffe vom 20. Dezember 2026
+
+Im Training die TED-AR mit Offen, Rotpunkt, Holo und ACOG vergleichen. Das offene Visier zielt über die Kornspitze in der Mitte der Kimme. Bei der TED-VENTION kurz anlegen, lösen und gleich wieder anlegen. Mit dem ACOG öffnet sich die grosse Maske ab 68 % des Zielübergangs und ist bei 92 % vollständig sichtbar. Die Bewegung kehrt bei einer Unterbrechung aus der erreichten Stellung um. Die PAW-90 zieht ihr Magazin seitlich unter der Brücke hervor. Das lässt sich in der Werkstatt auch mit XL-Magazin ansehen.
+
+- [view.js](view.js) verwendet mit `mounts`, `stations` und `glassFrame` dieselben Montagepunkte für Vorschau, Fundstück und ausgerüstete Waffe. Die Modellmasse stehen in [foundry.js](foundry.js). Die Klasse gibt die Grundhaltung vor. Schiene, Kornauflage und hintere Öffnung bestimmen die Visierlinie. Beide Bildschirmachsen erhalten denselben Projektionsfaktor. Die Kamera der Spielwelt behält den Zoom aus [gear.js](gear.js). Der kurze Schussimpuls dreht die Waffe um die hintere Öffnung.
+- [mission.js](mission.js) liest den Übergang der Maske aus der Waffenansicht. Die Zeittoleranz von einer Nanosekunde verhindert, dass eine auslaufende Lade- oder Wechselzeit den ersten möglichen Schuss um ein Bild verschiebt. Das Profil `ted.boarding.profile.2`, die IDs, Aufsätze und Spielwerte bleiben erhalten.
+- [foley.js](foley.js) mischt bei rascher Folge weniger lange Reflexionen bei. Während des Funks sinkt der Raumanteil stärker als der direkte Schuss. Das gilt für den Waffenmixer von Last Boarding. Der gemeinsame Aufruf mit zwei Argumenten bleibt erhalten.
+
+Die folgenden Zusatzprüfungen laufen ab dem Repo-Stamm. `BOARDING_SHOTS` bezeichnet einen separaten Testordner. Die Visierprüfung erzeugt unter `visiere` pro Breite eine lokale `index.html` mit 116 Aufnahmen und `messung.json`. Orange markiert besondere Montagen und die Extremgrössen je Rundvisier. Das Skript projiziert die Ringpunkte vor der Rasterung und kontrolliert die Lage beider Visierpunkte sowie die HUD-Mitte in CSS-Pixeln. Die verdeckten Tuben der Präzisionsgewehre werden geometrisch mitgeprüft. Die Messung ist unabhängig von zufälliger Streuung.
+
+```powershell
+python -X utf8 tests/last-boarding-sights.py
+python -X utf8 tests/last-boarding-aim-controls.py
+python -X utf8 tests/last-boarding-cadence.py
+python -X utf8 tests/last-boarding-fire.py --arsenal-sparks
+```
+
+In Chrome 159 hielten die 348 Kombinationen bei 390 × 844, 844 × 390 und 1366 × 768 die Grenzwerte von 2 CSS-Pixeln Achsversatz und 2 % Ringabweichung ein. Bei 36 Eingabefolgen fiel der Schuss nach dem Laden und nach dem Wechsel jeweils ins erste erlaubte Bild. Die Prüfung simuliert Bildaufrufe mit 30, 60 und 120 Hz. Bei 120 Hz verarbeitet die mobile Ansicht wegen ihrer 14-ms-Grenze jeden zweiten Aufruf. Touch wurde emuliert. Die Fingerprüfung verwendet vereinfachte Kontaktflächen, die Klangprüfung technische Signalwerte.
+
+## Frühere Berichte
+
 [Waffenprofile, Schussablauf und neue Messungen vom 19. Dezember 2026](WAFFENGEFUEHL.md) · Die folgenden Bilder und Messwerte dokumentieren den früheren Stand vom 18. Dezember.
 
 Stand 18. Dezember 2026 · Ausgangspunkt [eae0a05](https://github.com/werislav1996/spasswebsite/commit/eae0a054c5a809510c7068cd46557f865512113a) · [Missionsablauf](ENTWICKLUNG.md)

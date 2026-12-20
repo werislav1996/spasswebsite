@@ -241,7 +241,10 @@ window.boardingPlume=function(T,parent,preview=false){
         sparks.position.copy(model.muzzle);
         // A long gun places the cap farther away, behind the front sight.
         // Compensate for the smaller projection without moving the origin.
-        const reach=Math.min(1.34,Math.max(1,-model.muzzle.z/1.12));
+        // On a long open sight the shoulders of the notch hide the
+        // first few grains. Let them clear the blade and high carry rails.
+        const blade=model.frame?.open&&!model.pistol?Math.max(0,model.frame.axis+.025):0;
+        const reach=Math.min(1.34,Math.max(1,-model.muzzle.z/1.12))+blade*6;
         sparks.scale.setScalar(preview?.51:model.kind==='pistol'?.8:1+(reach-1)*focus);
       }
       const trail=trails[index++%limit];

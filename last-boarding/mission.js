@@ -2543,9 +2543,12 @@ function hud(){
   const gap=spread.gap(loadout[p.weapon],aimMix,calm,p,stride,projection)+'px';
   if(reticle.style.getPropertyValue('--gap')!==gap)reticle.style.setProperty('--gap',gap);
   const scope=displayedItem.kind==='sniper'&&mods.optic==='acog'&&!film.name&&stage>=2&&stage<8;
-  const cover=scope?clamp((aimMix-.71)/.21,0,1):0;
+  const cover=scope?view.scopeBlend:0;
   scopeGlass.hidden=!cover;
-  if(cover)scopeGlass.style.opacity=String(cover);
+  if(cover){
+    scopeGlass.style.opacity=String(Math.min(1,cover*1.75));
+    scopeGlass.style.setProperty('--eyepiece',100*view.scopeSize+'vmin');
+  }
   reticle.hidden=!!(cover||p.inspect||p.reload||p.swap||arcade.pose(clock));
   campaignHUD();
   if(film.name||story.ride?.active)drops.hide();
@@ -2580,7 +2583,7 @@ function step(dt){
     reload();
   }
   if(player.swap){
-    player.swap=Math.max(0,player.swap-dt);
+    player.swap=player.swap>dt+1e-9?player.swap-dt:0;
     if(player.swap<=player.drawTime&&player.weapon!==player.next){
       player.weapon=player.next;player.ammo=player.clips[player.weapon];accent('draw');
     }
@@ -2593,7 +2596,8 @@ function step(dt){
   aimMix=u*u*(3-2*u);
   if(player.reload>0){
     const before=1-player.reload/player.loadSpan;
-    player.reload=Math.max(0,player.reload-dt);
+    // Match the cooldown tolerance when the last tick lands on the latch.
+    player.reload=player.reload>dt+1e-9?player.reload-dt:0;
     const after=1-player.reload/player.loadSpan;
     const sounds=reloadSounds(spec.id,player.reloadShells);
     for(const [at,key] of sounds){
@@ -3006,7 +3010,10 @@ function measure(dt){
 applyQuality(preference==='auto'?(mobile?1:2):Number(preference));
 function resize(){
   const aspect=innerWidth/innerHeight;
-  camera.aspect=aspect;camera.fov=(aspect<.8?85:67)*(1-.25*aimMix);camera.updateProjectionMatrix();
+  camera.aspect=aspect;
+  const zoom=aimMix?loadout[player.weapon].zoom*aimMix:0;
+  camera.fov=(aspect<.8?85:67)*(1-zoom);
+  camera.updateProjectionMatrix();
   const budget=preference==='3'?(mobile?1850000:3750000):(mobile?[320000,740000,1300000]:[620000,1200000,2050000])[quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight)))*scale5);
   renderer.setSize(innerWidth,innerHeight,false);
