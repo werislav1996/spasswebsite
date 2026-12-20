@@ -909,12 +909,12 @@ Spurverteidigung · Canvas 2D · Speicheranker `tedDefense.`
 
 `paws-please` · [paws-please.html](paws-please.html) · [Cover](assets/thumbnails/paws-please.webp)
 
-Dokumentenprüfung · Canvas und DOM · Speicheranker `pawsPlease.best.v1`
+Dokumentenprüfung · Canvas und DOM · Speicheranker `pawsPlease.best.v1` und `pawsPlease.muted`
 
 - **Referenz** · Papers, Please · Indie-Spiele der frühen 2010er, ergänzend Schreibtischrätsel.
-- **Bestand** · Am Nordposten Pässe, Deklarationen und Taschen vergleichen. Zwölf Kontrollen mit drei Regelstufen, danach Schichtauswertung. Ted hat das letzte Wort beim Stempeln verdächtiger Futterimporte.
+- **Bestand** · Am Nordposten Pässe, Deklarationen und Taschen vergleichen. Zwölf Kontrollen aus 54 Akten in drei Regelstufen, 180 Sekunden aktive Prüfzeit oder eine Schicht ohne Zeitdruck. Der markierte Passwert bleibt beim Wechsel zur Tasche sichtbar. Bei der Wiederkehr verweist die frühere Nummer auf die Aktenablage.
 - **Gestaltungsziel** · Frontales Schalterfenster und Arbeitstisch, Schichtbeginn als Dienstanweisung. Regelblatt, Fund und Entscheid nebeneinander. Papier, Stimmen, Stempel und tiefer wiederkehrender Musiktakt tragen die Bürokratie.
-- **Erhalten und prüfen** · Immer nach den aktuell angezeigten Regeln werten. Jede Entscheidung muss mit sichtbaren Belegen begründbar sein. Doppelte Stempel und verdeckte Daten auf kleinen Geräten ausschliessen.
+- **Erhalten und prüfen** · Immer nach den aktuell angezeigten Regeln werten. Jede Entscheidung muss mit sichtbaren Belegen begründbar sein. Neutrale Nummern und Begrüssungen, verschlossene Taschen und die einmalige Buchung prüfen. Holz, Papier und Tinte folgen dem sichtbaren Kontakt. [Prüfprotokoll Nordposten](docs/paws-please.md).
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/paws-lines.js`
 
