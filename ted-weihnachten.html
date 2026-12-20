@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fbf5e9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23a52236' d='m12 1 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z'/%3E%3C/svg%3E">
 <meta name="description" content="Ted rettet Weihnachten. Ein kleines Weihnachtsabenteuer mit Lara, Martin und dem echten Ted. Direkt im Bild, ohne Zeitdruck.">
 <title>Ted rettet Weihnachten · Nassfutter Studios</title>
 <!-- SUCHANKER: TED_DESIGN -->
@@ -15,7 +16,47 @@
 /* SUCHANKER: TED_FESTE_BUEHNE – feste Text-, Foto- und Aktionsbereiche. */
 .scene-view{height:100%;min-height:0;display:grid;grid-template-columns:minmax(230px,310px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:'copy stage' 'controls stage';gap:0 26px;max-width:1500px;margin:0 auto;padding:24px max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(30px,env(safe-area-inset-left))}.scene-copy{grid-area:copy;align-self:center;min-width:0}.scene-copy h2{font:400 clamp(30px,3.2vw,46px)/1.06 var(--serif);letter-spacing:-.025em;margin:17px 0 22px;text-wrap:balance}.message-slot{min-height:180px}.message-slot p:first-child{font-size:19px;line-height:1.55;color:#354e3b}.message-slot.is-pointe p:first-child{font:italic 28px/1.3 var(--serif);color:#97283b}.scene-aside{font-size:16px;line-height:1.5;color:#5b6b5c;margin-top:16px}.scene-stage{grid-area:stage;position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate}.scene-stage:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,#ffffff6e,transparent 70%);z-index:-1}.photo-plane{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);isolation:isolate;overflow:visible;z-index:1;box-shadow:0 0 0 4px #fffdf6,0 0 0 5px #8d815147,0 10px 24px #5e4d2526;background:#eee5d2}.photo-plane>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}.scene-decor,.effect-layer,.hotspot-layer,.photo-warmth,.photo-flash{position:absolute;inset:0;pointer-events:none}.scene-decor{z-index:2}.photo-warmth{z-index:3;opacity:0;transition:opacity 1s;background:radial-gradient(ellipse at 40% 35%,#ffda7930,transparent 65%),linear-gradient(#633d0020,#05000045)}.photo-plane.is-cozy .photo-warmth{opacity:1}.effect-layer{z-index:5;overflow:hidden}.hotspot-layer{z-index:8}.photo-flash{z-index:9;background:#fffbe8;opacity:0}.photo-plane.is-snapshot{box-shadow:0 0 0 5px #fffdf5,0 0 0 6px #8e68316b,0 12px 35px #59472535}.scene-controls{grid-area:controls;display:grid;grid-template-columns:44px minmax(58px,1fr) minmax(112px,1.6fr);align-items:center;gap:8px;padding-top:24px}.scene-controls .button{padding-inline:15px}.back-button{background:#31553608;border:1px solid #31553625}.image-loading{max-width:90%;width:260px;text-align:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 16px;background:#fffaf1f5;border:1px solid #8b633750;border-radius:5px;color:#254334;box-shadow:0 5px 28px #59472530;font-size:14px;pointer-events:auto;z-index:12}.image-loading .button{width:100%;font-size:14px;margin-top:12px;min-height:44px}.image-loading .text-button{display:block;width:100%;margin-top:5px}
 /* SUCHANKER: TED_HOTSPOTS – 52px, direkt an den fotografierten Gegenständen. */
-.hotspot{position:absolute;width:52px;height:52px;min-width:52px;min-height:52px;padding:0;border:2px solid #a52236;border-radius:50%;background:#fff5dfb5;color:#8c1c30;box-shadow:0 0 0 5px #fffaf044,0 3px 14px #3a2d1726;display:grid;place-items:center;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;z-index:2;transition:background .15s,box-shadow .15s}.hotspot:before{content:'';position:absolute;inset:-7px;border:1px solid #a5223655;border-radius:50%;animation:hotspot-breathe 2.4s ease-in-out infinite}.hotspot:hover,.hotspot.is-selected{background:#fff3d9;color:#8c1c30;box-shadow:0 0 0 7px #fffaf05c,0 4px 16px #3a2d1733}.hotspot:focus-visible{outline-offset:6px}.hotspot svg{width:25px;height:25px}.hotspot-label{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:5px 9px;white-space:nowrap;background:#fff9ebf5;border:1px solid #8e683166;border-radius:3px;color:#254334;box-shadow:0 2px 8px #382c2026;font-size:14px;line-height:1.3;font-weight:600;pointer-events:none}.hotspot.label-below .hotspot-label{bottom:auto;top:calc(100% + 9px)}.hotspot.label-left .hotspot-label{left:auto;right:calc(100% + 10px);bottom:50%;transform:translateY(50%)}.hotspot.label-right .hotspot-label{left:calc(100% + 10px);bottom:50%;transform:translateY(50%)}.hotspot.is-selected:not(.is-dragging){opacity:.2;pointer-events:none}.hotspot.is-selected .hotspot-label{display:none}.hotspot.is-target{border-style:dashed;border-color:#244f35;background:#fff9e9ce;color:#244f35}.hotspot.is-target:before{inset:-10px;border-color:#244f3577}.hotspot.is-dragging{opacity:.8;z-index:4}.hotspot:disabled{pointer-events:none}.drag-connection{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;opacity:.5}.drag-connection path{stroke:#a52236;stroke-width:2;fill:none;stroke-dasharray:4 8;vector-effect:non-scaling-stroke}.gift-tag{position:absolute;left:56%;top:87%;transform:rotate(-9deg);padding:5px 8px;background:#fff0c9;color:#603425;font:italic 16px/1.1 var(--serif);box-shadow:1px 2px 5px #0005}.gift-tag:before{content:'';position:absolute;top:-16px;left:8px;width:1px;height:18px;background:#d7b56c}.sweater-glow{position:absolute;left:20%;top:39%;width:60%;height:43%;background:radial-gradient(ellipse,#ffe68eaa,#ffbc3f22 50%,transparent 70%);border-radius:50%;mix-blend-mode:screen;animation:sweater-shine .8s ease-out both}.rolling-bauble{position:absolute;left:var(--x);top:var(--y);width:var(--size);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff8 0,transparent 18%),radial-gradient(circle at 35% 30%,var(--ball),#321314);box-shadow:3px 6px 7px #0005;animation:ball-roll 1.1s var(--delay) ease-out both}.floating-heart{position:absolute;left:var(--x);top:var(--y);color:#ffd7a6;font:25px/1 var(--serif);animation:heart-rise 1.35s var(--delay) ease-out both}.soft-spark{position:absolute;left:var(--x);top:var(--y);color:#ffe5a3;font-size:24px;animation:sparkle .8s ease-out both}.photo-plane.is-nudging{animation:photo-nudge .35s ease-in-out}.photo-flash.is-active{animation:single-flash .42s ease-out}.camera-corners{position:absolute;left:19%;top:22%;width:49%;height:39%;border:1px solid #fff4c488;border-radius:15%;box-shadow:0 0 0 1px #1d241133}.camera-corners:after{content:'Frohe Weihnachten.';position:absolute;top:calc(100% + 8px);left:0;right:0;color:#fff8e7;text-shadow:0 2px 5px #000;font:italic clamp(14px,2vw,20px)/1.2 var(--serif);text-align:center}.ribbon-swish{position:absolute;left:24%;top:35%;width:52%;height:40%;border:5px solid #d22843;border-left-color:transparent;border-right-color:transparent;border-radius:45%;animation:ribbon-wrap .5s ease-out both}.box-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.box-flap{fill:#bc8953;stroke:#8a603c;stroke-width:2;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:bottom center;transition:transform .36s ease-in-out,fill .25s;filter:drop-shadow(1px 4px 3px #0005)}.box-flap.flap-left{transform-origin:right center}.box-flap.flap-front{transform-origin:top center}.box-flap.is-folded{transform:scaleY(.38) skewX(-5deg);fill:#d4aa76}.box-flap.flap-left.is-folded{transform:scaleX(.32) skewY(6deg)}.box-art.is-flat .box-flap{fill:#cea875;transform:scaleY(.5) skewX(12deg)}.box-art.is-flat .flap-left{transform:scaleX(.44) skewY(-8deg)}.box-crease{fill:none;stroke:#66472e77;stroke-width:2;stroke-dasharray:5 6;vector-effect:non-scaling-stroke}
+.hotspot{position:absolute;width:52px;height:52px;min-width:52px;min-height:52px;padding:0;border:2px solid #a52236;border-radius:50%;background:#fff5dfb5;color:#8c1c30;box-shadow:0 0 0 5px #fffaf044,0 3px 14px #3a2d1726;display:grid;place-items:center;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;z-index:2;transition:background .15s,box-shadow .15s}.hotspot:before{content:'';position:absolute;inset:-7px;border:1px solid #a5223655;border-radius:50%;animation:hotspot-breathe 2.4s ease-in-out infinite}.hotspot:hover,.hotspot.is-selected{background:#fff3d9;color:#8c1c30;box-shadow:0 0 0 7px #fffaf05c,0 4px 16px #3a2d1733}.hotspot:focus-visible{outline-offset:6px}.hotspot svg{width:25px;height:25px}
+.hotspot-label{position:absolute;padding:5px 9px;white-space:nowrap;background:#fff9ebf5;border:1px solid #8e683166;border-radius:3px;color:#254334;box-shadow:0 2px 8px #382c2026;font-size:14px;line-height:1.3;font-weight:600;pointer-events:none}
+.hotspot.is-selected .hotspot-label{display:none}
+.hotspot.is-selected:not(.is-dragging){opacity:.4}
+@media(max-height:380px){.hotspot-label{padding:4px 5px;font-size:12px}}
+.hotspot.is-target{border-style:dashed;border-color:#244f35;background:#fff9e9de;color:#244f35}
+.hotspot.is-target:before{border-color:#244f3577}
+.hotspot.is-dragging{opacity:.15;z-index:4}
+.hotspot-layer:has(.is-dragging) :is(.is-target,.leader){visibility:hidden}
+.hotspot:disabled{pointer-events:none}
+.drag-connection{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 2px #29120299)}
+.drag-connection path{stroke:#fff2c9;stroke-width:2;fill:none;stroke-dasharray:4 5}
+.drag-connection .leader{stroke-dasharray:none}
+.drag-connection circle{stroke:#ffefb0;stroke-width:2;fill:#fff5c62b}
+.drag-connection.in-range circle{fill:#c8e6aa80;stroke:#e5ffbc}
+.scene-decor{overflow:hidden}
+.scene-decor>svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(1px 3px 2px #260d024f)}
+.cloth-edge .hem{fill:#d8c6b3;stroke:#8c7666;stroke-width:3}
+.cloth-edge .fold{fill:#fffbeb99}
+.cloth-edge .seam{fill:none;stroke:#fffdf1;stroke-width:4;stroke-dasharray:8 5}
+.sweater .hem{fill:#8e1120;stroke:#48111b;stroke-width:7}
+.sweater .fold{fill:#ef7d623f}
+.sweater .seam{stroke:#efd594;stroke-width:6;stroke-dasharray:5 8}
+.sweater .welt{stroke:#20422a;stroke-width:18;fill:none}
+.sweater .thread{stroke:#ffecc9;stroke-width:8;stroke-dasharray:4 12;fill:none}
+.sweater-glow{position:absolute;left:45%;top:56%;translate:-50% -50%;width:26%;aspect-ratio:1;background:radial-gradient(circle,#fffde8 0,#ffcc5399 36%,transparent 70%);mix-blend-mode:screen;animation:sweater-shine .65s ease-out both}
+.sweater-glow:after{content:'';position:absolute;inset:23%;background:#fff1a1;clip-path:polygon(50% 0,62% 34%,98% 35%,69% 57%,80% 95%,50% 73%,18% 95%,30% 57%,1% 35%,37% 34%)}
+.floor-patch,.rolling-bauble{position:absolute;translate:-50% -50%;overflow:hidden;border-radius:50%}
+.floor-patch{mask-image:radial-gradient(black 51%,transparent 71%);filter:brightness(.94)}
+.floor-patch.at-paw{clip-path:polygon(0 0,18% 0,31% 18%,43% 24%,53% 25%,60% 23%,65% 18%,64% 0,100% 0,100% 100%,0 100%);filter:brightness(.84)}
+.floor-patch:not(.at-paw){mask-image:radial-gradient(black 55%,transparent 71%)}
+.rolling-bauble{z-index:1;box-shadow:0 3px 4px #2a100b8a;background:#720c15}
+.rolling-bauble .glass,.rolling-bauble:after{position:absolute;inset:0}
+.rolling-bauble .glass{clip-path:circle(49%)}
+.rolling-bauble:after{content:'';background:radial-gradient(circle at 35% 24%,#fff8,transparent 16%),radial-gradient(circle at 47% 40%,transparent 53%,#2b080976)}
+.rolling-bauble img,.floor-patch img{position:absolute;max-width:none}
+.box-flap{stroke:#885737;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.card-edge{stroke:#58331d;stroke-dasharray:2 2;stroke-width:2;vector-effect:non-scaling-stroke}
+.box-crease{fill:none;stroke:#51321eb0;stroke-width:1.5;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+
+.gift-tag{position:absolute;left:56%;top:87%;transform:rotate(-9deg);padding:5px 8px;background:#fff0c9;color:#603425;font:italic 16px/1.1 var(--serif);box-shadow:1px 2px 5px #0005}.gift-tag:before{content:'';position:absolute;top:-16px;left:8px;width:1px;height:18px;background:#d7b56c}.photo-flash.is-active{animation:single-flash .42s ease-out}.camera-corners{position:absolute;left:19%;top:22%;width:49%;height:39%;border:1px solid #fff4c488;border-radius:15%;box-shadow:0 0 0 1px #1d241133}.camera-corners:after{content:'Frohe Weihnachten.';position:absolute;top:calc(100% + 8px);left:0;right:0;color:#fff8e7;text-shadow:0 2px 5px #000;font:italic clamp(14px,2vw,20px)/1.2 var(--serif);text-align:center}
 /* SUCHANKER: TED_FOTOALBUM */
 dialog{color:#254334;font-family:var(--sans);border:1px solid #8e683170;background-color:#fbf5e9;background-image:radial-gradient(#987d4912 .6px,transparent .6px);background-size:5px 5px;box-shadow:0 20px 80px #1a2b2055,0 0 0 5px #fffaf0}dialog::backdrop{background:#233529a6;backdrop-filter:blur(7px)}.app-dialog{width:min(900px,calc(100% - 30px));max-height:calc(100dvh - 32px);padding:26px;border-radius:5px;overflow:auto;overscroll-behavior:contain}.dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:23px}.dialog-heading h2{font:400 30px/1.1 var(--serif);margin-top:6px}.menu-dialog{max-width:520px}.chapter-list{display:grid;gap:4px}.chapter-link{display:flex;width:100%;align-items:center;gap:14px;min-height:52px;padding:10px 13px;background:transparent;border-bottom:1px solid var(--line);text-align:left;font-size:16px}.chapter-link>span:first-child{font:italic 24px var(--serif);width:23px;color:var(--gold)}.chapter-link[aria-current=step]{background:#a5223609;border-left:3px solid #a52236;padding-left:10px}.chapter-link:disabled{color:#7c8576}.chapter-link.is-done:after{content:'✓';color:#9c2639;margin-left:auto}.menu-settings{display:grid;gap:4px;margin-top:22px}.setting-button{min-height:48px;padding:10px 12px;text-align:left;background:#31553609;border:1px solid #3155361f;border-radius:3px;font-size:16px}.menu-note{font-size:14px;line-height:1.5;color:var(--muted);margin-top:20px}.album-tabs,.version-switch{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}.album-tabs button,.version-switch button{min-height:44px;padding:10px 17px;background:#fffaf0;border:1px solid #37523d66;border-radius:4px;font-size:14px}.album-tabs button[aria-pressed=true],.version-switch button[aria-pressed=true]{background:#254c35;color:#fffaf0}.album-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.album-tile{padding:5px;background:#fffaf0;text-align:left;border:1px solid #92825b50;border-radius:2px;overflow:hidden;box-shadow:0 3px 8px #67533110}.album-tile img{width:100%;height:220px;object-fit:contain}.album-tile span{display:block;padding:10px 12px;font-size:14px;line-height:1.4;color:#3c543f}.lightbox-dialog{width:min(1150px,calc(100% - 20px));height:calc(100dvh - 20px);max-height:none;border-radius:5px;padding:12px 18px;overflow:hidden}.lightbox-dialog[open]{display:flex;flex-direction:column}.lightbox-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:14px;color:var(--muted)}.lightbox-dialog .version-switch{justify-content:center;margin:0 0 10px}.lightbox-dialog figure{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px}.lightbox-dialog figure img{min-height:0;max-width:100%;width:100%;flex:1;object-fit:contain}.lightbox-dialog figcaption{font-size:14px;line-height:1.4;text-align:center;flex:none;max-height:3em;overflow:auto}.lightbox-navigation{display:flex;justify-content:center;gap:12px;padding:12px 0 3px}.lightbox-navigation .button{font-size:14px;min-height:44px}.noscript-message{position:fixed;inset:auto 0 0;padding:15px;background:#a52236;color:#fffaf0;z-index:100}
 /* SUCHANKER: TED_MOBIL – dieselbe Bühne, keine verlängerte Webseite. */
@@ -24,7 +65,7 @@ dialog{color:#254334;font-family:var(--sans);border:1px solid #8e683170;backgrou
 @media(max-height:650px) and (max-width:760px){.scene-view{grid-template-rows:122px minmax(0,1fr) calc(66px + env(safe-area-inset-bottom))}.scene-copy{padding-top:6px}.scene-copy h2{font-size:23px;margin:3px 0 5px}.scene-copy .eyebrow{font-size:14px}.message-slot p:first-child{font-size:16px;line-height:1.25}.message-slot.is-pointe p:first-child{font-size:21px}.scene-aside{display:none}.scene-controls{padding-top:7px;padding-bottom:calc(7px + env(safe-area-inset-bottom))}}
 @media(min-width:761px) and (max-height:650px){.scene-view{padding:14px 20px;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:20px}.scene-copy h2{font-size:30px;margin:10px 0 16px}.message-slot{min-height:130px}.message-slot p:first-child{font-size:17px}.message-slot.is-pointe p:first-child{font-size:26px}.scene-controls{padding-top:16px}}
 @media(orientation:landscape) and (max-width:760px) and (max-height:500px){.scene-view{grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 62px;grid-template-areas:'copy stage' 'controls stage';padding-right:8px}.scene-copy{padding:15px 13px 0}.scene-copy h2{font-size:25px}.scene-controls{padding:5px 10px;border:0;grid-template-columns:34px 60px 1fr;gap:4px}.scene-controls .button{min-height:44px;height:44px;font-size:14px;padding:8px}.scene-controls .icon-button{width:34px}}
-@keyframes hotspot-breathe{0%,100%{opacity:.4;transform:scale(.95)}50%{opacity:1;transform:scale(1.07)}}@keyframes photo-nudge{0%,100%{transform:translate(-50%,-50%)}35%{transform:translate(calc(-50% + 3px),calc(-50% - 2px))}70%{transform:translate(calc(-50% - 2px),-50%)}}@keyframes sweater-shine{0%{opacity:0}30%{opacity:.8}100%{opacity:0}}@keyframes single-flash{0%{opacity:0}25%{opacity:.5}100%{opacity:0}}@keyframes ball-roll{0%{transform:translate(-20px,-10px) rotate(-30deg);opacity:0}15%{opacity:1}100%{transform:translate(var(--travel),90px) rotate(150deg);opacity:0}}@keyframes heart-rise{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:.9}100%{transform:translateY(-70px) scale(1.2);opacity:0}}@keyframes sparkle{0%{opacity:0;transform:scale(.5) rotate(0)}40%{opacity:1}100%{opacity:0;transform:scale(1.3) rotate(30deg)}}@keyframes ribbon-wrap{from{opacity:0;transform:scale(.5) rotate(-25deg)}to{opacity:1;transform:scale(1) rotate(5deg)}}
+@keyframes hotspot-breathe{0%,100%{opacity:.4;transform:scale(.95)}50%{opacity:1;transform:scale(1.07)}}@keyframes sweater-shine{0%{opacity:0}30%{opacity:.8}100%{opacity:0}}@keyframes single-flash{0%{opacity:0}25%{opacity:.5}100%{opacity:0}}
 .reduce-motion *,.reduce-motion *:before,.reduce-motion *:after{animation:none!important;transition:none!important}.reduce-motion .photo-flash{display:none}.reduce-motion .hotspot:before{opacity:.55}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.photo-flash{display:none}.hotspot:before{opacity:.55}}
 
 /* SUCHANKER: TED_KURZES_QUERFORMAT – auch breite Telefone bleiben ohne Scrollen bedienbar. */
@@ -170,8 +211,8 @@ body:not(.reduce-motion) #albumGrid .album-tile:hover{rotate:0deg;translate:0 -3
   border-radius:53% 48% 47% 55% / 66% 53% 59% 49%;transform:rotate(5deg)}
 .ted-answer::before{position:absolute;content:'';bottom:-.28em;left:17%;border:.35em solid transparent;
   border-top-color:#fff5df;border-left-color:#fff5df;transform:skew(-20deg)}
-.purr-ring{position:absolute;left:var(--x);top:var(--y);width:26%;aspect-ratio:1;translate:-50% -50%;
-  border:2px solid #ffedc6;border-radius:50%;box-shadow:inset 0 0 17px #ffd18f88,0 0 15px #ffebbc55;
+.purr-ring{position:absolute;width:24%;aspect-ratio:1;translate:-50% -50%;
+  background:radial-gradient(circle,#ffe4a77a,transparent 70%);border-radius:50%;mix-blend-mode:screen;
   animation:purrRing 1.35s ease-out both}
 body:not(.reduce-motion) .ted-answer{animation:tedReply 1.75s ease-out both}
 @keyframes tedReply{0%{opacity:0;scale:.78;translate:0 7px}16%{scale:1.07}24%,76%{opacity:1;scale:1;translate:0 0}100%{opacity:0;translate:0 -6px}}
@@ -229,7 +270,7 @@ body:not(.reduce-motion) .ted-answer{animation:tedReply 1.75s ease-out both}
 <div class="scene-controls"><button type="button" id="previousButton" class="icon-button back-button" aria-label="Zur vorigen Szene"><svg aria-hidden="true"><use href="#i-back"/></svg></button><button type="button" id="compareButton" class="text-button">Original</button><button type="button" id="nextButton" class="button button-gold" disabled>Weiter</button></div>
 </section>
 </main>
-<dialog id="menuDialog" class="app-dialog menu-dialog" aria-labelledby="menuTitle"><div class="dialog-heading"><div><p class="eyebrow">Der Weg aufs Sofa</p><h2 id="menuTitle">Teds Heiligabend.</h2></div><button type="button" class="icon-button" data-close-dialog="menuDialog" aria-label="Menü schliessen"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div><nav id="chapterList" class="chapter-list" aria-label="Stationen"></nav><div class="menu-settings"><button type="button" id="motionToggle" class="setting-button" aria-pressed="true">Bewegungen an</button><button type="button" id="replaySceneButton" class="setting-button">Diese Szene noch einmal</button><button type="button" id="restartButton" class="setting-button">Von vorne beginnen</button></div><p class="menu-note">Ziehen oder erst den Gegenstand und dann das Ziel antippen. Ohne Eile, auch mit Tastatur.</p></dialog>
+<dialog id="menuDialog" class="app-dialog menu-dialog" aria-labelledby="menuTitle"><div class="dialog-heading"><div><p class="eyebrow">Der Weg aufs Sofa</p><h2 id="menuTitle">Teds Heiligabend.</h2></div><button type="button" class="icon-button" data-close-dialog="menuDialog" aria-label="Menü schliessen"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div><nav id="chapterList" class="chapter-list" aria-label="Stationen"></nav><div class="menu-settings"><button type="button" id="motionToggle" class="setting-button" aria-pressed="true">Bewegungen an</button><button type="button" id="replaySceneButton" class="setting-button">Diese Szene noch einmal</button><button type="button" id="restartButton" class="setting-button">Von vorne beginnen</button></div><p class="menu-note">Zum markierten Bildpunkt ziehen oder Gegenstand und Ziel nacheinander antippen. Mit Tab auswählen, mit Enter oder Leertaste bestätigen. Escape bricht den Zug ab.</p></dialog>
 <dialog id="albumDialog" class="app-dialog album-dialog" aria-labelledby="albumTitle"><div class="dialog-heading"><div><p class="eyebrow">Gesammelt mit Liebe. Und Katzenhaaren.</p><h2 id="albumTitle">Original &amp; Weihnachten.</h2></div><button type="button" class="icon-button" data-close-dialog="albumDialog" aria-label="Fotos schliessen"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div><div class="album-tabs" role="group" aria-label="Albumfassung"><button type="button" id="albumChristmas" aria-pressed="true">Weihnachtsbilder</button><button type="button" id="albumOriginals" aria-pressed="false">Originale</button></div><div id="albumGrid" class="album-grid"></div></dialog>
 <dialog id="lightboxDialog" class="lightbox-dialog" aria-labelledby="lightboxCaption"><div class="lightbox-top"><span id="lightboxCounter"></span><button type="button" class="icon-button" data-close-dialog="lightboxDialog" aria-label="Foto schliessen"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="versionSwitch" class="version-switch" role="group" aria-label="Bildfassung"><button type="button" id="lightboxChristmas" aria-pressed="true">Weihnachtsbild</button><button type="button" id="lightboxOriginal" aria-pressed="false">Original</button></div><figure><img id="lightboxImage" alt=""><figcaption id="lightboxCaption"></figcaption></figure><div class="lightbox-navigation"><button type="button" id="lightboxPrevious" class="button button-glass">Voriges Foto</button><button type="button" id="lightboxNext" class="button button-glass">Nächstes Foto</button></div></dialog>
 <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
@@ -279,7 +320,7 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
   }
   let state = readState();
   let view = 'cover', epoch = 0, busy = false, selected = false, drag = null;
-  let currentPhotoId = '', currentDescriptor = null, ignoreClickUntil = 0;
+  let currentPhotoId = '', currentDescriptor = null, motionFrame = 0;
   let photoReady = false, mediaToken = 0, pendingFocusId = '';
   let geometry = {width:0,height:0,offsetX:0,offsetY:0};
   let albumMode = 'christmas', lightboxContext = 'christmas', lightboxIndex = 0, lightboxOriginal = false, lightboxPair = '';
@@ -291,11 +332,23 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
   function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} }
   function announce(text) { $('announcement').textContent = text; }
   function later(callback, delay) { const token = epoch; const timer = setTimeout(() => { sceneTimers.delete(timer); if (token === epoch) callback(); }, delay); sceneTimers.add(timer); return timer; }
-  function cleanScene() {
-    epoch++;
+  function clearEffects() {
     for (const timer of sceneTimers) clearTimeout(timer);
-    sceneTimers.clear(); busy = false; selected = false; drag = null; currentDescriptor = null; pendingFocusId = '';
-    $('effectLayer').replaceChildren(); $('photoPlane').classList.remove('is-nudging'); $('photoFlash').classList.remove('is-active');
+    sceneTimers.clear();
+    $('effectLayer').replaceChildren();
+    $('photoFlash').classList.remove('is-active');
+  }
+  function cleanScene() {
+    cancelDrag();
+    epoch++;
+    cancelAnimationFrame(motionFrame);
+    motionFrame = 0;
+    clearEffects();
+    $('sceneDecor').replaceChildren();
+    $('hotspotLayer').replaceChildren();
+    busy = false;
+    currentDescriptor = null;
+    pendingFocusId = '';
     stopSceneSound();
   }
   function firstPhoto(...ids) { return ids.find(id => id && PHOTOS[id]) || Object.keys(PHOTOS)[0]; }
@@ -360,18 +413,70 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
     const w = Number(photo.width) || 1086, h = Number(photo.height) || 1448;
     if (!(W > 0 && H > 0 && w > 0 && h > 0)) return;
     const scale = Math.min(W / w, H / h);
+    const changed = Math.abs(geometry.width-w*scale) > .1 || Math.abs(geometry.height-h*scale) > .1 ||
+      Math.abs(geometry.offsetX-(W-w*scale)/2) > .1 || Math.abs(geometry.offsetY-(H-h*scale)/2) > .1;
+    if (changed) cancelDrag();
     geometry = {width:w * scale,height:h * scale,offsetX:(W - w * scale) / 2,offsetY:(H - h * scale) / 2};
     $('photoPlane').style.width = `${geometry.width}px`;
     $('photoPlane').style.height = `${geometry.height}px`;
     positionHotspots();
   }
-  function pointFor(point) { return {x:clamp(point.x * geometry.width, 27, Math.max(27, geometry.width - 27)),y:clamp(point.y * geometry.height, 27, Math.max(27, geometry.height - 27))}; }
-  function positionHotspots() {
-    for (const control of $('hotspotLayer').querySelectorAll('.hotspot')) {
-      const point = pointFor({x:Number(control.dataset.x),y:Number(control.dataset.y)});
-      control.style.left = `${point.x}px`; control.style.top = `${point.y}px`;
+  function pointFor(point) {
+    return {x:point.x * geometry.width, y:point.y * geometry.height};
+  }
+  function place(node, point) {
+    node.style.left = `${point.x}px`;
+    node.style.top = `${point.y}px`;
+  }
+  // Nur die Bedienflächen rücken vom Rand ab. Alle Bildpunkte bleiben im Foto.
+  function buttonPoint(point) {
+    return {x:clamp(point.x,27,geometry.width-27), y:clamp(point.y,27,geometry.height-27)};
+  }
+  function positionLabel(control, center, avoid) {
+    const label = control.querySelector('.hotspot-label');
+    const w = label.offsetWidth, h = label.offsetHeight;
+    const left = clamp(center.x-w/2, 2, geometry.width-w-2);
+    const top = clamp(center.y-h/2, 2, geometry.height-h-2);
+    const above = {x:left,y:center.y-34-h}, below = {x:left,y:center.y+34};
+    const sides = [{x:center.x-34-w,y:top},{x:center.x+34,y:top}];
+    const fits = p => p.x >= 0 && p.y >= 0 && p.x+w <= geometry.width && p.y+h <= geometry.height &&
+      (!avoid || p.x+w < avoid.x-27 || p.x > avoid.x+27 || p.y+h < avoid.y-27 || p.y > avoid.y+27);
+    const nearFace = control.dataset.symbol === 'camera' || control.dataset.action === 'pet';
+    const options = nearFace || center.y < geometry.height*.33 ? [...sides,below,above] : [above,...sides,below];
+    if (avoid) {
+      options.push({x:left,y:Math.min(center.y,avoid.y)-34-h},{x:left,y:Math.max(center.y,avoid.y)+34});
     }
-    if (drag) { drag = null; selected = false; updateSelection(); }
+    const pos = options.find(fits) || (center.y < geometry.height/2 ? below : above);
+    place(label,{x:pos.x-center.x+24,y:pos.y-center.y+24});
+  }
+  function positionHotspots() {
+    if (drag?.moved && drag.source.classList.contains('is-dragging')) return;
+    const source = $('gameSource'), target = $('gameTarget');
+    if (!source || !currentDescriptor) return;
+    const a = pointFor(currentDescriptor.source), start = buttonPoint(a);
+    place(source,start);
+    if (!selected) positionLabel(source,start);
+    if (!target || !selected) return;
+    const b = pointFor(currentDescriptor.target), end = buttonPoint(b);
+    if (Math.abs(end.x-start.x) < 58 && Math.abs(end.y-start.y) < 58) {
+      // Die Krone braucht im Querformat eine eigene Taste neben dem kurzen Zug.
+      const candidates = [ {x:start.x+62,y:end.y}, {x:start.x-62,y:end.y},
+        {x:end.x,y:start.y+62}, {x:end.x,y:start.y-62} ];
+      const free = candidates.find(p => p.x >= 27 && p.x <= geometry.width-27 && p.y >= 27 && p.y <= geometry.height-27);
+      if (free) Object.assign(end,free);
+    }
+    place(target,end);
+    positionLabel(target,end,start);
+    const line = $('dragConnection');
+    line.querySelector('path').setAttribute('d',`M${a.x} ${a.y} L${b.x} ${b.y}`);
+    line.querySelector('.leader').setAttribute('d',`M${b.x} ${b.y} L${end.x} ${end.y}`);
+    const ring = line.querySelector('circle');
+    ring.setAttribute('cx',b.x);
+    ring.setAttribute('cy',b.y);
+    ring.setAttribute('r',captureRadius(a,b));
+  }
+  function captureRadius(a,b) {
+    return Math.min(40,.35*Math.hypot(b.x-a.x,b.y-a.y));
   }
   const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(layoutPhoto) : null;
   if (resizeObserver) resizeObserver.observe($('sceneStage'));
@@ -390,7 +495,7 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
   }
   function updateControls() {
     const scene = currentScene(), done = isDone(scene);
-    $('nextButton').disabled = !done;
+    $('nextButton').disabled = busy || !done;
     $('nextButton').textContent = state.index === scenes.length - 1 ? 'Noch einmal' : 'Weiter';
     $('nextButton').setAttribute('aria-label', done ? state.index === scenes.length - 1 ? 'Das Abenteuer noch einmal spielen' : `Weiter zu ${scenes[state.index + 1].title}` : 'Weiter, sobald dieser Moment geschafft ist');
     $('previousButton').setAttribute('aria-label', state.index ? 'Zur vorigen Szene' : 'Zurück zum Start');
@@ -438,7 +543,7 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
     state = freshState(state.motion);
     renderScene(0);
   }
-  function nextScene() { if (!isDone(currentScene())) return; if (state.index === scenes.length - 1) startAdventure(); else renderScene(state.index + 1); }
+  function nextScene() { if (busy || !isDone(currentScene())) return; if (state.index === scenes.length - 1) startAdventure(); else renderScene(state.index + 1); }
   function replayScene() { closeDialog($('menuDialog')); state.progress[currentScene().id] = {step:0}; state.finished = false; renderScene(state.index); }
 
   /* SUCHANKER: TED_BILDAKTIONEN – ein aktiver Gegenstand, ein klares Ziel. */
@@ -447,13 +552,13 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
     const type = typeOf(currentScene()), step = progressOf().step;
     if (type === 'shirt') {
       if (step === 1) return {kind:'pet',source:P(.32,.23,'Kraulen'),icon:'paw'};
-      return {kind:'drag',source:P(.35,.59,step ? 'Noch mal ziehen' : 'Shirt ziehen'),target:P(.13,.74,'Hier lösen'),selectedText:'Jetzt auf «Hier lösen» tippen oder den Stoff dorthin ziehen.'};
+      return {kind:'drag',source:P(.321,.595,step ? 'Noch mal ziehen' : 'Shirt ziehen'),target:P(.13,.74,'Hier lösen'),selectedText:'Jetzt auf «Hier lösen» tippen oder den Stoff dorthin ziehen.'};
     }
     if (type === 'sweater') {
       if (!step) return {kind:'tap',source:P(.45,.56,'Stern antippen'),icon:'star'};
-      return {kind:'drag',source:P(.49,.63,'Pullover nehmen'),target:P(.54,.93,'Bettrand'),selectedText:'Jetzt den Bettrand antippen oder den Pullover dorthin ziehen.'};
+      return {kind:'drag',source:P(.54,.729,'Pullover nehmen'),target:P(.54,.93,'Bettrand'),selectedText:'Jetzt den Bettrand antippen oder den Pullover dorthin ziehen.'};
     }
-    if (type === 'bauble') return {kind:'drag',source:P(.75,.81,step ? 'Noch ein Versuch' : 'Kugel ziehen'),target:P(.48,.89,'Hierher'),selectedText:'Jetzt auf «Hierher» tippen oder die Kugel dorthin ziehen.'};
+    if (type === 'bauble') return {kind:'drag',source:P(paw.x,paw.y,step ? 'Noch ein Versuch' : 'Kugel ziehen'),target:P(.48,.89,'Hierher'),selectedText:'Jetzt auf «Hierher» tippen oder die Kugel dorthin ziehen.'};
     if (type === 'box') return {kind:'tap',source:step === 1 ? P(.10,.43,'Andere Lasche') : P(.19,.14,step === 2 ? 'Letzter Versuch' : 'Lasche klappen'),icon:'drag'};
     if (type === 'crown') {
       if (!step) return {kind:'drag',source:P(.40,.20,'Krone richten'),target:P(.40,.065,'Etwas höher'),selectedText:'Jetzt auf «Etwas höher» tippen oder die Krone hochziehen.'};
@@ -466,166 +571,530 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
   function hotspot(id, point, symbol, target = false) {
     const control = make('button', `hotspot${target ? ' is-target' : ''}`); control.type = 'button'; control.id = id; control.dataset.x = String(point.x); control.dataset.y = String(point.y);
     control.dataset.symbol = symbol; control.setAttribute('aria-label', point.label); control.setAttribute('aria-describedby','sceneMessage'); control.disabled = busy || !photoReady;
-    if (point.x > .73) control.classList.add('label-left'); else if (point.x < .22) control.classList.add('label-right'); else if (point.y < .2) control.classList.add('label-below');
     control.append(icon(symbol),make('span','hotspot-label',point.label)); return control;
   }
   function renderHotspots() {
-    const layer = $('hotspotLayer'); layer.replaceChildren(); selected = false; drag = null;
-    if (isDone(currentScene())) { currentDescriptor = null; return; }
-    currentDescriptor = descriptorFor();
+    const layer = $('hotspotLayer');
+    layer.replaceChildren();
+    selected = false;
+    currentDescriptor = isDone(currentScene()) ? null : descriptorFor();
+    if (!currentDescriptor) return;
     const descriptor = currentDescriptor, source = hotspot('gameSource',descriptor.source,descriptor.icon || 'drag');
     source.dataset.action = descriptor.kind;
     if (descriptor.target) {
-      const connection = document.createElementNS('http://www.w3.org/2000/svg','svg'); connection.id = 'dragConnection'; connection.setAttribute('class','drag-connection'); connection.setAttribute('viewBox','0 0 1000 1000'); connection.setAttribute('preserveAspectRatio','none'); connection.setAttribute('aria-hidden','true');
-      const path = document.createElementNS('http://www.w3.org/2000/svg','path'); path.setAttribute('d',`M${descriptor.source.x*1000} ${descriptor.source.y*1000} L${descriptor.target.x*1000} ${descriptor.target.y*1000}`); connection.appendChild(path); connection.style.display = 'none'; layer.appendChild(connection);
+      const line = svgNode('svg',{id:'dragConnection',class:'drag-connection','aria-hidden':'true'});
+      line.append(svgNode('path'),svgNode('path',{class:'leader'}),svgNode('circle'));
+      line.style.display = 'none';
+      layer.appendChild(line);
     }
     layer.appendChild(source);
-    if (descriptor.target) { const target = hotspot('gameTarget',descriptor.target,'target',true); target.hidden = true; target.addEventListener('click',() => { if (selected && !busy) performAction(); }); layer.appendChild(target); }
-    source.addEventListener('click',event => {
-      if (Date.now() < ignoreClickUntil || busy) { event.preventDefault(); return; }
-      if (descriptor.kind === 'drag') { selected = !selected; updateSelection(); if (selected) { showMessage(descriptor.selectedText); if (event.detail === 0) $('gameTarget')?.focus({preventScroll:true}); } else showMessage(currentScene().steps?.[progressOf().step]?.instruction || 'Tippe den Gegenstand noch einmal an.'); }
-      else performAction();
+    if (descriptor.target) {
+      const target = hotspot('gameTarget',descriptor.target,'target',true);
+      target.hidden = true;
+      bindControl(target);
+      layer.appendChild(target);
+    }
+    bindControl(source);
+    syncPause();
+    positionHotspots();
+  }
+  function bindControl(control) {
+    control.addEventListener('pointerdown',onPointerDown);
+    control.addEventListener('pointermove',onPointerMove);
+    control.addEventListener('pointerup',onPointerUp);
+    for (const name of ['pointercancel','lostpointercapture']) {
+      control.addEventListener(name,event => { if (drag?.id === event.pointerId) cancelDrag(); });
+    }
+    // Kein zweiter Schritt durch den Kompatibilitätsklick nach pointerup.
+    control.addEventListener('click',event => {
+      if (!event.detail && !busy && !drag) activateControl(control,true);
     });
-    source.addEventListener('pointerdown',onPointerDown);
-    source.addEventListener('pointermove',onPointerMove);
-    source.addEventListener('pointerup',onPointerUp);
-    source.addEventListener('pointercancel',cancelDrag);
-    source.addEventListener('lostpointercapture',() => { if (drag) cancelDrag(); });
-    positionHotspots(); syncPause();
+  }
+  function activateControl(control,keyboard = false) {
+    if (control.id === 'gameTarget') {
+      if (selected) performAction();
+      return;
+    }
+    if (currentDescriptor.kind !== 'drag') { performAction(); return; }
+    selected = !selected;
+    updateSelection();
+    if (selected) {
+      showMessage(currentDescriptor.selectedText);
+      if (keyboard) $('gameTarget').focus({preventScroll:true});
+    } else showInstruction();
+  }
+  function showInstruction() {
+    showMessage(currentScene().steps?.[progressOf().step]?.instruction || 'Tippe die markierte Stelle im Foto an.');
   }
   function updateSelection() {
     const source = $('gameSource'), target = $('gameTarget');
-    if (source) { source.classList.toggle('is-selected',selected); source.setAttribute('aria-pressed',String(selected)); source.tabIndex = selected ? -1 : 0; }
+    if (source) {
+      source.classList.toggle('is-selected',selected);
+      source.setAttribute('aria-pressed',String(selected));
+    }
     if (target) target.hidden = !selected;
-    const connection = $('dragConnection'); if (connection) connection.style.display = selected ? '' : 'none';
+    const connection = $('dragConnection');
+    if (connection) {
+      connection.classList.remove('in-range');
+      connection.style.display = selected ? '' : 'none';
+    }
+    positionHotspots();
   }
   function onPointerDown(event) {
-    if (busy || !currentDescriptor || event.button !== undefined && event.button !== 0) return;
-    drag = {id:event.pointerId,startX:event.clientX,startY:event.clientY,moved:false,source:event.currentTarget,token:epoch};
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_) {}
+    if (drag || busy || !currentDescriptor || !event.isPrimary || event.button !== 0) return;
+    stopReturn();
+    for (const animation of $('scenePhoto').getAnimations()) if (animation.id === 'albumTurn') animation.finish();
+    drag = {id:event.pointerId,startX:event.clientX,startY:event.clientY,moved:false,
+      source:event.currentTarget,token:epoch,origin:pointFor(currentDescriptor.source)};
+    drag.source.setPointerCapture(event.pointerId);
   }
   function onPointerMove(event) {
     if (!drag || drag.id !== event.pointerId || drag.token !== epoch) return;
-    const distance = Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY);
-    if (distance < 9 && !drag.moved) return;
-    drag.moved = true;
+    // Ein Griff am Rand behält seinen Versatz, auch wenn die Taste am Bildrand eingerückt ist.
+    const dx = event.clientX-drag.startX, dy = event.clientY-drag.startY;
+    if (!drag.moved && Math.hypot(dx,dy) < 7) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      if (drag.source.id === 'gameSource' && currentDescriptor.kind === 'drag') {
+        selected = true;
+        updateSelection();
+        drag.source.classList.add('is-dragging');
+      }
+    }
+    if (drag.source.id === 'gameTarget') return;
+    drag.dx = dx; drag.dy = dy;
+    if (currentDescriptor.kind === 'pet') {
+      const rect = $('photoPlane').getBoundingClientRect();
+      const x = event.clientX-rect.left-drag.origin.x, y = event.clientY-rect.top-drag.origin.y;
+      if (Math.hypot(x/Math.max(38,rect.width*.18),y/Math.max(38,rect.height*.14)) > 1) drag.outside = true;
+    }
     if (currentDescriptor.kind !== 'drag') return;
-    selected = true; updateSelection();
-    const rect = $('photoPlane').getBoundingClientRect();
-    drag.source.style.left = `${clamp(event.clientX-rect.left,26,Math.max(26,rect.width-26))}px`;
-    drag.source.style.top = `${clamp(event.clientY-rect.top,26,Math.max(26,rect.height-26))}px`;
-    drag.source.classList.add('is-dragging');
+    const position = {x:drag.origin.x+dx, y:drag.origin.y+dy};
+    place(drag.source,position);
+    const b = pointFor(currentDescriptor.target);
+    $('dragConnection').classList.toggle('in-range',hitsTarget(drag,b));
+    if (motionOn()) previewPull(dx/geometry.width,dy/geometry.height);
     event.preventDefault();
   }
-  function onPointerUp(event) {
-    if (!drag || drag.id !== event.pointerId) return;
-    const gesture = drag; drag = null;
-    try { gesture.source.releasePointerCapture(event.pointerId); } catch (_) {}
+  function hitsTarget({origin,dx,dy},target) {
+    const x = target.x-origin.x, y = target.y-origin.y;
+    return dx*x+dy*y >= .55*(x*x+y*y) && Math.hypot(x-dx,y-dy) <= captureRadius(origin,target);
+  }
+  function releasePointer() {
+    const gesture = drag;
+    drag = null;
     gesture.source.classList.remove('is-dragging');
-    if (!gesture.moved) return;
-    ignoreClickUntil = Date.now()+350; event.preventDefault();
-    if (currentDescriptor?.kind === 'pet') { performAction(); return; }
-    if (currentDescriptor?.kind !== 'drag') { positionHotspots(); return; }
-    const rect = $('photoPlane').getBoundingClientRect(), target = pointFor(currentDescriptor.target);
-    const distance = Math.hypot(event.clientX-(rect.left+target.x),event.clientY-(rect.top+target.y));
-    if (distance <= 60) performAction();
-    else { selected = true; positionHotspots(); updateSelection(); showMessage(currentDescriptor.selectedText); }
+    if (gesture.source.hasPointerCapture(gesture.id)) gesture.source.releasePointerCapture(gesture.id);
+    return gesture;
+  }
+  function onPointerUp(event) {
+    if (drag?.id !== event.pointerId) return;
+    onPointerMove(event);
+    const gesture = releasePointer();
+    if (!gesture.moved) { activateControl(gesture.source); return; }
+    if (gesture.source.id === 'gameTarget') return;
+    event.preventDefault();
+    if (currentDescriptor.kind === 'pet' && !gesture.outside) { performAction(); return; }
+    if (currentDescriptor.kind !== 'drag') return;
+    const {dx,dy} = gesture;
+    const pull = {x:dx/geometry.width,y:dy/geometry.height};
+    if (hitsTarget(gesture,pointFor(currentDescriptor.target))) { performAction(pull); return; }
+    selected = false;
+    updateSelection();
+    showInstruction();
+    if (motionOn()) {
+      const source = gesture.source;
+      const start = buttonPoint(gesture.origin);
+      animate(210,t => {
+        const rest = (1-t)**3;
+        place(source,{x:start.x+dx*rest,y:start.y+dy*rest});
+        previewPull(pull.x*rest,pull.y*rest);
+      },stopReturn);
+    }
+  }
+  function stopReturn() {
+    if (!busy && motionFrame) {
+      cancelAnimationFrame(motionFrame);
+      motionFrame = 0;
+      renderDecor();
+      positionHotspots();
+    }
   }
   function cancelDrag() {
-    const restoreFocus = selected && document.activeElement?.id === 'gameTarget';
-    drag = null; selected = false; positionHotspots(); updateSelection();
-    const source = $('gameSource'); if (source) { source.classList.remove('is-dragging'); if (restoreFocus && !source.disabled) source.focus({preventScroll:true}); }
+    stopReturn();
+    if (!drag && !selected) return;
+    const restoreFocus = selected && document.activeElement === $('gameTarget');
+    if (drag) releasePointer();
+    selected = false;
+    renderDecor();
+    updateSelection();
+    showInstruction();
+    if (restoreFocus) $('gameSource')?.focus({preventScroll:true});
   }
   function unlockAction() {
-    busy = false;
     for (const control of $('hotspotLayer').querySelectorAll('button')) control.disabled = !photoReady;
     const next = pendingFocusId && $(pendingFocusId);
     if (next && !next.disabled && !next.hidden && view === 'scene' && !dialogs.some(dialog => dialog.open)) { next.focus({preventScroll:true}); pendingFocusId = ''; }
   }
-  function performAction() {
+  function animate(duration, paint, complete) {
+    const token = epoch, start = performance.now();
+    function frame(now) {
+      if (token !== epoch) return;
+      const t = clamp((now-start)/duration,0,1);
+      paint(t);
+      if (t < 1) motionFrame = requestAnimationFrame(frame);
+      else complete();
+    }
+    frame(start);
+  }
+  function finishAction() {
+    cancelAnimationFrame(motionFrame);
+    motionFrame = 0;
+    $('photoFlash').classList.remove('is-active');
+    updatePhoto();
+    renderDecor();
+    renderHotspots();
+    busy = false;
+    updateControls();
+    unlockAction();
+  }
+  function settleScene() {
+    cancelDrag();
+    if (busy) finishAction();
+    clearEffects();
+    stopSceneSound();
+  }
+  function performAction(pull = null) {
     if (busy || !photoReady || view !== 'scene' || dialogs.some(dialog => dialog.open) || isDone(currentScene())) return;
     const scene = currentScene(), type = typeOf(scene), previousStep = progressOf().step;
     const hadFocus = $('hotspotLayer').contains(document.activeElement);
-    busy = motionOn(); selected = false; drag = null;
-    progressOf().step = Math.min(previousStep + 1,countOf(scene));
+    stopReturn();
+    clearEffects();
+    busy = true;
+    selected = false;
+    $('hotspotLayer').replaceChildren();
+    progressOf().step = previousStep + 1;
     const done = isDone(scene);
-    state.finished = scenes.every(isDone); saveState();
-    updatePhoto(); renderDecor(); renderHotspots(); updateControls(); updateChapters();
+    state.finished = scenes.every(isDone);
+    saveState();
+    updateControls();
+    updateChapters();
     if (done) {
       $('sceneTitle').textContent = state.index === scenes.length - 1 ? STORY.ending?.title || scene.title : scene.title;
       showMessage(`«${scene.tedComment || 'Genau so.'}»`,'pointe',scene.outro || '');
     } else showMessage(scene.steps?.[previousStep]?.feedback || scene.steps?.[progressOf().step]?.instruction || 'Noch ein kleines Stück.');
-    playSceneEffect(type, previousStep, done);
     if (hadFocus) pendingFocusId = done ? 'nextButton' : 'gameSource';
-    if (busy) later(unlockAction,180); else unlockAction();
+    playSceneEffect(type,previousStep,done,pull);
   }
 
-  /* SUCHANKER: TED_BILDREAKTIONEN – Veränderungen im Foto, nicht unter dem Foto. */
+  /* SUCHANKER: TED_BILDREAKTIONEN – nur die Requisiten bewegen sich. */
+  function svgNode(tag, attrs = {}) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+    return node;
+  }
+  function artLayer(name) {
+    const svg = svgNode('svg',{viewBox:'0 0 1000 1000',preserveAspectRatio:'none',class:name});
+    $('sceneDecor').appendChild(svg);
+    return svg;
+  }
+  const ease = t => 1-(1-clamp(t,0,1))**3;
+  const mix = (a,b,t) => a+(b-a)*t;
+
   function renderDecor() {
-    const decor = $('sceneDecor'); decor.replaceChildren();
+    const decor = $('sceneDecor');
+    $('effectLayer').querySelectorAll('.rolling-bauble,.floor-patch').forEach(node => node.remove());
+    decor.replaceChildren();
     const scene = currentScene(), type = typeOf(scene), step = progressOf().step, done = isDone(scene);
     if (type === 'sweater' && done) decor.appendChild(make('span','gift-tag','Für Martin'));
     if (type === 'crown' && done) decor.appendChild(make('span','camera-corners'));
+    if (type === 'shirt' && step === 1) clothEdge('shirt',-.062,.042);
     if (type === 'box') {
-      const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 1000 1000'); svg.setAttribute('preserveAspectRatio','none'); svg.setAttribute('class',`box-art${done ? ' is-flat' : ''}`);
-      const shapes = [
-        {className:'flap-back',d:'M54 160 L266 150 L244 111 L57 108 Z',folded:step === 1},
-        {className:'flap-left',d:'M42 212 L177 468 L155 496 L26 243 Z',folded:step === 2},
-        {className:'flap-front',d:'M247 610 L552 579 L584 608 L287 649 Z',folded:false}
-      ];
-      for (const shape of shapes) { const path = document.createElementNS('http://www.w3.org/2000/svg','path'); path.setAttribute('d',shape.d); path.setAttribute('class',`box-flap ${shape.className}${shape.folded ? ' is-folded' : ''}`); svg.appendChild(path); }
-      const crease = document.createElementNS('http://www.w3.org/2000/svg','path'); crease.setAttribute('d','M54 160 266 150 M42 212 177 468 M247 610 552 579'); crease.setAttribute('class','box-crease'); svg.appendChild(crease); decor.appendChild(svg);
+      const svg = artLayer(`box-art${done ? ' is-flat' : ''}`);
+      for (const flap of flaps) {
+        svg.append(svgNode('path',{class:`box-flap flap-${flap.name}`}),svgNode('path',{class:'card-edge'}));
+      }
+      svg.appendChild(svgNode('path',{class:'box-crease',d:flaps.map(f=>`M${f.a} L${f.b}`).join(' ')}));
+      foldBox(step,step,1);
     }
   }
-  function addEffect(element,duration = 1300) { $('effectLayer').appendChild(element); later(() => element.remove(),duration); }
-  function nudge() { if (!motionOn()) return; $('photoPlane').classList.remove('is-nudging'); void $('photoPlane').offsetWidth; $('photoPlane').classList.add('is-nudging'); later(() => $('photoPlane').classList.remove('is-nudging'),400); }
-  function hearts(point) {
-    if (!motionOn()) return;
-    for (let index=0;index<5;index++) { const heart=make('span','floating-heart','♥'); heart.style.setProperty('--x',`${point.x*100+(index-2)*4}%`); heart.style.setProperty('--y',`${point.y*100-4}%`); heart.style.setProperty('--delay',`${index*.1}s`); addEffect(heart,1900); }
+
+  // A und B bleiben auf der Falz. Nur die beiden freien Ecken drehen um AB.
+  const flaps = [
+    {name:'back',a:[54,160],b:[266,150],edge:[[244,111],[57,108]],angles:[0,157,0,0]},
+    {name:'left',a:[42,212],b:[177,468],edge:[[155,496],[26,243]],angles:[62,0,157,0]},
+    {name:'front',a:[247,610],b:[552,579],edge:[[584,608],[287,649]],angles:[38,38,38,0]}
+  ];
+  function foldBox(from,to,t) {
+    const aspect = geometry.height/geometry.width;
+    flaps.forEach(({name,a,b,edge,angles}) => {
+      const opening = angles[to] < angles[from];
+      const p = clamp((t-(opening ? .23 : 0))/.70,0,1);
+      const swing = opening ? ease(p)+.18*Math.sin(3*Math.PI*p)*(p>.5 ? 2-2*p : 1) : p*p*(3-2*p);
+      const angle = mix(angles[from],angles[to],swing)*Math.PI/180;
+      const dx = b[0]-a[0], dy = (b[1]-a[1])*aspect, length = Math.hypot(dx,dy);
+      const nx = -dy/length, ny = dx/length;
+      const corners = edge.map(([x,y]) => {
+        const across = (x-a[0])*nx + (y-a[1])*aspect*ny;
+        const shift = across*(Math.cos(angle)-1);
+        return [x+nx*shift,y+(ny*shift-Math.abs(across)*.65*Math.sin(angle))/aspect];
+      });
+      const path = $('sceneDecor').querySelector(`.flap-${name}`);
+      path.setAttribute('d',`M${a} L${b} L${corners[0]} L${corners[1]} Z`);
+      path.style.fill = `hsl(31 49% ${53+9*Math.cos(angle)-10*Math.sin(angle)}%)`;
+      path.nextElementSibling.setAttribute('d',`M${corners[0]} L${corners[1]}`);
+    });
   }
-  function sparkle(point) { if (!motionOn()) return; for (let index=0;index<4;index++) { const spark=make('span','soft-spark','✦'); spark.style.setProperty('--x',`${point.x*100+(index-1.5)*9}%`); spark.style.setProperty('--y',`${point.y*100+index%2*11-8}%`); addEffect(spark,900); } }
-  function rollBaubles() {
-    if (!motionOn()) return;
-    for (let index=0;index<11;index++) { const ball=make('i','rolling-bauble'); ball.style.setProperty('--x',`${15+index*7}%`); ball.style.setProperty('--y',`${76+index%3*5}%`); ball.style.setProperty('--size',`${15+index%4*5}px`); ball.style.setProperty('--ball',index%3 ? '#c94439' : '#e5ba5c'); ball.style.setProperty('--delay',`${index*.045}s`); ball.style.setProperty('--travel',`${(index%2 ? 1 : -1)*(25+index*8)}px`); addEffect(ball,1750); }
+
+  // Der festgehaltene Saum bildet zwischen Pfote und Hand eine kleine gespannte Falte.
+  function clothEdge(type,dx,dy,loose = 0) {
+    const shirt = type === 'shirt';
+    let svg = $('sceneDecor').querySelector('.cloth-edge');
+    if (!svg) {
+      svg = artLayer(`cloth-edge ${type}`);
+      svg.append(svgNode('path',{class:'hem'}),svgNode('path',{class:'fold'}),svgNode('path',{class:'seam'}));
+      if (!shirt) svg.append(svgNode('path',{class:'welt'}),svgNode('path',{class:'thread'}));
+    }
+    const x = shirt ? 321 : 540, y = shirt ? 595 : 729;
+    const endX = x+dx*1000, endY = y+dy*1000;
+    const ax = x+dx*1000*loose, ay = y+dy*1000*loose;
+    const mx = (ax+endX)/2, my = (ay+endY)/2;
+    const width = shirt ? 48 : 105;
+    const hem = `M${ax-width} ${ay} Q${mx-width*.7} ${my+12} ${endX-width*.36} ${endY+9} Q${endX} ${endY+16} ${endX+width*.36} ${endY+9} Q${mx+width*.8} ${my-18} ${ax+width} ${ay-13}`;
+    svg.children[0].setAttribute('d',hem+' Z');
+    svg.children[1].setAttribute('d',`M${ax+width*.5} ${ay-8} Q${mx} ${my} ${endX} ${endY+10} L${ax-width*.34} ${ay-3} Z`);
+    svg.children[2].setAttribute('d',hem);
+    if (!shirt) {
+      const band = `M${mx-width*.6} ${my+3} Q${mx} ${my+22} ${mx+width*.6} ${my-5}`;
+      svg.children[3].setAttribute('d',band);
+      svg.children[4].setAttribute('d',band);
+    }
+    svg.style.opacity = clamp(Math.hypot(dx,dy)*28,0,1);
   }
-  function tedReply(text, point) {
-    const layer = $('effectLayer');
-    layer.querySelector('.ted-answer')?.remove();
+  function paperCrown(dx,dy) {
+    let svg = $('sceneDecor').querySelector('.paper-crown');
+    if (!svg) {
+      svg = artLayer('paper-crown');
+      const gold = svgNode('linearGradient',{id:'goldFold',x2:'100%',y2:'12%'});
+      for (const [offset,color] of [[0,'#88511e'],[.25,'#f5cd6b'],[.5,'#bb762a'],[.76,'#ffe899'],[1,'#9d621e']]) {
+        gold.append(svgNode('stop',{offset,'stop-color':color}));
+      }
+      svg.append(gold);
+      for (let i=0;i<4;i++) {
+        const tier = svgNode('g');
+        tier.append(svgNode('path',{d:'M-80 -22 L-50 -11 L-54 -33 L-27 -21 L0 -48 L29 -22 L57 -35 L51 -12 L79 -24 L66 21 Q0 11 -67 21Z',fill:'url(#goldFold)',stroke:'#8d5322','stroke-width':2}),
+          svgNode('path',{d:'M0 -47 L-25 15 L0 6 L27 15 Z',fill:'#fff3ae',opacity:'.45'}),
+          svgNode('path',{d:'M-68 17 Q0 4 68 17',stroke:'#ffdf7e',fill:'none','stroke-width':3}),
+          svgNode('ellipse',{cx:0,cy:-16,rx:9,ry:7,fill:'#a21d21',stroke:'#792312','stroke-width':2}));
+        svg.append(tier);
+      }
+    }
+    const lift = clamp(-dy*1000,-18,149);
+    for (let i=0;i<4;i++) {
+      const height = 1-i/3;
+      const angle = (-6 + lift/24)*(1+height) + dx*80;
+      svg.children[i+1].setAttribute('transform',`translate(${397+dx*1000*height} ${200-lift*height}) rotate(${angle})`);
+    }
+    svg.style.opacity = Math.min(1,Math.hypot(dx,dy)*55);
+  }
+  function ribbon(dx,dy,knot = 0) {
+    let svg = $('sceneDecor').querySelector('.ribbon');
+    if (!svg) {
+      svg = artLayer('ribbon');
+      for (const [stroke,width] of [['#50151c',37],['#edbf71',33],['#a41c2d',27],['#d54843',5]]) {
+        svg.appendChild(svgNode('path',{fill:'none',stroke,'stroke-width':width}));
+      }
+      const bow = svgNode('g',{fill:'#9b1727',stroke:'#f0c373','stroke-width':5});
+      bow.append(svgNode('path',{d:'M0 0 C-152 -110 -176 27 -7 7 C112 -97 157 11 0 6 Z'}),
+        svgNode('path',{d:'M0 0 L-95 48 L-54 52 L-44 78 Z M0 0 L43 76 L50 48 L81 53 Z'}),
+        svgNode('ellipse',{rx:27,ry:20,fill:'#761320'}));
+      svg.append(bow);
+    }
+    const x = 900+dx*1000, y = 830+dy*1000;
+    const gather = clamp(-dy/.58,0,1);
+    const curve = `M${x-72} ${y+35} Q${x-42} ${y+38} ${x} ${y} C${x+80} ${y-68} ${x-90} ${y-104} ${mix(x-135,838,gather)} ${mix(y-46,204,gather)}`;
+    for (let i=0;i<4;i++) svg.children[i].setAttribute('d',curve);
+    svg.lastChild.setAttribute('transform',`translate(824 211) rotate(${14*(1-knot)}) scale(${knot})`);
+    svg.style.opacity = Math.min(1,Math.hypot(dx,dy)*30);
+  }
+  function previewPull(x,y) {
+    const type = typeOf(currentScene());
+    if (type === 'shirt') {
+      const hold = progressOf().step ? 1 : .32;
+      clothEdge(type,x*hold,y*hold);
+    }
+    if (type === 'sweater') clothEdge(type,x,y);
+    if (type === 'crown') paperCrown(x,y);
+    if (type === 'wrap') ribbon(x,y);
+    if (type === 'bauble') {
+      const ball = $('effectLayer').querySelector('.is-main') || makeBall(paw,true);
+      const d = Math.max(.01,Math.hypot(x,y));
+      const strain = Math.min(1,.016/d);
+      moveBall(ball,paw.x+x*strain,paw.y+y*strain);
+    }
+  }
+
+  // Normierte Mittelpunkte im Schrankfoto, Radien in Anteilen der Bildbreite.
+  const paw = {x:.749,y:.815,r:.057};
+  const floor = {left:.38,right:.965,top:.745,bottom:.99};
+  function photoCrop(node,x,y,width,height) {
+    const img = $('scenePhoto').cloneNode(false);
+    img.removeAttribute('id');
+    img.alt = '';
+    Object.assign(img.style,{width:`${100/width}%`,height:`${100/height}%`,
+      left:`${50-100*x/width}%`,top:`${50-100*y/height}%`});
+    node.appendChild(img);
+  }
+  function makeBall(origin,main = false) {
+    const {x,y,r} = origin, diameter = r*2, h = diameter*geometry.width/geometry.height;
+    // Die ruhende Kugel mit einem weichen Ausschnitt vom benachbarten Holz abdecken.
+    const patch = make('i',`floor-patch${main ? ' at-paw' : ''}`);
+    const ball = make('i',`rolling-bauble${main ? ' is-main' : ''}`);
+    const shell = make('i','glass');
+    const cover = 1.78;
+    for (const node of [patch,ball]) {
+      const scale = node === patch ? cover : 1;
+      Object.assign(node.style,{width:`${diameter*scale*100}%`,height:`${h*scale*100}%`,
+        left:`${x*100}%`,top:`${y*100}%`});
+    }
+    const sample = main ? .16 : diameter*cover;
+    photoCrop(patch,main ? .912 : x+.145,main ? .852 : .926,sample,sample*geometry.width/geometry.height);
+    photoCrop(shell,x,y,diameter,h);
+    ball.append(shell);
+    $('effectLayer').append(patch,ball);
+    ball.roll = {x,y,r,angle:0};
+    return ball;
+  }
+  function moveBall(ball,x,y) {
+    const last = ball.roll, aspect = geometry.width/geometry.height;
+    x = clamp(x,floor.left+last.r,floor.right-last.r);
+    y = clamp(y,floor.top+last.r*aspect,floor.bottom-last.r*aspect);
+    const dx = x-last.x, dy = (y-last.y)/aspect;
+    last.angle += Math.sign(dx || dy)*Math.hypot(dx,dy)/last.r;
+    last.x = x; last.y = y;
+    ball.style.left = `${x*100}%`;
+    ball.style.top = `${y*100}%`;
+    ball.firstChild.style.rotate = `${last.angle}rad`;
+  }
+  function rollBaubles(done,pull) {
+    const main = makeBall(paw,true);
+    const slope = pull ? clamp(pull.y/-pull.x,0,.74) : .30;
+    const start = {x:paw.x-.029,y:paw.y+.029*slope};
+    ballSound('cup',.48,paw.x);
+    if (!done) {
+      animate(480,t => {
+        const push = t < .42 ? ease(t/.42) : 1-ease((t-.42)/.58);
+        moveBall(main,mix(paw.x,start.x,push),mix(paw.y,start.y,push));
+      },finishAction);
+      return;
+    }
+    const satin = {x:.616,y:.842,r:.036}, glass = {x:.527,y:.886,r:.035};
+    const second = makeBall(satin), third = makeBall(glass);
+    // Zum Kontakt liegen die Mittelpunkte genau eine Radiensumme auseinander.
+    function contact(other,y) {
+      const dy = (y-other.y)*geometry.height/geometry.width;
+      return {x:other.x+Math.sqrt((paw.r+other.r)**2-dy*dy),y};
+    }
+    const hits = [
+      {ms:265,point:contact(satin,.846+.014*slope),name:'clink',volume:.31},
+      {ms:585,point:contact(glass,.846+.015*slope),name:'bell',volume:.19}
+    ];
+    const [first,last] = hits;
+    const end = {x:.765+.09*slope,y:.925+.02*slope};
+    const duration = 1420;
+    let next = 0;
+    function along(ball,a,b,t) {
+      moveBall(ball,mix(a.x,b.x,t),mix(a.y,b.y,t));
+    }
+    animate(duration,t => {
+      const ms = t*duration;
+      // Ein langsamer Frame darf keinen Kontakt überspringen oder doppelt vertonen.
+      while (next < hits.length && ms >= hits[next].ms) {
+        const hit = hits[next++];
+        moveBall(main,hit.point.x,hit.point.y);
+        ballSound(hit.name,hit.volume,hit.point.x);
+      }
+      if (ms < first.ms) {
+        // Die erste Tangente folgt dem Zug, dann lenkt der Boden zur ersten Kugel.
+        const u = ms/first.ms;
+        const x = mix(paw.x,first.point.x,u);
+        const y = mix(paw.y+(paw.x-x)*slope,first.point.y,u*u);
+        moveBall(main,x,y);
+      } else if (ms < last.ms) along(main,first.point,last.point,(ms-first.ms)/(last.ms-first.ms));
+      else along(main,last.point,end,ease((ms-last.ms)/765));
+      along(second,satin,{x:.491,y:.823-.012*slope},ease((ms-first.ms)/720));
+      along(third,glass,{x:.493+.022*slope,y:.96},ease((ms-last.ms)/625));
+    },finishAction);
+  }
+
+  function addEffect(element,duration = 1300) {
+    $('effectLayer').appendChild(element);
+    later(() => element.remove(),duration);
+  }
+  function tedReply(text, point, duration = 1200) {
     if (point && motionOn()) {
       const ring = make('i','purr-ring');
-      ring.style.setProperty('--x', point.x * 100 + '%');
-      ring.style.setProperty('--y', point.y * 100 + '%');
-      addEffect(ring,1400);
+      ring.style.left = `${point.x*100}%`;
+      ring.style.top = `${point.y*100}%`;
+      ring.style.animationDuration = `${duration}ms`;
+      addEffect(ring,duration);
     }
     addEffect(make('span','ted-answer',text),1800);
   }
-  function playSceneEffect(type,step,done) {
-    if (type === 'shirt') {
-      if (step === 1) { hearts(P(.32,.23)); tedReply('Purrr …',P(.32,.23)); }
-      else { nudge(); if (!step) tedReply('Mrrp?'); }
-    }
-    if (type === 'sweater') { if (!step) { if (motionOn()) addEffect(make('span','sweater-glow'),900); sparkle(P(.45,.56)); } else sparkle(P(.54,.87)); }
-    if (type === 'bauble') { if (!done) nudge(); else rollBaubles(); }
-    if (type === 'box') { nudge(); if (done) tedReply('Miau!'); }
-    if (type === 'crown') { if (!step) sparkle(P(.40,.13)); else if (motionOn()) { $('photoFlash').classList.add('is-active'); later(() => $('photoFlash').classList.remove('is-active'),450); } }
-    if (type === 'wrap') { if (motionOn()) addEffect(make('span','ribbon-swish'),650); }
-    if (type === 'wrap') tedReply('Zzz …');
-    if (type === 'cuddle') {
-      const touch = step ? P(.69,.47) : P(.35,.40);
-      hearts(touch);
-      tedReply(done ? 'Purrrrr …' : 'Mrrr …',touch);
-    }
+  function playSceneEffect(type,step,done,pull) {
+    const {source,target} = currentDescriptor;
     sceneSound(type,step,done);
+    if (type === 'shirt' && !step) tedReply('Mrrp?');
+    if (type === 'shirt' && step === 1) tedReply('Purrr …',source);
+    if (type === 'wrap') tedReply('Zzz …');
+    if (type === 'cuddle') tedReply(done ? 'Purrrrr …' : 'Mrrr …',source,done ? 1320 : 740);
+    if (!motionOn()) {
+      if (type === 'box' && done) tedReply('Miau!');
+      if (type === 'bauble') ballSound('cup',.48,paw.x);
+      finishAction();
+      return;
+    }
+    if (type === 'bauble') { rollBaubles(done,pull); return; }
+    if (type === 'box') {
+      if (done) later(() => tedReply('Miau!'),310);
+      animate(550,t => foldBox(step,step+1,t),finishAction);
+      return;
+    }
+    if (type === 'sweater' && !step) addEffect(make('span','sweater-glow'),680);
+    if (type === 'crown' && step) $('photoFlash').classList.add('is-active');
+    if (!target) {
+      const relax = type === 'shirt';
+      animate(type === 'sweater' ? 650 : 430,t => {
+        if (relax) clothEdge('shirt',-.062*(1-ease(t)),.042*(1-ease(t)));
+      },finishAction);
+      return;
+    }
+    // Beim Antippen führt die Hand den ganzen Zug aus. Beim Loslassen sitzt sie bereits am Objekt.
+    const dx = target.x-source.x, dy = target.y-source.y;
+    animate(pull ? 410 : 670,t => {
+      const progress = ease(t/(pull ? .42 : .72));
+      const x = mix(pull?.x || 0,dx,progress), y = mix(pull?.y || 0,dy,progress);
+      if (type === 'shirt') {
+        if (!step) clothEdge(type,x*.32,y*.32);
+        else clothEdge(type,x,y,ease((t-.38)/.62));
+      }
+      if (type === 'sweater') clothEdge(type,x,y,ease((t-.50)/.50));
+      if (type === 'crown') {
+        const swing = clamp((t-(pull ? 0 : .48))/(pull ? 1 : .52),0,1);
+        paperCrown(x+.027*Math.sin(3*Math.PI*swing)*(1-swing)**2,y);
+      }
+      if (type === 'wrap') ribbon(x,y,ease((t-.38)/.62));
+    },finishAction);
   }
 
   /* SUCHANKER: TED_ORIGINALVERGLEICH – alle Originale, jede Weihnachtsfassung. */
   function syncPause() {
     const blocked = dialogs.some(dialog => dialog.open);
     $('hotspotLayer').hidden = !photoReady || blocked;
-    if (blocked) stopSceneSound();
+    if (!blocked && photoReady && !busy) positionHotspots();
     syncHearth();
   }
-  function openDialog(dialog) { cancelDrag(); if (!dialog.open) dialog.showModal(); syncPause(); }
+  function openDialog(dialog) { settleScene(); if (!dialog.open) dialog.showModal(); syncPause(); }
   function closeDialog(dialog) { if (dialog.open) dialog.close(); syncPause(); }
   function renderAlbum() {
     const originals = albumMode === 'original'; $('albumChristmas').setAttribute('aria-pressed',String(!originals)); $('albumOriginals').setAttribute('aria-pressed',String(originals));
@@ -663,7 +1132,12 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
   function applyMotion() {
     document.body.classList.toggle('reduce-motion',!motionOn());
     $('motionToggle').setAttribute('aria-pressed',String(motionOn())); $('motionToggle').textContent = motionOn() ? 'Bewegungen an' : 'Bewegungen aus'; $('motionToggle').disabled = motionQuery.matches;
-    if (!motionOn()) { $('effectLayer').replaceChildren(); $('photoPlane').classList.remove('is-nudging'); $('photoFlash').classList.remove('is-active'); unlockAction(); }
+    if (!motionOn()) {
+      settleScene();
+      for (const node of [$('scenePhoto'),$('lightboxImage')]) {
+        for (const animation of node.getAnimations()) if (animation.id === 'albumTurn') animation.cancel();
+      }
+    }
   }
 
   /* SUCHANKER: TED_TON – eigenes Glockenmotiv; freiwillig und beim Start immer aus. */
@@ -765,6 +1239,9 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
     hearth = {fire,level};
   }
 
+  function ballSound(name,volume,x) {
+    if (musicWanted && audioContext?.state === 'running') foley?.play(name,volume,{x:(x-.5)*.78});
+  }
   function sceneSound(type,step,done) {
     if (!musicWanted || audioContext?.state !== 'running') return;
     const play = (name, volume, opts = {}) => foley?.play(name,volume,{variant:.07,...opts});
@@ -784,15 +1261,8 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
         else paper(.68,.09);
         break;
       case 'bauble':
-        // Each impact travels a little farther across the floor.
-        play('cup',.45,{rate:1.14,x:.20});
-        if (done) {
-          for (const [i,name] of ['clink','cup','bell','cup','clink'].entries()) {
-            play(name,.39-.038*i,{wait:.09+i*.123,rate:1.41-i*.095,
-              x:(i%2 ? -1 : 1)*(.1+i*.08),group:'bauble'+i,room:.27});
-          }
-        }
-        break;
+        // rollBaubles gibt pro tatsächlichem Kontakt genau einen Ton frei.
+        return;
       case 'box':
         paper(.65+step*.09,-.13);
         play('wood2',.28,{wait:.13,rate:.78});
@@ -807,13 +1277,13 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
         purr(.94);
         break;
       case 'cuddle':
-        purr(done ? .89 : 1.07);
+        purr(done ? .82 : 1.18);
         if (done) play('mrr',.21,{wait:.48});
         break;
     }
     // Retain the music-box cadence at the end of a scene, leaving quiet actions room.
     if (done || (type === 'sweater' && !step)) {
-      const notes = {shirt:[392],sweater:[659,784,988],bauble:[330,220],box:[196,262],
+      const notes = {shirt:[392],sweater:[659,784,988],box:[196,262],
         crown:[523,659,784],wrap:[659,784],cuddle:[523,659,784,1046]}[type];
       const when = audioContext.currentTime + (type === 'cuddle' ? .58 : .18);
       notes?.forEach((f,i) => tone(f,when + i*.13,.035,.75,true));
@@ -853,9 +1323,12 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
       if (event.ctrlKey || event.metaKey || event.altKey || event.target?.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(event.target?.tagName || '')) return;
       if ($('lightboxDialog').open) { if (event.key==='ArrowLeft' || event.key==='ArrowRight') { event.preventDefault(); lightboxPage(event.key==='ArrowLeft' ? -1 : 1); } return; }
       if (dialogs.some(dialog => dialog.open) || view!=='scene') return;
-      if (event.key==='Escape' && selected) { event.preventDefault(); cancelDrag(); showMessage(currentScene().steps?.[progressOf().step]?.instruction || 'Tippe die markierte Stelle im Foto an.'); }
+      if (event.repeat && (event.key==='Enter' || event.key===' ')) event.preventDefault();
+      if (event.key==='Escape' && (drag || selected || motionFrame)) { event.preventDefault(); settleScene(); }
     });
-    document.addEventListener('visibilitychange',() => { if (document.hidden) { cancelDrag(); if (musicWanted) stopMusic(); } });
+    document.addEventListener('visibilitychange',() => { if (document.hidden) { settleScene(); if (musicWanted) stopMusic(); } });
+    window.addEventListener('blur',cancelDrag);
+    window.screen.orientation?.addEventListener('change',cancelDrag);
     window.addEventListener('pagehide',() => { cleanScene(); stopMusic(); });
     window.addEventListener('pageshow',event => {
       if (!event.persisted) return;
@@ -865,7 +1338,7 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
     applyMotion(); updateSoundButton(); showCover();
   }
   /* SUCHANKER: TED_QA – nur lesender Zugang für gezielte Zustandsprüfungen. */
-  window.TED_ADVENTURE = Object.freeze({getState:() => clone(state),getGeometry:() => ({...geometry}),getCurrentPhotoId:() => currentPhotoId,getView:() => view,getStep:() => progressOf().step,isPhotoReady:() => photoReady});
+  window.TED_ADVENTURE = Object.freeze({getState:() => clone(state),getGeometry:() => ({...geometry}),getCurrentPhotoId:() => currentPhotoId,getView:() => view,getStep:() => progressOf().step,isBusy:() => busy,isPhotoReady:() => photoReady});
   initialise();
 })();
 </script>

@@ -1031,7 +1031,7 @@ Interaktive Fotoerzählung · DOM, CSS und eingebettete Bilder · Speicheranker 
 - **Referenz** · **Referenz noch zu bestätigen.** Sieben Fotomomente mit direkten Objektaktionen legen ein interaktives Bilderbuch nahe. Ergänzend Point-and-Click und digitale Grusskarten der 2000er bis 2020er. Kein bestimmtes Original belegt.
 - **Bestand** · Ted, Lara und Martin feiern Heiligabend ohne Zeitdruck. Gegenstände ziehen oder nacheinander auswählen, Szenen wiederholen, Originale und Weihnachtsbilder im Album ansehen. Ted hat schon vor der Bescherung angefangen. Bei vorhandenem Abenteuer steht «Weiterspielen» an erster Stelle. Einen Neustart muss man bestätigen.
 - **Gestaltungsziel** · Frontaler Fotoausschnitt auf warmem Briefpapier. Weihnachtspost als Einstieg, kleine Kapitel- und Albumsteuerung, Kamin und leise Festmusik. Den Blick auf den echten Ted freihalten.
-- **Erhalten und prüfen** · Aktionsflächen bei jedem Bildformat an den Gegenständen halten. Tastatur und Antippen als Alternative zum Ziehen, weitere Szene, Album und gespeicherte Position prüfen.
+- **Erhalten und prüfen** · Zum markierten Bildpunkt ziehen oder Gegenstand und Ziel nacheinander wählen. Bei kurzen Wegen zeigt eine Linie von der versetzten Zieltaste zum Bildpunkt. Mit Tab, Enter oder Leertaste spielen, mit Escape den Zug abbrechen. [Browserprüfung](tests/ted-weihnachten.browser.py) für alle 15 Schritte, Fehlzüge, Kugelkontakte, reduzierte Bewegung, Album, Wiederholung und gespeicherte Position.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
 
