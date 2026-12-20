@@ -2157,7 +2157,7 @@
         x: p.x,
         y: Math.min(
           Pain.ceiling(g.map, p.x, p.z) - 0.2,
-          p.y + (pivot ?? (low ? 0.91 : fly ? 1.15 : p.duck ? 1.36 : 1.79)),
+          p.y + (pivot ?? (low ? 0.91 : fly ? 1.15 : p.duck ? 1.12 : 1.79)),
         ),
         z: p.z,
       };
@@ -2329,7 +2329,8 @@
         rig.pose({ ...g.p, kick: 0 });
         const hand = rig.arms[side > 0 ? 1 : 0].hand;
         const point = hand.localToWorld(new V(0, 0.108, -Pain.guns[g.p.gun].length));
-        return { x: point.x, y: point.y, z: point.z };
+        const hit = Pain.barrel(g.map.blocks, g.p, point);
+        return hit.blocked ? { ...hit.point, blocked: hit.blocked } : { x: point.x, y: point.y, z: point.z };
       };
     }
     eyeFor(g, yaw, pitch) {
@@ -2450,7 +2451,7 @@
       this.follow +=
         ((p.pose === 'roll'
           ? 1.79 - 0.6 * Pain.rollBlend(p)
-          : 1.79 - 0.88 * Pain.diveBlend(p) + (fly ? 0.24 : 0) + clearance - (p.duck ? 0.43 : 0)) -
+          : 1.79 - 0.88 * Pain.diveBlend(p) + (fly ? 0.24 : 0) + clearance - (p.duck ? 0.67 : 0)) -
           landing * 0.245 -
           this.follow) *
         smooth;
@@ -2517,7 +2518,7 @@
       [p, ...g.enemies].forEach((o, i) => {
         const rig = this.rigs[i];
         rig.root.visible = i ? o.dead < 3.5 && !(o.ambush && !o.hot) : eye.t > 0.27 && !zoom && !g.footage;
-        rig.pose(!i && g.orbiting ? { ...o, pitch } : o);
+        rig.pose(!i && g.orbiting ? { ...o, pitch } : o, i ? null : m.blocks);
         if (o.courier && o.hp > 0 && g.linked && !g.arriving && !g.progress.chased && g.phase === 1) {
           const look = Math.atan2(2.65 - o.x, o.z + 16) - o.yaw;
           rig.head.rotation.y -= clamp(Math.atan2(Math.sin(look), Math.cos(look)), -0.63, 0.63);

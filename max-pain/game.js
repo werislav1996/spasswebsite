@@ -116,10 +116,10 @@
   }
   // Cover is a reservation for one body. It has a sheltered point and,
   // where the footprint allows it, a clear point alongside an edge.
-  function firingEdge(m, b, hide, target, e) {
+  function firingEdge(m, b, hide, target, e, clearance = 0.59) {
     if (b.w > 5 || b.d > 5) return null;
     for (const side of [e.side, -e.side]) {
-      const edge = { x: b.x + side * (b.w * 0.5 + 0.59), z: hide.z };
+      const edge = { x: b.x + side * (b.w * 0.5 + clearance), z: hide.z };
       if (!walk(m.blocks, edge.x, edge.z)) continue;
       const point = { ...edge, y: m.height(edge.z) + 1.365 * enemyScale(e) };
       if (trace(m.blocks, point, delta(point, target)).target) continue;
@@ -188,6 +188,12 @@
   // Vertical velocity also reflects a clipped ascent and an early wall impact.
   function airPhase(p) {
     if (p.pose !== 'fly' && p.pose !== 'jump') return 1;
+    // A hard stop during ascent changes vertical speed immediately. Let
+    // the body fold over the remaining fall instead of snapping to prone.
+    if (p.catchFlight) {
+      const { phase, start, duration } = p.catchFlight;
+      return phase + (1 - phase) * clamp((p.poseTime - start) / duration, 0, 1);
+    }
     const lift = p.pose === 'jump' ? motion.jump : (p.vault?.lift ?? motion.lift);
     return clamp((1 - (p.vy ?? lift - 9.81 * p.poseTime) / lift) / 2, 0, 1);
   }
@@ -223,6 +229,141 @@
         return 0;
     }
   }
+  // MP_PLAYER_POSE. Joint coordinates in the aiming frame. ZXY is also the
+  // rotation order of the chest in MP_RIG. No mesh or last drawn frame needed.
+  function rotateJoint(x, y, z, rotation) {
+    const a = Math.cos(rotation.y),
+      b = Math.sin(rotation.y),
+      c = Math.cos(rotation.x),
+      s = Math.sin(rotation.x),
+      u = Math.cos(rotation.z),
+      v = Math.sin(rotation.z);
+    const side = x * a + z * b,
+      depth = z * a - x * b,
+      up = y * c - depth * s;
+    return { x: side * u - up * v, y: side * v + up * u, z: y * s + depth * c };
+  }
+  function worldPoint(p, local, yaw = p.yaw) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw);
+    return { x: p.x + c * local.x - s * local.z, y: p.y + local.y, z: p.z + s * local.x + c * local.z };
+  }
+  function playerPose(p, guard = p.guard) {
+    const flying = p.pose === 'fly',
+      dive = diveBlend(p),
+      roll = rollBlend(p),
+      phase = airPhase(p),
+      jump = p.pose === 'jump' ? Math.sin(Math.PI * phase) : 0,
+      tuck = jump * ease(phase / 0.35) * (1 - ease((phase - 0.61) / 0.37)),
+      push = jump * (1 - ease(phase / 0.36)),
+      walk = p.pose === 'walk' ? p.moving || 0 : 0,
+      duck = p.duck,
+      stride = p.stride || 0,
+      c = Math.cos(p.yaw),
+      s = Math.sin(p.yaw),
+      forward = (p.vx * s - p.vz * c) / 4.3,
+      side = (p.vx * c + p.vz * s) / 4.3,
+      angle = (p.diveYaw || 0) + (p.steerAngle || 0) + (p.twist || 0) - p.yaw,
+      sx = Math.sin(angle),
+      sz = -Math.cos(angle),
+      settle = flying ? ease((phase - 0.65) / 0.35) : 1,
+      load = ((p.land || 0) / 0.18) * (p.landImpact ?? 1),
+      skid = p.skid || 0,
+      back = p.landing === 2,
+      flank = back ? 0 : p.landing || 0;
+    // During the catch the leading shoulder rolls in. Back first, Martin
+    // keeps the sights higher. A stopped slide has no residual drag.
+    const catchLoad = (flying ? Math.sin(Math.PI * settle) : load) * dive,
+      bank = flank * (0.55 + 0.18 * skid + 0.14 * catchLoad) + (back ? 0.31 : 0),
+      high =
+        (duck ? 0.335 : 0.923) +
+        Math.sin(2 * stride) * walk * (duck ? 0.013 : 0.032) -
+        0.42 * roll -
+        (duck ? 0.04 : 0.205) * load -
+        0.088 * tuck +
+        0.09 * push,
+      low =
+        (0.643 + 0.045 * Math.sin(Math.PI * phase)) * (1 - settle) +
+        (0.242 - (back ? 0.018 : 0.035) * load + 0.024 * skid) * settle,
+      dx = guard?.x || 0,
+      dz = guard?.z || 0,
+      shiftX = c * dx + s * dz,
+      shiftZ = c * dz - s * dx;
+    const hip = {
+      x: -0.15 * sx * dive + shiftX * 0.78,
+      y: high + (low - high) * dive,
+      z: (duck ? 0.196 : 0) - 0.15 * sz * dive + shiftZ * 0.78,
+    };
+    // Solve the lean from a unit vector. Adding pitch and bank independently
+    // would lift the head on diagonals when the camera turns.
+    const lean = dive * (1.105 + settle * (back ? 0.143 : 0.207) + 0.064 * catchLoad),
+      horizontal = Math.sin(lean),
+      pitch =
+        (duck ? -0.69 : -0.1 - (p.sprint || 0) * 0.16) +
+        (p.hurt || 0) * (duck ? 0.04 : 0.64) -
+        0.76 * roll -
+        0.304 * load -
+        (0.173 + 0.118 * clamp(Math.hypot(p.vx, p.vz) / 7, 0, 1)) * tuck -
+        (duck ? 0.028 : 0.07) * walk * forward;
+    const rotation = {
+      x: Math.asin(sz * horizontal) + pitch * (1 - dive),
+      y:
+        -0.12 +
+        Math.sin(stride) * walk * 0.08 +
+        0.36 * roll +
+        bank * dive * settle -
+        0.37 * (guard?.side || 0),
+      z: -Math.atan2(sx * horizontal, Math.cos(lean)) - 0.11 * walk * side,
+    };
+    function joint(x, y, z) {
+      const a = rotateJoint(x, y, z, rotation);
+      return { x: a.x + hip.x, y: a.y + hip.y, z: a.z + hip.z };
+    }
+    const neck = joint(
+      0.105 * roll,
+      (duck ? 0.754 : 0.786) - 0.116 * roll,
+      -0.022 * (1 - dive) - 0.124 * roll,
+    );
+    neck.x += shiftX * 0.22;
+    neck.z += shiftZ * 0.22;
+    neck.y = Math.max(0.24, neck.y - 0.046 * catchLoad);
+    const shoulder = joint(0, 0.49, 0),
+      centre = joint(0, 0.34, 0);
+    const localHead = { ...neck },
+      localShoulder = { ...shoulder };
+    let pivot;
+    if (p.pose === 'roll') {
+      // The feet, hips and tucked head take turns supporting the roll.
+      const spin = { x: -2 * Math.PI * ease(p.poseTime / motion.roll), y: 0, z: -0.28 * roll };
+      const turn = (v) => rotateJoint(v.x, v.y - 0.55, v.z + 0.17, spin);
+      const sole = { x: 0.14, y: 0.148 + 0.11 * roll, z: 0.22 * roll };
+      pivot =
+        0.006 -
+        Math.min(
+          turn(neck).y - 0.244,
+          turn(hip).y - 0.18,
+          turn(sole).y - 0.149 - 0.075 * roll,
+          turn({ x: 0.126, y: (hip.y + sole.y) / 2, z: sole.z / 2 - 0.067 - 0.41 * roll }).y - 0.12,
+        );
+      for (const v of [neck, centre, shoulder]) {
+        const a = turn(v);
+        a.y += pivot;
+        a.z -= 0.17;
+        Object.assign(v, a);
+      }
+    }
+    const yaw = p.pose === 'roll' ? p.diveYaw : p.yaw;
+    return {
+      hip,
+      rotation,
+      pivot,
+      localHead,
+      localShoulder,
+      head: worldPoint(p, neck, yaw),
+      chest: worldPoint(p, centre, yaw),
+      shoulder: worldPoint(p, shoulder, yaw),
+    };
+  }
   function hitbox(o) {
     const tilt = diveBlend(o);
     let h = o.duck ? 1.15 : o.kind === 'B' ? 1.48 : o.kind === 'H' ? 2.05 : 1.86;
@@ -232,6 +373,34 @@
     if (o.pose === 'jump') h -= 0.11 * Math.sin(airPhase(o) * Math.PI);
     if (o.land) h -= (0.14 * o.land * (o.landImpact ?? 1)) / 0.18;
     return { x: o.x, y: o.y, z: o.z, w: 0.75 + tilt * 0.27, h, d: 0.75 + tilt * 0.27 };
+  }
+  // Broad body and cranial ellipsoid are independent candidates. In a
+  // dive the whole head can be outside the movement footprint.
+  function playerHit(q, d, p, blocks) {
+    const body = hitbox(p),
+      { head } = playerPose(p);
+    if (p.duck || diveBlend(p)) body.h = Math.min(body.h, head.y - p.y + 0.015);
+    let flat = segment(q, d, body, 0.035);
+    if (flat < 1) {
+      // The prone rectangle can protrude through a thin wall even before
+      // this tick's projectile reaches it. Reject just that exposed corner.
+      const at = { x: q.x + d.x * flat, y: q.y + d.y * flat, z: q.z + d.z * flat };
+      if (trace(blocks, at, { x: p.x - at.x, y: 0, z: p.z - at.z }).target) flat = Infinity;
+    }
+    const x = (q.x - head.x) / 0.174,
+      y = (q.y - head.y) / 0.204,
+      z = (q.z - head.z) / 0.174,
+      u = d.x / 0.174,
+      v = d.y / 0.204,
+      w = d.z / 0.174,
+      a = u * u + v * v + w * w,
+      b = x * u + y * v + z * w,
+      c = x * x + y * y + z * z - 1;
+    if (c <= 0) return 0;
+    const disc = b * b - a * c;
+    if (!a || disc < 0 || b >= 0) return flat;
+    const t = (-b - Math.sqrt(disc)) / a;
+    return t <= 1 ? Math.min(flat, t) : flat;
   }
   // MP_TABLE. The slab rotates about X. World bounds drive navigation,
   // inverse rotation gives projectiles the actual face, including the edge.
@@ -271,6 +440,50 @@
       }
     }
     return { t, target };
+  }
+  // MP_BARREL. Test from the body to the shoulder, then along the selected
+  // arm. A camera looking past cover cannot move the shot to its far side.
+  function barrel(blocks, p, from, body = playerPose(p)) {
+    const { shoulder } = body;
+    let a = { x: p.x, y: shoulder.y, z: p.z };
+    for (const end of [shoulder, from]) {
+      const d = delta(a, end),
+        hit = trace(blocks, a, d);
+      if (hit.target) {
+        const along = (t) => ({ x: a.x + d.x * t, y: a.y + d.y * t, z: a.z + d.z * t });
+        const back = 0.038 / (Math.hypot(d.x, d.y, d.z) || 1);
+        return { point: along(Math.max(0, hit.t - back)), blocked: along(hit.t) };
+      }
+      a = end;
+    }
+    return { point: from, blocked: null };
+  }
+  // Neutral grip before recoil. Also used when firing without a View.
+  function playerGrip(p, side, pitch, body = playerPose(p)) {
+    const w = guns[p.gun],
+      dive = diveBlend(p),
+      a = body.localShoulder;
+    const fold = p.guard?.fold || 0,
+      near = (p.guard?.side || 0) * side;
+    const landing = p.pose === 'fly' ? ease((airPhase(p) - 0.65) / 0.35) : 1;
+    const catchLoad =
+      dive * (p.pose === 'fly' ? Math.sin(Math.PI * landing) : ((p.land || 0) / 0.18) * (p.landImpact ?? 1));
+    const draw = 0.19 * fold + 0.1 * near + 0.08 * catchLoad;
+    const reach = (w.length > 0.52 ? 0.402 : 0.608) + 0.08 * dive - draw;
+    const grip = {
+      x: a.x + (w.dual ? side * 0.29 : 0.128) - (p.guard?.side || 0) * 0.145,
+      y: a.y + 0.044 + 0.045 * dive + reach * Math.sin(pitch),
+      z: a.z - reach * Math.cos(pitch),
+    };
+    if (dive) grip.y = Math.max(0.16, grip.y);
+    return grip;
+  }
+  function muzzlePoint(p, side, body) {
+    const a = playerGrip(p, side, p.pitch, body),
+      w = guns[p.gun],
+      s = Math.sin(p.pitch),
+      c = Math.cos(p.pitch);
+    return worldPoint(p, { x: a.x, y: a.y + 0.108 * c + w.length * s, z: a.z + 0.108 * s - w.length * c });
   }
   const solid = (b) => !b.gone && !b.fixture && !b.overhead && b.h > 0.15 && b.parent === undefined;
   const inside = (b, x, z, r) =>
@@ -372,10 +585,76 @@
     }
     return { id: first.id, start, end, lift, speed, amount: 0, crossed: false };
   }
+  // MP_CONTACT. Leave space for a folded shoulder and head, sweeping only
+  // the leading part of the pose. The root, navigation and headroom keep
+  // their own profiles. The tip of a low obstacle can pass below the sweep.
+  function contactTime(blocks, a, d, radius) {
+    let t = 1;
+    for (const b of blocks) {
+      if (!solid(b) && !(b.overhead && !b.gone)) continue;
+      const u = b.kind === 'table' && b.tip ? plateHit(a, d, b, radius) : segment(a, d, b, radius);
+      t = Math.min(t, u);
+    }
+    return t;
+  }
+  function advanceShoulder(blocks, p, dx, dz) {
+    const { head } = playerPose(p, null);
+    // Curl the upper body before spending any of the normal momentum.
+    const start = { x: p.x + (head.x - p.x) * 0.56, y: head.y, z: p.z + (head.z - p.z) * 0.56 };
+    let flags = 0;
+    for (const axis of ['x', 'z']) {
+      const step = axis === 'x' ? dx : dz;
+      if (!step) continue;
+      const d = { x: 0, y: 0, z: 0 };
+      d[axis] = step;
+      const t = contactTime(blocks, start, d, 0.265);
+      // A turn or an early hit can already have folded this shoulder.
+      // fitPose handles that overlap without cancelling tangential motion.
+      if (t > 0 && t < 1) flags |= axis === 'x' ? 1 : 2;
+      else start[axis] += step;
+    }
+    return flags;
+  }
+  function fitPose(blocks, p, dt) {
+    if (!diveBlend(p) && !p.duck) {
+      delete p.guard;
+      return;
+    }
+    const head = playerPose(p, null).head;
+    const a = { x: p.x, y: head.y, z: p.z };
+    const d = delta(a, head),
+      reach = Math.hypot(d.x, d.z) || 1;
+    const nx = d.x / reach,
+      nz = d.z / reach;
+    // The palm folds first, then the shoulder turns and the chin withdraws.
+    // Re-evaluate from the centre even while stationary or turning in a corner.
+    const extra = 0.24;
+    const t = contactTime(blocks, a, { x: d.x + extra * nx, y: 0, z: d.z + extra * nz }, 0.27);
+    const clear = t * (reach + extra),
+      fold = ease((reach + extra - clear) / (extra + 0.12)),
+      shift = Math.min(0, clear - reach),
+      old = p.guard;
+    const decay = Math.exp(-dt * 19);
+    if (!fold && (!old || old.fold < 0.003)) {
+      delete p.guard;
+      return;
+    }
+    const strength = Math.max(fold, (old?.fold || 0) * decay);
+    // Retraction is immediate. Only release is damped, in world space.
+    const hold = Math.min(shift, ((old?.x || 0) * nx + (old?.z || 0) * nz) * decay);
+    p.guard = {
+      x: nx * hold,
+      z: nz * hold,
+      fold: strength,
+      side: (nx * Math.cos(p.yaw) + nz * Math.sin(p.yaw)) * strength,
+    };
+  }
   function move(blocks, o, dx, dz, r = 0.39, map) {
     const free = map ? (x, z) => clearBody(map, o, x, z) : (x, z) => walk(blocks, x, z, r);
     const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.12) || 1;
-    let flags = 0;
+    let flags = map && (o.pose === 'fly' || o.pose === 'slide') ? advanceShoulder(blocks, o, dx, dz) : 0;
+    if (flags & 1) dx = 0;
+    if (flags & 2) dz = 0;
     for (let i = 0; i < n; i++) {
       if (free(o.x + dx / n, o.z)) o.x += dx / n;
       else flags |= 1;
@@ -487,6 +766,7 @@
   };
   function postFor(m, e, id) {
     const gate = m.doors[e.zone];
+    if (e.crossfire) return gate;
     if (m.serviceBell && !e.zone && !id) return m.serviceBell;
     const kind = duties[m.theme][e.zone];
     let best = null;
@@ -672,11 +952,14 @@
             if (body === p) {
               Object.assign(p, { pose: 'walk', poseTime: 0, vx: 0, vy: 0, vz: 0, safe: 0 });
               delete p.vault;
+              delete p.catchFlight;
+              delete p.guard;
               delete p.bracedOn;
             }
           }
         }
       }
+      if (save && !p.guard) fitPose(this.map.blocks, p, 0);
       this.initialStats = save?.state.initialStats || structuredClone(this.stats);
     }
     restore(state) {
@@ -901,7 +1184,7 @@
     threatsAt(target) {
       const p = this.p;
       if (this.linked || dist(p, target) > 4.5) return 0;
-      const body = { x: p.x, y: p.y + hitbox(p).h * 0.59, z: p.z };
+      const body = playerPose(p).chest;
       let n = 0;
       for (const e of this.active) {
         if (!e.hot || e.clearing || dist(e, p) > 11) continue;
@@ -1361,6 +1644,8 @@
       p.launchYaw = p.yaw;
       p.steerAngle = 0;
       p.steerBlocked = false;
+      p.twist = p.skid = p.slideDistance = 0;
+      delete p.guard;
       this.landingInput = null;
       p.duck = false;
       p.focus = false;
@@ -1406,6 +1691,7 @@
       const p = this.p;
       p.landImpact = clamp(-p.vy / 4 + (dive ? 0.12 : 0), 0.22, 1);
       p.vy = 0;
+      delete p.catchFlight;
       if (p.vault) {
         if (p.y > this.map.height(p.z) + 0.01) p.bracedOn = p.vault.id;
         delete p.vault;
@@ -1424,8 +1710,13 @@
             : 'concrete';
       if (dive) this.emit('sound', 'bodyLand', p.landImpact);
       this.emit('sound', floor + 'Land', p.landImpact);
-      if (dive && Math.hypot(p.vx, p.vz) > 1)
-        this.emit('sound', 'skid' + floor[0].toUpperCase() + floor.slice(1));
+      const sliding = Math.hypot(p.vx, p.vz);
+      if (dive && sliding > 1)
+        this.emit(
+          'sound',
+          'skid' + floor[0].toUpperCase() + floor.slice(1),
+          Math.min(1, sliding / motion.diveSpeed),
+        );
       const bell = this.map.serviceBell;
       if (bell && p.landImpact >= 0.78 && this.sim - (this.progress.trayAt ?? -2) > 0.9) {
         const booth = this.map.blocks.find((b) => b.kind === 'booth');
@@ -1447,7 +1738,7 @@
     }
     pose(k) {
       if (k === 'rise') this.p.safe = Math.max(this.p.safe, motion.rise);
-      if (k === 'prone' || k === 'rise') this.p.vx = this.p.vz = 0;
+      if (k === 'prone' || k === 'rise') this.p.skid = this.p.vx = this.p.vz = 0;
       this.p.pose = k;
       this.p.poseTime = 0;
     }
@@ -1510,16 +1801,30 @@
         if (p.pose === 'fly') steerFlight(p, a, b);
         const flags = move(blocks, p, p.vx * dt, p.vz * dt, 0.39, this.map);
         if (flags && Math.hypot(p.vx, p.vz) > 2) this.noise(7);
+        if (flags && (p.pose === 'fly' || p.pose === 'slide')) {
+          const lost = Math.hypot(flags & 1 ? p.vx : 0, flags & 2 ? p.vz : 0);
+          if (lost > 0.35 && !p.brace) this.emit('sound', 'shoulder', Math.min(1, lost / motion.diveSpeed));
+          if (lost > 0.35) p.brace = 0.19;
+        }
         if (flags & 1) p.vx = 0;
         if (flags & 2) p.vz = 0;
         if (p.pose === 'fly' || p.pose === 'jump') {
           const fly = p.pose === 'fly';
+          const floor = support(this.map, p);
           if (fly && flags) {
             p.steerBlocked = true;
-            p.brace = 0.19;
-            if (Math.hypot(p.vx, p.vz) < 2.1) p.vy = Math.min(-3, p.vy);
+            // A wall can interrupt the ascent. Once descending, keep the
+            // existing parabola and landing tick, even if time is toggled.
+            if (Math.hypot(p.vx, p.vz) < 2.1 && p.vy > 0) {
+              const fall = Math.max(0, p.y - floor);
+              p.catchFlight = {
+                phase: airPhase(p),
+                start: p.poseTime - dt,
+                duration: Math.max(dt, (Math.sqrt(9 + 2 * 9.81 * fall) - 3) / 9.81),
+              };
+              p.vy = -3;
+            }
           }
-          const floor = support(this.map, p);
           const top = ceiling(this.map, p.x, p.z) - hitbox(p).h - 0.005;
           p.y += dt * (p.vy - 4.905 * dt);
           p.vy -= 9.81 * dt;
@@ -1546,6 +1851,9 @@
             this.land(fly);
           }
         } else if (p.pose === 'slide') {
+          const travel = Math.hypot(p.x - x, p.z - z);
+          p.slideDistance = (p.slideDistance || 0) + travel;
+          p.skid = Math.min(1, travel / (dt * motion.diveSpeed)) * ease(p.slideDistance / 0.14);
           p.vx *= Math.exp(-dt * 8);
           p.vz *= Math.exp(-dt * 8);
           if (t > 0.3) this.pose('prone');
@@ -1568,6 +1876,16 @@
         }
       }
       for (const k of ['swap', 'cool', 'hurt', 'kick', 'swing', 'safe']) p[k] = Math.max(0, p[k] - dt);
+      // After touchdown the upper body can turn with the sights. The legs
+      // and slide momentum stay in the launch frame. Limit angular speed so
+      // a mouse flick cannot snap the head to the far side of an edge.
+      if (p.pose === 'slide' || p.pose === 'prone') {
+        const turn = p.yaw - p.launchYaw;
+        const target = clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -1.22, 1.22);
+        const old = p.twist || 0;
+        p.twist = old + clamp((target - old) * (1 - Math.exp(-dt * 12)), -dt * 4, dt * 4);
+      }
+      fitPose(blocks, p, dt);
       if (p.reload) {
         p.reload = Math.max(0, p.reload - dt);
         if (!p.reload) {
@@ -1663,36 +1981,34 @@
       this.noise(35);
       this.emit('bang', w.id);
       const side = (p.hand = w.dual && a[0] % 2 ? -1 : 1);
-      const from = (!w.thrown && this.muzzle?.(side)) || {
-        x: p.x + 0.22 * side * Math.cos(p.yaw),
-        y: p.y + hitbox(p).h * 0.76,
-        z: p.z + 0.22 * side * Math.sin(p.yaw),
-      };
-      // Trace the shoulder as well. A close wall must not fall between body and muzzle.
-      const shoulder = { x: p.x, y: p.y + hitbox(p).h * 0.76, z: p.z };
-      const reach = trace(this.map.blocks, shoulder, delta(shoulder, from), 0.015);
-      if (reach.target) {
-        // Back up along the gun to the near side of the obstruction.
-        const t = Math.max(0, reach.t - 0.015);
-        for (const k of ['x', 'y', 'z']) from[k] = shoulder[k] + (from[k] - shoulder[k]) * t;
-      }
+      const body = playerPose(p);
+      const raw = (!w.thrown && this.muzzle?.(side)) || muzzlePoint(p, side, body);
+      const { point: from, blocked } = raw.blocked
+        ? { point: { x: raw.x, y: raw.y, z: raw.z }, blocked: raw.blocked }
+        : barrel(this.map.blocks, p, raw, body);
+      if (p.flash) p.flashPoint = { ...from };
       const eye = this.inspect || this.orbiting ? from : this.aimEye?.() || this.eye || from,
         f = vector(p.yaw, p.pitch),
         ray = { x: f.x * 90, y: f.y * 90, z: f.z * 90 };
       let u = trace(this.map.blocks, eye, ray).t;
       for (const e of this.enemies)
         if (e.hp > 0 && !(e.ambush && !e.hot)) u = Math.min(u, segment(eye, ray, hitbox(e)));
-      const aim = delta(from, { x: eye.x + ray.x * u, y: eye.y + ray.y * u, z: eye.z + ray.z * u });
+      const aim = delta(
+        from,
+        blocked || { x: eye.x + ray.x * u, y: eye.y + ray.y * u, z: eye.z + ray.z * u },
+      );
       // If the camera is behind cover, never turn the barrel back through Martin.
-      if (aim.x * f.x + aim.y * f.y + aim.z * f.z < 0.08) Object.assign(aim, f);
+      if (!blocked && aim.x * f.x + aim.y * f.y + aim.z * f.z < 0.08) Object.assign(aim, f);
       const length = Math.hypot(aim.x, aim.y, aim.z) || 1;
       for (let i = 0; i < w.pellets; i++) {
         const vel = (v) =>
-          (v / length + (this.random() - 0.5) * w.spread * (p.focus ? 0.33 : p.duck ? 0.6 : 1)) * w.speed;
+          (v / length +
+            (this.random() - 0.5) * w.spread * (blocked ? 0 : p.focus ? 0.33 : p.duck ? 0.6 : 1)) *
+          w.speed;
         this.shots.push({
           ...from,
           vx: vel(aim.x),
-          vy: vel(aim.y) + (w.arc ? Math.min(4, (4.905 * length) / w.speed) : 0),
+          vy: vel(aim.y) + (w.arc && !blocked ? Math.min(4, (4.905 * length) / w.speed) : 0),
           vz: vel(aim.z),
           gun: w.id,
           life: 3,
@@ -1706,8 +2022,6 @@
         shell.vz = 2.4 * side * Math.sin(p.yaw);
         shell.vy = 2.5;
         shell.life = shell.max = 1.4;
-        // The rig draws the flash at the moving muzzle, including when
-        // Martin rotates away from the direction of a sideways dive.
       }
     }
     // Particle count and decoration must never affect accuracy or AI choices.
@@ -1915,7 +2229,7 @@
           victim;
         for (const e of q.enemy ? [p] : this.enemies) {
           if (e.hp <= 0 || (e.ambush && !e.hot)) continue;
-          const u = segment(q, d, hitbox(e), 0.035);
+          const u = q.enemy ? playerHit(q, d, p, m.blocks) : segment(q, d, hitbox(e), 0.035);
           if (u < t) {
             t = u;
             victim = e;
@@ -2153,21 +2467,27 @@
 
     // MP_ENEMY_FIRE. Evaluate again after movement. A locked aim point is a
     // world coordinate, so Martin can actually dodge the announced shot.
-    enemyAttack(e, dt, diner) {
+    enemyAttack(e, dt, diner, chest = playerPose(this.p).chest) {
       const p = this.p,
         m = this.map,
         spec = tactics[e.kind],
+        raise = e.crossfire && !e.warned ? 0.65 : spec.raise,
         d = dist(e, p),
         shoulder = { x: e.x, y: e.y + 1.365 * enemyScale(e), z: e.z },
-        target = { x: p.x, y: p.y + hitbox(p).h * 0.59, z: p.z };
-      if (e.wait > spec.raise || e.hurt >= 0.12 || d >= 33 || e.treating) {
+        target = { ...chest };
+      if (e.wait > raise || e.hurt >= 0.12 || d >= 33 || e.treating) {
         lowerWeapon(e);
         facePoint(e, target, dt);
         return;
       }
       const ray = delta(shoulder, target),
         block = trace(m.blocks, shoulder, ray).target;
-      if (block) {
+      // The first round from the aisle can strike the board itself. Aim at
+      // its face, never at an invisible body, and let bullets() consume it.
+      if (diner && !e.id && !e.tableShot && block === m.tableFour && block.tip && e.z < block.z) {
+        if (block.tip < 1) return lowerWeapon(e);
+        Object.assign(target, { x: block.x, y: block.y + 0.86, z: block.z, object: block.id });
+      } else if (block) {
         // An alerted guard may shoot through one nearby pane. Doors, the
         // optional flank entrance and glass with a wall behind it stay intact.
         if (
@@ -2182,7 +2502,7 @@
         target.object = block.id;
       }
       const bottle = m.decoy;
-      if (diner && !e.id && !e.warned && !bottle.gone && dist(p, bottle) < 3.7) {
+      if (diner && !e.id && !m.tableFour.tip && !e.warned && !bottle.gone && dist(p, bottle) < 3.7) {
         const point = { x: bottle.x, y: bottle.y + 0.27, z: bottle.z };
         if (trace(m.blocks, shoulder, delta(shoulder, point)).target === bottle)
           Object.assign(target, point, { object: bottle.id });
@@ -2190,8 +2510,8 @@
       if (!e.aiming) {
         this.emit('sound', 'cock', panTo(p, e));
       }
-      const wind = spec.raise - spec.hold;
-      e.aiming = Math.min(spec.raise, e.aiming + dt);
+      const wind = raise - spec.hold;
+      e.aiming = Math.min(raise, e.aiming + dt);
       // Do not bank an already committed volley across protection or another
       // guard's shot. Keep tracking until a fresh commitment can finish.
       const delay = Math.max(e.wait, (this.progress.nextVolley || 0) - this.sim);
@@ -2207,13 +2527,14 @@
         e.committed = true;
         e.mark = target;
       }
-      if (!aligned || !e.committed || e.aiming < spec.raise || delay > 0 || p.safe > 0) return;
+      if (!aligned || !e.committed || e.aiming < raise || delay > 0 || p.safe > 0) return;
       const from = enemyPose(e).muzzle,
         aim = delta(from, e.mark),
         obstruction = trace(m.blocks, from, aim).target;
       if (
         trace(m.blocks, shoulder, delta(shoulder, from), 0.015).target ||
         (obstruction && obstruction.id !== e.mark.object) ||
+        (diner && e.mark.object === m.tableFour.id && obstruction !== m.tableFour) ||
         aim.x * Math.sin(e.yaw) - aim.z * Math.cos(e.yaw) <= 0 ||
         (e.mark.object !== undefined && m.blocks[e.mark.object]?.gone)
       ) {
@@ -2239,6 +2560,7 @@
         damage: e.dmg * [0.42, 0.8, 1.14, 1.6][this.difficulty],
       });
       this.progress.nextVolley = this.sim + 0.24;
+      if (diner && !e.id && m.tableFour.tip === 1) e.tableShot = true;
       if (e.cover?.exposed) {
         e.cover.exposed = false;
         e.cover.until = this.sim + 1.4;
@@ -2340,7 +2662,7 @@
       // Away from a counter a walking sentry takes a few steps up to
       // their station and back. Special ambush and chase starts stay put.
       const home = this.map.enemies[e.id];
-      if (!home || this.map.serviceBell || e.zone >= this.phase || e.kind !== 'W') return;
+      if (!home || this.map.serviceBell || e.crossfire || e.zone >= this.phase || e.kind !== 'W') return;
       const reach = Math.min(1.3, Math.max(0, dist(home, station) - 1.3));
       const k = checking ? reach / Math.max(0.1, dist(home, station)) : 0;
       const dx = home.x + (station.x - home.x) * k - e.x;
@@ -2359,7 +2681,8 @@
     ai(dt) {
       const p = this.p,
         m = this.map,
-        all = this.active;
+        all = this.active,
+        to = all.length ? playerPose(p).chest : null;
       for (const e of this.enemies) {
         if (e.hp <= 0) e.dead += dt;
         else if (!e.hot && !e.ambush && !e.courier && e.zone >= this.phase) this.watchPost(e, dt);
@@ -2368,8 +2691,7 @@
         const d = dist(e, p),
           r = e.kind,
           low = e.hp < e.max * 0.32;
-        const from = { x: e.x, y: e.y + 1.365 * enemyScale(e), z: e.z },
-          to = { x: p.x, y: p.y + hitbox(p).h * 0.59, z: p.z };
+        const from = { x: e.x, y: e.y + 1.365 * enemyScale(e), z: e.z };
         const ray = delta(from, to),
           block = trace(m.blocks, from, ray).target;
         if (e.clearing) {
@@ -2390,6 +2712,13 @@
           e.hot = true;
           this.emit('sound', 'engine');
         }
+        // B2: wait until Martin clears the first row of pillars. Noise
+        // and damage still alert the sentry before he reaches the line.
+        if (e.crossfire && !e.hot && !e.search && p.z > -14.75) {
+          this.watchPost(e, dt);
+          continue;
+        }
+        const crossfire = e.crossfire && this.phase === 1 && p.z > -22.5 && !low;
         const diner = m.tableFour && this.index === 2 && !e.zone;
         if (diner && !e.hot && p.z > -10.2 && !e.hurt) {
           if (e.id === 1 && this.progress.bellAt !== undefined && !e.flanked) this.followBell(e, dt);
@@ -2499,6 +2828,29 @@
           e.cover = null;
           e.think = 0.45;
         }
+        // MP_TABLE_EDGE. Reuse the sheltered wait, sidestep, volley and
+        // return. Only reserve a reachable position with an actual open ray.
+        const table = diner && !e.id && m.tableFour;
+        if (
+          table &&
+          block === table &&
+          table.tip === 1 &&
+          e.tableShot &&
+          !e.cover &&
+          e.z < table.z &&
+          p.z > table.z &&
+          this.sim >= (e.retryEdge || 0)
+        ) {
+          const hide = { id: table.id, x: table.x, z: table.z - 0.56 };
+          e.retryEdge = this.sim + 0.45;
+          if (walk(m.blocks, hide.x, hide.z) && protects(hide)) {
+            const field = this.route(hide);
+            if (field.next[field.cell(e.x, e.z)] >= 0) {
+              hide.edge = firingEdge(m, table, hide, to, e, 0.95);
+              if (hide.edge) e.cover = { ...hide, until: this.sim + 4.5 };
+            }
+          }
+        }
         if (e.cover && !e.cover.exposed && dist(e, e.cover) < 0.42) {
           if (!e.cover.rest) e.cover.rest = this.sim + (r === 'E' ? 0.28 : 0.52);
           if (this.sim >= e.cover.rest) {
@@ -2513,6 +2865,7 @@
             !e.cover &&
             !e.committed &&
             !diner &&
+            !crossfire &&
             !block &&
             d < 16 &&
             (low || r === 'M' || r === 'S' || r === 'E' || this.random() < 0.28)
@@ -2564,6 +2917,15 @@
           mz = 0;
         // One guard holds the aisle. The runner cuts right and can use the
         // broken pane, or go around the partition if Martin gets there first.
+        const holdAisle =
+          table &&
+          !e.cover &&
+          !table.gone &&
+          table.tip &&
+          !e.tableShot &&
+          e.z < table.z &&
+          p.z > table.z &&
+          (!block || block === table || block.parent === table.id);
         const flank = diner && e.id === 1 && !e.flanked && p.z > -21;
         if (flank) {
           const goal = !e.wide ? { x: 7, z: -18 } : m.flankPane.gone ? { x: 7, z: -22 } : { x: 4, z: -22 };
@@ -2574,7 +2936,7 @@
             if (e.wide) e.flanked = true;
             else e.wide = true;
           }
-        } else if (diner && e.id === 0 && !block && d > 4 && !low) {
+        } else if ((crossfire && !block) || holdAisle || (table && !e.cover && !block && d > 4 && !low)) {
           mx = mz = 0;
         } else if (e.cover || block) {
           const key = Math.round(p.x) + '/' + Math.round(p.z);
@@ -2610,8 +2972,13 @@
         if (move(m.blocks, e, (mx / norm) * dt * pace, (mz / norm) * dt * pace, 0.36)) e.cover = null;
         e.y = m.height(e.z);
         trackFeet(e, oldX, oldZ, dt);
+        if (table) {
+          const peek = e.cover?.exposed ? Math.sign(e.cover.edge.x - e.cover.x) : 0;
+          if (peek && !e.peek && e.moving) this.emit('sound', 'runnerStep', panTo(p, e));
+          e.peek = (e.peek || 0) + clamp(peek - (e.peek || 0), -dt * 6, dt * 6);
+        }
         if (e.cover && !e.cover.exposed && dist(e, e.cover) < 0.48) lowerWeapon(e);
-        else this.enemyAttack(e, dt, diner);
+        else this.enemyAttack(e, dt, diner, to);
       }
     }
     // MP_CLOCKS. Fixed wall-clock ticks preserve short clicks, shot cadence,
@@ -2648,6 +3015,7 @@
         this.sim += sim;
         this.animateDoors(sim);
         p.flash = Math.max(0, p.flash - sim);
+        if (!p.flash) delete p.flashPoint;
         if (drain) {
           this.stats.manualSeconds += h;
           p.energy = Math.max(0, p.energy - h * drain);
@@ -2717,6 +3085,9 @@
     roles,
     tactics,
     enemyPose,
+    playerPose,
+    playerGrip,
+    barrel,
     dist,
     hitbox,
     diveBlend,

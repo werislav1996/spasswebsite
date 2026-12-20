@@ -4,7 +4,7 @@
 
 Überarbeitung vom 18. Dezember 2026 auf Basis des lokalen Commits `eae0a05`. Alle elf Schauplätze und der bereits spielbare Einschub «Der Albtraum» bleiben in drei Akten erhalten. Das ergibt weiterhin zwölf anwählbare Kapitel und einen Epilog.
 
-[Hechtsprünge und Missionswege](#hechtsprünge-räume-und-missionswege) · [Aktuelle Abnahme](#abnahme-des-raumumbaus) · [Oberflächen und Bildvergleich](#oberflächen-vom-18-dezember-2026) · [Neue Einrichtung und optionale Glocke im Imbiss](#raumgestaltung-vom-18-dezember-2026) · [Prüfung und Vergleichswerte](#prüfung-der-eingerichteten-räume)
+[Deckung und Bodenfeuer](#deckung-und-bodenfeuer-am-20-dezember-2026) · [Hechtsprünge und Missionswege](#hechtsprünge-räume-und-missionswege) · [Abnahme des Raumumbaus](#abnahme-des-raumumbaus) · [Oberflächen und Bildvergleich](#oberflächen-vom-18-dezember-2026) · [Neue Einrichtung und optionale Glocke im Imbiss](#raumgestaltung-vom-18-dezember-2026) · [Prüfung und Vergleichswerte](#prüfung-der-eingerichteten-räume)
 
 ## Räume, Türen und Fahrzeuge
 
@@ -62,6 +62,10 @@ Die vier Schwierigkeitsgrade ändern gegnerische Präzision, Feuerpausen und Sch
 
 ### Schusslinien lesen
 
+Mit **C** geht Martin tief in die Knie. An niedriger Deckung bleiben Kopf und Pistole unten. Prüfe vor dem Schuss, ob auch der Lauf am Rand vorbeikommt. Bei Doppelpistolen kann die eine Hand schon frei sein, während die andere noch die Wand trifft.
+
+Beim Hecht fängt Martin eine enge Ecke mit Arm und Schulter ab. Er gleitet längs der Wand weiter, solange er noch Schwung in dieser Richtung hat. Die Maus oder der rechte Finger führt das Visier schon im Flug. Nach dem Aufsetzen dreht der Oberkörper mit, und der Mantel kommt mit dem Rutschen zur Ruhe. Halte Feuer, um im Liegen weiterzuschiessen.
+
 Die Wache hebt die Pistole beidhändig. Der Läufer wechselt mit der kurzen Jacke und der Kompakt-MP den Winkel und bremst zum Schuss. Schwere Gegner drehen sich langsamer. Beim langen Präzisionsgewehr kündigt ein Reflex den Schuss an. Ein Treffer kann die Behandlung durch den Sanitäter unterbrechen. Die Elite sucht geschützte Schusspositionen. Bei der Wachmaschine erlischt das Visier nach dem Sicherungsvergleich.
 
 Das Anlegen dauert je nach Rolle 0,33 bis 0,71 Weltsekunden. In den letzten 0,10 bis 0,14 Sekunden bleibt der anvisierte Punkt stehen. Dann lohnt sich der Hecht quer zur Schusslinie. Bei verlorener Sicht muss der Gegner neu anlegen. Zwischen zwei gegnerischen Schüssen liegen mindestens 0,24 Weltsekunden. Ein Gegner prüft vor dem Schuss auch die Strecke zwischen Schulter und Lauf. Eine Scheibe zerbricht erst beim Einschlag.
@@ -107,7 +111,7 @@ Ein neuer Lauf oder eine Kapitelwiederholung ersetzt den automatischen Kontrollp
 
 1. Mit E den Koch befragen und am Grill links Bon 441 holen. Rechts durch die Pendeltür gehen. An der Schwelle T antippen. Der erste Schütze kann die nahe Flasche treffen, wenn Martin dort bleibt und die Sicht frei ist.
 2. Die Pistole mit 1 wählen. Auf dem ersten freien Querstreifen des karierten Bodens nach links laufen. Gerade in den Gastraum schauen, mit D und Leertaste nach rechts hechten. D lösen und mit W kurz Richtung Tisch lenken. Dabei frei auf die Platte unter der roten 4 zielen und schiessen.
-3. Hinter die Platte rutschen, rechts an der Kante vorbeifeuern und mit Leertaste aufstehen. «Zeit an» bleibt stehen, bis T erneut gedrückt wird oder die Reserve leer ist. An der Kasse im Büro E drücken, in der Fallakte Bon und Abrechnung verbinden und zum Hof gehen. Der Weg durch die Scheibe rechts funktioniert ohne Hecht und Zeitlupe.
+3. Hinter die Platte rutschen. Bleibt die Sicht verdeckt, schlägt der erste Schuss der Wache aus dem Gang in die Platte. Ein Schritt und die vorgezogene Schulter verraten, an welcher Seite sie wieder auftaucht. Rechts an der Kante vorbeifeuern und mit Leertaste aufstehen. «Zeit an» bleibt stehen, bis T erneut gedrückt wird oder die Reserve leer ist. An der Kasse im Büro E drücken, in der Fallakte Bon und Abrechnung verbinden und zum Hof gehen. Der Weg durch die Scheibe rechts funktioniert ohne Hecht und Zeitlupe.
 
 ### Speicherformat
 
@@ -143,6 +147,18 @@ Die ursprüngliche Entwicklung berücksichtigte ausserdem die getrennten Bewegun
 
 Die 3D-Welt ist stilisiert. Kollisionskörper, Mantelbewegungen und Objektimpulse sind vereinfachte Spielphysik. Der Zug fährt hinter einer gesperrten Tür ein und wird beim Halt begehbar. Die Querverkehrsfahrzeuge bremsen vor Figuren. Der zweite Lieferwagen hält an der Ladebucht. Spiegelungen bestehen aus Lichtstreifen, Texturen und Glanzlichtern. Die Bilder und Suchanker zu allen Prompts stehen in [BILDER.md](BILDER.md).
 
+## Deckung und Bodenfeuer am 20. Dezember 2026
+
+Ausgangsstand im lokalen Arbeitsbaum laut Git-Blobs `game.js` `f3f0278817b7`, `actors.js` `8ff08586593f` und `maps.js` `1e8d0155eb5d`. Die älteren Messreihen weiter unten gelten für ihre jeweiligen Fassungen.
+
+- **Modell und Treffer.** `game.js` bestimmt in `playerPose` Kopf, Brust und Schulter. `actors.js` setzt diese Gelenke in `MP_RIG`. In der Wohnung sank die geduckte Kopfmitte von 1,362 auf 0,903 m, die Oberkante einschliesslich Haaren liegt bei 1,139 m. Der eingesetzte waagrechte Testschuss durch die jeweilige Kopfmitte kostet stehend und geduckt je 9 LP, ebenso der Rumpfschuss auf 0,88 m. Über der Kontur und hinter der Wand sind es 0 LP. Das misst Treffergeometrie, keine KI-Trefferquote.
+- **Wiedikon.** Nach dem Rechtshecht bei Takt 220 von 120 Takten pro Sekunde liegt die Körperachse bei x = 5,179 m und die Kopfmitte bei 5,550 m. Vorher waren es 5,395 und 5,991 m. Bis zur Wand bei 5,820 m bleiben an der Kopfkontur 6,33 cm, beim gesamten Versuch mit Schwenk bis zum Aufstehen mindestens 4,32 cm. `MP_CONTACT` prüft die vorgeschobene Schulter, `fitPose` den Platz für den Kopf und `MP_BARREL` jede Mündung. Für die kippende Platte gilt `plateHit`. Die Lauf- und Navigationsradien bleiben gleich.
+- **Gefechte.** In der B2-Probe mit gleichem Zielpunkt und Zufallszustand blieben beim Stehen 92,44 LP, beim Hecht und auf dem Fussweg je 100 LP. Der Gegenschuss im Rutschen verursachte 38 Schaden. An Tisch vier traf die Wache zunächst die Platte und schoss nach dem angekündigten Seitenwechsel aus freiem Winkel. `crossfire` und `MP_TABLE_EDGE` nutzen die bestehenden Wachen. Edition 4 speichert auch das Abfangen, den Drehwinkel, die Rutschstrecke und den begonnenen Deckungswechsel.
+- **Browser.** Chrome 159 mit WebGL, Tastatur und Maus bei 1120 × 630 sowie emuliertes Touch bei 844 × 390. Lenken, Zielen und Feuern gelangen gleichzeitig. Bei der blockierten rechten Pistole lagen Mündung und Blitz bei x = 5,791 m, der Einschlag bei 5,820 m. Geprüft wurden auch Glocke, Tisch, Kühlraum, Rechnung und Hof sowie Technikgang und Fahrbahn. Der Anmarsch zur B2-Touchprobe lief per Tastatur. Es gab keinen Lauf auf einem physischen Touchgerät.
+- **Ton.** Beim harten Stopp und beim Streifen gab es je einen Schulterkontakt. Der Vergleich im Web-Audio-Mischer bei normaler Zeit, Hecht und manueller Zeitlupe ergab über 200 ms Effektivwerte von 0,00121 für Streifen, 0,00610 für den harten Kontakt und 0,02384 für den vollen Landeschlag. Stumm blieb der Pegel null. Eine Hörprobe fand nicht statt.
+
+Vom Website-Stamm aus prüfen `node tests/max-pain.pose.cjs` und `node tests/max-pain.encounters.cjs` die Gelenke, Deckung, Eingabezeiten, Tonereignisse, Spielstände und beide Gefechte. `python -X utf8 tests/max-pain.routes.py pose glocke hecht 3 2` spielt die genannten Browserwege mit Playwright und Chrome nach.
+
 ## Hechtsprünge, Räume und Missionswege
 
 Stand vom 18. Dezember 2026. Die Prüfungen unter «Abnahme des Raumumbaus» gelten für diesen Umbau. Die später im Dokument aufgeführten Messreihen zu den Oberflächen und der ersten Einrichtung beschreiben frühere Arbeitsstände.
@@ -157,6 +173,8 @@ In Kapitel 2 links in den Technikgang von B2 laufen. An der abgeriebenen gelben 
 | 02 · Obere Ebene | Sperre nach der Rampe | 74 cm | 3,00 m |
 | 03 · Imbiss | Verzurrte Palette im Lieferhof | 40 cm | 2,30 m |
 | 09 · Lagerhaus | Palette im Gang zum Zoll | 43 cm | 2,30 m |
+
+In B2 legt die zweite Wache quer über den Auslauf an. Warte links auf die angehobene Pistole und hechte beim letzten kurzen Innehalten über die 47-cm-Sperre. Dreh dich im Flug zur Wache und feuere im Rutschen mit der Einzelpistole zurück. Zu Fuss führt der Weg links am Pfeiler vorbei und hinter der Kiste geduckt zum Lieferwagen. Beide Wege funktionieren ohne **T**.
 
 Die Markierung dient zur Orientierung. Die Hilfe prüft beim Absprung Anflugwinkel, beide Kanten, Höhe, Decke, Landung und Auslauf. Sie passt den Bogen nur bei passender Bahn an und lässt die gewählte Richtung stehen. Die eigentliche Kollision läuft bei jedem festen Schritt weiter. Auch eine nachträglich versperrte Bahn kann den Hecht stoppen. Auf freier Strecke bleiben Flug und Rutschen unverändert.
 

@@ -858,6 +858,9 @@
     }
     if (theme === 'garage') {
       const hurdle = add('barrier', -9, -18.35, [2.44, 0.47, 0.31, 5]);
+      // The second watchman covers the yellow line crosswise. Leave the
+      // walking lane on the pillar side and the run-out behind the box free.
+      place(enemies[1], hurdle.x + hurdle.w / 2 + 0.13, hurdle.z + 1.6).crossfire = true;
       hurdle.support = true;
       hurdle.vault = true;
       place(

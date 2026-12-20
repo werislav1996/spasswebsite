@@ -365,6 +365,12 @@
         this.chirp(145, 54, 0.128, 0.14, 0, this.detail);
         this.air(1630, 340, long ? 0.63 : 0.29, long ? 0.64 : 0.48, amount || 0);
         this.foley.cue(1, 'cloth');
+      } else if (name === 'shoulder') {
+        // A grazing sleeve gives way to a short, muffled knock. Keep it
+        // separate from the full body and material sounds at touchdown.
+        const force = Pain.clamp(amount ?? 0.5, 0, 1);
+        this.air(1510 - 950 * force, 230, 0.135 - 0.06 * force, 0.17 + 0.12 * force);
+        this.chirp(164 - 42 * force, 63, 0.092, 0.012 + 0.108 * force * force, 0, this.detail);
       } else if (name === 'bodyLand') {
         const force = 0.48 + 0.52 * (amount ?? 1);
         this.chirp(123, 34, 0.34, 0.25 * force, 0, this.detail);
@@ -372,7 +378,8 @@
         this.air(800, 170, 0.21, 0.58 * force);
       } else if (name.startsWith('skid')) {
         const hz = { skidMetal: 2650, skidWood: 720, skidConcrete: 1370, skidTile: 1980 }[name];
-        if (hz) this.air(hz, hz * 0.31, 0.43, 0.57, 0, 0.046);
+        const speed = amount ?? 1;
+        if (hz) this.air(hz, hz * 0.31, 0.09 + 0.34 * speed, 0.57 * speed, 0, 0.046);
       } else if (name.endsWith('Land')) {
         const material = {
           tileLand: ['clink', 860, 0.14],

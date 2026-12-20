@@ -1,5 +1,6 @@
-"""Repeatable Chrome playthroughs. Only the RAF driver and replay menu are staged.
+"""Repeatable Chrome playthroughs. The RAF driver and replay menu are staged.
 Movement, fire, interaction and comparison go through the original DOM handlers.
+The separate wall_barrels probe samples the WebGL rig and shots between frames.
 Run from the website root with PAIN_SHOTS pointing outside the checkout.
 """
 import os
@@ -208,6 +209,116 @@ def timing(browser):
     step(.5)
     assert js("run.p.pose==='walk'")
     print('Timing, world seconds and energy', elapsed, energy, 'run, fire, reload, 90°, prone, rise')
+    page.close()
+
+
+def pose_controls(browser, touch=False):
+    """Steer a right dive backwards while dragging aim and firing into the room."""
+    boot(browser, 1, touch=touch)
+    if touch:
+        page.set_viewport_size(dict(width=844, height=390))
+        cdp = page.context.new_cdp_session(page)
+
+        def center(selector):
+            r = page.locator(selector).bounding_box()
+            return round(r['x'] + r['width']/2), round(r['y'] + r['height']/2)
+
+        def send(kind, *points):
+            cdp.send('Input.dispatchTouchEvent', dict(type='touch'+kind, touchPoints=[
+                dict(id=i, x=x, y=y) for i, (x, y) in enumerate(points)]))
+
+        x, y = center('#pad')
+        u, v = center('[data-act=fire]')
+        send('Start', (x, y))
+        send('Move', (x+48, y))
+        send('Start', (x+48, y), center('[data-act=dive]'))
+        send('End')
+    else:
+        kb.down('d')
+        kb.press('Space')
+        kb.up('d')
+        page.mouse.move(560, 315)
+    step(.2)
+    z, yaw = js('[run.p.z,run.p.yaw]')
+    assert js("run.p.pose==='fly' && run.p.vx>8 && !run.timeSwitch")
+    if touch:
+        send('Start', (x, y), (u, v))
+        send('Move', (x, y+42), (u-48, v-8))
+    else:
+        kb.down('s')
+        page.mouse.down()
+        page.mouse.move(460, 299, steps=4)
+    step(.55)
+    steer, pan, air = js('[run.p.z,run.p.yaw,run.stats.air]')
+    assert steer > z+.2 and pan < yaw-.15 and air > 0, (js('state()'), air)
+    assert js("run.p.pose==='fly' && run.p.vx>7 && run.p.steerAngle>.1")
+    capture(page, 'lenken-'+('touch' if touch else 'maus'))
+    step(1.22)
+    assert js("run.p.pose==='prone' && run.stats.shots>run.stats.air && run.scale===1"), js('state()')
+    assert js("view.renderer.info.render.triangles>100 && !view.renderer.getContext().isContextLost()")
+    if touch:
+        send('Cancel')
+        assert js("!document.querySelector('#touch .down')")
+    else:
+        kb.up('s')
+        page.mouse.up()
+    shots = js('run.stats.shots')
+    step(.4)
+    assert js('run.stats.shots') == shots
+    if touch:
+        page.locator('[data-act=dive]').tap()
+    else:
+        kb.press('Space')
+    step(.45)
+    assert js("run.p.pose==='walk' && run.stats.dives===1")
+    print('Stick + Feuerzug' if touch else 'Tastatur + Maus', 'Δz, Δyaw, Flugschüsse, total',
+          steer-z, pan-yaw, air, shots, flush=True)
+    page.close()
+
+
+def wall_barrels(browser):
+    """Check the actual muzzle and flash with the two barrels straddling the corner."""
+    boot(browser, 1)
+    kb.down('d')
+    kb.press('Space')
+    kb.up('d')
+    step(220/120)
+    hold('ArrowRight', .36)
+    # Give Martin the pair only in this isolated profile. Shoot once per side
+    # between frames, before the first projectile step can discard the hit.
+    samples = js("""()=>{
+      const p=run.p, rig=view.rigs[0], vec=()=>new THREE.Vector3();
+      const wall=run.map.blocks.find(b=>b.kind==='wall' && Math.abs(b.x-b.w/2-5.82)<.001
+        && Math.abs(p.z-b.z)<b.d/2);
+      const near=wall.x-wall.w/2;
+      if(p.pose!=='prone') throw Error('Expected prone');
+      p.gun=1;
+      p.ammo[1]=[Pain.guns[1].mag,0];
+      return [-1,1].map(side=>{
+        const tip=run.muzzle(side);
+        run.fire();
+        const shot=run.shots.at(-1);
+        view.draw(run,0);
+        const arm=rig.arms.find(a=>a.s===side), flash=arm.flash.getWorldPosition(vec());
+        const gun=arm.muzzle.localToWorld(vec().set(0,0,-.5));
+        // The sphere has local radius .5. Its transformed X extent includes
+        // the full oblique flare, even when recoil has pulled the hand back.
+        const m=arm.flash.matrixWorld.elements, edge=flash.x+.5*Math.hypot(m[0],m[4],m[8]);
+        if(p.hand!==side || !arm.flash.visible || !arm.weapon.visible || !(edge<near)
+            || gun.x>=near || flash.distanceTo(shot)>1e-6 || flash.distanceTo(tip)>1e-6)
+          throw Error('Misaligned barrel '+JSON.stringify({side,near,gun,shot,flash,edge,tip}));
+        const result={side,blocked:!!tip.blocked,tip:tip.x,flash:flash.x,edge,gun:gun.x};
+        run.bullets(1/120);
+        if(tip.blocked && (run.shots.includes(shot) || Math.abs(shot.x-near)>1e-6))
+          throw Error('Missing near impact');
+        if(tip.blocked) result.impact=shot.x;
+        if(!tip.blocked && !run.shots.includes(shot)) throw Error('Free shot lost');
+        run.step(.13);
+        return result;
+      });
+    }""")
+    assert [s['blocked'] for s in samples] == [False, True], samples
+    print('Doppelpistolen an der Wand', samples, flush=True)
     page.close()
 
 
@@ -578,6 +689,10 @@ if __name__=='__main__':
                         compare(browser,tempo,touch)
             if len(sys.argv) == 1 or '1' in sys.argv[1:]:
                 timing(browser)
+            if len(sys.argv) == 1 or 'pose' in sys.argv[1:]:
+                for touch in (False,True):
+                    pose_controls(browser,touch)
+                wall_barrels(browser)
             if len(sys.argv) == 1 or 'glocke' in sys.argv[1:]:
                 bell(browser)
             if len(sys.argv) == 1 or 'hecht' in sys.argv[1:]:
