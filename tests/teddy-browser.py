@@ -38,7 +38,7 @@ window.driver = {
 """
 
 
-def serve(route):
+def serve(route, *, extra=""):
     # Nur in dieser HTTP-Antwort die Spieluhr anhalten und den Piloten einhängen.
     url = route.request.url
     if not url.startswith(BASE):
@@ -55,7 +55,7 @@ def serve(route):
         )
         assert source.count(marker) == 1 and f"requestAnimationFrame({callback});" in source
         source = source.replace(f"requestAnimationFrame({callback});", "")
-        data = source.replace(marker, probe + marker).encode()
+        data = source.replace(marker, probe + extra + marker).encode()
     else:
         data = file.read_bytes()
     route.fulfill(body=data, content_type=mimetypes.guess_type(name)[0] or "application/octet-stream")
@@ -234,6 +234,17 @@ def mission(browser, touch):
                 assert state["checkpoint"] == stage
             print("Terminal", stage, state["task"], state["hp"], flush=True)
         assert state["carrying"] and state["stats"]["hits"] >= 8
+        before = state['pickup']
+        assert before and before['reload'] > 0 and not state['reload'], state
+        assert before['ammo'] == state['ammo'] < 30 and before['weapon'] == state['weapon']
+        for key in ['Space', 'c', 'q', 'r']:
+            p.keyboard.press(key)
+        frames(3)
+        locked = js('driver.state()')
+        assert p.locator('#aim').get_attribute('aria-pressed') == 'false'
+        for field in ['weapon', 'ammo', 'reload', 'stats', 'carrying']:
+            assert locked[field] == state[field], (field, locked, state)
+        print('Aufnahme beim Laden', before, 'Restmunition', locked['ammo'], flush=True)
         p.reload()
         assert "Koffer" in p.locator("#go").text_content()
         assert p.input_value("#quality") == "0"

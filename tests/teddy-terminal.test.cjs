@@ -25,31 +25,37 @@ function terminal(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,16/9,.055,180);
   const env={T,scene,camera,$,window:{speechSynthesis:speech,addEventListener:(k,f)=>handlers[k]=f},
     document:{addEventListener:noop,createElement:()=>({}),createTextNode:noop},
-    blocks:[],foes:[],caseMesh:new T.Group(),bagView:{},cabinDoor:{},cube:new T.BoxGeometry(),
+    blocks:[],surfaces:[],foes:[],caseMesh:new T.Group(),bagView:{},cabinDoor:{},cube:new T.BoxGeometry(),
     createTerminalView:()=>({reset:noop}),createTerminalRadar:noop,jetZ:-30.1,rise:2.7,grade:.3,
     pi:Math.PI,clamp:(x,l,h)=>Math.min(h,Math.max(l,x)),mobile:true,calm:false};
+  vm.runInNewContext(read('callofteddy/weapon-audio.js'),env);
   vm.runInNewContext(section('function floorAt','box(0,-.16')+
     section('let search=','const ticket=')+section('let player,stage','let last=0')+
     `reset();mode='play';
      globalThis.game={step,switchWeapon,reload,clear,player,stats,stick,keys,reloadMarks,
        get firing(){return firing},get queued(){return queued},get aim(){return aim},
        set stage(n){stage=n},set audio(a){context=a},
-       saveProgress,restoreProgress,advance,updateReload};`,env);
+       saveProgress,restoreProgress,advance,updateReload,pointCamera,fire,splinters,
+       get hit(){return hit},get mix(){return aimMix}};`,env);
   const down=(id='fire',pointerId=1,pointerType='touch')=>$(id).onpointerdown({
     pointerId,pointerType,clientX:50,clientY:10,button:0,preventDefault:noop
   });
   const up=(pointerId=1,type='pointerup')=>handlers[type]({pointerId,type});
-  return {...env,down,up,handlers};
+  // Match draw(): a 30 Hz frame still executes two simulation ticks.
+  function frame(dt){
+    while(dt>0){const tick=Math.min(dt,.02);env.game.step(tick);dt-=tick;}
+  }
+  return {...env,down,up,handlers,frame};
 }
 test('both magazines keep their own cadence and total shot times',()=>{
-  for(const hz of [50,60,90,120,144])for(const weapon of [0,1]){
-    const {game:g,down}=terminal(),p=g.player,times=[];
+  for(const hz of [30,50,60,90,120,144])for(const weapon of [0,1]){
+    const {game:g,down,frame}=terminal(),p=g.player,times=[];
     g.switchWeapon(weapon);
-    for(let i=0;i<hz;i++)g.step(1/hz);
+    for(let i=0;i<hz;i++)frame(1/hz);
     down();
     for(let i=0;i<hz;i++){
       const before=g.stats.shots;
-      g.step(1/hz);
+      frame(1/hz);
       if(g.stats.shots>before)times.push(i/hz);
     }
     const delay=weapon?.105:.145,dt=1/hz;
@@ -148,21 +154,23 @@ test('each round plays one mono report, reload contacts follow simulation time, 
     const start=p.ammo;
     g.reload();assert.equal(p.reload,w?1.04:1.35);
     g.updateReload(p.reload*.93);
-    assert.equal(ctx.cues.length,4);
+    assert.equal(ctx.sources.length,g.stats.shots+3); // Start, release and seat.
     assert.equal(p.ammo,start);
     g.updateReload(p.reload);
-    assert.equal(ctx.cues.length,5);
+    assert.equal(ctx.sources.length,g.stats.shots+4); // No bolt on a tactical reload.
+    const beforeMute=ctx.sources.length;
     assert.equal(p.ammo,w?12:30);
     for(let i=0;i<10;i++)g.step(.02);
     $('audio').onclick();down();g.step(.02);up();$('audio').onclick();
-    assert.equal(ctx.sources.length,g.stats.shots-1);
+    assert.equal(ctx.sources.length,beforeMute);
     $('voice').onclick();window.speechSynthesis.speaking=true;
     for(let i=0;i<10;i++)g.step(.02);
     down();g.step(.02);up();
     assert.ok(ctx.levels.at(-1)<ctx.levels[0]);
     g.reload();g.updateReload(.3);g.switchWeapon();
-    const previous=ctx.cues.length;
+    const previous=ctx.cues.length,aborted=ctx.sources.length;
     for(let i=0;i<80;i++)g.step(.02);
+    assert.equal(ctx.sources.length,aborted);
     assert.equal(ctx.cues.length,previous+1); // Only the switch contact.
   }
 });
@@ -185,7 +193,8 @@ test('stride stops at a wall and the actual 3D parts move independently of wall-
     show({time:30,swap:.3});assert.equal(action.position.z,0);
     show({shotAge:.01});assert.ok(action.position.z>.04);
     show({reload:.42});assert.ok(mag.position.y<seated-.25);
-    show({reload:.76});assert.equal(mag.position.y,seated);assert.ok(action.position.z>.04);
+    show({reload:.76});assert.equal(mag.position.y,seated);assert.equal(action.position.z,0);
+    show({reload:.76,empty:true});assert.equal(mag.position.y,seated);assert.ok(action.position.z>.04);
     show({stride:1,moving:1,sprint:1,calm:true,shotAge:.01});assert.ok(group.position.equals(rest));
     show({stride:1,moving:1});const walking=group.position.clone();
     assert.ok(!walking.equals(rest));
@@ -217,4 +226,118 @@ test('running dry starts one reload, with no extra fire after release or after a
     down();g.step(.02);
     assert.equal(p.cooldown,weapon?.105:.145);
   }
+});
+
+test('empty reload plays each physical contact exactly once, pickup cancels every outstanding contact',()=>{
+  for(const weapon of [0,1])for(const interrupt of [false,true]){
+    const {game:g,down,up,window}=terminal(),p=g.player,ctx=audio();
+    g.switchWeapon(weapon);
+    for(let i=0;i<25;i++)g.step(.02);
+    g.stage=7;
+    down();
+    while(p.ammo)g.step(.02);
+    up();
+    const events=[],original=window.teddyWeaponSound;
+    window.teddyWeaponSound=(...args)=>{events.push(args[2]);return original(...args);};
+    g.audio=ctx;g.reload();
+    const duration=p.reload;
+    g.updateReload(duration*.45);
+    assert.deepEqual(events,['start','unlatch']);
+    if(interrupt){
+      g.advance();
+      down('fire',2);down('aim',3);g.switchWeapon();g.reload();
+      for(let i=0;i<100;i++)g.step(.02);
+      assert.equal(p.ammo,0);
+      assert.equal(p.reload,0);
+      assert.deepEqual(events,['start','unlatch']);
+      assert.ok(!g.aim&&!g.mix&&!g.firing&&!p.swap);
+    }else{
+      g.updateReload(p.reload-.001);
+      assert.equal(p.ammo,0);
+      assert.deepEqual(events,['start','unlatch','seat','bolt','grip']);
+      g.updateReload(.001);
+      assert.equal(p.ammo,weapon?12:30);
+    }
+    assert.equal(ctx.sources.length,events.length);
+  }
+});
+
+test('a second shot retains the first impulse, render kick never steers the ray, switching clears both',()=>{
+  for(const hz of [30,60,120])for(const weapon of [0,1]){
+    const {game:g,down,camera,frame}=terminal(),p=g.player;
+    g.switchWeapon(weapon);
+    for(let i=0;i<hz;i++)frame(1/hz);
+    down();
+    for(let i=0;i<hz&&g.stats.shots<2;i++)frame(1/hz);
+    assert.equal(g.stats.shots,2);
+    assert.ok(Math.abs(p.previousShotAge-(weapon?.105:.145))<1/hz);
+    g.step(.016);
+    const look=camera.quaternion.clone(),pitch=p.pitch;
+    g.pointCamera(true);
+    assert.ok(!camera.quaternion.equals(look));
+    assert.equal(p.pitch,pitch);
+    g.pointCamera();
+    assert.ok(camera.quaternion.equals(look));
+    g.switchWeapon();
+    assert.equal(p.shotAge,Infinity);
+    assert.equal(p.previousShotAge,Infinity);
+  }
+});
+
+test('projected glass stays on axis with uniform scale, free muzzle and separate wrist/shoulder response',()=>{
+  const env={window:{}};
+  vm.runInNewContext(read('callofteddy/terminal-view.js'),env);
+  const {game:g,scene,camera}=terminal();
+  const view=env.window.createTerminalView(T,scene,camera,g.reloadMarks),root=camera.children[0];
+  for(const [width,height] of [[390,844],[844,390],[1366,768]]){
+    const spans=[];
+    camera.aspect=width/height;
+    for(const weapon of [0,1]){
+      const gun=root.children[weapon],glass=gun.getObjectByName('lens'),flash=gun.getObjectByName('muzzle');
+      for(const aim of [0,.25,.5,.75,1]){
+        camera.fov=(width<height?85:67)*(1-.25*aim);
+        camera.updateProjectionMatrix();
+        view.update({weapon,aim,shotAge:.01});
+        assert.equal(root.scale.x,root.scale.y);
+        assert.equal(root.scale.x,root.scale.z);
+        assert.equal(flash.visible,aim===0);
+      }
+      view.update({weapon,aim:1});
+      camera.updateMatrixWorld(true);
+      const origin=glass.getWorldPosition(new T.Vector3()).project(camera);
+      assert.ok(Math.hypot(origin.x*width/2,origin.y*height/2)<=2);
+      glass.geometry.computeBoundingBox();
+      const edge=new T.Vector3(glass.geometry.boundingBox.max.x,0,0);
+      const span=glass.localToWorld(edge).project(camera).x*width;
+      assert.ok(span>width*.06&&span<Math.min(width,height)*.40);
+      spans.push(span);
+      view.update({weapon,shotAge:.02});
+      const single=gun.quaternion.clone();
+      view.update({weapon,shotAge:.02,previousShotAge:weapon?.125:.165});
+      assert.ok(!gun.quaternion.equals(single));
+      assert.ok(gun.quaternion.angleTo(single)<.025);
+      view.update({weapon,shotAge:.02,calm:true});
+      assert.ok(!flash.visible);
+    }
+    assert.ok(spans[0]>spans[1]);
+  }
+});
+
+test('a follow-up miss clears a previous hit and splinters start on the rendered wall',()=>{
+  const {game:g,foes,surfaces,camera}=terminal(),p=g.player;
+  p.yaw=p.pitch=0;p.weapon=1;p.ammo=12;g.pointCamera();
+  const mesh=new T.Group();
+  mesh.position.copy(camera.position);mesh.position.z-=3;
+  foes.push({mesh,x:mesh.position.x,z:mesh.position.z,hp:2});
+  g.fire();
+  assert.equal(g.stats.hits,1);assert.ok(g.hit>.105);
+  assert.ok(g.splinters.length&&g.splinters.every(a=>Math.abs(a.p.z-mesh.position.z)<.4));
+  foes.length=0;g.splinters.length=0;
+  const wall=new T.Mesh(new T.BoxGeometry(4,4,.2),new T.MeshBasicMaterial());
+  wall.position.copy(camera.position);wall.position.z-=2;wall.updateMatrixWorld();surfaces.push(wall);
+  for(let i=0;i<7;i++)g.step(.015);
+  assert.ok(g.hit>0);
+  g.fire();
+  assert.equal(g.stats.shots,2);assert.equal(g.stats.hits,1);assert.equal(g.hit,0);
+  assert.ok(g.splinters.length&&g.splinters.every(a=>Math.abs(a.p.z-wall.position.z-.1)<.03));
 });

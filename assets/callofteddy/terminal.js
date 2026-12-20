@@ -297,6 +297,9 @@ for(let i=0;i<25;i++){
 const facilities={T,scene,box,round,orb,block,sign,picture,paper,shadow,lamp,plant,windowWall,steel,cream,navy,teal,gold,rise,jetZ};
 const lobby=buildLobby(facilities),apron=buildApron(facilities),shops=buildConcourse(facilities);
 bake();
+// Keep aim assistance independent of cosmetic impacts. Actors, decals and
+// the camera-local weapon must never intercept a scenery ray.
+const surfaces=scene.children.filter(m=>m.isMesh&&!m.material.transparent);
 let quality=mobile?1:2;
 const light=lightTerminal({T,scene,renderer,camera,sun,calm,mobile,rise,jetZ,paper});
 
@@ -387,9 +390,9 @@ const shots=Array.from({length:14},()=>{
 });
 const sparks=new T.InstancedMesh(cube,sparkMat,48);sparks.frustumCulled=false;sparks.count=0;scene.add(sparks);
 const splinters=[];
-function impact(point){
+function impact(point,count=6){
   if(calm)return;
-  for(let i=0;i<6&&splinters.length<48;i++){
+  for(let i=0;i<count&&splinters.length<48;i++){
     splinters.push({p:point.clone(),v:new T.Vector3(Math.random()*3-1.5,Math.random()*2.4,Math.random()*3-1.5),life:.2});
   }
 }
@@ -414,7 +417,6 @@ const loadout=[
 const reloadMarks={release:.18,seat:.66,rack:.83,grip:.96};
 const view=createTerminalView(T,scene,camera,reloadMarks);
 let context,noise,output,aimMix=0;
-const reports=[];
 let muted=false,voice=false,localVoice=null;
 const speech=window.speechSynthesis;
 function chooseVoice(){
@@ -443,33 +445,18 @@ function effects(){
   }
   return output;
 }
-// Mix the pressure wave, crack and return of the action into one reusable
-// mono sample. A discharged round starts exactly one source, even on a hit.
-function report(short){
-  const rate=context.sampleRate,buffer=context.createBuffer(1,Math.ceil(rate*(short?.1:.14)),rate);
-  const data=buffer.getChannelData(0);
-  let low=0,phase=0;
-  for(let i=0;i<data.length;i++){
-    const t=i/rate,white=Math.random()*2-1;
-    low+=.29*(white-low);
-    phase+=2*pi*((short?121:54)+(short?270:130)*Math.exp(-t*92))/rate;
-    const pressure=Math.sin(phase)*(short?.21:.4)*Math.exp(-t*(short?90:41));
-    const crack=(short?white:low)*.56*Math.exp(-t*(short?112:72));
-    const u=t-(short?.053:.082);
-    const latch=u<0?0:(white*.13+.1*Math.sin(u*2*pi*(short?1690:840)))*Math.exp(-u*108);
-    data[i]=pressure+crack+latch;
-  }
-  return buffer;
+function weaponSound(kind,mark){
+  if(muted||!context||context.state!=='running')return;
+  const src=context.createBufferSource(),amp=context.createGain();
+  const locked=kind===1&&mark==='shot'&&!player.ammo;
+  src.buffer=window.teddyWeaponSound(context,kind,mark,'hall',locked);
+  amp.gain.value=(mark==='shot' ? .36 : .28)*(voice&&speech?.speaking ? .53 : 1);
+  src.connect(amp);amp.connect(effects());src.start(context.currentTime);
 }
-function burst(kind,distance=0){
+function burst(kind,distance=0,pan=0){
+  if(kind!==2)return weaponSound(kind,'shot');
   if(muted||!context||context.state!=='running')return;
   const now=context.currentTime,src=context.createBufferSource(),amp=context.createGain();
-  if(kind!==2){
-    src.buffer=reports[kind]??=report(kind===1);
-    amp.gain.value=voice&&speech?.speaking ? .24 : .45;
-    src.connect(amp);amp.connect(effects());src.start(now);
-    return;
-  }
   if(!noise){
     noise=context.createBuffer(1,Math.ceil(context.sampleRate*.28),context.sampleRate);
     const data=noise.getChannelData(0);
@@ -478,15 +465,20 @@ function burst(kind,distance=0){
   const filter=context.createBiquadFilter(),volume=.18/(1+distance*.13);
   src.buffer=noise;filter.type='lowpass';filter.frequency.value=2200;
   amp.gain.setValueAtTime(volume,now);amp.gain.exponentialRampToValueAtTime(.0001,now+.24);
-  src.connect(filter);filter.connect(amp);amp.connect(effects());src.start(now);
-  sound(130,34,.14,volume*.55);
+  let destination=effects();
+  if(pan&&context.createStereoPanner){
+    const panner=context.createStereoPanner();
+    panner.pan.value=pan;panner.connect(destination);destination=panner;
+  }
+  src.connect(filter);filter.connect(amp);amp.connect(destination);src.start(now);
+  sound(130,34,.14,volume*.55,destination);
 }
-function sound(hz,end,length,volume=.04){
+function sound(hz,end,length,volume=.04,destination){
   if(muted||!context||context.state!=='running')return;
   const t=context.currentTime,o=context.createOscillator(),g=context.createGain();
   o.type='triangle';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+length);
   g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.0001,t+length);
-  o.connect(g);g.connect(effects());o.start(t);o.stop(t+length);
+  o.connect(g);g.connect(destination||effects());o.start(t);o.stop(t+length);
 }
 function message(text,seconds=2.25){
   const [who,...parts]=text.split(' · ');
@@ -552,7 +544,7 @@ function restoreProgress(){
   returnStart=clock-1;bagView.visible=c.stage===8;
   clearEffects();clear();aimMix=0;hurt=hit=regenDelay=0;secondAct=false;bonus=c.bonus;stage=c.stage;
   Object.assign(player,{x:c.x,z:c.z,yaw:c.yaw,pitch:0,hp:100,ammo:loadout[c.weapon].capacity,weapon:c.weapon,next:c.weapon,
-    clips:loadout.map(s=>s.capacity),cooldown:0,shotAge:Infinity,cycling:false,swap:0,reload:0,moving:0,gait:0,sprint:0,stride:0,stepDistance:0,lean:0});
+    clips:loadout.map(s=>s.capacity),cooldown:0,shotAge:Infinity,previousShotAge:Infinity,cycling:false,swap:0,reload:0,moving:0,gait:0,sprint:0,stride:0,stepDistance:0,lean:0});
   foes.forEach((f,i)=>{
     resetPatrol(f);f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
     f.mesh.visible=f.shade.visible=false;
@@ -560,7 +552,7 @@ function restoreProgress(){
   stats.retries++;updateObjective();chapterCue();message('Kontrollpunkt · '+currentTask()[0]);
 }
 function reset(){
-  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:30,clips:[30,12],weapon:0,swap:0,next:0,reload:0,cooldown:0,shotAge:Infinity,cycling:false,moving:0,gait:0,sprint:0,stride:0,stepDistance:0,lean:0};
+  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:30,clips:[30,12],weapon:0,swap:0,next:0,reload:0,cooldown:0,shotAge:Infinity,previousShotAge:Infinity,cycling:false,moving:0,gait:0,sprint:0,stride:0,stepDistance:0,lean:0};
   clear();
   search=false;action=gateTime=tedTalking=returnStart=0;
   checkpoint=null;bonus=secondAct=false;regenDelay=chapterTime=0;
@@ -594,7 +586,8 @@ function advance(){
   }
   if(stage===7){
     sound(315,132,.18,.07);returnStart=clock;caseMesh.visible=false;clearEffects();focus(false);
-    player.reload=player.swap=player.cooldown=0;player.shotAge=Infinity;
+    player.reload=player.swap=player.cooldown=0;player.previousShotAge=player.shotAge=Infinity;
+    aimMix=hit=0;view.reset();
     for(const t of touches.values())t.shot=false;
     cancelBuffer();syncFire();
   }
@@ -629,12 +622,21 @@ function sight(x,z,u,v){
   for(let i=1;i<n;i++)if(!walkable(x+(u-x)*i/n,z+(v-z)*i/n))return false;
   return true;
 }
-function pointCamera(){
+// A short, critically limited kick with one rebound. Each simulation step
+// restores the unmodified sight line before testing hits or enemy aim.
+function cameraKick(p){
+  const impulse=t=>t<.22?Math.exp(-22*t)*Math.sin(38*t):0;
+  return clamp(impulse(p.shotAge)+impulse(p.previousShotAge),-.14,.55);
+}
+function pointCamera(rendering=false){
   const p=player;
   const weight=calm?0:p.gait*(1-aimMix);
   const bob=Math.sin(p.stride*2)*weight*(.014+.01*p.sprint);
   camera.position.set(p.x,1.57+floorAt(p.z)+bob,p.z);
-  camera.rotation.set(p.pitch,-p.yaw,weight*(p.lean*.012+Math.sin(p.stride)*.003),'YXZ');camera.updateMatrixWorld();
+  const kick=rendering&&!calm?cameraKick(p)*(1-.78*aimMix):0;
+  const roll=weight*(p.lean*.012+Math.sin(p.stride)*.003);
+  camera.rotation.set(p.pitch+kick*(p.weapon?.005:.009),-p.yaw,roll+kick*(p.weapon?.007:.004),'YXZ');
+  camera.updateMatrixWorld();
 }
 function look(dx,dy){
   const k=(mobile?.0046:.00245)*(aim?.6:1);
@@ -690,22 +692,22 @@ function switchWeapon(index=1-player.weapon){
   const p=player;
   if(stage===8||p.swap||p.weapon===index)return;
   p.reload=0;p.next=index;p.swap=.46;p.clips[p.weapon]=p.ammo;
-  cancelBuffer();p.cycling=false;p.shotAge=Infinity;p.cooldown=0;sound(240,94,.09);
+  cancelBuffer();p.cycling=false;p.previousShotAge=p.shotAge=Infinity;p.cooldown=0;sound(240,94,.09);
 }
 function reload(){
   const p=player,spec=loadout[p.weapon];
   if(stage===8||p.reload||p.swap||p.ammo>=spec.capacity)return;
-  cancelBuffer();p.cycling=false;p.reload=spec.duration;sound(p.weapon?355:220,110,.09,.026);
+  cancelBuffer();p.cycling=false;p.reload=spec.duration;weaponSound(p.weapon,'start');
 }
 function updateReload(dt){
   const p=player,spec=loadout[p.weapon],before=1-p.reload/spec.duration;
   p.reload=p.reload-dt>1e-9?p.reload-dt:0;
-  const after=1-p.reload/spec.duration,short=p.weapon===1;
+  const after=1-p.reload/spec.duration;
   const crossed=mark=>before<mark&&after>=mark;
-  if(crossed(reloadMarks.release))sound(short?960:670,210,.055,.034);
-  if(crossed(reloadMarks.seat))sound(short?490:350,86,.093,.058);
-  if(crossed(reloadMarks.rack))sound(short?1340:880,240,.071,.042);
-  if(crossed(reloadMarks.grip))sound(short?240:190,91,.074,.028);
+  if(crossed(reloadMarks.release))weaponSound(p.weapon,'unlatch');
+  if(crossed(reloadMarks.seat))weaponSound(p.weapon,'seat');
+  if(!p.ammo&&crossed(reloadMarks.rack))weaponSound(p.weapon,'bolt');
+  if(crossed(reloadMarks.grip))weaponSound(p.weapon,'grip');
   if(!p.reload)p.ammo=p.clips[p.weapon]=spec.capacity;
 }
 function fire(overrun=0){
@@ -714,10 +716,11 @@ function fire(overrun=0){
   if(!p.ammo){reload();return;}
   hearNoise(p.weapon===0?18:14);
   stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;
+  p.previousShotAge=p.shotAge;
   p.cooldown=loadout[p.weapon].delay-overrun;p.shotAge=0;p.cycling=firing&&p.ammo>0;
   burst(p.weapon);
   ray.setFromCamera({x:0,y:0},camera);
-  let best=Infinity,victim=null;
+  let best=Infinity,victim=null,contact=0;
   for(const f of foes){
     if(!f.mesh.visible||f.hp<=0)continue;
     const center=f.mesh.position;
@@ -727,20 +730,23 @@ function fire(overrun=0){
     ray.ray.at(along,target);
     const margin=mobile?Math.min(.55,dist*.04):.06;
     if(Math.hypot(target.x-center.x,target.z-center.z)<.55+margin&&Math.abs(target.y-center.y)<1.02+margin&&sight(p.x,p.z,f.x,f.z)){
-      best=dist;victim=f;
+      best=dist;victim=f;contact=along;
     }
   }
   if(victim){
+    impact(ray.ray.at(Math.max(.06,contact-.36),target),3);
     stats.hits++;sound(890,480,.046,.022);hit=.13;victim.flash=.13;victim.hp--;
     if(!victim.hp){victim.fall=.001;sound(600,200,.16);}
   }else{
-    // Stop the visual trace at the first opaque piece of scenery.
-    for(let d=.4;d<22;d+=.12){
-      ray.ray.at(d,target);
-      if(target.y<floorAt(target.z)||!walkable(target.x,target.z)){
-        impact(ray.ray.at(d-.12,target));break;
-      }
-    }
+    hit=0; // A follow-up miss can arrive before the 130 ms hit cue expires.
+    if(calm)return;
+    // Movement bounds include invisible gates and padded corners. Use the
+    // visible surface instead, after the existing opponent test has missed.
+    ray.far=22;
+    const contacts=ray.intersectObjects(surfaces,false);
+    if(cabinDoor.visible)ray.intersectObject(cabinDoor,false,contacts);
+    if(caseMesh.visible)ray.intersectObject(caseMesh,true,contacts);
+    if(contacts.length)impact(ray.ray.at(Math.max(.06,contacts[0].distance-.025),target));
   }
 }
 function clearEffects(){
@@ -754,7 +760,9 @@ function emit(f,dist){
   m.position.copy(f.mesh.position);m.position.y+=.32;
   a.v.subVectors(f.goal,m.position).normalize();
   m.lookAt(f.goal);m.scale.set(.014,.014,calm?.18:.91);
-  a.v.multiplyScalar(20);burst(2,dist);
+  a.v.multiplyScalar(20);
+  const across=(f.x-player.x)*Math.cos(player.yaw)+(f.z-player.z)*Math.sin(player.yaw);
+  burst(2,dist,.86*clamp(across/Math.max(.01,dist),-1,1));
 }
 const segment=new T.Line3(),closest=new T.Vector3();
 // A patrol follows a remembered point, never a hidden player's live position.
@@ -899,9 +907,10 @@ function hud(){
   $('ammo').classList.toggle('pulse',p.cooldown>.04);
   $('rounds').style.transform='scaleX('+(p.reload?1-p.reload/loadout[p.weapon].duration:p.ammo/loadout[p.weapon].capacity)+')';
   $('impact').style.opacity=hurt>0?.84:0;
-  $('hud').classList.toggle('aim',aimMix>.92);
+  const sighted=aimMix>.68;
+  $('hud').classList.toggle('aim',sighted);
   $('reticle').classList.toggle('hit',hit>0);
-  label('reticle',aimMix>.92||hit>0?'':'+');
+  label('reticle',sighted?'':'+');
   if(clock>noticeUntil&&$('notice').firstChild)$('notice').replaceChildren();
 }
 
@@ -911,7 +920,7 @@ function step(dt){
   const remaining=player.cooldown-dt;
   const overrun=player.cycling&&firing&&player.cooldown>0?clamp(-remaining,0,.02):0;
   player.cooldown=remaining>1e-9?remaining:0;
-  player.shotAge+=dt;
+  player.shotAge+=dt;player.previousShotAge+=dt;
   if(player.swap){
     player.swap=Math.max(0,player.swap-dt);
     if(player.swap<=.23&&player.weapon!==player.next){
@@ -1128,8 +1137,10 @@ function draw(ms){
     const p=player,spec=loadout[p.weapon];
     const fov=(camera.aspect<.8?85:67)*(1-.25*aimMix)+(calm?0:4*p.sprint*p.gait*(1-aimMix));
     if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
+    pointCamera(true);
     carryCase();
-    if(stage===8)view.reset();else view.update({weapon:p.weapon,aim:aimMix,shotAge:p.shotAge,stride:p.stride,
+    if(stage===8)view.reset();else view.update({weapon:p.weapon,aim:aimMix,shotAge:p.shotAge,previousShotAge:p.previousShotAge,
+      empty:p.ammo===0,stride:p.stride,
       reload:p.reload?1-p.reload/spec.duration:0,swap:Math.sin(pi*p.swap/.46),moving:p.gait,sprint:p.sprint*p.gait,calm});
     hud();
   }else if(mode==='won'){

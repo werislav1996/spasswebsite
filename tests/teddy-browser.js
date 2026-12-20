@@ -78,7 +78,7 @@
   }
   function terminal(stop) {
     const p=driver.player;
-    let route=[], last='', stuck=0;
+    let route=[], last='', stuck=0, pickup=null;
     for (let i=0; i<2500 && driver.mode==='play' && driver.stage<stop; i++) {
       const shoot=driver.stage===6, id=driver.stage+':'+driver.search;
       if (shoot) {
@@ -92,6 +92,15 @@
         while (route.length && Math.hypot(route[0].x-p.x,route[0].y-p.z)<.14) route.shift();
         if (route.length) driver.face(Math.atan2(route[0].x-p.x,p.z-route[0].y),0);
       }
+      if(driver.stage===7&&!pickup){
+        const [,x,z,r]=driver.task();
+        if(Math.hypot(x-p.x,z-p.z)<r+1.3){
+          document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR',bubbles:true}));
+          document.body.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyR',bubbles:true}));
+          if(!p.reload)throw Error('Nachladen vor Aufnahme nicht gestartet');
+          pickup={ammo:p.ammo,weapon:p.weapon,reload:p.reload};
+        }
+      }
       controls(true,!shoot && route.length>0,shoot);
       const x=p.x,z=p.z;
       driver.step(.02);
@@ -99,7 +108,7 @@
     }
     controls(true,false,false);
     driver.frame();
-    return driver.state();
+    return {...driver.state(),pickup};
   }
   window.pilot = {collect, escape, terminal};
 })();

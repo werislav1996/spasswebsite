@@ -97,7 +97,8 @@ test('Each reload contact occurs once, clips are credited on completion only, sw
     assert.equal(w.ammo,def.capacity-1);
     assert.equal(w.reserve,def.startReserve);
     assert.equal(g.s.shots,1);
-    assert.deepEqual(Array.from(g.events.filter(e=>e.type==='reloadMark'),e=>e.mark),Object.keys(reloadMarks));
+    assert.deepEqual(Array.from(g.events.filter(e=>e.type==='reloadMark'),e=>e.mark),
+      ['unlatch','withdraw','seat','grip']);
     g.update(.001);
     assert.equal(w.ammo,def.capacity);
     assert.equal(w.reserve,def.startReserve-1);
@@ -110,6 +111,57 @@ test('Each reload contact occurs once, clips are credited on completion only, sw
     assert.equal(g.events.filter(e=>e.type.startsWith('reload')).length,0);
     assert.equal(w.ammo,def.capacity-1);
     assert.equal(w.reserve,def.startReserve-1);
+  }
+});
+
+test('Only an empty reload cycles the action, at the original marks, even with a short reserve',()=>{
+  assert.deepEqual({...reloadMarks},{unlatch:.18,withdraw:.32,seat:.67,bolt:.81,grip:.91});
+  for(const hz of [30,60,120])for(const index of [0,1])for(const empty of [false,true]){
+    const g=createGame(),w=g.s.weapons[index],def=WEAPONS[index];
+    if(index)g.nextWeapon();
+    advance(g,.2);
+    w.ammo=empty?1:2;w.reserve=3;
+    assert.ok(g.fire());
+    g.releaseTrigger();
+    assert.ok(g.reload());
+    const contacts=[];
+    for(let tick=1;tick<=Math.ceil(def.reload*hz);tick++){
+      g.update(1/hz);
+      for(const e of g.events.splice(0)){
+        if(e.type!=='reloadMark')continue;
+        const delta=tick/hz-reloadMarks[e.mark]*def.reload;
+        assert.ok(delta>=-1e-9&&delta<=1/hz+1e-9, e.mark);
+        contacts.push(e.mark);
+      }
+      if(g.s.reloading)assert.deepEqual([w.ammo,w.reserve],[empty?0:1,3]);
+    }
+    assert.deepEqual(contacts,empty?['unlatch','withdraw','seat','bolt','grip']:['unlatch','withdraw','seat','grip']);
+    assert.deepEqual([g.s.reloading,w.ammo,w.reserve,g.s.shots],[false,empty?3:4,0,1]);
+    w.ammo=0;w.reserve=2;
+    assert.ok(g.reload());
+    advance(g,def.reload*.8);g.events.length=0;
+    assert.ok(g.nextWeapon());advance(g,def.reload);
+    assert.ok(!g.events.some(e=>e.type.startsWith('reload')));
+    assert.deepEqual([w.ammo,w.reserve],[0,2]);
+  }
+});
+
+test('Projected contacts follow shot direction and elevation. Only damage confirms a hit',()=>{
+  for(const kind of ['enemy','shield','wall']){
+    const g=createGame(),{player:p,enemies}=g.s;
+    const target=kind==='shield'?enemies.find(e=>e.boss):enemies[0];
+    Object.assign(p,{a:kind==='wall'?Math.PI:0,pitch:.1});
+    Object.assign(target,{x:p.x+3,y:p.y+.2});
+    assert.ok(g.fire());
+    const shot=g.events.find(e=>e.type==='shoot');
+    assert.equal(shot.hit,kind==='enemy');
+    assert.equal(shot.shielded,kind==='shield');
+    assert.equal(shot.wallHit,kind==='wall');
+    assert.equal(g.s.hits,kind==='enemy'?1:0);
+    assert.equal(target.hp,target.maxHp-(kind==='enemy'?34:0));
+    assert.ok(Math.abs(shot.y-p.y)<1e-9);
+    assert.ok(Math.abs(shot.z-.85-Math.tan(p.pitch)*Math.abs(shot.x-p.x))<1e-9);
+    if(kind==='wall')assert.equal(shot.x,3);
   }
 });
 
