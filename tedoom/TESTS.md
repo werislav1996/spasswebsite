@@ -1,4 +1,68 @@
-# TEDOOM · Prüfprotokoll der Kampagnenerweiterung
+# TEDOOM · Prüfprotokoll
+
+<a id="tueren-und-feuerfolge"></a>
+
+## Türen und Feuerfolge vom 20. Dezember 2026
+
+Ausgangsstand `64e2f68` in `werislav1996/spasswebsite`. Die drei geprüften Blobs `a2c80c81dba1`, `0ce6af2382ed` und `34fee337e06d` stimmten mit dem Auftrag überein und blieben bis zum Abgleich mit `3bda864` unverändert. Windows, Node 24.15.0, Python 3.10.11, Playwright und Chrome 159.0.8154.108 im Headless-Modus. Die beiden Diagnosen aus dem Auftrag liefen vor und nach der Änderung als separate temporäre Node-Dateien. Die dauerhaften Prüfungen stehen in [tedoom.test.cjs](../tests/tedoom.test.cjs) und [tedoom.browser.py](../tests/tedoom.browser.py).
+
+```powershell
+node --test tests/tedoom.test.cjs
+$env:TEDOOM_SHOTS = Join-Path $env:TEMP 'TEDOOM-Abnahme'
+python -B tests/tedoom.browser.py
+```
+
+Unter Windows verweist `python3` hier auf den Store. `python` startet den installierten Python-3-Interpreter. Die optionale Variable `TEDOOM_SHOTS` aktiviert Bildschirmfotos und den Unterordner `Bildfolgen`.
+
+### Toxinwerk in E1M1
+
+[Bildpaare ohne und mit Fass](pruefung/Toxinwerk.png) bei 400 × 225 Pixeln, unveränderter Zeit, ruhender Pistole und Blick von (24, 34.5) nach Westen. Nur das Testfass bei (20.5, 34.5) wechselt zwischen beiden Aufnahmen. Gezählt werden geänderte Pixel. Die Tests prüfen die Verdeckung und die relativen Veränderungen, keine festgeschriebene Pixelzahl.
+
+| Öffnung | Lichte Höhe | Fasspixel vorher → nachher | Plasma vorher → nachher | Ted kann passieren |
+| ---: | ---: | ---: | --- | --- |
+| 0 % | 0,000 | 0 → 0 | stoppt → stoppt | nein |
+| 25 % | 0,650 | 0 → 602 | stoppt → stoppt | nein |
+| 40 % | 1,040 | 0 → 1’740 | stoppt → trifft | nein |
+| 60 % | 1,560 | 0 → 1’740 | stoppt → trifft | nein |
+| 84 % | 2,184 | 0 → 1’740 | stoppt → trifft | nein |
+| 85 % | 2,210 | 1’740 → 1’740 | trifft → trifft | ja |
+| 100 % | 2,600 | 1’740 → 1’740 | trifft → trifft | ja |
+
+Die Zielerfassung wechselte vorher bei 85 %. Jetzt erreicht der dünne, abwärts gerichtete Strahl zur Fassmitte bereits bei 25 % die Eintrittskante auf Höhe 0,591. Die horizontale Plasmakugel benötigt mit ihrer Oberkante 0,78 + 0,10 = 0,88. Auch der reguläre Plasma-Napf mit Zielhilfe bleibt bei 25 % hängen. Die sichtbaren Beine allein genügen im Gegnertest weder für die Pistole noch für einen Treffer durch das Türblatt.
+
+**Bestanden (M1–M3, P1–P3).** Geprüft wurden Gegenrichtung, schräge Bahnen, seitliche Streifschüsse, versenkte und hintereinanderliegende Türblätter, laufende Öffnung, Boden und Decke, Zielhilfe, Gegenschüsse und Explosionen. In E1M6 blockiert die Ecke zwischen Stromtor und Wand in beiden Richtungen. In E1M2 schützen Ted und ein lebender Gegner das Zeitschott vor dem Schliessen. Ein Geschoss im Schott kann abgefangen werden. Schlüssel, Schalter und Finisher bleiben hinter der gesperrten Tür ausser Reichweite. Im Browser wurden auch Gegner, Gegenstand, Plasma und zwei getrennt sichtbare Streifen eines Sprites verglichen.
+
+### Sechs Sekunden Dauerfeuer
+
+| Waffe | Vorher bei 20 / 30 / 45 / 60 / 90 / 120 / 144 Hz | Nachher bei jeder Rate |
+| --- | --- | ---: |
+| Pfotenhieb | 12 / 12 / 13 / 13 / 13 / 13 / 13 | 13 |
+| Maus-Pistole | durchgehend 20 | 20 |
+| Futterflinte | durchgehend 7 | 7 |
+| Dosenwerfer | durchgehend 6 | 6 |
+| Maus-Gatling | 60 / 60 / 54 / 60 / 60 / 60 / 58 | 60 |
+| Plasma-Napf | 30 / 36 / 34 / 36 / 36 / 36 / 36 | 38 |
+| BFG | durchgehend 3 | 3 |
+| Nassfutter-Säge | 40 / 45 / 45 / 45 / 50 / 48 / 48 | 50 |
+| Super-Futterflinte | durchgehend 4 | 4 |
+
+**Bestanden (A4, A5, M1, P3, P4).** Die 63 festen Kombinationen liefen im Modell und in Chrome. Zwei weitere Folgen pro Waffe wechselten die Zeitschritte im Modell, eine enthielt 180-ms-Bilder. Gezählt wird Spielzeit mit der bestehenden Grenze von 50 ms pro Bild. Auch bei 30 Sekunden Unterbrechung gibt es keine nachgeholte Salve. Geprüft wurden Abgabezeit, Ereignisse, Munitionsverbrauch, Kontakt und Schaden der Säge, Loslassen, Wechsel, Pause, leerer Vorrat, Finisher und Laden. Die BFG begann vier Ladungen, verbrauchte 160 Zellen und feuerte drei Geschosse nach je 0,60 s Ladezeit ab.
+
+Die [Doppelflinte](pruefung/Doppelflinte.png) klappt auf, wirft beide Hülsen aus, nimmt zwei Patronen auf und schliesst. Web Audio setzte die Marken bei 0,25 / 0,43 / 0,51 / 0,83 / 0,97 / 1,19 s. Die einfache Flinte pumpt bei 0,32 und 0,52 s. Nach Wechsel blieben keine geplanten Ladegeräusche, nach Pause keine aktiven Stimmen. Der Werfer startete einmal. Plasmapuls und Geschossstart fielen zusammen, Licht und Einschlagklang kamen mit der Kollision. Die Anzeige der Schussbereitschaft wurde für alle Plätze mit reduzierter Bewegung geprüft.
+
+### Gefechte und Leistung
+
+**Bestanden (M1–M3, T3).** Für die beiden reproduzierbaren Kämpfe versetzt der Browsertest reguläre Gegner in E1M1. Die Simulation übernimmt Bewegungen, Gegnerverhalten und Schaden. Im [Türkampf](pruefung/Tuerkampf.png) öffnete Ted das Tor, feuerte, wich seitwärts aus und besiegte zwei Gegner mit zehn Schüssen und neun Treffern. Der erste Treffer fiel bei 72,3 % Öffnung. In der [Gangwelle](pruefung/Gangwelle.png) besiegte Ted sechs Gegner mit 29 Schüssen und 24 Treffern. Bis zu sechs gegnerische Geschosse flogen gleichzeitig. Ted behielt 91 Leben.
+
+Im Höllenhof E3M7 liefen je drei Messungen pro Fassung am gleichen Kartenpunkt mit 37 aktivierten Gegnern, bis zu zehn Geschossen und 512 × 288 Pixeln. `combat_cost` misst Modell und Canvas bei 1/60 s pro Schritt, nach 30 Aufwärmbildern jeweils 120 Bilder. Der Median der drei Laufmediane lag vorher und nachher bei **4,4 ms**. Der Median der 95. Perzentile stieg von **7,1 auf 7,5 ms**. In 150 Schritten fielen 15 bzw. 16 Schüsse. DOM, Ton und Bildschirmdarstellung fehlen in dieser Teilmessung. Separate Live-Stichproben über 120 Browserbilder bei 1366 × 768 ergaben vorher 30,64 und nachher 42,76 sowie 43,27 Bilder/s. Die Taktung schwankt mit der Systemlast und belegt für sich allein keinen Geschwindigkeitsgewinn.
+
+**Bestanden (A1, A4–A9, M4–M8, T1, T2, T4–T8).** Beide Suiten liefen durch. Die Modellprüfung umfasst 135 Karten- und Schwierigkeitskombinationen, beide Kampagnenwege, alle drei persönlichen Endgegner und v4-Import. Chrome prüfte unter anderem Katalog und Rückweg, alle 27 Starts, Maus und Tastatur, gleichzeitiges Laufen und Feuern, beide Flinten, Automap, Pause, Vollbild, Speicherplätze und die drei Migrationen nach `tedoom.checkpoint.v5`. Der Desktop-Test deckt auch diagonales Laufen mit Feuer im Hochformat bei 768 × 1024 ab. Die emulierten Touchansichten massen 390 × 844 und 844 × 390. Der Start als lokale Datei und unter `/spiele/` gelang.
+
+**Nicht geprüft.** Physische Touchgeräte, Hörprobe über Lautsprecher, weitere Browser, vollständige menschliche Kampagnenläufe und öffentliche Bereitstellung.
+
+---
+
+## Kampagnenerweiterung vom 17. Dezember 2026
 
 Stand 17. Dezember 2026, lokaler Arbeitsstand in [spasswebsite](../tedoom.html), Katalog-ID `tedoom`. Getestet unter Windows mit Node.js 24.15.0, Python 3.10, Playwright und Chrome 159.0.8154.60 im Headless-Modus. Tastatur, Maus und emulierte Touch-Eingaben. Browserprofile und Speicherdaten waren für die Tests isoliert.
 

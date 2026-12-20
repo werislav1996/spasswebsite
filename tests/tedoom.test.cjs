@@ -375,6 +375,200 @@ function scene(...types){
 }
 console.log('Easy v4 import, corrupt saves, timed door, weapons, cores, rivalry, revival and summoning OK');
 
+// Test fixtures only. No changes to the campaign maps or weapon definitions.
+function toxinDoor(open){
+  const g=new Model({level:'E1M1',seed:101}),s=g.state,p=s.player;
+  const d=s.doors.find(a=>a.id==='carrot_entry'),b=s.barrels[0],enemy=s.enemies[0];
+  d.open=open;place(g,{x:24,y:34.5},Math.PI);
+  for(const obj of [b,enemy])Object.assign(obj,{x:20.5,y:34.5,z:0});
+  s.enemies=[];s.barrels=[b];
+  return {g,s,p,d,b,enemy};
+}
+function plasma(g,extra={}){
+  const bullet={type:'plasma',owner:'player',x:24,y:34.5,z:.78,vx:-15,vy:0,vz:0,
+    radius:.1,life:2.2,damage:18,...extra};
+  g.state.projectiles=[bullet];
+  for(let i=0;i<20;i++)g._updateProjectiles(1/60);
+  return g.consumeEvents().find(e=>e.type==='plasmaHit');
+}
+for(const open of [0,.25,.4,.6,.84,.85,1]){
+  const {g,p,d,b}=toxinDoor(open);
+  const free=open>=.4;
+  assert.equal(g.isSolid(d.x,d.y),open<.85);
+  assert.equal(g.lineClear(p.x,p.y,b.x,b.y),open>=.85);
+  // At 25% the thin downward ray to the middle of the barrel clears
+  // the entrance at z=.591. A horizontal plasma ball needs .88.
+  assert.equal(g._shotTarget(p.angle,24)===b,open>=.25);
+  assert.equal(plasma(g).hit,free);assert.equal(b.hp,free?6:24);
+  // Let the real launcher select the pitch too, with touch assist enabled.
+  b.hp=24;g._launchPlayerProjectile(6,true);
+  for(let i=0;i<20;i++)g._updateProjectiles(1/60);
+  assert.equal(b.hp,free?6:24);g.consumeEvents();
+  b.hp=24;Object.assign(b,{x:24});
+  assert.equal(plasma(g,{x:20.5,vx:15}).hit,free);
+  assert.equal(b.hp,free?6:24);
+}
+{
+  const {g,s,p,d,b}=toxinDoor(.4);
+  // Slopes clear the near face but cross the moving edge before leaving.
+  const clear=(a,b,r=0)=>g._verticalClear(24,34.2,a,20.5,34.7,b,r);
+  assert(clear(.3,1.1));assert(!clear(.3,1.1,.1));assert(!clear(.3,1.4));
+  assert(!g._verticalClear(20.5,34.7,1.4,24,34.2,.3));
+  const hit=g._gridHit(24,34.2,.3,20.5,34.7,1.4);
+  assert(Math.abs(hit.t-(1.04-.3)/1.1)<1e-8);
+  assert(!plasma(g,{z:.3,vz:4}).hit);assert.equal(b.hp,24);
+  assert(!plasma(g,{y:34.01}).hit); // glancing hit on the jamb
+  assert(!plasma(g,{z:1,vz:12}).hit);assert(!plasma(g,{z:.55,vz:-6}).hit);
+  d.sunken=true;d.open=.4;
+  assert(clear(2,2));assert(!clear(2.2,1.38));assert(!clear(.78,.78));
+  d.open=.72;assert(clear(.78,.78));assert(!clear(.78,.78,.1));
+  d.open=.8;assert(plasma(g).hit);
+  // A second door crops the opposite edge. Both must admit the entire shot.
+  s.doors.push({...d,id:'second',x:22,sunken:false,open:.4});g._indexDoors();
+  assert(clear(.78,.78,.1));assert(!clear(.4,.4));assert(!clear(1.2,1.2));
+  s.doors.at(-1).open=.2;
+  assert(!clear(.78,.78));assert.equal(g._shotTarget(p.angle,24,.04),null);
+  assert(!plasma(g).hit);
+}
+{
+  const {g,s,p,d,b,enemy}=toxinDoor(.25);
+  s.enemies=[enemy];s.barrels=[];
+  assert.equal(g._shotTarget(p.angle,24,.04),null); // only feet visible
+  g._fire(true);assert.equal(enemy.hp,enemy.maxHp);
+  g._projectile(enemy,'carrot');g._updateProjectiles(1);assert.equal(p.hp,100);
+  g._explode(22.2,p.y,40,3,'explosion',.9);assert.equal(enemy.hp,enemy.maxHp);
+  d.open=.4;assert.equal(g._shotTarget(p.angle,24),enemy);
+  p.weaponCooldown=0;g._fire(true);assert.equal(enemy.hp,enemy.maxHp-Model.WEAPONS[2].damage);
+  const beforeBlast=enemy.hp;
+  g._explode(22.2,p.y,40,3,'explosion',.9);assert(enemy.hp<beforeBlast);
+  p.invulnerable=0;const hp=p.hp;g._projectile(enemy,'carrot');g._updateProjectiles(1);assert(p.hp<hp);
+  d.sunken=true;d.open=.62;
+  assert(!g._verticalClear(p.x,p.y,.78,enemy.x,enemy.y,g._aimZ(enemy)));
+  assert.equal(g._shotTarget(p.angle,24,.04),enemy); // upper torso over the sill
+  d.open=1;s.barrels=[b];b.x=22.7;
+  assert.equal(g._shotTarget(p.angle,24),b);assert(plasma(g).hit);assert.equal(b.hp,6);
+  s.map.tiles[34][23]=1;assert.equal(g._shotTarget(p.angle,24),null);assert(!plasma(g).hit);
+}
+{
+  const {g,s,p,d,b,enemy}=toxinDoor(0);
+  assert(g._verticalClear(24,34.5,.78,22,34.5,.78));
+  assert(g._verticalClear(22,34.5,.78,24,34.5,.78));
+  p.x=23;assert(g.use());
+  let firstHit;
+  for(let i=0;i<50;i++){
+    g.step(1/60);b.hp=24;
+    const hit=plasma(g).hit;
+    assert.equal(hit,d.open*2.6>=.88);
+    if(hit&&!firstHit)firstHit=d.open;
+  }
+  assert(firstHit<.4);assert.equal(d.open,1);
+  Object.assign(d,{targetOpen:false,open:.5,locked:true,requires:'key'});
+  p.x=22.25;Object.assign(s.layout.switch,{x:20.8,y:p.y});
+  const key=s.pickups.find(a=>a.type==='key');Object.assign(key,{x:21.85,y:p.y});
+  s.enemies=[Object.assign(enemy,{x:20.8,state:'stagger',staggerTime:1})];
+  assert.equal(g.finisherTarget(),null);assert(!g.use());g._pickupItems();
+  assert(!s.objectives.switch&&!key.taken&&!s.objectives.key&&d.locked&&!d.targetOpen);
+}
+{
+  const g=new Model({level:'E1M6'}),s=g.state;
+  // No diagonal pinhole between the locked power gate and the adjoining wall.
+  for(const [a,b] of [[[32.5,43.5],[33.5,44.5]],[[33.5,44.5],[32.5,43.5]]]){
+    assert(!g.lineClear(...a,...b));assert(!g._verticalClear(...a,.6,...b,.6));
+  }
+  s.enemies=[];s.barrels=[Object.assign(s.barrels[0],{x:33.5,y:44.5})];
+  assert(!plasma(g,{x:32.5,y:43.5,z:.6,vx:10,vy:10}).hit);
+}
+{
+  const g=new Model({level:'E1M2'}),s=g.state,d=s.doors.find(a=>a.timed),x=d.x+.5,y=d.y+.5;
+  const guard=s.enemies[0];s.enemies=[guard];s.barrels=[];
+  Object.assign(d,{open:1,hold:0,targetOpen:true});
+  Object.assign(guard,{x,y:y+.99});g._mechanisms(.05);assert.equal(d.open,1);
+  guard.x=x+4;place(g,{x,y:y-.99});g._mechanisms(.6);assert.equal(d.open,1);
+  place(g,{x,y:y+2});g._mechanisms(.9/1.3);assert(d.open>.09&&d.open<.11);
+  assert(!g._verticalClear(x,y-2,.78,x,y+2,.78));
+  // A ball already inside the cell is caught when the timed door descends.
+  d.open=.37;d.hold=0;g._mechanisms(.05);
+  const impact=plasma(g,{x,y,vx:0,vy:-15});
+  assert(!impact.hit);assert.equal(impact.y,y);
+}
+console.log('Door apertures, first impacts, sight, blast, access and closing gate OK');
+
+// A shot lands on the first simulation frame at or after its deadline. Count
+// actual departures, not trigger presses, charge starts or rocket sound cues.
+function arm(g,slot){
+  Object.assign(g.state.player,{god:20,owned:[1,2,3,4,5,6,7,8,9],weapon:slot,ammo:{...Model.AMMO_CAPS}});
+}
+function sustainedFire(slot,frames){
+  const g=new Model({level:'E1M1',seed:101}),s=g.state,p=s.player,spec=Model.WEAPONS[slot];
+  s.enemies=[];s.barrels=[];arm(g,slot);
+  let first,chargedAt,launched=0,paid=0;
+  const label=spec.name+' '+frames.join('/');
+  for(let i=0;s.time<6-1e-8;i++){
+    const before=s.time,dt=Math.min(frames[i%frames.length],6-before);
+    g.step(dt,{fire:true});
+    const events=g.consumeEvents(),shots=events.filter(e=>e.type==='shot'||e.type==='melee');
+    assert(shots.length<=1,label);
+    const due=t=>assert(before<t+1e-7&&t<=s.time+1e-7,label+' due '+t+' at '+s.time);
+    if(slot===7?events.some(e=>e.type==='bfgCharge'):shots.length){
+      if(!paid){assert.equal(i,0);first=s.time;}
+      due(first+paid*spec.interval);paid++;
+      if(slot===7){chargedAt=s.time;assert.equal(p.chargeTime,.60);assert.equal(shots.length,0);}
+    }
+    if(shots.length){
+      launched++;assert.equal(shots[0].weapon,slot);assert.equal(p.lastShotTime,s.time);
+      assert.equal(p.fireAnim,spec.animation);
+      if(slot===7)due(chargedAt+.60);
+    }
+    assert.equal(s.stats.shots,launched);assert.equal(s.stats.hits,0);
+    if(spec.pool)assert.equal(p.ammo[spec.pool],Model.AMMO_CAPS[spec.pool]-paid*(spec.cost||1));
+  }
+  assert.equal(launched,[0,13,20,7,6,60,38,3,50,4][slot],label);
+  if(slot===7){assert.equal(paid,4);assert.equal(p.ammo.energy,40);assert(p.chargeTime>0);}
+}
+for(let slot=1;slot<=9;slot++){
+  for(const hz of [20,30,45,60,90,120,144])sustainedFire(slot,[1/hz]);
+  sustainedFire(slot,[1/144,1/30,1/45,1/20,1/90]);
+  sustainedFire(slot,[1/60,1/90,.18,1/30,1/120,1/45,1/60,1/60]);
+}
+for(const interrupt of ['none','release','pause','change','empty','finisher','load']){
+  const g=new Model({seed:101});arm(g,5);
+  const fire=dt=>g.step(dt,{fire:true});
+  for(let i=0;i<3;i++)fire(.04);
+  const p=g.state.player;
+  assert.equal(g.state.stats.shots,1);assert(Math.abs(p.weaponCooldown-.02)<1e-7);
+  if(interrupt==='release')g.step(.01);
+  if(interrupt==='pause')g.resetMotion();
+  if(interrupt==='change')assert(g.selectWeapon(6));
+  if(interrupt==='empty'){
+    p.ammo.mouse=0;fire(.04);assert(g.consumeEvents().some(e=>e.type==='empty'));
+    p.ammo.mouse=3;
+  }
+  if(interrupt==='finisher'){
+    const actor=g.state.enemies.find(e=>!e.flying&&e.type!=='boss');
+    Object.assign(actor,{x:p.x,y:p.y-1,z:p.z,state:'stagger',staggerTime:2});
+    assert(g.startFinisher());while(g.state.finisher)fire(.05);
+  }
+  if(interrupt==='load')assert(g.importCheckpoint(g.exportCheckpoint(true)));
+  if(interrupt!=='none')assert.equal(g.state.player.firing,0,interrupt);
+  if(interrupt==='pause')fire(30);
+  for(let i=0;i<12&&g.state.stats.shots<2;i++)fire(.04);
+  const q=g.state.player;
+  assert.equal(g.state.stats.shots,2,interrupt);assert.equal(q.lastShotTime,g.state.time);
+  assert(Math.abs(q.weaponCooldown-(interrupt==='none'?.08:Model.WEAPONS[q.weapon].interval))<1e-7,interrupt);
+  assert.equal(q.fireAnim,Model.WEAPONS[q.weapon].animation);
+}
+{
+  const g=scene('knight'),s=g.state,p=s.player,e=s.enemies[0];arm(g,8);
+  Object.assign(e,{x:p.x,y:p.y-1,attackCooldown:10});
+  for(let i=0;i<10;i++)g.step(.04,{fire:true});
+  assert.equal(s.stats.shots,4);assert.equal(s.stats.hits,4);
+  assert.equal(g.consumeEvents().filter(e=>e.type==='sawHit').length,4);
+  assert.equal(e.maxHp-e.hp,4*Model.WEAPONS[8].damage);assert(p.sawActive>0&&p.sawHit>0);
+  p.angle+=Math.PI;for(let i=0;i<3;i++)g.step(.04,{fire:true});
+  assert.equal(s.stats.shots,5);assert.equal(s.stats.hits,4);assert(p.sawActive>0);assert.equal(p.sawHit,0);
+  g.step(.01);assert.equal(p.sawActive,0);
+}
+console.log('Nine weapons: seven fixed rates, mixed rates, long frames, interruptions and saw contact OK');
 
 {
   const g=new Model({level:'E2M2'}),s=g.state;

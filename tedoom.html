@@ -591,7 +591,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     constructor(target,assets={}){
       this.canvas=target;this.g=target.getContext('2d',{alpha:false});this.images={};this.photos={};this.textures={};this.texturePixels={};this.floorTextures={};this.spriteCache=new Map();this.decorCache=new Map();this.shadeCache=new Map();this.staggerCache=new Map();this.spriteIds=new WeakMap();this.portraitRects=new WeakMap();this.spriteSerial=0;this.weaponFrames=[];this.enemyFrames=[];this.moreEnemyFrames=[];this.finisherFrames=[];this.bossFinisherFrames=[];this.themeSets={};this.activeTheme='base';this.effects=[];this.pending=[];
       this.width=640;this.height=360;this.lastTime=0;this.lastPlayer=null;this.walkClock=0;this.weaponChanged=-1;this.lastWeapon=2;this.switchFrom=2;this.shotTime=-20;this.shotWeapon=2;this.loadError='';this.lastMap=null;this.lastWorldMap=null;this.themeGrid=null;this.doorGrid=new Map();this.debug={};
-      this.cameraBaseZ=0;this.eyeZ=EYE_HEIGHT;this.sawContactTime=-20;this.sawActiveTime=-20;this.makeTextures();this.makeSky();this.resize(960,540,1);
+      this.cameraBaseZ=0;this.eyeZ=EYE_HEIGHT;this.lastWeaponPose=null;this.sawActiveTime=-20;this.makeTextures();this.makeSky();this.resize(960,540,1);
       this.ready=Promise.all(['ted','lara','martin','diana'].map(id=>this.loadPhoto(id,assets[id])))
         .then(async()=>{await Promise.all(['tedExpressions','doomWeapons','doomEnemies','doomMaterials','doomMoreEnemies','doomMoreWeapons','doomRipTear','doomEpisodeMaterials','doomBossFinishers'].filter(id=>assets[id]).map(async id=>{this.images[id]=await this.loadImage(assets[id]);}));this.prepareArt();this.loaded=true;return this;})
         .catch(error=>{this.loadError=error.message;this.drawError();throw error;});
@@ -626,7 +626,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       this.width=Math.max(240,Math.min(maxW,Math.round(this.displayWidth*.75/2)*2));
       this.height=Math.max(140,Math.min(720,Math.round(this.width*this.displayHeight/this.displayWidth)));
       this.canvas.width=this.width;this.canvas.height=this.height;this.g.imageSmoothingEnabled=false;
-      this.floorImage=this.g.createImageData(this.width,this.height);this.zBuffer=new Float32Array(this.width);this.doorDepth=new Float32Array(this.width);this.doorBottom=new Float32Array(this.width);this.depthPixels=new Float32Array(this.width*this.height);this.fov=0;this.half=this.height*.5;this.rowDistance=new Float32Array(this.height);this.setViewFov(FOV);
+      this.floorImage=this.g.createImageData(this.width,this.height);this.zBuffer=new Float32Array(this.width);this.depthPixels=new Float32Array(this.width*this.height);this.fov=0;this.half=this.height*.5;this.rowDistance=new Float32Array(this.height);this.setViewFov(FOV);
       return{width:this.width,height:this.height};
     }
     // Change only the world raster during sustained slow fights. The DOM,
@@ -835,7 +835,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
         for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++){const i=y*map.width+x;this.floorGrid[i]=num(map.floorHeights?.[y]?.[x]);this.ceilGrid[i]=num(map.ceilingHeights?.[y]?.[x],WALL_HEIGHT);this.lightGrid[i]=clamp(num(map.light?.[y]?.[x],.88),.18,1.3);this.skyGrid[i]=map.sky?.[y]?.[x]?1:0;}
         for(const a of map.hazards||[])for(let y=Math.max(0,Math.floor(a.y));y<Math.min(map.height,a.y+a.h);y++)for(let x=Math.max(0,Math.floor(a.x));x<Math.min(map.width,a.x+a.w);x++)if(!map.tiles[y][x])this.hazardGrid[y*map.width+x]=1;
       }
-      this.doorGrid.clear();for(const d of doors||[])if(num(d.open)<.999)this.doorGrid.set(Math.floor(d.y)*map.width+Math.floor(d.x),d);
+      this.doorGrid.clear();for(const d of doors||[])if(num(d.open)<1)this.doorGrid.set(Math.floor(d.y)*map.width+Math.floor(d.x),d);
     }
     floorAt(map,x,y){return num(map.floorHeights?.[Math.floor(y)]?.[Math.floor(x)]);}
     tile(map,x,y){return x<0||y<0||x>=map.width||y>=map.height?1:num(map.tiles[y]?.[x],1);}
@@ -892,7 +892,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     drawWorld(state,flash=false){
       const p=state.player,map=state.map,w=this.width,h=this.height,data=this.floorImage.data;
       const dirX=Math.cos(p.angle),dirY=Math.sin(p.angle),planeX=-dirY*this.fov,planeY=dirX*this.fov;
-      this.worldFlash=flash;this.depthPixels.fill(Infinity);this.zBuffer.fill(64);this.doorDepth.fill(Infinity);this.doorBottom.fill(-1);
+      this.worldFlash=flash;this.depthPixels.fill(Infinity);this.zBuffer.fill(64);
       this.debug.rays=w;this.debug.risers=0;this.debug.skyColumns=0;
       for(let x=0;x<w;x++){
         const cam=2*(x+.5)/w-1,dx=dirX+planeX*cam,dy=dirY+planeY*cam;
@@ -910,13 +910,16 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
           if(!this.skyGrid[index])this.paintPlane(x,near,far,ceiling,tex.ceiling,light*.9,dx,dy,p.x,p.y,false);else this.debug.skyColumns++;
           const door=this.doorGrid.get(index);
           if(door){
-            const distance=Math.max(.025,near),open=clamp(num(door.open),0,1),lift=(ceiling-floor)*open;
+            const distance=Math.max(.025,near),{low,high}=TedoomModel.doorOpening(door,floor,ceiling);
             let u=(entrySide?p.x+distance*dx:p.y+distance*dy)%1;if(u<0)u+=1;if((!entrySide&&dx<0)||(entrySide&&dy>0))u=1-u;
-            const doorMaterial=door.hidden||door.wall||door.ambush?material:7;if(door.sunken)this.paintWall(x,distance,floor,ceiling-lift,doorMaterial,u,light,entrySide,floor,ceiling,-lift,door);
-            else this.paintWall(x,distance,floor+lift,ceiling,doorMaterial,u,light,entrySide,floor,ceiling,lift,door);
-            this.doorDepth[x]=Math.min(this.doorDepth[x],distance);this.doorBottom[x]=this.half+(this.eyeZ-floor-lift)*this.focal/distance;
-            if(open<.85)this.zBuffer[x]=Math.min(this.zBuffer[x],distance);
-            if(open<=.001)break;
+            const doorMaterial=door.hidden||door.wall||door.ambush?material:7;
+            if(door.sunken)this.paintWall(x,distance,floor,low,doorMaterial,u,light,entrySide,floor,ceiling,low-ceiling,door);
+            else this.paintWall(x,distance,high,ceiling,doorMaterial,u,light,entrySide,floor,ceiling,high-floor,door);
+            if(low>=high){this.zBuffer[x]=distance;break;}
+            // The moving top or underside extends all the way to the far edge.
+            // Its per-row depth matters for oblique rays and sprites inside the cell.
+            if(door.sunken?this.eyeZ>low:this.eyeZ<high)
+              this.paintPlane(x,near,far,door.sunken?low:high,door.sunken?tex.floor:tex.ceiling,light*.82,dx,dy,p.x,p.y);
           }
           const nx=mx+(side?0:stepX),ny=my+(side?stepY:0),nextIndex=ny*map.width+nx;
           let u=side?p.x+far*dx:p.y+far*dy;u-=Math.floor(u);if((!side&&dx<0)||(side&&dy>0))u=1-u;
@@ -936,7 +939,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       if(!state?.map||!state.player)return;
       const t=num(state.time),p=state.player,g=this.g,w=this.width,h=this.height,previousTime=this.lastTime,newWorld=this.lastWorldMap!==state.map;
       const reset=t<this.lastTime-.01||newWorld;
-      if(reset){this.effects.length=0;this.pending.length=0;this.shotTime=-20;this.sawContactTime=-20;this.sawActiveTime=-20;this.lastPlayer=null;this.walkClock=0;this.motionAmount=0;this.weaponChanged=t-.5;this.lastWeapon=p.weapon;this.switchFrom=p.weapon;this.cameraBaseZ=this.floorAt(state.map,p.x,p.y);}
+      if(reset){this.effects.length=0;this.pending.length=0;this.shotTime=-20;this.lastWeaponPose=null;this.sawActiveTime=-20;this.lastPlayer=null;this.walkClock=0;this.motionAmount=0;this.weaponChanged=t-.5;this.lastWeapon=p.weapon;this.switchFrom=p.weapon;this.cameraBaseZ=this.floorAt(state.map,p.x,p.y);}
       let travelled=0;if(this.lastPlayer){travelled=Math.hypot(p.x-this.lastPlayer.x,p.y-this.lastPlayer.y);if(travelled<2)this.walkClock+=travelled*5.2;}
       this.lastPlayer={x:p.x,y:p.y};this.lastWorldMap=state.map;this.lastTime=t;this.reduced=!!options.reducedMotion;
       this.setTheme(state.levelId==='E2M3'?'city':state.theme||'base');
@@ -950,7 +953,6 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       if(this.lastWeapon!==p.weapon){this.switchFrom=this.lastWeapon;this.weaponChanged=t;this.lastWeapon=p.weapon;}
       for(const e of this.pending){
         if(e.type==='shot'||e.type==='melee'){this.shotTime=t;this.shotWeapon=e.weapon||p.weapon;}
-        if(e.type==='sawHit')this.sawContactTime=t;
         if(Number.isFinite(e.x)&&Number.isFinite(e.y)&&['spark','hit','enemyDeath','bossDead','heal','pickup','key','switch','explosion','barrelExplosion','plasmaHit','bfgExplosion','sawHit','finisherImpact'].includes(e.type))this.effects.push({...e,start:t});
       }
       this.pending.length=0;this.effects=this.effects.filter(e=>t-e.start<(e.type==='enemyDeath'?1.05:/[Ee]xplosion/.test(e.type)?.72:.5)).slice(-48);
@@ -966,7 +968,8 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       }
       this.vision=p.visor>0;this.cold=state.levelId==='E1M5'&&!state.objectives.switch;
       if(state.collapse>0&&!this.reduced)this.eyeZ+=Math.sin(t*21)*state.collapse*.013;
-      const flash=!options.reducedMotion&&!state.finisher&&t-this.shotTime<({5:.026,6:.04,7:.12}[p.weapon]||.075)&&p.weapon!==1&&p.weapon!==8;
+      const flash=!options.reducedMotion&&!state.finisher&&p.weapon===this.shotWeapon&&
+        t-this.shotTime<({2:.045,3:.075,4:.075,5:.026,7:.12,9:.075}[p.weapon]||0);
       this.debug.sprites=0;this.debug.visibleFaces=0;this.debug.staggered=0;this.drawWorld(state,flash||!this.reduced&&state.collapse>0&&Math.sin(t*8)>.7);
       const dirX=Math.cos(p.angle),dirY=Math.sin(p.angle),objects=[];
       for(const d of state.decor||[])if(!(d.type==='secret'&&state.objectives.found.includes(d.door||d.id))&&!(d.prison&&state.objectives.switch))objects.push({kind:'decor',obj:d,x:d.x,y:d.y});
@@ -978,7 +981,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       for(const o of objects){const dx=o.x-p.x,dy=o.y-p.y;o.depth=dx*dirX+dy*dirY;o.horizontal=(-dx*dirY+dy*dirX)/this.fov;}
       objects.sort((a,b)=>b.depth-a.depth);
       for(const o of objects){if(o.depth<=.08||o.depth>46||Math.abs(o.horizontal)>o.depth+4.8)continue;this.drawObject(o,state);}
-      if(state.finisher)this.drawFinisher(state,options);else{this.lastFinisherPose=null;this.drawWeapon(state,options);}
+      if(state.finisher){this.lastWeaponPose=null;this.drawFinisher(state,options);}else{this.lastFinisherPose=null;this.drawWeapon(state,options);}
       const vignette=g.createRadialGradient(w*.5,h*.47,h*.35,w*.5,h*.5,Math.max(w,h)*.72);vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,'#0000004a');g.fillStyle=vignette;g.fillRect(0,0,w,h);
       if(num(p.hurt)>0){g.fillStyle='rgba(171,15,7,'+clamp(p.hurt*.20,0,.19).toFixed(3)+')';g.fillRect(0,0,w,h);this.drawDamageDirection(state);}
       if(num(p.heal)>0&&!options.reducedMotion){g.fillStyle='rgba(225,190,50,'+Math.min(.06,p.heal*.06)+')';g.fillRect(0,0,w,h);}
@@ -1008,14 +1011,28 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       const start=Math.max(0,Math.floor(left)),end=Math.min(w,Math.ceil(left+sw)),topY=Math.max(0,Math.floor(top)),bottomY=Math.min(h-1,Math.ceil(top+sh));
       let visible=false,run=-1,runTop=0,runBottom=0;
       g.save();g.beginPath();
+      // A column can contain several disjoint spans. Merge matching spans
+      // across columns, but never bridge an occluded row between them.
+      const limit=depth-.0001,depths=this.depthPixels;
       for(let x=start;x<=end;x++){
-        let a=topY,b=bottomY;
-        if(x===end||depth>this.zBuffer[x]+.025){a=1;b=0;}else{
-          while(a<=b&&this.depthPixels[a*w+x]<depth-.035)a++;
-          while(b>=a&&this.depthPixels[b*w+x]<depth-.035)b--;
+        let y=topY;
+        if(x===end||this.zBuffer[x]<limit)y=bottomY+1;
+        while(y<=bottomY&&depths[y*w+x]<limit)y++;
+        if(y>bottomY){
+          if(run>=0){g.rect(run,runTop,x-run,runBottom-runTop);run=-1;}
+          continue;
         }
-        if(run>=0&&(a>b||a!==runTop||b!==runBottom)){g.rect(run,runTop,x-run,runBottom-runTop+1);visible=true;run=-1;}
-        if(a<=b&&run<0){run=x;runTop=a;runBottom=b;}
+        visible=true;
+        while(y<=bottomY){
+          const a=y;
+          while(y<=bottomY&&depths[y*w+x]>=limit)y++;
+          if(run>=0&&(a!==runTop||y!==runBottom)){
+            g.rect(run,runTop,x-run,runBottom-runTop);run=-1;
+          }
+          if(run<0){run=x;runTop=a;runBottom=y;}
+          while(y<=bottomY&&depths[y*w+x]<limit)y++;
+          if(y<=bottomY){g.rect(run,runTop,x+1-run,runBottom-runTop);run=-1;}
+        }
       }
       if(visible){
         g.clip();g.imageSmoothingEnabled=false;
@@ -1346,6 +1363,11 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
           rect(g,x|0,y|0,2+i%3,2+i%2,spark?'#edbf6a':food?(i%2?'#b7986a':'#d4bf91'):i%2?'#8c201a':'#53100e');
         }
       }else{
+        if(e.type==='plasmaHit'&&frame<4){
+          const glow=g.createRadialGradient(32,32,1,32,32,29);
+          glow.addColorStop(0,'#efffff');glow.addColorStop(.3,'#65e9ff');glow.addColorStop(1,'#1474ff00');
+          g.globalAlpha=(1-frame/4)*(this.reduced?.48:1);g.fillStyle=glow;g.fillRect(2,2,60,60);
+        }
         const k=frame/8,col=e.type==='plasmaHit'?'#8aeaff':['heal','pickup','key','switch'].includes(e.type)?'#e7dc78':e.type==='enemyDeath'?'#aa8d62':'#ffce72';
         for(let i=0;i<10;i++){const a=i/10*TAU,r=4+frame*2.7;g.globalAlpha=1-k;rect(g,31+Math.cos(a)*r,30+Math.sin(a)*r,(i%3)+2,(i%2)+1,col);}
       }
@@ -1440,57 +1462,129 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
 
     /* SEARCH ANCHOR: TEDOOM_WEAPON_ANIMATION */
     drawWeapon(state,options){
-      const p=state.player,t=state.time,g=this.g,w=this.width,h=this.height,changeAge=t-this.weaponChanged;
-      const slot=changeAge>=0&&changeAge<.12?this.switchFrom:(p.weapon||2),spec=typeof window!=='undefined'?window.TedoomModel?.WEAPONS?.[slot]:null,duration=num(spec?.animation,{1:.36,2:.24,3:.78,4:.74,5:.10,6:.16,7:1.20,8:.12}[slot]||.24);
-      if(slot===9){TedoomArt.gun(this,state,options,changeAge);return;}
-      if(!this.weaponFrames[slot-1]){this.fallbackWeapon(state,options);return;}
-      const elapsed=p.weapon===slot&&num(p.fireAnim)>0?duration-p.fireAnim:this.shotWeapon===slot?t-this.shotTime:99,active=elapsed>=0&&elapsed<duration;
-      const charging=slot===7&&p.chargeWeapon===7&&num(p.chargeTime)>0,chargeProgress=charging?clamp(1-p.chargeTime/num(spec?.charge,.6),0,1):0;
-      const sawing=slot===8&&p.weapon===8&&num(p.sawActive)>0,sawContact=sawing&&t-this.sawContactTime>=0&&t-this.sawContactTime<.14;
+      const p=state.player,t=state.time,g=this.g,w=this.width,h=this.height,age=t-this.weaponChanged,reduced=options.reducedMotion;
+      const slot=age>=0&&age<.12?this.switchFrom:p.weapon,spec=window.TedoomModel.WEAPONS[slot],selected=slot===p.weapon;
+      // Shot age drives the pose. The interval can be shorter after a late frame.
+      const elapsed=selected&&Number.isFinite(p.lastShotTime)?Math.max(0,t-p.lastShotTime):
+        selected&&p.fireAnim>0?spec.animation-p.fireAnim:99;
+      const active=elapsed<spec.animation,charging=slot===7&&p.chargeWeapon===7&&p.chargeTime>0;
+      const chargeProgress=charging?clamp(1-p.chargeTime/spec.charge,0,1):0;
+      const ready=selected&&!charging&&p.weaponCooldown<=1e-7&&(!spec.pool||slot===8&&p.unlimited||p.ammo[spec.pool]>=(spec.cost||1));
+      const sawing=slot===8&&selected&&p.sawActive>0,sawContact=slot===8&&selected&&p.sawHit>0;
       if(sawing)this.sawActiveTime=t;
-      let frame=0;
-      if(slot===8)frame=sawing?(sawContact?options.reducedMotion?2:Math.floor(t*22)%3===0?1:2:1):t-this.sawActiveTime<.16?3:0;
-      else if(charging)frame=1;
-      else if(active){
-        if(slot===1)frame=elapsed<.07?1:elapsed<.16?2:elapsed<.29?3:0;
-        else if(slot===2)frame=elapsed<.065?1:elapsed<.15?2:3;
-        else if(slot===3)frame=elapsed<.115?1:elapsed<.22?3:elapsed<.51?2:3;
-        else if(slot===4)frame=elapsed<.11?1:elapsed<.45?2:3;
-        else if(slot===5)frame=elapsed<.028?1:elapsed<.060?2:3;
-        else if(slot===6)frame=elapsed<.055?1:elapsed<.105?2:3;
-        else frame=elapsed<.18?2:elapsed<.95?3:0;
+      const previous=this.lastWeaponPose,dt=previous?.slot===slot?clamp(t-previous.time,0,.35):0;
+      let spin=0,rotor=0;
+      if(slot===5){
+        // Integrate the rotor independently of the short ignition frames, then coast to rest.
+        const last=previous?.slot===5?previous.spin:0;
+        spin=selected&&(p.firing===5||elapsed<.035)?1:Math.max(0,last-dt/.29);
+        rotor=(previous?.slot===5?previous.rotor:0)+dt*(last+spin)*1.35;
       }
-      if(options.reducedMotion&&frame===1&&slot!==1&&slot<5)frame=2;
-      if(options.reducedMotion&&slot>=5&&slot<8&&active&&!charging)frame=3;
       const smooth=n=>{n=clamp(n,0,1);return n*n*(3-2*n);};
-      const drop=changeAge<0||changeAge>=.28?0:changeAge<.12?smooth(changeAge/.12)*220:(1-smooth((changeAge-.12)/.16))*220;
-      const pump=slot===3&&active&&elapsed>.20&&elapsed<.60?Math.sin((elapsed-.20)/.40*Math.PI)*27:0;
-      const recoil=active&&!charging?Math.exp(-elapsed*({4:10,5:28,6:20,7:8}[slot]||15))*({1:0,2:6,3:13,4:18,5:4,6:6,7:23}[slot]||0):0;
+      const pulse=slot===6&&active?1-smooth(elapsed/.137):0;
+      const drop=reduced||age<0||age>=.28?0:age<.12?smooth(age/.12)*220:(1-smooth((age-.12)/.16))*220;
+      const pump=slot===3&&active?smooth((elapsed-TedoomArt.reload.back+.095)/.16)*smooth((TedoomArt.reload.forward+.08-elapsed)/.145)*(reduced?9:27):0;
+      let frame=0,recoil=0;
+      if(slot===8){
+        frame=sawContact?2:sawing?1:t-this.sawActiveTime<.16?3:0;
+        if(sawContact)recoil=10*smooth(p.sawHit/.085);
+      }else if(charging)frame=1;
+      else if(active){
+        if(slot===1){frame=elapsed<.045?1:elapsed<.135?2:elapsed<.285?3:0;recoil=frame===1?12:frame===3?5*Math.sin((elapsed-.135)*21):0;}
+        if(slot===2){frame=elapsed<.045?1:elapsed<.105?2:3;recoil=7*Math.exp(-elapsed*23);}
+        if(slot===3){frame=elapsed<.085?1:pump>0?2:3;recoil=14*Math.exp(-elapsed*14);}
+        if(slot===4){frame=elapsed<.085?1:elapsed<.26?2:3;recoil=20*Math.exp(-elapsed*7)+6*Math.sin(elapsed*10)*Math.exp(-elapsed*3);}
+        if(slot===5)frame=elapsed<.032?1:3;
+        if(slot===6){frame=elapsed<.032?2:elapsed<.065?1:3;recoil=5*pulse;}
+        if(slot===7){frame=elapsed<.135?2:elapsed<.98?3:0;recoil=23*Math.exp(-elapsed*8);}
+        if(slot===9)recoil=13*Math.exp(-elapsed*12);
+      }
+      if(slot===5&&spin>0&&frame===0)frame=3;
+      if(reduced){
+        recoil=0;
+        if(active&&!charging&&slot>=2&&slot<=7)frame=3;
+      }
+      const pose=this.lastWeaponPose={time:t,slot,drop,recoil,elapsed,pump,frame,raster:true,charging,chargeProgress,sawing,sawContact,spin,rotor,pulse,ready};
+      if(slot===9){TedoomArt.gun(this,state,options,pose);return;}
+      if(!this.weaponFrames[slot-1]){this.fallbackWeapon(options,pose);return;}
       const size=Math.min(w*(slot===8?.68:slot===7?.66:.60),h*({1:.70,2:.66,3:.76,4:.80,5:.74,6:.73,7:.86,8:.88}[slot]||.70));
-      const walk=options.reducedMotion?0:Math.sin(this.walkClock)*num(this.motionAmount),bob=options.reducedMotion?0:Math.abs(Math.sin(this.walkClock*2))*size*.009*num(this.motionAmount);
-      const vibration=sawing&&!options.reducedMotion?Math.sin(t*93)*(sawContact?1.9:1.1):0;
-      const x=Math.round((w-size)/2+walk*size*.020+(frame===2&&slot===3?-pump*.08:0)+vibration);
-      const y=Math.round(h-size*.82+drop*(size/256)+recoil*(size/256)+bob+(slot===3?pump*.12:0)+vibration*.7);
-      this.lastWeaponPose={slot,drop,recoil,elapsed,pump,frame,raster:true,charging,chargeProgress,sawing,sawContact};
-      g.save();g.imageSmoothingEnabled=false;g.drawImage(this.weaponFrames[slot-1][frame],x,y,size,size);
-      if(charging){const cx=x+size*.5,cy=y+size*.52,radius=size*(.018+.044*chargeProgress),glow=g.createRadialGradient(cx,cy,1,cx,cy,radius);glow.addColorStop(0,'#f1ffd0');glow.addColorStop(.3,'#baff6d');glow.addColorStop(1,'#6dff2000');g.globalAlpha=.22+chargeProgress*.45;g.fillStyle=glow;g.fillRect(cx-radius,cy-radius,radius*2,radius*2);}
+      const walk=reduced?0:Math.sin(this.walkClock)*num(this.motionAmount),bob=reduced?0:Math.abs(Math.sin(this.walkClock*2))*size*.009*num(this.motionAmount);
+      const vibration=sawing&&!reduced?Math.sin(t*93)*(sawContact?.38:1.15):0;
+      const x=Math.round((w-size)/2+walk*size*.014+vibration);
+      const y=Math.round(h-size*.82+(drop+recoil)*(size/256)+bob+vibration*.7);
+      g.save();g.imageSmoothingEnabled=false;g.translate(x,y);g.scale(size/256,size/256);
+      const frames=this.weaponFrames[slot-1];
+      // Register the raised poses at the bore, keeping the muzzle on the centre line.
+      if(charging){
+        g.drawImage(frames[0],0,0);
+        g.globalAlpha=.08+.92*chargeProgress;g.drawImage(frames[1],0,0);g.globalAlpha=1;
+      }else if(frame===2&&slot===2)g.drawImage(frames[2],-11,34);
+      else if(frame===2&&slot===4)g.drawImage(frames[2],-2,45);
+      else if(slot===3&&pump>0)this.drawPump(frames[3],pump);
+      else g.drawImage(frames[frame],0,0);
+      if(slot===5&&spin>0&&!reduced)this.drawRotor(rotor,spin);
+      if(sawing&&!sawContact&&!reduced){
+        // Carry a glint along the teeth, arrested briefly on actual contact.
+        for(let i=0;i<5;i++){
+          const u=((t*2.35+i/5)%1);
+          rect(g,Math.round(145+59*u),Math.round(119-64*u),3,2,'#ffe8b9');
+        }
+      }
+      if(pulse||charging){
+        const energy=charging?chargeProgress:pulse;
+        const cx=128,cy=charging?135:126,radius=8+(charging?34:22)*energy;
+        const glow=g.createRadialGradient(cx,cy,1,cx,cy,radius);
+        glow.addColorStop(0,charging?'#f6ffd4':'#ecffff');glow.addColorStop(.4,charging?'#c6ff58':'#68dbff');glow.addColorStop(1,charging?'#6dff2000':'#008aff00');
+        g.globalAlpha=(charging?.2:0)+energy*(reduced?.48:.78);g.fillStyle=glow;g.fillRect(cx-radius,cy-radius,radius*2,radius*2);
+      }
       g.restore();
     }
-    fallbackWeapon(state,options){
-      const p=state.player,t=state.time,g=this.g,w=this.width,h=this.height,changeAge=t-this.weaponChanged,slot=changeAge>=0&&changeAge<.12?this.switchFrom:(p.weapon||2),scale=Math.min(w*.39,h*.76)/240;
-      const duration={1:.36,2:.24,3:.78,4:.74,5:.10,6:.16,7:1.20,8:.12}[slot]||.24,elapsed=p.weapon===slot&&num(p.fireAnim)>0?duration-p.fireAnim:t-this.shotTime;
-      const recoil=elapsed>=0&&elapsed<.3?Math.exp(-elapsed*16)*(slot===3?26:12):0,walk=options.reducedMotion?0:Math.sin(this.walkClock),bob=options.reducedMotion?0:Math.sin(t*2)*1.3;
-      const smooth=n=>{n=clamp(n,0,1);return n*n*(3-2*n);};
-      const drop=changeAge<0||changeAge>=.28?0:changeAge<.12?smooth(changeAge/.12)*220:(1-smooth((changeAge-.12)/.16))*220;
-      this.lastWeaponPose={slot,drop,recoil,elapsed,pump:0};
-      g.save();g.translate(w*.5+walk*3*scale,h+scale*(recoil+drop+bob));g.scale(scale,scale);g.translate(-120,-220);
-      if(slot===1){const k=elapsed>=0&&elapsed<.34?Math.sin(elapsed/.34*Math.PI):0;g.save();g.translate(k*62,-k*53);g.rotate(-k*.32);this.pawHand(g,50,153,1.05);for(let i=0;i<4;i++)poly(g,[[26+i*15,133],[21+i*15,113],[34+i*15,131]],'#e9e3c8','#626758',1);g.restore();this.pawHand(g,185,171,.86);}
+    drawPump(sprite,pump){
+      // Only the support paw and fore-end slide. Keep the steel tube and stock fixed.
+      const g=this.g;
+      g.save();g.beginPath();g.moveTo(0,0);g.lineTo(256,0);g.lineTo(256,256);g.lineTo(87,256);
+      g.lineTo(103,151);g.lineTo(113,107);g.lineTo(0,107);g.closePath();g.clip();g.drawImage(sprite,0,0);g.restore();
+      g.save();g.translate(0,pump);g.beginPath();g.moveTo(0,107);g.lineTo(113,107);g.lineTo(103,151);g.lineTo(87,256);
+      g.lineTo(0,256);g.closePath();g.clip();g.drawImage(sprite,0,0);g.restore();
+    }
+    drawRotor(phase,spin){
+      const g=this.g;
+      g.save();g.globalAlpha=.68*spin;
+      for(let i=0;i<6;i++){
+        const a=TAU*(phase+i/6),u=Math.sin(a);
+        if(Math.cos(a)<0)continue;
+        // Steel highlights move between the two fixed retaining bands.
+        for(const [y1,y2,r1,r2] of [[94,111,19,24],[124,145,28,36]]){
+          const x=128+r1*u,end=128+r2*u;
+          line(g,[[x,y1],[end,y2]],'#19181c',12);
+          line(g,[[x+2,y1],[end+2,y2]],'#918988',5);
+          line(g,[[x+3,y1],[end+3,y2]],'#e6dac3',2);
+        }
+      }
+      g.restore();
+    }
+    fallbackWeapon(options,pose){
+      const g=this.g,w=this.width,h=this.height,scale=Math.min(w*.39,h*.76)/240;
+      const {slot,recoil,drop,elapsed,pump,charging,chargeProgress,pulse,sawing,sawContact}=pose;
+      const walk=options.reducedMotion?0:Math.sin(this.walkClock)*num(this.motionAmount);
+      pose.raster=false;
+      g.save();g.translate(w*.5+walk*3*scale,h+scale*(recoil+drop));g.scale(scale,scale);g.translate(-120,-220);
+      if(slot===1){const k=pose.frame===2?1:pose.frame===1?.22:pose.frame===3?.52:0;g.save();g.translate(k*62,-k*53);g.rotate(-k*.32);this.pawHand(g,50,153,1.05);for(let i=0;i<4;i++)poly(g,[[26+i*15,133],[21+i*15,113],[34+i*15,131]],'#e9e3c8','#626758',1);g.restore();this.pawHand(g,185,171,.86);}
       else{
-        const pump=slot===3&&elapsed>.13&&elapsed<.57?Math.sin((elapsed-.13)/.44*Math.PI)*27:0;this.lastWeaponPose.pump=pump;
         this.pawHand(g,44,174,1);this.pawHand(g,196,167+pump,.97);
         this.weaponShape(g,slot,pump,elapsed<.08,false);
-        if(elapsed>=0&&elapsed<(slot===3?.10:.065)){
-          const x=120,y=slot===3?55:57;g.save();g.globalCompositeOperation='screen';if(!options.reducedMotion){const glow=g.createRadialGradient(x,y,4,x,y,slot===3?65:38);glow.addColorStop(0,'#fffbd7');glow.addColorStop(.3,'#f3b75eaa');glow.addColorStop(1,'#e78a3a00');g.fillStyle=glow;g.fillRect(x-70,y-70,140,140);}g.restore();
+        if(slot===5&&pose.spin>0&&!options.reducedMotion){
+          g.save();g.translate(35,10);g.scale(.67,.72);this.drawRotor(pose.rotor,pose.spin);g.restore();
+        }
+        if(slot===8){
+          line(g,[[139,118],[189,43]],'#242120',31);
+          line(g,[[139,118],[189,43]],sawContact?'#edbc60':sawing?'#d1c2a1':'#877563',23);
+        }else if(charging||pulse){
+          const radius=9+(charging?chargeProgress:pulse)*13;
+          ellipse(g,120,64,radius,radius,charging?'#baff6d':'#8cf7ff');
+        }
+        else if(!options.reducedMotion&&elapsed<(slot===3?.085:slot===5?.032:.065)){
+          const x=120,y=slot===3?55:57;g.save();g.globalCompositeOperation='screen';const glow=g.createRadialGradient(x,y,4,x,y,slot===3?65:38);glow.addColorStop(0,'#fffbd7');glow.addColorStop(.3,'#f3b75eaa');glow.addColorStop(1,'#e78a3a00');g.fillStyle=glow;g.fillRect(x-70,y-70,140,140);g.restore();
           poly(g,[[x,y-39],[x+11,y-14],[x+39,y-16],[x+17,y+2],[x+29,y+22],[x+5,y+14],[x-13,y+32],[x-14,y+10],[x-39,y+13],[x-18,y-4],[x-27,y-26],[x-7,y-18]],'#f6ce7c');ellipse(g,x,y,12,14,'#fff2bd');
         }
       }
@@ -1685,10 +1779,15 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       const percent={sx:2,sy:2,color:C.red,top:C.redTop,low:C.redLow,shadow:C.redShadow};drawText(g,'%',92,4,percent);drawText(g,'%',222,4,percent);
       for(let slot=2;slot<=9;slot++){
         const box=HOTSPOTS[slot],owned=values.owned.includes(slot),selected=values.weapon===slot;
-        if(selected){rect(g,box.x+1,box.y,box.width-2,box.height-1,'#5b594a');rect(g,box.x+1,box.y+box.height-2,box.width-2,1,'#f1d580');}
+        if(selected)rect(g,box.x+1,box.y,box.width-2,box.height-1,'#5b594a');
         drawText(g,String(slot),box.x+2,box.y+1,{color:owned?(selected?C.active:C.yellow):C.locked,shadow:owned?'#4a3b19':'#3d3c35',top:owned?C.yellowTop:C.lockedTop});
       }
       this.drawAux(values);this.drawStatus(values);
+      const slot=values.weapon,box=HOTSPOTS[slot]||HOTSPOTS.aux;
+      const spec=(options.weapons||model()?.WEAPONS)?.[slot],remaining=state.player.weaponCooldown||0;
+      const loaded=!spec?.pool||slot===8&&state.player.unlimited||values.ammo>=(spec.cost||1);
+      const width=Math.round((box.width-2)*Math.max(0,1-remaining/(spec?.interval||1)));
+      rect(g,box.x+1,slot===1?box.y-1:box.y+box.height-2,width,1,!loaded?'#ac3520':remaining>1e-7?'#af8956':'#f1d580');
       for(let i=0;i<values.rows.length;i++){
         const row=values.rows[i],y=5+i*6;
         drawMicro(g,row.label,251,y);drawMicro(g,row.value,288,y,true);drawMicro(g,'/',293,y,false,'#655b3d');drawMicro(g,row.cap==null?'-':row.cap,315,y,true);
@@ -1799,7 +1898,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
 
     setMode(mode){
       if(!['menu','play','boss','win'].includes(mode))return;
-      if(mode==='menu'||mode==='win'){this._stopCharge();this._stopSaw(false);this._stopFinisher();}
+      if(mode==='menu'||mode==='win'){this._stopCharge();this._stopSaw(false);this._stopFinisher();this._stopVoices(v=>v.tag==='weaponAction');}
       if(this.mode===mode&&!this.defeated){this._startMusic();return;}
       this._stopMusic();this.mode=mode;this.step=0;this.defeated=false;this._startMusic();
     }
@@ -2009,7 +2108,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       if(kind==='tom')return make(.24,(t,i,r)=>{phase+=TAU*(88+100*Math.exp(-t*28))/this.ctx.sampleRate;return(Math.sin(phase)*.65+r()*.1)*Math.exp(-t*15);});
       if(kind==='mouse')return make(.19,(t,i,r)=>{const n=r();low+=.18*(n-low);phase+=TAU*(83+130*Math.exp(-t*75))/this.ctx.sampleRate;const snap=(n-low)*.72*Math.exp(-t*95),body=(low*1.8+Math.sin(phase)*.47)*Math.exp(-t*24),metal=Math.sin(TAU*1730*t)*.13*Math.exp(-t*100);return Math.tanh(snap+body+metal);});
       if(kind==='gatling')return make(.095,(t,i,r)=>{const n=r();low+=.22*(n-low);phase+=TAU*(105+170*Math.exp(-t*100))/this.ctx.sampleRate;const snap=(n-low)*.64*Math.exp(-t*74),body=(Math.sin(phase)*.48+low*1.3)*Math.exp(-t*34),rotor=Math.sin(TAU*1210*t)*.16*Math.exp(-Math.pow((t-.047)*65,2));return Math.tanh(snap+body+rotor);});
-      if(kind==='plasma')return make(.145,(t,i,r)=>{phase+=TAU*(720+1300*Math.exp(-t*36))/this.ctx.sampleRate;const pulse=.75+.25*Math.cos(TAU*95*t),tone=Math.sin(phase+1.8*Math.sin(phase*.501))+Math.sin(phase*.498)*.25;return(tone*.4+r()*.10)*pulse*Math.exp(-t*20);});
+      if(kind==='plasma')return make(.112,(t,i,r)=>{phase+=TAU*(820+1380*Math.exp(-t*44))/this.ctx.sampleRate;const pulse=.75+.25*Math.cos(TAU*95*t),tone=Math.sin(phase+1.8*Math.sin(phase*.501))+Math.sin(phase*.498)*.25;return(tone*.4+r()*.10)*pulse*Math.exp(-t*20);});
       if(kind==='plasmahit')return make(.18,(t,i,r)=>{const n=r();low+=.1*(n-low);phase+=TAU*(210+940*Math.exp(-t*40))/this.ctx.sampleRate;return((n-low)*.46+Math.sin(phase+Math.sin(phase*2)*.8)*.3)*Math.exp(-t*22);});
       if(kind==='bfgcharge')return make(.6,(t,i,r)=>{const p=t/.6,f=68+180*p*p;phase+=TAU*f/this.ctx.sampleRate;low+=.08*(r()-low);const hum=Math.sin(phase)+.38*Math.sin(phase*1.998)+.21*Math.sin(phase*3.005),pulse=.76+.24*Math.sin(TAU*(8*t+18*t*t));return(Math.tanh(hum*1.4)*.45+low*.33)*(.16+.84*p)*pulse;});
       if(kind==='bfglaunch')return make(.64,(t,i,r)=>{const n=r();low+=.075*(n-low);phase+=TAU*(52+340*Math.exp(-t*15))/this.ctx.sampleRate;const core=Math.sin(phase)+.33*Math.sin(phase*2.006)+.19*Math.sin(phase*3.99),blast=(n-low)*.58*Math.exp(-t*28),body=Math.tanh(core+low*2)*.62*Math.exp(-t*6.1);return blast+body;});
@@ -2023,7 +2122,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       if(kind==='pumpforward')return make(.105,(t,i,r)=>{return(r()*.5+Math.sin(TAU*430*t)*.25+Math.sin(TAU*180*t)*.22)*Math.exp(-t*52);});
       if(kind==='sawstart')return make(.19,(t,i,r)=>{const p=t/.19,n=r();low+=.16*(n-low);phase+=TAU*(48+84*p)/this.ctx.sampleRate;const motor=Math.tanh(Math.sin(phase)+.62*Math.sin(phase*2)+.28*Math.sin(phase*3.01)),pull=(n-low)*.48*Math.exp(-t*48);return motor*.44*Math.sin(Math.PI*p*.5)+pull+low*.4;});
       if(kind==='sawengine')return make(.20,(t,i,r)=>{const n=r();low+=.12*(n-low);phase+=TAU*(119+7*Math.sin(TAU*29*t))/this.ctx.sampleRate;const piston=Math.sin(phase)+.59*Math.sin(phase*2.01)+.33*Math.sin(phase*4.03),teeth=(n-low)*(.38+.16*Math.sin(TAU*183*t));return Math.tanh(piston*1.9)*.48+teeth*.46;});
-      if(kind==='sawcontact')return make(.11,(t,i,r)=>{const n=r();low+=.20*(n-low);phase+=TAU*(72+91*Math.exp(-t*19))/this.ctx.sampleRate;const grind=(n-low)*(.45+.35*Math.pow(Math.sin(TAU*103*t),2)),kick=Math.sin(phase)*.35;return(grind+kick+low*.7)*Math.exp(-t*9);});
+      if(kind==='sawcontact')return make(.11,(t,i,r)=>{const n=r();low+=.20*(n-low);phase+=TAU*(72+91*Math.exp(-t*19))/this.ctx.sampleRate;const grind=(n-low)*(.23+.24*Math.pow(Math.sin(TAU*103*t),2)),kick=Math.sin(phase)*.61;return(grind+kick+low*.68)*Math.exp(-t*15);});
       if(kind==='sawstop')return make(.22,(t,i,r)=>{const n=r();low+=.1*(n-low);phase+=TAU*(31+112*Math.exp(-t*16))/this.ctx.sampleRate;const motor=Math.tanh(Math.sin(phase)+.52*Math.sin(phase*2.03))*.48*Math.exp(-t*15),lock=(n*.24+Math.sin(TAU*360*t)*.22)*Math.exp(-Math.pow((t-.13)*49,2));return motor+low*.45*Math.exp(-t*12)+lock;});
       if(kind==='finisherreach')return make(.44,(t,i,r)=>{const n=r();low+=.16*(n-low);const grab=Math.exp(-Math.pow((t-.09)*24,2)),stretch=Math.exp(-Math.pow((t-.32)*15,2)),scrape=(n-low)*(.58+.42*Math.pow(Math.sin(TAU*31*t),2));return scrape*(grab*.42+stretch*.48)+low*.48*stretch+Math.sin(TAU*(155*t+125*t*t))*.10*grab;});
       if(kind==='bossreachreactor')return make(1.18,(t,i,r)=>{const p=t/1.18,n=r();low+=.11*(n-low);phase+=TAU*(49+123*p*p)/this.ctx.sampleRate;const grip=Math.exp(-Math.pow((t-.16)*17,2))+.7*Math.exp(-Math.pow((t-.45)*15,2)),strain=Math.max(0,p-.26)*(.65+.35*Math.sin(TAU*17*t));return(n-low)*grip*.35+Math.tanh(Math.sin(phase)+.45*Math.sin(phase*3))*strain*.47+low*strain*.65;});
@@ -2167,12 +2266,15 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     }
 
     _event(e,player,lethal=false,finishing=false){
-      const now=this.ctx.currentTime,key=e.type+(e.weapon||e.enemyType||''),spacing={shot:Number(e.weapon)===5?.045:Number(e.weapon)===6?.075:Number(e.weapon)===7?.12:0,hit:.045,hurt:.17,enemyDeath:.10,empty:.22,windup:.09,vacuum:.24,weaponSwitch:.06,explosion:.045,barrelExplosion:.045,fireball:.055,slime:.32,slimehurt:.32,enemyMelee:.12,plasmaHit:.045,bfgCharge:.12,bfgExplosion:.09,cacoBall:.065,baronBall:.065,skullCharge:.12,finisherStart:.12,finisherImpact:.12,finisherEnd:.12,bossExhausted:.35};
+      const now=this.ctx.currentTime,key=e.type+(e.weapon||e.enemyType||''),spacing={hit:.045,hurt:.17,enemyDeath:.10,empty:.22,windup:.09,vacuum:.24,weaponSwitch:.06,explosion:.045,barrelExplosion:.045,fireball:.055,slime:.32,slimehurt:.32,enemyMelee:.12,plasmaHit:.045,bfgCharge:.12,bfgExplosion:.09,cacoBall:.065,baronBall:.065,skullCharge:.12,finisherStart:.12,finisherImpact:.12,finisherEnd:.12,bossExhausted:.35};
+      // Cancel even on rapid switches where the switch sound itself is throttled.
+      if(e.type==='weaponSwitch'||e.type==='finisherStart')this._stopVoices(v=>v.tag==='weaponAction');
       if(spacing[e.type]&&now-(this.last[key]??-10)<spacing[e.type])return;
       this.last[key]=now;const spatial=this._spatial(e,player),v=this._variation(key);
       const fx=(kind,volume=.3,delay=0,pan=spatial.pan,rate=v,bus='fx')=>this._play(this._sample(kind),{at:now+delay,volume:volume*spatial.gain,pan,rate,bus});
       const local=(kind,volume=.3,delay=0,rate=1,bus='cue',tag='')=>this._play(this._sample(kind),{at:now+delay,volume,pan:0,rate,bus,tag});
       const note=(n,volume=.2,delay=0,kind='bell',bus='cue')=>this._play(this._instrument(kind,n),{at:now+delay,volume,pan:0,bus});
+      const action=(kind,volume,delay,pan=0,rate=1)=>this._play(this._sample(kind),{at:now+delay,volume,pan,rate,tag:'weaponAction'});
       const claw=()=>{
         if(now-(this.last.tedSwipe??-10)<.12)return;this.last.tedSwipe=now;
         fx('claw',.46,0,-.15,1);local('tedattack',.23,.015,1,'fx');
@@ -2182,7 +2284,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
         // sound covers both events, even when consumers deliver them separately.
         if(now-(this.last.playerLaunch??-10)<.10)return;
         this.last.playerLaunch=now;
-        fx('launcher',.70,0,0,1);fx('rocketflight',.24,.035,0,1);fx('canlock',.32,.44,.08,1);
+        fx('launcher',.70,0,0,1);fx('rocketflight',.24,.035,0,1);action('canlock',.32,.44,.08);
       };
       const slime=()=>{
         if(now-(this.last.slimeCue??-10)<.28)return;
@@ -2197,16 +2299,19 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
         case 'shot':
           if(Number(e.weapon)===9){
             this._duck(.33,.47);fx('shotgun',.67,0,-.24,.82);fx('shotgun',.61,.021,.24,.94);
-            fx('pumpback',.47,.25);fx('canlock',.28,.43,-.4,1.37);fx('canlock',.26,.51,.42,1.5);
-            fx('click',.33,.83);fx('click',.33,.97);fx('pumpforward',.52,1.19,0,.82);
+            const marks=TedoomArt.reload;
+            action('pumpback',.47,marks.break);
+            action('canlock',.28,marks.eject[0],-.4,1.37);action('canlock',.26,marks.eject[1],.42,1.5);
+            action('click',.33,marks.seat[0],-.12);action('click',.33,marks.seat[1],.12);
+            action('pumpforward',.52,marks.close,0,.82);
           }else if(Number(e.weapon)===8)break; // Engine and contact come from state / actual sawHit.
           else if(Number(e.weapon)===7){this._stopCharge();this._duck(.44,.48);fx('bfglaunch',.72,0,0,1);}
           else if(Number(e.weapon)===6)fx('plasma',.37,0,0,1);
           else if(Number(e.weapon)===5)fx('gatling',.45,0,0,1);
           else if(Number(e.weapon)===4)launch();
-          else if(Number(e.weapon)===3){fx('shotgun',.69,0,0,1);fx('pumpback',.37,.32,-.08,1);fx('pumpforward',.39,.52,.08,1);}
+          else if(Number(e.weapon)===3){fx('shotgun',.69,0,0,1);action('pumpback',.37,TedoomArt.reload.back,-.08);action('pumpforward',.39,TedoomArt.reload.forward,.08);}
           else if(Number(e.weapon)===1)claw();
-          else{fx('mouse',.54,0,0,v);fx('click',.12,.066,.08,1);}
+          else{fx('mouse',.54,0,0,v);action('click',.12,.066,.08);}
           break;
         case 'rocket':if(e.owner==='enemy')fx('fireball',.38);else launch();break;
         case 'bfgCharge':this._charge(player?.chargeTime>0?player.chargeTime:e.duration||.6);break;
@@ -2215,7 +2320,6 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
         case 'explosion':this._duck(.29,.62);fx('explosion',.66,0,spatial.pan,v,'cue');break;
         case 'barrelExplosion':this._duck(.37,.54);fx('barrelblast',.68,0,spatial.pan,v,'cue');fx('canlock',.21,.20,spatial.pan,.73);break;
         case 'sawHit':
-          if(now-(this.last.sawContact??-10)<.07)break;this.last.sawContact=now;
           local('sawcontact',.41,0,1,'fx','sawContact');break;
         case 'finisherStart':
           this._stopSaw(false);this._stopCharge();this._stopFinisher();this._stopVoices(v=>v.tag==='sawContact');
@@ -2716,6 +2820,12 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     const face=$('face');if(face){face.width=160;face.height=160;}
     if(screen==='map')drawMap();
   }
+  function fireHeld(){
+    return fireMouse||fireTouch||settings.controls==='classic'&&(keys.has('ControlLeft')||keys.has('ControlRight'));
+  }
+  function releaseFire(){
+    if(!fireHeld())game?.releaseFire();
+  }
   function inputForFrame(dt) {
     const classic=settings.controls==='classic';
     const down=(...codes)=>codes.some(c=>keys.has(c))?1:0;
@@ -2724,7 +2834,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     let forward=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')-touch.y*touchAxes;
     let strafe=down('KeyD',...(classic?['Period']:[]))-down('KeyA',...(classic?['Comma']:[]))+touch.x*touchAxes;
     const keyTurn=down('ArrowRight')-down('ArrowLeft');
-    const frame={forward:clamp(forward,-1,1),strafe:clamp(strafe,-1,1),turn:turn+keyTurn*2.25*dt,fire:fireMouse||fireTouch||(classic&&!!down('ControlLeft','ControlRight')),run:!!down('ShiftLeft','ShiftRight')||(touchMode&&touchAmount>.88),use:pendingUse,finish:pendingFinish,weapon:pendingWeapon,aimAssist:touchMode};
+    const frame={forward:clamp(forward,-1,1),strafe:clamp(strafe,-1,1),turn:turn+keyTurn*2.25*dt,fire:fireHeld(),run:!!down('ShiftLeft','ShiftRight')||(touchMode&&touchAmount>.88),use:pendingUse,finish:pendingFinish,weapon:pendingWeapon,aimAssist:touchMode};
     turn=0;pendingUse=false;pendingFinish=false;pendingWeapon=null;return frame;
   }
   function frame(now) {
@@ -2790,7 +2900,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       pendingWeapon=slot===3&&(p.weapon===3||!p.owned.includes(3))&&p.owned.includes(9)?9:slot;
     }
   });
-  document.addEventListener('keyup',event=>{keys.delete(event.code);});
+  document.addEventListener('keyup',event=>{keys.delete(event.code);if(event.code==='ControlLeft'||event.code==='ControlRight')releaseFire();});
   for(const type of ['focusin','pointerover'])document.addEventListener(type,event=>{
     const el=event.target?.closest?.('.menu-choice');if(el)selectMenuItem(el);
   });
@@ -2809,7 +2919,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     e.preventDefault();if(e.button===0)fireMouse=true;
     if(document.pointerLockElement!==canvas){pointerRoles.set(e.pointerId,{kind:'mouse',x:e.clientX,y:e.clientY,el:canvas});try{canvas.setPointerCapture(e.pointerId);}catch(_){}lockMouse();}
   });
-  document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'&&e.button===0)fireMouse=false;endPointer(e);});
+  document.addEventListener('pointerup',endPointer);
   document.addEventListener('pointercancel',endPointer);
 
   /* SEARCH ANCHOR: TEDOOM_MULTITOUCH_INPUT */
@@ -2830,10 +2940,11 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     if($('moveKnob'))$('moveKnob').style.transform='translate(calc(-50% + '+(x*role.r)+'px), calc(-50% + '+(y*role.r)+'px))';
   }
   function endPointer(e) {
-    const r=pointerRoles.get(e.pointerId);if(!r)return;
+    const r=pointerRoles.get(e.pointerId);
+    if(r?.kind==='mouse'||e.pointerType!=='touch'&&(e.button===0||e.type==='pointercancel')){fireMouse=false;releaseFire();}
+    if(!r)return;
     if(r.kind==='move'){touch.x=touch.y=0;if($('moveKnob'))$('moveKnob').style.transform='translate(-50%, -50%)';}
-    if(r.kind==='fire'){fireTouch=false;r.el.classList.remove('pressed');}
-    if(r.kind==='mouse')fireMouse=false;
+    if(r.kind==='fire'){fireTouch=false;r.el.classList.remove('pressed');releaseFire();}
     pointerRoles.delete(e.pointerId);
     try{r.el.releasePointerCapture(e.pointerId);}catch(_){}
   }

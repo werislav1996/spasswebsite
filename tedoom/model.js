@@ -294,7 +294,7 @@
           ammo:{mouse:sidearm?50:90,food:sidearm?0:12,rocket:sidearm?0:4,energy:sidearm?0:70,fuel:sidearm?0:40},
           owned:sidearm?[1,2]:meta.legacy===1?[1,2,3,5,8]:meta.legacy===2?[1,2,3,4,6,8]:[1,2,3],
           unlimited:!!options.unlimited,onPad:false,pack:false,suit:0,visor:0,invisible:0,god:0,berserk:false,padLock:0,
-          hurt:0,heal:0,fireAnim:0,weaponCooldown:0,chargeTime:0,chargeWeapon:0,chargeAimAssist:false,sawActive:0,
+          hurt:0,heal:0,fireAnim:0,lastShotTime:null,weaponCooldown:0,firing:0,chargeTime:0,chargeWeapon:0,chargeAimAssist:false,sawActive:0,sawHit:0,
           slow:0,invulnerable:0,hitAngle:0,face:'normal',faceTime:0,moving:0,walkDistance:0,vx:0,vy:0,coastTime:0,inSlime:false,hazardClock:0},
         map,layout,enemies:data.enemies,projectiles:[],pickups,barrels:data.barrels,doors:data.doors,decor:data.decor,
         objectives:{key:false,blue:false,yellow:false,switch:false,plate:false,leader:false,boss:false,secret:false,relays:[],found:[],stage:''},
@@ -357,21 +357,79 @@
     }
     canStep(x1,y1,x2,y2){return this.floorAt(x2,y2)-this.floorAt(x1,y1)<=MAX_STEP+.00001;}
     /* SEARCH ANCHOR: TEDOOM_RAY_COLLISION */
-    trace(x,y,angle,maxDistance=40,ignoreEndCell=null){
-      const dx=Math.cos(angle),dy=Math.sin(angle),stepX=dx<0?-1:1,stepY=dy<0?-1:1;
-      let tx=Math.floor(x),ty=Math.floor(y);
-      if(this.isSolid(tx,ty)&&(!ignoreEndCell||tx!==ignoreEndCell.x||ty!==ignoreEndCell.y))return{distance:0,x:tx,y:ty,side:0};
-      const deltaX=Math.abs(1/(dx||1e-12)),deltaY=Math.abs(1/(dy||1e-12));let sideX=(dx<0?x-tx:tx+1-x)*deltaX,sideY=(dy<0?y-ty:ty+1-y)*deltaY;
-      for(let i=0;i<240;i++){
-        let distance,side;if(sideX<sideY){distance=sideX;sideX+=deltaX;tx+=stepX;side=0;}else{distance=sideY;sideY+=deltaY;ty+=stepY;side=1;}
-        if(distance>maxDistance)return{distance:maxDistance,x:tx,y:ty,side,clear:true};
-        if(this.isSolid(tx,ty)&&(!ignoreEndCell||tx!==ignoreEndCell.x||ty!==ignoreEndCell.y))return{distance,x:tx,y:ty,side};
-      }return{distance:maxDistance,x:tx,y:ty,side:0,clear:true};
+    // The slab fills its entire grid cell. Both the raycaster and combat use
+    // this open interval, independently of the clearance needed to walk.
+    static doorOpening(door,floor,ceiling){
+      const gap=(ceiling-floor)*clamp(finite(door.open),0,1);
+      return door.sunken?{low:ceiling-gap,high:ceiling}:{low:floor,high:floor+gap};
     }
-    lineClear(x1,y1,x2,y2,ignoreEnd=false){const d=Math.hypot(x2-x1,y2-y1);return d<.001||this.trace(x1,y1,Math.atan2(y2-y1,x2-x1),d,ignoreEnd?{x:Math.floor(x2),y:Math.floor(y2)}:null).distance>=d-.015;}
-    _verticalClear(x1,y1,z1,x2,y2,z2){
-      if(!this.lineClear(x1,y1,x2,y2))return false;const steps=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)/.18));
-      for(let i=0;i<=steps;i++){const t=i/steps,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t,z=z1+(z2-z1)*t;if(z<this.floorAt(x,y)+.015||z>this.ceilingAt(x,y)-.015)return false;}return true;
+    // Clip the segment to each crossed row, then to the cells in that strip.
+    // A projectile also touches adjacent cells. At a corner, refine the
+    // expanded bounds against the round footprint instead of a square.
+    _gridHit(x,y,z,x2,y2,z2,radius=0,ignoreEndCell=null){
+      const map=this.state.map,dx=x2-x,dy=y2-y,dz=z2-z;
+      if(x<0||x>=map.width||y<0||y>=map.height)return {type:'wall',t:0,x:Math.floor(x),y:Math.floor(y),side:0};
+      const minX=Math.max(-1,Math.floor(Math.min(x,x2)-radius)),maxX=Math.min(map.width,Math.floor(Math.max(x,x2)+radius));
+      const minY=Math.max(-1,Math.floor(Math.min(y,y2)-radius)),maxY=Math.min(map.height,Math.floor(Math.max(y,y2)+radius));
+      let first=null;
+      for(let ty=minY;ty<=maxY;ty++){
+        const y0=dy?(ty-radius-y)/dy:0,y1=dy?(ty+1+radius-y)/dy:1;
+        const start=Math.max(0,Math.min(y0,y1)),end=Math.min(1,Math.max(y0,y1));
+        const ax=x+dx*start,bx=x+dx*end;
+        // Include both cells at an internal corner. Never look past an endpoint.
+        const left=Math.max(minX,Math.floor(Math.min(ax,bx)-radius-1e-10));
+        const right=Math.min(maxX,Math.floor(Math.max(ax,bx)+radius+1e-10));
+        for(let tx=left;tx<=right;tx++){
+          const x0=dx?(tx-radius-x)/dx:0,x1=dx?(tx+1+radius-x)/dx:1;
+          let enter=Math.max(start,Math.min(x0,x1)),exit=Math.min(end,Math.max(x0,x1));
+          if(enter>exit+1e-10||first&&enter>=first.t)continue;
+          if(z===null){
+            if(this.isSolid(tx,ty)&&!(ignoreEndCell&&tx===ignoreEndCell.x&&ty===ignoreEndCell.y))
+              first={type:'wall',t:enter,x:tx,y:ty,side:enter>start?0:1};
+            continue;
+          }
+          if(radius>0){
+            const px=x+dx*enter,py=y+dy*enter,cx=clamp(px,tx,tx+1),cy=clamp(py,ty,ty+1);
+            if(px!==cx&&py!==cy){
+              const t=segmentBody(x,y,0,x2,y2,0,cx,cy,radius,0,0);
+              if(t===null||t>exit)continue;
+              enter=t;
+            }
+            const qx=x+dx*exit,qy=y+dy*exit,ex=clamp(qx,tx,tx+1),ey=clamp(qy,ty,ty+1);
+            if(qx!==ex&&qy!==ey){
+              const t=segmentBody(x2,y2,0,x,y,0,ex,ey,radius,0,0);
+              if(t===null||1-t<enter)continue;
+              exit=1-t;
+            }
+            if(first&&enter>=first.t)continue;
+          }
+          if(map.tiles[ty]?.[tx]!==0){first={type:'wall',t:enter};continue;}
+          let low=map.floorHeights[ty][tx],high=map.ceilingHeights[ty][tx];
+          const door=this.doorAt(tx,ty);
+          if(door)({low,high}=TedoomModel.doorOpening(door,low,high));
+          low+=radius;high-=radius;
+          // Entry may clear the slab while the far edge catches a rising shot.
+          const a=z+dz*enter,b=z+dz*exit;
+          if(low>=high||a<low||a>high)first={type:'sector',t:enter};
+          else if(b<low||b>high){
+            const t=((dz<0?low:high)-z)/dz;
+            if(!first||t<first.t)first={type:'sector',t};
+          }
+        }
+      }
+      return first;
+    }
+    trace(x,y,angle,maxDistance=40,ignoreEndCell=null){
+      const ex=x+Math.cos(angle)*maxDistance,ey=y+Math.sin(angle)*maxDistance;
+      const hit=this._gridHit(x,y,null,ex,ey,null,0,ignoreEndCell);
+      return hit?{distance:hit.t*maxDistance,x:hit.x,y:hit.y,side:hit.side}:
+        {distance:maxDistance,x:Math.floor(ex),y:Math.floor(ey),side:0,clear:true};
+    }
+    lineClear(x1,y1,x2,y2,ignoreEnd=false){
+      return !this._gridHit(x1,y1,null,x2,y2,null,0,ignoreEnd?{x:Math.floor(x2),y:Math.floor(y2)}:null);
+    }
+    _verticalClear(x1,y1,z1,x2,y2,z2,radius=0){
+      return !this._gridHit(x1,y1,z1,x2,y2,z2,radius);
     }
     _overlapHeight(a,b,x=a.x,y=a.y){const az=this._bodyBottom(a,x,y),bz=this._bodyBottom(b);return az<this._bodyHeight(b)+bz-.02&&bz<this._bodyHeight(a)+az-.02;}
     _blockedByActor(x,y,radius,ignore=null){
@@ -400,7 +458,8 @@
         moved+=Math.hypot(actor.x-ox,actor.y-oy);
       }if(!actor.flying)actor.z=this.floorAt(actor.x,actor.y);if(actor===player){if(blockedX)actor.vx=0;if(blockedY)actor.vy=0;}return moved;
     }
-    resetMotion(){const p=this.state.player;p.vx=0;p.vy=0;p.moving=0;p.coastTime=0;p.sawActive=0;}
+    releaseFire(){const p=this.state.player;p.firing=0;p.sawActive=0;}
+    resetMotion(){const p=this.state.player;p.vx=0;p.vy=0;p.moving=0;p.coastTime=0;p.sawHit=0;this.releaseFire();}
     /* SEARCH ANCHOR: TEDOOM_CLASSIC_MOMENTUM */
     _movePlayer(dt,input){
       const p=this.state.player,forward=clamp(finite(input.forward),-1,1),strafe=clamp(finite(input.strafe),-1,1);
@@ -416,22 +475,68 @@
       if(!active&&(p.coastTime>=COAST_DURATION||Math.hypot(p.vx,p.vy)<.025)){p.vx=0;p.vy=0;}
       const moved=this._move(p,dx,dy,.22,true);p.walkDistance+=moved;p.moving=moved/dt;
     }
-    selectWeapon(slot){const p=this.state.player;if(this.state.phase!=='playing'||this.state.finisher||!p.owned.includes(slot)||!WEAPONS[slot]||(p.chargeTime>0&&slot!==p.chargeWeapon))return false;if(p.weapon!==slot){p.weapon=slot;p.weaponCooldown=Math.max(p.weaponCooldown,.28);p.fireAnim=0;p.sawActive=0;}return true;}
-    _shotTarget(angle,range,assist=0){
-      const p=this.state.player,wall=this.trace(p.x,p.y,angle,range).distance,dx=Math.cos(angle),dy=Math.sin(angle);let target=null,best=wall;
-      for(const e of [...this.state.enemies,...this.state.barrels]){
-        if(e.hp<=0)continue;const ex=e.x-p.x,ey=e.y-p.y,along=ex*dx+ey*dy;if(along<0||along>range+e.radius)continue;
-        const across=Math.abs(ex*dy-ey*dx),radius=e.radius+Math.min(.24,along*assist);if(across>radius)continue;
-        const distance=along-Math.sqrt(Math.max(0,radius*radius-across*across));if(distance<best&&this._verticalClear(p.x,p.y,p.z+.78,e.x,e.y,this._aimZ(e))){best=distance;target=e;}
-      }return target;
+    selectWeapon(slot){const p=this.state.player;if(this.state.phase!=='playing'||this.state.finisher||!p.owned.includes(slot)||!WEAPONS[slot]||(p.chargeTime>0&&slot!==p.chargeWeapon))return false;if(p.weapon!==slot){this.releaseFire();p.weapon=slot;p.weaponCooldown=Math.max(p.weaponCooldown,.28);p.fireAnim=0;p.lastShotTime=null;p.sawHit=0;}return true;}
+    _firstImpact(ax,ay,az,bx,by,bz,radius,source=null){
+      const {player,enemies,barrels}=this.state;
+      let hit=this._gridHit(ax,ay,az,bx,by,bz,radius);
+      const left=Math.min(ax,bx),right=Math.max(ax,bx),top=Math.min(ay,by),bottom=Math.max(ay,by);
+      const test=target=>{
+        if(target.hp<=0||target.id===source)return;
+        const r=radius+(target===player?.22:target.radius);
+        if(target.x<left-r||target.x>right+r||target.y<top-r||target.y>bottom+r)return;
+        const base=this._bodyBottom(target);
+        const t=segmentBody(ax,ay,az,bx,by,bz,target.x,target.y,r,base-radius,base+this._bodyHeight(target)+radius);
+        if(t!==null&&(!hit||t<hit.t))hit={type:target===player?'player':target.type,target,t};
+      };
+      if(source!==null)test(player);
+      for(const e of enemies)test(e);
+      for(const b of barrels)test(b);
+      return hit;
     }
-    _fire(aimAssist=false){
+    _aimShot(angle,range,assist,radius=0){
+      const {player:p,enemies,barrels}=this.state,z=p.z+.78,dx=Math.cos(angle),dy=Math.sin(angle);
+      let best=Infinity,heading=angle,slope=0;
+      for(const e of enemies.concat(barrels)){
+        if(e.hp<=0)continue;
+        const ex=e.x-p.x,ey=e.y-p.y,along=ex*dx+ey*dy,cross=ey*dx-ex*dy,r=e.radius+radius;
+        if(along<0||along-r>Math.min(range,best)||Math.abs(cross)>r+Math.min(.24,along*assist))continue;
+        // Assist steers the actual ray just inside the target. Never enlarge
+        // a hitbox across a corner or test a different line from the shot.
+        let a=angle;
+        if(Math.abs(cross)>r)a=Math.atan2(ey,ex)-Math.sign(cross)*Math.asin((r-.001)/Math.hypot(ex,ey));
+        const ux=Math.cos(a),uy=Math.sin(a),distance=ex*ux+ey*uy,bottom=this._bodyBottom(e),height=this._bodyHeight(e);
+        // Keep the normal aim point. An exposed upper torso is a second
+        // option above low cover, including a partially sunken door.
+        for(const aimZ of [this._aimZ(e),bottom+height*.76]){
+          const pitch=(aimZ-z)/Math.max(.3,distance);
+          const t=segmentBody(p.x,p.y,z,p.x+ux*range,p.y+uy*range,z+pitch*range,e.x,e.y,r,bottom-radius,bottom+height+radius);
+          if(t===null||t*range>=best)continue;
+          const d=t*range;
+          if(!this._verticalClear(p.x,p.y,z,p.x+ux*d,p.y+uy*d,z+pitch*d,radius))continue;
+          heading=a;slope=pitch;best=d;break;
+        }
+      }
+      return {heading,slope};
+    }
+    _shotTarget(angle,range,assist=0){
+      const p=this.state.player,z=p.z+.78,{heading,slope}=this._aimShot(angle,range,assist);
+      const hit=this._firstImpact(p.x,p.y,z,p.x+Math.cos(heading)*range,p.y+Math.sin(heading)*range,z+slope*range,0);
+      return hit?.target||null;
+    }
+    _recordShot(slot){
+      const s=this.state,p=s.player;
+      p.lastShotTime=s.time;p.fireAnim=WEAPONS[slot].animation;s.stats.shots++;
+    }
+    _fire(aimAssist=false,overrun=null){
       const p=this.state.player,spec=WEAPONS[p.weapon];if(this.state.finisher||p.weaponCooldown>1e-7||p.chargeTime>0)return;
-      const cost=p.weapon===8&&p.unlimited?0:spec.cost||1;if(spec.pool&&p.ammo[spec.pool]<cost){p.weaponCooldown=.38;p.sawActive=0;p.face='empty';p.faceTime=.65;this.emit('empty',{weapon:p.weapon,cost});return;}
-      if(spec.pool)p.ammo[spec.pool]-=cost;p.weaponCooldown=spec.interval;
+      const cost=p.weapon===8&&p.unlimited?0:spec.cost||1;if(spec.pool&&p.ammo[spec.pool]<cost){this.releaseFire();p.weaponCooldown=.38;p.face='empty';p.faceTime=.65;this.emit('empty',{weapon:p.weapon,cost});return;}
+      if(spec.pool)p.ammo[spec.pool]-=cost;
+      // Only step supplies a held trigger. A direct shot or an exhausted pool ends the sequence.
+      p.firing=overrun!==null&&(!spec.pool||p.ammo[spec.pool]>=cost)?p.weapon:0;
+      p.weaponCooldown=spec.interval-(overrun??0);
       if(p.weapon===7){p.chargeTime=spec.charge;p.chargeWeapon=7;p.chargeAimAssist=aimAssist;p.fireAnim=0;this.emit('bfgCharge',{x:p.x,y:p.y,z:p.z+.78,weapon:7,duration:spec.charge});return;}
-      p.fireAnim=spec.animation;if(p.weapon===8)p.sawActive=.16;
-      if(p.face!=='hurt'&&p.face!=='heal'){p.face='fire';p.faceTime=.22;}this.state.stats.shots++;
+      this._recordShot(p.weapon);if(p.weapon===8)p.sawActive=.16;
+      if(p.face!=='hurt'&&p.face!=='heal'){p.face='fire';p.faceTime=.22;}
       if(p.weapon===4||p.weapon===6){
         this._launchPlayerProjectile(p.weapon,aimAssist);return;
       }
@@ -443,14 +548,15 @@
         hits.set(target,(hits.get(target)||0)+damage);
       }
       if(!hits.size&&spec.pool&&p.weapon!==8){
-        const hit=this.trace(p.x,p.y,p.angle,spec.range);
-        if(!hit.clear&&hit.distance>.2){
-          const dist=hit.distance-.08;
-          this.emit('spark',{x:p.x+Math.cos(p.angle)*dist,y:p.y+Math.sin(p.angle)*dist,z:p.z+.84});
+        const z=p.z+.78,dx=Math.cos(p.angle),dy=Math.sin(p.angle);
+        const hit=this._gridHit(p.x,p.y,z,p.x+dx*spec.range,p.y+dy*spec.range,z);
+        if(hit&&hit.t*spec.range>.2){
+          const dist=hit.t*spec.range-.08;
+          this.emit('spark',{x:p.x+dx*dist,y:p.y+dy*dist,z});
         }
       }
       this.emit(p.weapon===1?'melee':'shot',{x:p.x,y:p.y,z:p.z+.78,weapon:p.weapon,hit:hits.size>0});if(hits.size)this.state.stats.hits++;
-      if(p.weapon===8&&hits.size)this.emit('sawHit',{x:p.x,y:p.y,z:p.z+.78,weapon:8});
+      if(p.weapon===8&&hits.size){p.sawHit=.085;this.emit('sawHit',{x:p.x,y:p.y,z:p.z+.78,weapon:8});}
       for(const [target,damage]of hits){
         if(target.type==='barrel'){this._damageBarrel(target,damage);continue;}
         this._damageEnemy(target,damage);
@@ -463,14 +569,14 @@
     }
     _launchPlayerProjectile(slot,aimAssist=false){
       const p=this.state.player,spec=WEAPONS[slot],type=slot===4?'rocket':slot===6?'plasma':'bfg',speed=slot===4?10.5:slot===6?15:9;
-      const target=this._shotTarget(p.angle,spec.range,aimAssist?.04:.012),z=p.z+.78,distance=target?Math.max(.3,Math.hypot(target.x-p.x,target.y-p.y)):1;
-      const vz=target?(this._aimZ(target)-z)/distance*speed:0;
-      this.state.projectiles.push({id:'p'+(++this._seq),type,owner:'player',x:p.x,y:p.y,z,vx:Math.cos(p.angle)*speed,vy:Math.sin(p.angle)*speed,vz,radius:slot===7?.22:slot===6?.10:.12,life:slot===6?2.2:4,damage:spec.damage,blastRadius:slot===7?4:slot===4?2.8:0,slow:0});
+      const radius=slot===7?.22:slot===6?.10:.12,z=p.z+.78;
+      const {heading,slope}=this._aimShot(p.angle,spec.range,aimAssist?.04:.012,radius);
+      this.state.projectiles.push({id:'p'+(++this._seq),type,owner:'player',x:p.x,y:p.y,z,vx:Math.cos(heading)*speed,vy:Math.sin(heading)*speed,vz:slope*speed,radius,life:slot===6?2.2:4,damage:spec.damage,blastRadius:slot===7?4:slot===4?2.8:0,slow:0});
       this.emit('shot',{x:p.x,y:p.y,z,weapon:slot,hit:false});if(slot===4)this.emit('rocket',{x:p.x,y:p.y,z,weapon:4});
     }
     _updateCharge(dt){
       const p=this.state.player;if(p.chargeTime<=0)return;p.chargeTime=Math.max(0,p.chargeTime-dt);
-      if(p.chargeTime<=1e-7){const assist=p.chargeAimAssist;p.chargeTime=0;p.chargeWeapon=0;p.chargeAimAssist=false;p.fireAnim=WEAPONS[7].animation;p.face='fire';p.faceTime=.35;this.state.stats.shots++;this._launchPlayerProjectile(7,assist);}
+      if(p.chargeTime<=1e-7){const assist=p.chargeAimAssist;p.chargeTime=0;p.chargeWeapon=0;p.chargeAimAssist=false;this._recordShot(7);p.face='fire';p.faceTime=.35;this._launchPlayerProjectile(7,assist);}
     }
     _damageEnemy(e,amount,finisherImpact=false){
       if(e.hp<=0||(e.type==='boss'&&e.finisherReady&&!finisherImpact))return;
@@ -505,11 +611,11 @@
       for(const e of s.enemies){
         const boss=e.type==='boss';if(e.hp<=0||(boss?!e.finisherReady:e.state!=='stagger'||e.staggerTime<=0))continue;const d=Math.hypot(e.x-p.x,e.y-p.y),dz=this._aimZ(e)-(p.z+.85);
         if(d>Math.min(best,boss?2.25:1.8)||Math.abs(dz)>1.35||Math.hypot(d,dz)>(boss?2.55:1.95)||Math.abs(angleDiff(Math.atan2(e.y-p.y,e.x-p.x)-p.angle))>.75)continue;
-        if(this._verticalClear(p.x,p.y,p.z+.85,e.x,e.y,this._aimZ(e))){target=e;best=d;}
+        if(this.lineClear(p.x,p.y,e.x,e.y)&&this._verticalClear(p.x,p.y,p.z+.85,e.x,e.y,this._aimZ(e))){target=e;best=d;}
       }return target;
     }
     startFinisher(){
-      const e=this.finisherTarget();if(!e)return false;const s=this.state,p=s.player,boss=e.type==='boss',profile=bossOf(s);this.resetMotion();p.fireAnim=0;p.sawActive=0;
+      const e=this.finisherTarget();if(!e)return false;const s=this.state,p=s.player,boss=e.type==='boss',profile=bossOf(s);this.resetMotion();p.fireAnim=0;p.lastShotTime=null;
       s.finisher={enemyId:e.id,enemyType:e.type,x:e.x,y:e.y,z:e.z,elapsed:0,duration:boss?2.2:FINISHER_DURATION,impactTime:boss?1.18:FINISHER_IMPACT,impactDone:false,boss,variant:boss?profile.variant:e.flying?'air':'ground'};
       this.emit('finisherStart',{enemyId:e.id,enemyType:e.type,x:e.x,y:e.y,z:this._aimZ(e),duration:s.finisher.duration,impactTime:s.finisher.impactTime,boss,bossName:boss?profile.name:undefined,variant:s.finisher.variant});return true;
     }
@@ -577,15 +683,19 @@
     }
     _projectile(e,type,offset=0,lockedAngle=null){
       const spec=ENEMY[e.type],p=this._target(e),angle=(lockedAngle===null?Math.atan2(p.y-e.y,p.x-e.x):lockedAngle)+offset,speed=spec.projectile||4.8;
-      const x=e.x+Math.cos(angle)*(e.radius+.14),y=e.y+Math.sin(angle)*(e.radius+.14);if(!this.isWalkable(x,y,.07))return;
+      const radius=type==='bag'?.17:['fireball','cacoBall','baronBall'].includes(type)?.18:.1;
+      let x=e.x+Math.cos(angle)*(e.radius+.14),y=e.y+Math.sin(angle)*(e.radius+.14);
+      // A muzzle against cover must neither skip the obstruction nor use the
+      // walkability gate. Start inside the shooter if the offset isn't clear.
+      if(this._firstImpact(e.x,e.y,this._aimZ(e),x,y,this._aimZ(e),radius,e.id)){x=e.x;y=e.y;}
       const z=this._aimZ(e),vz=(p.z+.65-z)/Math.max(.3,Math.hypot(p.x-x,p.y-y))*speed;
-      this.state.projectiles.push({id:'p'+(++this._seq),type,owner:'enemy',source:e.id,target:p.id||null,seek:e.type==='skeleton'&&e.attackCount%2===1,x,y,z,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,vz,radius:type==='bag'?.17:['fireball','cacoBall','baronBall'].includes(type)?.18:.1,life:4.4,damage:e.type==='boss'?11:spec.damage,slow:type==='bag'?1.4:0});
+      this.state.projectiles.push({id:'p'+(++this._seq),type,owner:'enemy',source:e.id,target:p.id||null,seek:e.type==='skeleton'&&e.attackCount%2===1,x,y,z,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,vz,radius,life:4.4,damage:e.type==='boss'?11:spec.damage,slow:type==='bag'?1.4:0});
       this.emit(type,{x:e.x,y:e.y,z,enemyType:e.type});
     }
     _target(e){
       if(e.rivalUntil>this.state.time){
         const rival=this.state.enemies.find(a=>a.id===e.rival&&a.hp>0);
-        if(rival&&this.lineClear(e.x,e.y,rival.x,rival.y))return rival;
+        if(rival&&this._verticalClear(e.x,e.y,this._aimZ(e),rival.x,rival.y,this._aimZ(rival)))return rival;
       }
       return this.state.player;
     }
@@ -765,14 +875,8 @@
           const turn=a+clamp(angleDiff(to-a),-dt*1.2,dt*1.2),speed=Math.hypot(bullet.vx,bullet.vy);
           bullet.vx=Math.cos(turn)*speed;bullet.vy=Math.sin(turn)*speed;
         }
-        const ax=bullet.x,ay=bullet.y,az=finite(bullet.z,this.floorAt(bullet.x,bullet.y)+.78),nx=ax+bullet.vx*dt,ny=ay+bullet.vy*dt,nz=az+finite(bullet.vz)*dt,span=Math.hypot(nx-ax,ny-ay),angle=Math.atan2(bullet.vy,bullet.vx);
-        const wall=this.trace(ax,ay,angle,span),wallT=span>0?clamp(wall.distance/span,0,1):1;let impact=wall.clear?null:{type:'wall',t:wallT};
-        // Projectiles also collide with the actual sector floor and ceiling, not just map walls.
-        const steps=Math.max(1,Math.ceil(span/.10));for(let i=1;i<=steps;i++){const t=i/steps;if(impact&&t>=impact.t)break;const x=ax+(nx-ax)*t,y=ay+(ny-ay)*t,z=az+(nz-az)*t;
-          if(z-bullet.radius<this.floorAt(x,y)||z+bullet.radius>this.ceilingAt(x,y)){impact={type:'sector',t:Math.max(0,(i-.15)/steps)};break;}
-        }
-        const targets=bullet.owner==='player'?[...s.enemies.filter(e=>e.hp>0),...s.barrels.filter(b=>b.hp>0)]:[p,...s.enemies.filter(e=>e.hp>0&&e.id!==bullet.source),...s.barrels.filter(b=>b.hp>0)];
-        for(const target of targets){const bottom=this._bodyBottom(target),t=segmentBody(ax,ay,az,nx,ny,nz,target.x,target.y,bullet.radius+(target===p?.22:target.radius),bottom-bullet.radius,bottom+this._bodyHeight(target)+bullet.radius);if(t!==null&&(!impact||t<impact.t))impact={type:target===p?'player':target.type,target,t};}
+        const ax=bullet.x,ay=bullet.y,az=finite(bullet.z,this.floorAt(bullet.x,bullet.y)+.78),nx=ax+bullet.vx*dt,ny=ay+bullet.vy*dt,nz=az+finite(bullet.vz)*dt,span=Math.hypot(nx-ax,ny-ay);
+        const impact=this._firstImpact(ax,ay,az,nx,ny,nz,bullet.radius,bullet.owner==='player'?null:bullet.source??'');
         if(impact){
           const t=Math.max(0,impact.t-.015/(span||1));bullet.x=ax+(nx-ax)*t;bullet.y=ay+(ny-ay)*t;bullet.z=az+(nz-az)*t;bullet.life=0;
           if(bullet.type==='rocket'||bullet.type==='bfg'){const hits=this._explode(bullet.x,bullet.y,bullet.damage,bullet.blastRadius||2.8,bullet.type==='bfg'?'bfgExplosion':'explosion',bullet.z);if(hits)s.stats.hits++;}
@@ -1085,6 +1189,9 @@
       delete s.explored;delete s.hazards;
       this.state={...s,layout:base.layout,map,decor:base.decor,theme:m.theme,levelName:m.name,levelIndex:m.index,bossName:base.bossName};
       this._indexDoors();this._rng=snapshot.rng;this._seq=snapshot.seq;
+      // Older v5 saves only carried the animation timer. Input itself never survives loading.
+      p.firing=0;p.sawHit=clamp(finite(p.sawHit),0,.085);
+      if(!Number.isFinite(p.lastShotTime)||p.lastShotTime>s.time)p.lastShotTime=p.fireAnim>0?s.time-WEAPONS[p.weapon].animation+p.fireAnim:null;
       this._refreshObjectives();this._mechanisms(0,true);p.z=this.floorAt(p.x,p.y);
       if(s.doors.some(d=>d.open<.85&&Math.floor(p.x)===d.x&&Math.floor(p.y)===d.y))return false;
       this._events=[];this._checkpoint=this._snapshot();return true;
@@ -1109,15 +1216,19 @@
       if(this.state.phase!=='playing')return this.state;dt=clamp(finite(dt),0,.05);if(dt<=0)return this.state;
       const s=this.state,p=s.player;s.time+=dt;this._flowAge+=dt;
       if(s.finisher){this._updateFinisher(dt);this._useHeld=!!input.use;this._finishHeld=!!input.finish;return s;}
-      for(const key of['hurt','heal','fireAnim','weaponCooldown','sawActive','slow','invulnerable','faceTime','suit','god','invisible','visor','padLock'])p[key]=Math.max(0,p[key]-dt);if(p.faceTime<=0)p.face='normal';
-      if(!input.fire||p.weapon!==8||!p.unlimited&&p.ammo.fuel<=0)p.sawActive=0;
+      if(!input.fire||p.firing!==p.weapon)this.releaseFire();
+      // dt is capped below every weapon interval. Carry only this frame's excess,
+      // never idle time, and leave shot effects on the actual launch clock.
+      const overrun=p.firing&&p.weaponCooldown>0?Math.max(0,dt-p.weaponCooldown):0;
+      for(const key of['hurt','heal','fireAnim','weaponCooldown','sawActive','sawHit','slow','invulnerable','faceTime','suit','god','invisible','visor','padLock'])p[key]=Math.max(0,p[key]-dt);if(p.faceTime<=0)p.face='normal';
       p.angle=angleDiff(p.angle+clamp(finite(input.turn),-Math.PI,Math.PI));if(input.weapon)this.selectWeapon(input.weapon);
       if(input.finish&&!this._finishHeld)this.startFinisher();this._finishHeld=!!input.finish;
       if(input.use&&!this._useHeld)this.use();this._useHeld=!!input.use;if(s.phase!=='playing'||s.finisher)return s;
       this._mechanisms(dt);this._movePlayer(dt,input);
-      this._updateCharge(dt);
-      if(input.fire)this._fire(!!input.aimAssist);
+      // Everyone fires through the aperture that will be rendered this tick.
       for(const d of s.doors)if(d.targetOpen&&d.open<1){const before=d.open;d.open=Math.min(1,d.open+dt*1.55);if(before<.85&&d.open>=.85)this._flowAge=1;}
+      this._updateCharge(dt);
+      if(input.fire)this._fire(!!input.aimAssist,overrun);
       if(s.phase!=='playing')return s;this._pickupItems();this._updateProgress();this._updateEnemies(dt);this._updateProjectiles(dt);this._updateHazard(dt);
       if((this._revealTimer-=dt)<=0){this._explore();this._revealTimer=.2;}return s;
     }

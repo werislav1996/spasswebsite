@@ -10,6 +10,12 @@ Am Titelbild eine Episode wählen und ein neues Spiel starten. Die drei Episoden
 
 Die oberste Zeile nennt die offenen Ziele. Sammle die farbigen Karten ein, betätige die bezeichneten Konsolen und tritt auf Pfotenplatten. Benannte Wachen gehören zum Auftrag. Übrige Gegner dürfen überleben. Am Ende vor den Napf treten und ihn benutzen. Erschöpfte Bosse brauchen einen Finisher aus der Nähe. In Dianas und Martins letzten Arenen zuerst die leuchtenden Kerne zerstören, damit sich der Kampf beenden lässt.
 
+### Durch die Tür feuern
+
+Öffne im Hangar das Tor zum Toxinwerk und bleib zunächst seitlich neben der Öffnung. Unter der Hubtür siehst du zuerst die Beine. Bei einer versenkten Wand wird der Blick von oben frei. Wenn die Schussbahn durch die Lücke passt, kannst du schon treffen, bevor du hindurchlaufen kannst. Das gilt auch für die Gegenseite. Eine Plasmakugel braucht mehr Platz als ein Pistolenschuss. Ein schliessendes Zeitschott kann ein fliegendes Geschoss noch abfangen.
+
+Der Strich am gewählten Waffenplatz füllt sich bis zum nächsten Schuss. Gold bedeutet bereit, Rot bedeutet zu wenig Munition. Die Gatling läuft nach dem Loslassen kurz aus. Bei der Säge spürst du den Kontakt am zurückweichenden Griff und hörst einen dumpfen Schlag. Die BFG zieht die 40 Zellen beim Ladebeginn ab und feuert nach 0,60 Sekunden. [Bildfolgen und Messwerte](TESTS.md#tueren-und-feuerfolge) zeigen den Ablauf.
+
 ### Was der erste Kampf verrät
 
 In E1M1, E2M1 und E3M3 kündigt die Zeile unter der Lebensleiste die ersten drei Angriffe an. Die Gegner holen länger aus. In der anschliessenden Pause richten direkte Treffer mit der Pistole oder Flinte 20 % mehr Schaden an.
@@ -126,6 +132,12 @@ Die Migration liest `tedoom.settings.v1`, `tedoom.best.v4` und den verpackten Ko
 - [model.js](model.js) enthält die ursprünglichen drei Grundrisse, Kollision, Bewegung, Kampf, Schalter, Statistik und Speicherprüfung. `nextMission` wählt die nächste ID. `_restore` baut statische Geometrie neu auf und stellt den gespeicherten Simulationszustand wieder her.
 - [art.js](art.js) zeichnet eigene Ausrüstung, Figuren, Requisiten, Flintenanimation und Episodenmotive auf Canvas. Bestehende Körper- und Waffenatlanten, persönliche Porträts, Teds Gesichtsbilder und Finisher liegen im eingebetteten Paket der HTML-Datei. Die neuen Figuren kombinieren diese Vorlagen mit gezeichneten Bauteilen, Posen und Effekten. Blickwechsel nutzen teils gespiegelte Posen.
 - Raycaster, HUD, Eingabe und Web-Audio bleiben im HTML. Bei anhaltend niedriger Bildrate in grossen Kämpfen kann der Raycaster die Welt zeitweise mit 320 Pixeln Breite darstellen. Die Statusleiste bleibt unabhängig davon. Nach drei ruhigen Sekunden oder einem Kartenwechsel gilt wieder die normale Breite. Die Musik kombiniert eigene synthetische Instrumente mit Episodenmotiven, treibenden und ruhigen Folgen sowie eigenen Sequenzen für Titel, Geheimkarten, Bosse und Abschluss.
+
+### Sicht, Treffer und Waffenzeit
+
+`TedoomModel.doorOpening` berechnet den freien Höhenbereich aus den aktuellen Sektorhöhen. `drawWorld` zeichnet die Vorderseite und die bewegliche Ober- oder Unterseite eines Türblatts. `drawObject` schneidet verdeckte Pixel auch zwischen zwei sichtbaren Streifen aus. Im Modell prüft `_gridHit` den Eintritt und Austritt jeder durchquerten Zelle. `_firstImpact` vergleicht den frühesten Kontakt mit dem Sektor und den Körpern. Die 85-Prozent-Schwelle bleibt für Bewegung, Wegsuche, Interaktionen und die Prüfung der Spielerposition beim Laden erhalten.
+
+Beim Halten derselben Waffe verrechnet `step` den im aktuellen Bild überschrittenen Zeitanteil mit der nächsten Sperrzeit. Pro Bild vergehen höchstens 50 ms Spielzeit. `lastShotTime` hält den wirklichen Abgabezeitpunkt für die Animation fest. Loslassen, Pause, Wechsel, Finisher, leerer Vorrat und Laden unterbrechen die Serie. Beide Flinten teilen sich die Zeitmarken für ihre Mechanik und den Ton in `TedoomArt.reload`.
 
 ### Planzeichen
 

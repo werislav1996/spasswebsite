@@ -16,25 +16,33 @@ globalThis.TedoomArt=(()=>{
   function ted(g,r,x,y,w,frame=0){
     const a=r.images.tedExpressions;g.drawImage(a,frame%3*a.width/3,Math.floor(frame/3)*a.height/2,a.width/3,a.height/2,x,y,w,w);
   }
-  function gun(r,state,opts,age){
-    const p=state.player,t=p.weapon===9&&p.fireAnim>0?1.48-p.fireAnim:2;
-    const open=clamp((t-.17)/.22)*clamp((1.32-t)/.22),eject=clamp((t-.35)/.4),load=clamp((t-.68)/.33);
+  // The receiver, both cartridges and Web Audio use these same cues, in seconds.
+  const reload={back:.32,forward:.52,break:.25,eject:[.43,.51],seat:[.83,.97],close:1.19};
+  function gun(r,state,opts,pose){
+    const {elapsed:t,drop,recoil:kick}=pose;
+    const ease=n=>{const u=clamp(n);return u*u*(3-2*u);};
+    const open=ease((t-reload.break+.12)/.22)*ease((reload.close+.13-t)/.22);
     const phase=t<.13?'fire':t<.35?'break':t<.68?'eject':t<1.1?'load':t<1.32?'close':'idle';
-    const w=r.width,h=r.height,size=Math.min(w*.73,h*.92),kick=opts.reducedMotion?0:Math.exp(-t*12)*13;
+    const w=r.width,h=r.height,size=Math.min(w*.73,h*.92);
     const g=r.g,{box,path,oval,rod}=ink(g);
-    g.save();g.translate(w/2+(opts.reducedMotion?0:Math.sin(r.walkClock)*r.motionAmount*3),h);
-    g.scale(size/160,size/160);g.translate(-80,kick+(age>=0&&age<.28?Math.max(0,1-Math.abs(age-.12)/.15)*80:0));
-    const muzzle=-61+open*30,hinge=-19-open*18;
+    g.save();g.translate(w/2+(opts.reducedMotion?0:Math.sin(r.walkClock)*r.motionAmount*2),h);
+    g.scale(size/160,size/160);g.translate(-80,kick+drop*.625);
+    // Project the two ends of the barrel pair about the fixed pin under the chambers.
+    const pin=-29,muzzle=pin-32+open*23,hinge=pin+10-open*13;
+    const load=ease((t-.68)/(reload.seat[1]-.68)),grip=load*ease((1.17-t)/.20);
+    let seated=0;
     function paw(x,y,flip=false){
       g.save();g.translate(x,y);if(flip)g.scale(-1,1);
-      g.drawImage(r.weaponFrames[0][0],0,128,121,128,-30,-6,54,65);g.restore();
+      if(r.weaponFrames[0])g.drawImage(r.weaponFrames[0][0],0,128,121,128,-30,-6,54,65);
+      else r.pawHand(g,0,13,.55);
+      g.restore();
     }
     const shell=(x,y,angle,spent)=>{
       g.save();g.translate(x,y);g.rotate(angle);
       box(-5,-14,10,18,'#290f0b');box(-4,-13,8,15,spent?'#843320':'#d32f15');box(-3,-12,2,13,'#ff8b40');
       box(-5,0,10,4,'#bd7832');box(-4,1,8,1,ivory);oval(0,4,5,2,gold);oval(0,4,1.6,1,iron);g.restore();
     };
-    if(phase==='fire'&&!opts.reducedMotion){
+    if(phase==='fire'&&t<.075&&!opts.reducedMotion){
       for(const x of [72,88])for(const [radius,col] of [[29,'#de420c'],[21,'#ff9b16'],[13,'#fff4ac']]){
         const points=[];for(let i=0;i<20;i++){const a=i*Math.PI/10,k=radius*(i%2?.38:1);
           points.push(x+Math.cos(a)*k,muzzle-8+Math.sin(a)*k*1.32);}
@@ -45,7 +53,10 @@ globalThis.TedoomArt=(()=>{
     path('#32170c',51,-4,59,-40,100,-40,109,-4,110,15,50,15);
     for(let i=0;i<8;i++)rod(57,-26+i*4,103,-26+i*4,2,i%2?'#a35c29':'#653314');
     for(const sign of [-1,1]){
-      const x=80+8*sign,b=80+12*sign;
+      const x=80+8*sign,b=80+12*sign,index=sign<0?0:1;
+      const eject=clamp((t-reload.eject[index])/.23),insert=ease((t-reload.seat[index]+.15)/.15);
+      const loaded=t<reload.eject[index]||t>=reload.seat[index];
+      if(loaded)seated++;
       const steel=['#19161a','#484044','#8b8780','#d4cbbc','#817d7c','#524d50','#36333a','#17151a'];
       for(let i=0;i<8;i++)path(steel[i],x-8+i*2,muzzle,x-6+i*2,muzzle,b-12+i*3+3,hinge+7,b-12+i*3,hinge+7);
       rod(x-6,muzzle,x+6,muzzle,1,'#cfb894');
@@ -56,9 +67,9 @@ globalThis.TedoomArt=(()=>{
       }
       if(open>.12){
         oval(b,hinge,12,3+9*open,'#99928a');oval(b,hinge,10,2+8*open,iron);oval(b,hinge,8,1+7*open,'#100b09');
-        if(eject===0||load>=.97){oval(b,hinge,8,7*open,gold);oval(b,hinge,3,3,'#6b4934');}
-        if(eject>0&&eject<1)shell(b+sign*49*eject,hinge-59*eject+86*eject*eject,sign*eject*5,true);
-        if(t>=.68&&load<.97)shell(b+(1-load)*42,hinge+33*(1-load),.7*(1-load),false);
+        if(loaded){oval(b,hinge,8,7*open,gold);oval(b,hinge,3,3,'#6b4934');}
+        if(eject>0&&eject<1&&!opts.reducedMotion)shell(b+sign*60*eject,hinge-95*eject+146*eject*eject,sign*eject*5,true);
+        if(insert>0&&!loaded)shell(b+(1-insert)*(opts.reducedMotion?0:33),hinge+40*(1-insert),.65*(1-insert),false);
       }
     }
     box(78,muzzle-2,4,4,'#2f2020');box(79,muzzle-3,2,2,'#ff5825');
@@ -70,8 +81,9 @@ globalThis.TedoomArt=(()=>{
       box(x-3,y+5,7,1,'#221513');box(x-3,y+6,7,1,'#b1a393');
     }
     r.pawIcon(g,80,-8+open*16,5,gold);
-    paw(116-load*(t<1.12?23:0),-22-(t<1.12?load*11:0),true);
-    g.restore();r.lastWeaponPose={slot:9,frame:phase,open,eject,load,elapsed:t,recoil:kick,raster:true};
+    paw(116-grip*16,-22-grip*8,true);
+    g.restore();
+    Object.assign(pose,{frame:phase,open,eject:clamp((t-reload.eject[0])/.31),load,seated});
   }
   // Original portraits and pose anchors stay in the source frame. Extra armour
   // sits behind the portrait, with separate layers for the three finales.
@@ -483,5 +495,5 @@ globalThis.TedoomArt=(()=>{
     }
     g.restore();
   }
-  return {gun,creature,prop,heights,landscape};
+  return {gun,reload,creature,prop,heights,landscape};
 })();
