@@ -1,3 +1,4 @@
+import {playThrough} from '../tools/driver.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../combat/game.js';
@@ -89,9 +90,11 @@ test('Waffe nur bei Kontakt verbrauchen, Station und Tore reagieren auf erreicht
     for(let i=0;i<limit;i++){
       const body=g.spawn(0,[0,5]);g.strike(body,'light',200,0,0,.2,0);
     }
-    steps(g,10);assert.equal(g.unlocked,j+1);
+    steps(g,10);assert.equal(g.unlocked,j);
+    // Nur in diesem isolierten Schwelltest die Ortsbedingung separat bestätigen.
+    g.district.cleared=true;steps(g,1);assert.equal(g.unlocked,j+1);
   }
-  assert.ok(g.bossReady&&g.floor.open);
+  assert.ok(!g.bossReady&&g.floor.open);
   const resume=new Game({checkpoint:g.checkpoint});assert.ok(resume.bossReady);
 });
 
@@ -114,7 +117,7 @@ test('Prop-Ketten treffen nur aktive Gegner und geben während des Abklingens ke
 test('Schwellen, beide Bossphasen, Abschluss und Einmaligkeit bei normalen Eingaben',()=>{
   let ends=0,phase2=false;
   const g=new Game({},(type,d)=>{if(type==='end')ends++;if(type==='phase'&&d.phase===2)phase2=true;});
-  for(let i=0;i<60*120&&g.phase==='play';i++)g.step(dt,{light:true,special:g.player.energy===100,boss:g.bossReady});
+  assert.equal(playThrough(g,'high'),'');
   assert.equal(g.unlocked,5);assert.ok(phase2);assert.equal(g.phase,'win');assert.equal(g.stats.bosses,1);
   steps(g,20,{boss:true});assert.equal(ends,1);
 });

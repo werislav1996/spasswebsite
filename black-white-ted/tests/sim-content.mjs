@@ -1,3 +1,4 @@
+import {playThrough} from '../tools/driver.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {Game,heroes,enemies,weapons,challenges} from '../combat/game.js';
@@ -55,7 +56,7 @@ for(let hero=0;hero<4;hero++)test(heroes[hero].name+' erreicht und besiegt alle 
   const times=[];
   for(let level=0;level<8;level++){
     const phases=[],g=new Game({hero,level,difficulty:1},(name,d)=>{if(name==='phase')phases.push(d.phase);});
-    for(let i=0;i<60*120&&g.phase==='play';i++)g.step(dt,auto(g,i));
+    assert.equal(playThrough(g),'',g.plan.name+' · Fortschritt');
     times.push(Math.round(g.time));
     assert.equal(g.phase,'win',g.plan.name+' · '+g.score);
     assert.equal(g.stats.bosses,1);assert.equal(g.unlocked,5);
@@ -129,7 +130,7 @@ test('Gebremste Ragdolls haben höchstens vier aktive Gelenksätze, Treffer spre
 });
 
 
-test('Leicht und aufgeladen erreichen unabhängig die Zürcher Schwelle. Schwierige Stufen bestrafen Stillstand.',t=>{
+test('Schnell oder Schwer ohne Bewegung überspringen keine Zürcher Ortsziele.',t=>{
   for(const style of ['light','heavy']){
     const runs=[];
     for(const difficulty of [1,3]){
@@ -138,8 +139,8 @@ test('Leicht und aufgeladen erreichen unabhängig die Zürcher Schwelle. Schwier
         g.step(dt,{[style]:true,boss:g.bossReady});
         if(!unlocked&&g.bossReady)unlocked=Math.round(g.time);
       }
-      if(difficulty===1){assert.ok(unlocked);assert.equal(g.phase,'win');}
-      else assert.equal(g.phase,'loss');
+      assert.equal(unlocked,0);assert.equal(g.unlocked,0);assert.notEqual(g.phase,'win');
+      if(difficulty===3)assert.equal(g.phase,'loss');
       runs.push([unlocked,Math.round(g.time),g.player.hp].join('/'));
     }
     t.diagnostic(style+' · Schwelle/Ende/Restleben je Stufe '+runs.join(', '));

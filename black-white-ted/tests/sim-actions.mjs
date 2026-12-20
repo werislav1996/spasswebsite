@@ -72,10 +72,13 @@ test('Technikziele werten ab ihrem Start, ohne Punkte gibt es keine Freigabe',()
   const o=story.objective;
   assert.equal(o.key,'weaponHits');
   story.stats[o.key]+=o.goal;progress(story);assert.equal(story.unlocked,0);
-  story.score=story.plan.thresholds[4];progress(story);
+  story.score=story.plan.thresholds[4];progress(story);assert.equal(story.unlocked,0);
+  const go=point=>Object.assign(story.player,{x:point.x,y:point.y,z:point.z});
+  go(story.district.backup);story.step(1/60,{grab:true});
   assert.equal(story.unlocked,1);assert.equal(story.objective.key,'trapHits');
   progress(story);assert.equal(story.unlocked,1);
-  story.stats.trapHits+=story.objective.goal;progress(story);assert.equal(story.unlocked,2);
+  story.stats.trapHits+=story.objective.goal;progress(story);assert.equal(story.unlocked,1);
+  go(story.district.low);progress(story);assert.equal(story.unlocked,2);
   assert.equal(story.objective.progress,0);
   assert.equal(g.objective,null);assert.equal(p.hp,p.maxHp);
 });

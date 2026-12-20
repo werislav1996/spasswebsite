@@ -65,7 +65,10 @@ test('Greifen, Tragen, Tab-Zielwechsel, Wurf und Finisher sind unterscheidbar',(
  assert.equal(g.held,e);assert.ok(g.throwAim);
  const first=g.throwAim;g.step(step,{target:true});g.step(step);
  assert.ok(g.throwAim&&g.throwAim!==first);
- const name=hardware[g.throwAim.type].name;
+ // Der Name im HUD gehört dem sichtbaren Teil des Raums. Das Hardwareprofil
+ // kann für ganz unterschiedliche Gegenstände denselben Impuls liefern.
+ const name=g.throwAim.railName||g.throwAim.name||g.throwAim.mountName||hardware[g.throwAim.type].name;
+ assert.ok(name.length>1);
  assert.equal(contextAction(g).label,name);
  g.step(step,{grab:true});for(let i=0;i<90;i++)g.step(step);
  assert.equal(g.held,null);assert.equal(g.stats.finishers,0);

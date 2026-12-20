@@ -91,7 +91,8 @@ test('Freie Auswahl · Trotz freier Sicht wechseln Dose und Geradeausfahrt zur V
 });
 test('Die Dose fliegt über den Zürcher Wagen, das geschlossene Tor stoppt sie',()=>{
   const {g,e,p}=scene(4);
-  place(g,e,13.9,7.1);place(g,p,13.9,13.2);
+  const [x,z,,depth]=g.plan.walls.find(w=>w[5]==='luggage');
+  place(g,e,x,z-depth/2-1.35);place(g,p,x,z+depth/2+1.35);
   assert.equal(g.floor.clear(e,p),false);
   g.step(dt,{});
   assert.equal(e.variant,'lob');
