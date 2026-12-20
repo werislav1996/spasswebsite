@@ -29,6 +29,15 @@ Die gepunktete Flugbahn zeigt eine Vorschau ohne spätere Lenkeingaben. Gegner, 
 
 Im Standardgefecht steigt der See nach drei Minuten. Ab Minute vier bleiben höchstens zehn Sekunden pro Zug. Nach fünf Minuten entscheidet die Summe der verbleibenden Lebenspunkte, bei Gleichstand die Anzahl lebender Figuren. Gleichstände zählen in einer Serie nicht als Sieg. Bei Best of 3 braucht ein Team zwei Siege, bei Best of 5 drei. Mit drei oder vier Teams kann die Serie entsprechend länger dauern. «Hauptmenü» beendet die laufende Serie.
 
+## Schwingen und Landen
+
+Ein gerades Seil unter Zug kann einen Sturz noch kurz vor dem Boden abfangen. Bei einem schrägen Zug schwingst du weiter und kannst trotzdem aufschlagen. Ein durchhängendes Seil bremst den Fall nicht. Löse es mit der Feuertaste, wenn die Schwungrichtung für den nächsten Sprung stimmt. Beim erneuten Einhaken bleibt der Schwung entlang der Kreisbahn erhalten. Nach einer Landung kannst du sofort wieder abspringen.
+
+Unter «Training» kannst du zwei kurze Ausschnitte der neuen Parcours wählen. Der erste Haken sitzt schon. «Neu» oder Q startet die Übung direkt neu. Nach dem Versuch zeigt das Spiel einen Hinweis und bietet die Wiederholung an. Beide Übungen lassen die Kampagnenhaken und die Statistik unverändert. «Training starten» öffnet weiterhin das freie Training mit allen 52 Waffen.
+
+- **Kabelsalat** · Lass General Ted mit ↓ in den ersten Ring hinunter. Ziehe ihn mit ↑ wieder hoch und schwinge mit → über den rechten Schachtrand.
+- **Die obere Kammer** · Ziehe Lara mit ↑ durch Ring 3 bis ganz nach oben. Lass ↑ los. Der nächste Träger ist schon anvisiert. Löse mit der Feuertaste und drücke sie gleich wieder. Schwinge mit ↑ und → durch Ring 4, ohne auf der Insel aufzusetzen.
+
 ## Taktik und Spezialaktionen
 
 Jede Figur hat 28 gemeinsame und sechs persönliche Einträge vor Regelfiltern. Im Hauptmenü erklärt der Koffer auch die persönlichen Waffen der Gegenseite. Unter «Karte & Regeln» lässt sich die erlaubte Ausrüstung einschränken. Eine allgemein verwendbare Waffe mit unbegrenzter Munition muss verfügbar bleiben. Training und Kampagne verwenden ihre eigene Auswahl.
@@ -73,6 +82,8 @@ Der [HTML-Einstieg](../ted-wars.html) bleibt für Dateistart und statisches Host
 - [campaign.js](campaign.js) enthält die 30 stabilen Missions-IDs, feste Seeds und die Zielauswertung. [desk.js](desk.js) bedient Einsatzheft, Editor und Speicher. [party.css](party.css) ergänzt die Darstellung.
 - [art.js](art.js) zeichnet Symbole, Schauplätze und Kostüme. [replay.js](replay.js) hält bis zu 36 verkleinerte Bilder mit Angaben zu Seed, Geländegeneration und Missionsfassung. Die Wiedergabe braucht keine neue Berechnung der Karte. Beim Abspielen ruht die Simulation. Schalte die Effekte aus, um Wiederholungen zu unterdrücken.
 
-Mit `node tests/ted-wars.test.cjs` lassen sich alle 30 ursprünglichen Lösungen und die zwei neuen Seilparcours prüfen. `node tests/ted-wars-topology.test.cjs` vergleicht die Masken aus 15 Themen und je 50 Seeds in beiden Generationen.
+Bei jedem Seilschritt begrenzt `_ropeMotion` die freie Bewegung auf den Zeitpunkt, an dem das Seil straff wird. `_bodyContact` prüft die Bahn bis dorthin und jede weitere Teilstrecke gegen die aktuelle Maske. Schulter und Trefferpunkt bestimmen Länge und Zeichnung. Die feste Maskenzelle hält den Haken. Einholen und Ablassen ändern die Länge um 95 Einheiten pro Sekunde im Bereich von 36 bis 540. Ein echter Aufprall über 130 löst die Landereaktion aus, über 455 kann er bis zu 35 HP kosten.
+
+Der [Bildvergleich](Seilposen.png) zeigt Landung, Folgeabsprung, Rückwärtssalto und beide Seilzustände bei gleichen Eingaben. `node tests/ted-wars.test.cjs` prüft unter anderem die Kontaktreihenfolge, 30/60/120/144 Hz, beide Übungen, alle 30 ursprünglichen Lösungen und die zwei neuen Seilparcours. `python tests/ted-wars-browser.py` prüft Bedienung, Posen, Ton, Staub, Wiederholung und Speicher mit Playwright und lokalem Chrome. `node tests/ted-wars-topology.test.cjs` vergleicht die Masken aus 15 Themen und je 50 Seeds in beiden Generationen.
 
 Die [Waffentestmatrix](WAFFENTESTS.md) beschreibt alle 52 Einsätze, die Browserprüfungen mit Touch und ihre Grenzen. Die [Prüfnotizen vom 17. Dezember](PRUEFUNG.md) dokumentieren den früheren Stand.

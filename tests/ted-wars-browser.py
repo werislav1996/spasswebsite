@@ -1,12 +1,172 @@
 """python tests/ted-wars-browser.py. Playwright and local Chrome, isolated storage."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
+from runpy import run_path
 from threading import Thread
 from tempfile import TemporaryDirectory
 import json
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def rope_controls(browser, mobile):
+    # Same editor island, observer and real touch contacts as in the arsenal suite.
+    controls = run_path(str(ROOT / 'tests' / 'ted-wars-arsenal.browser.py'))
+    width, height = (390, 844) if mobile else (1366, 768)
+    page = browser.new_page(viewport=dict(width=width, height=height), has_touch=mobile, is_mobile=mobile)
+    page.set_default_timeout(7000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.add_init_script(f"({controls['SETUP']})()")
+    page.goto(controls['GAME'])
+    page.wait_for_selector('#startButton:enabled')
+    page.evaluate(controls['OBSERVE'])
+    press = page.tap if mobile else page.click
+    for selector in ('[data-mode=training]', '#startButton', '#arsenalButton',
+                     '#weaponGrid [data-weapon=rope]', '#equipButton'):
+        press(selector)
+    page.wait_for_function('window.roundUnderTest?.time > 0')
+    if mobile:
+        controls['tap_world'](page, 282, 275)
+        cdp = page.context.new_cdp_session(page)
+    else:
+        point = page.evaluate("""() => {
+            const r=viewUnderTest, box=r.canvas.getBoundingClientRect();
+            return [box.left+r.ox+282*r.camera.scale, box.top+r.oy+275*r.camera.scale];
+        }""")
+        page.mouse.click(*point)
+    press('#fireButton')
+    length = 'roundUnderTest.active.rope.length'
+    holds = [('ArrowUp', '#aimUpButton', -18), ('ArrowDown', '#aimDownButton', 8)]
+    if not mobile:
+        holds.append(('mouse', '#aimUpButton', -12))
+    for key, selector, delta in holds:
+        before = page.evaluate(length)
+        condition = f"u.rope.length {'<' if delta < 0 else '>'} {before + delta}"
+        if mobile:
+            controls['hold'](page, cdp, [selector], condition, cancel=delta < 0)
+        elif key == 'mouse':
+            page.hover(selector)
+            page.mouse.down()
+            page.wait_for_function(f'() => {{const u=roundUnderTest.active; return {condition};}}')
+            page.mouse.move(width / 2, height / 2)
+            page.mouse.up()
+            assert not page.locator('#controls .pressed').count()
+        else:
+            page.keyboard.down(key)
+            page.wait_for_function(f'() => {{const u=roundUnderTest.active; return {condition};}}')
+            page.keyboard.up(key)
+        released, now = page.evaluate(f'[{length}, roundUnderTest.time]')
+        page.wait_for_function('t => roundUnderTest.time > t + .15', arg=now)
+        assert page.evaluate(length) == released
+        if delta < 0:
+            assert released < before and not page.evaluate('roundUnderTest.active.grounded')
+    if mobile:
+        page.tap('#fireButton')
+    else:
+        page.keyboard.press('Space')
+    assert page.evaluate('!roundUnderTest.active.rope && roundUnderTest.canAct')
+    assert not errors, errors
+    page.close()
+    print('OK Greifseil, Einholen, Ablassen und Lösen', 'Touch' if mobile else 'Maus/Tastatur', flush=True)
+
+
+def landing_feedback(page):
+    # Count actual Web Audio voices created by each event, not just calls to event().
+    feedback, poses = page.evaluate("""async () => {
+        const canvas=document.createElement('canvas'), r=new WarRenderer(canvas), audio=new WarAudio();
+        function arena() {
+            const g=new WarGame({seed:92}).start({mode:'hotseat'});
+            g.props=[];
+            g.terrain._fillRect(0,0,1600,900,0);
+            g.terrain._fillRect(0,400,1600,1);
+            g.terrain._fillRect(456,122,88,10);
+            g.units.forEach((u,i)=>Object.assign(u,{x:500+i*200,y:400}));
+            return g;
+        }
+        function fall(attach, muted, reduced) {
+            const g=arena(), u=g.active, voices=[];
+            audio.setEnabled(!muted);
+            audio.event({type:'reset'});
+            r.reducedMotion=reduced;
+            r.particles.length=0;
+            Object.assign(u,{y:185,vy:0,grounded:false});
+            for(let i=0;i<40;i++)g.update(1/60);
+            g.onEvent=e=>{
+                if(e.unit!==u || !['rope','land','hit'].includes(e.type))return;
+                const count=audio._voices.size;
+                audio.event(e);
+                if(audio._voices.size>count)voices.push(e.type);
+                r.event(e);
+            };
+            if(attach){g.selectWeapon('rope');g.setAim(90);if(!g.fire())throw Error('Seil');}
+            g.update(1/60);
+            return [voices,r.particles.some(p=>p.kind==='dust')];
+        }
+        function jumps() {
+            const g=arena(), u=g.active, samples=[];
+            r._game=g;
+            r._catBody=(c,foot,lean,squat)=>samples.push([u.animation,squat]);
+            function draw(reduced=false) {
+                r.reducedMotion=reduced;
+                r._drawUnit(canvas.getContext('2d'),u,true,g,{});
+            }
+            for(let jump=1;jump<=2;jump++){
+                if(!g.jump())throw Error('Sprung '+jump);
+                for(let i=1;i<=75&&!u.grounded;i++){
+                    g.update(1/60);
+                    if(jump===2 && (i===1||i===8))draw();
+                }
+            }
+            for(let i=0;i<6;i++)g.update(1/60);
+            draw();
+            draw(true);
+            return samples;
+        }
+        audio.setMusic(false);
+        audio.setPlaying(true);
+        try {
+            if (!await audio.unlock()) throw Error('AudioContext nicht verfügbar');
+            return [[fall(true,false,false),fall(false,false,false),fall(true,true,false),
+                     fall(false,true,false),fall(false,false,true)],jumps()];
+        } finally {audio.destroy();}
+    }""")
+    assert feedback == [[['rope'], False], [['land', 'hit'], True], [[], False],
+                        [[], True], [['land', 'hit'], False]], feedback
+    assert poses[:2] == [['jump', 0], ['jump', 0]], poses
+    assert poses[2][0] == 'land' and poses[2][1] > 0 and poses[3] == ['land', 0], poses
+    print('OK Folgeabsprung, Seilklang, Aufprall, Staub, Stummschaltung und reduzierte Bewegung', flush=True)
+
+
+def check_replay(page):
+    # A real, damaging landing during the board attack must only be booked once.
+    page.evaluate("""() => {
+        const g=matchUnderTest, u=g.active, notify=g.onEvent;
+        window.replayEvents=[];
+        g.onEvent=e=>{
+            if(['fire','land','hit','death'].includes(e.type))replayEvents.push(e.type);
+            notify(e);
+        };
+        Object.assign(u,{y:u.y-6,vy:610,grounded:false});
+    }""")
+    page.wait_for_selector('#replaySkip:visible')
+    result = page.evaluate("""async () => {
+        const g=matchUnderTest, button=document.getElementById('replaySkip');
+        const ledger=()=>JSON.stringify([g.time,g.stats,g.units.map(u=>u.hp),replayEvents,
+                                        localStorage.getItem('ted-wars-record-v1')]);
+        const initial=ledger(), start=performance.now();
+        let frames=0;
+        while(!button.hidden){
+            await new Promise(requestAnimationFrame);
+            frames++;
+            if(ledger()!==initial)throw Error('Erneute Abrechnung während der Wiederholung');
+            if(performance.now()-start>8000)throw Error('Wiederholung endet nicht');
+        }
+        return [frames,replayEvents];
+    }""")
+    frames, events = result
+    assert frames > 1 and 'land' in events and 'hit' in events, result
 
 
 class Site(SimpleHTTPRequestHandler):
@@ -63,6 +223,7 @@ def check(page, url, directory):
     assert page.locator('[data-mode=training]').get_attribute('aria-pressed') == 'true'
     assert page.locator('#soundButton').get_attribute('aria-pressed') == 'false'
     if url.startswith('file:'):
+        landing_feedback(page)
         page.click('#fullscreenButton')
         page.wait_for_function("document.fullscreenElement!==null")
         page.click('#fullscreenButton')
@@ -232,17 +393,36 @@ def check(page, url, directory):
             assert page.evaluate('matchUnderTest.mission.id') == chapter*5+2
             assert page.evaluate('matchUnderTest.terrain.generator') == edition
             leave()
+    page.click('[data-mode=training]')
+    record = page.evaluate("localStorage.getItem('ted-wars-record-v1')")
+    ready = """id => matchUnderTest.mode==='training' && matchUnderTest.drill===id &&
+               !!matchUnderTest.active.rope && matchUnderTest.canAct"""
+    for drill in [17, 27]:
+        page.click(f'[data-drill="{drill}"]')
+        page.wait_for_function(ready, arg=drill)
+        page.click('#fireButton')
+        page.wait_for_selector('#resultModal:visible')
+        hint = page.evaluate('matchUnderTest.objective.hint')
+        assert hint and page.inner_text('#resultCopy').strip() == hint
+        page.click('#againButton')
+        page.wait_for_function(ready, arg=drill)
+        leave()
+        assert page.evaluate("localStorage.getItem('ted-wars-record-v1')") == record
     for width,height in [(390,844),(844,390),(1366,768)]:
         page.set_viewport_size({'width':width,'height':height})
         page.wait_for_timeout(160)
         page.click('[data-mode=training]')
         play()
+        assert not page.evaluate('matchUnderTest.drill')
         page.click('#arsenalButton')
         page.click('#weaponGrid [data-weapon=board]')
         page.click('#equipButton')
         page.click('#fireButton')
-        page.wait_for_selector('#replaySkip:visible')
-        page.click('#replaySkip')
+        if width == 1366:
+            check_replay(page)
+        else:
+            page.wait_for_selector('#replaySkip:visible')
+            page.click('#replaySkip')
         leave()
     assert not errors,errors
 
@@ -253,7 +433,11 @@ def touch_and_storage(browser, base):
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.goto(base + '#spiele')
-    page.locator('.projects [data-game="ted-wars"] a').tap()
+    # Let the local server finish the lazy catalogue images before navigating away.
+    game_link=page.locator('.projects [data-game="ted-wars"] a')
+    game_link.scroll_into_view_if_needed()
+    page.wait_for_load_state('networkidle')
+    game_link.tap()
     page.wait_for_url('**/ted-wars.html')
     page.tap('[data-mode=training]')
     page.tap('#startButton')
@@ -271,6 +455,7 @@ def touch_and_storage(browser, base):
     page.tap('#pauseMenuButton')
     page.tap('.menu-bottom a')
     page.wait_for_url('**/index.html')
+    page.wait_for_load_state('networkidle')
     assert page.evaluate("JSON.parse(localStorage.getItem('nassfutter.recent')).includes('ted-wars')")
     page.evaluate("""() => {
       localStorage.setItem('ted-wars-maps-v1','[{"bad":true}]');
@@ -300,6 +485,8 @@ if __name__=='__main__':
         with sync_playwright() as p, TemporaryDirectory() as directory:
             browser=p.chromium.launch(channel='chrome')
             print('Chrome',browser.version,flush=True)
+            for mobile in (False, True):
+                rope_controls(browser, mobile)
             for url in [(ROOT/'ted-wars.html').as_uri(),f'http://127.0.0.1:{server.server_port}/studio/ted-wars.html']:
                 page=browser.new_page(viewport={'width':1366,'height':768})
                 check(page,url,directory)

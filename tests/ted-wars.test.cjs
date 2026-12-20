@@ -21,6 +21,196 @@ for(const m of WarCampaign.missions){
 
 
 const step=(g,n,input={})=>{for(let i=0;i<n;i++)g.update(1/60,input);};
+
+// One-pixel floor. Keep the production fixed step, collision mask and shot path.
+function arena(){
+  const g=new WarGame({seed:92}).start({mode:'hotseat'}),u=g.active,events=[];
+  g.props=[];
+  g.terrain._fillRect(0,0,1600,900,0);
+  g.terrain._fillRect(0,400,1600,1);
+  g.terrain._fillRect(456,122,88,10);
+  g.units.forEach((v,i)=>Object.assign(v,{x:500+i*200,y:400}));
+  g.onEvent=e=>{if(e.unit===u&&['rope','land','hit','death','splash'].includes(e.type))events.push(e);};
+  return {g,u,events};
+}
+function attach(g,angle=90){
+  assert(g.selectWeapon('rope')&&g.setAim(angle)&&g.fire()&&g.active.rope);
+  return g.active.rope;
+}
+const near=(a,b,eps=1e-6)=>assert(Math.abs(a-b)<eps,a+' ≠ '+b);
+const kinds=events=>events.map(e=>e.type==='rope'?e.action:e.type);
+
+for(const [tool,ticks,hp,y,after,expected] of [
+  ['frei',40,140,399.79,127,['land','hit']],
+  ['rope',39,140,384.33,140,['attach']],
+  ['rope',40,140,394.56,140,['attach']],
+  ['rope',40,10,394.56,10,['attach']],
+  ['chute',40,140,396.36,140,[]]
+]){
+  const {g,u,events}=arena();
+  Object.assign(u,{y:185,vy:0,grounded:false,hp});step(g,ticks);
+  near(u.y,ticks===39?384.33:394.56,.005);
+  if(tool!=='frei')assert(g.selectWeapon(tool)&&g.setAim(90)&&g.fire());
+  step(g,1);
+  near(u.y,y,.005);assert.equal(u.hp,after);assert(u.alive);
+  assert.equal(u.grounded,tool==='frei');assert.equal(!!u.rope,tool==='rope');
+  assert.equal(u.animation,tool==='frei'?'land':tool==='rope'?'rope':'jump');
+  if(tool==='chute')assert(u.floating&&u.vy===108);
+  assert.deepEqual(kinds(events),expected);
+  if(tool==='frei'){
+    attach(g);step(g,5,{up:true});
+    assert(!u.grounded&&u.hp===127);assert.deepEqual(kinds(events),['land','hit','attach']);
+  }
+}
+for(const flip of [false,true]){
+  const {g,u}=arena();
+  assert(g.jump());
+  for(let n=0;n<75&&!u.grounded;n++)step(g,1);
+  assert(u.grounded&&u.animation==='land'&&g.jump(flip));
+  for(let i=1;i<=20;i++){
+    step(g,1);
+    assert(!u.grounded&&u.animation==='jump'&&g.time-u.landedAt>.24);
+    assert.equal(u.backflip>0,flip);
+  }
+}
+{
+  const {g,u}=arena();
+  Object.assign(u,{grounded:false,y:398,vy:200});step(g,1);
+  assert.equal(u.animation,'land');
+  g._damageUnit(u,5,'pistol',null,g.units[1].id);
+  assert.equal(u.animation,'hurt');step(g,1);assert.equal(u.animation,'hurt');
+}
+// The same segment can contain both events, in either order. Reeling back off
+// the floor must keep an earlier impact and its position, even with a live rope.
+for(const [slack,up,landed] of [[.39,false,false],[.41,false,true],[.3,true,false],[.5,true,true]]){
+  const {g,u,events}=arena(),owner=g.units[1];
+  Object.assign(u,{grounded:false,y:399.6,vy:600,lastHitBy:owner.id});
+  attach(g).length+=slack;step(g,1,{up});
+  assert.equal(u.grounded,landed&&!up);assert(!g._bodyBlocked(u.x,u.y));
+  assert.deepEqual(kinds(events),landed?['attach','land','hit']:['attach']);
+  if(landed){near(events[1].y,400);assert.equal(events[2].owner,owner.id);}
+  assert.equal(g.stats.damage[owner.team],landed?12:0);
+  assert.equal(u.hp,landed?128:140);
+  if(up)assert(u.y<399.6);
+}
+for(const [speed,damage] of [[130,0],[131,0],[455,0],[470,1],[980,35]]){
+  const {g,u,events}=arena();
+  Object.assign(u,{grounded:false,y:399.5,vy:speed-920/60});
+  attach(g).length+=30;step(g,5);
+  assert(u.grounded&&u.rope);assert.equal(u.hp,140-damage);
+  assert.deepEqual(kinds(events),['attach',...(speed>130?['land']:[]),...(damage?['hit']:[])]);
+}
+{
+  const {g,u,events}=arena();
+  Object.assign(u,{grounded:false,y:394,vy:615,hp:10});
+  const r=attach(g);g._carve(r.cellX,r.cellY,4);step(g,2);
+  assert(!u.rope&&!u.alive&&g.phase==='resolve');
+  assert.deepEqual(kinds(events),['attach','release','land','hit','death']);
+}
+{
+  const {g,u}=arena();
+  attach(g);g._carve(500,400,18);step(g,1);
+  assert(!u.grounded&&!g._onFloor(u.x,u.y)&&!g._bodyBlocked(u.x,u.y)&&u.rope);
+  g.terrain._fillRect(u.rope.cellX,u.rope.cellY,1,1,0);step(g,1);
+  assert(!u.rope&&u.vy>0);
+}
+{
+  const {g,u,events}=arena();
+  Object.assign(u,{y:330,grounded:false});
+  const r=attach(g),length=r.length;
+  g.terrain._fillRect(430,240,150,1);
+  step(g,12,{up:true});near(r.length,length-19);near(u.y,311);
+  step(g,140,{up:true});near(r.length,36);near(u.y,288);
+  assert(!g._bodyBlocked(u.x,u.y)&&!u.grounded);
+  step(g,360,{down:true});near(r.length,540);assert(u.grounded&&u.rope);
+  assert.deepEqual(kinds(events),['attach']);
+}
+{
+  const {g,u,events}=arena();
+  g.terrain._fillRect(450,400,100,1,0);
+  g.startWater=g.waterY=420;
+  Object.assign(u,{grounded:false,y:426,vy:500});
+  attach(g).length+=35;step(g,2);
+  assert.equal(u.deathReason,'water');assert.equal(g.phase,'resolve');
+  assert.deepEqual(kinds(events),['attach','splash','death']);
+}
+{
+  const a=arena(),b=arena();
+  for(const {u} of [a,b])Object.assign(u,{grounded:false,y:280,vx:157,vy:40});
+  attach(a.g).length+=80;step(a.g,12);step(b.g,12);
+  for(const key of ['x','y','vx','vy'])near(a.u[key],b.u[key]);
+  assert.deepEqual(kinds(a.events),['attach']);
+}
+// At an exact corner crossing, floor(x) still names the old cell when moving
+// left. Cover both directions, both faces and a near miss on either side.
+for(const dir of [-1,1])for(const below of [false,true])for(const offset of [.19,.2,.21]){
+  const {g,u,events}=arena();
+  g.terrain._fillRect(0,400,1600,1,0);
+  g.terrain._fillRect(dir<0?0:512,400,dir<0?488:100,1);
+  Object.assign(u,{x:500-dir*offset,y:below?448.2:399.8,grounded:false,
+    vx:dir*600,vy:(below?-600:600)-920/60,rope:{x:500,y:131,length:350}});
+  step(g,1);
+  assert(!g._bodyBlocked(u.x,u.y));
+  const landed=offset<=.2&&!below;
+  assert.equal(u.grounded,landed);assert.equal(u.hp,landed?129:140);
+  assert.deepEqual(kinds(events),landed?['land','hit']:[]);
+  if(offset<=.2){near(u.y,below?448:400);near(u.x,500+dir*(10-offset));}
+  else{near(u.x,500);near(u.y,below?438.2:409.8);}
+}
+for(const obstacle of ['slope','ceiling','floor']){
+  const {g,u,events}=arena();
+  Object.assign(u,{grounded:false,y:obstacle==='floor'?396:320,
+    vx:obstacle==='ceiling'?-590:0,vy:obstacle==='floor'?980:obstacle==='slope'?600:0});
+  g.terrain._fillRect(600,150,100,30);attach(g,45);
+  if(obstacle==='slope')for(let i=0;i<66;i++)g.terrain._fillRect(514+Math.floor((65-i)/4),265+i,1,1);
+  if(obstacle==='ceiling')g.terrain._fillRect(460,270,100,1);
+  step(g,1);
+  assert(!g._bodyBlocked(u.x,u.y)&&u.rope);
+  if(obstacle==='ceiling'){
+    near(u.y,318);assert(u.x<500);assert.deepEqual(kinds(events),['attach']);
+  }else if(obstacle==='slope'){
+    assert(u.x<504&&u.x>503&&u.grounded);near(u.y,323);
+    assert.deepEqual(kinds(events),['attach','land']);
+  }else{
+    // A glancing catch leaves enough downward velocity for a damaging landing.
+    near(u.y,400);assert(u.x>508&&u.grounded&&u.hp===138);
+    assert.deepEqual(kinds(events),['attach','land','hit']);
+  }
+}
+for(const character of ['ted','lara','martin','diana']){
+  const {g,u}=arena();g.gravity=0;u.ammo.rope=Infinity;
+  Object.assign(u,{x:500.87,y:338.43,vx:180,vy:0,grounded:false,character});
+  g.terrain._fillRect(100,122,900,10);
+  for(let i=0;i<40;i++){
+    const s=g._shoulder(u),r=attach(g);
+    near(u.y-s.y,character==='ted'?29:36);
+    near(r.length,Math.hypot(s.x-r.x,s.y-r.y));
+    assert(r.cellX===Math.floor(r.x)&&r.cellY===Math.floor(r.y)&&g.terrain.solid(r.cellX,r.cellY));
+    const speed=Math.hypot(u.vx,u.vy);
+    step(g,1);assert(i%2?g.fire():g.jump());
+    assert(!u.rope&&Math.hypot(u.vx,u.vy)<=speed+1e-7&&u.vx>179);
+  }
+  u.vy=-240;const r=attach(g);step(g,2);
+  near(u.vy,-240);assert(Math.hypot(u.x-r.x,g._shoulder(u).y-r.y)<r.length-6);
+}
+function atFrameRate(hz){
+  const {g,u,events}=arena(),trace=[];
+  Object.assign(u,{y:185,grounded:false});
+  // All input edges are shared by the 60 Hz simulation and each render cadence.
+  function frames(ticks,input={}){
+    const n=ticks*hz/60;assert(Number.isInteger(n));
+    for(let i=0;i<n;i++)g.update(1/hz,input);
+    trace.push([g.time,u.x,u.y,u.vx,u.vy,u.rope?.length,u.animation,u.hp,u.grounded]);
+  }
+  frames(40);attach(g);frames(20,{up:true,move:1});frames(10,{down:true});
+  assert(g.fire());frames(10,{move:-1});frames(40);
+  near(g.time,2);assert.deepEqual(kinds(events),['attach','release','land']);
+  return trace;
+}
+const reference=atFrameRate(60);
+for(const hz of [30,120,144])assert.deepEqual(atFrameRate(hz),reference);
+console.log('Seil, Landung, Folgeabsprung und identische Eingaben mit 30/60/120/144 Hz bestanden');
+
 const play=id=>new WarGame({seed:3}).start({mission:id,edition:1});
 const passed=g=>assert.equal(g.winner,0,'Mission '+g.mission.id);
 for(const id of [3,12,23]){
@@ -91,6 +281,75 @@ for(const id of [17,27]){
   passed(g);
 }
 console.log('Beide neuen Seilparcours mit regulären Eingaben gelöst');
+// Die beiden freiwilligen Abschnitte starten am ersten Haken, ohne Kampagnenwertung.
+{
+  const train=drill=>new WarGame().start({mode:'training',drill,edition:1});
+  assert.equal(train().inventory().length,52);
+  for(const id of [17,27]){
+    const g=train(id),m=WarCampaign.lookup(id);
+    assert.equal(g.mode,'training');
+    assert.equal(g.terrain.generator,2);
+    assert.equal(g.seed,m.seed);
+    assert.deepEqual(g.inventory().map(w=>w.id),['rope']);
+    assert(g.active.rope&&!g.active.grounded);
+    const from=g.objective.progress;
+    assert.equal(from,id===17?0:2);
+    assert.equal(g.objective.marks[from].y,m.rings[from]);
+    assert(g.fire());
+    step(g,1);
+    assert.equal(g.winner,1);
+    assert.equal(g.objective.progress,from);
+    assert(g.objective.hint);
+    g.start({mode:'training',drill:id});
+    assert(g.active.rope&&g.phase==='aim'&&g.winner===null&&!g.objective.hint);
+    const u=g.active;
+    if(id===17){
+      step(g,70,{down:true});
+      assert.equal(g.objective.progress,1);
+      assert.equal(g.winner,null,'Der Ring allein genügt nicht');
+      assert(u.y>g.objective.rim.y);
+      step(g,70,{up:true,move:1});
+      assert(u.x-12>=g.objective.rim.x&&u.y<=g.objective.rim.y);
+    }else{
+      step(g,140,{up:true});
+      assert.equal(g.objective.progress,3);
+      assert(g.terrain.surfaceAt(u.x,u.y)>g.waterY);
+      assert(g.fire());
+      step(g,6);
+      assert(!u.grounded&&!u.rope&&g.fire());
+      assert(u.rope.x>m.course[2]&&u.rope.x<m.course[3]);
+      for(let i=0;i<180&&g.phase!=='over';i++){
+        step(g,1,{up:true,move:1});
+        assert(!u.grounded,'Der Wechsel muss in der Luft gelingen');
+      }
+      assert.equal(g.objective.progress,4);
+      assert(g.terrain.surfaceAt(u.x,u.y)>g.waterY);
+    }
+    assert.equal(g.winner,0);
+    assert.equal(g.phase,'over');
+    assert.equal(g.mode,'training');
+    assert.equal(new WarGame().start({mission:id}).objective.progress,0);
+  }
+  const low=train(17);
+  step(low,70,{down:true});assert(low.fire());step(low,1);
+  assert.equal(low.winner,1);
+  assert.match(low.objective.hint,/zu tief/);
+  const late=train(27);
+  step(late,140,{up:true});assert(late.fire());step(late,14);
+  assert(!late.fire());step(late,100);
+  assert.equal(late.winner,1);
+  assert.match(late.objective.hint,/schneller/);
+  const same=train(27);
+  step(same,85,{up:true});assert(same.fire());same.setAim(90);
+  assert(same.fire());step(same,1);
+  assert.equal(same.winner,1,'Derselbe Träger gilt nicht als Wechsel');
+  const retry=train(27);
+  step(retry,85,{up:true});assert(retry.skipTurn());
+  assert.equal(retry.objective.progress,2);
+  assert(retry.active.rope&&retry.time===0);
+}
+console.log('Beide Seilübungen mit Eingaben, Fehlversuchen und Neustart bestanden');
+
 // Regression routes, in the same simulation as a human against the regular opponent.
 // Rocket power is in thousandths. Targeted actions use world coordinates.
 const rocket=(angle,power)=>['bazooka',angle,power*.001];

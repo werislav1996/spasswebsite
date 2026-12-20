@@ -129,5 +129,70 @@
     const total=m.rounds||m.course?.length||m.targets?.length;
     return labels[m.goal]+(total?' · '+n+'/'+total:'');
   }
-  root.WarCampaign={chapters,missions,lookup,roster,setup,evaluate,direct,solo,description};
+  // Kurze Ausschnitte der neuen Parcours. Nur die Markierungen dieses Versuchs ändern.
+  function startDrill(g){
+    const {mission:m,objective:o,terrain:t,active:u}=g;
+    const crane=m.id===17,first=crane?0:o.marks.length-2,mark=o.marks[first];
+    o.first=first;
+    if(crane){
+      o.marks.length=1;
+      let x=mark.x;
+      while(x<m.course[1]&&!t.solid(x,mark.y))x++;
+      o.rim={x,y:t.surfaceAt(x,m.anchors[first]+1)};
+    }else{
+      o.progress=first;
+      for(let i=0;i<first;i++)o.marks[i].done=true;
+      o.nextBeam=t.structures[first+1];
+    }
+    u.x=mark.x;u.y=crane?m.anchors[first]+125:mark.y+106;u.grounded=false;
+    g.setAim(90);
+    if(!g.fire())throw new Error('Kein Halt am Start der Seilübung.');
+    o.startRope=u.rope;
+    // Der erste Schusswinkel nach dem Einholen zeigt an die linke Kante des nächsten Trägers.
+    if(!crane)g.setAim(Math.atan2(m.anchors[first]+36-o.nextBeam.y-2,o.nextBeam.x-u.x)*180/Math.PI);
+  }
+  function drillGoal(g){
+    const {objective:o,active:u}=g;
+    if(g.drill===17)return o.progress?'↑ + → Über den rechten Rand':'↓ Zum Ring ablassen';
+    if(o.nextRope)return '↑ + → Zu Ring 4 schwingen';
+    if(!u.rope)return 'Jetzt wieder feuern!';
+    if(o.progress===o.first)return '↑ Durch Ring 3 ziehen';
+    return u.rope.length>37?'↑ Ganz nach oben ziehen':'Jetzt lösen und gleich wieder feuern';
+  }
+  function stepDrill(g){
+    const {objective:o,active:u,terrain:t}=g;
+    function finish(won,hint){o.hint=hint;g._finish(won?0:1,'drill');}
+    if(g.drill===17){
+      if(!o.progress){
+        if(u.rope!==o.startRope)return finish(false,'Bleib bis zum Ring am Kranseil.');
+        evaluate(g);
+      }
+      if(o.progress&&u.x-12>=o.rim.x&&u.y<=o.rim.y+.05)return finish(true,'So kommst du mit Schwung über den Schachtrand.');
+      if(!u.rope&&u.y>o.rim.y)return finish(false,'Beim Loslassen noch zu tief.');
+      if(u.grounded||!u.alive)return finish(false,'Zieh dich direkt nach dem Ring wieder hoch.');
+      return;
+    }
+    if(!u.alive||u.grounded){
+      if(o.nextRope)return finish(false,'Halte nach dem Einhaken gleich ↑ und →.');
+      return finish(false,o.atTop?'Nach dem Lösen schneller wieder feuern.':'Zieh dich vor dem Wechsel ganz nach oben.');
+    }
+    if(u.rope===o.startRope){
+      if(o.progress===o.first)evaluate(g);
+      o.atTop=u.rope.length<=37;
+      o.overWater=t.surfaceAt(u.x,u.y)>=g.waterY;
+      return;
+    }
+    if(o.progress===o.first)return finish(false,'Zieh dich zuerst durch Ring 3.');
+    if(!o.nextRope){
+      if(!o.overWater)return finish(false,'Löse das Seil noch über dem Wasser.');
+      if(!u.rope)return;
+      const b=o.nextBeam,{cellX:x,cellY:y}=u.rope;
+      if(t.surfaceAt(u.x,u.y)<g.waterY||x<b.x||x>=b.x+b.w||y<b.y||y>=b.y+b.h)
+        return finish(false,'Hake dich über Wasser am rechten Träger ein.');
+      o.nextRope=u.rope;
+    }
+    if(u.rope!==o.nextRope)return finish(false,'Bleib bis Ring 4 am zweiten Seil.');
+    if(t.surfaceAt(u.x,u.y)>=g.waterY&&evaluate(g)===0)finish(true,'Der Hakenwechsel über dem Wasser hat geklappt.');
+  }
+  root.WarCampaign={chapters,missions,lookup,roster,setup,evaluate,direct,solo,description,startDrill,drillGoal,stepDrill};
 })(globalThis);
