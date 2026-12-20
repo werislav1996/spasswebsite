@@ -19,6 +19,10 @@ Welle 50 endet auf jeder Karte mit dem Dosenöffner 9000. Die Wahl des Endlosmod
 
 ## Ablauf eines Angriffs
 
+**Das Mittelland, Welle 13.** Der Schildträger kommt von Westen. Nach 3,3 und 3,9 Sekunden folgen zwei Krabbler. Auf der Westbrücke schützt die Platte die Kolonne vor direkten Schüssen. Für den Wechsel ans andere Ufer bleibt der südwestliche Zugang die ersten neun Sekunden frei. Mit dem zweiten Krabbler erscheint die Warnung aus dem Osten. Dort startet der Sprinter nach sechs Sekunden.
+
+**Industriegebiet 13, Welle 17.** Der Schildträger nähert sich von Osten. Eine Sekunde später erscheint der Schrottschütze im Süden. Lass die Container zwischen dir und der Front und geh am östlichen Ende der Reihe ins Heck. Achte auf die Schusslinie über das südliche Band und die Dampfwarnung. Beide Aufstellungen verwenden die bereits bezahlten Einheiten der Welle. Der übrige Wellenplan bleibt bestehen.
+
 [threats.js](threats.js) beschreibt alle 50 Wellen mit eigenem Budget, Formation, Zusammensetzung und Zeitfenster. [waves.js](waves.js) verteilt die Kontingente bei Wellenbeginn auf Front, Zange, versetzte Bögen, kurze Gruppen oder Kreuzfeuer. An normalen Zugängen ist der Weg zum Kern in den ersten vier Wellen kürzer. Unterführungen in Zürich, beide Tunnel am Gotthard und das jeweils aktive Portal in Area 51½ behalten von Anfang an ihre festen Austrittspunkte. Nur bei versperrtem Ausgang oder zu geringem Abstand zur Spielfigur weicht der Aufmarsch auf eine freie Position aus. Die ersten Einheiten sichern die vorgesehenen Gegnertypen. Wiederholte Einträge erhöhen die Wahrscheinlichkeit im Restbudget. Elite verbraucht das 1,65-Fache der normalen Bedrohungskosten. Jeder fünfte Einsatz zwischen den Hauptbossen beginnt mit Elite. Die höheren Schwierigkeiten mischen zusätzliche Konter in die Auswahl.
 
 Ab Welle 51 wechseln Sturmlauf, Schildkolonne, Luftbrücke, Zangenangriff und Doppelkommando. Die Reihenfolge der späten Grundwellen ändert sich, ein weiterer Gegnertyp wird aus einer Spezialistengruppe gezogen. In der Doppelkommando-Welle kommt ein Boss hinzu, an jeder zehnten Welle gleichzeitig mit dem regulären Boss.

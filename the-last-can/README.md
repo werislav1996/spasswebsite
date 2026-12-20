@@ -34,6 +34,8 @@ Im Linkshändermodus wechseln Bewegung und Zielen die Seiten. Zielprioritäten s
 
 ## Unterwegs und beim Bauen
 
+**Schussbahn und Flanke.** Ein Krabbler vor deinem Ziel fängt die Kugel ab. Das Scharfschützengewehr trifft bis zu drei Maschinen hintereinander, die Armbrust zwei. Der türkise Rand zeigt die geschützte Seite, auch wenn der Schildträger nach oben oder unten schaut. Federt die Platte mit einem hellen Klang zurück, wechsle auf die andere Seite. Ein tiefer Schlag und ein kurzes Zucken zeigen den Rumpftreffer. Die [Bildfolgen und Messwerte](reports/treffer.md) zeigen beide Treffer und den Brückenangriff.
+
 Wenn du dich zügig vom Kern entfernt bewegst, sinkt der Schaden. Ab 145 m steigt der Schutz, ab 245 m beträgt er 38 %. Der Wert erscheint neben deinen Lebenspunkten. Bleibst du stehen oder drückst gegen eine Wand, entfällt er. Ab 180 m heilt aufgesammelter Schrott bei Verletzungen 7 LP vor Heilungsboni. Pro Welle sind drei Bergungen im Abstand von mindestens vier Sekunden möglich. Automatisch eingesammelte Reste am Wellenende lösen keine Bergung aus.
 
 Die Bauvorschau zeigt den erforschten Radius und den tatsächlichen Strombedarf. Generatoren laden nach einem Treffer deiner Figur erst nach drei Sekunden wieder deren Schild auf. Für dich zählt das stärkste aktive Feld zur Hälfte. Kern und Gebäude nutzen weiterhin alle Felder in Reichweite.
@@ -62,7 +64,7 @@ Die Figuren haben je drei [Funksprüche](voice.js) für 13 Situationen. Die Reih
 
 Alle sechs Karten verwenden den [gemeinsamen Plan aus 50 Wellen](threats.js) mit eigenen Angriffswegen, Kartenregeln und Bossfolgen. Die [Bossakten](FELDBUCH.md) enthalten alle 24 Gegnertypen und zehn Bosse samt Gegenmassnahmen. Ab Welle 51 gibt es zusätzliche Kombinationen und fünf wechselnde Modifikatoren. Die fünf Schwierigkeiten heissen Entspannt, Normal, Schwer, Albtraum und Geschäftsleitung.
 
-Das [Arsenal](ARSENAL.md) führt alle 24 Waffen mit je acht Stufen, ihre 24 Evolutionen und Partner sowie die 18 Gebäude mit je drei Ausbauschritten auf. Der Kern hat fünf Stufen. Pro Einsatz passen sechs Waffen und sechs passive Gegenstände ins Inventar. Es gibt 84 passive Gegenstände, fünf Seltenheitsstufen, 15 [Ereignisse](engine.js), 57 [Erfolge](progress.js) und sechs Forschungswege. Die [Partitur](TON.md) verbindet zwölf Musikzustände mit 37 Geräuschereignissen und 24 Waffentimbres.
+Das [Arsenal](ARSENAL.md) führt alle 24 Waffen mit je acht Stufen, ihre 24 Evolutionen und Partner sowie die 19 Gebäude einschliesslich der Bergungsstation mit je drei Ausbauschritten auf. Der Kern hat fünf Stufen. Pro Einsatz passen sechs Waffen und sechs passive Gegenstände ins Inventar. Es gibt 86 passive Gegenstände, fünf Seltenheitsstufen, 15 [Ereignisse](engine.js), 57 [Erfolge](progress.js) und sechs Forschungswege. Die [Partitur](TON.md) verbindet zwölf Musikzustände mit 38 Geräuschereignissen und 24 Waffentimbres.
 
 ## Forschung und Fortschritt
 

@@ -25,10 +25,10 @@ export function drone(c,k,t,evo){
   c.restore()
 }
 // Evolved silhouettes retain the grip, with a distinct second mechanism.
-function evolution(c,k,n,t,col){
+function evolution(c,k,n,t,col,kick,flash){
   switch(k){
     case 0:case 1:
-      local(c,-4,-7,k?-.2:-.09,.86);weapon(c,k,false,t);c.restore()
+      local(c,-4,-7,k?-.2:-.09,.86);weapon(c,k,false,t,k?0:kick,{flash});c.restore()
       break
     case 2:
       path(c,[19,-4,n+4,-12,n+4,8,19,3],grad(c,-10,8,gold,'#95552c'),ink)
@@ -85,9 +85,12 @@ function evolution(c,k,n,t,col){
   }
 }
 // Models are in grip-local coordinates, pointed right. The same joint drives muzzle flash and hands.
-export function weapon(c,k=0,evo=false,t=0,kick=0){
+export function weapon(c,k=0,evo=false,t=0,kick=0,{flash=true,spin=0,loading=false}={}){
   let col=tints[k]||gold,len=gunLength[k]||22
-  local(c,-kick*3,0,0)
+  // Ein Schuss treibt die Mechanik auch bei ausgeschaltetem Mündungsblitz.
+  const rpm=k===5?(evo?1:spin):0
+  const stroke=k===2?5.5:k===0?1.4:k===5?2+rpm*1.6:3
+  local(c,-kick*stroke,0,0)
   if(evo){glow(c,8,-1,32,col,.35);star(c,-9,-9,4,gold)}
   if(k===18||k===19){
     if(evo&&k===18)for(let i of [-1,1]){local(c,i*15,-10+sin(t*3+i),0,.5);drone(c,k,t,false);c.restore()}
@@ -114,8 +117,8 @@ export function weapon(c,k=0,evo=false,t=0,kick=0){
     const rifle=[2,3,4,5,15].includes(k),fat=[7,8,9,12].includes(k)
     path(c,[-3,-2,6,1,2,11,-5,10],steel,ink)
     if(rifle)path(c,[-3,-5,-15,-5,-17,5,-12,5,0,1],k===2||k===15?'#af6032':steel,ink)
-    if([1,3,5].includes(k))path(c,[5,1,12,1,10,12,4,10],steel,ink)
-    if(k===5||k===8)oval(c,6,4,6,6,'#455564',ink)
+    if(!loading&&[1,3,5].includes(k))path(c,[5,1,12,1,10,12,4,10],steel,ink)
+    if(k===5&&!loading||k===8)oval(c,6,4,6,6,'#455564',ink)
     let d=fat?6:k===5?4:2.7
     box(c,6,-d-1,len-5,2*d,grad(c,-d-1,d-1,light,steel,ink),ink,1)
     if(k===4||k===3||k===22){
@@ -123,15 +126,27 @@ export function weapon(c,k=0,evo=false,t=0,kick=0){
       box(c,-3,-13,20,6,'#334958',ink);box(c,12,-14,7,8,col,ink)
     }
     if(evo||k===2||k===5)box(c,7,d-1,len-5,3,evo?col:steel,ink)
+    if(k===0){
+      // Der Schlitten ist schon wieder vorn, während die Hand noch zurückfedert.
+      box(c,-6,-4,21,7,steel,ink)
+      local(c,-5.5*max(0,(kick-.32)/.68),0,0)
+    }
     box(c,-7,-7,min(len-2,21),11,grad(c,-7,4,col,col,'#4d4141'),ink,2)
     line(c,[-5,-5,8,-5],'#fff9c9',1)
     box(c,-4,-2,10,4,ink)
     for(let i=0;i<3;i++)line(c,[-2+i*3,-1,-3+i*3,1],light,1)
+    if(k===0)c.restore()
     if(k===1)box(c,9,-8,6,14,steel,ink)
-    if(k===2)box(c,12,1,11,5,'#ac5a26',ink)
+    if(k===2)box(c,12-4*sin(kick*Math.PI),1,11,5,'#ac5a26',ink)
     if(k===3)line(c,[23,-4,23,-9,26,-4],ink,2)
     if(k===4)box(c,33,-5,11,7,steel,ink)
-    if(k===5)for(let i=0;i<3;i++)box(c,14+i*7,-6,3,11,ink)
+    if(k===5){
+      // Der Laufreflex rotiert mit dem Anlauf und stoppt in der Feuerpause.
+      const phase=tau*(1-kick)*(.5+rpm*.75)
+      const lift=kick*3*sin(phase)
+      line(c,[13,-2+lift,len-3,-2+lift],col,2)
+      for(let i=0;i<3;i++)box(c,14+i*7,-6,3,11,ink)
+    }
     if(k===6||k===13||k===14){
       post(c,-6,6,5,18,col);line(c,[-9,6,-8,10,13,9,15,1],ink,2.4)
       if(k===6)path(c,[len-1,2,len+7,-5,len+4,1,len+8,1,len+2,5],gold,red,1)
@@ -154,8 +169,8 @@ export function weapon(c,k=0,evo=false,t=0,kick=0){
     if(k===15){line(c,[22,-15,4,-1,22,13],light,1);line(c,[23,-15,17,-6,17,5,23,13],ink,4);path(c,[len-4,-5,len+4,-1,len-4,3],light,ink)}
     if(k===21)for(let i=0;i<4;i++)oval(c,15+i*4,-1,3,4+i*1.6,steel,col,1.4)
     if(k<10&&k!==7)box(c,len-2,-d-2,5,d*2+2,ink)
-    if(evo){evolution(c,k,len,t,col);line(c,[-4,-7,6,-7,10,-4],gold,2);lamp(c,5,-3,cyan,1.8);path(c,[4,-8,8,-15,11,-8],gold,ink)}
-    if(kick>0){glow(c,len+5,-1,17,col,kick*.7);path(c,[len,-3,len+6,-5,len+14*kick,-1,len+6,3,len,1],'#fffccb',col)}
+    if(evo){evolution(c,k,len,t,col,kick,flash);line(c,[-4,-7,6,-7,10,-4],gold,2);lamp(c,5,-3,cyan,1.8);path(c,[4,-8,8,-15,11,-8],gold,ink)}
+    if(flash&&kick>0){glow(c,len+5,-1,17,col,kick*.7);path(c,[len,-3,len+6,-5,len+14*kick,-1,len+6,3,len,1],'#fffccb',col)}
   }
   c.restore()
 }
@@ -235,19 +250,25 @@ export function sidearms(c,s,t,flash){
     local(c,x,y,0,side,1)
     c.rotate(Math.atan2(Y*sin(f.angle),abs(cos(f.angle))))
     c.scale(.61,.61)
-    weapon(c,f.type,f.evolved,t,flash?life:0)
+    const gun=s.weapons.find(w=>w.type===f.type)
+    weapon(c,f.type,f.evolved,t,life,{flash,spin:gun?.spin})
     c.restore()
   }
 }
-export function hero(c,id,h,t){
+export function hero(c,id,h,t,gun){
   const col=uniform[id],cat=id===3,pose=h.anim||'idle',a=h.angle||0,move=h.moving||pose==='walk'||pose==='run'
   const sign=cos(a)<0?-1:1,ma=h.moveAngle??a,run=pose==='run'||Math.hypot(h.vx||0,h.vy||0)>142
   const step=move?sin(t*(run?15:9)*[.92,1.12,.98,1.17][id]+id):0
   const win=pose==='win'||pose==='level',skill=pose==='skill'||h.special>0,fix=pose==='repair'||pose==='build'
   const greet=pose==='greet',g=greet?min(1,t*5,max(0,(1.4-t)*4)):0
   const jump=win?[8,5,1,4][id]*abs(sin(t*[5,6,3,7][id])):0
-  const kick=min(1,(h.recoil||0)/.14),firing=kick>0&&pose!=='loss'&&!win
-  const reload=pose==='reload'&&!firing?sin(Math.PI*min(1,(h.animTime??.5)/(h.reloadTime||1))):0
+  const type=h.weapon??[0,1,4,18][id],elevation=Math.atan2(Y*sin(a),abs(cos(a)))
+  const kick=pose==='loss'||win?0:min(1,(h.recoil||0)/.14),firing=kick>0
+  const shoulder=type===2?kick*kick*(3-2*kick):0
+  // Erst der letzte Schuss, dann Magazin heraus und zurück bis zur Feuerfreigabe.
+  const duration=h.reloadTime||1,magTime=duration-min(.14,duration*.35)
+  const left=min(h.animTime??.5,gun?.cd??Infinity)
+  const reload=pose==='reload'&&left>0&&left<magTime?sin(Math.PI*left/magTime):0
   const brace=skill&&id===0,focused=id===2&&(firing||skill||pose==='aim')
   const duck=pose==='loss'?8:pose==='dodge'?(id===1?10:6):brace?4:focused?2:fix?3:0
   const breath=sin(t*[2.4,3.6,2.1,3.2][id]+id)
@@ -292,7 +313,7 @@ export function hero(c,id,h,t){
     line(c,[x-3,y,x+5,y],cat?'#eee2dc':'#947251',1.25)
   }
   const build=id===0?1.075:1
-  local(c,0,(cat?3:0)+bob,lean,build,1)
+  local(c,-4*shoulder*cos(elevation),(cat?3:0)+bob-3*shoulder*sin(elevation),lean,build,1)
   if(id===1||id===2){
     path(c,[-9,-32,-28,-30+sin(t*5)*3,-24,-24,-30,-20+sin(t*5)*2,-11,-23],grad(c,-32,-20,col,id===1?'#98243f':'#61346d'),ink,1.1)
     line(c,[-14,-29,-24,-27+sin(t*5)*2],id===1?'#ffb392':'#eadaff',1)
@@ -311,18 +332,22 @@ export function hero(c,id,h,t){
   }
   if(id===2){line(c,[-14,-32,-18,-46],ink,2);box(c,-21,-50,5,8,light,ink)}
   const up=max(0,-sin(a)),controller=cat&&[18,19].includes(h.weapon??18)
-  const elevation=Math.atan2(Y*sin(a),abs(cos(a)))
-  const swing=firing?elevation:fix?sin(t*17)*.7:reload?-.8*reload:pose==='swap'?sin((h.animTime??t)*(id===1?23:14))*.87:pose==='loss'?.78:win?[-.88,-.39,.48,.03][id]:greet?.38:elevation
+  const swing=reload?elevation-(elevation+.8)*reload:firing?elevation:fix?sin(t*17)*.7:pose==='swap'?sin((h.animTime??t)*(id===1?23:14))*.87:pose==='loss'?.78:win?[-.88,-.39,.48,.03][id]:greet?.38:elevation
   const aim=Math.atan2(sin(swing-lean)*build,cos(swing-lean))
   const strength=id===2?.65:1
-  const gripX=4+up*11-kick*strength*2,gripY=-24-(focused?3:0)+reload*3
-  let hx=gripX+cos(aim)*12,hy=gripY+sin(aim)*10+4
+  const pull=kick*strength*2,gripX=4+up*11-pull*cos(aim),gripY=-24-(focused?3:0)+reload*3-pull*sin(aim)
+  const scaleY=id===0?.9:.8,scaleX=scaleY*(1-.23*abs(sin(swing)))
+  const magX=(type===0?0:7)+4*reload,magY=7+13*reload
+  const pump=type===2?4*sin(kick*Math.PI):0
+  let hx=gripX+cos(aim)*(12-pump),hy=gripY+sin(aim)*(10-pump)+4
   if(greet||win||skill&&cat||pose==='collect'){
     const u=greet?g:1
     hx=16+u*([8,9,8,7][id]+sin(t*8)*2)
     hy=-20-u*([17,28,16,22][id]+(id===1?5:2)*sin(t*8))
-  }else if(reload){hx=gripX+10;hy=gripY+3+reload*8}
-  else if(brace){hx=14;hy=-27}
+  }else if(reload){
+    hx+=(gripX+1+cos(aim)*scaleX*magX-sin(aim)*scaleY*magY-hx)*reload
+    hy+=(gripY+sin(aim)*scaleX*magX+cos(aim)*scaleY*magY-hy)*reload
+  }else if(brace){hx=14;hy=-27}
   const arm=[9,-29,15,-23+(hy+22)*.43,hx,hy]
   line(c,arm,ink,9);line(c,arm,col,6)
   oval(c,hx,hy,5,5,cat?'#9d96a2':'#ffc49a',ink)
@@ -354,10 +379,10 @@ export function hero(c,id,h,t){
     box(c,0,-2,15,10,ink,light);box(c,2,0,10,4,cyan)
     if(skill)line(c,[3,2,5,1,7,3,10,1],ink,.9)
   }else{
-    local(c,1,0,aim,(id===0?.9:.8)*(1-.23*abs(sin(swing))),id===0?.9:.8)
-    weapon(c,h.weapon??[0,1,4,18][id],h.evolved,t,h.flashEnabled===false?0:kick*strength)
+    local(c,1,0,aim,scaleX,scaleY)
+    weapon(c,type,h.evolved,t,kick,{flash:h.flashEnabled!==false,spin:gun?.spin,loading:!!reload})
     if(reload){
-      local(c,6+reload*4,7+13*reload,reload*(id===2?-.2:.47))
+      local(c,magX,magY,reload*(id===2?-.2:.47))
       box(c,-3,-7,7,14,steel,ink,1);box(c,-3,-6,7,3,gold);c.restore()
     }
     c.restore()

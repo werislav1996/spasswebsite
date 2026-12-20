@@ -92,10 +92,6 @@ function unit(c,k,t){
   if(k===16){box(c,-8,-37,21,6,ink);optic(c,10,-34,red,2)}
   if(k===6||k===22)bolt(c,1,-17,7,k===6?gold:cyan)
   optic(c,5,y,k===10?cyan:k===15?'#f6a7ff':red,3.2)
-  if(k===4){
-    path(c,[5,-25,17,-28,23,-23,21,-6,13,-2,6,-8],grad(c,-25,-4,'#acf4ff','#308dbb'),ink,2)
-    line(c,[9,-21,18,-23,18,-10,13,-6],cyan,2)
-  }
   if(k===5||k===13||k===16){
     local(c,3,-14,-.05,.58);weapon(c,k===16?4:k===5?1:13);c.restore()
   }
@@ -252,7 +248,38 @@ function boss(c,k,t,phase){
   c.restore()
   if(k===3||k===6)c.restore()
 }
-export function machine(c,e,t,settings={},low=false){
+// Kante und Einschlag teilen die Flughöhe. Erst den Winkel in der
+// Kartenebene wählen, danach die Y-Achse verkürzen, unabhängig vom Spiegelbild.
+function recoil(f){
+  const p=f.life/f.maxLife
+  return sin((1-p)*tau+.55)*p
+}
+function guard(c,x,y,r,a,hit,compact,flash){
+  const plate=hit?.kind==='plate',kick=plate?recoil(hit):0
+  const d=min(8,r*.38)*kick,dx=cos(a)*d,dy=sin(a)*d*Y
+  const left=a-1.04,right=a+1.04,lit=plate&&flash&&hit.life>hit.maxLife*.52
+  // Das untere Scharnier bleibt am Chassis. Nur die obere Kante federt.
+  const px=x-dx,py=y-20-dy
+  c.beginPath()
+  c.ellipse(px,py,r,r*Y,0,left,right)
+  if(!compact){
+    c.ellipse(x,y-10,r*.81,r*.81*Y,0,right,left,true)
+    c.closePath()
+    c.fillStyle=lit?'#75faffbf':'#226c9ace';c.fill()
+  }
+  c.strokeStyle=ink;c.lineWidth=compact?5:2.4;c.stroke()
+  if(!compact){
+    c.beginPath();c.ellipse(px,py,r,r*Y,0,left,right)
+    c.strokeStyle=ink;c.lineWidth=5.5;c.stroke()
+  }
+  c.strokeStyle=lit?'#ffffff':cyan;c.lineWidth=2.7;c.stroke()
+  if(!compact){
+    const u=cos(a),v=sin(a),mx=px+u*r,my=py+v*r*Y
+    path(c,[mx-v*4,my+u*4*Y,mx+u*4,my+v*4*Y,mx+v*4,my-u*4*Y,mx-u*2,my-v*2*Y],'#e9fffd',ink,1.2)
+    for(const edge of [left,right])oval(c,px+cos(edge)*r,py+sin(edge)*r*Y,2.2,2.2,light,ink,1.1)
+  }
+}
+export function machine(c,e,t,settings={},low=false,hit){
   const big=e.boss!=null,hidden=e.hidden&&!e.windup
   const r=e.r||(big?42:14),col=e.golden?gold:big?hull[e.boss]:enamel[e.type]
   if(e.underground){
@@ -267,7 +294,9 @@ export function machine(c,e,t,settings={},low=false){
   if(hidden)c.globalAlpha*=.23
   const sc=big?r/42:min(1.38,r/14)
   const a=e.angle||0
-  local(c,0,0,e.flash>0?-.11:e.windup>0?-.09:0,(cos(a)<0?-1:1)*sc,sc)
+  const jolt=hit?.kind==='hit'?recoil(hit):0
+  const dx=jolt*cos(hit?.angle||0),dy=jolt*sin(hit?.angle||0)
+  local(c,-dx*3,-dy*4*Y,(e.windup>0?-.09:0)-dx*.145,(cos(a)<0?-1:1)*sc,sc)
   if(e.part==='leg'){leg(c,0,-28,12,-1,gold);cog(c,0,-22,11,6,steel,q);optic(c,0,-22,red)}
   else if(e.part==='wing'){drone(c,19,q,true)}
   else if(big){
@@ -278,7 +307,8 @@ export function machine(c,e,t,settings={},low=false){
   c.restore()
   if(e.bounty===6)glow(c,0,-18,36,gold,.5)
   if(e.shield>0||e.freeze>0)oval(c,0,-r*1.28,r*1.36,r*1.53,e.freeze>0?'#96e7ff8c':'#60cbff27',cyan,1.6)
-  if(e.flash>0&&settings.flash!==false)star(c,0,-r,12,'#fffbe2',6)
+  if(e.front>0)guard(c,0,0,r,a,hit,low,settings.flash!==false)
+  if(!hit&&e.flash>0&&settings.flash!==false)star(c,0,-r,12,'#fffbe2',6)
   if(e.elite||e.bounty)crown(c,0,-r*3.3)
   if(e.burn>0||e.poison>0||e.slow>0)for(let j=0;j<3;j++)oval(c,cos(q*7+j*2)*r,-r*(1+j*.43),3,4,e.burn>0?red:e.poison>0?'#befc51':'#b7e4ff',ink,.7)
   if(e.marked>0){
@@ -327,21 +357,24 @@ function marks(){
   path(g,[122,9,127,13,132,4,137,13,142,9,140,19,124,19],gold,ink)
   return emblems
 }
-export function blitMachine(c,e,t,flash,elevation=0){
+export function blitMachine(c,e,t,flash,elevation=0,hit){
   const r=e.r,x=e.x,y=e.y*Y-elevation
   const frame=e.freeze>0?0:floor((t+e.id*.37)*9)%6
   const sc=tile*min(1.38,r/14)
   const hidden=e.hidden&&!e.windup
   if(hidden)c.globalAlpha=.23
   const left=cos(e.angle)<0
-  c.drawImage(compactSheet(e.type),tile*(left?5-frame:frame),left?tile:0,tile,tile,x-sc*.5,y-sc*base/tile,sc,sc)
+  const shift=hit?.kind==='hit'?recoil(hit)*4:0
+  const tx=shift?x-cos(hit.angle||0)*shift:x,ty=shift?y-sin(hit.angle||0)*shift*Y:y
+  c.drawImage(compactSheet(e.type),tile*(left?5-frame:frame),left?tile:0,tile,tile,tx-sc*.5,ty-sc*base/tile,sc,sc)
   if(hidden){c.globalAlpha=1;return}
+  if(e.front>0)guard(c,x,y,r,e.angle,hit,true,flash)
   const y0=y-r*2.67
   if(e.windup>0)c.drawImage(marks(),0,0,24,24,x-8,y0-9,16,16)
   else if(e.elite)c.drawImage(marks(),120,0,24,24,x-10,y0-9,20,20)
   else if(e.marked>0)c.drawImage(marks(),48,0,24,24,x-8,y0-5,16,16)
   if(e.freeze>0)c.drawImage(marks(),96,0,24,24,x-10,y-r*1.75,20,20)
-  else if(e.flash>0&&flash)c.drawImage(marks(),72,0,24,24,x-8,y-r*1.75,16,16)
+  else if(!hit&&e.flash>0&&flash)c.drawImage(marks(),72,0,24,24,x-8,y-r*1.75,16,16)
   else if(e.shield>0)c.drawImage(marks(),24,0,24,24,x+r*.17,y-r*.88,13,13)
   if(e.burn>0||e.poison>0||e.slow>0){
     c.fillStyle=e.burn>0?red:e.poison>0?'#bdfa51':'#b8e4ff'

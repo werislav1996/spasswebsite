@@ -30,11 +30,15 @@ Flammenwerfer und Laser setzen mit einem kurzen Angriff ein. Weitere Schüsse ha
 
 ## Schalter und Schutz
 
+Die Schutzplatte antwortet mit einem hohen, kurzen Abprallen. Der Rumpf klingt tiefer und mechanischer. Beide laufen über den Waffenregler und bündeln gleichzeitige Treffer getrennt für 85 beziehungsweise 65 Millisekunden. Ein Energieschild allein erzeugt keinen Plattenton. Für Brennen und Gift erklingt kein neuer Aufprall.
+
 - Gesamtpegel, Musik und Effekte haben eigene Regler. Unter Effekten liegen Waffen, Gegner, Figuren, Umgebung und Bedienung. Ein Kompressor begrenzt die Summe.
 - Die 24 Waffen haben getrennte Anschläge. Bei einer Schrotflinte folgt der Pumpmechanismus, die Tesla-Spule knistert in vier Sprüngen, der Bumerang pfeift hin und zurück. Türme greifen mit niedrigerem Pegel auf ihre Waffen zurück.
 - Entfernung dämpft, seitlicher Versatz verschiebt nach links oder rechts. Kleine Schwankungen der Tonhöhe und des Rauschens verändern den Spielzufall nicht.
 - Kurze Sperrzeiten bündeln gleichzeitige Treffer. Nach 55 aktiven Stimmen haben Signale, Musik und Figuren Vorrang. Von höchstens 86 Stimmen belegen die beweglichen Quellen und das Wetter zusammen maximal 14 Dauerstimmen. Pause hält die Audiouhr an und beendet die Dauertöne. Beim Verlassen des Einsatzes werden die Klangquellen der Szene freigegeben. Ohne Web Audio bleibt das Spiel bedienbar.
 
 ## Prüfen
+
+Seit dem 20. Dezember 2026 gehört der Plattentreffer als 38. Geräuschereignis zur Prüfung. [Treffer und Klang](tests/feedback.test.js) prüfen auch die Drosselung und den unveränderten Zufallszustand. Die folgende Messung vom 18. Dezember beschreibt den früheren Stand.
 
 Mit Python und lokal installiertem Playwright startet `python tests/audio.py firefox` den Test ohne Lautsprecher. Er rendert zwölf Musikzustände, 37 Ereignisarten und alle 24 Waffen im OfflineAudioContext. Er prüft Signal, Spitzenwerte, Stummschaltung, Stereorichtung und die Stimmenbegrenzung bei 1000 Aufrufen. Er überprüft ausserdem den Belag an drei Stellen im Mittelland, Tag und Nacht, die Schneesturm-Schichten, Motoren und Dauerfeuer, die Wiederverwendung bewegter Klangquellen und das Ende der Dauertöne beim Szenenwechsel. Die Module kommen aus dem lokalen Spielordner über eine abgefangene Playwright-Route. Der Test lief am 18. Dezember 2026 unter Firefox erfolgreich. Das lokale Windows-WebKit stellte weder AudioContext noch OfflineAudioContext bereit. Dort prüfte `python tests/audio.py webkit` den lautlosen Betrieb. Lautsprecher, Mobilhardware und eine Hörprobe unter Gefechtslast sind damit nicht geprüft.

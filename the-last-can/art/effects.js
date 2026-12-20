@@ -134,7 +134,8 @@ export function shot(c,a,t,low,map=0){
 export function effect(c,f,t,settings,low,map=0){
   if(f.hand&&f.kind==='shot')return
   const col=f.color||gold,p=min(1,max(0,f.life/(f.maxLife||.35))),u=1-p,r=f.r||18,k=f.kind
-  if((k==='text'&&settings.numbers===false)||(k==='shot'&&settings.flash===false))return
+  if(k==='text'&&settings.numbers===false)return
+  if(settings.flash===false&&(k==='shot'||k==='hit'&&!f.owner))return
   const height=heightAt(map,f.x,f.y)
   local(c,f.x,f.y*Y-height,0)
   c.globalAlpha*=min(p*2,1)
@@ -153,6 +154,20 @@ export function effect(c,f,t,settings,low,map=0){
     }
   }else if(k==='beam'){
     if(f.x2!=null)beam(c,0,-20,f.x2-f.x,(f.y2-f.y)*Y-16+height-heightAt(map,f.x2,f.y2),col,min(10,f.r||3))
+  }else if(k==='plate'||k==='hit'&&f.owner>0){
+    const plate=k==='plate',tint=plate?cyan:col,dir=f.angle||0
+    if(settings.flash!==false){
+      if(!low)glow(c,0,-20,r*2.2,tint,p*.6)
+      star(c,0,-20,r*(.26+p),plate?'#daffff':col,plate?4:6)
+    }
+    if(!low&&settings.particles!==false){
+      for(let i=-1;i<=1;i++){
+        const a=dir+i*.68,len=(plate?31:18)*(i===0?1:.76)
+        const x=cos(a)*len,y=sin(a)*len*Y
+        const start=max(0,u-p*.32),end=min(1,u+.17)
+        line(c,[x*start,-20+y*start-9*start*p,x*end,-20+y*end-9*end*p],tint,1.2+p)
+      }
+    }
   }else if(k==='shot'||k==='hit'){
     if(!low&&settings.flash!==false)glow(c,0,-20,r*2.2,col,p*.6)
     star(c,0,-20,r*(.35+p),col,6)

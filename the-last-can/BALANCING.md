@@ -2,6 +2,10 @@
 
 Stand 18. Dezember 2026. Die acht Serien enthalten **3’264 Simulationen** mit 1’776 verschiedenen Startwerten. Die Wiederholungen machen die Auswirkungen kombinierter Regel- und Kartenänderungen sichtbar. Die Einzelläufe mit verschiedenen Schwierigkeitsstufen und der Endloslauf zählen separat.
 
+## Nachtrag vom 20. Dezember 2026
+
+Der [Vergleich zu den Treffern und den beiden Wellen](reports/treffer.md) verwendet drei neue Reihen mit denselben 384 Startwerten. Die mittlere Reihe enthält bereits die korrigierten Treffer und noch den früheren Aufmarsch. So lässt sich der Einfluss der beiden Gruppen gesondert prüfen. Die folgenden Serien bleiben historische Messungen.
+
 ## Direkter Vergleich nach der Überarbeitung
 
 In [Serie 7](reports/serie-7.json) gewannen die automatischen Spieler auf Normal **269 von 384** Partien (70,1 %). [Serie 4](reports/serie-4.json) kam auf **241 von 384** (62,8 %). Weder Zeitlimit noch Testschutz entschieden eine Partie. Die [384 Vergleichspaare](reports/vergleich-4-7.json) stimmen jeweils bei Startwert, Figur, Karte, Schwierigkeit und Strategie überein. 200 Siege und 74 Niederlagen blieben bestehen. 69 frühere Niederlagen wurden Siege und 41 frühere Siege wurden Niederlagen.

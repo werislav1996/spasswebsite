@@ -159,7 +159,7 @@ test('Alle 24 entwickelten Waffen, Gebäudetypen und zehn Bosskämpfe lassen sic
     const s=create({map:k%6,char:k%4,diff:k%5,seed:2985+k},p)
     s.wave=50;s.completed=49;s.scrap=40000
     for(const [i,[x,y]] of [[128,0],[0,128],[0,-128]].entries()){
-      const b=build(s,(k*3+i)%18,x,y)
+      const b=build(s,(k*3+i)%19,x,y)
       if(b){b.ready=0;buildings.add(b.type)}
     }
     power(s)
@@ -177,7 +177,7 @@ test('Alle 24 entwickelten Waffen, Gebäudetypen und zehn Bosskämpfe lassen sic
     }
   }
   for(const k of ['bullet','rocket','grenade','mortar','plasma','boomerang','saw','mine','orbital','gravity'])assert.ok(kinds.has(k),k)
-  assert.equal(buildings.size,18)
+  assert.equal(buildings.size,19)
 })
 
 test('Fehlerhafte Importe werden abgelehnt, ohne die gute Kopie zu verändern',()=>{

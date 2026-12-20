@@ -10,6 +10,19 @@ export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 export const pick=(s,list)=>list[Math.floor(rand(s)*list.length)]
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
+// Erster Kontakt auf P + t·D, 0 ≤ t ≤ 1. Auch ein stillstehender Punkt
+// kann bereits im Kreis liegen. Die Tangente hat genau eine Lösung.
+export function circleEntry(x,y,dx,dy,center,r){
+  const u=center.x-x,v=center.y-y,outside=u*u+v*v-r*r
+  if(outside<=0)return 0
+  const length2=dx*dx+dy*dy,dot=u*dx+v*dy
+  if(!length2||dot<=0)return Infinity
+  const cross=u*dy-v*dx,disc=r*r*length2-cross*cross
+  if(disc < -1e-12*r*r*length2)return Infinity
+  // Die konjugierte Wurzel vermeidet Auslöschung kurz vor dem Eintritt.
+  const t=outside/(dot+Math.sqrt(Math.max(0,disc)))
+  return t<=1+1e-12?Math.min(t,1):Infinity
+}
 export const mod=(s,key)=>s.mods[key]||0
 const grids=new WeakMap()
 const cell=96
@@ -17,8 +30,10 @@ export function indexEnemies(s){
   let grid=grids.get(s)
   if(!grid){grid=new Map();grids.set(s,grid)}
   for(const bucket of grid.values()) bucket.length=0
+  grid.maxRadius=0
   for(const e of s.enemies){
     if(e.hp<=0) continue
+    if(e.r>grid.maxRadius)grid.maxRadius=e.r
     const key=Math.floor(e.x/cell)*1024+Math.floor(e.y/cell)
     let bucket=grid.get(key)
     if(!bucket) grid.set(key,bucket=[])
@@ -26,6 +41,8 @@ export function indexEnemies(s){
   }
   return grid
 }
+// Ohne Index gilt die obere Grenze für gültige v2-Einheiten.
+export const enemyRadius=s=>grids.get(s)?.maxRadius??128
 export function near(s,x,y,r){
   const out=[], rr=r*r
   if(r>495 || s.enemies.length<18){

@@ -1,7 +1,7 @@
-import {mod, rand, clamp, dist, angle, near, fx, sound, animate} from './common.js';
+import {mod, rand, clamp, dist, angle, near, enemyRadius, circleEntry, fx, sound, animate} from './common.js';
 import {weapons,weaponDamage} from './arsenal.js';
 import {fortify} from './fortress.js';
-import {clearLine,blocked} from './maps.js';
+import {clearLine,coverEntry,blocked} from './maps.js';
 export * from './arsenal.js';
 export * from './fortress.js';
 
@@ -22,18 +22,20 @@ function create(s,origin,type,kind,source,damage,life,props) {
 function beam(s,a,b,color,r=3) {
   fx(s,'beam',a.x,a.y,{x2:b.x,y2:b.y,r,color,life:.115});
 }
-function push(s,e,from,amount) {
+function push(s,e,from,amount,dir=angle(from,e)) {
   if(boss(e))amount*=.09;
-  const pos=offset(e,angle(from,e),amount*(1+mod(s,'knock')));
+  const pos=offset(e,dir,amount*(1+mod(s,'knock')));
   if(!blocked(s,pos.x,pos.y,Math.min(e.r,20))) {e.x=pos.x;e.y=pos.y;}
 }
 
 // Ein Treffer erzeugt keine Rekursion. Fläche, Kette und Nachwirkung bleiben
 // zeitlich begrenzt und zählen für die verursachende Waffe oder Anlage.
-export function strike(s,e,damage,source='skill',origin=s.hero) {
+export function strike(s,e,damage,source='skill',origin=s.hero,normal) {
   if(!e || !exposed(e) || !(damage>0))return 0;
   const tick=origin===e, m=s.mods;
-  const directional=!tick && Math.cos(angle(e,origin)-(e.angle||0))>0;
+  // Für Flächen zählt ihr Zentrum, für direkte Geschosse die Eintrittsseite.
+  const side=tick?0:normal??angle(e,origin);
+  const directional=!tick && Math.cos(side-(e.angle||0))>0;
   const crit=!tick && rand(s)<clamp(.05+(m.crit||0),0,.78);
   const tower=source[0]==='b', hero=source[0]==='w'||source==='skill';
   const bonus=(e.marked>0?.2+(tower?m.crossfire||0:m.lara||0):0)+
@@ -52,12 +54,19 @@ export function strike(s,e,damage,source='skill',origin=s.hero) {
     const b=s.buildings.find(x=>x.id===owner);
     if(b)b.damage=(b.damage||0)+actual;
   }
-  fx(s,'hit',e.x,e.y,{r:crit?12:6,life:.12,color:colors[absorbed?2:crit?1:0]});
-  if(actual>=.5)fx(s,'text',e.x,e.y-e.r,{color:colors[absorbed?2:crit?1:0],text:String(Math.round(actual)),life:crit?.72:.42,crit});
-  if(!tick)sound(s,'hit',e,e.type);
+  if(!s.silent){
+    const color=colors[absorbed?2:crit?1:0],r=crit?12:6;
+    if(tick)fx(s,'hit',e.x,e.y,{r,life:.12,color});
+    else {
+      const kind=directional&&e.front>0?'plate':'hit',edge=offset(e,side,e.r);
+      fx(s,kind,edge.x,edge.y,{r,life:.19,color,owner:e.id,angle:side});
+      sound(s,kind,e,e.type);
+    }
+    if(actual>=.5)fx(s,'text',e.x,e.y-e.r,{color,text:String(Math.round(actual)),life:crit?.72:.42,crit});
+  }
   return actual;
 }
-function impact(s,e,damage,a) {
+function impact(s,e,damage,a,normal) {
   if(!exposed(e))return;
   switch(a.type) {
     case 6:
@@ -72,9 +81,10 @@ function impact(s,e,damage,a) {
       if(a.evolved)e.armor=Math.max(0,(e.armor||0)-.06);break;
     case 15:
       if(a.evolved)e.stun=.33;
-      push(s,e,a,10);break;
+      break;
   }
-  strike(s,e,damage,a.source,a);
+  strike(s,e,damage,a.source,a,normal);
+  if(a.type===15)push(s,e,a,10,normal==null?angle(a,e):normal+Math.PI);
 }
 function splash(s,a,r,force=10) {
   r*=1+mod(s,'blast');
@@ -91,6 +101,7 @@ function field(s,a,kind,r,life,damage=a.damage,extra={}) {
   return create(s,a,a.type,kind,a.source,damage,life,{r,owner:a.owner,evolved:a.evolved,...extra});
 }
 function stepShot(s,a,dt) {
+  const flight=Math.min(dt,a.life);
   a.life-=dt;a.next-=dt;
   const age=a.maxLife-a.life;
   switch(a.kind){
@@ -156,25 +167,46 @@ function stepShot(s,a,dt) {
     a.angle=angle(a,s.hero);
     if(dist(a,s.hero)<19){a.life=0;return;}
   }
-  const travel=a.speed*dt, dx=Math.cos(a.angle)*travel, dy=Math.sin(a.angle)*travel;
+  const travel=a.speed*flight, dx=Math.cos(a.angle)*travel, dy=Math.sin(a.angle)*travel;
   const ox=a.x,oy=a.y;
-  a.x+=dx;a.y+=dy;
+  const wall=coverEntry(s,a,{x:ox+dx,y:oy+dy});
+  const end=Math.min(1,wall);
+  // Die Zellen liefern Kandidaten, keine Trefferreihenfolge. Bei einem
+  // Einzeltreffer genügt das nächste Ereignis ohne sortierte Liste.
+  const multi=a.kind!=='rocket'&&a.left>1,contacts=multi?[]:null;
+  let first=null;
+  const half=travel*end*.5,reach=half+a.r+Math.max(62,enemyRadius(s));
+  for(const e of near(s,ox+dx*end*.5,oy+dy*end*.5,reach)){
+    if(!exposed(e)||a.hits.includes(e.id))continue;
+    const t=circleEntry(ox,oy,dx,dy,e,a.r+e.r);
+    if(t===Infinity||t>=wall||!clearLine(s,a,e))continue;
+    if(multi)contacts.push({t,e});
+    else if(!first||t<first.t||t===first.t&&e.id<first.e.id)first={t,e};
+  }
+  if(multi)contacts.sort((a,b)=>a.t-b.t||a.e.id-b.e.id);
+  a.x=ox+dx*end;a.y=oy+dy*end;
   if(a.kind==='plasma'&&a.evolved&&a.next<=0) {
     a.next+=.24;fx(s,'ring',a.x,a.y,{r:82,color:a.color,life:.22});
     for(const e of near(s,a.x,a.y,82))impact(s,e,a.damage*.49,a);
   }
-  // Die ganze Flugstrecke des Takts prüfen, damit kein kleines Ziel übersprungen wird.
-  for(const e of near(s,a.x,a.y,a.r+travel+62)) {
-    if(!exposed(e)||a.hits.includes(e.id))continue;
-    const t=clamp(((e.x-ox)*dx+(e.y-oy)*dy)/(travel*travel),0,1);
-    if((e.x-ox-dx*t)**2+(e.y-oy-dy*t)**2>(a.r+e.r)**2)continue;
+  const count=multi?contacts.length:Number(first!==null);
+  for(let i=0;i<count;i++){
+    const {e,t}=multi?contacts[i]:first;
+    if(!exposed(e))continue;
+    a.x=ox+dx*t;a.y=oy+dy*t;
     if(a.kind==='rocket'){a.life=0;break;}
     if(a.kind==='ice'&&a.evolved) {
       field(s,a,'gas',88,1.3,a.damage*.36);
       fx(s,'ring',a.x,a.y,{r:88,color:a.color,life:.38});
     }
-    impact(s,e,a.damage,a);a.hits.push(e.id);
+    const inside=t===0&&(ox-e.x)**2+(oy-e.y)**2<(a.r+e.r)**2;
+    impact(s,e,a.damage,a,inside?a.angle+Math.PI:angle(e,a));
+    a.hits.push(e.id);
     if(--a.left<=0){a.life=0;break;}
+  }
+  if(a.life>0){
+    a.x=ox+dx*end;a.y=oy+dy*end;
+    if(wall<=1)a.life=0;
   }
   if(a.kind==='rocket'&&a.life<=0)splash(s,a,88);
 }
@@ -375,7 +407,7 @@ function fire(s,gun,body,type,dt,range,damage,rate) {
     if(hero&&!gun.squad){
       if(!drone || s.weapons.length===1){h.weapon=type;h.evolved=!!gun.evolved;}
       if(drone&&s.weapons.length===1)h.angle=dir;
-      if(!drone&&(!(h.animTime>0)||h.anim==='fire'))animate(s,'fire',.12);
+      if(!drone&&(!(h.animTime>0)||h.anim==='fire'||h.anim==='reload'))animate(s,'fire',.12);
     }
     if(!drone)body.recoil=.14;
     fx(s,'shot',a.x,a.y,{color:d.color,r:type===4?13:8,life:.14,type,angle:dir,owner:body.id,
@@ -393,7 +425,7 @@ function fire(s,gun,body,type,dt,range,damage,rate) {
       gun.ammo=d.mag;
       const duration=(type===1&&gun.evolved?.23:type===4?1.1:.82)/(1+(m.reload||0)+(rage?.9:0));
       gun.cd+=duration;
-      if(!h.animTime||h.anim==='fire'){h.reloadTime=duration;animate(s,'reload',duration);}
+      if(!h.animTime||h.anim==='fire'){h.reloadTime=gun.cd;animate(s,'reload',gun.cd);}
       sound(s,'reload',h,type);
     }
   }

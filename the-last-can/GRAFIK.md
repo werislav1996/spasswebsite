@@ -17,7 +17,11 @@ Bei der Auswahl hebt Martin den Daumen, Diana die Faust, Lara zwei Finger und Te
 
 ## Welt und Material
 
-Die übrigen Spielgrafiken sind eigene Canvas-Zeichnungen. `art/paint.js` enthält Zeichenprimitiven. `art/land.js` zeichnet die sechs Entwürfe aus `maps/`, ihren Boden und die Landmarken. `art/fort.js` setzt Kern, goldene Dose und 18 Bauwerke zusammen. `art/machines.js` enthält die 24 normalen Roboter und zehn Bossmodelle. `art/actors.js` baut Grundwaffen und Entwicklungsteile im selben lokalen Koordinatensystem auf. `art/effects.js` setzt Gefahrenflächen, Geschosse, Treffer, Beute und Atmosphäre um.
+Der türkise Schildrand folgt dem Blickwinkel in der Kartenebene. Erst danach wird seine Höhe mit der Schrägprojektion verkürzt. Die voll gezeichneten Maschinen und die vereinfachten Gruppen erhalten dieselbe Richtungsanzeige. Der erste Funke sitzt am berührten Rand. Nur die gezeichnete Platte federt ein oder der Rumpf zuckt. Die Kollisionskreise bleiben gleich.
+
+Beim Pistolenschuss läuft der Schlitten kurz zurück. Die Schrotflinte bewegt Schulter und Vorderschaft, die Füsse behalten Bodenkontakt. Beim schweren MG bestimmt der Anlauf den Hub und den Laufreflex. Die Bewegung bleibt bei ausgeschalteten Blitzen sichtbar. Der Magazinwechsel nutzt die noch laufende Feuerpause der Waffe. Eine andere Handwaffe kann jederzeit übernehmen.
+
+Die übrigen Spielgrafiken sind eigene Canvas-Zeichnungen. `art/paint.js` enthält Zeichenprimitiven. `art/land.js` zeichnet die sechs Entwürfe aus `maps/`, ihren Boden und die Landmarken. `art/fort.js` setzt Kern, goldene Dose und 19 Bauwerke zusammen. `art/machines.js` enthält die 24 normalen Roboter und zehn Bossmodelle. `art/actors.js` baut Grundwaffen und Entwicklungsteile im selben lokalen Koordinatensystem auf. `art/effects.js` setzt Gefahrenflächen, Geschosse, Treffer, Beute und Atmosphäre um.
 
 `renderer.js` projiziert den Boden mit dem Faktor 0,68 in Bildschirmhöhe. Schatten und Sortierung nach Fussposition geben die räumliche Tiefe. Die Spiellogik bleibt davon unabhängig. In der Bauansicht verschiebt ein Zug die Kamera und ein kurzes Antippen wählt einen Platz oder eine Anlage. `Renderer.world` und `Renderer.screen` rechnen inklusive dieses Versatzes in beide Richtungen.
 

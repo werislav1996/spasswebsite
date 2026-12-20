@@ -4,7 +4,7 @@ import gotthard from './maps/gotthard.js';
 import industrie from './maps/industrie.js';
 import forest from './maps/forest.js';
 import area from './maps/area.js';
-import {clamp} from './common.js';
+import {clamp,circleEntry} from './common.js';
 
 export const maps=[mittelland,zuerich,gotthard,industrie,forest,area];
 export function initMap(s) {
@@ -165,18 +165,23 @@ export function blocked(s,x,y,r=0) {
   }
   return !!obstacle(s,x,y,r);
 }
-export function lineBlocker(s,a,b) {
+function traceLine(s,a,b,firstContact) {
   const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;
-  if(!l)return null;
+  let first=Infinity;
+  if(!l)return firstContact?first:null;
   const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y);
   const props=l<4000?index(s)[bucket(a.y)*N+bucket(a.x)]:(s.props||maps[s.map].props);
   for(const p of props){
     if(!p.r||p.open||p.hp<=0||p.x+p.r<x0||p.x-p.r>x1||p.y+p.r<y0||p.y-p.r>y1)continue;
     const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/l,0,1);
-    if((p.x-a.x-dx*t)**2+(p.y-a.y-dy*t)**2<p.r*p.r)return p;
+    if((p.x-a.x-dx*t)**2+(p.y-a.y-dy*t)**2>=p.r*p.r)continue;
+    if(!firstContact)return p;
+    first=Math.min(first,circleEntry(a.x,a.y,dx,dy,p,p.r));
   }
-  return null;
+  return firstContact?first:null;
 }
+export const lineBlocker=(s,a,b)=>traceLine(s,a,b,false);
+export const coverEntry=(s,a,b)=>traceLine(s,a,b,true);
 export const clearLine=(s,a,b)=>!lineBlocker(s,a,b);
 
 // Reverse flood towards the core, shared by every walker of a size class.

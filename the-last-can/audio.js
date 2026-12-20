@@ -46,12 +46,12 @@ const sceneFx={
   win:[55,62,67,71,74,79,83],loss:[57,53,50,45,38],victory:[60,67,70,72,79]
 };
 const group={
-  weapon:'weapons',tower:'weapons',blast:'weapons',reload:'weapons',hit:'weapons',
+  weapon:'weapons',tower:'weapons',blast:'weapons',reload:'weapons',hit:'weapons',plate:'weapons',
   death:'enemies',enemy:'enemies',boss:'enemies',wood:'ambient',metal:'ambient',stone:'ambient',destroy:'ambient',
   step:'characters',skill:'characters',ouch:'characters',dodge:'characters',heal:'characters'
 };
-const delays={hit:.065,enemy:.105,death:.08,weapon:.043,tower:.068,blast:.083,xp:.063,scrap:.083,step:.17,shield:.2};
-const keys=['weapon','tower','blast','reload','hit','death','enemy','boss','wood','metal','stone','destroy',
+const delays={hit:.065,plate:.085,enemy:.105,death:.08,weapon:.043,tower:.068,blast:.083,xp:.063,scrap:.083,step:.17,shield:.2};
+const keys=['weapon','tower','blast','reload','hit','plate','death','enemy','boss','wood','metal','stone','destroy',
   'step','skill','ouch','dodge','build','repair','break','xp','scrap',...Object.keys(sceneFx)];
 export const sounds=keys;
 // Für Schritte zählt der Belag an den Füssen. Eine Brücke liegt über dem Bach.
@@ -374,7 +374,8 @@ export class AudioBus {
       case 'boss':for(let i=0;i<3;i++)a('sawtooth',110+index*4,54+index,.9,.094,i*.27,.083);punch(120,.43,.82);break;
       case 'blast':case 'destroy':punch(128,.41,.78);a('lowpass',2190,165,.8,.77);crack(3190,.38,.32,.12);break;
       case 'reload':steel(986);steel(1763,.16);crack(1130,.14,.28,.24);break;
-      case 'hit':crack(2300+index*80,.09,.24);a('sine',143,63,.075,.106);break;
+      case 'plate':crack(5260,.041,.22);a('triangle',2340,3110,.09,.092);a('sine',3760,3030,.112,.057,.012);break;
+      case 'hit':crack(950+index*16,.066,.27);punch(172,.145,.1);a('triangle',326,157,.072,.065,.015);break;
       case 'step':{
         const floor=surface(s?.map??index,at?.x||0,at?.y||0);
         if(['metal','tram','belt','energy'].includes(floor))steel(760);

@@ -60,7 +60,7 @@ test('60 kostenpflichtige Knoten mit Voraussetzung, Wirkung und Einmalbuchung',(
   s.xp=nextXP(s);levelUp(s);assert.equal(s.cards.length,4)
 })
 test('Passive Gegenstände beeinflussen eine tatsächlich gelesene Eigenschaft und haben ein Maximum',()=>{
-  assert.equal(passives.length,84)
+  assert.equal(passives.length,86)
   for(const [type,p] of passives.entries()){
     const s=create()
     const before=s.mods[p.key]||0

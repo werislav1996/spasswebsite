@@ -70,7 +70,9 @@ export function icon(el,kind,type,options={}){
     c.translate(0,45);core(c,{level:l},t,true)
   }else if(kind==='boss'||kind==='enemy'){
     c.translate(kind==='enemy'&&[16,20].includes(k)?-6:0,kind==='boss'?38:18)
-    machine(c,{type:k,boss:kind==='boss'?k:null,phase:options.phase||1},t)
+    const phase=options.phase||1
+    const guarded=kind==='boss'?k===5||k===6||k===9&&phase===1:k===4||k===20
+    machine(c,{type:k,boss:kind==='boss'?k:null,phase,front:guarded?1:0},t)
   }else if(kind==='gold')tin(c,0,0,1.65)
   else if(kind==='passive'&&[16,44,45,50,84,85].includes(k))materialBadge(c,k,t)
   else badge(c,k,t)
@@ -234,7 +236,7 @@ function paintHero(c,s,t,settings){
   if(h.shield>0||h.invuln>0)oval(c,0,-24,30,38,'#51ffea10',cyan,1.5)
   if(h.dash>0)line(c,[0,-10,-cos(h.moveAngle)*48,-10-sin(h.moveAngle)*32],'#fffcaf91',7)
   sidearms(c,s,t,settings.flash!==false)
-  hero(c,s.char,{...h,angle:h.recoil>0?h.angle:s.aim??h.angle,flashEnabled:settings.flash!==false,weapon:h.weapon??s.weapons[0]?.type,anim:s.phase==='win'||s.phase==='loss'?s.phase:h.anim},t)
+  hero(c,s.char,{...h,angle:h.recoil>0?h.angle:s.aim??h.angle,flashEnabled:settings.flash!==false,weapon:h.weapon??s.weapons[0]?.type,anim:s.phase==='win'||s.phase==='loss'?s.phase:h.anim},t,s.weapons.find(w=>w.type===h.weapon))
   if(s.aim!=null){const x=cos(s.aim),y=sin(s.aim)*Y
     line(c,[x*29,y*29-22,x*65,y*65-22],'#ffef97ad',2)
     oval(c,x*65,y*65-22,5,5,null,gold,2)
@@ -259,7 +261,7 @@ function crowdEffects(c,s,t,settings,visible,seen,build){
       if(bursts--<=0&&f.r<120)continue
     }else if(kind==='beam'){
       if(beams--<=0)continue
-    }else if(kind==='shot'||kind==='hit'||kind==='shield'||kind==='spark'){
+    }else if(kind==='shot'||kind==='hit'||kind==='plate'||kind==='shield'||kind==='spark'){
       if(shots--<=0)continue
     }
     effect(c,f,t,settings,true,s.map)
@@ -267,7 +269,7 @@ function crowdEffects(c,s,t,settings,visible,seen,build){
 }
 export class Renderer {
   constructor(el){
-    this.el=el;this.c=el.getContext('2d',{alpha:false});this.rows=[];this.seen=new Set()
+    this.el=el;this.c=el.getContext('2d',{alpha:false});this.rows=[];this.seen=new Set();this.impacts=new Map()
     this.x=0;this.y=0;this.z=1;this.px=0;this.py=0;this.offsetX=0;this.offsetY=0
   }
   pan(dx,dy){
@@ -366,10 +368,13 @@ export class Renderer {
     }else if(!crowd)add(s.hero,'hero')
     rows.length=n;rows.sort((a,b)=>a.y-b.y)
     const bosses=s.enemies.filter(e=>e.boss!=null&&e.hp>0)
+    // Ein Durchgang über den begrenzten Effektpuffer, auch bei grossen Gruppen.
+    this.impacts.clear()
+    for(const f of s.fx)if((f.kind==='plate'||f.kind==='hit')&&f.owner>0)this.impacts.set(f.owner,f)
     for(let row of rows){
       let o=row.o
       if(crowd&&row.key==='enemy'&&o.boss==null&&!o.part&&!o.underground&&!o.bounty){
-        blitMachine(c,o,t,settings.flash!==false,row.z)
+        blitMachine(c,o,t,settings.flash!==false,row.z,this.impacts.get(o.id))
         continue
       }
       local(c,o.x,o.y*Y-row.z,0)
@@ -382,7 +387,7 @@ export class Renderer {
         case 'map':prop(c,o,s.map,t,night,sky.wind);break
         case 'tower':structure(c,menu?{...o,angle:sin(t*.81+o.x)*2.6}:o,t);break
         case 'core':core(c,o,t,menu);break
-        case 'enemy':machine(c,o,t,settings,low);break
+        case 'enemy':machine(c,o,t,settings,low,this.impacts.get(o.id));break
         case 'patrol':hero(c,o.id,o,t);break
         case 'hero':paintHero(c,s,heroTime,settings);break
       }

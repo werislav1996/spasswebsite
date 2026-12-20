@@ -4,6 +4,10 @@ Du kannst sechs Waffen und sechs passive Gegenstände tragen. «Stufe 8» ist di
 
 ## Feuer und Kontrolle
 
+Direkte Geschosse treffen die erste sichtbare Maschine auf ihrer Flugbahn. Entscheidend ist der erste Kontakt am Rand, auch wenn der Mittelpunkt einer kleineren Maschine näher liegt. Sichtblockierende Deckung hält das Geschoss auf. Eine Rakete explodiert am Kontakt, dort entsteht auch das Feld des Blizzardgenerators. Der Bumerang darf dieselbe Maschine auf dem Rückweg erneut treffen.
+
+Die Platte des Schildträgers lässt von 31 Punkten Pistolenschaden frontal 8,68 durch. Die Anzeige rundet auf 9. Am Rücken kommen alle 31 an. Verbleibende Schildpunkte aus einem Energiefeld fangen danach Schaden von jeder Seite ab. Bei einer Explosion entscheidet deren Zentrum über die Seite. Brennen und Gift prüfen die Richtung bei Folgeschäden nicht erneut.
+
 Die Tabelle zeigt die Grundwerte auf Stufe 1. Die tatsächliche Kadenz hängt zusätzlich von Anlauf, Salvenlänge, Nachladen und Boni ab. Die Trefferpunkte gelten pro Geschoss, Kontakt oder Puls. Ein Dreierschuss und ein Strahl lassen sich daher nicht anhand der Zahl allein vergleichen. «Nähe» gewichtet neben der Wegstrecke auch Elite, angeschlagene Gegner und Kerngefahr. Die weiteren Einstellungen bevorzugen hohe maximale beziehungsweise geringe aktuelle Lebenspunkte, Gegner am Kern oder Bosse. Drohnen und Türme wählen ihre Ziele selbst. Eine gedrückte manuelle Zielrichtung begrenzt die Auswahl der Handwaffen auf den gewählten Sektor. Indirektes Feuer wirkt auch hinter Deckung.
 
 | Waffe | TP | Salven/s | Reichweite | Partner | Evolution und Taktik |
@@ -56,9 +60,10 @@ Bei Strommangel gehen die ältesten fertiggestellten Verbraucher zuerst ans Netz
 | Kraftwerk | 92 | 8 | 156 | – | Versorgt das gesamte Netz, pro Ausbau +4 Strom. |
 | Schildgenerator | 154 | -4 | 138 | 218 | Versorgt Gebäude und Trupp im Umkreis jede Sekunde mit Schildpunkten. |
 | Drohnenhangar | 173 | -3 | 169 | 395 | Entsendet eine eigene bewaffnete Patrouille. |
-| Schrottsammler | 120 | -1 | 135 | – | Bis zu drei Lieferungen Schrott pro Welle, je 6 s aktiver Abbau. |
+| Schrottwerk | 120 | -1 | 135 | – | Bis zu drei Lieferungen Schrott pro Welle, je 6 s aktiver Abbau. |
 | Forschungsstation | 148 | -2 | 135 | – | Bis zu drei Lieferungen EP pro Welle, je 6 s aktiver Forschung. |
 | Radarturm | 84 | -1 | 123 | 347 | Enttarnt Jäger, markiert Ziele und erhöht den Trefferschaden für alle. |
+| Bergungsstation | 56 | 0 | 145 | 220 | Holt alle 2,4 s bis zu zwei Pakete. Schrott hat Vorrang vor EP. |
 
 ## Zusammenspiel
 
@@ -69,7 +74,7 @@ Bei Strommangel gehen die ältesten fertiggestellten Verbraucher zuerst ans Netz
 
 ## Rechenregeln und Grenzen
 
-[arsenal.js](arsenal.js) führt 84 passive Gegenstände und die Grundwerte. [combat.js](combat.js) berechnet die Treffer, [fortress.js](fortress.js) den Bau. Für die aktuellen Zahlen und Beschreibungen im Spiel die Waffenkammer und das Gebäudeverzeichnis öffnen.
+[arsenal.js](arsenal.js) führt 86 passive Gegenstände und die Grundwerte. [combat.js](combat.js) berechnet die Treffer, [fortress.js](fortress.js) den Bau. Für die aktuellen Zahlen und Beschreibungen im Spiel die Waffenkammer und das Gebäudeverzeichnis öffnen.
 
 - Pro Stufe nach der ersten kommen 24 % des Grundwerts hinzu. Karten geben gemäss ihrer Seltenheit zusätzlich 0, 4,5, 10, 18 oder 28 Prozentpunkte. Die Stufen addieren sich vor den Multiplikatoren. Eine Evolution erhöht den Grundwert zusätzlich um 22 % und verändert den Ablauf.
 - Ohne Glück liegt die Verteilung bei 50, 28, 15, 6 und 1 %. Der Glückswert verschiebt die vier kumulierten Schwellen um 100, 60, 30 und 8 % seines Betrags nach unten. Glück ist auf 18 Prozentpunkte begrenzt. Entwicklungsangebote bleiben goldene Karten. Nach drei Auswahlen ohne seltene oder bessere Karte ist im nächsten nicht leeren Angebot mindestens eine selten. Wenn möglich verbessert diese Garantie eine Waffe oder einen skalierenden Bonus. Die angegebenen Wahrscheinlichkeiten gelten für die einzelnen Ziehungen vor dieser Korrektur.

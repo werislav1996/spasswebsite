@@ -4,6 +4,24 @@ import {maps,obstacle,terrainBlocked} from './maps.js';
 
 const modifiers=['Sturmlauf','Schildkolonne','Luftbrücke','Zangenangriff','Doppelkommando'];
 const counters=[1,21,7,19,23];
+// In der Reihenfolge der fünf garantierten Einheiten aus threats.js.
+// Nur Zugang und Zeit landen im Spielstand. Die Hinweise folgen dem Aufmarsch.
+const bridge=[
+  {lane:2,at:3.3},                                     // Krabbler
+  {lane:2,at:3.9,warning:'Sprinter aus dem Osten!'},   // zweiter Krabbler
+  {lane:2,at:0,warning:'Schildträger an der Westbrücke'},
+  {lane:3,at:4.5},                                     // Sprengroboter
+  {lane:0,at:6}                                        // Sprinter
+];
+const factory=[
+  {lane:0,at:3.2},                                     // Flugdrohne
+  {lane:4,at:1.8},                                     // Belagerer
+  {lane:3,at:2.6},                                     // Panzerläufer
+  {lane:1,at:0,warning:'Schild im Osten · Schütze im Süden'},
+  {lane:2,at:1}                                        // Schrottschütze
+];
+const opening=s=>s.map===0&&s.wave===13?bridge:s.map===3&&s.wave===17?factory:null;
+
 export function startWave(s){
   const w=s.wave,m=maps[s.map],d=difficulty[s.diff],end=Math.max(0,w-50);
   const base=waves[end?40+((end*7)%9):w-1],duration=base.duration;
@@ -39,6 +57,20 @@ export function startWave(s){
   }
   if(boss!==null)queue.push({type:0,elite:false,boss,lane:start,at:w===50?6:7});
   if(trait===4)queue.push({type:0,elite:false,boss:(boss??w)%9===8?0:((boss??w)%9)+1,lane:(start+2)%m.spawns.length,at:boss===null?10:14});
+  const group=opening(s);
+  if(group)for(const [i,q] of queue.entries()){
+    if(i<group.length){
+      q.at=group[i].at;q.lane=group[i].lane;
+    }else if(group===bridge){
+      // Die Südwestbrücke bleibt für den Seitenwechsel frei. Keine zweite
+      // Gruppe darf dem angekündigten Sprinter oder der Kolonne zuvorkommen.
+      if(q.lane===5&&q.at<9)q.lane=4;
+      if((q.lane===0&&q.at<6.5)||(q.lane===2&&q.at<6))q.lane=1;
+    }else if(q.at<6&&(q.lane===1||q.lane===2)){
+      // Die beiden Flanken während der ersten Dampfwarnung auseinanderhalten.
+      q.lane=q.lane===1?5:4;
+    }
+  }
   queue.sort((a,b)=>a.at-b.at);
   s.director={time:0,budget,spent,duration,total:queue.length,remaining:queue.length,queue,boss,trait,
     modifier:trait<0?'':modifiers[trait],nextWeather:3.5,weatherCount:0,swapAt:0};
@@ -116,10 +148,12 @@ export function spawnDue(s){
     const [x,y]=m.spawns[s.map===5&&q.lane>=4?s.portal:q.lane];
     // Mündungen werden weder im Einstieg verkürzt noch seitlich versetzt.
     // Die beiden Zufallswerte bleiben Teil der reproduzierbaren Wellenfolge.
-    const fixed=m.fixedSpawns?.includes(q.lane),factor=s.wave===1?.55:s.wave<=4?.72:1;
+    const cue=opening(s)?.find((v,i)=>v.at===q.at&&v.lane===q.lane&&waves[s.wave-1].types[i]===q.type);
+    const fixed=cue||m.fixedSpawns?.includes(q.lane),factor=s.wave===1?.55:s.wave<=4?.72:1;
     const dx=rand(s)*38-19,dy=rand(s)*38-19;
     const pos=freePoint(s,fixed?x:x*factor+dx,fixed?y:y*factor+dy,q.boss===null?27:48,210);
     if(!spawn(s,q.type,pos.x,pos.y,q.elite,q.boss))break;
+    if(cue?.warning){s.mapWarning=cue.warning;s.warningLeft=2.5;}
     d.remaining--;
   }
 }
