@@ -61,7 +61,7 @@ register(17,null,['Laras Geisterprojektor',0,6,48,.85,116,'Doppelbelichtung','#b
 register(18,'M1911',['Colt',0,16,80,.23,39,'Silberstreif','#ead7ac',0,'Letzter Schuss im Magazin ×3. Die Gratispistole regeneriert Reserve.',{starter:true}],
   [.011,.035,.019,.105,.17,.45],.91,['Letzter Schuss ×4','Schnellere Folge · letzter ×4','Ruhiger Auftakt · letzter ×5'],{wall:true});
 register(19,'SPAS-12',['Kurzlauf',450,6,48,.55,127,'Abendrot','#e7ac79',3,'Stoppt Gäste aus der Nähe. Bis 12 m, mit breitem Fächer.'],
-  [.165,.063,.078,.29,.36,.77,12,4,12,1.58],1.16,['Längerer Stopp im Nahbereich','Schnellere Schrotfolge','Explosivmunition'],{wall:true});
+  [.165,.063,.078,.29,.36,.77,12,4,12,1.58],1.16,['Längerer Stopp im Nahbereich','Schnellere Schrotfolge','Explosivmunition'],{wall:true,shells:true,cycle:[.185,.325]});
 register(20,'Desert Eagle',['Loge',650,10,80,.36,76,'Empore','#efe1cb',0,'Ein Schuss pro Tastendruck. Ab Polarlicht automatisch.'],
   [.009,.04,.036,.125,.24,.44,34,34,1,1.29],.95,['Jeder 2. Treffer verstärkt','Automatik','Auto · jeder 4. Treffer explodiert'],{wall:true});
 register(21,'MP5K',['Express',450,32,192,.091,24,'Nachtzug','#b1d3d4',1,'Wird mit jedem Schuss in der Serie schneller.'],
@@ -75,13 +75,13 @@ register(24,'Vector',['Sprint',1250,24,192,.065,29,'Hundertstel','#e1ae8a',1,'Be
 register(25,'M16A4',['Takt 3',1100,33,198,.084,51,'Dreiklang','#8fc3ca',2,'Dreierfolge. Jeder dritte Treffer löst einen Druckimpuls aus.'],
   [.014,.033,.01,.09,.16,.46,34,34,1,1.63,3],1.06,['Grösserer Druckimpuls','Stärkerer Druckimpuls','Schnellere Folgen · grosse Welle'],{wall:true});
 register(26,'RPD',['Guss',1450,70,280,.147,59,'Eisenwerk','#a9bba3',4,'Glüht bei Dauerfeuer. Volle Glut bringt 15 % mehr Schaden.'],
-  [.023,.059,.014,.137,.24,.57,34,34,1,2.18],1.27,['Glut bringt 20 % mehr Schaden','Glut bringt 25 % mehr Schaden','30 % Glutbonus · ruhigere Serie'],{wall:true});
+  [.023,.059,.014,.137,.24,.57,34,34,1,2.18],1.27,['Glut bringt 20 % mehr Schaden','Glut bringt 25 % mehr Schaden','30 % Glutbonus · ruhigere Serie'],{wall:true,lid:true});
 register(27,'M1014',['Parkett',1500,8,64,.25,159,'Orchester','#dcc498',3,'Der zweite Fächer schiebt nahe Gäste zurück. Bis 17 m.'],
-  [.105,.051,.067,.217,.33,.72,17,6,14,1.86,2],1.31,['Breitere zweite Welle','Stärkerer Schub','Engerer zweiter Fächer · grosse Welle'],{wall:true});
+  [.105,.051,.067,.217,.33,.72,17,6,14,1.86,2],1.31,['Breitere zweite Welle','Stärkerer Schub','Engerer zweiter Fächer · grosse Welle'],{wall:true,shells:true});
 register(28,'FAL',['Fokus',1800,24,168,.185,88,'Nahaufnahme','#b8cfda',2,'Kopftreffer geben einen Schuss ins Magazin zurück.'],
   [.005,.029,.014,.07,.145,.32,34,34,1,1.56],1.05,['Kopftreffer gibt auch Reserve','Mehr Reserve pro Kopftreffer','Treffer beruhigt das Kreuz'],{wall:true});
 register(29,'M240',['Gipfel',2200,96,384,.115,56,'Viertausender','#dca583',4,'Jeder Abschuss zieht bis zu drei Schüsse aus der Reserve ins Magazin.'],
-  [.019,.061,.017,.143,.27,.55,34,34,1,2.46],1.19,['Vier aus der Reserve je Abschuss','Fünf aus der Reserve je Abschuss','Sechs nachfüllen · fünf Reserve dazu'],{wall:true});
+  [.019,.061,.017,.143,.27,.55,34,34,1,2.46],1.19,['Vier aus der Reserve je Abschuss','Fünf aus der Reserve je Abschuss','Sechs nachfüllen · fünf Reserve dazu'],{wall:true,lid:true});
 
 // The second reel uses the same capacities and counter as other box draws.
 function reel(id,name,family,better,color,stats,handling,phase,effects,rules={}){
@@ -110,13 +110,13 @@ reel(39,'TAR-21',2,'Saalwechsel','#88d4c4',[30,210,.098,39],[.02,.026,.015,.104,
 reel(40,'AA-12',3,'Dosenöffner','#cca895',[12,84,.235,113],[.146,.067,.042,.254,.29,.72,13,4,10,2.12],1.32,
   ['Vollautomatischer Fächer. Jeder vierte Treffer erzeugt einen Impuls.','Impuls mit 2,5 m Radius','Impuls bei jedem dritten Treffer','Jeder dritte Treffer löst eine starke Druckwelle aus']);
 reel(41,'Winchester 1887',3,'Westvorstellung','#f8b770',[6,54,.635,265],[.098,.054,.071,.231,.39,.68,17,6,16,2.06],1.08,
-  ['Unterhebel. +15 % auf weniger als vier Meter.','Nahschaden +25 %','Nahschaden +35 %','Nahschaden +45 % und letzter Fächer trifft zwei Reihen']);
+  ['Unterhebel. +15 % auf weniger als vier Meter.','Nahschaden +25 %','Nahschaden +35 %','Nahschaden +45 % und letzter Fächer trifft zwei Reihen'],{shells:true,cycle:[.235,.405]});
 reel(42,'AUG HBAR',4,'Logenlicht','#c2d8a3',[42,252,.112,48],[.011,.041,.014,.103,.18,.36,36,36,1,1.91],1.04,
   ['Leichtes LMG mit Optik. Kopf-Abschuss lädt eine Patrone aus der Reserve.','Zwei aus der Reserve','Drei aus der Reserve','Vier nachladen und Kälte um das Ziel']);
 reel(43,'MG4',4,'Endlosrolle','#cdd194',[100,300,.094,41],[.024,.065,.015,.15,.22,.51,34,34,1,2.88],1.41,
-  ['Längste Serie. Jede zwölfte Patrone bremst.','Bremse bei jeder zehnten Patrone','Bremse bei jeder achten Patrone','Jede sechste Patrone friert die Gruppe ein']);
+  ['Längste Serie. Jede zwölfte Patrone bremst.','Bremse bei jeder zehnten Patrone','Bremse bei jeder achten Patrone','Jede sechste Patrone friert die Gruppe ein'],{lid:true});
 reel(44,'Intervention',7,'Schlusslicht','#dce0f2',[5,45,.96,335],[.003,.068,.057,.148,.46,.19,48,48,1,2.19],1.15,
-  ['Repetierer. Trifft drei Gäste in einer Linie.','Trifft vier Gäste','Trifft fünf Gäste','Sechs Gäste und Frost um den ersten'],{pierce:[3,4,5,6]});
+  ['Repetierer. Trifft drei Gäste in einer Linie.','Trifft vier Gäste','Trifft fünf Gäste','Sechs Gäste und Frost um den ersten'],{pierce:[3,4,5,6],cycle:[.295,.515]});
 reel(45,'Barrett M82',7,'Donnergrat','#faa07e',[10,50,.63,234],[.006,.074,.069,.162,.51,.23,46,46,1,2.57],1.38,
   ['Schwerer Halbautomat. Trifft zwei Gäste und erzeugt Druck.','Druckwelle mit 2,5 m Radius','Druckwelle mit 3 m Radius','Trifft drei Gäste, Druckwelle mit 3,5 m Radius'],{semi:true,pierce:[2,2,2,3]});
 reel(46,'WA2000',7,'Zeitfenster','#bfabf5',[6,60,.47,166],[.004,.045,.036,.109,.31,.24,42,42,1,1.86],1.24,

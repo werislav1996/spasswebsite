@@ -64,6 +64,30 @@ const inventory=id=>({
   get stock(){return profile(this).stock},
   get full(){return this.ammo>=this.cap&&this.reserve>=this.stock}
 });
+// Shared contact phases for prop, wrist and sound. Shells divide the time
+// between the two hand transfers evenly, even on the non-linear model clocks.
+const loadMarks={grip:.06,release:.22,seat:.64,rack:.75,close:.91,first:.1,last:.71,press:.74};
+function reloadPlan(a,start,duration){
+  const g=gear[a.id],empty=!a.ammo,count=Math.min(a.cap-a.ammo,a.reserve);
+  const {grip,release,seat,rack,close,first,last,press}=loadMarks;
+  const clock=f=>f**(1/g.reloadPhase);
+  const beats=[],mark=(step,action,f)=>beats.push({step,action,at:start+duration*clock(f)});
+  const plan={beats,count};
+  mark(0,'grip',grip);
+  if(g.shells){
+    plan.from=clock(first);plan.period=(clock(last)-plan.from)/count;
+    for(let i=0;i<count;i++){
+      const at=start+duration*(plan.from+(i+press)*plan.period);
+      beats.push({step:2,action:'shell',index:i+1,count,at});
+    }
+  }else{
+    mark(1,g.lid?'openLid':'release',release);
+    mark(2,'seat',seat);
+  }
+  if(!g.shells||empty)mark(3,g.lid?'gripLid':empty?'rack':'check',rack);
+  mark(4,g.lid?'closeLid':empty?'close':'ready',close);
+  return plan;
+}
 function falloff(g,d){
   if(d>=g.range)return 0;
   return d<=g.near?1:(g.range-d)/(g.range-g.near);
@@ -243,7 +267,10 @@ class Match{
     return !this.song?'Zur Vorführung':'Gondel ab Runde '+Math.max(15,5*(Math.floor(this.round/5)+1));
   }
   get count(){return this.remaining+this.enemies.length}
-  event(type,data={}){if(this.events.length<200)this.events.push({type,...data})}
+  event(type,data={}){
+    // A full effects queue must not swallow an actual discharge.
+    if(this.events.length<200||type==='shot')this.events.push({type,...data});
+  }
   say(text){this.event('say',{text})}
   access(g){
     if(g.lock&&!this.power)return 'Strom im Kinosaal einschalten';
@@ -544,6 +571,7 @@ class Match{
     if(this.recovery||this.pack?.item===a||this.reload||!a.reserve||a.ammo>=a.cap)return;
     breakRun(a);this.burstLeft=0;this.reload=this.reloadDuration=this.perks.has(4)?gear[a.id].load*.65/1.15:gear[a.id].load;
     this.reloadEmpty=!a.ammo;this.loadStep=0;
+    this.loadPlan=reloadPlan(a,this.time,this.reloadDuration);
     this.event('reload',{duration:this.reload,id:a.id});
   }
   startRound(){
@@ -859,7 +887,7 @@ class Match{
       b.age+=dt;
       if(b.age<b.ttl)continue;
       this.event('pulse',{id:16,level:b.level,x:b.x,z:b.z,upper:b.upper,radius:4.4});
-      for(const e of this.nearby(b,4.4)){this.damage(e,b.damage*1.92);this.confirmHit(b.shot)}
+      for(const e of this.nearby(b,4.4)){this.damage(e,b.damage*1.92);this.confirmHit(b.shot,false,e.hp<=0)}
     }
     this.burgers=this.burgers.filter(b=>b.age<b.ttl);
     for(const g of this.ghosts){
@@ -869,7 +897,7 @@ class Match{
       if(!enemy)continue;
       g.angle=Math.atan2(enemy.x-g.x,enemy.z-g.z);
       this.event('arc',{id:17,level:g.level,source:g,target:enemy});
-      this.damage(enemy,g.damage*.76);this.confirmHit(g.shot);
+      this.damage(enemy,g.damage*.76);this.confirmHit(g.shot,false,enemy.hp<=0);
     }
     this.ghosts=this.ghosts.filter(g=>g.age<g.ttl);
     for(const mark of this.echoes){
@@ -892,10 +920,10 @@ class Match{
     return (g.base+1.4*extra)*aim*(steady?.57:1)*accuracy;
   }
   // A shot owns the feedback, even when it arrives after switching slots.
-  confirmHit(shot,crit=false){
+  confirmHit(shot,crit=false,lethal=false){
     if(shot.confirmed)return;
     shot.confirmed=true;this.hits++;
-    this.event('impact',{id:shot.id,serial:shot.serial,crit});
+    this.event('impact',{id:shot.id,serial:shot.serial,at:this.time,crit,lethal});
   }
   surface(x,y,z){
     const r=roomAt(x,z),h=y-height(z,x);
@@ -949,6 +977,12 @@ class Match{
       travelled=d;
     }
     const hits=contacts.slice(0,limit).filter(hit=>(hit.mouth??hit.d)<=travelled);
+    // Save each contact on this exact ray. The endpoint may be a wall well
+    // beyond the first guest, and the actors may move again before drawing.
+    for(const hit of hits){
+      const d=hit.d;
+      hit.point={x:origin.x+dx*d,y:origin.y+slope*d,z:origin.z+dz*d};
+    }
     const last=hits.at(-1);
     if(last&&last.d>travelled){travelled=last.d;surface=null}
     return {contacts:hits,
@@ -972,12 +1006,12 @@ class Match{
       for(const e of this.nearby(q,radius)){
         if(Math.hypot(dist(e,q),q.y-altitude(e)-(e.crawl?.48:1))>radius)continue;
         this.damage(e,q.damage*(1-.52*dist(q,e)/radius));
-        this.confirmHit(q.shot);
+        this.confirmHit(q.shot,false,e.hp<=0);
       }
     }
     this.projectiles=this.projectiles.filter(q=>!q.done);
   }
-  fire(assist=false){
+  fire(assist=false,at=this.time){
     if(this.recovery||this.pack?.item===this.item||this.cool>1e-7||this.reload||this.status!=='play')return;
     const a=this.item,g=gear[a.id],p=this.player;
     if(!a.ammo){
@@ -999,7 +1033,7 @@ class Match{
     const kick=id===21&&a.steady>0?.35:id===26&&n===3?.48:1;
     if(a.steady>0)a.steady--;
     a.bloom=Math.min(g.max-g.base,(a.bloom||0)+g.bump*kick);
-    const shot={id,level:n,serial:++this.shots},origin={x:p.x,y:altitude(p)+1.56,z:p.z};
+    const shot={id,level:n,serial:++this.shots,at,interval:this.cool,last:!a.ammo,left:id===0&&a.plus&&a.turn%2===0},origin={x:p.x,y:altitude(p)+1.56,z:p.z};
     const finale=id===18&&a.ammo===0, ticket=id===2&&a.turn%[5,5,4,3][n]===0;
     const accent=id===20&&n>0&&a.confirmed%2===1;
     const bonus=finale?[3,4,4,5][n]:ticket?(n?2:1.5):accent?1.35:
@@ -1035,14 +1069,20 @@ class Match{
         ray.contacts.sort((a,b)=>a.d-b.d);ray.contacts.length=Math.min(id===5&&n===3?8:5,ray.contacts.length);
       }
       ends.push(ray.end);
-      for(const {e,d,crit} of ray.contacts){
+      for(const {e,d,crit,point} of ray.contacts){
         if(d<nearest){first=e;nearest=d}
         const h=hits.get(e)||{amount:0,crit:false};
         h.amount+=damage*falloff(g,dist(p,e))*(crit?1.6:1)/g.pellets;
+        // Keep one actual pellet per guest, preferring a head contact if mixed.
+        // Wide area effects have no ray position and never invent one.
+        if(point&&(!h.point||crit&&!h.crit))h.point=point;
         h.crit||=crit;hits.set(e,h);
       }
     }
+    const contacts=[],killsBefore=this.kills;
     let affected=(g.wonder||id===13)&&this.cast(id,n,first,damage,shot);
+    if(id===14&&affected&&first?.cat&&hits.get(first)?.point)
+      contacts.push({...hits.get(first).point,enemyId:first.id,crit:false,lethal:first.hp<=0});
     let critical=false;
     if(!g.wonder)for(const [e,h] of hits){
       if(e.hp<=0||!h.amount)continue;
@@ -1050,7 +1090,8 @@ class Match{
       const amount=(id===5||id===7)&&e!==first?h.amount*.61:id===13&&e===first?h.amount+damage*.54:
         id===35&&e.boss?h.amount*(1.1+.05*n):
         id===41&&dist(p,e)<4?h.amount*(1.15+.1*n):h.amount;
-      this.damage(e,amount,h.crit?'critical':'direct');affected=true;critical||=h.crit;
+      this.damage(e,amount,h.crit?'critical':'direct',h.point);affected=true;critical||=h.crit;
+      if(h.point)contacts.push({...h.point,enemyId:e.id,crit:h.crit,lethal:e.hp<=0});
       if(id===46)e.slow=Math.max(e.slow,1+.5*n);
       if(id===47&&h.crit&&e.hp>0){
         this.echoes.push({id,enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},level:n,amount:damage*.52,wait:.3-.05*n});
@@ -1113,9 +1154,9 @@ class Match{
     const special=triggered||extra>1||finale||ticket||!!(accent&&affected)||wave||linked||swarm||a.returned>0||
       id===0&&affected&&a.confirmed%2===0||id===21&&a.run===5||id===23&&a.streak>=3||id===26&&a.heat===1;
     a.beat=beat;a.special=special;
-    this.event('shot',{color:g.color,id,serial:shot.serial,plus:a.plus,level:n,turn:a.turn,beat,swarm,special,
-      heat:a.heat||0,ends,target:affected?first:null,crit:critical});
-    if(affected)this.confirmHit(shot,critical);
+    this.event('shot',{...shot,color:g.color,plus:a.plus,turn:a.turn,beat,swarm,special,
+      heat:a.heat||0,ends,contacts,target:affected?first:null,crit:critical});
+    if(affected)this.confirmHit(shot,critical,this.kills>killsBefore);
     if(!a.ammo&&a.reserve)this.fill();
   }
   // Resolve the reel once per shot. No secondary target can pay a second hit marker.
@@ -1215,8 +1256,15 @@ class Match{
       }
     }
   }
-  damage(e,n,cause='effect'){
+  damage(e,n,cause='effect',point){
     if(e.hp<=0)return;
+    // Signed offset in the performer's shoulder axis. Never move the hit box.
+    e.hitSide=null;
+    if(point){
+      const pose=e.inside?e:entryPose(e);
+      const lateral=(point.x-pose.x)*Math.cos(e.angle)-(point.z-pose.z)*Math.sin(e.angle);
+      e.hitSide=clamp(lateral/(e.boss?.42:.32),-1,1);
+    }
     e.hit=.19;e.headHit=cause==='critical';e.flinch=((e.flinch??e.id)+1)%3;e.hp-=n;
     if(e.hp>0){
       if((cause==='critical'||cause==='direct')&&(e.paidHits||0)<3){
@@ -1236,7 +1284,7 @@ class Match{
     const bonus=Math.min(3,Math.max(0,this.chain-1))*10;
     const value=trap?50:(e.boss?450:e.type===3?100:85)+(crit?25:0)+bonus;
     const score=this.pointsFor(value,trap?'Popcorn':this.chain>1?this.chain+'er-Serie':crit?'Volltreffer':'');
-    this.event('down',{enemy:{...e},score});
+    this.event('down',{enemy:{...e},score,point});
     if(e.stage==='wind'||e.stage==='dash')recover(e,0);
     const supply=(this.silent||this.hounds)&&this.count===0;
     if(supply||e.boss||this.kills%7===4){
@@ -1324,9 +1372,9 @@ class Match{
     if(this.reload>0){
       this.reload=Math.max(0,this.reload-dt);
       // Drive sounds from the same clock as the pose. Pauses and interruptions stop both.
-      const beats=[.06,.22,.64,.75,.91],progress=(1-this.reload/this.reloadDuration)**gear[this.item.id].reloadPhase;
-      while(this.loadStep<beats.length&&beats[this.loadStep]<=progress){
-        this.event('loadBeat',{id:this.item.id,level:this.item.level,step:this.loadStep++});
+      const {beats}=this.loadPlan;
+      while(this.loadStep<beats.length&&beats[this.loadStep].at<=this.time+1e-9){
+        this.event('loadBeat',{id:this.item.id,level:this.item.level,empty:this.reloadEmpty,...beats[this.loadStep++]});
       }
       if(!this.reload){
         const a=this.item,n=Math.min(a.reserve,a.cap-a.ammo);a.ammo+=n;a.reserve-=n;
@@ -1359,7 +1407,7 @@ class Match{
     }
     const trigger=profile(this.item).single?pressed:held||pressed;
     if(((trigger&&!this.blockTrigger)||this.burstLeft)&&residual>1e-7){
-      const previous=this.shots;this.fire(input.touch);
+      const previous=this.shots;this.fire(input.touch,this.time-residual);
       if(previous!==this.shots)this.cool=Math.max(0,this.cool-residual);
     }
     const obj=input.use&&this.closest();
@@ -1409,5 +1457,5 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={boxPrice,counterPrice,entryPose,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,houndPosture,attackPose,sprintFirst,sprintStep,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={loadMarks,boxPrice,counterPrice,entryPose,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,houndPosture,attackPose,sprintFirst,sprintStep,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);

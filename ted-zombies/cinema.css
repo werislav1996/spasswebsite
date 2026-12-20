@@ -111,6 +111,8 @@ body[data-view="play"] #grain{opacity:.24}
 #cross:is(.ring,.halo) i{display:none}
 #hit{opacity:0;width:19px;height:19px;color:#fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000);transform:translate(-50%,-50%) rotate(45deg)}
 #hit:before,#hit:after{content:"";position:absolute;inset:0;background:linear-gradient(currentColor 0 31%,transparent 31% 69%,currentColor 69%) center/2px 100% no-repeat}
+#hit.lethal{width:28px;height:28px}
+#hit.lethal:before,#hit.lethal:after{background:linear-gradient(currentColor 0 10%,transparent 10% 17%,currentColor 17% 37%,transparent 37% 63%,currentColor 63% 83%,transparent 83% 90%,currentColor 90%) center/3px 100% no-repeat}
 #hit:after{transform:rotate(90deg)}#hit.critical{color:#ff3535;filter:drop-shadow(0 0 1px #100) drop-shadow(0 1px 1px #180000) drop-shadow(0 0 3px #ff342faa)}
 #danger{background:radial-gradient(ellipse,transparent 33%,#ac1103af);opacity:0}
 #fx,#notice,#hint,#line,#banner,#call,#pointsPop,#skip{left:50%;transform:translateX(-50%);text-align:center}

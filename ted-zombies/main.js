@@ -58,7 +58,7 @@ function floatScore(value,label){
 const art=['martin','lara','diana','ted'].map(x=>'../assets/cast/'+x+'.webp');
 const director=new R.Director(),snd=new R.Sound(opts),keys=new Set(),fingers=new Map();
 let match,world,state='menu',tab='floor',modal='',last=0,stick={x:0,y:0},focusing=false,firing=false,using=false,fireTap=null;
-let messageAt=0,captionAt=0,bannerAt=0,hitAt=0,trackError=false,previousWave=-1,prevZone=-1,uiAt=0;
+let shotSerial=0,messageAt=0,captionAt=0,bannerAt=0,hitAt=0,trackError=false,previousWave=-1,prevZone=-1,uiAt=0;
 const txt=(id,v)=>{const el=$(id);if(el.textContent!==String(v))el.textContent=v};
 const show=(id,b)=>{$(id).hidden=!b};
 const timed=(id,v)=>{txt(id,v);return match.time};
@@ -152,7 +152,7 @@ function guide(){
     info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
     info('Aktion','Linksklick oder Leertaste halten. Für Halbautomaten einzeln drücken. Loge schaltet ab Polarlicht auf Automatik. Zum Zielen rechte Maustaste oder C halten. Auf dem Handy ⊕ antippen und mit ◎ feuern. Beides funktioniert gleichzeitig. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
-    info('Treffer','Bewegung und Schüsse öffnen das Fadenkreuz. Zielen verengt es. Schrotflinten haben einen runden Streukreis und verlieren auf Distanz Wirkung. Weisses X für Körper, rotes X für Kopf.')+
+    info('Treffer','Bewegung und Schüsse öffnen das Fadenkreuz. Zielen verengt es. Schrotflinten haben einen runden Streukreis und verlieren auf Distanz Wirkung. Weisses X für Körper, rotes X für Kopf. Doppelstriche zeigen einen Abschuss.')+
     info('Ausweichen','Diana und Ted legen beim Ausholen die Richtung fest. Geh seitlich aus der Bahn. Die Untertitel zeigen dir, wo der Angriff beginnt.')+
     info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten, um Bretter anzubringen. Im offenen Rahmen kannst du sichtbare Gäste schon beim Einstieg treffen. Geht der Vorrat aus, kannst du an der Kasse den Colt gratis holen.')+
     info('Pause','Esc oder P pausiert. M öffnet die Karte. N startet in der Pause zwischen Wellen die nächste Runde.')+
@@ -196,7 +196,7 @@ function start(){
   try{
     err=false;if(!world)world=new R.Theater(canvas);
     $('pointsPop').replaceChildren();show('curtain',false);
-    match=new R.Match();previousWave=-1;prevZone=-1;trackError=false;director.reset();
+    match=new R.Match();shotSerial=0;previousWave=-1;prevZone=-1;trackError=false;director.reset();
     messageAt=captionAt=bannerAt=hitAt=0;uiAt=0;
     $('avatar').src=art[opts.hero];txt('who',R.names[opts.hero]);
     setState('play');lock();hud(true);snd.syncTrack(match,true);
@@ -245,6 +245,12 @@ function triggerPress(){
 function pointerFire(){
   if(!firing)triggerPress();
   firing=true;
+}
+// Chorded mouse buttons can arrive as pointermove without a second
+// pointerdown or a compatibility mousedown (notably in Firefox).
+function mouseButtons(e){
+  focusing=!!(e.buttons&2);
+  if(e.buttons&1)pointerFire();else firing=false;
 }
 $('drinks').onclick=e=>{
   const button=e.target.closest('[data-perk]');
@@ -297,7 +303,7 @@ for(const id of ['screen','stick','action','fire','aim','change','loadButton']){
     if(state!=='play')return;
     e.preventDefault();try{$(id).setPointerCapture(e.pointerId)}catch{}
     fingers.set(e.pointerId,{id,x:e.clientX,y:e.clientY});
-    if(id==='screen'&&e.pointerType==='mouse'){lock();if(e.button===2)focusing=true;else if(e.button===0)pointerFire()}
+    if(id==='screen'&&e.pointerType==='mouse'){lock();mouseButtons(e)}
     if(id==='stick')pad(e);
     if(id==='fire')pointerFire();
     if(id==='aim')$('aim').setAttribute('aria-pressed',String($('aim').getAttribute('aria-pressed')!=='true'));
@@ -309,6 +315,7 @@ for(const id of ['screen','stick','action','fire','aim','change','loadButton']){
 addEventListener('pointermove',e=>{
   const f=fingers.get(e.pointerId);if(!f||state!=='play')return;
   if(f.id==='stick')pad(e);
+  if(f.id==='screen'&&e.pointerType==='mouse'&&e.button!==-1)mouseButtons(e);
   if((f.id==='screen'||f.id==='fire')&&!document.pointerLockElement)look(e.clientX-f.x,e.clientY-f.y,e.pointerType!=='mouse');
   f.x=e.clientX;f.y=e.clientY;
 });
@@ -319,8 +326,12 @@ document.addEventListener('mouseup',e=>{if(e.button===2)focusing=false;if(e.butt
 function up(e){
   const f=fingers.get(e.pointerId);if(!f)return;
   if(f.id==='stick'){stick={x:0,y:0};$('stick').firstElementChild.style.transform=''}
-  if(f.id==='fire'||f.id==='screen'&&e.pointerType==='mouse')firing=false;
-  if(e.type==='pointercancel'&&(f.id==='fire'||f.id==='screen'))fireTap=null;
+  const mouse=f.id==='screen'&&e.pointerType==='mouse';
+  if(mouse)focusing=false;
+  if(f.id==='fire'||mouse){
+    firing=false;
+    if(e.type==='pointercancel')fireTap=null;
+  }
   if(e.type==='pointercancel'&&f.id==='aim')$('aim').setAttribute('aria-pressed','false');
   if(f.id==='action')using=false;fingers.delete(e.pointerId)
 }
@@ -471,12 +482,18 @@ function hud(force=false){
 function events(){
   const m=match,request=(key,priority,source)=>director.request(m.time,key,priority,source);
   for(const e of m.events.splice(0)){
+    // One ordered stream for sound, hands and the world, including catch-up ticks.
+    if(e.type==='shot'){
+      if(e.serial<=shotSerial)continue;
+      shotSerial=e.serial;
+    }
     world.event(e,m);snd.cue(e,m);
     switch(e.type){
       case 'say':message(e.text);break;
       case 'impact':
-        if(!e.crit&&m.time<hitAt&&$('hit').classList.contains('critical'))break;
-        hitAt=m.time+(e.crit?.19:.14);
+        if(!e.crit&&!e.lethal&&m.time<hitAt&&$('hit').classList.contains('critical'))break;
+        hitAt=m.time+(e.lethal?.22:e.crit?.19:.14);
+        $('hit').classList.toggle('lethal',!!e.lethal);
         $('hit').classList.toggle('critical',e.crit);
         break;
       case 'score':floatScore(e.value,e.label);break;
@@ -557,7 +574,7 @@ function frame(ms){
     const inspect=match.inspection;
     if(inspect&&(match.time-inspect.start>2.55||inspect.item!==match.item||match.reload||match.focus||
       inspect.shots!==match.shots||input.fire||match.running||match.lastHurt>=inspect.start))match.inspection=null;
-    events();if(state!=='play')return;snd.tick(match);
+    world.begin(match,opts);events();if(state!=='play')return;snd.tick(match);
     world.speaking=match.time<director.until||match.time<captionAt||match.time<messageAt;
     world.update(match,dt,match.time,opts);hud();
   }catch(e){err=true;console.error(e);pause()}

@@ -1288,21 +1288,29 @@ test('Fokus refunds only headshots. Gipfel moves only available stock into free 
     assert.equal(g.kills,1);
   }
 });
-test('Each of the five reload sounds follows its own model clock including Kino-Fizz',()=>{
+function expectedLoadSteps(g,count,empty){
+  if(![19,27,41].includes(g.id))return [0,1,2,3,4];
+  return [0,...Array(count).fill(2),...(empty?[3]:[]),4];
+}
+test('Magazine and individual shell sounds follow their model clocks including Kino-Fizz',()=>{
   const m=fresh();m.countdown=999;m.regen=999;
   for(const g of R.gear){
     m.give(g.id);m.item.level=2;m.item.ammo=0;m.perks=g.id%2?new Set([4]):new Set();m.fill();
-    const duration=m.reloadDuration;
+    const duration=m.reloadDuration,start=m.time,count=Math.min(m.item.cap,m.item.reserve);
     m.events=[];const sounds=[];
     while(m.reload>0){
       m.tick(1/60);
       for(const ev of m.events.splice(0))if(ev.type==='loadBeat'){
         assert.equal(ev.level,2);sounds.push(ev.step);
-        const at=duration*[.06,.22,.64,.75,.91][ev.step]**(1/g.reloadPhase);
+        const phase=f=>f**(1/g.reloadPhase);
+        const at=duration*(ev.action==='shell'
+          ?phase(.1)+(ev.index-1+.74)*(phase(.71)-phase(.1))/count
+          :phase([.06,.22,.64,.75,.91][ev.step]));
+        assert.ok(Math.abs(ev.at-start-at)<1e-8,g.name);
         assert.ok(Math.abs(duration-m.reload-at)<1/60+1e-8,g.name);
       }
     }
-    assert.deepEqual(sounds,[0,1,2,3,4]);
+    assert.deepEqual(sounds,expectedLoadSteps(g,count,true));
   }
 });
 test('All models use the same cadence at 30, 60 and 120 updates per second',()=>{
@@ -1327,7 +1335,7 @@ test('All reloads finish once, with partial or empty stock, Fizz and cancellatio
       assert.equal(m.reloadEmpty,start===0);
       assert.equal(m.reloadDuration,fizz?g.load*.65/1.15:g.load);
       advance(m,m.reloadDuration+.2);
-      assert.deepEqual(m.events.filter(q=>q.type==='loadBeat').map(q=>q.step),[0,1,2,3,4]);
+      assert.deepEqual(m.events.filter(q=>q.type==='loadBeat').map(q=>q.step),expectedLoadSteps(g,a.cap-start,!start));
       assert.equal(a.ammo,a.cap);assert.equal(a.reserve,a.stock-a.cap+start);
     }
     a.ammo=1;m.fill();m.tick(.12);m.change(0);m.events=[];advance(m,3);

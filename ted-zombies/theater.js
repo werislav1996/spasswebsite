@@ -2268,6 +2268,7 @@ function hound(){
     head.rotation.set(blendJoint(.044*Math.sin(phase),-pitch-.09*wind,active),
       .09*Math.sin(phase*.5)*(1-active),.085*Math.sin(phase*.32)*(1-active));
     if(e.headHit)head.rotation.x-=e.hit*1.98;
+    spine.rotation.z=(e.hitSide||0)*e.hit*(low?.32:.72);
     ears.forEach((ear,i)=>{ear.rotation.x=blendJoint(-.12+.09*Math.sin(phase+i),-.91+.41*reach,active)});
     jaw.rotation.x=blendJoint(.1+.064*Math.sin(phase*2),.36-.25*land,active);
     tail.rotation.y=Math.sin(phase*.65)*(.59-.48*active);
@@ -2430,14 +2431,15 @@ function guest(){
     p.visible=true;p.scale.setScalar(e.boss?1.29:1);p.position.set(e.x,altitude(e),e.z);p.rotation.y=sprinter?attackHeading(e):e.angle;
     body.position.z=0;
     body.position.y=bob;
-    body.rotation.x=e.hit>.085?-.13:wind?.22:rest?.21:.072+.054*Math.cos(a);
+    const local=e.hitSide!=null&&e.hit>0&&!fall;
+    const twitch=Math.sin(pi*e.hit/.19)*(local?.24:1);
+    body.rotation.x=!local&&e.hit>.085?-.13:wind?.22:rest?.21:.072+.054*Math.cos(a);
     body.rotation.z=(m===1?.107:.051)*Math.sin(a*.64+e.id);
-    if(e.hit>0)body.rotation.z+=side*Math.sin(e.hit*pi/.19)*.114;
+    if(e.hit>0)body.rotation.z+=side*twitch*.114;
     if(m===1)body.rotation.x+=.106+.054*lurch;
     if(m===0){body.rotation.z+=.075*lurch;body.position.y-=.061*Math.max(0,lurch)}
     if(m===1&&!crawl)body.position.z+=.051*Math.sin(a*.74);
     if(rest)body.rotation.x+=.12*R.clamp(e.timer,0,1);
-    const twitch=Math.sin(pi*e.hit/.19);
     {
       if(e.gait===1){body.rotation.z+=.095*Math.sin(a);body.position.y-=.075*Math.max(0,lurch)}
       if(e.gait===2){body.rotation.x+=.176;body.position.y-=.078;body.rotation.z+=.056*side}
@@ -2530,6 +2532,21 @@ function guest(){
         }
       }
     }
+    // Recoil the struck shoulder after the walk/attack pose is solved. The
+    // arms reset above each frame, including when a pooled actor is reassigned.
+    if(local){
+      const pressure=(e.hit/.19)**2*(low?.44:1);
+      if(e.headHit){
+        skull.rotation.x-=.29*pressure;
+        skull.rotation.z-=.41*pressure*e.hitSide;
+      }
+      for(const {k,arm} of limbs){
+        const amount=pressure*(.54+k*.46*e.hitSide)*(e.headHit?.5:1);
+        arm.position.z-=.095*amount;
+        arm.rotation.x+=.36*amount;
+        arm.rotation.z+=k*.19*amount;
+      }
+    }
     face.material.opacity=freeze?.67:1;
   }
   p.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial)o.castShadow=true});
@@ -2602,6 +2619,7 @@ function flareArt(id,level){
 }
 function propModel(camera){
   const rig=group(camera),pivot=group(rig),grip=group(rig),support=group(rig);
+  support.name='support hand';
   // Grazing highlights, shallow pits and patchy edge wear on the foreground props.
   function finish(color,grain=1,polish=.7){
     const material=new T.MeshPhongMaterial({map:atlas,color,shininess:30+45*polish,specular:new T.Color('#c0c7d0').multiplyScalar(polish*.52)});
@@ -2725,7 +2743,7 @@ function propModel(camera){
     }
   });
   enamelMap.wrapS=T.RepeatWrapping;
-  const mirrored=group(camera);let twin=null;
+  const mirrored=group(camera);let twin=null,twinGrip,graspLeft;
   function design(id){
     const root=group(pivot),shell=group(root),unit=group(root),cell=group(root),lens=group(root);
     const accent=new T.MeshBasicMaterial({color:gear[id].color});
@@ -2923,7 +2941,8 @@ function propModel(camera){
       q.scale.y=still||level<3?1:1+.22*Math.sin(t*6-j);
     });
   }
-  let lastShot=0,impulse=0,roll=0,current=-1,swap=0,lastYaw=0,lastPitch=0,swayX=0,swayY=0,scope=0,run=0;
+  const motion=new R.ShotMotion();
+  let current=-1,swap=0,lastYaw=0,lastPitch=0,swayX=0,swayY=0,scope=0,run=0;
   const drink=group(camera),glassMat=new T.MeshPhongMaterial({color:0x176347,shininess:95});
   drum(drink,0,0,0,.042,.166,glassMat);ball(drink,0,.081,0,.042,.037,.042,glassMat);
   drum(drink,0,.131,0,.018,.089,glassMat);
@@ -2935,7 +2954,7 @@ function propModel(camera){
   drum(drink,0,0,0,.043,.079,cream);
   const badge=panel(drink,0,.002,.044,.072,.046,plaque('REX',cream));
   const spareHand=group(drink,-.036,-.047,.007);glove(spareHand,true);
-  let interruptedAt=-10,pickup=null,sipAt=-10,blend=0,spring=0,revealAt=-10,boostAt=-10,inspecting=0,shotAt=-10;
+  let interruptedAt=-10,pickup=null,sipAt=-10,blend=0,spring=0,revealAt=-10,boostAt=-10,inspecting=0;
   const seen=new Set();
   const smokeMat=new T.SpriteMaterial({map:fade('#dedbd3').map,transparent:true,depthWrite:false,opacity:0});
   const plume=new T.Sprite(smokeMat);rig.add(plume);
@@ -2947,40 +2966,38 @@ function propModel(camera){
     [.38,.024,.91],[.63,.035,.72],[-.21,.038,.84],[.7,.025,.86],
     [.36,.052,.64],[-.27,.051,.81]
   ];
-  // Signed yaw, upward snap, roll on return and oscillation speed.
-  // These only animate the prop. Camera aim and hit detection remain independent.
+  // Preserve the individual gestures of the eighteen cinema props.
   const response=[
-    [-.064,.06,.19,21],[.012,-.025,-.11,14],[.055,.024,-.13,38],[-.048,.011,.17,31],
-    [.016,.023,-.15,17],[-.01,-.033,.08,12],[.084,.021,.16,16],[-.09,.051,.1,13],
-    [.088,.028,-.18,39],[-.057,.046,.19,19],[.003,-.026,.09,42],[.067,.009,-.17,34],
-    [-.008,.041,-.04,24],[.014,.032,.17,10],[-.072,.04,-.11,28],[.063,-.04,.15,12],
-    [.047,.068,-.14,16],[-.07,-.022,-.19,15],[-.045,.084,.12,26],[.018,.027,-.08,13],
-    [.059,.052,-.086,18],[-.022,.009,.065,37],[.067,.025,-.079,33],[-.024,.039,.071,25],
-    [.036,-.012,-.062,41],[-.039,.027,.14,32],[.027,-.022,-.16,20],[-.041,.017,.12,15],
-    [.006,.059,-.067,23],[-.047,.008,.082,17]
+    [-.064,.06,.19],[.012,-.025,-.11],[.055,.024,-.13],[-.048,.011,.17],
+    [.016,.023,-.15],[-.01,-.033,.08],[.084,.021,.16],[-.09,.051,.1],
+    [.088,.028,-.18],[-.057,.046,.19],[.003,-.026,.09],[.067,.009,-.17],
+    [-.008,.041,-.04],[.014,.032,.17],[-.072,.04,-.11],[.063,-.04,.15],
+    [.047,.068,-.14],[-.07,-.022,-.19]
   ];
-  const view=(m,t,k,aspect,dt,opts)=>{
+  const view=(m,t,pending,aspect,dt,opts)=>{
     const a=m.item,p=m.player;
     const ease=1-Math.exp(-dt*12),still=opts.reduce;
-    if(t<dt*1.1){impulse=roll=scope=run=blend=spring=0;lastShot=0}
-    if(current!==a.id||t<dt*1.1){
+    motion.sample(m,t,pending,still);
+    const right=motion.right,otherHand=motion.left;
+    if(current!==a.id){
       if(current>=0)designs[current].root.visible=false;
-      current=a.id;swap=pickup?.box?1.23:1;lastYaw=p.yaw;lastPitch=p.pitch;shotAt=-10;
+      current=a.id;swap=pickup?.box?1.23:1;lastYaw=p.yaw;lastPitch=p.pitch;
       revealAt=pickup?.id===current?t:seen.has(current)||t<.7?-10:t;seen.add(current);
-      impulse=roll=0;
     }
     const v=designs[current]??=design(current);
     const dual=a.id===0&&a.plus;
     for(const sleeve of sleeves)sleeve.visible=!!v.classic;
     const small=gear[current].family===0&&!!v.classic;
     grip.scale.setScalar(small?.79:1);support.scale.setScalar(small?.76:1);
+    // The cached right model may still be hidden after a slot change.
+    v.root.visible=true;
     if(dual&&!twin){
-      twin=v.root.clone(true);mirrored.add(twin);mirrored.add(grip.clone(true));
+      twin=v.root.clone(true);mirrored.add(twin);
+      twinGrip=group(mirrored);graspLeft=glove(twinGrip,false);twinGrip.scale.x=-1;
     }
     mirrored.visible=dual;support.visible=!dual;
     const job=m.pack?.item===a?m.pack:null,press=job?R.clamp((R.cycleTime-job.left)*3.7,0,1):0;
     rig.visible=press<1;if(!rig.visible)mirrored.visible=false;
-    v.root.visible=true;
     if(v.vents){
       const {housing,metal,haze}=v.vents,heat=a.heat||0;
       housing.visible=heat>0;
@@ -3001,15 +3018,15 @@ function propModel(camera){
         other.visible=q.visible;other.scale.y=q.scale.y;
       }
     });
-    if(m.shots!==lastShot||m.focus||m.reload||m.inspection){revealAt=boostAt=-10;sipAt=-10}
-    if(m.shots!==lastShot)shotAt=t;
-    const age=(t-shotAt)*tempo;
-    const follow=still?0:Math.sin(age*27)*Math.exp(-age*12);
-    const puff=R.clamp(age/.48,0,1);
-    plume.visible=!still&&puff<1;
+    if(motion.fresh||m.focus||m.reload||m.inspection){revealAt=boostAt=sipAt=-10}
+    const age=right.age,follow=right.follow;
+    const puff=R.clamp((Math.min(age,otherHand.age)-.022)/.374,0,1);
+    plume.visible=!still&&puff>0&&puff<1;
     if(plume.visible){
+      const parent=motion.latest.left?mirrored:rig;
+      if(plume.parent!==parent)parent.add(plume);
       plume.position.set(.028*Math.sin(3*puff),.025+.154*puff,-v.d-.08*puff);
-      plume.scale.setScalar(.043+.122*puff);smokeMat.opacity=(1-puff)*.24;
+      plume.scale.setScalar(.043+.122*puff);smokeMat.opacity=(1-puff)*.21*Math.min(1,puff*8);
     }
     const smooth=x=>{x=R.clamp(x,0,1);return x*x*(3-2*x)};
     const path=(inAt,peak,hold,outAt)=>smooth((f-inAt)/(peak-inAt))*(1-smooth((f-hold)/(outAt-hold)));
@@ -3040,7 +3057,7 @@ function propModel(camera){
       drink.rotation.set(.06+smooth(sip/.62)*raise*.95,-.12,-.59*raise);
     }
     // A short critically damped follow-through gives the heavy props more inertia.
-    const weightFactor=standard?.mass??[.79,1.28,.96,1.1,1.05,1.42,.95,1.27,.73,.98,.89,.91,1.15,1.44,1.01,1.16,1.32,1.2][current];
+    const weightFactor=motion.profile.mass;
     const previous=blend;blend+=((m.running&&!still?1:0)-blend)*ease;
     spring+=(blend-previous)*.14;spring*=Math.exp(-dt*9);
     const drift=still?0:Math.sin(t*2.42)*.0035*weightFactor;
@@ -3050,20 +3067,14 @@ function propModel(camera){
     swayX+=(R.clamp(p.yaw-lastYaw,-.1,.1)-swayX)*ease;
     swayY+=(R.clamp(p.pitch-lastPitch,-.1,.1)-swayY)*ease;lastYaw=p.yaw;lastPitch=p.pitch;
     const bob=still?0:(1-scope*.8),stride=m.stride;
-    if(m.shots!==lastShot){
-      const weight=standard?.recoil??[.93,1.33,.43,.54,.72,1.46,.81,1.16,.55,1.05,.37,.5,.91,1.54,.65,1.31,1.38,.82][current];
-      impulse=m.shots?weight:0;roll=(Math.random()-.5)*weight;lastShot=m.shots;
-    }
-    const rawKick=impulse*(still?.22:1)*(scope>.5?.65:1);
-    const left=dual&&a.turn%2===0,kick=left?0:rawKick,scale=aspect<1?.76:1;
-    impulse*=Math.exp(-dt*16*tempo);roll*=Math.exp(-dt*12*tempo);
+    const kick=right.press,bolt=right.bolt,scale=aspect<1?.76:1;
     const focusY=(standard?standard.line+.013:dual?.156:current>=12?.183:[2,3,4,7,8,9,10,11].includes(current)?.119:.076)*scale;
     const settle=Math.sin(pi*R.clamp((f-.72)/.27,0,1));
     rig.scale.setScalar(scale);
     rig.position.set((.173*Math.min(aspect,1)-.034*tilt)*(1-scope)+bob*(.012*Math.sin(stride)-swayX*.31),
       -.177+(.157-focusY)*scope+.069*tilt-.014*settle-.28*swap*swap-.042*run+bob*(Math.sin(stride*2)*.007+swayY*.21+Math.sin(t*2.4)*.003),
-      -.405-.042*scope+.077*kick-.056*tilt);
-    rig.rotation.set(.088-.037*scope+.113*kick+.27*tilt-.48*swap-.14*run,.195*(1-scope)+.39*tilt+.39*run,-.043*(1-scope)+(still?0:roll*.094)+.88*tilt-.31*run+bob*Math.sin(stride)*.018);
+      -.405-.042*scope-.056*tilt);
+    rig.rotation.set(.088-.037*scope+.27*tilt-.48*swap-.14*run,.195*(1-scope)+.39*tilt+.39*run,-.043*(1-scope)+.88*tilt-.31*run+bob*Math.sin(stride)*.018);
     if(standard){
       const [x,y,z,yaw,pitch]=standard.stance,free=1-scope;
       rig.position.x+=(x-.173)*Math.min(aspect,1)*free;
@@ -3075,9 +3086,9 @@ function propModel(camera){
     rig.position.y-=.29*raise+spring;
     rig.position.x+=.055*raise+drift+.018*arc;
     rig.rotation.z+=.16*raise-.115*settle+.051*arc+drift*2;
-    rig.rotation.z+=tilt*(twist-.56)*.79+.04*flutter+follow*.06;
+    rig.rotation.z+=tilt*(twist-.56)*.79+.04*flutter;
     rig.rotation.y+=twist*(wind*.21-windBack*.17);
-    rig.position.y+=lift*tilt+follow*.013;
+    rig.position.y+=lift*tilt;
     rig.position.z-=.04*wind;
     if(pickup?.id===current&&pickup.box){
       rig.position.z-=reveal*.18;rig.rotation.z-=reveal*.21;
@@ -3092,18 +3103,6 @@ function propModel(camera){
       rig.rotation.z+=(-.038+(still?0:.136*Math.sin(focusTime*2.53))-rig.rotation.z)*present;
       rig.rotation.x+=(.24+(still?0:(.19+lift)*Math.sin(focusTime*2.24))-rig.rotation.x)*present;
     }
-    // Short, springy pulses for light props, a longer settling motion for heavy ones.
-    const echo=still?0:Math.sin(age*19/weightFactor)*Math.exp(-age*7.3/weightFactor);
-    rig.position.y+=echo*.012*weightFactor;
-    rig.rotation.z+=echo*.037*twist;
-    const [yaw,snap,twirl,frequency]=response[current]??[.046*twist,.05*weightFactor,.11*twist,23*tempo];
-    const side=(current===22||current===27)&&a.beat===2?-1:1;
-    const swing=still?0:Math.sin(age*frequency)*Math.exp(-age*9)*(1-.6*scope);
-    const force=kick*(1-.7*scope)*(a.special?1.27:1);
-    rig.rotation.y+=yaw*side*(force+.68*swing);
-    rig.rotation.x+=snap*force;
-    rig.rotation.z+=twirl*swing*side;
-    rig.position.x+=yaw*.22*swing;
     rig.rotation.x+=.06*settle-.12*arc;
     rig.rotation.y+=.08*run*Math.sin(stride)-.15*arc;
     if(!still&&t-interruptedAt<.26){
@@ -3155,15 +3154,9 @@ function propModel(camera){
     }
     if(standard){
       const family=gear[current].family;
-      const pulse=Math.sin(Math.min(pi,age*21))*Math.exp(-age*4);
       if(family===3){
-        const slide=Math.sin(f*pi*4)*draw;
-        support.position.z+=.072*slide+.086*pulse;
-        support.rotation.x-=.57*wind+.35*slide;
-
-        // Keep the fan in view above the sights during aimed fire.
-        rig.rotation.x+=.068*pulse*(1-.64*scope)-.069*kick*scope;
-        rig.position.y-=.022*scope*(kick+.62*pulse);
+        support.position.z+=.072*Math.sin(f*pi*4)*draw;
+        support.rotation.x-=.57*wind+.35*Math.sin(f*pi*4)*draw;
       }else if(family===4){
         support.position.x-=.085*arc;support.rotation.z+=.55*draw;
         rig.rotation.z-=.27*windBack;rig.position.y-=.035*wind;
@@ -3171,11 +3164,13 @@ function propModel(camera){
         support.position.z+=.035*reach;support.rotation.y+=.49*windBack;
       }else{
         support.rotation.z+=(family===2?.67:-.5)*arc;
-        support.position.z-=.08*reach;rig.rotation.y+=.036*follow;
+        support.position.z-=.08*reach;
       }
     }
+    const {grip:take,release,seat,rack,close,first,last,press:contact}=R.loadMarks;
+    const latch=m.reloadEmpty?path(gear[current].shells?last:.68,rack,.8,close):0;
     if(m.reload){
-      const latch=path(.73,.81,.84,.96),empty=m.reloadEmpty?1:.34;
+      const empty=m.reloadEmpty?1:.34;
       support.position.z+=.054*empty*latch-.019*reach;
       support.rotation.y+=.33*twist*latch;grip.rotation.x=-.18*empty*draw;
       rig.rotation.x+=empty*latch*.065*weightFactor;
@@ -3183,51 +3178,79 @@ function propModel(camera){
     }else grip.rotation.x=0;
     support.position.y-=.1*inspecting;
     support.position.z-=v.d*.12*inspecting;
-    grasp(.16*reveal+.19*tilt,kick);reachHand(.62*arc+.43*reach+.29*inspecting,kick*.32);
+    // The wrist turns before the support palm takes up the remaining load.
+    grip.rotation.x+=small?-.16*right.lift:-.038*right.brace;
+    support.position.z+=(gear[current].family===3?.023:.009)*right.brace*(1-tilt);
+    support.rotation.x-=.095*right.brace;
+    grasp(.16*reveal+.19*tilt,kick);reachHand(.62*arc+.43*reach+.29*inspecting,right.brace*.32);
     if(!standard){
-      v.emblem.rotation.z=-(m.shots%18)*.37-tau*smooth(f)-kick*1.8+(current===3||current===7?t*.8:0);
-      const grasped=path(.06,.2,.68,.92);
+      v.emblem.rotation.z=-((a.turn||0)%18)*.37-tau*smooth(f)-kick*1.8+(current===3||current===7?t*.8:0);
+      const grasped=path(take,release,.5,seat);
       v.cell.position.set(0,-.118,z).lerp(new T.Vector3(support.position.x+.058,support.position.y-.014,support.position.z),grasped);
-      v.cell.rotation.set(.4*windBack*twist,reach*twist,draw*(.48+twist*.47));v.unit.position.z=.041*kick+.024*Math.sin(pi*R.clamp((f-.78)/.22,0,1));
+      v.cell.rotation.set(.4*windBack*twist*grasped,reach*twist*grasped,draw*(.48+twist*.47)*grasped);v.unit.position.z=.041*bolt+.024*path(.68,rack,.8,close);
       v.unit.rotation.z=follow*.045*twist;v.unit.rotation.x=follow*.05;
     }else{
       const {mag,back,fore,feed}=standard;
-      const shells=feed==='tube'||feed==='lever',top=feed==='top';
-      const hand=path(.01,.18,.71,.85),pull=path(.2,.39,.5,.66);
-      // Keep the animated group inside the hand camera's near plane. For a
-      // top feed the support wrist approaches from the left of the bridge.
+      const {shells,lid,cycle:stops}=gear[current],top=feed==='top',drum=feed==='drum';
       rig.position.z-=tilt*(top?.19:shells?.035:.11);
       rig.position.y+=tilt*(top?-.014:shells?.011:.054);
-      const cycle=Math.sin(pi*R.clamp((age-.07)/.36,0,1)),latch=path(.73,.81,.85,.96);
-      const insert=shells?Math.abs(Math.sin(pi*3*R.clamp((f-.16)/.54,0,1))):pull;
       back.visible=present>.55;
       grip.position.set(...standard.hand);
       if(standard.aperture)standard.aperture.visible=scope>.86;
-      fore.position.z=feed==='tube'&&current===19?.078*cycle:0;
-      fore.rotation.x=feed==='lever'?.49*cycle:0;
-      v.cell.visible=!shells||hand>.96;
-      v.cell.position.set(mag[0]-(top?.095:.145)*insert,
-        mag[1]+(top?.098:shells?-.069:-.157)*insert,mag[2]+(top?.055:.071)*insert);
-      v.cell.rotation.set(.22*insert*twist,.23*insert,.29*insert);
-      const open=!a.ammo&&gear[current].family===0?1-smooth((f-.78)/.16):0;
-      v.unit.position.z=.045*Math.max(kick,open,latch)+(current===44?.097*cycle:0);
-      const lid=feed==='belt'||current===26;
+
+      // The same two mechanical stops drive the sound and the moving part.
+      // An empty action is worked once at the end of the reload.
+      let cycle=0;
+      if(stops&&a.ammo){
+        const [rear,front]=stops;
+        cycle=smooth((age/rear-.42)/.58)*(1-smooth((age-rear-.025)/(front-rear-.025)));
+      }
+      const stroke=Math.max(cycle,latch);
+      fore.position.z=current===19?.078*stroke:0;
+      fore.rotation.x=feed==='lever'?.49*stroke:0;
+      if(feed==='lever')grip.rotation.x+=.34*stroke;
+      const open=small&&!a.ammo?smooth(age/.035)*(1-smooth((f-.8)/(close-.8))):0;
+      v.unit.position.z=current===44?.097*stroke:.045*Math.max(bolt,open,stroke);
       if(lid){
-        // Open the cover about its forward hinge, then close it before the hand returns.
-        const angle=.83*path(.04,.22,.68,.85);
+        const angle=.83*path(take,release,rack,close);
         v.unit.rotation.x=-angle;
         v.unit.position.set(0,.224*Math.sin(angle)+.043*(1-Math.cos(angle)),
           -.224*(1-Math.cos(angle))+.043*Math.sin(angle));
       }else v.unit.rotation.x=0;
       v.unit.rotation.z=0;
+
+      // Lift the P90 clear of its bridge before moving sideways. Rock the
+      // hooked AK magazine forward first, and support a drum under its hub.
+      const hand=shells?path(.01,first,last,rack):path(.01,.19,seat+.02,m.reloadEmpty||lid?rack:.83);
+      let pull=path(lid?.3:release,.405,.48,seat);
+      v.cell.visible=!shells;
+      if(shells&&m.reload){
+        const {from,period,count}=m.loadPlan;
+        const at=R.clamp((raw-from)/period,0,count),u=at-Math.floor(at);
+        // The round vanishes into the gate at contact. Only the empty hand returns.
+        v.cell.visible=at>0&&at<count&&u<contact;
+        pull=1-smooth(u/contact)+smooth((u-contact)/(1-contact));
+      }
+      const clear=smooth((pull-.32)/.68),rock=feed==='banana'?smooth(pull*1.7):0;
+      const drop=small?(m.reloadEmpty?.217:.14):drum?.174:.151;
+      v.cell.position.set(mag[0]-(top?.109:drum?.151:shells?.106:.123)*clear,
+        mag[1]+(top?.113:shells?-.074:-drop)*pull,mag[2]+(top?.046:.081)*pull-.11*rock*(1-pull));
+      v.cell.rotation.set(.22*pull*twist+.55*rock,.23*clear,(drum?.14:.29)*clear);
       support.position.z+=fore.position.z;
-      const graspY=top?.012:shells||small?-.012:-.058;
-      support.position.lerp(new T.Vector3(v.cell.position.x-.047,v.cell.position.y+graspY,v.cell.position.z-(top?.057:0)),hand);
-      const catchPoint=lid?new T.Vector3(-.039,.057,.059).applyEuler(v.unit.rotation).add(v.unit.position):
-        new T.Vector3(-v.w*.6,.004,-.054+v.unit.position.z);
-      support.position.lerp(catchPoint,Math.max(latch,lid?path(.01,.08,.16,.26):current===44?cycle:0));
-      if(feed==='lever')grip.rotation.x+=.34*cycle;
-      support.rotation.z+=top?-hand*.81:.24*insert;
+      const graspY=top?.012:shells?-.049:small?-.012:drum?-.103:-.058;
+      const wrist=new T.Vector3(drum||lid?-.091:shells?-.077:-.047,graspY,top?-.057:shells?.048:0);
+      wrist.applyEuler(v.cell.rotation).add(v.cell.position);
+      support.position.lerp(wrist,hand);
+      support.rotation.x+=v.cell.rotation.x*hand;
+      support.rotation.z+=top?-hand*.81:.24*clear*hand;
+      if(lid){
+        wrist.set(-.039,.057,.059).applyEuler(v.unit.rotation).add(v.unit.position);
+        support.position.lerp(wrist,path(.01,take,release,.3)+path(seat,rack,close,.99));
+      }else if(current!==19&&feed!=='lever'){
+        const charging=m.reloadEmpty?path(shells?last:seat,rack,close,.99):0;
+        wrist.set(-v.w*.6,.004,-.054+v.unit.position.z);
+        support.position.lerp(wrist,Math.max(charging,current===44?cycle:0));
+      }
       // Settle both ends of the sight axis on the camera ray. No idle drift in ADS.
       rig.rotation.x-=.051*scope;
       rig.position.x-=scope*(drift+bob*(.012*Math.sin(stride)-swayX*.31));
@@ -3237,13 +3260,9 @@ function propModel(camera){
       if(standard.optic)rig.position.z+=scope*(aspect<1?.074:.047);
       if(present)rig.position.x-=standard.rear*.38*present;
     }
-    v.flash.material=fade(a.plus?boosted:'#ffae4a',.93);
     v.lens.rotation.z=.16*Math.sin(t*2+f*tau);
-    v.spark.material=flareArt(current,a.level);
-    const size=(still?.084:scope>.5?.129:.172)*(1+.055*a.level)*(a.special?1.13:1)*(1+.2*rawKick);
-    v.spark.scale.set(size,size,1);
-    v.flash.visible=!still&&kick>.12;v.spark.visible=kick>.13;
-    if(v.flash.visible)v.flash.scale.set(.29+k*.16,.21+k*.18,1);
+    view.right=v.flash;view.left=null;
+    muzzle(v.flash,v.spark,right,a,scope);
     if(!standard){
       v.charm.rotation.y=-(.11+present*1.39);
       if(current===10){
@@ -3263,18 +3282,20 @@ function propModel(camera){
       rig.position.x+=scope*.147+present*.223;rig.rotation.y+=scope*.15;
       rig.position.z-=present*.15;
       mirrored.position.copy(rig.position);mirrored.position.x*=-1;
-      mirrored.position.z+=.072*(left?rawKick:-kick);
-      mirrored.rotation.set(rig.rotation.x+(left?rawKick:-kick)*.108,-rig.rotation.y,-rig.rotation.z);
+      mirrored.rotation.set(rig.rotation.x,-rig.rotation.y,-rig.rotation.z);
       mirrored.scale.copy(rig.scale);
-      const twinGrip=mirrored.children[1];twinGrip.position.copy(grip.position);twinGrip.scale.x=-1;
-      twin.children[1].position.z=left?rawKick*.038:0;
-      twin.children[2].rotation.copy(v.cell.rotation);
-      twin.children[2].position.copy(v.cell.position);twin.children[2].position.x*=-1;
-      const twinFlash=twin.children[v.root.children.indexOf(v.flash)];
-      twinFlash.visible=!still&&left&&rawKick>.35;twinFlash.material=v.flash.material;
-      const twinSpark=twin.children[v.root.children.indexOf(v.spark)];
-      twinSpark.material=v.spark.material;twinSpark.scale.copy(v.spark.scale);twinSpark.visible=left&&rawKick>.13;
+      twinGrip.position.copy(grip.position);graspLeft(.16*reveal+.19*tilt,otherHand.press);
+      twinGrip.rotation.x=-.038*otherHand.brace;
+      const part=obj=>twin.children[v.root.children.indexOf(obj)];
+      part(v.unit).position.z=.041*otherHand.bolt+.024*path(.68,rack,.8,close);
+      part(v.unit).rotation.set(otherHand.follow*.05,0,-otherHand.follow*.045*twist);
+      part(v.cell).rotation.copy(v.cell.rotation);
+      part(v.cell).position.copy(v.cell.position);part(v.cell).position.x*=-1;
+      view.left=part(v.flash);
+      muzzle(view.left,part(v.spark),otherHand,a,scope);
+      recoil(mirrored,otherHand,current,-1,scope);
     }
+    recoil(rig,right,current,1,scope);
     const powerGrip=m.power&&t-m.powerAt<.28?(t-m.powerAt)/.28:0;
     const fix=!m.recovery&&m.status==='play'?m.repair||powerGrip:0;
     repairHand.visible=!!fix&&!still;
@@ -3287,15 +3308,41 @@ function propModel(camera){
     view.sighted=!!standard&&scope>.93;
     camera.fov=view.worldFov+(standard?(1-scope)*(aspect<1?3:-3):0);
     camera.updateProjectionMatrix();
-    return left?twin.children[v.root.children.indexOf(v.flash)]:v.flash;
+    return motion.latest?.left?view.left:view.right;
   };
+  function recoil(model,h,id,sign,scope){
+    model.position.z+=.067*h.press;
+    model.rotation.x+=.105*h.lift;
+    model.rotation.y+=sign*h.side;model.rotation.z+=sign*h.roll;
+    // Lower the receiver slightly as the muzzle rises behind the sight.
+    model.position.y-=.036*scope*h.lift;
+    if(response[id]){
+      const [yaw,snap,twirl]=response[id];
+      const swing=h.follow*(1-.61*scope);
+      model.rotation.y+=sign*yaw*(h.press+.65*swing);
+      model.rotation.x+=snap*h.lift;
+      model.rotation.z+=sign*twirl*swing;
+      model.position.x+=sign*yaw*.22*swing;
+      model.position.y+=.011*swing;
+    }
+  }
+  function muzzle(flash,spark,h,a,scope){
+    flash.visible=spark.visible=h.core>0;
+    if(!flash.visible)return;
+    const size=(.158-.05*scope)*(1+.045*a.level)*(a.special?1.09:1)*(.67+.33*h.core);
+    flash.material=fade(a.plus?boosted:'#ffae4a',.78);
+    flash.scale.set(2*size,1.52*size,1);
+    spark.material=flareArt(a.id,a.level);
+    spark.scale.set(size,size,1);
+  }
+  view.motion=motion;
   view.drink=(id,t)=>{
     glassMat.color.set(tones[id]);badge.material=plaque(['K','M','S','P','F'][id],cream, '',tones[id]);sipAt=t;
   };
   view.interrupt=t=>{interruptedAt=t};
   view.pickup=(id,box)=>{pickup={id,box};seen.delete(id)};
   view.upgrade=t=>{boostAt=t};
-  view.reset=()=>{interruptedAt=-10;pickup=null;seen.clear();lastShot=scope=run=roll=impulse=blend=spring=swayX=swayY=0;sipAt=shotAt=boostAt=revealAt=-10;current=-1;for(const d of designs)if(d)d.root.visible=false};
+  view.reset=()=>{interruptedAt=-10;pickup=null;seen.clear();motion.reset();scope=run=blend=spring=swayX=swayY=0;sipAt=boostAt=revealAt=-10;current=-1;for(const d of designs)if(d)d.root.visible=false};
   const miniatures=new Map();
   function modelFor(id){
     if(!designs[id]){
@@ -3532,6 +3579,34 @@ R.createDisplay=(canvas,options)=>{
   }
   return {renderer,present};
 };
+// Ink and torn paper echo the cinema tickets. An open centre keeps the
+// silhouette readable. The broken gold rim is independent of the hit zone.
+function contactArt(crit,lethal){
+  const key='contact'+crit+lethal;
+  if(!mats.has(key)){
+    const map=tex(96,96,g=>{
+      g.translate(48,48);
+      g.fillStyle=crit?'#ff543a':'#ffe6c6';
+      for(let i=0;i<(crit?8:5);i++){
+        g.rotate(tau/(crit?8:5));
+        g.beginPath();g.moveTo(-3,10);g.lineTo(0,i%2?28:37);g.lineTo(3,13);g.fill();
+      }
+      if(lethal){
+        g.strokeStyle='#ffce62';g.lineWidth=5;
+        for(let i=0;i<4;i++){
+          g.beginPath();g.arc(0,0,42,.06,1.16);g.stroke();g.rotate(pi/2);
+        }
+      }
+    });
+    mats.set(key,new T.SpriteMaterial({map,transparent:true,depthWrite:false}));
+  }
+  return mats.get(key);
+}
+// Colour, width, length, velocity, lifetime and fragment count.
+const debris={
+  glass:[ice,.026,.068,1.72,.25,4],wood:['#c08a57',.017,.096,1.26,.22,3],
+  plaster:['#e3d6c2',.033,.034,.78,.17,2],metal:['#ffc152',.011,.117,2.84,.14,5]
+};
 class Theater{
   constructor(canvas){
     this.display=R.createDisplay(canvas,{antialias:!matchMedia('(pointer:coarse)').matches,alpha:false,powerPreference:'high-performance'});
@@ -3548,7 +3623,7 @@ class Theater{
     atmosphere(this,scene);
     ren.shadowMap.enabled=this.keyLight.castShadow;ren.shadowMap.type=T.PCFShadowMap;
 
-    this.actors=[];this.fallen=[];this.origins=new WeakMap();this.spectral=spectralCast(scene,this.origins);
+    this.fragments=[];this.actors=[];this.fallen=[];this.origins=new WeakMap();this.spectral=spectralCast(scene,this.origins);
     this.waveCircle=new T.TorusGeometry(1,.016,5,48);
     this.moonMark=group(scene);
     this.moonMark.visible=false;
@@ -3564,7 +3639,7 @@ class Theater{
     const rimLight=new T.DirectionalLight('#93bfe5',2.4);rimLight.position.set(1.4,2,-3.2);this.hands.add(rimLight);
     this.flare=new T.PointLight('#ffac59',0,1.7,1);this.hands.add(this.flare);
     this.flare.position.set(.1,.034,-.78);
-    this.prop=R.collection().prop;this.recoil=0;this.tick=0;this.quality=.92;
+    this.prop=R.collection().prop;this.tick=0;this.quality=.92;
     this.visibleRooms=new Set();this.visibleGates=new Set();this.links=rooms.map((_,r)=>gates.filter(g=>g.r===r));
     this.halls=rooms.map((_,i)=>buildRoom(this,i));
     this.passages=R.floor.corridors.map(g=>buildPassage(this,g));
@@ -3617,22 +3692,56 @@ class Theater{
     }
     this.fx.push({obj:mark,t:id===12?.32:.19,stamp:true});
   }
-  impact(hit,time){
+  // Share the existing fx clock and leave room for tracers, even when every
+  // pellet hits scenery. Retire fragments into a small reusable mesh pool.
+  fragment(point,color,w,h,angle,speed,t){
+    if(this.reduced||this.fx.length>=(this.quality<.7?12:42))return;
+    const q=this.fragments.pop()||{obj:new T.Mesh(boxGeo,flat(color)),vel:new T.Vector3(),fragment:true};
+    const {obj,vel}=q;
+    obj.position.copy(point);obj.material=flat(color);obj.scale.set(w,h,.014);
+    obj.rotation.set(angle*.7,0,angle);
+    if(point.surface){
+      // Shed splinters out of the struck face, including the thicker seat backs.
+      vel.subVectors(this.camera.position,point).normalize().multiplyScalar(point.surface==='wood'?4.3:2.1);
+      const side=speed*Math.cos(angle)*.5;
+      vel.set(vel.x+vel.z*side,vel.y+speed*(.38+Math.sin(angle)),vel.z-vel.x*side);
+    }else vel.set(Math.cos(angle)*speed,(.52+.63*Math.sin(3*angle))*speed,Math.sin(angle)*speed);
+    q.t=t;q.drawn=false;this.scene.add(obj);this.fx.push(q);
+  }
+  retire(q){
+    q.obj.removeFromParent();
+    if(q.fragment)this.fragments.push(q);
+  }
+  contact(hit){
+    const {crit,lethal,x,y,z}=hit;
+    const mark=group(this.scene,x,y,z),ink=new T.Sprite(contactArt(crit,lethal));
+    // The simulation intersects the centre plane. Bring only the ink towards
+    // the eye along that ray so the coat cannot obscure it. Keep depth testing.
+    const d=mark.position.distanceTo(this.camera.position);
+    mark.lookAt(this.camera.position);
+    ink.position.z=Math.min(crit?.87:.73,d*.56);
+    ink.scale.setScalar(Math.min(lethal?.59:crit?.49:.41,(d-ink.position.z)*.113));
+    mark.add(ink);
+    this.fx.push({obj:mark,t:lethal?.163:.119,contact:true});
+    for(let i=0;i<(this.quality<.7?1:crit?4:2);i++){
+      this.fragment(hit,lethal?gold:crit?red:cream,.02,.057,hit.enemyId+i*2.4,1.78,.155+i*.022);
+    }
+  }
+  impact(hit,time,scatter=true){
     const {x,y,z,surface}=hit,low=this.quality<.7||this.reduced;
-    const [color,count]=({glass:[ice,4],plaster:['#d2bfa1',3],wood:['#b78057',3],metal:['#ffbd58',4]})[surface];
+    const [color,w,h,speed,t,count]=debris[surface];
     const cap=low?12:36,index=this.markIndex%cap;
     this.markIndex=(index+1)%cap;
     const mark=this.marks[index]??=ball(this.scene,0,0,0,.04,.04,.04,flat('#281d1a'));
     mark.material=flat(surface==='glass'?'#c6fff8':'#281d1a');
     mark.position.set(x,y,z);mark.until=time+7;mark.visible=true;
-    if(!low&&surface==='plaster'){
-      const cloud=glow(this.scene,x,y,z,.43,.37,color,.46);
+    if(!scatter||this.reduced)return;
+    if(!low&&surface==='plaster'&&this.fx.length<42){
+      const cloud=glow(this.scene,x,y,z,.48,.42,color,.48);
       this.fx.push({obj:cloud,t:.21});
     }
     for(let j=0;j<(low?1:count);j++){
-      const a=j*2.4+index,sliver=surface==='glass'||surface==='wood';
-      const chip=box(this.scene,x,y,z,.018,sliver?.076:.031,.013,flat(color));
-      this.fx.push({obj:chip,t:.17+.021*j,vel:new T.Vector3(Math.cos(a)*.85,.48+.43*j,Math.sin(a)*.85)});
+      this.fragment(hit,j%2&&surface==='metal'?core:color,w,h,j*2.4+index,speed,t+j*.01);
     }
   }
   launch(e,m,flash){
@@ -3645,7 +3754,8 @@ class Theater{
       if(q)this.origins.set(q,local.applyMatrix4(this.camera.matrixWorld));
       return;
     }
-    for(const hit of e.ends)if(hit.surface)this.impact(hit,m.time);
+    let bursts=this.quality<.7?1:3;
+    for(const hit of e.ends)if(hit.surface)this.impact(hit,m.time,bursts-- > 0);
     if(gear[e.id].pellets>1){
       this.fan??=new PelletFan(this.scene);
       this.fan.launch(e,local,this.camera);this.fan.update(0);
@@ -3728,18 +3838,18 @@ class Theater{
     }
     if(e.type==='pulse'){
       const tint=e.level?boosted:gear[e.id].color;
-      if(e.explosion){
+      if(e.explosion&&!this.reduced){
         const y=altitude(e)+1;
         this.fx.push({obj:glow(this.scene,e.x,y,e.z,4.6,4.6,boosted,.92),t:.33});
-        for(let i=0;i<(this.reduced?3:12);i++){
+        for(let i=0;i<(this.quality<.7?3:12);i++){
           const a=i*2.4,bit=box(this.scene,e.x,y,e.z,.048,.12,.048,flat(i%3?boosted:core));
           this.fx.push({obj:bit,t:.38,vel:new T.Vector3(4*Math.cos(a),3-i%6,4*Math.sin(a))});
         }
       }
-      if(e.id===1){
+      if(e.id===1&&!this.reduced){
         const pop=glow(this.scene,e.x,e.y,e.z,2.5,2.5,e.level?boosted:'#ffbd43',.92);
         this.fx.push({obj:pop,t:.32});
-        for(let i=0;i<(this.reduced?4:19);i++){
+        for(let i=0;i<(this.quality<.7?4:19);i++){
           const a=i*2.4;
           const bit=ball(this.scene,e.x,e.y,e.z,.105,.14,.105,flat(i%2?cream:'#ff9e28'));
           this.fx.push({obj:bit,t:.54,vel:new T.Vector3(3*Math.cos(a),1.9+i%4,3*Math.sin(a))});
@@ -3770,7 +3880,6 @@ class Theater{
       line.position.lerpVectors(from,to,.5);line.lookAt(to);
       this.fx.push({obj:line,t:.157});
     }else if(e.type==='shot'){
-      this.recoil=[.81,.49,.66,1.06,1.22,.86,.68,1.34][gear[e.id].family];
       this.kickColor=e.level?boosted:e.color;
       if(e.level&&(e.id===14||e.id===17)){
         const at=e.id===17?m.ghosts.find(g=>g.shot.serial===e.serial):m.magicPoint(e.target,7);
@@ -3779,44 +3888,36 @@ class Theater{
           ring.rotation.x=pi/2;this.fx.push({obj:ring,t:.49,radius:1.5});
         }
       }
-      if(e.target&&!this.reduced){
-        const q=e.target,pos=q.inside?q:R.entryPose(q);
-        const y=(q.inside?altitude(q):pos.y)+(q.crawl?.64:q.type===3?R.houndPosture(q)+.8:e.crit?1.82:1.27);
-        const spark=glow(this.scene,pos.x,y,pos.z,e.crit?1.03:.64,.63,this.kickColor,.84);
-        this.fx.push({obj:spark,t:.174});
-        for(let i=0;i<(this.quality<.7?1:e.crit?6:3);i++){
-          const angle=tau*i/6+m.shots;
-          const chip=box(this.scene,pos.x,y,pos.z,.023,.069,.019,flat(i%2?cream:this.kickColor));
-          this.fx.push({obj:chip,t:.21+i*.017,vel:new T.Vector3(Math.cos(angle)*1.67,.44+i*.45,Math.sin(angle)*1.67)});
-        }
-      }
-      if(e.id!==15&&e.id!==17)this.pendingShots.push({match:m,shot:e});
+      if(!this.reduced)for(const hit of e.contacts)this.contact(hit);
+      this.pendingShots.push({match:m,shot:e});
     }else if(e.type==='down'){
       let slot=this.fallen.find(q=>!q.enemy);
       if(!slot&&this.fallen.length<4){
         slot=actor();this.scene.add(slot.p);this.fallen.push(slot);
       }
       if(slot){slot.enemy=e.enemy;slot.start=m.time}
-      for(let i=0;i<6;i++){
-        const a=Math.random()*tau,b=e.enemy;
-        const strip=box(this.scene,b.x,altitude(b)+(b.crawl?.51:1.24),b.z,.087,.19,.025,flat(i%3?'#d78c45':'#1c1c21'));
-        this.fx.push({obj:strip,t:.54+Math.random()*.22,vel:new T.Vector3(Math.cos(a)*2,Math.random()*3,Math.sin(a)*2)})
-      }
+      const b=e.enemy,point=e.point||{x:b.x,y:altitude(b)+(b.crawl?.51:1.24),z:b.z};
+      for(let i=0;i<(this.quality<.7?2:5);i++)
+        this.fragment(point,i%3?'#d78c45':'#1c1c21',.058,.125,b.id+i*2.4,2,.37+i*.043);
     }
   }
-  update(m,dt,t,opts){
-    const p=m.player,cam=this.camera;this.reduced=opts.reduce;
+  begin(m,opts){
+    this.reduced=opts.reduce;
     if(this.match!==m){
       for(const q of this.planks)for(const b of q.boards)b.broken=-10;
       for(const d of this.doors){d.open=false;d.at=-10}
       for(const q of this.phones)q.ring=-10;
       for(const q of this.boxes)q.lid.rotation.x=0;
-      this.recoil=0;this.ver=-1;this.match=m;this.prop.reset();
+      this.pendingShots.length=0;this.ver=-1;this.match=m;this.prop.reset();
       this.fan?.clear();
       for(const q of this.fallen){q.enemy=null;q.p.visible=false}
-      for(const q of this.fx)q.obj.removeFromParent();this.fx=[];
+      for(const q of this.fx)this.retire(q);this.fx=[];
       for(const g of this.loot.values())g.removeFromParent();this.loot.clear()
     }
+  }
+  update(m,dt,t,opts){
+    this.begin(m,opts);
+    const p=m.player,cam=this.camera;
     const changed=this.ver!==m.version;
     this.marks.forEach((mark,i)=>{
       if(changed||mark.until<=m.time||i>=12&&(this.quality<.7||opts.reduce))mark.visible=false;
@@ -3912,12 +4013,13 @@ class Theater{
     this.dust.visible=!opts.reduce&&blend.outside<1;
     this.dust.material.opacity=.29*(1-blend.outside);
     this.dust.geometry.setDrawRange(0,this.quality<.7?260:800);
+    this.prop(m,t,this.pendingShots,cam.aspect,dt,opts);
+    const impulse=this.prop.motion;
     this.lamp.position.set(p.x,altitude(p)+2,p.z);
-    this.lamp.intensity=(5.6+(m.power?2.4*ease((t-(m.powerAt??-10))/1.8):0))*this.blackout+(opts.reduce?0:17*this.recoil+.33*Math.sin(t*16));
-    this.recoil=Math.max(0,this.recoil-dt*6);
+    this.lamp.intensity=(5.6+(m.power?2.4*ease((t-(m.powerAt??-10))/1.8):0))*this.blackout+(opts.reduce?0:5.2*impulse.light+.33*Math.sin(t*16));
     const bounce=opts.reduce?0:Math.sin(m.stride*2)*.032;
     cam.position.set(p.x,altitude(p)+1.56+bounce,p.z);
-    cam.rotation.set(p.pitch+(opts.reduce?0:this.recoil*.016),-p.yaw,0,'YXZ');
+    cam.rotation.set(p.pitch+impulse.pitch,-p.yaw+impulse.yaw,0,'YXZ');
     // Rescue and closing shot move the camera without moving the player.
     const smooth=v=>{v=R.clamp(v,0,1);return v*v*(3-2*v)};
     const age=R.revivalTime-m.recovery;
@@ -3931,14 +4033,15 @@ class Theater{
         cam.rotation.y+=curtain*(won?-.72:.43);
       }
     }
-    const flash=this.prop(m,t,this.recoil,cam.aspect,dt,opts);
     this.flare.color.set(this.kickColor||'#ffba76');
-    this.flare.intensity=opts.reduce?0:this.recoil*4.2;
+    this.flare.intensity=impulse.light*2.65;
+    this.flare.position.x=impulse.latest?.left?-.1:.1;
     this.handCam.aspect=cam.aspect;cam.fov=this.prop.worldFov;
     cam.updateProjectionMatrix();this.handCam.updateProjectionMatrix();
     if(!m.recovery)this.fan?.update(dt);
-    for(const q of this.pendingShots){
-      if(q.match===m&&q.shot.id===m.item.id)this.launch(q.shot,m,flash);
+    for(const {match,shot} of this.pendingShots){
+      if(match!==m||shot.id!==m.item.id||shot.level!==m.item.level||shot.id===15||shot.id===17)continue;
+      this.launch(shot,m,shot.left?this.prop.left:this.prop.right);
     }
     this.pendingShots.length=0;
     while(this.actors.length<m.enemies.length){const a=actor();this.actors.push(a);this.scene.add(a.p)}
@@ -3989,16 +4092,17 @@ class Theater{
       const q=this.loot.get(d);q.position.y=altitude(d)+.73+Math.sin(t*4)*.09;q.rotation.y=Math.atan2(p.x-d.x,p.z-d.z);
     }
     const budget=this.quality<.7||opts.reduce?64:144;
-    if(this.fx.length>budget)for(const q of this.fx.splice(0,this.fx.length-budget))q.obj.removeFromParent();
+    if(this.fx.length>budget)for(const q of this.fx.splice(0,this.fx.length-budget))this.retire(q);
     for(const a of this.fx){
       // Every short tracer must survive its first render, even on slower devices.
       if(m.recovery)continue;
       if(a.drawn)a.t-=dt;else a.drawn=true;
       if(a.stamp)a.obj.scale.setScalar(Math.min(1.15,Math.max(.01,a.t*10)));
+      if(a.contact)a.obj.scale.x=a.obj.scale.y=R.clamp(a.t*13,.01,1);
       if(a.obj.isSprite)a.obj.scale.multiplyScalar(Math.exp(-dt*8));
       if(a.radius)a.obj.scale.setScalar(a.radius*(1-Math.max(0,a.t/.49)**2));
       if(a.vel){a.obj.position.addScaledVector(a.vel,dt);a.vel.y-=10*dt;a.obj.rotation.x+=dt*8;a.obj.rotation.y+=dt*4}
-      if(a.t<=0)a.obj.removeFromParent()
+      if(a.t<=0)this.retire(a)
     }
     this.fx=this.fx.filter(a=>a.t>0);
     if(++this.tick%110===0){

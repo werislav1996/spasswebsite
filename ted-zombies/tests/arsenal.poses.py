@@ -47,7 +47,7 @@ with game_url() as url, sync_playwright() as pw:
         for(const [row,id] of ids.entries()){
           m.give(id);m.focus=false;m.reload=0;m.item.ammo=0;m.fill();
           if(!m.reloadDuration)throw Error('No reload '+id);
-          for(let j=0;j<18;j++)w.prop(m,m.time+=.1,0,16/9,.1,{reduce:true});
+          for(let j=0;j<18;j++)w.prop(m,m.time+=.1,[],16/9,.1,{reduce:true});
           const frames=[.23,.45,.79];
           for(const [i,phase] of frames.entries()){
             m.reload=m.reloadDuration*(1-phase**(1/Rex.gear[id].reloadPhase));
@@ -87,7 +87,7 @@ with game_url() as url, sync_playwright() as pw:
           m.give(id);m.reload=0;m.inspection=null;
           for(let aim=0;aim<=1;aim++){
             m.focus=!!aim;
-            for(let j=0;j<20;j++)w.prop(m,m.time+=.1,0,16/9,.1,{reduce:true});
+            for(let j=0;j<20;j++)w.prop(m,m.time+=.1,[],16/9,.1,{reduce:true});
             w.update(m,.016,m.time,{reduce:true});
             w.update(m,.016,m.time+.02,{reduce:true});
             ctx.drawImage(document.querySelector('#screen'),(aim+1)*size,y,size,h);
@@ -116,7 +116,7 @@ with game_url() as url, sync_playwright() as pw:
         for(const g of Rex.gear.filter(g=>g.classic)){
           m.give(g.id);m.focus=true;m.stride=.72;
           let flash;
-          for(let j=0;j<30;j++)flash=w.prop(m,m.time+=.1,0,cam.aspect,.1,{reduce:false});
+          for(let j=0;j<30;j++)flash=w.prop(m,m.time+=.1,[],cam.aspect,.1,{reduce:false});
           cam.updateMatrixWorld(true);
           const root=flash.parent;
           if(!w.prop.sighted)throw Error('ADS '+g.model);

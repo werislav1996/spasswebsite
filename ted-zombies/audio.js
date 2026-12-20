@@ -278,10 +278,10 @@ const voices=[
 // Mechanical transient, decay, noise filter, body, action and press motif by stable ID.
 const reelAudio={
   30:[238,.173,3830,'triangle',713,343,5,9,14],31:[329,.121,5680,'triangle',931,473,7,11,14],
-  32:[363,.069,5180,'square',1105,865,3,8,12],33:[302,.097,4270,'triangle',782,527,7,12,15],
+  32:[363,.069,5180,'square',1105,865,3,8,12],33:[347,.066,7350,'triangle',1590,527,7,12,15],
   34:[442,.064,7100,'square',1250,934,2,5,14],35:[147,.23,3260,'sawtooth',493,322,5,7,17],
   36:[254,.123,4140,'triangle',694,578,4,9,12],37:[291,.089,4970,'square',872,715,3,6,12],
-  38:[184,.207,3010,'sawtooth',618,427,-5,3,7],39:[263,.129,3710,'triangle',821,651,2,9,14],
+  38:[167,.157,3160,'sawtooth',707,427,-5,3,7],39:[263,.129,3710,'triangle',821,651,2,9,14],
   40:[109,.292,2510,'sawtooth',376,207,-3,4,12],41:[78,.56,1940,'triangle',294,182,5,12,17],
   42:[202,.152,3420,'triangle',632,491,3,7,10],43:[131,.185,2770,'sawtooth',415,281,-5,0,12],
   44:[69,.67,4210,'triangle',371,169,7,14,21],45:[62,.58,2870,'sawtooth',312,154,-7,5,12],
@@ -289,6 +289,31 @@ const reelAudio={
 };
 for(const [id,[pitch,tail,,wave,,tone,...steps]] of Object.entries(reelAudio))
   voices[id]=[tone,pitch,tail*.6,wave,...steps];
+const stockAudio=[
+  [215,.215,4520,'triangle',781],[139,.46,2610,'sawtooth',391],
+  [328,.105,6200,'square',1120],[226,.145,3240,'triangle',615],
+  [484,.337,6900,'sine',1670],[85,.51,1540,'triangle',177],
+  [612,.38,4820,'sine',1024],[378,.64,3420,'sawtooth',1530],
+  [671,.195,4120,'triangle',1220],[220,.43,1890,'sine',518],
+  [468,.13,5100,'sine',1720],[352,.175,4120,'square',980],
+  [180,.28,3620,'triangle',1210],[79,.72,1320,'sine',220],
+  [519,.31,2450,'triangle',780],[125,.47,3160,'sawtooth',297],
+  [276,.285,1820,'sine',465],[431,.58,2490,'triangle',1060],
+  [291,.112,6240,'triangle',1030],[99,.341,2510,'sawtooth',412],[172,.23,3170,'triangle',623],
+  [373,.081,5710,'square',990],[327,.104,4870,'triangle',1020],[218,.102,4980,'triangle',1120],
+  [408,.068,6400,'square',1180],[251,.11,3690,'triangle',714],[114,.28,2180,'sawtooth',355],
+  [103,.34,2420,'triangle',333],[178,.2,4010,'triangle',704],[88,.25,1860,'triangle',243]
+];
+// Snap in seconds, body frequency and gain, first mechanical contact.
+// The return of a pump, lever or bolt is timed by the model's cycle.
+const actionAudio={
+  33:[.024,183,.099,.024],23:[.036,132,.167,.042],38:[.056,93,.21,.064],
+  18:[.029,151,.16,.033],19:[.072,77,.24,.058]
+};
+function behind(m,source){
+  const p=m.player;
+  return (source.z-p.z)*Math.cos(p.yaw)-(source.x-p.x)*Math.sin(p.yaw)>0;
+}
 const footsteps={
   carpet:[465,.096,76,.135],wood:[918,.176,139,.167],concrete:[1170,.18,112,.168],
   metal:[2350,.139,173,.198],tile:[1780,.137,151,.136],snow:[3200,.13,89,.216],
@@ -316,9 +341,14 @@ class Sound{
       const decoder=window.OfflineAudioContext?new OfflineAudioContext(1,1,22050):c;
       this.voiceBank=fetch('voices.mp3').then(r=>r.arrayBuffer()).then(b=>decoder.decodeAudioData(b)).catch(()=>null);
       this.fx=c.createGain();this.music=c.createGain();
+      this.guns=c.createGain();this.guns.connect(this.fx);
+      if(c.createStereoPanner)this.dual=[-.22,.22].map(x=>{
+        const pan=c.createStereoPanner();pan.pan.value=x;pan.connect(this.guns);return pan;
+      });
       const comp=c.createDynamicsCompressor();this.fx.connect(comp);this.voices.connect(comp);this.music.connect(comp);comp.connect(c.destination);
       this.roomDelay=c.createDelay(.25);this.roomWet=c.createGain();this.feedback=c.createGain();
-      this.feedback.gain.value=.26;this.roomDelay.delayTime.value=.085;
+      this.feedback.gain.value=.29;this.roomDelay.delayTime.value=.052;
+      this.roomWet.gain.value=.15;
       const damp=c.createBiquadFilter();damp.frequency.value=2800;
       this.fx.connect(this.roomDelay);this.roomDelay.connect(damp);
       damp.connect(this.feedback);this.feedback.connect(this.roomDelay);
@@ -405,7 +435,11 @@ class Sound{
         v.cancelScheduledValues(this.c.currentTime);
         v.setValueAtTime(0,this.c.currentTime);
       });
-      this.serial++;
+      this.serial++;this.clock=this.loadClock=null;this.fireLoad=0;this.warningUntil=0;this.pendingActions?.clear();
+      if(this.guns){
+        this.guns.gain.cancelScheduledValues(this.c.currentTime);
+        this.guns.gain.setValueAtTime(1,this.c.currentTime);
+      }
       for(const a of this.playing)a.node.stop();
       for(const source of this.transients)source.stop();
       this.transients.clear();this.playing.clear();this.next=this.scanAt=this.step=0;
@@ -413,23 +447,26 @@ class Sound{
     if(this.c)this.c.suspend().catch(()=>{});
   }
   resume(m){this.unlock();this.syncTrack(m)}
-  transient(source){
-    this.transients.add(source);source.onended=()=>this.transients.delete(source);
+  transient(source,at){
+    this.transients.add(source);
+    if(this.mechanical&&at>this.c.currentTime)(this.pendingActions??=new Map()).set(source,at);
+    source.onended=()=>{this.transients.delete(source);this.pendingActions?.delete(source)};
   }
   tone(start,end,len,amp,type='sine',delay=0,music=false){
     if(!this.c||this.opts.mute)return;
-    const c=this.c,t=c.currentTime+delay,o=c.createOscillator(),a=c.createGain();
+    const c=this.c,t=(this.onset??c.currentTime)+delay,o=c.createOscillator(),a=c.createGain();
     o.type=type;o.frequency.setValueAtTime(start,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
     a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(amp,t+Math.min(.02,len*.18));
     a.gain.exponentialRampToValueAtTime(.0001,t+len);
-    this.transient(o);o.connect(a);a.connect(music?this.music:this.fx);o.start(t);o.stop(t+len+.01);
+    this.transient(o,t);o.connect(a);a.connect(music?this.music:this.shotBus??this.fx);o.start(t);o.stop(t+len+.01);
   }
   noise(freq,len,amp,delay=0){
     if(!this.c||this.opts.mute)return;
-    const c=this.c,t=c.currentTime+delay,b=c.createBufferSource(),filter=c.createBiquadFilter(),a=c.createGain();
+    const c=this.c,t=(this.onset??c.currentTime)+delay,b=c.createBufferSource(),filter=c.createBiquadFilter(),a=c.createGain();
     b.buffer=this.buf;filter.type='lowpass';filter.frequency.value=freq;
     a.gain.setValueAtTime(amp,t);a.gain.exponentialRampToValueAtTime(.0001,t+len);
-    this.transient(b);b.connect(filter);filter.connect(a);a.connect(this.fx);b.start(t);b.stop(t+len);
+    this.transient(b,t);b.connect(filter);filter.connect(a);a.connect(this.shotBus??this.fx);
+    b.start(t,this.grain??0);b.stop(t+len);
   }
   // Coordinates are listener-relative. The active sources follow turns and movement.
   position(node,m,source){
@@ -449,7 +486,7 @@ class Sound{
     node.connect(filter);filter.connect(gain);
     if(source){
       const pan=c.createPanner();item.pan=pan;
-      pan.panningModel=bus===this.voices?'HRTF':'equalpower';pan.refDistance=3.4;pan.rolloffFactor=.61;
+      pan.panningModel=bus===this.voices||source.stage&&behind(m,source)?'HRTF':'equalpower';pan.refDistance=3.4;pan.rolloffFactor=.61;
       this.position(pan,m,source);gain.connect(pan);pan.connect(bus);
     }else gain.connect(bus);
     if(pa){
@@ -480,11 +517,17 @@ class Sound{
   // a doorway. The dry signal (including positional enemy cues) stays intact.
   space(m,blend){
     const c=this.c,now=c.currentTime,{mix,a,b,weight,outside}=blend;
-    const wet=r=>r===2?.175:Rex.floor.outdoor(r)?.021:({3:.19,4:.33,5:.24,6:.095}[r]??.14);
-    const delay=r=>r===2?.092:Rex.floor.outdoor(r)?.15:({3:.055,4:.114,5:.068,6:.034}[r]??.047);
-    this.roomWet.gain.setTargetAtTime(mix(wet(a),wet(b)),now,.085);
-    this.roomDelay.delayTime.setTargetAtTime(mix(delay(a),delay(b)),now,.11);
-    this.feedback.gain.setTargetAtTime(.29-.17*outside+.17*weight(4),now,.075);
+    const wet=r=>r===2?.175:Rex.floor.outdoor(r)?.021:({3:.19,4:.3,5:.24,6:.095,7:.15}[r]??.14);
+    const delay=r=>r===2?.092:Rex.floor.outdoor(r)?.15:({3:.055,4:.114,5:.068,6:.034,7:.052}[r]??.047);
+    // Short return between two jambs. Fade it at both ends,
+    // including on the way back and when the adjacent room is outdoors.
+    const narrow=blend.gate?4*blend.u*(1-blend.u)*Math.min(1,3.6/blend.gate.width):0;
+    const room=(v,hallway)=>v+(hallway-v)*narrow;
+    const load=Math.max(0,(this.pressure(now)-.31)/.69),warning=now<this.warningUntil;
+    this.roomWet.gain.setTargetAtTime(room(mix(wet(a),wet(b)),.196)*(1-.73*load),now,.047);
+    this.roomDelay.delayTime.setTargetAtTime(room(mix(delay(a),delay(b)),.023),now,.085);
+    this.feedback.gain.setTargetAtTime(room(.29-.17*outside+.17*weight(4),.15)*(1-.65*load),now,.06);
+    this.guns.gain.setTargetAtTime(warning?.65:1,now,warning?.009:.076);
     if(!this.beds){
       // Generate a single loop of filtered projector ticks, not one
       // BufferSource per tick. All five gains follow the same effects bus.
@@ -595,29 +638,36 @@ class Sound{
   }
   // A distinct pulse, timbre, room tail and mechanical accent per fictional prop.
   blast(e){
-    const [pitch,tail,cut,voice,shine]=reelAudio[e.id]??[
-      [215,.215,4520,'triangle',781],[139,.46,2610,'sawtooth',391],
-      [328,.105,6200,'square',1120],[226,.145,3240,'triangle',615],
-      [484,.337,6900,'sine',1670],[85,.51,1540,'triangle',177],
-      [612,.38,4820,'sine',1024],[378,.64,3420,'sawtooth',1530],
-      [671,.195,4120,'triangle',1220],[220,.43,1890,'sine',518],
-      [468,.13,5100,'sine',1720],[352,.175,4120,'square',980],
-      [180,.28,3620,'triangle',1210],[79,.72,1320,'sine',220],
-      [519,.31,2450,'triangle',780],[125,.47,3160,'sawtooth',297],
-      [276,.285,1820,'sine',465],[431,.58,2490,'triangle',1060],
-      [282,.14,4300,'triangle',855],[91,.48,2050,'sawtooth',401],[172,.23,3170,'triangle',623],
-      [373,.081,5710,'square',990],[327,.104,4870,'triangle',1020],[215,.158,3450,'triangle',653],
-      [408,.068,6400,'square',1180],[251,.11,3690,'triangle',714],[114,.28,2180,'sawtooth',355],
-      [103,.34,2420,'triangle',333],[178,.2,4010,'triangle',704],[88,.25,1860,'triangle',243]
-    ][e.id];
-    this.noise(cut,.055,.43);this.noise(cut*.46,tail,.34);
-    this.tone(pitch,Math.max(30,pitch*.24),tail,.18,voice);
-    this.tone(101,39,tail*.91,.3);
-    this.tone(shine,shine*.67,.065,.075,'triangle',tail*.46);
-    if(reelAudio[e.id]){
-      this.noise(1560+shine,.036,.11,Math.min(.21,tail*.67));
-      if(pitch<120)this.noise(cut*.36,tail*.58,.096,tail*.39);
+    const {id}=e, [pitch,tail,cut,voice,shine]=reelAudio[id]??stockAudio[id];
+    const cycle=Rex.gear?.[id]?.cycle;
+    // Keep the front edge even when the room is busy. The low pressure
+    // component follows the size of the body, not a common 101 Hz drone.
+    const [snap,bass,body,standalone]=actionAudio[id]??[
+      Math.min(.06,.021+tail*.12),Math.min(178,56+pitch*.31),Math.min(.235,.105+tail*.32),
+      Math.min(.24,tail*.39)];
+    const lock=Rex.ShotMotion?.actionAt(id)??standalone;
+    const busy=this.transients?.size>=28;
+    const length=busy?tail*.69:tail;
+    this.noise(cut,snap,.47);
+    this.noise(cut*.46,length,busy?.21:.31);
+    this.tone(pitch,Math.max(30,pitch*.24),length,.18,voice);
+    this.tone(bass,Math.max(28,bass*.38),length*.82,body);
+    // The first click is the slide travelling back. An empty pistol
+    // stays open. A manual action has its own two, much later, stops.
+    this.mechanical=true;
+    this.tone(shine,shine*.67,Math.min(.059,snap*1.15),.092,'triangle',lock);
+    if(cycle&&!e.last){
+      const [back,forward]=cycle;
+      this.noise(cut*.77,.102,.21,back);
+      this.noise(cut*1.72,.052,.22,forward);
+      this.tone(shine*1.46,shine*.52,.064,.113,'triangle',forward);
+    }else if(!cycle&&id>=18){
+      this.noise(shine*4.2,.029,.143,lock);
+      if(id===18&&!e.last)this.noise(4210,.029,.16,.077);
+      if(id===38)this.tone(2350,1940,.035,.065,'sine',lock+.003);
     }
+    this.mechanical=false;
+    if(!busy&&reelAudio[id]&&pitch<120)this.noise(cut*.36,tail*.58,.096,tail*.39);
     if(e.id===4||e.id===6||e.id===7)this.tone(shine*.57,shine,tail*.94,.057,'sine',.027);
     if(e.id===0&&e.plus)this.tone(e.turn%2?392:587,134,.131,.134,'triangle');
     if(e.id===9)this.tone(329,128,.31,.092,'triangle',.28);
@@ -687,7 +737,10 @@ class Sound{
       // returning to the ambient loop, even after muting or a long frame.
       if(e.stage!=='walk'||m.projected(e)||e.heard===undefined){e.heard=beat;continue}
       if(beat===e.heard)continue;e.heard=beat;
-      if(this.playing.size>13)continue;
+      // Keep four positions free for footsteps behind the listener.
+      const rear=behind(m,e);
+      if(this.playing.size>=(rear?14:10))continue;
+      if(rear)this.warningUntil=Math.max(this.warningUntil||0,now+.17);
       const clear=m.clear(m.player,e);
       if(e.crawl){
         this.playSample(m,e,this.buf,this.fx,clear?.21:.09,.49,.18,.46,1550);
@@ -715,7 +768,71 @@ class Sound{
       this.tone(f*2.004,f*2,.32,.041,'triangle',.017,true);
     }
   }
+  loadSound(e){
+    const {id,level,step,empty}=e;
+    const action=e.action??['grip','release','seat','rack','close'][step];
+    const pitch=voices[id][0];
+    if(action==='shell'){
+      // One short stop per actual shell, even in the largest tube with Fizz.
+      this.noise(3730,.024,.19);
+      this.tone(pitch*3.2,pitch,.029,.074,'triangle');
+      return;
+    }
+    if(action==='grip'||action==='check'||action==='ready'||action==='gripLid'){
+      this.noise(action==='ready'?880:1530,.074,.092);
+    }else if(action==='release'){
+      this.noise(empty?5260:1860,.089,empty?.21:.145);
+      this.tone(pitch*1.24,167,.048,.084,'triangle');
+    }else if(action==='seat'){
+      this.noise(id===33?4600:2870,.069,.26);
+      this.tone(pitch,92,.078,.134,'triangle');
+    }else if(action==='openLid'||action==='closeLid'){
+      this.noise(3040,.121,.23);
+      this.tone(action==='openLid'?630:342,98,.096,.13,'triangle');
+    }else{
+      this.noise(action==='rack'?2900:5780,action==='rack'?.105:.05,.214);
+      this.tone(pitch*1.58,213,.061,.087,'triangle');
+    }
+    if(level&&step===4){
+      const [hz,,len,wave,...notes]=voices[id];
+      this.tone(hz,hz*2**(notes[level-1]/12),len+.05,.069,wave,.032);
+    }
+  }
+  pressure(now){
+    return Math.max(0,(this.fireLoad||0)-2*Math.max(0,now-(this.lastBlast??now)));
+  }
   cue(e,m){
+    if(e.type==='switch'){
+      this.clock=this.loadClock=null;
+      if(this.pendingActions){
+        for(const [source,at] of this.pendingActions)if(at>this.c.currentTime)source.stop();
+        this.pendingActions.clear();
+      }
+    }
+    if(this.c&&(e.type==='sprint'||e.type==='land'||e.type==='breach'))this.warningUntil=this.c.currentTime+.34;
+    if(!this.c||!Number.isFinite(e.at)||!['shot','impact','loadBeat'].includes(e.type))return this.playCue(e,m);
+    // Several simulation steps can arrive together. Give all layers the
+    // same onset, preserve their spacing and never queue beyond one frame.
+    // A hit is stamped at the end of its simulation tick, whereas
+    // the next shot can be backdated to the start of that tick. Even
+    // a delayed hit must never advance the shot or reload clock.
+    const loading=e.type==='loadBeat';
+    const previous=loading&&e.step!==0?this.loadClock:this.clock;
+    const now=this.c.currentTime,dt=e.at-previous?.at;
+    this.onset=dt>=0&&dt<.26?Math.max(now,Math.min(now+.13,previous.when+dt)):now;
+    if(loading)this.loadClock={at:e.at,when:this.onset};
+    if(e.type==='shot'){
+      this.clock={at:e.at,when:this.onset};
+      this.fireLoad=Math.min(1,this.pressure(this.onset)+.31);
+      this.lastBlast=this.onset;
+      this.shotBus=e.id===0&&e.plus&&this.dual?this.dual[e.left?0:1]:this.guns;
+      this.grain=((e.serial||0)*.073)%.44;
+    }
+    this.mechanical=e.type==='loadBeat';
+    try{this.playCue(e,m)}
+    finally{this.shotBus=this.onset=this.grain=undefined;this.mechanical=false}
+  }
+  playCue(e,m){
     this.transition(e,m);
     const chime=(ns)=>ns.forEach((v,i)=>this.tone(v,v*1.005,.48,.18,'triangle',i*.09));
     switch(e.type){
@@ -747,6 +864,7 @@ class Sound{
       case 'packReady':
         this.pressSound(e.id,e.level);break;
       case 'pulse':
+        if(this.transients?.size>=36)break;
         if(e.id===25||e.id===27){
           this.tone(e.id===25?287:147,58,.24,.23,'sine');
           this.noise(e.id===25?3200:790,.18,.18,.025);break;
@@ -766,12 +884,13 @@ class Sound{
         }
         this.noise(e.id===16?2730:800,.4,.38);this.tone(210,39,.33,.19);break;
       case 'arc':
+        if(this.transients?.size>=32)break;
         if(e.id===17)this.tone(726,277,.19,.082,'triangle');
         if(e.id===22)this.tone(1160,252,.112,.07,'triangle');
         break;
       case 'shot':{
         this.blast(e);
-        if([15,16,17].includes(e.id))break;
+        if([15,16,17].includes(e.id)||this.transients?.size>=28)break;
         // One surface response per fan, even when several pellets meet the same wall.
         const material=e.ends?.find(q=>q.surface)?.surface;
         if(material==='metal')this.tone(1980,860,.19,.062,'triangle',.029);
@@ -783,6 +902,7 @@ class Sound{
       case 'impact':{
           this.noise(e.crit?5200:1700,.09,.19);
           this.tone(e.crit?1460:570,e.crit?910:220,.095,.1,'sine',.036);
+          if(e.lethal)this.tone(e.crit?1840:850,460,.13,.081,'triangle',.061);
         }
         break;
       case 'hurt':this.noise(1000,.55,.5);this.tone(176,41,.55,.32);break;
@@ -841,17 +961,7 @@ class Sound{
       }
       case 'ding':case 'drop':case 'clear':chime([440,659,880]);break;
       case 'switch':if(e.interrupted)this.noise(710,.085,.17);this.noise(1830+voices[e.id??18][0],.19,.16);this.noise(4920,.083,.16,.12);this.tone(296,136,.09,.08,'triangle',.135);break;
-      case 'loadBeat':{
-          const g=[.08,.19,.27,.13,.16][e.step];
-          const tone=reelAudio[e.id]?.[5]??[540,286,920,678,1340,230,872,740,1225,365,1411,978,644,265,872,430,313,1141,630,319,537,840,723,625,970,687,411,342,763,377][e.id];
-          this.noise(e.step<2?3300:5900,.109,g);
-          this.tone(tone*(1-e.step*.078),132,.066,g*.45,'triangle');
-          this.noise(710,.17,g*.62,.014);
-          if(e.level&&e.step===4){
-            const [hz,,len,wave,...notes]=voices[e.id];
-            this.tone(hz,hz*2**(notes[e.level-1]/12),len+.05,.069,wave,.032);
-          }
-        }break;
+      case 'loadBeat':this.loadSound(e);break;
       case 'breach':
         if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.73,.67,.1,.47,3460);
         break;

@@ -679,4 +679,100 @@ function build(g,{shell,unit,cell,root,accent},{group,mesh,paint}){
       name==='M21'||feed==='lever'?[.023,-.072,.111]:[.022,-.11,.052]};
 }
 R.buildClassic=build;
+
+// Travel, lift, lateral load, roll, recovery time, action peak and core duration.
+// The first four values scale the individual drawing, times are in seconds.
+const tuning={
+  'P90':    [.83,.48, .002, .004,.118,.024,.022],
+  'M4A1':   [1,  .66,-.004, .009,.164,.042,.026],
+  'AK-47':  [1, 1.06, .023,-.043,.238,.064,.031],
+  'M1911':  [.74,1.4,-.013, .057,.185,.033,.029],
+  'SPAS-12':[1.1,.93, .009,-.029,.384,.058,.035]
+};
+const propMass=[.79,1.28,.96,1.1,1.05,1.42,.95,1.27,.73,.98,.89,.91,1.15,1.44,1.01,1.16,1.32,1.2];
+const propKick=[.93,1.33,.43,.54,.72,1.46,.81,1.16,.55,1.05,.37,.5,.91,1.54,.65,1.31,1.38,.82];
+const motion=R.gear.map(g=>{
+  const drawing=drawings[g.model],mass=drawing?.[11]??propMass[g.id];
+  const power=drawing?.[12]??propKick[g.id],twist=drawing?.[13]??0;
+  const [travel,lift,side,roll,settle,action,core]=tuning[g.model]??
+    [1,g.family===0?1.22:.87,.025*twist,.047*twist,
+      .085+.078*mass+.07*power,.022+.024*mass,.019+.011*power];
+  return {mass,power,travel,lift,side,roll,settle,action,core:Math.min(.035,core)};
+});
+function ramp(x){x=R.clamp(x,0,1);return x*x*(3-2*x)}
+function rest(h){
+  h.press=h.lift=h.side=h.roll=h.bolt=h.brace=h.follow=h.core=0;
+  h.age=Infinity;
+}
+
+// Evaluate the short history against simulation time. Rendering the same time
+// twice cannot integrate extra recoil. Only an unseen flash gets a one-frame floor.
+class ShotMotion{
+  static actionAt(id){return motion[id].action}
+  constructor(){
+    this.history=[];this.right={};this.left={};
+  }
+  reset(){
+    this.history.length=0;this.item=null;this.latest=null;
+  }
+  sample(m,t,pending,still){
+    const a=m.item;
+    // During a rescue or the final shot the match clock is frozen.
+    if(m.recovery||m.outro){this.reset();pending=[]}
+    if(this.item!==a||this.level!==a.level){
+      this.reset();this.item=a;this.level=a.level;
+    }
+    const q=this.profile=motion[a.id];
+    this.fresh=false;
+    for(const {match,shot} of pending){
+      if(match!==m||shot.id!==a.id||shot.level!==a.level)continue;
+      const {serial,at,left,interval,special,beat}=shot;
+      this.latest={serial,at,left,interval,special,beat,unseen:true};
+      this.history.push(this.latest);this.fresh=true;
+    }
+    rest(this.right);rest(this.left);
+    this.pitch=this.yaw=this.light=0;
+    const ads=m.aim,weight=q.power/Math.sqrt(q.mass);
+    let n=0;
+    for(const e of this.history){
+      const age=Math.max(0,t-e.at),h=e.left?this.left:this.right;
+      if(age>.56&&!e.unseen)continue;
+      this.history[n++]=e;h.age=age;
+      const duration=Math.min(q.core,e.interval*.4);
+      const strength=weight*(e.special?1.1:1);
+      if(!still){
+        h.core=e.unseen?1:1-ramp((age/duration-.42)/.58);
+        const reflection=1-ramp(age/Math.min(.084,e.interval*.74));
+        this.light=Math.max(this.light,(e.unseen?Math.max(.47,reflection):reflection)*(.41+.45*strength));
+      }
+      e.unseen=false;
+      const u=age/q.settle;
+      if(u>=1)continue;
+      const sign=(a.id===22||a.id===27)&&e.beat===2?-1:1;
+      const push=(.68+.32*ramp(age/.014))*(1-ramp((u-.07)/.57));
+      const catchUp=Math.sin(Math.PI*R.clamp((u-.55)/.45,0,1))**2;
+      const rise=(.12+.88*ramp(u/.18))*(1-ramp((u-.18)/.56))-.105*catchUp;
+      const amp=strength*(still?.19:1);
+      h.press+=q.travel*amp*(push-.07*catchUp)*(1-.56*ads);
+      h.lift+=q.lift*amp*rise*(1-.82*ads);
+      h.side+=sign*q.side*amp*rise*(1-.85*ads);
+      h.roll+=sign*q.roll*amp*rise*(1-.73*ads);
+      h.brace+=amp*ramp(u/.31)*(1-ramp((u-.31)/.65))*(1-.55*ads);
+      h.follow+=amp*Math.sin(u*6.7)*(1-u)**2;
+      const end=a.id===18?.077:q.action*1.9;
+      h.bolt=Math.max(h.bolt,ramp(age/q.action)*(1-ramp((age-q.action)/(end-q.action))));
+      if(!still){
+        this.pitch+=strength*(.006+.0035*q.lift)*(.42*push+.58*rise)*(1-.64*ads);
+        this.yaw+=sign*q.side*.095*strength*rise*(1-.72*ads);
+      }
+    }
+    this.history.length=n;
+    this.pitch=R.clamp(this.pitch,-.002,.016);this.yaw=R.clamp(this.yaw,-.004,.004);
+    for(const h of [this.right,this.left]){
+      h.press=R.clamp(h.press,-.17,1.64);h.lift=R.clamp(h.lift,-.21,1.7);
+      h.brace=Math.min(1.55,h.brace);
+    }
+  }
+}
+R.ShotMotion=ShotMotion;
 })(Rex,THREE);

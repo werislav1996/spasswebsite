@@ -253,7 +253,7 @@ with game_url() as url, sync_playwright() as pw, TemporaryDirectory() as tmp:
           m.item.level=level;m.restock(m.item);m.item.ammo=0;m.fill();
           for(const f of [0,.3,.53,.84,1]){
             m.reload=m.reloadDuration*(1-f);
-            const flash=w.prop(m,m.time,.2,16/9,.1,{reduce:false});
+            const flash=w.prop(m,m.time,[],16/9,.1,{reduce:false});
             hands.updateMatrixWorld(true);
             if(!flash.matrixWorld.elements.every(Number.isFinite))throw Error(g.name);
           }
