@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const src=fs.readFileSync(path.resolve(__dirname,'../ted-defense.html'),'utf8');
 const code=src.match(/<script>\/\* SEARCH ANCHOR: TED_DEFENSE_MODEL[\s\S]*?<\/script>/)[0];
 const M=new Function('module',code.slice(8,-9)+';return module.exports;')({exports:{}});
-function simulate(id,variant=0,mode) {
+function simulate(id,variant=0,mode,trace) {
   const level=M.LEVELS[id], night=!mode&&(level.room==='bed'||level.number===37);
   const deck=level.number>=31&&variant?['laser','ice','magnet','tree','box']:['mouse','feeder',night?'lamp':'box',variant?'fish':'laser','tree','ice','litter','fish','box'].filter(t=>level.units.includes(t));
   const game=M.create(id,{deck:mode?undefined:deck,helper:'martin',mode,seed:123}),{s,data}=game;
@@ -55,6 +55,7 @@ function simulate(id,variant=0,mode) {
   for(let i=0;i<1800&&s.phase!=='won'&&s.phase!=='lost';i++){
     game.step(.25);
     if(i%2===0&&!data.puzzle)build();
+    if(trace)trace.push(...game.events);
     game.events.length=0;
   }
   return s;
@@ -111,16 +112,78 @@ assert.equal(roster.size,Object.keys(M.UNITS).length);
 assert.equal(introduced.size,Object.keys(M.ENEMIES).length);
 assert(alternatives>=5);
 console.log('40/40 victories, two different winning decks in',alternatives,'missions');
+// Collect each event before the bounded model queue can drop older entries.
+function replay(id,hz){
+  const g=M.create(id,{seed:418,deck:['mouse','twin','yarn']}),events=[];
+  for(const [type,row,col] of [['mouse',0,0],['mouse',2,0],['twin',1,0],['yarn',0,1]]){
+    if(g.data.units.includes(type))assert(g.place(type,row,col).ok,g.data.name+' '+type);
+  }
+  assert(g.startWave());
+  for(let i=0;i<45*hz;i++){
+    g.step(1/hz);
+    events.push(...g.events);
+    g.events.length=0;
+  }
+  assert(Math.abs(g.s.time-45)<1e-9,g.data.name+' stopped early');
+  return {state:g.s,wave:g.currentWave(),events};
+}
+for(const id of M.CAMPAIGN){
+  const reference=replay(id,60);
+  for(const hz of [30,120])assert.deepEqual(replay(id,hz),reference,M.LEVELS[id].name+' at '+hz+' Hz');
+}
+console.log('40/40 identical states and event streams after 45 seconds at 30/60/120 Hz, seed 418.');
+
+function checkEndless(s,trace){
+  assert(s.completedWaves>=10&&s.phase!=='won');
+  assert.equal(s.totalWaves,Infinity);
+  const chiefs=[],stops=[],phases=[];
+  let wave=0,score=0,hotHits=0;
+  for(const e of trace){
+    if(e.type==='waveStart')wave=e.amount;
+    if(e.type==='waveClear'||e.type==='defeat')score+=e.score;
+    if(e.type==='spawn'&&M.ENEMIES[e.kind].chief)chiefs.push([wave,e.kind]);
+    if(e.type==='helper')stops.push([wave,e.kind,e.cancelledTurbo]);
+    if(e.kind!=='whirl')continue;
+    if(e.type==='bossPhase')phases.push([e.stage,e.duration,e.reason]);
+    if(e.type==='hit'&&e.source==='mouse'){
+      const hot=phases.at(-1)[0]==='overheated';
+      assert.equal(e.amount,hot?21.25:17);
+      if(hot)hotHits++;
+    }
+  }
+  assert.equal(s.score,score);
+  assert.deepEqual(chiefs.slice(0,2),[[5,'kettle'],[10,'whirl']]);
+  assert.deepEqual(stops.slice(0,2),[[5,'martin',1],[10,'martin',1]]);
+  assert.deepEqual(phases.slice(0,7),[
+    ['cleaning',5,null],['warning',2,null],['cleaning',10,'unplugged'],
+    ['warning',2,null],['rushing',1.2,null],['overheated',2.8,null],['cleaning',4,null]
+  ]);
+  assert(hotHits>0);
+}
 for(const mode of Object.keys(M.MODES)){
-  const s=simulate(39,0,mode);
-  if(mode==='endless'){
-    assert(s.completedWaves>=6&&s.phase!=='won');
-    assert.equal(s.totalWaves,Infinity);
-  }else assert.equal(s.phase,'won',mode);
+  const trace=mode==='endless'?[]:null,s=simulate(39,0,mode,trace);
+  if(trace)checkEndless(s,trace);
+  else assert.equal(s.phase,'won',mode);
   console.log(mode,s.phase,s.completedWaves,'waves');
 }
 function advance(game,seconds){
   for(let i=0;i<seconds*4;i++)game.step(.25);
+}
+// The same card is fully refundable in setup and costs its full price in combat.
+const prices={mouse:60,box:35,tree:85,fan:55,feeder:50,fish:75,twin:105,sleep:45,litter:100,raft:65,
+  ice:90,laser:125,lamp:40,mint:65,yarn:95,magnet:80,lara:75,martin:135,diana:115,hacker:110,spring:85,chef:120};
+for(const type of Object.keys(M.UNITS)){
+  const g=M.create(39,{deck:[type]}),start=g.s.currency;
+  assert.equal(g.cost(type),prices[type],type);
+  for(const prep of [true,false]){
+    if(!prep)assert(g.startWave());
+    assert(g.place(type,0,0).ok);
+    assert(!g.place(type,0,0).ok);
+    assert.equal(g.s.currency,start-prices[type]);
+    assert(g.remove(0,0).ok);
+    assert.equal(g.s.currency,prep?start:start-prices[type]);
+    assert.equal(g.s.placements,prep?0:1);
+  }
 }
 {
   const g=M.create(0,{deck:['feeder','mouse','box','tree','laser']});
@@ -170,6 +233,41 @@ function advance(game,seconds){
   assert.equal(belt.s.deck.length,0);
   belt.startWave();advance(belt,3.25);assert.equal(belt.s.deck.length,1);
 }
+// Natural armoured opener in Regen auf Blech. A magnet strips armour before the mouse arrives.
+for(const [deck,damage] of [[['mouse'],[8.5]],[['laser'],[49]],[['litter'],[30]],[['magnet','mouse'],[12,17]]]){
+  const g=M.create(21,{deck});
+  deck.forEach((type,i)=>assert(g.place(type,0,1-i).ok));
+  g.startWave();advance(g,1);
+  const tank=g.s.enemies.find(e=>e.type==='armor');
+  assert.equal(tank.armor,!deck.includes('magnet'));
+  assert.deepEqual(g.events.filter(e=>e.type==='hit'&&e.id===tank.id).map(e=>e.amount),damage);
+  assert.equal(tank.maxHp-tank.hp,damage.reduce((sum,n)=>sum+n,0));
+}
+{
+  const g=M.create(3,{helper:'diana'});
+  assert(!g.useHelper(0).ok);
+  g.startWave();advance(g,2);
+  const [bird,other]=g.s.enemies,x=bird.x;
+  assert(!g.useHelper(2).ok);
+  assert(g.useHelper(0).ok);
+  assert.equal(bird.x,x+.95);
+  assert.equal(bird.stunnedUntil,g.s.time+2.6);
+  assert.equal(other.stunnedUntil,0);
+  assert(!g.useHelper(1).ok);
+  advance(g,2.5);assert.equal(bird.x,x+.95);
+  advance(g,.25);assert(bird.x<x+.95);
+}
+{
+  const g=M.create(1,{helper:'martin'});
+  g.startWave();advance(g,5);
+  const vacuum=g.s.enemies.find(e=>e.type==='vacuum'),x=vacuum.x;
+  assert(!g.useHelper(0).ok); // Only a carrot in this lane.
+  assert(g.useHelper(1).ok);
+  assert.equal(vacuum.stunnedUntil,g.s.time+6);
+  assert(!g.useHelper(1).ok);
+  advance(g,5.75);assert.equal(vacuum.x,x);
+  advance(g,.5);assert(vacuum.x<x);
+}
 // Exercise every active card in a real incoming wave without injecting targets.
 for(const type of Object.keys(M.UNITS)){
   if(['box','mint','lamp'].includes(type))continue;
@@ -200,15 +298,29 @@ for(const type of Object.keys(M.UNITS)){
   const pair=[M.create(0),M.create(0)];
   for(const g of pair){
     for(let r=0;r<3;r++)g.place('mouse',r,0);
-    g.startWave();
+    assert(g.startWave());
+    assert(!g.startWave());
     for(let i=0;i<1800&&g.s.phase==='wave';i++)g.step(1/60);
     assert.equal(g.s.phase,'intermission');
+    assert.equal(g.s.completedWaves,1);
+    assert.equal(g.s.currency,10+45+10*Math.floor(g.s.combatTime/4));
   }
   const due=pair[0].getStartBonus(),before=pair[0].s.currency;
-  pair[0].startWave();advance(pair[1],8);
+  assert(pair[0].startWave());advance(pair[1],8);
   assert.equal(pair[0].s.currency,before+due);
   assert.equal(pair[0].s.currency,pair[1].s.currency);
   assert.equal(pair[0].s.incomeIn,pair[1].s.incomeIn);
+  for(const g of pair){
+    assert.equal(g.s.phase,'wave');
+    assert(!g.startWave());
+    advance(g,30);
+    assert.equal(g.s.phase,'won');
+    assert(!g.startWave());
+    const sequence=g.events.filter(e=>['waveStart','waveClear','win'].includes(e.type));
+    assert.deepEqual(sequence.map(e=>[e.type,e.wave]),[
+      ['waveStart',0],['waveClear',0],['waveStart',1],['waveClear',1],['win',undefined]
+    ]);
+  }
 }
 console.log('All 22 defenders, economy, cooldowns, terrain, rescue, puzzles and mode checks passed.');
 
