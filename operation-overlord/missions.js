@@ -487,6 +487,7 @@ export function missions(g) {
       k.yaw = p.yaw;
       k.pitch = p.pitch;
     }
+    g.combat.interrupt();
     if (!exit) current(s).reload = 0;
     s.transition = { id, exit, time: 0, eye: p.eye, x: p.x, z: p.z, y: p.y, yaw: p.yaw, pitch: p.pitch };
     if (!exit) s.returnPoint = { x: p.x, z: p.z, y: p.y, yaw: p.yaw, pitch: p.pitch };
@@ -629,6 +630,7 @@ export function missions(g) {
             p.grenade = drop.id;
             p.grenades += 2;
           } else {
+            g.combat.interrupt();
             p.gear[p.slot] = weapon(drop.id);
             p.swap = 0.37;
           }

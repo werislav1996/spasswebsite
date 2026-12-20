@@ -2,6 +2,8 @@
 // barrel (-Z). Only the inner assembly uses that scale. Public poses are metres.
 import { bearings } from './mount-frame.js';
 import { mounts } from './campaign.js';
+import { weapons } from './weapons.js';
+import { timings } from './timing.js';
 const T = window.THREE;
 const PI = Math.PI,
   sides = [-1, 1];
@@ -234,31 +236,32 @@ class Batch {
 }
 
 // length, chamber, trigger grip, support grip, sight height, rear sight,
-// front sight, reload family, magazine station, receiver half-width, wood.
+// front sight, magazine station, receiver half-width, wood.
 const profiles = {
-  garand: [1103, 506, 334, 681, 49, 365, 1036, 'clip', 475, 28, walnut],
-  carbine: [904, 455, 305, 577, 39, 335, 856, 'box', 443, 23, chestnut],
-  springfield: [1097, 501, 316, 666, 40, 565, 1054, 'strip', 444, 23, oak],
-  k98: [1110, 514, 318, 692, 41, 586, 1060, 'strip', 453, 24, chestnut],
-  g43: [1117, 538, 332, 701, 46, 577, 1067, 'box', 488, 27, oak],
-  bar: [1214, 589, 339, 756, 59, 356, 1118, 'box', 534, 32, walnut],
-  thompson: [813, 515, 332, 618, 48, 335, 771, 'box', 464, 27, walnut],
-  mp40: [833, 510, 302, 469, 42, 334, 766, 'box', 477, 23, grain],
-  colt: [216, 99, 46, 72, 32, 25, 190, 'pistol', 38, 17, walnut],
-  p38: [216, 101, 48, 72, 34, 32, 191, 'pistol', 40, 17, grain],
-  mg34: [1220, 513, 313, 646, 65, 548, 1070, 'belt', 477, 36, oak],
-  mg42: [1220, 520, 310, 632, 67, 543, 1040, 'belt', 473, 39, walnut],
-  m1919: [966, 386, 38, 195, 74, 67, 561, 'belt', 321, 49, oak],
-  m2: [1650, 669, 62, 88, 114, 215, 777, 'belt', 558, 80, grain],
-  bazooka: [1370, 729, 751, 978, 89, 680, 1140, 'rocket', 0, 43, walnut],
-  schreck: [1640, 814, 778, 1049, 103, 698, 1300, 'rocket', 0, 55, oak],
-  flak: [2525, 605, 119, 413, 182, 154, 830, 'side', 425, 94, oak],
-  mk2: [0, 0, 0, 0, 0, 0, 0, 'throw', 0, 0, green],
-  stick: [0, 0, 0, 0, 0, 0, 0, 'throw', 0, 0, green],
+  garand: [1103, 506, 334, 681, 49, 365, 1036, 475, 28, walnut],
+  carbine: [904, 455, 305, 577, 39, 335, 856, 443, 23, chestnut],
+  springfield: [1097, 501, 316, 666, 40, 565, 1054, 444, 23, oak],
+  k98: [1110, 514, 318, 692, 41, 586, 1060, 453, 24, chestnut],
+  g43: [1117, 538, 332, 701, 46, 577, 1067, 488, 27, oak],
+  bar: [1214, 589, 339, 756, 59, 356, 1118, 534, 32, walnut],
+  thompson: [813, 515, 332, 618, 48, 335, 771, 464, 27, walnut],
+  mp40: [833, 510, 302, 469, 42, 334, 766, 477, 23, grain],
+  colt: [216, 99, 46, 72, 32, 25, 190, 38, 17, walnut],
+  p38: [216, 101, 48, 72, 34, 32, 191, 40, 17, grain],
+  mg34: [1220, 513, 313, 646, 65, 548, 1070, 477, 36, oak],
+  mg42: [1220, 520, 310, 632, 67, 543, 1040, 473, 39, walnut],
+  m1919: [966, 386, 38, 195, 74, 67, 561, 321, 49, oak],
+  m2: [1650, 669, 62, 88, 114, 215, 777, 558, 80, grain],
+  bazooka: [1370, 729, 751, 978, 89, 680, 1140, 0, 43, walnut],
+  schreck: [1640, 814, 778, 1049, 103, 698, 1300, 0, 55, oak],
+  flak: [2525, 605, 119, 413, 182, 154, 830, 425, 94, oak],
+  mk2: [0, 0, 0, 0, 0, 0, 0, 0, 0, green],
+  stick: [0, 0, 0, 0, 0, 0, 0, 0, 0, green],
 };
 
 function describe(id) {
-  const [len, chamber, grip, support, sight, rear, front, feed, mag, w, wood] = profiles[id];
+  const [len, chamber, grip, support, sight, rear, front, mag, w, wood] = profiles[id];
+  const { feed } = weapons[id];
   const pistol = feed === 'pistol',
     belt = feed === 'belt',
     rocket = feed === 'rocket';
@@ -400,7 +403,7 @@ function rifle(a, p, detail) {
   b.prism(0, high - 4, mag, 2 * w - 10, 9, 115, black);
   bolt.prism(0, high - 1, mag, 2 * w - 16, 9, 95, edge);
   bolt.tube(0, high - 5, mag - 29, 10, 46, steel);
-  const side = id === 'g43' ? -1 : 1,
+  const side = id === 'g43' || bar ? -1 : 1,
     latch = boltGun ? g + 89 : mag - 18;
   bolt.stud(side * (w + 6), 6, latch, 7, 21, dark);
   if (boltGun) {
@@ -618,9 +621,9 @@ function machineGun(a, p, detail) {
     b.prism(0, 0.875 * tall - 7, start + 68, w * 0.9, 5, 89, 0x384041);
     b.screw(0, 0.875 * tall - 4, start + 38, 5);
     for (let i = 0; i < 5; i++) b.box(0, 0.875 * tall - 4, start + 67 + i * 7, w * 0.67, 2.4, 2, dark);
-    b.upright(w + 39, 22, M - 73, 12, 5, edge);
-    b.upright(w + 39, 25, M - 73, 9, 3, dark);
-    for (let i = 0; i < 6; i++) b.upright(w + 39, -24 + i * 7, M - 73, 12.7, 2, steel);
+    bolt.upright(w + 39, 22, M - 73, 12, 5, edge);
+    bolt.upright(w + 39, 25, M - 73, 9, 3, dark);
+    for (let i = 0; i < 6; i++) bolt.upright(w + 39, -24 + i * 7, M - 73, 12.7, 2, steel);
     const count = spade ? 6 : mg42 ? 10 : 13,
       step = (end - C - 72) / count;
     for (let i = 0; i < count; i++) {
@@ -770,8 +773,8 @@ function grenade(a, p, detail) {
     }
     b.upright(0, 41, 0, 21, 7, 0xcbb459);
     b.upright(0, 53, 0, 13, 23, dark);
-    bolt.box(12, 67, 0, 51, 7, 15, steel);
-    bolt.box(37, 22, 0, 6, 95, 15, edge, 0, 0, 0.16);
+    a.pack.box(12, 67, 0, 51, 7, 15, steel);
+    a.pack.box(37, 22, 0, 6, 95, 15, edge, 0, 0, 0.16);
     bolt.stud(-7, 60, 0, 5, 27, pale);
     bolt.ring(-21, 56, -11, 15, 2.4, edge, 0, 0.46);
   }
@@ -873,11 +876,13 @@ function sights(a, p, detail) {
   }
 }
 
+const visibleLinks = 17;
+
 function ammunition(a, p, detail) {
   const { pack: b } = a,
     { id, feed, spade } = p;
   if (feed === 'belt') {
-    const count = detail ? 17 : 9;
+    const count = detail ? visibleLinks : 9;
     const spacing = spade ? 23 : 15,
       scale = spade ? 1.5 : 1;
     const slip = spade ? 5 : 4;
@@ -964,6 +969,7 @@ function build(p, detail) {
   }
   const rigid = {};
   for (const [key, batch] of Object.entries(parts)) rigid[key] = batch.seal();
+  if (detail && belt) beltTravel(rigid.pack, p.spade ? 23 : 15);
   return rigid;
 }
 
@@ -1108,6 +1114,8 @@ function arm(root, side, under, stock = false) {
     baked('sleeve:' + side, () => sleeveGeometry(side)),
     finish('cloth')
   );
+  hand.name = side < 0 ? 'left-hand' : 'right-hand';
+  sleeve.name = side < 0 ? 'left-sleeve' : 'right-sleeve';
   root.add(hand, sleeve);
   const elbow = new T.Vector3(),
     wrist = new T.Vector3(),
@@ -1132,72 +1140,120 @@ function arm(root, side, under, stock = false) {
   };
 }
 
-// A common timeline gives every family its own motion. Slides, bolt throw,
-// clip insertion, a hinged top cover and belt travel use real moving meshes.
-function mechanisms(p, m, t, kick, fire, ammo, heat) {
+// The link in the tray disappears into the receiver. Each remaining link
+// starts at its predecessor's old position and travels around the bend once.
+// Both ends of the stroke use the same indexed mesh, also in a long burst.
+function beltTravel(geometry, pitch) {
+  const count = geometry.attributes.position.count / visibleLinks;
+  for (const key of ['position', 'normal']) {
+    const from = geometry.attributes[key].clone();
+    from.array.copyWithin(0, count * 3);
+    if (key === 'position') {
+      for (let i = from.count - count; i < from.count; i++) {
+        from.setX(i, from.getX(i) - .12 * pitch);
+        from.setY(i, from.getY(i) - pitch);
+      }
+    }
+    geometry.morphAttributes[key] = [from];
+  }
+}
+
+// Work the action in the existing cooldown. If the player starts loading
+// during the lift or pull, keep the bolt back until the rounds are seated.
+function turnBolt(p, bolt, t, age) {
+  const load = timings.strip, cycle = timings.cycle, def = weapons[p.id];
+  const u = age / def.delay;
+  const hold = t > 0 && u - t * def.reload / def.delay < .56;
+  const lift = hold ? ramp(u, .17, cycle.lift) * (1 - ramp(t, load.push, load.shut))
+    : pulse(u, .17, cycle.lift, cycle.push, cycle.shut);
+  const back = hold ? ramp(u, cycle.lift, cycle.pull) * (1 - ramp(t, .71, load.push))
+    : pulse(u, cycle.lift, cycle.pull, .56, cycle.push);
+  bolt.rotation.z = .81 * Math.max(lift, pulse(t, .065, load.lift, load.push, load.shut));
+  bolt.position.z = 112 * Math.max(back, pulse(t, load.lift, load.pull, .71, load.push));
+  return Math.max(pulse(u, .04, .17, cycle.shut, .99), pulse(t, 0, .065, load.shut, 1));
+}
+
+function mechanisms(p, m, t, impulse, ammo, heat, shotAge = Infinity, reserve = Infinity) {
   const { feed, mag: M, w, id, belt, spade, mounted, chamber: C } = p;
   const { pack, bolt, cover, hot } = m;
-  const pull = pulse(t, 0.12, 0.34, 0.62, 0.83),
-    leave = pulse(t, 0.17, 0.39, 0.45, 0.72);
-  const rack = pulse(t, 0.7, 0.81, 0.84, 0.96);
+  const marks = timings[feed];
+  // The action returns before the next shot even when the shoulder is still absorbing recoil.
+  const kick = Number.isFinite(shotAge)
+    ? 1 - ramp(shotAge, .009, Math.min(.095, weapons[id].delay * .87))
+    : impulse;
+  const leave = marks?.release ? pulse(t, marks.release, .42, .45, marks.seat) : 0;
+  const rack = feed === 'box' || feed === 'side' ? pulse(t, .79, marks.pull, .855, marks.shut) : 0;
   if (hot && hot.userData.heated) {
     hot.material.emissive.setRGB(0.57 * heat ** 3, 0.069 * heat ** 4, 0.009 * heat ** 3);
   }
   if (belt) {
     const h = spade ? 75 : mounted ? 46 : 34;
-    const length = mounted ? C * 0.54 : 144;
     cover.position.set(0, h - 4, -C);
-    cover.rotation.x = -1.13 * pulse(t, 0.04, 0.24, 0.68, 0.89);
+    cover.rotation.x = -1.13 * pulse(t, marks.unlock, marks.open, .675, marks.close);
     const pitch = spade ? 23 : 15;
-    const roll = Math.max(kick, fire);
+    const fetch = pulse(t, .325, .415, .425, .51);
+    const lift = pulse(t, .43, .515, .525, marks.lay);
+    const rounds = t >= .42 ? ammo + reserve : ammo;
     const links = pack.userData.links;
     if (links) {
-      const rounds = t > 0.34 ? links.length : Math.max(1, Math.ceil(ammo));
-      pack.geometry = links[Math.min(links.length, rounds) - 1];
+      pack.geometry = links[Math.max(1, Math.min(links.length, Math.ceil(rounds))) - 1];
+      pack.morphTargetInfluences[0] = 1 - ramp(shotAge, .002, Math.min(.065, weapons[id].delay * .84));
     }
-    pack.position.set(-w + pitch * (0.5 - roll) - leave * 134, (spade ? 35 : 19) + kick * 3, -M);
-    pack.position.y += leave * 134;
-    pack.rotation.z = -leave * 0.44 + 0.028 * kick;
-    pack.visible = ammo !== 0 || t > 0.34;
-    bolt.position.z = kick * 68 + rack * 82;
+    pack.position.set(-w + pitch * .5 - lift * 134 - fetch * 187,
+      (spade ? 35 : 19) + lift * 134 - fetch * 339, -M);
+    pack.rotation.z = -lift * .44;
+    pack.visible = rounds > 0;
+    bolt.position.z = 68 * kick + 82 * pulse(t, .815, marks.pull, .90, marks.shut);
   } else if (p.pistol) {
-    pack.position.set(-leave * 54, -79 - leave * 183, -38 + leave * 34);
-    pack.rotation.z = -leave * 0.2;
-    bolt.position.z = 32 * Math.max(kick, rack, ammo === 0 && t < 0.65 ? 1 : 0);
+    // Extract on the axis of the grip before turning the floorplate out.
+    const turn = ramp(leave, .58, 1);
+    const down = leave * 183 + turn * 134;
+    pack.position.set(-turn * 54, -79 - down, -M + down * .24);
+    pack.rotation.z = -turn * .2;
+    bolt.position.z = 32 * (ammo === 0 ? 1 - ramp(t, .755, marks.shut) : kick);
   } else if (feed === 'box') {
     const curved = id === 'carbine' || id === 'g43',
       travel = id === 'thompson' ? 229 : id === 'mp40' ? 243 : 174;
-    pack.position.set(-leave * 81, -33 - leave * travel, -M + (curved ? 48 : -27) * leave);
-    pack.rotation.x = (curved ? 0.39 : -0.11) * leave;
-    pack.rotation.z = leave * -0.26;
+    const turn = ramp(leave, .24, 1), away = ramp(leave, .63, 1);
+    pack.position.set(-turn * 81, -33 - leave * travel - away * 169, -M + (curved ? 48 : -27) * turn);
+    pack.rotation.x = (curved ? .39 : -.11) * turn;
+    pack.rotation.z = turn * -.26;
     bolt.position.z = (id === 'thompson' ? 71 : 52) * Math.max(kick, rack);
   } else if (feed === 'strip' || feed === 'clip') {
-    const clip = feed === 'clip',
-      seat = ramp(t, 0.44, 0.69);
-    pack.visible = t > 0.135 && t < 0.702;
+    const seat = ramp(t, .48, marks.seat);
+    pack.visible = t > .135 && t < marks.seat + .012;
     pack.position.set(
-      -131 * (1 - ramp(t, 0.15, 0.41)),
-      31 + 126 * (1 - ramp(t, 0.29, 0.51)) - 69 * seat,
-      -M + 71 * (1 - ramp(t, 0.15, 0.44))
+      -131 * (1 - ramp(t, .15, .41)),
+      31 + 126 * (1 - ramp(t, .29, .51)) - 69 * seat,
+      -M + 71 * (1 - ramp(t, .15, .44))
     );
-    pack.rotation.z = 0.67 * (1 - ramp(t, 0.18, 0.49));
-    const open = clip
-      ? Math.max(kick, ammo === 0 ? 1 - ramp(t, .68, .77) : pulse(t, 0.01, 0.16, 0.67, 0.76))
-      : Math.max(pulse(t, 0.09, 0.26, 0.7, 0.88), kick);
-    bolt.position.z = (clip ? 91 : 112) * open;
-    bolt.rotation.z = clip ? 0 : 0.81 * Math.max(kick, pulse(t, 0.04, 0.14, 0.87, 0.95));
+    pack.rotation.z = .67 * (1 - ramp(t, .18, .44));
+    if (feed === 'strip') return turnBolt(p, bolt, t, shotAge);
+    const open = ammo === 0 ? 1 - ramp(t, marks.seat, marks.shut)
+      : pulse(t, .07, marks.pull, marks.seat, marks.shut);
+    bolt.position.z = 91 * Math.max(kick, open);
   } else if (feed === 'rocket') {
-    pack.visible = t > 0.13 && t < 0.85;
-    pack.position.set(-274 * (1 - ramp(t, 0.14, 0.43)), 0, 389 - 657 * ramp(t, 0.39, 0.79));
-    bolt.rotation.x = kick * 0.04;
+    // Carry the round down the outside of the tube, then feed it from behind.
+    const draw = ramp(t, .17, .355);
+    pack.visible = t > .115 && t < .85;
+    pack.position.set(-368 * (1 - ramp(t, .335, marks.align)), -387 * (1 - ramp(t, .115, .205)),
+      -p.support + 62 + (p.support + 233) * draw - 563 * ramp(t, marks.align, marks.seat));
+    bolt.rotation.x = kick * .04;
   } else if (feed === 'side') {
     pack.position.set(-142 - leave * 419, 54 + leave * 44, -M);
-    pack.rotation.z = -leave * 0.22;
+    pack.rotation.z = -leave * .22;
     bolt.position.z = 114 * Math.max(kick, rack);
   } else {
-    bolt.position.y = id === 'stick' ? -57 * pull : 69 * pull;
-    bolt.rotation.z = (id === 'stick' ? -1.7 : 0.86) * pull;
+    // Twist the cap around its own axis, or pull the Mk 2 pin sideways.
+    // The lever stays under the throwing hand until release.
+    const stick = id === 'stick', pull = ramp(t, .23, .64), clear = ramp(t, .55, 1);
+    bolt.rotation.y = stick ? -1.7 * pull : 0;
+    bolt.position.set(-(stick ? 8 : 73) * pull - 148 * clear,
+      (stick ? -42 : 6) * pull - 238 * clear, 13 * pull + 83 * clear);
+    bolt.visible = t < 1;
+    if (pack) pack.visible = p.inHand || t < 1;
   }
+  return 0;
 }
 
 function contacts(p) {
@@ -1239,48 +1295,83 @@ function contacts(p) {
   ];
 }
 
-function animateHands(p, arms, parts, t, reach, translation, inverse, rest, grip = 1) {
-  const { feed, id, mag: M, rocket, belt } = p;
+// Contact points live in the moving mesh's local coordinates. The hand can
+// release or approach on an arc, but the wrist follows the part when held.
+function follow(hand, part, reach, x, y, z, amount, arc = 0) {
+  if (!amount) return;
+  reach.set(x, y, z).applyQuaternion(part.quaternion).add(part.position);
+  hand.position.lerp(reach, amount);
+  hand.position.x += arc * 4 * amount * (1 - amount);
+}
+
+function animateHands(p, arms, parts, t, reach, translation, inverse, rest, grip = 1, cycling = 0) {
+  const { feed, id, rocket, belt, w } = p;
   const [right, left] = arms;
-  const r = right.hand,
-    l = left.hand;
+  const r = right.hand, l = left.hand;
   r.position.set(...rest[0]);
   l.position.set(...rest[1]);
-  r.rotation.set(-0.2, 0, -0.12);
-  l.rotation.set(0.07, 0, -0.08);
-  const a = pulse(t, 0.015, 0.23, 0.79, 0.98);
-  const rack = pulse(t, 0.7, 0.8, 0.89, 0.98);
-  const pack = parts.pack;
+  r.rotation.set(-.2, 0, -.12);
+  l.rotation.set(.07, 0, -.08);
+  const { pack, bolt, cover } = parts;
+  const marks = timings[feed];
   if (rocket) {
-    reach.set(-62, p.w + 35, -p.support + 333);
-    l.rotation.x = -0.78 * a;
+    const hold = pulse(t, .012, .145, .745, .965);
+    follow(l, pack, reach, -w * .8, -7, 58, hold, -219);
+    l.rotation.x -= .51 * hold;
   } else if (belt) {
-    reach.set(pack.position.x - 61, pack.position.y - 14, -M);
-    l.rotation.z = -a * 0.31;
+    const length = p.mounted ? p.chamber * .54 : 144;
+    const gripCover = pulse(t, 0, marks.unlock, marks.close, .935);
+    const carry = pulse(t, marks.open, .325, marks.lay, .675);
+    const lid = gripCover - carry;
+    const link = Math.min(4, pack.userData.links.indexOf(pack.geometry)) * ramp(t, .42, .51);
+    follow(l, cover, reach, -16, 13, length - 8, gripCover, -78);
+    follow(l, pack, reach, -(p.spade ? 23 : 15) * link, -3, 0, carry, -39);
+    l.rotation.x += cover.rotation.x * lid * .72;
+    l.rotation.z += pack.rotation.z * carry - 2.07 * lid;
+    const pull = pulse(t, .725, .815, .91, 1);
+    follow(r, bolt, reach, w + 39, -8, -p.mag + 73, pull, 53);
+    r.rotation.x += .21 * pull;
   } else if (feed === 'clip' || feed === 'strip') {
-    reach.copy(pack.position);
-    reach.x -= 42;
-    reach.y += 25;
-    l.rotation.z = -a * 1.76;
-    l.rotation.y = -a * 0.35;
+    const hold = pulse(t, .012, .135, marks.seat, .89);
+    const press = ramp(t, .48, marks.seat);
+    follow(l, pack, reach, -19, 24 + 40 * press, 1, hold, -53);
+    l.rotation.z += hold * (pack.rotation.z - 1.72);
+    l.rotation.y = -.35 * hold;
+    if (feed === 'strip') {
+      follow(r, bolt, reach, 60, -23, -p.grip - 78, cycling, 48);
+      r.rotation.z += cycling * bolt.rotation.z * .7;
+    } else {
+      const draw = pulse(t, 0, .07, marks.shut, .97);
+      follow(r, bolt, reach, w + 16, 7, -p.mag + 18, draw, 56);
+    }
   } else if (feed === 'throw') {
-    reach.set(-29, id === 'stick' ? -111 : 46, -3);
-    l.rotation.x = -0.68 * a;
+    const hold = ramp(t, .015, .23);
+    if (id === 'stick') follow(l, bolt, reach, 0, -137, 0, hold, -28);
+    else follow(l, bolt, reach, -21, 56, 11, hold, -25);
+    l.rotation.x -= .75 * hold;
   } else {
-    reach.copy(pack.position);
-    reach.y -= p.pistol ? 32 : id === 'mp40' ? 129 : id === 'thompson' ? 159 : id === 'bar' ? 102 : 57;
-    reach.x -= 22;
-    l.rotation.x = 0.24 * a;
-    l.rotation.z -= a * 0.57;
-  }
-  l.position.lerp(reach, a);
-  if (rack && !rocket && feed !== 'throw') {
-    reach.set(
-      (id === 'mp40' || id === 'g43' ? -1 : 1) * (p.w + 21),
-      31,
-      p.pistol ? -33 : -M + 68 + parts.bolt.position.z
-    );
-    (id === 'mp40' || id === 'g43' ? l : r).position.lerp(reach, rack);
+    const hold = pulse(t, .015, marks.release, marks.seat, .875);
+    if (p.aircraft) {
+      follow(l, pack, reach, -228, -22, 56, hold, -69);
+    } else {
+      const depth = p.pistol ? 55 : id === 'mp40' ? 129 : id === 'thompson' ? 159 : id === 'bar' ? 102 : 57;
+      follow(l, pack, reach, p.pistol ? -9 : -3, -depth, p.pistol ? 12 : 0, hold, -39);
+    }
+    l.rotation.x += hold * (pack.rotation.x + .17);
+    l.rotation.z += hold * (pack.rotation.z - (p.pistol ? .18 : .57));
+    if (!p.pistol) {
+      const pull = pulse(t, marks.seat, .79, marks.shut, 1);
+      if (p.aircraft) {
+        follow(r, bolt, reach, 206, 42, -325, pull, 65);
+      } else {
+        const side = id === 'mp40' || id === 'g43' || id === 'bar' ? -1 : 1;
+        const smg = id === 'thompson' || id === 'mp40';
+        const hand = side < 0 ? l : r;
+        follow(hand, bolt, reach, side * (smg ? 46 : w + 16), smg ? (side < 0 ? 5 : 6) : 7,
+          smg ? -432 : -p.mag + 18, pull, side * 48);
+        hand.rotation.z += side * .29 * pull;
+      }
+    }
   }
   if (grip < 1) {
     for (const [i, hand] of [r, l].entries()) {
@@ -1342,6 +1433,7 @@ function restingGeometry(parts) {
 export function weaponModel(id, hands = true, carriage = null) {
   if (!Object.hasOwn(profiles, id)) throw new Error('Unknown weapon model: ' + id);
   const p = describe(id);
+  p.inHand = hands;
   const root = new T.Group(),
     scaled = new T.Group(),
     moving = new T.Group();
@@ -1379,13 +1471,14 @@ export function weaponModel(id, hands = true, carriage = null) {
     if (hands && p.belt && name === 'pack') {
       // The last few visible links recede into the tray. Variants share all
       // vertex and index data, only the draw ranges differ.
-      part.userData.links = Array.from({ length: 17 }, (_, i) =>
+      part.userData.links = Array.from({ length: visibleLinks }, (_, i) =>
         baked(id + ':link:' + i, () => {
           const view = new T.BufferGeometry();
           view.index = geometry.index;
           view.attributes = geometry.attributes;
+          view.morphAttributes = geometry.morphAttributes;
           view.boundingSphere = geometry.boundingSphere;
-          view.setDrawRange(0, (geometry.index.count * (i + 1)) / 17);
+          view.setDrawRange(0, (geometry.index.count * (i + 1)) / visibleLinks);
           return view;
         })
       );
@@ -1400,6 +1493,7 @@ export function weaponModel(id, hands = true, carriage = null) {
   let clip;
   if (hands && id === 'garand') {
     clip = new T.Mesh(baked('emptyClip', emptyClip), finish('metal'));
+    clip.name = 'ejected-clip';
     scaled.add(clip);
   }
   const flash = new T.Mesh(baked('flash', flashGeometry), finish('flash'));
@@ -1414,12 +1508,10 @@ export function weaponModel(id, hands = true, carriage = null) {
   const stockGrip = ['garand', 'carbine', 'bar', 'springfield', 'k98', 'g43'].includes(id);
   const arms = hands ? [arm(scaled, 1, false, stockGrip), arm(scaled, -1, under)] : null;
   if (carriage && arms) {
-    arms.forEach(({ hand, sleeve }, i) => {
+    arms.forEach((_, i) => {
       const grip = new T.Object3D();
       grip.position.set(...rest[i]);
       grip.name = i ? 'left-grip' : 'right-grip';
-      hand.name = i ? 'left-hand' : 'right-hand';
-      sleeve.name = i ? 'left-sleeve' : 'right-sleeve';
       scaled.add(grip);
     });
   }
@@ -1428,7 +1520,7 @@ export function weaponModel(id, hands = true, carriage = null) {
     reach = new T.Vector3();
   let rigid;
   if (!hands) {
-    mechanisms(p, parts, 0, 0, 0, 1, 0);
+    mechanisms(p, parts, 0, 0, 1, 0);
     rigid = new T.Mesh(
       baked(id + ':rest', () => restingGeometry(parts)),
       finish('metal')
@@ -1446,11 +1538,13 @@ export function weaponModel(id, hands = true, carriage = null) {
     swap = 0,
     heat = 0,
     ammo = 100,
+    reserve = Infinity,
     fire = 0,
     wear = 0,
     wall = 0,
     thrust = 0,
     toss = 0,
+    released = false,
     stanceLevel = 0,
     contact = 0,
     calm = false,
@@ -1458,7 +1552,7 @@ export function weaponModel(id, hands = true, carriage = null) {
   } = {}) {
     const t = clamp(reload),
       shot = clamp(kick);
-    const still = !hands && !t && !shot && !fire && !heat && !wear && ammo !== 0;
+    const still = !hands && !released && !t && !shot && !fire && !heat && !wear && ammo !== 0;
     if (parts.hot?.userData.heated) parts.hot.material.userData.abrasion.value = clamp(wear / 243);
     if (rigid) {
       rigid.visible = still;
@@ -1479,7 +1573,9 @@ export function weaponModel(id, hands = true, carriage = null) {
       }
     }
     if (still) return;
-    mechanisms(p, parts, t, shot, fire, ammo, clamp(heat));
+    // Pin/cap, supporting hand and follow-through run on the actual hold clock.
+    const manipulation = p.feed === 'throw' ? ramp(toss, .28, .78) : t;
+    const cycling = mechanisms(p, parts, manipulation, shot, ammo, clamp(heat), shotAge, reserve);
     if (parts.trigger) parts.trigger.position.z = shot * 8;
     if (parts.blade) parts.blade.visible = thrust > 0;
     if (!hands) return;
@@ -1497,7 +1593,10 @@ export function weaponModel(id, hands = true, carriage = null) {
       return;
     }
     const [x, y, z, sightZ, pitch, yaw, recoil, cant] = stanceData;
-    if (p.feed === 'throw') aim = 0;
+    if (p.feed === 'throw') {
+      aim = 0;
+      moving.visible = !released;
+    }
     const load = pulse(t, 0, 0.25, 0.69, 1),
       ads = clamp(aim) * (1 - load);
     const free = 1 - ads,
@@ -1509,14 +1608,23 @@ export function weaponModel(id, hands = true, carriage = null) {
       sway = Math.sin(angle) * bob,
       lift = Math.cos(2 * angle) * bob;
     const stretch = p.aircraft || p.mounted ? 0 : p.rocket ? 0.5 : 1;
-    const seat = pulse(t, 0.53, 0.682, 0.69, 0.78);
+    const latch = timings[p.feed]?.seat ?? timings.belt.lay;
+    const seat = pulse(t, latch - .14, latch - .008, latch, latch + .09);
     const advance = p.rocket ? 82 : p.belt ? 121 : p.feed === 'strip' || p.feed === 'clip' ? 139 : 168;
     const rise = p.feed === 'strip' || p.feed === 'clip' ? 26 : p.belt ? 2 : p.feed === 'box' ? 109 : 80;
-    const weight = p.belt || p.rocket ? 1.3 : p.pistol ? .69 : 1;
-    const tremor = shot * recoil * (calm ? .4 : 1);
+    const weight = p.belt || p.rocket ? 1.3 : p.id === 'bar' ? 1.16 : p.pistol ? .69 : 1;
+    // The shoulder yields first. The muzzle peaks a little later, then the
+    // supporting hand settles it. No accumulated offset or change to the ray.
+    const settle = Math.min(weapons[id].delay * 1.35, p.rocket ? .24 : p.pistol ? .145 : .184);
+    const peak = Math.min(settle * .31, p.pistol ? .029 : .041);
+    const pressure = (.61 + .39 * ramp(shotAge, 0, .016)) * (1 - ramp(shotAge, .016, settle * .74));
+    const riseShot = (.22 + .78 * ramp(shotAge, 0, peak)) *
+      (1 - .82 * ramp(shotAge, peak, settle * .68) - .18 * ramp(shotAge, settle * .68, settle));
+    const motion = calm ? .4 : 1;
+    const tremor = riseShot * recoil * motion;
     const cycle = calm ? 0 : time * (1.63 + run * 1.1);
-    const crawl = (stanceLevel === 2 ? 1 : 0) * free;
-    const hold = (stanceLevel === 1 ? 1 : 0) * free;
+    const crawl = clamp(stanceLevel - 1) * free;
+    const hold = (1 - Math.abs(stanceLevel - 1)) * free;
     const breathe = calm ? 0 : (Math.sin(cycle) * 3.3 + Math.sin(cycle * 2.12) * .57) / weight;
     const lean = Math.sin(angle - .42 * weight) * bob;
     translation.set(
@@ -1530,26 +1638,33 @@ export function weaponModel(id, hands = true, carriage = null) {
         run * 91 -
         drop * 672 +
         rise * load * stretch +
-        shot * 7 -
+        riseShot * motion * 7 -
         seat * 5,
       z * free +
         sightZ * ads +
-        shot * 34 / weight +
+        pressure * motion * 34 / weight +
         run * 22 -
         advance * load * stretch -
         drop * 48 -
         128 * (1 - width) * free
     );
-    translation.x -= thrust * 131 + toss * 94;
+    translation.x -= thrust * 131;
     translation.z += 20 * crawl * bob * Math.cos(angle) + 13 * lean * run;
-    translation.y += thrust * 72 - wall * 119 + Math.sin(toss * Math.PI) * 130;
-    translation.z += wall * 83 - thrust * 272 - toss * 243;
+    translation.y += thrust * 72 - wall * 119;
+    translation.z += wall * 83 - thrust * 272;
+    const swing = ramp(toss, id === 'stick' ? .58 : .53, 1);
+    const draw = pulse(toss, .25, .58, .62, .91) * motion;
+    if (p.feed === 'throw') {
+      translation.x += draw * (id === 'stick' ? 83 : 51) + (63 - translation.x) * swing;
+      translation.y = -128 + 52 * swing + 76 * draw - drop * 672;
+      translation.z = -348 - 243 * swing + 53 * draw;
+    }
     root.position.copy(translation).multiplyScalar(0.001);
     root.rotation.set(
       pitch * free -
         wall * 0.57 +
         thrust * 0.08 +
-        toss * 0.38 +
+        swing * .38 - draw * (id === 'stick' ? .65 : .35) +
         tremor * (1 - 0.72 * ads) +
         load * 0.082 * stretch -
         0.119 * run -
@@ -1561,11 +1676,11 @@ export function weaponModel(id, hands = true, carriage = null) {
         0.33 * run - 0.17 * crawl - 0.04 * hold -
         0.25 * drop +
         0.026 * sway +
-        (calm ? 0 : 0.011 * shot * Math.sin(108 * time)),
+        (calm ? 0 : .008 * riseShot * (1 - ads)),
       'YXZ'
     );
     inverse.copy(root.quaternion).invert();
-    animateHands(p, arms, parts, t, reach, translation, inverse, rest);
+    animateHands(p, arms, parts, manipulation, reach, translation, inverse, rest, 1, cycling);
   };
   root.dispose = () => {
     if (parts.hot?.userData.heated) parts.hot.material.dispose();

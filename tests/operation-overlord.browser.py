@@ -71,6 +71,11 @@ def run(browser, url):
             dest.parent.mkdir(exist_ok=True, parents=True)
             page.screenshot(path=dest, type="jpeg", quality=89)
 
+    page = open_game(1366, 768)
+    print("Handling", evaluate("return (await import('/tests/operation-overlord-handling.js')).handling(g)"), flush=True)
+    assert not errors, errors
+    page.close()
+
     # The viewer uses the same rig as the campaign. Check both its standalone bundle and module.
     for local in [True, False]:
         page = open_game(1280, 800, from_disk=local)

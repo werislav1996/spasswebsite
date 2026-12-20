@@ -118,6 +118,8 @@ Ted kann Martin bei weniger als 27 Gesundheit aus der Gefahrenzone ziehen, wenn 
 
 ### Bewaffnung
 
+Die [Waffenprüfung](WAFFENPRUEFUNG.md) dokumentiert Handkontakt, Schuss, Nachladen und Ton für alle 19 Modelle sowie die gemessenen Bildzeiten und die Grenzen der Prüfungen.
+
 - US-Infanterie hat M1 Garand mit ausgeworfenem Laderahmen und Ping, Thompson M1A1, M1 Carbine, BAR M1918A2, Springfield M1903, Colt M1911A1, Bazooka M1A1 und Mk 2.
 - Die deutschen Modelle umfassen Karabiner 98k, MP 40, MG 34, MG 42, Gewehr 43, Walther P38, Panzerschreck und Stielhandgranate.
 - An den Stellungen stehen MG 42, 2-cm-Flak 38 und Browning M1919A4. Das M2 fährt auf dem Jeep. Die Waffenübersicht zeigt alle 19 Modelle einschliesslich beider Granaten. Im Spiel reagieren Hände und Waffe auf Sprint, Zielanschlag und Nachladen. Rauch und ausgeworfene Hülsen begleiten die Schüsse. Nahe Explosionen dämpfen den Umgebungston kurz. Beute ersetzt die aktive Waffe oder ändert den Granatentyp.
@@ -150,7 +152,8 @@ Alle Pfade der Tabelle sind relativ zu diesem Verzeichnis.
 | `ted-model.js` | `generalTed`, `headRig`, `helmet`, `kit`, `legs`, `tailMesh`, `root.animate`. Eigenes Katzenskelett, Fell, Gesicht, Ausrüstung und Bewegungen. Statische Geometrie wird je Gelenk und Material zusammengefasst. |
 | `ted-preview.html`, `ted-preview.css`, `ted-preview.js`, `ted-preview.local.js` | `preview` erzeugt ein Exemplar von `generalTed` mit eigener Kamera und Beleuchtung. Der Dateistart lädt die gebündelte Fassung. |
 | `mouse.js`, `controls.js` | `TeddyMouseController`, `controls`, `look`, `action`, `tick`. Tastatur, Mausfang, Ersatzmodus und Mehrfingerbedienung |
-| `weapons.js` | `weapons`, `combat`, `reload`, `swap`, `fire`, `blast`, `grenade`. Magazine, Hitze, Reichweiten, Durchschlagsregeln und Treffer |
+| `timing.js` | Gemeinsame Kontaktzeiten für die Bewegung der Waffenteile und die Ladegeräusche je Bauart |
+| `weapons.js` | `weapons`, `combat`, `reload`, `swap`, `fire`, `blast`, `grenade`. Lademechanik, Kontaktgeräusche, Magazine, Hitze, Reichweiten, Durchschlagsregeln und Treffer |
 | `weapon-models.js` | `weaponModel`, `build`, `mechanisms`, `stance`, `animateHands`, `disposeWeaponModels`. Getrennte Sicht- und Weltmodelle mit gemeinsamem Geometriecache |
 | `vehicle-models.js` | `vehicleModel`, `boat`, `ship`, `armour`, `truck`, `jeep`, `aircraft`, `battery`. Neun Modelle mit beweglichen Teilen und Distanzstufen |
 | `renderer.js` | `renderer`, `camera`, `mountShape`, `atmosphere`, `draw`, `inspectWeapon`. Welt, Sichtmodell, Kamera, Vorschau und Grafikeinstellungen |
@@ -200,9 +203,14 @@ npx.cmd --yes esbuild@0.25.5 operation-overlord/ted-preview.js --bundle --format
 python tests/operation-overlord.browser.py
 python tests/operation-overlord-pilots.py
 python tests/operation-overlord-touch.py
+python tests/operation-overlord-input.py
 python tests/operation-overlord-performance.py
 python tests/operation-overlord-performance.py --inland
+node --test tests/operation-overlord*.test.cjs
+node --test tests/last-boarding*.test.cjs
 ```
+
+Die Browserprüfung lädt auch `../tests/operation-overlord-handling.js`. Sie kontrolliert Lade- und Schussfolgen bei simulierten 30, 60 und 120 Hz, ausgelassene Bilder, Abbrüche, Granaten und Blickwechsel. `operation-overlord-input.py` bedient den Übungsplatz über HTTP und `file://` mit Maus, Tastatur und emuliertem Touch. Die Node-Tests prüfen die Handpositionen an bewegten Teilen und die Tonsteuerung.
 
 Die Zusatzprüfungen umfassen acht durchgehende Landungen auf Normal, fünf Touchgrössen mit Mehrfingereingaben sowie die Bildzeiten an der Rampe und an den sieben späteren Kapiteleinstiegen. Details stehen in den Berichten zu [Omaha](MORNING.md) und zum [Hinterland](INLAND.md).
 

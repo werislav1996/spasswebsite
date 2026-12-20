@@ -29,17 +29,18 @@ export class TeddyMouseController {
     this._listen(this.canvas, 'pointerleave', (event) => {
       if (this._mouse(event)) this._clearHover();
     });
-    this._listen(this.canvas, 'pointerdown', (event) => {
-      if (!this._mouse(event) || event.button !== 0 || !this._allowed()) return;
+    // Mouse events report each button independently, including fire while aiming.
+    // Pointer down/up only report the first press and the final release.
+    this._listen(this.canvas, 'mousedown', (event) => {
+      if (event.sourceCapabilities?.firesTouchEvents || event.button !== 0 || !this._allowed()) return;
       event.preventDefault();
       if (!this.doc.pointerLockElement) this._remember(event);
       this._fire(true);
       // Start already requested a lock. Do not repeat a rejected request on every shot.
       if (!this.locked && !this.blocked && !this.pending) this.requestLock();
     });
-    this._listen(this.win, 'pointerup', (event) => {
-      if (this._mouse(event) && (event.button === 0 || event.button === undefined || event.buttons === 0))
-        this._fire(false);
+    this._listen(this.win, 'mouseup', (event) => {
+      if (event.button === 0) this._fire(false);
     });
     this._listen(this.win, 'pointercancel', (event) => {
       if (this._mouse(event)) this.reset();

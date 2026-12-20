@@ -2,31 +2,33 @@ import { mounts, clamp, ground, pt, angle, dist, bearing } from './campaign.js';
 import { bearings, mountFrame } from './mount-frame.js';
 export { mountFrame, stationFrame } from './mount-frame.js';
 import { plateHit } from './operations.js';
+import { timings } from './timing.js';
+
 const specs = {
-  garand: ['M1 Garand', 8, 0.26, 2.1, 78, 148, 'ar'],
-  thompson: ['Thompson M1A1', 30, 0.094, 2.4, 34, 68, 'smg'],
-  carbine: ['M1 Carbine', 15, 0.18, 1.8, 52, 101, 'ar'],
-  bar: ['BAR M1918A2', 20, 0.128, 2.7, 70, 138, 'lmg'],
-  springfield: ['Springfield M1903', 5, 1.01, 3.1, 124, 218, 'sniper'],
-  colt: ['Colt M1911A1', 7, 0.23, 1.48, 47, 47, 'pistol'],
-  bazooka: ['Bazooka M1A1', 1, 1.1, 3.9, 170, 128, 'rocket'],
-  m1919: ['Browning M1919A4', 100, 0.114, 3.6, 79, 196, 'lmg'],
-  m2: ['Browning M2', 100, 0.106, 4.2, 108, 249, 'lmg'],
-  mk2: ['Mk 2', 1, 1, 1, 140, 28, 'grenade'],
-  k98: ['Karabiner 98k', 5, 0.88, 3, 110, 170, 'sniper'],
-  mp40: ['MP 40', 32, 0.122, 2.6, 38, 73, 'smg'],
-  mg34: ['MG 34', 50, 0.079, 3.7, 63, 163, 'lmg'],
-  mg42: ['MG 42', 100, 0.055, 3.95, 63, 184, 'lmg'],
-  g43: ['Gewehr 43', 10, 0.24, 2.5, 76, 162, 'ar'],
-  p38: ['Walther P38', 8, 0.21, 1.71, 44, 52, 'pistol'],
-  schreck: ['Panzerschreck', 1, 1.3, 4.5, 185, 125, 'rocket'],
-  stick: ['Stielhandgranate', 1, 1, 1, 135, 32, 'grenade'],
-  flak: ['2-cm-Flak 38', 20, 0.15, 2.8, 145, 330, 'flak'],
+  garand: ['M1 Garand', 8, 0.26, 2.1, 78, 148, 'ar', 'clip'],
+  thompson: ['Thompson M1A1', 30, 0.094, 2.4, 34, 68, 'smg', 'box'],
+  carbine: ['M1 Carbine', 15, 0.18, 1.8, 52, 101, 'ar', 'box'],
+  bar: ['BAR M1918A2', 20, 0.128, 2.7, 70, 138, 'lmg', 'box'],
+  springfield: ['Springfield M1903', 5, 1.01, 3.1, 124, 218, 'sniper', 'strip'],
+  colt: ['Colt M1911A1', 7, 0.23, 1.48, 47, 47, 'pistol', 'pistol'],
+  bazooka: ['Bazooka M1A1', 1, 1.1, 3.9, 170, 128, 'rocket', 'rocket'],
+  m1919: ['Browning M1919A4', 100, 0.114, 3.6, 79, 196, 'lmg', 'belt'],
+  m2: ['Browning M2', 100, 0.106, 4.2, 108, 249, 'lmg', 'belt'],
+  mk2: ['Mk 2', 1, 1, 1, 140, 28, 'grenade', 'throw'],
+  k98: ['Karabiner 98k', 5, 0.88, 3, 110, 170, 'sniper', 'strip'],
+  mp40: ['MP 40', 32, 0.122, 2.6, 38, 73, 'smg', 'box'],
+  mg34: ['MG 34', 50, 0.079, 3.7, 63, 163, 'lmg', 'belt'],
+  mg42: ['MG 42', 100, 0.055, 3.95, 63, 184, 'lmg', 'belt'],
+  g43: ['Gewehr 43', 10, 0.24, 2.5, 76, 162, 'ar', 'box'],
+  p38: ['Walther P38', 8, 0.21, 1.71, 44, 52, 'pistol', 'pistol'],
+  schreck: ['Panzerschreck', 1, 1.3, 4.5, 185, 125, 'rocket', 'rocket'],
+  stick: ['Stielhandgranate', 1, 1, 1, 135, 32, 'grenade', 'throw'],
+  flak: ['2-cm-Flak 38', 20, 0.15, 2.8, 145, 330, 'flak', 'side'],
 };
 export const weapons = Object.fromEntries(
-  Object.entries(specs).map(([id, [name, cap, delay, reload, power, range, kind]], i) => [
+  Object.entries(specs).map(([id, [name, cap, delay, reload, power, range, kind, feed]]) => [
     id,
-    { id, name, cap, delay, reload, power, range, kind, weight: kind === 'lmg' ? 1.5 : 1, tone: i },
+    { id, name, cap, delay, reload, power, range, kind, feed, weight: kind === 'lmg' ? 1.5 : 1 },
   ])
 );
 export const weapon = (id, clips = 6) => ({
@@ -39,6 +41,7 @@ export const weapon = (id, clips = 6) => ({
   reload: 0,
   wear: 0,
 });
+export const throwDuration = .58, releaseTime = .34, grenadeFuse = 2.4;
 export const current = (s) => (s.mount ? s.guns[s.mount] : s.p.gear[s.p.slot]);
 export const eye = (p) => ({
   x: p.x,
@@ -58,20 +61,62 @@ export const forward = (p) => ({
   y: Math.sin(p.pitch),
   z: -Math.cos(p.yaw) * Math.cos(p.pitch),
 });
+// Mechanical contacts, in order. The BAR shares heat rules with the belt
+// guns, but its box magazine has no cover or feed tray.
+const { box, pistol, clip, strip, belt, side, rocket, cycle } = timings;
+const contacts = {
+  box: [[box.release, 'slide', .18, 1.12], [box.seat, 'clunk', .21, 1.14],
+    [box.pull, 'slide', .14, 1.19], [box.shut, 'clink', .16, .94]],
+  pistol: [[pistol.release, 'slide', .15, 1.31], [pistol.seat, 'clunk', .17, 1.38],
+    [pistol.shut, 'clink', .16, 1.24, 'empty']],
+  clip: [[clip.pull, 'slide', .19, 1.09, 'partial'], [clip.seat, 'clink', .17, 1.35],
+    [clip.shut, 'clunk', .21, 1.16]],
+  strip: [[strip.lift, 'clink', .13, .97], [strip.pull, 'slide', .18, .96],
+    [strip.seat, 'clink', .16, 1.18], [strip.push, 'slide', .16, 1.08], [strip.shut, 'clunk', .16, 1.19]],
+  belt: [[belt.unlock, 'clink', .16, .87], [belt.open, 'clunk', .19, .78],
+    [belt.lay, 'slide', .21, .81], [belt.close, 'clunk', .23, .88],
+    [belt.pull, 'slide', .16, .97], [belt.shut, 'clink', .18, .86]],
+  side: [[side.release, 'slide', .21, .75], [side.seat, 'clunk', .22, .71],
+    [side.pull, 'slide', .17, .84], [side.shut, 'clunk', .19, .83]],
+  rocket: [[rocket.align, 'slide', .19, .83], [rocket.seat, 'clunk', .21, .85]],
+  throw: [],
+  cycle: [[cycle.lift, 'clink', .11, 1.04], [cycle.pull, 'slide', .15, .99],
+    [cycle.push, 'slide', .13, 1.17], [cycle.shut, 'clunk', .15, 1.21]],
+};
 export function combat(g) {
   const { world: w } = g;
+  // A restored checkpoint can contain firedAt, but is not a new discharge.
+  let lastShot;
+  function shotAge(gun) {
+    return gun === lastShot ? g.s.t - gun.firedAt : Infinity;
+  }
+  function interrupt() {
+    lastShot = null;
+    g.audio.cancelReload();
+  }
+  function soundContacts(gun, feed, duration, before, after, continuing = false) {
+    for (const [at, name, volume, rate, condition] of contacts[feed]) {
+      // A round already being extracted leads straight into the reload.
+      if (continuing && (feed === 'cycle' ? at > cycle.pull : at <= strip.pull)) continue;
+      const remaining = duration * (1 - at);
+      if (before <= remaining || after > remaining) continue;
+      if ((condition === 'empty' && gun.ammo) || (condition === 'partial' && !gun.ammo)) continue;
+      g.audio.contact(name, volume, rate);
+    }
+  }
   function reload() {
     const s = g.s,
       k = current(s),
       def = weapons[k.id];
     if (k.reload || k.ammo >= def.cap || !k.reserve || s.transition) return;
     k.reload = def.reload;
-    g.audio.cue('out');
+    g.audio.cancelReload();
   }
   function swap(i) {
     const s = g.s,
       p = s.p;
     if (s.mount || s.transition || p.slot === i) return;
+    interrupt();
     current(s).reload = 0;
     p.slot = i;
     p.swap = 0.42;
@@ -201,7 +246,8 @@ export function combat(g) {
       k.wear++;
       s.stats.shots++;
       k.firedAt = s.t;
-      g.audio.shot(k.id, frame ? frame.muzzle : undefined);
+      lastShot = k;
+      g.audio.shot(k.id, frame ? frame.muzzle : undefined, false, true);
       if (frame) g.audio.sample('clunk', .15, k.id === 'flak' ? .64 : .96, frame.eject);
       g.spread.shot(def);
       if (k.id === 'garand' && !k.ammo) {
@@ -216,7 +262,10 @@ export function combat(g) {
           g.notice('Lauf überhitzt · Feuer einstellen');
         }
       }
-    } else g.audio.cue('cloth');
+    } else {
+      lastShot = null;
+      g.audio.cue('cloth');
+    }
     const a = frame ? frame.muzzle : eye(p);
     let direction = frame ? { ...frame.direction } : forward(p);
     if (frame) {
@@ -365,17 +414,17 @@ export function combat(g) {
       p = s.p;
     if (!p.grenades || s.mount || s.transition || p.swap > 0 || s.ch === 0 || s.movie) return;
     const dir = forward(p);
+    interrupt();
     p.grenades--;
-    p.throwing = 0.58;
-    p.swap = 0.58;
-    g.audio.cue('snap');
+    p.throwing = p.swap = throwDuration;
+    g.audio.cue('cloth');
     s.thrown.push({
       ...eye(p),
       vx: dir.x * 17,
       vy: dir.y * 16 + 5,
       vz: dir.z * 17,
-      life: 2.4,
-      held: 0.34,
+      life: grenadeFuse,
+      held: releaseTime,
       id: p.grenade,
     });
   }
@@ -399,25 +448,24 @@ export function combat(g) {
     }
     p.swap = Math.max(0, p.swap - dt);
     for (const b of [...p.gear, ...Object.values(s.guns)]) {
-      b.cooldown = Math.max(0, b.cooldown - dt);
+      const cooling = b.cooldown;
+      b.cooldown = Math.max(0, cooling - dt);
+      const audible = b === k && !s.transition && !p.throwing;
+      const def = weapons[b.id];
+      const cycling = audible && b === lastShot && def.feed === 'strip';
+      const continuing = cycling && b.reload > 0 && shotAge(b) - dt - (def.reload - b.reload) < .56 * def.delay;
+      if (cycling && cooling && (!b.reload || continuing))
+        soundContacts(b, 'cycle', def.delay, cooling, b.cooldown, continuing);
       b.heat = clamp(b.heat - dt * (b.hot ? 0.153 : 0.103));
       if (b.heat < 0.24) b.hot = false;
       if (b.reload > 0) {
-        const duration = weapons[b.id].reload;
         const before = b.reload;
         b.reload = Math.max(0, before - dt);
-        if (b === k) {
-          const belt = weapons[b.id].kind === 'lmg';
-          if (before > duration * 0.59 && b.reload <= duration * 0.59)
-            g.audio.sample(belt ? 'clunk' : 'slide', 0.22, belt ? 0.78 : 1.15);
-          if (before > duration * 0.19 && b.reload <= duration * 0.19)
-            g.audio.sample('clink', 0.19, b.id === 'garand' ? 1.35 : 0.91);
-        }
+        if (audible) soundContacts(b, def.feed, def.reload, before, b.reload, continuing);
         if (!b.reload) {
           const n = Math.min(b.reserve, weapons[b.id].cap - b.ammo);
           b.ammo += n;
           b.reserve -= n;
-          if (b === k) g.audio.cue('in');
         }
       }
     }
@@ -432,6 +480,8 @@ export function combat(g) {
     for (const b of s.thrown) {
       b.life -= dt;
       if (b.held > 0) {
+        const pulled = releaseTime - .20;
+        if (b.held > pulled && b.held - dt <= pulled && p.throwing) g.audio.cue('snap');
         b.held -= dt;
         Object.assign(b, eye(p));
         continue;
@@ -453,5 +503,5 @@ export function combat(g) {
     if (p.hp > 0 && p.hp < limit && quiet > [3.1, 6, 8, 11][s.level])
       p.hp = Math.min(limit, p.hp + dt * [9, 6, 3, 1.8][s.level]);
   }
-  return { fire, hurt, grenade, blast, damageObject, update, reload, swap };
+  return { fire, shotAge, interrupt, hurt, grenade, blast, damageObject, update, reload, swap };
 }

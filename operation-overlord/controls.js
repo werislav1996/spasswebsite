@@ -90,10 +90,10 @@ export function controls(g) {
   });
   window.addEventListener('keyup', (e) => keys.delete(g.opts.bindings[e.code] || e.code));
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('pointerdown', (e) => {
+  canvas.addEventListener('mousedown', (e) => {
     if (e.button === 2 && g.playing && !(g.s.movie || g.s.transition || g.s.drag)) input.aim = true;
   });
-  window.addEventListener('pointerup', (e) => {
+  window.addEventListener('mouseup', (e) => {
     if (e.button === 2) input.aim = false;
   });
   window.addEventListener('pointercancel', (e) => {

@@ -1,14 +1,38 @@
 import { dialogueCues } from './dialogue.js';
 import { voices } from './cues.js';
 import { media } from './media.js';
-import { weapons } from './weapons.js';
 import { clamp, dist } from './campaign.js';
+// Bank voice, body (Hz and seconds), near-field cutoff, optional steel strike.
+// Keep the original reports tied to the gun, independent of arsenal ordering.
+// Grenades use the pull/release cues and the explosion, never a muzzle report.
+const reports = {
+  garand:      [0, 57, .14, 1200],
+  thompson:    [1, 60, .175, 1320, 1.17],
+  carbine:     [2, 63, .21, 1440],
+  bar:         [3, 66, .245, 1560],
+  springfield: [4, 69, .14, 1680, 1.17],
+  colt:        [5, 72, .175, 1800],
+  bazooka:     [6, 75, .21, 1920],
+  m1919:       [7, 78, .245, 2040, 1.17],
+  m2:          [8, 81, .14, 2160],
+  k98:        [10, 87, .21, 2400, 1.17],
+  mp40:       [11, 90, .245, 2520],
+  mg34:       [12, 93, .14, 2640],
+  mg42:       [13, 96, .175, 2760, 1.17],
+  g43:        [14, 99, .21, 2880],
+  p38:         [8, 138, .11, 3800, 1.46],
+  schreck:     [9, 52, .31, 940],
+  flak:        [2, 46, .29, 1950],
+};
+
 // The score and engine beds are synthesized. One shared context for field effects, local clips and radio.
 export function sound(g) {
   let ctx,
     bus,
     filter,
     foley,
+    distant,
+    ducked = false,
     noise,
     bed,
     motor,
@@ -64,6 +88,7 @@ export function sound(g) {
     n.start(0, offset, duration);
   }
   const samples = {},
+    attack = {},
     hits = [],
     feedback = boardingFeedback(THREE);
   function start() {
@@ -93,7 +118,10 @@ export function sound(g) {
     filter = ctx.createBiquadFilter();
     filter.frequency.value = 18000;
     filter.connect(bus);
+    // Each bank owns a bounded voice pool and its own variation counters.
+    // A volley on the beach must not steal the player's next attack or cue.
     foley = boardingFoley(ctx, filter);
+    distant = boardingFoley(ctx, filter);
     noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -121,7 +149,15 @@ export function sound(g) {
       const bytes = Uint8Array.from(atob(raw), (ch) => ch.charCodeAt(0));
       ctx
         .decodeAudioData(bytes.buffer)
-        .then((b) => (samples[name] = b))
+        .then((b) => {
+          samples[name] = b;
+          // Keep the normal clips intact for ambient use. Only close contacts
+          // and sharp attacks skip the MP3 lead-in (42–61 ms in Chrome).
+          if (['clink', 'clunk', 'slide', 'crack'].includes(name)) {
+            const onset = b.getChannelData(0).findIndex(x => Math.abs(x) > .01);
+            attack[name] = Math.max(0, onset / b.sampleRate - .002);
+          }
+        })
         .catch(() => {});
     }
     hits.push(feedback.clip(ctx, false, false), feedback.clip(ctx, true, true));
@@ -170,6 +206,15 @@ export function sound(g) {
     source.connect(p);
     p.connect(filter);
   }
+  const effects = new Set(), contacts = new Set();
+  function track(node, group) {
+    group.add(node);
+    node.onended = () => group.delete(node);
+  }
+  function stopGroup(group) {
+    for (const node of group) node.stop();
+    group.clear();
+  }
   function tone(hz, len, amp, type = 'sine', delay = 0, pos, score = false) {
     if (!ctx || g.fast) return;
     const at = ctx.currentTime + delay,
@@ -183,10 +228,11 @@ export function sound(g) {
     n.connect(gain);
     if (score) gain.connect(music);
     else spatial(gain, pos);
+    if (!score) track(n, effects);
     n.start(at);
     n.stop(at + len);
   }
-  function play(buffer, vol = 1, rate = 1, pos, duration, cut = 15000) {
+  function play(buffer, vol = 1, rate = 1, pos, duration, cut = 15000, group = effects, offset = 0) {
     if (!buffer || !ctx || g.fast) return;
     const n = ctx.createBufferSource(),
       gain = ctx.createGain(),
@@ -198,12 +244,16 @@ export function sound(g) {
     n.connect(low);
     low.connect(gain);
     spatial(gain, pos);
+    track(n, group);
     if (duration) {
       gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
       n.start(0, Math.random(), duration);
-    } else n.start();
+    } else n.start(0, offset);
   }
   const sample = (name, vol = 0.37, rate = 1, pos) => play(samples[name], vol, rate, pos);
+  function strike(name, vol, rate, pos, group) {
+    play(samples[name], vol, rate, pos, undefined, 15000, group, attack[name]);
+  }
   function impact(pos, mat) {
     if (!ctx || g.fast) return;
     if (mat === 'metal') return sample('clink', .38, .79 + Math.random() * .32, pos);
@@ -212,9 +262,10 @@ export function sound(g) {
     const sand = mat === 'earth' || mat === 'sand';
     play(noise, sand ? .25 : .45, sand ? .72 : 1.26, pos, sand ? .21 : .12, sand ? 1300 : 4700);
   }
-  function shot(id, pos, hostile = false) {
-    if (!foley || g.fast) return;
-    const i = weapons[id].tone;
+  function shot(id, pos, hostile = false, own = !pos) {
+    if (!foley || g.fast || !reports[id]) return;
+    const [voice, hz, decay, cut, steel] = reports[id];
+    listener = g.s?.p ?? listener;
     const d = pos && listener ? Math.hypot(pos.x - listener.x, pos.z - listener.z, pos.y - listener.y) : 0;
     const pan = d
       ? clamp(
@@ -224,14 +275,21 @@ export function sound(g) {
         )
       : 0;
     const inside = g.s?.inside;
-    foley.play(i % 15, inside ? 'cabin' : 'apron', inside && pos ? d * 1.6 : d, pan);
+    const room = inside ? (id === 'flak' || id === 'schreck' ? 'tower' : 'cabin') : 'apron';
+    // The operator's weapon still pans from the actual muzzle on a mount.
+    // Reserve the shorter alternate takes for two additional actions. Layer
+    // their own sharp attack in front of the softer mechanical component.
+    const alternate = id === 'p38' || id === 'flak';
+    (own ? foley : distant).play(voice, room, inside && !own ? d * 1.6 : d, pan, alternate);
+    if (id === 'p38') strike('crack', .26, 1.69, pos);
+    if (id === 'flak') strike('crack', .46, .82, pos);
     if (id === 'mg42' || id === 'm2' || id === 'm1919')
       play(noise, pos ? .63 : .41, .86, pos, .23, hostile ? 2200 : 1500);
-    if (inside && !pos) tone(331, .32, .064, 'triangle', .046);
-    tone(57 + i * 3, 0.14 + (i % 4) * 0.035, 0.16, 'triangle', 0, pos);
-    if (!pos) {
-      play(noise, 0.31, 1, null, 0.1, 1200 + i * 120);
-      if (i % 3 === 1) sample('clink', 0.08, 1.17);
+    if (inside && own) tone(id === 'p38' ? 492 : id === 'schreck' ? 188 : 331, .32, .064, 'triangle', .046);
+    tone(hz, decay, id === 'flak' ? .41 : .16, 'triangle', 0, pos);
+    if (own && !pos) {
+      play(noise, .31, 1, null, id === 'schreck' ? .29 : .1, cut);
+      if (steel) sample('clink', .08, steel);
     }
   }
   function boom(pos) {
@@ -287,7 +345,12 @@ export function sound(g) {
     motor.vol.setTargetAtTime(driving ? 0.105 : s?.ch === 0 ? 0.082 : 0.001, t, 0.2);
     motor.node.frequency.setTargetAtTime(driving ? 73 + Math.sin(s.drive * 0.18) * 11 : 42, t, 0.14);
     rumble.vol.setTargetAtTime(combat ? 0.066 : 0.01, t, 0.5);
-    const underSpeech = s?.dialog?.until > s?.t ? 0.48 : 1;
+    const speaking = s?.dialog?.until > s?.t;
+    if (speaking !== ducked) {
+      ducked = speaking;
+      distant.duck(speaking);
+    }
+    const underSpeech = speaking ? 0.48 : 1;
     const volume = closing ? 0.31 : s?.quiet ? 0.14 : 0.46 + 0.26 * intensity;
     music.gain.setTargetAtTime(g.opts.music ? volume * underSpeech : 0, t, 0.29);
     if (t > next) {
@@ -345,6 +408,8 @@ export function sound(g) {
     boom,
     update,
     sample,
+    contact: (name, vol, rate) => strike(name, vol, rate, null, contacts),
+    cancelReload: () => stopGroup(contacts),
     radio,
     signal() {
       for (let j = 0; j < 5; j++) tone(j === 4 ? 930 : 740, 0.135, 0.055, 'sine', j * 0.22);
@@ -365,6 +430,9 @@ export function sound(g) {
     },
     stop: () => {
       foley?.stop();
+      distant?.stop();
+      stopGroup(contacts);
+      stopGroup(effects);
       silence();
     },
   };

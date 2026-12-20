@@ -6,7 +6,7 @@ import { vehicleModel } from './vehicle-models.js';
 import { weaponModel, mountShape } from './weapon-models.js';
 import { fieldLOD } from './field-lod.js';
 import { mountFrame, stationFrame } from './mount-frame.js';
-import { weapons, eye } from './weapons.js';
+import { weapons, eye, throwDuration, releaseTime, grenadeFuse } from './weapons.js';
 import { clamp, dist, ground, pt, mounts, person, mix, road } from './campaign.js';
 import { movies } from './missions.js';
 const T = window.THREE,
@@ -105,7 +105,13 @@ export function renderer(g, canvas) {
     obj.visible = true;
     return obj;
   }
+  // Keep the last visible pose when a switch interrupts a reach. Lower that
+  // complete model before raising its replacement, including on a reversal.
+  let shown, lowering, lastViewTime, wall = 0, transfer, startFov;
+  const smooth = u => (u = clamp(u), u * u * (3 - 2 * u));
   function clear() {
+    shown = lowering = lastViewTime = transfer = null;
+    wall = 0;
     for (const m of pool.values()) {
       scene.remove(m);
       m.dispose?.();
@@ -182,7 +188,14 @@ export function renderer(g, canvas) {
       (calm ? 0 : roll + g.gait.roll + 0.009 * sway * Math.sin(p.stride)) + 0.012 * shake * Math.sin(57 * t),
       'YXZ'
     );
-    cam.fov = g.opts.fov - 23 * p.aim + 4 * p.sprint;
+    // Mounting clears the controls immediately. Ease out of the last sight
+    // picture while the personal weapon is being lowered.
+    if (transfer !== s.transition) {
+      transfer = s.transition;
+      startFov = cam.fov;
+    }
+    const fov = g.opts.fov - 23 * p.aim + 4 * p.sprint;
+    cam.fov = transfer ? mix(startFov, fov, smooth(transfer.time / .24)) : fov;
     mountedCamera(s);
     if (s.movie && s.movie !== 'intro') {
       const id = s.movie,
@@ -465,7 +478,7 @@ export function renderer(g, canvas) {
       const fire = clamp(1 - age / .052), contact = clamp((grip(s, id) - .55) / .45);
       const kick = clamp(1 - age / (id === 'aa' ? .137 : .077));
       base.gun.pose({
-        time: s.t, ammo: k.ammo, heat: k.heat, wear: k.wear, fire, kick, contact,
+        time: s.t, ammo: k.ammo, reserve: k.reserve, heat: k.heat, wear: k.wear, fire, kick, contact, shotAge: age,
         reload: k.reload ? 1 - k.reload / weapons[k.id].reload : 0,
       });
       if (fire) lod.flash(f.muzzle, cam, dist(focus, f.muzzle), 1.24 + .46 * fire);
@@ -558,9 +571,17 @@ export function renderer(g, canvas) {
       }
     for (const [i, b] of s.thrown.entries()) {
       if (b.held > 0) continue;
-      const m = take('gren' + i, () => weaponModel(b.id, false));
+      const m = take('gren-' + b.id + i, () => weaponModel(b.id, false));
+      m.pose({ toss: 1, released: true });
       m.position.set(b.x, b.y, b.z);
-      m.rotation.x = s.t * 8;
+      // The physics origin is the eye. Start the rendered object at the
+      // releasing fist and converge on the existing trajectory over 80 ms.
+      if (b.held != null) {
+        const age = Math.max(0, grenadeFuse - releaseTime - b.life);
+        const offset = 1 - smooth(age / .08);
+        m.position.addScaledVector(tmp.set(.063, -.076, -.591).applyQuaternion(cam.quaternion), offset);
+        m.rotation.x = .45 + age * (b.id === 'stick' ? 5.7 : 8);
+      } else m.rotation.x = s.t * 8;
     }
     for (const [key, m] of pool)
       if (!used.has(key)) {
@@ -576,43 +597,57 @@ export function renderer(g, canvas) {
     const mountWeight = s.transition || s.mount ? grip(s, s.transition?.id || s.mount) : 0;
     fore.visible = mountWeight < .38 && (!s.movie || (s.movie === 'intro' && s.filmTime > 66.9));
     if (fore.visible) {
-      const personal = p.gear[p.slot];
-      const held = p.throwing > 0.2 ? p.grenade : personal.id;
+      const k = p.gear[p.slot], elapsed = throwDuration - (p.throwing || 0);
+      const throwing = p.throwing > .14;
+      const grenade = throwing && s.thrown.find(b => b.held != null && b.life > grenadeFuse - throwDuration);
+      const held = grenade ? grenade.id : k.id;
       if (!hands.has(held)) {
-        const m = weaponModel(held);
-        view.add(m);
-        hands.set(held, m);
+        const model = weaponModel(held);
+        view.add(model);
+        hands.set(held, model);
       }
-      for (const [id, m] of hands) m.visible = id === held;
-      const model = hands.get(held), k = personal;
-      const look = cam.getWorldDirection(tmp),
-        near = w.ray(eye(p), look, 1.32).distance;
-      model.pose({
-        time: s.t,
-        dt,
-        stanceLevel: p.stance,
-        calm: g.opts.calm,
-        shotAge: s.t - (k.firedAt ?? -1),
-        aim: p.aim,
-        sprint: g.opts.calm ? 0 : p.sprint,
-        stride: p.stride,
-        walk: g.opts.calm ? 0 : p.moving,
-        reload: k.reload ? 1 - k.reload / weapons[k.id].reload : 0,
-        kick: p.kick,
-        swap: mountWeight ? clamp(mountWeight / .38) :
-          s.movie === 'intro'
-            ? mix(1, 0.76, clamp((s.filmTime - 66.9) / 1.1))
-            : held !== k.id
-              ? 0
-              : clamp(Math.max(p.swap, 0.32 - (s.t - (p.raiseAt ?? -1))) / 0.42),
-        wall: held === k.id ? clamp((1.12 - near) / 0.69) : 0,
-        thrust: p.thrust ? Math.sin((Math.PI * p.thrust) / 0.44) : 0,
-        toss: held !== k.id ? clamp((0.58 - p.throwing) / 0.38) : 0,
-        heat: k.heat,
-        ammo: k.ammo,
-        wear: k.wear,
-        fire: clamp(p.kick * 3 - 2),
-      });
+      const model = hands.get(held);
+      const since = lastViewTime == null ? Infinity : Math.max(0, s.t - lastViewTime);
+      const near = w.ray(eye(p), cam.getWorldDirection(tmp), 1.32).distance;
+      const target = clamp((1.12 - near) / .69);
+      wall = mix(wall, target, 1 - Math.exp(-since * (target > wall ? 28 : 16)));
+      const lowerTime = throwing ? .075 : .14;
+      const boarding = s.transition && !s.transition.exit;
+      const switching = shown !== model && (throwing ? elapsed < lowerTime : p.swap > .28);
+      if (shown && !lowering && (boarding || (!mountWeight && switching))) {
+        lowering = { time: lastViewTime, y: shown.position.y, pitch: shown.rotation.x };
+        shown.getObjectByName('muzzle-flash').visible = false;
+      }
+      lastViewTime = s.t;
+      const down = boarding ? mountWeight / .38 : lowering ? smooth((s.t - lowering.time) / lowerTime) : 1;
+      if (lowering && down < 1 && (boarding || (p.swap && !s.transition))) {
+        shown.position.y = lowering.y - .64 * down;
+        shown.rotation.x = lowering.pitch - .39 * down;
+      } else {
+        lowering = null;
+        shown = model;
+        const age = grenade ? Infinity : g.combat.shotAge(k);
+        const height = clamp((1.61 - p.eye) / .55) + clamp((1.06 - p.eye) / .59);
+        let drop = smooth(p.swap / .28);
+        if (mountWeight) drop = clamp(mountWeight / .38);
+        else if (s.movie === 'intro') drop = mix(1, .76, clamp((s.filmTime - 66.9) / 1.1));
+        else if (grenade) drop = 1 - smooth((elapsed - .075) / .09) + smooth((elapsed - releaseTime) / .10);
+        else if (p.throwing) drop = smooth(p.throwing / .14);
+        else if (p.raiseAt != null) drop = Math.max(drop, clamp((.32 - (s.t - p.raiseAt)) / .42));
+        model.pose({
+          time: s.t, stanceLevel: height, calm: g.opts.calm, shotAge: age, aim: p.aim,
+          sprint: g.opts.calm || grenade ? 0 : p.sprint, stride: p.stride,
+          walk: g.opts.calm || grenade ? 0 : p.moving,
+          reload: !grenade && k.reload ? 1 - k.reload / weapons[k.id].reload : 0,
+          kick: clamp(1 - age * 7.5), swap: drop, wall: grenade ? 0 : wall,
+          thrust: p.thrust ? Math.sin((Math.PI * p.thrust) / .44) : 0,
+          toss: grenade ? clamp(elapsed / releaseTime) : 0,
+          released: !!grenade && grenade.held <= 0,
+          heat: k.heat, ammo: k.ammo, reserve: k.reserve, wear: k.wear,
+          fire: clamp(1 - age * 22.5),
+        });
+      }
+      for (const m of hands.values()) m.visible = m === shown;
       r.clearDepth();
       r.render(fore, view);
     }
