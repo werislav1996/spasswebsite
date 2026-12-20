@@ -49,14 +49,15 @@ Wenn **Finish him!**, **Finish her!**, **Finish them!** oder **Schluss jetzt!** 
 
 ## Konter üben
 
-Wähle im Training über **Pause → Konterübung** eine der vier Übungen. Die Zeitlupe gibt dir mehr Zeit zum Reagieren. Das Blockfenster bleibt bei 90 ms Spielzeit. Die Anzeige erklärt, wie der Versuch ausgegangen ist. Mit **R** oder **RESET** wiederholst du ihn. **Freies Training** stellt deine vorherige Dummy-Deckung wieder her.
+Wähle im Training über **Pause → Konterübung** eine der fünf Übungen. Die Zeitlupe gibt dir mehr Zeit zum Reagieren. Das Blockfenster bleibt bei 90 ms Spielzeit. Die Anzeige erklärt, wie der Versuch ausgegangen ist. Mit **R** oder **RESET** wiederholst du ihn. **Freies Training** stellt deine vorherige Dummy-Deckung wieder her.
 
 - **Kopftritt** – Auf das Signal hin stehend blocken, Block lösen und sofort treten.
 - **Feger** – Unten halten und beim Signal blocken. Nur den Block lösen und tief zurücktreten.
 - **Wurf** – Beim Ausholen mit der Faust unterbrechen. Der Griff schlägt beide Deckungen. Springen weicht aus, zählt aber nicht als Konter.
+- **Wurfduell** – Bleib in Griffweite. Drücke bei «Jetzt gemeinsam greifen!» einmal **G** oder halte auf Touch **Block** und tippe auf **Faust**. Der Dummy greift im selben Moment. Erst wenn sich die Griffe treffen, siehst du «Gleichzeitig abgewehrt». Drücke **R** oder **RESET**. Bei «Jetzt früher greifen!» kommst du dem Dummy zuvor. «Dein Griff war früher» bestätigt den zweiten Erfolg. Bei «Zu spät» greifst du beim nächsten Mal früher, bei «Ausser Reichweite» bleibst du näher am Gegner. Nach jedem gewerteten Versuch wechselt beim Wiederholen die Seite. Ein Fehlversuch wiederholt dieselbe Aufgabe.
 - **Seitenwechsel** – Bleib stehen und lass den Gegner über dich springen. Deine Figur dreht sich von selbst. Drücke bei «Jetzt Faust!» einmal **J** oder tippe auf **Faust**. Trifft der normale Schlag während der Landung, erscheint «Landung abgefangen». «Zu früh» bedeutet, dass du vor der Drehung zugeschlagen oder den Gegner in der Luft erwischt hast. Bei «Ausser Reichweite» prüfe Abstand und Zeitpunkt. Nach einem gewerteten Versuch startet der Gegner mit **R** oder **RESET** von der anderen Seite.
 
-Mit **Z** kannst du auch den Anlauf oder den Sprung speichern und mit **X** samt Anlaufseite und Übungsstand wiederholen. Die Übung ist freiwillig und schaltet nichts frei.
+Mit **Z** kannst du auch den Griffansatz, den Anlauf oder den Sprung speichern und mit **X** samt Seite und Übungsstand wiederholen. Die Übungen sind freiwillig und schalten nichts frei.
 
 ## Arena-Sprecher und Ton
 
@@ -74,7 +75,11 @@ Zu Beginn jedes Physikschritts wählen beide Kämpfer ihre Blickrichtung nach de
 
 Beim Gehen zählen nur die eigenen Schritte, die nach dem Körperkontakt übrig bleiben. Wer sich in der Ecke oder gegen einen gleich schnellen Gegner stemmt, steht stabil. Ein Schubs kann die Figur verschieben, ohne dass Schritte zu hören sind. Mit **B** siehst du im Training die Füsse, Pfoten und Trefferzonen.
 
-Die Figur beginnt den Angriff mit einer Gewichtsverlagerung. Der Treffer wird erst in der aktiven Phase geprüft. Ein eingegebener Folgeangriff während der Trefferpause wird einmal übernommen. Beim Abbremsen folgt der Oberkörper der Bewegung, während die Figur am Boden bereits steht. Die Griffhand folgt dem Gegner bis zum Loslassen.
+Die Figur beginnt den Angriff mit einer Gewichtsverlagerung. Der Treffer wird erst in der aktiven Phase geprüft. Ein eingegebener Folgeangriff während der Trefferpause wird einmal übernommen. Beim Abbremsen folgt der Oberkörper der Bewegung, während die Figur am Boden bereits steht. Die Griffhand oder Vorderpfote folgt dem Gegner beim Anheben.
+
+Beim Wurf holst du 0,17 Sekunden aus. Danach greift deine Figur 0,075 Sekunden lang bis zu 148 Spieleinheiten weit. Der erste gültige Griff gewinnt. Greift ihr euch im selben Moment, wehren beide ab und können nach 0,15 Sekunden gleichzeitig wieder handeln. Dafür gibt es weder Schaden noch zusätzliche Energie oder einen Kombopunkt. An der Wand weicht die freie Figur weiter zurück. Lass die Taste für den nächsten Griff kurz los.
+
+Martins **Schulterwurf** und Teds **Katzenrolle** werfen das Gegenüber nach hinten. Mit dem Rücken zur Wand machen die beiden während der Drehung Platz für die Landung. Laras **Eiswirbel** und Dianas **Roter Teppich** werfen nach vorn.
 
 Bei Martin zeigen glimmende Hände die volle Energie. Normale Schläge, Tritte, Feger und Schritte lassen den Boden frei. Der bestätigte **Gluttritt JJK** zieht einen kurzen Bogen am Fuss. **Glutfeger O** hinterlässt eine kurze Spur ohne zusätzlichen Schaden. Im Training kannst du die Angriffe mit **Z**, **X** und eingeblendeten Trefferzonen vergleichen.
 
@@ -84,7 +89,7 @@ Ab halbem Leben reagieren Publikum und Musik stärker. Bei höchstens einem Vier
 
 Alle Suchanker liegen in [mortaltedbat.html](../mortaltedbat.html).
 
-- `TEDBAT_COUNTER_DRILLS` wertet tatsächliche Treffer und Abwehraktionen aus. Beim Seitenwechsel bestimmen Lauftempo und Sprungstärke den Anlauf. `judgeCounter` zählt nur einen Fausttreffer nach dem Seitenwechsel ab dem Ereignis `land` während der 180 ms langen Landung. `TEDBAT_ROUTE_BRANCHES` enthält die beiden alternativen Abschlüsse.
+- `TEDBAT_COUNTER_DRILLS` wertet tatsächliche Treffer und Abwehraktionen aus. Im ersten Teil des Wurfduells greift der Dummy auf eine frische Wurfeingabe während des Signals gleichzeitig zu. Ohne Eingabe und im zweiten Teil beginnt sein Griff nach 1,30 Sekunden Spielzeit. Erst `grabBreak` oder `grip` können einen Erfolg auslösen. Beim Seitenwechsel bestimmen Lauftempo und Sprungstärke den Anlauf. `judgeCounter` zählt nur einen Fausttreffer nach dem Seitenwechsel ab dem Ereignis `land` während der 180 ms langen Landung. `TEDBAT_ROUTE_BRANCHES` enthält die beiden alternativen Abschlüsse.
 
 - `TEDBAT_COMBAT_MODEL` enthält `ROUTES`, `MOVES`, `createMatch` und die Physik. `tick` arbeitet in Schritten von maximal 1/120 Sekunde. `Rig.pose`, `Rig.zones` und `Rig.attackShape` liefern die Geometrie für Treffer und Trainingsansicht. `aiInput` berücksichtigt ausgeführte Aktionen zeitversetzt.
 - `TEDBAT_RUNTIME` steuert Menü, Einmärsche und Kämpfe über eine Animationsschleife. `attract` verwendet einen separaten Schaukampf ohne Punkte. `TEDBAT_KO_REPLAY` hält die letzten 60 Zustände vor dem entscheidenden K. o. im Speicher. Die Wiederholung ist vom Ergebnis aus erneut abrufbar. Bei reduzierter Bewegung entfallen Demo und Zeitlupen-Replay.
@@ -100,10 +105,11 @@ Die englische Bank enthält 33 mit Kokoro `am_onyx` produzierte Aufnahmen einsch
 - `TEDBAT_ROUND_TENSION` wertet Lebensanteile aus. `TEDBAT_ARENA_PRESSURE` steuert Musik, Atmung und Herz. `martinFlare` und `TEDBAT_FLAME_CASTS` bestimmen, wann und wo die Flammen sichtbar sind.
 - Die normale Siegespose zwischen zwei Runden dauert 1,8 s. Für Zeitentscheid, perfekten Sieg und Comeback sind 2,72 s, 3,02 s und 2,57 s vorgesehen. Am Kampfende bekommen Abschlüsse einen eigenen Zeitraum. Die Auswahl hängt vom Ergebnis ab und gilt auch ohne Ton.
 
-Für die Prüfungen im Stammverzeichnis werden Node.js, Python, Playwright und Firefox benötigt.
+Für die Prüfungen im Stammverzeichnis werden Node.js, Python, Playwright und die jeweiligen Browser benötigt.
 
 ```powershell
 node --test tests/mortaltedbat.test.cjs tests/mortaltedbat-ultimate.test.cjs tests/mortaltedbat-combat.test.cjs tests/mortaltedbat-announcer.test.cjs
+python -B -X utf8 tests/mortaltedbat.browser.py --browser chromium
 python -B -X utf8 tests/mortaltedbat.browser.py --browser firefox
 python -B -X utf8 tests/mortaltedbat.voice.py
 python -B -X utf8 tests/mortaltedbat.input.py

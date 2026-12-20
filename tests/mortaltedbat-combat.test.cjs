@@ -494,3 +494,373 @@ test('Leaving a brace preserves the timing and full reach of a normal punch',()=
     assert.equal(list(m,'attack').length,1);assert.equal(a.action,null);
   }
 });
+
+test('Mutual grabs break once on step 21 and return both slots to play together, even in mirrors',()=>{
+  for(const p1 of ids)for(const p2 of ids)for(const dir of [1,-1]){
+    const m=duel(p1,p2,126*dir),[a,b]=m.s.fighters,label=[p1,p2,dir].join('/');
+    for(let i=1;i<=120;i++){
+      tick(m,{grab:true},{grab:true});
+      assert.equal(m.s.hitStop,0,label);
+      assert.equal(m.s.grapple,null,label);
+      assert.equal(list(m,'grabBreak').length,i<21?0:1,label);
+      const kind=i<21?'grab':i<39?'grabBreak':undefined;
+      assert.deepEqual([a.action?.kind,b.action?.kind],[kind,kind],label);
+      if(i===21){
+        assert.equal(a.action.duration,.15);
+        assert.equal(b.action.duration,.15);
+        assert.equal(m.s.effects.filter(e=>e.kind==='grabBreak').length,1);
+      }
+      if(i>=20&&i<=26){
+        // Reach the same point on the last windup sample and hold it through the push.
+        const x=(a.x+b.x)/2,contact=list(m,'grabBreak')[0];
+        for(const f of [a,b]){
+          const [dx,dy]=Rig.pose(f).tip;
+          assert.ok(Math.abs(f.x+dx*f.facing-x)<=6,label);
+          if(contact)assert.ok(Math.abs(f.y+dy-contact.y)<=6,label);
+        }
+      }
+      if(i===39)assert.deepEqual([a.state,b.state],['idle','idle'],label);
+    }
+    assert.deepEqual(list(m,'attack').map(e=>e.slot),[0,1],label);
+    for(const name of ['grip','hit','block','miss','chain'])assert.equal(list(m,name).length,0,label);
+    for(const f of [a,b]){
+      assert.deepEqual([f.hp,f.damageTaken,f.combo,f.comboDamage,f.inputBuffer],[100,0,0,0,null],label);
+      assert.ok(f.meter<=55+2.2+1e-8,label); // Passive regeneration only.
+    }
+  }
+});
+
+test('One step of initiative wins every pairing on either side with exactly one throw',()=>{
+  for(const p1 of ids)for(const p2 of ids)if(p1!==p2)for(const dir of [1,-1])for(const first of [0,1]){
+    const m=duel(p1,p2,dir*126),a=m.s.fighters[first],b=m.s.fighters[1-first];
+    const label=[p1,p2,dir,first].join('/');
+    for(let i=0;i<120;i++){
+      tick(m,{grab:i===first},{grab:i===1-first});
+      if(i===20)assert.equal(m.s.grapple?.from,first,label);
+    }
+    const damage=Math.round(16*FIGHTERS[a.id].power*FIGHTERS[b.id].defense);
+    assert.equal(list(m,'grabBreak').length,0,label);
+    assert.deepEqual(list(m,'grip').map(e=>e.slot),[first],label);
+    assert.deepEqual(list(m,'hit').map(e=>[e.source,e.target,e.kind,e.damage]),[[first,1-first,'throw',damage]],label);
+    assert.deepEqual([a.hp,b.hp,a.damageTaken,b.damageTaken],[100,100-damage,0,damage],label);
+  }
+});
+
+test('First valid contact, not slot order or an earlier start outside reach, resolves a grab',()=>{
+  for(const first of [0,1]){
+    const m=duel(),early=[{},{}],both=[{grab:true},{grab:true}];
+    early[first]={grab:true};
+    m.update(.002,early);
+    for(let i=0;i<20;i++)m.update(1/120,both);
+    assert.equal(m.s.grapple,null);
+    tick(m); // Both enter the active phase inside this one step.
+    assert.equal(m.s.grapple?.from,first);
+    assert.equal(list(m,'grabBreak').length,0);
+
+    const delayed=duel('ted','lara',148.01),[a,b]=delayed.s.fighters;
+    delayed.update(1/120,early);
+    for(let i=0;i<22;i++)delayed.update(1/120,both);
+    assert.deepEqual([a.action.phase,b.action.phase],['active','active']);
+    assert.equal(delayed.s.grapple,null);
+    assert.equal(list(delayed,'grabBreak').length,0);
+    b.x=a.x+148;
+    tick(delayed);
+    assert.equal(list(delayed,'grabBreak').length,1);
+    assert.equal(delayed.s.grapple,null);
+  }
+  const miss=duel('diana','martin',148.01);
+  tick(miss,{grab:true},{grab:true});
+  const {startup,active,range}=miss.s.fighters[0].action.definition;
+  assert.deepEqual([startup,active,range],[.17,.075,148]);
+  for(let i=1;i<30;i++)tick(miss);
+  assert.equal(list(miss,'miss').length,2);
+  assert.equal(list(miss,'grabBreak').length+list(miss,'grip').length,0);
+});
+
+test('Only two valid contacts can break. A jump escapes and an early fist interrupts startup',()=>{
+  for(const slot of [0,1]){
+    const m=duel(),pair=(a,b)=>slot?[b,a]:[a,b];
+    m.s.fighters[slot].invulnerable=.3;
+    tick(m,{grab:true},{grab:true});
+    for(let i=0;i<21;i++)tick(m);
+    assert.equal(m.s.grapple?.from,slot);
+    assert.equal(list(m,'grabBreak').length,0);
+    for(const defence of ['stun','jump','punch']){
+      const d=duel();
+      if(defence==='stun')d.s.fighters[slot].stun=.3;
+      tick(d,...pair({punch:defence==='punch',up:defence==='jump'},{grab:true}));
+      for(let i=0;i<40;i++)tick(d);
+      assert.equal(list(d,'grip').length+list(d,'grabBreak').length,0);
+      if(defence==='jump')assert.equal(list(d,'jump').length,1);
+      if(defence==='punch')assert.deepEqual(list(d,'hit').map(e=>[e.source,e.counter]),[[slot,true]]);
+    }
+  }
+});
+
+test('A projectile released on the contact step interrupts once without announcing a phantom grip',()=>{
+  for(const slot of [0,1])for(const dir of [1,-1]){
+    const m=duel(slot?'lara':'martin',slot?'martin':'lara',126*dir);
+    for(let i=0;i<90;i++){
+      const inputs=[{grab:i===5},{special2:i===0}];
+      tick(m,...(slot?inputs.reverse():inputs));
+    }
+    assert.equal(list(m,'projectile').filter(e=>e.stage==='spawn').length,1);
+    assert.deepEqual(list(m,'hit').map(e=>[e.target,e.kind]),[[slot,'ice']]);
+    assert.equal(list(m,'grip').length+list(m,'grabBreak').length,0);
+    assert.equal(m.s.grapple,null);
+  }
+});
+
+test('A corner passes the blocked recoil to the free fighter and a new press works after separation',()=>{
+  for(const dir of [1,-1]){
+    const distances=[];
+    for(const x of [640,dir>0?90:1190]){
+      const m=duel(),[a,b]=m.s.fighters;
+      a.x=x;b.x=x+dir*110;
+      for(let i=0;i<39;i++)tick(m,{block:true,punch:true},{grab:true});
+      assert.equal(list(m,'grabBreak').length,1);
+      assert.deepEqual([a.action,b.action],[null,null]);
+      assert.ok(a.x>=90&&a.x<=1190&&b.x>=90&&b.x<=1190);
+      if(x===640)assert.ok((a.x-x)*dir<0);
+      else assert.equal(a.x,x);
+      distances.push((b.x-a.x)*dir);
+      tick(m);b.x=a.x+dir*126;
+      tick(m,{grab:true});
+      advanceWhile(m,()=>!m.s.grapple);
+      assert.equal(m.s.grapple.from,0);
+    }
+    assert.ok(distances[0]>110&&Math.abs(distances[0]-distances[1])<1e-8);
+  }
+  const low=duel();
+  tick(low,{block:true,down:true,punch:true},{block:true});
+  assert.equal(low.s.fighters[0].action.key,'lowPunch');
+  assert.ok(low.s.fighters[1].blocking);
+});
+
+test('Duo partners attacking the same hero are not a reciprocal pair. Either partner can break a grab by the hero',()=>{
+  for(const slot of [1,2]){
+    const m=duel('martin','duo',126,{mode:'arcade'}),f=m.s.fighters;
+    for(const boss of f.slice(1))boss.ai.think=10;
+    f[slot].x=f[0].x+126;f[3-slot].x=f[0].x-280;
+    f[slot].inputBuffer={key:'grab',ttl:.19};
+    tick(m,{grab:true});
+    for(let i=0;i<20;i++)tick(m);
+    assert.equal(list(m,'grabBreak').length,1);
+    assert.equal(f[slot].action.kind,'grabBreak');
+    assert.equal(f[3-slot].action,null);
+    assert.equal(m.s.grapple,null);
+  }
+  // The AI normally staggers its attacks. Supply two already running windups around one target.
+  const pair=duel('diana','lara',-252);
+  tick(pair,{grab:true},{grab:true});
+  for(const reciprocal of [false,true]){
+    const m=duel('martin','duo',126,{mode:'arcade'}),[hero,diana,lara]=m.s.fighters;
+    lara.x=hero.x-131;diana.ai.think=lara.ai.think=10;
+    [diana.action,lara.action]=pair.s.fighters.map(f=>({...f.action,id:f.slot+2,t:0}));
+    for(let i=0;i<100;i++)tick(m,{grab:reciprocal&&!i});
+    // A third hand cannot take the hero on the tick after a mutual break.
+    assert.equal(list(m,'grabBreak').length,reciprocal?1:0);
+    assert.equal(list(m,'grip').length,reciprocal?0:1);
+    assert.deepEqual(list(m,'hit').map(e=>[e.kind,e.target]),reciprocal?[]:[['throw',0]]);
+  }
+});
+
+test('Duo throws leave space for the other partner at landing and during a wall pivot',()=>{
+  for(const dir of [1,-1])for(const [id,start,gap,third] of [['martin',520,126,335],['ted',90,126,296]]){
+    const m=duel(id,'duo',gap,{mode:'arcade'}),[hero,diana,lara]=m.s.fighters;
+    const place=x=>dir===1?x:1280-x;
+    hero.x=place(start);diana.x=place(start+gap);lara.x=place(third);
+    diana.ai.think=lara.ai.think=10;
+    for(let i=0;i<110;i++){
+      const before=m.s.fighters.map(f=>f.x);
+      tick(m,{grab:i===0});
+      if(i>=85){
+        for(const f of m.s.fighters)assert.ok(Math.abs(before[f.slot]-f.x)<=6);
+        assert.ok(Math.abs(lara.x-diana.x)>=80-1e-8);
+        assert.ok(Math.abs(lara.x-hero.x)>=(id==='ted'?107:80)-1e-8);
+      }
+    }
+    assert.deepEqual(list(m,'hit').map(e=>[e.kind,e.target]),[['throw',1]]);
+    assert.equal(diana.hp,lara.hp);
+  }
+});
+
+test('Equal input times give the same grab outcomes at 30, 60, 120 and 144 Hz',()=>{
+  for(const hz of [30,60,120,144]){
+    for(const [t1,t2,first] of [[0,0,null],[0,1/120,0],[1/120,0,1]]){
+      const m=duel('martin','diana',126);
+      // Split the display frame exactly at each input edge, including at 30 Hz.
+      const times=Array.from({length:hz+1},(_,i)=>i/hz);
+      if(!times.includes(1/120))times.splice(times.findIndex(t=>t>1/120),0,1/120);
+      for(let i=1;i<times.length;i++){
+        const t=times[i-1];
+        m.update(times[i]-t,[{grab:t>=t1},{grab:t>=t2}]);
+      }
+      assert.equal(list(m,'grabBreak').length,first===null?1:0);
+      assert.deepEqual(list(m,'grip').map(e=>e.slot),first===null?[]:[first]);
+      assert.deepEqual(list(m,'hit').map(e=>[e.source,e.damage]),first===null?[]:[[first,first?15:17]]);
+    }
+    // The active window ends at 245 ms, sometimes between two samples.
+    for(const expiry of [.242,.245]){
+      const m=duel();
+      m.s.fighters[1].invulnerable=expiry;
+      for(let i=0;i<hz;i++)m.update(1/hz,[{grab:!i}]);
+      assert.equal(list(m,'grip').length,expiry<.245?1:0,[hz,expiry].join('/'));
+      assert.equal(list(m,'miss').length,expiry<.245?0:1,[hz,expiry].join('/'));
+    }
+    const specials=duel('diana','lara',500);
+    for(let i=0;i<hz;i++)specials.update(1/hz,[{special2:!i},{special3:!i}]);
+    assert.equal(list(specials,'teleport').length,1);
+    assert.equal(list(specials,'projectile').filter(e=>e.stage==='spawn').length,2);
+  }
+});
+
+function wallGrab(id,dir,mode='local'){
+  const m=duel(id,'diana',126,{mode}),[a,b]=m.s.fighters;
+  a.x=dir===1?90:1190;b.x=a.x+dir*126;
+  return m;
+}
+
+test('Corner back throws move continuously through release, retain a support foot and land once',()=>{
+  for(const id of ['martin','ted'])for(const dir of [1,-1]){
+    const m=wallGrab(id,dir),[a,b]=m.s.fighters;
+    let peak=0,height=0;
+    for(let i=1;i<=140;i++){
+      const x=a.x,before=plantedFeet(a);
+      tick(m,{grab:i===1},{block:true,down:dir<0});
+      peak=Math.max(peak,Math.abs(a.x-x));
+      height=Math.max(height,FLOOR_Y-b.y);
+      assert.ok(a.x>=90&&a.x<=1190&&b.x>=90&&b.x<=1190);
+      if(i>=21&&i<86){
+        const h=m.s.grapple;
+        assert.equal(h?.length,.54);
+        assert.equal(b.damageTaken,0);
+        // At least one support point must remain fixed in the arena until the facing flips.
+        assert.ok(plantedFeet(a).some((foot,j)=>foot!==null&&before[j]!==null&&Math.abs(foot-before[j])<1e-7),
+          [id,dir,i].join('/'));
+        const u=h.t/h.length;
+        if(u<=.24){
+          const p=Rig.pose(a),hand=id==='ted'?p.legs[0].paw:p.frontWrist;
+          assert.ok(Math.hypot(a.x+dir*hand[0]-b.x,a.y+hand[1]-b.y+101+15*Math.sin(Math.PI*u))<=22);
+        }
+      }
+      if(i===86){
+        assert.equal(m.s.grapple,null);
+        assert.ok((a.x-b.x)*dir>=110);
+        assert.equal(b.damageTaken,17);
+        assert.ok(b.juggled&&!b.grounded&&b.vy<0);
+        assert.equal(m.s.effects.filter(e=>e.kind==='dust'&&e.t===0).length,1);
+      }
+    }
+    assert.ok(peak>0&&peak<=6,[id,dir,peak].join('/'));
+    assert.ok(Math.abs(height-(id==='martin'?205:125))<.1);
+    assert.ok(b.grounded&&b.downTime>0&&(a.x-b.x)*dir>=110);
+    for(const event of ['grip','hit','knockdown','land'])assert.equal(list(m,event).length,1);
+    assert.equal(list(m,'hit')[0].kind,'throw');
+    assert.equal(list(m,'block').length,0);
+  }
+});
+
+test('Zero delta preserves a wall throw. Restoring a training throw repeats it exactly and reset clears it',()=>{
+  for(const id of ['martin','ted']){
+    const m=wallGrab(id,1,'training');
+    tick(m,{grab:true});
+    for(let i=1;i<53;i++)tick(m);
+    assert.ok(m.s.grapple&&m.markTraining());
+    const paused=JSON.stringify(m.s);
+    m.update(0);
+    assert.equal(JSON.stringify(m.s),paused);
+    const continueThrow=()=>{
+      for(let i=0;i<80;i++)tick(m);
+      assert.equal(list(m,'hit').length,1);
+      assert.equal(list(m,'land').length,1);
+      return JSON.stringify(m.s);
+    };
+    const result=continueThrow();
+    assert.ok(m.restoreTraining());
+    assert.equal(JSON.stringify(m.s),paused);
+    assert.equal(continueThrow(),result);
+    assert.ok(m.restoreTraining()&&m.resetTraining());
+    assert.equal(m.s.grapple,null);
+    for(let i=0;i<90;i++)tick(m);
+    assert.equal(list(m,'hit').length,0);
+    for(const f of m.s.fighters)assert.deepEqual([f.action,f.hp,f.y,f.grounded],[null,100,FLOOR_Y,true]);
+  }
+});
+
+test('Lethal wall throws count once, then reset for the next round or open the final prompt',()=>{
+  for(const wins of [0,1]){
+    const m=wallGrab('ted',-1),[a,b]=m.s.fighters;
+    a.wins=wins;b.hp=1;
+    tick(m,{grab:true});advanceWhile(m,()=>m.s.phase==='fight');
+    assert.equal(m.s.grapple,null);
+    assert.deepEqual([a.wins,b.hp,m.s.roundWinner,m.s.roundReason],[wins+1,0,0,'ko']);
+    assert.equal(m.s.phase,wins?'finish':'roundover');
+    for(const event of ['grip','hit','ko'])assert.equal(list(m,event).length,1);
+    assert.equal(list(m,'finishPrompt').length,wins);
+    if(!wins){
+      assert.ok(m.nextRound());
+      assert.deepEqual([m.s.round,m.s.phase,a.action,b.action,b.hp,m.s.grapple],[2,'intro',null,null,100,null]);
+    }
+  }
+});
+
+function waitForThrowSignal(m){
+  for(let i=0;i<120&&m.s.drill.phase==='ready';i++)m.update(1/60);
+  assert.equal(m.s.drill.phase,'signal');
+  assert.equal(m.s.drill.result,null);
+}
+
+test('Wurfduell needs a real break, then an earlier grip on the other side in every pairing',()=>{
+  for(const p1 of ids)for(const p2 of ids){
+    const m=duel(p1,p2,126,{mode:'training'});
+    assert.ok(m.setCounterDrill('throwDuel'));
+    for(const side of [1,-1]){
+      const [a,b]=m.s.fighters,d=m.s.drill;
+      assert.equal(b.x-a.x,126*side);
+      assert.equal(a.facing,side);assert.equal(b.facing,-side);
+      waitForThrowSignal(m);
+      assert.equal(d.cue,side===1?'Jetzt gemeinsam greifen!':'Jetzt früher greifen!');
+      m.update(1/60,[side===1?{grab:true}:{block:true,punch:true}]);
+      assert.equal(a.action.kind,'grab');
+      assert.equal(Boolean(b.action),side===1);
+      advanceWhile(m,()=>d.phase!=='windup');
+      assert.equal(b.action.kind,'grab');
+      assert.equal(d.result,null);
+      advanceWhile(m,()=>!d.result);
+      assert.equal(d.result,'success');
+      assert.equal(d.cue,side===1?'Gleichzeitig abgewehrt':'Dein Griff war früher');
+      assert.equal(d.wins,side===1?1:2);assert.equal(d.tries,d.wins);
+      assert.equal(list(m,'grabBreak').length,side===1?1:0);
+      assert.deepEqual(list(m,'grip').map(e=>e.slot),side===1?[]:[0]);
+      m.resetTraining();
+    }
+  }
+});
+
+test('Wurfduell retries misses and late grabs, replays the windup and preserves free guard',()=>{
+  assert.equal(duel().setCounterDrill('throwDuel'),false);
+  const m=duel('ted','lara',126,{mode:'training'});
+  m.setTrainingGuard('low');m.setCounterDrill('throwDuel');
+  waitForThrowSignal(m);advanceWhile(m,()=>!m.s.drill.result);
+  assert.equal(m.s.drill.cue,'Zu spät');assert.equal(m.s.drill.result,'retry');
+  assert.equal(list(m,'grip')[0].slot,1);
+  m.resetTraining();assert.equal(m.s.drill.side,-1);
+  waitForThrowSignal(m);tick(m,{right:true,grab:true});
+  assert.ok(m.markTraining());
+  function replay(){
+    m.events.length=0;
+    advanceWhile(m,()=>!m.s.drill.result);
+    assert.equal(m.s.drill.result,'success');
+    return JSON.stringify([m.s,m.events]);
+  }
+  const saved=replay();
+  m.resetTraining();waitForThrowSignal(m);
+  m.s.fighters[0].x-=60;
+  tick(m,{grab:true});advanceWhile(m,()=>!m.s.drill.result);
+  assert.equal(m.s.drill.cue,'Ausser Reichweite');
+  assert.equal(m.s.drill.wins,1);assert.equal(m.s.drill.tries,3);
+  assert.ok(m.restoreTraining());assert.equal(replay(),saved);
+  m.setCounterDrill('off');tick(m);
+  assert.ok(m.s.fighters[1].blocking&&m.s.fighters[1].crouching);
+});

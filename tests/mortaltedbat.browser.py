@@ -30,6 +30,10 @@ SETUP = """
     step(14,100);
     if(current.s.phase!=='fight')throw Error('round did not start');
   };
+  window.until=predicate=>{
+    for(let i=0;i<260&&!predicate();i++)step(1,20);
+    if(!predicate())throw Error(JSON.stringify(statusNow().drill));
+  };
   window.decisive=()=>{
     const [a,b]=current.s.fighters;
     a.x=510;b.x=640;a.wins=1;b.hp=1;
@@ -98,6 +102,34 @@ DRAW = """
 }
 """
 
+def throw_duel(page,touch=False):
+    ev=page.evaluate
+    if touch:
+        page.tap('#pauseBtn')
+    else:
+        page.keyboard.press('Escape')
+    page.select_option('#counterMode','throwDuel')
+    assert page.is_disabled('#guardMode')
+    (page.tap if touch else page.click)('#resumeBtn')
+    for side,cue,result in [(1,'Jetzt gemeinsam greifen!','Gleichzeitig abgewehrt'),
+                            (-1,'Jetzt früher greifen!','Dein Griff war früher')]:
+        assert ev('Math.sign(current.s.fighters[1].x-current.s.fighters[0].x)')==side
+        ev("text=>until(()=>by('practiceGoal').textContent===text)",cue)
+        if touch:
+            page.tap('#touchBlock')
+            page.tap('#touchPunch')
+        else:
+            page.keyboard.press('g')
+        ev("text=>until(()=>by('practiceGoal').textContent===text)",result)
+        assert ev("statusNow().drill.result==='success'")
+        if side==1:
+            if touch:
+                page.tap('#trainingQuickResetBtn')
+            else:
+                page.keyboard.press('r')
+    assert ev("statusNow().drill.wins===2 && statusNow().drill.tries===2")
+
+
 def smoke(browser):
     page=browser.new_page(viewport={'width': 1024, 'height': 640}, reduced_motion='no-preference')
     errors=[]
@@ -142,10 +174,6 @@ def smoke(browser):
     assert ev('!statusNow().projectiles.length && statusNow().history.length===0')
 
     # Wait for the actual HUD, since the trainer runs its own slow motion.
-    ev("""void (window.until=predicate=>{
-      for(let i=0;i<260&&!predicate();i++)step(1,20);
-      if(!predicate())throw Error(JSON.stringify(statusNow().drill));
-    })""")
     page.keyboard.press('Escape')
     page.select_option('#counterMode','high')
     assert page.is_disabled('#guardMode')
@@ -172,6 +200,7 @@ def smoke(browser):
         ev("until(()=>by('practiceGoal').textContent==='Landung abgefangen')")
         assert ev("statusNow().drill.result==='success'")
         page.keyboard.press('r')
+    throw_duel(page)
     page.keyboard.press('Escape')
     page.select_option('#counterMode','off')
     assert not page.is_disabled('#guardMode')
@@ -184,6 +213,38 @@ def smoke(browser):
     page.keyboard.press('NumpadAdd')
     ev('step(2)')
     assert ev("statusNow().fighters[1].action.key==='highKick'")
+    ev("game.start({mode:'local',fighter:'martin',opponent:'diana'});readyFight();current.s.fighters[0].x=577;current.s.fighters[1].x=703")
+    page.keyboard.down('g')
+    page.keyboard.down('Numpad8')
+    ev('step(12,17)')
+    assert ev("current.s.fighters.every(f=>f.action?.kind==='grabBreak')")
+    ev('step(24,17)')
+    assert ev("current.s.fighters.every(f=>!f.action&&f.hp===f.maxHp)")
+    page.keyboard.up('g')
+    page.keyboard.up('Numpad8')
+    ev('current.s.fighters[0].x=400;current.s.fighters[1].x=880')
+    page.keyboard.press('n')
+    page.keyboard.press('NumpadDecimal')
+    ev('step(2)')
+    assert ev("current.s.fighters.every(f=>f.action?.key==='lowPunch')")
+    ev('step(35)')
+    ev('current.s.fighters[0].x=90;current.s.fighters[1].x=216;step(2)')
+    page.keyboard.down('Numpad0')
+    ev('step(2)')
+    assert ev('current.s.fighters[1].blocking')
+    page.keyboard.press('g')
+    ev('step(24,17)')
+    page.keyboard.up('Numpad0')
+    assert ev('current.s.grapple?.from===0 && current.s.grapple.t>0')
+    frozen=ev('current.s.grapple.t')
+    page.keyboard.press('Escape')
+    ev('step(12,100)')
+    assert ev("statusNow().screen==='paused'")
+    assert ev("current.s.grapple.t")==frozen
+    page.click('#resumeBtn')
+    ev('step(40,17)')
+    assert ev("!current.s.grapple && current.s.fighters[1].damageTaken===17")
+    assert ev('statusNow().matchStats.hits')==[1,0]
     # Two independently held keys, audible steps until contact, then a real trade.
     ev("""() => {
       game.start({mode:'local',fighter:'diana',opponent:'diana',arena:'office'});readyFight();
@@ -268,6 +329,18 @@ def touch_counters(browser):
         ev=page.evaluate
         ev(SETUP)
         ev("game.start({mode:'training',fighter:'ted',opponent:'diana',arena:'mine'});step(5)")
+        # Each chord reaches the next game frame as individual touch pulses.
+        page.tap('#touchBlock')
+        ev('step()')
+        assert ev('current.s.fighters[0].blocking && !current.s.fighters[0].action')
+        for low,key in [(False,'grab'),(True,'lowPunch')]:
+            page.tap('#trainingQuickResetBtn')
+            if low:
+                page.tap('#touchDown')
+            page.tap('#touchBlock')
+            page.tap('#touchPunch')
+            ev('step(2)')
+            assert ev('current.s.fighters[0].action?.key')==key
         page.tap('#pauseBtn')
         page.select_option('#counterMode','throw')
         page.tap('#resumeBtn')
@@ -296,6 +369,7 @@ def touch_counters(browser):
         assert ev("by('practiceGoal').textContent==='Landung abgefangen'")
         page.tap('#trainingQuickResetBtn')
         assert ev("statusNow().fighters[1].x<statusNow().fighters[0].x")
+        throw_duel(page,touch=True)
         assert not errors,errors[:2]
         page.close()
 
