@@ -57,6 +57,8 @@ function state(d, s, t, dt) {
   if (s.dead) return [46, (d.loss = clamp((d.loss || 0) + dt * 1.34))];
   d.loss = 0;
   if (s.victory) return [45, clamp(s.victory)];
+  if (s.dodge) return [s.dodgeKind === 'roll' ? 34 : 33, s.dodge];
+  if (s.vault) return [0, 0]; // The traversal pose owns both feet and the support arm.
   if (s.reaction > 0) {
     const u = 1 - s.reaction,
       heavy = s.impact >= 23;
@@ -66,7 +68,6 @@ function state(d, s, t, dt) {
     return [heavy ? 36 : 35, heavy ? u / 0.55 : u];
   }
   if (s.interact) return [s.revive ? 42 : s.gate ? 44 : 43, 1 - s.interact];
-  if (s.dodge) return [s.sprinting ? 34 : 33, s.dodge];
   if (s.shield > 2.46) return [41, (3 - s.shield) / 0.54];
   if (s.block) return s.parryAge < 0.21 ? [31, s.parryAge / 0.21] : [30, clamp((s.parryAge ?? 1) * 2)];
   if (s.hammerCharge) return [26, s.hammerCharge];
@@ -156,6 +157,9 @@ export function audition(id, u) {
     combo: id === 23 ? 1 : id === 24 || id === 27 ? 2 : 0,
     block: id === 30 || id === 31,
     dodge: id === 33 || id === 34 ? u : 0,
+    dodgeKind: id === 34 ? 'roll' : id === 33 ? 'step' : null,
+    rollX: id === 33 ? 1 : 0,
+    rollZ: id === 34 ? -1 : 0,
     hit: id >= 35 && id <= 39 ? 1 - u : 0,
     interact: id >= 42 && id <= 44 ? 1 - u : 0,
     dead: id === 46,

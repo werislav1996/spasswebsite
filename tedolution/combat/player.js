@@ -1,3 +1,4 @@
+import { planVault, advanceVault } from './vault.js';
 import { weapons } from './arsenal.js';
 import { distance, clamp, centre } from './space.js';
 
@@ -38,7 +39,11 @@ function interact(s, input) {
     ally.shield = 2;
     ally.stun = 0.34;
     p.context = '';
+    p.interact = 1;
+    p.revive = true;
+    s.usedInteraction = true;
     s.event('revive', p, { target: ally });
+    return true;
   } else if (victim) {
     p.finisher = (p.blade - 12) * 2 + (victim.radius > 0.61 || victim.spec.elite ? 1 : 0);
     s.stagger(victim, 1.52);
@@ -72,7 +77,7 @@ function slash(s, input, dt) {
       ...w.combo[p.combo],
       done: false,
       contactHit: false,
-      ram: p.sprinting || (p.blade === 17 && p.combo === 0),
+      ram: !p.counter && (p.sprinting || (p.blade === 17 && p.combo === 0)),
       riposte: p.counter > 0,
     };
     if (p.hammerCharge) {
@@ -195,65 +200,82 @@ function guns(s, input, dt) {
   p.cooldown = Math.max(0, interval - (charging || i === 10 ? 0 : p.fireCarry));
 }
 
-function move(s, input, dt) {
+function endDodge(p) {
+  p.dodge = p.rollX = p.rollZ = 0;
+  p.dodgeKind = null;
+  p.perfect = false;
+}
+
+export function resetMovement(p) {
+  endDodge(p);
+  p.vaultPlan = null;
+  p.vault = p.lift = p.landing = p.dodgeCD = p.counter = p.interact = 0;
+  p.vx = p.vz = p.pushX = p.pushZ = p.speed = p.turn = 0;
+  p.sprinting = p.aim = p.block = false;
+  p.parryAge = 99;
+  p.context = '';
+  p.contextId = 0;
+}
+
+function advanceDodge(s, dt) {
   const p = s.player;
-  let x = input.mx || 0,
-    z = input.mz || 0;
-  const mag = Math.hypot(x, z);
-  if (mag > 1) {
-    x /= mag;
-    z /= mag;
-  }
-  p.sprinting = !!input.sprint && !p.aim && !p.melee && !p.block && !input.fire && mag > 0.5;
-  const pace = p.dodge
-    ? 0
-    : p.melee
-      ? 1.05
-      : p.sprinting
-        ? 7.05
-        : p.block
-          ? 1.68
-          : p.aim
-            ? 2.4
-            : input.fire && (p.weapon === 1 || p.weapon === 6)
-              ? 1.56
-              : 4.14;
-  const smooth = 1 - Math.exp(-dt * (mag ? 13 : 18));
-  p.vx += (x * pace - p.vx) * smooth;
-  p.vz += (z * pace - p.vz) * smooth;
-  if (!p.dodge && !p.dodgeCD && !p.melee && !p.vault && input.dodge && !s.previous.dodge) {
-    p.dodge = 0.001;
+  p.dodge = Math.min(1, p.dodge + dt / 0.55);
+  const speed = 5.15 + Math.sin(p.dodge * Math.PI) * 5.7;
+  s.space.move(p, p.rollX * speed * dt, p.rollZ * speed * dt);
+  if (p.dodge >= 1 - 1e-9) endDodge(p);
+}
+
+function move(s, input, dt, finished) {
+  const p = s.player;
+  const x = input.mx || 0,
+    z = input.mz || 0,
+    mag = Math.hypot(x, z);
+  const dirX = mag > 0.15 ? x / mag : Math.sin(p.yaw);
+  const dirZ = mag > 0.15 ? z / mag : Math.cos(p.yaw);
+  const sprint = !!input.sprint && !p.aim && !p.melee && !p.block && !input.fire && mag > 0.5;
+  p.sprinting = !finished && sprint;
+  if (!p.dodgeCD && !p.melee && input.dodge && !s.previous.dodge) {
+    p.dodgeKind = sprint ? 'roll' : 'step';
+    // A dodge can start on touchdown before any travel time is available.
+    p.dodge = Number.EPSILON;
     p.perfect = false;
     p.dodgeCD = 0.92;
-    p.reload = p.charge = p.burst = p.hammerCharge = 0;
-    p.rollX = mag > 0.15 ? x / mag : Math.sin(p.yaw);
-    p.rollZ = mag > 0.15 ? z / mag : Math.cos(p.yaw);
+    p.rollX = dirX;
+    p.rollZ = dirZ;
+    p.interact = p.landing = p.vx = p.vz = 0;
     s.event('dodge', p);
-  }
-  if (p.dodge) {
-    p.dodge += dt / 0.55;
-    const speed = 5.15 + Math.sin(p.dodge * Math.PI) * 5.7;
-    s.space.move(p, p.rollX * speed * dt, p.rollZ * speed * dt);
-    if (p.dodge >= 1) p.dodge = 0;
+    if (!finished) advanceDodge(s, dt);
     return;
   }
-  const b = s.space.contact(p.x + p.vx * 0.076, p.z + p.vz * 0.076, p.radius, p.y);
-  if (!p.vault && b && b.h <= 1.32 && mag > 0.4 && !p.melee) {
-    p.vault = 0.001;
-    p.vaultHeight = b.h + 0.25;
-    p.vaultX = x;
-    p.vaultZ = z;
-  }
-  if (p.vault) {
-    p.vault = Math.min(1, p.vault + dt / 0.67);
-    p.lift = p.vaultHeight * Math.min(1, Math.sin(Math.PI * p.vault) * 2.7);
-    s.space.move(p, p.vaultX * 6.7 * dt, p.vaultZ * 6.7 * dt);
-    if (p.vault === 1) {
-      p.lift = 0;
-      p.vault = 0;
-      s.space.place(p, p.x, p.z);
+  // The last substep already spent its movement budget. Combat can resume now.
+  if (finished) return;
+  const pace = p.melee
+    ? 1.05
+    : sprint
+      ? 7.05
+      : p.block
+        ? 1.68
+        : p.aim
+          ? 2.4
+          : input.fire && (p.weapon === 1 || p.weapon === 6)
+            ? 1.56
+            : 4.14;
+  const smooth = 1 - Math.exp(-dt * (mag ? 13 : 18));
+  const speed = pace / Math.max(1, mag);
+  p.vx += (x * speed - p.vx) * smooth;
+  p.vz += (z * speed - p.vz) * smooth;
+  if (mag > 0.4 && !p.melee && !p.interact) {
+    const b = s.space.contact(p.x + p.vx * 0.076, p.z + p.vz * 0.076, p.radius, p.y);
+    if (b) {
+      p.vaultPlan = planVault(s, b, dirX, dirZ);
+      if (p.vaultPlan) {
+        p.vx = p.vz = 0;
+        advanceVault(s, dt);
+        return;
+      }
     }
-  } else if (p.finisher < 0) s.space.move(p, p.vx * dt, p.vz * dt);
+  }
+  if (p.finisher < 0) s.space.move(p, p.vx * dt, p.vz * dt);
 }
 
 export function controlTed(s, dt, input) {
@@ -263,24 +285,37 @@ export function controlTed(s, dt, input) {
   const previousYaw = p.yaw;
   if (!p.melee) p.yaw = input.yaw ?? p.yaw;
   p.turn = clamp((p.yaw - previousYaw) / dt, -4, 4);
-  p.aim = !!input.aim && !p.melee && !p.dodge;
-  const block = !!input.block && !p.melee && !p.dodge;
-  p.parryAge = block ? (p.block ? p.parryAge + dt : 0) : 99;
-  p.block = block;
+  p.interact = Math.max(0, p.interact - dt * 2);
   for (const i of [3, 11]) {
     const cool = p.locked[i] ? 0.35 : i === p.weapon && input.fire ? 0 : 0.23;
     p.temps[i] = Math.max(0, p.temps[i] - dt * cool);
     if (p.temps[i] < 0.18) p.locked[i] = false;
   }
+  // Finish the committed movement before testing actions at the new position.
+  const finished = !!(p.dodge || p.vault);
+  if (p.dodge) advanceDodge(s, dt);
+  else if (p.vault) advanceVault(s, dt);
+  if (p.dodge || p.vault) return;
+  p.aim = !!input.aim && !p.melee;
+  const block = !!input.block && !p.melee;
+  p.parryAge = block ? (p.block ? p.parryAge + dt : 0) : 99;
+  p.block = block;
   if (input.slot >= 0 && input.slot <= 2 && input.slot !== s.previous.slot && !p.melee) {
     p.weapon = [p.primary, p.side, p.blade][input.slot];
     p.reload = p.charge = p.burst = p.spin = p.hammerCharge = 0;
     p.cooldown = Math.min(0.22, p.cooldown);
     p.fireCarry = 0;
   }
-  interact(s, input);
-  move(s, input, dt);
-  if (p.dodge || p.vault) return;
+  if (interact(s, input)) return;
+  move(s, input, dt, finished);
+  if (p.dodge || p.vault) {
+    p.aim = p.block = false;
+    p.parryAge = 99;
+    p.reload = p.charge = p.burst = p.hammerCharge = 0;
+    p.context = '';
+    p.contextId = 0;
+    return;
+  }
   // Large bosses hold their ground. Resolve overlap after their dash and before
   // testing a contact, otherwise Ted can walk inside a boss and lose his aim.
   for (const v of s.units)

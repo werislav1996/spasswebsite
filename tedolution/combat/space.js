@@ -3,7 +3,7 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const centre = (u, f = 0.56) => ({ x: u.x, y: (u.y || 0) + u.height * f, z: u.z });
 
 // Slab intersection. Direction is normalised, so the returned parameter is a distance.
-function slab(o, d, lo, hi) {
+export function slab(o, d, lo, hi) {
   if (Math.abs(d) < 1e-8) return o < lo || o > hi ? [Infinity, -Infinity] : [-Infinity, Infinity];
   return d > 0 ? [(lo - o) / d, (hi - o) / d] : [(hi - o) / d, (lo - o) / d];
 }
@@ -124,12 +124,14 @@ export function createSpace(obstacles, ground = null) {
     return len < 0.001 || wall(a, { x: dx / len, y: dy / len, z: dz / len }, len, r, walk) >= len - 0.001;
   }
 
-  function contact(x, z, r, y = 0, wide = false) {
+  function contact(x, z, r, y = 0, wide = false, passage = null) {
     for (let i = band(z - r); i <= band(z + r); i++)
       for (const b of bands.get(i) || []) {
         if (
           !b.destroyed &&
-          blocksRoof(b, wide) &&
+          (passage
+            ? b !== passage.cover && b !== passage.leaving && (b.base || 0) < passage.head
+            : blocksRoof(b, wide)) &&
           b.h > 0 &&
           (b.base || 0) + b.h > y + 0.025 &&
           Math.abs(x - b.x) < r + b.w / 2 &&

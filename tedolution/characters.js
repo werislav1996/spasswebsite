@@ -16,6 +16,8 @@ export { createWeapon };
 const T = THREE,
   { sin, cos, min, max, abs, exp, PI } = Math;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
+const smooth = T.MathUtils.smoothstep;
+const bulkyWeapon = (i) => i === 6 || i === 8 || i === 4;
 const sole = new T.Euler(),
   up = V(0, -1, 0),
   toward = V(),
@@ -23,7 +25,8 @@ const sole = new T.Euler(),
   lower = V(),
   hand = V(),
   socket = V(),
-  rotation = new T.Quaternion();
+  rotation = new T.Quaternion(),
+  carryAngle = new T.Euler(0, 0, 0, 'YXZ');
 const heights = { ted: 2.25, martin: 2.25, diana: 2.07, lara: 2.06, guard: 1.94 };
 const defaults = { ted: 0, martin: 6, diana: 16, lara: 7, guard: 2 };
 let fur;
@@ -111,17 +114,79 @@ export function createModel(kind = 'ted') {
   return model;
 }
 
-function legs(data, s, t, dt) {
-  const { j } = data,
+// The renderer mirrors the rig on the other shoulder. Convert the fixed
+// travel direction from world space before rotating about the local hip.
+function traversal(model, s) {
+  const { base } = model.userData.j,
+    mirror = Math.sign(model.scale.x),
+    yaw = s.yaw || 0,
+    plan = s.vaultPlan,
+    u = s.dodge || 0,
+    v = s.vault || 0;
+  const dx = plan?.dirX ?? s.rollX ?? 0,
+    dz = plan?.dirZ ?? s.rollZ ?? -1,
+    x = mirror * (dx * cos(yaw) - dz * sin(yaw)),
+    z = dx * sin(yaw) + dz * cos(yaw);
+  const dodge = sin(PI * u),
+    tuck = s.dodgeKind === 'roll' ? dodge : 0;
+  base.position.set(0, 0, 0);
+  base.quaternion.identity();
+  if (tuck) {
+    base.quaternion.setFromAxisAngle(toward.set(z, 0, -x), 2 * PI * u);
+    // Keep the pivot on the simulated path. Translation only compensates
+    // for rotating the skeleton about its feet instead of its centre.
+    base.position.set(0, -1.03, 0).applyQuaternion(base.quaternion);
+    // Allow room for blades and the wider weapons strapped to the back.
+    const compact = s.weapon >= 12 && !bulkyWeapon(s.primary);
+    const settle = smooth(u, 0.42, 0.72) * (1 - smooth(u, 0.7, 0.94));
+    base.position.y += 1.03 - (compact ? 0.47 : 0.16) * settle;
+  }
+  let brace = 0,
+    swing = 0,
+    absorb = 0,
+    facing = smooth(tuck, 0, 0.46);
+  if (v && plan) {
+    const over = (v - plan.rise) / (plan.drop - plan.rise);
+    // If the support breaks, unfold the legs as the shortened descent finishes.
+    const drop = plan.settle ? smooth(plan.settle.age, 0, 0.16) : 0;
+    const plant = smooth(v, 0, 0.6 * plan.rise) * (1 - drop);
+    brace = plant * (1 - smooth(over, 0.08, 0.32));
+    swing = smooth(over, -0.16, 0.45) * (1 - smooth(v, plan.drop - 0.1, 1)) * (1 - drop);
+    absorb = max(drop, smooth(v, plan.drop, 1));
+    facing = plant * (1 - smooth(v, plan.drop, 1));
+  } else if (s.landing > 0) {
+    const recover = clamp(1 - s.landing / 0.16);
+    absorb = (1 - smooth(recover, 0.2, 1)) * (1 + 0.46 * sin(PI * recover));
+  }
+  // Unwrap the heading while blending. Crossing the rear view at half
+  // weight must not flip the torso by half a turn.
+  const data = model.userData,
+    action = plan || s.dodgeKind;
+  let align = 0;
+  if (facing) {
+    let angle = mirror * Math.atan2(-x, -z);
+    if (facing < 1 && data.travelAction === action && data.travelAngle != null)
+      angle += 2 * PI * Math.round((data.travelAngle - angle) / (2 * PI));
+    data.travelAngle = angle;
+    if (v) base.rotation.y = angle * mirror * facing;
+    else align = angle * mirror * facing;
+  } else data.travelAngle = null;
+  data.travelAction = action;
+  return { dodge, tuck, align, slip: (dodge - tuck) * x, brace, swing, absorb, mirror };
+}
+
+function legs(model, s, t, dt) {
+  const data = model.userData,
+    { j } = data,
     speed = s.speed || 0;
+  const motion = traversal(model, s),
+    { dodge, tuck, slip, brace, swing, absorb } = motion;
   data.walk += (clamp(speed / 2.14) - data.walk) * (1 - exp(-dt * 16));
-  const gait = data.walk,
+  const gait = data.walk * (1 - clamp(brace + swing + 2 * dodge + absorb)),
     osc = ((s.stride ?? t * speed) * PI) / 0.89;
-  const dodge = sin(PI * (s.dodge || 0)),
-    step = cos(osc),
+  const step = cos(osc),
     hit = s.hit || 0;
-  const vault = sin(PI * (s.vault || 0)),
-    impact = sin(PI * (s.melee || 0));
+  const impact = sin(PI * (s.melee || 0));
   data.fall += ((s.dead ? 1 : 0) - data.fall) * (1 - exp(-dt * 5));
   const fall = data.fall;
   const axial =
@@ -133,23 +198,26 @@ function legs(data, s, t, dt) {
     0.094 * gait * abs(cos(osc)) +
     0.158 * dodge +
     0.088 * impact +
-    0.17 * vault +
+    0.49 * brace +
+    0.24 * swing +
+    0.155 * absorb +
     0.052 * hit +
     0.55 * fall;
-  const lateral = 0.031 * step * gait - 0.046 * axial + (data.motion?.[15] || 0);
+  const lateral =
+    0.031 * step * gait - 0.046 * axial + (data.motion?.[15] || 0) + 0.12 * slip + 0.1 * swing;
   const scale = data.body.scale.y,
     feet = (data.contacts ??= [V(), V()]);
   const distance = (s.stride ?? t * speed) / 1.78,
     heading = Math.sqrt(Math.max(0, 1 - axial * axial)) * (reverse ? -1 : 1);
   let hipY = 0.991 - lift + Math.min(0.15, (((s.feet?.[0] || 0) + (s.feet?.[1] || 0)) * 0.5) / scale);
-  const brace = selected(data.kind, s) === 13 && (s.finisher ?? -1) < 0 ? hammerWeight(s) : 0;
-  hipY -= 0.068 * brace;
+  const load = selected(data.kind, s) === 13 && (s.finisher ?? -1) < 0 ? hammerWeight(s) : 0;
+  hipY -= 0.068 * load;
   j.hips.rotation.set(
     -0.07 * dodge,
-    -0.13 * gait * step + 0.19 * brace - (data.handling?.load || 0) * 0.023 * data.turn,
-    -0.07 * axial - 0.116 * dodge - 0.036 * brace
+    -0.13 * gait * step + 0.19 * load - (data.handling?.load || 0) * 0.023 * data.turn - 0.35 * swing,
+    -0.07 * axial - 0.116 * tuck - 0.1 * slip - 0.036 * load + 0.21 * brace + 0.23 * swing
   );
-  const weight = clamp(gait * 2.5);
+  const weight = clamp(gait * 2.5) * (1 - smooth(tuck, 0, 0.18));
   for (let i = 0; i < 2; i++) {
     const side = i ? 'R' : 'L',
       dir = i ? 1 : -1,
@@ -157,18 +225,21 @@ function legs(data, s, t, dt) {
     const phase = (((distance + (i ? 0 : 0.5)) % 1) + 1) % 1;
     // A planted boot travels exactly opposite the actor for the support half-cycle.
     // Quintic swing keeps the velocity through takeoff and touchdown continuous.
-    const swing = clamp((phase - 0.5) * 2);
-    const air = sin(PI * swing) ** 2 * gait;
+    const stride = clamp((phase - 0.5) * 2);
+    const air = sin(PI * stride) ** 2 * gait;
     const travel =
-      ((phase - 0.25 - swing * swing * swing * (10 + swing * (6 * swing - 15))) * 1.78 * weight) / scale;
+      ((phase - 0.25 - stride * stride * stride * (10 + stride * (6 * stride - 15))) * 1.78 * weight) / scale;
     const target = feet[i];
     target.set(
-      thigh.position.x + 0.051 * dir - travel * axial,
-      0.163 + (s.feet?.[i] || 0) / scale + (0.19 + 0.048 * Number(!!s.sprinting)) * air + 0.054 * vault,
+      thigh.position.x + 0.051 * dir - travel * axial + 0.19 * slip + 0.29 * swing,
+      0.163 + (s.feet?.[i] || 0) / scale + (0.19 + 0.048 * Number(!!s.sprinting && !s.dodge)) * air,
       travel * heading + 0.072 * dir * (1 - weight)
     );
-    target.pitch = air * (0.34 - 0.76 * swing);
-    target.planted = swing === 0 || weight < 0.01;
+    // Push off the rear boot, then bring the leading knee across first.
+    target.y += 0.35 * Math.sqrt(tuck) + 0.08 * brace + (0.23 + 0.075 * dir) * swing;
+    target.z += 0.15 * tuck + (0.21 - 0.11 * dir) * brace - (0.22 + 0.19 * dir) * swing;
+    target.pitch = air * (0.34 - 0.76 * stride) - 0.24 * tuck - 0.29 * brace + 0.24 * swing;
+    target.planted = !s.vault && !s.dodge && (stride === 0 || weight < 0.01);
     hand.copy(thigh.position).applyQuaternion(j.hips.quaternion);
     const dx = hand.x + lateral - target.x,
       dz = hand.z - target.z;
@@ -189,16 +260,34 @@ function legs(data, s, t, dt) {
       .invert()
       .multiply(rotation.setFromEuler(sole.set(feet[i].pitch, -0.113 * dir, 0)));
   }
-  return { gait, step, dodge, vault, impact, hit, fall };
+  return Object.assign(motion, { gait, step, impact, hit, fall });
 }
 function selected(kind, s) {
   const i = s.weapon ?? defaults[kind];
   if (kind === 'diana' && !(s.fire > 0)) return 16;
   return s.melee > 0 || s.block || s.hammerCharge > 0 || (s.charge > 0 && i >= 12) ? (s.blade ?? 12) : i;
 }
+// Pin the free gauntlet to a point on the near edge while the body passes.
+// The hand and arm solver work in chest space, not in camera space.
+function plantHand(j, s, motion) {
+  const { cover, edge, entry, startX, startZ, dirX, dirZ } = s.vaultPlan;
+  const offset = 0.48 * motion.mirror,
+    halfW = max(0, cover.w / 2 - 0.09),
+    halfD = max(0, cover.d / 2 - 0.09);
+  const x = cover.x + clamp(startX + dirX * entry + dirZ * offset - cover.x, -halfW, halfW) - s.x;
+  const z = cover.z + clamp(startZ + dirZ * entry - dirX * offset - cover.z, -halfD, halfD) - s.z;
+  hand.set((dirX * z - dirZ * x) * motion.mirror, edge + 0.08 - s.y, -dirX * x - dirZ * z);
+  hand.sub(j.hips.position).applyQuaternion(rotation.copy(j.hips.quaternion).invert());
+  hand.sub(j.spine.position).applyQuaternion(rotation.copy(j.spine.quaternion).invert());
+  j.fistL.position.lerp(hand, motion.brace);
+  rotation.copy(j.hips.quaternion).multiply(j.spine.quaternion).invert();
+  j.fistL.quaternion.slerp(rotation.multiply(palmDown), motion.brace);
+}
+const palmDown = new T.Quaternion().setFromEuler(new T.Euler(0, 0, -PI / 2));
+
 function hands(data, s, t, dt, motion) {
   const { j, kind } = data,
-    { gait, step, impact, dodge, fall } = motion;
+    { gait, step, impact, tuck, brace, fall } = motion;
   const hero = kind === 'ted',
     dual = kind === 'diana',
     blade = s.blade ?? (dual ? 16 : 12),
@@ -212,7 +301,7 @@ function hands(data, s, t, dt, motion) {
     const spare = equipment(data, side, 'side');
     const sword = equipment(data, blade, 'blade');
     if (idx !== primary) {
-      const bulky = primary === 6 || primary === 8 || primary === 4;
+      const bulky = bulkyWeapon(primary);
       const long = primary === 7;
       put(
         main,
@@ -227,9 +316,15 @@ function hands(data, s, t, dt, motion) {
     }
     if (idx !== side) put(spare, j.thighR, 0.197, -0.123, 0.041, -1.455, 0, 0.13);
     if (idx !== blade) {
-      if (blade === 17) put(sword, j.spine, -0.361, 0.29, 0.756, -1.224, -0.384, -0.97);
-      else if (blade === 13) put(sword, j.spine, -0.426, 0.575, 0.713, -1.248, 0.49, -1.31);
-      else put(sword, j.spine, -0.37, 0.531, 0.62, -1.423, 0.187, -0.61);
+      const secure = smooth(tuck, 0, 0.73);
+      if (blade === 17) put(sword, j.spine, -0.361, 0.29, 0.756 - 0.16 * tuck, -1.224, -0.384, -0.97);
+      else if (blade === 13)
+        put(
+          sword, j.spine,
+          -0.426 + 0.19 * secure, 0.575 + 0.03 * secure, 0.713 - 0.13 * secure,
+          -1.248 + 0.31 * secure, 0.49, -1.31
+        );
+      else put(sword, j.spine, -0.37, 0.531, 0.62, -1.423 + 0.37 * tuck, 0.187, -0.61);
     }
     // Remove previous choices that have been replaced at a station.
     for (const [key, w] of data.weapons) if (![idx, primary, side, blade].includes(key)) w.removeFromParent();
@@ -292,6 +387,15 @@ function hands(data, s, t, dt, motion) {
     if (fin < 0) hammer(data, s, swing, combo, block);
     clearFloor(data);
   }
+  // Draw long weapons across the chest, then lift the barrel clear of the edge.
+  const carry = clamp(brace + motion.swing);
+  if (carry || tuck) {
+    const fold = smooth(tuck, 0, 0.52);
+    wrist.position.lerp(socket.set(0.38, 0.26, -0.32), fold);
+    wrist.quaternion.slerp(rotation.setFromEuler(carryAngle.set(-0.025, 1.62, -0.34)), fold);
+    wrist.position.lerp(socket.set(0.49, 0.28, -0.32), carry);
+    wrist.quaternion.slerp(rotation.setFromEuler(carryAngle.set(0.72, -0.32, -0.13)), carry);
+  }
   put(weapon, wrist, 0, 0, 0, 0, 0, 0);
   data.muzzle = weapon.userData.muzzle;
   const joints = weapon.userData.joints;
@@ -331,8 +435,12 @@ function hands(data, s, t, dt, motion) {
   }
   const handOpen = service(weapon, s, t, wrist, left, data.handling);
   seatHands(j, paired);
+  if (brace && !s.vaultPlan.cover.destroyed) {
+    plantHand(j, s, motion);
+    data.fixedSupport = false;
+  }
   const relax = clamp((data.motion?.[13] || 0) + 0.35 * fall);
-  grip(j, 'L', paired ? handOpen : Math.max(handOpen, relax), 0, t);
+  grip(j, 'L', max(brace, paired ? handOpen : max(handOpen, relax)), 0, t);
   grip(j, 'R', clamp(0.19 * draw + 0.63 * fall), clamp(kick + 0.35 * Number(!!s.aim)), t);
   if (data.feed) data.feed(wrist, t, data.handling.spin);
   // A sword hilt runs along local Z. Rotate the palm onto the hilt while
@@ -396,6 +504,7 @@ function clearMotion(data) {
   data.cape?.reset();
   data.motion?.fill(0);
   if (data.active) service(data.active, {}, 0, data.j.fistR, data.j.fistL);
+  data.travelAction = data.travelAngle = null;
   data.actor = null;
   data.handling = null;
 }
@@ -422,20 +531,19 @@ export function pose(model, state = {}, time = 0, dt = 0.016) {
     kick = s.fire || 0,
     charge = s.charge || 0;
   if (kind === 'ted') drive(data, s, t, dt);
-  const motion = legs(data, s, t, dt);
-  const { gait, step, dodge, impact, hit, fall } = motion;
+  const motion = legs(model, s, t, dt);
+  const { gait, step, dodge, tuck, slip, brace, swing, absorb, impact, hit, fall } = motion;
   const melee = s.melee || 0;
   actionWeights(data, s, dt);
   const active = selected(kind, s);
   const ready = active < 12 ? data.aim : 0;
   const h = shoulder(data, active, s, ready, dt);
   const twist = sin(melee * PI * 2) * (s.combo === 1 ? -0.81 : 0.81);
-  const roll = (s.dodge || 0) > 0 && s.sprinting ? PI * 2 * s.dodge : 0;
   j.spine.position.y = 0.115 + 0.008 * resp - 0.022 * dodge;
   j.spine.rotation.set(
     -0.018 -
       0.072 * gait -
-      0.153 * (s.sprinting ? 1 : 0) +
+      0.153 * Number(!!s.sprinting && !s.dodge && !s.vault) +
       0.102 * hit -
       0.119 * impact -
       0.168 * dodge -
@@ -445,10 +553,8 @@ export function pose(model, state = {}, time = 0, dt = 0.016) {
       0.16 * data.skid +
       0.115 * Number(s.shield > 2.45),
     0.088 * step * gait * (1 - data.aim) + twist - 0.037 * data.turn - 0.756 * data.aim * (1 - impact),
-    -0.045 * gait * step + 0.049 * hit - 0.173 * dodge - 0.018 * data.turn
+    -0.045 * gait * step + 0.049 * hit - 0.173 * tuck - 0.18 * slip - 0.018 * data.turn
   );
-  j.base.rotation.x = -roll;
-  j.base.position.set(0, roll ? 1.03 * (1 - cos(roll)) - 0.33 * dodge : 0, roll ? 1.03 * sin(roll) : 0);
   j.neck.rotation.set(
     -0.017 + 0.045 * resp - 0.132 * hit + 0.107 * gait + (s.pitch || 0) * 0.62,
     -0.058 * gait * step +
@@ -486,6 +592,13 @@ export function pose(model, state = {}, time = 0, dt = 0.016) {
     j.neck.rotation.y += stance - 0.724 * data.aim + 0.08 * h.drive;
     j.neck.rotation.x += 0.03 * h.load;
   }
+  j.spine.rotation.x -= 0.68 * brace + 0.32 * swing + 0.15 * absorb;
+  j.spine.rotation.z += 0.45 * brace + 0.13 * swing;
+  j.neck.rotation.x += 0.38 * brace + 0.19 * swing - 0.38 * tuck;
+  j.armL.position.y -= 0.06 * brace;
+  j.padL.position.y -= 0.06 * brace;
+  j.armR.position.z -= 0.13 * tuck;
+  j.padR.position.z -= 0.13 * tuck;
   const talk = clamp(s.speech || 0) * (1 - fall);
   data.speech =
     (data.speech || 0) + (talk - (data.speech || 0)) * (1 - exp(-dt * (talk > data.speech ? 46 : 26)));
@@ -521,4 +634,10 @@ export function pose(model, state = {}, time = 0, dt = 0.016) {
   }
   if (cape) cape.update(t, dt, s.speed || 0, s.turn || 0, hit + dodge);
   hands(data, s, t, dt, motion);
+  // Keep both shoulders facing along the roll while the camera pans.
+  if (motion.align) {
+    rotation.setFromAxisAngle(toward.set(0, 1, 0), motion.align);
+    j.hips.quaternion.premultiply(rotation);
+    j.hips.position.applyQuaternion(rotation);
+  }
 }

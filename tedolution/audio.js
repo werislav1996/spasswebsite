@@ -229,6 +229,8 @@ export function sound(options) {
         'entrance',
         'shot',
         'step',
+        'land',
+        'vaultContact',
         'explode',
         'melee',
         'finisher',
@@ -276,8 +278,10 @@ export function sound(options) {
       tone(stone ? 93 : 117, 29, 0.42, 0.46 * size);
       hiss(stone ? 1550 : 960, 87, 0.31, 0.41 * size);
       if (!stone) tone(399, 152, 0.205, 0.16 * size, 'triangle', 0.072);
-    } else if (type === 'step') {
-      const drive = e.unit?.sprinting ? 1.27 : 1;
+    } else if (type === 'vaultContact') {
+      surfaceSound(e, tone, hiss);
+    } else if (type === 'step' || type === 'land') {
+      const drive = type === 'land' ? 1.42 : e.unit?.sprinting ? 1.27 : 1;
       tone(96, 26, 0.31, 0.28 * drive);
       hiss(850, 360, 0.17, 0.16 * drive, 0.089);
       tone(143, 251 * drive, 0.17, 0.041, 'triangle', 0.135);

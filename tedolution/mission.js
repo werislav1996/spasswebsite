@@ -441,10 +441,11 @@ export function startMission({
   function step(dt, input) {
     objective.context = '';
     objective.marker = current;
+    const canUse = input.interact && !sim.usedInteraction && !p.context && !p.melee && !p.dodge && !p.vault;
     const item = !p.context && loot.near();
     if (item) {
       objective.context = item.name + ' aufnehmen';
-      if (input.interact && loot.take(item)) {
+      if (canUse && loot.take(item)) {
         objective.context = '';
         return;
       }
@@ -454,7 +455,7 @@ export function startMission({
       objective.title = current.title;
       if (dist < 3.3) {
         objective.context = current.title;
-        if (input.interact && !p.context && !p.melee) {
+        if (canUse) {
           dispatch('interact');
           next();
         }

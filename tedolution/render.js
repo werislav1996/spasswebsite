@@ -418,7 +418,7 @@ export function view(canvas, options) {
     camera.fov = damp(camera.fov, lens, 9, dt);
     const yaw = input.yaw + (fin ? 0.52 * sin(p.melee * PI) : 0),
       pitch = input.pitch;
-    const step = sin((p.stride * PI) / 0.89) * min(1, p.speed / 4);
+    const step = p.dodge || p.vault || p.landing ? 0 : sin((p.stride * PI) / 0.89) * min(1, p.speed / 4);
     side = damp(side, (fin ? 1.4 : p.aim ? 1.45 : 1.13) * compact * shoulder, 13, dt);
     const x = p.x,
       z = p.z,

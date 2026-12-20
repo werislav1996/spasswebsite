@@ -52,6 +52,10 @@ Orientiere dich an der Raute und der Entfernung. Bei einer Verteidigung musst du
 | Medikit | H | Steuerkreuz unten |
 | Pause und zurück | Esc | Start, im Menü auch B |
 
+Beim Ausweichen entscheidet der erste Tastendruck über Schritt oder Rolle. Im Sprint rollt Ted in die eingeschlagene Richtung. Du kannst Umschalt loslassen, dich mit der Kamera zum Gegner drehen und am Ende sofort kontern. Aus dem Stand weicht Ted rückwärts aus.
+
+Laufe mit mehr als 40 % Stickausschlag auf eine niedrige Barriere zu. Ted stützt sich ab, wenn hinter der Kante Platz für die Landung ist und der Weg über die Deckung frei bleibt. Halber Ausschlag reicht. Beim Aufsetzen kannst du wieder angreifen, ausweichen oder einen Kameraden aufrichten.
+
 In jedem Kapitel gibt es zwei [erhöhte Seitengebäude](world/README.md) mit Waffenkisten. Ein hellblaues Gewehr markiert eine Waffe, ein grünes Kreuz ein Sanitätspaket. Die gelben Patronen stehen für Munition und eine Granate, violette Platten für Rüstung. Geh in Reichweite und drücke **E** oder tippe auf die Raute. Ted wechselt bei einem Waffenfund direkt auf die neue Waffe. Du kannst durch Seitentüren ausweichen oder einen Weg durch die brüchigen Mauern schiessen.
 
 Im Querformat links ziehen und rechts wischen. Die Zielscheibe feuert, das Visier rechts oben legt die Waffe an. Die Klinge schlägt zu, der Schild pariert und die Raute bedient das aktuelle Ziel. Laufen, Blick und Aktion besitzen getrennte Pointer. Unter **Einstellungen** sind Linkshändigkeit, Grösse, Deckkraft, Abstand zum Rand, Empfindlichkeit, Zielhilfe, automatisches Nachladen und Sprinten einstellbar. Über **Einstellungen → Touch-Tasten anordnen** lässt sich jede der elf Tasten ziehen. Mit **↕** versetzt du die Menüleiste. **Speichern** übernimmt das Layout in dein Profil. **Abbrechen** stellt die bisherige Anordnung wieder her. Mit **Standard** und anschliessendem Speichern setzt du die Tasten zurück. Grafikstufen werden beim nächsten Gebietsaufbau übernommen. Untertitel, Musik, Funkstimmen und Effekte haben getrennte Regler bzw. Schalter.

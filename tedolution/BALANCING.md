@@ -82,9 +82,9 @@ Je Zeile stehen die Werte in der Reihenfolge des ersten, zweiten und dritten Hie
 | Executor | 94 | 3,45 | 1 / 1,22 / 1,65 | 166 / 198 / 360 | 0,61 / 0,62 / 0,82 | 41 / 46 / 54 |
 | Aegis | 53 | 2,55 | 0,92 / 1,17 / 1,66 | 110 / 91 / 157 | 0,39 / 0,3 / 0,5 | 33 / 38 / 45 |
 
-Nach einem Hieb folgen mindestens 55 ms Pause. Innerhalb von 0,89 s kann die Kombo fortgesetzt werden. Ein Sprintangriff und die erste Aegis-Attacke erhalten eine Ramme mit Faktor 1,42. Cathedral erreicht beim dritten Hieb 5,8 m. Wer in Zielhaltung den Nahkampfangriff hält, lädt diesen Bodenschlag in rund 1,11 s bis auf 8 m und weitere 74 % Schaden auf.
+Nach einem Hieb folgen mindestens 55 ms Pause. Innerhalb von 0,89 s kann die Kombo fortgesetzt werden. Ein Sprintangriff und die erste Aegis-Attacke erhalten eine Ramme mit Faktor 1,42. Bei einem Konter entfällt die Ramme. Für diesen Hieb gilt der Konterfaktor 2,3. Cathedral erreicht beim dritten Hieb 5,8 m. Wer in Zielhaltung den Nahkampfangriff hält, lädt diesen Bodenschlag in rund 1,11 s bis auf 8 m und weitere 74 % Schaden auf.
 
-Ted erreicht im Lauf 4,14 m/s, im Sprint 7,05 m/s und beim Zielen 2,4 m/s. Beim Blocken sinkt das Tempo auf 1,68 m/s und während eines Hiebs auf 1,05 m/s. Beim ungezielten Feuern mit Dominion oder Bastion bewegt sich Ted mit 1,56 m/s. Hindernisse bis 1,32 m Höhe übersteigt er bei ausreichendem Bewegungseingang in 0,67 s.
+Ted erreicht im Lauf 4,14 m/s, im Sprint 7,05 m/s und beim Zielen 2,4 m/s. Beim Blocken sinkt das Tempo auf 1,68 m/s und während eines Hiebs auf 1,05 m/s. Beim ungezielten Feuern mit Dominion oder Bastion bewegt sich Ted mit 1,56 m/s. Niedrige Deckung bis 1,32 m übersteigt er bei mehr als 40 % Ausschlag in 0,67 s mit höchstens 6,7 m/s. Der Anlaufwinkel, die Tiefe der Deckung und Teds Radius bestimmen, ob er den freien Auslauf erreichen kann.
 
 ## Trupp und Zielwahl
 

@@ -1,7 +1,7 @@
 import { ground as terrain } from './world/terrain.js';
 import { weapons, enemies, hostile } from './combat/arsenal.js';
 import { createSpace, clamp, distance, centre } from './combat/space.js';
-import { controlTed } from './combat/player.js';
+import { controlTed, resetMovement } from './combat/player.js';
 import { think } from './combat/ai.js';
 import { contact } from './combat/impact.js';
 import { armaments } from './combat/shots.js';
@@ -27,6 +27,7 @@ const durations = [
   'specialCD',
   'skillCD',
   'dodgeCD',
+  'landing',
   'swingCD',
   'comboTime',
   'suppressed',
@@ -175,6 +176,7 @@ export function createCombat({
   }
   let sequence = 0;
   const player = spawn('ted', 0, 0);
+  resetMovement(player);
   spawn('martin', -2, 1.3);
   spawn('diana', 2.1, 0.8);
   spawn('lara', -3, 3);
@@ -227,17 +229,26 @@ export function createCombat({
 
   function snapshot() {
     return {
-      squad: squad.map((u) =>
-        Object.fromEntries(
+      squad: squad.map((u) => {
+        const data = Object.fromEntries(
           saved.filter((k) => k in u).map((k) => [k, Array.isArray(u[k]) ? u[k].slice() : u[k]])
-        )
-      ),
+        );
+        // Never persist a mid-air position inside intact cover.
+        if (u.vaultPlan) {
+          data.x = u.vaultPlan.startX;
+          data.z = u.vaultPlan.startZ;
+        }
+        return data;
+      }),
       buffs: { ...buffs },
     };
   }
   function restore(s) {
     if (!Array.isArray(s?.squad) || s.squad[0]?.kind !== 'ted') return false;
     for (const k in buffs) buffs[k] = clamp(Math.floor(Number(s.buffs?.[k])) || 0, 0, 100);
+    resetMovement(player);
+    sim.previous = {};
+    sim.usedInteraction = false;
     equip(s.squad[0]);
     refill(true);
     for (const u of squad) {
@@ -378,6 +389,7 @@ export function createCombat({
     });
     if (!u.hp) {
       u.dead = true;
+      if (u === player) resetMovement(u);
       u.warning = u.attack = u.melee = u.speed = 0;
       u.state = 'dead';
       u.windup = null;
@@ -420,6 +432,7 @@ export function createCombat({
 
   function step(dt, input = {}) {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
+    sim.usedInteraction = false;
     const frames = Math.ceil(Math.min(0.25, dt) * 60),
       h = Math.min(0.25, dt) / frames;
     sim.window =
@@ -456,11 +469,12 @@ export function createCombat({
           if (u.dead) continue;
         }
         const x = u.x,
-          z = u.z;
+          z = u.z,
+          vaulting = u.vault > 0;
         if (u === player) controlTed(sim, h, input);
         else think(sim, u, h);
         if (Math.abs(u.pushX) + Math.abs(u.pushZ) > 0.06) {
-          space.move(u, u.pushX * h, u.pushZ * h);
+          if (!vaulting && !u.vault) space.move(u, u.pushX * h, u.pushZ * h);
           u.pushX *= Math.exp(-5 * h);
           u.pushZ *= Math.exp(-5 * h);
         }
@@ -472,6 +486,8 @@ export function createCombat({
         if (
           !u.lift &&
           !u.dodge &&
+          !u.vault &&
+          !u.landing &&
           Math.floor(prev / length) !== Math.floor(u.stride / length) &&
           (u === player || u.spec?.boss || distance(u, player) < 7)
         )
@@ -516,6 +532,7 @@ export function createCombat({
     difficulty,
     random,
     previous: {},
+    usedInteraction: false,
     time: 0,
     window: 0.215,
   };

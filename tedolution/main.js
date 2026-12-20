@@ -207,11 +207,7 @@ function emit(e) {
   if (e.type === 'death' && e.unit.team === 'ted') comms.say(e.unit.kind + 'Down', true);
   if (e.type === 'special' && e.unit === sim.player) comms.say('pulse');
   if (e.type === 'mark') comms.say('mark');
-  if (e.type === 'revive') {
-    sim.player.revive = true;
-    sim.player.interact = 1;
-    comms.say('revive');
-  }
+  if (e.type === 'revive') comms.say('revive');
 }
 function launch(id, restore = null, horde = 0) {
   chapter = id;
@@ -451,7 +447,6 @@ function tick(now) {
     p.pitch = control.pitch;
     p.reverse = i.reverse;
     p.strafe = i.strafe;
-    p.interact = Math.max(0, (p.interact || 0) - dt * 2);
     seconds += realDt < 1 ? realDt : dt;
     elapsed += delta;
     const use = i.interact && !sim.previous.interact && !p.context;

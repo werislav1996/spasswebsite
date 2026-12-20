@@ -8,7 +8,8 @@
 | --- | --- |
 | [arsenal.js](arsenal.js) | Werte, Kombos, eigens beschriebene Rollen und symmetrische Feindschaftsmatrix |
 | [space.js](space.js) | Strahl gegen Quader und Körperzylinder, Hindernisregister in 7-m-Streifen, verschobene Kollisionskörper, lokales A* |
-| [player.js](player.js) | Beschleunigung, Sprung über tiefe Deckungen, Ausweichen, Konter, Zielhaltung, Salven, Ladung, Nachladen und Abschlussangriffe |
+| [player.js](player.js) | Beschleunigung, Ausweichen, Konter, Zielhaltung, Salven, Ladung, Nachladen und Abschlussangriffe |
+| [vault.js](vault.js) | Absprung, Prüfung der gesamten Flugbahn, Stützkontakt und Landung auf dem Gelände |
 | [shots.js](shots.js) | Kamerastrahl und zweite Prüfung von Ted zum Ziel, Schusskegel, Sichtschutz, Geschosse, Feuerflächen und Kettenentladung |
 | [ai.js](ai.js) | Bedrohungswahl, Formationen, Angriffsankündigungen, Flug, Unterstützung, Truppreaktionen und Bossabläufe |
 | [combat.js](../combat.js) | Einheiten, Schadensverteilung, Zustandswechsel, Wiederherstellung, Magazinbestände und Speicherabbild des Trupps |
@@ -16,6 +17,12 @@
 Die Simulation liefert Ereignisse für Ton, HUD und Darstellung. `warn` zeigt eine bevorstehende Aktion an. Bei gesetztem `unit.telegraph` muss Ted ausweichen (`heavy`) oder kann parieren. Die Trefferprüfung erfolgt beim tatsächlichen Kontakt. `shot` enthält den Abschusspunkt und die Zielkoordinaten. `trail` beschreibt ein einzelnes Flugsegment. `hit` und `death` verwenden das Opfer als `unit` und den Angreifer als `target`. `phase`, `mark`, `revive`, `parry`, `evade`, `finisher` und `break` betreffen sichtbare Zustandswechsel.
 
 `snapshot()` kopiert Positionen, Gesundheit, Rüstung, Auswahl, Magazine, Reserven, Wärmesperren, Heilmittel, Granaten, Wiederaufladung, Abschüsse und Verbesserungen. `restore()` nimmt diese Daten für eine neu erzeugte Simulation entgegen. Gegner, Projektile und aktuelle Angriffe werden am Missionskontrollpunkt neu aufgebaut. Die lokale Versionierung und das Speichern der Missionsdaten liegen ausserhalb der Kampfsimulation.
+
+## Ausweichen und Deckung
+
+`controlTed` schliesst eine laufende Bewegung vor der Aktionsprüfung ab. Dadurch gilt die erste freie Eingabe schon an der erreichten Position. `dodgeKind` und die normierte Weltrichtung `rollX/Z` bleiben während des Ausweichens fest. [Teds Pose](../characters.js) berücksichtigt Blickrichtung und Kameraschulter bei der Drehung um die lokale Querachse. Der Kameraanker folgt der simulierten Position.
+
+`planVault` schneidet die Bewegungsgerade mit der um Teds Radius erweiterten Deckung. `space.contact` prüft den Weg einschliesslich Kopffreiheit und Landefläche. Erst hinter der Austrittskante beginnt das Absenken. Bei zerstörter Deckung oder einem neuen Hindernis setzt Ted auf freiem Boden auf oder kehrt entlang der Anlaufspur zurück. `vaultContact` verwendet das Material der Kante. `land` ersetzt am Boden den gewöhnlichen Schrittton. Ein Kontrollpunkt in der Luft speichert den Absprungort. Rolle, Sprung und Konterfenster bleiben flüchtig.
 
 ## Waffen
 
@@ -81,7 +88,7 @@ Gromm kombiniert Ansturm, Stampfer, Rundumschlag und Kanone. Vorax beschwört Ve
 Ab dem Verzeichnis `tedolution/` mit Node 24 ausführen.
 
 ```sh
-node --test --test-isolation=none tests/combat.test.mjs
+node --test tests/combat.test.mjs tests/dodge.test.mjs tests/vault.test.mjs
 node tools/playthrough.mjs --chapter 2
 node tools/playthrough.mjs --chapter 2 --wave 5
 node tools/playthrough.mjs
