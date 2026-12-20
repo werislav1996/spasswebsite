@@ -17170,8 +17170,7 @@ void main() {
     };
   };
   M.dominion = (scene, map, settings) => {
-    const lean =
-      settings.resolution <= 75 || (settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1)) === 0;
+    const lean = M.compactDetail(settings);
     const frames = [],
       staticBuffers = new Map(),
       loader = new T.TextureLoader(),
@@ -18615,8 +18614,7 @@ void main() {
     };
   }
   M.environment = function (scene, map, settings = {}) {
-    const lean =
-      settings.resolution <= 75 || (settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1)) === 0;
+    const lean = M.compactDetail(settings);
     const { id } = map,
       p = palettes[id],
       rand = generator(311 + id),
@@ -22622,13 +22620,19 @@ void main() {
       if (n) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     }
   }
+  M.compactDetail = (settings) => {
+    const detail = settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1);
+    return detail === 0 || (detail !== 2 && settings.resolution <= 75);
+  };
+  M.antialias = (settings) => settings.detail === 2 || !matchMedia('(pointer:coarse)').matches;
   class View {
     constructor(canvas, settings) {
       this.settings = settings;
       this.canvas = canvas;
+      this.antialias = M.antialias(settings);
       const r = (this.r = new T.WebGLRenderer({
         canvas,
-        antialias: !matchMedia('(pointer:coarse)').matches,
+        antialias: this.antialias,
         alpha: true,
         powerPreference: 'high-performance',
       }));
@@ -22726,7 +22730,7 @@ void main() {
       this.reset();
       this.map = map;
       this.game = game;
-      this.compact = this.settings.detail === 0 || this.settings.resolution <= 75;
+      this.compact = M.compactDetail(this.settings);
       this.r.shadowMap.enabled = !this.compact;
       this.r.shadowMap.type = T.PCFSoftShadowMap;
       this.streaks.limit = this.compact ? 160 : this.streaks.slots.length;
@@ -23996,16 +24000,16 @@ void main() {
       document.addEventListener('contextmenu', (e) => {
         if (active()) e.preventDefault();
       });
-      $('game').addEventListener('mousedown', (e) => {
-        if (!active() || this.touch) return;
+      document.addEventListener('mousedown', (e) => {
+        if (e.target !== $('game') || !active() || this.touch) return;
         if (!document.pointerLockElement) this.lock();
         this.press(e.button === 2 ? 'alt' : 'fire');
       });
       document.addEventListener('mouseup', (e) => this.keys.delete(e.button === 2 ? 'alt' : 'fire'));
-      $('game').addEventListener(
+      document.addEventListener(
         'wheel',
         (e) => {
-          if (!active()) return;
+          if (e.target !== $('game') || !active()) return;
           e.preventDefault();
           const a = game().player;
           let w = this.weapon ?? a.weapon;
@@ -24274,9 +24278,10 @@ void main() {
     ['voice', 0, 100],
     ['sfx', 0, 100],
     ['cross', 0, 3],
-    ['detail', 0, 1],
+    ['detail', 0, 2],
   ])
     settings[k] = Math.max(lo, Math.min(hi, settings[k]));
+  if (!Number.isInteger(settings.detail)) settings.detail = matchMedia('(pointer:coarse)').matches ? 0 : 1;
   if (!M.roster[settings.index] || settings.index > 7 + stats.stage) settings.index = 0;
   for (const key of ['skill', 'cupLimit']) {
     if (!Number.isInteger(settings[key]) || !M.skillNames[settings[key]]) settings[key] = key === 'skill' ? 1 : 5;
@@ -24332,15 +24337,46 @@ void main() {
     podium = null,
     openingDuration = 0,
     openingRemaining = 0;
-  try {
-    const canvas = $('game');
-    const antialias = !matchMedia('(pointer:coarse)').matches;
-    if (!canvas.getContext('webgl2', { alpha: true, antialias, powerPreference: 'high-performance' }))
-      throw new Error('WebGL 2 ist nicht verfügbar.');
-    view = new M.View(canvas, settings);
-  } catch (error) {
-    return graphicsError(error);
+  // WebGL attributes are fixed at context creation. Replace the canvas only
+  // between rounds or previews, never while applying the pause menu.
+  function prepareView() {
+    const antialias = M.antialias(settings);
+    if (view && view.antialias === antialias && (settings.detail !== 2 || view.r.getContext().getContextAttributes()?.antialias))
+      return true;
+    const current = $('game');
+    const canvas = view ? current.cloneNode(false) : current;
+    try {
+      const gl = canvas.getContext('webgl2', { alpha: true, antialias, powerPreference: 'high-performance' });
+      if (!gl || (settings.detail === 2 && !gl.getContextAttributes()?.antialias))
+        throw new Error('WebGL 2 oder Kantenglättung ist nicht verfügbar.');
+      const next = new M.View(canvas, settings);
+      if (view) {
+        view.reset();
+        view.r.dispose();
+        view.r.forceContextLoss();
+        current.replaceWith(canvas);
+      }
+      view = next;
+      return true;
+    } catch (error) {
+      if (settings.detail === 2) {
+        $('failure').querySelector('p').textContent =
+          'Ultra benötigt WebGL 2 mit Kantenglättung. Versuche einen anderen Browser oder wähle Kompakt.';
+        const compact = document.createElement('button');
+        compact.className = 'btn';
+        compact.textContent = 'Kompakt starten';
+        compact.onclick = () => {
+          settings.detail = 0;
+          save();
+          location.reload();
+        };
+        $('retry').after(compact);
+      }
+      graphicsError(error);
+      return false;
+    }
   }
+  if (!prepareView()) return;
   const sound = new M.Sound(settings);
   const damageHud = new M.DamageHud($('damage'), settings, sound);
   const feedback = new M.Feedback({
@@ -24643,7 +24679,7 @@ void main() {
       row('Wippen', check('bob')) +
       row('Ruhige Trefferanzeige', check('calmDamage')) +
       (small ? '' : row('Schadenszahlen', check('damageNumbers'))) +
-      choice('Details · nächste Runde', 'detail', ['Kompakt', 'Hohe Details'], settings.detail) +
+      choice('Details · nächste Runde', 'detail', ['Kompakt', 'Hohe Details', 'Ultra'], settings.detail) +
       (small
         ? ''
         : row('Y invertieren', check('invert')) +
@@ -24968,6 +25004,7 @@ void main() {
     const expand = advanced && !document.querySelector('.panelAdvanced');
     const offset = same ? $('content').querySelector('.columns')?.scrollTop || 0 : 0;
     const isMap = ['quick', 'atlas', 'tournament'].includes(k);
+    if ((isMap || k === 'actor' || k === 'weapon') && !prepareView()) return;
     const o = k === 'tournament' ? tournamentOptions() : cfg;
     const reuse = isMap && preview && view.updateMap && !view.game && view.map.id === o.map;
     if (!reuse) {
@@ -25316,14 +25353,15 @@ void main() {
       hideOpening();
     }
   });
-  $('game').addEventListener('pointerdown', (e) => {
-    if (openingRemaining && !paused && e.pointerType === 'mouse') {
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target === $('game') && openingRemaining && !paused && e.pointerType === 'mouse') {
       e.preventDefault();
       hideOpening();
     }
   });
   function begin(fast = false) {
     releasePodium();
+    if (!prepareView()) return;
     feedback.reset();
     damageHud.reset();
     preview = false;

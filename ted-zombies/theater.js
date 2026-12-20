@@ -419,7 +419,7 @@ function skyline(scene){
 function atmosphere(world,scene){
   const horizon=skyline(scene);horizon.renderOrder=-2;
   const key=world.keyLight=new T.SpotLight('#ffd593',34,17,.97,.61,1.5);
-  key.castShadow=!matchMedia('(pointer:coarse)').matches;key.shadow.mapSize.set(512,512);
+  key.castShadow=world.autoShadows;key.shadow.mapSize.set(512,512);
   key.shadow.bias=-.00045;key.shadow.normalBias=.026;key.shadow.camera.near=.24;
   scene.add(key,key.target);
   const fill=world.fillLight=new T.PointLight('#6995c4',9,10,1.7);scene.add(fill);
@@ -3609,8 +3609,12 @@ const debris={
 };
 class Theater{
   constructor(canvas){
-    this.display=R.createDisplay(canvas,{antialias:!matchMedia('(pointer:coarse)').matches,alpha:false,powerPreference:'high-performance'});
+    // WebGL legt die Kantenglättung beim ersten Kontext fest. Auch ein
+    // laufendes Touch-Spiel muss ohne Austausch von Szene und Leinwand umschalten können.
+    this.autoShadows=!matchMedia('(pointer:coarse)').matches;
+    this.display=R.createDisplay(canvas,{antialias:true,alpha:false,powerPreference:'high-performance'});
     const ren=this.renderer=this.display.renderer;
+    this.antialias=!!ren.getContext().getContextAttributes()?.antialias;
     this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(70,1,.035,92);
     const cam=this.camera;cam.rotation.order='YXZ';this.scene.add(cam);
     const scene=this.scene;scene.background=new T.Color('#142636');scene.fog=new T.FogExp2('#182734',.054);
@@ -3639,7 +3643,7 @@ class Theater{
     const rimLight=new T.DirectionalLight('#93bfe5',2.4);rimLight.position.set(1.4,2,-3.2);this.hands.add(rimLight);
     this.flare=new T.PointLight('#ffac59',0,1.7,1);this.hands.add(this.flare);
     this.flare.position.set(.1,.034,-.78);
-    this.prop=R.collection().prop;this.tick=0;this.quality=.92;
+    this.prop=R.collection().prop;this.tick=0;this.quality=this.autoQuality=.92;this.ultra=false;
     this.visibleRooms=new Set();this.visibleGates=new Set();this.links=rooms.map((_,r)=>gates.filter(g=>g.r===r));
     this.halls=rooms.map((_,i)=>buildRoom(this,i));
     this.passages=R.floor.corridors.map(g=>buildPassage(this,g));
@@ -3655,6 +3659,15 @@ class Theater{
     this.snow=new T.Points(flakes,new T.PointsMaterial({size:.046,color:0xc6efff,transparent:true,depthWrite:false}));
     this.snow.frustumCulled=false;scene.add(this.snow);
     this.snowSeeds=arr;
+    this.resize();
+  }
+  setQuality(profile){
+    const ultra=profile==='ultra';
+    if(ultra===this.ultra)return;
+    this.ultra=ultra;
+    this.quality=ultra?1:this.autoQuality;
+    this.keyLight.castShadow=ultra||this.autoShadows;
+    this.renderer.shadowMap.enabled=this.keyLight.castShadow&&this.quality>.66;
     this.resize();
   }
   resize(){
@@ -4105,11 +4118,12 @@ class Theater{
       if(a.t<=0)this.retire(a)
     }
     this.fx=this.fx.filter(a=>a.t>0);
-    if(++this.tick%110===0){
+    if(!this.ultra&&++this.tick%110===0){
       const old=this.quality;
       if(this.average>.038)this.quality=Math.max(.52,old-.14);
       else if(this.average<.02)this.quality=Math.min(1,old+.08);
       if(old!==this.quality){
+        this.autoQuality=this.quality;
         this.resize();
         this.renderer.shadowMap.enabled=this.keyLight.castShadow&&this.quality>.66;
       }
@@ -4119,7 +4133,7 @@ class Theater{
     if(down<.9&&curtain<.25)this.renderer.render(this.hands,this.handCam);
     this.renderer.autoClear=true;
     this.display.present();
-    this.average=(this.average||.016)*.96+dt*.04;
+    if(!this.ultra)this.average=(this.average||.016)*.96+dt*.04;
   }
 }
 let collection;

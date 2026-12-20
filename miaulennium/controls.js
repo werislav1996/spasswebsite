@@ -81,16 +81,16 @@
       document.addEventListener('contextmenu', (e) => {
         if (active()) e.preventDefault();
       });
-      $('game').addEventListener('mousedown', (e) => {
-        if (!active() || this.touch) return;
+      document.addEventListener('mousedown', (e) => {
+        if (e.target !== $('game') || !active() || this.touch) return;
         if (!document.pointerLockElement) this.lock();
         this.press(e.button === 2 ? 'alt' : 'fire');
       });
       document.addEventListener('mouseup', (e) => this.keys.delete(e.button === 2 ? 'alt' : 'fire'));
-      $('game').addEventListener(
+      document.addEventListener(
         'wheel',
         (e) => {
-          if (!active()) return;
+          if (e.target !== $('game') || !active()) return;
           e.preventDefault();
           const a = game().player;
           let w = this.weapon ?? a.weapon;

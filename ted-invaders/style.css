@@ -91,3 +91,15 @@ kbd{background:#12162d;border:1px solid #4e5678;border-bottom:3px solid #41456a;
  #pause{grid-column:span 2;width:100%}
 }
 @media(prefers-reduced-motion:reduce){.glass{display:none}}
+
+/* Das Originalraster bleibt in beiden Profilen gleich. Die Wahl liegt ausserhalb des Spielfelds. */
+.actions #ultra{width:64px;font-size:12px;letter-spacing:.04em}
+#ultra[aria-pressed=true]{color:#11132e;background:var(--ice);box-shadow:0 3px #227a78}
+@media(max-width:520px) and (orientation:portrait){
+  :root{--head:max(108px,calc(env(safe-area-inset-top) + 98px))}
+  #variant{position:absolute;top:49px;left:0;right:0}
+  #variant button{flex:1}
+}
+@media(max-height:570px) and (orientation:landscape){
+  .actions #ultra{position:absolute;left:0;top:49px}
+}

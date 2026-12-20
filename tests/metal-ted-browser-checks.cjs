@@ -154,7 +154,42 @@ async function finishVia(page, mission, route) {
   return page.innerText('#resultStory');
 }
 
+async function ultraProfile(page) {
+  const caps = await page.evaluate(() => {
+    const a = __METAL_APP__, r = a.renderer;
+    const sample = () => {
+      r.event({ type: 'start' });
+      for (let i = 0; i < 32; i++) r.event({ type: 'explosion', x: 80 + i, y: 250, size: 130 });
+      return [r.dpr, r.particles.length, r.bursts.length];
+    };
+    const before = sample();
+    a.options();
+    document.getElementById('ultraSetting').click();
+    const after = sample();
+    return [before, after, a.prefs.quality, a.prefs.reducedMotion, a.prefs.autoFire];
+  });
+  assert.deepEqual(caps[0], [1, 260, 28]);
+  assert.deepEqual(caps[1], caps[0]);
+  assert.equal(caps[2], 'ultra');
+  await page.reload();
+  await page.evaluate(() => __METAL_APP__.ready);
+  const loaded = await page.evaluate(() => {
+    const a = __METAL_APP__;
+    a.options();
+    const flag = document.getElementById('ultraSetting'), saved = flag.checked;
+    flag.click();
+    a.closeOptions();
+    return [saved, a.prefs.quality, a.prefs.reducedMotion, a.prefs.autoFire];
+  });
+  assert.deepEqual(loaded, [true, 'standard', caps[3], caps[4]]);
+}
+
 module.exports = async function checks(open, snap) {
+  for (const touch of [false, true]) {
+    const page = await open(844, 390, touch);
+    await ultraProfile(page);
+    await page.close();
+  }
   const desktop = await open(1360, 840, false, false);
   await frameComparison(desktop);
   if (process.env.METAL_FULL_FRAMES) await campaignFrames(desktop);

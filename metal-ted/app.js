@@ -51,6 +51,8 @@
   const prefs = {
     autoFire: typeof stored.autoFire === 'boolean' ? stored.autoFire : touch,
     assist: stored.assist !== false,
+    // Beide Profile nutzen bereits die vollen Canvas- und Partikelgrenzen.
+    quality: stored.quality === 'ultra' ? 'ultra' : 'standard',
     reducedMotion:
       typeof stored.reducedMotion === 'boolean' ? stored.reducedMotion : media('(prefers-reduced-motion: reduce)'),
     voices: stored.voices === true,
@@ -423,6 +425,7 @@
     document.body.classList.toggle('calm', prefs.reducedMotion);
     $('autoFireSetting').checked = prefs.autoFire;
     $('assistSetting').checked = prefs.assist;
+    $('ultraSetting').checked = prefs.quality === 'ultra';
     $('motionSetting').checked = prefs.reducedMotion;
     $('voicesSetting').checked = prefs.voices;
     $('musicSetting').value = Math.round(prefs.music * 100);
@@ -1178,6 +1181,10 @@
     $('selectStart').addEventListener('click', () => start());
     $('selectBack').addEventListener('click', () => menu('title'));
     $('optionsBack').addEventListener('click', closeOptions);
+    $('ultraSetting').addEventListener('change', (e) => {
+      prefs.quality = e.target.checked ? 'ultra' : 'standard';
+      save();
+    });
     $('pauseButton').addEventListener('click', pause);
     $('resumeButton').addEventListener('click', resume);
     $('pauseOptions').addEventListener('click', () => options('pause'));

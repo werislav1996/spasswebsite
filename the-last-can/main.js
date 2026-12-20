@@ -38,7 +38,7 @@ function applySettings(){
   opts={...defaults}
   for(const [k,val] of Object.entries(p.settings)){
     if(typeof val!==typeof defaults[k])continue
-    if(k==='quality'&&!['auto','low','medium','high'].includes(val))continue
+    if(k==='quality'&&!['auto','low','medium','high','ultra'].includes(val))continue
     opts[k]=typeof val==='number'?clamp(val,k==='size'?.8:k==='opacity'?.3:0,k==='size'?1.4:1):val
   }
   const style=document.documentElement.style

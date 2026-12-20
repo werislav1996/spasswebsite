@@ -24,10 +24,14 @@ function write(k,v){
  }catch{return false}
 }
 const prefs=MC.Kit.prefs;
+// Nur die Darstellung speichern. Ein Profilwechsel berührt weder Mission noch Ausrüstung.
+prefs.ultra=false;
+prefs.manualParticles=prefs.particles;
 for(const [name,val] of Object.entries(read('.presentation')||{})){
  if(Object.hasOwn(prefs,name)&&typeof prefs[name]===typeof val&&
-   (typeof val==='boolean'||Number.isFinite(val)&&val>=0&&val<=({volume:1,map:3,particles:2})[name]))prefs[name]=val
+   (typeof val==='boolean'||Number.isFinite(val)&&val>=0&&val<=({volume:1,map:3,particles:2,manualParticles:2})[name]))prefs[name]=val
 }
+if(prefs.particles!==2)prefs.ultra=false;
 const radios=MC.Voices.stations, weather=['Tageslauf','Regen','Tag','Nebel','Gewitter','Nacht','Winter'];
 const keys=new Set(),pad={x:0,y:0,aim:null},buttons={};
 let mouse=null,modal='',edge={},pointer=null,last=0,bank=0,mapTime=0,active=0,items=[];
@@ -577,11 +581,23 @@ function inventory(){
  wheel=MC.KitWheel.open($('choices'),game,resume)
 }
 function presentation(){
- const flip=(k,list)=>()=>{prefs[k]=list[(list.indexOf(prefs[k])+1)%list.length];write('.presentation',prefs);presentation()};
+ const apply=()=>{write('.presentation',prefs);presentation()};
+ const flip=(k,list)=>()=>{
+   prefs[k]=list[(list.indexOf(prefs[k])+1)%list.length];
+   if(k==='particles')prefs.ultra=false;
+   apply()
+ };
+ const switchProfile=()=>{
+   if(!prefs.ultra)prefs.manualParticles=prefs.particles;
+   prefs.ultra=!prefs.ultra;
+   prefs.particles=prefs.ultra?2:prefs.manualParticles;
+   apply()
+ };
  const toggle=(k,text)=>[text+' · '+(prefs[k]?'Ein':'Aus'),flip(k,[false,true])];
- dialog('presentation','Martin City   /   Optionen','Bild & Effekte','Die Einstellungen gelten auch für die freie Fahrt.',
+ dialog('presentation','Martin City   /   Optionen','Bild & Effekte','Ultra zeigt alle Kampfpartikel. Lichtimpulse und Kamerawackeln bleiben separat einstellbar.',
  [['Auswahlrad · '+(prefs.slow?'Zeitlupe':'Pause'),flip('slow',[false,true])],toggle('shake','Kamerawackeln'),
- toggle('glare','Lichtimpulse'),['Partikel · '+['Minimal','Weniger','Voll'][prefs.particles],flip('particles',[0,1,2])],
+ toggle('glare','Lichtimpulse'),
+ ['Grafik · '+(prefs.ultra?'Ultra':'Individuell'),switchProfile],['Partikel · '+['Minimal','Weniger','Voll'][prefs.particles],flip('particles',[0,1,2])],
  ['Ausrüstungston · '+Math.round(prefs.volume*100)+' %',flip('volume',[0,.25,.5,.75,1])],
  toggle('subtitles','Kommentare einblenden'),[sound.muted?'Ton einschalten':'Ton ausschalten',()=>{toggleSound();presentation()}],['Zurück',game.s.mode==='menu'?menu:pause]])
 }
@@ -592,7 +608,7 @@ function pause(){
  [['Weiter',resume],...(!room&&(s.call||MC.Calls.available(s))?[[s.call?'Telefonauftrag verwalten':'Telefonaufträge',calls]]:[]),
  ['Karriere & Besitz',career],['Missionsübersicht',()=>overview(false)],['Statistiken',()=>overview(true)],...(!room&&(s.work||MC.Work.ready(s))?[[s.work?'Aktiver Auftrag':'Umland · '+s.assets.regional.length+' / 6',()=>regionJobs()]]:[]),...(!room&&!MC.Outings.busy(s)?[['Stadttouren · '+s.assets.outings.length+' / 4',trips]]:[]),...(!room?[['Altstadt · '+s.assets.tours.length+' / 3',excursions]]:[]),['Stadtplan',cityMap],['Stadtführer',atlas],['Bild & Effekte',presentation],['Spielanleitung',guide],
  [sound.muted?'Ton einschalten':'Ton ausschalten',()=>{toggleSound();pause()}],
- ['Licht · '+weather[s.weather],()=>{s.weather=(s.weather+1)%weather.length;write('.weather',s.weather);pause()}],
+ ['Bild & Effekte',presentation],['Licht · '+weather[s.weather],()=>{s.weather=(s.weather+1)%weather.length;write('.weather',s.weather);pause()}],
  ...(s.night.active?[['Nachtschicht wiederholen',()=>{N.retry(game);if(room)leaveRoom();else resume()}],['Nachtschicht abbrechen',()=>{N.abort(game);resume()}]]:[]),
  ...(s.job||s.contract?[['Nebenjob abbrechen',()=>{X.stopJob(game);resume()}]]:[]),
  ...(!s.freePlay?[['Zum Kontrollpunkt',()=>{game.restore();if(room)leaveRoom();else resume()}]]:[]),['Hauptmenü',menu]])

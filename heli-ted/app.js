@@ -93,6 +93,7 @@
     music: true,
     voice: true,
     assist: true,
+    ultra: false,
     shake: !matchMedia('(prefers-reduced-motion: reduce)').matches,
     ...saved.settings,
   };
@@ -485,6 +486,10 @@
         toggle('voice', 'Funksprüche') +
         toggle('assist', 'Zielhilfe am Stick') +
         toggle('shake', 'Kamerawackeln') +
+        // Both profiles share the original renderer, including all weapon trails.
+        '<div class="line"><span>Grafikprofil</span>' +
+        btn('toggle', settings.ultra ? 'Ultra' : 'Standard', '', '', 'data-setting="ultra"') +
+        '</div>' +
         '</div><div><h3>Steuerung</h3>' +
         guide() +
         '</div></div>',
@@ -698,7 +703,7 @@
         break;
       case 'toggle':
         settings[b.dataset.setting] = !settings[b.dataset.setting];
-        sound.volume();
+        if (b.dataset.setting !== 'ultra') sound.volume();
         save();
         options();
         break;

@@ -12,12 +12,14 @@
    let scene,map,world,models,geometry,doorState;
    // Ein allgemeiner Funkspruch darf die gerade eingeblendete Gefahr nicht verdrängen.
    const priority={grab:4,help:4,warning:3,marked:2,alarm:2,fallen:2};
-   let width=0,height=0,ratio=1,lastEvent=0,walk=0,hit=0,tilt=0,shotLight=0,speech=null,sayUntil=0,record=0;
+   let width=0,height=0,ratio=1,lastEvent=0,walk=0,hit=0,tilt=0,shotAt=-Infinity,speech=null,sayUntil=0,record=0;
    let count=0,windowTime=0,adapt=1,wasHelping=false;
    renderer.autoClear=false;
    function resize(){
-     const limit=options.quality==='low'?.68:options.quality==='high'?1.4:adapt;
-     const scale=Math.min(devicePixelRatio,limit,Math.sqrt((mobile?1400000:2800000)/(innerWidth*innerHeight)));
+     const ultra=options.quality==='ultra';
+     const limit=options.quality==='low'?.68:ultra||options.quality==='high'?1.4:adapt;
+     const budget=mobile&&!ultra?1400000:2800000;
+     const scale=Math.min(devicePixelRatio,limit,Math.sqrt(budget/(innerWidth*innerHeight)));
      if(width===innerWidth&&height===innerHeight&&ratio===scale)return;
      width=innerWidth;height=innerHeight;ratio=scale;
      renderer.setSize(Math.round(width*ratio),Math.round(height*ratio),false);
@@ -35,14 +37,14 @@
      world=L.world(scene,map,options);
      doorState={stage:s.stage,open:s.open,scene:s.scene};geometry=L.nav(map,doorState);
      models=L.models(scene,camera,geometry.sight,{floor:map.floor,free:geometry.free,zoneAt:map.zoneAt,ray:geometry.ray});
-     lastEvent=walk=hit=tilt=shotLight=sayUntil=record=0;
+     lastEvent=walk=hit=tilt=sayUntil=record=0;shotAt=-Infinity;
      count=windowTime=0;adapt=mobile?.86:1;speech=null;wasHelping=false;resize();
    }
    // Der Cursor gehört zum Raum und zum aktuellen Kapitel. Beim Wiedereinstieg
    // erhalten alle Effektkanäle denselben Stand, auch bei noch sichtbarem flash.
    function skipEvents(s){
      lastEvent=s.events?.at(-1)?.id??0;
-     shotLight=tilt=hit=sayUntil=record=0;
+     shotAt=-Infinity;tilt=hit=sayUntil=record=0;
      speech=null;
      models?.skipEvents(s);
    }
@@ -134,7 +136,7 @@
            speech=e;sayUntil=until;
          }
        }
-       if(e.kind==='shot'&&e.who===p.id)shotLight=Math.max(0,.061-(s.time-(e.time??s.time)));
+       if(e.kind==='shot'&&e.who===p.id)shotAt=e.time??s.time;
        if(e.who===hero){
          if(e.kind==='blood')hit=.16;
          if(e.kind==='hit')tilt=.05;
@@ -161,6 +163,9 @@
      light.target.position.copy(camera.position).addScaledVector(temp,14);
      light.intensity=p.light?86:0;
      flash.position.copy(camera.position).addScaledVector(temp,.7);
+     // Derselbe Simulationszeitpunkt ergibt auch bei mehreren Renderbildern
+     // pro Netzpaket denselben Lichtimpuls. skipEvents verwirft alte Schüsse.
+     const shotLight=Math.max(0,.061-Math.max(0,s.time-shotAt));
      flash.intensity=shotLight*(motion?77:32);
      world.update(s,camera,dt,!!p.light);
      models.update(s,p.id,dt,motion);
@@ -185,7 +190,7 @@
          {viewer:p,yaw:aim.yaw,motion,scene:map.scene,danger:danger&&call!==danger?danger:null});
        record=s.time+1/45;
      }
-     shotLight=Math.max(0,shotLight-dt);tilt*=Math.exp(-13*dt);hit=Math.max(0,hit-dt);
+     tilt*=Math.exp(-13*dt);hit=Math.max(0,hit-dt);
      return events;
    }
    return {load,draw,departure,dispose,renderer,camera,skipEvents,sight};

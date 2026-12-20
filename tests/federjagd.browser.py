@@ -24,8 +24,9 @@ def wait(page, expr):
     page.wait_for_function(f"() => {{const q={QA}, g=q?.engine;return ({expr})}}")
 
 
-def open_game(browser, width, height, errors, init=None, *, timed=False):
-    touch = width < 1000
+def open_game(browser, width, height, errors, init=None, *, timed=False, touch=None):
+    if touch is None:
+        touch = width < 1000
     page = browser.new_page(viewport=dict(width=width, height=height), has_touch=touch, is_mobile=touch)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -447,12 +448,31 @@ def saves(browser, errors):
     print("Legacy, malformed, blocked storage and visibility change passed")
 
 
+def ultra_profiles(browser, errors):
+    for width in [699, 700]:
+        for touch in [False, True]:
+            page = open_game(browser, width, 390, errors, touch=touch)
+            for start, expected in [("#start-classic", False), ("#start", True), ("#start-classic", False)]:
+                page.click(start)
+                page.click("#pause")
+                assert page.locator("#ultra").is_checked() == expected
+                before = check(page, "[g.reducedMotion, g.shots, g.score, g.camera, g.remaining, g.ammo]")
+                page.locator("#ultra").click()
+                assert before == check(page, "[g.reducedMotion, g.shots, g.score, g.camera, g.remaining, g.ammo]")
+                assert page.evaluate("JSON.parse(localStorage.getItem('federjagd.v1.ultra'))") != expected
+                page.reload()
+                wait(page, "q?.ready")
+            page.close()
+    print("Shared Ultra preference, reload, pause, 699/700 px, mouse and touch passed")
+
+
 def main():
     errors = []
     with ThreadingHTTPServer(("127.0.0.1", 8103), Site) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(channel="chrome")
         try:
+            ultra_profiles(browser, errors)
             timed_inputs(browser, errors)
             desktop(browser, errors)
             mobile(browser, 390, 844, errors)

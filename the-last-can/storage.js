@@ -47,7 +47,7 @@ function settings(obj){
   check(plain(obj),'Einstellungen')
   for(const [k,v] of Object.entries(obj)){
     if(switches.includes(k))check(bool(v),'Schalter')
-    else if(k==='quality')check(['auto','low','medium','high'].includes(v),'Grafik')
+    else if(k==='quality')check(['auto','low','medium','high','ultra'].includes(v),'Grafik')
     else if(k==='size')check(num(v)&&v>=.8&&v<=1.4,'Steuergrösse')
     else if(k==='opacity')check(num(v)&&v>=.3&&v<=1,'Deckkraft')
     else check(volume.includes(k)&&pos(v)&&v<=1,'Lautstärke')

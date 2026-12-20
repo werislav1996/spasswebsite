@@ -43,8 +43,11 @@
       menuTime = 0,
       lastBlast = 0;
     const actorPaint = ST.weathered(-1, 'actor');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    // Der dynamische Startwert darf die feste Detailstufe nicht verkürzen.
+    const detailRatio = () => settings.quality >= 2 ? 1.6 : settings.quality === 1 ? 1 : ratio;
     function resize() {
-      r.setPixelRatio(Math.min(devicePixelRatio, settings.quality === 2 ? 1.6 : settings.quality === 1 ? 1 : ratio));
+      r.setPixelRatio(Math.min(devicePixelRatio, detailRatio()));
       r.setSize(innerWidth, innerHeight, false);
       eye.aspect = cam.aspect = innerWidth / innerHeight;
       cam.updateProjectionMatrix();
@@ -89,7 +92,7 @@
       bounds.radius = Math.max(w * 2.4, h * 1.66);
       if (!frustum.intersectsSphere(bounds)) return;
       const d = ST.dist(g.p, e),
-        far = !e.t.boss && d > (ratio < 0.95 ? 19 : 32),
+        far = !e.t.boss && d > (settings.quality < 2 && ratio < 0.95 ? 19 : 32),
         key = e.id + (far ? ST.types.length : 0);
       let list = buckets.get(key);
       if (!list) {
@@ -375,7 +378,7 @@
         gun = guns.get(id);
         hand.add(gun);
       }
-      ST.weaponPose(gun, g, dt, eye.aspect, settings.motion);
+      ST.weaponPose(gun, g, dt, eye.aspect, settings.motion && !reducedMotion.matches);
       viewFx.tick(gun, g, dt);
       // Match the eye camera's projected muzzle to the world lens for tracer origins.
       const unit = gun.userData.units.find((u) => u.side === p.hand) || gun.userData.units[0];
@@ -398,7 +401,7 @@
         p = g?.p;
       if (g) {
         shake *= Math.exp(-dt * 12);
-        const motion = settings.motion ? 1 : 0;
+        const motion = settings.motion && !reducedMotion.matches ? 1 : 0;
         cam.position.set(p.x, p.y + 0.037 * Math.sin(p.stride * 2) * p.moving * motion, p.z);
         cam.rotation.set(p.pitch + motion * (p.kick * 0.011 + shake * 0.018), -p.yaw, shake * 0.02 * motion, 'YXZ');
         zoom += ((p.zoom ? 1 : 0) - zoom) * (1 - Math.exp(-dt * 24));

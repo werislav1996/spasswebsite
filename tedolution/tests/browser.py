@@ -73,6 +73,9 @@ def test_release(s):
     s.add_init_script("HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.reject(new Error('test'))")
     s.evaluate("()=>{HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.reject(new Error('test'))}")
     click(s,"settings")
+    assert s.locator('#quality').input_value()=='-1'
+    s.select_option('#quality','3')
+    assert saved(s)['options']['quality']==3
     s.locator("input#damage").check()
     assert saved(s)['options']['damage']
     click(s,"layout")
@@ -91,6 +94,8 @@ def test_release(s):
     assert list(positions)==['fire'] and abs(positions['fire'][0]-66.47)<1
     s.reload()
     click(s,'settings')
+    assert s.locator('#quality').input_value()=='3'
+    s.select_option('#quality','-1')
     click(s,'layout')
     box=fire.bounding_box()
     assert abs(box['x']+box['width']/2-908)<2 and abs(box['y']+box['height']/2-445)<2
@@ -352,6 +357,28 @@ def test_touch(s):
     send('touchEnd',[])
     print("Verschobene Feuertaste im laufenden Spiel per Touch ausgelöst")
 
+def test_quality(s):
+    s.goto(base+'tedolution/?dev&chapter=1')
+    s.wait_for_function("window.ted?.sim?.time>.1")
+    result=s.evaluate("""()=>{
+        const {engine:e,data:{options:o}}=ted, out=[e.quality];
+        // Build the next district in Automatic before committing the change.
+        const idle=window.requestIdleCallback;
+        window.requestIdleCallback=fn=>fn();
+        try{e.prepare(2)}finally{window.requestIdleCallback=idle}
+        o.quality=3;ted.launch(2);
+        const light=e.world.root.children.find(v=>v.isDirectionalLight&&v.castShadow);
+        out.push(e.quality,e.scale,light.shadow.mapSize.x,light.shadow.autoUpdate);
+        const world=e.world;
+        ted.launch(2);
+        out.push(e.world===world,e.quality,e.scale);
+        o.quality=0;ted.launch(2);
+        out.push(e.quality,e.renderer.shadowMap.enabled);
+        return out;
+    }""")
+    assert result==[1,3,1,2048,True,True,3,1,0,False],result
+    print("Touch · vorbereitete Welt, Ultra, Wiedereinstieg und Niedrig",result)
+
 def benchmark(s):
     s.goto(base+'tedolution/?dev&chapter=1')
     s.wait_for_function("window.ted?.sim?.time>.1")
@@ -416,6 +443,7 @@ with sync_playwright() as pw:
             s.close()
             s=page(browser,True)
             test_touch(s)
+            test_quality(s)
     finally:
         print("Browserfehler",errors)
         browser.close()

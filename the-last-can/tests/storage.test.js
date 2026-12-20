@@ -32,6 +32,14 @@ function roundTrip(p){
   return restored
 }
 
+test('Ultra lässt Wetter, Blitzschutz, Partikel und Kamerawackeln unabhängig',()=>{
+  const p=profile()
+  for(const quality of ['auto','low','medium','high','ultra']){
+    p.settings={quality,weather:false,flash:false,particles:true,shake:false}
+    assert.deepEqual(snapshot(p).settings,p.settings)
+  }
+})
+
 test('Alte Profile behalten Fortschritt und wechseln nur einmal auf Version 2',()=>{
   const p=snapshot({version:1,cans:87,research:[0,1,10],maps:[0,2],chars:[0,1,3],settings:{master:.75,auto:false}})
   assert.equal(p.version,2)

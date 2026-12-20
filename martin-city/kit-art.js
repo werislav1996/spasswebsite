@@ -107,7 +107,7 @@ function scenery(g,v,s){
  }
 }
 function effects(g,v,s){
- const {box,line,dot}=paint(g),t=v.still?0:s.time,detail=v.lowDetail||v.still?0:K.prefs.particles;
+ const {box,line,dot}=paint(g),t=v.still?0:s.time,detail=v.still||(v.lowDetail&&!K.prefs.ultra)?0:K.prefs.particles;
  const wind=9+(v.wet||0)*14;
  for(const p of s.marks){
    if(!S.visible(s,p)||!v.visible(p.x,p.y,185))continue;

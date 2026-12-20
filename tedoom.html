@@ -509,7 +509,7 @@ body.touch #currentObjective{color:#ffe6af;text-shadow:1px 2px #000}
       </div>
     </section>
     <section id="filesScreen" class="overlay" aria-labelledby="fileTitle" hidden>
-      <div class="panel"><h2 id="fileTitle"></h2><p id="fileStatus" role="status"></p><div id="entries"></div><fieldset hidden id="options" class="settings"><legend>OPTIONEN</legend><label for="musicVolume"><span>Musik</span><input id="musicVolume" type="range" min="0" max="100" step="1" value="38" aria-label="Musiklautstärke"></label><label for="sfxVolume"><span>Effekte</span><input id="sfxVolume" type="range" min="0" max="100" step="1" value="75" aria-label="Effektlautstärke"></label><label for="controlPreset"><span>Tasten</span><select id="controlPreset"><option value="modern">WASD + Maus</option><option value="classic">Klassisch · Pfeile + Strg</option></select></label><label for="crosshairSetting" class="check-setting"><input id="crosshairSetting" type="checkbox"><span>Kleines Fadenkreuz</span></label><label for="touchToggle" class="check-setting"><input id="touchToggle" type="checkbox"><span>Touchsteuerung anzeigen</span></label><label for="reducedMotion" class="check-setting"><input id="reducedMotion" type="checkbox"><span>Weniger Wackeln &amp; Blitze</span></label><label class="check-setting"><input id="pistol" type="checkbox"><span>Pistol Start · vor Spielbeginn</span></label>
+      <div class="panel"><h2 id="fileTitle"></h2><p id="fileStatus" role="status"></p><div id="entries"></div><fieldset hidden id="options" class="settings"><legend>OPTIONEN</legend><label for="musicVolume"><span>Musik</span><input id="musicVolume" type="range" min="0" max="100" step="1" value="38" aria-label="Musiklautstärke"></label><label for="sfxVolume"><span>Effekte</span><input id="sfxVolume" type="range" min="0" max="100" step="1" value="75" aria-label="Effektlautstärke"></label><label for="quality"><span>Bildqualität</span><select id="quality"><option value="auto">Automatisch</option><option value="ultra">Ultra</option></select></label><label for="controlPreset"><span>Tasten</span><select id="controlPreset"><option value="modern">WASD + Maus</option><option value="classic">Klassisch · Pfeile + Strg</option></select></label><label for="crosshairSetting" class="check-setting"><input id="crosshairSetting" type="checkbox"><span>Kleines Fadenkreuz</span></label><label for="touchToggle" class="check-setting"><input id="touchToggle" type="checkbox"><span>Touchsteuerung anzeigen</span></label><label for="reducedMotion" class="check-setting"><input id="reducedMotion" type="checkbox"><span>Weniger Wackeln &amp; Blitze</span></label><label class="check-setting"><input id="pistol" type="checkbox"><span>Pistol Start · vor Spielbeginn</span></label>
         <label class="check-setting"><input id="unlimited" type="checkbox"><span>Unbegrenzter Sägensprit</span></label></fieldset>
         <button id="closeFiles" class="menu-choice">ZURÜCK</button></div>
     </section>
@@ -619,12 +619,22 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       return portrait;
     }
 
+    setQuality(value){
+      const quality=value==='ultra'?'ultra':'auto';
+      if(this.quality===quality)return;
+      this.quality=quality;
+      this.combatBudget=this.sampleTime=this.sampleFrames=this.quietTime=0;
+      this.resize(this.displayWidth,this.displayHeight);
+    }
     resize(w,h,dpr=1){
       this.displayWidth=Math.max(1,num(w,960));this.displayHeight=Math.max(1,num(h,540));
       // A deliberate retro render budget; DOM HUD/portrait remain independent and sharp.
-      const maxW=Math.min(this.displayWidth<850?400:512,this.combatBudget||512);
+      const ultra=this.quality==='ultra',aspect=this.displayWidth/this.displayHeight;
+      const maxW=ultra?512:Math.min(this.displayWidth<850?400:512,this.combatBudget||512);
       this.width=Math.max(240,Math.min(maxW,Math.round(this.displayWidth*.75/2)*2));
-      this.height=Math.max(140,Math.min(720,Math.round(this.width*this.displayHeight/this.displayWidth)));
+      // Keep the projection proportional even when the portrait buffer reaches 720 rows.
+      if(ultra)this.width=Math.min(this.width,Math.max(2,Math.floor(360*aspect)*2));
+      this.height=Math.max(ultra?1:140,Math.min(720,Math.round(this.width/aspect)));
       this.canvas.width=this.width;this.canvas.height=this.height;this.g.imageSmoothingEnabled=false;
       this.floorImage=this.g.createImageData(this.width,this.height);this.zBuffer=new Float32Array(this.width);this.depthPixels=new Float32Array(this.width*this.height);this.fov=0;this.half=this.height*.5;this.rowDistance=new Float32Array(this.height);this.setViewFov(FOV);
       return{width:this.width,height:this.height};
@@ -632,6 +642,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     // Change only the world raster during sustained slow fights. The DOM,
     // input, projection ratio and the 320 x 32 status bar are independent.
     monitorCombat(state,elapsed){
+      if(this.quality==='ultra')return;
       if(this.budgetMap!==state.map){
         this.budgetMap=state.map;this.sampleTime=0;this.sampleFrames=0;this.quietTime=0;
         if(this.combatBudget){this.combatBudget=0;this.resize(this.displayWidth,this.displayHeight);}
@@ -2428,6 +2439,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
   const settings = {
     music: Number.isFinite(saved.music) ? clamp(saved.music,0,1) : .38,
     sfx: Number.isFinite(saved.sfx) ? clamp(saved.sfx,0,1) : .75,
+    quality: saved.quality === 'ultra' ? 'ultra' : 'auto',
     controls: saved.controls === 'classic' ? 'classic' : 'modern',
     difficulty:Object.hasOwn(skills,saved.difficulty)?saved.difficulty:'normal',
     pistol:!!saved.pistol,unlimited:!!saved.unlimited,
@@ -2438,6 +2450,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
   const canvas = $('game');
   const assets = window.TEDOOM_ASSETS || {};
   const renderer = new window.TedoomRenderer(canvas,assets);
+  renderer.setQuality(settings.quality);
   const hud = new window.TedoomHUD($('statusCanvas'));
   const audio = new window.TedoomAudio();
   let game = null, active = false, screen = 'loading', ready = false, lastTime = 0;
@@ -2978,6 +2991,12 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
   });
 
 
+  $('quality').value=settings.quality;
+  bind('quality','change',e=>{
+    renderer.setQuality(e.target.value);
+    settings.quality=renderer.quality;
+    saveSettings();
+  });
   if($('controlPreset'))$('controlPreset').value=settings.controls;
   if($('musicVolume'))$('musicVolume').value=String(settings.music*100);
   if($('sfxVolume'))$('sfxVolume').value=String(settings.sfx*100);

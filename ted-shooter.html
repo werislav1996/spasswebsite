@@ -398,7 +398,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
    <span><b>FLUMMI</b>Prallt ab und trifft auf dem Rückweg erneut</span>
    <span><b>SCHNURRKANONE</b>Lädt selbst. Richte die Leitlinie aufs Ziel.</span></div>
    <p>Abschüsse, Kombos und knappe Ausweichmanöver füllen die Wutleiste. Drücke bei 100 % auf „Ausrasten“. Während der sieben Sekunden und vier Sekunden danach lädt sie nicht. Ted bleibt verwundbar.</p>
-   <p>Drei Bonusbosse bringen goldene Näpfe. Sie geben Magnet und Overdrive. Mit Magnet bringt Energie extra Wut, mit Schild verlängert Heilung den Schutz. Weiche markierten Flächen aus, bevor sie aufleuchten. Besiege die Festung vor <span id="missionDeadline"></span>.</p><p class="touch-explainer">Steuere links mit dem Stick oder ziehe im Spielfeld. Tippe rechts mit dem zweiten Daumen auf Boost, Waffe, Nova oder Ausrasten. Beim Ziehen bleibt Ted nach dem Boost dort, wo er landet. Ziehe von dort weiter.</p><div class="hitbox-help"><span class="core-dot"></span><p><strong>Nur der helle Kern zählt.</strong> Türkis zeigt knappes Ausweichen, Rot einen Treffer. Der Boost folgt deiner letzten Bewegung. Ohne vorherige Eingabe fliegt Ted nach rechts.</p></div><div class="settings"><label><input type="checkbox" id="musicSetting" checked><span>Arcade-Musik</span></label><label><input type="checkbox" id="effectsSetting" checked><span>Kamerawackeln und starke Effekte</span></label></div><p class="help-small">Mission: etwa 2–3 Minuten. Im Endlosmodus kreuzen in Welle 6 zwei Sturzflieger. Locke in Welle 7 die Laserlinie aus der Mitte und wechsle dann die Höhe. Rekorde bleiben in diesem Browser.</p><button id="helpDone" class="button primary">VERSTANDEN</button></div>
+   <p>Drei Bonusbosse bringen goldene Näpfe. Sie geben Magnet und Overdrive. Mit Magnet bringt Energie extra Wut, mit Schild verlängert Heilung den Schutz. Weiche markierten Flächen aus, bevor sie aufleuchten. Besiege die Festung vor <span id="missionDeadline"></span>.</p><p class="touch-explainer">Steuere links mit dem Stick oder ziehe im Spielfeld. Tippe rechts mit dem zweiten Daumen auf Boost, Waffe, Nova oder Ausrasten. Beim Ziehen bleibt Ted nach dem Boost dort, wo er landet. Ziehe von dort weiter.</p><div class="hitbox-help"><span class="core-dot"></span><p><strong>Nur der helle Kern zählt.</strong> Türkis zeigt knappes Ausweichen, Rot einen Treffer. Der Boost folgt deiner letzten Bewegung. Ohne vorherige Eingabe fliegt Ted nach rechts.</p></div><div class="settings"><label><input type="checkbox" id="musicSetting" checked><span>Arcade-Musik</span></label><label><input type="checkbox" id="ultraSetting"><span>Ultra · volle Bildauflösung</span></label><label><input type="checkbox" id="effectsSetting" checked><span>Kamerawackeln und starke Effekte</span></label></div><p class="help-small">Mission: etwa 2–3 Minuten. Im Endlosmodus kreuzen in Welle 6 zwei Sturzflieger. Locke in Welle 7 die Laserlinie aus der Mitte und wechsle dann die Höhe. Rekorde bleiben in diesem Browser.</p><button id="helpDone" class="button primary">VERSTANDEN</button></div>
   </section>
   <noscript><div class="noscript">Zum Spielen bitte JavaScript im Browser aktivieren.</div></noscript>
  </main>
@@ -2271,7 +2271,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       const width = Math.max(1, box.width || this.world.width);
       const height = Math.max(1, box.height || this.world.height);
       const coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
-      const dpr = Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1);
+      const dpr = Math.min(coarse && !this.ultra ? 1.5 : 2, window.devicePixelRatio || 1);
       const pixelWidth = Math.round(width * dpr);
       const pixelHeight = Math.round(height * dpr);
       if (this.canvas.width !== pixelWidth || this.canvas.height !== pixelHeight) {
@@ -2282,7 +2282,13 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this._scale = Math.min(width / this.world.width, height / this.world.height);
       this._ox = (width - this.world.width * this._scale) / 2;
       this._oy = (height - this.world.height * this._scale) / 2;
+      this._worldTransform();
       return { width, height, scale: this._scale, offsetX: this._ox, offsetY: this._oy };
+    }
+
+    _worldTransform() {
+      const scale = this._scale * this._dpr;
+      this.ctx.setTransform(scale, 0, 0, scale, this._ox * this._dpr, this._oy * this._dpr);
     }
 
     toWorld(clientX, clientY) {
@@ -2443,8 +2449,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.fillStyle = '#050915';
       c.fillRect(0, 0, this.canvas.width, this.canvas.height);
-      c.setTransform(this._scale * this._dpr, 0, 0, this._scale * this._dpr,
-        this._ox * this._dpr, this._oy * this._dpr);
+      this._worldTransform();
       c.save();
       c.beginPath();
       c.rect(0, 0, this.world.width, this.world.height);
@@ -4374,6 +4379,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   let soundEnabled = saved.sound !== false;
   let musicEnabled = saved.music !== false;
   const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let ultra = saved.ultra === true;
   let reducedFx = saved.reducedFx === true || motionPreference.matches;
   let renderer, game, uiState = 'menu', helpOrigin = 'menu', currentMode = 'mission';
   let announceUntil = 0, radioUntil = 0, lastTime = 0, hudTick = 0, booted = false;
@@ -4395,7 +4401,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   const timeText = n => `${Math.floor(n / 60).toString().padStart(2,'0')}:${Math.floor(n % 60).toString().padStart(2,'0')}`;
   $('missionDuration').textContent = 'BIS ZU '+MISSION_SECONDS/60+' MIN';
   $('missionDeadline').textContent = timeText(MISSION_SECONDS);
-  const save = () => { try { localStorage.setItem(storageKey, JSON.stringify({best,difficulty,sound:soundEnabled,music:musicEnabled,reducedFx,weapon:selectedWeapon})); } catch (_) {} };
+  const save = () => { try { localStorage.setItem(storageKey, JSON.stringify({best,difficulty,sound:soundEnabled,music:musicEnabled,ultra,reducedFx:saved.reducedFx===true,weapon:selectedWeapon})); } catch (_) {} };
   const radio = text => {
     if (!text) return;
     radioMessage = text;
@@ -4485,7 +4491,9 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     $('soundBtn').setAttribute('aria-label', soundEnabled ? 'Ton ausschalten' : 'Ton einschalten');
     $('soundBtn').setAttribute('aria-pressed', String(soundEnabled));
     $('musicSetting').checked = musicEnabled;
+    $('ultraSetting').checked = ultra;
     $('effectsSetting').checked = !reducedFx;
+    $('effectsSetting').disabled = motionPreference.matches;
     $('highScore').textContent = padScore(best);
     document.querySelectorAll('[data-difficulty]').forEach(b => {
       b.classList.toggle('selected', b.dataset.difficulty === difficulty);
@@ -4770,7 +4778,19 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     reducedFx=e.matches || saved.reducedFx===true;
     syncSettings();
   });
-  $('effectsSetting').addEventListener('change', e => { saved.reducedFx = reducedFx = !e.target.checked; syncSettings(); save(); });
+  $('ultraSetting').addEventListener('change', e => {
+    ultra = e.target.checked;
+    if (renderer) {
+      renderer.ultra = ultra;
+      renderer.resize();
+    }
+    save();
+  });
+  $('effectsSetting').addEventListener('change', e => {
+    saved.reducedFx = !e.target.checked;
+    reducedFx = motionPreference.matches || saved.reducedFx;
+    syncSettings(); save();
+  });
   document.querySelectorAll('[data-difficulty]').forEach(b => b.addEventListener('click', () => { difficulty = b.dataset.difficulty; syncSettings(); save(); }));
   $('fullscreenBtn').addEventListener('click', async () => {
     try {
@@ -4854,6 +4874,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     $('tedPortrait').src = window.TED_ASSETS.ted;
     $('laraPhoto').src = window.TED_ASSETS.lara;
     renderer = new window.TedRenderer(canvas,images);
+    renderer.ultra = ultra;
     game = new window.TedGame({onEvent});
     booted = true;
     reflow();

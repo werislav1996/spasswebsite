@@ -379,6 +379,20 @@ def run(pw, url):
         return out;
     }""")
     assert widths==[512,320,320,512,320,512],widths
+    profiles=p.evaluate("""()=>{
+        const r=Object.create(TedoomRenderer.prototype),s={map:{},enemies:[],projectiles:Array(6)},out=[];
+        r.canvas=document.createElement('canvas');r.g=r.canvas.getContext('2d');
+        r.resize(844,390);
+        for(const profile of ['auto','ultra','auto']){
+            r.setQuality(profile);out.push(r.width);
+            for(let i=0;i<40;i++)r.monitorCombat(s,.05);
+            out.push(r.width,r.height,r.g.imageSmoothingEnabled);
+        }
+        r.setQuality('ultra');r.resize(390,844);
+        out.push(Math.abs(r.height-r.width*844/390)<1);
+        return out;
+    }""")
+    assert profiles==[400,320,148,False,512,512,237,False,400,320,148,False,True],profiles
     combat_checks(p)
     combat_cost(p)
     capture(p, "menu")
@@ -391,6 +405,8 @@ def run(pw, url):
     p.click("#closeHelpBtn")
     p.click("#optionsBtn")
     p.check("#unlimited")
+    assert p.locator("#quality").input_value()=="auto"
+    p.select_option("#quality","ultra")
     p.check("#pistol")
     p.select_option("#controlPreset", "classic")
     p.locator("#musicVolume").fill("0")
@@ -447,6 +463,7 @@ def run(pw, url):
     p.reload()
     p.wait_for_function("window.TEDOOM_API?.screen==='start'")
     assert p.evaluate("TEDOOM_API.settings.music===0 && TEDOOM_API.settings.sfx===.62")
+    assert p.evaluate("TEDOOM_API.settings.quality==='ultra'")
     p.click("#loadBtn")
     p.click("#entry2")
     assert p.evaluate("TEDOOM_API.state.player.y") < y
@@ -583,6 +600,9 @@ def run(pw, url):
     for w,h in [(390,844),(844,390)]:
         p = visit(w,h,True)
         capture(p, "mobile-menu"+str(w))
+        p.tap("#optionsBtn")
+        p.select_option("#quality","ultra")
+        p.tap("#closeFiles")
         p.tap("#startBtn")
         p.wait_for_function("TEDOOM_API.active")
         assert p.is_visible("#fireBtn") and p.is_visible("#movePad")

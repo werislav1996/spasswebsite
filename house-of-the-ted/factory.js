@@ -755,7 +755,8 @@ House.factory = function(canvas, options) {
     }
   }
   function resize(){
-    const aspect=innerWidth/innerHeight,mobile=matchMedia('(pointer:coarse)').matches;
+    const aspect=innerWidth/innerHeight;
+    const mobile=options.quality!=='ultra'&&matchMedia('(pointer:coarse)').matches;
     camera.aspect=aspect;
     camera.fov=2*Math.atan(Math.max(.51,.69/aspect))*180/pi;camera.updateProjectionMatrix();
     const scale=Math.min(devicePixelRatio,options.retro?640/innerWidth:mobile?.98:1.3,

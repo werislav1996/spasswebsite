@@ -8,6 +8,7 @@
  function save(name,data){try{localStorage.setItem('house.ted.'+name,JSON.stringify(data));return true;}catch{return false;}}
  const options={level:1,sound:true,voice:true,announcer:true,retro:false,weapon:true,campaign:false,edge:false,calm,...read('options',{})};
  if(!House.difficulties[options.level])options.level=1;
+ options.quality=options.quality==='ultra'?'ultra':'auto';
  const board=read('scores',[]),unlocked=new Set(read('archive',[])),portraits=new Map();
  let rushScores=false;
  const scores=()=>board.filter(r=>r.mode===Number(options.campaign)&&(r.level??1)===options.level&&!!r.rush===rushScores);
@@ -113,7 +114,9 @@
  function showOptions(){
    const settings=[['campaign','Kampagne · unbegrenzte Wiederholungen'],['sound','Ton'],['voice','Funkstimmen'],['announcer','Arcade-Sprecher'],
      ['retro','Retro-Bild · CRT'],['weapon','Waffenansicht'],['edge','Am Bildschirmrand nachladen'],['calm','Ruhige Kamera']];
-   box('options','Optionen',levels()+settings.map(([id,title])=>'<label>'+title+'<input type="checkbox" data-key="'+id+'" '+
+   const quality='<label>Bildqualität<select data-key="quality"><option value="auto">Automatisch</option>'+
+     '<option value="ultra" '+(options.quality==='ultra'?'selected':'')+'>Ultra</option></select></label>';
+   box('options','Optionen',levels()+quality+settings.map(([id,title])=>'<label>'+title+'<input type="checkbox" data-key="'+id+'" '+
      (options[id]?'checked ':'')+(id==='campaign'&&g.paused?'disabled':'')+'></label>').join('')+
      '<p>Maus oder Touch zum Schiessen. Rechtsklick oder R lädt nach. Die Leertaste löst einmal pro Kapitel einen Zeitimpuls aus. Esc pausiert.</p>'+
      '<p>Gamepad für Lara mit Start oder A verbinden. Linker Stick zielt, RT schiesst, X lädt, Y löst den Impuls aus. Mit zwei Pads steuert das erste Martin.</p>'+
@@ -269,7 +272,9 @@
  }
  document.addEventListener('change',e=>{
    const key=e.target.dataset.key;if(!key)return;
-   options[key]=key==='level'?Number(e.target.value):e.target.checked;save('options',options);audio.mix();if(!options.voice)audio.hush();
+   options[key]=key==='level'?Number(e.target.value):key==='quality'?e.target.value:e.target.checked;
+   save('options',options);
+   if(key!=='quality'){audio.mix();if(!options.voice)audio.hush();}
    resize();best();
  });
  document.addEventListener('pointerover',e=>{

@@ -53,6 +53,24 @@ def open_game(browser, mobile=False):
     return page
 
 
+def ultra_profile(browser):
+    for touch in [False, True]:
+        page = open_game(browser, mobile=touch)
+        page.evaluate("""key=>localStorage.setItem(key, JSON.stringify({
+            options:{quality:.65, cinema:true}, slots:[]
+        }))""", KEY)
+        for expected in [False, True, False]:
+            page.reload()
+            page.locator('#menu button').filter(has_text='Optionen').click()
+            control = page.locator('.setting').filter(has_text='Ultra').locator('input')
+            assert control.is_checked() == expected
+            control.click()
+            opts = page.evaluate("k=>JSON.parse(localStorage.getItem(k)).options", KEY)
+            assert opts['ultra'] != expected and opts['cinema'] and opts['quality'] == .65
+        page.close()
+    print('Ultra survives reload, independent resolution and final camera on desktop and touch')
+
+
 def new_game(page):
     page.locator('#menu button').first.click()
     page.locator('.list button').first.click()
@@ -536,6 +554,7 @@ if __name__ == '__main__':
     try:
         with sync_playwright() as api:
             browser = api.chromium.launch(channel='chrome', args=['--enable-unsafe-swiftshader'])
+            ultra_profile(browser)
             desktop(browser)
             transitions(browser)
             cases_and_weapons(browser)

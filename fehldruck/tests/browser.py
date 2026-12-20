@@ -136,6 +136,16 @@ class Run:
     def options(self):
         self.click("#options")
         self.visible("#settings")
+        quality = self.page.locator("#quality")
+        assert quality.input_value()=="auto"
+        # Force an actual difference even with the 844-pixel phone viewport.
+        self.page.evaluate("Object.defineProperty(window,'devicePixelRatio',{value:3,configurable:true})")
+        quality.select_option("ultra")
+        assert self.page.evaluate("Math.abs(document.querySelector('#view').width-1920)<=1")
+        quality.select_option("auto")
+        if self.mobile:
+            assert self.page.evaluate("Math.abs(document.querySelector('#view').width-1280)<=1")
+        quality.select_option("ultra")
         toggle = self.page.locator("#prefs input[type=checkbox]").first
         old = toggle.is_checked()
         toggle.tap() if self.mobile else toggle.click()
@@ -148,6 +158,8 @@ class Run:
         self.click("#options")
         self.visible("#settings")
         assert toggle.is_checked() != old, "Option nach Neuladen verloren"
+        assert quality.input_value()=="ultra"
+        assert self.page.evaluate("Math.abs(document.querySelector('#view').width-innerWidth)<=1")
         self.click("#close")
 
     def pause(self):

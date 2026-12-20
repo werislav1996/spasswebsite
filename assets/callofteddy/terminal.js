@@ -300,8 +300,16 @@ bake();
 // Keep aim assistance independent of cosmetic impacts. Actors, decals and
 // the camera-local weapon must never intercept a scenery ray.
 const surfaces=scene.children.filter(m=>m.isMesh&&!m.material.transparent);
-let quality=mobile?1:2;
-const light=lightTerminal({T,scene,renderer,camera,sun,calm,mobile,rise,jetZ,paper});
+const qualityMenu=$('quality');
+let preference='auto',sampleTime=0,samples=0,headroom=0;
+try{
+  const saved=localStorage.getItem('ted.terminal.quality');
+  if(['auto','0','1','2','ultra'].includes(saved))preference=saved;
+}catch{}
+const selectedTier=()=>preference==='auto'?(mobile?1:2):preference==='ultra'?2:Number(preference);
+const compactLighting=()=>mobile&&preference!=='ultra';
+let quality=selectedTier();
+const light=lightTerminal({T,scene,renderer,camera,sun,calm,mobile,rise,jetZ,paper,compact:compactLighting()});
 
 // Mission events and characters stay local to this preview.
 const portrait=new Image();portrait.src='assets/cast/diana.webp';
@@ -1074,12 +1082,6 @@ function release(e){
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,release);
 let last=0,frame=0,live=true;
-const qualityMenu=$('quality');
-let preference='auto',sampleTime=0,samples=0,headroom=0;
-try{
-  const saved=localStorage.getItem('ted.terminal.quality');
-  if(['auto','0','1','2'].includes(saved))preference=saved;
-}catch{}
 qualityMenu.value=preference;
 function applyQuality(next){
   quality=next;sampleTime=samples=headroom=0;
@@ -1091,8 +1093,12 @@ function applyQuality(next){
 }
 qualityMenu.onchange=()=>{
   preference=qualityMenu.value;
-  try{localStorage.setItem('ted.terminal.quality',preference);}catch{}
-  applyQuality(preference==='auto'?(mobile?1:2):Number(preference));
+  try{
+    localStorage.setItem('ted.terminal.quality',preference);
+    const depot=({'0':'low','1':'medium','2':'high'})[preference]??preference;
+    localStorage.setItem('callofteddy.quality',JSON.stringify(depot));
+  }catch{}
+  applyQuality(selectedTier());
 };
 function measure(dt){
   // Ignore startup, app switches and rotation. Lower detail quickly and restore it slowly.
@@ -1105,11 +1111,11 @@ function measure(dt){
   headroom=fps>56?headroom+1:0;
   if(headroom>=5&&quality<2)applyQuality(quality+1);
 }
-applyQuality(preference==='auto'?(mobile?1:2):Number(preference));
+applyQuality(selectedTier());
 function resize(){
   const aspect=innerWidth/innerHeight;
   camera.aspect=aspect;camera.fov=(aspect<.8?85:67)*(1-.25*aimMix);camera.updateProjectionMatrix();
-  const budget=(mobile?[320000,740000,1300000]:[620000,1200000,2050000])[quality];
+  const budget=(compactLighting()?[320000,740000,1300000]:[620000,1200000,2050000])[quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight))));
   renderer.setSize(innerWidth,innerHeight,false);
 }
@@ -1160,7 +1166,7 @@ function draw(ms){
     camera.rotation.set(narrow?-.29:.01,(narrow?.28:.39)+(calm?0:Math.sin(ms*.00022)*.105),0,'YXZ');
   }
   if(mode==='play'||(mode==='won'&&ms-finishTime<5100)||(mode==='intro'&&!calm)||frame<2){
-    light(mode==='intro'?ms*.001:clock,player,quality,stage);
+    light(mode==='intro'?ms*.001:clock,player,quality,stage,compactLighting());
     renderer.render(scene,camera);
   }
   frame++;

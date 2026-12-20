@@ -101,7 +101,7 @@ def webgl_control(browser):
 
 with game_url() as url, sync_playwright() as pw, TemporaryDirectory() as tmp:
     browser = launch(pw, name)
-    REPORTS.mkdir(exist_ok=True)
+    REPORTS.mkdir(exist_ok=True, parents=True)
     out = Path(os.getenv("REX_OUT", REPORTS if name == "chrome" else tmp))
     out.mkdir(exist_ok=True, parents=True)
     page = browser.new_page(viewport={"width": 1280, "height": 720}, has_touch=True)
@@ -283,6 +283,23 @@ with game_url() as url, sync_playwright() as pw, TemporaryDirectory() as tmp:
       window.m=rexGame.match;window.w=rexGame.world;
       Object.assign(m,{time:9,countdown:0,round:50,remaining:5,nextSpawn:500});
       m.give(43);m.item.level=3;m.restock(m.item);step(11);
+    }""")
+    # Echte WebGL-Attribute und die Grenze des Reglers nach einem
+    # Qualitätswechsel im laufenden Spiel prüfen, auch vor dem nächsten Schuss.
+    assert ev("""()=>{
+      const q=document.querySelector('#quality'),gl=w.renderer.getContext(),shots=m.shots;
+      const choose=value=>{q.value=value;q.dispatchEvent(new Event('change'))};
+      if(q.value!=='auto')return false;
+      choose('ultra');
+      w.tick=109;w.average=.09;step(1,1000/30);
+      if(!gl.getContextAttributes().antialias||!w.renderer.shadowMap.enabled||
+         !w.keyLight.castShadow||w.keyLight.shadow.map?.width!==512||
+         w.quality!==1||w.dust.geometry.drawRange.count!==800)return false;
+      choose('auto');
+      if(w.renderer.shadowMap.enabled===matchMedia('(pointer:coarse)').matches)return false;
+      choose('ultra');step(1,1000/60);
+      return JSON.parse(localStorage['rex-1957.v1']).quality==='ultra'&&
+        rexGame.world===w&&w.renderer.getContext()===gl&&rexGame.match===m&&m.shots===shots;
     }""")
     page.tap("#aim")
     ev("step(6)")

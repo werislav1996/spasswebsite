@@ -59,13 +59,18 @@
       this.c.canvas.height = this.h * this.dpr;
       this.scale = clamp(min(this.w / 1040, this.h / 660), 0.65, 1.55);
     }
+    // Auch Ereignisse vor dem ersten draw nach einem Menüwechsel lesen
+    // sofort das gewählte Profil. Der Automatikwert bleibt separat erhalten.
+    get quality() {
+      return this.s.quality === 'ultra' ? 1 : this.autoQuality;
+    }
     begin(g) {
       this.g = g;
       this.fx = [];
       this.pool = [];
       this.marks = [];
       this.shake = 0;
-      this.quality = 1;
+      this.autoQuality = 1;
       this.bg = this.c.createPattern(texture(g), 'repeat');
       this.retile = !imgs.floor.naturalWidth;
     }
@@ -154,8 +159,10 @@
         this.bg = c.createPattern(texture(g), 'repeat');
         this.retile = false;
       }
-      if (dt > 0.025) this.quality = max(0.32, this.quality - 0.04);
-      else this.quality = min(1, this.quality + 0.004);
+      if (s.quality !== 'ultra' && dt > 0) {
+        if (dt > 0.025) this.autoQuality = max(0.32, this.autoQuality - 0.04);
+        else this.autoQuality = min(1, this.autoQuality + 0.004);
+      }
       this.shake = max(0, this.shake - 33 * dt);
       const shake = s.shake && live ? this.shake : 0,
         rx = w / 2 / z,

@@ -51,6 +51,21 @@ def action(page, name, tap=False):
     (button.tap if tap else button.click)()
 
 
+def ultra_profile(browser, touch):
+    page = browser.new_page(has_touch=touch, viewport=dict(width=844, height=390),
+                            reduced_motion="reduce")
+    watch(page)
+    for expected in ["Standard", "Ultra", "Standard"]:
+        action(page, "options", tap=touch)
+        choice = page.locator('[data-setting=ultra]')
+        assert choice.locator("span").evaluate("el => el.firstChild.textContent") == expected
+        choice.click()
+        settings = page.evaluate("JSON.parse(localStorage.getItem('nassfutter.heli-ted.v1')).settings")
+        assert settings["ultra"] == (expected == "Standard") and not settings["shake"]
+        page.reload()
+    page.close()
+
+
 def fits(page, selector):
     errors = page.locator(selector).evaluate_all("""els => els.filter(el => {
       const r=el.getBoundingClientRect();
@@ -544,6 +559,8 @@ if __name__ == "__main__":
     base=f"http://127.0.0.1:{server.server_port}/"
     with sync_playwright() as api:
         browser=api.chromium.launch(channel="chrome")
+        ultra_profile(browser, False)
+        ultra_profile(browser, True)
         factory(browser, False)
         factory(browser, True)
         desktop=browser.new_page()

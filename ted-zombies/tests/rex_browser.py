@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORTS = ROOT / "abnahme"
+REPORTS = Path(os.environ.get("REX_OUT", ROOT / "abnahme"))
 
 
 class GameServer(ThreadingHTTPServer):

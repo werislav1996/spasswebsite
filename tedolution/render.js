@@ -183,6 +183,7 @@ export function view(canvas, options) {
   let cursor = 0,
     sceneId = -9,
     level,
+    adaptive,
     world,
     shown,
     spin = 0,
@@ -269,8 +270,11 @@ export function view(canvas, options) {
   const detailLevel = () =>
     options.quality < 0 ? (matchMedia('(pointer: coarse)').matches ? 1 : 2) : options.quality;
   function prepare(id) {
-    if (queued || sceneId + 1 !== id) return;
-    const job = { id, detail: detailLevel() };
+    if (sceneId + 1 !== id) return;
+    const detail = detailLevel();
+    if (queued?.id === id && queued.detail === detail) return;
+    queued?.world?.dispose();
+    const job = { id, detail };
     queued = job;
     const build = () => {
       if (queued !== job) return;
@@ -293,6 +297,11 @@ export function view(canvas, options) {
     side = 0.78;
     pulse.reset();
     viewer = null;
+    // The selection takes effect at the area boundary, together with the
+    // world's geometry, shadow quality and the mission's deployment limit.
+    const automatic = options.quality === -1;
+    const profileChanged = adaptive !== automatic;
+    adaptive = automatic;
     level = detailLevel();
     const ready = queued?.id === id && queued.detail === level && queued.world;
     if (!ready) queued?.world?.dispose();
@@ -311,7 +320,12 @@ export function view(canvas, options) {
       localShadows();
       scale = 1;
       resize();
+    } else if (profileChanged) {
+      // Automatic and a fixed profile can share the same world detail.
+      scale = 1;
+      resize();
     }
+    if (profileChanged) nFrames = elapsed = 0;
     queued = null;
     return world;
   }
@@ -495,7 +509,7 @@ export function view(canvas, options) {
     if (elapsed > 1.25) {
       api.fps = nFrames / elapsed;
       nFrames = elapsed = 0;
-      if (options.quality === -1 && frame.playing) {
+      if (adaptive && frame.playing) {
         const next = max(
           0.64,
           min(
@@ -605,7 +619,7 @@ export function view(canvas, options) {
     }
     shadows.count = sn;
     shadows.instanceMatrix.needsUpdate = true;
-    const fxLevel = options.quality === -1 && scale < 0.89 ? min(level, 1) : level;
+    const fxLevel = adaptive && scale < 0.89 ? min(level, 1) : level;
     physical.update(dt, sim, world, cast, fxLevel, options);
     warnings(sim, mission?.current);
     particles(dt, sim);

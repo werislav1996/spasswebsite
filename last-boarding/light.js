@@ -85,65 +85,71 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   // A single greyscale atlas in world units for the tiled floors. Project the
   // window grid, pillars and furniture away from the western sun. The coloured
   // streaks are indirect light from the overhead fixtures, baked into G and B.
-  const size=mobile?512:1024,atlas=paper(size,size);
-  atlas.scale(size/44,size/39);atlas.translate(16,19);
-  atlas.fillStyle='rgb(62,0,0)';atlas.fillRect(-16,-19,44,39);
-  function polygon(points,style){
-    atlas.fillStyle=style;atlas.beginPath();
-    for(const [x,y] of points)atlas.lineTo(x,y);
-    atlas.closePath();atlas.fill();
-  }
-  function band(x,z,dx,dz,w,h,style){
-    polygon([[x,z],[x+w,z+h],[x+w+dx,z+h+dz],[x+dx,z+dz]],style);
-  }
-  atlas.save();atlas.beginPath();atlas.rect(-16,4,32,16);atlas.rect(-16,-19,44,14);atlas.clip();
-  // Sunlight through the side facade and the window facing the apron.
-  const west=atlas.createLinearGradient(-16,0,2,0);
-  west.addColorStop(0,'#c70000');west.addColorStop(.84,'#ee0000');west.addColorStop(1,'#6b0000');
-  for(let z=-19;z<20;z+=3)band(-16,z,18,10.5,0,2.75,west);
-  const north=atlas.createLinearGradient(0,-19,0,-6);
-  north.addColorStop(0,'#e70000');north.addColorStop(.76,'#d40000');north.addColorStop(1,'#730000');
-  for(let x=-16;x<28;x+=2)band(x,-19,13,13,1.84,0,north);
-  for(const x of [-13.12,13.12])for(const z of [14,5,-7,-16]){
-    band(x-.41,z+.17,8.5,6.45,.77,-.51,'#33000099');
-  }
-  for(const [x,z,w,d] of [[-12.1,9.6,9.37,1.17],[4.3,4.66,5.5,2.24],[6.5,10,5,.85],
-    [6.5,13,5,.85],[6.5,16,5,.85],[3.55,-9,5,.87],[3.55,-12,5,.87],
-    [3.55,-15,5,.87],[-12.71,-12,3.5,.86],[-12.9,15.59,7.35,.65]]){
-    band(x,z,d,d*.77,w,0,'#15000074');
-  }
-  for(const [x,z] of [[-13,11.8],[-3,7],[11,6],[5,15],[-10,-8],[3,-15],[11,-16]]){
-    band(x-.24,z,1.55,.95,.53,-.24,'#2000009b');
-  }
-  atlas.globalCompositeOperation='lighter';
-  for(let x=-12;x<27;x+=6){
-    for(let z=-18;z<21;z+=3){
-      const glint=atlas.createLinearGradient(x,z-.24,x,z+.24);
-      glint.addColorStop(0,'#00000000');glint.addColorStop(.5,'#00aaffad');glint.addColorStop(1,'#00000000');
-      atlas.fillStyle=glint;atlas.fillRect(x-2.15,z-.24,4.3,.48);
+  const floorSeed=seed;
+  function bakeFloor(size){
+    const atlas=paper(size,size);
+    atlas.scale(size/44,size/39);atlas.translate(16,19);
+    atlas.fillStyle='rgb(62,0,0)';atlas.fillRect(-16,-19,44,39);
+    function polygon(points,style){
+      atlas.fillStyle=style;atlas.beginPath();
+      for(const [x,y] of points)atlas.lineTo(x,y);
+      atlas.closePath();atlas.fill();
     }
-  }
-  // Bake the worn luggage paths into the light map. Broken pairs of wheel
-  // marks pick up the brightest patches of the glazed tiles.
-  atlas.globalCompositeOperation='source-over';
-  atlas.lineCap='round';
-  for(const [cx,cz,span] of [[0,14,11],[4,7,8],[-4,-11,10],[15,-11,12]]){
-    for(let i=0;i<52;i++){
-      const x=cx+(random()-.5)*span,z=cz+(random()-.5)*6;
-      const bend=(random()-.5)*.55,run=random()*1.35+.18;
-      atlas.strokeStyle='rgba(0,0,0,'+(.09+random()*.22)+')';
-      atlas.lineWidth=.028+.045*random();
-      for(const offset of [0,.28]){
-        atlas.beginPath();atlas.moveTo(x+offset,z);
-        atlas.quadraticCurveTo(x+offset+bend,z+run*.38,x+offset+bend,z+run);
-        atlas.stroke();
-        if(random()<.45)break;
+    function band(x,z,dx,dz,w,h,style){
+      polygon([[x,z],[x+w,z+h],[x+w+dx,z+h+dz],[x+dx,z+dz]],style);
+    }
+    atlas.save();atlas.beginPath();atlas.rect(-16,4,32,16);atlas.rect(-16,-19,44,14);atlas.clip();
+    // Sunlight through the side facade and the window facing the apron.
+    const west=atlas.createLinearGradient(-16,0,2,0);
+    west.addColorStop(0,'#c70000');west.addColorStop(.84,'#ee0000');west.addColorStop(1,'#6b0000');
+    for(let z=-19;z<20;z+=3)band(-16,z,18,10.5,0,2.75,west);
+    const north=atlas.createLinearGradient(0,-19,0,-6);
+    north.addColorStop(0,'#e70000');north.addColorStop(.76,'#d40000');north.addColorStop(1,'#730000');
+    for(let x=-16;x<28;x+=2)band(x,-19,13,13,1.84,0,north);
+    for(const x of [-13.12,13.12])for(const z of [14,5,-7,-16]){
+      band(x-.41,z+.17,8.5,6.45,.77,-.51,'#33000099');
+    }
+    for(const [x,z,w,d] of [[-12.1,9.6,9.37,1.17],[4.3,4.66,5.5,2.24],[6.5,10,5,.85],
+      [6.5,13,5,.85],[6.5,16,5,.85],[3.55,-9,5,.87],[3.55,-12,5,.87],
+      [3.55,-15,5,.87],[-12.71,-12,3.5,.86],[-12.9,15.59,7.35,.65]]){
+      band(x,z,d,d*.77,w,0,'#15000074');
+    }
+    for(const [x,z] of [[-13,11.8],[-3,7],[11,6],[5,15],[-10,-8],[3,-15],[11,-16]]){
+      band(x-.24,z,1.55,.95,.53,-.24,'#2000009b');
+    }
+    atlas.globalCompositeOperation='lighter';
+    for(let x=-12;x<27;x+=6){
+      for(let z=-18;z<21;z+=3){
+        const glint=atlas.createLinearGradient(x,z-.24,x,z+.24);
+        glint.addColorStop(0,'#00000000');glint.addColorStop(.5,'#00aaffad');glint.addColorStop(1,'#00000000');
+        atlas.fillStyle=glint;atlas.fillRect(x-2.15,z-.24,4.3,.48);
       }
     }
+    // Bake the worn luggage paths into the light map. Broken pairs of wheel
+    // marks pick up the brightest patches of the glazed tiles.
+    atlas.globalCompositeOperation='source-over';
+    atlas.lineCap='round';
+    for(const [cx,cz,span] of [[0,14,11],[4,7,8],[-4,-11,10],[15,-11,12]]){
+      for(let i=0;i<52;i++){
+        const x=cx+(random()-.5)*span,z=cz+(random()-.5)*6;
+        const bend=(random()-.5)*.55,run=random()*1.35+.18;
+        atlas.strokeStyle='rgba(0,0,0,'+(.09+random()*.22)+')';
+        atlas.lineWidth=.028+.045*random();
+        for(const offset of [0,.28]){
+          atlas.beginPath();atlas.moveTo(x+offset,z);
+          atlas.quadraticCurveTo(x+offset+bend,z+run*.38,x+offset+bend,z+run);
+          atlas.stroke();
+          if(random()<.45)break;
+        }
+      }
+    }
+    atlas.restore();
+    const shadows=new T.CanvasTexture(atlas.canvas);
+    shadows.flipY=false;shadows.anisotropy=2;
+    return shadows;
   }
-  atlas.restore();
-  const shadows=new T.CanvasTexture(atlas.canvas);
-  shadows.flipY=false;shadows.anisotropy=2;
+  const standardFloor=bakeFloor(mobile?512:1024),floorMap={value:standardFloor};
+  let ultraFloor=mobile?null:standardFloor;
   // Seamless, mip-mapped microtexture for concrete, brushed metal and tile.
   const grain=paper(128,128),pixels=grain.createImageData(128,128);
   for(let y=0;y<128;y++){
@@ -156,7 +162,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   grain.putImageData(pixels,0,0);
   // Reuse a tiny, stationary monochrome tile. No animated CSS filters on the canvas.
   const overlay=renderer.domElement.ownerDocument.getElementById('fx');
-  if(overlay&&!mobile&&!calm)overlay.style.setProperty('--b7-grain','url('+grain.canvas.toDataURL()+')');
+  if(overlay&&!calm)overlay.style.setProperty('--b7-grain','url('+grain.canvas.toDataURL()+')');
   // Encode fine, tapered scuffs in the spare blue channel of the grain tile.
   // Overlay noise was captured above, so the marks only appear on physical surfaces.
   grain.strokeStyle='rgb(130,130,255)';
@@ -176,7 +182,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     const mat=architecture.material;
     mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v7';
     mat.onBeforeCompile=shader=>{
-      shader.uniforms.tedFloor={value:shadows};shader.uniforms.tedFinish=finishes;
+      shader.uniforms.tedFloor=floorMap;shader.uniforms.tedFinish=finishes;
       shader.uniforms.tedGrain={value:finish};
       shader.uniforms.tedQuality=quality;shader.uniforms.rainTime=rainTime;shader.uniforms.stormMix=stormMix;
       shader.uniforms.tedRise={value:rise};shader.uniforms.b7Emergency=emergency;
@@ -546,7 +552,12 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     if(!calm){motes.position.set(Math.sin(time*.39)*.47,.22*Math.sin(time*.58),Math.sin(time*.27)*.57);}
     if(tier!==previous){
       previous=tier;quality.value=tier;
-      if(overlay)overlay.classList.toggle('film',tier>=2&&!mobile&&!calm);
+      if(ultra&&!ultraFloor){
+        // Replay the original wear pattern once, at full atlas resolution.
+        const resume=seed;seed=floorSeed;ultraFloor=bakeFloor(1024);seed=resume;
+      }
+      floorMap.value=ultra?ultraFloor:standardFloor;
+      if(overlay)overlay.classList.toggle('film',!calm&&(ultra||tier>=2&&!mobile));
       // Visibility belongs to the scene and damage state. A quality change must
       // not disable a physical pane or resurrect glass already shot out.
       for(const pane of glazing)pane.material.opacity=tier===0?.20:.31;

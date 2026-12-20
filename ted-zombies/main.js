@@ -1,8 +1,9 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),R=Rex,storeKey='rex-1957.v1',canvas=$('screen');
-const opts={hero:0,record:0,best:0,mute:false,touchOpt:matchMedia('(pointer:coarse)').matches,reduce:matchMedia('(prefers-reduced-motion)').matches,captions:true,sense:70,effects:78,music:44,voices:80,trackMode:'direct'};
+const opts={quality:'auto',hero:0,record:0,best:0,mute:false,touchOpt:matchMedia('(pointer:coarse)').matches,reduce:matchMedia('(prefers-reduced-motion)').matches,captions:true,sense:70,effects:78,music:44,voices:80,trackMode:'direct'};
 try{Object.assign(opts,JSON.parse(localStorage.getItem(storeKey)||'{}'))}catch{}
+if(opts.quality!=='ultra')opts.quality='auto';
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(opts));volatileScores=false}catch{volatileScores=true}};
 let volatileScores=false,currentRun=null;
 opts.runs=R.rankRuns(opts.runs);
@@ -90,7 +91,16 @@ function snow(t){
     wg.fillStyle=k>.95?'#ff994099':'#dff4ff4d';wg.fillRect(x,y,.55+k*1.45,.7+k*1.4)
   }
 }
+function updateQuality(){
+  $('quality').value=opts.quality;
+  world?.setQuality(opts.quality);
+  const missing=world&&opts.quality==='ultra'&&!world.antialias;
+  show('qualityHint',missing);
+  if(missing)txt('qualityHint','Kantenglättung ist hier nicht verfügbar. Ultra bleibt aktiv. Alternativ Automatisch wählen oder einen anderen Browser verwenden.');
+}
+$('quality').onchange=e=>{opts.quality=e.target.value;updateQuality();save()};
 function updateOptions(){
+  updateQuality();
   document.body.classList.toggle('touch',opts.touchOpt);document.body.classList.toggle('reduced',opts.reduce);
   $('mute').checked=opts.mute;txt('sound',opts.mute?'TON AUS':'TON AN');txt('selected','/ '+R.names[opts.hero]);txt('stub',R.names[opts.hero]);
   $('record').innerHTML='BESTE RUNDE &nbsp; <strong>'+(opts.record||'—')+'</strong> &nbsp; / &nbsp; '+opts.best.toLocaleString('de-CH')+' P.';
@@ -195,6 +205,7 @@ function start(){
   panel();show('loading',true);snd.pause(true);snd.unlock();
   try{
     err=false;if(!world)world=new R.Theater(canvas);
+    updateQuality();
     $('pointsPop').replaceChildren();show('curtain',false);
     match=new R.Match();shotSerial=0;previousWave=-1;prevZone=-1;trackError=false;director.reset();
     messageAt=captionAt=bannerAt=hitAt=0;uiAt=0;

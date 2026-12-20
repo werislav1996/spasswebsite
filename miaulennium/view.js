@@ -197,13 +197,19 @@
       if (n) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     }
   }
+  M.compactDetail = (settings) => {
+    const detail = settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1);
+    return detail === 0 || (detail !== 2 && settings.resolution <= 75);
+  };
+  M.antialias = (settings) => settings.detail === 2 || !matchMedia('(pointer:coarse)').matches;
   class View {
     constructor(canvas, settings) {
       this.settings = settings;
       this.canvas = canvas;
+      this.antialias = M.antialias(settings);
       const r = (this.r = new T.WebGLRenderer({
         canvas,
-        antialias: !matchMedia('(pointer:coarse)').matches,
+        antialias: this.antialias,
         alpha: true,
         powerPreference: 'high-performance',
       }));
@@ -301,7 +307,7 @@
       this.reset();
       this.map = map;
       this.game = game;
-      this.compact = this.settings.detail === 0 || this.settings.resolution <= 75;
+      this.compact = M.compactDetail(this.settings);
       this.r.shadowMap.enabled = !this.compact;
       this.r.shadowMap.type = T.PCFSoftShadowMap;
       this.streaks.limit = this.compact ? 160 : this.streaks.slots.length;

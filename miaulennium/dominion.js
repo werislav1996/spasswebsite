@@ -220,8 +220,7 @@
     };
   };
   M.dominion = (scene, map, settings) => {
-    const lean =
-      settings.resolution <= 75 || (settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1)) === 0;
+    const lean = M.compactDetail(settings);
     const frames = [],
       staticBuffers = new Map(),
       loader = new T.TextureLoader(),

@@ -45,7 +45,7 @@ export function settingsPanel(opts,run){
   const checks={auto:'Automatisch zielen',left:'Linkshändig',large:'Grössere Oberfläche',contrast:'Alternativfarben',shake:'Kameraimpulse',flash:'Trefferblitze',numbers:'Schadenszahlen',particles:'Partikel',weather:'Wetter',captions:'Funkkommentare'}
   const sliders={master:'Gesamt',music:'Musik',effects:'Effekte',weapons:'Waffen',enemies:'Gegner',ambient:'Umgebung',characters:'Figuren',ui:'Bedienung',size:'Steuergrösse',opacity:'Deckkraft'}
   return `<div class="split settings"><section>
-    <h3>Spiel & Anzeige</h3><label>Grafik<select data-opt="quality">${['auto','low','medium','high'].map((x,i)=>`<option value="${x}" ${opts.quality===x?'selected':''}>${['Automatisch','Niedrig','Mittel','Hoch'][i]}</option>`).join('')}</select></label>
+    <h3>Spiel & Anzeige</h3><label>Grafik<select data-opt="quality">${['auto','low','medium','high','ultra'].map((x,i)=>`<option value="${x}" ${opts.quality===x?'selected':''}>${['Automatisch','Niedrig','Mittel','Hoch','Ultra'][i]}</option>`).join('')}</select></label>
     ${Object.entries(checks).map(([k,v])=>`<label>${v}<input type="checkbox" data-opt="${k}" ${opts[k]?'checked':''}></label>`).join('')}
     </section><section><h3>Ton & Steuerung</h3>${Object.entries(sliders).map(([k,v])=>`<label>${v}<input type="range" data-opt="${k}" aria-label="${v}" min="${k==='opacity'?.3:k==='size'?.8:0}" max="${k==='size'?1.4:1}" step=".05" value="${opts[k]}"></label>`).join('')}
     </section></div><div class="row wrap">${document.fullscreenEnabled?btn('fullscreen','Vollbild'):''}${btn('export','Spielstand exportieren')}${!run?btn('import','Importieren')+btn('reset','Zurücksetzen','danger'):''}</div>`

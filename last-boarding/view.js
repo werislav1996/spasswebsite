@@ -578,10 +578,17 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   const lens=new T.Mesh(new T.PlaneGeometry(1,1),glass);
   lens.renderOrder=902;structure.add(lens);
   const plume=window.boardingPlume(T,structure);
-  // Keep the light count stable across shots and quality changes. Touch
-  // devices get the material highlight without an extra scene lighting pass.
-  const bounce=localLight?new T.PointLight(0xffad55,0,3.8,2):null;
-  if(bounce){bounce.position.set(.13,-.21,-.54);camera.add(bounce);}
+  // Allocate once on first use. Only a profile change may vary the light
+  // count, never an individual shot or a change of weapon.
+  let bounce;
+  function setLocalLight(enabled){
+    if(enabled&&!bounce){
+      bounce=new T.PointLight(0xffad55,0,3.8,2);
+      bounce.position.set(.13,-.21,-.54);camera.add(bounce);
+    }
+    if(bounce){bounce.visible=enabled;if(!enabled)bounce.intensity=0;}
+  }
+  setLocalLight(localLight);
   const spent=world?window.boardingSpent(T,scene,camera,world):null;
   const probe=new T.Ray();
   // At the fastest rate (77 ms) at most twelve impulses can be alive for
@@ -1018,7 +1025,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     // At 30 Hz the first legal reload or stow step can share the shot frame.
     const warm=plume.update(dt,model,mods||{},aim,camera.aspect,quality,calm||!fresh&&!!(swap||reload||inspect||toss));
     if(bounce){
-      bounce.intensity=quality===2?warm*1.72:0;
+      bounce.intensity=bounce.visible&&quality===2?warm*1.72:0;
       if(warm)bounce.position.copy(model.muzzle).applyQuaternion(structure.quaternion)
         .add(structure.position).multiply(root.scale);
     }
@@ -1051,6 +1058,6 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     if(!visual||!structure.visible)return false;
     visual.group.localToWorld(out.copy(model.muzzle));return true;
   }
-  return {update,reset,shot,clearFX,muzzle,lower,get scopeBlend(){return scopeBlend;},get scopeSize(){return scopeSize;}};
+  return {update,reset,shot,clearFX,muzzle,lower,setLocalLight,endFlash,get scopeBlend(){return scopeBlend;},get scopeSize(){return scopeSize;}};
 };
 })();

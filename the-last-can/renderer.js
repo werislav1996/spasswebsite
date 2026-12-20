@@ -302,7 +302,10 @@ export class Renderer {
     if(!this.tier||desired>=this.tier||count<[0,140,300,600][this.tier])this.tier=desired
     this.simplify=this.slow>(this.simplify?3:18)
     const low=settings.quality==='low'||auto&&(this.tier>0||this.simplify)
-    const limit=low?[1,.94,.81,.7][this.tier]:settings.quality==='high'?2:1.5
+    // Die Gruppensymbole hängen nur von der Gegnerzahl ab. Feste Profile
+    // übernehmen weder die Detailreduktion noch das Bildraster der Automatik.
+    const full=settings.quality==='high'||settings.quality==='ultra'
+    const limit=full?2:low?[1,.94,.81,.7][this.tier]:1.5
     const dpi=min(devicePixelRatio||1,limit,Math.sqrt(3000000/(w*h)))
     const width=Math.round(w*dpi),height=Math.round(h*dpi)
     if(el.width!==width||el.height!==height){el.width=width;el.height=height}

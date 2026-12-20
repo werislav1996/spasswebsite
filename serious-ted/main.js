@@ -17,6 +17,7 @@
     difficulty: 1,
     ...storage.read('settings', {}),
   };
+  if (![0, 1, 2, 3].includes(settings.quality)) settings.quality = 0;
   const audio = ST.audio(settings),
     app = { g: null, screen: 'home', settings, mobile, audio, home, pause, resume, net, wheel, nav, back, active };
   let render;
@@ -259,10 +260,11 @@
         [0, 'Nur auf Abruf'],
         [2, 'Immer'],
       ]) +
-      select('quality', 'Auflösung', [
+      select('quality', 'Grafik', [
         [0, 'Dynamisch'],
         [1, 'Normal'],
         [2, 'Hoch'],
+        [3, 'Ultra'],
       ]) +
       select('difficulty', 'Schaden ab nächstem Start', [
         [0.55, 'Stubentiger'],

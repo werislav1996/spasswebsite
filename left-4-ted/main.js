@@ -28,7 +28,7 @@
  for(const k of ['voices','infected'])options[k]=clamp(data.options?.[k],100,options.effects);
  if(['auto','mouse','touch'].includes(data.options?.control))options.control=data.options.control;
  options.direction=data.options?.direction===true;
- if(['auto','low','high'].includes(data.options?.quality))options.quality=data.options.quality;
+ if(['auto','low','high','ultra'].includes(data.options?.quality))options.quality=data.options.quality;
  if(typeof data.options?.motion==='boolean')options.motion=data.options.motion;
  let choice={level:clamp(data.level,11),difficulty:clamp(data.difficulty,3,1),hero:clamp(data.hero,3),mode:'campaign'};
  let save=data.save&&clamp(data.save.level,11,-1)>=0&&Array.isArray(data.save.carry)&&data.save.carry.length===4?
@@ -182,14 +182,14 @@
    const ranges=[['effects','Umgebung und Waffen'],['voices','Teamstimmen'],['infected','Infizierte'],['music','Musik']];
    const scale=(k,label)=>'<label class="scale"><span>'+label+'<output id="'+k+'Value" for="'+k+'">'+options[k]+'</output></span>'+
      '<input type="range" id="'+k+'" min="'+(k==='sense'?15:0)+'" max="'+(k==='sense'?180:100)+'" value="'+options[k]+'"></label>';
-   const modes=['auto','mouse','touch'],qualities=['auto','low','high'];
+   const modes=['auto','mouse','touch'],qualities=['auto','low','high','ultra'];
    page('options','Einstellungen','<div class="settings"><section><h2>Ton</h2>'+
      ranges.map(([k,n])=>scale(k,n)).join('')+
      '<div class="audition"><button id="tryTeam">▶ Teamruf</button><button id="tryEnemy">▶ Springer</button></div></section>'+
      '<section><h2>Spiel</h2>'+scale('sense','Empfindlichkeit')+
      select('control','Steuerung',['Automatisch','Maus und Tastatur','Touch'],modes.indexOf(options.control))+
      select('direction','Angriffsrichtung anzeigen',['Bei stummen Infizierten','Immer'],Number(options.direction))+
-     '<div class="row">'+select('quality','Bildqualität',['Automatisch','Sparsam','Hoch'],qualities.indexOf(options.quality))+
+     '<div class="row">'+select('quality','Bildqualität',['Automatisch','Sparsam','Hoch','Ultra'],qualities.indexOf(options.quality))+
      select('motion','Bewegung und Licht',['Reduziert','Normal'],Number(options.motion))+'</div></section></div>'+
      '<div class="actions"><button id="fullscreen" class="ghost">Vollbild umschalten</button><button class="cta" id="ok">Fertig</button></div>',run?pausePanel:menu);
    const preview=()=>guideSound??=L.sound(options);

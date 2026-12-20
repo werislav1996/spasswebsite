@@ -49,6 +49,35 @@ def shot(page, name):
         page.screenshot(path=args.shots / (name + '.jpg'), quality=93)
 
 
+def ultra(browser):
+    for touch in (False, True):
+        p = page_for(browser, (844, 390), touch)
+        p.goto(url + '?test')
+        click(p, 'settings')
+        q = p.locator('[data-setting=quality]')
+        assert q.input_value() == 'auto'
+        q.select_option('ultra')
+        p.reload()
+        assert p.evaluate("crimson.app.s.quality") == 'ultra'
+        result = p.evaluate("""() => {
+          crimson.start({mode:1,seed:19,arena:1});
+          const {view:v,game:g,app:{s},input}=crimson;
+          const draw=dt=>v.draw(g,0,dt,input,input.mobile);
+          s.quality='auto';
+          for(let i=0;i<24;i++)draw(1/30);
+          const slow=v.quality;
+          s.quality='ultra';
+          const immediate=v.quality;
+          for(const hz of [30,60])draw(1/hz);
+          for(let i=0;i<1000;i++)v.emit('hit',g.p,8,false);
+          const full=v.fx.length,quality=v.quality;
+          s.quality='auto';
+          return [slow,immediate,quality,full,v.quality];
+        }""")
+        assert result == [0.32, 1, 1, 430, 0.32], result
+        p.close()
+
+
 def frozen(page, screen):
     # Ein blinkendes Menü darf weder die Kampfzeit noch einzelne Bewegungen weiterlaufen lassen.
     snapshot = """() => {
@@ -457,6 +486,7 @@ if __name__=='__main__':
         elif args.bench:
             bench(browser)
         else:
+            ultra(browser)
             check(page_for(browser))
             for size in [(390,844),(844,390)]:mobile(browser,size)
             contact_sheet(browser,args.shots/'kontakt.webp' if args.shots else None)

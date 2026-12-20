@@ -2,7 +2,7 @@
 // Terminal T.E.D. | Baked daylight and material variation for the static concourse.
 // Only the airport's original opaque instanced material is modified. The actors,
 // view models, displays and controls keep their own materials.
-window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mobile,rise,jetZ,paper}){
+window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mobile,rise,jetZ,paper,compact=mobile}){
   let seed=63528;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const hemi=scene.children.find(o=>o.isHemisphereLight);
@@ -74,47 +74,51 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   // A single greyscale atlas in world units for the tiled floors. Project the
   // window grid, pillars and furniture away from the western sun. The coloured
   // streaks are indirect light from the overhead fixtures, baked into G and B.
-  const size=mobile?512:1024,atlas=paper(size,size);
-  atlas.scale(size/44,size/39);atlas.translate(16,19);
-  atlas.fillStyle='rgb(62,0,0)';atlas.fillRect(-16,-19,44,39);
-  function polygon(points,style){
-    atlas.fillStyle=style;atlas.beginPath();
-    for(const [x,y] of points)atlas.lineTo(x,y);
-    atlas.closePath();atlas.fill();
-  }
-  function band(x,z,dx,dz,w,h,style){
-    polygon([[x,z],[x+w,z+h],[x+w+dx,z+h+dz],[x+dx,z+dz]],style);
-  }
-  atlas.save();atlas.beginPath();atlas.rect(-16,4,32,16);atlas.rect(-16,-19,44,14);atlas.clip();
-  // Sunlight through the side facade and the window facing the apron.
-  const west=atlas.createLinearGradient(-16,0,2,0);
-  west.addColorStop(0,'#c70000');west.addColorStop(.84,'#ee0000');west.addColorStop(1,'#6b0000');
-  for(let z=-19;z<20;z+=3)band(-16,z,18,10.5,0,2.75,west);
-  const north=atlas.createLinearGradient(0,-19,0,-6);
-  north.addColorStop(0,'#e70000');north.addColorStop(.76,'#d40000');north.addColorStop(1,'#730000');
-  for(let x=-16;x<28;x+=2)band(x,-19,13,13,1.84,0,north);
-  for(const x of [-13.12,13.12])for(const z of [14,5,-7,-16]){
-    band(x-.41,z+.17,8.5,6.45,.77,-.51,'#33000099');
-  }
-  for(const [x,z,w,d] of [[-12.1,9.6,9.37,1.17],[4.3,4.66,5.5,2.24],[6.5,10,5,.85],
-    [6.5,13,5,.85],[6.5,16,5,.85],[3.55,-9,5,.87],[3.55,-12,5,.87],
-    [3.55,-15,5,.87],[-12.71,-12,3.5,.86],[-12.9,15.59,7.35,.65]]){
-    band(x,z,d,d*.77,w,0,'#15000074');
-  }
-  for(const [x,z] of [[-13,11.8],[-3,7],[11,6],[5,15],[-10,-8],[3,-15],[11,-16]]){
-    band(x-.24,z,1.55,.95,.53,-.24,'#2000009b');
-  }
-  atlas.globalCompositeOperation='lighter';
-  for(let x=-12;x<27;x+=6){
-    for(let z=-18;z<21;z+=3){
-      const glint=atlas.createLinearGradient(x,z-.24,x,z+.24);
-      glint.addColorStop(0,'#00000000');glint.addColorStop(.5,'#00aaffad');glint.addColorStop(1,'#00000000');
-      atlas.fillStyle=glint;atlas.fillRect(x-2.15,z-.24,4.3,.48);
+  function bakeFloor(size){
+    const atlas=paper(size,size);
+    atlas.scale(size/44,size/39);atlas.translate(16,19);
+    atlas.fillStyle='rgb(62,0,0)';atlas.fillRect(-16,-19,44,39);
+    function polygon(points,style){
+      atlas.fillStyle=style;atlas.beginPath();
+      for(const [x,y] of points)atlas.lineTo(x,y);
+      atlas.closePath();atlas.fill();
     }
+    function band(x,z,dx,dz,w,h,style){
+      polygon([[x,z],[x+w,z+h],[x+w+dx,z+h+dz],[x+dx,z+dz]],style);
+    }
+    atlas.save();atlas.beginPath();atlas.rect(-16,4,32,16);atlas.rect(-16,-19,44,14);atlas.clip();
+    // Sunlight through the side facade and the window facing the apron.
+    const west=atlas.createLinearGradient(-16,0,2,0);
+    west.addColorStop(0,'#c70000');west.addColorStop(.84,'#ee0000');west.addColorStop(1,'#6b0000');
+    for(let z=-19;z<20;z+=3)band(-16,z,18,10.5,0,2.75,west);
+    const north=atlas.createLinearGradient(0,-19,0,-6);
+    north.addColorStop(0,'#e70000');north.addColorStop(.76,'#d40000');north.addColorStop(1,'#730000');
+    for(let x=-16;x<28;x+=2)band(x,-19,13,13,1.84,0,north);
+    for(const x of [-13.12,13.12])for(const z of [14,5,-7,-16]){
+      band(x-.41,z+.17,8.5,6.45,.77,-.51,'#33000099');
+    }
+    for(const [x,z,w,d] of [[-12.1,9.6,9.37,1.17],[4.3,4.66,5.5,2.24],[6.5,10,5,.85],
+      [6.5,13,5,.85],[6.5,16,5,.85],[3.55,-9,5,.87],[3.55,-12,5,.87],
+      [3.55,-15,5,.87],[-12.71,-12,3.5,.86],[-12.9,15.59,7.35,.65]]){
+      band(x,z,d,d*.77,w,0,'#15000074');
+    }
+    for(const [x,z] of [[-13,11.8],[-3,7],[11,6],[5,15],[-10,-8],[3,-15],[11,-16]]){
+      band(x-.24,z,1.55,.95,.53,-.24,'#2000009b');
+    }
+    atlas.globalCompositeOperation='lighter';
+    for(let x=-12;x<27;x+=6){
+      for(let z=-18;z<21;z+=3){
+        const glint=atlas.createLinearGradient(x,z-.24,x,z+.24);
+        glint.addColorStop(0,'#00000000');glint.addColorStop(.5,'#00aaffad');glint.addColorStop(1,'#00000000');
+        atlas.fillStyle=glint;atlas.fillRect(x-2.15,z-.24,4.3,.48);
+      }
+    }
+    atlas.restore();
+    const shadows=new T.CanvasTexture(atlas.canvas);
+    shadows.flipY=false;shadows.anisotropy=2;
+    return shadows;
   }
-  atlas.restore();
-  const shadows=new T.CanvasTexture(atlas.canvas);
-  shadows.flipY=false;shadows.anisotropy=2;
+  const floorMap={value:bakeFloor(compact?512:1024)};
   // Seamless, mip-mapped microtexture for concrete, brushed metal and tile.
   const grain=paper(128,128),pixels=grain.createImageData(128,128);
   for(let y=0;y<128;y++){
@@ -134,7 +138,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     const mat=architecture.material;
     mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v1';
     mat.onBeforeCompile=shader=>{
-      shader.uniforms.tedFloor={value:shadows};
+      shader.uniforms.tedFloor=floorMap;
       shader.uniforms.tedGrain={value:finish};
       shader.uniforms.tedQuality=quality;
       shader.uniforms.tedRise={value:rise};
@@ -191,7 +195,13 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     glazing.push(mesh);
   }
   let previous=-1;
-  return (time,player,level,stage)=>{
+  return (time,player,level,stage,small=compact)=>{
+    if(small!==compact){
+      const old=floorMap.value;
+      floorMap.value=bakeFloor(small?512:1024);
+      old.dispose();
+      compact=small;
+    }
     sky.position.copy(camera.position);
     const tier=level??(mobile?1:2);
     if(tier!==previous){

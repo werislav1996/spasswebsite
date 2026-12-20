@@ -10,6 +10,7 @@
     flash: true,
     numbers: false,
     reduced: false,
+    quality: 'auto',
     assist: true,
     size: 100,
     inset: 9,
@@ -106,6 +107,7 @@
         for (const id of ['mass', 'hard', 'rush', 'gauntlet']) this.s[id] = Number(saved[id]) || 0;
         for (const [k, v] of Object.entries(defaults))
           if (typeof this.s.settings[k] !== typeof v) this.s.settings[k] = v;
+        if (saved.settings?.quality === 'ultra') this.s.settings.quality = 'ultra';
         this.s.settings.difficulty = CT.clamp(Math.round(this.s.settings.difficulty), 0, 2);
       } catch {
         this.failed = true;

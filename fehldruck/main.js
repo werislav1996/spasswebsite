@@ -33,18 +33,20 @@ import {eyes,clamp} from './space.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const optionKey='nassfutter.fehldruck.options.v1'
 const options={
- master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,impulse:.5,assist:.5,
+ quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,impulse:.5,assist:.5,
  phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
 }
-const captions={phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
-function preferences(audio){
+const captions={quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
+function preferences(audio,qualityChanged){
  let data={}
  try{data=JSON.parse(localStorage.getItem(optionKey))||{}}catch{}
  for(const [key,v] of Object.entries(options)){
   const row=document.createElement('label'),el=document.createElement(typeof v==='string'?'select':'input')
   row.textContent=captions[key];row.append(el);el.id=key==='strip'?'pref-strip':key;$('prefs').append(row)
   if(typeof v==='string'){
-   for(const [id,name] of [['full','Voll'],key==='strip'?['compact','Kompakt']:['reduced','Reduziert'],['off','Aus']])el.add(new Option(name,id))
+   const entries=key==='quality'?[['auto','Automatisch'],['ultra','Ultra']]:
+    [['full','Voll'],key==='strip'?['compact','Kompakt']:['reduced','Reduziert'],['off','Aus']]
+   for(const [id,name] of entries)el.add(new Option(name,id))
    el.value=data[key]??v;if(!el.value)el.value=v
   }else if(typeof v==='number'){
    el.type='range';el.min=key==='sensitivity'?.3:0;el.max=key==='sensitivity'?2.4:1;el.step=.01
@@ -52,7 +54,7 @@ function preferences(audio){
   }else{el.type='checkbox';el.checked=typeof data[key]==='boolean'?data[key]:v}
   function read(){options[key]=typeof v==='string'?el.value:typeof v==='number'?+el.value:el.checked}
   read()
-  el.oninput=()=>{read();audio.set(options);try{localStorage.setItem(optionKey,JSON.stringify(options))}catch{}}
+  el.oninput=()=>{read();if(key==='quality')qualityChanged();else audio.set(options);try{localStorage.setItem(optionKey,JSON.stringify(options))}catch{}}
  }
  audio.set(options)
 }
@@ -61,7 +63,7 @@ async function boot(){
  if(!gl){$('loading').hidden=true;$('fail').hidden=false;return}
  const renderer=new T.WebGLRenderer({canvas:$('view'),context:gl,alpha:false})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.048,196),audio=createAudio()
- preferences(audio)
+ preferences(audio,qualityChanged)
  const images=await loadCast(),photo=negative(images)
  const issues=newsstand(images,photo)
  const pages=[front(images,photo),front(images,photo,true),front(images,photo,false,null,true)]
@@ -76,8 +78,12 @@ async function boot(){
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
  const playtest=new URLSearchParams(location.search).get('spieltest')==='1'?observe(names):null
+ function qualityChanged(){
+  scale=1;options.low=false;elapsed=mean=samples=0
+  resize()
+ }
  function resize(){
-  const cap=controls.mobile()?1280:1920
+  const cap=options.quality!=='ultra'&&controls.mobile()?1280:1920
   renderer.setPixelRatio(Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight))*scale)
   renderer.setSize(innerWidth,innerHeight,false)
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
@@ -367,6 +373,7 @@ async function boot(){
   if(s.mode==='dead'&&s.t-s.died>1.28){retry();return}
   if(s.mode==='ending'&&s.t-s.endAt>15.32){finish();return}
   audio.update(s,delta);render(delta)
+  if(options.quality==='ultra')return
   if(elapsedMs<250){mean+=elapsedMs;samples++}
   elapsed+=delta
   if(elapsed>1.6&&samples>6){

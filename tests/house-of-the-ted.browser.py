@@ -1330,7 +1330,21 @@ def run(browser, base):
     trigger_checks(page)
     page.evaluate("action('home')")
     page.tap('[data-do=options]')
+    quality=page.locator('[data-key=quality]')
+    assert quality.input_value()=='auto'
+    assert page.evaluate('world.renderer.domElement.width===Math.round(innerWidth*.98)')
+    quality.select_option('ultra')
+    assert page.evaluate("world.renderer.domElement.width===innerWidth && !world.renderer.getContext().getContextAttributes().antialias")
+    page.reload()
+    page.wait_for_function('!!window.cabinet',polling=100)
+    page.evaluate(HARNESS)
+    assert page.evaluate("g.options.quality==='ultra' && world.renderer.domElement.width===innerWidth")
+    page.tap('[data-do=options]')
     page.check('[data-key=retro]')
+    retro=page.evaluate('world.renderer.domElement.height')
+    quality.select_option('auto')
+    assert page.evaluate('world.renderer.domElement.height')==retro
+    quality.select_option('ultra')
     page.check('[data-key=campaign]')
     page.tap('[data-do=back]')
     page.tap('[data-do=select]')
@@ -1351,6 +1365,11 @@ def run(browser, base):
     page.wait_for_function("Math.abs(world.camera.aspect-844/390)<.01", polling=50)
     page.evaluate("step(.2)")
     shot("landscape")
+    target=page.evaluate("g.actors.filter(a=>!a.dead&&a.role==='enemy').map(a=>aimAt(a)).find(Boolean)")
+    assert target and page.evaluate("g.options.quality==='ultra'")
+    hits=page.evaluate('g.players[0].hits')
+    page.touchscreen.tap(round(target['x']*844),round(target['y']*390))
+    assert page.evaluate('g.players[0].hits')==hits+1
     for i in range(10):
         page.evaluate("""() => { for(let j=0;j<1000&&g.mode!=='continue';j++)step(.05,false);step(.12) }""")
         assert page.evaluate("g.mode==='continue'")

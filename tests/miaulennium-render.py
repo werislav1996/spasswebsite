@@ -52,5 +52,32 @@ with sync_playwright() as pw:
             pg.screenshot(path=Path(out)/f'Match-{idx+1}-{mode}.jpg',quality=91,timeout=5000)
         pg.keyboard.press('Escape')
         tap('exit')
+    pg.close()
+    pg=b.new_page(viewport=dict(width=844,height=390),has_touch=True,is_mobile=True)
+    pg.on('pageerror',lambda e:errors.append(str(e)))
+    pg.goto((root/'miaulennium'/'MIAULENNIUM.html').as_uri())
+    pg.wait_for_function('!!window.MIA?.session')
+    assert pg.evaluate("MIA.session().settings.detail===0")
+    for detail,resolution,team in [(2,100,0),(2,75,1),(0,75,0),(1,75,0)]:
+        tap('settings')
+        pg.locator('[data-field=detail]').select_option(str(detail))
+        pg.locator('[data-pref=resolution]').fill(str(resolution))
+        tap('home')
+        tap('quick')
+        pg.locator('[data-pick="8"]').evaluate("el=>el.click()")
+        pg.locator('[data-field=team]').select_option(str(team))
+        verify="""()=>{const {view:v,settings:k}=MIA.session();return [k.detail,k.resolution,
+          v.r.getContext().getContextAttributes().antialias,v.r.shadowMap.enabled,v.streaks.limit]}"""
+        expected=[detail,resolution,detail==2,detail==2,448 if detail==2 else 160]
+        assert pg.evaluate(verify)==expected
+        tap('begin')
+        assert pg.evaluate(verify)==expected
+        assert pg.evaluate('MIA.session().game.player.team')==team
+        pg.keyboard.press('Escape')
+        tap('exit')
+        pg.reload()
+        pg.wait_for_function('!!window.MIA?.session')
+        assert pg.evaluate('MIA.session().settings.detail')==detail
+    print('Touch · Detailwechsel, Vorschau, beide Teams, 100/75 %, Neuladen OK')
     b.close()
 assert not errors,errors

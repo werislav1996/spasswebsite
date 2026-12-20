@@ -77,9 +77,10 @@
     ['voice', 0, 100],
     ['sfx', 0, 100],
     ['cross', 0, 3],
-    ['detail', 0, 1],
+    ['detail', 0, 2],
   ])
     settings[k] = Math.max(lo, Math.min(hi, settings[k]));
+  if (!Number.isInteger(settings.detail)) settings.detail = matchMedia('(pointer:coarse)').matches ? 0 : 1;
   if (!M.roster[settings.index] || settings.index > 7 + stats.stage) settings.index = 0;
   for (const key of ['skill', 'cupLimit']) {
     if (!Number.isInteger(settings[key]) || !M.skillNames[settings[key]]) settings[key] = key === 'skill' ? 1 : 5;
@@ -135,15 +136,46 @@
     podium = null,
     openingDuration = 0,
     openingRemaining = 0;
-  try {
-    const canvas = $('game');
-    const antialias = !matchMedia('(pointer:coarse)').matches;
-    if (!canvas.getContext('webgl2', { alpha: true, antialias, powerPreference: 'high-performance' }))
-      throw new Error('WebGL 2 ist nicht verfügbar.');
-    view = new M.View(canvas, settings);
-  } catch (error) {
-    return graphicsError(error);
+  // WebGL attributes are fixed at context creation. Replace the canvas only
+  // between rounds or previews, never while applying the pause menu.
+  function prepareView() {
+    const antialias = M.antialias(settings);
+    if (view && view.antialias === antialias && (settings.detail !== 2 || view.r.getContext().getContextAttributes()?.antialias))
+      return true;
+    const current = $('game');
+    const canvas = view ? current.cloneNode(false) : current;
+    try {
+      const gl = canvas.getContext('webgl2', { alpha: true, antialias, powerPreference: 'high-performance' });
+      if (!gl || (settings.detail === 2 && !gl.getContextAttributes()?.antialias))
+        throw new Error('WebGL 2 oder Kantenglättung ist nicht verfügbar.');
+      const next = new M.View(canvas, settings);
+      if (view) {
+        view.reset();
+        view.r.dispose();
+        view.r.forceContextLoss();
+        current.replaceWith(canvas);
+      }
+      view = next;
+      return true;
+    } catch (error) {
+      if (settings.detail === 2) {
+        $('failure').querySelector('p').textContent =
+          'Ultra benötigt WebGL 2 mit Kantenglättung. Versuche einen anderen Browser oder wähle Kompakt.';
+        const compact = document.createElement('button');
+        compact.className = 'btn';
+        compact.textContent = 'Kompakt starten';
+        compact.onclick = () => {
+          settings.detail = 0;
+          save();
+          location.reload();
+        };
+        $('retry').after(compact);
+      }
+      graphicsError(error);
+      return false;
+    }
   }
+  if (!prepareView()) return;
   const sound = new M.Sound(settings);
   const damageHud = new M.DamageHud($('damage'), settings, sound);
   const feedback = new M.Feedback({
@@ -446,7 +478,7 @@
       row('Wippen', check('bob')) +
       row('Ruhige Trefferanzeige', check('calmDamage')) +
       (small ? '' : row('Schadenszahlen', check('damageNumbers'))) +
-      choice('Details · nächste Runde', 'detail', ['Kompakt', 'Hohe Details'], settings.detail) +
+      choice('Details · nächste Runde', 'detail', ['Kompakt', 'Hohe Details', 'Ultra'], settings.detail) +
       (small
         ? ''
         : row('Y invertieren', check('invert')) +
@@ -771,6 +803,7 @@
     const expand = advanced && !document.querySelector('.panelAdvanced');
     const offset = same ? $('content').querySelector('.columns')?.scrollTop || 0 : 0;
     const isMap = ['quick', 'atlas', 'tournament'].includes(k);
+    if ((isMap || k === 'actor' || k === 'weapon') && !prepareView()) return;
     const o = k === 'tournament' ? tournamentOptions() : cfg;
     const reuse = isMap && preview && view.updateMap && !view.game && view.map.id === o.map;
     if (!reuse) {
@@ -1119,14 +1152,15 @@
       hideOpening();
     }
   });
-  $('game').addEventListener('pointerdown', (e) => {
-    if (openingRemaining && !paused && e.pointerType === 'mouse') {
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target === $('game') && openingRemaining && !paused && e.pointerType === 'mouse') {
       e.preventDefault();
       hideOpening();
     }
   });
   function begin(fast = false) {
     releasePodium();
+    if (!prepareView()) return;
     feedback.reset();
     damageHud.reset();
     preview = false;

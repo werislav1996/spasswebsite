@@ -1488,7 +1488,7 @@ function setLoadout(ids,variants){
   for(let i=0;i<2;i++){equipped[i]=ids[i];loadout[i]=variants?.[i]?window.boardingKit.spec(ids[i],variants[i]):configured(ids[i]);}
   if(foley&&mode==='play')warmWeapons();
 }
-const view=createTerminalView(T,scene,camera,!mobile&&!calm,{contacts,floorAt});
+const view=createTerminalView(T,scene,camera,false,{contacts,floorAt});
 const gait=boardingStride();
 const presence=boardingPresence(),feel=presence.v;
 const stride=boardingMovement({$,calm,T,camera,blocks,sound,floorStep:()=>{if(!muted)mix?.step(0,1,.62);}});
@@ -2744,6 +2744,7 @@ function drawTraining(dt){
 function overlay(next){
   mix?.soundscape?.reset();instruments.reset();
   if(training){leaveTraining();return;}
+  if(next==='pause')view.endFlash();
   if(next!=='pause'){
     pendingSave=null;moves.reset();stride.reset();view.reset();
     legs(player,{},false,calm);
@@ -2962,6 +2963,7 @@ function applyQuality(next){
   for(const patch of reflections)patch.visible=quality>0;
   qualityMenu.options[0].textContent=preference==='auto'?'Auto · '+['Sparsam','Mittel','Hoch'][quality]:'Automatisch';
   document.body.classList.toggle('economy',quality===0);
+  view.setLocalLight(!calm&&(!mobile||next===3));
   renderer.shadowMap.enabled=next===3;
   sun.castShadow=next===3;
   resize();frame=0;
@@ -3014,7 +3016,7 @@ function resize(){
   const zoom=aimMix?loadout[player.weapon].zoom*aimMix:0;
   camera.fov=(aspect<.8?85:67)*(1-zoom);
   camera.updateProjectionMatrix();
-  const budget=preference==='3'?(mobile?1850000:3750000):(mobile?[320000,740000,1300000]:[620000,1200000,2050000])[quality];
+  const budget=preference==='3'?3750000:(mobile?[320000,740000,1300000]:[620000,1200000,2050000])[quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight)))*scale5);
   renderer.setSize(innerWidth,innerHeight,false);
 }
@@ -3061,7 +3063,8 @@ function draw(ms){
   if(((mode==='intro'&&(calm||document.hidden))||mode==='pause'||mode==='lost'||(mode==='won'&&ms-finishTime>=11300))&&frame>=2){requestAnimationFrame(draw);return;}
   const elapsed=Math.max(0,(ms-last)*.001);
   const probe=preference==='auto'&&headroom>=4;
-  const limit=mode==='intro'?(mobile?.049:.032):(quality===0&&!probe)?.031:mobile?.014:.0075;
+  const paceMobile=mobile&&preference!=='3';
+  const limit=mode==='intro'?(paceMobile?.049:.032):(quality===0&&!probe)?.031:paceMobile?.014:.0075;
   if(elapsed<limit&&frame>1){
     requestAnimationFrame(draw);return;
   }

@@ -1,5 +1,5 @@
 'use strict';
-let g=gameState(),record=0,enabled=true,mono=false,synth=null;
+let g=gameState(),record=0,enabled=true,mono=false,ultra=false,synth=null;
 const storageKey='ted-invaders.one-wave.v1', arcadeKey='ted-invaders.arcade.v1';
 const warehouseKey='ted-invaders.dosenlager.v1';
 function validBest(best){
@@ -16,10 +16,11 @@ try{
   record=validBest(saved?.best);
   enabled=saved?.sound!==false;
   mono=saved?.mono===true;
+  ultra=saved?.ultra===true;
   if(current===null&&saved)save();
 }catch{}
 function save(){
-  try{localStorage.setItem(storageKey,JSON.stringify({best:record,sound:enabled,mono}))}catch{}
+  try{localStorage.setItem(storageKey,JSON.stringify({best:record,sound:enabled,mono,ultra}))}catch{}
 }
 function bestFor(game){
   return game.mission?warehouseBest:game.arcade?arcadeBest:record;
@@ -153,6 +154,13 @@ function pause(){
 }
 $('play').onclick=play;$('sound').onclick=sound;$('pause').onclick=pause;
 $('monitor').onclick=switchDisplay;
+// Beide Profile zeichnen bereits alle Originaleffekte. Das Raster hängt nur vom Spiel ab.
+$('ultra').setAttribute('aria-pressed',String(ultra));
+$('ultra').onclick=()=>{
+  ultra=!ultra;
+  $('ultra').setAttribute('aria-pressed',String(ultra));
+  save();
+};
 $('practice').onclick=()=>{
   if(g.state!=='lost'||!g.mission)return;
   g=missionState(g.wave,true);play();
@@ -187,7 +195,7 @@ window.addEventListener('keydown',e=>{
   // Eingabe auf der fokussierten Feuertaste darf keinen Dauerbeschuss auslösen.
   if(e.repeat&&e.code==='Enter'){e.preventDefault();return}
   if(e.code==='Enter'&&document.activeElement?.matches('button,a'))return;
-  if(e.code==='Space'&&($('variant').contains(document.activeElement)||document.activeElement===$('practice')))return;
+  if(e.code==='Space'&&($('variant').contains(document.activeElement)||document.activeElement===$('practice')||document.activeElement===$('ultra')))return;
   if(!movement[e.code]&&!['KeyG','KeyM','KeyP','Escape','Space','Enter'].includes(e.code))return;
   e.preventDefault();if(e.repeat)return;
   if(e.code==='KeyG'){switchDisplay();return}

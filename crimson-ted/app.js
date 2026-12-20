@@ -437,7 +437,7 @@
       'settings',
       'Systemsteuerung',
       'Einstellungen',
-      `<div class="grid"><div><h2>Audio & Bild</h2>${range('music', 'Musik') + range('fx', 'Effekte') + range('voice', 'Funkton & Ted') + check('shake', 'Kamerawackeln') + check('flash', 'Lichtblitze') + check('numbers', 'Schadenszahlen') + check('reduced', 'Effekte reduzieren')}</div><div><h2>Touch</h2>${check('assist', 'Zielhilfe') + range('size', 'Grösse', 78, 132) + range('inset', 'Seitenabstand', 3, 18) + range('height', 'Höhe', 15, 38)}<p class="text">Links bewegen, rechts ziehen zum Zielen und Feuern. Impuls stösst Gegner und Geschosse weg.</p></div></div><h2 class="sub">Steuerung</h2><p class="text">WASD / Pfeile · Laufen &nbsp; Maus · Zielen &nbsp; Links · Feuern &nbsp; Rechts · Impuls &nbsp; R · Nachladen &nbsp; E · Waffe nehmen &nbsp; Leertaste · Sprung &nbsp; Tab · Bilanz &nbsp; Esc · Pause &nbsp; 1–5 · Perk</p><p class="text">Gamepad · Sticks für Bewegung und Zielrichtung. RT oder RB feuert, LB weicht aus, LT löst den Impuls aus. X lädt, Y nimmt Waffen. Steuerkreuz und A wählen, Start pausiert.</p>`,
+      `<div class="grid"><div><h2>Audio & Bild</h2><label class="pair">Bildqualität<select data-setting="quality"><option value="auto">Automatisch</option><option value="ultra" ${s.quality === 'ultra' ? 'selected' : ''}>Ultra</option></select></label>${range('music', 'Musik') + range('fx', 'Effekte') + range('voice', 'Funkton & Ted') + check('shake', 'Kamerawackeln') + check('flash', 'Lichtblitze') + check('numbers', 'Schadenszahlen') + check('reduced', 'Effekte reduzieren')}</div><div><h2>Touch</h2>${check('assist', 'Zielhilfe') + range('size', 'Grösse', 78, 132) + range('inset', 'Seitenabstand', 3, 18) + range('height', 'Höhe', 15, 38)}<p class="text">Links bewegen, rechts ziehen zum Zielen und Feuern. Impuls stösst Gegner und Geschosse weg.</p></div></div><h2 class="sub">Steuerung</h2><p class="text">WASD / Pfeile · Laufen &nbsp; Maus · Zielen &nbsp; Links · Feuern &nbsp; Rechts · Impuls &nbsp; R · Nachladen &nbsp; E · Waffe nehmen &nbsp; Leertaste · Sprung &nbsp; Tab · Bilanz &nbsp; Esc · Pause &nbsp; 1–5 · Perk</p><p class="text">Gamepad · Sticks für Bewegung und Zielrichtung. RT oder RB feuert, LB weicht aus, LT löst den Impuls aus. X lädt, Y nimmt Waffen. Steuerkreuz und A wählen, Start pausiert.</p>`,
       btn('full', 'Vollbild') + btn('back', 'Zurück', true),
     );
   }
@@ -695,7 +695,7 @@
     const el = e.target,
       k = el.dataset.setting;
     if (!k) return;
-    s[k] = el.type === 'checkbox' ? el.checked : +el.value;
+    s[k] = k === 'quality' ? el.value : el.type === 'checkbox' ? el.checked : +el.value;
     profile.save();
     audio.mix();
     input.layout();

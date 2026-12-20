@@ -649,6 +649,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         <button class="secondary" id="pause-help">SPIELREGELN</button>
         <button class="secondary" id="finish">JAGD BEENDEN</button>
         <button class="secondary" id="back-to-menu">ZUR AUSWAHL</button>
+        <label class="setting"><input id="ultra" type="checkbox"><span>Ultra · volle Grafikdetails</span></label>
         <label class="setting"><input id="motion" type="checkbox"><span>Weniger Effekte & Kamerabewegung</span></label>
         <p class="dialog-hint" id="pause-hint">Esc / P für weiter · M für Ton · H für Hilfe</p>
       </div>
@@ -4985,6 +4986,10 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
   }
   showRecords(); $('motion').checked=reducedMotion;
+  // Classic and Redemption already render the complete effect set by default.
+  // Remember the explicit profile separately from motion and both high scores.
+  $('ultra').checked=storage.get('ultra',false)===true;
+  $('ultra').addEventListener('change',e=>storage.set('ultra',e.target.checked));
   $('menu-final-score').textContent=number(WEAPONS.at(-1).unlockScore)+' PUNKTE BIS ZUR MINIGUN';
   $('help-final-score').textContent=number(WEAPONS.at(-1).unlockScore);
   $('arsenal-grid').setAttribute('aria-label','Alle '+WEAPONS.length+' Waffen');

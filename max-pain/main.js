@@ -24,6 +24,7 @@
       music: true,
       look: 1,
       quality: 1,
+      ultra: false,
       auto: false,
       holdTime: false,
       swapJump: false,
@@ -677,6 +678,9 @@
     for (const [key, name, min, max] of [
       ['volume', 'Lautstärke', 0, 1],
       ['look', 'Zielempfindlichkeit', 0.25, 2.5],
+      // Both profiles already draw the full effect pool. Retain any explicit
+      // resolution and accessibility settings, including those in older saves.
+      ['ultra', 'Ultra · volle Effekte'],
       ['quality', 'Bildauflösung', 0.5, 1],
       ['music', 'Musik'],
       ['auto', 'Comic automatisch abspielen'],
