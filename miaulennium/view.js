@@ -244,7 +244,6 @@
       this.guns = new Map();
       this.gloves = M.gauntlets(this.hand);
       this.shake = 0;
-      this.stride = 0;
       this.mats = new Map();
       this.world = new T.Scene();
       this.reset();
@@ -939,10 +938,9 @@
       this.watch = a;
       this.recoil *= Math.exp(-dt * 16);
       this.shake = s.calmDamage ? 0 : this.shake * Math.exp(-11 * dt);
-      const bob = s.bob && a.grounded && !a.dead ? Math.min(1, Math.hypot(a.vx, a.vz) / 9.5) : 0;
-      this.stride += dt * 12;
+      // Augenhöhe und Schussachse bleiben beim Laufen und Landen deckungsgleich.
       cam.position.copy(a.remote || a);
-      if (!a.remote) cam.position.y += a.dead ? 0.45 : 1.6 + 0.033 * bob * Math.sin(this.stride * 2);
+      if (!a.remote) cam.position.y += a.dead ? 0.45 : 1.6;
       cam.rotation.set(
         a.pitch + this.recoil + (Math.random() - 0.5) * this.shake,
         -a.yaw,
@@ -955,7 +953,7 @@
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld();
       const inHand = !a.remote && !a.dead && !(a.zoom > 1);
-      if (inHand) this.poseHands(a, t, dt, bob, cam.aspect);
+      if (inHand) this.poseHands(a, t, dt, cam.aspect);
       else {
         this.lastPose = null;
         this.gloves.clear();
@@ -970,10 +968,13 @@
         this.r.render(this.hand, this.fpCam);
       }
     }
-    poseHands(a, t, dt, bob, aspect) {
+    poseHands(a, t, dt, aspect) {
+      const motion = this.settings.bob && !this.settings.calmDamage;
+      const gait = M.gait(a, motion);
+      const lean = gait.wall - gait.dodge;
       // Kurzer Nachlauf bei einem Schwenk. Er wirkt nur auf das Handmodell.
       const prev = this.lastPose;
-      if (!prev || prev.actor !== a || !this.settings.bob || this.settings.calmDamage) {
+      if (!prev || prev.actor !== a || !motion) {
         this.swayX = this.swayY = 0;
         this.lastPose = { actor: a, yaw: a.yaw, pitch: a.pitch };
       } else {
@@ -1003,17 +1004,17 @@
         const adjust = factor * factor;
         m.visible = true;
         m.position.set(
-          (x + side * offset) * factor + this.swayX + Math.sin(this.stride) * bob * 0.012,
-          y + lift * adjust + this.swayY - (1 - factor) * 0.076 + Math.cos(this.stride * 2) * bob * 0.009,
-          z - depth - (1 - factor) * 0.49,
+          (x + side * offset) * factor + this.swayX + gait.sway * 0.012 + lean * 0.022,
+          y + lift * adjust + this.swayY - (1 - factor) * 0.076 + gait.lift * 0.009 - gait.landing * 0.046,
+          z - depth - (1 - factor) * 0.49 + gait.landing * 0.023,
         );
         m.rotation.set(
           rx - (a.weapon === 11 ? 0.123 : 0.067) * adjust - (1 - factor) * 0.065,
           ry * (0.15 + 0.85 * factor),
-          rz + Math.sin(this.stride) * bob * 0.021,
+          rz + gait.sway * 0.021 + lean * 0.044,
         );
         m.userData.animate({ ...a, fp: true, insta: this.game.mode === 'insta' }, t, dt);
-        this.gloves.pose(m.userData.gripFrame, side, a, t, bob, this.stride, factor, this.settings.calmDamage);
+        this.gloves.pose(m.userData.gripFrame, side, a, t, gait, factor, this.settings.calmDamage);
       }
     }
   }

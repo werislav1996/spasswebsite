@@ -561,6 +561,7 @@
     const data = { actor: a, color: weapons[12].color };
     g.fx('teleport', eye(a), data);
     Object.assign(a, dest, { vx: 0, vy: 0, vz: 0, grounded: false });
+    M.resetMotion(a);
     remove(b);
     g.fx('teleport', eye(a), data);
     return true;

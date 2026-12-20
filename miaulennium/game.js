@@ -134,7 +134,6 @@
   };
   // Nur die tatsächliche Auflagefläche entscheidet, auch bei gestapelten Wegen.
   function surfaceUnder(g, a) {
-    if (g.map.waterY != null && a.y < g.map.waterY) return 'water';
     const style = g.trace({ x: a.x, y: a.y + 0.32, z: a.z }, { x: 0, y: -1, z: 0 }, 0.72)?.style;
     if (style === 'snow' || style === 'ice') return 'snow';
     if (style === 'glass') return 'glass';
@@ -301,12 +300,10 @@
         weapon: insta || dominion ? 4 : all ? 9 : 2,
         airJump: false,
         wallUsed: false,
-        jumpHeld: false,
+        jumpPressed: false,
         haste: 0,
         adrenaline: a.adrenaline ?? 0,
         respawn: 0,
-        stride: 0,
-        foot: 0,
         dual: false,
         brain: null,
         deathTime: 0,
@@ -320,6 +317,7 @@
       for (const k of timers) a[k] = 0;
       a.grace = 1;
       delete a.pickWeapon;
+      M.resetMotion(a);
       M.resetCombat(a);
     }
     breakDecor(p, wall, radius = 0) {
@@ -356,30 +354,56 @@
         );
       }
     }
-    footfall(a, wasGrounded, x, z, vy) {
+    footfall(a, wasGrounded, x, z, vy, y = a.y, dt = 1 / 60) {
       const travel = Math.hypot(a.x - x, a.z - z);
-      if (
-        a.dead ||
-        a.remote ||
-        a.warp > 0 ||
-        travel > 1.25 ||
-        (!a.grounded && !(this.map.waterY != null && a.y < this.map.waterY))
-      ) {
-        a.stride = 0;
+      a.walkSpeed = 0;
+      if (a.dead || a.remote || a.warp > 0 || travel > 1.25) {
+        a.swimDistance = 0;
         return;
       }
-      const landing = !wasGrounded && a.grounded && vy < -4.3;
-      if (travel < 0.002 && !landing) return;
-      a.stride += travel;
-      if (!landing && a.stride < 2.28) return;
-      a.stride = landing ? 0 : a.stride - 2.28;
-      a.foot = 1 - a.foot;
+      const line = this.map.waterY;
+      if (a.swimming || y < line) {
+        // Ein Übergang ersetzt den normalen Kontakt, auch beim Ausstieg über eine Treppe.
+        const entering = y >= line && (a.y < line || (y > line && a.y === line));
+        const crossing = entering || (y < line && a.y >= line);
+        a.swimDistance += Math.hypot(travel, a.y - y);
+        if (!crossing && a.swimDistance < 2.6) return;
+        const water = crossing ? (entering ? 'enter' : 'surface') : 'swim';
+        a.swimDistance = crossing ? 0 : a.swimDistance - 2.6;
+        if (crossing) {
+          // Ein kurzer Stoss knapp unter der Linie kann im nächsten Tick schon wieder sinken.
+          if (this.time < a.nextWaterAccent) return;
+          a.nextWaterAccent = this.time + 0.2;
+        }
+        this.fx('foot', a, {
+          actor: a, material: 'water', water, side: 0,
+          weight: water === 'enter' ? Math.min(1.6, 0.93 + Math.abs(vy) / 24) : water === 'surface' ? 0.8 : 0.42,
+        });
+        return;
+      }
+      a.swimDistance = 0;
+      if (!a.grounded) return;
+      const impact = a.impact || -vy;
+      const landing = !wasGrounded && impact > 1.5;
+      if (landing) {
+        a.landing = Math.min(1, impact / 12);
+        a.stepSide *= -1;
+        a.stride = a.stepSide > 0 ? Math.PI : 0;
+      } else {
+        if (!wasGrounded || !travel) return;
+        a.walkSpeed = travel / dt;
+        // Ein Fusswechsel pro 2,28 m. Der Restweg bleibt auch beim Stoppen erhalten.
+        a.stride = (a.stride + travel * Math.PI / 2.28) % (2 * Math.PI);
+        const side = a.stride >= Math.PI ? 1 : -1;
+        if (side === a.stepSide) return;
+        a.stepSide = side;
+      }
       this.fx('foot', a, {
         actor: a,
         material: surfaceUnder(this, a),
-        side: a.foot ? 1 : -1,
+        side: a.stepSide,
         landing,
-        weight: landing ? Math.min(1.8, 0.95 - vy / 26) : Math.min(1, Math.hypot(a.vx, a.vz) / 8),
+        weight: landing ? Math.min(1.8, 0.95 + impact / 26) : Math.min(1, a.walkSpeed / 8),
       });
     }
     hurt(v, k, n, weapon, head = false, source = null) {
@@ -674,9 +698,9 @@
           if (i.weapon === undefined) i = { ...i, weapon: a.pickWeapon };
           delete a.pickWeapon;
         }
-        const { grounded, x, z, vy } = a;
+        const { grounded, x, y, z, vy } = a;
         this.move(a, a.remote ? {} : i, dt);
-        this.footfall(a, grounded, x, z, vy);
+        this.footfall(a, grounded, x, z, vy, y, dt);
         if (a.dead) continue;
         M.combat(this, a, i, dt);
         if (a.dead) continue;

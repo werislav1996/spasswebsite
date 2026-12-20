@@ -1715,6 +1715,26 @@
     }
   }
 
+  // Dieselbe Bodenstrecke steuert Hüfte, Waffen und Ellbogen. Bei Phase 0
+  // setzt der linke Fuss auf, bei π der rechte. Die Atmung läuft unabhängig.
+  M.gait = (a, enabled = true) => {
+    const active = enabled && !a.dead && !a.podium && !a.exhibit && !a.swimming;
+    const ground = active && a.grounded !== false;
+    const speed = ground ? Math.min(1, (a.walkSpeed ?? Math.hypot(a.vx || 0, a.vz || 0)) / 9.5) : 0;
+    const phase = a.stride || 0,
+      lead = -Math.cos(phase);
+    return {
+      speed,
+      lead,
+      swing: Math.sin(phase),
+      sway: lead * speed,
+      lift: (1 - 2 * lead * lead) * speed,
+      landing: ground ? a.landing || 0 : 0,
+      dodge: active ? a.dodgeSide || 0 : 0,
+      wall: active ? a.wallSide || 0 : 0,
+    };
+  };
+
   M.character = (id, team = -1) => {
     const row = M.roster[id],
       C = teams[team] ?? row.color;
@@ -2004,7 +2024,9 @@
           limb.bar(S, [s * 0.211, -0.249, 0.19 * d], [s * 0.169, -0.645, 0.236 * d], 0.12);
           limb.h(C, s * 0.17, -0.799, 0.237 * d, 0.157, 0.12, 0.197);
           limb.done();
-          leg.push({ s, hip, d });
+          // Innere Sohlenkante am unteren Schliff des Klauenprofils.
+          const sole = new T.Vector3(s * (0.17 - 0.33 * 0.157), -0.799 - 0.06, 0.237 * d);
+          leg.push({ s, hip, d, sole });
         }
     }
     if (id === 10) {
@@ -2018,7 +2040,6 @@
     let current = -1,
       gun,
       second,
-      stride = 0,
       fall = 0;
     const guns = new Map();
     function celebrate(place, t) {
@@ -2107,18 +2128,19 @@
       const vx = a.vx || 0,
         vz = a.vz || 0,
         yaw = a.yaw || 0;
-      const speed = Math.min(1, Math.hypot(vx, vz) / 9.5);
-      const lateral = Math.max(-1, Math.min(1, (vx * Math.cos(yaw) + vz * Math.sin(yaw)) / 9.5));
-      const forward = Math.max(-1, Math.min(1, (vx * Math.sin(yaw) - vz * Math.cos(yaw)) / 9.5));
+      const gait = M.gait(a);
+      const { speed, sway, landing, dodge, wall } = gait;
+      const scale = speed / (Math.hypot(vx, vz) || 1);
+      const lateral = (vx * Math.cos(yaw) + vz * Math.sin(yaw)) * scale;
+      const forward = (vx * Math.sin(yaw) - vz * Math.cos(yaw)) * scale;
       const wound = Math.min(1, (a.hit || 0) / 0.26);
       const hit = Math.sin(wound * 2.64) * Math.sqrt(wound),
-        recoilSide = (id % 2 ? 1 : -1) * hit,
-        dodge = Math.min(1, (a.dodge || 0) * 4.7);
-      const airborne = a.grounded === false ? 1 : 0,
+        recoilSide = (id % 2 ? 1 : -1) * hit;
+      const airborne = a.grounded === false && !a.dead && !podium && !a.exhibit;
+      const tuck = airborne ? (a.swimming ? 0.4 : T.MathUtils.smoothstep(a.vy || 0, -7, 4)) : 0,
+        falling = airborne && !a.swimming ? 1 - tuck : 0,
         breath = Math.sin(t * 2.3 + id) * 0.011,
         pitch = a.pitch || 0;
-      stride += dt * (speed * 9 + 5.7) * (H ? 0.95 : 1.03);
-      const wave = Math.sin(stride);
       fall = a.dead ? Math.min(1, fall + dt * 2.38) : 0;
       const drop = fall * fall * (3 - 2 * fall);
       // Getrennte Auslaufbewegungen der Gelenke beim Aufprall. Der Schwerpunkt
@@ -2128,59 +2150,80 @@
       const roll = (lateral || (id % 2 ? 0.31 : -0.31)) * drop;
       const rebound = Math.sin(impact * 21) * Math.exp(-impact * 7.6);
       const slack = Math.sin(fall * PI) + rebound * 0.55;
+      // Die Hüfte führt seitlich, während Schultern und Stiefel nachziehen.
+      hips.position.x = 0.097 * dodge - 0.043 * wall;
       hips.position.y =
         0.858 +
         breath * (1 - speed) * 0.41 -
-        (0.035 + 0.056 * wave * wave) * speed -
-        0.061 * dodge -
+        (0.035 + 0.056 * gait.lead * gait.lead) * speed -
+        0.048 * Math.abs(dodge) -
+        0.119 * landing -
         0.036 * hit -
         0.594 * drop +
         0.072 * Math.abs(rebound) +
         (id === 10 ? Math.sin(t * 3) * 0.079 : 0);
       hips.rotation.set(
         -drop * 1.52 + rebound * 0.105,
-        -lateral * 0.257 - roll * 0.61 - wave * speed * 0.087,
-        -lateral * dodge * 0.376 + roll * 0.29,
+        -lateral * 0.257 - roll * 0.61 - sway * 0.087,
+        dodge * 0.186 - wall * 0.113 + roll * 0.29,
       );
       chest.rotation.set(
-        -forward * 0.148 + hit * 0.21 + pitch * 0.197 + slack * 0.3,
-        lateral * 0.214 + wave * speed * 0.154 + recoilSide * 0.155,
-        -lateral * 0.157 + recoilSide * 0.154 - roll * 0.33 + rebound * 0.19,
+        -forward * 0.148 + hit * 0.21 + pitch * 0.197 + slack * 0.3 - landing * 0.127,
+        lateral * 0.214 + sway * 0.154 + recoilSide * 0.155,
+        -lateral * 0.157 + recoilSide * 0.154 - roll * 0.33 + rebound * 0.19 - dodge * 0.094,
       );
       head.rotation.set(
         pitch * 0.56 + hit * 0.176 - slack * 0.46,
-        Math.sin(t * 1.26 + id) * 0.079 - wave * speed * 0.067 + roll * 0.56 + recoilSide * 0.125,
+        Math.sin(t * 1.26 + id) * 0.079 - sway * 0.067 + roll * 0.56 + recoilSide * 0.125,
         recoilSide * 0.15 - roll * 0.24 + (id === 0 ? Math.sin(t * 1.3) * 0.048 : 0),
       );
       arms.rotation.set(
-        pitch * 0.82 + (a.kick || 0) * 0.118 - 0.056 * speed - 0.608 * drop - slack * 0.37 - (a.exhibit ? 0.23 : 0),
-        roll * 0.51 - wave * speed * 0.068 - (a.exhibit ? 0.13 : 0),
+        pitch * 0.82 + (a.kick || 0) * 0.118 - 0.056 * speed - 0.608 * drop - slack * 0.37 -
+          (a.exhibit ? 0.23 : 0) - 0.105 * landing,
+        roll * 0.51 - sway * 0.068 - (a.exhibit ? 0.13 : 0),
         -lateral * 0.13 + roll * 0.62 - recoilSide * 0.135,
       );
       rotor.rotation[id === 15 ? 'z' : 'y'] = t * (id === 15 ? 0.37 : 2.03);
       for (const l of leg) {
+        const push = Math.max(0, l.s * wall);
         if (l.hip) {
-          l.hip.rotation.x = l.s * l.d * wave * 0.246 * speed + l.d * drop * 0.38;
-          l.hip.rotation.z = l.s * (0.39 * drop + 0.14 * Math.max(0, l.s * l.d * Math.cos(stride)) * speed);
+          // Das vierbeinige Chassis setzt diagonal gegenüberliegende Klauen auf.
+          l.hip.rotation.x = l.s * l.d * sway * 0.246 + l.d * (drop * 0.38 + tuck * 0.31);
+          const lift = Math.max(0, l.s * l.d * gait.swing) * speed;
+          l.hip.rotation.z = l.s * (0.39 * drop + 0.14 * lift + 0.31 * landing + 0.4 * push);
+          l.hip.scale.y = 1;
+          if (!airborne && !a.dead && !podium && !a.exhibit) {
+            // Den Teleskophub aus der gedrehten Sohlenkante bestimmen.
+            // Die beiden Standklauen bleiben auch beim Einfedern am Boden.
+            const { x, z } = l.hip.rotation;
+            direction.copy(l.sole);
+            direction.z += Math.sign(x) * 0.09;
+            direction.applyQuaternion(l.hip.quaternion);
+            const reach = -l.sole.y * Math.cos(x) * Math.cos(z);
+            l.hip.scale.y += (hips.position.y + direction.y - 0.11 * lift) / reach;
+          }
           continue;
         }
-        const swing = l.s * wave;
-        // Der Fuss setzt vor dem Körper auf. Das Knie beugt sich nach der
-        // Länge von Ober- und Unterschenkel bis zum gewünschten Fusspunkt.
-        const lift = Math.max(0, l.s * Math.cos(stride)) * speed;
-        const x = l.s * (podium ? 0.071 : 0.047) + swing * lateral * 0.295,
-          z = swing * forward * 0.361 + (podium ? l.s * 0.101 : 0);
-        const y = Math.max(0.586, hips.position.y - 0.098 - 0.166 * lift);
+        const swing = l.s * gait.lead;
+        // Im Steigflug zieht das freie Bein stärker an. Vor dem Aufsetzen
+        // strecken sich beide Füsse. Der wandnahe Stiefel drückt seitlich ab.
+        const free = l.s !== (a.stepSide || -1);
+        const lift = Math.max(0, l.s * gait.swing) * speed;
+        const gather = tuck * (free ? 0.276 : 0.18) * (1 - 0.72 * push);
+        const x = l.s * (podium ? 0.071 : 0.047) + swing * lateral * 0.295 +
+            l.s * (push * 0.357 + falling * 0.063) - dodge * 0.177,
+          z = swing * forward * 0.361 + (podium ? l.s * 0.101 : 0) + gather * (free ? 0.65 : -0.41);
+        const y = Math.max(a.dead ? 0.586 : 0.398, hips.position.y - 0.098 - 0.166 * lift - gather);
+        // Kniebeugung aus dem Abstand zwischen Hüftgelenk und Fussziel.
         const leg2 = x * x + y * y + z * z;
-        const knee =
-          Math.acos(T.MathUtils.clamp((leg2 - 0.382 ** 2 - 0.388 ** 2) / (2 * 0.382 * 0.388), -1, 0.999)) +
-          airborne * (l.s > 0 ? 0.539 : 0.16);
-        l.thigh.rotation.x = Math.atan2(z, y) + knee * 0.502 + airborne * (l.s > 0 ? 0.534 : -0.19);
-        l.thigh.rotation.z = Math.atan2(x, Math.hypot(z, y)) + l.s * (airborne * 0.099 + drop * 0.185);
+        const knee = Math.acos(T.MathUtils.clamp((leg2 - 0.382 ** 2 - 0.388 ** 2) / (2 * 0.382 * 0.388), -1, 0.999));
+        l.thigh.rotation.x = Math.atan2(z, y) + knee * 0.502;
+        l.thigh.rotation.z = Math.atan2(x, Math.hypot(z, y)) + l.s * drop * 0.185;
         l.thigh.rotation.x += slack * (l.s > 0 ? 0.51 : -0.26);
         l.shin.rotation.x = -knee - slack * (l.s > 0 ? 0.42 : 0.06);
-        l.foot.rotation.x = -l.thigh.rotation.x + knee + (0.1 + swing * 0.29) * lift - drop * (0.32 + l.s * 0.17);
-        l.foot.rotation.z = -l.thigh.rotation.z;
+        l.foot.rotation.x = -l.thigh.rotation.x + knee + (0.1 + swing * 0.29) * lift -
+          drop * (0.32 + l.s * 0.17) - tuck * 0.232 + falling * 0.081;
+        l.foot.rotation.z = -l.thigh.rotation.z + l.s * push * 0.69;
         l.foot.rotation.y = -l.s * (podium ? 0.193 : 0.067) - l.s * drop * 0.46;
       }
       right.visible = left.visible = !podium;

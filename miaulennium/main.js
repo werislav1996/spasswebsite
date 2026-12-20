@@ -535,7 +535,7 @@
         'Touch',
         '<p>Links bewegen, rechts ziehen zum Zielen. Auch auf den Feuertasten kannst du zielen. ' +
           'Halte WAFFE, ziehe und lass los. Für den Doppelsprung am höchsten Punkt erneut springen. ' +
-          'Bei vollem Adrenalin BOOST antippen.</p><h4>Capture the Can</h4><p>' +
+          'Im Wasser die Leertaste oder SPRUNG zum Aufsteigen halten. Bei vollem Adrenalin BOOST antippen.</p><h4>Capture the Can</h4><p>' +
           M.modes.ctc[1] +
           ' Berühre eine verlorene eigene Dose oder warte 18 Sekunden. Der Phasensender lässt deine Beute zurück.</p>' +
           '<h4>Schockgewehr</h4><p>Rechts eine Kugel abfeuern und mit dem linken Strahl in der Luft treffen.</p>' +
@@ -1605,7 +1605,8 @@
         if (Math.ceil(old) > Math.ceil(delay)) sound.say(['fight', 'one', 'two', 'three'][Math.ceil(delay)], 3);
         if (!delay && game.mode === 'ctc') game.event('Capture the Can', 'defend', 2);
       }
-      while (acc >= 1 / 60 && !game.done) {
+      // Bei exakt zwei Ticks pro Bild kann die Zeitdifferenz um Rundungsfehler zu klein sein.
+      while (acc + 1e-9 >= 1 / 60 && !game.done) {
         game.step(1 / 60, input.read(1 / 60));
         acc -= 1 / 60;
       }

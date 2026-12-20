@@ -1,3 +1,77 @@
+# Bewegungsprüfung vom 20. Dezember 2026
+
+**Unreal Tedament** · `miaulennium` · Basis `42b1350` von `werislav1996/spasswebsite`. Windows, Node.js 24.15.0, Python 3.10 und isolierte Playwright-Profile. Die früheren Prüfungen weiter unten beziehen sich auf ihre jeweiligen Stände.
+
+## Sprung auf der Mittelinsel
+
+Sunken Temple, Start bei (0, 0, 5), Anlauf mit 9,5 m/s nach −Z, Sprung im ersten Tick. Beide CommonJS-Diagnosen liefen getrennt aus dem Repository-Stamm. Die [Bewegungstests](../tests/miaulennium-movement.cjs) vergleichen Strecke, Geschwindigkeit und ersten Bodenkontakt.
+
+| Stick | Tempo nach 0,60 s vorher → jetzt (m/s) | Strecke nach 0,60 s vorher → jetzt (m) | Landung vorher → jetzt (m) |
+| ---: | ---: | ---: | ---: |
+| 0 % | 9,5 → 9,5 | 5,700 → 5,700 | 7,125 → 7,125 |
+| 25 % | 12,5 → 9,5 | 6,625 → 5,700 | 8,563 → 7,125 |
+| 50 % | 15,5 → 9,5 | 7,550 → 5,700 | 10,286 → 7,125 |
+| 75 % | 12,667 → 9,5 | 7,289 → 5,700 | 9,189 → 7,125 |
+| 100 % | 9,5 → 9,5 | 5,700 → 5,700 | 7,125 → 7,125 |
+
+Alle fünf Landungen erfolgten im Nachtest in Tick 45. Der halbe Ausschlag hatte vorher einen zusätzlichen Flugtick. Der Richtungsanteil bestimmt jetzt das gemessene Tempo, die Stärke den gewünschten Vortrieb. Die bisherige quadratische Querdämpfung bleibt erhalten.
+
+## Wasser und Landung
+
+Am Grund bei (0, −4, 14) erreichten Leertaste und Touch vorher in Tick 41 die Oberfläche und lagen nach zwei Sekunden wieder bei −4 m. Der erzwungene Dauerbefehl löste 29 Sprungereignisse aus. Im Nachtest erreichten alle drei Versuche in Tick 30 die Linie bei −1 m und blieben bis Tick 120 bei 0 m/s Vertikaltempo. Es gab jeweils **kein Sprungereignis**.
+
+Im [Audiotest](../tests/miaulennium-feedback.py) wurde die Taste nach Tick 120 freigegeben. Die Tabelle zeigt alle Wasserkontakte dieses Versuchs. Jeder Kontakt wurde einzeln mit demselben Wasserpuffer in einem OfflineAudioContext gerendert. Bei stummgeschalteten Effekten startete kein weiterer Puffer.
+
+| Tick | Ereignis | Wiedergabefaktor | Effektivwert links |
+| ---: | --- | ---: | ---: |
+| 26 | Schwimmbewegung | 1,00 | 0,00932 |
+| 30 | Auftauchen | 1,24 | 0,01562 |
+| 121 | Eintauchen | 0,76 | 0,02317 |
+| 184 | Schwimmbewegung | 1,00 | 0,00932 |
+
+Die [Bildfolge](pruefung/dodge-landung.webp) zeigt denselben seitlichen Dodge in zwei Durchläufen mit identischen Eingaben und je fünf WebGL-Aufnahmen. Nach 7,84 m in Tick 28 (467 ms) meldete das Spiel einen Steinkontakt und einen Pistolenschuss. Die Munition sank von 48 auf 47. [Aufnahme wiederholen](../tests/miaulennium-sequence.py).
+
+## Ergebnisse der Nachprüfung
+
+| Prüfpunkte | Status | Nachweis |
+| --- | --- | --- |
+| M1, A4, P2 · Ausgangslage | Fehlgeschlagen | Die neuen Tests wiesen den zusätzlichen Schub, den verlorenen Haltezustand und die unpassende Fussphase nach. Beim Hineinfallen mit gehaltener Taste folgten in einer Zwischenfassung zwei Wasserakzente direkt aufeinander. |
+| M1–M4, M6–M9, T8 | Bestanden | 83 Node-Prüfungen der neun bestehenden Dateien und 20 neue Prüfungen bestanden. Ein stillgelegter LAN-Test blieb übersprungen. Die Abschaltprüfung, Dosenabwurf am Ausgangsort, Schock-Kombo am Projektil, Dodge, Wandabsprung, Raketensprung, Haste, Analogbefehl eines Bots und Landung am Rand bestanden. |
+| M3, M4 | Bestanden | 2’114 gerichtete Laufwege, zusätzlich 33 Sprungfelder, 20 Portale und 7 Lifte. Alle 14 Zusatzwege mit Bot und direkter Steuerung in beiden Richtungen. Beide Flutstiegen bei x = ±4,5 mit gehaltenem Aufstieg, Durchgang unter der Insel und freier Ausstieg. In 54 CTC-Partien über 405 simulierte Minuten punkteten beide Teams auf allen sechs Stufen in allen neun Arenen. Insgesamt 866 Eroberungen. |
+| A4, T1, T2 | Bestanden | [Eingabe](../tests/miaulennium-input.py) und [Touch](../tests/miaulennium-touch.py) in Chrome 159.0.8154.108 mit SwiftShader per HTTP und als Offline-Datei. Maus und Tastatur bei 1366 × 768. Vier gleichzeitige Kontakte für Laufen, Zielen, Springen und Feuern bei 844 × 390 und 390 × 844 sowie emuliertes Pixel 7 mit 863 × 360. Tipp zwischen Ticks, erneuter Druck am Scheitel und Abbruch geprüft. [Node-Eingabetests](../tests/miaulennium-input.cjs) ergänzen Mehrfingerfreigabe, Fokus- und Gerätewechsel. |
+| T3 · Zeitsteuerung | Bestanden | Bei vorgegebenen 30, 60 und 120 Renderaufrufen/s waren alle 48 verglichenen Simulationszustände identisch. Die Touchprobe wiederholte dieselbe halbe Stickstellung mit 120, 30 und 60 Meldungen/s. Eine Rundungstoleranz von 1 ns im Zeitvergleich verhindert den zuvor beobachteten fehlenden zweiten Tick im ersten 30-Hz-Bild. |
+| P1–P5, T6 | Bestanden | [Modelle](../tests/miaulennium-models.py) mit 507 freien Zielmitten, Zoom, Doppelpistolen, Wechsel, Fernkamera und vier Ressourcenzyklen. Die vier mechanischen Klauen sanken zunächst bis zu 17,7 cm ein. Nach Korrektur blieb die tiefste Klaue in vier geprüften Phasen innerhalb von 1,5 cm der Bodenhöhe. Modellwerkzeug mit 25 Bildern und 2’496 Zuständen. Bewegung, Kontaktseite, Atmung, Einfedern und ruhige Anzeige geprüft. |
+| P3, P4 | Bestanden | Spielseite und Einzeldatei mit vier dekodierten Ansagebänken, 13 Waffen- und sechs Bodenpuffern, Wasserereignissen, Stereo, Wanddämpfung und HRTF. Der erste Offline-Audiolauf blieb hängen. Die vollständige Wiederholung in einem neuen Profil bestand bei 1440 × 810, 844 × 390 und 390 × 844. |
+| A1–A8, T4–T7 | Bestanden | Katalog im HTTP-Unterpfad, Menü, Pause, Profil mit früherem Speicherstand, gezielt ausgelöste Ligawertungen und Abschlussliga, HUD und Dominion. Der Download startete ohne Netz. 72 verschiedene Kartenansichten und die zugehörige Galerie geprüft. Neun Arenen mit je 16 Plätzen über sieben Modi in der Einzeldatei mit beschleunigter Simulation und echten WebGL-Bildern. |
+| T7 · weitere Browser | Bestanden | Einzeldatei zusätzlich mit Firefox 155.0 und WebKit 26.6 bei 1366 × 768. Leertaste und W, 45 feste Schritte bis zur Landung, dann 120 Schritte mit gehaltenem Aufstieg und jeweils ein WebGL-Bild geprüft. WebKits Offline-Schalter blockierte bereits die lokale Navigation. Beim Nachtest blieben stattdessen HTTP- und HTTPS-Anfragen gesperrt. |
+| A9, D1–D4 | Bestanden | Arbeitsumfang, Katalog-ID, Spielstand, Anleitung und Diff geprüft. Zwei lokale Paketläufe ergaben je 5’594’187 Bytes mit SHA-256 `30537869707f6c5388e12b01ab39d3ba8ef3b1029d49177b9fec79f581fd5e6f`. Der Wert gilt für den Windows-Bau mit den lokalen Zeilenenden. |
+| M5, M10 | Nicht zutreffend | Keine Rätsel, LAN weiterhin deaktiviert. |
+| P4, T1, T3 | Nicht geprüft | Keine subjektive Hör- oder Spielprobe, keine physische Mobilhardware und keine Leistungsmessung auf einer Hardware-GPU. Die vorgegebenen Renderzeiten prüfen die Simulation. |
+
+### Wiederholen im Repository-Stamm
+
+```bash
+node --test tests/miaulennium-{rules,combat,difficulty,traversal,passages,dominion,living,league,lan}.cjs
+node --test tests/miaulennium-{input,movement}.cjs
+node tests/miaulennium-bots.cjs 0 1 2 3 4 5
+node tools/miaulennium-offline.cjs
+python tests/miaulennium-browser.py
+python tests/miaulennium-menu.py
+python tests/miaulennium-render.py
+python tests/miaulennium-models.py
+python tools/miaulennium-model-art.py --check
+python tests/catalog-browser.py
+python tests/miaulennium-touch.py
+python tests/miaulennium-touch.py --offline
+for doc in index.html MIAULENNIUM.html; do
+  for check in input feedback league hud dominion sequence; do
+    MIA_DOCUMENT="$doc" python "tests/miaulennium-$check.py" || exit 1
+  done
+done
+```
+
+---
+
 # Prüfung vom 18. Dezember 2026
 
 **Unreal Tedament** · Spiel-ID `miaulennium` · Windows, lokales Chrome 159.0.8154.108 mit SwiftShader und isolierten Playwright-Profilen. Geprüft wurden der [Ordnerstart](index.html), der Start über die Website und der [Offline-Download](MIAULENNIUM.html). Der frühere Stand ist unten getrennt protokolliert.

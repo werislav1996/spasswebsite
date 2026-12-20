@@ -424,13 +424,13 @@
       scale = V(),
       roll = new T.Quaternion(),
       delta = V();
-    function hold(frame, grip, a, t, bob, stride, factor, calm) {
+    function hold(frame, grip, a, t, gait, factor, calm) {
       const { palm, chains } = grip ? support : trigger;
       const active = !a.dual || a.weapon !== 2 || (a.hand || 1) === side;
       const k = active ? a.kick || 0 : 0,
         swap = T.MathUtils.smoothstep(a.swap || 0, 0, 0.16);
       const breath = calm ? 0 : Math.sin(t * 2.47) * 0.006;
-      const strideLift = Math.cos(stride * 2 + side * 0.37) * bob;
+      const strideLift = gait.lift + side * gait.sway * 0.28;
       frame.matrixWorld.decompose(base, rotation, scale);
       const travel = grip ? swap * 0.059 : 0;
       const width = grip ? Math.max(0.001, grip[1] * 0.00076 - 0.07) : 0;
@@ -470,14 +470,15 @@
       delta
         .set(
           side * ((grip ? 0.51 : 0.64) * factor + 0.021 * strideLift) + breath,
-          Math.min(-0.444, z * 0.577 - 0.203) - 0.079 * swap + 0.019 * strideLift - 0.022 * k,
+          Math.min(-0.444, z * 0.577 - 0.203) - 0.079 * swap + 0.019 * strideLift - 0.022 * k -
+            0.094 * gait.landing,
           z,
         )
         .sub(cuff.position);
       cuff.scale.set(0.001, 0.001, delta.length() / 589);
       cuff.quaternion.setFromUnitVectors(Z, delta.normalize());
       cuff.quaternion.multiply(
-        roll.setFromAxisAngle(Z, side * (0.16 + breath + 0.061 * k - 0.13 * swap + 0.033 * strideLift)),
+        roll.setFromAxisAngle(Z, side * (0.16 + breath + 0.061 * k - 0.13 * swap + 0.033 * strideLift + 0.09 * gait.landing)),
       );
     }
     return { hide, hold };
@@ -502,15 +503,15 @@
         old?.removeFromParent();
         return frame;
       },
-      pose(frame, side, a, t, bob, stride, factor, calm) {
+      pose(frame, side, a, t, gait, factor, calm) {
         color.value.setHex(
           a.team === 0 ? 0xc52829 : a.team === 1 ? 0x155cc5 : (M.roster[a.index ?? 0]?.color ?? 0x155cc5),
         );
         charge.value = Math.min(1, (a.kick || 0) + (a.charge || 0) * 0.64);
         frame.updateWorldMatrix(true, false);
         const grip = grips[a.weapon];
-        (side === 1 ? right : left).hold(frame, null, a, t, bob, stride, factor, calm);
-        if (grip) left.hold(frame, grip, a, t, bob, stride, factor, calm);
+        (side === 1 ? right : left).hold(frame, null, a, t, gait, factor, calm);
+        if (grip) left.hold(frame, grip, a, t, gait, factor, calm);
       },
     };
   };

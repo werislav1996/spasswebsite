@@ -303,7 +303,8 @@
         game &&
         !game.clear({ x: listener.x, y: listener.y + 1.58, z: listener.z }, { x: p.x, y: p.y + 0.36, z: p.z });
       const volume = d.weight * (self ? 0.235 : 0.73 / (1 + (range / 6.7) ** 2)) * (occluded ? 0.28 : 1);
-      const rate = (d.landing ? 0.77 : 1) * (1 + d.side * 0.045) * (occluded ? 0.85 : 1);
+      const pitch = d.water === 'enter' ? 0.76 : d.water === 'surface' ? 1.24 : d.landing ? 0.77 : 1;
+      const rate = pitch * (1 + d.side * 0.045) * (occluded ? 0.85 : 1);
       this.buffered(
         this.steps?.[d.material],
         volume,

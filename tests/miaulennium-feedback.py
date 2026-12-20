@@ -32,7 +32,37 @@ acoustics = """async () => {
  const l=await stereo(-5,0,false,0),r=await stereo(-5,Math.PI,false,0),wall=await stereo(-5,0,true,0);
  const far=await stereo(-27,0,false,0), spatial=await stereo(6,0,false,1);
  if(!(l[0]>2*l[1]&&r[1]>2*r[0]&&wall[0]<.5*l[0]&&far[0]===0&&spatial[1]>0))throw Error(JSON.stringify({l,r,wall,far,spatial}));
- return [l,r,wall,spatial];
+ // Echte Tempelkontakte einzeln rendern. Das erleichtert den Vergleich von
+ // Schallpegel und Tonhöhe auch bei dicht aufeinander folgenden Ereignissen.
+ const water=[], g=new MIA.Game({map:5,mode:'ctc',count:2,rng:()=>.4},(kind,p,d)=>{
+   if(kind==='foot' && p===g.player)water.push({tick:Math.round(60*g.time),d});
+ });
+ g.rival.bot=false;
+ Object.assign(g.player,{x:0,y:-4,z:14});
+ for(let tick=0;tick<240;tick++)
+   g.step(1/60,a=>a===g.player?{jump:tick===0,jumpHeld:tick<120}:{});
+ if(water.map(e=>e.d.water).join()!=='swim,surface,enter,swim')throw Error('Wasserfolge');
+ const measures=[];
+ for(const {tick,d} of water) {
+    const ctx=new OfflineAudioContext(2,24000,48000), test=new MIA.Sound({sfx:70,detail:0});
+    Object.assign(test,{ctx,steps:sound.steps,worldFx:ctx.destination});
+    const play=test.buffered.bind(test), rates=[];
+    test.buffered=(buffer,volume,rate,...rest)=>{
+      if(buffer!==sound.steps.water)throw Error('Falscher Klang');
+      rates.push(rate);
+      play(buffer,volume,rate,...rest);
+    };
+    test.fx('foot',g.player,d,g.player,g);
+    test.settings.sfx=0;
+    test.fx('foot',g.player,d,g.player,g);
+    const rms=energy((await ctx.startRendering()).getChannelData(0));
+    if(rates.length!==1 || !(rms>.001))throw Error('Doppelter oder fehlender Wasserkontakt');
+    measures.push({tick,event:d.water,rms,rate:rates[0]});
+ }
+ const [swim,surface,enter]=measures;
+ if(!(enter.rate<swim.rate && swim.rate<surface.rate && swim.rms<surface.rms && swim.rms<enter.rms))
+   throw Error(JSON.stringify(measures));
+ return {stereo:[l,r,wall,spatial],water:measures};
 }"""
 
 
@@ -64,7 +94,7 @@ def run(browser, width, height):
     }""")
     page.wait_for_function("Object.keys(s.sound.clips).length===4",polling=100)
     if width>1000:
-        print('Stereo links, gedreht, hinter Wand, HRTF', page.evaluate(acoustics), flush=True)
+        print('Stereo links, gedreht, hinter Wand, HRTF und Wasser', page.evaluate(acoustics), flush=True)
 
     def shot(label):
         if shots:

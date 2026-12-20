@@ -10100,6 +10100,16 @@ void main() {
   function inside(b, x, z, r = 0) {
     return Math.abs(x - b.x) < b.w * 0.5 + r && Math.abs(z - b.z) < b.d * 0.5 + r;
   }
+  // Neue Auflage nach Versetzen, Wiedereinstieg oder Katapult. Kein Weg zwischen den Orten.
+  M.resetMotion = (a) => {
+    a.stride = a.walkSpeed = a.swimDistance = a.nextWaterAccent = 0;
+    a.stepSide = -1;
+    a.landing = a.dodgeSide = a.wallSide = 0;
+    a.swimming = false;
+  };
+  const inWater = (a, line) => a.y < line || (a.y === line && !a.grounded);
+  const right = (a, x, z) => x * Math.cos(a.yaw || 0) + z * Math.sin(a.yaw || 0);
+  const relax = (value, amount) => Math.sign(value || 0) * Math.max(0, Math.abs(value || 0) - amount);
   class World {
     constructor(map) {
       this.map = map;
@@ -10239,14 +10249,23 @@ void main() {
       a.dodge = 0.28;
       a.dodgeDelay = 0.65;
       a.wallUsed = true;
+      a.wallSide = -right(a, wall.nx, wall.nz);
+      a.dodgeSide = 0;
       this.fx('dodge', a, { actor: a, wall: true });
       return true;
     }
     move(a, i, dt) {
-      const wet = a.y < this.map.waterY,
+      const { waterY } = this.map,
+        startY = a.y,
+        wet = inWater(a, waterY),
         g = this.gravityAt(a);
-      const jump = i.jump && !a.jumpHeld;
-      a.jumpHeld = !!i.jump;
+      // Auch ältere Befehlsquellen können mehrere Ticks lang dieselbe Flanke liefern.
+      const jump = i.jump && !a.jumpPressed;
+      a.jumpPressed = !!i.jump;
+      a.impact = 0;
+      a.landing = Math.max(0, (a.landing || 0) - dt * 3.5);
+      a.dodgeSide = relax(a.dodgeSide, dt * 2.5);
+      a.wallSide = relax(a.wallSide, dt * 2.5);
       a.haste = Math.max(0, (a.haste || 0) - dt);
       if (i.boost && a.adrenaline >= 100 && !a.haste) {
         a.adrenaline = 0;
@@ -10255,9 +10274,12 @@ void main() {
       }
       let x = i.x || 0,
         z = i.z || 0;
-      const mag = Math.max(1, Math.hypot(x, z));
-      x /= mag;
-      z /= mag;
+      const length = Math.hypot(x, z),
+        m = Math.min(1, length);
+      if (length > 1) {
+        x /= length;
+        z /= length;
+      }
       a.warp = Math.max(0, a.warp - dt);
       a.launch = Math.max(0, a.launch - dt);
       if (a.vy > 0.1) a.grounded = false;
@@ -10268,12 +10290,17 @@ void main() {
         a.vy = 5.4;
         a.grounded = false;
         a.dodge = 0.32;
+        a.dodgeSide = right(a, x, z);
+        a.wallSide = 0;
         a.dodgeDelay = 0.65;
         a.airJump = true;
         this.fx('dodge', a, { actor: a });
-      } else if ((jump && a.grounded) || (i.jump && wet)) {
-        a.airJump = !wet;
-        a.vy = wet ? 7 : a.jumpBoost ? 13 : 8.8;
+      } else if (wet) {
+        a.airJump = false;
+        if (jump) a.vy = Math.max(a.vy, 4.8);
+      } else if (jump && a.grounded) {
+        a.airJump = true;
+        a.vy = a.jumpBoost ? 13 : 8.8;
         a.grounded = false;
         this.fx('jump', a, { actor: a });
       } else if (jump && !wall && a.airJump && !a.launch && Math.abs(a.vy) <= 4.8) {
@@ -10287,14 +10314,22 @@ void main() {
         const f = 1 - Math.exp(-(wet ? 8 : 26) * dt);
         a.vx += (x * speed - a.vx) * f;
         a.vz += (z * speed - a.vz) * f;
-      } else if ((x || z) && !a.dodge && !a.launch) {
-        const f = Math.max(0, Math.min(20 * dt, speed - x * a.vx - z * a.vz));
-        a.vx += x * f;
-        a.vz += z * f;
+      } else if (m && !a.dodge && !a.launch) {
+        // Nur die Einheitsrichtung misst den vorhandenen Impuls. Die Stärke
+        // begrenzt Wunschtempo und Schub, nicht das Tempo eines Raketensprungs.
+        const ux = x / m, uz = z / m;
+        const delta = clamp(speed * m - (a.vx * ux + a.vz * uz), 0, 20 * dt * m);
+        a.vx += ux * delta;
+        a.vz += uz * delta;
+        // Beide Faktoren behalten m: sanfte Querdämpfung mit m² wie bisher.
         const lateral = (a.vx * z - a.vz * x) * Math.min(1, dt * 2.8);
         a.vx -= lateral * z;
         a.vz += lateral * x;
       }
+      // Halten treibt bis zur Wasserlinie. Ein einzelner Stoss läuft unter
+      // Schwerkraft aus. Grössere externe Impulse dürfen das Wasser verlassen.
+      const rise = wet && i.jumpHeld && a.vy <= 6;
+      if (rise) a.vy = a.y < waterY ? 6 : 0;
       const steps = Math.max(1, Math.ceil((Math.max(Math.abs(a.vx), Math.abs(a.vz), Math.abs(a.vy)) * dt) / 0.22));
       const sub = dt / steps;
       for (let j = 0; j < steps; j++) {
@@ -10329,8 +10364,12 @@ void main() {
           }
         }
         const prev = a.y;
-        a.vy = Math.max(wet ? -3 : -47, a.vy - (wet ? g * 0.32 : g) * sub);
+        if (!rise) a.vy = Math.max(wet ? -3 : -47, a.vy - (wet ? g * 0.32 : g) * sub);
         a.y += a.vy * sub;
+        if (wet && prev <= waterY && a.y >= waterY && a.vy <= 6) {
+          a.y = waterY;
+          a.vy = 0;
+        }
         a.grounded = false;
         let land = -Infinity;
         for (const b of this.nearby(a.x, a.z)) {
@@ -10344,6 +10383,7 @@ void main() {
           }
         }
         if (land > -Infinity) {
+          if (!snap) a.impact = Math.max(a.impact, -a.vy);
           a.y = land;
           a.grounded = true;
           a.airJump = a.wallUsed = false;
@@ -10351,11 +10391,19 @@ void main() {
           a.launch = 0;
         }
       }
+      // Bei bereits gehaltenem Aufstieg an der freien Oberfläche abfangen.
+      // So gibt es beim Hineinfallen keinen Tick unter und gleich wieder über der Linie.
+      if (i.jumpHeld && startY > waterY && a.y <= waterY && !a.grounded) {
+        a.y = waterY;
+        a.vy = 0;
+        a.airJump = false;
+      }
       if (!a.warp)
         for (const p of this.map.portals)
           if (M.close(a, p, 1.35)) {
             this.fx('teleport', a, { actor: a, color: 0x75ffff });
             Object.assign(a, { x: p.to.x, y: p.to.y + 0.03, z: p.to.z, vx: 0, vz: 0, vy: 0, warp: 0.7, airJump: false });
+            M.resetMotion(a);
             this.fx('teleport', a, { actor: a, color: 0x75ffff });
             break;
           }
@@ -10363,9 +10411,11 @@ void main() {
         for (const p of this.map.pads)
           if (M.close(a, p, 1.35)) {
             Object.assign(a, { vx: p.vx, vy: p.vy, vz: p.vz, launch: 0.55, grounded: false, airJump: false });
+            M.resetMotion(a);
             this.fx('pad', a, { actor: a });
             break;
           }
+      a.swimming = inWater(a, waterY);
       if (a.y < this.map.killY) this.hurt(a, null, 10000, -1);
       for (const b of this.map.hazards || [])
         if (inside(b, a.x, a.z, 0.18) && a.y < b.y + b.h / 2 && a.y + H > b.y - b.h / 2)
@@ -10940,6 +10990,7 @@ void main() {
     const data = { actor: a, color: weapons[12].color };
     g.fx('teleport', eye(a), data);
     Object.assign(a, dest, { vx: 0, vy: 0, vz: 0, grounded: false });
+    M.resetMotion(a);
     remove(b);
     g.fx('teleport', eye(a), data);
     return true;
@@ -12130,7 +12181,6 @@ void main() {
   };
   // Nur die tatsächliche Auflagefläche entscheidet, auch bei gestapelten Wegen.
   function surfaceUnder(g, a) {
-    if (g.map.waterY != null && a.y < g.map.waterY) return 'water';
     const style = g.trace({ x: a.x, y: a.y + 0.32, z: a.z }, { x: 0, y: -1, z: 0 }, 0.72)?.style;
     if (style === 'snow' || style === 'ice') return 'snow';
     if (style === 'glass') return 'glass';
@@ -12297,12 +12347,10 @@ void main() {
         weapon: insta || dominion ? 4 : all ? 9 : 2,
         airJump: false,
         wallUsed: false,
-        jumpHeld: false,
+        jumpPressed: false,
         haste: 0,
         adrenaline: a.adrenaline ?? 0,
         respawn: 0,
-        stride: 0,
-        foot: 0,
         dual: false,
         brain: null,
         deathTime: 0,
@@ -12316,6 +12364,7 @@ void main() {
       for (const k of timers) a[k] = 0;
       a.grace = 1;
       delete a.pickWeapon;
+      M.resetMotion(a);
       M.resetCombat(a);
     }
     breakDecor(p, wall, radius = 0) {
@@ -12352,30 +12401,56 @@ void main() {
         );
       }
     }
-    footfall(a, wasGrounded, x, z, vy) {
+    footfall(a, wasGrounded, x, z, vy, y = a.y, dt = 1 / 60) {
       const travel = Math.hypot(a.x - x, a.z - z);
-      if (
-        a.dead ||
-        a.remote ||
-        a.warp > 0 ||
-        travel > 1.25 ||
-        (!a.grounded && !(this.map.waterY != null && a.y < this.map.waterY))
-      ) {
-        a.stride = 0;
+      a.walkSpeed = 0;
+      if (a.dead || a.remote || a.warp > 0 || travel > 1.25) {
+        a.swimDistance = 0;
         return;
       }
-      const landing = !wasGrounded && a.grounded && vy < -4.3;
-      if (travel < 0.002 && !landing) return;
-      a.stride += travel;
-      if (!landing && a.stride < 2.28) return;
-      a.stride = landing ? 0 : a.stride - 2.28;
-      a.foot = 1 - a.foot;
+      const line = this.map.waterY;
+      if (a.swimming || y < line) {
+        // Ein Übergang ersetzt den normalen Kontakt, auch beim Ausstieg über eine Treppe.
+        const entering = y >= line && (a.y < line || (y > line && a.y === line));
+        const crossing = entering || (y < line && a.y >= line);
+        a.swimDistance += Math.hypot(travel, a.y - y);
+        if (!crossing && a.swimDistance < 2.6) return;
+        const water = crossing ? (entering ? 'enter' : 'surface') : 'swim';
+        a.swimDistance = crossing ? 0 : a.swimDistance - 2.6;
+        if (crossing) {
+          // Ein kurzer Stoss knapp unter der Linie kann im nächsten Tick schon wieder sinken.
+          if (this.time < a.nextWaterAccent) return;
+          a.nextWaterAccent = this.time + 0.2;
+        }
+        this.fx('foot', a, {
+          actor: a, material: 'water', water, side: 0,
+          weight: water === 'enter' ? Math.min(1.6, 0.93 + Math.abs(vy) / 24) : water === 'surface' ? 0.8 : 0.42,
+        });
+        return;
+      }
+      a.swimDistance = 0;
+      if (!a.grounded) return;
+      const impact = a.impact || -vy;
+      const landing = !wasGrounded && impact > 1.5;
+      if (landing) {
+        a.landing = Math.min(1, impact / 12);
+        a.stepSide *= -1;
+        a.stride = a.stepSide > 0 ? Math.PI : 0;
+      } else {
+        if (!wasGrounded || !travel) return;
+        a.walkSpeed = travel / dt;
+        // Ein Fusswechsel pro 2,28 m. Der Restweg bleibt auch beim Stoppen erhalten.
+        a.stride = (a.stride + travel * Math.PI / 2.28) % (2 * Math.PI);
+        const side = a.stride >= Math.PI ? 1 : -1;
+        if (side === a.stepSide) return;
+        a.stepSide = side;
+      }
       this.fx('foot', a, {
         actor: a,
         material: surfaceUnder(this, a),
-        side: a.foot ? 1 : -1,
+        side: a.stepSide,
         landing,
-        weight: landing ? Math.min(1.8, 0.95 - vy / 26) : Math.min(1, Math.hypot(a.vx, a.vz) / 8),
+        weight: landing ? Math.min(1.8, 0.95 + impact / 26) : Math.min(1, a.walkSpeed / 8),
       });
     }
     hurt(v, k, n, weapon, head = false, source = null) {
@@ -12670,9 +12745,9 @@ void main() {
           if (i.weapon === undefined) i = { ...i, weapon: a.pickWeapon };
           delete a.pickWeapon;
         }
-        const { grounded, x, z, vy } = a;
+        const { grounded, x, y, z, vy } = a;
         this.move(a, a.remote ? {} : i, dt);
-        this.footfall(a, grounded, x, z, vy);
+        this.footfall(a, grounded, x, z, vy, y, dt);
         if (a.dead) continue;
         M.combat(this, a, i, dt);
         if (a.dead) continue;
@@ -14416,6 +14491,26 @@ void main() {
     }
   }
 
+  // Dieselbe Bodenstrecke steuert Hüfte, Waffen und Ellbogen. Bei Phase 0
+  // setzt der linke Fuss auf, bei π der rechte. Die Atmung läuft unabhängig.
+  M.gait = (a, enabled = true) => {
+    const active = enabled && !a.dead && !a.podium && !a.exhibit && !a.swimming;
+    const ground = active && a.grounded !== false;
+    const speed = ground ? Math.min(1, (a.walkSpeed ?? Math.hypot(a.vx || 0, a.vz || 0)) / 9.5) : 0;
+    const phase = a.stride || 0,
+      lead = -Math.cos(phase);
+    return {
+      speed,
+      lead,
+      swing: Math.sin(phase),
+      sway: lead * speed,
+      lift: (1 - 2 * lead * lead) * speed,
+      landing: ground ? a.landing || 0 : 0,
+      dodge: active ? a.dodgeSide || 0 : 0,
+      wall: active ? a.wallSide || 0 : 0,
+    };
+  };
+
   M.character = (id, team = -1) => {
     const row = M.roster[id],
       C = teams[team] ?? row.color;
@@ -14705,7 +14800,9 @@ void main() {
           limb.bar(S, [s * 0.211, -0.249, 0.19 * d], [s * 0.169, -0.645, 0.236 * d], 0.12);
           limb.h(C, s * 0.17, -0.799, 0.237 * d, 0.157, 0.12, 0.197);
           limb.done();
-          leg.push({ s, hip, d });
+          // Innere Sohlenkante am unteren Schliff des Klauenprofils.
+          const sole = new T.Vector3(s * (0.17 - 0.33 * 0.157), -0.799 - 0.06, 0.237 * d);
+          leg.push({ s, hip, d, sole });
         }
     }
     if (id === 10) {
@@ -14719,7 +14816,6 @@ void main() {
     let current = -1,
       gun,
       second,
-      stride = 0,
       fall = 0;
     const guns = new Map();
     function celebrate(place, t) {
@@ -14808,18 +14904,19 @@ void main() {
       const vx = a.vx || 0,
         vz = a.vz || 0,
         yaw = a.yaw || 0;
-      const speed = Math.min(1, Math.hypot(vx, vz) / 9.5);
-      const lateral = Math.max(-1, Math.min(1, (vx * Math.cos(yaw) + vz * Math.sin(yaw)) / 9.5));
-      const forward = Math.max(-1, Math.min(1, (vx * Math.sin(yaw) - vz * Math.cos(yaw)) / 9.5));
+      const gait = M.gait(a);
+      const { speed, sway, landing, dodge, wall } = gait;
+      const scale = speed / (Math.hypot(vx, vz) || 1);
+      const lateral = (vx * Math.cos(yaw) + vz * Math.sin(yaw)) * scale;
+      const forward = (vx * Math.sin(yaw) - vz * Math.cos(yaw)) * scale;
       const wound = Math.min(1, (a.hit || 0) / 0.26);
       const hit = Math.sin(wound * 2.64) * Math.sqrt(wound),
-        recoilSide = (id % 2 ? 1 : -1) * hit,
-        dodge = Math.min(1, (a.dodge || 0) * 4.7);
-      const airborne = a.grounded === false ? 1 : 0,
+        recoilSide = (id % 2 ? 1 : -1) * hit;
+      const airborne = a.grounded === false && !a.dead && !podium && !a.exhibit;
+      const tuck = airborne ? (a.swimming ? 0.4 : T.MathUtils.smoothstep(a.vy || 0, -7, 4)) : 0,
+        falling = airborne && !a.swimming ? 1 - tuck : 0,
         breath = Math.sin(t * 2.3 + id) * 0.011,
         pitch = a.pitch || 0;
-      stride += dt * (speed * 9 + 5.7) * (H ? 0.95 : 1.03);
-      const wave = Math.sin(stride);
       fall = a.dead ? Math.min(1, fall + dt * 2.38) : 0;
       const drop = fall * fall * (3 - 2 * fall);
       // Getrennte Auslaufbewegungen der Gelenke beim Aufprall. Der Schwerpunkt
@@ -14829,59 +14926,80 @@ void main() {
       const roll = (lateral || (id % 2 ? 0.31 : -0.31)) * drop;
       const rebound = Math.sin(impact * 21) * Math.exp(-impact * 7.6);
       const slack = Math.sin(fall * PI) + rebound * 0.55;
+      // Die Hüfte führt seitlich, während Schultern und Stiefel nachziehen.
+      hips.position.x = 0.097 * dodge - 0.043 * wall;
       hips.position.y =
         0.858 +
         breath * (1 - speed) * 0.41 -
-        (0.035 + 0.056 * wave * wave) * speed -
-        0.061 * dodge -
+        (0.035 + 0.056 * gait.lead * gait.lead) * speed -
+        0.048 * Math.abs(dodge) -
+        0.119 * landing -
         0.036 * hit -
         0.594 * drop +
         0.072 * Math.abs(rebound) +
         (id === 10 ? Math.sin(t * 3) * 0.079 : 0);
       hips.rotation.set(
         -drop * 1.52 + rebound * 0.105,
-        -lateral * 0.257 - roll * 0.61 - wave * speed * 0.087,
-        -lateral * dodge * 0.376 + roll * 0.29,
+        -lateral * 0.257 - roll * 0.61 - sway * 0.087,
+        dodge * 0.186 - wall * 0.113 + roll * 0.29,
       );
       chest.rotation.set(
-        -forward * 0.148 + hit * 0.21 + pitch * 0.197 + slack * 0.3,
-        lateral * 0.214 + wave * speed * 0.154 + recoilSide * 0.155,
-        -lateral * 0.157 + recoilSide * 0.154 - roll * 0.33 + rebound * 0.19,
+        -forward * 0.148 + hit * 0.21 + pitch * 0.197 + slack * 0.3 - landing * 0.127,
+        lateral * 0.214 + sway * 0.154 + recoilSide * 0.155,
+        -lateral * 0.157 + recoilSide * 0.154 - roll * 0.33 + rebound * 0.19 - dodge * 0.094,
       );
       head.rotation.set(
         pitch * 0.56 + hit * 0.176 - slack * 0.46,
-        Math.sin(t * 1.26 + id) * 0.079 - wave * speed * 0.067 + roll * 0.56 + recoilSide * 0.125,
+        Math.sin(t * 1.26 + id) * 0.079 - sway * 0.067 + roll * 0.56 + recoilSide * 0.125,
         recoilSide * 0.15 - roll * 0.24 + (id === 0 ? Math.sin(t * 1.3) * 0.048 : 0),
       );
       arms.rotation.set(
-        pitch * 0.82 + (a.kick || 0) * 0.118 - 0.056 * speed - 0.608 * drop - slack * 0.37 - (a.exhibit ? 0.23 : 0),
-        roll * 0.51 - wave * speed * 0.068 - (a.exhibit ? 0.13 : 0),
+        pitch * 0.82 + (a.kick || 0) * 0.118 - 0.056 * speed - 0.608 * drop - slack * 0.37 -
+          (a.exhibit ? 0.23 : 0) - 0.105 * landing,
+        roll * 0.51 - sway * 0.068 - (a.exhibit ? 0.13 : 0),
         -lateral * 0.13 + roll * 0.62 - recoilSide * 0.135,
       );
       rotor.rotation[id === 15 ? 'z' : 'y'] = t * (id === 15 ? 0.37 : 2.03);
       for (const l of leg) {
+        const push = Math.max(0, l.s * wall);
         if (l.hip) {
-          l.hip.rotation.x = l.s * l.d * wave * 0.246 * speed + l.d * drop * 0.38;
-          l.hip.rotation.z = l.s * (0.39 * drop + 0.14 * Math.max(0, l.s * l.d * Math.cos(stride)) * speed);
+          // Das vierbeinige Chassis setzt diagonal gegenüberliegende Klauen auf.
+          l.hip.rotation.x = l.s * l.d * sway * 0.246 + l.d * (drop * 0.38 + tuck * 0.31);
+          const lift = Math.max(0, l.s * l.d * gait.swing) * speed;
+          l.hip.rotation.z = l.s * (0.39 * drop + 0.14 * lift + 0.31 * landing + 0.4 * push);
+          l.hip.scale.y = 1;
+          if (!airborne && !a.dead && !podium && !a.exhibit) {
+            // Den Teleskophub aus der gedrehten Sohlenkante bestimmen.
+            // Die beiden Standklauen bleiben auch beim Einfedern am Boden.
+            const { x, z } = l.hip.rotation;
+            direction.copy(l.sole);
+            direction.z += Math.sign(x) * 0.09;
+            direction.applyQuaternion(l.hip.quaternion);
+            const reach = -l.sole.y * Math.cos(x) * Math.cos(z);
+            l.hip.scale.y += (hips.position.y + direction.y - 0.11 * lift) / reach;
+          }
           continue;
         }
-        const swing = l.s * wave;
-        // Der Fuss setzt vor dem Körper auf. Das Knie beugt sich nach der
-        // Länge von Ober- und Unterschenkel bis zum gewünschten Fusspunkt.
-        const lift = Math.max(0, l.s * Math.cos(stride)) * speed;
-        const x = l.s * (podium ? 0.071 : 0.047) + swing * lateral * 0.295,
-          z = swing * forward * 0.361 + (podium ? l.s * 0.101 : 0);
-        const y = Math.max(0.586, hips.position.y - 0.098 - 0.166 * lift);
+        const swing = l.s * gait.lead;
+        // Im Steigflug zieht das freie Bein stärker an. Vor dem Aufsetzen
+        // strecken sich beide Füsse. Der wandnahe Stiefel drückt seitlich ab.
+        const free = l.s !== (a.stepSide || -1);
+        const lift = Math.max(0, l.s * gait.swing) * speed;
+        const gather = tuck * (free ? 0.276 : 0.18) * (1 - 0.72 * push);
+        const x = l.s * (podium ? 0.071 : 0.047) + swing * lateral * 0.295 +
+            l.s * (push * 0.357 + falling * 0.063) - dodge * 0.177,
+          z = swing * forward * 0.361 + (podium ? l.s * 0.101 : 0) + gather * (free ? 0.65 : -0.41);
+        const y = Math.max(a.dead ? 0.586 : 0.398, hips.position.y - 0.098 - 0.166 * lift - gather);
+        // Kniebeugung aus dem Abstand zwischen Hüftgelenk und Fussziel.
         const leg2 = x * x + y * y + z * z;
-        const knee =
-          Math.acos(T.MathUtils.clamp((leg2 - 0.382 ** 2 - 0.388 ** 2) / (2 * 0.382 * 0.388), -1, 0.999)) +
-          airborne * (l.s > 0 ? 0.539 : 0.16);
-        l.thigh.rotation.x = Math.atan2(z, y) + knee * 0.502 + airborne * (l.s > 0 ? 0.534 : -0.19);
-        l.thigh.rotation.z = Math.atan2(x, Math.hypot(z, y)) + l.s * (airborne * 0.099 + drop * 0.185);
+        const knee = Math.acos(T.MathUtils.clamp((leg2 - 0.382 ** 2 - 0.388 ** 2) / (2 * 0.382 * 0.388), -1, 0.999));
+        l.thigh.rotation.x = Math.atan2(z, y) + knee * 0.502;
+        l.thigh.rotation.z = Math.atan2(x, Math.hypot(z, y)) + l.s * drop * 0.185;
         l.thigh.rotation.x += slack * (l.s > 0 ? 0.51 : -0.26);
         l.shin.rotation.x = -knee - slack * (l.s > 0 ? 0.42 : 0.06);
-        l.foot.rotation.x = -l.thigh.rotation.x + knee + (0.1 + swing * 0.29) * lift - drop * (0.32 + l.s * 0.17);
-        l.foot.rotation.z = -l.thigh.rotation.z;
+        l.foot.rotation.x = -l.thigh.rotation.x + knee + (0.1 + swing * 0.29) * lift -
+          drop * (0.32 + l.s * 0.17) - tuck * 0.232 + falling * 0.081;
+        l.foot.rotation.z = -l.thigh.rotation.z + l.s * push * 0.69;
         l.foot.rotation.y = -l.s * (podium ? 0.193 : 0.067) - l.s * drop * 0.46;
       }
       right.visible = left.visible = !podium;
@@ -21154,7 +21272,8 @@ void main() {
         game &&
         !game.clear({ x: listener.x, y: listener.y + 1.58, z: listener.z }, { x: p.x, y: p.y + 0.36, z: p.z });
       const volume = d.weight * (self ? 0.235 : 0.73 / (1 + (range / 6.7) ** 2)) * (occluded ? 0.28 : 1);
-      const rate = (d.landing ? 0.77 : 1) * (1 + d.side * 0.045) * (occluded ? 0.85 : 1);
+      const pitch = d.water === 'enter' ? 0.76 : d.water === 'surface' ? 1.24 : d.landing ? 0.77 : 1;
+      const rate = pitch * (1 + d.side * 0.045) * (occluded ? 0.85 : 1);
       this.buffered(
         this.steps?.[d.material],
         volume,
@@ -22210,13 +22329,13 @@ void main() {
       scale = V(),
       roll = new T.Quaternion(),
       delta = V();
-    function hold(frame, grip, a, t, bob, stride, factor, calm) {
+    function hold(frame, grip, a, t, gait, factor, calm) {
       const { palm, chains } = grip ? support : trigger;
       const active = !a.dual || a.weapon !== 2 || (a.hand || 1) === side;
       const k = active ? a.kick || 0 : 0,
         swap = T.MathUtils.smoothstep(a.swap || 0, 0, 0.16);
       const breath = calm ? 0 : Math.sin(t * 2.47) * 0.006;
-      const strideLift = Math.cos(stride * 2 + side * 0.37) * bob;
+      const strideLift = gait.lift + side * gait.sway * 0.28;
       frame.matrixWorld.decompose(base, rotation, scale);
       const travel = grip ? swap * 0.059 : 0;
       const width = grip ? Math.max(0.001, grip[1] * 0.00076 - 0.07) : 0;
@@ -22256,14 +22375,15 @@ void main() {
       delta
         .set(
           side * ((grip ? 0.51 : 0.64) * factor + 0.021 * strideLift) + breath,
-          Math.min(-0.444, z * 0.577 - 0.203) - 0.079 * swap + 0.019 * strideLift - 0.022 * k,
+          Math.min(-0.444, z * 0.577 - 0.203) - 0.079 * swap + 0.019 * strideLift - 0.022 * k -
+            0.094 * gait.landing,
           z,
         )
         .sub(cuff.position);
       cuff.scale.set(0.001, 0.001, delta.length() / 589);
       cuff.quaternion.setFromUnitVectors(Z, delta.normalize());
       cuff.quaternion.multiply(
-        roll.setFromAxisAngle(Z, side * (0.16 + breath + 0.061 * k - 0.13 * swap + 0.033 * strideLift)),
+        roll.setFromAxisAngle(Z, side * (0.16 + breath + 0.061 * k - 0.13 * swap + 0.033 * strideLift + 0.09 * gait.landing)),
       );
     }
     return { hide, hold };
@@ -22288,15 +22408,15 @@ void main() {
         old?.removeFromParent();
         return frame;
       },
-      pose(frame, side, a, t, bob, stride, factor, calm) {
+      pose(frame, side, a, t, gait, factor, calm) {
         color.value.setHex(
           a.team === 0 ? 0xc52829 : a.team === 1 ? 0x155cc5 : (M.roster[a.index ?? 0]?.color ?? 0x155cc5),
         );
         charge.value = Math.min(1, (a.kick || 0) + (a.charge || 0) * 0.64);
         frame.updateWorldMatrix(true, false);
         const grip = grips[a.weapon];
-        (side === 1 ? right : left).hold(frame, null, a, t, bob, stride, factor, calm);
-        if (grip) left.hold(frame, grip, a, t, bob, stride, factor, calm);
+        (side === 1 ? right : left).hold(frame, null, a, t, gait, factor, calm);
+        if (grip) left.hold(frame, grip, a, t, gait, factor, calm);
       },
     };
   };
@@ -22549,7 +22669,6 @@ void main() {
       this.guns = new Map();
       this.gloves = M.gauntlets(this.hand);
       this.shake = 0;
-      this.stride = 0;
       this.mats = new Map();
       this.world = new T.Scene();
       this.reset();
@@ -23244,10 +23363,9 @@ void main() {
       this.watch = a;
       this.recoil *= Math.exp(-dt * 16);
       this.shake = s.calmDamage ? 0 : this.shake * Math.exp(-11 * dt);
-      const bob = s.bob && a.grounded && !a.dead ? Math.min(1, Math.hypot(a.vx, a.vz) / 9.5) : 0;
-      this.stride += dt * 12;
+      // Augenhöhe und Schussachse bleiben beim Laufen und Landen deckungsgleich.
       cam.position.copy(a.remote || a);
-      if (!a.remote) cam.position.y += a.dead ? 0.45 : 1.6 + 0.033 * bob * Math.sin(this.stride * 2);
+      if (!a.remote) cam.position.y += a.dead ? 0.45 : 1.6;
       cam.rotation.set(
         a.pitch + this.recoil + (Math.random() - 0.5) * this.shake,
         -a.yaw,
@@ -23260,7 +23378,7 @@ void main() {
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld();
       const inHand = !a.remote && !a.dead && !(a.zoom > 1);
-      if (inHand) this.poseHands(a, t, dt, bob, cam.aspect);
+      if (inHand) this.poseHands(a, t, dt, cam.aspect);
       else {
         this.lastPose = null;
         this.gloves.clear();
@@ -23275,10 +23393,13 @@ void main() {
         this.r.render(this.hand, this.fpCam);
       }
     }
-    poseHands(a, t, dt, bob, aspect) {
+    poseHands(a, t, dt, aspect) {
+      const motion = this.settings.bob && !this.settings.calmDamage;
+      const gait = M.gait(a, motion);
+      const lean = gait.wall - gait.dodge;
       // Kurzer Nachlauf bei einem Schwenk. Er wirkt nur auf das Handmodell.
       const prev = this.lastPose;
-      if (!prev || prev.actor !== a || !this.settings.bob || this.settings.calmDamage) {
+      if (!prev || prev.actor !== a || !motion) {
         this.swayX = this.swayY = 0;
         this.lastPose = { actor: a, yaw: a.yaw, pitch: a.pitch };
       } else {
@@ -23308,17 +23429,17 @@ void main() {
         const adjust = factor * factor;
         m.visible = true;
         m.position.set(
-          (x + side * offset) * factor + this.swayX + Math.sin(this.stride) * bob * 0.012,
-          y + lift * adjust + this.swayY - (1 - factor) * 0.076 + Math.cos(this.stride * 2) * bob * 0.009,
-          z - depth - (1 - factor) * 0.49,
+          (x + side * offset) * factor + this.swayX + gait.sway * 0.012 + lean * 0.022,
+          y + lift * adjust + this.swayY - (1 - factor) * 0.076 + gait.lift * 0.009 - gait.landing * 0.046,
+          z - depth - (1 - factor) * 0.49 + gait.landing * 0.023,
         );
         m.rotation.set(
           rx - (a.weapon === 11 ? 0.123 : 0.067) * adjust - (1 - factor) * 0.065,
           ry * (0.15 + 0.85 * factor),
-          rz + Math.sin(this.stride) * bob * 0.021,
+          rz + gait.sway * 0.021 + lean * 0.044,
         );
         m.userData.animate({ ...a, fp: true, insta: this.game.mode === 'insta' }, t, dt);
-        this.gloves.pose(m.userData.gripFrame, side, a, t, bob, this.stride, factor, this.settings.calmDamage);
+        this.gloves.pose(m.userData.gripFrame, side, a, t, gait, factor, this.settings.calmDamage);
       }
     }
   }
@@ -23805,8 +23926,9 @@ void main() {
         (e) => {
           if (!active() || (e.pointerType !== 'touch' && e.pointerType !== 'mouse')) return;
           const touch = e.pointerType === 'touch';
-          if (this.touch === touch || this.pointers.size) return;
+          if (this.touch === touch) return;
           this.clear();
+          score?.(false);
           this.touch = touch;
           $('touch').hidden = !touch;
         },
@@ -23830,7 +23952,7 @@ void main() {
           pause();
           return;
         }
-        if (code === 'Space') this.jump = true;
+        if (code === 'Space') return this.pressJump(code);
         if (code === 'KeyB') this.pending.add('boost');
         if (code === 'ShiftLeft') this.dodge = true;
         if (code === 'KeyQ') this.weapon = game().player.lastWeapon;
@@ -23936,7 +24058,8 @@ void main() {
         if (id === 'boost') this.pending.add('boost');
         if (id === 'ranking') score(true);
         if (id === 'fire' || id === 'alt') this.press(id);
-        if (id === 'jump' || id === 'dodge') this[id] = true;
+        if (id === 'jump') this.pressJump(id);
+        if (id === 'dodge') this.dodge = true;
         if (id === 'last') this.weapon = game().player.lastWeapon;
         if (id === 'stick') update(e, p);
         if (id === 'wheel') {
@@ -23972,12 +24095,12 @@ void main() {
         const p = pointers.get(e.pointerId);
         if (!p) return;
         pointers.delete(e.pointerId);
-        p.el.classList.remove('held');
         if ([...pointers.values()].some((other) => other.id === p.id)) return;
+        p.el.classList.remove('held');
         this.keys.delete(p.id);
         if (e.type !== 'pointerup') {
           this.pending.delete(p.id);
-          if (p.id === 'jump' || p.id === 'dodge') this[p.id] = false;
+          if (p.id === 'dodge') this.dodge = false;
           if (p.id === 'last') this.weapon = undefined;
         }
         if (p.id === 'stick') {
@@ -23991,6 +24114,18 @@ void main() {
         }
       };
       for (const e of ['pointerup', 'pointercancel', 'lostpointercapture']) $('touch').addEventListener(e, release);
+    }
+    // Der erste Druck löst den Sprung aus. Halten zählt bis zur letzten Freigabe.
+    // Ein Abbruch verwirft nur den noch nicht gelesenen Druck dieser Quelle.
+    get jump() {
+      return this.pending.has('Space') || this.pending.has('jump');
+    }
+    get jumpHeld() {
+      return this.keys.has('Space') || this.keys.has('jump');
+    }
+    pressJump(key) {
+      if (!this.jumpHeld || this.jump) this.pending.add(key);
+      this.keys.add(key);
     }
     press(key) {
       this.keys.add(key);
@@ -24011,7 +24146,7 @@ void main() {
       this.pending = new Set();
       this.taps = {};
       this.ax = this.ay = 0;
-      this.jump = this.dodge = false;
+      this.dodge = false;
       this.weapon = undefined;
       $('radial').hidden = true;
       $('stick').firstElementChild.style.transform = '';
@@ -24042,6 +24177,7 @@ void main() {
         x: x * cs - z * sn,
         z: x * sn + z * cs,
         jump: this.jump,
+        jumpHeld: this.jumpHeld,
         dodge: this.dodge,
         boost: this.pending.has('boost'),
         fire: held('fire'),
@@ -24049,7 +24185,7 @@ void main() {
         weapon: this.weapon,
         assist: this.touch && this.settings.assist,
       };
-      this.jump = this.dodge = false;
+      this.dodge = false;
       this.weapon = undefined;
       this.pending.clear();
       return i;
@@ -24596,7 +24732,7 @@ void main() {
         'Touch',
         '<p>Links bewegen, rechts ziehen zum Zielen. Auch auf den Feuertasten kannst du zielen. ' +
           'Halte WAFFE, ziehe und lass los. Für den Doppelsprung am höchsten Punkt erneut springen. ' +
-          'Bei vollem Adrenalin BOOST antippen.</p><h4>Capture the Can</h4><p>' +
+          'Im Wasser die Leertaste oder SPRUNG zum Aufsteigen halten. Bei vollem Adrenalin BOOST antippen.</p><h4>Capture the Can</h4><p>' +
           M.modes.ctc[1] +
           ' Berühre eine verlorene eigene Dose oder warte 18 Sekunden. Der Phasensender lässt deine Beute zurück.</p>' +
           '<h4>Schockgewehr</h4><p>Rechts eine Kugel abfeuern und mit dem linken Strahl in der Luft treffen.</p>' +
@@ -25666,7 +25802,8 @@ void main() {
         if (Math.ceil(old) > Math.ceil(delay)) sound.say(['fight', 'one', 'two', 'three'][Math.ceil(delay)], 3);
         if (!delay && game.mode === 'ctc') game.event('Capture the Can', 'defend', 2);
       }
-      while (acc >= 1 / 60 && !game.done) {
+      // Bei exakt zwei Ticks pro Bild kann die Zeitdifferenz um Rundungsfehler zu klein sein.
+      while (acc + 1e-9 >= 1 / 60 && !game.done) {
         game.step(1 / 60, input.read(1 / 60));
         acc -= 1 / 60;
       }

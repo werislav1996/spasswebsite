@@ -52,7 +52,7 @@ Die Auswahl lässt sich im **Pausenmenü** während einer Runde ändern. Sie ble
 | Desktop | Funktion |
 | --- | --- |
 | W, A, S, D und Maus | Laufen und Blickrichtung. Für die Mausbindung ins Spielfeld klicken. Bei blockierter Mausbindung mit gedrückter Maustaste ziehen oder die Pfeiltasten verwenden. |
-| Leertaste | Springen, am höchsten Punkt erneut drücken zum Doppelsprung. Unter Wasser aufsteigen. |
+| Leertaste | Springen, am höchsten Punkt erneut drücken zum Doppelsprung. Im Wasser kurz drücken für einen Schwimmstoss oder halten zum Aufsteigen. |
 | Richtung zweimal innerhalb von 245 ms oder Umschalttaste | Ausweichsprung. In der Luft nahe an einer Wand von ihr weg ausweichen. Einmal pro Flug möglich. Am Scheitel des Bodenausweichsprungs ist ein weiterer Sprung möglich. |
 | B oder BOOST | Bei 100 Adrenalin acht Sekunden lang 25 % schneller laufen. Gegnerischer Abschuss und Dosenrückgabe bringen je 25, eine Eroberung 50. Ungenutzte Punkte bleiben nach dem Wiedereinstieg erhalten. |
 | Linke und rechte Maustaste | Primär- und Alternativfeuer |
@@ -60,6 +60,10 @@ Die Auswahl lässt sich im **Pausenmenü** während einer Runde ändern. Sie ble
 | Tab und Esc | Rangliste halten und pausieren. In der Pause lässt sich auch die Bot-Stärke ändern. |
 
 **Touch.** Links laufen, mit dem rechten Daumen über das Spielfeld ziehen. Ziehen auf den Feuertasten steuert ebenfalls die Blickrichtung. Sprung und Dodge reagieren unabhängig. WAFFE halten, auf das gewünschte Modell ziehen und loslassen. Q holt die letzte Waffe zurück. Die Grösse der Tasten, die Empfindlichkeit und die leichte Zielhilfe lassen sich unter Einstellungen anpassen.
+
+**In der Luft.** Bei vollem Anlauf auf ebener Strecke springst du ohne Verstärker und bei normaler Schwerkraft rund 7,1 m weit. Lässt du den Stick los oder ziehst ihn in Laufrichtung etwas zurück, behältst du den Schwung. Schiebe ihn quer für eine Kurskorrektur oder gegen die Laufrichtung zum Abbremsen. Du kannst schon beim Aufsetzen schiessen.
+
+**Im Wasser.** Halte die Leertaste oder **SPRUNG**, um bis zur Wasserlinie zu steigen und dort zu schwimmen. Beim Loslassen sinkst du wieder. In Sunken Temple führen die beiden Flutstiegen aufs Plateau. Für den direkten Weg unter der Insel tauchst du dazwischen ab. Unter der Decke kannst du weiter zum anderen Ufer schwimmen.
 
 | Taste | Gerät | Primär | Alternativ |
 | --- | --- | --- | --- |
@@ -97,9 +101,9 @@ Die gelben Wandleuchten und die gerahmten Anzeigen mit der pulsähnlichen Kurve 
 
 ### Waffen und Geräusche
 
-Die Handschuhe greifen an Lauf, Stützgriff und Abzug. Die Hände folgen der Waffe beim Laufen, Wechseln und Schiessen. Mit zwei Pistolen arbeiten die Abzugsfinger abwechselnd. Im Zielfernrohr und beim Steuern der Supernova sind die Hände ausgeblendet.
+Die Handschuhe greifen an Lauf, Stützgriff und Abzug. Die Hände folgen der Waffe beim Laufen, Wechseln und Schiessen. Nach je 2,28 m Bodenstrecke wechselt der Fuss. Schritte, Handschuhe und Hüfte folgen diesem Takt. Bei der [Landung](pruefung/dodge-landung.webp) federn Knie und Unterarme je nach Fallgeschwindigkeit ein. Der Zielpunkt bleibt stabil. Mit **Wippen** aus oder **Ruhige Trefferanzeige** an bleiben die Hände bei Schritten und Landungen ruhig. Mit zwei Pistolen arbeiten die Abzugsfinger abwechselnd. Im Zielfernrohr und beim Steuern der Supernova sind die Hände ausgeblendet.
 
-Schritte und Landungen klingen auf Metall, Glas, Stein, Sand, Schnee und im Wasser unterschiedlich. Die Richtung folgt deiner Blickrichtung. Wände dämpfen fremde Schritte. Für nahe Schritte nutzt die hohe Detailstufe zusätzlich eine räumliche Kopfhörersimulation. **Effekte** regelt Schritte und Waffen gemeinsam. **Ansagen** regelt den englischen Sprecher separat.
+Schritte und Landungen klingen auf Metall, Glas, Stein, Sand und Schnee unterschiedlich. Im Wasser hörst du beim Eintauchen einen tiefen und beim Auftauchen einen helleren Akzent. Dazwischen bestimmen die geschwommenen Meter die leiseren Wassergeräusche. Die Richtung folgt deiner Blickrichtung. Wände dämpfen fremde Schritte. Für nahe Schritte nutzt die hohe Detailstufe zusätzlich eine räumliche Kopfhörersimulation. **Effekte** regelt Schritte und Waffen gemeinsam. **Ansagen** regelt den englischen Sprecher separat.
 
 ### Trefferanzeige
 

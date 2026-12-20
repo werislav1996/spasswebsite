@@ -41,7 +41,7 @@ def open_game(browser):
         window.pose=([id,yaw,action])=>{
           Object.assign(a,{weapon:id,yaw,vx:action===1?9.5:0,kick:action===2?.77:0,alt:false,
             loaded:0,charge:0,spin:action===2?1:0,cluster:false,links:0,linking:false});
-          v.stride=1.07;v.shake=0;g.time=3;advance(1);
+          a.stride=1.07;a.walkSpeed=Math.abs(a.vx);v.shake=0;g.time=3;advance(1);
           return [v.r.info.render.calls,v.r.info.render.triangles];
         };
     }""")
@@ -108,6 +108,78 @@ def sheet(p, folder, blind):
     name = "Silhouetten.png" if blind else "Hand.png"
     (folder / name).write_bytes(base64.b64decode(data))
     print(name, "Reihenfolge", order, flush=True)
+
+
+MOVEMENT = r"""()=>{
+    const {view:v,game:g}=MIA.session(), T=THREE, pi=Math.PI;
+    const require=(ok,msg)=>{if(!ok)throw Error(msg)};
+    const rig=MIA.character(0), hips=rig.getObjectByName('combatant/0/-1/hips').parent;
+    const boots=rig.getObjectsByProperty('name','combatant/0/-1/boot').map(m=>m.parent);
+    const base={weapon:4,vx:0,vy:0,vz:-9.5,walkSpeed:9.5,grounded:true,stride:0,stepSide:-1};
+    function pose(extra,dt=1/60,t=1) {
+        rig.userData.animate({...base,...extra},t,dt);
+        rig.updateMatrixWorld(true);
+        const [left,right]=boots.map(b=>b.getWorldPosition(new T.Vector3()));
+        return {left,right,x:hips.position.x,y:hips.position.y,knee:-boots[0].parent.rotation.x};
+    }
+    const left=pose({}), right=pose({stride:pi,stepSide:1});
+    require(left.left.z<left.right.z && right.right.z<right.left.z,'Falscher Fuss am Kontakt');
+    require(pose({stride:pi/2}).right.y>left.right.y+.07,'Schwungbein bleibt am Boden');
+    for(const hz of [30,60,120])
+        require(pose({},1/hz).left.distanceTo(left.left)<1e-6,'Schritt hängt von Renderzeit ab');
+    const rest={walkSpeed:0,vz:0}, air={...rest,grounded:false,vy:7};
+    require(pose(air).left.y>pose({...air,vy:-9}).left.y+.09,'Beine im Sprung und Fall');
+    for(const side of [-1,1]){
+        const dodge=pose({...air,dodgeSide:side}), kick=pose({...air,wallSide:side});
+        require(dodge.x*side>.03,'Hüfte führt nicht beim Dodge');
+        require((kick.right.x+kick.left.x-2*kick.x)*side>.11,'Wandnahes Bein stösst nicht ab');
+    }
+    const hard=pose({...rest,landing:1}), soft=pose({...rest,landing:.25});
+    require(hard.y<soft.y-.05 && hard.knee>soft.knee+.1,'Knie federn nicht ein');
+    require(Math.abs(hard.left.y-soft.left.y)<.02,'Fuss rutscht bei Landung in den Boden');
+    require(pose({...rest,exhibit:true},1/60,0).y!==pose({...rest,exhibit:true},1/60,1).y,'Atmung fehlt');
+    for (const mode of [{exhibit:true},{podium:1}])
+        require(pose({...rest,...mode,landing:1,dodgeSide:1}).y===pose({...rest,...mode}).y,'Restimpuls im Menü');
+
+    const drone=MIA.character(14);
+    for(const stride of [0,pi/2,pi,3*pi/2]){
+        drone.userData.animate({...base,stride,landing:.5},1,1/60);
+        drone.updateMatrixWorld(true);
+        const soles=[];
+        drone.traverse(o=>{
+            if(o.name.includes('/claw'))soles.push(new T.Box3().setFromObject(o,true).min.y);
+        });
+        require(soles.length===4 && Math.abs(Math.min(...soles))<.015,'Bodenauflage der vier Klauen');
+        if(Math.abs(Math.sin(stride))>.9)require(soles.filter(y=>y>.06).length===2,'Diagonales Schrittpaar');
+    }
+    const a={...g.player,...base,yaw:0,pitch:0,kick:0,swap:0};
+    const old={bob:v.settings.bob,calmDamage:v.settings.calmDamage};
+    Object.assign(v.settings,{bob:true,calmDamage:false});
+    v.shake=v.recoil=0;
+    v.draw(a,1/60);
+    require(Math.abs(v.cam.position.y-a.y-1.6)<1e-6 && v.cam.rotation.z===0,'Zielachse wippt');
+    const hands=(extra,dt=1/60)=>{
+        v.poseHands({...a,...extra},1,dt,16/9);
+        const cuff=v.hand.getObjectByName('Unterarm rechts');
+        return {weapon:v.guns.get(4).position.clone(),elbow:cuff.quaternion.clone()};
+    };
+    const lead=hands({}), next=hands({stride:pi,stepSide:1});
+    require(lead.weapon.x<next.weapon.x && lead.elbow.angleTo(next.elbow)>.001,'Unterarm und Schritt');
+    require(lead.weapon.distanceTo(hands({},1/120).weapon)<1e-6,'Handtakt bei 120 Hz');
+    const heavy=hands({...rest,landing:1}), light=hands({...rest,landing:.25});
+    require(heavy.weapon.y<light.weapon.y-.01 && heavy.elbow.angleTo(light.elbow)>.01,'Unterarm beim Aufprall');
+    for(const settings of [{bob:false,calmDamage:false},{bob:true,calmDamage:true}]){
+        Object.assign(v.settings,settings);
+        require(hands(rest).weapon.distanceTo(hands({landing:1,stride:pi}).weapon)<1e-6,'Ruhige Hand');
+    }
+    for(const hidden of [{zoom:2},{dead:true},{remote:{x:1,y:2,z:3}}]){
+        v.draw({...a,...hidden},1/60);
+        require(![...v.guns.values()].some(gun=>gun.visible),'Waffe vor Spezialkamera');
+        for(const side of ['links','rechts'])
+            require(!v.hand.getObjectByName('Unterarm '+side).visible,'Arm vor Spezialkamera');
+    }
+    Object.assign(v.settings,old);
+}"""
 
 
 VERIFY = r"""()=>{
@@ -234,15 +306,20 @@ VERIFY = r"""()=>{
         const w=W/2|0,h=H/2|0;
         r.setSize(w,h,false);camera.aspect=W/H;camera.updateProjectionMatrix();
         for(const i of guns.keys()){
-            for(const [alt,kick,walk,swap] of [[false,0,0,0],[false,1,0,0],[true,1,0,0],[true,.5,0,0],
-                                               [true,1,1,0],[false,.5,1,0],[false,0,1,.08],[false,0,0,.16]]){
-                v.stride=walk?Math.PI:0;
-                v.poseHands(fresh(i,{alt,kick,swap,dual:i===2,loaded:i===9?3:0}),2,1/60,walk,W/H);
+            for(const [alt,kick,walk,swap,extra] of [
+                [false,0,0,0],[false,1,0,0],[true,1,0,0],[true,.5,0,0],
+                [true,1,1,0],[false,.5,1,0],[false,0,1,.08],[false,0,0,.16],
+                [false,1,.5,0],[false,1,2,0],[false,1,0,0,{landing:1}],
+                [true,1,0,0,{grounded:false,dodgeSide:1}],[true,1,0,0,{grounded:false,wallSide:1}],
+            ]){
+                const a=fresh(i,{alt,kick,swap,dual:i===2,loaded:i===9?3:0,
+                    stride:walk*Math.PI,walkSpeed:walk?9.5:0,...extra});
+                v.poseHands(a,2,1/60,W/H);
                 const masked=[];
                 v.hand.traverse(m=>{if(m.visible&&m.material?.transparent){masked.push(m);m.visible=false}});
                 r.clear();r.render(v.hand,camera);
                 gl.readPixels((w>>1)-4,(h>>1)-4,8,8,gl.RGBA,gl.UNSIGNED_BYTE,tile);
-                if(tile.some((n,i)=>i%4===3&&n>0))failures.push([i,W,H,alt,kick,walk,swap]);
+                if(tile.some((n,i)=>i%4===3&&n>0))failures.push([i,W,H,alt,kick,walk,swap,extra]);
                 for(const m of masked)m.visible=true;
             }
         }
@@ -275,6 +352,7 @@ def main():
         if folder:
             sheet(p, folder, True)
         if not args.silhouettes:
+            p.evaluate(MOVEMENT)
             checks = p.evaluate(VERIFY)
             print("Geometrien/Texturen/Programme nach vier Durchläufen", checks["gpu"])
             print("ID, Ego-Aufrufe/Dreiecke, Welt-Aufrufe/Dreiecke", checks["budgets"])

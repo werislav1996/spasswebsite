@@ -11,8 +11,9 @@
         (e) => {
           if (!active() || (e.pointerType !== 'touch' && e.pointerType !== 'mouse')) return;
           const touch = e.pointerType === 'touch';
-          if (this.touch === touch || this.pointers.size) return;
+          if (this.touch === touch) return;
           this.clear();
+          score?.(false);
           this.touch = touch;
           $('touch').hidden = !touch;
         },
@@ -36,7 +37,7 @@
           pause();
           return;
         }
-        if (code === 'Space') this.jump = true;
+        if (code === 'Space') return this.pressJump(code);
         if (code === 'KeyB') this.pending.add('boost');
         if (code === 'ShiftLeft') this.dodge = true;
         if (code === 'KeyQ') this.weapon = game().player.lastWeapon;
@@ -142,7 +143,8 @@
         if (id === 'boost') this.pending.add('boost');
         if (id === 'ranking') score(true);
         if (id === 'fire' || id === 'alt') this.press(id);
-        if (id === 'jump' || id === 'dodge') this[id] = true;
+        if (id === 'jump') this.pressJump(id);
+        if (id === 'dodge') this.dodge = true;
         if (id === 'last') this.weapon = game().player.lastWeapon;
         if (id === 'stick') update(e, p);
         if (id === 'wheel') {
@@ -178,12 +180,12 @@
         const p = pointers.get(e.pointerId);
         if (!p) return;
         pointers.delete(e.pointerId);
-        p.el.classList.remove('held');
         if ([...pointers.values()].some((other) => other.id === p.id)) return;
+        p.el.classList.remove('held');
         this.keys.delete(p.id);
         if (e.type !== 'pointerup') {
           this.pending.delete(p.id);
-          if (p.id === 'jump' || p.id === 'dodge') this[p.id] = false;
+          if (p.id === 'dodge') this.dodge = false;
           if (p.id === 'last') this.weapon = undefined;
         }
         if (p.id === 'stick') {
@@ -197,6 +199,18 @@
         }
       };
       for (const e of ['pointerup', 'pointercancel', 'lostpointercapture']) $('touch').addEventListener(e, release);
+    }
+    // Der erste Druck löst den Sprung aus. Halten zählt bis zur letzten Freigabe.
+    // Ein Abbruch verwirft nur den noch nicht gelesenen Druck dieser Quelle.
+    get jump() {
+      return this.pending.has('Space') || this.pending.has('jump');
+    }
+    get jumpHeld() {
+      return this.keys.has('Space') || this.keys.has('jump');
+    }
+    pressJump(key) {
+      if (!this.jumpHeld || this.jump) this.pending.add(key);
+      this.keys.add(key);
     }
     press(key) {
       this.keys.add(key);
@@ -217,7 +231,7 @@
       this.pending = new Set();
       this.taps = {};
       this.ax = this.ay = 0;
-      this.jump = this.dodge = false;
+      this.dodge = false;
       this.weapon = undefined;
       $('radial').hidden = true;
       $('stick').firstElementChild.style.transform = '';
@@ -248,6 +262,7 @@
         x: x * cs - z * sn,
         z: x * sn + z * cs,
         jump: this.jump,
+        jumpHeld: this.jumpHeld,
         dodge: this.dodge,
         boost: this.pending.has('boost'),
         fire: held('fire'),
@@ -255,7 +270,7 @@
         weapon: this.weapon,
         assist: this.touch && this.settings.assist,
       };
-      this.jump = this.dodge = false;
+      this.dodge = false;
       this.weapon = undefined;
       this.pending.clear();
       return i;

@@ -213,5 +213,6 @@ function checkMap(id) {
 }
 assert.equal(maps.length, 9);
 maps.forEach((_, i) => checkMap(i));
+assert.equal(edges, 2114);
 assert.deepEqual(counts, { pad: 33, portal: 20, lift: 7 });
 console.log(edges, 'gerichtete Laufwege', counts);

@@ -15,6 +15,16 @@
   function inside(b, x, z, r = 0) {
     return Math.abs(x - b.x) < b.w * 0.5 + r && Math.abs(z - b.z) < b.d * 0.5 + r;
   }
+  // Neue Auflage nach Versetzen, Wiedereinstieg oder Katapult. Kein Weg zwischen den Orten.
+  M.resetMotion = (a) => {
+    a.stride = a.walkSpeed = a.swimDistance = a.nextWaterAccent = 0;
+    a.stepSide = -1;
+    a.landing = a.dodgeSide = a.wallSide = 0;
+    a.swimming = false;
+  };
+  const inWater = (a, line) => a.y < line || (a.y === line && !a.grounded);
+  const right = (a, x, z) => x * Math.cos(a.yaw || 0) + z * Math.sin(a.yaw || 0);
+  const relax = (value, amount) => Math.sign(value || 0) * Math.max(0, Math.abs(value || 0) - amount);
   class World {
     constructor(map) {
       this.map = map;
@@ -154,14 +164,23 @@
       a.dodge = 0.28;
       a.dodgeDelay = 0.65;
       a.wallUsed = true;
+      a.wallSide = -right(a, wall.nx, wall.nz);
+      a.dodgeSide = 0;
       this.fx('dodge', a, { actor: a, wall: true });
       return true;
     }
     move(a, i, dt) {
-      const wet = a.y < this.map.waterY,
+      const { waterY } = this.map,
+        startY = a.y,
+        wet = inWater(a, waterY),
         g = this.gravityAt(a);
-      const jump = i.jump && !a.jumpHeld;
-      a.jumpHeld = !!i.jump;
+      // Auch ältere Befehlsquellen können mehrere Ticks lang dieselbe Flanke liefern.
+      const jump = i.jump && !a.jumpPressed;
+      a.jumpPressed = !!i.jump;
+      a.impact = 0;
+      a.landing = Math.max(0, (a.landing || 0) - dt * 3.5);
+      a.dodgeSide = relax(a.dodgeSide, dt * 2.5);
+      a.wallSide = relax(a.wallSide, dt * 2.5);
       a.haste = Math.max(0, (a.haste || 0) - dt);
       if (i.boost && a.adrenaline >= 100 && !a.haste) {
         a.adrenaline = 0;
@@ -170,9 +189,12 @@
       }
       let x = i.x || 0,
         z = i.z || 0;
-      const mag = Math.max(1, Math.hypot(x, z));
-      x /= mag;
-      z /= mag;
+      const length = Math.hypot(x, z),
+        m = Math.min(1, length);
+      if (length > 1) {
+        x /= length;
+        z /= length;
+      }
       a.warp = Math.max(0, a.warp - dt);
       a.launch = Math.max(0, a.launch - dt);
       if (a.vy > 0.1) a.grounded = false;
@@ -183,12 +205,17 @@
         a.vy = 5.4;
         a.grounded = false;
         a.dodge = 0.32;
+        a.dodgeSide = right(a, x, z);
+        a.wallSide = 0;
         a.dodgeDelay = 0.65;
         a.airJump = true;
         this.fx('dodge', a, { actor: a });
-      } else if ((jump && a.grounded) || (i.jump && wet)) {
-        a.airJump = !wet;
-        a.vy = wet ? 7 : a.jumpBoost ? 13 : 8.8;
+      } else if (wet) {
+        a.airJump = false;
+        if (jump) a.vy = Math.max(a.vy, 4.8);
+      } else if (jump && a.grounded) {
+        a.airJump = true;
+        a.vy = a.jumpBoost ? 13 : 8.8;
         a.grounded = false;
         this.fx('jump', a, { actor: a });
       } else if (jump && !wall && a.airJump && !a.launch && Math.abs(a.vy) <= 4.8) {
@@ -202,14 +229,22 @@
         const f = 1 - Math.exp(-(wet ? 8 : 26) * dt);
         a.vx += (x * speed - a.vx) * f;
         a.vz += (z * speed - a.vz) * f;
-      } else if ((x || z) && !a.dodge && !a.launch) {
-        const f = Math.max(0, Math.min(20 * dt, speed - x * a.vx - z * a.vz));
-        a.vx += x * f;
-        a.vz += z * f;
+      } else if (m && !a.dodge && !a.launch) {
+        // Nur die Einheitsrichtung misst den vorhandenen Impuls. Die Stärke
+        // begrenzt Wunschtempo und Schub, nicht das Tempo eines Raketensprungs.
+        const ux = x / m, uz = z / m;
+        const delta = clamp(speed * m - (a.vx * ux + a.vz * uz), 0, 20 * dt * m);
+        a.vx += ux * delta;
+        a.vz += uz * delta;
+        // Beide Faktoren behalten m: sanfte Querdämpfung mit m² wie bisher.
         const lateral = (a.vx * z - a.vz * x) * Math.min(1, dt * 2.8);
         a.vx -= lateral * z;
         a.vz += lateral * x;
       }
+      // Halten treibt bis zur Wasserlinie. Ein einzelner Stoss läuft unter
+      // Schwerkraft aus. Grössere externe Impulse dürfen das Wasser verlassen.
+      const rise = wet && i.jumpHeld && a.vy <= 6;
+      if (rise) a.vy = a.y < waterY ? 6 : 0;
       const steps = Math.max(1, Math.ceil((Math.max(Math.abs(a.vx), Math.abs(a.vz), Math.abs(a.vy)) * dt) / 0.22));
       const sub = dt / steps;
       for (let j = 0; j < steps; j++) {
@@ -244,8 +279,12 @@
           }
         }
         const prev = a.y;
-        a.vy = Math.max(wet ? -3 : -47, a.vy - (wet ? g * 0.32 : g) * sub);
+        if (!rise) a.vy = Math.max(wet ? -3 : -47, a.vy - (wet ? g * 0.32 : g) * sub);
         a.y += a.vy * sub;
+        if (wet && prev <= waterY && a.y >= waterY && a.vy <= 6) {
+          a.y = waterY;
+          a.vy = 0;
+        }
         a.grounded = false;
         let land = -Infinity;
         for (const b of this.nearby(a.x, a.z)) {
@@ -259,6 +298,7 @@
           }
         }
         if (land > -Infinity) {
+          if (!snap) a.impact = Math.max(a.impact, -a.vy);
           a.y = land;
           a.grounded = true;
           a.airJump = a.wallUsed = false;
@@ -266,11 +306,19 @@
           a.launch = 0;
         }
       }
+      // Bei bereits gehaltenem Aufstieg an der freien Oberfläche abfangen.
+      // So gibt es beim Hineinfallen keinen Tick unter und gleich wieder über der Linie.
+      if (i.jumpHeld && startY > waterY && a.y <= waterY && !a.grounded) {
+        a.y = waterY;
+        a.vy = 0;
+        a.airJump = false;
+      }
       if (!a.warp)
         for (const p of this.map.portals)
           if (M.close(a, p, 1.35)) {
             this.fx('teleport', a, { actor: a, color: 0x75ffff });
             Object.assign(a, { x: p.to.x, y: p.to.y + 0.03, z: p.to.z, vx: 0, vz: 0, vy: 0, warp: 0.7, airJump: false });
+            M.resetMotion(a);
             this.fx('teleport', a, { actor: a, color: 0x75ffff });
             break;
           }
@@ -278,9 +326,11 @@
         for (const p of this.map.pads)
           if (M.close(a, p, 1.35)) {
             Object.assign(a, { vx: p.vx, vy: p.vy, vz: p.vz, launch: 0.55, grounded: false, airJump: false });
+            M.resetMotion(a);
             this.fx('pad', a, { actor: a });
             break;
           }
+      a.swimming = inWater(a, waterY);
       if (a.y < this.map.killY) this.hurt(a, null, 10000, -1);
       for (const b of this.map.hazards || [])
         if (inside(b, a.x, a.z, 0.18) && a.y < b.y + b.h / 2 && a.y + H > b.y - b.h / 2)

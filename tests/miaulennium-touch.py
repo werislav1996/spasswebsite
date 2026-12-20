@@ -1,6 +1,7 @@
 r"""Unreal Tedament mit Chrome und parallelen CDP-Touchkontakten prüfen.
 
 python tests/miaulennium-touch.py
+python tests/miaulennium-touch.py --offline
 python tests/miaulennium-touch.py --output "C:\Pfad\zur\Pruefung"
 
 Playwright für Python und Chrome müssen installiert sein. Kein echter
@@ -14,6 +15,7 @@ import http.server
 import json
 import math
 import threading
+from contextlib import nullcontext
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -53,6 +55,8 @@ def point(page, selector, fx=.5, fy=.5):
 
 def check(browser, url, profile, label, output):
     context = browser.new_context(**profile)
+    if url.startswith('file:'):
+        context.set_offline(True)
     page = context.new_page()
     page.set_default_timeout(18000)
     errors = []
@@ -175,8 +179,8 @@ def check(browser, url, profile, label, output):
         send("Start",*contacts)
         send("Cancel")
         aborted=page.evaluate("""()=>{const {input:i,delay}=MIA.session();
-           return [delay,[...i.pending],i.jump,i.dodge,i.weapon??null,i.pointers.size]}""")
-        assert aborted[0]>0 and aborted[1:]==[[],False,False,None,0],aborted
+           return [delay,[...i.pending],i.jump,i.jumpHeld,i.dodge,i.weapon??null,i.pointers.size]}""")
+        assert aborted[0]>0 and aborted[1:]==[[],False,False,False,None,0],aborted
         wait("s.playing && !s.paused && s.delay===0 && s.game.time>0", 90000)
         assert not page.locator("#touch").is_hidden()
         for key in ["stick","jump","alt","dodge","fire","last","wheel","hold","ranking"]:
@@ -190,7 +194,7 @@ def check(browser, url, profile, label, output):
         jump = point(page, "#jump")
         send("Start", stick, aim, fire, jump)
         send("Move", stick, (aim[0]+43,aim[1]-13), fire, jump)
-        wait("s.input.pointers.size===4 && a.ammo[2]<"+str(a["ammo"])+" && !a.grounded && a.y>"+str(a["y"]+.08))
+        wait("s.input.pointers.size===4 && s.input.jumpHeld && a.ammo[2]<"+str(a["ammo"])+" && !a.grounded && a.y>"+str(a["y"]+.08))
         b = page.evaluate(STATE)
         assert b["pointers"] == ["aim","fire","jump","stick"] and "fire" in b["keys"], b
         assert b["speed"]>.1 and math.hypot(b["x"]-a["x"],b["z"]-a["z"])>.001, (a,b)
@@ -262,13 +266,18 @@ def check(browser, url, profile, label, output):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, help="Optionaler Ordner für zwei Bildschirmfotos")
+    parser.add_argument("--offline", action="store_true", help="Einzeldatei ohne Netz prüfen")
     args = parser.parse_args()
     if args.output:
         args.output.mkdir(parents=True,exist_ok=True)
     handler = functools.partial(Quiet, directory=str(ROOT))
-    with LocalServer(("127.0.0.1", 0), handler) as server, sync_playwright() as api:
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        url = f"http://127.0.0.1:{server.server_port}/miaulennium/"
+    site = nullcontext() if args.offline else LocalServer(("127.0.0.1", 0), handler)
+    with site as server, sync_playwright() as api:
+        if args.offline:
+            url = (ROOT / "miaulennium" / "MIAULENNIUM.html").as_uri()
+        else:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            url = f"http://127.0.0.1:{server.server_port}/miaulennium/"
         browser = api.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader","--use-angle=swiftshader"])
         print("Chrome",browser.version,flush=True)
         try:
@@ -280,7 +289,8 @@ def main():
             check(browser,url,android,"Pixel 7 "+str(android["viewport"]),args.output)
         finally:
             browser.close()
-            server.shutdown()
+            if server:
+                server.shutdown()
 
 
 if __name__ == "__main__":
