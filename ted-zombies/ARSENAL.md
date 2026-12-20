@@ -227,3 +227,39 @@ Vor dem Umbau bestanden 87 Node-Tests. Mit der ersten Erweiterung waren es 94. N
 | [Kleine Querformate](tests/arsenal.compact.py), [Darstellung](cinema.css) | `sizes`, `gap`, `max-height:365px`, `#touch #fire`, `#archiveGrid` |
 | [Testbrowser](tests/rex_browser.py), [Dauerlauf](tests/arsenal.soak.py), [Messung](tests/arsenal.soak.js) | `game_url`, `monitor`, `secondsPerBlock`, `gameFrames`, `restFx` |
 | [Spielverzeichnis](../GAME_REFERENCES.md), [Asset-Übersicht](../ASSET_GUIDE.md) | `spiel-ted-zombies`, `Requisitenwerkstatt` |
+
+## Nachprüfung der Angriffe und Fenster vom 19. Dezember 2026
+
+**Call of Teddy: Zombies** · `ted-zombies` · Ausgangsstand `64e2f68` · Spielskripte `rex262`
+
+Diana und Ted legen die Richtung beim Ausholen fest. Seitlich aus der Bahn gehen, bevor sie die Kontaktgrenze von 1,35 m erreichen. Die Untertitel folgen der Blickrichtung. Am offenen Fenster kann man sichtbare Körperteile treffen oder mit gehaltenem E wieder ein Brett einsetzen.
+
+[Simulation](game.js) · `Match.move` zeichnet auch den Knick an einer Wand auf. `firstContact` prüft die Bewegung beider Figuren im selben Zeitabschnitt und die freie Sicht beim Eintritt in den Radius. Der Anlauf dauert höchstens 0,56 s bei 7 m/s. `attackPose` und `houndPosture` steuern die [Darstellung](theater.js) und die Höhe der Kopfzone. Die [Schrittgeräusche](audio.js) folgen den Fussaufsätzen nach 0,93, 2,28 und 3,63 m. Ted beendet nach dem Biss seinen Sprung am Ort des Kontakts. Nur ein reguläres Aufsetzen löst `land` aus.
+
+### M1–M3, M8, P2–P4 und T8 · Bestanden im beschriebenen Testumfang
+
+| Messung im Modell | 30 Hz | 60 Hz | 90 Hz | 120 Hz | 144 Hz | 240 Hz |
+|---|---:|---:|---:|---:|---:|---:|
+| Diana aus 5,22 m, HP vorher | 100 | 100 | 75 | 75 | 75 | 75 |
+| Diana aus 5,22 m, HP jetzt | 75 | 75 | 75 | 75 | 75 | 75 |
+| Ted aus 3,30 m, grösster Höhenabfall in m | 0,044 | 0,044 | 0,029 | 0,022 | 0,018 | 0,011 |
+
+Die [Modelltests](../tests/ted-zombies.test.cjs) verwenden die Teilschritte aus `main.js`. Alle 61 Abstände von 4,90 bis 5,50 m ergaben pro Abstand dasselbe Resultat. Bei 5,22 m blieben beim Seitwärtsschritt ab 1,322 s jeweils 100 HP und ab 1,323 s jeweils 75 HP. Der Test setzt den Beginn der Seitwärtsbewegung auf eine feste Simulationszeit. Aus 6 m lief Diana 3,92 m mit 9,1223 Radiant Gangphase. Ted landete je Versuch einmal. Mit vorgegebener Ausrüstung und automatischem Zielen gelangen die Runden 1, 5, 10 und die Flucht ab Runde 15.
+
+Die [Fenstertests](tests/entry.test.cjs) prüfen alle 26 Eingänge an allen drei Kistenpositionen. `entryPose` und `windowContact` nutzen die Rahmenmasse aus [grundriss.js](grundriss.js). Trefferzonen nähern die Körperformen an. Bei Fenster-ID 1 aus 6 m Entfernung zeigten die Browser in 50-ms-Stichproben erste Pixel nach 250 ms, einen Treffer bei −0,16 rad nach 350 ms und einen horizontalen Treffer nach 550 ms.
+
+| Aufnahmen in Chrome | Vorher | Kontakt oder Rahmen | Danach |
+|---|---|---|---|
+| Diana | [Anlauf](abnahme/angriff/sprint-before.jpg) | [Treffer](abnahme/angriff/sprint-contact.jpg) | [Erholung](abnahme/angriff/sprint-after.jpg) |
+| Ted | [Ausholen](abnahme/angriff/hound-before.jpg) | [Standbild am Scheitel](abnahme/angriff/hound-contact.jpg) | [Landung](abnahme/angriff/hound-after.jpg) |
+| Kasse | [0 ms](abnahme/angriff/entry-0.jpg) | [550 ms](abnahme/angriff/entry-550.jpg) | [1’100 ms](abnahme/angriff/entry-1100.jpg) |
+
+### A5, A8, T1 und T2 · Browserprüfung
+
+Die [Angriffsszene](tests/attack.browser.py) lief mit kontrollierter Spieluhr unter Windows in Chrome 159, Firefox 155 und WebKit 26.6. Geprüft wurden 1’280 × 720 mit Tastatur und 844 × 390 mit Touch-Emulation, Pause im Ausholen, Einfrieren am Scheitel, Untertitel, reduzierte Bewegung und niedrige Qualität. Der gehaltene Stick nutzt in Chrome emulierte Touch-Ereignisse, in Firefox und WebKit synthetische Pointer-Ereignisse. Chrome und Firefox prüften räumliche Audioquellen bei 12 % Effektpegel und Stummschaltung. In diesem Windows-WebKit fehlte Web Audio. Ein Hörvergleich über Kopfhörer und ein Test auf einem physischen Smartphone stehen aus.
+
+**Android 15 im Emulator.** Chrome 124.0.6367.219 stürzte bei der Ersteinrichtung ab. Mit deaktiviertem Vulkan bestand die Angriffsszene bei 814 × 287 CSS-Pixeln und gesteuerter Spieluhr. Aus 5,22 m blieben im Stand 75 HP. Ein über das Chrome DevTools Protocol ausgelöster, 475 ms gehaltener Touch am Stick verschob die Figur um 3,11 m zur Seite und liess ihr 100 HP. Der Lauf verwendete stummen Ton, reduzierte Bewegung und Grafikqualität 0,6.
+
+Auf der ersten Android-Aufnahme nach dem Ausweichen fehlte eine Ziffer der Munitionsanzeige. Im frischen Emulatorprofil zeigten fünf zeitversetzte Kontrollen über 12,4 Sekunden jeweils 16/80. Spielmodell, HUD und Bilder aus Android und Chrome stimmten überein. Eine schmale Helligkeitskante im Kinoboden blieb sichtbar.
+
+Erneut ausführen mit den oben beschriebenen Browseroptionen und `python -B ted-zombies/tests/attack.browser.py`. Mit `REX_OUT` bleiben die Bilder erhalten. Der gesamte Node-Lauf bestand mit 118 Tests. Die Balance-CSV mit 1’536 Messungen blieb unverändert. In Chrome bestanden alle 192 Arsenalvarianten und 24 Bildprüfungen.

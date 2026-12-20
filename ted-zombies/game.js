@@ -68,9 +68,91 @@ function falloff(g,d){
   if(d>=g.range)return 0;
   return d<=g.near?1:(g.range-d)/(g.range-g.near);
 }
-const houndLift=e=>e.stage==='dash'?.47*Math.sin(Math.PI*clamp(e.timer/.56,0,1)):0;
+const dashTime=.56,dashSpeed=7,contactRadius=1.35,sprintFirst=.93,sprintStep=1.35;
+const warningTime=e=>(e.type>=2?.85:.45)+(e.boss?.27:0);
+function ease(t){t=clamp(t,0,1);return t*t*(3-2*t)}
+// Pose clocks belong to the simulation. A frozen guest keeps the same load,
+// stride and airborne hit zones, even while the rest of the room moves.
+function attackPose(e){
+  const travel=e.attack?.travel||0;
+  if(e.stage==='wind')return {wind:ease(1-(e.timer??warningTime(e))/warningTime(e)),run:0,travel,progress:0,land:0};
+  if(e.stage==='dash'){
+    const age=dashTime-e.timer,run=ease(age/.10);
+    return {wind:1-run,run,travel,progress:clamp(age/dashTime,0,1),land:0};
+  }
+  const s=e.settle;
+  if(!s)return {wind:0,run:0,travel:0,progress:0,land:0};
+  const fade=1-ease(s.age/(e.type===3?.26:.19));
+  return {wind:s.wind*fade,run:s.run*fade,travel:s.travel,progress:s.progress,
+    land:s.landed&&s.age<.21?Math.sin(Math.PI*s.age/.21):0};
+}
+function houndLift(e){
+  if(e.stage==='dash')return .47*Math.sin(Math.PI*clamp(e.timer/dashTime,0,1));
+  return e.settle?.height?(1-ease(e.settle.age/.26))*e.settle.height:0;
+}
+function houndPosture(e,pose=attackPose(e)){
+  // Unload the crouch through the rising half of the arc. A quick release
+  // here would make the drawn head jump faster than the airborne body.
+  const load=(pose.wind+pose.run)*(1-ease(pose.progress/.56));
+  return houndLift(e)-.15*load-.075*pose.land;
+}
+function recover(e,duration,landed=false){
+  if(e.type>=2&&(e.stage==='dash'||e.stage==='wind')){
+    e.settle={...attackPose(e),height:e.type===3&&!landed?houndLift(e):0,landed,age:0};
+  }
+  e.attack=null;e.stage='rest';e.timer=duration;
+}
+function settle(e,dt){
+  if(e.settle&&(e.settle.age+=dt)>=.26&&e.stage!=='rest')e.settle=null;
+}
+
+const point=(p,t)=>({x:p.x,z:p.z,upper:!!p.upper,t});
+function between(a,b,u){
+  const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u;
+  return {x,z,upper:a.upper===b.upper?a.upper:floor.nextLayer(a,x,z)};
+}
+function atTime(path,t){
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i];
+    if(t<=b.t)return between(a,b,clamp((t-a.t)/(b.t-a.t),0,1));
+  }
+  return path[path.length-1];
+}
+// Both trajectories use seconds since the same tick boundary. Split at
+// every slide or stop before solving the relative segment / circle equation.
+function firstContact(guest,player,clear){
+  const from=guest[0].t,to=guest[guest.length-1].t;
+  const times=guest.map(q=>q.t);
+  for(const q of player)if(q.t>from&&q.t<to)times.push(q.t);
+  times.sort((a,b)=>a-b);
+  for(let i=1;i<times.length;i++){
+    const t=times[i-1],end=times[i];
+    if(end<=t)continue;
+    const a=atTime(guest,t),b=atTime(guest,end),p=atTime(player,t),q=atTime(player,end);
+    const x=a.x-p.x,z=a.z-p.z,vx=b.x-q.x-x,vz=b.z-q.z-z;
+    const vv=vx*vx+vz*vz,dot=x*vx+z*vz,r2=contactRadius**2;
+    const nearest=vv?clamp(-dot/vv,0,1):0;
+    if((x+vx*nearest)**2+(z+vz*nearest)**2>r2+1e-10)continue;
+    const c=x*x+z*z-r2,root=Math.sqrt(Math.max(0,dot*dot-vv*c));
+    let enter=c<=0||!vv?0:clamp((-dot-root)/vv,0,1);
+    const visible=u=>clear(between(a,b,u),between(p,q,u));
+    if(!visible(enter)){
+      // The radius can overlap before the sightline clears a corner.
+      let exit=vv?clamp((-dot+root)/vv,0,1):1;
+      if(nearest>enter&&visible(nearest))exit=nearest;
+      else if(!visible(exit))continue;
+      for(let j=0;j<12;j++){
+        const mid=(enter+exit)/2;
+        if(visible(mid))exit=mid;else enter=mid;
+      }
+      enter=exit;
+    }
+    return t+enter*(end-t);
+  }
+  return null;
+}
 function hitZone(e,side,y,assist,d){
-  if(e.type===3)y-=houndLift(e)-(e.stage==='wind'?.15:0);
+  if(e.type===3)y-=houndPosture(e);
   const scale=e.boss?1.29:1,low=e.crawl||e.type===3;
   const high=(e.crawl?.94:e.type===3?1.2:2.07)*scale;
   const head=(e.crawl?.49:e.type===3?.63:1.61)*scale;
@@ -78,6 +160,53 @@ function hitZone(e,side,y,assist,d){
   if(side>(low?.44:.395)*scale+slack||y<-.04-slack||y>high+slack+(e.crawl&&d<2.45?.48:e.type===3?.4:0))return null;
   if(y>head&&y<=high&&side<(low?.33:.25)*scale)return 'head';
   return y<=head+.1*scale||assist||low?'body':null;
+}
+// Keep the navigation/drop anchor on the walkable side. The view and rays
+// share the actor's actual position outside, on and over the sill.
+function entryPose(e){
+  const w=e.entry,low=e.crawl||e.type===3,style=e.entryStyle||0;
+  const arrival=e.atFrame?1:clamp(1-e.timer/1.05,0,1),u=e.crossing||0;
+  const rise=ease((arrival-.08)/(.51+.035*style));
+  const start=e.type===2?.64:e.crawl?.41:.51,step=ease((u-start)/(1-start));
+  const scale=e.boss?1.29:1,top=(e.crawl?.94:e.type===3?1.2:2.07)*scale;
+  const pull=Math.sin(Math.PI*step),outside=.94-(low?.19:.48)*rise;
+  const back=(outside+.54)*(1-step),side=(style===1?-1:1)*.24*(1-rise);
+  const y=altitude(e)-(top+.24)*(1-rise)+(w.ledge+.045)*pull;
+  const grip=low?0:ease((rise-.4)/.52)*(1-ease((step-.46)/.54));
+  const spread=Math.asin(clamp(((w.half-.045)/scale-.34)/.8,.2,.96));
+  return {x:e.x+w.dx*back-w.dz*side,z:e.z+w.dz*back+w.dx*side,y,top,step,pull,rise,
+    scale,grip,spread,armAngle:-.95+step*2.03,visible:y+top>floor.floors[w.r]+w.ledge};
+}
+// A ray that reaches a guest in the recess ends beyond the walkable wall.
+// Clip it to the real opening, then test the full interior up to the frame.
+function windowContact(e,origin,dx,dz,slope,range,assist){
+  const q=entryPose(e),w=e.entry;
+  if(!q.visible)return null;
+  const x=q.x-origin.x,z=q.z-origin.z,center=x*dx+z*dz;
+  const y=origin.y+slope*center-q.y;
+  const forward=e.crawl?.64:e.type===3?.5:.16;
+  const reach=forward*ease(y/q.top*1.45);
+  const X=x-w.dx*reach,Z=z-w.dz*reach,d=X*dx+Z*dz,h=origin.y+slope*d-q.y;
+  if(d<.01||d>=range||h<0||h>q.top)return null;
+  let zone=hitZone(e,Math.abs(X*dz-Z*dx),h,assist,d);
+  if(!zone&&q.grip>.5){
+    // The braced forearms extend well beyond the ordinary torso.
+    const side=Math.abs((dx*d-x)*w.dz-(dz*d-z)*w.dx)/q.scale;
+    const span=.8*Math.sin(q.spread)*q.grip;
+    const along=clamp((side-.34)/span,0,1);
+    const armY=1.36-.8*along*Math.cos(q.spread)*Math.cos(q.armAngle+.14);
+    if(side>.29&&side<=.4+span&&Math.abs(h/q.scale-armY)<.13)zone='body';
+  }
+  if(!zone)return null;
+  const outward=dx*w.dx+dz*w.dz,front=(w.x-origin.x)*w.dx+(w.z-origin.z)*w.dz;
+  if(front<=0)return null;
+  const mouth=outward>0?front/outward:Infinity;
+  if(mouth<d){
+    const side=(origin.x+dx*mouth-w.x)*w.dz-(origin.z+dz*mouth-w.z)*w.dx;
+    const height=origin.y+slope*mouth-floor.floors[w.r];
+    if(Math.abs(side)>w.half-.04||height<w.ledge+.032||height>2.56)return null;
+  }
+  return {e,d,crit:zone==='head',mouth:Math.min(mouth,d)};
 }
 class Match{
   constructor(random=Math.random){
@@ -148,14 +277,35 @@ class Match{
     if(y<=h||g&&y-h>=3.5||!floor.outdoor(n)&&y>=floor.floors[n]+(n===4?7:5))return false;
     return floor.free(n,x,z,r,solid,this.boxRoom,y-h);
   }
-  move(p,x,z){
-    if(!x&&!z)return;
-    const advance=(dx,dz)=>{
+  move(p,x,z,path,start=0,end=1){
+    // Track the corner as well as the endpoint. During a slide the blocked
+    // component stops at the wall, the tangential component keeps its speed.
+    const steps=path?Math.max(1,Math.ceil(Math.hypot(x,z)/.12)):1;
+    if(path)path.push(point(p,start));
+    for(let i=0;i<steps;i++){
+      if(x||z)this.movePart(p,x/steps,z/steps,path,start+(end-start)*i/steps,(end-start)/steps);
+      if(path)path.push(point(p,start+(end-start)*(i+1)/steps));
+    }
+  }
+  movePart(p,x,z,path,start,duration){
+    const advance=(dx,dz,probe=false)=>{
       const X=p.x+dx,Z=p.z+dz,upper=floor.nextLayer(p,X,Z);
       if(!this.walk(X,Z,.32,true,undefined,upper))return false;
-      p.x=X;p.z=Z;p.upper=upper;return true;
+      if(!probe){p.x=X;p.z=Z;p.upper=upper}
+      return true;
     };
     if(advance(x,z))return;
+    if(path){
+      let lo=0,hi=1;
+      for(let i=0;i<12;i++){
+        const mid=(lo+hi)/2;
+        if(advance(x*mid,z*mid,true))lo=mid;else hi=mid;
+      }
+      if(lo){
+        advance(x*lo,z*lo);path.push(point(p,start+duration*lo));
+        x*=1-lo;z*=1-lo;
+      }
+    }
     // Slide along the tangent of a sloped perimeter, even for axis-aligned input.
     const walls=floor.walls[roomAt(p.x,p.z)]||[];
     for(const w of walls){
@@ -165,7 +315,7 @@ class Match{
       const along=x*w.tx+z*w.tz;
       if(advance(along*w.tx,along*w.tz))return;
     }
-    if(x)advance(x,0);
+    if(x&&advance(x,0)&&path)return;
     if(z)advance(0,z);
   }
   clear(a,b,solid=false){
@@ -412,12 +562,20 @@ class Match{
     let choices=windows.filter(s=>this.open.has(s.r)&&dist(s,p)>5&&!this.enemies.some(e=>e.entry===s&&e.inside===false));
     if(!choices.length)return false;
     choices.sort((a,b)=>dist(p,a)-dist(p,b));
-    const gate=choices[Math.floor(this.random()*Math.min(choices.length,5))];
+    // Prefer a blind flank among the same five nearby entrances. No reroll:
+    // a watched room must still advance and loot keeps its random stream.
+    choices=choices.slice(0,5);
+    const unseen=choices.filter(w=>{
+      const d=dist(p,w),ahead=(w.x-p.x)*Math.sin(p.yaw)-(w.z-p.z)*Math.cos(p.yaw);
+      return ahead<d*.48||!this.clear(p,w);
+    });
+    const pool=unseen.length?unseen:choices;
+    const gate=pool[Math.floor(this.random()*pool.length)];
     const boss=this.premiere&&this.remaining===Math.min(72,3*this.round+3)&&!this.exfil&&!this.boarding;
     const v=this.random(),type=this.hounds?3:boss?(this.round/10-1)%3:this.round>=5&&v<.2?2:this.round>=3&&v<.53?1:0;
     const hp=(45+this.round*7+Math.min(15,this.round)*2)*(boss?4:1)*(type===2?.83:1);
     const e={id:++this.id,type,boss,hp,max:hp,x:gate.x-gate.dx*.54,z:gate.z-gate.dz*.54,entry:gate,
-      angle:gate.face,inside:false,stage:'entry',timer:1.05,hit:0,slow:0,charge:0,rest:2+this.random()*2,
+      angle:gate.face,inside:false,stage:'entry',timer:1.05,crossing:0,hit:0,slow:0,charge:0,rest:2+this.random()*2,
       speed:([1.03,1.42,1.62,2.45][type]+Math.min(1.33,this.round*.066))*(boss?.88:1),walk:0,stuck:0};
     // Use the existing spawn sequence so the variant never changes draw odds.
     e.crawl=!boss&&type<2&&this.round>=3&&e.id%7===0;
@@ -429,18 +587,23 @@ class Match{
     this.event('arrive',{typeId:type,boss,source:e});
     return true;
   }
-  hurt(){
-    if(this.recovery||this.safe>0||this.status!=='play')return;
-    this.lastHurt=this.time;this.safe=.8;this.player.hp=Math.max(0,this.player.hp-25);this.event('hurt');
+  hurt(elapsed=0,dt=0){
+    // safe still refers to the start of the tick until all contacts are tested.
+    if(this.recovery||this.safe>elapsed+1e-10||this.status!=='play')return;
+    this.lastHurt=this.time-dt+elapsed;this.safe=.8+elapsed;this.player.hp=Math.max(0,this.player.hp-25);this.event('hurt');
     if(!this.player.hp){
       if(this.perks.delete(0)){
+        this.stopAttacks();
         this.lives++;breakRun(this.item);this.recovery=revivalTime;this.burstLeft=this.reload=this.repair=0;
         this.confirm=this.inspection=null;this.running=this.focus=false;
         this.event('fallen');
       }else this.finish('lost');
     }
   }
-  finish(status){if(this.status==='play'){this.status=status;this.event('end',{status})}}
+  stopAttacks(){
+    for(const e of this.enemies)if(e.stage==='wind'||e.stage==='dash')recover(e,1.25);
+  }
+  finish(status){if(this.status==='play'){this.stopAttacks();this.status=status;this.event('end',{status})}}
   // Only a tagged low seat can be crossed. Sample the entire landing lane
   // inside this room, so a door, railing or occupied fixture still blocks it.
   tryVault(e){
@@ -466,14 +629,50 @@ class Match{
     }
     return false;
   }
-  stepEnemy(e,dt){
-    const p=this.player,d=dist(p,e);
+  dash(e,start,span,playerPath,diverted){
+    const action=e.attack??={travel:0};
+    if(action.hit||!span)return null;
+    const path=[],end=start+span;
+    this.move(e,Math.sin(e.angle)*dashSpeed*span,Math.cos(e.angle)*dashSpeed*span,path,start,end);
+    const hit=diverted?null:firstContact(path,playerPath,(a,b)=>this.clear(a,b,true));
+    if(hit!==null){
+      action.hit=true;
+      const contact=atTime(path,hit);
+      e.x=contact.x;e.z=contact.z;e.upper=contact.upper;
+    }
+    const stop=hit??end;
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i].t>stop?e:path[i];
+      const step=dist(a,b),before=action.travel;
+      action.travel+=step;
+      if(e.type===2){
+        e.walk+=step*Math.PI/sprintStep;
+        const foot=Math.max(0,Math.floor((before-sprintFirst+1e-9)/sprintStep)+1);
+        const mark=sprintFirst+foot*sprintStep;
+        if(step&&mark<=action.travel+1e-9)this.event('sprintStep',{source:between(a,b,clamp((mark-before)/step,0,1)),foot});
+      }
+      if(path[i].t>=stop)break;
+    }
+    return hit;
+  }
+  stepEnemy(e,dt,playerPath,elapsed=0){
+    if(this.effects.freeze>0||this.projected(e)||elapsed>=dt||e.hp<=0)return;
+    const tick=dt;
+    dt-=elapsed;
     e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);
-    if(this.effects.freeze>0||this.projected(e))return;
-    e.timer-=dt;e.rest-=dt;
+    settle(e,dt);
+    e.rest-=dt;
+    if(!e.inside||e.vault)e.timer-=dt;
     if(!e.inside){
+      const boarded=this.boards[e.entry.id],before=e.crossing;
+      // Finish withdrawing even when the new board breaks in the very next
+      // step. Rejoin the new .86 s approach instead of snapping to the sill.
+      const target=boarded?0:clamp(1-e.timer/(e.atFrame?.86:1.05),0,1);
+      e.crossing=Math.max(target,before-3*dt);
+      if(!e.atFrame&&before<.53&&e.crossing>=.53)this.event('knock',{source:e,frame:true});
       if(e.timer<=0){
-        if(this.boards[e.entry.id]){
+        if(boarded){
+          e.atFrame=true;
           // REX_BOARD_FEEDBACK — identify the lost board at impact, before
           // another simulation step can repair or restore the whole window.
           const board=--this.boards[e.entry.id];
@@ -503,6 +702,7 @@ class Match{
       }
       return;
     }
+    if((e.cat>0||e.push)&&(e.stage==='wind'||e.stage==='dash'))recover(e,.32);
     if(e.cat>0){
       e.cat=Math.max(0,e.cat-dt);e.timer=0;e.rest=1;
       const a=this.time*1.6+e.id*3.2;
@@ -510,34 +710,62 @@ class Match{
     }
     if(e.push){
       const q=e.push,delta=Math.min(dt,q.ttl);q.ttl-=delta;
+      if(e.stage==='rest')e.timer=Math.max(0,e.timer-delta);
       const speed=(e.boss?4:15)*q.ttl/.32*(q.strength||1);
       this.move(e,q.dx*speed*delta,q.dz*speed*delta);
       if(q.ttl<=0)e.push=null;
       return;
     }
     const snack=this.burgers.find(b=>b.age>.32&&dist(b,e)<(b.level===3?12:b.level===2?10:8)&&this.clear(e,b,true));
-    const visible=!snack&&d<7&&this.clear(e,p,true);
-    if(!visible&&!snack&&this.tryVault(e))return;
-    if(e.stage==='wind'){
-      if(e.timer>0)return;
-      if(e.type>=2){e.stage='dash';e.timer=.56}
-      else{if(d<2&&visible)this.hurt();e.stage='rest';e.timer=.72}
-      return;
-    }
-    if(e.stage==='rest'){if(e.timer>0)return;e.stage='walk'}
-    if(e.stage==='dash'){
-      this.move(e,Math.sin(e.angle)*dt*7,Math.cos(e.angle)*dt*7);
-      if(d<1.35&&visible){this.hurt();e.timer=0}
-      if(e.timer<=0){
-        e.stage='rest';e.timer=1.25;e.rest=4;
-        if(e.type===3)this.event('land',{source:e});
+    // A phase consumes only its own share of this tick. The warning locks
+    // the direction at its left boundary, including when the player moves.
+    while(dt>1e-10){
+      if(e.stage==='rest'){
+        const used=Math.min(dt,Math.max(0,e.timer));
+        dt-=used;elapsed+=used;e.timer-=used;
+        if(e.timer>1e-10)return;
+        e.stage='walk';e.settle=null;e.windAngle=null;
+        if(dt<=1e-10)return;
       }
-      return;
+      if(e.stage!=='wind'&&e.stage!=='dash'){
+        const target=playerPath?atTime(playerPath,elapsed):this.player,d=dist(target,e);
+        const fast=e.type>=2;
+        const inRange=d<1.38||(fast&&e.rest<0&&d<7);
+        if(snack||!inRange||!this.clear(e,target,true))break;
+        if(fast&&this.enemies.filter(x=>x.type>=2&&(x.stage==='dash'||x.stage==='wind')).length>=2)break;
+        e.windAngle=e.angle;e.angle=Math.atan2(target.x-e.x,target.z-e.z);
+        e.stage='wind';e.timer=warningTime(e);e.settle=null;
+        if(fast){e.attack={travel:0};this.event('sprint',{source:e})}
+      }
+      if(e.stage==='wind'){
+        const used=Math.min(dt,Math.max(0,e.timer));
+        dt-=used;elapsed+=used;e.timer-=used;
+        if(e.timer>1e-10)return;
+        if(e.type<2){
+          const target=playerPath?atTime(playerPath,elapsed):this.player;
+          recover(e,.72);
+          if(!snack&&dist(e,target)<2&&this.clear(e,target,true))this.hurt(elapsed,tick);
+          if(this.recovery||this.status!=='play')return;
+          continue;
+        }
+        e.stage='dash';e.timer=dashTime;
+      }
+      const span=Math.min(dt,Math.max(0,e.timer));
+      const hit=this.dash(e,elapsed,span,playerPath||[this.player],snack);
+      const used=hit!==null&&e.type===2?hit-elapsed:span;
+      e.timer-=used;elapsed+=used;dt-=used;
+      if(hit!==null){
+        this.hurt(hit,tick);
+        if(this.recovery||this.status!=='play')return;
+      }
+      if(e.timer>1e-10&&!(hit!==null&&e.type===2))return;
+      recover(e,1.25,true);e.rest=4-dt;
+      settle(e,dt);
+      if(e.type===3)this.event('land',{source:{...point(e,elapsed),angle:e.angle}});
     }
-    if(visible&&(d<1.38||e.type>=2&&e.rest<0&&this.enemies.filter(x=>x.type>=2&&['dash','wind'].includes(x.stage)).length<2)){
-      e.angle=Math.atan2(p.x-e.x,p.z-e.z);e.stage='wind';e.timer=(e.type>=2?.85:.45)+(e.boss?.27:0);
-      if(e.type>=2)this.event('sprint',{source:e});return;
-    }
+    if(dt<=1e-10)return;
+    const p=this.player,d=dist(p,e),visible=!snack&&d<7&&this.clear(e,p,true);
+    if(!visible&&!snack&&this.tryVault(e))return;
     let target=this.goal(e);
     if(this.lure&&dist(this.lure,e)<6&&this.clear(e,this.lure,true))target=this.lure;
     if(snack){
@@ -599,14 +827,14 @@ class Match{
     let affected=false;
     if(id===14){
       for(const e of this.nearby(origin,2.9+level*.56).slice(0,4+level)){
-        e.cat=e.boss?1.2:level===3?8:3.5+level*.85;e.stage='walk';e.rest=2;e.timer=0;
+        recover(e,0);e.cat=e.boss?1.2:level===3?8:3.5+level*.85;e.stage='walk';e.rest=2;
         this.damage(e,damage*.45);affected=true;
       }
     }else if(id===15||id===13){
       const at=id===15?p:origin,radius=id===15?gear[id].levels[level].reach:3.8+level*.55;
       this.event('pulse',{x:at.x,z:at.z,upper:at.upper,id,level,radius});
       for(const e of this.nearby(at,radius)){
-        e.stage='rest';e.timer=e.boss?.34:id===13&&level===3?2.3:.94+level*.17;
+        recover(e,e.boss?.34:id===13&&level===3?2.3:.94+level*.17);
         if(id===15){
           const d=Math.max(.01,dist(e,p));
           e.push={dx:(e.x-p.x)/d,dz:(e.z-p.z)/d,ttl:.32,strength:level===3?1.5:1};
@@ -688,7 +916,13 @@ class Match{
     const dx=Math.sin(yaw),dz=-Math.cos(yaw),slope=Math.tan(pitch);
     const contacts=[];
     for(const e of this.enemies){
-      if(!e.inside&&this.boards[e.entry.id])continue;
+      if(!e.inside){
+        if(!this.boards[e.entry.id]){
+          const hit=windowContact(e,origin,dx,dz,slope,range,assist);
+          if(hit)contacts.push(hit);
+        }
+        continue;
+      }
       const x=e.x-origin.x,z=e.z-origin.z,d=x*dx+z*dz;
       if(d<.01||x*x+z*z>=range*range)continue;
       const y=origin.y+slope*d-altitude(e),side=Math.abs(x*dz-z*dx);
@@ -714,7 +948,10 @@ class Match{
       }
       travelled=d;
     }
-    return {contacts:contacts.slice(0,limit).filter(hit=>hit.d<=travelled),
+    const hits=contacts.slice(0,limit).filter(hit=>(hit.mouth??hit.d)<=travelled);
+    const last=hits.at(-1);
+    if(last&&last.d>travelled){travelled=last.d;surface=null}
+    return {contacts:hits,
       end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface}};
   }
   tickCorn(dt){
@@ -828,8 +1065,8 @@ class Match{
           a.ammo+=a.returned;a.reserve-=a.returned;
         }
       }
-      if(id===19&&dist(p,e)<g.near&&e.hp>0&&!e.boss){
-        e.stage='rest';e.timer=Math.max(e.timer,n?.42:.24);
+      if(id===19&&e.inside&&dist(p,e)<g.near&&e.hp>0&&!e.boss){
+        recover(e,Math.max(e.stage==='rest'?e.timer:0,n?.42:.24));
       }
       if(id===28&&h.crit){
         a.ammo++;a.returned=1;
@@ -932,6 +1169,7 @@ class Match{
     for(const e of this.nearby(first,radius)){
       if(parkett){
         const d=Math.max(.01,dist(this.player,e));
+        if(e.stage==='wind'||e.stage==='dash')recover(e,.38);
         e.push={dx:(e.x-this.player.x)/d,dz:(e.z-this.player.z)/d,ttl:.26,strength:level>=2?.94:.58};
       }else e.slow=Math.max(e.slow,.48+level*.19);
       if(!hits.has(e))this.damage(e,damage*(parkett?.21:level>=2?.64:.42)*(1-.55*dist(first,e)/radius));
@@ -998,7 +1236,8 @@ class Match{
     const bonus=Math.min(3,Math.max(0,this.chain-1))*10;
     const value=trap?50:(e.boss?450:e.type===3?100:85)+(crit?25:0)+bonus;
     const score=this.pointsFor(value,trap?'Popcorn':this.chain>1?this.chain+'er-Serie':crit?'Volltreffer':'');
-    this.event('down',{enemy:e,score});
+    this.event('down',{enemy:{...e},score});
+    if(e.stage==='wind'||e.stage==='dash')recover(e,0);
     const supply=(this.silent||this.hounds)&&this.count===0;
     if(supply||e.boss||this.kills%7===4){
       const kind=supply?1:Math.floor(this.random()*drops.length);
@@ -1058,6 +1297,7 @@ class Match{
       }
       return;
     }
+    const freeze=this.effects.freeze,projector=this.traps[1].left;
     this.time+=dt;this.scenery(dt);this.runTraps(dt);
     if(this.pack&&(this.pack.left-=dt)<=0){
       const {item,next,slot}=this.pack;this.pack=null;
@@ -1072,7 +1312,7 @@ class Match{
     // Count the first input at the start of a step. A beat exactly on its
     // right boundary belongs to the next step at all update frequencies.
     const residual=Math.max(0,dt-this.cool);
-    for(const k of ['safe','cool','hintWait','snowWait'])this[k]=Math.max(0,this[k]-dt);
+    for(const k of ['cool','hintWait','snowWait'])this[k]=Math.max(0,this[k]-dt);
     for(const k in this.effects)this.effects[k]=Math.max(0,this.effects[k]-dt);
     if(this.lure&&(this.lure.ttl-=dt)<=0)this.lure=null;
     if(this.offer){
@@ -1105,8 +1345,8 @@ class Match{
     p.stamina=clamp(p.stamina+dt*(run?(this.perks.has(2)?-.1:-.21):.19),0,1);
     const fast=this.item.id===24&&this.time-this.item.firedAt<.16;
     const v=(run?6.55:this.focus?2.95:4.15)*gear[this.item.id].speed*(fast?1.12+.04*this.item.level:1)*dt/Math.max(1,len),sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
-    const previousX=p.x,previousZ=p.z;
-    this.move(p,(sn*f+cs*s)*v,(-cs*f+sn*s)*v);
+    const previousX=p.x,previousZ=p.z,playerPath=[];
+    this.move(p,(sn*f+cs*s)*v,(-cs*f+sn*s)*v,playerPath,0,dt);
     this.stride=(this.stride||0)+Math.hypot(p.x-previousX,p.z-previousZ)*2.25;
     const speed=Math.hypot(p.x-previousX,p.z-previousZ)/Math.max(.001,dt);
     this.motion+=(clamp(speed/5.2,0,1.3)-this.motion)*(1-Math.exp(-dt*12));
@@ -1133,9 +1373,11 @@ class Match{
     }else this.repair=0;
     if(this.time>=this.navAt){this.navigate();this.navAt=this.time+.24}
     for(const e of this.enemies){
-      this.stepEnemy(e,dt);
+      const stopped=projector>0&&e.inside&&roomAt(e.x,e.z)===traps[1].room?Math.max(freeze,projector):freeze;
+      this.stepEnemy(e,dt,playerPath,stopped);
       if(this.recovery||this.status!=='play')return;
     }
+    this.safe=Math.max(0,this.safe-dt);
     for(let i=this.pickups.length-1;i>=0;i--){
       const d=this.pickups[i];if(dist(p,d)<1.55&&!!p.upper===!!d.upper)this.collect(i);
       else if((d.ttl-=dt)<=0)this.pickups.splice(i,1);
@@ -1167,5 +1409,5 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={boxPrice,counterPrice,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={boxPrice,counterPrice,entryPose,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,houndPosture,attackPose,sprintFirst,sprintStep,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);

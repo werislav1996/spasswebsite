@@ -126,7 +126,16 @@ function mount(r,edge,t,kind,id=0){
   const len=Math.hypot(X-x,Z-z),dx=(Z-z)/len,dz=(x-X)/len;
   const offset=kind==='window'?.11:kind==='wall'?.14:kind==='box'?.78:kind==='cable'?1.3:.67;
   const obj={r,kind,id,x:x+(X-x)*t-dx*offset,z:z+(Z-z)*t-dz*offset,dx,dz,face:Math.atan2(-dx,-dz)};
-  if(kind==='window'){obj.id=windows.length;windows.push(obj)}else sites.push(obj);
+  if(kind==='window'){
+    // Measure the opening on its wall segment, between any door jambs.
+    const along=w=>(obj.x-w.x)*w.tx+(obj.z-w.z)*w.tz;
+    const wall=walls[r].find(w=>Math.abs(dx-w.tz)<.001&&Math.abs(dz+w.tx)<.001&&
+      Math.abs((obj.x-w.x)*w.tz-(obj.z-w.z)*w.tx+offset)<.001&&along(w)>0&&along(w)<w.len);
+    const at=along(wall);
+    obj.half=Math.min(1.1,at-.15,wall.len-at-.15);
+    obj.ledge=r===6?.42:r===3?.26:.135;
+    obj.id=windows.length;windows.push(obj);
+  }else sites.push(obj);
 }
 const placement=[
   [7,0,.13,'wall',18],[7,0,.87,'perk'],[7,5,.23,'refill'],[7,5,.78,'phone'],

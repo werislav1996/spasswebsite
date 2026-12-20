@@ -435,7 +435,7 @@ class Sound{
   position(node,m,source){
     const dx=source.x-m.player.x,dz=source.z-m.player.z,a=m.player.yaw;
     const x=dx*Math.cos(a)+dz*Math.sin(a),z=dz*Math.cos(a)-dx*Math.sin(a);
-    const y=Rex.height(source.z,source.x)-Rex.height(m.player.z,m.player.x);
+    const y=Rex.height(source.z,source.x,source.upper)-Rex.height(m.player.z,m.player.x,m.player.upper);
     if(node.positionX){
       const t=this.c.currentTime;
       node.positionX.setTargetAtTime(x,t,.027);node.positionY.setTargetAtTime(y,t,.027);node.positionZ.setTargetAtTime(z,t,.027);
@@ -683,6 +683,9 @@ class Sound{
     if(!m.effects.freeze)for(const e of m.enemies){
       if(!e.inside||Rex.dist(m.player,e)>15)continue;
       const beat=Math.floor(e.walk/(e.type===3?2.1:3.14));
+      // The attack owns its own contacts. Never replay its final step on
+      // returning to the ambient loop, even after muting or a long frame.
+      if(e.stage!=='walk'||m.projected(e)||e.heard===undefined){e.heard=beat;continue}
       if(beat===e.heard)continue;e.heard=beat;
       if(this.playing.size>13)continue;
       const clear=m.clear(m.player,e);
@@ -854,8 +857,14 @@ class Sound{
         break;
       case 'knock':
         if(e.source){
-          if(e.board>0&&this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.51,.73,.08,.33,1180);
+          if((e.board>0||e.frame)&&this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,e.frame?.32:.51,.73,.08,e.frame?.18:.33,1180);
         }else{this.noise(1630,.114,.29);this.tone(178,63,.17,.169,'triangle')}
+        break;
+      case 'sprintStep':
+        if(this.c&&!this.opts.mute&&this.playing.size<16){
+          const clear=m.clear(m.player,e.source,true);
+          this.playSample(m,e.source,this.buf,this.fx,clear?.37:.13,e.foot%2?.91:.82,.12,.15,clear?1280:430);
+        }
         break;
       case 'land':
         if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.55,.65,.1,.27,680);
@@ -867,10 +876,15 @@ class Sound{
         else this.tone(76,250,.62,.12,'sawtooth');
         break;
       }
-      case 'arrive':if(e.typeId===3){
-        this.tone(127,332,.29,.21,'triangle');this.tone(332,86,.67,.24,'triangle',.26);this.noise(520,.94,.24);
-      }else{this.tone([108,178,152][e.typeId],52,.94,.12,'triangle');this.noise(390,1,.21)}
-      break;
+      case 'arrive':
+        if(this.c&&!this.opts.mute&&!m.boards[e.source.entry.id]){
+          const w=e.source.entry;
+          this.playSample(m,{x:w.x+w.dx*.7,z:w.z+w.dz*.7},this.buf,this.fx,.52,.63,.12,.39,1510);
+        }
+        if(e.typeId===3){
+          this.tone(127,332,.29,.21,'triangle');this.tone(332,86,.67,.24,'triangle',.26);this.noise(520,.94,.24);
+        }else{this.tone([108,178,152][e.typeId],52,.94,.12,'triangle');this.noise(390,1,.21)}
+        break;
       case 'end':if(e.status==='escaped')chime([261,330,392,523]);else this.tone(180,29,2,.35,'triangle');break;
     }
   }

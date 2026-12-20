@@ -71,7 +71,8 @@ function banner(s){
     {transform:'translateX(-50%) scale(1)',filter:'none'}
   ],{duration:620,easing:'ease-out'});
 }
-function quote(s,d=3){if(opts.captions)captionAt=timed('line',s)+d}
+let dialogueLine='';
+function quote(s,d=3){if(opts.captions){dialogueLine=s;captionAt=match.time+d}}
 const weather=$('weather'),wg=weather.getContext('2d'),flakes=Array.from({length:155},()=>[Math.random(),Math.random(),Math.random()]);
 function resize(){weather.width=innerWidth;weather.height=innerHeight;if(world)world.resize()}
 resize();addEventListener('resize',resize);
@@ -152,7 +153,8 @@ function guide(){
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
     info('Aktion','Linksklick oder Leertaste halten. Für Halbautomaten einzeln drücken. Loge schaltet ab Polarlicht auf Automatik. Zum Zielen rechte Maustaste oder C halten. Auf dem Handy ⊕ antippen und mit ◎ feuern. Beides funktioniert gleichzeitig. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
     info('Treffer','Bewegung und Schüsse öffnen das Fadenkreuz. Zielen verengt es. Schrotflinten haben einen runden Streukreis und verlieren auf Distanz Wirkung. Weisses X für Körper, rotes X für Kopf.')+
-    info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten. Geht der Vorrat aus, kannst du an der Kasse den Colt gratis holen.')+
+    info('Ausweichen','Diana und Ted legen beim Ausholen die Richtung fest. Geh seitlich aus der Bahn. Die Untertitel zeigen dir, wo der Angriff beginnt.')+
+    info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten, um Bretter anzubringen. Im offenen Rahmen kannst du sichtbare Gäste schon beim Einstieg treffen. Geht der Vorrat aus, kannst du an der Kasse den Colt gratis holen.')+
     info('Pause','Esc oder P pausiert. M öffnet die Karte. N startet in der Pause zwischen Wellen die nächste Runde.')+
     info('Gondel','Nach dem Ruf 45 Sekunden durchhalten. Dann bleiben 15 Sekunden zum Einsteigen mit E. Wer bleibt, spielt weiter.');
   }else if(tab==='store'){
@@ -340,18 +342,23 @@ function roundMark(n){
 // Point toward nearby threats outside the central field of view.
 const compass=$('threats').getContext('2d');
 function warnings(m){
-  const p=m.player,g=compass;
+  const p=m.player,g=compass,alerts=[];
   g.clearRect(0,0,300,300);
   for(const e of m.enemies){
     const d=R.dist(p,e);
-    if(d>13||!e.inside&&m.boards[e.entry.id]>1||!m.clear(p,e))continue;
     const a=Math.atan2(e.x-p.x,p.z-e.z)-p.yaw;
+    if(opts.captions&&e.type>=2&&e.stage==='wind'&&!m.effects.freeze&&!m.projected(e)){
+      const direction=['vorn','rechts','hinten','links'][(Math.round(a*2/Math.PI)%4+4)%4];
+      alerts.push((e.type===3?'Ted springt':'Diana sprintet')+' · '+direction);
+    }
+    if(d>13||!e.inside&&m.boards[e.entry.id]>1||!m.clear(p,e))continue;
     if(Math.cos(a)>.88&&d>1.5)continue;
     g.save();g.translate(150,150);g.rotate(a);
     g.globalAlpha=Math.max(.3,1-d/16);
     g.fillStyle=e.type===3?'#ffba37':'#ff4326';g.strokeStyle='#260c04';g.lineWidth=2;
     g.beginPath();g.moveTo(0,-137);g.lineTo(15,-118);g.lineTo(0,-124);g.lineTo(-15,-118);g.closePath();g.fill();g.stroke();g.restore();
   }
+  return alerts.join('  /  ');
 }
 function hud(force=false){
   const m=match,p=m.player,a=m.item,g=R.gear[a.id],t=m.time;
@@ -367,7 +374,8 @@ function hud(force=false){
   reticle.style.setProperty('--gap',gap.toFixed(2)+'px');
   reticle.style.visibility=m.inspection||world?.prop.sighted?'hidden':'';
   $('hit').style.opacity=t<hitAt&&!m.inspection?1:0;
-  if(!force&&uiAt>t)return;uiAt=t+.047;warnings(m);
+  if(!force&&uiAt>t)return;uiAt=t+.047;
+  const alert=warnings(m);
   const device=R.traps.findIndex(spec=>spec.room===m.room);
   const active=m.traps[device]?.left;
   txt('localTrap',active>0?R.traps[device].name+' · '+Math.ceil(active)+' s':'');
@@ -457,7 +465,8 @@ function hud(force=false){
   }
   if(!opts.captions)captionAt=0;
   if(snd.failed&&!trackError){trackError=true;message('Titel nicht abspielbar · Instrumentalmusik aktiv',4)}
-  for(const [id,at] of [['notice',messageAt],['line',captionAt],['banner',bannerAt]])$(id).style.opacity=Math.max(0,Math.min(1,(at-t)*4));
+  txt('line',alert||dialogueLine);
+  for(const [id,at] of [['notice',messageAt],['line',alert?t+1:captionAt],['banner',bannerAt]])$(id).style.opacity=Math.max(0,Math.min(1,(at-t)*4));
 }
 function events(){
   const m=match,request=(key,priority,source)=>director.request(m.time,key,priority,source);
@@ -504,9 +513,6 @@ function events(){
       case 'boarding':request('gondola',4);break;
       case 'arrive':
         if(!m.silent&&e.typeId<3&&m.time>8)request(['martin','lara','diana'][e.typeId],0,e.source);
-        break;
-      case 'sprint':
-        if(m.time>=captionAt)quote(e.source.type===3?'Ted setzt zum Sprung an!':'Diana dreht auf!',1.05);
         break;
       case 'end':{
         const clip=director.draw(e.status==='escaped'?'escape':'lost');

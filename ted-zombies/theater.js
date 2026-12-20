@@ -1076,7 +1076,7 @@ function splitWalls(r){
       Math.abs((b.x-w.x)*w.tz-(b.z-w.z)*w.tx+.11)<.001&&along(b)>0&&along(b)<w.len);
     function along(b){return (b.x-w.x)*w.tx+(b.z-w.z)*w.tz}
     if(!cut){runs.push(w);continue}
-    const at=along(cut),half=Math.min(1.1,at-.15,w.len-at-.15);
+    const at=along(cut),half=cut.half;
     openings.push({b:cut,half});
     runs.push({...w,len:at-half},{...w,x:w.x+w.tx*(at+half),z:w.z+w.tz*(at+half),len:w.len-at-half});
   }
@@ -1088,7 +1088,7 @@ function windowBay(world,room,p,opening,c,wall,ceiling){
   const g=group(p,b.x-c.x,0,b.z-c.z,b.face);
   const timber=[0,4,6,7,9,10,12].includes(r),frame=timber?'#562f24':metal;
   const side=R.floor.outdoor(r),trim=r===7||r===6?brass:r===11?'#a3b2a9':'#526164';
-  const ledge=r===6?.42:r===3?.26:.135,depth=1.28;
+  const ledge=b.ledge,depth=1.28;
   if(!side){
     const head=ceiling-2.68;
     box(g,0,2.68+head/2,-.201,width+.026,head,.153,metal);
@@ -2136,19 +2136,17 @@ function faceMesh(parent,i){
 }
 function actor(){
   const p=new T.Group(),models=[];
-  return {p,update(e,t,freeze,fall=0,low=false,boarded=false){
+  return {p,update(e,t,freeze,fall=0,low=false){
     const i=e.type===3?1:0;
     if(!models[i]){
       models[i]=i?hound():guest();p.add(models[i].p);
     }
     p.visible=true;if(models[1-i])models[1-i].p.visible=false;
-    models[i].update(e,t,freeze,fall,low);
-    // The spawn point is already .65 m inside. Set the performer back only
-    // while the simulation still excludes it from trace().
-    const b=e.entry,behind=!e.inside&&boarded;
-    const reach=boarded===1?ease(e.timer/.32):1;
-    const setback=behind?((e.type===3||e.crawl?1.26:.99)+Math.min(1,e.timer*2)*.21)*reach:0;
-    p.position.set(b?b.dx*setback:0,0,b?b.dz*setback:0);
+    const entry=!e.inside&&R.entryPose(e);
+    if(entry&&!entry.visible){p.visible=false;return}
+    models[i].update(e,t,freeze,fall,low,entry);
+    if(entry)p.position.set(entry.x-e.x,entry.y-altitude(e),entry.z-e.z);
+    else p.position.set(0,0,0);
   }};
 }
 const fireSheet=new T.SpriteMaterial({map:tex(96,164,g=>{
@@ -2159,6 +2157,38 @@ const fireSheet=new T.SpriteMaterial({map:tex(96,164,g=>{
   g.bezierCurveTo(51,64,18,54,59,0);g.bezierCurveTo(45,43,82,48,65,94);
   g.quadraticCurveTo(78,92,80,59);g.bezierCurveTo(98,106,81,148,48,160);g.fill();
 }),transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+// Angles use the shortest arc. The attack direction is already locked in the
+// simulation while the performer is still turning to face it.
+function attackHeading(e){
+  if(e.windAngle==null)return e.angle;
+  const wind=e.stage==='wind'?R.attackPose(e):e.settle;
+  if(!wind||wind.run||wind.landed)return e.angle;
+  const delta=e.windAngle-e.angle,turn=1-ease(wind.wind/.2);
+  return e.angle+Math.atan2(Math.sin(delta),Math.cos(delta))*turn*(1-ease((wind.age||0)/.21));
+}
+const blendJoint=(from,to,u)=>from+(to-from)*u;
+// Let the feet settle before the full crouch. Keep them on the floor while
+// the torso recovers, then release the stance into the original walk cycle.
+function stance(e,wind,fall){
+  const s=e.settle;
+  let support=0;
+  if(e.stage==='dash')support=1;
+  else if(e.stage==='wind')support=ease(wind/.1);
+  else if(e.stage==='rest'&&s){
+    const initial=s.run||s.landed?1:ease(s.wind/.1);
+    support=blendJoint(initial,1,ease(s.age/.14))*ease(e.timer/.14);
+  }
+  return support*(1-ease(fall/.26));
+}
+// Two links in the sagittal plane. A foreleg folds the opposite way to a
+// hind leg. Keep the sole level independently of the shin and torso.
+function plant(leg,knee,foot,a,b,weight,down,forward,tilt,fold,roll){
+  const bend=fold*Math.acos(R.clamp((down*down+forward*forward-a*a-b*b)/(2*a*b),-1,1));
+  const thigh=-Math.atan2(forward,down)-Math.atan2(b*Math.sin(bend),a+b*Math.cos(bend));
+  leg.rotation.x=blendJoint(leg.rotation.x,thigh-tilt,weight);
+  knee.rotation.x=blendJoint(knee.rotation.x,bend,weight);
+  foot.rotation.x=blendJoint(foot.rotation.x,roll-thigh-bend,weight);
+}
 function hound(){
   const p=new T.Group(),body=group(p),spine=group(body,0,.61,0),head=group(spine,0,.26,.503);
   const legs=[],ears=[],flames=[],fur='#403f43',silver='#81766c',coal='#232126';
@@ -2217,34 +2247,53 @@ function hound(){
   }
   glow(spine,0,.22,-.12,.94,.72,'#ff510a',.48);
   return {p,update(e,t,freeze,fall=0,low=false){
-    const wind=e.stage==='wind',dash=e.stage==='dash',variant=e.variant||0;
+    const pose=R.attackPose(e),{wind,run,land,progress}=pose,variant=e.variant||0;
     const phase=e.walk*1.55+e.id+variant*1.7,leap=R.houndLift(e)/.47;
+    const active=Math.min(1,wind+run+land)*(1-ease(fall/.24));
+    const support=stance(e,wind,fall);
+    const reach=ease((progress-.55)/.39),tuck=leap*(1-reach);
+    const posture=R.houndPosture(e,pose)*(1-ease(fall/.28));
     const vault=e.vault?e.lift/e.vault.lift||0:0;
     coat.position.z=(variant-1)*.092;coat.scale.y=[.49,1,1.25][variant];
     const sink=R.clamp(fall/.68,0,1);
-    p.visible=true;p.position.set(e.x,altitude(e),e.z);p.rotation.y=e.angle;
-    body.position.y=leap*.47+sink*.17-R.clamp((fall-.78)*2.45,0,1);
+    p.visible=true;p.position.set(e.x,altitude(e),e.z);p.rotation.y=attackHeading(e);
+    body.position.y=posture+sink*.17-R.clamp((fall-.78)*2.45,0,1);
     body.rotation.z=sink*1.48;
-    spine.position.y=.61+.029*Math.sin(phase*2)-(wind?.149:0);
-    spine.rotation.x=(wind?.17:0)+.06*Math.sin(phase)-(e.headHit?0:e.hit*.64);
-    head.rotation.set(wind?-.27:.044*Math.sin(phase),.09*Math.sin(phase*.5),.085*Math.sin(phase*.32));
+    // The head rides the same vertical offset as the shot model. Pitch about
+    // the shoulders while the forepaws reach out for the floor.
+    const pitch=-.12*wind-.14*tuck+.11*reach*leap+.095*land;
+    spine.position.y=.61+.029*Math.sin(phase*2)*(1-active);
+    spine.rotation.x=blendJoint(.06*Math.sin(phase),pitch,active)-(e.headHit?0:e.hit*.64);
+    head.position.y=.26+.503*Math.sin(pitch)*active;
+    head.rotation.set(blendJoint(.044*Math.sin(phase),-pitch-.09*wind,active),
+      .09*Math.sin(phase*.5)*(1-active),.085*Math.sin(phase*.32)*(1-active));
     if(e.headHit)head.rotation.x-=e.hit*1.98;
-    ears.forEach((ear,i)=>{ear.rotation.x=wind?-.91:-.12+.09*Math.sin(phase+i)});
-    jaw.rotation.x=wind||dash?.36:.1+.064*Math.sin(phase*2);
-    tail.rotation.y=Math.sin(phase*.65)*.59;tip.rotation.x=.37+.23*Math.sin(phase*.74);
+    ears.forEach((ear,i)=>{ear.rotation.x=blendJoint(-.12+.09*Math.sin(phase+i),-.91+.41*reach,active)});
+    jaw.rotation.x=blendJoint(.1+.064*Math.sin(phase*2),.36-.25*land,active);
+    tail.rotation.y=Math.sin(phase*.65)*(.59-.48*active);
+    tip.rotation.x=.37+.23*Math.sin(phase*.74)-.48*tuck;
     for(const {k,side,leg,lower,foot} of legs){
-      const a=phase+(k*side>0?pi:0),stride=dash?.76:.51;
-      const tuck=wind?.68:leap*.78+vault*.58;
-      leg.rotation.x=-Math.sin(a)*stride+side*tuck;
-      lower.rotation.x=-side*(tuck+.1+.48*Math.max(0,Math.cos(a)));
-      leg.position.y=.605-(wind?.133:0)-.032*Math.sin(a)**2;
+      const a=phase+(k*side>0?pi:0);
+      leg.rotation.x=-Math.sin(a)*.51+side*vault*.58;
+      lower.rotation.x=-side*(vault*.58+.1+.48*Math.max(0,Math.cos(a)));
+      leg.position.y=blendJoint(.605-.032*Math.sin(a)**2,.58,support);
+      lower.position.z=side*.028*(1-support);foot.position.z=.009*(1-support);
       foot.rotation.x=-leg.rotation.x-lower.rotation.x;
+      if(support){
+        const fore=side>0;
+        // Rear paws stay loaded through take-off, the leading pair unfold
+        // before touchdown. Both pairs keep contact through the rebound.
+        const lift=fore?.24*tuck:.125*leap*reach;
+        const forward=fore?.092+.146*reach*leap-.23*tuck:-.067+.17*wind-.27*tuck;
+        const down=.58-.064+Math.min(0,posture)-lift;
+        plant(leg,lower,foot,.265,.267,support,down,forward,0,-side,fore?.66*tuck:.29*leap);
+      }
     }
     for(let j=0;j<flames.length;j++){
-      const fx=flames[j],heat=freeze?.5:.92+.23*Math.sin(t*15+j*2.7+e.id)+(wind?.42:0);
+      const fx=flames[j],heat=freeze?.5:.92+(low?0:.23*Math.sin(t*15+j*2.7+e.id))+.42*wind;
       fx.visible=!low||j%2===0;
       fx.scale.set(.197+.037*variant,heat*(j%3===variant?.64:.414),1);
-      fx.position.x=.095*Math.sin(j*7.5+variant)+.032*Math.sin(t*11+j);
+      fx.position.x=.095*Math.sin(j*7.5+variant)+(low||freeze?0:.032*Math.sin(t*11+j));
     }
     const puff=(t*1.9+.3*e.id)%1;
     smoke.visible=!low&&!freeze;smoke.scale.setScalar(.49*(1-puff*puff));
@@ -2255,6 +2304,48 @@ function hound(){
       mark.position.z=-.32-.61*u;mark.scale.set(.23*(1-u),.112*(1-u),1);
     });
   }};
+}
+// The same distances trigger the footsteps in Match. During stance the boot
+// moves back by exactly the metres covered, then clears the floor on return.
+function sprintPose(e,p,body,skull,scarf,limbs,side,fall,twitch,low){
+  const {wind,run,travel,land}=R.attackPose(e);
+  const weight=stance(e,wind,fall);
+  if(!weight)return;
+  const step=R.sprintStep,cycle=step*2,phase=(travel-R.sprintFirst)*pi/step;
+  const scale=p.scale.y,dx=Math.sin(e.angle),dz=Math.cos(e.angle);
+  const slope=(height(e.z+.36*dz,e.x+.36*dx,e.upper)-height(e.z-.36*dz,e.x-.36*dx,e.upper))/.72;
+  const bounce=(low?.016:.036)*Math.sin(phase-.67)**2;
+  const hipY=.716-.046*wind+run*bounce-.065*land-.19*Math.abs(slope);
+  const hipZ=-.087*wind+.06*land;
+  const tilt=.145+.198*wind+.085*run+.146*land+twitch*(e.flinch===1?.22:-.12);
+  body.rotation.x=blendJoint(body.rotation.x,tilt,weight);
+  body.rotation.z=blendJoint(body.rotation.z,side*(.045*wind-.13*twitch),weight);
+  body.position.z=blendJoint(body.position.z,hipZ-.86*Math.sin(tilt),weight);
+  body.position.y=blendJoint(body.position.y,hipY-.86*Math.cos(tilt),weight);
+  skull.rotation.x=blendJoint(skull.rotation.x,-tilt-.065*wind-(e.headHit?.39*twitch:0),weight);
+  skull.rotation.y=blendJoint(skull.rotation.y,side*(e.headHit?.65*twitch:0),weight);
+  skull.rotation.z*=1-weight;
+  scarf.rotation.x-=run*weight*(low?.38:.72);
+  const load=e.stage==='wind'?1:e.settle?(e.settle.run?e.settle.wind:1):wind;
+  const catchUp=e.settle?ease(e.settle.age/.18):0;
+  for(const {k,leg,knee,boot,arm,hand} of limbs){
+    const lead=k===side;
+    const q=(cycle+travel-R.sprintFirst+(lead?0:step))%cycle;
+    const swing=Math.max(0,q-.66)/(cycle-.66);
+    const arc=Math.sin(pi*swing)**2;
+    const z=q<=.66?.33-q:-.33+.66*ease(swing)-.084*Math.sin(tau*swing);
+    // Back foot takes the weight, then the front foot pushes off. Shorter
+    // strides in model space compensate for the larger boss skeleton.
+    const footZ=lead?blendJoint(z/scale,-.265,load):
+      blendJoint(.17-travel/scale,z/scale,ease((travel-.37)/.29));
+    const lift=arc*(1-load)*(1-catchUp);
+    plant(leg,knee,boot,.365,.376,weight,hipY-.091-.303*lift-slope*footZ,footZ-hipZ,tilt,1,.64*lift);
+    const pump=(lead?1:-1)*Math.cos(phase-.64);
+    const shoulder=blendJoint(blendJoint(-1.18,-.78+.86*pump,run),lead?-1.91:.13,wind);
+    arm.position.z=.09*weight*(lead?1:-1)*wind;
+    arm.rotation.x=blendJoint(arm.rotation.x,blendJoint(shoulder,-1.33,land)-.38*twitch,weight);
+    hand.rotation.x=blendJoint(hand.rotation.x,-.84+.23*wind-.14*pump,weight);
+  }
 }
 function guest(){
   const p=new T.Group(),body=group(p),limbs=[];
@@ -2303,17 +2394,19 @@ function guest(){
     const leg=group(body);const thigh=mesh(leg,tunic,'#253240',0,-.19,0,.24,.44,.25);
     const knee=group(leg,0,-.365,0);mesh(knee,tunic,'#302e33',0,-.205,0,.185,.42,.22);
     ball(knee,0,-.015,.016,.11,.123,.12,'#302e33');
-    ball(knee,0,-.376,.056,.106,.091,.172,'#211817');
-    ball(knee,0,-.426,.056,.105,.041,.178,'#110f10');
+    const boot=group(knee,0,-.376,0);
+    ball(boot,0,0,.056,.106,.091,.172,'#211817');
+    ball(boot,0,-.05,.056,.105,.041,.178,'#110f10');
     for(let i=0;i<3;i++)drum(knee,0,-.32+i*.048,0,.102,.017,metal);
     for(let j=0;j<3;j++)box(arm,k*.08,-.296-j*.027,.01,.034,.015,.13,j?metal:brass);
-    costume(knee,"boot");costume(hand,"hand"+k);
-    limbs.push({k,leg,knee,arm,hand,sleeve,shoulder,elbow,thigh});
+    costume(knee,"shin");costume(boot,"boot");costume(hand,"hand"+k);
+    limbs.push({k,leg,knee,boot,arm,hand,sleeve,shoulder,elbow,thigh});
   }
   let last=-1;
-  function update(e,t,freeze,fall=0){
-    const m=e.type,wind=e.stage==='wind',run=e.stage==='dash';
-    const crawl=e.crawl,entry=!e.inside&&e.stage==='entry';
+  function update(e,t,freeze,fall=0,low=false,entry){
+    const m=e.type,sprinter=m===2&&!e.crawl,wind=!sprinter&&e.stage==='wind';
+    const rest=!sprinter&&e.stage==='rest';
+    const crawl=e.crawl;
     const style=e.entryStyle||0;
     const variant=e.variant||0,vault=e.vault&&!fall?e.lift/e.vault.lift||0:0;
     const brace=wind?1-R.clamp(e.timer/((m===2?.85:.45)+(e.boss?.27:0)),0,1):0;
@@ -2333,26 +2426,23 @@ function guest(){
         f.sleeve.position.y=.02-f.sleeve.scale.y*.47;
       }
     }
-    scarf.rotation.x=-.17+.23*Math.sin(a)+(run?-.72:0);
-    p.visible=true;p.scale.setScalar(e.boss?1.29:1);p.position.set(e.x,altitude(e),e.z);p.rotation.y=e.angle;
+    scarf.rotation.x=-.17+.23*Math.sin(a);
+    p.visible=true;p.scale.setScalar(e.boss?1.29:1);p.position.set(e.x,altitude(e),e.z);p.rotation.y=sprinter?attackHeading(e):e.angle;
     body.position.z=0;
-    body.position.y=bob+(e.inside?0:-.17);
-    body.rotation.x=e.hit>.085?-.13:wind?.22:e.stage==='rest'?.21:run?.24:.072+.054*Math.cos(a);
+    body.position.y=bob;
+    body.rotation.x=e.hit>.085?-.13:wind?.22:rest?.21:.072+.054*Math.cos(a);
     body.rotation.z=(m===1?.107:.051)*Math.sin(a*.64+e.id);
     if(e.hit>0)body.rotation.z+=side*Math.sin(e.hit*pi/.19)*.114;
     if(m===1)body.rotation.x+=.106+.054*lurch;
     if(m===0){body.rotation.z+=.075*lurch;body.position.y-=.061*Math.max(0,lurch)}
     if(m===1&&!crawl)body.position.z+=.051*Math.sin(a*.74);
-    if(m===2&&wind){body.position.z=-.143*brace;body.rotation.x+=.18*brace}
-    if(e.stage==='rest')body.rotation.x+=.12*R.clamp(e.timer,0,1);
-    if(m===2&&wind){body.position.y-=.13;body.rotation.x+=.098}
-    const twitch=freeze?0:Math.sin(pi*e.hit/.19);
+    if(rest)body.rotation.x+=.12*R.clamp(e.timer,0,1);
+    const twitch=Math.sin(pi*e.hit/.19);
     {
       if(e.gait===1){body.rotation.z+=.095*Math.sin(a);body.position.y-=.075*Math.max(0,lurch)}
       if(e.gait===2){body.rotation.x+=.176;body.position.y-=.078;body.rotation.z+=.056*side}
       if(e.flinch===1)body.rotation.x+=twitch*.22;
       if(e.flinch===2)body.rotation.z-=twitch*.36*side;
-      if(entry){body.rotation.x+=.08*Math.cos(e.timer*7);body.position.z=-.096}
     }
     body.position.y-=vault*.082;
     body.rotation.x+=vault*[.28,.43,.18][style];
@@ -2376,12 +2466,13 @@ function guest(){
       skull.rotation.x+=.13*Math.cos(a*.6)-.18*wind;
     }
     for(const l of limbs){
-      const k=l.k,swing=k*Math.sin(a)*(run?.85:.51);
+      const k=l.k,swing=k*Math.sin(a)*.51;
+      l.boot.rotation.x=0;
       l.leg.position.set(k*.147,.86,0);
       l.leg.rotation.x=swing*(m===0?.76:1)-.22*drop;
       l.knee.rotation.x=.11+Math.max(0,-swing*.72)+.53*Math.sin(slump*pi);
       l.arm.position.set(k*.34,1.381,0);
-      l.arm.rotation.x=wind?-2.02:run?-.78-swing:-(1.09+swing*.74);
+      l.arm.rotation.x=wind?-2.02:-(1.09+swing*.74);
       l.arm.rotation.z=k*(.16);l.hand.rotation.x=-.42;
       {
         l.arm.rotation.x+=(m===0?.22:m===1?-.14*k:.21*k)+drop*.9;
@@ -2399,7 +2490,6 @@ function guest(){
           if(e.gait===1&&k===side)l.arm.rotation.x+=.43;
           if(e.gait===2)l.arm.rotation.z+=.18*k;
           l.arm.rotation.x-=twitch*(k===side?.54:.17);
-          if(entry)l.arm.rotation.x=-1.77+.54*k*Math.cos(e.timer*7);
           const lead=k===side;
           l.leg.rotation.x-=vault*(lead?1.23:.62);
           l.knee.rotation.x+=vault*(style===2?1.29:.94);
@@ -2407,6 +2497,36 @@ function guest(){
           l.hand.rotation.x+=vault*.34;
           if(wind)l.arm.rotation.x+=.66*brace*(lead?1:-.54);
           l.arm.rotation.z+=vault*k*(style===2?.54:.23);
+        }
+      }
+    }
+    if(sprinter&&e.inside&&!e.vault)sprintPose(e,p,body,skull,scarf,limbs,side,fall,twitch,low);
+    if(entry&&!fall){
+      const {rise,pull,step,grip,spread,armAngle}=entry;
+      const lead=style===1?-1:1;
+      if(!crawl){
+        body.rotation.x=blendJoint(body.rotation.x,.14+.13*pull,grip);
+        body.rotation.z*=.18+.82*step;
+        body.position.y*=1-grip;
+        body.position.z-=.19*pull;
+        skull.rotation.x-=.18*grip;
+      }
+      for(const {k,arm,hand,leg,knee} of limbs){
+        const first=k===lead;
+        if(crawl){
+          // Pull along the sill on alternating elbows, keeping the belly low.
+          const drag=k*Math.sin(tau*step+style);
+          arm.rotation.x-=pull*(.48+.54*drag);
+          hand.rotation.x+=pull*(.34-.48*drag);
+          knee.rotation.x+=pull*(.33+.17*drag);
+        }else{
+          // Spread the palms onto the actual jambs, then draw a knee through.
+          const brace=grip*(first?1:ease(rise/.98));
+          arm.rotation.z=blendJoint(arm.rotation.z,k*spread,brace);
+          arm.rotation.x=blendJoint(arm.rotation.x,armAngle,brace);
+          hand.rotation.x=blendJoint(hand.rotation.x,-.16,brace);
+          leg.rotation.x-=pull*(first?1.09:.54);
+          knee.rotation.x+=pull*(sprinter?1.34:first?.98:.61);
         }
       }
     }
@@ -3660,12 +3780,13 @@ class Theater{
         }
       }
       if(e.target&&!this.reduced){
-        const q=e.target,y=altitude(q)+(q.crawl?.64:q.type===3?.8:e.crit?1.82:1.27);
-        const spark=glow(this.scene,q.x,y,q.z,e.crit?1.03:.64,.63,this.kickColor,.84);
+        const q=e.target,pos=q.inside?q:R.entryPose(q);
+        const y=(q.inside?altitude(q):pos.y)+(q.crawl?.64:q.type===3?R.houndPosture(q)+.8:e.crit?1.82:1.27);
+        const spark=glow(this.scene,pos.x,y,pos.z,e.crit?1.03:.64,.63,this.kickColor,.84);
         this.fx.push({obj:spark,t:.174});
         for(let i=0;i<(this.quality<.7?1:e.crit?6:3);i++){
           const angle=tau*i/6+m.shots;
-          const chip=box(this.scene,q.x,y,q.z,.023,.069,.019,flat(i%2?cream:this.kickColor));
+          const chip=box(this.scene,pos.x,y,pos.z,.023,.069,.019,flat(i%2?cream:this.kickColor));
           this.fx.push({obj:chip,t:.21+i*.017,vel:new T.Vector3(Math.cos(angle)*1.67,.44+i*.45,Math.sin(angle)*1.67)});
         }
       }
@@ -3824,8 +3945,7 @@ class Theater{
     this.actors.forEach((a,i)=>{
       const e=m.enemies[i];
       if(!e||e.cat>0||dist(p,e)>=36){a.p.visible=false;return}
-      const boarded=!e.inside&&m.boards[e.entry.id];
-      a.update(e,t,m.effects.freeze>0||e.slow>0||m.projected(e),0,opts.reduce||this.quality<.7,boarded);
+      a.update(e,t,m.effects.freeze>0||e.slow>0||m.projected(e),0,opts.reduce||this.quality<.7);
     });
     this.corn??=[];
     for(let i=0;i<Math.max(this.corn.length,m.projectiles.length);i++){

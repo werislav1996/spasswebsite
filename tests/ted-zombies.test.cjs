@@ -578,13 +578,275 @@ test('White and red impact events represent actual damage, including nonlethal h
     assert.equal(R.hitZone(variant,2,y,false,3),null);
   }
 });
+
+// Match main.js's substeps. Split only at an input edge so every display
+// receives the same command at the same instant, including mid-frame edges.
+const attackRates=[30,60,90,120,144,240];
+function attackScene(distance,type=2){
+  const m=new R.Match(()=>.5);
+  m.countdown=90;m.spawn();
+  const e=Object.assign(m.enemies[0],{x:0,z:m.player.z-distance,inside:true,stage:'walk',type,rest:-1});
+  assert.ok(m.clear(e,m.player,true));
+  return {m,e};
+}
+function encounter(hz,distance,type=2,dodge=Infinity){
+  const {m,e}=attackScene(distance,type),z=e.z,walk=e.walk;
+  let drop=0,change=0;
+  for(let frame=0;frame<2*hz&&e.stage!=='rest';frame++){
+    for(let left=1/hz;left>0&&e.stage!=='rest';left-=1/60){
+      const end=m.time+Math.min(left,1/60);
+      for(const next of [dodge,end]){
+        if(next<=m.time||next>end)continue;
+        const lift=R.houndLift(e),height=R.houndPosture(e);
+        m.tick(next-m.time,{side:+(m.time>=dodge)});
+        drop=Math.max(drop,lift-R.houndLift(e));
+        change=Math.max(change,Math.abs(height-R.houndPosture(e)));
+      }
+    }
+  }
+  assert.equal(e.stage,'rest');
+  return {hp:m.player.hp,travel:e.z-z,walk:e.walk-walk,drop,change,
+    steps:m.events.filter(q=>q.type==='sprintStep').map(q=>q.source.z-z),
+    lands:m.events.filter(q=>q.type==='land').length};
+}
+test('Sprinter contact is independent of the display rate at all 61 starting distances',()=>{
+  for(let cm=490;cm<=550;cm++)for(const hz of attackRates){
+    const r=encounter(hz,cm/100);
+    assert.equal(r.hp,cm<=527?75:100,hz+' Hz / '+cm+' cm');
+    assert.ok(Math.abs(r.travel-Math.min(3.92,cm/100-1.35))<1e-8);
+  }
+});
+test('The same timed sidestep wins or loses by one millisecond at every display rate',()=>{
+  for(const hz of attackRates){
+    assert.equal(encounter(hz,5.22,2,1.322).hp,100);
+    assert.equal(encounter(hz,5.22,2,1.323).hp,75);
+    const miss=encounter(hz,6);
+    assert.equal(miss.hp,100);assert.ok(Math.abs(miss.travel-3.92)<1e-9);
+    assert.ok(Math.abs(miss.walk-3.92*Math.PI/1.35)<1e-9);
+    assert.deepEqual(miss.steps.map(d=>+d.toFixed(5)),[.93,2.28,3.63]);
+    assert.equal(encounter(hz,4.98).steps.length,3);
+  }
+});
+test('A glancing contact between two clear endpoints uses relative motion and shield time at entry',()=>{
+  const speed=Math.hypot(7,4.15),gap=1.3499;
+  const entry=1/120-Math.sqrt(1.35**2-gap**2)/speed;
+  for(const delay of [-.0002,.0002]){
+    const {m,e}=attackScene(4),p=m.player;
+    Object.assign(e,{stage:'dash',angle:0,timer:1/60,x:7*gap/speed+4.15/120,z:p.z+4.15*gap/speed-7/120});
+    const z=e.z;
+    assert.ok(R.dist(e,p)>1.35&&R.dist({x:e.x,z:z+7/60},{x:4.15/60,z:p.z})>1.35);
+    m.safe=entry+delay;m.tick(1/60,{side:1});
+    assert.ok(Math.abs(e.z-z-7*entry)<1e-9);
+    assert.equal(p.hp,delay<0?75:100);
+    if(delay<0)assert.ok(Math.abs(m.lastHurt-entry)<1e-9);
+    assert.equal(e.stage,'rest');
+  }
+});
+test('Warning, final millisecond and recovery consume a step exactly once, including a boss wind-up',()=>{
+  for(const boss of [false,true]){
+    const {m,e}=attackScene(6),start=e.z;
+    e.boss=boss;
+    m.tick(.85+(boss?.27:0)+.007);
+    assert.equal(e.stage,'dash');assert.ok(Math.abs(e.z-start-.049)<1e-9);
+    m.tick(.552);assert.ok(Math.abs(e.timer-.001)<1e-9);
+    m.tick(.016);
+    assert.equal(e.stage,'rest');assert.ok(Math.abs(e.timer-1.235)<1e-9);
+    assert.ok(Math.abs(e.z-start-3.92)<1e-9);
+  }
+  for(const distance of [5.2699,5.2701]){
+    const {m,e}=attackScene(distance);
+    m.tick(1.409);assert.equal(m.player.hp,100);m.tick(1/60);
+    assert.equal(m.player.hp,distance<5.27?75:100);assert.equal(e.stage,'rest');
+  }
+});
+test('Both staircases permit a lateral escape onto the gallery without steering the announced dash',()=>{
+  for(const sign of [-1,1])for(const hz of attackRates){
+    const {m,e}=attackScene(5.22);
+    m.open.add(4);m.power=true;m.rebuild();
+    Object.assign(m.player,{x:sign*6.55,z:5.32,upper:true});
+    Object.assign(e,{x:sign*6.55,z:.1,upper:true});
+    assert.ok(m.clear(e,m.player,true));
+    m.tick(.2);assert.equal(e.stage,'wind');
+    m.player.yaw=sign*Math.PI/2;
+    for(let frame=0;frame<Math.ceil(1.24*hz);frame++){
+      for(let left=1/hz;left>0;left-=1/60)m.tick(Math.min(left,1/60),{forward:-1});
+    }
+    assert.equal(e.stage,'rest');assert.equal(e.angle,0);
+    assert.ok(Math.abs(m.player.x)<2&&m.player.upper&&e.upper);
+    assert.equal(m.player.hp,100);
+  }
+});
+test('A wall slide has a timed bend and a blocked sprinter makes no further footsteps',()=>{
+  const {m,e}=attackScene(4),path=[];
+  Object.assign(e,{x:-1,z:28.64,stage:'dash',timer:.56,angle:0});
+  m.move(e,.05,.08,path,0,1);
+  assert.equal(path.length,3);assert.ok(Math.abs(path[1].t-.5)<.001);
+  assert.equal(path[1].z,path[2].z);assert.ok(path[1].x<path[2].x);
+  const z=e.z;m.tick(.56);assert.equal(e.z,z);assert.equal(e.walk,0);
+  assert.ok(!m.events.some(q=>q.type==='sprintStep'));
+});
+test('Seats, a closed gate, stair rails and the lower floor block attacks inside the contact radius',()=>{
+  const seat=R.props.find(q=>q.r===7&&q.kind==='seats');
+  const local=(u,v)=>({x:seat.x+Math.cos(seat.angle)*u+Math.sin(seat.angle)*v,
+    z:seat.z-Math.sin(seat.angle)*u+Math.cos(seat.angle)*v});
+  for(const [a,b] of [
+    [local(seat.w/2+.34,seat.d/2-.5),local(seat.w/2-.5,seat.d/2+.34)],
+    [{x:0,z:12.36},{x:0,z:11.4}],
+    [{x:5.96,z:2,upper:true},{x:5.09,z:2}],
+    [{x:0,z:5.6,upper:true},{x:0,z:5.6}]
+  ]){
+    const {m,e}=attackScene(4);
+    m.open.add(4);
+    Object.assign(e,a,{stage:'dash',timer:.01,angle:0});Object.assign(m.player,b);
+    assert.ok(R.dist(e,m.player)<1.35&&!m.clear(e,m.player,true));
+    m.tick(1/60);assert.equal(m.player.hp,100);
+  }
+});
+
+test('Ted arrests horizontal travel on the bite and lands exactly once on the original clock',()=>{
+  for(const hz of attackRates){
+    const result=encounter(hz,3.3,3);
+    assert.equal(result.hp,75);assert.equal(result.lands,1);
+    assert.ok(Math.abs(result.travel-1.95)<1e-9);
+    assert.ok(result.drop<=.05&&result.change<=.05);
+    assert.deepEqual(result.steps,[]);
+  }
+  for(const distance of [1.1,3.3,6]){
+    const {m,e}=attackScene(distance,3);
+    let requests=0;
+    const hurt=m.hurt.bind(m);m.hurt=(...args)=>{requests++;hurt(...args)};
+    m.safe=1.14;m.tick(1.13);
+    const z=e.z;
+    assert.equal(e.stage,'dash');assert.ok(Math.abs(R.houndLift(e)-.47)<1e-9);
+    assert.equal(R.hitZone(e,0,.87+R.houndPosture(e),false,3),'head');
+    m.tick(.279);assert.ok(!m.events.some(q=>q.type==='land'));
+    if(distance<=3.3)assert.equal(e.z,z);
+    m.tick(.01);m.tick(.35);
+    assert.equal(m.player.hp,100);assert.equal(requests,distance<=3.3?1:0);
+    const lands=m.events.filter(q=>q.type==='land');assert.equal(lands.length,1);
+    assert.ok(Number.isFinite(lands[0].source.angle));
+  }
+});
+test('Freeze and the powered projector suspend the whole jump, including a partial thaw step',()=>{
+  for(const projector of [false,true]){
+    const {m,e}=attackScene(3.3,3);
+    if(projector){
+      m.open.add(4);m.power=true;m.rebuild();m.player.z=2;e.z=-1.3;
+    }
+    m.tick(1.13);
+    const pose=()=>[e.x,e.z,e.timer,e.stage,e.walk,R.houndPosture(e),m.player.hp];
+    const before=pose();
+    assert.equal(e.stage,'dash');assert.equal(e.attack.hit,true);
+    if(projector)Object.assign(m.traps[1],{left:.205,cool:1});else m.effects.freeze=.205;
+    m.tick(.2);assert.deepEqual(pose(),before);
+    m.tick(.015);assert.ok(Math.abs(e.timer-.27)<1e-8);
+    m.tick(.27);assert.equal(e.stage,'rest');
+    assert.equal(m.events.filter(q=>q.type==='land').length,1);
+  }
+});
+test('Two attackers spend their contacts during one shield period and a third cannot rush',()=>{
+  const {m,e}=attackScene(3.3,3);
+  const second={...e,id:2,type:2},third={...e,id:3,type:2,z:m.player.z-1.2,speed:0};
+  m.enemies.push(second,third);
+  m.tick(.1);assert.equal(m.events.filter(q=>q.type==='sprint').length,2);
+  assert.equal(third.stage,'walk');
+  m.enemies.pop();m.tick(1.04);
+  assert.equal(m.player.hp,75);assert.equal(e.attack.hit,true);assert.equal(second.stage,'rest');
+  m.safe=0;m.tick(.27);
+  assert.equal(m.events.filter(q=>q.type==='hurt').length,1);
+  assert.equal(m.events.filter(q=>q.type==='land').length,1);
+});
+test('Knockback, stun, conversion, death and solo rescue cancel active attacks without a phantom landing',()=>{
+  for(const cause of ['push','bell','cat','dead','rescue','lost']){
+    const {m,e}=attackScene(6,3);
+    m.tick(1.13);const height=R.houndLift(e);assert.ok(height>.46);
+    if(cause==='push')m.wave({id:27,level:0},e,new Map([[e,1]]),1);
+    if(cause==='bell'||cause==='cat')m.cast(cause==='bell'?13:14,0,e,1,{});
+    if(cause==='dead')m.damage(e,e.hp);
+    if(cause==='rescue'||cause==='lost'){
+      if(cause==='rescue')m.perks.add(0);
+      m.player.hp=25;m.hurt();
+      if(cause==='rescue'){m.tick(R.revivalTime);assert.equal(m.player.hp,100)}
+      else assert.equal(m.status,'lost');
+    }
+    assert.ok(!e.attack&&e.stage!=='dash',cause);
+    assert.ok(Math.abs(R.houndLift(e)-height)<1e-9,cause);
+    advance(m,.32);assert.ok(!m.events.some(q=>q.type==='land'),cause);
+    if(cause!=='dead'&&cause!=='lost')assert.equal(R.houndLift(e),0);
+  }
+});
+
+test('Scripted fire clears board breaches, the hunt and a premiere, then defends an actual cable call',()=>{
+  for(const round of [1,5,10,15]){
+    const m=round===15?all():fresh(),p=m.player;
+    if(round>1){
+      m.give(round===5?23:43);m.item.level=round===5?0:3;m.restock(m.item);
+    }
+    if(round===15){m.round=15;m.countdown=40;use(m,'cable');assert.equal(m.exfil,45)}
+    else{m.round=round-1;m.skip()}
+    const total=m.count;
+    let warnings=0,breaches=0,bosses=0;
+    for(let i=0;i<90*60&&m.status==='play'&&!m.countdown&&!m.boarding;i++){
+      // Wait until the guests are close enough to commit to the attack.
+      const e=m.enemies.filter(q=>q.inside&&m.clear(p,q)&&(round===15||R.dist(p,q)<4.5))
+        .sort((a,b)=>R.dist(a,p)-R.dist(b,p))[0];
+      if(e){
+        const head=(e.crawl?.59:e.type===3?.84+R.houndPosture(e):1.74)*(e.boss?1.29:1);
+        p.yaw=Math.atan2(e.x-p.x,p.z-e.z);
+        p.pitch=Math.atan2(R.altitude(e)+head-R.altitude(p)-1.56,R.dist(p,e));
+      }
+      m.tick(1/60,{fire:!!e,pressed:!!e&&i%2===0});
+      for(const q of m.events){
+        if(q.type==='breach')breaches++;
+        if(q.type==='sprint')warnings++;
+        if(q.type==='arrive'&&q.boss)bosses++;
+      }
+      m.events.length=0;
+    }
+    assert.ok(breaches&&m.hits&&p.hp>0);
+    assert.equal(bosses,round===10?1:0);
+    if(round===5)assert.ok(warnings>0);
+    if(round===15){
+      assert.ok(m.boarding>0);p.yaw=-site('cable').face;m.use();
+      assert.equal(m.status,'escaped');
+    }else{assert.equal(m.kills,total);assert.ok(m.countdown>0)}
+  }
+});
+test('The dash ends on the correct side of a moving player’s wall stop, not on its endpoint chord',()=>{
+  for(const duration of [.006,.008]){
+    const {m,e}=attackScene(4);
+    Object.assign(m.player,{x:-1,z:28.68-4.15/120});
+    Object.assign(e,{stage:'dash',timer:duration,x:-1,z:m.player.z-1.37,angle:0});
+    m.tick(1/60,{forward:-1});
+    assert.ok(Math.abs(m.player.z-28.68)<.00002);
+    // The player reaches the rear wall at 8.33 ms, after either dash.
+    assert.equal(m.player.hp,duration===.006?100:75);
+    if(duration===.008)assert.ok(Math.abs(m.lastHurt-.02/(7-4.15))<1e-9);
+  }
+});
+test('The four original Kasse sight lines never hit a newly spawned guest, including a redirected approach',()=>{
+  for(const [id,roll] of [[0,.9],[1,.1],[2,.35],[3,.6]]){
+    const m=new R.Match(()=>roll),p=m.player,w=R.windows[id];
+    m.startRound();m.boards[id]=0;
+    p.yaw=Math.atan2(w.x-w.dx*.54-p.x,p.z-w.z+w.dz*.54);
+    assert.ok(m.spawn());
+    const e=m.enemies[0],selected=e.entry,eye={x:p.x,y:R.altitude(p)+1.56,z:p.z};
+    assert.equal(e.stage,'entry');assert.equal(e.timer,1.05);
+    assert.ok(selected.r===7&&!R.entryPose(e).visible);
+    m.boards[selected.id]=0;
+    for(const yaw of [p.yaw,Math.atan2(selected.x-p.x,p.z-selected.z)]){
+      assert.equal(m.trace(eye,yaw,0,25,1,false).contacts.length,0);
+    }
+  }
+});
 test('Ted keeps his warning direction, airborne head height and one landing event',()=>{
   const {m,e}=shotScene(18,4);
   Object.assign(e,{type:3,rest:-1});
   m.stepEnemy(e,.01);
-  assert.equal(e.stage,'wind');assert.equal(e.timer,.85);
+  // The first 10 ms of the 850 ms warning have already elapsed.
+  assert.equal(e.stage,'wind');assert.equal(e.timer,.85-.01);
   const angle=e.angle;m.player.x=2;
-  m.effects.freeze=.4;m.stepEnemy(e,.3);assert.equal(e.timer,.85);
+  m.effects.freeze=.4;m.stepEnemy(e,.3);assert.equal(e.timer,.85-.01);
   m.effects.freeze=0;m.stepEnemy(e,.86);assert.equal(e.stage,'dash');
   m.stepEnemy(e,.28);assert.equal(e.angle,angle);
   assert.equal(R.hitZone(e,0,1.42,false,2),'head');
