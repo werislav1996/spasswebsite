@@ -17,7 +17,11 @@ window.boardingLife=function({T,scene,shadow,jetZ,paper},calm){
   const ink=0x1c313e,steel=0x738995,gold=0xffbf34,teal=0x187a83,white=0xfaf0d9;
   function service(t,alarm){
     // The cleaner stops the machine and waves the travellers towards the exit.
-    const x=6.25+Math.cos(t*.39)*3.45,z=14.4,step=Math.sin(t*7),dir=-Math.sign(Math.sin(t*.39)||1);
+    // Keep the scrubber and its operator in the aisle between the seat rows,
+    // clear of the planter and of the landing behind the check-in rail.
+    // Push and pull from the same handle, easing the steps at either end.
+    const x=8.1+Math.cos(t*.69)*1.72,z=14.4,dir=-1;
+    const step=alarm?0:Math.sin(t*7)*Math.min(1,2*Math.abs(Math.sin(t*.69)));
     const u=x-dir*.82;
     floor.visible=true;floor.position.set(x-dir*.3,.038,z);
     part(solids,teal,x,.34,z,.88,.48,.57);

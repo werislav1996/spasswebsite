@@ -70,7 +70,9 @@ test('vault cannot cross a locked area, occupied landing or a newly blocked endp
   locked=false;person=true;assert.equal(moves.attempt(p,[bar]),false);
   person=false;assert.ok(moves.attempt(p,[bar]));
   moves.cross(p,.28);assert.ok(moves.height>.78&&p.z<.7);
-  person=true;moves.cross(p,.02);assert.equal(p.z,.85);assert.equal(moves.crossing,false);
-  person=false;moves.attempt(p,[bar]);moves.cross(p,.64);
+  const pose=[p.z,moves.height];
+  person=true;moves.cross(p,.02);
+  assert.deepEqual([p.z,moves.height],pose);assert.ok(moves.crossing);
+  person=false;moves.cross(p,.64);
   assert.ok(Math.abs(p.z+.8)<1e-8);assert.equal(moves.height,0);
 });

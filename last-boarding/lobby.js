@@ -19,6 +19,18 @@ window.buildLobby=function({T,scene,contacts,box,round,block,sign,picture,paper,
     }
     box(x,.96,12.45,.038,.096,1.32,teal);
   }
+  // Branch the gold floor strip around the rail. Both lines join in the
+  // clear gap between the end of the carousel and the last queue post.
+  function stripe(x,z,u,v){
+    box((u+x)/2,.021,(v+z)/2,.095,.005,Math.hypot(u-x,v-z)+.026,0xd69a2e,0,Math.atan2(u-x,v-z));
+  }
+  stripe(-2.45,17.71,-2.45,16.68);
+  stripe(-2.45,17.6,-3.9,17.6);
+  stripe(-3.9,17.6,-4.44,17.06);
+  stripe(-4.44,17.06,-4.44,14.32);
+  stripe(-2.45,15.58,-4.44,14.32);
+  stripe(-4.44,14.32,-6.14,12.62);
+  stripe(-6.14,12.62,-6.14,11.43);
   block(-9.5,15.6,8.15,2.36,.45,steel);
   shadow(-9.5,0,15.6,10,3.8);
   box(-9.5,.48,15.6,8.1,.09,2.29,0x1c2833);

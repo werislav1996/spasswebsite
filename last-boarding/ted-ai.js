@@ -1,11 +1,11 @@
 'use strict';
 // The simulation owns Ted. No camera, Three.js objects or screen visibility enter this module.
-window.boardingTed=function({walkable,floorAt,obstacles,foes,sight,assist,stepSound}){
+window.boardingTed=function({walkable,floorAt,obstacles,foes,sight,assist,stepSound,reserved=()=>false}){
   const a={},angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
   const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
   let people=[],hard=[],avoid=false;
   const blocked=(x,z,items)=>items.some(o=>Math.abs(x-o.x)<o.w&&Math.abs(z-o.z)<o.d);
-  const open=(x,z)=>walkable(x,z)&&!blocked(x,z,hard)&&(!avoid||!blocked(x,z,people));
+  const open=(x,z)=>walkable(x,z)&&!reserved(x,z)&&!blocked(x,z,hard)&&(!avoid||!blocked(x,z,people));
   const nav=window.boardingNavigation(open);
   const dist=(x,z)=>Math.hypot(a.x-x,a.z-z);
   function reset(x,z,yaw=0,saved){
@@ -116,6 +116,12 @@ window.boardingTed=function({walkable,floorAt,obstacles,foes,sight,assist,stepSo
       a.attention=task==='ALERT'?[.6,-3.1]:[2.95,9.62];
     }
     if(s.salute&&t-s.salute<1.72)a.state='SALUTE';
+    // The corridor can open across an existing path between two decisions.
+    // Look one stride ahead. nav.clear still checks each steering step.
+    if(!arrived&&a.path.length){
+      const [u,v]=a.path[0],k=Math.min(1,.72/Math.max(.01,dist(u,v)));
+      if(reserved(a.x+(u-a.x)*k,a.z+(v-a.z)*k)){a.path=[];a.retry=0;}
+    }
     if(!arrived&&t>=a.retry&&(!a.path.length||a.stuck>.34)){
       avoid=a.stuck>.34;
       a.path=nav.route(a.x,a.z,x,z);avoid=false;

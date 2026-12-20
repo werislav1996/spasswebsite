@@ -14,7 +14,9 @@ Nachtrag vom 18. Dezember 2026 · [Mündungsblitz, Evakuierung, Oberflächen und
 
 In der **Werkstatt** zeigt **Schuss** die Bewegung und spielt den Ton mit den gewählten Aufsätzen ab. [Bilder, Trefferfarben und Lautstärkevergleich](SCHUSS.md) erklären die Änderungen an allen 29 Waffen.
 
-Zum Lehnen hältst du **V** und **A** oder **D**. Auf einem Controller drückst du den linken oder rechten Stick. Auf einem Touchscreen ziehst du die Taste **Zielen** zur Seite. Zum Überwinden einer gelben Barriere mit Pfeilen drückst du davor die Sprungtaste. Ist die andere Seite belegt, bleibt der Weg gesperrt.
+Zum Lehnen hältst du **V** und **A** oder **D**. Auf einem Controller drückst du den linken oder rechten Stick. Auf einem Touchscreen ziehst du die Taste **Zielen** zur Seite. Vor den gelben Pfeilen steigst du mit **Leertaste**, **A** oder **Sprung** über die Absperrung, wenn der Weg frei ist. Zur Frachtliste an Schalter 03 kannst du auch der goldenen Bodenlinie links um die Absperrung folgen.
+
+**20. Dezember 2026** · [Beide Wege, Handkontakt und Messungen](QUERUNG.md). Bei einer späten Blockade sucht Martin einen freien Stand auf der anderen Seite oder setzt kontrolliert zurück. Eine Pause hält die Querung an. Einen angeforderten Kontrollpunkt schreibt das Spiel beim Absetzen, einschliesslich der Positionen wartender Reisender.
 
 Während der Evakuierung in der regulären Kampagne gibt es Reservemunition an den Schaltern 01 und 04. Der Schiessstand, das Kapiteltraining und das Zeitrennen behalten ihre bisherigen Nachladeregeln. Einen Vergleich bei 3, 6 und 12 Metern bietet die Werkstatt.
 

@@ -31,6 +31,8 @@ Die begrenzte Reserve bleibt vorerst auf die **reguläre Evakuierung** beschrän
 
 ## Bewegung
 
+**Nachtrag vom 20. Dezember 2026** · Der [aktuelle Test der Absperrungen](QUERUNG.md) zeigt das seitliche Ausweichen, den geprüften Rückweg und die Pause am Scheitelpunkt. Die Tabelle darunter beschreibt den Stand vom 18. Dezember.
+
 | Eingabe | Wirkung und Prüfung |
 | --- | --- |
 | **V** halten und **A** oder **D** drücken | Seitlich um die Ecke sehen. Die Kamera stoppt vor der Scheibe. Loslassen oder Pausieren beendet das Lehnen. Beim Schiessen wird zusätzlich die Strecke zur Mündung geprüft. |

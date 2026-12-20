@@ -1,7 +1,7 @@
 'use strict';
 // Terminal characters use the same floor boundaries as the player. Navigation never
 // crosses a chapter boundary. Only the two large halls need a routing grid.
-window.createAirportAI=function({foes,walkable,sight,visible=sight}){
+window.createAirportAI=function({foes,walkable,sight,visible=sight,reserved=()=>false}){
   const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
   const roles={
     // pace, personal space, movement radius, rhythm
@@ -274,8 +274,9 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
     b.vx+=(vx-b.vx)*gain;b.vz+=(vz-b.vz)*gain;
     const [l,r,top,bottom]=b.limits;
     const x=clamp(f.x+dt*b.vx,l,r),z=clamp(f.z+dt*b.vz,top,bottom),oldX=f.x,oldZ=f.z;
-    if(walkable(x,f.z))f.x=x;else b.vx=0;
-    if(walkable(f.x,z))f.z=z;else b.vz=0;
+    // A transient crossing must not become part of the cached floor grid.
+    if(!reserved(x,f.z)&&walkable(x,f.z))f.x=x;else b.vx=0;
+    if(!reserved(f.x,z)&&walkable(f.x,z))f.z=z;else b.vz=0;
     const actual=Math.hypot(f.x-oldX,f.z-oldZ)/Math.max(.0001,dt);
     b.blocked=speed>.45&&actual<.16?b.blocked+dt:0;
     if(b.blocked>.44)b.think=0;

@@ -491,7 +491,7 @@ function team(t){
   let x,z,speed=0,face=0;
   const s=story;
   if(mode==='play'&&!s.sector&&stage<2){
-    x=2.68;z=13.25;face=-.53;
+    x=.92;z=13.5;face=-.53; // Keep Lara alongside the rail and clear of the approach.
   }else if(mode==='play'&&stage===2&&!s.evacuated){
     x=3.29-s.escort*.91;z=6.05;face=-Math.PI/2;speed=.57;
   }else if(mode==='play'&&stage===4&&!s.sector&&s.gate){
@@ -570,7 +570,8 @@ const foes=[
 }));
 for(const f of foes)f.approach=boardingField.approach(f);
 const captain=foes.find(f=>f.captain),commander=foes.find(f=>f.role==='commander');
-const airportAI=createAirportAI({foes,walkable,sight,visible:clearShot});
+const clearance={guard:.74,ted:.7,traveller:.64};
+const airportAI=createAirportAI({foes,walkable,sight,visible:clearShot,reserved:(x,z)=>moves.reserved(x,z,clearance.guard)});
 const passingDiana=character('captain',3,true);
 function cameo(){
   if(story.liveIntro&&stage<2&&!film.name){
@@ -636,7 +637,7 @@ function carryCase(){
   bagView.rotation.set(.18,-.41,.07+swing*.055);
 }
 const general=createGeneralTed({T,scene,shadow,paper,calm});
-const ted=boardingTed({walkable,floorAt,foes,sight:clearShot,
+const ted=boardingTed({walkable,floorAt,foes,sight:clearShot,reserved:(x,z)=>moves.reserved(x,z,clearance.ted),
   obstacles:a=>boardingField.obstacles(a,player,story,clock,stage,foes,ally.visible?ally.position:null,environment.crowd(),calm),
   assist(f){
     if(f.captain&&story.turbulence&&!story.intercept)return;
@@ -751,7 +752,7 @@ let search=false,action=0,tedTalking=0,dianaTalk=0,returnStart=0,searchStart=0;
 const baggage=['Gelben Koffer an Band 01 prüfen',0,0,2.33];
 
 // Story state is copied at each checkpoint. No other game reads these values.
-const environment=airportEvents(facilities,calm);
+const environment=airportEvents(facilities,calm,(x,z)=>moves.reserved(x,z,clearance.traveller));
 const scenery=createBoardingScene(facilities,calm);
 const finds=scenery.finds;
 bake();contacts.seal();
@@ -1490,19 +1491,32 @@ function setLoadout(ids,variants){
 const view=createTerminalView(T,scene,camera,!mobile&&!calm,{contacts,floorAt});
 const gait=boardingStride();
 const presence=boardingPresence(),feel=presence.v;
-const stride=boardingMovement({$,calm,T,camera,blocks,sound});
-const moves=boardingManeuvers(T,contacts,walkable,floorAt,(x,z)=>
-  foes.some(f=>f.hp&&f.mesh.visible&&Math.hypot(x-f.x,z-f.z)<.74)||
-  Math.hypot(x-ted.a.x,z-ted.a.z)<.7||environment.crowd().some(g=>Math.hypot(x-g.x,z-g.z)<.64));
+const stride=boardingMovement({$,calm,T,camera,blocks,sound,floorStep:()=>{if(!muted)mix?.step(0,1,.62);}});
+function crossingOccupied(x,z,from){
+  function near(person,radius){
+    const dx=x-person.x,dz=z-person.z;
+    if(dx*dx+dz*dz>=radius*radius)return false;
+    // If a late update already put someone inside the clearance radius,
+    // only allow motion away from them. The stand itself must be free.
+    return !from||(x-from.x)*(from.x-person.x)+(z-from.z)*(from.z-person.z)<0;
+  }
+  return foes.some(f=>f.hp&&f.mesh.visible&&near(f,clearance.guard))||
+    near(ted.a,clearance.ted)||environment.crowd().some(g=>near(g,clearance.traveller));
+}
+const moves=boardingManeuvers(T,contacts,walkable,floorAt,crossingOccupied);
+function duck(){
+  if(!film.name&&!moves.crossing)stride.toggle();
+}
 function jumpOrCross(){
   if(film.name){film.skip();return;}
+  if(moves.crossing)return;
   if(!training&&!story.sector&&stage<=2&&!stride.airborne&&!stride.low&&moves.attempt(player,vaultBars)){
-    stride.grab();focus(false);return;
+    focus(false);return;
   }
   stride.jump();
 }
 const resetPad=boardingLayout($);
-const legs=boardingLegs(T,scene,floorAt);
+const legs=boardingLegs(T,scene,floorAt,vaultBars);
 const axes={x:0,y:0};
 const gamepad=boardingPad({$,state:()=>mode,step:(x,y,rx,ry)=>{
   if(film.name){axes.x=axes.y=0;return;}
@@ -1512,14 +1526,14 @@ const gamepad=boardingPad({$,state:()=>mode,step:(x,y,rx,ry)=>{
     player.yaw+=rx*2.64*mult;player.pitch=clamp(player.pitch-ry*2.1*mult,-1.43,1.08);
     story.skip=true;
   }
-},aim:v=>{if(!film.name)focus(v);},duck:()=>{if(!film.name)stride.toggle();},
+},aim:v=>{if(!film.name)focus(v);},duck,
   jump:jumpOrCross,peek:moves.pad,swap:()=>{if(!film.name)switchWeapon();},load:()=>{if(!film.name)reload();},
   extra:useExtra,inspect:inspectGear,talk:callTed,take:()=>drops.take(),trigger:v=>{
     padTrigger=v&&!film.name;
     syncTrigger();
   },pause:()=>overlay('pause')});
 $('jump').onpointerdown=e=>{if(mode==='play'){e.preventDefault();story.skip=true;jumpOrCross();}};
-$('duck').onpointerdown=e=>{if(mode==='play'){e.preventDefault();story.skip=true;stride.toggle();}};
+$('duck').onpointerdown=e=>{if(mode==='play'){e.preventDefault();story.skip=true;duck();}};
 let context,foley,aimMix=0;
 let muted=false,voice=true,mix=null;
 const radio=cabinRadio(state=>{mix?.duck(state);foley?.duck(state);},ctx=>mix?.master||ctx.destination);
@@ -1733,9 +1747,16 @@ function chapterCue(){
   $('ribbon').hidden=false;chime();
   if(!calm)$('ribbon').animate([{opacity:0,letterSpacing:'.42em'},{opacity:1,letterSpacing:'.13em'}],{duration:460});
 }
+// A save belongs to one simulation tick. Never pair a mid-air snapshot
+// with an old position, or reset the live player to manufacture a stand.
+let pendingSave=null;
 function saveProgress(chapterStart=false,returnStop=false){
-  if(moves.crossing)moves.reset(player);
-  checkpoint={drops:drops.snapshot(),ted:ted.snapshot(),actors:airportAI.snapshot(),pitch:player.pitch,standby:player.clips.slice(),
+  if(moves.crossing){
+    pendingSave={chapterStart:chapterStart||!!pendingSave?.chapterStart,returnStop};
+    return;
+  }
+  pendingSave=null;
+  checkpoint={drops:drops.snapshot(),ted:ted.snapshot(),waiting:environment.snapshot(),actors:airportAI.snapshot(),pitch:player.pitch,standby:player.clips.slice(),
     allyYaw:ally.rotation.y,gear:equipped.slice(),fieldMods:loadout.map(item=>({...item.mods})),clock,stats:{...stats},stage,story:structuredClone(story),x:player.x,z:player.z,yaw:player.yaw,weapon:player.weapon,bonus,
     health:foes.map(f=>f.hp)};
   const startsStage=!story.sector&&!story.beltJam&&!(stage===4&&story.beltReady&&!story.sorted)&&!(stage===4&&story.towerPart&&!story.towerDone)&&[2,4,5,6].includes(stage)&&!(stage===2&&story.evacuated)&&
@@ -1750,12 +1771,14 @@ function saveProgress(chapterStart=false,returnStop=false){
   saveUntil=clock+1.7;
 }
 function restoreProgress(resume=false){
+  pendingSave=null;moves.reset();view.reset();
   mix?.soundscape?.reset();weather.reset();instruments.reset();
   radio.cancel();$('notice').replaceChildren();
   details94.reset();spread.reset();
   stride.reset();gait.reset();presence.reset();
   const c=checkpoint;setLoadout(c.gear||[0,1],c.fieldMods);drops.reset();film.reset();clock=c.clock;
-  story={...structuredClone(c.story),deskDelay:0};fixtures.restore(story);stats={...c.stats,retries:resume?c.stats.retries:stats.retries};
+  story={...structuredClone(c.story),deskDelay:0};fixtures.restore(story);environment.restore(c.waiting,story,clock);
+  stats={...c.stats,retries:resume?c.stats.retries:stats.retries};
   noticeUntil=tedTalking=dianaTalk=0;beatTime=clock;beat=-1;assignFinds();
   for(const key of ['pop','star'])if(![0,1,2].includes(story[key]))story[key]=2;stampEnd=0;
   search=false;action=0;caseMesh.visible=true;
@@ -1779,7 +1802,7 @@ function restoreProgress(resume=false){
 function reset(){
   mix?.soundscape?.reset();weather.reset();instruments.reset();
   radio.cancel();$('notice').replaceChildren();
-  moves.reset(player);handTarget=null;supply.hide();details94.reset();spread.reset();
+  pendingSave=null;moves.reset();handTarget=null;supply.hide();details94.reset();spread.reset();
   tubePower(0);moveBridge(0);stride.reset();gait.reset();presence.reset();airportAI.reset();production.finale(-1);general.hide();
   resetTrigger();drops.reset();setLoadout(starting);
   canvas.style.opacity='1';saveUntil=0;$('saved').hidden=true;$('timer').hidden=$('stamp').hidden=true;
@@ -1940,7 +1963,20 @@ function move(dt){
   const side=(lean?0:dir)+stick.x+axes.x;
   const amount=Math.hypot(forward,side);
   const pace=stride.tick(dt,p);
-  if(moves.cross(p,dt)){p.moving=0;pointCamera();return;}
+  if(moves.crossing){
+    const x=p.x,z=p.z,lifted=moves.height>0;
+    moves.cross(p,dt);
+    p.moving=0;
+    stats.meters=(stats.meters||0)+Math.hypot(p.x-x,p.z-z);
+    if(!moves.crossing){
+      p.stepDistance=0;
+      if(lifted)stride.landVault();
+      if(pendingSave)saveProgress(pendingSave.chapterStart,pendingSave.returnStop);
+    }
+    gait.track(p,dt,0,false);
+    presence.tick(dt,p,equipped[p.weapon],calm?0:settings.cameraMotion/100,aimMix,stride.impact);
+    pointCamera();return;
+  }
   const sprint=!stride.low&&!aim&&forward>.6&&(keys.has('ShiftLeft')||stick.y<-.94||axes.y<-.94)&&!firing&&!queued&&!p.series&&!p.actionLeft&&!p.reload&&!p.swap&&!p.inspect;
   const startX=p.x,startZ=p.z;
   const mass=loadout[p.weapon].mass;
@@ -2124,7 +2160,7 @@ function triggerStep(overrun=0){
     if(next==='reload')reload();else switchWeapon(next);
     return;
   }
-  if(p.recover||p.swap||p.reload||p.cooldown||arcade.pose(clock)>0)return;
+  if(moves.crossing||p.recover||p.swap||p.reload||p.cooldown||arcade.pose(clock)>0)return;
   if(!p.series){
     if(queued)queued--;
     else if(!firing||spec.mode!=='auto'||p.afterShot!=null)return;
@@ -2652,12 +2688,17 @@ function focus(on){
 }
 function clear(){
   if(Array.from(touches.values()).some(t=>t.floating))resetPad();
-  gait.reset();presence.reset();
-  if(player){
-    player.afterShot=null;
-    player.series=player.recover=player.recoil=player.recoilSide=player.recoilShot=player.vx=player.vz=player.sprint=player.moving=0;
+  if(!moves.crossing){
+    gait.reset();presence.reset();handTarget=null;
+    if(player)player.recover=player.recoil=player.recoilSide=player.recoilShot=player.vx=player.vz=player.sprint=player.moving=0;
   }
-  moves.reset(player);handTarget=null;keys.clear();touches.clear();resetTrigger();axes.x=axes.y=stick.x=stick.y=0;$('nub').style.transform='';focus(false);
+  if(player)player.series=0;
+  for(const [id,t] of touches){
+    const owner=$(t.floating?'look':t.id);
+    if(owner.hasPointerCapture(id))owner.releasePointerCapture(id);
+  }
+  keys.clear();touches.clear();resetTrigger();gamepad.release();moves.release();
+  axes.x=axes.y=stick.x=stick.y=0;$('nub').style.transform='';focus(false);
 }
 function startTraining(){
   if(mode!=='intro')return;
@@ -2699,7 +2740,11 @@ function drawTraining(dt){
 function overlay(next){
   mix?.soundscape?.reset();instruments.reset();
   if(training){leaveTraining();return;}
-  legs(player,{},false,calm);canvas.classList.remove('turning');mix?.vitals(100);
+  if(next!=='pause'){
+    pendingSave=null;moves.reset();stride.reset();view.reset();
+    legs(player,{},false,calm);
+  }
+  canvas.classList.remove('turning');mix?.vitals(100);
   lockAcknowledged=false;
   $('intel').hidden=true;$('fx').style.setProperty('--blackout','0');drops.hide();mode=next;remix();clear();document.exitPointerLock?.();if(voice)radio.cancel();
   for(const id of ['controls','touch','look','hud'])$(id).hidden=true;
@@ -2788,7 +2833,12 @@ function lock(){
   try{$('look').requestPointerLock?.()?.catch(()=>{});}catch(e){/* drag also works */}
 }
 $('restart').onclick=()=>{racing=!!story.race;practice=!!story.practice;mode='intro';play();};
-$('go').onclick=play;$('pause').onclick=()=>overlay('pause');
+$('go').onclick=play;
+// A second finger on Pause need not generate a click while the stick is held.
+$('pause').onpointerdown=e=>{
+  if(e.pointerType==='touch'&&mode==='play'){e.preventDefault();overlay('pause');}
+};
+$('pause').onclick=()=>{if(mode==='play')overlay('pause');};
 $('exit').onclick=()=>document.exitPointerLock?.();
 window.addEventListener('keydown',e=>{
   if(e.repeat||mode==='error'||document.querySelector('dialog[open]'))return;
@@ -2814,7 +2864,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyQ')switchWeapon();
   if(e.code==='Digit1'||e.code==='Digit2')switchWeapon(e.code==='Digit1'?0:1);
   if(e.code==='Space'){e.preventDefault();jumpOrCross();}
-  if(e.code==='KeyX'||e.code==='ControlLeft'){e.preventDefault();stride.toggle();}
+  if(e.code==='KeyX'||e.code==='ControlLeft'){e.preventDefault();duck();}
   keys.add(e.code);
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
@@ -2988,7 +3038,7 @@ function poseView(dt,cinematic,motion){
   const kick=(p.cooldown-(p.series?0:spec.pause))/spec.delay;
   if(cinematic||stage<2||stage===8)view.reset();
   else if(p.pitch< -1.21&&!aim)view.lower(dt,quality,calm);
-  else view.update({dt,quality,training,vault:moves.height,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:Math.max(0,kick),recoil:spec.kick,locked:!p.ammo,rounds:p.reloadShells||3,
+  else view.update({dt,quality,training,crossing:moves.vault,bracing:stride.bracing,vault:moves.height,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:Math.max(0,kick),recoil:spec.kick,locked:!p.ammo,rounds:p.reloadShells||3,
       toss:arcade.pose(clock),crouch:stride.crouching,airborne:Number(stride.airborne),
       lightLevel:training?.86:clamp((ambient.intensity+sun.intensity)*.27,0,1),
       reload:p.reload?1-p.reload/p.loadSpan:0,empty:p.emptyReload,inspect:p.inspect?1-p.inspect/1.9:0,mods:spec.mods,swap:Math.sin(pi*.5*draw),moving:feel.stride,sprint:p.sprint,calm,stridePhase:p.stride,lean:p.lean,interaction:Math.max(action,stride.reaching),landing:stride.impact*motion,feel,motion});
@@ -3052,8 +3102,8 @@ function draw(ms){
     carryCase();if(cinematic)bagView.visible=false;
     canvas.classList.toggle('turning',!cinematic&&!calm&&quality>=2&&feel.blur>.28&&aimMix<.1);
     const hand=handTarget&&handTarget.until>clock?moves.hand(camera,handTarget.x,handTarget.y,handTarget.z):null;
-    stride.pose(dt,action,cinematic||stage===8&&clock-returnStart>.4,hand,moves.rail,moves.height);
-    legs(p,{top:camera.position.y,crouching:stride.crouching,vault:moves.height,airborne:stride.airborne,lean:moves.amount},!cinematic&&!story.ride?.active,calm);
+    stride.pose(dt,action,cinematic||stage===8&&clock-returnStart>.4,hand,moves.vault,!!(p.reload||p.inspect||arcade.pose(clock)));
+    legs(p,{top:camera.position.y,crouching:stride.crouching,crossing:moves.vault,vault:moves.height,airborne:stride.airborne,lean:moves.amount},!cinematic&&!story.ride?.active,calm);
     poseView(dt,cinematic,motion);
     hud();
   }else if(mode==='won'){

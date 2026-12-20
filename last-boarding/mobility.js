@@ -26,17 +26,41 @@ window.boardingStride=function(){
   return {reset,steer,track,get roll(){return -.013*turn;},get pitch(){return -.031*brake;},get stretch(){return stretch;}};
 };
 
-window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
+window.boardingMovement=function({$,calm,T,camera,blocks,sound,floorStep}){
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   let height=0,lift=0,crouch=0,duck=false,stepUp=0,land=0,reach=0,gesture=0,breath=0;
   const hand=new T.Group();camera.add(hand);hand.name='Martins Stützhand';
   const railPoint=new T.Vector3(),worldTurn=new T.Quaternion(),flat=new T.Quaternion(),yawAxis=new T.Vector3(0,1,0);
-  let use='press';
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+  let use='press',support=null,contact=false,bracing=false,release=0;
   const cloth=new T.MeshLambertMaterial({color:0x5c6250}),leather=new T.MeshLambertMaterial({color:0x322e29});
   const shape=new T.SphereGeometry(.5,10,7);
-  const sleeve=new T.Mesh(new T.CylinderGeometry(.079,.11,1,12),new T.MeshLambertMaterial({color:0x977c53}));
-  const cuff=new T.Vector3(),elbow=new T.Vector3(),up=new T.Vector3(0,1,0);
-  camera.add(sleeve);sleeve.visible=false;
+  const fabric=new T.MeshLambertMaterial({color:0x977c53});
+  // A single surface carries the folds and the same cuff colours as
+  // the weapon's sleeve. Its local +Y end always meets the glove.
+  const profile=[[-.5,.081,0x977c53],[-.23,.072,0x977c53]];
+  for(let i=0;i<4;i++){
+    const y=-.19+i*.136,r=.072-i*.004;
+    profile.push([y,r+.003,0x7b6446],[y+.025,r+.005,0x977c53],[y+.095,r-.003,0x977c53]);
+  }
+  profile.push([.334,.057,0x7b6446],[.349,.055,0x252928],[.38,.059,0x3f4436],
+    [.397,.059,0x8b8764],[.41,.059,0x3f4436],[.46,.058,0x252928],[.5,.049,0x252928]);
+  const weave=new T.LatheGeometry(profile.map(([y,r])=>new T.Vector2(r,y)),12);
+  const colours=[];
+  for(let i=0;i<weave.attributes.position.count;i++)new T.Color(profile[i%profile.length][2]).toArray(colours,3*i);
+  weave.setAttribute('color',new T.Float32BufferAttribute(colours,3));
+  const sleeve=new T.Mesh(weave,new T.MeshLambertMaterial({vertexColors:true}));
+  const upper=new T.Mesh(new T.CylinderGeometry(.083,.097,1,12),fabric);
+  const fold=new T.Mesh(shape,fabric);fold.scale.setScalar(.17);
+  sleeve.name='Martins Stützärmel';upper.name='Martins Oberarm';
+  const cuff=new T.Vector3(),elbow=new T.Vector3(),shoulder=new T.Vector3();
+  const delta=new T.Vector3(),up=new T.Vector3(0,1,0),look=new T.Vector3();
+  camera.add(sleeve,upper,fold);fold.visible=upper.visible=sleeve.visible=false;
+  function segment(mesh,from,to){
+    mesh.position.lerpVectors(from,to,.5);
+    delta.subVectors(to,from);mesh.scale.y=delta.length();
+    mesh.quaternion.setFromUnitVectors(up,delta.normalize());mesh.visible=true;
+  }
   function palm(x,y,z,w,h,d,mat,tilt=0){
     const mesh=new T.Mesh(shape,mat);mesh.scale.set(w,h,d);mesh.position.set(x,y,z);mesh.rotation.x=tilt;hand.add(mesh);
   }
@@ -62,7 +86,11 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
   }
   function reset(){
     height=lift=crouch=stepUp=land=reach=gesture=breath=0;
-    toggle(false);sleeve.visible=hand.visible=false;
+    toggle(false);support=null;contact=bracing=fold.visible=upper.visible=sleeve.visible=hand.visible=false;
+  }
+  function landVault(){
+    land=1;
+    if(floorStep)floorStep();else sound(126,42,.125,.059);
   }
   function tick(dt,p){
     crouch+=(Number(duck)-crouch)*Math.min(1,dt*12);
@@ -83,49 +111,83 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
     stepUp+=(top-stepUp)*Math.min(1,dt*17);
     if(!top&&stepUp<.002)stepUp=0;
   }
-  function pose(dt,action,hide,point=null,rail=null,vault=0){
-    const brace=rail&&vault>0?Math.min(1,vault/.19):0;
-    const want=hide?0:Math.max(brace,gesture>0?Math.sin(gesture/(use==='ticket'?.89:.42)*Math.PI):0,action?Math.min(1,action*5):0);
-    reach=calm?0:reach+(want-reach)*Math.min(1,dt*15);
-    hand.visible=reach>.035&&!hide;sleeve.visible=false;
+  function plant(crossing,dt,busy){
+    const {bar,direction:dir,t}=crossing;
+    if(support!==crossing){
+      support=crossing;contact=false;release=0;
+      // The painted cap is 76.5 cm above the floor. Plant the left palm
+      // once, including its heading, even if the player turns past 90°.
+      const x=clamp(crossing.x+dir*.495,bar.x-bar.w+.09,bar.x+bar.w-.09);
+      railPoint.set(x,.802,bar.z-dir*.115);
+      flat.setFromAxisAngle(yawAxis,dir<0?0:Math.PI);
+    }
+    const body=camera.position;
+    // The shoulder can lean up to 38 cm towards the bar.
+    shoulder.set(body.x+dir*.27,1.39,body.z+clamp(railPoint.z-body.z,-.38,.38));
+    camera.getWorldDirection(look);
+    const facing=dir*look.z/Math.max(.001,Math.hypot(look.x,look.z));
+    // Head turns are free. Beyond the shoulder's range the hand folds in
+    // over several frames, even on a sudden mouse turn. Do not grab again.
+    const turn=smooth((-.12-facing)/.66);
+    const stretch=smooth((shoulder.distanceTo(railPoint)-.76)/.16);
+    if(busy&&!contact)release=1;
+    if(busy||turn>.02||release>0)release=Math.min(1,release+dt*(7+4*turn));
+    const brace=smooth((t-.045)/.215)*smooth((.76-t)/.18)*(1-smooth(release))*(1-stretch);
+    if(brace>=.999&&!contact){contact=true;sound(1390,890,.064,.033);}
+    if(calm||brace<=.012)return 0;
+    // Fold towards the torso in world space. A downward look must not
+    // move the wrist or swing the sleeve through the near plane.
+    hand.position.set(body.x+dir*.27,body.y-.65,body.z+dir*.19).lerp(railPoint,brace);
+    hand.quaternion.copy(flat);hand.rotateX(-.84*(1-brace));
+    camera.getWorldQuaternion(worldTurn).invert();
+    hand.quaternion.premultiply(worldTurn);
+    camera.worldToLocal(hand.position);
+    // Continue the sleeve into the side of the jacket, behind the belt.
+    // Overlap both segments at the rounded elbow instead of exposing a cap.
+    shoulder.set(body.x+dir*.21,body.y-.71,body.z-dir*.185);
+    camera.worldToLocal(shoulder);
+    cuff.set(0,.018,.035).applyQuaternion(hand.quaternion).add(hand.position);
+    elbow.lerpVectors(shoulder,cuff,.54);
+    delta.set(dir*.18,-.056,-dir*.035).applyQuaternion(worldTurn);
+    elbow.add(delta);
+    delta.subVectors(elbow,cuff).clampLength(0,.44);
+    elbow.copy(cuff).add(delta);fold.position.copy(elbow);fold.visible=true;
+    segment(sleeve,elbow,cuff);segment(upper,shoulder,elbow);
+    return brace;
+  }
+  function pose(dt,action,hide,point=null,crossing=null,handBusy=false){
+    fold.visible=sleeve.visible=upper.visible=false;
+    if(!crossing)support=null;
+    const brace=crossing&&!hide?plant(crossing,dt,handBusy):0;
+    bracing=brace>0;
+    const want=hide?0:Math.max(gesture>0?Math.sin(gesture/(use==='ticket'?.89:.42)*Math.PI):0,action?Math.min(1,action*5):0);
+    reach=calm||crossing?0:reach+(want-reach)*Math.min(1,dt*15);
+    hand.visible=bracing||reach>.035&&!hide;
     if(hand.visible){
-      hand.position.set(-.102-(1-reach)*.09,-.066-(1-reach)*.34,-.36-.095*reach);
-      if(point){
-        hand.position.x+=(point.x-.035-hand.position.x)*reach;
-        hand.position.y+=(point.y-.03-hand.position.y)*reach;
-        hand.position.z+=(Math.min(-.2,point.z+.12)-hand.position.z)*reach;
-      }
-      pass.visible=use==='ticket'&&gesture>0;
-      hand.rotation.set(.24,-.28,.43+.14*reach);
-      if(pass.visible)hand.rotation.z=.11;
-      if(gesture>0&&use==='lift')hand.rotation.x-=.45*reach;
-      if(brace){
-        // Pin the palm to the near half of the painted cap, in world space.
-        // It slips below the frame naturally when looking straight ahead.
-        const dir=Math.cos(camera.rotation.y)>0?1:-1;
-        const x=clamp(camera.position.x-dir*.385,rail.x-rail.w+.09,rail.x+rail.w-.09);
-        railPoint.set(x,.802,rail.z+dir*.086);camera.worldToLocal(railPoint);
-        hand.position.lerp(railPoint,brace);
-        flat.setFromAxisAngle(yawAxis,dir===1?0:Math.PI);
-        camera.getWorldQuaternion(worldTurn).invert().multiply(flat);
-        hand.quaternion.slerp(worldTurn,brace);pass.visible=false;
-        cuff.set(0,-.054,.08).applyQuaternion(hand.quaternion).add(hand.position);
-        elbow.set(-.47,-.47,.056);
-        sleeve.position.lerpVectors(elbow,cuff,.5);
-        elbow.subVectors(cuff,elbow);sleeve.scale.y=elbow.length();
-        sleeve.quaternion.setFromUnitVectors(up,elbow.normalize());sleeve.visible=true;
+      hand.children[0].visible=!bracing;
+      pass.visible=!bracing&&use==='ticket'&&gesture>0;
+      if(!bracing){
+        hand.position.set(-.102-(1-reach)*.09,-.066-(1-reach)*.34,-.36-.095*reach);
+        if(point){
+          hand.position.x+=(point.x-.035-hand.position.x)*reach;
+          hand.position.y+=(point.y-.03-hand.position.y)*reach;
+          hand.position.z+=(Math.min(-.2,point.z+.12)-hand.position.z)*reach;
+        }
+        hand.rotation.set(.24,-.28,.43+.14*reach);
+        if(pass.visible)hand.rotation.z=.11;
+        if(gesture>0&&use==='lift')hand.rotation.x-=.45*reach;
       }
       for(let i=0;i<4;i++){
-        const digit=hand.children[i+2],bend=(i?1.03:.28)*reach*(1-brace*.95);
+        const digit=hand.children[i+2],bend=(i?1.03:.28)*(bracing?.56*(1-brace):reach);
         digit.rotation.x=.19-bend;digit.position.y=-.031*Math.sin(bend);
         digit.position.z=-.06-.055*Math.cos(bend);
       }
     }
   }
-  return {jump,toggle,reset,tick,footing,pose,grab:(type='press')=>{use=type;gesture=type==='ticket'?.89:.42;},
+  return {jump,toggle,reset,tick,footing,pose,landVault,get bracing(){return bracing;},grab:(type='press')=>{use=type;gesture=type==='ticket'?.89:.42;},
     get y(){return height+stepUp-.47*crouch;},
     get impact(){return calm?0:Math.sin((1-land)*Math.PI*2)*land*land;},
-    get reaching(){return reach;},get airborne(){return height>0;},
+    get reaching(){return reach;},get airborne(){return height>0||lift>0;},
     get crouching(){return crouch;},get low(){return duck;}};
 };
 
@@ -200,23 +262,29 @@ window.boardingLayout=function($){
 // Use the browser's standard gamepad mapping, including menus and the two stations.
 window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,pause,extra,inspect,talk,peek}){
   const axis=v=>Math.abs(v||0)>.17?Math.sign(v)*(Math.abs(v)-.17)/.83:0;
-  let old=[],held=false,seen=false;
+  let old=[],held=false,seen=false,down=0,blocked=0;
+  // A held stick must return to neutral after pause. A newly attached
+  // controller and the other stick remain immediately usable.
+  const moveStick=1,lookStick=2,leanButtons=4;
   function release(){
     if(held){trigger(false);held=false;}
     if(old[6])aim(false);
-    old=[];step(0,0,0,0);peek?.(0);
+    blocked=down;step(0,0,0,0);peek?.(0);
   }
-  return dt=>{
+  function poll(dt){
     if(!navigator.getGamepads||document.hidden)return;
     let pad;
     try{pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard');}catch{return;}
-    if(!pad){if(seen){release();seen=false;}return;}
+    if(!pad){if(seen){down=0;release();old=[];seen=false;}return;}
     seen=true;
     const press=pad.buttons.map(b=>b.pressed),hit=i=>press[i]&&!old[i];
     const running=state()==='play'&&!document.querySelector('dialog[open]');
+    const [x=0,y=0,rx=0,ry=0]=pad.axes.map(axis);
+    down=(x||y?moveStick:0)|(rx||ry?lookStick:0)|(press[10]||press[11]?leanButtons:0);
+    blocked=running?blocked&down:down;
     if(running){
-      step(axis(pad.axes[0]),axis(pad.axes[1]),axis(pad.axes[2])*dt,axis(pad.axes[3])*dt);
-      peek?.(Number(!!press[11])-Number(!!press[10]));
+      step(blocked&moveStick?0:x,blocked&moveStick?0:y,blocked&lookStick?0:rx*dt,blocked&lookStick?0:ry*dt);
+      peek?.(blocked&leanButtons?0:Number(!!press[11])-Number(!!press[10]));
       if(hit(0))jump();if(hit(1))duck();if(hit(2))load();if(hit(3))swap();
       if(hit(4))take();
       if(hit(5))extra?.('pop');
@@ -224,7 +292,7 @@ window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,p
       if(hit(13))inspect?.();
       if(hit(14))talk?.();
       if(!!press[6]!==!!old[6])aim(!!press[6]);
-      if(!!press[7]!==held){held=!!press[7];trigger(held);}
+      if(hit(7)||held&&!press[7]){held=!!press[7];trigger(held);}
       if(hit(9))pause();
     }else{
       step(0,0,0,0);held=false;
@@ -245,12 +313,14 @@ window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,p
       }
     }
     old=press;
-  };
+  }
+  poll.release=release;
+  return poll;
 };
 
 // Body and feet are attached to the player, independent of the view pitch.
 // Two batches cover the clothing and boots while the camera is looking down.
-window.boardingLegs=function(T,scene,floorAt=()=>0){
+window.boardingLegs=function(T,scene,floorAt=()=>0,bars=[]){
   const rig=new T.Group(),joints=[],pieces=[];
   const mat=new T.MeshLambertMaterial(),tint=new T.Color();
   // Local fabric grain moves with each leg. Resolve the weave only when
@@ -323,24 +393,43 @@ window.boardingLegs=function(T,scene,floorAt=()=>0){
     joints.push({side,hip,knee,ankle});
   }
   const world=new T.Matrix4();
+  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   return (p,eye,show,calm)=>{
     soft.visible=hard.visible=!!(show&&p.pitch<-.51);
     if(!soft.visible)return;
     const crouch=eye.crouching,vault=eye.vault||0,lean=eye.lean||0;
-    const c=Math.cos(p.yaw),s=Math.sin(p.yaw),base=floorAt(p.z,p.x);
-    const hipHeight=eye.top-.606+.08*crouch;
+    const crossing=eye.crossing,t=crossing?.t||0;
+    const rail=crossing?.bar||bars.find(b=>Math.abs(p.z-b.z)<1&&Math.abs(p.x-b.x)<b.w+.16);
+    const plant=smooth(t/.24)*smooth((1-t)/.22);
+    const delta=(crossing?.direction>0?Math.PI:0)-p.yaw;
+    const yaw=p.yaw+plant*Math.atan2(Math.sin(delta),Math.cos(delta));
+    const c=Math.cos(yaw),s=Math.sin(yaw),base=floorAt(p.z,p.x);
+    const hipHeight=eye.top-.606+.08*crouch-.105*plant;
     const back=.008+.059*crouch;
     rig.position.set(p.x-s*back,hipHeight,p.z+c*back);
-    rig.rotation.y=-p.yaw;
+    rig.rotation.y=-yaw;
     waist.position.z=.145-.034*crouch;waist.position.x=lean*.17;waist.rotation.z=-lean*.57;waist.rotation.x=-.14*crouch;
     const speed=calm?0:p.moving,phase=p.stride||0;
     for(const {side,hip,knee,ankle} of joints){
       const swing=Math.sin(phase)*side*speed;
       const lift=Math.max(0,Math.cos(phase)*side)*speed;
-      const z=-.106-side*.055-swing*(.233-.096*crouch)-vault*(side===1?.205:.078);
+      // The right knee leads, the left boot trails the hip and clears
+      // the cap before it comes forward. Reverse the same pose on retreat.
+      const lead=side===1;
+      const tuck=lead?smooth((t-.14)/.22)*smooth((.81-t)/.28)
+        :smooth((t-.29)/.21)*smooth((.96-t)/.29);
+      let z=-.106-side*.055-swing*(.233-.096*crouch)+(lead?-.24:.19)*tuck;
       const ground=floorAt(rig.position.z+hip.position.x*s+z*c,rig.position.x+hip.position.x*c-z*s);
-      const footY=(eye.airborne||vault?base+Math.max(0,eye.top-base-1.57):ground)
-        +.104+.085*lift+vault*(side===1?.27:.155);
+      const footY=(crossing?base+vault:eye.airborne?base+Math.max(0,eye.top-base-1.57):ground)
+        +.104+.085*lift+tuck*(lead?.28:.22);
+      // With a short run-up, pull the toes back until the sole is above
+      // the metal. This also applies to the initial and recovered stance.
+      if(rail&&footY<1.02&&Math.abs(c)>.3){
+        const gap=Math.sign(c)*(rig.position.z+hip.position.x*s-rail.z);
+        const toe=.27*Math.abs(c)+.11*Math.abs(s);
+        const limit=Math.min(.22,(rail.d+.015+toe-gap)/Math.abs(c));
+        if(gap>0&&z<limit)z+=(limit-z)*(1-smooth((footY-.88)/.14));
+      }
       // Two equal links solve the knee bend, keeping each sole level on
       // the sloping escalator even when one foot is higher than the other.
       const down=Math.max(.14,hipHeight-footY),bend=Math.acos(Math.min(1,Math.hypot(down,z)/.874));

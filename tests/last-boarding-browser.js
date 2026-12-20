@@ -6,9 +6,9 @@ const realRender=renderer.render.bind(renderer);
 let paintFrame=false,seen=[],visited=[],navGoal='',route=[],previous='',since=0,prevPoint=null;
 const navigatorTest=boardingNavigation((x,z)=>walkable(x,z));
 renderer.render=(...args)=>{if(paintFrame)realRender(...args);};
-function frames(n,paint=false){
+function frames(n,paint=false,ms=50){
   for(let i=0;i<n;i++){
-    paintFrame=paint&&i===n-1;draw(last+50);
+    paintFrame=paint&&i===n-1;draw(last+ms);
     if(film.name)prevPoint=null;
     if(mode==='play'&&!film.name){
       const a=ted.a;
@@ -22,9 +22,10 @@ function frames(n,paint=false){
     }
   }
 }
-function snapshot(){
+function snapshot(withPose=false){
   return {stage,mode,clock,yaw:player.yaw,pitch:player.pitch,hp:player.hp,x:player.x,z:player.z,film:film.name,time:film.time,task:currentTask(),
     actor:ted.snapshot(),story,stats,seen,visited,route,quality,mobile,calm,muted,bonus,
+    pose:withPose?poseSnapshot():undefined,
     active:foes.filter(f=>f.mesh.visible&&f.hp>0).map(f=>[f.role,f.x,f.z,f.hp,f.lineClear])};
 }
 function detour(){
@@ -251,7 +252,101 @@ function repeatAlarm(){
   check(localStorage.getItem('ted.boarding.profile.2')===before,'practice mutated profile');
   return true;
 }
-window.boardingTest={snapshot,frames,evacuate,repeatAlarm,idle,detour,run,cameraTrace,skip:()=>film.skip(),start:()=>play(),pause:()=>overlay('pause'),
+// Read the actual Three.js transforms, including camera effects and world-space
+// hand placement. These probes only exist in the intercepted Playwright response.
+const hz60=1000/60;
+function poseSnapshot(){
+  const hand=camera.getObjectByName('Martins Stützhand');
+  const body=[player.x,floorAt(player.z,player.x)+moves.height+stride.y,player.z];
+  return {body,eye:camera.getWorldPosition(new T.Vector3()).toArray(),t:moves.vault?.t??null,
+    hand:hand.visible?hand.getWorldPosition(new T.Vector3()).toArray():null,
+    rotation:hand.visible?hand.getWorldQuaternion(new T.Quaternion()).toArray():null,
+    legs:scene.getObjectByName('Martin · Bekleidung').visible,
+    grounded:!moves.crossing&&!stride.airborne&&walkable(player.x,player.z),
+    held:!!(keys.size||touches.size||padTrigger||firing||queued||axes.x||axes.y||stick.x||stick.y),
+    kit:equipped.slice(),weapon:player.weapon,clips:player.clips.slice()};
+}
+function prepareRail(index=0,direction=-1){
+  // Exercise the armed chapter so a stale trigger would really fire.
+  prevPoint=null;reset();mode='play';clear();stage=1;story.found=1;advance();film.skip();
+  const bar=vaultBars[index];
+  Object.assign(player,{x:bar.x,z:bar.z-direction*.9,yaw:direction<0?0:Math.PI,pitch:-1.16});
+  deployTed();pointCamera();frames(2,true,hz60);
+  check(stage===2&&walkable(player.x,player.z)&&quality>0,'rail fixture or 60 Hz frame cap');
+}
+function turn(deg){
+  const scale=(mobile?.0046:.00245)*settings.sensitivity/100;
+  look((deg*Math.PI/180-player.yaw)/scale,0);frames(1,false,hz60);
+  check(Math.abs(player.yaw-deg*Math.PI/180)<1e-6,'look constrained');
+  return poseSnapshot();
+}
+function railTrace(blockage,index=0,direction=-1){
+  prepareRail(index,direction);
+  if(blockage==='lean'){
+    keys.add('KeyV');keys.add('KeyD');frames(16,false,hz60);keys.clear();
+    check(moves.amount>.38,'lean input before takeoff');
+  }
+  jumpOrCross();
+  const crowd=environment.crowd,bar=vaultBars[index],end=bar.z+direction*(bar.d+.55);
+  const row=z=>[-1,0,1].map(dx=>({x:bar.x+dx,z}));
+  const obstacles={free:[],lean:[],point:[{x:bar.x,z:end}],back:row(end),sealed:[...row(end),...row(player.z)]};
+  const delta=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+  let prior=poseSnapshot(),maxBody=0,maxEye=0,step27,landed=0,duration;
+  try{
+    for(let i=1;i<=130&&landed<14;i++){
+      if(i===27)environment.crowd=()=>[...crowd(),...obstacles[blockage]];
+      if(i===45&&blockage==='sealed')environment.crowd=crowd;
+      frames(1,false,hz60);
+      const now=poseSnapshot(),body=delta(prior.body,now.body),eye=delta(prior.eye,now.eye);
+      if(i===27)step27={body,eye};
+      if(blockage==='sealed'&&i>=27&&i<45)check(body===0&&eye===0,'moved through crowd');
+      maxBody=Math.max(maxBody,body);maxEye=Math.max(maxEye,eye);prior=now;
+      if(now.grounded&&++landed===1)duration=i/60;
+    }
+    check(step27&&prior.grounded&&maxBody<=.15&&maxEye<=.15,
+      'rail trace '+JSON.stringify({blockage,step27,maxBody,maxEye,prior}));
+    if(blockage==='back')check(player.z>bar.z+.53,'failed to retreat');
+    else if(blockage==='point')check(player.z<bar.z-.53&&Math.hypot(player.x-bar.x,player.z-end)>=.64,'sidestep');
+    else check(Math.abs(player.z-end)<1e-5,'free landing');
+    if(blockage==='free'||blockage==='lean')check(Math.abs(duration-.64)<1/60&&Math.abs(player.x-bar.x)<1e-5,'free crossing timing');
+    return {index,direction,blockage,maxBody,maxEye,step27,landing:prior.body};
+  }finally{environment.crowd=crowd;}
+}
+function deskRoute(over,traffic){
+  prevPoint=null;navGoal='';route=[];mode='intro';play();film.skip();
+  const crowd=environment.crowd,bar=vaultBars[1],p=player;
+  // The occupancy check and Ted's route planner both query this list.
+  if(!traffic)environment.crowd=()=>[];
+  function walk(x,z){
+    for(let i=0;i<100&&stage===0&&Math.hypot(x-p.x,z-p.z)>.18;i++){
+      navigate(['03',x,z,.29],false);frames(1);
+      check(!moves.crossing&&walkable(p.x,p.z),'unexpected shortcut through rail');
+    }
+    check(stage===1||Math.hypot(x-p.x,z-p.z)<.25,'desk route blocked at '+[p.x,p.z]);
+  }
+  try{
+    check(currentTask()[0].includes('Schalter 03'),'wrong first task');
+    walk(bar.x,17.45);
+    check(!!environment.crowd().length===traffic,'passenger setup');
+    if(over){
+      clear();p.yaw=0;jumpOrCross();check(moves.crossing,'marked crossing refused');
+      for(let i=0;moves.crossing&&i<28;i++){
+        frames(1);
+        check(Math.hypot(p.x-ted.a.x,p.z-ted.a.z)>=.7&&
+          environment.crowd().every(g=>Math.hypot(p.x-g.x,p.z-g.z)>=.64),'occupied crossing');
+      }
+      check(!moves.crossing&&p.z<bar.z-.53,'did not clear rail');
+    }else{
+      walk(-4.45,17.45);walk(-4.45,15.3);
+    }
+    walk(-4.65,13.95);walk(-6.14,11.1);clear();frames(8);
+    check(stage===1&&checkpoint.stage===1&&currentTask()[0].includes('Tafel'),'desk order');
+    return {over,traffic,stage,seconds:clock};
+  }finally{environment.crowd=crowd;}
+}
+const vaultTest={prepare:prepareRail,turn,trace:railTrace,desk:deskRoute,
+  save:()=>saveProgress(),die:()=>{player.hp=0;frames(1,false,hz60);prevPoint=null;}};
+window.boardingTest={snapshot,frames,vaultTest,evacuate,repeatAlarm,idle,detour,run,cameraTrace,skip:()=>film.skip(),start:()=>play(),pause:()=>overlay('pause'),
  restart:()=>{prevPoint=null;$('restart').click();},clear:()=>{prevPoint=null;},walkable};
 
 }

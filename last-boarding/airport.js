@@ -112,7 +112,7 @@ const boardingEvacuation=(()=>{
   }
   return {move,safe,travellers,plans};
 })();
-window.airportEvents=function({T,scene,contacts,box,sign,round,orb,navy,teal,steel,gold,cream,rise},calm){
+window.airportEvents=function({T,scene,contacts,box,sign,round,orb,navy,teal,steel,gold,cream,rise},calm,reserved=()=>false){
   const cube=new T.BoxGeometry(),unit=new T.Object3D(),pi=Math.PI;
   const crowd=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),200);
   const people=new T.InstancedMesh(new T.SphereGeometry(.5,9,7),crowd.material,470);
@@ -197,7 +197,15 @@ window.airportEvents=function({T,scene,contacts,box,sign,round,orb,navy,teal,ste
     const tag=sign(name+'   /   HILFE',x,2.27,z,1.97,.35,'#154757','#ffdb7f');
     tag.visible=false;return tag;
   });
+  // The check-in crowd follows timed paths, sampled as slowly as 15 Hz.
+  // Hold before a reserved step and catch up at walking speed afterwards.
+  // This local delay never advances the six arrivals at the evacuation gate.
+  const delayed=new Uint8Array(13);
+  let lastStory,lastClock;
   function crowdAt(time,alarm,escort,p,story,foes,clock){
+    const dt=story===lastStory&&clock>=lastClock?Math.min(.15,clock-lastClock):null;
+    if(dt===null)delayed.fill(0);
+    lastStory=story;lastClock=clock;
     n=0;
     let index=0;
     const group=alarm>=0&&(story.evacGroup||escort>0?
@@ -222,7 +230,26 @@ window.airportEvents=function({T,scene,contacts,box,sign,round,orb,navy,teal,ste
         (i<6?9:-13)+i%3*1.43+(alarm<0?wave*speed:Math.min(14,alarm*2.8)*(base?-1:1));
       const sheltered=base>0&&z<=-17.82;
       if(sheltered)z=-17.82;
-      const signal=worker&&alarm>=3.24;
+      let held=false;
+      if(!base&&!guest&&dt!==null){
+        const prev=positions[i];
+        // A long wait may outlast the turn. Keep the original elbow of
+        // the service aisle instead of cutting diagonally through the rail.
+        const corner=worker&&delayed[i]&&prev.x<4.33&&z<14.94;
+        if(corner)z=14.94;
+        const dx=x-prev.x,dz=z-prev.z;
+        const distance=Math.hypot(dx,dz);
+        const k=delayed[i]&&distance>0?Math.min(1,dt*3.6/distance):1;
+        const steps=Math.max(1,Math.ceil(distance*k/.08));
+        for(let j=1;j<=steps;j++){
+          const u=prev.x+dx*k*j/steps,v=prev.z+dz*k*j/steps;
+          if(reserved(u,v)||delayed[i]&&Math.hypot(u-p.x,v-p.z)<.64){held=true;break;}
+        }
+        delayed[i]=corner||held||k<1;
+        if(held){x=prev.x;z=prev.z;}
+        else if(k<1){x=prev.x+dx*k;z=prev.z+dz*k;}
+      }
+      const signal=worker&&alarm>=3.24&&!delayed[i];
       const heading=signal?-pi/2:alarm>=0?muster<.4?pi/2:pi:pi/2*Math.tanh(Math.cos(time*.33)*9);
       let yaw=worker?heading:phone?.6:chat?-1.9:alarm>=0?pi:pi*(.5-.5*Math.tanh(Math.cos(time*.87+i)*7));
       if(line){
@@ -251,7 +278,7 @@ window.airportEvents=function({T,scene,contacts,box,sign,round,orb,navy,teal,ste
       if(arrived)yaw=Math.atan2(p.x-x,p.z-z);
       positions[i].x=x;positions[i].z=z;
       const c=Math.cos(yaw),s=Math.sin(yaw),scale=.91+i%5*.032;
-      const gait=sheltered||signal?0:guest?Number(!!helped&&!thanks):line?Math.max(person.walk,Math.sin(join*pi)):Math.min(1,speed);
+      const gait=held||sheltered||signal?0:guest?Number(!!helped&&!thanks):line?Math.max(person.walk,Math.sin(join*pi)):Math.min(1,speed);
       const crouch=sheltered?1:line?Math.max(person.duck,calm?0:Math.max(0,1-Math.abs(alarm-shock-.22)/.36)):
         guest&&!helped&&alarm>=0?.59:0;
       const paired=line&&i>=4&&blend>.97&&!arrived&&Math.abs(group[4].x-group[5].x)<.4&&Math.abs(group[4].z-group[5].z)<1.2;
@@ -327,8 +354,10 @@ window.airportEvents=function({T,scene,contacts,box,sign,round,orb,navy,teal,ste
       if(i%4===0)limb(.205,phone?1.51+bob:-15,.133,.064,.21,.091,0x1d2424);
       if(worker){
         // Leave the baggage cart parked during the evacuation.
-        const facing=alarm<0?s:Math.tanh(Math.cos((time-alarm)*.33)*9),cart=post+facing*.86;
-        x=post;z=14.94;
+        const facing=alarm<0?s:Math.tanh(Math.cos((time-alarm)*.33)*9);
+        if(alarm>=0)x=post;
+        const cart=x+facing*.86;
+        z=14.94;
         part(cart,.22,z,1.16,.08,.63,steel);
         part(cart,.45,z,.63,.39,.48,teal);
         part(cart,.74,z,.75,.24,.47,0xbd6446);
@@ -381,7 +410,7 @@ window.airportEvents=function({T,scene,contacts,box,sign,round,orb,navy,teal,ste
     const t=active?(calm?10:time-alarm):-1;
     people.visible=crowd.visible=stage<=3;
     if(!crowd.visible)for(const tag of help)tag.visible=false;
-    if(crowd.visible&&(!low||last!==Math.floor(time*15))){
+    if(crowd.visible&&(!low||story!==lastStory||last!==Math.floor(time*15))){
       crowdAt(a,t,escort,p,story,foes,time);last=Math.floor(time*15);
     }
     shutters.forEach((m,i)=>{
@@ -405,6 +434,23 @@ window.airportEvents=function({T,scene,contacts,box,sign,round,orb,navy,teal,ste
       m.position.set(-3+i*1.53+Math.sin(i)*t,5.03-2*t*t,-30.1+(i%2?1:-1)*(1.18-.43*t));
       m.rotation.set(t*1.37,i*.38,t*.41);
     });
+  };
+  // Ordinary paths are derived from the mission clock. Only a person who
+  // yielded can be somewhere else when a landing checkpoint is written.
+  paintWorld.snapshot=()=>{
+    if(crowd.visible&&delayed.some(Boolean))
+      return positions.flatMap(({x,z},i)=>delayed[i]?[[i,x,z]]:[]);
+  };
+  paintWorld.restore=(saved,story,clock)=>{
+    delayed.fill(0);last=-1;lastStory=null;
+    if(!Array.isArray(saved))return;
+    for(const row of saved.slice(0,positions.length)){
+      if(!Array.isArray(row)||row.length!==3||!row.every(Number.isFinite))continue;
+      const [i,x,z]=row;
+      if(!Number.isInteger(i)||i<0||i>5&&i!==12||x< -15.58||x>5||z<5.63||z>15)continue;
+      positions[i].x=x;positions[i].z=z;delayed[i]=1;
+      lastStory=story;lastClock=clock;
+    }
   };
   paintWorld.evacuate=boardingEvacuation.move;
   paintWorld.safe=boardingEvacuation.safe;

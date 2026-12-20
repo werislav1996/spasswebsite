@@ -635,7 +635,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   }
   function reset(){clearFX();root.visible=false;raise=1;inspectTail=0;lowering=carry=tiltSide=floatPose=lowPose=rhythm=pendulum=velocity=0;}
   reset();
-  function update({dt=.016,time=0,training=false,vault=0,weapon=0,aim=0,kick=0,recoil=1,locked=false,rounds=3,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2}){
+  function update({dt=.016,time=0,training=false,vault=0,crossing=null,bracing=false,weapon=0,aim=0,kick=0,recoil=1,locked=false,rounds=3,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2}){
     equip(weapon,mods||undefined);
     // An interrupted exchange leaves the frame in the hand. Do not teleport
     // a detached magazine through the support hand when stowing the weapon.
@@ -878,7 +878,9 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     // Probe at current chest height, with the fitted barrel length.
     // No dependency on the previous weapon pose, otherwise the contact
     // animation would make the probe oscillate at the edge of a wall.
-    const shoulder=1-drop,lip=clamp(vault/.47)*shoulder;
+    const shoulder=1-drop;
+    const weightShift=crossing?ease(crossing.t/.29)*ease((1-crossing.t)/.33):clamp(vault/.47);
+    const lip=weightShift*shoulder*free*(1-.7*load)*(1-look)*(1-throwPose);
     let near=0;
     if(world&&!training&&!calm&&motion>0&&free>.02){
       const depth=hipDepth-model.muzzle.z;
@@ -899,7 +901,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     }
     if(lip){
       structure.position.y-=.31*lip;structure.position.x+=.105*lip;
-      structure.rotation.z-=.46*lip;structure.rotation.x-=.16*lip;
+      structure.rotation.z-=.46*lip*(calm?0:motion);structure.rotation.x-=.16*lip*(calm?0:motion);
     }
     // Match the comic decal's release in camera space across portrait and landscape.
     if(throwPose){
@@ -932,7 +934,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     visual.coating.material.color.copy(paint.color);
     visual.coating.material.emissive.copy(paint.emissive);
     // There is a separate support hand on the rail during the crossing.
-    if(lip>.05){left.visible=false;leftArm.hide();}
+    if(bracing){left.visible=false;leftArm.hide();}
     else left.visible=true;
     if(spent){
       const detachable=model.mag!=='tube'&&model.mag!=='belt'&&model.mag!=='pouch';
