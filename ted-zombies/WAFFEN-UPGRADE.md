@@ -1,6 +1,8 @@
 # Waffen-Upgrade im Bergkino Rex
 
-Basis `ac20615a3bc215889270a9673967c6e9dbf7724d` auf main. Vergleich mit [PR #8](https://github.com/werislav1996/spasswebsite/pull/8) bei `ade99442bb8eee062f9562540b432a101633afe4`. Eigener Branch `codex/zombies-weapon-overhaul-v2`. Kein Merge des alten Vorschlags.
+Ausgangsbasis `ac20615a3bc215889270a9673967c6e9dbf7724d` auf main. Vergleich mit [PR #8](https://github.com/werislav1996/spasswebsite/pull/8) bei `ade99442bb8eee062f9562540b432a101633afe4`. Eigener Branch `codex/zombies-weapon-overhaul-v2`. Kein Merge des alten Vorschlags.
+
+[PR #10](https://github.com/werislav1996/spasswebsite/pull/10) enthält zusätzlich den zwischenzeitlich veröffentlichten main-Stand `79d954044bf4c2d50df8dcaca8e96fc0b0ba923a`. Dessen Änderungen betrafen ausschliesslich Last Boarding und seine Tests. Der Git-Baum von `ted-zombies` ist auf beiden main-Ständen identisch (`c26ade1`). Auch im V2-Branch blieb er beim Nachziehen von main identisch (`5e32169` vor und nach dem Abgleich). Die Node-Suite bestand danach erneut mit 167 von 167 Tests. Die Browserberichte gelten für denselben unveränderten Spielcode.
 
 ## Aufgaben und Abnahme
 
