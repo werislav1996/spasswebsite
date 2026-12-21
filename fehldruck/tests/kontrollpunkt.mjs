@@ -157,7 +157,7 @@ for(const occupied of [false,true]){
  const e=s.enemies[2]
  Object.assign(e,{x:17,z:61.7,yaw:Math.PI,stun:18,ammo:10,volley:0})
  if(occupied){
-  for(const key of ['revolver','bow'])s.items[key]=pickup(s.w,s.items[key],2)
+  for(const key of ['shotgun','bow'])s.items[key]=pickup(s.w,s.items[key],2)
   current(s.w).reserve=3
  }
  step(s,{melee:true},dt)

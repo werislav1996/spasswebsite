@@ -1,24 +1,27 @@
 // Getrennte Umbauten, Reserve und mechanische Vorgänge direkt auf der Spieluhr.
 import assert from 'node:assert/strict'
 import {GUNS,createWeapons,variantFor,fitVariant,weaponSpec,cartridge,current,
- pickup,select,updateWeapons,heatAt,support,cancelReload} from '../weapons.js'
+ pickup,select,updateWeapons,heatAt,support,cancelReload,commitConfig} from '../weapons.js'
 import {applyWorkshop,validWorkshop,saveProfiles,profiles} from '../werkstatt-profil.js'
 import {newGame} from '../mission.js'
-import {fresh} from '../progress.js'
+import {fresh,collect} from '../progress.js'
 import {restore} from '../save.js'
-import {specialArms} from '../beute.js'
+import {specialArms,ausgaben} from '../beute.js'
+import {config} from '../ausruestung.js'
 import {installSpecial} from '../sonderklang.js'
 
 const dt=1/120
 function operator(id){
- const s=newGame()
+ const op=Object.keys(ausgaben).find(k=>ausgaben[k][id])
+ const s=newGame(false,op)
  s.t=3
- if(id!=='pistol')s.items[id]=pickup(s.w,s.items[id],1)
+ if(id==='dual')assert(commitConfig(s.w,{...config(current(s.w)),akimbo:true},s.t))
+ else if(id!=='pistol')s.items[id]=pickup(s.w,s.items[id],1)
  const w=s.w,g=current(w),events=[]
  const advance=(n,input={})=>{
-  for(let i=0;i<n;i++){s.t+=dt;updateWeapons(s,input,dt,e=>events.push(e))}
+  for(let i=0;i<n;i++){s.t+=dt;s.uiTime=s.t;updateWeapons(s,input,dt,e=>events.push(e))}
  }
- advance(1)
+ advance(id==='dual'?110:1)
  return {s,w,g,events,advance}
 }
 const files=new Map()
@@ -30,11 +33,24 @@ assert(!validWorkshop({mods:{unknown:{}}}))
 assert(!validWorkshop({mods:{air:{mag:3}}}))
 assert(!validWorkshop({slots:[{id:'flare',heat:1.2}]}))
 assert(!validWorkshop({contact:{start:2,duration:.43,hit:false,alt:false},slots:[{id:'pistol'}],slot:0}))
+{
+ const w=createWeapons(),g=current(w)
+ w.mods={dual:{load:'soft',grip:'rush'},pistol:{load:'hard',grip:'weight'}}
+ assert.equal(cartridge(w),'hard')
+ const einzel=weaponSpec(w)
+ g.akimbo=true
+ assert.equal(cartridge(w),'soft')
+ assert(weaponSpec(w).ads<einzel.ads)
+ g.akimbo=false
+ assert.equal(cartridge(w),'hard')
+}
 const mods={
  pistol:{grip:'rush',load:'soft',variant:'match'},
  mp:{load:'hard',variant:'kurz'},rifle:{grip:'weight'},shield:{load:'normal'}
 }
 assert(saveProfiles(mods))
+assert.equal(variantFor(fresh().w),null,'Gesperrte Varianten bleiben im Archiv')
+for(const op of ['tower','port','depot'])assert(collect(op))
 for(const w of [applyWorkshop(createWeapons()),fresh().w,fresh(null,true).w]){
  assert.deepEqual(w.mods,mods)
  w.load='hard'
@@ -84,7 +100,8 @@ for(const id of specialArms){
  if(id==='flare')assert.equal(events.filter(e=>e.type==='case').length,1)
  if(['air','rivet','baton'].includes(id))assert(!events.some(e=>e.type==='case'))
 }
-for(const id of ['pistol','mp','compact','dual','carbine','rifle','rivet','shield']){
+const magazine=['pistol','mp','compact','dual','carbine','rifle','rivet','shield','mp5','uzi','sg550','akm','m82']
+for(const id of magazine){
  for(const fast of [true,false]){
   const {s,w,g,advance,events}=operator(id)
   g.mag=2;if(id==='dual')g.left=3
@@ -94,9 +111,9 @@ for(const id of ['pistol','mp','compact','dual','carbine','rifle','rivet','shiel
   if(fast){
    advance(1,{reload:true})
    assert(w.reload.fast&&w.reload.duration<base*.75)
-   assert(restore(JSON.stringify(s)),id+' schneller Wechsel')
+   assert(restore(JSON.stringify(s),s.op),id+' schneller Wechsel')
   }
-  advance(360)
+  advance(440)
   const mags=events.filter(e=>e.type==='spentMag')
   assert.equal(mags.length,fast?id==='dual'?2:1:0)
   assert.equal(g.mag,GUNS[id].cap)
@@ -108,6 +125,15 @@ for(const id of ['pistol','mp','compact','dual','carbine','rifle','rivet','shiel
  assert.equal(events.filter(e=>e.type==='spentMag').length,1,id)
  cancelReload(w);advance(420)
  assert.equal(g.mag,0);assert.equal(events.filter(e=>e.type==='spentMag').length,1)
+}
+{
+ const {w,g,advance,events}=operator('dual')
+ Object.assign(g,{mag:11,left:11,reserve:2})
+ advance(1,{reload:true});advance(6);advance(1,{reload:true})
+ assert(!w.reload.fast)
+ advance(330)
+ assert.deepEqual([g.mag,g.left,g.reserve],[12,12,0])
+ assert(!events.some(e=>e.type==='spentMag'))
 }
 {
  const {s,w,g,advance}=operator('mp')
@@ -148,4 +174,4 @@ for(const id of specialArms){
  }
  assert.equal(attacks.size,9)
 }
-console.log('Einzelprofile und Spielstände, fünf Sonderwaffen, acht Magazinwechsel, Auflage, Wetter, Laufhitze und 45 Klangpuffer bestanden.')
+console.log('Einzelprofile und Spielstände, fünf Sonderwaffen, '+magazine.length+' Magazinwechsel, Auflage, Wetter, Laufhitze und 45 Klangpuffer bestanden.')

@@ -11,6 +11,7 @@ import {spots} from '../layout.js'
 import {dist,face,point,angle,clear,eyes,clamp,smokeFree} from '../space.js'
 import {active} from '../combat.js'
 import {current,makeGun} from '../weapons.js'
+import {fitsSlot} from '../ausruestung.js'
 import {rounds,compatible} from '../beute.js'
 import {save as storeCheckpoint,load,restore} from '../save.js'
 
@@ -92,7 +93,7 @@ function play(quiet,explore=false,field=false){
       assert.deepEqual(loaded.damage,s.damage);assert.deepEqual(loaded.marks,s.marks)
       assert.equal(loaded.dispatchLift,s.dispatchLift)
       assert.equal(loaded.enemies.length,25)
-      assert.equal(loaded.w.slots[0].id,'pistol')
+      assert(loaded.w.slots.every((g,j)=>!g||fitsSlot(g.id,j)))
       checkpoints.push(loaded.checkpoint)
       s=loaded
     }
@@ -253,16 +254,23 @@ function play(quiet,explore=false,field=false){
     const b=point(spots[key])
     const r=aim(b),ticks=Math.ceil(Math.max(Math.abs(r.dx),Math.abs(r.dy))/.019)
     for(let n=0;n<ticks;n++)advance({dx:r.dx/ticks,dy:r.dy/ticks})
-    const item=s.items[key],id=item?.id,mine=item&&compatible(s.w,item)
+    const vorher=current(s.w),item=s.items[key],id=item?.id,mine=item&&compatible(s.w,item)
     const amount=mine?rounds(s.w,item):0,expected=mine?mine.reserve+amount:0
     use(key)
     if(mine){
       assert.equal(mine.reserve,expected)
-      assert.equal(current(s.w).id,'pistol')
+      assert.equal(current(s.w),vorher)
     }else if(id){
       assert.equal(current(s.w).id,id)
-      advance({slot:'pistol'})
-      assert.equal(current(s.w).id,'pistol')
+      // Der Revolver belegt denselben Seitenplatz. Für den Rücktausch
+      // erneut genau das Exemplar am Tisch greifen, kein virtuelles Holster.
+      if(s.items[key]===vorher){
+        const zurück=structuredClone(vorher)
+        use(key)
+        assert.deepEqual(current(s.w),zurück)
+        assert.equal(s.items[key],item)
+      }else advance({slot:0})
+      assert.equal(current(s.w),vorher)
     }
   }
   const rundgang=process.argv.includes('--anlieferung')

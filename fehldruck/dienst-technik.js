@@ -16,9 +16,11 @@ export function intercept(s,src,emit){
 }
 export function flash(s,a,hit,emit,active){
  const at=hit.at,mark=a.alt
+ let first=true
  if(mark)s.beacon={...at,until:s.t+7.25}
  for(const e of s.enemies){
-  if(!active(s,e)||len(at,eyes(e))>(mark?9.4:5.8)||!clear(s,eyes(e),at,.12))continue
+  if(!active(s,e)||len(at,eyes(e))>(mark?9.4:5.8)||!clear(s,eyes(e),hit.side||at,.01))continue
+  if(first){emit({type:'signalHit',id:'flare',target:e.id});first=false}
   if(mark){e.markUntil=s.t+7.25;continue}
   const turned=Math.abs(angle(face(e,at)-e.yaw))>1.59
   e.stun=Math.max(e.stun,s.t+(e.kind==='boss'?.48:!turned||e===hit.victim?2.71:1.04))
@@ -34,9 +36,38 @@ export function discharge(s,e,a,at,emit,injure){
  if(e.hp&&!e.shield&&!protectedGuard)e.stun=Math.max(e.stun,s.t+.54)
  if(e.hp&&protectedGuard)emit({type:'hint',text:'Weste · B für zwei Zellen'})
 }
+// Beide Kontakte gehören zu einer Kartusche. Eine Weste blockiert den
+// Stromstoss. Der Nahkampf-Stab behält seine eigene Zweizellen-Funktion.
+export function tase(s,e,at,origin,emit,injure){
+ const guard=e&&rank(e,s)
+ const protectedGuard=guard&&e.vest!==0
+ const shield=e?.shield&&Math.abs(angle(face(e,origin)-e.yaw))<1.23
+ const blocked=!e||shield||protectedGuard||e.kind==='boss'||s.duel&&guard?.leader
+ sound(emit,blocked?'metal':'shortCircuit',at)
+ emit({type:'contacts',pos:at,origin,blocked:!!blocked})
+ if(!e)return
+ if(blocked){
+  emit({type:'hint',text:shield?'Schild hält die Kontakte ab':protectedGuard?'Weste isoliert':'Kontakte ohne Wirkung'})
+  return
+ }
+ injure(s,e,0,at,'taser',emit,{owner:'player',ko:true,source:origin})
+ if(e.ko){
+  e.electricAt=s.t;e.walk=e.push=0
+  e.impactWeight=.13;e.fallStyle='grip'
+ }
+}
+export function stumble(s,e,a,at,origin,emit,injure){
+ if(e.shield&&Math.abs(angle(face(e,origin)-e.yaw))<1.23){sound(emit,'metal',at);return}
+ injure(s,e,Math.min(a.damage,Math.max(0,e.hp-1)),at,'air',emit,{owner:'player',source:origin})
+ const scale=(a.alt?1.32:2.21)*(1-.41*dist(origin,e)/(a.alt?7.5:12))
+ e.fall=face(origin,e);e.fallFrom=e.y;e.pushOwner='player'
+ e.push=scale*(e.kind==='boss'?.21:e.shield?.44:1)
+ if(e.hp&&!e.shield&&e.kind!=='boss')e.stun=Math.max(e.stun,s.t+(a.alt?.32:.48))
+}
 const bins=new Map([[null,solids],...Object.entries(allEditions).map(([id,m])=>[id,m.solids])].map(([id,b])=>[id,b.filter(x=>x.kind==='bin')]))
 export function pressure(s,a,dir,emit,active,injure){
- const origin=eyes(s.p),reach=a.range,cone=a.alt?.53:.119
+ const origin=a.origin||eyes(s.p),reach=a.range,cone=.53
+ emit({type:'puff',pos:origin,dir,wide:true})
  const within=(p,r=0)=>{
   const d=len(origin,p)
   if(d>reach||d<.05)return false
@@ -45,11 +76,7 @@ export function pressure(s,a,dir,emit,active,injure){
  }
  for(const e of s.enemies){
   if(!active(s,e)||!within(eyes(e),.28)&&!within({...e,y:e.y+.84},.34))continue
-  injure(s,e,a.damage,{x:e.x,y:e.y+1,z:e.z},a.id,emit,{owner:'player'})
-  const scale=(a.alt?7.6:13)*(1-.41*dist(s.p,e)/reach)
-  e.fall=face(s.p,e);e.fallFrom=e.y;e.pushOwner='player'
-  e.push=scale*(e.kind==='boss'?.21:e.shield?.44:1)
-  if(e.hp&&!e.shield&&e.kind!=='boss')e.stun=Math.max(e.stun,s.t+.45)
+  stumble(s,e,a,{x:e.x,y:e.y+1,z:e.z},origin,emit,injure)
  }
  for(const b of bins.get(s.op??null))if(!s.damage[b.damageId]&&within(b,.41)){
   impact(s,{body:b,at:{x:b.x-dir.x*.28,y:b.y,z:b.z-dir.z*.28}},{id:'grenade'},emit,false)

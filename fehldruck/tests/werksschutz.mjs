@@ -5,7 +5,8 @@ import {rank,serviceGun} from '../dienst.js'
 import {commands,counterTarget,runCommand,setDuel,stopCommand,validDuty} from '../dienst-einsatz.js'
 import {tacticSolid} from '../dienst-raum.js'
 import {tramPose} from '../extras.js'
-import {makeGun} from '../weapons.js'
+import {makeGun,GUNS} from '../weapons.js'
+import {flightProfiles} from '../flugbahn.js'
 import {dist,face,point,stand,eyes,vec,clear,truck,yardLight} from '../space.js'
 import {restore} from '../save.js'
 
@@ -161,8 +162,11 @@ console.log('Bergen, Abbruch, Speichern, Untersuchung, Tür, Schild, Flucht, Auf
 
 for(const alt of [true,false]){
  const {s,e,q,fire,events}=fixture()
- fire('flare',alt)
- assert(events.some(a=>a.type==='flash'&&a.mark===alt))
+ fire('flare',alt,28,38)
+ assert.equal(s.projectiles.length,1)
+ assert(!s.beacon&&!events.some(a=>a.type==='flash'))
+ for(let i=0;i<59&&s.projectiles.length;i++){s.t+=dt;fly(s,dt,a=>events.push(a))}
+ assert.equal(events.filter(a=>a.type==='flash'&&a.mark===alt).length,1)
  if(alt){
   assert(s.beacon?.until>s.t&&q.markUntil>s.t&&e.markUntil>s.t)
   assert(restore(JSON.stringify(s)))
@@ -170,13 +174,18 @@ for(const alt of [true,false]){
 }
 for(const alt of [false,true]){
  const {s,e,q,run,fire}=fixture()
- q.x=19;s.placements={chair:{x:17,y:0,z:59,durability:3},bottle:{x:17.25,y:0,z:58,durability:4}}
+ e.z=q.z=56;q.x=19;s.placements={chair:{x:17,y:0,z:59,durability:3},bottle:{x:17.25,y:0,z:58,durability:4}}
  s.p.pitch=-.192
- fire('air',alt,4,12)
- assert(e.push>0);assert.equal(!!q.push,alt)
+ fire('air',alt,alt?4:9,alt?7.5:12)
+ if(!alt){
+  assert.equal(s.projectiles.length,1)
+  assert(!e.push)
+  for(let i=0;i<48&&s.projectiles.length;i++){s.t+=dt;fly(s,dt,nop)}
+ }
+ assert(e.push>0,'Windstoss '+alt+' kein Kontakt');assert.equal(!!q.push,alt)
  if(alt)assert(s.placements.chair.z<58.9&&s.placements.bottle.z<57.9)
  run(40)
- assert(e.hp>70&&e.z<54&&s.placements.chair.durability===3)
+ assert(e.hp>70&&e.z>55&&e.z<56&&s.placements.chair.durability===3,'Kurzes Stolpern ohne langen Flug '+e.z)
 }
 {
  const {s,e,fire,events}=fixture()
@@ -261,6 +270,54 @@ for(const op of ops){
  fx.reset();fx.update(s,dt)
  assert.equal(count('BoxGeometry'),boxes);assert.equal(count('CylinderGeometry'),cylinders)
 }
+// Die Flugdarstellung benutzt dieselben Vorräte auf Desktop und Mobil.
+// Auch nach dem Kontakt darf kein zusätzlicher Geometriebestand entstehen.
+{
+ const root=scene.getObjectByName('Druckfarbe und Hülsen')
+ const pools=root.children.filter(o=>o.isInstancedMesh),n=root.children.length
+ const light=scene.getObjectByName('Licht des Leuchtsatzes')
+ function check(){
+  assert.equal(root.children.length,n)
+  for(const b of pools){
+   assert(b.count<=b.userData.max)
+   assert(b.instanceMatrix.array.subarray(0,16*b.count).every(Number.isFinite))
+  }
+  return pools.reduce((n,b)=>n+b.count,0)
+ }
+ const intensities=[]
+ for(const options of [{},{mobile:true,flash:true,gore:'off'}]){
+  for(const id of Object.keys(flightProfiles))for(const alt of id==='flare'?[false,true]:[false]){
+   const {s}=fixture(),gun=GUNS[id],events=[]
+   const emit=e=>{events.push(e);fx.event(s,e,options)}
+   fx.reset();fx.update(s,dt,options)
+   const base=check()
+   shot(s,{id,type:'shot',origin:eyes(s.p),range:gun.range,damage:gun.damage,seed:1,
+     spread:0,pellets:1,yaw:0,pitch:-.061,alt,silent:id==='taser'},emit)
+   for(let i=0;i<120&&s.projectiles.length;i++){
+    s.t+=dt;fly(s,dt,emit);fx.update(s,dt,options)
+    const count=check(),q=s.projectiles[0]
+    if(!q)continue
+    assert(count>base,'Flugmodell '+id)
+    if(id==='flare'){
+     assert(light.visible&&light.intensity>0)
+     assert.equal(light.position.z,q.z)
+     if(!alt&&!i)intensities.push(light.intensity)
+    }
+   }
+   assert.equal(s.projectiles.length,0)
+   if(id==='flare'){
+    const hit=events.find(e=>e.type==='flash')
+    assert(hit&&light.visible&&light.intensity>0)
+    assert.equal(light.position.z,hit.pos.z)
+    s.t+=.52;fx.update(s,dt,options)
+    assert.equal(light.visible,alt)
+   }
+   fx.reset();assert(!light.visible)
+  }
+ }
+ assert(intensities[1]<intensities[0])
+}
+console.log('Neun Flugmodelle, beide Leuchtsätze, Lichtdämpfung und Zeichenvorräte auf Desktop und im mobilen Effektmodus geprüft.')
 console.log('Dellen, Duellkulissen und bleibende Auswürfe mit den echten Three.js-Modellen bestanden.')
 
 // Das rechte Bein entspricht durch die 180°-Drehung der negativen

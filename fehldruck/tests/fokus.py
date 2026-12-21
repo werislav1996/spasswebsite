@@ -4,7 +4,7 @@ Die zweiten Prüfungen lesen die Pools einer getrennten Three.js-Testszene aus.
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-import sys
+import argparse
 from threading import Thread
 from playwright.sync_api import sync_playwright
 from browser import GAME, Handler, Run
@@ -220,14 +220,18 @@ def drive(browser, url, mobile, shots):
 
 
 if __name__ == '__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('shots',nargs='?',type=Path)
+    parser.add_argument('--gpu',action='store_true',help='Direct3D 11 statt SwiftShader')
+    args=parser.parse_args()
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Site, directory=GAME.parent)) as host, sync_playwright() as pw:
         Thread(target=host.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(channel='chrome', headless=True,
-                                     args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+                                     args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else ['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         print('Chrome', browser.version, flush=True)
         try:
             for mobile in (False, True):
-                drive(browser, f'http://127.0.0.1:{host.server_port}', mobile, Path(sys.argv[1]) if len(sys.argv) > 1 else None)
+                drive(browser, f'http://127.0.0.1:{host.server_port}', mobile, args.shots)
         finally:
             browser.close()
             host.shutdown()

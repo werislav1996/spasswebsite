@@ -1,10 +1,11 @@
 import {restore} from './save.js'
 import {flushBook,validRun,jobs} from './bilanz.js'
-import {arms,levels,editionRecord} from './progress.js'
-import {validWorkshop} from './werkstatt-profil.js'
+import {arms,levels,editionRecord,variants} from './progress.js'
+import {seite} from './trageplan.js'
+import {decodeProfiles} from './werkstatt-profil.js'
 import {validShift} from './zweite-schicht.js'
 import {allEditions} from './extras.js'
-import {VARIANTS} from './weapons.js'
+import {GUNS,VARIANTS} from './weapons.js'
 import {endings} from './story.js'
 
 const base='nassfutter.fehldruck.',maxSize=12*1024*1024
@@ -21,18 +22,21 @@ function valid(key,raw){
  const v=JSON.parse(raw)
  if(!harmless(v))return false
  if(key==='v2')return !!restore(raw)
- if(key==='archiv.v1.carry')return Array.isArray(v)&&v.length<=2&&v.every(g=>g===''||arms.includes(g))
+ if(key==='archiv.v1.carry')return Array.isArray(v)&&v.length<=2&&v.every(g=>g===''||arms.includes(g)||['compact','revolver'].includes(g))
  if(key.startsWith('archiv.v1.find.'))return raw==='1'&&known(allEditions,key.slice(15))
  if(!object(v))return false
  switch(key){
- case 'werkstatt.v1':return validWorkshop({mods:v})
+ case 'werkstatt.v1':return !!decodeProfiles(v)
  case 'laufbahn.v1':return object(v.totals)&&Object.values(v.totals).every(number)&&object(v.guns)&&
-  Object.values(v.guns).every(g=>object(g)&&Object.values(g).every(number))&&
+  Object.entries(v.guns).every(([id,g])=>known(GUNS,id)&&object(g)&&Object.values(g).every(number))&&
+  (v.found===undefined||object(v.found)&&Object.entries(v.found).every(([k,b])=>['kurier','prisma'].includes(k)&&typeof b==='boolean'))&&
   Array.isArray(v.chosen)&&v.chosen.every(k=>known(jobs,k))&&(!v.completed||Array.isArray(v.completed)&&v.completed.every(validRun))
- case 'touch.v1':return Object.values(v).every(row=>object(row)&&Object.entries(row).every(([k,p])=>k==='mirror'?typeof p==='boolean':k==='size'?number(p)&&p>=85&&p<=125:Array.isArray(p)&&p.length===2&&p.every(n=>number(n)&&n<=1)))
+ case 'touch.v1':return Object.values(v).every(row=>object(row)&&Object.entries(row).every(([k,p])=>['mirror','direct'].includes(k)?typeof p==='boolean':k==='size'?number(p)&&p>=85&&p<=125:Array.isArray(p)&&p.length===2&&p.every(n=>number(n)&&n<=1)))
  case 'options.v1':return Object.entries(v).every(([k,n])=>k==='dive'?['sprint','taste','off'].includes(n):k==='fov'?Number.isInteger(n)&&n>=54&&n<=88:typeof n==='boolean'||number(n)&&n<=10||['compact','full','low','reduced','off','auto','ultra','short','soft','less','mild','clean'].includes(n))
  case 'archiv.v1.options':return known(levels,v.difficulty)&&(!v.variant||known(VARIANTS,v.variant))
- case 'archiv.v1.kit':return [v.primary,v.secondary].every(g=>!g||arms.includes(g))&&typeof v.quiet==='boolean'
+ case 'archiv.v1.kit':return [v.primary,v.secondary].every(g=>g===''||arms.includes(g)||v.version===undefined&&['compact','revolver'].includes(g))&&typeof v.quiet==='boolean'&&
+   (v.version===undefined?v.side===undefined:v.version===2&&seite.includes(v.side)&&(!v.quiet||v.side==='pistol')&&
+   new Set([v.primary,v.secondary,v.side].filter(Boolean)).size===1+Number(!!v.primary)+Number(!!v.secondary))
  }
  const parts=key.split('.')
  if(parts[0]!=='archiv'||parts[1]!=='v1')return false
@@ -67,7 +71,16 @@ export function checkBackup(text){
   try{ok=pattern.test(key)&&valid(key,value)}catch{}
   if(!ok)throw Error('Ungültiger Eintrag · '+key.slice(0,64))
  }
- return data.files
+ // Freischaltungen aus genau dieser Datei verwenden, auch beim Wechsel auf einen neuen Browser.
+ const files=data.files,werk=JSON.parse(files['werkstatt.v1']||'null')
+ if(werk?.version===2){
+  const found=JSON.parse(files['laufbahn.v1']||'{}').found||{}
+  const n=Object.keys(files).filter(k=>k.startsWith('archiv.v1.find.')).length
+  for(const {variant:id} of Object.values(werk.mods)){
+   if(id&&found[id]!==true&&!(n>=variants[id]))throw Error('Gesperrte Variante · '+id)
+  }
+ }
+ return files
 }
 export function snapshot(storage){
  const text=JSON.stringify({game:'FEHLDRUCK',version:1,created:new Date().toISOString(),files:original(storage)})

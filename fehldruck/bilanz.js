@@ -25,7 +25,9 @@ export const tests={
  rifle:['heads',5],pump:['kills',8],carbine:['kills',12],dual:['kills',8],
  double:['kills',6],lmg:['kills',15],lever:['heads',4],compact:['kills',8],
  paint:['hits',15],nail:['kills',7],bar:['kills',4],
- flare:['hits',5],rivet:['hits',10],shield:['hits',12],air:['hits',7],baton:['hits',6]
+ flare:['hits',5],rivet:['hits',10],shield:['hits',12],air:['hits',7],baton:['hits',6],
+ mp5:['hits',30],uzi:['kills',10],sg550:['heads',6],akm:['kills',12],
+ m82:['heads',4],gl:['kills',4],rocket:['kills',4],taser:['hits',6]
 }
 export const terms={heads:'Kopftreffer mit Abschluss',kills:'Abschüsse',hits:'Treffer'}
 export const limits={story:330,tower:245,depot:240,port:285,tunnel:240,vault:225,bahnhof:180,hotel:180,server:180,zug:180,sturm:180,villa:180,zweite:1080}
@@ -150,25 +152,29 @@ export function countTime(s){
 }
 export function recordEvent(s,e){
  if(s.practice||s.duel)return
- const t=book.totals,g=book.guns[e.id]
+ // Die frühere Doppel-Korrex hat eine eigene, bereits verbuchte Laufbahn.
+ // Kein Treffer wird zusätzlich unter dem Grundmodell gezählt.
+ const id=e.id==='pistol'&&e.akimbo?'dual':e.id
+ const treffer=e.type==='signalHit'||e.type==='blood'&&(!e.ko||id==='taser')
+ const t=book.totals,g=book.guns[id]
  if(e.type==='salvage')t.salvage+=e.amount
  else if(e.type==='dead')t.deaths++
  else if(e.type==='sound'&&e.name==='alarm')t.alarms++
- else if(e.type==='kill'&&e.ko)t.ko++
- else if(g&&Object.hasOwn(tests,e.id)){
-  if(!s.replay&&(e.type==='kill'||e.type==='blood')&&!e.ko){
-   const per=(s.personal??={})[e.id]??={hits:0,kills:0,heads:0}
-   if(e.type==='blood')per.hits+=e.pellets??1
+ else if(e.type==='kill'&&e.ko){t.ko++;dirty=true;return}
+ else if(g&&Object.hasOwn(tests,id)){
+  if(!s.replay&&(e.type==='kill'&&!e.ko||treffer)){
+   const per=(s.personal??={})[id]??={hits:0,kills:0,heads:0}
+   if(treffer)per.hits+=e.pellets??1
    else {per.kills++;if(e.head)per.heads++}
   }
-  const before=mastered(book,e.id)
+  const before=mastered(book,id)
   if(e.type==='shot')g.shots++
-  else if(e.type==='blood'&&!e.ko)g.hits+=e.pellets??1
-  else if(e.type==='kill'){g.kills++;if(e.head)g.heads++}
+  else if(treffer)g.hits+=e.pellets??1
+  else if(e.type==='kill'&&!e.ko){g.kills++;if(e.head)g.heads++}
   else return
   dirty=true
-  if(!before&&mastered(book,e.id)){
-   flushBook();return 'Meisterstück · '+GUNS[e.id].name+' · Goldprägung frei'
+  if(!before&&mastered(book,id)){
+   flushBook();return 'Meisterstück · '+GUNS[id].name+' · Goldprägung frei'
   }
  }else return
  dirty=true

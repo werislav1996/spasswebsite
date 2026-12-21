@@ -3,7 +3,7 @@ import {wiederantritt} from './wiederantritt.mjs'
 import {blickfahrt,restricted} from './blickfahrt.mjs'
 import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
 import {writeFileSync} from 'node:fs'
-import {checkpoint as store,resumeMission} from '../progress.js'
+import {checkpoint as store,resumeMission,setKit,fresh,prefer} from '../progress.js'
 import assert from 'node:assert/strict'
 import {editions,tramPose} from '../extras.js'
 import {deliveryPose} from '../world-maps.js'
@@ -12,7 +12,8 @@ import {active} from '../combat.js'
 import {deployed} from '../dienst.js'
 import {floorAt,gateLift} from '../layout.js'
 import {stand,path,point,dist,eyes,face,angle,clear,clamp} from '../space.js'
-import {current} from '../weapons.js'
+import {current,GUNS} from '../weapons.js'
+import {sperre} from '../montage.js'
 import {assignmentPoint} from '../assignments.js'
 import {focusLeft} from '../fokus.js'
 import {save,load,restore} from '../save.js'
@@ -22,11 +23,13 @@ const missed=process.argv.includes('--verpasst'),late=missed||process.argv.inclu
 const through=process.argv.includes('--durchbruch'),fluegel=process.argv.includes('--fluegel')
 const glassRoute=process.argv.includes('--glas')
 const focused=process.argv.includes('--fokus'),peace=process.argv.includes('--friedlich')
+const liftwaffen=process.argv.includes('--lift-waffen')
 const dt=1/120
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
+const liftwache=s=>s.enemies.filter(e=>['tower/Liftschild','tower/Rahmen West','tower/Rahmen Ost'].includes(e.posten))
 function verifyCabin(copy){
  const s=structuredClone(copy)
- const trupp=s.enemies.filter(e=>['tower/Liftschild','tower/Rahmen West','tower/Rahmen Ost'].includes(e.posten))
+ const trupp=liftwache(s)
  assert.equal(trupp.length,3)
  const start=trupp.map(e=>e.x)
  assert(trupp.every(e=>e.y===10&&e.hp>0&&deployed(s,e)&&stand(s,e.x,10,e.z,.3)))
@@ -150,6 +153,118 @@ function checkExit(checkpoint,slow){
   }else assert(p.z>11.8)
  }
 }
+// Dieselben echten Eingaben vom Hochhausstart bis vor den Kabinenknopf.
+// Der Spieler leert die zweite Waffe selbst durch die noch offene Tür.
+// Start mit node tests/sondereinsaetze.mjs tower --lift-waffen
+function pruefeLiftwaffen(eingaben){
+ const ort='tower',profil=['pump','m82','gl','rocket']
+ let posten
+ for(const id of profil){
+  assert(setKit('mp',id,false,'pistol'))
+  const start=fresh(ort),p=start.p
+  assert.equal(start.difficulty,difficulty)
+  for(const i of eingaben)step(start,i,dt)
+  assert.equal(focus(start)?.key,'lift')
+  assert.equal(start.stage,2)
+  assert.equal(current(start.w).id,'mp')
+  const knopf=point(assignmentPoint(start,'lift'))
+  const schritt=i=>step(start,i||{},dt)
+  schritt({slot:2,dx:angle(Math.PI-p.yaw),dy:.1-p.pitch})
+  const g=current(start.w),vorher=start.stats.shots
+  assert.equal(g.id,id)
+  assert.equal(g.mag,GUNS[id].cap)
+  const lp=p.hp+p.armor
+  for(let k=0;k<900&&g.mag;k++){
+   const frei=start.t>=Math.max(start.w.ready,g.fireAt)
+   schritt({aim:true,pressed:frei,fire:frei})
+  }
+  assert.equal(g.mag,0,id+' vor der Abfahrt')
+  assert.equal(start.stats.shots-vorher,GUNS[id].cap)
+  for(let k=0;k<280;k++)schritt()
+  assert.equal(p.hp+p.armor,lp,id+' freies Schussfeld vor der Kabine')
+  schritt({dx:angle(face(p,knopf)-p.yaw),dy:Math.atan2(knopf.y-eyes(p).y,dist(p,knopf))-p.pitch})
+  assert.equal(focus(start)?.key,'lift')
+  schritt({use:true})
+  assert.equal(start.transit?.kind,'lift')
+  for(const art of ['früh','leer','spät']){
+   const s=structuredClone(start),strom=s.energy,schüsse=s.stats.shots
+   let kontrollpunkte=0,n=0
+   const sichern=e=>{
+    if(e.type==='extraSave'){assert(store(s));kontrollpunkte++}
+    assert.notEqual(e.type,'focusStart')
+   }
+   while(s.transit){
+    assert(sperre(s))
+    const i=n===0?{slot:1}:n===53?{slot:2}:n===127?{slowPress:true,pressed:true,fire:true,alt:true}:{}
+    if(n===(art==='früh'?54:art==='spät'?418:-1))i.reload=true
+    step(s,i,dt,sichern)
+    if(n<53)assert.equal(current(s.w).id,'mp')
+    else assert.equal(current(s.w).id,id)
+    assert(++n<436)
+   }
+   assert.equal(kontrollpunkte,1)
+   const oben=resumeMission(ort,difficulty)
+   assert(oben&&oben.flags.lift&&!oben.transit&&oben.t<oben.openAt)
+   assert.equal(oben.stage,3)
+   assert.equal(oben.energy,strom)
+   assert.equal(oben.stats.shots,schüsse)
+   assert.equal(current(oben.w).id,id)
+   assert.equal(current(oben.w).mag,art==='früh'?GUNS[id].cap:0,id+' · '+art)
+   if(art==='spät')assert(oben.w.reload,id+' Ladung über die Türöffnung')
+   if(art==='leer')assert(!oben.w.reload)
+   const wachen=liftwache(oben)
+   assert.equal(wachen.length,3)
+   const positionen=wachen.map(e=>[e.posten,e.x,e.y,e.z,e.hp])
+   posten??=positionen
+   assert.deepEqual(positionen,posten)
+   const west=aussteigen(oben,art,-1),ost=aussteigen(resumeMission(ort,difficulty),art,1)
+   console.log(id,art,'· Ausstieg West/Ost nach',west.toFixed(3)+'/'+ost.toFixed(3),'s ab offener Tür · Gefechte bestanden')
+  }
+ }
+}
+function aussteigen(s,art,seite){
+ const wachen=liftwache(s)
+ const p=s.p,leben=p.hp+p.armor,strom=s.energy,abgaben=s.stats.shots
+ const warnung=[],tick=i=>step(s,i,dt,e=>{if(e.warning)warnung.push(e.attacker)})
+ for(let j=0;j<550&&seite*(p.x-29)<3.19;j++){
+  tick({sprint:true,x:p.z>5.56?-seite:0,z:p.z<5.88?1:0,slowPress:j===0})
+  assert.equal(p.hp+p.armor,leben)
+ }
+ assert.deepEqual(warnung,[13,14])
+ assert(Math.abs(p.x-(29+seite*3.2))<.08&&Math.abs(p.z-5.9)<.21)
+ assert(!clear(s,eyes(p),{x:29+seite*4,y:11.5,z:12}))
+ assert.equal(s.energy,strom)
+ assert.equal(s.stats.shots,abgaben)
+ const abstand=s.t-s.liftExitAt
+ assert(abstand>=0&&abstand<.9,'Sichere Ausstiegszeit '+abstand)
+ if(art==='leer'){
+  assert.equal(current(s.w).mag,0)
+  tick({reload:true})
+  assert(s.w.reload)
+ }
+ for(let n=0;n<430&&s.w.reload;n++)tick({})
+ assert(!s.w.reload)
+ assert.equal(current(s.w).mag,GUNS[current(s.w).id].cap)
+ const g=current(s.w),voll=g.mag,kills=s.stats.kills,köpfe=s.stats.heads
+ tick({slowPress:true})
+ assert(focusLeft(s)>0)
+ assert.equal(s.energy,strom-100)
+ const gesundheit=wachen.map(e=>e.hp)
+ for(let n=0;n<750&&wachen.every((e,k)=>e.hp===gesundheit[k]);n++){
+  if(seite*(p.x-29)>.4){tick({x:seite,sprint:true});continue}
+  const a=eyes(p),ziel=wachen.find(e=>!e.shield&&clear(s,a,eyes(e)))
+  if(!ziel){tick({x:p.x<29?-1:0,z:p.z<7.2?.41:0});continue}
+  const b=eyes(ziel),frei=g.mag>0&&s.w.aim>.94&&s.t>=g.fireAt
+  tick({aim:true,dx:angle(face(p,b)-p.yaw),dy:Math.atan2(b.y-a.y,dist(p,b))-p.pitch,
+   fire:frei,pressed:frei})
+ }
+ assert.equal(s.mode,'play')
+ assert(s.stats.shots>abgaben&&wachen.some((e,k)=>e.hp<gesundheit[k]),g.id+' · kein wirksames Feuer nach dem Ausstieg')
+ assert.equal(s.stats.shots-abgaben,voll-g.mag)
+ assert.equal(s.energy,Math.min(200,strom-100+25*(s.stats.kills-kills+s.stats.heads-köpfe)))
+ return abstand
+}
+
 function run(id,reverse=false){
  let s=newGame(false,id)
  const frames=[],cuts=[]
@@ -195,7 +310,7 @@ function run(id,reverse=false){
   assert.notEqual(e.type,'save','Kampagne nicht überschreiben')
  }
  function advance(i={}){
-  if(process.argv[3]==='--out')frames.push(i)
+  if(process.argv[3]==='--out'||liftwaffen&&id==='tower'&&!reverse&&!s.flags.riding)frames.push(i)
   if(focused&&id==='tower'&&s.mode==='play'&&s.t>s.openAt&&!focusLeft(s)&&s.t>lastEnd+.18&&
      activations<3&&s.energy>=100&&!i.use)i.slowPress=true
   drive.start(s);step(s,i,dt,emit);drive.end(s);tick++
@@ -413,6 +528,7 @@ function run(id,reverse=false){
    if(restricted)drive.ausrichten(s,advance,()=>point(assignmentPoint(s,key)))
    else aim()
    assert.equal(focus(s)?.key,key,JSON.stringify([s.p,b,focus(s)]))
+   if(key==='lift'&&liftwaffen&&!reverse)pruefeLiftwaffen(frames)
    if(key==='crane'){
     const vorher=s.enemies.filter(e=>[2,23].includes(e.slot))
     const pos=()=>vorher.map(e=>[e.slot,e.x.toFixed(2),e.z.toFixed(2),e.hp,e.state,e.kaiZiel?.x])
@@ -472,6 +588,11 @@ function run(id,reverse=false){
  assert.equal(s.mode,'report');assert.ok(shots>0||s.stats.shots>0)
  measure(s,id+(reverse?' rückwärts':' direkt'))
  console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',difficulty,restricted?'Sichtprofil':unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s',s.stats.kills+' Gegner',drive.report(s),s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
+}
+if(liftwaffen){
+ const speicher=new Map()
+ globalThis.localStorage={getItem:key=>speicher.get(key)??null,setItem:(key,v)=>speicher.set(key,v)}
+ assert(prefer(difficulty))
 }
 const campaign=newGame()
 campaign.p.hp=67

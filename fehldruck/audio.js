@@ -3,6 +3,7 @@ import {focusLeft} from './fokus.js'
 import {reverberator,speakerEQ} from './audio/raum.js'
 import {createPulse,intensity,vitals,pressureNotes} from './audio/puls.js'
 import {installSpecial} from './sonderklang.js'
+import {dampedKey,installArsenal} from './arsenalklang.js'
 import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
 import {stimmen} from './audio/stimmen.js'
@@ -26,10 +27,10 @@ const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76
   secretOpen:.83,rearmGun:.77,throughWood:.69,throughPaper:.54}
 const impacts=new Set(['gunDrop','paintHit','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
-const softShots={flare:.56,rivet:.72,air:.19,shield:.31,baton:.21,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
+const softShots={gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,air:.19,shield:.31,baton:.21,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
 const alternate={flare:'flareAlt',rivet:'rivetAlt',air:'airAlt',shield:'shieldAlt',baton:'batonAlt',double:'both',nail:'pressure',paint:'spray',bar:'heave'}
 const frameRates={switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
-const frameBass={lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
+const frameBass={gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
 const frameRate=id=>frameBass[id]??1
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
@@ -127,7 +128,7 @@ export function createAudio() {
       for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
-      installSpecial(ctx,clips);installNight(ctx,clips)
+      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips)
       bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
       bus.ear.connect(bus.effects)
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
@@ -272,20 +273,24 @@ export function createAudio() {
     earlyGain=1+.19*(left+right)
     hall.update(place,left+right)
   }
-  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load) {
+  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer) {
     if(reading(state))return false
-    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load)))return false
+    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer)))return false
     const own=!pos,base=id==='shotgun'?'pump':id
     const special=base==='mp'&&variant==='kurier'||base==='rifle'&&variant==='prisma'
-    const key=special?variant:base==='pistol'&&silent?'quiet':alt&&alternate[base]||base
+    // Leuchtspur, Kurier und abnehmbarer Dämpfer teilen genau einen
+    // Pegelweg. Die mechanische Ladungsmarkierung bleibt unabhängig hörbar.
+    const quiet=!special&&(silencer??(silent&&load!=='soft'))&&dampedKey(base)
+    const key=special?variant:quiet||alt&&alternate[base]||base
     const take=choose(counters,key)
-    const light=load==='soft',roomSend=(softShots[key]??1)*(light?.38:1)
-    const a=spatial(pos,15),level=own?(light?.58:.91):.76*a.volume
+    const damped=!!quiet||key==='kurier',light=!damped&&load==='soft'
+    const roomSend=damped?(key==='kurier'?.21:.18):(softShots[key]??1)*(light?.38:1)
+    const a=spatial(pos,15),level=own?(damped?.54:light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
     // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
     const lane=own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
-    const pan=own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
-    const v=sound(take,own?'effects':'foley',level,own?10:5,now,light?.942:1,pan,own?(light?4530:18000):Math.min(a.lp,9100),own?1:.72)
+    const pan=own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
+    const v=sound(take,own?'effects':'foley',level,own?10:5,now,light?.942:1,pan,own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),own?1:.72)
     if(!v)return false
     // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
     // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.
@@ -308,6 +313,11 @@ export function createAudio() {
         const tail=sound(take,'space',send*.27,0,v.start+delay*3.37,.86,.32,lp*.41,.61)
         if(tail)tail.trigger=v.start
       }
+    }
+    if(own&&base==='m82'){
+      // Hinter der ersten Reflexion folgt eine dunklere zweite Antwort.
+      const echo=sound(take,'space',send*.61,1,v.start+.173+delay*1.62,.81,-.32,1680,.76)
+      if(echo)echo.trigger=v.start
     }
     if(own&&(load==='hard'||load==='soft')){
       const hard=load==='hard'

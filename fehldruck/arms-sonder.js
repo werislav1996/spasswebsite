@@ -154,7 +154,21 @@ function air(a,{ironSights}){
   for(let j=0;j<6;j++)barrel(flare,j===5?brass:indigo,0,-12*j,37+j*6,14);
   barrel(flare,coal,0,-68,60,4);ring(flare,nickel,0,0,-70,57,2);
   barrel(flare,K,0,-72,48,3);
-  for(let j=-2;j<=2;j++)box(flare,steel,j*14,0,-76,4,91-Math.abs(j)*9,7);
+  // Die Schlitze geben beim breiten Impuls den ganzen Trichter frei.
+  // Im Einzelbetrieb sitzt die weiche Kugel in der mittleren Führung.
+  for(const j of [-3,-2,2,3])box(flare,steel,j*13,0,-76,4,100-Math.abs(j)*12,7);
+  ring(flare,steel,0,0,-76,22,3);
+  const ball=a.foam=part(flare,'Schaumkugel',0,0,-64);
+  oval(ball,white,0,0,0,19,19,16);
+  ring(ball,blue,0,0,-8,16,2);
+  const piston=a.piston=part(g,'Druckschieber',0,21,-159);
+  barrel(piston,coal,0,0,37,57);
+  for(const i of [-1,1]){
+    barrel(piston,brass,0,i*22,38,7);
+    box(piston,steel,i*38,3,0,5,20,38);
+    box(piston,sea,i*41,4,0,3,9,26);
+  }
+  for(let j=-1;j<=1;j++)box(piston,blue,0,37,j*9,18,4,4);
   for(const s of [-1,1]){
     const x=s*38;
     rod(g,brass,[x,9,10],[x,9,-188],6);
@@ -273,7 +287,10 @@ export function toolPose(a,g,w,t,v){
     a.cells.forEach((m,j)=>{m.visible=j<n;});
     if(air){
       a.needle.rotation.z=2.2-4.4*n/capacity+.37*pulse(age,.009,.042,.088,.191);
-      a.valve.position.z=-260+27*pulse(age,.01,.065,.094,.253);
+      const recoil=pulse(age,.01,.065,.094,.253);
+      a.foam.visible=!g.alt&&!!g.mag&&age>.177;
+      a.piston.position.z=-159+24*recoil+13*probe;
+      a.valve.position.z=-260+(g.alt?27:14)*recoil;
       a.valve.rotation.z=(g.alt?.48:0)+.32*twist;
     }else{
       const extend=Math.max(view.strike?pulse(view.u,.12,.296,.45,.94):0,probe*.72);

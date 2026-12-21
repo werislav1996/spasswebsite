@@ -1,0 +1,116 @@
+/* Setzkasten über derselben 3D-Szene. Die Fäden beginnen an den Bauteilen. */
+#game[inert]{visibility:hidden}
+#montage{--rand:max(2.8vw,18px,env(safe-area-inset-left),env(safe-area-inset-right));--hoch:max(3.7vh,14px,env(safe-area-inset-top));--fuss:max(3.5vh,12px,env(safe-area-inset-bottom));--schild:clamp(148px,16vw,244px);--linie:#fbf5da9c;--druck:#181b1bdd;position:fixed;inset:0;z-index:12;isolation:isolate;color:var(--paper);background:linear-gradient(#0a0e1199,transparent 24%,transparent 62%,#0a0d11bc);font-family:Text,sans-serif;cursor:default}
+#montage header{position:absolute;left:var(--rand);right:var(--rand);top:var(--hoch);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#montage header small{display:inline-block;line-height:1.5;letter-spacing:.115em;font-size:clamp(10px,1vw,15px);border-top:3px solid;padding-top:2px}
+#montage header b{color:var(--mint)}
+#montage h2{font-size:clamp(29px,4.6vh,56px);line-height:1.01;text-shadow:0 2px 6px #000;letter-spacing:.008em}
+#montage output{white-space:nowrap;font:clamp(24px,4.5vh,45px)/1 Block;font-variant-numeric:tabular-nums;border-right:5px solid var(--red);padding:0 .32em 0 0}
+#montage .faden{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(1px 1px 1px #111)}
+#montage .faden g{color:#f9f4dba6}
+#montage .faden g.aktiv{color:var(--mint);stroke-width:2}
+#montage .faden path{fill:none;stroke:currentColor}
+#montage .faden circle{fill:var(--ink);stroke:currentColor}
+#montage .teile,#montage .faden,#montage .wahl{transition:opacity .14s;opacity:0}
+#montage.bereit .teile,#montage.bereit .faden,#montage.bereit .wahl{opacity:1}
+#montage button{border-radius:0;outline-offset:3px;touch-action:manipulation}
+#montage .teile button{position:absolute;display:flex;align-items:center;gap:.47em;padding:.48em .65em;min-height:52px;width:var(--schild);background:var(--druck);box-shadow:inset 3px 0 #f4f0dfaa;border-block:1px solid #f4f0df3d;text-align:left;font:clamp(16px,1.36vw,23px)/1.04 Block,sans-serif}
+#montage .teile [data-part=optic],#montage .teile [data-part=zoom]{top:14%;left:50%;translate:-50%}
+#montage [data-part=laser],#montage [data-part=silencer]{left:var(--rand)}
+#montage [data-part=akimbo],#montage [data-part=fireMode]{right:var(--rand)}
+#montage.links [data-part=laser],#montage.links [data-part=silencer]{right:var(--rand);left:auto}
+#montage.links [data-part=akimbo],#montage.links [data-part=fireMode]{left:var(--rand);right:auto}
+#montage [data-part=silencer]{top:29%}
+#montage [data-part=laser]{top:54%}
+#montage [data-part=fireMode]{top:32%}
+#montage [data-part=akimbo]{top:57%}
+#montage .teile svg{width:1.45em;height:1.45em;flex:none;stroke:currentColor;fill:none;stroke-width:1.55}
+#montage .teile strong{font-weight:400}
+#montage button small{display:block;font-size:clamp(10px,.87vw,13px);letter-spacing:.08em;line-height:1.4}
+#montage .teile button.changed:after{content:"";position:absolute;top:0;right:0;border:6px solid transparent;border-right-color:var(--red);border-top-color:var(--red)}
+#montage .teile button[aria-pressed=true]{background:var(--mint)!important;color:var(--ink)!important;box-shadow:3px 4px #121315;border-color:var(--mint)}
+#montage .wahl{position:absolute;bottom:calc(var(--fuss) + clamp(56px,8.4vh,96px));left:50%;translate:-50%;width:min(840px,83%);text-align:center}
+#montage .optionen{display:flex;justify-content:center;align-items:stretch;gap:4px}
+#montage .optionen button{font-size:clamp(17px,1.55vw,25px);min-height:50px;text-align:left;background:#101415ed;border-top:3px solid #e7e6de7d;flex:1 1 0;max-width:216px;padding:.36em .66em}
+#montage .optionen button[aria-pressed=true]{background-color:var(--paper)!important;color:var(--ink)!important;border-top-color:var(--red);background-image:radial-gradient(#322e241c .65px,transparent .8px);background-size:4px 4px}
+#montage .optionen button:disabled{background:#141616d9!important;color:#d7cdbb!important;cursor:default}
+#montage .optionen small{margin-top:.25em;font-size:clamp(10px,.78vw,13px);letter-spacing:.05em}
+#montage .wahl p{font:600 clamp(12px,1.05vw,17px)/1.34 Text,sans-serif;margin:.55em auto 0;text-shadow:0 1px 3px #000}
+#montage footer{position:absolute;bottom:var(--fuss);left:var(--rand);right:var(--rand);border-top:1px solid var(--linie);padding-top:1vh;display:flex;gap:1em;align-items:center;justify-content:space-between}
+#montage footer button{border:1px solid #f4f0dfad;min-height:43px;display:inline-flex;align-items:center;justify-content:center;gap:.62em;font-size:clamp(17px,2.5vh,25px);line-height:1;padding:.42em .75em}
+#montage footer [data-action=ok]{background:var(--red);border-color:var(--red);color:white}
+#montage footer kbd{font:bold .7em/1.2 monospace;padding:.1em .28em;border:1px solid}
+#montage footer span{font-size:clamp(11px,1vw,15px)}
+#montage.hoch{--rand:max(12px,env(safe-area-inset-left));--schild:calc(50% - var(--rand) - 3px)}
+#montage.hoch output{font-size:clamp(18px,6.2vw,32px)}
+#montage.hoch header small{letter-spacing:0;font-size:10px}
+#montage.hoch h2{font-size:clamp(19px,7vw,36px)}
+#montage.hoch .teile button{font-size:clamp(14px,4.1vw,20px);min-height:46px;gap:6px;padding:.3em .46em}
+#montage.hoch .teile [data-part=optic],#montage.hoch .teile [data-part=zoom]{top:15%;width:min(50%,210px)}
+#montage.hoch [data-part=silencer],#montage.hoch [data-part=fireMode]{top:24%}
+#montage.hoch [data-part=laser],#montage.hoch [data-part=akimbo]{top:59%}
+#montage.hoch .wahl{width:calc(100% - var(--rand)*2);bottom:calc(var(--fuss) + 62px)}
+#montage.hoch .optionen button{padding:.4em .38em;font-size:clamp(14px,3.9vw,19px);text-align:center;overflow-wrap:anywhere}
+#montage.hoch .optionen small{font-size:9px;letter-spacing:0}
+#montage.hoch .wahl p{min-height:2.7em}
+#montage.hoch footer span{display:none}
+#montage.hoch footer button{flex:1 1 0}
+@media(max-height:660px) and (min-aspect-ratio:91/100){
+ #montage{--rand:max(14px,2vw,env(safe-area-inset-left),env(safe-area-inset-right));--hoch:max(8px,env(safe-area-inset-top));--fuss:max(6px,env(safe-area-inset-bottom));--schild:clamp(122px,17vw,180px)}
+ #montage .teile button{font-size:15px;gap:5px;padding:.35em .5em;min-height:43px}
+ #montage .teile svg{width:1.16em}
+ #montage .teile [data-part=optic],#montage .teile [data-part=zoom]{top:5%}
+ #montage .wahl{bottom:var(--fuss);width:min(62%,640px)}
+ #montage .optionen button{padding:.28em .44em;font-size:15px;text-align:center;min-height:43px}
+ #montage .optionen small{font-size:9px;letter-spacing:0}
+ #montage .wahl p{margin-top:.3em;font-size:11px}
+ #montage footer{border:0;padding:0;pointer-events:none}
+ #montage footer button{padding:.4em .7em;font-size:16px;pointer-events:auto}
+ #montage footer span,#montage footer kbd{display:none}
+ #montage [data-part=akimbo]{top:56%}
+ #montage h2{font-size:24px}
+}
+@media(max-height:695px) and (max-aspect-ratio:91/100){
+ #montage.hoch .teile [data-part=optic]{top:12%}
+ #montage.hoch [data-part=silencer],#montage.hoch [data-part=fireMode]{top:21%}
+ #montage.hoch [data-part=laser],#montage.hoch [data-part=akimbo]{top:55%}
+ #montage footer kbd{display:none}
+ #montage.hoch .wahl p{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#montage *{transition:none!important}}
+#benchParts{display:grid;gap:6px}
+#ammo i{padding:.07em .32em;font:inherit;border:1px solid #f4f0df73}
+#ammo i.leer{opacity:.53}
+#ammo i.aktiv{background:var(--mint);color:var(--ink)}
+#ammo .zubehoer{color:var(--mint);font-size:clamp(10px,1.4vh,16px);max-width:26em;white-space:normal}
+#ammo em{color:var(--mint);font-size:.5em;font-style:normal}
+.touch #ammo .zubehoer{font-size:9px;max-width:36vw}
+#touch #umbauen{right:calc(100% + 11px);bottom:36%;min-height:48px;width:max-content;min-width:130px;height:auto;padding:.5em .7em;background:var(--mint)!important;border:0;border-radius:0;box-shadow:3px 4px 0 #0b1015;color:var(--ink);font:clamp(19px,6cqw,26px)/1 Block;transform:rotate(-2deg)}
+#touch #umbauen.on{background:var(--paper)!important}
+#waffengruppen{position:absolute;display:flex;align-items:center;justify-content:space-between;gap:6px;right:calc(max(6vmin,env(safe-area-inset-right)) + min(88vmin,442px) + 11px);bottom:58%;min-height:50px;background:#111415ed}
+#touch #waffengruppen button{position:static;min-width:44px;min-height:45px;border-radius:0;color:var(--mint);font:32px Block}
+#waffengruppen div{font:clamp(16px,2vw,22px) Block;text-transform:uppercase;text-align:center}
+#waffengruppen small{display:block}
+#touch #dial #sectors text{font-size:4px}
+#touch #dial #sectors .count{font-size:3.5px}
+@media(orientation:portrait),(max-aspect-ratio:3/2){
+ #weaponWheel #dial{right:50%;translate:50% 0;bottom:6%;width:min(88vw,65dvh,442px)}
+ #touch #dial #inspect,#touch #dial #umbauen{bottom:calc(100% + 12px);translate:none;right:51%;width:48%;min-width:0;min-height:48px;transform:none;font-size:18px}
+ #touch #dial #umbauen{right:1%}
+ #touch #dial #inspect small{font-size:10px}
+ #waffengruppen{right:50%;translate:50% 0;bottom:calc(6% + min(88vw,65dvh,442px) + 78px);width:min(86vw,410px)}
+}
+@media(max-height:480px) and (max-aspect-ratio:3/2){
+ #weaponWheel #dial{width:min(79vw,56dvh)}
+ #waffengruppen{bottom:calc(6% + min(79vw,56dvh) + 78px)}
+}
+
+#touch [data-key=umbau]{right:calc(var(--r) + 4.6*var(--gap));bottom:var(--d);color:var(--mint);border:2px dashed currentColor}
+#layoutBar .layoutTools{flex-wrap:wrap}
+#layoutBar #dragHint{flex-basis:100%;text-align:center}
+@media(max-width:400px){#layoutBar input[type=range]{width:61px}#layoutBar label{font-size:12px}}
+@media(min-height:696px){
+ #montage.hoch.paar .teile [data-part=optic]{top:12%}
+ #montage.hoch.paar [data-part=silencer],#montage.hoch.paar [data-part=fireMode]{top:20%}
+ #montage.hoch.paar [data-part=laser],#montage.hoch.paar [data-part=akimbo]{top:62%}
+}

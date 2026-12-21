@@ -1,0 +1,316 @@
+// Die gleiche 120-Hz-Uhr wie im Spiel. Keine Abhängigkeit von einer WebGL-Szene.
+import assert from 'node:assert/strict'
+import {GUNS,VARIANTS,makeGun,createWeapons,current,weaponSpec,commitConfig,
+        updateWeapons,pickup,select,applyDefault,fitVariant,cancelReload,muzzle,muzzleBlocked,laserRay,zoom,supplies} from '../weapons.js'
+import {config,validConfig,setConfig,upgradeGun,groups,slotIndex,slotNumber,fitsSlot,targetSlot,canPair} from '../ausruestung.js'
+import {newGame} from '../mission.js'
+import {restore} from '../save.js'
+import {stand,eyes,vec,wall} from '../space.js'
+const dt=1/120
+const anzahl=g=>g.mag+g.left+g.reserve
+const schuss=e=>e.type==='shot'
+function pruefstand(id='pistol',welt=false){
+ const s=welt?newGame():{p:{x:0,y:0,z:0,pitch:0,yaw:0,eye:1.65},w:createWeapons()}
+ s.t=s.uiTime=3
+ const {w}=s
+ if(id!=='pistol')pickup(w,makeGun(id),2)
+ const g=current(w),protokoll=[]
+ const emit=e=>protokoll.push(e)
+ const weiter=(n=1,i={})=>{
+  for(let j=0;j<n;j++){s.t+=dt;s.uiTime=s.t;updateWeapons(s,i,dt,emit)}
+ }
+ const uebernehmen=q=>commitConfig(w,{...config(g),...q},s.t,emit)
+ const montieren=q=>{
+  assert(uebernehmen(q),id+' Umbau '+JSON.stringify(q))
+  weiter(160)
+  assert(!w.install)
+ }
+ weiter()
+ return {s,w,g,protokoll,weiter,uebernehmen,montieren,schuesse:()=>protokoll.filter(schuss)}
+}
+
+// Die Menüs liefern zulässige Kombinationen und schliessen Integralteile
+// aus. Jede tatsächlich auswählbare Kombination läuft durch die Mechanik.
+let kombinationen=0
+for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
+ const varianten=[null,...Object.keys(VARIANTS).filter(k=>VARIANTS[k].id===id)]
+ for(const v of varianten){
+  const g=makeGun(id),optionen=groups(g,v)
+  let möglich=[config(g)]
+  for(const {key,options} of optionen){
+   assert(options.length>1&&options.some(q=>!q.disabled))
+   möglich=möglich.flatMap(c=>options.filter(q=>!q.disabled).map(q=>({...c,[key]:q.value})))
+  }
+  for(const c of möglich){
+   const r=pruefstand(id);r.w.variant=v
+   assert(validConfig(r.g,v,c))
+   const start=anzahl(r.g)
+   assert(commitConfig(r.w,c,r.s.t))
+   r.weiter(150)
+   assert.deepEqual(config(r.g),c)
+   assert.equal(anzahl(r.g),start)
+   const laden=structuredClone(r.g)
+   assert.deepEqual(JSON.parse(JSON.stringify(laden)),laden)
+   assert(weaponSpec(r.w).ads>0)
+   r.weiter(1,{pressed:true});r.weiter(40)
+   const a=r.schuesse()[0]
+   assert(a,id+' fehlender Schuss')
+   assert.equal(a.owner,'player')
+   for(const key of Object.keys(c))assert.equal(a[key],key==='silencer'&&v==='kurier'?true:c[key])
+   assert.equal(a.variant,v)
+   assert(Math.abs(Math.hypot(...Object.values(a.direction))-1)<1e-7)
+   kombinationen++
+  }
+  for(const bad of [{laser:'ja'},{silencer:0},{akimbo:0},{grip:'weight'},{fireMode:'Dauer'},{optic:'dot2'},{zoom:2}]){
+   const c={...config(g),...bad}
+   assert(!validConfig(g,v,c))
+   const w=createWeapons()
+   w.slots[0]=makeGun(id);w.variant=v
+   const vorher=structuredClone(w)
+   assert(!commitConfig(w,c,2));assert.deepEqual(w,vorher)
+  }
+ }
+}
+for(const [id,v] of [['mp','kurier'],['pistol','match'],['carbine','sturm']]){
+ const g=makeGun(id)
+ assert(!validConfig(g,v,{...config(g),silencer:true}))
+ assert.equal(groups(g,v).find(row=>row.key==='silencer').options[1].disabled,'Durch Umbau belegt')
+}
+{
+ const s=newGame(),g=s.items.mp
+ setConfig(g,{...config(g),silencer:true,optic:'holo'})
+ const vorher=structuredClone(g)
+ assert(fitVariant(s.w,'kurier',s))
+ assert.deepEqual(g,{...vorher,silencer:false})
+ assert(restore(JSON.stringify(s)),'Kurier belegt die Mündung auch an der abgelegten Lettern')
+}
+assert(!validConfig({id:'mp'},'prisma',config({id:'mp'})))
+assert(!validConfig({id:'mp'},'constructor',config({id:'mp'})))
+assert(!validConfig({id:'mp'},['kurier'],config({id:'mp',silencer:true})))
+assert(!validConfig({id:'dual'},null,config({id:'dual'})))
+for(const id of Object.keys(GUNS)){
+ assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi'].includes(id))
+ assert.equal(fitsSlot(id,0),canPair(id)||id==='taser')
+ assert.equal(fitsSlot(id,2),!['pistol','dual','compact','taser','revolver'].includes(id))
+ assert.equal(fitsSlot(id,1),fitsSlot(id,2))
+ assert(!fitsSlot(id,3))
+}
+for(const i of [1,2,3])assert.equal(slotNumber(slotIndex(i)),i)
+assert(!fitsSlot('unknown',1))
+{
+ const w=createWeapons()
+ assert.equal(targetSlot(w,'mp'),1)
+ assert.equal(targetSlot(w,'mp',2),2)
+ pickup(w,makeGun('rocket'),0)
+ assert.equal(targetSlot(w,'mp',0),2)
+ pickup(w,makeGun('gl'),0)
+ assert.equal(targetSlot(w,'mp5',0),0)
+ const begin=w.slots.map(anzahl)
+ supplies(w)
+ assert.deepEqual(w.slots.slice(1).map(anzahl),begin.slice(1),'Keine Werfermunition aus Kisten')
+}
+
+// Bei 69 Prozent des Montagegriffs rastet links das echte Magazin ein.
+// Die verschiedenen Ladevarianten sind auch beim Rücktausch unterscheidbar.
+for(const id of ['pistol','mp','mp5','uzi','compact','revolver']){
+ const r=pruefstand(id,id==='pistol'),{g,w}=r,cap=GUNS[id].cap
+ Object.assign(g,{mag:Math.min(cap,7),reserve:cap+5})
+ const rechts=g.mag
+ const q={...config(g),akimbo:true}
+ assert(r.uebernehmen(q))
+ const beginn=structuredClone(w)
+ assert(!r.uebernehmen(q));assert.deepEqual(w,beginn)
+ r.weiter(Math.floor(.69*w.install.duration/dt))
+ assert.deepEqual([g.mag,g.left,g.reserve],[rechts,0,cap+5])
+ assert(!g.leftLoaded)
+ if(id==='pistol')assert(restore(JSON.stringify(r.s)),'Vor erstem Einrasten fortsetzbar')
+ r.weiter()
+ assert.deepEqual([g.mag,g.left,g.reserve],[rechts,cap,5])
+ assert(g.leftLoaded)
+ if(id==='pistol')assert(restore(JSON.stringify(r.s)),'Nach Einrasten fortsetzbar')
+ r.weiter(80)
+ r.weiter(1,{inspect:true});r.weiter(330)
+ assert.deepEqual(r.protokoll.filter(e=>e.inspection).map(e=>e.hand),['R','L','R'])
+ for(let j=0;j<3;j++){r.weiter(1,{pressed:true});r.weiter(58)}
+ assert.deepEqual(r.schuesse().map(a=>a.hand),['R','L','R'])
+ assert.deepEqual([g.mag,g.left,g.reserve],[rechts-2,cap-1,5])
+ assert.equal(anzahl(g),rechts+cap+2)
+ if(id==='pistol')assert.deepEqual([g.mag,g.left,g.reserve],[5,11,5])
+ r.montieren({akimbo:false})
+ assert.equal(g.left,cap-1)
+ r.montieren({akimbo:true})
+ const vor=structuredClone(g)
+ // Auch ein existierendes Paar auf einem MP-Hauptplatz muss zurückkehren.
+ const wechsel=w.slot===0?'taser':'rocket',ziel=w.slot
+ if(ziel){
+  while(w.slots.includes(null))pickup(w,makeGun('bow'),r.s.t)
+  select(w,ziel,r.s.t)
+ }
+ const alt=pickup(w,makeGun(wechsel),r.s.t,ziel)
+ assert.deepEqual(alt,vor)
+ assert.equal(current(w).id,wechsel)
+ const weg=pickup(w,alt,r.s.t,ziel)
+ assert.equal(weg.id,wechsel)
+ assert.deepEqual(current(w),vor)
+ assert(select(w,ziel,r.s.t))
+ assert.deepEqual(current(w),vor)
+}
+for(const id of ['pistol','mp5','revolver']){
+ const r=pruefstand(id),{g,w}=r
+ g.mag=0;g.reserve=1
+ r.montieren({akimbo:true})
+ assert.deepEqual([g.mag,g.left,g.reserve],[0,1,0])
+ r.montieren({akimbo:false})
+ r.weiter(1,{reload:true})
+ assert(w.reload)
+ r.weiter(280)
+ assert.deepEqual([g.mag,g.left,g.reserve],[1,0,0])
+ g.reserve=7
+ r.montieren({akimbo:true})
+ assert.deepEqual([g.mag,g.left,g.reserve],[1,0,7])
+ r.weiter(1,{pressed:true})
+ assert.equal(r.schuesse()[0].hand,'R')
+ g.reserve=0
+ r.weiter(90)
+ r.weiter(1,{pressed:true})
+ assert(!w.reload && r.schuesse().length===1)
+}
+{
+ const r=pruefstand('mp5'),{w,g}=r
+ const preset={...config(g),optic:'holo',laser:'on',fireMode:'single',silencer:true,akimbo:true}
+ w.mods={mp5:{config:structuredClone(preset)}}
+ applyDefault(w,g)
+ assert.equal(g.left,0)
+ r.weiter(105)
+ assert.equal(g.left,30)
+ r.montieren({akimbo:false})
+ assert.equal(g.optic,'holo')
+ const before=structuredClone(config(g))
+ r.weiter(1,{alt:true});r.weiter(22)
+ assert.deepEqual(config(g),{...before,fireMode:'auto'})
+ assert.deepEqual(w.mods.mp5.config,preset)
+ r.weiter(1,{pressed:true});r.weiter(55)
+ const erste=structuredClone(r.schuesse()[0])
+ r.montieren({laser:'off',silencer:false,optic:'iron'})
+ assert.deepEqual(r.schuesse()[0],erste)
+ assert.equal(erste.laser,'on');assert(erste.silent)
+}
+for(const id of ['carbine','sg550','akm']){
+ const r=pruefstand(id)
+ r.montieren({optic:'prism'})
+ r.weiter(90,{aim:true})
+ assert.equal(zoom(r.w),4)
+ r.montieren({optic:'holo'})
+ r.weiter(90,{aim:true});assert.equal(zoom(r.w),1)
+}
+{
+ const r=pruefstand('m82')
+ r.weiter(98,{aim:true});assert.equal(zoom(r.w),4)
+ r.weiter(1,{alt:true,aim:true});r.weiter(75,{aim:true})
+ assert.equal(zoom(r.w),8);assert.equal(r.w.focus,1)
+ r.weiter(1,{pressed:true,aim:true});r.weiter(91,{aim:true})
+ assert.equal(r.protokoll.filter(e=>e.type==='case').length,1)
+ assert.deepEqual(r.protokoll.filter(e=>e.type==='mechanic'&&e.action.startsWith('bolt')).map(e=>e.action),['boltBack','boltForward'])
+}
+{
+ const hip=pruefstand('mp5'),licht=pruefstand('mp5')
+ licht.montieren({laser:'on',silencer:true})
+ for(const r of [hip,licht])r.weiter(1,{pressed:true})
+ assert(licht.schuesse()[0].spread<hip.schuesse()[0].spread)
+ assert(licht.schuesse()[0].origin.z<hip.schuesse()[0].origin.z)
+ assert(!hip.schuesse()[0].silent&&licht.schuesse()[0].silent)
+ const ray=laserRay(licht.s)
+ assert(ray.origin.z>muzzle(licht.s).z&&ray.origin.x<muzzle(licht.s).x)
+}
+// Der reale westliche Rahmen der Logentür blockiert nur die linke Mündung.
+{
+ const r=pruefstand('pistol',true),{s,g}=r
+ Object.assign(s.p,{x:8.14,y:0,z:60,yaw:0,pitch:0,eye:1.65})
+ assert(stand(s,s.p.x,0,s.p.z))
+ assert(!wall(s,eyes(s.p),vec(0),2).body)
+ r.montieren({akimbo:true})
+ assert(muzzleBlocked(s,'L'));assert(!muzzleBlocked(s,'R'))
+ g.turn='L'
+ r.weiter(1,{pressed:true})
+ assert.equal(r.schuesse()[0].hand,'R')
+ assert.deepEqual([g.mag,g.left],[11,12])
+}
+
+{
+ const r=pruefstand('mp',true),{s,g}=r
+ Object.assign(s.p,{x:8.14,y:0,z:60,yaw:0,pitch:0,eye:1.65})
+ r.montieren({akimbo:true,fireMode:'burst'})
+ assert(muzzleBlocked(s,'L'));assert(!muzzleBlocked(s,'R'))
+ r.weiter(1,{pressed:true});r.weiter(80)
+ assert.deepEqual(r.schuesse().map(e=>e.hand),['R','R','R'])
+ assert.deepEqual([g.mag,g.left],[27,30])
+ assert(!r.protokoll.some(e=>e.text==='Mündung versperrt'))
+}
+// Bei Doppelführung jede Entnahme, jeden Auswurf und beide Ladesperren
+// einzeln unterbrechen. Zählen dürfen nur bereits verriegelte Magazine.
+let schnitte=0
+for(const id of ['pistol','mp','mp5','uzi','compact','revolver']){
+ for(const [rechts,links] of [[0,1],[1,0],[1,2],[0,0],[GUNS[id].cap,0]]){
+  function start(){
+   const r=pruefstand(id)
+   r.montieren({akimbo:true})
+   Object.assign(r.g,{mag:rechts,left:links,reserve:GUNS[id].cap*2})
+   if(id==='revolver'){r.g.spent=6-rechts;r.g.leftSpent=6-links}
+   r.weiter(1,{reload:true})
+   return r
+  }
+  const probe=start()
+  assert.deepEqual(probe.w.reload.hands,rechts===GUNS[id].cap?['L']:rechts&&!links?['L','R']:['R','L'])
+  for(const [t] of probe.w.reload.marks)for(const offset of [-1,1]){
+   const r=start(),vor=anzahl(r.g)
+   r.weiter(Math.floor(t/dt)+offset)
+   cancelReload(r.w)
+   assert.equal(anzahl(r.g),vor)
+   const zwischen=structuredClone(r.g)
+   r.weiter(410)
+   assert.deepEqual(r.g,zwischen)
+   r.weiter(1,{reload:true});r.weiter(465)
+   assert.deepEqual([r.g.mag,r.g.left],[GUNS[id].cap,GUNS[id].cap])
+   assert.equal(anzahl(r.g),vor)
+   if(id==='revolver'){
+    assert.equal(r.g.spent+r.g.leftSpent,0)
+    assert.equal(r.protokoll.filter(e=>e.type==='case').length,12-rechts-links)
+   }
+   schnitte++
+  }
+ }
+}
+// Identische Impulse pro Weltschritt, einschliesslich 144 Bildern und leerer
+// Reserve. Schuss, Auswurf, Streuung und Kontaktpunkte sind bildratenunabhängig.
+let folgen=0
+for(const id of ['pistol','compact','revolver','mp','mp5','uzi'])for(const mode of groups(makeGun(id),null).find(a=>a.key==='fireMode')?.options.map(q=>q.value)||['single']){
+ function folge(fps){
+  const r=pruefstand(id)
+  r.montieren({akimbo:true,fireMode:mode})
+  let tick=0
+  for(let f=0;f<7*fps;f++)while(tick<Math.floor((f+1)*120/fps)){
+    r.weiter(1,{fire:tick<315||tick>760,pressed:tick<315&&tick%47===0,reload:tick===335})
+    tick++
+  }
+  r.weiter(100) // Auch die zuletzt ausgelösten Auswürfe und Salven beenden.
+  return {g:r.g,ereignisse:r.protokoll}
+ }
+ const normal=folge(120)
+ for(const fps of [30,60,144])assert.deepEqual(folge(fps),normal,id+' '+mode+' bei '+fps)
+ const abgaben=normal.ereignisse.filter(schuss)
+ assert(abgaben.some(a=>a.hand==='L')&&abgaben.some(a=>a.hand==='R'))
+ assert.equal(normal.g.count,abgaben.length)
+ if(id!=='revolver')assert.equal(normal.ereignisse.filter(e=>e.type==='case').length,abgaben.length)
+ folgen++
+}
+for(const [id,alt,links,akimbo,modus] of [
+ ['dual',false,0,true,'single'],['pistol',true,4,false,'single'],['compact',true,0,false,'burst'],
+ ['mp',true,0,false,'burst'],['carbine',true,0,false,'auto'],['rifle',true,0,false,'single']]){
+ const g=upgradeGun({id,alt,left:links,silencer:id==='dual',fireAt:1},false,id==='pistol')
+ assert.equal(g.akimbo,akimbo)
+ assert.equal(g.fireMode,modus)
+ assert.equal(g.leftLoaded,['dual','pistol'].includes(id))
+ assert.equal(g.silencer,id==='pistol'||id==='dual')
+ assert.equal(g.zoom,+(id==='rifle'))
+}
+console.log(kombinationen+' legale Ausrüstungen, '+schnitte+' Abbrüche, '+folgen+' Paarfolgen in 30/60/120/144 Hz, Türrahmen, Archiv und Ladungsbilanz geprüft.')

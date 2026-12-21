@@ -1,14 +1,16 @@
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
 // einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
+import {config,setConfig,groups,validConfig} from './ausruestung.js'
+import {makeGun,profilwert} from './weapons.js'
 import {benchModel} from './arms.js'
 import {plateLight} from './arms-mesh.js'
 import {GUNS,VARIANTS,weaponSpec,variantFor,loads,takesLoad,cartridge,usesMagazine} from './weapons.js'
 import {profiles,saveProfiles} from './werkstatt-profil.js'
-import {collected,preferred,variants} from './progress.js'
+import {freigegeben,preferred,variants} from './progress.js'
 import {book} from './bilanz.js'
 
 const T=globalThis.THREE
-const ids=Object.keys(GUNS)
+const ids=Object.keys(GUNS).filter(id=>id!=='dual')
 const html=`
  <header><div><small>MORGENROT &nbsp; / &nbsp; MATERIALAUSGABE</small><h2 id="benchTitle">Werkstatt</h2></div>
    <button id="benchClose">Zurück</button></header>
@@ -35,6 +37,7 @@ const html=`
    </select></label>
    <label>Umbau<select id="benchVariant"></select></label>
    <label>Ladung<select id="benchLoad"></select></label>
+   <div id="benchParts"></div>
    <p id="benchNote"></p><p id="benchHandling"></p>
    <button id="benchReset">Dieses Modell zurücksetzen</button>
   </div>
@@ -122,9 +125,9 @@ function turntable(canvas,zoom,home,angle){
  home.onclick=reset;zoom.oninput=repaint
  new ResizeObserver(repaint).observe(canvas)
  return {
-  show(id,mods,fresh){
+  show(id,mods,fresh,exemplar){
    pivot.clear()
-   model=benchModel(id,mods)
+   model=benchModel(id,mods,exemplar.alt,false,exemplar)
    bounds.setFromObject(model).getCenter(size)
    model.position.sub(size);pivot.add(model);span=0
    canvas.dataset.model=id
@@ -134,7 +137,7 @@ function turntable(canvas,zoom,home,angle){
  }
 }
 
-export function attachBench(){
+export function attachBench(onclose){
  const link=document.createElement('link')
  link.rel='stylesheet';link.href=new URL('./werkstatt.css',import.meta.url);document.head.append(link)
  const open=document.createElement('button')
@@ -149,19 +152,40 @@ export function attachBench(){
  for(const id of ids)gun.add(new Option(GUNS[id].name,id))
  let mods={}
  function refresh(fresh=false){
-  const id=gun.value,g={id},p=mods[id]||{},global=preferred().variant
+  const id=gun.value,g=makeGun(id),p=mods[id]||{},global=preferred().variant
   const w={mods,variant:global,load:book.load}
-  const active=variantFor(w,g),spec=weaponSpec(w,g)
-  grip.value=p.grip||'factory'
+  const active=variantFor(w,g)
+  if(p.config)setConfig(g,validConfig(g,active,p.config)?p.config:{...p.config,silencer:false})
+  const spec=weaponSpec(w,g)
+  el('Parts').replaceChildren()
+  for(const row of groups(g,active)){
+   const lab=document.createElement('label'),sel=document.createElement('select')
+   lab.textContent=row.label;sel.dataset.part=row.key
+   for(const o of row.options){
+    const option=new Option(o.label+(o.disabled?' · '+o.disabled:''),String(o.value))
+    option.disabled=!!o.disabled;sel.add(option)
+   }
+   sel.value=String(g[row.key]);lab.append(sel);el('Parts').append(lab)
+   sel.onchange=()=>{
+    const value=row.options.find(o=>String(o.value)===sel.value&&!o.disabled)
+    if(!value)return
+    const c={...config(g),[row.key]:value.value}
+    if(!validConfig(g,active,c))return
+    ;(mods[id]??={}).config=c
+    store()
+    el('Parts').querySelector('[data-part='+row.key+']')?.focus({preventScroll:true})
+   }
+  }
+  const griff=profilwert(w,g,'grip')
+  grip.value=griff||'factory'
   variant.replaceChildren()
   const inherited=VARIANTS[global]?.id===id?VARIANTS[global].name:'Serie'
   variant.add(new Option('Vorgabe · '+inherited,'auto'))
   variant.add(new Option('Serie',''))
-  const finds=collected().length
   let count=0
   for(const [key,v] of Object.entries(VARIANTS)){
    if(v.id!==id)continue
-   const unlocked=book.found[key]||finds>=variants[key]
+   const unlocked=freigegeben(key)
    const option=new Option(v.name+(unlocked?'':variants[key]?' · ab '+variants[key]+' Funden':' · versteckt'),key)
    option.disabled=!unlocked;variant.add(option);count++
   }
@@ -170,11 +194,11 @@ export function attachBench(){
   load.parentElement.hidden=!takesLoad(id)
   load.replaceChildren(new Option('Vorgabe · '+loads[book.load][0],'auto'))
   for(const [key,[name]] of Object.entries(loads))load.add(new Option(name,key))
-  load.value=active==='prisma'?'hard':p.load||'auto'
+  load.value=active==='prisma'?'hard':profilwert(w,g,'load')||'auto'
   load.disabled=active==='prisma'
   const close=id==='bar'||id==='baton'
-  const gripHelp=p.grip==='weight'?(close?'Mehr Schaden, kürzere Reichweite.':'Ruhigerer Lauf, langsamer im Anschlag.'):
-   p.grip==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
+  const gripHelp=griff==='weight'?(close?'Mehr Schaden, kürzere Reichweite.':'Ruhigerer Lauf, langsamer im Anschlag.'):
+   griff==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
   el('Note').textContent=[gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?loads[cartridge(w,g)][1]:''].filter(Boolean).join(' ')
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
   el('Action').textContent=GUNS[id].hint
@@ -190,10 +214,11 @@ export function attachBench(){
     lever:'Beim Laden kannst du nach der ersten Patrone wieder schiessen.',
     revolver:'Sechs Kammern. Der Auswerferstern hebt die leeren Hülsen aus der Trommel.',
     double:'Zwei Patronen. Bei nur einer Ladung feuert auch im Doppelmodus ein einzelner Lauf.',
+    gl:'Beim Aufklappen wird die leere Hülse ausgeworfen.',rocket:'Schulterwerfer mit eigener Reserve.',taser:'Eine Kartusche verschiesst zwei Kontakte.',
     lmg:'Der Gurt führt 60 Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]
   el('Stats').innerHTML=printStats(id,spec)
-  el('Reset').disabled=!mods[id]
-  table.show(id,{...p,variant:active||''},fresh)
+  el('Reset').disabled=!mods[id]&&!(id==='pistol'&&mods.dual)
+  table.show(id,{...p,grip:griff,variant:active||''},fresh,g)
  }
  function store(){
   const ok=saveProfiles(mods)
@@ -202,17 +227,20 @@ export function attachBench(){
  }
  for(const [select,key] of [[variant,'variant'],[grip,'grip'],[load,'load']])select.onchange=()=>{
   const id=gun.value,p=(mods[id]??={})
+  if(key==='variant'&&select.value!=='auto'&&select.value&&!freigegeben(select.value)){refresh();return}
+  if(id==='pistol'&&mods.dual&&key!=='variant')delete mods.dual[key]
   if(select.value==='auto'||select.value==='factory')delete p[key];else p[key]=select.value
+  if(p.config&&!validConfig({id},variantFor({mods,variant:preferred().variant},{id}),p.config))p.config.silencer=false
   if(!Object.keys(p).length)delete mods[id]
   store()
  }
- el('Reset').onclick=()=>{delete mods[gun.value];store()}
+ el('Reset').onclick=()=>{delete mods[gun.value];if(gun.value==='pistol')delete mods.dual;store()}
  gun.onchange=()=>{status.textContent='';refresh(true)}
  box.onkeydown=e=>e.stopPropagation()
  el('Close').onclick=()=>box.close()
- box.onclose=()=>{table.hide();open.focus({preventScroll:true})}
+ box.onclose=()=>{table.hide();onclose?.();open.focus({preventScroll:true})}
  open.onclick=()=>{
-  mods=profiles();status.textContent=''
+  mods=profiles(freigegeben);status.textContent=''
   box.showModal();box.scrollTop=0;refresh(true)
  }
 }

@@ -10,8 +10,9 @@ export function touchLayout(controls,dialog){
  try{
   const data=JSON.parse(localStorage.getItem(key))
   for(const d of Object.keys(saved)){
-   const {size,mirror}=data?.[d]||{}
+   const {size,mirror,direct}=data?.[d]||{}
    if(Number.isFinite(size)&&size>=85&&size<=125)saved[d].size=size
+   if(direct===true)saved[d].direct=true
    if(mirror===true)saved[d].mirror=true
    for(const b of buttons){
    const id=b.dataset.key,p=data?.[d]?.[id]
@@ -32,14 +33,17 @@ export function touchLayout(controls,dialog){
   touch.style.setProperty('--touch-scale',(data.size||100)*.01)
   touch.classList.toggle('mirrored',mirror)
   drag=null
-  const hidden=[game,touch,...buttons].filter(b=>b.hidden)
+  $('umbauTaste').checked=!!data.direct
+  const active=buttons.filter(b=>b.dataset.key!=='umbau'||data.direct)
+  touch.querySelector('[data-key=umbau]').hidden=!data.direct
+  const hidden=[game,touch,...active].filter(b=>b.hidden)
   hidden.forEach(b=>b.hidden=false)
   for(const b of buttons){b.removeAttribute('style');b.classList.remove('grabbed')}
   const w=touch.clientWidth,h=touch.clientHeight
   const top=draft?bar.getBoundingClientRect().bottom+3:Math.min(96,h*.24)
   const used=[],pad=Math.max(5,parseFloat(getComputedStyle(document.body).getPropertyValue('--safe'))||6)
   const defaults=Object.fromEntries(buttons.map(b=>[b.dataset.key,b.getBoundingClientRect()]))
-  const places=buttons.map(b=>{
+  const places=active.map(b=>{
    const key=b.dataset.key
    // Auch am rechten Rand zeigt die linke Lehnen-Taste nach links.
    const swap=mirror&&!data.left&&!data.right&&({left:'right',right:'left'})[key]
@@ -64,6 +68,7 @@ export function touchLayout(controls,dialog){
   hidden.forEach(b=>b.hidden=true)
   $('dragHint').textContent='Ziehen · '+(orientation()==='landscape'?'Querformat':'Hochformat')
  }
+ $('umbauTaste').onchange=e=>{if(draft){draft[orientation()].direct=e.target.checked;apply()}}
  $('southpaw').onchange=e=>{if(draft){draft[orientation()].mirror=e.target.checked;apply()}}
  $('buttonSize').oninput=e=>{if(draft){draft[orientation()].size=Number(e.target.value);apply()}}
  function stop(commit){
@@ -76,7 +81,7 @@ export function touchLayout(controls,dialog){
   draft=null;apply()
   bar.hidden=true;game.classList.remove('editing')
   $('menu').hidden=before.menu;game.hidden=before.game;touch.hidden=before.touch
-  buttons.forEach((b,i)=>b.hidden=before.buttons[i])
+  buttons.forEach((b,i)=>{if(b.dataset.key!=='umbau')b.hidden=before.buttons[i]})
   controls.flush();dialog('settings')
  }
  $('editLayout').onclick=()=>{
@@ -101,7 +106,7 @@ export function touchLayout(controls,dialog){
   const {b,dx,dy}=drag,r=Math.max(20,b.offsetWidth/2+3),w=innerWidth,h=innerHeight
   const p=[limit(e.clientX+dx,r,w-r)/w,limit(e.clientY+dy,bar.getBoundingClientRect().bottom+r,h-r)/h]
   const overlaps=buttons.some(other=>{
-   if(other===b)return false
+   if(other===b||other.hidden)return false
    const a=other.getBoundingClientRect()
    return Math.hypot(p[0]*w-a.x-a.width/2,p[1]*h-a.y-a.height/2)<r+a.width/2-5
   })

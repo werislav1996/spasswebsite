@@ -3,29 +3,35 @@ import {book} from './bilanz.js'
 import {margins} from './revier.js'
 import {editions,allEditions} from './extras.js'
 import {names} from './mission.js'
-import {GUNS,VARIANTS} from './weapons.js'
+import {seite,uebersicht} from './trageplan.js'
+import {GUNS,VARIANTS,variantFor} from './weapons.js'
 import {limits,preferred,prefer,variants,kit,setKit,arms,outfitFor,levels,resumeMission,resumeChapter,collected,best,clock,fresh} from './progress.js'
 
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const b=document.createElement(tag);b.textContent=text;return b}
 export function archive(dialog,begin,launch,refreshIssues){
- attachBench()
+ attachBench(workshop)
  function workshop(){
   const load=kit()
-  for(const [id,other] of [['primary','secondary'],['secondary','primary']]){
+  for(const id of ['primary','secondary','side']){
    const select=$(id)
-   select.replaceChildren(new Option('Nach Einsatz',''))
-   for(const key of arms){
+   select.replaceChildren()
+   if(id!=='side')select.add(new Option('Nach Einsatz',''))
+   for(const key of id==='side'?seite:arms){
     const option=new Option(GUNS[key].name,key)
-    option.disabled=key===load[other];select.add(option)
+    option.disabled=['primary','secondary','side'].some(k=>k!==id&&key===load[k])
+    select.add(option)
    }
    select.value=load[id]
   }
-  $('quietStart').checked=load.quiet
-  $('kitInfo').textContent=load.quiet?'Gedämpfte Korrex auf Platz 1 · B zum Abschrauben':'Platz 1 bleibt für die Korrex reserviert'
+  const w=fresh('tower').w
+  const belegt=variantFor(w,w.slots[0])==='match'
+  $('quietStart').checked=load.quiet&&!belegt
+  $('quietStart').disabled=load.side!=='pistol'||belegt
+  $('kitInfo').textContent=uebersicht(w,load)+(belegt?' · Mündung der Präzisionspistole belegt':'')
  }
- for(const id of ['primary','secondary','quietStart'])$(id).onchange=()=>{
-  const ok=setKit($('primary').value,$('secondary').value,$('quietStart').checked)
+ for(const id of ['primary','secondary','side','quietStart'])$(id).onchange=()=>{
+  const ok=setKit($('primary').value,$('secondary').value,$('quietStart').checked,$('side').value)
   $('archiveWarning').textContent=ok?'':'Ausrüstung nur in dieser Sitzung gespeichert'
   workshop()
  }
@@ -82,7 +88,10 @@ export function archive(dialog,begin,launch,refreshIssues){
    row.className='missionRow';b.id=id
    b.append(node('b','0'+(i+1)),m.name+' · '+m.title,node('span',saved?'Weiter · '+saved.stage+'/4 · '+m.sections[saved.stage-1]:m.lead))
    b.onclick=()=>saved?begin(saved):launch(id,false)
-   if(!saved)b.append(node('small',outfitFor(id).map(key=>GUNS[key].name).join('  /  ')))
+   {
+     const w=(saved||fresh(id)).w
+     b.append(node('small',uebersicht(w)))
+    }
    row.append(b)
    if(saved){
 

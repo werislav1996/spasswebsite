@@ -141,7 +141,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           a.set({master:mono?.09:.83,effects:1,dialog:.95,music:.48})
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=window.gunKeys
-          ok(keys.length===20,'Waffenliste')
+          const additions=['mp5','uzi','sg550','akm','m82','gl','rocket','taser']
+          ok(additions.every(id=>keys.includes(id))&&keys.length===28,'Waffenliste')
           for(const role of ['Lara','Ted','Diana']){
             a.reset();starts.length=0;a.motif(role)
             ok(starts.length>=4&&starts.at(-1).when>starts[0].when+.19,'Musikmotiv '+role)
@@ -413,7 +414,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             checkedLines.add(key)
           }
           ok(checkedLines.size===Object.keys(speechIndex).length,'Unbenutzte Sprachaufnahme')
-          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+53,'Unvollständige Tonbank')
+          // Acht neue Serien mit je vier Schussvarianten und Gehäuse,
+          // sieben neue Dämpferserien. Die Korrex behält den alten Clip.
+          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+53+8*5+7*4,'Unvollständige Tonbank')
           // Bei einer frühen Auswahl muss die Frage verstummen und die
           // jeweilige Antwort sofort mit der richtigen Stimme einsetzen.
           const replies=[]
@@ -680,6 +683,26 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             loads.push([dry.gain,wet.gain,dry.low])
           }
           ok(loads[2][0]<loads[0][0]*.7&&loads[2][1]<loads[0][1]*.28&&loads[2][2]<5100,'Leuchtspur '+loads)
+          for(const [op,x,y,z] of [[null,72,5,21],['tunnel',44,0,61],['port',52,0,71]]){
+            const state=session(false,op)
+            Object.assign(state.p,{x,y,z})
+            for(const id of ['mp5','uzi','compact','mp','carbine','akm','sg550','pistol']){
+              const results=[]
+              for(const [damped,load] of [[false,'normal'],[true,'normal'],[true,'soft']]){
+                a.reset();a.update(state,.04);starts.length=0
+                ok(a.shot(id,damped,null,6,'',false,null,load,damped?'L':'R',damped),id+' Schalldämpfer')
+                const [dry,wet]=starts
+                ok(!!wet&&dry.name===(damped?(id==='pistol'?'quiet':id+'Quiet'):id)+'0',id+' Impuls')
+                ok(damped?dry.pan<0:dry.pan>0,id+' Händigkeit')
+                results.push([dry.gain,wet.gain,dry.low])
+              }
+              const [normal,quiet,soft]=results
+              ok(quiet[0]<.7*normal[0]&&quiet[1]<.24*normal[1]&&quiet[2]<4200,'Dämpfung '+op+' '+id+' '+results)
+              ok(JSON.stringify(quiet)===JSON.stringify(soft),'Zweifache Dämpfung '+id)
+            }
+          }
+          a.reset();starts.length=0
+          ok(a.shot('m82')&&starts.some(q=>q.name==='m820'&&q.when-starts[0].when>.173),'Später M82-Hall')
           const menu=[]
           for(const [id,variant,load] of [['rifle','prisma','hard'],['mp','kurier','soft']]){
             a.reset();starts.length=0

@@ -7,7 +7,8 @@ import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVi
 import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatSmoke,startDuty} from './dienst-trupp.js'
 import {releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
 import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
-import {pressure,flash,discharge,intercept} from './dienst-technik.js'
+import {flightProfiles,flightItem,launchBolt,inMap} from './flugbahn.js'
+import {pressure,flash,discharge,intercept,stumble,tase} from './dienst-technik.js'
 import {duty,deployed,posts,serviceGun,sweep,rank,emptyHanded,heldDuty,veteran} from './dienst.js'
 import {recover,reloadRecovered,retreat,cover,guarding,plate,rally,challenge,investigateTrace,checkFixture} from './dienst-taktik.js'
 import {emergency} from './nebenwege.js'
@@ -129,7 +130,7 @@ function breakShield(s,e,emit){
 }
 // Ausschliesslich ein direkter Schuss bzw. ein Bolzen kann den Kopfbonus
 // auslösen. Ein hoher Aufschlag der Presse oder einer Flasche zählt regulär.
-const ballistic=new Set(['pistol','dual','bow','revolver','mp','carbine','rifle','pump','double','lmg','lever','compact','nail','rivet','shield'])
+const ballistic=new Set(['mp5','uzi','sg550','akm','m82','pistol','dual','bow','revolver','mp','carbine','rifle','pump','double','lmg','lever','compact','nail','rivet','shield'])
 function flushHit(emit,info){
  emit({type:'blood',...info})
  sound(emit,info.neutral?'punch':'flesh',info.at)
@@ -138,9 +139,9 @@ export function injure(s,e,amount,at,id,emit,options={}){
  if(!active(s,e))return
  const p=s.p,front=Math.abs(angle(face(e,options.source||p)-e.yaw))<1.23
  const height=at.y-e.y+(e.duck||0)
- const head=height>1.48&&id!=='bar'&&id!=='paint'
+ const head=height>1.48&&!['bar','paint','air','taser','gl','rocket'].includes(id)
  const peace=s.rules?.includes('friedlich')
- const heavy=id==='rivet'&&options.alt||['pump','double','rifle','lever','revolver','grenade','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
+ const heavy=id==='rivet'&&options.alt||['pump','double','rifle','m82','lever','revolver','grenade','gl','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
  const boss=e.kind==='boss',player=options.owner==='player'
  const direct=options.direct===true&&ballistic.has(id)&&!options.environment
  const wasProtected=e.visor>0
@@ -150,7 +151,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
   if(!front||id==='bundle'||id==='roll'||id==='fall'||heavy&&!boss)breakShield(s,e,emit)
   else{
    if(hinge)e.shield[offset<0?0:1]=0
-   if(id==='grenade')e.shield=[0,0]
+   if(['grenade','gl','rocket'].includes(id))e.shield=[0,0]
    if(!e.shield.some(Boolean))breakShield(s,e,emit)
    else{sound(emit,'metal',at);emit({type:'impact',mat:'metal',pos:at,force:4})
     if(boss&&s.t>(e.helpAt??0)){emit({type:'hint',text:hinge?'Noch ein helles Scharnier.':'Helle Scharniere treffen oder flankieren.'});e.helpAt=s.t+2.4}}
@@ -253,7 +254,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  const limb=e.zone==='leg'&&Math.abs(side)>.05?'leg':['arm','shoulder'].includes(e.zone)?'arm':null
  const sever=!e.hp&&!boss&&!neutral&&limb&&direct&&heavy&&
    (close&&pellets>=2||['rifle','lever','revolver','rivet'].includes(id))?{limb,side:Math.sign(side)}:null
- const info={id,head,heavy,ko,boss,at:copy(at),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
+ const info={id,head,heavy,ko,boss,hand:options.hand,akimbo:!!options.akimbo,at:copy(at),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
   weight:e.impactWeight,zone:e.zone,side:e.direction,velocity:options.velocity||vec(e.impactYaw),
   distance,lethal:!e.hp&&!ko,neutral,pellets,sever,visorBroken:wasProtected&&e.visor===0}
  // Nur die Grafik und der Trefferton werden gebündelt. Die Simulation
@@ -279,6 +280,25 @@ export function injure(s,e,amount,at,id,emit,options={}){
   emit({type:'say',key:'win'});s.checkpoint=6;emit({type:'save'})
  }
 }
+// Schnittintervall eines Abschnitts mit einem aufrechten Körper. Bei
+// steilen Schüssen kann zuerst die Ober- oder Unterseite getroffen werden.
+function cylinder(x,y,z,v,flat,r,lo,hi,limit){
+ let near=0,far=limit
+ if(Math.abs(v.y)<1e-9){
+  if(y<lo||y>hi)return limit
+ }else{
+  const a=(lo-y)/v.y,b=(hi-y)/v.y
+  near=Math.max(0,Math.min(a,b));far=Math.min(far,Math.max(a,b))
+  if(near>far)return limit
+ }
+ const outside=x*x+z*z-r*r
+ if(flat<1e-12)return outside<=0?near:limit
+ const dot=x*v.x+z*v.z,disc=dot*dot-flat*outside
+ if(disc<0)return limit
+ const span=Math.sqrt(disc)
+ near=Math.max(near,(-dot-span)/flat)
+ return near<=Math.min(far,(-dot+span)/flat)?near:limit
+}
 export function aimHit(s,start,v,range){
  const stop=wall(s,start,v,range)
  let d=stop.d,victim=null
@@ -293,13 +313,9 @@ export function aimHit(s,start,v,range){
     if(Math.abs(offset)<arm+.09&&q.y-e.y>.27&&q.y-e.y<(e.kind==='boss'?2.14:1.89)){d=plane;victim=e;continue}
    }
   }
-  const flat=v.x*v.x+v.z*v.z,t=((e.x-start.x)*v.x+(e.z-start.z)*v.z)/(flat||.0001)
-  const u=clamp(t,0,d)
-  if(t<-.1||t>d+.8)continue
-  const y=start.y+v.y*u-e.y,dx=start.x+v.x*u-e.x,dz=start.z+v.z*u-e.z
-  const radius=e.kind==='boss'?.47:y+(e.duck||0)>1.5?.245:.36
-  if(y<-.025||y>(e.kind==='boss'?2.12:1.92-(e.duck||0))||dx*dx+dz*dz>radius*radius)continue
-  const near=Math.max(0,t-Math.sqrt(Math.max(0,radius*radius-(start.x+v.x*t-e.x)**2-(start.z+v.z*t-e.z)**2))/Math.sqrt(flat||1))
+  const x=start.x-e.x,y=start.y-e.y,z=start.z-e.z,duck=e.duck||0,flat=v.x*v.x+v.z*v.z
+  const near=e.kind==='boss'?cylinder(x,y,z,v,flat,.47,-.025,2.12,d):
+   Math.min(cylinder(x,y,z,v,flat,.36,-.025,1.5-duck,d),cylinder(x,y,z,v,flat,.245,1.5-duck,1.92-duck,d))
   if(near<d){victim=e;d=near}
  }
  return {at:add(start,v,d),d,victim,body:victim?null:stop.body}
@@ -351,7 +367,23 @@ function inkSplash(s,at,victim,a,emit){
 }
 function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  const {at,victim:e}=hit
- if(a.id==='flare'){flash(s,a,hit,emit,active);return}
+ if(a.id==='flare'){
+  flash(s,a,hit,emit,active)
+  notice(s,at,a.alt?7:14,true)
+  return
+ }
+ if(a.id==='taser'){tase(s,e,at,flight?.origin||a.origin,emit,injure);return}
+ if(a.id==='air'){
+  if(e)stumble(s,e,a,at,flight?.origin||a.origin,emit,injure)
+  else if(hit.body?.kind==='bin')impact(s,hit,{id:'grenade'},emit,false)
+  sound(emit,'punch',at)
+  emit({type:'puff',pos:at,dir:velocity||vec(a.yaw,a.pitch)})
+  return
+ }
+ if(a.id==='rocket'||a.id==='gl'){
+  explode(s,a,at,hit.side||at,emit)
+  return
+ }
  if(a.id==='baton'){
   emit({type:'impact',pos:at,mat:'metal',force:a.alt?7:3})
   if(e)discharge(s,e,a,at,emit,injure)
@@ -359,8 +391,15 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  }
  if(a.id==='paint')inkSplash(s,at,e,a,emit)
  if(a.id==='paint'||a.id==='nail'||a.id==='bar')sound(emit,a.id+'Hit',at)
- if(!e){impact(s,hit,a,emit,cosmetic);return}
- injure(s,e,a.damage,at,a.id,emit,{owner:flight?flight.owner:'player',source:flight?.origin,distance:flight?len(flight.origin||s.p,at):undefined,direct:true,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
+ if(!e){
+  impact(s,hit,a,emit,cosmetic)
+  // Eine nahe Scheibe oder ein harter Abprall bleibt selbst neben
+  // einem leisen Lauf hörbar. Der Suchpunkt ist der Einschlag.
+  if(a.silent&&ballistic.has(a.id)&&a.id!=='bow'&&a.id!=='nail')
+   notice(s,at,hit.body.mat==='glass'?12:hit.body.mat==='metal'?5:2.6,true)
+  return
+ }
+ injure(s,e,a.damage,at,a.id,emit,{owner:flight?flight.owner:'player',source:flight?.origin,distance:flight?len(flight.origin||s.p,at):undefined,direct:true,hand:a.hand,akimbo:a.akimbo,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
  if(s.armory===5&&a.load==='soft'&&takesLoad(a.id)&&e.hp)e.markUntil=s.t+6
  if(!e.shield&&['bar','nail','rivet'].includes(a.id)){
   const force=a.id==='rivet'?a.alt?10.6:3.7:a.id==='bar'?a.alt?6.3:3.9:a.alt?4.81:1.1
@@ -405,16 +444,44 @@ function perforate(s,hit,v,a,emit,group){
  if(out.victim||out.body)contactHit(s,out,{...a,damage:sheet.damage},emit,true,v,group)
 }
 
-const flightProfiles={bow:[52,5.5,.64],nail:[69,6.9,.45],rivet:[45,8.1,.84]}
-function launchBolt(s,a,origin,target){
- const [speed,,lift]=flightProfiles[a.id],n=speed/Math.max(.04,len(origin,target))
- s.projectiles.push({...origin,vx:(target.x-origin.x)*n,vy:(target.y-origin.y)*n+lift,vz:(target.z-origin.z)*n,
-  born:s.t,item:a.id,damage:a.damage,owner:'player',origin:copy(origin),alt:!!a.alt,range:a.range})
+// Kontaktwerfer lösen genau eine Wirkung aus. Die Sichtprüfung für
+// Menschen erfolgt vor dem Glasbruch und vor dem Umkippen von Möbeln.
+function explode(s,a,at,source,emit){
+ const pos=copy(at),src=copy(source),reach=a.id==='rocket'?5.8:4.7
+ const effect=d=>Math.max(0,1-d/reach)
+ sound(emit,'explode',pos);notice(s,pos,38)
+ emit({type:'boom',pos,id:a.id})
+ for(const e of s.enemies){
+  if(!active(s,e))continue
+  const body={x:e.x,y:e.y+1-.5*(e.duck||0),z:e.z},d=len(src,body)
+  if(d>=reach||!clear(s,src,body,.001))continue
+  injure(s,e,Math.max(1,Math.round(a.damage*effect(d))),body,a.id,emit,
+   {owner:'player',environment:true,source:src})
+ }
+ const p=s.p,screened=s.transit?.kind==='lift'&&(src.y<p.y-.02||src.y>p.y+3)
+ const body={x:p.x,y:p.y+p.eye*.65,z:p.z},d=len(src,body)
+ if(!screened&&d<reach&&clear(s,src,body,.001))
+  hurt(s,Math.round(a.damage*.62*effect(d)),src,emit)
+ blastDamage(s,src,emit,reach)
+}
+function flightContact(s,q,v,remaining){
+ const hit=aimHit(s,q,v,remaining)
+ if(q.item!=='taser')return hit
+ // Auch am Türrahmen müssen beide Kontakte frei sein. Die beiden
+ // Drähte enden zusammen, sobald ein Stift vor dem Körper hängenbleibt.
+ const side=vec(Math.atan2(v.x,-v.z)+Math.PI/2)
+ const gap=.014+.039*clamp(len(q,q.origin)/5)
+ for(const k of [-1,1]){
+  const edge=add(q,side,k*gap),stop=wall(s,edge,v,hit.d)
+  if(stop.body)return stop
+ }
+ if(!clear(s,q.origin,q,0))return {at:copy(q),d:0,body:{mat:'metal'}}
+ return hit
 }
 function flyBolt(s,q,dt,emit){
  // Im Material bleibt ein Teil des Weges gebunden. Bei 120 Hz kann
  // ein Bolzen mehrere Schritte brauchen, bis er auf der Rückseite austritt.
- const gravity=flightProfiles[q.item][1],vy=q.vy-gravity*dt*.5
+ const gravity=flightProfiles[q.item].gravity,vy=q.vy-gravity*dt*.5
  const speed=Math.hypot(q.vx,vy,q.vz)||1,v={x:q.vx/speed,y:vy/speed,z:q.vz/speed}
  q.vy-=gravity*dt
  q.range??=76
@@ -428,13 +495,21 @@ function flyBolt(s,q,dt,emit){
    q.damage=sheet.damage;q.through=true;delete q.sheet
    continue
   }
-  const hit=aimHit(s,q,v,remaining),b=hit.body
-  if(hitPanel(s,q,v,hit.d,emit))return false
+  const hit=flightContact(s,q,v,remaining),b=hit.body
+  const panel=!['taser','paint','air'].includes(q.item)&&hitPanel(s,q,v,hit.d,emit)
+  if(panel){
+   if(['flare','gl','rocket'].includes(q.item))
+    contactHit(s,{at:panel,side:copy(q)},{id:q.item,damage:q.damage,alt:q.alt},emit,true,v,null,q)
+   return false
+  }
   Object.assign(q,hit.at);q.range-=hit.d;remaining-=hit.d
   if(!hit.victim&&!b)break
-  const a={id:q.item,damage:q.damage,alt:q.alt,range:q.range+hit.d}
+  const a={id:q.item,damage:q.damage,alt:q.alt,hand:q.hand,range:q.range+hit.d}
+  // Vom letzten freien Punkt aus die Sicht prüfen. Eine geschlossene
+  // Trennwand oder Glasscheibe schirmt bei diesem Kontakt noch ab.
+  hit.side=add(hit.at,v,-Math.min(.035,hit.d))
   contactHit(s,hit,a,emit,true,v,null,q)
-  if(hit.victim)return false
+  if(hit.victim||!['bow','nail','rivet'].includes(q.item))return false
   // Erst die wirkliche Zerstörung entfernt die Scheibe. Der Restweg
   // desselben Segments schliesst unmittelbar hinter dem Kontakt an.
   if(b.mat==='glass'&&b.damageId&&s.damage[b.damageId]&&!q.glass){
@@ -447,7 +522,7 @@ function flyBolt(s,q,dt,emit){
  }
  // Ein Bolzen jenseits der äusseren Kartenhülle kann nichts mehr
  // erreichen und darf einen gleichzeitig ausgelösten Spielstand nicht sperren.
- return q.range>.000001&&s.t-q.born<4&&q.x>=-5&&q.x<=117&&q.y>=-2&&q.y<=24&&q.z>=-5&&q.z<=95
+ return q.range>.000001&&s.t-q.born<4&&inMap(s,q)
 }
 export function shot(s,a,emit){
  const p=s.p,start=eyes(p),origin=a.origin
@@ -457,15 +532,22 @@ export function shot(s,a,emit){
  let seed=a.seed
  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296-.5)*2
  if(!clear(s,start,origin,0)){
-  const d=len(start,origin),q=wall(s,start,{x:(origin.x-start.x)/d,y:(origin.y-start.y)/d,z:(origin.z-start.z)/d},d)
-  if(q.body&&a.id!=='air')contactHit(s,q,a,emit)
+  const d=len(start,origin),dir={x:(origin.x-start.x)/d,y:(origin.y-start.y)/d,z:(origin.z-start.z)/d}
+  const q=wall(s,start,dir,d)
+  if(q.body&&!(a.id==='air'&&a.alt)){
+   q.side=add(q.at,dir,-Math.min(.035,q.d))
+   contactHit(s,q,a,emit,true,dir)
+  }
   return
  }
- if(a.id==='air'){pressure(s,a,vec(a.yaw,a.pitch),emit,active,injure);return}
+ if(a.id==='air'&&a.alt){pressure(s,a,vec(a.yaw,a.pitch),emit,active,injure);return}
  const group=a.pellets>1?new Map():null
  for(let i=0;i<a.pellets;i++){
   const dir=vec(a.yaw+a.spread*random(),a.pitch+a.spread*random()),hit=aimHit(s,start,dir,a.range),target=hit.at
-  if(flightProfiles[a.id]){launchBolt(s,a,origin,target);continue}
+  if(flightItem(a.id)){
+   if(!launchBolt(s,a,origin,target)&&(hit.body||hit.victim))contactHit(s,hit,a,emit,true,dir)
+   continue
+  }
   if(!clear(s,origin,target,.05)){const delta=len(origin,target),q=wall(s,origin,{x:(target.x-origin.x)/delta,y:(target.y-origin.y)/delta,z:(target.z-origin.z)/delta},delta)
    if(q.body){
     contactHit(s,q,a,emit,i<4,dir,group)
@@ -473,9 +555,6 @@ export function shot(s,a,emit){
     continue
    }}
   if(hitPanel(s,start,dir,hit.d,emit))continue
-  if(a.id==='flare'){
-   emit({type:'trace',id:a.id,start:origin,end:target});flash(s,a,hit,emit,active);continue
-  }
   if(hit.victim||hit.body){
    if(!i&&a.id!=='bar'&&a.id!=='baton'&&(hit.victim||a.id==='paint'))emit({type:'trace',id:a.id,start:origin,end:target})
    contactHit(s,hit,a,emit,i<4,dir,group)
@@ -495,7 +574,7 @@ export function toss(s,item,high,emit){
 const warnedAfterLoad=new WeakSet()
 export function fly(s,dt,emit){
  s.projectiles=s.projectiles.filter(q=>{
-  if(flightProfiles[q.item])return flyBolt(s,q,dt,emit)
+  if(flightItem(q.item))return flyBolt(s,q,dt,emit)
   const age=s.t-q.born,guard=q.item==='guardGrenade',bomb=q.item==='grenade'||guard
   if(age<=0)return true
   q.vy-=15*dt

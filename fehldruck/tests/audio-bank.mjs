@@ -134,17 +134,26 @@ for(const op of [null,...Object.keys(scores)]){
 }
 console.log('Drei Wachstimmen, sechs Spielorte, vier Eskalationsstufen, zwei Hallfelder und Puls bei 30, 60 und 120 Hz bestanden.')
 
+import {installArsenal} from '../arsenalklang.js'
 import {installSpecial} from '../sonderklang.js'
 import {installNight} from '../audio/nachtsatz.js'
 const temp=new Map(),fake={createBuffer(ch,n,sr){const a=new Float32Array(n);return {getChannelData:()=>a}}}
 installSpecial(fake,temp);assert.equal(temp.size,45)
 installNight(fake,temp);assert.equal(temp.size,50)
 for(const [id,b] of temp){const a=b.getChannelData(0);assert(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&a.some(v=>Math.abs(v)>.07),id)}
-assert.equal(Object.keys(GUNS).length,20)
-for(const id of Object.keys(GUNS).filter(id=>!werk['frame_'+id])){
+assert.equal(Object.keys(GUNS).length,28)
+const special=Object.keys(GUNS).filter(id=>temp.has('frame_'+id))
+assert.equal(special.length,5)
+for(const id of special){
  assert(temp.has('frame_'+id))
  const series=Array.from({length:8},(_,i)=>temp.get(id+(i<4?'':'Alt')+i%4).getChannelData(0))
  for(let i=0;i<8;i++)for(let j=0;j<i;j++)assert.notDeepEqual(series[i],series[j])
+}
+installArsenal(fake,temp);assert.equal(temp.size,118)
+for(const id of Object.keys(GUNS)){
+ if(werk['frame_'+id])continue
+ assert(temp.has('frame_'+id),id)
+ for(let k=0;k<4;k++)assert(temp.has(id+k),id+k)
 }
 const classes=Object.keys(GUNS).filter(id=>werk['frame_'+id])
 const weapons=[...classes,'quiet','both','pressure','spray','heave']
@@ -203,7 +212,12 @@ function timbre(samples){
   }
   return r.map(e=>Math.sqrt(e/total))
 }
-const takes=classes.flatMap(id=>[0,1,2,3].map(index=>({id,index,vector:timbre(fx[id+index])})))
+const takes=Object.keys(GUNS).flatMap(id=>[0,1,2,3].map(index=>{
+ const clip=fx[id+index]??temp.get(id+index).getChannelData(0)
+ const vector=timbre(clip)
+ assert(vector.every(Number.isFinite),id+' '+index)
+ return {id,index,vector}
+}))
 let correct=0
 for(const unknown of takes){
   const candidates=takes.filter(t=>t.index!==unknown.index)

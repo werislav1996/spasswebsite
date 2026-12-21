@@ -130,8 +130,17 @@ window.mausprobe=async old=>{
   near(s.p.pitch,1.47,'Schwenk')
  }
  read('Schwenk')
- start();dispatchEvent(new KeyboardEvent('keydown',{code:'Digit1'}));packet(10,-5);ticks()
- near(s.p.yaw,.021,'Wechsel');near(s.p.pitch,.0105,'Wechsel')
+ start()
+ assert(s.w.slot===1,'Hauptwaffe A zum Start')
+ for(const [i,[key,target]] of [[3,0],[1,1],[2,2],[6,2]].entries()){
+  const code='Digit'+key
+  dispatchEvent(new KeyboardEvent('keydown',{code}))
+  packet(10,-5);ticks()
+  dispatchEvent(new KeyboardEvent('keyup',{code}))
+  assert(s.w.slot===target,'Platzwechsel '+key)
+  near(s.p.yaw,.021*(i+1),'Wechsel '+key);near(s.p.pitch,.0105*(i+1),'Wechsel '+key)
+ }
+ read('Drei Plätze')
  start();now+=230;packet(5,-700);ticks();near(s.p.pitch,0,'Hänger');near(s.p.yaw,.0105,'X nach Hänger')
  start();virtualPad.axes=[0,0,.14,-.16];ticks(40);near(s.p.pitch,0,'Stickdrift');near(s.p.yaw,0,'Drift X')
  virtualPad.axes=[0,0,.68,0];packet(5,-5);ticks();assert(s.p.yaw>.0105,'Pad+Maus');near(s.p.pitch,.0105,'Maus+Pad')

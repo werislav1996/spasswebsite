@@ -1,5 +1,6 @@
 // Reale Interaktionspunkte, Munitionsbilanzen und Wiederaufnahme.
 import assert from 'node:assert/strict'
+import {targetSlot} from '../ausruestung.js'
 import {newGame,step,focus} from '../mission.js'
 import {current,pickup,GUNS} from '../weapons.js'
 import {specials,displayPoint,gather} from '../beute.js'
@@ -127,11 +128,12 @@ for(const op of Object.keys(specials)){
   if(!stand(s,x,0,z))continue
   Object.assign(s.p,{x,z,y:0});aim(s,b)
   if(focus(s)?.key!=='bonus5')continue
-  const old=current(s.w).id
+  const platz=targetSlot(s.w,n),old=s.w.slots[platz].id
   step(s,{use:true},dt)
   const copy=saved(s)
   assert.equal(current(copy.w).id,n)
   assert.equal(copy.items.bonus5.id,old)
+  assert.equal(copy.w.slot,platz)
   reached=true
  }
  assert(reached,'Unzugängliche Kiste '+op)

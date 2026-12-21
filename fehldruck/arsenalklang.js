@@ -1,0 +1,81 @@
+// Die acht Gehäuse und ihre Resonanzen. Alle Signale entstehen einmal beim
+// Öffnen des Audiogeräts. Die Schussfolge hat danach nur noch Lesekosten.
+// Ausklang in s, tiefer Körper, oberer Anschlag, Feder, 2. Rastung in s.
+const voice={
+ mp5:[.24,119,2830,649,.071],
+ uzi:[.158,182,3960,993,.038],
+ sg550:[.356,101,2027,532,.078],
+ akm:[.474,77,1570,368,.096],
+ m82:[1.09,52,1430,227,.192],
+ gl:[.481,68,725,271,.146],
+ rocket:[.83,54,981,320,.174],
+ taser:[.292,193,5740,1546,.032]
+}
+const damping={
+ compact:[.172,183,2180,822,.082],
+ mp:[.217,132,1840,411,.076],
+ carbine:[.31,109,1320,528,.109],
+ mp5:voice.mp5,uzi:voice.uzi,sg550:voice.sg550,akm:voice.akm
+}
+export const dampedKey=id=>id==='pistol'?'quiet':Object.hasOwn(damping,id)?id+'Quiet':null
+const hz=32000,tau=Math.PI*2
+function sample(id,take,quiet,mechanic){
+ const [length,bass,high,spring,catchAt]=(quiet?damping:voice)[id]
+ let seed=(high*907+take*79)+(quiet?2397:0),low=0,middle=0
+ const duration=mechanic?catchAt+.127:quiet?length*.81:length
+ const out=new Float32Array(Math.ceil(hz*duration))
+ const bend=[1,.963,1.037,.987][take]
+ const noise=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2147483648-1)
+ const tone=(f,t)=>Math.sin(tau*f*bend*t)
+ function latch(t,f,speed){
+  if(t<0)return 0
+  return (tone(f,t)+.44*tone(f*2.36,t))*Math.exp(-t*speed)
+ }
+ for(let i=0;i<out.length;i++){
+  const t=i/hz,n=noise()
+  low+=(id==='m82'?.043:.091)*(n-low)
+  middle+=.38*(n-middle)
+  const air=n-middle
+  const frame=latch(t,spring,48)+.56*latch(t-.013,spring*1.53,79)
+  const catchTone=latch(t-catchAt,spring*.79,56)
+  let v
+  if(mechanic){
+   v=.51*frame+.28*catchTone+.73*air*Math.exp(-t*178)
+   if(t>catchAt)v+=.45*middle*Math.exp(-(t-catchAt)*97)
+  }else if(id==='taser'){
+   const charge=.44+.56*Math.max(0,tone(117,t))
+   v=(.84*air+.23*tone(high,t+.00007*tone(67,t)))*charge*Math.exp(-t*12)
+   v+=.34*frame+.15*catchTone
+  }else if(id==='rocket'){
+   const trail=(1-Math.exp(-t*85))*Math.exp(-5.1*t)
+   v=(.79*middle+.53*tone(bass,t+.017*(1-Math.exp(-64*t))))*Math.exp(-t*22)
+   v+=trail*(1.53*low+.43*air+.14*tone(high,t*(1-.36*t)))+.28*frame
+  }else{
+   const kick=tone(bass,t+.014*(1-Math.exp(-t*94)))
+   const plosive=id==='gl',heavy=id==='m82'
+   const decay=(heavy?8.4:plosive?16:8.1/length)*(quiet?1.49:1)
+   const body=.84*kick+(heavy?1.69:1.24)*low+.28*tone(bass*1.486,t)
+   const metal=(quiet?.092:plosive?.116:.58)*air*Math.exp(-t*(quiet?184:99))
+   const gas=(plosive?.32:quiet?.13:1.16)*middle*Math.exp(-t*decay*1.61)
+   v=metal+gas+body*Math.exp(-decay*t)*(quiet?.43:.72)
+   v+=(quiet?.22:plosive?.09:.27)*frame+.16*catchTone
+   if(!quiet&&!plosive)v+=.24*latch(t-.003,high,83)
+   if(heavy)v+=.39*low*Math.exp(-3.9*t)+.28*latch(t-.074,104,11)
+   if(id==='akm')v+=.21*latch(t-.027,184,56)
+   if(id==='sg550')v+=.17*latch(t-.011,819,48)
+  }
+  out[i]=.88*Math.tanh(v*1.29)*Math.min(1,(out.length-i)/360)
+ }
+ return out
+}
+export function installArsenal(ctx,clips){
+ const add=(name,data)=>{
+  const b=ctx.createBuffer(1,data.length,hz)
+  b.getChannelData(0).set(data);clips.set(name,b)
+ }
+ for(const id of Object.keys(voice)){
+  add('frame_'+id,sample(id,0,false,true))
+  for(let k=0;k<4;k++)add(id+k,sample(id,k,false,false))
+ }
+ for(const id of Object.keys(damping))for(let k=0;k<4;k++)add(dampedKey(id)+k,sample(id,k,true,false))
+}

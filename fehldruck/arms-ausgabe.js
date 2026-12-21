@@ -1,0 +1,288 @@
+// Neue Ausgaben. Der Griffursprung und die Kontaktpunkte benutzen dieselben
+// Millimeter wie die alte Serie. Bewegliche Teile bleiben getrennt beim Backen.
+import {PI,K,coal,iron,steel,nickel,white,red,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
+const blau=0x354657,lack=0x515f45,see=0x31cfc3,gelb=0xffc22b,rot=0xd44927,haut=0x84725c;
+const signs=[-1,1];
+function schild(a,label,x,y,z,w,h,farbe='#fff2cd'){
+ for(const i of signs){
+  const zeile=legend(a.body,label,x*i,y,z,w,h,PI/2*i,0,farbe);
+  zeile.name='Materialausgabe '+label;
+ }
+}
+// Jede gebogene Kapsel folgt einer Mittellinie. Die Endpunkte des Falzes
+// und der Rippen werden jeweils aus dem gleichen Kreisbogen berechnet.
+function magazin(a,witness,n,z,depth,breadth,arc,c=iron,grip=false){
+ const y=grip?-19:-31,m=a.mag=group(a.body,0,y,z),h=depth/7;
+ const center=t=>arc?[(Math.sin(t*arc)/arc)*depth,(1-Math.cos(t*arc))/arc*depth]:[depth*t,0];
+ const side=-a.side;
+ for(let i=0;i<7;i++){
+  const f=(i+.5)/7,[d,b]=center(f);
+  box(m,c,0,-d,-b,34,h+4,breadth,f*arc);
+  for(const j of signs){
+   for(const k of [-.3,0,.3])box(m,j===side&&k===0?iron:coal,j*17,-d,-b+k*breadth,2.3,h+2,4.7,f*arc);
+   if(i===5)box(m,a.id==='sg550'?nickel:blau,j*17.8,-d,-b,2.4,7,breadth-4,f*arc);
+  }
+ }
+ const [d,b]=center(1);
+ box(m,K,0,-d,-b,40,10,breadth+6,arc);
+ box(m,a.id==='sg550'?see:a.id==='m82'?brass:rot,0,-d+7,-b+arc*7,35,5,breadth+2,arc);
+ for(const i of signs)wear(m,18.33*i,-d+9,-b,breadth*.81,329,steel,nickel);
+ const round=group(m,0,6,0);round.name='Zubringerpatrone';
+ barrel(round,brass,0,5,5.4,breadth-16);barrel(round,nickel,0,breadth/2-2,6,2);
+ oval(round,rot,0,0,-breadth/2+7,5,5,10);
+ for(const i of signs)box(m,steel,8*i,4,5,4,11,breadth-13);
+ // Der Sichtstreifen hat auf beiden Seiten des Paars eine eigene Zeichenspanne.
+ const [dy,dz]=center(.58),fenster=group(m,0,-dy,-dz);
+ fenster.rotation.x=arc*.58;
+ witness(fenster,n,19.2*side,depth*.346,1,depth*.692,Math.min(20,breadth*.36));
+ a.magHome=[0,y,z];a.magHold=[side*16,-dy,-dz];
+}
+function schlitten(a,wide,y,z,len){
+ const g=a.body,x=wide*a.side,h=a.slide=group(g);
+ box(g,K,x,y,z,6,19,len+14);
+ bevel(h,nickel,x+1*a.side,y,z,6,15,len,2);
+ box(h,iron,x+4*a.side,y-3,z,5,6,len-6);
+ box(g,steel,-x,y+3,z,5,3,len+41);
+ const griffig=group(h,x+5*a.side,y,z-len/2+7);
+ griffig.name='Kammerstengel';
+ rod(griffig,iron,[0,0,0],[a.side*22,-1,4],4);
+ barrel(griffig,coal,-1,5,7,19,a.side*23);
+}
+function lauf(g,y,from,to,r=12){
+ barrel(g,iron,y,-(from+to)/2,r,to-from);
+ for(let n=0;n<3;n++)barrel(g,n===1?steel:coal,y,-to+12+14*n,r+2,6);
+ barrel(g,K,y,-to-1,r*.82,4);ring(g,nickel,0,y,-to,r-1,1.8);
+}
+function lochkranz(g,y,z,n,r){
+ for(let j=0;j<n;j++)ring(g,j===0?nickel:coal,0,y,z-4*j,r,3.5);
+}
+function darstellung(a,{witness,ironSights}){
+ const g=a.body,mini=a.id==='uzi';
+ if(mini){
+  bevel(g,blau,0,6,-69,52,60,241,7);
+  bevel(g,iron,0,30,-68,48,14,223,5);
+  for(const i of signs){
+   bevel(g,K,i*26,-7,-141,5,38,79,2);
+   for(let j=0;j<7;j++)box(g,iron,i*29,-8,-112-10*j,4,36,5,.07);
+   box(g,steel,i*26,24,-62,3,4,211);
+   for(const z of [31,-39,-94,-174])screw(g,i*27,4,z);
+   wear(g,i*26.7,-12,-34,76,370);
+   rod(g,steel,[i*17,1,51],[i*26,-39,65],5);
+   rod(g,iron,[i*27,-39,65],[i*31,-39,-133],5);
+   oval(g,coal,i*28,-38,61,7,10,10);
+   box(g,gelb,i*31,-39,-105,3,10,15);
+  }
+  bevel(g,blau,0,-29,-137,53,36,92,7);
+  box(g,K,0,38,-17,34,7,118);
+  schlitten(a,26,11,-55,58);
+  box(a.slide,steel,0,41,-57,23,5,29);
+  box(a.slide,K,0,47,-57,45,9,12);
+  lauf(g,8,177,244,13);
+  ironSights(g,19,-167,59);
+  for(const i of signs)box(g,K,i*15,43,-167,6,34,17);
+  magazin(a,witness,32,8,173,35,-.073,iron,true);
+  schild(a,'M I N I   /   32',28.5,-7,-49,76,12,'#ffcf66');
+  Object.assign(a,{front:244,height:8,sight:59,off:[-17,-45,-139]});
+ }else{
+  bevel(g,coal,0,-5,-58,52,66,222,12);
+  barrel(g,blau,12,-64,25,244);
+  barrel(g,iron,27,-175,13,243);
+  bevel(g,iron,0,-15,-133,52,66,59,6);
+  for(const i of signs){
+   box(g,steel,i*24,9,-71,4,5,213);
+   rod(g,iron,[i*25,4,40],[i*27,-9,202],6);
+   box(g,K,i*26,-6,34,7,36,16);
+   for(const z of [30,-57,-155])screw(g,i*27,-13,z,4);
+   for(let j=0;j<9;j++)box(g,0x444b50,i*27,-7,-175-14*j,4,42,6,-.21);
+   wear(g,i*27,-27,-120,61,73);
+  }
+  bevel(g,K,0,-39,207,57,115,23,11);
+  for(let j=0;j<9;j++)box(g,iron,0,-83+11*j,219,39,4,2);
+  bevel(g,coal,0,-4,-237,54,60,141,13);
+  barrel(g,steel,28,-281,13,23);lauf(g,6,292,374,13);
+  const diopter=a.mechanik=group(g);diopter.name='Trommelvisier';
+  box(diopter,coal,0,28,-304,14,39,21);
+  lochkranz(diopter,57,-303,3,14);box(diopter,red,0,47,-304,4,13,5);
+  bevel(diopter,iron,0,36,14,36,24,26,5);lochkranz(diopter,57,22,4,12);
+  schlitten(a,25,13,-86,68);
+  a.charger=group(g);a.charger.name='Spannhebel';
+  rod(a.charger,steel,[-14,28,-225],[-43,26,-225],5);
+  oval(a.charger,coal,-43,27,-224,9,9,17);box(a.charger,red,-50,29,-221,4,7,10);
+  magazin(a,witness,30,-132,169,42,.39);
+  schild(a,'MP5  /  30',27.6,-9,-67,78,13);
+  Object.assign(a,{front:374,height:6,sight:57,off:[-17,-34,-235]});
+ }
+}
+function lang(a,{witness,ironSights}){
+ const g=a.body,swiss=a.id==='sg550',c=swiss?lack:wood,len=swiss?623:567;
+ const frame=swiss?iron:blau;
+ bevel(g,frame,0,1,-77,56,70,277,9);
+ bevel(g,coal,0,25,-78,49,28,273,11);
+ barrel(g,iron,14,-288,16,208);
+ lauf(g,7,257,len,12);
+ for(const i of signs){
+  box(g,steel,28*i,13,-68,3,4,229);
+  for(const z of [33,-68,-132,-191])screw(g,29*i,-11,z);
+  wear(g,i*28.6,-13,-122,164,317);
+  if(swiss){
+   rod(g,c,[13*i,8,32],[18*i,4,259],16);
+   rod(g,c,[14*i,-17,54],[18*i,-67,259],10);
+   box(g,coal,19*i,3,65,9,44,15);
+   cyl(g,nickel,23*i,2,66,9,8,0,0,PI/2);
+  }else{
+   for(let n=0;n<4;n++)streak(g,leather,25.6*i,-18-n*6,168,123-n*11,2,.177);
+   for(let n=0;n<4;n++)streak(g,0xc88641,28.7*i,-8-n*7,-280,112-n*13,2,-.067);
+  }
+ }
+ if(swiss){
+  bevel(g,K,0,-33,260,49,106,29,9);box(g,iron,0,-35,277,46,84,7);
+  bevel(g,lack,0,1,-317,61,62,231,12);
+  for(const i of signs)for(let j=0;j<13;j++){
+   box(g,coal,30.5*i,14,-220-j*16,3,10,11);
+   box(g,iron,31*i,-12,-223-j*16,2,24,5,-.17);
+  }
+  for(let j=0;j<5;j++)barrel(g,coal,7,-len+12+j*9,18,6);
+  for(let j=0;j<15;j++)box(g,steel,0,41,30-j*13,34,6,8);
+  const diopter=a.mechanik=group(g);diopter.name='Klappdiopter';
+  box(diopter,coal,0,34,-451,20,46,23);lochkranz(diopter,67,-451,2,12);
+  box(diopter,iron,0,43,26,32,28,24);lochkranz(diopter,67,33,3,13);
+  for(const i of signs)box(diopter,white,i*13,67,37,4,6,2);
+  box(diopter,red,0,59,-449,3.5,14,4);
+  magazin(a,witness,20,-132,147,63,.224,0x70634b);
+  for(const i of signs)for(const y of [-42,-93])box(a.mag,haut,i*19,y,21,10,18,15);
+  schild(a,'SG   550',29.3,1,-84,92,15);
+ }else{
+  bevel(g,wood,0,-16,120,48,65,151,13);
+  bevel(g,c,0,-32,219,51,93,109,12);
+  bevel(g,leather,0,-34,274,52,95,14,11);
+  for(const z of [68,83])bevel(g,coal,0,-13,z,54,69,9,9);
+  bevel(g,c,0,-5,-280,57,52,147,10);barrel(g,0xae6640,29,-279,21,132);
+  for(const z of [-347,-214])bevel(g,coal,0,2,z,59,74,12,13);
+  barrel(g,iron,34,-387,10,84);box(g,blau,0,23,-419,21,36,21,.32);
+  box(g,iron,0,30,-504,13,49,13,.16);
+  box(g,iron,0,36,-156,29,25,133);
+  ironSights(g,-118,-509,62);
+  for(const i of signs)box(g,coal,14*i,53,-508,4,23,13);
+  box(g,K,0,8,-len+14,31,30,20,-.39);
+  magazin(a,witness,30,-132,192,68,.694,coal);
+  schild(a,'A K M   /   47',29.3,1,-75,99,13,'#ffe3ae');
+ }
+ schlitten(a,29,7,-73,83);
+ Object.assign(a,{front:len,height:7,sight:swiss?67:62,off:[-18,-36,swiss?-332:-288]});
+}
+function schwer(a,{witness,scope}){
+ const g=a.body,rail=a.returning=group(g);rail.name='Rücklauf';
+ bevel(g,0x514d44,0,-1,-117,78,90,405,15);
+ bevel(g,blau,0,-7,173,71,83,216,14);bevel(g,K,0,-23,286,78,128,36,13);
+ bevel(g,iron,0,28,184,61,42,153,7);
+ for(let i=0;i<22;i++)box(g,coal,0,49,66-i*16,43,8,10);
+ for(const i of signs){
+  box(g,steel,39*i,18,-97,3,4,351);
+  for(let j=0;j<7;j++)screw(g,i*41,-18,45-j*51,4);
+  wear(g,i*39.6,14,-77,231,176);
+  for(let j=0;j<5;j++)box(g,K,40*i,-5,-190-24*j,4,17,12,.17);
+ }
+ bevel(g,haut,0,1,-451,70,80,275,12);
+ for(let j=0;j<11;j++)for(const i of signs){
+  box(g,K,35*i,7,-327-j*23,3,23,15,-.24);
+  box(g,iron,35*i,-14,-328-j*23,3,6,15);
+ }
+ for(const i of signs){
+  const leg=group(g,36*i,-27,-528);(a.bipod??=[]).push(leg);
+  leg.name='Stützfuss';rod(leg,coal,[0,0,0],[0,0,-197],7);
+  rod(leg,steel,[0,0,-160],[0,0,-240],5);
+  box(leg,coal,0,0,-241,24,16,17);screw(g,39*i,-25,-528,10);
+ }
+ lauf(rail,6,534,922,22);barrel(rail,K,6,-625,26,58);
+ for(const i of signs)for(let j=0;j<4;j++){
+  box(rail,coal,27*i,6,-856-j*22,23,54,10,.1,.42*i);box(rail,steel,29*i,29,-858-j*22,20,4,12,0,.42*i);
+ }
+ for(const k of [-842,-928])bevel(rail,coal,0,6,k,81,62,13,11);
+ barrel(rail,K,6,-936,18,4);
+ schlitten(a,40,5,-57,129);
+ for(const z of [31,-149])bevel(g,K,0,60,z,41,25,26,5);
+ a.knob=scope(g,101,-57,257);
+ for(let i=0;i<4;i++)ring(g,i?iron:brass,0,101,-188-i*8,37,6);
+ magazin(a,witness,5,-126,141,115,.025,0x5b5649);
+ schild(a,'M82   /   05',40,3,-141,111,18,'#ffdf9b');
+ Object.assign(a,{front:937,height:6,sight:101,off:[-22,-56,-361]});
+}
+function granul(a,{ironSights,stock}){
+ const g=a.body;
+ stock(g,'gl');bevel(g,blau,0,-5,-38,67,72,171,14);
+ const h=a.hinge=group(g,0,-28,-148);h.name='Kipplauf';
+ barrel(h,lack,35,-119,38,328);barrel(h,K,35,38,32,18);
+ barrel(h,blau,35,-277,39,24);barrel(h,K,35,-291,29,4);
+ for(let j=0;j<11;j++)barrel(h,coal,35,-80-j*14,46,8);
+ for(const i of signs){screw(g,36*i,-22,-143,12);box(g,steel,32*i,-21,-123,12,34,65);}
+ const latch=a.release=group(g,0,24,-48);latch.name='Entriegelung';
+ rod(latch,iron,[0,0,0],[-44,9,0],7);
+ bevel(g,coal,0,45,21,32,34,16,6);ironSights(g,24,-366,76);
+ for(const i of signs)box(h,blau,22*i,116,-215,5,93,7);
+ for(let j=0;j<5;j++){
+  box(h,steel,0,76+j*19,-215,50,2,6);
+  box(h,j===1?red:white,0,78+j*19,-211,4,3,4);
+ }
+ a.payload=group(h);a.payload.name='Wurfpatrone';
+ barrel(a.payload,brass,0,0,26,69);barrel(a.payload,nickel,0,37,28,6);barrel(a.payload,rot,0,-44,23,23);
+ barrel(a.payload,K,0,41,9,2);
+ a.spent=group(h);a.spent.name='Leerhülse';
+ barrel(a.spent,brass,0,0,26,58);barrel(a.spent,coal,0,28,27,8);
+ schild(a,'SATZ   /   40',34.5,3,-44,88,16);
+ Object.assign(a,{front:440,height:7,sight:76,off:[-24,-43,-286]});
+}
+function rohr(a){
+ const g=a.body;
+ barrel(g,lack,25,-82,62,943);
+ for(const z of [-548,-512,-408,-171,44,134,267,389]){
+  barrel(g,coal,25,z,68,16);barrel(g,steel,25,z-5,69,3);
+ }
+ for(const z of [-491,-459,231,251])barrel(g,z<0?gelb:blau,25,z,63,11);
+ barrel(g,K,25,-557,53,5);barrel(g,K,25,403,59,21);
+ bevel(g,coal,0,-32,-234,67,74,64,11);
+ bevel(g,iron,0,-68,-236,56,73,49,8);bevel(g,K,0,-28,118,93,75,263,12);
+ for(const i of signs){
+  for(let j=0;j<7;j++)box(g,coal,62*i,22,-198-j*22,6,37,11);
+  box(g,blau,54*i,61,-93,28,19,127);
+  rod(g,iron,[38*i,57,-44],[23*i,102,-44],9);
+ }
+ bevel(g,coal,0,99,-44,75,13,67,5);
+ for(const i of signs)box(g,blau,39*i,133,-36,8,67,34);
+ box(g,coal,0,168,-36,84,9,37);box(g,steel,0,170,-38,86,4,42);
+ ring(g,gelb,0,134,-52,17,1);box(g,white,0,134,-52,3,3,4);
+ for(const i of signs)box(g,white,24*i,134,-52,12,2,2);
+ const cartridge=a.payload=group(g);cartridge.name='Ladekörper';
+ barrel(cartridge,haut,0,0,49,243);barrel(cartridge,gelb,0,90,52,22);barrel(cartridge,iron,0,-108,52,22);
+ barrel(cartridge,K,0,125,48,13);oval(cartridge,blau,0,0,-118,36,36,44);
+ a.hatch=group(g,0,85,118);a.hatch.name='Ladeluke';
+ bevel(a.hatch,blau,0,0,67,93,17,171,7);
+ box(a.hatch,gelb,0,8,27,87,3,24);
+ for(const i of signs)box(g,iron,64*i,33,179,6,29,203);
+ schild(a,'R 17   /   FREI',63,29,-60,143,29,'#ffdf76');
+ Object.assign(a,{front:558,height:25,sight:134,off:[-21,-74,-234]});
+}
+function taser(a,{ironSights}){
+ const g=a.body;
+ bevel(g,gelb,0,2,-46,55,76,137,12);
+ bevel(g,blau,0,12,-24,54,45,96,8);
+ bevel(g,K,0,8,-107,61,72,42,9);
+ for(const i of signs){
+  box(g,gelb,27*i,-6,-31,6,9,82);
+  for(let j=0;j<4;j++)box(g,iron,i*27,17,-43-j*9,4,18,4,.29);
+  screw(g,i*29,-19,-79);
+ }
+ const m=a.payload=group(g);m.name='Doppelkartusche';
+ bevel(m,coal,0,0,0,59,62,52,8);for(const i of signs){
+  barrel(m,steel,0,-28,11,11,i*14);barrel(m,K,0,-34,7,5,i*14);
+  box(m,gelb,29*i,0,0,6,27,38);
+ }
+ a.charge=group(g);a.charge.name='Ladeanzeige';
+ bevel(g,K,0,6,27,44,28,6,5);
+ for(let j=0;j<4;j++)box(a.charge,see,-12+8*j,6,31,5,12,3);
+ a.probe=group(m);a.probe.name='Kontakte';
+ for(const i of signs)barrel(a.probe,nickel,0,-38,4,12,i*14);
+ ironSights(g,14,-110,53);
+ schild(a,'K-2',29,7,-11,39,13,'#ffdb51');
+ Object.assign(a,{front:174,height:8,sight:53,off:[-24,-60,-37]});
+}
+export const ausgabe={mp5:darstellung,uzi:darstellung,sg550:lang,akm:lang,m82:schwer,gl:granul,rocket:rohr,taser};

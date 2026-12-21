@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handgriffe im Schiessstand · FEHLDRUCK</title>
+<style>
+@font-face{font-family:Block;src:url(../../../../assets/fonts/barlow-condensed-800.woff2)}
+@font-face{font-family:Text;src:url(../../../../assets/fonts/dm-sans.woff2)}
+*{box-sizing:border-box}
+body{background:#141515;color:#f4f0df;margin:0;font:16px/1.45 Text,sans-serif}
+main{width:min(1280px,92vw);margin:auto;padding-bottom:2rem}
+a{color:#84f2e4;text-underline-offset:.2em}
+:focus-visible{outline:3px solid #ffbc38;outline-offset:3px}
+header,footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6em;padding:1em 0;font:1.2rem Block,sans-serif;text-transform:uppercase}
+header{border-bottom:2px solid}
+header b{background:#c32523;color:white;padding:.24em .6em;font-weight:400}
+h1{font:clamp(3.5rem,7.5vw,6.6rem)/.94 Block,sans-serif;text-transform:uppercase;margin:.32em 0}
+section{display:grid;grid-template-columns:minmax(0,1fr) min(28vw,345px);gap:1.4rem}
+video{width:100%;aspect-ratio:16/9;background:#050606;display:block}
+figure{margin:0}
+figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin:.6rem 0}
+h2{font:clamp(1.6rem,3vw,2.3rem)/1.15 Block,sans-serif;text-transform:uppercase;margin:0}
+p{margin:.35rem 0 1rem;max-width:73ch}
+nav{display:grid;align-content:start}
+button{display:grid;grid-template-columns:35% 1fr;gap:.8rem;align-items:center;text-align:left;cursor:pointer;border:0;border-top:1px solid #64655e;background:transparent;color:inherit;font:1.42rem/1.05 Block,sans-serif;padding:.72rem .5rem}
+button:last-child{border-bottom:1px solid #64655e}
+button:hover{background:#2b3433}
+button[aria-current]{background:#f4f0df;color:#141515;box-shadow:inset 5px 0 #c32523}
+button img{width:100%;aspect-ratio:16/9}
+button small{display:block;color:#84f2e4;font:700 .72rem Text,sans-serif;letter-spacing:.05em;margin-bottom:.18rem}
+button[aria-current] small{color:#a81e1d}
+footer{border-top:2px solid;margin-top:1.5rem;font-size:1rem;color:#c4c9bb}
+@media(max-width:1000px){section{grid-template-columns:1fr;gap:.5rem}nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}button:last-child{border-bottom:0}header{font-size:1.08rem}h1{font-size:clamp(3.25rem,9.4vw,5rem)}}
+</style>
+</head>
+<body>
+<main>
+<header><b>FEHLDRUCK / Übung</b><a href="../">Zur Abnahme</a><a href="../../../">Spiel öffnen</a></header>
+<h1>Handgriffe im Schiessstand</h1>
+<section aria-label="Fünf stumme Spielaufnahmen">
+<figure>
+<video controls playsinline muted preload="metadata" poster="wechsel.jpg" aria-labelledby="titel" aria-describedby="text"></video>
+<figcaption><h2 id="titel" aria-live="polite"></h2><a id="download" download>WebM laden</a></figcaption>
+<p id="text"></p>
+</figure>
+<nav aria-label="Aufnahme wählen"></nav>
+</section>
+<footer><span>928 × 522 · 20 Bilder pro Sekunde · ohne Ton</span><span>Aufgezeichnet mit automatischen Eingaben im Übungsstand</span></footer>
+</main>
+<script>
+const folge=[
+ ['wechsel','Magazinwechsel','7,65','Nach drei Schüssen behält Martin das angebrochene Magazin der MP5. Beim zweiten Wechsel ist die Waffe leer. Jetzt greift er zuerst zum Spannhebel.'],
+ ['paar','Vom Holo zum Paar','13,50','Martin montiert das Holo, den Dämpfer und den Laser. Nach dem ersten gezielten Schuss zieht er die zweite MP5. Fünf Schüsse wechseln zwischen rechts und links. Nach dem Laden beider Waffen kehrt er zum Holo zurück.'],
+ ['signal','Taser und Leuchtfeuer','7,15','Die Kontakte des Distanz-Tasers setzen den ersten Mann ausser Gefecht. Martin wechselt die Kartusche und zieht die Leuchtpistole. Die Signalkugel zündet beim Aufprall.'],
+ ['werfer','Granate und Rakete','10,15','Der Granatwerfer klappt zum Laden auf. Beim Raketenwerfer senkt Martin das Rohr von der Schulter und führt den Ladekörper von hinten ein.'],
+ ['gewehre','Von der Mini-Uzi zur M82','17,30','Viermal anlegen, feuern und nachladen. Auf die kompakte Mini-Uzi folgen das SG 550, die AKM mit ihrem gebogenen Magazin und die schwere M82 mit Zielfernrohr.']
+]
+const $=q=>document.querySelector(q), film=$('video'), liste=$('nav')
+const lokal=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+let nr=0,blob
+async function auswahl(i){
+ const [id,titel,dauer,text]=folge[i],datei=id+'.webm'
+ const version=++nr
+ film.pause()
+ if(blob)URL.revokeObjectURL(blob)
+ for(const [j,b] of Array.from(liste.children).entries()){
+  if(i===j)b.setAttribute('aria-current','true')
+  else b.removeAttribute('aria-current')
+ }
+ film.poster=id+'.jpg'
+ $('#titel').textContent=titel
+ $('#text').textContent=text
+ $('#download').href=datei
+ // Auch der lokale Python-Server ohne HTTP Range erlaubt so das Spulen.
+ if(lokal)try{
+  const r=await fetch(datei)
+  if(r.ok){
+   const data=await r.blob()
+   if(version!==nr)return
+   film.src=blob=URL.createObjectURL(data)
+   return
+  }
+ }catch{}
+ if(version===nr)film.src=datei
+}
+folge.forEach(([id,titel,dauer],i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<img alt="" src="'+id+'.jpg"><span><small>0'+(i+1)+' / '+dauer+' s</small>'+titel+'</span>'
+ b.onclick=()=>{auswahl(i);if(film.getBoundingClientRect().top<0)film.scrollIntoView({block:'start'})}
+ liste.append(b)
+})
+auswahl(0)
+</script>
+</body>
+</html>

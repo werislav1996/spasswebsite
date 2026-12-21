@@ -221,7 +221,7 @@ python -B tests/stress.py --gpu
 | Prüfumgebung | Ergebnis und Grenze |
 | --- | --- |
 | Chrome mit Software-WebGL über SwiftShader | Fokusmatrix mit 108 Kombinationen aus Bildtakt, Fokus, Grafik, Effekten und Comicgewalt. Pause, Fensterwechsel, Mehrfingerbedienung, Einsätze, Wiederaufnahme und Schlussbilder in den drei oben verlinkten Ansichten. |
-| Chrome mit Radeon 740M | Bildzeiten, Neustarts, zweite Kampagne, Handgriffe der 20 Waffen und Abbrüche an den Lademarken. Die Zeitlupenprobe umfasst auch die Übergabe von Magazin und Wurfgegenständen. |
+| Chrome mit Radeon 740M | Bildzeiten, Neustarts, zweite Kampagne, Handgriffe der damals 20 Waffeneinträge und Abbrüche an den Lademarken. Die [aktuelle Abnahme](WAFFEN.md) umfasst 27 Grundmodelle und die Doppel-Korrex. Die Zeitlupenprobe umfasst auch die Übergabe von Magazin und Wurfgegenständen. |
 | Emulierte Eingabe | Zwei unabhängige Touchkontakte für Rutschen und Sprung, Mehrfingereingabe, J, simuliertes Standard-Gamepad mit Trennen, simulierte Ablehnung und Freigabe des Gyroskops samt Wirkung im Visier. |
 | Browserton | 668 Audiopuffer, darunter 236 gesprochene Zeilen. Stereo und Telefon-Mono bestanden. Bei paralleler Rechnerlast verfehlte eine frühe Messung die Reflexionszeit. Die unveränderte Einzelprüfung bestand anschliessend in beiden Mischungen. Verständlichkeit auf Telefonlautsprechern bleibt zu prüfen. |
 

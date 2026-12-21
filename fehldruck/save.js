@@ -8,6 +8,9 @@ import {validCrew} from './nachtfunk.js'
 import {validWorkshop} from './werkstatt-profil.js'
 import {validRun,jobs} from './bilanz.js'
 import {serviceGun} from './dienst.js'
+import {altbestand,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
+import {validProjectiles} from './flugbahn.js'
+import {fitsSlot} from './ausruestung.js'
 import {additions} from './beute.js'
 import {newGame} from './mission.js'
 import {editions} from './extras.js'
@@ -67,29 +70,24 @@ function safeTree(x,depth=0){
   if(Array.isArray(x))return x.length<=512&&x.every(item=>safeTree(item,depth+1))
   return record(x)&&Object.keys(x).every(k=>!['constructor','__proto__','prototype'].includes(k)&&safeTree(x[k],depth+1))
 }
-function gun(g){
-  const def=record(g)&&Object.hasOwn(GUNS,g.id)&&GUNS[g.id]
-  return !!def&&integer(g.mag,def.cap)&&integer(g.left,12)&&integer(g.reserve,2048)&&
-    integer(g.count,1e8)&&integer(g.spent,6)&&bool(g.alt)&&bool(g.silencer)&&
-    ['L','R'].includes(g.turn)&&finite(g.fireAt)
-}
 function inventory(s,initial){
-  const w=s.w
+  const w=s.w,gun=g=>pruefeWaffe(g,s)
   if(!shape(w,defaultState.w)||!shape(s.items,initial.items)||Object.keys(s.items).length!==Object.keys(initial.items).length||!integer(w.slot,2)||
-     !integer(w.grenades,2)||!list(w.slots,3,g=>g===null||gun(g))||w.slots.length!==3||
-     !w.slots[w.slot]||!['pistol','dual'].includes(w.slots[0]?.id)||w.slots[0].id==='dual'&&!w.dual)return false
+     !integer(w.grenades,2)||!list(w.slots,3,(g,j)=>g===null||pruefeWaffe(g,s,j))||w.slots.length!==3||
+     !w.slots[w.slot]||!w.slots[0]||!pruefeMontage(s))return false
   if(!validWorkshop(w))return false
-  if(!Object.values(s.items).every(g=>g===null||gun(g)))return false
+  if(!Object.entries(s.items).every(([k,g])=>g===null||gun(g)&&(g.id!=='dual'||k==='dual')))return false
   // Jeder Tausch verschiebt genau eine Waffe. Erbeutete Pistolen liefern nur Munition.
   if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant)||w.load!=null&&!Object.hasOwn(loads,w.load))return false
-  if(!w.dual&&w.slots[0].left!==0||s.op&&w.dual)return false
+  const side=s.startSide??'pistol'
+  if(!fitsSlot(side,0)||s.startSide!==undefined&&!s.op&&!s.plus)return false
   if(s.startGuns!==undefined&&(!s.op&&!s.plus||!list(s.startGuns,2,id=>typeof id==='string'&&
-     Object.hasOwn(GUNS,id)&&!['pistol','dual'].includes(id))||new Set(s.startGuns).size!==2))return false
+     (fitsSlot(id,1)||s.altbestand&&['compact','revolver'].includes(id)))||new Set([...s.startGuns,side]).size!==3))return false
   if(w.wallSide!=null&&!between(w.wallSide,-1,1))return false
   const starting=s.startGuns?.map(id=>({id}))??initial.w.slots.slice(1)
-  const stock=[...starting,...Object.values(initial.items)].filter(g=>g&&!(w.dual&&g.id==='dual')).map(g=>g.id)
-  const carried=w.slots.slice(1).filter(Boolean).map(g=>g.id)
-  if(carried.length!==new Set(carried).size||carried.some(id=>['pistol','dual'].includes(id)))return false
+  const stock=[side,...[...starting,...Object.values(initial.items)].filter(g=>g&&!(s.logeLeer&&g.id==='dual')).map(g=>g.id)]
+  const carried=w.slots.filter(Boolean).map(g=>g.id)
+  if(carried.length!==new Set(carried).size)return false
   const guns=[...carried,...Object.values(s.items).filter(Boolean).map(g=>g.id)]
   const taken=new Set()
   for(const e of s.enemies)if(e.rearm){
@@ -116,12 +114,12 @@ function inventory(s,initial){
   if(['focus','optic','impulse'].some(k=>w[k]!==undefined&&!between(w[k],0,1))||
      w.reducedMotion!==undefined&&!bool(w.reducedMotion))return false
   const a=w.outgoing
-  if(a!=null&&(!record(a)||!gun(a.gun)||!['start','lower','aim','optic','focus','draw','drop'].every(k=>finite(a[k]))))return false
+  if(a!=null&&(!record(a)||!pruefeWaffe(a.gun,s,-2)||!['start','lower','aim','optic','focus','draw','drop'].every(k=>finite(a[k]))))return false
   if(w.swing!=null&&(!record(w.swing)||w.slots[w.slot].id!=='bar'||!between(w.swing.start,0,s.t)||
     !between(w.swing.duration,.1,1)||!bool(w.swing.alt)||!bool(w.swing.hit)))return false
   const r=w.reload
-  if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,4)||
-    !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,4)&&typeof m[1]==='string'&&
+  if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,6)||
+    !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,6)&&typeof m[1]==='string'&&
       (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false
   if(w.mode&&(!record(w.mode)||!finite(w.mode.start)||!between(w.mode.duration,.01,1)))return false
   return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&['L','R'].includes(e.hand))&&
@@ -326,6 +324,7 @@ export function restore(raw,op=null){
   }
   if(op==='hotel'&&!alterSeefluegel(s,initial))return null
   if(op==='zug'?!alterZug(s,initial):s.wagenplan!=null)return null
+  if(!altbestand(s))return null
   if(s.armory===4)for(const key of [...additions,'bonus5'])delete initial.items[key]
   // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten
   // Laden eines 5er-Stands tauchen neue, noch unberührte Fundorte auf.
@@ -351,8 +350,7 @@ export function restore(raw,op=null){
     ['bottle','bottle2','chair','ashtray'].includes(k)&&!s.flags[k]&&xyz(q)&&integer(q.durability,4))))return null
   restoreGate(s)
   if(!list(s.bolts,12,b=>bolt(b,xyz))||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
-     !list(s.projectiles,24,q=>xyz(q)&&[q.vx,q.vy,q.vz,q.born].every(finite)&&
-      ['grenade','bow','bottle','ashtray','nail','rivet','guardGrenade'].includes(q.item)))return null
+     !validProjectiles(s,xyz))return null
   if(s.pose&&(!record(s.pose)||!finite(s.pose.start)||!between(s.pose.duration,.05,4)))return null
   if(s.salvo!==undefined&&!integer(s.salvo,3)||s.pose?.id==='throw'&&
      (!['grenade','bottle','ashtray'].includes(s.pose.item)||s.pose.high!==undefined&&!bool(s.pose.high)))return null

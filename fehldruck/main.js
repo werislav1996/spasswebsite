@@ -29,6 +29,7 @@ import {fresh,newPlus,collect,collected,score,discretion,checkpoint as persist} 
 import {secondShift} from './zweite-schicht.js'
 import {archive} from './archive.js'
 import {touchLayout} from './touch-layout.js'
+import {materialausgabe} from './montage.js'
 import {input} from './controls.js'
 import {breath,weaponKick,resetTrigger} from './weapons.js'
 import {eyes,clamp} from './space.js'
@@ -151,9 +152,10 @@ async function boot(){
   clear();s=next;resetFocus(s);checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice)
   if(write&&!persist(s,{chapterStart:!s.retries}))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
-  if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'1–0 und Umschalt + 1–0 · ⇄ halten für das Waffenrad'})
+  if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'U Umbauen · Mausrad oder ⇄ halten für die Waffenauswahl'})
  }
  function pause(){
+  if(s.mode==='montage')montage.command('back',true)
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
   flushBook();logbook.paused(s,checkpoint)
   discardInput(s);pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
@@ -178,7 +180,10 @@ async function boot(){
   audio.pause(true)
  }
  const logbook=career(dialog,begin,menu)
- const pad=leitstand(()=>s,pause,resume,dialog,emit,options)
+ const montage=materialausgabe(()=>s,controls,emit,(offen,blur)=>{
+  lag=0;last=performance.now();previous=null;pad.freeze();audio.pause(offen||!!blur)
+ })
+ const pad=leitstand(()=>s,pause,resume,dialog,emit,options,montage)
  // WebKit kann bei raschem Neuladen noch die Grafikspeicher alter Tabs halten.
  // Beim Zurückblättern aus dem Seitencache muss der Kontext intakt bleiben.
  let exiting=false,loading=true,losses=0,resuming=null,restored=null
@@ -274,7 +279,7 @@ async function boot(){
   if(e.type==='cutting'){book.paper[e.id]=true;flushBook(true)}
   if(e.type==='discovery'&&Object.hasOwn(book.found,e.id)){
    book.found[e.id]=true
-   fitVariant(s.w,e.id)
+   fitVariant(s.w,e.id,s)
    const saved=flushBook(true)
    hud.event(s,{type:'unlock',text:VARIANTS[e.id].name+' · '+(saved?'Umbau aktiv und im Archiv':'Umbau für diese Sitzung')})
   }
@@ -292,7 +297,7 @@ async function boot(){
    const bonus=v>n&&reward?' · '+reward+' frei':''
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }
-  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt,null,e.load);if(e.last)audio.play('last')}
+  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt,null,e.load,e.hand,e.silencer);if(e.last)audio.play('last')}
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)
   else if(e.type==='motif')audio.motif(e.name)
   else if(e.type==='mechanic')audio.mechanic(e)
@@ -307,6 +312,8 @@ async function boot(){
   const title=s.mode==='title',end=s.mode==='ending',final=s.mode==='finale',crane=s.mode==='crane'&&s.kranZeit>=FREI,p=s.p
   if(s.mode==='table'||s.mode==='lock')delta=0
   const ratio=innerWidth/innerHeight
+  options.leftHanded=$('touch').classList.contains('mirrored')
+  const umbau=montage.view(options.leftHanded,options.motion)
   finds(s)
   if(edition&&!final)edition.update(s,delta,options)
   if(final)edition.finale(camera,s,clamp((s.t-s.finalAt)/6),options)
@@ -341,7 +348,7 @@ async function boot(){
    const kick=weaponKick(s,options.impulse,options.motion),drift=breath(s)
    camera.rotation.set(p.pitch+kick+drift.pitch,-p.yaw-drift.yaw,0,'YXZ')
    controls.frame(kick,drift,camera.rotation.x)
-   camera.fov=blickfeld(s.w,ratio,options.fov)
+   camera.fov=blickfeld(umbau?{...s.w,aim:s.w.aim*Math.max(0,1-umbau.time/.14)}:s.w,ratio,options.fov)
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
@@ -351,6 +358,11 @@ async function boot(){
   regen(s,options)
   renderer.render(scene,camera)
   if(title)return
+  if(umbau){
+   arms.render(renderer,{...s,montage:umbau},0,options)
+   montage.lines(arms.anchors())
+   return
+  }
   if(!end&&!final&&!crane)strip.render(s,options)
   if(!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
   hud.draw(s,options,controls.mobile())
@@ -364,6 +376,7 @@ async function boot(){
   const elapsedMs=now-last;last=now
   if(!exiting&&!resuming&&!document.hidden)pad.poll(now)
   if(exiting||resuming||document.hidden||s.mode==='paused'||s.mode==='credits'||s.mode==='report'||s.mode==='trial')return
+  if(s.mode==='montage'){render(0);return}
   playtest?.frame(s,elapsedMs,options.phoneMix)
   const delta=clamp(elapsedMs*.001,0,.1)
   if(s.mode==='title'){s.t+=delta;render(delta);return}
@@ -371,8 +384,10 @@ async function boot(){
   const worldBefore=s.t
   lag=Math.min(lag+delta,.1)
   while(lag>=dt-1e-8){
-   const before=eyes(s.p),time=s.t,mode=s.mode;playtest?.sample(s);countTime(s)
+   const before=eyes(s.p),time=s.t,mode=s.mode
    const input=pad.merge(controls.sample(now-lag*1000+dt*1000),s,dt)
+   if(input.umbau&&mode==='play'&&!input.inputLocked&&montage.open()){render(0);return}
+   playtest?.sample(s);countTime(s)
    step(s,input,dt,emit);controls.applied(s,input);lag-=dt
    if(s.t!==time)previous=before
    if(s.duel&&logbook.finished(s)){trialReport();return}

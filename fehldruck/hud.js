@@ -1,5 +1,7 @@
 import {book,mastered} from './bilanz.js'
-import {displayPoint,rounds,compatible,receipt} from './beute.js'
+import {slotNumber} from './ausruestung.js'
+import {karte,reihe} from './trageplan.js'
+import {ausgaben,ausgabeort,displayPoint,rounds,compatible,receipt} from './beute.js'
 import {desks,optionsAt,offered} from './story.js'
 import {noiseCue,floorGain} from './soundscape.js'
 import {fittings,darkAt} from './revier.js'
@@ -184,7 +186,11 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   label($('goal').lastElementChild,goal)
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
-  update('ammo','<small>'+weaponSpec(s.w,gun).name+(s.w.brace>.65?' · AUFGELEGT':'')+(gun.alt?' • B':'')+({hard:' · HK',soft:' · LS'}[cartridge(s.w,gun)]||'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'))
+  const info=karte(s.w,s.w.slot)
+  const nummer=s.practice?'':reihe.map(j=>'<i class="'+(j===s.w.slot?'aktiv':s.w.slots[j]?'':'leer')+'">'+slotNumber(j)+'</i>').join('')+' '
+  update('ammo','<small>'+nummer+info.name+(s.w.brace>.65?' · AUFGELEGT':'')+(gun.alt?' • B':'')+({hard:' · HK',soft:' · LS'}[cartridge(s.w,gun)]||'')+'　 G '+s.w.grenades+'</small>'+
+   (gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.akimbo?'<em>L</em> '+gun.left+' | <em>R</em> ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>')+
+   (info.info?'<small class="zubehoer">'+info.info+'</small>':''))
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s)
@@ -219,15 +225,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(f.shot&&t<2.22)text('PAK',mid+width*.29,h*.32,44,red,-.2)
    return
   }
-  const view=weaponView(s.w),optic=current(view).id
-  if(optic==='bow'||optic==='rifle'){
-   if(view.aim>.85){
-    const r=Math.min(w,h)*.423
-    c.beginPath();c.rect(0,0,w,h);c.arc(mid,cy,r,0,Math.PI*2,true);c.fillStyle='#08090be8';c.fill()
-    c.strokeStyle='#0b090a';c.lineWidth=2
-    for(const i of [-1,1]){c.beginPath();c.moveTo(mid+i*4,cy);c.lineTo(mid+i*r,cy);c.moveTo(mid,cy+i*4);c.lineTo(mid,cy+i*r);c.stroke()}
-   }
-  }
+  const view=weaponView(s.w)
   if(s.crew?.clueUntil>t&&view.aim<.75)marker(s.crew.clue,true,'TED · '+Math.round(dist(s.crew.clue,p))+' m')
   if(s.crew?.scoutUntil>t)for(const e of s.enemies){
    if(e.hp<=0||e.drillAbsent||e.onCall||e.resigned||e.escaped||!deployed(s,e)||dist(e,p)>24)continue
@@ -255,6 +253,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(map?.secret&&!f.secret&&view.aim<.5){
    const q=point(map.secret)
    if(dist(p,q)<4&&clear(s,a,q,.18))marker(q,false,'Sonderdruck')
+  }
+  if(map&&view.aim<.5)for(const id of Object.keys(ausgaben[s.op]||{})){
+   const b=ausgabeort(s,id)
+   if(s.items[id]&&dist(p,b)<7&&clear(s,a,b,.1))marker(b,false,weaponSpec(s.w,s.items[id]).name)
   }
   if(map&&s.items.bonus5&&view.aim<.5){
    const b=displayPoint(s)
@@ -318,12 +320,12 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const u=(s.t-s.w.inspect.start)/s.w.inspect.duration
    if(u>.18&&u<.83){
     const cap=weaponSpec(s.w,gun).cap
-    const count=gun.id==='dual'?gun.left+' | '+gun.mag:gun.mag+' / '+cap
+    const count=gun.akimbo?gun.left+' | '+gun.mag:gun.mag+' / '+cap
     const stamp=mastered(book,gun.id),title=gun.id==='bar'?'SCHLAGZEILE':(gun.id==='bow'?'BOLZEN':gun.id==='revolver'?'TROMMEL':'MAGAZIN')+'  '+count
     text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
     // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
     if(gun.id!=='bar'){
-     const rows=gun.id==='dual'?[gun.left,gun.mag]:[gun.mag],load=cartridge(s.w,gun)
+     const rows=gun.akimbo?[gun.left,gun.mag]:[gun.mag],load=cartridge(s.w,gun)
      const cells=Math.min(cap,20),bands=Math.ceil(cap/cells),pitch=Math.min(12,w*.52/cells)
      const bw=cells*pitch,by=h*.272+8
      c.fillStyle=ink;c.fillRect(mid-bw/2-6,by-3,bw+12,bands*rows.length*9+5)

@@ -1,3 +1,4 @@
+import {validProjectiles} from './flugbahn.js'
 import {validateFalls,fallBudget} from './dienst-sturz.js'
 import {rank,deployed} from './dienst.js'
 import {tacticSolid} from './dienst-raum.js'
@@ -41,7 +42,7 @@ export function hitPanel(s,start,v,range,emit){
  const p=point(a.pos),d=len(start,p)
  if(d>range+.05||Math.hypot(start.x+v.x*d-p.x,start.y+v.y*d-p.y,start.z+v.z*d-p.z)>.28)return false
  emit({type:'impact',mat:'metal',pos:p,force:7})
- return stopCommand(s,emit)
+ return stopCommand(s,emit)?p:false
 }
 const validPoint=q=>q&&['x','y','z'].every(k=>Number.isFinite(q[k])&&Math.abs(q[k])<256)
 const available=e=>e.hp>0&&!e.resigned&&!e.escaped&&!e.drillAbsent
@@ -53,28 +54,11 @@ export function validDuty(s){
   const a=wings[j].wing.start||wings[j],b=other.wing.start||other
   if(Math.abs(a.y-b.y)<2.4&&dist(a,b)<16)return false
  }
- if(!Array.isArray(s.projectiles))return false
- for(const q of s.projectiles){
-  if(!q||q.origin!=null&&!validPoint(q.origin))return false
-  if(q.range!=null&&(!Number.isFinite(q.range)||q.range<=0||q.range>120))return false
-  if(['bow','nail','rivet','guardGrenade'].includes(q.item)&&(
-     !Number.isFinite(q.born)||q.born>s.t+.001||Math.hypot(q.vx,q.vy,q.vz)>120||
-     ['alt','glass','through'].some(k=>q[k]!=null&&typeof q[k]!=='boolean')))return false
-  if(q.item==='guardGrenade'){
-   if(q.owner!=='guard'||!Number.isInteger(q.shooter)||!s.enemies[q.shooter]||
-      !Number.isInteger(q.bounces)||q.bounces<0||q.bounces>2)return false
-  }else if(q.owner!=null&&q.owner!=='player')return false
-  if(['rivet','nail'].includes(q.item)&&(!validPoint(q.origin)||q.owner!=='player'||
-     typeof q.alt!=='boolean'||q.range==null))return false
-  if(['rivet','nail','bow'].includes(q.item)&&(!Number.isFinite(q.damage)||q.damage<=0||q.damage>1000))return false
-  if(q.sheet&&(!validPoint(q.sheet.exit)||!validPoint(q.sheet.normal)||q.item!=='rivet'||
-     !['wood','paper'].includes(q.sheet.mat)||typeof q.sheet.mark!=='boolean'||len(q,q.sheet.exit)>1.67||!Number.isFinite(q.sheet.left)||q.sheet.left<=0||
-     q.sheet.left>1.66||!Number.isFinite(q.sheet.damage)||q.sheet.damage<=0||q.sheet.damage>q.damage))return false
- }
+ if(!validProjectiles(s))return false
  if(s.reloadCall!=null&&!Number.isFinite(s.reloadCall)||s.w?.guardHit!=null&&!Number.isFinite(s.w.guardHit))return false
  if(s.beacon&&(!validPoint(s.beacon)||!Number.isFinite(s.beacon.until)||s.beacon.until>s.t+12))return false
  for(const e of s.enemies){
-  if(!validateFalls(s,e))return false
+  if(!validateFalls(s,e)||e.electricAt!=null&&(!e.ko||e.electricAt!==e.dead||!Number.isFinite(e.electricAt)))return false
   if(e.drillAbsent||e.onCall||e.resigned!=null&&typeof e.resigned!=='boolean'||e.escaped!=null&&typeof e.escaped!=='boolean')return false
   for(const k of ['rescuedBy','assisting','examining','escorting'])if(e[k]!=null&&(!Number.isInteger(e[k])||!s.enemies[e[k]]||e[k]===e))return false
   for(const k of ['aidUntil','examUntil','fleeUntil','resignedAt','helmetHit','vestHit','distractedAt','sweptAt','aidAt','screenUntil','screenAt','wasDragged','examKneel','doorAt','flashUntil'])if(e[k]!=null&&!Number.isFinite(e[k]))return false

@@ -8,7 +8,8 @@ import {trialText} from './bilanz.js'
 import {staffWays,useStaff,staffTick} from './personal.js'
 import {ways,useWay,updateWays} from './nebenwege.js'
 import {trackInk} from './druckspur.js'
-import {specials,additions,displayPoint,label as offer,take,gather,compatible,rounds} from './beute.js'
+import {vorschlag,reihe,uebung} from './trageplan.js'
+import {ausgaben,ausgabeort,specials,additions,displayPoint,label as offer,take,gather,compatible,rounds} from './beute.js'
 import {desks,optionsAt,offered,decide,endings,outcome} from './story.js'
 import {noiseAt,floorGain} from './soundscape.js'
 import {fittings,interact,driveCart} from './revier.js'
@@ -37,7 +38,7 @@ export function newGame(practice=false,op=null,plan=2){
  const w=createWeapons(),foes=enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
- const s={version:2,armory:5,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ const s={version:2,armory:5,waffenstand:2,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice}
  if(op){
@@ -48,7 +49,8 @@ export function newGame(practice=false,op=null,plan=2){
   if(op==='server')s.flags.kaltA=s.flags.kaltB=true
   s.op=op;s.items={bonus5:makeGun(specials[op][0])};s.flags.shot=true
   Object.assign(s.p,{x,y,z,yaw})
-  w.slots=[w.slots[0],...m.guns.map(makeGun)];w.slot=1;w.grenades=2
+  for(const id of Object.keys(ausgaben[op]||{}))s.items[id]=makeGun(id)
+  w.slots=[w.slots[0],...vorschlag(m.guns).map(makeGun)];w.slot=1;w.grenades=2
  }
  // Der Korrektor wartet schon vor dem ersten Kontakt hinter dem Rolltor.
  // Die alte Heimatkoordinate bleibt für die Dienstzuordnung gespeichert.
@@ -57,7 +59,7 @@ export function newGame(practice=false,op=null,plan=2){
  if(op==='zug')s.wagenplan=1
  schutzplan(s,plan)
  if(practice){
-  Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2;w.dual=true;w.slots[0].left=12
+  Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2
   for(let i=0;i<3;i++)Object.assign(foes[i],{x:[15,23,20][i],z:[54,51,56][i],yaw:Math.PI,kind:'guard'})
  }
  return s
@@ -66,7 +68,7 @@ export function objective(s){
  const f=s.flags,p=s.p
  if(s.duel)return [s.duelName+' · '+Math.max(0,Math.ceil(90-s.t))+' s',null]
  if(s.op)return assignment(s)
- if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+Object.keys(GUNS).length+' Waffen',null]
+ if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+uebung.length+' Waffen',null]
  if(!f.call)return ['Rufknopf · Diana einweisen','call']
  if(!f.entry){
   if(s.armory===5&&!s.legacyVan&&s.t-s.vanAt<2.65){
@@ -111,6 +113,7 @@ export function objective(s){
 export function available(s,key){
  const f=s.flags
  if(s.op)return key in editions[s.op].tasks?pending(s).includes(key):!f[key]
+ if(key==='dual'&&s.items.dual?.id==='dual')return s.items.dual.left>0
  if(key in s.items||additions.includes(key))return !!s.items[key]
  switch(key){
  case 'entrance':return !f.entry&&!f.remoteEntry
@@ -156,7 +159,7 @@ export function focus(s,cycle=false){
   const panel=key==='call'||key==='swap'
   const g=key==='loot'?s.enemies[extra].drop.gun:s.items[key]
   const empty=g&&compatible(s.w,g)&&!rounds(s.w,g)
-  if(empty&&!g.mag&&!g.reserve||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
+  if(empty&&!g.mag&&!g.reserve&&!g.left||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
   const stick=prior?.key===key&&prior.extra===extra&&s.t>=prior.t&&s.t-prior.t<.17
   const score=(ground?flat:d)*.3+(1-dot)*(near?.77:2)+(empty?2.5:0)+(key==='loot'?.31:0)-(stick?.065:0)
   if(!near&&dot<(d<1.48?-.13:panel?.08:.34))return
@@ -189,6 +192,10 @@ export function focus(s,cycle=false){
  if(!s.duel)for(const [key,q,label] of einrichtungZiele(s))consider(key,point(q),label,null,2.45)
  if(map)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
  if(!s.duel&&map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
+ if(map)for(const id of Object.keys(ausgaben[s.op]||{})){
+  const g=s.items[id]
+  if(g)consider(id,ausgabeort(s,id),offer(s.w,g))
+ }
  if(map&&s.items.bonus5)consider('bonus5',displayPoint(s),offer(s.w,s.items.bonus5))
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of staffWays(s))consider(key,pos,label,null,range)
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of ways(s))consider(key,pos,label,null,range)
@@ -585,6 +592,7 @@ function tick(s,i,dt,emit){
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
  if(s.transit?.kind==='lift')i={reload:i.reload,slot:i.slot,wheel:i.wheel}
+ if(w.install)i={...i,use:false,grenade:false,melee:false,slot:undefined,wheel:0,pressed:false,fire:false}
  if(i.cycleFocus&&!s.pose)focus(s,true)
  if(i.use&&s.pose&&s.pose.id!=='plate'){
   const target=focus(s)
@@ -600,12 +608,12 @@ function tick(s,i,dt,emit){
   if(i.use&&!p.motion)use(s,focus(s),emit)
   else if(i.slot!==undefined){
    if(s.practice&&typeof i.slot==='number'){
-    const id=Object.keys(GUNS)[i.slot]
+    const id=uebung[i.slot]
     if(id)pickup(w,id,t)
    }else select(w,i.slot,t)
   }else if(i.wheel){
-   const list=w.slots.flatMap((g,n)=>!g?[]:n?[n]:w.dual?['pistol','dual']:['pistol'])
-   const k=list.indexOf(w.slot||current(w).id);select(w,list[(k+i.wheel+list.length)%list.length],t)
+   const list=reihe.filter(j=>w.slots[j])
+   const k=list.indexOf(w.slot);select(w,list[(k+i.wheel+list.length)%list.length],t)
   }
   if(!s.pose&&!i.use&&i.grenade&&w.grenades>0&&!s.held){w.grenades--;action(s,'throw',.49,'grenade');s.pose.high=!i.aim}
   else if(!s.pose&&!i.use&&i.pressed&&s.held&&s.held!=='chair'){action(s,'throw',.46,s.held);s.pose.high=!i.aim;s.held=null}
@@ -614,8 +622,8 @@ function tick(s,i,dt,emit){
  if(s.mode!=='play')return
  if(!i.use&&!i.cycleFocus&&i.autoAmmo!==false)gather(s,emit)
  const sidearm=w.slots[0],scarce=s.rules?.includes('spar')
- if(!sidearm.mag&&!sidearm.reserve&&(sidearm.id!=='dual'||!sidearm.left)&&!s.rules?.includes('ueberleben')&&(!scarce||s.emergencyAt!==s.stage)){
-  const n=scarce?3:12
+ if(sidearm&&!sidearm.mag&&!sidearm.reserve&&!sidearm.left&&!s.rules?.includes('ueberleben')&&(!scarce||s.emergencyAt!==s.stage)){
+  const n=Math.min(GUNS[sidearm.id].cap,scarce?3:12)
   if(scarce)s.emergencyAt=s.stage
   sidearm.reserve=n;hint(emit,'Notreserve · '+n+' Patronen')
  }

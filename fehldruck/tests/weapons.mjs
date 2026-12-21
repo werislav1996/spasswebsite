@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {commitConfig} from '../weapons.js';
+import {config,setConfig} from '../ausruestung.js';
+import {uebung} from '../trageplan.js';
 import { VARIANTS, weaponSpec, GUNS, current, createWeapons, pickup, resetTrigger, select, cancelReload, updateWeapons, zoom, muzzle, breath, weaponKick, weaponView, supplies } from '../weapons.js';
 import { timeline,weaponChoices } from '../controls.js';
 import { newGame,step } from '../mission.js';
@@ -6,6 +9,11 @@ const dt = 1/120;
 function testRig(id){
   const state={t:0,p:{x:0,y:0,z:0,eye:1.65,yaw:0,pitch:0},w:createWeapons()};
   if(id!=='pistol')pickup(state.w,id,-.5);
+  if(id==='dual'){
+    // Die Paarfolge selbst wird in paar.mjs ab dem ersten Einsetzen gespielt.
+    const g=current(state.w);
+    g.leftLoaded=true;g.left=12;g.reserve-=12;
+  }
   const events=[];
   function tick(input={}){
     state.t+=dt;
@@ -18,16 +26,16 @@ function passage(id,fps){
   const {state,tick,events}=testRig(id);
   let i=0;
   for(let frame=0; frame<9*fps;frame++){
-    for(let j=0;j<120/fps;j++,i++){
+    for(;i<Math.floor((frame+1)*120/fps);i++){
       tick({fire:i<265||i>=650&&i<=882,pressed:i===0||i===96||i===166||i===218||i===650,
          aim:i>21&&i<200,reload:i===300,alt:i===603});
     }
   }
   return {events,g:current(state.w)};
 }
-for(const id of Object.keys(GUNS)){
+for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   const run=passage(id,120);
-  for(const fps of [30,60])assert.deepEqual(passage(id,fps),run,id+' @ '+fps);
+  for(const fps of [30,60,144])assert.deepEqual(passage(id,fps),run,id+' @ '+fps);
   const shots=run.events.filter(e=>e.type==='shot');
   assert.ok(shots.length>=1);
   assert.deepEqual(shots.map(s=>s.serial),shots.map((_,i)=>i+1));
@@ -74,7 +82,7 @@ for(const id of Object.keys(GUNS)){
   const n=shots().length;
   assert.equal(n,26);
   assert.ok(Math.abs(shots().at(-1).time-shots()[0].time-.078*(n-1))<1e-6);
-  tick();advance(20);g.alt=true;g.mag=2;
+  tick();advance(20);setConfig(g,{...config(g),fireMode:'burst'});g.mag=2;
   tick({pressed:true});advance(50);
   assert.equal(shots().length,n+2);
   assert.equal(g.mag,0);
@@ -103,12 +111,12 @@ for(const id of Object.keys(GUNS)){
 }
 {
   const {g,tick,advance,shots,w,state}=testRig('dual');
-  advance(55,{fire:true});
+  for(let i=0;i<5;i++){tick({pressed:true});advance(14);}
   assert.deepEqual(shots().map(e=>e.hand),['R','L','R','L','R']);
   assert.equal(g.mag,9);assert.equal(g.left,10);
   assert.equal(zoom(w),1);
   assert.ok(muzzle(state,'L').x<muzzle(state,'R').x);
-  tick(); select(w,'pistol',state.t);assert.equal(current(w).mag,9);
+  advance(12);assert(commitConfig(w,{...config(g),akimbo:false},state.t));advance(60);assert.equal(current(w).mag,9);
   pickup(w,'mp',state.t);const mp=current(w);mp.mag=7;pickup(w,'bow',state.t);
   select(w,1,state.t);const dropped=pickup(w,'carbine',state.t);
   assert.equal(dropped,mp);assert.equal(dropped.mag,7);
@@ -155,20 +163,25 @@ function stalled(periods){
   assert.equal(queue.sample(50).fire,true);queue.put(105,'pressed');queue.flush();
   const after=queue.sample(133);assert.ok(!after.fire&&!after.pressed);
 }
-// Direktwahl nutzt im Schiessstand die Katalognummer, in der Kampagne
-// ausschliesslich belegte Plätze und die tatsächlich gefundene zweite Korrex.
+// Die Kampagne zeigt drei Tragplätze. Die Direktwahl im Stand verwendet
+// eine explizite Tabelle, damit ein neuer Katalogeintrag nie eine Taste verschiebt.
 for(const practice of [false,true]){
   const s=newGame(practice);
   if(!practice){
-    assert.deepEqual(weaponChoices(s),[{id:'pistol',slot:'pistol'}]);
-    for(const key of ['dual','carbine','rifle'])s.items[key]=pickup(s.w,s.items[key],s.t);
-    assert.deepEqual(weaponChoices(s).map(q=>q.slot),['pistol','dual',1,2]);
-  }else assert.deepEqual(weaponChoices(s).map(q=>q.slot),Object.keys(GUNS).map((_,i)=>i));
+    const key=q=>[q.slot,q.id];
+    assert.deepEqual(weaponChoices(s).map(key),[[1,null],[2,null],[0,'pistol']]);
+    for(const id of ['dual','carbine','rifle'])s.items[id]=pickup(s.w,s.items[id],s.t);
+    assert.deepEqual(weaponChoices(s).map(key),[[1,'carbine'],[2,'rifle'],[0,'pistol']]);
+  }else{
+    assert.deepEqual(weaponChoices(s).map(q=>q.slot),uebung.map((_,i)=>i));
+    assert.deepEqual(new Set(uebung),new Set(Object.keys(GUNS)));
+  }
   for(const {id,slot} of weaponChoices(s)){
-    step(s,{slot},dt);assert.equal(current(s.w).id,id);
+    step(s,{slot},dt);assert.equal(current(s.w).id,id==='dual'?'pistol':id);
+    if(id==='dual')assert(current(s.w).akimbo);
   }
 }
-for(const id of Object.keys(GUNS)){
+for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   const reference=testRig(id);
   reference.tick({pressed:true});reference.advance(150);
   const needed=reference.events.filter(e=>e.action!=='switch'&&e.id===id&&e.type!=='shot'&&id!=='bow');
@@ -222,7 +235,7 @@ for(const id of Object.keys(GUNS)){
 }
 // Das Bild darf zur Ruhe kommen, ohne dass sich in der Simulation der
 // Haltepunkt, die Streuung oder die Zielrichtung des nächsten Schusses ändert.
-for(const id of Object.keys(GUNS)){
+for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   const fire=(motion,impulse)=>{
     const r=testRig(id);
     for(let n=0;n<182;n++)r.tick({aim:true,fire:n>=70,pressed:n===70||n===115||n===166,motion,impulse});
@@ -294,7 +307,7 @@ for(const heavy of [false,true]){
 // Keine Prüfmarke darf einen Schuss, Auswurf, Ladestand oder eine
 // Waffenfunktion ändern. Vor und nach jedem Handkontakt erneut abbrechen.
 let inspectionCuts=0;
-for(const id of Object.keys(GUNS)){
+for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   const full=testRig(id),initial=structuredClone(full.g);
   full.tick({inspect:true});
   const check=full.w.inspect;
@@ -374,9 +387,13 @@ for(const [variant,definition] of Object.entries(VARIANTS)){
   if(variant==='match'){
     assert.ok(weaponKick(tuned.state)<weaponKick(base.state));
     assert.ok(changed.spread<stock.spread&&tuned.g.fireAt>base.g.fireAt);
-    tuned.w.dual=true;select(tuned.w,'dual',tuned.state.t);
-    assert.equal(weaponSpec(tuned.w),GUNS.dual);
-    select(tuned.w,'pistol',tuned.state.t);
+    tuned.advance(40);
+    assert(commitConfig(tuned.w,{...config(tuned.g),akimbo:true},tuned.state.t));
+    tuned.advance(110);
+    assert.equal(weaponSpec(tuned.w).name,definition.name+' · Akimbo');
+    assert.equal(weaponSpec(tuned.w).damage,definition.damage);
+    assert(commitConfig(tuned.w,{...config(tuned.g),akimbo:false},tuned.state.t));
+    tuned.advance(60);
     assert.equal(weaponSpec(tuned.w),definition);
   }else if(variant==='kurz'){
     assert.ok(tuned.w.aim>base.w.aim);
@@ -414,7 +431,8 @@ for(const [variant,definition] of Object.entries(VARIANTS)){
 for(const [mag,left] of [[0,5],[5,0],[2,3],[0,0]]){
   const r=testRig('dual');
   Object.assign(r.g,{mag,left});r.tick({reload:true});r.advance(320);
-  assert.deepEqual(r.events.filter(e=>e.action==='out').map(e=>[e.hand,e.empty]),[['R',!mag],['L',!left]]);
+  const order=mag&&!left?[['L',true],['R',false]]:[['R',!mag],['L',!left]];
+  assert.deepEqual(r.events.filter(e=>e.action==='out').map(e=>[e.hand,e.empty]),order);
   assert.deepEqual(r.events.filter(e=>e.action==='slide').map(e=>e.hand),[...(!mag?['R']:[]),...(!left?['L']:[])]);
 }
 {

@@ -1,4 +1,5 @@
 import {book,drills,format,flushBook,masters,mastered,jobs,terms,tests,unlock,requirements,prepareTrial,limits} from './bilanz.js'
+import {uebersicht} from './trageplan.js'
 import {backupPanel} from './sicherung.js'
 import {commands,setDuel} from './dienst-einsatz.js'
 import {cuttings} from './personal.js'
@@ -47,10 +48,10 @@ export function career(dialog,begin,menu){
   if(plusReady()){
    if(carry){
     const resume=button('Ausgabe+ fortsetzen · '+levels[d]+' · 0'+carry.checkpoint,()=>begin(carry),'red')
-    resume.id='plusResume';sheet.append(resume)
+    resume.id='plusResume';sheet.append(resume,node('p',uebersicht(carry.w)))
    }
    const next=newPlus()
-   const desc=next.startGuns.map(id=>GUNS[id].name).join(' und ')
+   const desc=uebersicht(next.w)
    const plus=button('Neue Ausgabe+  ↗',()=>{
     if(carry&&!plus.dataset.confirm){
      plus.textContent='Bisherige Ausgabe+ ersetzen? Nochmals drücken'
@@ -59,7 +60,7 @@ export function career(dialog,begin,menu){
     begin(next,true)
    },carry?'':'red')
    plus.id='plusNew'
-   sheet.append(plus,node('p','Beginne mit '+desc+' gegen die verstärkte Gegenschicht. Deine normale Ausgabe bleibt erhalten. Die Werkstatt im Archiv ändert die Startwaffen.'))
+   sheet.append(plus,node('p',desc),node('p','Du spielst gegen die verstärkte Gegenschicht. Deine normale Ausgabe bleibt erhalten. Die Werkstatt im Archiv ändert die Startwaffen.'))
   }else sheet.append(node('h3','Neue Ausgabe+  /  Gesperrt'),node('p','Hol die fertige Zeitung am Kiosk und erreiche den Abspann. Danach kehrst du mit deiner Ausrüstung und neuen Gegnern zurück.'))
   sheet.append(node('h3','Dienstbuch'))
   pair('Schüsse und Hiebe',total('shots'));pair('Treffer',total('hits'));pair('Abschüsse',total('kills'))

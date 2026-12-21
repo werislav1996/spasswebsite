@@ -61,7 +61,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(!paint&&pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
  if(kind==='steamPipe'&&!paint)vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
- const heavy=['pump','double','rifle','lmg','lever','revolver','grenade'].includes(a.id)||a.id==='bar'&&a.alt
+ const heavy=['pump','double','rifle','lmg','lever','revolver','grenade','m82'].includes(a.id)||a.id==='bar'&&a.alt
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
  const furniture=kippt(b)
  const canTip=!furniture||(heavy||a.id==='tip')&&!occupiedSweep(s,b)
@@ -107,7 +107,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(a.id==='nail'&&mat==='wood')mark.effect='nail'
  s.marks.push(mark)
 }
-export function blastDamage(s,src,emit){
+export function blastDamage(s,src,emit,reach=5.3){
  // Die vorderste Scheibe hält die Druckwelle dieses Wurfs noch zurück.
  const hits=[]
  for(const base of s.op?editions[s.op].breakables:breakables){
@@ -118,9 +118,9 @@ export function blastDamage(s,src,emit){
   const target={x:nearest(src.x,b.left,b.right),y:nearest(src.y,b.low,b.high),z:nearest(src.z,b.back,b.front)}
   if(b.kind==='roll'){target.x=b.x;target.z=b.z}
   const d=len(src,target)
-  if(d>5.3+b.w/2||d<1e-6)continue
+  if(d>reach+b.w/2||d<1e-6)continue
   const hit=wall(s,src,{x:(target.x-src.x)/d,y:(target.y-src.y)/d,z:(target.z-src.z)/d},d+.01)
-  if(hit.body?.damageId===b.damageId&&hit.d<5.3)hits.push(hit)
+  if(hit.body?.damageId===b.damageId&&hit.d<reach)hits.push(hit)
  }
  for(const hit of hits)impact(s,hit,{id:'grenade'},emit,false)
 }

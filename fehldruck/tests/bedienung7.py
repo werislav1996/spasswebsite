@@ -191,8 +191,9 @@ def check(browser, origin, mobile, shots):
             tap(2)
             wait("v.loading")
             wait("!v.loading&&v.mag===12")
-            tap(12)
-            assert state()["inspecting"]
+            sample(12, frames=1)
+            sample()
+            wait("v.inspecting")
             tap(9)
             r.visible("#escape")
             assert state()["mode"] == "paused"

@@ -1,4 +1,6 @@
 import {auftrag} from './dienstplan.js'
+import {benchModel} from './arms.js'
+import {variantFor} from './weapons.js'
 import {uniforms,wear,hardware} from './dienst-modelle.js'
 import {duty,posts,sweep,rank,role,gunProfile,emptyHanded,deployed} from './dienst.js'
 import {clamp,dist,face,truck,angle,wall,vec,eyes,clear,smokeFree} from './space.js'
@@ -346,6 +348,34 @@ function closeDispatch(r,e,t){
 }
 // Die Waffe liegt unabhängig von der Wache in der Welt. Auch ein Tausch
 // bleibt hier sichtbar. Die Geometrie wird pro Typ nur einmal aufgebaut.
+// Getauschte Waffen behalten Aufsätze, Verschluss und beide Ladestände.
+// Der Katalog von benchModel teilt die Geometrien mit der Werkstatt.
+export function modellnummer(w,g){
+ const mod=w.mods?.[g.id]
+ return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.silencer,
+  g.optic,g.laser,g.fireMode,g.akimbo,g.zoom].join('|')
+}
+export function abgelegt(w,g){
+ const mods={...w.mods?.[g.id],variant:variantFor(w,g)}
+ const körper=benchModel(g.id,mods,g.alt,true,g)
+ körper.name='Exemplar · '+g.id
+ // Bei der Armbrust liegen die beiden Wurfarme auf der Einlage.
+ if(g.id==='bow')körper.rotation.z=0
+ körper.rotation.y=Math.PI/2
+ if(g.akimbo){
+  // Im Koffer liegen beide Waffen nebeneinander auf derselben Einlage.
+  // Die gestaffelte Präsentationspose der Werkstatt würde links schweben.
+  const [rechts,links]=körper.children
+  rechts.position.set(0,0,0);links.position.set(0,0,0)
+  körper.updateMatrixWorld(true)
+  const r=new T.Box3().setFromObject(rechts),l=new T.Box3().setFromObject(links)
+  links.position.x=(l.min.y-r.min.y)*1000
+  links.position.y=(l.max.z-r.min.z+.024)*1000
+ }
+ const b=new T.Box3().setFromObject(körper)
+ körper.position.set(-(b.min.x+b.max.x)*.5,-b.min.y,-(b.min.z+b.max.z)*.5)
+ return körper
+}
 export function droppedModel(id){
  const root=new T.Group(),g=joint(root)
  g.name=id
@@ -943,14 +973,22 @@ function delivery(scene,images){
 }
 export function cast(scene,images,s,stage=scene){
  const models=new Map()
- function floorWeapon(r,e,p,t){
+ function floorWeapon(r,e,p,t,w){
   const at=e.drop
   r.loot.visible=!!at&&dist(p,at)<21
   if(!r.loot.visible)return
-  const id=at.gun.id
-  if(id!==r.lootType){
-   if(!models.has(id))models.set(id,droppedModel(id))
-   r.loot.clear();r.loot.add(models.get(id).clone());r.lootType=id
+  const id=at.gun.id,modell=at.exchanged?modellnummer(w,at.gun):id
+  if(modell!==r.lootType){
+   r.loot.clear()
+   if(at.exchanged){
+    const gun=abgelegt(w,at.gun)
+    gun.position.y-=.04
+    r.loot.add(gun)
+   }else{
+    if(!models.has(id))models.set(id,droppedModel(id))
+    r.loot.add(models.get(id).clone())
+   }
+   r.lootType=modell
    if(!models.has('ammo-'+id))models.set('ammo-'+id,droppedAmmo(id))
    r.supply=models.get('ammo-'+id).clone();r.loot.add(r.supply)
   }
@@ -1035,7 +1073,7 @@ export function cast(scene,images,s,stage=scene){
   const {t,flags:f,p}=s
   for(const e of s.enemies){
    const r=rigs[e.id]
-   floorWeapon(r,e,p,t)
+   floorWeapon(r,e,p,t,s.w)
    r.root.visible=!e.drillAbsent&&!e.escaped&&deployed(s,e)&&(!e.verschüttet||s.mode==='crane'&&s.kranZeit-e.quetschZeit<.114)
    if(r.root.visible){
     pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting],f.bossDead?s.victoryAt+5:null);aimLight(r,s)

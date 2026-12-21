@@ -1,8 +1,10 @@
+import {uebung,reihe,klassen,karte} from './trageplan.js'
+import {slotIndex,slotNumber} from './ausruestung.js'
 import {maus} from './maus.js'
 import {discardInput} from './fokus.js'
 import {GUNS,current,zoom,resetTrigger} from './weapons.js'
 const $=id=>document.getElementById(id)
-const ids=Object.keys(GUNS),holdMs=230
+const ids=uebung,holdMs=230
 function at(e){
  const t=e.timeStamp>1e12?e.timeStamp-performance.timeOrigin:e.timeStamp
  return Number.isFinite(t)&&t>=0?t:performance.now()
@@ -45,49 +47,56 @@ export function timeline(){
  }
  return {sample,put,flush,clearLook}
 }
-// Der Schiessstand erwartet die Katalognummer. In der Kampagne teilen sich
-// beide Korrex-Varianten den ersten Platz, Langwaffen bleiben an ihrem Platz.
+// Nummern aus der Tastatur und aus dem Rad treffen denselben internen Platz.
 export function weaponChoices(s){
  if(s.practice)return ids.map((id,slot)=>({id,slot}))
- const list=[{id:'pistol',slot:'pistol'}]
- if(s.w.dual)list.push({id:'dual',slot:'dual'})
- for(const slot of [1,2])if(s.w.slots[slot])list.push({id:s.w.slots[slot].id,slot})
- return list
+ return reihe.map(slot=>({id:s.w.slots[slot]?.id??null,slot}))
+}
+export function nextWeapon(s,direction){
+ const list=weaponChoices(s).filter(q=>q.id),n=list.length
+ const g=current(s.w),i=list.findIndex(q=>s.practice?q.id===(g.akimbo&&g.id==='pistol'?'dual':g.id):q.slot===s.w.slot)
+ return list[((i+Math.sign(direction))%n+n)%n]?.slot
 }
 function weaponWheel(getState){
  const layer=$('weaponWheel'),disc=$('dial'),ring=$('sectors'),label=$('selection')
  const button=document.querySelector('[data-key=swap]'),inspect=$('inspect')
- const tau=2*Math.PI
+ const parts=$('waffengruppen'),edit=$('umbauen'),tau=2*Math.PI
+ let page=0
  let list=[],selected=-1,bounds=null,checkBounds=null
  function close(){
   layer.hidden=true;button.setAttribute('aria-expanded','false')
-  inspect.hidden=true;inspect.classList.remove('on')
+  edit.classList.remove('on');inspect.hidden=true;inspect.classList.remove('on')
   selected=-1;bounds=checkBounds=null
  }
- function show(){
-  if(!layer.hidden)return
-  const s=getState(),active=current(s.w).id
+ function show(openPage){
+  if(!layer.hidden&&openPage==null)return
+  const s=getState(),g=current(s.w),active=s.practice&&g.id==='pistol'&&g.akimbo?'dual':g.id
   list=weaponChoices(s)
+  parts.hidden=!s.practice
+  if(s.practice){
+   page=openPage??Math.max(0,klassen.findIndex(k=>k[1].includes(active)))
+   const [title,set]=klassen[page]
+   list=set.map(id=>list.find(q=>q.id===id))
+   parts.innerHTML='<button data-page="-1" aria-label="Vorherige Klasse">‹</button><div>'+title+'<small>'+(page+1)+' / '+klassen.length+'</small></div><button data-page="1" aria-label="Nächste Klasse">›</button>'
+  }
+  selected=-1
   disc.classList.toggle('range',s.practice)
   const unit=tau/list.length
   const xy=(a,r)=>[50+Math.sin(a)*r,50-Math.cos(a)*r]
-  const parts=list.map(({id},j)=>{
+  const sectors=list.map(({id,slot},j)=>{
    const a=unit*j,half=unit/2-.018,start=a-half,end=a+half,big=+(half>Math.PI/2)
    const path='M'+xy(start,49)+' A49,49 0 '+big+' 1 '+xy(end,49)+' L'+xy(end,21)+
      ' A21,21 0 '+big+' 0 '+xy(start,21)+' Z'
-   const [x,y]=xy(a,35),sidearm=id==='pistol'||id==='dual'
-   const gun=sidearm?s.w.slots[0]:s.w.slots.find(g=>g?.id===id)
-   const name=GUNS[id].name,mag=s.practice&&!sidearm&&id!==active?GUNS[id].cap:gun.mag
-   const count=id==='bar'?'∞':id==='dual'?gun.left+' | '+mag:mag
-   const rotate=s.practice?' transform="rotate('+(a*180/Math.PI+(a>Math.PI?90:-90))+' '+x+' '+y+')"':''
-   const fit=s.practice&&name.length>9?' textLength="23" lengthAdjust="spacingAndGlyphs"':''
-   const scale=s.practice&&list.length>16?' style="font-size:3.5px"':''
+   const [x,y]=xy(a,35),gun=s.practice?(active===id?g:null):s.w.slots[slot]
+   const name=id?(s.practice?GUNS[id].name:slotNumber(slot)+' · '+karte(s.w,slot).name):slotNumber(slot)+' · Leer'
+   const count=!id?'—':id==='bar'?'∞':gun?gun.mag+(gun.akimbo?' | '+gun.left:'')+' + '+gun.reserve:GUNS[id].cap
+   const rotate='',scale='',fit=name.length>9?' textLength="24" lengthAdjust="spacingAndGlyphs"':''
    const html='<g data-weapon="'+id+'" class="'+(id===active?'equipped':'')+'"><path d="'+path+'"/>'+
      '<text'+scale+rotate+fit+' x="'+x+'" y="'+(y-.35)+'">'+name+'</text><text'+rotate+' class="count" x="'+x+'" y="'+(y+4)+'">'+count+'</text></g>'
    return html
   })
-  ring.innerHTML=parts.join('')
-  label.textContent=list.length===1?'Nur Korrex':'Direktwahl'
+  ring.innerHTML=sectors.join('')
+  label.textContent=s.practice?'Üben':'Trageplätze'
   inspect.hidden=false
   inspect.querySelector('small').textContent=GUNS[active].name
   layer.hidden=false;button.setAttribute('aria-expanded','true')
@@ -98,17 +107,21 @@ function weaponWheel(getState){
   if(!bounds)return
   const dx=x-bounds.left-bounds.width/2,dy=y-bounds.top-bounds.height/2,r=Math.hypot(dx,dy)/bounds.width
   const check=x>=checkBounds.left&&x<=checkBounds.right&&y>=checkBounds.top&&y<=checkBounds.bottom
-  const j=check?-2:r<.205||r>.515?-1:Math.round((Math.atan2(dx,-dy)/tau+1)*list.length)%list.length
+  const at=document.elementFromPoint(x,y)
+  const j=at?.closest('#umbauen')?-3:check?-2:r<.205||r>.515?-1:Math.round((Math.atan2(dx,-dy)/tau+1)*list.length)%list.length
   if(j===selected)return
   if(selected>=0)ring.children[selected].classList.remove('highlight')
   selected=j
   if(j>=0)ring.children[j].classList.add('highlight')
   inspect.classList.toggle('on',j===-2)
-  label.textContent=j===-2?'Prüfen':j<0?'Abbrechen':GUNS[list[j].id].name
+  edit.classList.toggle('on',j===-3)
+  label.textContent=j===-3?'Umbauen':j===-2?'Prüfen':j<0?'Abbrechen':list[j].id?(getState().practice?GUNS[list[j].id].name:karte(getState().w,list[j].slot).info||GUNS[list[j].id].name):'Leer'
  }
  function pick(e){
   hover(e.clientX,e.clientY)
-  const chosen=list[selected],slot=selected===-2?'inspect':chosen?.id===current(getState().w).id?undefined:chosen?.slot
+  const btn=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-page]')
+  if(btn){show((page+Number(btn.dataset.page)+klassen.length)%klassen.length);return}
+  const chosen=list[selected],slot=selected===-3?'umbau':selected===-2?'inspect':chosen?.id?chosen.slot:undefined
   close()
   return slot
  }
@@ -162,7 +175,7 @@ export function input(getState,getOptions,pause){
   mobile=v;touch.hidden=!v;$('game').classList.toggle('touch',v)}
  setTouch(mobile)
  addEventListener('pointerdown',e=>{
-  if(!playing()&&!$('game').classList.contains('editing')&&(e.pointerType==='mouse'||e.pointerType==='touch'))setTouch(e.pointerType==='touch')
+  if(getState()?.mode!=='montage'&&!playing()&&!$('game').classList.contains('editing')&&(e.pointerType==='mouse'||e.pointerType==='touch'))setTouch(e.pointerType==='touch')
  },true)
  function clearStick(){
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style')
@@ -183,7 +196,7 @@ export function input(getState,getOptions,pause){
   const o=getOptions(),n=.0046
   send(e,'dx',x*n);send(e,'dy',y*n*(o.invert?1:-1))
  }
- const bindings={KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
+ const bindings={KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyU:'umbau',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
  addEventListener('keydown',e=>{
   if(!playing()||e.isComposing||e.code==='KeyI'&&(e.altKey||e.metaKey||e.ctrlKey))return
   if(e.repeat){if(bindings[e.code]||e.code==='Escape')e.preventDefault();return}
@@ -210,7 +223,7 @@ export function input(getState,getOptions,pause){
   if(/^Digit[0-9]$/.test(e.code)){
    const s=getState(),d=Number(e.code[5]),shift=s.practice&&e.shiftKey
    const n=d>0&&d<=8?d-1+(shift?8:0):16+Number(d===0)+(shift?2:0)
-   if(s.practice||n<3)send(e,'slot',s.practice||n?n:'first')
+   if(s.practice||n<3)send(e,'slot',s.practice?n:slotIndex(n+1))
   }
  })
  addEventListener('keyup',e=>{if(playing())keep(e,e.code,false)})
@@ -316,7 +329,8 @@ export function input(getState,getOptions,pause){
   }
   if(wheel.open()&&(q.kind==='pick'||q.dragged)){
    const slot=wheel.pick(e)
-   if(slot==='inspect'){
+   if(slot==='umbau')send(e,'umbau')
+   else if(slot==='inspect'){
     if(tapAim){
      tapAim=false;keep(e,'tapAim',false)
      document.querySelector('[data-key=aim]').classList.remove('on')
@@ -337,10 +351,8 @@ export function input(getState,getOptions,pause){
    if(i.lookReport){i.lookZoom=z;i.lookSensitivity=sensitivity;i.pitchBefore=s.p.pitch}
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
-  if(i.slot==='first')i.slot=current(s.w).id==='pistol'&&s.w.dual?'dual':'pistol'
   if(i.wheel){
-   const list=weaponChoices(s),n=list.length,k=list.findIndex(g=>g.id===current(s.w).id)
-   i.slot=list[((k+i.wheel)%n+n)%n].slot
+   i.slot=nextWeapon(s,i.wheel)
    delete i.wheel
   }
   i.dive=o.dive!=='off'

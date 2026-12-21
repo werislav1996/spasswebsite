@@ -116,7 +116,7 @@ export function nachschub(s){
  if(!rule('ohne'))s.p.hp=Math.max(easy?78:hard?43:60,s.p.hp)
  s.p.armor=Math.max(easy?20:hard?0:10,s.p.armor)
  if(rule('spar'))return
- for(const g of s.w.slots)if(g&&g.id!=='bar')g.reserve=Math.max(g.reserve,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37)))
+ for(const g of s.w.slots)if(g&&!['bar','gl','rocket'].includes(g.id))g.reserve=Math.max(g.reserve,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37)))
 }
 // Abschnitte sind Rücksetzpunkte. Jeder wird höchstens einmal versorgt.
 // Der nächste Handgriff hängt ausschliesslich vom Zustand des Geräts ab.
