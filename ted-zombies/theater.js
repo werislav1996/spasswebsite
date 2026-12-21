@@ -1576,9 +1576,9 @@ function customTrim(root,id,w,d,accent,tin,edge,rubber){
     }
   }else if(id===1){
     // Popcorn hopper with pleated paper sides, sitting left of the bore.
-    const tub=group(mount,-.126,.001,-.043);
+    const tub=group(mount,-.157,-.006,-.043);
     tub.scale.setScalar(.83);
-    box(mount,-.072,-.032,-.043,.098,.024,.068,tin);
+    box(mount,-.086,-.032,-.043,.129,.024,.068,tin);
     mesh(tub,new T.CylinderGeometry(.073,.049,.124,14),cream,0,0,0,1,1,1);
     for(let i=0;i<7;i++){
       const a=tau*i/7,strip=group(tub,0,0,0,a);
@@ -4141,6 +4141,13 @@ class Theater{
           const a=i*2.4,bit=box(this.scene,e.x,y,e.z,.048,.12,.048,flat(i%3?boosted:core));
           this.fx.push({obj:bit,t:.38,vel:new T.Vector3(4*Math.cos(a),3-i%6,4*Math.sin(a))});
         }
+      }
+      if(e.id===16&&!this.reduced){
+        // Breadcrumbs, lettuce and sesame share the bounded debris pool.
+        const colors=['#c57a35','#9cbf45','#ffd36c',cream];
+        for(let i=0;i<(this.quality<.7?4:15);i++)
+          this.fragment(e,colors[i%4],i%2?.067:.034,i%2?.12:.06,2.4*i,2.3+i%3,.33+.04*(i%4));
+        this.fx.push({obj:glow(this.scene,e.x,e.y,e.z,2.1,1.34,'#ffb951',.74),t:.19});
       }
       if(e.id===1&&!this.reduced){
         const pop=glow(this.scene,e.x,e.y,e.z,2.5,2.5,e.level?boosted:'#ffbd43',.92);
