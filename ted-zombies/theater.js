@@ -3769,6 +3769,8 @@ function contactArt(crit,lethal){
 }
 // Colour, width, length, velocity, lifetime and fragment count.
 const debris={
+  snow:['#eef6ff',.036,.041,1.14,.23,4],ice:['#a6e1ff',.016,.055,1.83,.28,5],
+  concrete:['#afa89c',.027,.036,.95,.2,3],
   glass:[ice,.026,.068,1.72,.25,4],wood:['#c08a57',.017,.096,1.26,.22,3],
   plaster:['#e3d6c2',.033,.034,.78,.17,2],metal:['#ffc152',.011,.117,2.84,.14,5]
 };
@@ -3931,10 +3933,10 @@ class Theater{
     const cap=low?12:36,index=this.markIndex%cap;
     this.markIndex=(index+1)%cap;
     const mark=this.marks[index]??=ball(this.scene,0,0,0,.04,.04,.04,flat('#281d1a'));
-    mark.material=flat(surface==='glass'?'#c6fff8':'#281d1a');
+    mark.material=flat(surface==='glass'||surface==='ice'?'#c6fff8':surface==='snow'?'#819ba5':'#281d1a');
     mark.position.set(x,y,z);mark.until=time+7;mark.visible=true;
     if(!scatter||this.reduced)return;
-    if(!low&&surface==='plaster'&&this.fx.length<42){
+    if(!low&&['plaster','concrete','snow'].includes(surface)&&this.fx.length<42){
       const cloud=glow(this.scene,x,y,z,.48,.42,color,.48);
       this.fx.push({obj:cloud,t:.21});
     }
@@ -3980,6 +3982,7 @@ class Theater{
     speed.set(down?-.19:1.08+.44*variation,down?-1.67:.73+.46*variation,-.26).applyQuaternion(this.camera.quaternion);
     spin.set(14+variation*17,6+e.serial%5,down?-11:8+variation*21);
     q.id=e.id;q.serial=e.serial;q.drawId=m.drawId;q.floor=altitude(m.player)+r;
+    q.ground=R.floor.threshold(m).material;
     q.at=e.at+(g.cycle?.[0]??R.ShotMotion.actionAt(e.id));
     q.bounced=false;q.drawn=false;q.t=1.5;obj.visible=false;
     this.scene.add(obj);this.fx.push(q);
@@ -3995,7 +3998,7 @@ class Theater{
     if(obj.position.y<=q.floor){
       if(!q.bounced){
         q.bounced=true;q.hitAt=m.time;
-        this.caseSound?.(q.id,R.floor.threshold(m).material);
+        this.caseSound?.(q.id,q.ground);
       }
       const t=m.time-q.hitAt;
       obj.position.y=q.floor+Math.max(0,.67*t-4.905*t*t);

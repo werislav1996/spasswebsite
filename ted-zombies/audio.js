@@ -648,10 +648,11 @@ class Sound{
     const lock=Rex.ShotMotion?.actionAt(id)??standalone;
     const busy=this.transients?.size>=28;
     const length=busy?tail*.69:tail;
-    this.noise(cut,snap,.47);
+    const drive=e.stroke?.drive??1,attack=.74+.26*drive;
+    this.noise(cut*attack,snap,.47*attack);
     this.noise(cut*.46,length,busy?.21:.31);
-    this.tone(pitch,Math.max(30,pitch*.24),length,.18,voice);
-    this.tone(bass,Math.max(28,bass*.38),length*.82,body);
+    this.tone(pitch*(1.14-.14*drive),Math.max(30,pitch*.24),length,.18,voice);
+    this.tone(bass,Math.max(28,bass*.38),length*.82,body*attack);
     // The first click is the slide travelling back. An empty pistol
     // stays open. A manual action has its own two, much later, stops.
     this.mechanical=true;
@@ -793,6 +794,15 @@ class Sound{
       this.noise(action==='rack'?2900:5780,action==='rack'?.105:.05,.214);
       this.tone(pitch*1.58,213,.061,.087,'triangle');
     }
+    const accent=({33:1820,23:980,38:650,43:365,18:1380})[id];
+    if(accent&&['release','openLid','seat','gripLid'].includes(action)){
+      this.tone(accent,accent*.51,.043,.084,'triangle');
+      if(id===43||id===38)this.noise(accent*3,.062,.12,.026);
+    }
+    if(id<18&&action==='seat'){
+      const hz=reelAudio[id]?.[4]??pitch;
+      this.tone(hz*.55,hz,.084,.062,'sine');
+    }
     if(level&&step===4){
       const [hz,,len,wave,...notes]=voices[id];
       this.tone(hz,hz*2**(notes[level-1]/12),len+.05,.069,wave,.032);
@@ -895,7 +905,9 @@ class Sound{
         const material=e.ends?.find(q=>q.surface)?.surface;
         if(material==='metal')this.tone(1980,860,.19,.062,'triangle',.029);
         if(material==='wood')this.noise(610,.103,.139,.031);
-        if(material==='plaster')this.noise(3120,.115,.08,.028);
+        if(material==='plaster'||material==='concrete')this.noise(material==='concrete'?1820:3120,.115,.08,.028);
+        if(material==='snow')this.noise(774,.12,.063,.024);
+        if(material==='ice')this.tone(3370,2240,.14,.055,'triangle',.028);
         if(material==='glass')for(const i of [0,1,2])this.tone(2530+i*941,1710+i*723,.117,.035,'sine',.024+i*.026);
         break;
       }
@@ -960,7 +972,21 @@ class Sound{
         break;
       }
       case 'ding':case 'drop':case 'clear':chime([440,659,880]);break;
-      case 'switch':if(e.interrupted)this.noise(710,.085,.17);this.noise(1830+voices[e.id??18][0],.19,.16);this.noise(4920,.083,.16,.12);this.tone(296,136,.09,.08,'triangle',.135);break;
+      case 'casing':{
+        if(this.transients?.size>=24||this.c?.currentTime<this.warningUntil)break;
+        const soft=e.material==='snow'||e.material==='carpet',shell=Rex.gear[e.id].family===3;
+        this.noise(soft?770:shell?1850:4180,.036,soft?.029:.045);
+        if(!soft)this.tone(shell?960:e.material==='metal'?3700:2470,1470,.068,.03,'sine');
+        break;
+      }
+      case 'switch':{
+        const duration=e.duration??.24;
+        if(e.interrupted)this.noise(710,.085,.17);
+        this.noise(1830+voices[e.id??18][0],duration*.65,.16);
+        this.noise(4920,.054,.16,duration*.51);
+        this.tone(296,136,.056,.08,'triangle',duration*.6);
+        break;
+      }
       case 'loadBeat':this.loadSound(e);break;
       case 'breach':
         if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.73,.67,.1,.47,3460);

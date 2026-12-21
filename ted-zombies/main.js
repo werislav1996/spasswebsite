@@ -204,7 +204,11 @@ function lock(){
 function start(){
   panel();show('loading',true);snd.pause(true);snd.unlock();
   try{
-    err=false;if(!world)world=new R.Theater(canvas);
+    err=false;
+    if(!world){
+      world=new R.Theater(canvas);
+      world.caseSound=(id,material)=>snd.cue({type:'casing',id,material},match);
+    }
     updateQuality();
     $('pointsPop').replaceChildren();show('curtain',false);
     match=new R.Match();shotSerial=0;previousWave=-1;prevZone=-1;trackError=false;director.reset();

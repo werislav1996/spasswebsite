@@ -997,7 +997,11 @@ class Match{
     }
     if(r===4&&floor.balcony(x,z,.001)&&h>2.2)return y>floor.gallery.rise?'metal':'wood';
     if(windows.some(w=>w.r===r&&Math.hypot(x-w.x,z-w.z)<1.21&&h>.77&&h<2.58))return 'wood';
-    if(floor.outdoor(r)&&h>1.28)return null;
+    if(floor.outdoor(r)){
+      if(h>1.28)return null;
+      if(h<.11)return this.effects.freeze>0?'ice':floor.surfaces[r]==='snow'?'snow':floor.surfaces[r];
+    }
+    if(h<.11&&floor.surfaces[r]==='concrete')return 'concrete';
     return h<=1.09&&!floor.outdoor(r)?'wood':'plaster';
   }
   // The sights choose the intended ray. The bore can still be behind a jamb
