@@ -2736,7 +2736,7 @@ function propModel(camera){
     fore.removeFromParent();batch(fore);
     batch(root);root.add(thumb,fore);
     for(const digit of digits)root.add(digit);
-    return (open,pulse)=>{
+    return (open,pulse,indexed=0)=>{
       thumb.rotation.y=s*(.4+.53*open);
       thumb.position.x=-s*(.021+.024*open);
       for(let j=0;j<4;j++){
@@ -2746,6 +2746,14 @@ function propModel(camera){
         finger.rotation.y=s*(.24+open*(.74-j*.089)-(j===0?.49:.13)*pulse);
         finger.position.z=-.058+j*.005-.024*extend+(j===0?.012:0)*pulse;
         finger.rotation.x=open*(j-1.5)*.143;
+        if(j===0){
+          // Move the trigger finger along the frame while changing magazines.
+          finger.position.x=s*(-.029+.043*indexed);
+          finger.position.y=.032+.028*indexed;
+          finger.position.z-=.022*indexed;
+          finger.rotation.y-=1.62*s*indexed;
+          tips[j].rotation.y*=1-indexed;
+        }
       }
     };
   }
@@ -2948,6 +2956,11 @@ function propModel(camera){
       const haze=glow(housing,-w*.69,.072,-d*.49,.41,.21,'#ff481b',.76);
       housing.visible=false;vents={housing,metal,haze};
     }
+    // Cache the feed envelope in its own frame. For cinematic props the
+    // cartridge consists of several pieces, all inside the housing below.
+    cell.name='feed assembly';
+    const feedBounds=classic?cell.getObjectByName('magazine').geometry.boundingBox:
+      new T.Box3(new T.Vector3(-w*.42,-.058,-.038),new T.Vector3(w*.42,.058,.038));
     // The spent magazine leaves the grip independently of the incoming one.
     // Share the immutable geometry. Never add moving meshes to archive copies.
     let spent,releaseButton;
@@ -2964,7 +2977,7 @@ function propModel(camera){
     }
     const flash=glow(root,0,classic?0:.02,-d,.52,.52,'#ffae4a',.93);
     const spark=glow(root,0,classic?0:.02,-d,.26,.26,'#fff4cb',1);
-    return {classic,root,unit,cell,spent,releaseButton,lens,flash,spark,accent,d,w,emblem,motif,inlays,enamel,silk,charm,vents};
+    return {classic,root,unit,cell,feedBounds,spent,releaseButton,lens,flash,spark,accent,d,w,emblem,motif,inlays,enamel,silk,charm,vents};
   }
   function finishStage(model,id,level,t,still){
     const {accent,motif,enamel,silk,inlays}=model;
@@ -3015,6 +3028,26 @@ function propModel(camera){
     [.047,.068,-.14],[-.07,-.022,-.19]
   ];
   const palm=new T.Vector3(),station=new T.Vector3(),noGesture=()=>0;
+  const feedMatrix=new T.Matrix4(),corner=new T.Vector3();
+  function frameFeed(v,aspect,weight){
+    if(weight<=0||!v.cell.visible)return;
+    // Solve the four frustum planes in hand-camera space. Splitting the
+    // correction between height and depth keeps rear magazines within reach.
+    const slope=Math.tan((v.classic?(aspect<1?73:67):70)*pi/360)*.965;
+    const {min,max}=v.feedBounds;
+    rig.updateMatrix();v.cell.updateMatrix();
+    feedMatrix.multiplyMatrices(rig.matrix,v.cell.matrix);
+    let lower=0,side=0;
+    for(let i=0;i<8;i++){
+      corner.set(i&1?max.x:min.x,i&2?max.y:min.y,i&4?max.z:min.z).applyMatrix4(feedMatrix);
+      lower=Math.max(lower,corner.z-corner.y/slope);
+      side=Math.max(side,corner.z+Math.abs(corner.x)/(aspect*slope),corner.z+corner.y/slope);
+    }
+    // The same correction applies to the complete rig, including both palms.
+    const retreat=Math.max(side,lower*.69);
+    rig.position.z-=retreat*weight;
+    rig.position.y+=Math.max(0,lower-retreat)*slope*weight;
+  }
   function coltPose(v,m,aspect,f,path,smooth){
     const {release,seat,rack,close}=R.loadMarks;
     const {mag,hand}=v.classic,{cell,spent}=v;
@@ -3031,7 +3064,7 @@ function propModel(camera){
     rig.rotation.z+=(-.35-rig.rotation.z)*cant;
     grip.position.fromArray(hand);
     grip.rotation.set(0,0,0);
-    grasp(.095*catchPress,motion.right.press);
+    grasp(.095*catchPress,motion.right.press,path(0,.106,.878,.994));
     v.releaseButton.position.x=-.023+.005*catchPress;
 
     // The empty magazine clears the well along its axis, then falls away.
@@ -3292,6 +3325,12 @@ function propModel(camera){
       case 29:support.position.y+=.113*windBack;support.position.x-=.073*wind;rig.rotation.y+=.34*reach;break;
     }
     if(standard){
+      if(standard.feed==='rear'||current===34){
+        rig.rotation.z+=(.22-rig.rotation.z)*tilt;
+        rig.rotation.y+=(.27-rig.rotation.y)*tilt;
+        rig.position.x-=.092*tilt;
+        rig.position.z-=.109*tilt;
+      }
       const family=gear[current].family;
       if(family===3){
         support.position.z+=.072*Math.sin(f*pi*4)*draw;
@@ -3417,6 +3456,11 @@ function propModel(camera){
           support.position.lerp(wrist,Math.max(charging,current===44?cycle:0));
         }
       }
+    }
+    // The Colt follows its own path into and out of the belt. A shell in
+    // a tube can disappear only at the contact phase of its individual stroke.
+    if(!colt&&!dual&&!gear[current].shells){
+      frameFeed(v,aspect,(1-scope)*(1-present)*(1-swap)*(1-run)*(1-raise)*(1-press));
     }
     v.lens.rotation.z=.16*Math.sin(t*2+f*tau);
     view.right=v.flash;view.left=null;
@@ -3548,6 +3592,7 @@ function propModel(camera){
         const mount=part(source.charm.parent);
         const jewel=mount.children[source.charm.parent.children.indexOf(source.charm)];
         jewel.rotation.set(0,id>=8?-pi/2:0,0);
+        if(id===16)jewel.scale.setScalar(1);
       }
       if(source.vents)part(source.vents.housing).visible=false;
       if(source.spent){
