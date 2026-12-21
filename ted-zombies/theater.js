@@ -2619,7 +2619,7 @@ function flareArt(id,level){
 }
 function propModel(camera){
   const rig=group(camera),pivot=group(rig),grip=group(rig),support=group(rig);
-  support.name='support hand';
+  rig.name='weapon rig';
   // Grazing highlights, shallow pits and patchy edge wear on the foreground props.
   function finish(color,grain=1,polish=.7){
     const material=new T.MeshPhongMaterial({map:atlas,color,shininess:30+45*polish,specular:new T.Color('#c0c7d0').multiplyScalar(polish*.52)});
@@ -2678,27 +2678,44 @@ function propModel(camera){
     }
     return mesh(root,bevelCache.get(key),color,x,y,z,1,1,1);
   }
-  const sleeves=[];
+  const sleeves=[],forearms=[];
+  const inverseArm=new T.Quaternion(),direction=new T.Vector3(),forward=new T.Vector3(0,0,1);
+  function alignSleeves(){
+    for(const {root,fore,s} of forearms){
+      // Keep the cuff against the wrist. The elbow stays below and outside
+      // the image even if the palm turns over a top magazine or a feed cover.
+      inverseArm.multiplyQuaternions(rig.quaternion,root.quaternion).invert();
+      direction.set(s*.86,-.99,.84).normalize().applyQuaternion(inverseArm);
+      fore.position.copy(direction).multiplyScalar(.104);
+      fore.quaternion.setFromUnitVectors(forward,direction);
+    }
+  }
+  grip.name='trigger hand';support.name='support hand';
   function glove(root,left){
     const s=left?-1:1;
     const fore=group(root,s*.055,-.083,.125);fore.rotation.set(.51,s*.42,0);
-    ball(fore,s*.025,-.05,.083,.081,.079,.206,cloth);
+    ball(fore,0,0,.127,.076,.074,.169,cloth);
     // Continue the sleeve past the frame when a long weapon rotates for reloading.
     if(root===grip||root===support){
-      const extension=mesh(fore,new T.CylinderGeometry(.087,.074,.48,14),cloth,s*.027,-.052,.361,1,1,1);
+      const extension=mesh(fore,new T.CylinderGeometry(.085,.073,.48,14),cloth,0,0,.36,1,1,1);
       extension.rotation.x=pi/2;extension.visible=false;sleeves.push(extension);
+      fore.name='wrist cuff';
+      forearms.push({root,fore,s});
     }
-    for(let j=0;j<6;j++)ball(fore,0,-.011+j*.004,j*.018,.075,.064,.037,j===0?rubber:cloth).rotation.y=j*.06;
+    for(let j=0;j<6;j++)ball(fore,0,0,j*.019,.064+j*.0025,.064+j*.0025,.029,j===0?rubber:cloth).rotation.y=j*.06;
     body(fore,0,0,-.023,.122,.105,.06,leather,.55);
     body(fore,-.02,.052,-.023,.061,.012,.042,rubber);
-    ball(root,0,0,0,.064,.079,.092,skin);
+    ball(root,0,0,0,.059,.071,.084,skin);
     ball(root,s*.032,.014,.013,.041,.06,.078,leather);
-    const digits=[];
+    const digits=[],tips=[];
     for(let i=0;i<4;i++){
       const digit=group(root,-s*.029,.032-i*.026,-.058+i*.005,.24*s);
-      digits.push(digit);
-      ball(digit,0,0,0,.046,.017,.022,skin);
-      ball(digit,s*.025,0,.014,.02,.016,.022,graphite);
+      digit.name=i?'finger '+i:'index finger';digits.push(digit);
+      ball(digit,0,0,0,.035,.015,.019,skin);
+      const tip=group(digit,-s*.024,0,0);
+      ball(tip,-s*.012,0,.007,.023,.014,.016,leather);
+      ball(digit,s*.024,0,.012,.019,.015,.021,graphite);
+      tips.push(tip);
     }
     const thumb=ball(root,-s*.021,.056,-.021,.025,.023,.074,leather);
     thumb.rotation.set(.39,s*.4,-s*.41);
@@ -2711,14 +2728,20 @@ function propModel(camera){
       box(fore,0,.048,.026+j*.011,.072,.004,.003,leather);
     }
     // Keep the fingers separate from the static sleeve and palm.
+    thumb.name='thumb';thumb.removeFromParent();
     for(const digit of digits)digit.removeFromParent();
-    batch(root);
+    fore.removeFromParent();batch(fore);
+    batch(root);root.add(thumb,fore);
     for(const digit of digits)root.add(digit);
     return (open,pulse)=>{
+      thumb.rotation.y=s*(.4+.53*open);
+      thumb.position.x=-s*(.021+.024*open);
       for(let j=0;j<4;j++){
         const finger=digits[j];
+        const extend=R.clamp(open*(1.35-j*.11)-j*.055,0,1);
+        tips[j].rotation.y=s*(.8-.84*extend+(j===0?.59:.09)*pulse);
         finger.rotation.y=s*(.24+open*(.74-j*.089)-(j===0?.49:.13)*pulse);
-        finger.position.z=-.058+j*.005-.021*open;
+        finger.position.z=-.058+j*.005-.024*extend+(j===0?.012:0)*pulse;
         finger.rotation.x=open*(j-1.5)*.143;
       }
     };
@@ -3296,6 +3319,7 @@ function propModel(camera){
       recoil(mirrored,otherHand,current,-1,scope);
     }
     recoil(rig,right,current,1,scope);
+    alignSleeves();
     const powerGrip=m.power&&t-m.powerAt<.28?(t-m.powerAt)/.28:0;
     const fix=!m.recovery&&m.status==='play'?m.repair||powerGrip:0;
     repairHand.visible=!!fix&&!still;
