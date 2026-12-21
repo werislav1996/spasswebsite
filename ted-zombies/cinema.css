@@ -387,3 +387,54 @@ body:not(.reduced) #rescue small{display:block;animation:pulse .7s ease-out infi
   #touch #change{bottom:90px}
   #touch #aim{bottom:111px;right:calc(6% + 133px)}
 }
+
+
+/* Testvorstellung im Rex. The normal HUD is restored on leaving the range. */
+.testing :is(#health,#counter,#round,#threats,#pointsPop,#drinks,#call){display:none}
+.testing #mapButton{font-size:17px;padding:0 10px;color:var(--amber)}
+.testing #location{max-width:calc(100vw - 220px)}
+.testing #mission,.testing #signal{white-space:nowrap;letter-spacing:0}
+#rangeOverlay{pointer-events:none;inset:0;width:100%;height:100%}
+#booth{padding:0 24px 15px;border-top-color:#eabb71}
+#booth header,#booth footer,.range-buttons{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#booth header{position:sticky;top:0;z-index:1;background:#171a1c;padding:10px 0;border-bottom:1px solid #ffd69251}
+#booth h2{font-size:clamp(25px,4vw,40px);margin:0}
+#booth button{min-height:40px;font:bold 14px var(--mono);padding:6px;color:var(--amber)}
+#booth button:hover,#booth button:focus-visible{background:#915c363d}
+#booth button:disabled{color:#938575;cursor:default}
+.booth-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding-top:10px}
+.booth-grid>div{min-width:0}
+#booth label{min-height:44px;font-size:14px;gap:6px}
+#booth select{font:600 14px var(--mono);width:63%;padding:7px;color:var(--paper);background:#17252a;border:1px solid #5b625f}
+#booth select:disabled{opacity:.6}
+#booth .range-buttons button{flex:1;background:#ebc89112;border:1px solid #ebc89142}
+.range-settings .range-buttons{margin-top:12px}
+#rangeCurrent,#rangeRef{font:bold 13px/1.35 var(--mono);color:#ffbd63;white-space:pre-line;padding-top:8px}
+#rangeRef{color:#7aeadd}
+#rangePlot{width:100%;height:auto;display:block;background:#060b10aa;margin:8px 0}
+#booth p,#rangeLegend{font-size:14px;line-height:1.35;color:#c4c9c6;margin:10px 0}
+#booth footer{border-top:1px solid #ffd69251}
+@media(max-width:680px) and (orientation:portrait){
+  .booth-grid{grid-template-columns:1fr;gap:12px}
+  #booth{padding-inline:14px}
+  .testing #location{max-width:48vw;font-size:16px}
+  .testing #controls{gap:4px;right:10px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #booth{max-height:calc(100dvh - 8px);padding-inline:12px}
+  #booth header{padding:0}
+  .booth-grid{gap:12px}
+  #booth label{padding:4px 0}
+  #booth button,#booth select,#rangeCurrent,#rangeRef{font-size:12px}
+  #options{gap:0}
+  #menu{width:72vh}
+  #logo{width:82%}
+}
+@media(max-height:365px) and (orientation:landscape){
+  #menu .eyebrow{display:none}
+  #options button{font-size:16px}
+  #logo{width:75%}
+}
+
+/* Leave the channel below the well clear as the magazine comes up. */
+#hud.reloading #slashes{visibility:hidden}

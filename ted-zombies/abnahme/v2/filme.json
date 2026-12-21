@@ -1,0 +1,68 @@
+[
+  {
+    "file": "colt-leer-main.webm",
+    "frames": 128,
+    "fps": 24.0,
+    "seconds": 5.333
+  },
+  {
+    "file": "colt-leer.webm",
+    "frames": 128,
+    "fps": 24.0,
+    "seconds": 5.333
+  },
+  {
+    "file": "colt-taktisch-main.webm",
+    "frames": 128,
+    "fps": 24.0,
+    "seconds": 5.333
+  },
+  {
+    "file": "colt-taktisch.webm",
+    "frames": 128,
+    "fps": 24.0,
+    "seconds": 5.333
+  },
+  {
+    "file": "flugvergleich.webm",
+    "frames": 503,
+    "fps": 25.0,
+    "seconds": 20.12
+  },
+  {
+    "file": "gefecht-main.webm",
+    "frames": 120,
+    "fps": 24.0,
+    "seconds": 5.0
+  },
+  {
+    "file": "gefecht.webm",
+    "frames": 120,
+    "fps": 24.0,
+    "seconds": 5.0
+  },
+  {
+    "file": "ladegriffe.webm",
+    "frames": 1161,
+    "fps": 24.0,
+    "seconds": 48.375
+  },
+  {
+    "file": "rueckstoss-main.webm",
+    "frames": 720,
+    "fps": 24.0,
+    "seconds": 30.0
+  },
+  {
+    "file": "rueckstoss.webm",
+    "frames": 720,
+    "fps": 24.0,
+    "seconds": 30.0
+  },
+  {
+    "file": "schiessstand.webm",
+    "frames": 225,
+    "fps": 20.0,
+    "seconds": 11.25
+  }
+]

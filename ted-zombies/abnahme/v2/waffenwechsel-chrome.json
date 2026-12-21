@@ -1,0 +1,39 @@
+{
+  "engine": "chrome",
+  "version": "159.0.8154.108",
+  "passes": [
+    {
+      "geometries": 429,
+      "textures": 264,
+      "programs": 73,
+      "shots": 192,
+      "peakFx": 35,
+      "maxTracers": 1,
+      "maxCases": 5,
+      "peakHistory": 1,
+      "capacity": 20
+    },
+    {
+      "geometries": 429,
+      "textures": 264,
+      "programs": 73,
+      "shots": 192,
+      "peakFx": 35,
+      "maxTracers": 1,
+      "maxCases": 5,
+      "peakHistory": 1,
+      "capacity": 20
+    },
+    {
+      "geometries": 429,
+      "textures": 264,
+      "programs": 73,
+      "shots": 192,
+      "peakFx": 35,
+      "maxTracers": 1,
+      "maxCases": 5,
+      "peakHistory": 1,
+      "capacity": 20
+    }
+  ]
+}

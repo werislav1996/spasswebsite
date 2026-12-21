@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#091013">
 <title>Call of Teddy: Zombies · Nassfutter Studios</title>
 <link rel="icon" href="../assets/cast/ted.webp">
-<link rel="stylesheet" href="cinema.css?v=rex263">
+<link rel="stylesheet" href="cinema.css?v=rex265">
 </head>
 <body data-view="menu">
 <canvas id="screen" aria-label="Bergkino Rex in der Ego-Perspektive"></canvas>
@@ -19,6 +19,7 @@
   <div id="subtitle">LETZTE VORSTELLUNG</div>
   <nav id="options">
     <button id="start" class="hot">Solo starten</button>
+    <button id="rangeStart">Waffentest</button>
     <button data-panel="archive">Waffenlexikon</button>
     <button data-panel="cast">Figur wählen <small id="selected"></small></button>
     <button data-panel="plan">Karte &amp; Regeln</button>
@@ -28,6 +29,7 @@
 </main>
 <div id="ticket"><span>BERGKINO REX</span><b>01</b><small id="stub">MARTIN</small><i>23.47 • PARKETT</i></div>
 <aside id="hud" hidden>
+  <canvas id="rangeOverlay" hidden aria-hidden="true"></canvas>
   <div id="location"><span id="zone"></span><small id="mission"></small><small id="signal"></small><small id="localTrap"></small><div id="press" hidden><span id="pressName"></span><div><i id="pressBar"></i></div></div></div>
   <div id="health"><img id="avatar" alt=""><div><b id="who"></b><span id="pts"></span><div class="meter"><i id="hp"></i></div><div class="meter small"><i id="stam"></i></div></div></div>
   <div id="drinks" role="group" aria-label="Aktive Perks"></div>
@@ -74,8 +76,34 @@
     <p id="rankNote"></p>
     <button class="close">‹ Zurück</button>
   </section>
+  <section id="booth" class="dialog wide" hidden aria-labelledby="boothTitle">
+    <header><h2 id="boothTitle">Waffentest</h2><button id="rangeResume">Weiterspielen ›</button></header>
+    <div class="booth-grid">
+      <div class="range-settings">
+        <label>Waffe<select id="rangeGun"></select></label>
+        <label>Stufe<select id="rangeTier"></select></label>
+        <label>Distanz ab Start<select id="rangeDistance">
+          <option value="0">Vier Ziele · 6–13 m</option>
+          <option value="3">3 m</option><option value="5">5 m</option><option value="10">10 m</option><option value="13">13 m</option>
+        </select></label>
+        <label>Bewegliche Ziele<input type="checkbox" id="rangeMove"></label>
+        <label>Zeitlupe · ¼ Tempo<input type="checkbox" id="rangeSlow"></label>
+        <label>Messwerte im Bild<input type="checkbox" id="rangeInfo"></label>
+        <div class="range-buttons"><button id="rangeGroup">Gruppe wechseln</button><button id="rangeHome">Auf Startpunkt</button></div>
+      </div>
+      <div class="range-data">
+        <div class="range-buttons"><button id="rangePin">Reihe merken</button><button id="rangeClear">Neue Messung</button></div>
+        <div id="rangeCurrent"></div><div id="rangeRef"></div>
+        <canvas id="rangePlot" width="640" height="276" aria-label="Rückstossverlauf und Trefferverteilung"></canvas>
+        <small id="rangeLegend"></small>
+      </div>
+    </div>
+    <p id="rangeHelp"></p>
+    <p>Die Reserve ist unendlich. Nach einem Abschuss kommt das Ziel zurück. Die Messungen verfallen beim Verlassen des Tests.</p>
+    <footer><button id="rangeExit">‹ Hauptmenü</button><button id="rangeContinue">Weiterspielen ›</button></footer>
+  </section>
   <section id="pause" class="dialog" hidden><span class="eyebrow">REX AM GRAT</span><h2>Pause</h2>
-    <button class="hot" id="resume">Weiterspielen</button><button data-panel="plan">Karte &amp; Regeln</button><button data-panel="settings">Optionen</button><button id="abort">Partie beenden</button></section>
+    <button class="hot" id="resume">Weiterspielen</button><button id="rangePause" hidden>Waffentest einstellen</button><button data-panel="plan">Karte &amp; Regeln</button><button data-panel="settings">Optionen</button><button id="abort">Partie beenden</button></section>
   <section id="ending" class="dialog" hidden><span class="eyebrow" id="endLabel"></span><h2 id="endTitle"></h2><p id="endingLine"></p><p id="finalVoice"></p><div id="stats"></div><div id="place"></div><button class="hot" id="again">Noch einmal</button><button data-panel="ranking">Bestenliste</button><button id="backHome">Hauptmenü</button></section>
   <section id="cast" class="dialog wide" hidden><span class="eyebrow">DIE LETZTEN GÄSTE</span><h2>Deine Figur</h2><div id="roster"></div>
   <p>Die Leinwand spuckt eure untoten Doppelgänger aus. Jede fünfte Runde ohne Premiere jagt euch Höllenhund Ted.</p><button class="close">‹ Zurück</button></section>
@@ -104,5 +132,5 @@
 </div>
 <div id="loading" hidden role="status">Projektor startet …</div>
 <script src="../assets/cast/three.min.js"></script>
-<script src="grundriss.js?v=rex262"></script><script src="arsenal.js?v=rex263"></script><script src="game.js?v=rex263"></script><script src="workbench.js?v=rex261"></script><script src="armory.js?v=rex263"></script><script src="theater.js?v=rex263"></script><script src="audio.js?v=rex263"></script><script src="archive.js?v=rex260"></script><script src="main.js?v=rex263"></script>
+<script src="grundriss.js?v=rex262"></script><script src="arsenal.js?v=rex263"></script><script src="handling.js?v=rex265"></script><script src="range.js?v=rex265"></script><script src="game.js?v=rex265"></script><script src="workbench.js?v=rex261"></script><script src="armory.js?v=rex265"></script><script src="theater.js?v=rex265"></script><script src="audio.js?v=rex265"></script><script src="archive.js?v=rex265"></script><script src="range-ui.js?v=rex265"></script><script src="main.js?v=rex265"></script>
 </body></html>

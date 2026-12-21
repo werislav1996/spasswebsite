@@ -26,7 +26,11 @@ with game_url() as url, sync_playwright() as pw:
       };
       const sample=()=>{
         const root=w.prop(m,m.time,[],16/9,.005,{reduce:false}).parent;
-        const mag=root.getObjectByName('magazine').parent,hand=w.handCam.getObjectByName('support hand');
+        const fresh=root.getObjectByName('magazine').parent,spent=root.getObjectByName('spent magazine');
+        // The Colt now has two physical magazine groups. Measure the visible
+        // one at release, withdrawal, insertion and seat, including hand contact.
+        if(m.item.id===18)check(fresh.visible||spent.visible,'missing magazine');
+        const mag=fresh.visible||!spent?fresh:spent,hand=w.handCam.getObjectByName('support hand');
         return {visible:mag.visible,pos:mag.position.clone(),angle:mag.rotation.x,
           wrist:hand.position.clone().sub(mag.position).applyQuaternion(mag.quaternion.clone().invert()),
           action:root.getObjectByName('action')?.parent};

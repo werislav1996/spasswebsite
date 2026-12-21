@@ -1576,7 +1576,9 @@ function customTrim(root,id,w,d,accent,tin,edge,rubber){
     }
   }else if(id===1){
     // Popcorn hopper with pleated paper sides, sitting left of the bore.
-    const tub=group(mount,-.084,.031,-.043);
+    const tub=group(mount,-.157,-.006,-.043);
+    tub.scale.setScalar(.83);
+    box(mount,-.086,-.032,-.043,.129,.024,.068,tin);
     mesh(tub,new T.CylinderGeometry(.073,.049,.124,14),cream,0,0,0,1,1,1);
     for(let i=0;i<7;i++){
       const a=tau*i/7,strip=group(tub,0,0,0,a);
@@ -2597,8 +2599,9 @@ function flareArt(id,level){
     if(!cutouts[id]){
       const rays=4+id%7;
       for(let i=0;i<rays;i++){
-        const a=tau*i/rays+id*.31,r=i%2?38:61;
-        path.moveTo(14*Math.cos(a),14*Math.sin(a));path.lineTo(r*Math.cos(a),r*Math.sin(a));
+        const a=tau*i/rays+id*.31+.13*Math.sin(5*i),r=43+22*Math.cos(4*i+id);
+        path.moveTo(9*Math.cos(a-.23),9*Math.sin(a-.23));path.lineTo(r*Math.cos(a),r*Math.sin(a));
+        path.lineTo(12*Math.cos(a+.14),12*Math.sin(a+.14));
       }
     }
     g.lineJoin=g.lineCap='round';g.strokeStyle=color;
@@ -2619,7 +2622,7 @@ function flareArt(id,level){
 }
 function propModel(camera){
   const rig=group(camera),pivot=group(rig),grip=group(rig),support=group(rig);
-  support.name='support hand';
+  rig.name='weapon rig';
   // Grazing highlights, shallow pits and patchy edge wear on the foreground props.
   function finish(color,grain=1,polish=.7){
     const material=new T.MeshPhongMaterial({map:atlas,color,shininess:30+45*polish,specular:new T.Color('#c0c7d0').multiplyScalar(polish*.52)});
@@ -2678,27 +2681,44 @@ function propModel(camera){
     }
     return mesh(root,bevelCache.get(key),color,x,y,z,1,1,1);
   }
-  const sleeves=[];
+  const sleeves=[],forearms=[];
+  const inverseArm=new T.Quaternion(),direction=new T.Vector3(),forward=new T.Vector3(0,0,1);
+  function alignSleeves(){
+    for(const {root,fore,s} of forearms){
+      // Keep the cuff against the wrist. The elbow stays below and outside
+      // the image even if the palm turns over a top magazine or a feed cover.
+      inverseArm.multiplyQuaternions(rig.quaternion,root.quaternion).invert();
+      direction.set(s*.86,-.99,.84).normalize().applyQuaternion(inverseArm);
+      fore.position.copy(direction).multiplyScalar(.104);
+      fore.quaternion.setFromUnitVectors(forward,direction);
+    }
+  }
+  grip.name='trigger hand';support.name='support hand';
   function glove(root,left){
     const s=left?-1:1;
     const fore=group(root,s*.055,-.083,.125);fore.rotation.set(.51,s*.42,0);
-    ball(fore,s*.025,-.05,.083,.081,.079,.206,cloth);
+    ball(fore,0,0,.127,.076,.074,.169,cloth);
     // Continue the sleeve past the frame when a long weapon rotates for reloading.
     if(root===grip||root===support){
-      const extension=mesh(fore,new T.CylinderGeometry(.087,.074,.48,14),cloth,s*.027,-.052,.361,1,1,1);
+      const extension=mesh(fore,new T.CylinderGeometry(.085,.073,.48,14),cloth,0,0,.36,1,1,1);
       extension.rotation.x=pi/2;extension.visible=false;sleeves.push(extension);
+      fore.name='wrist cuff';
+      forearms.push({root,fore,s});
     }
-    for(let j=0;j<6;j++)ball(fore,0,-.011+j*.004,j*.018,.075,.064,.037,j===0?rubber:cloth).rotation.y=j*.06;
+    for(let j=0;j<6;j++)ball(fore,0,0,j*.019,.064+j*.0025,.064+j*.0025,.029,j===0?rubber:cloth).rotation.y=j*.06;
     body(fore,0,0,-.023,.122,.105,.06,leather,.55);
     body(fore,-.02,.052,-.023,.061,.012,.042,rubber);
-    ball(root,0,0,0,.064,.079,.092,skin);
+    ball(root,0,0,0,.059,.071,.084,skin);
     ball(root,s*.032,.014,.013,.041,.06,.078,leather);
-    const digits=[];
+    const digits=[],tips=[];
     for(let i=0;i<4;i++){
       const digit=group(root,-s*.029,.032-i*.026,-.058+i*.005,.24*s);
-      digits.push(digit);
-      ball(digit,0,0,0,.046,.017,.022,skin);
-      ball(digit,s*.025,0,.014,.02,.016,.022,graphite);
+      digit.name=i?'finger '+i:'index finger';digits.push(digit);
+      ball(digit,0,0,0,.035,.015,.019,skin);
+      const tip=group(digit,-s*.024,0,0);
+      ball(tip,-s*.012,0,.007,.023,.014,.016,leather);
+      ball(digit,s*.024,0,.012,.019,.015,.021,graphite);
+      tips.push(tip);
     }
     const thumb=ball(root,-s*.021,.056,-.021,.025,.023,.074,leather);
     thumb.rotation.set(.39,s*.4,-s*.41);
@@ -2711,15 +2731,29 @@ function propModel(camera){
       box(fore,0,.048,.026+j*.011,.072,.004,.003,leather);
     }
     // Keep the fingers separate from the static sleeve and palm.
+    thumb.name='thumb';thumb.removeFromParent();
     for(const digit of digits)digit.removeFromParent();
-    batch(root);
+    fore.removeFromParent();batch(fore);
+    batch(root);root.add(thumb,fore);
     for(const digit of digits)root.add(digit);
-    return (open,pulse)=>{
+    return (open,pulse,indexed=0)=>{
+      thumb.rotation.y=s*(.4+.53*open);
+      thumb.position.x=-s*(.021+.024*open);
       for(let j=0;j<4;j++){
         const finger=digits[j];
+        const extend=R.clamp(open*(1.35-j*.11)-j*.055,0,1);
+        tips[j].rotation.y=s*(.8-.84*extend+(j===0?.59:.09)*pulse);
         finger.rotation.y=s*(.24+open*(.74-j*.089)-(j===0?.49:.13)*pulse);
-        finger.position.z=-.058+j*.005-.021*open;
+        finger.position.z=-.058+j*.005-.024*extend+(j===0?.012:0)*pulse;
         finger.rotation.x=open*(j-1.5)*.143;
+        if(j===0){
+          // Move the trigger finger along the frame while changing magazines.
+          finger.position.x=s*(-.029+.043*indexed);
+          finger.position.y=.032+.028*indexed;
+          finger.position.z-=.022*indexed;
+          finger.rotation.y-=1.62*s*indexed;
+          tips[j].rotation.y*=1-indexed;
+        }
       }
     };
   }
@@ -2922,9 +2956,28 @@ function propModel(camera){
       const haze=glow(housing,-w*.69,.072,-d*.49,.41,.21,'#ff481b',.76);
       housing.visible=false;vents={housing,metal,haze};
     }
+    // Cache the feed envelope in its own frame. For cinematic props the
+    // cartridge consists of several pieces, all inside the housing below.
+    cell.name='feed assembly';
+    const feedBounds=classic?cell.getObjectByName('magazine').geometry.boundingBox:
+      new T.Box3(new T.Vector3(-w*.42,-.058,-.038),new T.Vector3(w*.42,.058,.038));
+    // The spent magazine leaves the grip independently of the incoming one.
+    // Share the immutable geometry. Never add moving meshes to archive copies.
+    let spent,releaseButton;
+    if(id===18){
+      spent=cell.clone(true);root.add(spent);spent.visible=false;
+      spent.name='spent magazine';spent.getObjectByName('magazine').name='spent body';
+      cell.name='fresh magazine';
+      const round=drum(cell,0,.082,0,.0056,.032,brass);
+      round.rotation.x=pi/2;round.name='top round';
+      const well=group(root,...classic.mag);well.name='magazine well';
+      for(const side of [-1,1])box(well,.017*side,.004,0,.004,.008,.049,blue);
+      releaseButton=drum(root,-.023,-.051,.018,.006,.008,tin);
+      releaseButton.rotation.z=pi/2;releaseButton.name='magazine catch';
+    }
     const flash=glow(root,0,classic?0:.02,-d,.52,.52,'#ffae4a',.93);
     const spark=glow(root,0,classic?0:.02,-d,.26,.26,'#fff4cb',1);
-    return {classic,root,unit,cell,lens,flash,spark,accent,d,w,emblem,motif,inlays,enamel,silk,charm,vents};
+    return {classic,root,unit,cell,feedBounds,spent,releaseButton,lens,flash,spark,accent,d,w,emblem,motif,inlays,enamel,silk,charm,vents};
   }
   function finishStage(model,id,level,t,still){
     const {accent,motif,enamel,silk,inlays}=model;
@@ -2974,17 +3027,126 @@ function propModel(camera){
     [-.008,.041,-.04],[.014,.032,.17],[-.072,.04,-.11],[.063,-.04,.15],
     [.047,.068,-.14],[-.07,-.022,-.19]
   ];
-  const view=(m,t,pending,aspect,dt,opts)=>{
+  const palm=new T.Vector3(),station=new T.Vector3(),noGesture=()=>0;
+  const feedMatrix=new T.Matrix4(),corner=new T.Vector3();
+  function frameFeed(v,aspect,weight){
+    if(weight<=0||!v.cell.visible)return;
+    // Solve the four frustum planes in hand-camera space. Splitting the
+    // correction between height and depth keeps rear magazines within reach.
+    const slope=Math.tan((v.classic?(aspect<1?73:67):70)*pi/360)*.965;
+    const {min,max}=v.feedBounds;
+    rig.updateMatrix();v.cell.updateMatrix();
+    feedMatrix.multiplyMatrices(rig.matrix,v.cell.matrix);
+    let lower=0,side=0;
+    for(let i=0;i<8;i++){
+      corner.set(i&1?max.x:min.x,i&2?max.y:min.y,i&4?max.z:min.z).applyMatrix4(feedMatrix);
+      lower=Math.max(lower,corner.z-corner.y/slope);
+      side=Math.max(side,corner.z+Math.abs(corner.x)/(aspect*slope),corner.z+corner.y/slope);
+    }
+    // The same correction applies to the complete rig, including both palms.
+    const retreat=Math.max(side,lower*.69);
+    rig.position.z-=retreat*weight;
+    rig.position.y+=Math.max(0,lower-retreat)*slope*weight;
+  }
+  function coltPose(v,m,aspect,f,path,smooth){
+    const {release,seat,rack,close}=R.loadMarks;
+    const {mag,hand}=v.classic,{cell,spent}=v;
+    const portrait=aspect<1,empty=m.reloadEmpty;
+    const up=path(0,.2,.72,1),cant=path(.055,release,.7,.99);
+    const catchPress=path(.15,release,.24,.31);
+    const seated=path(seat-.034,seat,seat+.012,seat+.066);
+    // Only blend the free stance into this pose. There is no second roll
+    // on the grip and the camera still owns the player's direction.
+    rig.position.lerp(station.set(portrait?.027:.063,portrait?.009:.041,portrait?-.524:-.592),up);
+    rig.position.y+=.006*seated;
+    rig.rotation.x+=(.104-rig.rotation.x)*up;
+    rig.rotation.y+=((portrait?.53:.67)-rig.rotation.y)*up;
+    rig.rotation.z+=(-.35-rig.rotation.z)*cant;
+    grip.position.fromArray(hand);
+    grip.rotation.set(0,0,0);
+    grasp(.095*catchPress,motion.right.press,path(0,.106,.878,.994));
+    v.releaseButton.position.x=-.023+.005*catchPress;
+
+    // The empty magazine clears the well along its axis, then falls away.
+    // During a tactical exchange the palm takes it down to the belt instead.
+    const out=smooth((f-release)/.16),fall=Math.max(0,(f-release)/.205);
+    const retreat=empty?Math.min(.7,.053*fall+.48*fall*fall):.435*out;
+    const side=empty?0:smooth((out-.26)/.74);
+    spent.position.set(-.047*side,mag[1]-retreat,mag[2]+.022*side);
+    spent.rotation.set(-.12*side,0,.085*side);
+    spent.visible=!!m.reload&&f<(empty?.46:.38);
+    // Pass the magazines below the frame. Both hands stay on their own
+    // side of the well. The last part of the stroke is strictly axial.
+    const lift=smooth((f-.38)/.092),insert=smooth((f-.472)/(seat-.472));
+    const lead=1-smooth(insert/.67);
+    cell.visible=!m.reload||f>=.38;
+    cell.position.set(-.047*lead,mag[1]-.297*(1-lift)-.138*(1-insert),mag[2]+.022*lead);
+    cell.rotation.set(-.12*lead,0,.085*lead);
+    if(!m.reload){cell.position.fromArray(mag);cell.rotation.set(0,0,0)}
+    const held=f<.38?spent:cell;
+    const reach=path(.005,release,seat+.025,.94);
+    palm.set(-.046,-.024,.008).applyQuaternion(held.quaternion).add(held.position);
+    if(empty&&f<.38){
+      palm.set(-.046-.047*out,-.024+mag[1]-.435*out,.008+mag[2]+.022*out);
+    }
+    const around=path(.015,.115,.13,release)+path(seat+.025,.76,.82,.95);
+    support.position.set(-.047,-.092,.006).lerp(palm,reach);
+    support.position.x-=.032*around;
+    support.rotation.set(-.24+.21*reach,-.29+.17*reach,.31-.27*reach);
+    const releaseSlide=empty?path(seat+.028,rack,.806,close):0;
+    support.position.lerp(station.set(-.071,-.062,.023),releaseSlide);
+    reachHand(.52*around+.18*releaseSlide+.29*inspecting,0);
+    support.position.y-=.1*inspecting;
+  }
+  // All four actions share the simulation's contact marks. The P90 clears
+  // the bridge vertically, the AK unhooks, the M4 keeps its axis through the
+  // well and the MG4 hand moves back to the hinged lid after feeding the box.
+  function feedPose(v,f,path,empty,aspect){
+    const {mag,contacts,feed}=v.classic,{cell,unit}=v;
+    const {grip:take,release,seat,rack,close}=R.loadMarks;
+    const top=feed==='top',belt=feed==='belt',hook=feed==='banana';
+    const lift=path(belt?.305:release,.406,.48,seat);
+    const out=path(belt?.35:.303,.435,.475,.58);
+    const rock=hook?path(release,.326,.553,seat):0;
+    const lid=belt?path(.008,take,release,.306)+path(seat,rack,close,.989):0;
+    const hold=path(belt?.22:.02,belt?.305:.195,seat,belt?rack:.798);
+    const rackHand=empty&&!belt?path(seat,rack,.871,.984):0;
+    const pose=path(.018,.228,.699,.978);
+    const snap=path(.603,seat,.655,.704);
+    cell.position.set(mag[0]-(top?.149:belt?.14:hook?.113:.085)*out,
+      mag[1]+(top?.119:belt?-.157:hook?-.139:-.174)*lift,
+      mag[2]+(top?.042:belt?.019:.035)*out-.064*rock*(1-lift));
+    cell.rotation.set(.56*rock-.057*out,(top?-.31:.17)*out,(top?-.21:belt?.095:.18)*out);
+    palm.fromArray(contacts).applyQuaternion(cell.quaternion).add(cell.position);
+    support.position.lerp(palm,hold);
+    station.set(-v.w*.64,belt?.061:.014,belt?.045:hook?-.026:-.061)
+      .applyQuaternion(unit.quaternion).add(unit.position);
+    support.position.lerp(station,Math.max(lid,rackHand));
+    support.rotation.set(-.35+hold*(top?.6:.33)+.33*rock-.37*lid,
+      -.31+hold*(top?-.59:.15)+cell.rotation.y,.43+hold*(top?-1.31:belt?.09:.29)+cell.rotation.z-.97*lid);
+    reachHand(.72*path(.012,.093,.145,release)+.61*path(seat,.74,.77,.948),0);
+    rig.position.y+=.009*snap-(top?.041:belt?-.026:0)*pose;
+    rig.rotation.x-=.038*snap;
+    rig.rotation.z+=((top?-.19:belt?.21:hook?.34:.23)-rig.rotation.z)*pose;
+    rig.position.x+=((aspect<1?.04:.11)-rig.position.x)*pose;
+    // Leave space for the bottom of the long STANAG body and the belt box.
+    // For a top feed, open the space on the left of the optical axis.
+    rig.position.z-=((aspect<1?.117:0)+(belt?.117:top?.04:hook?.022:.076))*pose;
+    rig.position.x-=(top?.072*out:belt?.066*lid:0);
+    rig.position.y+=(belt?.013:top?0:.018)*lift;
+  }
+  const view=(m,t,pending,aspect,dt,opts,preparing=false)=>{
     const a=m.item,p=m.player;
     const ease=1-Math.exp(-dt*12),still=opts.reduce;
     motion.sample(m,t,pending,still);
     const right=motion.right,otherHand=motion.left;
     if(current!==a.id){
       if(current>=0)designs[current].root.visible=false;
-      current=a.id;swap=pickup?.box?1.23:1;lastYaw=p.yaw;lastPitch=p.pitch;
+      current=a.id;lastYaw=p.yaw;lastPitch=p.pitch;
       revealAt=pickup?.id===current?t:seen.has(current)||t<.7?-10:t;seen.add(current);
     }
     const v=designs[current]??=design(current);
+    view.model=v.classic;
     const dual=a.id===0&&a.plus;
     for(const sleeve of sleeves)sleeve.visible=!!v.classic;
     const small=gear[current].family===0&&!!v.classic;
@@ -3018,21 +3180,25 @@ function propModel(camera){
         other.visible=q.visible;other.scale.y=q.scale.y;
       }
     });
-    if(motion.fresh||m.focus||m.reload||m.inspection){revealAt=boostAt=sipAt=-10}
+    if(preparing||motion.fresh||m.focus||m.reload||m.inspection){revealAt=boostAt=sipAt=-10}
     const age=right.age,follow=right.follow;
     const puff=R.clamp((Math.min(age,otherHand.age)-.022)/.374,0,1);
     plume.visible=!still&&puff>0&&puff<1;
     if(plume.visible){
       const parent=motion.latest.left?mirrored:rig;
       if(plume.parent!==parent)parent.add(plume);
-      plume.position.set(.028*Math.sin(3*puff),.025+.154*puff,-v.d-.08*puff);
-      plume.scale.setScalar(.043+.122*puff);smokeMat.opacity=(1-puff)*.21*Math.min(1,puff*8);
+      const pressure=Math.min(1,(motion.history.length-1)*.14+(a.heat||0)*.4);
+      plume.position.set(.028*Math.sin(3*puff),.025+(.154+.084*pressure)*puff,-v.d-.08*puff);
+      plume.scale.setScalar(.043+(.122+.11*pressure)*puff);
+      smokeMat.opacity=(1-puff)*(.19+.12*pressure)*Math.min(1,puff*8);
     }
     const smooth=x=>{x=R.clamp(x,0,1);return x*x*(3-2*x)};
     const path=(inAt,peak,hold,outAt)=>smooth((f-inAt)/(peak-inAt))*(1-smooth((f-hold)/(outAt-hold)));
-    const tilt=path(0,.26,.69,1),draw=path(.14,.41,.48,.76);
-    const arc=path(.19,.38,.48,.61),reach=path(.52,.63,.68,.81);
-    const wind=path(.06,.29,.31,.52),windBack=path(.53,.67,.72,.96);
+    const colt=current===18;
+    const generic=colt?noGesture:path;
+    const tilt=generic(0,.26,.69,1),draw=generic(.14,.41,.48,.76);
+    const arc=generic(.19,.38,.48,.61),reach=generic(.52,.63,.68,.81);
+    const wind=generic(.06,.29,.31,.52),windBack=generic(.53,.67,.72,.96);
     const flutter=Math.sin(f*pi*6)*draw;
     const reveal=still?0:Math.sin(pi*R.clamp((t-revealAt)/.84,0,1));
     const upgrade=still?0:Math.sin(pi*R.clamp((t-boostAt)/1.15,0,1));
@@ -3057,19 +3223,26 @@ function propModel(camera){
       drink.rotation.set(.06+smooth(sip/.62)*raise*.95,-.12,-.59*raise);
     }
     // A short critically damped follow-through gives the heavy props more inertia.
-    const weightFactor=motion.profile.mass;
-    const previous=blend;blend+=((m.running&&!still?1:0)-blend)*ease;
+    const weightFactor=motion.profile.mass,feel=gear[current].feel;
+    const heft=R.clamp(feel.aimMs/170,.63,1.75);
+    const sprint=m.running&&!m.focus&&!m.reload&&!still&&
+      Math.min(right.age,otherHand.age)>R.clamp(feel.rest*.63,.12,.29);
+    const previous=blend;blend+=((sprint?1:0)-blend)*ease;
     spring+=(blend-previous)*.14;spring*=Math.exp(-dt*9);
     const drift=still?0:Math.sin(t*2.42)*.0035*weightFactor;
-    swap=Math.max(0,swap-dt*4.7/weightFactor);
-    scope+=((m.focus&&!m.reload&&!swap?1:0)-scope)*ease;
-    run+=((m.running&&!m.focus&&!m.reload&&!still?1:0)-run)*ease;
-    swayX+=(R.clamp(p.yaw-lastYaw,-.1,.1)-swayX)*ease;
-    swayY+=(R.clamp(p.pitch-lastPitch,-.1,.1)-swayY)*ease;lastYaw=p.yaw;lastPitch=p.pitch;
+    // The draw ends at the existing fire gate. The simulation, sight, FOV and
+    // spread all share one ADS clock. Sway follows angular speed, not frame count.
+    swap=smooth(m.drawLeft)**(1.18/heft);
+    scope=m.aim*(1-swap);
+    run=preparing||motion.fresh?0:run+((sprint?1:0)-run)*(1-Math.exp(-dt*18/heft));
+    const followRate=1-Math.exp(-dt*17/heft),step=Math.max(dt,.001);
+    swayX+=(R.clamp((p.yaw-lastYaw)/step,-6,6)/60-swayX)*followRate;
+    swayY+=(R.clamp((p.pitch-lastPitch)/step,-6,6)/60-swayY)*followRate;
+    lastYaw=p.yaw;lastPitch=p.pitch;
     const bob=still?0:(1-scope*.8),stride=m.stride;
     const kick=right.press,bolt=right.bolt,scale=aspect<1?.76:1;
     const focusY=(standard?standard.line+.013:dual?.156:current>=12?.183:[2,3,4,7,8,9,10,11].includes(current)?.119:.076)*scale;
-    const settle=Math.sin(pi*R.clamp((f-.72)/.27,0,1));
+    const settle=colt?0:Math.sin(pi*R.clamp((f-.72)/.27,0,1));
     rig.scale.setScalar(scale);
     rig.position.set((.173*Math.min(aspect,1)-.034*tilt)*(1-scope)+bob*(.012*Math.sin(stride)-swayX*.31),
       -.177+(.157-focusY)*scope+.069*tilt-.014*settle-.28*swap*swap-.042*run+bob*(Math.sin(stride*2)*.007+swayY*.21+Math.sin(t*2.4)*.003),
@@ -3094,6 +3267,7 @@ function propModel(camera){
       rig.position.z-=reveal*.18;rig.rotation.z-=reveal*.21;
     }
     const present=Math.max(reveal*(pickup?.box ? .63 : .42),upgrade*.65,inspecting);
+    view.needsReady=present>.00001||raise>0||run>.00001||swap>0||m.reload>0;
     if(present>0){
       const turn=1.37+(still?0:(.14+.045*twist)*Math.sin(focusTime*2.83*tempo));
       const zoom=scale*Math.min(1.18,aspect*1.06,standard?1.24*aspect/(v.d+standard.rear):2);
@@ -3105,8 +3279,8 @@ function propModel(camera){
     }
     rig.rotation.x+=.06*settle-.12*arc;
     rig.rotation.y+=.08*run*Math.sin(stride)-.15*arc;
-    if(!still&&t-interruptedAt<.26){
-      const catchUp=1-smooth((t-interruptedAt)/.26);
+    if(!still&&t-interruptedAt<m.drawDuration){
+      const catchUp=1-smooth((t-interruptedAt)/m.drawDuration);
       rig.rotation.z+=.49*catchUp;rig.position.x-=.093*catchUp;
       rig.position.z-=.075*catchUp;
     }
@@ -3139,7 +3313,6 @@ function propModel(camera){
       case 16:support.position.x-=.124*wind;support.position.y+=.17*reach;break;
       case 17:support.rotation.y-=1.04*arc;rig.rotation.z+=.37*windBack;break;
       // The wall props have individual gestures on top of the family pose.
-      case 18:grip.rotation.z-=.34*wind;support.position.x+=.074*reach;rig.rotation.x+=.18*windBack;break;
       case 19:support.position.y-=.073*arc;support.position.z-=.085*windBack;rig.rotation.z-=.27*draw;break;
       case 20:rig.rotation.z+=.38*wind;support.position.y+=.091*reach;support.rotation.z-=.77*windBack;break;
       case 21:rig.position.x-=.054*wind;support.rotation.x+=.63*arc;support.position.x+=.058*windBack;break;
@@ -3153,6 +3326,12 @@ function propModel(camera){
       case 29:support.position.y+=.113*windBack;support.position.x-=.073*wind;rig.rotation.y+=.34*reach;break;
     }
     if(standard){
+      if(standard.feed==='rear'||current===34){
+        rig.rotation.z+=(.22-rig.rotation.z)*tilt;
+        rig.rotation.y+=(.27-rig.rotation.y)*tilt;
+        rig.position.x-=.092*tilt;
+        rig.position.z-=.109*tilt;
+      }
       const family=gear[current].family;
       if(family===3){
         support.position.z+=.072*Math.sin(f*pi*4)*draw;
@@ -3169,7 +3348,7 @@ function propModel(camera){
     }
     const {grip:take,release,seat,rack,close,first,last,press:contact}=R.loadMarks;
     const latch=m.reloadEmpty?path(gear[current].shells?last:.68,rack,.8,close):0;
-    if(m.reload){
+    if(m.reload&&!colt){
       const empty=m.reloadEmpty?1:.34;
       support.position.z+=.054*empty*latch-.019*reach;
       support.rotation.y+=.33*twist*latch;grip.rotation.x=-.18*empty*draw;
@@ -3219,38 +3398,6 @@ function propModel(camera){
       }else v.unit.rotation.x=0;
       v.unit.rotation.z=0;
 
-      // Lift the P90 clear of its bridge before moving sideways. Rock the
-      // hooked AK magazine forward first, and support a drum under its hub.
-      const hand=shells?path(.01,first,last,rack):path(.01,.19,seat+.02,m.reloadEmpty||lid?rack:.83);
-      let pull=path(lid?.3:release,.405,.48,seat);
-      v.cell.visible=!shells;
-      if(shells&&m.reload){
-        const {from,period,count}=m.loadPlan;
-        const at=R.clamp((raw-from)/period,0,count),u=at-Math.floor(at);
-        // The round vanishes into the gate at contact. Only the empty hand returns.
-        v.cell.visible=at>0&&at<count&&u<contact;
-        pull=1-smooth(u/contact)+smooth((u-contact)/(1-contact));
-      }
-      const clear=smooth((pull-.32)/.68),rock=feed==='banana'?smooth(pull*1.7):0;
-      const drop=small?(m.reloadEmpty?.217:.14):drum?.174:.151;
-      v.cell.position.set(mag[0]-(top?.109:drum?.151:shells?.106:.123)*clear,
-        mag[1]+(top?.113:shells?-.074:-drop)*pull,mag[2]+(top?.046:.081)*pull-.11*rock*(1-pull));
-      v.cell.rotation.set(.22*pull*twist+.55*rock,.23*clear,(drum?.14:.29)*clear);
-      support.position.z+=fore.position.z;
-      const graspY=top?.012:shells?-.049:small?-.012:drum?-.103:-.058;
-      const wrist=new T.Vector3(drum||lid?-.091:shells?-.077:-.047,graspY,top?-.057:shells?.048:0);
-      wrist.applyEuler(v.cell.rotation).add(v.cell.position);
-      support.position.lerp(wrist,hand);
-      support.rotation.x+=v.cell.rotation.x*hand;
-      support.rotation.z+=top?-hand*.81:.24*clear*hand;
-      if(lid){
-        wrist.set(-.039,.057,.059).applyEuler(v.unit.rotation).add(v.unit.position);
-        support.position.lerp(wrist,path(.01,take,release,.3)+path(seat,rack,close,.99));
-      }else if(current!==19&&feed!=='lever'){
-        const charging=m.reloadEmpty?path(shells?last:seat,rack,close,.99):0;
-        wrist.set(-v.w*.6,.004,-.054+v.unit.position.z);
-        support.position.lerp(wrist,Math.max(charging,current===44?cycle:0));
-      }
       // Settle both ends of the sight axis on the camera ray. No idle drift in ADS.
       rig.rotation.x-=.051*scope;
       rig.position.x-=scope*(drift+bob*(.012*Math.sin(stride)-swayX*.31));
@@ -3259,6 +3406,62 @@ function propModel(camera){
       // Slide the eye closer to the glass without changing the world zoom.
       if(standard.optic)rig.position.z+=scope*(aspect<1?.074:.047);
       if(present)rig.position.x-=standard.rear*.38*present;
+      if(colt){
+        const free=(1-scope)*(1-present);
+        rig.position.x-=(aspect<1?.032:.019)*free;
+        rig.position.y+=(aspect<1?.027:.052)*free;
+        rig.position.z-=(aspect<1?.111:.158)*free;
+        coltPose(v,m,aspect,f,path,smooth);
+      }else if(standard.contacts&&m.reload){
+        feedPose(v,f,path,m.reloadEmpty,aspect);
+      }else{
+        // Tube, drum and detachable box feeds retain their own number of strokes.
+        const hand=shells?path(.01,first,last,rack):path(.01,.19,seat+.02,m.reloadEmpty||lid?rack:.83);
+        let pull=path(lid?.3:release,.405,.48,seat);
+        v.cell.visible=!shells;
+        if(shells&&m.reload){
+          const {from,period,count}=m.loadPlan;
+          const at=R.clamp((raw-from)/period,0,count),u=at-Math.floor(at);
+          // The round vanishes into the gate at contact. Only the empty hand returns.
+          v.cell.visible=at>0&&at<count&&u<contact;
+          pull=1-smooth(u/contact)+smooth((u-contact)/(1-contact));
+        }
+        const clear=smooth((pull-.32)/.68);
+        const drop=small?.129:drum?.174:.151;
+        if(small){
+          // Keep the wrist aligned with the pistol even with a longer double stack.
+          grip.rotation.x=0;
+          rig.rotation.z+=(-.27+.12*twist-rig.rotation.z)*tilt;
+          rig.position.x+=((aspect<1?.027:.085)-rig.position.x)*tilt;
+          rig.position.z-=.099*tilt;
+          rig.position.y+=.042*tilt;
+        }
+        v.cell.position.set(mag[0]-(top?.109:drum?.151:shells?.106:.123)*clear,
+          mag[1]+(top?.113:shells?-.074:-drop)*pull,mag[2]+(top?.046:.081)*pull);
+        v.cell.rotation.set(.22*pull*twist,.23*clear,(drum?.14:.29)*clear);
+        support.position.z+=fore.position.z;
+        const graspY=top?.012:shells?-.049:small?-.012:drum?-.103:-.058;
+        const wrist=palm.set(drum||lid?-.091:shells?-.077:-.047,graspY,top?-.057:shells?.048:0);
+        wrist.applyEuler(v.cell.rotation).add(v.cell.position);
+        support.position.lerp(wrist,hand);
+        support.rotation.x+=v.cell.rotation.x*hand;
+        support.rotation.z+=top?-hand*.81:.24*clear*hand;
+        if(lid){
+          wrist.set(-.039,.057,.059).applyEuler(v.unit.rotation).add(v.unit.position);
+          support.position.lerp(wrist,path(.01,take,release,.3)+path(seat,rack,close,.99));
+        }else if(current!==19&&feed!=='lever'){
+          const charging=m.reloadEmpty?path(shells?last:seat,rack,close,.99):0;
+          // The Intervention handle follows the full bolt stroke. The
+          // semi-automatics only need a charging gesture on an empty reload.
+          wrist.set(-v.w*.6,current===44?.026:.004,(current===44?.04:-.054)+v.unit.position.z);
+          support.position.lerp(wrist,Math.max(charging,current===44?cycle:0));
+        }
+      }
+    }
+    // The Colt follows its own path into and out of the belt. A shell in
+    // a tube can disappear only at the contact phase of its individual stroke.
+    if(!colt&&!dual&&!gear[current].shells){
+      frameFeed(v,aspect,(1-scope)*(1-present)*(1-swap)*(1-run)*(1-raise)*(1-press));
     }
     v.lens.rotation.z=.16*Math.sin(t*2+f*tau);
     view.right=v.flash;view.left=null;
@@ -3271,7 +3474,12 @@ function propModel(camera){
       }
       if(current===14)v.charm.rotation.y+=Math.sin(t*2.2)*.31+kick*.86;
       else if(current===12||current===17)v.charm.rotation.z=t*.85+f*tau;
-      else if(current===16)v.charm.rotation.y=t*1.65+f*tau;
+      else if(current===16){
+        // Keep the launch ring empty until the thrown burger clears the sight.
+        const next=a.ammo?smooth((t-(a.firedAt??-1)-.28)/.22):smooth((f-.56)/.18);
+        v.charm.scale.setScalar(next);
+        v.charm.rotation.y=t*1.65+f*tau;
+      }
       else if(current>=8)v.charm.rotation.x=.078*Math.sin(t*3)+.32*draw+.4*kick;
     }
     if(m.recovery||m.outro){
@@ -3296,6 +3504,18 @@ function propModel(camera){
       recoil(mirrored,otherHand,current,-1,scope);
     }
     recoil(rig,right,current,1,scope);
+    if(standard&&!m.recovery&&!m.outro){
+      // Lock *after* the mechanical stroke. Travel and roll about the optical
+      // axis remain visible even when front and rear sights are fully aligned.
+      const lock=smooth((scope-.74)/.19)*(1-tilt)*(1-present)*(1-press)*(1-raise);
+      if(lock>0){
+        rig.rotation.x*=1-lock;rig.rotation.y*=1-lock;
+        const y=standard.line*scale;
+        rig.position.x+=(Math.sin(rig.rotation.z)*y-rig.position.x)*lock;
+        rig.position.y+=(-Math.cos(rig.rotation.z)*y-rig.position.y)*lock;
+      }
+    }
+    alignSleeves();
     const powerGrip=m.power&&t-m.powerAt<.28?(t-m.powerAt)/.28:0;
     const fix=!m.recovery&&m.status==='play'?m.repair||powerGrip:0;
     repairHand.visible=!!fix&&!still;
@@ -3305,7 +3525,7 @@ function propModel(camera){
       repairHand.rotation.set(.12,-.32,.47*reach)
     }
     view.worldFov=70-(gear[current].family===7?34:standard?.optic?21:12)*scope+3*run;
-    view.sighted=!!standard&&scope>.93;
+    view.scope=scope;view.sighted=!!standard&&scope>.93;
     camera.fov=view.worldFov+(standard?(1-scope)*(aspect<1?3:-3):0);
     camera.updateProjectionMatrix();
     return motion.latest?.left?view.left:view.right;
@@ -3329,11 +3549,13 @@ function propModel(camera){
   function muzzle(flash,spark,h,a,scope){
     flash.visible=spark.visible=h.core>0;
     if(!flash.visible)return;
-    const size=(.158-.05*scope)*(1+.045*a.level)*(a.special?1.09:1)*(.67+.33*h.core);
+    const family=gear[a.id].family,energy=gear[a.id].classic?([.71,.81,1,1.14,1.06][family]??1.13):1;
+    const size=(.158-.05*scope)*energy*(1+.045*a.level)*(a.special?1.09:1)*(.67+.33*h.core);
     flash.material=fade(a.plus?boosted:'#ffae4a',.78);
     flash.scale.set(2*size,1.52*size,1);
     spark.material=flareArt(a.id,a.level);
-    spark.scale.set(size,size,1);
+    if(gear[a.id].classic)spark.material.rotation=(motion.latest?.serial||0)*2.4;
+    spark.scale.set(size,size*.93,1);
   }
   view.motion=motion;
   view.drink=(id,t)=>{
@@ -3371,8 +3593,13 @@ function propModel(camera){
         const mount=part(source.charm.parent);
         const jewel=mount.children[source.charm.parent.children.indexOf(source.charm)];
         jewel.rotation.set(0,id>=8?-pi/2:0,0);
+        if(id===16)jewel.scale.setScalar(1);
       }
       if(source.vents)part(source.vents.housing).visible=false;
+      if(source.spent){
+        part(source.spent).visible=false;
+        part(source.releaseButton).position.x=-.023;
+      }
       if(c){
         part(c.back).visible=true;part(c.fore).position.z=0;part(c.fore).rotation.x=0;
         part(source.cell).visible=!['tube','lever'].includes(c.feed);
@@ -3408,27 +3635,30 @@ function propModel(camera){
 // Reuse a small trail for each visible prop. Reset it when a pool slot changes owner.
 function tail(obj,projectile,origin,t){
   let trail=obj.userData.trail;
-  if(!projectile?.level){
+  if(!projectile){
     if(trail){trail.root.visible=false;trail.owner=null}
     return;
   }
   if(!trail){
     const root=group(obj.parent);
     trail=obj.userData.trail={root,dots:Array.from({length:6},(_,i)=>{
-      const d=.88-i*.112;return glow(root,0,0,0,d,d,boosted,.93);
+      const d=.21-i*.027;return glow(root,0,0,0,d,d,'#ffbd57',.57);
     })};
   }
   trail.root.visible=true;
   if(trail.owner!==projectile){
     trail.owner=projectile;
-    for(const dot of trail.dots)dot.position.copy(origin||obj.position);
+    for(const dot of trail.dots){
+      dot.position.copy(origin||obj.position);
+      dot.material=fade(projectile.level?boosted:'#ffbd57',.57);
+    }
     trail.time=t;
   }
   const step=1-Math.exp(-67*(t-trail.time));trail.time=t;
   for(let i=trail.dots.length-1;i>=0;i--)
     trail.dots[i].position.lerp(i?trail.dots[i-1].position:obj.position,step);
 }
-function spectralCast(scene,origins){
+function spectralCast(scene){
   const cats=[],snacks=[],doubles=[];
   const catFace=basic(portraits[3],{transparent:true,alphaTest:.25});
   const ear=new T.ConeGeometry(.087,.16,5);
@@ -3461,7 +3691,7 @@ function spectralCast(scene,origins){
     glow(a.p,0,1.16,0,2.1,2.65,'#ae75f6',.43);
     return {root:a.p,a,pose,tint};
   }
-  return (m,t)=>{
+  return (m,t,reduced)=>{
     let count=0;
     for(const e of m.enemies)if(e.cat>0){
       const c=cats[count]??=cat();count++;
@@ -3475,13 +3705,11 @@ function spectralCast(scene,origins){
     for(let i=0;i<Math.max(snacks.length,m.burgers.length);i++){
       const b=m.burgers[i],q=snacks[i]??=burger(scene);q.visible=!!b;
       if(!b){tail(q);continue}
-      const u=Math.min(1,b.age/.32);
-      const top=height(b.fromZ,b.fromX,b.fromUpper)+1.36,ground=altitude(b)+.42;
-      q.position.set(b.fromX+(b.x-b.fromX)*u,top+(ground-top)*u+Math.sin(u*pi)*.78+.056*Math.sin(t*7),b.fromZ+(b.z-b.fromZ)*u);
-      const origin=origins.get(b);
-      if(origin)q.position.lerp(origin,Math.max(0,1-3*u)**2);
-      tail(q,u<1?b:null,origin,t);
-      q.rotation.set(.18,u*tau+t,.078);q.scale.setScalar(1.28+.07*Math.cos(t*14));
+      const u=Math.min(1,b.age/b.flight);
+      q.name='burger-flight';q.position.copy(b);
+      tail(q,b.landed||reduced?null:b,b.start,t);
+      q.rotation.set(.17*Math.sin(u*pi),u*1.72,.095*Math.sin(u*tau));
+      q.scale.setScalar(1.08);
     }
     for(let i=0;i<Math.max(doubles.length,m.ghosts.length);i++){
       const g=m.ghosts[i],q=doubles[i]??=spectre();q.root.visible=!!g;
@@ -3493,73 +3721,60 @@ function spectralCast(scene,origins){
     }
   };
 }
-// Sample the posed model after recoil. The two cameras share a field of view.
-// Near cover shortens the line while preserving its exact screen-space origin.
-function traceStart(local,end,cam){
+// A path is fixed in world space when the shot is fired. Never re-project
+// either end as the camera turns. Shorten only the near end at close range.
+function traceStart(shot,end,cam){
   const depth=-end.clone().applyMatrix4(cam.matrixWorldInverse).z;
-  if(depth<=cam.near||local.z>=0)return null;
-  return local.clone().multiplyScalar(Math.min(1,.65*depth/-local.z)).applyMatrix4(cam.matrixWorld);
+  if(depth<=cam.near)return null;
+  const start=new T.Vector3().copy(shot.muzzle);
+  const front=-start.clone().applyMatrix4(cam.matrixWorldInverse).z;
+  if(front<=cam.near)return null;
+  return front<depth?start:start.lerp(shot.origin,1-.65*depth/front);
 }
-// One reusable pair of draws for the moving pellets and their short trails.
-// The shot event owns the endpoints. This animation never applies damage.
+// One tapered, instanced draw. Only a representative subset of the actual
+// simulated pellets is visible, with no additional raycast or hit feedback.
 class PelletFan{
   constructor(scene){
-    const count=Math.max(...gear.map(g=>g.pellets));
-    this.tips=new T.InstancedMesh(sphere,flat(cream),count);
-    this.trails=new T.InstancedMesh(boxGeo,flat(gold),count);
-    this.rims=new T.InstancedMesh(boxGeo,rim,count);
-    for(const mesh of [this.tips,this.trails,this.rims]){
-      mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
-    }
-    this.pose=new T.Object3D();
-    this.paths=[];
+    this.trails=new T.InstancedMesh(sphere,basic(null,{color:'#ffdfaa',transparent:true,depthWrite:false}),5);
+    this.trails.frustumCulled=false;this.trails.visible=false;scene.add(this.trails);
+    this.pose=new T.Object3D();this.paths=[];
   }
-  clear(){
-    this.paths.length=0;
-    this.tips.visible=this.trails.visible=this.rims.visible=false;
-  }
-  launch(shot,local,cam){
+  clear(){this.paths.length=0;this.trails.visible=false}
+  launch(shot,cam,low){
     this.clear();
-    this.boosted=shot.level>0;
-    this.trails.material=flat(this.boosted?core:'#f6a852');
-    for(const hit of shot.ends){
-      const end=new T.Vector3(hit.x,hit.y,hit.z);
-      const start=traceStart(local,end,cam);
-      if(!start)continue;
-      const length=start.distanceTo(end);
-      this.paths.push({start,end,length,duration:Math.min(.12,.038+length*.005)});
+    const desired=Math.min(low?3:5,shot.ends.length);
+    for(let i=0;i<desired;i++){
+      const hit=shot.ends[Math.floor(i*shot.ends.length/desired)];
+      const end=new T.Vector3().copy(hit),start=traceStart(shot,end,cam);
+      if(!start||end.distanceToSquared(shot.origin)<9)continue;
+      this.paths.push({start,end,length:start.distanceTo(end),offset:i*.042});
     }
-    this.age=0;
+    this.age=0;this.update(0);
   }
   update(dt){
     if(!this.paths.length)return;
     this.age+=dt;
-    const pose=this.pose;
+    const u=this.age/.039,pose=this.pose;
+    if(u>=1){this.clear();return}
+    this.trails.material.opacity=.69*(1-u);
     let count=0;
-    for(const {start,end,length,duration} of this.paths){
-      const u=this.age/duration;
-      if(u>=1)continue;
-      const initial=Math.min(.32,.58/length+.06);
-      const head=Math.min(1,initial+(1.08-initial)*u),tail=u*.94;
-      const size=Math.min(.019*length,.012*(1+head*length*.19));
-      pose.position.lerpVectors(start,end,(tail+head)/2);
-      pose.lookAt(end);
-      pose.scale.set(size*.63,size*.63,(head-tail)*length);
-      pose.updateMatrix();this.trails.setMatrixAt(count,pose.matrix);
-      if(this.boosted){
-        pose.scale.x=pose.scale.y=size*1.83;
-        pose.updateMatrix();this.rims.setMatrixAt(count,pose.matrix);
-      }
-      pose.position.lerpVectors(start,end,head);
-      pose.scale.setScalar(size);
-      pose.updateMatrix();this.tips.setMatrixAt(count++,pose.matrix);
+    for(const {start,end,length,offset} of this.paths){
+      const head=.25+offset+(.75-offset)*u,span=.11*(1-.6*u);
+      pose.position.lerpVectors(start,end,head-span/2);pose.lookAt(end);
+      pose.scale.set(.004,.004,span*length/2);pose.updateMatrix();
+      this.trails.setMatrixAt(count++,pose.matrix);
     }
-    for(const mesh of [this.tips,this.trails,this.rims]){
-      mesh.count=count;mesh.visible=count>0&&(mesh!==this.rims||this.boosted);
-      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;
-    }
-    if(!count)this.paths.length=0;
+    this.trails.count=count;this.trails.visible=true;this.trails.instanceMatrix.needsUpdate=true;
   }
+}
+const traceLine=new T.BufferGeometry().setFromPoints([new T.Vector3(0,0,-.5),new T.Vector3(0,0,.5)]);
+function updateTracer(q){
+  // At the near plane even 14% of a 20 m path can fill most of its screen
+  // projection. Leave the first metres to the flash and expose a later slice.
+  const u=1-R.clamp(q.t/q.duration,0,1),head=.31+.69*u,span=.13*(1-.22*u);
+  q.obj.position.lerpVectors(q.start,q.end,head-span/2);
+  q.obj.scale.z=span*q.length;
+  q.obj.material.opacity=q.alpha*(1-u);
 }
 // On Windows WebKit the compositor can drop a visible WebGL canvas after
 // resizing its drawing buffer, even though the GPU still renders the frame.
@@ -3604,6 +3819,8 @@ function contactArt(crit,lethal){
 }
 // Colour, width, length, velocity, lifetime and fragment count.
 const debris={
+  snow:['#eef6ff',.036,.041,1.14,.23,4],ice:['#a6e1ff',.016,.055,1.83,.28,5],
+  concrete:['#afa89c',.027,.036,.95,.2,3],
   glass:[ice,.026,.068,1.72,.25,4],wood:['#c08a57',.017,.096,1.26,.22,3],
   plaster:['#e3d6c2',.033,.034,.78,.17,2],metal:['#ffc152',.011,.117,2.84,.14,5]
 };
@@ -3622,12 +3839,20 @@ class Theater{
     const moon=new T.DirectionalLight('#9fc3dc',1.08);moon.position.set(-6,11,4);scene.add(moon);
     this.lamp=new T.PointLight('#ffe0a6',11,12,1.53);scene.add(this.lamp);
     this.trapViews=[];this.phones=[];this.soda=[];this.bulbs=[];this.planks=[];this.doors=[];this.boxes=[];this.reels=[];this.fx=[];
-    this.pendingShots=[];this.neons=[];this.steam=[];this.valley=[];this.marks=[];this.markIndex=0;
+    this.pendingExtraction=new WeakMap();this.pendingShots=[];this.neons=[];this.steam=[];this.valley=[];this.marks=[];this.markIndex=0;
     this.aux=[];this.chalk=[];this.footlights=[];
     atmosphere(this,scene);
     ren.shadowMap.enabled=this.keyLight.castShadow;ren.shadowMap.type=T.PCFShadowMap;
 
-    this.fragments=[];this.actors=[];this.fallen=[];this.origins=new WeakMap();this.spectral=spectralCast(scene,this.origins);
+    // A fixed number of shared-geometry cases, also on the low mobile tier.
+    this.casings=Array.from({length:20},()=>{
+      const obj=new T.Group();
+      const hull=drum(obj,0,0,0,1,1,brass);
+      drum(obj,0,-.46,0,1.11,.11,'#f5cf78');
+      drum(obj,0,.506,0,.81,.01,'#36251b');
+      return {casing:true,obj,hull,speed:new T.Vector3(),spin:new T.Vector3(),start:new T.Vector3()};
+    });
+    this.fragments=[];this.actors=[];this.fallen=[];this.tracers=[];this.spectral=spectralCast(scene);
     this.waveCircle=new T.TorusGeometry(1,.016,5,48);
     this.moonMark=group(scene);
     this.moonMark.visible=false;
@@ -3643,6 +3868,7 @@ class Theater{
     const rimLight=new T.DirectionalLight('#93bfe5',2.4);rimLight.position.set(1.4,2,-3.2);this.hands.add(rimLight);
     this.flare=new T.PointLight('#ffac59',0,1.7,1);this.hands.add(this.flare);
     this.flare.position.set(.1,.034,-.78);
+    this.aimOffset=new T.Vector3();this.aimInverse=new T.Quaternion();
     this.prop=R.collection().prop;this.tick=0;this.quality=this.autoQuality=.92;this.ultra=false;
     this.visibleRooms=new Set();this.visibleGates=new Set();this.links=rooms.map((_,r)=>gates.filter(g=>g.r===r));
     this.halls=rooms.map((_,i)=>buildRoom(this,i));
@@ -3693,6 +3919,15 @@ class Theater{
         stroke(k*.25,0,.019,.316);stroke(0,k*.15,.5,.018);
         if(id===3)for(let j=-2;j<=2;j++)stroke(j*.1,k*.2,.057,.031);
       }
+    }else if(id===4){
+      for(let j=0;j<3;j++)stroke(0,0,.025,.51,j*pi/3);
+    }else if(id===6){
+      for(let j=-3;j<=3;j++)stroke(.13*Math.cos(j*.45),.19*Math.sin(j*.45),.049,.107,j*.45);
+    }else if(id===10){
+      for(const side of [-1,1]){
+        stroke(.132*side,.063,.113,.268,-side*.86);
+        stroke(.087*side,-.075,.085,.171,side*.79);
+      }
     }else if(id===8){
       ball(mark,0,-.054,0,.105,.08,.03,ink);
       for(let j=0;j<4;j++)ball(mark,(j-1.5)*.076,.087-Math.abs(j-1.5)*.037,0,.031,.048,.022,ink);
@@ -3724,8 +3959,10 @@ class Theater{
   retire(q){
     q.obj.removeFromParent();
     if(q.fragment)this.fragments.push(q);
+    if(q.tracer)this.tracers.push(q);
+    if(q.casing)this.casings.push(q);
   }
-  contact(hit){
+  contact(hit,serial){
     const {crit,lethal,x,y,z}=hit;
     const mark=group(this.scene,x,y,z),ink=new T.Sprite(contactArt(crit,lethal));
     // The simulation intersects the centre plane. Bring only the ink towards
@@ -3735,7 +3972,7 @@ class Theater{
     ink.position.z=Math.min(crit?.87:.73,d*.56);
     ink.scale.setScalar(Math.min(lethal?.59:crit?.49:.41,(d-ink.position.z)*.113));
     mark.add(ink);
-    this.fx.push({obj:mark,t:lethal?.163:.119,contact:true});
+    this.fx.push({obj:mark,t:lethal?.163:.119,contact:true,serial});
     for(let i=0;i<(this.quality<.7?1:crit?4:2);i++){
       this.fragment(hit,lethal?gold:crit?red:cream,.02,.057,hit.enemyId+i*2.4,1.78,.155+i*.022);
     }
@@ -3746,10 +3983,10 @@ class Theater{
     const cap=low?12:36,index=this.markIndex%cap;
     this.markIndex=(index+1)%cap;
     const mark=this.marks[index]??=ball(this.scene,0,0,0,.04,.04,.04,flat('#281d1a'));
-    mark.material=flat(surface==='glass'?'#c6fff8':'#281d1a');
+    mark.material=flat(surface==='glass'||surface==='ice'?'#c6fff8':surface==='snow'?'#819ba5':'#281d1a');
     mark.position.set(x,y,z);mark.until=time+7;mark.visible=true;
     if(!scatter||this.reduced)return;
-    if(!low&&surface==='plaster'&&this.fx.length<42){
+    if(!low&&['plaster','concrete','snow'].includes(surface)&&this.fx.length<42){
       const cloud=glow(this.scene,x,y,z,.48,.42,color,.48);
       this.fx.push({obj:cloud,t:.21});
     }
@@ -3757,43 +3994,145 @@ class Theater{
       this.fragment(hit,j%2&&surface==='metal'?core:color,w,h,j*2.4+index,speed,t+j*.01);
     }
   }
-  launch(e,m,flash){
-    const local=this.handCam.worldToLocal(flash.getWorldPosition(new T.Vector3()));
+  // Reproject the muzzle visible at trigger time into the world camera. Its
+  // NDC already includes the offset used by the reduced-motion hand camera.
+  shotMuzzle(m,shot,origin){
+    // Leaving the sprint or an inspection can move the bore by hundreds of
+    // pixels. Sample the ready pose with no kick or elapsed time before tracing.
+    if(this.drawnItem!==m.item||this.prop.needsReady){
+      this.handCam.aspect=this.camera.aspect;
+      this.prop(m,m.time,[],this.camera.aspect,0,{reduce:this.reduced},true);
+      this.drawnItem=m.item;
+      this.camera.fov=this.prop.worldFov;
+      this.camera.updateProjectionMatrix();
+    }
+    const flash=shot.left?this.prop.left:this.prop.right;
+    if(!flash)return origin;
+    const point=flash.getWorldPosition(new T.Vector3());
+    this.handCam.updateWorldMatrix(true,false);
+    const depth=-point.clone().applyMatrix4(this.handCam.matrixWorldInverse).z;
+    if(depth<=this.camera.near)return origin;
+    const {x,y}=point.project(this.handCam),h=depth*Math.tan(this.camera.fov*pi/360);
+    const yaw=this.reduced?m.player.yaw:shot.sightYaw??m.player.yaw;
+    const pitch=this.reduced?m.player.pitch:shot.sightPitch??m.player.pitch;
+    point.set(x*h*this.camera.aspect,y*h,-depth).applyEuler(new T.Euler(pitch,-yaw,0,'YXZ')).add(origin);
+    return {x:point.x,y:point.y,z:point.z};
+  }
+  eject(e,flash,m){
+    const model=this.prop.model;
+    if(!model||!flash||this.reduced||!this.casings.length)return;
+    const g=gear[e.id],down=e.id===33,shell=g.family===3;
+    // The last manual case stays behind until the reload's actual rack stop.
+    if(g.cycle&&e.last){this.pendingExtraction.set(m.item,e.serial);return}
+    const q=this.casings.pop(),{obj,start,speed,spin,hull}=q;
+    const port=model.contacts;
+    if(port)start.fromArray(port,3);
+    else start.set(model.w*.54,g.family===0?.007:.013,g.family===0?-.043:-.068);
+    flash.parent.localToWorld(start);
+    this.handCam.worldToLocal(start);
     const ratio=Math.tan(this.camera.fov*pi/360)/Math.tan(this.handCam.fov*pi/360);
-    local.x*=ratio;local.y*=ratio;
+    const half=-start.z*Math.tan(this.camera.fov*pi/360);
+    start.x=start.x*ratio+this.aimOffset.x*half*this.camera.aspect;
+    start.y=start.y*ratio+this.aimOffset.y*half;
+    start.applyMatrix4(this.camera.matrixWorld);
+    const r=shell?.0095:g.family===0?.005:.006,variation=(e.serial%7)/7;
+    obj.scale.set(r,shell?.056:g.family===0?.021:g.family===7?.052:g.family===1?.024:.039,r);
+    hull.material=mat(shell?'#b83523':'#e7b962');
+    speed.set(down?-.19:1.08+.44*variation,down?-1.67:.73+.46*variation,-.26).applyQuaternion(this.camera.quaternion);
+    spin.set(14+variation*17,6+e.serial%5,down?-11:8+variation*21);
+    q.id=e.id;q.serial=e.serial;q.drawId=m.drawId;q.floor=altitude(m.player)+r;
+    q.ground=R.floor.threshold(m).material;
+    q.at=e.at+(e.extract?0:g.cycle?.[0]??R.ShotMotion.actionAt(e.id));
+    q.bounced=false;q.drawn=false;q.t=1.5;obj.visible=false;
+    this.scene.add(obj);this.fx.push(q);
+  }
+  flyCase(q,m){
+    const age=m.time-q.at;
+    if(this.reduced||age<0&&m.drawId!==q.drawId){q.t=0;return}
+    if(age<0)return;
+    const {obj,start,speed,spin}=q;
+    obj.visible=true;obj.position.copy(start).addScaledVector(speed,age);
+    obj.position.y-=4.905*age*age;
+    obj.rotation.set(.92+spin.x*age,.3+spin.y*age,.64+spin.z*age);
+    if(obj.position.y<=q.floor){
+      if(!q.bounced){
+        q.bounced=true;q.hitAt=m.time;
+        this.caseSound?.(q.id,q.ground);
+      }
+      const t=m.time-q.hitAt;
+      obj.position.y=q.floor+Math.max(0,.67*t-4.905*t*t);
+      obj.rotation.x=pi/2;
+      if(t>.15)q.t=0;
+    }
+  }
+  tracer(e,start,end){
+    const family=gear[e.id].family;
+    const duration=family===0?.029:family===7?.04:.036;
+    const alpha=family===0?.56:family===1?.61:family===4?.83:family===7?.88:.73;
+    let q=this.tracers.pop();
+    if(!q){
+      if(this.fx.filter(a=>a.tracer).length>=8)return;
+      q={tracer:true,obj:new T.Line(traceLine,new T.LineBasicMaterial({transparent:true,depthWrite:false}))};
+    }
+    Object.assign(q,{start,end,length:start.distanceTo(end),duration,t:duration,serial:e.serial,alpha,drawn:false});
+    q.obj.material.color.set(e.heat>.45?'#ffaf68':e.level?'#ffcc94':'#ffe5bb');
+    q.obj.position.copy(start);q.obj.lookAt(end);updateTracer(q);
+    this.scene.add(q.obj);this.fx.push(q);
+  }
+  launch(e,m,flash){
+    if(e.id===1||e.id===16||e.id===15||e.id===17)return;
     this.camera.updateWorldMatrix(true,false);
-    if(e.id===1||e.id===16){
-      const q=(e.id===1?m.projectiles:m.burgers).find(o=>o.shot.serial===e.serial);
-      if(q)this.origins.set(q,local.applyMatrix4(this.camera.matrixWorld));
+    if(gear[e.id].classic){
+      if(this.reduced)return;
+      if(gear[e.id].pellets>1){
+        this.fan??=new PelletFan(this.scene);
+        this.fan.launch(e,this.camera,this.quality<.7);
+        return;
+      }
+      if(((e.series??e.turn)-1)%4)return;
+      const end=new T.Vector3().copy(e.ends[0]);
+      if(end.distanceToSquared(e.origin)<9)return;
+      const start=traceStart(e,end,this.camera);
+      if(start)this.tracer(e,start,end);
       return;
     }
-    let bursts=this.quality<.7?1:3;
-    for(const hit of e.ends)if(hit.surface)this.impact(hit,m.time,bursts-- > 0);
-    if(gear[e.id].pellets>1){
-      this.fan??=new PelletFan(this.scene);
-      this.fan.launch(e,local,this.camera);this.fan.update(0);
-      return;
-    }
-    const laser=e.id===10,boxShot=!gear[e.id].classic;
-    const width=(laser?.024:e.id===3?.055:e.id===12?.033:boxShot?.015:.008)*(e.special?1.42:1);
-    const tint=e.level?boosted:laser?'#99ff60':e.heat>.45?'#ff661c':boxShot||e.special?e.color:'#ffdfac';
+    const laser=e.id===10,tint=e.level?boosted:laser?'#99ff60':e.color;
     for(const hit of e.ends){
-      const end=new T.Vector3(hit.x,hit.y,hit.z);
-      const start=traceStart(local,end,this.camera);
+      const end=new T.Vector3().copy(hit),start=traceStart(e,end,this.camera);
       if(!start)continue;
-      const line=box(this.scene,0,0,0,width,e.id===3?.009:width,start.distanceTo(end),flat(e.level?core:tint));
-      if(e.level)box(line,0,0,0,3,3,1,rim);
-      line.position.lerpVectors(start,end,.5);line.lookAt(end);
-      this.fx.push({obj:line,t:laser?.052:e.id===12?.19:e.id===3?.146:.073});
+      const length=start.distanceTo(end);
+      if([7,10,14].includes(e.id)){
+        // Projector, laser and transformation beam are sustained light.
+        const width=(laser?.021:e.id===7?.039:.025)*(e.special?1.28:1);
+        const line=box(this.scene,0,0,0,width,width,length,flat(e.level?core:tint));
+        if(e.level)box(line,0,0,0,2.35,2.35,1,rim);
+        line.position.lerpVectors(start,end,.5);line.lookAt(end);
+        this.fx.push({obj:line,t:laser?.052:.085});
+      }else if(!this.reduced){
+        // Tickets and film travel broadside. Sound propagates as a ring, and
+        // the other props leave a short coloured pulse with a matching print.
+        const wave=e.id===5||e.id===13,film=e.id===3;
+        const obj=group(this.scene),ink=flat(tint);
+        if(wave)mesh(obj,this.waveCircle,ink,0,0,0,.18,.18,.18);
+        else if(film){
+          for(let j=-2;j<=2;j++)box(obj,0,0,j*.075,.086,.012,.061,ink);
+        }else if(e.id===2)box(obj,0,0,0,.091,.04,.013,ink).rotation.z=.42;
+        else if(e.id===12){
+          for(let j=0;j<3;j++)box(obj,0,0,0,.018,.22,.034,ink).rotation.z=j*pi/3;
+        }else ball(obj,0,0,0,.019,.019,Math.min(.14,length*.055),ink);
+        obj.position.lerpVectors(start,end,.31);obj.lookAt(end);
+        const duration=wave?.131:film?.114:e.id===12?.108:.067;
+        this.fx.push({obj,t:duration,duration,start,end,wave,bolt:true});
+      }
       // Guests already have a hit marker. Keep the extra print on scenery only.
       if(!this.reduced&&e.special&&!e.target&&this.quality>=.7){
         const emblem=new T.Sprite(flareArt(e.id,e.level));
         emblem.position.copy(end).lerp(start,.02);
-        emblem.scale.setScalar(Math.min(.62+e.level*.1,.075*line.scale.z));
+        emblem.scale.setScalar(Math.min(.62+e.level*.1,.075*length));
         this.scene.add(emblem);this.fx.push({obj:emblem,t:.18});
       }
-      if(boxShot&&!this.reduced){
-        if([0,2,3,7,8,11,12,14].includes(e.id))this.stamp(e.id,start,end,tint);
+      if(!this.reduced){
+        if([0,2,3,4,6,7,8,10,11,12,14].includes(e.id))this.stamp(e.id,start,end,tint);
         const count=this.quality<.7?0:e.swarm?9:e.id===4?6:e.id===2?3:e.id===8?4:0;
         for(let i=0;i<count;i++){
           const a=i*tau/count;
@@ -3809,6 +4148,10 @@ class Theater{
     }
   }
   event(e,m){
+    if(e.type==='loadBeat'&&e.action==='rack'&&e.empty&&this.pendingExtraction.has(m.item)){
+      this.extract={id:e.id,drawId:m.drawId,serial:this.pendingExtraction.get(m.item),at:e.at,extract:true};
+      this.pendingExtraction.delete(m.item);
+    }
     if(e.type==='drop'&&e.kind===2){
       for(const q of this.planks)for(const b of q.boards)b.broken=-10
     }
@@ -3859,6 +4202,13 @@ class Theater{
           this.fx.push({obj:bit,t:.38,vel:new T.Vector3(4*Math.cos(a),3-i%6,4*Math.sin(a))});
         }
       }
+      if(e.id===16&&!this.reduced){
+        // Breadcrumbs, lettuce and sesame share the bounded debris pool.
+        const colors=['#c57a35','#9cbf45','#ffd36c',cream];
+        for(let i=0;i<(this.quality<.7?4:15);i++)
+          this.fragment(e,colors[i%4],i%2?.067:.034,i%2?.12:.06,2.4*i,2.3+i%3,.33+.04*(i%4));
+        this.fx.push({obj:glow(this.scene,e.x,e.y,e.z,2.1,1.34,'#ffb951',.74),t:.19});
+      }
       if(e.id===1&&!this.reduced){
         const pop=glow(this.scene,e.x,e.y,e.z,2.5,2.5,e.level?boosted:'#ffbd43',.92);
         this.fx.push({obj:pop,t:.32});
@@ -3873,6 +4223,17 @@ class Theater{
         ring.rotation.x=pi/2;this.fx.push({obj:ring,t:.49,radius:e.radius*(1-.17*i)});
       }
     }else if(e.type==='arc'){
+      if(e.echo){
+        // A delayed M21 or shadow echo has no new muzzle or second tracer.
+        const {x,y,z}=e.echo,mark=group(this.scene,x,y,z);
+        mark.lookAt(this.camera.position);
+        const ink=flat(e.level?boosted:gear[e.id].color);
+        const lift=Math.min(.56,.5*mark.position.distanceTo(this.camera.position));
+        mesh(mark,this.waveCircle,ink,0,0,lift,.26,.26,.26);
+        if(e.id===9)mesh(mark,this.waveCircle,ink,0,0,lift,.16,.16,.16);
+        this.fx.push({obj:mark,t:.16,echo:true});
+        return;
+      }
       const from=new T.Vector3(e.source.x,altitude(e.source)+1.22,e.source.z);
       const to=new T.Vector3(e.target.x,altitude(e.target)+1.28,e.target.z);
       if(e.id===22){
@@ -3895,13 +4256,16 @@ class Theater{
     }else if(e.type==='shot'){
       this.kickColor=e.level?boosted:e.color;
       if(e.level&&(e.id===14||e.id===17)){
-        const at=e.id===17?m.ghosts.find(g=>g.shot.serial===e.serial):m.magicPoint(e.target,7);
+        const at=e.id===17?m.ghosts.find(g=>g.shot.serial===e.serial):e.castAt;
         if(at){
           const ring=mesh(this.scene,this.waveCircle,flat(boosted),at.x,altitude(at)+.42,at.z,1,1,1);
           ring.rotation.x=pi/2;this.fx.push({obj:ring,t:.49,radius:1.5});
         }
       }
-      if(!this.reduced)for(const hit of e.contacts)this.contact(hit);
+      if(!this.reduced)for(const hit of e.contacts)this.contact(hit,e.serial);
+      let bursts=this.quality<.7?1:3;
+      if(![1,14,15,16,17].includes(e.id))
+        for(const hit of e.ends)if(hit.surface)this.impact(hit,m.time,bursts-- > 0);
       this.pendingShots.push({match:m,shot:e});
     }else if(e.type==='down'){
       let slot=this.fallen.find(q=>!q.enemy);
@@ -3922,7 +4286,8 @@ class Theater{
       for(const q of this.phones)q.ring=-10;
       for(const q of this.boxes)q.lid.rotation.x=0;
       this.pendingShots.length=0;this.ver=-1;this.match=m;this.prop.reset();
-      this.fan?.clear();
+      this.fan?.clear();this.drawnItem=this.extract=null;this.pendingExtraction=new WeakMap();
+      m.projectMuzzle=(shot,origin)=>this.shotMuzzle(m,shot,origin);
       for(const q of this.fallen){q.enemy=null;q.p.visible=false}
       for(const q of this.fx)this.retire(q);this.fx=[];
       for(const g of this.loot.values())g.removeFromParent();this.loot.clear()
@@ -4027,12 +4392,14 @@ class Theater{
     this.dust.material.opacity=.29*(1-blend.outside);
     this.dust.geometry.setDrawRange(0,this.quality<.7?260:800);
     this.prop(m,t,this.pendingShots,cam.aspect,dt,opts);
+    this.drawnItem=m.item;
     const impulse=this.prop.motion;
     this.lamp.position.set(p.x,altitude(p)+2,p.z);
     this.lamp.intensity=(5.6+(m.power?2.4*ease((t-(m.powerAt??-10))/1.8):0))*this.blackout+(opts.reduce?0:5.2*impulse.light+.33*Math.sin(t*16));
-    const bounce=opts.reduce?0:Math.sin(m.stride*2)*.032;
-    cam.position.set(p.x,altitude(p)+1.56+bounce,p.z);
-    cam.rotation.set(p.pitch+impulse.pitch,-p.yaw+impulse.yaw,0,'YXZ');
+    // Footfall remains on the model. The eye must stay on the ray origin,
+    // especially when looking over low cover.
+    cam.position.set(p.x,altitude(p)+1.56,p.z);
+    cam.rotation.set(opts.reduce?p.pitch:m.sightPitch,opts.reduce?-p.yaw:-m.sightYaw,0,'YXZ');
     // Rescue and closing shot move the camera without moving the player.
     const smooth=v=>{v=R.clamp(v,0,1);return v*v*(3-2*v)};
     const age=R.revivalTime-m.recovery;
@@ -4048,15 +4415,35 @@ class Theater{
     }
     this.flare.color.set(this.kickColor||'#ffba76');
     this.flare.intensity=impulse.light*2.65;
-    this.flare.position.x=impulse.latest?.left?-.1:.1;
+    const lightTip=impulse.latest?.left?this.prop.left:this.prop.right;
+    if(lightTip&&impulse.light>0){
+      lightTip.getWorldPosition(this.flare.position);
+      this.flare.position.z+=.06;
+    }
     this.handCam.aspect=cam.aspect;cam.fov=this.prop.worldFov;
     cam.updateProjectionMatrix();this.handCam.updateProjectionMatrix();
+    // Reduced motion holds the room steady. Project the unchanged game ray
+    // into both the hand camera and the HUD instead of disabling recoil.
+    const offset=this.aimOffset.set(0,0,0);
+    if(opts.reduce&&!down&&!curtain&&(m.recoil.yaw||m.recoil.pitch)){
+      offset.set(Math.sin(m.sightYaw),Math.tan(m.sightPitch),-Math.cos(m.sightYaw))
+        .applyQuaternion(this.aimInverse.copy(cam.quaternion).invert()).applyMatrix4(cam.projectionMatrix);
+      const matrix=this.handCam.projectionMatrix;
+      matrix.elements[8]-=offset.x;matrix.elements[9]-=offset.y;
+      this.handCam.projectionMatrixInverse.copy(matrix).invert();
+    }
     if(!m.recovery)this.fan?.update(dt);
     for(const {match,shot} of this.pendingShots){
-      if(match!==m||shot.id!==m.item.id||shot.level!==m.item.level||shot.id===15||shot.id===17)continue;
-      this.launch(shot,m,shot.left?this.prop.left:this.prop.right);
+      if(match!==m||shot.id!==m.item.id||shot.level!==m.item.level||shot.drawId!==m.drawId||shot.id===15||shot.id===17)continue;
+      const flash=shot.left?this.prop.left:this.prop.right;
+      if(gear[shot.id].classic)this.eject(shot,flash,m);
+      this.launch(shot,m,flash);
     }
     this.pendingShots.length=0;
+    if(this.extract){
+      if(this.extract.drawId===m.drawId&&this.extract.id===m.item.id)this.eject(this.extract,this.prop.right,m);
+      this.extract=null;
+    }
     while(this.actors.length<m.enemies.length){const a=actor();this.actors.push(a);this.scene.add(a.p)}
     this.actors.forEach((a,i)=>{
       const e=m.enemies[i];
@@ -4068,18 +4455,16 @@ class Theater{
       const q=m.projectiles[i];
       if(!this.corn[i]){
         const root=group(this.scene);
-        ball(root,0,0,0,.126,.15,.12,flat('#ffc348'));
-        for(let k=0;k<6;k++)ball(root,.096*Math.sin(k),.1*Math.cos(k),.059*k,.068,.058,.062,flat(k%2?'#fff0b6':'#ff9028'));
-        glow(root,0,0,0,1.2,1.2,'#ffb349',.7);
+        ball(root,0,0,0,.071,.088,.066,flat('#ffc348'));
+        for(let k=0;k<6;k++)ball(root,.061*Math.sin(k),.055*Math.cos(k),.036*Math.sin(2*k),.038,.043,.039,flat(k%2?'#fff0b6':'#ff9028'));
+        glow(root,0,0,0,.45,.45,'#ffb349',.56);
         this.corn.push(root);
       }
-      const obj=this.corn[i];obj.visible=!!q;
-      if(q){
-        obj.position.set(q.x,q.y,q.z);
-        const start=this.origins.get(q);
-        if(start)obj.position.lerp(start,Math.max(0,1-q.d/1.62)**2);
-        obj.rotation.set(0,Math.atan2(-q.dx,-q.dz),q.d*2);
-        tail(obj,q,start,t);
+      const obj=this.corn[i];obj.visible=!!q&&!q.blocked;
+      if(obj.visible){
+        obj.position.copy(q);
+        obj.rotation.set(.57*q.d,Math.atan2(-q.dx,-q.dz),q.d*1.7);
+        tail(obj,this.reduced?null:q,q.start,t);
       }else tail(obj);
     }
     this.moonMark.visible=!!m.lure;
@@ -4089,7 +4474,7 @@ class Theater{
       this.moonMark.lookAt(cam.position);
       if(!opts.reduce)this.moonMark.rotateZ(.21*Math.sin(t*5));
     }
-    this.spectral(m,t);
+    this.spectral(m,t,this.reduced);
     for(const q of this.fallen){
       const age=t-q.start;
       if(!q.enemy||age>1.26){q.enemy=null;q.p.visible=false;continue}
@@ -4110,6 +4495,14 @@ class Theater{
       // Every short tracer must survive its first render, even on slower devices.
       if(m.recovery)continue;
       if(a.drawn)a.t-=dt;else a.drawn=true;
+      if(a.casing)this.flyCase(a,m);
+      if(a.tracer)updateTracer(a);
+      if(a.echo)for(const ring of a.obj.children)ring.scale.multiplyScalar(Math.exp(-dt*5));
+      if(a.bolt){
+        const u=1-R.clamp(a.t/a.duration,0,1);
+        a.obj.position.lerpVectors(a.start,a.end,.31+.69*u);
+        if(a.wave)a.obj.scale.setScalar(1+3*u);
+      }
       if(a.stamp)a.obj.scale.setScalar(Math.min(1.15,Math.max(.01,a.t*10)));
       if(a.contact)a.obj.scale.x=a.obj.scale.y=R.clamp(a.t*13,.01,1);
       if(a.obj.isSprite)a.obj.scale.multiplyScalar(Math.exp(-dt*8));

@@ -1,0 +1,223 @@
+{
+  "browser": "chrome",
+  "version": "159.0.8154.108",
+  "frames": {
+    "body": {
+      "pixels": 213,
+      "end": {
+        "x": 0,
+        "z": 16,
+        "y": 1.2795417685119892,
+        "surface": null
+      },
+      "point": {
+        "x": 0,
+        "y": 1.2795417685119892,
+        "z": 16,
+        "enemyId": 1,
+        "crit": false,
+        "lethal": false
+      },
+      "crit": false,
+      "lethal": false,
+      "position": [
+        0,
+        1.2795417685119892,
+        16
+      ],
+      "surfaceMark": false,
+      "fragments": 2,
+      "shape": [
+        0.02,
+        0.057,
+        0.014
+      ]
+    },
+    "head": {
+      "pixels": 272,
+      "end": {
+        "x": 0,
+        "z": 16,
+        "y": 1.820366786548407,
+        "surface": null
+      },
+      "point": {
+        "x": 0,
+        "y": 1.820366786548407,
+        "z": 16,
+        "enemyId": 2,
+        "crit": true,
+        "lethal": false
+      },
+      "crit": true,
+      "lethal": false,
+      "position": [
+        0,
+        1.820366786548407,
+        16
+      ],
+      "surfaceMark": false,
+      "fragments": 4,
+      "shape": [
+        0.02,
+        0.057,
+        0.014
+      ]
+    },
+    "lethal": {
+      "pixels": 719,
+      "end": {
+        "x": 0,
+        "z": 16,
+        "y": 1.820366786548407,
+        "surface": null
+      },
+      "point": {
+        "x": 0,
+        "y": 1.820366786548407,
+        "z": 16,
+        "enemyId": 3,
+        "crit": true,
+        "lethal": true
+      },
+      "crit": true,
+      "lethal": true,
+      "position": [
+        0,
+        1.820366786548407,
+        16
+      ],
+      "surfaceMark": false,
+      "fragments": 9,
+      "shape": [
+        0.058,
+        0.125,
+        0.014
+      ]
+    },
+    "wood": {
+      "pixels": 805,
+      "end": {
+        "x": 4.6,
+        "z": 18.4625,
+        "y": 1.0504887894677393,
+        "surface": "wood",
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      "point": null,
+      "crit": null,
+      "lethal": null,
+      "position": null,
+      "surfaceMark": true,
+      "fragments": 3,
+      "shape": [
+        0.017,
+        0.096,
+        0.014
+      ]
+    },
+    "metal": {
+      "pixels": 58,
+      "end": {
+        "x": 0,
+        "z": 12.035,
+        "y": 1.56,
+        "surface": "metal",
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      "point": null,
+      "crit": null,
+      "lethal": null,
+      "position": null,
+      "surfaceMark": true,
+      "fragments": 5,
+      "shape": [
+        0.011,
+        0.117,
+        0.014
+      ]
+    },
+    "glass": {
+      "pixels": 160,
+      "end": {
+        "x": 45,
+        "z": 16.27,
+        "y": 2.635638668344873,
+        "surface": "glass",
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      "point": null,
+      "crit": null,
+      "lethal": null,
+      "position": null,
+      "surfaceMark": true,
+      "fragments": 4,
+      "shape": [
+        0.026,
+        0.068,
+        0.014
+      ]
+    },
+    "plaster": {
+      "pixels": 13,
+      "end": {
+        "x": 1.0978958554356022e-15,
+        "z": 28.965,
+        "y": 2.640993758099352,
+        "surface": "plaster",
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "point": null,
+      "crit": null,
+      "lethal": null,
+      "position": null,
+      "surfaceMark": true,
+      "fragments": 2,
+      "shape": [
+        0.033,
+        0.034,
+        0.014
+      ]
+    }
+  },
+  "pool": [
+    {
+      "quality": 0.9,
+      "reduce": false,
+      "count": 42,
+      "retired": true,
+      "reused": true
+    },
+    {
+      "quality": 0.6,
+      "reduce": false,
+      "count": 12,
+      "retired": true,
+      "reused": true
+    },
+    {
+      "quality": 0.6,
+      "reduce": true,
+      "count": 0,
+      "retired": true,
+      "reused": false
+    }
+  ],
+  "errors": []
+}

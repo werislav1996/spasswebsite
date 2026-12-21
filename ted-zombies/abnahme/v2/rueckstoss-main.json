@@ -1,0 +1,294 @@
+{
+  "browser": "159.0.8154.108",
+  "source": "ac20615",
+  "measurements": [
+    {
+      "id": 33,
+      "shots": 17,
+      "cameraPeakRad": 0.00281304607837034,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 23,
+      "shots": 11,
+      "cameraPeakRad": 0.0047637654818842735,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 38,
+      "shots": 10,
+      "cameraPeakRad": 0.008043438370078475,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 43,
+      "shots": 15,
+      "cameraPeakRad": 0.00806435028315649,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 21,
+      "shots": 18,
+      "cameraPeakRad": 0.004769481053839705,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 24,
+      "shots": 21,
+      "cameraPeakRad": 0.004125759837279891,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 22,
+      "shots": 8,
+      "cameraPeakRad": 0.004455651448342041,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 34,
+      "shots": 22,
+      "cameraPeakRad": 0.005345167097687966,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 25,
+      "shots": 12,
+      "cameraPeakRad": 0.005935560630717491,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 37,
+      "shots": 15,
+      "cameraPeakRad": 0.0071557509408247365,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 36,
+      "shots": 13,
+      "cameraPeakRad": 0.004457616308230331,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 35,
+      "shots": 9,
+      "cameraPeakRad": 0.007044635932842299,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 31,
+      "shots": 9,
+      "cameraPeakRad": 0.008145917957378955,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 30,
+      "shots": 7,
+      "cameraPeakRad": 0.007736337798012651,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 18,
+      "shots": 6,
+      "cameraPeakRad": 0.01018583922456837,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 20,
+      "shots": 4,
+      "cameraPeakRad": 0.012063283372360881,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 19,
+      "shots": 3,
+      "cameraPeakRad": 0.012370146165299176,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 27,
+      "shots": 4,
+      "cameraPeakRad": 0.011786380809889186,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 40,
+      "shots": 6,
+      "cameraPeakRad": 0.008991393565890899,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 41,
+      "shots": 3,
+      "cameraPeakRad": 0.012222752095177432,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 44,
+      "shots": 2,
+      "cameraPeakRad": 0.011097938867502946,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 45,
+      "shots": 3,
+      "cameraPeakRad": 0.01249474864109993,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 46,
+      "shots": 3,
+      "cameraPeakRad": 0.00850196450695913,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 47,
+      "shots": 5,
+      "cameraPeakRad": 0.007590728117068898,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 26,
+      "shots": 10,
+      "cameraPeakRad": 0.008629088280372654,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 29,
+      "shots": 12,
+      "cameraPeakRad": 0.008701535643965079,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 42,
+      "shots": 12,
+      "cameraPeakRad": 0.005726905625225769,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 28,
+      "shots": 8,
+      "cameraPeakRad": 0.006747409646015767,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 32,
+      "shots": 18,
+      "cameraPeakRad": 0.0055575874295677756,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 39,
+      "shots": 14,
+      "cameraPeakRad": 0.004944464065588662,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 0,
+      "shots": 6,
+      "cameraPeakRad": 0.009070133517040987,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 2,
+      "shots": 13,
+      "cameraPeakRad": 0.0040181522787952105,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 1,
+      "shots": 2,
+      "cameraPeakRad": 0.00999005731460112,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 3,
+      "shots": 12,
+      "cameraPeakRad": 0.004389274483503863,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 4,
+      "shots": 8,
+      "cameraPeakRad": 0.0060760473092625255,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 5,
+      "shots": 3,
+      "cameraPeakRad": 0.01053070365225561,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 6,
+      "shots": 4,
+      "cameraPeakRad": 0.0072196075881993905,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 7,
+      "shots": 2,
+      "cameraPeakRad": 0.00885287532160396,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 8,
+      "shots": 8,
+      "cameraPeakRad": 0.00559671620344275,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 9,
+      "shots": 4,
+      "cameraPeakRad": 0.009215594646819907,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 10,
+      "shots": 17,
+      "cameraPeakRad": 0.0037301856101399746,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 11,
+      "shots": 11,
+      "cameraPeakRad": 0.004370574140908778,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 12,
+      "shots": 5,
+      "cameraPeakRad": 0.007378964350309304,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 13,
+      "shots": 3,
+      "cameraPeakRad": 0.01113107208377277,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 14,
+      "shots": 3,
+      "cameraPeakRad": 0.005517497442534003,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 15,
+      "shots": 2,
+      "cameraPeakRad": 0.010444034290369861,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 16,
+      "shots": 2,
+      "cameraPeakRad": 0.010133364074425584,
+      "sightAxisRad": 0
+    },
+    {
+      "id": 17,
+      "shots": 2,
+      "cameraPeakRad": 0.006505954423592127,
+      "sightAxisRad": 0
+    }
+  ]
+}

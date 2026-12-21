@@ -1,5 +1,18 @@
 # Call of Teddy: Zombies · Das Arsenal des Bergkinos Rex
 
+## Waffenhandling vom 21. Dezember 2026
+
+Im Hauptmenü öffnet **Waffentest** den [Schiessstand](WAFFENTEST.md) mit vier Plätzen, allen 192 Varianten, beweglichen Zielen, Vergleichsreihe und Zeitlupe. Die normalen zwei Plätze und die lokalen Entdeckungen bleiben vom Test getrennt. Das Waffenlexikon zeigt auch das Bewegungsprofil und die Anlegezeit. [Vergleich mit main, Bilder, Filme und Messdaten](WAFFEN-UPGRADE.md).
+
+* `handling.js` definiert 48 Impulsfolgen mit Anlegezeit, Spitze, Rückkehr, Seitenbewegung und Dämpfung. `Match.fire` wertet zuerst die früheren Impulse und die aktuelle Eingabe aus. `sightYaw` und `sightPitch` steuern den Schuss. Erst danach fügt `Recoil.add` den neuen Impuls hinzu. `ShotMotion.sample` bewegt die Teile in den Händen. Bei ruhiger Kamera zeigt das verschobene Visier dieselbe Schussrichtung. Die bisherige Beschreibung einer unabhängigen Kamera weiter unten bezieht sich auf die frühere Modellrunde.
+* Beim Colt trägt die rechte Hand die Pistole durchgehend. `coltPose` bewegt das entnommene und das frische Magazin getrennt. Der Schlitten bleibt beim leeren Wechsel bis zum Einsetzen offen. Beim taktischen Wechsel bleibt er vorn. P90, M4A1, AK-47 und MG4 erhalten über `feedPose` eigene Griffwege. `reloadPlan` und `loadMarks` bestimmen die Zeitpunkte auch für einzelne Flintenpatronen und Geräusche.
+* `Theater.shotMuzzle` überträgt die Mündungsposition zwischen beiden Kameras. `Match.trace` berücksichtigt die Deckung am Lauf. Normale Treffer wirken sofort. Kurze, bewegte Spuren folgen ausgewählten Schüssen und Schrotstrahlen. Die Sonderwirkungen verwenden die jeweilige Weltposition, auch bei einem Echo oder einer Explosion. Der Burger lockt ab der Landung. Das Auswerfen der letzten Hülse von Pumpe, Hebel und Handrepetierer wartet bis zum Verschlussgriff.
+* Die Spielwerte in `arsenal.js`, Karten und Preise sind unverändert. Durch tatsächlichen Rückstoss und durch Deckung zwischen Auge und Lauf können Folgeschüsse anders treffen. Der historische Balancing-Bericht enthält keine neuen Gefechtsmessungen für diese Änderungen.
+
+![Colt im Querformat vor und nach der Änderung](abnahme/v2/colt-quer.jpg)
+
+## Frühere Modellrunde und damalige Abnahme
+
 18. Dezember 2026 · Modellrunde ab `de30eac` · Branch `codex/ted-zombies-arsenal-overhaul`
 
 **48 Waffen vorher und nachher.** Alle 30 Klassiker von ID 18 bis 47 haben neue 3D-Modelle. Die 18 Ted-Spezialwaffen behalten ihre Formen. Es kamen keine Waffen hinzu. IDs, Fundorte, Preise, Effekte, Schaden, Sounds, Nachladezeiten, Spielstände und alle vier Verbesserungsstufen bleiben erhalten. Der [Balancing-Bericht](BALANCE.md) beschreibt die unveränderten Spielwerte der ersten Arsenalrunde.

@@ -8,6 +8,11 @@ const {edges,center,height,roomAt,sites,windows,props,gates,dist,clamp,cell,grid
 const names=['Martin','Lara','Diana','Ted'];
 const arsenal=typeof window==='undefined'?require('./arsenal.js').RexArsenal:root.RexArsenal;
 const {gear,starter,displayName,profile,stages,families,upgradePrices,cycleTime,tierColors,boxPrice,counterPrice}=arsenal;
+const {profiles,Recoil}=typeof window==='undefined'?require('./handling.js').RexHandling:root.RexHandling;
+for(const g of gear){
+  if(!profiles[g.id])throw Error('Missing handling for '+g.name);
+  g.feel=profiles[g.id];
+}
 // Short continuous bonuses belong to a slot. A reload or switch interrupts them.
 function breakRun(a){
   if(!a)return;
@@ -201,6 +206,18 @@ function entryPose(e){
   return {x:e.x+w.dx*back-w.dz*side,z:e.z+w.dz*back+w.dx*side,y,top,step,pull,rise,
     scale,grip,spread,armAngle:-.95+step*2.03,visible:y+top>floor.floors[w.r]+w.ledge};
 }
+function inOpening(w,x,y,z){
+  const side=(x-w.x)*w.dz-(z-w.z)*w.dx,h=y-floor.floors[w.r];
+  return Math.abs(side)<=w.half-.04&&h>=w.ledge+.032&&h<=2.56;
+}
+// A sight ray and an offset muzzle can pass opposite sides of a jamb.
+function frameStop(w,a,b){
+  const depth=(w.x-a.x)*w.dx+(w.z-a.z)*w.dz;
+  const span=(b.x-a.x)*w.dx+(b.z-a.z)*w.dz;
+  if(depth<=0||span<depth)return null;
+  const u=depth/span,x=a.x+u*(b.x-a.x),y=a.y+u*(b.y-a.y),z=a.z+u*(b.z-a.z);
+  return inOpening(w,x,y,z)?null:{x,y,z,surface:'wood',normal:[-w.dx,0,-w.dz]};
+}
 // A ray that reaches a guest in the recess ends beyond the walkable wall.
 // Clip it to the real opening, then test the full interior up to the frame.
 function windowContact(e,origin,dx,dz,slope,range,assist){
@@ -225,12 +242,16 @@ function windowContact(e,origin,dx,dz,slope,range,assist){
   const outward=dx*w.dx+dz*w.dz,front=(w.x-origin.x)*w.dx+(w.z-origin.z)*w.dz;
   if(front<=0)return null;
   const mouth=outward>0?front/outward:Infinity;
-  if(mouth<d){
-    const side=(origin.x+dx*mouth-w.x)*w.dz-(origin.z+dz*mouth-w.z)*w.dx;
-    const height=origin.y+slope*mouth-floor.floors[w.r];
-    if(Math.abs(side)>w.half-.04||height<w.ledge+.032||height>2.56)return null;
-  }
+  if(mouth<d&&!inOpening(w,origin.x+dx*mouth,origin.y+slope*mouth,origin.z+dz*mouth))return null;
   return {e,d,crit:zone==='head',mouth:Math.min(mouth,d)};
+}
+// Simulation owns the complete flight. A renderer only samples these positions.
+function cornPosition(q,d){
+  return {x:q.start.x+q.dx*d,z:q.start.z+q.dz*d,y:q.start.y+q.slope*d-.007*d*d};
+}
+function burgerPosition(b,u){
+  const a=b.start,c=b.landing;
+  return {x:a.x+(c.x-a.x)*u,z:a.z+(c.z-a.z)*u,y:a.y+(c.y-a.y)*u+4*b.arc*u*(1-u)};
 }
 class Match{
   constructor(random=Math.random){
@@ -246,6 +267,7 @@ class Match{
     this.departure=null;this.weatherAt=13;this.weather=null;this.roundAt=0;
     this.boxRoom=3;this.drawsLeft=5+Math.floor(random()*4);this.pity=0;this.offer=null;
     this.enemies=[];this.pickups=[];this.effects={double:0,freeze:0,snow:0,gold:0};this.snowWait=0;
+    this.recoil=new Recoil();this.drawId=0;this.drawDuration=0;
     this.projectiles=[];this.motion=0;this.aim=0;this.burstLeft=0;this.stride=0;
     this.cool=0;this.reload=0;this.lastHurt=-10;this.safe=0;this.id=0;this.nextSpawn=0;
     this.countdown=3.5;this.remaining=0;this.exfil=0;this.lastCall=0;this.boarding=0;
@@ -256,6 +278,8 @@ class Match{
   get interlude(){return (this.hounds||this.silent)&&!this.countdown}
   get onAir(){return this.encore==='playing'&&!this.interlude}
   get item(){return this.slots[this.slot]}
+  get sightYaw(){return this.player.yaw+this.recoil.yaw}
+  get sightPitch(){return clamp(this.player.pitch+this.recoil.pitch,-1.18,1.11)}
   get maxHP(){return this.perks.has(3)?150:100}
   get room(){return roomAt(this.player.x,this.player.z)}
   get mission(){
@@ -478,7 +502,7 @@ class Match{
     breakRun(this.item);
     const free=this.slots.indexOf(null);
     if(free>=0)this.slot=free;
-    this.blockTrigger=this.heldFire;this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.cool=.18;
+    this.blockTrigger=this.heldFire;this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.beginDraw(.18);
   }
   restock(a){
     a.ammo=a.cap;a.reserve=a.stock;
@@ -561,10 +585,19 @@ class Match{
     this.points+=score;this.earned+=score;
     this.event('score',{value:score,label});return score;
   }
+  beginDraw(duration){
+    this.recoil.clear();
+    this.cool=this.drawDuration=duration;this.drawAt=this.time;this.drawId++;
+  }
+  get drawLeft(){
+    return this.drawDuration?clamp(1-(this.time-this.drawAt)/this.drawDuration,0,1):0;
+  }
   change(i=1-this.slot){
     if(this.recovery||!this.slots[i]||i===this.slot)return;
     const interrupted=this.reload>0;
-    breakRun(this.item);this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch',{id:this.item.id,interrupted});
+    breakRun(this.item);this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;
+    this.beginDraw((this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1));
+    this.confirm=null;this.event('switch',{id:this.item.id,interrupted,duration:this.drawDuration});
   }
   fill(){
     const a=this.item;
@@ -622,7 +655,7 @@ class Match{
     if(!this.player.hp){
       if(this.perks.delete(0)){
         this.stopAttacks();
-        this.lives++;breakRun(this.item);this.recovery=revivalTime;this.burstLeft=this.reload=this.repair=0;
+        this.lives++;breakRun(this.item);this.recoil.clear();this.recovery=revivalTime;this.burstLeft=this.reload=this.repair=0;
         this.confirm=this.inspection=null;this.running=this.focus=false;
         this.event('fallen');
       }else this.finish('lost');
@@ -744,7 +777,7 @@ class Match{
       if(q.ttl<=0)e.push=null;
       return;
     }
-    const snack=this.burgers.find(b=>b.age>.32&&dist(b,e)<(b.level===3?12:b.level===2?10:8)&&this.clear(e,b,true));
+    const snack=this.burgers.find(b=>b.landed&&dist(b,e)<(b.level===3?12:b.level===2?10:8)&&this.clear(e,b,true));
     // A phase consumes only its own share of this tick. The warning locks
     // the direction at its left boundary, including when the player moves.
     while(dt>1e-10){
@@ -838,7 +871,7 @@ class Match{
     if(target)return {x:target.x,z:target.z,upper:target.upper};
     const point={x:p.x,z:p.z,upper:p.upper};
     for(let i=1;i<=range*4;i++){
-      const x=p.x+Math.sin(p.yaw)*i/4,z=p.z-Math.cos(p.yaw)*i/4;
+      const x=p.x+Math.sin(this.sightYaw)*i/4,z=p.z-Math.cos(this.sightYaw)*i/4;
       const upper=floor.nextLayer(point,x,z);
       if(!this.walk(x,z,.32,true,undefined,upper))break;
       point.x=x;point.z=z;point.upper=upper;
@@ -853,6 +886,7 @@ class Match{
   cast(id,level,first,damage,shot){
     const origin=this.magicPoint(first,7),p=this.player;
     let affected=false;
+    if(id===13||id===14)shot.castAt={...origin,y:altitude(origin)+1.03};
     if(id===14){
       for(const e of this.nearby(origin,2.9+level*.56).slice(0,4+level)){
         recover(e,0);e.cat=e.boss?1.2:level===3?8:3.5+level*.85;e.stage='walk';e.rest=2;
@@ -871,25 +905,59 @@ class Match{
         if(id!==13||e!==first){this.damage(e,damage*(id===15?1:.54));affected=true}
       }
     }else if(id===16){
-      const b={...origin,fromX:p.x,fromZ:p.z,fromUpper:p.upper,age:0,ttl:3.35+level*.24,damage,level,shot};
+      const b=this.throwBurger(shot,origin,damage,level);
       this.burgers.push(b);this.event('snack',{burger:b});
     }else if(id===17){
-      const d=Math.sin(p.yaw),c=Math.cos(p.yaw);
+      const d=Math.sin(this.sightYaw),c=Math.cos(this.sightYaw);
       const x=p.x+c*1.25+d*1.5,z=p.z+d*1.25-c*1.5;
       const pos=this.walk(x,z,.32,true,undefined,p.upper)&&this.clear(p,{x,z,upper:p.upper},true)?{x,z,upper:p.upper}:this.magicPoint(null,1);
       if(this.ghosts.length>=(level>=2?2:1))this.ghosts.shift();
-      this.ghosts.push({...pos,ttl:level===3?11:5+level,age:0,next:.18,angle:Math.PI-p.yaw,level,damage,shot});
+      this.ghosts.push({...pos,ttl:level===3?11:5+level,age:0,next:.18,angle:Math.PI-this.sightYaw,level,damage,shot});
     }
     return affected;
+  }
+  throwBurger(shot,target,damage,level){
+    const start=shot.muzzle,landing={...target};
+    const b={...start,start,landing,age:0,flight:.32,landed:false,ttl:3.35+level*.24,damage,level,shot};
+    // Test the whole arc, including the descent over the gallery and stairs.
+    // Shorten a blocked throw to the last safe floor and recheck its new arc.
+    for(let attempt=0;attempt<6;attempt++){
+      landing.y=altitude(landing)+.215;
+      const distance=dist(start,landing);
+      b.arc=Math.min(.78,distance*.19);
+      const steps=Math.ceil((distance+Math.abs(start.y-landing.y)+2*b.arc)/.06);
+      let safe=this.player,blocked=false;
+      for(let i=1;i<=steps;i++){
+        const at=burgerPosition(b,i/steps),{x,y,z}=at;
+        const upper=floor.balcony(x,z,0)&&y>height(z,x,true);
+        if(!this.walk(x,z,.16,false,y)||!this.walk(x,z,.16,false,y+.16)||!this.walk(x,z,.16,false,y-.16)){
+          blocked=true;break;
+        }
+        if(this.walk(x,z,.29,true,undefined,upper))safe={x,z,upper};
+      }
+      if(!blocked)return b;
+      const {x,z,upper}=attempt===4?this.player:safe;
+      Object.assign(landing,{x,z,upper});
+    }
+    // A muzzle touching low cover may have no room for the burger itself.
+    // In that case drop the snack on the firing side of the obstruction.
+    Object.assign(landing,{x:this.player.x,z:this.player.z,y:altitude(this.player)+.215,upper:this.player.upper});
+    b.arc=0;
+    return b;
   }
   tickMagic(dt){
     for(const b of this.burgers){
       b.age+=dt;
-      if(b.age<b.ttl)continue;
-      this.event('pulse',{id:16,level:b.level,x:b.x,z:b.z,upper:b.upper,radius:4.4});
+      if(!b.landed){
+        b.landed=b.age>=b.flight-1e-9;
+        Object.assign(b,b.landed?b.landing:burgerPosition(b,b.age/b.flight));
+      }
+      if(b.age<b.ttl-1e-9)continue;
+      this.event('pulse',{id:16,serial:b.shot.serial,level:b.level,x:b.x,y:b.y,z:b.z,upper:b.upper,radius:4.4});
+      b.done=true;
       for(const e of this.nearby(b,4.4)){this.damage(e,b.damage*1.92);this.confirmHit(b.shot,false,e.hp<=0)}
     }
-    this.burgers=this.burgers.filter(b=>b.age<b.ttl);
+    this.burgers=this.burgers.filter(b=>!b.done);
     for(const g of this.ghosts){
       g.age+=dt;
       if(g.age>=g.ttl||g.age<g.next)continue;
@@ -902,7 +970,11 @@ class Match{
     this.ghosts=this.ghosts.filter(g=>g.age<g.ttl);
     for(const mark of this.echoes){
       if((mark.wait-=dt)<=0&&mark.enemy.hp>0&&this.enemies.includes(mark.enemy)){
-        this.event('arc',{id:mark.id??9,level:mark.level,source:mark.origin,target:mark.enemy});
+        // The echo follows the original contact on a moving guest. Freeze it
+        // before damage or a later substep moves the target again.
+        const e=mark.enemy,offset=mark.offset;
+        const echo={x:e.x+offset.x,y:altitude(e)+offset.y,z:e.z+offset.z};
+        this.event('arc',{id:mark.id??9,level:mark.level,source:mark.origin,target:e,echo});
         this.damage(mark.enemy,mark.amount);
       }
     }
@@ -937,10 +1009,45 @@ class Match{
     }
     if(r===4&&floor.balcony(x,z,.001)&&h>2.2)return y>floor.gallery.rise?'metal':'wood';
     if(windows.some(w=>w.r===r&&Math.hypot(x-w.x,z-w.z)<1.21&&h>.77&&h<2.58))return 'wood';
-    if(floor.outdoor(r)&&h>1.28)return null;
+    if(floor.outdoor(r)){
+      if(h>1.28)return null;
+      if(h<.11)return this.effects.freeze>0?'ice':floor.surfaces[r]==='snow'?'snow':floor.surfaces[r];
+    }
+    if(h<.11&&floor.surfaces[r]==='concrete')return 'concrete';
     return h<=1.09&&!floor.outdoor(r)?'wood':'plaster';
   }
-  trace(origin,yaw,pitch,range,limit,assist){
+  // The sights choose the intended ray. The bore can still be behind a jamb
+  // or a railing. Only the Popper also tests guests here, since it has no
+  // hitscan. All Popper damage remains in tickCorn, including at point blank.
+  cover(from,to,max=Infinity,corn=false){
+    const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z;
+    const length=Math.hypot(dx,dy,dz);
+    if(length<1e-6)return null;
+    const span=Math.min(1,max/length),steps=Math.ceil(span*length/.05);
+    const free=u=>{
+      const x=from.x+u*dx,z=from.z+u*dz,y=from.y+u*dy;
+      return corn?!this.cornContact({x,y,z}):this.walk(x,z,.035,false,y);
+    };
+    for(let i=1;i<=steps;i++){
+      let hi=span*i/steps;
+      if(free(hi))continue;
+      let lo=span*(i-1)/steps;
+      for(let j=0;j<8;j++){
+        const mid=(lo+hi)/2;
+        if(free(mid))lo=mid;else hi=mid;
+      }
+      const x=from.x+lo*dx,y=from.y+lo*dy,z=from.z+lo*dz;
+      if(corn)return {x,y,z};
+      return {x,y,z,surface:this.surface(x,y,z),normal:this.faceNormal(x,y,z,dx,dy,dz)};
+    }
+    return null;
+  }
+  faceNormal(x,y,z,dx,dy,dz){
+    const sx=Math.sign(dx),sy=Math.sign(dy),sz=Math.sign(dz);
+    return sy&&!this.walk(x,z,.035,false,y+sy*.003)?[0,-sy,0]:
+      sx&&!this.walk(x+sx*.003,z,.035,false,y)?[-sx,0,0]:[0,0,-sz||1];
+  }
+  trace(origin,yaw,pitch,range,limit,assist,muzzle,obstruction){
     const dx=Math.sin(yaw),dz=-Math.cos(yaw),slope=Math.tan(pitch);
     const contacts=[];
     for(const e of this.enemies){
@@ -958,11 +1065,11 @@ class Match{
       if(zone)contacts.push({e,d,crit:zone==='head'});
     }
     contacts.sort((a,b)=>a.d-b.d);
-    const end=contacts[limit-1]?.d??range;
+    const reach=contacts[limit-1]?.d??range;
     let travelled=0,surface=null;
     const step=.16/Math.max(1,Math.abs(slope));
-    for(let i=1;i<=Math.ceil(end/step);i++){
-      const d=Math.min(end,i*step),x=origin.x+dx*d,z=origin.z+dz*d,y=origin.y+slope*d;
+    for(let i=1;i<=Math.ceil(reach/step);i++){
+      const d=Math.min(reach,i*step),x=origin.x+dx*d,z=origin.z+dz*d,y=origin.y+slope*d;
       if(!this.walk(x,z,.035,false,y)){
         // Refine only the final step, so marks stay on the surface from either side.
         let hi=d;
@@ -985,24 +1092,51 @@ class Match{
     }
     const last=hits.at(-1);
     if(last&&last.d>travelled){travelled=last.d;surface=null}
-    return {contacts:hits,
-      end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface}};
+    const end={x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface};
+    if(surface)end.normal=this.faceNormal(end.x,end.y,end.z,dx,slope,dz);
+    if(muzzle&&muzzle!==origin){
+      const goal=hits[0]?.point||end;
+      // The guest can extend past the map boundary. Test both parts of the
+      // bore path at the opening, then keep the room sweep inside the wall.
+      const nearWindow=hits[0]?.mouth!==undefined;
+      if(nearWindow&&hits[0].mouth<hits[0].d){
+        const w=hits[0].e.entry;
+        const frame=frameStop(w,origin,muzzle)||frameStop(w,muzzle,goal);
+        if(frame)return {contacts:[],end:frame,blocked:true};
+      }
+      const span=nearWindow?Math.max(0,hits[0].mouth-dist(origin,muzzle)-.08):1.4;
+      const stop=obstruction||this.cover(muzzle,goal,Math.min(1.4,span));
+      if(stop&&(!nearWindow||dist(origin,stop)<hits[0].mouth-.08)&&dist(origin,stop)<dist(origin,goal)-.01)
+        return {contacts:[],end:stop,blocked:true};
+    }
+    return {contacts:hits,end};
+  }
+  cornContact(at){
+    return !this.walk(at.x,at.z,.06,false,at.y)||at.y<=height(at.z,at.x)+.09||
+      this.enemies.some(e=>e.inside&&dist(e,at)<.46&&hitZone(e,0,at.y-altitude(e),false,4));
   }
   tickCorn(dt){
     for(const q of this.projectiles){
-      let burst=false;
-      const delta=Math.min(dt,(q.range-q.d)/10);
-      for(let i=0,n=Math.max(1,Math.ceil(delta*10/.1));i<n;i++){
-        q.d+=delta*10/n;
-        const x=q.start.x+q.dx*q.d,z=q.start.z+q.dz*q.d,y=q.start.y+q.slope*q.d-.007*q.d*q.d;
-        if(!this.walk(x,z,.06,false,y)||y<=height(z,x)+.09){burst=true;break}
-        Object.assign(q,{x,z,y,upper:floor.balcony(x,z,0)&&y>height(z,x,true)});
-        if(q.d>=q.range-.0001||this.enemies.some(e=>e.inside&&dist(e,q)<.46&&hitZone(e,0,y-altitude(e),false,4))){burst=true;break}
+      let burst=q.blocked;
+      const end=Math.min(q.range,q.d+dt*10);
+      while(!burst&&q.d<end){
+        let d=Math.min(end,q.d+.06/Math.max(1,Math.abs(q.slope-.014*q.d)));
+        if(this.cornContact(cornPosition(q,d))){
+          let lo=q.d,hi=d;
+          for(let j=0;j<8;j++){
+            const mid=(lo+hi)/2;
+            if(this.cornContact(cornPosition(q,mid)))hi=mid;else lo=mid;
+          }
+          d=lo;burst=true;
+        }
+        Object.assign(q,cornPosition(q,d),{d});
+        q.upper=floor.balcony(q.x,q.z,0)&&q.y>height(q.z,q.x,true);
+        if(d>=q.range-1e-8)burst=true;
       }
       if(!burst)continue;
       q.done=true;
       const radius=q.level===3?4.8:3+q.level*.3;
-      this.event('pulse',{id:1,level:q.level,x:q.x,z:q.z,y:q.y,radius});
+      this.event('pulse',{id:1,serial:q.shot.serial,level:q.level,x:q.x,z:q.z,y:q.y,radius});
       for(const e of this.nearby(q,radius)){
         if(Math.hypot(dist(e,q),q.y-altitude(e)-(e.crawl?.48:1))>radius)continue;
         this.damage(e,q.damage*(1-.52*dist(q,e)/radius));
@@ -1020,6 +1154,10 @@ class Match{
       else if(this.hintWait<=0){this.event('dry',{id:a.id});this.hintWait=2;this.say('Leer · Wechseln oder an der Kasse auffüllen')}
       return;
     }
+    this.inspection=null;
+    // All pellets, spells and hit tests see only the previous impulses.
+    this.recoil.sample(at);
+    const sightYaw=this.sightYaw,sightPitch=this.sightPitch;
     const id=g.id,n=a.level,spread=this.spread;
     const rule=profile(a),since=this.time-(a.firedAt??-Infinity);
     if(g.burst)this.burstLeft=(this.burstLeft||g.burst)-1;
@@ -1033,7 +1171,13 @@ class Match{
     const kick=id===21&&a.steady>0?.35:id===26&&n===3?.48:1;
     if(a.steady>0)a.steady--;
     a.bloom=Math.min(g.max-g.base,(a.bloom||0)+g.bump*kick);
-    const shot={id,level:n,serial:++this.shots,at,interval:this.cool,last:!a.ammo,left:id===0&&a.plus&&a.turn%2===0},origin={x:p.x,y:altitude(p)+1.56,z:p.z};
+    const origin={x:p.x,y:altitude(p)+1.56,z:p.z};
+    const shot={id,level:n,serial:++this.shots,at,interval:this.cool,last:!a.ammo,left:id===0&&a.plus&&a.turn%2===0,
+      origin,sightYaw,sightPitch,drawId:this.drawId};
+    const projected=this.projectMuzzle?.(shot,origin)||origin;
+    // A kernel can otherwise spawn beyond a guest standing inside the barrel.
+    const obstruction=this.cover(origin,projected,Infinity,id===1);
+    shot.muzzle=obstruction?{x:obstruction.x,y:obstruction.y,z:obstruction.z}:projected;
     const finale=id===18&&a.ammo===0, ticket=id===2&&a.turn%[5,5,4,3][n]===0;
     const accent=id===20&&n>0&&a.confirmed%2===1;
     const bonus=finale?[3,4,4,5][n]:ticket?(n?2:1.5):accent?1.35:
@@ -1052,23 +1196,29 @@ class Match{
     const phase=this.random()*tau;
     for(let j=0;j<g.pellets;j++){
       const angle=phase+j*2.39996323,r=spread*Math.sqrt(g.pellets===1?this.random():j/g.pellets);
-      const yaw=p.yaw+Math.atan(r*Math.cos(angle))/Math.max(.45,Math.cos(p.pitch)),pitch=p.pitch+Math.atan(r*Math.sin(angle));
+      const yaw=sightYaw+Math.atan(r*Math.cos(angle))/Math.max(.45,Math.cos(sightPitch)),pitch=sightPitch+Math.atan(r*Math.sin(angle));
       if(id===1){
-        this.projectiles.push({...origin,start:origin,d:0,dx:Math.sin(yaw),dz:-Math.cos(yaw),slope:Math.tan(pitch),range:g.range,damage,level:n,shot});
+        // Keep the original range plane and 10 m/s speed. Converge on the
+        // spread ray at that plane without moving the projectile after launch.
+        const start=shot.muzzle,x=origin.x+Math.sin(yaw)*g.range-start.x,z=origin.z-Math.cos(yaw)*g.range-start.z;
+        const range=Math.hypot(x,z),slope=(origin.y+Math.tan(pitch)*g.range-start.y)/range;
+        const upper=floor.balcony(start.x,start.z,0)&&start.y>height(start.z,start.x,true);
+        this.projectiles.push({...start,start,d:0,dx:x/range,dz:z/range,slope,range,damage,level:n,shot,upper,blocked:!!obstruction});
         break;
       }
-      const ray=this.trace(origin,yaw,pitch,g.range,limit,assist);
-      if(id===5||id===7){
+      const ray=this.trace(origin,yaw,pitch,g.range,limit,assist,shot.muzzle,obstruction);
+      if(ray.blocked)shot.blocked=true;
+      if(!ray.blocked&&(id===5||id===7)){
         for(const e of this.enemies){
           if(!e.inside||!this.clear(p,e))continue;
-          const x=e.x-p.x,z=e.z-p.z,d=x*Math.sin(p.yaw)-z*Math.cos(p.yaw);
-          const side=Math.abs(x*Math.cos(p.yaw)+z*Math.sin(p.yaw));
+          const x=e.x-p.x,z=e.z-p.z,d=x*Math.sin(sightYaw)-z*Math.cos(sightYaw);
+          const side=Math.abs(x*Math.cos(sightYaw)+z*Math.sin(sightYaw));
           if(d>0&&d<g.range&&side<.42+d*(id===5?[.28,.28,.34,.42][n]:.16)&&!ray.contacts.some(q=>q.e===e))
             ray.contacts.push({e,d,crit:false});
         }
         ray.contacts.sort((a,b)=>a.d-b.d);ray.contacts.length=Math.min(id===5&&n===3?8:5,ray.contacts.length);
       }
-      ends.push(ray.end);
+      if(id!==16)ends.push(ray.end);
       for(const {e,d,crit,point} of ray.contacts){
         if(d<nearest){first=e;nearest=d}
         const h=hits.get(e)||{amount:0,crit:false};
@@ -1080,7 +1230,7 @@ class Match{
       }
     }
     const contacts=[],killsBefore=this.kills;
-    let affected=(g.wonder||id===13)&&this.cast(id,n,first,damage,shot);
+    let affected=(g.wonder||id===13)&&!(shot.blocked&&(id===13||id===14))&&this.cast(id,n,first,damage,shot);
     if(id===14&&affected&&first?.cat&&hits.get(first)?.point)
       contacts.push({...hits.get(first).point,enemyId:first.id,crit:false,lethal:first.hp<=0});
     let critical=false;
@@ -1094,7 +1244,8 @@ class Match{
       if(h.point)contacts.push({...h.point,enemyId:e.id,crit:h.crit,lethal:e.hp<=0});
       if(id===46)e.slow=Math.max(e.slow,1+.5*n);
       if(id===47&&h.crit&&e.hp>0){
-        this.echoes.push({id,enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},level:n,amount:damage*.52,wait:.3-.05*n});
+        const offset={x:h.point.x-e.x,y:h.point.y-altitude(e),z:h.point.z-e.z};
+        this.echoes.push({id,enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},offset,level:n,amount:damage*.52,wait:.3-.05*n});
       }
       if(h.crit&&e.hp<=0){
         if(id===30){
@@ -1119,7 +1270,8 @@ class Match{
         if(n===3)a.reserve=Math.min(a.stock,a.reserve+5);
       }
       if(id===9&&e.hp>0){
-        const mark={enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},level:n,amount:damage*.82,wait:[.29,.24,.19,.15][n]};
+        const offset={x:h.point.x-e.x,y:h.point.y-altitude(e),z:h.point.z-e.z};
+        const mark={enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},offset,level:n,amount:damage*.82,wait:[.29,.24,.19,.15][n]};
         this.echoes.push(mark);
         if(n===3)this.echoes.push({...mark,wait:.58,amount:damage*.5});
       }
@@ -1154,6 +1306,11 @@ class Match{
     const special=triggered||extra>1||finale||ticket||!!(accent&&affected)||wave||linked||swarm||a.returned>0||
       id===0&&affected&&a.confirmed%2===0||id===21&&a.run===5||id===23&&a.streak>=3||id===26&&a.heat===1;
     a.beat=beat;a.special=special;
+    // A direct beam ends on its actual contact. Without one, the bell and
+    // transformation are centred at the spell location, not a distant wall.
+    if(shot.castAt&&!contacts.length)ends[0]={...shot.castAt,surface:null};
+    shot.stroke=this.recoil.add(g,a,at,this.aim,beat,kick);
+    shot.series=this.recoil.series;
     this.event('shot',{...shot,color:g.color,plus:a.plus,turn:a.turn,beat,swarm,special,
       heat:a.heat||0,ends,contacts,target:affected?first:null,crit:critical});
     if(affected)this.confirmHit(shot,critical,this.kills>killsBefore);
@@ -1351,6 +1508,7 @@ class Match{
       const {item,next,slot}=this.pack;this.pack=null;
       if(this.item===item&&held)this.blockTrigger=true;
       item.level=next;this.restock(item);
+      if(this.item===item)this.recoil.clear();
       item.bloom=item.heat=item.turn=item.confirmed=item.steady=0;
       this.say(displayName(item)+' · '+profile(item).effect);
       this.event('packReady',{id:item.id,level:next,slot});
@@ -1398,7 +1556,10 @@ class Match{
     this.stride=(this.stride||0)+Math.hypot(p.x-previousX,p.z-previousZ)*2.25;
     const speed=Math.hypot(p.x-previousX,p.z-previousZ)/Math.max(.001,dt);
     this.motion+=(clamp(speed/5.2,0,1.3)-this.motion)*(1-Math.exp(-dt*12));
-    this.aim+=((this.focus&&!this.reload&&this.pack?.item!==this.item?1:0)-this.aim)*(1-Math.exp(-dt*(gear[this.item.id].family===7?8:14)));
+    const aiming=this.focus&&!this.reload&&this.pack?.item!==this.item;
+    const rate=gear[this.item.id].feel.aimRate*(aiming?1:1.32),target=aiming?1:0;
+    const from=this.aim;
+    this.aim=target+(from-target)*Math.exp(-dt*rate);
     for(const item of this.slots){
       if(item?.heat&&this.time-item.firedAt>.24)item.heat=Math.max(0,item.heat-dt*.85);
       if(!item?.bloom)continue;
@@ -1407,9 +1568,15 @@ class Match{
     }
     const trigger=profile(this.item).single?pressed:held||pressed;
     if(((trigger&&!this.blockTrigger)||this.burstLeft)&&residual>1e-7){
-      const previous=this.shots;this.fire(input.touch,this.time-residual);
+      // The shot can fall between simulation steps. Damping and spread must
+      // use the aim at that instant, not the end of the enclosing picture.
+      const previous=this.shots,endAim=this.aim;
+      this.aim=target+(from-target)*Math.exp(-(dt-residual)*rate);
+      this.fire(input.touch,this.time-residual);
+      this.aim=endAim;
       if(previous!==this.shots)this.cool=Math.max(0,this.cool-residual);
     }
+    this.recoil.sample(this.time);
     const obj=input.use&&this.closest();
     if(obj&&obj.kind==='window'){
       if(this.repairId!==obj.id){this.repair=0;this.repairId=obj.id}
@@ -1457,5 +1624,6 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={loadMarks,boxPrice,counterPrice,entryPose,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,houndPosture,attackPose,sprintFirst,sprintStep,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={Recoil,loadMarks,boxPrice,counterPrice,entryPose,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,houndPosture,attackPose,sprintFirst,sprintStep,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+(typeof window==='undefined'?require('./range.js'):root).installRange(root.Rex,inventory,breakRun);
 })(typeof window==='undefined'?module.exports:window);
