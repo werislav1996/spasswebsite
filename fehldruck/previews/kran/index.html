@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schwarze Fracht · FEHLDRUCK</title>
+<style>
+@font-face{font-family:Block;src:url(../../../assets/fonts/barlow-condensed-800.woff2)}
+@font-face{font-family:Text;src:url(../../../assets/fonts/dm-sans.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#141515;color:#f4f0df;font:16px/1.45 Text,sans-serif}
+main{margin:auto;max-width:1080px;padding:0 4vw 5rem}
+header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;border-bottom:2px solid;padding:1.2rem 0;font:1.3rem Block,sans-serif;text-transform:uppercase}
+b{background:#c32523;color:white;padding:.25em .55em}
+h1,h2{font:clamp(3.5rem,10vw,7rem)/.95 Block,sans-serif;text-transform:uppercase;margin:.28em 0}
+h2{font-size:clamp(2rem,4.4vw,3rem);margin-top:1em}
+a,button{color:#84f2e4;text-underline-offset:.18em}
+button{cursor:pointer;font:inherit;padding:.3em .6em;background:none;border:1px solid}
+a:focus-visible,button:focus-visible{outline:3px solid #fb3}
+p{max-width:72ch}
+video,img{width:100%;height:auto;aspect-ratio:16/9;display:block}
+video{background:#000}
+#folge{display:grid;margin:1.8rem 0;grid-template-columns:repeat(auto-fit,minmax(min(332px,100%),1fr));gap:1.6rem 1rem}
+figure{margin:0}
+figcaption{padding-top:.5rem;display:flex;gap:.7em;align-items:baseline;font-size:.95rem}
+time{color:#84f2e4;font:1.15rem Block,sans-serif;white-space:nowrap}
+</style>
+</head>
+<body><main>
+<header><b>Fehldruck / 04</b> Güterhafen · Werdhölzli <a href="../../">Spiel öffnen</a></header>
+<h1>Schwarze Fracht</h1>
+<p>Vom Zoll durch den Geräteschuppen hinauf zur Kanzel. Ein Druck auf F, dann über die Südrampe und die Gangway zu Dianas Beiboot. Diese Fahrt wurde mit den Eingaben der Referenzroute im Spiel aufgezeichnet.</p>
+<video controls playsinline preload="none" poster="01-kanzel.jpg" aria-label="Stummer Spielmitschnitt vom Start bis zur Abfahrt mit Diana"><source src="fahrt.webm" type="video/webm"></video>
+<nav><button data-t="0">Zoll</button><button data-t="22">Zur Kanzel</button><button data-t="24.56">Ausklinken</button><button data-t="27">Flucht</button><button data-t="48.85">Ablegen</button></nav>
+<p>Stummer Mitschnitt mit 20 Bildern pro Sekunde. Der Spielton ist beim Selberspielen zu hören. Die Kamera wechselt nach 0,22 Sekunden, der Aufschlag folgt nach weiteren 1,35 Sekunden.</p>
+<h2>Unter dem Joch</h2>
+<p>Die Zeiten unter den Bildern zählen ab dem Knopfdruck. Ein Klick öffnet die Aufnahme in Originalgrösse.</p>
+<section id="folge"></section>
+<details><summary>Enges Sichtfeld mit reduzierter Bewegung und weniger Blitzen</summary>
+<p><a href="ruhig-01-kanzel.jpg">Pult</a> · <a href="ruhig-04-fall.jpg">Fall</a> · <a href="ruhig-06-aufschlag.jpg">Aufschlag</a> · <a href="ruhig-07-beiboot.jpg">Boot</a></p></details>
+<nav><a href="../grundrisse/#port">Kai und Brücke im Plan</a><a href="../grundrisse/hotel-wege/">Weiter ins Seehotel →</a></nav>
+</main>
+<script>
+const film=document.querySelector('video')
+// Der lokale Python-Server liefert ganze Dateien. Eine Blob-URL erlaubt
+// auch dort den direkten Sprung zum Ausklinken und zum Ablegen.
+const kapitel=document.querySelectorAll('button[data-t]')
+async function vorbereiten(){
+ if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname))return
+ for(const b of kapitel)b.disabled=true
+ try{
+  const r=await fetch(film.querySelector('source').src)
+  if(!r.ok)return
+  film.src=URL.createObjectURL(await r.blob())
+  film.preload='metadata'
+ }catch{/* Die native Quelle bleibt auch bei gesperrtem fetch spielbar. */}
+ finally{for(const b of kapitel)b.disabled=false}
+}
+vorbereiten()
+for(const b of kapitel)b.onclick=()=>{
+ film.currentTime=Number(b.dataset.t)
+ film.play()
+}
+const bilder=[
+ ['01-kanzel','Vorher','Beide Wachen queren die Fahrspur.'],
+ ['02-knopf','0,12 s','Der Taster rastet ein.'],
+ ['03-ausklinken','0,29 s','Die Verriegelung löst sich.'],
+ ['04-fall','1,33 s','Beide Gebinde fallen senkrecht.'],
+ ['05-kontakt','1,49 s','Die Unterseiten treffen die Kaistreife.'],
+ ['06-aufschlag','1,70 s','Holz und Staub steigen vom Boden auf.'],
+ ['07-beiboot','2,08 s','Diana erscheint zwischen den Containern.'],
+ ['08-rueckkehr','2,30 s','Zurück am Pult mit unverändertem Blick.'],
+ ['09-rampe','9,16 s','Über die Südrampe zur Ladefläche.'],
+ ['10-steg','13,24 s','Von der Kaikante aufs Schiff.'],
+ ['11-deck','Deck','Am Heck der MS Morgenrot.'],
+ ['12-diana','Südpier','Diana nimmt Martin an Bord.'],
+ ['13-kai','Schlussbild','Die Druckplatten bleiben am Kai.']
+]
+for(const [datei,zeit,titel] of bilder){
+ const f=document.createElement('figure')
+ f.innerHTML='<a href="'+datei+'.jpg"><img loading="lazy" src="'+datei+'.jpg" alt="'+titel+'"></a><figcaption><time>'+zeit+'</time>'+titel+'</figcaption>'
+ document.querySelector('#folge').append(f)
+}
+</script></body></html>

@@ -452,7 +452,7 @@ MEASURE = r"""async()=>{
      const targets=[m.cart,...m.solids.filter(b=>b.dynamic==='freight'),m.solids.find(b=>!b.dynamic&&b.mat==='wood')];
      for(const base of targets){
        const s=newGame(false,op);
-       s.cartProgress=.24;s.hoist=.09;
+       s.cartProgress=.24;s.kranZeit=.39;
        const b=obstacle(s,base);
        const hit=wall(s,{x:b.x+.11,y:b.y+b.h*.5+.21,z:b.z+.07},{x:0,y:-1,z:0},.8);
        assert(hit.body?.kind===b.kind,op+' falscher Kollisionskörper');
@@ -466,7 +466,7 @@ MEASURE = r"""async()=>{
        const saved=JSON.parse(JSON.stringify(s.bolts[0]));
        // Auch eine ältere Ausgabe mit blossen Weltkoordinaten wird zugeordnet.
        s.bolts=[saved,{...hit.at}];moveBolts(s);
-       s.cartProgress=.94;s.hoist=.8;s.t+=1.1;
+       s.cartProgress=.94;s.kranZeit=1.49;s.t+=1.1;
        moveBolts(s);items.update(s,dt);
        const after=obstacle(s,base),expected=new THREE.Vector3(after.x+.11,after.y+after.h*.5,after.z+.07);
        for(const o of root.children.slice(0,2)){

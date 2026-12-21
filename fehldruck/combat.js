@@ -1,5 +1,6 @@
 import {postenDienst} from './dienstplan.js'
 import {bodyStep,dropGun,fallBudget,weaponStep} from './dienst-sturz.js'
+import {sperrweg} from './kran-szene.js'
 import {creditKill} from './fokus.js'
 import {LIFT} from './assignments.js'
 import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVilla} from './dienst-wege.js'
@@ -853,6 +854,7 @@ export function ai(s,dt,emit){
      e.edge&&(e.edge.until<=t||e.state!=='combat'||e.stun>t||!e.hp))detach(s,e)
   if(e.drop)weaponStep(s,e,dt,emit)
   if(e.hp<=0){
+   if(e.verschüttet)continue
    const was=!!e.bodyFall?.nodes
    if(!bodyStep(s,e,dt,emit,falling<fallBudget))displacement(s,e,dt,emit)
    falling+=Number(!!e.bodyFall?.nodes)-Number(was)
@@ -892,6 +894,21 @@ export function ai(s,dt,emit){
    sense(s,e,Math.min(.16,t-(e.sensed??t-.08)),emit)
    if(s.crew)divert(s,e,investigate)
    e.check=t+.075+.007*(e.id%5);e.sensed=t
+  }
+  if(s.op==='port'&&!s.duel&&!s.flags.crane&&(e.slot===2||e.slot===23)){
+   // Am Zugang zur verglasten Kanzel schneidet die vorhandene Kaistreife
+   // den westlichen Weg ab. Verletzte oder abgelenkte Kollegen fehlen.
+   if(!e.kaiRuf&&p.y>4.75&&p.z>53.4&&Math.abs(p.x-48)<3.3){
+    e.kaiRuf=true
+    if(dist(e,e.home)<2.6&&e.hp>35&&!e.disarmed&&!e.wind&&e.reload<=t){
+     e.kaiZiel={x:45,y:0,z:e.slot===2?72.1:75.3}
+     detach(s,e);e.think=0;e.route=[]
+     if(!s.flags.sperrfunk){
+      s.flags.sperrfunk=true;sound(emit,'radio',e);emit({type:'say',key:'portSperre',interrupt:true})
+     }
+    }
+   }
+   if(sperrweg(s,e,dt,emit))continue
   }
   if(boss&&e.shield&&!e.visible&&!e.wind&&e.y>=4.95){
    const watch=e.z<36.67?{x:54.24,y:5,z:37.14}:{x:51.89,y:5,z:39.53}

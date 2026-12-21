@@ -1,5 +1,6 @@
 // Ortsfeste Bediengeräusche und die beweglichen Schallquellen der Folgemissionen.
 import {editions,tramPose,boatPose,tubePose} from '../extras.js'
+import {fracht} from '../kran.js'
 import {deliveryPose} from '../world-maps.js'
 import {postBahnX,POST_ENDE} from '../einsatz-ereignis.js'
 import {gepaeckZ} from '../schicht-orte.js'
@@ -176,13 +177,13 @@ export function soundscape(s,history,at,bed){
   const boat=boatPose(s,u),quay=[62,1.85,p.z]
   bed('quayWater',quay,.399,33,1,.32)
   bed('diesel',[75,2,47],.213,47,.76,.265)
-  const app=f.radio?cut((t-(s.actionAt?.radio??-6))/5):0
+  const app=cut((boat.z-68)/18)
   const speed=final?cut((u-.18)*3.4):Math.sin(app*Math.PI)
   bed('boatEngine',boat,(f.radio?.315:.14)+speed*.223,final?49:26,.78+.68*speed,.153)
   if(!final){
    periodic('gull',9.83,.93,n=>at('gullCry',[55+14*Math.sin(n),12,19+(n*23+36)%60],.45,42,[1,.86,1.13][n%3]))
    signal('horn','shipHorn',[88,6,32],.56,59)
-   signal('chain','chainRun',n=>[n%2?48:71,4.2,41],.61,28)
+   if(!f.crane&&s.mode!=='crane')signal('chain','chainRun',[fracht(s,0).x,12,73.7],.61,28)
    once('alongside',app>=.955&&app<1,()=>at('airValve',boat,.43,43,1.16))
   }else once('castOff',u>.31,()=>at('shipHorn',boat,.49,46,1.115,6))
  }

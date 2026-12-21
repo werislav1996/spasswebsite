@@ -1,6 +1,7 @@
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {anschrift,beleg,tischlicht,ordner} from './world-arbeitsplatz.js'
 import {tramPose} from './extras.js'
+import {kaiteil,suedquerung} from './world-kai.js'
 
 const P=Math.PI,R=P/2,gold=0xffc32f,brass=0xc6994c,see=0x174a52,blau=0x23577b,gruen=0x204538
 // Die Rückwände sitzen auf dem hinteren Rand ihrer Werkfläche. Die gleichen
@@ -99,7 +100,7 @@ export function einbau(k,b,moving){
    box(x,y+s*(h-.067)/2,z,w,.067,d+.029,brass)
    anschrift(k,personal?'PERSONAL   /   LOGE':'VERTRAULICHE BERATUNG',x,y,z+s*(d/2+.021),personal?3.48:4.376,.412,s===1?0:P,brass,gruen)
   }
- }else return false
+ }else return kaiteil(k,b)
  return true
 }
 function fracht(k,n){
@@ -191,6 +192,7 @@ function depot(k){
  }
 }
 function hafen(k,moving){
+ suedquerung(k)
  const {box,wire,cyl,flat,begin,end}=k
  const papier=beleg(k,'KAI   /   04',['Partien  17 + 42','MS MORGENROT','Platten   /   Südsteg','Umschlag auf Joch'],'eine Last',see)
  k.poster(papier,14.231,1.834,68.215,1.274,1.642,R)
@@ -198,14 +200,10 @@ function hafen(k,moving){
  for(const j of [-1,1]){
   flat(30,.036,72+j*1.39,8.611,.102,gold)
   flat(39,.028,75.47+j*.866,10.78,.095,gold)
-  for(const x of [47,71])flat(x+j*2.36,.046,73.7,.143,6.913,gold,11)
  }
  for(const x of [30.5,33,39,42.11])for(const a of [-1,1]){
   const z=x<34?72:75.47
   flat(x,.047,z+a*.307,.84,.184,white,0,-a*.664)
- }
- for(const [n,z] of [['17',72.1],['42',75.3]]){
-  anschrift(k,n,47,.045,z,2.193,1.61,R,paper,see,-R)
  }
  // Die Schiffsklampe folgt dem Deck. Am Kai bleibt das andere Ende fest.
  for(const z of [25,51,65,82]){

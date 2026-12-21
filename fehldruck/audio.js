@@ -33,7 +33,7 @@ const frameBass={lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,m
 const frameRate=id=>frameBass[id]??1
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
-const reading = s=>s?.mode==='table'||s?.mode==='lock'||s?.mode==='crane'
+const reading = s=>s?.mode==='table'||s?.mode==='lock'
 const aliases = {magOut:'out',magIn:'insert',bolt:'boltBack',rack:'slide',mode:'click',ready:'click',
   stone:'concrete',brick:'tile',wet:'concrete',plaster:'concrete',shotgun:'pump',switchGun:'switch'}
 const roles = ['Martin','Diana','Lara','Wache','Korrektor','Ted']
@@ -43,6 +43,9 @@ const presets = {
 }
 
 function room(p) {
+  if(p.z>84&&p.x<18)return 'shipping'
+  if(p.x>=100&&p.y<1&&p.z<46)return 'shipping'
+  if(p.y>4.5&&p.x>=52&&p.x<64&&p.z>=16&&p.z<=20)return 'office'
   if(p.z>=66)return 'street'
   if(p.x>=100)return 'office'
   if(p.x<34&&p.z>=32)return 'yard'
@@ -87,7 +90,7 @@ export function createAudio() {
   let speech=null,oldZone='',lastBed=0,serial=0
   const clocks=new Map(),running=new Map()
   let earlyPan=0,earlyGain=1,roomMix=presets.street,departed=false,loadedCopies=0,readAt=null,gateMotor=null
-  let handle=null,finale=false
+  let finale=false
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext
   const warm=Ctx?Promise.all([loadBank('werk',werk,32000,clips),loadBank('satz',stimmen,16000,clips)])
     .catch(err=>{failed=true;console.warn('FEHLDRUCK · Tonbank nicht lesbar',err.message)}):Promise.resolve()
@@ -169,7 +172,7 @@ export function createAudio() {
     for(const v of live)free(v,true)
     for(const v of beds.values())stopLoop(v)
     clocks.clear();running.clear();earlyPan=0;earlyGain=1;departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
-    gateMotor=handle=null;finale=false;warningUntil=0
+    gateMotor=null;finale=false;warningUntil=0
     beds.clear();pending.length=0;counters.clear()
     hall?.clear();pulse=createPulse();passes=0
     state=listener=speech=null
@@ -336,6 +339,22 @@ export function createAudio() {
       return operate(state,detail,pos,locationSound)
     }
     if(reading(state))return false
+    // Der Schnitt steht neben der Last. Die beiden Impulse beginnen auf
+    // dem Simulationsereignis ohne zusätzlichen Schallweg zur Kanzel.
+    if(name==='kranKlinke'){
+      const now=ctx.currentTime
+      sound('coupler','effects',.73,9,now,1.08,-.12)
+      sound('chainRun','effects',.31,7,now+.048,1.18,.21,11900,.63)
+      return !!sound('chainLoad','effects',.7,9,now,.88,.18)
+    }
+    if(name==='kranSchlag'){
+      const now=ctx.currentTime
+      sound('crash','effects',.71,9,now,.76,.09)
+      sound('metal0','effects',.55,8,now+.017,.67,-.34)
+      sound('wood1','effects',.47,8,now+.042,1.16,.39)
+      sound('chainLoad','effects',.28,7,now+.114,.68,-.16)
+      return !!sound('stamp','effects',.9,9,now,.64)
+    }
     if(name==='whiz')return passBy(detail)
     if(name==='shipHorn'||name==='airValve'||name==='chainRun'){
       const horn=name==='shipHorn'
@@ -633,21 +652,6 @@ export function createAudio() {
     const a=spatial(pos,range)
     loop(key,a.volume*level,a.pan,slew,a.lp,rate,id)
   }
-  // Die Kette folgt dem tatsächlichen Hebelweg. Die Spieluhr steht am Kran.
-  function controlsAt(s){
-    if(s.mode!=='crane'||!Number.isFinite(s.hoist))return
-    const progress=s.hoist,count=Math.floor(progress*10),previous=handle
-    handle={count,progress,t:s.uiTime,last:previous?.last??-1}
-    if(!previous)return
-    if(count!==previous.count){
-      const key=progress>.24&&progress<.76?'chainRun':'chainLoad'
-      sound(key,'ui',.34,5,0,.8+.42*progress+(count%2?.08:0),.31-.67*progress)
-    }
-    const delta=Math.abs(progress-previous.progress)
-    if(delta>.00001)handle.last=s.uiTime
-    const speed=clamp(delta/Math.max(.005,s.uiTime-previous.t)*2)
-    loop('winchWheel',s.uiTime-handle.last<.083?.294:0,.17,.04,11400,.74+.47*speed,'winchWheel','ui')
-  }
   function machinery(s,now){
     for(const key of ['roll','conveyor','bundle']){
       const progress=machineProgress(s,key)
@@ -774,12 +778,9 @@ export function createAudio() {
           if(v.start>now||v.pulse)free(v,true)
         }
       }
-      controlsAt(s)
       return
     }
     if(readAt!==null){
-      if(beds.has('winchWheel')){stopLoop(beds.get('winchWheel'));beds.delete('winchWheel')}
-      handle=null
       const span=now-readAt
       readAt=null
       nextTick+=span;nextCollar+=span;release+=span

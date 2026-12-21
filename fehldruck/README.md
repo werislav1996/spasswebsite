@@ -2,7 +2,7 @@
 
 Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss die Beweise aus dem Verlag holen und die Schlagzeile ändern, bevor die Zeitung ausgeliefert wird. Die Werksuhr rückt mit der Geschichte vor. Es gibt keinen Countdown. Einzelspieler, fünf zusammenhängende Abschnitte, für Erwachsene. Die Stärke der Comicgewalt lässt sich vor dem Start einstellen.
 
-[Spiel starten](index.html) · [Neue Maussteuerung](MAUS.md) · [Wachdienst an zwölf Orten](WACHDIENST.md) · [Vorher und nachher](previews/wachdienst/index.html) · [Gameplay, Aufnahmen und Messwerte](GAMEPLAY.md) · [Fokus](FOKUS.md) · [Aufgaben und Prüfstand](AUFGABEN.md) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
+[Spiel starten](index.html) · [Kranfahrt und Flucht](previews/kran/index.html) · [Drei Wege im Seehotel](previews/grundrisse/hotel-wege/index.html) · [Neue Wege und Prüfung](AUSBAU.md) · [Zwölf Werkpläne](previews/grundrisse/index.html) · [Neue Maussteuerung](MAUS.md) · [Wachdienst an zwölf Orten](WACHDIENST.md) · [Vorher und nachher](previews/wachdienst/index.html) · [Gameplay, Aufnahmen und Messwerte](GAMEPLAY.md) · [Fokus](FOKUS.md) · [Aufgaben und Prüfstand](AUFGABEN.md) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
@@ -199,7 +199,7 @@ Wind, Lift, Tram, Schiffshorn und Maschinen übertönen in ihrer Nähe zeitweise
 
 - **Hochhaus – Über den Dächern.** Lara speist das echte Interview in die Reserveleitung ein. Über die Loge, den Empfang oder die Technik zu einer der Seitentreppen. Auf 19 durch die Regale zum Glaslift, in der Kabine die 20 drücken. Du kannst unterwegs nachladen und die Waffe wechseln. Die Anmeldung ruft den Werksschutz auf den Plan. Nach der Glocke links oder rechts hinter den Kopierer oder am Schild vorbei nach vorn. Beide Treppen in der Direktion führen zum Dach. Leg den Hebel am Mast um.
 - **Tramdepot – Die letzte Neun.** Laufe über die Grube oder den Steg zur rollenden Neun. Durch eine offene Doppeltür einsteigen und vorn im Führerstand bremsen. Wenn du den Einstieg verpasst, kannst du das Ausfahrsignal oben im Stellwerk auf Halt stellen.
-- **Güterhafen – Schwarze Fracht.** Die Last hängt schon am Kran. Steuere sie von der Brücke aus mit A und D, Ziehen oder Halten zum Kai. Die Kisten decken jetzt einen anderen Weg. Entkomme in Dianas Beiboot.
+- **Güterhafen – Schwarze Fracht.** Zwei Rampen und der Geräteschuppen führen auf die Kranbrücke. Im Glasausleger einmal F, A am Controller oder die Benutzen-Taste auf dem Bildschirm drücken. Die Druckplatten fallen auf den Kai. Über die Südrampe oder den Maschinenaufgang geht es zu Dianas Beiboot. Wer ohne Todesopfer spielt, sieht die Fracht von Anfang an über der abgesperrten Nachbarbucht.
 - **Posttunnel – Unter der Sihl.** Folge dem Wagen R 17 am roten Gleis oder überhole ihn auf der Galerie. Nimm die adressierte Kapsel unterwegs oder an der Endstation an dich und schick sie über die Rohrpost zur Bank.
 - **Banktresor – Das zweite Buch.** Fange den Transport des Doppelbuchs ab oder warte im Kundensaal auf ihn. Leg es unter die Dokumentenkamera. Auf der Anzeigetafel sehen die Kunden, wohin die fehlenden 3 000 Franken gingen.
 

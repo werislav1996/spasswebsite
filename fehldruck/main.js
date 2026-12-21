@@ -1,3 +1,4 @@
+import {FREI} from './kran.js'
 import {blickfeld} from './blick.js'
 import {resetFocus,discardInput,worldBlend} from './fokus.js'
 import {leitstand} from './leitstand.js'
@@ -219,6 +220,7 @@ async function boot(){
  on('return',()=>dialog(null));on('creditsHome',menu)
  on('more',()=>{menu();showMissions()});on('repeat',()=>launch(s.op));on('backHome',menu)
  function skip(){
+  if(s.mode==='crane'){s.kranWeiter=true;return}
   if(s.mode==='finale'){s.mode='report';report()}
   else if(s.mode==='ending')finish()
  }
@@ -302,7 +304,7 @@ async function boot(){
   hud.event(s,e);fx.event(s,e,options,emit)
  }
  function render(delta){
-  const title=s.mode==='title',end=s.mode==='ending',final=s.mode==='finale',crane=s.mode==='crane',p=s.p
+  const title=s.mode==='title',end=s.mode==='ending',final=s.mode==='finale',crane=s.mode==='crane'&&s.kranZeit>=FREI,p=s.p
   if(s.mode==='table'||s.mode==='lock')delta=0
   const ratio=innerWidth/innerHeight
   finds(s)
@@ -377,7 +379,8 @@ async function boot(){
    if(s.drill&&finishTrial(s)){trialReport();return}
    if(mode!==s.mode){
     controls.flush()
-    if(s.mode==='table'||s.mode==='lock'||s.mode==='crane'){previous=null;resetTrigger(s.w);unlock()}
+    if(s.mode==='table'||s.mode==='lock'){previous=null;resetTrigger(s.w);unlock()}
+    if(s.mode==='crane'||mode==='crane'){previous=null;resetTrigger(s.w)}
     if(s.mode==='play')controls.lock()
    }
   }

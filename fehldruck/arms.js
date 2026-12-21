@@ -678,7 +678,11 @@ export function createArms(){
     air+=(+!ground-air)*(1-Math.exp(-d*22));
     const crouch=clamp((1.65-(p.eye??1.65))/.64);
     const dive=p.motion?.kind==='dive'?Math.sin(Math.PI*clamp((t-p.motion.start)/p.motion.duration)):0;
-    const raise=amount*(8*crouch-8*dive-13*air-12*pulse(t-landed,0,.047,.056,.19))*free;
+    // Beim Blick aus der Kanzel über das Pult sinkt der Lauf unter die
+    // Ladebucht. Im Visier und beim Feuern bleibt der Anschlag unverändert.
+    const pult=s.op==='port'&&p.y>4.75?free*ramp(-Math.cos(p.yaw),.49,.9)*
+      (1-ramp(Math.hypot(p.x-48,p.z-56.15),1.55,2.52))*ramp(t-(w.pulses.at(-1)?.time??-2),.18,.39):0;
+    const raise=amount*(8*crouch-8*dive-13*air-12*pulse(t-landed,0,.047,.056,.19))*free-208*pult;
     const pose=s.pose||w.swing||w.contact,idle=s.held?1:0;
     const u=pose?clamp((t-pose.start)/pose.duration):0;
     const inHand=pose?.id==='throw'&&pose.item!=='grenade';

@@ -103,18 +103,13 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   document.querySelector('.puzzleLine').hidden=!!s.conversation
   if(s.conversation){
    $('negative').hidden=true
-   $('puzzle').classList.remove('lifting')
    interview(s);return
   }
   $('negative').hidden=false
   document.querySelector('.puzzleLine span').textContent=table?'Maske nach rechts ziehen · D / →':'Bis zur roten Marke drehen · D / →'
   $('cancel').textContent=table&&s.flags.proof?'Zurück':'Abbrechen'
   $('hold').hidden=table&&!!s.flags.proof
-  $('puzzle').classList.toggle('lifting',s.mode==='crane')
-  if(s.mode==='crane'){
-   document.querySelector('.puzzleLine span').textContent=(s.hoist<.24?'ANHEBEN ':s.hoist>.76?'ABSENKEN ':'SCHWENKEN ')+Math.round(s.hoist*100)+' % · A / D'
-   $('puzzle').style.setProperty('--hoist',s.hoist*100+'%')
-  }else if(s.reading){
+  if(s.reading){
    $('cancel').textContent='Zurück';$('hold').hidden=true
    document.querySelector('.puzzleLine span').textContent=s.reading==='archiv'?
     'Korrektor auf Band · «'+lines.tape[0][1]+'»':'F / Esc · Schliessen'
@@ -182,7 +177,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   $('death').hidden=s.mode!=='dead'
   $('puzzle').hidden=true
-  if(['lock','table','crane'].includes(s.mode))evidence(s)
+  if(['lock','table'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
   label($('goal').firstElementChild,map?map.sections[s.stage-1]:(s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock))
@@ -193,6 +188,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s)
+  $('choices').classList.toggle('kanzel',currentFocus?.key==='crane')
   const picker=$('cyclePrompt')
   picker.hidden=!(currentFocus?.count>1&&s.mode==='play'&&!s.pose&&$('weaponWheel').hidden)
   if(!picker.hidden)label(picker, (mobile?'↻  ':'X   ')+currentFocus.index+' / '+currentFocus.count)
@@ -213,7 +209,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    text((Math.abs(a)>2.44?'↓':a<-.52?'◀':a>.52?'▶':'↑')+' GRANATE',mid,cy+Math.min(82,h*.158),mobile?15:20,'#ffcb6d')
   }
   if(s.conversation)$('bubble').hidden=true
-  const cinema=s.mode==='ending'||s.mode==='finale'
+  const cinema=s.mode==='ending'||s.mode==='finale'||s.mode==='crane'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play')return
   if(currentFocus?.key==='call'||f.call)paperDown=true

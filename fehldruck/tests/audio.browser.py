@@ -575,18 +575,23 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           await move(tower,4)
           ok(present('roofWind')&&a.stats().room==='roof','Dach')
           {
-            const op='port',mode='crane',id='chainLoad'
             a.reset();starts.length=0
-            const q=session(false,op)
-            Object.assign(q,{mode,hoist:0,uiTime:8})
+            const q=session(false,'port')
+            Object.assign(q,{mode:'crane',stage:3,kranZeit:0,hoist:0,t:8})
+            const events=[]
             a.update(q,0)
-            for(let i=1;i<=6;i++){
-              q.uiTime+=.035;q.hoist=i*.11;a.update(q,0)
+            for(let i=1;i<=228;i++){
+              stepTest(q,{},1/120,e=>{
+                if(e.type==='sound'&&e.name.startsWith('kran')){
+                  events.push([e.name,q.t-8]);a.play(e.name,e.pos)
+                }
+              })
+              if(i%4===0)a.update(q,1/30)
             }
-            ok(a.stats().reading&&present(id),op+' Kurbelschritte')
-            ok(present('chainRun')&&present('winchWheel')&&a.stats().loops===1,'Kranmotor')
-            q.mode='play';a.update(q,.016)
-            ok(!a.stats().reading&&a.stats().loops===starts.filter(v=>v.src.loop&&v.name!=='winchWheel').length,'Kurbel läuft weiter')
+            ok(!a.stats().reading&&events.length===2,'Hafen / Schnitt')
+            ok(events[0][0]==='kranKlinke'&&Math.abs(events[0][1]-.22)<.009&&present('chainLoad')&&present('coupler'),'Sicherung')
+            ok(events[1][0]==='kranSchlag'&&Math.abs(events[1][1]-.22-Math.sqrt(18/9.81))<.009,'Bodenkontakt')
+            ok(present('stamp')&&present('crash')&&present('metal0')&&present('wood1')&&!present('winchWheel'),'Stahl und Holz')
           }
           {
             a.reset();starts.length=0

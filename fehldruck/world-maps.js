@@ -1,9 +1,10 @@
+import {nachtpost,banktrakt} from './sonderbau.js'
 // Laufwege der beiden Folgen. Schweizweit einheitliche Kennung R 17 an
 // den Stationen beider Karten. Die Galerie führt über die Rohrpressen.
 const P=Math.PI,R=P/2
 export function tunnel(plan){
  const m=plan({
-  name:'Posttunnel',title:'Unter der Sihl',zone:'Sihlpost · Nachtverlad',width:112,depth:80,
+  name:'Posttunnel',title:'Unter der Sihl',zone:'Sihlpost · Nachtverlad',width:112,depth:92,
   lead:'Der rote Wagen bringt die adressierte Kapsel zur Endstation. Fang ihn ab oder überhole ihn auf der Galerie. Schick R 17 zur Bank.',
   result:'Die Kapsel R 17 ist im Gewölbe angekommen. Dort liegt das zweite Buch.',
   spawn:[23,0,76,0],guns:['pump','carbine'],sections:['Nachtverlad','Postbahn','Druckkammer','Rohrpost R 17'],
@@ -25,7 +26,7 @@ export function tunnel(plan){
  }
  wall(7,0,42,14,.54,11);wall(34.5,0,42,25,.54,11)
  wall(47,0,8,.59,16,11);wall(47,0,51,.59,58,11)
- wall(71.5,0,40,49,.59,11);wall(101.5,0,40,3,.59,11);wall(109.5,0,40,5,.59,11);wall(105,2.65,40,4,.59,8.35)
+ wall(47.6,0,40,1.2,.59,11);wall(50.55,0,40,4.7,.59,4.78);wall(50.55,8,40,4.7,.59,3);wall(74.45,0,40,43.1,.59,11);wall(101.5,0,40,3,.59,11);wall(109.5,0,40,5,.59,11);wall(105,2.65,40,4,.59,8.35)
  wall(98,0,40,4,.6,3.33);wall(98,8,40,4,.6,3)
  wall(18,4.5,42,8,.56,6.5)
  wall(47,4.5,19,.58,6,6.5)
@@ -60,15 +61,16 @@ export function tunnel(plan){
  sign('↑   GALERIE  /  R 17',56,4.09,9,6,.82,P)
  sign('DRUCKKAMMER   /   6 BAR',77,4.24,27.9,15,1.1,P)
  supply('ammo3',66,5,30);supply('med3',68,5,30)
- for(const [x,z,w,d] of [[66,55,7,2],[75,64,3,3],[53,62,5,3],[87,48,5,2],[98,66,4,2],[65,73,3,5]])cover(x,0,z,w,d)
+ for(const [x,z,w,d] of [[66,55,7,2],[75,64,3,3],[57.5,62,4.4,3],[87,48,5,2],[98,66,4,2],[65,73,3,5]])cover(x,0,z,w,d)
  for(const [x,z] of [[58,50],[81,57],[90,71]])block('sorter',x,0,z,3,3.81,8.6)
+ nachtpost(m)
  task('sendTube',74,0,76,'Endstation · Kapsel zur Bank schicken','Kapsel einlegen und abschicken','SENDEN',P)
  return m
 }
 
 export function vault(plan){
  const m=plan({
-  name:'Banktresor',title:'Das zweite Buch',zone:'Rentenbank · Hauptsitz',width:104,depth:86,
+  name:'Banktresor',title:'Das zweite Buch',zone:'Rentenbank · Hauptsitz',width:117,depth:95,
   lead:'Das Doppelbuch fährt durch den Tresor. Fang den Transport ab oder erwarte ihn im Kundensaal. Lege es unter die Dokumentenkamera.',
   result:'Die Kunden sehen die fehlenden 3 000 Franken auf der Tafel. Sie können ihre Renten zurückfordern.',
   spawn:[23,0,82,0],guns:['rifle','revolver'],sections:['Kapselstelle','Kontenarchiv','Banktresor','Kundensaal'],
@@ -116,6 +118,7 @@ export function vault(plan){
   desk(x,0,z,7,1.8,'beratung')
   block('diskret',x,.91,z-.73,6.81,1.13,.128,'wood')
  }
+ banktrakt(m)
  task('publish',77,0,69,'Kundensaal · Dokumentenkamera','Doppelbuch unter die Kamera legen','KAMERA',P)
  return m
 }

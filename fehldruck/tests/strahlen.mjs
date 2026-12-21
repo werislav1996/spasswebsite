@@ -13,7 +13,7 @@ for(const op of [null,...Object.keys(editions)]){
  stand(s,s.p.x,s.p.y,s.p.z)
  for(let j=0;j<4000;j++){
   s.t=rnd()*18
-  s.cartProgress=rnd();s.shuntTime=s.t;s.hoist=rnd()
+  s.cartProgress=rnd();s.shuntTime=s.t;s.kranZeit=2.3*rnd()
   s.lineTime=rnd()*(m?.delivery?.duration||46/.78)
   const b=j%2&&bodies?.length?obstacle(s,bodies[Math.floor(rnd()*bodies.length)]):null
   const p=b?{x:b.x+(rnd()-.5)*(b.w+7),z:b.z+(rnd()-.5)*(b.d+7),y:b.y+rnd()*2}:

@@ -55,7 +55,7 @@ for(const id of ['depot','port','tunnel','vault']){
  assert(mobile.length)
  const fixed=m.solids.filter(v=>!mobile.includes(v)&&!v.dynamic)
  for(let i=0;i<=400;i++){
-  s.lineTime=i/400*(m.delivery?.duration||46/.78);s.hoist=i/400
+  s.lineTime=i/400*(m.delivery?.duration||46/.78);s.kranZeit=2.3*i/400
   for(const b of mobile){
    const body=obstacle(s,b)
    if(!body)continue
@@ -156,37 +156,21 @@ for(const [op,m] of Object.entries(editions)){
  near(end.x,54);near(end.z,18);near(end.yaw,0)
 }
 {
- // Eine Wache kann während eines abgebrochenen Hubs unter das Joch laufen.
- for(const [x,z,dir] of [[48,72.1,1],[71,75.3,-1]]){
-  const s=newGame(false,'port'),guard=s.enemies[22],hp=guard.hp
-  Object.assign(guard,{x,y:0,z})
-  Object.assign(s,{mode:'crane',hoist:.5,energy:75})
-  for(let j=0;j<280&&s.hoist>0&&s.hoist<1;j++){
-   assert(stand(s,guard.x,0,z,.33))
-   const before=guard.x
-   step(s,{drag:dir},1/120)
-   assert(Math.abs(guard.x-before)<.023)
-  }
-  assert(stand(s,guard.x,0,z,.33))
-  assert.equal(s.hoist,dir>0?1:0);assert.equal(guard.hp,hp);assert.equal(s.energy,75)
- }
-}
-{
- const s={op:'port',flags:{radio:true},actionAt:{radio:0},t:7}
+ const s={op:'port',flags:{},t:7}
  for(const b of editions.port.solids.filter(b=>b.dynamic==='freight')){
-  let swing=0
+  let y=9
   for(let i=0;i<=100;i++){
-   s.hoist=i/100
+   s.kranZeit=2.3*i/100
    const q=obstacle(s,b)
-   assert(q.low>=0&&q.low<=9)
-   if(i===0){near(q.x,71);near(q.low,0)}
-   if(i===50){near(q.low,9);near(q.x,59.5)}
-   if(i===100){near(q.x,48);near(q.low,0)}
-   swing=Math.max(swing,Math.abs(q.x-b.x))
+   near(q.x,48);near(q.z,b.z)
+   assert(q.low>=0&&q.low<=y)
+   if(!i)near(q.low,9)
+   y=q.low
    for(const support of editions.port.solids.filter(o=>o.kind==='gantry'))assert.ok(q.left>support.right||q.right<support.left||q.front<support.back||q.back>support.front)
   }
-  near(swing,23)
+  near(y,0)
  }
+ delete s.kranZeit;s.flags.radio=true;s.actionAt={radio:0}
  near(boatPose(s,0).x,100);near(boatPose(s,0).z,86);assert.ok(boatPose(s,1).z<55)
 }
 {
@@ -202,4 +186,4 @@ for(const [op,m] of Object.entries(editions)){
  assert.equal(segments.size,tubePath.length-1)
  near(prev.x,47);near(prev.y,8.55);near(prev.z,50)
 }
-console.log('Lift, Türen, Stromabnehmer, Rangierfahrt, Doppelhub, Boot und Kapsel geprüft.')
+console.log('Lift, Türen, Stromabnehmer, Rangierfahrt, Senkrechtfall, Boot und Kapsel geprüft.')

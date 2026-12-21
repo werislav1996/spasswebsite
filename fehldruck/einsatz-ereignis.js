@@ -5,11 +5,6 @@ const smooth=v=>{const q=clamp(v);return q*q*(3-2*q)}
 export const POST_ENDE=11.3
 export const postBahnX=s=>-8+63*clamp(((s.postFahrt??0)-2.3)/9)
 export const bankTor=(s,i)=>s.bankTore?.[i]??0
-export function pendel(s){
- const a=Math.max(0,(s.seilZeit??0)-1.65)
- const v=smooth(a/1.8)*(1-smooth((s.hoist??0)/.24))
- return {dx:1.42*Math.sin(a*1.52)*v,dy:(1.25+1.08*Math.cos(a*1.52))*v}
-}
 export function kunde(s,i){
  const a=s.toreAb==null?0:Math.max(0,s.t-s.toreAb-i*.19)
  const x=69+i*2.25,z=79.36+Math.sin(i*2.3)*.54

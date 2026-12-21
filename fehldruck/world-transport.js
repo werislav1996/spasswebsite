@@ -1,5 +1,5 @@
-import {pendel} from './einsatz-ereignis.js'
-import {tramPose,boatPose,extraPose} from './extras.js'
+import {portal,kranKamera} from './world-kran.js'
+import {tramPose,boatPose} from './extras.js'
 import {portrait} from './world-acting.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {cut,ease,progress,lens} from './world-night.js'
@@ -10,7 +10,9 @@ const T=globalThis.THREE,P=Math.PI,R=P/2,gold=0xf2ad43,blue=0x23577b,sea=0x25464
 export function tramway(k,m,moving){
  const {box,cyl,sign,shade,wire,flat,halo,begin,end}=k
  for(const x of [10,25,40,54,69,84]){
-  const z=m.solids.find(b=>b.track===x).centre,high=[10,84].includes(x)?6.7:4.56
+  // Fahrdraht und Stromabnehmer unterqueren alle Stege, auch den neuen Oststeg.
+  const z=m.solids.find(b=>b.track===x).centre
+  const high=m.decks.some(([a,b,,,y])=>x>=a&&x<=b&&y===5)?4.56:6.7
   const car=begin(x,0,z);car.name='tram-'+x
   shade(x,0,z,4.74,24.6)
   box(x,.057,z,3.53,.11,23.73,slate,7)
@@ -131,14 +133,13 @@ export function tramway(k,m,moving){
    arc.visible=v.spark>.025;arc.scale.setScalar(.11+v.spark*(options?.flash?.34:1.31))
    arc.rotation.y=s.t*6+u*42
   })
-  if(x!==54)wire(x,high,0,x,high,88,.051,black)
+  wire(x,high,0,x,high,88,.051,black)
   for(let j=1;j<87;j+=1.16){
    box(x,.014,j,2.88,.025,.213,charcoal)
    for(const a of [-1,1])box(x+.82*a,.046,j,.28,.075,.219,steel)
   }
   for(const a of [-1,1])box(x+.82*a,.058,44,.109,.076,88,slate)
  }
- wire(54,4.56,0,54,4.56,88,.051,black)
  for(const j of [-1,1]){
   flat(54+j*3.88,.02,17,3.12,21,0xa6a5a0,3)
   flat(54+j*2.52,.036,17,.19,21,gold,11)
@@ -283,7 +284,7 @@ function ferry(k,moving,images){
   const f=ease((u-.172)/.239),land=ease((f-.396)/.604),walk=Math.sin(f*P)
   const arc=Math.sin(3*P*f),step=arc*.475*walk
   martin.visible=u>.123
-  martin.position.set(-3.95+f*3.74,1.611-1.533*land-(1-land)*p.y+Math.sin(land*P)*.136+.05*walk*Math.abs(arc),2.89-f*.358)
+  martin.position.set(-3.95+f*3.74,.889-.811*land-(1-land)*p.y+Math.sin(land*P)*.136+.05*walk*Math.abs(arc),2.89-f*.358)
   martin.rotation.y=1.53-1.12*ease((u-.268)/.124)-3.08*ease((u-.411)/.193)
   faceM.rotation.set(.12*walk,-.296*Math.sin(6.4*u),.057*arc)
   for(const [thigh,leg,shoulder,wrist,j] of stride){
@@ -302,7 +303,7 @@ function ferry(k,moving,images){
   }
   for(const [g,j,i] of wake){
    const age=(t*1.61+i*.213)%1
-   g.visible=u>.233||s.flags.radio&&t-(s.actionAt?.radio??-10)<5
+   g.visible=u>.233||p.z>68&&p.z<86&&u===0
    g.position.set(j*(1.17+age*3.8),-.52+Math.sin(i+t*4)*.061,4.4+age*10)
    g.scale.setScalar(.13+1.25*Math.sin(age*P))
   }
@@ -338,78 +339,29 @@ function river(root,moving){
  moving.push((s,_,u)=>uniforms.clock.value=s.t+u*8)
 }
 export function harbour(root,k,m,moving,images){
- const {box,wire,cyl,sign,begin,end,flat,halo}=k
+ const {box,wire,cyl,flat,halo}=k
  river(root,moving);ferry(k,moving,images)
+ // Das gegenüberliegende Ufer liegt hinter Dianas Fahrwasser.
+ box(122,-.53,46,20,2.3,139,slate,4)
+ box(112,.7,46,.62,.24,139,steel)
+ for(let z=2;z<112;z+=5.5){
+  cyl(112.2,1.35,z,.093,1.18,.093,charcoal)
+  wire(112.2,1.801,z,112.2,1.801,z+5.5,.065,charcoal)
+  halo(111.61,-.033,z,1.04,1.04,1.04,black,0,0,R)
+ }
  box(29.5,-1.17,45,59,2.34,90,steel,4)
  box(80.5,-.24,88.8,31,.46,2.4,steel,6)
  for(const z of [17,41,72]){
   box(62,-.13,z,6,.26,6,steel,7)
   for(const i of [-1,1])box(62,.053,z+i*2.924,6,.126,.129,gold,11)
  }
- // Beide Anschlagpunkte sitzen auf derselben quer fahrenden Laufkatze.
- const loads=m.solids.filter(o=>o.kind==='freight')
- for(const z of [70,79]){
-  box(59.5,14.33,z,32,.91,.82,gold,11)
-  for(const x of [44,75]){
-   box(x,7,z,.78,14,.77,gold,11)
-   wire(x,10.72,z,x+(x<60?3:-3),14.12,z,.41,gold,'beam')
-  }
- }
- const trolley=begin(71,13.6,73.7)
- box(71,13.84,74.5,3.96,.52,9.6,slate,6)
- for(const a of [-1,1])cyl(71+a*1.25,13.57,73.7,.55,6.4,.55,black,0,R)
- end()
- moving.push(s=>trolley.position.x=71+extraPose(s,loads[0]).dx-pendel(s).dx)
- for(const b of loads){
-  const {x,y,z,w,h,d,serial}=b
-  const load=begin(x,0,z);load.name='cargo-'+serial
-  box(x,y,z,w,h,d,ox,6)
-  for(const i of [-1,1]){
-   box(x+i*1.25,y,z,.162,h+.04,d+.061,black)
-   box(x,y+h*.48*i,z,w+.07,.14,d+.096,0x89532f)
-   sign(serial,x,y,z+i*1.535,1.8,1.47,i<0?P:0,black,paper)
-   sign('R  /  '+serial,x+i*1.766,y,z,2.12,1.085,i*R,white,black)
-   // An beiden Gebinden hängt das Gegenstück der Zollplombe im Frachtbüro.
-   const a=x+i*1.793
-   wire(a,y+.97,z+.608,a,y+.658,z+.842,.045,steel)
-   cyl(a,y+.632,z+.842,.258,.052,.258,red,0,0,0,R)
-   sign('ZH',a+i*.028,y+.629,z+.842,.21,.108,i*R,paper,red)
-   sign('DRUCKPLATTEN',a,y-.817,z,2.537,.287,i*R,black,gold)
-   for(const j of [-1,1])wire(x+1.25*i,h+.471,z,x+1.25*i,h,z+j*1.51,.074,steel)
-  }
-  box(x,h+.485,z,3.34,.217,.428,gold,11)
-  end()
-  const ropes=begin(x,13.55,z)
-  for(const i of [-1,1])for(const j of [-1,1])wire(x+1.25*i,h+.481,z+j*.07,x+1.25*i,13.55,z+j*.07,.071,black)
-  end()
-  const length=13.55-h-.481
-  moving.push(s=>{
-   const {dx,dy,dz}=extraPose(s,b)
-   load.position.set(x+dx,dy,z+dz)
-   // Scherung bewegt den unteren Seilendpunkt horizontal ohne die
-   // Trommel oben vom Träger zu lösen.
-   ropes.matrixAutoUpdate=false
-   const swing=pendel(s).dx
-   ropes.matrix.set(1,-swing/length,0,x+dx-swing,0,1-dy/length,0,13.55,0,-dz/length,1,z,0,0,0,1)
-   ropes.matrixWorldNeedsUpdate=true
-  })
- }
- sign('K 04    /    DOPPELHUB',63,14.23,46.77,12,.83,0,black,gold)
- for(const j of [-1,1]){
-  const turn=begin(53+j*.78,1.22,5)
-  cyl(53+j*.78,1.22,5,.76,.57,.76,black,0,0,0,R)
-  for(let t=0;t<5;t++)box(53+j*.78,1.22,5,.609,.041,.73,steel,0,t*P/5)
-  end();moving.push(s=>turn.rotation.x=-(s.hoist||0)*22)
- }
- // Deutlicher Einstiegssteg, an dem das Boot erst nach dem Funkspruch anlegt.
- for(let i=0;i<6;i++)box(96.44+i*.226,1.51-i*.244,86,.46,.11,2.18,steel,7,0,0,0)
- box(96,1.548,86,1.38,.18,2.18,gold,11)
+ portal(root,k,m,moving)
+ // Diana legt nach der Freigabe am kurzen Einstiegssteg an.
+ for(let i=0;i<6;i++)box(96.44+i*.226,.804-i*.137,86,.46,.11,2.18,steel,7,0,0,0)
+ box(96,.79,86,1.38,.18,2.18,gold,11)
  return {
-  crane(cam,s){
-   const q=extraPose(s,loads[0]),x=71+q.dx,z=73.7+q.dz
-   lens(cam,[x-6.3,6.2+q.dy*.63,z-11.4],[x,1.87+q.dy,z])
-  },
-  finale(cam,s,u){
+  crane:kranKamera,
+  finale(cam,s,u,options){
    const b=boatPose(s,u)
    if(u<.21){
     const t=ease(u/.21)
@@ -417,9 +369,13 @@ export function harbour(root,k,m,moving,images){
    }else if(u<.477){
     const t=ease((u-.21)/.267)
     lens(cam,[b.x+1.88-t*1.92,b.y+2.92-t*.418,b.z+5.58-t*.43],[b.x-2.57+2.09*t,b.y+2.44-1.08*t,b.z+2.35])
+   }else if(u<.717){
+    const t=options?.motion?0:ease((u-.477)/.24)
+    lens(cam,[b.x+4+t*4,b.y+3.5+t*6.6,b.z+9.3+5*t],[b.x,b.y+1,b.z-1.47])
    }else{
-    const t=ease((u-.477)/.523),a=t*1.57
-    lens(cam,[b.x+Math.sin(a)*(3+6*t),b.y+3.5+t*11.6,b.z+9.3+5.5*t],[b.x-t*5,b.y+.93+t*1.31,b.z-1.47])
+    // Das Boot verlässt den Frachter. Beide Gebinde bleiben links auf dem Kai.
+    lens(cam,[74,27,102],[73,1,70])
+    cam.fov=Math.atan(Math.max(.57,1.04/cam.aspect))*360/P
    }
   }
  }

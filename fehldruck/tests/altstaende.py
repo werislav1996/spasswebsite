@@ -7,10 +7,11 @@ import argparse
 from tempfile import TemporaryDirectory
 
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--main',action='store_true',help='Nur den letzten Stand vor der Umstellung prüfen.')
+parser.add_argument('--main',action='store_true',help='Nur die letzten Stände vor Werksschutz und Ausbau prüfen.')
 parser.add_argument('--side',action='store_true',help='Nur Einsätze und Zweite Schicht prüfen.')
-parser.add_argument('--schicht',action='store_true',help='Nur die drei Generationen der Zweiten Schicht prüfen.')
+parser.add_argument('--schicht',action='store_true',help='Nur die vier Generationen der Zweiten Schicht prüfen.')
 args=parser.parse_args()
+VOR_AUSBAU='18cd5fd2912d5d2a5690ef297d275b13b02ef940'
 MAIN='19b7547c0e8ef783c89559ee5edd7c4b3e2e1abd'
 FOKUS='c0d761e84e012e0ebea56178a9645d887dc21f84'
 VOR_FOKUS='ac20615a3bc215889270a9673967c6e9dbf7724d'
@@ -20,6 +21,7 @@ PHASE4='79e31203da433a6a3903e48e17386c7167f3f244'
 PHASE5='9ec421ea2aef857556b6bb6162ee24b17b975d8a'
 PHASE6='b3bf9b69085a29c5d123988a6210b614f531c864'
 VERSIONS=[
+    (VOR_AUSBAU,['direkt','leise','erkunden','einsatz']),
     (MAIN,['direkt','leise','erkunden','einsatz']),
     (FOKUS,['direkt','leise','erkunden','einsatz']),
     (VOR_FOKUS,['direkt','leise','erkunden','einsatz']),
@@ -34,22 +36,59 @@ VERSIONS=[
 ]
 # Ein fehlender Commit ist eine Lücke des lokalen Klons. Das Laden eines
 # existierenden Stands wird davon unabhängig geprüft.
-SCHICHT=[MAIN,FOKUS,VOR_FOKUS]
+SCHICHT=[VOR_AUSBAU,MAIN,FOKUS,VOR_FOKUS]
 SIDE_VERSIONS=[*SCHICHT,'bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4,PHASE5,PHASE6]
-if args.main:wanted=[MAIN]
+if args.main:wanted=[VOR_AUSBAU,MAIN]
 elif args.schicht:wanted=SCHICHT
 else:wanted=list(dict.fromkeys(SIDE_VERSIONS+([] if args.side else [c for c,_ in VERSIONS])))
 missing=[c for c in wanted if subprocess.run(['git','cat-file','-e',c+':fehldruck/mission.js'],cwd=GAME.parent,stderr=subprocess.DEVNULL).returncode]
 if missing:print("Git-Historie fehlt, Migration dieser Stände nicht geprüft.",*missing,flush=True)
 
 GUARDS="""
+import {newGame as dienstbeginn} from 'GAME/mission.js'
+const versetzt=old=>old.op==='hotel'&&!old.seefluegel||old.op==='zug'&&!old.wagenplan
+function pruefeGrundriss(old,s){
+ const a=old.p,b=s.p
+ if(!versetzt(old))return assert.deepEqual(b,a)
+ // Nur der Standort wechselt. Gesundheit, Haltung und Blick bleiben gleich.
+ const rest=({x,y,z,...p})=>p
+ assert.deepEqual(rest(b),rest(a))
+ assert(stand(s,b.x,b.y,b.z,.32,1.74))
+ if(s.op==='hotel'){
+  assert.equal(s.seefluegel,1)
+  // ac20615 sicherte Abschnitt 4 noch am Seebalkon vor der Dachtreppe.
+  assert.equal(b.y,a.y>9.7?10:a.y)
+  if(s.stage===4&&a.y===5)assert(b.z>=39.7&&b.z<43)
+  if(s.stage===1)assert(b.z<10)
+  if(s.stage===2)assert(Math.hypot(b.x-24,b.z-25.6)<1.6)
+  if(s.stage===3)assert(b.z>=28&&b.z<=42)
+ }else{
+  assert.equal(s.wagenplan,1)
+  assert.equal(b.y,a.y===5?3.2:0)
+  const marken=[[0,0],[12,19],[27,81],[60,151],[82,192],[90,202]]
+  const i=marken.findIndex(([z],i)=>i&&z>=a.z)
+  const [z0,v0]=marken[i-1],[z1,v1]=marken[i]
+  const z=a.y===5?32+(a.z-26)*134/15:v0+(a.z-z0)*(v1-v0)/(z1-z0)
+  assert(Math.abs(b.z-z)<=5.601)
+  assert.equal(a.z>82,b.z>192)
+ }
+}
 function pruefeAltdienst(old,s){
+ const plan=versetzt(old)&&dienstbeginn(false,s.op,s.schutzplan)
+
  assert.equal(s.enemies.length,old.enemies.length)
  for(const [i,before] of old.enemies.entries()){
   const e=s.enemies[i]
-  for(const k of ['id','kind','hp','resigned','escaped','disarmed','assisting','rescuedBy','rearm','home','shield'])
+  for(const k of ['id','kind','hp','resigned','escaped','disarmed','assisting','rescuedBy','rearm','shield'])
    assert.deepEqual(e[k],before[k],(s.op||'Werk')+' / '+i+' / '+k)
   if(before.hp===0)assert.equal(e.state,before.state)
+  if(plan){
+   assert.deepEqual(e.home,plan.enemies[i].home)
+   assert.equal(e.slot,plan.enemies[i].slot)
+   assert(stand(s,e.x,e.y,e.z,.31,e.hp>0?1.71:.51),JSON.stringify([s.op,i,e.x,e.y,e.z]))
+   continue
+  }
+  assert.deepEqual(e.home,before.home)
   assert.equal(e.y,before.y)
   if(e.x!==before.x||e.z!==before.z){
    if(!s.op&&before.kind==='boss'&&!old.flags?.swap&&before.hp===300&&before.x===51&&before.y===5&&before.z===38){
@@ -137,7 +176,7 @@ Object.defineProperty(globalThis,'localStorage',{value:{
  setItem(k,v){memory.set(k,v);if(k.includes('.mission.'))history.push([k,v])},
  getItem(k){return memory.get(k)??null}
 }})
-const vorWachdienst=process.argv.includes('--vorWachdienst')
+const vierzigplus=process.argv.includes('--vierzigplus')
 const shift=process.argv.includes('--schicht')
 const ops=shift?['bahnhof','hotel','server','zug','sturm','villa']:Object.keys(editions)
 for(const op of ops)original(start(false,op))
@@ -152,15 +191,17 @@ for(const [key,value] of history){
  if(!s){failed.push([old.op,old.stage,old.p.x,old.p.y,old.p.z]);continue}
  pruefeAltdienst(old,s)
  if(shift){
-  assert.equal(s.schutzplan,1)
-  assert.equal(s.umgestellt,true)
+  assert.equal(s.schutzplan,old.schutzplan??1)
+  if(!old.schutzplan)assert.equal(s.umgestellt,true)
   for(const [i,e] of s.enemies.entries()){
-   assert.equal(e.slot,i);assert(e.posten.startsWith(old.op+'/'))
+   assert.equal(e.slot,old.enemies[i].slot??i);assert(e.posten.startsWith(old.op+'/'))
+   if(old.enemies[i].posten)assert.equal(e.posten,old.enemies[i].posten)
    assert.equal(e.ko,old.enemies[i].ko)
    assert.deepEqual(e.drop?.gun,old.enemies[i].drop?.gun)
   }
  }
- for(const k of ['stage','checkpoint','t','p','stats'])assert.deepEqual(s[k],old[k])
+ pruefeGrundriss(old,s)
+ for(const k of ['stage','checkpoint','t','stats'])assert.deepEqual(s[k],old[k])
  for(const k of ['lift','riding','crane','duplicate','hotelLift','buchwand','emilWeg','laraWeg','presseWeg','secret'])
   assert.equal(s.flags[k],old.flags[k],old.op+' / '+k)
  assert.equal(s.energy,old.energy??200);assert.equal(s.focusUsed,old.focusUsed??false)
@@ -202,7 +243,7 @@ assert.deepEqual(stages,realStages)
 for(const id of ops)assert(stages.has(id+'1')&&[2,3,4].some(i=>stages.has(id+i)),id+' / Start und Spielfortschritt')
 if(history.some(([,v])=>JSON.parse(v).energy!==undefined)){
  assert.equal(stages.size,shift?24:19)
- assert.equal(history.length,shift?(vorWachdienst?43:39):35)
+ assert.equal(history.length,shift?(vierzigplus?43:39):35)
 }else assert.equal(stages.size,ops.length*4)
 console.log(route+' – alle '+stages.size+' Abschnitte aus '+history.length+' alten Sicherungen geladen und fortgesetzt.')
 """
@@ -218,5 +259,5 @@ for commit in SIDE_VERSIONS:
             subprocess.run(['node','vergleich.mjs'],cwd=target,check=True)
         if commit in SCHICHT:
             print('Zweite Schicht aus',commit[:7],flush=True)
-            subprocess.run(['node','vergleich.mjs','--schicht']+(['--vorWachdienst'] if commit==MAIN else []),cwd=target,check=True)
+            subprocess.run(['node','vergleich.mjs','--schicht']+(['--vierzigplus'] if commit in (MAIN,VOR_AUSBAU) else []),cwd=target,check=True)
 if missing:raise SystemExit('Unvollständige Git-Historie. Die übrigen Stände bestanden.')

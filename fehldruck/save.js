@@ -12,6 +12,9 @@ import {additions} from './beute.js'
 import {newGame} from './mission.js'
 import {editions} from './extras.js'
 import {LIFT} from './assignments.js'
+import {alterZug} from './zug-bestand.js'
+import {bahn} from './gueterzug.js'
+import {alterSeefluegel} from './schicht-bestand.js'
 import {schichtFortschritt} from './schicht-weg.js'
 import {GUNS,resetTrigger,VARIANTS,loads} from './weapons.js'
 import {floorAt,breakables,solids} from './layout.js'
@@ -25,15 +28,19 @@ const between=(x,min,max)=>finite(x)&&x>=min&&x<=max
 const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
-const xyz=p=>record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&between(p.z,-5,95)
+const raum=s=>p=>record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&
+  between(p.z,-5,s?.op==='zug'&&s.wagenplan===1&&between(p.x,-5,bahn.breite+5)?bahn.ende+3:s?.op==='port'&&between(p.x,0,59)?99:!s?.op&&between(p.x,2,43)?98:95)
 // Das Schichtmodul prüft den Weg zusätzlich gegen Trennzeit und Beschleunigung.
-// Nur der abgetrennte Postwagen trägt Tote und abgelegte Waffen über z=95.
+// Nur Tote und abgelegte Waffen fahren hinter der Kupplung weiter.
 function lage(s,e,p){
-  return xyz(p)||s.op==='zug'&&s.flags?.wagenAb===true&&between(s.wagenWeg,0,46)&&
-    (p===e.drop||e.hp===0&&!e.ko&&e.state==='dead')&&record(p)&&between(p.x,0,12)&&between(p.y,-.5,5.5)&&
-    between(p.z,82+s.wagenWeg-1e-6,90+s.wagenWeg+1e-6)
+  if(s.op!=='zug')return raum(s)(p)
+  if(!record(p)||!between(p.x,0,bahn.breite)||!between(p.y,-.5,5.5))return false
+  if(!s.flags?.wagenAb)return between(p.z,0,bahn.ende)
+  if(between(p.z,0,bahn.kupplung))return true
+  return between(s.wagenWeg,0,46)&&(p===e.drop||e.hp===0&&!e.ko&&e.state==='dead')&&
+    between(p.z,bahn.kupplung+s.wagenWeg-1e-6,bahn.ende+s.wagenWeg+1e-6)
 }
-function bolt(p){
+function bolt(p,xyz){
   if(!xyz(p))return false
   const n=[p.nx,p.ny,p.nz]
   if(!n.every(v=>v==null)&&(!n.every(v=>[-1,0,1].includes(v))||n.reduce((a,v)=>a+Math.abs(v),0)!==1))return false
@@ -123,14 +130,23 @@ function inventory(s,initial){
 }
 const states=['patrol','suspect','inspect','report','combat','search','return','ko','dead','flee']
 function enemy(e,i,initial,s){
+  const xyz=raum(s)
   const spawn=initial.enemies[i]
   if(!spawn||!record(e)||e.slot!==spawn.slot||e.posten!==spawn.posten)return false
+  if(e.verschüttet!=null||e.quetschZeit!=null){
+   if(s.op!=='port'||!s.flags?.crane||e.verschüttet!==true||e.hp!==0||e.ko||
+      !between(e.quetschZeit,.22,1.59)||s.kranTreffer==null)return false
+  }
+  if(e.kaiRuf!=null&&(s.op!=='port'||![2,23].includes(i)||e.kaiRuf!==true))return false
+  if(e.kaiZiel!=null&&(!e.kaiRuf||!xyz(e.kaiZiel)||e.kaiZiel.x!==45||e.kaiZiel.y!==0||e.kaiZiel.z!==(i===2?72.1:75.3)))return false
   const weg=auftrag(initial,spawn)[4]
   if(e.halt!=null&&(!weg||!integer(e.halt,weg.length))||
     e.wartet!=null&&!finite(e.wartet)||e.kehre!=null&&!finite(e.kehre))return false
+  // Historische Hafenposten bleiben am überlieferten Dienstort.
+  const altKai=s.op==='port'&&((i===2&&e.home?.x===35&&e.home.z===79)||(i===23&&e.home?.x===57&&e.home.z===81))&&e.home.y===0
   if(!shape(e,spawn)||!lage(s,e,e)||e.kind!==spawn.kind||(e.group!==spawn.group&&!(initial.op==='depot'&&spawn.trigger==='signal'&&e.group===3))||e.id!==i||
      !states.includes(e.state)||!between(e.hp,0,spawn.hp)||!xyz(e.home)||
-     !['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
+     !altKai&&!['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
   const other=q=>integer(q,initial.enemies.length-1)
   if(e.fetch!=null&&(!other(e.fetch.from)||!finite(e.fetch.until)||e.fetch.grab!=null&&!finite(e.fetch.grab))||
      e.support!=null&&(!other(e.support.id)||!xyz(e.support)||!finite(e.support.until))||
@@ -186,6 +202,7 @@ function progress(s){
 const parts=new Map(breakables.map(b=>[b.damageId,b]))
 const materials=new Set([...solids.map(b=>b.mat),'concrete','wet'])
 function surroundings(s){
+  const xyz=raum(s)
   const map=editions[s.op]
   const fixtures=map?new Map(map.breakables.map(b=>[b.damageId,b])):parts
   const surfaces=map?new Set([...materials,...map.solids.map(b=>b.mat)]):materials
@@ -253,6 +270,11 @@ function assignmentProgress(s,m){
   if(op==='depot'&&(f.tram||f.signal)||op==='tunnel'&&f.sendTube||op==='vault'&&f.publish)return false
   if(op==='port'&&(f.boat||!!f.crane!==(stage===4)||!!f.radio!==!!f.crane||
       s.hoist!=null&&!between(s.hoist,0,1)||f.crane&&s.hoist!==1))return false
+  if(op==='port'){
+   if(s.kranZeit!=null||s.kranWeiter!=null||s.kranBild!=null)return false
+   if(s.kranTreffer!=null&&(!f.crane||!integer(s.kranTreffer,s.enemies.length)||s.enemies.filter(e=>e.verschüttet).length!==s.kranTreffer))return false
+   if(!f.crane){delete s.hoist;delete s.hoistAt;delete s.unlocked}
+  }
   if(s.cartProgress!=null&&!between(s.cartProgress,0,1)||s.cartTarget!=null&&![0,1].includes(s.cartTarget)||
      s.cartHeld!=null&&!bool(s.cartHeld)||s.ventReady!=null&&!between(s.ventReady,0,s.t+14.001))return false
   if(s.shuntTime!=null&&!between(s.shuntTime,0,s.t+.001))return false
@@ -263,8 +285,14 @@ export function restore(raw,op=null){
   let s
   try{s=JSON.parse(raw)}catch{return null}
   if(!record(s)||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
+  // Abgebrochene manuelle Bedienung vor dem Umbau. Der Ort des alten
+  // Pults bleibt als begehbarer Teil der Kranbrücke erhalten. Die neue
+  // Zwischensequenz selbst erzeugt grundsätzlich keinen Zwischenstand.
+  if(op==='port'&&s.mode==='crane'&&s.kranZeit==null&&s.kranTreffer==null&&
+     s.stage===3&&!s.flags?.crane&&between(s.hoist,0,1)&&s.hoist<1)s.mode='play'
   // Bei alten Fortschritten gelten die damaligen Waffen und die frühere
   // Startposition des Wagens. Ein Neubeginn verwendet den neuen Dienstplan.
+  const xyz=raum(s)
   if(s.armory===undefined)s.armory=4
   if(s.energy===undefined)s.energy=FOKUS.max
   if(s.focusUsed===undefined)s.focusUsed=false
@@ -296,6 +324,8 @@ export function restore(raw,op=null){
     }
    }
   }
+  if(op==='hotel'&&!alterSeefluegel(s,initial))return null
+  if(op==='zug'?!alterZug(s,initial):s.wagenplan!=null)return null
   if(s.armory===4)for(const key of [...additions,'bonus5'])delete initial.items[key]
   // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten
   // Laden eines 5er-Stands tauchen neue, noch unberührte Fundorte auf.
@@ -320,7 +350,7 @@ export function restore(raw,op=null){
   if(s.placements!=null&&(!record(s.placements)||!Object.entries(s.placements).every(([k,q])=>
     ['bottle','bottle2','chair','ashtray'].includes(k)&&!s.flags[k]&&xyz(q)&&integer(q.durability,4))))return null
   restoreGate(s)
-  if(!list(s.bolts,12,bolt)||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
+  if(!list(s.bolts,12,b=>bolt(b,xyz))||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
      !list(s.projectiles,24,q=>xyz(q)&&[q.vx,q.vy,q.vz,q.born].every(finite)&&
       ['grenade','bow','bottle','ashtray','nail','rivet','guardGrenade'].includes(q.item)))return null
   if(s.pose&&(!record(s.pose)||!finite(s.pose.start)||!between(s.pose.duration,.05,4)))return null

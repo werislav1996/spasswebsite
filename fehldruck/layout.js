@@ -1,3 +1,4 @@
+import {anbau} from './werksausbau.js'
 import {editions} from './extras.js'
 // Meter. X nach Osten, Z nach Süden. Höhe der Interaktionspunkte ab Werkboden.
 export const spots = {
@@ -87,7 +88,7 @@ export function gateLift(s,name) {
   }
   if(name==='entry'&&s.flags.remoteEntry)return ease((s.t-s.remoteEntryAt)/.95);
   if(name==='staff')return s.flags.staff?ease((s.t-(s.crew?.gateAt??-2))/1.12):0;
-  if(name==='crane')return s.hoist??(s.flags.crane?ease((s.t-s.hoistAt)/5):0);
+  if(name==='crane')return s.hoist??(s.flags.crane?1:0);
   if(name==='lift')return s.flags.lift?ease((s.t-s.openAt)/.94):0;
   if(!s.flags[name])return 0;
   const start=name==='entry'?s.entryAt:name==='plate'?s.plateAt:name==='lock'?s.unlockedAt:
@@ -102,15 +103,17 @@ export const ramps = [
   [26,28,26,30,'x',0,1], [16,28,.76,3.51,'x',0,5],
 ];
 export const decks = [
+  [100,115,12,32,5],[100,115,32,46,5],
   [28,33.7,.4,4,5], [29.85,32.35,4,6,5], [24,33,6,10,5], [29,33,10,16,5], [29,64,16,20,5], [28,33,26,30,1],
   [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5], [51.9,57,32,36,5],
 ];
+import {bahn} from './gueterzug.js'
 export function floorAt(x,z,y=0,s) {
   if(s?.op){
     const map=editions[s.op];
-    if(s.op==='zug'&&s.flags?.wagenAb&&z>82){
+    if(s.op==='zug'&&s.flags?.wagenAb&&z>bahn.kupplung){
       const versatz=s.wagenWeg||0
-      return x>=0&&x<=map.width&&z>=82+versatz&&z<=map.depth+versatz?0:-50
+      return x>=0&&x<=map.width&&z>=bahn.kupplung+versatz&&z<=map.depth+versatz?0:-50
     }
     if(s.op==='sturm'&&x>33&&x<42&&y>=4.36&&Math.abs(z-12-(s.stegVersatz||0))<=2)return 5
     if(x<0||x>map.width||z<0||z>map.depth)return -50;
@@ -128,7 +131,11 @@ export function floorAt(x,z,y=0,s) {
     return floor;
   }
   // Nur die Anbauten verschieben die bisherige Werkgrenze.
-  if(x>=100&&x<=115&&z>=46&&z<=66)return 0;
+  if(x>=100&&x<=115){
+    if(z>=32&&z<=66)return 0;
+    if(z>=12&&z<32)return 5;
+  }
+  if(x>=2&&x<=43&&z>=84&&z<=98)return 0;
   const west=x>=.4&&x<4&&z>=40&&z<=64.5
   const north=z>=.4&&z<4&&x>=6&&x<=33.7
   if(!west&&!north&&(z<4||z>84||x<0||x>104||(z<66&&(x<4||x>100))))return -50;
@@ -190,7 +197,7 @@ function windowRun(key,a,b,at,wide,y,h,count,frost=false){
 const stack=(x,z,w,h,d)=>prop('stack','paper',x,z,w,h,d);
 
 // Strasse, Kiosk, Hof, Loge.
-east(0,104,84,0,2.2,'wire');
+anbau({east,south,door,prop,desk,bobbin,windowRun})
 south(66,76,0,0,2.2,'wire'); south(82,84,0,0,2.2,'wire'); south(76,82,0,0,2.2,'gate',.22,'started'); south(66,84,104,0,2.2,'wire');
 east(0,14,66,0,3.5,'wire'); east(25,34,66,0,3.5,'wire');
 east(14,25,66,5.3,1.23,'lintel');
@@ -203,17 +210,17 @@ east(100,101,66,0,3.5,'plaster');door(east,101,103.5,66,0,2.61,3.5,'staff');east
 // Alte Botenkammer mit niedriger Aktenrutsche. Die zweite Öffnung ist
 // auch aus dem Hof nur geduckt begehbar. Beide Wege bleiben freiwillig.
 south(4,42.6,4);south(42.6,44.5,4,1.34,8.66,'lintel');south(44.5,59.9,4)
-south(59.9,62.1,4,2.48,7.52,'lintel');south(62.1,66,4);south(4,51.7,100);door(south,51.7,54.1,100,0,2.65,10)
+south(59.9,62.1,4,2.48,7.52,'lintel');south(62.1,66,4);door(south,51.7,54.1,100,0,2.65,10)
 south(54.1,60.5,100);door(south,60.5,62.9,100,0,2.65,10);south(62.9,66,100)
 // Personalanbau, Ostseite. Alle Tischplatten und Kabinen sind echte Deckung.
-east(100,115,46,0,3.5,'plaster');south(46,66,115,0,3.5,'plaster')
+south(46,66,115,0,3.5,'plaster')
 for(const z of [51,55,60])east(104,115,z,0,3.5,'partition',.18)
 for(const [a,b,m] of [[46,51,49],[51,55,53],[55,60,57.4],[60,66,62.6]]){
  south(a,m-.93,104,0,3.5,'plaster',.18);door(south,m-.93,m+.93,104,0,2.43,3.5)
  south(m+.93,b,104,0,3.5,'plaster',.18)
 }
 for(const [x,z,w,h,d,mat] of [
- [109.9,47.02,8.2,.94,1.1,'wood'],[114.23,49.1,.86,2.24,3.1,'metal'],
+ [110.3,47.02,7.4,.94,1.1,'wood'],[114.23,49.1,.86,2.24,3.1,'metal'],
  [107.38,51.65,4.2,.87,.86,'tile'],[109.9,58.04,3.92,.82,1.19,'wood'],
  [109.87,56.91,3.39,.47,.36,'wood'],[109.87,59.19,3.39,.47,.36,'wood'],
  [114.14,57.7,1.14,2.07,3.43,'metal'],[109.63,64.31,4,.92,1.26,'wood'],

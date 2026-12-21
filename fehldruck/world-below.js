@@ -363,7 +363,8 @@ export function bank(k,moving){
   cyl(x,.087,z,1.25,.044,1.25,charcoal)
  }
  // Aktenfächer an den Wänden und fortlaufende Nummern im Gang.
- for(const x of [.51,103.49])for(let n=0;n<8;n++){
+ // Im Osten reicht das Archiv bis zur Trennwand vor den Beratungszimmern.
+ for(const [x,zahl] of [[.51,8],[116.49,2]])for(let n=0;n<zahl;n++){
   const z=5+n*10
   box(x,4.13,z,.216,7.86,8.5,bottle,17)
   for(const q of [-1,1]){

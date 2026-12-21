@@ -152,9 +152,6 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #layoutBar .row{border:0;padding:4px 0 0;gap:3px}
 #layoutBar button{font-size:17px;padding:6px 10px;background:var(--ink);color:var(--paper)}
 #dragHint{display:block;font:700 14px Text}
-#puzzle.lifting{background:transparent;place-content:end center;padding-bottom:6vh}
-.lifting #negative{display:none}
-.lifting .puzzleLine{width:min(94vw,680px);background:linear-gradient(90deg,#066058 var(--hoist),#121315 0);color:white}
 @media(max-width:520px){
  #chapters{grid-template-columns:1fr}#archive label{font-size:14px}
  #missions .missionRow{grid-template-columns:1fr}#missions .carry{flex-direction:row;gap:12px}
@@ -389,3 +386,5 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #game.touch #dragMouse{display:none}
 #dragPref{margin:.62em 0;font-size:17px}
 #dragPref[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+
+#game #choices.kanzel{top:40%}

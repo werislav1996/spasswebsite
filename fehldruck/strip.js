@@ -28,7 +28,7 @@ function restore(nodes,a){
 }
 function room(s){
  const {t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,rollAt,bundleAt,conveyorAt}=s
- return {op:s.op,armory:s.armory,bellAt:s.bellAt,catVanAt:s.catVanAt,plus:s.plus,rules:s.rules,legacyVan:s.legacyVan,practice:s.practice,shuntTime:s.shuntTime,lineTime:s.lineTime,hoist:s.hoist,serviceAt:s.serviceAt,actionAt:s.actionAt&&{...s.actionAt},
+ return {op:s.op,armory:s.armory,bellAt:s.bellAt,catVanAt:s.catVanAt,plus:s.plus,rules:s.rules,legacyVan:s.legacyVan,practice:s.practice,shuntTime:s.shuntTime,lineTime:s.lineTime,hoist:s.hoist,kranZeit:s.kranZeit,serviceAt:s.serviceAt,actionAt:s.actionAt&&{...s.actionAt},
    stats:{alarms:s.stats.alarms},command:s.command&&{...s.command},
    notlichtAt:s.notlichtAt,seilZeit:s.seilZeit,frachter:s.frachter,postFahrt:s.postFahrt,toreAb:s.toreAb,
    bankTore:s.bankTore?.slice(),p:s.op?{x:s.p.x,y:s.p.y,z:s.p.z}:undefined,transit:s.transit&&{kind:s.transit.kind,start:s.transit.start},remoteEntryAt:s.remoteEntryAt,gepaeckZeit:s.gepaeckZeit,openAt:s.openAt,hoistAt:s.hoistAt,t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,

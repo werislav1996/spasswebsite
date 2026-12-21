@@ -22,7 +22,7 @@ const dienst={
   ['Ausweisstelle',8,24,'funk'],['Besucherloge',8,24,'liste'],['Technik',50,24],['Seitentreppen',37,12],
   ['Westmagazin',15,15,'liste'],['Jahrgänge',20,28,'funk'],
   ['Rückgabe',29,40,'liste',[[29,37,1.2,29,40],[25,37.5],[20,38.55,3.7,20,40],[25,37.5],[29,37]]],
-  ['Negativtisch',35,40,'liste'],['Ostmagazin',47,14],['Liftknopf',29,7],
+  ['Negativtisch',35,40,'liste',[[43,42],[46,46],[46,50],[46,52,2.3,46,54],[46,46],[43,42]]],['Ostmagazin',47,14],['Liftknopf',29,7],
   ['Liftschild',29,5],['Rahmen West',29,5],['Rahmen Ost',29,5],['Sitzungsraum',10,17,'liste'],
   ['Vorzimmer',20,42,'funk'],['Personalzugang',50,24,'bund',[[48,23],[51,24,2.1,54,26],[48,23]]],
   ['Studioreserve',49,40,'liste'],['Westlüfter',14,38],['Östlicher Aufgang',54,39,'bund'],
@@ -32,7 +32,7 @@ const dienst={
  depot:[
   ['Halleneinfahrt',36,76,'licht'],['Einlauf der Neun',54,70,'liste'],['Werkstatt',8,72,'funk'],
   ['Bremsenprüfung',24,78,'bund'],['Wagenrunde',76,70,'liste',[[77,66],[75,68],[74,72.45,2,72,73],[75,68]]],
-  ['Rangierfunk',84,70,'funk'],['Einfahrsignal',54,60],['Grubenrand',10,41],['Gleis 10',10,30],
+  ['Rangierfunk',84,70,'funk',[[90,74],[95,74],[98,74,2,98,80],[95,74],[90,74]]],['Einfahrsignal',54,60],['Grubenrand',10,41],['Gleis 10',10,30],
   ['Hebebühne',32,12,'liste'],['Stellwerk unten',44,34,'funk'],['Hallenkopf',60,12],
   ['Gleis 84',84,43],['Ersatzteillager',85,22,'bund'],['Weststeg',28,45],['Rangiermeister',54,45,'liste'],
   ['Pultzugang',44,34],['Fahrplan',52,39,'funk'],['Grubenaufgang',29,40,'bund',[[34,44],[32,45,1.4,28,45],[34,44]]],
@@ -49,7 +49,7 @@ const dienst={
   ['Poller Süd',59,79],['Bootssteg',84,81,'liste']
  ],
  tunnel:[
-  ['Nachtverlad',18,63,'licht'],['Sortierung',27,63,'liste'],['Rollbehälter',36,72,'funk'],['Verladeschwelle',12,50],
+  ['Nachtverlad',18,63,'licht'],['Sortierung',27,63,'liste'],['Rollbehälter',36,72,'funk',[[38,73],[38,79],[38,84,1.8,36,84.22],[38,79],[38,73]]],['Verladeschwelle',12,50],
   ['Begleitung R17',20.5,50,'zug',[[24,46],[22.2,43],[22.2,37.9,1,20.5,36],[22.2,43],[24,46]]],
   ['Ostbuchten',38,42],['Kreuzung',20.5,35,'liste'],['Postbahn',25,35,'funk'],['Streckenrand',38,32],
   ['Kurvenkontrolle',20.5,15],['Wartungsnische',11,19,'bund'],['Gleiswechsel',32,15],
@@ -65,7 +65,7 @@ const dienst={
   ['Seitentor',45,23],['Schleuse',31,40,'liste'],['Tresor',21,20],['Nordtor',31,19],['Buchwagen',45,21],
   ['Umlenkung',56,17],['Saalfunk',80,21,'funk'],['Zugang Nordost',87,19],
   ['Zugang Süd',77,33],['Tresorflur',88,38],['Beratung',59,56,'liste'],['Kundenleitung',77,57,'liste'],
-  ['Nummernaufruf',65,64,'funk'],['Kundensaal',84,65,'licht',[[95,65],[91,64.5,1.6,82,64],[95,65]]],
+  ['Nummernaufruf',65,64,'funk'],['Kundensaal',84,65,'licht',[[101,66],[104,66,1.9,106,65],[101,66],[95,65],[91,64.5,1.6,82,64],[95,65]]],
   ['Dokumentenkamera',77,69]
  ],
  bahnhof:[
@@ -77,11 +77,11 @@ const dienst={
   ['Perronfunk',30,11,'funk'],['Abholung',12,7,'liste'],['Westkurve',9,20]
  ],
  hotel:[
-  ['Réception',20,36,'licht'],['Osttreppe',38,24],['Schlüsselwand',25,28,'funk'],['Gepäcknische',23,9,'liste'],
-  ['Zimmerdienst',20,17],['Glasgang',28,16],
-  ['Gästeweg',13,20,'bund',[[10,19],[12.5,20.3,1.8,12.5,21.42],[10,19]]],
-  ['Westbalkon',14,35,'funk'],['Wäscherunde',17,35,'liste',[[16.5,34.5],[16.5,30],[16.5,24],[15,20.3],[12.5,20.3,1.9,12.5,21.42],[15,20.3],[16.5,24],[16.5,30],[16.5,34.5]]],
-  ['Balkonfront',29,40],['Personalaufgang',40,28],['Nebenzimmer',37,18],['Dachgarten Ost',31,13],
+  ['Réception',17,16,'licht'],['Osttreppe',42,24],['Schlüsselwand',28,28,'funk'],['Gepäcknische',6,7,'liste'],
+  ['Zimmerdienst',19,24],['Glasgang',34,25],
+  ['Gästeweg',14,30,'bund',[[13,30],[14,30],[14,28,1.8,14,24],[14,30],[13,30]]],
+  ['Westbalkon',10,41,'funk'],['Wäscherunde',23,32,'liste',[[23,35],[23,33],[23,30],[20,30],[19,30,1.9,19,26],[20,30],[23,30],[23,33],[23,35]]],
+  ['Balkonfront',20,40],['Personalaufgang',42,29],['Nebenzimmer',34,34],['Dachgarten Ost',31,13],
   ['Dachgarten Mitte',21,15],['Nachtportier',7,6,'liste'],['Antennenfunk',7,12,'funk']
  ],
  server:[
@@ -93,12 +93,12 @@ const dienst={
   ['Netzmeister',12,12,'liste'],['Lastenlift',14,10]
  ],
  zug:[
-  ['Postschwelle',6,75,'liste'],['Sortiernetz',7,68,'bund',[[8.4,68],[7,65],[7,62,2.3,7,60],[7,65],[8.4,68]]],
-  ['Postbremse',5,70],['Wagenfunk',6,58,'funk'],
-  ['Ladungsprüfung',7,58,'liste',[[9,56],[7.9,58.2],[7,61,1.3,7,63],[7.9,58.2],[9,56]]],
-  ['Dachluke',8,39],['Dachkontrolle',6,36,'liste'],['Tunnelwache',6,31],
-  ['Vorderwagen',6,23],['Luftbremse',6,16],['Zugleitzugang',5,18],['Kupplung West',8,16],
-  ['Frachtfunk',6,2,'funk'],['Signalplatz',5,9],['Zugleitung',6,2,'liste'],['Pultzugang',6,9]
+  ['Postschwelle',2.3,189,'liste'],['Sortiernetz',2,177,'bund',[[2,178],[2,176.9],[3.6,176.8,2.3,1,176],[2,176.9],[2,178]]],
+  ['Postbremse',2,159],['Wagenfunk',1,154,'funk'],
+  ['Ladungsprüfung',1,134,'liste',[[2.6,135],[2,133],[2,130,1.3,3.4,129],[2,133],[2.6,135]]],
+  ['Dachluke',3,150],['Dachkontrolle',2,109,'liste'],['Tunnelwache',2.2,73],
+  ['Vorderwagen',2,71],['Luftbremse',3,40],['Zugleitzugang',2,37],['Kupplung West',1,21],
+  ['Frachtfunk',1,12,'funk'],['Signalplatz',3,16],['Zugleitung',2.3,2,'liste'],['Pultzugang',3,9]
  ],
  sturm:[
   ['Windschutz',16,51,'licht'],['Kai',11,48,'bund',[[10,46],[11,49],[12,52,1.5,14,54],[11,49],[10,46]]],

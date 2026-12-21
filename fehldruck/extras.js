@@ -1,4 +1,7 @@
-import {postBahnX,pendel,bankTor} from './einsatz-ereignis.js'
+import {verlag,montage} from './sonderbau.js'
+import {fracht} from './kran.js'
+import {hafenbau} from './kai.js'
+import {postBahnX,bankTor} from './einsatz-ereignis.js'
 import {tunnel,vault,deliveryPose} from './world-maps.js'
 import {zweiteOrte,gepaeckZ,schichtPose} from './schicht-orte.js'
 import {outfit,cartAt} from './revier.js'
@@ -37,7 +40,7 @@ function plan(info){
 const P=Math.PI,R=P/2
 function tower(){
  const m=plan({
-  name:'Hochhaus',title:'Über den Dächern',zone:'Verlagsturm',width:58,depth:48,
+  name:'Hochhaus',title:'Über den Dächern',zone:'Verlagsturm',width:58,depth:59,
   lead:'Das Studio sendet Martins Nachruf. Lara hat das echte Interview auf die Reserveleitung gelegt. Schalte oben am Mast um.',
   result:'Ganz Zürich hört das ungeschnittene Interview.',
   spawn:[29,0,45,0],guns:['mp','pump'],sections:['18 · Sky-Lobby','19 · Archiv','20 · Direktion','21 · Sendemast'],
@@ -180,6 +183,7 @@ function tower(){
  block('duct',14.46,15,4.12,20,1.62,1.23)
  block('duct',25.48,15,7.66,.89,1.61,5.38)
  block('mast',29,15,7,3,13,3)
+ verlag(m)
  task('air',29,15,9.18,'Mast · Auf Reserve umschalten','Reserveleitung auf Sendung','RESERVE')
  sign('91,7 MHz   /   RESERVE',29,18.2,8.6,4.8,.61,0)
  return m
@@ -187,7 +191,7 @@ function tower(){
 
 function depot(){
  const m=plan({
-  name:'Tramdepot',title:'Die letzte Neun',zone:'Depot West',width:94,depth:88,
+  name:'Tramdepot',title:'Die letzte Neun',zone:'Depot West',width:112,depth:88,
   lead:'Linie 9 rollt mit den falschen Zeitungen zum Ausfahrsignal. Brems im Führerstand oder stell das Signal vom Stellwerk aus auf Halt.',
   result:'Linie 9 bleibt im Depot. Keine einzige Zeitung erreicht den Kiosk.',
   spawn:[7,0,84,0],guns:['carbine','revolver'],sections:['Wagenhalle','Gleisfeld','Stellwerk','Abstellgleis'],
@@ -233,7 +237,7 @@ function depot(){
  desk(8,0,72,7,1.6,'werkbank');desk(87,0,72,6,2,'ausgabe')
  block('werkzeug',8,.91,71.42,5.6,1.28,.134)
  block('werkzeug',87,.91,71.22,3.96,.91,.134)
- for(const [x,z,w,d,h] of [[32,69,4,3,2],[73,70,3,4,1.15],[47,59,3,3,1.15]])block('teilewagen',x,0,z,w,h,d)
+ for(const [x,z,w,d,h] of [[32,69,3.4,2.5,2],[73,70,2.6,3.4,1.15],[47,59,3,3,1.15]])block('teilewagen',x,0,z,w,h,d)
  for(const [x,z,w,d,h] of [[32,81,5,3,2.05],[62,80,5,3],[20,39,4,8],[32,31,6,4],[59.6,20,6,2,2],[67,32,4,4],[64,15,4,3],[23,23,4,3]])cover(x,0,z,w,d,h)
  for(const x of [20,74]){
   ramps.push([x-2,x+2,15,37,'z',0,5],[x-2,x+2,43,63,'z',5,0])
@@ -253,6 +257,7 @@ function depot(){
   block('stelltafel',x,5.91,38.35,2.93,1.21,.127)
  }
  sign('STELLWERK  09',47,8.5,47.21,12,1.38,0)
+ montage(m)
  task('signal',44,5,34,'Stellwerk · Sperrsignal','Ausfahrt sperren','HALT')
  m.spots.tram=[54,1.33,55.1];m.tasks.tram={title:'Linie 9 · Im Führerstand bremsen',label:'Fahrhebel auf Notbremse',tag:'09'}
  sign('LINIE 9  /  ÜBER DIE GRUBE  →',47,3.86,76.54,6.85,.49,0)
@@ -265,30 +270,30 @@ function depot(){
 
 function port(){
  const m=plan({
-  name:'Güterhafen',title:'Schwarze Fracht',zone:'Werdhölzli',width:96,depth:90,
-  lead:'Die Druckplatten sind schon am Kran angeschlagen. Schwenke das Gestell vom Frachter an Land und entkomme mit Diana im Beiboot.',
-  result:'Die Platten liegen am Kai. Der Frachter legt mit leeren Laderäumen ab.',
-  spawn:[10,0,85,0],guns:['rifle','mp'],sections:['Zollhof','Frachter','Portalkran','Extraktion'],
+  name:'Güterhafen',title:'Schwarze Fracht',zone:'Werdhölzli',width:96,depth:99,
+  lead:'Der Portalkran steckt über dem Südkai fest. Klinke die Druckplatten vom Glasausleger aus und erreiche Dianas Beiboot.',
+  result:'Die Druckplatten bleiben am Kai. Die MS Morgenrot legt ohne die Fracht ab.',
+  spawn:[10,0,85,0],guns:['rifle','mp'],sections:['Zollhof','Verlad','Portalkran','Südsteg'],
   steps:[[],[],[['crane']],[['boat']]],
   patrols:[
-   [[9,0,67,'guard'],[25,0,64,'radio'],[35,0,79,'guard'],[44,0,57,'melee'],[11,0,39,'guard'],[37,0,32,'guard'],[19,0,18,'sniper']],
+   [[9,0,67,'guard'],[25,0,64,'radio'],[52,0,72.1,'guard'],[44,0,57,'melee'],[11,0,39,'guard'],[37,0,32,'guard'],[19,0,18,'sniper']],
    [[57,0,20,'guard'],[84,0,13,'radio'],[90,0,29,'guard'],[76,0,52,'shield'],[69,0,67,'melee'],[88,0,75,'guard']],
    [[50,0,18,'guard'],[47,5,28,'shield'],[56,5,44,'guard'],[55,5,55,'radio'],[51,0,50,'melee'],[74,0,40,'sniper']],
-   [[32,0,42,'shield'],[17,0,48,'guard'],[33,0,67,'melee'],[56,0,73,'radio'],[57,0,81,'guard'],[77,0,78,'guard']]
+   [[32,0,42,'shield'],[17,0,48,'guard'],[33,0,67,'melee'],[56,0,73,'radio'],[52,0,75.3,'guard'],[77,0,78,'guard']]
   ]
  })
  const {block,cover,desk,wall,task,sign,supply,ramps,decks,rails}=m
- m.boundary(0,1.49,'rim');wall(0,0,45,.46,90,9)
+ wall(0,0,49.5,.46,99,9)
  // Zollschuppen mit drei Ausgängen. Container bilden versetzte Sichtachsen.
- wall(14,0,56,28,.4,7);wall(29,0,62,.4,12,7);wall(29,0,83,.4,14,7)
+ wall(7.6,0,56,15.2,.4,7);wall(23.9,0,56,10.2,.4,7);wall(29,0,62,.4,12,7);wall(29,0,83,.4,14,7)
  wall(14,0,67,.38,13);desk(6,0,62,6,2,'fracht');desk(22,0,72,7,2,'zoll')
  block('frachtbrief',22,.91,71.31,2.74,1.16,.102,'wood')
  m.shelf(11,0,80,9,1.24)
- sign('KRANBRÜCKE   →',11,1.78,80.68,6.5,.76,0)
+ sign('KAI   04   /   KRAN  →',11,1.78,80.68,6.5,.76,0)
  block('roof',14,7,73,30,.33,34)
  sign('ZOLL  /  04',29.25,5,62,7,1.2,R)
- for(const [x,z,w,d,h] of [[8,23,4,18,6],[17,38,4,15],[22,12,17,4],[31,27,14,4,6],[32,46,18,4],[42,36,4,12],[40,12,4,14],[37,66,4,15,6],[48,79,14,4],[69,15,4,16],[78,25,4,14],[90,20,4,17],[81,43,15,4],[69,53,4,16],[88,57,4,19,6],[79,70,4,13]])block('container',x,0,z,w,h||3.1,d)
- for(const [x,z,w,d] of [[20,82,4,3],[22,50,4,3],[9,45,5,3],[47,61,5,3],[26,35,3,3],[56,10,4,4],[72,29,3,3],[77,56,4,3],[86,81,3,3]])cover(x,0,z,w,d)
+ for(const [x,z,w,d,h] of [[8,23,4,18,6],[17,38,4,15],[22,12,17,4],[31,27,14,4,6],[32,46,18,4],[42,36,4,12],[40,12,4,14],[37,66,4,15,6],[39,82,14,4],[69,15,4,16],[78,25,4,14],[90,20,4,17],[81,43,15,4],[69,53,4,16],[88,57,4,19,6],[79,68,4,13],[74,86.6,10,3.4]])block('container',x,0,z,w,h||3.1,d)
+ for(const [x,z,w,d] of [[20,82,4,3],[22,50,4,3],[9,45,5,3],[47,62.12,5,3],[26,35,3,3],[56,10,4,4],[72,29,3,3],[79,56,4,3],[86,81,3,3]])cover(x,0,z,w,d)
  // Drei Gangways verbinden Kai und Schiff. Kaimauern verhindern Sprünge ins Wasser.
  for(const [a,b] of [[0,14],[20,38],[44,69],[75,90]]){
   block('water',62,0,(a+b)/2,6,1.6,b-a)
@@ -296,16 +301,19 @@ function port(){
  ramps.push([46,50,8,25,'z',0,5],[53,57,56,73,'z',5,0])
  decks.push([46,50,25,36,5],[46,76,36,46,5],[53,57,46,56,5])
  rails.push([46,25,46,46,5],[50,25,50,36,5],[50,36,76,36,5],[76,36,76,46,5],
-  [76,46,57,46,5],[57,46,57,56,5],[53,56,53,46,5],[53,46,46,46,5])
+  [73,46,57,46,5],[57,46,57,56,5])
  for(const x of [51,72])for(const z of [36,46])block('pier',x,0,z,1.3,14,1.3)
  for(const x of [54,64])cover(x,5,41,2,3,1.28)
- sign('K  04',73,8,46.72,4,1.52,0)
- // Zwei gebündelte Paletten am selben Joch. Die Rückfahrt setzt sie hinter dem Südsteg ab.
- for(const [serial,z] of [['17',72.1],['42',75.3]]){
-  block('freight',71,0,z,3.5,2.4,3,'wood',{dynamic:'freight',sweepX:24,serial})
+ hafenbau(m)
+ // Die zwei Buchten teilen sich ein Joch. Nur die Fallhöhe ändert sich.
+ for(const [n,serial] of ['17','42'].entries()){
+  const {x,z,w,h,d}=fracht({},n)
+  block('freight',x,0,z,w,h,d,'wood',{dynamic:'freight',sweepX:6,serial})
  }
- for(const x of [44,75])for(const z of [70,79])block('gantry',x,0,z,.78,14,.77)
- task('crane',73,5,41,'Kranbrücke · Gestell ans Ufer','Kran selbst schwenken','KRAN',-R)
+ for(const x of [39.6,59])for(const z of [69,79])block('gantry',x,0,z,.78,14,.77)
+ task('crane',48,5,56.15,'Glasausleger · Last ausklinken','Last ausklinken','K 04',P)
+ m.spots.crane[1]=6.5 // Kontrolllampe über dem Taster, im Blick zur Ladung
+ Object.assign(m.solids.at(-1),{y:5.42,h:.84,d:.78})
  for(const b of m.solids)if(b.x>65&&b.y<4&&['container','crate'].includes(b.kind)){
   b.dynamic='frachter';b.sweepZ=2.2
  }
@@ -335,7 +343,9 @@ export function tramPose(s,x,u=0){
  return {x,z:travel?39+dir*(ds-.5)*4.6:x===40?52:x===25?72:55,yaw:0,door:travel?door:1,spark}
 }
 export function boatPose(s,u=0){
- const t=s.t||0,f=smooth((u-.22)/.83),approach=s.flags?.radio?1-smooth(((s.t||0)-(s.actionAt?.radio??-8))/5):1
+ const t=s.t||0,f=smooth((u-.22)/.83)
+ const age=s.kranZeit!=null?s.kranZeit-.22:s.flags?.radio?t-(s.actionAt?.radio??-8):0
+ const approach=1-smooth(age/2)
  const inbound=u>0?0:approach
  return {x:100+5*f+3*inbound,y:-.12+Math.sin(t*1.75)*.092,z:86-32*f-18*inbound,yaw:-.13*Math.sin(f*P)+.12*inbound,roll:.025*Math.sin(t*1.3)}
 }
@@ -369,13 +379,11 @@ export function extraPose(s,b,u=0){
   break
  }
  case 'freight':{
-  const q=cut(s.hoist??(s.flags.crane?smooth((s.t-(s.hoistAt??-7))/5):0))
-  const swing=smooth((q-.24)/.52)
-  const w=pendel(s)
-  dx=-23*swing+w.dx;dz=-1.1*Math.sin(swing*P)
-  dy=9*(smooth(q/.24)-smooth((q-.76)/.24))+w.dy
+  const q=fracht(s,b.serial==='17'?0:1)
+  dx=q.x-b.x;dz=q.z-b.z;dy=q.y
   break
  }
+ case 'sperrBucht':gone=!s.rules?.includes('friedlich');break
  case 'cabin':dy=s.flags.lift?5:s.transit?.kind==='lift'?s.p.y-5:0;break
  case 'lowerShutter':case 'upperShutter':{
   const up=b.dynamic==='upperShutter'?(s.flags.lift?smooth((s.t-(s.openAt??-3))/.94):0):
@@ -405,8 +413,11 @@ function glazing(m,prefix,wide,at,a,b,y,h,n,frost=false){
 }
 function facade(m){
  for(const y of [0,5,10]){
-  for(const x of [0,58])glazing(m,'tower-x'+x+'f'+y,false,x,0,48,y,5,6)
-  glazing(m,'tower-s'+y,true,48,0,58,y,5,8)
+  for(const x of [0,58]){
+   glazing(m,'tower-x'+x+'f'+y,false,x,0,48,y,5,6)
+   glazing(m,'sued-x'+x+'f'+y,false,x,48,59,y,5,2)
+  }
+  glazing(m,'tower-s'+y,true,59,0,58,y,5,8)
   for(const x of [0,32])glazing(m,'tower-n'+x+'f'+y,true,0,x,x+26,y,5,4)
  }
  m.block('glass',29,0,0,6,15,.25,'glass')
@@ -422,7 +433,7 @@ function fittings(id,m){
  const paper={
   tower:[[19,0,23],[40,0,28],[28,5,36],[42,10,35]],
   depot:[[35,0,74],[60,0,73],[31,0,25],[75,0,18]],
-  port:[[33,0,58],[47,0,53],[87,0,40],[81,0,79]],
+  port:[[27,0,59],[47,0,53],[87,0,40],[81,0,79]],
   tunnel:[[11,0,65],[29,0,57],[40,0,16],[72,0,59]],
   vault:[[36,0,69],[36,0,46],[18,0,37],[60,0,16]]
  }[id]

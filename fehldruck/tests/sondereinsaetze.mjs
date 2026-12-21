@@ -1,3 +1,4 @@
+import {wiederantritt} from './wiederantritt.mjs'
 // Start im Stammverzeichnis: node fehldruck/tests/sondereinsaetze.mjs
 import {blickfahrt,restricted} from './blickfahrt.mjs'
 import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
@@ -18,7 +19,7 @@ import {save,load,restore} from '../save.js'
 
 // --fokus lädt den echten Kabinenstand für beide vollständigen Fahrten.
 const missed=process.argv.includes('--verpasst'),late=missed||process.argv.includes('--spaet')
-const through=process.argv.includes('--durchbruch')
+const through=process.argv.includes('--durchbruch'),fluegel=process.argv.includes('--fluegel')
 const glassRoute=process.argv.includes('--glas')
 const focused=process.argv.includes('--fokus'),peace=process.argv.includes('--friedlich')
 const dt=1/120
@@ -183,6 +184,7 @@ function run(id,reverse=false){
    assert.ok(stand(checkpoint,checkpoint.p.x,checkpoint.p.y,checkpoint.p.z))
    store(s);const back=resumeMission(s.op,difficulty)
    assert.equal(back?.stage,s.stage,'Speichern '+s.op+' '+s.stage)
+   wiederantritt(back)
    assert.equal(back.lineTime,s.lineTime);assert.equal(back.energy,s.energy)
    for(const k of ['notlichtAt','shuntTime','postFahrt','seilZeit','frachter','toreAb','bankTore'])
     assert.deepEqual(back[k],s[k],id+' nach Wiederaufnahme · '+k)
@@ -197,6 +199,9 @@ function run(id,reverse=false){
   if(focused&&id==='tower'&&s.mode==='play'&&s.t>s.openAt&&!focusLeft(s)&&s.t>lastEnd+.18&&
      activations<3&&s.energy>=100&&!i.use)i.slowPress=true
   drive.start(s);step(s,i,dt,emit);drive.end(s);tick++
+  if(process.env.TRACE&&id==='port'&&tick%120===0&&!s.flags.crane){
+   trace('Kai',s.t.toFixed(2),[s.p.x,s.p.y,s.p.z].map(x=>+x.toFixed(1)).join('/'),...[2,23].map(k=>{const e=s.enemies[k];return [e.x.toFixed(1),e.z.toFixed(1),e.hp,e.state,e.evidence,e.kaiZiel?.x].join('/')}))
+  }
   if(focusLeft(s))lastEnd=s.t
   assert.ok(s.mode!=='dead',id+' gestorben bei '+s.t+' '+objective(s)[0])
   assert.ok(tick<120*800)
@@ -210,6 +215,9 @@ function run(id,reverse=false){
   let aim=null,enemy=null,score=40
   for(const e of s.enemies){
    if(!active(s,e))continue
+   // Auf dem Weg zum Auslöser die Bucht für die Last freihalten.
+   // Die Gegenprobe über den Nordaufgang bekämpft auch diese Wachen.
+   if(id==='port'&&!reverse&&!s.flags.crane&&p.y>3.8&&e.y<2&&e.z>68&&e.x>42&&e.x<55)continue
    const d=dist(p,e)
    if(d>35||d<.2||Math.abs(p.y-e.y)>8)continue
    const threat=d-(e.wind?8:0)-(lastEnemy===e?4:0)
@@ -317,6 +325,7 @@ function run(id,reverse=false){
    // Der lange Weg führt durch die Galerie, in der Bank direkt in den Saal.
    if(id==='tunnel'){
     go({x:56,y:5,z:29});go({x:98,y:5,z:34})
+    if(fluegel)fluegelweg(5,[105,31],[98,32])
     go({x:78,y:0,z:74})
    }else if(restricted){
     // Warten am Endhalt in Deckung der Schalterrückwand. Der technische
@@ -341,11 +350,40 @@ function run(id,reverse=false){
  // Das enge Zielfernrohr erschwert die Suche zwischen den Schaltern.
  // Der zweite Steckplatz ist in der Bank der Revolver, am Hafen die MP.
  if(id==='tunnel'||id==='port'&&unsteady||restricted&&['port','vault'].includes(id))advance({slot:2})
+ // Zusätzliche Wege spielen nur den Anmarsch anders. Alle Eingaben, die
+ // Fahrt, die Kämpfe und die Prüfung der Sicherungen bleiben dieselben.
+ function fluegelweg(y,...punkte){
+  for(const [x,z] of punkte){
+   go({x,y,z})
+   assert(dist(s.p,{x,z})<1.1&&Math.abs(s.p.y-y)<.39,'Nebenweg '+id+' '+[x,y,z])
+  }
+ }
+ if(fluegel){
+  if(id==='tower')fluegelweg(0,[20,51],[16,54],[10,54],[8,46])
+  if(id==='depot'&&reverse){
+   fluegelweg(0,[91,74],[98,74],[98,67],[108,67],[106,59],[101,59])
+   fluegelweg(5,[101,41],[108,63],[108,75],[99,75],[99,61],[107,40],[78,40])
+  }
+  if(id==='tunnel'&&reverse){
+   fluegelweg(0,[31,81],[38,86],[51,86],[51,62]);fluegelweg(5,[51,41],[52,32])
+  }
+  if(id==='vault'&&reverse){
+   fluegelweg(0,[29,90],[113,90],[114,66],[106,66])
+   assert.equal(s.stage,1,'Personalgang und Beratung liegen vor dem Saal')
+   fluegelweg(0,[97,66])
+   assert.equal(s.stage,4,'Kundensaal an der vorderen Tür')
+  }
+ }
  const actions=id==='depot'?[[[reverse?'signal':'tram']]]:m.steps
  for(const [n,section] of actions.entries()){
   if(id==='tower'&&n===1)go({x:reverse?54:4,y:5,z:5})
+  if(fluegel&&id==='tower'&&n===1)fluegelweg(5,[8,49],[19,49],[30,49],[36,55],[46,51])
+  if(fluegel&&id==='tower'&&n===3){
+   fluegelweg(10,[16,51],[20,53],[28,50],[41,53],[50,52],[52,49])
+  }
   if(id==='tower'&&n===3&&glassRoute){assert(s.damage['sprung-20']);go({x:20,y:10,z:5})}
   if(id==='tower'&&n===3)go({x:reverse?54:4,y:15,z:41})
+  if(fluegel&&id==='tower'&&n===3)fluegelweg(15,[9,48],[18,54],[29,58],[39,54],[51,48])
   if(id==='tower')assert.equal(s.stage,n+1,id+' '+n)
   if(id==='tower'&&s.stage===3){
    verifyLift(structuredClone(s))
@@ -360,23 +398,50 @@ function run(id,reverse=false){
   }
   for(const group of section)for(const key of reverse?[...group].reverse():group){
    if(key==='tram'||m.delivery?.key===key)intercept(key)
-   if(key==='crane')go(reverse?{x:48,y:5,z:28}:{x:55,y:5,z:54})
+   if(key==='crane'){
+    if(reverse)go({x:48,y:0,z:7})
+    go(reverse?{x:48,y:5,z:28}:{x:33,y:5,z:49})
+   }
+   if(key==='boat')go(reverse?{x:74.5,y:0,z:62}:{x:55,y:0,z:74})
    const b=point(assignmentPoint(s,key)),to={x:b.x,y:Math.round(b.y-1.2),z:b.z}
    trace(id,key,s.t.toFixed(2),s.p.hp,s.p.armor)
    if(key==='lift')to.z=2
+   if(key==='crane')to.z=55
    if(key!=='tram'&&m.delivery?.key!==key)go(to)
    while(s.pose)fight()
    const aim=()=>advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
    if(restricted)drive.ausrichten(s,advance,()=>point(assignmentPoint(s,key)))
    else aim()
    assert.equal(focus(s)?.key,key,JSON.stringify([s.p,b,focus(s)]))
-   advance({use:true})
-   if(s.mode==='crane'){
-    for(let k=0;k<85;k++)advance({hold:true})
-    assert.ok(s.hoist>.1&&s.hoist<.5)
-    advance({cancel:true});assert.ok(!s.flags.crane);advance({use:true})
-    while(s.mode==='crane')advance({hold:true})
-   }
+   if(key==='crane'){
+    const vorher=s.enemies.filter(e=>[2,23].includes(e.slot))
+    const pos=()=>vorher.map(e=>[e.slot,e.x.toFixed(2),e.z.toFixed(2),e.hp,e.state,e.kaiZiel?.x])
+    trace('Kanzel',s.t,s.p.x,s.p.y,s.p.z,s.p.yaw,s.p.pitch,pos())
+    const referenz=!reverse&&!restricted&&!unsteady&&!peace&&difficulty==='normal'
+    if(referenz){
+     assert.equal(vorher.length,2)
+     for(const e of vorher){
+      assert(e.hp&&e.kaiZiel&&dist(e,e.home)>.5&&clear(s,eyes(s.p),eyes(e)),JSON.stringify(pos()))
+      assert(Math.abs(angle(face(s.p,e)-s.p.yaw))<.31)
+     }
+    }
+    const ort=[s.p.x,s.p.y,s.p.z,s.p.yaw,s.p.pitch,s.p.hp,s.stats.shots]
+    advance({use:true})
+    assert.equal(s.mode,'crane')
+    let dauer=0
+    while(s.mode==='crane'&&dauer<310){advance();dauer++}
+    assert.equal(s.mode,'play','Kran hängt '+JSON.stringify([s.kranZeit,pos()]))
+    assert.equal(dauer,276)
+    assert(s.p.hp>=ort[5],'Schaden beim Schnitt')
+    assert.deepEqual([s.p.x,s.p.y,s.p.z,s.p.yaw,s.p.pitch,ort[5],s.stats.shots],ort)
+    assert(s.flags.radio&&s.flags.crane&&s.hoist===1)
+    console.log('Kranfahrt',s.kranTreffer,'Treffer nach',dauer,'Schritten',JSON.stringify(pos()))
+    if(peace)assert.equal(s.kranTreffer,0)
+    if(referenz){
+     assert.equal(s.kranTreffer,2)
+     assert(vorher.every(e=>e.verschüttet&&!e.hp))
+    }
+   }else advance({use:true})
    assert.notEqual(s.mode,'lock')
    if(key==='lift'){
     assert.equal(s.transit.kind,'lift')

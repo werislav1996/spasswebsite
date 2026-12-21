@@ -1,5 +1,8 @@
 # Werksschutz und Duelle
 
+Der [Ausbau der zwölf Schauplätze](AUSBAU.md) baut auf diesem Dienstplan auf. Im Güterhafen löst das Erreichen der Kanzel den Ruf zur Sperre am Südsteg aus. Die Wachen an der Lieferkante und am Poller Süd laufen vom aktuellen Standort aus. Wer sie vorher ablenkt oder ausschaltet, verändert den Ausgang der Szene. Der Kaivorsteher im Duell bedient weiterhin seine eigene Winde mit Lichtschranke.
+
+
 ## Verhalten im Spiel
 
 Eine Wache, die einen Kollegen am Boden findet, ruft Hilfe, geht zum Fundort und beugt sich zur Untersuchung hinunter. Eine zweite Wache kann die Gegenseite des Raums absuchen. Beim Verlust des Sichtkontakts kennen beide nur die letzte gemeldete Position. Auf dem Weg zu einem Geräusch können sie Wartungstüren am Riegel öffnen. Geschlossene Auftragstore behalten ihre Bedingungen.

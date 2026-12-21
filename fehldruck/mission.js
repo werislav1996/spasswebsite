@@ -14,10 +14,12 @@ import {noiseAt,floorGain} from './soundscape.js'
 import {fittings,interact,driveCart} from './revier.js'
 import {einrichtungZiele,bedieneEinrichtung,updateEinrichtung,prepareGate,advanceGate,moveBolts} from './environment.js'
 import {editions} from './extras.js'
-import {assignment,assignmentPoint,perform,pending,extraEvents,liftTravel,shunt,craneDrive} from './assignments.js'
+import {fall} from './kran-szene.js'
+import {assignment,assignmentPoint,perform,pending,extraEvents,liftTravel,shunt,reached} from './assignments.js'
 import {documents,found} from './spuren.js'
 import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy,DEPART_AT} from './layout.js'
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps,truck} from './space.js'
+import {redaktionBetreten,amFalzwerk} from './werksausbau.js'
 import {schutzplan} from './dienstplan.js'
 import {enemies,active,notice,ai,injure,hurt,push,shot,fly,toss,pullToCover} from './combat.js'
 import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,resetTrigger,GUNS,weaponSpec} from './weapons.js'
@@ -51,6 +53,8 @@ export function newGame(practice=false,op=null,plan=2){
  // Der Korrektor wartet schon vor dem ersten Kontakt hinter dem Rolltor.
  // Die alte Heimatkoordinate bleibt für die Dienstzuordnung gespeichert.
  if(!op&&!practice)Object.assign(foes.at(-1),{x:54.24,y:5,z:34.26,yaw:Math.PI})
+ if(op==='hotel')s.seefluegel=1
+ if(op==='zug')s.wagenplan=1
  schutzplan(s,plan)
  if(practice){
   Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2;w.dual=true;w.slots[0].left=12
@@ -171,6 +175,7 @@ export function focus(s,cycle=false){
  if(counter)consider('counter',point(counter.pos),counter.prompt,null,counter.range)
  if(!s.duel)for(const [key,location] of Object.entries(map?.spots||spots))if(available(s,key)){
   if(map?.tasks[key]){
+   if(key==='crane'&&!p.ground)continue
    if(key==='tram'&&Math.abs(p.x-54)>1.48)continue
    if(key!=='lift'||p.z<3.3)consider(key,point(assignmentPoint(s,key)),key==='bankrot'&&s.flags.bandBereit?'Band mitnehmen':map.tasks[key].label,null,2.68)
    continue
@@ -392,7 +397,7 @@ function events(s,emit){
   emit({type:'hostile',id:'mp',time:s.blindAt+end.delay,pos:{x:71,y:6.51,z:14.4},end})
   emit({type:'impact',pos:end,mat:'metal',force:4});sound(emit,'metal',end)
  }
- if(s.stage===2&&p.x>64.4&&p.y>4&&p.z<32){s.officeAt=t;checkpoint(s,3,emit);speak(emit,'office');hint(emit,'Fotolabor · Rotes Licht hinter der Redaktion')}
+ if(s.stage===2&&redaktionBetreten(p)){s.officeAt=t;checkpoint(s,3,emit);speak(emit,'office');hint(emit,'Fotolabor · Rotes Licht hinter der Redaktion')}
  if(f.plate&&!f.pa&&p.z>32){
   f.pa=true
   if(f.service&&p.x<81){
@@ -414,7 +419,7 @@ function events(s,emit){
   f.postTed=true
   speak(emit,f.list?'tedBoth':'tedCopy');hint(emit,'Ted bringt die rote Kopie · Stempel im Versand')
  }
- if(f.plate&&p.z>32&&p.z<66&&p.x<64&&p.x>34&&!f.side){f.side=true;s.sideAt=t;if(!f.ted){s.grateAt=t;if(!f.calledTed){f.calledTed=true;s.tedAt=t}}f.ted=true;sound(emit,'door',[47,1,32])}
+ if(f.plate&&amFalzwerk(p)&&!f.side){f.side=true;s.sideAt=t;if(!f.ted){s.grateAt=t;if(!f.calledTed){f.calledTed=true;s.tedAt=t}}f.ted=true;sound(emit,'door',[47,1,32])}
  if(s.pose?.id==='plate'){
   const d=t-s.pose.start
   if(dist(p,point(spots.swap))>3||p.y>1){s.pose=null;hint(emit,'Platte am Fach erneut einsetzen');return}
@@ -515,6 +520,7 @@ function tick(s,i,dt,emit){
  if(!['play','table','lock','crane','dead','ending','finale'].includes(s.mode))return
  // Ein Blatt darf so lange offen bleiben wie nötig. Nur die Bedienung,
  // Laras Handgriff und die Sprechblasen folgen der zweiten Uhr.
+ if(s.mode==='crane')return fall(s,i,dt,emit,reached)
  s.uiTime=Math.max(s.t,s.uiTime??0)+dt
  if(s.mode==='finale'){
   s.t+=dt
@@ -528,12 +534,6 @@ function tick(s,i,dt,emit){
    emit({type:'say',key:'credit_'+id,interrupt:true});emit({type:'motif',name:id==='foto'?'Lara':id==='original'?'Ted':'Diana'})
   }
   if(s.mode==='ending'&&!s.flags.afterPaper&&s.t-s.endAt>=5.95){s.flags.afterPaper=true;emit({type:'say',key:endings[outcome(s)].last,interrupt:true})}
-  return
- }
- if(s.mode==='crane'){
-  if(i.cancel){s.mode='play';resetTrigger(s.w);return}
-  s.hoist=craneDrive(s,i,dt)
-  if(s.hoist>=.997){s.unlocked='crane';s.mode='play';perform(s,'crane',emit)}
   return
  }
  if(s.mode==='table'||s.mode==='lock'){

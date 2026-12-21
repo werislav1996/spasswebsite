@@ -59,21 +59,23 @@ for(const id of folge){
 assert(stellen>=24)
 {
  const s=alt('hotel'),q=s.enemies[0]
- Object.assign(q,{x:10,y:0,z:36.5})
+ Object.assign(q,{x:15,y:0,z:15.3})
  const e=reload(s)?.enemies[0]
  assert(e&&stand(s,e.x,0,e.z,.32)&&e.posten==='hotel/Réception')
  assert.deepEqual(e.home,q.home)
- Object.assign(s.p,{x:10,y:0,z:33})
+ Object.assign(s.p,{x:15,y:0,z:13})
  assert(!reload(s),'Die alte geschlossene Wand darf keine Ausweichsuche auslösen')
 }
 const wege={
  bahnhof:[[[18,0,49],[18,5,27],[18,0,10],[11,0,7]]],
- hotel:[[[24,5,4],[12,5,20],[16,5,26],[16,5,35],[35,5,36],[41,5,30],[41,10,10]],
-        [[10,5,35],[6,5,26],[2,5,26]]],
+ hotel:[[[24,5,26],[24,5,30],[42,5,30],[42,5,41],[39,5,41],[39,10,27]],
+        [[24,5,26],[21,5,35],[21,5,41],[6,5,41],[6,10,27]],
+        [[24,0,12],[37,0,17],[44,0,17],[44,0,29],[41,0,41],[30,0,59],[20,0,38],[24,0,26]],
+        [[42,5,31],[42,5,18],[23,5,18],[17,5,21],[17,5,25],[19,5,30]]],
  server:[[[31,0,53],[52,0,33],[52,0,29],[57,0,27],[57,5,9]],
          [[31,0,12],[53,0,14],[62,0,29],[62,0,33],[56,0,44]]],
- zug:[[[2,0,86],[2,0,80],[7,0,58],[7,5,39],[7,5,27],[7,0,11],[7,0,4]],
-      [[10,0,86],[10,0,80],[11,0,36],[11,0,27],[7,0,11]]],
+ zug:[[[1,0,193],[1,0,190],[3,0,175],[3,3.2,165],[2,3.2,100],[3,3.2,33],[3,0,23],[4,0,10],[2,0,4]],
+      [[4,0,193],[4,0,190],[1,0,165],[2,0,128],[4,0,108],[1,0,82],[2,0,40],[1,0,27],[4,0,10]]],
  sturm:[[[30,5,12],[44,5,12],[54,5,36],[48,5,36]],
         [[48,5,36],[54,5,36],[59,5,36],[55,5,52],[55,5,64]]],
  villa:[[[21,0,53],[18,0,49],[14,0,38],[16,0,32],[14,0,13],[16,0,7]],
@@ -94,23 +96,23 @@ for(const [id,ketten] of Object.entries(wege)){
  }
 }
 {
- const h=newGame(false,'hotel'),p=ort([14,5,16])
- const kopf=wall(h,ort([9,6.54,26]),ort([0,0,1]),5)
+ const h=newGame(false,'hotel'),p=ort([14,5,30])
+ const kopf=wall(h,ort([18.29,6.06,34.89]),ort([0,0,1]),5)
  assert.equal(kopf.body.kind,'kopfteil','107 hält einen Treffer am Kopfteil auf')
- assert(clear(h,ort([9,7.08,26]),ort([9,7.08,33])),'Freie Sicht darüber')
- assert(stand(h,4,5,26.9,.34),'Die Munitionskiste neben dem Bad in 107 ist erreichbar')
+ assert(clear(h,ort([18.29,6.46,34.89]),ort([18.29,6.46,38])),'Freie Sicht darüber')
+ assert(stand(h,13,5,27,.34),'Die Munitionskiste im Wäscheraum ist erreichbar')
  assert.equal(ground(p,h),'filz')
- assert(floorGain(h,p)<floorGain(h,ort([12,5,19])))
+ assert(floorGain(h,p)<floorGain(h,ort([20,5,36])))
  assert.equal(ground(ort([18,0,43]),h),'tile')
- const treffer=wall(h,ort([24,1.5,39]),ort([0,-1,0]))
+ const treffer=wall(h,ort([24,1.5,13]),ort([0,-1,0]))
  impact(h,treffer,{id:'rifle'},()=>{})
  assert.equal(h.marks.at(-1).mat,'paper')
  assert.deepEqual(reload(h)?.marks,h.marks)
- assert.equal(ground(ort([6,5,26]),h),'wood')
+ assert.equal(ground(ort([20,5,37]),h),'wood')
  const v=newGame(false,'villa')
  assert(!clear(v,ort([9,.45,14]),ort([9,.45,5])),'Die Bank deckt die Füsse')
- assert(clear(v,ort([9,.45,11]),ort([9,.45,6])),'Freier Spalt unter dem Flügel')
- assert(!clear(v,ort([9,1.21,14]),ort([9,1.21,5])),'Der Resonanzboden hält das Geschoss auf')
+ assert(clear(v,ort([9,.45,10.292]),ort([9,.45,6])),'Freier Spalt unter dem Flügel')
+ assert(!clear(v,ort([9,.95,14]),ort([9,.95,5])),'Der Resonanzboden hält das Geschoss auf')
 }
 {
  const s=newGame(false,'sturm')

@@ -28,28 +28,44 @@ parser.add_argument('--name',choices=['vorher','nachher'],required=True)
 parser.add_argument('--ordner',type=Path,default=GAME/'previews/wachdienst')
 parser.add_argument('--bilder',type=int,default=32)
 parser.add_argument('--gpu',action='store_true')
+parser.add_argument('--standorte',type=Path,help='Zwei begehbare Kameraposen je Karte. Übersteuert die eingebauten Koordinaten.')
 parser.add_argument('--nur',nargs='+',choices=ORTE)
 parser.add_argument('--profil',choices=['desktop','quer','beide'],default='beide')
 parser.add_argument('--ohne-foto',action='store_true')
 args=parser.parse_args()
+if args.standorte:
+    ersetzt=json.loads(args.standorte.read_text(encoding='utf8'))
+    for id,orte in ersetzt.items():
+        # Bei versetzten Zimmern und verlängerten Wagen den gleichen Ort der
+        # Handlung vom selben Bodenabstand aus vergleichen.
+        if isinstance(orte,dict):
+            assert set(orte)=={'vorher','nachher'}
+            orte=orte[args.name]
+        assert id in ORTE and len(orte)==2 and all(len(p)==5 and all(math.isfinite(x) for x in p) for p in orte)
+        ORTE[id]=orte
 args.ordner.mkdir(parents=True,exist_ok=True)
 mimetypes.add_type('text/javascript','.js')
 ThreadingHTTPServer.request_queue_size=128
 CHECK="""
 window.zaehler={pfade:0,knoten:0}
-window.ortsprobe=async({id,ort,platz,mobil,anzahl})=>{
- const {notice}=await import('./combat.js'),{stand}=await import('./space.js')
+window.ortsprobe=async({id,ort,platz,mobil,anzahl,navigation})=>{
+ const {notice}=await import('./combat.js'),{stand,path}=await import('./space.js')
  const [x,y,z,yaw,pitch]=ort,op=id==='druck'?null:id
  const q=newGame(false,op)
  q.t=q.uiTime=12
  if(platz===1){
   q.stage=q.checkpoint=({druck:2,tower:2,depot:2,port:2,tunnel:2,vault:4,bahnhof:2,hotel:2,server:2,zug:2,sturm:3,villa:2})[id]
   if(id==='druck'){q.flags.entry=q.flags.call=true;q.vanAt=1}
+  if(navigation&&id==='tower'&&y===10){
+   q.stage=q.checkpoint=3;q.flags.lift=q.flags.riding=true;q.openAt=q.liftExitAt=1
+  }
  }
  Object.assign(q.p,{x,y,z,yaw,pitch})
  begin(q,false);controls.unlock()
  options.mobile=mobil;options.low=mobil;scale=mobil?.65:1;resize()
- const offen=stand(s,x,y,z,.32,1.76)
+ const offen=stand(s,x,y,z,.33,1.76)
+ const {floorAt}=await import('./layout.js')
+ const boden=floorAt(x,z,y,s),augenhoehe=s.p.eye
  const raf=()=>new Promise(r=>requestAnimationFrame(r))
  const info=renderer.info,auto=info.autoReset
  info.autoReset=false
@@ -69,8 +85,23 @@ window.ortsprobe=async({id,ort,platz,mobil,anzahl})=>{
   const now=performance.now();times.push(now-last);last=now
  }
  info.autoReset=auto
- return {offen,ms,times,calls,geometrien:info.memory.geometries,texturen:info.memory.textures,
-  heapMB:Math.round((performance.memory?.usedJSHeapSize||0)/1048576),pfade:w.pfade,knoten:w.knoten,
+ const pfade=w.pfade,knoten=w.knoten,anlauf=[]
+ if(navigation){
+  // Nach den Bildern eine immer gleich grosse Stichprobe der Wegsuche.
+  // Die sechs nächsten lebenden Wachen suchen zu Martins Blickstandort.
+  const dist=e=>Math.hypot(e.x-x,e.z-z,e.y-y)
+  const gruppe=s.enemies.filter(e=>e.hp>0).sort((a,b)=>dist(a)-dist(b)).slice(0,6)
+  for(let i=0;i<6;i++){
+   w.pfade=w.knoten=0
+   const start=performance.now()
+   for(const e of gruppe)path(s,e,s.p,450)
+   const zeit=performance.now()-start
+   if(i)anlauf.push(zeit)
+  }
+ }
+ const suche=navigation?{median:+anlauf.sort((a,b)=>a-b)[2].toFixed(3),pfade:w.pfade,knoten:w.knoten}:undefined
+ return {offen,boden,augenhoehe,suche,ms,times,calls,geometrien:info.memory.geometries,texturen:info.memory.textures,
+  heapMB:Math.round((performance.memory?.usedJSHeapSize||0)/1048576),pfade,knoten,
   pixel:[renderer.domElement.width,renderer.domElement.height],versatz:[s.p.x-x,s.p.y-y,s.p.z-z],dauer:s.t-start,
   wach:s.enemies.filter(e=>e.state!=='patrol').length,lp:s.p.hp,mode:s.mode}
 }
@@ -111,7 +142,7 @@ def run(browser,src,width,height,mobil):
         if args.nur and id not in args.nur:continue
         rows=[]
         for index,ort in enumerate(orte+([orte[0]] if id in ('druck','tower') else [])):
-            r=page.evaluate('a=>ortsprobe(a)',dict(id=id,ort=ort,platz=index,mobil=mobil,anzahl=args.bilder))
+            r=page.evaluate('a=>ortsprobe(a)',dict(id=id,ort=ort,platz=index,mobil=mobil,anzahl=args.bilder,navigation=bool(args.standorte)))
             for key in ('times','calls','ms'):
                 values=sorted(r.pop(key))
                 r[key]=[round(statistics.median(values),2),round(values[math.ceil(.95*len(values))-1],2),round(values[-1],2)]
@@ -120,6 +151,8 @@ def run(browser,src,width,height,mobil):
             r['versatz']=[round(v,3) for v in r['versatz']]
             print(id,index,r['offen'],r['times'],r['calls'][0],r['knoten'],r['wach'],r['versatz'],flush=True)
             assert not errors and r['mode']=='play', (errors,r)
+            if args.standorte and index<2:
+                assert r['offen'] and abs(r['augenhoehe']-1.65)<.0001 and abs(r['boden']-ort[1])<.035 and not any(r['versatz']), (id,ort,r)
             if not args.ohne_foto and index<2:
                 page.screenshot(path=args.ordner/f'{id}-{index}-{profil}-{args.name}.jpg',quality=83)
             rows.append(r)

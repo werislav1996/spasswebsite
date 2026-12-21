@@ -1,4 +1,6 @@
 // Abschnittsgrenzen dienen der Sicherung. Zugriff und Abschluss prüfen nur den Handgriff.
+import {bahn} from './gueterzug.js'
+import {see} from './seefluegel.js'
 import {alterGrundriss} from './schicht-bestand.js'
 import {editions} from './extras.js'
 import {gepaeckZ} from './schicht-orte.js'
@@ -20,7 +22,7 @@ export function schichtPending(s){
  const {op,flags:f}=s
  if(s.mode==='finale'||s.mode==='report')return []
  if(op==='server'&&f.bankrot)return []
- if(op==='hotel'&&!f.cabinRide&&!f.hotelLift&&s.p.y<4)return ['hotelLift']
+ if(op==='hotel'&&!f.cabinRide&&!f.hotelLift)return ['hotelLift']
  if(op==='villa'&&f.druckLaeuft)return s.t-s.druckStart>=2.25?['probe']:[]
  if(op==='villa'&&!f.buchwand)return ['buchwand',ziel.villa]
  if(op==='sturm')return ['praege','seefunk']
@@ -33,12 +35,20 @@ export function schichtZiel(s){
   const q=schichtOrt(s,'gepaeck')
   return [q[2]<=6?'Gleis 2 · Emils Koffer abholen':'Roten Gepäckwagen abfangen',q]
  }
- if(op==='hotel'&&p.y>=4&&p.y<9.4){
-  if(p.y>5.02)return p.x<20?['Westtreppe · Zum Dachgarten',[5,11.2,36]]:['Osttreppe · Zum Dachgarten',[41.5,11.2,10]]
-  if(p.z>40&&p.x<29||p.x<17&&p.z>31&&f.laraWeg)return ['Kamerakabel · Westbalkon zum Dach',[5,6.2,51]]
-  return ['Rote Leitung · Osttreppe zum Dach',[41.5,6.2,25]]
+ if(op==='hotel'){
+  if(f.hotelLift&&p.y<4.95)return ['Gästetreppe · Zurück zur Etage 1',[9.5,1.2,16]]
+  if(!f.hotelLift&&p.z<23)return ['Glaslift · Einstieg auf der Seeseite',[29,1.2,29]]
+  if(p.y>=4.95&&p.y<9.95){
+   if(p.y>5.02)return p.x<20?['Westtreppe · Zum Dachgarten',[see.west,11.2,27]]:['Osttreppe · Zum Dachgarten',[see.ost,11.2,27]]
+   if(p.z>=see.balkon&&p.x<25||p.x<12&&p.z>=31&&f.laraWeg||p.x>17&&p.x<22&&p.z>32)
+    return ['Kamerakabel · Westbalkon zum Dach',[see.west,6.2,41]]
+   if(p.z<32)return ['Rote Leitung · Ostgalerie zum Dach',[42,6.2,see.gang]]
+   return ['Osttreppe · Über den Balkon',[see.ost,6.2,41]]
+  }
  }
  if(op==='server'&&f.bankrot){
+  if(p.x>64&&p.y>1)return p.z>16?['Wartungsgalerie · Zum Verlad',[72,6.22,15]]:['Servicegang · Zum Lastenlift',[59,6.22,7]]
+  if(p.x>64&&p.z>45)return ['Leitstand · Auf die Galerie',[72,1.22,58]]
   if(s.klappe>.24&&p.z>31.5)return ['Seitengang · Rechts am Schott vorbei',[62,1.22,30]]
   if(p.y>4.65)return ['Im gelben Tor · Zum Lastenlift',[57.5,6.23,4.13]]
   if(p.y>.2||p.z<27.8&&p.x>54)return ['Die Rampe hoch · Verlad',[57.5,6.23,10]]
@@ -46,10 +56,16 @@ export function schichtZiel(s){
  }
  if(op==='server'&&f.bandBereit)return ['Laufwerk 04 · Ausgeworfenes Band sichern',m.spots.bankrot]
  if(op==='server'&&p.x<41)return p.z<31?['Kühlring A · Zum roten Band',[41,1.24,11]]:['Kühlring B · Zum roten Band',[41,1.24,55]]
- if(op==='zug'&&p.z>81.6)return ['Postwagen · Über die gelben Brücken',[p.x>6?10:2,1.22,80]]
- if(op==='zug'&&p.z>55.5)return ['Zur Zugleitung · Dach oder Innenraum',[6,1.25,55.4]]
+ if(op==='zug'){
+  if(p.z>bahn.kupplung-.45)return ['Postwagen · Gelbe Brücken',[bahn.bruecken[+(p.x>bahn.mitte)],1.21,bahn.kupplung-1.5]]
+  if(p.z>bahn.ausstieg)return ['Werkstatt · Innenweg oder Dach',[3.5,1.2,bahn.ausstieg]]
+  if(p.y>=bahn.dach-.1)return ['Bremsstand · Vom Dach absteigen',[3.5,bahn.dach+1.22,bahn.abstieg]]
+  if(p.z>bahn.bremse)return ['Durch die Fracht zum Bremsstand',[2,1.24,bahn.bremse]]
+  if(p.z>bahn.leitung)return ['Bremsstand · Rechts in die Zugleitung',[3.6,1.24,bahn.leitung]]
+ }
  if(op==='sturm'&&p.x<42)return p.y<.1&&p.z>=30?['Zur Möwe · Über den Steg',[30.5,1.24,30]]:['Die Möwe entern',[43,6.25,12]]
- if(op==='sturm'&&p.z>49)return ['Steuerhaus · Einzug umkehren',m.spots.seefunk]
+ if(op==='sturm'&&p.y>5.1)return p.y<9.96?['Aussentreppe · Steuerhaus',[p.x<54?44:65,11.2,55]]:['Steuerhaus · Einzug umkehren',m.spots.seefunk]
+ if(op==='sturm'&&p.z>40)return ['Aussentreppe zum Steuerhaus',[44,6.21,40]]
  if(op==='villa'&&f.druckLaeuft)return [s.t-s.druckStart<2.25?'Presse läuft · Hinter der Walze in Deckung':'Druck läuft · Ersten Bogen rechts abfangen',m.spots.probe]
  if(op==='villa'&&p.x>30&&p.z<48)return [m.tasks.ausgabe.title,m.spots.ausgabe]
  if(op==='villa'&&!f.presseWeg&&!f.buchwand&&p.z>35)return ['Musikzimmer · Zur Bücherwand',[16,1.2,35]]
@@ -64,7 +80,7 @@ export function schichtAktion(s,key,emit){
  sound(emit,'task',schichtOrt(s,key)||m.spots[key],key)
  if(key==='hotelLift'){
   s.flags.cabinRide=true
-  s.transit={kind:'lift',start:t,duration:3.6,from:{x:p.x,y:p.y,z:p.z},to:{x:24,y:5,z:2.6},turn:angle(Math.PI-p.yaw),turned:0}
+  s.transit={kind:'lift',start:t,duration:3.6,from:{x:p.x,y:p.y,z:p.z},to:{x:see.lift[0],y:see.lift[1],z:see.lift[2]},turn:angle(Math.PI-p.yaw),turned:0}
   return
  }
  s.flags[key]=true;(s.actionAt??={})[key]=t
@@ -101,9 +117,9 @@ function schichtEnde(s,emit){
 function abschnitt({op,p:{x,y,z}}){
  switch(op){
   case 'bahnhof':return z<19?4:z<35?3:z<56?2:1
-  case 'hotel':return y>9.8?4:y>4.7?(z>20?3:2):1
+  case 'hotel':return y>9.84&&z<=28?4:y>4.91?(z>=see.balkon||x>=40&&z>=32||x<12&&z>32||y>5.02?3:2):1
   case 'server':return x>42?4:x>31?3:x>22.5?2:1
-  case 'zug':return z<12?4:z<27?3:z<60?2:1
+  case 'zug':return z<bahn.leitung?4:z<bahn.bremse?3:z<bahn.werkstatt?2:1
   case 'sturm':return x>42?(z>27?4:3):z<31?2:1
   case 'villa':return x>30&&z<48?(z>24?4:3):z<35?2:1
  }
@@ -185,7 +201,7 @@ export function schichtFortschritt(s,m){
  if(s.trennWarnung!=null&&(op!=='zug'||!within(s.trennWarnung,s.t)))return false
  if(f.wagenAb){
   if(op!=='zug'||!within(s.trennungAt,s.t)||!within(s.trennWarnung,s.trennungAt-3.799)||
-    !within(s.wagenWeg,46)||Math.abs(s.wagenWeg-Math.min(46,(s.t-s.trennungAt)**2*.82))>.002||s.p.z>82)return false
+    !within(s.wagenWeg,46)||Math.abs(s.wagenWeg-Math.min(46,(s.t-s.trennungAt)**2*.82))>.002||s.p.z>bahn.kupplung)return false
  }else if(s.wagenWeg!=null||s.trennungAt!=null)return false
  const old=s.schichtWeg===undefined
  if(s.actionAt!=null&&(!s.actionAt||typeof s.actionAt!=='object'||Array.isArray(s.actionAt)||!Object.entries(s.actionAt).every(([k,t])=>(old?alt[op].flat().includes(k):Object.hasOwn(m.tasks,k))&&within(t,s.t))))return false

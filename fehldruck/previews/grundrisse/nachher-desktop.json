@@ -1,0 +1,1333 @@
+{
+ "browser": "159.0.8154.108",
+ "gpu": "ANGLE (AMD, AMD Radeon 740M Graphics (0x00001901) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "bilder": 32,
+ "fenster": [
+  1366,
+  768
+ ],
+ "druck": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 8.9,
+    "pfade": 6,
+    "knoten": 1903
+   },
+   "geometrien": 583,
+   "texturen": 16,
+   "heapMB": 210,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 0,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    21.1,
+    25.2
+   ],
+   "calls": [
+    94.0,
+    98,
+    98
+   ],
+   "ms": [
+    1.0,
+    1.9,
+    13.4
+   ],
+   "kamera": [
+    24.5,
+    0,
+    81,
+    -2.37,
+    -0.06
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 5,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 5.7,
+    "pfade": 6,
+    "knoten": 951
+   },
+   "geometrien": 779,
+   "texturen": 22,
+   "heapMB": 202,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 4,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.9,
+    23.7
+   ],
+   "calls": [
+    395.0,
+    397,
+    398
+   ],
+   "ms": [
+    1.1,
+    2.8,
+    10.6
+   ],
+   "kamera": [
+    50.8,
+    5,
+    18,
+    1.58,
+    -0.015
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 10,
+    "pfade": 6,
+    "knoten": 2019
+   },
+   "geometrien": 779,
+   "texturen": 22,
+   "heapMB": 215,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    1.026,
+    0,
+    -1.055
+   ],
+   "dauer": 1.0667,
+   "wach": 0,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    17.1,
+    18
+   ],
+   "calls": [
+    95.0,
+    98,
+    98
+   ],
+   "ms": [
+    0.7,
+    1.2,
+    5.8
+   ],
+   "kamera": [
+    24.5,
+    0,
+    81,
+    -2.37,
+    -0.06
+   ]
+  }
+ ],
+ "tower": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 8.9,
+    "pfade": 6,
+    "knoten": 1989
+   },
+   "geometrien": 875,
+   "texturen": 25,
+   "heapMB": 152,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 1,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    17,
+    17
+   ],
+   "calls": [
+    126.0,
+    132,
+    132
+   ],
+   "ms": [
+    1.6,
+    5.3,
+    6.4
+   ],
+   "kamera": [
+    20,
+    0,
+    45,
+    -2.61,
+    -0.08
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 10,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 6.9,
+    "pfade": 6,
+    "knoten": 1886
+   },
+   "geometrien": 908,
+   "texturen": 25,
+   "heapMB": 168,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 1,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.65,
+    17.1,
+    17.3
+   ],
+   "calls": [
+    138.0,
+    138,
+    138
+   ],
+   "ms": [
+    1.3,
+    2.9,
+    3
+   ],
+   "kamera": [
+    29,
+    10,
+    45,
+    3.14,
+    -0.12
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 9.5,
+    "pfade": 6,
+    "knoten": 2062
+   },
+   "geometrien": 911,
+   "texturen": 25,
+   "heapMB": 153,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0.746,
+    0,
+    -1.269
+   ],
+   "dauer": 1.0667,
+   "wach": 1,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.9,
+    17
+   ],
+   "calls": [
+    129.5,
+    136,
+    136
+   ],
+   "ms": [
+    1.05,
+    2,
+    5.6
+   ],
+   "kamera": [
+    20,
+    0,
+    45,
+    -2.61,
+    -0.08
+   ]
+  }
+ ],
+ "depot": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 13.9,
+    "pfade": 6,
+    "knoten": 1063
+   },
+   "geometrien": 844,
+   "texturen": 26,
+   "heapMB": 149,
+   "pfade": 1,
+   "knoten": 13,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 1,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.9,
+    17
+   ],
+   "calls": [
+    72.0,
+    72,
+    72
+   ],
+   "ms": [
+    1.0,
+    2.4,
+    6.1
+   ],
+   "kamera": [
+    91,
+    0,
+    74,
+    1.96,
+    -0.07
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 5,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 18.1,
+    "pfade": 6,
+    "knoten": 1384
+   },
+   "geometrien": 873,
+   "texturen": 26,
+   "heapMB": 176,
+   "pfade": 3,
+   "knoten": 653,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 4,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.65,
+    17.1,
+    19.8
+   ],
+   "calls": [
+    106.0,
+    107,
+    107
+   ],
+   "ms": [
+    1.6,
+    6.3,
+    12.4
+   ],
+   "kamera": [
+    74,
+    5,
+    40,
+    1.57,
+    -0.07
+   ]
+  }
+ ],
+ "port": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 7.7,
+    "pfade": 6,
+    "knoten": 1293
+   },
+   "geometrien": 846,
+   "texturen": 26,
+   "heapMB": 162,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 1,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.65,
+    17.2,
+    17.3
+   ],
+   "calls": [
+    75.0,
+    75,
+    75
+   ],
+   "ms": [
+    0.8,
+    1.4,
+    2.4
+   ],
+   "kamera": [
+    12,
+    0,
+    84,
+    2.98,
+    -0.02
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 5,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 6.9,
+    "pfade": 6,
+    "knoten": 1812
+   },
+   "geometrien": 961,
+   "texturen": 26,
+   "heapMB": 151,
+   "pfade": 3,
+   "knoten": 348,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 5,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    17,
+    20.2
+   ],
+   "calls": [
+    279.0,
+    280,
+    280
+   ],
+   "ms": [
+    1.1,
+    6.6,
+    10.3
+   ],
+   "kamera": [
+    54.95,
+    5,
+    49.5,
+    -2.89,
+    -0.12
+   ]
+  }
+ ],
+ "tunnel": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 6.4,
+    "pfade": 6,
+    "knoten": 602
+   },
+   "geometrien": 894,
+   "texturen": 28,
+   "heapMB": 182,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 1,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    17,
+    17.1
+   ],
+   "calls": [
+    69.0,
+    69,
+    69
+   ],
+   "ms": [
+    1.0,
+    2.1,
+    2.3
+   ],
+   "kamera": [
+    31,
+    0,
+    77,
+    2.68,
+    -0.1
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 5,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 8.7,
+    "pfade": 6,
+    "knoten": 2262
+   },
+   "geometrien": 1056,
+   "texturen": 29,
+   "heapMB": 164,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 2,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.6,
+    17,
+    18.8
+   ],
+   "calls": [
+    334.0,
+    335,
+    335
+   ],
+   "ms": [
+    1.2,
+    4.4,
+    7.2
+   ],
+   "kamera": [
+    58,
+    5,
+    31,
+    -1.57,
+    -0.12
+   ]
+  }
+ ],
+ "vault": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 1.1,
+    "pfade": 6,
+    "knoten": 201
+   },
+   "geometrien": 869,
+   "texturen": 26,
+   "heapMB": 165,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 2,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    17.1,
+    17.1
+   ],
+   "calls": [
+    73.0,
+    73,
+    73
+   ],
+   "ms": [
+    1.5,
+    2.2,
+    4.4
+   ],
+   "kamera": [
+    98,
+    0,
+    66,
+    1.31,
+    -0.12
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 1.8,
+    "pfade": 6,
+    "knoten": 470
+   },
+   "geometrien": 887,
+   "texturen": 26,
+   "heapMB": 178,
+   "pfade": 2,
+   "knoten": 86,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 2,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    17.2,
+    17.4
+   ],
+   "calls": [
+    62.0,
+    66,
+    66
+   ],
+   "ms": [
+    1.1,
+    4.3,
+    7.5
+   ],
+   "kamera": [
+    29,
+    0,
+    84,
+    -2.68,
+    -0.08
+   ]
+  }
+ ],
+ "bahnhof": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 15.4,
+    "pfade": 6,
+    "knoten": 1598
+   },
+   "geometrien": 1092,
+   "texturen": 29,
+   "heapMB": 165,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 0,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    17.6,
+    19.1
+   ],
+   "calls": [
+    278.0,
+    282,
+    282
+   ],
+   "ms": [
+    0.5,
+    1.2,
+    1.8
+   ],
+   "kamera": [
+    60,
+    0,
+    68,
+    0,
+    -0.09
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 5,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 23.2,
+    "pfade": 6,
+    "knoten": 2700
+   },
+   "geometrien": 1096,
+   "texturen": 29,
+   "heapMB": 177,
+   "pfade": 4,
+   "knoten": 963,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 5,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.8,
+    16.8
+   ],
+   "calls": [
+    98.0,
+    103,
+    103
+   ],
+   "ms": [
+    0.95,
+    6,
+    9.3
+   ],
+   "kamera": [
+    6.06,
+    5,
+    29,
+    1.57,
+    -0.96
+   ]
+  }
+ ],
+ "hotel": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 11.4,
+    "pfade": 6,
+    "knoten": 1481
+   },
+   "geometrien": 1141,
+   "texturen": 31,
+   "heapMB": 170,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 1,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.8,
+    16.8
+   ],
+   "calls": [
+    338.0,
+    344,
+    344
+   ],
+   "ms": [
+    0.8,
+    3.7,
+    8.6
+   ],
+   "kamera": [
+    24,
+    0,
+    10.8,
+    -2.9,
+    -0.04
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 5,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 7.4,
+    "pfade": 6,
+    "knoten": 610
+   },
+   "geometrien": 1142,
+   "texturen": 31,
+   "heapMB": 179,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 5,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.65,
+    16.8,
+    16.9
+   ],
+   "calls": [
+    124.0,
+    124,
+    124
+   ],
+   "ms": [
+    0.9,
+    1.5,
+    1.6
+   ],
+   "kamera": [
+    20.45,
+    5,
+    35.15,
+    -2.54,
+    -0.19
+   ]
+  }
+ ],
+ "server": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 4.2,
+    "pfade": 6,
+    "knoten": 1182
+   },
+   "geometrien": 1041,
+   "texturen": 31,
+   "heapMB": 169,
+   "pfade": 1,
+   "knoten": 53,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 2,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    17,
+    17.6
+   ],
+   "calls": [
+    68.0,
+    72,
+    72
+   ],
+   "ms": [
+    0.65,
+    2.2,
+    3.1
+   ],
+   "kamera": [
+    60.8,
+    0,
+    39,
+    0.92,
+    -0.06
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 5,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 19.3,
+    "pfade": 6,
+    "knoten": 2649
+   },
+   "geometrien": 1054,
+   "texturen": 31,
+   "heapMB": 181,
+   "pfade": 2,
+   "knoten": 323,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 1,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.65,
+    16.8,
+    16.9
+   ],
+   "calls": [
+    71.0,
+    72,
+    72
+   ],
+   "ms": [
+    0.5,
+    0.9,
+    5.3
+   ],
+   "kamera": [
+    72,
+    5,
+    32,
+    3.13,
+    -0.1
+   ]
+  }
+ ],
+ "zug": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 17.2,
+    "pfade": 6,
+    "knoten": 725
+   },
+   "geometrien": 1154,
+   "texturen": 33,
+   "heapMB": 177,
+   "pfade": 1,
+   "knoten": 47,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 2,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.8,
+    16.9
+   ],
+   "calls": [
+    321.0,
+    322,
+    322
+   ],
+   "ms": [
+    0.6,
+    1.1,
+    2.9
+   ],
+   "kamera": [
+    1.53,
+    0,
+    198.3,
+    -0.065,
+    -0.03
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 3.2,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 9.8,
+    "pfade": 6,
+    "knoten": 509
+   },
+   "geometrien": 1156,
+   "texturen": 33,
+   "heapMB": 163,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 0,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.8,
+    16.9
+   ],
+   "calls": [
+    264.0,
+    265,
+    265
+   ],
+   "ms": [
+    0.5,
+    0.7,
+    1.2
+   ],
+   "kamera": [
+    2,
+    3.2,
+    165,
+    0.04,
+    -0.12
+   ]
+  }
+ ],
+ "sturm": [
+  {
+   "offen": true,
+   "boden": 5,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 6.5,
+    "pfade": 6,
+    "knoten": 1383
+   },
+   "geometrien": 1188,
+   "texturen": 40,
+   "heapMB": 184,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 0,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.9,
+    16.9
+   ],
+   "calls": [
+    289.0,
+    290,
+    290
+   ],
+   "ms": [
+    0.5,
+    1.3,
+    1.9
+   ],
+   "kamera": [
+    52.4,
+    5,
+    30.6,
+    -2.66,
+    -0.02
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 10,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 12.8,
+    "pfade": 6,
+    "knoten": 2052
+   },
+   "geometrien": 1188,
+   "texturen": 40,
+   "heapMB": 180,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 0,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.8,
+    16.8
+   ],
+   "calls": [
+    85.0,
+    85,
+    85
+   ],
+   "ms": [
+    0.3,
+    0.6,
+    1.6
+   ],
+   "kamera": [
+    55,
+    10,
+    54,
+    3.1,
+    0.02
+   ]
+  }
+ ],
+ "villa": [
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 1.7,
+    "pfade": 6,
+    "knoten": 698
+   },
+   "geometrien": 1137,
+   "texturen": 41,
+   "heapMB": 175,
+   "pfade": 0,
+   "knoten": 0,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 1,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.8,
+    16.8
+   ],
+   "calls": [
+    68.0,
+    68,
+    68
+   ],
+   "ms": [
+    0.5,
+    0.7,
+    1.9
+   ],
+   "kamera": [
+    10.9,
+    0,
+    15,
+    -0.31,
+    -0.23
+   ]
+  },
+  {
+   "offen": true,
+   "boden": 0,
+   "augenhoehe": 1.65,
+   "suche": {
+    "median": 2.7,
+    "pfade": 6,
+    "knoten": 1254
+   },
+   "geometrien": 1154,
+   "texturen": 41,
+   "heapMB": 169,
+   "pfade": 1,
+   "knoten": 64,
+   "pixel": [
+    1366,
+    768
+   ],
+   "versatz": [
+    0,
+    0,
+    0
+   ],
+   "dauer": 1.0667,
+   "wach": 2,
+   "lp": 100,
+   "mode": "play",
+   "times": [
+    16.7,
+    16.9,
+    16.9
+   ],
+   "calls": [
+    58.0,
+    62,
+    62
+   ],
+   "ms": [
+    0.4,
+    1.4,
+    7
+   ],
+   "kamera": [
+    21,
+    0,
+    57,
+    -2.81,
+    -0.07
+   ]
+  }
+ ]
+}

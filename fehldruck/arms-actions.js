@@ -126,6 +126,11 @@ export function act(rig,s,u,reach,fit){
     const tool=carry(id,88,-162+94*reach,-327-126*reach,-.5,.1,id==='lock'?-1.3*reach:-.2);
     attach(R,tool,0,-15,3);
     attach(L,tool,-15,-58,11);
+  }else if(id==='crane'){
+    const press=Math.sin(Math.PI*Math.max(0,(u-.18)/.82))
+    move(R.g,108*fit,-123-74*press,-506-88*press,-.26,-.19,-1.48)
+    R.finger.rotation.x=.14
+    L.g.position.y-=380
   }else if(id==='punch'||id==='use'){
     const strike=id==='punch'?impact:reach;
     move(R.g,(140-105*strike)*fit,-156+110*strike,-362-257*strike,-.53,-.3,-1.33*strike);

@@ -1,3 +1,4 @@
+import {sonderbauteil,sonderfluegel} from './world-sonderbau.js'
 import {einbau,auslage,betrieb} from './world-betrieb.js'
 import {schirm,tisch} from './world-arbeitsplatz.js'
 import {wegtafel,warten,magazin,turmRundgang} from './world-verlag.js'
@@ -6,6 +7,7 @@ import {industry,weather} from './world-revier.js'
 import {shiftSet,shiftPiece} from './welt-schicht.js'
 import {special,bank,post} from './world-below.js'
 import {damagePiece,lighting,secretRoom,printLight,progress,rooftop} from './world-night.js'
+import {kranPult} from './world-kran.js'
 import {tramway,harbour} from './world-transport.js'
 import {editions,extraPose} from './extras.js'
 import {deliveryPose} from './world-maps.js'
@@ -51,6 +53,7 @@ export function buildEdition(scene,id,images){
   if(kind==='courier')return
   if(b.track||key==='tram'||kind==='freight'||kind==='gantry')return
   if(m.chronik&&shiftPiece(k,b,moving,m))return
+  if(!m.chronik&&sonderbauteil(k,b,id))return
   if(einrichtungBild(k,b,moving))return
   if(damagePiece(k,b,moving)||special(k,b,moving,id))return
   const edge=(at,height,span,depth,c,offset=0,mode=0)=>box(x+(wide?0:offset),at,z+(wide?offset:0),wide?span:depth,height,wide?depth:span,c,mode)
@@ -129,7 +132,7 @@ export function buildEdition(scene,id,images){
    break
   case 'shelf':magazin(k,b,id);break
   case 'crate':case 'container':case 'supply':
-   box(x,y,z,w,h,d,kind==='container'?[ox,sea,blue,0xbf763b,slate][(x+z)%5]:0x926f52,kind==='container'?6:14)
+   box(x,y,z,w,h,d,kind==='container'?[ox,sea,blue,0xbf763b,slate][Math.round(x+z)%5]:0x926f52,kind==='container'?6:14)
    for(const j of [-1,1]){
     box(x,y+j*(h*.5-.075),z,w+.06,.14,d+.06,charcoal)
     box(x+j*w*.33,y,z,.12,h,d+.04,steel)
@@ -137,7 +140,7 @@ export function buildEdition(scene,id,images){
    }
    if(kind==='container'){
     for(let a=.2;a<L;a+=.62)box(x+(wide?a-L/2:0),y,z+(wide?0:a-L/2),wide?.07:w+.07,h-.3,wide?d+.07:.07,black)
-    for(const side of [-1,1])sign('ZH  •  '+(100+x*7+z),x+(wide?0:side*(w/2+.06)),hi-.8,z+(wide?side*(d/2+.06):0),3.8,.73,wide?side<0?P:0:R*side,black,paper)
+    for(const side of [-1,1])sign('ZH  •  '+Math.round(100+x*7+z),x+(wide?0:side*(w/2+.06)),hi-.8,z+(wide?side*(d/2+.06):0),3.8,.73,wide?side<0?P:0:R*side,black,paper)
    }
    if(kind==='supply'){
     const med=key.startsWith('med'),g=begin(x,hi,z)
@@ -147,6 +150,7 @@ export function buildEdition(scene,id,images){
    }
    break
   case 'console':{
+   if(key==='crane'){kranPult(k,b,moving);break}
    const {tag,angle}=m.tasks[key]
    box(x,y,z,w,h,d,charcoal,6);box(x,hi-.07,z,w+.08,.14,d+.08,steel)
    for(const j of [-1,1]){
@@ -167,7 +171,7 @@ export function buildEdition(scene,id,images){
      cyl(x+j*.205,hi+.28,z,.36,.05,.36,light)
      cyl(x+j*.205,hi+.32,z,.1,.06,.1,ox)
     }
-   }else if(['stromkai','ketteA','ketteB','weiche','bremse','kaltA','kaltB','crane','signal'].includes(key)){
+   }else if(['stromkai','ketteA','ketteB','weiche','bremse','kaltA','kaltB','signal'].includes(key)){
     wire(x,hi+.08,z,x+.26,hi+.58,z,.07,black);cyl(x+.26,hi+.58,z,.12,.36,.12,red,0,R)
    }else if(['seefunk','antenne','loge','radio','studio'].includes(key)){
     cyl(x,hi+.36,z,.05,.54,.05,slate)
@@ -222,6 +226,7 @@ export function buildEdition(scene,id,images){
   }
  }
  if(tower||port)city()
+ sonderfluegel(k,id)
  if(depot){
   // Unter dem tragfähigen Gitter bleibt der Wartungsschacht sichtbar.
   for(const [x,z,width,depth] of [[24,44,48,88],[72.75,44,42.5,88],[49.75,29.5,3.5,59],[49.75,82,3.5,12]]){
@@ -237,7 +242,7 @@ export function buildEdition(scene,id,images){
   for(const x of [48.86,49.75,50.64])box(x,-.09,67.5,.12,.17,17,black)
  }
  if(!depot&&!port&&!m.chronik)box(w/2,-.18,d/2,w,.36,d,tower?light:vault?0xc9bda3:tunnel?0x716f67:steel,tower||vault?3:5)
- for(const [a,b,c,d,y] of m.decks)if(!(id==='hotel'&&a===21&&c===0))box((a+b)/2,y-.12,(c+d)/2,b-a,.24,d-c,tower?y===15?slate:light:steel,tower?3:7)
+ for(const [a,b,c,d,y] of m.decks)if(!(id==='hotel'&&a===21&&c===23))box((a+b)/2,y-.12,(c+d)/2,b-a,.24,d-c,tower?y===15?slate:light:steel,tower?3:7)
  for(const b of m.solids)if(b.kind!=='steamPipe'&&b!==m.cart&&b.dynamic!=='frachter')structure(b)
  industry(k,id,m,moving,structure)
  lighting(k,id,m,moving);if(m.secret)secretRoom(k,id,m)
@@ -358,7 +363,7 @@ export function buildEdition(scene,id,images){
    cyl(95.5,.57,z,.59,.094,.59,steel)
    halo(96.17,-.135,z,1.2,1.2,1.2,black,0,0,R)
   }
-  for(let z=6;z<91;z+=16){
+  for(const z of [6,22,38,54,70,89.8]){
    cyl(95,3.4,z,.18,6.8,.18,black)
    cyl(95,6.92,z,.65,.3,.65,gold,12)
   }
@@ -420,7 +425,7 @@ export function buildEdition(scene,id,images){
  }
  return {id,
   update(s,dt,options){animate(s,0,options)},
-  crane(camera,s){dock?.crane(camera,s)},
+  crane(camera,s,options){dock?.crane(camera,s,options)},
   finale(camera,s,u,options){animate(s,u,options);cameraWork(camera,s,u,options)},
   dispose(){
   root.removeFromParent()

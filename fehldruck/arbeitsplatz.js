@@ -7,7 +7,7 @@ export function unterbau(b){
   teile.push({x,y,z,w,h,d,typ,kind,mat:typ==='Bein'?'metal':b.mat,
    left:x-w/2,right:x+w/2,low:y-h/2,high:y+h/2,back:z-d/2,front:z+d/2})
  }
- if(kind==='newsroom'||kind==='desk'&&!b.geschlossen){
+ if(kind==='newsroom'||kind==='dienstplatz'||kind==='desk'&&!b.geschlossen){
   teil(x,hi-.057,z,w,.114,d,'Platte')
   teil(x,hi-.148,z,w-.07,.102,d-.058,'Rahmen')
   for(const a of [-1,1])for(const i of [-1,1])teil(x+a*(w/2-.105),y-.053,z+i*(d/2-.105),.094,h-.113,.094,'Bein')

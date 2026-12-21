@@ -1036,9 +1036,15 @@ export function cast(scene,images,s,stage=scene){
   for(const e of s.enemies){
    const r=rigs[e.id]
    floorWeapon(r,e,p,t)
-   r.root.visible=!e.drillAbsent&&!e.escaped&&deployed(s,e)
+   r.root.visible=!e.drillAbsent&&!e.escaped&&deployed(s,e)&&(!e.verschüttet||s.mode==='crane'&&s.kranZeit-e.quetschZeit<.114)
    if(r.root.visible){
     pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting],f.bossDead?s.victoryAt+5:null);aimLight(r,s)
+    if(e.verschüttet){
+     const u=clamp((s.kranZeit-e.quetschZeit)/.114)
+     r.root.scale.y=1-u*.96;r.root.position.y=e.y-.08*u
+    }else if(s.mode==='crane'&&s.kranZeit>.22&&s.kranZeit<1.65&&e.hp&&dist(e,{x:s.rules?.includes('friedlich')?42:48,z:73.7})<9){
+     r.head.rotation.x-=.67*clamp((s.kranZeit-.22)/.23)
+    }
     // Dieselbe Scheibe folgt der Bodenhöhe. Auf dem Laufsteg wirft sie
     // keinen zweiten Schatten auf die darunterliegende Etage.
     const sh=r.shadow,d=dist(p,e)

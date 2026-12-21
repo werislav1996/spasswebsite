@@ -119,7 +119,7 @@ export function input(getState,getOptions,pause){
  const canvas=$('view'),touch=$('touch'),stick=$('stick'),pointers=new Map(),buffer=timeline(),wheel=weaponWheel(getState)
  let mobile=matchMedia('(pointer:coarse)').matches,mouseAim=false,tapAim=false,mouseDown=false
  const playing=()=>['play','table','lock','crane'].includes(getState()?.mode)
- const puzzle=()=>['table','lock','crane'].includes(getState()?.mode)
+ const puzzle=()=>['table','lock'].includes(getState()?.mode)
  const send=(e,key,value)=>buffer.put(at(e),key,value)
  const keep=(e,key,value)=>buffer.put(at(e),key,value,true)
  // Nur Drehgeschwindigkeit während des Zielens. Keine absolute Lage und keine Speicherung.
@@ -190,6 +190,10 @@ export function input(getState,getOptions,pause){
   if(e.code==='Escape'||e.code==='KeyP'){
    e.preventDefault();if(wheel.open())wheel.close();else if(puzzle())send(e,'cancel');else pause();return
   }
+  if(getState().mode==='crane'){
+   if(e.code==='Space'){send(e,'skip');e.preventDefault()}
+   return
+  }
   if(e.ctrlKey&&e.code!=='ControlLeft'&&e.code!=='ControlRight')e.preventDefault()
   if(puzzle()&&getState().conversation){
    if(/^Digit[12]$/.test(e.code))send(e,'choose',Number(e.code.slice(-1))-1)
@@ -214,7 +218,7 @@ export function input(getState,getOptions,pause){
  canvas.addEventListener('wheel',e=>{if(playing()){e.preventDefault();send(e,'wheel',Math.sign(e.deltaY))}},{passive:false})
  // Die Maus meldet bei Pointer Events nur den ersten und den letzten Knopf.
  addEventListener('mousedown',e=>{
-  if(!playing()||puzzle()||e.sourceCapabilities?.firesTouchEvents||e.target!==canvas&&!document.pointerLockElement)return
+  if(!playing()||puzzle()||getState().mode==='crane'||e.sourceCapabilities?.firesTouchEvents||e.target!==canvas&&!document.pointerLockElement)return
   if(mobile)setTouch(false)
   if(!mouse.down(e))return
   if(e.button===0){mouseDown=true;keep(e,'mouseDown',true);send(e,'pressed')}
@@ -226,7 +230,7 @@ export function input(getState,getOptions,pause){
   if(e.button===2&&mouseAim){mouseAim=false;keep(e,'mouseAim',false)}
  })
  addEventListener('pointerdown',e=>{
-  if(!playing())return
+  if(!playing()||getState().mode==='crane')return
   const x=e.clientX,y=e.clientY,id=e.pointerId
   if(puzzle()){
    e.preventDefault()

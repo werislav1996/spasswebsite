@@ -209,7 +209,7 @@ def play(p,url,id,source,touch_mode):
         with p.expect_download() as receipt:
             p.locator('#report').get_by_text('Testbericht lokal speichern').click()
         text=receipt.value.path().read_text('utf-8')
-        assert 'Güterhafen' in text and 'Extraktion' in text and 'Indizien' not in text
+        assert 'Güterhafen' in text and 'Südsteg' in text and 'Indizien' not in text, text
     click('#repeat');p.wait_for_selector('#game:visible')
     assert p.evaluate('check.state()')[:3]==[id,'play',1]
     if touch_mode:click('#pause')

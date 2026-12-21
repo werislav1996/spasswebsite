@@ -67,21 +67,21 @@ const reload=s=>restore(JSON.stringify(s),s.op)
  assert.equal(sicher.schutzAt,s.schutzAt);assert.equal(sicher.gleisZeit,s.gleisZeit)
 }
 {
- const s=ctx('hotel',25.25,5,38.31)
+ const s=ctx('hotel',18,5,38.76)
  Object.assign(s.flags,{hotelLift:true,cabinRide:true})
  s.stage=s.checkpoint=2;s.t=20
- assert(!stand(s,25.25,5,40))
+ assert(!stand(s,18,5,39.7))
  shot(s,{id:'pistol',pellets:1,origin:eyes(s.p),yaw:Math.PI,pitch:0,damage:38,seed:39,spread:0,range:10},emit)
- assert(s.damage.balkon1&&stand(s,25.25,5,40))
- assert(!stand(s,26.5,5,40),'Der tragende Pfosten bleibt')
+ assert(s.damage.balkon1&&stand(s,18,5,39.7))
+ assert(!stand(s,19,5,39.7),'Der tragende Pfosten bleibt')
  tick(s,schichtEvents,12)
  assert.equal(events.filter(e=>e.key==='hotelGlas').length,1)
  const wieder=reload(s)
- assert(wieder&&stand(wieder,25.25,5,40))
- assert(path(wieder,s.p,{x:5,y:5,z:50},6000).length)
+ assert(wieder&&stand(wieder,18,5,39.7))
+ assert(path(wieder,s.p,{x:6,y:5,z:41},6000).length)
 }
 for(const unterbrochen of [false,true]){
- let s=ctx('hotel',24,5,2.6),e=s.enemies.find(q=>q.posten==='hotel/Balkonfront')
+ let s=ctx('hotel',24,5,25.6),e=s.enemies.find(q=>q.posten==='hotel/Balkonfront')
  Object.assign(s.flags,{hotelLift:true,cabinRide:true})
  s.stage=s.checkpoint=2;s.t=20
  tick(s,schichtEvents,16)
@@ -90,7 +90,7 @@ for(const unterbrochen of [false,true]){
  const bewegen=()=>{schichtEvents(s,emit);ai(s,dt,emit)}
  for(let j=0;j<600&&s.balkonAt==null;j++)tick(s,bewegen)
  assert(s.balkonAt!=null&&e.z>40&&!s.damage.balkon2)
- const warnung=events.find(q=>q.type==='sound'&&q.name==='metal'&&q.pos?.x===27.75)
+ const warnung=events.find(q=>q.type==='sound'&&q.name==='metal'&&q.pos?.x===19.78)
  assert(warnung,'Warnschlag an der zweiten Scheibe')
  const erneut=reload(s)
  assert.equal(erneut?.balkonAt,s.balkonAt)
@@ -103,11 +103,11 @@ for(const unterbrochen of [false,true]){
  assert.equal(events.filter(q=>q.type==='sound'&&q.name==='paneBreak').length,unterbrochen?0:1)
  if(!unterbrochen){
   assert(e.z<40,'Posten kommt durch das geöffnete Fenster herein')
-  assert(stand(s,27.75,5,40)&&!stand(s,26.5,5,40))
+  assert(stand(s,19.78,5,39.7)&&!stand(s,19,5,39.7))
  }
 }
 for(const zustand of ['ko','dead','escaped','resigned']){
- const s=ctx('hotel',24,5,2.6),e=s.enemies.find(q=>q.posten==='hotel/Balkonfront')
+ const s=ctx('hotel',24,5,25.6),e=s.enemies.find(q=>q.posten==='hotel/Balkonfront')
  Object.assign(s.flags,{hotelLift:true,cabinRide:true})
  s.stage=s.checkpoint=2;s.t=20;s.stats.alarms=1
  if(zustand==='ko'||zustand==='dead')injure(s,e,500,eyes(e),'rifle',emit,{ko:zustand==='ko'})
@@ -116,17 +116,17 @@ for(const zustand of ['ko','dead','escaped','resigned']){
  assert(!s.flags.ueberBalkon&&!s.damage.balkon2&&!s.balkonAt,zustand)
 }
 {
- const s=ctx('zug',6,0,87)
+ const s=ctx('zug',2.3,0,199)
  tick(s,trennung,1400)
  assert(s.flags.zugTrennt&&!s.flags.wagenAb)
- assert(stand(s,2,0,82)&&stand(s,10,0,82))
+ assert(stand(s,1,0,192)&&stand(s,3.6,0,192))
  const e=s.enemies[0]
- s.p.z=79;e.z=84
+ s.p.z=189;e.z=194
  tick(s,trennung,100);assert(!s.flags.wagenAb)
- e.z=77;tick(s,trennung,461)
+ e.z=187;tick(s,trennung,461)
  assert(s.flags.wagenAb&&s.wagenWeg>9)
- assert(!stand(s,2,0,81.9)&&!stand(s,10,0,81.9))
- assert.equal(floorAt(4,86,0,s),-50)
+ assert(!stand(s,1,0,191.9)&&!stand(s,3.6,0,191.9))
+ assert.equal(floorAt(2,196,0,s),-50)
  const alt=reload(s)
  assert.equal(alt.wagenWeg,s.wagenWeg)
  assert(!reload({...alt,wagenWeg:0}))
@@ -134,14 +134,14 @@ for(const zustand of ['ko','dead','escaped','resigned']){
  assert.equal(events.filter(e=>e.key==='zugAb').length,1)
 }
 for(const ko of [false,true]){
- const s=ctx('zug',6,0,79),e=s.enemies.find(q=>q.kind==='guard')
- Object.assign(e,{x:6,y:0,z:86});s.t=7
- injure(s,e,770,{x:6,y:1.25,z:86},'rifle',emit,{ko})
+ const s=ctx('zug',2.3,0,189),e=s.enemies.find(q=>q.kind==='guard')
+ Object.assign(e,{x:2.3,y:0,z:196});s.t=7
+ injure(s,e,770,{x:2.3,y:1.25,z:196},'rifle',emit,{ko})
  const anfang=e.drop.z
  tick(s,trennung,1550)
  assert.equal(!!s.flags.wagenAb,!ko,'Bewusstlose leben und bleiben auf dem Postwagen')
  const d=ko?0:46
- assert(Math.abs(e.drop.z-anfang-d)<1e-6&&Math.abs(e.z-86-d)<1e-6)
+ assert(Math.abs(e.drop.z-anfang-d)<1e-6&&Math.abs(e.z-196-d)<1e-6)
  assert.equal(floorAt(e.x,e.z,e.y,s),0,'Der Wagen trägt Körper und Waffe')
  assert(reload(s),'Sicherung des abgetrennten Wagens')
  if(!ko){

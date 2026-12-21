@@ -293,6 +293,24 @@ export function smokeFree(s,a,b){
 }
 // Begrenzte A*-Suche. Die Höhe im Schlüssel trennt Werkboden und Laufstege.
 export function path(s,from,to,budget=450,r=.32){
+ // Die Nachbarn teilen sich viele Stand- und Zwischenpunkte. Nur innerhalb
+ // dieser einen Suche bleiben Türen, Wagen und Lasten unverändert. Das
+ // Halbmeter-Raster gilt für X/Z. Rampenhöhen werden nie gerundet.
+ const boden=new Map(),gitter=new Map()
+ function hoehe(x,z,y){
+  if(!Number.isInteger(y))return floorAt(x,z,y,s)
+  const k=2*x+z*1024+y*524288
+  let h=boden.get(k)
+  if(h===undefined){h=floorAt(x,z,y,s);boden.set(k,h)}
+  return h
+ }
+ function frei(x,y,z){
+  if(!Number.isInteger(y))return stand(s,x,y,z,r)
+  const k=2*x+z*1024+y*524288
+  let ja=gitter.get(k)
+  if(ja===undefined){ja=stand(s,x,y,z,r);gitter.set(k,ja)}
+  return ja
+ }
  const start={x:Math.round(from.x),z:Math.round(from.z),y:from.y,g:0,cost:0},open=[start],seen=new Map()
  let best=start,bd=Infinity
  while(open.length&&budget-->0){
@@ -302,10 +320,10 @@ export function path(s,from,to,budget=450,r=.32){
   if(d<bd){best=p;bd=d}
   if(d<.76)break
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-   const x=p.x+dx,z=p.z+dz,mx=p.x+dx*.5,mz=p.z+dz*.5,my=floorAt(mx,mz,p.y,s),y=floorAt(x,z,my,s)
-   const key=x+z*128+Math.round(y)*16384,g=p.g+(dx*dz?1.415:1)
-   if((seen.get(key)??Infinity)<=g||Math.abs(y-p.y)>.63||!stand(s,x,my,z,r)||!stand(s,mx,p.y,mz,r))continue
-   if(dx*dz&&(!stand(s,x,p.y,p.z,r)||!stand(s,p.x,p.y,z,r)))continue
+   const x=p.x+dx,z=p.z+dz,mx=p.x+dx*.5,mz=p.z+dz*.5,my=hoehe(mx,mz,p.y),y=hoehe(x,z,my)
+   const key=x+z*128+Math.round(y)*32768,g=p.g+(dx*dz?1.415:1)
+   if((seen.get(key)??Infinity)<=g||Math.abs(y-p.y)>.63||!frei(x,my,z)||!frei(mx,p.y,mz))continue
+   if(dx*dz&&(!frei(x,p.y,p.z)||!frei(p.x,p.y,z)))continue
    seen.set(key,g)
    open.push({x,y,z,g,cost:g+1.1*(Math.hypot(x-to.x,z-to.z)+Math.abs(y-to.y)),prev:p})
   }

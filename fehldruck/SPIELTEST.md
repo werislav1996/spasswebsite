@@ -59,7 +59,7 @@ Pro Person zuerst einen Einsatz frei wählen lassen. Danach mit Einverständnis 
 | --- | --- | --- |
 | Hochhaus | Wird die Anmeldung auf 20 verstanden? Gelingt der Ausstieg nach dem Laden mit leerem Magazin links und rechts? Ist der Wechsel vom Nachruf zum Interview zu hören? | |
 | Tramdepot | Gelingt der Einstieg von Grube und Steg? Wird bei verpasstem Wagen der Weg ins Stellwerk erkannt? | |
-| Güterhafen | Sind Schwenkweg, veränderte Deckung und Dianas Boot zu erkennen? | |
+| Güterhafen | Sieht man am Pult die beiden Wachen und die hängenden Paletten? Sind nach dem Aufschlag Deckung und Weg zu Dianas Boot erkennbar? | |
 | Posttunnel | Wird die Galerie zum Überholen genutzt? Ist die Kapsel am Endhalt gut zu erreichen? | |
 | Banktresor | Wo wird das Doppelbuch abgefangen? Verstehen die Spieler die Reaktion der Kunden und können sie die Differenz beziffern? | |
 

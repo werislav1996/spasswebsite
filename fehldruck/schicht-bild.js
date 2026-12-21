@@ -126,15 +126,6 @@ export function moebel(k,b,moving,m){
   sign('17 kg',x+.9,1.11,z+.71,.64,.21,0,paper,black)
   return true
  }
- if(kind==='desk'&&m.id==='zug'){
-  bord(k,x,unten,z,w,h,d,green)
-  for(let i=-2;i<=2;i++){
-   box(x+i*.66,1.07,z,.58,.3,1.14,[cream,wood,blue,cream,light][i+2],14)
-   box(x+i*.66,1.08,z,.057,.33,1.16,red)
-  }
-  sign('ZÜRICH    /    NACHTPOST',x,.57,z+d*.5+.021,3.33,.27,0,black,gold)
-  return true
- }
  if(kind==='shelf'&&m.id==='villa'){
   bord(k,x,unten,z,w,h,d,wood)
   for(const j of [-1,1]){
@@ -155,7 +146,7 @@ export function moebel(k,b,moving,m){
  }
  if(kind==='shelf'&&m.id==='zug'){
   box(x,y,z,w,h,d,slate,6)
-  const j=x<6?1:-1,X=x+j*(w/2+.033)
+  const j=x<m.width/2?1:-1,X=x+j*(w/2+.033)
   for(let n=0;n<4;n++){
    const Z=z+(n-1.5)*.98
    for(let l=0;l<4;l++){
@@ -279,12 +270,22 @@ export function moebel(k,b,moving,m){
   sign(a==='bandfach'?'BANDARCHIV    01–03':'GARAMOND    12 PT',x,oben-.083,z-d/2-.08,2.56,.143,P,paper,black)
   break
  case 'sortiernetz':case 'postsack':{
-  const j=x<6?1:-1,X=x+j*w*.5
+  const j=x<m.width/2?1:-1,X=x+j*w*.5
   box(x,y,z,w,h,d,wood,14)
   for(let i=0;i<6;i++){
    const Z=z+(i-2.5)*d/6
    box(X,y,Z,.046,h-.22,d/6-.062,i%2?cream:light)
    box(X+j*.039,y+.19,Z,.046,.19,d/8,paper)
+  }
+  if(a==='postsack'&&w>1){
+   const front=z+d*.5
+   for(let i=0;i<4;i++){
+    const Y=unten+(i+.5)*h/4
+    box(x,Y,front+.012,w-.044,h/4-.025,.038,i%2?cream:light,14)
+    box(x+.18,Y,front+.042,.4,.127,.032,paper)
+   }
+   for(const j of [-1,1])box(x+j*w*.33,y,front+.066,.09,h,.056,ox)
+   sign('PAKETPOST   /   40',x,y+.13,front+.099,w-.13,.234,0,black,gold)
   }
   box(X+.076*j,y,z,.058,h,d,black,10)
   for(const q of [-1,1])box(X+j*.09,y,z+q*d*.38,.052,h,.12,red)
@@ -356,55 +357,25 @@ function bahnhof(k){
  fuehrung(k,11,3.83,6.11,7,white)
 }
 function hotel(k){
- const {box,cyl,sign,ell,wire,flat}=k
- // Die leere Messinghalterung und der Anhänger beim Wagen tragen dieselbe Nummer.
- box(10.3,1.78,33.31,6.51,1.74,.16,wood,14)
- for(let v=0;v<3;v++)for(let j=0;j<8;j++){
-  const n=101+v*8+j,X=7.63+j*.765,Y=2.33-v*.526
-  box(X,Y,33.43,.61,.42,.13,green)
-  sign(String(n),X,Y+.11,33.506,.34,.149,0,cream,green)
+ const {box,cyl,sign,ell,wire}=k
+ // Das Schlüsselbrett endet vor dem Durchgang zum Büro.
+ box(14.58,1.84,13.193,4.78,1.76,.133,wood,14)
+ for(let v=0;v<3;v++)for(let j=0;j<6;j++){
+  const n=101+v*6+j,X=12.78+j*.726,Y=2.38-v*.526
+  box(X,Y,13.31,.61,.42,.13,green)
+  sign(String(n),X,Y+.11,13.391,.34,.149,0,cream,green)
   if(n!==107&&n!==115&&n!==118){
-   cyl(X,Y,33.58,.065,.17,.065,gold,0,R)
-   ell(X,Y-.098,33.64,.113,.17,.069,gold)
+   cyl(X,Y,13.467,.065,.17,.065,gold,0,R)
+   ell(X,Y-.098,13.535,.113,.17,.069,gold)
   }
  }
- sign('HÔTEL   /   DU LAC',10.29,2.94,33.44,5.12,.41,0,cream,green)
- for(const x of [8.36,12.18]){
-  wire(x,4.61,35.84,x,2.7,35.84,.04,wood)
-  cyl(x,2.62,35.84,.7,.26,.7,green);cyl(x,2.48,35.84,.64,.05,.64,cream,12)
+ sign('HÔTEL   /   DU LAC',14.59,2.97,13.21,4.52,.41,0,cream,green)
+ for(const x of [13.56,18.06]){
+  wire(x,4.74,15.01,x,2.7,15.01,.04,wood)
+  cyl(x,2.62,15.01,.7,.26,.7,green);cyl(x,2.48,15.01,.64,.05,.64,cream,12)
  }
- motiv(k,'see',15.74,2.22,34,1.25,.93,R)
- motiv(k,'see',24,1.84,42.572,3.51,1.96,P)
- for(const [x,z,belegt] of [[9,13,1],[9,31,2],[24,29,0],[28,16,3]]){
-  const Y=6.52
-  box(x,5.566,z-1.61,4.93,1.13,.16,wood,14)
-  for(const j of [-1,1]){
-   const X=x+j*1.87
-   wire(X,Y-.25,z-1.47,X,Y+.27,z-1.07,.053,gold)
-   cyl(X,Y+.29,z-1.07,.48,.29,.48,green)
-   cyl(X,Y+.13,z-1.07,.435,.045,.435,cream,belegt===2||belegt===1?12:0)
-  }
-  if(belegt===1){
-   tasche(k,x+1.04,6.17,z+.77,blue)
-   flat(x-.7,6.17,z+.57,1.26,.71,light,17,.27)
-  }else if(belegt===2){
-   // Verrutschtes Bett. Die alte Kontur bleibt im Flor sichtbar.
-   for(const j of [-1,1])flat(x+j*2.54+.95,5.038,z+.49,.057,3.55,0x83524a)
-   flat(x+.95,5.039,z+2.25,5.14,.058,0x83524a)
-   wire(6,7.76,26,6.91,5.086,28.6,.071,red,'tube',12)
-   wire(6.91,5.086,28.6,8,5.086,30,.071,red,'tube',12)
-   box(8.88,6.155,31.1,1.33,.041,.81,cream)
-   sign('BELEGT   /   107',8.88,6.18,31.05,1.17,.216,0,ox,cream,0,-R)
-  }else if(!belegt)for(let j=0;j<3;j++)box(x-.7,6.22+.095*j,z+.34,1.36,.085,.81,white)
- }
- // Westfenster mit Brüstung, offener Mitte und Vorhängen vor den Pfosten.
- for(let j=0;j<12;j++){
-  const z=40*j/12
-  for(const a of [0,1,2])cyl(.34+.059*(a%2),7.69,z+.134*a,.21,4.04,.25,a%2?ox:0x713732,17)
- }
- sign('107   /   SERVICE',14.74,7.23,25.23,2.23,.32,-R,gold,green)
- // Die Nordwand bleibt geschlossen, wo kein Durchgang vorgesehen ist.
- for(const [x,w] of [[10,19.82],[37.52,20.54]])box(x,8.74,.4,w,.12,.12,wood)
+ motiv(k,'see',8.23,2.22,19,1.25,.93,R)
+ motiv(k,'see',14.54,6.84,23.18,1.81,.96,0)
 }
 function server(k){
  const {box,wire,sign,cyl}=k
@@ -440,39 +411,6 @@ function server(k){
   sign('ZÜRICH   /   1937',.576,2.62,z,3.91,.5,R,cream,green)
  }
 }
-function zug(k){
- const {box,wire,cyl,sign,halo}=k
- for(const z of [29.3,37.7])for(const j of [-1,1]){
-  const Z=z+j*2.14
-  box(6,4.75,Z,6.55,.07,.27,gold,11)
-  for(const d of [-1,1]){
-   box(6+3.257*d,2.36,Z,.069,4.72,.27,gold,11)
-   wire(6+3.29*d,1.36,Z,6+3.81*d,.08,Z,.081,black)
-  }
- }
- for(const z of [61,41,26,9.8])for(const j of [-1,1]){
-  const x=6+5.63*j
-  for(const o of [-1,1])wire(x,1.23,z+o*1.29,x,1.99,z+o*.26,.126,ox)
-  wire(x,1.99,z-.28,x,1.99,z+.28,.13,red)
-  cyl(x,1.71,z,.23,.52,.23,gold)
- }
- for(const j of [-1,1]){
-  const x=6+j*5.79
-  box(x,2.02,70,.12,1.49,17,black,10)
-  for(let z=62;z<80;z+=3)box(x,2.01,z,.17,1.6,.085,cream)
- }
- for(const x of [4.11,7.89]){
-  box(x,1.79,82.28,.28,1.63,.113,steel,6)
-  halo(x,1.61,82.36,.78,.78,.6,red)
-  wire(x-.34,1.61,82.39,x+.34,1.61,82.39,.055,ox)
-  wire(x,1.27,82.39,x,1.95,82.39,.055,ox)
- }
- sign('LUFT',4.09,2.21,82.41,.79,.215,0,black,gold)
- sign('ZUGBUS',7.89,2.21,82.41,.89,.215,0,black,gold)
- box(4.35,1.67,.23,2.37,.52,.09,blue)
- sign('FUNK    03.17',4.35,1.68,.29,2.13,.37,0,white,blue)
- for(const j of [0,1,2,3])wire(6.41,1.24+j*.091,1.94,6.65,1.31+j*.091,1.94,.046,black)
-}
 function sturm(k){
  const {box,wire,cyl,sign,halo,flat}=k
  for(const [x,y,z,a] of [[10.12,1.19,62.39,0],[47.6,7.12,31.44,P],[48,7.02,40.53,0],[48.54,7.2,50.61,P],[61,7.1,51.4,0]]){
@@ -485,15 +423,15 @@ function sturm(k){
  }
  motiv(k,'karte',7.76,1.21,62.39,2.25,1.23)
  motiv(k,'karte',49.01,7.09,51.37,3.72,2.05)
- motiv(k,'karte',48,7.09,31.78,3.54,1.92)
+ motiv(k,'karte',46.84,7.09,31.78,3.36,1.86)
  sign('MESSE',51.51,7.89,36,2,.36,R,paper,blue)
  fuehrung(k,47.74,8.09,36,3.15,cream)
  for(const x of [49,54,59])for(const j of [-1,1])box(x+j*2.38,7.3,66.81,.28,1.88,.38,charcoal)
  box(54,8.44,66.65,14.88,.32,.58,blue)
- sign('MS  MÖWE    /    RÜCKLAUF',54,8.46,66.31,5.6,.31,P,white,blue)
- halo(55.17,6.47,66.32,1.47,1.47,1,wood)
- for(let i=0;i<4;i++)box(55.17,6.47,66.32,1.72,.054,.051,wood,0,0,0,i*P/4)
- cyl(55.17,6.47,66.32,.31,.36,.31,gold,0,R)
+ sign('MS  MÖWE    /    RÜCKLAUF',54,13.46,66.31,5.6,.31,P,white,blue)
+ halo(55.17,11.31,66.32,.742,.742,.42,wood)
+ for(let i=0;i<4;i++)box(55.17,11.31,66.32,.901,.035,.044,wood,0,0,0,i*P/4)
+ cyl(55.17,11.31,66.32,.182,.19,.182,gold,0,R)
  for(const x of [48.6,60.24]){
   fuehrung(k,x,8.73,59.8,3.78,cream)
   for(const y of [6.24,8.18])box(x,y,66.74,4.36,.15,.28,steel,6)
@@ -526,11 +464,11 @@ function villa(k){
  motiv(k,'morgenrot',19.29,2.38,17.32,2.7,1.63,R)
  motiv(k,'morgenrot',15,2.86,.47,4.04,2.75)
  // Aufgeschlagene Partitur, zwei Lichtkegel am Notenpult und Leselampe.
- box(9,2.05,10.27,2.18,1.16,.11,wood,14,-.21)
- motiv(k,'noten',9,2.07,10.345,2,1.04,0,-.21)
- for(const x of [7.44,10.56]){
-  cyl(x,1.99,10.2,.075,.78,.075,gold)
-  ell(x,2.36,10.2,.45,.27,.38,cream,12)
+ box(9,1.264,9.688,.842,.482,.039,wood,14,-.21)
+ motiv(k,'noten',9,1.264,9.712,.782,.416,0,-.21)
+ for(const x of [8.423,9.577]){
+  cyl(x,1.187,9.666,.031,.351,.031,gold)
+  ell(x,1.36,9.666,.193,.123,.166,cream,12)
  }
  cyl(15.33,1.08,4.69,.07,2.14,.07,gold)
  cyl(15.33,2.03,4.69,.69,.43,.69,green)
@@ -546,4 +484,4 @@ function villa(k){
  for(const j of [-1,1])wire(34.88,1.46,32+j*.57,37.25,2.39,32+j*.57,.079,steel)
  box(36.24,1.96,32,2.68,.059,1.09,paper,0,0,0,.37)
 }
-export function ortsbild(k,m){({bahnhof,hotel,server,zug,sturm,villa})[m.id](k)}
+export function ortsbild(k,m){({bahnhof,hotel,server,sturm,villa})[m.id]?.(k)}

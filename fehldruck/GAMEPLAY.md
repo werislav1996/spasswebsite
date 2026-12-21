@@ -73,7 +73,7 @@ Der Glasbruch öffnet die Sicht-, Schuss- und Laufwege im selben Schritt. Tragen
 | --- | --- |
 | Hochhaus | Loge, Technik oder Teppich, beide Treppen zum Archiv. Die beschädigte Treppe endet auf 19. Auf 20 kann Martin am Schild vorbei, hinter die Kopierer oder durch das Westfenster. Notlicht, alarmabhängige Reserve, zwei Dachtreppen und Stellungswechsel am Mast. |
 | Tramdepot | Von Grube oder Steg zur Neun. Früh bremsen oder zum Stellwerk. Später führen die verbundenen Wagen zum Fahrhebel. Nach verpasstem Einstieg bleibt der Halt am Hardturm erreichbar. Beide Endorte haben ein Schlussbild. |
-| Güterhafen | Das schwingende Joch öffnet Schusslinien beim Ablegen. Beide Rampen führen zum Kran für die Druckplatten, dann zum Beiboot. |
+| Güterhafen | Vom Geräteschuppen oder den Rampen geht es zum Ausleger. Die Paletten fallen auf Tastendruck senkrecht auf den Kai. Die Abkürzung über die Maschine und die Gangway führen zu Dianas Boot. |
 | Posttunnel | Die angekündigte Postbahn kreuzt R 17. In die Nische, über die Galerie oder die Kapsel am Endhalt abfangen. |
 | Banktresor | Das Seitentor früh passieren oder nach dem Torwechsel ausweichen. Lichtschranken sichern den Durchgang, Kunden suchen Deckung. Das Doppelbuch gehört unter die Kamera. |
 | Zürich HB und Seehotel | Einfahrende Züge und Reisende verändern den Weg zum Gepäck. Im Hotel führen Kabel aus 107, Balkon und brechbare Fassade weiter. Laras Zugang spart den lauten Umweg. |

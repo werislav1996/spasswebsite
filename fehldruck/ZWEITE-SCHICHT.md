@@ -40,19 +40,23 @@ Der neue Dienstplan besetzt die sechs Orte mit 12, 13, 12, 9, 12 und 14 Personen
 - Hinter den **Schliessfächern** führt Emils Dienstweg an den wartenden Reisenden vorbei zur Gepäckspur. Die fünf Wege zur Deckung bleiben auch mit dem Prellbock frei.
 - Oben an der **Rolltreppe** sortiert die Ausgabe ihre Abholscheine. Von der Galerie kann man die Ankunft des Pendelzugs beobachten und über beide Rolltreppen weitergehen oder umkehren.
 - Am **Perron** führt die Nummer 2 zur überdachten Ausgabe. Der rote Wagen hält dort neben dem Schalter. Die Streife vom Gepäckdurchgang geht unter der Galerie bis Gleis 2 und zurück. Aus dem Zug steigen keine neuen Gegner.
+- Im **Ostflügel** verbindet das Rolltor die Gepäckannahme mit dem Förderband. Die Unterführung darunter führt zum Nordaufgang am Perron. Von oben ist der Wagen in der Öffnung bei x 6,5–10,4 und z 24–32 zu sehen. Unten fährt er weiter auf derselben ebenen Spur.
 
 ### 08 · Seehotel
 
-- Vom Eingang fällt der Blick auf die **Réception** mit Gästebuch und Glocke. Der Schlüssel zu 107 fehlt an der Wand. Links lagern die Koffer im Dépôt, rechts führt der Läufer zum Glaslift.
-- Zwischen **Gästeweg und Personalgang** lesen zwei Posten am selben Wäscheschrank nach. Auf der Rückseite steht der Reinigungswagen. Das belegte Zimmer zeigt einen Reisekoffer, das abgezogene die Matratzennähte, das frisch bezogene die gefaltete Wäsche.
-- In **107** stehen Lavabo und Spiegel hinter der gefliesten Trennwand. Die Munition bleibt von der Tür her erreichbar. Am Bett führen die alte Standspur und das rote Kabel zur Kamera. Die Rückseite des Kopfteils bietet Deckung. Durch die Westfenster sieht man den See.
-- Von der **Balkonfront** kommt im Alarmfall die Wache durch das Glas. Laras Tür führt zur Westtreppe. Auf der anderen Seite erreicht man den Dachgarten über die Ostgalerie. Beide Treppen sind ohne Sprung begehbar.
+[Die drei Spielfahrten in der Egoansicht](previews/grundrisse/hotel-wege/index.html) zeigen den Weg über die Ostgalerie, Laras Personalweg und den Durchgang durch Zimmer 107.
+
+- Der **Windfang** führt zur Réception. Hinter dem Tresen liegen das Dépôt und das Büro. Die Sitzgruppe blickt über die Fensterfront zur Uferpromenade. Neben dem Frühstücksraum geht es auf die Terrasse. Das Personal gelangt von der Anlieferung über Küche und Spülküche zum Glaslift.
+- Die **Gästeetage** in `seefluegel.js` beginnt bei x 8 und z 23. Die 32 × 20 m reichen von der Landseite bis ans Balkongeländer. Hinter dem 3 m breiten Gang liegen Wäsche, Etagenbüro, Lift, Technik und Office. Über die Ostgalerie und das Büro lässt sich eine Runde zu den Konferenzräumen über dem Foyer gehen. Die Gästetreppe ist nach der ersten Liftfahrt der Rückweg zur Halle.
+- Der Reinigungswagen steht bei **106**. In **107** führen Vorraum und Schrank am Bad vorbei. Das Doppelbett misst 1,80 × 2,10 m. Neben dem verschobenen Schreibtisch verschwindet die rote Leitung hinter der Kamera. Die Nachbarzimmer teilen sich paarweise die Installationswand. In **108** steht eine Sitzgruppe, in **109** liegen Unterlagen neben zurückgelassenem Gepäck.
+- Die **Osttreppe** erreicht man über die äussere Galerie ohne Glasbruch. Durch die offene Balkontür von 107 geht es auch ohne Kontakt auf den Seebalkon. Bei Alarm läuft ein Posten von draussen zur Scheibe, warnt mit einem hörbaren Schlag und kann durchbrechen. Laras Kontakt öffnet eine eigene Tür am Westende des Gangs. Alle Wege sind ohne Sprung begehbar.
+- Beim **Laden** erkennt `alterSeefluegel` in `schicht-bestand.js` die alten Dienstorte anhand der Postennummer und der bisherigen Heimatposition. Es überträgt die Kabine, die Treppenseite und das Stockwerk in den neuen Plan. Die Markierung `seefluegel` verhindert eine zweite Übertragung. Der Fortschritt hängt an den tatsächlichen Zugängen zum Balkon und an den oberen Absätzen.
 
 ### 09 · Rechenzentrum
 
-- Am **Netzersatz** zeigt der historische Anschlussplan die Verzweigung der beiden Ringe. Hinter dem Generator führen die trockenen Technikgänge nach Norden und Süden.
-- Von den Einlaufgittern des **Seewasserwerks** führen die Leitungen zu den Tanks. Die Streife liest das Manometer am Nordtank ab und prüft anschliessend die undichte Südleitung.
+- Am **Netzersatz** zeigt der Anschlussplan die Verzweigung der Kühlringe. Am Nordtank kontrolliert eine Streife das Manometer und geht anschliessend zur undichten Südleitung.
 - Im **Bandarchiv** steht der Posten bei den Laufwerken. Die älteren Bänder liegen in den Fächern 01 bis 03. Die rote Markierung führt zu 04 und anschliessend zum Schott.
+- Östlich der **Schleuse** liegen die Pumpen und die alten Rohre unter der Wartungsgalerie. Vom verglasten Leitstand sieht man in die Halle. Die beiden Aufgänge des Pumpenhauses führen über eine Servicebrücke auf die Ladeseite.
 - Vor der **Verladerampe** geht es im Sprint geradeaus oder links und rechts an der geschlossenen Klappe vorbei. Das Notlicht führt über die Steigung zum Lastenlift.
 
 ### 10 · Güterzug 40
@@ -66,13 +70,14 @@ Der neue Dienstplan besetzt die sechs Orte mit 12, 13, 12, 9, 12 und 14 Personen
 
 - Am **Kai** hängen Fahrplan und Rettungsring unter dem Windschutz. Hinter den Containern führt die gelbe Linie zur Runde des Hafenpostens und zum Kran.
 - Vom **Kranaufgang** sieht man die nasse Gangway im Wind auslenken. Das feste Geländer endet am Anleger. Auf der anderen Seite führt der Weg aufs Deck der Möwe.
-- Auf dem **Oberdeck** öffnet sich zum Gang hin die Mannschaftsmesse. Von der Bank blickt man zur Kombüse und zur Kurskarte. Durch dieselbe Tür gelangt man zum roten Notgriff auf der Gegenseite.
-- Im **Steuerhaus** führt der Mittelgang am Kartentisch und am Radargerät vorbei zum Ruder. Die Deckwache geht durch das Schott zum Aufgang und kehrt zur Kontrolle vor dem Ruder zurück.
+- Auf der **Möwe** geht es hinter dem vorderen Container versetzt durch den Windfang und an der Kombüse vorbei in die Messe. Der gedeckte Quergang führt zum Notgriff am Einzug.
+- Wer den **Rücklauf** einschalten will, nimmt eine der beiden Aussentreppen. Fünf Meter über dem Arbeitsdeck führt der Weg durchs Steuerhaus an Karte und Instrumenten vorbei zum Ruder. Die Deckwache patrouilliert weiter durch das Schott im unteren Kartenraum.
 
 ### 12 · Villa am Zürichberg
 
 - An der **Gartenloge** führt das Lieferbuch zu den Trittplatten und zur Küche unter der Dunsthaube. Die Gartenwache prüft die Loge. Ein zweiter Posten kontrolliert den Personalzugang.
-- Im **Musikzimmer** zeigen Familienbilder und korrigierte Ausgaben, wem das Haus gehört. Zwischen Lesesessel und Flügel bleibt Platz für den Weg zur Bücherwand. Unter dem Resonanzboden können Geschosse zwischen den Beinen hindurchfliegen.
+- Die **Speisekammer** liegt 3,5 m über dem Lieferhof. Ein Lauf führt von der Küche hinauf, der zweite zum Lastwagen und zu den Papierballen hinunter. Vom Hof aus bleibt der Drucksaal hinter der Archivmauer geschützt.
+- Hinter dem Eingang liegen **Salon, Essplatz, Garderobe und Gäste-WC**. Im Musikzimmer steht vor den hohen Fenstern ein 1,50 × 2,30 m grosser Flügel. Auf dem Schreibtisch neben der Bibliothek liegen Korrekturfahnen. Zwischen Lesesessel und Flügel bleibt Platz für den Weg zur Bücherwand. Unter dem Resonanzboden können Geschosse zwischen den Beinen hindurchfliegen.
 - Vom **Privatarchiv** führen zwei getrennte Türen westlich und östlich der Regale zum Drucksaal. Von hier kommen die beiden Bibliothekswachen. Der Zugang des Setzers führt von Süden direkt in die Druckerei.
 - In der **Privatdruckerei** läuft der Papierbogen vom Stapel zur Presse. Über der Walze führen die Abluftkanäle zur Aussenwand. Der erste Abzug landet rechts auf der Ablage. Wer hinter der Maschine wartet, bekommt die gesamte Auflage.
 
@@ -145,7 +150,16 @@ Die Fahrten in Node spielen Bewegungen, Zielwechsel, Schüsse, Nachladen und Ben
 
 Die Browsertests benötigen Python, Playwright und Chrome. Sie übernehmen aufgezeichnete Eingaben und kontrollieren den Bildtakt. Die Menüs werden angeklickt oder angetippt. In jedem Kapitel wird nach der letzten erreichten Sicherung die Seite neu geladen und die Fahrt an dieser Stelle fortgesetzt. Mit `--shots <Ordner>` werden Aufnahmen der Kapitel und Übergänge abgelegt. `--touch` verwendet Chromes Geräteemulation.
 
-## Messungen vom 21. Dezember 2026
+## Prüfung des Seeflügels und der Anbauten
+
+Ausgangspunkt des Umbaus war `18cd5fd`. Die Zimmer, Türen und Bäder stehen in `seefluegel.js`, die zugehörige Ausstattung in `welt-seefluegel.js`. Für Bahnhof, Pumpenhalle, Möwe und Villa gehören `schicht-anbauten.js` und `welt-anbauten.js` zusammen. Die Grundrisse und Aufnahmen aus gleicher Augenhöhe liegen in den [Werkplänen](previews/grundrisse/index.html#hotel/5).
+
+- `node tests/anbauten.mjs` prüft mit `move`, `stand`, `path` und `floorAt` die einzelnen Gehschritte auf 260 Teilstrecken samt Rückwegen. Die 3 153,2 m umfassen auch die drei Kranaufgänge und beide Fluchtrouten des Güterhafens. Geprüft werden ausserdem die Sicht auf die Fracht und den Gepäckwagen sowie die verschlossenen Zugänge.
+- `node tests/zweite-schicht.mjs hotel --sicht --anbau` führt durch die Promenade, den Konferenztrakt, zurück ins Foyer und durch 107. Für `bahnhof`, `server`, `sturm` und `villa` nimmt derselbe Schalter die Gepäckannahme, den Leitstand, die zweite Aussentreppe beziehungsweise die Speisekammer mit. Beide Fahrten je Ort wurden mit normaler Schwierigkeit und eingeschränktem Sichtfeld bis zum Bericht gespielt.
+- `python -B tests/seehotel.py --gpu --bilder <Ordner>` gibt beide Eingabebänder in Chrome wieder. Mit `--zimmer` läuft der dritte Weg. Das Skript prüft die Abschnittsfolge und die tatsächlich benutzte Dachtreppe. Es setzt beim Start nur die bereits vereinbarte Vorgeschichte für Laras Kontakt. Die Spielfigur wird während des Laufs weder versetzt noch unverwundbar gemacht.
+- Die drei Desktopfahrten erreichten den Empfänger nach 42,02 s über die Ostgalerie, 69,14 s über die bedingte Westtür und 94,43 s mit Foyer-Rückweg und Zimmer 107. `python -B tests/zweite-schicht.py --touch --gpu` prüfte ausserdem alle sechs Übergänge und Wiederaufnahmen sowie die einmalige Wertung bis zum Abspann. Chrome nutzte dafür die Touch-Emulation mit 844 × 390 Bildpunkten und die GPU des Rechners. Ein physisches Mobilgerät wurde damit nicht geprüft.
+
+## Frühere Messungen vom 21. Dezember 2026 vor dem Umbau
 
 Die Zeiten in Sekunden stammen aus `tests/zweite-schicht.mjs` auf Normal mit präzisem Visier und ohne Fokus. Gemessen wurde `s.elapsed` vom Kapitelstart bis zum Schlussfilm. Links steht der direkte Weg, rechts die Alternative. Die Referenzfahrten liefen auf `19b7547`. Mit `--sicht` beschränkt das Bildfeld die Zielwahl und Kühlmittel verdeckt Wachen. Beide automatischen Profile kennen die Route. Für menschliche Erstspielzeiten geben sie keinen Richtwert.
 

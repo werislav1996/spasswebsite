@@ -130,9 +130,11 @@ console.log('4680 Fahrzeugposen, fünf Pakete bis zur Dachluke, Maschinen, Salve
 }
 assert.equal(breakables.length,new Set(breakables.map(b=>b.damageId)).size)
 const glass=breakables.filter(b=>b.kind==='pane')
-assert.equal(glass.filter(b=>!b.damageId.startsWith('leiterGlas')).length,16)
+const anbauglas=glass.filter(b=>/^(schlosserei|plattenlicht)/.test(b.damageId))
+assert.equal(anbauglas.length,9)
+assert.equal(glass.filter(b=>!anbauglas.includes(b)&&!b.damageId.startsWith('leiterGlas')).length,16)
 assert.deepEqual(glass.filter(b=>b.dive).map(b=>b.damageId).sort(),['leiterGlas0','leiterGlas1','logeS1'])
-assert.equal(glass.length,18)
+assert.equal(glass.length,27)
 assert.equal(solids.filter(b=>b.kind==='guardBar').length,9)
 assert.equal(lamps.length,6)
 for(const part of breakables){
