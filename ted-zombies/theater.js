@@ -3572,27 +3572,30 @@ function propModel(camera){
 // Reuse a small trail for each visible prop. Reset it when a pool slot changes owner.
 function tail(obj,projectile,origin,t){
   let trail=obj.userData.trail;
-  if(!projectile?.level){
+  if(!projectile){
     if(trail){trail.root.visible=false;trail.owner=null}
     return;
   }
   if(!trail){
     const root=group(obj.parent);
     trail=obj.userData.trail={root,dots:Array.from({length:6},(_,i)=>{
-      const d=.88-i*.112;return glow(root,0,0,0,d,d,boosted,.93);
+      const d=.21-i*.027;return glow(root,0,0,0,d,d,'#ffbd57',.57);
     })};
   }
   trail.root.visible=true;
   if(trail.owner!==projectile){
     trail.owner=projectile;
-    for(const dot of trail.dots)dot.position.copy(origin||obj.position);
+    for(const dot of trail.dots){
+      dot.position.copy(origin||obj.position);
+      dot.material=fade(projectile.level?boosted:'#ffbd57',.57);
+    }
     trail.time=t;
   }
   const step=1-Math.exp(-67*(t-trail.time));trail.time=t;
   for(let i=trail.dots.length-1;i>=0;i--)
     trail.dots[i].position.lerp(i?trail.dots[i-1].position:obj.position,step);
 }
-function spectralCast(scene,origins){
+function spectralCast(scene){
   const cats=[],snacks=[],doubles=[];
   const catFace=basic(portraits[3],{transparent:true,alphaTest:.25});
   const ear=new T.ConeGeometry(.087,.16,5);
@@ -3625,7 +3628,7 @@ function spectralCast(scene,origins){
     glow(a.p,0,1.16,0,2.1,2.65,'#ae75f6',.43);
     return {root:a.p,a,pose,tint};
   }
-  return (m,t)=>{
+  return (m,t,reduced)=>{
     let count=0;
     for(const e of m.enemies)if(e.cat>0){
       const c=cats[count]??=cat();count++;
@@ -3639,13 +3642,11 @@ function spectralCast(scene,origins){
     for(let i=0;i<Math.max(snacks.length,m.burgers.length);i++){
       const b=m.burgers[i],q=snacks[i]??=burger(scene);q.visible=!!b;
       if(!b){tail(q);continue}
-      const u=Math.min(1,b.age/.32);
-      const top=height(b.fromZ,b.fromX,b.fromUpper)+1.36,ground=altitude(b)+.42;
-      q.position.set(b.fromX+(b.x-b.fromX)*u,top+(ground-top)*u+Math.sin(u*pi)*.78+.056*Math.sin(t*7),b.fromZ+(b.z-b.fromZ)*u);
-      const origin=origins.get(b);
-      if(origin)q.position.lerp(origin,Math.max(0,1-3*u)**2);
-      tail(q,u<1?b:null,origin,t);
-      q.rotation.set(.18,u*tau+t,.078);q.scale.setScalar(1.28+.07*Math.cos(t*14));
+      const u=Math.min(1,b.age/b.flight);
+      q.name='burger-flight';q.position.copy(b);
+      tail(q,b.landed||reduced?null:b,b.start,t);
+      q.rotation.set(.17*Math.sin(u*pi),u*1.72,.095*Math.sin(u*tau));
+      q.scale.setScalar(1.08);
     }
     for(let i=0;i<Math.max(doubles.length,m.ghosts.length);i++){
       const g=m.ghosts[i],q=doubles[i]??=spectre();q.root.visible=!!g;
@@ -3657,73 +3658,58 @@ function spectralCast(scene,origins){
     }
   };
 }
-// Sample the posed model after recoil. The two cameras share a field of view.
-// Near cover shortens the line while preserving its exact screen-space origin.
-function traceStart(local,end,cam){
+// A path is fixed in world space when the shot is fired. Never re-project
+// either end as the camera turns. Shorten only the near end at close range.
+function traceStart(shot,end,cam){
   const depth=-end.clone().applyMatrix4(cam.matrixWorldInverse).z;
-  if(depth<=cam.near||local.z>=0)return null;
-  return local.clone().multiplyScalar(Math.min(1,.65*depth/-local.z)).applyMatrix4(cam.matrixWorld);
+  if(depth<=cam.near)return null;
+  const start=new T.Vector3().copy(shot.muzzle);
+  const front=-start.clone().applyMatrix4(cam.matrixWorldInverse).z;
+  if(front<=cam.near)return null;
+  return front<depth?start:start.lerp(shot.origin,1-.65*depth/front);
 }
-// One reusable pair of draws for the moving pellets and their short trails.
-// The shot event owns the endpoints. This animation never applies damage.
+// One tapered, instanced draw. Only a representative subset of the actual
+// simulated pellets is visible, with no additional raycast or hit feedback.
 class PelletFan{
   constructor(scene){
-    const count=Math.max(...gear.map(g=>g.pellets));
-    this.tips=new T.InstancedMesh(sphere,flat(cream),count);
-    this.trails=new T.InstancedMesh(boxGeo,flat(gold),count);
-    this.rims=new T.InstancedMesh(boxGeo,rim,count);
-    for(const mesh of [this.tips,this.trails,this.rims]){
-      mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
-    }
-    this.pose=new T.Object3D();
-    this.paths=[];
+    this.trails=new T.InstancedMesh(sphere,basic(null,{color:'#ffdfaa',transparent:true,depthWrite:false}),5);
+    this.trails.frustumCulled=false;this.trails.visible=false;scene.add(this.trails);
+    this.pose=new T.Object3D();this.paths=[];
   }
-  clear(){
-    this.paths.length=0;
-    this.tips.visible=this.trails.visible=this.rims.visible=false;
-  }
-  launch(shot,local,cam){
+  clear(){this.paths.length=0;this.trails.visible=false}
+  launch(shot,cam,low){
     this.clear();
-    this.boosted=shot.level>0;
-    this.trails.material=flat(this.boosted?core:'#f6a852');
-    for(const hit of shot.ends){
-      const end=new T.Vector3(hit.x,hit.y,hit.z);
-      const start=traceStart(local,end,cam);
-      if(!start)continue;
-      const length=start.distanceTo(end);
-      this.paths.push({start,end,length,duration:Math.min(.12,.038+length*.005)});
+    const desired=Math.min(low?3:5,shot.ends.length);
+    for(let i=0;i<desired;i++){
+      const hit=shot.ends[Math.floor(i*shot.ends.length/desired)];
+      const end=new T.Vector3().copy(hit),start=traceStart(shot,end,cam);
+      if(!start||end.distanceToSquared(shot.origin)<9)continue;
+      this.paths.push({start,end,length:start.distanceTo(end),offset:i*.042});
     }
-    this.age=0;
+    this.age=0;this.update(0);
   }
   update(dt){
     if(!this.paths.length)return;
     this.age+=dt;
-    const pose=this.pose;
+    const u=this.age/.039,pose=this.pose;
+    if(u>=1){this.clear();return}
+    this.trails.material.opacity=.69*(1-u);
     let count=0;
-    for(const {start,end,length,duration} of this.paths){
-      const u=this.age/duration;
-      if(u>=1)continue;
-      const initial=Math.min(.32,.58/length+.06);
-      const head=Math.min(1,initial+(1.08-initial)*u),tail=u*.94;
-      const size=Math.min(.019*length,.012*(1+head*length*.19));
-      pose.position.lerpVectors(start,end,(tail+head)/2);
-      pose.lookAt(end);
-      pose.scale.set(size*.63,size*.63,(head-tail)*length);
-      pose.updateMatrix();this.trails.setMatrixAt(count,pose.matrix);
-      if(this.boosted){
-        pose.scale.x=pose.scale.y=size*1.83;
-        pose.updateMatrix();this.rims.setMatrixAt(count,pose.matrix);
-      }
-      pose.position.lerpVectors(start,end,head);
-      pose.scale.setScalar(size);
-      pose.updateMatrix();this.tips.setMatrixAt(count++,pose.matrix);
+    for(const {start,end,length,offset} of this.paths){
+      const head=.25+offset+(.75-offset)*u,span=.11*(1-.6*u);
+      pose.position.lerpVectors(start,end,head-span/2);pose.lookAt(end);
+      pose.scale.set(.004,.004,span*length/2);pose.updateMatrix();
+      this.trails.setMatrixAt(count++,pose.matrix);
     }
-    for(const mesh of [this.tips,this.trails,this.rims]){
-      mesh.count=count;mesh.visible=count>0&&(mesh!==this.rims||this.boosted);
-      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;
-    }
-    if(!count)this.paths.length=0;
+    this.trails.count=count;this.trails.visible=true;this.trails.instanceMatrix.needsUpdate=true;
   }
+}
+const traceLine=new T.BufferGeometry().setFromPoints([new T.Vector3(0,0,-.5),new T.Vector3(0,0,.5)]);
+function updateTracer(q){
+  const u=1-R.clamp(q.t/q.duration,0,1),head=.14+.86*u,span=.14*(1-.3*u);
+  q.obj.position.lerpVectors(q.start,q.end,head-span/2);
+  q.obj.scale.z=span*q.length;
+  q.obj.material.opacity=q.alpha*(1-u);
 }
 // On Windows WebKit the compositor can drop a visible WebGL canvas after
 // resizing its drawing buffer, even though the GPU still renders the frame.
@@ -3791,7 +3777,7 @@ class Theater{
     atmosphere(this,scene);
     ren.shadowMap.enabled=this.keyLight.castShadow;ren.shadowMap.type=T.PCFShadowMap;
 
-    this.fragments=[];this.actors=[];this.fallen=[];this.origins=new WeakMap();this.spectral=spectralCast(scene,this.origins);
+    this.fragments=[];this.actors=[];this.fallen=[];this.tracers=[];this.spectral=spectralCast(scene);
     this.waveCircle=new T.TorusGeometry(1,.016,5,48);
     this.moonMark=group(scene);
     this.moonMark.visible=false;
@@ -3858,6 +3844,15 @@ class Theater{
         stroke(k*.25,0,.019,.316);stroke(0,k*.15,.5,.018);
         if(id===3)for(let j=-2;j<=2;j++)stroke(j*.1,k*.2,.057,.031);
       }
+    }else if(id===4){
+      for(let j=0;j<3;j++)stroke(0,0,.025,.51,j*pi/3);
+    }else if(id===6){
+      for(let j=-3;j<=3;j++)stroke(.13*Math.cos(j*.45),.19*Math.sin(j*.45),.049,.107,j*.45);
+    }else if(id===10){
+      for(const side of [-1,1]){
+        stroke(.132*side,.063,.113,.268,-side*.86);
+        stroke(.087*side,-.075,.085,.171,side*.79);
+      }
     }else if(id===8){
       ball(mark,0,-.054,0,.105,.08,.03,ink);
       for(let j=0;j<4;j++)ball(mark,(j-1.5)*.076,.087-Math.abs(j-1.5)*.037,0,.031,.048,.022,ink);
@@ -3889,8 +3884,9 @@ class Theater{
   retire(q){
     q.obj.removeFromParent();
     if(q.fragment)this.fragments.push(q);
+    if(q.tracer)this.tracers.push(q);
   }
-  contact(hit){
+  contact(hit,serial){
     const {crit,lethal,x,y,z}=hit;
     const mark=group(this.scene,x,y,z),ink=new T.Sprite(contactArt(crit,lethal));
     // The simulation intersects the centre plane. Bring only the ink towards
@@ -3900,7 +3896,7 @@ class Theater{
     ink.position.z=Math.min(crit?.87:.73,d*.56);
     ink.scale.setScalar(Math.min(lethal?.59:crit?.49:.41,(d-ink.position.z)*.113));
     mark.add(ink);
-    this.fx.push({obj:mark,t:lethal?.163:.119,contact:true});
+    this.fx.push({obj:mark,t:lethal?.163:.119,contact:true,serial});
     for(let i=0;i<(this.quality<.7?1:crit?4:2);i++){
       this.fragment(hit,lethal?gold:crit?red:cream,.02,.057,hit.enemyId+i*2.4,1.78,.155+i*.022);
     }
@@ -3922,43 +3918,92 @@ class Theater{
       this.fragment(hit,j%2&&surface==='metal'?core:color,w,h,j*2.4+index,speed,t+j*.01);
     }
   }
+  // Reproject the muzzle visible at trigger time into the world camera. Its
+  // NDC already includes the offset used by the reduced-motion hand camera.
+  shotMuzzle(m,shot,origin){
+    const flash=shot.left?this.prop.left:this.prop.right;
+    if(!flash||this.drawnItem!==m.item)return origin;
+    const point=flash.getWorldPosition(new T.Vector3());
+    this.handCam.updateWorldMatrix(true,false);
+    const depth=-point.clone().applyMatrix4(this.handCam.matrixWorldInverse).z;
+    if(depth<=this.camera.near)return origin;
+    const {x,y}=point.project(this.handCam),h=depth*Math.tan(this.camera.fov*pi/360);
+    const yaw=this.reduced?m.player.yaw:shot.sightYaw??m.player.yaw;
+    const pitch=this.reduced?m.player.pitch:shot.sightPitch??m.player.pitch;
+    point.set(x*h*this.camera.aspect,y*h,-depth).applyEuler(new T.Euler(pitch,-yaw,0,'YXZ')).add(origin);
+    return {x:point.x,y:point.y,z:point.z};
+  }
+  tracer(e,start,end){
+    const family=gear[e.id].family;
+    const duration=family===0?.029:family===7?.04:.036;
+    const alpha=family===0?.56:family===1?.61:family===4?.83:family===7?.88:.73;
+    let q=this.tracers.pop();
+    if(!q){
+      if(this.fx.filter(a=>a.tracer).length>=8)return;
+      q={tracer:true,obj:new T.Line(traceLine,new T.LineBasicMaterial({transparent:true,depthWrite:false}))};
+    }
+    Object.assign(q,{start,end,length:start.distanceTo(end),duration,t:duration,serial:e.serial,alpha,drawn:false});
+    q.obj.material.color.set(e.heat>.45?'#ffaf68':e.level?'#ffcc94':'#ffe5bb');
+    q.obj.position.copy(start);q.obj.lookAt(end);updateTracer(q);
+    this.scene.add(q.obj);this.fx.push(q);
+  }
   launch(e,m,flash){
-    const local=this.handCam.worldToLocal(flash.getWorldPosition(new T.Vector3()));
-    const ratio=Math.tan(this.camera.fov*pi/360)/Math.tan(this.handCam.fov*pi/360);
-    local.x*=ratio;local.y*=ratio;
+    if(e.id===1||e.id===16||e.id===15||e.id===17)return;
     this.camera.updateWorldMatrix(true,false);
-    if(e.id===1||e.id===16){
-      const q=(e.id===1?m.projectiles:m.burgers).find(o=>o.shot.serial===e.serial);
-      if(q)this.origins.set(q,local.applyMatrix4(this.camera.matrixWorld));
+    // Before the first painted frame only the eye is available to the model.
+    if(e.muzzle===e.origin&&flash)e.muzzle=this.shotMuzzle(m,e,e.origin);
+    if(gear[e.id].classic){
+      if(this.reduced)return;
+      if(gear[e.id].pellets>1){
+        this.fan??=new PelletFan(this.scene);
+        this.fan.launch(e,this.camera,this.quality<.7);
+        return;
+      }
+      if(((e.series??e.turn)-1)%4)return;
+      const end=new T.Vector3().copy(e.ends[0]);
+      if(end.distanceToSquared(e.origin)<9)return;
+      const start=traceStart(e,end,this.camera);
+      if(start)this.tracer(e,start,end);
       return;
     }
-    let bursts=this.quality<.7?1:3;
-    for(const hit of e.ends)if(hit.surface)this.impact(hit,m.time,bursts-- > 0);
-    if(gear[e.id].pellets>1){
-      this.fan??=new PelletFan(this.scene);
-      this.fan.launch(e,local,this.camera);this.fan.update(0);
-      return;
-    }
-    const laser=e.id===10,boxShot=!gear[e.id].classic;
-    const width=(laser?.024:e.id===3?.055:e.id===12?.033:boxShot?.015:.008)*(e.special?1.42:1);
-    const tint=e.level?boosted:laser?'#99ff60':e.heat>.45?'#ff661c':boxShot||e.special?e.color:'#ffdfac';
-    for(const hit of e.ends){
-      const end=new T.Vector3(hit.x,hit.y,hit.z);
-      const start=traceStart(local,end,this.camera);
+    const laser=e.id===10,tint=e.level?boosted:laser?'#99ff60':e.color;
+    const ends=e.castAt?[{...e.castAt,y:altitude(e.castAt)+1.03}]:e.ends;
+    for(const hit of ends){
+      const end=new T.Vector3().copy(hit),start=traceStart(e,end,this.camera);
       if(!start)continue;
-      const line=box(this.scene,0,0,0,width,e.id===3?.009:width,start.distanceTo(end),flat(e.level?core:tint));
-      if(e.level)box(line,0,0,0,3,3,1,rim);
-      line.position.lerpVectors(start,end,.5);line.lookAt(end);
-      this.fx.push({obj:line,t:laser?.052:e.id===12?.19:e.id===3?.146:.073});
+      const length=start.distanceTo(end);
+      if([7,10,14].includes(e.id)){
+        // Projector, laser and transformation beam are sustained light.
+        const width=(laser?.021:e.id===7?.039:.025)*(e.special?1.28:1);
+        const line=box(this.scene,0,0,0,width,width,length,flat(e.level?core:tint));
+        if(e.level)box(line,0,0,0,2.35,2.35,1,rim);
+        line.position.lerpVectors(start,end,.5);line.lookAt(end);
+        this.fx.push({obj:line,t:laser?.052:.085});
+      }else if(!this.reduced){
+        // Tickets and film travel broadside. Sound propagates as a ring, and
+        // the other props leave a short coloured pulse with a matching print.
+        const wave=e.id===5||e.id===13,film=e.id===3;
+        const obj=group(this.scene),ink=flat(tint);
+        if(wave)mesh(obj,this.waveCircle,ink,0,0,0,.18,.18,.18);
+        else if(film){
+          for(let j=-2;j<=2;j++)box(obj,0,0,j*.075,.086,.012,.061,ink);
+        }else if(e.id===2)box(obj,0,0,0,.091,.04,.013,ink).rotation.z=.42;
+        else if(e.id===12){
+          for(let j=0;j<3;j++)box(obj,0,0,0,.018,.22,.034,ink).rotation.z=j*pi/3;
+        }else ball(obj,0,0,0,.019,.019,Math.min(.14,length*.055),ink);
+        obj.position.lerpVectors(start,end,.31);obj.lookAt(end);
+        const duration=wave?.131:film?.114:e.id===12?.108:.067;
+        this.fx.push({obj,t:duration,duration,start,end,wave,bolt:true});
+      }
       // Guests already have a hit marker. Keep the extra print on scenery only.
       if(!this.reduced&&e.special&&!e.target&&this.quality>=.7){
         const emblem=new T.Sprite(flareArt(e.id,e.level));
         emblem.position.copy(end).lerp(start,.02);
-        emblem.scale.setScalar(Math.min(.62+e.level*.1,.075*line.scale.z));
+        emblem.scale.setScalar(Math.min(.62+e.level*.1,.075*length));
         this.scene.add(emblem);this.fx.push({obj:emblem,t:.18});
       }
-      if(boxShot&&!this.reduced){
-        if([0,2,3,7,8,11,12,14].includes(e.id))this.stamp(e.id,start,end,tint);
+      if(!this.reduced){
+        if([0,2,3,4,6,7,8,10,11,12,14].includes(e.id))this.stamp(e.id,start,end,tint);
         const count=this.quality<.7?0:e.swarm?9:e.id===4?6:e.id===2?3:e.id===8?4:0;
         for(let i=0;i<count;i++){
           const a=i*tau/count;
@@ -4060,13 +4105,16 @@ class Theater{
     }else if(e.type==='shot'){
       this.kickColor=e.level?boosted:e.color;
       if(e.level&&(e.id===14||e.id===17)){
-        const at=e.id===17?m.ghosts.find(g=>g.shot.serial===e.serial):m.magicPoint(e.target,7);
+        const at=e.id===17?m.ghosts.find(g=>g.shot.serial===e.serial):e.castAt;
         if(at){
           const ring=mesh(this.scene,this.waveCircle,flat(boosted),at.x,altitude(at)+.42,at.z,1,1,1);
           ring.rotation.x=pi/2;this.fx.push({obj:ring,t:.49,radius:1.5});
         }
       }
-      if(!this.reduced)for(const hit of e.contacts)this.contact(hit);
+      if(!this.reduced)for(const hit of e.contacts)this.contact(hit,e.serial);
+      let bursts=this.quality<.7?1:3;
+      if(![1,14,15,16,17].includes(e.id))
+        for(const hit of e.ends)if(hit.surface)this.impact(hit,m.time,bursts-- > 0);
       this.pendingShots.push({match:m,shot:e});
     }else if(e.type==='down'){
       let slot=this.fallen.find(q=>!q.enemy);
@@ -4087,7 +4135,8 @@ class Theater{
       for(const q of this.phones)q.ring=-10;
       for(const q of this.boxes)q.lid.rotation.x=0;
       this.pendingShots.length=0;this.ver=-1;this.match=m;this.prop.reset();
-      this.fan?.clear();
+      this.fan?.clear();this.drawnItem=null;
+      m.projectMuzzle=(shot,origin)=>this.shotMuzzle(m,shot,origin);
       for(const q of this.fallen){q.enemy=null;q.p.visible=false}
       for(const q of this.fx)this.retire(q);this.fx=[];
       for(const g of this.loot.values())g.removeFromParent();this.loot.clear()
@@ -4192,6 +4241,7 @@ class Theater{
     this.dust.material.opacity=.29*(1-blend.outside);
     this.dust.geometry.setDrawRange(0,this.quality<.7?260:800);
     this.prop(m,t,this.pendingShots,cam.aspect,dt,opts);
+    this.drawnItem=m.item;
     const impulse=this.prop.motion;
     this.lamp.position.set(p.x,altitude(p)+2,p.z);
     this.lamp.intensity=(5.6+(m.power?2.4*ease((t-(m.powerAt??-10))/1.8):0))*this.blackout+(opts.reduce?0:5.2*impulse.light+.33*Math.sin(t*16));
@@ -4229,7 +4279,7 @@ class Theater{
     }
     if(!m.recovery)this.fan?.update(dt);
     for(const {match,shot} of this.pendingShots){
-      if(match!==m||shot.id!==m.item.id||shot.level!==m.item.level||shot.id===15||shot.id===17)continue;
+      if(match!==m||shot.id!==m.item.id||shot.level!==m.item.level||shot.drawId!==m.drawId||shot.id===15||shot.id===17)continue;
       this.launch(shot,m,shot.left?this.prop.left:this.prop.right);
     }
     this.pendingShots.length=0;
@@ -4244,18 +4294,16 @@ class Theater{
       const q=m.projectiles[i];
       if(!this.corn[i]){
         const root=group(this.scene);
-        ball(root,0,0,0,.126,.15,.12,flat('#ffc348'));
-        for(let k=0;k<6;k++)ball(root,.096*Math.sin(k),.1*Math.cos(k),.059*k,.068,.058,.062,flat(k%2?'#fff0b6':'#ff9028'));
-        glow(root,0,0,0,1.2,1.2,'#ffb349',.7);
+        ball(root,0,0,0,.071,.088,.066,flat('#ffc348'));
+        for(let k=0;k<6;k++)ball(root,.061*Math.sin(k),.055*Math.cos(k),.036*Math.sin(2*k),.038,.043,.039,flat(k%2?'#fff0b6':'#ff9028'));
+        glow(root,0,0,0,.45,.45,'#ffb349',.56);
         this.corn.push(root);
       }
       const obj=this.corn[i];obj.visible=!!q;
       if(q){
-        obj.position.set(q.x,q.y,q.z);
-        const start=this.origins.get(q);
-        if(start)obj.position.lerp(start,Math.max(0,1-q.d/1.62)**2);
-        obj.rotation.set(0,Math.atan2(-q.dx,-q.dz),q.d*2);
-        tail(obj,q,start,t);
+        obj.position.copy(q);
+        obj.rotation.set(.57*q.d,Math.atan2(-q.dx,-q.dz),q.d*1.7);
+        tail(obj,this.reduced?null:q,q.start,t);
       }else tail(obj);
     }
     this.moonMark.visible=!!m.lure;
@@ -4265,7 +4313,7 @@ class Theater{
       this.moonMark.lookAt(cam.position);
       if(!opts.reduce)this.moonMark.rotateZ(.21*Math.sin(t*5));
     }
-    this.spectral(m,t);
+    this.spectral(m,t,this.reduced);
     for(const q of this.fallen){
       const age=t-q.start;
       if(!q.enemy||age>1.26){q.enemy=null;q.p.visible=false;continue}
@@ -4286,6 +4334,12 @@ class Theater{
       // Every short tracer must survive its first render, even on slower devices.
       if(m.recovery)continue;
       if(a.drawn)a.t-=dt;else a.drawn=true;
+      if(a.tracer)updateTracer(a);
+      if(a.bolt){
+        const u=1-R.clamp(a.t/a.duration,0,1);
+        a.obj.position.lerpVectors(a.start,a.end,.31+.69*u);
+        if(a.wave)a.obj.scale.setScalar(1+3*u);
+      }
       if(a.stamp)a.obj.scale.setScalar(Math.min(1.15,Math.max(.01,a.t*10)));
       if(a.contact)a.obj.scale.x=a.obj.scale.y=R.clamp(a.t*13,.01,1);
       if(a.obj.isSprite)a.obj.scale.multiplyScalar(Math.exp(-dt*8));

@@ -237,6 +237,14 @@ function windowContact(e,origin,dx,dz,slope,range,assist){
   }
   return {e,d,crit:zone==='head',mouth:Math.min(mouth,d)};
 }
+// Simulation owns the complete flight. A renderer only samples these positions.
+function cornPosition(q,d){
+  return {x:q.start.x+q.dx*d,z:q.start.z+q.dz*d,y:q.start.y+q.slope*d-.007*d*d};
+}
+function burgerPosition(b,u){
+  const a=b.start,c=b.landing;
+  return {x:a.x+(c.x-a.x)*u,z:a.z+(c.z-a.z)*u,y:a.y+(c.y-a.y)*u+4*b.arc*u*(1-u)};
+}
 class Match{
   constructor(random=Math.random){
     this.random=random;this.events=[];this.time=0;this.round=0;this.status='play';
@@ -761,7 +769,7 @@ class Match{
       if(q.ttl<=0)e.push=null;
       return;
     }
-    const snack=this.burgers.find(b=>b.age>.32&&dist(b,e)<(b.level===3?12:b.level===2?10:8)&&this.clear(e,b,true));
+    const snack=this.burgers.find(b=>b.landed&&dist(b,e)<(b.level===3?12:b.level===2?10:8)&&this.clear(e,b,true));
     // A phase consumes only its own share of this tick. The warning locks
     // the direction at its left boundary, including when the player moves.
     while(dt>1e-10){
@@ -871,6 +879,7 @@ class Match{
     const origin=this.magicPoint(first,7),p=this.player;
     let affected=false;
     if(id===14){
+      shot.castAt=origin;
       for(const e of this.nearby(origin,2.9+level*.56).slice(0,4+level)){
         recover(e,0);e.cat=e.boss?1.2:level===3?8:3.5+level*.85;e.stage='walk';e.rest=2;
         this.damage(e,damage*.45);affected=true;
@@ -888,7 +897,7 @@ class Match{
         if(id!==13||e!==first){this.damage(e,damage*(id===15?1:.54));affected=true}
       }
     }else if(id===16){
-      const b={...origin,fromX:p.x,fromZ:p.z,fromUpper:p.upper,age:0,ttl:3.35+level*.24,damage,level,shot};
+      const b=this.throwBurger(shot,origin,damage,level);
       this.burgers.push(b);this.event('snack',{burger:b});
     }else if(id===17){
       const d=Math.sin(this.sightYaw),c=Math.cos(this.sightYaw);
@@ -899,14 +908,48 @@ class Match{
     }
     return affected;
   }
+  throwBurger(shot,target,damage,level){
+    const start=shot.muzzle,landing={...target};
+    const b={...start,start,landing,age:0,flight:.32,landed:false,ttl:3.35+level*.24,damage,level,shot};
+    // Test the whole arc, including the descent over the gallery and stairs.
+    // Shorten a blocked throw to the last safe floor and recheck its new arc.
+    for(let attempt=0;attempt<6;attempt++){
+      landing.y=altitude(landing)+.215;
+      const distance=dist(start,landing);
+      b.arc=Math.min(.78,distance*.19);
+      const steps=Math.ceil((distance+Math.abs(start.y-landing.y)+2*b.arc)/.06);
+      let safe=this.player,blocked=false;
+      for(let i=1;i<=steps;i++){
+        const at=burgerPosition(b,i/steps),{x,y,z}=at;
+        const upper=floor.balcony(x,z,0)&&y>height(z,x,true);
+        if(!this.walk(x,z,.16,false,y)||!this.walk(x,z,.16,false,y+.16)||!this.walk(x,z,.16,false,y-.16)){
+          blocked=true;break;
+        }
+        if(this.walk(x,z,.29,true,undefined,upper))safe={x,z,upper};
+      }
+      if(!blocked)return b;
+      const {x,z,upper}=attempt===4?this.player:safe;
+      Object.assign(landing,{x,z,upper});
+    }
+    // A muzzle touching low cover may have no room for the burger itself.
+    // In that case drop the snack on the firing side of the obstruction.
+    Object.assign(landing,{x:this.player.x,z:this.player.z,y:altitude(this.player)+.215,upper:this.player.upper});
+    b.arc=0;
+    return b;
+  }
   tickMagic(dt){
     for(const b of this.burgers){
       b.age+=dt;
-      if(b.age<b.ttl)continue;
-      this.event('pulse',{id:16,level:b.level,x:b.x,z:b.z,upper:b.upper,radius:4.4});
+      if(!b.landed){
+        b.landed=b.age>=b.flight-1e-9;
+        Object.assign(b,b.landed?b.landing:burgerPosition(b,b.age/b.flight));
+      }
+      if(b.age<b.ttl-1e-9)continue;
+      this.event('pulse',{id:16,serial:b.shot.serial,level:b.level,x:b.x,y:b.y,z:b.z,upper:b.upper,radius:4.4});
+      b.done=true;
       for(const e of this.nearby(b,4.4)){this.damage(e,b.damage*1.92);this.confirmHit(b.shot,false,e.hp<=0)}
     }
-    this.burgers=this.burgers.filter(b=>b.age<b.ttl);
+    this.burgers=this.burgers.filter(b=>!b.done);
     for(const g of this.ghosts){
       g.age+=dt;
       if(g.age>=g.ttl||g.age<g.next)continue;
@@ -957,7 +1000,33 @@ class Match{
     if(floor.outdoor(r)&&h>1.28)return null;
     return h<=1.09&&!floor.outdoor(r)?'wood':'plaster';
   }
-  trace(origin,yaw,pitch,range,limit,assist){
+  // The sights choose the intended ray. The bore can still be behind a jamb
+  // or a railing. Sweep only geometry here, never enemies or damage a second time.
+  cover(from,to,max=Infinity){
+    const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z;
+    const length=Math.hypot(dx,dy,dz);
+    if(length<1e-6)return null;
+    const span=Math.min(1,max/length),steps=Math.ceil(span*length/.05);
+    const free=u=>this.walk(from.x+u*dx,from.z+u*dz,.035,false,from.y+u*dy);
+    for(let i=1;i<=steps;i++){
+      let hi=span*i/steps;
+      if(free(hi))continue;
+      let lo=span*(i-1)/steps;
+      for(let j=0;j<8;j++){
+        const mid=(lo+hi)/2;
+        if(free(mid))lo=mid;else hi=mid;
+      }
+      const x=from.x+lo*dx,y=from.y+lo*dy,z=from.z+lo*dz;
+      return {x,y,z,surface:this.surface(x,y,z),normal:this.faceNormal(x,y,z,dx,dy,dz)};
+    }
+    return null;
+  }
+  faceNormal(x,y,z,dx,dy,dz){
+    const sx=Math.sign(dx),sy=Math.sign(dy),sz=Math.sign(dz);
+    return sy&&!this.walk(x,z,.035,false,y+sy*.003)?[0,-sy,0]:
+      sx&&!this.walk(x+sx*.003,z,.035,false,y)?[-sx,0,0]:[0,0,-sz||1];
+  }
+  trace(origin,yaw,pitch,range,limit,assist,muzzle,obstruction){
     const dx=Math.sin(yaw),dz=-Math.cos(yaw),slope=Math.tan(pitch);
     const contacts=[];
     for(const e of this.enemies){
@@ -975,11 +1044,11 @@ class Match{
       if(zone)contacts.push({e,d,crit:zone==='head'});
     }
     contacts.sort((a,b)=>a.d-b.d);
-    const end=contacts[limit-1]?.d??range;
+    const reach=contacts[limit-1]?.d??range;
     let travelled=0,surface=null;
     const step=.16/Math.max(1,Math.abs(slope));
-    for(let i=1;i<=Math.ceil(end/step);i++){
-      const d=Math.min(end,i*step),x=origin.x+dx*d,z=origin.z+dz*d,y=origin.y+slope*d;
+    for(let i=1;i<=Math.ceil(reach/step);i++){
+      const d=Math.min(reach,i*step),x=origin.x+dx*d,z=origin.z+dz*d,y=origin.y+slope*d;
       if(!this.walk(x,z,.035,false,y)){
         // Refine only the final step, so marks stay on the surface from either side.
         let hi=d;
@@ -1002,24 +1071,44 @@ class Match{
     }
     const last=hits.at(-1);
     if(last&&last.d>travelled){travelled=last.d;surface=null}
-    return {contacts:hits,
-      end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface}};
+    const end={x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface};
+    if(surface)end.normal=this.faceNormal(end.x,end.y,end.z,dx,slope,dz);
+    if(muzzle&&muzzle!==origin){
+      const goal=hits[0]?.point||end;
+      // The visible guest can extend past the map boundary. The window test
+      // above has already clipped its ray against the sill and both jambs.
+      const nearWindow=hits[0]?.mouth!==undefined;
+      const span=nearWindow?Math.max(0,hits[0].mouth-dist(origin,muzzle)-.08):1.4;
+      const stop=obstruction||this.cover(muzzle,goal,Math.min(1.4,span));
+      if(stop&&(!nearWindow||dist(origin,stop)<hits[0].mouth-.08)&&dist(origin,stop)<dist(origin,goal)-.01)
+        return {contacts:[],end:stop,blocked:true};
+    }
+    return {contacts:hits,end};
   }
   tickCorn(dt){
     for(const q of this.projectiles){
-      let burst=false;
-      const delta=Math.min(dt,(q.range-q.d)/10);
-      for(let i=0,n=Math.max(1,Math.ceil(delta*10/.1));i<n;i++){
-        q.d+=delta*10/n;
-        const x=q.start.x+q.dx*q.d,z=q.start.z+q.dz*q.d,y=q.start.y+q.slope*q.d-.007*q.d*q.d;
-        if(!this.walk(x,z,.06,false,y)||y<=height(z,x)+.09){burst=true;break}
-        Object.assign(q,{x,z,y,upper:floor.balcony(x,z,0)&&y>height(z,x,true)});
-        if(q.d>=q.range-.0001||this.enemies.some(e=>e.inside&&dist(e,q)<.46&&hitZone(e,0,y-altitude(e),false,4))){burst=true;break}
+      let burst=q.blocked;
+      const end=Math.min(q.range,q.d+dt*10);
+      const contact=at=>!this.walk(at.x,at.z,.06,false,at.y)||at.y<=height(at.z,at.x)+.09||
+        this.enemies.some(e=>e.inside&&dist(e,at)<.46&&hitZone(e,0,at.y-altitude(e),false,4));
+      while(!burst&&q.d<end){
+        let d=Math.min(end,q.d+.06/Math.max(1,Math.abs(q.slope-.014*q.d)));
+        if(contact(cornPosition(q,d))){
+          let lo=q.d,hi=d;
+          for(let j=0;j<8;j++){
+            const mid=(lo+hi)/2;
+            if(contact(cornPosition(q,mid)))hi=mid;else lo=mid;
+          }
+          d=lo;burst=true;
+        }
+        Object.assign(q,cornPosition(q,d),{d});
+        q.upper=floor.balcony(q.x,q.z,0)&&q.y>height(q.z,q.x,true);
+        if(d>=q.range-1e-8)burst=true;
       }
       if(!burst)continue;
       q.done=true;
       const radius=q.level===3?4.8:3+q.level*.3;
-      this.event('pulse',{id:1,level:q.level,x:q.x,z:q.z,y:q.y,radius});
+      this.event('pulse',{id:1,serial:q.shot.serial,level:q.level,x:q.x,z:q.z,y:q.y,radius});
       for(const e of this.nearby(q,radius)){
         if(Math.hypot(dist(e,q),q.y-altitude(e)-(e.crawl?.48:1))>radius)continue;
         this.damage(e,q.damage*(1-.52*dist(q,e)/radius));
@@ -1056,6 +1145,9 @@ class Match{
     const origin={x:p.x,y:altitude(p)+1.56,z:p.z};
     const shot={id,level:n,serial:++this.shots,at,interval:this.cool,last:!a.ammo,left:id===0&&a.plus&&a.turn%2===0,
       origin,sightYaw,sightPitch,drawId:this.drawId};
+    const projected=this.projectMuzzle?.(shot,origin)||origin;
+    const obstruction=this.cover(origin,projected);
+    shot.muzzle=obstruction?{x:obstruction.x,y:obstruction.y,z:obstruction.z}:projected;
     const finale=id===18&&a.ammo===0, ticket=id===2&&a.turn%[5,5,4,3][n]===0;
     const accent=id===20&&n>0&&a.confirmed%2===1;
     const bonus=finale?[3,4,4,5][n]:ticket?(n?2:1.5):accent?1.35:
@@ -1076,11 +1168,16 @@ class Match{
       const angle=phase+j*2.39996323,r=spread*Math.sqrt(g.pellets===1?this.random():j/g.pellets);
       const yaw=sightYaw+Math.atan(r*Math.cos(angle))/Math.max(.45,Math.cos(sightPitch)),pitch=sightPitch+Math.atan(r*Math.sin(angle));
       if(id===1){
-        this.projectiles.push({...origin,start:origin,d:0,dx:Math.sin(yaw),dz:-Math.cos(yaw),slope:Math.tan(pitch),range:g.range,damage,level:n,shot});
+        // Keep the original range plane and 10 m/s speed. Converge on the
+        // spread ray at that plane without moving the projectile after launch.
+        const start=shot.muzzle,x=origin.x+Math.sin(yaw)*g.range-start.x,z=origin.z-Math.cos(yaw)*g.range-start.z;
+        const range=Math.hypot(x,z),slope=(origin.y+Math.tan(pitch)*g.range-start.y)/range;
+        this.projectiles.push({...start,start,d:0,dx:x/range,dz:z/range,slope,range,damage,level:n,shot,blocked:!!obstruction});
         break;
       }
-      const ray=this.trace(origin,yaw,pitch,g.range,limit,assist);
-      if(id===5||id===7){
+      const ray=this.trace(origin,yaw,pitch,g.range,limit,assist,shot.muzzle,obstruction);
+      if(ray.blocked)shot.blocked=true;
+      if(!ray.blocked&&(id===5||id===7)){
         for(const e of this.enemies){
           if(!e.inside||!this.clear(p,e))continue;
           const x=e.x-p.x,z=e.z-p.z,d=x*Math.sin(sightYaw)-z*Math.cos(sightYaw);
@@ -1090,7 +1187,7 @@ class Match{
         }
         ray.contacts.sort((a,b)=>a.d-b.d);ray.contacts.length=Math.min(id===5&&n===3?8:5,ray.contacts.length);
       }
-      ends.push(ray.end);
+      if(id!==16)ends.push(ray.end);
       for(const {e,d,crit,point} of ray.contacts){
         if(d<nearest){first=e;nearest=d}
         const h=hits.get(e)||{amount:0,crit:false};
@@ -1102,7 +1199,7 @@ class Match{
       }
     }
     const contacts=[],killsBefore=this.kills;
-    let affected=(g.wonder||id===13)&&this.cast(id,n,first,damage,shot);
+    let affected=(g.wonder||id===13)&&!(shot.blocked&&(id===13||id===14))&&this.cast(id,n,first,damage,shot);
     if(id===14&&affected&&first?.cat&&hits.get(first)?.point)
       contacts.push({...hits.get(first).point,enemyId:first.id,crit:false,lethal:first.hp<=0});
     let critical=false;
