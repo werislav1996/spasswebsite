@@ -252,7 +252,7 @@ Labyrinthjagd · Canvas 2D · Speicheranker `macman.top3`, `macman.best.v1`, `ma
 Zielschiessen · Canvas 2D · Speicheranker `federjagd.v1.`
 
 - **Referenz** · Moorhuhn und klassische Moorhuhnjagd · PC-Gelegenheitsspiele um 2000, ergänzend Schiessbuden.
-- **Bestand** · Die Karte führt zu zwei Jagden. Eine Classic-Runde dauert 90 aktive Sekunden. Die Flinte fasst acht Schuss. Nahe, mittlere und ferne Ziele zählen 5, 10 und 25 Punkte, ein goldener Meister bringt 50. Im Endlosmodus Ted Redemption reicht das Arsenal vom spannbaren Bogen bis zur Minigun. Treffer und Serien schalten weitere Waffen frei.
+- **Bestand** · Die Karte führt zu zwei Jagden. Eine Classic-Runde dauert 90 aktive Sekunden. Die Flinte fasst acht Schuss. Nahe, mittlere und ferne Ziele zählen 5, 10 und 25 Punkte, ein goldener Meister bringt 50. Ted Redemption beginnt mit dem Bogen. Die Minigun startet bei 21’530 Punkten den Endlosmodus mit Spezialereignissen. Die 35 regulären Stufen reichen bis zu Teds Vernichter bei 60’000 Punkten. Dazu kommen [zehn dauerhaft freischaltbare Geheimwaffen](federjagd/pruefung/arsenal-45.md), die ab 3’000 Punkten der laufenden Runde wählbar sind.
 - **Bedienung** · In Classic schwenkt die Kamera am Bildrand oder beim Wischen. Klicken oder Tippen feuert einmal. Rechtsklick, R oder die Nachladetaste laden die Flinte. Die Zeit steht bei Pause und Fokusverlust still. Ted Redemption behält Arsenal, Serien, Spezialereignisse und Bosse.
 - **Erhalten und prüfen** · Sichtdeckung und Treffer nach dem Schwenken abgleichen. Abbruch ohne Wertung, letzter Treffer vor Ablauf, Wischen ohne Schuss sowie Wechsel zwischen `federjagd.v1.classic.best` und `federjagd.v1.best` mit [Modelltests](tests/federjagd.test.cjs) prüfen.
 

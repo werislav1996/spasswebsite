@@ -133,7 +133,7 @@ def desktop(browser, errors):
     assert check(p, "!g.classic && g.weapon.id==='bow' && g.reducedMotion && q.sound.muted")
     p.keyboard.press("m")
     p.click("#open-arsenal")
-    assert p.locator(".arsenal-card").count() == 22
+    assert p.locator(".arsenal-card").count() == 45
     p.click("#close-arsenal")
     p.mouse.click(*still_bird(p, "normal"))
     wait(p, "g.hits===1")
@@ -448,6 +448,74 @@ def saves(browser, errors):
     print("Legacy, malformed, blocked storage and visibility change passed")
 
 
+def arsenal(browser, errors):
+    # One kill missing from a permanent challenge. Reload without reseeding the save.
+    p = open_game(browser, 390, 844, errors, """
+      if (!localStorage.getItem('federjagd.v1.totals')) {
+        localStorage.setItem('federjagd.v1.totals', JSON.stringify({kills:49}));
+        localStorage.setItem('federjagd.v1.best','845');
+      }
+    """)
+    p.tap("#start")
+    still_bird(p, "normal")
+    assert check(p, "g.hit(g.targets[0],1,'bow')")
+    wait(p, "JSON.parse(localStorage.getItem('federjagd.v1.secrets')||'[]').includes('slipper_launcher')")
+    p.reload()
+    wait(p, "q?.ready")
+    assert p.locator("#menu-best").inner_text() == "845"
+    p.tap("#start")
+    assert check(p, "g.weapon.id==='bow' && g.career.weapons.has('bow') && g.career.totals.kills===50")
+    card = p.locator('.arsenal-card[data-weapon="35"]')
+    for score in [2999, 3000]:
+        check(p, f"g.score={score}, g.checkUnlocks(), q.syncUI()")
+        p.tap("#open-arsenal")
+        p.tap("#arsenal-nav button:last-child")
+        assert p.locator(".challenge-meter").count() == 10
+        assert card.locator("progress").evaluate("el => el.value===50 && el.max===50")
+        assert p.locator(".arsenal-card").evaluate_all("""items => items.length===45 &&
+          items.every(el=>el.scrollHeight<=el.clientHeight+2 && el.scrollWidth<=el.clientWidth+2)""")
+        if score < 3000:
+            assert card.is_disabled()
+            p.tap("#close-arsenal")
+        else:
+            assert card.is_enabled()
+            card.tap()
+    assert check(p, "g.weapon.id==='slipper_launcher' && g.mode==='playing'")
+    p.keyboard.press("e")
+    assert check(p, "g.weapon.id==='bow'")
+    p.keyboard.press("q")
+    assert check(p, "g.weapon.id==='slipper_launcher'")
+    # Keep the actual browser renderer and the compact HUD in the regression suite.
+    p.set_viewport_size({"width": 320, "height": 640})
+    wait(p, "g.width===320")
+    p.evaluate("document.fonts.ready")
+    assert p.evaluate("""() => {
+      const q=window.__FEDERJAGD_TEST__,g=q.engine,r=q.renderer;
+      const title=document.querySelector('#weapon-name'),symbol=document.querySelector('#weapon-symbol');
+      const icons=new Set();
+      q.sound.setMuted(true);
+      for(const w of WEAPONS.slice(22)){
+        g.start();g.spawnIn=1000;g.unlocked=REGULAR_COUNT-1;g.score=60000;
+        if(w.secret)g.career.secrets.add(w.id);
+        if(!g.selectWeapon(WEAPONS.indexOf(w)))throw Error('Auswahl '+w.id);
+        g.update(.4);g.aimAt(85,230);g.aim.active=true;
+        q.syncUI();r.render(g.renderState());
+        if(title.textContent!==w.shortName||title.scrollWidth>title.clientWidth+1||!symbol.offsetWidth)
+          throw Error('Anzeige '+w.id);
+        icons.add(symbol.querySelector('img').src);
+        g.triggerDown();g.update(.07);r.render(g.renderState());g.triggerUp();
+        for(let i=0;i<14&&!g.shots;i++)g.update(.1);
+        if(g.shots!==1)throw Error('Abzug '+w.id);
+        for(const dt of [.035,.17,.48]){g.update(dt);r.render(g.renderState());}
+        if(!g.reload())throw Error('Laden '+w.id);
+        g.update(w.reload*.38);r.render(g.renderState());
+      }
+      return icons.size;
+    }""") == 23
+    p.close()
+    print("Permanent unlock, round threshold, mobile Arsenal, cycling and 23 models passed")
+
+
 def ultra_profiles(browser, errors):
     for width in [699, 700]:
         for touch in [False, True]:
@@ -478,6 +546,7 @@ def main():
             mobile(browser, 390, 844, errors)
             mobile(browser, 844, 390, errors)
             saves(browser, errors)
+            arsenal(browser, errors)
         finally:
             browser.close()
             server.shutdown()

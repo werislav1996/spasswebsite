@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(__dirname, '../federjagd/index.html'), 'u
 const source = html.split('<script>').find(s => s.includes('class GameEngine')).split('</script>')[0];
 const sandbox = { module: { exports: {} }, Math: Object.create(Math) };
 vm.runInNewContext(source, sandbox);
-const {GameEngine, WEAPONS, LIMITS, SPECIAL_EVENTS, TED_LINES, getMuzzlePosition} = sandbox.module.exports;
+const {GameEngine, WEAPONS, REGULAR_COUNT, MINIGUN_STAGE, SECRET_SCORE, LIMITS, SPECIAL_EVENTS, TED_LINES, getMuzzlePosition} = sandbox.module.exports;
 
 function withSeed(seed, fn) {
   const original=sandbox.Math.random;
@@ -25,7 +25,7 @@ function game(id='pistol', width=1280, height=800) {
   g.resize(width,height);
   g.start();
   g.spawnIn=1000;
-  g.unlocked=WEAPONS.length-1;
+  g.unlocked=REGULAR_COUNT-1;
   g.equip(WEAPONS.findIndex(w=>w.id===id),false);
   g.nextShot=0;
   g.aimAt(width*.4,height*.4);
@@ -47,9 +47,9 @@ function tap(g) {
   g.triggerUp();
 }
 
-test('All weapons deliver their actual shot, resolve once and refill finite magazines',()=>{
-  assert.equal(WEAPONS.length,22);
-  for(const w of WEAPONS){
+test('The original 22 weapons deliver their actual shot, resolve once and refill finite magazines',()=>{
+  assert.equal(WEAPONS.length,45);
+  for(const w of WEAPONS.slice(0,22)){
     const g=game(w.id);
     const t=target(g);
     tap(g);
@@ -168,7 +168,7 @@ test('Endless ladder schedules each event once per deck, including a real 12 HP 
   const g=game('bow',844,390);
   g.unlocked=0;
   assert.equal(g.beginSpecial('giant'),false);
-  g.score=WEAPONS.at(-1).unlockScore;
+  g.score=WEAPONS[MINIGUN_STAGE].unlockScore;
   g.checkUnlocks();
   g.spawnIn=1000; // Isolate the deck from randomly scheduled regular bosses.
   assert.equal(g.nextEventAt,14);
@@ -342,7 +342,7 @@ test('Classic scores only 5/10/25/50, never unlocks, and credits one accurate sh
   assert.equal(g.stats.multi,1);
   assert.equal(g.combo,0);
   assert.equal(g.score,120);
-  g.score=WEAPONS.at(-1).unlockScore;
+  g.score=WEAPONS[MINIGUN_STAGE].unlockScore;
   g.checkUnlocks();
   assert.equal(g.unlocked,0);
   assert.equal(g.selectWeapon(1),false);
@@ -354,7 +354,7 @@ test('Classic scores only 5/10/25/50, never unlocks, and credits one accurate sh
   g.start();
   assert.equal(g.classic,false);
   assert.equal(g.weapon.id,'bow');
-  assert.equal(g.ammo.length,22);
+  assert.equal(g.ammo.length,45);
   assert.equal(g.shots+g.score+g.hits+g.camera,0);
 });
 
@@ -400,7 +400,7 @@ test('Bumerang zeigt einmal die Dreierstaffel, ohne Punkte oder Endloskarten zu 
   advance(g,40);
   assert.equal(g.special,null);assert.equal(g.stats.events,1);assert.equal(g.eventDeck.length,0);
   g.start();g.score=300;g.checkUnlocks();advance(g,5.3);
-  g.score=WEAPONS.at(-1).unlockScore;g.checkUnlocks();
+  g.score=WEAPONS[MINIGUN_STAGE].unlockScore;g.checkUnlocks();
   const due=g.elapsed+14;
   // A giant on top can legitimately be blocked by a regular boss.
   g.eventDeck=Object.keys(SPECIAL_EVENTS).reverse();
@@ -827,4 +827,478 @@ test('Classic ohne sichtbaren Pfosten behält die Distanzfolge einschliesslich G
   const regular=draws(5);
   assert.deepEqual(new Set(regular),new Set(['gold','near','middle','far']));
   assert.deepEqual(draws(35),regular);
+});
+
+
+test('Beide Pfoten behalten ihre eigenen Impulse und jeder Teil der Salve zählt nur einmal',()=>{
+  for(const id of ['dual_pistols','dual_smg']){
+    const g=game(id);
+    tap(g);
+    const first=g.shot;
+    advance(g,g.weapon.interval+.001);tap(g);
+    const [left,right]=g.renderState().sideShots;
+    assert.equal(left,first); assert.equal(right,g.shot);
+    assert.ok(left.at<right.at);
+    assert.deepEqual(Array.from(g.particles.filter(p=>p.kind==='shell'),p=>p.side),[9,-9]);
+    g.selectWeapon(0);
+    assert.ok(g.renderState().sideShots.every(s=>s===null));
+  }
+  const g=game('rifle');
+  tap(g);
+  for(let i=0;i<3;i++){
+    if(i)advance(g,g.weapon.burstInterval);
+    assert.equal(g.shot.burstStep,i);
+    assert.equal(g.shots,i+1);
+    assert.equal(g.traces.at(-1).seed,g.shots);
+  }
+  advance(g,.5);
+  assert.equal(g.shots,3);
+});
+
+test('Revolver und Doppelflinte werfen erst beim Öffnen aus, die Pumpgun beim Rückhub',()=>{
+  for(const id of ['double_shotgun','revolver']){
+    const g=game(id),cases=()=>g.particles.filter(p=>p.kind==='shell');
+    tap(g);assert.equal(cases().length,0);
+    assert.ok(g.reload());
+    assert.equal(cases().length,1);
+    advance(g,.2*g.weapon.reload);assert.ok(cases()[0].delay>0);
+    advance(g,.1*g.weapon.reload);assert.equal(cases()[0].delay,0);
+    advance(g,g.weapon.reload);assert.equal(cases().length,0);
+  }
+  const g=game('shotgun');tap(g);
+  const shell=g.particles.find(p=>p.kind==='shell');
+  advance(g,.18);assert.ok(shell.delay>0);
+  advance(g,.02);assert.equal(shell.delay,0);
+});
+
+test('Leerer Einschlag, sechs Treffer und überlappende Rauchphasen bleiben unabhängig',()=>{
+  for(const width of [390,1280]){
+    const g=game('grenade',width,800);
+    tap(g);
+    const p=g.projectiles[0];
+    advance(g,p.maxLife);
+    const first=g.traces.find(t=>t.kind==='blast');
+    assert.equal(g.hits,0);assert.equal(first.maxLife,.48);
+    close(first.x1,g.aim.x);close(first.y1,g.aim.y);
+    close(first.radius,108*(width<700?.76:1));
+    const shape=JSON.stringify(first.lobes);
+    advance(g,.23);
+    const volley={maxHits:g.weapon.maxHits,hits:0,hitIds:new Set()};
+    for(let i=0;i<8;i++)target(g,'normal',g.aim.x+i*4);
+    g.explodeProjectile({...p,shotIndex:2,x:g.aim.x+12},g.weapon,volley);
+    assert.equal(volley.hits,6);assert.equal(g.hits,6);
+    const smoke=g.traces.filter(t=>t.kind==='blastSmoke');
+    assert.equal(smoke.length,2);assert.notEqual(smoke[0].seed,smoke[1].seed);
+    assert.equal(smoke[0].lobes,first.lobes);assert.equal(JSON.stringify(first.lobes),shape);
+    g.pause();const age=smoke[0].age;advance(g,1);close(smoke[0].age,age);
+    g.resume();advance(g,.37);
+    assert.ok(!g.traces.includes(first)&&g.traces.includes(smoke[0]));
+    assert.equal(g.traces.filter(t=>t.kind==='blast').length,1);
+    advance(g,.7);assert.equal(g.traces.length,0);
+    assert.equal(g.hits,6);
+  }
+});
+
+test('Rotation folgt der Spielzeit, läuft nach und verzögert weder Gatling noch Minigun',()=>{
+  for(const id of ['gatling','minigun']){
+    const runs=[];
+    for(const fps of [30,60,120]){
+      const g=game(id);g.triggerDown();
+      for(let i=0;i<fps;i++)g.update(1/fps);
+      assert.ok(g.shots>2);
+      const phase=g.barrelPhase,shots=g.shots;
+      g.triggerUp();advance(g,.12);
+      assert.notEqual(phase,g.barrelPhase);assert.equal(shots,g.shots);
+      g.pause();const paused=g.barrelPhase;advance(g,.5);close(paused,g.barrelPhase);
+      runs.push({phase,shots});
+      g.start();assert.equal(g.barrelPhase,0);
+    }
+    for(const run of runs){close(run.phase,runs[0].phase);assert.equal(run.shots,runs[0].shots);}
+    const quiet=game(id);quiet.reducedMotion=true;quiet.triggerDown();advance(quiet,1);
+    assert.equal(quiet.shots,runs[0].shots);assert.equal(quiet.barrelPhase,0);
+  }
+});
+
+test('Dauerfeuer und Waffenwechsel hinterlassen keine laufenden Effekte',()=>{
+  for(const id of ['minigun','dual_smg','frost','tesla','grenade']){
+    const g=game(id);
+    g.triggerDown();
+    for(let i=0;i<200;i++){
+      g.update(.1);
+      assert.ok(g.particles.length<=LIMITS.particles&&g.traces.length<=LIMITS.traces);
+    }
+    g.triggerUp();g.selectWeapon(0);advance(g,2.5);
+    for(const list of [g.particles,g.traces,g.projectiles])assert.equal(list.length,0,id);
+    assert.equal(g.pendingShots.size,0);assert.equal(g.volleys.size,0);
+  }
+});
+
+
+test('Jede Waffe und jeder Hühnertyp hat eine endliche, rein visuelle Trefferreaktion',()=>withSeed(517,()=>{
+  const {HIT_PROFILES,BIRD_HIT_MODIFIERS,TARGET_TYPES}=sandbox.module.exports;
+  assert.deepEqual(Object.keys(HIT_PROFILES).sort(),Array.from(WEAPONS,w=>w.id).sort());
+  assert.equal(new Set(Object.values(HIT_PROFILES).map(p=>p.style)).size,45);
+  assert.deepEqual(Object.keys(BIRD_HIT_MODIFIERS).sort(),Object.keys(TARGET_TYPES).sort());
+  for(const w of WEAPONS)for(const reduced of [false,true]){
+    const g=game(w.id);g.reducedMotion=reduced;
+    for(const [i,k] of Object.keys(TARGET_TYPES).entries()){
+      const t=target(g,k,350+68*i,k==='runner'?g.runnerLane(g.width,g.height):215);
+      t.vx=i%2?139:-139;t.hp=1;
+      const face=t.face;
+      if(w.id==='frost')g.freezeBird(t,w);
+      assert.ok(g.hit(t,i+1,w.id,{angle:i*.82,power:.89,distance:30,radius:108}));
+      assert.equal(t.fallStyle,HIT_PROFILES[w.id].style);
+      assert.equal(t.face,face);assert.ok(!g.validTarget(t));
+      const score=g.score;
+      assert.equal(g.hit(t,i+11,w.id),false);
+      assert.equal(g.score,score);
+      if(reduced)assert.equal(t.reaction.variant,'');
+    }
+    for(let i=0;i<39;i++){
+      advance(g,.1);
+      for(const b of g.targets.concat(g.falls))assert.ok([b.x,b.y,b.angle,b.tumble,b.hitVx,b.fallV].every(Number.isFinite));
+      assert.ok(g.particles.length<=LIMITS.particles&&g.falls.length<=LIMITS.falls);
+    }
+    assert.equal(g.hits,8);assert.equal(g.targets.length+g.falls.length,0);
+    if(reduced)assert.ok(g.bossLandingAt<0);
+    advance(g,2);assert.equal(g.particles.length,0);
+  }
+}));
+
+test('Granate übernimmt Zentrum, Radius, Richtung und das reale Limit von sechs Kontakten',()=>{
+  for(const width of [390,1280])withSeed(359,()=>{
+    const g=game('grenade',width,800),w=g.weapon,x=width/2,y=300;
+    const radius=w.blastRadius*(width<700?.76:1);
+    const [c,l,r,u,d,edge,extra]=[[0,0],[-16,0],[16,0],[0,-23],[0,23],[radius*.88,0],[radius,0]]
+      .map(([dx,dy])=>target(g,'normal',x+dx,y+dy));
+    const v={hits:0,maxHits:w.maxHits,hitIds:new Set()};
+    g.explodeProjectile({x,y,weapon:w.id,power:1,shotIndex:1},w,v);
+    assert.equal(v.hits,6);assert.equal(g.hits,6);assert.ok(!extra.hit);
+    assert.ok(c.fallV<0&&Math.abs(c.hitVx)>50);
+    assert.ok(l.hitVx<0&&r.hitVx>edge.hitVx&&edge.hitVx>0);
+    assert.ok(u.fallV<0&&d.fallV>0);close(edge.reaction.force,1-.64*.88);
+    const shield=target(g,'armored',x,y);
+    g.explodeProjectile({x,y,weapon:w.id,power:1,shotIndex:2},w,{hits:0,maxHits:w.maxHits,hitIds:new Set()});
+    assert.equal(shield.hp,1);assert.ok(!shield.hit&&!shield.reaction);
+    assert.equal(shield.x,x);assert.equal(shield.y,y);
+    assert.equal(g.particles.filter(p=>p.gear).length,2);
+  });
+});
+
+test('Drei echte Salvenschüsse lösen Rüstung einzeln, ein Präzisionstreffer löst beide Teile',()=>withSeed(163,()=>{
+  const g=game('rifle'),b=target(g,'armored');
+  const original=[b.x,b.y,b.vx,b.baseY,b.size];
+  tap(g);
+  assert.deepEqual([b.x,b.y,b.vx,b.baseY,b.size],original);
+  assert.equal(b.hp,2);assert.equal(b.flinch.burst,0);
+  assert.deepEqual(Array.from(g.particles.filter(p=>p.gear),p=>p.kind),['plate']);
+  advance(g,.08);assert.equal(b.hp,1);assert.equal(b.flinch.burst,1);
+  advance(g,.08);assert.ok(b.hit);assert.equal(b.reaction.burst,2);
+  assert.equal(g.shots,3);assert.equal(g.hits,1);
+  assert.deepEqual(Array.from(g.particles.filter(p=>p.gear),p=>p.kind),['plate','helmet']);
+  const h=game('precision_rifle'),a=target(h,'armored');
+  tap(h);assert.equal(a.hp,0);
+  assert.deepEqual(Array.from(h.particles.filter(p=>p.gear),p=>p.kind),['plate','helmet']);
+  assert.ok(!h.hit(a,2,'precision_rifle'));assert.equal(h.hits,1);
+  const boss=target(h,'boss');h.hit(boss,3,'precision_rifle');
+  const first=boss.flinch.strength;h.hit(boss,4,'precision_rifle');
+  assert.ok(boss.flinch.strength>first);assert.equal(boss.hp,2);
+  assert.equal(h.particles.filter(p=>p.gear).length,2);
+}));
+
+test('Bumerang nutzt die Tangente beim Kontakt auf dem Hin- und Rückweg',()=>withSeed(8,()=>{
+  const g=game('boomerang');g.aimAt(280,250);tap(g);
+  const p=g.projectiles[0];
+  const struck=[];
+  for(const fraction of [.65,1.53]){
+    advance(g,p.turnAt*fraction-p.age);
+    const b=target(g,'normal',p.x,p.y);
+    g.update(1/120);
+    assert.ok(b.hit);close(b.impactAngle,p.angle);
+    assert.equal(b.reaction.returning,fraction>1);struck.push(b);
+  }
+  assert.ok(struck[0].tumble*struck[1].tumble<0);
+  advance(g,2);assert.equal(g.hits,2);assert.equal(g.stats.accurate,1);
+}));
+
+test('Frost hält die Pose bis zum Auftauen oder bis zum Eisbruch im Wasser',()=>withSeed(300,()=>{
+  const g=game('frost'),b=target(g),neighbor=target(g,'normal',g.aim.x-48,g.aim.y);
+  b.size=neighbor.size=110;advance(g,.12);tap(g);
+  assert.ok(b.icePose&&neighbor.icePose&&!b.hit);
+  const {angle,flap,time}=b.icePose;
+  advance(g,.22);
+  assert.deepEqual([b.icePose.angle,b.icePose.flap,b.icePose.time],[angle,flap,time]);
+  assert.notEqual(b.motionAge,time);tap(g);
+  assert.ok(b.hit&&b.reaction.ice);assert.equal(b.reaction.variant,'');
+  assert.equal(b.reaction.startAngle,angle);assert.ok(Math.abs(b.tumble)<1);
+  for(let i=0;i<180&&!b.reaction.land;i++)g.update(1/120);
+  assert.equal(b.reaction.land.kind,'water');
+  for(const kind of ['ice','smoke','drop','float','ripple'])assert.ok(g.particles.some(p=>p.kind===kind),kind);
+  advance(g,3);assert.equal(neighbor.frozenLeft,0);assert.equal(neighbor.icePose,null);
+  assert.equal(g.hits,1);
+}));
+
+test('Läufer rutschen auf ihrer Spur, ein schwerer Boss landet auf der Wiese',()=>withSeed(797,()=>{
+  const g=game('revolver'),y=g.runnerLane(g.width,g.height);
+  const b=target(g,'runner',500,y);b.vx=143;
+  g.hit(b,1,'revolver',{angle:0,power:1});advance(g,.14);
+  assert.equal(b.reaction.land.kind,'track');close(b.reaction.land.y,y+b.size*.33);
+  const x=b.x;advance(g,.19);assert.ok(b.x>x&&Math.abs(b.y-y)<b.size*.1);
+  assert.ok(g.particles.some(p=>p.kind==='dust'));
+  const boss=target(g,'boss',620,305);boss.hp=1;
+  g.hit(boss,2,'hmg',{angle:-1.5,power:1});
+  for(let i=0;i<240&&!boss.reaction.land;i++)g.update(1/120);
+  assert.equal(boss.reaction.land.kind,'bank');close(g.bossLandingAt,g.time,.009);
+  assert.equal(g.stats.boss,1);
+}));
+
+test('Ein langer Gleitflug gibt seinen Platz pünktlich frei, bleibt in Pause stehen und wertet nur einmal',()=>withSeed(25,()=>{
+  const g=game('bow',1280,900),t=target(g,'normal',620,110);
+  g.hit(t,1,'bow',{angle:-1.45,power:1});
+  const score=g.score,limit=g.liveTargetLimit();
+  advance(g,1.08);assert.ok(g.targets.includes(t));
+  advance(g,.05);assert.ok(!g.targets.includes(t)&&g.falls.includes(t));
+  assert.equal(g.liveTargetLimit(),limit);assert.ok(!g.hit(t,2,'bow'));
+  for(let i=0;i<LIMITS.targets;i++)assert.ok(g.spawn(false,'normal'));
+  assert.equal(g.spawn(false,'normal'),null);
+  const before=[t.x,t.y,t.angle,t.hitAge];g.pause();advance(g,1);
+  assert.deepEqual([t.x,t.y,t.angle,t.hitAge],before);
+  g.resize(900,1280);close(t.x,before[0]*900/1280);close(t.y,before[1]*1280/900);
+  g.resume();advance(g,4);
+  assert.equal(g.falls.length,0);assert.equal(g.score,score);assert.equal(g.hits,1);
+}));
+
+
+test('Seltene Varianten sind einzeln, reproduzierbar und an geeignete Kontakte gebunden',()=>withSeed(424,()=>{
+  const g=game('pistol'),seen=new Set();
+  function reaction(kind,id,i,quiet=false){
+    const b=target(g,kind,580,210);b.id=i;b.size=108;
+    g.reducedMotion=quiet;
+    if(id==='frost')g.freezeBird(b,WEAPONS.find(w=>w.id==='frost'));
+    g.hit(b,9,id,{angle:0,power:1,distance:17,radius:108});
+    g.targets.length=0;g.particles.length=0;
+    return b;
+  }
+  let swimmer=null,helmet=null;
+  for(let i=1;i<1050;i++){
+    const b=reaction('normal','pistol',i);
+    if(b.reaction.variant==='surface')swimmer=b;
+    seen.add(b.reaction.variant);
+    if(!helmet&&reaction('armored','precision_rifle',i).reaction.variant==='helmet')helmet=i;
+  }
+  assert.deepEqual([...seen].sort(),['','acrobat','chopper','glance','inverted','pedal','surface']);
+  assert.ok(helmet&&swimmer);
+  assert.equal(reaction('normal','pistol',swimmer.id).reaction.variant,'surface');
+  assert.equal(reaction('normal','pistol',helmet).reaction.variant,'');
+  for(const w of ['grenade','frost'])assert.equal(reaction('normal',w,swimmer.id).reaction.variant,'');
+  assert.equal(reaction('runner','pistol',swimmer.id).reaction.variant,'');
+  assert.equal(reaction('normal','pistol',swimmer.id,true).reaction.variant,'');
+  g.reducedMotion=false;
+  const onLand=reaction('normal','pistol',swimmer.id);
+  g.resolveBirdLanding(onLand,'bank',690);
+  assert.equal(onLand.reaction.variant,'');
+  const score=g.score;
+  g.resolveBirdLanding(swimmer,'water',600);
+  swimmer.hitAge=.31;g.updateBirdFall(swimmer,1/120);const submerged=swimmer.y;
+  swimmer.hitAge=.49;g.updateBirdFall(swimmer,1/120);
+  assert.ok(swimmer.y<submerged-swimmer.size*.6);assert.equal(g.score,score);
+  swimmer.hitAge=.86;g.updateBirdFall(swimmer,1/120);assert.ok(swimmer.reaction.done);
+}));
+
+test('Auch 42 gleichzeitige Langstreckenflüge halten die getrennten Obergrenzen ein',()=>withSeed(812,()=>{
+  const g=game('bow',1600,1100);
+  for(let i=0;i<LIMITS.targets;i++){
+    const t=target(g,'normal',430+i*12,125);
+    g.hit(t,i+1,'bow',{angle:-1.46,power:1});
+  }
+  assert.equal(g.hits,LIMITS.targets);assert.equal(g.particles.length,LIMITS.particles);
+  advance(g,1.22);
+  assert.equal(g.targets.length,0);assert.equal(g.falls.length,LIMITS.falls);
+  assert.ok(g.spawn(false,'normal'));advance(g,5);
+  assert.equal(g.particles.length+g.falls.length,0);
+  assert.equal(g.hits,LIMITS.targets);
+}));
+
+
+function arsenalGame(id,width=1280,height=800){
+  const g=game('bow',width,height);
+  g.score=60000;
+  for(const w of WEAPONS.slice(REGULAR_COUNT))g.career.secrets.add(w.id);
+  assert.ok(g.selectWeapon(WEAPONS.findIndex(w=>w.id===id)),id);
+  advance(g,.32);g.spawnIn=1000;
+  return g;
+}
+
+test('Alle 184 Kombinationen durchlaufen Auslösung, Kontakt, Wertung und Ende',()=>withSeed(658,()=>{
+  const {TARGET_TYPES}=sandbox.module.exports;
+  let checks=0;
+  for(const w of WEAPONS.slice(22))for(const kind of Object.keys(TARGET_TYPES)){
+    const g=arsenalGame(w.id),b=target(g,kind);
+    b.wave=0;b.maneuver=Infinity;
+    const old=b.hp;
+    tap(g);
+    if(w.windup){assert.equal(g.shots,0);advance(g,w.windup+.01);}
+    if(w.id==='ted_destroyer'){assert.equal(g.shots,0);advance(g,1.22);}
+    assert.equal(g.shots,1,w.id);
+    assert.equal(g.ammo[g.weaponIndex],w.ammo-1);
+    advance(g,2.65);
+    assert.equal(b.hp,Math.max(0,old-(w.damage||1)),w.id+' '+kind);
+    assert.equal(g.stats.accurate,1,w.id);
+    assert.equal(g.hits,Number(!b.hp));assert.ok(!b.control);
+    assert.equal(g.pendingShots.size,0);assert.equal(g.effects.length,0);
+    if(b.hit){
+      assert.equal(b.hitWeapon,w.id);
+      assert.equal(b.fallStyle,w.id);
+      assert.equal(g.hit(b,2,w.id),false);
+    }else assert.ok(g.targets.includes(b)&&g.validTarget(b));
+    assert.ok(g.reload());advance(g,w.reload+.1);
+    assert.equal(g.ammo[g.weaponIndex],w.ammo);
+    advance(g,3);assert.equal(g.falls.length+g.projectiles.length+g.particles.length,0);
+    checks++;
+  }
+  assert.equal(checks,184);
+}));
+
+test('35 reguläre Stufen, Endlosstart und Spawnkurve sind von zehn Geheimwaffen unabhängig',()=>{
+  const g=game();g.unlocked=0;
+  assert.equal(MINIGUN_STAGE,21);assert.equal(REGULAR_COUNT,35);
+  assert.equal(new Set(WEAPONS.map(w=>w.id)).size,45);
+  assert.deepEqual(Array.from(WEAPONS.slice(22,35),w=>w.unlockScore),
+    [23500,25500,27500,29500,32000,34500,37000,40000,43000,46000,49000,53000,60000]);
+  g.elapsed=18;g.score=21530;g.checkUnlocks();
+  const start=g.endlessSince,first=g.nextEventAt,cap=g.liveTargetLimit(),interval=g.spawnInterval();
+  assert.equal(start,18);assert.equal(first,32);
+  g.spawnIn=1.23;
+  for(let i=22;i<REGULAR_COUNT;i++){
+    g.elapsed+=.4;g.score=WEAPONS[i].unlockScore;g.checkUnlocks();
+    assert.equal(g.weaponIndex,i);assert.equal(g.endlessSince,start);assert.equal(g.nextEventAt,first);
+    assert.equal(g.liveTargetLimit(),cap);assert.equal(g.spawnInterval(),interval);assert.equal(g.spawnIn,1.23);
+  }
+  assert.ok(g.progression.completed);assert.equal(g.weapon.id,'ted_destroyer');
+  assert.ok(!g.selectWeapon(35));g.score=999999;g.checkUnlocks();assert.equal(g.unlocked,34);
+});
+
+test('Laden, Anziehung und Abbrechen verbrauchen nur beim Auslösen Munition',()=>{
+  for(const id of ['plasma_rifle','gravity_cannon','ted_destroyer']){
+    const g=arsenalGame(id),b=target(g);
+    const n=g.weaponIndex,before=g.ammo[n],x=b.x,y=b.y;
+    g.triggerDown();advance(g,.47);assert.ok(g.charge>0);
+    if(id==='gravity_cannon')assert.ok(b.control&&!g.validTarget(b));
+    g.selectWeapon(0);assert.ok(!b.control);assert.equal(g.effects.length,0);
+    assert.equal(g.shots,0);assert.equal(g.ammo[n],before);close(b.x,x);close(b.y,y);
+    g.selectWeapon(n);advance(g,.3);g.triggerDown();advance(g,.19);g.pause();advance(g,1);
+    assert.equal(g.shots,0);assert.ok(!b.control);g.resume();
+    g.triggerDown();advance(g,1.65);g.triggerUp();advance(g,1);
+    assert.equal(g.shots,1);assert.ok(b.hit,id);assert.equal(g.stats.accurate,1);
+  }
+});
+
+test('Felder vergeben höchstens eine Wertung pro Ziel und lösen Fehlschüsse erst am Ende auf',()=>withSeed(984,()=>{
+  for(const id of ['ufo_controller','tornado_cannon','black_hole']){
+    const g=arsenalGame(id),w=g.weapon;
+    const group=Array.from({length:14},(_,i)=>target(g,i===0?'boss':i===1?'armored':'normal',g.aim.x+i*3,g.aim.y));
+    tap(g);advance(g,.81);assert.equal(g.pendingShots.size,1);
+    assert.equal(group.filter(b=>b.control).length,w.maxHits);
+    g.pause();const snapshot=JSON.stringify(g.effects);advance(g,.8);assert.equal(JSON.stringify(g.effects),snapshot);
+    g.resume();g.selectWeapon(0);advance(g,2.4);
+    assert.equal(g.hits,w.maxHits-2,id);assert.equal(g.stats.multi,1);assert.equal(g.stats.accurate,1);
+    assert.equal(g.pendingShots.size,0);assert.ok(group.every(b=>!b.control));
+    assert.equal(group[0].hp,8-(w.damage||1));assert.equal(group[1].hp,3-(w.damage||1));
+    const f=arsenalGame(id);tap(f);advance(f,.47);assert.equal(f.ted.misses,0);
+    advance(f,2.5);assert.equal(f.ted.misses,1);
+    const r=arsenalGame(id),t=target(r);tap(r);advance(r,.75);r.finish();
+    assert.ok(!t.control);assert.equal(r.effects.length+r.pendingShots.size,0);
+    r.start();assert.equal(r.weapon.id,'bow');assert.equal(r.hits,0);
+  }
+}));
+
+test('Feste Schadenstakte bei 30, 60 und 120 Hz und mehrere laufende Projektile',()=>{
+  for(const id of ['flamethrower','laser_cannon']){
+    const runs=[30,60,120].map(hz=>withSeed(78,()=>{
+      const g=arsenalGame(id),b=target(g,'boss');b.hp=b.maxHp=80;
+      g.triggerDown();for(let i=0;i<hz;i++)g.update(1/hz);g.triggerUp();
+      assert.equal(g.stats.accurate,g.shots);assert.equal(80-b.hp,g.shots);return g.shots;
+    }));
+    assert.equal(new Set(runs).size,1);
+  }
+  const g=arsenalGame('ray_blaster',1620,810);g.aimAt(211,279);const t=target(g);
+  g.unlocked=22;g.score=25495;tap(g);advance(g,.2);tap(g);
+  assert.equal(g.projectiles.length,2);
+  g.score=25500;g.checkUnlocks();assert.equal(g.weapon.id,'thunder_cannon');
+  advance(g,2);assert.equal(t.hitWeapon,'ray_blaster');assert.equal(g.hits,1);
+  assert.equal(g.projectiles.length+g.pendingShots.size,0);
+});
+
+test('Geheimwaffen zählen echte Kontakte, eindeutige Ziele, dauerhafte Erfolge und die Rundenschwelle',()=>{
+  const g=new GameEngine();g.start();
+  g.score=SECRET_SCORE-1;g.checkUnlocks();g.spawnIn=1000;
+  const frost=WEAPONS.find(w=>w.id==='frost');
+  for(let i=0;i<15;i++){
+    const t=target(g);g.freezeBird(t,frost);g.freezeBird(t,frost);g.targets.length=0;
+  }
+  assert.equal(g.career.progress.frost,15);
+  assert.ok(g.career.secrets.has('bubble_cannon'));assert.ok(!g.selectWeapon(41));
+  g.score++;g.checkUnlocks();assert.ok(g.selectWeapon(41));
+  let n=0;
+  for(const [kind,count] of [['runner',10],['gold',10],['armored',10],['mini',25]]){
+    for(let i=0;i<count;i++){
+      const t=target(g,kind);t.hp=1;
+      const id=WEAPONS[n%22].id;
+      g.hit(t,++n,id);assert.ok(!g.hit(t,n,id));
+      if(n<=15){g.resolveBirdLanding(t,'water',610);g.resolveBirdLanding(t,'water',610);}
+      g.targets.length=0;
+    }
+  }
+  assert.equal(g.career.totals.kills,55);assert.equal(g.career.progress.water,15);
+  assert.equal(g.career.weapons.size,22);assert.equal(g.career.secrets.size,10);
+  g.start();assert.equal(g.weaponIndex,0);assert.ok(!g.selectWeapon(44));
+  g.score=SECRET_SCORE;g.checkUnlocks();assert.ok(g.selectWeapon(44));
+  g.start('classic');const prev=JSON.stringify(g.career);
+  g.hit(g.targets[0],1,'shotgun');assert.equal(JSON.stringify(g.career),prev);assert.ok(!g.selectWeapon(44));
+});
+
+
+test('Raketen treffen bei überlappenden Explosionen jedes Ziel nur einmal pro Schuss',()=>withSeed(818,()=>{
+  const g=arsenalGame('rocket_launcher',1700,800),w=g.weapon;
+  const pack=Array.from({length:18},(_,i)=>target(g,'normal',450+(i%6)*5,315+Math.floor(i/6)*5));
+  for(let i=1;i<=2;i++){
+    const volley={hitIds:new Set(),maxHits:w.maxHits,hits:0};
+    g.explodeProjectile({x:460,y:320,weapon:w.id,shotIndex:i,power:1},w,volley);
+    assert.equal(volley.hitIds.size,8);
+    assert.equal(g.hits,i*8);
+  }
+  assert.equal(pack.filter(t=>!t.hit).length,2);
+  assert.equal(g.traces.filter(t=>t.kind==='blast').length,2);
+  assert.ok(g.particles.length<=LIMITS.particles);
+  advance(g,5);
+  assert.equal(g.traces.length+g.particles.length+g.falls.length,0);
+}));
+
+test('Am Rand gehaltene Ziele bleiben auch nach einer Drehung zugeordnet',()=>{
+  const g=arsenalGame('gravity_cannon',844,390),t=target(g,'armored');
+  g.triggerDown();advance(g,.33);
+  assert.ok(t.control);
+  g.aimAt(0,100);advance(g,.2);
+  t.vx=-10;t.x=-3*t.size;
+  advance(g,.01);assert.ok(g.targets.includes(t));
+  g.resize(390,844);advance(g,.28);g.triggerUp();
+  assert.equal(g.hits,0);assert.equal(t.hp,1);assert.ok(!t.control&&g.targets.includes(t));
+  advance(g,.45);assert.ok(g.validTarget(t));assert.equal(g.pendingShots.size+g.effects.length,0);
+});
+
+test('Vorbereitungsphasen stoppen bei Wechsel, die Donnerkanone behält ihren Schusstakt',()=>{
+  for(const id of ['thunder_cannon','tornado_cannon']){
+    const g=arsenalGame(id),w=g.weapon;
+    tap(g);advance(g,w.windup*.5);assert.equal(g.shots,0);assert.ok(g.charge>0);
+    g.selectWeapon(0);advance(g,.5);assert.equal(g.shots,0);assert.equal(g.effects.length,0);
+  }
+  const g=arsenalGame('thunder_cannon');
+  g.triggerDown();
+  const times=[];
+  for(let i=0;i<350;i++){
+    g.update(1/120);
+    if(g.shots>times.length)times.push(g.time);
+  }
+  assert.equal(times.length,4);
+  for(let i=1;i<times.length;i++)close(times[i]-times[i-1],.85,.009);
 });
