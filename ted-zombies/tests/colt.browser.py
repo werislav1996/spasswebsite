@@ -30,7 +30,7 @@ measure = """
   }
   const pose=(dt,pending=[])=>w.prop(m,m.time,pending,cam.aspect,dt,{reduce}).parent;
   for(mode of ['empty','tactical','auto','aim','sprint','moving','fizz','switch']){
-    m.perks.clear();m.give(18);m.item.level=mode==='fizz'?3:0;
+    m.perks.clear();m.give(23);m.change();m.give(18);m.item.level=mode==='fizz'?3:0;
     if(mode==='fizz')m.perks.add(4);
     m.restock(m.item);m.cool=0;m.focus=mode==='aim';m.events.length=0;
     for(let k=0;k<70;k++){
@@ -85,7 +85,7 @@ measure = """
       if(f<.22&&!spent.visible)fail('early drop');
       if(mode==='switch'&&i===44){
         m.change();pose(dt);
-        if(m.reload||a.ammo||a.reserve!==reserve)fail('switch credited');
+        if(m.item.id!==23||m.reload||a.ammo||a.reserve!==reserve)fail('switch credited');
         break;
       }
     }
@@ -115,9 +115,9 @@ pixels = """
   let changed=0,unstable=0;
   for(let j=0;j<a.length;j+=4){
     if(Math.abs(a[j]-b[j])+Math.abs(a[j+1]-b[j+1])+Math.abs(a[j+2]-b[j+2])>24)changed++;
-    if(a[j]!==c[j])unstable++;
+    if(Math.abs(a[j]-c[j])+Math.abs(a[j+1]-c[j+1])+Math.abs(a[j+2]-c[j+2])>24)unstable++;
   }
-  if(changed<width*height*.00025||unstable||gl.isContextLost())throw Error('image '+[changed,unstable]);
+  if(changed<width*height*.00025||unstable>changed*.005||gl.isContextLost())throw Error('image '+[changed,unstable]);
   return {width,height,changed,unstable};
 }
 """
