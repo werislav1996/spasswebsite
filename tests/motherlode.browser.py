@@ -430,6 +430,50 @@ def touch(page, width, height):
     print(f"Touch {width} x {height} OK")
 
 
+def vehicle_size(browser):
+    # Measure the full track sprite in CSS pixels, including the canvas transform and DPR.
+    depths = [0, 0.01, 1, 600, 0.01, 0, -0.2]
+    for width, height in [(1920, 1080), (1366, 768), (390, 844), (360, 800), (320, 568), (844, 390)]:
+        mobile = width < 1000
+        page = browser.new_page(viewport={"width": width, "height": height}, is_mobile=mobile,
+                                device_scale_factor=2 if mobile else 1)
+        page.goto(BASE, wait_until='networkidle')
+        sizes = page.evaluate("""depths => {
+          const canvas = document.querySelector('#world'), ctx = canvas.getContext('2d');
+          const draw = ctx.drawImage, sizes = [];
+          ctx.drawImage = function (img, sx, sy, sw, sh, dx, dy, dw, dh) {
+            // Only the complete belt, excluding the cab and the five rotating wheels.
+            if (sy === 344 && img.src?.endsWith('/rig.webp')) {
+              const {a, b, c, d} = this.getTransform();
+              sizes.push([dw * Math.hypot(a, b) * canvas.clientWidth / canvas.width,
+                          dh * Math.hypot(c, d) * canvas.clientHeight / canvas.height]);
+            }
+            return draw.apply(this, arguments);
+          };
+          const g = new Mining.Game(913);
+          for (let y = 0; y < Math.max(...depths); y++) g.world.clear(64, y);
+          g.s.levels = Mining.upgrades.map(part => part[2].length - 1);
+          for (const vehicle of [0, 1, 2]) {
+            g.s.vehicle = vehicle;
+            for (const y of depths) {
+              g.s.y = y;
+              Art.draw(g, 0, 0);
+            }
+          }
+          return sizes;
+        }""", depths)
+        page.close()
+        # Preserve the original surface dimensions as well as equality across depths.
+        metre = max(39, min(width / 11.7, height / 8.8, 102))
+        unit = metre * (1.8 if width < 500 else 1.46) / 119
+        assert len(sizes) == 3 * len(depths), (width, height, sizes)
+        for i, (w, h) in enumerate(sizes):
+            vehicle, step = divmod(i, len(depths))
+            assert abs(w - 88 * unit) < 0.01 and abs(h - 19 * unit) < 0.01, (
+                width, height, vehicle, depths[step], (w, h), (88 * unit, 19 * unit))
+        print(f"Track size {width} x {height} at all depths and on all three rigs OK")
+
+
 def frame_rates(browser):
     # Run app.js with a controlled display clock. Count emitted chips before random lifetimes
     # and distinguish one-shot audio voices from the persistent motor, jet and drill loops.
@@ -527,6 +571,7 @@ if __name__ == "__main__":
                     if errors:
                         print(errors)
                 context.close()
+            vehicle_size(browser)
             frame_rates(browser)
             browser.close()
             assert not errors, errors

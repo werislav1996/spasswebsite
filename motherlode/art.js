@@ -40,13 +40,29 @@ const Art = (() => {
   // Transient, local to the renderer. Only fixed simulation steps advance these values.
   const rest = () => ({
     travel: 0, roll: 0, pitch: 0, load: 0, spin: 0, chips: 0,
-    jet: 0, landing: null, release: null,
+    jet: 0, extension: null, landing: null, release: null,
   });
   let motion = rest();
   const metre = () => clamp(Math.min(w / 11.7, h / 8.8), 39, 102);
   const horizon = () => h * (w < h ? 0.48 : 0.54);
   const headroom = () => horizon() / metre();
-  const machineScale = (s) => s.y <= 0 ? (w < 500 ? 1.8 : 1.46) : 0.97;
+  const machineScale = () => (w < 500 ? 1.8 : 1.46);
+  // Model units to metres. Allow for the hopper, suspension, antenna and a little daylight
+  // outside the physics envelope (half-width 0.32 m, height 0.74 m). Feet stay at y = 0.
+  const modelUnit = () => machineScale() / 119;
+  const wallInset = () => 62 * modelUnit() - Mining.half;
+  const clearance = () => 70 * modelUnit();
+  const roofInset = () => clearance() - 0.74;
+
+  function cuttingPoint(face) {
+    if (face.axis === 'y') return face;
+    // Keep the bit, cracks and particles on the same exposed rock, even at a low overhang.
+    return {
+      ...face, px: face.px + face.dir * wallInset(),
+      py: clamp(face.py, face.y + 0.04, face.y + 1 - roofInset() - 0.04),
+    };
+  }
+
   function resize() {
     w = innerWidth;
     h = innerHeight;
@@ -301,7 +317,7 @@ const Art = (() => {
     for (let i = 0; i < 10; i++)
       box(-36 + i * 7 + offset, -2, 4, 1.8, reinforced ? '#df9455' : '#68737b');
   }
-  function machine(x, y, size, s, rig, t, preview = -1, m = null) {
+  function machine(x, y, size, s, rig, t, preview = -1, m = null, game = null) {
     const L = s.levels.map((v, i) => v + Number(i === preview && v < Mining.upgrades[i][2].length - 1));
     const ink = '#0e171a',
       steel = grad(-52, 47, '#afc4ca', '#384951', '#141d22');
@@ -310,7 +326,6 @@ const Art = (() => {
     const compression = m?.landing?.compression || 0;
     const stroke = contact ? (1 + sin(tau * m.spin)) * (0.6 + 1.8 / contact.hard) : 0;
     const recoil = m?.release ? 4 * m.release.time / 0.12 : 0;
-    const underground = m && s.y > 0;
     c.save();
     c.translate(x, y);
     c.scale(size / 119, size / 119);
@@ -323,17 +338,37 @@ const Art = (() => {
           path([x - 6, -8, x + 6, -8, x + len, 0, x - len, 0], '#17d8ff99');
           glow(x, -1, len * 0.65, '#4efeffaa');
         } else {
-          path([x - 9, -7, x + 10, -7, x, 4 + len], '#17d8ff99');
-          path([x - 5, -7, x + 5, -7, x, len * 0.7], '#fff2be');
+          let reach = 4 + len;
+          if (game && !s.escape) {
+            const px = s.x + x * modelUnit(), cell = Math.floor(px), floor = Math.ceil(s.y);
+            if (game.world.at(cell, floor) !== AIR) {
+              const { left, right } = rockSpan(game, cell, floor);
+              if (px >= left && px <= right) reach = Math.min(reach, (floor - s.y) / modelUnit());
+            }
+          }
+          path([x - 9, -7, x + 10, -7, x, reach], '#17d8ff99');
+          path([x - 5, -7, x + 5, -7, x, Math.min(len * 0.7, reach * 0.7)], '#fff2be');
         }
       }
     }
+    // The suspension stays behind the cab when it pitches.
+    if (m) box(-31, -22, 62, 8, '#31383c');
     // The upper and lower parts of the same illustration move as rigid pieces.
     c.save();
     c.translate(0, -19 + compression + (m?.load || 0));
     c.rotate(m?.pitch || 0);
     c.scale(dir, 1);
-    c.translate((underground ? -6 : 0) - (contact?.axis === 'x' ? stroke * 0.5 : 0), 19);
+    c.translate(contact?.axis === 'x' ? -stroke * 0.5 : 0, 19);
+    if (game && s.y > 0) {
+      const units = 1 / modelUnit(), end = 28 + game.val(8) * units;
+      const beam = c.createLinearGradient(28, -51, end, -51);
+      beam.addColorStop(0, '#fffbdc55');
+      beam.addColorStop(1, '#fff7ad00');
+      c.save();
+      c.globalAlpha = Math.min(1, s.y);
+      path([28, -51, end, -51 - 1.7 * units, end, -51 + 0.8 * units], beam);
+      c.restore();
+    }
     if (chassis.naturalWidth) {
       c.drawImage(chassis, 0, 0, chassis.naturalWidth, 346, -48, -57, 88, 38);
     }
@@ -375,7 +410,10 @@ const Art = (() => {
     if (cargo >= 0) ore(cargo, -30, -44 - L[3], 7 + L[3] * 0.65);
     if (L[3]) box(-41, -43 - L[3], 22, 1 + L[3] * 0.5, steel, ink, 0.6);
     if (L[2]) box(-47, -35, 5 + L[2] * 0.55, 13, '#c33e23', ink, 1);
-    if (L[9]) box(-54, -34, 6, 12, '#ffba52', ink);
+    if (L[9]) {
+      if (m) box(-49, -31, 9, 6, steel, ink, 1);
+      box(-54, -34, 6, 12, '#ffba52', ink);
+    }
     if (L[7]) {
       path([-4, -49, -4, -55 - L[7]], null, '#bed6d8', 2);
       dot(-4, -55 - L[7], 3, '#5effcd', ink);
@@ -398,20 +436,28 @@ const Art = (() => {
     const bitColor = ['#a2b3bb', '#ee8f45', '#58baca', '#c799fa', '#95f5be', '#ffbc43', '#ffe594'][L[0]];
     const gauge = 0.78 + L[0] * 0.043 + (s.vehicle === 1 ? 0.18 : 0);
     if (contact?.axis !== 'x') {
-      if (underground || contact) drillBit(28, -24, gauge * 0.68, 0, bitColor, 14 - (m.release?.axis === 'x' ? recoil : 0));
-      else drillBit(35, -22, gauge, m ? 0 : t * 9, bitColor);
+      // The hydraulic head folds in for transport. Its mount and the cab never move between layers.
+      const extension = m?.extension ?? Number(!m || (s.y <= 0 && !contact));
+      const length = 14 + (43 * gauge - 14) * extension - (m?.release?.axis === 'x' ? recoil : 0);
+      drillBit(35, -22, gauge, m ? 0 : t * 9, bitColor, length);
     }
     c.restore();
     tracks(m?.travel || 0, L[10]);
-    if (L[6]) for (const a of [-29, 22]) box(a - 4, -6, 9, L[6] + 2, '#598a96', ink, 1);
-    if (L[13]) dot(-42 * dir, -11, 2 + L[13], '#8affe6', ink);
+    if (L[6]) {
+      const top = m ? -Math.max(6, L[6] + 3) : -6;
+      for (const a of [-29, 22]) box(a - 4, top, 9, L[6] + 2, '#598a96', ink, 1);
+    }
+    if (L[13]) {
+      if (m) box(-42 * dir - 1, -21, 3, 10, '#67727a', ink, 1);
+      dot(-42 * dir, -11, 2 + L[13], '#8affe6', ink);
+    }
 
     if (contact) {
-      // Pin the tip to the collision face. Only the piston moves under load.
-      const units = 119 / machineScale(s);
+      // Pin the tip to the exposed face. Only the piston moves under load.
+      const units = 1 / modelUnit();
       const down = contact.axis === 'y';
       const px = (contact.px - s.x) * units, py = (contact.py - s.y) * units;
-      const dx = px - (down ? 0 : dir * 17), dy = py + (down ? 22 : 26);
+      const dx = px - (down ? 0 : dir * 34), dy = py + (down ? 22 : 23);
       const length = Math.hypot(dx, dy) + stroke;
       c.save();
       c.translate(px, py);
@@ -567,7 +613,42 @@ const Art = (() => {
     return img;
   }
 
-  function tunnel(game, x, y, a, b, u, z) {
+  // Only exposed faces recede. Share the inset with the next stone where possible
+  // to keep ore and scanner labels legible. All coordinates here are in metres.
+  function rockSpan(game, x, y) {
+    const air = (dx) => game.world.at(x + dx, y) === AIR;
+    const left = air(-1), right = air(1), cut = wallInset();
+    if (!left && !right) {
+      return { left: x + (air(-2) ? cut / 2 : 0), right: x + 1 - (air(2) ? cut / 2 : 0) };
+    }
+    // Split the cut on a one-cell pillar. Favour the occupied side only at vehicle height.
+    const offset = x + 0.5 - game.s.x, dy = y - game.s.y;
+    const edge = 0.5 + Mining.half;
+    const near = clamp(1 - Math.max(dy, -dy - 1 - clearance()) / 2, 0, 1);
+    const split = 0.5 + 0.5 * near * clamp(offset / edge, -1, 1);
+    // Leave a supporting lip under the tracks when approaching a drop or drilling down.
+    const support = dy >= 0 && dy < 1 && game.world.at(x, y - 1) === AIR;
+    const inset = support ? Math.min(cut, 0.2 + dy * 0.5 + Math.max(0, Math.abs(offset) - edge) * 3) : cut;
+    if (left && right) return { left: x + split * inset, right: x + 1 - (1 - split) * inset };
+    if (left) return { left: x + inset, right: x + 1 + (air(2) ? 0 : cut / 2) };
+    return { left: x - (air(-2) ? 0 : cut / 2), right: x + 1 - inset };
+  }
+
+  function rockBounds(game, x, y, u, X, Y) {
+    const { left, right } = rockSpan(game, x, y);
+    const ceiling = game.world.at(x, y + 1) === AIR;
+    // At a bend continue the roof cut into the corner, retaining the shared stone below.
+    let corner = null;
+    if (!ceiling && (game.world.at(x - 1, y + 1) === AIR || game.world.at(x + 1, y + 1) === AIR)) {
+      const below = rockSpan(game, x, y + 1);
+      if (below.left > left || below.right < right)
+        corner = [X(Math.max(left, below.left)), X(Math.min(right, below.right))];
+    }
+    const height = u * (ceiling || corner ? 1 - roofInset() : 1);
+    return { a: X(left), b: Y(y), width: (right - left) * u, height, corner, ceiling };
+  }
+
+  function tunnel(game, x, y, a, b, u) {
     const sx = shaft(game.s.seed, y),
       site = chamber(x, y),
       relic = site >= 0;
@@ -584,9 +665,6 @@ const Art = (() => {
         for (let i = 0; i < 4; i++) box(a + 0.26 * u, b + (u * i) / 4, u * 0.44, 3, '#bfa888');
       }
     }
-    if (game.world.at(x, y - 1) !== AIR) box(a, b, u, u * 0.29, grad(b, u * 0.29, '#03070ddd', '#03070d00'));
-    if (game.world.at(x - 1, y) !== AIR) box(a, b, u * 0.09, u, '#040613aa');
-    if (game.world.at(x + 1, y) !== AIR) box(a + 0.91 * u, b, u * 0.09, u, '#040613aa');
     const loose = game.s.loose[key(x, y)];
     if (loose != null) ore(loose, a + 0.5 * u, b + 0.76 * u, u * 0.22, time);
   }
@@ -772,9 +850,11 @@ const Art = (() => {
     if (dust.length) dust = dust.filter((p) => p.life > 0);
 
     // Convert ground displacement to wheel travel once. Free wheels lose momentum in the air.
-    if (rig.grounded) m.roll = rig.dx * 119 / machineScale(s) / dt;
+    if (rig.grounded) m.roll = rig.dx / modelUnit() / dt;
     else m.roll *= Math.exp(-dt * 5);
     m.travel += m.roll * dt;
+    const extend = s.y > 0 || face ? 0 : 1;
+    m.extension = Mining.towards(m.extension ?? extend, extend, dt * (face ? 20 : 8));
     m.jet = rig.jet ? 1 : Math.max(0, m.jet - dt * 11);
     const mass = rig.mass || game.mass;
     const response = 1 - Math.exp(-dt * 24 / mass);
@@ -802,16 +882,19 @@ const Art = (() => {
       m.chips += dt * (60 + 48 / face.hard);
       const count = Math.floor(m.chips);
       m.chips -= count;
-      if (count) emit(face.px, face.py, count, ores[face.tile]?.color || '#ffbe69', face);
+      if (count) {
+        const { px, py } = cuttingPoint(face);
+        emit(px, py, count, ores[face.tile]?.color || '#ffbe69', face);
+      }
     } else m.chips = 0;
   }
-  function fracture(face, f, u, X, Y) {
-    const a = X(face.x), b = Y(face.y);
+  function fracture(game, face, f, u, X, Y) {
+    const { a, b, width, height } = rockBounds(game, face.x, face.y, u, X, Y);
     const px = X(face.px), py = Y(face.py);
     const axis = face.axis === 'y' ? Math.PI / 2 : face.dir === 1 ? 0 : Math.PI;
     c.save();
     c.beginPath();
-    c.rect(a, b, u, u);
+    c.rect(a, b, width, height);
     c.clip();
     for (let j = -2; j <= 2; j++) {
       const angle = axis + j * 0.52, reach = (0.1 + f * 0.76) * u;
@@ -822,9 +905,9 @@ const Art = (() => {
         px + cos(angle) * reach, py + sin(angle) * reach,
       ], null, '#211918', 1 + f * 2.5);
     }
-    const top = face.axis === 'y' ? b + u - 10 : b + 5;
-    box(a + 6, top, u - 12, 5, '#0f1219');
-    box(a + 6, top, (u - 12) * f, 5, '#ffc13a');
+    const top = face.axis === 'y' ? b + height - 10 : b + 5, pad = Math.min(6, width * 0.1);
+    box(a + pad, top, width - 2 * pad, 5, '#0f1219');
+    box(a + pad, top, (width - 2 * pad) * f, 5, '#ffc13a');
     c.restore();
   }
   function can(x, y, width, t) {
@@ -874,7 +957,10 @@ const Art = (() => {
       for (let j = 0; j < 8; j++)
         dot(x + 0.53 * u * cos(t + j * 0.785), y + 0.53 * u * sin(t + j * 0.785), u * 0.09, col);
       text(String(i + 1), x, y, u * 0.49, col);
-      if (g.world.at(gears[i], CORE - 1) === SEAL) box(x - u * 0.5, base - u, u, u, '#826442', '#fec846', 3);
+      if (g.world.at(gears[i], CORE - 1) === SEAL) {
+        const { left, right } = rockSpan(g, gears[i], CORE - 1);
+        box(X(left), base - u, (right - left) * u, u, '#826442', '#fec846', 3);
+      }
     }
     const x = X(64.5),
       y = Y(CORE - 3.45) + sin(t * 2) * 4;
@@ -926,7 +1012,9 @@ const Art = (() => {
       rig = game.rig,
       zone = game.zone;
     const u = metre(), ground = horizon();
-    const cx = clamp(s.x, (w / u) * 0.5, 128 - (w / u) * 0.5);
+    // Leave room for the fully deployed drill at both world edges.
+    const margin = w / (2 * u) - 1.1;
+    const cx = clamp(s.x, margin, Mining.WIDTH - margin);
     const cy = s.y < 0 ? Math.min(0, s.y + 0.9) : s.y;
     const X = (x) => (x - cx) * u + w * 0.5,
       Y = (y) => (y - cy) * u + ground;
@@ -953,9 +1041,12 @@ const Art = (() => {
       for (const wheel of [-30, 24]) dot(wheel, -8, 9, '#64727a', '#161b21', 5);
       glow(40, -21, 20, '#ffe18fc9');
       c.restore();
+      const open = s.y > 0 && !s.escape;
       for (let i = Math.floor(cx - w / u / 2); i <= cx + w / u / 2; i++) {
-        box(X(i), base - 5, u + 1, 6, '#644938');
-        box(X(i), base - 6, u - 2, 2, '#e9b56e');
+        if (open && game.world.at(i, 0) === AIR) continue;
+        const { left, right } = open ? rockSpan(game, i, 0) : { left: i, right: i + 1 };
+        box(X(left), base - 5, (right - left) * u + 1, 6, '#644938');
+        box(X(left), base - 6, (right - left) * u - 2, 2, '#e9b56e');
       }
     }
     const scan = s.scan > 0 ? 9 + game.val(7) : game.val(7);
@@ -970,32 +1061,55 @@ const Art = (() => {
     ) {
       const z = region(y);
       for (let x = Math.floor(cx - w / u / 2) - 1; x < cx + w / u / 2 + 1; x++) {
-        const a = Math.floor(X(x)),
-          b = Math.floor(Y(y)),
-          v = Math.ceil(u) + 1;
         const id = game.world.at(x, y);
         if (id === AIR) {
-          tunnel(game, x, y, a, b, v, z);
+          tunnel(game, x, y, X(x), Y(y), u);
           continue;
         }
+        const { a, b, width, height, corner, ceiling } = rockBounds(game, x, y, u, X, Y);
         const seed = hash(s.seed, x, y);
-        c.drawImage(stone(z, ((x + 3) % 3) + (y % 3) * 3), a, b, v, v);
+        const texture = stone(z, ((x + 3) % 3) + (y % 3) * 3);
+        if (corner) {
+          c.save();
+          c.beginPath();
+          c.rect(a, b, width + 0.5, height + 0.5);
+          const [l, r] = corner;
+          if (r > l) c.rect(l, b + height, r - l + 0.5, u - height + 0.5);
+          c.clip();
+        }
+        c.drawImage(texture, a, b, width + 0.5, (corner ? u : height) + 0.5);
+        if (corner) c.restore();
         if (id === WALL) {
-          stripes(a, b, u, u * 0.15);
+          stripes(a, b, width, u * 0.15);
           continue;
         }
-        if (game.world.at(x, y - 1) === AIR) box(a, b, v, 3, z === 0 ? '#d19657' : '#ebc99e66');
-        if (id >= 10000) hazard(id - 10000, a, b, u, t);
-        if (ores[id]) {
-          ore(id, a + u * 0.51, b + u * 0.5, u * (0.31 + seed * 0.12), t);
-          if (scan && Math.hypot(x + 0.5 - s.x, y + 0.5 - s.y) <= scan) {
-            c.strokeStyle = ores[id].color;
-            c.lineWidth = 2;
-            c.strokeRect(a + 4, b + 4, u - 8, u - 8);
-            text(`${game.price(id)}`, a + u * 0.5, b + u * 0.83, clamp(u * 0.2, 11, 17), '#fff6bf');
+        if (game.world.at(x, y - 1) === AIR) {
+          const lip = z === 0 ? '#d19657' : '#ebc99e66';
+          box(a, b, width, 3, lip);
+          // Mark the closed diagonal between two passages, even where their recesses meet.
+          if (y > 0) for (const dir of [-1, 1]) {
+            if (game.world.at(x + dir, y) !== AIR || game.world.at(x + dir, y - 1) === AIR) continue;
+            const upper = rockSpan(game, x + dir, y - 1);
+            const start = dir < 0 ? X(upper.right) : a + width;
+            const end = dir < 0 ? a : X(upper.left);
+            box(start, b, end - start, 3, lip);
           }
         }
-        if (id >= 10000 && s.scan > 0) text('!', a + 0.5 * u, b + 0.5 * u, u * 0.6, '#ff4537');
+        if (ceiling) box(a, b + height, width, u * 0.29, grad(b + height, u * 0.29, '#03070ddd', '#03070d00'));
+        const size = Math.min(width, height, u), mx = a + width / 2, my = b + height / 2;
+        if (id >= 10000) hazard(id - 10000, mx - size / 2, my - size / 2, size, t);
+        if (ores[id]) {
+          ore(id, mx, my, size * (0.31 + seed * 0.12), t);
+          if (scan && Math.hypot(x + 0.5 - s.x, y + 0.5 - s.y) <= scan) {
+            const pad = Math.min(4, size * 0.09);
+            c.strokeStyle = ores[id].color;
+            c.lineWidth = 2;
+            c.strokeRect(a + pad, b + pad, width - pad * 2, height - pad * 2);
+            const font = Math.min(clamp(u * 0.2, 11, 17), Math.max(9, size * 0.35));
+            text(String(game.price(id)), mx, b + height * 0.83, font, '#fff6bf');
+          }
+        }
+        if (id >= 10000 && s.scan > 0) text('!', mx, my, size * 0.6, '#ff4537');
       }
     }
 
@@ -1084,17 +1198,8 @@ const Art = (() => {
     }
     const a = X(s.x),
       b = Y(s.y);
-    if (s.y > 0) {
-      const beam = c.createLinearGradient(a, b, a + s.dir * game.val(8) * u, b);
-      beam.addColorStop(0, '#fffbdc55');
-      beam.addColorStop(1, '#fff7ad00');
-      path(
-        [a, b - u * 0.29, a + s.dir * game.val(8) * u, b - 2 * u, a + s.dir * game.val(8) * u, b + u * 0.5],
-        beam,
-      );
-    }
-    const face = rig.contact;
-    if (face) fracture(face, rig.fraction, u, X, Y);
+    const face = rig.contact && cuttingPoint(rig.contact);
+    if (face) fracture(game, face, rig.fraction, u, X, Y);
     for (const p of dust) {
       const px = X(p.x),
         py = Y(p.y),
@@ -1103,7 +1208,7 @@ const Art = (() => {
         path([px - r, py, px, py - r, px + r, py - r * 0.4, px + r * 0.6, py + r], p.col, '#342721', 1);
       else dot(px, py, r * 2, p.col + '88');
     }
-    machine(a, b, u * machineScale(s), s, rig, t, -1, motion);
+    machine(a, b, u * machineScale(), s, { ...rig, contact: face }, t, -1, motion, game);
     if (face) {
       glow(X(face.px), Y(face.py), 0.26 * u, '#ff9c2caa');
       dot(X(face.px), Y(face.py), u * 0.036, '#fff6ac');
@@ -1270,7 +1375,8 @@ const Art = (() => {
     if (e.type === 'break') {
       const { x, y, tile, contact } = e.data;
       if (contact) motion.release = { axis: contact.axis, dir: contact.dir, time: 0.12 };
-      emit(contact?.px ?? x + 0.5, contact?.py ?? y + 0.48, 13, ores[tile]?.color || '#d59158', contact, !!contact);
+      const point = contact && cuttingPoint(contact);
+      emit(point?.px ?? x + 0.5, point?.py ?? y + 0.48, 13, ores[tile]?.color || '#d59158', contact, !!contact);
     }
     if (e.type === 'travel') {
       dust = [];
