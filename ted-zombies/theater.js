@@ -2945,9 +2945,23 @@ function propModel(camera){
       const haze=glow(housing,-w*.69,.072,-d*.49,.41,.21,'#ff481b',.76);
       housing.visible=false;vents={housing,metal,haze};
     }
+    // The spent magazine leaves the grip independently of the incoming one.
+    // Share the immutable geometry. Never add moving meshes to archive copies.
+    let spent,releaseButton;
+    if(id===18){
+      spent=cell.clone(true);root.add(spent);spent.visible=false;
+      spent.name='spent magazine';spent.getObjectByName('magazine').name='spent body';
+      cell.name='fresh magazine';
+      const round=drum(cell,0,.082,0,.0056,.032,brass);
+      round.rotation.x=pi/2;round.name='top round';
+      const well=group(root,...classic.mag);well.name='magazine well';
+      for(const side of [-1,1])box(well,.017*side,.004,0,.004,.008,.049,blue);
+      releaseButton=drum(root,-.023,-.051,.018,.006,.008,tin);
+      releaseButton.rotation.z=pi/2;releaseButton.name='magazine catch';
+    }
     const flash=glow(root,0,classic?0:.02,-d,.52,.52,'#ffae4a',.93);
     const spark=glow(root,0,classic?0:.02,-d,.26,.26,'#fff4cb',1);
-    return {classic,root,unit,cell,lens,flash,spark,accent,d,w,emblem,motif,inlays,enamel,silk,charm,vents};
+    return {classic,root,unit,cell,spent,releaseButton,lens,flash,spark,accent,d,w,emblem,motif,inlays,enamel,silk,charm,vents};
   }
   function finishStage(model,id,level,t,still){
     const {accent,motif,enamel,silk,inlays}=model;
@@ -2997,6 +3011,57 @@ function propModel(camera){
     [-.008,.041,-.04],[.014,.032,.17],[-.072,.04,-.11],[.063,-.04,.15],
     [.047,.068,-.14],[-.07,-.022,-.19]
   ];
+  const palm=new T.Vector3(),station=new T.Vector3();
+  function coltPose(v,m,aspect,f,path,smooth){
+    const {release,seat,rack,close}=R.loadMarks;
+    const {mag,hand}=v.classic,{cell,spent}=v;
+    const portrait=aspect<1,empty=m.reloadEmpty;
+    const up=path(0,.2,.72,1),cant=path(.055,release,.7,.99);
+    const catchPress=path(.15,release,.24,.31);
+    const seated=path(seat-.034,seat,seat+.012,seat+.066);
+    // Only blend the free stance into this pose. There is no second roll
+    // on the grip and the camera still owns the player's direction.
+    rig.position.lerp(station.set(portrait?.027:.063,portrait?.009:.041,portrait?-.524:-.592),up);
+    rig.position.y+=.006*seated;
+    rig.rotation.x+=(.104-rig.rotation.x)*up;
+    rig.rotation.y+=((portrait?.53:.67)-rig.rotation.y)*up;
+    rig.rotation.z+=(-.35-rig.rotation.z)*cant;
+    grip.position.fromArray(hand);
+    grip.rotation.set(0,0,0);
+    grasp(.095*catchPress,motion.right.press);
+    v.releaseButton.position.x=-.023+.005*catchPress;
+
+    // The empty magazine clears the well along its axis, then falls away.
+    // During a tactical exchange the palm takes it down to the belt instead.
+    const out=smooth((f-release)/.16),fall=Math.max(0,(f-release)/.205);
+    const retreat=empty?Math.min(.7,.053*fall+.48*fall*fall):.435*out;
+    const side=empty?0:smooth((out-.26)/.74);
+    spent.position.set(-.047*side,mag[1]-retreat,mag[2]+.022*side);
+    spent.rotation.set(-.12*side,0,.085*side);
+    spent.visible=!!m.reload&&f<(empty?.46:.38);
+    // Pass the magazines below the frame. Both hands stay on their own
+    // side of the well. The last part of the stroke is strictly axial.
+    const lift=smooth((f-.38)/.092),insert=smooth((f-.472)/(seat-.472));
+    const lead=1-smooth(insert/.67);
+    cell.visible=!m.reload||f>=.38;
+    cell.position.set(-.047*lead,mag[1]-.297*(1-lift)-.138*(1-insert),mag[2]+.022*lead);
+    cell.rotation.set(-.12*lead,0,.085*lead);
+    if(!m.reload){cell.position.fromArray(mag);cell.rotation.set(0,0,0)}
+    const held=f<.38?spent:cell;
+    const reach=path(.005,release,seat+.025,.94);
+    palm.set(-.046,-.024,.008).applyQuaternion(held.quaternion).add(held.position);
+    if(empty&&f<.38){
+      palm.set(-.046-.047*out,-.024+mag[1]-.435*out,.008+mag[2]+.022*out);
+    }
+    const around=path(.015,.115,.13,release)+path(seat+.025,.76,.82,.95);
+    support.position.set(-.047,-.092,.006).lerp(palm,reach);
+    support.position.x-=.032*around;
+    support.rotation.set(-.24+.21*reach,-.29+.17*reach,.31-.27*reach);
+    const releaseSlide=empty?path(seat+.028,rack,.806,close):0;
+    support.position.lerp(station.set(-.071,-.062,.023),releaseSlide);
+    reachHand(.52*around+.18*releaseSlide+.29*inspecting,0);
+    support.position.y-=.1*inspecting;
+  }
   const view=(m,t,pending,aspect,dt,opts)=>{
     const a=m.item,p=m.player;
     const ease=1-Math.exp(-dt*12),still=opts.reduce;
@@ -3053,9 +3118,11 @@ function propModel(camera){
     }
     const smooth=x=>{x=R.clamp(x,0,1);return x*x*(3-2*x)};
     const path=(inAt,peak,hold,outAt)=>smooth((f-inAt)/(peak-inAt))*(1-smooth((f-hold)/(outAt-hold)));
-    const tilt=path(0,.26,.69,1),draw=path(.14,.41,.48,.76);
-    const arc=path(.19,.38,.48,.61),reach=path(.52,.63,.68,.81);
-    const wind=path(.06,.29,.31,.52),windBack=path(.53,.67,.72,.96);
+    const colt=current===18;
+    const generic=colt?()=>0:path;
+    const tilt=generic(0,.26,.69,1),draw=generic(.14,.41,.48,.76);
+    const arc=generic(.19,.38,.48,.61),reach=generic(.52,.63,.68,.81);
+    const wind=generic(.06,.29,.31,.52),windBack=generic(.53,.67,.72,.96);
     const flutter=Math.sin(f*pi*6)*draw;
     const reveal=still?0:Math.sin(pi*R.clamp((t-revealAt)/.84,0,1));
     const upgrade=still?0:Math.sin(pi*R.clamp((t-boostAt)/1.15,0,1));
@@ -3092,7 +3159,7 @@ function propModel(camera){
     const bob=still?0:(1-scope*.8),stride=m.stride;
     const kick=right.press,bolt=right.bolt,scale=aspect<1?.76:1;
     const focusY=(standard?standard.line+.013:dual?.156:current>=12?.183:[2,3,4,7,8,9,10,11].includes(current)?.119:.076)*scale;
-    const settle=Math.sin(pi*R.clamp((f-.72)/.27,0,1));
+    const settle=colt?0:Math.sin(pi*R.clamp((f-.72)/.27,0,1));
     rig.scale.setScalar(scale);
     rig.position.set((.173*Math.min(aspect,1)-.034*tilt)*(1-scope)+bob*(.012*Math.sin(stride)-swayX*.31),
       -.177+(.157-focusY)*scope+.069*tilt-.014*settle-.28*swap*swap-.042*run+bob*(Math.sin(stride*2)*.007+swayY*.21+Math.sin(t*2.4)*.003),
@@ -3162,7 +3229,6 @@ function propModel(camera){
       case 16:support.position.x-=.124*wind;support.position.y+=.17*reach;break;
       case 17:support.rotation.y-=1.04*arc;rig.rotation.z+=.37*windBack;break;
       // The wall props have individual gestures on top of the family pose.
-      case 18:grip.rotation.z-=.34*wind;support.position.x+=.074*reach;rig.rotation.x+=.18*windBack;break;
       case 19:support.position.y-=.073*arc;support.position.z-=.085*windBack;rig.rotation.z-=.27*draw;break;
       case 20:rig.rotation.z+=.38*wind;support.position.y+=.091*reach;support.rotation.z-=.77*windBack;break;
       case 21:rig.position.x-=.054*wind;support.rotation.x+=.63*arc;support.position.x+=.058*windBack;break;
@@ -3192,7 +3258,7 @@ function propModel(camera){
     }
     const {grip:take,release,seat,rack,close,first,last,press:contact}=R.loadMarks;
     const latch=m.reloadEmpty?path(gear[current].shells?last:.68,rack,.8,close):0;
-    if(m.reload){
+    if(m.reload&&!colt){
       const empty=m.reloadEmpty?1:.34;
       support.position.z+=.054*empty*latch-.019*reach;
       support.rotation.y+=.33*twist*latch;grip.rotation.x=-.18*empty*draw;
@@ -3242,38 +3308,6 @@ function propModel(camera){
       }else v.unit.rotation.x=0;
       v.unit.rotation.z=0;
 
-      // Lift the P90 clear of its bridge before moving sideways. Rock the
-      // hooked AK magazine forward first, and support a drum under its hub.
-      const hand=shells?path(.01,first,last,rack):path(.01,.19,seat+.02,m.reloadEmpty||lid?rack:.83);
-      let pull=path(lid?.3:release,.405,.48,seat);
-      v.cell.visible=!shells;
-      if(shells&&m.reload){
-        const {from,period,count}=m.loadPlan;
-        const at=R.clamp((raw-from)/period,0,count),u=at-Math.floor(at);
-        // The round vanishes into the gate at contact. Only the empty hand returns.
-        v.cell.visible=at>0&&at<count&&u<contact;
-        pull=1-smooth(u/contact)+smooth((u-contact)/(1-contact));
-      }
-      const clear=smooth((pull-.32)/.68),rock=feed==='banana'?smooth(pull*1.7):0;
-      const drop=small?(m.reloadEmpty?.217:.14):drum?.174:.151;
-      v.cell.position.set(mag[0]-(top?.109:drum?.151:shells?.106:.123)*clear,
-        mag[1]+(top?.113:shells?-.074:-drop)*pull,mag[2]+(top?.046:.081)*pull-.11*rock*(1-pull));
-      v.cell.rotation.set(.22*pull*twist+.55*rock,.23*clear,(drum?.14:.29)*clear);
-      support.position.z+=fore.position.z;
-      const graspY=top?.012:shells?-.049:small?-.012:drum?-.103:-.058;
-      const wrist=new T.Vector3(drum||lid?-.091:shells?-.077:-.047,graspY,top?-.057:shells?.048:0);
-      wrist.applyEuler(v.cell.rotation).add(v.cell.position);
-      support.position.lerp(wrist,hand);
-      support.rotation.x+=v.cell.rotation.x*hand;
-      support.rotation.z+=top?-hand*.81:.24*clear*hand;
-      if(lid){
-        wrist.set(-.039,.057,.059).applyEuler(v.unit.rotation).add(v.unit.position);
-        support.position.lerp(wrist,path(.01,take,release,.3)+path(seat,rack,close,.99));
-      }else if(current!==19&&feed!=='lever'){
-        const charging=m.reloadEmpty?path(shells?last:seat,rack,close,.99):0;
-        wrist.set(-v.w*.6,.004,-.054+v.unit.position.z);
-        support.position.lerp(wrist,Math.max(charging,current===44?cycle:0));
-      }
       // Settle both ends of the sight axis on the camera ray. No idle drift in ADS.
       rig.rotation.x-=.051*scope;
       rig.position.x-=scope*(drift+bob*(.012*Math.sin(stride)-swayX*.31));
@@ -3282,6 +3316,46 @@ function propModel(camera){
       // Slide the eye closer to the glass without changing the world zoom.
       if(standard.optic)rig.position.z+=scope*(aspect<1?.074:.047);
       if(present)rig.position.x-=standard.rear*.38*present;
+      if(colt){
+        const free=(1-scope)*(1-present);
+        rig.position.x-=(aspect<1?.032:.019)*free;
+        rig.position.y+=(aspect<1?.027:.052)*free;
+        rig.position.z-=(aspect<1?.111:.158)*free;
+        coltPose(v,m,aspect,f,path,smooth);
+      }else{
+        // Lift the P90 clear of its bridge before moving sideways. Rock the
+        // hooked AK magazine forward first, and support a drum under its hub.
+        const hand=shells?path(.01,first,last,rack):path(.01,.19,seat+.02,m.reloadEmpty||lid?rack:.83);
+        let pull=path(lid?.3:release,.405,.48,seat);
+        v.cell.visible=!shells;
+        if(shells&&m.reload){
+          const {from,period,count}=m.loadPlan;
+          const at=R.clamp((raw-from)/period,0,count),u=at-Math.floor(at);
+          // The round vanishes into the gate at contact. Only the empty hand returns.
+          v.cell.visible=at>0&&at<count&&u<contact;
+          pull=1-smooth(u/contact)+smooth((u-contact)/(1-contact));
+        }
+        const clear=smooth((pull-.32)/.68),rock=feed==='banana'?smooth(pull*1.7):0;
+        const drop=small?(m.reloadEmpty?.217:.14):drum?.174:.151;
+        v.cell.position.set(mag[0]-(top?.109:drum?.151:shells?.106:.123)*clear,
+          mag[1]+(top?.113:shells?-.074:-drop)*pull,mag[2]+(top?.046:.081)*pull-.11*rock*(1-pull));
+        v.cell.rotation.set(.22*pull*twist+.55*rock,.23*clear,(drum?.14:.29)*clear);
+        support.position.z+=fore.position.z;
+        const graspY=top?.012:shells?-.049:small?-.012:drum?-.103:-.058;
+        const wrist=new T.Vector3(drum||lid?-.091:shells?-.077:-.047,graspY,top?-.057:shells?.048:0);
+        wrist.applyEuler(v.cell.rotation).add(v.cell.position);
+        support.position.lerp(wrist,hand);
+        support.rotation.x+=v.cell.rotation.x*hand;
+        support.rotation.z+=top?-hand*.81:.24*clear*hand;
+        if(lid){
+          wrist.set(-.039,.057,.059).applyEuler(v.unit.rotation).add(v.unit.position);
+          support.position.lerp(wrist,path(.01,take,release,.3)+path(seat,rack,close,.99));
+        }else if(current!==19&&feed!=='lever'){
+          const charging=m.reloadEmpty?path(shells?last:seat,rack,close,.99):0;
+          wrist.set(-v.w*.6,.004,-.054+v.unit.position.z);
+          support.position.lerp(wrist,Math.max(charging,current===44?cycle:0));
+        }
+      }
     }
     v.lens.rotation.z=.16*Math.sin(t*2+f*tau);
     view.right=v.flash;view.left=null;
@@ -3397,6 +3471,10 @@ function propModel(camera){
         jewel.rotation.set(0,id>=8?-pi/2:0,0);
       }
       if(source.vents)part(source.vents.housing).visible=false;
+      if(source.spent){
+        part(source.spent).visible=false;
+        part(source.releaseButton).position.x=-.023;
+      }
       if(c){
         part(c.back).visible=true;part(c.fore).position.z=0;part(c.fore).rotation.x=0;
         part(source.cell).visible=!['tube','lever'].includes(c.feed);
