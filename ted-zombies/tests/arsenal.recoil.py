@@ -49,13 +49,17 @@ with game_url() as url, sync_playwright() as pw:
         for(const g of Rex.gear){
           equip(g.id);m.fire();
           for(const moment of [g.feel.peak,.12]){
+            if(moment===.12){
+              // A changed input angle and stride must survive the impulse.
+              m.player.yaw=.25;m.player.pitch=-.14;m.stride=1.17;
+            }
             const dt=moment-(m.time-m.recoil.last);
             m.tick(dt,{});render(dt,reduce);
             const cam=w.camera;
             ray.set(Math.sin(m.sightYaw),Math.tan(m.sightPitch),-Math.cos(m.sightYaw))
               .add(cam.position).project(cam);
             check(Math.hypot(ray.x-w.aimOffset.x,ray.y-w.aimOffset.y)<1e-6,'camera '+g.name);
-            if(reduce)check(cam.rotation.x===0&&cam.rotation.y===0,'camera moved '+g.name);
+            if(reduce)check(cam.rotation.x===m.player.pitch&&cam.rotation.y===-m.player.yaw,'camera moved '+g.name);
             else check(cam.rotation.x===m.sightPitch&&cam.rotation.y===-m.sightYaw,'second kick '+g.name);
             check(cam.position.distanceTo(new THREE.Vector3(m.player.x,Rex.altitude(m.player)+1.56,m.player.z))<1e-8,
               'eye is off-axis '+g.name);
@@ -84,7 +88,7 @@ with game_url() as url, sync_playwright() as pw:
       }
       window.shoot=id=>{
         // Each view starts with the same four untouched targets and the same clock.
-        m=new Rex.RangeMatch(()=>.37);equip(id);m.aim=0;
+        m=new Rex.RangeMatch(()=>.37);w.begin(m,{reduce:false});equip(id);m.aim=0;
         const g=Rex.gear[id],j=window.column++,path=[];
         w.quality=1;w.resize();
         m.focus=false;render(.01,false);
