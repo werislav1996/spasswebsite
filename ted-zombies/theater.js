@@ -4097,8 +4097,7 @@ class Theater{
       return;
     }
     const laser=e.id===10,tint=e.level?boosted:laser?'#99ff60':e.color;
-    const ends=e.castAt?[{...e.castAt,y:altitude(e.castAt)+1.03}]:e.ends;
-    for(const hit of ends){
+    for(const hit of e.ends){
       const end=new T.Vector3().copy(hit),start=traceStart(e,end,this.camera);
       if(!start)continue;
       const length=start.distanceTo(end);
@@ -4224,6 +4223,17 @@ class Theater{
         ring.rotation.x=pi/2;this.fx.push({obj:ring,t:.49,radius:e.radius*(1-.17*i)});
       }
     }else if(e.type==='arc'){
+      if(e.echo){
+        // A delayed M21 or shadow echo has no new muzzle or second tracer.
+        const {x,y,z}=e.echo,mark=group(this.scene,x,y,z);
+        mark.lookAt(this.camera.position);
+        const ink=flat(e.level?boosted:gear[e.id].color);
+        const lift=Math.min(.56,.5*mark.position.distanceTo(this.camera.position));
+        mesh(mark,this.waveCircle,ink,0,0,lift,.26,.26,.26);
+        if(e.id===9)mesh(mark,this.waveCircle,ink,0,0,lift,.16,.16,.16);
+        this.fx.push({obj:mark,t:.16,echo:true});
+        return;
+      }
       const from=new T.Vector3(e.source.x,altitude(e.source)+1.22,e.source.z);
       const to=new T.Vector3(e.target.x,altitude(e.target)+1.28,e.target.z);
       if(e.id===22){
@@ -4450,8 +4460,8 @@ class Theater{
         glow(root,0,0,0,.45,.45,'#ffb349',.56);
         this.corn.push(root);
       }
-      const obj=this.corn[i];obj.visible=!!q;
-      if(q){
+      const obj=this.corn[i];obj.visible=!!q&&!q.blocked;
+      if(obj.visible){
         obj.position.copy(q);
         obj.rotation.set(.57*q.d,Math.atan2(-q.dx,-q.dz),q.d*1.7);
         tail(obj,this.reduced?null:q,q.start,t);
@@ -4487,6 +4497,7 @@ class Theater{
       if(a.drawn)a.t-=dt;else a.drawn=true;
       if(a.casing)this.flyCase(a,m);
       if(a.tracer)updateTracer(a);
+      if(a.echo)for(const ring of a.obj.children)ring.scale.multiplyScalar(Math.exp(-dt*5));
       if(a.bolt){
         const u=1-R.clamp(a.t/a.duration,0,1);
         a.obj.position.lerpVectors(a.start,a.end,.31+.69*u);

@@ -165,3 +165,81 @@ test('All 18 cinema props preserve a single initiating serial and never duplicat
     assert.deepEqual(events('impact').map(q=>q.serial),[events('shot')[0].serial]);
   }
 });
+
+test('Point-blank popcorn cannot skip a guest between the eye and muzzle, even on the gallery',()=>{
+  for(const upper of [false,true])for(const distance of [.5,.55,1]){
+    const {m,guest,events}=stage(1);
+    if(upper)Object.assign(m.player,{x:0,z:6.5,upper:true});
+    const e=guest(distance);e.upper=upper;
+    // Bore offset from the landscape WebGL view.
+    m.projectMuzzle=(_,o)=>({x:o.x+.05633,y:o.y-.10607,z:o.z-.98001});
+    m.fire();
+    const [q]=m.projectiles;
+    assert.ok(q.blocked&&q.upper===upper&&q.z>e.z);
+    assert.equal(e.hp,1000);
+    m.change(0);m.player.yaw=Math.PI;
+    m.tickCorn(.016);m.tickCorn(.016);
+    assert.deepEqual(point(events('pulse')[0]),point(q));
+    assert.deepEqual([events('pulse').length,events('impact').length,m.hits],[1,1,1]);
+    assert.ok(e.hp<1000);
+  }
+});
+
+test('An oblique bore clips the actual window jamb even when the eye ray is clear',()=>{
+  const {m,events}=stage(),w=R.windows[1];
+  m.boards[w.id]=0;
+  m.enemies=R.windows.filter(a=>a!==w).map(entry=>({entry,inside:false}));
+  assert.ok(m.spawn());
+  const e=m.enemies.at(-1);m.enemies=[e];m.stepEnemy(e,.68);
+  const p=m.player;
+  Object.assign(p,{x:7.4828949633,z:26.8922974925,yaw:.9664636347});
+  const eye={x:p.x,z:p.z,y:1.56},dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw);
+  const bore=(forward,side)=>({x:p.x+dx*forward-dz*side,y:1.44,z:p.z+dz*forward+dx*side});
+  assert.equal(m.trace(eye,p.yaw,0,6,1,false).contacts[0]?.e,e);
+  assert.equal(m.trace(eye,p.yaw,0,6,1,false,bore(.67,0)).contacts[0]?.e,e);
+  m.projectMuzzle=()=>bore(.67,.09);m.fire();
+  const [shot]=events('shot'),[end]=shot.ends;
+  assert.ok(shot.blocked&&end.surface==='wood');
+  assert.ok(Math.abs((end.x-w.x)*w.dz-(end.z-w.z)*w.dx)>w.half);
+  assert.ok(Math.abs((end.x-w.x)*w.dx+(end.z-w.z)*w.dz)<1e-8);
+  assert.deepEqual([shot.contacts.length,events('impact').length,m.hits],[0,0,0]);
+});
+
+test('The bell and transformation share the contact or spell location with range instruments',()=>{
+  for(const id of [13,14,15]){
+    const m=new R.RangeMatch(()=>0);
+    m.select(id);m.cool=0;m.player.pitch=-.72;m.fire();
+    const shot=m.events.find(q=>q.type==='shot');
+    if(id===15){
+      assert.equal(m.marks.length,0,'radial attack has no forward impact');
+      continue;
+    }
+    assert.deepEqual(point(shot.ends[0]),point(shot.castAt));
+    assert.equal(shot.ends[0].surface,null);
+    assert.deepEqual(point(m.marks[0]),point(shot.castAt));
+    assert.ok(Math.abs(shot.castAt.z-.1)<1e-8);
+    const {m:direct,guest,events}=stage(id);
+    guest(4.5,.18);direct.player.pitch=.055;direct.fire();
+    const [hit]=events('shot');
+    assert.deepEqual(point(hit.contacts[0]),point(hit.ends[0]));
+    assert.ok(hit.ends[0].y>1.8);
+    assert.notEqual(hit.ends[0].x,hit.castAt.x);
+  }
+});
+
+test('The M21 and shadow echoes follow the original contact without scoring a second shot',()=>{
+  for(const id of [9,47]){
+    const {m,guest,events}=stage(id),e=guest(4,.09);
+    m.player.pitch=.06;m.fire();
+    const [shot]=events('shot'),[hit]=shot.contacts;
+    const hp=e.hp;
+    e.x+=.41;m.player.x-=1.4;m.change(0);m.tickMagic(.31);
+    const [arc]=events('arc');
+    assert.ok(Math.abs(arc.echo.x-hit.x-.41)<1e-8);
+    assert.equal(arc.echo.y,hit.y);assert.equal(arc.echo.z,hit.z);
+    const frozen=point(arc.echo);
+    e.x+=1;assert.deepEqual(point(arc.echo),frozen);
+    assert.ok(e.hp<hp);
+    assert.deepEqual([m.shots,m.hits,events('impact').length],[1,1,1]);
+  }
+});

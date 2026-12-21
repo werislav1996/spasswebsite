@@ -109,8 +109,8 @@ root.installRange=function(R,inventory,breakRun){
           append(s.points,{x:Math.atan2(Math.sin(angle),Math.cos(angle))*degrees,
             y:(Math.atan2(q.y-origin.y,Math.hypot(x,z))-p.pitch)*degrees,head:q.crit},80);
         }
-        if(![1,16,17].includes(data.id)){
-          const marks=data.contacts.length?data.contacts:data.ends.filter(q=>q.surface);
+        if(![1,15,16,17].includes(data.id)){
+          const marks=data.contacts.length?data.contacts:data.castAt?[data.castAt]:data.ends.filter(q=>q.surface);
           for(const q of marks)append(this.marks,{x:q.x,y:q.y,z:q.z,until:this.time+.9},20);
         }
       }

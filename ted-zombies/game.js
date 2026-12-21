@@ -206,6 +206,18 @@ function entryPose(e){
   return {x:e.x+w.dx*back-w.dz*side,z:e.z+w.dz*back+w.dx*side,y,top,step,pull,rise,
     scale,grip,spread,armAngle:-.95+step*2.03,visible:y+top>floor.floors[w.r]+w.ledge};
 }
+function inOpening(w,x,y,z){
+  const side=(x-w.x)*w.dz-(z-w.z)*w.dx,h=y-floor.floors[w.r];
+  return Math.abs(side)<=w.half-.04&&h>=w.ledge+.032&&h<=2.56;
+}
+// A sight ray and an offset muzzle can pass opposite sides of a jamb.
+function frameStop(w,a,b){
+  const depth=(w.x-a.x)*w.dx+(w.z-a.z)*w.dz;
+  const span=(b.x-a.x)*w.dx+(b.z-a.z)*w.dz;
+  if(depth<=0||span<depth)return null;
+  const u=depth/span,x=a.x+u*(b.x-a.x),y=a.y+u*(b.y-a.y),z=a.z+u*(b.z-a.z);
+  return inOpening(w,x,y,z)?null:{x,y,z,surface:'wood',normal:[-w.dx,0,-w.dz]};
+}
 // A ray that reaches a guest in the recess ends beyond the walkable wall.
 // Clip it to the real opening, then test the full interior up to the frame.
 function windowContact(e,origin,dx,dz,slope,range,assist){
@@ -230,11 +242,7 @@ function windowContact(e,origin,dx,dz,slope,range,assist){
   const outward=dx*w.dx+dz*w.dz,front=(w.x-origin.x)*w.dx+(w.z-origin.z)*w.dz;
   if(front<=0)return null;
   const mouth=outward>0?front/outward:Infinity;
-  if(mouth<d){
-    const side=(origin.x+dx*mouth-w.x)*w.dz-(origin.z+dz*mouth-w.z)*w.dx;
-    const height=origin.y+slope*mouth-floor.floors[w.r];
-    if(Math.abs(side)>w.half-.04||height<w.ledge+.032||height>2.56)return null;
-  }
+  if(mouth<d&&!inOpening(w,origin.x+dx*mouth,origin.y+slope*mouth,origin.z+dz*mouth))return null;
   return {e,d,crit:zone==='head',mouth:Math.min(mouth,d)};
 }
 // Simulation owns the complete flight. A renderer only samples these positions.
@@ -878,8 +886,8 @@ class Match{
   cast(id,level,first,damage,shot){
     const origin=this.magicPoint(first,7),p=this.player;
     let affected=false;
+    if(id===13||id===14)shot.castAt={...origin,y:altitude(origin)+1.03};
     if(id===14){
-      shot.castAt=origin;
       for(const e of this.nearby(origin,2.9+level*.56).slice(0,4+level)){
         recover(e,0);e.cat=e.boss?1.2:level===3?8:3.5+level*.85;e.stage='walk';e.rest=2;
         this.damage(e,damage*.45);affected=true;
@@ -962,7 +970,11 @@ class Match{
     this.ghosts=this.ghosts.filter(g=>g.age<g.ttl);
     for(const mark of this.echoes){
       if((mark.wait-=dt)<=0&&mark.enemy.hp>0&&this.enemies.includes(mark.enemy)){
-        this.event('arc',{id:mark.id??9,level:mark.level,source:mark.origin,target:mark.enemy});
+        // The echo follows the original contact on a moving guest. Freeze it
+        // before damage or a later substep moves the target again.
+        const e=mark.enemy,offset=mark.offset;
+        const echo={x:e.x+offset.x,y:altitude(e)+offset.y,z:e.z+offset.z};
+        this.event('arc',{id:mark.id??9,level:mark.level,source:mark.origin,target:e,echo});
         this.damage(mark.enemy,mark.amount);
       }
     }
@@ -1005,13 +1017,17 @@ class Match{
     return h<=1.09&&!floor.outdoor(r)?'wood':'plaster';
   }
   // The sights choose the intended ray. The bore can still be behind a jamb
-  // or a railing. Sweep only geometry here, never enemies or damage a second time.
-  cover(from,to,max=Infinity){
+  // or a railing. Only the Popper also tests guests here, since it has no
+  // hitscan. All Popper damage remains in tickCorn, including at point blank.
+  cover(from,to,max=Infinity,corn=false){
     const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z;
     const length=Math.hypot(dx,dy,dz);
     if(length<1e-6)return null;
     const span=Math.min(1,max/length),steps=Math.ceil(span*length/.05);
-    const free=u=>this.walk(from.x+u*dx,from.z+u*dz,.035,false,from.y+u*dy);
+    const free=u=>{
+      const x=from.x+u*dx,z=from.z+u*dz,y=from.y+u*dy;
+      return corn?!this.cornContact({x,y,z}):this.walk(x,z,.035,false,y);
+    };
     for(let i=1;i<=steps;i++){
       let hi=span*i/steps;
       if(free(hi))continue;
@@ -1021,6 +1037,7 @@ class Match{
         if(free(mid))lo=mid;else hi=mid;
       }
       const x=from.x+lo*dx,y=from.y+lo*dy,z=from.z+lo*dz;
+      if(corn)return {x,y,z};
       return {x,y,z,surface:this.surface(x,y,z),normal:this.faceNormal(x,y,z,dx,dy,dz)};
     }
     return null;
@@ -1079,9 +1096,14 @@ class Match{
     if(surface)end.normal=this.faceNormal(end.x,end.y,end.z,dx,slope,dz);
     if(muzzle&&muzzle!==origin){
       const goal=hits[0]?.point||end;
-      // The visible guest can extend past the map boundary. The window test
-      // above has already clipped its ray against the sill and both jambs.
+      // The guest can extend past the map boundary. Test both parts of the
+      // bore path at the opening, then keep the room sweep inside the wall.
       const nearWindow=hits[0]?.mouth!==undefined;
+      if(nearWindow&&hits[0].mouth<hits[0].d){
+        const w=hits[0].e.entry;
+        const frame=frameStop(w,origin,muzzle)||frameStop(w,muzzle,goal);
+        if(frame)return {contacts:[],end:frame,blocked:true};
+      }
       const span=nearWindow?Math.max(0,hits[0].mouth-dist(origin,muzzle)-.08):1.4;
       const stop=obstruction||this.cover(muzzle,goal,Math.min(1.4,span));
       if(stop&&(!nearWindow||dist(origin,stop)<hits[0].mouth-.08)&&dist(origin,stop)<dist(origin,goal)-.01)
@@ -1089,19 +1111,21 @@ class Match{
     }
     return {contacts:hits,end};
   }
+  cornContact(at){
+    return !this.walk(at.x,at.z,.06,false,at.y)||at.y<=height(at.z,at.x)+.09||
+      this.enemies.some(e=>e.inside&&dist(e,at)<.46&&hitZone(e,0,at.y-altitude(e),false,4));
+  }
   tickCorn(dt){
     for(const q of this.projectiles){
       let burst=q.blocked;
       const end=Math.min(q.range,q.d+dt*10);
-      const contact=at=>!this.walk(at.x,at.z,.06,false,at.y)||at.y<=height(at.z,at.x)+.09||
-        this.enemies.some(e=>e.inside&&dist(e,at)<.46&&hitZone(e,0,at.y-altitude(e),false,4));
       while(!burst&&q.d<end){
         let d=Math.min(end,q.d+.06/Math.max(1,Math.abs(q.slope-.014*q.d)));
-        if(contact(cornPosition(q,d))){
+        if(this.cornContact(cornPosition(q,d))){
           let lo=q.d,hi=d;
           for(let j=0;j<8;j++){
             const mid=(lo+hi)/2;
-            if(contact(cornPosition(q,mid)))hi=mid;else lo=mid;
+            if(this.cornContact(cornPosition(q,mid)))hi=mid;else lo=mid;
           }
           d=lo;burst=true;
         }
@@ -1151,7 +1175,8 @@ class Match{
     const shot={id,level:n,serial:++this.shots,at,interval:this.cool,last:!a.ammo,left:id===0&&a.plus&&a.turn%2===0,
       origin,sightYaw,sightPitch,drawId:this.drawId};
     const projected=this.projectMuzzle?.(shot,origin)||origin;
-    const obstruction=this.cover(origin,projected);
+    // A kernel can otherwise spawn beyond a guest standing inside the barrel.
+    const obstruction=this.cover(origin,projected,Infinity,id===1);
     shot.muzzle=obstruction?{x:obstruction.x,y:obstruction.y,z:obstruction.z}:projected;
     const finale=id===18&&a.ammo===0, ticket=id===2&&a.turn%[5,5,4,3][n]===0;
     const accent=id===20&&n>0&&a.confirmed%2===1;
@@ -1177,7 +1202,8 @@ class Match{
         // spread ray at that plane without moving the projectile after launch.
         const start=shot.muzzle,x=origin.x+Math.sin(yaw)*g.range-start.x,z=origin.z-Math.cos(yaw)*g.range-start.z;
         const range=Math.hypot(x,z),slope=(origin.y+Math.tan(pitch)*g.range-start.y)/range;
-        this.projectiles.push({...start,start,d:0,dx:x/range,dz:z/range,slope,range,damage,level:n,shot,blocked:!!obstruction});
+        const upper=floor.balcony(start.x,start.z,0)&&start.y>height(start.z,start.x,true);
+        this.projectiles.push({...start,start,d:0,dx:x/range,dz:z/range,slope,range,damage,level:n,shot,upper,blocked:!!obstruction});
         break;
       }
       const ray=this.trace(origin,yaw,pitch,g.range,limit,assist,shot.muzzle,obstruction);
@@ -1218,7 +1244,8 @@ class Match{
       if(h.point)contacts.push({...h.point,enemyId:e.id,crit:h.crit,lethal:e.hp<=0});
       if(id===46)e.slow=Math.max(e.slow,1+.5*n);
       if(id===47&&h.crit&&e.hp>0){
-        this.echoes.push({id,enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},level:n,amount:damage*.52,wait:.3-.05*n});
+        const offset={x:h.point.x-e.x,y:h.point.y-altitude(e),z:h.point.z-e.z};
+        this.echoes.push({id,enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},offset,level:n,amount:damage*.52,wait:.3-.05*n});
       }
       if(h.crit&&e.hp<=0){
         if(id===30){
@@ -1243,7 +1270,8 @@ class Match{
         if(n===3)a.reserve=Math.min(a.stock,a.reserve+5);
       }
       if(id===9&&e.hp>0){
-        const mark={enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},level:n,amount:damage*.82,wait:[.29,.24,.19,.15][n]};
+        const offset={x:h.point.x-e.x,y:h.point.y-altitude(e),z:h.point.z-e.z};
+        const mark={enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},offset,level:n,amount:damage*.82,wait:[.29,.24,.19,.15][n]};
         this.echoes.push(mark);
         if(n===3)this.echoes.push({...mark,wait:.58,amount:damage*.5});
       }
@@ -1278,6 +1306,9 @@ class Match{
     const special=triggered||extra>1||finale||ticket||!!(accent&&affected)||wave||linked||swarm||a.returned>0||
       id===0&&affected&&a.confirmed%2===0||id===21&&a.run===5||id===23&&a.streak>=3||id===26&&a.heat===1;
     a.beat=beat;a.special=special;
+    // A direct beam ends on its actual contact. Without one, the bell and
+    // transformation are centred at the spell location, not a distant wall.
+    if(shot.castAt&&!contacts.length)ends[0]={...shot.castAt,surface:null};
     shot.stroke=this.recoil.add(g,a,at,this.aim,beat,kick);
     shot.series=this.recoil.series;
     this.event('shot',{...shot,color:g.color,plus:a.plus,turn:a.turn,beat,swarm,special,
