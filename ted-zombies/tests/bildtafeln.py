@@ -68,4 +68,3 @@ with sync_playwright() as pw:
         for key, title in [("huefte", "M4A1 aus der Hüfte"), ("visier", "M4A1 angelegt")]
     ])
     browser.close()
-
