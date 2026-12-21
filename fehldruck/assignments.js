@@ -1,3 +1,4 @@
+import {fahrbetrieb} from './fahrbetrieb.js'
 import {deliveryPose} from './world-maps.js'
 import {editions,tramPose} from './extras.js'
 import {face,sound,angle,clamp,obstacle,overlaps,move,eyes} from './space.js'
@@ -41,8 +42,8 @@ export function assignment(s){
  const target=assignmentPoint(s,k),y=target[1]-1.24
  if(k==='tram'){
   const car=tramPose(s,54)
-  if(Math.abs(p.x-54)>1.52||Math.abs(p.z-car.z)>10){
-   const door=car.z+(p.z>car.z?4.75:-4.75)
+  if(Math.abs(p.x-54)>1.52||p.z<car.z-10||p.z>car.z+21.68){
+   const door=car.z+(p.z>car.z+10.7?16.65:p.z>car.z?4.75:-4.75)
    return ['Linie 9 · Einsteigen oder Signal sperren',[54,1.36,door]]
   }
  }
@@ -56,7 +57,11 @@ export function assignment(s){
   }
  }
  if(s.op==='vault'&&p.x<51&&p.z>60)return ['Durchs Portal zum Transport',[25,1.24,60]]
- if(s.op==='vault'&&p.x<51&&p.z>24&&target[0]>51&&target[2]>27)return ['Rechts zum Kundensaal',[51,1.24,57]]
+ if(s.op==='vault'&&p.x<51&&p.z>24&&target[0]>51&&target[2]>27){
+  if((s.bankTore?.[0]??0)>.25)return ['Seitengang zu · Durch den Tresor',[24,1.24,24]]
+  return ['Rechts zum Kundensaal',[51,1.24,57]]
+ }
+ if(s.op==='vault'&&p.z<24&&target[0]>51&&target[2]>27)return ['Tresor · Durchs Nordtor',[80,1.24,24]]
  if(Math.abs(p.y-y)>.72){
   const up=y>p.y
   const stairs=m.ramps.filter(r=>Math.abs(r[5]-y)<.1||Math.abs(r[6]-y)<.1)
@@ -79,7 +84,7 @@ export function assignment(s){
 
 const hint=(emit,text)=>emit({type:'hint',text})
 function funk(s,emit,end=false){
- emit({type:'say',key:s.op+(end?'Final':s.stage),interrupt:end})
+ emit({type:'say',key:end&&s.op==='depot'&&s.flags.weiterfahrt?'depotWeiter':s.op+(end?'Final':s.stage),interrupt:end})
 }
 // Normale und schwere Einsätze greifen nur bei knappen Vorräten ein.
 // Die Reserve bleibt im Sparauftrag knapp, Sanitätsverbote gelten auch hier.
@@ -131,6 +136,7 @@ export function perform(s,key,emit){
   // Diana sieht das Joch am Kai aufsetzen und legt von selbst an.
   s.flags.radio=true;s.actionAt.radio=t
   reached(s,4,emit)
+  emit({type:'say',key:'portFest'})
  }else if(key===m.delivery?.key){
   hint(emit,key==='carriage'?'R 17 · Adressiert an die Rentenbank':'Doppelbuch gesichert · Zur Dokumentenkamera')
   emit({type:'extraSave'})
@@ -153,8 +159,8 @@ function roll(s,dt,bodies,end){
  for(const p of [s.p,...s.enemies]){
   if(p.hp<=0||p.y>(tram?3.5:1.08))continue
   if(tram){
-   if(Math.abs(p.x-54)>2.3||Math.abs(p.z-centre)>12.6)continue
-   if(Math.abs(p.x-54)<1.31&&Math.abs(p.z-centre)<10){riders.push(p);continue}
+   if(Math.abs(p.x-54)>2.3||p.z<centre-12.6||p.z>centre+23.7)continue
+   if(Math.abs(p.x-54)<1.31&&p.z>centre-10&&p.z<centre+21.64){riders.push(p);continue}
   }
   const r=p===s.p?.32:.33,h=p.crouch?1.1:1.77
   for(const b of bodies){
@@ -221,16 +227,36 @@ export function extraEvents(s,emit){
  const {p,op,flags:f}=s,m=editions[op]
  if(op==='depot'){
   const cab=tramPose(s,54)
+  // Der Begleitschutz fährt am Heck mit und kann dem Spieler bis in den
+  // vorderen Wagen folgen. Alarm oder Sicht haben Vorrang vor der Begleitung.
+  const e=s.enemies[23]
+  if(e?.hp>0&&(e.state==='patrol'||e.state==='inspect'&&!e.evidence)&&!e.visible&&s.lineTime<46/.78){
+   const inside=Math.abs(e.x-54)<1.25&&e.z<cab.z+21.2
+   e.state='inspect';e.until=s.t+3;e.heardUntil=s.t+.1
+   e.goal={x:inside?54:e.x<51.16&&Math.abs(e.z-cab.z-16.65)>.32?51.3:54,y:0,z:cab.z+(inside?8.77:16.65)}
+  }
+  if(cab.z<46&&!f.ausfahrt){
+   f.ausfahrt=true;sound(emit,'bell',[54,2,cab.z-11]);emit({type:'say',key:'depotWarn'})
+  }
+  if(cab.z<41)f.weiterfahrt=true
+  if(f.weiterfahrt&&cab.z<31&&!f.nachfahrt&&Math.abs(p.x-54)>2.3){
+   f.nachfahrt=true;emit({type:'say',key:'depotSpaet'})
+   hint(emit,'Hardturm · Am Halt einsteigen oder Stellwerk benutzen')
+  }
   if(s.lineTime>=46/.78)reached(s,4,emit)
   else if(p.y===5)reached(s,3,emit)
   else if(p.z<72||Math.abs(p.x-54)<1.3&&Math.abs(p.z-cab.z)<10)reached(s,2,emit)
  }else if(op==='port'){
+  fahrbetrieb(s,clamp(s.t-(s.lineAt??0),0,.05),emit);s.lineAt=s.t
   if(p.y===5)reached(s,3,emit)
   else if(p.x>29)reached(s,2,emit)
  }else if(m.delivery){
   const dt=clamp(s.t-(s.lineAt??0),0,.05)
-  s.lineAt=s.t
-  if(!f[m.delivery.key])roll(s,dt,traffic[op],m.delivery.duration)
+  s.lineAt=s.t;fahrbetrieb(s,dt,emit)
+  // Ein auf der Kreuzung geleerter Wagen räumt zuerst das Profil
+  // der Postbahn. Früher abgefangene Wagen bleiben an Ort und Stelle.
+  const raeumt=op==='tunnel'&&f.carriage&&s.lineTime<10&&Math.abs(deliveryPose(m,s).z-35.54)<2.15
+  if(!f[m.delivery.key]||raeumt)roll(s,dt,traffic[op],m.delivery.duration)
   const step=op==='vault'?(p.x>51&&p.z>24?4:p.z<24?3:p.z<60?2:1):
    p.x>47?(p.z>40?4:3):p.z<42?2:1
   reached(s,step,emit)
@@ -270,6 +296,9 @@ function towerEvents(s,emit){
   reached(s,3,emit)
  }
  if(!f.lift)return
+ if(!f.glasHinweis&&s.damage['sprung-20']&&Math.abs(p.y-10)<1&&t>s.openAt+1.52){
+  f.glasHinweis=true;emit({type:'say',key:'towerWest'})
+ }
  for(const [key,delay,side] of [['warnLeft',.07,-1],['warnRight',.21,1]]){
   if(f[key]||t<s.openAt+delay)continue
   f[key]=true
@@ -277,6 +306,10 @@ function towerEvents(s,emit){
   if(t>s.openAt+delay+.05||!e?.hp||e.disarmed||e.resigned)continue
   const end={x:29+side*1.83,y:12.65+side*.12,z:5.18}
   e.shotAt=t
+  if(side<0&&s.notlichtAt==null){
+   s.notlichtAt=t
+   sound(emit,'shortCircuit',end)
+  }
   emit({type:'hostile',attacker:e.id,id:side<0?'mp':'pump',pos:eyes(e),end,time:t,warning:true})
   emit({type:'impact',pos:end,mat:'metal',force:5,normal:{x:0,y:0,z:1}})
   sound(emit,'metal',end)

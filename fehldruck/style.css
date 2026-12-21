@@ -374,3 +374,13 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
  #game:has(#radio7:not([hidden])) #alarm{right:auto;left:var(--safe);top:calc(var(--safe) + 103px);font-size:12px}
  #goal{max-width:56vw}
 }
+
+/* Bestehende Tasten bleiben auch im verschobenen Layout am selben Ort. */
+#gyro{margin:.62em 0;font-size:17px}
+#gyro[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+#touch.tempo [data-key=crouch],#touch.hechten [data-key=jump]{border-color:var(--mint);box-shadow:inset 0 -3px var(--mint)}
+.touch #bubble.ruf{gap:3px;font-size:13px;line-height:1.12;padding:5px 9px;transform:none}
+.touch #bubble.ruf img,.touch #bubble.ruf:after{display:none}
+.touch #bubble.ruf b{font:700 12px/1.2 Text}
+@media(orientation:landscape) and (max-height:500px){.touch #bubble{left:44%;bottom:3%;max-width:34vw}.touch:has(#touch.mirrored) #bubble{left:56%}}
+.testwahl{display:flex;gap:4px;flex-wrap:wrap}.testwahl button{font-size:15px;flex:1}.testwahl [aria-pressed=true]{background:var(--mint);color:var(--ink)}

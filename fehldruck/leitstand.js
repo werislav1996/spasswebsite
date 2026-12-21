@@ -159,7 +159,7 @@ export function leitstand(state,pause,resume,dialog,emit,options){
    if(v[14]||v[15])i.x+=v[14]?-1:1
    pressed.clear();return i
   }
-  const turn=3.34*dt*options.sensitivity/Math.sqrt(zoom(s.w))
+  const turn=3.34*dt*((i.aim||v[6])?options.aimSensitivity??options.sensitivity:options.sensitivity)/Math.sqrt(zoom(s.w))
   i.z=(i.z||0)-y;i.dx=(i.dx||0)+(axes[2]||0)*turn
   i.dy=(i.dy||0)+(axes[3]||0)*turn*(options.invert?.76:-.76)
   for(const [button,name] of [[0,'use'],[1,'crouch'],[2,'reload'],[4,'jump'],[5,'alt'],[7,'pressed'],[11,'melee'],[12,v[6]?'guide':'inspect'],[13,'grenade']])if(once(button))i[name]=true

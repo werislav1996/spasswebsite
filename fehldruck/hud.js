@@ -57,7 +57,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   if(e.type==='shot')shotAt=s.t
  }
- function bubble(s){
+ function bubble(s,mobile){
   const b=$('bubble')
   if((s.uiTime??s.t)<until)return
   // Bei verzögerter Audioausgabe kann die Spieluhr der Frage vorauseilen.
@@ -72,9 +72,12 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const pos=actor?{x:actor.x,y:actor.y+1.54,z:actor.z}:turn.pos
   const face=images[name.toLowerCase()]
   img.hidden=!face;if(face)img.src=face.src
-  const bearing=actor?angle(Math.atan2(actor.x-s.p.x,s.p.z-actor.z)-s.p.yaw):0
-  const direction=!actor?'':Math.abs(bearing)>2.44?'↓ Hinten · ':bearing<-.52?'◀ Links · ':bearing>.52?'Rechts ▶ · ':'↑ Vorne · '
-  b.querySelector('b').textContent=direction+name;b.querySelector('span').textContent=text;b.hidden=false
+  const bearing=pos?angle(Math.atan2(pos.x-s.p.x,s.p.z-pos.z)-s.p.yaw):0
+  const direction=!pos?'':Math.abs(bearing)>2.44?'↓ Hinten · ':bearing<-.52?'◀ Links · ':bearing>.52?'Rechts ▶ · ':'↑ Vorne · '
+  const call=mobile&&!!pos&&(!!actor||name==='Wache')
+  b.classList.toggle('ruf',call)
+  b.querySelector('b').textContent=call&&direction?direction.replace(' · ',''):direction+name
+  b.querySelector('span').textContent=text;b.hidden=false
   until=(s.uiTime??s.t)+Math.max(1.4,text.length*.043,name?audio.voice(name,pos,text)+.18:2.1)
  }
  function interview(s){
@@ -198,7 +201,17 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
   document.querySelector('[data-key=use]').hidden=!currentFocus&&!s.held&&s.pose?.id!=='plate'
   $('hint').hidden=(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
-  bubble(s)
+  bubble(s,mobile)
+  if(mobile){
+   const touch=$('touch')
+   touch.classList.toggle('tempo',!!p.sprinting&&p.speed>=4.6&&p.ground)
+   touch.classList.toggle('hechten',opt.dive!=='off'&&!!p.sprinting&&p.ground)
+  }
+  const bomb=s.projectiles.find(q=>q.item==='guardGrenade'&&Math.abs(q.y-p.y)<3.4&&dist(p,q)<6.7)
+  if(bomb&&s.mode==='play'){
+   const a=angle(face(p,bomb)-p.yaw)
+   text((Math.abs(a)>2.44?'↓':a<-.52?'◀':a>.52?'▶':'↑')+' GRANATE',mid,cy+Math.min(82,h*.158),mobile?15:20,'#ffcb6d')
+  }
   if(s.conversation)$('bubble').hidden=true
   const cinema=s.mode==='ending'||s.mode==='finale'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema

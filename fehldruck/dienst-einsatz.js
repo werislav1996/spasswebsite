@@ -1,3 +1,4 @@
+import {validateFalls,fallBudget} from './dienst-sturz.js'
 import {rank,deployed} from './dienst.js'
 import {tacticSolid} from './dienst-raum.js'
 import {allEditions} from './extras.js'
@@ -46,14 +47,34 @@ const validPoint=q=>q&&['x','y','z'].every(k=>Number.isFinite(q[k])&&Math.abs(q[
 const available=e=>e.hp>0&&!e.resigned&&!e.escaped&&!e.drillAbsent
 export function validDuty(s){
  if(['nextAttack','nextSplit'].some(k=>s[k]!=null&&(!Number.isFinite(s[k])||s[k]>s.t+12)))return false
- if(s.enemies.filter(e=>e.wing!=null).length>1)return false
+ if(s.enemies.filter(e=>e.bodyFall?.nodes).length>fallBudget)return false
+ const wings=s.enemies.filter(e=>e.wing!=null)
+ for(let j=0;j<wings.length;j++)for(const other of wings.slice(j+1)){
+  const a=wings[j].wing.start||wings[j],b=other.wing.start||other
+  if(Math.abs(a.y-b.y)<2.4&&dist(a,b)<16)return false
+ }
  if(!Array.isArray(s.projectiles))return false
  for(const q of s.projectiles){
-  if(!q||q.owner!=null&&q.owner!=='player'||q.origin!=null&&!validPoint(q.origin))return false
+  if(!q||q.origin!=null&&!validPoint(q.origin))return false
+  if(q.range!=null&&(!Number.isFinite(q.range)||q.range<=0||q.range>120))return false
+  if(['bow','nail','rivet','guardGrenade'].includes(q.item)&&(
+     !Number.isFinite(q.born)||q.born>s.t+.001||Math.hypot(q.vx,q.vy,q.vz)>120||
+     ['alt','glass','through'].some(k=>q[k]!=null&&typeof q[k]!=='boolean')))return false
+  if(q.item==='guardGrenade'){
+   if(q.owner!=='guard'||!Number.isInteger(q.shooter)||!s.enemies[q.shooter]||
+      !Number.isInteger(q.bounces)||q.bounces<0||q.bounces>2)return false
+  }else if(q.owner!=null&&q.owner!=='player')return false
+  if(['rivet','nail'].includes(q.item)&&(!validPoint(q.origin)||q.owner!=='player'||
+     typeof q.alt!=='boolean'||q.range==null))return false
+  if(['rivet','nail','bow'].includes(q.item)&&(!Number.isFinite(q.damage)||q.damage<=0||q.damage>1000))return false
+  if(q.sheet&&(!validPoint(q.sheet.exit)||!validPoint(q.sheet.normal)||q.item!=='rivet'||
+     !['wood','paper'].includes(q.sheet.mat)||typeof q.sheet.mark!=='boolean'||len(q,q.sheet.exit)>1.67||!Number.isFinite(q.sheet.left)||q.sheet.left<=0||
+     q.sheet.left>1.66||!Number.isFinite(q.sheet.damage)||q.sheet.damage<=0||q.sheet.damage>q.damage))return false
  }
  if(s.reloadCall!=null&&!Number.isFinite(s.reloadCall)||s.w?.guardHit!=null&&!Number.isFinite(s.w.guardHit))return false
  if(s.beacon&&(!validPoint(s.beacon)||!Number.isFinite(s.beacon.until)||s.beacon.until>s.t+12))return false
  for(const e of s.enemies){
+  if(!validateFalls(s,e))return false
   if(e.drillAbsent||e.onCall||e.resigned!=null&&typeof e.resigned!=='boolean'||e.escaped!=null&&typeof e.escaped!=='boolean')return false
   for(const k of ['rescuedBy','assisting','examining','escorting'])if(e[k]!=null&&(!Number.isInteger(e[k])||!s.enemies[e[k]]||e[k]===e))return false
   for(const k of ['aidUntil','examUntil','fleeUntil','resignedAt','helmetHit','vestHit','distractedAt','sweptAt','aidAt','screenUntil','screenAt','wasDragged','examKneel','doorAt','flashUntil'])if(e[k]!=null&&!Number.isFinite(e[k]))return false
@@ -62,8 +83,20 @@ export function validDuty(s){
     e.wing.exit!=null&&!validPoint(e.wing.exit)||!validPoint(e.flank)))return false
   if(e.edge&&(!Number.isInteger(e.edge.mover)||s.enemies[e.edge.mover]?.wing?.partner!==e.id||
     !Number.isFinite(e.edge.callAt)||!Number.isFinite(e.edge.until)||e.edge.until>s.t+7))return false
-  if(e.dispatch&&(s.op!=='tower'||!s.flags?.roofCall||e.home.x!==46||e.home.z!==38||e.home.y!==10||
+  if(e.dispatch&&s.op==='villa'){
+   const post=e.id===8?[43,33]:e.id===11?[46,36]:null
+   if(!post||!s.flags?.villaReserve||e.dispatch.x!==post[0]||e.dispatch.y!==0||e.dispatch.z!==post[1])return false
+  }else if(e.dispatch&&(s.op!=='tower'||!s.flags?.roofCall||e.home.x!==46||e.home.z!==38||e.home.y!==10||
     e.dispatch.x!==54||e.dispatch.y!==10||e.dispatch.z!==26.5))return false
+  if(e.tactic&&(!['breach','advance','grenade','relocate'].includes(e.tactic.kind)||!validPoint(e.tactic.target)||
+    !Number.isFinite(e.tactic.start)||!Number.isFinite(e.tactic.until)||e.tactic.until>s.t+3||
+    e.tactic.until<e.tactic.start||e.tactic.kind==='breach'&&typeof e.tactic.door!=='string'||!e.hp))return false
+  for(const q of [e.lastEdge,e.claim,e.linger,e.splitPost,e.wing?.start])if(q!=null&&!validPoint(q))return false
+  if(e.lastEdge&&!Number.isFinite(e.lastEdge.at)||e.linger&&!Number.isFinite(e.linger.since)||
+     e.claim&&!Number.isFinite(e.claim.until))return false
+  if(['smoked','suppressing','beltBroken','relocated','officeHeard'].some(k=>e[k]!=null&&typeof e[k]!=='boolean')||
+    e.lobbyRoute!=null&&!['teppich','loge','technik'].includes(e.lobbyRoute))return false
+  for(const k of ['splitAt','planAt','throwAt','advanceAt','bumpAt','queueAt','travelYaw','heldAt'])if(e[k]!=null&&!Number.isFinite(e[k]))return false
   if(e.duck!=null&&(!Number.isFinite(e.duck)||!Number.isFinite(e.eye)||e.duck<0||e.duck>.231||Math.abs(1.56-e.duck-e.eye)>.0001))return false
   if(e.stall!=null&&(!Number.isFinite(e.stall)||e.stall<0)||[e.fallOwner,e.pushOwner].some(id=>id!=null&&id!=='player'))return false
   if(e.sever!=null&&typeof e.sever!=='boolean'&&(!['leg','arm'].includes(e.sever.limb)||

@@ -83,9 +83,9 @@ export function gather(s,emit){
  if(s.practice||s.transit||s.pose||s.held||s.mode!=='play')return
  for(const e of s.enemies){
   const q=e.drop
-  if(!q||q.exchanged||s.t-e.disarmedAt<.46||Math.abs(q.y-s.p.y)>.61||
+  if(!q||q.exchanged||s.t-e.disarmedAt<.46||Math.abs(q.y-s.p.y)>1.32||
      dist(s.p,q)>1.48||!rounds(s.w,q.gun))continue
-  if(!clear(s,eyes(s.p),q,.065)||!clear(s,{...s.p,y:s.p.y+.32},q,.065))continue
+  if(!clear(s,eyes(s.p),q,.065)||q.y-s.p.y<.55&&!clear(s,{...s.p,y:s.p.y+.32},q,.065))continue
   if(transfer(s,q.gun,emit,q)){
    if(q.gun.id==='pistol'&&!q.gun.mag&&!q.gun.reserve)e.drop=null
    return

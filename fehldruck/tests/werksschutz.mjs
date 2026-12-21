@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {newGame,step,focus} from '../mission.js'
-import {ai,hurt,injure,shot,active,aimHit} from '../combat.js'
+import {ai,hurt,injure,shot,active,aimHit,fly} from '../combat.js'
 import {rank,serviceGun} from '../dienst.js'
 import {commands,counterTarget,runCommand,setDuel,stopCommand,validDuty} from '../dienst-einsatz.js'
 import {tacticSolid} from '../dienst-raum.js'
@@ -183,6 +183,8 @@ for(const alt of [false,true]){
  Object.assign(s.p,{x:3,z:46,eye:1})
  Object.assign(e,{x:3,z:43.6})
  fire('rivet',true,157)
+ assert.equal(e.hp,85);assert.equal(s.projectiles.length,1)
+ for(let i=0;i<21&&s.projectiles.length;i++){s.t+=dt;fly(s,dt,a=>events.push(a))}
  assert(e.hp===0&&e.push>8&&events.some(a=>a.action==='through'))
 }
 for(const i of [2,8])for(const alt of [false,true]){

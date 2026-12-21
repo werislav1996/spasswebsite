@@ -37,13 +37,13 @@ export function discardInput(s){const q=runtime.get(s);if(q){q.input=null;q.aimT
 
 // Maus und Stick drehen in jedem Echtzeittakt. Auch das kurze Antippen
 // zwischen zwei Welttakten muss genau einen Abzugsimpuls ergeben.
-const impulses=['pressed','jump','grenade','melee','use','crouch','slot','wheel','order','cancel','alt','cycleFocus','reload','inspect']
+const impulses=['divePlan','pressed','jump','grenade','melee','use','crouch','slot','wheel','order','cancel','alt','cycleFocus','reload','inspect']
 export function worldInput(s,i,dt,emit){
  const q=clock(s)
  if(q.left&&(!focusReady(s)||i.focusEnabled===false))q.left=0
  const edge=i.slowPress||i.slow&&!q.held
  q.held=!!i.slow
- if(edge&&!i.inputLocked&&!i.use&&!i.blocked&&i.focusEnabled!==false&&focusReady(s)){
+ if(edge&&!i.blockedDive&&!i.inputLocked&&!i.use&&!i.blocked&&i.focusEnabled!==false&&focusReady(s)){
   if(q.left)q.left=0
   else if(s.energy>=FOKUS.cost){
    s.energy-=FOKUS.cost;s.focusUsed=true;q.left=FOKUS.duration

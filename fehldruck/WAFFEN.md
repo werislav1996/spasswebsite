@@ -1,5 +1,13 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+## Aus dem Sprint schiessen
+
+Sobald du den Abzug drückst, bremst Martin auf höchstens 3,45 m/s ab. Ein kurzer Druck bleibt bis zum Anschlag vorgemerkt. Ein Wechsel, eine Ladeaktion, das Öffnen eines Menüs oder der Verlust der Eingabe verwirft ihn. Aus dem Stand kostet das gemeinsame Drücken von Sprint und Feuer keine zusätzliche Zeit.
+
+`anschlag` in [weapons.js](weapons.js) bestimmt die Dauer und die gedämpfte Rückkehr. Die Grundwerte liegen bei 100 ms für die Pistole, 120 ms für die Lettern 36, 180 ms für die Walze 12, 200 ms für das Gewehr und 217 ms für das schwere MG. Griffgewicht addiert 7 ms, der schnelle Griff zieht 6 ms ab. Der erste freie 120-Hz-Schritt entscheidet. Beim Wechsel gilt der spätere Freigabezeitpunkt aus Ziehen, Mechanik und Anschlag. Der Lauf senkt sich mit der Sprintpose. Während des Sprungs und beim Rutschen gibt es keine Waffenauflage.
+
+Falke, Locher und Nietwerk fliegen mit 52, 69 und 45 m/s. Beim Zielwechsel kann eine Wache in den Weg treten. Ein Projektil trifft höchstens einen Körper. Für den Rest der Feuerwaffen wird die Schusslinie beim Abdrücken ausgewertet. [Messungen und Abnahme](GAMEPLAY.md)
+
 ## Eine Waffe einrichten
 
 Öffne im Archiv die **3D-Werkstatt**. Wähle ein Modell, ziehe mit Maus oder Finger über die Vorschau und stelle den Zoom ein. Bei fokussierter Vorschau drehen auch die Pfeiltasten das Modell. Die Taste Pos1 und «Zentrieren» setzen die Kamera zurück. Beim Gamepad wechseln die Pfeile oben und unten das Bedienelement, links und rechts verstellen den Wert oder drehen das Modell.

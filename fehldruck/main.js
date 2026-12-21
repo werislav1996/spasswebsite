@@ -1,3 +1,4 @@
+import {blickfeld} from './blick.js'
 import {resetFocus,discardInput,worldBlend} from './fokus.js'
 import {leitstand} from './leitstand.js'
 import {career} from './laufbahn.js'
@@ -28,16 +29,16 @@ import {secondShift} from './zweite-schicht.js'
 import {archive} from './archive.js'
 import {touchLayout} from './touch-layout.js'
 import {input} from './controls.js'
-import {breath,weaponKick,resetTrigger,zoom} from './weapons.js'
+import {breath,weaponKick,resetTrigger} from './weapons.js'
 import {eyes,clamp} from './space.js'
 
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const optionKey='nassfutter.fehldruck.options.v1'
 const options={
- bulletTime:true,quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,impulse:.5,assist:.5,
+ bulletTime:true,quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,aimSensitivity:1,fov:67,dive:'sprint',impulse:.5,assist:.5,
  phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
 }
-const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
+const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
 function preferences(audio,qualityChanged){
  let data={}
  try{data=JSON.parse(localStorage.getItem(optionKey))||{}}catch{}
@@ -45,15 +46,18 @@ function preferences(audio,qualityChanged){
   const row=document.createElement('label'),el=document.createElement(typeof v==='string'?'select':'input')
   row.textContent=captions[key];row.append(el);el.id=key==='strip'?'pref-strip':key;$('prefs').append(row)
   if(typeof v==='string'){
-   const entries=key==='quality'?[['auto','Automatisch'],['ultra','Ultra']]:
+   const entries=key==='dive'?[['sprint','Sprint + Sprung'],['taste','Auch seitlich + J'],['off','Aus']]:key==='quality'?[['auto','Automatisch'],['ultra','Ultra']]:
     [['full','Voll'],key==='strip'?['compact','Kompakt']:['reduced','Reduziert'],['off','Aus']]
    for(const [id,name] of entries)el.add(new Option(name,id))
    el.value=data[key]??v;if(!el.value)el.value=v
   }else if(typeof v==='number'){
-   el.type='range';el.min=key==='sensitivity'?.3:0;el.max=key==='sensitivity'?2.4:1;el.step=.01
+   const look=key==='sensitivity'||key==='aimSensitivity'
+   el.type='range';el.min=key==='fov'?54:look?.3:0;el.max=key==='fov'?88:look?2.4:1;el.step=key==='fov'?1:.01
+   if(key==='aimSensitivity'&&data[key]==null&&Number.isFinite(data.sensitivity))data[key]=data.sensitivity
    el.value=Number.isFinite(data[key])?data[key]:v
   }else{el.type='checkbox';el.checked=typeof data[key]==='boolean'?data[key]:v}
-  function read(){options[key]=typeof v==='string'?el.value:typeof v==='number'?+el.value:el.checked}
+  function read(){if(key==='fov')row.firstChild.textContent='Sichtfeld '+el.value+'°'
+   options[key]=typeof v==='string'?el.value:typeof v==='number'?+el.value:el.checked}
   read()
   el.oninput=()=>{read();if(key==='quality')qualityChanged();else audio.set(options);try{localStorage.setItem(optionKey,JSON.stringify(options,Object.keys(captions)))}catch{}}
  }
@@ -133,7 +137,7 @@ async function boot(){
   $('game').hidden=true;dialog('report')
   const m=editions[s.op]
   $('report').querySelector('h2').textContent=m.title
-  $('report').querySelector('p').textContent=m.result
+  $('report').querySelector('p').textContent=s.op==='depot'&&s.flags.weiterfahrt?'Die Neun hält am Hardturm. Die falschen Zeitungen bleiben im Wagen.':m.result
   $('score').textContent=score(s)+'\n'+fileRun(s)+(s.flags.secret?'\nSonderdruck gesichert':'')
  }
  function menu(){
@@ -234,7 +238,7 @@ async function boot(){
   else if(!$('report').hidden)menu()
   else if(s.mode==='paused')resume()
  })
- addEventListener('resize',()=>{controls.flush();resetTrigger(s.w);resize()})
+ addEventListener('resize',()=>{controls.flush();discardInput(s);resetTrigger(s.w);resize()})
  addEventListener('blur',()=>{controls.flush();pause()})
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){controls.flush();pause();audio.pause(true)}
@@ -334,7 +338,7 @@ async function boot(){
    camera.position.copy(eye)
    const kick=weaponKick(s,options.impulse,options.motion),drift=breath(s)
    camera.rotation.set(p.pitch+kick+drift.pitch,-p.yaw-drift.yaw,0,'YXZ')
-   camera.fov=2*Math.atan(Math.tan((ratio<.86?84:67)*Math.PI/360)/zoom(s.w))*180/Math.PI
+   camera.fov=blickfeld(s.w,ratio,options.fov)
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   if(!edition){world.update(s,delta,options);papers(s);night(s,options)}

@@ -1,4 +1,5 @@
-import {GUNS,current,zoom} from './weapons.js'
+import {discardInput} from './fokus.js'
+import {GUNS,current,zoom,resetTrigger} from './weapons.js'
 const $=id=>document.getElementById(id)
 const ids=Object.keys(GUNS),holdMs=230
 function at(e){
@@ -112,6 +113,35 @@ export function input(getState,getOptions,pause){
  const puzzle=()=>['table','lock','crane'].includes(getState()?.mode)
  const send=(e,key,value)=>buffer.put(at(e),key,value)
  const keep=(e,key,value)=>buffer.put(at(e),key,value,true)
+ // Nur Drehgeschwindigkeit während des Zielens. Keine absolute Lage und keine Speicherung.
+ const gyro=$('gyro')
+ let sensorAt=0,listening=false
+ function rotate(e){
+  const s=getState(),v=e.rotationRate,now=at(e),seconds=(now-sensorAt)*.001
+  sensorAt=now
+  if(!listening||s?.mode!=='play'||!(tapAim||mouseAim||s.w.aim>.5)||!v||
+    seconds<=0||seconds>.1||![v.beta,v.gamma].every(Number.isFinite))return
+  const rad=(screen.orientation?.angle??window.orientation??0)*Math.PI/180
+  const x=v.gamma*Math.cos(rad)+v.beta*Math.sin(rad),y=v.beta*Math.cos(rad)-v.gamma*Math.sin(rad)
+  const amount=n=>Math.abs(n)<.55?0:Math.max(-150,Math.min(150,n))*seconds*Math.PI/180
+  send(e,'dx',-amount(x));send(e,'dy',amount(y)*(getOptions().invert?-1:1))
+ }
+ if(gyro){
+  gyro.hidden=!window.DeviceMotionEvent||!isSecureContext
+  gyro.onclick=async()=>{
+   gyro.disabled=true
+   try{
+    if(listening){removeEventListener('devicemotion',rotate);listening=false}
+    else{
+     if(DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted')throw Error()
+     sensorAt=0;addEventListener('devicemotion',rotate);listening=true
+    }
+    gyro.textContent=listening?'Gyroskop ausschalten':'Gyroskop im Visier aktivieren'
+    gyro.setAttribute('aria-pressed',String(listening))
+   }catch{gyro.textContent='Keine Sensorfreigabe · erneut versuchen'}
+   finally{gyro.disabled=false}
+  }
+ }
  const has=kind=>Array.from(pointers.values()).some(q=>q.kind===kind)
  function setTouch(v){mobile=v;touch.hidden=!v;$('game').classList.toggle('touch',v)}
  setTouch(mobile)
@@ -122,6 +152,7 @@ export function input(getState,getOptions,pause){
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style')
  }
  function flush(){
+  sensorAt=0
   const active=[...pointers];pointers.clear()
   for(const [id,q] of active){
    clearTimeout(q.timer)
@@ -143,10 +174,10 @@ export function input(getState,getOptions,pause){
   }
  }
  function look(e,x,y){
-  const o=getOptions(),n=(e.pointerType==='mouse'?.0021:.0046)*o.sensitivity
+  const o=getOptions(),n=e.pointerType==='mouse'?.0021:.0046
   send(e,'dx',x*n);send(e,'dy',y*n*(o.invert?1:-1))
  }
- const bindings={KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
+ const bindings={KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
  addEventListener('keydown',e=>{
   if(!playing()||e.isComposing||e.code==='KeyI'&&(e.altKey||e.metaKey||e.ctrlKey))return
   if(e.repeat){if(bindings[e.code]||e.code==='Escape')e.preventDefault();return}
@@ -256,9 +287,10 @@ export function input(getState,getOptions,pause){
   else move(e,q)
  })
  function release(e){
-  if(e.type==='pointercancel'){flush();return}
+  if(e.type==='pointercancel'||e.type==='lostpointercapture'&&pointers.has(e.pointerId)){
+   flush();const s=getState();if(s?.w){discardInput(s);resetTrigger(s.w)}return
+  }
   const q=pointers.get(e.pointerId);if(!q)return
-  if(e.type==='lostpointercapture'){flush();return}
   pointers.delete(e.pointerId);clearTimeout(q.timer)
   if(q.kind==='walk'){
    keep(e,'stickX',0);keep(e,'stickZ',0);keep(e,'sprint',false);clearStick()
@@ -294,7 +326,7 @@ export function input(getState,getOptions,pause){
   const i=buffer.sample(time),s=getState(),o=getOptions()
   if(puzzle())return {choose:i.choose,row:i.row,use:i.use,hold:i.hold,cancel:i.cancel,drag:i.drag,x:i.x}
   if(i.dx||i.dy){
-   const factor=Math.sqrt(zoom(s.w))
+   const factor=Math.sqrt(zoom(s.w))/(i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity)
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
   if(i.slot==='first')i.slot=current(s.w).id==='pistol'&&s.w.dual?'dual':'pistol'
@@ -303,6 +335,8 @@ export function input(getState,getOptions,pause){
    i.slot=list[((k+i.wheel)%n+n)%n].slot
    delete i.wheel
   }
+  i.dive=o.dive!=='off'
+  i.diveTap=i.diveTap&&o.dive==='taste'
   i.inputLocked=wheel.open()
   i.focusEnabled=o.bulletTime!==false
   i.autoAmmo=o.autoAmmo!==false

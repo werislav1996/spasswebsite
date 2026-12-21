@@ -2,7 +2,7 @@
 
 ## Phase 7 und 8 · Druck, Distanz und Funk
 
-Der Audiokontext hält **626 Klänge**. Die 379 Aufnahmen in der Werkbank und 194 gesprochenen deutschen Zeilen kommen aus den beiden PCM-Dateien. General Ted steuert drei weitere Aufnahmen bei. Beim ersten Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 45 Puffer für die fünf neuen Waffen und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
+Der Audiokontext hält **668 Klänge**. Die 379 Aufnahmen in der Werkbank und 236 gesprochenen deutschen Zeilen kommen aus den beiden PCM-Dateien. General Ted steuert drei weitere Aufnahmen bei. Beim ersten Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 45 Puffer für die fünf neuen Waffen und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
 
 Eine nahe Explosion dämpft kurz die Höhen im Spielkanal. Stärke und Erholung hängen vom Abstand und den Hindernissen ab. Dialog und Menü bleiben verständlich. Geschlossene Tore dämpfen Pegel und Höhen. Die Ausrüstung klappert beim Sprint deutlicher als beim Gehen. In geduckter Haltung bleibt sie still. Die Werkstatt hat Metallboden, der Waschraum Fliesen, das Pausenzimmer Holz und das Büro einen mit Papier bedeckten Boden.
 
@@ -32,6 +32,12 @@ Die drei Stimmen des Werksschutzes unterscheiden sich in Tonlage, Artikulation, 
 Kurier 17 und Prisma 7 haben je vier eigene Schussaufnahmen. Hartkern betont den oberen, metallischen Anschlag. Die leisere Leuchtspur dämpft die Schussquelle auf 4,53 kHz und reduziert ihren Hallanteil. Die Gegenseite einer durchschossenen Holz- oder Papierfläche bekommt einen kurzen eigenen Kontakt. Tritt, Schrankbruch, Kurzschluss und das Öffnen eines Verstecks haben unterschiedliche Impulse. Ein geborstenes Rohr klingt am Ort des Austritts weiter, bei Wasser zwölf und bei Dampf sieben Sekunden.
 
 Unter **Optionen → Telefonlautsprecher** lässt sich die Ausgabe auf kleine Lautsprecher abstimmen. Bei einem primären Touch-Zeiger ist die Funktion voreingestellt. Der Regler senkt den Tiefbass bei 164 Hz um 7,6 dB ab, betont die Sprachmitten bei 2110 Hz um 2,65 dB und nimmt über 6830 Hz bis zu 2,8 dB zurück. Für Kopfhörer lässt sich die Abstimmung jederzeit ausschalten. Der Wechsel gleitet ohne Neustart. Die gespeicherte Wahl hat Vorrang vor der Voreinstellung.
+
+## Unterwegs im Fokus
+
+Die zusätzlichen 42 Aufnahmen liegen hinter dem letzten bisherigen Sample in `audio/satz.wav`. Die alten Indizes bleiben im Archiv erhalten. Die Wachen rufen ihre Umgehung, das Aufbrechen einer Tür oder einen Wurf aus. Der Lautstärkeverlauf des Postzugs folgt `postBahnX` und verstummt bei einem Halt. Das Horn des Frachters, die Kette und die Druckluftbremse verwenden räumliche Quellen am Ort des Ereignisses.
+
+In `audio.js` liegen `focusMusic` und `focusRoom` zwischen der Sprachabsenkung und der Leseblende. Musik geht auf 68 Prozent, Raum und Hall auf 75 Prozent. Die Zeitkonstanten betragen 78 und 65 ms beim Einschalten, 170 und 130 ms beim Ausschalten. Stimmen, Warnrufe und Schritte behalten ihren eigenen Weg. Die Web-Audio-Probe prüft beide Regler, die Leseblende, den Lichtschalter und die Rückkehr zum normalen Klang.
 
 ## Musik und Räume
 
@@ -156,7 +162,7 @@ Die Torprobe setzt reproduzierbare Standplätze und taktet die Simulation bildwe
 
 Die optionale Blindprobe schreibt 15 zufällig angeordnete Schüsse und Schläge mit jeweils zwei Sekunden Platz. Der Lösungsschlüssel steht in der gleichnamigen Datei mit angehängtem .txt. Bereits bestehende Dateien werden geschützt.
 
-Am 21. Dezember 2026 hat `tests/audio.browser.py` in Chrome 159.0.8154.108 den Stereo- und Monolauf mit jeweils 626 Puffern und 194 Sprachzeilen abgeschlossen. Alle zehn Bedienstellen, die fünf Schlussklänge und die Liftfahrt wurden erfasst. Die Tramprobe nimmt die Geschwindigkeit jetzt in kurzen Schritten vor dem Halt ab. `tests/zeitlupe.py` prüfte Waffenton und Animation, einschliesslich 290 Ladeabbrüchen. Beim Fokus senkt ein Tiefpass die Umgebung mit einer Zeitkonstante von 35 ms auf 1150 Hz und öffnet in 92 ms wieder auf 21 kHz. Sprache hat einen eigenen Signalweg. Die akustische Wirkung auf Telefonlautsprechern und die Latenz der Hardware wurden nicht gemessen.
+Am 21. Dezember 2026 hat `tests/audio.browser.py` in Chrome 159.0.8154.108 den Stereo- und Monolauf mit jeweils 668 Puffern und 236 Sprachzeilen abgeschlossen. Alle zehn Bedienstellen, die fünf Schlussklänge und die Liftfahrt wurden erfasst. Die Tramprobe nimmt die Geschwindigkeit jetzt in kurzen Schritten vor dem Halt ab. `tests/zeitlupe.py` prüfte Waffenton und Animation, einschliesslich 290 Ladeabbrüchen. Beim Fokus senkt ein Tiefpass die Umgebung mit einer Zeitkonstante von 35 ms auf 1150 Hz und öffnet in 92 ms wieder auf 21 kHz. Sprache hat einen eigenen Signalweg. Die akustische Wirkung auf Telefonlautsprechern und die Latenz der Hardware wurden nicht gemessen.
 
 Die technische Prüfung am 19. Dezember 2026 ergab für den untersuchten Stand folgende Resultate.
 

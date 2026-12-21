@@ -149,6 +149,7 @@ export function industry(k,id,m,moving,structure){
 export function weather(root,k,id,moving){
  if(!['port','tower','hotel','zug','villa','sturm','bahnhof'].includes(id))return
  const roof=id==='tower',storm=id==='sturm'
+ k.uniforms.weather.value.x=roof?1:id==='port'?2:storm?3:0
  const sky=new T.Mesh(new T.SphereGeometry(1,28,12),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
   uniforms:{zenith:{value:new T.Vector3(...(roof?[.113,.201,.282]:storm?[.045,.068,.107]:id==='zug'?[.055,.085,.206]:[.123,.265,.285]))},
@@ -198,8 +199,10 @@ export function weather(root,k,id,moving){
  moving.push((s,active,u,options)=>{
   rain.visible=!options.motion&&(!roof||s.p.y>=9.8||s.mode==='finale')
   rain.material.uniforms.time.value=s.t
+  g.setDrawRange(0,options.low||options.mobile?624:2160)
   if(storm){
    const strike=options.flash?0:Math.max(0,1-Math.abs(s.t%13-3)*4.8)
+   k.uniforms.weather.value.y=strike
    sky.material.uniforms.zenith.value.set(.045+strike*.62,.068+strike*.72,.107+strike*.86)
    sky.material.uniforms.dawn.value.set(.27+strike*.49,.32+strike*.56,.46+strike*.46)
   }

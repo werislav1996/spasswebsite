@@ -66,6 +66,13 @@ export function cartridge(w,g=current(w)){
   if(variantFor(w,g)==='prisma')return 'hard';
   return w.mods?.[g.id]?.load||w.load||'normal';
 }
+// Handgelenk, Schulter und schwere Gurtwaffen kehren getrennt in den Anschlag zurück.
+const zeiten={pistol:.1,compact:.092,revolver:.125,mp:.12,dual:.137,flare:.115,
+  pump:.18,lever:.175,double:.165,rifle:.2,lmg:.217,shield:.21,bar:.14,baton:.11};
+export function anschlag(w){
+  const id=current(w).id,grip=w.mods?.[id]?.grip;
+  return (zeiten[id]??.173)+(grip==='weight'?.007:grip==='rush'?-.006:0);
+}
 export function weaponSpec(w,g=current(w)){
   const b=VARIANTS[variantFor(w,g)]||GUNS[g.id],load=cartridge(w,g);
   const tune=w.mods?.[g.id]?.grip;
@@ -145,7 +152,7 @@ const still=Object.freeze({yaw:0,pitch:0});
 export function weaponKick(s,impulse=s.w.impulse??0,motion=s.w.reducedMotion){
   const {w,t}=s;
   if(motion||!impulse)return 0;
-  const spec=weaponSpec(weaponView(w)),u=clamp((t-w.last)/Math.min(.26,spec.settle+.032));
+  const spec=weaponSpec(weaponView(w)),u=clamp((t-w.last)/Math.min(.29,spec.settle+.032+(anschlag(weaponView(w))-.12)*.31));
   // Schulter und Handgelenk geben kurz nach, fangen den Hub ab und kehren
   // gedämpft zurück. Die Blickrichtung bleibt beim Loslassen unverändert.
   const spring=(.59+.52*smooth(u/.123))*(1-smooth((u-.11)/.89));
@@ -241,7 +248,7 @@ export function muzzle(s,hand='R'){
   const f=weaponSpec(w,g).reach+(g.id==='pistol'&&g.alt?.15:0)-w.near*.31;
   const edge=(w.wallSide||0)*(1-w.aim);
   const side=(p.lean||0)+sign*(g.id==='dual'?.227:.161)*(1-w.aim)-edge*.105;
-  const down=.159-.095*w.aim+.21*w.near;
+  const down=.159-.095*w.aim+.21*w.near+.115*w.sprint*(1-w.aim);
   const ahead=Math.cos(p.pitch)*f+Math.sin(p.pitch)*down;
   return {x:p.x+Math.sin(p.yaw)*ahead+Math.cos(p.yaw)*side,
     y:p.y+(p.eye??1.65)+Math.sin(p.pitch)*f-Math.cos(p.pitch)*down,
@@ -449,7 +456,7 @@ function shoot(s,g,time,emit){
 export const heatAt=(g,t)=>clamp((g.heat||0)-Math.max(0,t-(g.heatedAt??t))*.125);
 export function support(s){
   const p=s.p;
-  if(!s.flags||!p.ground||p.speed>.32||Math.abs(p.pitch)>.61||
+  if(!s.flags||p.motion||!p.ground||p.speed>.32||Math.abs(p.pitch)>.61||
      ['bar','baton','shield','dual'].includes(current(s.w).id))return false;
   const eye=eyes(p),forward=vec(p.yaw),height=p.crouch?.46:.79;
   const ledge=wall(s,{...eye,y:eye.y-height},forward,1.09);
@@ -470,8 +477,11 @@ function dirt(s,dt){
 export function updateWeapons(s,input,dt,emit=()=>{}){
   const {w,t}=s,g=current(w),{id}=g, spec=weaponSpec(w,g);
   const blocked=!!input.blocked||!!s.held||!!(s.pose&&s.pose.start+s.pose.duration>t);
-  const run=!!input.sprint&&!input.aim&&!input.fire;
-  w.sprint+=(+run-w.sprint)*(1-Math.exp(-dt*12));
+  const run=!!input.sprint&&!input.aim&&!input.fire&&!input.pressed&&!(w.lowerUntil>=t);
+  w.sprint+=(+run-w.sprint)*(1-Math.exp(-dt*(run?12:3.8/anschlag(w))));
+  if(!run&&w.sprint<.025)w.sprint=0;
+  if(input.cancel||input.inputLocked){resetTrigger(w);input={...input,pressed:false,fire:false};}
+  if(input.reload||input.alt)w.buffer=-1;
   w.near+=(clamp((input.near||0)+(spec.reach-GUNS[id].reach)*1.6*(input.near?1:0))-w.near)*(1-Math.exp(-dt*22));
   if(w.mode&&t>=w.mode.start+w.mode.duration)w.mode=null;
   const scope=id==='rifle'||id==='bow';
@@ -535,8 +545,9 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     }
   }
   const automatic=id==='dual'||(id==='mp'||id==='lmg')&&!g.alt||id==='carbine'&&g.alt||id==='nail'&&!g.alt||id==='bar'||id==='lever'&&g.alt;
-  const ready=Math.max(g.fireAt,w.ready);
-  if(press&&ready-t<=.08+eps)w.buffer=t+.082;
+  const ready=Math.max(g.fireAt,w.ready,w.lowerUntil??0);
+  if(press&&(ready-t<=.08+eps||w.lowerUntil>=t&&ready-w.lowerUntil<=.08+eps))
+    w.buffer=Math.max(t+.082,ready+.012);
   if(run||t+eps<ready||!(w.buffer+eps>=t||w.burst>0||automatic&&input.fire))return;
   if(!g.mag&&!(id==='dual'&&g.left)){
     if(!w.dry){emit(event(id,t,'empty','R','dry')); w.dry=true;}

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {editions,extraPose,boatPose,tramPose,tubePose,tubePath} from '../extras.js'
 import {newGame,step} from '../mission.js'
+import {kippt} from '../einrichtung.js'
 import {restore} from '../save.js'
 import {deliveryPose} from '../world-maps.js'
 import {shunt,extraEvents,assignmentPoint,pending} from '../assignments.js'
@@ -95,6 +96,11 @@ for(const [op,m] of Object.entries(editions)){
    s.damage[b.damageId]={at:s.t,level:2,from:damageScale(s,b)}
    near(obstacle(s,b).w,b.w*.758)
    s.t=1;near(obstacle(s,b).w,b.w*.46)
+  }else if(kippt(b)){
+   s.t=1
+   near(obstacle(s,b).h,Math.min(b.w,b.d))
+   near(obstacle(s,b).low,b.low)
+   assert.notEqual(obstacle(s,b).z,b.z)
   }else assert.equal(obstacle(s,b),null)
   delete s.damage[b.damageId]
  }

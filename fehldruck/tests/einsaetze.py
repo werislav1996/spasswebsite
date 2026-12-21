@@ -11,6 +11,8 @@ from browser import Handler, GAME
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--gpu',action='store_true')
+parser.add_argument('--glas',action='store_true',help='Im Hochhaus aus dem geladenen Lift heraus durchs Glas springen')
+parser.add_argument('--spaet',action='store_true',help='Im Depot über den zweiten Wagen bis zum Hardturm fahren')
 parser.add_argument('--shots',type=Path)
 parser.add_argument('--tapes',type=Path,help='Vorher mit sondereinsaetze.mjs --out erzeugte route2-*.json')
 parser.add_argument('--only',nargs='+',choices=['touch','tower','depot','port','tunnel','vault'])
@@ -36,6 +38,7 @@ CHECK="""
    }finally{s=original}
   },
   guns:()=>s.w.slots.map(q=>q&&[q.id,!!q.alt]),
+  welt:()=>[!!s.damage?.['sprung-20'],!!s.flags.weiterfahrt,s.frachter,s.postFahrt,s.bankTore],
   state:()=>[s.op,s.mode,s.stage,s.p.hp,s.difficulty,s.w.variant,renderer.info.memory.geometries],
   tick:async (a,b)=>{
    for(let j=a;j<b;j++){
@@ -174,6 +177,12 @@ def play(p,url,id,source,touch_mode):
     assert p.evaluate('check.state()')[:3]==[id,'play',stages[-1]]
     load()
     assert advance(last,len(tape['frames']))[:3]==[id,'finale',stages[-1]]
+    glas,weiter,schiff,zug,tore=p.evaluate('check.welt()')
+    if id=='tower' and args.glas:assert glas
+    if id=='depot' and args.spaet:assert weiter
+    if id=='port':assert schiff and 0<schiff<=2.2
+    if id=='tunnel':assert zug==11.3,zug
+    if id=='vault':assert tore and tore[1]==0,tore
     assert p.is_visible('#skip')
     advance(0,224);shot(p,id+'-schluss')
     advance(0,340);shot(p,id+'-finale')
@@ -214,7 +223,8 @@ with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0)
     for id in ['tower','depot','port','tunnel','vault']:
         if args.only and id not in args.only:continue
         source=(args.tapes or Path(folder))/('route2-'+id+'.json')
-        if not args.tapes:subprocess.run(['node',str(GAME/'tests/sondereinsaetze.mjs'),id,'--out',str(source)],check=True)
+        choices=['--glas'] if args.glas and id=='tower' else ['--spaet'] if args.spaet and id=='depot' else []
+        if not args.tapes:subprocess.run(['node',str(GAME/'tests/sondereinsaetze.mjs'),id,'--out',str(source),*choices],check=True)
         mobile=id in ['depot','tunnel']
         w,h=(844,390) if mobile else (1366,768)
         p=browser.new_page(viewport={'width':w,'height':h},is_mobile=mobile,has_touch=mobile)

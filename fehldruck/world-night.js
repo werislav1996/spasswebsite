@@ -66,6 +66,20 @@ export function lighting(k,id,m,move){
   shaft(x,(y+base)*.5,z,radius*1.22,y-base,radius*1.26,0xffefae,15)
   flat(x,base+.037,z,radius*1.53,radius*1.41,0xffebb2,13)
   end()
+  const staub=begin(x,y,z)
+  for(let j=0;j<21;j++){
+   const a=j*8.78
+   const u=(j%6+.35)/6
+   box(x+Math.cos(a)*u*1.56,y-u*(y-base),z+Math.sin(a)*u*.84,.027,.012,.017,0xffdd99,12)
+  }
+  end()
+  move.push((s,_,u,options)=>{
+   staub.visible=g.visible&&!options?.low&&!options?.motion&&Math.abs(s.p.y-base)<4&&Math.hypot(s.p.x-x,s.p.z-z)<14
+   if(staub.visible){
+    staub.rotation.y=Math.sin(s.t*.42+i)*.25
+    staub.position.y=y-.14+.12*Math.sin(s.t*.84+i)
+   }
+  })
   const h=begin(x,y,z);h.name='broken-'+damageId
   box(x,y,z,w,.1,d,charcoal,6)
   for(const a of [-1,1]){
@@ -76,7 +90,8 @@ export function lighting(k,id,m,move){
   end()
   move.push(s=>{
    h.visible=!!s.damage?.[damageId]?.level
-   g.visible=!h.visible&&!zones[id].some((q,j)=>q.index===i&&s.flags['circuit'+j])
+   const outage=id==='tower'&&i===4&&s.notlichtAt!=null||id==='server'&&s.flags.notnetz&&x>22&&base<4
+   g.visible=!h.visible&&!outage&&!zones[id].some((q,j)=>q.index===i&&s.flags['circuit'+j])
    uniforms.fixture.value[i].w=g.visible?radius:-radius
   })
  })

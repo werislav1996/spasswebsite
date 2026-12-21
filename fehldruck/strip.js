@@ -29,8 +29,11 @@ function restore(nodes,a){
 function room(s){
  const {t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,rollAt,bundleAt,conveyorAt}=s
  return {op:s.op,armory:s.armory,bellAt:s.bellAt,catVanAt:s.catVanAt,plus:s.plus,rules:s.rules,legacyVan:s.legacyVan,practice:s.practice,shuntTime:s.shuntTime,lineTime:s.lineTime,hoist:s.hoist,serviceAt:s.serviceAt,actionAt:s.actionAt&&{...s.actionAt},
-   p:s.op?{y:s.p.y}:undefined,transit:s.transit&&{kind:s.transit.kind,start:s.transit.start},remoteEntryAt:s.remoteEntryAt,gepaeckZeit:s.gepaeckZeit,openAt:s.openAt,hoistAt:s.hoistAt,t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,
-   rollAt,bundleAt,conveyorAt,bossAt:s.bossAt,victoryAt:s.victoryAt,
+   stats:{alarms:s.stats.alarms},command:s.command&&{...s.command},
+   notlichtAt:s.notlichtAt,seilZeit:s.seilZeit,frachter:s.frachter,postFahrt:s.postFahrt,toreAb:s.toreAb,
+   bankTore:s.bankTore?.slice(),p:s.op?{x:s.p.x,y:s.p.y,z:s.p.z}:undefined,transit:s.transit&&{kind:s.transit.kind,start:s.transit.start},remoteEntryAt:s.remoteEntryAt,gepaeckZeit:s.gepaeckZeit,openAt:s.openAt,hoistAt:s.hoistAt,t,stage,vanAt,officeAt,entryAt,sideAt,plateAt,printAt,grateAt,unlockedAt,
+   rollAt,bundleAt,conveyorAt,schutzAt:s.schutzAt,klappe:s.klappe,falzAt:s.falzAt,gleisZeit:s.gleisZeit,wagenWeg:s.wagenWeg,stegVersatz:s.stegVersatz,
+   druckStart:s.druckStart,trennWarnung:s.trennWarnung,bossAt:s.bossAt,victoryAt:s.victoryAt,
    dispatchLift:s.dispatchLift,tracks:s.tracks?.slice(),damage:{...s.damage},marks:s.marks?.slice()||[],
    stamps:s.enemies.filter(e=>e.tableHit).map(e=>({tableHit:{...e.tableHit},yaw:e.yaw})),flags:{...s.flags}}
 }

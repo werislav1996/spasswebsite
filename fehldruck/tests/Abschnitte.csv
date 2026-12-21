@@ -1,0 +1,216 @@
+Stand,Profil,Karte,Weg,Abschnitt,Gesamtdauer_s,Ankunft_s,Kampf_s,Stillstand_s,Warnschüsse,Gegenschüsse,Treffer,Rüstungsverlust,Lebensverlust,Alarme,Fokusstarts,Neustarts
+c0d761e,technisch,tower,direkt,1,69.45,0,7.342,0,0,0,0,0,0,0,0,0
+c0d761e,technisch,tower,direkt,2,69.45,17.617,1.35,0.325,0,0,0,0,0,0,0,0
+c0d761e,technisch,tower,direkt,3,69.45,31.417,5.883,1.75,2,0,0,0,0,0,0,0
+c0d761e,technisch,tower,direkt,4,69.45,49.192,3.808,0.017,0,0,0,0,0,0,0,0
+c0d761e,technisch,tower,zweiter Weg,1,96.142,0,9.517,0,0,0,0,0,0,0,0,0
+c0d761e,technisch,tower,zweiter Weg,2,96.142,26.867,2.7,0.325,0,0,0,0,0,0,0,0
+c0d761e,technisch,tower,zweiter Weg,3,96.142,45.533,10.833,3.433,2,4,3,22,0,0,0,0
+c0d761e,technisch,tower,zweiter Weg,4,96.142,74.2,8.567,0.017,0,4,1,6,0,0,0,0
+c0d761e,Sichtfeld,tower,direkt,1,70.383,0,6.2,0,0,3,1,3,0,0,0,0
+c0d761e,Sichtfeld,tower,direkt,2,70.383,17.3,1.35,0.408,0,0,0,0,0,0,0,0
+c0d761e,Sichtfeld,tower,direkt,3,70.383,31.083,7.3,1.75,2,1,1,9,0,0,0,0
+c0d761e,Sichtfeld,tower,direkt,4,70.383,49.692,6.425,0.358,0,10,1,2,0,0,0,0
+c0d761e,Sichtfeld,tower,zweiter Weg,1,94.408,0,16.217,0,0,17,9,30,5,1,0,0
+c0d761e,Sichtfeld,tower,zweiter Weg,2,94.408,26.867,4.367,0.408,0,2,1,5,0,0,0,0
+c0d761e,Sichtfeld,tower,zweiter Weg,3,94.408,45.617,8.475,1.75,2,1,1,10,3,0,0,0
+c0d761e,Sichtfeld,tower,zweiter Weg,4,94.408,72.308,5.75,0.175,0,2,2,10,9,1,0,0
+c0d761e,technisch,depot,direkt,1,26.833,0,8.717,0,0,1,0,0,0,0,0,0
+c0d761e,technisch,depot,direkt,2,26.833,15.075,4.8,0,0,0,0,0,0,0,0,0
+c0d761e,technisch,depot,zweiter Weg,1,38.108,0,5.708,0,0,5,1,2,0,0,0,0
+c0d761e,technisch,depot,zweiter Weg,2,38.108,10.208,6.275,0,0,0,0,0,0,0,0,0
+c0d761e,technisch,depot,zweiter Weg,3,38.108,24.683,5.625,0.017,0,3,1,11,0,1,0,0
+c0d761e,technisch,server,direkt,1,20.175,0,4.125,0,0,0,0,0,0,1,0,0
+c0d761e,technisch,server,direkt,2,20.175,6.883,0.567,0,0,0,0,0,0,0,0,0
+c0d761e,technisch,server,direkt,3,20.175,9.642,1.408,0,0,1,0,0,0,0,0,0
+c0d761e,technisch,server,direkt,4,20.175,13.592,3.2,0.017,0,1,1,15,0,0,0,0
+c0d761e,technisch,server,zweiter Weg,1,53.408,0,14.267,0,0,10,8,30,24,1,0,0
+c0d761e,technisch,server,zweiter Weg,2,53.408,25.792,3.967,0,0,6,3,9,0,0,0,0
+c0d761e,technisch,server,zweiter Weg,3,53.408,30.483,2.517,0,0,1,0,0,0,0,0,0
+c0d761e,technisch,server,zweiter Weg,4,53.408,36.1,3.608,0.017,0,0,0,0,0,0,0,0
+Update,technisch,tower,direkt,1,69.7,0,7.342,0,0,0,0,0,0,0,0,0
+Update,technisch,tower,direkt,2,69.7,17.617,1.35,0.325,0,0,0,0,0,0,0,0
+Update,technisch,tower,direkt,3,69.7,31.417,7.25,1.75,2,0,0,0,0,0,0,0
+Update,technisch,tower,direkt,4,69.7,49.45,3.8,0.017,0,0,0,0,0,0,0,0
+Update,technisch,tower,zweiter Weg,1,96.142,0,9.517,0,0,0,0,0,0,0,0,0
+Update,technisch,tower,zweiter Weg,2,96.142,26.867,1.35,0.325,0,0,0,0,0,0,0,0
+Update,technisch,tower,zweiter Weg,3,96.142,45.533,9.392,3.433,2,6,6,30,7,0,0,0
+Update,technisch,tower,zweiter Weg,4,96.142,74.2,5.708,0.017,0,2,2,10,9,0,0,0
+Update,technisch,depot,direkt,1,26.492,0,8.325,0,0,1,0,0,0,0,0,0
+Update,technisch,depot,direkt,2,26.492,14.717,6.025,0,0,0,0,0,0,0,0,0
+Update,technisch,depot,zweiter Weg,1,38.108,0,4.867,0,0,5,1,2,0,0,0,0
+Update,technisch,depot,zweiter Weg,2,38.108,10.208,6.275,0,0,0,0,0,0,0,0,0
+Update,technisch,depot,zweiter Weg,3,38.108,24.683,5.133,0.017,0,0,0,0,0,0,0,0
+Update,technisch,port,direkt,1,68.65,0,5.075,0,0,2,1,7,0,0,0,0
+Update,technisch,port,direkt,2,68.65,9.05,10.567,0,0,9,4,20,0,1,0,0
+Update,technisch,port,direkt,3,68.65,27.008,7.967,0.025,0,5,1,6,0,0,0,0
+Update,technisch,port,direkt,4,68.65,43.233,1.258,0.017,0,0,0,0,0,1,0,0
+Update,technisch,port,zweiter Weg,1,110.033,0,7.208,0,0,2,2,14,0,1,0,0
+Update,technisch,port,zweiter Weg,2,110.033,11.375,7.55,0,0,6,5,16,6,1,0,0
+Update,technisch,port,zweiter Weg,3,110.033,32.708,12.292,0.025,0,6,3,10,5,0,0,0
+Update,technisch,port,zweiter Weg,4,110.033,67.6,5.542,0.017,0,2,1,7,0,1,0,0
+Update,technisch,tunnel,direkt,1,62.217,0,7.767,0.008,0,1,1,11,0,0,0,0
+Update,technisch,tunnel,direkt,2,62.217,12.475,7.517,0.017,0,1,0,0,0,1,0,0
+Update,technisch,tunnel,direkt,3,62.217,27.608,1.992,0,0,0,0,0,0,0,0,0
+Update,technisch,tunnel,direkt,4,62.217,46.95,5.858,0.017,0,0,0,0,0,0,0,0
+Update,technisch,tunnel,zweiter Weg,1,103.7,0,9.433,0.008,0,1,0,0,0,0,0,0
+Update,technisch,tunnel,zweiter Weg,2,103.7,19.175,6.758,0,0,2,1,13,0,0,0,0
+Update,technisch,tunnel,zweiter Weg,3,103.7,38.55,7.8,0,0,0,0,0,0,0,0,0
+Update,technisch,tunnel,zweiter Weg,4,103.7,79.875,4.908,0.033,0,0,0,0,0,0,0,0
+Update,technisch,vault,direkt,1,61.775,0,9.358,0,0,7,6,30,5,1,0,0
+Update,technisch,vault,direkt,2,61.775,11.525,6.125,0,0,1,1,6,0,1,0,0
+Update,technisch,vault,direkt,3,61.775,24.392,6.408,0.017,0,2,2,10,0,0,0,0
+Update,technisch,vault,direkt,4,61.775,42.5,8.2,0.017,0,0,0,0,0,0,0,0
+Update,technisch,vault,zweiter Weg,1,106.883,0,8.875,0,0,10,7,28,0,0,0,0
+Update,technisch,vault,zweiter Weg,2,106.883,13.383,5.175,0,0,2,1,6,0,0,0,0
+Update,technisch,vault,zweiter Weg,4,106.883,25.167,5.958,67.025,0,1,0,0,0,0,0,0
+Update,technisch,bahnhof,direkt,1,48.3,0,2.5,0,0,0,0,0,0,0,0,0
+Update,technisch,bahnhof,direkt,2,48.3,6.025,3.4,0,0,0,0,0,0,0,0,0
+Update,technisch,bahnhof,direkt,3,48.3,12.342,5.575,0,0,1,0,0,0,0,0,0
+Update,technisch,bahnhof,direkt,4,48.3,20.017,2.467,18.375,0,0,0,0,0,0,0,0
+Update,technisch,bahnhof,zweiter Weg,1,23.4,0,3.533,0,0,0,0,0,0,0,0,0
+Update,technisch,bahnhof,zweiter Weg,2,23.4,10.117,4.575,0,0,0,0,0,0,0,0,0
+Update,technisch,bahnhof,zweiter Weg,3,23.4,21.45,0.458,0.017,0,0,0,0,0,0,0,0
+Update,technisch,hotel,direkt,1,51.117,0,5.383,0.125,0,0,0,0,0,0,0,0
+Update,technisch,hotel,direkt,2,51.117,19.842,2.983,0,0,0,0,0,0,0,0,0
+Update,technisch,hotel,direkt,3,51.117,25.817,7.083,0,0,0,0,0,0,0,0,0
+Update,technisch,hotel,direkt,4,51.117,40,2.65,0.017,0,0,0,0,0,1,0,0
+Update,technisch,hotel,zweiter Weg,1,131.658,0,6.642,0.125,0,0,0,0,0,1,0,0
+Update,technisch,hotel,zweiter Weg,2,131.658,29.942,3.583,0,0,0,0,0,0,0,0,0
+Update,technisch,hotel,zweiter Weg,3,131.658,38.7,5.742,0,0,2,0,0,0,0,0,0
+Update,technisch,hotel,zweiter Weg,4,131.658,89.917,3.492,0.017,0,0,0,0,0,0,0,0
+Update,technisch,server,direkt,1,34.2,0,4.125,0,0,0,0,0,0,1,0,0
+Update,technisch,server,direkt,2,34.2,6.883,0.567,0,0,0,0,0,0,0,0,0
+Update,technisch,server,direkt,3,34.2,9.642,1.333,0,0,1,1,6,0,0,0,0
+Update,technisch,server,direkt,4,34.2,13.592,7.875,0.017,0,1,1,15,0,0,0,0
+Update,technisch,server,zweiter Weg,1,73.975,0,14.267,0,0,10,8,30,24,1,0,0
+Update,technisch,server,zweiter Weg,2,73.975,25.792,2.133,0,0,0,0,0,0,0,0,0
+Update,technisch,server,zweiter Weg,3,73.975,30.483,1.725,0,0,0,0,0,0,0,0,0
+Update,technisch,server,zweiter Weg,4,73.975,36.1,6.575,0.017,0,0,0,0,0,0,0,0
+Update,technisch,zug,direkt,1,60.25,0,10.883,0,0,12,6,18,0,1,0,0
+Update,technisch,zug,direkt,2,60.25,13.358,2.517,0,0,0,0,0,0,0,0,0
+Update,technisch,zug,direkt,3,60.25,26.567,14.992,0,0,17,12,12,54,1,0,0
+Update,technisch,zug,direkt,4,60.25,56.542,2.625,0.017,0,3,1,5,0,0,0,0
+Update,technisch,zug,zweiter Weg,1,42.783,0,9.183,0,0,13,12,30,18,1,0,0
+Update,technisch,zug,zweiter Weg,2,42.783,14.733,12.7,0,0,7,7,10,15,0,0,0
+Update,technisch,zug,zweiter Weg,3,42.783,30.983,7.392,0,0,24,14,10,66,1,0,0
+Update,technisch,zug,zweiter Weg,4,42.783,38.375,4.15,0.017,0,5,5,10,36,0,0,0
+Update,technisch,sturm,direkt,1,38.183,0,9.95,0,0,0,0,0,0,0,0,0
+Update,technisch,sturm,direkt,2,38.183,16.2,1.392,0,0,0,0,0,0,0,0,0
+Update,technisch,sturm,direkt,3,38.183,25.875,3.192,0,0,3,0,0,0,0,0,0
+Update,technisch,sturm,direkt,4,38.183,31.792,6.167,0.017,0,8,1,11,0,0,0,0
+Update,technisch,sturm,zweiter Weg,1,69.883,0,9.192,0,0,0,0,0,0,0,0,0
+Update,technisch,sturm,zweiter Weg,2,69.883,24.117,1.367,0,0,0,0,0,0,0,0,0
+Update,technisch,sturm,zweiter Weg,3,69.883,40.567,1.742,0,0,0,0,0,0,0,0,0
+Update,technisch,sturm,zweiter Weg,4,69.883,48.908,9.083,0.017,0,0,0,0,0,0,0,0
+Update,technisch,villa,direkt,1,38.917,0,5.208,0,0,0,0,0,0,0,0,0
+Update,technisch,villa,direkt,2,38.917,11.3,3.325,0.633,0,0,0,0,0,0,0,0
+Update,technisch,villa,direkt,3,38.917,20.458,4.425,0,0,6,1,10,0,0,0,0
+Update,technisch,villa,direkt,4,38.917,26.008,3.483,8.425,0,0,0,0,0,0,0,0
+Update,technisch,villa,zweiter Weg,1,25.158,0,5.208,0,0,0,0,0,0,0,0,0
+Update,technisch,villa,zweiter Weg,4,25.158,15.158,2.325,0.708,0,0,0,0,0,0,0,0
+Update,Sichtfeld,tower,direkt,1,70.05,0,6.2,0,0,3,1,3,0,0,0,0
+Update,Sichtfeld,tower,direkt,2,70.05,17.3,1.35,0.408,0,0,0,0,0,0,0,0
+Update,Sichtfeld,tower,direkt,3,70.05,31.083,7.833,1.75,2,2,2,12,0,0,0,0
+Update,Sichtfeld,tower,direkt,4,70.05,49.6,6.725,0.358,0,7,0,0,0,0,0,0
+Update,Sichtfeld,tower,zweiter Weg,1,94.408,0,16.217,0,0,17,9,30,5,1,0,0
+Update,Sichtfeld,tower,zweiter Weg,2,94.408,26.867,3.967,0.408,0,2,1,5,0,0,0,0
+Update,Sichtfeld,tower,zweiter Weg,3,94.408,45.617,8.167,1.75,2,3,3,10,20,0,0,0
+Update,Sichtfeld,tower,zweiter Weg,4,94.408,72.308,4.408,0.175,0,2,2,10,9,1,0,0
+Update,Sichtfeld,depot,direkt,1,25.458,0,8.483,0,0,4,0,0,0,1,0,0
+Update,Sichtfeld,depot,direkt,2,25.458,14.575,2.65,0,0,0,0,0,0,0,0,0
+Update,Sichtfeld,depot,zweiter Weg,1,38.283,0,3.658,0,0,5,1,2,0,0,0,0
+Update,Sichtfeld,depot,zweiter Weg,2,38.283,10.208,5.242,0,0,1,1,13,0,0,0,0
+Update,Sichtfeld,depot,zweiter Weg,3,38.283,24.683,7.942,0.192,0,4,3,15,8,1,0,0
+Update,Sichtfeld,port,direkt,1,60.383,0,5.95,0.008,0,2,2,14,0,0,0,0
+Update,Sichtfeld,port,direkt,2,60.383,7.375,9.767,0,0,3,1,5,0,1,0,0
+Update,Sichtfeld,port,direkt,3,60.383,22.142,3.708,0.3,0,3,2,10,0,0,0,0
+Update,Sichtfeld,port,direkt,4,60.383,34.758,5.392,0.183,0,3,1,6,0,0,0,0
+Update,Sichtfeld,port,zweiter Weg,1,110.375,0,7.858,0.008,0,2,2,14,0,0,0,0
+Update,Sichtfeld,port,zweiter Weg,2,110.375,11.383,9.683,0,0,4,0,0,0,1,0,0
+Update,Sichtfeld,port,zweiter Weg,3,110.375,32.717,14.217,0.192,0,9,4,16,12,0,0,0
+Update,Sichtfeld,port,zweiter Weg,4,110.375,67.775,4.225,0.183,0,1,0,0,0,1,0,0
+Update,Sichtfeld,tunnel,direkt,1,63.117,0,6.275,0.008,0,4,3,12,0,0,0,0
+Update,Sichtfeld,tunnel,direkt,2,63.117,12.208,7.5,0.108,0,2,1,6,0,0,0,0
+Update,Sichtfeld,tunnel,direkt,3,63.117,28.317,2.8,0,0,1,1,5,0,1,0,0
+Update,Sichtfeld,tunnel,direkt,4,63.117,47.533,8.875,0.183,0,4,1,6,0,0,0,0
+Update,Sichtfeld,tunnel,zweiter Weg,1,104.108,0,7.708,0.008,0,7,4,22,0,0,0,0
+Update,Sichtfeld,tunnel,zweiter Weg,2,104.108,19.175,7.65,0,0,6,4,10,20,1,0,0
+Update,Sichtfeld,tunnel,zweiter Weg,3,104.108,38.55,14.767,0,0,6,3,10,8,0,0,0
+Update,Sichtfeld,tunnel,zweiter Weg,4,104.108,79.875,4.583,0.442,0,0,0,0,0,0,0,0
+Update,Sichtfeld,vault,direkt,1,57.008,0,8.85,0.008,0,6,5,30,2,1,0,0
+Update,Sichtfeld,vault,direkt,2,57.008,10.875,3.775,0,0,1,1,10,0,0,0,0
+Update,Sichtfeld,vault,direkt,3,57.008,21.958,5.933,0.117,0,0,0,0,0,0,0,0
+Update,Sichtfeld,vault,direkt,4,57.008,38.558,9.892,0.192,0,5,0,0,0,0,0,0
+Update,Sichtfeld,vault,zweiter Weg,1,112.608,0,8.625,0.008,0,3,2,14,0,0,0,0
+Update,Sichtfeld,vault,zweiter Weg,2,112.608,13.392,5.058,0,0,1,1,13,0,0,0,0
+Update,Sichtfeld,vault,zweiter Weg,4,112.608,25.175,8.333,67.717,0,2,2,10,11,0,0,0
+Update,Sichtfeld,bahnhof,direkt,1,48.925,0,4.242,0,0,0,0,0,0,0,0,0
+Update,Sichtfeld,bahnhof,direkt,2,48.925,6.267,1.883,0,0,0,0,0,0,0,0,0
+Update,Sichtfeld,bahnhof,direkt,3,48.925,12.208,4.8,0,0,3,0,0,0,0,0,0
+Update,Sichtfeld,bahnhof,direkt,4,48.925,19.5,3.758,19.017,0,1,7,30,75,0,0,0
+Update,Sichtfeld,bahnhof,zweiter Weg,1,23.567,0,4.967,0,0,3,1,3,0,0,0,0
+Update,Sichtfeld,bahnhof,zweiter Weg,2,23.567,10.117,5.742,0,0,2,0,0,0,0,0,0
+Update,Sichtfeld,bahnhof,zweiter Weg,3,23.567,21.45,0.417,0.183,0,0,0,0,0,0,0,0
+Update,Sichtfeld,hotel,direkt,1,51.4,0,6.783,0.283,0,2,2,12,0,1,0,0
+Update,Sichtfeld,hotel,direkt,2,51.4,20.008,4.45,0,0,4,3,9,0,0,0,0
+Update,Sichtfeld,hotel,direkt,3,51.4,26.125,6.05,0,0,1,0,0,0,0,0,0
+Update,Sichtfeld,hotel,direkt,4,51.4,39.458,3.9,0.183,0,0,0,0,0,0,0,0
+Update,Sichtfeld,hotel,zweiter Weg,1,131.983,0,6.692,0.283,0,2,1,5,0,1,0,0
+Update,Sichtfeld,hotel,zweiter Weg,2,131.983,30.1,4.483,0,0,7,3,9,0,0,0,0
+Update,Sichtfeld,hotel,zweiter Weg,3,131.983,38.858,9.525,0,0,6,5,16,29,1,0,0
+Update,Sichtfeld,hotel,zweiter Weg,4,131.983,90.075,4.367,0.183,0,2,1,5,0,0,0,0
+Update,Sichtfeld,server,direkt,1,32.867,0,5.858,0,0,5,3,13,0,1,0,0
+Update,Sichtfeld,server,direkt,2,32.867,6.567,0.525,0,0,0,0,0,0,0,0,0
+Update,Sichtfeld,server,direkt,3,32.867,9.333,1.258,0,0,0,0,0,0,0,0,0
+Update,Sichtfeld,server,direkt,4,32.867,13.108,8.083,0.192,0,3,3,17,10,0,0,0
+Update,Sichtfeld,server,zweiter Weg,1,74.317,0,21.783,0,0,21,17,30,80,1,0,0
+Update,Sichtfeld,server,zweiter Weg,2,74.317,25.792,3.65,0,0,3,2,10,7,0,0,0
+Update,Sichtfeld,server,zweiter Weg,3,74.317,30.483,1.992,0,0,1,0,0,0,0,0,0
+Update,Sichtfeld,server,zweiter Weg,4,74.317,36.1,8.825,0.358,0,4,3,10,12,0,0,0
+Update,Sichtfeld,zug,direkt,1,60.033,0,10.792,0,0,13,7,23,0,1,0,0
+Update,Sichtfeld,zug,direkt,2,60.033,13.183,4.992,0,0,3,3,10,5,0,0,0
+Update,Sichtfeld,zug,direkt,3,60.033,26.308,16.875,0,0,22,7,10,22,1,0,0
+Update,Sichtfeld,zug,direkt,4,60.033,55.833,3.225,0.758,0,2,1,6,0,0,0,0
+Update,Sichtfeld,zug,zweiter Weg,1,43.525,0,8.283,0,0,9,9,30,9,1,0,0
+Update,Sichtfeld,zug,zweiter Weg,2,43.525,14.733,10.558,0,0,10,9,10,18,1,0,0
+Update,Sichtfeld,zug,zweiter Weg,3,43.525,30.983,6.783,0,0,21,7,10,39,0,0,0
+Update,Sichtfeld,zug,zweiter Weg,4,43.525,38.375,4.683,0.758,0,5,5,10,8,0,0,0
+Update,Sichtfeld,sturm,direkt,1,36.583,0,8.258,0,0,0,0,0,0,0,0,0
+Update,Sichtfeld,sturm,direkt,2,36.583,15.983,0,0,0,0,0,0,0,0,0,0
+Update,Sichtfeld,sturm,direkt,3,36.583,25.467,0.308,0,0,1,0,0,0,0,0,0
+Update,Sichtfeld,sturm,direkt,4,36.583,30.733,5.625,0.183,0,4,3,16,0,0,0,0
+Update,Sichtfeld,sturm,zweiter Weg,1,70,0,8.825,0,0,7,4,12,0,0,0,0
+Update,Sichtfeld,sturm,zweiter Weg,2,70,24.117,3.833,0,0,2,1,6,0,1,0,0
+Update,Sichtfeld,sturm,zweiter Weg,3,70,40.567,3.708,0,0,6,2,6,0,0,0,0
+Update,Sichtfeld,sturm,zweiter Weg,4,70,48.908,10.658,0.133,0,8,7,10,29,2,0,0
+Update,Sichtfeld,villa,direkt,1,39.383,0,4.65,0,0,1,1,10,0,0,0,0
+Update,Sichtfeld,villa,direkt,2,39.383,11.525,3.458,0.8,0,0,0,0,0,0,0,0
+Update,Sichtfeld,villa,direkt,3,39.383,20.983,4.45,0,0,1,0,0,0,0,0,0
+Update,Sichtfeld,villa,direkt,4,39.383,25.858,6.567,8.517,0,9,9,20,7,0,0,0
+Update,Sichtfeld,villa,zweiter Weg,1,25.692,0,6.65,0,0,6,3,11,0,1,0,0
+Update,Sichtfeld,villa,zweiter Weg,4,25.692,15.158,3.075,1.242,0,1,1,10,0,0,0,0
+Update,Fokus,tower,direkt,1,74.267,0,7.342,0,0,0,0,0,0,0,0,0
+Update,Fokus,tower,direkt,2,74.267,17.617,1.35,0.325,0,0,0,0,0,0,0,0
+Update,Fokus,tower,direkt,3,74.267,31.417,10.133,6.292,2,0,0,0,0,0,3,0
+Update,Fokus,tower,direkt,4,74.267,54.017,3.617,0.017,0,0,0,0,0,0,0,0
+Update,Fokus,tower,zweiter Weg,1,99.6,0,9.517,0,0,0,0,0,0,0,0,0
+Update,Fokus,tower,zweiter Weg,2,99.6,26.867,1.35,0.325,0,0,0,0,0,0,0,0
+Update,Fokus,tower,zweiter Weg,3,99.6,45.533,12.717,7.067,2,1,1,13,0,0,3,0
+Update,Fokus,tower,zweiter Weg,4,99.6,77.658,5.267,0.017,0,1,1,13,0,0,0,0
+Update,Fokus ohne Todesopfer,tower,direkt,1,72.467,0,7.342,0,0,0,0,0,0,0,0,0
+Update,Fokus ohne Todesopfer,tower,direkt,2,72.467,17.617,1.35,0.325,0,0,0,0,0,0,0,0
+Update,Fokus ohne Todesopfer,tower,direkt,3,72.467,31.417,9.383,4.492,2,0,0,0,0,0,2,0
+Update,Fokus ohne Todesopfer,tower,direkt,4,72.467,52.217,3.617,0.017,0,0,0,0,0,0,0,0
+Update,Fokus ohne Todesopfer,tower,zweiter Weg,1,97.8,0,9.517,0,0,0,0,0,0,0,0,0
+Update,Fokus ohne Todesopfer,tower,zweiter Weg,2,97.8,26.867,1.35,0.325,0,0,0,0,0,0,0,0
+Update,Fokus ohne Todesopfer,tower,zweiter Weg,3,97.8,45.533,11.1,5.267,2,1,1,13,0,0,2,0
+Update,Fokus ohne Todesopfer,tower,zweiter Weg,4,97.8,75.858,5.267,0.017,0,1,1,13,0,0,0,0
+Update,Glas mit Fokus,tower,direkt,1,106,0,7.342,0,0,0,0,0,0,0,0,0
+Update,Glas mit Fokus,tower,direkt,2,106,17.617,1.35,0.325,0,0,0,0,0,0,0,0
+Update,Glas mit Fokus,tower,direkt,3,106,31.417,11.708,6.675,2,4,1,9,0,0,3,0
+Update,Glas mit Fokus,tower,direkt,4,106,66.5,8.925,0.017,0,1,0,0,0,2,0,0
+Update,Glas mit Fokus,tower,zweiter Weg,1,113.483,0,9.517,0,0,0,0,0,0,0,0,0
+Update,Glas mit Fokus,tower,zweiter Weg,2,113.483,26.867,1.35,0.325,0,0,0,0,0,0,0,0
+Update,Glas mit Fokus,tower,zweiter Weg,3,113.483,45.533,16.342,6.675,2,5,4,30,6,0,3,0
+Update,Glas mit Fokus,tower,zweiter Weg,4,113.483,87.592,3.992,0.017,0,0,0,0,0,0,0,0

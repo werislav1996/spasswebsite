@@ -1,6 +1,7 @@
 // Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
 // Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
 import {FOKUS} from './fokus.js'
+import {validierungKulisse} from './einsatz-ereignis.js'
 import {validDuty} from './dienst-einsatz.js'
 import {validCrew} from './nachtfunk.js'
 import {validWorkshop} from './werkstatt-profil.js'
@@ -276,14 +277,14 @@ export function restore(raw,op=null){
    if(!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=structuredClone(initial.items[id])
   }
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
-  for(const k of ['foamAt','burnAt','exposedAt','cameraAt'])if(s[k]!=null&&(s.op||!between(s[k],0,s.t)))return null
+  for(const k of ['foamAt','burnAt','exposedAt','cameraAt','falzAt'])if(s[k]!=null&&(s.op||!between(s[k],0,s.t)))return null
   if(s.damage===undefined)s.damage={}
   if(s.marks===undefined)s.marks=[]
   if(!safeTree(s)||!shape(s,defaultState)||s.version!==2||s.mode!=='play'||s.reading!=null||s.practice||s.t<0||
     !shape(s.p,defaultState.p)||!xyz(s.p)||!between(s.p.hp,.01,100)||!between(s.p.armor,0,30)||
     !between(s.p.eye,.99,1.7)||!between(s.p.pitch,-1.48,1.48)||!between(s.p.lean,-.48,.48)||
     !shape(s.stats,defaultState.stats)||!list(s.stats.seconds,5,x=>finite(x)&&x>=0)||s.stats.seconds.length!==5||
-    !list(s.enemies,n,(e,i)=>enemy(e,i,initial))||s.enemies.length!==n||!inventory(s,initial)||!validDuty(s)||!validCrew(s)||
+    !list(s.enemies,n,(e,i)=>enemy(e,i,initial))||s.enemies.length!==n||!inventory(s,initial)||!validDuty(s)||!validierungKulisse(s)||!validCrew(s)||
     !(op?assignmentProgress(s,editions[op]):progress(s))||!surroundings(s))return null
   if(!['kills','ko','alarms','shots','hits','heads'].every(k=>integer(s.stats[k],1e9)))return null
   if(s.stats.detections!=null&&!integer(s.stats.detections,1e9))return null
@@ -294,11 +295,25 @@ export function restore(raw,op=null){
   restoreGate(s)
   if(!list(s.bolts,12,bolt)||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
      !list(s.projectiles,24,q=>xyz(q)&&[q.vx,q.vy,q.vz,q.born].every(finite)&&
-      ['grenade','bow','bottle','ashtray'].includes(q.item)))return null
+      ['grenade','bow','bottle','ashtray','nail','rivet','guardGrenade'].includes(q.item)))return null
   if(s.pose&&(!record(s.pose)||!finite(s.pose.start)||!between(s.pose.duration,.05,4)))return null
   if(s.salvo!==undefined&&!integer(s.salvo,3)||s.pose?.id==='throw'&&
      (!['grenade','bottle','ashtray'].includes(s.pose.item)||s.pose.high!==undefined&&!bool(s.pose.high)))return null
   if(s.held!==null&&(!['chair','bottle','ashtray'].includes(s.held)||!s.flags[s.heldKey]||!integer(s.durability,4)))return null
+  // Abgespeicherte Bahnen dürfen weder Teleports noch Dauerbeschleunigung erlauben.
+  const m=s.p.motion
+  if(s.w.lowerUntil!=null&&!between(s.w.lowerUntil,0,s.t+.24)||
+     s.p.sprinting!=null&&!bool(s.p.sprinting)||
+     ['recover','bumpUntil'].some(k=>s.p[k]!=null&&!between(s.p[k],0,s.t+.4)))return null
+  if(m!=null){
+   if(!record(m)||s.transit||!s.p.crouch||!between(m.start,0,s.t)||s.t-m.start>=m.duration)return null
+   if(m.kind==='dive'){
+    if(!xyz(m)||m.duration!==.68||![-1,1].includes(m.side)||!finite(m.dx)||!finite(m.dz)||
+      Math.abs(Math.hypot(m.dx,m.dz)-4)>1e-5)return null
+    const u=(s.t-m.start+1/120)/m.duration
+    if(Math.hypot(s.p.x-m.x-m.dx*u,s.p.z-m.z-m.dz*u,s.p.y-m.y-2.64*u*(1-u))>.002)return null
+   }else if(m.kind!=='slide'||m.duration!==.6||!between(m.initial,4.6,5.82)||!finite(m.a))return null
+  }
   if(s.transit){
     if(!xyz(s.transit.to)||!xyz(s.transit.from)||!finite(s.transit.start)||
       !between(s.transit.duration,.1,2)||!['vault','hook','ladder'].includes(s.transit.kind))return null

@@ -37,18 +37,22 @@ Beim Einschalten rasten zwei mechanische Kontakte ein. Die Umgebung wird gedämp
 
 [fx.js](fx.js) verwendet 96 Tropfen, 54 Abziehbilder, 240 allgemeine Partikel, 58 Hülsen und 14 Magazine in getrennten, wiederverwendeten Speichern. Die erste getroffene ruhende Fläche begrenzt die Spur. Eine Lache braucht durchgehend tragfähigen Boden auf derselben Höhe. Sie wächst über 1,42 Weltsekunden und verschwindet nach 11 Sekunden, auf Touch oder bei kleiner Auflösung nach 5 Sekunden. Die zusätzlichen Spuren kommen ausschliesslich aus der Darstellung. Wachen lesen weiterhin nur `e.stain`.
 
+## Bewegung während des Fokus
+
+Der Sprung gehört zur Weltzeit. Das Zielen bleibt auf der Eingabeuhr. Der Abflug kostet nichts. Auch mit 0 Punkten kannst du durch ein geeignetes Glasfeld hechten und in der Luft schiessen. Drückst du Fokus und Sprung zugleich vor einem verschlossenen Durchgang, bleibt die Reserve unangetastet. Ein freier Sprung gestattet das Zuschalten während des Flugs. Die konkrete Flugbahn von Falke, Locher und Nietwerk sowie die Nachweise stehen im [Gameplay-Bericht](GAMEPLAY.md).
+
 ## Gemessene Fahrten
 
 Die folgenden Werte stammen aus wiederholbaren Eingabefolgen auf **Normal**. Die Uhr läuft vom Start bis zum abschliessenden Handgriff. Die beiden Fokusreihen laden den im Lauf erzeugten Kontrollpunkt vor Etage 20 neu. Dessen bisherige Spielzeit bleibt erhalten. Die zweite Route nimmt jeweils das andere Treppenpaar und hält das Visier beim Gehen oben.
 
 | Hochhaus | Direkter Weg | Zweiter Weg | Ergebnis |
 | --- | ---: | ---: | --- |
-| Ohne Fokus | 1:09,45 | 1:34,56 | Beide Aufgänge und beide Dachwege bis zum Mast |
-| Mit Fokus | 1:14,82 | 1:38,91 | Je 3 Aktivierungen ab Lift, am Ende je 200 Punkte |
-| Mit Fokus und «Ohne Todesopfer» | 1:13,02 | 1:37,11 | Je 2 Aktivierungen, 0 Abschüsse, 0 Punkte übrig |
-| Leise über die Westseite | 2:37,0 | — | 0 Abschüsse, Griffe, Entdeckungen, Alarme und Neustarts |
+| Ohne Fokus | 1:09,70 | 1:36,14 | Beide Aufgänge und beide Dachwege bis zum Mast |
+| Mit Fokus | 1:14,27 | 1:39,60 | Je 3 Aktivierungen ab Lift, am Ende je 200 Punkte |
+| Mit Fokus und «Ohne Todesopfer» | 1:12,47 | 1:37,80 | Je 2 Aktivierungen, 0 Abschüsse, 0 Punkte übrig |
+| Leise über die Westseite | 2:37,2 | — | 0 Abschüsse, Griffe, Entdeckungen, Alarme und Neustarts |
 
-Die Fahrt dauert 3,6 Sekunden. Zwischen Kontrollpunkt und Türöffnung liegen 0,32 Sekunden, bis zum begehbaren Spalt weitere 0,55 Sekunden. Die beiden Warnschüsse gehen in den Rahmen. Für Körpertreffer sind ab dem freien Durchgang mindestens 0,9 Weltsekunden gesperrt. Bei stillstehender Figur vergingen auf Normal 1,60 Sekunden bis zum ersten Schaden. Beide Kopierer waren mit leerem Magazin ohne Schaden erreichbar. Auch der Durchbruch in der Mitte gelang. Die sechs Ausstiegsvarianten liefen mit und ohne Fokus von demselben Stand aus.
+Die Fahrt dauert 3,6 Sekunden. Zwischen Kontrollpunkt und Türöffnung liegen 0,32 Sekunden, bis zum begehbaren Spalt weitere 0,55 Sekunden. Die beiden Warnschüsse gehen in den Rahmen. Für Körpertreffer sind ab dem freien Durchgang mindestens 0,9 Weltsekunden gesperrt. Bei stillstehender Figur vergingen auf Normal 1,317 Sekunden bis zum ersten Schaden. Beide Kopierer waren mit leerem Magazin ohne Schaden erreichbar. Auch der Durchbruch in der Mitte gelang. Die sechs Ausstiegsvarianten liefen mit und ohne Fokus von demselben Stand aus.
 
 Die [Tabelle der fünf Sondereinsätze](README.md#laufzeiten-in-der-simulation) enthält beide Wege pro Karte. Der [Stufenvergleich](tests/STUFEN.md) umfasst 84 erfolgreiche Fahrten ohne Fokus. In der ersten Kampagne blieben die vier Ausgaben und Teds Ersatzweg erreichbar. Zwei separate Fahrten mit der Regel «Ohne Todesopfer» erreichten den Kiosk mit null Abschüssen. Auch die zwölf Routen der [Zweiten Schicht](ZWEITE-SCHICHT.md) liefen mit dieser Regel durch.
 
@@ -76,18 +80,18 @@ python -B -X utf8 tests/bedienung7.py
 ~~~
 
 - **Simulation.** Bei 30, 60 und 120 simulierten Bildern pro Sekunde ergaben 3,0 aktive Sekunden je 1,2 Weltsekunden und 16 MP-Schüsse. Ein vier Millisekunden kurzer Tastendruck ergab einen Schuss. Nachladen, Waffenwechsel, Bewegung, Wurf und Pfeilflug ergaben bei gleicher Weltzeit dieselben Stichproben. Der Test deckt auch die Aufladereihen, Schrot, mehrere Opfer, Sperren, Abbruch, Pause, Tod, Sicherung, Import und getrennte Bestzeiten ab.
-- **Migration.** Die Originalrouten älterer Git-Versionen erzeugten 210 Kontrollpunkte der ersten Kampagne aus neun Versionen, 210 Sondereinsatzstände aus sechs Versionen und 30 Stände der Zweiten Schicht aus `ac20615`. Alle 450 liessen sich laden und fortsetzen. Bei der ersten Prüfung lag eine Depotwand in einer alten Startposition. Nach dem Versetzen der Wand wurde die betroffene Serie vollständig wiederholt.
+- **Migration.** Die Originalrouten älterer Git-Versionen erzeugten 234 Kontrollpunkte der ersten Kampagne aus zehn Versionen, 245 Sondereinsatzstände aus sieben Versionen und 69 Stände der Zweiten Schicht. Alle 548 liessen sich laden und fortsetzen. Bei der ersten Prüfung lag eine Depotwand in einer alten Startposition. Nach dem Versetzen der Wand wurde die betroffene Serie vollständig wiederholt.
 - **Browser.** Chrome prüfte die fünf Einsätze samt Neuladen, Bericht und Neustart, alle vier Ausgaben, Teds Ersatzweg, beide Varianten der Zweiten Schicht und sechs Duelle. Der Eingabetest verwendete Tastatur und Maus über Playwright, einen simulierten Standard-Controller sowie vier gleichzeitige emulierte Berührungen. Er prüfte auch einen Tabwechsel, die Optionen und die Quer- und Hochformate 844 × 390 und 390 × 844.
 - **Grafik.** 108 Kombinationen aus neun Trefferfolgen, drei Gewaltstufen, zwei Geschwindigkeiten und zwei Grafikprofilen wurden in einer isolierten Three.js-Szene verglichen. Dazu gehören 260 aufeinanderfolgende MP-Treffer, Schrot, Schild, K. o., Arm und Bein. Die Energie und die Simulationswerte blieben je Trefferfolge identisch. Ohne Fokus ergab der tödliche Kopfkontakt auf Voll 23 Tropfen, der Körperkontakt 12 und der Kopfkontakt mit niedriger Grafik 12. Zusätzlich geprüft wurden Etagen, Wandseite, Ablauf und der Wechsel von Voll über Aus zurück auf Voll.
-- **Ton.** Die Web-Audio-Prüfung erfasste 626 Puffer und 194 Sprachzeilen in beiden Ausgabeprofilen. Beim Eintritt blieben die Sprachquelle und die mechanischen Kontakte hörbar geschaltet. Der Filter der Umgebung schloss und öffnete beim Abbruch wieder. Die Modellprüfung umfasste unter anderem 290 Abbrüche an den Lademarken.
+- **Ton.** Die Web-Audio-Prüfung erfasste 668 Puffer und 236 Sprachzeilen in beiden Ausgabeprofilen. Beim Eintritt blieben die Sprachquelle und die mechanischen Kontakte hörbar geschaltet. Der Filter der Umgebung schloss und öffnete beim Abbruch wieder. Die Modellprüfung umfasste unter anderem 290 Abbrüche an den Lademarken.
 
-Auch die 29 einzelnen Node-Prüfprogramme neben den vier Routen- und Sammelprogrammen liefen fehlerfrei. Die WebGL-Prüfung des Kontaktstreifens bestand bei 1366 × 768 und 740 × 360. Die Lesepause wurde am Schloss, am Leuchttisch und beim Nachtrag jeweils mit fliegender Granate und laufendem Nachladen geprüft. Der Test wartet jetzt auf das tatsächliche Ende der Wurfbewegung. Die letzte Kranänderung verhindert, dass eine Wache beim Absetzen in der Last stecken bleibt. Beide Hafenwege und die beiden Hubrichtungen wurden in der Simulation erneut geprüft, die Fahrt mit Spielbericht und Neustart zusätzlich in Chrome.
+Auch die 34 einzelnen Node-Prüfprogramme neben den vier Routen- und Sammelprogrammen liefen fehlerfrei. Die WebGL-Prüfung des Kontaktstreifens bestand bei 1366 × 768 und 740 × 360. Die Lesepause wurde am Schloss, am Leuchttisch und beim Nachtrag jeweils mit fliegender Granate und laufendem Nachladen geprüft. Der Test wartet jetzt auf das tatsächliche Ende der Wurfbewegung. Die letzte Kranänderung verhindert, dass eine Wache beim Absetzen in der Last stecken bleibt. Beide Hafenwege und die beiden Hubrichtungen wurden in der Simulation erneut geprüft, die Fahrt mit Spielbericht und Neustart zusätzlich in Chrome.
 
 ## Grenzen der Prüfung
 
-Die Fahrten kennen die Wege. Der Richtwert von rund fünf Minuten für einen ersten erfolgreichen Einsatz ist mit ihnen nicht belegt. Das Tramdepot ist mit früher Abkürzung besonders kurz. Ein unbeeinflusster Erstspieltest und die subjektive Beurteilung von Schwierigkeit, Mischung und Sichtbarkeit stehen aus. Die Chrome-Tests liefen lokal, die WebGL-Prüfungen mit SwiftShader. Es wurden weder physische Smartphones, Tablets und Gamepads noch Safari, Firefox, Mobil-GPUs, Lautsprecherlatenz oder echte 120-Hz-Geräte geprüft. Die [Anleitung für den Erstspieltest](SPIELTEST.md) trennt diese Messungen von den Wiederholungen in der Simulation.
+Die Fahrten kennen die Wege. Der Richtwert von rund fünf Minuten für einen ersten erfolgreichen Einsatz ist mit ihnen nicht belegt. Das Tramdepot ist mit früher Abkürzung besonders kurz. Ein unbeeinflusster Erstspieltest und die subjektive Beurteilung von Schwierigkeit, Mischung und Sichtbarkeit stehen aus. Die Chrome-Tests liefen lokal mit SwiftShader und für die zusätzlichen [Bildzeitmessungen](GAMEPLAY.md) auch auf der Radeon 740M. Es wurden weder physische Smartphones, Tablets und Gamepads noch Safari, Firefox, Mobil-GPUs, Lautsprecherlatenz oder echte 120-Hz-Geräte geprüft. Die [Anleitung für den Erstspieltest](SPIELTEST.md) trennt diese Messungen von den Wiederholungen in der Simulation.
 
-## Geänderte Dateien
+## Dateien des ursprünglichen Fokus-Updates
 
 Alle Pfade gelten ab `fehldruck/`. Zu Beginn wurde `origin/main` bei `ac20615` geprüft. Ein weiterer Abgleich mit `834ac9c` ergab für den Spielordner denselben Ausgangsstand. Die lokale Arbeitskopie mit ihren vorhandenen Änderungen blieb getrennt.
 

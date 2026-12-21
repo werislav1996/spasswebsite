@@ -1,3 +1,5 @@
+import {sprungEingabe,sonderbewegung,vaultFree,vaultPoint,landung} from './lauf.js'
+import {druckEreignisse} from './druck-ereignisse.js'
 import {wegHinweis} from './wegweiser.js'
 import {FOKUS,worldInput,focusReady,focusLeft,resetFocus} from './fokus.js'
 import {counterTarget,stopCommand} from './dienst-einsatz.js'
@@ -10,7 +12,7 @@ import {specials,additions,displayPoint,label as offer,take,gather,compatible,ro
 import {desks,optionsAt,offered,decide,endings,outcome} from './story.js'
 import {noiseAt,floorGain} from './soundscape.js'
 import {fittings,interact,driveCart} from './revier.js'
-import {prepareGate,advanceGate,moveBolts} from './environment.js'
+import {einrichtungZiele,bedieneEinrichtung,updateEinrichtung,prepareGate,advanceGate,moveBolts} from './environment.js'
 import {editions} from './extras.js'
 import {assignment,assignmentPoint,perform,pending,extraEvents,liftTravel,shunt,craneDrive} from './assignments.js'
 import {documents,found} from './spuren.js'
@@ -132,15 +134,15 @@ function putDown(s){
 }
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
- if(s.practice||s.transit?.kind==='lift')return null
+ if(s.practice||s.p.motion||s.transit?.kind==='lift')return null
  const p=s.p,a=eyes(p),dir=vec(p.yaw,p.pitch)
  let best=null,lowest=Infinity
  const choices=[]
  const prior=selection.get(s)
  function consider(key,b,text,extra,range=2.54){
   const ground=key==='loot'||key==='compact'
-  const d=len(a,b),flat=dist(p,b),near=ground&&flat<=1.55&&Math.abs(b.y-p.y)<.62
-  if((ground?flat>range||Math.abs(b.y-p.y)>.84:d>range)||Math.abs(b.y-a.y)>2.2)return
+  const d=len(a,b),flat=dist(p,b),near=ground&&flat<=1.55&&Math.abs(b.y-p.y)<(key==='loot'?1.32:.62)
+  if((ground?flat>range||Math.abs(b.y-p.y)>(key==='loot'?1.6:.84):d>range)||Math.abs(b.y-a.y)>2.2)return
   const dot=((b.x-a.x)*dir.x+(b.y-a.y)*dir.y+(b.z-a.z)*dir.z)/(d||1)
   const panel=key==='call'||key==='swap'
   const g=key==='loot'?s.enemies[extra].drop.gun:s.items[key]
@@ -174,6 +176,7 @@ export function focus(s,cycle=false){
  if(!s.duel&&!s.op&&s.stage===3)for(const [key,q] of Object.entries(documents))
   consider(key,point(q.pos),q.title+(s.flags[key]?' nochmals lesen':' lesen'),null,2.36)
  if(!s.duel&&!s.op)for(const key of optionsAt)if(offered(s,key))consider(key,point(desks[key].pos),desks[key].prompt,null,2.42)
+ if(!s.duel)for(const [key,q,label] of einrichtungZiele(s))consider(key,point(q),label,null,2.45)
  if(map)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
  if(!s.duel&&map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
  if(map&&s.items.bonus5)consider('bonus5',displayPoint(s),offer(s.w,s.items.bonus5))
@@ -218,6 +221,7 @@ function use(s,target,emit){
   action(s,'use',.32);return
  }
  if(s.op&&editions[s.op].tasks[k]){perform(s,k,emit);return}
+ if(!s.duel&&bedieneEinrichtung(s,target,emit)){action(s,'use',.3);return}
  if(s.op&&interact(s,target,emit)){action(s,'use',.35);if(k==='steam')notice(s,pos,9,true);return}
  if(offered(s,k)){
   s.mode='table';s.conversation=k;s.reply=0;resetTrigger(w)
@@ -354,6 +358,7 @@ function events(s,emit){
  staffTick(s,emit,notice,hurt)
  updateWays(s,emit)
  machinery(s,emit)
+ druckEreignisse(s,emit,notice,hurt,injure)
  if(offered(s,'dispatch')&&!f.stampHint&&p.z>49&&p.x>38&&p.x<70){
   f.stampHint=true;hint(emit,'Optional · Tour 17 vor dem Druck am Versandwagen stempeln')
  }
@@ -420,41 +425,63 @@ function locomotion(s,i,dt,emit){
  const {p,t}=s
  if(s.transit){
   const {from,to,start,duration,kind}=s.transit,u=clamp((t-start)/duration),a=u*u*(3-2*u)
+  p.sprinting=i.sprint=false
+  if(kind==='vault'&&!vaultFree(s,s.transit,u)){
+   // Eine neu belegte Landung zuerst auf der bereits zurückgelegten
+   // Bahn abfangen. Auf einem Schreibtisch gibt es keinen begehbaren Boden.
+   for(let v=u;v>=0;v=Math.max(0,v-.026)){
+    const q=vaultPoint(s.transit,v)
+    if(stand(s,q.x,from.y,q.z,.32,1.76)){
+     p.x=q.x;p.z=q.z;break
+    }
+    if(!v)break
+   }
+   s.transit=null;s.pose=null;p.ground=false;p.vy=0;p.crouch=true;landung(s,emit);return
+  }
   p.x=from.x+(to.x-from.x)*a+(kind==='hook'?Math.sin(u*Math.PI):0)
   p.z=from.z+(to.z-from.z)*(kind==='ladder'?a**3:a);p.y=from.y+(to.y-from.y)*a+(kind==='hook'?Math.sin(u*Math.PI)*2.2:kind==='vault'?Math.sin(u*Math.PI)*1.5:0)
+  if(kind==='vault')Object.assign(p,vaultPoint(s.transit,u))
   if(kind==='lift')liftTravel(s,u)
   p.ground=false;p.speed=0
-  if(u===1){s.transit=null;p.ground=true;p.vy=0}
+  if(u===1){s.transit=null;p.ground=true;p.vy=0;if(kind==='vault')landung(s,emit)}
   return
  }
+ if(sonderbewegung(s,i,dt,emit))return
  if(i.crouch&&(!p.crouch||stand(s,p.x,p.y,p.z,.32,1.76)))p.crouch=!p.crouch
  p.eye+=((p.crouch?1.01:1.65)-p.eye)*(1-Math.exp(-15*dt))
  const lateral=vec(p.yaw+Math.PI/2),straight=vec(p.yaw)
- const lean=(i.lean||0)*.47,leanAt=add({...p,y:p.y+p.eye},lateral,lean)
- p.lean+=((clear(s,{...p,y:p.y+p.eye},leanAt,0)?lean:0)-p.lean)*(1-Math.exp(-dt*13))
+ const lean=(i.lean||0)*.47,probe={...p,y:p.y+p.eye}
+ const reach=sign=>Math.max(0,wall(s,probe,{...lateral,x:sign*lateral.x,z:sign*lateral.z},.56).d-.09)
+ p.lean+=(lean-p.lean)*(1-Math.exp(-dt*13))
+ if(p.lean)p.lean=Math.sign(p.lean)*Math.min(Math.abs(p.lean),reach(Math.sign(p.lean)))
  const x=i.x||0,z=i.z||0,l=Math.max(1,Math.hypot(x,z)),r=(p.crouch?1.72:i.aim?2.03:i.sprint?5.82:3.45)/l
  if(i.jump&&p.ground&&!s.pose&&stand(s,p.x,p.y,p.z,.32,2.12)){
   const v=wall(s,{...p,y:p.y+.53},straight,1.21)
   if(v.body&&v.body.high-p.y<1.36&&!v.body.gate){
-   for(let m=1.45;m<=3.4;m+=.18){
+   for(let m=1.45;m<=3.82;m+=.15){
     const to=add(p,straight,m)
     if(Math.abs(floorAt(to.x,to.z,p.y,s)-p.y)>.36||!stand(s,to.x,p.y,to.z)||
        !clear(s,{...p,y:p.y+1.49},{...to,y:p.y+1.49}))continue
     // Die Sicherungsstrebe am Versand bleibt auch ohne Glas stehen.
     if(wall(s,{...p,y:p.y+1.29},straight,m).body?.kind==='guardBar')continue
-    s.transit={kind:'vault',from:{x:p.x,y:p.y,z:p.z},to,start:t,duration:.54};action(s,'vault',.54);return
+    const vault={kind:'vault',from:{x:p.x,y:p.y,z:p.z},to,start:t,duration:.54}
+    let free=true
+    for(let n=1;n<=40&&free;n++)free=vaultFree(s,vault,n/40)
+    if(!free)continue
+    s.transit=vault;action(s,'vault',.54);landung(s,emit);return
    }
   }
   p.vy=4.4;p.ground=false
  }
- const px=p.x,pz=p.z
+ const px=p.x,pz=p.z,falling=!p.ground&&p.vy<-3.3
  move(s,p,(straight.x*z+lateral.x*x)*r*dt,(straight.z*z+lateral.z*x)*r*dt,.32,true)
  const y=floorAt(p.x,p.z,p.y,s)
  p.vy-=14*dt;p.y+=p.vy*dt
  p.ground=p.y<=y&&p.vy<=0
- if(p.ground){p.y=y;p.vy=0}
+ if(p.ground){p.y=y;p.vy=0;if(falling)landung(s,emit)}
  const dl=Math.hypot(px-p.x,pz-p.z)
  p.speed+=(dl/dt-p.speed)*(1-Math.exp(-dt*17))
+ if(!i.sprint)p.speed=Math.min(p.speed,3.45)
  if(p.ground)p.step+=dl
  if(p.step>(i.sprint?1.94:1.48)){
   p.step=0
@@ -474,6 +501,7 @@ export function step(s,i,dt,emit=()=>{}){
   if(e.type==='save'||e.type==='extraSave')write=e
   else emit(e)
  })
+ if(s.mode==='dead'){s.p.motion=null;s.p.sprinting=false;resetTrigger(s.w)}
  if(s.mode!=='paused'&&focusLeft(s)&&!focusReady(s))resetFocus(s)
  if(write&&s.mode==='play')emit(write)
 }
@@ -532,7 +560,7 @@ function tick(s,i,dt,emit){
  s.p.yaw=angle(s.p.yaw+(i.dx||0));s.p.pitch=clamp(s.p.pitch+(i.dy||0),-1.47,1.47)
  if(!s.practice)s.stats.seconds[s.stage-1]+=dt
  if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:wegHinweis(s),duration:4.2})
- i=worldInput(s,i,dt,emit)
+ i=worldInput(s,sprungEingabe(s,i),dt,emit)
  if(!i)return
  s.t+=dt
  if(i.order)command(s,i.order,emit)
@@ -544,7 +572,9 @@ function tick(s,i,dt,emit){
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
  if(s.op==='depot')shunt(s,dt)
  if(s.op&&s.cartTarget!=null)driveCart(s,editions[s.op].cart,dt,emit)
+ if(!s.duel)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
+ i={...i}
  locomotion(s,i,dt,emit);advanceGate(s,dt,emit);events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
@@ -561,7 +591,7 @@ function tick(s,i,dt,emit){
    const target=focus(s)
    if(t<=q.until&&q.key===target?.key&&q.extra===target.extra)i={...i,use:true}
   }
-  if(i.use)use(s,focus(s),emit)
+  if(i.use&&!p.motion)use(s,focus(s),emit)
   else if(i.slot!==undefined){
    if(s.practice&&typeof i.slot==='number'){
     const id=Object.keys(GUNS)[i.slot]

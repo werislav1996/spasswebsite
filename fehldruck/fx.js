@@ -146,6 +146,11 @@ export function createFX(scene){
   const pools=[];
   const beaconLight=new T.PointLight(0xffbe5c,0,10,1.7);
   beaconLight.name='Licht des Leuchtsatzes';beaconLight.visible=false;root.add(beaconLight);
+  // Eine Leuchte für den jüngsten Mündungsblitz. Die Anzahl der Lichter
+  // ändert sich innerhalb eines Qualitätsprofils auch bei Dauerfeuer nicht.
+  const light=new T.PointLight(0xffc888,0,4.7,1.62)
+  let flashAt=-1
+  light.name='Mündungsfeuer';root.add(light)
   // Eigene Ringe sind vom Ausstoss bei einem Treffer unabhängig.
   const casings=Array.from({length:58},()=>({life:0})),magazines=Array.from({length:14},()=>({life:0}));
   let brassTip=0,magTip=0;
@@ -421,6 +426,11 @@ export function createFX(scene){
   function event(s,e,options={},emit=()=>{}) {
     if(options.mobile&&!options.low)options={...options,low:true};
     report=emit;changeInk(options.gore);
+    if(!options.flash&&!options.low&&(e.type==='hostile'||e.type==='shot'&&!e.silent&&
+      !['bow','nail','paint','rivet','air','bar','baton'].includes(e.id))){
+      const q=e.type==='hostile'?e.pos:e.origin
+      if(q&&dist(s.p,q)<18){flashAt=s.t;light.position.set(q.x,q.y,q.z)}
+    }
     if(e.type==='focusStart'){
       if(!options.motion){
         const eye=eyes(s.p);
@@ -541,6 +551,15 @@ export function createFX(scene){
         const edge=wall(s,a,{x:a.dx/speed,y:0,z:a.dz/speed},speed*h+.021);
         if(edge.body){a.dx*=-.32;a.dz*=-.32;a.turn*=-.48}
       }
+      if(!a.bounces&&(kind==='paper'||kind==='shard'||kind==='drop'||kind==='case')){
+        const drag=kind==='paper'?1.85:kind==='drop'?.79:kind==='shard'?.47:.16
+        const keep=Math.exp(-drag*h)
+        a.dx*=keep;a.dz*=keep;a.dy*=keep
+        if(kind==='paper'){
+          a.dx+=h*2.75*Math.sin(a.angle);a.dz+=h*1.73*Math.cos(a.angle)
+          a.dy+=h*1.8*Math.cos(a.angle*2)
+        }
+      }
       a.dy-=gravity*h;
       if(a.bloody&&h>0){
         const v=Math.hypot(a.dx,a.dy,a.dz)||1;
@@ -630,6 +649,18 @@ export function createFX(scene){
   }
   function missile(s,q){
     const {x,y,z,item}=q;
+    if(item==='nail'||item==='rivet'){
+      const nail=item==='nail',speed=Math.hypot(q.vx,q.vy,q.vz)||1
+      const tail=d=>({x:x-q.vx*d/speed,y:y-q.vy*d/speed,z:z-q.vz*d/speed})
+      const back=tail(nail?.15:.24)
+      line(back,q,nail?.024:.043,steelColor)
+      put(blob,x,y,z,.054,.054,.054,nail?white:brass)
+      if(focusLeft(s)&&speed>28&&s.t-q.born>.014){
+        const p=tail(.32)
+        put(dust,p.x,p.y,p.z,.052,.048,.052,grey)
+      }
+      return
+    }
     if(item==='bow') {
       const scale=.56/(Math.hypot(q.vx,q.vy,q.vz)||1);
       const tail={x:x-q.vx*scale,y:y-q.vy*scale,z:z-q.vz*scale};
@@ -638,8 +669,13 @@ export function createFX(scene){
       put(blob,x,y,z,.077,.077,.077,white);return;
     }
     const age=s.t-q.born,theta=age*9.2;
-    if(item==='grenade'){
-      const hue=Math.sin(age*17)>0||age>1.88?red:white;
+    if(item==='grenade'||item==='guardGrenade'){
+      const guard=item==='guardGrenade'
+      const hue=guard||Math.sin(age*17)>0||age>1.88?red:white;
+      if(guard){
+        put(bits,x,y+.316,z,.055,.211,.055,brass,s.p.pitch,-s.p.yaw)
+        put(blob,x,y+.176,z,.062,.062,.062,brass)
+      }
       put(blob,x,y,z,.24,.29,.24,black,theta*.6,theta);
       put(reeds,x,y,z,.252,.109,.252,hue,theta*.6,theta);
       put(bits,x,y+.155,z,.16,.054,.09,steelColor,0,theta);
@@ -740,6 +776,8 @@ export function createFX(scene){
     if(s.t<t-.02)reset();
     changeInk(options.gore);
     if(s.mode==='table'||s.mode==='lock'||s.mode==='crane')return;
+    light.visible=!options.low&&!options.flash
+    light.intensity=light.visible?2.7*clamp(1-(s.t-flashAt)/.087)**2:0
     t=s.t;optionsGore=options.gore!=='off';
     loosePaper(s);
     for(const pool of pools)pool.count=0;
@@ -787,7 +825,7 @@ export function createFX(scene){
           put(dust,x+d*Math.sin(yaw),y+f*f*.41,z+d*Math.cos(yaw),r,r,r,white,j,t)
         }
       }
-      for(let j=0;j<29;j++){
+      for(let j=0;j<(options.low?13:29);j++){
         const a=j*2.4+t*.19,r=(.45+j%9*.193)*phase,rad=(1.65+.34*Math.sin(j+t*1.26))*phase;
         put(dust,q.x+Math.sin(a)*r,q.y+.61+Math.sin(6*j+t*.75)*.871,q.z+Math.cos(a)*r,rad,rad*.92,rad,j%3?white:grey,a,j);
       }
@@ -801,7 +839,7 @@ export function createFX(scene){
     }
   }
   function reset() {
-    beaconLight.visible=false;brassTip=magTip=inkTip=0;
+    flashAt=-1;light.intensity=0;beaconLight.visible=false;brassTip=magTip=inkTip=0;
     for(const list of [particles,inkDrops,traces,decals,casings,magazines])for(const a of list)a.life=0;
     for(const batch of pools){batch.visible=false;batch.count=0;}
     impacts.clear();tears.clear();t=tip=clip=shot=0;lastCloud=-12;warningAt=-9;seed=29412;report=null;

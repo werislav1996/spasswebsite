@@ -130,7 +130,8 @@ export function createAudio() {
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
       bus.ambience=ctx.createBiquadFilter();bus.ambience.type='lowpass';bus.ambience.frequency.value=21000
       bus.ambience.connect(bus.game)
-      bus.score=gain(bus.instruments);bus.space=gain(bus.ambience);bus.foley=gain(bus.game)
+      bus.focusMusic=gain(bus.instruments);bus.focusRoom=gain(bus.ambience)
+      bus.score=gain(bus.focusMusic);bus.space=gain(bus.focusRoom);bus.foley=gain(bus.game)
       hall=reverberator(ctx,clips,bus.space)
       const cats=['mew','mrr','purr'].map(async name=>{
         const b64=globalThis.TED_SOUNDS?.[name]
@@ -178,7 +179,7 @@ export function createAudio() {
     damped=false
     if(ctx){bus.ambience.frequency.cancelScheduledValues(ctx.currentTime);bus.ambience.frequency.value=21000}
     if(ctx){bus.ear.frequency.cancelScheduledValues(ctx.currentTime);bus.ear.frequency.value=21000}
-    if(ctx)for(const g of [bus.score,bus.space,bus.foley,bus.game,bus.instruments]){
+    if(ctx)for(const g of [bus.score,bus.space,bus.foley,bus.game,bus.instruments,bus.focusMusic,bus.focusRoom]){
       g.gain.cancelScheduledValues(ctx.currentTime);g.gain.value=1
     }
   }
@@ -336,6 +337,10 @@ export function createAudio() {
     }
     if(reading(state))return false
     if(name==='whiz')return passBy(detail)
+    if(name==='shipHorn'||name==='airValve'||name==='chainRun'){
+      const horn=name==='shipHorn'
+      return !!locationSound(name,pos,horn?.74:.62,horn?78:32,horn?.88:1,8)
+    }
     if(name==='explode'&&listener){
       const a=spatial(pos,8),force=clamp((8-a.d)/7)*a.volume
       if(force>.12){
@@ -752,6 +757,10 @@ export function createAudio() {
     if(damped!==!!focusLeft(s)){
       damped=!damped
       target(bus.ambience.frequency,damped?1150:21000,damped?.035:.092)
+      // Eigene Lautstärken vor der Sprachabsenkung. Warnungen und Schritte
+      // gehen weiterhin ohne Fokusfilter über die Geräuschspur.
+      target(bus.focusMusic.gain,damped?.68:1,damped?.078:.17)
+      target(bus.focusRoom.gain,damped?.75:1,damped?.065:.13)
     }
     if(reading(s)){
       if(readAt===null){

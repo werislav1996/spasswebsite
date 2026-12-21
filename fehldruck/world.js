@@ -1,3 +1,4 @@
+import {einrichtungBild} from './world-einrichtung.js';
 import {staffWing} from './world-personal.js'
 import {serviceWing} from './world-nebenwege.js';
 import {emergency} from './nebenwege.js';
@@ -121,7 +122,7 @@ export function buildWorld(scene){
   }
   lightFittings(k,moving);
   for(const o of solids) {
-    if(windowPiece(k,o,moving))continue;
+    if(einrichtungBild(k,o,moving)||windowPiece(k,o,moving))continue;
     if(o.h>1.0&&o.y-o.h/2<5.05&&o.kind!=='gate'&&!o.gate&&!o.requires&&o.kind!=='skew')
       shade(o.x,o.y-o.h/2,o.z,o.w+.96,o.d+.91);
     wall(o);

@@ -6,15 +6,15 @@ Eine Wache, die einen Kollegen am Boden findet, ruft Hilfe, geht zum Fundort und
 
 Kritisch verwundete Wachen können einen Kameraden zum Helfen bewegen. Er läuft zum Verletzten und zieht ihn rückwärts in Richtung Deckung. Ein Treffer, eine Kante oder ein Hindernis kann den Griff lösen. Bereits ausgeschaltete Figuren werden dabei nie wieder aufgerichtet. Ein Schildträger kann sich vor einen nachrückenden Kollegen stellen. Treffer werden direkt an seiner ausgerichteten Schildfläche geprüft.
 
-Ein Treffer in den Waffenarm kann die Wache entwaffnen. Ein Treffer am anderen Arm unterbricht das Zielen. Am Bein getroffene Wachen hinken, eine angeschlagene Schulter verzögert den nächsten Schuss. Helm und Weste behalten sichtbare Dellen. Wer verwundet und auf sich gestellt ist, kann die Waffe niederlegen oder die Flucht versuchen. Fliehende verschwinden erst ausser Sicht oder in sicherer Entfernung. Bleibt der Weg versperrt, heben sie die Hände. Die Torwache und die Einsatzleitung bleiben am Posten.
+Ein Treffer in den Waffenarm kann die Wache entwaffnen. Ein wirksamer Treffer am anderen Arm unterbricht das Zielen. Ein einzelner Streifer unter neun Schadenspunkten nach dem Schutz der Weste lässt einen laufenden Angriff bestehen. Kopf, Entwaffnung, schwere Treffer und weitere Körner derselben Schrotladung bleiben wirksam. Am Bein getroffene Wachen hinken, eine angeschlagene Schulter verzögert den nächsten Schuss. Helm und Weste behalten sichtbare Dellen. Wer verwundet und auf sich gestellt ist, kann die Waffe niederlegen oder die Flucht versuchen. Fliehende verschwinden erst ausser Sicht oder in sicherer Entfernung. Bleibt der Weg versperrt, heben sie die Hände. Die Torwache und die Einsatzleitung bleiben am Posten.
 
 ## Sicherung der Räume
 
-Auf 18 hält die Streife den Empfang, während der zweite Schütze durch die Loge oder die Technik kommt. Auf 19 kann er im Gang zwischen den Regalen verschwinden. Gegenüber der Kabine auf 20 stehen ein Schild und zwei Schützen bereits hinter der geschlossenen Tür. Die ersten beiden Schüsse treffen den Rahmen. Bis 0,9 Sekunden Weltzeit nach dem begehbaren Türspalt bleibt Zeit zum Schritt hinter einen Kopierer. Wer den Funker in der Direktion unterbricht, verhindert die Verlegung der Reserve. Kommt sein Ruf durch, läuft die vorhandene Wache um das Regal zum Ostaufgang. Der Westaufgang bleibt frei von dieser Verstärkung. Die Posten am Lift zählen weiterhin nicht als Entdeckung.
+Auf 18 hält die Streife den Empfang, während der zweite Schütze durch die Loge oder die Technik kommt. Auf 19 kann er im Gang zwischen den Regalen verschwinden. Gegenüber der Kabine auf 20 stehen ein Schild und zwei Schützen bereits hinter der geschlossenen Tür. Die ersten beiden Schüsse treffen den Rahmen. Bis 0,9 Sekunden Weltzeit nach dem begehbaren Türspalt bleibt Zeit zum Schritt hinter einen Kopierer. Der Funker auf 18 meldet die tatsächlich beobachtete Route durch Loge, Technik oder über den roten Teppich. Ein bestätigter früher Alarm schickt die vorhandene Reserve zum Ostaufgang, sobald der Weg aus dem Lift frei ist. Ohne früheren Alarm lässt sich die Verlegung durch Unterbrechen des Funkspruchs in der Direktion verhindern. Der Bruch des Westfensters ist für die nahe Streife hörbar. Sie kann den Tisch durch das benachbarte Büro umgehen. Der Dachschütze sucht nach dem ersten Schuss eine zweite erreichbare Stellung. Der Westaufgang bleibt frei von dieser Verstärkung. Die Posten am Lift zählen weiterhin nicht als Entdeckung.
 
 In den fünf Sondereinsätzen und der zweiten Schicht hängen die Posten vom Raum ab. Die Gruppen im Archiv des Verlagsturms sind schon beim Eintritt in die Lobby aktiv. Erst nach der Ankunft des Lifts beginnt der Dienst auf 20 und 21. In der Druckerei stehen die Wachen in der Rotation beim Öffnen des Rolltors bereit. Entriegelt Ted das Tor aus der Ferne, sieht Martin die Posten schon vor dem Überqueren der Schwelle. Die späteren Posten folgen weiterhin den Abschnittsgrenzen. Der Dienstplan in `dienst-wege.js` umfasst 102 Sicherungsbereiche für 246 Posten auf zwölf Karten. Die vier Punkte je Bereich bezeichnen Deckung, Zugang, Austritt und Rückzug. Vor dem Aufbruch prüft die Wache den Weg auf ihrer Etage. Auch belegte Deckungen, ein laufender Rettungsgriff und der Weg eines Partners sperren den Zielplatz. Bleibt ein Durchgang blockiert, sucht sie einen Weg direkt zum Austritt oder gibt die Flanke frei.
 
-Hörst du «Ich nehme den Nebenweg!», hält der Partner die letzte bekannte Ecke. Richtungsuntertitel und Schritte folgen den beiden Figuren. Es gibt gleichzeitig höchstens eine koordinierte Flanke. Ein einzelner Scharfschütze darf unabhängig davon rückwärts ausweichen. Geräusche hinter einer Wand lenken die Suche bis zur hörbaren Seite des Hindernisses. Zurufe setzen eine freie Verbindung voraus. Beim Funk erfährt die Reserve erst nach Ende des Meldefensters von der Sichtung. Nach einer erfolglosen Suche kehren die Wachen an ihren Posten zurück.
+Hörst du «Ich nehme den Nebenweg!», hält der Partner die letzte bekannte Ecke. Richtungsuntertitel und Schritte folgen den beiden Figuren. Innerhalb von 16 Metern und bei weniger als 2,4 Metern Höhenunterschied beginnt jeweils nur eine koordinierte Flanke. Ein entfernter Trupp kann gleichzeitig seinen eigenen Zugang sichern. Eine Wache reserviert die nächste Engstelle für 0,17 Sekunden. Bei wiederholtem Warten weicht die zweite Wache seitlich aus und berechnet die Strecke neu. Ein einzelner Scharfschütze darf unabhängig davon rückwärts ausweichen. Geräusche hinter einer Wand lenken die Suche bis zur hörbaren Seite des Hindernisses. Zurufe setzen eine freie Verbindung voraus. Beim Funk erfährt die Reserve erst nach Ende des Meldefensters von der Sichtung. Nach einer erfolglosen Suche kehren die Wachen an ihren Posten zurück.
 
 | Einstellung | Leicht | Normal | Schwer |
 | --- | --- | --- | --- |
@@ -23,6 +23,31 @@ Hörst du «Ich nehme den Nebenweg!», hält der Partner die letzte bekannte Eck
 | Mindestpause nach der geplanten Flanke | keine reguläre Flanke | 2,3 s | 0,65 s |
 
 Die Werte beziehen sich auf die Weltzeit. Die Schüsse einer laufenden Salve folgen der Waffe. In Deckung senken Wachen beim Nachladen Knie, Oberkörper, Augen und Trefferfläche um bis zu 23 cm. Im Fokus läuft die Bewegung mit der Welt weiter.
+
+## Rollen und Gegenaktionen
+
+Die Dienstpläne in `dienst.js` bestimmen Ausrüstung und Spezialaufgaben. Die Waffenprofile bleiben auch bei einem Diensttausch getrennt von der aufgenommenen Beutewaffe.
+
+| Wache | Ankündigung und Wirkung | Gegenaktion |
+| --- | --- | --- |
+| Sturmtrupp | Unter dem Feuerschutz des Partners rückt eine Streife oder Sicherung in eine näher gelegene Deckung vor. | Die deckende Wache binden oder den Zielplatz besetzen. |
+| Türbrecher | Die Wache ruft und holt 0,88 Sekunden vor dem Kontakt mit der Türfüllung aus. | Ein wirksamer Treffer stoppt sie. Auftragstore bleiben gesichert. |
+| Schwerer Werksschutz | Am rechten Gurt sitzt ein messingfarbener Kasten. Ein direkter Treffer dort mit mindestens elf Schadenspunkten leert den eingelegten Gurt und erzwingt Nachladen. | Den Kasten vor der Salve oder in einer Feuerpause treffen. |
+| Grenadier | Helle Kapseln am Riemen. Bei langem Verharren kündigt der Werfer die Granate 1,08 Sekunden vor dem Wurf an. | Während des Ausholens treffen oder aus dem angekündigten Bereich zurückweichen. |
+| Spurensucher | Ein Suchspiegel am Helm kennzeichnet die Jäger. Sie können eine sichtbare Verletzungsspur bis 16 Sekunden nach dem Treffer in zwölf Metern Abstand untersuchen. | Den Fundort verlassen. Der Spurensucher erfährt nur die Lage der Spur. |
+| Einsatzleitung und Elite | Die Leitung koordiniert Posten per Zuruf. Bei Alarm kann sich die nördliche Vorhut der Villa bereits vor Druckbeginn am Portal sammeln. Beim Druck rücken zwei noch lebende Mitglieder der Elite von ihren tatsächlichen Positionen aus vor. | Funk früh unterbrechen, Ausweichzugang nutzen oder die erste Ausgabe beim Anlaufen abfangen. |
+
+`dienst-trupp.js` hält die letzte beobachtete Kante in `observe` fest. `suppress` erlaubt dort nach Sichtverlust einen angesagten Schuss, sofern Rauch oder eine vorgelagerte geschlossene Tür den Weg nicht sperren. Wer gedeckt die Richtung wechselt, täuscht die Wache. `clearLane` begrenzt gleichzeitig vorbereitete Fernangriffe auf zwei verschiedene Richtungen, auf Schwer auf drei. Schon laufende Salven behalten ihre Kadenz.
+
+Auf Normal und Schwer kommt eine Granate erst nach mindestens 3,6 Sekunden am beobachteten Ort infrage. Der Wurf muss über die Hindernisse passen. Die Wache prüft das zuletzt gesehene Ziel auf vier Meter freien Ausweg, eine Entfernung von sieben bis 15 Metern und mindestens 5,4 Meter Abstand zu Verbündeten. Der eigentliche Wirkungsradius beträgt 3,65 Meter. Nach dem Wurf folgen 17 Sekunden Pause. In die Liftkabine wird nie geworfen. Die ersten 3,5 Weltsekunden nach dem Laden sind für neue Würfe gesperrt. Bereits geworfene Granaten bleiben erhalten und gewähren mindestens 1,48 Sekunden Zeit zum Ausweichen. Für den Rückzug können schwer Verwundete einmalig knapp drei Sekunden Rauch einsetzen. Dieselbe Wolke unterbricht die Sicht beider Seiten.
+
+## Flugbahnen und Stürze
+
+`shot` richtet Falke, Locher und Nietwerk von der tatsächlichen Mündung aus. Die Geschwindigkeiten betragen 52, 69 und 45 Meter pro Weltsekunde. Erst `flyBolt` prüft das durchflogene Segment mit `aimHit` und entscheidet den Schaden in `contactHit`. Nach einer zerstörten dünnen Scheibe bleiben 84 Prozent des Schadens. Ein durchschlagender Bolzen im Papier oder Holz speichert den verbleibenden Weg in `sheet`. Nach dem ersten getroffenen Gegner endet der Flug. Andere Schusswaffen und das gewöhnliche Gegenfeuer entscheiden ihre Treffer weiterhin beim Abzug. Die Granaten des Werksschutzes besitzen einen eigenen Wurfbogen.
+
+`dienst-sturz.js` führt bis zu sechs gleichzeitige Stürze mit einzelnen Kontakten für Schuhe, Hüfte und Schultern. Die Abstände und die maximale Beugung bleiben begrenzt. Gehrichtung, Treffer und Impuls bestimmen die Anfangsbewegung. Wandkontakte bremsen senkrecht zur Wand. Ein kräftiger Stoss kann den Schwerpunkt über ein Geländer heben. Auf einer Treppe kommt die Hangabwärtsbewegung hinzu. Nach dem Auslaufen endet die Gelenkberechnung. Weitere gleichzeitige Fälle und der Korrektor verwenden die bestehende vereinfachte Bewegung. Körper sperren weder die Wege noch die Missionsziele.
+
+`dropGun` löst das ausgegebene Exemplar an der Hand. `weaponStep` prüft Flugweg und Auflage, auch wenn ein Tisch unter einer ruhenden Waffe umkippt. `actors.js` setzt das sichtbare Bodenmodell auf denselben Punkt wie der Griff und die Munitionsübernahme. Die dynamischen Kontaktschatten folgen Schritt und Sturz. Im sparsamen oder mobilen Profil werden entfernte Schatten früher ausgeblendet, die Physik bleibt gleich.
 
 ## Treffer und Druckfarbe
 
@@ -59,6 +84,8 @@ Jede Einsatzleitung kann ihren Ortsbefehl einmal auslösen. Die Warnung lässt Z
 | --- | --- |
 | `combat.js`, `dienst.js`, `dienst-taktik.js` | Sicht, Hörweite, Bewaffnung, Trefferzonen, Feuerschutz, Rückzug und Schussabgabe |
 | `dienst-wege.js` | Handgesetzte Wege, Platzreservierungen, koordinierte Flanke und Verlegung zum Dachaufgang |
+| `dienst-trupp.js` | Beobachtung, Feuerwinkel, Sperrfeuer, Tür, Positionswechsel, Granate und Rauch |
+| `dienst-sturz.js` | Begrenzte Gelenke, Auflage der Waffe, Ruhephasen und Prüfung der gespeicherten Bewegung |
 | `dienst-hilfe.js` | Untersuchung, gemeinsame Suche, Rettungsgriff, Schilddeckung, Flucht, Aufgabe und Ablenkung |
 | `dienst-einsatz.js` | `setDuel`, `runCommand`, `counterTarget`, `stopCommand` und Prüfung der gespeicherten Zustände in `validDuty` |
 | `dienst-raum.js`, `space.js`, `extras.js` | Gemeinsame Positionen für den Wagen, die Kranlast und das Gitter. Die Positionen gelten für Wachen, Spieler, Sicht und Schüsse. |
@@ -70,7 +97,7 @@ Der Simulationsschritt in `mission.js` führt nach der Waffenaktualisierung die 
 
 Der Auswurf nutzt getrennte Ringspeicher für 58 Hülsen und 14 Magazine. Nach dem Aufprall liegen sie ruhig, bis der älteste Eintrag ersetzt oder die Szene zurückgesetzt wird. Solche Spuren gehören zur Darstellung. Das Inventar und der Munitionsstand bleiben davon unabhängig.
 
-Der Spiegelpass nutzt ein gemeinsames Ziel mit 384 × 240 Pixeln. Er läuft höchstens alle 120 Millisekunden Spielzeit und nur bei sichtbarer Wasserfläche. Die Spiegelkamera schneidet die Welt unterhalb des Asphalts ab. Während des Zusatzpasses ist die Regengruppe ausgeblendet. Bei Touch-Bedienung mit grobem Zeiger und auf der niedrigen Grafikstufe bleiben Wellen und Glanz ohne weitere Weltdarstellung erhalten. Jede der 16 Scheiben folgt dem zugehörigen Schadenseintrag.
+Der Spiegelpass nutzt ein gemeinsames Ziel mit 384 × 240 Pixeln. Er läuft höchstens alle 120 Millisekunden Spielzeit und nur bei sichtbarer Wasserfläche. Die Spiegelkamera schneidet die Welt unterhalb des Asphalts ab. Während des Zusatzpasses ist die Regengruppe ausgeblendet. Bei Touch-Bedienung mit grobem Zeiger und auf der niedrigen Grafikstufe bleiben Wellen und Glanz ohne weitere Weltdarstellung erhalten. Jede der 18 Scheiben im Druckhaus folgt dem zugehörigen Schadenseintrag.
 
 ## Wiederholbare Prüfungen
 
@@ -79,6 +106,7 @@ Aus dem Ordner `fehldruck` ausführen.
 ```text
 node tests/werksschutz.mjs
 node tests/dienst-wege.mjs
+node tests/dienst-trupp.mjs
 node tests/fokus.mjs
 node tests/dienst.mjs
 node tests/dienst6.mjs
@@ -96,6 +124,8 @@ python -B -X utf8 tests/spiegelregen.py
 Die Duellprüfung lässt die sechs Manöver anlaufen und beendet jedes Gefecht über reguläre Eingaben mit der MP. In zwölf weiteren Durchgängen werden die Pulte per Benutzen und per Schuss gestoppt. Hinzu kommen unter anderem eine unterbrochene Rettung, ein beschädigter Spielstand, Lichtschranken, die fünf Spezialwaffen und die Auswurfmodelle.
 
 Der Test in `duelle.py` wählt die sechs Karten im Laufbahnmenü von Chrome aus. Er führt die Simulationsschritte mit vorgegebenen Zieleingaben aus und prüft die sichtbare Wertung und die Rückkehr zur Auswahl. Mit `--shots <Ordner>` schreibt er eine Ansicht pro Duell.
+
+`dienst-trupp.mjs` prüft die Umgehung am Westfenster, die Stellung auf dem Dach, abgebrochenen Funk, zwei lokale Flanken, gedeckte Richtungswechsel und den Villa-Einsatz. Die Flugprüfung bündelt die festen Weltzeitschritte zu 30, 60 und 120 Bildern pro Sekunde und lässt die Wache in die Flugbahn laufen oder ausweichen. Die Prüfung vergleicht gespeicherte und durchlaufende Magazin-, Verschluss- und Spannvorgänge bei fünf Waffen. Hinzu kommen der Kontrollpunkt im Holz, eine bereits geworfene Granate nach dem Laden, Gelenkgrenzen und Ruhephasen sowie der Griffpunkt auf einem kippenden Tisch. Das sind Simulationsprüfungen. Sie messen keine physischen Geräte oder menschlichen Reaktionszeiten.
 
 Die Zusatzprüfung in `dienst-wege.mjs` geht alle Sicherungsbereiche auf der jeweiligen Karte durch. Sie prüft die Erreichbarkeit des Austritts vom Zugang, einen nachträglich gesperrten Weg, die Schussstaffelung am Empfang, den unterbrochenen und den bestätigten Funkspruch sowie die tatsächliche Bewegung der Reserve. Hinzu kommen der Magazinwechsel hinter Deckung und ein gespeicherter Pfeil mit und ohne bekannte Herkunft. `physik.mjs` prüft die Gutschrift bei einem Sturz und beim Einsatz beweglicher Maschinen. `werksschutz.mjs` prüft die Körperseiten am wiederverwendeten Three.js-Modell beim Wechsel der Gewaltdarstellung.
 

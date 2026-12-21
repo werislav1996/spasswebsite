@@ -1,7 +1,7 @@
 // Reale Dienstwaffen, Schussfolgen, Beute und Gelenke mit fester Spieluhr.
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
-import {active,ai,injure,pullToCover,serviceGun,shot} from '../combat.js'
+import {active,ai,injure,pullToCover,serviceGun,shot,fly} from '../combat.js'
 import {impact} from '../environment.js'
 import {GUNS} from '../weapons.js'
 import {editions} from '../extras.js'
@@ -139,6 +139,10 @@ function hit(id,alt=false){
  Object.assign(q,{x:18.3,z:61.3,yaw:Math.PI})
  const a={type:'shot',id,alt,origin:eyes(s.p),seed:31,range:GUNS[id].range,damage:GUNS[id].damage,pellets:1,yaw:0,pitch:-.281,spread:0,silent:true}
  shot(s,a,x=>events.push(x))
+ if(id==='nail'){
+  assert.equal(e.hp,85);assert.equal(s.projectiles.length,1)
+  for(let k=0;k<10&&s.projectiles.length;k++){s.t+=dt;fly(s,dt,x=>events.push(x))}
+ }
  assert(events.some(x=>x.name===id+'Hit'))
  return {s,e,q,events}
 }
