@@ -6,13 +6,54 @@ Eine Wache, die einen Kollegen am Boden findet, ruft Hilfe, geht zum Fundort und
 
 Kritisch verwundete Wachen können einen Kameraden zum Helfen bewegen. Er läuft zum Verletzten und zieht ihn rückwärts in Richtung Deckung. Ein Treffer, eine Kante oder ein Hindernis kann den Griff lösen. Bereits ausgeschaltete Figuren werden dabei nie wieder aufgerichtet. Ein Schildträger kann sich vor einen nachrückenden Kollegen stellen. Treffer werden direkt an seiner ausgerichteten Schildfläche geprüft.
 
-Ein Treffer in den Waffenarm kann die Wache entwaffnen. Ein wirksamer Treffer am anderen Arm unterbricht das Zielen. Ein einzelner Streifer unter neun Schadenspunkten nach dem Schutz der Weste lässt einen laufenden Angriff bestehen. Kopf, Entwaffnung, schwere Treffer und weitere Körner derselben Schrotladung bleiben wirksam. Am Bein getroffene Wachen hinken, eine angeschlagene Schulter verzögert den nächsten Schuss. Helm und Weste behalten sichtbare Dellen. Wer verwundet und auf sich gestellt ist, kann die Waffe niederlegen oder die Flucht versuchen. Fliehende verschwinden erst ausser Sicht oder in sicherer Entfernung. Bleibt der Weg versperrt, heben sie die Hände. Die Torwache und die Einsatzleitung bleiben am Posten.
+Ein Treffer in den Waffenarm kann die Wache entwaffnen. Ein wirksamer Treffer am anderen Arm unterbricht das Zielen. Ein einzelner Streifer unter neun Schadenspunkten nach dem Schutz der Weste lässt einen laufenden Angriff bestehen. Kopf, Entwaffnung, schwere Treffer und weitere Körner derselben Schrotladung bleiben wirksam. Am Bein getroffene Wachen hinken, eine angeschlagene Schulter verzögert den nächsten Schuss. Helm und Weste behalten sichtbare Dellen. Wer verwundet und auf sich gestellt ist, kann die Waffe niederlegen oder die Flucht versuchen. Am Rückzugsziel oder nach einem erfolglosen Fluchtversuch heben die Wachen die Hände und bleiben an ihrem Ort. Die Torwache und die Einsatzleitung bleiben am Posten.
+
+## Posten und Ruhewege
+
+`dienstplan.js` ordnet in `schutzplan` jedem Platz der Kartenliste einen festen Schlüssel wie `tower/Studioreserve` und seine ursprüngliche Nummer `slot` zu. Die Startorte stehen in `layout.js`, `extras.js`, `world-maps.js` und `schicht-orte.js`. `auftrag` liefert Einsatzbereich, Blickpunkt, Arbeitsmittel und gegebenenfalls eine Runde. Wegpunkte enthalten x und z, optional die Wartezeit sowie ein eigenes Blickziel. Nach der letzten Station folgt der Rückweg zum Ausgangsort. Der Korrektor wartet am Lesepult in der Maschinenwarte. Seine frühere Heimatkoordinate bleibt im Speicherformat erhalten.
+
+Die zwölf Karten enthalten zusammen **222 besetzte Posten und 28 Rundgänge**. Für die Nachtschicht am HB bleiben der zweite Schalter und Teile der Unterführung frei. Im Hotel sind die beiden Verkehrswege und die Balkonfront besetzt, im Rechenzentrum die Kühlkreise und das Bandarchiv. Auf dem schmalen Zug konzentriert sich die neunköpfige Mannschaft auf die Übergänge und die Zugleitung. Im Sturm sichern die Wachen beide Seiten der Gangway. In der Villa schützt eine grössere Besetzung zusätzlich die beiden Bibliotheksflügel. Neue Partien erhalten keine Nachbesetzung.
+
+Bei der Bewegungsprobe liefen alle Streifen einer Karte gemeinsam. Die Zeitangabe ist die Rückkehr der letzten Streife nach dem ersten vollständigen Umlauf in Weltsekunden. Die Probe ruft `postenDienst` und `combat.js` bei `order` auf dem realen Grundriss auf. Kampf, Verkehrsuhren und Missionsereignisse laufen separat in den Eingabefahrten.
+
+| Ort | Posten | Runden | Letzte Rückkehr | Beobachteter Weg |
+| --- | ---: | ---: | ---: | --- |
+| Druckhaus | 25 | 4 | 64,73 s | Rollenwagen, südliches Rolltor, Treppenfuss und zurück. Weitere Runden am Nachtdesk, in der Bildredaktion und am Pressenausgang. |
+| Hochhaus | 25 | 4 | 33,88 s | Vom Negativtisch zum Rückgabewagen mit 3,7 s Halt. Hinzu kommen Technik, Personalzugang und Antennenprüfung. |
+| Tramdepot | 27 | 2 | 32,01 s | Wagenprüfung von der Werkstattseite aus und Kontrollgang am Grubenaufgang. |
+| Güterhafen | 25 | 2 | 19,20 s | Papiere am Frachtbüro vergleichen und am südlichen Poller die Leine prüfen. |
+| Posttunnel | 24 | 2 | 26,09 s | Neben R 17 am Gleis entlang und ein getrennter Rundgang zur Rohrpost. |
+| Banktresor | 24 | 2 | 42,80 s | An der Schleuse von der Südseite der Wagenbahn auf die Nordseite und zurück. Zweite Streife im Kundensaal. |
+| Zürich HB | 12 | 2 | 72,55 s | Vom Gepäckdurchgang unter der Galerie bis Gleis 2. Eine zweite Wache prüft die Perronkante. |
+| Seehotel | 13 | 2 | 69,89 s | Gästeweg und Personalgang treffen sich am Wäscheschrank vor Zimmer 107. |
+| Rechenzentrum | 12 | 2 | 81,10 s | Von der Anzeige des Nordtanks zum Leck am Südring. Im Archiv kontrolliert die zweite Wache Laufwerk 04. |
+| Güterzug 40 | 9 | 2 | 25,99 s | Vom Sortiernetz und aus dem Laderaum bis an die beiden Seiten der Kupplung. |
+| Industriehafen | 12 | 2 | 34,04 s | Kontrollgang am Kai und Deckrunde durch das Schott zum Aufgang und zurück ins Steuerhaus. |
+| Villa | 14 | 2 | 25,95 s | Separate Kontrollen am Gartenhäuschen und am Personalzugang. |
+
+Die Startpause und das Schritttempo hängen vom ursprünglichen Platz ab. Wer an einem Hindernis festläuft, sucht neu und kehrt bei längerem Stillstand nach einer Pause zum Posten zurück. In `actors.js` hängen Liste, Funkgerät oder Schlüsselbund über `handgriff` an der Hand der ruhenden Wache. Je Gerät wird eine gebackene Geometrie wiederverwendet. Ein Blick zur Fracht setzt räumliche Nähe und eine freie Linie zum Wagen voraus.
+
+### Sicht und Fortschritt
+
+Im normalen Einsatz ist `dienst.js` bei `deployed` vom Kontrollpunkt unabhängig. Jenseits von 46 m geht der ruhige Dienst weiter. Die frühere Abschaltung der Modelle bei 82 m entfällt. `actors.js` bei `spiegelbild` übernimmt für das Glas am Leuchttisch die aktuell sichtbaren Modellteile einer tatsächlich anwesenden Wache. Der Strahl von ihr zum Glas muss frei von Hindernissen und Rauch sein. Nach dem Sieg über den Korrektor bleibt das bisherige Fluchtfenster von fünf Sekunden erhalten. Anschliessend zeigen die zurückgebliebenen Wachen sichtbar ihre Aufgabe und lassen Martin zum Kiosk gehen. Die gesonderten Regeln für Übungsziele und Duelle gelten weiterhin.
+
+**Fall A, Steg zur Redaktion.** Mit `19b7547` schaltete der direkte Lauf bei 25,7917 s und (64,4148 / 5 / 17,8) unter anderem die Modelle 9, 10 und 13 ein. Augen, Brust und Beine waren bereits im vorigen Schritt frei und im Bild. Die Distanzen betrugen 11,61, 15,84 und 29,60 m. Die Schwelle in `mission.js` bleibt bei `p.x>64.4`. Im Lauf nach dem Umbau um 25,25 s waren alle drei bereits vor dem Kontrollpunkt ausgeschaltet und ihre Modelle durchgehend vorhanden. Die gesonderte Probe mit lebenden Wachen prüfte die unveränderte Auslösung bei 11,61, 15,84 und 29,61 m. Alle drei waren vorher und nachher sichtbar und angreifbar.
+
+**Fall B, Platte im Versand.** Mit `19b7547` schalteten sich um 58,6583 s bei (50,9378 / 0 / 35,3969) die Wachen 21 und 23 in 27,08 und 12,26 m Entfernung ein. Kopf und Brust lagen frei hinter der Kamera. Im neuen direkten Lauf bei 57,7417 s blieben beide Modelle am Ort. Die zusätzliche Probe liess beide Wachen leben, blickte vor dem Einrasten zu ihnen, dann weg und sofort zurück. Die Figuren in 27,08 und 12,23 m Entfernung waren ununterbrochen anwesend. Das Tor der Maschinenwarte in `layout.js` bei `gateLift` öffnet in 0,63 s. Der Korrektor passierte es in der Probe nach 1,125 s. Die Sicht aus dem Versand war vorher durch die geschlossene Warte versperrt.
+
+### Laden und Reserven
+
+Der Speicherstand enthält `schutzplan`, die lückenlose Laufzeit-ID `id`, den ursprünglichen Platz `slot` und den Postennamen `posten`. `save.js` prüft bei `enemy` und `restore` alle Zuordnungen und bei mobilen Wachen die Wegpunktnummer. Alte Stände ohne Plan behalten die vollständige historische Besetzung von insgesamt 246 Plätzen über zwölf Karten. Auch die ursprünglichen Partnerindices, Ausschaltungen und Bodenwaffen bleiben erhalten. Nur der noch unaufgetretene Korrektor an der alten Startkoordinate wird hinter das geschlossene Tor versetzt. Auf dem abgetrennten Postwagen prüft `lage` Tote und abgelegte Waffen relativ zum geprüften Wagenweg. Für lebende Wachen gilt die vergrösserte Koordinatengrenze nicht.
+
+In `dienst-wege.js` wählen `deployReserve`, `prepareVilla` und `villaReserve` vorhandene Personen anhand ihrer Postennamen aus. Die Regiewache läuft zum Ostaufgang. Der westliche Bibliotheksposten kann nach Alarm bereits das Portal erreichen. Beim Druck rücken die noch verfügbaren Wachen aus beiden Flügeln zu den Eingängen der Druckerei vor. Ausgefallene Kräfte werden nicht ersetzt.
+
+Bei der Liftfahrt in `assignments.js` prüfen `towerEvents` und `einsatzbereit` die Verfügbarkeit der bereits anwesenden Schützen. Die linke und rechte Warnung werden jeweils einmal verbraucht. Bei Betäubung, Nachladen, Entwaffnung, leerer Waffe, Rauch oder einer versperrten Schussbahn unterbleibt der jeweilige Schuss. `tests/sondereinsaetze.mjs` bei `checkExit` prüft Tod in der Kabine, Rückkehr vor die Türöffnung, erneutes Laden zwischen den beiden Warnungen, beide Kopierer und den Durchbruch mit leerem Magazin. Der erste stationäre Schaden auf Normal trat 1,317 s nach dem passierbaren Türspalt ein. Beide Kopierer waren mit und ohne Fokus unverletzt erreichbar.
 
 ## Sicherung der Räume
 
-Auf 18 hält die Streife den Empfang, während der zweite Schütze durch die Loge oder die Technik kommt. Auf 19 kann er im Gang zwischen den Regalen verschwinden. Gegenüber der Kabine auf 20 stehen ein Schild und zwei Schützen bereits hinter der geschlossenen Tür. Die ersten beiden Schüsse treffen den Rahmen. Bis 0,9 Sekunden Weltzeit nach dem begehbaren Türspalt bleibt Zeit zum Schritt hinter einen Kopierer. Der Funker auf 18 meldet die tatsächlich beobachtete Route durch Loge, Technik oder über den roten Teppich. Ein bestätigter früher Alarm schickt die vorhandene Reserve zum Ostaufgang, sobald der Weg aus dem Lift frei ist. Ohne früheren Alarm lässt sich die Verlegung durch Unterbrechen des Funkspruchs in der Direktion verhindern. Der Bruch des Westfensters ist für die nahe Streife hörbar. Sie kann den Tisch durch das benachbarte Büro umgehen. Der Dachschütze sucht nach dem ersten Schuss eine zweite erreichbare Stellung. Der Westaufgang bleibt frei von dieser Verstärkung. Die Posten am Lift zählen weiterhin nicht als Entdeckung.
+Auf 18 hält die Streife den Empfang, während der zweite Schütze durch die Loge oder die Technik kommt. Auf 19 kann er im Gang zwischen den Regalen verschwinden. Gegenüber der Kabine auf 20 stehen ein Schild und zwei Schützen bereits hinter der geschlossenen Tür. Die einsatzfähigen Schützen zielen bei freier Bahn auf den Rahmen. Bis 0,9 Sekunden Weltzeit nach dem begehbaren Türspalt bleibt Zeit zum Schritt hinter einen Kopierer. Der Funker auf 18 meldet die tatsächlich beobachtete Route durch Loge, Technik oder über den roten Teppich. Ein bestätigter früher Alarm schickt die vorhandene Reserve zum Ostaufgang, sobald der Weg aus dem Lift frei ist. Ohne früheren Alarm lässt sich die Verlegung durch Unterbrechen des Funkspruchs in der Direktion verhindern. Der Bruch des Westfensters ist für die nahe Streife hörbar. Sie kann den Tisch durch das benachbarte Büro umgehen. Der Dachschütze sucht nach dem ersten Schuss eine zweite erreichbare Stellung. Der Westaufgang bleibt frei von dieser Verstärkung. Die Posten am Lift zählen weiterhin nicht als Entdeckung.
 
-In den fünf Sondereinsätzen und der zweiten Schicht hängen die Posten vom Raum ab. Die Gruppen im Archiv des Verlagsturms sind schon beim Eintritt in die Lobby aktiv. Erst nach der Ankunft des Lifts beginnt der Dienst auf 20 und 21. In der Druckerei stehen die Wachen in der Rotation beim Öffnen des Rolltors bereit. Entriegelt Ted das Tor aus der Ferne, sieht Martin die Posten schon vor dem Überqueren der Schwelle. Die späteren Posten folgen weiterhin den Abschnittsgrenzen. Der Dienstplan in `dienst-wege.js` umfasst 102 Sicherungsbereiche für 246 Posten auf zwölf Karten. Die vier Punkte je Bereich bezeichnen Deckung, Zugang, Austritt und Rückzug. Vor dem Aufbruch prüft die Wache den Weg auf ihrer Etage. Auch belegte Deckungen, ein laufender Rettungsgriff und der Weg eines Partners sperren den Zielplatz. Bleibt ein Durchgang blockiert, sucht sie einen Weg direkt zum Austritt oder gibt die Flanke frei.
+Alle Posten stehen beim Beginn der Partie auf ihrer Karte, auch die Gruppen auf 20 und 21 und die Wachen hinter dem Rolltor in der Druckerei. Die 102 Sicherungsbereiche in `dienst-wege.js` dienen als taktische Ziele bei Alarm. Die vier Punkte je Bereich bezeichnen Deckung, Zugang, Austritt und Rückzug. Vor dem Aufbruch prüft die Wache den Weg auf ihrer Etage. Auch belegte Deckungen, ein laufender Rettungsgriff und der Weg eines Partners sperren den Zielplatz. Bleibt ein Durchgang blockiert, sucht sie einen Weg direkt zum Austritt oder gibt die Flanke frei.
 
 Hörst du «Ich nehme den Nebenweg!», hält der Partner die letzte bekannte Ecke. Richtungsuntertitel und Schritte folgen den beiden Figuren. Innerhalb von 16 Metern und bei weniger als 2,4 Metern Höhenunterschied beginnt jeweils nur eine koordinierte Flanke. Ein entfernter Trupp kann gleichzeitig seinen eigenen Zugang sichern. Eine Wache reserviert die nächste Engstelle für 0,17 Sekunden. Bei wiederholtem Warten weicht die zweite Wache seitlich aus und berechnet die Strecke neu. Ein einzelner Scharfschütze darf unabhängig davon rückwärts ausweichen. Geräusche hinter einer Wand lenken die Suche bis zur hörbaren Seite des Hindernisses. Zurufe setzen eine freie Verbindung voraus. Beim Funk erfährt die Reserve erst nach Ende des Meldefensters von der Sichtung. Nach einer erfolglosen Suche kehren die Wachen an ihren Posten zurück.
 
@@ -101,9 +142,32 @@ Der Spiegelpass nutzt ein gemeinsames Ziel mit 384 × 240 Pixeln. Er läuft höc
 
 ## Wiederholbare Prüfungen
 
+### Bewegungs- und Sichtprotokoll
+
+`tests/postenwechsel.mjs` wiederholt A und B mit lebenden Wachen, prüft das Tor und verfolgt eine Streife beim Wechsel über 46 und 82 m. Sie legte an beiden Grenzen in 49 Schritten je 0,474 m zurück. `tests/wachrunde.mjs` prüft die Wegpunkte, die Rückkehr, die Zuordnung der früheren Besetzung und ungültige Speicherfelder. `tests/spiegelregen.py` fand in Chrome mit SwiftShader 15 zur Figur passende Teile vor dem Laborglas und nach ihrem Weggang kein fremdes Spiegelbild.
+
+Aus `fehldruck` lassen sich die beiden Eingabefahrten pro Ort mit der Anwesenheitsprüfung ausführen. In PowerShell gelten die Variablen bis zum Entfernen für alle folgenden Aufrufe im selben Fenster.
+
+```powershell
+$env:POSTENPROBE='1'
+$env:SCHWELLEN='1'
+node tests/route.mjs
+node tests/route.mjs erkunden
+node tests/route.mjs einsatz
+node tests/sondereinsaetze.mjs
+node tests/zweite-schicht.mjs
+Remove-Item Env:POSTENPROBE, Env:SCHWELLEN
+```
+
+`tests/anwesenheit.mjs` vergleicht bei jedem Spielschritt Anwesenheit und Bewegung. Die Weggrenze berücksichtigt die vergangene Weltzeit, Rückstoss, Rangieren und Fallgeschwindigkeit. Auf Tram, Frachter und bewegtem Steg wird der Plattformweg abgezogen. Für bewegte Figuren werden Mitte und Ende der kurzen Strecke mit einem Radius von 23,5 cm und einer Höhe von 1,65 m geprüft. Für die Spielbewegung selbst gilt weiterhin die normale Kollision. In kritischen Zeitfenstern aktualisiert der Test das tatsächliche Three.js-Modell in jedem Schritt, sonst in jedem vierten. `sicht` trennt für Kopf, Brust und Beine die geometrisch freie Linie, die Kameraprojektion und den Rauch. Die optional gesetzte Variable `POSTENDATEI` hängt diese Daten als JSON-Zeilen an eine lokale Datei an. Die [26 überprüften Fahrten](tests/Sichtwege.csv) einschliesslich Erkundung und Einsatz ergaben keine unerklärten Auftritte, Abgänge oder Wegsprünge lebender Wachen. Die Proben erfassen die Szenenobjekte und Strahlen. Eine optische Prüfung im Browser bleibt separat erforderlich.
+
+Für die historische Reproduktion kombiniert `python -B tests/referenz.py` den Beobachter und die direkte Testfahrt automatisch mit der unveränderten Spiellogik von `19b7547`. Nur dort führt `POSTENPROBE=referenz` beim direkten Lauf die umgekehrte Erwartung für die fünf zuvor unsichtbaren Posten aus. Die alte Fahrt erfasste 9 798 Schritte, 2 547 Modellaktualisierungen und 3 175 Sichtproben. Der Schuss am Kiosk und die drei Einschläge in Laras Jalousie gehören wie bisher zur schadensfreien Inszenierung. Sie werden nicht als neue Wachposten gezählt.
+
 Aus dem Ordner `fehldruck` ausführen.
 
 ```text
+node tests/postenwechsel.mjs
+node tests/wachrunde.mjs
 node tests/werksschutz.mjs
 node tests/dienst-wege.mjs
 node tests/dienst-trupp.mjs

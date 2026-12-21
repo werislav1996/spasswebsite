@@ -1,4 +1,5 @@
 // Abschnittsgrenzen dienen der Sicherung. Zugriff und Abschluss prüfen nur den Handgriff.
+import {alterGrundriss} from './schicht-bestand.js'
 import {editions} from './extras.js'
 import {gepaeckZ} from './schicht-orte.js'
 import {angle,move,sound} from './space.js'
@@ -211,5 +212,5 @@ export function schichtFortschritt(s,m){
  if(op==='hotel'&&(!!f.cabinRide!==!!f.hotelLift||!!f.hotelLift!==(stage>=2)))return false
  if(f.bandBereit&&(op!=='server'||stage!==4))return false
  if(op==='server')f.kaltA=f.kaltB=true
- return true
+ return alterGrundriss(s)
 }

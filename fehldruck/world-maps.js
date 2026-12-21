@@ -38,7 +38,9 @@ export function tunnel(plan){
  for(const x of [12,34]){
   shelf(x,0,58,1.8,11);shelf(x,0,71,1.8,5)
  }
- for(const [x,z,w,d] of [[23,64,6,2],[7,66,3,2],[32,52,4,2],[41,60,4,3],[10,46,5,2],[23,53,3.4,3]])cover(x,0,z,w,d)
+ block('sortiertisch',23,0,64,6,1.15,2,'wood')
+ block('postfachleiste',23,1.15,63.22,5.67,.59,.298,'wood')
+ for(const [x,z,w,d] of [[7,66,3,2],[32,52,4,2],[41,60,4,3],[10,46,5,2],[23,53,3.4,3]])cover(x,0,z,w,d)
  for(const [x,z] of [[5,58],[17,62],[26,56],[38,67],[18,26],[38,32],[57,25],[91,9],[59,64],[85,67],[72,48]])block('mailCart',x,0,z,2.2,1.57,3.4)
  supply('ammo1',29,0,69);supply('med1',16,0,50)
  for(const [x,z] of [[14,13],[33,25]])block('mailVan',x,0,z,4.2,3.26,15)
@@ -47,7 +49,7 @@ export function tunnel(plan){
   [20.5,50],[20.5,15],[37.5,15],[37.5,19],[50,19],[50,5],[94,5],[94,26],[105,26],[105,76],[76.5,76]
  ])
  sign('R 17   /   FAHRSCHACHT',105,3.25,39.65,6,.68,P)
- sign('ENDSTATION  /  R 17',75,3.36,79.67,8.55,1.05,P)
+ sign('ENDSTATION',81,2.34,79.67,5.88,.94,P)
  supply('ammo2',27,0,8);supply('med2',42,0,11)
  ramps.push([54,58,10,28,'z',0,5],[96,100,36,53,'z',5,0])
  decks.push([54,100,28,36,5])
@@ -93,12 +95,13 @@ export function vault(plan){
  for(const [x,z] of [[15,67],[33,67],[15,79],[33,79],[8,16],[38,7],[56,16],[74,8],[93,18],[62,36],[92,36],[62,59],[92,59],[62,76],[92,76]])block('column',x,0,z,1.95,12,1.95)
  block('deposit',23,0,78.8,9.6,2.85,1)
  sign('←   EINGANG R 17    /    LOGE   →',23,1.87,79.43,4.96,.54,0)
- desk(23,0,72,9,2);desk(40,0,79,6,1.8)
+ desk(23,0,72,9,2,'kasse');desk(40,0,79,6,1.8,'personal')
+ block('personal',21.13,.91,71.27,4.55,.96,.124)
  block('deposit',7,0,70,2.1,3.36,8)
  sign('KAPSELSTELLE   /   R 17',24,5.23,85.62,12,1.4,P)
  supply('ammo1',38,0,66);supply('med1',12,0,66)
  for(const x of [13,30,40])for(const z of [34,48])block('deposit',x,0,z,2.92,3.4,9.6)
- for(const [x,z] of [[21,46],[21,31],[6,47],[46,38]])desk(x,0,z,5,1.8)
+ for(const [x,z] of [[21,46],[21,31],[6,47],[46,38]])desk(x,0,z,5,1.8,'kontobuch')
  transport(m,'duplicate','Doppelbuch abfangen','Doppelbuch an dich nehmen','BUCH 17',1.49,[
   [25.5,51],[25.5,20.8],[80,20.8],[80,32],[77,32],[77,57],[65,57],[65,64],[77,64],[77,66.58]
  ])
@@ -109,7 +112,10 @@ export function vault(plan){
  supply('ammo3',54,0,7);supply('med3',57,0,7)
  for(const z of [43,53,66])for(const x of [66,88])block('banquette',x,0,z,9,1.28,1.68,'wood')
  for(const x of [72,82])block('teller',x,0,72,8,1.58,3,'wood')
- desk(95,0,48,7,1.8);desk(59,0,56,7,1.8)
+ for(const [x,z] of [[95,48],[59,56]]){
+  desk(x,0,z,7,1.8,'beratung')
+  block('diskret',x,.91,z-.73,6.81,1.13,.128,'wood')
+ }
  task('publish',77,0,69,'Kundensaal · Dokumentenkamera','Doppelbuch unter die Kamera legen','KAMERA',P)
  return m
 }

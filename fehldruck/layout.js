@@ -33,7 +33,7 @@ export const solids = [];
 export const rails = [
   [24,6,29.85,6,5],[32.35,6,33,6,5],[29.85,4,29.85,6,5],[32.35,4,32.35,6,5],[24,10,29,10,5],[29,10,29,19.92,5],[33,6,33,16,5],
   [33,16,40,16,5],[42,16,64,16,5],[29,20,29.88,20,5],[32.3,20,64,20,5],
-  [47,36,64,36,5],[47,40,51,40,5],[53.4,40,64,40,5],[33,26,33,30,1]
+  [47,36,51.9,36,5],[57,36,64,36,5],[47,40,51,40,5],[53.4,40,64,40,5],[33,26,33,30,1]
 ];
 const cut = v=>Math.max(0,Math.min(1,v));
 const ease = v=>cut(v)**2*(3-2*cut(v));
@@ -76,6 +76,7 @@ export function printedCopy(t,index){
 }
 // Sichtlinie, Körperkollision und Darstellung benutzen beim Öffnen dieselbe Uhr.
 export function gateLift(s,name) {
+  if(name==='swap')return s.flags.swap?ease((s.t-(s.bossAt??-3))/.63):0;
   if(name==='dispatch'){
     if(Number.isFinite(s.dispatchLift))return cut(s.dispatchLift);
     if(!s.flags.swap)return 1;
@@ -102,12 +103,15 @@ export const ramps = [
 ];
 export const decks = [
   [28,33.7,.4,4,5], [29.85,32.35,4,6,5], [24,33,6,10,5], [29,33,10,16,5], [29,64,16,20,5], [28,33,26,30,1],
-  [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5],
+  [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5], [51.9,57,32,36,5],
 ];
 export function floorAt(x,z,y=0,s) {
   if(s?.op){
     const map=editions[s.op];
-    if(s.op==='zug'&&s.flags?.wagenAb&&z>82&&z<82+(s.wagenWeg||0))return -50
+    if(s.op==='zug'&&s.flags?.wagenAb&&z>82){
+      const versatz=s.wagenWeg||0
+      return x>=0&&x<=map.width&&z>=82+versatz&&z<=map.depth+versatz?0:-50
+    }
     if(s.op==='sturm'&&x>33&&x<42&&y>=4.36&&Math.abs(z-12-(s.stegVersatz||0))<=2)return 5
     if(x<0||x>map.width||z<0||z>map.depth)return -50;
     // Die obere Kabine füllt nur die Lücke auf Etage 20. Darüber liegt
@@ -305,6 +309,12 @@ prop('locker','metal',70,32.79,7,2.2,.91,5); prop('locker','metal',76,44.85,8.4,
 prop('cart','metal',78,41,2.65,.93,1.3,5); desk(89.5,39,1.18,4.3,5,'desk');
 prop('archive','wood',71,38,1.1,2.41,4.4,5);
 
+// Geschlossene Maschinenwarte über Turm 02. Der Zugang liegt an der
+// Nordkante der Versandgalerie. Seitliche Brüstungen enden am Mauerwerk.
+south(32,36,51.9,5,5,'plaster',.2);south(32,36,57,5,5,'plaster',.2);
+east(51.9,52.8,36,5,5,'plaster',.2);east(55.7,57,36,5,5,'plaster',.2);
+door(east,52.8,55.7,36,5,2.72,5,'swap');
+prop('console','metal',54.42,32.78,2.39,1.1,.9,5);
 // Versand und Falzwerk. Hauptdurchlass bei Z 52–57, technische Galerie darüber.
 prop('belt','metal',76.7,50,22.8,.82,1.8);
 prop('bundleA','paper',77,50,3.13,1.71,1.77,.82,'conveyor');

@@ -1,5 +1,6 @@
 // Zweite Schicht • Die Werkpläne beziehen sich auf denselben Nullpunkt wie
 // die bewegten Kulissen. Jede Position ist eine begehbare Weltkoordinate.
+import {ausbau} from './schicht-ausbau.js'
 const P=Math.PI,R=P/2
 // Der einfahrende Pendelzug endet vor dem Kopfbahnsteig. Die Lichtschranke
 // kann die Fahrzeit anhalten. Sicht, Kollisionsprüfung und Darstellung teilen sie.
@@ -41,6 +42,7 @@ function werk(m,wiring,valve,cart,lights,paper,resources,display){
   m.supply('ammo'+(i+1),x,y,z);m.supply('med'+(i+1),x+1.78,y,z)
  }
  m.desk(display[0],display[1],display[2],3.8,1.62)
+ ausbau(m)
  m.breakables=m.solids.filter(b=>b.damageId)
  m.lamps=m.breakables.filter(b=>b.kind==='lamp')
  return m
@@ -81,7 +83,7 @@ function bahnhof(plan){
  m.block('faecher',13,5,30,9,2.65,1.5)
  wand(m,60,0,0,21,16,5,'emilWeg');m.wall(21,0,55,.46,10)
  m.cover(28.5,0,13,5.6,2);m.cover(42,0,14,4,2);m.cover(13,0,19,5,2)
- m.sign('DIENSTWEG',16,3.87,60.21,4.2,.58);m.sign('GEPÄCK  ←',26.8,2.43,65.31,5.5,.75);m.sign('↓  GLEIS  2',42,7.65,24.95,4,.61)
+ m.sign('DIENSTWEG',16,3.87,60.21,4.2,.58);m.sign('GEPÄCK  ←',27.21,2.53,65.31,4.66,.58);m.sign('↓  GLEIS  2',42,7.65,24.95,4,.61)
  return werk(m,[[23,65.38,0,0,'HALLE'],[20.6,54,-R,1,'GEPÄCK']],[30,1.19,65.4,0],[37,58,-3,0],
  [[26,0,60],[12,0,54],[20,5,28],[42,5,27],[39,0,11],[9,0,11]],[[8,0,44],[47,0,58],[26,0,28]],
  [[5,0,53],[26,5,31],[46,0,5]],[19,0,69])
@@ -217,12 +219,14 @@ function sturm(plan){
  m.block('laufsteg',37.5,4.76,12,9,.24,4,'metal',{dynamic:'schicht',planke:1,floor:true})
  for(const z of [10,14])m.block('reling',37.5,5,z,9,1.07,.126,'metal',{dynamic:'schicht',planke:1})
  m.rails.push([28,10,33,10,5],[28,10,28,14,5],[42,6,42,10,5],[42,14,42,68,5],[42,68,67,68,5],[67,68,67,6,5],[67,6,42,6,5])
- m.sign('NOT-AUS  →',56,7.27,23.38,4,.7,P);m.sign('RÜCKLAUF  ↑',56,8.14,50.7,4,.62,P)
- for(const [x,z] of [[49,20],[60,28],[48,36],[60,46]])m.block('container',x,5,z,7,3.34,9)
+ m.sign('NOT-AUS  →',60,7.39,23.43,3.69,.54,P);m.sign('RÜCKLAUF  ↑',56,8.14,50.7,4,.62,P)
+ for(const [x,z] of [[49,20],[60,28],[60,46]])m.block('container',x,5,z,7,3.34,9)
  wand(m,51,5,46,65,56,5)
  for(const x of [46,65])m.wall(x,5,59,.4,16,4.17)
- m.wall(55,5,67,18,.4,4.17)
- m.sign('KAI  3   •   FÄHREN',8,2.31,62.35,8,.75);m.sign('M S   M Ö W E',55,8.72,50.73,7,.87,P)
+ m.wall(55,5,67,18,.4,1.38)
+ m.wall(55,8.24,67,18,.4,.93)
+ for(const [x,w] of [[46.35,.7],[51.5,.4],[56.5,.4],[62.65,2.7]])m.wall(x,6.38,67,w,.4,1.86)
+ m.sign('KAI  3   •   FÄHREN',8,2.41,62.35,6.95,.6);m.sign('M S   M Ö W E',55,8.72,50.73,7,.87,P)
  return werk(m,[[6,62.45,0,0,'WEST'],[13,61.53,P,1,'KRAN']],[12,1.19,62.45,0],[24,46,3,0],
  [[13,0,49],[17,0,27],[31,0,9],[55,5,13],[57,5,38],[55,5,59]],[[16,0,52],[12,0,22],[54,5,31]],
  [[6,0,35],[25,0,14],[61,5,40]],[15,0,65])
@@ -252,12 +256,13 @@ function villa(plan){
  wand(m,24,0,30,41,34,4);wand(m,24,0,41,64,51,4)
  m.wall(46,0,7,.54,6);m.wall(46,0,16,.54,6);m.wall(39,0,19,14,.52)
  m.wall(38,0,7,.44,6);m.wall(38,0,16,.44,6);m.wall(19,0,12,.46,17)
- m.block('piano',9,0,9,6,1.61,4.62,'wood')
+ m.block('piano',9,.95,9,6,.66,4.62,'wood')
+ for(const j of [-1,1])for(const q of [-1,1])m.block('klavierbein',9+j*2.35,0,9+q*1.68,.32,.95,.32,'wood')
  for(const [x,z] of [[24,6],[23,20],[6,28],[36,16],[55,20],[42,44]])m.shelf(x,0,z,7.3,1.4)
  m.sign('ARCHIV  •  SATZ',47,3.92,48.32,5,.61)
  for(const [x,z] of [[17,53],[44,56],[53,50],[24,46]])m.block('planter',x,0,z,7,1.26,2.5)
  for(const [x,z] of [[39,32],[51,39],[57,29]])m.block('presse',x,0,z,5,2.78,3.74)
- m.sign('ARCHIV',37.71,3.55,11.5,3,.56,-R);m.sign('VILLA   •   MORGENROT',32,2.19,55.35,8,.78)
+ m.sign('ARCHIV',37.71,3.55,11.5,3,.56,-R);m.sign('VILLA   •   MORGENROT',34,2.19,55.42,6.73,.65)
  return werk(m,[[28,55.42,0,0,'GARTEN'],[18.6,8,-R,1,'FLÜGEL']],[29.56,1.19,23,-R],[16,23,-3,0],
  [[21,0,49],[11,0,13],[23,0,17],[50,0,9],[48,0,30],[37,0,39]],[[8,0,19],[33,0,13],[56,0,42]],
  [[20,0,42],[23,0,15],[40,0,7]],[48,0,54])

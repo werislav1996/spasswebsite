@@ -3,6 +3,8 @@
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {lens,ease,progress} from './world-night.js'
 import {gepaeckZ,pendelZ,fluchtwegeHB} from './schicht-orte.js'
+import {moebel,ortsbild} from './schicht-bild.js'
+import {laeufer} from './schicht-ausbau.js'
 import {gast} from './publikum.js'
 import {gateLift} from './layout.js'
 import {bahnfahrt,tunnelBand} from './soundscape.js'
@@ -18,6 +20,7 @@ function licht(k,x,y,z,w){
  k.box(x,y-.12,z,w-.18,.05,.42,0xffedc7,12)
 }
 export function shiftPiece(k,b,moving,m){
+ if(b.kind==='klavierbein'||moebel(k,b,moving,m))return true
  const {x,y,z,w,d,h,kind}=b,{box,cyl,halo,sign,wire,begin,end,shade,flat,ell}=k
  const lo=y-h/2,hi=y+h/2,[coat,trim]=palette[m.id],wide=w>d
  if(kind==='ablage'){
@@ -176,9 +179,18 @@ export function shiftPiece(k,b,moving,m){
   }
  }else if(kind==='lit'){
   shade(x,lo,z,w+.56,d+.67);box(x,lo+.35,z,w,.52,d,walnut,14);box(x,lo+.75,z,w-.17,.38,d-.12,paper)
-  box(x,hi-.12,z+.53,w-.16,.24,d-.98,ox,17)
-  for(const j of [-1,1])ell(x+j*1.16,hi-.055,z-1,1.62,.37,.82,white)
-  box(x,hi,z+.27,w-.12,.067,.14,gold)
+  if(x===28){
+   // Der Zimmerservice hat den Bezug schon abgezogen. Die Längsnähte
+   // und die zusammengerollte Decke bleiben auf der Matratze sichtbar.
+   box(x,hi-.12,z,w-.16,.24,d-.12,0xb1b5ad,17)
+   for(let i=-5;i<=5;i++)box(x+.4*i,hi+.004,z,.022,.013,d-.19,steel)
+   cyl(x-1.22,hi+.21,z+1.08,.44,1.93,.44,white,17,0,0,R)
+  }else{
+   const frisch=x===24
+   box(x,hi-.12,z+.53,w-.16,.24,d-.98,frisch?paper:ox,17)
+   for(const j of [-1,1])ell(x+j*1.16,hi-.055,z-1,1.62,.37,.82,white)
+   box(x,hi,z+(frisch?1.21:.27),w-.12,.067,frisch?.57:.14,frisch?green:gold)
+  }
  }else if(kind==='rack'){
   box(x,y,z,w,h,d,black,6)
   for(const dir of [-1,1]){
@@ -372,7 +384,7 @@ function hotel(k,m,moving){
  const {box,wire,cyl,flat,sign,ell,begin,end}=k
  see(k,95,.2)
  box(24,-.18,27,48,.36,54,0xe3d1a9,3)
- for(const [x,y,z,w,d] of [[24,0,23,8,36],[25,5,12,6,16],[14,5,16,23,4],[24,5,35,39,4],[24,5,46,42,3]]){
+ for(const [x,y,z,w,d] of laeufer.hotel){
   flat(x,y+.019,z,w,d,ox,17)
   for(const j of [-1,1])flat(x+j*(w/2-.19),y+.024,z,.085,d,gold)
  }
@@ -404,7 +416,7 @@ function hotel(k,m,moving){
  box(6,7.68,26,.56,.46,.86,charcoal)
  cyl(6,7.69,26.51,.31,.33,.31,black,0,R)
  cyl(6,7.69,26.69,.21,.027,.21,red,12,R)
- sign('KAMERA  •  107',6,7.27,26.52,2.43,.39,0,paper,ox)
+ sign('KAMERA  •  107',6.29,7.65,26,.74,.16,R,paper,ox)
  sign('↑  DACH',41.5,8.56,25.33,3,.55,P,paper,ox)
  sign('↑  DACH',5,8.56,50.72,3,.55,0,paper,ox)
  // Geschosshoch verglaste Loggia und mitfahrender Kabinenspiegel.
@@ -461,7 +473,9 @@ function server(k,m,moving){
    wire(x,3.79,z,x,7.22,z,.33,steel)
    wire(x,7.22,z,x<31?26:37,7.22,z,.32,blue)
   }
-  sign('WASSER   /   '+(i?'B':'A'),31,3.36,z+1.3,5.2,.81,0,black,petrol)
+  for(const x of [29,33])wire(x,4.41,z,x,4.41,z+1.24,.096,steel)
+  box(31,4.41,z+1.26,4.44,.6,.12,blue)
+  sign(i?'RING  B   /   3 BAR':'RING  A   /   6 BAR',31,4.41,z+1.34,4.38,.54,0,paper,blue)
  }
  const emergency=begin()
  for(const x of [4,22,41,59])for(let z=4;z<63;z+=5)box(x,.31,z,.09,.09,1.93,red,12)
@@ -485,7 +499,7 @@ function server(k,m,moving){
  for(const x of [54.92,60.08])box(x,6.69,3.51,.26,3.4,2.8,charcoal)
  box(57.5,8.54,3.55,5.44,.46,2.86,black)
  box(57.5,6.69,3.16,5.24,3.42,.23,steel)
- sign('VERLAD   •   2',57.5,6.86,3.3,3.57,.61,0,black,gold)
+ sign('↑   2',57.5,6.84,3.3,1.23,.45,0,black,gold)
  const fluegel=[]
  for(const side of [-1,1]){
   const leaf=begin(57.5,5,4.48)
@@ -628,8 +642,8 @@ function sturm(k,m,moving){
   for(let n=-8;n<25;n+=2)wire(x+n,15,z,x+n+2,17,z,.23,brass,'beam')
   wire(x-7,17,z,x,22,z,.17,black);wire(x,22,z,x+23,17,z,.17,black);box(x,19,z,.5,6,.51,gold)
   box(x-6,14.41,z,3.7,3,2.61,slate)
-  for(const j of [-1,1])wire(x+22,15,z+j*.44,x+22,8,z+j*.44,.091,black)
-  box(x+22,7.9,z,1.62,1.05,1.39,gold,11)
+  for(const j of [-1,1])wire(x+22,15,z+j*.44,x+22,z===57?11.13:8,z+j*.44,.091,black)
+  box(x+22,z===57?11.03:7.9,z,1.62,1.05,1.39,gold,11)
   end();moving.push(s=>crane.rotation.y=.08*Math.sin(s.t*.53)+(z===14?-1:1)*progress(s,z===14?'ketteB':'ketteA',3.6)*.81)
  }
  for(let i=0;i<7;i++){
@@ -684,7 +698,7 @@ function villa(k,m,moving){
   box(x,6.44,z,w,.29,d,0x997452,14)
   for(let i=1;i<w;i+=4)box(x-w/2+i,6.03,z,.37,.67,d,walnut,14)
  }
- flat(15,.022,16,20,30,ox,17)
+ for(const [x,y,z,w,d] of laeufer.villa)flat(x,y+.022,z,w,d,ox,17)
  for(const x of [5.42,24.58])flat(x,.026,16,.097,30,gold)
  for(const x of [4,14,25,37,51,60]){
   const z=x<30?34.4:47.46
@@ -728,5 +742,6 @@ function villa(k,m,moving){
  return (camera,s,u,o)=>lauf(k,camera,[36,3.66,39],[40,2.95,37],[39,1.62,34.72],u,o)
 }
 export function shiftSet(k,m,moving){
+ ortsbild(k,m)
  return {bahnhof,hotel,server,zug,sturm,villa}[m.id](k,m,moving)
 }

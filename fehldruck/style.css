@@ -384,3 +384,8 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 .touch #bubble.ruf b{font:700 12px/1.2 Text}
 @media(orientation:landscape) and (max-height:500px){.touch #bubble{left:44%;bottom:3%;max-width:34vw}.touch:has(#touch.mirrored) #bubble{left:56%}}
 .testwahl{display:flex;gap:4px;flex-wrap:wrap}.testwahl button{font-size:15px;flex:1}.testwahl [aria-pressed=true]{background:var(--mint);color:var(--ink)}
+
+#dragMouse{pointer-events:auto;position:absolute;bottom:calc(var(--safe) + 5.2em);left:50%;transform:translateX(-50%);z-index:4;background:var(--mint);color:var(--ink);font-size:clamp(12px,1.3vw,16px);max-width:80vw}
+#game.touch #dragMouse{display:none}
+#dragPref{margin:.62em 0;font-size:17px}
+#dragPref[aria-pressed=true]{background:var(--mint);color:var(--ink)}

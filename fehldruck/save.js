@@ -1,5 +1,6 @@
 // Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
 // Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
+import {auftrag} from './dienstplan.js'
 import {FOKUS} from './fokus.js'
 import {validierungKulisse} from './einsatz-ereignis.js'
 import {validDuty} from './dienst-einsatz.js'
@@ -25,6 +26,13 @@ const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
 const xyz=p=>record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&between(p.z,-5,95)
+// Das Schichtmodul prüft den Weg zusätzlich gegen Trennzeit und Beschleunigung.
+// Nur der abgetrennte Postwagen trägt Tote und abgelegte Waffen über z=95.
+function lage(s,e,p){
+  return xyz(p)||s.op==='zug'&&s.flags?.wagenAb===true&&between(s.wagenWeg,0,46)&&
+    (p===e.drop||e.hp===0&&!e.ko&&e.state==='dead')&&record(p)&&between(p.x,0,12)&&between(p.y,-.5,5.5)&&
+    between(p.z,82+s.wagenWeg-1e-6,90+s.wagenWeg+1e-6)
+}
 function bolt(p){
   if(!xyz(p))return false
   const n=[p.nx,p.ny,p.nz]
@@ -93,7 +101,7 @@ function inventory(s,initial){
       if(id!=='pistol'||e.drop||taken.has(e.id))stock.push(id)
     }
     if(e.drop){
-      if(!e.disarmed||!xyz(e.drop)||e.drop.exchanged!=null&&!bool(e.drop.exchanged)||!gun(e.drop.gun))return false
+      if(!e.disarmed||!lage(s,e,e.drop)||e.drop.exchanged!=null&&!bool(e.drop.exchanged)||!gun(e.drop.gun))return false
       guns.push(e.drop.gun.id)
     }
   }
@@ -114,15 +122,19 @@ function inventory(s,initial){
       Object.hasOwn(GUNS,e.id)&&typeof e.action==='string')
 }
 const states=['patrol','suspect','inspect','report','combat','search','return','ko','dead','flee']
-function enemy(e,i,initial){
+function enemy(e,i,initial,s){
   const spawn=initial.enemies[i]
-  if(!shape(e,spawn)||!xyz(e)||e.kind!==spawn.kind||(e.group!==spawn.group&&!(initial.op==='depot'&&spawn.trigger==='signal'&&e.group===3))||e.id!==i||
+  if(!spawn||!record(e)||e.slot!==spawn.slot||e.posten!==spawn.posten)return false
+  const weg=auftrag(initial,spawn)[4]
+  if(e.halt!=null&&(!weg||!integer(e.halt,weg.length))||
+    e.wartet!=null&&!finite(e.wartet)||e.kehre!=null&&!finite(e.kehre))return false
+  if(!shape(e,spawn)||!lage(s,e,e)||e.kind!==spawn.kind||(e.group!==spawn.group&&!(initial.op==='depot'&&spawn.trigger==='signal'&&e.group===3))||e.id!==i||
      !states.includes(e.state)||!between(e.hp,0,spawn.hp)||!xyz(e.home)||
      !['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
   const other=q=>integer(q,initial.enemies.length-1)
   if(e.fetch!=null&&(!other(e.fetch.from)||!finite(e.fetch.until)||e.fetch.grab!=null&&!finite(e.fetch.grab))||
      e.support!=null&&(!other(e.support.id)||!xyz(e.support)||!finite(e.support.until))||
-     e.stain!=null&&(!xyz(e.stain)||!finite(e.stain.at)||e.stain.found!=null&&!bool(e.stain.found))||
+     e.stain!=null&&(!lage(s,e,e.stain)||!finite(e.stain.at)||e.stain.found!=null&&!bool(e.stain.found))||
      e.vest!=null&&!between(e.vest,0,80)||e.legacyDrop!=null&&(!bool(e.legacyDrop)||!e.disarmed)||
      e.fallStyle!=null&&!['side','knees','back','slide','grip'].includes(e.fallStyle))return false
   if((e.hp===0)!==['dead','ko'].includes(e.state))return false
@@ -268,7 +280,22 @@ export function restore(raw,op=null){
   if(s.duel||s.duelId!=null||s.personal!=null&&(!record(s.personal)||!Object.entries(s.personal).every(([id,q])=>
      Object.hasOwn(GUNS,id)&&record(q)&&Object.keys(q).length===3&&['hits','kills','heads'].every(k=>integer(q[k],1e9)))))return null
   if(![4,5].includes(s.armory)||s.reachAt!==undefined&&!between(s.reachAt,0,s.t))return null
-  const initial=op||s.armory===4?newGame(false,op):defaultState,n=initial.enemies.length
+  // v2 bis 19b7547 speicherte nur die Arrayposition. Die komplette Liste
+  // bleibt erhalten, einschliesslich Partnern, Funk, Beute und Gruppen.
+  const alt=!Object.hasOwn(s,'schutzplan')
+  if(alt)s.schutzplan=1
+  if(![1,2].includes(s.schutzplan))return null
+  const initial=op||s.armory===4||s.schutzplan===1?newGame(false,op,s.schutzplan):defaultState,n=initial.enemies.length
+  if(alt){
+   if(!Array.isArray(s.enemies)||s.enemies.length!==n)return null
+   for(const [i,e] of s.enemies.entries()){
+    if(!record(e)||e.slot!==undefined||e.posten!==undefined)return null
+    e.slot=initial.enemies[i].slot;e.posten=initial.enemies[i].posten
+    if(!op&&e.kind==='boss'&&!s.flags?.swap&&e.hp===300&&e.x===51&&e.y===5&&e.z===38){
+     e.x=54.24;e.z=34.26
+    }
+   }
+  }
   if(s.armory===4)for(const key of [...additions,'bonus5'])delete initial.items[key]
   // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten
   // Laden eines 5er-Stands tauchen neue, noch unberührte Fundorte auf.
@@ -284,7 +311,7 @@ export function restore(raw,op=null){
     !shape(s.p,defaultState.p)||!xyz(s.p)||!between(s.p.hp,.01,100)||!between(s.p.armor,0,30)||
     !between(s.p.eye,.99,1.7)||!between(s.p.pitch,-1.48,1.48)||!between(s.p.lean,-.48,.48)||
     !shape(s.stats,defaultState.stats)||!list(s.stats.seconds,5,x=>finite(x)&&x>=0)||s.stats.seconds.length!==5||
-    !list(s.enemies,n,(e,i)=>enemy(e,i,initial))||s.enemies.length!==n||!inventory(s,initial)||!validDuty(s)||!validierungKulisse(s)||!validCrew(s)||
+    !list(s.enemies,n,(e,i)=>enemy(e,i,initial,s))||s.enemies.length!==n||!inventory(s,initial)||!validDuty(s)||!validierungKulisse(s)||!validCrew(s)||
     !(op?assignmentProgress(s,editions[op]):progress(s))||!surroundings(s))return null
   if(!['kills','ko','alarms','shots','hits','heads'].every(k=>integer(s.stats[k],1e9)))return null
   if(s.stats.detections!=null&&!integer(s.stats.detections,1e9))return null

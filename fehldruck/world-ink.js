@@ -239,15 +239,27 @@ export function pressKit(scene) {
     place(form==='tube'?tube:cube,(x+xx)/2,(y+yy)/2,(z+zz)/2,width,len,width,color,mode,0,0,0,null,q);
   }
   const css=n=>'#'+n.toString(16).padStart(6,'0');
-  let ax=3,ay=3,rowH=0;
+  // Jede belegte Spalte merkt sich ihre Unterkante. Kleine Aushänge passen so auch
+  // neben die hohen Druckbogen. Es bleibt bei einem 2048er Atlas pro Schauplatz.
+  const kanten=[{x:3,y:3},{x:2048,y:2048}]
   function stamp(key,ratio,draw,high=76) {
     if(tiles.has(key))return tiles.get(key);
     const h=high,w=Math.min(640,Math.max(46,Math.round(h*ratio)));
-    if(ax+w+4>2048){ax=3;ay+=rowH+6;rowH=0;}
-    if(ay+h>2048)throw Error('Satzspiegel voll: '+key);
+    let a=-1,b=-1,ay=2048
+    for(let i=0;i<kanten.length-1;i++){
+      const rechts=kanten[i].x+w+6
+      if(rechts>2048)break
+      let y=0,j=i
+      while(kanten[j].x<rechts)y=Math.max(y,kanten[j++].y)
+      if(y<ay){a=i;b=j;ay=y}
+    }
+    if(a<0||ay+h>2048)throw Error('Satzspiegel voll: '+key)
+    const ax=kanten[a].x,rechts=ax+w+6,neu=[{x:ax,y:ay+h+6}]
+    if(rechts<kanten[b].x)neu.push({x:rechts,y:kanten[b-1].y})
+    kanten.splice(a,b-a,...neu)
     ctx.save();ctx.translate(ax,ay);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();draw(ctx,w,h,css);ctx.restore();
     const v=[(ax+1)/2048,1-(ay+h-1)/2048,(w-2)/2048,(h-2)/2048];tiles.set(key,v);
-    ax+=w+6;rowH=Math.max(rowH,h);return v;
+    return v;
   }
   function sign(str,x,y,z,w,h,angle=0,fg=paper,bg=black,roll=0,tilt=0) {
     const uv=stamp([str,fg,bg].join('/'),w/h,(c,W,H)=>{

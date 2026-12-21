@@ -338,6 +338,7 @@ async function boot(){
    camera.position.copy(eye)
    const kick=weaponKick(s,options.impulse,options.motion),drift=breath(s)
    camera.rotation.set(p.pitch+kick+drift.pitch,-p.yaw-drift.yaw,0,'YXZ')
+   controls.frame(kick,drift,camera.rotation.x)
    camera.fov=blickfeld(s.w,ratio,options.fov)
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -369,7 +370,8 @@ async function boot(){
   lag=Math.min(lag+delta,.1)
   while(lag>=dt-1e-8){
    const before=eyes(s.p),time=s.t,mode=s.mode;playtest?.sample(s);countTime(s)
-   step(s,pad.merge(controls.sample(now-lag*1000+dt*1000),s,dt),dt,emit);lag-=dt
+   const input=pad.merge(controls.sample(now-lag*1000+dt*1000),s,dt)
+   step(s,input,dt,emit);controls.applied(s,input);lag-=dt
    if(s.t!==time)previous=before
    if(s.duel&&logbook.finished(s)){trialReport();return}
    if(s.drill&&finishTrial(s)){trialReport();return}

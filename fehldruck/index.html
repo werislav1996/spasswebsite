@@ -27,6 +27,7 @@
  <div class="locator">ZÜRICH-WEST &nbsp; / &nbsp; NACHTVERKAUF</div>
 </section>
 <div id="game" hidden>
+ <button id="dragMouse" hidden>Maussperre fehlt · Ziehen aktivieren</button>
  <div id="screenDots" hidden></div><canvas id="overlay"></canvas>
  <button id="skip" hidden>Überspringen ↗</button>
  <div id="layoutBar" hidden>
@@ -154,12 +155,13 @@
  <div class="dialog" id="settings" hidden>
   <div class="row"><h2>Optionen</h2><button id="close" class="red">Zurück</button></div>
   <div id="prefs"></div>
+  <button id="dragPref" aria-pressed="false">Mit der Maus ziehen</button>
   <button id="gyro" aria-pressed="false" hidden>Gyroskop im Visier aktivieren</button>
   <button id="editLayout">Touch-Tasten verschieben ↗</button>
   <small id="layoutStatus" role="status"></small>
   <h3>Bedienung</h3>
   <p><strong>Rutschen</strong> im vollen Sprint mit C, am Controller mit B oder auf Touch mit ↓. Zieh den Laufdaumen dafür über den Rand des Sticks.</p>
-  <p><strong>Hechtsprung</strong> mit Umschalt + A/D + Leertaste. Unter «Hechtsprung» kannst du zusätzlich A/D + J erlauben oder den Sprung abschalten. Am Controller den linken Stick seitlich drücken und LB antippen. Auf Touch weit nach links oder rechts ziehen und mit dem zweiten Daumen ↑ antippen. Vorwärts bleibt ↑ ein normaler Sprung. Z, Steuerkreuz rechts oder die Fokus-Anzeige schalten die Zeitlupe unabhängig zu. In der Hocke mit der Ducktaste aufstehen.</p><p id="keys">WASD bewegen · Maus blicken · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · Z Fokus ein/aus · H Weghinweis · X bei mehreren Zielen · T Funk · R nachladen · I Waffe prüfen · V stossen · B Waffenfunktion · G Granate · 1–3 oder Mausrad wechseln · Esc Pause</p>
+  <p><strong>Hechtsprung</strong> mit Umschalt + A/D + Leertaste. Unter «Hechtsprung» kannst du zusätzlich A/D + J erlauben oder den Sprung abschalten. Am Controller den linken Stick seitlich drücken und LB antippen. Auf Touch weit nach links oder rechts ziehen und mit dem zweiten Daumen ↑ antippen. Vorwärts bleibt ↑ ein normaler Sprung. Z, Steuerkreuz rechts oder die Fokus-Anzeige schalten die Zeitlupe unabhängig zu. In der Hocke mit der Ducktaste aufstehen.</p><p id="keys">WASD bewegen · Maus blicken · bei fehlender Sperre im Bild klicken oder «Ziehen» wählen und die mittlere Maustaste zum Schauen halten · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · Z Fokus ein/aus · H Weghinweis · X bei mehreren Zielen · T Funk · R nachladen · I Waffe prüfen · V stossen · B Waffenfunktion · G Granate · 1–3 oder Mausrad wechseln · Esc Pause</p>
   <p><strong>Funk</strong> mit T, der Schaltfläche oben rechts oder der Ansichtstaste am Controller öffnen. Wähle eine Nummer oder tippe auf den Befehl. Im Druckhaus musst du zuerst Diana am Hoftor rufen. Der Personalgang mit Werkstatt und Kameras liegt im Osten des Versands.</p>
   <p><strong>Controller</strong> · linker Stick laufen, drücken zum Sprinten · rechter Stick blicken, drücken für Nahkampf · LT zielen · RT feuern · A benutzen · B ducken oder abbrechen · X nachladen · Y wechseln · LB springen · RB Waffenfunktion · Steuerkreuz oben prüfen, LT + oben Weghinweis, unten Granate, links Ziel wechseln, rechts Fokus, beim Zielen seitlich lehnen · Menü für Pause.</p>
   <p><strong>Fokus</strong> · Z, Steuerkreuz rechts ohne LT oder die Fokus-Taste. Tippe für einen Weghinweis auf den Auftrag oben links. Pro Ladung drei Sekunden bei 40 % Tempo. Erneut drücken beendet die Zeitlupe. Ein Abschuss füllt ein Viertel, ein tödlicher direkter Kopfschuss die Hälfte einer Ladung. In Übung, Duell und Eilsache bleibt die Uhr unverändert.</p>

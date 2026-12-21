@@ -1,3 +1,4 @@
+import {nachtdesk} from './world-nachtdesk.js'
 import {pressHub} from './druck-ereignisse.js';
 import {damageAtWork} from './world-spur.js';
 import {screens,solids,machineProgress,SALVO,distribution,COPIES,printedCopy} from './layout.js';
@@ -312,6 +313,7 @@ export function furnish(k,prints,moving,fadeGroup) {
     }
   }
   details(k,prints,moving,fadeGroup);
+  nachtdesk(k,moving);
 }
 
 

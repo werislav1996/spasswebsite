@@ -446,12 +446,14 @@ export function createAudio() {
       return !!foot
     }
     const step=name==='step',warning=warnings.has(name)
+    let weich=false
     let level=warning?.77:name==='camera'?.35:name==='paper'?.43:name==='shell'?.38:.59
     if(step){
       const feet=position(pos)||listener||{x:0,y:0,z:80}
       const kind=state&&floorGain(state,feet)>1?'marble':typeof detail==='string'?detail:detail?.surface||ground(feet,state)
+      weich=kind==='filz'
       const elevated=kind==='metal'&&(position(pos)||listener)?.y>.56
-      name=(elevated?'grate':werk[kind+'Step0']?kind:'concrete')+'Step'
+      name=(weich?'paper':elevated?'grate':werk[kind+'Step0']?kind:'concrete')+'Step'
       level=detail?.quiet?.127:pos?.42:.34;stepCount++
     }
     const key=step||surfaces.has(name)?choose(counters,name):name
@@ -464,8 +466,8 @@ export function createAudio() {
     const pan=pos?a.pan:step?(stepCount%2?.14:-.14):0
     if(step){
       const rise=source&&listener?clamp((source.y-listener.y)/4.7,-1,1):0
-      const low=Math.min(a.lp,14800+Math.min(0,rise)*8300)
-      const marble=name==='marbleStep',vol=level*a.volume*(marble?1.28:1)
+      const low=Math.min(a.lp,weich?1650:14800+Math.min(0,rise)*8300)
+      const marble=name==='marbleStep',vol=level*a.volume*(marble?1.28:weich?.64:1)
       const footstep=sound(key,'foley',vol,2,0,rate*(1+.072*rise),pan,low)
       if(footstep&&detail?.own&&!detail.quiet&&live.size<21){
         sound('gear'+stepCount%3,'foley',detail.sprint?.28:.117,2,footstep.start+.049,rate,-pan)

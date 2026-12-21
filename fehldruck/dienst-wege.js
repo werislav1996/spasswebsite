@@ -237,7 +237,7 @@ export function coordinate(s,e,dt,emit,order){
 
 export function deployReserve(s,radio,emit){
  if(s.op!=='tower'||s.duel||!s.flags.lift||radio.group!==3||s.flags.roofCall)return
- const guard=s.enemies.find(q=>q.home.x===46&&q.home.z===38&&q.home.y===10)
+ const guard=s.enemies.find(q=>q.posten==='tower/Studioreserve')
  if(!guard?.hp||guard.resigned||guard.escaped||guard.assisting!=null||guard.rescuedBy!=null)return
  s.flags.roofCall=true
  detach(s,guard)
@@ -277,7 +277,7 @@ export function passage(s,e,toward){
 // Druck hin zum Portal laufen. Er kennt den Ort der Presse, keine Spielerposition.
 export function prepareVilla(s,emit){
  if(s.op!=='villa'||s.duel||s.flags.villaReady||s.flags.druckLaeuft||!s.stats.alarms)return
- const e=s.enemies[8]
+ const e=s.enemies.find(q=>q.posten==='villa/Bibliotheksflügel West')
  if(!e?.hp||e.visible||e.resigned||e.escaped||e.rescuedBy!=null||e.assisting!=null||
     e.state==='combat'||e.stun>s.t)return
  s.flags.villaReady=true
@@ -285,13 +285,13 @@ export function prepareVilla(s,emit){
  e.think=0;e.route=[];e.signalAt=s.t;e.until=s.t+42;e.heardUntil=s.t+15
  callGuard(e,'Zweite Gruppe, halten!',emit)
 }
-export const villaPosts={8:{x:43,y:0,z:33},11:{x:46,y:0,z:36}}
+const villaPosts={'villa/Bibliotheksflügel West':{x:43,y:0,z:33},'villa/Bibliotheksflügel Ost':{x:46,y:0,z:36}}
 export function villaReserve(s,emit){
  if(s.op!=='villa'||s.flags.villaReserve)return
  s.flags.villaReserve=true
  let called=false
- for(const [id,post] of Object.entries(villaPosts)){
-  const e=s.enemies[id]
+ for(const [posten,post] of Object.entries(villaPosts)){
+  const e=s.enemies.find(q=>q.posten===posten)
   if(!e?.hp||e.resigned||e.escaped||e.assisting!=null||e.rescuedBy!=null)continue
   detach(s,e)
   e.dispatch={...post};e.route=[];e.think=0;e.signalAt=s.t

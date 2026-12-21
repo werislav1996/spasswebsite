@@ -32,7 +32,8 @@ const at=(x,z,y=0)=>({x,y,z})
 }
 // An jedem der zehn Lichtkreise vom freien Gang zur Leuchte schauen.
 // Der Posten sieht den Spieler erst nach dem Wiedereinschalten.
-const bearings={tower:[0,6],depot:[0,5],port:[2,0],tunnel:[0,3],vault:[0,6]}
+// Vom freien Weg neben Werkbank, Stellpult und Kontenablage aus, weiterhin genau 12 m.
+const bearings={tower:[0,6],depot:[11,8],port:[2,0],tunnel:[0,3],vault:[1,6]}
 for(const [op,list] of Object.entries(bearings))for(const [i,bearing] of list.entries()){
  const s=setup(op),e=s.enemies[0],zone=zones[op][i]
  const [x,y,z]=zone.light,target={key:'circuit'+i,pos:zone.pos}

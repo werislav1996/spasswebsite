@@ -369,6 +369,12 @@ export function harbour(root,k,m,moving,images){
    box(x,y+h*.48*i,z,w+.07,.14,d+.096,0x89532f)
    sign(serial,x,y,z+i*1.535,1.8,1.47,i<0?P:0,black,paper)
    sign('R  /  '+serial,x+i*1.766,y,z,2.12,1.085,i*R,white,black)
+   // An beiden Gebinden hängt das Gegenstück der Zollplombe im Frachtbüro.
+   const a=x+i*1.793
+   wire(a,y+.97,z+.608,a,y+.658,z+.842,.045,steel)
+   cyl(a,y+.632,z+.842,.258,.052,.258,red,0,0,0,R)
+   sign('ZH',a+i*.028,y+.629,z+.842,.21,.108,i*R,paper,red)
+   sign('DRUCKPLATTEN',a,y-.817,z,2.537,.287,i*R,black,gold)
    for(const j of [-1,1])wire(x+1.25*i,h+.471,z,x+1.25*i,h,z+j*1.51,.074,steel)
   }
   box(x,h+.485,z,3.34,.217,.428,gold,11)

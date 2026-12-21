@@ -8,6 +8,7 @@ import {editions,tramPose} from '../extras.js'
 import {deliveryPose} from '../world-maps.js'
 import {newGame,step,focus,objective,available} from '../mission.js'
 import {active} from '../combat.js'
+import {deployed} from '../dienst.js'
 import {floorAt,gateLift} from '../layout.js'
 import {stand,path,point,dist,eyes,face,angle,clear,clamp} from '../space.js'
 import {current} from '../weapons.js'
@@ -24,6 +25,10 @@ const dt=1/120
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function verifyCabin(copy){
  const s=structuredClone(copy)
+ const trupp=s.enemies.filter(e=>['tower/Liftschild','tower/Rahmen West','tower/Rahmen Ost'].includes(e.posten))
+ assert.equal(trupp.length,3)
+ const start=trupp.map(e=>e.x)
+ assert(trupp.every(e=>e.y===10&&e.hp>0&&deployed(s,e)&&stand(s,e.x,10,e.z,.3)))
  const first=s.w.slot,second=first===2?1:2
  step(s,{slot:second},dt)
  for(let n=0;n<90;n++)step(s,{fire:true,pressed:true},dt)
@@ -37,6 +42,12 @@ function verifyCabin(copy){
  assert.ok(s.w.reload)
  while(s.transit)step(s,{},dt)
  assert.ok(current(s.w).mag>2)
+ for(const [i,e] of trupp.entries()){
+  assert.equal(e.y,10)
+  assert(stand(s,e.x,10,e.z,.3)&&deployed(s,e))
+  if(i)assert(Math.abs(start[i]-e.x)>.5&&Math.abs(start[i]-e.x)<=3.6*1.46)
+  else assert.equal(start[i],e.x)
+ }
 }
 
 function verifyLift(s){
@@ -45,10 +56,16 @@ function verifyLift(s){
  assert.equal(gateLift(s,'lift'),0)
  assert.ok(!stand(s,29,10,5))
  assert.ok(!clear(s,eyes(s.p),{x:29,y:11.5,z:14}))
- const shots=[],life=s.p.hp+s.p.armor
+ const shots=[],warnings=[],life=s.p.hp+s.p.armor
  let open,first=Infinity
  for(let n=0;n<360;n++){
   step(s,{},dt,e=>{
+   if(e.warning){
+    const q=s.enemies[e.attacker]
+    assert(active(s,q)&&clear(s,e.pos,e.end)&&q.stun<=s.t&&!q.disarmed&&q.ammo!==0)
+    assert.deepEqual(e.pos,eyes(q))
+    warnings.push(q.posten)
+   }
    if(e.type==='hostile'&&!e.warning){
     assert.ok(gateLift(s,'lift')>.5,'Schuss vor der Türöffnung')
     shots.push(e.attacker)
@@ -57,7 +74,8 @@ function verifyLift(s){
   if(!open&&stand(s,29,10,5,.32,1.76))open=s.t
   if(s.p.hp+s.p.armor<life)first=Math.min(first,s.t)
  }
- assert(open&&first-open>=.9,'Zu früher Treffer in der Kabine')
+ assert.deepEqual(warnings,['tower/Rahmen West','tower/Rahmen Ost'])
+ assert(open&&Number.isFinite(first)&&first-open>=.9,'Fehlender oder zu früher Treffer in der Kabine')
  trace('Stationär, erster Schaden nach Öffnung',first-open)
  assert.ok(stand(s,29,10,5))
  assert.ok(clear(s,eyes(s.p),{x:29,y:11.5,z:14}))
@@ -70,6 +88,35 @@ function verifyLift(s){
 // Ausgangspunkt ist der echte Speicherstand der Fahrt. Kamera und Bewegung
 // ausschliesslich per Eingabe. Ein leeres Magazin, zwei Seiten und ein Durchbruch.
 function checkExit(checkpoint,slow){
+ if(!slow){
+  const raw=JSON.stringify(checkpoint),reload=()=>restore(raw,'tower')
+  let s=reload()
+  assert(s.t<s.openAt&&!s.flags.warnLeft&&!s.flags.warnRight)
+  for(let n=0;n<120*35&&s.mode==='play';n++)step(s,{},dt)
+  assert.equal(s.mode,'dead','Stehenbleiben in der Kabine blieb folgenlos')
+  s=resumeMission('tower',difficulty)
+  assert(s?.flags.lift&&s.t<s.openAt&&!s.flags.warnLeft&&!s.flags.warnRight&&s.p.hp>0)
+  const abgegeben=[],empfang=e=>{if(e.warning)abgegeben.push(e.attacker)}
+  while(s.t<s.openAt+.11)step(s,{},dt,empfang)
+  assert(s.flags.warnLeft&&!s.flags.warnRight)
+  s=restore(JSON.stringify(s),'tower')
+  assert(s&&s.flags.warnLeft&&!s.flags.warnRight)
+  while(s.t<s.openAt+.35)step(s,{},dt,empfang)
+  assert.deepEqual(abgegeben,[13,14],'Doppelte oder verlorene Warnung nach dem Laden')
+  for(const grund of ['stun','nachladen','entwaffnet','rauch','leer']){
+   s=reload()
+   const west=s.enemies[13]
+   if(grund==='stun')west.stun=s.t+5
+   if(grund==='nachladen')west.reload=s.t+5
+   if(grund==='entwaffnet')west.disarmed=true
+   if(grund==='rauch')s.clouds.push({...eyes(west),until:s.t+5})
+   if(grund==='leer')west.ammo=0
+   abgegeben.length=0
+   while(s.t<s.openAt+.35)step(s,{},dt,empfang)
+   assert.deepEqual(abgegeben,[14],grund+' muss den Warnschuss links verhindern')
+  }
+ }
+
  for(const side of [-1,1,0]){
   const s=restore(JSON.stringify(checkpoint),'tower'),p=s.p
   assert(s&&!s.transit&&s.flags.lift)
@@ -123,7 +170,13 @@ function run(id,reverse=false){
  const emit=e=>{
   if(e.type==='focusStart')activations++
   drive.event(s,e)
-  if(e.type==='hostile'&&!e.warning)shots++
+  if(e.type==='hostile'&&!e.warning){
+   shots++
+   if(process.env.TRACE&&restricted&&id==='vault'&&reverse){
+    const w=s.enemies[e.attacker]
+    trace('Antwort',s.t.toFixed(2),w?.posten,w?.x,w?.z,'Blick',s.p.yaw.toFixed(2),'Richtung',w&&face(s.p,w).toFixed(2))
+   }
+  }
   if(e.type==='extraSave'){
    const checkpoint=structuredClone(s)
    assert.equal(checkpoint.mode,'play')

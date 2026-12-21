@@ -15,7 +15,7 @@ for(const [op,groups] of Object.entries(stations)){
  for(const e of s.enemies){
   assert(station(s,e),op+' · Posten '+e.id)
   guards++
-  if(op!=='story')assert.equal(active(s,e),op!=='tower'||e.group<=2)
+  assert(active(s,e),op+' · Posten '+e.id+' fehlt vor dem ersten Kontrollpunkt')
  }
  for(const p of groups.flat()){
   for(const q of [p.cover,p.entry,p.exit,p.back]){

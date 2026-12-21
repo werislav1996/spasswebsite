@@ -1,6 +1,12 @@
 # FEHLDRUCK · Erstspiel im Druckhaus, in den Sondereinsätzen und in der Zweiten Schicht
 
-[Spiel mit lokalem Testbericht öffnen](https://werislav1996.github.io/spasswebsite/fehldruck/index.html?spieltest=1) · [Normales Spiel](https://werislav1996.github.io/spasswebsite/fehldruck/index.html)
+[Spiel mit lokalem Testbericht öffnen](index.html?spieltest=1) · [Normales Spiel](index.html) · [Zur Mausprobe](MAUS.md) · [Prüfstand und Vergleichsbilder](WACHDIENST.md)
+
+## Kurze Gegenprobe nach dem ersten Durchgang
+
+Vor der Redaktion auf dem oberen Steg stehen bleiben und zum Kopierer schauen. Die Wache kann bereits am Nachtdesk sein oder auf ihrer Runde zum Türrahmen kommen. Vor dem Durchgang umdrehen, wieder hinschauen und rückwärts in die Redaktion gehen. Wo ist sie jetzt? Im Versand vor dem Einlegen der Platte die Galerie, das Falzwerk und die Ladeluke absuchen. Nach dem Wechsel auf das Maschinentor hören. Prüfen, ob die vorher beobachteten Posten ihren Platz über einen sichtbaren Weg verlassen haben.
+
+Für die Mausprobe eine schnelle halbe Drehung vor einem gut erkennbaren Türrahmen ausführen. Das Visier anlegen, in einen anderen Tab wechseln und nach der Rückkehr die Freigabe abwarten. Kurz stillhalten. Die Blickhöhe sollte erhalten bleiben. Die optionale [Diagnose](index.html?mausdiagnose=1) läuft getrennt vom Erstspielbericht.
 
 ## Was der lokale Bericht unterscheidet
 

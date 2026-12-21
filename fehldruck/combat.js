@@ -1,3 +1,4 @@
+import {postenDienst} from './dienstplan.js'
 import {bodyStep,dropGun,fallBudget,weaponStep} from './dienst-sturz.js'
 import {creditKill} from './fokus.js'
 import {LIFT} from './assignments.js'
@@ -548,7 +549,7 @@ export function fly(s,dt,emit){
  s.clouds=s.clouds.filter(q=>q.until>s.t)
 }
 
-function order(s,e,dest,speed,dt,emit){
+export function order(s,e,dest,speed,dt,emit){
  if(dist(e,dest)<.32&&Math.abs(e.y-dest.y)<.5){e.walk=0;e.stall=0;return}
  if(s.t>=e.think){
   e.think=s.t+.8+e.id%4*.09
@@ -840,7 +841,7 @@ export function ai(s,dt,emit){
  startDuty(s)
  prepareVilla(s,emit)
  if(s.op==='tower'&&s.flags.lift&&!s.duel&&s.stats.alarms>0&&!s.flags.roofCall&&t>=liftSafeUntil(s)){
-  const reserve=s.enemies[18]
+  const reserve=s.enemies.find(e=>e.posten==='tower/Studioreserve')
   if(reserve?.hp)deployReserve(s,reserve,emit)
  }
  runCommand(s,dt,emit,hurt,handoff)
@@ -857,11 +858,22 @@ export function ai(s,dt,emit){
    falling+=Number(!!e.bodyFall?.nodes)-Number(was)
    continue
   }
+  if(e.state!=='patrol'&&e.wartet!=null)delete e.wartet
   if(e.onCall&&s.duel&&dist(e,p)<14&&clear(s,eyes(e),eyes(p))&&smokeFree(s,e,p))delete e.onCall
   if(!active(s,e)||displacement(s,e,dt,emit)||e.hp<=0)continue
   if(s.practice){if(e.id===1)e.x=22+3*Math.sin(t);if(e.id===2)e.x=20+2.8*Math.sin(t*.6);continue}
-  if(s.flags.bossDead){if(t-s.victoryAt<5)order(s,e,e.home,3,dt,emit);continue}
-  if(dist(e,p)>46&&e.state==='patrol')continue
+  if(e.kind==='boss'&&!s.flags.swap&&!s.duel)continue
+  if(s.flags.bossDead){if(t-s.victoryAt<5)order(s,e,e.home,3,dt,emit);else e.walk=0;continue}
+  // Der Türtrupp hält den Zugang. In der Fahrt führt towerEvents die
+  // beiden Schützen von hier bis zu den echten Rahmenpositionen.
+  if(s.op==='tower'&&!s.duel&&!s.flags.lift&&e.group===3&&e.home.z<16&&e.state==='patrol'){
+   e.walk=0;e.yaw+=clamp(angle(face(e,{x:29,z:5})-e.yaw),-dt*2.2,dt*2.2);continue
+  }
+  // Auch hinter der Reichweite der längsten Waffe läuft der reale Weg.
+  // Eine Sichtprobe kann dort noch keinen Kontakt liefern.
+  if(dist(e,p)>46&&e.state==='patrol'&&e.stun<=t&&!e.dispatch&&!s.duel){
+   postenDienst(s,e,dt,emit,order);continue
+  }
   const job=heldDuty(e,s),boss=e.kind==='boss',unarmed=emptyHanded(e),melee=unarmed||e.kind==='melee'||boss&&!e.shield,d=dist(e,p)
   if(boss)e.braced=!e.shield&&!e.wind&&t>=e.stun&&d>2.95
   // Knie, Augen und der obere Rand der Trefferfläche sinken gemeinsam.
@@ -882,7 +894,7 @@ export function ai(s,dt,emit){
    e.check=t+.075+.007*(e.id%5);e.sensed=t
   }
   if(boss&&e.shield&&!e.visible&&!e.wind&&e.y>=4.95){
-   const watch={x:51.89,y:5,z:39.53}
+   const watch=e.z<36.67?{x:54.24,y:5,z:37.14}:{x:51.89,y:5,z:39.53}
    if(dist(e,watch)>.33)order(s,e,watch,2.5,dt,emit)
    else{e.walk=0;e.yaw+=clamp(angle(Math.PI+.19*Math.sin(t*1.3)-e.yaw),-dt*2.4,dt*2.4)}
    continue
@@ -1047,16 +1059,13 @@ export function ai(s,dt,emit){
    if(dist(e,post)<.67&&Math.abs(e.y-post.y)<.5)e.state='patrol'
    else order(s,e,post,1.15,dt,emit)
   }else if(!boss){
-   const target={...(e.dispatch||e.home)}
    if(e.dispatch){
     if(dist(e,e.dispatch)>.5)order(s,e,e.dispatch,1.93,dt,emit)
     else e.yaw+=clamp(angle(Math.PI-e.yaw),-dt*3,dt*3)
     continue
    }
-   if(e.kind==='sniper'||e.kind==='radio'){e.yaw+=Math.cos(t*.91+e.id)*dt*.6;continue}
-   const dir=e.id%2?'x':'z'
-   target[dir]+=Math.sin(t*.38+e.id)*2.95
-   order(s,e,target,.81,dt,emit)
+   if(!s.duel)postenDienst(s,e,dt,emit,order)
+   else e.yaw+=Math.cos(t*.91+e.id)*dt*.6
   }
  }
 }

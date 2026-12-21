@@ -456,9 +456,10 @@ export function bank(k,moving){
  sign('3 000.–',77,1.378,68.731,.619,.17,P,white,red,0,-R)
  end()
  moving.push((s,_,u)=>{
-  const open=ease(u/.17)
+  const fertig=!!s.flags.publish&&s.mode!=='finale'
+  const open=fertig?1:ease(u/.17)
   screen.visible=open>.003;screen.scale.y=Math.max(.006,open)
-  report.visible=u>.236||s.flags.publish&&s.mode!=='finale'
+  report.visible=fertig||!!s.flags.publish&&u>.236
   receipt.visible=!!s.flags.publish||u>0;receipt.position.z=69+ease(u/.26)*.21;receipt.position.y=1.174+ease(u/.064)*.292
   receipt.rotation.x=-ease(u/.19)*.94
  })

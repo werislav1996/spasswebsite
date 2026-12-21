@@ -84,9 +84,9 @@ export function validDuty(s){
   if(e.edge&&(!Number.isInteger(e.edge.mover)||s.enemies[e.edge.mover]?.wing?.partner!==e.id||
     !Number.isFinite(e.edge.callAt)||!Number.isFinite(e.edge.until)||e.edge.until>s.t+7))return false
   if(e.dispatch&&s.op==='villa'){
-   const post=e.id===8?[43,33]:e.id===11?[46,36]:null
+   const post=e.posten==='villa/Bibliotheksflügel West'?[43,33]:e.posten==='villa/Bibliotheksflügel Ost'?[46,36]:null
    if(!post||!s.flags?.villaReserve||e.dispatch.x!==post[0]||e.dispatch.y!==0||e.dispatch.z!==post[1])return false
-  }else if(e.dispatch&&(s.op!=='tower'||!s.flags?.roofCall||e.home.x!==46||e.home.z!==38||e.home.y!==10||
+  }else if(e.dispatch&&(s.op!=='tower'||!s.flags?.roofCall||e.posten!=='tower/Studioreserve'||
     e.dispatch.x!==54||e.dispatch.y!==10||e.dispatch.z!==26.5))return false
   if(e.tactic&&(!['breach','advance','grenade','relocate'].includes(e.tactic.kind)||!validPoint(e.tactic.target)||
     !Number.isFinite(e.tactic.start)||!Number.isFinite(e.tactic.until)||e.tactic.until>s.t+3||

@@ -45,6 +45,12 @@ function run(id,reverse=false){
    store(s);const back=resumeMission(s.op,difficulty)
    assert.equal(back?.stage,s.stage,'Speichern '+s.op+' '+s.stage)
    assert.deepEqual(back.damage,s.damage);assert.deepEqual(back.marks,s.marks)
+   assert.equal(back.schutzplan,s.schutzplan)
+   // Auch am Druck und beim Bandauswurf verändert die Sicherung weder
+   // die Besetzung noch den Standort oder eine gefallene Dienstwaffe.
+   const wache=({posten,slot,id,state,x,y,z,hp,ko,resigned,escaped,drop,shield,assisting,rescuedBy,rearm})=>
+    [posten,slot,id,state,x,y,z,hp,ko,resigned,escaped,drop,shield,assisting,rescuedBy,rearm]
+   assert.deepEqual(JSON.stringify(back.enemies.map(wache)),JSON.stringify(s.enemies.map(wache)),id+' / Wachplan bei '+s.stage)
    cuts.push([frames.length,s.stage])
    if(checkpoint.stage!==checks.at(-1))checks.push(checkpoint.stage)
    else assert(id==='server'&&checkpoint.flags.bankrot||id==='villa'&&checkpoint.flags.druckLaeuft)

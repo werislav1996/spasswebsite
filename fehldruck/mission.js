@@ -18,6 +18,7 @@ import {assignment,assignmentPoint,perform,pending,extraEvents,liftTravel,shunt,
 import {documents,found} from './spuren.js'
 import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy,DEPART_AT} from './layout.js'
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps,truck} from './space.js'
+import {schutzplan} from './dienstplan.js'
 import {enemies,active,notice,ai,injure,hurt,push,shot,fly,toss,pullToCover} from './combat.js'
 import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,resetTrigger,GUNS,weaponSpec} from './weapons.js'
 export const names=['','Der eigene Nachruf','Die Rotation','Der Rand des Bildes','Spätausgabe','Redaktionsschluss','Die echte Ausgabe']
@@ -30,7 +31,7 @@ export const labels={
  stop:'Turm 02 anhalten',swap:'Druckplatte wechseln',bundle:'Papierbündel ausklinken',
  press:'Korrektor in die Presse stossen',start:'▲ Druck starten',grip:'Lautlos überwältigen',bolt:'Bolzen bergen'
 }
-export function newGame(practice=false,op=null){
+export function newGame(practice=false,op=null,plan=2){
  const w=createWeapons(),foes=enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
@@ -47,6 +48,10 @@ export function newGame(practice=false,op=null){
   Object.assign(s.p,{x,y,z,yaw})
   w.slots=[w.slots[0],...m.guns.map(makeGun)];w.slot=1;w.grenades=2
  }
+ // Der Korrektor wartet schon vor dem ersten Kontakt hinter dem Rolltor.
+ // Die alte Heimatkoordinate bleibt für die Dienstzuordnung gespeichert.
+ if(!op&&!practice)Object.assign(foes.at(-1),{x:54.24,y:5,z:34.26,yaw:Math.PI})
+ schutzplan(s,plan)
  if(practice){
   Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2;w.dual=true;w.slots[0].left=12
   for(let i=0;i<3;i++)Object.assign(foes[i],{x:[15,23,20][i],z:[54,51,56][i],yaw:Math.PI,kind:'guard'})
@@ -416,7 +421,8 @@ function events(s,emit){
   if(d>[.32,.71,1.4,2,2.4][s.plateStep])sound(emit,['click','latch','metal','rack','latch'][s.plateStep++])
   if(d>=s.pose.duration){s.pose=null;f.swap=true;s.bossAt=t;prepareGate(s,emit)
    const boss=s.enemies.at(-1)
-   Object.assign(boss,{deployAt:t,yaw:Math.PI,eye:1.81,state:'combat',goal:{x:51.89,y:5,z:39.53},lastSeen:t,shot:t+.18})
+   sound(emit,'door',[54.25,6.4,36]);notice(s,{x:51,y:0,z:35.4},23)
+   Object.assign(boss,{deployAt:t,yaw:Math.PI,eye:1.81,state:'combat',goal:{x:51.89,y:5,z:39.53},lastSeen:t,shot:t+.18,stun:t+.43})
    checkpoint(s,5,emit);speak(emit,'boss')}
  }
 }

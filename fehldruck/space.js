@@ -1,3 +1,5 @@
+import {unterbau} from './arbeitsplatz.js'
+import {schichtBoden} from './schicht-ausbau.js'
 import {kippt,klappKoerper} from './einrichtung.js'
 import {tacticSolid} from './dienst-raum.js'
 import {allEditions as editions,extraPose} from './extras.js'
@@ -7,9 +9,11 @@ export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), len=(a,b)=>Math.hypot(a.x-
 export const face=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z), angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const vec=(yaw,pitch=0)=>({x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)})
 export const add=(p,v,n=1)=>({x:p.x+v.x*n,y:p.y+v.y*n,z:p.z+v.z*n})
-export const eyes=p=>({x:p.x+Math.cos(p.yaw)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw)*(p.lean||0)})
+export const eyes=p=>({x:p.x+Math.cos(p.yaw??0)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw??0)*(p.lean||0)})
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
 export function ground(p,s){
+ const belag=schichtBoden(p,s)
+ if(belag)return belag
  if(!s?.op&&p.x>100&&p.z<66)return p.z<51?'metal':p.z<55?'tile':p.z<60?'wood':'paper'
  if(!s?.op&&s?.damage){
   for(const id of ['wasserWest','wasserFalz'])if(s.damage[id]){
@@ -17,10 +21,15 @@ export function ground(p,s){
    if(p.y<.09&&Math.hypot(p.x-x,p.z-z)<1.32)return 'wet'
   }
  }
- if(s?.op==='tunnel')return p.y>0?'metal':'wet'
+ if(s?.op==='tunnel'){
+  if(p.y>0||p.x<47&&p.z>=34&&p.z<=37)return 'metal'
+  if(p.x<47&&p.z>42)return 'concrete'
+  if(p.x<47&&p.z>38&&p.z<40.25&&(Math.abs(p.x-10)<1.55||Math.abs(p.x-26)<1.55))return 'metal'
+  return 'wet'
+ }
  if(s?.op==='vault')return p.y>0?'metal':'tile'
  if(s?.op==='tower')return p.y>14?'wet':p.y%5?'metal':'tile'
- if(s?.op==='depot')return p.y>.05?'metal':'concrete'
+ if(s?.op==='depot')return p.y>.05||p.x>=48&&p.x<=51.5&&p.z>=59&&p.z<=76?'metal':'concrete'
  if(s?.op==='port')return p.y>.05||p.x>59?'metal':'wet'
  return p.z>66?'wet':p.y>0.4?(p.x>64&&p.z<32?'tile':'metal'):p.z<32?'metal':p.x>64?'paper':'concrete'
 }
@@ -94,6 +103,11 @@ function collisionMap({solids,decks,ramps,rails}){
  // Dünne Hölzer lassen einen Resttreffer zu. Die tatsächliche
  // Weglänge im Material entscheidet erst beim Schuss über den Austritt.
  for(const b of solids)if(b.kind==='supply'&&b.mat==='wood'&&Math.min(b.w,b.d)<=.84)b.penetrable=true
+ // Die Hülle blockiert Laufwege. Die Strahlen prüfen in offenen Möbeln die Bauteile.
+ for(const b of solids){
+  const teile=unterbau(b)
+  if(teile)b.innen=teile
+ }
  const grid=new Map(),shortRays=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors]
  for(const b of [...all,...barriers]){
   b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
@@ -227,7 +241,15 @@ export function wall(s,p,v,range=80){
  const {all,groups,shortRays}=geometry(s)
  let limit=range,body=null
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
- function check(b){const d=slab(p,q,b,limit);if(d<limit){body=b;limit=d}}
+ function check(b){
+  const d=slab(p,q,b,limit)
+  if(d>=limit)return
+  if(!b.innen){body=b;limit=d;return}
+  for(const teil of b.innen){
+   const t=slab(p,q,teil,limit)
+   if(t<limit){body=teil;limit=t}
+  }
+ }
  const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+64*Math.floor(p.z/4))||empty:all
  for(const base of parts){const b=obstacle(s,base);if(b)check(b)}
  if(!s.op){
@@ -248,7 +270,12 @@ export function wall(s,p,v,range=80){
    if(d<limit){limit=d;body={...bar,high:p.y+d*v.y+.04}}
   }
  }
- if(v.y<0&&-p.y/v.y<limit){limit=-p.y/v.y;body={mat:s.op?ground(p,s):p.z+v.z*limit>66?'wet':'concrete',floor:true}}
+ if(v.y<0&&-p.y/v.y<limit){
+  limit=-p.y/v.y
+  const material=s.op?ground({x:p.x+v.x*limit,y:0,z:p.z+v.z*limit},s):p.z+v.z*limit>66?'wet':'concrete'
+  // Die weiche Trefferfläche nutzt dieselbe Faserdekale wie die Papierrollen.
+  body={mat:material==='filz'?'paper':material,floor:true}
+ }
  return {d:limit,body,at:add(p,v,limit)}
 }
 export function clear(s,a,b,tol=.03){

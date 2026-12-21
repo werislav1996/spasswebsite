@@ -2,26 +2,26 @@
 
 Im Ordner `fehldruck` startet `node tests/stufen.mjs` den vollständigen Vergleich. Für jede der drei Stufen fährt die Simulation mit zwei Eingabeprofilen vier Kampagnenwege und fünf Sondereinsätze auf je zwei Wegen. Das ergibt **84 Fahrten**. Am Ende stehen sechs Summenzeilen. Fehlt eine Fahrt oder scheitert eine Prüfung, liefert Node einen Fehlerstatus. Der Sammelbefehl startet lokale Node-Prozesse. Bei `spawn EPERM` in einer eingeschränkten Umgebung lassen sich die Fahrten einzeln wie unten ausführen.
 
-## Messwerte des Gameplay-Updates vom 21. Dezember 2026
+## Messwerte nach dem Umbau des Wachdienstes am 21. Dezember 2026
 
 Jede Zeile fasst 14 Fahrten zusammen. Die LP-Spalte zeigt den niedrigsten **Endstand** einer Fahrt. Die restliche Schutzwirkung der Weste bleibt dabei unberücksichtigt. Schüsse, Entdeckungen und Funkalarme sind Summen.
 
 | Stufe | Eingabe | Wenigste LP am Ende | Fahrt | Schüsse | Entdeckungen | Alarme |
 |---|---|---:|---|---:|---:|---:|
-| Leicht | präzise | 100 | Direkt | 465 | 128 | 7 |
-| Leicht | ungenau | 93 | Banktresor, zweiter Weg | 711 | 156 | 5 |
-| Normal | präzise | 54 | Einsatz | 462 | 137 | 11 |
-| Normal | ungenau | 44 | Banktresor, zweiter Weg | 675 | 166 | 9 |
-| Schwer | präzise | 26 | Güterhafen, direkt | 471 | 150 | 15 |
-| Schwer | ungenau | 29 | Banktresor, direkt | 666 | 175 | 16 |
+| Leicht | präzise | 88 | Einsatz | 479 | 132 | 6 |
+| Leicht | ungenau | 100 | Direkt und alle übrigen Fahrten | 719 | 156 | 9 |
+| Normal | präzise | 62 | Güterhafen, direkt | 497 | 149 | 11 |
+| Normal | ungenau | 84 | Posttunnel, zweiter Weg | 669 | 183 | 10 |
+| Schwer | präzise | 17 | Einsatz | 490 | 166 | 14 |
+| Schwer | ungenau | 42 | Banktresor, direkt | 696 | 195 | 17 |
 
-Der Vergleich lief mit dem neuen Werksschutz und den neuen Bewegungsregeln nochmals vollständig durch. Das dritte, auf den Kamerablick begrenzte Profil läuft separat über [die Sichtprüfung](../GAMEPLAY.md). Die 84 Hauptfahrten verwenden keinen Fokus. Die zusätzlichen Abzweigungen am Lift prüfen beide Tempi auf Kopien desselben Kontrollpunkts. Unter [Fokus](../FOKUS.md) stehen die Zeiten der vollständigen Fahrten mit drei Aktivierungen und der Läufe ohne Todesopfer.
+Der Vergleich lief mit dem neuen Werksschutz und den neuen Bewegungsregeln nochmals vollständig durch. Das dritte, auf den Kamerablick begrenzte Profil läuft separat über [die Sichtprüfung](../WACHDIENST.md). Die 84 Hauptfahrten verwenden keinen Fokus. Die zusätzlichen Abzweigungen am Lift prüfen beide Tempi auf Kopien desselben Kontrollpunkts. Unter [Fokus](../FOKUS.md) stehen die Zeiten der vollständigen Fahrten mit drei Aktivierungen und der Läufe ohne Todesopfer.
 
 ## Eingaben und Ausrüstung
 
 Die Simulation läuft mit 120 Schritten pro Sekunde. `UNGENAU=1` verschiebt das Ziel beim Anvisieren eines Gegners mit einer wiederholbaren Schwingung. Auf 20 m entspricht die Abweichung höchstens rund 25 cm quer und 19 cm in der Höhe. Nach einem Zielwechsel vergehen zusätzlich 67 bis 133 ms bis zur Feuerfreigabe. Wegpunkte, Bedienfelder und Rätsel bleiben gezielt bedienbar.
 
-Beide Profile starten mit der Standardausrüstung der Karte. Auf der langen Schusslinie im Posttunnel wählen beide den Karabiner. Das ungenaue Profil wählt im Güterhafen die MP. In der Kampagnenfahrt `einsatz` holt es vor dem Finale den Verbandskasten bei der Förderstrecke. Die Endstände mit ungenauer Eingabe können deshalb höher ausfallen. Vergleiche die Stufen innerhalb desselben Profils.
+Beide Profile starten mit der Standardausrüstung der Karte. Auf der langen Schusslinie im Posttunnel wählen beide den Karabiner. Das ungenaue Profil wählt im Güterhafen die MP. Im Einsatz holt es vor dem Finale den Verbandskasten bei der Förderstrecke. Wenn auf dem ganzen Weg noch kein Treffer durchgekommen ist, bleibt dieser Fahrer beim ersten Stempelschlag im Feld. Die Prüfung verlangt weiterhin Gegenfeuer des Korrektors, den Stempel und messbaren Schaden. Die Endstände mit ungenauer Eingabe können deshalb höher ausfallen. Vergleiche die Stufen innerhalb desselben Profils.
 
 Der leise Fahrer priorisiert Funkmeldungen und geht mit schwankendem Visier rechts an der Rufsäule vorbei, damit er in die Loge sieht. Auf Erkundung bekommt die Nachtwache Zeit für ihren ersten Schuss. Im Hochhaus wartet der umgekehrte Weg an der geöffneten Lifttür auf Gegenfeuer und nutzt einen Seitenschritt. Die zusätzliche Liftprüfung läuft weiterhin auf einer Kopie des Spielstands.
 

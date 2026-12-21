@@ -108,8 +108,16 @@ def touch(browser,url,errors):
            Math.hypot(r.left+r.width/2-q.left-q.width/2,r.top+r.height/2-q.top-q.height/2)>=(q.width+r.width)/2-.2))
         }""")
     clearance();shot(p,'tasten-links')
+    # Chrome kann innerWidth schon ändern, bevor touchLayout.apply beim
+    # resize-Ereignis die Tasten neu verteilt. Der Beobachter läuft danach.
+    p.evaluate("""()=>addEventListener('resize',()=>{
+        window.geprueftesFormat=[innerWidth,innerHeight]
+    })""")
     for w,h in [(667,320),(390,844),(844,390)]:
-        p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(200);clearance()
+        p.set_viewport_size(dict(width=w,height=h))
+        p.wait_for_function("""([w,h])=>window.geprueftesFormat?.[0]===w&&
+            window.geprueftesFormat[1]===h""",arg=[w,h],timeout=10000)
+        clearance()
         assert p.is_checked('#southpaw')==(w>h)
     p.tap('#layoutSave');p.wait_for_selector('#layoutStatus:visible');p.reload();ready(p)
     p.tap('#options');p.tap('#editLayout');p.wait_for_selector('#layoutBar:visible')

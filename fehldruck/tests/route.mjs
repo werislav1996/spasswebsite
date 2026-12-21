@@ -13,6 +13,7 @@ import {current,makeGun} from '../weapons.js'
 import {rounds,compatible} from '../beute.js'
 import {save as storeCheckpoint,load,restore} from '../save.js'
 
+const inspect=process.env.POSTENPROBE?(await import('./anwesenheit.mjs')).beobachter:null
 const plus=process.argv.includes('--plus'),friedlich=process.argv.includes('--friedlich')
 assert(!plus||!friedlich)
 function checkpoint(s){
@@ -35,6 +36,7 @@ const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function play(quiet,explore=false,field=false){
   let lastTarget=-1,reactAt=0
   const recording={dt,difficulty,unsteady,route:field?'einsatz':explore?'erkunden':quiet?'leise':'direkt',inputs:[],events:[],points:[],decisions:[],issue}
+  const posten=inspect?.('story',recording.route)
   let s=newGame(),ticks=0,checkpoints=[],ended=false,waitingForPress=false,used=[]
   if(plus){
     Object.assign(s,{plus:true,rules:['veteran'],startGuns:['mp','lever']})
@@ -53,6 +55,7 @@ function play(quiet,explore=false,field=false){
   }
   function advance(input={}){
     let save=false
+    posten?.start(s)
     const health=s.p.hp+s.p.armor
     if(output)recording.inputs.push(input)
     step(s,input,dt,e=>{
@@ -71,6 +74,7 @@ function play(quiet,explore=false,field=false){
       if(e.type==='ending')ended=true
       if(e.type==='kill'||e.type==='hint'||e.type==='chapter')trace(note(),e.type,e.target??e.text??e.id)
     })
+    posten?.end(s)
     combat.damage+=Math.max(0,health-s.p.hp-s.p.armor)
     if(output&&(ticks%30===0||save||input.use||ended)){
       const {x,y,z,yaw,pitch}=s.p
@@ -167,7 +171,8 @@ function play(quiet,explore=false,field=false){
     }
     // Bei unruhigem Visier braucht ein dritter Körpertreffer länger.
     // Am Falzwerk seitlich aus dem angezeigten Stempelfeld laufen.
-    if(field&&unsteady&&!dest&&!b.shield&&b.wind&&s.t-b.raise>.14){
+    // Blieb der Anmarsch ohne Treffer, den angekündigten Schlag für die Schadensprobe ausspielen.
+    if(field&&unsteady&&combat.damage>0&&!dest&&!b.shield&&b.wind&&s.t-b.raise>.14){
       const a=face(p,{x:b.aim.x+.32,z:b.aim.z+(b.aim.z>45.7?-2.38:2.38)})-p.yaw-(i.dx||0)
       i.z=Math.cos(a);i.x=Math.sin(a);i.aim=i.fire=i.pressed=false;i.sprint=true
     }
@@ -383,6 +388,7 @@ function play(quiet,explore=false,field=false){
   if(output)writeFileSync(output,JSON.stringify(recording))
   const restart=newGame()
   assert.equal(restart.checkpoint,1);assert.equal(restart.stats.shots,0);assert(!restart.flags.started)
+  posten?.fertig()
   measure(s,recording.route)
   console.log(plus?'Neue Ausgabe+':field?'Einsatz':explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({difficulty,unsteady,detections:s.stats.detections||0,elapsed:+s.elapsed.toFixed(2),active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
     combat,bossDuration:+(s.victoryAt-s.bossAt).toFixed(2),checkpoints,used,health:s.p.hp,shots:s.stats.shots,kills:s.stats.kills,alarms:s.stats.alarms,press:s.flags.crushed}))

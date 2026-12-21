@@ -2,7 +2,7 @@
 
 Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss die Beweise aus dem Verlag holen und die Schlagzeile ändern, bevor die Zeitung ausgeliefert wird. Die Werksuhr rückt mit der Geschichte vor. Es gibt keinen Countdown. Einzelspieler, fünf zusammenhängende Abschnitte, für Erwachsene. Die Stärke der Comicgewalt lässt sich vor dem Start einstellen.
 
-[Spiel starten](index.html) · [Gameplay, Aufnahmen und Messwerte](GAMEPLAY.md) · [Fokus](FOKUS.md) · [Aufgaben und Prüfstand](AUFGABEN.md) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
+[Spiel starten](index.html) · [Neue Maussteuerung](MAUS.md) · [Wachdienst an zwölf Orten](WACHDIENST.md) · [Vorher und nachher](previews/wachdienst/index.html) · [Gameplay, Aufnahmen und Messwerte](GAMEPLAY.md) · [Fokus](FOKUS.md) · [Aufgaben und Prüfstand](AUFGABEN.md) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
@@ -104,7 +104,7 @@ python fehldruck/serve.py
 | Handlung | Tastatur und Maus | Touch |
 | --- | --- | --- |
 | Gehen und sprinten | WASD, Umschalt | Links aufsetzen und ziehen, für Sprint über den Ring hinaus |
-| Blick und Visier | Maus, rechte Maustaste halten | Rechts ziehen, ◎ schaltet das Visier um |
+| Blick und Visier | Maussperre bestätigen, rechte Maustaste halten. Im Ziehmodus mit der mittleren Taste ziehen. | Rechts ziehen, ◎ schaltet das Visier um |
 | Schiessen | Linke Maustaste | ✛ halten und zum Nachführen ziehen |
 | Waffe und Funktion | 1–3 oder Mausrad, B, R zum Nachladen | ⇄ antippen für Wechsel, für das Waffenrad halten und zur Waffe ziehen, B, ↻ |
 | Waffe prüfen | I | ⇄ halten, dann «Prüfen» wählen |

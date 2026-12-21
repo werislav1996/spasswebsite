@@ -1,3 +1,6 @@
+import {einbau,auslage,betrieb} from './world-betrieb.js'
+import {schirm,tisch} from './world-arbeitsplatz.js'
+import {wegtafel,warten,magazin,turmRundgang} from './world-verlag.js'
 import {einrichtungBild} from './world-einrichtung.js'
 import {industry,weather} from './world-revier.js'
 import {shiftSet,shiftPiece} from './welt-schicht.js'
@@ -52,6 +55,7 @@ export function buildEdition(scene,id,images){
   if(damagePiece(k,b,moving)||special(k,b,moving,id))return
   const edge=(at,height,span,depth,c,offset=0,mode=0)=>box(x+(wide?0:offset),at,z+(wide?offset:0),wide?span:depth,height,wide?depth:span,c,mode)
   if(!['water','roof','glass','shutter','cabin'].includes(kind))shade(x,lo,z,w+1,d+1)
+  if(einbau(k,b,moving))return
   switch(kind){
   case 'glass':
    box(x,y,z,w,h,d,0x7db1bb,8)
@@ -103,36 +107,27 @@ export function buildEdition(scene,id,images){
    }
    break
   }
-  case 'desk':
-   box(x,y,z,w-.24,h,d-.2,slate,17);box(x,hi-.05,z,w,.1,d,paper)
-   for(const u of [-1,1]){
-    const a=x+u*w*.29
-    box(a,hi+.07,z,.68,.13,.4,black)
-    box(a,hi+.41,z,.88,.55,.08,black)
-    for(const j of [-1,1])box(a,hi+.41,z+j*.05,.78,.44,.014,j===1?sea:steel,6)
-    for(let i=0;i<4;i++)box(a+.64,hi+.012+i*.024,z+.1,.41,.025,.31,paper,0,0,i*.13)
+  case 'postfach':{
+   box(x,y,z,w,h,d,sea,6)
+   for(let j=0;j<5;j++)for(let i=0;i<4;i++){
+    const X=x+(i-1.5)*.4,Y=lo+.154+j*.263
+    box(X,Y,z+.249,.363,.225,.016,black)
+    if((i*3+j)%5<3)box(X,Y-.037,z+.279,.319,.106,.136,paper,14)
+    box(X,Y-.097,z+.267,.162,.026,.026,gold)
    }
+   sign('HAUSPOST',x,hi-.13,z+.254,1.435,.218,0,white,ox)
    break
+  }
+  case 'schirm':schirm(k,b);break
+  case 'desk':tisch(k,b);auslage(k,b);break
+  case 'verzeichnis':wegtafel(k,b);break
+  case 'wartebank':warten(k,b);break
   case 'planter':
-   if(h>1.5){
-    box(x,lo+1.19,z,w,1.48,.25,sea,6)
-    sign(x<29?'←  LOGE':'TECHNIK  →',x,lo+1.57,z+.14,3.75,.47,0,paper,black)
-   }
    box(x,lo+.37,z,w,.74,d,light,3)
    box(x,lo+.75,z,w+.12,.16,d+.12,black)
    for(let i=0;i<17;i++)ell(x+(i/17-.47)*w,lo+1.03,z+.31*Math.sin(i*9),.55,.5+.52*k.random(),.6,i%2?sea:0x537561)
    break
-  case 'shelf':
-   box(x,y,z,w,h,d,charcoal)
-   for(let i=0;i<5;i++){
-    panel(b,lo+.16+i*.49,.08,steel)
-    for(let j=0;j<L-.3;j+=.41){
-     const dx=j-L/2+.23
-     box(x+(wide?dx:0),lo+.397+i*.49,z+(wide?0:dx),wide?.38:w+.02,.365,wide?d+.02:.38,
-      i===2&&j<2?ox:k.random()<.3?slate:light,6)
-    }
-   }
-   break
+  case 'shelf':magazin(k,b,id);break
   case 'crate':case 'container':case 'supply':
    box(x,y,z,w,h,d,kind==='container'?[ox,sea,blue,0xbf763b,slate][(x+z)%5]:0x926f52,kind==='container'?6:14)
    for(const j of [-1,1]){
@@ -248,7 +243,9 @@ export function buildEdition(scene,id,images){
  lighting(k,id,m,moving);if(m.secret)secretRoom(k,id,m)
  for(const a of m.signs)sign(...a)
  stairwork(k,id==='bahnhof'?[]:m.ramps,m.rails)
+ betrieb(k,id,moving)
  if(tower){
+  turmRundgang(k,moving)
   flat(29,.019,36.4,6.51,23,ox,17)
   for(const x of [25.9,32.1])flat(x,.025,36.4,.1,23,gold)
   for(const y of [4.65,9.65,14.65])for(let x=9;x<55;x+=8)for(let z=7;z<46;z+=9){

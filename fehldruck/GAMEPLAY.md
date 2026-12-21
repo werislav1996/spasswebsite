@@ -1,5 +1,7 @@
 # FEHLDRUCK · Vom Glaslift bis zum Dachsender
 
+> Die folgenden Zeiten, Aufnahmen und Abschnittswerte dokumentieren das Gameplay-Update bis `19b7547`. Für die überarbeiteten Schauplätze gelten der [Wachdienstbericht](WACHDIENST.md), die [Mausprobe](MAUS.md) und die [Vergleichsgalerie](previews/wachdienst/index.html).
+
 Stand 21. Dezember 2026 · [Spiel öffnen](index.html) · [Lokaler Erstspieltest](index.html?spieltest=1) · [Messdaten je Abschnitt](tests/Abschnitte.csv)
 
 **Für die erste Runde** im Menü «Sondereinsätze» das Hochhaus wählen. Auf 19 am Glaslift die 20 anfordern und unterwegs nachladen. Nach dem Aufsetzen des Schilds schlagen zwei Schüsse in den Türrahmen. Links oder rechts hinter einen Kopierer laufen. Links neben dem Kopierer zum Raum hin drehen, quer zum Westfenster ansetzen und durch die breite Scheibe hechten. Hinter dem Tisch auf die Schritte aus dem Nebenraum hören. Der Durchgang bleibt auch auf dem Rückweg offen. Ohne Sprung führt der Seitenflur zu den Dachtreppen. Am Mast schaltet Martin Laras echtes Interview auf die Lautsprecher.

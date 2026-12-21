@@ -1,7 +1,7 @@
 import {fahrbetrieb} from './fahrbetrieb.js'
 import {deliveryPose} from './world-maps.js'
 import {editions,tramPose} from './extras.js'
-import {face,sound,angle,clamp,obstacle,overlaps,move,eyes} from './space.js'
+import {face,sound,angle,clamp,obstacle,overlaps,move,eyes,clear,smokeFree} from './space.js'
 import {maxReserve,resetTrigger} from './weapons.js'
 import {schichtPending,schichtZiel,schichtAktion,schichtEvents,schichtOrt} from './schicht-weg.js'
 
@@ -266,6 +266,8 @@ export function extraEvents(s,emit){
 // Die Zeitmarken werden mit der Kabine gespeichert. Die Glocke liegt vor dem
 // Speicherereignis, die Warnschüsse hinter der vom Spieler sichtbaren Öffnung.
 export const LIFT={opening:.32,clear:.55,grace:.9}
+const einsatzbereit=(e,t)=>e?.hp>0&&!e.resigned&&!e.escaped&&!e.ko&&!e.disarmed&&e.stun<=t&&
+ !e.wind&&e.reload<=t&&e.ammo!==0&&e.assisting==null&&e.rescuedBy==null&&!e.escapeGoal
 function towerEvents(s,emit){
  const {t,p,flags:f,transit:tr}=s
  if(!f.fake&&t>7&&!f.riding){f.fake=true;emit({type:'say',key:'towerFake',pos:{x:29,y:3.71,z:17.9}})}
@@ -276,18 +278,25 @@ function towerEvents(s,emit){
   // Die Bewegung bleibt kollisionsgebunden, auch bei geänderten Deckungspositionen.
   const dt=clamp(t-(s.postAt??tr.start),0,.05)
   s.postAt=t
-  for(const e of s.enemies)if(e.group===3&&e.home.z<16&&e.kind==='guard'&&e.hp>0){
-   const x=29+Math.sign(e.home.x-29)*2.31
+  for(const e of s.enemies)if(e.group===3&&e.home.z<16&&e.kind==='guard'&&einsatzbereit(e,t)){
+   const x=29+Math.sign(e.home.x-29)*2.31,old=e.x
    move(s,e,clamp(x-e.x,-dt*1.46,dt*1.46),0,.33)
+   const weg=Math.abs(e.x-old)
+   e.step+=weg;e.phase+=weg*4.5;e.walk=dt?weg/dt:0
+   if(e.step>1.32){e.step=0;sound(emit,'step',e,'tile')}
   }
   if(ride>1.26&&!f.post){f.post=true;emit({type:'say',key:'towerPost',interrupt:true,pos:{x:29,y:11.47,z:5.2}})}
-  if(ride>3.03&&!f.shieldSet){f.shieldSet=true;sound(emit,'shield',{x:29,y:10.2,z:5.3})}
+  if(ride>3.03&&!f.shieldSet){
+   f.shieldSet=true
+   const mitte=s.enemies.find(e=>e.group===3&&e.home.z<16&&e.shield)
+   if(einsatzbereit(mitte,t))sound(emit,'shield',mitte)
+  }
   return
  }
  if(f.riding&&!f.lift){
   f.lift=true;s.openAt=t+LIFT.opening;s.liftExitAt=s.openAt+LIFT.clear
   sound(emit,'bell')
-  for(const e of s.enemies)if(e.group===3&&e.home.z<16&&e.hp>0){
+  for(const e of s.enemies)if(e.group===3&&e.home.z<16&&einsatzbereit(e,t)){
    const side=Math.sign(e.home.x-29)
    e.yaw=face(e,p);e.state='inspect';e.goal={x:29+side*1.8,y:10,z:side?12.5:5.7}
    e.stun=s.openAt;e.shot=s.liftExitAt+LIFT.grace+(side+1)*.09
@@ -303,8 +312,10 @@ function towerEvents(s,emit){
   if(f[key]||t<s.openAt+delay)continue
   f[key]=true
   const e=s.enemies.find(e=>e.group===3&&e.home.z<16&&Math.sign(e.home.x-29)===side)
-  if(t>s.openAt+delay+.05||!e?.hp||e.disarmed||e.resigned)continue
+  if(t>s.openAt+delay+.05||!einsatzbereit(e,t))continue
   const end={x:29+side*1.83,y:12.65+side*.12,z:5.18}
+  const src=eyes(e)
+  if(!clear(s,src,end)||!smokeFree(s,src,end))continue
   e.shotAt=t
   if(side<0&&s.notlichtAt==null){
    s.notlichtAt=t

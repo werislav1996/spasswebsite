@@ -1,5 +1,6 @@
 // Dieselbe Spieluhr steuert Schallquellen, Schrittweite des Gehörs und Anzeige.
 // Weder die Audiohardware noch die Lautstärke des Spielers bestimmen die KI.
+import {teppich} from './schicht-ausbau.js'
 import {tramPose} from './extras.js'
 
 const cut=n=>Math.max(0,Math.min(1,n))
@@ -47,6 +48,7 @@ export function imTunnel(s,p=s.p){
  return windowAt(at,87.1,3.6,3.6)
 }
 export function floorGain(s,p=s.p){
+ if(teppich(s,p))return .64
  return s.op==='vault'&&p.y<.4&&(p.z>60||p.x>51&&p.z>24)?1.48:1
 }
 const quiet={amount:0,label:''}

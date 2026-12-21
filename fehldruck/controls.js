@@ -1,3 +1,4 @@
+import {maus} from './maus.js'
 import {discardInput} from './fokus.js'
 import {GUNS,current,zoom,resetTrigger} from './weapons.js'
 const $=id=>document.getElementById(id)
@@ -21,7 +22,12 @@ export function timeline(){
   let n=0
   while(n<queue.length&&queue[n].time<=time){
    const {key,value,persistent}=queue[n++]
-   if(persistent)held[key]=value
+   if(key==='mouseLook'){
+    const {x,y,invert,row}=value
+    i.dx=(i.dx||0)+x*.0021;i.dy=(i.dy||0)+y*.0021*(invert?1:-1)
+    if(row)(i.lookReport??=[]).push(value)
+   }
+   else if(persistent)held[key]=value
    else if(['dx','dy','drag','wheel'].includes(key))i[key]=(i[key]||0)+value
    else i[key]=value
   }
@@ -34,7 +40,10 @@ export function timeline(){
    fire:!!(held.mouseDown||held.fire),hold:!!(held.hold||held.KeyF)}
  }
  function flush(){queue.length=0;held=Object.create(null)}
- return {sample,put,flush}
+ function clearLook(){
+  for(let n=queue.length-1;n>=0;n--)if(['dx','dy','mouseLook','lookSources'].includes(queue[n].key))queue.splice(n,1)
+ }
+ return {sample,put,flush,clearLook}
 }
 // Der Schiessstand erwartet die Katalognummer. In der Kampagne teilen sich
 // beide Korrex-Varianten den ersten Platz, Langwaffen bleiben an ihrem Platz.
@@ -124,6 +133,7 @@ export function input(getState,getOptions,pause){
   const rad=(screen.orientation?.angle??window.orientation??0)*Math.PI/180
   const x=v.gamma*Math.cos(rad)+v.beta*Math.sin(rad),y=v.beta*Math.cos(rad)-v.gamma*Math.sin(rad)
   const amount=n=>Math.abs(n)<.55?0:Math.max(-150,Math.min(150,n))*seconds*Math.PI/180
+  if(mouse.diagnose)send(e,'lookSources','gyro')
   send(e,'dx',-amount(x));send(e,'dy',amount(y)*(getOptions().invert?-1:1))
  }
  if(gyro){
@@ -143,7 +153,13 @@ export function input(getState,getOptions,pause){
   }
  }
  const has=kind=>Array.from(pointers.values()).some(q=>q.kind===kind)
- function setTouch(v){mobile=v;touch.hidden=!v;$('game').classList.toggle('touch',v)}
+ const mouse=maus(canvas,getState,()=>mobile,buffer,getOptions,wheel,pause)
+ function setTouch(v){
+  if(v!==mobile){
+   flush();mouse.unlock()
+   const s=getState();if(s?.w){discardInput(s);resetTrigger(s.w)}
+  }
+  mobile=v;touch.hidden=!v;$('game').classList.toggle('touch',v)}
  setTouch(mobile)
  addEventListener('pointerdown',e=>{
   if(!playing()&&!$('game').classList.contains('editing')&&(e.pointerType==='mouse'||e.pointerType==='touch'))setTouch(e.pointerType==='touch')
@@ -152,7 +168,7 @@ export function input(getState,getOptions,pause){
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style')
  }
  function flush(){
-  sensorAt=0
+  sensorAt=0;mouse.reset()
   const active=[...pointers];pointers.clear()
   for(const [id,q] of active){
    clearTimeout(q.timer)
@@ -162,19 +178,9 @@ export function input(getState,getOptions,pause){
   clearStick()
   for(const b of touch.children)b.classList.remove('on')
  }
- let lockOwner=null
- function unlock(){
-  lockOwner=null
-  if(document.pointerLockElement===canvas)document.exitPointerLock()
- }
- function lock(){
-  if(document.pointerLockElement===canvas)lockOwner=getState()
-  if(!mobile&&document.pointerLockElement!==canvas&&canvas.requestPointerLock){
-   try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
-  }
- }
  function look(e,x,y){
-  const o=getOptions(),n=e.pointerType==='mouse'?.0021:.0046
+  if(mouse.diagnose)send(e,'lookSources',e.pointerType||'touch')
+  const o=getOptions(),n=.0046
   send(e,'dx',x*n);send(e,'dy',y*n*(o.invert?1:-1))
  }
  const bindings={KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
@@ -210,11 +216,12 @@ export function input(getState,getOptions,pause){
  addEventListener('mousedown',e=>{
   if(!playing()||puzzle()||e.sourceCapabilities?.firesTouchEvents||e.target!==canvas&&!document.pointerLockElement)return
   if(mobile)setTouch(false)
-  lock()
+  if(!mouse.down(e))return
   if(e.button===0){mouseDown=true;keep(e,'mouseDown',true);send(e,'pressed')}
   if(e.button===2){mouseAim=true;keep(e,'mouseAim',true)}
  })
  addEventListener('mouseup',e=>{
+  mouse.up(e)
   if(e.button===0&&mouseDown){mouseDown=false;keep(e,'mouseDown',false)}
   if(e.button===2&&mouseAim){mouseAim=false;keep(e,'mouseAim',false)}
  })
@@ -257,10 +264,7 @@ export function input(getState,getOptions,pause){
   if(button&&kind!=='aim')button.classList.add('on')
  },{passive:false})
  function move(e,q){
-  if(!q){
-   if(!puzzle()&&e.pointerType==='mouse'&&(document.pointerLockElement===canvas||mouseDown||mouseAim))look(e,e.movementX,e.movementY)
-   return
-  }
+  if(!q)return
   const x=e.clientX-q.x,y=e.clientY-q.y
   if(q.kind==='walk'){
    const r=stick.offsetWidth*.34,d=Math.hypot(x,y),k=Math.max(d,r)
@@ -282,7 +286,11 @@ export function input(getState,getOptions,pause){
  }
  addEventListener('pointermove',e=>{
   if(!playing())return
-  const q=pointers.get(e.pointerId),events=e.getCoalescedEvents?.()
+  const q=pointers.get(e.pointerId)
+  if(!q&&e.pointerType==='mouse'&&!puzzle()){mouse.packet(e);return}
+  let events
+  try{events=e.getCoalescedEvents?.()}catch{}
+  if(events?.some(v=>!Number.isFinite(v.clientX)||!Number.isFinite(v.clientY)))events=null
   if(events?.length)for(const point of events)move(point,q)
   else move(e,q)
  })
@@ -315,18 +323,14 @@ export function input(getState,getOptions,pause){
   if(q.kind!=='aim'&&!has(q.kind))q.button?.classList.remove('on')
  }
  for(const k of ['pointerup','pointercancel','lostpointercapture'])addEventListener(k,release)
- document.addEventListener('pointerlockchange',()=>{
-  if(document.pointerLockElement===canvas){lockOwner=getState();return}
-  // Escape im aktiven Spiel pausiert. Eine nachlaufende Freigabe vom
-  // vorherigen Tod oder einer Leseansicht gehört zum alten Zustand.
-  const owner=lockOwner;lockOwner=null
-  if(!mobile&&owner===getState()&&owner?.mode==='play')pause()
- })
  function sample(time){
   const i=buffer.sample(time),s=getState(),o=getOptions()
   if(puzzle())return {choose:i.choose,row:i.row,use:i.use,hold:i.hold,cancel:i.cancel,drag:i.drag,x:i.x}
-  if(i.dx||i.dy){
-   const factor=Math.sqrt(zoom(s.w))/(i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity)
+  if(mouse.diagnose){i.pitchBefore=s.p.pitch;i.diagnose=true}
+  if(i.dx||i.dy||i.lookReport){
+   const z=zoom(s.w),sensitivity=i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity
+   const factor=Math.sqrt(z)/sensitivity
+   if(i.lookReport){i.lookZoom=z;i.lookSensitivity=sensitivity;i.pitchBefore=s.p.pitch}
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
   if(i.slot==='first')i.slot=current(s.w).id==='pistol'&&s.w.dual?'dual':'pistol'
@@ -338,10 +342,11 @@ export function input(getState,getOptions,pause){
   i.dive=o.dive!=='off'
   i.diveTap=i.diveTap&&o.dive==='taste'
   i.inputLocked=wheel.open()
+  if(i.inputLocked){i.dx=i.dy=0;delete i.lookReport;delete i.lookSources}
   i.focusEnabled=o.bulletTime!==false
   i.autoAmmo=o.autoAmmo!==false
   i.motion=o.motion;i.impulse=o.impulse;i.assist=mobile?o.assist:0
   return i
  }
- return {sample,flush,lock,unlock,mobile:()=>mobile}
+ return {sample,flush,lock:mouse.lock,unlock:mouse.unlock,applied:mouse.applied,frame:mouse.frame,mobile:()=>mobile}
 }

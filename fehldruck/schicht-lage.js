@@ -74,7 +74,7 @@ export function bahnsteig(s,emit){
 // Der Posten kommt vom Seebalkon. Eine Alarmmeldung benennt das Geschoss,
 // die Route zum Fenster ist fest. Von der Lobby aus sieht er Martin nicht.
 function balkon(s,emit){
- const e=s.enemies[9],f=s.flags
+ const e=s.enemies.find(e=>e.posten==='hotel/Balkonfront'),f=s.flags
  if(!s.stats.alarms||!f.hotelLift||s.damage.balkon2||!e?.hp||e.resigned||e.escaped||
     e.assisting!=null||e.rescuedBy!=null||e.y<4.7||e.y>5.3||e.z<40||e.stun>s.t){
   delete s.balkonAt
@@ -119,7 +119,7 @@ export function trennung(s,emit){
  if(!f.wagenAb){
   // Beide Brücken bleiben ausgelegt, solange jemand im Postwagen oder
   // auf der Schwelle steht. Eine gescheiterte Flucht trennt niemanden ab.
-  if(p.z>81.13||s.transit||s.enemies.some(e=>e.hp>0&&e.z>81.13))return
+  if(p.z>81.13||s.transit||s.enemies.some(e=>(e.hp>0||e.state==='ko')&&e.z>81.13))return
   f.wagenAb=true;s.trennungAt=t
   sound(emit,'crash',{x:6,y:.55,z:82})
   zuruf(s,emit,'zugAb')
@@ -127,7 +127,15 @@ export function trennung(s,emit){
  const zuvor=s.wagenWeg??0
  s.wagenWeg=Math.min(46,(t-s.trennungAt)**2*.82)
  const dz=s.wagenWeg-zuvor
- if(dz>0)for(const q of s.enemies)if(q.hp<=0&&q.z>=82+zuvor)q.z+=dz
+ if(dz>0)for(const q of s.enemies){
+  // Die Waffen können schon vor dem Wechsel den Besitzer verloren haben.
+  if(q.drop?.z>=82+zuvor)q.drop.z+=dz
+  if(q.hp>0||q.z<82+zuvor)continue
+  q.z+=dz
+  if(q.stain?.z>=82+zuvor)q.stain.z+=dz
+  for(const n of q.bodyFall?.nodes||[])n.z+=dz
+  if(q.bodyFall?.stop)q.bodyFall.stop.z+=dz
+ }
 }
 
 // Auf dem schwimmenden Steg bewegen sich Boden und beide Bordwände

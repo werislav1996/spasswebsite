@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FEHLDRUCK · Ortsbesichtigung</title>
+<style>
+*{box-sizing:border-box}
+body{background:#161b20;color:#eee7d3;margin:0 auto;padding:0 3vw 6vw;font:1rem/1.45 system-ui,sans-serif;max-width:1840px}
+header{padding:2em 0 1em;border-bottom:4px double currentColor}
+a{color:#85e2c6}
+h1,h2,figcaption,button{font-family:Impact,Haettenschweiler,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.04em}
+h1,h2{line-height:1.06;margin:.3em 0}
+h1{font-size:clamp(2.3rem,6vw,6rem)}
+h2{font-size:clamp(1.4rem,2.2vw,2.4rem)}
+nav{display:flex;gap:.5em;flex-wrap:wrap;position:sticky;top:0;background:#161b20f5;padding:.8em 0;z-index:1}
+select,button{font-size:1rem;padding:.5em .7em;border:1px solid #eee7d3;color:#eee7d3;background:#161b20}
+button[aria-pressed=true]{background:#85e2c6;border-color:#85e2c6;color:#161b20}
+section{border-bottom:1px solid #817e74;padding:1em 0 1.7em;scroll-margin-top:5em}
+article{display:grid;grid-template-columns:1fr 1fr;gap:1.1vw}
+figure{margin:0;position:relative}img{width:100%;height:auto;vertical-align:middle;background:#1f282e}
+figcaption{font-size:.93rem;margin:.7em 0 .3em}
+figure:last-child figcaption{color:#85e2c6}
+@media(max-width:720px){article{grid-template-columns:1fr}section{scroll-margin-top:8em}nav{font-size:.9rem}}
+</style>
+<header><a href="../../index.html">Zum Spiel</a> &nbsp; / &nbsp; <a href="../../WACHDIENST.md">Prüfbericht</a>
+<h1>Ortsbesichtigung</h1>
+<p>Zwölf Schauplätze aus Martins Augenhöhe. Die linke Aufnahme stammt aus dem Stand 19b7547, die rechte zeigt den neuen Wachdienst. Auf schmalen Geräten stehen die Bilder untereinander. Ein Klick öffnet die Originalgrösse.</p></header>
+<nav><select aria-label="Ort"></select><button aria-pressed="true" data-key="desktop">Desktop</button><button aria-pressed="false" data-key="quer">Touch quer</button></nav>
+<main></main>
+<script>
+const orte={druck:'Druckhaus Morgenrot',tower:'Hochhaus',depot:'Tramdepot',port:'Güterhafen',tunnel:'Posttunnel',vault:'Banktresor',bahnhof:'Zürich HB',hotel:'Seehotel',server:'Rechenzentrum',zug:'Güterzug 40',sturm:'Industriehafen',villa:'Villa am Zürichberg'}
+const auswahl=document.querySelector('select')
+auswahl.add(new Option('Zum Schauplatz …',''))
+for(const [k,n] of Object.entries(orte)){
+ auswahl.add(new Option(n,k))
+ const ort=document.createElement('section')
+ ort.id=k
+ ort.innerHTML='<h2>'+n+'</h2><article></article><article></article>'
+ document.querySelector('main').append(ort)
+ for(const [j,paar] of [...ort.querySelectorAll('article')].entries()){
+  for(const version of ['vorher','nachher']){
+   const f=document.createElement('figure')
+   f.innerHTML='<figcaption>'+version+' · '+(j?'nach einer Lärmmeldung':'erster Blick')+'</figcaption><a><img></a>'
+   const img=f.querySelector('img')
+   img.alt=n+' · '+f.textContent
+   img.dataset.file=k+'-'+j+'-PROFIL-'+version+'.jpg'
+   paar.append(f)
+  }
+ }
+}
+function profil(key){
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.key===key))
+ for(const img of document.images){
+  img.width=key==='quer'?844:1366
+  img.height=key==='quer'?390:768
+  img.src=img.parentNode.href=img.dataset.file.replace('PROFIL',key)
+ }
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>profil(b.dataset.key)
+auswahl.onchange=()=>{if(auswahl.value)location.hash=auswahl.value}
+profil(location.search.includes('quer')?'quer':'desktop')
+</script>
+</html>

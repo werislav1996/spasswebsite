@@ -1,5 +1,50 @@
 # FEHLDRUCK · Schauplätze der Sondereinsätze
 
+## Arbeitsplätze und Wege im Druckhaus und in den ersten fünf Sondereinsätzen
+
+Die Richtungen beziehen sich auf die Karte. Norden liegt bei kleinem z, Osten bei grossem x. Vom Eingang aus sieht man die nächste Arbeitsstelle. Die Rückwege führen durch dieselben Räume. Die Dienstwege stehen in `dienstplan.js` unter `dienst`.
+
+### 01 · Druckhaus Morgenrot
+
+| Bereich | Nutzung und erster Blick | Weiter und zurück |
+| --- | --- | --- |
+| Strasse und Hof | Vom Kiosk kommt man zum Rufknopf. Der Pförtner überwacht die Rampe. Reifenspuren führen vom Tor zum Rollenlager. | Vom Hof links zur Loge oder gerade zur Annahme. Nach dem Druckstart öffnet das Versandtor den Rückweg zum Kiosk. |
+| Loge und Botenkammer | Hinter dem Logenfenster stehen Fahrerliste, Durchschlag und Schlüsselbrett. Nur der Haken für Tour 17 ist frei. Die Kuriere legen ihre Briefe im Seitenraum ab. | Am Tisch vorbei zum Hof. Durch die Botenkammer gelangt man geduckt unter der Aktenrutsche zurück. |
+| Annahme und Rotation | Am Rolltor sieht man den Werkdienstwagen und die Rollen. Die Streife kommt an der Werkzeugtafel vorbei zum Treppenfuss. Die Kranbahn bleibt über dem Arbeitsbereich frei. | Leiter, Wartungshaken oder Nordweg über Retusche und Aussentreppe führen zum oberen Steg. |
+| Nachtdesk und Küche | Vom Steg sieht man im Durchgang bereits die Kontrolle beim Kopierer. Die markierte Fahne am Nachtdesk führt zur Rückrufnotiz für Lara in der Teeküche. | Am Tisch vorbei zur Bildredaktion oder von der Küche durch den Seitengang. Über den Steg kommt man zurück zur Rotation. |
+| Bildredaktion, Archiv und Labor | Der Negativstreifen unter der Lupe markiert die Bildauswahl. Im Magazin fehlt die Mappe 09. Sie liegt beim Labor. Im Korrektorat stehen die Änderungen auf der Fahne. | Durch Tür 09 oder über die Büroverbindung zur Platte. Die Galerie führt zu Ted und in den Versand. |
+| Personalgang | Von der Versandseite sieht man die gelben Türrahmen. Hinter ihnen folgen Werkbank mit Material, Waschraum, Pausentisch und Lohnbüro. Spinde und Ablage säumen den Weg. | Zwei Durchgänge führen zurück in den Versand. Der Südausgang verbindet den Gang mit der Strasse, sobald er freigegeben ist. |
+| Versand und Turm 02 | Die Ladeluke liegt am Ende der markierten Stellplätze. Vom Steg erkennt man Falzwerk und Bereitstellung. Die Maschinenwarte mündet auf die Galerie über der Presse. | Oben über den Steg oder unten an den Bändern entlang zur Platte. Nach dem Wechsel öffnet sich die Warte. Nach dem Druckstart läuft das Papier zur Luke. |
+
+### 02 · Hochhaus
+
+| Bereich | Nutzung und erster Blick | Weiter und zurück |
+| --- | --- | --- |
+| 18 · Sky-Lobby | Vom Teppich sieht man den Empfang zwischen Verzeichnis und Wartebank. Die Loge links gibt Ausweise aus. Postfächer schirmen ihre Rückseite ab. Rechts kontrolliert die Streife den Technikzugang. | Am Empfang vorbei oder seitlich durch Loge und Personalweg. Beide Treppen führen hinauf und zurück. |
+| 19 · Archiv und Galerie | An beiden Podesten markieren gebrochene Holme und Gitter das Ende der Treppe. Die Jahrgänge führen zur Lücke im Magazin. Die Streife geht vom Negativtisch zur Rückgabe und bleibt dort stehen. | Westlich zwischen Regalen oder östlich durch den Lesesaal zum Glaslift im Norden. Die offene Galerie erlaubt den Blick in die Lobby. |
+| 20 · Direktion | In der Kabine sieht man die Öffnung zwischen beiden Kopierern. Die Druckaufträge liegen hinten in den Fächern. Hinter dem Westglas steht die unterbrochene Sitzung, im Osten liegen Vorzimmer und Regie mit dem Nachruf. | Über Westglas und Oberlicht, durch die Mitte oder auf dem Personalweg an der Regie vorbei. Beide Dachtreppen sind erreichbar. |
+| 21 · Dach | Zwischen Lüftern und Brüstung läuft die rote Leitung zur Reserve. Die Wache prüft den Anschluss am Mast. | Vom westlichen Wartungsgang oder über den östlichen Steg zum Hebel. Bis zur Umschaltung bleibt der Weg zu beiden Aufgängen frei. |
+
+### 03 bis 06 · Betrieb und Übergänge
+
+| Bereich | Nutzung und erster Blick | Weiter und zurück |
+| --- | --- | --- |
+| Depot · Dienstnische und Werkstatt | Hinter dem Linienplan sieht man die Werkbank mit Werkzeugtafel und die Teilewagen. Die Streife prüft die abgestellten Wagen von der Seite. | Über das beleuchtete Grubengitter zur Neun oder seitlich zum Steg. Über die offene Wagentür geht es zurück in die Halle. |
+| Depot · Stellwerk und Zug | Am Steg zeigen die Pulte sechs Gleise. Die rote Marke folgt der fahrenden Neun auf Gleis 04. Der Fahrplan hängt neben der Fensterfront. | Vom Steg zum Sperrsignal oder hinab zum Einstieg. Hinten im Wagen führt die Gelenkplatte zum Fahrhebel. |
+| Hafen · Zoll und Verlad | Der Torposten prüft im Frachtbüro die Papiere. Auf den Ausfuhrbelegen stehen die Partien 17 und 42. Die gleichen Nummern stehen auf den Stellplätzen und an den Paletten. | Vom Büro durch den Schuppen zur südlichen Ladefläche oder durch den Containerhof an die Nordrampe. |
+| Hafen · Kai und MS Morgenrot | Am Südsteg prüft die Kaistreife die Vertäuung. Die Leinen folgen der Deckbewegung. Die Zollplomben hängen unter dem Joch. | Beide Rampen führen auf die Kranbrücke. Über die Stege geht es zwischen bewegtem Deck und Kai zum Beiboot. |
+| Sihlpost · Nachtverlad | Von den Rollbehältern sieht man die gelben Sortierfächer und das leere rote Fach R 17. Die Begleitung geht mit dem Wagen zur Kreuzung. | Die Spuren an der Schwelle führen zum Gleis. Beide blau beleuchteten Wartungsbuchten liegen vor der Querung. |
+| Sihlpost · Druckkammer | Hinter dem Durchlass verbinden Kupferleitungen die Behälter mit dem Sammelrohr. Die Leisten an der Galerie zeigen den schnellen Weg zur Rohrpost. | Unten am Wagen bleiben oder oben überholen. Am Abgang führt die Fahrspur zum Endhalt und zum Einleger. |
+| Bank · Kapselstelle und Archiv | Vom Eingang erkennt man die Personalabtrennung und den ersten Prüftisch. Die Ablagen für die Kontobücher gliedern die Gänge zum Transportwagen. | Früh rechts durch das Seitentor oder nach dem Torwechsel durch die Tresorschleuse. Die Gänge zwischen den Regalen führen zur Annahme zurück. |
+| Bank · Tresor und Saal | Am Nordtor wechselt der Begleitschutz die Seite. Hinter den Schliessfächern öffnet sich der Saal mit den Kunden. Beratungstische haben Sichtschutz. A 031 und B 017 erscheinen an den Schaltern und an der Rückwand. | Vom Seitentor über den Teppich oder vom Tresor an den Bänken entlang zur Dokumentenkamera. Erst die Veröffentlichung ersetzt den Aufruf durch die Beträge. |
+
+### Geometrie und Bildprobe
+
+- `arbeitsplatz.js` erzeugt in `unterbau` die Teile offener Gestelle und des leeren Regalfachs. `space.js` verwendet sie in `wall` für Blick und Geschoss. Die Grundfläche hält den Körper an der Tischplatte auf. Tischbeine, geschlossene Schalter und aufgesetzte Rückwände haben eigene Trefferflächen. Kleinteile auf dem Tisch versperren keinen Laufweg. Die neuen Aufsätze liegen innerhalb der bisherigen Möbelgrundrisse.
+- `world-arbeitsplatz.js` zeichnet in `tisch` den Arbeitsplatz nach Nutzung. `world-nachtdesk.js` verbindet die Belege der Tour 17 mit der Ladeluke. `world-verlag.js` zeichnet in `magazin` die Jahrgänge und das leere Fach. `world-betrieb.js` ordnet in `einbau`, `auslage` und `betrieb` die Aufsätze, Geräte und Beschriftungen der übrigen vier Orte zu. `world-ink.js` verteilt die Drucksachen in `stamp` nach belegten Spalten im bestehenden Atlas.
+- `node tests/arbeitsplatz.mjs` prüft 24 Standorte, Sicht unter den Tischen und über der Wartebank, das freie Regalfach, beide Treppensperren, Trefferwerkstoffe, Bodenwechsel und die Veröffentlichung. Die Bildprobe deckte zusätzlich ein zu tief gezeichnetes Wanddiagramm und vorzeitig sichtbare Beträge auf. Der Test erfasste vor der Korrektur fünf überlange Balken und die sichtbare Ausgabegruppe bei fehlendem `publish`. `world-below.js` setzt in `bank` die Sichtbarkeit jetzt ausdrücklich auf einen Wahrheitswert.
+- Für die Raumkontrolle wurden im lokalen Chrome 40 feste Standorte in den sechs Karten vor und nach dem Umbau gerendert. Die Kontrollbilder lieferten Hinweise auf verdeckte Schilder, Anschlüsse und Sichtachsen. Sie belegen keine Spielzeit eines Menschen. Die automatischen Fahrten prüfen die Nutzung der Wege getrennt.
+
 ## Fünf Einsätze mit eigenen Wegen
 
 | Einsatz | Spielweg und Schlussbild |
@@ -50,6 +95,6 @@ Die bisherigen Vorschaubilder zeigen den Ausgang der fünf Einsätze. Die Aufnah
 - `node tests/einrichtung.mjs` prüft Scheiben, Lärm, Notlicht, Möbelfall, beide Türgeschwindigkeiten, Sprinkler und Löschpulver einschliesslich Wiederaufnahme. `node tests/strahlen.mjs` vergleicht 24 000 kurze Sicht- und Mündungsstrahlen mit der vollständigen Suche.
 - `node tests/fahrbetrieb.mjs` prüft Mitfahrt der Wache, den Durchgang zwischen den Wagen, die Sicht unter dem schwingenden Joch, die Verschiebung des Decks, das Warten der Postbahn sowie Lichtschranken und Fluchtwege der Kunden.
 - `node tests/sondereinsaetze.mjs` spielt beide Standardwege jedes Einsatzes. Bei `tower` prüft `--glas` den echten Sprung aus der geladenen Sicherung. `--fokus` und `--sicht` prüfen die Zeitlupe und das eingeschränkte Blickfeld. `node tests/schatten.mjs` spielt den stillen Weg ohne Abschuss, Griff, Entdeckung oder Alarm. Die [Laufzeiten](README.md#laufzeiten-in-der-simulation) stammen aus automatisierten Eingaben.
-- `node tests/sondereinsaetze.mjs depot --spaet` steigt unterwegs hinten ein. Mit `--verpasst` erfolgt der Einstieg erst am Hardturm. Die Standardfahrt endete im lokalen Normaltest nach 26,49 s im Depot, die späte Fahrt nach 52,50 s und der verpasste Einstieg nach 78,68 s.
-- `node tests/sondereinsaetze.mjs vault --durchbruch` passiert auf Normal 7,05 s nach dem Auslöser das offene Seitentor bei geschlossenem Nordtor, fängt das Buch im Kundensaal ab und bringt es unter die Dokumentenkamera. Die zweite Fahrt nimmt das Buch erst am Endhalt.
+- `node tests/sondereinsaetze.mjs depot --spaet` steigt unterwegs hinten ein. Mit `--verpasst` erfolgt der Einstieg erst am Hardturm. Im automatisierten Normaltest erreichte die direkte Fahrt nach 27,16 s den Halt im Depot. Der späte Einstieg führte nach 45,11 s zum Abschluss, der verpasste nach 79,92 s.
+- `node tests/sondereinsaetze.mjs vault --durchbruch` passiert auf Normal das offene Seitentor bei geschlossenem Nordtor, fängt das Buch im Kundensaal ab und bringt es unter die Dokumentenkamera. Die zweite Fahrt nimmt das Buch erst am Endhalt.
 - `python -B tests/einsaetze.py --only touch tower depot port tunnel vault --glas --spaet` prüft aufgezeichnete Eingaben in lokalem Chrome mit WebGL und Software-Rendering. Am 21.12.2026 erreichten alle fünf Fahrten nach dem Neuladen über das Menü die Schlusssequenz und Bilanz. Die emulierten Ansichten umfassen 1366 × 768, 844 × 390 und 390 × 844 Pixel. Die [Geräteprobe](SPIELTEST.md) steht aus.
