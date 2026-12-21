@@ -2,6 +2,14 @@
 
 [Spiel mit lokalem Testbericht öffnen](https://werislav1996.github.io/spasswebsite/fehldruck/index.html?spieltest=1) · [Normales Spiel](https://werislav1996.github.io/spasswebsite/fehldruck/index.html)
 
+## Was der lokale Bericht unterscheidet
+
+Öffne [den lokalen Testmodus](index.html?spieltest=1). Für den ersten ungestörten Durchgang kann eine beobachtende Person die Markierungen setzen. **O** markiert die Orientierung, **K** freiwilliges Erkunden. Dieselbe Taste beendet die Markierung. Auf Touch stehen bei pausiertem Spiel die drei Auswahlen «Orientieren», «Erkunden» und «Weg fortsetzen» bereit. Vor dem Fortsetzen auswählen. Wer keine Markierungen setzt, erhält für beide Kategorien null. Das ist keine Aussage über die Absicht des Spielers.
+
+Jeder Abschnitt erhält die Ankunftszeit, aktive Dauer, Abfolge der Aufenthaltsorte, Stillstand, Schüsse, getrennte Warn- und Gegenschüsse, Treffer, verlorene Rüstung und Lebenspunkte, Alarme, Fokusstarts, Tode und Neustarts. Der Kampfzeitraum endet 1,25 aktive Sekunden nach dem letzten Schuss, Treffer oder der letzten Explosion. Warnschüsse allein eröffnen kein Gefecht. Kampfzeit hat Vorrang vor den beiden manuellen Kategorien. Unter 0,12 m/s zählt zusätzlich als Stillstand, ausgenommen Fahrten und Übersteigen. Die Kategorien deshalb nicht alle zusammenzählen. Die Wegfolge wird zweimal pro Sekunde abgetastet. Ausserhalb des Hochhauses beschreibt sie bei Einsätzen den Auftrag, die Kartenhälfte und die Höhe.
+
+Für den Vergleich nach einem erfolgreichen Erstversuch die kurze Route mit derselben Ausrüstung wiederholen. Im Hochhaus beide Kopierer und den Glasweg probieren, im Depot den späten Wagenzugang, im Rechenzentrum den anderen Kühlring. Abkürzungen, Wartezeiten und freiwillige Umwege separat festhalten. Vier bis sechs Minuten sind ein Ziel für einen ersten Erfolg auf Normal. Es gibt keine Mindestzeit.
+
 ## Noch offen auf echten Geräten
 
 Je einen Durchgang auf einem Android-Gerät und einem iPhone aufnehmen. Gerätebezeichnung, Betriebssystem, Browser, Ausrichtung, Dauer und die gewählte Klangabstimmung notieren. Die Prüfungen am PC mit Touch-Emulation oder einem simulierten Gamepad sind gesondert dokumentiert.

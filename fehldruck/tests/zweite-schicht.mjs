@@ -1,4 +1,5 @@
 // Start im Stammverzeichnis: node fehldruck/tests/zweite-schicht.mjs
+import {blickfahrt,restricted} from './blickfahrt.mjs'
 import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
 import {writeFileSync} from 'node:fs'
 import {checkpoint as store,resumeMission} from '../progress.js'
@@ -32,9 +33,11 @@ function run(id,reverse=false){
  assert.equal(start.p.hp+start.p.armor,130,'Zeit zur Orientierung am Start')
  assert.equal(save(s),false)
  assert.equal(available(s,m.steps.at(-1).at(-1)[0]),id!=='hotel')
+ const drive=blickfahrt(id,reverse)
  let tick=0,shots=0,lastEnemy=null,react=0
  const emit=e=>{
-  if(e.type==='hostile')shots++
+  drive.event(s,e)
+  if(e.type==='hostile'&&!e.warning)shots++
   if(e.type==='extraSave'){
    const checkpoint=structuredClone(s)
    assert.equal(checkpoint.mode,'play')
@@ -43,17 +46,19 @@ function run(id,reverse=false){
    assert.equal(back?.stage,s.stage,'Speichern '+s.op+' '+s.stage)
    assert.deepEqual(back.damage,s.damage);assert.deepEqual(back.marks,s.marks)
    cuts.push([frames.length,s.stage])
-   checks.push(checkpoint.stage)
+   if(checkpoint.stage!==checks.at(-1))checks.push(checkpoint.stage)
+   else assert(id==='server'&&checkpoint.flags.bankrot||id==='villa'&&checkpoint.flags.druckLaeuft)
   }
   assert.notEqual(e.type,'save','Kampagne nicht überschreiben')
  }
  function advance(i={}){
   if(process.argv[3]==='--out')frames.push(i)
-  step(s,i,dt,emit);tick++
+  drive.start(s);step(s,i,dt,emit);drive.end(s);tick++
   assert.ok(s.mode!=='dead',id+' gestorben bei '+s.t+' '+objective(s)[0])
   assert.ok(tick<120*800)
  }
  function fight(dest){
+  if(restricted)return advance(drive.input(s,dest))
   const p=s.p,a=eyes(p),g=current(s.w)
   let aim=null,enemy=null,score=40
   for(const e of s.enemies){
@@ -111,7 +116,8 @@ function run(id,reverse=false){
   }
   while(s.pose)fight()
   const b=point(assignmentPoint(s,key))
-  advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
+  if(restricted)drive.ausrichten(s,advance,()=>point(assignmentPoint(s,key)))
+  else advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
   assert.equal(focus(s)?.key,key,JSON.stringify([s.p,b,focus(s)]))
   advance({use:true})
   if(key==='hotelLift'){
@@ -145,14 +151,43 @@ function run(id,reverse=false){
   case 'hotel':
    use('hotelLift')
    if(reverse){via(10,5,42);via(5,5,51);via(5,10,36)}
-   else {via(41.5,5,26);via(41.5,10,9)}
+   else if(process.argv.includes('--glas')){
+    via(25.25,5,38)
+    const pane={x:25.25,y:6.55,z:40}
+    for(let n=0;n<550&&!s.damage.balkon1;n++){
+     const g=current(s.w)
+     advance({dx:angle(face(s.p,pane)-s.p.yaw),dy:-s.p.pitch,aim:true,reload:!g.mag,fire:true,pressed:n%20===0})
+    }
+    assert(s.damage.balkon1&&!s.flags.laraWeg)
+    via(25.25,5,41);via(5,5,51);via(5,10,36)
+   }else {via(41.5,5,26);via(41.5,10,9)}
    use('antenne');break
   case 'server':
    via(24,0,reverse?12:57);via(42,0,reverse?12:57)
-   use('bankrot');break
+   use('bankrot')
+   assert(s.flags.bankrot&&s.mode==='play'&&s.flags.notnetz)
+   assert.equal(available(s,'bankrot'),false)
+   assert(resumeMission(id,difficulty).flags.bankrot)
+   if(reverse){
+    via(52,0,36);via(52,0,29)
+    assert.equal(s.klappe,1)
+   }else if(process.argv.includes('--sprint')){
+    const out={x:58.3,y:0,z:36.8}
+    for(let n=0;n<520&&s.p.z>29.3;n++){
+     if(s.p.z<38.3)out.z=28
+     const yaw=angle(face(s.p,out)-s.p.yaw)
+     advance({dx:yaw,dy:-s.p.pitch,z:1,sprint:true})
+    }
+    assert(s.p.z<30&&(s.klappe??0)<1,'Schnellspur vor dem Schliessen genommen '+JSON.stringify([s.p.x,s.p.z,s.klappe]))
+   }else via(62,0,34)
+   via(57.5,0,27);via(57.5,5,10)
+   // Das sichtbare Tor des Lastenlifts beendet die Fahrt beim Betreten.
+   for(let n=0;n<1200&&s.mode==='play';n++)fight({x:57.5,y:5,z:4})
+   break
   case 'zug':
    if(reverse){via(6,5,38);via(6,5,27);via(6,0,11)}
    else{via(1.5,0,39);via(1.5,0,26)}
+   assert(s.flags.wagenAb&&s.wagenWeg>0,'Postwagen hat sich nach dem Umstieg gelöst')
    use('brief');break
   case 'sturm':
    via(30.5,5,12);via(44,5,12)
@@ -162,7 +197,15 @@ function run(id,reverse=false){
     use('buchwand')
     for(let n=0;n<74;n++)fight()
    }else via(47,0,46)
-   use('ausgabe');break
+   use('ausgabe')
+   assert(s.flags.druckLaeuft&&s.mode==='play'&&!available(s,'probe'))
+   assert(resumeMission(id,difficulty).flags.druckLaeuft)
+   if(reverse){
+    via(42,0,38)
+    while(!s.flags.probeBereit)fight()
+    use('probe',false)
+   }else while(s.mode==='play')fight()
+   break
  }
  assert(checks.length>=2)
  assert(checks.every((k,i)=>!i||checks[i-1]<k),'Checkpoints nicht monoton')
@@ -174,12 +217,12 @@ function run(id,reverse=false){
  assert.equal(s.mode,'report');assert.ok(s.stats.hits>0,'Die Fahrt muss echte Gefechte enthalten')
  if(friedlich){assert.equal(s.stats.kills,0);assert(s.stats.ko>0);assert.equal(s.energy,200);assert(!s.focusUsed)}
  measure(s,id+(reverse?' Alternative':' direkt'))
- console.log(m.name,reverse?'Alternative':'direkt',difficulty,unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s Spielzeit',s.stats.kills+' Gegner',shots+' Gegenschüsse',s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
+ console.log(m.name,reverse?'Alternative':'direkt',difficulty,restricted?'Sichtprofil':unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s Spielzeit',s.stats.kills+' Gegner',drive.report(s),s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
 }
 const campaign=newGame()
 campaign.p.hp=67
 save(campaign)
-for(const id of folge)if(!process.argv[2]||process.argv[2]==='--friedlich'||process.argv[2]===id){
+for(const id of folge)if(!process.argv[2]||process.argv[2].startsWith('--')||process.argv[2]===id){
  run(id)
  if(process.argv[3]!=='--out')run(id,true)
 }

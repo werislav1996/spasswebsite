@@ -1,3 +1,5 @@
+import {kunde,bankTor,postBahnX,POST_ENDE} from './einsatz-ereignis.js'
+import {gast} from './publikum.js'
 import {tubePath,tubePose} from './extras.js'
 import {gateLift} from './layout.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
@@ -9,8 +11,19 @@ export function special(k,b,moving,id){
  const {x,y,z,w,h,d,kind,gate}=b,lo=y-h*.5,hi=y+h*.5,wide=w>d,L=wide?w:d
  const along=(offset,level,depth,length,height,thick,color,mode=0)=>box(x+(wide?offset:depth),level,z+(wide?depth:offset),wide?length:thick,height,wide?thick:length,color,mode)
  const side=wide?d:w
- if(kind==='gate'){
-  const bank=b.design==='vaultGate'
+ if(kind==='postzug')return true // Die drei Wagen werden gemeinsam in post aufgebaut.
+ if(kind==='gate'||kind==='panzer'){
+  const bank=b.design==='vaultGate'||kind==='panzer'&&wide
+  if(kind==='panzer'){
+   for(const a of [-1,1]){
+    along(a*(L*.5-.035),1.07,0,.132,.36,.69,brass)
+    along(a*(L*.5-.035),1.07,0,.16,.095,.716,red,12)
+   }
+   const beam=begin(x,0,z)
+   for(const i of [-1,1])along(0,1.07,i*.36,L,.018,.019,red,12)
+   end()
+   moving.push(s=>beam.visible=bankTor(s,b.index)<1&&s.toreAb!=null)
+  }
   const g=begin(x,lo,z);g.name='gate-'+gate
   if(bank){
    box(x,y,z,w,h,d-.12,bottle,17)
@@ -28,7 +41,7 @@ export function special(k,b,moving,id){
     }
    }
   }else{
-   box(x,y,z,w,h,d,black,10)
+   box(x,y,z,w,h,d,bottle,kind==='panzer'?6:10)
    for(let j=-L/2;j<=L/2;j+=.58)along(j,y,0,.109,h,.23,slate)
    for(const q of [.165,1.45,h-.16])along(0,lo+q,0,L,.25,.54,postal,11)
   }
@@ -46,9 +59,9 @@ export function special(k,b,moving,id){
     sign('17',x,y,Z+i*.29,.64,.44,i<0?P:0,brass,bottle)
    }
    end();g.add(lock);lock.position.set(0,h*.5,0)
-   moving.push(s=>lock.rotation.z=progress(s,gate,.65)*P*1.41)
+   moving.push(s=>lock.rotation.z=(kind==='panzer'?bankTor(s,b.index):progress(s,gate,.65))*P*1.41)
   }
-  moving.push(s=>{const t=gateLift(s,gate);g.position.y=lo+t*h;g.visible=t<.997})
+  moving.push(s=>{const t=kind==='panzer'?1-bankTor(s,b.index):gateLift(s,gate);g.position.y=lo+t*h;g.visible=t<.997})
   return true
  }
  if(kind==='mailCart'){
@@ -162,6 +175,49 @@ export function special(k,b,moving,id){
 export function post(k,moving){
  const {box,cyl,ell,wire,halo,sign,flat,begin,end}=k
  box(56,11.15,40,112,.3,80,charcoal,2)
+ // Die Postbahn verschwindet im seitlichen Stollen vor der Druckkammer.
+ for(const i of [-1,1]){
+  box(23.5,.057,35.54+i*.68,46.8,.08,.092,steel)
+  flat(23.5,.034,35.54+i*1.47,46.8,.14,postal,11)
+  const x=i<0?.28:46.56
+  box(x,1.67,35.54,.032,3.34,2.47,black)
+  for(const j of [-1,1])box(x,1.82,35.54+j*1.36,.27,3.64,.25,clay)
+  box(x,3.51,35.54,.29,.33,2.94,clay)
+ }
+ for(const x of [10,26]){
+  box(x,3.18,39.16,3.85,.19,2.31,slate)
+  flat(x,.042,39.51,3.12,2.17,0x33716e,3)
+  box(x,3.035,38.36,2.58,.085,.13,white,12)
+ }
+ const blink=begin()
+ for(const x of [15.1,21.6,34]){
+  box(x,.089,37.23,1.2,.058,.21,red,12)
+  box(x,.089,33.85,1.2,.058,.21,red,12)
+ }
+ end()
+ moving.push((s,_,u,options)=>blink.visible=s.postFahrt!=null&&s.postFahrt<POST_ENDE&&(options?.flash||Math.cos(s.t*7)>.1))
+ for(let i=0;i<3;i++){
+  const car=begin()
+  box(0,.43,0,4.13,.74,1.88,charcoal,6)
+  box(0,1.88,0,4.15,2.18,1.95,postal,11)
+  box(0,2.96,0,4.21,.11,1.98,slate,6)
+  for(const j of [-1,1]){
+   box(0,1.52,j*.98,4.15,.25,.026,ox)
+   for(const a of [-1,1]){
+    box(1.32*a,2.24,j*.98,1.16,.78,.03,petrol,9)
+    cyl(1.31*a,.35,j*.84,.64,.146,.64,black,0,R)
+   }
+   sign('PTT',0,2.08,j*.997,1.06,.48,j>0?0:P,black,postal)
+   if(i===2)cyl(2.079,1.3,j*.65,.29,.087,.29,white,12,0,0,R)
+  }
+  end()
+  moving.push(s=>{
+   const x=postBahnX(s)+(i-1)*4.25
+   const l=Math.max(.19,x-2.13),r=Math.min(46.7,x+2.13)
+   car.visible=r>l;car.position.set((l+r)*.5,0,35.54)
+   car.scale.x=Math.max(0,(r-l)/4.26)
+  })
+ }
  // Gewölbebögen aus einzelnen Keilsteinen, zwei gemauerte Hallenschiffe.
  for(const [x,r] of [[11.75,11.75],[35.25,11.75],[63.25,16.25],[95.75,16.25]]){
   for(let z=2;z<80;z+=9.39){
@@ -370,31 +426,25 @@ export function bank(k,moving){
  box(77,2.23,69,.43,.13,.33,black)
  cyl(77,2.12,69,.162,.12,.162,steel)
  cyl(77,2.047,69,.096,.024,.096,petrol,12)
- // Hinter dem Schalter richten sich die ersten Kunden auf und zeigen auf die Projektion.
+ // Alle acht Kunden bleiben von der Flucht bis zur Projektion dieselben.
  for(let i=0;i<8;i++){
-  const x=69+i*2.25,z=79.36+Math.sin(i*2.3)*.54
-  const skin=[0x9c6445,0xd69c73,0xc69172,0xf3c890][i%4]
-  const coat=[bottle,ox,slate,brass][i%4],person=begin(x,.1,z)
-  box(x,1.12,z,.51,.79,.39,coat,17)
-  for(const a of [-1,1]){
-   box(x+a*.126,.49,z,.192,.89,.228,charcoal)
-   box(x+a*.126,.108,z+.054,.207,.171,.364,black)
-  }
-  k.ell(x,1.67,z,.367,.41,.393,skin)
-  k.ell(x,1.79,z-.043,.393,.265,.371,i%3?charcoal:light)
-  box(x,1.63,z-.17,.28,.115,.103,i%3?charcoal:light)
-  wire(x-.29,1.39,z,x-.33,.88,z+.08,.147,coat)
-  end()
-  const arm=begin(x+.28,1.41,z)
-  wire(x+.28,1.41,z,x+.34,.91,z,.154,coat)
-  box(x+.34,.84,z,.145,.19,.138,skin)
-  end();person.add(arm);arm.position.set(.28,1.31,0)
+  const {body,head,arm,other,legs}=gast(k,0,0,0,i)
+  body.name='Kundschaft '+(i+1)
   moving.push((s,_,u)=>{
-   person.visible=u>.24
-   const v=ease((u-.31-i*.033)/.21)
-   person.rotation.y=(i<4?1:-1)*(.08+v*.35)
-   person.scale.y=.85+.16*v
-   arm.rotation.x=-v*(i%3===0?2.34:1.18)
+   const p=kunde(s,i),v=ease((u-.17-i*.026)/.21)
+   const panic=s.toreAb!=null||s.stats?.alarms>0
+   const stride=p.walk?Math.sin((s.t+i)*13)*.68:0
+   // Vor dem Alarm prüfen die Wartenden ihre Nummer und winken am Schalter.
+   const warten=panic||p.walk?0:.5+.5*Math.sin(s.t*1.21+i)
+   const shelter=panic&&p.hide?(1-v)*(.23+i%3*.03):0
+   body.position.set(p.x,.04+Math.abs(stride)*.087,p.z)
+   body.rotation.y=p.yaw*(1-v)+Math.atan2(77-p.x,85.3-p.z)*v
+   body.scale.y=1-shelter
+   head.rotation.x=shelter-.49*v;head.rotation.y=.31*Math.sin(s.t*1.6+i)*(1-v)
+   arm.rotation.x=-stride-shelter*6-v*(i%3?1.37:2.49)-warten*(i%2?1.12:.35)
+   other.rotation.x=stride-shelter*5.7-.49*v-warten*(i%2?.74:1.65)
+   arm.rotation.z=shelter*1.27;other.rotation.z=-shelter*1.24
+   legs[0].rotation.x=stride;legs[1].rotation.x=-stride
   })
  }
  const receipt=begin(77,1.36,69)

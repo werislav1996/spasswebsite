@@ -1,4 +1,4 @@
-"""Alte v2-Stände mit den Originalrouten von neun Git-Versionen erzeugen und laden."""
+"""Alte v2-Stände mit den Originalrouten von zehn Git-Versionen erzeugen und laden."""
 from pathlib import Path
 import subprocess
 from io import BytesIO
@@ -10,7 +10,8 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--main',action='store_true',help='Nur den letzten Stand vor der Umstellung prüfen.')
 parser.add_argument('--side',action='store_true',help='Nur Einsätze und Zweite Schicht prüfen.')
 args=parser.parse_args()
-MAIN='ac20615a3bc215889270a9673967c6e9dbf7724d'
+MAIN='c0d761e84e012e0ebea56178a9645d887dc21f84'
+VOR_FOKUS='ac20615a3bc215889270a9673967c6e9dbf7724d'
 GAME=Path(__file__).resolve().parents[1]
 LATEST='e0ff3fca22cfb640c4d8d929dd1793d1df8f6ff5'
 PHASE4='79e31203da433a6a3903e48e17386c7167f3f244'
@@ -18,6 +19,7 @@ PHASE5='9ec421ea2aef857556b6bb6162ee24b17b975d8a'
 PHASE6='b3bf9b69085a29c5d123988a6210b614f531c864'
 VERSIONS=[
     (MAIN,['direkt','leise','erkunden','einsatz']),
+    (VOR_FOKUS,['direkt','leise','erkunden','einsatz']),
     (PHASE6,['direkt','leise','erkunden','einsatz']),
     (PHASE5,['direkt','leise','erkunden','einsatz']),
     (PHASE4,['direkt','leise','erkunden','einsatz']),
@@ -43,7 +45,7 @@ assert.deepEqual(history.map(value=>JSON.parse(value).checkpoint),[1,2,3,4,5,6])
 for(raw of history){
  const old=JSON.parse(raw),s=load()
  assert(s,'Abgelehnter Kontrollpunkt '+old.checkpoint)
- assert.equal(s.energy,200);assert.equal(s.focusUsed,false)
+ assert.equal(s.energy,old.energy??200);assert.equal(s.focusUsed,old.focusUsed??false)
  for(const field of ['checkpoint','t','stats'])assert.deepEqual(s[field],old[field])
  for(const [key,item] of Object.entries(old.items))assert.deepEqual(s.items[key],item)
  for(const k of Object.keys(s.items))if(!Object.hasOwn(old.items,k))assert(['flare','rivet','air','shield','baton'].includes(k))
@@ -113,7 +115,7 @@ for(const [key,value] of history){
  for(const k of ['stage','checkpoint','t','p','stats'])assert.deepEqual(s[k],old[k])
  for(const k of ['lift','riding','crane','duplicate','hotelLift','buchwand','emilWeg','laraWeg','presseWeg','secret'])
   assert.equal(s.flags[k],old.flags[k],old.op+' / '+k)
- assert.equal(s.energy,200);assert.equal(s.focusUsed,false)
+ assert.equal(s.energy,old.energy??200);assert.equal(s.focusUsed,old.focusUsed??false)
  if(old.op==='server')assert.equal(!!s.flags.bandBereit,!!old.flags.bankrot)
  assert(pending(s).length,old.op+' / Ziel fehlt')
  const copy=restore(JSON.stringify({...s,energy:0}),old.op)
@@ -136,10 +138,19 @@ for(const [key,value] of history){
  stages.add(old.op+old.stage)
 }
 assert.deepEqual(failed,[],'Abgelehnte alte Positionen '+JSON.stringify(failed))
-assert.equal(stages.size,ops.length*4)
+// Der frühe Gepäckfang und die Archivabkürzung erlauben im Fokus-Stand
+// absichtlich übersprungene Abschnitte. Sämtliche real erzeugten Stände
+// müssen sich laden lassen, auch wenn ein Weg früh endet.
+const realStages=new Set(history.map(([,v])=>{const q=JSON.parse(v);return q.op+q.stage}))
+assert.deepEqual(stages,realStages)
+for(const id of ops)assert(stages.has(id+'1')&&[2,3,4].some(i=>stages.has(id+i)),id+' / Start und Spielfortschritt')
+if(history.some(([,v])=>JSON.parse(v).energy!==undefined)){
+ assert.equal(stages.size,shift?24:19)
+ assert.equal(history.length,shift?39:35)
+}else assert.equal(stages.size,ops.length*4)
 console.log(route+' – alle '+stages.size+' Abschnitte aus '+history.length+' alten Sicherungen geladen und fortgesetzt.')
 """
-for commit in [MAIN,'bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4,PHASE5,PHASE6]:
+for commit in [MAIN,VOR_FOKUS,'bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4,PHASE5,PHASE6]:
     if args.main and commit!=MAIN:continue
     with TemporaryDirectory(prefix='fehldruck-archiv-') as tmp:
         target=Path(tmp)
@@ -148,5 +159,5 @@ for commit in [MAIN,'bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4,PHA
         (target/'vergleich.mjs').write_text(SIDE.replace('GAME/',GAME.as_uri()+'/'),encoding='utf-8')
         print('Sondereinsätze aus',commit[:7],flush=True)
         subprocess.run(['node','vergleich.mjs'],cwd=target,check=True)
-        if commit==MAIN:
+        if commit in [MAIN,VOR_FOKUS]:
             subprocess.run(['node','vergleich.mjs','--schicht'],cwd=target,check=True)

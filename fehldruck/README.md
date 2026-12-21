@@ -2,7 +2,7 @@
 
 Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss die Beweise aus dem Verlag holen und die Schlagzeile ändern, bevor die Zeitung ausgeliefert wird. Die Werksuhr rückt mit der Geschichte vor. Es gibt keinen Countdown. Einzelspieler, fünf zusammenhängende Abschnitte, für Erwachsene. Die Stärke der Comicgewalt lässt sich vor dem Start einstellen.
 
-[Spiel starten](index.html) · [Fokus, Änderungen und aktuelle Messungen](FOKUS.md) · [Aufgaben und Prüfstand](AUFGABEN.md) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
+[Spiel starten](index.html) · [Gameplay, Aufnahmen und Messwerte](GAMEPLAY.md) · [Fokus](FOKUS.md) · [Aufgaben und Prüfstand](AUFGABEN.md) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
@@ -112,6 +112,8 @@ python fehldruck/serve.py
 | Gegenstand, Werkzeug, Griff | F im Nahbereich, F ohne Ziel legt den Gegenstand ab | Eingeblendete F-Taste |
 | Nahkampf und Granate | V, G für weiten Wurf, mit Visier kurz | V, G mit bzw. ohne ◎ |
 | Ducken, springen, übersteigen | C oder Strg, Leertaste | ↓, ↑ |
+| Rutschen | Im vollen Sprint C oder Strg antippen | Über den Laufring ziehen, dann ↓ |
+| Seitlich hechten | Umschalt + A/D + Leertaste, optional A/D + J | Weit seitwärts ziehen, dann mit dem anderen Daumen ↑ |
 | Lehnen | Q und E | ‹ und › |
 | Schloss und Negativ | Rechts ziehen, D oder →, auch F halten. Esc bricht ab | Nach rechts schieben oder «Halten →» drücken |
 | Fokus ein- oder ausschalten | Z | Fokustaste oder die beiden Segmente neben der Munition |
@@ -150,7 +152,11 @@ Für die fünf Spezialwerkzeuge stehen **Umschalt + 8**, **9**, **0**, **Umschal
 
 [Schlussstrich bis Kleingedrucktes](previews/waffen-1.png) · [Blinddruck, Locher, Schlagzeile und Walze 12](previews/waffen-2.png)
 
-Die Übung verändert den Kampagnenspielstand nicht. Unter «Optionen» stehen vier Lautstärkeregler, Empfindlichkeit, Y-Umkehr, Touch-Zielhilfe, Kameraimpuls, Bewegungs- und Blitzreduktion, manueller Fokus, Comicgewalt und Kontaktstreifen zur Verfügung.
+Die Übung verändert den Kampagnenspielstand nicht. Unter «Optionen» stehen vier Lautstärkeregler, getrennte Empfindlichkeit für freien Blick und Visier, Sichtfeld, Hechtsprung, Y-Umkehr, Touch-Zielhilfe, Kameraimpuls, Bewegungs- und Blitzreduktion, manueller Fokus, Comicgewalt und Kontaktstreifen zur Verfügung.
+
+Das **Sichtfeld** reicht von 54 bis 88 Grad in der Höhe, im Hochformat kommen 17 Grad hinzu. Der Standard bleibt 67 Grad. Auf unterstützten Geräten erscheint im sicheren Browserkontext «Gyroskop im Visier aktivieren». Erst der Tastendruck fragt die Freigabe an. Sie gilt im Spiel bis zum Abschalten oder Neuladen. Du kannst jederzeit mit dem Daumen zielen.
+
+Nach einem Hechtsprung oder einer Rutschpartie bleibst du geduckt. Mit der Ducktaste stehst du wieder auf, sobald du Platz hast. Fokus lässt sich unabhängig zuschalten. Am Lift auf 20 kannst du links hinter den Kopierer laufen und seitlich durch das breite Glas ins Westbüro hechten. Die Streben halten. Für die ruhige Route bleiben beide Deckungen zugänglich.
 
 ### Controller
 
@@ -162,6 +168,7 @@ Die Belegung ist für Standard-Gamepads ausgelegt. In Menüs bewegst du den Foku
 | Zielen und feuern | LT und RT. Mit LT und links oder rechts am Steuerkreuz lehnst du dich zur Seite. |
 | Benutzen, ducken, nachladen, Waffe wechseln | A, B, X, Y |
 | Springen, Waffenfunktion, Nahkampf | LB, RB, rechten Stick drücken |
+| Rutschen, Hechtsprung | Im Sprint L3 + B. Linken Stick seitlich halten, L3 drücken und LB antippen zum Hechten. |
 | Ziel wechseln, inspizieren, Granate | Steuerkreuz links, oben, unten |
 | Rätsel und Dialog | A halten oder linken Stick bewegen. Für die Auswahl Steuerkreuz und A, zum Abbrechen B. |
 | Fokus ein- oder ausschalten | Steuerkreuz rechts ohne LT |
@@ -220,11 +227,11 @@ Unter **Optionen → Touch-Tasten verschieben** ziehst du die dreizehn Tasten in
 
 | Einsatz | Direkt | Zweiter Weg |
 | --- | ---: | ---: |
-| Hochhaus | 1:09,45 | 1:34,56 |
-| Tramdepot | 0:26,83 | 0:38,11 |
-| Güterhafen | 1:09,15 | 1:50,03 |
-| Posttunnel | 1:02,90 | 1:43,39 |
-| Banktresor | 0:54,81 | 1:46,88 |
+| Hochhaus | 1:09,70 | 1:36,14 |
+| Tramdepot | 0:26,49 | 0:38,11 |
+| Güterhafen | 1:08,65 | 1:50,03 |
+| Posttunnel | 1:02,22 | 1:43,70 |
+| Banktresor | 1:01,77 | 1:46,88 |
 
 ## Dateien und Suchanker
 

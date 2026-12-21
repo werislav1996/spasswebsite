@@ -2,20 +2,20 @@
 
 Im Ordner `fehldruck` startet `node tests/stufen.mjs` den vollständigen Vergleich. Für jede der drei Stufen fährt die Simulation mit zwei Eingabeprofilen vier Kampagnenwege und fünf Sondereinsätze auf je zwei Wegen. Das ergibt **84 Fahrten**. Am Ende stehen sechs Summenzeilen. Fehlt eine Fahrt oder scheitert eine Prüfung, liefert Node einen Fehlerstatus. Der Sammelbefehl startet lokale Node-Prozesse. Bei `spawn EPERM` in einer eingeschränkten Umgebung lassen sich die Fahrten einzeln wie unten ausführen.
 
-## Messwerte vom 21. Dezember 2026
+## Messwerte des Gameplay-Updates vom 21. Dezember 2026
 
 Jede Zeile fasst 14 Fahrten zusammen. Die LP-Spalte zeigt den niedrigsten **Endstand** einer Fahrt. Die restliche Schutzwirkung der Weste bleibt dabei unberücksichtigt. Schüsse, Entdeckungen und Funkalarme sind Summen.
 
 | Stufe | Eingabe | Wenigste LP am Ende | Fahrt | Schüsse | Entdeckungen | Alarme |
 |---|---|---:|---|---:|---:|---:|
-| Leicht | präzise | 100 | Direkt | 471 | 133 | 8 |
-| Leicht | ungenau | 100 | Direkt | 692 | 148 | 5 |
-| Normal | präzise | 93 | Einsatz | 476 | 142 | 12 |
-| Normal | ungenau | 60 | Banktresor, direkt | 705 | 172 | 8 |
-| Schwer | präzise | 11 | Einsatz | 485 | 155 | 12 |
-| Schwer | ungenau | 25 | Banktresor, zweiter Weg | 714 | 183 | 13 |
+| Leicht | präzise | 100 | Direkt | 465 | 128 | 7 |
+| Leicht | ungenau | 93 | Banktresor, zweiter Weg | 711 | 156 | 5 |
+| Normal | präzise | 54 | Einsatz | 462 | 137 | 11 |
+| Normal | ungenau | 44 | Banktresor, zweiter Weg | 675 | 166 | 9 |
+| Schwer | präzise | 26 | Güterhafen, direkt | 471 | 150 | 15 |
+| Schwer | ungenau | 29 | Banktresor, direkt | 666 | 175 | 16 |
 
-Der Vergleich lief nach dem Umbau der Wachen am offenen Rolltor nochmals vollständig durch. Die 84 Hauptfahrten verwenden keinen Fokus. Die zusätzlichen Abzweigungen am Lift prüfen beide Tempi auf Kopien desselben Kontrollpunkts. Unter [Fokus](../FOKUS.md) stehen die Zeiten der vollständigen Fahrten mit drei Aktivierungen und der Läufe ohne Todesopfer.
+Der Vergleich lief mit dem neuen Werksschutz und den neuen Bewegungsregeln nochmals vollständig durch. Das dritte, auf den Kamerablick begrenzte Profil läuft separat über [die Sichtprüfung](../GAMEPLAY.md). Die 84 Hauptfahrten verwenden keinen Fokus. Die zusätzlichen Abzweigungen am Lift prüfen beide Tempi auf Kopien desselben Kontrollpunkts. Unter [Fokus](../FOKUS.md) stehen die Zeiten der vollständigen Fahrten mit drei Aktivierungen und der Läufe ohne Todesopfer.
 
 ## Eingaben und Ausrüstung
 

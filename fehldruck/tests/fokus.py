@@ -130,12 +130,15 @@ def drive(browser, url, mobile, shots):
             for w, h in [(844, 390), (390, 844)]:
                 p.set_viewport_size(dict(width=w, height=h))
                 r.width, r.height = w, h
-                p.wait_for_timeout(220)
+                # Erst prüfen, wenn Kamera und Touch-Editor die neue Fenstergrösse benutzt haben.
+                r.wait(f"innerWidth==={w} && innerHeight==={h}")
+                r.frames(2)
                 r.visible('#timeKey')
-                assert p.evaluate("""()=>[...document.querySelectorAll('#touch>button:not([hidden])')].every(b=>{
-                  const q=b.getBoundingClientRect()
-                  return document.elementFromPoint(q.x+q.width/2,q.y+q.height/2)?.closest('button')===b
-                })"""), ('Taste verdeckt', w, h)
+                blocked = p.evaluate("""()=>[...document.querySelectorAll('#touch>button:not([hidden])')].flatMap(b=>{
+                  const q=b.getBoundingClientRect(),hit=document.elementFromPoint(q.x+q.width/2,q.y+q.height/2)?.closest('button')
+                  return hit===b?[]:[[b.dataset.key,q.x,q.y,hit?.dataset.key||hit?.id]]
+                })""")
+                assert not blocked, ('Taste verdeckt', w, h, blocked)
                 r.shot('Belegung')
             r.click('#goal')
             r.wait("document.querySelector('#hint').textContent.includes('Säulen')")

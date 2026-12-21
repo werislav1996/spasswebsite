@@ -1,3 +1,4 @@
+import {pressHub} from './druck-ereignisse.js';
 import {damageAtWork} from './world-spur.js';
 import {screens,solids,machineProgress,SALVO,distribution,COPIES,printedCopy} from './layout.js';
 import {paperDamage} from './world-damage.js';
@@ -7,6 +8,8 @@ const P=Math.PI,R=P/2;
 export function furnish(k,prints,moving,fadeGroup) {
   const {box,cyl,ell,halo,wire,flat,quad,shade,sign,poster,begin,end,random}=k;
   damageAtWork(k,moving);
+  sign('CHEFBÜRO   /   FOTO',81.13,8.91,25.5,3.99,.42,R,paper,black)
+  sign('CHEFBÜRO   /   FOTO',80.87,8.91,25.5,3.99,.42,-R,paper,black)
   function pallet(x,y,z,w,d) {
     for(const f of [-1,0,1])box(x+w*.39*f,y+.085,z,w*.17,.17,d,slate);
     box(x,y+.18,z,w,.08,d,light,17);
@@ -251,7 +254,21 @@ export function furnish(k,prints,moving,fadeGroup) {
         for(let i=0;i<3;i++)cyl(x-.66,top+.49,z-1.35+1.35*i,.68,1.07,.68,charcoal,6);
         const jaw=begin(x+w*.5,y+.28,z);
         box(x+w*.5,y+.28,z,.52,.31,d*.81,paper,11);end();
-        fadeGroup(jaw,'crushed',.29,(g,r)=>{g.position.y=y+.28-r*1.19;});
+        // Einzug und Lichtvorhang markieren genau die gefährliche
+        // Fläche. Das Warnlicht bleibt bis zum hörbaren Anschlag an.
+        for(const delta of [-2.26,2.26])flat(38.92,.032,z+delta,3.76,.11,0xf0bc48,11)
+        flat(40.8,.032,z,.12,4.62,0xf0bc48,11)
+        for(let j=-4;j<=4;j++)flat(40.51,.034,z+j*.48,.35,.18,0xf0bc48,11)
+        const warn=begin()
+        for(const j of [-1,1])box(37.22,1.46,z+j*2.27,.19,2.57,.14,red,12)
+        box(37.26,2.62,z,.11,.12,4.57,0xffb83a,12);end()
+        moving.push(s=>{
+          const age=pressHub(s)
+          warn.visible=age>=0&&age<1.89
+          const hub=age<0?0:Math.min(1,Math.max(0,(age-1.46)/.22))*Math.min(1,Math.max(0,(2.64-age)/.64))
+          const ende=s.flags.crushed?Math.min(1,(s.t-s.victoryAt)/.29):0
+          jaw.position.y=y+.28-Math.max(hub,ende)*1.19
+        });
       } else {
         sign('FALZWERK',x,top-.42,z+d*.5+.043,w*.98,.65,0,paper,ox);
         for(const f of [-1,1])for(let i=0;i<2;i++) box(x+f*(w/2),1.19,z+(i-.5)*d*.39,.19,1.63,d*.35,black,7);

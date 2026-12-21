@@ -26,7 +26,8 @@ void main() {
 const source=id=>'fixture['+lamps.findIndex(b=>b.damageId===id)+']';
 const FRAG=`
 uniform sampler2D sheet;
-uniform float tick,blackout,halt;
+uniform float tick,blackout,halt,details;
+uniform vec3 weather;
 uniform vec2 circuits,staff;
 uniform vec4 fixture[${lamps.length}],searchBeam;
 varying vec3 world,norm;
@@ -168,6 +169,26 @@ void main(){
       c=mix(c,c*vec3(.63,.43,.40)+vec3(.17,.017,.009)*lamp,loss);
     }
   }
+  // Die nasse Fläche spiegelt nur die helle Himmelsrichtung. Der Glanz
+  // folgt dem Blickwinkel und endet am Dachrand und vor dem Zollhaus.
+  if(d<40. && (mode==8.||mode==6.||mode==3.||mode==5.||mode==7.||mode==4.)){
+    vec3 eye=normalize(cameraPosition-world);
+    float grazing=1.-abs(dot(n,eye));
+    float sheen=grazing*grazing*fade*details;
+    if(mode==8.){
+      alpha+=.126*sheen;
+      c+=vec3(.07,.12,.154)*sheen;
+    }else if(mode==6.){
+      c+=vec3(.087,.085,.08)*sheen*(.6+.4*grain);
+    }
+    bool outside=weather.x==1.?world.y>=14.95:weather.x==2.?world.x>29.||world.z<55.:weather.x==3.;
+    if(outside && n.y>.78 && mode!=8.){
+      float pool=smoothstep(.21,.89,hash(floor(uv*vec2(1.7,3.1)))+.154*grain);
+      c=mix(c,c*vec3(.81,.857,.905)+vec3(.14,.18,.21)*sheen,pool);
+      if(details>.5)c+=vec3(.119,.153,.184)*sheen*pool*max(0.,sin(uv.y*87.+tick*2.13+uv.x*4.));
+    }
+    if(outside)light+=weather.y*(.11+.23*max(0.,dot(n,vec3(.4,.7,.47))));
+  }
   c*=light;
   float fog=smoothstep(10.,82.,d);
   c=mix(c,vec3(.57,.578,.565),fog*.82);
@@ -182,7 +203,7 @@ export function pressKit(scene) {
   const ctx=canvas.getContext('2d'),tiles=new Map();
   const sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=4;
-  const uniforms={staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
+  const uniforms={weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
      fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
   const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:FRAG,uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;

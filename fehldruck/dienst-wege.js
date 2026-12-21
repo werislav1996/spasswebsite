@@ -1,4 +1,4 @@
-import {clear,dist,eyes,path,stand} from './space.js'
+import {add,clear,dist,eyes,face,path,smokeFree,stand,vec} from './space.js'
 import {floorAt} from './layout.js'
 import {callGuard} from './dienst-einsatz.js'
 
@@ -16,7 +16,7 @@ export const stations={
    post('Technik',0,[38,36],[42,32],[46,30],[46,26]),
    post('Nordtreppen',0,[38,13],[41,13],[45,14],[34,11])],
   [post('Archiv West',5,[9.5,16],[12.5,13],[15.5,14],[8,11]),
-   post('Lesesaal',5,[39.7,32],[45,32],[50.5,29],[42,38])],
+   post('Lesesaal',5,[39.7,31.1],[45,32],[50.5,29],[42,38])],
   [post('Redaktion West',10,[22,22],[19.7,16],[15.5,15],[20,27]),
    post('Redaktion Ost',10,[36,22],[38,16],[42,15],[38,27]),
    post('Dachtreppe',10,[47,24],[50,23],[53,25],[44,28])],
@@ -179,23 +179,28 @@ export function detach(s,e){
  if(partner?.edge?.mover===e.id)delete partner.edge
  delete e.wing;e.flank=null;e.route=[];e.think=0
 }
+const spot=({x,y,z})=>({x,y,z})
+const nearby=(a,b)=>Math.abs(a.y-b.y)<2.4&&dist(a,b)<16
 export function split(s,e,partner,alternate,emit){
  if(!partner||partner.edge||partner.stun>s.t||partner.reload>s.t||partner.ammo===0||
     !partner.visible||partner.withdrawUntil>s.t||partner.assisting!=null||partner.rescuedBy!=null||
-    s.enemies.some(o=>o.wing&&o.hp>0&&o.wing.until>s.t)||
-    !clear(s,eyes(e),eyes(partner))||s.t<(s.nextSplit??0))return false
+    s.enemies.some(o=>o.wing&&o.hp>0&&o.wing.until>s.t&&nearby(e,o.wing.start||o))||
+    !clear(s,eyes(e),eyes(partner))||!smokeFree(s,e,partner)||s.enemies.some(o=>o.splitAt>s.t&&nearby(e,o.splitPost||o)))return false
  const plan=station(s,e)
- const chosen=plan&&dist(e,plan.entry)>1&&reachable(s,e,plan.entry,9)&&
+ // Die westliche Streife kann über das Büro vor der Glasfront aussteigen.
+ const office=s.op==='tower'&&e.id===13&&e.group===3&&e.goal?.z<11&&e.goal?.x<26&&
+  reachable(s,e,{x:19.7,y:10,z:6},9)&&reachable(s,{x:19.7,y:10,z:6},{x:15.5,y:10,z:5.9},8)
+ const chosen=!office&&plan&&dist(e,plan.entry)>1&&reachable(s,e,plan.entry,9)&&
   reachable(s,plan.entry,plan.exit,8)&&!reserved(s,e,plan.exit)
- const via=chosen?{...plan.entry}:alternate()
+ const via=office?{x:19.7,y:10,z:6}:chosen?{...plan.entry}:alternate()
  if(!via)return false
- const exit=chosen?{...plan.exit}:null
- const until=s.t+(chosen?Math.min(6.4,1.19+(dist(e,via)+dist(via,exit))*.48):1.48)
- e.flank=via;e.wing={partner:partner.id,exit,until};e.peekAt=until;e.cover=null
+ const exit=office?{x:15.5,y:10,z:5.9}:chosen?{...plan.exit}:null
+ const until=s.t+(exit?Math.min(6.4,1.19+(dist(e,via)+dist(via,exit))*.48):1.48)
+ e.flank=via;e.wing={partner:partner.id,exit,until,start:spot(e)};e.peekAt=until;e.cover=null
  e.route=[];e.think=0;e.signalAt=s.t
  partner.edge={mover:e.id,until,callAt:s.t+.62};partner.flank=null
- s.nextSplit=until+(s.difficulty==='hard'?.65:2.3)
- callGuard(e,'Ich nehme den Nebenweg!',emit)
+ e.splitAt=until+(s.difficulty==='hard'?.65:2.3);e.splitPost=spot(e)
+ callGuard(e,office?'Ich gehe durchs Büro!':'Ich nehme den Nebenweg!',emit)
  emit({type:'watch',action:'flank',attacker:e.id,partner:partner.id,pos:{x:e.x,y:e.y,z:e.z},post:plan?.name})
  return true
 }
@@ -243,4 +248,58 @@ export function deployReserve(s,radio,emit){
  }
  callGuard(radio,'Reserve zum Ostaufgang!',emit)
  emit({type:'watch',action:'reserve',attacker:radio.id,partner:guard.id,pos:{...guard.dispatch}})
+}
+
+
+// Wer die Engstelle zuerst erreicht, behält sie kurz. Ein Wartender
+// weicht quer aus und verwirft seinen Weg, sobald er seitlich Platz hat.
+export function passage(s,e,toward){
+ if(!e.route.length&&e.state!=='combat'&&e.state!=='inspect')return
+ const a=face(e,toward),v=vec(a),point=add(e,v,Math.min(dist(e,toward),.68))
+ const conflict=s.enemies.find(o=>o!==e&&o.claim?.until>s.t&&o.hp>0&&Math.abs(o.y-e.y)<.9&&
+  dist(o.claim,point)<.57&&dist(o,e)<1.82)
+ if(!conflict){
+  e.claim={...point,until:s.t+.17};delete e.queueAt;return
+ }
+ e.queueAt??=s.t
+ if(s.t-e.queueAt<.3){e.walk=0;return true}
+ for(const side of [1,-1]){
+  const q=add(e,vec(a+side*Math.PI/2),.62)
+  if(!reserved(s,e,q)&&open(s,q)&&clear(s,{...e,y:e.y+.41},{...q,y:q.y+.41})){
+   e.route=[q];e.think=s.t+.36;delete e.queueAt;return
+  }
+ }
+ e.think=0;delete e.claim
+ // Der nähere Posten löst einen beidseitigen Stillstand auf.
+ return e.id>conflict.id&&s.t-e.queueAt<.63
+}
+// Der nördliche Trupp kann auf einen bestätigten Alarm schon vor dem
+// Druck hin zum Portal laufen. Er kennt den Ort der Presse, keine Spielerposition.
+export function prepareVilla(s,emit){
+ if(s.op!=='villa'||s.duel||s.flags.villaReady||s.flags.druckLaeuft||!s.stats.alarms)return
+ const e=s.enemies[8]
+ if(!e?.hp||e.visible||e.resigned||e.escaped||e.rescuedBy!=null||e.assisting!=null||
+    e.state==='combat'||e.stun>s.t)return
+ s.flags.villaReady=true
+ e.state='inspect';e.goal={x:34,y:0,z:22};e.evidence='radio'
+ e.think=0;e.route=[];e.signalAt=s.t;e.until=s.t+42;e.heardUntil=s.t+15
+ callGuard(e,'Zweite Gruppe, halten!',emit)
+}
+export const villaPosts={8:{x:43,y:0,z:33},11:{x:46,y:0,z:36}}
+export function villaReserve(s,emit){
+ if(s.op!=='villa'||s.flags.villaReserve)return
+ s.flags.villaReserve=true
+ let called=false
+ for(const [id,post] of Object.entries(villaPosts)){
+  const e=s.enemies[id]
+  if(!e?.hp||e.resigned||e.escaped||e.assisting!=null||e.rescuedBy!=null)continue
+  detach(s,e)
+  e.dispatch={...post};e.route=[];e.think=0;e.signalAt=s.t
+  if(!e.visible){
+   e.state='inspect';e.goal={...post};e.heardUntil=s.t+12;e.until=s.t+22
+  }
+  if(!called)callGuard(e,'Druckerei sichern, beide Zugänge!',emit)
+  emit({type:'watch',action:'reserve',attacker:e.id,pos:{...post}})
+  called=true
+ }
 }

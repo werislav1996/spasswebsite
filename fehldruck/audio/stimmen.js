@@ -775,5 +775,173 @@ export const stimmen = {
  "Wache/Ich gehe zurück!": [
   7298231,
   11180
+ ],
+ "Wache/Er ist in der Loge!": [
+  7309411,
+  11756
+ ],
+ "Wache/Er nimmt den Teppich!": [
+  7321167,
+  13182
+ ],
+ "Wache/Er ist bei der Technik!": [
+  7334349,
+  13963
+ ],
+ "Wache/Ich gehe durchs Büro!": [
+  7348312,
+  13442
+ ],
+ "Wache/Ich wechsle den Lüfter!": [
+  7361754,
+  14206
+ ],
+ "Wache/Sperrfeuer an der Kante!": [
+  7375960,
+  18585
+ ],
+ "Wache/Deck mich, ich rücke vor!": [
+  7394545,
+  19087
+ ],
+ "Wache/Tür auf, zurücktreten!": [
+  7413632,
+  19842
+ ],
+ "Wache/Granate, weg von der Deckung!": [
+  7433474,
+  23059
+ ],
+ "Wache/Rauch, wir gehen zurück!": [
+  7456533,
+  18867
+ ],
+ "Wache/Spur am Boden!": [
+  7475400,
+  13187
+ ],
+ "Wache/Gurtkasten getroffen!": [
+  7488587,
+  15918
+ ],
+ "Wache/Druckerei sichern, beide Zugänge!": [
+  7504505,
+  26345
+ ],
+ "Wache/Zweite Gruppe, halten!": [
+  7530850,
+  18561
+ ],
+ "Wache/Einen Kaffee für den Pförtner?": [
+  7549411,
+  19776
+ ],
+ "Wache/Den gibt es erst nach dem Nachruf.": [
+  7569187,
+  22764
+ ],
+ "Martin/Die Post kommt heute etwas später.": [
+  7591951,
+  26101
+ ],
+ "Martin/Nächster Halt, Hardturm. Die Falschmeldung fährt nicht weiter.": [
+  7618052,
+  46341
+ ],
+ "Martin/Einzahlungen links. Ausreden am Schalter gegenüber.": [
+  7664393,
+  39525
+ ],
+ "Lara/Gelber Streifen! Der Stempel löst den Einzug aus.": [
+  7703918,
+  51738
+ ],
+ "Lara/Das war die Scheibe vom Chefbüro. Die Rechnung geht an mich.": [
+  7755656,
+  55011
+ ],
+ "Diana/Jetzt schneit es sogar im Versand. Geh hinter den Bogen durch.": [
+  7810667,
+  61993
+ ],
+ "Diana/Emil hält den Dienstweg frei. Links an den Schaltern vorbei.": [
+  7872660,
+  56397
+ ],
+ "Lara/Der Pendelzug verdeckt die andere Seite. Oben kommst du rüber.": [
+  7929057,
+  57799
+ ],
+ "Lara/Der Portier hat Wort gehalten. Nimm den Westbalkon bei hundertundsieben.": [
+  7986856,
+  65037
+ ],
+ "Diana/Am See haben sie wohl keine Türen.": [
+  8051893,
+  31040
+ ],
+ "Lara/Am Nordring ist die Leitung noch ganz. Bleib hinter den Tanks.": [
+  8082933,
+  56500
+ ],
+ "Diana/Vorsicht am Südring. Die Leitung über dir ist gerissen.": [
+  8139433,
+  51266
+ ],
+ "Lara/Ich habe die Namen. Die Notbeleuchtung führt zur Rampe.": [
+  8190699,
+  43239
+ ],
+ "Diana/Sie hängen den Postwagen ab. Rüber zur gelben Brücke!": [
+  8233938,
+  55593
+ ],
+ "Diana/Der Steg schert aus. Bleib in der Mitte.": [
+  8289531,
+  37865
+ ],
+ "Lara/Das Siegel kommt wieder hoch. Das Papier ist noch ganz.": [
+  8327396,
+  46110
+ ],
+ "Diana/Die erste Seite ist durch. Sie haben uns nicht gehört.": [
+  8373506,
+  51600
+ ],
+ "Lara/Die Männer aus der Bibliothek kommen. Halt dich hinter der Presse!": [
+  8425106,
+  59500
+ ],
+ "Diana/Der Weg aus der Bibliothek ist frei. Ich lasse die Auflage laufen.": [
+  8484606,
+  65892
+ ],
+ "Lara/Die Westseite ist dunkel. Hinter den Schreibtischen geht es weiter.": [
+  8550498,
+  59187
+ ],
+ "Diana/Sie fährt raus! Vorn im anderen Wagen ist die Bremse.": [
+  8609685,
+  55379
+ ],
+ "Lara/Das Signal greift noch. Oben im Stellwerk!": [
+  8665064,
+  41212
+ ],
+ "Diana/Die Leinen sind los. Pass auf die Last auf!": [
+  8706276,
+  41230
+ ],
+ "Lara/Die Platten sind an Land. Der Käpten kann die Luft verkaufen.": [
+  8747506,
+  56608
+ ],
+ "Diana/Postzug von links! In die Nische!": [
+  8804114,
+  31327
+ ],
+ "Lara/Der Tresor schliesst. Nimm den Seitengang zum Saal.": [
+  8835441,
+  45993
  ]
 };

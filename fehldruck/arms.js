@@ -1,5 +1,5 @@
 import {book,mastered} from './bilanz.js';
-import {current,GUNS,weaponView,weaponSpec,variantFor,heatAt,makeGun,createWeapons} from './weapons.js';
+import {anschlag,current,GUNS,weaponView,weaponSpec,variantFor,heatAt,makeGun,createWeapons} from './weapons.js';
 import {PI,bake,group,plateLight,glove,sleeve,join,brass,coal,cyl,box} from './arms-mesh.js';
 import {toolPose,toolHands} from './arms-sonder.js';
 import {firearm} from './arms-models.js';
@@ -668,22 +668,24 @@ export function createArms(){
     const d=Math.min(.084,Math.max(0,dt));
     phase+=d*(p.speed||0)*3.25;
     const correction=Math.atan2(Math.sin(p.yaw-yaw),Math.cos(p.yaw-yaw));
-    yaw=p.yaw-correction*Math.exp(-d*16);
-    pitch+=(p.pitch-pitch)*(1-Math.exp(-d*15));
+    const inertia=.75+anschlag(w)*1.9;
+    yaw=p.yaw-correction*Math.exp(-d*16/inertia);
+    pitch+=(p.pitch-pitch)*(1-Math.exp(-d*15/inertia));
     const sway=amount*free;
-    const walking=clamp((p.speed||0)/3.2)*sway;
+    const walking=clamp((p.speed||0)/3.2)*sway*(p.motion?.kind==='slide'?.12:air>.2?.17:1);
     const step=Math.sin(phase+.11*Math.cos(phase*2))*walking;
     const bob=(.36*Math.sin(2.6*t)+.19*Math.sin(1.4*t))*sway+walking*(.54*Math.cos(2*phase)-.14*Math.sin(3*phase));
     air+=(+!ground-air)*(1-Math.exp(-d*22));
     const crouch=clamp((1.65-(p.eye??1.65))/.64);
-    const raise=amount*(8*crouch-13*air-12*pulse(t-landed,0,.047,.056,.19))*free;
+    const dive=p.motion?.kind==='dive'?Math.sin(Math.PI*clamp((t-p.motion.start)/p.motion.duration)):0;
+    const raise=amount*(8*crouch-8*dive-13*air-12*pulse(t-landed,0,.047,.056,.19))*free;
     const pose=s.pose||w.swing||w.contact,idle=s.held?1:0;
     const u=pose?clamp((t-pose.start)/pose.duration):0;
     const inHand=pose?.id==='throw'&&pose.item!=='grenade';
     const strike=(pose?.id==='punch'||!!w.swing||!!w.contact)&&!s.held;
     const reach=strike?0:idle||(inHand?1-ramp(u,.829,1):pose?pulse(u,0,.157,.829,1):0);
     const view={aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,
-      lag:(clamp((yaw-p.yaw)*2+.5)-.5)*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
+      lag:(clamp((yaw-p.yaw)*2+.5)-.5-.12*dive*(p.motion?.side||0))*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
       shake:pulse(t-(p.hurt??-1),0,.035,.062,.22)*amount,
       drop:Math.max(w.outgoing?.drop||0,1-ramp(t-w.draw,0,.14),s.practice||s.op?0:1-ramp(t,1.64,1.93)),
       reduced:!!options.flash};

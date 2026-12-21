@@ -30,7 +30,7 @@ function valid(key,raw){
   Object.values(v.guns).every(g=>object(g)&&Object.values(g).every(number))&&
   Array.isArray(v.chosen)&&v.chosen.every(k=>known(jobs,k))&&(!v.completed||Array.isArray(v.completed)&&v.completed.every(validRun))
  case 'touch.v1':return Object.values(v).every(row=>object(row)&&Object.entries(row).every(([k,p])=>k==='mirror'?typeof p==='boolean':k==='size'?number(p)&&p>=85&&p<=125:Array.isArray(p)&&p.length===2&&p.every(n=>number(n)&&n<=1)))
- case 'options.v1':return Object.values(v).every(n=>typeof n==='boolean'||number(n)&&n<=10||['compact','full','low','reduced','off','auto','ultra','short','soft','less','mild','clean'].includes(n))
+ case 'options.v1':return Object.entries(v).every(([k,n])=>k==='dive'?['sprint','taste','off'].includes(n):k==='fov'?Number.isInteger(n)&&n>=54&&n<=88:typeof n==='boolean'||number(n)&&n<=10||['compact','full','low','reduced','off','auto','ultra','short','soft','less','mild','clean'].includes(n))
  case 'archiv.v1.options':return known(levels,v.difficulty)&&(!v.variant||known(VARIANTS,v.variant))
  case 'archiv.v1.kit':return [v.primary,v.secondary].every(g=>!g||arms.includes(g))&&typeof v.quiet==='boolean'
  }

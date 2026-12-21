@@ -1,3 +1,4 @@
+import {pendel} from './einsatz-ereignis.js'
 import {tramPose,boatPose,extraPose} from './extras.js'
 import {portrait} from './world-acting.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
@@ -39,6 +40,7 @@ export function tramway(k,m,moving){
     box(X,3.164,z+i*4.75,.326,.121,2.33,blue)
     box(X,.113,z+i*4.75,.33,.099,2.47,gold,11)
    }
+   if(x===54&&a===1)continue
    const Z=z+a*11,ang=a>0?0:P
    box(x,1.78,Z,3.47,3.56,2,white)
    box(x,.734,Z,3.54,1.45,2.061,blue)
@@ -67,6 +69,35 @@ export function tramway(k,m,moving){
   }
   wire(x-1.15,high,z,x+1.15,high,z,.104,black)
   if(x===54){
+   // Faltenbalg und zweiter Wagen. Der messingfarbene Pfad läuft
+   // über die Gelenkplatte bis vor den Fahrhebel im führenden Wagen.
+   box(x,.057,z+17.33,3.53,.11,10.76,slate,7)
+   box(x,3.56,z+17.33,3.59,.21,10.76,light)
+   box(x,.118,z+11,1.65,.026,2.2,steel,7)
+   box(x,.133,z+4,.064,.013,26,gold,11)
+   for(let i=0;i<4;i++)box(x,3.375,z+13+i*2.6,.43,.098,1.45,0xffefba,12)
+   for(const j of [-1,1]){
+    const X=x+j*1.66
+    for(let n=0;n<11;n++)box(x+j*1.26,1.76,z+10.09+n*.18,n%2?.83:.87,3.5,.19,n%2?slate:black,6)
+    for(const [off,d] of [[13.7,3.4],[19.85,3.9]]){
+     box(X,.76,z+off,.23,1.52,d,blue)
+     box(X,2.18,z+off,.14,1.39,d,0x487481,9)
+     box(X,3.19,z+off,.23,.64,d,paper)
+     for(let i=0;i<=3;i++)box(X,2.25,z+off+d*(i/3-.5),.25,1.53,.088,charcoal)
+     for(const a of [-1,1])cyl(X-j*.187,1.72,z+off+a*(d*.5-.1),.062,3.22,.062,gold)
+     cyl(X,.52,z+off,.876,.21,.876,black,0,0,0,R)
+     cyl(X+j*.102,.52,z+off,.5,.136,.5,steel,0,0,0,R)
+    }
+    box(X,.113,z+16.65,.33,.099,2.47,gold,11)
+    box(X,3.19,z+16.65,.23,.64,2.51,blue)
+    sign('9   HARDTURM',X+j*.134,3.19,z+16.65,2.38,.4,j*R,white,blue)
+   }
+   box(x,1.78,z+22.26,3.47,3.56,1.24,white)
+   box(x,.734,z+22.26,3.54,1.45,1.29,blue)
+   box(x,2.14,z+22.26,3.53,1.205,1.33,sea,9)
+   for(const j of [-1,1])cyl(x+j*1.17,.92,z+22.94,.33,.09,.33,red,12,R)
+   sign('9  /  HARDTURM',x,3.13,z+22.92,3,.43,0,gold,black)
+   sign('↑  FÜHRERSTAND',x,3.01,z+12.1,1.82,.35,0,white,blue)
    box(x,.6,54.93,1.16,1.14,.89,blue,6)
    box(x,1.152,54.93,1.23,.15,1,steel)
    sign('BREMSE',x,.72,55.4,1.11,.4,0,white,red)
@@ -108,6 +139,18 @@ export function tramway(k,m,moving){
   for(const a of [-1,1])box(x+.82*a,.058,44,.109,.076,88,slate)
  }
  wire(54,4.56,0,54,4.56,88,.051,black)
+ for(const j of [-1,1]){
+  flat(54+j*3.88,.02,17,3.12,21,0xa6a5a0,3)
+  flat(54+j*2.52,.036,17,.19,21,gold,11)
+  for(let i=0;i<16;i++)flat(54+j*2.79,.04,8+1.18*i,.21,.67,white)
+  box(54+j*2.6,4.79,29,1.24,.22,.56,black)
+  box(54+j*2.6,4.64,29,1.05,.08,.4,gold,12)
+ }
+ box(54,5.55,29,10.17,.94,.4,blue)
+ sign('DEPOT WEST  /  AUSFAHRT',54,5.56,29.22,9.93,.83,0,white,blue)
+ box(54,5.32,14,9.83,1.12,.47,blue)
+ sign('HARDTURM  /  9',54,5.33,13.75,8.9,.93,P,white,blue)
+ sign('9   HARDTURM',54,5.33,14.25,8.9,.93,0,white,blue)
  for(const x of [51.5,56.5])box(x,2.5,4,.129,5,.129,black)
  box(54,4.75,4,5.03,.73,.37,charcoal)
  sign('09  /  AUSFAHRT',54,4.77,4.21,4.74,.61,0,black,gold)
@@ -119,6 +162,9 @@ export function tramway(k,m,moving){
  end();moving.push(s=>lit.visible=!!s.flags.signal)
  return (cam,s,u)=>{
   const q=tramPose(s,54,u),t=ease(u)
+  if(s.flags.weiterfahrt){
+   lens(cam,[48.62+1.9*t,2.24+t*1.86,7.4-4.2*t],[54.2,2.52+1.03*t,q.z-6.48]);return
+  }
   lens(cam,[q.x+4.79-t*3.54,1.24+t*1.85,q.z-15.75],[q.x,1.87+t, q.z-11.13])
  }
 }
@@ -295,15 +341,10 @@ export function harbour(root,k,m,moving,images){
  const {box,wire,cyl,sign,begin,end,flat,halo}=k
  river(root,moving);ferry(k,moving,images)
  box(29.5,-1.17,45,59,2.34,90,steel,4)
- box(80.5,-1.21,45,31,2.42,90,slate,6)
+ box(80.5,-.24,88.8,31,.46,2.4,steel,6)
  for(const z of [17,41,72]){
   box(62,-.13,z,6,.26,6,steel,7)
   for(const i of [-1,1])box(62,.053,z+i*2.924,6,.126,.129,gold,11)
- }
- for(let z=4;z<89;z+=7.7){
-  cyl(95.5,.288,z,.36,.57,.36,black)
-  cyl(95.5,.57,z,.59,.094,.59,steel)
-  halo(96.17,-.135,z,1.2,1.2,1.2,black,0,0,R)
  }
  // Beide Anschlagpunkte sitzen auf derselben quer fahrenden Laufkatze.
  const loads=m.solids.filter(o=>o.kind==='freight')
@@ -318,7 +359,7 @@ export function harbour(root,k,m,moving,images){
  box(71,13.84,74.5,3.96,.52,9.6,slate,6)
  for(const a of [-1,1])cyl(71+a*1.25,13.57,73.7,.55,6.4,.55,black,0,R)
  end()
- moving.push(s=>trolley.position.x=71+extraPose(s,loads[0]).dx)
+ moving.push(s=>trolley.position.x=71+extraPose(s,loads[0]).dx-pendel(s).dx)
  for(const b of loads){
   const {x,y,z,w,h,d,serial}=b
   const load=begin(x,0,z);load.name='cargo-'+serial
@@ -342,7 +383,8 @@ export function harbour(root,k,m,moving,images){
    // Scherung bewegt den unteren Seilendpunkt horizontal ohne die
    // Trommel oben vom Träger zu lösen.
    ropes.matrixAutoUpdate=false
-   ropes.matrix.set(1,0,0,x+dx,0,1-dy/length,0,13.55,0,-dz/length,1,z,0,0,0,1)
+   const swing=pendel(s).dx
+   ropes.matrix.set(1,-swing/length,0,x+dx-swing,0,1-dy/length,0,13.55,0,-dz/length,1,z,0,0,0,1)
    ropes.matrixWorldNeedsUpdate=true
   })
  }

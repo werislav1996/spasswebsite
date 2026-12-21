@@ -107,6 +107,8 @@ export const decks = [
 export function floorAt(x,z,y=0,s) {
   if(s?.op){
     const map=editions[s.op];
+    if(s.op==='zug'&&s.flags?.wagenAb&&z>82&&z<82+(s.wagenWeg||0))return -50
+    if(s.op==='sturm'&&x>33&&x<42&&y>=4.36&&Math.abs(z-12-(s.stegVersatz||0))<=2)return 5
     if(x<0||x>map.width||z<0||z>map.depth)return -50;
     // Die obere Kabine füllt nur die Lücke auf Etage 20. Darüber liegt
     // das durchgehende Dachdeck mit derselben Stufentoleranz wie unten.
@@ -170,8 +172,10 @@ function windowRun(key,a,b,at,wide,y,h,count,frost=false){
   };
   for(let i=0;i<count;i++){
     const center=a+step*(i+.5),width=step-.088;
-    put(center,y,width,sill,'sill');
-    const pane=put(center,y+sill,width,clear,'pane','glass',.042);
+    const einstieg=key==='logeS'&&i===0
+    if(!einstieg)put(center,y,width,sill,'sill');
+    const pane=put(center,y+(einstieg?0:sill),width,clear+(einstieg?sill:0),'pane','glass',.042);
+    if(einstieg)pane.dive=true
     pane.damageId=key+(i+1);
     if(key==='rampe'||key==='ost'||key==='steg')
       put(center,(key==='steg'?5:0)+1.245,width,.09,'guardBar','metal',.181);
@@ -244,7 +248,7 @@ prop('pillar','metal',30,39,.49,5.8,.49);
 bobbin(10,39,2.5); bobbin(12,40); bobbin(13,38,2.5); bobbin(16,43,1.3);
 stack(21,48,3.2,1.36,2.37); stack(20,59,2.8,1.08,2.25);
 prop('skip','metal',30,52,3,1.78,5);
-prop('barricade','metal',29.2,63,4.45,1.08,.68);
+Object.assign(prop('kipptisch','wood',29.2,63,4.45,1.08,.68),{damageId:'hoftisch',fall:-1,sweepZ:1.08});
 prop('barricade','metal',33,80.5,.68,1.04,3.5);
 prop('barricade','metal',63,80.5,.68,1.04,3.5);
 
@@ -285,7 +289,13 @@ east(83,88,12,5,4.95,'partition',.21); east(91,100,12,5,4.95,'partition',.21);
 south(4,12,83,5,4.95,'frost',.19); door(east,88,91,12,5,2.51,4.95,'lock');
 prop('archive','wood',86,7.83,.9,2.3,3.7,5); prop('archive','wood',93,7.7,.95,2.3,4.2,5);
 prop('archive','wood',97.4,8,.95,2.3,4.2,5);
-south(22,32,81,5,4.95,'glass',.12); east(83,88,20,5,4.95,'frost',.17);
+// Hinter der Redaktion kann Martin durch die gläserne Bürofront ins
+// Labor. Der Durchgang endet vor dem Leuchttisch und keiner Entscheidung.
+south(22,23,81,5,4.95,'glass',.12);south(28,32,81,5,4.95,'glass',.12)
+for(const z of [23,25.5,28])prop('mullion','metal',81,z,.18,4.94,.16,5)
+for(const [i,z] of [24.25,26.75].entries())
+ Object.assign(prop('pane','glass',81,z,.048,4.94,2.34,5),{damageId:'leiterGlas'+i,dive:true})
+ east(83,88,20,5,4.95,'frost',.17);
 for(let i=0;i<6;i++) prop('skew','glass',81.15+i/3,21.85-i/3,.34,4.95,.34,5);
 east(92,94,20,5,4.95,'frost',.17); south(20,25,94,5,4.95,'partition',.19);
 south(28,32,94,5,4.95,'partition',.19);
@@ -361,6 +371,24 @@ fixture('stromSued','breaker','metal',41,32.55,.78,1.02,.48,1.1)
 fixture('korbWest','bin','metal',1.53,53.26,.56,.77,.56)
 fixture('korbNord','bin','metal',12.17,1.1,.56,.77,.56)
 fixture('korbSued','bin','metal',97.98,64.11,.56,.77,.56)
+// Die ursprünglichen Schreibtische mit Indizien und Monitoren bleiben
+// stehen. Kippbare Deckung steht frei neben dem Durchgang.
+for(const [id,kind,mat,x,z,w,h,d,basis,fall] of [
+ ['rotAuswurf','papierschacht','metal',24.2,15.37,1.83,.83,.31,1.61],
+ ['rotWalze','farbwalze','metal',45.8,22.03,1.58,.72,.29,2.32],
+ ['stegLoescher','loescher','metal',48.61,16.44,.32,.86,.32,5.42],
+ ['akteRedaktion','kippakte','metal',67.6,29.51,1.81,1.97,.66,5,-1],
+ ['redaktionTisch','kipptisch','wood',96.84,18.1,2.83,.86,.86,5,-1],
+ ['redaktionBrause','brause','metal',79.7,19.25,.37,.32,.37,9.05],
+ ['versandSchacht','papierschacht','metal',44.78,55.14,1.18,.76,.3,1.37],
+ ['versandWalze','farbwalze','metal',57.81,44.18,.29,.77,1.53,1.59],
+ ['bandLoescher','loescher','metal',63.53,51.15,.32,.87,.32,.47],
+ ['versandTisch','kipptisch','wood',70.64,64.23,2.69,.95,.89,0,-1]
+]){
+ const b=prop(kind,mat,x,z,w,h,d,basis)
+ b.damageId=id
+ if(fall){b.fall=fall;b.sweepZ=h}
+}
 for(const b of solids)if(b.kind==='partition'||b.kind==='stack')b.penetrable=true
 export const breakables=solids.filter(b=>b.damageId);
 // Jede Lage löst sich in 0,37 s. Bei einem unmittelbaren Doppeltreffer läuft

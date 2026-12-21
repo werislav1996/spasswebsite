@@ -1,6 +1,7 @@
 // Ortsfeste Bediengeräusche und die beweglichen Schallquellen der Folgemissionen.
 import {editions,tramPose,boatPose,tubePose} from '../extras.js'
 import {deliveryPose} from '../world-maps.js'
+import {postBahnX,POST_ENDE} from '../einsatz-ereignis.js'
 import {gepaeckZ} from '../schicht-orte.js'
 import {darkAt,cartAt} from '../revier.js'
 import {cycles,pulse,railSpeed,liftLevel,counterPosition,steamAge,bahnfahrt,imTunnel} from '../soundscape.js'
@@ -34,7 +35,7 @@ export const contacts={
  duplicate:['latch','paper1'],publish:['camera','register'],
  gepaeck:['latch','paper3'],hotelLift:['shutter'],antenne:['squelch','verified'],
  bankrot:['tapeStart','latch'],brief:['paper3','radio'],praege:['lever','latch'],seefunk:['breakerOff','roller'],
- buchwand:['paper2','gateOpen'],ausgabe:['verified','roller']
+ buchwand:['paper2','gateOpen'],ausgabe:['verified','roller'],probe:['latch','paper3']
 }
 export function operate(s,key,pos,at){
  const sounds=contacts[key]
@@ -193,6 +194,8 @@ export function soundscape(s,history,at,bed){
   edge('endStop',v.stopped,done=>{if(done)at(op==='vault'?'bell':'airValve',[v.x,1,v.z],.54,31,1.12)})
  }
  if(op==='tunnel'){
+  const train=s.postFahrt>=2.3&&s.postFahrt<POST_ENDE&&!f.zugHalt&&!final
+  bed('railRun',[postBahnX(s),.51,35.54],train?.67:0,37,1.16,.073,'postbahn')
   bed('pipeAir',[73,5.4,22],final?.372:.213,37,final?1.14:.84)
   bed('belt',[p.x<47?18:81,2.7,p.x<47?52:57],.161,21,.74)
   if(!final){

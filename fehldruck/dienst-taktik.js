@@ -1,5 +1,6 @@
 import {detach} from './dienst-wege.js'
-import {armor,duty,emptyHanded,heldDuty,rank} from './dienst.js'
+import {callGuard} from './dienst-einsatz.js'
+import {armor,duty,emptyHanded,heldDuty,rank,role} from './dienst.js'
 import {add,angle,clamp,clear,dist,eyes,face,path,smokeFree,sound,stand,vec} from './space.js'
 import {breakables,floorAt} from './layout.js'
 import {allEditions as editions} from './extras.js'
@@ -158,7 +159,7 @@ export function challenge(s,e,emit,handoff){
 const fixtures=new Map([[null,breakables],...Object.entries(editions).map(([id,m])=>[id,m.breakables||[]])].map(([id,list])=>
  [id,list.filter(b=>['pane','screen','roll','inkCan'].includes(b.kind))]))
 export function investigateTrace(s,e,a,emit,investigate){
- const t=s.t
+ const t=s.t,tracker=role(e,s)==='tracker'
  // Der Verdacht entsteht am Fundort. Er gibt keine Auskunft über Martins
  // Standort oder die spätere Bewegung des Verletzten.
  function seen(at,tol){
@@ -166,8 +167,10 @@ export function investigateTrace(s,e,a,emit,investigate){
  }
  for(const q of s.enemies){
   const b=q.stain
-  if(!b||b.found||q===e||t-b.at>10||dist(e,b)>8||!seen(b,.06))continue
-  b.found=true;investigate(s,e,b);report(s,e,emit,'evidence','evidence',{evidence:'stain'})
+  if(!b||b.found||q===e||t-b.at>(tracker?16:10)||dist(e,b)>(tracker?12:8)||!seen(b,.06))continue
+  b.found=true;investigate(s,e,b)
+  if(tracker){e.heardUntil=t+3.1;callGuard(e,'Spur am Boden!',emit)}
+  report(s,e,emit,'evidence',tracker?null:'evidence',{evidence:'stain'})
   return true
  }
  const sample=recentDamage(s,e)

@@ -93,3 +93,18 @@ export function deployed(s,e){
  if(s.op!=='tower'||e.group<3)return true
  return !!s.flags.lift&&(!(e.group===3&&e.home.z<16)||s.t>=s.openAt)
 }
+
+// Die Zusatzaufgabe gehört zum Dienstplan. Ein Fundstück wechselt die
+// Handhaltung, niemals die Ausbildung oder die Zahl der Handgranaten.
+const grenadiers={tower:17,depot:20,server:5,port:15,vault:5,bahnhof:4,hotel:5,sturm:4,villa:11,story:19}
+export function role(e,s){
+ if(s.armory!==5||s.practice||s.duel||e.kind!=='guard')return
+ if(s.op==='villa'&&(e.id===8||e.id===11))return 'elite'
+ if(rank(e,s)?.leader)return 'leader'
+ if(grenadiers[s.op||'story']===e.id)return 'grenadier'
+ const job=duty(e,s)
+ if(job===posts.heavy)return 'heavy'
+ if(job===posts.breach)return 'breach'
+ if(job===posts.hunter)return 'tracker'
+ if(job===posts.escort||job===posts.patrol)return 'assault'
+}

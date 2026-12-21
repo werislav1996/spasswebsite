@@ -1,3 +1,4 @@
+import {einrichtungBild} from './world-einrichtung.js'
 import {industry,weather} from './world-revier.js'
 import {shiftSet,shiftPiece} from './welt-schicht.js'
 import {special,bank,post} from './world-below.js'
@@ -47,6 +48,7 @@ export function buildEdition(scene,id,images){
   if(kind==='courier')return
   if(b.track||key==='tram'||kind==='freight'||kind==='gantry')return
   if(m.chronik&&shiftPiece(k,b,moving,m))return
+  if(einrichtungBild(k,b,moving))return
   if(damagePiece(k,b,moving)||special(k,b,moving,id))return
   const edge=(at,height,span,depth,c,offset=0,mode=0)=>box(x+(wide?0:offset),at,z+(wide?offset:0),wide?span:depth,height,wide?depth:span,c,mode)
   if(!['water','roof','glass','shutter','cabin'].includes(kind))shade(x,lo,z,w+1,d+1)
@@ -241,7 +243,7 @@ export function buildEdition(scene,id,images){
  }
  if(!depot&&!port&&!m.chronik)box(w/2,-.18,d/2,w,.36,d,tower?light:vault?0xc9bda3:tunnel?0x716f67:steel,tower||vault?3:5)
  for(const [a,b,c,d,y] of m.decks)if(!(id==='hotel'&&a===21&&c===0))box((a+b)/2,y-.12,(c+d)/2,b-a,.24,d-c,tower?y===15?slate:light:steel,tower?3:7)
- for(const b of m.solids)if(b.kind!=='steamPipe'&&b!==m.cart)structure(b)
+ for(const b of m.solids)if(b.kind!=='steamPipe'&&b!==m.cart&&b.dynamic!=='frachter')structure(b)
  industry(k,id,m,moving,structure)
  lighting(k,id,m,moving);if(m.secret)secretRoom(k,id,m)
  for(const a of m.signs)sign(...a)
@@ -252,8 +254,12 @@ export function buildEdition(scene,id,images){
   for(const y of [4.65,9.65,14.65])for(let x=9;x<55;x+=8)for(let z=7;z<46;z+=9){
    if(m.lamps.some(l=>Math.abs(l.y-y)<1&&Math.hypot(l.x-x,l.z-z)<4.9))continue
    if(y<5&&x>19&&x<39&&z>15&&z<33)continue
-   box(x,y,z,4,.16,.43,black);box(x,y-.09,z,3.77,.08,.34,white,12)
+   box(x,y,z,4,.16,.43,black)
+   const west=y>14&&x<25&&z<26
+   const lit=west?begin(x,y,z):null
+   box(x,y-.09,z,3.77,.08,.34,white,12)
    flat(x,y-4.61,z,7,5,paper,13)
+   if(west){end();moving.push(s=>lit.visible=s.notlichtAt==null)}
   }
   for(const x of [24.22,33.78])wire(x,7.23,15.06,x,9.81,15.06,.08,black)
   box(29,8.11,15,10.3,2.56,.19,black)
@@ -271,6 +277,24 @@ export function buildEdition(scene,id,images){
    wire(x,18,5,x,18.77,6.3,.12,red)
    end();moving.push(s=>dish.rotation.y=j*1.2*(1-progress(s,'air',1.25)))
   }
+  // Der linke Rahmentreffer trennt die Zuleitung zum Westbüro.
+  wire(27.17,12.53,5.19,27.17,14.61,5.19,.061,charcoal)
+  wire(27.17,14.61,5.19,12,14.61,5.19,.061,charcoal)
+  box(27.17,12.53,5.203,.26,.34,.09,charcoal)
+  sign('⚡',27.17,12.53,5.261,.194,.221,0,black,gold)
+  const jalousie=begin(23.6,11.52,5.9)
+  for(const i of [-1,1]){
+   for(const y of [10.94,11.81])box(23.6+i*.034,y,5.915,.009,.031,3.42,white)
+   sign('20   /   WEST',23.6+i*.039,11.46,5.915,1.65,.29,i*R,black,paper)
+  }
+  end();moving.push(s=>jalousie.visible=!s.damage['sprung-20'])
+  const notlicht=begin(14,12,12)
+  for(const [x,z] of [[11,8.72],[20.88,20.68],[3.81,26.61]]){
+   box(x,13.15,z,1.16,.17,.19,red,12)
+   flat(x,10.038,z-1,4.67,3.24,red,13)
+  }
+  for(const z of [4,8,12,16,20,24])flat(2,10.053,z,.16,1.18,petrol,12)
+  end();moving.push(s=>notlicht.visible=s.notlichtAt!=null)
   // Offene Glasrückwand mit Aussicht, gerahmte Kabine und mitfahrende Bedieneinheit.
   const car=begin(29,5,2.5)
   box(29,4.9,2.5,6,.2,5,slate,7);box(29,8.24,2.5,6,.22,5,black)
@@ -322,10 +346,20 @@ export function buildEdition(scene,id,images){
  }
  if(port){
   for(const z of [17,41,72])for(const x of [59,65])flat(x,.032,z,.38,5.95,gold,11)
-  flat(80,.013,45,30,90,0x7d6652,14)
+  flat(80,.013,88.8,30,2.4,0x7d6652,14)
   for(const z of [36,46]){
    box(64,14,z,42,1.27,1.45,gold,6);box(64,13.35,z,42,.21,1.62,black)
    wire(51,14,z,61,19,z,.32,gold,'beam');wire(61,19,z,82,14,z,.32,gold,'beam')
+  }
+  const schiff=begin()
+  schiff.name='MS Morgenrot · Containerdeck'
+  for(const b of m.solids)if(b.dynamic==='frachter')structure(b)
+  box(80.5,-1.21,45,31,2.42,90,slate,6)
+  flat(80,.013,45,30,90,0x7d6652,14)
+  for(let z=4;z<89;z+=7.7){
+   cyl(95.5,.288,z,.36,.57,.36,black)
+   cyl(95.5,.57,z,.59,.094,.59,steel)
+   halo(96.17,-.135,z,1.2,1.2,1.2,black,0,0,R)
   }
   for(let z=6;z<91;z+=16){
    cyl(95,3.4,z,.18,6.8,.18,black)
@@ -333,6 +367,9 @@ export function buildEdition(scene,id,images){
   }
   for(const x of [75,87])box(x,1.94,89.1,.14,3.88,.14,black)
   sign('MS  MORGENROT',81,3.3,89,12,1.16,P,black,gold)
+  for(let i=0;i<10;i++)flat(65.28,.04,5+i*8.9,.36,3.5,gold,11)
+  end()
+  moving.push(s=>schiff.position.z=-(s.frachter??0))
  }
  if(m.delivery){
   const {key,route}=m.delivery
@@ -380,6 +417,7 @@ export function buildEdition(scene,id,images){
  weather(root,k,id,moving)
  function animate(s,u=0,options={}){
   k.uniforms.tick.value=s.t+u*6
+  k.uniforms.details.value=options.low||options.mobile?.32:1
   const active=s.stage>=1&&s.stage<=4?pending(s):[]
   for(const fn of moving)fn(s,active,u,options)
  }

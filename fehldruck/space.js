@@ -1,3 +1,4 @@
+import {kippt,klappKoerper} from './einrichtung.js'
 import {tacticSolid} from './dienst-raum.js'
 import {allEditions as editions,extraPose} from './extras.js'
 import {solids, floorAt, decks, ramps, rails, gateLift, machineProgress, damageScale, DEPART_AT} from './layout.js'
@@ -98,7 +99,7 @@ function collisionMap({solids,decks,ramps,rails}){
   b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
   // Kurze Strahlen für Mündung und Wandabstand brauchen nur die Nachbarschaft.
   // Für fahrende Körper gehört der ganze Fahrweg in die Nachbarschaft.
-  const margin=b.dynamic?5.2:1.55
+  const margin=b.dynamic?5.2:kippt(b)||b.kind==='fuellung'?1.55+Math.max(b.w,b.d,b.h):1.55
   for(let i=Math.floor((b.left-margin-(b.sweepX||0))/4);i<=Math.floor((b.right+margin+(b.sweepX||0))/4);i++)
   for(let j=Math.floor((b.back-margin-(b.sweepZ||0))/4);j<=Math.floor((b.front+margin+(b.sweepZ||0))/4);j++){
     const id=i+j*64;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
@@ -130,6 +131,7 @@ export function machineBoxes(s){
 }
 export function obstacle(s,b){
  if(b.damageId&&s.damage?.[b.damageId]){
+  if(kippt(b)||b.kind==='fuellung')return klappKoerper(s,b)
   if(b.kind==='serviceDoor'){
    const elapsed=s.t-s.damage[b.damageId].at
    if(!s.flags['quiet_'+b.damageId])return elapsed<.28?b:null
@@ -144,6 +146,10 @@ export function obstacle(s,b){
   const offset=extraPose(s,b)
   if(offset?.gone)return null
   const {dx=0,dy=0,dz=0}=offset||{}
+  if(b.dynamic==='postzug'){
+   const left=Math.max(.19,b.left+dx),right=Math.min(46.7,b.right+dx)
+   return right>left?{...b,left,right,x:(left+right)*.5,w:right-left}:null
+  }
   return {...b,x:b.x+dx,y:b.y+dy,z:b.z+dz,left:b.left+dx,right:b.right+dx,
    low:b.low+dy,high:b.high+dy,back:b.back+dz,front:b.front+dz}
  }
@@ -162,14 +168,14 @@ export function truckBox(s){
 }
 const empty=[]
 export const overlaps=(b,x,y,z,r,h)=>b&&b.high>y+.23&&b.low<y+h&&x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r
-export function stand(s,x,y,z,r=.33,h=1.77){
+export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  const {grid}=geometry(s),f=floorAt(x,z,y,s)
  if(f<0||f>y+.39)return false
  for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*64)||empty){
   const b=obstacle(s,base)
   if(!b||b.floor||b.high<=y+.23||b.low>=y+h)continue
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
-    (b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2))return false
+    (b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
  }
  if(s.command&&overlaps(tacticSolid(s),x,y,z,r,h))return false
  if(s.op)return true

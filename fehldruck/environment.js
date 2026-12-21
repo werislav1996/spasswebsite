@@ -1,9 +1,11 @@
+import {kippt,scharnier,bedienbar,klappKoerper,klappZeit,auswurf} from './einrichtung.js'
+import {notice} from './combat.js'
 // Ort und Zeitpunkt des Treffers gelten für Physik, Geräusche und sichtbare Schäden.
 import {ignite} from './personal.js'
 import {vent} from './revier.js'
 import {editions} from './extras.js'
 import {breakables,damageScale,solids} from './layout.js'
-import {clamp,len,wall,obstacle,sound} from './space.js'
+import {clamp,len,wall,obstacle,sound,overlaps} from './space.js'
 
 function normalAt(b,p){
  if(b.high===undefined)return {x:0,y:1,z:0}
@@ -52,7 +54,7 @@ export function moveBolts(s){
   at.x=b.x+at.offset.x;at.y=b.y+at.offset.y;at.z=b.z+at.offset.z
  }
 }
-const sounds={serviceDoor:'doorKick',sideboard:'furnitureBreak',waterLine:'pipeBurst',steamLine:'pipeBurst',breaker:'shortCircuit',bin:'metal',screen:'paneBreak',inkCan:'metal',pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
+const sounds={fuellung:'doorKick',kipptisch:'furnitureBreak',kippakte:'furnitureBreak',brause:'pipeBurst',loescher:'steam',papierschacht:'rollTear',farbwalze:'pipeBurst',serviceDoor:'doorKick',sideboard:'furnitureBreak',waterLine:'pipeBurst',steamLine:'pipeBurst',breaker:'shortCircuit',bin:'metal',screen:'paneBreak',inkCan:'metal',pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
 export function impact(s,hit,a,emit,cosmetic=true){
  const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
  const paint=a.id==='paint'
@@ -61,7 +63,9 @@ export function impact(s,hit,a,emit,cosmetic=true){
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
  const heavy=['pump','double','rifle','lmg','lever','revolver','grenade'].includes(a.id)||a.id==='bar'&&a.alt
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
- const tear=!paint&&id&&(kind!=='bin'||a.id==='grenade')&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
+ const furniture=kippt(b)
+ const canTip=!furniture||(heavy||a.id==='tip')&&!occupiedSweep(s,b)
+ const tear=!paint&&canTip&&id&&(kind!=='bin'||a.id==='grenade')&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
  if(tear){
   const from=damageScale(s,b)
   s.damage[id]={level,at:s.t,from}
@@ -77,8 +81,15 @@ export function impact(s,hit,a,emit,cosmetic=true){
    const steam={x:b.x+(b.w<b.d?1.18:0),y:b.y,z:b.z+(b.w>b.d?1.18:0),until:s.t+7,steam:true}
    s.clouds.push(steam)
   }
+  if(auswurf(b)){
+   const y=kind==='brause'?b.y-2.1:b.y+.45
+   if(s.clouds.length>=8)s.clouds.shift()
+   s.clouds.push({x:b.x,y,z:b.z,until:s.t+(kind==='loescher'?5:kind==='brause'?6:3.5),steam:true})
+   notice(s,{x:b.x,y:y-.7,z:b.z},14,true)
+  }
+  if(furniture||kind==='fuellung'||b.dive)notice(s,{x:pos.x,y:b.low,z:pos.z},s.flags['quiet_'+id]?2:b.dive?19:11,true)
   emit({type:'damage',id,kind,level,pos,normal})
-  sound(emit,sounds[kind],pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
+  sound(emit,s.flags['quiet_'+id]?'latch':sounds[kind],pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
  }else if(cosmetic&&!paint)sound(emit,mat,pos)
  if(tear||cosmetic)emit({type:'impact',id:a.id,alt:!!a.alt,kind,pos,mat,force:paint?0:heavy?6:3,normal,damageId:id})
  if(a.id==='bow'&&mat==='wood'&&!tear){
@@ -87,7 +98,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
   attachBolt(at,b,normal)
   s.bolts.push(at)
  }
- if(!cosmetic||tear||last||kind==='bin'&&!paint||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
+ if(!cosmetic||tear||last||furniture&&!paint||kind==='bin'&&!paint||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
     ['grenade','ashtray','bottle','bow'].includes(a.id))return
  if(s.marks.length>=32)s.marks.shift()
  const mark={x:pos.x,y:pos.y,z:pos.z,nx:normal.x,ny:normal.y,nz:normal.z,mat}
@@ -142,4 +153,42 @@ export function advanceGate(s,dt,emit){
  const u=s.dispatchPhase=clamp(s.dispatchPhase+direction*dt/(open?.85:1.15))
  s.dispatchLift=u*u*(3-2*u)
  if(u===0||u===1){s.dispatchMotor=0;sound(emit,'gateStop',motor)}
+}
+
+const fixtures=s=>s.op?editions[s.op].breakables:breakables
+const occupiedBy=(s,v)=>[s.p,...s.enemies].some(p=>p.hp>0&&overlaps(v,p.x,p.y,p.z,.334,p.crouch?1.1:1.78))
+function occupiedSweep(s,b){
+ for(let n=1;n<=8;n++)if(occupiedBy(s,klappKoerper(s,b,n/8)))return true
+ return false
+}
+export function einrichtungZiele(s){
+ const targets=[]
+ for(const b of fixtures(s)){
+  if(!bedienbar(b)||s.damage[b.damageId]||Math.abs(b.y-s.p.y)>2.52||Math.abs(s.p.x-b.x)+Math.abs(s.p.z-b.z)>5.4)continue
+  const x=clamp(s.p.x,b.left,b.right),z=clamp(s.p.z,b.back,b.front)
+  const text=b.kind==='fuellung'?(s.p.speed>4?'Tür aufstossen':'Tür leise öffnen'):b.kind==='loescher'?'Pulver freisetzen':b.kind==='kippakte'?'Schrank kippen':'Tisch umwerfen'
+  targets.push(['objekt-'+b.damageId,[x,b.kind==='kipptisch'?b.high:b.y,z],text])
+ }
+ return targets
+}
+export function bedieneEinrichtung(s,target,emit){
+ if(!target.key.startsWith('objekt-'))return false
+ const b=fixtures(s).find(b=>'objekt-'+b.damageId===target.key)
+ if(!b||s.damage[b.damageId])return false
+ if(!auswurf(b)&&occupiedSweep(s,b)){
+  emit({type:'hint',text:'Schwenkbereich belegt'});return true
+ }
+ if(b.kind==='fuellung')s.flags[(s.p.speed>4?'fast_':'quiet_')+b.damageId]=true
+ impact(s,{body:b,at:target.pos},{id:'tip'},emit,false)
+ return true
+}
+// Ein Nachzügler im Schwenkbereich hält den Körper an Ort und Stelle.
+// Der nächste Takt setzt die Bewegung ohne zweiten Impuls fort.
+export function updateEinrichtung(s,dt,emit){
+ for(const b of fixtures(s)){
+  if(!kippt(b)&&b.kind!=='fuellung')continue
+  const hit=s.damage[b.damageId]
+  if(!hit||s.t-hit.at>klappZeit(s,b)+dt||!kippt(b)&&!scharnier(s,b))continue
+  if(occupiedBy(s,klappKoerper(s,b)))hit.at=Math.min(s.t,hit.at+dt)
+ }
 }

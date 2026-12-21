@@ -269,7 +269,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           ok(a.voice(cue[0],null,cue[1])>1,'Dialog beim Leuchttisch')
           const speech=starts.at(-1).src
           let interrupted=false;speech.addEventListener('ended',()=>{interrupted=true})
-          const gameGate=lamp.gains[2],musicGate=score.gains[2]
+          // Eigene Fokusregler liegen zwischen Sprachabsenkung und Leseblende.
+          const roomFocus=lamp.gains[2],scoreFocus=score.gains[2]
+          const gameGate=lamp.gains[3],musicGate=score.gains[3]
           for(const type of ['table','lock','reading']){
             s.mode=type==='lock'?'lock':'table';s.reading=type==='reading'?'nachtrag':null
             const count=starts.length;a.update(s,.016)
@@ -601,9 +603,11 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             const damped=starts.flatMap(v=>path(v.src)).find(n=>n instanceof BiquadFilterNode&&
               n.type==='lowpass'&&n.frequency.value>=1100&&n.frequency.value<1550)
             ok(damped&&!path(speech.src).includes(damped),'Umgebung und Sprache im Fokus')
+            ok(roomFocus.value<.82&&scoreFocus.value<.78,'Raum und Musik im Fokus')
             stepTest(q,{slowPress:true},1/120)
             a.update(q,.016);await audioWait(280)
             ok(damped.frequency.value>19000,'Dämpfung nach Abbruch')
+            ok(roomFocus.value>.93&&scoreFocus.value>.91,'Raum und Musik nach Abbruch')
           }
           // Der Zusatzweg wird im Test direkt hinter beiden Faltungen
           // abgegriffen. Das Messsignal gelangt nicht zurück zum Ausgang.

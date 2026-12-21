@@ -17,6 +17,12 @@ export function tunnel(plan){
  })
  const {block,wall,cover,shelf,task,sign,supply,decks,ramps,rails}=m
  m.boundary(0,11)
+ block('postzug',-8,0,35.54,12.8,3.02,1.98,'metal',{dynamic:'postzug',sweepX:63})
+ // Wartungsbuchten liegen auf der Ankunftsseite der Gleisquerung.
+ for(const x of [10,26]){
+  for(const j of [-1,1])block('pier',x+1.74*j,0,39.16,.35,3.1,2.25)
+  sign('WARTUNG',x,2.82,38.02,3.2,.53,P)
+ }
  wall(7,0,42,14,.54,11);wall(34.5,0,42,25,.54,11)
  wall(47,0,8,.59,16,11);wall(47,0,51,.59,58,11)
  wall(71.5,0,40,49,.59,11);wall(101.5,0,40,3,.59,11);wall(109.5,0,40,5,.59,11);wall(105,2.65,40,4,.59,8.35)
@@ -75,6 +81,8 @@ export function vault(plan){
  const {block,task,wall,desk,cover,supply,sign}=m
  m.boundary(0,12)
  wall(51,0,39,.65,30,12);wall(51,0,73,.65,26,12);wall(51,4.4,57,.65,6,7.6)
+ block('panzer',51,0,57,.49,4.4,5.97,'metal',{dynamic:'banktor',index:0})
+ block('panzer',80,0,24,6.96,6.7,.5,'metal',{dynamic:'banktor',index:1})
  sign('KUNDENSAAL  →',50.64,4.98,57,6,.77,-R)
  for(const [z,x1,x2] of [[60,0,21],[60,29,51],[24,0,20],[24,28,76],[24,84,104]])wall((x1+x2)/2,0,z,x2-x1,.62,12)
  for(const [x,z,text] of [[25,60,'02   /   KONTENARCHIV'],[24,24,'03   /   TRESOR'],[80,24,'04   /   KUNDENSAAL']]){

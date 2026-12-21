@@ -16,6 +16,11 @@ export const guardLines=[
  'Ich nehme den Nebenweg!','Ich halte die Ecke!','Zurück an den Posten!','Reserve zum Ostaufgang!','Ich gehe zurück!',
  'Ich lade nach!','Ich hole ihn hier raus!','Nicht schiessen, ich gebe auf!','Weg hier!',
  'Band läuft, Presse ab!','Studio an Zentrale, Verstärkung!','Weiche frei, Wagen vor!',
+ 'Er ist in der Loge!','Er nimmt den Teppich!','Er ist bei der Technik!',
+ 'Ich gehe durchs Büro!','Ich wechsle den Lüfter!','Sperrfeuer an der Kante!',
+ 'Deck mich, ich rücke vor!','Tür auf, zurücktreten!','Granate, weg von der Deckung!',
+ 'Rauch, wir gehen zurück!','Spur am Boden!','Gurtkasten getroffen!',
+ 'Druckerei sichern, beide Zugänge!','Zweite Gruppe, halten!',
  'Kran nach Steuerbord!','Dampf auf die Strecke!','Schalterhalle verriegeln!'
 ]
 export const afterWords={

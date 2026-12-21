@@ -1,5 +1,6 @@
+import {postBahnX,pendel,bankTor} from './einsatz-ereignis.js'
 import {tunnel,vault,deliveryPose} from './world-maps.js'
-import {zweiteOrte,gepaeckZ} from './schicht-orte.js'
+import {zweiteOrte,gepaeckZ,schichtPose} from './schicht-orte.js'
 import {outfit,cartAt} from './revier.js'
 // Sondereinsätze. Alle Masse in Metern. Positionen sind auch für Gegner,
 // Geschosse, Zielmarken und die tatsächlich gezeichneten Körper verbindlich.
@@ -138,6 +139,26 @@ function tower(){
  }
  for(const z of [26,30,34,38])for(const x of [24,34])desk(x,10,z,6,1.65)
  supply('med3',29,10,24);supply('ammo3',13,10,22)
+ // Die Scheibe endet auf Bodenniveau, die Stahlpfosten bleiben unpassierbar.
+ for(const v of [4.11,7.72])block('mullion',23.6,10,v,.16,4.8,.14)
+ block('pane',23.6,10,5.915,.057,3.25,3.47,'glass',{damageId:'sprung-20',dive:true})
+ block('transom',23.6,13.25,5.915,.14,1.55,3.47,'glass')
+ block('kipptisch',21.8,10,7.75,3.4,.91,1.3,'wood',{fall:1,damageId:'tisch-20'})
+ // Die tragenden Pfosten des Westbüros bleiben auch im Durchgang stehen.
+ for(const b of m.solids.filter(b=>b.x===18&&b.z===8&&b.w<.19&&['guardBar','sill'].includes(b.kind))){
+  b.d=5;b.z=10.5
+ }
+ for(const b of m.solids.filter(b=>b.damageId?.startsWith('buero-18-8-')&&b.z<8)){
+  if(b.z>5.5){b.h=1.13;b.y=13.155} // Oberlicht über dem Durchgang zum Nebenraum
+  else{b.h=3.72;b.y=11.86;b.dive=true}
+ }
+ block('kippakte',37,10,24,1.49,2.21,.68,'metal',{fall:1,damageId:'akten-20'})
+ block('loescher',35.31,10.15,20.9,.37,1.13,.4,'metal',{damageId:'pulver-20'})
+ block('brause',29,13.62,30,.4,.43,.4,'metal',{damageId:'brause-20'})
+ block('fuellung',39.7,5,32,1.94,2.55,.14,'wood',{fall:-1,damageId:'tuer-archiv'})
+ for(const x of [38.67,40.73])block('mullion',x,5,32,.12,2.71,.27)
+ block('mullion',39.7,7.55,32,2.18,.16,.27)
+ sign('LESESAAL   /   19',39.7,7.92,31.88,3.1,.42,P)
  for(const [x,z,w,d] of [[15,34,7,4],[43,34,7,4],[29,24,12,6],[10,14,5,5],[48,14,5,5]])block('fan',x,15,z,w,2.6,d)
  for(const x of [20,38])cover(x,15,12,3,3)
  // Lüftungskanal am Rand der Westtreppe. Der niedrige Rücklauf
@@ -175,13 +196,21 @@ function depot(){
   const car={track:x,centre:z,dynamic:'tram',sweepZ:x===54?46:0}
   // Zweiflüglige Aussenschiebetüren und ein durchgehender Mittelgang.
   for(const i of [-1,1]){
-   block('cab',x,0,z+i*11,3.5,3.65,2,'metal',{...car,side:i})
+   if(x!==54||i<0)block('cab',x,0,z+i*11,3.5,3.65,2,'metal',{...car,side:i})
+   if(x===54){
+    block('balg',x+i*1.26,0,z+11,.87,3.5,2,'metal',car)
+    for(const [offset,d] of [[13.7,3.4],[19.85,3.9]])block('car',x+i*1.66,0,z+offset,.23,3.5,d,'metal',car)
+   }
    for(const [offset,d] of [[-8,4],[0,7],[8,4]])block('car',x+i*1.66,0,z+offset,.23,3.5,d,'metal',car)
    if([10,54,84].includes(x))for(const t of [-1,1])for(const slide of [-1,1]){
     block('tramDoor',x+i*1.836,0,z+t*4.75+slide*.625,.105,3.48,1.25,'metal',{...car,dynamic:'tramDoor',slide,side:i})
    }
   }
   block('roof',x,3.5,z,3.6,.21,23.9,'metal',car)
+  if(x===54){
+   block('roof',x,3.5,z+17.33,3.6,.21,10.76,'metal',car)
+   block('cab',x,0,z+22.26,3.5,3.65,1.25,'metal',{...car,side:1})
+  }
  }
  for(const [x,z,w,d] of [[8,63,16,.4],[16,70,.4,8],[86,60,16,.4],[78,69,.4,10],[35,21,19,.4],[66,25,15,.4],[47,76,7,1]])wall(x,0,z,w,d,4.4)
  wall(6,0,81.86,7.7,.48,3.7)
@@ -259,6 +288,9 @@ function port(){
  }
  for(const x of [44,75])for(const z of [70,79])block('gantry',x,0,z,.78,14,.77)
  task('crane',73,5,41,'Kranbrücke · Gestell ans Ufer','Kran selbst schwenken','KRAN',-R)
+ for(const b of m.solids)if(b.x>65&&b.y<4&&['container','crate'].includes(b.kind)){
+  b.dynamic='frachter';b.sweepZ=2.2
+ }
  task('boat',92,0,86,'Zum Beiboot','Mit Diana ablegen','PIER',P)
  for(const [n,x,z] of [[1,16,23],[2,84,36],[3,50,52]]){
   supply('med'+n,x,0,z);supply('ammo'+n,x+2,0,z)
@@ -272,7 +304,9 @@ export function tramPose(s,x,u=0){
  if(x===69&&s.command?.kind==='depot')return {x,z:55-s.command.shift,yaw:0,door:1,spark:0}
  const t=s.shuntTime??s.t??0
  if(x===54){
-  const age=s.lineTime??0,z=Math.max(18,64-.78*age-.64*smooth(u/.27))
+  const age=s.lineTime??0,remaining=46-.78*age
+  const brake=s.flags?.weiterfahrt?remaining*smooth(u/.82):.64*smooth(u/.27)
+  const z=Math.max(18,64-.78*age-brake)
   return {x,z,yaw:0,door:1,spark:z>18&&age>0&&u===0?Math.pow(Math.max(0,Math.sin(age*7)),27):0}
  }
  const travel=x===10||x===84
@@ -297,10 +331,14 @@ export function tubePose(u){
  return {x,y,z,index:i,dx:b[0]-a[0],dy:b[1]-a[1],dz:b[2]-a[2]}
 }
 export function extraPose(s,b,u=0){
+ if(b.dynamic==='schicht'||b.pendel||b.nachlauf||b.planke)return schichtPose(s,b)
  if(b.dynamic==='gepaeck')return {dz:gepaeckZ(s)-b.z}
  if(!b.dynamic)return null
  let dx=0,dy=0,dz=0,gone=false
  switch(b.dynamic){
+ case 'postzug':return {dx:postBahnX(s)-b.x}
+ case 'banktor':return {dy:b.h*(1-bankTor(s,b.index))}
+ case 'frachter':return {dz:-(s.frachter??0)}
  case 'courier':{
   const pose=deliveryPose(editions[s.op],s)
   dx=pose.x-b.x;dz=pose.z-b.z;break
@@ -315,8 +353,9 @@ export function extraPose(s,b,u=0){
  case 'freight':{
   const q=cut(s.hoist??(s.flags.crane?smooth((s.t-(s.hoistAt??-7))/5):0))
   const swing=smooth((q-.24)/.52)
-  dx=-23*swing;dz=-1.1*Math.sin(swing*P)
-  dy=9*(smooth(q/.24)-smooth((q-.76)/.24))
+  const w=pendel(s)
+  dx=-23*swing+w.dx;dz=-1.1*Math.sin(swing*P)
+  dy=9*(smooth(q/.24)-smooth((q-.76)/.24))+w.dy
   break
  }
  case 'cabin':dy=s.flags.lift?5:s.transit?.kind==='lift'?s.p.y-5:0;break
@@ -369,7 +408,7 @@ function fittings(id,m){
   tunnel:[[11,0,65],[29,0,57],[40,0,16],[72,0,59]],
   vault:[[36,0,69],[36,0,46],[18,0,37],[60,0,16]]
  }[id]
- for(const [i,[x,y,z]] of lights.entries())m.block('lamp',x,y+4.13,z,3.29,.22,.48,'glass',{damageId:id+'-lamp'+i,radius:6.23,base:y})
+ for(const [i,[x,y,z]] of lights.entries())m.block('lamp',x,y+4.13,z,3.29,.22,.48,'glass',{damageId:id+'-lamp'+i,radius:id==='tower'&&i===4?12:6.23,base:y})
  for(const [i,[x,y,z]] of paper.entries())m.block('roll',x,y,z,1.81,1.92,1.81,'paper',{damageId:id+'-paper'+i})
  // Verdeckte Nischen an der Aussenwand, seitlicher Zutritt hinter Regalen.
  const [x,z,sx,sz]={

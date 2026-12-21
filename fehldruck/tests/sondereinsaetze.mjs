@@ -1,4 +1,5 @@
 // Start im Stammverzeichnis: node fehldruck/tests/sondereinsaetze.mjs
+import {blickfahrt,restricted} from './blickfahrt.mjs'
 import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
 import {writeFileSync} from 'node:fs'
 import {checkpoint as store,resumeMission} from '../progress.js'
@@ -15,6 +16,9 @@ import {focusLeft} from '../fokus.js'
 import {save,load,restore} from '../save.js'
 
 // --fokus lädt den echten Kabinenstand für beide vollständigen Fahrten.
+const missed=process.argv.includes('--verpasst'),late=missed||process.argv.includes('--spaet')
+const through=process.argv.includes('--durchbruch')
+const glassRoute=process.argv.includes('--glas')
 const focused=process.argv.includes('--fokus'),peace=process.argv.includes('--friedlich')
 const dt=1/120
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
@@ -114,10 +118,12 @@ function run(id,reverse=false){
  assert.equal(start.p.hp+start.p.armor,130,'Zeit zur Orientierung am Start')
  assert.equal(save(s),false)
  if(id==='tower')assert.ok(!available(s,'air'))
+ const drive=blickfahrt(id,reverse)
  let tick=0,shots=0,lastEnemy=null,react=0
  const emit=e=>{
   if(e.type==='focusStart')activations++
-  if(e.type==='hostile')shots++
+  drive.event(s,e)
+  if(e.type==='hostile'&&!e.warning)shots++
   if(e.type==='extraSave'){
    const checkpoint=structuredClone(s)
    assert.equal(checkpoint.mode,'play')
@@ -125,6 +131,8 @@ function run(id,reverse=false){
    store(s);const back=resumeMission(s.op,difficulty)
    assert.equal(back?.stage,s.stage,'Speichern '+s.op+' '+s.stage)
    assert.equal(back.lineTime,s.lineTime);assert.equal(back.energy,s.energy)
+   for(const k of ['notlichtAt','shuntTime','postFahrt','seilZeit','frachter','toreAb','bankTore'])
+    assert.deepEqual(back[k],s[k],id+' nach Wiederaufnahme · '+k)
    assert.deepEqual(back.damage,s.damage);assert.deepEqual(back.marks,s.marks)
    cuts.push(frames.length)
    checks.push(checkpoint.stage)
@@ -135,12 +143,16 @@ function run(id,reverse=false){
   if(process.argv[3]==='--out')frames.push(i)
   if(focused&&id==='tower'&&s.mode==='play'&&s.t>s.openAt&&!focusLeft(s)&&s.t>lastEnd+.18&&
      activations<3&&s.energy>=100&&!i.use)i.slowPress=true
-  step(s,i,dt,emit);tick++
+  drive.start(s);step(s,i,dt,emit);drive.end(s);tick++
   if(focusLeft(s))lastEnd=s.t
   assert.ok(s.mode!=='dead',id+' gestorben bei '+s.t+' '+objective(s)[0])
   assert.ok(tick<120*800)
  }
  function fight(dest){
+  if(restricted){
+   if(process.env.TRACE&&tick%240===0)trace('Sicht',s.t.toFixed(1),s.p.x.toFixed(1),s.p.z.toFixed(1),s.p.hp,s.p.armor,current(s.w).id,current(s.w).mag,s.stats.kills)
+   return advance(drive.input(s,dest,id==='vault'&&reverse&&!dest))
+  }
   const p=s.p,a=eyes(p),g=current(s.w)
   let aim=null,enemy=null,score=40
   for(const e of s.enemies){
@@ -193,24 +205,70 @@ function run(id,reverse=false){
   }
   throw Error('Festgefahren '+JSON.stringify([id,s.p,dest]))
  }
+ function glassExit(){
+  // Immer aus der echten Sicherung. Beide Anläufe benutzen dieselbe
+  // Seitwärtsbewegung. Fokus wird in advance am ersten Spalt angefordert.
+  assert(!s.damage['sprung-20'])
+  const p=s.p
+  for(let j=0;j<550&&p.x>25.81;j++)advance({sprint:true,x:p.z>5.56?1:0,z:p.z<5.88?1:0})
+  assert(Math.abs(p.x-25.8)<.08&&Math.abs(p.z-5.9)<.21)
+  let jumped=false
+  for(let n=0;n<420;n++){
+   advance(n?{}:{sprint:true,x:1,jump:true})
+   jumped||=p.motion?.kind==='dive'
+   if(jumped&&p.ground&&p.motion?.kind!=='dive')break
+  }
+  trace('Westbüro',p.x,p.y,p.z,s.damage['sprung-20'])
+  assert(jumped&&s.damage['sprung-20']&&p.ground&&p.x<23.2&&p.x>19)
+  assert(stand(s,p.x,p.y,p.z,.32,1.1))
+  assert(!clear(s,{x:p.x,y:10.61,z:p.z},{x:p.x,y:10.61,z:11}))
+  assert(s.notlichtAt!=null)
+ }
  function intercept(key){
   if(key==='tram'){
    go({x:50,y:0,z:70})
    // Neben der offenen Tür mitlaufen, dann im Innenraum zum Fahrhebel.
    const car=()=>tramPose(s,54).z
-   for(let i=0;i<2100&&s.p.x<53.8;i++){
-    const z=car()+4.75
+   if(late){
+    for(let n=0;n<9500&&s.lineTime<(missed?46/.78:31.3);n++)fight()
+    assert(s.flags.weiterfahrt)
+    if(missed)assert.equal(car(),18)
+   }
+   for(let i=0;i<3100&&s.p.x<53.8;i++){
+    const z=car()+(late?16.65:4.75)
     fight({x:Math.abs(s.p.z-z)<.39||s.p.x>52.2?54:51.36,y:0,z})
    }
    assert(s.p.x>53.7)
-   while(s.p.z>car()-7.45)fight({x:54,y:0,z:car()-9})
+   if(late)assert(s.p.z-car()>14.5)
+   for(let n=0;n<3600&&s.p.z>car()-7.45;n++)fight({x:54,y:0,z:car()-9})
+   assert(s.p.z<car()-7.35)
    return
+  }
+  if(through&&id==='vault'&&!reverse){
+   go({x:25,y:0,z:58})
+   // Beim Queren das Schussfeld durchlaufen, statt für jeden neuen
+   // Sichtkontakt stehen zu bleiben. Der Seitengang liegt zwischen 54 und 60.
+   for(let n=0;n<1300&&s.p.x<52.8;n++){
+    const target={x:53,y:0,z:57.75},turn=angle(face(s.p,target)-s.p.yaw)
+    const limit=restricted?.035:.046,dx=clamp(turn,-limit,limit)
+    advance({dx,x:Math.sin(turn-dx),z:Math.cos(turn-dx),sprint:true})
+   }
+   trace('Seitentor',s.p.x,s.p.z,s.t-s.toreAb,s.bankTore)
+   assert(s.p.x>51&&s.p.z>54&&s.t-s.toreAb<11.9,'Vor dem Schliessen durch den Seitengang')
+   assert.deepEqual(s.bankTore,[0,1])
+   go({x:77,y:0,z:34})
+   for(let i=0;i<15000&&(deliveryPose(m,s).x<51||deliveryPose(m,s).z<25);i++)fight()
+   assert(deliveryPose(m,s).x>51)
   }
   if(reverse){
    // Der lange Weg führt durch die Galerie, in der Bank direkt in den Saal.
    if(id==='tunnel'){
     go({x:56,y:5,z:29});go({x:98,y:5,z:34})
     go({x:78,y:0,z:74})
+   }else if(restricted){
+    // Warten am Endhalt in Deckung der Schalterrückwand. Der technische
+    // Weg bleibt im offenen Gang vor dem Schalter bei 75/68.
+    go({x:72,y:0,z:74.3})
    }else go({x:75,y:0,z:68})
    while(!deliveryPose(m,s).stopped&&s.t<190)fight()
    trace('Endhalt',deliveryPose(m,s))
@@ -227,20 +285,24 @@ function run(id,reverse=false){
  }
  // Auf der langen Schusslinie entlang der Postbahn den Karabiner wählen.
  // Bei unruhigem Visier zwischen den Containern kurze MP-Salven nutzen.
- if(id==='tunnel'||id==='port'&&unsteady)advance({slot:2})
+ // Das enge Zielfernrohr erschwert die Suche zwischen den Schaltern.
+ // Der zweite Steckplatz ist in der Bank der Revolver, am Hafen die MP.
+ if(id==='tunnel'||id==='port'&&unsteady||restricted&&['port','vault'].includes(id))advance({slot:2})
  const actions=id==='depot'?[[[reverse?'signal':'tram']]]:m.steps
  for(const [n,section] of actions.entries()){
   if(id==='tower'&&n===1)go({x:reverse?54:4,y:5,z:5})
+  if(id==='tower'&&n===3&&glassRoute){assert(s.damage['sprung-20']);go({x:20,y:10,z:5})}
   if(id==='tower'&&n===3)go({x:reverse?54:4,y:15,z:41})
   if(id==='tower')assert.equal(s.stage,n+1,id+' '+n)
   if(id==='tower'&&s.stage===3){
    verifyLift(structuredClone(s))
    checkExit(s,false)
    checkExit(s,true)
-   if(focused){s=resumeMission('tower',difficulty);assert(s?.flags.lift&&!s.transit&&!focusLeft(s))}
+   if(focused||glassRoute){s=resumeMission('tower',difficulty);assert(s?.flags.lift&&!s.transit&&!focusLeft(s))}
+   if(glassRoute)glassExit()
    // Im Rückweg den ersten Schuss an der offenen Lifttür wirklich
    // abwarten, dabei sidesteppen und erst dann die Schildbolzen treffen.
-   if(reverse)for(let k=0;k<224&&!shots;k++)advance({x:k>120&&k<143?.72:0,aim:true})
+   if(reverse&&!glassRoute)for(let k=0;k<224&&!shots;k++)advance({x:k>120&&k<143?.72:0,aim:true})
    for(let k=0;k<210;k++)fight()
   }
   for(const group of section)for(const key of reverse?[...group].reverse():group){
@@ -252,7 +314,8 @@ function run(id,reverse=false){
    if(key!=='tram'&&m.delivery?.key!==key)go(to)
    while(s.pose)fight()
    const aim=()=>advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
-   aim()
+   if(restricted)drive.ausrichten(s,advance,()=>point(assignmentPoint(s,key)))
+   else aim()
    assert.equal(focus(s)?.key,key,JSON.stringify([s.p,b,focus(s)]))
    advance({use:true})
    if(s.mode==='crane'){
@@ -290,12 +353,12 @@ function run(id,reverse=false){
  else for(let k=0;k<722;k++)advance()
  assert.equal(s.mode,'report');assert.ok(shots>0||s.stats.shots>0)
  measure(s,id+(reverse?' rückwärts':' direkt'))
- console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',difficulty,unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s',s.stats.kills+' Gegner',shots+' Gegenschüsse',s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
+ console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',difficulty,restricted?'Sichtprofil':unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s',s.stats.kills+' Gegner',drive.report(s),s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
 }
 const campaign=newGame()
 campaign.p.hp=67
 save(campaign)
-for(const id of Object.keys(editions))if(!process.argv[2]||process.argv[2]===id){
+for(const id of Object.keys(editions))if(!process.argv[2]||process.argv[2].startsWith('--')||process.argv[2]===id){
  run(id)
  if(process.argv[3]!=='--out')run(id,true)
 }

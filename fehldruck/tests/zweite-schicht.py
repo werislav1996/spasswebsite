@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0)
     url='http://127.0.0.1:'+str(server.server_port)+'/fehldruck/'
     browser=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else ['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
     errors=[]
-    w,h=(844,390) if args.touch else (1280,720)
+    w,h=(844,390) if args.touch else (1366,768)
     p=browser.new_page(viewport={'width':w,'height':h},is_mobile=args.touch,has_touch=args.touch)
     p.on('pageerror',lambda e:(print(e,e.stack,flush=True),errors.append(str(e))))
     p.on('console',lambda e:(print(e.text,flush=True),errors.append(e.text)) if e.type=='error' else None)
@@ -75,17 +75,21 @@ with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0)
         assert first[:3]==[id,'play',1],first
         shot(id+'-start')
         last=1
-        for cut,stage in tape['cuts']:
+        for n,(cut,stage) in enumerate(tape['cuts']):
             middle=(cut+last)//2
             if args.shots:
-                tick(last,middle);shot(id+'-weg'+str(stage));last=middle
+                tick(last,middle);shot(id+'-weg'+str(n+1)+'-'+str(stage));last=middle
             state=tick(last,cut)
             assert state[:3]==[id,'play',stage],state
             last=cut
         # Die letzte tatsächlich erreichte Sicherung in einem neuen Dokument laden.
         start();click('#schichtWeiter')
         assert p.evaluate('probe.state()')==state,state
-        load();last_state=tick(last,len(tape['frames']))
+        load()
+        if id in ('villa','server') and args.shots:
+            middle=(last+len(tape['frames']))//2
+            tick(last,middle);shot(id+'-nach-Sicherung');last=middle
+        last_state=tick(last,len(tape['frames']))
         assert last_state[:3]==[id,'finale',state[2]],last_state
         assert p.is_visible('#skip')
         tick(0,329);shot(id+'-schluss')
@@ -98,6 +102,10 @@ with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0)
             click('#band-offen' if args.offen else '#band-schutz');start();click('#schichtWeiter')
     click('#entscheid-eigen' if args.offen else '#entscheid-gemeinschaft')
     shot('abspann')
+    if args.touch:
+        p.set_viewport_size({'width':390,'height':844})
+        p.wait_for_timeout(150);shot('abspann-hoch')
+        assert p.locator('#schichtZurueck').is_visible()
     assert p.locator('.schichtZeit').count()==6
     assert 'Schichtbilanz' in p.text_content('#schichtBlatt')
     totals="JSON.parse(localStorage.getItem('nassfutter.fehldruck.laufbahn.v1')).totals.clears"
