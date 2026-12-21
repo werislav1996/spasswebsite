@@ -1,0 +1,67 @@
+{
+  "browser": "chrome",
+  "version": "159.0.8154.108",
+  "variants": 192,
+  "errors": [],
+  "screenEdges": {
+    "lexikon": 1363,
+    "serie": 1119,
+    "goldkopie": 1437,
+    "polarlicht": 1447,
+    "premiere": 1511,
+    "ted-spezial": 2346,
+    "wand": 3623,
+    "ego": 2535,
+    "inspektion": 3646,
+    "visier": 1158,
+    "nachladen": 2265,
+    "kiste-lauf": 3231,
+    "kiste": 2752,
+    "presse": 2169,
+    "lexikon-hoch": 1145,
+    "lexikon-quer": 955,
+    "handy-quer": 2046,
+    "handy-hoch": 3377,
+    "last": 3440,
+    "live-lexikon-hoch": 2064,
+    "live-lexikon-quer": 1557,
+    "live-spiel-quer": 1750,
+    "live-spiel-hoch": 3621,
+    "live-spiel-zurueck": 1796
+  },
+  "stress": {
+    "4": {
+      "shots": 18,
+      "enemies": 16,
+      "fx": 38,
+      "frames": 36,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "textures": 59,
+      "geometries": 99
+    },
+    "10": {
+      "shots": 32,
+      "enemies": 16,
+      "fx": 35,
+      "frames": 36,
+      "medianMs": 16.7,
+      "p95Ms": 17.4,
+      "textures": 57,
+      "geometries": 75
+    },
+    "43": {
+      "shots": 32,
+      "enemies": 16,
+      "fx": 22,
+      "frames": 36,
+      "medianMs": 16.7,
+      "p95Ms": 17.8,
+      "textures": 55,
+      "geometries": 62
+    },
+    "gpu": "ANGLE (AMD, AMD Radeon 740M Graphics (0x00001901) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "width": 960,
+    "height": 540
+  }
+}
