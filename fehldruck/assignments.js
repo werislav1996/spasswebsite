@@ -1,8 +1,9 @@
+import {ausklinken} from './kran-szene.js'
 import {fahrbetrieb} from './fahrbetrieb.js'
 import {deliveryPose} from './world-maps.js'
 import {editions,tramPose} from './extras.js'
-import {face,sound,angle,clamp,obstacle,overlaps,move,eyes} from './space.js'
-import {maxReserve,resetTrigger} from './weapons.js'
+import {face,sound,angle,clamp,obstacle,overlaps,move,eyes,clear,smokeFree} from './space.js'
+import {specialSupply,maxReserve,resetTrigger,cancelReload,nachtrag} from './weapons.js'
 import {schichtPending,schichtZiel,schichtAktion,schichtEvents,schichtOrt} from './schicht-weg.js'
 
 export function assignmentPoint(s,k){
@@ -28,6 +29,15 @@ export function pending(s){
  }
 }
 
+// Der Weg hinter den Beratungszimmern knickt im Südosten ab. Erst
+// die vordere Tür der Beratung führt in den öffentlichen Kundensaal.
+function bankSeitenraum({x,z}){
+ if(z>86)return 'suedgang'
+ if(z>24&&x>=112)return 'ostgang'
+ if(z>24&&x>=101)return 'beratung'
+ return null
+}
+
 // Erst zum Fuss bzw. Kopf der nächsten passenden Treppe lotsen.
 // Wechselt man die Gebäudeseite, wechselt auch der vorgeschlagene Aufgang.
 export function assignment(s){
@@ -48,6 +58,10 @@ export function assignment(s){
   }
  }
  if(s.op==='tunnel'){
+  if(p.x>47&&p.x<54&&p.z>42){
+   if(target[0]>47&&target[2]>40&&p.y<.2)return ['Querstollen zur Endstation',[54,1.24,76]]
+   return ['Pumpen · Durchgang zur Galerie',p.z>62?[50.5,1.24,62]:[50.5,6.24,40]]
+  }
   if(p.x<47&&p.z>42&&target[2]<42)return ['Postbahn · Dem roten Gleis folgen',[20.5,1.24,42]]
   if(p.x<47&&target[0]>47)return ['Durch die Postbahn zur Galerie',[47,1.24,19]]
   if(p.x>47&&p.z<40&&target[2]>40){
@@ -55,6 +69,13 @@ export function assignment(s){
    if(p.x<63&&p.z<29)return ['Über die Galerie oder am Gleis entlang',[56,1.24,10]]
    return ['R 17 · Unterführung zur Endstation',[105,1.24,40]]
   }
+ }
+ const seite=s.op==='vault'&&bankSeitenraum(p)
+ if(seite==='suedgang')return target[0]<51?['Personalgang zur Kapselstelle',[29,1.24,86]]:['Zur Beratung',[97,1.24,86]]
+ if(seite==='ostgang'&&target[0]<51)return ['Personalgang zur Kapselstelle',[114,1.24,88]]
+ if(seite){
+  const tuer=[32,44,55,66,77].sort((a,b)=>Math.abs(a-p.z)-Math.abs(b-p.z))[0]
+  return seite==='ostgang'?['Durch die Beratung zum Saal',[112,1.24,tuer]]:['Beratung · Zum Saal',[101,1.24,tuer]]
  }
  if(s.op==='vault'&&p.x<51&&p.z>60)return ['Durchs Portal zum Transport',[25,1.24,60]]
  if(s.op==='vault'&&p.x<51&&p.z>24&&target[0]>51&&target[2]>27){
@@ -95,11 +116,16 @@ export function nachschub(s){
  if(!rule('ohne'))s.p.hp=Math.max(easy?78:hard?43:60,s.p.hp)
  s.p.armor=Math.max(easy?20:hard?0:10,s.p.armor)
  if(rule('spar'))return
- for(const g of s.w.slots)if(g&&g.id!=='bar')g.reserve=Math.max(g.reserve,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37)))
+ for(const g of s.w.slots)if(g)specialSupply(s.w,g,false,hard?.5:1)
+ for(const g of s.w.slots)if(g&&!['bar','gl','rocket','sechser'].includes(g.id)){
+  const alt=g.reserve
+  g.reserve=Math.max(alt,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37)))
+  nachtrag(s.w,g,g.reserve-alt)
+ }
 }
 // Abschnitte sind Rücksetzpunkte. Jeder wird höchstens einmal versorgt.
 // Der nächste Handgriff hängt ausschliesslich vom Zustand des Geräts ab.
-function reached(s,stage,emit){
+export function reached(s,stage,emit){
  if(stage<=s.stage||s.transit||!s.p.ground)return
  s.checkpoint=s.stage=stage
  nachschub(s)
@@ -115,8 +141,11 @@ export function perform(s,key,emit){
  const m=editions[s.op],{p,t}=s
  if(m.chronik)return schichtAktion(s,key,emit)
  if(!pending(s).includes(key)||s.transit||s.mode!=='play')return
- if(key==='crane'&&s.unlocked!==key){
-  s.mode='crane';s.hoist??=0;resetTrigger(s.w);sound(emit,'click');return
+ if(key==='crane'){
+  // Martin braucht die Hände für die Kransteuerung. Während des Falls
+  // läuft die Weltuhr weiter, der abgelegte Ladevorgang aber nicht.
+  if(p.ground){cancelReload(s.w);ausklinken(s,emit)}
+  return
  }
  if(key==='lift'){
   if(p.y!==5||p.z>3.3||s.transit||s.flags.riding)return
@@ -131,13 +160,7 @@ export function perform(s,key,emit){
  ;(s.actionAt??={})[key]=t
  s.pose={id:'use',start:t,duration:.4};resetTrigger(s.w)
  sound(emit,'task',assignmentPoint(s,key),key)
- if(key==='crane'){
-  s.hoistAt=t;s.hoist=1
-  // Diana sieht das Joch am Kai aufsetzen und legt von selbst an.
-  s.flags.radio=true;s.actionAt.radio=t
-  reached(s,4,emit)
-  emit({type:'say',key:'portFest'})
- }else if(key===m.delivery?.key){
+ if(key===m.delivery?.key){
   hint(emit,key==='carriage'?'R 17 · Adressiert an die Rentenbank':'Doppelbuch gesichert · Zur Dokumentenkamera')
   emit({type:'extraSave'})
  }else finish(s,emit)
@@ -180,7 +203,10 @@ function roll(s,dt,bodies,end){
 }
 const vehicles=editions.depot.solids.filter(b=>b.track===10||b.track===84)
 export function shunt(s,dt){
- if(!s.duel)roll(s,dt,line,46/.78)
+ // Bei den beiden Werkzeugquerungen gilt Langsamfahrt. lineTime bleibt
+ // dieselbe Positionsuhr wie in bestehenden Kontrollpunkten.
+ const tempo=s.lineTime>10&&s.lineTime<28?.65:1
+ if(!s.duel)roll(s,dt*tempo,line,46/.78)
  const prev=s.shuntTime??s.t-dt
  s.shuntTime=prev+dt;s.shuntHeld=false
  for(const p of [s.p,...s.enemies]){
@@ -193,24 +219,6 @@ export function shunt(s,dt){
    s.shuntTime=prev+dt
   }
  }
-}
-const loads=editions.port.solids.filter(b=>b.dynamic==='freight')
-// Im Kranbild ruht die normale Patrouille. Beim Absetzen darf die Last
-// niemanden einschliessen, auch bei einem schnellen Zug über den Bildschirm.
-export function craneDrive(s,i,dt){
- const target=clamp(s.hoist+(i.drag||0)+((i.x||0)+(i.hold?1:0))*dt*.3)
- const landing=target>.9&&target>s.hoist,returning=target<.1&&target<s.hoist
- if(!landing&&!returning)return target
- const area=loads.map(b=>obstacle({hoist:landing?1:0},b))
- let wait=false
- for(const e of s.enemies){
-  if(!e.hp)continue
-  const load=area.find(q=>overlaps(q,e.x,e.y,e.z,.33,1.76))
-  if(!load)continue
-  move(s,e,(e.x<load.x?-1:1)*dt*2.6,0,.33)
-  wait=true
- }
- return wait?(landing?.9:.1):target
 }
 export function liftTravel(s,u){
  const tr=s.transit,p=s.p
@@ -244,8 +252,8 @@ export function extraEvents(s,emit){
    hint(emit,'Hardturm · Am Halt einsteigen oder Stellwerk benutzen')
   }
   if(s.lineTime>=46/.78)reached(s,4,emit)
-  else if(p.y===5)reached(s,3,emit)
-  else if(p.z<72||Math.abs(p.x-54)<1.3&&Math.abs(p.z-cab.z)<10)reached(s,2,emit)
+  else if(p.y===5&&p.x<=94)reached(s,3,emit)
+  else if(p.x>94||p.z<72||Math.abs(p.x-54)<1.3&&Math.abs(p.z-cab.z)<10)reached(s,2,emit)
  }else if(op==='port'){
   fahrbetrieb(s,clamp(s.t-(s.lineAt??0),0,.05),emit);s.lineAt=s.t
   if(p.y===5)reached(s,3,emit)
@@ -257,8 +265,11 @@ export function extraEvents(s,emit){
   // der Postbahn. Früher abgefangene Wagen bleiben an Ort und Stelle.
   const raeumt=op==='tunnel'&&f.carriage&&s.lineTime<10&&Math.abs(deliveryPose(m,s).z-35.54)<2.15
   if(!f[m.delivery.key]||raeumt)roll(s,dt,traffic[op],m.delivery.duration)
-  const step=op==='vault'?(p.x>51&&p.z>24?4:p.z<24?3:p.z<60?2:1):
-   p.x>47?(p.z>40?4:3):p.z<42?2:1
+  // Personalgang und Pumpen liegen hinter den früheren Abschlüssen.
+  // Der nächste Funkspruch gehört erst an die wirkliche Saal- oder Galerieöffnung.
+  const pumpen=p.z>40&&p.x>47&&p.x<54
+  const step=op==='vault'?(bankSeitenraum(p)?1:p.x>51&&p.z>24?4:p.z<24?3:p.z<60?2:1):
+   pumpen?2:p.x>47?(p.z>40?4:3):p.z<42?2:1
   reached(s,step,emit)
  }
 }
@@ -266,6 +277,8 @@ export function extraEvents(s,emit){
 // Die Zeitmarken werden mit der Kabine gespeichert. Die Glocke liegt vor dem
 // Speicherereignis, die Warnschüsse hinter der vom Spieler sichtbaren Öffnung.
 export const LIFT={opening:.32,clear:.55,grace:.9}
+const einsatzbereit=(e,t)=>e?.hp>0&&!e.resigned&&!e.escaped&&!e.ko&&!e.disarmed&&e.stun<=t&&
+ !e.wind&&e.reload<=t&&e.ammo!==0&&e.assisting==null&&e.rescuedBy==null&&!e.escapeGoal
 function towerEvents(s,emit){
  const {t,p,flags:f,transit:tr}=s
  if(!f.fake&&t>7&&!f.riding){f.fake=true;emit({type:'say',key:'towerFake',pos:{x:29,y:3.71,z:17.9}})}
@@ -276,18 +289,25 @@ function towerEvents(s,emit){
   // Die Bewegung bleibt kollisionsgebunden, auch bei geänderten Deckungspositionen.
   const dt=clamp(t-(s.postAt??tr.start),0,.05)
   s.postAt=t
-  for(const e of s.enemies)if(e.group===3&&e.home.z<16&&e.kind==='guard'&&e.hp>0){
-   const x=29+Math.sign(e.home.x-29)*2.31
+  for(const e of s.enemies)if(e.group===3&&e.home.z<16&&e.kind==='guard'&&einsatzbereit(e,t)){
+   const x=29+Math.sign(e.home.x-29)*2.31,old=e.x
    move(s,e,clamp(x-e.x,-dt*1.46,dt*1.46),0,.33)
+   const weg=Math.abs(e.x-old)
+   e.step+=weg;e.phase+=weg*4.5;e.walk=dt?weg/dt:0
+   if(e.step>1.32){e.step=0;sound(emit,'step',e,'tile')}
   }
   if(ride>1.26&&!f.post){f.post=true;emit({type:'say',key:'towerPost',interrupt:true,pos:{x:29,y:11.47,z:5.2}})}
-  if(ride>3.03&&!f.shieldSet){f.shieldSet=true;sound(emit,'shield',{x:29,y:10.2,z:5.3})}
+  if(ride>3.03&&!f.shieldSet){
+   f.shieldSet=true
+   const mitte=s.enemies.find(e=>e.group===3&&e.home.z<16&&e.shield)
+   if(einsatzbereit(mitte,t))sound(emit,'shield',mitte)
+  }
   return
  }
  if(f.riding&&!f.lift){
   f.lift=true;s.openAt=t+LIFT.opening;s.liftExitAt=s.openAt+LIFT.clear
   sound(emit,'bell')
-  for(const e of s.enemies)if(e.group===3&&e.home.z<16&&e.hp>0){
+  for(const e of s.enemies)if(e.group===3&&e.home.z<16&&einsatzbereit(e,t)){
    const side=Math.sign(e.home.x-29)
    e.yaw=face(e,p);e.state='inspect';e.goal={x:29+side*1.8,y:10,z:side?12.5:5.7}
    e.stun=s.openAt;e.shot=s.liftExitAt+LIFT.grace+(side+1)*.09
@@ -303,8 +323,10 @@ function towerEvents(s,emit){
   if(f[key]||t<s.openAt+delay)continue
   f[key]=true
   const e=s.enemies.find(e=>e.group===3&&e.home.z<16&&Math.sign(e.home.x-29)===side)
-  if(t>s.openAt+delay+.05||!e?.hp||e.disarmed||e.resigned)continue
+  if(t>s.openAt+delay+.05||!einsatzbereit(e,t))continue
   const end={x:29+side*1.83,y:12.65+side*.12,z:5.18}
+  const src=eyes(e)
+  if(!clear(s,src,end)||!smokeFree(s,src,end))continue
   e.shotAt=t
   if(side<0&&s.notlichtAt==null){
    s.notlichtAt=t

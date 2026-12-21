@@ -1,25 +1,32 @@
+import {wachwechsel,nachbesetzen} from './training.js'
+import {gefecht,wachbetrieb,trainingsplatz} from './trainingsart.js'
 import {sprungEingabe,sonderbewegung,vaultFree,vaultPoint,landung} from './lauf.js'
 import {druckEreignisse} from './druck-ereignisse.js'
 import {wegHinweis} from './wegweiser.js'
-import {FOKUS,worldInput,focusReady,focusLeft,resetFocus} from './fokus.js'
+import {FOKUS,worldInput,zeitanteile,focusReady,focusLeft,resetFocus} from './fokus.js'
 import {counterTarget,stopCommand} from './dienst-einsatz.js'
 import {tickRadio,command} from './nachtfunk.js'
 import {trialText} from './bilanz.js'
 import {staffWays,useStaff,staffTick} from './personal.js'
 import {ways,useWay,updateWays} from './nebenwege.js'
 import {trackInk} from './druckspur.js'
-import {specials,additions,displayPoint,label as offer,take,gather,compatible,rounds} from './beute.js'
+import {vorschlag,reihe,uebung} from './trageplan.js'
+import {ausgaben,ausgabeort,specials,additions,displayPoint,label as offer,take,gather,compatible,rounds} from './beute.js'
 import {desks,optionsAt,offered,decide,endings,outcome} from './story.js'
 import {noiseAt,floorGain} from './soundscape.js'
 import {fittings,interact,driveCart} from './revier.js'
+import {blattwechsel,papierSchuss} from './zielbild.js'
 import {einrichtungZiele,bedieneEinrichtung,updateEinrichtung,prepareGate,advanceGate,moveBolts} from './environment.js'
 import {editions} from './extras.js'
-import {assignment,assignmentPoint,perform,pending,extraEvents,liftTravel,shunt,craneDrive} from './assignments.js'
+import {fall} from './kran-szene.js'
+import {assignment,assignmentPoint,perform,pending,extraEvents,liftTravel,shunt,reached} from './assignments.js'
 import {documents,found} from './spuren.js'
 import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy,DEPART_AT} from './layout.js'
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps,truck} from './space.js'
-import {enemies,active,notice,ai,injure,hurt,push,shot,fly,toss,pullToCover} from './combat.js'
-import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,resetTrigger,GUNS,weaponSpec} from './weapons.js'
+import {redaktionBetreten,amFalzwerk} from './werksausbau.js'
+import {schutzplan} from './dienstplan.js'
+import {enemies,active,notice,ai,injure,hurt,push,shot,fly,beginFlight,toss,pullToCover} from './combat.js'
+import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,zielSchritt,resetTrigger,capacity,maxReserve,nachtrag,GUNS,weaponSpec} from './weapons.js'
 export const names=['','Der eigene Nachruf','Die Rotation','Der Rand des Bildes','Spätausgabe','Redaktionsschluss','Die echte Ausgabe']
 export const labels={
  call:'Diana das Einfahrtsignal geben',entrance:'Rollenannahme öffnen',newspaper:'Echte Ausgabe nehmen',
@@ -30,13 +37,13 @@ export const labels={
  stop:'Turm 02 anhalten',swap:'Druckplatte wechseln',bundle:'Papierbündel ausklinken',
  press:'Korrektor in die Presse stossen',start:'▲ Druck starten',grip:'Lautlos überwältigen',bolt:'Bolzen bergen'
 }
-export function newGame(practice=false,op=null){
+export function newGame(practice=false,op=null,plan=2){
  const w=createWeapons(),foes=enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
- const s={version:2,armory:5,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ const s={version:2,armory:5,waffenstand:4,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
- vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice}
+ vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice:!!practice}
  if(op){
   if(op==='depot')s.shuntTime=0
   const m=editions[op],[x,y,z,yaw]=m.spawn
@@ -45,10 +52,19 @@ export function newGame(practice=false,op=null){
   if(op==='server')s.flags.kaltA=s.flags.kaltB=true
   s.op=op;s.items={bonus5:makeGun(specials[op][0])};s.flags.shot=true
   Object.assign(s.p,{x,y,z,yaw})
-  w.slots=[w.slots[0],...m.guns.map(makeGun)];w.slot=1;w.grenades=2
+  for(const id of Object.keys(ausgaben[op]||{}))s.items[id]=makeGun(id)
+  w.slots=[w.slots[0],...vorschlag(m.guns).map(makeGun)];w.slot=1;w.grenades=2
  }
+ // Der Korrektor wartet schon vor dem ersten Kontakt hinter dem Rolltor.
+ // Die alte Heimatkoordinate bleibt für die Dienstzuordnung gespeichert.
+ if(!op&&!practice)Object.assign(foes.at(-1),{x:54.24,y:5,z:34.26,yaw:Math.PI})
+ if(op==='hotel')s.seefluegel=1
+ if(op==='zug')s.wagenplan=1
+ schutzplan(s,plan)
  if(practice){
-  Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2;w.dual=true;w.slots[0].left=12
+  s.training='range'
+  Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2
+  if(practice==='combat')return wachwechsel(s,enemies)
   for(let i=0;i<3;i++)Object.assign(foes[i],{x:[15,23,20][i],z:[54,51,56][i],yaw:Math.PI,kind:'guard'})
  }
  return s
@@ -57,7 +73,8 @@ export function objective(s){
  const f=s.flags,p=s.p
  if(s.duel)return [s.duelName+' · '+Math.max(0,Math.ceil(90-s.t))+' s',null]
  if(s.op)return assignment(s)
- if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+Object.keys(GUNS).length+' Waffen',null]
+ if(trainingsplatz(s))return [s.papier?'Papierprobe':'Freies Gefecht · Übungshof',null]
+ if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+uebung.length+' Waffen',null]
  if(!f.call)return ['Rufknopf · Diana einweisen','call']
  if(!f.entry){
   if(s.armory===5&&!s.legacyVan&&s.t-s.vanAt<2.65){
@@ -102,6 +119,7 @@ export function objective(s){
 export function available(s,key){
  const f=s.flags
  if(s.op)return key in editions[s.op].tasks?pending(s).includes(key):!f[key]
+ if(key==='dual'&&s.items.dual?.id==='dual')return s.items.dual.left>0
  if(key in s.items||additions.includes(key))return !!s.items[key]
  switch(key){
  case 'entrance':return !f.entry&&!f.remoteEntry
@@ -134,7 +152,13 @@ function putDown(s){
 }
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
- if(s.practice||s.p.motion||s.transit?.kind==='lift')return null
+ if(s.p.motion||s.transit?.kind==='lift')return null
+ if(s.practice){
+  if(!gefecht(s)||!s.w.slots.some(g=>g?.id==='bow'))return null
+  const eye=eyes(s.p)
+  const i=s.bolts.findIndex(b=>len(eye,b)<2.45&&clear(s,eye,b,.09))
+  return i<0?null:{key:'bolt',extra:i,pos:s.bolts[i],text:labels.bolt,count:1,index:1}
+ }
  const p=s.p,a=eyes(p),dir=vec(p.yaw,p.pitch)
  let best=null,lowest=Infinity
  const choices=[]
@@ -147,7 +171,7 @@ export function focus(s,cycle=false){
   const panel=key==='call'||key==='swap'
   const g=key==='loot'?s.enemies[extra].drop.gun:s.items[key]
   const empty=g&&compatible(s.w,g)&&!rounds(s.w,g)
-  if(empty&&!g.mag&&!g.reserve||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
+  if(empty&&!g.mag&&!g.reserve&&!g.left||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
   const stick=prior?.key===key&&prior.extra===extra&&s.t>=prior.t&&s.t-prior.t<.17
   const score=(ground?flat:d)*.3+(1-dot)*(near?.77:2)+(empty?2.5:0)+(key==='loot'?.31:0)-(stick?.065:0)
   if(!near&&dot<(d<1.48?-.13:panel?.08:.34))return
@@ -166,6 +190,7 @@ export function focus(s,cycle=false){
  if(counter)consider('counter',point(counter.pos),counter.prompt,null,counter.range)
  if(!s.duel)for(const [key,location] of Object.entries(map?.spots||spots))if(available(s,key)){
   if(map?.tasks[key]){
+   if(key==='crane'&&!p.ground)continue
    if(key==='tram'&&Math.abs(p.x-54)>1.48)continue
    if(key!=='lift'||p.z<3.3)consider(key,point(assignmentPoint(s,key)),key==='bankrot'&&s.flags.bandBereit?'Band mitnehmen':map.tasks[key].label,null,2.68)
    continue
@@ -179,11 +204,15 @@ export function focus(s,cycle=false){
  if(!s.duel)for(const [key,q,label] of einrichtungZiele(s))consider(key,point(q),label,null,2.45)
  if(map)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
  if(!s.duel&&map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
+ if(map)for(const id of Object.keys(ausgaben[s.op]||{})){
+  const g=s.items[id]
+  if(g)consider(id,ausgabeort(s,id),offer(s.w,g))
+ }
  if(map&&s.items.bonus5)consider('bonus5',displayPoint(s),offer(s.w,s.items.bonus5))
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of staffWays(s))consider(key,pos,label,null,range)
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of ways(s))consider(key,pos,label,null,range)
  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<2.5)consider('loot',e.drop,offer(s.w,e.drop.gun),e.id,2.46)
- s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
+ if(s.w.slots.some(g=>g?.id==='bow'&&g.reserve<maxReserve('bow')))s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
  for(const e of s.enemies)if(active(s,e)&&e.kind!=='boss'&&Math.abs(angle(face(e,p)-e.yaw))>1.87)
   consider('grip',eyes(e),labels.grip,e.id,1.93)
  if(best){
@@ -244,9 +273,8 @@ function use(s,target,emit){
  }
  if(k.startsWith('ammo')){
   const count=()=>w.slots.reduce((n,g)=>n+(g?.reserve||0),0),before=count()
-  const prior=w.slots.map(g=>g?.reserve),factor=(s.difficulty==='hard'?.74:1)*(s.rules?.includes('spar')?.33:1)*(s.rules?.includes('ueberleben')?.5:1)
-  supplies(w)
-  if(factor<1)w.slots.forEach((g,j)=>{if(g)g.reserve=prior[j]+Math.ceil((g.reserve-prior[j])*factor)})
+  const factor=(s.difficulty==='hard'?.74:1)*(s.rules?.includes('spar')?.33:1)*(s.rules?.includes('ueberleben')?.5:1)
+  supplies(w,false,factor)
   if(count()===before){hint(emit,'Reserve voll · Kiste bleibt hier');sound(emit,'lootFull',pos);return}
   s.reachAt=t;sound(emit,'ammoBox',pos);hint(emit,'Reserve +'+(count()-before));f[k]=true;return
  }
@@ -300,7 +328,7 @@ function use(s,target,emit){
   injure(s,s.enemies.at(-1),999,pos,'press',emit,{environment:true,owner:'player'});sound(emit,'press',pos);return
  case 'start':f.started=true;f.stopped=false;s.printAt=t;emit({type:'say',key:endings[outcome(s)].run,interrupt:true});sound(emit,'press',pos);break
  case 'newspaper':s.mode='ending';s.endAt=t;s.elapsed=s.uiTime??t;speak(emit,'end');sound(emit,'purr',pos);emit({type:'ending'});return
- case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;g.reserve++;s.bolts.splice(extra,1);break}
+ case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;if(g.reserve<maxReserve(g.id)){g.reserve++;nachtrag(w,g,1)}else if(!s.practice)return;s.bolts.splice(extra,1);break}
  }
  action(s,'use',.34);sound(emit,'pickup',pos)
 }
@@ -387,7 +415,7 @@ function events(s,emit){
   emit({type:'hostile',id:'mp',time:s.blindAt+end.delay,pos:{x:71,y:6.51,z:14.4},end})
   emit({type:'impact',pos:end,mat:'metal',force:4});sound(emit,'metal',end)
  }
- if(s.stage===2&&p.x>64.4&&p.y>4&&p.z<32){s.officeAt=t;checkpoint(s,3,emit);speak(emit,'office');hint(emit,'Fotolabor · Rotes Licht hinter der Redaktion')}
+ if(s.stage===2&&redaktionBetreten(p)){s.officeAt=t;checkpoint(s,3,emit);speak(emit,'office');hint(emit,'Fotolabor · Rotes Licht hinter der Redaktion')}
  if(f.plate&&!f.pa&&p.z>32){
   f.pa=true
   if(f.service&&p.x<81){
@@ -409,14 +437,15 @@ function events(s,emit){
   f.postTed=true
   speak(emit,f.list?'tedBoth':'tedCopy');hint(emit,'Ted bringt die rote Kopie · Stempel im Versand')
  }
- if(f.plate&&p.z>32&&p.z<66&&p.x<64&&p.x>34&&!f.side){f.side=true;s.sideAt=t;if(!f.ted){s.grateAt=t;if(!f.calledTed){f.calledTed=true;s.tedAt=t}}f.ted=true;sound(emit,'door',[47,1,32])}
+ if(f.plate&&amFalzwerk(p)&&!f.side){f.side=true;s.sideAt=t;if(!f.ted){s.grateAt=t;if(!f.calledTed){f.calledTed=true;s.tedAt=t}}f.ted=true;sound(emit,'door',[47,1,32])}
  if(s.pose?.id==='plate'){
   const d=t-s.pose.start
   if(dist(p,point(spots.swap))>3||p.y>1){s.pose=null;hint(emit,'Platte am Fach erneut einsetzen');return}
   if(d>[.32,.71,1.4,2,2.4][s.plateStep])sound(emit,['click','latch','metal','rack','latch'][s.plateStep++])
   if(d>=s.pose.duration){s.pose=null;f.swap=true;s.bossAt=t;prepareGate(s,emit)
    const boss=s.enemies.at(-1)
-   Object.assign(boss,{deployAt:t,yaw:Math.PI,eye:1.81,state:'combat',goal:{x:51.89,y:5,z:39.53},lastSeen:t,shot:t+.18})
+   sound(emit,'door',[54.25,6.4,36]);notice(s,{x:51,y:0,z:35.4},23)
+   Object.assign(boss,{deployAt:t,yaw:Math.PI,eye:1.81,state:'combat',goal:{x:51.89,y:5,z:39.53},lastSeen:t,shot:t+.18,stun:t+.43})
    checkpoint(s,5,emit);speak(emit,'boss')}
  }
 }
@@ -490,8 +519,8 @@ function locomotion(s,i,dt,emit){
   const noise=s.op?noiseAt(s,p):0
   const quiet=p.crouch||masked&&!i.sprint||noise>.67
   sound(emit,'step',p,{surface,quiet,own:true,sprint:!!i.sprint})
-  if(!s.op)trackInk(s)
-  if(!s.practice)notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true)
+  if(!s.op&&!s.practice)trackInk(s)
+  if(wachbetrieb(s))notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true)
  }
 }
 export function step(s,i,dt,emit=()=>{}){
@@ -503,12 +532,13 @@ export function step(s,i,dt,emit=()=>{}){
  })
  if(s.mode==='dead'){s.p.motion=null;s.p.sprinting=false;resetTrigger(s.w)}
  if(s.mode!=='paused'&&focusLeft(s)&&!focusReady(s))resetFocus(s)
- if(write&&s.mode==='play')emit(write)
+ if(write&&!s.practice&&s.mode==='play')emit(write)
 }
 function tick(s,i,dt,emit){
  if(!['play','table','lock','crane','dead','ending','finale'].includes(s.mode))return
  // Ein Blatt darf so lange offen bleiben wie nötig. Nur die Bedienung,
  // Laras Handgriff und die Sprechblasen folgen der zweiten Uhr.
+ if(s.mode==='crane')return fall(s,i,dt,emit,reached)
  s.uiTime=Math.max(s.t,s.uiTime??0)+dt
  if(s.mode==='finale'){
   s.t+=dt
@@ -522,12 +552,6 @@ function tick(s,i,dt,emit){
    emit({type:'say',key:'credit_'+id,interrupt:true});emit({type:'motif',name:id==='foto'?'Lara':id==='original'?'Ted':'Diana'})
   }
   if(s.mode==='ending'&&!s.flags.afterPaper&&s.t-s.endAt>=5.95){s.flags.afterPaper=true;emit({type:'say',key:endings[outcome(s)].last,interrupt:true})}
-  return
- }
- if(s.mode==='crane'){
-  if(i.cancel){s.mode='play';resetTrigger(s.w);return}
-  s.hoist=craneDrive(s,i,dt)
-  if(s.hoist>=.997){s.unlocked='crane';s.mode='play';perform(s,'crane',emit)}
   return
  }
  if(s.mode==='table'||s.mode==='lock'){
@@ -559,26 +583,49 @@ function tick(s,i,dt,emit){
  // Die Aussenwelt läuft ausschliesslich in ganzen 1/120-s-Schritten.
  s.p.yaw=angle(s.p.yaw+(i.dx||0));s.p.pitch=clamp(s.p.pitch+(i.dy||0),-1.47,1.47)
  if(!s.practice)s.stats.seconds[s.stage-1]+=dt
+ if(s.practice&&!s.drill&&!i.inputLocked&&(i.guide||i.newSheet)){
+  const offen=!!s.papier
+  blattwechsel(s,i.newSheet)
+  if(offen!==!!s.papier){emit({type:'paperSwitch'});return}
+ }
+ if(s.papier)i={...i,grenade:false,melee:false,use:false}
  if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:wegHinweis(s),duration:4.2})
- i=worldInput(s,sprungEingabe(s,i),dt,emit)
- if(!i)return
- s.t+=dt
+ const bewegung={...sprungEingabe(s,i)}
+ i=worldInput(s,bewegung,dt,emit)
+ const takt=zeitanteile(s,dt,i)
+ beginFlight(s)
+ s.moveTime=Math.max(s.moveTime??0,s.t)+takt.move
+ // Erholfristen werden weiterhin relativ zur Weltuhr gespeichert. Verstreichen
+ // soll nur der seit dem letzten Schritt zurückgelegte Bewegungsanteil.
+ for(const k of ['recover','bumpUntil'])if(s.p[k]>s.t)
+  s.p[k]=Math.max(s.t+takt.world,s.p[k]+takt.world-takt.move)
+ if(!i){
+  locomotion(s,bewegung,takt.move,emit)
+  zielSchritt(s,bewegung,takt.aim)
+  fly(s,0,emit,takt.flight)
+  return
+ }
+ s.t+=takt.world
  if(i.order)command(s,i.order,emit)
  const {p,w,t,flags:f}=s
  if(s.practice){
-  for(const e of s.enemies.slice(0,3))if(e.hp<=0&&t-e.dead>1.45)Object.assign(e,{hp:85,dead:-1,state:'patrol',push:0})
+  if(trainingsplatz(s))nachbesetzen(s,enemies)
+  else if(!s.papier)for(const e of s.enemies.slice(0,3))if(e.hp<=0&&t-e.dead>1.45)Object.assign(e,{hp:85,dead:-1,state:'patrol',push:0})
   supplies(w,true);w.grenades=2
  }
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
  if(s.op==='depot')shunt(s,dt)
  if(s.op&&s.cartTarget!=null)driveCart(s,editions[s.op].cart,dt,emit)
- if(!s.duel)updateEinrichtung(s,dt,emit)
+ if(!s.duel&&!s.practice)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
  i={...i}
- locomotion(s,i,dt,emit);advanceGate(s,dt,emit);events(s,emit)
+ locomotion(s,i,takt.move,emit)
+ if(!s.practice)advanceGate(s,dt,emit)
+ if(!s.papier)events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
  if(s.transit?.kind==='lift')i={reload:i.reload,slot:i.slot,wheel:i.wheel}
+ if(w.install)i={...i,use:false,grenade:false,melee:false,pressed:false,fire:false}
  if(i.cycleFocus&&!s.pose)focus(s,true)
  if(i.use&&s.pose&&s.pose.id!=='plate'){
   const target=focus(s)
@@ -594,12 +641,18 @@ function tick(s,i,dt,emit){
   if(i.use&&!p.motion)use(s,focus(s),emit)
   else if(i.slot!==undefined){
    if(s.practice&&typeof i.slot==='number'){
-    const id=Object.keys(GUNS)[i.slot]
-    if(id)pickup(w,id,t)
+    const id=uebung[i.slot]
+    if(id){
+     const abgelegt=pickup(w,id,t)
+     if(w.rack){
+      delete w.rack[current(w).id]
+      if(abgelegt)w.rack[abgelegt.id]=abgelegt
+     }
+    }
    }else select(w,i.slot,t)
   }else if(i.wheel){
-   const list=w.slots.flatMap((g,n)=>!g?[]:n?[n]:w.dual?['pistol','dual']:['pistol'])
-   const k=list.indexOf(w.slot||current(w).id);select(w,list[(k+i.wheel+list.length)%list.length],t)
+   const list=reihe.filter(j=>w.slots[j])
+   const k=list.indexOf(w.slot);select(w,list[(k+i.wheel+list.length)%list.length],t)
   }
   if(!s.pose&&!i.use&&i.grenade&&w.grenades>0&&!s.held){w.grenades--;action(s,'throw',.49,'grenade');s.pose.high=!i.aim}
   else if(!s.pose&&!i.use&&i.pressed&&s.held&&s.held!=='chair'){action(s,'throw',.46,s.held);s.pose.high=!i.aim;s.held=null}
@@ -608,10 +661,10 @@ function tick(s,i,dt,emit){
  if(s.mode!=='play')return
  if(!i.use&&!i.cycleFocus&&i.autoAmmo!==false)gather(s,emit)
  const sidearm=w.slots[0],scarce=s.rules?.includes('spar')
- if(!sidearm.mag&&!sidearm.reserve&&(sidearm.id!=='dual'||!sidearm.left)&&!s.rules?.includes('ueberleben')&&(!scarce||s.emergencyAt!==s.stage)){
-  const n=scarce?3:12
+ if(sidearm&&!sidearm.mag&&!sidearm.reserve&&!sidearm.left&&!s.rules?.includes('ueberleben')&&(!scarce||s.emergencyAt!==s.stage)){
+  const n=Math.min(capacity(sidearm),scarce?3:12)
   if(scarce)s.emergencyAt=s.stage
-  sidearm.reserve=n;hint(emit,'Notreserve · '+n+' Patronen')
+  sidearm.reserve=n;nachtrag(w,sidearm,n);hint(emit,'Notreserve · '+n+' Patronen')
  }
  const eye=eyes(p),d=wall(s,eye,vec(p.yaw,p.pitch),1.38).d
  let side=0
@@ -631,11 +684,12 @@ function tick(s,i,dt,emit){
   }
   if(turn!==undefined){const r=dt*4*i.assist;p.yaw+=turn*r;p.pitch+=tilt*r}
  }
- updateWeapons(s,{...i,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.practice&&!s.op&&!s.duel,near:clamp((1.14-d)*1.6)},dt,e=>{
-  if(e.type==='shot')shot(s,e,emit)
+ updateWeapons(s,{...i,aimDt:takt.aim,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.practice&&!s.op&&!s.duel,near:clamp((1.14-d)*1.6)},dt,e=>{
+  if(e.type==='shot'){if(s.papier)papierSchuss(s,e);shot(s,e,emit)}
   else if(e.type==='melee'){action(s,'punch',.43);s.pose.force=2}
   else emit(e)
  })
- fly(s,dt,emit)
+ if(s.papier)return
+ fly(s,takt.world,emit,takt.flight)
  if(s.transit?.kind!=='lift')ai(s,dt,emit)
 }

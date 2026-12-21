@@ -78,10 +78,29 @@ PROBE = r"""async () => {
  check(!m.visible,'Schwebende Tropfen')
  check(calls===3,'Zusatzpass in der Oststrasse')
  delete s.damage.rampe2
+ // In der Laborfront darf ohne Person auch kein Werksschützer erscheinen.
+ const {cast}=await import('./actors.js')
+ const images=Object.fromEntries(['ted','lara','diana','martin'].map(key=>[key,Object.assign(document.createElement('canvas'),{width:32,height:42})]))
+ const bühne=new T.Group(),crew=cast(bühne,images,s),wache=s.enemies[12]
+ scene.add(bühne)
+ Object.assign(s.p,{x:85,y:5,z:24})
+ const labor=t=>{crew.update(s,.016,{});show(85,6.5,24,85,6.5,26.6,t)}
+ const sicht=()=>bühne.getObjectByName('Leuchttisch – anwesende Personen').children.filter(o=>o.visible)
+ Object.assign(wache,{x:85,y:5,z:21})
+ labor(4.21)
+ const quelle=[]
+ crew.rigs[wache.id].root.traverseVisible(o=>{if(o.isMesh&&o.geometry.attributes.color)quelle.push(o)})
+ const teile=sicht()
+ check(teile.length>4&&teile.length===quelle.length,'Person fehlt oder doppelt im Glas')
+ check(teile.every((m,i)=>m.geometry===quelle[i].geometry&&m.matrix.equals(quelle[i].matrixWorld)),'Falsche Person im Glas')
+ Object.assign(wache,{x:76,z:7})
+ labor(4.29)
+ check(!sicht().length,'Verwaistes Abbild im Labor')
+ scene.remove(bühne)
  window.plaza=()=>plaza(5.2)
  window.glass=glass
  window.disposeRain=()=>{update.dispose();check(!story.getObjectByName('Regenlache'),'Ressourcen am Szenenbaum')}
- return {panes:panes.length,calls,colors:samples.size}
+ return {panes:panes.length,calls,colors:samples.size,labor:teile.length}
 }"""
 
 

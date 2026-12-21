@@ -4,7 +4,9 @@ import {gear,book,initialReserve} from './bilanz.js'
 import {outcome,endings} from './story.js'
 import {restore,save} from './save.js'
 import {editions} from './extras.js'
-import {makeGun} from './weapons.js'
+import {haupt,seite,vorschlag} from './trageplan.js'
+import {setConfig,config,validConfig} from './ausruestung.js'
+import {makeGun,applyDefault,variantFor,fitVariant} from './weapons.js'
 import {newGame} from './mission.js'
 
 export const levels={easy:'Leicht',normal:'Normal',hard:'Schwer'}
@@ -33,6 +35,7 @@ const chapter=(n,d)=>'chapter.'+n+'.'+d
 const results=(op,d,used=false)=>(used?'focusRecord.':'record.')+(op||'story')+'.'+d
 export const collected=()=>Object.keys(editions).filter(id=>read('find.'+id)==='1')
 export function collect(op){return Object.hasOwn(editions,op)&&write('find.'+op,'1')}
+export const freigegeben=id=>book.found[id]===true||collected().length>=variants[id]
 export function preferred(){
  const {difficulty,variant}=record('options')
  return {difficulty:Object.hasOwn(levels,difficulty)?difficulty:'normal',variant:
@@ -41,33 +44,39 @@ export function preferred(){
 export function prefer(difficulty,variant){
  return write('options',JSON.stringify({difficulty,variant:variant||null}))
 }
-export const arms=['mp','pump','carbine','rifle','revolver','bow','double','lmg','lever','compact','paint','nail','bar','flare','rivet','shield','air','baton']
+export const arms=haupt
 export function kit(){
- const {primary,secondary,quiet}=record('kit')
+ const {primary,secondary,quiet,side}=record('kit')
  const a=arms.includes(primary)?primary:'',b=arms.includes(secondary)&&a!==secondary?secondary:''
- return {primary:a,secondary:b,quiet:quiet===true}
+ // Ehemalige Vorgaben für kurze Waffen dürfen in neuen Partien an die Seite.
+ const c=[side,primary,secondary,'pistol'].find(id=>seite.includes(id)&&id!==a&&id!==b)
+ return {primary:a,secondary:b,side:c,quiet:quiet===true&&c==='pistol'}
 }
-export const setKit=(primary,secondary,quiet)=>write('kit',JSON.stringify({primary,secondary,quiet}))
+export function setKit(primary,secondary,quiet,side='pistol'){
+ if(!seite.includes(side)||[primary,secondary].some(id=>id&&(!arms.includes(id)||id===side))||primary&&primary===secondary)return false
+ return write('kit',JSON.stringify({primary,secondary,quiet:!!quiet&&side==='pistol',side,version:2}))
+}
 export function outfitFor(op,choice=kit()){
- const [first,second]=editions[op].guns
- const a=choice.primary||(first===choice.secondary?second:first)
- return [a,choice.secondary||(a===second?first:second)]
+ return vorschlag(editions[op].guns,choice.primary,choice.secondary,choice.side)
+}
+function ausgabe(s,pair,choice){
+ s.startGuns=pair;s.startSide=choice.side
+ s.w.slots=[choice.side,...pair].map(makeGun)
+ for(const g of s.w.slots)applyDefault(s.w,g)
+ if(choice.quiet){
+  const g=s.w.slots[0],v=variantFor(s.w,g),c={...config(g),silencer:true}
+  if(validConfig(g,v,c)){setConfig(g,c);s.w.slot=0}
+ }
 }
 export function fresh(op=null,practice=false,rules){
  const s=newGame(practice,op),p=preferred()
  s.difficulty=p.difficulty
+ s.w.load=book.load
  if(p.variant)s.w.variant=p.variant
- applyWorkshop(s.w)
- if(op){
-  const choice=kit()
-  if(choice.primary||choice.secondary){
-   s.startGuns=outfitFor(op,choice)
-   s.w.slots=[s.w.slots[0],...s.startGuns.map(makeGun)]
-  }
-  if(choice.quiet){
-   s.w.slot=0;s.w.slots[0].alt=s.w.slots[0].silencer=true
-  }
- }
+ applyWorkshop(s.w,freigegeben)
+ if(op)ausgabe(s,outfitFor(op),kit())
+ else applyDefault(s.w,s.w.slots[0])
+ for(const g of Object.values(s.items))if(g&&g.id!=='dual')applyDefault(s.w,g)
  return gear(s,rules)
 }
 // Der zusätzliche Durchgang läuft in einer eigenen Spur. Weder der
@@ -77,13 +86,11 @@ export const plusReady=()=>!!(book.totals.editions||Object.keys(levels).some(d=>
 export function newPlus(){
  if(!plusReady())return null
  const s=fresh(),choice=kit(),last=record('carry')
- const a=choice.primary||(arms.includes(last[0])?last[0]:'mp')
- const b=[choice.secondary,last[1],'lever','pump'].find(id=>arms.includes(id)&&a!==id)
- s.plus=true;s.startGuns=[a,b]
+ const pair=vorschlag([last[0],last[1],'lever','pump'],choice.primary,choice.secondary,choice.side)
+ s.plus=true
  s.rules=Array.from(new Set([...(s.rules||[]),'veteran']))
- s.w.slots.splice(1,2,...s.startGuns.map(makeGun))
- for(const g of s.w.slots.slice(1))g.reserve=initialReserve(s,g.reserve)
- if(choice.quiet)s.w.slots[0].alt=s.w.slots[0].silencer=true
+ ausgabe(s,pair,choice)
+ for(const g of s.w.slots)g.reserve=initialReserve(s,g)
  return s
 }
 export function resumePlus(d=preferred().difficulty){
@@ -143,7 +150,17 @@ export function resumeChapter(n,d){
  if(!s||s.checkpoint!==n||tier(s)!==d)return null
  s.replay=true
  s.w.variant=preferred().variant
- applyWorkshop(s.w)
+ applyWorkshop(s.w,freigegeben)
+ if(variantFor(s.w,{id:'rifle'})==='prisma'&&!fitVariant(s.w,'prisma',s)){
+  // Volle Reserve im früheren Kapitel. Die alte Ladung hat Vorrang.
+  if(s.w.variant==='prisma')s.w.variant=null
+  if(s.w.mods?.rifle?.variant==='prisma')delete s.w.mods.rifle.variant
+ }
+ // In der Kapitelwahl gilt die gewählte Variante auch für frühere Fundstücke.
+ // Alle passenden Einzelteile und der Ladestand bleiben erhalten.
+ for(const g of [...s.w.slots,...Object.values(s.items),...s.enemies.flatMap(e=>[e.drop?.gun,e.rearm?.gun])]){
+  if(g?.silencer&&!validConfig(g,variantFor(s.w,g),config(g)))setConfig(g,{...config(g),silencer:false})
+ }
  return s
 }
 // Das Ausgabenarchiv speichert nur die Angaben, die der Satzspiegel und der

@@ -30,6 +30,57 @@ Gesichert wird am Kapitelanfang und beim ersten Betreten eines höheren Abschnit
 
 Nach dem Rechenzentrum lässt sich das Band versiegeln oder an die Redaktion geben. Im zweiten Fall öffnet ein ehemaliger Setzer den direkten Zugang durch das Archiv der Villa. Nach dem Druck entscheidet Diana über die Zukunft der Zeitung. Die beiden Entscheidungen ergeben vier unterschiedliche Schlusstexte. Der Abspann kann über den Titel erneut gelesen werden.
 
+## Räume und Dienstwege
+
+Der neue Dienstplan besetzt die sechs Orte mit 12, 13, 12, 9, 12 und 14 Personen. Die frühere Schicht behält in einem alten Spielstand ihre 16 Stellen pro Kapitel. Auch die Reserve der Villa gehört von Anfang an zur Besetzung. Die fünf Reisenden am HB zählen separat.
+
+### 07 · Zürich HB
+
+- In der **Westhalle** wiegt die Gepäckannahme einen braunen Koffer. Neben dem Billettschalter führen der Hallenplan und die Uhr zum Durchgang. Der Hallenfunk beobachtet den Zugang.
+- Hinter den **Schliessfächern** führt Emils Dienstweg an den wartenden Reisenden vorbei zur Gepäckspur. Die fünf Wege zur Deckung bleiben auch mit dem Prellbock frei.
+- Oben an der **Rolltreppe** sortiert die Ausgabe ihre Abholscheine. Von der Galerie kann man die Ankunft des Pendelzugs beobachten und über beide Rolltreppen weitergehen oder umkehren.
+- Am **Perron** führt die Nummer 2 zur überdachten Ausgabe. Der rote Wagen hält dort neben dem Schalter. Die Streife vom Gepäckdurchgang geht unter der Galerie bis Gleis 2 und zurück. Aus dem Zug steigen keine neuen Gegner.
+- Im **Ostflügel** verbindet das Rolltor die Gepäckannahme mit dem Förderband. Die Unterführung darunter führt zum Nordaufgang am Perron. Von oben ist der Wagen in der Öffnung bei x 6,5–10,4 und z 24–32 zu sehen. Unten fährt er weiter auf derselben ebenen Spur.
+
+### 08 · Seehotel
+
+[Die drei Spielfahrten in der Egoansicht](previews/grundrisse/hotel-wege/index.html) zeigen den Weg über die Ostgalerie, Laras Personalweg und den Durchgang durch Zimmer 107.
+
+- Der **Windfang** führt zur Réception. Hinter dem Tresen liegen das Dépôt und das Büro. Die Sitzgruppe blickt über die Fensterfront zur Uferpromenade. Neben dem Frühstücksraum geht es auf die Terrasse. Das Personal gelangt von der Anlieferung über Küche und Spülküche zum Glaslift.
+- Die **Gästeetage** in `seefluegel.js` beginnt bei x 8 und z 23. Die 32 × 20 m reichen von der Landseite bis ans Balkongeländer. Hinter dem 3 m breiten Gang liegen Wäsche, Etagenbüro, Lift, Technik und Office. Über die Ostgalerie und das Büro lässt sich eine Runde zu den Konferenzräumen über dem Foyer gehen. Die Gästetreppe ist nach der ersten Liftfahrt der Rückweg zur Halle.
+- Der Reinigungswagen steht bei **106**. In **107** führen Vorraum und Schrank am Bad vorbei. Das Doppelbett misst 1,80 × 2,10 m. Neben dem verschobenen Schreibtisch verschwindet die rote Leitung hinter der Kamera. Die Nachbarzimmer teilen sich paarweise die Installationswand. In **108** steht eine Sitzgruppe, in **109** liegen Unterlagen neben zurückgelassenem Gepäck.
+- Die **Osttreppe** erreicht man über die äussere Galerie ohne Glasbruch. Durch die offene Balkontür von 107 geht es auch ohne Kontakt auf den Seebalkon. Bei Alarm läuft ein Posten von draussen zur Scheibe, warnt mit einem hörbaren Schlag und kann durchbrechen. Laras Kontakt öffnet eine eigene Tür am Westende des Gangs. Alle Wege sind ohne Sprung begehbar.
+- Beim **Laden** erkennt `alterSeefluegel` in `schicht-bestand.js` die alten Dienstorte anhand der Postennummer und der bisherigen Heimatposition. Es überträgt die Kabine, die Treppenseite und das Stockwerk in den neuen Plan. Die Markierung `seefluegel` verhindert eine zweite Übertragung. Der Fortschritt hängt an den tatsächlichen Zugängen zum Balkon und an den oberen Absätzen.
+
+### 09 · Rechenzentrum
+
+- Am **Netzersatz** zeigt der Anschlussplan die Verzweigung der Kühlringe. Am Nordtank kontrolliert eine Streife das Manometer und geht anschliessend zur undichten Südleitung.
+- Im **Bandarchiv** steht der Posten bei den Laufwerken. Die älteren Bänder liegen in den Fächern 01 bis 03. Die rote Markierung führt zu 04 und anschliessend zum Schott.
+- Östlich der **Schleuse** liegen die Pumpen und die alten Rohre unter der Wartungsgalerie. Vom verglasten Leitstand sieht man in die Halle. Die beiden Aufgänge des Pumpenhauses führen über eine Servicebrücke auf die Ladeseite.
+- Vor der **Verladerampe** geht es im Sprint geradeaus oder links und rechts an der geschlossenen Klappe vorbei. Das Notlicht führt über die Steigung zum Lastenlift.
+
+### 10 · Güterzug 40
+
+- Im **Postwagen** halten Netze und Gurte die Sendungen. Neben den beiden Ventilen weisen gelbe Übergänge zu den Gepäckregalen. Das Warnsignal kündigt die Trennung an.
+- Im **Güterwagen** treffen Sortierdienst und Ladungskontrolle an der Wagentür aufeinander. Zwischen den verzurrten Kisten und den Seitenfenstern bleibt der Durchgang frei.
+- Vom **Dach** sieht man im Tunnel die Lampen und die quer liegenden Träger vorbeiziehen. Die zweite Rampe mündet im Vorderwagen wieder in den Innenweg.
+- Hinter der letzten Tür bedient die Besatzung den **Frachtfunk**. Am Fenster liegen die Instrumente neben dem Empfänger. Mit der Durchsage des Schiffsnamens endet die Fahrt.
+
+### 11 · Industriehafen
+
+- Am **Kai** hängen Fahrplan und Rettungsring unter dem Windschutz. Hinter den Containern führt die gelbe Linie zur Runde des Hafenpostens und zum Kran.
+- Vom **Kranaufgang** sieht man die nasse Gangway im Wind auslenken. Das feste Geländer endet am Anleger. Auf der anderen Seite führt der Weg aufs Deck der Möwe.
+- Auf der **Möwe** geht es hinter dem vorderen Container versetzt durch den Windfang und an der Kombüse vorbei in die Messe. Der gedeckte Quergang führt zum Notgriff am Einzug.
+- Wer den **Rücklauf** einschalten will, nimmt eine der beiden Aussentreppen. Fünf Meter über dem Arbeitsdeck führt der Weg durchs Steuerhaus an Karte und Instrumenten vorbei zum Ruder. Die Deckwache patrouilliert weiter durch das Schott im unteren Kartenraum.
+
+### 12 · Villa am Zürichberg
+
+- An der **Gartenloge** führt das Lieferbuch zu den Trittplatten und zur Küche unter der Dunsthaube. Die Gartenwache prüft die Loge. Ein zweiter Posten kontrolliert den Personalzugang.
+- Die **Speisekammer** liegt 3,5 m über dem Lieferhof. Ein Lauf führt von der Küche hinauf, der zweite zum Lastwagen und zu den Papierballen hinunter. Vom Hof aus bleibt der Drucksaal hinter der Archivmauer geschützt.
+- Hinter dem Eingang liegen **Salon, Essplatz, Garderobe und Gäste-WC**. Im Musikzimmer steht vor den hohen Fenstern ein 1,50 × 2,30 m grosser Flügel. Auf dem Schreibtisch neben der Bibliothek liegen Korrekturfahnen. Zwischen Lesesessel und Flügel bleibt Platz für den Weg zur Bücherwand. Unter dem Resonanzboden können Geschosse zwischen den Beinen hindurchfliegen.
+- Vom **Privatarchiv** führen zwei getrennte Türen westlich und östlich der Regale zum Drucksaal. Von hier kommen die beiden Bibliothekswachen. Der Zugang des Setzers führt von Süden direkt in die Druckerei.
+- In der **Privatdruckerei** läuft der Papierbogen vom Stapel zur Presse. Über der Walze führen die Abluftkanäle zur Aussenwand. Der erste Abzug landet rechts auf der Ablage. Wer hinter der Maschine wartet, bekommt die gesamte Auflage.
+
 ## Wenn sich der Weg verändert
 
 **Gleis 1 und Gepäckhalle.** Die Fahrzeit des Pendelzugs hält bei besetztem Weg an, bei der Einfahrt ebenso wie bei der Rückfahrt. Sein Wagenkasten unterbricht die Sicht und hält Geschosse auf. Die fünf Reisenden haben festgelegte kurze Wege zur Deckung. Sie weisen den Weg, lösen keine Wertung aus und blockieren keine Schüsse. Die Lichtschranke am Gepäckwagen arbeitet unabhängig davon.
@@ -68,6 +119,10 @@ Für alle fünf Sondereinsätze und alle sechs neuen Kapitel gelten beim Abschni
 - `zweite-schicht.js` steuert Einstieg, Zwischenberichte, Entscheidungen und Schlussbilanz. Es speichert den Verlauf unter `nassfutter.fehldruck.archiv.v1.zweite.<difficulty>`. `validShift` prüft beim Laden die Reihenfolge, die Spielkennungen, die Regeln, die Entscheidungen und die Zahlenfelder. Der vollständige Kontrollpunkt wird wie bei den Sondereinsätzen von `progress.js` verwaltet und nur mit passender Spielkennung wiederaufgenommen.
 - `assignments.js` bindet Hinweise, Benutzung und Versorgung in die gemeinsame Simulation ein. `schicht-weg.js` trennt Wege und Ziele von den Kontrollpunkten, bewegt Gepäckwagen und Rolltreppen und löst die Liftfahrt aus. `schicht-lage.js` steuert Zug, Kühlmittel, Schott, Balkonangriff, Kupplung und Sturmsteg. `dienst-wege.js` führt die Wachen zur Druckerei. `druck-ereignisse.js` verbindet in der ersten Kampagne die Presse mit dem Korrektor und den Zurufen vor Ort. `schichtFortschritt` prüft alte Aufgabenstände vor der Umstellung. Etage, Bücherwand und die durch frühere Entscheidungen geöffneten Zugänge bleiben erhalten. Wurde Band 04 im alten Spiel bereits ausgeworfen, liegt es auf der ausgefahrenen Ablage zur Mitnahme bereit. `save.js` lädt die gespeicherte Fokusenergie auch bei null. Die Kapitelbilanz merkt sich jede Benutzung von Fokus für die getrennte Wertung der Schicht. `funk-schicht.js` enthält die Kapiteltexte von Diana und Lara. Die situationsabhängigen Zurufe stehen in `dialogue.js`.
 - `welt-schicht.js` baut die Kulissen als 3D-Geometrie und führt die Kamerafahrten aus. `world-extras.js`, `world-revier.js` und `world-night.js` ergänzen Schalter, Licht, Wetter, Deckung und Beschädigungen.
+- In `schicht-ausbau.js` setzt `ausbau` die Körper von Möbeln und Einbauten. `moebel` und `ortsbild` in `schicht-bild.js` zeichnen die Räume. `motiv` erzeugt unter anderem den Hallenplan, Kurskarten, Noten und Korrekturen auf dem vorhandenen Texturatlas. Der Suchanker `kind==='lit'` in `welt-schicht.js` unterscheidet die Bettwäsche.
+- Die Tabelle `laeufer` in `schicht-ausbau.js` führt die sichtbaren Teppiche mit Geschosshöhe. `ground` in `space.js` und `floorGain` in `soundscape.js` verwenden dieselbe Fläche. Auf Filz hören die Wachen einen Schritt aus 64 Prozent der üblichen Entfernung. In `audio.js` dämpft `weich` die Höhen des vorhandenen Fasergeräuschs.
+- In `schicht-lage.js` findet `balkon` den Posten über `hotel/Balkonfront`. `trennung` wartet auch auf Bewusstlose. Tote, abgelegte Waffen und laufende Körperbewegungen fahren mit dem abgetrennten Postwagen. `floorAt` in `layout.js` sperrt den Spalt und erhält den Wagenboden. `lage` in `save.js` prüft die Position auf diesem Wagen.
+- `schicht-bestand.js` prüft in `alterGrundriss` einmalig die alte Belegung. Bei einer Kollision mit einem neuen Möbel sucht `ausweichen` in 10-cm-Schritten höchstens 2,4 m weit auf derselben Ebene. Jeder Zwischenschritt muss an bisherigen Wänden und fremden Hindernissen vorbeiführen. Gelingt die Suche für Martin nicht, scheitert das Laden. Die Laderoutine schreibt dabei nichts zurück. Nach erfolgreicher Umstellung verhindert `umgestellt` ein erneutes Verschieben.
 - `audio/fahrplan.js` enthält sechs Partituren mit eigenen Bassfiguren, Antworten und Schlüssen. `audio/einsatzklang.js` ordnet Räume, bewegte Quellen, Aktionsgeräusche und periodische Ereignisse zu. In `soundscape.js` bestimmen die Zugposition, die Kühlung, der Lift, der Donner und die laufende Presse auch, wann die Wachen Schritte schlechter hören.
 
 ## Wiederholbare Prüfung
@@ -77,6 +132,7 @@ Befehle im Verzeichnis `fehldruck` ausführen.
 ```powershell
 node tests/schicht-akte.mjs
 node tests/schicht-ereignisse.mjs
+node tests/schicht-raeume.mjs
 node tests/zweite-schicht.mjs
 node tests/zweite-schicht.mjs --sicht
 node tests/zweite-schicht.mjs --friedlich
@@ -84,6 +140,7 @@ node tests/zweite-schicht.mjs hotel --glas
 node tests/zweite-schicht.mjs server --sprint
 node tests/dienst-wege.mjs
 python -B -X utf8 tests/altstaende.py
+python -B -X utf8 tests/altstaende.py --schicht
 python -B -X utf8 tests/zweite-schicht.py
 python -B -X utf8 tests/zweite-schicht.py --touch --offen
 python -B -X utf8 tests/ausgaben.py
@@ -93,25 +150,40 @@ Die Fahrten in Node spielen Bewegungen, Zielwechsel, Schüsse, Nachladen und Ben
 
 Die Browsertests benötigen Python, Playwright und Chrome. Sie übernehmen aufgezeichnete Eingaben und kontrollieren den Bildtakt. Die Menüs werden angeklickt oder angetippt. In jedem Kapitel wird nach der letzten erreichten Sicherung die Seite neu geladen und die Fahrt an dieser Stelle fortgesetzt. Mit `--shots <Ordner>` werden Aufnahmen der Kapitel und Übergänge abgelegt. `--touch` verwendet Chromes Geräteemulation.
 
-## Messungen vom 21. Dezember 2026
+## Prüfung des Seeflügels und der Anbauten
 
-Die Zeiten in Sekunden stammen aus `tests/zweite-schicht.mjs` auf Normal mit präzisem Visier und ohne Fokus. Gemessen wurde `s.elapsed` vom Kapitelstart bis zum Auslösen des Schlussfilms. Je Zelle steht links der direkte Weg und rechts die Alternative. Die früheren Werte stammen aus dem Stand `c0d761e`. Beide Testprofile kennen den Laufweg. Mit `--sicht` beschränkt das Bildfeld die Zielwahl und Kühlmittel verdeckt Wachen. Die Testzeiten lassen keine Vorhersage für eine menschliche erste Partie zu.
+Ausgangspunkt des Umbaus war `18cd5fd`. Die Zimmer, Türen und Bäder stehen in `seefluegel.js`, die zugehörige Ausstattung in `welt-seefluegel.js`. Für Bahnhof, Pumpenhalle, Möwe und Villa gehören `schicht-anbauten.js` und `welt-anbauten.js` zusammen. Die Grundrisse und Aufnahmen aus gleicher Augenhöhe liegen in den [Werkplänen](previews/grundrisse/index.html#hotel/5).
 
-| Kapitel | Früher | Aktuell | Aktuell mit Sichtprüfung |
+- `node tests/anbauten.mjs` prüft mit `move`, `stand`, `path` und `floorAt` die einzelnen Gehschritte auf 260 Teilstrecken samt Rückwegen. Die 3 153,2 m umfassen auch die drei Kranaufgänge und beide Fluchtrouten des Güterhafens. Geprüft werden ausserdem die Sicht auf die Fracht und den Gepäckwagen sowie die verschlossenen Zugänge.
+- `node tests/zweite-schicht.mjs hotel --sicht --anbau` führt durch die Promenade, den Konferenztrakt, zurück ins Foyer und durch 107. Für `bahnhof`, `server`, `sturm` und `villa` nimmt derselbe Schalter die Gepäckannahme, den Leitstand, die zweite Aussentreppe beziehungsweise die Speisekammer mit. Beide Fahrten je Ort wurden mit normaler Schwierigkeit und eingeschränktem Sichtfeld bis zum Bericht gespielt.
+- `python -B tests/seehotel.py --gpu --bilder <Ordner>` gibt beide Eingabebänder in Chrome wieder. Mit `--zimmer` läuft der dritte Weg. Das Skript prüft die Abschnittsfolge und die tatsächlich benutzte Dachtreppe. Es setzt beim Start nur die bereits vereinbarte Vorgeschichte für Laras Kontakt. Die Spielfigur wird während des Laufs weder versetzt noch unverwundbar gemacht.
+- Die drei Desktopfahrten erreichten den Empfänger nach 42,02 s über die Ostgalerie, 69,14 s über die bedingte Westtür und 94,43 s mit Foyer-Rückweg und Zimmer 107. `python -B tests/zweite-schicht.py --touch --gpu` prüfte ausserdem alle sechs Übergänge und Wiederaufnahmen sowie die einmalige Wertung bis zum Abspann. Chrome nutzte dafür die Touch-Emulation mit 844 × 390 Bildpunkten und die GPU des Rechners. Ein physisches Mobilgerät wurde damit nicht geprüft.
+
+## Frühere Messungen vom 21. Dezember 2026 vor dem Umbau
+
+Die Zeiten in Sekunden stammen aus `tests/zweite-schicht.mjs` auf Normal mit präzisem Visier und ohne Fokus. Gemessen wurde `s.elapsed` vom Kapitelstart bis zum Schlussfilm. Links steht der direkte Weg, rechts die Alternative. Die Referenzfahrten liefen auf `19b7547`. Mit `--sicht` beschränkt das Bildfeld die Zielwahl und Kühlmittel verdeckt Wachen. Beide automatischen Profile kennen die Route. Für menschliche Erstspielzeiten geben sie keinen Richtwert.
+
+| Kapitel | 19b7547 | Neuer Dienstplan | Neuer Dienstplan mit Sichtprüfung |
 | --- | ---: | ---: | ---: |
-| Zürich HB | 48,30 / 23,40 | 48,30 / 23,40 | 48,92 / 23,57 |
-| Seehotel | 51,12 / 133,43 | 51,12 / 131,66 | 51,40 / 131,98 |
-| Rechenzentrum | 20,17 / 53,41 | 34,20 / 73,98 | 32,87 / 74,32 |
-| Güterzug 40 | 61,15 / 42,78 | 60,25 / 42,78 | 60,03 / 43,52 |
-| Industriehafen | 37,97 / 68,85 | 38,18 / 69,88 | 36,58 / 70,00 |
-| Villa | 35,65 / 22,62 | 38,92 / 25,16 | 39,38 / 25,69 |
+| [Zürich HB](previews/wachdienst/index.html#bahnhof) | 48,30 / 23,40 | 48,55 / 23,40 | 48,46 / 23,57 |
+| [Seehotel](previews/wachdienst/index.html#hotel) | 51,12 / 131,66 | 50,59 / 133,43 | 50,71 / 133,75 |
+| [Rechenzentrum](previews/wachdienst/index.html#server) | 34,20 / 73,98 | 31,49 / 73,98 | 30,08 / 74,32 |
+| [Güterzug 40](previews/wachdienst/index.html#zug) | 60,25 / 42,78 | 55,22 / 42,78 | 53,65 / 42,89 |
+| [Industriehafen](previews/wachdienst/index.html#sturm) | 38,18 / 69,88 | 36,92 / 69,88 | 36,41 / 70,00 |
+| [Villa](previews/wachdienst/index.html#villa) | 38,92 / 25,16 | 38,47 / 25,16 | 39,43 / 25,69 |
 
-**Abkürzungen und Belastung.** Der gesonderte Sprint im Rechenzentrum unter dem noch offenen Schott erreichte den Lift in 32,11 Sekunden. Die Fahrt durch eine selbst zerbrochene Balkonscheibe ohne Laras Zugang dauerte 83,95 Sekunden. Am HB wartet die direkte Testfahrt absichtlich bis zur Endstation. Mit Sichtprüfung kamen dort im letzten Abschnitt 19,02 Sekunden Stillstand und 75 verlorene Lebenspunkte zusammen. Abfangen ist bereits im dritten Abschnitt möglich. Auf dem Nordring erreichte der Test mit Sichtprüfung nach 29 Gegenschüssen und mehreren Versorgungen das Ziel mit 48 Lebenspunkten. Der lokale Bericht lässt sich mit `BERICHT=1` auch im normalen Profil ausgeben.
+Alle zwölf Wege endeten auch mit **Ohne Todesopfer** beim Bericht. Die Prüfung verlangt null Tote und wenigstens eine bewusstlose Wache je Fahrt. Der gesonderte Sprint unter dem offenen Schott dauerte 29,01 Sekunden. Der Weg durch die selbst geöffnete Balkonscheibe ohne Laras Kontakt dauerte 83,78 Sekunden.
 
-Alle zwölf Wege wurden zusätzlich mit **Ohne Todesopfer** bis zum Bericht gespielt. Der Test verlangt jeweils null Tote und mindestens eine bewusstlos geschlagene Wache. Das Archiv darf direkt von der Loge in die Druckerei führen. Rückkehr und erneutes Laden der Zusatzsicherung bringen weder Vorräte noch Fokusenergie.
+### Räume, Posten und Fortsetzung
 
-**Speicherprüfung.** Die Originalrouten aus `c0d761e` erzeugten 39 Sicherungen der Zweiten Schicht aus allen 24 Abschnitten. Die Routen aus `ac20615` lieferten weitere 30. Der Test lädt jeden Stand, prüft Position, Etage, Zugänge und Waffenvorräte, setzt das Spiel fort und lädt nochmals mit gespeicherter Fokusenergie null. Ältere Stände mit ausgeworfenem Band legen es zur Mitnahme auf die Ablage.
+`tests/schicht-raeume.mjs` prüft 90 Teilstrecken einschliesslich der Rückwege. Bei drei seitlichen Auslenkungen hält die Gangway in beiden Richtungen. Ein versetzter Anlauf am unverbundenen Rand endet auf dem Kai. Dazu kommen 25 gezielt belegte alte Positionen und die Kontrolle, dass an denselben Stellen ein ungültiger neuer Stand scheitert. Die beiden Kisten neben dem Bad in 107 bleiben von den Fliesen getrennt. Ein gezielter Strahl trifft das Kopfteil, ein höherer geht darüber hinweg. Im Musikzimmer trennt der Test die Lücke unter dem Flügel von der massiven Bank.
 
-**Browser und Altdaten.** Chrome mit Software-WebGL erreichte in 1366 × 768 mit versiegeltem Band und bei emulierten 844 × 390 mit offenem Archiv jeweils sechs Wiederaufnahmen, den Abspann und genau eine Wertung. Beim zweiten Durchgang war der Rückweg im Abspann auch nach Drehung auf 390 × 844 sichtbar. Die Fahrt mit offenem Archiv ohne dauerhaftes Visier dauerte in der Villa 23,44 Sekunden. Nach der letzten Änderung am Vorlauf der Wache zum Westportal und am stillen Druck wurden beide Villawege nochmals in Node geprüft. Anschliessend erreichte Chrome auch auf der Radeon 740M wieder sechs Übergänge und den Abspann mit genau einer Wertung. Das Sichtprofil begrenzt jetzt auch die Drehung zum letzten Handgriff. Im Druckhaus bestanden alle vier Ausgaben und der Weg über Ted samt Neuladen. Physische Telefone, Gamepads und menschliche Erstspielzeiten decken diese Kampagnentests nicht ab.
+`tests/schicht-ereignisse.mjs` lädt das Spiel zwischen Warnschlag und Glasbruch neu. Im erfolgreichen Fall müssen ein Warnschlag und genau ein Glasbruch zu hören sein. Die Wache durchquert die Öffnung. Bewusstlose, geflohene, ausgeschaltete oder kapitulierende Personen lösen keinen neuen Angriff aus. Im Zug prüft der Test die blockierte Kupplung bei Bewusstlosigkeit und die gespeicherte Lage einer Waffe auf dem abgetrennten Wagen. In der Villa zählt ein Schuss aus dem richtigen Portal auch dann, wenn die Wache nach der Salve wieder in Deckung geht. Die sechs Sekunden der Gegenwehr werden in Schritten von 1/120 Sekunde auf durchgehende Bewegung geprüft. Mit einer ausgefallenen Reserve rückt nur die zweite an, mit zwei Ausfällen niemand.
 
-Über beide Kampagnen und die Sondereinsätze lud der vollständige historische Lauf 548 Spielstände und setzte sie fort. Davon stammen 234 aus dem Druckhaus, 245 aus den fünf Einsätzen und 69 aus der Zweiten Schicht. Das frühe Ende im Tramdepot der Version `c0d761e` erzeugte bei den Sondereinsätzen Sicherungen aus 19 der 20 Abschnitte. Der Test prüft hier alle 35 tatsächlich entstandenen Stände und deren erreichte Abschnitte.
+### Historie und Browser
+
+`tests/altstaende.py` lud und spielte **650 Sicherungen** weiter. 258 stammen aus dem Druckhaus, 280 aus den Sondereinsätzen und 112 aus der Zweiten Schicht. Die drei Generationen der Zweiten Schicht erzeugten über die damaligen Eingabefahrten **43** Stände aus `19b7547`, **39** aus `c0d761e` und **30** aus `ac20615`. Alle drei erreichten alle 24 Abschnitte. Bei den Sondereinsätzen erreichten die Fahrten aus `19b7547` und `c0d761e` durch das frühe Ende im Depot je 19 von 20 Abschnitten. Alle 35 dort jeweils geschriebenen Sicherungen wurden geladen. Die übrigen sechs Generationen der Sondereinsätze erreichten alle 20 Abschnitte. Keine benötigte Revision fehlte.
+
+Mit `--schicht` lässt sich die Teilmenge der 112 Stände getrennt wiederholen. Sie lief nach der Anpassung des Bads in 107 nochmals vollständig durch. Die Prüfung vergleicht Wachen, Bewusstlosigkeit, Postenzuordnung, bisherige Ausrüstung und Zugänge und lädt jede alte Schichtsicherung zusätzlich mit Fokusenergie null.
+
+Chrome mit angeforderter D3D11-Ausgabe erreichte in 1366 × 768 mit versiegeltem Band und bei emulierten 844 × 390 mit offenem Archiv jeweils sechs Übergänge, sechs Wiederaufnahmen, den Abspann und genau eine Wertung. Nach Drehung auf 390 × 844 war die Rückkehr weiterhin möglich. Die Eingaben der Fahrten folgen der Spielsimulation, die Menüs werden in Chrome angeklickt oder angetippt. Die Geräteemulation deckt keine physischen Telefone oder Controller ab. Die Sichtprüfung aus Spielerhöhe ist eine Stichprobe. Die oben verlinkten Vergleichsbilder zeigen je zwei Ausschnitte pro Ort. Die übrigen Aufnahmen dienten der lokalen Prüfung von Nebenräumen, Treppen, Fensterblicken und Rückwegen.

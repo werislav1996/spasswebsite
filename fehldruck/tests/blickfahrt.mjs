@@ -4,17 +4,20 @@ import {angle,face,clear,eyes,dist,smokeFree,clamp} from '../space.js'
 import {active} from '../combat.js'
 import {current} from '../weapons.js'
 
+const inspect=process.env.POSTENPROBE?(await import('./anwesenheit.mjs')).beobachter:null
 const dt=1/120
 export const restricted=process.argv.includes('--sicht')||process.env.SICHT==='1'
 const ratio=Number(process.env.SEITE)||16/9
 export function blickfahrt(id,reverse){
  let last,react=0,turn=0,until=-1,stage,battle=-1,old
+ const posten=inspect?.(id,reverse?'zweiter':'direkt')
  const rows=new Map()
  function row(s){
   if(!rows.has(s.stage))rows.set(s.stage,{arrival:s.uiTime||0,combat:0,idle:0,route:reverse?'zweiter Weg':'direkt',alarms:0,focus:0,damage:0,armor:0,hp:0,hits:0,warning:0,hostile:0,restarts:0})
   return rows.get(s.stage)
  }
  function start(s){
+  posten?.start(s)
   stage=row(s);old=[s.p.hp,s.p.armor,s.stats.alarms,s.retries||0,s.p.x,s.p.z,s.mode]
  }
  function event(s,e){
@@ -32,6 +35,7 @@ export function blickfahrt(id,reverse){
   if(e.type==='sound'&&e.name==='hurt')stage.hits++
  }
  function end(s){
+  posten?.end(s)
   if(old[6]!=='play')return
   if(s.t<battle)stage.combat+=dt
   if(Math.hypot(s.p.x-old[4],s.p.z-old[5])<.0001)stage.idle+=dt
@@ -44,8 +48,14 @@ export function blickfahrt(id,reverse){
   let target=null,key=null,best=36
   for(const e of s.enemies){
    if(!active(s,e))continue
-   const b={x:e.x,y:e.y+(e.id%3===1?1.14:1.63)-(e.duck||0),z:e.z}
-   if(!visible(b)||!clear(s,a,b)||!smokeFree(s,a,b))continue
+   const brust=e.id%3===1,b={x:e.x,y:e.y+(brust?1.14:1.63)-(e.duck||0),z:e.z}
+   // Hinter dem Bankschalter bleibt oft nur der Kopf sichtbar. Erst einen
+   // wirklich einsehbaren Punkt übernehmen, auch bei der zweiten Höhe.
+   if(!visible(b)||!clear(s,a,b)){
+    b.y=e.y+(brust?1.63:1.14)-(e.duck||0)
+    if(!visible(b)||!clear(s,a,b))continue
+   }
+   if(!smokeFree(s,a,b))continue
    if(e.shield&&Math.abs(angle(face(e,p)-e.yaw))<1.23){
     const side=e.shield[0]?-.46:.46
     b.x+=Math.cos(e.yaw)*side+Math.sin(e.yaw)*.613;b.z+=Math.sin(e.yaw)*side-Math.cos(e.yaw)*.613
@@ -78,6 +88,7 @@ export function blickfahrt(id,reverse){
   throw Error('Bedienstelle ausser Reichweite der Drehung '+id)
  }
  function report(s){
+  posten?.fertig()
   const entries=Object.fromEntries(rows)
   if(process.env.BERICHT||restricted)console.log('ABSCHNITTE '+JSON.stringify({id,reverse,restricted,ratio,zeit:s.elapsed??s.uiTime,kills:s.stats.kills,entries},(_,v)=>typeof v==='number'?+v.toFixed(3):v))
   const sum=k=>[...rows.values()].reduce((n,r)=>n+r[k],0)

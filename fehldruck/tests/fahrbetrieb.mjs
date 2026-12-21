@@ -51,17 +51,14 @@ function roundtrip(s,keys){
  const load=editions.port.solids.find(q=>q.kind==='freight')
  const deck=editions.port.solids.find(q=>q.dynamic==='frachter')
  const x=deck.x,z=deck.z,west={x:66,y:1.35,z:72.1},east={x:74,y:1.35,z:72.1}
- assert(!clear(s,west,east))
+ assert(clear(s,west,east),'alter Ladeplatz auf dem Schiff belegt')
  tick(s,120)
  assert(events.some(e=>e.name==='shipHorn'))
- near(obstacle(s,load).x,71)
- let left=71,right=71,gap=false
  for(let i=0;i<9*120;i++){
   tick(s,1)
   const b=obstacle(s,load)
-  left=Math.min(left,b.x);right=Math.max(right,b.x);gap||=clear(s,west,east)
+  near(b.x,48);near(b.low,9)
  }
- assert(left<70&&right>72&&gap)
  assert(s.frachter>1)
  near(obstacle(s,deck).x,x);near(obstacle(s,deck).z,z-s.frachter)
  roundtrip(s,['frachter','seilZeit'])
@@ -116,4 +113,4 @@ for(const halten of [true,false]){
  assert.deepEqual(assignment(s)[1],[24,1.24,24])
  assert(!restore(JSON.stringify({...s,bankTore:[2,-1]}),'vault'))
 }
-console.log('Mitfahrt und Übergang, Pendellast und Deck, Postzug mit Halt, beide Panzertore und Fluchtwege der Kunden geprüft.')
+console.log('Mitfahrt und Übergang, Fallhöhe und Deck, Postzug mit Halt, beide Panzertore und Fluchtwege der Kunden geprüft.')

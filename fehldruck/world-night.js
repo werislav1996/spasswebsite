@@ -41,7 +41,7 @@ export function lighting(k,id,m,move){
    if(m.chronik){
     const stop=m.decks.find(([a,b,c,d,h])=>x>=a&&x<=b&&z>=c&&z<=d&&h>base)
     const ceiling=stop?.[4]??(id==='bahnhof'?16:id==='server'?11.2:id==='villa'&&z<48?6.29:
-     id==='zug'&&(z<11||z>61)?4.75:id==='sturm'&&z>51&&base===5?9.26:id==='hotel'&&base===5&&z<40?9.75:null)
+     id==='zug'?3.2:id==='sturm'&&z>51&&base===5?9.26:id==='hotel'&&base===5&&z<40?9.75:null)
     if(ceiling!=null)wire(X,y+.23,z,X,ceiling-.14,z,.047,black)
     else if(a===-1){
      const mast=id==='zug'?.37:x-2.15

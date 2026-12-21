@@ -1,3 +1,4 @@
+import {wiederantritt} from './wiederantritt.mjs'
 // Kampagne ausschliesslich mit Spielereingaben, einschliesslich Abbrechen und Wiederholen.
 // Start: node fehldruck/tests/route.mjs [leise|direkt|erkunden|einsatz] [--plus|--friedlich]
 import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
@@ -10,9 +11,11 @@ import {spots} from '../layout.js'
 import {dist,face,point,angle,clear,eyes,clamp,smokeFree} from '../space.js'
 import {active} from '../combat.js'
 import {current,makeGun} from '../weapons.js'
+import {fitsSlot} from '../ausruestung.js'
 import {rounds,compatible} from '../beute.js'
 import {save as storeCheckpoint,load,restore} from '../save.js'
 
+const inspect=process.env.POSTENPROBE?(await import('./anwesenheit.mjs')).beobachter:null
 const plus=process.argv.includes('--plus'),friedlich=process.argv.includes('--friedlich')
 assert(!plus||!friedlich)
 function checkpoint(s){
@@ -35,6 +38,7 @@ const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function play(quiet,explore=false,field=false){
   let lastTarget=-1,reactAt=0
   const recording={dt,difficulty,unsteady,route:field?'einsatz':explore?'erkunden':quiet?'leise':'direkt',inputs:[],events:[],points:[],decisions:[],issue}
+  const posten=inspect?.('story',recording.route)
   let s=newGame(),ticks=0,checkpoints=[],ended=false,waitingForPress=false,used=[]
   if(plus){
     Object.assign(s,{plus:true,rules:['veteran'],startGuns:['mp','lever']})
@@ -53,6 +57,7 @@ function play(quiet,explore=false,field=false){
   }
   function advance(input={}){
     let save=false
+    posten?.start(s)
     const health=s.p.hp+s.p.armor
     if(output)recording.inputs.push(input)
     step(s,input,dt,e=>{
@@ -71,6 +76,7 @@ function play(quiet,explore=false,field=false){
       if(e.type==='ending')ended=true
       if(e.type==='kill'||e.type==='hint'||e.type==='chapter')trace(note(),e.type,e.target??e.text??e.id)
     })
+    posten?.end(s)
     combat.damage+=Math.max(0,health-s.p.hp-s.p.armor)
     if(output&&(ticks%30===0||save||input.use||ended)){
       const {x,y,z,yaw,pitch}=s.p
@@ -80,13 +86,14 @@ function play(quiet,explore=false,field=false){
       const loaded=checkpoint(s)
       assert.equal(loaded?.checkpoint,s.checkpoint,'Kontrollpunkt '+s.checkpoint)
       assert.equal(loaded.t,s.t)
+      wiederantritt(loaded)
       assert.deepEqual(loaded.w.slots,s.w.slots)
       assert.deepEqual(loaded.stats,s.stats)
       assert.deepEqual(loaded.flags,s.flags)
       assert.deepEqual(loaded.damage,s.damage);assert.deepEqual(loaded.marks,s.marks)
       assert.equal(loaded.dispatchLift,s.dispatchLift)
       assert.equal(loaded.enemies.length,25)
-      assert.equal(loaded.w.slots[0].id,'pistol')
+      assert(loaded.w.slots.every((g,j)=>!g||fitsSlot(g.id,j)))
       checkpoints.push(loaded.checkpoint)
       s=loaded
     }
@@ -167,7 +174,8 @@ function play(quiet,explore=false,field=false){
     }
     // Bei unruhigem Visier braucht ein dritter Körpertreffer länger.
     // Am Falzwerk seitlich aus dem angezeigten Stempelfeld laufen.
-    if(field&&unsteady&&!dest&&!b.shield&&b.wind&&s.t-b.raise>.14){
+    // Blieb der Anmarsch ohne Treffer, den angekündigten Schlag für die Schadensprobe ausspielen.
+    if(field&&unsteady&&combat.damage>0&&!dest&&!b.shield&&b.wind&&s.t-b.raise>.14){
       const a=face(p,{x:b.aim.x+.32,z:b.aim.z+(b.aim.z>45.7?-2.38:2.38)})-p.yaw-(i.dx||0)
       i.z=Math.cos(a);i.x=Math.sin(a);i.aim=i.fire=i.pressed=false;i.sprint=true
     }
@@ -246,17 +254,31 @@ function play(quiet,explore=false,field=false){
     const b=point(spots[key])
     const r=aim(b),ticks=Math.ceil(Math.max(Math.abs(r.dx),Math.abs(r.dy))/.019)
     for(let n=0;n<ticks;n++)advance({dx:r.dx/ticks,dy:r.dy/ticks})
-    const item=s.items[key],id=item?.id,mine=item&&compatible(s.w,item)
+    const vorher=current(s.w),item=s.items[key],id=item?.id,mine=item&&compatible(s.w,item)
     const amount=mine?rounds(s.w,item):0,expected=mine?mine.reserve+amount:0
     use(key)
     if(mine){
       assert.equal(mine.reserve,expected)
-      assert.equal(current(s.w).id,'pistol')
+      assert.equal(current(s.w),vorher)
     }else if(id){
       assert.equal(current(s.w).id,id)
-      advance({slot:'pistol'})
-      assert.equal(current(s.w).id,'pistol')
+      // Der Revolver belegt denselben Seitenplatz. Für den Rücktausch
+      // erneut genau das Exemplar am Tisch greifen, kein virtuelles Holster.
+      if(s.items[key]===vorher){
+        const zurück=structuredClone(vorher)
+        use(key)
+        assert.deepEqual(current(s.w),zurück)
+        assert.equal(s.items[key],item)
+      }else advance({slot:0})
+      assert.equal(current(s.w),vorher)
     }
+  }
+  const rundgang=process.argv.includes('--anlieferung')
+  if(rundgang){
+    via([18.45,80.55],[26,81.9],[26,89.85],[18.94,89.85],[15.6,89.85],
+     [9.95,90.6],[9.95,94.06],[9.95,90.6],[5.98,89.12],[5.98,83.2],
+     [8,80.21],[17.58,80.21],[17.58,73.5])
+    assert.equal(s.stage,1)
   }
   if(quiet){wait(1.94,false);advance({alt:true});wait(.63,false);assert(current(s.w).alt)}
   // Mit schwankendem Visier rechts an der Säule vorbeischauen.
@@ -297,6 +319,13 @@ function play(quiet,explore=false,field=false){
     go(87.7,13.45);puzzle('lock')
     via([89.4,13.5],[89.4,9.7]);if(explore){go(88,8.7);read('archiv');go(89.4,9.7);assert.equal(found(s),3)}go(89.4,14.4)
   }else go(84,17.6)
+  if(rundgang){
+    via([89,16],[97,16],[103,16],[103,20],[103,23.86],
+      [107.98,23.86],[110.84,23.86],[110.84,19.5],[110.84,23.86],
+      [108.29,24.73],[108.29,29.75],[103.51,29.75],[103.51,26.96],
+      [97,26.96],[93,26.96],[92.9,22.3],[90,21.3],[90,18])
+    assert(!s.flags.plate&&!s.flags.side&&s.stage===3)
+  }
   via([89,18],[89,23.3],[85,24.2]);puzzle('table')
   if(explore){use('table');assert.equal(s.mode,'table');advance({cancel:true});assert.equal(s.mode,'play')}
   if(issue){
@@ -324,6 +353,13 @@ function play(quiet,explore=false,field=false){
     // Vor dem bewusst ausgespielten Schlusskampf die Weste beim Verbandskasten auffüllen.
     if(field&&unsteady){via([85,58.7],[83,58.7]);use('med3');go(89,58.7)}
     if(explore){go(85,58.7);examine('grenades');go(89,58.7)}
+    if(rundgang){
+     via([94,58.7],[97.73,58.7],[97.73,52.87],[102,52.87],[102,48],[102,43],
+       [107,43],[109.75,43],[109.75,41.22],[109.75,39.23],[107.1,39.23],
+       [107.1,35.41],[102.05,35.41],[102.05,43],[102.05,47.79],
+       [98,47.79],[98,58.7],[94,58.7],[90,58.7])
+     assert(!s.flags.swap&&!s.flags.side&&s.stage===4)
+    }
     via([88.6,54.1],[71,54])
     if(explore){go(72.3,52.6);examine('conveyor');go(71,54)}
     via([64,54],[62,51.7],[60,51])
@@ -383,6 +419,7 @@ function play(quiet,explore=false,field=false){
   if(output)writeFileSync(output,JSON.stringify(recording))
   const restart=newGame()
   assert.equal(restart.checkpoint,1);assert.equal(restart.stats.shots,0);assert(!restart.flags.started)
+  posten?.fertig()
   measure(s,recording.route)
   console.log(plus?'Neue Ausgabe+':field?'Einsatz':explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({difficulty,unsteady,detections:s.stats.detections||0,elapsed:+s.elapsed.toFixed(2),active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
     combat,bossDuration:+(s.victoryAt-s.bossAt).toFixed(2),checkpoints,used,health:s.p.hp,shots:s.stats.shots,kills:s.stats.kills,alarms:s.stats.alarms,press:s.flags.crushed}))

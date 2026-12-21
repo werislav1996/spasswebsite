@@ -15,7 +15,7 @@ for(const [op,groups] of Object.entries(stations)){
  for(const e of s.enemies){
   assert(station(s,e),op+' · Posten '+e.id)
   guards++
-  if(op!=='story')assert.equal(active(s,e),op!=='tower'||e.group<=2)
+  assert(active(s,e),op+' · Posten '+e.id+' fehlt vor dem ersten Kontrollpunkt')
  }
  for(const p of groups.flat()){
   for(const q of [p.cover,p.entry,p.exit,p.back]){
@@ -122,7 +122,13 @@ for(const player of [false,true]){
  s.energy=0;Object.assign(e,{x:29,y:0,z:41,hp:85})
  shot(s,{type:'shot',id:'bow',origin:eyes(s.p),pellets:1,yaw:0,pitch:0,damage:140,range:13,spread:0,seed:1},emit)
  assert.equal(s.projectiles[0].owner,'player');assert.equal(e.hp,85);assert.equal(s.energy,0)
- if(!player)delete s.projectiles[0].owner
+ if(!player){
+  const q=s.projectiles[0]
+  delete q.owner
+  assert.equal(restore(JSON.stringify(s),'tower'),null,'Neuer Schuss ohne Besitzer')
+  // In alten Sicherungen fehlte das ganze Paket der Flug- und Besitzdaten.
+  for(const k of ['flight','setup','direction','variant','hand','load','origin','range','alt'])delete q[k]
+ }
  const back=restore(JSON.stringify(s),'tower');assert(back)
  for(let n=0;n<32;n++){back.t+=dt;fly(back,dt,emit)}
  assert.equal(back.stats.kills,1);assert.equal(back.energy,player?50:0)

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waffenumbau im Tramdepot · FEHLDRUCK</title>
+<style>
+@font-face{font-family:Block;src:url(../../../assets/fonts/barlow-condensed-800.woff2)}
+@font-face{font-family:Text;src:url(../../../assets/fonts/dm-sans.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#161818;color:#f6f1de;font:16px/1.44 Text,system-ui,sans-serif}
+main{width:min(1230px,92%);margin:auto;padding:1.4rem 0 4rem}
+header,nav,footer{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+header{padding-bottom:.8rem;border-bottom:2px solid}
+header strong{font:1.9rem/1 Block;border-left:9px solid #d5322c;padding-left:.55rem}
+a{color:#90f4e6;text-underline-offset:.23em}
+a:focus-visible{outline:3px solid #ffbf46;outline-offset:3px}
+small,b{font:bold .86rem/1.25 monospace;letter-spacing:.07em;color:#98f4e3}
+h1,h2,h3{font:clamp(2.9rem,6.7vw,6.3rem)/.96 Block,sans-serif;margin:.45rem 0 1rem;text-transform:uppercase}
+h2{font-size:clamp(2.1rem,4.5vw,4rem);border-top:2px solid;padding-top:.75rem;margin:2.6rem 0 1.35rem}
+h3{font-size:1.6rem;line-height:1.1;margin:.7rem 0 .35rem}
+h3 b{display:inline-block;vertical-align:.2rem;margin-right:.3rem}
+p{margin:0;color:#d2d0c7;max-width:74ch}
+section{display:grid;grid-template-columns:1fr minmax(0,2fr);align-items:center;gap:2.1rem;margin:2rem 0}
+section div{padding:.5rem 0}section a{display:inline-block;margin-top:1.4rem;background:#96f3e5;color:#141616;padding:.65rem 1.2rem;text-transform:uppercase;text-decoration:none;font:1.3rem Block}
+video,img{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#080808}
+.roll{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.75rem 1.1rem}
+.roll a{color:inherit;text-decoration:none}
+.roll a:hover h3{color:#91f7dd}
+.roll a:hover img{outline:2px solid #91f7dd}
+#orte{grid-template-columns:repeat(4,minmax(0,1fr))}
+#touch{grid-template-columns:2.8fr 1fr 1fr}
+#touch img{aspect-ratio:auto}
+@media(max-width:750px){#touch{grid-template-columns:1fr 1fr}#touch a:first-child{grid-column:1 / -1}}
+footer{margin-top:2.2rem;padding-top:1.1rem;border-top:1px solid #797973}
+@media(max-width:900px){section{grid-template-columns:1fr;gap:1rem;margin:1.2rem 0}h1{font-size:clamp(3rem,8vw,5rem)}.roll,#orte{grid-template-columns:repeat(2,minmax(0,1fr))}section a{margin-top:1rem}}
+@media(max-width:560px){.roll,#orte{grid-template-columns:1fr}nav{font-size:.93rem}main{width:91%}header{gap:.65rem}h3{font-size:1.55rem}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>FEHLDRUCK</strong><nav><a href="../../">Zum Spiel</a><a href="#funde">Fundorte</a><a href="technik/">Fünf weitere Clips ↗</a></nav></header>
+<section>
+ <div><small>TRAMDEPOT &nbsp; / &nbsp; LINIE 9</small>
+  <h1>Umbau im Einsatz</h1>
+  <p>Von der Korrex zur MP5 mit Holo und Dämpfer. Martin zieht das Paar, wechselt zurück und lädt seinen Kontrollpunkt im Gleisfeld.</p>
+  <a href="../../">Selbst spielen ↗</a>
+ </div>
+ <video id="film" poster="03-holo.jpg" controls playsinline preload="metadata" aria-label="Aufnahme des vollständigen Wegs im Tramdepot. Bildbeschreibung in neun Schritten darunter."></video>
+</section>
+<p>Automatischer Spieldurchlauf in Chrome mit festem Bildtakt, ohne Ton. <a href="fahrt.webm">Aufnahme einzeln öffnen</a></p>
+<h2>Neun Schritte im Depot</h2>
+<div class="roll">
+  <a href="01-korrex.jpg"><img width="1056" height="594" loading="lazy" src="01-korrex.jpg" alt="Korrex 9 im Spiel"><h3><b>01</b> Korrex 9</h3><p>Mit der Seitenwaffe auf Platz 3 startet Martin im Tramdepot.</p></a>
+  <a href="02-mp5.jpg"><img width="1056" height="594" loading="lazy" src="02-mp5.jpg" alt="Platz 1 · MP5 im Spiel"><h3><b>02</b> Platz 1 · MP5</h3><p>Mit 1 zieht Martin die MP5. 30 sind geladen, 90 in Reserve.</p></a>
+  <a href="03-holo.jpg"><img width="1056" height="594" loading="lazy" src="03-holo.jpg" alt="Materialausgabe im Spiel"><h3><b>03</b> Materialausgabe</h3><p>Im Fokus öffnet U die Vorschau. Holo, Dämpfer, Laser und Einzelfeuer werden gemeinsam montiert.</p></a>
+  <a href="04-anschlag.jpg"><img width="1056" height="594" loading="lazy" src="04-anschlag.jpg" alt="Durchs Holo im Spiel"><h3><b>04</b> Durchs Holo</h3><p>Der erste Schuss durch das Ringvisier kostet eine Patrone.</p></a>
+  <a href="05-paar.jpg"><img width="1056" height="594" loading="lazy" src="05-paar.jpg" alt="Zwei Hände im Spiel"><h3><b>05</b> Zwei Hände</h3><p>Links rasten 30 aus der Reserve ein. Rechts bleiben 29. Die beiden Waffen belegen zusammen Platz 1.</p></a>
+  <a href="06-einzel.jpg"><img width="1056" height="594" loading="lazy" src="06-einzel.jpg" alt="Zurück zur Einzelwaffe im Spiel"><h3><b>06</b> Zurück zur Einzelwaffe</h3><p>Nach drei weiteren Schüssen bleiben rechts 27, links 29. Links bleibt die Ladung im Holster.</p></a>
+  <a href="07-tausch.jpg"><img width="1056" height="594" loading="lazy" src="07-tausch.jpg" alt="Tausch am Tisch im Spiel"><h3><b>07</b> Tausch am Tisch</h3><p>Mit F nimmt Martin die Mini-Uzi. Die umgebaute MP5 liegt auf der Arbeitsplatte und lässt sich zurücknehmen.</p></a>
+  <a href="08-kontrollpunkt.jpg"><img width="1056" height="594" loading="lazy" src="08-kontrollpunkt.jpg" alt="Kontrollpunkt im Spiel"><h3><b>08</b> Kontrollpunkt</h3><p>Erst der Schritt ins Gleisfeld sichert die MP5 samt Zubehör, Feuerart und beiden Magazinfüllständen.</p></a>
+  <a href="09-geladen.jpg"><img width="1056" height="594" loading="lazy" src="09-geladen.jpg" alt="Wieder im Gleisfeld im Spiel"><h3><b>09</b> Wieder im Gleisfeld</h3><p>Nach dem Neuladen stehen 27 rechts, 29 links und 60 in Reserve zur Verfügung. Das Holo und der Laser sitzen noch.</p></a>
+</div>
+<h2>Die Lettern 36 auf Touch</h2>
+<div class="roll" id="touch">
+ <a href="quer.jpg"><img loading="lazy" width="844" height="390" src="quer.jpg" alt="Vorschau mit Holo und zwei Maschinenpistolen im Querformat"><h3>Querformat</h3><p>Die Vorschau zeigt, wie beide Waffen aussehen werden. Links steht noch 0. Erst nach dem Bestätigen nimmt Martin das zweite Magazin aus der Reserve. Die drei Ansichten wurden in Chrome emuliert.</p></a>
+ <a href="recht.jpg"><img loading="lazy" width="390" height="844" src="recht.jpg" alt="Zwei Lettern 36 übereinander"><h3>Rechtshändig</h3></a>
+ <a href="hoch.jpg"><img loading="lazy" width="390" height="844" src="hoch.jpg" alt="Gespiegeltes Menü und Haltung für die linke Hand"><h3>Linkshändig</h3></a>
+</div>
+<h2 id="funde">Die acht neuen Fundorte</h2>
+<div class="roll" id="orte">
+  <a href="funde/mp5.jpg"><img width="1056" height="594" loading="lazy" src="funde/mp5.jpg" alt="MP5 im Spiel"><h3><b>01</b> MP5</h3><p>Hochhaus · Sicherheit</p></a>
+  <a href="funde/uzi.jpg"><img width="1056" height="594" loading="lazy" src="funde/uzi.jpg" alt="Mini-Uzi im Spiel"><h3><b>02</b> Mini-Uzi</h3><p>Tramdepot · Werksschutz</p></a>
+  <a href="funde/sg550.jpg"><img width="1056" height="594" loading="lazy" src="funde/sg550.jpg" alt="SG 550 im Spiel"><h3><b>03</b> SG 550</h3><p>Rechenzentrum · Wachstation</p></a>
+  <a href="funde/akm.jpg"><img width="1056" height="594" loading="lazy" src="funde/akm.jpg" alt="AKM im Spiel"><h3><b>04</b> AKM</h3><p>Güterhafen · Frachtschutz</p></a>
+  <a href="funde/m82.jpg"><img width="1056" height="594" loading="lazy" src="funde/m82.jpg" alt="Barrett M82 im Spiel"><h3><b>05</b> Barrett M82</h3><p>Güterhafen · Kranbrücke</p></a>
+  <a href="funde/gl.jpg"><img width="1056" height="594" loading="lazy" src="funde/gl.jpg" alt="Granatwerfer im Spiel"><h3><b>06</b> Granatwerfer</h3><p>Tramdepot · Frachtkiste</p></a>
+  <a href="funde/rocket.jpg"><img width="1056" height="594" loading="lazy" src="funde/rocket.jpg" alt="Raketenwerfer im Spiel"><h3><b>07</b> Raketenwerfer</h3><p>Industriehafen · Rollwagen</p></a>
+  <a href="funde/taser.jpg"><img width="1056" height="594" loading="lazy" src="funde/taser.jpg" alt="Distanz-Taser im Spiel"><h3><b>08</b> Distanz-Taser</h3><p>Seehotel · Sicherheitsbüro</p></a>
+</div>
+<footer><p>Nachladen, Akimbo, Taser, Signallicht und beide Werfer im Schiessstand</p><a href="technik/">Zu den Handgriffen ↗</a></footer>
+</main>
+<script>
+const film=document.querySelector('video')
+async function laden(){
+ if(['localhost','127.0.0.1'].includes(location.hostname)){
+  try{
+   const r=await fetch('fahrt.webm')
+   if(r.ok){film.src=URL.createObjectURL(await r.blob());return}
+  }catch{}
+ }
+ film.src='fahrt.webm'
+}
+laden()
+</script>
+</body>
+</html>

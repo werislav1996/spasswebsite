@@ -57,15 +57,14 @@ export function moveBolts(s){
 const sounds={fuellung:'doorKick',kipptisch:'furnitureBreak',kippakte:'furnitureBreak',brause:'pipeBurst',loescher:'steam',papierschacht:'rollTear',farbwalze:'pipeBurst',serviceDoor:'doorKick',sideboard:'furnitureBreak',waterLine:'pipeBurst',steamLine:'pipeBurst',breaker:'shortCircuit',bin:'metal',screen:'paneBreak',inkCan:'metal',pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
 export function impact(s,hit,a,emit,cosmetic=true){
  const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
- const paint=a.id==='paint'
- if(!paint&&pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
- if(kind==='steamPipe'&&!paint)vent(s,emit)
+ if(pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
+ if(kind==='steamPipe')vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
- const heavy=['pump','double','rifle','lmg','lever','revolver','grenade'].includes(a.id)||a.id==='bar'&&a.alt
+ const heavy=['pump','double','rotation','eagle','rifle','fern','lmg','lever','revolver','grenade','m82'].includes(a.id)||a.id==='bar'&&a.alt
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
  const furniture=kippt(b)
  const canTip=!furniture||(heavy||a.id==='tip')&&!occupiedSweep(s,b)
- const tear=!paint&&canTip&&id&&(kind!=='bin'||a.id==='grenade')&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
+ const tear=canTip&&id&&(kind!=='bin'||a.id==='grenade')&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
  if(tear){
   const from=damageScale(s,b)
   s.damage[id]={level,at:s.t,from}
@@ -90,24 +89,23 @@ export function impact(s,hit,a,emit,cosmetic=true){
   if(furniture||kind==='fuellung'||b.dive)notice(s,{x:pos.x,y:b.low,z:pos.z},s.flags['quiet_'+id]?2:b.dive?19:11,true)
   emit({type:'damage',id,kind,level,pos,normal})
   sound(emit,s.flags['quiet_'+id]?'latch':sounds[kind],pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
- }else if(cosmetic&&!paint)sound(emit,mat,pos)
- if(tear||cosmetic)emit({type:'impact',id:a.id,alt:!!a.alt,kind,pos,mat,force:paint?0:heavy?6:3,normal,damageId:id})
- if(a.id==='bow'&&mat==='wood'&&!tear){
+ }else if(cosmetic)sound(emit,mat,pos)
+ if(tear||cosmetic)emit({type:'impact',id:a.id,alt:!!a.alt,kind,pos,mat,force:heavy?6:3,normal,damageId:id})
+ if(a.id==='bow'&&(!a.load||a.load==='normal')&&mat==='wood'&&!tear){
   if(s.bolts.length>=12)s.bolts.shift()
   const at={...pos}
   attachBolt(at,b,normal)
   s.bolts.push(at)
  }
- if(!cosmetic||tear||last||furniture&&!paint||kind==='bin'&&!paint||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
+ if(!cosmetic||tear||last||furniture||kind==='bin'||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
     ['grenade','ashtray','bottle','bow'].includes(a.id))return
  if(s.marks.length>=32)s.marks.shift()
  const mark={x:pos.x,y:pos.y,z:pos.z,nx:normal.x,ny:normal.y,nz:normal.z,mat}
  if(id)mark.id=id
- if(paint)mark.effect='paint'
  if(a.id==='nail'&&mat==='wood')mark.effect='nail'
  s.marks.push(mark)
 }
-export function blastDamage(s,src,emit){
+export function blastDamage(s,src,emit,reach=5.3){
  // Die vorderste Scheibe hält die Druckwelle dieses Wurfs noch zurück.
  const hits=[]
  for(const base of s.op?editions[s.op].breakables:breakables){
@@ -118,9 +116,9 @@ export function blastDamage(s,src,emit){
   const target={x:nearest(src.x,b.left,b.right),y:nearest(src.y,b.low,b.high),z:nearest(src.z,b.back,b.front)}
   if(b.kind==='roll'){target.x=b.x;target.z=b.z}
   const d=len(src,target)
-  if(d>5.3+b.w/2||d<1e-6)continue
+  if(d>reach+b.w/2||d<1e-6)continue
   const hit=wall(s,src,{x:(target.x-src.x)/d,y:(target.y-src.y)/d,z:(target.z-src.z)/d},d+.01)
-  if(hit.body?.damageId===b.damageId&&hit.d<5.3)hits.push(hit)
+  if(hit.body?.damageId===b.damageId&&hit.d<reach)hits.push(hit)
  }
  for(const hit of hits)impact(s,hit,{id:'grenade'},emit,false)
 }

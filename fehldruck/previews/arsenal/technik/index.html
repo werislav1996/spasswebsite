@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Das Arsenal in Bewegung · FEHLDRUCK</title>
+<style>
+@font-face{font-family:Block;src:url(../../../../assets/fonts/barlow-condensed-800.woff2)}
+@font-face{font-family:Text;src:url(../../../../assets/fonts/dm-sans.woff2)}
+*{box-sizing:border-box}
+body{background:#141515;color:#f4f0df;margin:0;font:16px/1.45 Text,sans-serif}
+main{width:min(1280px,92vw);margin:auto;padding-bottom:2rem}
+a{color:#84f2e4;text-underline-offset:.2em}
+:focus-visible{outline:3px solid #ffbc38;outline-offset:3px}
+header,footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6em;padding:1em 0;font:1.2rem Block,sans-serif;text-transform:uppercase}
+header{border-bottom:2px solid}
+header b{background:#c32523;color:white;padding:.24em .6em;font-weight:400}
+h1{font:clamp(3.5rem,7.5vw,6.6rem)/.94 Block,sans-serif;text-transform:uppercase;margin:.32em 0}
+section{display:grid;grid-template-columns:minmax(0,1fr) min(28vw,345px);gap:1.4rem}
+video{width:100%;aspect-ratio:16/9;background:#050606;display:block}
+figure{margin:0}
+figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin:.6rem 0}
+h2{font:clamp(1.6rem,3vw,2.3rem)/1.15 Block,sans-serif;text-transform:uppercase;margin:0}
+p{margin:.35rem 0 1rem;max-width:73ch}
+nav{display:grid;align-content:start}
+nav button{display:grid;grid-template-columns:35% 1fr;gap:.8rem;align-items:center;text-align:left;cursor:pointer;border:0;border-top:1px solid #64655e;background:transparent;color:inherit;font:1.42rem/1.05 Block,sans-serif;padding:.72rem .5rem}
+nav button:last-child{border-bottom:1px solid #64655e}
+nav button:hover{background:#2b3433}
+nav button[aria-current]{background:#f4f0df;color:#141515;box-shadow:inset 5px 0 #c32523}
+nav button img{width:100%;aspect-ratio:16/9}
+nav button small{display:block;color:#84f2e4;font:700 .72rem Text,sans-serif;letter-spacing:.05em;margin-bottom:.18rem}
+nav button[aria-current] small{color:#a81e1d}
+#marken{display:flex;flex-wrap:wrap;gap:.5em;margin-bottom:.75rem}
+#marken button{cursor:pointer;font:600 .87rem Text,sans-serif;padding:.44em .78em;min-height:42px;border:1px solid #636c69;background:#212725;color:inherit}
+#marken button:hover{background:#323e3a}
+#marken button b{font-weight:700;font-variant-numeric:tabular-nums;color:#84f2e4;margin-right:.55em}
+#marken button:disabled{opacity:.58;cursor:wait}
+footer{border-top:2px solid;margin-top:1.5rem;font-size:1rem;color:#c4c9bb}
+@media(max-width:1000px){section{grid-template-columns:1fr;gap:.5rem}nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}nav button:last-child{border-bottom:0}header{font-size:1.08rem}h1{font-size:clamp(3.25rem,9.4vw,5rem)}}
+</style>
+</head>
+<body>
+<main>
+<header><b>FEHLDRUCK / Schiessstand</b><a href="../">Zur Übersicht</a><a href="../../../">Spiel öffnen</a></header>
+<h1>Das Arsenal in Bewegung</h1>
+<section aria-label="Fünf stumme Spielaufnahmen">
+<figure>
+<video controls playsinline muted preload="metadata" poster="magazin.jpg" aria-labelledby="titel" aria-describedby="text"></video>
+<figcaption><h2 id="titel" aria-live="polite"></h2><a id="download" download>WebM laden</a></figcaption>
+<p id="text"></p>
+<div id="marken" role="group" aria-label="Zu einer Szene springen"></div>
+</figure>
+<nav aria-label="Aufnahme wählen"></nav>
+</section>
+<footer><span>928 × 522 · 20 Bilder pro Sekunde · ohne Ton</span><span>Aufgezeichnet mit automatischen Eingaben im Übungsstand</span></footer>
+</main>
+<script>
+const folge=[
+ ['magazin','MP5 mit Vordergriff','8,10','Martin nimmt das Magazin mit 17 Patronen aus der MP5. Er wählt das lange Magazin, den senkrechten Vordergriff und den Sportgriff. Erst beim Nachladen steigt die Anzeige auf 40.',[[2.5,'Materialausgabe'],[4.05,'Umbau'],[5.1,'Nachladen'],[6.95,'Feuerstoss']]],
+ ['eagle','Desert Eagle im Paar','9,70','Rechts bleiben sieben Patronen. Links lädt Martin neun aus der Reserve. Nach sechs Schüssen im Wechsel füllt er zuerst die eine, dann die andere Pistole auf.',[[1.2,'Materialausgabe'],[2.75,'Zweite Pistole'],[3.75,'Sechs Schüsse'],[6.05,'Nachladen']]],
+ ['sechser','Sechserdruck','8,05','Nach vier Schüssen schwenkt die Trommel aus. Die verbrauchten Hülsen fallen heraus, zwei Ladungen bleiben. Martin setzt jede fehlende Wurfpatrone einzeln ein.',[[1.3,'Erster Schuss'],[4.7,'Trommel öffnen'],[5.45,'Kammern füllen']]],
+ ['rotation','Rotationsdruck','14,75','Martin wechselt von der 12er- zur 20er-Trommel und greift mit der Stützhand um den breiten Behälter. Nach der ersten Salve montiert er den schmalen Achterkasten, schiesst ihn leer und lädt nach.',[[1.25,'Grosse Trommel'],[3.9,'Wechsel'],[8.4,'Achterkasten'],[11.95,'Leer nachladen']]],
+ ['offen','M82 über Kimme und Korn','9,45','Martin legt mit dem Zielfernrohr an und nimmt es in der Materialausgabe ab. Der nächste Schuss geht über Kimme und Korn. Nach dem Magazinwechsel bleibt die offene Visierung erhalten.',[[1.3,'Mit Glas'],[2.35,'Glas abnehmen'],[3.8,'Offen anlegen'],[8.6,'Erneut anlegen']]]
+]
+const $=q=>document.querySelector(q), film=$('video'), liste=$('nav')
+const lokal=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+let nr=0,blob
+async function auswahl(i){
+ const [id,titel,dauer,text,marken]=folge[i],datei=id+'.webm'
+ const version=++nr
+ film.pause()
+ if(blob)URL.revokeObjectURL(blob)
+ for(const [j,b] of Array.from(liste.children).entries()){
+  if(i===j)b.setAttribute('aria-current','true')
+  else b.removeAttribute('aria-current')
+ }
+ film.poster=id+'.jpg'
+ $('#titel').textContent=titel
+ $('#text').textContent=text
+ $('#download').href=datei
+ const zeile=$('#marken')
+ zeile.replaceChildren()
+ for(const [t,name] of marken){
+  const b=document.createElement('button')
+  b.disabled=true
+  b.innerHTML='<b>'+t.toFixed(2).replace('.',',')+' s</b>'+name
+  b.onclick=()=>{film.currentTime=t;film.play().catch(()=>{})}
+  zeile.append(b)
+ }
+ film.onloadedmetadata=()=>{for(const b of zeile.children)b.disabled=false}
+ // Auch der lokale Python-Server ohne HTTP Range erlaubt so das Spulen.
+ if(lokal)try{
+  const r=await fetch(datei)
+  if(r.ok){
+   const data=await r.blob()
+   if(version!==nr)return
+   film.src=blob=URL.createObjectURL(data)
+   return
+  }
+ }catch{}
+ if(version===nr)film.src=datei
+}
+folge.forEach(([id,titel,dauer],i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<img alt="" src="'+id+'.jpg"><span><small>0'+(i+1)+' / '+dauer+' s</small>'+titel+'</span>'
+ b.onclick=()=>{auswahl(i);if(film.getBoundingClientRect().top<0)film.scrollIntoView({block:'start'})}
+ liste.append(b)
+})
+auswahl(0)
+</script>
+</body>
+</html>

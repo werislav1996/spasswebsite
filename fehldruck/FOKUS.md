@@ -2,9 +2,11 @@
 
 Stand vom 21. Dezember 2026. [Zum Spiel](index.html) · [Bedienung und Karten](README.md) · [Hochhaus und Fahrzeuge](KULISSEN.md) · [Werksschutz](WERKSSCHUTZ.md) · [Zweite Schicht](ZWEITE-SCHICHT.md)
 
-Starte im Stammverzeichnis mit `python fehldruck/serve.py` und öffne [FEHLDRUCK auf diesem Rechner](http://127.0.0.1:8197/fehldruck/). Zum Ausprobieren eignet sich **Sondereinsätze → Hochhaus** auf Normal. In der Kabine kannst du das Magazin wechseln. Beim ersten Türspalt ist Fokus wieder frei. Geh hinter einen der beiden Kopierer oder am Schild vorbei. Die Anmeldung der Kabine erklärt den Empfang durch die Wachen auch bei einer lautlosen Ankunft.
+Starte im Stammverzeichnis mit `python fehldruck/serve.py` und öffne [FEHLDRUCK auf diesem Rechner](http://127.0.0.1:8197/fehldruck/). Unter **Üben → Freies Gefecht** ist die Reserve ab dem ersten Takt voll. Eine ruhige Papierprobe erreichst du direkt mit O. Die Pause öffnet den Schiessstand und die Zeitprüfungen. [Übungshof und Eingaben](TRAINING.md)
 
-[Empfang im Fokus, 1366 × 768](previews/fokus-lobby.jpg) · [Vier gleichzeitige Berührungen, 390 × 844](previews/fokus-touch.jpg)
+In der Kampagne eignet sich zum Ausprobieren **Sondereinsätze → Hochhaus** auf Normal. In der Kabine kannst du das Magazin wechseln. Beim ersten Türspalt ist Fokus wieder frei. Geh hinter einen der beiden Kopierer oder am Schild vorbei. Die Anmeldung der Kabine erklärt den Empfang durch die Wachen auch bei einer lautlosen Ankunft.
+
+[Ausweichen nach der Schussabgabe · Film und Aufsicht](previews/arsenal/index.html) · [Streuung](STREUUNG.md) · [Empfang im Fokus, 1366 × 768](previews/fokus-lobby.jpg) · [Vier gleichzeitige Berührungen, 390 × 844](previews/fokus-touch.jpg)
 
 ## Bedienung
 
@@ -24,10 +26,11 @@ Die Spielwerte stehen in [fokus.js](fokus.js) in `FOKUS`. Ein neuer Einsatz begi
 `injure` in [combat.js](combat.js) bucht beim Tod genau einmal. Die Herkunft reist mit Projektil, Wurf, Stoss und ausgelöstem Sturz. Beim Schrot zählt der tödliche Strahl. Erst die Darstellung bündelt die Reaktion pro Opfer. Granate, Presse und Umweltschaden mit eindeutigem Auslöser geben maximal 25 pro Opfer. Schild, Aufgabe, K. o., blosse Treffer sowie fremde und ungeklärte Ursachen bringen keine Punkte. Die Statistik und das gemeinsame Ereignis für Tod und K. o. dienen weiter der Auswertung.
 
 - [main.js](main.js) behält 120 Eingabeschritte pro Sekunde und die bisherige Obergrenze von 100 ms Nachholzeit je Bild. Die Messungen beziehen sich auf aktive Spielzeit. Längere Hänger lassen sich damit nicht als verstrichene Wandzeit nachholen.
-- [mission.js](mission.js) führt `s.uiTime`, Blick und Zeitwertung in Echtzeit weiter. `worldInput` liefert im Fokus zwei ganze Weltschritte je fünf Echtzeitschritte. `s.t`, Bewegung, Gegner, Schussfolge, Rückstoss, Lade- und Wechselvorgänge, Würfe, Bolzen, Hülsen und Tropfen folgen dieser Uhr. Die Blickbewegung und das Anheben des Visiers folgen der Eingabe. `worldBlend` interpoliert die Kameraposition. Die Renderauflösung bleibt unabhängig.
-- Schusswaffen entscheiden den Treffer sofort. Der Bogen wartet auf den physischen Kontakt. Ein Puffer übernimmt kurze Tastendrücke bis zum nächsten Weltschritt. Sperren gelten auch bei offenem Waffenrad, der Liftfahrt, dem Plattenwechsel, Gesprächen, Rätseln und Schlussbildern. Die Pause und ein Tabwechsel frieren den laufenden Versuch ein.
+- In [mission.js](mission.js) bestimmt `zeitanteile` pro aktivem Takt die Zeiten. `worldInput` sammelt kurze Aktionen und gibt zwei ganze Weltschritte pro fünf Eingabeschritte frei. `focusTick` merkt sich auch die letzte aktive Zeitscheibe. Ein kurzer Klick löst einen Abzugsimpuls aus.
+- `s.t` führt die Welt, `s.moveTime` die Körperbewegung. `s.uiTime`, Blick und Wertung folgen der Echtzeit. [lauf.js](lauf.js) bei `sonderbewegung` speichert die bereits absolvierte Sprung- oder Rutschzeit als `m.age`. In [main.js](main.js) interpoliert `playerBlend` die Augenposition zwischen zwei Bewegungsschritten. `worldBlend` beschreibt weiterhin den Bruchteil des Welttakts.
+- Die Materialausgabe, Pause und ein Tabwechsel halten die Uhren und laufenden Geschosse an. Beim Zurückkehren werden keine Eingaben aus dem Menü und keine versäumten Bewegungen abgespielt. Liftfahrt, Plattenwechsel, Gespräche, Rätsel, Schlussbilder und die bisher gesperrten Spielarten geben keinen freien Fokus.
 - Restdauer, Eingabepuffer und Gutschriftanzeige bleiben im Arbeitsspeicher. Der Kontrollpunkt übernimmt `energy` und `focusUsed`. Laden beginnt mit normaler Geschwindigkeit. Ein fehlendes Energiefeld erhält einmal 200, eine gespeicherte Null bleibt Null. Gebrochene, negative und zu hohe Werte werden abgelehnt. Wiederholtes Laden addiert nichts.
-- `score` führt unter `nassfutter.fehldruck.archiv.v1` die bisherigen Einträge `record` und die neue Reihe `focusRecord` getrennt nach Auftrag und Stufe. Die aktive Zeit enthält Rätsel, Lesen und bisherige Wiederholungsstrafen. Auch nach dem Tod bleibt ein begonnener Fokuslauf entsprechend markiert. Sonderregeln und Ausgabe+ behalten ihre eigene Wertung. Duell, Übung, Zeitprüfung und Eilsache sperren den Fokus.
+- `score` führt unter `nassfutter.fehldruck.archiv.v1` die bisherigen Einträge `record` und die neue Reihe `focusRecord` getrennt nach Auftrag und Stufe. Die aktive Zeit enthält Rätsel, Lesen und bisherige Wiederholungsstrafen. Auch nach dem Tod bleibt ein begonnener Fokuslauf entsprechend markiert. Sonderregeln und Ausgabe+ behalten ihre eigene Wertung. Duell, Schiessstand, Papierprobe, Zeitprüfung und Eilsache sperren den Fokus. Im freien Gefecht gelten die regulären Zeitanteile und Gutschriften. Nur ein direkter tödlicher Kopftreffer erhält den Kopfbonus. Nachbrand und Explosion geben bei eigenem Abschuss höchstens die normale Gutschrift.
 
 ## Bild und Ton
 
@@ -39,9 +42,75 @@ Beim Einschalten rasten zwei mechanische Kontakte ein. Die Umgebung wird gedämp
 
 ## Bewegung während des Fokus
 
-Der Sprung gehört zur Weltzeit. Das Zielen bleibt auf der Eingabeuhr. Der Abflug kostet nichts. Auch mit 0 Punkten kannst du durch ein geeignetes Glasfeld hechten und in der Luft schiessen. Drückst du Fokus und Sprung zugleich vor einem verschlossenen Durchgang, bleibt die Reserve unangetastet. Ein freier Sprung gestattet das Zuschalten während des Flugs. Die konkrete Flugbahn von Falke, Locher und Nietwerk sowie die Nachweise stehen im [Gameplay-Bericht](GAMEPLAY.md).
+| Vorgang | Faktor im Fokus | Fortschritt in drei Sekunden |
+| --- | ---: | ---: |
+| Welt, KI, Wahrnehmung, Fahrzeuge, Tür, Feuerrate, Rückstoss, Waffenwechsel, Laden, Nahkampf und Würfe | 0,40 | 1,20 s oder 144 ganze Weltschritte |
+| Gegnerische Kugeln und Schrot | 0,40 | 1,20 s Flugzeit, verteilt auf 360 Prüfintervalle |
+| Martin zu Fuss, im Sprung oder beim Rutschen | 0,85 | 2,55 s Bewegungszeit |
+| Eigene Geschosse einschliesslich beider Werfer | 1,00 | 3,00 s Flugzeit |
+| Blick, Anlegen des Visiers und Bedienung | 1,00 | 3,00 s |
 
-## Gemessene Fahrten
+Ein freier Schritt bei 3,45 m/s ergibt im Fokus 8,7975 m statt der früheren 4,14 m. In Normalzeit sind es 10,35 m. Der Vier-Meter-Hechtsprung benötigt bei durchgehendem Fokus 96 Takte, ohne Fokus 82. Auch mit Zuschalten nach 29 Takten oder Abbruch nach 41 Takten endet er an derselben Stelle. Der höchste Punkt liegt bei 0,66 m. Der Sprung kostet selbst keine Fokusenergie. Ein gleichzeitig versuchter, blockierter Durchtritt verbraucht keine Ladung. Die Streuung verwendet die Geschwindigkeit pro Bewegungssekunde. Schrittweite und Kollisionen werden nach der tatsächlich zurückgelegten Strecke geprüft.
+
+## Vom Mündungsfeuer bis zum Einschlag
+
+Bei gewöhnlichen Patronen und Schrot entscheidet im Normalspiel weiterhin die Prüfung beim Abzug. Im Fokus starten beide Seiten eine reale Flugbahn. [combat.js](combat.js) hält in `beginFlight` die Anfangslage des Takts fest. `shot` und `fireBack` geben die festgelegten Richtungen an [flugbahn.js](flugbahn.js) bei `launchSalvo`. Die Mündung hängt von der Hand ab. Die Flugrichtung bleibt auch nach Ausweichen oder Tod des Schützen erhalten. `flySalvo` prüft das durchlaufene Segment einschliesslich bewegter Körper und Deckungen. Ein Schrotfächer hat eine gemeinsame Herkunft, jeder noch fliegende Strahl behält seinen Fortschritt. Licht und Knall entstehen beim Abzug, Vorbeizischen bei der Passage und Treffer, Materialreaktion und Gutschrift beim Kontakt.
+
+Eigene und gegnerische Kugeln haben dieselbe Grundgeschwindigkeit von 120 m/s. Die feste Prüffläche bei 12 m wurde nach genau 12 bzw. 30 Eingabeschritten getroffen. Das entspricht **100 ms für Martin und 250 ms für eine Wache**. Eine früher geschlossene Tür hält den Schuss auf. Auf der offenen Strecke trifft derselbe Schuss den stehenden Spieler oder bei rechtzeitigem Ausweichen die dahinterliegende Wand.
+
+`flightProfiles` erhält die individuellen Eigenschaften der Spezialgeschosse. Die abgeschossene Werfergranate benutzt die Geschosszeit, eine geworfene Handgranate die Weltzeit. `validProjectiles` prüft Alter, Flugstrecke, Richtung, Herkunft, Geschwindigkeit und zulässige Gruppengrössen. [save.js](save.js) bei `restore` übernimmt alte Flüge über `migrateFlights`. Der aktuelle Flugfortschritt bleibt beim Umschalten oder Laden bestehen. Nach dem Laden läuft die Simulation zunächst in Normalzeit. Ein während des Fokus abgefeuerter Schuss verschwindet beim Ende der Zeitlupe nicht.
+
+## Abnahme des Arsenal-Updates
+
+Die Steuerung in [tests/fokus.mjs](tests/fokus.mjs) und [tests/fokusflug.mjs](tests/fokusflug.mjs) benutzt einen Zeitakkumulator. 30, 60, 120 und 144 Hz lieferten dieselben Kontaktzeiten und mechanischen Ereignisse. Bei gleicher Weltzeit ergaben sich 16 MP-Schüsse im Vergleichslauf. Mit Rotationsdruck und gleichzeitigem gegnerischem Schrot wurden sieben Abzüge, sieben Auswürfe und bis zu 16 gleichzeitig fliegende Geschosse gezählt. Im getrennten Kontaktversuch wurden 30 Körner im selben Takt genau einmal ausgewertet.
+
+| Eingabefahrt auf Normal | Direkt | Gegenroute |
+| --- | ---: | ---: |
+| Hochhaus mit Fokus ab Lift | 72,14 s | 97,00 s |
+| Hochhaus, Glas und Fokus | 102,92 s | 110,73 s |
+| Hochhaus, Fokus und «Ohne Todesopfer» | 71,31 s | 96,55 s |
+| Güterhafen mit Sechserdruck und knapper Reserve | 45,10 s | 115,13 s |
+| Güterhafen ohne Todesopfer | 49,02 s | 115,13 s |
+
+Mit `node tests/schatten.mjs --geist` gelang die Westtreppe mit Fokus in 157,6 Sekunden ohne bestätigte Sichtung, Funkalarm, Abschuss, Griff oder Neustart. Im offenen Feuergefecht am Hafen scheitert die Zusatzwertung «Geist» erwartungsgemäss. Beide Kranwege erreichten den Abschluss. Im friedlichen Durchgang gab es auch unter der Kranlast keine Opfer. `node tests/route.mjs direkt --plus` erreichte alle sechs Kontrollpunkte und den Abspann.
+
+Im Hochhaus blieben die beiden Warnschüsse harmlos. Beide Kopierer waren mit leerem Magazin erreichbar. Nach passierbarer Tür galt auf beiden Wegen mindestens 0,9 Weltsekunden Schutz. Bei der ersten Vergleichsfahrt traf eine leicht nach oben gerichtete Rakete die Decke unter der Schildwache. Der hörbare Einschlag veränderte ihren Weg. [tests/sondereinsaetze.mjs](tests/sondereinsaetze.mjs) bei `pruefeLiftwaffen` richtet den Prüfschuss nun waagrecht ins freie Feld und kontrolliert zusätzlich Explosion und Posten vor der Fahrt. Die Kontrolle der Wache bei Ankunft ist unverändert.
+
+Der [Film vom Lift](previews/arsenal/ausweichen.webm) zeigt zwei Verläufe ab demselben Kontrollpunkt. Beim Stehen kostet der erste scharfe Schuss nach 14 Takten drei Rüstungspunkte. Beim Hechtsprung schiesst Martin sieben Takte nach dem Gegner und trifft vier Takte später. Die andere Kugel passiert ihn bei Takt 15 und trifft bei Takt 30 die Liftrückwand. Die Aufsicht zeigt die gemessenen Positionen. Nach dem Schuss wird jeder Takt als ein Bild bei 24 Bildern/s wiedergegeben, also fünffach verlangsamt. Der Film ist stumm.
+
+### Bildzeiten mit Schrot und Gegenfeuer
+
+`python -B tests/papier.py --gpu --zeiten` spielt die Eingaben bis zur Kabine nach, lädt denselben Kontrollpunkt und wechselt auf Rotationsdruck. Die Messung beginnt mit dem ersten scharfen Gegenschuss. Sie erfasst 1,96 aktive Sekunden der regulären Bildschleife. Der Fokus blieb über das ganze Messfenster aktiv. Pro Lauf wurden vier gegnerische Abzüge gezählt.
+
+| Chrome mit Radeon 740M und Direct3D 11 | Bilder | Median | 95. Perzentil | Ladungen / Körner |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop 1366 × 768, normal | 114 | 16,7 ms | 16,8 ms | 11 / 99 |
+| Desktop 1366 × 768, Fokus | 118 | 16,7 ms | 16,8 ms | 5 / 45 |
+| Touch 844 × 390, normal | 92 | 16,7 ms | 33,4 ms | 11 / 99 |
+| Touch 844 × 390, Fokus | 119 | 16,7 ms | 16,8 ms | 5 / 45 |
+
+Die Zahlen sind Abstände von `requestAnimationFrame` auf einem Windows-Rechner, keine isolierten GPU-Zeiten. Touch und doppelte Pixeldichte wurden in Chrome emuliert. Die kurze Stichprobe belegt keine Beschleunigung durch Fokus und keine Leistung auf einem realen Telefon. Die Triggerzahl sinkt wie vorgesehen mit der Weltzeit.
+
+### Prüfungen ab fehldruck/
+
+```text
+node tests/fokus.mjs
+node tests/fokusflug.mjs
+node tests/schatten.mjs --geist
+node tests/sondereinsaetze.mjs tower --glas --fokus
+node tests/sondereinsaetze.mjs tower --fokus --friedlich
+node tests/sondereinsaetze.mjs tower --lift-waffen --fokus
+node tests/sondereinsaetze.mjs port --sechser
+node tests/sondereinsaetze.mjs port --friedlich
+python -B tests/fokus.py
+python -B tests/fokus.py --gpu
+python -B tests/ausweichen.py --gpu
+python -B tests/papier.py --gpu --zeiten
+```
+
+## Frühere Messungen vor der Trennung der Spieluhren
+
+Die folgenden Fahrten und die anschliessende Dateiliste dokumentieren die vorherige Fassung. Für die aktuelle Ausgabe gelten die Werte oben.
 
 Die folgenden Werte stammen aus wiederholbaren Eingabefolgen auf **Normal**. Die Uhr läuft vom Start bis zum abschliessenden Handgriff. Die beiden Fokusreihen laden den im Lauf erzeugten Kontrollpunkt vor Etage 20 neu. Dessen bisherige Spielzeit bleibt erhalten. Die zweite Route nimmt jeweils das andere Treppenpaar und hält das Visier beim Gehen oben.
 

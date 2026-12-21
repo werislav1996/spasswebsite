@@ -1,3 +1,4 @@
+import {wiederantritt} from './wiederantritt.mjs'
 // Start im Stammverzeichnis: node fehldruck/tests/zweite-schicht.mjs
 import {blickfahrt,restricted} from './blickfahrt.mjs'
 import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
@@ -14,10 +15,11 @@ import {stand,path,point,dist,eyes,face,angle,clear,clamp} from '../space.js'
 import {current} from '../weapons.js'
 import {save,load} from '../save.js'
 
+const anbau=process.argv.includes('--anbau')
 const dt=1/120,friedlich=process.argv.includes('--friedlich')
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function run(id,reverse=false){
- const s=newGame(false,id),frames=[],cuts=[]
+ const s=newGame(false,id),frames=[],cuts=[],blicke=[]
  if(friedlich)s.rules=['friedlich']
  s.difficulty=difficulty
  if(id==='villa')s.flags.presseWeg=reverse||process.argv.includes('--offen')
@@ -44,7 +46,14 @@ function run(id,reverse=false){
    assert.ok(stand(checkpoint,checkpoint.p.x,checkpoint.p.y,checkpoint.p.z))
    store(s);const back=resumeMission(s.op,difficulty)
    assert.equal(back?.stage,s.stage,'Speichern '+s.op+' '+s.stage)
+   wiederantritt(back)
    assert.deepEqual(back.damage,s.damage);assert.deepEqual(back.marks,s.marks)
+   assert.equal(back.schutzplan,s.schutzplan)
+   // Auch am Druck und beim Bandauswurf verändert die Sicherung weder
+   // die Besetzung noch den Standort oder eine gefallene Dienstwaffe.
+   const wache=({posten,slot,id,state,x,y,z,hp,ko,resigned,escaped,drop,shield,assisting,rescuedBy,rearm})=>
+    [posten,slot,id,state,x,y,z,hp,ko,resigned,escaped,drop,shield,assisting,rescuedBy,rearm]
+   assert.deepEqual(JSON.stringify(back.enemies.map(wache)),JSON.stringify(s.enemies.map(wache)),id+' / Wachplan bei '+s.stage)
    cuts.push([frames.length,s.stage])
    if(checkpoint.stage!==checks.at(-1))checks.push(checkpoint.stage)
    else assert(id==='server'&&checkpoint.flags.bankrot||id==='villa'&&checkpoint.flags.druckLaeuft)
@@ -140,6 +149,10 @@ function run(id,reverse=false){
      via(11,0,Math.max(6,z-2))
     }
    }else{
+    if(anbau){
+     via(50,0,68);via(60,0,66);via(60,0,55);via(60,0,36);via(60,0,19)
+     via(64,0,4);via(64,5,19);via(60,5,27);via(48,5,27)
+    }
     via(36,5,28);via(36,0,10)
     while(assignmentPoint(s,'gepaeck')[2]>6&&s.t<65)fight()
     via(11,0,6)
@@ -149,18 +162,29 @@ function run(id,reverse=false){
    break
   }
   case 'hotel':
+   if(reverse){via(38,0,17);via(44,0,17);via(44,0,29);via(32,0,30)}
+   else{
+    if(anbau){via(19,0,19);via(20,0,36);via(20,0,41);via(31,0,58);via(41,0,42);via(42,0,29)}
+    via(19,0,29)
+   }
    use('hotelLift')
-   if(reverse){via(10,5,42);via(5,5,51);via(5,10,36)}
+   if(reverse){via(10,5,30);via(10,5,41);via(6,5,41);via(6,7.5,34);via(6,10,27)}
    else if(process.argv.includes('--glas')){
-    via(25.25,5,38)
-    const pane={x:25.25,y:6.55,z:40}
-    for(let n=0;n<550&&!s.damage.balkon1;n++){
+    via(21,5,35);via(20,5,38)
+    const pane={x:20,y:6.55,z:39.7}
+    for(let n=0;n<550&&!s.damage.balkon2;n++){
      const g=current(s.w)
      advance({dx:angle(face(s.p,pane)-s.p.yaw),dy:-s.p.pitch,aim:true,reload:!g.mag,fire:true,pressed:n%20===0})
     }
-    assert(s.damage.balkon1&&!s.flags.laraWeg)
-    via(25.25,5,41);via(5,5,51);via(5,10,36)
-   }else {via(41.5,5,26);via(41.5,10,9)}
+    assert(s.damage.balkon2&&!s.flags.laraWeg)
+    via(20,5,41);via(6,5,41);via(6,7.5,34);via(6,10,27)
+   }else if(anbau){
+    via(42,5,30);via(42,5,18);via(17,5,21);via(17,5,25);via(19,5,30)
+    via(10,5,28);via(10,0,16);via(10,5,28);via(21,5,35);via(21,5,37)
+    drive.ausrichten(s,advance,()=>({x:18.17,y:5.97,z:37.31}));blicke.push(tick)
+    via(21,5,41)
+    via(6,5,41);via(6,7.5,34);via(6,10,27)
+   }else {via(42,5,30);via(42,5,41);via(39,5,41);via(39,7.5,36);via(39,10,27)}
    use('antenne');break
   case 'server':
    via(24,0,reverse?12:57);via(42,0,reverse?12:57)
@@ -179,20 +203,39 @@ function run(id,reverse=false){
      advance({dx:yaw,dy:-s.p.pitch,z:1,sprint:true})
     }
     assert(s.p.z<30&&(s.klappe??0)<1,'Schnellspur vor dem Schliessen genommen '+JSON.stringify([s.p.x,s.p.z,s.klappe]))
+   }else if(anbau){
+    via(62,0,55);via(67,0,55);via(72,0,58);via(72,5,42);via(72,5,20);via(72,5,14);via(67,5,7)
+    assert.equal(s.klappe,1)
    }else via(62,0,34)
-   via(57.5,0,27);via(57.5,5,10)
+   if(anbau&&!reverse)via(59,5,7)
+   else{via(57.5,0,27);via(57.5,5,10)}
    // Das sichtbare Tor des Lastenlifts beendet die Fahrt beim Betreten.
    for(let n=0;n<1200&&s.mode==='play';n++)fight({x:57.5,y:5,z:4})
    break
-  case 'zug':
-   if(reverse){via(6,5,38);via(6,5,27);via(6,0,11)}
-   else{via(1.5,0,39);via(1.5,0,26)}
+  case 'zug':{
+   const x=reverse?4:1
+   via(x,0,193);via(x,0,190);via(2,0,177)
    assert(s.flags.wagenAb&&s.wagenWeg>0,'Postwagen hat sich nach dem Umstieg gelöst')
+   if(reverse){
+    via(3,0,175);via(3,3.2,165);via(2,3.2,100);via(2,3.2,66);via(3,3.2,33);via(3,0,23)
+   }else{
+    for(const [a,b] of [[1,165],[2,150],[2,128],[3,115],[4,108],[2,94],[1,82],[1,67],[3,54],[2,40],[1,27]])via(a,0,b)
+   }
+   via(3,0,20);via(4,0,10)
    use('brief');break
+  }
   case 'sturm':
    via(30.5,5,12);via(44,5,12)
+   via(44,5,25);via(47,5,25);via(47,5,27);via(50,5,27);via(50,5,34);via(50,5,36)
+   if(!reverse)via(59,5,36)
+   else if(anbau){via(65,5,37);via(65,7.69,46);via(65,10,55)}
+   else{via(44,5,40);via(44,7.69,48);via(44,10,55)}
    use(reverse?'seefunk':'praege');break
   case 'villa':
+   if(anbau){
+    via(22,0,70);via(12,0,74);via(12,3.5,60);via(4,3.5,54);via(4,0,42)
+    if(!reverse){via(16,0,38);via(16,0,28);via(12,0,20);via(11,0,10)}
+   }
    if(!s.flags.presseWeg){
     use('buchwand')
     for(let n=0;n<74;n++)fight()
@@ -211,7 +254,7 @@ function run(id,reverse=false){
  assert(checks.every((k,i)=>!i||checks[i-1]<k),'Checkpoints nicht monoton')
  trace(m.name,checks)
  assert.equal(s.mode,'finale')
- if(process.argv[3]==='--out'&&!reverse)writeFileSync(process.argv[4],JSON.stringify({frames,cuts,difficulty,unsteady}))
+ if(process.argv[3]==='--out')writeFileSync(process.argv[4],JSON.stringify({frames,cuts,difficulty,unsteady,blicke}))
  if(reverse)advance({cancel:true})
  else for(let k=0;k<722;k++)advance()
  assert.equal(s.mode,'report');assert.ok(s.stats.hits>0,'Die Fahrt muss echte Gefechte enthalten')
@@ -223,7 +266,7 @@ const campaign=newGame()
 campaign.p.hp=67
 save(campaign)
 for(const id of folge)if(!process.argv[2]||process.argv[2].startsWith('--')||process.argv[2]===id){
- run(id)
+ run(id,process.argv[3]==='--out'&&process.argv.includes('--alternative'))
  if(process.argv[3]!=='--out')run(id,true)
 }
 assert.equal(load().p.hp,67)

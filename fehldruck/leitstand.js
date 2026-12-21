@@ -1,5 +1,5 @@
 import {commands,blocked,command} from './nachtfunk.js'
-import {weaponChoices} from './controls.js'
+import {nextWeapon} from './controls.js'
 import {current,zoom} from './weapons.js'
 const $=id=>document.getElementById(id)
 const playing=s=>['play','table','lock','crane'].includes(s.mode)
@@ -38,7 +38,7 @@ function navigate(dir,interact,back){
  const next=list[k<0?0:(k+list.length+Math.sign(dir))%list.length]
  next.focus({preventScroll:true});next.scrollIntoView({block:'nearest'})
 }
-export function leitstand(state,pause,resume,dialog,emit,options){
+export function leitstand(state,pause,resume,dialog,emit,options,montage){
  const radio=$('funk'),plate=$('rufkreis'),info=$('funkspruch'),send=$('senden'),choices=[]
  let index=0,origin=null
  function highlight(n){
@@ -98,9 +98,12 @@ export function leitstand(state,pause,resume,dialog,emit,options){
  },true)
  // Flanken bleiben bis zum nächsten 120-Hz-Schritt erhalten. Bereits
  // beim Menüwechsel gehaltene Tasten lösen im Spiel keinen Schuss aus.
+ let upSince=null,axesLocked=false
  let prior=[],pressed=new Set(),held=[],blockedKeys=new Set(),axes=[],mode,menuAt=0
  function freeze(){
-  pressed.clear()
+  upSince=null;pressed.clear()
+  // Nach der Vorschau erst erneut lenken, wenn beide Sticks wieder mittig sind.
+  axesLocked=axesLocked||axes.some(Boolean);axes=[]
   held.forEach((v,n)=>{if(v)blockedKeys.add(n)})
   held=[]
  }
@@ -112,13 +115,18 @@ export function leitstand(state,pause,resume,dialog,emit,options){
   }catch{return}
   const s=state()
   if(origin!==null&&pad?.index!==origin){
-   prior=[];pressed.clear();held=[];axes=[];blockedKeys.clear();origin=null
+   prior=[];pressed.clear();held=[];axes=[];axesLocked=true;blockedKeys.clear();origin=null
+   if(s.mode==='montage')montage.command('back',true)
    if(playing(s))pause()
   }
   if(!pad)return
-  origin=pad.index;axes=Array.from(pad.axes,padAxis)
+  const connected=origin===null
+  origin=pad.index
   const buttons=Array.from(pad.buttons,b=>!!b.pressed||b.value>.43)
+  if(connected&&buttons[7])blockedKeys.add(7)
   if(mode!==s.mode){freeze();mode=s.mode}
+  axes=Array.from(pad.axes,padAxis)
+  if(axesLocked){axesLocked=axes.some(Boolean);axes=[]}
   buttons.forEach((v,n)=>{if(!v)blockedKeys.delete(n)})
   held=buttons.map((v,n)=>v&&!blockedKeys.has(n))
   const edge=n=>held[n]&&!prior[n]
@@ -126,7 +134,11 @@ export function leitstand(state,pause,resume,dialog,emit,options){
   let dir=up?-2:down?2:left?-1:right?1:0
   if(!dir&&now>menuAt)dir=Math.abs(axes[1])>.55?Math.sign(axes[1])*2:Math.abs(axes[0])>.55?Math.sign(axes[0]):0
   if(dir)menuAt=now+204
-  if(radio.open){
+  if(s.mode==='montage'){
+   if(edge(0))montage.command('ok')
+   else if(edge(1)||edge(9))montage.command('back')
+   else if(dir)montage.command(dir)
+  }else if(radio.open){
    if(Math.hypot(axes[2],axes[3])>.6)highlight(Math.round(Math.atan2(axes[2],-axes[3])*commands.length/(Math.PI*2)))
    else if(dir)highlight(index+Math.sign(dir))
    if(edge(0))close(true)
@@ -134,7 +146,19 @@ export function leitstand(state,pause,resume,dialog,emit,options){
   }else if(playing(s)){
    if(edge(9))pause()
    else if(edge(8)&&s.mode==='play')open()
-   else buttons.forEach((_,n)=>{if(edge(n))pressed.add(n)})
+   else{
+    if(s.mode==='play'){
+     if(up){
+      if(held[6])pressed.add('guide')
+      else upSince=now
+     }
+     if(upSince!=null){
+      if(!held[12]){pressed.add('inspect');upSince=null}
+      else if(now-upSince>=380){pressed.add('umbau');upSince=null}
+     }
+    }
+    buttons.forEach((_,n)=>{if(edge(n)&&(n!==12||s.mode!=='play'))pressed.add(n)})
+   }
   }else if(['ending','finale'].includes(s.mode)){
    if(edge(0)||edge(9))$('skip').click()
   }else if(s.mode!=='dead'&&(dir||edge(0)||edge(1)||edge(9))){
@@ -160,9 +184,12 @@ export function leitstand(state,pause,resume,dialog,emit,options){
    pressed.clear();return i
   }
   const turn=3.34*dt*((i.aim||v[6])?options.aimSensitivity??options.sensitivity:options.sensitivity)/Math.sqrt(zoom(s.w))
-  i.z=(i.z||0)-y;i.dx=(i.dx||0)+(axes[2]||0)*turn
-  i.dy=(i.dy||0)+(axes[3]||0)*turn*(options.invert?.76:-.76)
-  for(const [button,name] of [[0,'use'],[1,'crouch'],[2,'reload'],[4,'jump'],[5,'alt'],[7,'pressed'],[11,'melee'],[12,v[6]?'guide':'inspect'],[13,'grenade']])if(once(button))i[name]=true
+  const dx=i.inputLocked?0:(axes[2]||0)*turn,dy=i.inputLocked?0:(axes[3]||0)*turn*(options.invert?.76:-.76)
+  if(i.diagnose){i.padX=dx;i.padY=dy}
+  i.z=(i.z||0)-y;i.dx=(i.dx||0)+dx
+  i.dy=(i.dy||0)+dy
+  for(const [button,name] of [[0,'use'],[1,'crouch'],[2,'reload'],[4,'jump'],[5,'alt'],[7,'pressed'],[11,'melee'],[13,'grenade']])if(once(button))i[name]=true
+  for(const k of ['guide','inspect','umbau'])if(once(k))i[k]=true
   if(v[6]){i.aim=true;i.assist=options.assist}
   if(v[7])i.fire=true
   if(v[0])i.hold=true
@@ -172,10 +199,7 @@ export function leitstand(state,pause,resume,dialog,emit,options){
    if(once(14))i.cycleFocus=true
    else i.slowPress=true
   }
-  if(once(3)){
-   const list=weaponChoices(s),k=list.findIndex(g=>g.id===current(s.w).id)
-   if(list.length)i.slot=list[(k+1)%list.length].slot
-  }
+  if(once(3))i.slot=nextWeapon(s,1)
   pressed.clear();return i
  }
  return {poll,merge,freeze}

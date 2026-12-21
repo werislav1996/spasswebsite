@@ -152,9 +152,6 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #layoutBar .row{border:0;padding:4px 0 0;gap:3px}
 #layoutBar button{font-size:17px;padding:6px 10px;background:var(--ink);color:var(--paper)}
 #dragHint{display:block;font:700 14px Text}
-#puzzle.lifting{background:transparent;place-content:end center;padding-bottom:6vh}
-.lifting #negative{display:none}
-.lifting .puzzleLine{width:min(94vw,680px);background:linear-gradient(90deg,#066058 var(--hoist),#121315 0);color:white}
 @media(max-width:520px){
  #chapters{grid-template-columns:1fr}#archive label{font-size:14px}
  #missions .missionRow{grid-template-columns:1fr}#missions .carry{flex-direction:row;gap:12px}
@@ -384,3 +381,36 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 .touch #bubble.ruf b{font:700 12px/1.2 Text}
 @media(orientation:landscape) and (max-height:500px){.touch #bubble{left:44%;bottom:3%;max-width:34vw}.touch:has(#touch.mirrored) #bubble{left:56%}}
 .testwahl{display:flex;gap:4px;flex-wrap:wrap}.testwahl button{font-size:15px;flex:1}.testwahl [aria-pressed=true]{background:var(--mint);color:var(--ink)}
+
+#dragMouse{pointer-events:auto;position:absolute;bottom:calc(var(--safe) + 5.2em);left:50%;transform:translateX(-50%);z-index:4;background:var(--mint);color:var(--ink);font-size:clamp(12px,1.3vw,16px);max-width:80vw}
+#game.touch #dragMouse{display:none}
+#dragPref{margin:.62em 0;font-size:17px}
+#dragPref[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+
+#game #choices.kanzel{top:40%}
+
+#trainingChoice{display:flex;gap:8px;flex-wrap:wrap;border-block:2px solid var(--ink);padding-block:9px}
+#trainingChoice button{flex:1 1 128px;font-size:clamp(17px,2.7vh,23px);padding:.44em .35em}
+#trainingDamage[aria-pressed=true]{box-shadow:inset 0 -4px var(--mint)}
+@media(max-height:500px){
+ #escape:has(#trainingChoice:not([hidden])){width:min(660px,94vw);grid-template-columns:1fr 1fr;gap:6px;padding:12px}
+ #escape:has(#trainingChoice:not([hidden]))>:is(h2,small,p,#trainingChoice){grid-column:1/-1;margin:0}
+ #escape:has(#trainingChoice:not([hidden])) button{font-size:17px;padding:7px}
+ #escape:has(#trainingChoice:not([hidden])) h2{font-size:27px}
+}
+
+/* Am stillen Blatt und in Zeitprüfungen gibt es keinen gegnerischen Schaden.
+   Im Hochformat bleibt die ganze Breite für den Vergleich der Schussbilder. */
+.touch:is(.papierProbe,.zeitpruefung) :is(#health,#alarm){display:none}
+.touch.papierProbe #armament{top:var(--safe);right:calc(var(--safe) + 49px);max-width:calc(100vw - 217px)}
+.touch.papierProbe #ammo{font-size:20px}
+.touch.papierProbe #ammo .zubehoer{display:none}
+.touch.zeitpruefung #goal{max-width:calc(100vw - 94px)}
+@media(max-width:450px){
+ .touch.papierProbe #ammo small{display:none}
+ .touch.papierProbe #ammo{font-size:18px;white-space:nowrap;padding:8px 5px}
+ .touch.zeitpruefung #goal{font-size:14px}
+}
+@media(max-width:710px) and (orientation:landscape){
+ .touch:has(#radio7[hidden]) #hint{top:var(--safe);max-width:44vw}
+}

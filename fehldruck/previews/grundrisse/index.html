@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#193b3c">
+<title>Werkpläne · FEHLDRUCK</title>
+<style>
+@font-face{font-family:Block;src:url(../../../assets/fonts/barlow-condensed-800.woff2)}
+@font-face{font-family:Text;src:url(../../../assets/fonts/dm-sans.woff2)}
+:root{--paper:#f5f1e3;--ink:#142323;--petrol:#174441;--red:#b4211c;--grid:#1029212a;background:var(--paper);color:var(--ink);font:16px/1.5 Text,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1600px;padding:clamp(15px,3.6vw,60px);background-image:radial-gradient(#574c3212 .62px,transparent .76px);background-size:4px 4px}
+h1,h2,h3,button,select{font:1.25rem/1.03 Block,Impact,sans-serif;text-transform:uppercase;margin:0}
+h1{font-size:clamp(3.7rem,7.9vw,7rem);line-height:.92;letter-spacing:-.024em}
+h2{font-size:clamp(1.9rem,3.3vw,3.1rem)}
+h3{font-size:1.5rem}
+p{margin:.55em 0 0}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #cf6900;outline-offset:3px}
+header,nav,.zeile,.titel,figcaption,footer,.optionen{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+header,.serie,figcaption,.meter,footer,th{font:700 .84rem/1.2 Consolas,'Courier New',monospace;text-transform:uppercase;letter-spacing:.035em}
+header{border-block:5px solid var(--ink);border-bottom-width:1px;padding:.6rem 0}
+header span{margin-right:auto}
+.titel{padding:1.4rem 0;align-items:flex-end;gap:1.2rem}
+.serie{color:var(--red);display:block;margin:0 0 .4rem}
+#ort{min-width:min(100%,15rem);font-size:1.4rem;background:#fffdfa}
+nav{border-block:2px solid var(--ink);padding:.6rem 0}
+button,select{background:none;border:1.5px solid var(--ink);padding:.48rem .8rem;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{color:var(--paper);background:var(--petrol)}
+button:hover,select:hover{box-shadow:0 0 0 2px var(--ink)}
+.fragen,.paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.2vw,21px)}
+.optionen{justify-content:flex-start;gap:.5rem 1.15rem;margin:1rem 0}
+.optionen label{cursor:pointer;font-size:.9rem}
+input{vertical-align:middle;margin:0 .35rem 0 0;accent-color:var(--farbe);height:1rem;width:1rem}
+#stock,#profil{display:flex;gap:.35rem;flex-wrap:wrap}
+figure{margin:0;min-width:0}
+figcaption{border-bottom:2px solid var(--ink);padding:.5rem 0;min-height:2.5rem}
+figcaption b{color:var(--red)}
+canvas{display:block;background:#e6e4d7;width:100%;height:auto;cursor:crosshair;aspect-ratio:6/5}
+.meter{background:var(--petrol);color:white;display:block;padding:.55rem .72rem;font-size:.8rem;min-height:2.2rem}
+#mass{font-size:1.08rem;font-weight:700}
+#legende{display:flex;flex-wrap:wrap;gap:.45rem 1.4rem;margin:1rem 0;font-size:.86rem}
+#legende span{display:flex;align-items:center;gap:.45rem}
+i{display:inline-block;width:1em;height:1em;background:var(--farbe);border:1px solid #17242133}
+.alltag{display:grid;gap:.35rem;grid-template-columns:1fr 1fr;margin-bottom:1.35rem}
+.alltag label{padding:.33rem;font-size:.88rem;cursor:pointer}
+.alltag label span{font-weight:700;color:var(--farbe)}
+.alltag input:checked+span{text-decoration:underline;text-underline-offset:3px}
+.fragen{border-top:1px solid var(--ink);padding-top:1rem;margin-bottom:1.5rem}
+.fragen p{max-width:68ch;font-size:.95rem}
+.zeile{border-top:4px solid var(--ink);padding:1.3rem 0 .7rem}
+#fotos a{display:block}
+img{display:block;max-width:100%;height:auto;width:100%;background:var(--ink)}
+#fotos .meter{font-size:.75rem;letter-spacing:.01em;text-transform:none}
+#fotos{row-gap:1.5rem}
+table{border-collapse:collapse;width:100%;font-size:.94rem;white-space:nowrap}
+th,td{padding:.6rem .75rem;border-bottom:1px solid var(--grid);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:var(--ink);color:var(--paper)}
+.scroll{overflow:auto;margin-top:.75rem}
+summary{cursor:pointer;font-weight:700}
+details,footer{padding-top:1.15rem;margin-top:1.35rem;border-top:1px solid var(--ink)}
+details p{max-width:100ch}
+footer{border-top:4px solid var(--ink)}
+[hidden]{display:none!important}
+@media(max-width:740px){.paar,.fragen,.alltag{grid-template-columns:1fr}header span{display:none}header,.serie,footer,figcaption{font-size:.77rem}select{width:100%}#stock button{font-size:1.1rem}#mass{font-size:.95rem}header{border-top-width:3px}#ort{font-size:1.23rem}h1{font-size:3.22rem}p{font-size:.93rem}}
+</style>
+<header><a href="../../index.html">← FehlDruck spielen</a><span>Verlag Morgenrot · Technischer Dienst</span><a href="#bilder" id="zuFotos">Blick ins Spiel ↓</a></header>
+<div class="titel">
+ <div><small class="serie" id="serie">Werkpläne</small><h1 id="titel">Grundrisse</h1></div>
+ <select id="ort" aria-label="Schauplatz"></select>
+</div>
+<noscript>Für die Pläne und Vergleichsbilder JavaScript zulassen.</noscript>
+<main>
+<nav aria-label="Geschoss"><div id="stock"></div><div id="mass" aria-live="polite"></div></nav>
+<div class="optionen">
+ <label style="--farbe:#a8201d"><input type="checkbox" id="direkt" checked>Direkter Weg</label>
+ <label style="--farbe:#0061ae"><input type="checkbox" id="zweiter" checked>Zweiter Weg</label>
+ <label style="--farbe:#754184"><input type="checkbox" id="wache">Posten und Runden</label>
+ <label style="--farbe:#d48d00"><input type="checkbox" id="fenster" checked>Glasflächen</label>
+ <label style="--farbe:#123b3b"><input type="checkbox" id="ziele" checked>Bedienorte</label>
+</div>
+<div class="paar" id="plaene"></div>
+<div id="legende"><span><i style="--farbe:#fffdf3"></i>Begehbar</span><span><i style="--farbe:#b0e1cd"></i>Hinzugekommen</span><span><i style="--farbe:#f8c3ab"></i>Entfallen</span><span><i style="--farbe:#d0d0c6"></i>Ausserhalb der Wege</span><span>▲ Start &nbsp; ◆ Bedienort &nbsp; ↑ Norden</span></div>
+<div id="betriebswege" class="alltag" role="group" aria-label="Arbeitswege und Lichteinfall im Umbau"></div>
+<div class="fragen"><section><h3>Nutzung</h3><p id="alltag"></p></section><section><h3>Zweiter Weg</h3><p id="weg"></p></section></div>
+<section id="bilder" hidden><div class="zeile"><h2>Aus Augenhöhe</h2><div id="profil"><button type="button" aria-pressed="true" data-profil="desktop">Desktop</button><button type="button" aria-pressed="false" data-profil="quer">Touch quer</button></div></div><div id="fotos" class="paar"></div></section>
+<section id="zahlen" hidden><div class="zeile"><h2>Messstreifen</h2></div><div class="scroll"><table><thead><tr><th>Standpunkt</th><th>Median / P95 · ms</th><th>Zeichenaufrufe</th><th>4 Schritte · ms</th><th>A* · Suchen / Knoten</th><th>6 Suchen · ms / Knoten</th><th>Heap · MiB</th></tr></thead><tbody></tbody></table></div><p id="geraet"></p></section>
+<details><summary>Wie wurden die Pläne und Bilder geprüft?</summary>
+<p>Links steht die Fassung 18cd5fd, rechts die überarbeitete Karte. Nord liegt oben. Der Massstab beider Zeichnungen ist gleich. Fahre über einen Plan oder tippe ihn an, um Weltkoordinaten und den nächsten Posten zu sehen. Das Raster hat 5 m Abstand.</p>
+<p>Die Wege stammen aus zwei vollständigen Eingabefahrten. An den erreichten Standorten breitet sich die Messung über freie Nachbarzellen im 25-cm-Raster aus. Die Prüfung berücksichtigt die tatsächliche Deckung, Türen, Geländer, Fahrzeuglage und die Höhe jeder Stufe. Gezählt wird die Fläche, auf der Martins Körpermitte im freien Stand Platz hat. Eine Treppe zählt im Grundriss am unteren Ende. Die gezeichneten Runden folgen den geplanten Haltepunkten der Wachen. Ihre tatsächlichen Wege können bei Alarm oder Hindernissen davon abweichen.</p>
+<p>Bei den Stationen unter dem Plan lässt sich ein Weg aus dem Arbeitsalltag oder der Lichteinfall einblenden. Die Entwurfswege folgen dem vereinten Standbereich auf dem jeweiligen Geschoss. Vor Ort können bewegliche Hindernisse den Weg zeitweise versperren.</p>
+<p>Die farbigen Flächen vergleichen gleiche Weltkoordinaten. Die Pläne vereinen mehrere Zeitpunkte und alternative Freigaben. Sie zeigen, was von den gemessenen Orten aus erreichbar ist. Ein verpasster Wagen, ein geschlossenes Tor oder ein bereits getrenntes Zugteil kann den aktuellen Weg verändern. Für einen direkten Sichtvergleich das Bild öffnen. Die Kamera beginnt jeweils auf derselben Augenhöhe von 1,65 m über dem Boden. Die Messung und die vollständigen Spielwege laufen getrennt.</p>
+</details>
+</main>
+<footer><a href="../../GRUNDRISSE.md">Prüfprotokoll</a><span>Werkpläne · 21.12.2026</span><a href="#oben" id="obenLink">Zum Anfang ↑</a></footer>
+<script type="module" src="plan.js"></script>
+</html>

@@ -1,17 +1,22 @@
+import {naechste} from './streuung.js'
+import {fadenkreuz,vergleich} from './zielbild.js'
 import {book,mastered} from './bilanz.js'
-import {displayPoint,rounds,compatible,receipt} from './beute.js'
+import {slotNumber} from './ausruestung.js'
+import {karte,reihe} from './trageplan.js'
+import {ausgaben,ausgabeort,displayPoint,rounds,compatible,receipt} from './beute.js'
 import {desks,optionsAt,offered} from './story.js'
 import {noiseCue,floorGain} from './soundscape.js'
 import {fittings,darkAt} from './revier.js'
 import {editions} from './extras.js'
 import {deployed} from './dienst.js'
+import {trainingsplatz} from './trainingsart.js'
 import {FOKUS,focusLeft,focusAllowed,focusReady,focusGain} from './fokus.js'
 import {pending,assignmentPoint} from './assignments.js'
 import {documents} from './spuren.js'
 import {focus,objective,available,names,itemPosition} from './mission.js'
 import {spots} from './layout.js'
 import {point,eyes,dist,angle,face,clear,clamp} from './space.js'
-import {current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
+import {reserveOf,loadName,current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
 import {lines,spokenLines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
@@ -24,8 +29,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(markup.get(id)===html)return
   markup.set(id,html);$(id).innerHTML=html
  }
- let slips=[],paperDown=false,ammoUntil=0,dialog=[],until=0,hintAt=0,words=[],pageAt=-1,shotAt=-1
- function reset(){slips=[];paperDown=false;$('cyclePrompt').hidden=true;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;words=[];pageAt=shotAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
+ let slips=[],paperDown=false,ammoUntil=0,dialog=[],until=0,hintAt=0,words=[],pageAt=-1
+ function reset(){slips=[];paperDown=false;$('cyclePrompt').hidden=true;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;words=[];pageAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
  function event(s,e){
   const now=s.uiTime??s.t
   if(e.type==='unlock'){
@@ -55,7 +60,6 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     dialog.push({name,text,pos:e.pos,actor,ambient:e.ambient})
    }
   }
-  if(e.type==='shot')shotAt=s.t
  }
  function bubble(s,mobile){
   const b=$('bubble')
@@ -103,18 +107,13 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   document.querySelector('.puzzleLine').hidden=!!s.conversation
   if(s.conversation){
    $('negative').hidden=true
-   $('puzzle').classList.remove('lifting')
    interview(s);return
   }
   $('negative').hidden=false
   document.querySelector('.puzzleLine span').textContent=table?'Maske nach rechts ziehen · D / →':'Bis zur roten Marke drehen · D / →'
   $('cancel').textContent=table&&s.flags.proof?'Zurück':'Abbrechen'
   $('hold').hidden=table&&!!s.flags.proof
-  $('puzzle').classList.toggle('lifting',s.mode==='crane')
-  if(s.mode==='crane'){
-   document.querySelector('.puzzleLine span').textContent=(s.hoist<.24?'ANHEBEN ':s.hoist>.76?'ABSENKEN ':'SCHWENKEN ')+Math.round(s.hoist*100)+' % · A / D'
-   $('puzzle').style.setProperty('--hoist',s.hoist*100+'%')
-  }else if(s.reading){
+  if(s.reading){
    $('cancel').textContent='Zurück';$('hold').hidden=true
    document.querySelector('.puzzleLine span').textContent=s.reading==='archiv'?
     'Korrektor auf Band · «'+lines.tape[0][1]+'»':'F / Esc · Schliessen'
@@ -162,6 +161,16 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
   c.setTransform(dpi,0,0,dpi,0,0);c.clearRect(0,0,w,h)
   const {p,t,flags:f}=s,gun=current(s.w),[goal,target]=objective(s),a=eyes(p)
+  // Der Nebel folgt der tatsächlichen Exposition. Bei reduzierten Blitzen
+  // dämpft ein dunkler Schleier die Sicht, ohne einen weissen Blitz.
+  if(!s.papier&&(p.flashUntil>t||p.gasUntil>t)){
+   const blinded=p.flashUntil>t
+   c.save()
+   c.fillStyle=blinded?(opt.flash?'#242830':'#fff6db'):'#8d9b46'
+   c.globalAlpha=blinded?clamp((p.flashUntil-t)*.89)*.88:clamp((p.gasUntil-t)*2.9)*.44
+   c.fillRect(0,0,w,h)
+   c.restore()
+  }
   const project=b=>{const v=projected.set(b.x,b.y,b.z).project(camera);return {x:(v.x+1)*mid,y:(1-v.y)*cy,visible:v.z<=1&&v.z>=-1&&Math.abs(v.x)<1&&Math.abs(v.y)<1}}
   function text(str,x,y,size,col=white,rot=0){
    c.save();c.translate(x,y);c.rotate(rot);c.font=size+'px Block';c.textAlign='center';c.lineJoin='round';c.strokeStyle=ink;c.fillStyle=col;c.lineWidth=4;c.strokeText(str,0,0);c.fillText(str,0,0);c.restore()
@@ -182,17 +191,31 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   $('death').hidden=s.mode!=='dead'
   $('puzzle').hidden=true
-  if(['lock','table','crane'].includes(s.mode))evidence(s)
+  if(['lock','table'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
-  label($('goal').firstElementChild,map?map.sections[s.stage-1]:(s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock))
-  label($('goal').lastElementChild,goal)
+  label($('goal').firstElementChild,map?map.sections[s.stage-1]:(trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock))
+  const papier=s.practice&&!s.drill
+  $('game').classList.toggle('papierProbe',!!s.papier)
+  $('game').classList.toggle('zeitpruefung',!!s.drill)
+  const compare=!s.papier?'Auf Papier vergleichen':!s.papier.vorher&&s.papier.serie.length?'A behalten · B starten':'Papier weglegen'
+  const tip=!s.papier?'Papier antippen':!s.papier.vorher&&s.papier.serie.length?'Blatt B starten':'Papier weglegen'
+  label($('goal').lastElementChild,!papier?goal:mobile?tip:'O · '+compare)
+  $('goal').title=papier?compare:'Weghinweis abrufen'
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
-  update('ammo','<small>'+weaponSpec(s.w,gun).name+(s.w.brace>.65?' · AUFGELEGT':'')+(gun.alt?' • B':'')+({hard:' · HK',soft:' · LS'}[cartridge(s.w,gun)]||'')+'　 G '+s.w.grenades+'</small>'+(gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.id==='dual'?gun.left+' | ':'')+gun.mag+' <span>/ '+gun.reserve+'</span>'))
+  const info=karte(s.w,s.w.slot)
+  const nummer=s.practice?'':reihe.map(j=>'<i class="'+(j===s.w.slot?'aktiv':s.w.slots[j]?'':'leer')+'">'+slotNumber(j)+'</i>').join('')+' '
+  const nextLoad=cartridge(s.w,gun,gun.akimbo?naechste(s)[0]?.hand:undefined),remaining=reserveOf(gun,gun.selected??'normal')
+  const art=gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
+  const kammer=gun.id==='sechser'?' · K'+(gun.chamber+1):''
+  update('ammo','<small>'+nummer+info.name+(s.w.brace>.65?' · AUFGELEGT':'')+(gun.alt?' • B':'')+art+kammer+'　 G '+s.w.grenades+'</small>'+
+   (gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.akimbo?'<em>L</em> '+gun.left+' | <em>R</em> ':'')+gun.mag+(gun.id==='flamer'?' T':'')+' <span>/ '+remaining+'</span>')+
+   (info.info?'<small class="zubehoer">'+info.info+'</small>':''))
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s)
+  $('choices').classList.toggle('kanzel',currentFocus?.key==='crane')
   const picker=$('cyclePrompt')
   picker.hidden=!(currentFocus?.count>1&&s.mode==='play'&&!s.pose&&$('weaponWheel').hidden)
   if(!picker.hidden)label(picker, (mobile?'↻  ':'X   ')+currentFocus.index+' / '+currentFocus.count)
@@ -200,7 +223,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(currentFocus||s.held)label($('prompt'),(mobile?'': 'F   ')+(currentFocus?.text||'Ablegen'))
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
   document.querySelector('[data-key=use]').hidden=!currentFocus&&!s.held&&s.pose?.id!=='plate'
-  $('hint').hidden=(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
+  $('hint').hidden=!!s.papier||(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
   bubble(s,mobile)
   if(mobile){
    const touch=$('touch')
@@ -213,7 +236,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    text((Math.abs(a)>2.44?'↓':a<-.52?'◀':a>.52?'▶':'↑')+' GRANATE',mid,cy+Math.min(82,h*.158),mobile?15:20,'#ffcb6d')
   }
   if(s.conversation)$('bubble').hidden=true
-  const cinema=s.mode==='ending'||s.mode==='finale'
+  const cinema=s.mode==='ending'||s.mode==='finale'||s.mode==='crane'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play')return
   if(currentFocus?.key==='call'||f.call)paperDown=true
@@ -223,15 +246,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(f.shot&&t<2.22)text('PAK',mid+width*.29,h*.32,44,red,-.2)
    return
   }
-  const view=weaponView(s.w),optic=current(view).id
-  if(optic==='bow'||optic==='rifle'){
-   if(view.aim>.85){
-    const r=Math.min(w,h)*.423
-    c.beginPath();c.rect(0,0,w,h);c.arc(mid,cy,r,0,Math.PI*2,true);c.fillStyle='#08090be8';c.fill()
-    c.strokeStyle='#0b090a';c.lineWidth=2
-    for(const i of [-1,1]){c.beginPath();c.moveTo(mid+i*4,cy);c.lineTo(mid+i*r,cy);c.moveTo(mid,cy+i*4);c.lineTo(mid,cy+i*r);c.stroke()}
-   }
-  }
+  const view=weaponView(s.w)
   if(s.crew?.clueUntil>t&&view.aim<.75)marker(s.crew.clue,true,'TED · '+Math.round(dist(s.crew.clue,p))+' m')
   if(s.crew?.scoutUntil>t)for(const e of s.enemies){
    if(e.hp<=0||e.drillAbsent||e.onCall||e.resigned||e.escaped||!deployed(s,e)||dist(e,p)>24)continue
@@ -259,6 +274,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(map?.secret&&!f.secret&&view.aim<.5){
    const q=point(map.secret)
    if(dist(p,q)<4&&clear(s,a,q,.18))marker(q,false,'Sonderdruck')
+  }
+  if(map&&view.aim<.5)for(const id of Object.keys(ausgaben[s.op]||{})){
+   const b=ausgabeort(s,id)
+   if(s.items[id]&&dist(p,b)<7&&clear(s,a,b,.1))marker(b,false,weaponSpec(s.w,s.items[id]).name)
   }
   if(map&&s.items.bonus5&&view.aim<.5){
    const b=displayPoint(s)
@@ -309,43 +328,49 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   for(const u of words){const q=project(u.pos);if(q.visible)text(u.word,q.x,q.y-24*(t-u.born),19,white,-.18)}
   c.save();c.translate(mid,cy)
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
-  if(t-s.hit<.175)c.rotate(.79)
-  const gap=5+8*clamp(1-(t-shotAt)*6)+p.speed*.53
-  const reticle=!s.w.inspect&&!s.rules?.includes('visier')
-  if(reticle&&(view.aim<.8||t-s.hit<.175))for(let i=0;i<4;i++){
-   c.fillStyle=ink;c.fillRect(-2,gap-1,4,9);c.fillStyle=t-s.hit<.175?'#ff4135':white;c.fillRect(-1,gap,2,7);c.rotate(1.570796)
+  const reticle=!s.w.inspect&&!s.rules?.includes('visier')&&!s.papier
+  if(reticle)fadenkreuz(c,s,camera,h,view.aim)
+  if(reticle&&t-s.hit<.175){
+   c.save();c.rotate(Math.PI/4)
+   for(let i=0;i<4;i++){
+    c.fillStyle=ink;c.fillRect(-2,8,4,8);c.fillStyle='#ff4135';c.fillRect(-1,9,2,6);c.rotate(Math.PI/2)
+   }
+   c.restore()
   }
-  if(reticle){c.fillStyle=red;c.fillRect(-1.3,-1.3,2.6,2.6)}
   if(s.w.reload){c.strokeStyle=mint;c.lineWidth=3;c.beginPath();c.arc(0,0,24,-1.57,-1.57+6.28*clamp((t-s.w.reload.start)/s.w.reload.duration));c.stroke()}
   c.restore()
   if(s.w.inspect){
    const u=(s.t-s.w.inspect.start)/s.w.inspect.duration
    if(u>.18&&u<.83){
     const cap=weaponSpec(s.w,gun).cap
-    const count=gun.id==='dual'?gun.left+' | '+gun.mag:gun.mag+' / '+cap
-    const stamp=mastered(book,gun.id),title=gun.id==='bar'?'SCHLAGZEILE':(gun.id==='bow'?'BOLZEN':gun.id==='revolver'?'TROMMEL':'MAGAZIN')+'  '+count
+    const count=gun.akimbo?gun.left+' | '+gun.mag:gun.mag+' / '+cap
+    const stamp=mastered(book,gun.id),title=gun.id==='bar'?'SCHLAGZEILE':(gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':gun.id==='revolver'||gun.id==='sechser'?'TROMMEL':'MAGAZIN')+'  '+count
     text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
     // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
     if(gun.id!=='bar'){
-     const rows=gun.id==='dual'?[gun.left,gun.mag]:[gun.mag],load=cartridge(s.w,gun)
+     const rows=gun.akimbo?[gun.left,gun.mag]:[gun.mag],load=nextLoad
      const cells=Math.min(cap,20),bands=Math.ceil(cap/cells),pitch=Math.min(12,w*.52/cells)
+     const farben={soft:mint,hard:'#f38155',fire:'#ff663c',dragon:'#ff924c',explosive:'#ff5757',gas:'#a4de67',flash:white,slug:'#a1d7fc'}
      const bw=cells*pitch,by=h*.272+8
      c.fillStyle=ink;c.fillRect(mid-bw/2-6,by-3,bw+12,bands*rows.length*9+5)
      rows.forEach((used,i)=>{
       for(let j=0;j<cap;j++){
        const x=mid-bw/2+(j%cells)*pitch,y=by+9*(Math.floor(j/cells)+i*bands)
-       c.fillStyle=j<used?(load==='soft'?mint:load==='hard'?'#f38155':'#ffce71'):'#504f4e'
+       const sorte=gun.chamberLoads?.[j]??(gun.akimbo&&!i?gun.leftRounds:gun.rounds)?.[j]??'normal'
+       c.fillStyle=(gun.id==='sechser'?gun.chambers[j]==='live':j<used)?(farben[sorte]??'#ffce71'):'#504f4e'
        c.fillRect(x,y,pitch-2,6)
+       if(gun.id==='sechser'&&gun.chamber===j){c.fillStyle=white;c.fillRect(x,y-3,pitch-2,2)}
       }
      })
-     if(takesLoad(gun.id))text(loads[load][0].toUpperCase(),mid,by+bands*rows.length*9+16,15,white)
+     if(takesLoad(gun.id))text(loadName(gun.id,load).toUpperCase(),mid,by+bands*rows.length*9+16,15,white)
     }
    }
   }else if(map&&!currentFocus&&$('hint').hidden&&!s.reporting&&s.alert<2){
    const cue=noiseCue(s,p)||(darkAt(s,p)?'IM SCHATTEN':floorGain(s,p)>1.1&&p.speed>.5?'MARMOR · SCHRITTE HALLEN':'')
    if(cue)text(cue,mid,Math.max(36,h*.114),Math.min(18,w*.035),mint)
   }
-  if(s.practice&&!s.drill&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text(weaponSpec(s.w,gun).hint,mid,h*.27,Math.min(21,w*.037),white)
+  if(s.papier&&!s.w.inspect&&$('weaponWheel').hidden)vergleich(c,s,w,h,mobile,opt.leftHanded)
+  else if(s.practice&&!s.drill&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text(weaponSpec(s.w,gun).hint,mid,h*.27,Math.min(21,w*.037),white)
   if(f.crushed&&t-s.victoryAt<1.42){
    const d=t-s.victoryAt
    const u=clamp((d-.085)/.49),leave=clamp((d-1.06)/.36)

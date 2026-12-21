@@ -1,5 +1,7 @@
 # FEHLDRUCK · Vom Glaslift bis zum Dachsender
 
+> Die folgenden Zeiten, Aufnahmen und Abschnittswerte dokumentieren das Gameplay-Update bis `19b7547`. Für die überarbeiteten Schauplätze gelten der [Wachdienstbericht](WACHDIENST.md), die [Mausprobe](MAUS.md) und die [Vergleichsgalerie](previews/wachdienst/index.html).
+
 Stand 21. Dezember 2026 · [Spiel öffnen](index.html) · [Lokaler Erstspieltest](index.html?spieltest=1) · [Messdaten je Abschnitt](tests/Abschnitte.csv)
 
 **Für die erste Runde** im Menü «Sondereinsätze» das Hochhaus wählen. Auf 19 am Glaslift die 20 anfordern und unterwegs nachladen. Nach dem Aufsetzen des Schilds schlagen zwei Schüsse in den Türrahmen. Links oder rechts hinter einen Kopierer laufen. Links neben dem Kopierer zum Raum hin drehen, quer zum Westfenster ansetzen und durch die breite Scheibe hechten. Hinter dem Tisch auf die Schritte aus dem Nebenraum hören. Der Durchgang bleibt auch auf dem Rückweg offen. Ohne Sprung führt der Seitenflur zu den Dachtreppen. Am Mast schaltet Martin Laras echtes Interview auf die Lautsprecher.
@@ -56,8 +58,8 @@ Der Sportgriff zieht 6 ms ab, das Gewicht addiert 7 ms. Ziehen, Mechanik und Ans
 - **Rutschen** erfordert Bodenkontakt und mindestens 4,6 m/s im Sprint. Über 0,60 Weltsekunden sinkt das Tempo von höchstens 5,82 auf 1,54 m/s. Der Spieler kann leicht lenken.
 - **Hechtsprung** erfordert mindestens 0,72 Seiteneingabe und höchstens 0,48 in Laufrichtung. Vier Meter in 0,68 Weltsekunden mit 0,66 m Scheitelhöhe über dem Ausgangspunkt. Der Körper hat 0,32 m Radius. Vor dem Start werden 50 Punkte geprüft, unterwegs nochmals die tatsächlichen Kontakte pro Schritt. Nur gekennzeichnete Glasfelder brechen beim Kontakt. Eine Wache, die nachträglich in die Bahn läuft, kann den Sprung vor der Scheibe stoppen. Ziele bleiben im Flug anvisierbar und Martin bleibt verwundbar.
 - **Landung** führt bei beiden Manövern in die Hocke mit 0,34 Weltsekunden Erholung. Eine niedrige Decke verhindert das Aufstehen. Das normale Übersteigen prüft auch Zwischenpositionen. Türen, Landung, Glaskontakt und Zusammenstoss mit einer ungeschützten Wache machen unterschiedlich viel Lärm.
-- **Fokus** beginnt und endet manuell. Start und Obergrenze 200, Kosten 100 für bis zu drei aktive Echtzeitsekunden bei Faktor 0,4. Ein eigener Abschuss bringt 25, ein direkter tödlicher Kopfabschluss mit Kugel oder Pfeil insgesamt 50. Keine Verlängerung, passive Erholung oder Punkte für K. o., Aufgabe oder Schildbruch. Ein blockierter Sprung verbraucht bei gleichzeitiger Betätigung keine Ladung. Der Sprung selbst ist kostenlos. Nach Wiederaufnahme gilt Normalzeit mit dem gespeicherten Vorrat einschliesslich null. [Regeln und Grenzfälle](FOKUS.md)
-- **Flug und Treffer** nutzen bei Falke, Locher und Nietwerk die durchflogene Strecke mit 52, 69 und 45 m/s. Nach dünnem Glas bleiben 84 Prozent Schaden. Der erste getroffene Gegner beendet den Flug. Reguläre Schusswaffen und gewöhnliches Gegenfeuer prüfen beim Abzug. Im Fokus bleibt hier die Reaktionszeit vor dem Schuss entscheidend.
+- **Fokus** beginnt und endet manuell. Start und Obergrenze 200, Kosten 100 für bis zu drei aktive Echtzeitsekunden. Die Welt und gegnerische Kugeln laufen mit Faktor 0,40, Martin mit 0,85 und seine Geschosse mit 1,00. Ein eigener Abschuss bringt 25, ein direkter tödlicher Kopfabschluss mit Kugel oder Pfeil insgesamt 50. Keine Verlängerung, passive Erholung oder Punkte für K. o., Aufgabe oder Schildbruch. Ein blockierter Sprung verbraucht bei gleichzeitiger Betätigung keine Ladung. Der Sprung selbst ist kostenlos. Nach Wiederaufnahme gilt Normalzeit mit dem gespeicherten Vorrat einschliesslich null. [Regeln und Grenzfälle](FOKUS.md)
+- **Flug und Treffer** nutzen bei Falke, Locher und Nietwerk die durchflogene Strecke mit 52, 69 und 45 m/s. Nach dünnem Glas bleiben 84 Prozent Schaden. Der erste getroffene Gegner beendet den Flug. Im Normalspiel entscheiden gewöhnliche Kugeln und Schrot sofort. Im Fokus entscheidet der erste Kontakt auf dem Flugweg. Ein rechtzeitiger Schritt nach dem Mündungsfeuer rettet Martin. [Vergleich beider Verläufe](previews/arsenal/index.html)
 
 ## Räume, Werksschutz und Folgen
 
@@ -71,7 +73,7 @@ Der Glasbruch öffnet die Sicht-, Schuss- und Laufwege im selben Schritt. Tragen
 | --- | --- |
 | Hochhaus | Loge, Technik oder Teppich, beide Treppen zum Archiv. Die beschädigte Treppe endet auf 19. Auf 20 kann Martin am Schild vorbei, hinter die Kopierer oder durch das Westfenster. Notlicht, alarmabhängige Reserve, zwei Dachtreppen und Stellungswechsel am Mast. |
 | Tramdepot | Von Grube oder Steg zur Neun. Früh bremsen oder zum Stellwerk. Später führen die verbundenen Wagen zum Fahrhebel. Nach verpasstem Einstieg bleibt der Halt am Hardturm erreichbar. Beide Endorte haben ein Schlussbild. |
-| Güterhafen | Das schwingende Joch öffnet Schusslinien beim Ablegen. Beide Rampen führen zum Kran für die Druckplatten, dann zum Beiboot. |
+| Güterhafen | Vom Geräteschuppen oder den Rampen geht es zum Ausleger. Die Paletten fallen auf Tastendruck senkrecht auf den Kai. Die Abkürzung über die Maschine und die Gangway führen zu Dianas Boot. |
 | Posttunnel | Die angekündigte Postbahn kreuzt R 17. In die Nische, über die Galerie oder die Kapsel am Endhalt abfangen. |
 | Banktresor | Das Seitentor früh passieren oder nach dem Torwechsel ausweichen. Lichtschranken sichern den Durchgang, Kunden suchen Deckung. Das Doppelbuch gehört unter die Kamera. |
 | Zürich HB und Seehotel | Einfahrende Züge und Reisende verändern den Weg zum Gepäck. Im Hotel führen Kabel aus 107, Balkon und brechbare Fassade weiter. Laras Zugang spart den lauten Umweg. |
@@ -219,7 +221,7 @@ python -B tests/stress.py --gpu
 | Prüfumgebung | Ergebnis und Grenze |
 | --- | --- |
 | Chrome mit Software-WebGL über SwiftShader | Fokusmatrix mit 108 Kombinationen aus Bildtakt, Fokus, Grafik, Effekten und Comicgewalt. Pause, Fensterwechsel, Mehrfingerbedienung, Einsätze, Wiederaufnahme und Schlussbilder in den drei oben verlinkten Ansichten. |
-| Chrome mit Radeon 740M | Bildzeiten, Neustarts, zweite Kampagne, Handgriffe der 20 Waffen und Abbrüche an den Lademarken. Die Zeitlupenprobe umfasst auch die Übergabe von Magazin und Wurfgegenständen. |
+| Chrome mit Radeon 740M | Bildzeiten, Neustarts, zweite Kampagne, Handgriffe der damals 20 Waffeneinträge und Abbrüche an den Lademarken. Die [aktuelle Abnahme](WAFFEN.md) umfasst 29 Grundmodelle und die Doppel-Korrex. Die Zeitlupenprobe umfasst auch die Übergabe von Magazin und Wurfgegenständen. |
 | Emulierte Eingabe | Zwei unabhängige Touchkontakte für Rutschen und Sprung, Mehrfingereingabe, J, simuliertes Standard-Gamepad mit Trennen, simulierte Ablehnung und Freigabe des Gyroskops samt Wirkung im Visier. |
 | Browserton | 668 Audiopuffer, darunter 236 gesprochene Zeilen. Stereo und Telefon-Mono bestanden. Bei paralleler Rechnerlast verfehlte eine frühe Messung die Reflexionszeit. Die unveränderte Einzelprüfung bestand anschliessend in beiden Mischungen. Verständlichkeit auf Telefonlautsprechern bleibt zu prüfen. |
 

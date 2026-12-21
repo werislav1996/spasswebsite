@@ -2,15 +2,19 @@
 // und die Reihenfolge der Kontrollpunkte prüft separat route.mjs.
 import assert from 'node:assert/strict'
 import {newGame,focus,step} from '../mission.js'
-import {stand,point,eyes,dist,face} from '../space.js'
+import {stand,point,eyes,dist,face,path,angle,clear,vec,wall} from '../space.js'
 import {spots,floorAt} from '../layout.js'
-import {current,GUNS} from '../weapons.js'
+import {current,GUNS,muzzle} from '../weapons.js'
+import {targetSlot,fitsSlot} from '../ausruestung.js'
+import {ausgaben,ausgabeort,displayPoint} from '../beute.js'
+import {restore} from '../save.js'
+import {editions} from '../extras.js'
 
 const stages=[
   'call dual compact bar flare med1 bottle entrance',
   'mp ammo1 bow nail rivet hook roll ladder carbine',
-  'rifle revolver lever paint shield baton power chair ashtray lock extinguisher table plate med2 bottle2',
-  'ted shotgun double lmg air grenades med3 conveyor stop swap ammo2 extinguisher2 ammo3',
+  'rifle revolver lever mp5 shield fern power chair ashtray lock extinguisher table plate med2 bottle2',
+  'ted shotgun double lmg flamer grenades med3 conveyor stop swap ammo2 extinguisher2 ammo3',
   'bundle press start newspaper'
 ]
 const dt=1/120
@@ -80,10 +84,20 @@ for(const [key,location] of Object.entries(spots)){
     const s=setup(key),b=point(location),weapon=s.items[key]?.id
     const level=b.y>5?5:['hook','bow'].includes(key)?1:0
     if(weapon)s.w=carried
+    const vorher=current(s.w),seite=s.w.slots[0],alt=seite.reserve,platz=weapon&&targetSlot(s.w,weapon)
     const from=approach(s,key,b,level)
     if(weapon){
-      assert.equal(current(s.w).id,weapon)
-      assert.equal(s.w.slots[0].id,seen.has('dual')||weapon==='dual'?'dual':'pistol')
+      if(weapon==='dual'){
+        assert.equal(vorher,current(s.w))
+        if(seite.id==='pistol'){
+          assert.equal(seite.reserve,alt+12)
+          assert.equal(s.items.dual.left,0)
+        }else assert.equal(s.items.dual.left,12)
+      }else{
+        assert.equal(current(s.w).id,weapon)
+        assert.equal(s.w.slot,platz)
+      }
+      assert(s.w.slots.every((g,i)=>!g||fitsSlot(g.id,i)))
       assert.ok(s.w.slots.length===3)
       seen.add(weapon);carried=s.w
     }else assert.ok(verify(s,key),'F ohne erwartete Wirkung')
@@ -91,6 +105,77 @@ for(const [key,location] of Object.entries(spots)){
   }catch(e){errors.push([key,e.message])}
 }
 assert.deepEqual(errors,[])
+// Von der regulären Startposition zu allen Ausgaben. Keine Positionssprünge.
+// Die Wachen bleiben am Posten, damit der Lauf nur die Erreichbarkeit misst.
+const stellen={mp5:[48,53],uzi:[11,74],gl:[61,82],sg550:[11,48],akm:[24,74],
+ eagle:[38,81],sechser:[23,53],rotation:[16,67],m82:[53,43],rocket:[24,48],taser:[14,8]}
+for(const [op,orte] of Object.entries(ausgaben))for(const id of Object.keys(orte)){
+ const s=newGame(false,op),{p,w}=s,b=ausgabeort(s,id)
+ for(const e of s.enemies)e.stun=240
+ const [x,z]=stellen[id],y=b.y>5?5:0,q={x,y,z}
+ const weg=path(s,p,q,18000,.33)
+ assert(weg.length&&dist(weg.at(-1),q)<.01&&Math.abs(weg.at(-1).y-y)<.01,id+' Zugang')
+ for(const ziel of weg){
+  let n=0
+  while(dist(p,ziel)>.035){
+   const alt={...p}
+   step(s,{dx:angle(face(p,ziel)-p.yaw),z:1},dt)
+   assert(++n<84&&dist(alt,p)<.036&&Math.abs(p.y-alt.y)<.04,id+' Weg bei '+JSON.stringify(ziel))
+  }
+ }
+ assert(dist(p,q)<.04&&Math.abs(p.y-y)<.03)
+ const v=wall(s,{...b,y:b.y+.65},vec(0,-Math.PI/2),1.2)
+ assert(v.body&&b.y-v.body.high>.09&&b.y-v.body.high<.12,id+' Auflage fehlt')
+ step(s,{dx:angle(face(p,b)-p.yaw),dy:Math.atan2(b.y-eyes(p).y,dist(p,b))-p.pitch},dt)
+ const ziel=focus(s),j=targetSlot(w,id),alt=structuredClone(w.slots[j])
+ assert.equal(ziel?.key,id)
+ assert(ziel.text.includes(GUNS[alt.id].name)&&ziel.text.includes('tauschen'))
+ step(s,{use:true},dt)
+ assert.equal(current(w).id,id)
+ assert.equal(w.slot,j)
+ assert.deepEqual(s.items[id],alt)
+ const kopie=restore(JSON.stringify(s),op)
+ assert(kopie,id+' Erstausgabe nicht ladbar')
+ assert.deepEqual(kopie.w.slots,w.slots)
+ assert.deepEqual(kopie.items,s.items)
+ if(id==='m82'){
+  const post=s.enemies.find(e=>e.slot===24)
+  const ziel=eyes(post)
+  assert(dist(p,ziel)>41)
+  step(s,{dx:angle(face(p,ziel)-p.yaw),dy:Math.atan2(ziel.y-eyes(p).y,dist(p,ziel))-p.pitch},dt)
+  for(let k=0;k<125;k++)step(s,{aim:true},dt)
+  assert.equal(w.aim,1)
+  assert(clear(s,eyes(p),ziel)&&clear(s,muzzle(s),ziel),'Sicht auf Frachter oder Lauf verdeckt')
+ }
+ seen.add(id)
+ console.log(op,id,'ab Start in',s.t.toFixed(2),'s,',weg.length,'Wegpunkte, Tausch und Laden')
+}
+// Auf dem Rollwagen dürfen weder Waffen noch Hinweise am Startpunkt
+// schweben. Nach der Fahrt muss weiterhin die korrekte F-Aktion greifen.
+for(const [op,key,id] of [['server','bonus5','flamer'],['server','sg550','sg550'],['sturm','rocket','rocket']]){
+ const s=newGame(false,op),wagen=editions[op].cart
+ const position=()=>key==='bonus5'?displayPoint(s):ausgabeort(s,key)
+ const anfang=position()
+ for(const e of s.enemies)e.stun=240
+ for(const fortschritt of [0,.125,.5,.875,1]){
+  s.cartProgress=fortschritt
+  const b=position(),v=wall(s,{...b,y:b.y+.65},vec(0,-Math.PI/2),1.2)
+  assert.equal(b.x,anfang.x+wagen.dx*fortschritt)
+  assert.equal(b.z,anfang.z+wagen.dz*fortschritt)
+  assert.equal(v.body?.dynamic,'cart')
+  assert(Math.abs(v.body.high+.11-b.y)<1e-6)
+ }
+ const b=position()
+ Object.assign(s.p,{x:b.x,z:b.z+1.7,y:0})
+ assert(stand(s,s.p.x,0,s.p.z))
+ assert(clear(s,eyes(s.p),b))
+ s.p.yaw=face(s.p,b)
+ s.p.pitch=Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))
+ assert.equal(focus(s)?.key,key)
+ step(s,{use:true},dt)
+ assert.equal(current(s.w).id,id)
+ assert(restore(JSON.stringify(s),op))
+}
 assert.deepEqual([...seen].sort(),Object.keys(GUNS).sort())
 // Zusätzliche bewegliche Ziele, die keinen eigenen Eintrag in spots haben.
 {

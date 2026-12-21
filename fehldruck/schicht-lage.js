@@ -74,19 +74,19 @@ export function bahnsteig(s,emit){
 // Der Posten kommt vom Seebalkon. Eine Alarmmeldung benennt das Geschoss,
 // die Route zum Fenster ist fest. Von der Lobby aus sieht er Martin nicht.
 function balkon(s,emit){
- const e=s.enemies[9],f=s.flags
+ const e=s.enemies.find(e=>e.posten==='hotel/Balkonfront'),f=s.flags
  if(!s.stats.alarms||!f.hotelLift||s.damage.balkon2||!e?.hp||e.resigned||e.escaped||
-    e.assisting!=null||e.rescuedBy!=null||e.y<4.7||e.y>5.3||e.z<40||e.stun>s.t){
+    e.assisting!=null||e.rescuedBy!=null||e.y<4.7||e.y>5.3||e.z<39.7||e.stun>s.t){
   delete s.balkonAt
   return
  }
  if(!f.ueberBalkon){
   if(e.visible||e.state==='combat')return
   f.ueberBalkon=true
-  e.state='inspect';e.goal={x:27.75,y:5,z:40.69};e.think=0;e.route=[]
+  e.state='inspect';e.goal={x:19.62,y:5,z:40.68};e.think=0;e.route=[]
   e.until=s.t+22;e.heardUntil=s.t+10;e.evidence='radio'
  }
- if(Math.abs(e.x-27.75)>1.02||e.z>41.62){
+ if(Math.abs(e.x-19.78)>.84||e.z>41.2){
   delete s.balkonAt
   return
  }
@@ -99,35 +99,45 @@ function balkon(s,emit){
   delete s.balkonAt
   impact(s,{body:pane,at},{id:'bar'},emit)
   e.think=0;e.route=[]
-  if(!e.visible){e.state='inspect';e.goal={x:27.75,y:5,z:35.6};e.until=s.t+12;e.heardUntil=s.t+6}
+  if(!e.visible){e.state='inspect';e.goal={x:20,y:5,z:35.6};e.until=s.t+12;e.heardUntil=s.t+6}
  }
 }
 export function glasfront(s,emit){
  balkon(s,emit)
  if(s.p.y<4.7||s.p.y>9.5)return
  if(!s.flags.hotelGlas&&(s.damage.ostglas1||s.damage.ostglas2||s.damage.balkon1||s.damage.balkon2))zuruf(s,emit,'hotelGlas')
- else if(s.flags.laraWeg&&s.p.x<16&&s.p.z>23&&s.p.z<39)zuruf(s,emit,'hotelKontakt')
+ else if(s.flags.laraWeg&&s.p.x<15&&s.p.z>28&&s.p.z<39)zuruf(s,emit,'hotelKontakt')
 }
 
+import {bahn} from './gueterzug.js'
 export function trennung(s,emit){
+ const {kupplung:k,mitte:x}=bahn
  const {t,flags:f,p}=s
- if(s.trennWarnung==null&&(t>1.6||p.z<84.3)){
+ if(s.trennWarnung==null&&(t>1.6||p.z<k+2.3)){
   s.trennWarnung=t
-  sound(emit,'bell',{x:6,y:2,z:82});zuruf(s,emit,'zugTrennt')
+  sound(emit,'bell',{x,y:2,z:k});zuruf(s,emit,'zugTrennt')
  }
  if(s.trennWarnung==null||t-s.trennWarnung<3.8)return
  if(!f.wagenAb){
   // Beide Brücken bleiben ausgelegt, solange jemand im Postwagen oder
   // auf der Schwelle steht. Eine gescheiterte Flucht trennt niemanden ab.
-  if(p.z>81.13||s.transit||s.enemies.some(e=>e.hp>0&&e.z>81.13))return
+  if(p.z>k-.91||s.transit||s.enemies.some(e=>(e.hp>0||e.state==='ko')&&e.z>k-.91))return
   f.wagenAb=true;s.trennungAt=t
-  sound(emit,'crash',{x:6,y:.55,z:82})
+  sound(emit,'crash',{x,y:.55,z:k})
   zuruf(s,emit,'zugAb')
  }
  const zuvor=s.wagenWeg??0
  s.wagenWeg=Math.min(46,(t-s.trennungAt)**2*.82)
  const dz=s.wagenWeg-zuvor
- if(dz>0)for(const q of s.enemies)if(q.hp<=0&&q.z>=82+zuvor)q.z+=dz
+ if(dz>0)for(const q of s.enemies){
+  // Die Waffen können schon vor dem Wechsel den Besitzer verloren haben.
+  if(q.drop?.z>=k+zuvor)q.drop.z+=dz
+  if(q.hp>0||q.z<k+zuvor)continue
+  q.z+=dz
+  if(q.stain?.z>=k+zuvor)q.stain.z+=dz
+  for(const n of q.bodyFall?.nodes||[])n.z+=dz
+  if(q.bodyFall?.stop)q.bodyFall.stop.z+=dz
+ }
 }
 
 // Auf dem schwimmenden Steg bewegen sich Boden und beide Bordwände

@@ -600,348 +600,356 @@ export const stimmen = {
   5151625,
   23805
  ],
- "Martin/Seil straff. Jetzt nehme ich den Hebel.": [
-  5175430,
-  31333
- ],
  "Martin/Noch eine solche Schicht und ich lerne schwimmen.": [
-  5206763,
+  5175430,
   32813
  ],
  "Martin/Die Kapsel geht direkt zur Bank.": [
-  5239576,
+  5208243,
   23975
  ],
  "Martin/Zeit für den richtigen Kontostand.": [
-  5263551,
+  5232218,
   26701
  ],
  "Diana/Emils Gepäck ist auf dem roten Wagen. Er rollt zum Nachtzug.": [
-  5290252,
+  5258919,
   52311
  ],
  "Lara/Westlich der Rolltreppen. Schau nach dem roten Lederkoffer.": [
-  5342563,
+  5311230,
   53564
  ],
  "Diana/Wenn du ihn verpasst, warte an der Ausgabe bei Gleis zwei.": [
-  5396127,
+  5364794,
   52695
  ],
  "Lara/Keller, Emil. Der Anhänger trägt den Stempel vom Seehotel.": [
-  5448822,
+  5417489,
   58435
  ],
  "Lara/Über dem Glaslift läuft ein rotes Kabel. Das gehört zur Kamera.": [
-  5507257,
+  5475924,
   64202
  ],
  "Diana/Zimmer hundertundsieben. Auf dem Beleg steht mein Name. Ich war nie hier.": [
-  5571459,
+  5540126,
   64692
  ],
  "Lara/Das Signal geht über den Balkon. Beide Leitungen führen aufs Dach.": [
-  5636151,
+  5604818,
   62277
  ],
  "Diana/Da ist der Empfänger. Wer schaut uns da zu?": [
-  5698428,
+  5667095,
   42989
  ],
  "Lara/Beide Kühlringe führen zum Bandarchiv. Bleib bei den Rohren.": [
-  5741417,
+  5710084,
   52831
  ],
  "Diana/Laufwerk null vier. Zieh das rote Band ab.": [
-  5794248,
+  5762915,
   41074
  ],
  "Lara/Unter dem Dach gibt es zwei schmale Gänge zwischen den Kisten.": [
-  5835322,
+  5803989,
   48440
  ],
  "Diana/Die Zugleitung ist ganz vorne. Da liegt der Frachtbrief am Funkgerät.": [
-  5883762,
+  5852429,
   73307
  ],
  "Diana/Die Möwe liegt hinter den Kränen. Sie vernichten das Original.": [
-  5957069,
+  5925736,
   63427
  ],
  "Lara/Über den Steg. An Deck siehst du den roten Notgriff.": [
-  6020496,
+  5989163,
   50254
  ],
  "Diana/Du kannst die Walzen auch vom Steuerhaus aus zurückdrehen.": [
-  6070750,
+  6039417,
   46664
  ],
  "Lara/Der Prägestempel klemmt im Einzug. Zieh das Original raus!": [
-  6117414,
+  6086081,
   60228
  ],
  "Lara/Dianas Gegendarstellung liegt auf der Presse. Durchs Archiv oder die Bibliothek.": [
-  6177642,
+  6146309,
   81242
  ],
  "Diana/Papa hat dieses Klavier gestimmt. Gegenüber ist die verschiebbare Bücherwand.": [
-  6258884,
+  6227551,
   72776
  ],
  "Lara/Das grüne Band am Boden führt zur Privatdruckerei.": [
-  6331660,
+  6300327,
   48965
  ],
  "Lara/Martin, das Studio sendet deinen Nachruf. Ich speise die Kopie des Interviews auf der Reserveleitung ein.": [
-  6380625,
+  6349292,
   88764
  ],
  "Lara/Die Treppe ist weg. Nimm den Lift auf zwanzig.": [
-  6469389,
+  6438056,
   39141
  ],
  "Diana/Links und rechts stehen Kopierer!": [
-  6508530,
+  6477197,
   33014
  ],
  "Lara/Die Reserveleitung steht. Leg den Schalter unten am Mast um.": [
-  6541544,
+  6510211,
   60409
  ],
  "Diana/Die Neun rollt schon. Steig ein und zieh die Bremse!": [
-  6601953,
+  6570620,
   50591
  ],
  "Lara/Vom Stellwerk aus kannst du die Ausfahrt sperren.": [
-  6652544,
+  6621211,
   41899
  ],
  "Diana/Der Wagen steht am Ausfahrsignal. Jetzt auf Halt!": [
-  6694443,
+  6663110,
   50990
  ],
- "Lara/Die Druckplatten hängen schon am Haken. Schwenk das Gestell an Land.": [
-  6745433,
-  60848
- ],
  "Diana/Über die Rampen im Norden oder Süden kommst du auf die Kranbrücke.": [
-  6806281,
+  6714100,
   56184
  ],
- "Diana/Die Fracht ist vom Schiff. Ich warte mit dem Boot am Südpier.": [
-  6862465,
-  54536
- ],
  "Diana/Die Kapsel ist adressiert. Folge dem Wagen mit der roten Siebzehn.": [
-  6917001,
+  6770284,
   69911
  ],
  "Lara/Die Bahn nimmt den langen Weg. Auf der Galerie kannst du sie überholen.": [
-  6986912,
+  6840195,
   53509
  ],
  "Diana/Die Kapsel liegt bereit. Ab in die Rohrpost!": [
-  7040421,
+  6893704,
   43791
  ],
  "Lara/Das Doppelbuch ist auf dem Weg in den Kundensaal. Fang den Transport ab.": [
-  7084212,
+  6937495,
   60983
  ],
  "Diana/Du kannst den Transport auch an der Dokumentenkamera erwarten.": [
-  7145195,
+  6998478,
   55407
  ],
  "Lara/Die Kunden stehen schon vor der Anzeige.": [
-  7200602,
+  7053885,
   34665
  ],
  "Wache/Ich nehme den Nebenweg!": [
-  7235267,
+  7088550,
   15317
  ],
  "Wache/Ich halte die Ecke!": [
-  7250584,
+  7103867,
   11349
  ],
  "Wache/Zurück an den Posten!": [
-  7261933,
+  7115216,
   16618
  ],
  "Wache/Reserve zum Ostaufgang!": [
-  7278551,
+  7131834,
   19680
  ],
  "Wache/Ich gehe zurück!": [
-  7298231,
+  7151514,
   11180
  ],
  "Wache/Er ist in der Loge!": [
-  7309411,
+  7162694,
   11756
  ],
  "Wache/Er nimmt den Teppich!": [
-  7321167,
+  7174450,
   13182
  ],
  "Wache/Er ist bei der Technik!": [
-  7334349,
+  7187632,
   13963
  ],
  "Wache/Ich gehe durchs Büro!": [
-  7348312,
+  7201595,
   13442
  ],
  "Wache/Ich wechsle den Lüfter!": [
-  7361754,
+  7215037,
   14206
  ],
  "Wache/Sperrfeuer an der Kante!": [
-  7375960,
+  7229243,
   18585
  ],
  "Wache/Deck mich, ich rücke vor!": [
-  7394545,
+  7247828,
   19087
  ],
  "Wache/Tür auf, zurücktreten!": [
-  7413632,
+  7266915,
   19842
  ],
  "Wache/Granate, weg von der Deckung!": [
-  7433474,
+  7286757,
   23059
  ],
  "Wache/Rauch, wir gehen zurück!": [
-  7456533,
+  7309816,
   18867
  ],
  "Wache/Spur am Boden!": [
-  7475400,
+  7328683,
   13187
  ],
  "Wache/Gurtkasten getroffen!": [
-  7488587,
+  7341870,
   15918
  ],
  "Wache/Druckerei sichern, beide Zugänge!": [
-  7504505,
+  7357788,
   26345
  ],
  "Wache/Zweite Gruppe, halten!": [
-  7530850,
+  7384133,
   18561
  ],
  "Wache/Einen Kaffee für den Pförtner?": [
-  7549411,
+  7402694,
   19776
  ],
  "Wache/Den gibt es erst nach dem Nachruf.": [
-  7569187,
+  7422470,
   22764
  ],
  "Martin/Die Post kommt heute etwas später.": [
-  7591951,
+  7445234,
   26101
  ],
  "Martin/Nächster Halt, Hardturm. Die Falschmeldung fährt nicht weiter.": [
-  7618052,
+  7471335,
   46341
  ],
  "Martin/Einzahlungen links. Ausreden am Schalter gegenüber.": [
-  7664393,
+  7517676,
   39525
  ],
  "Lara/Gelber Streifen! Der Stempel löst den Einzug aus.": [
-  7703918,
+  7557201,
   51738
  ],
  "Lara/Das war die Scheibe vom Chefbüro. Die Rechnung geht an mich.": [
-  7755656,
+  7608939,
   55011
  ],
  "Diana/Jetzt schneit es sogar im Versand. Geh hinter den Bogen durch.": [
-  7810667,
+  7663950,
   61993
  ],
  "Diana/Emil hält den Dienstweg frei. Links an den Schaltern vorbei.": [
-  7872660,
+  7725943,
   56397
  ],
  "Lara/Der Pendelzug verdeckt die andere Seite. Oben kommst du rüber.": [
-  7929057,
+  7782340,
   57799
  ],
  "Lara/Der Portier hat Wort gehalten. Nimm den Westbalkon bei hundertundsieben.": [
-  7986856,
+  7840139,
   65037
  ],
  "Diana/Am See haben sie wohl keine Türen.": [
-  8051893,
+  7905176,
   31040
  ],
  "Lara/Am Nordring ist die Leitung noch ganz. Bleib hinter den Tanks.": [
-  8082933,
+  7936216,
   56500
  ],
  "Diana/Vorsicht am Südring. Die Leitung über dir ist gerissen.": [
-  8139433,
+  7992716,
   51266
  ],
  "Lara/Ich habe die Namen. Die Notbeleuchtung führt zur Rampe.": [
-  8190699,
+  8043982,
   43239
  ],
  "Diana/Sie hängen den Postwagen ab. Rüber zur gelben Brücke!": [
-  8233938,
+  8087221,
   55593
  ],
  "Diana/Der Steg schert aus. Bleib in der Mitte.": [
-  8289531,
+  8142814,
   37865
  ],
  "Lara/Das Siegel kommt wieder hoch. Das Papier ist noch ganz.": [
-  8327396,
+  8180679,
   46110
  ],
  "Diana/Die erste Seite ist durch. Sie haben uns nicht gehört.": [
-  8373506,
+  8226789,
   51600
  ],
  "Lara/Die Männer aus der Bibliothek kommen. Halt dich hinter der Presse!": [
-  8425106,
+  8278389,
   59500
  ],
  "Diana/Der Weg aus der Bibliothek ist frei. Ich lasse die Auflage laufen.": [
-  8484606,
+  8337889,
   65892
  ],
  "Lara/Die Westseite ist dunkel. Hinter den Schreibtischen geht es weiter.": [
-  8550498,
+  8403781,
   59187
  ],
  "Diana/Sie fährt raus! Vorn im anderen Wagen ist die Bremse.": [
-  8609685,
+  8462968,
   55379
  ],
  "Lara/Das Signal greift noch. Oben im Stellwerk!": [
-  8665064,
+  8518347,
   41212
  ],
  "Diana/Die Leinen sind los. Pass auf die Last auf!": [
-  8706276,
+  8559559,
   41230
  ],
- "Lara/Die Platten sind an Land. Der Käpten kann die Luft verkaufen.": [
-  8747506,
-  56608
- ],
  "Diana/Postzug von links! In die Nische!": [
-  8804114,
+  8600789,
   31327
  ],
  "Lara/Der Tresor schliesst. Nimm den Seitengang zum Saal.": [
-  8835441,
+  8632116,
   45993
+ ],
+ "Wache/Südsteg sperren! Quer über die Bucht!": [
+  8678109,
+  26443
+ ],
+ "Wache/Die Klinke! Weg da!": [
+  8704552,
+  21528
+ ],
+ "Martin/Die Bucht liegt unter mir. Ein Druck genügt.": [
+  8726080,
+  33675
+ ],
+ "Lara/Die Platten bleiben hier. Runter zum Südsteg!": [
+  8759755,
+  42668
+ ],
+ "Lara/Die Platten hängen über dem Kai. Klink sie aus, bevor der Frachter sie mitnimmt.": [
+  8802423,
+  71323
+ ],
+ "Diana/Ich komme zum Südpier. Durch die Lücke bei den Containern!": [
+  8873746,
+  51864
  ]
 };

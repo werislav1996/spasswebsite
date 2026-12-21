@@ -1,3 +1,4 @@
+import {gefecht} from './trainingsart.js'
 import {add,clear,dist,eyes,face,path,smokeFree,stand,vec} from './space.js'
 import {floorAt} from './layout.js'
 import {callGuard} from './dienst-einsatz.js'
@@ -97,12 +98,12 @@ export const stations={
   [post('Gleis 2',0,[10,19],[9,14],[12,10],[8,23])]
  ],
  hotel:[
-  [post('Réception',0,[12,32],[17,32],[18,36],[10,30]),
-   post('Eingang Ost',0,[36,33],[38,30],[36,26],[35,36])],
-  [post('Suite',5,[12,31],[13,27],[9,25],[12,35]),
-   post('Kameragang',5,[31,15],[31,10],[27,9],[29,19])],
-  [post('Seebalkon',5,[26,35],[31,36],[36,37],[20,34]),
-   post('Dachzugang',5,[37,19],[37,23],[39,27],[37,15])],
+  [post('Réception',0,[12,19],[17,19],[18,16.7],[12,21]),
+   post('Eingang Ost',0,[36,23],[38,22],[36,26],[35,21])],
+  [post('Suite',5,[26,35],[25,35],[23,33],[26,38]),
+   post('Kameragang',5,[31,30],[28,30],[24,30],[34,30])],
+  [post('Seebalkon',5,[26,41],[29,41],[33,41],[20,41]),
+   post('Dachzugang',5,[42,34],[42,31],[42,28],[42,38])],
   [post('Dachgarten',10,[16,12],[17,9],[20,7],[13,14])]
  ],
  server:[
@@ -116,11 +117,15 @@ export const stations={
    post('Archivsteg',5,[14,11],[14,7],[18,7],[12,15])]
  ],
  zug:[
-  [post('Postwagen',0,[4,73],[7,72],[7,66],[5,76])],
-  [post('Dachluke',5,[6,36],[6,32],[6,28],[8,39]),
-   post('Aufstieg',0,[9,53],[10,47],[9,46],[9,56])],
-  [post('Druckluft',0,[3,21],[2,17],[3,12],[4,24])],
-  [post('Zugleitung',0,[8,7],[7,5],[3,5],[9,3])]
+  [post('Postwagen',0,[1,187],[2,188],[2,183],[3,189]),
+   post('Werkstatt',0,[3,153],[3,151],[3,157],[2,154])],
+  [post('Dachluke',3.2,[2,104],[3,106],[2,100],[3,109]),
+   post('Aufstieg',0,[3,137],[2,135],[2,141],[2,137]),
+   post('Dach Süd',3.2,[2,147],[3,143],[2,151],[2,153]),
+   post('Dach Nord',3.2,[1,68],[1,65],[2,72],[2,66])],
+  [post('Druckluft',0,[3,36],[2,35],[2,40],[3,38]),
+   post('Expressgut',0,[1,67],[2,66],[2,71],[1,65])],
+  [post('Zugleitung',0,[3,7],[2,6],[2,4],[3,9])]
  ],
  sturm:[
   [post('Westkai',0,[12,51],[12,46],[13,41],[14,57]),
@@ -143,9 +148,17 @@ export function reserved(s,e,q){
  return s.enemies.some(o=>o!==e&&o.hp>0&&!o.resigned&&!o.escaped&&!o.drillAbsent&&!o.onCall&&
   Math.abs(o.y-q.y)<1&&[o,o.cover,o.flank,o.wing?.exit,o.aidGoal,o.dispatch].some(p=>p&&dist(p,q)<1.14))
 }
+const hofPosten=[
+ post('Querbahn links',0,[15,41.7],[17,42],[17.5,46],[14,41]),
+ post('Querbahn rechts',0,[22,41.7],[23.7,42],[23,45],[21,41]),
+ post('Längsbahn',0,[20,47.7],[17,48],[17.4,52],[21,47]),
+ post('Westlager',0,[8,57.7],[10.2,57],[10.4,61],[8.5,57]),
+ post('Ostgang',0,[30,59.8],[28,59],[27.3,64],[29.2,59]),
+ post('Mitte',0,[16,53.7],[18,54],[18,59],[15,53])
+]
 export function station(s,e){
- const options=stations[s.op||'story']?.[e.group-1]
- if(!options||s.duel||s.practice)return
+ const options=gefecht(s)?hofPosten:stations[s.op||'story']?.[e.group-1]
+ if(!options||s.duel||s.practice&&!gefecht(s))return
  let nearest,best=23
  for(const plan of options){
   if(Math.abs(plan.cover.y-e.y)>.65)continue
@@ -237,7 +250,7 @@ export function coordinate(s,e,dt,emit,order){
 
 export function deployReserve(s,radio,emit){
  if(s.op!=='tower'||s.duel||!s.flags.lift||radio.group!==3||s.flags.roofCall)return
- const guard=s.enemies.find(q=>q.home.x===46&&q.home.z===38&&q.home.y===10)
+ const guard=s.enemies.find(q=>q.posten==='tower/Studioreserve')
  if(!guard?.hp||guard.resigned||guard.escaped||guard.assisting!=null||guard.rescuedBy!=null)return
  s.flags.roofCall=true
  detach(s,guard)
@@ -277,7 +290,7 @@ export function passage(s,e,toward){
 // Druck hin zum Portal laufen. Er kennt den Ort der Presse, keine Spielerposition.
 export function prepareVilla(s,emit){
  if(s.op!=='villa'||s.duel||s.flags.villaReady||s.flags.druckLaeuft||!s.stats.alarms)return
- const e=s.enemies[8]
+ const e=s.enemies.find(q=>q.posten==='villa/Bibliotheksflügel West')
  if(!e?.hp||e.visible||e.resigned||e.escaped||e.rescuedBy!=null||e.assisting!=null||
     e.state==='combat'||e.stun>s.t)return
  s.flags.villaReady=true
@@ -285,13 +298,13 @@ export function prepareVilla(s,emit){
  e.think=0;e.route=[];e.signalAt=s.t;e.until=s.t+42;e.heardUntil=s.t+15
  callGuard(e,'Zweite Gruppe, halten!',emit)
 }
-export const villaPosts={8:{x:43,y:0,z:33},11:{x:46,y:0,z:36}}
+const villaPosts={'villa/Bibliotheksflügel West':{x:43,y:0,z:33},'villa/Bibliotheksflügel Ost':{x:46,y:0,z:36}}
 export function villaReserve(s,emit){
  if(s.op!=='villa'||s.flags.villaReserve)return
  s.flags.villaReserve=true
  let called=false
- for(const [id,post] of Object.entries(villaPosts)){
-  const e=s.enemies[id]
+ for(const [posten,post] of Object.entries(villaPosts)){
+  const e=s.enemies.find(q=>q.posten===posten)
   if(!e?.hp||e.resigned||e.escaped||e.assisting!=null||e.rescuedBy!=null)continue
   detach(s,e)
   e.dispatch={...post};e.route=[];e.think=0;e.signalAt=s.t

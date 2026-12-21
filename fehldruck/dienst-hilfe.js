@@ -106,8 +106,9 @@ function surrender(s,e,emit){
 export function escape(s,e,dt,emit,order){
  if(!e.escapeGoal)return false
  if(dist(e,e.escapeGoal)<.53||e.fleeUntil<s.t){
-  if(!clear(s,eyes(s.p),eyes(e))||dist(s.p,e)>15){e.escaped=true;delete e.escapeGoal}
-  else surrender(s,e,emit)
+  // Der Rückzug endet an diesem Ort. Ein Gang hinter eine Wand oder ein
+  // Abstand zum Spieler ist kein Ausgang aus der Spielwelt.
+  surrender(s,e,emit)
   return true
  }
  order(s,e,e.escapeGoal,4.14,dt,emit)
@@ -162,7 +163,7 @@ function sweepRoom(s,e,emit){
  for(const [j,q] of [e,buddy].entries()){
   if(!q)continue
   q.sweptAt=s.t
-  for(const offset of [1.33,.67,2.22]){
+  for(const offset of [1.33,.67,2.22,-1.33,-.67,-2.22]){
    const p=add(e,vec(a+(j?-1:1)*offset),3.12)
    if(!free(s,p)||!clear(s,eyes(e),eyes(p)))continue
    q.state='search';q.goal=p;q.until=s.t+4.5;q.route=[];q.think=0;q.heardUntil=s.t+1.16

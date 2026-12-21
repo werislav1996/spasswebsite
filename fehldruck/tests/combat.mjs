@@ -138,7 +138,7 @@ assert(throwToStreet(true)>throwToStreet(false)+5)
 {
   const {s,e,emit}=setup()
   s.p.yaw=Math.PI/2
-  current(s.w).alt=true
+  current(s.w).alt=current(s.w).silencer=true
   fire(s,emit)
   assert.equal(e.state,'patrol')
   notice(s,{x:18,y:0,z:59},11,true)

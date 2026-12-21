@@ -1,4 +1,5 @@
 import {book,drills,format,flushBook,masters,mastered,jobs,terms,tests,unlock,requirements,prepareTrial,limits} from './bilanz.js'
+import {uebersicht} from './trageplan.js'
 import {backupPanel} from './sicherung.js'
 import {commands,setDuel} from './dienst-einsatz.js'
 import {cuttings} from './personal.js'
@@ -21,14 +22,14 @@ function cells(parent,items){
   const el=node('span');el.append(node('b',n),label);parent.append(el)
  }
 }
-const total=field=>Object.values(book.guns).reduce((n,g)=>n+g[field],0)
+const total=field=>[...Object.values(book.guns),...Object.values(book.history)].reduce((n,g)=>n+g[field],0)
 const sec=ms=>(ms/1000).toFixed(2).replace('.',',')+' s'
 export function career(dialog,begin,menu){
  const sheet=$('careerSheet'),note=$('careerNote')
  const start=$('startLoad')
- for(const [key,[title]] of Object.entries(loads))start.add(new Option(title,key))
+ for(const key of ['normal','hard','soft'])start.add(new Option(loads[key][0],key))
  function selectLoad(){
-  $('loadHelp').textContent=loads[book.load][1]+' Für Pistolen, Revolver, MP, Gewehre und MG. Prisma verwendet immer Hartkern.'
+  $('loadHelp').textContent=loads[book.load][1]+' Nur für passende Modelle. Spezialladungen wählst du in der Werkstatt oder mit U. Prisma 7 verwendet immer Hartkern.'
  }
  start.value=book.load;selectLoad()
  start.onchange=()=>{
@@ -47,10 +48,10 @@ export function career(dialog,begin,menu){
   if(plusReady()){
    if(carry){
     const resume=button('Ausgabe+ fortsetzen · '+levels[d]+' · 0'+carry.checkpoint,()=>begin(carry),'red')
-    resume.id='plusResume';sheet.append(resume)
+    resume.id='plusResume';sheet.append(resume,node('p',uebersicht(carry.w)))
    }
    const next=newPlus()
-   const desc=next.startGuns.map(id=>GUNS[id].name).join(' und ')
+   const desc=uebersicht(next.w)
    const plus=button('Neue Ausgabe+  ↗',()=>{
     if(carry&&!plus.dataset.confirm){
      plus.textContent='Bisherige Ausgabe+ ersetzen? Nochmals drücken'
@@ -59,7 +60,7 @@ export function career(dialog,begin,menu){
     begin(next,true)
    },carry?'':'red')
    plus.id='plusNew'
-   sheet.append(plus,node('p','Beginne mit '+desc+' gegen die verstärkte Gegenschicht. Deine normale Ausgabe bleibt erhalten. Die Werkstatt im Archiv ändert die Startwaffen.'))
+   sheet.append(plus,node('p',desc),node('p','Du spielst gegen die verstärkte Gegenschicht. Deine normale Ausgabe bleibt erhalten. Die Werkstatt im Archiv ändert die Startwaffen.'))
   }else sheet.append(node('h3','Neue Ausgabe+  /  Gesperrt'),node('p','Hol die fertige Zeitung am Kiosk und erreiche den Abspann. Danach kehrst du mit deiner Ausrüstung und neuen Gegnern zurück.'))
   sheet.append(node('h3','Dienstbuch'))
   pair('Schüsse und Hiebe',total('shots'));pair('Treffer',total('hits'));pair('Abschüsse',total('kills'))
@@ -115,7 +116,7 @@ export function career(dialog,begin,menu){
    card.lastChild.id='start-'+id
    sheet.append(card)
   }
-  sheet.append(button('Frei üben',()=>begin(fresh(null,true))))
+  sheet.append(button('Freies Gefecht',()=>begin(fresh(null,'combat'))),button('Schiessstand',()=>begin(fresh(null,true))))
  }
  const names={story:'Falzmeister',tower:'Sendeleiter',depot:'Rangiermeister',port:'Kaivorsteher',tunnel:'Streckenchef',vault:'Tresorwart'}
  function duel(id){

@@ -116,6 +116,15 @@ for(const [id,[x,y,z]] of Object.entries({...fixtures,...Object.fromEntries(Obje
  const raw=snapshot(storage),files=checkBackup(raw)
  assert.equal(Object.keys(files).filter(k=>k.startsWith('archiv.v1.mission')).length,11)
  assert(!raw.includes('anderesSpiel'))
+ const pruefe=eintrag=>checkBackup(JSON.stringify({game:'FEHLDRUCK',version:1,files:eintrag}))
+ const kurier=JSON.stringify({version:2,mods:{mp:{variant:'kurier'}}})
+ const journal=JSON.parse(files['laufbahn.v1'])
+ const mitKurier={...files,'werkstatt.v1':kurier}
+ assert.throws(()=>pruefe(mitKurier),/Gesperrte Variante/)
+ journal.found.kurier=true
+ assert(pruefe({...mitKurier,'laufbahn.v1':JSON.stringify(journal)}))
+ journal.guns.unbekannt={kills:1}
+ assert.throws(()=>pruefe({...files,'laufbahn.v1':JSON.stringify(journal)}))
  const before=structuredClone(data)
  for(const bad of [{v2:'{}'},{'laufbahn.v1':'null'},{'archiv.v1.mission.tower.normal':files.v2},{abc:'1'},{v2:'{"__proto__":{}}'}]){
   assert.throws(()=>replaceBackup(storage,JSON.stringify({game:'FEHLDRUCK',version:1,files:bad})))

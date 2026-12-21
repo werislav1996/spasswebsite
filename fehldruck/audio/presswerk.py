@@ -640,15 +640,6 @@ def night_shift():
                 +burst(t, .018*k, 139, 380, .02, .33))
         put(f'compact{i}', snap, .84, 1.09)
 
-        t = time(.384)
-        valve = (burst(t, 0, 1351, 6400, .014, .6)+mode(t, 0, 127*j, .043, .88, 4.05, .014)
-                 +mode(t, .009, 535*j, .039, .48, 1.62, .028)+metal(t, .052*k, 689*j, .024, .38))
-        fluid = sum(mode(t, a*k, p*j, .012, .32, -.51, .012)
-                    for a,p in [(.014,1161),(.038,880),(.051,1297),(.074,720)])
-        put(f'paint{i}', valve+fluid+burst(t, .022, 524, 3621, .04, .14), .775)
-        put(f'spray{i}', valve+fluid+burst(t, .019, 590, 10100, .084, .35, .021)
-            +burst(t, .064*k, 220, 810, .053, .43)+metal(t, .112, 736, .03, .28), .872)
-
         t = time(.219)
         tap = (metal(t, 0, 976*j, .009, .95)+mode(t, 0, 341*j, .014, .78, 1.16, .004)
                +burst(t, .002, 3730, 13970, .012, .39)+metal(t, .023*k, 3057*j, .011, .42)
@@ -669,10 +660,6 @@ def night_shift():
         # Oberflächenkontakte enthalten keine Anflugzeit. Die Entfernung und
         # die Wandreflexion berechnet die Laufzeitmischung.
         t = time(.407)
-        ink = burst(t, 0, 81, 569, .031, .78)+burst(t, 0, 1310, 5700, .037, .41)
-        for onset in sorted(rnd.uniform(.003, .131, 17)):
-            ink += mode(t, onset, rnd.uniform(411, 1971), .011, rnd.uniform(.13, .29), -.51, .006)
-        put(f'paintHit{i}', ink+burst(t, .117*k, 330, 3360, .047, .133), .86)
         put(f'nailHit{i}', metal(t, 0, 1890*j, .076, .8)+mode(t, .004, 181*j, .028, .66, .63)
             +burst(t, .001, 357, 1580, .017, .64)+metal(t, .027*k, 4368*j, .026, .31), .852)
         put(f'barHit{i}', mode(t, 0, 86*j, .048, 1.4, 1.61)+metal(t, 0, 442*j, .151, .89)
@@ -700,15 +687,13 @@ def hardware():
                  bow=(386,.109,1473,5), revolver=(1643,.082,3021,6), rifle=(553,.136,1890,2),
                  pump=(321,.088,773,3), carbine=(906,.075,1652,2), compact=(1824,.033,2468,1),
                  double=(473,.077,1357,2), lmg=(306,.147,890,5), lever=(573,.119,1054,3),
-                 nail=(2012,.046,1447,4), paint=(411,.081,587,2), bar=(612,.062,1211,1))
+                 nail=(2012,.046,1447,4), bar=(612,.062,1211,1))
     for gun,(f,d,lock,n) in parts.items():
         rub = burst(t, 0, f*.4, f*3, d*.61, .23, d*.36)
         teeth = sum(metal(t, d*i/n, f*(1+.038*i), .014, .46) for i in range(n))
         close = metal(t, d, lock, .041, .64)+mode(t, d, 64+f*.157, .032, .62, .78)
         if gun == 'bow':
             close += mode(t, d, 437, .074, .67, -.45, .033)
-        if gun == 'paint':
-            close += sum(mode(t, d+i*.016, 802-i*136, .022, .47, -.38) for i in range(4))
         put('frame_'+gun, rub+teeth+close, .71)
     t = time(.439)
     cloth = burst(t, 0, 340, 2630, .081, .39, .014)+burst(t, .073, 910, 6180, .039, .21, .013)

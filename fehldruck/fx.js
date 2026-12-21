@@ -1,4 +1,5 @@
 import {machinery} from './dienst-zeichen.js'
+import {flameVector,flameSpeed} from './wirkung.js'
 import {focusLeft} from './fokus.js'
 import {deployed,emptyHanded,heldDuty,posts} from './dienst.js'
 import {processColors} from './druckspur.js'
@@ -7,8 +8,21 @@ import {allEditions as editions} from './extras.js'
 // Kurze Effekte im selben Weltkoordinatensystem wie der Treffer.
 // Alle Geometrien und der Abziehbildbogen bleiben über Kontrollpunkte hinweg bestehen.
 import {floorAt,solids,machineProgress,breakables,damageScale,gateLift} from './layout.js';
-import {clamp,vec,eyes,add,wall,dist,len,ground} from './space.js';
-import {muzzle} from './weapons.js';
+import {clamp,vec,eyes,add,wall,dist,len,ground,clear} from './space.js';
+import {muzzle,laserRay,current} from './weapons.js';
+import {aimHit} from './combat.js';
+
+// Ein Modul trifft die erste Fläche in seiner eigenen Richtung. Die
+// Kamera darf das Ziel weder durch eine Wand noch durch ein Glas sehen.
+export function laserContact(s,hand='R'){
+  const ray=laserRay(s,hand),eye=eyes(s.p);
+  if(!clear(s,eye,ray.origin,0))return null;
+  const hit=aimHit(s,ray.origin,ray.direction,ray.range);
+  if(!hit.body&&!hit.victim)return null;
+  const pos=add(hit.at,ray.direction,-Math.min(.016,hit.d));
+  if(!clear(s,eye,pos,0))return null;
+  return {pos,origin:ray.origin,victim:hit.victim?.id,material:hit.body?.mat};
+}
 const T=globalThis.THREE, P=Math.PI, R=P/2;
 const black=0x111218,charcoal=0x343337,grey=0x89898c,white=0xfff8e5,red=0xec181e,ox=0xa30a19,teal=0x2dddd0,brass=0xffcd67;
 const paperCuts=[white,0xaca99f,0xded8c7,0xf1ece0];
@@ -149,7 +163,7 @@ export function createFX(scene){
   // Eine Leuchte für den jüngsten Mündungsblitz. Die Anzahl der Lichter
   // ändert sich innerhalb eines Qualitätsprofils auch bei Dauerfeuer nicht.
   const light=new T.PointLight(0xffc888,0,4.7,1.62)
-  let flashAt=-1
+  let flashAt=-1,contacts=null,pulse=null
   light.name='Mündungsfeuer';root.add(light)
   // Eigene Ringe sind vom Ausstoss bei einem Treffer unabhängig.
   const casings=Array.from({length:58},()=>({life:0})),magazines=Array.from({length:14},()=>({life:0}));
@@ -185,6 +199,12 @@ export function createFX(scene){
   splinter.setAttribute('position',new T.Float32BufferAttribute([-.45,-.36,0,.61,-.28,0,-.25,.76,0],3));
   const shards=pool(splinter,104,.91);shards.name='Glassplitter';
   const bands=pool(new T.TorusGeometry(.49,.013,5,42),12);
+  // Eigene feste Instanzen halten die Front frei, selbst bei vollem Staubpool.
+  const flames=pool(new T.IcosahedronGeometry(.5,0),256,.57)
+  const tongues=pool(new T.ConeGeometry(.5,1,5),112,.93)
+  tongues.name='Flammenzungen';tongues.renderOrder=2
+  const haze=pool(new T.IcosahedronGeometry(.5,0),216,.17)
+  flames.name='Flammenkern';haze.name='Flammensaum und Gas'
   const glows=pool(new T.IcosahedronGeometry(.5,0),22,.39);
   const blob=pool(new T.IcosahedronGeometry(.5,1),66);
   const shadow=pool(new T.CircleGeometry(.5,10),94,.45);
@@ -257,11 +277,6 @@ export function createFX(scene){
       dir.set(m.nx,m.ny,m.nz).normalize();
       const base=17*m.x+7*m.y+3*m.z,angle=m.mat==='wood'?.13*Math.sin(base):base;
       rot.setFromUnitVectors(axisZ,dir).multiply(twist.setFromAxisAngle(axisZ,angle));
-      if(m.effect==='paint'){
-        const size=.53+.091*Math.cos(angle)
-        put(scars,m.x+.013*dir.x,m.y+.013*dir.y,m.z+.013*dir.z,size,size,1,teal,0,0,0,0,rot)
-        continue
-      }
       const wood=m.mat==='wood',steel=m.mat==='metal',paper=m.mat==='paper',glass=m.mat==='glass';
       const stencil=wood?20:steel?18:paper?17:glass?22:m.mat==='tile'?21:16;
       const width=m.effect==='nail'?.128:(wood?.307:glass?.42:paper?.245:steel?.149:.194)*(1+.14*Math.sin(base));
@@ -426,8 +441,8 @@ export function createFX(scene){
   function event(s,e,options={},emit=()=>{}) {
     if(options.mobile&&!options.low)options={...options,low:true};
     report=emit;changeInk(options.gore);
-    if(!options.flash&&!options.low&&(e.type==='hostile'||e.type==='shot'&&!e.silent&&
-      !['bow','nail','paint','rivet','air','bar','baton'].includes(e.id))){
+    if(!options.flash&&!options.low&&(e.type==='hostile'||e.type==='shot'&&(!e.silencer||e.load==='dragon')&&
+      !['bow','nail','rivet','bar','taser'].includes(e.id))){
       const q=e.type==='hostile'?e.pos:e.origin
       if(q&&dist(s.p,q)<18){flashAt=s.t;light.position.set(q.x,q.y,q.z)}
     }
@@ -445,60 +460,91 @@ export function createFX(scene){
     if(e.type==='damage'){fracture(s,e,options);return;}
     if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
-      if(['bow','paint','bar'].includes(e.id))return;
+      if(['bow','bar','taser','flamer'].includes(e.id))return;
+      if(e.load==='dragon'||e.load==='fire'){
+        const bright=e.load==='dragon',f=vec(e.yaw,e.pitch),side=vec(e.yaw+R);
+        const n=bright?(options.low?6:16):3;
+        for(let j=0;j<n;j++){
+          const d=bright?signed()*2.6:signed()*.3,v=bright?6+random()*9:5;
+          toss('spark',e.origin,f.x*v+side.x*d,f.y*v+signed()*1.7,f.z*v+side.z*d,.112,j%2?0xff7e21:brass,.12+random()*.09);
+        }
+      }
+      if(e.silencer&&s.t-lastCloud>.081){
+        lastCloud=s.t;toss('smoke',e.origin,signed()*.15,.39,signed()*.16,.075,grey,.33)
+      }
+      if(e.id==='m82'&&e.origin&&!e.silencer){
+        const f=vec(e.yaw,e.pitch),side=vec(e.yaw+R);
+        for(let k=0;k<(options.low?4:12);k++){
+          const d=(k%2?1:-1)*(1.66+random()*2.1);
+          toss('dust',e.origin,side.x*d-f.x,.2+random()*.63,side.z*d-f.z,.13+random()*.14,paperCuts[k%4],.46);
+        }
+      }
       const origin=e.origin;
-      if(!e.silent && (s.w.chain>=4||['pump','double','lmg','lever','revolver','rifle'].includes(e.id))&&s.t-lastCloud>.074){
+      if(!e.silent && (s.w.chain>=4||['pump','double','rotation','lmg','lever','revolver','eagle','rifle','fern','m82','rocket','gl','sechser'].includes(e.id))&&s.t-lastCloud>.074){
         lastCloud=s.t;
         for(let j=0;j<3;j++)toss('smoke',origin,signed()*.38,.26+random()*.32,signed()*.36,.104,grey,.42+random()*.08);
       }
       return;
     }
+    if(e.type==='contacts'){
+      if(!e.blocked)contacts={a:e.origin,b:e.pos,until:s.t+.142};
+      for(let i=0;i<(options.low?2:5);i++)
+        toss('spark',e.pos,signed()*1.8,1+random(),signed()*1.8,.07,e.blocked?brass:teal,options.flash?.074:.127);
+      return;
+    }
+    if(e.type==='embers'){
+      for(let j=0;j<(options.low?2:5);j++)toss('spark',e.pos,signed()*1.5,1.6+random()*1.8,signed()*1.5,.083,j%2?brass:0xff6b13,.19);
+      toss('smoke',e.pos,0,.72,0,.26,charcoal,.67)
+      scar(s,e.pos,black,.53,0,3.1)
+      return
+    }
+    if(e.type==='gas'){
+      for(let j=0;j<(options.low?3:8);j++)toss('dust',e.pos,signed()*.81,1.1+random(),signed()*.81,.39,0xd7db63,.54)
+      return
+    }
     if(e.type==='flash'){
-      toss('flash',e.pos,0,0,0,options.flash?.72:e.mark?1.88:3.79,e.mark?brass:white,.21);
-      for(let i=0;i<9;i++)toss('dust',e.pos,signed()*.96,random()*1.7,signed()*.96,.094,brass,.34);
+      if(!e.mark&&(!options.flash||!e.load))pulse={...e.pos,until:s.t+.34};
+      toss('flash',e.pos,0,0,0,options.flash?.72:e.mark?1.88:3.79,options.flash?grey:e.mark?brass:white,.21);
+      for(let i=0;i<(options.low?3:9);i++)toss('dust',e.pos,signed()*.96,random()*1.7,signed()*.96,.094,brass,.34);
       return;
     }
     if(e.type==='spentMag'){
       const f=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),sgn=e.hand==='L'?-1:1;
       const p=add(muzzle(s,e.hand),f,-.265);p.y-=.17;
-      const speed=sgn*(.61+random()*.46),long=['mp','rifle','carbine','rivet'].includes(e.id);
+      const speed=sgn*(.61+random()*.46),long=['mp','rifle','fern','carbine','rivet','mp5','akm','sg550','m82'].includes(e.id);
       toss('magazine',p,side.x*speed+f.x*.23,-.91,side.z*speed+f.z*.23,long?.227:.155,charcoal,Infinity,e.remaining);
       return;
     }
     if(e.type==='case'){
       const v=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),left=e.hand==='L'?-1:1;
-      const cartridge=e.id==='pump'||e.id==='double',long=['rifle','lmg','lever'].includes(e.id);
+      const cartridge=['pump','double','rotation','gl','sechser','flare'].includes(e.id),long=['rifle','fern','lmg','lever','m82','akm','sg550'].includes(e.id);
       const p=add(muzzle(s,e.hand),v,cartridge||long?-.49:-.225);
       const vel=left*(1.7+random()*1.25);
       toss('case',p,side.x*vel-v.x*.8,1.7+random()*.6,side.z*vel-v.z*.8,
-        cartridge?.116:long?.099:.071,cartridge?ox:brass,Infinity);
+        (e.id==='gl'||e.id==='sechser')?.165:cartridge?.116:e.id==='m82'?.13:long?.099:.071,cartridge?ox:brass,Infinity);
       return;
     }
-    if(e.type==='trace'){trace(e.start,e.end,e.id==='paint'?teal:e.id==='nail'?steelColor:white,e.id==='paint'?.045:.016,.075);return;}
+    if(e.type==='trace'){
+      const hot=e.load==='dragon'||e.load==='fire'
+      trace(e.start,e.end,hot?0xff9b30:e.load==='soft'?teal:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075)
+      return
+    }
     if(e.type==='hostile'){
       if(e.pellets)for(const end of e.pellets)trace(e.pos,end,brass,.012,.08)
-      else trace(e.pos,e.end,e.id==='rifle'?red:e.id==='lmg'?brass:white,e.id==='rifle'?.038:.018,.111);
+      else if(!e.flight&&e.end)trace(e.pos,e.end,e.id==='rifle'?red:e.id==='lmg'?brass:white,e.id==='rifle'?.038:.018,.111);
       if(!options.flash)toss('flash',e.pos,0,0,0,.35,white,.09);
       return;
     }
     if(e.type==='boom') {
-      toss('flash',e.pos,0,.75,0,options.flash?1.35:4.7,options.flash?grey:white,.21);
-      for(let i=0;i<33;i++){
+      toss('flash',e.pos,0,.75,0,options.flash?.76:e.small?2.25:4.7,options.flash?grey:white,.21);
+      for(let i=0;i<(options.low?e.small?7:13:e.small?16:33);i++){
         const a=random()*P*2,r=1.3+random()*5.6;
         toss(i%3?'dust':'paper',e.pos,Math.cos(a)*r,1+random()*7,Math.sin(a)*r,.23+random()*.57,i%4?charcoal:white,.41+random()*.54);
       }
-      lay(s,e.pos,black,3.78,0,8);return;
-    }
-    if(e.type==='splash'){
-      const size=e.radius?2.25:.86
-      for(let j=0;j<(e.radius?28:13);j++){
-        const a=2.4*j,v=size*(1+1.82*random())
-        toss('ink',e.pos,Math.sin(a)*v,(random()-.24)*v,Math.cos(a)*v,.05+.086*random(),j%4?teal:0x008f92,.36+random()*.41)
-      }
-      return
+      lay(s,e.pos,black,e.small?1.63:3.78,0,8);return;
     }
     if(e.type==='impact'){
-      if(e.id==='paint'||e.kind==='bin')return;
+      if(e.kind==='bin')return;
       const p=e.pos,hard=e.mat==='metal',glass=e.mat==='glass',wood=e.mat==='wood',paper=e.mat==='paper';
       const normal=e.normal,kind=hard?'spark':glass?'shard':wood?'chip':paper?'paper':'stone';
       const n=Math.min(options.low?7:18,(e.force||2)*(hard?2:1)+2);
@@ -513,7 +559,7 @@ export function createFX(scene){
       if(!normal&&!e.damageId&&e.kind!=='plate')scar(s,p,black,glass?.45:.16,glass?0:4,9);
       return;
     }
-    if(e.type==='blood'&&!e.ko&&e.id!=='paint'){spray(s,e,options);return;}
+    if(e.type==='blood'&&!e.ko){spray(s,e,options);return;}
     if(e.type!=='kill'||e.ko)return;
     if(s.enemies[e.target]?.kind==='radio'){
       const radio=toss('radio',e.at,1.23,1.8,2.7,.344,charcoal,3.8);
@@ -647,15 +693,106 @@ export function createFX(scene){
       put(spots,x,y,z,sizeNow,sizeNow,1,c,flat?-R:s.p.pitch,yaw,kind==='edition'?-.15:angle,st);
     }
   }
-  function missile(s,q){
+  function sights(s,options){
+    const w=s.w,g=current(w);
+    if(g?.laser!=='on'||w.reload||w.inspect||w.outgoing||w.install||s.held||s.pose||s.mode!=='play')return;
+    for(const hand of g.akimbo?['L','R']:['R']){
+      const hit=laserContact(s,hand);
+      if(!hit)continue;
+      const {pos,origin}=hit,d=len(origin,pos),r=clamp(.022+d*.0052,.024,.18);
+      put(glows,pos.x,pos.y,pos.z,r*1.8,r*1.8,r*1.8,0xff192b);
+      put(blob,pos.x,pos.y,pos.z,r,r,r,0xff2929);
+      const inner={x:pos.x+(origin.x-pos.x)*.009,y:pos.y+(origin.y-pos.y)*.009,z:pos.z+(origin.z-pos.z)*.009};
+      put(blob,inner.x,inner.y,inner.z,r*.44,r*.44,r*.44,0xffdfbe);
+      // Nur der Schnitt mit einer Wolke streut Licht zurück.
+      if(!options.low)for(const q of s.clouds){
+        const dx=pos.x-origin.x,dy=pos.y-origin.y,dz=pos.z-origin.z;
+        const k=clamp(((q.x-origin.x)*dx+(q.y+.62-origin.y)*dy+(q.z-origin.z)*dz)/(d*d||1));
+        const pt=t=>({x:origin.x+dx*t,y:origin.y+dy*t,z:origin.z+dz*t});
+        const radius=1.29,dist2=len(pt(k),{x:q.x,y:q.y+.62,z:q.z})**2;
+        if(dist2>=radius*radius)continue;
+        const a=Math.sqrt(radius*radius-dist2)/(d||1);
+        line(pt(clamp(k-a)),pt(clamp(k+a)),.009,0xb33736);
+      }
+    }
+  }
+  function wires(start,end,hit=false){
+    const dx=end.x-start.x,dz=end.z-start.z,side=vec(Math.atan2(dx,-dz)+R);
+    const span=.014+.039*clamp(len(start,end)/5);
+    for(const sign of [-1,1]){
+      const a=add(start,side,sign*.014),b=add(end,side,sign*span);
+      const mid={x:(a.x+b.x)*.5,y:(a.y+b.y)*.5-(hit?.081:.027),z:(a.z+b.z)*.5};
+      line(a,mid,.009,charcoal);line(mid,b,.009,hit?teal:steelColor);
+      put(blob,b.x,b.y,b.z,.042,.05,.043,hit?teal:brass);
+    }
+  }
+  function missile(s,q,options){
     const {x,y,z,item}=q;
+    if(q.flight===2){
+      // Nur der bereits zurückgelegte Weg ist sichtbar. Auch im sparsamen
+      // Modus behält jedes Korn eine Spitze, nur das Nachglühen entfällt.
+      const incoming=q.owner==='guard',pellet=q.rays.length>1;
+      for(const r of q.rays){
+        if(r.sheet)continue;
+        const size=q.load==='slug'?.065:q.load==='dragon'?.049:pellet?.028:incoming?.051:.043;
+        const hot=q.load==='fire'||q.load==='dragon'
+        const shade=incoming?0xff8b2a:hot?0xff6216:q.load==='explosive'?red:q.load==='soft'?teal:0x85eeff;
+        const d=Math.min(len(q.origin,r),pellet?.32:incoming?.87:.65);
+        const tail=add(r,r.direction,-d),mid=add(r,r.direction,-d*.31);
+        line(tail,mid,size*.38,shade);
+        line(mid,r,size*.68,hot?brass:white);
+        put(blob,r.x,r.y,r.z,size,size,size,white);
+        if(!pellet){
+          const halo=size*(options.flash?1.7:3.4);
+          put(glows,r.x,r.y,r.z,halo,halo,halo,shade);
+          if(!options.low)line(r,tail,size*.16,white);
+        }
+      }
+      return;
+    }
+    if(item==='taser'){wires(q.origin,q);return}
+    if(item==='gl'||item==='sechser'||item==='rocket'||item==='flare'){
+      const speed=Math.hypot(q.vx,q.vy,q.vz)||1;
+      const back={x:-q.vx/speed,y:-q.vy/speed,z:-q.vz/speed};
+      const tail=d=>add(q,back,d),flare=item==='flare',rocket=item==='rocket';
+      const rear=rocket?.58:flare?.148:.224;
+      line(q,tail(rear),rocket?.129:flare?.069:.116,rocket?0x49584c:flare?brass:charcoal);
+      line(q,tail(rear*.31),rocket?.134:.121,rocket?ox:flare?white:brass);
+      line(tail(rear*.74),tail(rear*.92),rocket?.154:.143,brass);
+      if(item==='sechser'||item==='gl'){
+        const tint=q.load==='gas'?0xbadb39:q.load==='flash'?white:item==='sechser'?0xefa047:teal;
+        line(tail(rear*.42),tail(rear*.66),.137,tint);
+        if(q.load==='flash'||q.load==='gas')put(glows,x,y,z,.32,.32,.32,tint);
+        const run=Math.min(len(q.origin,q)-rear,1.2);
+        const steps=options.low?3:6;
+        if(run>0)for(let j=0;j<steps;j++){
+          const u=j/steps,p=tail(rear+u*run),r=.069+.062*u;
+          put(dust,p.x+Math.sin(j)*.022,p.y+u*u*.086,p.z,r,r*1.17,r,grey,j);
+        }
+      }
+      if(rocket||flare){
+        const heat=tail(rear);
+        const radius=options.flash?.22:rocket?.39:.63;
+        put(glows,heat.x,heat.y,heat.z,radius,radius,radius,rocket?0xff5c15:brass);
+        line(heat,tail(rear+.16+.082*Math.sin(s.t*77)),rocket?.106:.078,white);
+        const length=Math.min(len(q.origin,q),rocket?3.6:1.63);
+        const count=options.low?5:11;
+        for(let j=0;j<count;j++){
+          const u=j/count,d=rear+u*length;
+          if(d>len(q.origin,q))break;
+          const p=tail(d),r=(rocket?.23:.135)*(1+u*.84);
+          put(dust,p.x+u*.06*Math.sin(j+s.t*13),p.y+u*u*.21,p.z,r,r*1.18,r,flare?brass:grey,j);
+        }
+      }
+      return;
+    }
     if(item==='nail'||item==='rivet'){
       const nail=item==='nail',speed=Math.hypot(q.vx,q.vy,q.vz)||1
       const tail=d=>({x:x-q.vx*d/speed,y:y-q.vy*d/speed,z:z-q.vz*d/speed})
       const back=tail(nail?.15:.24)
       line(back,q,nail?.024:.043,steelColor)
       put(blob,x,y,z,.054,.054,.054,nail?white:brass)
-      if(focusLeft(s)&&speed>28&&s.t-q.born>.014){
+      if(focusLeft(s)&&speed>28&&(q.age??s.t-q.born)>.014){
         const p=tail(.32)
         put(dust,p.x,p.y,p.z,.052,.048,.052,grey)
       }
@@ -666,7 +803,13 @@ export function createFX(scene){
       const tail={x:x-q.vx*scale,y:y-q.vy*scale,z:z-q.vz*scale};
       line(tail,q,.035,black);
       put(blob,tail.x,tail.y,tail.z,.095,.095,.095,teal);
-      put(blob,x,y,z,.077,.077,.077,white);return;
+      const tip=q.load==='explosive'?red:q.load==='fire'?0xff8b17:white;
+      put(blob,x,y,z,.077,.077,.077,tip);
+      if(tip!==white){
+        put(glows,x,y,z,.22,.22,.22,tip)
+        line(q,add(q,q.direction,-.14),.085,tip)
+      }
+      return;
     }
     const age=s.t-q.born,theta=age*9.2;
     if(item==='grenade'||item==='guardGrenade'){
@@ -771,6 +914,79 @@ export function createFX(scene){
       if(id==='roll')toss('dust',p,-2.5,.8,signed(),.28,grey,.48);
     }
   }
+  const gasBounds=new WeakMap()
+  function hazards(s,options){
+    // Der sichtbare Fächer folgt denselben Strahlen und Enden wie die
+    // Simulation. Bei niedriger Qualität entfällt nur der zweite Kern.
+    for(const q of s.fireWaves||[]){
+      const front=(s.t-q.born)*flameSpeed,back=Math.max(0,front-.124*flameSpeed)
+      if(front<flameSpeed*.123){
+        const j=(q.stops.length-1)/2,v=flameVector(q,j),d=Math.min(front,q.stops[j],.93)
+        if(d>.02){
+          const nozzle=add(q.origin,v,d*.5)
+          dir.set(-v.x,-v.y,-v.z);rot.setFromUnitVectors(up,dir)
+          put(tongues,nozzle.x,nozzle.y,nozzle.z,.088,d,.088,0xfff6c2,0,0,0,-1,rot)
+        }
+      }
+      for(let j=0;j<q.stops.length;j++){
+        const d=Math.min(front,q.stops[j])
+        if(back>=d)continue
+        const v=flameVector(q,j),center=j===(q.stops.length-1)/2
+        const heat=clamp(1-d/q.range*.51),phase=j*7.3+q.serial*3.1+s.t*23
+        const width=.036+d*(q.alt?.069:.052),p=add(q.origin,v,(d+back)*.5)
+        dir.set(v.x,v.y,v.z);rot.setFromUnitVectors(up,dir)
+        const shade=center?0xffda63:j%2?0xff761e:0xf23d0b
+        put(haze,p.x,p.y,p.z,width*1.53,d-back,width*1.96,0xf5480e,0,0,0,-1,rot)
+        put(flames,p.x,p.y,p.z,width,d-back,width*(1.1+.24*Math.sin(phase)),shade,0,0,0,-1,rot)
+        if(center||j%2===0||!options.low){
+          const span=d-back,u=.4+.22*Math.sin(phase),tip=add(q.origin,v,back+span*u)
+          const widthTip=width*(center?.81:.42),thickness=widthTip*(.99+.24*Math.sin(phase*.4))
+          const flicker=.19*Math.sin(phase),lift=u*.03+d*.019*Math.cos(phase)
+          put(tongues,tip.x+width*flicker,tip.y+lift,tip.z,thickness,span*.66,thickness,center?0xfffbc1:j%3?0xffab24:0xffd84b,0,0,0,-1,rot)
+        }
+        if(center||!options.low){
+          const a=add(q.origin,v,back+(d-back)*(.53+.18*Math.sin(phase)))
+          const thick=width*(center?.74:.5)*heat
+          put(flames,a.x,a.y+.019,a.z,thick,(d-back)*.51,thick,center?white:brass,0,0,0,-1,rot)
+        }
+      }
+    }
+    for(const q of s.fireZones||[]){
+      if(q.kind!=='gas')continue
+      let rim=gasBounds.get(q)
+      if(!rim||s.t>=rim.until){
+        rim={until:s.t+.34,points:[]}
+        for(let j=0;j<16;j++){
+          const v=vec(j*P/8),d=Math.max(0,wall(s,q,v,3.15).d-.07)
+          rim.points.push({v,d})
+        }
+        gasBounds.set(q,rim)
+      }
+      const fade=clamp((q.until-s.t)*1.5)
+      for(const [j,{v,d}] of rim.points.entries()){
+        if(d<.12)continue
+        const end=add(q,v,d),r=Math.min(d*.7,1.42)*fade
+        const floor=floorAt(end.x,end.z,q.y,s)
+        if(Math.abs(floor-q.y)<2.1)put(haze,end.x,floor+.066,end.z,.59,.11,.59,0xd9eb42)
+        if(options.low&&j%2)continue
+        const p=add(q,v,d*.55)
+        put(haze,p.x,p.y+.48+Math.sin(j+s.t*1.6)*.32,p.z,r*1.32,r*1.68,r*1.38,j%3?0xbedc49:0x85943f,j,s.t*.35)
+      }
+      put(haze,q.x,q.y+.41,q.z,2.4*fade,2*fade,2.4*fade,0xacbe49)
+    }
+    function ember(q,y,until){
+      const k=clamp((until-s.t)*3),f=2.9*q.x+q.z+s.t*14
+      const w=.29*k
+      put(flames,q.x,y+w*.38,q.z,w,w*1.77,w,0xffbf31,.11,0,.12*Math.sin(f))
+      put(haze,q.x,y+w*.37,q.z,w*1.94,w*2.5,w*1.96,0xf34008)
+      if(!options.low)for(const a of [-1,1]){
+        const h=w*(1.15+.5*Math.sin(f+a))
+        put(flames,q.x+w*.62*a,y+h*.5,q.z+.05*a,w*.54,h,w*.67,0xff6510,.23,0,.2*Math.sin(f))
+      }
+    }
+    for(const q of s.fireZones||[])if(q.kind==='fire')ember(q,q.y,q.until)
+    for(const e of s.enemies)if(e.burn&&e.hp>0)ember(e,e.y+1,e.burn.until)
+  }
   function update(s,dt=0,options={}) {
     if(options.mobile&&!options.low)options={...options,low:true};
     if(s.t<t-.02)reset();
@@ -783,14 +999,18 @@ export function createFX(scene){
     for(const pool of pools)pool.count=0;
     printMarks(s,true);paperTears(s);
     machinery(s,put,bits,reeds,glows,line,bands);
-    const flare=s.beacon;
-    beaconLight.visible=flare?.until>t;
+    sights(s,options);hazards(s,options);
+    if(contacts?.until>t)wires(contacts.a,contacts.b,true);
+    const flying=s.projectiles.find(q=>q.item==='flare');
+    const flare=flying||(pulse?.until>t?pulse:s.beacon);
+    beaconLight.visible=!!flying||flare?.until>t;
     if(beaconLight.visible){
-      const r=clamp((flare.until-t)*1.6),{x,y,z}=flare;
+      const fade=flare===pulse?clamp((flare.until-t)/.34):clamp((flare.until-t)*1.6);
+      const r=(flying?.54:fade)*(options.flash?.55:1),{x,y,z}=flare;
       beaconLight.position.set(x,y+.13,z);beaconLight.intensity=5.4*r;
       put(glows,x,y,z,1.44*r,1.73*r,1.44*r,brass);
       put(blob,x,y,z,.198*r,.29*r,.198*r,white);
-      for(let j=0;j<7;j++)put(dust,x+.14*Math.sin(j+t),y+((t+j*.16)%1.1),z+Math.cos(j+t)*.12,.21,.26,.25,j%3?brass:grey);
+      if(!flying&&flare!==pulse)for(let j=0;j<(options.low?3:7);j++)put(dust,x+.14*Math.sin(j+t),y+((t+j*.16)%1.1),z+Math.cos(j+t)*.12,.21,.26,.25,j%3?brass:grey);
     }
     // Dieselbe Spur wird vom Rundgang ausgewertet. Bei ausgeschalteter
     // Gewaltdarstellung bleibt ein dunkler Druckfarbenfleck als Hinweis.
@@ -814,7 +1034,7 @@ export function createFX(scene){
     for(const a of traces)if(a.life>0){
       line(a.a,a.b,a.w*clamp(a.life/a.full),a.c);a.life-=dt;
     }
-    for(const q of s.projectiles)missile(s,q);
+    for(const q of s.projectiles)missile(s,q,options);
     // Nach einem Holztreffer übernimmt die Fundstückdarstellung den Bolzen.
     for(const q of s.clouds) {
       const phase=clamp((q.until-t)*2)*clamp((6.04-(q.until-t))*1.87);
@@ -839,7 +1059,7 @@ export function createFX(scene){
     }
   }
   function reset() {
-    flashAt=-1;light.intensity=0;beaconLight.visible=false;brassTip=magTip=inkTip=0;
+    flashAt=-1;contacts=null;pulse=null;light.intensity=0;beaconLight.visible=false;brassTip=magTip=inkTip=0;
     for(const list of [particles,inkDrops,traces,decals,casings,magazines])for(const a of list)a.life=0;
     for(const batch of pools){batch.visible=false;batch.count=0;}
     impacts.clear();tears.clear();t=tip=clip=shot=0;lastCloud=-12;warningAt=-9;seed=29412;report=null;

@@ -141,7 +141,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           a.set({master:mono?.09:.83,effects:1,dialog:.95,music:.48})
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=window.gunKeys
-          ok(keys.length===20,'Waffenliste')
+          const additions=['rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
+          ok(additions.every(id=>keys.includes(id))&&keys.length===30,'Waffenliste')
+          a.reset();starts.length=0
+          ok(a.mechanic({id:'sechser',action:'index'})&&starts.some(v=>v.name==='drumIndex'),'Trommel rastet nicht ein')
           for(const role of ['Lara','Ted','Diana']){
             a.reset();starts.length=0;a.motif(role)
             ok(starts.length>=4&&starts.at(-1).when>starts[0].when+.19,'Musikmotiv '+role)
@@ -317,7 +320,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(a.mechanic({action:'string',variant:'sehne'})&&starts.at(-1).name==='pulleyPair','Rollenpaar')
           }
           a.reset()
-          for(const [id,key] of [['double','both'],['paint','spray'],['nail','pressure'],['bar','heave'],...['air','shield','rivet','flare','baton'].map(id=>[id,id+'Alt'])]){
+          for(const [id,key] of [['double','both'],['nail','pressure'],['bar','heave'],...['shield','rivet','flare'].map(id=>[id,id+'Alt'])]){
             a.reset();starts.length=0
             ok(a.shot(id,false,null,1,'',true)&&starts[0].name===key+'0',id+' Zweitfunktion')
             await audioWait(68)
@@ -333,7 +336,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(starts[0].name===key&&starts[1].name===key&&starts[0].length<starts[1].length*.4,key+' Ladeweg')
           }
           for(const action of ['swing','lid','lever','shove'])ok(a.mechanic({action}),action)
-          for(const key of ['gunDrop','nailHit','paintHit','barHit','lootGun','lootAmmo','lootSwap','lootFull',
+          for(const key of ['gunDrop','nailHit','barHit','lootGun','lootAmmo','lootSwap','lootFull',
             'ammoBox','callSwitch','scopeWarn','heavyWarn','enemyReload']){
             a.reset();a.update(s,.016);starts.length=0
             ok(a.play(key,[s.p.x+2,s.p.y+1,s.p.z],'lmg'),key)
@@ -413,7 +416,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             checkedLines.add(key)
           }
           ok(checkedLines.size===Object.keys(speechIndex).length,'Unbenutzte Sprachaufnahme')
-          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+53,'Unvollständige Tonbank')
+          // Elf Serien mit je vier Schussvarianten und Gehäuse, die Sperrklinke und
+          // sieben Dämpferserien. Die Korrex behält den alten Clip.
+          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+35+additions.length*5+13*4+3,'Unvollständige Tonbank')
           // Bei einer frühen Auswahl muss die Frage verstummen und die
           // jeweilige Antwort sofort mit der richtigen Stimme einsetzen.
           const replies=[]
@@ -575,18 +580,23 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           await move(tower,4)
           ok(present('roofWind')&&a.stats().room==='roof','Dach')
           {
-            const op='port',mode='crane',id='chainLoad'
             a.reset();starts.length=0
-            const q=session(false,op)
-            Object.assign(q,{mode,hoist:0,uiTime:8})
+            const q=session(false,'port')
+            Object.assign(q,{mode:'crane',stage:3,kranZeit:0,hoist:0,t:8})
+            const events=[]
             a.update(q,0)
-            for(let i=1;i<=6;i++){
-              q.uiTime+=.035;q.hoist=i*.11;a.update(q,0)
+            for(let i=1;i<=228;i++){
+              stepTest(q,{},1/120,e=>{
+                if(e.type==='sound'&&e.name.startsWith('kran')){
+                  events.push([e.name,q.t-8]);a.play(e.name,e.pos)
+                }
+              })
+              if(i%4===0)a.update(q,1/30)
             }
-            ok(a.stats().reading&&present(id),op+' Kurbelschritte')
-            ok(present('chainRun')&&present('winchWheel')&&a.stats().loops===1,'Kranmotor')
-            q.mode='play';a.update(q,.016)
-            ok(!a.stats().reading&&a.stats().loops===starts.filter(v=>v.src.loop&&v.name!=='winchWheel').length,'Kurbel läuft weiter')
+            ok(!a.stats().reading&&events.length===2,'Hafen / Schnitt')
+            ok(events[0][0]==='kranKlinke'&&Math.abs(events[0][1]-.22)<.009&&present('chainLoad')&&present('coupler'),'Sicherung')
+            ok(events[1][0]==='kranSchlag'&&Math.abs(events[1][1]-.22-Math.sqrt(18/9.81))<.009,'Bodenkontakt')
+            ok(present('stamp')&&present('crash')&&present('metal0')&&present('wood1')&&!present('winchWheel'),'Stahl und Holz')
           }
           {
             a.reset();starts.length=0
@@ -675,6 +685,64 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             loads.push([dry.gain,wet.gain,dry.low])
           }
           ok(loads[2][0]<loads[0][0]*.7&&loads[2][1]<loads[0][1]*.28&&loads[2][2]<5100,'Leuchtspur '+loads)
+          for(const [op,x,y,z] of [[null,72,5,21],['tunnel',44,0,61],['port',52,0,71]]){
+            const state=session(false,op)
+            Object.assign(state.p,{x,y,z})
+            for(const id of ['mp5','uzi','compact','mp','carbine','akm','sg550','pistol']){
+              const results=[]
+              for(const [damped,load] of [[false,'normal'],[true,'normal'],[true,'soft']]){
+                a.reset();a.update(state,.04);starts.length=0
+                ok(a.shot(id,damped,null,6,'',false,null,load,damped?'L':'R',damped),id+' Schalldämpfer')
+                const [dry,wet]=starts
+                ok(!!wet&&dry.name===(damped?(id==='pistol'?'quiet':id+'Quiet'):id)+'0',id+' Impuls')
+                ok(damped?dry.pan<0:dry.pan>0,id+' Händigkeit')
+                results.push([dry.gain,wet.gain,dry.low])
+              }
+              const [normal,quiet,soft]=results
+              ok(quiet[0]<.7*normal[0]&&quiet[1]<.24*normal[1]&&quiet[2]<4200,'Dämpfung '+op+' '+id+' '+results)
+              ok(JSON.stringify(quiet)===JSON.stringify(soft),'Zweifache Dämpfung '+id)
+            }
+          }
+          a.reset();starts.length=0
+          for(const [id,variant] of [['pump',''],['rotation',''],['fern',''],['m82',''],['revolver',''],['rifle',''],['rifle','prisma'],['mp5','']]){
+            const rates=[]
+            for(const damped of [false,true]){
+              a.reset();starts.length=0
+              ok(a.shot(id,damped,null,5,variant,false,null,variant?'hard':'normal','R',damped),id+' Mündung')
+              const [dry,wet]=starts
+              ok(dry.name===(damped?id+'Quiet':variant||id)+'0',id+' falsche Tonquelle')
+              if(damped&&id==='revolver')ok(present('frame_revolver'),'Kein Trommelgeräusch')
+              rates.push([dry.gain,wet.gain,dry.low])
+            }
+            const [loud,quiet]=rates
+            ok(quiet[0]<loud[0]&&quiet[1]<loud[1]*.4&&quiet[2]<4200,id+' fehlende Dämpfung')
+            if(['rotation','m82'].includes(id))ok(quiet[0]>.67,id+' klingt wie eine MP5')
+          }
+          for(const stop of ['release','menu','empty','switch','pause','reset']){
+            a.reset();starts.length=0
+            const test=session(true)
+            test.mode='play'
+            const g=test.w.slots[test.w.slot]
+            g.id='flamer';g.mag=38;test.w.ignite=test.t
+            a.update(test,.016)
+            ok(a.stats().flame&&present('furnace')&&present('flamer0'),'Zündton und Strahl')
+            for(let i=0;i<30;i++){a.shot('flamer');test.t+=.1;a.update(test,.1)}
+            ok(starts.filter(v=>v.name==='furnace').length===1&&a.stats().ownShots===1,'Zündung pro Tick')
+            switch(stop){
+              case 'release':delete test.w.ignite;break
+              case 'menu':test.montage={};break
+              case 'empty':g.mag=0;break
+              case 'switch':g.id='pistol';break
+              case 'pause':a.pause(true);break
+              case 'reset':a.reset();break
+            }
+            if(stop!=='reset')a.update(test,.016)
+            ok(!a.stats().flame,'Hängender Flammenklang '+stop)
+            if(stop==='release')ok(present('burnOff'),'Ausklang fehlt')
+            if(stop==='pause'){a.pause(false);await audioWait(40)}
+          }
+          a.reset();starts.length=0
+          ok(a.shot('m82')&&starts.some(q=>q.name==='m820'&&q.when-starts[0].when>.173),'Später M82-Hall')
           const menu=[]
           for(const [id,variant,load] of [['rifle','prisma','hard'],['mp','kurier','soft']]){
             a.reset();starts.length=0

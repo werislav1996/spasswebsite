@@ -82,7 +82,7 @@ export function hardware(shape,o,mag,id){
  const compact=id==='compact',revolver=id==='revolver',pistol=id==='pistol'||compact
  const long=!pistol&&!revolver
  const front=({pistol:.208,compact:.164,revolver:.296,mp:.385,pump:.616,double:.538,
-  rifle:.768,carbine:.542,lever:.617,lmg:.692,nail:.324,paint:.47})[id]||.433
+  rifle:.768,carbine:.542,lever:.617,lmg:.692,nail:.324})[id]||.433
  const walnut=['rifle','revolver','pump','double','lever'].includes(id)
  const tint=walnut?wood:compact?black:grey,receiver=id==='lmg'?.135:.095
  shape(o,black,0,-.048,.075,receiver,long?.318:.182,.102)
@@ -133,12 +133,6 @@ export function hardware(shape,o,mag,id){
    shape(mag,0x47645a,0,.008,-.025,.191,.22,.187)
    for(let i=0;i<6;i++)shape(mag,brass,-.045-i*.016,.047,.182-i*.017,.024,.149,.024,2)
    for(const side of [-1,1])shape(o,grey,.056*side,-.497,.029,.025,.232,.023,0,.046,0,-side*.109)
-  }else if(id==='paint'){
-   shape(o,cyan,0,-.242,.094,.147,.243,.147,2)
-   shape(o,black,0,-.314,.099,.157,.031,.157,2)
-   shape(o,grey,0,-.068,.218,.056,.062,.194)
-   shape(o,cyan,0,-.051,.309,.14,.283,.126,1)
-   shape(o,black,0,.054,.316,.141,.052,.131,2)
   }else if(id==='nail'){
    shape(o,brass,0,-.114,.102,.128,.296,.161)
    shape(o,black,0,-.238,.037,.088,.055,.14)

@@ -1,3 +1,4 @@
+import {wachbetrieb} from './trainingsart.js'
 import {clamp,vec,stand,ground,sound} from './space.js'
 import {floorAt} from './layout.js'
 import {impact} from './environment.js'
@@ -32,7 +33,7 @@ export function sprungEingabe(s,i){
 }
 function krach(s,emit,loud){
  sound(emit,'step',s.p,{surface:ground(s.p,s),quiet:false,sprint:loud>=8,own:true})
- if(!s.practice)notice(s,s.p,loud,true)
+ if(wachbetrieb(s))notice(s,s.p,loud,true)
 }
 function fertig(s,emit){
  const p=s.p
@@ -69,7 +70,9 @@ export function sonderbewegung(s,i,dt,emit){
   }
   return false
  }
- const u=clamp((t-m.start+dt)/m.duration)
+ // In einem Welttakt können mehrere Bewegungsschritte liegen.
+ m.age=(m.age??Math.max(0,t-m.start))+dt
+ const u=clamp(m.age/m.duration)
  p.lean*=Math.exp(-dt*26)
  p.eye=1.01+.64*Math.max(0,1-u*4)
  if(m.kind==='dive'){

@@ -1,6 +1,7 @@
 // node fehldruck/tests/fokus.mjs
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
+import {prepareTrial} from '../bilanz.js'
 import {injure,shot,hurt,fly} from '../combat.js'
 import {eyes} from '../space.js'
 import {timeline} from '../controls.js'
@@ -97,10 +98,31 @@ for(const energy of [0,25,99,100,125,175,200]){
  hurt(s,1000,s.enemies[0],()=>{});step(s,{},dt)
  assert.equal(s.mode,'dead');assert.equal(focusLeft(s),0)
 }
-for(const state of [{mode:'paused'},{mode:'title'},{mode:'table',reading:'nachtrag'},{mode:'lock'},{mode:'crane'},{mode:'dead'},{mode:'report'},{mode:'ending'},{mode:'finale'},{rules:['tempo']},{duel:true},{practice:true}]){
+for(const state of [{mode:'paused'},{mode:'title'},{mode:'table',reading:'nachtrag'},{mode:'lock'},{mode:'crane'},{mode:'dead'},{mode:'report'},{mode:'ending'},{mode:'finale'},{rules:['tempo']},{duel:true}]){
  const s=Object.assign(scene(200),state)
  step(s,{slowPress:true},dt)
  assert.equal(s.energy,200);assert.equal(focusLeft(s),0)
+}
+// Die drei Trainingsarten sind getrennt. Das Gefecht kennt keine Intro-Sperre.
+for(const s of [newGame(true),prepareTrial(newGame(true),'kopf'),newGame('combat')]){
+ if(s.training==='combat')step(s,{guide:true},dt)
+ step(s,{slowPress:true},dt)
+ assert.equal(s.energy,FOKUS.max);assert.equal(focusLeft(s),0)
+}
+{
+ const s=newGame('combat')
+ assert.equal(s.t,0)
+ step(s,{slowPress:true,focusEnabled:false},dt);assert.equal(s.energy,FOKUS.max)
+ step(s,{slowPress:true},dt)
+ assert.equal(s.energy,FOKUS.max-FOKUS.cost);assert(focusLeft(s)>0)
+ hit(s,0,false);assert.equal(s.energy,125)
+ hit(s,0,false);assert.equal(s.energy,125)
+ hit(s,1,true);assert.equal(s.energy,175)
+ hit(s,2,true);assert.equal(s.energy,FOKUS.max)
+ step(s,{guide:true},dt)
+ assert(s.papier);assert.equal(focusLeft(s),0)
+ step(s,{guide:true},dt);assert(!s.papier)
+ step(s,{slowPress:true},dt);assert.equal(s.energy,100)
 }
 for(const input of [{inputLocked:true},{focusEnabled:false},{blocked:true},{use:true}]){
  const s=scene(200);step(s,{slowPress:true,...input},dt)
@@ -156,19 +178,24 @@ function simulate(fps,kind,slow){
  if(kind==='bow'){s.w.slots[1]=makeGun('bow');put(.001,'pressed')}
  if(kind==='grenade')put(.001,'grenade')
  if(kind==='walk')put(.001,'KeyW',true,true)
- const duration=slow?3:1.2,frames=Math.round(fps*duration),samples=[]
+ const duration=slow||kind==='walk'?3:1.2,frames=Math.ceil(fps*duration),samples=[]
+ let accumulator=0,k=0
  for(let frame=0;frame<frames;frame++){
-  for(let j=0;j<120/fps;j++){
-   const k=frame*(120/fps)+j
+  accumulator+=Math.min(1/fps,duration-frame/fps)
+  while(accumulator>=dt-1e-10){
+   accumulator-=dt
    const input=timelineInput.sample((k+1)*dt*1000)
    if(kind==='look')input.dx=dt*.26
    step(s,input,dt,e=>{if(e.type==='shot')shots.push([e.id,e.time])})
    if(kind==='look')near(s.p.yaw,.26*dt*(k+1))
-   if((k+1)%(slow?30:12)===0)samples.push([s.t,s.p.z,s.w.slot,current(s.w).mag,s.w.reload?.at,s.w.outgoing?.drop,
+   if((k+1)%(slow||kind==='walk'?30:12)===0)samples.push([s.t,s.p.z,s.w.slot,current(s.w).mag,s.w.reload?.at,s.w.outgoing?.drop,
     s.projectiles.map(q=>[q.x,q.y,q.z]),s.stats.shots])
+   k++
   }
  }
- near(s.t,1.2);near(s.uiTime,duration)
+ assert.equal(k,Math.round(duration/dt))
+ near(s.t,slow?1.2:duration);near(s.uiTime,duration);near(s.moveTime,slow?2.55:duration)
+ if(kind==='walk')near(45-s.p.z,slow?8.7975:10.35)
  assert.equal(focusLeft(s),0)
  if(kind==='tap')assert.equal(shots.length,1)
  if(kind==='fire')assert(shots.length>8)
@@ -177,10 +204,67 @@ function simulate(fps,kind,slow){
  if(['bow','grenade'].includes(kind))assert(samples.some(q=>q[6].length))
  return {samples,shots}
 }
-for(const fps of [30,60,120]){
+// Gleiche Eigenzeit bei 120 Fokustakten und 102 normalen Takten.
+// Der Sprint erreicht dieselbe Geschwindigkeit und dieselbe Schrittzahl.
+for(const modus of ['Sprint','Seite','Hocke','Anschlag','Lehnen','Sprung','Rutschen']){
+ const lauf=slow=>{
+  const s=newGame(false,'tower')
+  let schritte=0,hoch=0
+  const tick=i=>step(s,i,dt,e=>{if(e.type==='sound'&&e.name==='step'&&e.own)schritte++})
+  if(modus==='Rutschen')for(let j=0;j<48;j++)tick({sprint:true,z:1})
+  for(let n=0;n<(slow?120:102);n++){
+   const i={slowPress:slow&&!n,z:modus==='Seite'?0:1,x:+(modus==='Seite'),lean:modus==='Lehnen'?1:0,
+    aim:modus==='Anschlag',sprint:['Sprint','Rutschen'].includes(modus),
+    crouch:!n&&['Hocke','Rutschen'].includes(modus),jump:!n&&modus==='Sprung'}
+   tick(i);hoch=Math.max(hoch,s.p.y)
+   if(modus==='Rutschen'&&n===28)assert.equal(s.p.motion?.kind,'slide')
+  }
+  return {p:s.p,schritte,hoch}
+ }
+ const a=lauf(false),b=lauf(true)
+ assert.equal(a.schritte,b.schritte)
+ assert.equal(a.p.crouch,b.p.crouch)
+ for(const k of ['x','z','eye','lean','speed','y'])assert(Math.abs(a.p[k]-b.p[k])<(modus==='Rutschen'?.025:.0001),modus+' '+k)
+ assert(Math.abs(a.hoch-b.hoch)<.005)
+ if(modus==='Sprung')assert(a.hoch>.65&&b.p.ground)
+}
+// Fokus an, aus oder durchgehend. Auch mittendrin läuft dieselbe Bahn.
+for(const [tasten,anzahl] of [[[0],96],[[29],91],[[0,41],88],[[],82]]){
+ const s=newGame(false,'tower')
+ let k=0,letzte=0,hoch=0
+ do{
+  step(s,{x:+!k,diveTap:!k,slowPress:tasten.includes(k)},dt)
+  if(s.p.motion){
+   assert(s.p.motion.age>letzte&&s.p.motion.age-letzte<=dt+1e-8)
+   letzte=s.p.motion.age
+  }
+  hoch=Math.max(hoch,s.p.y)
+  k++
+  if(k===36){
+   const copy=restore(JSON.stringify(s),'tower')
+   assert(copy)
+   near(copy.p.motion.age,s.p.motion.age)
+   assert.equal(copy.energy,s.energy)
+   assert.equal(focusLeft(copy),0)
+  }
+ }while(s.p.motion&&k<200)
+ assert.equal(k,anzahl);near(s.p.x,33);near(s.p.z,45);near(s.p.y,0)
+ assert(Math.abs(hoch-.66)<.001)
+}
+const basis=new Map()
+for(const fps of [30,60,120,144]){
  for(const kind of ['look','walk','tap','fire','reload','switch','bow','grenade']){
   const normal=simulate(fps,kind,false),slow=simulate(fps,kind,true)
-  assert.deepEqual(slow,normal,kind+' bei '+fps)
+  if(!basis.has(kind))basis.set(kind,{normal,slow})
+  assert.deepEqual({normal,slow},basis.get(kind),kind+' · Bildtakt '+fps)
+  if(!['walk','bow','tap','fire'].includes(kind))assert.deepEqual(slow,normal,kind+' bei '+fps)
+  else {
+   assert.deepEqual(slow.shots,normal.shots)
+   if(kind==='walk'){near(45-normal.samples.at(-1)[1],10.35);near(45-slow.samples.at(-1)[1],8.7975);continue}
+   const mechanik=q=>q.samples.map(([t,z,slot,mag,laden,ziehen,,shots])=>[t,slot,mag,laden,ziehen,shots])
+   assert.deepEqual(mechanik(slow),mechanik(normal))
+   if(kind==='bow')assert.notDeepEqual(slow.samples[0][6],normal.samples[0][6])
+  }
   if(kind==='fire')console.log(fps+' FPS · 3 s Echtzeit = 1,2 s Weltzeit · '+slow.shots.length+' MP-Schüsse')
  }
 }

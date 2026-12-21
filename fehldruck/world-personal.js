@@ -3,8 +3,8 @@ import {cameras,patrol,off,cuttings} from './personal.js'
 
 const T=globalThis.THREE,P=Math.PI,R=P/2,wood=0xb08153,green=0x358780,brass=0xe3ac51
 // Ein eigener Setzkasten für Türschilder, Warnstreifen und die vier Zeitungsausschnitte.
-function lettering(parent){
- const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=1024
+export function lettering(parent,hoehe=1024){
+ const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=hoehe
  const ctx=sheet.getContext('2d'),map=new T.CanvasTexture(sheet)
  map.colorSpace=T.SRGBColorSpace
  const mat=new T.MeshBasicMaterial({map,side:T.DoubleSide}),uv=[],xyz=[]
@@ -33,7 +33,7 @@ function lettering(parent){
   const q=new T.Quaternion().setFromEuler(new T.Euler(tilt,yaw,0,'YXZ'))
   for(const [i,j] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
    const v=new T.Vector3((i-.5)*w,(j-.5)*h,0).applyQuaternion(q)
-   xyz.push(x+v.x,y+v.y,z+v.z);uv.push((a+2+(W-4)*i)/1024,1-(b+2+(H-4)*(1-j))/1024)
+   xyz.push(x+v.x,y+v.y,z+v.z);uv.push((a+2+(W-4)*i)/1024,1-(b+2+(H-4)*(1-j))/hoehe)
   }
   if(++col===3){row+=H;col=0}
   return [a,b]
@@ -95,8 +95,8 @@ export function staffWing(k,moving,scene){
   for(const ax of [-1,1])for(const az of [-1,1])box(x+ax*(w/2-.14),h*.477,z+az*(d/2-.14),.096,h*.94,.096,charcoal)
   shade(x,.003,z,w+.6,d+.42)
  }
- table(109.9,47.02,8.2,.94,1.1)
- box(109.9,1.89,46.265,8.17,1.55,.087,0x4c5756,7)
+ table(110.3,47.02,7.4,.94,1.1)
+ box(110.3,1.89,46.265,7.37,1.55,.087,0x4c5756,7)
  for(let j=0;j<12;j++){
   const x=106.27+j*.43,y=1.89+.13*Math.cos(j)
   wire(x,y-.23,46.43,x+.083,y+.23,46.43,.061,j%3?steel:brass)

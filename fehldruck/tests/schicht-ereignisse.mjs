@@ -67,21 +67,21 @@ const reload=s=>restore(JSON.stringify(s),s.op)
  assert.equal(sicher.schutzAt,s.schutzAt);assert.equal(sicher.gleisZeit,s.gleisZeit)
 }
 {
- const s=ctx('hotel',25.25,5,38.31)
+ const s=ctx('hotel',18,5,38.76)
  Object.assign(s.flags,{hotelLift:true,cabinRide:true})
  s.stage=s.checkpoint=2;s.t=20
- assert(!stand(s,25.25,5,40))
+ assert(!stand(s,18,5,39.7))
  shot(s,{id:'pistol',pellets:1,origin:eyes(s.p),yaw:Math.PI,pitch:0,damage:38,seed:39,spread:0,range:10},emit)
- assert(s.damage.balkon1&&stand(s,25.25,5,40))
- assert(!stand(s,26.5,5,40),'Der tragende Pfosten bleibt')
+ assert(s.damage.balkon1&&stand(s,18,5,39.7))
+ assert(!stand(s,19,5,39.7),'Der tragende Pfosten bleibt')
  tick(s,schichtEvents,12)
  assert.equal(events.filter(e=>e.key==='hotelGlas').length,1)
  const wieder=reload(s)
- assert(wieder&&stand(wieder,25.25,5,40))
- assert(path(wieder,s.p,{x:5,y:5,z:50},6000).length)
+ assert(wieder&&stand(wieder,18,5,39.7))
+ assert(path(wieder,s.p,{x:6,y:5,z:41},6000).length)
 }
 for(const unterbrochen of [false,true]){
- const s=ctx('hotel',24,5,2.6),e=s.enemies[9]
+ let s=ctx('hotel',24,5,25.6),e=s.enemies.find(q=>q.posten==='hotel/Balkonfront')
  Object.assign(s.flags,{hotelLift:true,cabinRide:true})
  s.stage=s.checkpoint=2;s.t=20
  tick(s,schichtEvents,16)
@@ -90,32 +90,64 @@ for(const unterbrochen of [false,true]){
  const bewegen=()=>{schichtEvents(s,emit);ai(s,dt,emit)}
  for(let j=0;j<600&&s.balkonAt==null;j++)tick(s,bewegen)
  assert(s.balkonAt!=null&&e.z>40&&!s.damage.balkon2)
- assert.equal(reload(s)?.balkonAt,s.balkonAt)
+ const warnung=events.find(q=>q.type==='sound'&&q.name==='metal'&&q.pos?.x===19.78)
+ assert(warnung,'Warnschlag an der zweiten Scheibe')
+ const erneut=reload(s)
+ assert.equal(erneut?.balkonAt,s.balkonAt)
+ const alt=e
+ s=erneut;e=s.enemies[alt.id]
+ assert.deepEqual([e.x,e.y,e.z,e.posten],[alt.x,alt.y,alt.z,alt.posten])
  if(unterbrochen)e.stun=s.t+5
  tick(s,bewegen,330)
  assert.equal(!!s.damage.balkon2,!unterbrochen)
+ assert.equal(events.filter(q=>q.type==='sound'&&q.name==='paneBreak').length,unterbrochen?0:1)
  if(!unterbrochen){
   assert(e.z<40,'Posten kommt durch das geöffnete Fenster herein')
-  assert(stand(s,27.75,5,40)&&!stand(s,26.5,5,40))
+  assert(stand(s,19.78,5,39.7)&&!stand(s,19,5,39.7))
  }
 }
+for(const zustand of ['ko','dead','escaped','resigned']){
+ const s=ctx('hotel',24,5,25.6),e=s.enemies.find(q=>q.posten==='hotel/Balkonfront')
+ Object.assign(s.flags,{hotelLift:true,cabinRide:true})
+ s.stage=s.checkpoint=2;s.t=20;s.stats.alarms=1
+ if(zustand==='ko'||zustand==='dead')injure(s,e,500,eyes(e),'rifle',emit,{ko:zustand==='ko'})
+ else e[zustand]=true
+ tick(s,schichtEvents,720)
+ assert(!s.flags.ueberBalkon&&!s.damage.balkon2&&!s.balkonAt,zustand)
+}
 {
- const s=ctx('zug',6,0,87)
+ const s=ctx('zug',2.3,0,199)
  tick(s,trennung,1400)
  assert(s.flags.zugTrennt&&!s.flags.wagenAb)
- assert(stand(s,2,0,82)&&stand(s,10,0,82))
+ assert(stand(s,1,0,192)&&stand(s,3.6,0,192))
  const e=s.enemies[0]
- s.p.z=79;e.z=84
+ s.p.z=189;e.z=194
  tick(s,trennung,100);assert(!s.flags.wagenAb)
- e.z=77;tick(s,trennung,461)
+ e.z=187;tick(s,trennung,461)
  assert(s.flags.wagenAb&&s.wagenWeg>9)
- assert(!stand(s,2,0,81.9)&&!stand(s,10,0,81.9))
- assert.equal(floorAt(4,86,0,s),-50)
+ assert(!stand(s,1,0,191.9)&&!stand(s,3.6,0,191.9))
+ assert.equal(floorAt(2,196,0,s),-50)
  const alt=reload(s)
  assert.equal(alt.wagenWeg,s.wagenWeg)
  assert(!reload({...alt,wagenWeg:0}))
  assert.equal(events.filter(e=>e.key==='zugTrennt').length,1)
  assert.equal(events.filter(e=>e.key==='zugAb').length,1)
+}
+for(const ko of [false,true]){
+ const s=ctx('zug',2.3,0,189),e=s.enemies.find(q=>q.kind==='guard')
+ Object.assign(e,{x:2.3,y:0,z:196});s.t=7
+ injure(s,e,770,{x:2.3,y:1.25,z:196},'rifle',emit,{ko})
+ const anfang=e.drop.z
+ tick(s,trennung,1550)
+ assert.equal(!!s.flags.wagenAb,!ko,'Bewusstlose leben und bleiben auf dem Postwagen')
+ const d=ko?0:46
+ assert(Math.abs(e.drop.z-anfang-d)<1e-6&&Math.abs(e.z-196-d)<1e-6)
+ assert.equal(floorAt(e.x,e.z,e.y,s),0,'Der Wagen trägt Körper und Waffe')
+ assert(reload(s),'Sicherung des abgetrennten Wagens')
+ if(!ko){
+  e.drop.z+=12
+  assert(!reload(s),'Unmöglicher Bodenfund hinter dem Postwagen')
+ }
 }
 {
  const s=ctx('sturm',37,5,12)
@@ -129,6 +161,20 @@ for(const unterbrochen of [false,true]){
  assert(!reload({...s,stegVersatz:2}))
  assert.deepEqual(schichtPending(s),['praege','seefunk'])
 }
+for(const ausfall of [1,2]){
+ const s=ctx('villa',39,0,36.9)
+ s.t=10;s.stage=s.checkpoint=4;s.stats.alarms=1
+ const posten=s.enemies.filter(e=>e.posten.startsWith('villa/Bibliotheksflügel'))
+ injure(s,posten[0],170,eyes(posten[0]),'baton',emit,{ko:true})
+ if(ausfall===2)posten[1].resigned=true
+ const ids=s.enemies.map(q=>q.posten)
+ schichtAktion(s,'ausgabe',emit)
+ tick(s,schichtEvents,300)
+ const ankunft=events.filter(e=>e.type==='watch'&&e.action==='reserve')
+ assert.deepEqual(ankunft.map(q=>q.attacker),ausfall===2?[]:[posten[1].id])
+ assert.deepEqual(s.enemies.map(q=>q.posten),ids,'Ausfälle bleiben unbesetzt')
+ assert.equal(!!s.flags.villaSicher,ausfall===2)
+}
 for(const alarm of [false,true]){
  const s=ctx('villa',39,0,36.9)
  s.stage=s.checkpoint=4;s.t=10;s.stats.alarms=Number(alarm)
@@ -140,7 +186,7 @@ for(const alarm of [false,true]){
  assert.equal(!!s.flags.villaReserve,alarm)
  assert.equal(!!s.flags.villaLeise,!alarm)
  assert.deepEqual(s.enemies.map(({x,y,z})=>[x,y,z]),start)
- if(alarm)assert.deepEqual(s.enemies.filter(e=>e.dispatch).map(e=>e.id),[8,11])
+ if(alarm)assert.deepEqual(s.enemies.filter(e=>e.dispatch).map(e=>e.posten),['villa/Bibliotheksflügel West','villa/Bibliotheksflügel Ost'])
  tick(s,schichtEvents,11)
  assert.deepEqual(schichtPending(s),['probe'])
  assert(reload(s)?.flags.druckLaeuft)
@@ -152,15 +198,27 @@ for(const alarm of [false,true]){
 {
  const s=ctx('villa',39,0,36.9)
  s.stats.alarms=1
- const wachen=[s.enemies[8],s.enemies[11]]
+ const wachen=['West','Ost'].map(seite=>s.enemies.find(e=>e.posten==='villa/Bibliotheksflügel '+seite))
  // Voralarm und der Lauf aus den echten Garnisonen brauchen Zeit.
  const abstand=e=>Math.hypot(e.x-44,e.z-35)
  const anfang=wachen.map(abstand)
  for(let n=0;n<5*120;n++){s.t+=dt;ai(s,dt,emit)}
  assert(s.flags.villaReady)
  schichtAktion(s,'ausgabe',emit)
- for(let n=0;n<6*120;n++){s.t+=dt;schichtEvents(s,emit);ai(s,dt,emit)}
- assert(wachen.every((e,i)=>abstand(e)<anfang[i]-4||e.visible&&e.state==='combat'),
+ const alarm=s.t
+ for(let n=0;n<6*120;n++){
+  const vorige=wachen.map(({x,z})=>[x,z])
+  s.t+=dt;schichtEvents(s,emit);ai(s,dt,emit)
+  for(const [i,e] of wachen.entries()){
+   assert(Math.hypot(e.x-vorige[i][0],e.z-vorige[i][1])<.05,'Reserve geht zu Fuss')
+   assert(stand(s,e.x,e.y,e.z,.3),'Durchgang bleibt offen')
+  }
+ }
+ // Ein Schütze, der nach einer Salve wieder in Deckung geht, steht beim
+ // letzten Schritt bereits hinter dem Türrahmen. Tatsächliche Schüsse zählen.
+ const ausPortal=e=>events.some(q=>q.type==='hostile'&&q.attacker===e.id&&q.time>alarm&&
+   Math.abs(q.pos.z-24)<1.5&&Math.abs(q.pos.x-(e.slot===8?34:51))<2.3)
+ assert(wachen.every((e,i)=>abstand(e)<anfang[i]-4||ausPortal(e)),
   'Beide Wachen rücken zur Presse vor oder nehmen den Raum aus der Tür unter Beschuss')
  assert(wachen.some(e=>e.z>26),'Mindestens ein Posten betritt die Privatdruckerei')
 }

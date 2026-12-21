@@ -1,5 +1,6 @@
 // Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
 // Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
+import {auftrag} from './dienstplan.js'
 import {FOKUS} from './fokus.js'
 import {validierungKulisse} from './einsatz-ereignis.js'
 import {validDuty} from './dienst-einsatz.js'
@@ -7,10 +8,17 @@ import {validCrew} from './nachtfunk.js'
 import {validWorkshop} from './werkstatt-profil.js'
 import {validRun,jobs} from './bilanz.js'
 import {serviceGun} from './dienst.js'
+import {retired,validLoad} from './munition.js'
+import {alteOrte,altbestand,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
+import {validProjectiles,migrateFlights} from './flugbahn.js'
+import {fitsSlot} from './ausruestung.js'
 import {additions} from './beute.js'
 import {newGame} from './mission.js'
 import {editions} from './extras.js'
 import {LIFT} from './assignments.js'
+import {alterZug} from './zug-bestand.js'
+import {bahn} from './gueterzug.js'
+import {alterSeefluegel} from './schicht-bestand.js'
 import {schichtFortschritt} from './schicht-weg.js'
 import {GUNS,resetTrigger,VARIANTS,loads} from './weapons.js'
 import {floorAt,breakables,solids} from './layout.js'
@@ -24,8 +32,19 @@ const between=(x,min,max)=>finite(x)&&x>=min&&x<=max
 const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
-const xyz=p=>record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&between(p.z,-5,95)
-function bolt(p){
+const raum=s=>p=>record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&
+  between(p.z,-5,s?.op==='zug'&&s.wagenplan===1&&between(p.x,-5,bahn.breite+5)?bahn.ende+3:s?.op==='port'&&between(p.x,0,59)?99:!s?.op&&between(p.x,2,43)?98:95)
+// Das Schichtmodul prüft den Weg zusätzlich gegen Trennzeit und Beschleunigung.
+// Nur Tote und abgelegte Waffen fahren hinter der Kupplung weiter.
+function lage(s,e,p){
+  if(s.op!=='zug')return raum(s)(p)
+  if(!record(p)||!between(p.x,0,bahn.breite)||!between(p.y,-.5,5.5))return false
+  if(!s.flags?.wagenAb)return between(p.z,0,bahn.ende)
+  if(between(p.z,0,bahn.kupplung))return true
+  return between(s.wagenWeg,0,46)&&(p===e.drop||e.hp===0&&!e.ko&&e.state==='dead')&&
+    between(p.z,bahn.kupplung+s.wagenWeg-1e-6,bahn.ende+s.wagenWeg+1e-6)
+}
+function bolt(p,xyz){
   if(!xyz(p))return false
   const n=[p.nx,p.ny,p.nz]
   if(!n.every(v=>v==null)&&(!n.every(v=>[-1,0,1].includes(v))||n.reduce((a,v)=>a+Math.abs(v),0)!==1))return false
@@ -52,29 +71,31 @@ function safeTree(x,depth=0){
   if(Array.isArray(x))return x.length<=512&&x.every(item=>safeTree(item,depth+1))
   return record(x)&&Object.keys(x).every(k=>!['constructor','__proto__','prototype'].includes(k)&&safeTree(x[k],depth+1))
 }
-function gun(g){
-  const def=record(g)&&Object.hasOwn(GUNS,g.id)&&GUNS[g.id]
-  return !!def&&integer(g.mag,def.cap)&&integer(g.left,12)&&integer(g.reserve,2048)&&
-    integer(g.count,1e8)&&integer(g.spent,6)&&bool(g.alt)&&bool(g.silencer)&&
-    ['L','R'].includes(g.turn)&&finite(g.fireAt)
-}
 function inventory(s,initial){
-  const w=s.w
+  const w=s.w,gun=g=>pruefeWaffe(g,s)
   if(!shape(w,defaultState.w)||!shape(s.items,initial.items)||Object.keys(s.items).length!==Object.keys(initial.items).length||!integer(w.slot,2)||
-     !integer(w.grenades,2)||!list(w.slots,3,g=>g===null||gun(g))||w.slots.length!==3||
-     !w.slots[w.slot]||!['pistol','dual'].includes(w.slots[0]?.id)||w.slots[0].id==='dual'&&!w.dual)return false
+     !integer(w.grenades,2)||!list(w.slots,3,(g,j)=>g===null||pruefeWaffe(g,s,j))||w.slots.length!==3||
+     !w.slots[w.slot]||!w.slots[0]||!pruefeMontage(s))return false
   if(!validWorkshop(w))return false
-  if(!Object.values(s.items).every(g=>g===null||gun(g)))return false
+  if(!Object.entries(s.items).every(([k,g])=>g===null||gun(g)&&(g.id!=='dual'||k==='dual')))return false
   // Jeder Tausch verschiebt genau eine Waffe. Erbeutete Pistolen liefern nur Munition.
-  if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant)||w.load!=null&&!Object.hasOwn(loads,w.load))return false
-  if(!w.dual&&w.slots[0].left!==0||s.op&&w.dual)return false
+  if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant)||w.load!=null&&!['normal','hard','soft'].includes(w.load))return false
+  const side=s.startSide??'pistol'
+  if(!fitsSlot(side,0)||s.startSide!==undefined&&!s.op&&!s.plus)return false
   if(s.startGuns!==undefined&&(!s.op&&!s.plus||!list(s.startGuns,2,id=>typeof id==='string'&&
-     Object.hasOwn(GUNS,id)&&!['pistol','dual'].includes(id))||new Set(s.startGuns).size!==2))return false
+     (fitsSlot(id,1)||s.altbestand&&['compact','revolver'].includes(id)))||new Set([...s.startGuns,side]).size!==s.startGuns.length+1||!s.altFunde&&s.startGuns.length!==2))return false
   if(w.wallSide!=null&&!between(w.wallSide,-1,1))return false
   const starting=s.startGuns?.map(id=>({id}))??initial.w.slots.slice(1)
-  const stock=[...starting,...Object.values(initial.items)].filter(g=>g&&!(w.dual&&g.id==='dual')).map(g=>g.id)
-  const carried=w.slots.slice(1).filter(Boolean).map(g=>g.id)
-  if(carried.length!==new Set(carried).size||carried.some(id=>['pistol','dual'].includes(id)))return false
+  const stock=[side,...[...starting,...Object.values(initial.items)].filter(g=>g&&!(s.logeLeer&&g.id==='dual')).map(g=>g.id)]
+  if(s.altFunde!==undefined){
+    if(s.altFunde!==true)return false
+    for(const id of alteOrte(s.op)){
+      const j=stock.lastIndexOf(id)
+      if(j>=0)stock.splice(j,1)
+    }
+  }
+  const carried=w.slots.filter(Boolean).map(g=>g.id)
+  if(carried.length!==new Set(carried).size)return false
   const guns=[...carried,...Object.values(s.items).filter(Boolean).map(g=>g.id)]
   const taken=new Set()
   for(const e of s.enemies)if(e.rearm){
@@ -90,10 +111,11 @@ function inventory(s,initial){
     if(e.disarmed){
       if(['boss','melee'].includes(e.kind))return false
       const id=serviceGun(e,e.legacyDrop?{armory:4}:s)
-      if(id!=='pistol'||e.drop||taken.has(e.id))stock.push(id)
+      if(e.altTausch!==undefined&&(e.altTausch!==true||e.drop))return false
+      if(id!=='pistol'||e.drop||e.altTausch||taken.has(e.id))stock.push(id)
     }
     if(e.drop){
-      if(!e.disarmed||!xyz(e.drop)||e.drop.exchanged!=null&&!bool(e.drop.exchanged)||!gun(e.drop.gun))return false
+      if(!e.disarmed||!lage(s,e,e.drop)||e.drop.exchanged!=null&&!bool(e.drop.exchanged)||!gun(e.drop.gun))return false
       guns.push(e.drop.gun.id)
     }
   }
@@ -101,34 +123,47 @@ function inventory(s,initial){
   if(['focus','optic','impulse'].some(k=>w[k]!==undefined&&!between(w[k],0,1))||
      w.reducedMotion!==undefined&&!bool(w.reducedMotion))return false
   const a=w.outgoing
-  if(a!=null&&(!record(a)||!gun(a.gun)||!['start','lower','aim','optic','focus','draw','drop'].every(k=>finite(a[k]))))return false
+  if(a!=null&&(!record(a)||!pruefeWaffe(a.gun,s,-2)||!['start','lower','aim','optic','focus','draw','drop'].every(k=>finite(a[k]))))return false
   if(w.swing!=null&&(!record(w.swing)||w.slots[w.slot].id!=='bar'||!between(w.swing.start,0,s.t)||
     !between(w.swing.duration,.1,1)||!bool(w.swing.alt)||!bool(w.swing.hit)))return false
   const r=w.reload
-  if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,4)||
-    !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,4)&&typeof m[1]==='string'&&
+  if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,6)||
+    !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,6)&&typeof m[1]==='string'&&
       (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false
   if(w.mode&&(!record(w.mode)||!finite(w.mode.start)||!between(w.mode.duration,.01,1)))return false
-  return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&['L','R'].includes(e.hand))&&
+  return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&(e.load===undefined||validLoad(w.outgoing?.gun.id??w.slots[w.slot].id,null,e.load))&&['L','R'].includes(e.hand))&&
     list(w.events,40,e=>record(e)&&finite(e.time)&&['case','mechanic'].includes(e.type)&&
       Object.hasOwn(GUNS,e.id)&&typeof e.action==='string')
 }
 const states=['patrol','suspect','inspect','report','combat','search','return','ko','dead','flee']
-function enemy(e,i,initial){
+function enemy(e,i,initial,s){
+  const xyz=raum(s)
   const spawn=initial.enemies[i]
-  if(!shape(e,spawn)||!xyz(e)||e.kind!==spawn.kind||(e.group!==spawn.group&&!(initial.op==='depot'&&spawn.trigger==='signal'&&e.group===3))||e.id!==i||
+  if(!spawn||!record(e)||e.slot!==spawn.slot||e.posten!==spawn.posten)return false
+  if(e.verschüttet!=null||e.quetschZeit!=null){
+   if(s.op!=='port'||!s.flags?.crane||e.verschüttet!==true||e.hp!==0||e.ko||
+      !between(e.quetschZeit,.22,1.59)||s.kranTreffer==null)return false
+  }
+  if(e.kaiRuf!=null&&(s.op!=='port'||![2,23].includes(i)||e.kaiRuf!==true))return false
+  if(e.kaiZiel!=null&&(!e.kaiRuf||!xyz(e.kaiZiel)||e.kaiZiel.x!==45||e.kaiZiel.y!==0||e.kaiZiel.z!==(i===2?72.1:75.3)))return false
+  const weg=auftrag(initial,spawn)[4]
+  if(e.halt!=null&&(!weg||!integer(e.halt,weg.length))||
+    e.wartet!=null&&!finite(e.wartet)||e.kehre!=null&&!finite(e.kehre))return false
+  // Historische Hafenposten bleiben am überlieferten Dienstort.
+  const altKai=s.op==='port'&&((i===2&&e.home?.x===35&&e.home.z===79)||(i===23&&e.home?.x===57&&e.home.z===81))&&e.home.y===0
+  if(!shape(e,spawn)||!lage(s,e,e)||e.kind!==spawn.kind||(e.group!==spawn.group&&!(initial.op==='depot'&&spawn.trigger==='signal'&&e.group===3))||e.id!==i||
      !states.includes(e.state)||!between(e.hp,0,spawn.hp)||!xyz(e.home)||
-     !['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
+     !altKai&&!['x','y','z'].every(k=>e.home[k]===spawn.home[k])||!list(e.route,256,xyz))return false
   const other=q=>integer(q,initial.enemies.length-1)
   if(e.fetch!=null&&(!other(e.fetch.from)||!finite(e.fetch.until)||e.fetch.grab!=null&&!finite(e.fetch.grab))||
      e.support!=null&&(!other(e.support.id)||!xyz(e.support)||!finite(e.support.until))||
-     e.stain!=null&&(!xyz(e.stain)||!finite(e.stain.at)||e.stain.found!=null&&!bool(e.stain.found))||
+     e.stain!=null&&(!lage(s,e,e.stain)||!finite(e.stain.at)||e.stain.found!=null&&!bool(e.stain.found))||
      e.vest!=null&&!between(e.vest,0,80)||e.legacyDrop!=null&&(!bool(e.legacyDrop)||!e.disarmed)||
      e.fallStyle!=null&&!['side','knees','back','slide','grip'].includes(e.fallStyle))return false
   if((e.hp===0)!==['dead','ko'].includes(e.state))return false
   if(e.wind>0&&!xyz(e.aim))return false
   if(e.burstLeft!=null&&!integer(e.burstLeft,4)||e.ammo!=null&&!integer(e.ammo,20))return false
-  for(const k of ['shotAt','burstAt','paintUntil','pinUntil','rearmAt','retryAt','rallyAt','warnedAt','checkedAt','markUntil','coverAt','barkAt'])if(e[k]!=null&&!finite(e[k]))return false
+  for(const k of ['shotAt','burstAt','pinUntil','rearmAt','retryAt','rallyAt','warnedAt','checkedAt','markUntil','coverAt','barkAt'])if(e[k]!=null&&!finite(e[k]))return false
   if(e.tableHit!=null&&!xyz(e.tableHit)||e.volley!==undefined&&!integer(e.volley,4)||
      e.zone!==undefined&&!['head','torso','arm','shoulder','leg'].includes(e.zone))return false
   if(e.shield!==null&&(!spawn.shield||!list(e.shield,2,x=>x===0||x===1)||e.shield.length!==2))return false
@@ -174,6 +209,7 @@ function progress(s){
 const parts=new Map(breakables.map(b=>[b.damageId,b]))
 const materials=new Set([...solids.map(b=>b.mat),'concrete','wet'])
 function surroundings(s){
+  const xyz=raum(s)
   const map=editions[s.op]
   const fixtures=map?new Map(map.breakables.map(b=>[b.damageId,b])):parts
   const surfaces=map?new Set([...materials,...map.solids.map(b=>b.mat)]):materials
@@ -186,9 +222,8 @@ function surroundings(s){
      integer(p.ink,2)&&s.damage['farbe'+p.ink]&&bool(p.left)&&between(p.at,0,s.t))))return false
   if(s.sole!=null&&(!record(s.sole)||!integer(s.sole.ink,2)||!s.damage['farbe'+s.sole.ink]||
      !integer(s.sole.steps,8)||!bool(s.sole.left)))return false
-  if(!list(s.marks,32,m=>xyz(m)&&(m.effect==null||['paint','nail'].includes(m.effect))&&surfaces.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
-    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||fixtures.get(m.id)?.kind==='roll'||
-      m.effect==='paint'&&fixtures.has(m.id)&&fixtures.get(m.id).mat===m.mat)))return false
+  if(!list(s.marks,32,m=>xyz(m)&&(m.effect==null||m.effect==='nail')&&surfaces.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
+    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||fixtures.get(m.id)?.kind==='roll')))return false
   if(s.uiTime!==undefined&&!between(s.uiTime,s.t-1e-6,1e9)||
      s.tableUiAt!==undefined&&!between(s.tableUiAt,0,s.uiTime))return false
   if([s.dispatchMotor,s.dispatchPhase,s.dispatchLift].every(k=>k===undefined))return true
@@ -241,24 +276,43 @@ function assignmentProgress(s,m){
   if(op==='depot'&&(f.tram||f.signal)||op==='tunnel'&&f.sendTube||op==='vault'&&f.publish)return false
   if(op==='port'&&(f.boat||!!f.crane!==(stage===4)||!!f.radio!==!!f.crane||
       s.hoist!=null&&!between(s.hoist,0,1)||f.crane&&s.hoist!==1))return false
+  if(op==='port'){
+   if(s.kranZeit!=null||s.kranWeiter!=null||s.kranBild!=null)return false
+   if(s.kranTreffer!=null&&(!f.crane||!integer(s.kranTreffer,s.enemies.length)||s.enemies.filter(e=>e.verschüttet).length!==s.kranTreffer))return false
+   if(!f.crane){delete s.hoist;delete s.hoistAt;delete s.unlocked}
+  }
   if(s.cartProgress!=null&&!between(s.cartProgress,0,1)||s.cartTarget!=null&&![0,1].includes(s.cartTarget)||
      s.cartHeld!=null&&!bool(s.cartHeld)||s.ventReady!=null&&!between(s.ventReady,0,s.t+14.001))return false
   if(s.shuntTime!=null&&!between(s.shuntTime,0,s.t+.001))return false
   return true
 }
 export function restore(raw,op=null){
+  // Fremde Sicherungsdateien können anstelle eines Patronenfelds auch
+  // nicht iterierbare Werte enthalten. Fehler betreffen nur diese Kopie.
+  try{return restoreCopy(raw,op)}catch(error){
+    if(error instanceof TypeError||error instanceof RangeError)return null
+    throw error
+  }
+}
+function restoreCopy(raw,op){
   if(typeof raw!=='string'||raw.length>260000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
   if(!record(s)||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
+  // Abgebrochene manuelle Bedienung vor dem Umbau. Der Ort des alten
+  // Pults bleibt als begehbarer Teil der Kranbrücke erhalten. Die neue
+  // Zwischensequenz selbst erzeugt grundsätzlich keinen Zwischenstand.
+  if(op==='port'&&s.mode==='crane'&&s.kranZeit==null&&s.kranTreffer==null&&
+     s.stage===3&&!s.flags?.crane&&between(s.hoist,0,1)&&s.hoist<1)s.mode='play'
   // Bei alten Fortschritten gelten die damaligen Waffen und die frühere
   // Startposition des Wagens. Ein Neubeginn verwendet den neuen Dienstplan.
+  const xyz=raum(s)
   if(s.armory===undefined)s.armory=4
   if(s.energy===undefined)s.energy=FOKUS.max
   if(s.focusUsed===undefined)s.focusUsed=false
   if(!integer(s.energy,FOKUS.max)||!bool(s.focusUsed))return null
   if(s.remapped!=null&&(!bool(s.remapped)||s.armory!==5)||
-     s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2)||
+     s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2&&!s.altFunde&&s.waffenstand===4)||
      s.legacyVan!=null&&(!bool(s.legacyVan)||s.op||!s.flags?.call)||
      s.runId!=null&&!validRun(s.runId)||s.rosterSeed!=null&&!integer(s.rosterSeed,2147483647)||
      s.emergencyAt!=null&&(!integer(s.emergencyAt,5)||s.emergencyAt<1)||
@@ -266,15 +320,35 @@ export function restore(raw,op=null){
      new Set(s.rules).size!==s.rules.length))return null
   for(const key of ['bellAt','catVanAt'])if(s[key]!=null&&!between(s[key],0,s.t))return null
   if(s.duel||s.duelId!=null||s.personal!=null&&(!record(s.personal)||!Object.entries(s.personal).every(([id,q])=>
-     Object.hasOwn(GUNS,id)&&record(q)&&Object.keys(q).length===3&&['hits','kills','heads'].every(k=>integer(q[k],1e9)))))return null
+     (Object.hasOwn(GUNS,id)||retired.includes(id))&&record(q)&&Object.keys(q).length===3&&['hits','kills','heads'].every(k=>integer(q[k],1e9)))))return null
   if(![4,5].includes(s.armory)||s.reachAt!==undefined&&!between(s.reachAt,0,s.t))return null
-  const initial=op||s.armory===4?newGame(false,op):defaultState,n=initial.enemies.length
-  if(s.armory===4)for(const key of [...additions,'bonus5'])delete initial.items[key]
+  // v2 bis 19b7547 speicherte nur die Arrayposition. Die komplette Liste
+  // bleibt erhalten, einschliesslich Partnern, Funk, Beute und Gruppen.
+  const alt=!Object.hasOwn(s,'schutzplan')
+  if(alt)s.schutzplan=1
+  if(![1,2].includes(s.schutzplan))return null
+  const initial=op||s.armory===4||s.schutzplan===1?newGame(false,op,s.schutzplan):defaultState,n=initial.enemies.length
+  if(alt){
+   if(!Array.isArray(s.enemies)||s.enemies.length!==n)return null
+   for(const [i,e] of s.enemies.entries()){
+    if(!record(e)||e.slot!==undefined||e.posten!==undefined)return null
+    e.slot=initial.enemies[i].slot;e.posten=initial.enemies[i].posten
+    if(!op&&e.kind==='boss'&&!s.flags?.swap&&e.hp===300&&e.x===51&&e.y===5&&e.z===38){
+     e.x=54.24;e.z=34.26
+    }
+   }
+  }
+  if(op==='hotel'&&!alterSeefluegel(s,initial))return null
+  if(op==='zug'?!alterZug(s,initial):s.wagenplan!=null)return null
+  const versionVorUpgrade=s.waffenstand
+  if(!altbestand(s)||versionVorUpgrade!==4&&!migrateFlights(s,versionVorUpgrade))return null
+  // Die MP5 im Hochhaus ist ein regulärer Ausgabepunkt, auch im alten Dienstplan.
+  if(s.armory===4)for(const key of op?['bonus5']:additions)delete initial.items[key]
   // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten
   // Laden eines 5er-Stands tauchen neue, noch unberührte Fundorte auf.
   if(!op&&s.armory===5&&record(s.items)){
-   const added=['flare','rivet','shield','air','baton']
-   if(!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=structuredClone(initial.items[id])
+   const added=['flare','rivet','shield','flamer','fern']
+   if(versionVorUpgrade!==4&&!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=s.altFunde&&alteOrte(null).includes(id)?null:structuredClone(initial.items[id])
   }
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
   for(const k of ['foamAt','burnAt','exposedAt','cameraAt','falzAt'])if(s[k]!=null&&(s.op||!between(s[k],0,s.t)))return null
@@ -284,7 +358,7 @@ export function restore(raw,op=null){
     !shape(s.p,defaultState.p)||!xyz(s.p)||!between(s.p.hp,.01,100)||!between(s.p.armor,0,30)||
     !between(s.p.eye,.99,1.7)||!between(s.p.pitch,-1.48,1.48)||!between(s.p.lean,-.48,.48)||
     !shape(s.stats,defaultState.stats)||!list(s.stats.seconds,5,x=>finite(x)&&x>=0)||s.stats.seconds.length!==5||
-    !list(s.enemies,n,(e,i)=>enemy(e,i,initial))||s.enemies.length!==n||!inventory(s,initial)||!validDuty(s)||!validierungKulisse(s)||!validCrew(s)||
+    !list(s.enemies,n,(e,i)=>enemy(e,i,initial,s))||s.enemies.length!==n||!inventory(s,initial)||!validDuty(s)||!validierungKulisse(s)||!validCrew(s)||
     !(op?assignmentProgress(s,editions[op]):progress(s))||!surroundings(s))return null
   if(!['kills','ko','alarms','shots','hits','heads'].every(k=>integer(s.stats[k],1e9)))return null
   if(s.stats.detections!=null&&!integer(s.stats.detections,1e9))return null
@@ -293,24 +367,26 @@ export function restore(raw,op=null){
   if(s.placements!=null&&(!record(s.placements)||!Object.entries(s.placements).every(([k,q])=>
     ['bottle','bottle2','chair','ashtray'].includes(k)&&!s.flags[k]&&xyz(q)&&integer(q.durability,4))))return null
   restoreGate(s)
-  if(!list(s.bolts,12,bolt)||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
-     !list(s.projectiles,24,q=>xyz(q)&&[q.vx,q.vy,q.vz,q.born].every(finite)&&
-      ['grenade','bow','bottle','ashtray','nail','rivet','guardGrenade'].includes(q.item)))return null
+  if(!list(s.bolts,12,b=>bolt(b,xyz))||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
+     !validProjectiles(s,xyz))return null
   if(s.pose&&(!record(s.pose)||!finite(s.pose.start)||!between(s.pose.duration,.05,4)))return null
   if(s.salvo!==undefined&&!integer(s.salvo,3)||s.pose?.id==='throw'&&
      (!['grenade','bottle','ashtray'].includes(s.pose.item)||s.pose.high!==undefined&&!bool(s.pose.high)))return null
   if(s.held!==null&&(!['chair','bottle','ashtray'].includes(s.held)||!s.flags[s.heldKey]||!integer(s.durability,4)))return null
   // Abgespeicherte Bahnen dürfen weder Teleports noch Dauerbeschleunigung erlauben.
   const m=s.p.motion
+  if(s.moveTime!=null&&!between(s.moveTime,0,Math.max(s.t,s.t*FOKUS.player/FOKUS.rate)+.05))return null
   if(s.w.lowerUntil!=null&&!between(s.w.lowerUntil,0,s.t+.24)||
      s.p.sprinting!=null&&!bool(s.p.sprinting)||
      ['recover','bumpUntil'].some(k=>s.p[k]!=null&&!between(s.p[k],0,s.t+.4)))return null
   if(m!=null){
    if(!record(m)||s.transit||!s.p.crouch||!between(m.start,0,s.t)||s.t-m.start>=m.duration)return null
+   if(m.age==null)m.age=s.t-m.start+1/120
+   if(!between(m.age,0,m.duration)||m.age+1e-6<s.t-m.start||m.age>(s.t-m.start+1/60)*FOKUS.player/FOKUS.rate+.001)return null
    if(m.kind==='dive'){
     if(!xyz(m)||m.duration!==.68||![-1,1].includes(m.side)||!finite(m.dx)||!finite(m.dz)||
       Math.abs(Math.hypot(m.dx,m.dz)-4)>1e-5)return null
-    const u=(s.t-m.start+1/120)/m.duration
+    const u=m.age/m.duration
     if(Math.hypot(s.p.x-m.x-m.dx*u,s.p.z-m.z-m.dz*u,s.p.y-m.y-2.64*u*(1-u))>.002)return null
    }else if(m.kind!=='slide'||m.duration!==.6||!between(m.initial,4.6,5.82)||!finite(m.a))return null
   }

@@ -1,4 +1,5 @@
 import {einrichtungBild} from './world-einrichtung.js';
+import {annahme} from './world-annahme.js'
 import {staffWing} from './world-personal.js'
 import {serviceWing} from './world-nebenwege.js';
 import {emergency} from './nebenwege.js';
@@ -99,6 +100,11 @@ export function buildWorld(scene){
   box(34,-.175,18,60,.35,28,steel,5);
   box(49,-.175,49,30,.35,34,0x76777a,5);
   box(82,-.175,56,36,.35,20,light,5);
+  // Leseplatz des Korrektors und Austritt auf die technische Galerie.
+  sign('02  /  MASCHINENWARTE',54.25,8.27,36.173,4.66,.61,0,paper,ox);
+  box(54.24,7.82,36.22,2.78,.073,.16,light);
+  box(54.24,5.013,36.47,2.8,.023,.3,ox,11);
+  sign('KORREKTURABZUG',54.38,7.15,32.235,2.96,.48,0,white,petrol);
   for(const [a,b,c,d,h] of decks){
     box((a+b)/2,h-.12,(c+d)/2,b-a,.24,d-c,a===64?0xbcb9ae:steel,a===64?3:7);
     if(a!==64)for(const z of [c+.07,d-.07])box((a+b)/2,h-.21,z,b-a,.37,.135,black);
@@ -120,6 +126,7 @@ export function buildWorld(scene){
     }
     for(const i of [0,1,2])cyl((a+b)/2,8.99,c+1+i*.47,.35,b-a,.35,i===0?ox:i===1?steel:black,0,0,0,R);
   }
+  annahme(k,solids,scene);
   lightFittings(k,moving);
   for(const o of solids) {
     if(einrichtungBild(k,o,moving)||windowPiece(k,o,moving))continue;
@@ -175,15 +182,15 @@ export function buildWorld(scene){
 // benutzt den wirklichen Torhub und bleibt bei belegter Schwelle auf Rot.
 function dispatchControl(k,moving){
   const {box,wire,cyl,begin,end,quad,flat}=k;
-  const route=[[53.42,7.88,39.32],[53.42,8.94,39.32],[62.91,8.94,39.32],[62.91,8.94,50.82],[62.91,6.21,50.82],[63.65,6.21,50.82],[63.65,6.21,54.5]];
+  const route=[[53.42,7.88,34.72],[53.42,8.94,34.72],[53.42,8.94,39.32],[62.91,8.94,39.32],[62.91,8.94,50.82],[62.91,6.21,50.82],[63.65,6.21,50.82],[63.65,6.21,54.5]];
   for(let i=1;i<route.length;i++){
     const [x,y,z]=route[i-1],[a,b,c]=route[i];
     wire(x,y,z,a,b,c,.154,black,'beam');
     wire(x,y-.077,z+.066,a,b-.077,c+.066,.062,red);
     box(x,y,z,.234,.211,.239,steel);
   }
-  box(53.42,7.876,39.32,.511,.411,.407,ox);
-  cyl(53.42,7.745,39.32,.306,.631,.306,black,0,0,0,R);
+  box(53.42,7.876,34.72,.511,.411,.407,ox);
+  cyl(53.42,7.745,34.72,.306,.631,.306,black,0,0,0,R);
   for(const f of [-1,1]){
     box(64+f*.262,5.105,54.5,.406,.286,5.484,black);
     for(const z of [51.837,57.163]){

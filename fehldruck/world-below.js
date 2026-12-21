@@ -363,7 +363,8 @@ export function bank(k,moving){
   cyl(x,.087,z,1.25,.044,1.25,charcoal)
  }
  // Aktenfächer an den Wänden und fortlaufende Nummern im Gang.
- for(const x of [.51,103.49])for(let n=0;n<8;n++){
+ // Im Osten reicht das Archiv bis zur Trennwand vor den Beratungszimmern.
+ for(const [x,zahl] of [[.51,8],[116.49,2]])for(let n=0;n<zahl;n++){
   const z=5+n*10
   box(x,4.13,z,.216,7.86,8.5,bottle,17)
   for(const q of [-1,1]){
@@ -456,9 +457,10 @@ export function bank(k,moving){
  sign('3 000.–',77,1.378,68.731,.619,.17,P,white,red,0,-R)
  end()
  moving.push((s,_,u)=>{
-  const open=ease(u/.17)
+  const fertig=!!s.flags.publish&&s.mode!=='finale'
+  const open=fertig?1:ease(u/.17)
   screen.visible=open>.003;screen.scale.y=Math.max(.006,open)
-  report.visible=u>.236||s.flags.publish&&s.mode!=='finale'
+  report.visible=fertig||!!s.flags.publish&&u>.236
   receipt.visible=!!s.flags.publish||u>0;receipt.position.z=69+ease(u/.26)*.21;receipt.position.y=1.174+ease(u/.064)*.292
   receipt.rotation.x=-ease(u/.19)*.94
  })

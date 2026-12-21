@@ -1,8 +1,9 @@
+import {anbau} from './werksausbau.js'
 import {editions} from './extras.js'
 // Meter. X nach Osten, Z nach Süden. Höhe der Interaktionspunkte ab Werkboden.
 export const spots = {
   flare:[20.3,1.46,48.5], rivet:[54.97,1.47,11.63], shield:[96.39,5.99,23.64],
-  air:[69.55,1.45,59.05], baton:[77.36,5.99,5.15],
+  flamer:[69.55,1.45,59.05], fern:[77.36,5.99,5.15],
   newspaper:[15.9,1.05,74], call:[15,1.276,65.84],
   dual:[7,1,56], med1:[6,1,54], bottle:[15.7,1.05,76], entrance:[19.75,1.25,32.5],
   mp:[18.2,1.05,28], ammo1:[16.9,1.05,28], bow:[30,2,28], hook:[29,2.5,26],
@@ -15,7 +16,7 @@ export const spots = {
   stop:[43,1.25,33.5], swap:[51,1.28,34.12], ammo2:[37.38,1.04,46],
   bundle:[56,1.22,42.5], press:[36.8,1.1,55], start:[50.5,1.26,60],
   compact:[9.18,.1,47.66],bar:[20.71,1.196,59.78],nail:[53.27,1.486,11.67],
-  lever:[78.47,5.989,8.89],paint:[74.27,5.989,27.52],
+  lever:[78.47,5.989,8.89],mp5:[74.27,5.989,27.52],
   double:[89.5,5.989,40.51],lmg:[38.39,1.066,46.17],
   bottle2:[68.8,5.97,9], extinguisher2:[60.9,1.05,60], ammo3:[54,1,58],
 };
@@ -33,7 +34,7 @@ export const solids = [];
 export const rails = [
   [24,6,29.85,6,5],[32.35,6,33,6,5],[29.85,4,29.85,6,5],[32.35,4,32.35,6,5],[24,10,29,10,5],[29,10,29,19.92,5],[33,6,33,16,5],
   [33,16,40,16,5],[42,16,64,16,5],[29,20,29.88,20,5],[32.3,20,64,20,5],
-  [47,36,64,36,5],[47,40,51,40,5],[53.4,40,64,40,5],[33,26,33,30,1]
+  [47,36,51.9,36,5],[57,36,64,36,5],[47,40,51,40,5],[53.4,40,64,40,5],[33,26,33,30,1]
 ];
 const cut = v=>Math.max(0,Math.min(1,v));
 const ease = v=>cut(v)**2*(3-2*cut(v));
@@ -76,6 +77,7 @@ export function printedCopy(t,index){
 }
 // Sichtlinie, Körperkollision und Darstellung benutzen beim Öffnen dieselbe Uhr.
 export function gateLift(s,name) {
+  if(name==='swap')return s.flags.swap?ease((s.t-(s.bossAt??-3))/.63):0;
   if(name==='dispatch'){
     if(Number.isFinite(s.dispatchLift))return cut(s.dispatchLift);
     if(!s.flags.swap)return 1;
@@ -86,7 +88,7 @@ export function gateLift(s,name) {
   }
   if(name==='entry'&&s.flags.remoteEntry)return ease((s.t-s.remoteEntryAt)/.95);
   if(name==='staff')return s.flags.staff?ease((s.t-(s.crew?.gateAt??-2))/1.12):0;
-  if(name==='crane')return s.hoist??(s.flags.crane?ease((s.t-s.hoistAt)/5):0);
+  if(name==='crane')return s.hoist??(s.flags.crane?1:0);
   if(name==='lift')return s.flags.lift?ease((s.t-s.openAt)/.94):0;
   if(!s.flags[name])return 0;
   const start=name==='entry'?s.entryAt:name==='plate'?s.plateAt:name==='lock'?s.unlockedAt:
@@ -101,13 +103,18 @@ export const ramps = [
   [26,28,26,30,'x',0,1], [16,28,.76,3.51,'x',0,5],
 ];
 export const decks = [
+  [100,115,12,32,5],[100,115,32,46,5],
   [28,33.7,.4,4,5], [29.85,32.35,4,6,5], [24,33,6,10,5], [29,33,10,16,5], [29,64,16,20,5], [28,33,26,30,1],
-  [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5],
+  [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5], [51.9,57,32,36,5],
 ];
+import {bahn} from './gueterzug.js'
 export function floorAt(x,z,y=0,s) {
   if(s?.op){
     const map=editions[s.op];
-    if(s.op==='zug'&&s.flags?.wagenAb&&z>82&&z<82+(s.wagenWeg||0))return -50
+    if(s.op==='zug'&&s.flags?.wagenAb&&z>bahn.kupplung){
+      const versatz=s.wagenWeg||0
+      return x>=0&&x<=map.width&&z>=bahn.kupplung+versatz&&z<=map.depth+versatz?0:-50
+    }
     if(s.op==='sturm'&&x>33&&x<42&&y>=4.36&&Math.abs(z-12-(s.stegVersatz||0))<=2)return 5
     if(x<0||x>map.width||z<0||z>map.depth)return -50;
     // Die obere Kabine füllt nur die Lücke auf Etage 20. Darüber liegt
@@ -124,7 +131,11 @@ export function floorAt(x,z,y=0,s) {
     return floor;
   }
   // Nur die Anbauten verschieben die bisherige Werkgrenze.
-  if(x>=100&&x<=115&&z>=46&&z<=66)return 0;
+  if(x>=100&&x<=115){
+    if(z>=32&&z<=66)return 0;
+    if(z>=12&&z<32)return 5;
+  }
+  if(x>=2&&x<=43&&z>=84&&z<=98)return 0;
   const west=x>=.4&&x<4&&z>=40&&z<=64.5
   const north=z>=.4&&z<4&&x>=6&&x<=33.7
   if(!west&&!north&&(z<4||z>84||x<0||x>104||(z<66&&(x<4||x>100))))return -50;
@@ -186,7 +197,7 @@ function windowRun(key,a,b,at,wide,y,h,count,frost=false){
 const stack=(x,z,w,h,d)=>prop('stack','paper',x,z,w,h,d);
 
 // Strasse, Kiosk, Hof, Loge.
-east(0,104,84,0,2.2,'wire');
+anbau({east,south,door,prop,desk,bobbin,windowRun})
 south(66,76,0,0,2.2,'wire'); south(82,84,0,0,2.2,'wire'); south(76,82,0,0,2.2,'gate',.22,'started'); south(66,84,104,0,2.2,'wire');
 east(0,14,66,0,3.5,'wire'); east(25,34,66,0,3.5,'wire');
 east(14,25,66,5.3,1.23,'lintel');
@@ -199,17 +210,17 @@ east(100,101,66,0,3.5,'plaster');door(east,101,103.5,66,0,2.61,3.5,'staff');east
 // Alte Botenkammer mit niedriger Aktenrutsche. Die zweite Öffnung ist
 // auch aus dem Hof nur geduckt begehbar. Beide Wege bleiben freiwillig.
 south(4,42.6,4);south(42.6,44.5,4,1.34,8.66,'lintel');south(44.5,59.9,4)
-south(59.9,62.1,4,2.48,7.52,'lintel');south(62.1,66,4);south(4,51.7,100);door(south,51.7,54.1,100,0,2.65,10)
+south(59.9,62.1,4,2.48,7.52,'lintel');south(62.1,66,4);door(south,51.7,54.1,100,0,2.65,10)
 south(54.1,60.5,100);door(south,60.5,62.9,100,0,2.65,10);south(62.9,66,100)
 // Personalanbau, Ostseite. Alle Tischplatten und Kabinen sind echte Deckung.
-east(100,115,46,0,3.5,'plaster');south(46,66,115,0,3.5,'plaster')
+south(46,66,115,0,3.5,'plaster')
 for(const z of [51,55,60])east(104,115,z,0,3.5,'partition',.18)
 for(const [a,b,m] of [[46,51,49],[51,55,53],[55,60,57.4],[60,66,62.6]]){
  south(a,m-.93,104,0,3.5,'plaster',.18);door(south,m-.93,m+.93,104,0,2.43,3.5)
  south(m+.93,b,104,0,3.5,'plaster',.18)
 }
 for(const [x,z,w,h,d,mat] of [
- [109.9,47.02,8.2,.94,1.1,'wood'],[114.23,49.1,.86,2.24,3.1,'metal'],
+ [110.3,47.02,7.4,.94,1.1,'wood'],[114.23,49.1,.86,2.24,3.1,'metal'],
  [107.38,51.65,4.2,.87,.86,'tile'],[109.9,58.04,3.92,.82,1.19,'wood'],
  [109.87,56.91,3.39,.47,.36,'wood'],[109.87,59.19,3.39,.47,.36,'wood'],
  [114.14,57.7,1.14,2.07,3.43,'metal'],[109.63,64.31,4,.92,1.26,'wood'],
@@ -305,6 +316,12 @@ prop('locker','metal',70,32.79,7,2.2,.91,5); prop('locker','metal',76,44.85,8.4,
 prop('cart','metal',78,41,2.65,.93,1.3,5); desk(89.5,39,1.18,4.3,5,'desk');
 prop('archive','wood',71,38,1.1,2.41,4.4,5);
 
+// Geschlossene Maschinenwarte über Turm 02. Der Zugang liegt an der
+// Nordkante der Versandgalerie. Seitliche Brüstungen enden am Mauerwerk.
+south(32,36,51.9,5,5,'plaster',.2);south(32,36,57,5,5,'plaster',.2);
+east(51.9,52.8,36,5,5,'plaster',.2);east(55.7,57,36,5,5,'plaster',.2);
+door(east,52.8,55.7,36,5,2.72,5,'swap');
+prop('console','metal',54.42,32.78,2.39,1.1,.9,5);
 // Versand und Falzwerk. Hauptdurchlass bei Z 52–57, technische Galerie darüber.
 prop('belt','metal',76.7,50,22.8,.82,1.8);
 prop('bundleA','paper',77,50,3.13,1.71,1.77,.82,'conveyor');

@@ -7,7 +7,6 @@ import {kunde,POST_ENDE,postBahnX} from './einsatz-ereignis.js'
 
 const zug=editions.tunnel.solids.find(q=>q.kind==='postzug')
 const tore=editions.vault.solids.filter(q=>q.kind==='panzer')
-const lasten=editions.port.solids.filter(q=>q.dynamic==='freight')
 const bord=editions.port.solids.filter(q=>q.dynamic==='frachter')
 const ansage=(emit,key)=>emit({type:'say',key})
 const lebende=s=>[s.p,...s.enemies.filter(e=>e.hp>0)]
@@ -93,12 +92,7 @@ function hafen(s,dt,emit){
  if(!s.flags.crane&&!(s.hoist>0)){
   const a=s.seilZeit
   s.seilZeit+=dt
-  if(a<1.65&&s.seilZeit>=1.65)sound(emit,'chainRun',[71,3,74])
-  for(const b of lasten){
-   const next=obstacle(s,b)
-   if(!bodies.some(p=>besetzt(p,next)))continue
-   s.seilZeit=a;break
-  }
+  if(a<1.65&&s.seilZeit>=1.65)sound(emit,'chainRun',[48,9,74])
  }
  if(s.frachter>=2.2||s.seilZeit<1.1&&!s.flags.crane)return
  const last=s.frachter,dz=-Math.min(2.2-last,dt*.142)

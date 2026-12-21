@@ -24,7 +24,7 @@ def workshop(browser, origin, mobile, shots):
         r.click("#benchOpen")
         r.visible("#benchCanvas")
         r.wait("document.querySelector('#benchAngle').textContent.includes('100 %')")
-        assert p.locator("#benchGun option").count() == 20
+        assert p.locator("#benchGun option").count() == 29
         r.shot("Werkstatt")
         before = p.locator("#benchAngle").text_content()
         x, y = r.center("#benchCanvas")
@@ -41,7 +41,9 @@ def workshop(browser, origin, mobile, shots):
         r.click("#benchHome")
         r.wait(f"document.querySelector('#benchAngle').textContent==={before!r}")
         ids = p.locator("#benchGun option").evaluate_all("opts=>opts.map(o=>o.value)")
-        assert ids[-5:] == ["flare", "rivet", "shield", "air", "baton"]
+        werkzeuge = ["flare", "rivet", "shield", "flamer", "fern"]
+        assert set(werkzeuge + ["mp5", "uzi", "sg550", "akm", "gl", "rocket", "m82", "taser", "eagle", "sechser", "rotation"]).issubset(ids)
+        assert len(set(ids)) == len(ids) and "dual" not in ids
         for name in ids:
             p.select_option("#benchGun", name)
             r.wait(f"document.querySelector('#benchCanvas').dataset.model==='{name}'")
@@ -81,12 +83,17 @@ def workshop(browser, origin, mobile, shots):
         r.click("#archiveClose")
         r.click("#practice")
         r.enter()
-        for name, label, key in zip(ids[-5:], ("Leuchtfeuer", "Nietwerk", "Deckblatt", "Windstoss", "Kurzschluss"),
-                                    ("Shift+Digit8", "Digit9", "Digit0", "Shift+Digit9", "Shift+Digit0")):
+        for name, label, key in zip(werkzeuge, ("Leuchtfeuer", "Nietwerk", "Deckblatt", "Hitzesatz", "Fernsatz"),
+                                    ("Shift+Digit8", "Digit9", "Digit0", "Shift+Digit9", "Shift+Digit5")):
             if mobile:
                 r.fingers("Start", r.center('[data-key="swap"]'))
                 r.visible("#weaponWheel")
-                r.fingers("Move", r.center(f'#sectors [data-weapon="{name}"] text:first-of-type'))
+                r.fingers("End")
+                for _ in range(7):
+                    if p.locator(f'#sectors [data-weapon="{name}"]').count():
+                        break
+                    r.click('[data-page="1"]')
+                r.fingers("Start", r.center(f'#sectors [data-weapon="{name}"] text:first-of-type'))
                 if name == "shield":
                     r.shot("Waffenrad")
                 r.fingers("End")
@@ -95,7 +102,7 @@ def workshop(browser, origin, mobile, shots):
             r.wait(f"document.querySelector('#ammo small').textContent.includes('{label}')")
             r.frames(3)
             r.check()
-        print("Werkstatt mit 20 Modellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
+        print("Werkstatt mit 29 Grundmodellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
     except Exception:
         print("Fehler", r.errors, p.evaluate("window.touchTrail.slice(-12)"), p.locator("body").inner_text()[:300], flush=True)
         r.shot("Fehler-Werkstatt")

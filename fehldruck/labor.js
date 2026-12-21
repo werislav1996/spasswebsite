@@ -2,7 +2,7 @@
 // Die Projektion entspricht einem virtuellen Körper hinter der Ebene Z = 26.64.
 // Ein zweiter Durchgang für den ganzen Raum ist dafür nicht erforderlich.
 const T=globalThis.THREE
-export function labGlass(scene,twin){
+export function labGlass(scene){
  const panel=new T.Mesh(new T.PlaneGeometry(2.99,1.13),
    new T.MeshBasicMaterial({color:0x6b8b8b,transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide}))
  panel.position.set(85,6.735,26.64);panel.renderOrder=2;scene.add(panel)
@@ -35,7 +35,7 @@ export function labGlass(scene,twin){
     #include <colorspace_fragment>
    }`
  })
- twin.root.traverse(o=>{if(o.isMesh){o.material=mirror;o.frustumCulled=false}})
+ return mirror
 }
 // Die Redaktion und das Labor sind durch den Durchgang bei X = 89 verbunden.
 const way=[[66.9,14.77],[68.7,17.5],[81.2,17.5],[89.17,18.07],[89.17,22.41],[87.38,24.15],[87.38,27.52],[85,27.52]]

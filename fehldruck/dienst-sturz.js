@@ -18,7 +18,7 @@ function fallStart(s,e){
  }
  const speed=limp?[1.24,.66,.34]:[.21,.73,1]
  out.nodes=sizes.map((r,i)=>{
-  const v=push*speed[i]+(i===2?e.ko?1.5:1.02:0)
+  const v=push*speed[i]+(i===2?e.electricAt===e.dead?.44:e.ko?1.5:1.02:0)
   return point(e,[r,.87,1.608][i],a.x*v+step.x*walk,(e.vy||0)+(push>6?i*.69:0),a.z*v+step.z*walk)
  })
  e.push=e.vy=0
@@ -66,6 +66,10 @@ export function bodyStep(s,e,dt,emit,allow){
   b=fallStart(s,e)
  }
  if(!b.nodes)return true
+ // Die Kartusche spannt den Körper kurz an, dann knicken die Knie ein.
+ if(e.electricAt===e.dead&&s.t-e.dead<.115){
+  b.time=s.t;b.air=false;b.arc=.026*Math.abs(Math.sin((s.t-e.dead)*108));return true
+ }
  const [feet,hip,top]=b.nodes,was=b.nodes.map(q=>({x:q.x,y:q.y,z:q.z}))
  for(const p of b.nodes){
   p.vy=Math.max(-17,p.vy-17.6*dt)

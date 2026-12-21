@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
-from browser import Handler, GAME
+from browser import Handler, GAME, graphics
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--gpu',action='store_true')
@@ -37,7 +37,7 @@ CHECK="""
     return focus(s)?.key
    }finally{s=original}
   },
-  guns:()=>s.w.slots.map(q=>q&&[q.id,!!q.alt]),
+  guns:()=>s.w.slots.map(q=>q&&[q.id,q.silencer]),
   welt:()=>[!!s.damage?.['sprung-20'],!!s.flags.weiterfahrt,s.frachter,s.postFahrt,s.bankTore],
   state:()=>[s.op,s.mode,s.stage,s.p.hp,s.difficulty,s.w.variant,renderer.info.memory.geometries],
   tick:async (a,b)=>{
@@ -108,14 +108,33 @@ def touch(browser,url,errors):
            Math.hypot(r.left+r.width/2-q.left-q.width/2,r.top+r.height/2-q.top-q.height/2)>=(q.width+r.width)/2-.2))
         }""")
     clearance();shot(p,'tasten-links')
+    # Chrome kann innerWidth schon ändern, bevor touchLayout.apply beim
+    # resize-Ereignis die Tasten neu verteilt. Der Beobachter läuft danach.
+    p.evaluate("""()=>addEventListener('resize',()=>{
+        window.geprueftesFormat=[innerWidth,innerHeight]
+    })""")
     for w,h in [(667,320),(390,844),(844,390)]:
-        p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(200);clearance()
+        p.set_viewport_size(dict(width=w,height=h))
+        p.wait_for_function("""([w,h])=>window.geprueftesFormat?.[0]===w&&
+            window.geprueftesFormat[1]===h""",arg=[w,h],timeout=10000)
+        clearance()
         assert p.is_checked('#southpaw')==(w>h)
     p.tap('#layoutSave');p.wait_for_selector('#layoutStatus:visible');p.reload();ready(p)
     p.tap('#options');p.tap('#editLayout');p.wait_for_selector('#layoutBar:visible')
     assert p.is_checked('#southpaw') and p.input_value('#buttonSize')=='125'
     p.tap('#layoutReset')
     p.tap('#layoutCancel');p.tap('#close');p.tap('#archiveButton')
+    assert p.input_value('#side')=='pistol'
+    for name,id in [('primary','sg550'),('secondary','gl'),('side','uzi')]:
+        p.select_option('#'+name,id)
+    assert p.is_disabled('#quietStart')
+    for slot in ['primary','secondary']:
+        assert p.locator('#'+slot+' option[value=uzi]').evaluate('o=>o.disabled')
+    p.select_option('#side','taser')
+    assert p.is_disabled('#quietStart')
+    assert not p.locator('#primary option[value=taser],#secondary option[value=taser]').count()
+    p.select_option('#side','pistol')
+    assert p.is_enabled('#quietStart')
     p.select_option('#primary','bow');p.select_option('#secondary','rifle');p.check('#quietStart')
     assert p.locator('#secondary option[value=bow]').evaluate('o=>o.disabled'),p.evaluate("document.getElementById('kit').innerHTML+JSON.stringify(Object.entries(localStorage))")
     p.select_option('#difficulty','hard');shot(p,'archiv-quer')
@@ -134,6 +153,12 @@ def touch(browser,url,errors):
         c.send('Input.dispatchTouchEvent',dict(type=typ,touchPoints=points))
     p.wait_for_timeout(100);assert p.evaluate('check.read().z')>.5
     c.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    p.tap('#pause');p.tap('#home');p.tap('#archiveButton')
+    p.select_option('#primary','sg550');p.select_option('#secondary','gl');p.select_option('#side','uzi')
+    assert p.is_disabled('#quietStart') and not p.is_checked('#quietStart')
+    p.tap('#archiveClose');p.reload();ready(p);p.tap('#special');p.tap('#tower')
+    p.wait_for_selector('#game:visible')
+    assert p.evaluate('check.guns()')==[['uzi',False],['sg550',False],['gl',False]],p.evaluate('check.guns()')
     p.close()
     print('Touch · beide Formate, Neuladen, Standard, Kapitel, Schwierigkeit und fünfter Einsatz bestanden',flush=True)
 
@@ -201,7 +226,7 @@ def play(p,url,id,source,touch_mode):
         with p.expect_download() as receipt:
             p.locator('#report').get_by_text('Testbericht lokal speichern').click()
         text=receipt.value.path().read_text('utf-8')
-        assert 'Güterhafen' in text and 'Extraktion' in text and 'Indizien' not in text
+        assert 'Güterhafen' in text and 'Südsteg' in text and 'Indizien' not in text, text
     click('#repeat');p.wait_for_selector('#game:visible')
     assert p.evaluate('check.state()')[:3]==[id,'play',1]
     if touch_mode:click('#pause')
@@ -217,6 +242,7 @@ with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0)
     Thread(target=server.serve_forever,daemon=True).start()
     url='http://127.0.0.1:'+str(server.server_port)+'/fehldruck/'
     browser=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else ['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+    graphics(browser)
     errors=[]
     if not args.only or 'touch' in args.only:touch(browser,url,errors)
     assert not errors,errors

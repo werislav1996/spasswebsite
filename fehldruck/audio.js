@@ -3,6 +3,7 @@ import {focusLeft} from './fokus.js'
 import {reverberator,speakerEQ} from './audio/raum.js'
 import {createPulse,intensity,vitals,pressureNotes} from './audio/puls.js'
 import {installSpecial} from './sonderklang.js'
+import {dampedKey,installArsenal} from './arsenalklang.js'
 import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
 import {stimmen} from './audio/stimmen.js'
@@ -24,16 +25,16 @@ const warnings = new Set(['radio','alarm','windup','stamp','explode','hurt','dea
 const pipes=workshop.filter(b=>b.kind==='steamLine'||b.kind==='waterLine')
 const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76,shortCircuit:.79,
   secretOpen:.83,rearmGun:.77,throughWood:.69,throughPaper:.54}
-const impacts=new Set(['gunDrop','paintHit','nailHit','barHit'])
+const impacts=new Set(['gunDrop','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
-const softShots={flare:.56,rivet:.72,air:.19,shield:.31,baton:.21,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
-const alternate={flare:'flareAlt',rivet:'rivetAlt',air:'airAlt',shield:'shieldAlt',baton:'batonAlt',double:'both',nail:'pressure',paint:'spray',bar:'heave'}
-const frameRates={switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
-const frameBass={lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
+const softShots={sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,shield:.31,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,fern:1.05,flamer:.45}
+const alternate={flare:'flareAlt',rivet:'rivetAlt',shield:'shieldAlt',double:'both',nail:'pressure',bar:'heave'}
+const frameRates={boltLift:1.19,boltBack:.86,boltForward:.92,boltClose:1.28,valve:.87,index:.92,eject:1.31,switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
+const frameBass={fern:.87,flamer:.72,sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
 const frameRate=id=>frameBass[id]??1
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
-const reading = s=>s?.mode==='table'||s?.mode==='lock'||s?.mode==='crane'
+const reading = s=>s?.mode==='table'||s?.mode==='lock'
 const aliases = {magOut:'out',magIn:'insert',bolt:'boltBack',rack:'slide',mode:'click',ready:'click',
   stone:'concrete',brick:'tile',wet:'concrete',plaster:'concrete',shotgun:'pump',switchGun:'switch'}
 const roles = ['Martin','Diana','Lara','Wache','Korrektor','Ted']
@@ -43,6 +44,9 @@ const presets = {
 }
 
 function room(p) {
+  if(p.z>84&&p.x<18)return 'shipping'
+  if(p.x>=100&&p.y<1&&p.z<46)return 'shipping'
+  if(p.y>4.5&&p.x>=52&&p.x<64&&p.z>=16&&p.z<=20)return 'office'
   if(p.z>=66)return 'street'
   if(p.x>=100)return 'office'
   if(p.x<34&&p.z>=32)return 'yard'
@@ -87,7 +91,7 @@ export function createAudio() {
   let speech=null,oldZone='',lastBed=0,serial=0
   const clocks=new Map(),running=new Map()
   let earlyPan=0,earlyGain=1,roomMix=presets.street,departed=false,loadedCopies=0,readAt=null,gateMotor=null
-  let handle=null,finale=false
+  let finale=false
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext
   const warm=Ctx?Promise.all([loadBank('werk',werk,32000,clips),loadBank('satz',stimmen,16000,clips)])
     .catch(err=>{failed=true;console.warn('FEHLDRUCK · Tonbank nicht lesbar',err.message)}):Promise.resolve()
@@ -124,7 +128,7 @@ export function createAudio() {
       for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
-      installSpecial(ctx,clips);installNight(ctx,clips)
+      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips)
       bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
       bus.ear.connect(bus.effects)
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
@@ -153,6 +157,7 @@ export function createAudio() {
     paused=!!value
     if(!ctx||ctx.state==='closed')return
     if(paused){
+      endFlame(false)
       pending.length=0;clocks.clear()
       for(const v of live)if(v.trigger>ctx.currentTime)free(v,true)
       ctx.suspend().catch(()=>{})
@@ -169,7 +174,7 @@ export function createAudio() {
     for(const v of live)free(v,true)
     for(const v of beds.values())stopLoop(v)
     clocks.clear();running.clear();earlyPan=0;earlyGain=1;departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
-    gateMotor=handle=null;finale=false;warningUntil=0
+    gateMotor=null;finale=false;warningUntil=0
     beds.clear();pending.length=0;counters.clear()
     hall?.clear();pulse=createPulse();passes=0
     state=listener=speech=null
@@ -269,20 +274,25 @@ export function createAudio() {
     earlyGain=1+.19*(left+right)
     hall.update(place,left+right)
   }
-  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load) {
+  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer) {
     if(reading(state))return false
-    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load)))return false
+    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer)))return false
     const own=!pos,base=id==='shotgun'?'pump':id
-    const special=base==='mp'&&variant==='kurier'||base==='rifle'&&variant==='prisma'
-    const key=special?variant:base==='pistol'&&silent?'quiet':alt&&alternate[base]||base
+    if(own&&base==='flamer'&&beds.has('furnace'))return true
+    const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
+    // Eine gedämpfte Prisma behält ihren Verschluss und ihr Hartkerngeräusch.
+    const quiet=!courier&&(silencer??(silent&&load!=='soft'))&&dampedKey(base)
+    const key=courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
     const take=choose(counters,key)
-    const light=load==='soft',roomSend=(softShots[key]??1)*(light?.38:1)
-    const a=spatial(pos,15),level=own?(light?.58:.91):.76*a.volume
+    const damped=!!quiet||courier,light=!damped&&load==='soft'
+    const heavy=base==='m82'||base==='rotation',long=base==='fern'||base==='rifle'||base==='pump'
+    const roomSend=damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1)
+    const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
     // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
     const lane=own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
-    const pan=own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
-    const v=sound(take,own?'effects':'foley',level,own?10:5,now,light?.942:1,pan,own?(light?4530:18000):Math.min(a.lp,9100),own?1:.72)
+    const pan=own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
+    const v=sound(take,own?'effects':'foley',level,own?10:5,now,light?.942:1,pan,own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),own?1:.72)
     if(!v)return false
     // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
     // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.
@@ -306,12 +316,23 @@ export function createAudio() {
         if(tail)tail.trigger=v.start
       }
     }
+    if(own&&base==='m82'){
+      // Hinter der ersten Reflexion folgt eine dunklere zweite Antwort.
+      const echo=sound(take,'space',send*.61,1,v.start+.173+delay*1.62,.81,-.32,1680,.76)
+      if(echo)echo.trigger=v.start
+    }
     if(own&&(load==='hard'||load==='soft')){
       const hard=load==='hard'
       const part=sound(hard?'hardLoad':'softLoad','foley',hard?.3:.24,5,v.start+.002,
         frameRate(base),pan)
       if(part)part.trigger=v.start
     }
+    if(own&&quiet&&base==='revolver'){
+      // Die fiktive Kapsel dämpft den Lauf. Die Trommel bleibt hörbar.
+      sound('frame_revolver','foley',.47,5,v.start+.008,1.17,pan)
+    }
+    if(own&&load==='dragon')sound('burnOff','foley',.49,5,v.start+.009,1.4,pan)
+    if(own&&load==='slug')sound('hardLoad','foley',.27,5,v.start+.002,.73,pan)
     const brake=variant==='sturm'&&base==='carbine',pulley=variant==='sehne'&&base==='bow'
     if(brake||pulley){
       const accent=sound(brake?'muzzleBrake':'pulleyPair',own?'effects':'foley',
@@ -336,6 +357,22 @@ export function createAudio() {
       return operate(state,detail,pos,locationSound)
     }
     if(reading(state))return false
+    // Der Schnitt steht neben der Last. Die beiden Impulse beginnen auf
+    // dem Simulationsereignis ohne zusätzlichen Schallweg zur Kanzel.
+    if(name==='kranKlinke'){
+      const now=ctx.currentTime
+      sound('coupler','effects',.73,9,now,1.08,-.12)
+      sound('chainRun','effects',.31,7,now+.048,1.18,.21,11900,.63)
+      return !!sound('chainLoad','effects',.7,9,now,.88,.18)
+    }
+    if(name==='kranSchlag'){
+      const now=ctx.currentTime
+      sound('crash','effects',.71,9,now,.76,.09)
+      sound('metal0','effects',.55,8,now+.017,.67,-.34)
+      sound('wood1','effects',.47,8,now+.042,1.16,.39)
+      sound('chainLoad','effects',.28,7,now+.114,.68,-.16)
+      return !!sound('stamp','effects',.9,9,now,.64)
+    }
     if(name==='whiz')return passBy(detail)
     if(name==='shipHorn'||name==='airValve'||name==='chainRun'){
       const horn=name==='shipHorn'
@@ -446,12 +483,14 @@ export function createAudio() {
       return !!foot
     }
     const step=name==='step',warning=warnings.has(name)
+    let weich=false
     let level=warning?.77:name==='camera'?.35:name==='paper'?.43:name==='shell'?.38:.59
     if(step){
       const feet=position(pos)||listener||{x:0,y:0,z:80}
       const kind=state&&floorGain(state,feet)>1?'marble':typeof detail==='string'?detail:detail?.surface||ground(feet,state)
+      weich=kind==='filz'
       const elevated=kind==='metal'&&(position(pos)||listener)?.y>.56
-      name=(elevated?'grate':werk[kind+'Step0']?kind:'concrete')+'Step'
+      name=(weich?'paper':elevated?'grate':werk[kind+'Step0']?kind:'concrete')+'Step'
       level=detail?.quiet?.127:pos?.42:.34;stepCount++
     }
     const key=step||surfaces.has(name)?choose(counters,name):name
@@ -464,8 +503,8 @@ export function createAudio() {
     const pan=pos?a.pan:step?(stepCount%2?.14:-.14):0
     if(step){
       const rise=source&&listener?clamp((source.y-listener.y)/4.7,-1,1):0
-      const low=Math.min(a.lp,14800+Math.min(0,rise)*8300)
-      const marble=name==='marbleStep',vol=level*a.volume*(marble?1.28:1)
+      const low=Math.min(a.lp,weich?1650:14800+Math.min(0,rise)*8300)
+      const marble=name==='marbleStep',vol=level*a.volume*(marble?1.28:weich?.64:1)
       const footstep=sound(key,'foley',vol,2,0,rate*(1+.072*rise),pan,low)
       if(footstep&&detail?.own&&!detail.quiet&&live.size<21){
         sound('gear'+stepCount%3,'foley',detail.sprint?.28:.117,2,footstep.start+.049,rate,-pan)
@@ -520,7 +559,7 @@ export function createAudio() {
     if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
     const {action,hand,variant,empty,id}=event
     const pan=hand==='L'?-.31:.31
-    const key=action==='shell'?'shellIn':action==='belt'?'feedBelt':action
+    const key=action==='index'?'drumIndex':action==='eject'?'shell':action==='shell'?'shellIn':action==='belt'?'feedBelt':action
     // Beim Feuern läuft genau ein Kettenglied bzw. ein kurzer Luftstoss.
     // Der ganze Aufnahmeweg gehört allein zum Laden und Inspizieren.
     if(!event.inspection&&empty===undefined&&(action==='belt'||action==='valve')){
@@ -631,21 +670,6 @@ export function createAudio() {
     const a=spatial(pos,range)
     loop(key,a.volume*level,a.pan,slew,a.lp,rate,id)
   }
-  // Die Kette folgt dem tatsächlichen Hebelweg. Die Spieluhr steht am Kran.
-  function controlsAt(s){
-    if(s.mode!=='crane'||!Number.isFinite(s.hoist))return
-    const progress=s.hoist,count=Math.floor(progress*10),previous=handle
-    handle={count,progress,t:s.uiTime,last:previous?.last??-1}
-    if(!previous)return
-    if(count!==previous.count){
-      const key=progress>.24&&progress<.76?'chainRun':'chainLoad'
-      sound(key,'ui',.34,5,0,.8+.42*progress+(count%2?.08:0),.31-.67*progress)
-    }
-    const delta=Math.abs(progress-previous.progress)
-    if(delta>.00001)handle.last=s.uiTime
-    const speed=clamp(delta/Math.max(.005,s.uiTime-previous.t)*2)
-    loop('winchWheel',s.uiTime-handle.last<.083?.294:0,.17,.04,11400,.74+.47*speed,'winchWheel','ui')
-  }
   function machinery(s,now){
     for(const key of ['roll','conveyor','bundle']){
       const progress=machineProgress(s,key)
@@ -749,11 +773,27 @@ export function createAudio() {
     }
     onlyRain=end
   }
+  function endFlame(tail){
+    const jet=beds.get('furnace')
+    if(!jet)return
+    stopLoop(jet);beds.delete('furnace')
+    if(tail)sound('burnOff','foley',.58,6,0,.92,.13)
+  }
+  function brenner(s){
+    const g=s.w?.slots?.[s.w.slot]
+    if(g?.id!=='flamer'||s.mode!=='play'||s.montage||!g.mag||!Number.isFinite(s.w.ignite)){
+      endFlame(s.mode==='play'&&!s.montage)
+      return
+    }
+    if(!beds.has('furnace'))shot('flamer',false,null,s.w.ignite)
+    loop('furnace',g.alt?.78:.64,.13,.028,g.alt?11500:8400,g.alt?.88:1,'furnace','foley')
+  }
   function update(s,dt){
     state=s;listener=s.p
     place=s.op?soundRoom(s):room(s.p)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
+    brenner(s)
     if(damped!==!!focusLeft(s)){
       damped=!damped
       target(bus.ambience.frequency,damped?1150:21000,damped?.035:.092)
@@ -772,12 +812,9 @@ export function createAudio() {
           if(v.start>now||v.pulse)free(v,true)
         }
       }
-      controlsAt(s)
       return
     }
     if(readAt!==null){
-      if(beds.has('winchWheel')){stopLoop(beds.get('winchWheel'));beds.delete('winchWheel')}
-      handle=null
       const span=now-readAt
       readAt=null
       nextTick+=span;nextCollar+=span;release+=span
@@ -846,7 +883,7 @@ export function createAudio() {
     }
   }
   function stats(){
-    return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,ownShots,voiceCount,stepCount,
+    return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,flame:beds.has('furnace'),ownShots,voiceCount,stepCount,
       phoneMix,eq:EQ?.stats(),hall:hall?.stats(),pressure:pulse.stage,stress:pulse.stress,
       fatigue:pulse.fatigue,passes,dropped,stolen,highWater,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
   }

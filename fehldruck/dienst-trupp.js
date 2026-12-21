@@ -1,3 +1,4 @@
+import {wachbetrieb} from './trainingsart.js'
 import {role,emptyHanded} from './dienst.js'
 import {callGuard} from './dienst-einsatz.js'
 import {detach,reserved} from './dienst-wege.js'
@@ -102,7 +103,7 @@ export function cancelTactic(s,e){
 }
 export function manoeuvre(s,e,dt,emit,order,position){
  const t=s.t,r=role(e,s),a=e.tactic
- if(s.duel||s.practice||e.kind==='boss'||e.wind||e.reload>t||e.withdrawUntil>t||e.ammo===0||emptyHanded(e)){
+ if(s.duel||!wachbetrieb(s)||e.kind==='boss'||e.wind||e.reload>t||e.withdrawUntil>t||e.ammo===0||emptyHanded(e)){
   if(a)cancelTactic(s,e)
   return false
  }
@@ -150,7 +151,7 @@ export function manoeuvre(s,e,dt,emit,order,position){
   }
  }
  if(e.state!=='combat')return false
- if((r==='grenadier'||r==='elite'&&e.id===11)&&s.difficulty!=='easy'&&t-startDuty(s)>3.5&&
+ if((r==='grenadier'||r==='elite'&&e.posten==='villa/Bibliotheksflügel Ost')&&s.difficulty!=='easy'&&t-startDuty(s)>3.5&&
    t>=(e.throwAt||0)&&e.linger&&t-e.linger.since>=3.6&&!e.visible&&
    t-e.lastSeen>.43&&t-e.lastSeen<2.3&&e.lastEdge&&t-e.lastEdge.at<2.3&&
    !s.projectiles.some(q=>q.item==='guardGrenade')&&!s.enemies.some(o=>o.tactic?.kind==='grenade'||o.throwAt>t)){

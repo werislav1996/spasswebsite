@@ -1,11 +1,12 @@
 // Reale Interaktionspunkte, Munitionsbilanzen und Wiederaufnahme.
 import assert from 'node:assert/strict'
+import {targetSlot} from '../ausruestung.js'
 import {newGame,step,focus} from '../mission.js'
 import {current,pickup,GUNS} from '../weapons.js'
 import {specials,displayPoint,gather} from '../beute.js'
 import {trackInk} from '../druckspur.js'
 import {editions} from '../extras.js'
-import {impact} from '../environment.js'
+import {fireZone} from '../wirkung.js'
 import {spots,screens,inkCans,breakables} from '../layout.js'
 import {clear,stand,eyes,face,dist,yardLight,truck,point} from '../space.js'
 import {injure,shot} from '../combat.js'
@@ -127,34 +128,38 @@ for(const op of Object.keys(specials)){
   if(!stand(s,x,0,z))continue
   Object.assign(s.p,{x,z,y:0});aim(s,b)
   if(focus(s)?.key!=='bonus5')continue
-  const old=current(s.w).id
+  const platz=targetSlot(s.w,n),old=s.w.slots[platz].id
   step(s,{use:true},dt)
   const copy=saved(s)
   assert.equal(current(copy.w).id,n)
   assert.equal(copy.items.bonus5.id,old)
+  assert.equal(copy.w.slot,platz)
   reached=true
  }
  assert(reached,'Unzugängliche Kiste '+op)
 }
-let splashes=0
+// Eine Gasladung lässt auch zerbrechliche Anlagen intakt. Alle Positionen
+// bleiben als aktive, begrenzte Zonen über den Kontrollpunkt erhalten.
+let wolken=0
 for(const op of [null,...Object.keys(specials)]){
  const s=op?newGame(false,op):start()
  for(const b of (op?editions[op].breakables:breakables)){
-  const at={x:b.x,y:b.y,z:b.z+b.d*.5}
-  impact(s,{body:b,at},{id:'paint'},silent)
+  const at={x:b.x,y:b.y,z:b.z+b.d*.5+.035}
+  s.fireZones=[]
+  fireZone(s,{id:'gl',load:'gas',serial:++wolken},at,silent)
   assert.equal(s.damage[b.damageId],undefined)
-  const m=s.marks.at(-1)
-  if(b.requires||b.gate||b.dynamic)continue
-  assert.equal(m.id,b.damageId)
-  assert.deepEqual(saved(s).marks.at(-1),m)
-  splashes++
+  assert.deepEqual(saved(s).fireZones,s.fireZones)
+  assert.equal(s.fireZones[0].z,at.z)
  }
- if(s.marks.length){
-  s.marks.at(-1).id='nichtVorhanden'
+ if(s.fireZones?.length){
+  const bad=structuredClone(s)
+  bad.fireZones[0].id='nichtVorhanden'
+  assert.equal(restore(JSON.stringify(bad),s.op),null)
+  s.marks.push({x:s.p.x,y:s.p.y,z:s.p.z,nx:0,ny:1,nz:0,mat:'metal',id:'nichtVorhanden'})
   assert.equal(restore(JSON.stringify(s),s.op),null)
  }
 }
-console.log(splashes+' Farbtreffer auf '+(1+Object.keys(specials).length)+' Karten gespeichert und geladen.')
+console.log(wolken+' Gaskontakte auf '+(1+Object.keys(specials).length)+' Karten gespeichert und geladen.')
 for(const b of [...screens,...inkCans]){
  const s=start()
  Object.assign(s.p,{x:b.x,y:b.kind==='screen'?5:0,z:b.z+(b.kind==='screen'?1.55:b.damageId==='farbe2'?.88:2.2)})

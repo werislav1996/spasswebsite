@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {newGame,focus,step} from '../mission.js'
 import {book,drills,prepareTrial,trialHit,finishTrial,grade,recordEvent,flushBook,mastered,tests,unlock,gear,fileRun,countTime} from '../bilanz.js'
 import {fresh,newPlus,resumePlus,checkpoint,priorWatch,swapWatch,prefer,preferred,score,kit,setKit} from '../progress.js'
-import {makeGun,current,cartridge,supplies,weaponSpec,maxReserve} from '../weapons.js'
+import {makeGun,current,cartridge,supplies,weaponSpec,maxReserve,launcher} from '../weapons.js'
 import {restore,save,load} from '../save.js'
 import {receipt,additions,rounds} from '../beute.js'
 import {eyes,face,dist} from '../space.js'
@@ -22,7 +22,12 @@ assert.equal(newPlus(),null)
  assert.equal(receipt(b,6,'mp',1,'MP').length,1)
  for(const id of Object.keys(tests)){
   const g=makeGun(id)
-  supplies({slots:[g]});assert.equal(g.reserve,maxReserve(id))
+  if(launcher(id)){
+   g.reserve=0;supplies({slots:[g]});assert.equal(g.reserve,0)
+   g.reserve=maxReserve(id)
+  }else{
+   supplies({slots:[g]});assert.equal(g.reserve,maxReserve(id))
+  }
   assert.equal(rounds({slots:[g]},g),0)
  }
  s.w.slots[1]=makeGun('lever');s.w.slots[2]=makeGun('rifle')
@@ -101,7 +106,7 @@ assert.equal(newPlus(),null)
  }
  for(const [id,[field,goal]] of Object.entries(tests)){
   assert(!mastered(book,id))
-  for(let n=0;n<goal;n++)recordEvent(s,{type:field==='hits'?'blood':'kill',head:field==='heads',id})
+  for(let n=0;n<goal;n++)recordEvent(s,{type:['hits','ruhig'].includes(field)?'blood':'kill',ruhig:field==='ruhig',head:field==='heads',id})
   assert(mastered(book,id))
  }
  book.chosen=['spar','visier','ohne','veteran'];book.load='soft'
@@ -112,7 +117,7 @@ assert.equal(newPlus(),null)
  assert(flushBook())
  const fromDisk=await import('../bilanz.js?neu')
  assert.equal(fromDisk.book.totals.ticks,120)
- assert.deepEqual(fromDisk.book.chosen,book.chosen);assert.equal(fromDisk.masters(fromDisk.book).length,20)
+ assert.deepEqual(fromDisk.book.chosen,book.chosen);assert.equal(fromDisk.masters(fromDisk.book).length,Object.keys(tests).length)
  book.chosen=[];book.load='normal';prefer('normal',null)
 }
 for(const id of Object.keys(drills)){

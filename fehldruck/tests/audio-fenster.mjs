@@ -11,7 +11,7 @@ const vectors=[
  ['tower','gust','roofWind',[24,15,35],'Windböe',1.13],
  ['tower','wire','liftDrive',[29,5,3],'Liftmotor',.54],
  ['port','horn','shipHorn',[73,0,32],'Schiffshorn',.56],
- ['port','chain','chainRun',[63,0,41],'Krankette',.55],
+ ['port','chain','chainRun',[48,0,73.7],'Krankette',.55],
  ['tunnel','pressure','blowdown',[64,0,15],'Druckablass',.42],
  ['tunnel','sorting','sorter',[20,0,52],'Sortieranlage',.42],
  ['vault','count','counter',[25,0,72],'Zählwerk',.42]

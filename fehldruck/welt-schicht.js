@@ -3,9 +3,14 @@
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {lens,ease,progress} from './world-night.js'
 import {gepaeckZ,pendelZ,fluchtwegeHB} from './schicht-orte.js'
+import {moebel,ortsbild} from './schicht-bild.js'
+import {ausruestung,neueRaeume,klavier} from './welt-anbauten.js'
+import {seehotel,seeMoebel} from './welt-seefluegel.js'
+import {laeufer} from './schicht-ausbau.js'
 import {gast} from './publikum.js'
 import {gateLift} from './layout.js'
-import {bahnfahrt,tunnelBand} from './soundscape.js'
+import {bahnfahrt} from './soundscape.js'
+import {zugBild,zugTeil} from './welt-gueterzug.js'
 const P=Math.PI,R=P/2,gold=0xe1ad52,blue=0x124573,brass=0xbc8242,sea=0x205769,green=0x234b42,walnut=0x75412e
 const palette={bahnhof:[0xb6afa0,blue],hotel:[0xdfcb9e,0x5f292a],server:[0x485763,0x1696a1],zug:[0x455054,0xe2ab43],sturm:[0x516065,gold],villa:[0xb6a383,green]}
 const cap=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -18,6 +23,8 @@ function licht(k,x,y,z,w){
  k.box(x,y-.12,z,w-.18,.05,.42,0xffedc7,12)
 }
 export function shiftPiece(k,b,moving,m){
+ if(m.id==='zug'&&zugTeil(k,b))return true
+ if(b.kind==='klavierbein'||moebel(k,b,moving,m))return true
  const {x,y,z,w,d,h,kind}=b,{box,cyl,halo,sign,wire,begin,end,shade,flat,ell}=k
  const lo=y-h/2,hi=y+h/2,[coat,trim]=palette[m.id],wide=w>d
  if(kind==='ablage'){
@@ -52,7 +59,7 @@ export function shiftPiece(k,b,moving,m){
  else if(kind==='trennGitter'){
   const gitter=begin()
   for(const H of [.31,.98,1.62,2.15])box(x,H,z,w,.13,d,ox)
-  for(let n=-3;n<4;n++)box(x+n*.54,1.13,z,.082,h,.13,black)
+  for(let n=-3;n<4;n++)box(x+n*w/7,h*.5,z,.082,h,.13,black)
   box(x,1.32,z,w,.35,d+.04,gold,11)
   end();moving.push(s=>gitter.visible=!!s.flags.wagenAb)
  }else if(kind==='pendel'){
@@ -174,11 +181,10 @@ export function shiftPiece(k,b,moving,m){
    box(X,Y,Z,w/8-.049,h/3-.05,.065,(l+n)%3===1?steel:blue,6)
    box(X+.33,Y,Z+.051*j,.12,.27,.052,black);box(X-.25,Y+.22,Z+.049*j,.24,.1,.041,paper)
   }
- }else if(kind==='lit'){
-  shade(x,lo,z,w+.56,d+.67);box(x,lo+.35,z,w,.52,d,walnut,14);box(x,lo+.75,z,w-.17,.38,d-.12,paper)
-  box(x,hi-.12,z+.53,w-.16,.24,d-.98,ox,17)
-  for(const j of [-1,1])ell(x+j*1.16,hi-.055,z-1,1.62,.37,.82,white)
-  box(x,hi,z+.27,w-.12,.067,.14,gold)
+ }else if(kind==='anbau'){
+  ausruestung(k,b)
+ }else if(kind==='lit'||kind==='seehaus'){
+  seeMoebel(k,b)
  }else if(kind==='rack'){
   box(x,y,z,w,h,d,black,6)
   for(const dir of [-1,1]){
@@ -205,19 +211,7 @@ export function shiftPiece(k,b,moving,m){
   end();moving.push(s=>on.visible=!!s.flags[z<30?'kaltA':'kaltB'])
   for(const j of [-1,1])wire(x,y,z+j*1.4,x,hi+1,z+j*1.4,.29,slate)
  }else if(kind==='piano'){
-  for(const j of [-1,1])for(const q of [-1,1]){
-   cyl(x+j*2.35,.58,z+q*1.68,.32,1.14,.32,black)
-   cyl(x+j*2.35,.1,z+q*1.68,.38,.18,.38,gold)
-  }
-  box(x,1.22,z,w,.53,d,black);box(x,1.54,z,w-.19,.1,d-.29,brass)
-  for(let n=0;n<35;n++){
-   box(x+(n-17)*.15,1.52,z+1.93,.139,.13,.66,paper)
-   if(n%7!==2&&n%7!==6)box(x+(n-16.5)*.15,1.61,z+1.78,.085,.11,.34,black)
-   wire(x+(n-17)*.15,1.61,z+1.13,x+(n-17)*.096,1.61,z-1.67,.021,gold)
-  }
-  const lid=begin(x,1.66,z-2.21)
-  box(x,1.66,z-.37,w+.08,.12,3.69,black);end()
-  moving.push(s=>lid.rotation.x=-.19-progress(s,'fluegel',1.26)*.69)
+  klavier(k,b)
  }else if(kind==='gate'&&b.gate==='buchwand'){
   const shelf=begin(x,lo,z)
   box(x,y,z,.43,h,d,walnut,14)
@@ -264,7 +258,7 @@ function see(k,z,level){
 }
 function bahnhof(k,m,moving){
  const {box,wire,begin,end,flat,sign,cyl,ell,halo}=k
- box(27,-.2,38,54,.4,76,0xb2aea3,3)
+ box(34.5,-.2,38,69,.4,76,0xb2aea3,3)
  for(const x of [22.51,24.29])flat(x,.026,27,.14,54,steel,6)
  for(const x of [21.49,25.31])flat(x,.028,27,.12,54,gold,11)
  for(let i=1;i<54;i+=2)flat(23.4,.017,i,2.81,.3,charcoal)
@@ -369,74 +363,13 @@ function bahnhof(k,m,moving){
  }
 }
 function hotel(k,m,moving){
- const {box,wire,cyl,flat,sign,ell,begin,end}=k
  see(k,95,.2)
- box(24,-.18,27,48,.36,54,0xe3d1a9,3)
- for(const [x,y,z,w,d] of [[24,0,23,8,36],[25,5,12,6,16],[14,5,16,23,4],[24,5,35,39,4],[24,5,46,42,3]]){
-  flat(x,y+.019,z,w,d,ox,17)
-  for(const j of [-1,1])flat(x+j*(w/2-.19),y+.024,z,.085,d,gold)
- }
- for(const x of [11,24,37])for(const z of [10,30,46]){
-  const y=z===10?9.8:4.8
-  cyl(x,y-.4,z,.1,.82,.1,brass)
-  for(let j=0;j<9;j++){
-   const a=j*P*2/9,X=x+1.12*Math.cos(a),Z=z+1.12*Math.sin(a)
-   wire(x,y-.67,z,X,y-1.12,Z,.073,brass)
-   ell(X,y-1.03,Z,.22,.39,.22,0xffecbe,12)
-  }
- }
- for(const x of [4,12,20,28,36,44]){
-  for(const y of [5,10]){
-   if(y===10&&x>38)continue
-   const z=y===5?53:22
-   box(x,y+.59,z,5.9,.26,.46,brass)
-   for(let i=0;i<12;i++)cyl(x-2.75+i*.5,y+.46,z,.094,.91,.094,paper)
-   for(const a of [-1,1])cyl(x+a*3,y+.71,z,.23,1.42,.23,green)
-  }
- }
- // Die dicke rote Leitung steigt neben der Kabine bis zur Kamera.
- function kabel(...punkte){
-  for(let j=1;j<punkte.length;j++)wire(...punkte[j-1],...punkte[j],.115,red,'tube',12)
- }
- kabel([20.73,2.65,6],[20.73,8.28,6],[6,8.28,6],[6,8.28,26],[6,7.85,26])
- kabel([6,7.85,26],[6,8.28,41],[5,8.28,41],[5,10.17,37],[5,10.17,6],[6,10.17,6])
- kabel([6,8.28,6],[41.5,8.28,6],[41.5,8.28,25],[41.5,11.09,11],[41.5,11.09,5],[6,11.09,5])
- box(6,7.68,26,.56,.46,.86,charcoal)
- cyl(6,7.69,26.51,.31,.33,.31,black,0,R)
- cyl(6,7.69,26.69,.21,.027,.21,red,12,R)
- sign('KAMERA  •  107',6,7.27,26.52,2.43,.39,0,paper,ox)
- sign('↑  DACH',41.5,8.56,25.33,3,.55,P,paper,ox)
- sign('↑  DACH',5,8.56,50.72,3,.55,0,paper,ox)
- // Geschosshoch verglaste Loggia und mitfahrender Kabinenspiegel.
- const car=begin(24,0,2.5)
- box(24,-.104,2.51,5.98,.22,5.02,walnut,14)
- box(24,3.57,2.51,5.89,.16,4.9,green)
- box(24,1.83,.37,5.65,3.52,.12,0x81abb4,9)
- sign('1   ↑    CHAMBRES',24,2.67,.49,3.62,.47,0,brass,green)
- for(const x of [21.34,26.66]){
-  box(x,1.44,2.5,.14,.093,4.87,brass)
-  for(const z of [.55,4.78])cyl(x,1.79,z,.12,3.58,.12,brass)
- }
- licht(k,24,3.37,2.5,4.9)
- end()
- moving.push(s=>{car.position.y=s.flags.hotelLift?5:s.transit?s.p.y:0})
- for(const [x,z,n] of [[6,22,107],[24,22,108],[37,40,109]]){
-  sign(String(n),x+3.59,6.72,z+.29,1,.5,0,gold,green)
- }
- for(const x of [3,18,32])for(const a of [-1,1]){
-  const X=x+1.37*a
-  cyl(X,10.48,15,.52,.96,.52,walnut);ell(X,11.47,15,1.68,2.38,1.67,green)
- }
- for(const x of [3,46])box(x,11.29,4,.19,2.58,.19,steel)
- const signal=begin(6,11.99,4.73)
- ell(6,11.99,4.73,2.32,2.33,.44,light,3,-.42)
- wire(6,11.99,4.73,6,12.55,5.73,.13,red)
- end();moving.push(s=>signal.rotation.y=.94-progress(s,'antenne',2)*1.64)
+ seehotel(k,m,moving,licht,progress)
  return (camera,s,u,o)=>lauf(k,camera,[16,14,6],[11,12.4,1.7],[6,11.6,8],u,o)
 }
 function server(k,m,moving){
  const {box,flat,wire,cyl,begin,end,sign}=k
- box(32,-.18,31.5,64,.36,63,0x243948,7);box(32,11.43,31.5,64,.35,63,0x1d2f32,6)
+ box(40.5,-.18,31.5,81,.36,63,0x243948,7);box(40.5,11.43,31.5,81,.35,63,0x1d2f32,6)
  for(const x of [7,15,29,33,45,53,61]){
   for(const j of [-1,1])flat(x+.32*j,.022,31,.09,60,x<22?gold:x>41?red:petrol,12)
   for(let z=2;z<64;z+=6)box(x,10.69,z,3.61,.5,.27,black)
@@ -461,7 +394,9 @@ function server(k,m,moving){
    wire(x,3.79,z,x,7.22,z,.33,steel)
    wire(x,7.22,z,x<31?26:37,7.22,z,.32,blue)
   }
-  sign('WASSER   /   '+(i?'B':'A'),31,3.36,z+1.3,5.2,.81,0,black,petrol)
+  for(const x of [29,33])wire(x,4.41,z,x,4.41,z+1.24,.096,steel)
+  box(31,4.41,z+1.26,4.44,.6,.12,blue)
+  sign(i?'RING  B   /   3 BAR':'RING  A   /   6 BAR',31,4.41,z+1.34,4.38,.54,0,paper,blue)
  }
  const emergency=begin()
  for(const x of [4,22,41,59])for(let z=4;z<63;z+=5)box(x,.31,z,.09,.09,1.93,red,12)
@@ -485,7 +420,7 @@ function server(k,m,moving){
  for(const x of [54.92,60.08])box(x,6.69,3.51,.26,3.4,2.8,charcoal)
  box(57.5,8.54,3.55,5.44,.46,2.86,black)
  box(57.5,6.69,3.16,5.24,3.42,.23,steel)
- sign('VERLAD   •   2',57.5,6.86,3.3,3.57,.61,0,black,gold)
+ sign('↑   2',57.5,6.84,3.3,1.23,.45,0,black,gold)
  const fluegel=[]
  for(const side of [-1,1]){
   const leaf=begin(57.5,5,4.48)
@@ -519,95 +454,7 @@ function server(k,m,moving){
  })
  return (camera,s,u,o)=>lauf(k,camera,[57.5,6.74,7.13],[53.44,7.85,10.9],[57.5,6.56,3.72],u,o)
 }
-function zug(k,m,moving){
- const {box,wire,begin,end,sign,flat}=k
- box(6,-1.33,45,100,.37,410,0x313a38,4)
- for(const [a,b] of [[0,26],[26,41],[41,61],[61,82]]){
-  const d=b-a,z=(a+b)/2
-  box(6,-.25,z,12,.5,d-.09,0x645245,14)
-  box(6,-.71,z,11.42,.68,d-.51,black)
-  for(const x of [.29,11.71]){
-   box(x,1.31,z,.36,.22,d,ox)
-   for(let j=1;j<d;j+=3){
-    box(x,.82,j+a,.32,1.63,.28,black)
-    if(a===0||a===61)box(x,2.57,j+a,.27,4.68,.43,0x384d57)
-   }
-  }
-  if(a===0||a===61){
-   const e=a===0?11:d
-   box(6,4.88,a+e/2,12.43,.43,e,green,6)
-   for(let j=3;j<e;j+=5){licht(k,6,4.49,a+j,6);box(6,4.11,a+j+.39,11.98,.22,.3,black)}
-  }
-  for(const x of [1,11])flat(x,.021,z,.18,d-.18,0xe2b84b,11)
- }
- // Die Kupplung verbindet den kurzen Postwagen mit den beiden
- // Übergängen. Die roten Sicherungsgitter gehören zum vorderen Wagen.
- const post=begin(6,0,86)
- box(6,-.24,86,12,.48,7.93,0x645245,14)
- box(6,-.74,86,11.4,.62,7.24,black)
- box(6,4.77,86,12,.35,8,green,6)
- box(6,.61,89.96,12,1.22,.31,steel)
- for(const x of [.08,11.92]){
-  box(x,.61,86,.31,1.22,8,green)
-  box(x,2.91,86,.18,3.36,8,0x7299a3,9)
-  for(const z of [82.05,85.91,89.93])box(x,2.34,z,.36,4.67,.34,charcoal)
- }
- for(const x of [2,10]){
-  box(x,.017,82.75,2.77,.035,1.51,gold,11)
-  for(let j=0;j<5;j++)box(x,.04,82.11+j*.3,2.77,.018,.09,black)
- }
- box(6,4.42,86,5,.13,.38,white,12)
- end()
- moving.push(s=>post.position.z=86+(s.wagenWeg??0))
- const warn=begin()
- for(const x of [2,10])box(x,3.38,82.11,2.94,.22,.15,red,12)
- end()
- moving.push((s,_,u,o)=>warn.visible=s.trennWarnung!=null&&!s.flags.wagenAb&&(o.flash||s.t%1<.66))
- for(const x of [2,10]){
-  box(x,3.42,82,3.38,.34,.23,charcoal)
-  flat(x,.027,81.48,2.72,.96,gold,11)
-  sign('↑   UMSTIEG',x,2.97,82.18,2.89,.53,0,black,gold)
- }
- sign('WAGEN   05   •   POST',6.64,1.81,82.26,3.16,.42,0,white,green)
- // Die Landschaft läuft auf zwei versetzten Bändern. Zwischen den Tunnelportalen
- // wechseln beleuchtete Wärterhäuser, Telegrafenmasten und die dunklen Lärchen.
- for(const dir of [-1,1]){
-  const x=6+dir*21
-  for(let i=0;i<14;i++)box(x+dir*17,2.76,i*9-15,16,12+k.random()*19,16,0x283951,17,0,.12*i)
- }
- for(let n=0;n<3;n++){
-  const segment=begin()
-  for(let i=0;i<10;i++){
-   const z=i*8.71
-   for(const x of [-3,15]){
-    box(x,3.4,z,.45,10.56,8.74,0x423c36,2);box(x,3.33,z,.62,10.65,.51,charcoal)
-    box(x+(x<0?.49:-.49),5,z,.39,.49,2.17,gold,12)
-   }
-   box(6,9.13,z,18.5,.41,8.74,charcoal,2)
-   box(6,8.69,z,18.5,.39,.59,slate)
-  }
-  for(let i=0;i<12;i++){
-   const z=89+i*7.21,x=i%2?-8:21
-   box(x,2.58,z,.36,7.62,.36,walnut);box(x,5.73,z,4,.24,.23,slate)
-   if(i%3===0){
-    box(x+(x<0?-8:8),2,z,8,6,11,0x3b4f58,2)
-    for(const j of [-1,0,1])box(x+(x<0?-3.92:3.92),2.46,z+3*j,.15,1.28,1.77,gold,12)
-   }else for(let j=0;j<4;j++)box(x,2.95+j*1.41,z,6-j*1.27,1.99,6-j*1.27,green,17,0,j*.54)
-  }
-  end();moving.push((s,_,u,o)=>{segment.position.z=tunnelBand(o.motion?s.t*.16:s.t,n)})
- }
- sign('WAGEN 04    |    BAHNPOST',6,3.31,61.42,6,.73,0,black,gold)
- sign('↑  DACH',6,3.11,55,4,.64,0,black,gold)
- for(const x of [1.4,10.6]){
-  flat(x,.031,33.5,.13,24,gold,12)
-  for(const z of [27,34,40])licht(k,x,4.51,z,1.96)
- }
- sign('ZUGLEITUNG  ↑',7,3.46,10.11,4.4,.58,0,black,gold)
- box(6,1.64,1.68,1.14,.81,.47,charcoal)
- sign('MS MÖWE   /   40',6,1.75,1.93,1.06,.28,0,black,gold)
- for(let i=0;i<8;i++)box(5.62+.113*i,1.44,1.93,.072,.057,.023,i<5?petrol:gold,12)
- return (camera,s,u,o)=>lauf(k,camera,[3,3.4,9],[7,2.4,5],[6,1.44,2],u,o)
-}
+function zug(k,m,moving){return zugBild(k,moving,lauf)}
 function sturm(k,m,moving){
  const {box,cyl,wire,flat,sign,begin,end}=k
  box(20.5,-.27,36,41,.54,72,0x485763,3)
@@ -628,8 +475,8 @@ function sturm(k,m,moving){
   for(let n=-8;n<25;n+=2)wire(x+n,15,z,x+n+2,17,z,.23,brass,'beam')
   wire(x-7,17,z,x,22,z,.17,black);wire(x,22,z,x+23,17,z,.17,black);box(x,19,z,.5,6,.51,gold)
   box(x-6,14.41,z,3.7,3,2.61,slate)
-  for(const j of [-1,1])wire(x+22,15,z+j*.44,x+22,8,z+j*.44,.091,black)
-  box(x+22,7.9,z,1.62,1.05,1.39,gold,11)
+  for(const j of [-1,1])wire(x+22,15,z+j*.44,x+22,z===57?11.13:8,z+j*.44,.091,black)
+  box(x+22,z===57?11.03:7.9,z,1.62,1.05,1.39,gold,11)
   end();moving.push(s=>crane.rotation.y=.08*Math.sin(s.t*.53)+(z===14?-1:1)*progress(s,z===14?'ketteB':'ketteA',3.6)*.81)
  }
  for(let i=0;i<7;i++){
@@ -650,7 +497,7 @@ function sturm(k,m,moving){
   end()
   if(movingBoat)moving.push(s=>{boat.position.y=.39*Math.sin(s.t*.74+z);boat.rotation.z=.037*Math.sin(s.t*.68+z)})
  }
- box(55,9.47,59,20.2,.62,17.32,paper)
+ box(55,9.47,59,18.32,.62,17.32,paper)
  for(const x of [47,64]){cyl(x,12,65,.21,6,.21,slate);cyl(x,15,65,.43,.41,.43,red,12)}
  const fahne=begin(33,7.66,9.28)
  for(let i=0;i<6;i++)box(33.18+.31*i,7.66,9.28,.34,.48-i*.036,.45-i*.032,i%2?paper:ox)
@@ -675,16 +522,18 @@ function sturm(k,m,moving){
   wire(a,12+j*2,-6,x,14+j*2,-6,.17,white,'beam',12);a=x
  }
  end();moving.push((s,_,u,o)=>{bolt.visible=!o.flash&&Math.abs(s.t%13-3)<.14})
- return (camera,s,u,o)=>lauf(k,camera,[59.36,7.63,36.75],[60.53,7.45,36.56],[61,6.31,35],u,o)
+ return (camera,s,u,o)=>s.flags.seefunk?
+  lauf(k,camera,[51.74,12.14,62.73],[53,11.76,64.52],[54,11.31,66],u,o):
+  lauf(k,camera,[59.36,7.63,36.75],[60.53,7.45,36.56],[61,6.31,35],u,o)
 }
 function villa(k,m,moving){
  const {box,wire,cyl,flat,sign,begin,end,ell,halo}=k
- box(32,-.18,32,64,.36,64,0xac9777,3)
+ box(32,-.18,39.5,64,.36,79,0xac9777,3)
  for(const [x,z,w,d] of [[15,17,30,34],[47,24,34,48]]){
   box(x,6.44,z,w,.29,d,0x997452,14)
   for(let i=1;i<w;i+=4)box(x-w/2+i,6.03,z,.37,.67,d,walnut,14)
  }
- flat(15,.022,16,20,30,ox,17)
+ for(const [x,y,z,w,d] of laeufer.villa)flat(x,y+.022,z,w,d,ox,17)
  for(const x of [5.42,24.58])flat(x,.026,16,.097,30,gold)
  for(const x of [4,14,25,37,51,60]){
   const z=x<30?34.4:47.46
@@ -692,7 +541,7 @@ function villa(k,m,moving){
   cyl(x,2.37,z,1.21,4.71,1.21,0xe3d1b4,3)
   for(const Y of [.95,3.8,4.67])cyl(x,Y,z,1.53,.14,1.53,brass)
  }
- for(const x of [6,16,26,36,46,56])for(const z of [-3,67]){
+ for(const x of [6,16,26,36,46,56])for(const z of [-3,82]){
   cyl(x,1.78,z,.51,3.56,.51,walnut)
   for(let i=0;i<4;i++)ell(x,2.3+i,z,4.34-i*.6,3.71,3.81-i*.52,green)
  }
@@ -728,5 +577,7 @@ function villa(k,m,moving){
  return (camera,s,u,o)=>lauf(k,camera,[36,3.66,39],[40,2.95,37],[39,1.62,34.72],u,o)
 }
 export function shiftSet(k,m,moving){
+ ortsbild(k,m)
+ neueRaeume(k,m.id)
  return {bahnhof,hotel,server,zug,sturm,villa}[m.id](k,m,moving)
 }

@@ -1,5 +1,7 @@
 // Dieselbe Spieluhr steuert Schallquellen, Schrittweite des Gehörs und Anzeige.
 // Weder die Audiohardware noch die Lautstärke des Spielers bestimmen die KI.
+import {teppich} from './schicht-ausbau.js'
+import {fracht} from './kran.js'
 import {tramPose} from './extras.js'
 
 const cut=n=>Math.max(0,Math.min(1,n))
@@ -47,6 +49,7 @@ export function imTunnel(s,p=s.p){
  return windowAt(at,87.1,3.6,3.6)
 }
 export function floorGain(s,p=s.p){
+ if(teppich(s,p))return .64
  return s.op==='vault'&&p.y<.4&&(p.z>60||p.x>51&&p.z>24)?1.48:1
 }
 const quiet={amount:0,label:''}
@@ -68,7 +71,7 @@ function mask(s,p){
   }
   break
  }
- case 'hotel':take(liftSpeed(s)*falloff(p,24,p.y,3,16),'Glaslift');break
+ case 'hotel':take(liftSpeed(s)*falloff(p,24,p.y,25.6,16),'Glaslift');break
  case 'server':
   if(s.flags.kaltA)take(.53*falloff(p,31,1.2,10,18),'Kühlkreis A')
   if(s.flags.kaltB)take(.53*falloff(p,31,1.2,55,18),'Kühlkreis B')
@@ -97,7 +100,7 @@ function mask(s,p){
  case 'port':{
   take(pulse(s,'horn').amount*falloff(p,88,6,32,68),'Schiffshorn')
   const chain=pulse(s,'chain')
-  take(chain.amount*.86*falloff(p,chain.index%2?48:71,4.2,41,32),'Krankette')
+  if(!s.flags?.crane&&s.mode!=='crane')take(chain.amount*.86*falloff(p,fracht(s,0).x,12,73.7,32),'Krankette')
   break
  }
  case 'tunnel':{

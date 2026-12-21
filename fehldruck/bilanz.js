@@ -1,7 +1,8 @@
 // Getrennt vom Kontrollpunkt zählen die tatsächlich gespielten Versuche.
 // Lesezeit, Tod und erneutes Laden setzen Laufbahnwerte nie zurück.
-import {GUNS,makeGun} from './weapons.js'
+import {GUNS,makeGun,capacity} from './weapons.js'
 
+const historisch={paint:15,air:7,baton:6}
 const key='nassfutter.fehldruck.laufbahn.v1'
 export const jobs={
  still:['Funkstille','Kein Funkalarm bis zum Ziel.',0],
@@ -24,10 +25,13 @@ export const tests={
  pistol:['heads',5],mp:['kills',12],bow:['kills',5],revolver:['heads',4],
  rifle:['heads',5],pump:['kills',8],carbine:['kills',12],dual:['kills',8],
  double:['kills',6],lmg:['kills',15],lever:['heads',4],compact:['kills',8],
- paint:['hits',15],nail:['kills',7],bar:['kills',4],
- flare:['hits',5],rivet:['hits',10],shield:['hits',12],air:['hits',7],baton:['hits',6]
+ fern:['heads',5],nail:['kills',7],bar:['kills',4],
+ flare:['hits',5],rivet:['hits',10],shield:['hits',12],flamer:['kills',6],
+ mp5:['hits',30],uzi:['kills',10],sg550:['heads',6],akm:['kills',12],
+ m82:['heads',4],gl:['kills',4],rocket:['kills',4],taser:['hits',6],
+ eagle:['ruhig',6],sechser:['kills',5],rotation:['kills',10]
 }
-export const terms={heads:'Kopftreffer mit Abschluss',kills:'Abschüsse',hits:'Treffer'}
+export const terms={ruhig:'Kontrollierte Einzeltreffer',heads:'Kopftreffer mit Abschluss',kills:'Abschüsse',hits:'Treffer'}
 export const limits={story:330,tower:245,depot:240,port:285,tunnel:240,vault:225,bahnhof:180,hotel:180,server:180,zug:180,sturm:180,villa:180,zweite:1080}
 export const timeUsed=s=>(s.elapsed??s.uiTime??s.t)+(s.penalty||0)
 export const limitFor=s=>limits[s.op||'story']
@@ -42,7 +46,13 @@ function restoreBook(){
  for(const k of fields)b.totals[k]=bounded(data?.totals?.[k])
  for(const id of Object.keys(GUNS)){
   const g=b.guns[id]=empty()
+  if(id==='eagle')g.ruhig=0
   for(const k of Object.keys(g))g[k]=bounded(data?.guns?.[id]?.[k])
+ }
+ b.history={}
+ for(const id of Object.keys(historisch)){
+  const alt=data?.history?.[id]??data?.guns?.[id]
+  if(alt)b.history[id]=Object.fromEntries(Object.keys(empty()).map(k=>[k,bounded(alt[k])]))
  }
  for(const id of Object.keys(drills)){
   const rec=data?.best?.[id]
@@ -60,7 +70,7 @@ function restoreBook(){
  if(['hard','soft'].includes(data?.load))b.load=data.load
  b.completed=Array.isArray(data?.completed)?data.completed.filter(validRun).slice(-4096):[]
  b.records={};b.duels={};b.paper={}
- for(const id of Object.keys(b.guns))for(const level of ['easy','normal','hard']){
+ for(const id of [...Object.keys(b.guns),...Object.keys(b.history)])for(const level of ['easy','normal','hard']){
   const key=id+'.'+level,v=data?.records?.[key]
   if(v)b.records[key]={kills:bounded(v.kills),hits:bounded(v.hits),heads:bounded(v.heads)}
  }
@@ -75,7 +85,7 @@ export function validRun(id){return typeof id==='string'&&/^[a-zA-Z0-9_-]{5,96}$
 export function issueId(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
 export const mastered=(b,id)=>b.guns[id][tests[id][0]]>=tests[id][1]
 export const masters=b=>Object.keys(tests).filter(id=>b.guns[id]&&mastered(b,id))
-export function unlock(b){return b.totals.clears+masters(b).length+Object.keys(b.best).filter(id=>b.best[id].hits>=drills[id][2]).length}
+export function unlock(b){return b.totals.clears+masters(b).length+Object.keys(historisch).filter(id=>b.history?.[id]?.hits>=historisch[id]).length+Object.keys(b.best).filter(id=>b.best[id].hits>=drills[id][2]).length}
 export const book=restoreBook()
 let dirty=false,volatile=false
 export function flushBook(force=false){
@@ -93,12 +103,16 @@ export function gear(s,chosen=book.chosen){
  if(!s.practice&&chosen.length)s.rules=[...chosen]
  if(s.rules?.includes('wechsel'))s.rosterSeed=1+Math.floor(Math.random()*2147483646)
  if(s.rules?.includes('ueberleben')){s.p.hp=50;s.p.armor=0}
- for(const g of s.w.slots)if(g)g.reserve=initialReserve(s,g.reserve)
+ for(const g of s.w.slots)if(g)g.reserve=initialReserve(s,g)
  return s
 }
-export function initialReserve(s,n){
+export function initialReserve(s,g){
+ // Nur der Vorrat wird gekürzt. Ausgelagerte Patronen eines kürzeren
+ // Startmagazins bleiben auch bei «Letzte Reserve» vollständig erhalten.
+ const rest=Math.max(0,GUNS[g.id].cap-capacity(g))
+ const n=g.reserve-rest
  const divisor=(s.rules?.includes('spar')?3:1)*(s.rules?.includes('ueberleben')?2:1)
- return Math.floor(n/divisor)
+ return rest+Math.floor(n/divisor)
 }
 export function requirements(s){
  const stats=s.stats,time=timeUsed(s)
@@ -144,31 +158,39 @@ export function fileRun(s){
    (rows.length?'\n'+rows.map(q=>q.text+(q.pass?' ✓':' ×')).join(' · '):'')+(known?' · Bereits gewertet':'')+(flushBook()?'':' · Nur Sitzung')
 }
 export function countTime(s){
+ if(s.practice&&!s.drill)return
  if(!['play','lock','table','crane'].includes(s.mode))return
  dirty=true
  if(++book.totals.ticks%2400===0)flushBook()
 }
 export function recordEvent(s,e){
  if(s.practice||s.duel)return
- const t=book.totals,g=book.guns[e.id]
+ // Die frühere Doppel-Korrex hat eine eigene, bereits verbuchte Laufbahn.
+ // Kein Treffer wird zusätzlich unter dem Grundmodell gezählt.
+ const id=e.id==='pistol'&&e.akimbo?'dual':e.id
+ const treffer=e.type==='signalHit'||e.type==='blood'&&(!e.ko||id==='taser')
+ const t=book.totals,g=book.guns[id]
  if(e.type==='salvage')t.salvage+=e.amount
  else if(e.type==='dead')t.deaths++
  else if(e.type==='sound'&&e.name==='alarm')t.alarms++
- else if(e.type==='kill'&&e.ko)t.ko++
- else if(g&&Object.hasOwn(tests,e.id)){
-  if(!s.replay&&(e.type==='kill'||e.type==='blood')&&!e.ko){
-   const per=(s.personal??={})[e.id]??={hits:0,kills:0,heads:0}
-   if(e.type==='blood')per.hits+=e.pellets??1
+ else if(e.type==='kill'&&e.ko){t.ko++;dirty=true;return}
+ else if(g&&Object.hasOwn(tests,id)){
+  if(!s.replay&&(e.type==='kill'&&!e.ko||treffer)){
+   const per=(s.personal??={})[id]??={hits:0,kills:0,heads:0}
+   if(treffer)per.hits+=e.pellets??1
    else {per.kills++;if(e.head)per.heads++}
   }
-  const before=mastered(book,e.id)
+  const before=mastered(book,id)
   if(e.type==='shot')g.shots++
-  else if(e.type==='blood'&&!e.ko)g.hits+=e.pellets??1
-  else if(e.type==='kill'){g.kills++;if(e.head)g.heads++}
+  else if(treffer){
+   g.hits+=e.pellets??1
+   if(id==='eagle'&&e.ruhig&&!e.akimbo)g.ruhig++
+  }
+  else if(e.type==='kill'&&!e.ko){g.kills++;if(e.head)g.heads++}
   else return
   dirty=true
-  if(!before&&mastered(book,e.id)){
-   flushBook();return 'Meisterstück · '+GUNS[e.id].name+' · Goldprägung frei'
+  if(!before&&mastered(book,id)){
+   flushBook();return 'Meisterstück · '+GUNS[id].name+' · Goldprägung frei'
   }
  }else return
  dirty=true
@@ -177,6 +199,7 @@ export function recordEvent(s,e){
 // Die drei Scheiben sind die regulären Standfiguren. Gewertet wird derselbe
 // Treffer wie im Spiel. Eine Pause friert auch den Startvorlauf ein.
 export function prepareTrial(s,id){
+ s.training='drill'
  const [,seconds,,,gun]=drills[id]
  s.drill={id,start:s.t+2,until:s.t+2+seconds,hits:0,miss:0,target:0}
  s.w.slot=1;s.w.slots[1]=makeGun(gun)

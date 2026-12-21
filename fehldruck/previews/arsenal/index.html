@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>FEHLDRUCK · Schussproben und Zeitlupe</title>
+<style>
+@font-face{font-family:Block;src:url(../../../assets/fonts/barlow-condensed-800.woff2)}
+@font-face{font-family:Text;src:url(../../../assets/fonts/dm-sans.woff2)}
+*{box-sizing:border-box}
+:root{--blei:#171c1b;--papier:#f5efdf;--rot:#c42e23;--gruen:#8aefdc}
+body{background:var(--blei);color:var(--papier);font:16px/1.5 Text,system-ui,sans-serif;margin:0}
+header,main,footer{width:min(92%,1230px);margin:auto}
+header,nav,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;flex-wrap:wrap}
+header,footer{border-bottom:2px solid;padding:1rem 0}
+footer{border-top:2px solid;border-bottom:none;margin-top:3rem;padding-bottom:2.6rem}
+header strong,figcaption strong,b,h1,h2,h3,button{font:1.35rem/1.03 Block,Impact,sans-serif;text-transform:uppercase}
+header strong{border-left:10px solid var(--rot);padding-left:.5rem;font-size:1.8rem}
+a{color:var(--gruen);text-underline-offset:.24em}
+p{margin:.5rem 0 1rem;max-width:68ch;text-wrap:pretty}
+.lead{display:grid;grid-template-columns:minmax(15rem,1fr) 1.85fr;gap:3%;align-items:center;margin:2rem 0}
+h1{font-size:clamp(2.9rem,5.6vw,5.8rem);line-height:.94;margin:.4rem 0 1.1rem}
+h2{font-size:clamp(2rem,3.4vw,3.4rem);margin:0}
+h3{margin:.5rem 0}
+b{color:var(--gruen);letter-spacing:.06em;font-size:1.02rem}
+img,video{display:block;width:100%;height:auto;background:#101212}
+figure{margin:0}
+figcaption{padding:.5rem 0 1rem}
+figcaption strong{display:block;margin:.25rem 0}
+section{margin-top:2.4rem;border-top:1px solid #f5efdf80;padding-top:1rem}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.filme{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem}
+.filme a{text-decoration:none;color:inherit}
+.filme a:hover{color:var(--gruen)}
+.filme img{border-bottom:4px solid var(--rot)}
+.presse{background:var(--papier);color:var(--blei);padding:clamp(.75rem,2.5vw,2rem)}
+fieldset{display:flex;gap:.3rem;border:0;margin:0;padding:0;flex-wrap:wrap}
+button{font-size:1.1rem;cursor:pointer;background:transparent;border:1px solid;color:var(--blei);padding:.46em .65em}
+button[aria-pressed=true]{background:var(--blei);color:var(--papier)}
+button:hover{box-shadow:inset 0 -4px var(--rot)}
+#reihen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1rem;margin:1.5rem 0 1rem}
+#reihen figure{border-top:3px solid}
+#reihen canvas{display:block;width:100%;height:auto}
+#reihen figcaption{font-size:.88rem;text-align:center;padding:0}
+#reihen h3{font-size:1.6rem}
+@media(max-width:810px){.lead,.grid{grid-template-columns:1fr;gap:.5rem}.filme{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:.8rem}body{font-size:15px}h1{font-size:clamp(3rem,10vw,5rem)}}
+@media(max-width:550px){#reihen{grid-template-columns:1fr 1fr;gap:.8rem}#reihen h3{font-size:1.2rem}#reihen figcaption{font-size:.8rem}}
+</style>
+</head>
+<body>
+<header><strong>Fehldruck</strong><nav><a href="../../">Spielen</a><a href="technik/">Handgriffe</a><a href="#papier">Trefferbilder</a><a href="#funde">Fundorte</a></nav></header>
+<main>
+<article class="lead">
+<div><b>Hochhaus &nbsp; / &nbsp; Etage 20</b>
+<h1>Nach dem Schuss</h1>
+<p>Die linke Wache feuert. Im ersten Versuch bleibt Martin stehen und verliert drei Rüstungspunkte. Im zweiten hechtet er zur Seite, trifft im Flug und hört die Kugel hinter sich einschlagen.</p>
+<p>Die kleine Aufsicht folgt den beiden Geschossen. Ab dem Mündungsfeuer läuft die Aufnahme fünffach verlangsamt, ohne Ton.</p>
+<a href="ausweichen.webm" download>Film herunterladen · 10 s</a></div>
+<video controls playsinline preload="metadata" poster="ausweichen.jpg" src="ausweichen.webm" aria-label="Liftausstieg mit und ohne Hechtsprung"></video>
+</article>
+<section><div class="bar"><h2>Die Materialausgabe</h2><a href="technik/">Alle fünf Filme mit Sprungmarken</a></div>
+<p>Die Aufnahmen zeigen das Einrasten, die Führung der Stützhand und die Rückkehr in den Anschlag. Im Spiel öffnet U die Auswahl.</p>
+<div class="filme">
+<a href="technik/magazin.webm"><img loading="lazy" src="technik/magazin.jpg" alt=""><h3>▶ MP5 · Langmagazin</h3></a>
+<a href="technik/eagle.webm"><img loading="lazy" src="technik/eagle.jpg" alt=""><h3>▶ Desert Eagle · Paar</h3></a>
+<a href="technik/sechser.webm"><img loading="lazy" src="technik/sechser.jpg" alt=""><h3>▶ Sechs Kammern</h3></a>
+<a href="technik/rotation.webm"><img loading="lazy" src="technik/rotation.jpg" alt=""><h3>▶ Kasten und Trommel</h3></a>
+<a href="technik/offen.webm"><img loading="lazy" src="technik/offen.jpg" alt=""><h3>▶ M82 · Offen</h3></a>
+</div>
+</section>
+<section id="papier" class="presse"><div class="bar"><h2>12 Meter auf Papier</h2>
+<fieldset aria-label="Waffenfamilie"><button aria-pressed="true">Kurzwaffen</button><button aria-pressed="false">MP &amp; Gewehr</button><button aria-pressed="false">Flinten</button><button aria-pressed="false">Präzision</button></fieldset></div>
+<p>Alle Blätter einer Reihe verwenden denselben Massstab. Pro Modell werden 320 Richtungen aus der Spielsimulation gezogen. Der rote Kreis soll neun von zehn einschliessen.</p>
+<fieldset aria-label="Schusszustand"><button aria-pressed="true">Erster Schuss</button><button aria-pressed="false">Nach einer Folge</button><button aria-pressed="false">Im Lauf</button><button aria-pressed="false">Im Anschlag</button></fieldset>
+<div id="reihen" aria-live="polite"></div><div id="legende"></div>
+</section>
+<section><h2>Serien aus dem Übungsstand</h2><p>In der freien Übung O drücken oder oben links tippen, schiessen und erneut drücken. Blatt A bleibt stehen. Jetzt den Griff oder die Führung ändern und die zweite Serie setzen.</p>
+<div class="grid">
+<figure><a href="papier-mp5.jpg"><img loading="lazy" src="papier-mp5.jpg" alt="Zwei ausgefüllte Vergleichsblätter für MP5"></a><figcaption><strong>MP5</strong>Ohne und mit senkrechtem Vordergriff.</figcaption></figure>
+<figure><a href="papier-mp.jpg"><img loading="lazy" src="papier-mp.jpg" alt="Zwei ausgefüllte Vergleichsblätter für Lettern 36"></a><figcaption><strong>Lettern 36</strong>Einzelwaffe und Paar. Die linke Hand druckt rot.</figcaption></figure>
+<figure><a href="papier-rotation.jpg"><img loading="lazy" src="papier-rotation.jpg" alt="Zwei ausgefüllte Vergleichsblätter für Rotationsdruck"></a><figcaption><strong>Rotationsdruck</strong>Jede Ladung hat neun Körner mit gemeinsamer Farbe.</figcaption></figure>
+</div></section>
+<section id="funde"><h2>Vom Arbeitsplatz ins Inventar</h2><p>Die drei neuen Funde aus Martins Blickhöhe. Bei mehreren Gegenständen wechselt X die Auswahl.</p><div class="grid">
+<figure><a href="fund-eagle.jpg"><img loading="lazy" src="fund-eagle.jpg" alt="Banktresor · Personalpult der Kapselstelle"></a><figcaption><strong>Desert Eagle</strong>Banktresor · Personalpult der Kapselstelle</figcaption></figure>
+<figure><a href="fund-sechser.jpg"><img loading="lazy" src="fund-sechser.jpg" alt="Güterhafen · Frachtkiste am Zollhof"></a><figcaption><strong>Sechserdruck</strong>Güterhafen · Frachtkiste am Zollhof</figcaption></figure>
+<figure><a href="fund-rotation.jpg"><img loading="lazy" src="fund-rotation.jpg" alt="Industriehafen · Kai West vor dem Steg"></a><figcaption><strong>Rotationsdruck</strong>Industriehafen · Kai West vor dem Steg</figcaption></figure>
+</div></section>
+</main>
+<footer><a href="../../">FEHLDRUCK öffnen</a><a href="gross.jpg">Materialausgabe am PC</a><a href="hoch.jpg">Hochformat · links</a><a href="quer.jpg">Querformat</a></footer>
+<script type="module">
+import {makeGun,createWeapons,weaponSpec} from '../../weapons.js'
+import {schussbild,richtungen} from '../../streuung.js'
+import {ebene} from '../../zielbild.js'
+const sets=[['pistol','revolver','eagle'],['mp5','uzi','mp','sg550','akm','carbine'],['pump','double','rotation'],['rifle','m82']]
+const felder=[...document.querySelectorAll('fieldset')],box=document.getElementById('reihen')
+function zeigen(){
+ const [klasse,modus]=felder.map(f=>[...f.children].findIndex(b=>b.ariaPressed==='true'))
+ const reihe=sets[klasse].map(id=>{
+  const w=createWeapons(),g=w.slots[0]=makeGun(id),spec=weaponSpec(w)
+  const s={t:10,w,p:{speed:modus===2?3.45:0,ground:true,yaw:0,pitch:0}}
+  if(modus===3)w.aim=1
+  if(modus===1){
+   const n=Math.min(5,g.mag-1)
+   w.pulses=Array.from({length:n},(_,i)=>({time:s.t-spec.rate*(n-i),hand:'R'}))
+   w.last=w.pulses.at(-1).time
+  }
+  const a=schussbild(s,g,spec),proj=ebene(a.yaw,a.pitch,1200)
+  const punkte=Array.from({length:320},(_,i)=>proj(richtungen({...a,seed:i+1,pellets:spec.pellets})[i%spec.pellets]))
+  return {punkte,r:Math.tan(a.kreis.radius)*1200,name:spec.name}
+ })
+ const cm=Math.ceil(Math.max(...reihe.map(q=>q.r))*1.54)
+ box.replaceChildren()
+ for(const {punkte,r,name} of reihe){
+  const fig=document.createElement('figure')
+  fig.innerHTML='<h3>'+name+'</h3><canvas width="600" height="600"></canvas><figcaption>90 % · Radius '+r.toFixed(1).replace('.',',')+' cm</figcaption>'
+  box.append(fig)
+  const c=fig.querySelector('canvas').getContext('2d'),k=283/cm
+  c.translate(300,300)
+  c.strokeStyle='#c5bca9';c.lineWidth=1.7
+  for(let j=-5;j<=5;j++){
+   c.beginPath();c.moveTo(-283,j*56.6);c.lineTo(283,j*56.6);c.moveTo(j*56.6,-283);c.lineTo(j*56.6,283);c.stroke()
+  }
+  c.fillStyle='#1727289c'
+  for(const p of punkte){c.beginPath();c.arc(p.x*k,p.y*k,4.1,0,Math.PI*2);c.fill()}
+  c.strokeStyle='#bf2920';c.lineWidth=4
+  c.beginPath();c.arc(0,0,r*k,0,Math.PI*2);c.stroke()
+  c.fillStyle='#bf2920';c.fillRect(-12,-2,24,4);c.fillRect(-2,-12,4,24)
+ }
+ document.getElementById('legende').textContent='Ausschnitt ±'+cm+' cm · '+(modus===1?'Nächster möglicher Abzug nach bis zu fünf Schüssen im Waffentakt. ':'')+'Bezugspunkt ist die mittlere Schussrichtung. Geschossfall und Mündungsversatz sind ausgeblendet.'
+}
+for(const f of felder)for(const b of f.children)b.onclick=()=>{
+ for(const t of f.children)t.ariaPressed=String(b===t)
+ zeigen()
+}
+zeigen()
+</script>
+</body>
+</html>

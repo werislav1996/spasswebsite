@@ -53,6 +53,7 @@ addEventListener('DOMContentLoaded',()=>{
   group.updateMatrixWorld=function(...args){
     const result=update.apply(this,args);
     if(this.visible&&this.name==='pistol-R')probe.korrex={yaw:this.rotation.y,y:this.position.y};
+    if(this.visible&&this.name==='pistol-L')probe.leftAt=performance.now();
     return result;
   };
   const proto=THREE.Camera.prototype,old=proto.updateMatrixWorld;
@@ -72,6 +73,17 @@ window.magazine=()=>{
   return +(a.textContent.match(/\d+/)?.[0]||0);
 };
 """
+
+
+def graphics(browser):
+    session=browser.new_browser_cdp_session()
+    try:
+        info=session.send('SystemInfo.getInfo')['gpu']
+        renderer=info['auxAttributes'].get('glRenderer') or info['devices'][0]['deviceString']
+        print('Grafik',renderer,flush=True)
+        return renderer
+    finally:
+        session.detach()
 
 
 class Run:
@@ -302,10 +314,10 @@ class Run:
         p = self.page
         self.inspect_touch()
         self.wait("magazine()===12")
-        invalid = p.evaluate("""Array.from(document.querySelectorAll('#touch button:not([hidden])')).filter(b=>{
+        invalid = p.evaluate("""Array.from(document.querySelectorAll('#touch > button:not([hidden])')).filter(b=>{
           const r=b.getBoundingClientRect();
           return r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight||
-            document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)!==b;
+            document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==b;
         }).map(b=>b.dataset.key)""")
         assert not invalid, ("Verdeckte Tasten", invalid)
         start = p.evaluate("probe.pose")
@@ -396,42 +408,79 @@ class Run:
         swap=self.center('[data-key="swap"]')
         self.fingers("Start",swap)
         self.visible("#weaponWheel")
-        assert p.locator("#sectors [data-weapon]").count()==20
+        pages=[
+            ['pistol','compact','revolver','dual','eagle','taser'],
+            ['mp','mp5','uzi'],
+            ['carbine','sg550','akm','lever','lmg'],
+            ['rifle','fern','m82','bow'],
+            ['pump','double','gl','rocket','flare','sechser','rotation'],
+            ['nail','rivet','flamer','bar','shield'],
+        ]
         def sector(name):
             return self.center(f'#sectors [data-weapon="{name}"] text:first-of-type')
-        for name in ["pistol","mp","bow","revolver","rifle","pump","carbine","dual","double","lmg","lever","compact","paint","nail","bar","flare","rivet","shield","air","baton"]:
-            x,y=sector(name)
-            assert 0<=x<self.width and 0<=y<self.height,(name,x,y)
+        def group(number):
+            self.visible('#waffengruppen')
+            actual=p.locator('#sectors [data-weapon]').evaluate_all('a=>a.map(q=>q.dataset.weapon)')
+            assert actual==pages[number],(number,actual)
+            assert p.locator('#waffengruppen small').text_content()==f'{number+1} / {len(pages)}'
+            for name in actual:
+                x,y=sector(name)
+                assert 0<=x<self.width and 0<=y<self.height,(name,x,y)
+                assert p.evaluate('([x,y])=>!document.elementFromPoint(x,y)?.closest("button")',[x,y]),name
+        def turn(direction,number):
+            self.click(f'#waffengruppen [data-page="{direction}"]')
+            group(number)
+        def choose(name):
+            self.fingers("Start",sector(name))
+            self.fingers("End")
+            self.wait("document.querySelector('#weaponWheel').hidden")
+        def open_wheel(number):
+            self.fingers("Start",swap)
+            self.visible("#weaponWheel")
+            self.fingers("End")
+            group(number)
+        self.fingers("End")
+        group(0)
+        for n in range(1,len(pages)):turn(1,n)
+        turn(-1,4);turn(-1,3)
+        self.fingers("Start",self.center('#dial'))
         self.fingers("Move",sector("rifle"))
         self.wait("document.querySelector('#selection').textContent==='Randnotiz'")
         self.shot("Waffenrad")
         self.fingers("End")
         self.wait("document.querySelector('#weaponWheel').hidden && magazine()===5")
         self.wait("document.querySelector('#ammo small').textContent.includes('Randnotiz')")
+        open_wheel(3)
+        turn(1,4);turn(1,5);turn(1,0)
+        choose('dual')
+        # Beim ersten Griff zum Paar wird das linke Magazin erst während
+        # des Anbringens geladen. Vorher bleibt der Waffenwechsel gesperrt.
+        self.wait("document.querySelector('#ammo small').textContent.includes('Doppel-Korrex') && document.querySelectorAll('#ammo em').length===2")
+        self.wait("document.querySelector('#ammo').textContent.includes('L 12 | R 12') && performance.now()-probe.leftAt<150")
+        p.wait_for_timeout(450)
         self.fingers("Start",swap)
         self.visible("#weaponWheel")
-        self.fingers("End")
-        self.fingers("Start",sector("dual"))
-        self.fingers("End")
-        self.wait("document.querySelector('#ammo small').textContent.includes('Doppel-Korrex')")
-        self.fingers("Start",swap)
-        self.visible("#weaponWheel")
-        self.fingers("Move",sector("mp"))
+        self.fingers("Move",sector("taser"))
         self.fingers("Cancel")
         self.wait("document.querySelector('#weaponWheel').hidden && !probe.active.size")
         self.frames(2)
-        assert "Doppel-Korrex" in p.locator("#ammo small").text_content()
+        assert "Doppel-Korrex" in p.locator("#ammo small").first.text_content()
         self.click('[data-key="swap"]')
         self.wait("document.querySelector('#ammo small').textContent.includes('Schlussstrich') && magazine()===2")
-        self.fingers("Start",swap)
-        self.visible("#weaponWheel")
-        self.fingers("Move",sector("baton"))
-        self.fingers("End")
-        self.wait("document.querySelector('#ammo small').textContent.includes('Kurzschluss')")
+        open_wheel(4);turn(1,5)
+        choose('flamer')
+        self.wait("document.querySelector('#ammo small').textContent.includes('Hitzesatz')")
         self.click('[data-key="swap"]')
-        self.wait("document.querySelector('#ammo small').textContent.startsWith('Korrex 9') && magazine()===12")
+        self.wait("document.querySelector('#ammo small').textContent.startsWith('MP5') && magazine()===30")
+        open_wheel(1);turn(-1,0)
+        choose('taser')
+        self.wait("document.querySelector('#ammo small').textContent.includes('Distanz-Taser') && magazine()===1")
+        for label,loaded in [('Desert Eagle',7),('Sechserdruck',6),('Rotationsdruck',12),('Korrex 9',12)]:
+            self.click('[data-key="swap"]')
+            self.wait(f"document.querySelector('#ammo small').textContent.startsWith('{label}') && magazine()==={loaded}")
+        assert not p.locator('#ammo em').count()
         self.check()
-        print(f"{self.width}×{self.height} · Waffenrad ziehen, direkt wählen, abbrechen, kurz wechseln",flush=True)
+        print(f"{self.width}×{self.height} · 6 Klassen, 30 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
 
     def run(self):
         p=self.page
@@ -442,15 +491,39 @@ class Run:
             self.options()
             self.click("#practice")
             self.enter()
+            self.pause()
+            self.click("#rangeMode")
+            self.enter()
             if self.mobile:
                 self.touch()
             else:
                 self.desktop()
             self.restart()
+            assert p.locator('#ammo i').all_text_contents()==['1','2','3']
+            assert p.locator('#ammo i.aktiv').text_content()=='3'
+            if not self.mobile:
+                for k in ['1','2','3','6']:
+                    p.keyboard.press(k)
+                    self.frames(3)
+                    assert p.locator('#ammo i.aktiv').text_content()=='3'
+                    assert p.evaluate('magazine()')==12
             if self.mobile:
                 self.fingers("Start",self.center('[data-key="swap"]'))
                 self.visible("#weaponWheel")
-                assert p.locator("#sectors [data-weapon]").count()==1
+                assert p.locator('#waffengruppen').is_hidden()
+                labels=p.locator('#sectors text:first-of-type').all_text_contents()
+                assert labels==['1 · Leer','2 · Leer','3 · Korrex 9'],labels
+                assert p.locator('#sectors .equipped').get_attribute('data-weapon')=='pistol'
+                self.fingers("End")
+                self.fingers("Start",self.center('#sectors [data-weapon="null"]:first-child text:first-of-type'))
+                self.fingers("End")
+                self.wait("document.querySelector('#weaponWheel').hidden")
+                self.click('[data-key="swap"]')
+                self.frames(3)
+                assert p.locator('#ammo i.aktiv').text_content()=='3'
+                assert p.evaluate('magazine()')==12
+                self.fingers("Start",self.center('[data-key="swap"]'))
+                self.visible("#weaponWheel")
                 self.fingers("End")
                 self.fingers("Start",self.center("#dial"))
                 self.fingers("End")
@@ -483,6 +556,7 @@ def main():
           args=["--enable-gpu","--use-angle=d3d11"] if args.gpu else ["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
         try:
             print("Chrome",browser.version,("· Direct3D 11" if args.gpu else "· SwiftShader"), "· Telefone und Tablet emuliert",flush=True)
+            graphics(browser)
             for mobile in [False,True]:
                 if args.mode in ["both","touch" if mobile else "desktop"]:
                     Run(browser,f"http://127.0.0.1:{host.server_port}",mobile,args.shots).run()

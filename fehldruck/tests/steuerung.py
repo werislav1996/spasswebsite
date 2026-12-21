@@ -103,6 +103,29 @@ def check(browser,url,mobile):
         r.fingers('Start',(52,590))
         r.fingers('Cancel')
         assert tick(48)['aim']==0
+        # Dasselbe Browserfenster hat Touch, die aktivierte Sensorfreigabe
+        # und eine Maus. Ein ungesampelter Fingerzug darf nicht nachlaufen.
+        reset()
+        before=tick(2)
+        r.fingers('Start',(247,390))
+        r.fingers('Move',(277,390))
+        r.fingers('End')
+        p.mouse.click(190,408)
+        p.wait_for_function("document.pointerLockElement===document.getElementById('view')",timeout=6000)
+        state=tick(2)
+        assert state['shots']==0 and abs(state['yaw']-before['yaw'])<.00001,state
+        p.mouse.move(203,405)
+        after=tick(2)
+        assert abs(after['yaw']-state['yaw'])>.0001,(state,after)
+        p.mouse.move(223,404)
+        r.fingers('Start',(247,390))
+        p.wait_for_function("!document.pointerLockElement && !document.getElementById('touch').hidden",timeout=6000)
+        state=tick(2)
+        assert state['mode']=='play' and abs(state['yaw']-after['yaw'])<.00001,state
+        r.fingers('Move',(278,390))
+        assert abs(tick(1)['yaw']-state['yaw'])>.01
+        r.fingers('End')
+        print('Touch → Maussperre → Touch mit Sensorfreigabe ohne Restimpuls bestanden',flush=True)
     else:
         p.keyboard.down('d');p.keyboard.press('j')
         assert tick(1)['kind']=='dive'
