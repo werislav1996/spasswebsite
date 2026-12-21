@@ -1593,4 +1593,5 @@ function rankRuns(list,run){
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
 root.Rex={Recoil,loadMarks,boxPrice,counterPrice,entryPose,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,houndPosture,attackPose,sprintFirst,sprintStep,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+(typeof window==='undefined'?require('./range.js'):root).installRange(root.Rex,inventory,breakRun);
 })(typeof window==='undefined'?module.exports:window);
