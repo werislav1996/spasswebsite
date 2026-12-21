@@ -1,8 +1,12 @@
-import {current,weaponSpec,variantFor,commitConfig,resetTrigger,planGun,planConfig,capacity,ladezeit} from './weapons.js'
+import {naechste} from './streuung.js'
+import {rolle} from './waffenrollen.js'
+import {loadTypes,loadName,effectOf,reserveOf} from './munition.js'
+import {cartridge,changeReason,current,weaponSpec,variantFor,commitConfig,resetTrigger,planGun,planConfig,capacity,ladezeit} from './weapons.js'
 import {config,groups,setConfig,slotNumber,validConfig} from './ausruestung.js'
 import {discardInput} from './fokus.js'
 
 const symbole={
+ load:'M5 20V8L8 3L11 8V20ZM13 20V8L16 3L19 8V20ZM5 16H19',
  magazine:'M7 3H16L18 19L10 21Z M8 7L16 6M9 12L17 11M11 16H14',
  grip:'M3 4H19V8H13L15 20H9L6 8H3Z M8 12H13M9 16H14',
  support:'M2 5H22V9H2Z M8 9L4 20H8L12 9L17 20H21L16 9',
@@ -39,15 +43,23 @@ export function materialausgabe(state,controls,emit,wechsel){
  document.body.append(root)
  const q=sel=>root.querySelector(sel),teile=q('.teile'),wahl=q('.optionen'),linien=q('.faden')
  let model=null,index=0,rows=[],original,serie,seit,aktiv,layout=null,teilefolge='',freigabe
+ function teileListe(g){
+  const rows=groups(g,serie)
+  const keys=loadTypes(g.id,serie)
+  if(keys.length>1)rows.push({key:'load',label:'Munition',options:keys.map(value=>({
+   value,label:loadName(g.id,value),hint:effectOf(g.id,value)
+  }))})
+  return rows
+ }
  const selected=row=>row.options.find(o=>o.value===model.gun[row.key])
  function draw(){
   const g=model.gun,key=rows[index]?.key
-  rows=groups(g,serie)
+  rows=teileListe(g)
   index=Math.max(0,rows.findIndex(r=>r.key===key))
   const row=rows[index],c=selected(row),folge=rows.map(r=>r.key).join('|')
   if(folge!==teilefolge){
    teilefolge=folge
-   const vorne=['silencer','laser','support','extra'],oben=['optic','zoom']
+   const vorne=['silencer','laser','support','extra'],oben=['optic','zoom','load']
    const dock=k=>oben.includes(k)?'oben':vorne.includes(k)?'vorn':'hinten'
    const zonen=['oben','vorn','hinten'].map(d=>rows.filter(r=>dock(r.key)===d))
    const order=[...zonen[0],...zonen[1],...zonen[2]],paar=Math.ceil(order.length/4)*2
@@ -71,8 +83,9 @@ export function materialausgabe(state,controls,emit,wechsel){
    el.title=r.label+' · '+label
   }
   const plan=planConfig(state().w,config(g)),ziel=plan.gun
-  freigabe=plan.ok
-  const stand=x=>(x.akimbo||x.left?'L '+x.left+' | R ':'')+x.mag+' / '+x.reserve
+  const problem=plan.reason||(g.load!==original.load&&changeReason(ziel,serie,g.load))
+  freigabe=!problem
+  const stand=x=>(x.akimbo||x.left?'L '+x.left+' | R ':'')+x.mag+' / '+reserveOf(x,x.selected??'normal')
   const stammt=stand(aktiv),neuer=ziel?stand(ziel):stammt
   const status=q('output')
   status.innerHTML=(stammt===neuer&&g.magazine===original.magazine?'':'<small>'+stammt+' → </small>')+neuer
@@ -81,8 +94,9 @@ export function materialausgabe(state,controls,emit,wechsel){
   q('.wahl').classList.toggle('fehler',!freigabe)
   wahl.innerHTML=row.options.map((o,k)=>{
    const mounted=o.value===original[row.key],on=o.value===g[row.key]
+   const info=row.key==='load'?reserveOf(aktiv,o.value)+' frei'+(on?' · Wahl':''):mounted?'✓ Montiert':on?'Vorschau':'Wählen'
    return '<button data-option="'+k+'" data-value="'+o.value+'" aria-pressed="'+on+'"'+(o.disabled?' disabled':'')+'>'+
-    '<span>'+o.label+'</span><small>'+(o.disabled|| (mounted?'✓ Montiert':on?'Vorschau':'Wählen'))+'</small></button>'
+    '<span>'+o.label+'</span><small>'+(o.disabled||info)+'</small></button>'
   }).join('')
   let hinweis=c.hint
   if(g.akimbo&&row.key==='optic')hinweis='Einzeloptik gespeichert · bei Akimbo inaktiv'
@@ -93,19 +107,24 @@ export function materialausgabe(state,controls,emit,wechsel){
    const takt=x=>ms(ladezeit(w,x))||'–'
    hinweis=capacity(aktiv,serie)+' → '+capacity(g,serie)+' Plätze · Anschlag '+ms(a.ads)+' → '+ms(b.ads)+' ms · R '+takt(aktiv)+' → '+takt(ziel||g)+' ms'
   }
-  text(q('.wahl p'),plan.reason||hinweis)
+  const k=cartridge(state().w,aktiv,aktiv.akimbo?naechste(state())[0]?.hand:undefined)
+  const aktuell=aktiv.mag||aktiv.akimbo&&aktiv.left?loadName(g.id,k):'leer'
+  const tip=row.key==='load'?'Geladen '+aktuell+' → '+loadName(g.id,g.load)+' · '+(problem||hinweis):
+   (problem||hinweis)+' · '+(serie==='prisma'?'Prisma 7 · Hartkern fest':rolle[g.akimbo&&g.id==='pistol'?'dual':g.id])
+  text(q('.wahl p'),tip)
+  root.classList.toggle('munition',row.key==='load')
   layout=null
  }
  function open(){
   const s=state(),reason=sperre(s)
   if(reason){emit({type:'hint',text:reason,duration:1.8});return false}
   aktiv=current(s.w);serie=variantFor(s.w,aktiv)
-  original=config(aktiv);model={gun:{...aktiv},time:0,left:false,narrow:false}
-  rows=groups(model.gun,serie);index=0;seit=performance.now()
+  original={...config(aktiv),load:aktiv.selected};model={gun:{...aktiv,load:aktiv.selected},time:0,left:false,narrow:false}
+  rows=teileListe(model.gun);index=0;seit=performance.now()
   s.mode='montage'
   discardInput(s);resetTrigger(s.w);controls.flush();controls.unlock()
   wechsel(true)
-  text(q('header b'),s.practice?'Schiessstand':'Platz '+slotNumber(s.w.slot))
+  text(q('header b'),s.practice?s.training==='combat'?'Freies Gefecht':'Schiessstand':'Platz '+slotNumber(s.w.slot))
   text(q('h2'),weaponSpec(s.w,{...aktiv,akimbo:false}).name)
   teilefolge=''
   root.hidden=false;document.getElementById('game').inert=true;draw()
@@ -115,7 +134,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   if(!model)return
   const s=state(),c=config(model.gun)
   if(ok&&!freigabe)return
-  if(ok&&(current(s.w)!==aktiv||!validConfig(aktiv,variantFor(s.w),c)||!commitConfig(s.w,c,s.t,emit))){
+  if(ok&&(current(s.w)!==aktiv||!validConfig(aktiv,variantFor(s.w),c)||!commitConfig(s.w,c,s.t,emit,model.gun.load))){
    text(q('.wahl p'),'Die Ausrüstung hat sich geändert. Zurück und erneut prüfen.');return
   }
   root.hidden=true;document.getElementById('game').inert=false
@@ -128,11 +147,12 @@ export function materialausgabe(state,controls,emit,wechsel){
  function option(k){
   const row=rows[index],o=row.options[k]
   if(!o||o.disabled)return
+  if(row.key==='load'){model.gun.load=o.value;draw();return}
   const c={...config(model.gun),[row.key]:o.value}
   // Die linke Waffe wird sichtbar, das erste Magazin erst beim Einrasten geladen.
   const preview=planGun(aktiv,serie,c,false)
   if(!preview.gun&&!validConfig(aktiv,serie,c))return
-  model.gun=preview.gun||setConfig({...aktiv},c)
+  model.gun={...(preview.gun||setConfig({...aktiv},c)),load:model.gun.load}
   draw()
  }
  function command(which,blur=false){
@@ -178,7 +198,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    layout={w,h,left:model.left,rects:[...teile.children].map(el=>el.getBoundingClientRect())}
   rows.forEach(({key},j)=>{
    const side=model.gun.akimbo&&model.left&&points.L?points.L:points
-   const pt=side[key]
+   const pt=side[key]??(key==='load'?side.magazine:null)
    const el=linien.children[j],dot=el.lastElementChild
    el.style.display=pt?'':'none'
    if(!pt)return

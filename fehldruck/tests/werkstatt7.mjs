@@ -46,7 +46,7 @@ assert(!validWorkshop({contact:{start:2,duration:.43,hit:false,alt:false},slots:
  g.grip='weight'
  assert(weaponSpec(w).ads>einzel.ads,'Bestätigter Griff verdrängt alten Doppelgriff')
  g.akimbo=false
- assert.equal(cartridge(w),'hard')
+ assert.equal(cartridge(w),'soft','Wegstecken darf die rechte Ladung nicht umwandeln')
 }
 const mods={
  pistol:{grip:'rush',load:'soft',variant:'match'},
@@ -82,7 +82,7 @@ assert.equal(variantFor(old,{id:'mp'}),'kurier')
 assert(!fitVariant(old,'missing'))
 {
  const s=fresh()
- fitVariant(s.w,'prisma');fitVariant(s.w,'kurier')
+ fitVariant(s.w,'prisma',s);fitVariant(s.w,'kurier',s)
  const resume=restore(JSON.stringify(s))
  assert(resume);assert.deepEqual(resume.w.mods,s.w.mods)
  resume.w.mods.shield.variant='prisma'
@@ -96,7 +96,7 @@ for(const id of specialArms){
  const hits=events.filter(e=>e.type==='shot')
  assert.equal(hits.length,1,id)
  assert(hits[0].alt)
- assert.equal(g.mag,GUNS[id].cap-(['rivet','baton'].includes(id)?2:1))
+ assert.equal(g.mag,GUNS[id].cap-(id==='rivet'?2:1))
  assert(Number.isFinite(hits[0].range+hits[0].damage+hits[0].spread))
  assert(restore(JSON.stringify(s)),id+' verschossen')
  advance(170);advance(1,{reload:true})
@@ -106,7 +106,7 @@ for(const id of specialArms){
  advance(321)
  assert.equal(g.mag,GUNS[id].cap)
  if(id==='flare')assert.equal(events.filter(e=>e.type==='case').length,1)
- if(['air','rivet','baton'].includes(id))assert(!events.some(e=>e.type==='case'))
+ if(id==='rivet')assert(!events.some(e=>e.type==='case'))
 }
 const magazine=['pistol','mp','compact','dual','carbine','rifle','rivet','shield','mp5','uzi','sg550','akm','m82','rotation','eagle']
 for(const id of magazine){
@@ -169,7 +169,7 @@ installSpecial({createBuffer(channels,n,hz){
  const samples=new Float32Array(n)
  return {getChannelData:()=>samples}
 }},buffers)
-assert.equal(buffers.size,45)
+assert.equal(buffers.size,specialArms.length*9)
 for(const id of specialArms){
  const keys=['frame_'+id,...Array.from({length:8},(_,j)=>id+(j<4?'':'Alt')+(j%4))]
  const attacks=new Set()
@@ -182,4 +182,4 @@ for(const id of specialArms){
  }
  assert.equal(attacks.size,9)
 }
-console.log('Einzelprofile und Spielstände, fünf Sonderwaffen, '+magazine.length+' Magazinwechsel, Auflage, Wetter, Laufhitze und 45 Klangpuffer bestanden.')
+console.log('Einzelprofile und Spielstände, drei Sonderwaffen, '+magazine.length+' Magazinwechsel, Auflage, Wetter, Laufhitze und 27 Klangpuffer bestanden.')

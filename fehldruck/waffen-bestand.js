@@ -1,6 +1,7 @@
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
-import {GUNS,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
+import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo} from './munition.js'
+import {GUNS,preference,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
 import {canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
 import {migrateMods} from './werkstatt-profil.js'
 import {ausgaben} from './beute.js'
@@ -111,7 +112,7 @@ function zweiteAusgabe(s){
  s.waffenstand=3
  return true
 }
-export function altbestand(s){
+function fruehererBestand(s){
  if(s.waffenstand===3)return true
  if(!obj(s.w))return false
  // Vor dem Zurücksetzen der Eingaben prüft die Werkstatt auch offene
@@ -141,7 +142,7 @@ function trommel(kammern,index,mag){
   kammern.filter(k=>k==='live').length===mag&&(!mag||kammern[index]==='live')
 }
 export function pruefeWaffe(g,s,platz=-1){
- if(!basis(g)||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
+ if(!basis(g)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
     !zahl(g.leftSpent,g.id==='revolver'?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
@@ -169,8 +170,8 @@ export function pruefeMontage(s){
  if(r?.altPlan!==undefined){
   if(r.altPlan!==true||neu.includes(g.id)||g.magazine!=='standard'||g.extra!=='none'||
      g.support!=='none'||g.grip==='rubber'||r.initialReserve!==undefined||r.zugang!==undefined)return false
- }else if(r&&g.id!=='sechser'&&!pruefeWechsel(w,g,s.t))return false
- if(r?.id==='sechser'){
+ }else if(r&&(g.id!=='sechser'||r.ammo)&&!pruefeWechsel(w,g,s.t))return false
+ if(r?.id==='sechser'&&!r.ammo){
   if(g.id!=='sechser'||!trommel(r.chambers,r.chamber,r.initial)||!zahl(r.initialReserve,maxReserve(g.id))||
     !r.initialReserve||r.initial===6||!zeit(r.start,s.t)||r.closing!==false||r.empty!==!r.initial||
     r.initialLeft!==0||r.fast!==undefined)return false
@@ -198,15 +199,91 @@ export function pruefeMontage(s){
  if(!obj(a)||a.id!==g.id||w.reload||w.outgoing||w.mode||!zeit(a.start,s.t)||
     !bool(a.loadLeft)||!bool(a.locked)||!validConfig(g,v,a.before)||!validConfig(g,v,a.after)||
     !zahl(a.bonus??0,maxReserve(g.id))||!bool(a.wasLoaded)||a.loadLeft!==(a.after.akimbo&&!a.wasLoaded))return false
+ if(a.load!==undefined&&!validLoad(g.id,v,a.load))return false
  const original={...g,...a.before,mag:a.initial,left:a.initialLeft,reserve:a.initialReserve,leftLoaded:a.wasLoaded}
  if(!zahl(a.initial,capacity(original,v))||!zahl(a.initialLeft,capacity(original,v))||
     !a.wasLoaded&&a.initialLeft||!zahl(a.initialReserve,g.id==='bow'?2048:maxReserve(g.id)))return false
+ if(a.ammo){
+  delete original.rounds;delete original.leftRounds
+  Object.assign(original,storeAmmo(a.ammo))
+  if(!validAmmo(original,v)||original.selected!==g.selected)return false
+ }
  const d=installDuration(g.id,a.before,a.after,a.loadLeft),zeitpunkt=a.start+.69*d
  if(a.duration!==d||s.t>a.start+d+1/120||a.locked&&s.t+1e-7<zeitpunkt||
     !a.locked&&s.t>zeitpunkt+1/120+1e-7)return false
  const plan=planGun(original,v,a.after)
  if(!plan.ok)return false
  const erwartet=a.locked?plan.gun:original
- return gleich(config(erwartet),g)&&g.mag===erwartet.mag&&g.left===erwartet.left&&
+ return (!a.ammo||JSON.stringify(storeAmmo(erwartet))===JSON.stringify(storeAmmo(g)))&&gleich(config(erwartet),g)&&g.mag===erwartet.mag&&g.left===erwartet.left&&
   g.leftLoaded===erwartet.leftLoaded&&g.reserve===erwartet.reserve+(a.bonus??0)
+}
+
+// Ein Fundort bleibt als Tauschplatz bestehen. Ein dort abgelegtes anderes
+// Modell zieht mit um. Der neue Kofferinhalt wird Altständen nie geschenkt.
+const ersetzt={paint:'mp5',air:'flamer',baton:'fern'}
+export const alteOrte=op=>op?({hotel:['fern'],server:['flamer'],vault:['mp5']}[op]||[]):Object.values(ersetzt)
+export function altbestand(s){
+ if(s.waffenstand===4)return true
+ const w=s.w,weg=g=>retired.includes(g?.id)
+ if(!obj(w)||!Array.isArray(w.slots)||w.slots.length!==3||!obj(s.items)||!Array.isArray(s.enemies)||
+    !Array.isArray(w.events)||!Array.isArray(w.pulses)||!Array.isArray(s.startGuns??[])||s.altFunde!==undefined)return false
+ const active=weg(w.slots[w.slot])
+ if(weg(w.slots[0])){
+  const g=w.slots[0]=makeGun('pistol')
+  if(s.waffenstand!==3){
+   for(const key of ['magazine','grip','support','extra'])delete g[key]
+   if(s.waffenstand===undefined){
+    for(const key of ['optic','akimbo','zoom','laser','fireMode','leftLoaded','leftSpent','leftFireAt','nextAt'])delete g[key]
+    w.dual=false
+   }
+  }
+  if(s.waffenstand!==undefined&&(s.op||s.plus))s.startSide='pistol'
+  else delete s.startSide
+ }
+ for(let i=1;i<3;i++)if(weg(w.slots[i]))w.slots[i]=null
+ if(active){
+  w.slot=w.slots.findIndex(Boolean)
+  w.pulses=[];w.burst=0;w.buffer=-1;w.queuedReload=false;w.ready=s.t;w.mode=null
+ }
+ if(weg(w.outgoing?.gun)){delete w.outgoing;w.pulses=[];w.draw=-1;w.ready=s.t}
+ for(const k of ['inspect','reload','install','mode','swing'])if(active||weg(w[k])){
+  if(k==='reload'||k==='mode')w[k]=null;else delete w[k]
+ }
+ if(active||w.contact&&retired.includes(w.contact.id))delete w.contact
+ w.events=w.events.filter(e=>!weg(e))
+ if(w.mods)for(const id of retired)delete w.mods[id]
+ if(w.mods?.rifle?.variant==='prisma'&&['normal','soft'].includes(w.mods.rifle.load))delete w.mods.rifle.load
+ if(s.startGuns?.some(k=>retired.includes(k)))s.startGuns=s.startGuns.filter(k=>!retired.includes(k))
+ const prior=!s.op&&Object.keys(ersetzt).some(key=>Object.hasOwn(s.items,key))||
+   ['hotel','server','vault'].includes(s.op)&&s.armory===5&&s.items.bonus5?.id!==alteOrte(s.op)[0]
+ if(prior||s.startGuns?.length<2)s.altFunde=true
+ if(!s.op)for(const [key,neu] of Object.entries(ersetzt))if(Object.hasOwn(s.items,key)){
+  if(Object.hasOwn(s.items,neu))return false
+  s.items[neu]=s.items[key];delete s.items[key]
+ }
+ for(const [key,g] of Object.entries(s.items))if(weg(g))s.items[key]=null
+ for(const e of s.enemies){
+  if(!obj(e))return false
+  delete e.paintUntil
+  if(weg(e.drop?.gun)){e.altTausch=true;delete e.drop}
+  if(weg(e.rearm?.gun))delete e.rearm
+ }
+ if(Array.isArray(s.marks))s.marks=s.marks.filter(q=>q?.effect!=='paint')
+ if(!fruehererBestand(s))return false
+ const guns=[...w.slots,w.outgoing?.gun,...Object.values(s.items),...s.enemies.flatMap(e=>[e.drop?.gun,e.rearm?.gun])]
+ for(const g of guns)if(g&&takesLoad(g.id)){
+  if(!zahl(g.mag,512)||!zahl(g.left,512)||g.id==='sechser'&&!Array.isArray(g.chambers))return false
+  initialAmmo(g,preference(w,g),true)
+ }
+ const g=w.slots[w.slot],r=w.reload
+ if(g?.baseLoad&&r&&!r.altPlan){
+  if(!zahl(r.initial,512)||!zahl(r.initialLeft,512))return false
+  r.ammo=storeAmmo(g)
+  if(r.initial)r.ammo.rounds=Array(r.initial).fill(g.baseLoad)
+  else delete r.ammo.rounds
+  if(r.initialLeft)r.ammo.leftRounds=Array(r.initialLeft).fill(g.baseLoad)
+  else delete r.ammo.leftRounds
+ }
+ s.waffenstand=4
+ return true
 }

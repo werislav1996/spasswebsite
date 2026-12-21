@@ -7,6 +7,7 @@ import {inMap,flightProfiles,validProjectiles} from '../flugbahn.js'
 import {laserContact} from '../fx.js'
 import {restore} from '../save.js'
 import {GUNS,current,makeGun,updateWeapons,select} from '../weapons.js'
+import {initialAmmo} from '../munition.js'
 import {setConfig,config} from '../ausruestung.js'
 import {rank} from '../dienst.js'
 import {eyes,vec} from '../space.js'
@@ -86,8 +87,6 @@ for(const id of ids){
    assert(target.flashUntil>p.t)
    assert.equal(out.filter(a=>a.type==='flash').length,1)
   }else assert(target.hp<85,id+' bewegtes Ziel')
-  if(id==='air')assert(target.hp>0&&target.stun>p.t&&!target.paintUntil)
-  if(id==='paint')assert(target.paintUntil>p.t)
   if(explosive(id)){
    assert.equal(out.filter(a=>a.type==='boom').length,1)
    assert.equal(out.filter(a=>a.type==='kill'&&a.target===0&&a.id===id&&!a.head).length,1)
@@ -104,7 +103,7 @@ const checks=[
  ['Tor',null,[22,0,34,0,0],[22,0,30.8],'metal'],
  ['Glasscheibe','tower',[25.4,10,6,-Math.PI/2,0],[22.2,10,6],'glass']
 ]
-const contactType={flare:'flash',air:'puff',paint:'splash',taser:'contacts',gl:'boom',sechser:'boom',rocket:'boom'}
+const contactType={flare:'flash',taser:'contacts',gl:'boom',sechser:'boom',rocket:'boom'}
 for(const [label,op,[x,y,z,yaw,pitch],[ex,ey,ez],mat] of checks)for(const id of ids){
  const {s,e,events,emit}=scene(op)
  Object.assign(s.p,{x,y,z,yaw,pitch})
@@ -157,7 +156,7 @@ for(const id of ids){
 }
 // An der Mündung abgeschirmt. Kein Geschoss hinter dem Tor, Eigenschaden
 // bleibt auf der Seite des Spielers möglich.
-for(const id of ['rocket','gl','sechser','air','flare']){
+for(const id of ['rocket','gl','sechser','flare']){
  const {s,e,emit,events}=scene()
  Object.assign(s.p,{x:22,z:34,pitch:0,yaw:0})
  Object.assign(e,{x:22,z:30.8})
@@ -274,7 +273,7 @@ for(const id of ['pistol','mp5','mp','uzi','compact','carbine','sg550','akm']){
   }
   const g=current(s.w)
   setConfig(g,{...config(g),silencer})
-  s.w.mods={[id]:{load,variant}}
+  s.w.mods={[id]:{load,variant}};initialAmmo(g,load)
   Object.assign(s.p,{x:29,y:0,z:45,yaw:0,pitch:0})
   Object.assign(e,{x:30,z:43})
   Object.assign(s.enemies[1],{x:32,z:35})

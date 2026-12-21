@@ -1,5 +1,6 @@
 // Dienstplan nach Posten, nie nach der aktuellen Position einer Wache.
 // Die alten kind-Werte steuern weiterhin Schilde, Funk, Aufgaben und das Tor.
+import {trainingsplatz,gefecht} from './trainingsart.js'
 const night={0:'watch',1:'patrol',3:'pump',4:'patrol',6:'foreman',8:'breach',9:'hunter',11:'heavy',12:'escort',14:'heavy',15:'pump'}
 const shifts={
  bahnhof:{...night,14:'escort'},hotel:{...night,14:'breach'},server:{...night,14:'hunter'},
@@ -39,6 +40,7 @@ function alternate(s,e){
 }
 export function duty(e,s){
  if(s?.armory!==5||e.kind==='boss')return null
+ if(trainingsplatz(s))return [posts.watch,posts.patrol,posts.escort][e.id]||null
  const key=e.kind==='guard'?(alternate(s,e)||shifts[s.op||'story']?.[e.slot??e.id]||'patrol'):e.kind
  return posts[key]||null
 }
@@ -87,6 +89,7 @@ export const armor=(r,s)=>(r.leader?46:23)+(veteran(s)?18:0)
 // Im Druckhaus stehen alle Posten ab Dienstbeginn an ihrem wirklichen Ort.
 // Trainingsziele und die definierte Duellbesetzung folgen ihrem eigenen Ablauf.
 export function deployed(s,e){
+ if(trainingsplatz(s))return !s.papier&&e.id<3&&e.group===1&&e.kind==='guard'
  if(s.practice||s.duel)return e.group<=s.stage&&(e.group!==5||s.flags.swap)
  return true
 }
@@ -95,7 +98,7 @@ export function deployed(s,e){
 // Handhaltung, niemals die Ausbildung oder die Zahl der Handgranaten.
 const grenadiers={tower:17,depot:20,server:5,port:15,vault:5,bahnhof:4,hotel:5,sturm:4,villa:11,story:19}
 export function role(e,s){
- if(s.armory!==5||s.practice||s.duel||e.kind!=='guard')return
+ if(s.armory!==5||s.practice&&!gefecht(s)||s.duel||e.kind!=='guard')return
  if(s.op==='villa'&&([8,11].includes(e.slot??e.id)))return 'elite'
  if(rank(e,s)?.leader)return 'leader'
  if(grenadiers[s.op||'story']===(e.slot??e.id))return 'grenadier'

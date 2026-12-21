@@ -8,7 +8,8 @@ import {validCrew} from './nachtfunk.js'
 import {validWorkshop} from './werkstatt-profil.js'
 import {validRun,jobs} from './bilanz.js'
 import {serviceGun} from './dienst.js'
-import {altbestand,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
+import {retired,validLoad} from './munition.js'
+import {alteOrte,altbestand,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
 import {validProjectiles,migrateFlights} from './flugbahn.js'
 import {fitsSlot} from './ausruestung.js'
 import {additions} from './beute.js'
@@ -78,14 +79,21 @@ function inventory(s,initial){
   if(!validWorkshop(w))return false
   if(!Object.entries(s.items).every(([k,g])=>g===null||gun(g)&&(g.id!=='dual'||k==='dual')))return false
   // Jeder Tausch verschiebt genau eine Waffe. Erbeutete Pistolen liefern nur Munition.
-  if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant)||w.load!=null&&!Object.hasOwn(loads,w.load))return false
+  if(w.variant!=null&&!Object.hasOwn(VARIANTS,w.variant)||w.load!=null&&!['normal','hard','soft'].includes(w.load))return false
   const side=s.startSide??'pistol'
   if(!fitsSlot(side,0)||s.startSide!==undefined&&!s.op&&!s.plus)return false
   if(s.startGuns!==undefined&&(!s.op&&!s.plus||!list(s.startGuns,2,id=>typeof id==='string'&&
-     (fitsSlot(id,1)||s.altbestand&&['compact','revolver'].includes(id)))||new Set([...s.startGuns,side]).size!==3))return false
+     (fitsSlot(id,1)||s.altbestand&&['compact','revolver'].includes(id)))||new Set([...s.startGuns,side]).size!==s.startGuns.length+1||!s.altFunde&&s.startGuns.length!==2))return false
   if(w.wallSide!=null&&!between(w.wallSide,-1,1))return false
   const starting=s.startGuns?.map(id=>({id}))??initial.w.slots.slice(1)
   const stock=[side,...[...starting,...Object.values(initial.items)].filter(g=>g&&!(s.logeLeer&&g.id==='dual')).map(g=>g.id)]
+  if(s.altFunde!==undefined){
+    if(s.altFunde!==true)return false
+    for(const id of alteOrte(s.op)){
+      const j=stock.lastIndexOf(id)
+      if(j>=0)stock.splice(j,1)
+    }
+  }
   const carried=w.slots.filter(Boolean).map(g=>g.id)
   if(carried.length!==new Set(carried).size)return false
   const guns=[...carried,...Object.values(s.items).filter(Boolean).map(g=>g.id)]
@@ -103,7 +111,8 @@ function inventory(s,initial){
     if(e.disarmed){
       if(['boss','melee'].includes(e.kind))return false
       const id=serviceGun(e,e.legacyDrop?{armory:4}:s)
-      if(id!=='pistol'||e.drop||taken.has(e.id))stock.push(id)
+      if(e.altTausch!==undefined&&(e.altTausch!==true||e.drop))return false
+      if(id!=='pistol'||e.drop||e.altTausch||taken.has(e.id))stock.push(id)
     }
     if(e.drop){
       if(!e.disarmed||!lage(s,e,e.drop)||e.drop.exchanged!=null&&!bool(e.drop.exchanged)||!gun(e.drop.gun))return false
@@ -122,7 +131,7 @@ function inventory(s,initial){
     !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,6)&&typeof m[1]==='string'&&
       (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false
   if(w.mode&&(!record(w.mode)||!finite(w.mode.start)||!between(w.mode.duration,.01,1)))return false
-  return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&['L','R'].includes(e.hand))&&
+  return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&(e.load===undefined||validLoad(w.outgoing?.gun.id??w.slots[w.slot].id,null,e.load))&&['L','R'].includes(e.hand))&&
     list(w.events,40,e=>record(e)&&finite(e.time)&&['case','mechanic'].includes(e.type)&&
       Object.hasOwn(GUNS,e.id)&&typeof e.action==='string')
 }
@@ -154,7 +163,7 @@ function enemy(e,i,initial,s){
   if((e.hp===0)!==['dead','ko'].includes(e.state))return false
   if(e.wind>0&&!xyz(e.aim))return false
   if(e.burstLeft!=null&&!integer(e.burstLeft,4)||e.ammo!=null&&!integer(e.ammo,20))return false
-  for(const k of ['shotAt','burstAt','paintUntil','pinUntil','rearmAt','retryAt','rallyAt','warnedAt','checkedAt','markUntil','coverAt','barkAt'])if(e[k]!=null&&!finite(e[k]))return false
+  for(const k of ['shotAt','burstAt','pinUntil','rearmAt','retryAt','rallyAt','warnedAt','checkedAt','markUntil','coverAt','barkAt'])if(e[k]!=null&&!finite(e[k]))return false
   if(e.tableHit!=null&&!xyz(e.tableHit)||e.volley!==undefined&&!integer(e.volley,4)||
      e.zone!==undefined&&!['head','torso','arm','shoulder','leg'].includes(e.zone))return false
   if(e.shield!==null&&(!spawn.shield||!list(e.shield,2,x=>x===0||x===1)||e.shield.length!==2))return false
@@ -213,9 +222,8 @@ function surroundings(s){
      integer(p.ink,2)&&s.damage['farbe'+p.ink]&&bool(p.left)&&between(p.at,0,s.t))))return false
   if(s.sole!=null&&(!record(s.sole)||!integer(s.sole.ink,2)||!s.damage['farbe'+s.sole.ink]||
      !integer(s.sole.steps,8)||!bool(s.sole.left)))return false
-  if(!list(s.marks,32,m=>xyz(m)&&(m.effect==null||['paint','nail'].includes(m.effect))&&surfaces.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
-    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||fixtures.get(m.id)?.kind==='roll'||
-      m.effect==='paint'&&fixtures.has(m.id)&&fixtures.get(m.id).mat===m.mat)))return false
+  if(!list(s.marks,32,m=>xyz(m)&&(m.effect==null||m.effect==='nail')&&surfaces.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
+    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||fixtures.get(m.id)?.kind==='roll')))return false
   if(s.uiTime!==undefined&&!between(s.uiTime,s.t-1e-6,1e9)||
      s.tableUiAt!==undefined&&!between(s.tableUiAt,0,s.uiTime))return false
   if([s.dispatchMotor,s.dispatchPhase,s.dispatchLift].every(k=>k===undefined))return true
@@ -279,6 +287,14 @@ function assignmentProgress(s,m){
   return true
 }
 export function restore(raw,op=null){
+  // Fremde Sicherungsdateien können anstelle eines Patronenfelds auch
+  // nicht iterierbare Werte enthalten. Fehler betreffen nur diese Kopie.
+  try{return restoreCopy(raw,op)}catch(error){
+    if(error instanceof TypeError||error instanceof RangeError)return null
+    throw error
+  }
+}
+function restoreCopy(raw,op){
   if(typeof raw!=='string'||raw.length>260000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
@@ -296,7 +312,7 @@ export function restore(raw,op=null){
   if(s.focusUsed===undefined)s.focusUsed=false
   if(!integer(s.energy,FOKUS.max)||!bool(s.focusUsed))return null
   if(s.remapped!=null&&(!bool(s.remapped)||s.armory!==5)||
-     s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2)||
+     s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2&&!s.altFunde&&s.waffenstand===4)||
      s.legacyVan!=null&&(!bool(s.legacyVan)||s.op||!s.flags?.call)||
      s.runId!=null&&!validRun(s.runId)||s.rosterSeed!=null&&!integer(s.rosterSeed,2147483647)||
      s.emergencyAt!=null&&(!integer(s.emergencyAt,5)||s.emergencyAt<1)||
@@ -304,7 +320,7 @@ export function restore(raw,op=null){
      new Set(s.rules).size!==s.rules.length))return null
   for(const key of ['bellAt','catVanAt'])if(s[key]!=null&&!between(s[key],0,s.t))return null
   if(s.duel||s.duelId!=null||s.personal!=null&&(!record(s.personal)||!Object.entries(s.personal).every(([id,q])=>
-     Object.hasOwn(GUNS,id)&&record(q)&&Object.keys(q).length===3&&['hits','kills','heads'].every(k=>integer(q[k],1e9)))))return null
+     (Object.hasOwn(GUNS,id)||retired.includes(id))&&record(q)&&Object.keys(q).length===3&&['hits','kills','heads'].every(k=>integer(q[k],1e9)))))return null
   if(![4,5].includes(s.armory)||s.reachAt!==undefined&&!between(s.reachAt,0,s.t))return null
   // v2 bis 19b7547 speicherte nur die Arrayposition. Die komplette Liste
   // bleibt erhalten, einschliesslich Partnern, Funk, Beute und Gruppen.
@@ -325,13 +341,14 @@ export function restore(raw,op=null){
   if(op==='hotel'&&!alterSeefluegel(s,initial))return null
   if(op==='zug'?!alterZug(s,initial):s.wagenplan!=null)return null
   const versionVorUpgrade=s.waffenstand
-  if(!altbestand(s)||versionVorUpgrade!==3&&!migrateFlights(s))return null
-  if(s.armory===4)for(const key of [...additions,'bonus5'])delete initial.items[key]
+  if(!altbestand(s)||versionVorUpgrade!==4&&!migrateFlights(s,versionVorUpgrade))return null
+  // Die MP5 im Hochhaus ist ein regulärer Ausgabepunkt, auch im alten Dienstplan.
+  if(s.armory===4)for(const key of op?['bonus5']:additions)delete initial.items[key]
   // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten
   // Laden eines 5er-Stands tauchen neue, noch unberührte Fundorte auf.
   if(!op&&s.armory===5&&record(s.items)){
-   const added=['flare','rivet','shield','air','baton']
-   if(!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=structuredClone(initial.items[id])
+   const added=['flare','rivet','shield','flamer','fern']
+   if(versionVorUpgrade!==4&&!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=s.altFunde&&alteOrte(null).includes(id)?null:structuredClone(initial.items[id])
   }
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
   for(const k of ['foamAt','burnAt','exposedAt','cameraAt','falzAt'])if(s[k]!=null&&(s.op||!between(s[k],0,s.t)))return null

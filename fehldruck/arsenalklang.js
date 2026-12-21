@@ -1,7 +1,9 @@
-// Die elf Gehäuse und ihre Resonanzen. Alle Signale entstehen einmal beim
+// Die Gehäuse und ihre Resonanzen. Alle Signale entstehen einmal beim
 // Öffnen des Audiogeräts. Die Schussfolge hat danach nur noch Lesekosten.
 // Ausklang in s, tiefer Körper, oberer Anschlag, Feder, 2. Rastung in s.
 const voice={
+ fern:[.791,71,1784,332,.154],
+ flamer:[.216,91,3128,633,.052],
  eagle:[.547,81,1867,463,.119],
  rotation:[.318,64,1624,356,.084],
  sechser:[.572,84,842,214,.137],
@@ -15,6 +17,9 @@ const voice={
  taser:[.292,193,5740,1546,.032]
 }
 const damping={
+ fern:voice.fern,m82:voice.m82,rotation:voice.rotation,
+ rifle:[.386,103,1641,324,.094],revolver:[.232,127,1861,739,.062],
+ pump:[.329,84,1472,296,.126],
  compact:[.172,183,2180,822,.082],
  mp:[.217,132,1840,411,.076],
  carbine:[.31,109,1320,528,.109],
@@ -45,6 +50,10 @@ function sample(id,take,quiet,mechanic){
   if(mechanic){
    v=.51*frame+.28*catchTone+.73*air*Math.exp(-t*178)
    if(t>catchAt)v+=.45*middle*Math.exp(-(t-catchAt)*97)
+  }else if(id==='flamer'){
+   // Piezozünder und kurze Druckspitze. Das Rauschen wird separat geführt.
+   v=air*.93*Math.exp(-t*119)+.47*latch(t,high,97)+.57*latch(t-.023,556,51)
+   v+=(1-Math.exp(-96*t))*(2.16*low+.67*middle+.2*tone(bass,t))*Math.exp(-t*16)
   }else if(id==='taser'){
    const charge=.44+.56*Math.max(0,tone(117,t))
    v=(.84*air+.23*tone(high,t+.00007*tone(67,t)))*charge*Math.exp(-t*12)
@@ -63,16 +72,32 @@ function sample(id,take,quiet,mechanic){
    v=metal+gas+body*Math.exp(-decay*t)*(quiet?.43:.72)
    v+=(quiet?.22:plosive?.09:.27)*frame+.16*catchTone
    if(!quiet&&!plosive)v+=.24*latch(t-.003,high,83)
-   if(heavy)v+=.39*low*Math.exp(-3.9*t)+.28*latch(t-.074,104,11)
+   if(heavy&&!quiet)v+=.39*low*Math.exp(-3.9*t)+.28*latch(t-.074,104,11)
    if(id==='eagle')v+=.45*latch(t-.018,271,28)+.32*latch(t-.073,647,76)
-   if(id==='rotation')v+=.79*(air+middle)*Math.exp(-t*45)+.34*latch(t-.032,148,42)
+   if(id==='rotation'&&!quiet)v+=.79*(air+middle)*Math.exp(-t*45)+.34*latch(t-.032,148,42)
    if(id==='sechser')v+=.31*latch(t-.019,340,41)+.26*latch(t-.077,189,33)
+   if(id==='revolver')v+=.39*latch(t-.021,529,49)+.27*latch(t-.043,997,77)
+   if(id==='fern')v+=(quiet?.11:.43)*latch(t-.018,147,25)
    if(id==='akm')v+=.21*latch(t-.027,184,56)
    if(id==='sg550')v+=.17*latch(t-.011,819,48)
   }
   out[i]=.88*Math.tanh(v*1.29)*Math.min(1,(out.length-i)/360)
  }
  return out
+}
+function brenner(rest){
+ // Gleichmässig umlaufende Grundschwingung, unabhängig von der Tickrate.
+ const a=new Float32Array(rest?10400:32000)
+ let seed=rest?912:143,deep=0,mid=0
+ for(let i=0;i<a.length;i++){
+  const t=i/hz,n=(seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2147483648-1
+  deep+=.051*(n-deep);mid+=.34*(n-mid)
+  const roar=deep*2.04+.49*mid+.11*n+.12*Math.sin(tau*69*t+.26*Math.sin(tau*5*t))
+  const flutter=.86+.12*Math.sin(tau*17*t)+.08*Math.sin(tau*33*t)
+  const fade=rest?Math.exp(-t*12):Math.min(1,(a.length-i)/100)
+  a[i]=.8*Math.tanh(roar*flutter)*fade
+ }
+ return a
 }
 export function installArsenal(ctx,clips){
  const add=(name,data)=>{
@@ -88,6 +113,8 @@ export function installArsenal(ctx,clips){
   }
  }
  add('drumIndex',pawl)
+ add('furnace',brenner(false))
+ add('burnOff',brenner(true))
  for(const id of Object.keys(voice)){
   add('frame_'+id,sample(id,0,false,true))
   for(let k=0;k<4;k++)add(id+k,sample(id,k,false,false))

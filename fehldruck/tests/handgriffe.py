@@ -15,7 +15,7 @@ from browser import Handler,GAME
 START="""
  window.satzprobe={
   neu(){
-   if(s.mode!=='play'||s.t)begin(fresh(null,true))
+   begin(fresh(null,true))
    this.log=[];this.cost=[]
   },
   oeffnen(){
@@ -29,6 +29,7 @@ START="""
    el.click();render(0)
   },
   ansehen(){render(0)},
+  uebernehmen(){montage.command('ok',true)},
   zustand(){return {gun:s.w.slots[s.w.slot],aim:s.w.aim,mode:s.mode,variant:s.w.variant}},
   async variante(k){return (await import('./weapons.js')).fitVariant(s.w,k,s)},
   zentrieren(){

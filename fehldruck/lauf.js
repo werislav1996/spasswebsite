@@ -1,3 +1,4 @@
+import {wachbetrieb} from './trainingsart.js'
 import {clamp,vec,stand,ground,sound} from './space.js'
 import {floorAt} from './layout.js'
 import {impact} from './environment.js'
@@ -32,7 +33,7 @@ export function sprungEingabe(s,i){
 }
 function krach(s,emit,loud){
  sound(emit,'step',s.p,{surface:ground(s.p,s),quiet:false,sprint:loud>=8,own:true})
- if(!s.practice)notice(s,s.p,loud,true)
+ if(wachbetrieb(s))notice(s,s.p,loud,true)
 }
 function fertig(s,emit){
  const p=s.p

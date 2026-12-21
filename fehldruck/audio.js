@@ -25,12 +25,12 @@ const warnings = new Set(['radio','alarm','windup','stamp','explode','hurt','dea
 const pipes=workshop.filter(b=>b.kind==='steamLine'||b.kind==='waterLine')
 const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76,shortCircuit:.79,
   secretOpen:.83,rearmGun:.77,throughWood:.69,throughPaper:.54}
-const impacts=new Set(['gunDrop','paintHit','nailHit','barHit'])
+const impacts=new Set(['gunDrop','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
-const softShots={sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,air:.19,shield:.31,baton:.21,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
-const alternate={flare:'flareAlt',rivet:'rivetAlt',air:'airAlt',shield:'shieldAlt',baton:'batonAlt',double:'both',nail:'pressure',paint:'spray',bar:'heave'}
-const frameRates={index:.92,eject:1.31,switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
-const frameBass={sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
+const softShots={sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,shield:.31,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,fern:1.05,flamer:.45}
+const alternate={flare:'flareAlt',rivet:'rivetAlt',shield:'shieldAlt',double:'both',nail:'pressure',bar:'heave'}
+const frameRates={boltLift:1.19,boltBack:.86,boltForward:.92,boltClose:1.28,valve:.87,index:.92,eject:1.31,switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
+const frameBass={fern:.87,flamer:.72,sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
 const frameRate=id=>frameBass[id]??1
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
@@ -157,6 +157,7 @@ export function createAudio() {
     paused=!!value
     if(!ctx||ctx.state==='closed')return
     if(paused){
+      endFlame(false)
       pending.length=0;clocks.clear()
       for(const v of live)if(v.trigger>ctx.currentTime)free(v,true)
       ctx.suspend().catch(()=>{})
@@ -277,15 +278,16 @@ export function createAudio() {
     if(reading(state))return false
     if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer)))return false
     const own=!pos,base=id==='shotgun'?'pump':id
-    const special=base==='mp'&&variant==='kurier'||base==='rifle'&&variant==='prisma'
-    // Leuchtspur, Kurier und abnehmbarer Dämpfer teilen genau einen
-    // Pegelweg. Die mechanische Ladungsmarkierung bleibt unabhängig hörbar.
-    const quiet=!special&&(silencer??(silent&&load!=='soft'))&&dampedKey(base)
-    const key=special?variant:quiet||alt&&alternate[base]||base
+    if(own&&base==='flamer'&&beds.has('furnace'))return true
+    const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
+    // Eine gedämpfte Prisma behält ihren Verschluss und ihr Hartkerngeräusch.
+    const quiet=!courier&&(silencer??(silent&&load!=='soft'))&&dampedKey(base)
+    const key=courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
     const take=choose(counters,key)
-    const damped=!!quiet||key==='kurier',light=!damped&&load==='soft'
-    const roomSend=damped?(key==='kurier'?.21:.18):(softShots[key]??1)*(light?.38:1)
-    const a=spatial(pos,15),level=own?(damped?.54:light?.58:.91):.76*a.volume
+    const damped=!!quiet||courier,light=!damped&&load==='soft'
+    const heavy=base==='m82'||base==='rotation',long=base==='fern'||base==='rifle'||base==='pump'
+    const roomSend=damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1)
+    const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
     // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
     const lane=own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
@@ -325,6 +327,12 @@ export function createAudio() {
         frameRate(base),pan)
       if(part)part.trigger=v.start
     }
+    if(own&&quiet&&base==='revolver'){
+      // Die fiktive Kapsel dämpft den Lauf. Die Trommel bleibt hörbar.
+      sound('frame_revolver','foley',.47,5,v.start+.008,1.17,pan)
+    }
+    if(own&&load==='dragon')sound('burnOff','foley',.49,5,v.start+.009,1.4,pan)
+    if(own&&load==='slug')sound('hardLoad','foley',.27,5,v.start+.002,.73,pan)
     const brake=variant==='sturm'&&base==='carbine',pulley=variant==='sehne'&&base==='bow'
     if(brake||pulley){
       const accent=sound(brake?'muzzleBrake':'pulleyPair',own?'effects':'foley',
@@ -765,11 +773,27 @@ export function createAudio() {
     }
     onlyRain=end
   }
+  function endFlame(tail){
+    const jet=beds.get('furnace')
+    if(!jet)return
+    stopLoop(jet);beds.delete('furnace')
+    if(tail)sound('burnOff','foley',.58,6,0,.92,.13)
+  }
+  function brenner(s){
+    const g=s.w?.slots?.[s.w.slot]
+    if(g?.id!=='flamer'||s.mode!=='play'||s.montage||!g.mag||!Number.isFinite(s.w.ignite)){
+      endFlame(s.mode==='play'&&!s.montage)
+      return
+    }
+    if(!beds.has('furnace'))shot('flamer',false,null,s.w.ignite)
+    loop('furnace',g.alt?.78:.64,.13,.028,g.alt?11500:8400,g.alt?.88:1,'furnace','foley')
+  }
   function update(s,dt){
     state=s;listener=s.p
     place=s.op?soundRoom(s):room(s.p)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
+    brenner(s)
     if(damped!==!!focusLeft(s)){
       damped=!damped
       target(bus.ambience.frequency,damped?1150:21000,damped?.035:.092)
@@ -859,7 +883,7 @@ export function createAudio() {
     }
   }
   function stats(){
-    return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,ownShots,voiceCount,stepCount,
+    return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,flame:beds.has('furnace'),ownShots,voiceCount,stepCount,
       phoneMix,eq:EQ?.stats(),hall:hall?.stats(),pressure:pulse.stage,stress:pulse.stress,
       fatigue:pulse.fatigue,passes,dropped,stolen,highWater,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
   }

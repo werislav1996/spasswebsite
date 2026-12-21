@@ -1,3 +1,4 @@
+import {gefecht} from './trainingsart.js'
 import {add,clear,dist,eyes,face,path,smokeFree,stand,vec} from './space.js'
 import {floorAt} from './layout.js'
 import {callGuard} from './dienst-einsatz.js'
@@ -147,9 +148,17 @@ export function reserved(s,e,q){
  return s.enemies.some(o=>o!==e&&o.hp>0&&!o.resigned&&!o.escaped&&!o.drillAbsent&&!o.onCall&&
   Math.abs(o.y-q.y)<1&&[o,o.cover,o.flank,o.wing?.exit,o.aidGoal,o.dispatch].some(p=>p&&dist(p,q)<1.14))
 }
+const hofPosten=[
+ post('Querbahn links',0,[15,41.7],[17,42],[17.5,46],[14,41]),
+ post('Querbahn rechts',0,[22,41.7],[23.7,42],[23,45],[21,41]),
+ post('Längsbahn',0,[20,47.7],[17,48],[17.4,52],[21,47]),
+ post('Westlager',0,[8,57.7],[10.2,57],[10.4,61],[8.5,57]),
+ post('Ostgang',0,[30,59.8],[28,59],[27.3,64],[29.2,59]),
+ post('Mitte',0,[16,53.7],[18,54],[18,59],[15,53])
+]
 export function station(s,e){
- const options=stations[s.op||'story']?.[e.group-1]
- if(!options||s.duel||s.practice)return
+ const options=gefecht(s)?hofPosten:stations[s.op||'story']?.[e.group-1]
+ if(!options||s.duel||s.practice&&!gefecht(s))return
  let nearest,best=23
  for(const plan of options){
   if(Math.abs(plan.cover.y-e.y)>.65)continue

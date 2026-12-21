@@ -19,9 +19,9 @@ const {specialArms}=await import('../beute.js')
 const images=Object.fromEntries(['ted','diana','lara','martin'].map(k=>[k,{width:30,height:40}]))
 const scene=new THREE.Scene(),crew=cast(scene,images,newGame())
 const kinds=Object.keys(GUNS)
-const neu=['mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation']
+const neu=['fern','flamer','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation']
 assert.deepEqual(new Set(kinds),new Set(['pistol','compact','dual','mp','carbine','double','bow','revolver','rifle',
- 'pump','lmg','lever','paint','nail','bar','flare','air','shield','rivet','baton',...neu]))
+ 'pump','lmg','lever','nail','bar','flare','shield','rivet',...neu]))
 for(const id of kinds){
  const model=specialArms.includes(id)||neu.includes(id)?benchModel(id,{},false,true):droppedModel(id)
  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3())
@@ -141,24 +141,20 @@ function hit(id,alt=false){
  Object.assign(q,{x:18.3,z:61.3,yaw:Math.PI})
  const a={type:'shot',id,alt,origin:eyes(s.p),seed:31,range:GUNS[id].range,damage:GUNS[id].damage,pellets:1,yaw:0,pitch:-.281,spread:0,silent:true}
  shot(s,a,x=>events.push(x))
- if(id==='nail'||id==='paint'){
+ if(id==='nail'){
   assert.equal(e.hp,85);assert.equal(s.projectiles.length,1)
   for(let k=0;k<16&&s.projectiles.length;k++){s.t+=dt;fly(s,dt,x=>events.push(x))}
  }
  assert(events.some(x=>x.name===id+'Hit'))
  return {s,e,q,events}
 }
-for(const alt of [false,true]){
- const {s,e,q}=hit('paint',alt)
- assert(e.paintUntil>s.t&&!e.visible)
- assert.equal(q.paintUntil>s.t,alt)
-}
+for(const id of ['paint','baton','air'])assert(!Object.hasOwn(GUNS,id))
 assert(hit('nail',true).e.push>hit('nail').e.push)
 assert(hit('bar').e.disarmed)
 {
  const s=newGame(),at={x:17,y:1,z:61}
  const body={kind:'crate',mat:'wood',left:16,right:18,low:0,high:2,back:60,front:61}
- for(const id of ['paint','nail']){
+ for(const id of ['nail']){
   impact(s,{body,at},{id},silent)
   assert.equal(s.marks.at(-1).effect,id)
  }
@@ -169,4 +165,4 @@ assert(hit('bar').e.disarmed)
   assert(list.some(x=>x.type==='sound'&&x.name===(kind==='screen'?'paneBreak':'metal')))
  }
 }
-console.log('12 Dienstprofile in 6 Schauplätzen, '+kinds.length+' Bodenmodelle, Salven, Nachladen, Endposen, Bodenschatten, Farbe, Nagel und Brechstange bestanden.')
+console.log('12 Dienstprofile in 6 Schauplätzen, '+kinds.length+' Bodenmodelle, Salven, Nachladen, Endposen, Bodenschatten, Leuchtspur, Nagel und Brechstange bestanden.')

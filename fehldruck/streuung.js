@@ -38,7 +38,7 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
    (stock==='vertical'?.62:stock==='angled'?.9:1)*(braced||knee?.39:1)
  const sustained=sequence*chain
  const plume=sequence*(.73*shock+1.91*chain)
- const cocked=id==='revolver'&&g.alt,precision=id==='rifle'||id==='m82'
+ const cocked=id==='revolver'&&g.alt,precision=id==='rifle'||id==='fern'||id==='m82'
  const aim=(1-(pair?.32:id==='lmg'?.61:.93)*a)*(precision?1-.78*smooth(w.focus||0):1)
  const charge=spec.pellets>1
  const base=spec.spread*.515
@@ -48,12 +48,12 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  const sigma=Math.hypot(cone,center)
  const drift=breath(s,false)
  const recoil=weaponKick(s,.5,false)
- return {yaw:p.yaw+drift.yaw+sustained*.011,pitch:p.pitch+drift.pitch+recoil+sustained*.018,
+ return {yaw:p.yaw+drift.yaw+sustained*.011,pitch:p.pitch+drift.pitch+recoil+sustained*.018+(id==='compact'&&g.fireMode==='burst'&&shock>.12?.012:0),
   spread:sigma/.515,kreis:{mitte:center,korn:cone,radius:Math.atan(q90*sigma)},ruhig}
 }
 export function naechste(s){
- const w=s.w,g=current(w),spec=weaponSpec(w,g)
- if(g.id==='bar'||g.id==='baton')return []
+ const w=s.w,g=current(w)
+ if(g.id==='bar')return []
  const set=[]
  for(const hand of g.akimbo?[g.turn,g.turn==='L'?'R':'L']:['R']){
   const l=hand==='L'
@@ -62,7 +62,7 @@ export function naechste(s){
   // Eine bereits laufende Salve löst an der Verschlussgrenze aus.
   // Ohne vorgemerkten Abzug bleibt der Erholungsverlauf direkt ablesbar.
   const zeit=w.burst>0||w.buffer>=frei?frei:s.t
-  set.push({hand,frei,...schussbild(s,g,spec,hand,zeit)})
+  set.push({hand,frei,...schussbild(s,g,weaponSpec(w,g,hand),hand,zeit)})
  }
  if(set.length>1&&set[0].frei>set[1].frei)set.reverse()
  return set

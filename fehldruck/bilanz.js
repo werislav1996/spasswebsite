@@ -2,6 +2,7 @@
 // Lesezeit, Tod und erneutes Laden setzen Laufbahnwerte nie zurück.
 import {GUNS,makeGun,capacity} from './weapons.js'
 
+const historisch={paint:15,air:7,baton:6}
 const key='nassfutter.fehldruck.laufbahn.v1'
 export const jobs={
  still:['Funkstille','Kein Funkalarm bis zum Ziel.',0],
@@ -24,8 +25,8 @@ export const tests={
  pistol:['heads',5],mp:['kills',12],bow:['kills',5],revolver:['heads',4],
  rifle:['heads',5],pump:['kills',8],carbine:['kills',12],dual:['kills',8],
  double:['kills',6],lmg:['kills',15],lever:['heads',4],compact:['kills',8],
- paint:['hits',15],nail:['kills',7],bar:['kills',4],
- flare:['hits',5],rivet:['hits',10],shield:['hits',12],air:['hits',7],baton:['hits',6],
+ fern:['heads',5],nail:['kills',7],bar:['kills',4],
+ flare:['hits',5],rivet:['hits',10],shield:['hits',12],flamer:['kills',6],
  mp5:['hits',30],uzi:['kills',10],sg550:['heads',6],akm:['kills',12],
  m82:['heads',4],gl:['kills',4],rocket:['kills',4],taser:['hits',6],
  eagle:['ruhig',6],sechser:['kills',5],rotation:['kills',10]
@@ -48,6 +49,11 @@ function restoreBook(){
   if(id==='eagle')g.ruhig=0
   for(const k of Object.keys(g))g[k]=bounded(data?.guns?.[id]?.[k])
  }
+ b.history={}
+ for(const id of Object.keys(historisch)){
+  const alt=data?.history?.[id]??data?.guns?.[id]
+  if(alt)b.history[id]=Object.fromEntries(Object.keys(empty()).map(k=>[k,bounded(alt[k])]))
+ }
  for(const id of Object.keys(drills)){
   const rec=data?.best?.[id]
   if(rec&&bounded(rec.hits)&&bounded(rec.ms)&&rec.ms<=drills[id][1]*1000+1)b.best[id]={hits:rec.hits,ms:rec.ms}
@@ -64,7 +70,7 @@ function restoreBook(){
  if(['hard','soft'].includes(data?.load))b.load=data.load
  b.completed=Array.isArray(data?.completed)?data.completed.filter(validRun).slice(-4096):[]
  b.records={};b.duels={};b.paper={}
- for(const id of Object.keys(b.guns))for(const level of ['easy','normal','hard']){
+ for(const id of [...Object.keys(b.guns),...Object.keys(b.history)])for(const level of ['easy','normal','hard']){
   const key=id+'.'+level,v=data?.records?.[key]
   if(v)b.records[key]={kills:bounded(v.kills),hits:bounded(v.hits),heads:bounded(v.heads)}
  }
@@ -79,7 +85,7 @@ export function validRun(id){return typeof id==='string'&&/^[a-zA-Z0-9_-]{5,96}$
 export function issueId(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
 export const mastered=(b,id)=>b.guns[id][tests[id][0]]>=tests[id][1]
 export const masters=b=>Object.keys(tests).filter(id=>b.guns[id]&&mastered(b,id))
-export function unlock(b){return b.totals.clears+masters(b).length+Object.keys(b.best).filter(id=>b.best[id].hits>=drills[id][2]).length}
+export function unlock(b){return b.totals.clears+masters(b).length+Object.keys(historisch).filter(id=>b.history?.[id]?.hits>=historisch[id]).length+Object.keys(b.best).filter(id=>b.best[id].hits>=drills[id][2]).length}
 export const book=restoreBook()
 let dirty=false,volatile=false
 export function flushBook(force=false){
@@ -152,6 +158,7 @@ export function fileRun(s){
    (rows.length?'\n'+rows.map(q=>q.text+(q.pass?' ✓':' ×')).join(' · '):'')+(known?' · Bereits gewertet':'')+(flushBook()?'':' · Nur Sitzung')
 }
 export function countTime(s){
+ if(s.practice&&!s.drill)return
  if(!['play','lock','table','crane'].includes(s.mode))return
  dirty=true
  if(++book.totals.ticks%2400===0)flushBook()
@@ -192,6 +199,7 @@ export function recordEvent(s,e){
 // Die drei Scheiben sind die regulären Standfiguren. Gewertet wird derselbe
 // Treffer wie im Spiel. Eine Pause friert auch den Startvorlauf ein.
 export function prepareTrial(s,id){
+ s.training='drill'
  const [,seconds,,,gun]=drills[id]
  s.drill={id,start:s.t+2,until:s.t+2+seconds,hits:0,miss:0,target:0}
  s.w.slot=1;s.w.slots[1]=makeGun(gun)

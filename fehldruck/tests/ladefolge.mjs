@@ -20,7 +20,7 @@ function probe(id,teile,leer,unterbrechen=false){
   g.leftLoaded=true;g.left=leer?0:cap-1
   if(id==='revolver')g.leftSpent=cap-g.left
  }
- if(id==='sechser')g.chambers=g.chambers.map((_,j)=>j<g.mag?'live':'spent')
+ if(id==='sechser'){g.chambers=g.chambers.map((_,j)=>j<g.mag?'live':'spent');g.chamberLoads=g.chambers.map(k=>k==='live'?'normal':null)}
  const vorher=structuredClone(w),dauer=ladezeit(w,g)
  assert.deepEqual(w,vorher)
  const tick=i=>{s.t+=dt;updateWeapons(s,i,dt)}

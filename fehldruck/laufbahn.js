@@ -22,14 +22,14 @@ function cells(parent,items){
   const el=node('span');el.append(node('b',n),label);parent.append(el)
  }
 }
-const total=field=>Object.values(book.guns).reduce((n,g)=>n+g[field],0)
+const total=field=>[...Object.values(book.guns),...Object.values(book.history)].reduce((n,g)=>n+g[field],0)
 const sec=ms=>(ms/1000).toFixed(2).replace('.',',')+' s'
 export function career(dialog,begin,menu){
  const sheet=$('careerSheet'),note=$('careerNote')
  const start=$('startLoad')
- for(const [key,[title]] of Object.entries(loads))start.add(new Option(title,key))
+ for(const key of ['normal','hard','soft'])start.add(new Option(loads[key][0],key))
  function selectLoad(){
-  $('loadHelp').textContent=loads[book.load][1]+' Für Pistolen, Revolver, MP, Gewehre und MG. Prisma verwendet immer Hartkern.'
+  $('loadHelp').textContent=loads[book.load][1]+' Nur für passende Modelle. Spezialladungen wählst du in der Werkstatt oder mit U. Prisma 7 verwendet immer Hartkern.'
  }
  start.value=book.load;selectLoad()
  start.onchange=()=>{
@@ -116,7 +116,7 @@ export function career(dialog,begin,menu){
    card.lastChild.id='start-'+id
    sheet.append(card)
   }
-  sheet.append(button('Frei üben',()=>begin(fresh(null,true))))
+  sheet.append(button('Freies Gefecht',()=>begin(fresh(null,'combat'))),button('Schiessstand',()=>begin(fresh(null,true))))
  }
  const names={story:'Falzmeister',tower:'Sendeleiter',depot:'Rangiermeister',port:'Kaivorsteher',tunnel:'Streckenchef',vault:'Tresorwart'}
  function duel(id){

@@ -1,5 +1,7 @@
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
 import {ausgabe} from './arms-ausgabe.js';
+import {kennfarben} from './arms-ladung.js';
+import {posten} from './arms-posten.js';
 import {arsenal} from './arms-arsenal.js';
 import {beschlaege} from './arms-anbau.js';
 import {railsOn} from './arms-optik.js';
@@ -578,7 +580,8 @@ export function firearm(parent,id,side=1){
   const body=group(parent),a={body,id,side};
   body.name=id+(side<0?'-L':'-R');
   if(id!=='bar')grip(a,id);
-  if(arsenal[id])arsenal[id](a,{ironSights,stock,witness});
+  if(posten[id])posten[id](a,{ironSights,scope,witness});
+  else if(arsenal[id])arsenal[id](a,{ironSights,stock,witness});
   else if(ausgabe[id])ausgabe[id](a,{ironSights,stock,feed,witness,scope});
   else if(specialTools[id])specialTools[id](a,{ironSights,stock,feed});
   else if(workshop[id])workshop[id](a,{ironSights,stock,feed,witness});
@@ -594,9 +597,9 @@ export function firearm(parent,id,side=1){
   }
   if(a.limbs)a.limbs.forEach((limb,i)=>{limb.name=i?'Bogen-R':'Bogen-L';});
   body.visible=false;
-  if(['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver','flare','shield','rivet','mp5','uzi','sg550','akm','m82','gl','rocket','rotation','sechser','eagle'].includes(id))a.plume=powderTrail(a);
+  if(['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver','flare','shield','rivet','mp5','uzi','sg550','akm','m82','gl','rocket','rotation','sechser','eagle','fern'].includes(id))a.plume=powderTrail(a);
   if(!['pump','dual','bow','bar'].includes(id)){
-    const edge=id==='double'?37:id==='lmg'?41:id==='paint'?37:id==='nail'?40:id==='revolver'?25:id==='pistol'||id==='compact'?24:31;
+    const edge=id==='double'?37:id==='lmg'?41:id==='flamer'?41:id==='nail'?40:id==='revolver'?25:id==='pistol'||id==='compact'?24:31;
     const rocker=a.selector=group(body,-edge,-18,-20);
     rocker.name='Wahlhebel';
     cyl(rocker,coal,0,0,0,6,6,0,0,PI/2);
@@ -606,7 +609,7 @@ export function firearm(parent,id,side=1){
   a.flash=group(body,0,a.height,-a.front-4);
   a.flash.name='Mündungslicht';
   // Uneinheitliche gerissene Umrisse. Die Blitzform sitzt physisch an der Laufmündung.
-  if(!['bar','paint','nail','bow','rivet','air','baton','taser'].includes(id))for(let j=0;j<2;j++){
+  if(!['bar','nail','bow','rivet','flamer','taser'].includes(id))for(let j=0;j<2;j++){
     const star=new T.Shape();
     for(let k=0;k<24;k++){
       const angle=k*PI/12,r=k%2?18:46+(k*67%71);
@@ -637,9 +640,9 @@ export function firearm(parent,id,side=1){
       screw(heavy,sign*28,-21,-46);
     }
   }
-  if(['pistol','dual','mp','carbine','compact','shield','rifle','lmg','pump','lever','mp5','uzi','sg550','akm','m82','rotation','eagle'].includes(id)){
+  if(['pistol','dual','mp','carbine','compact','shield','rifle','lmg','pump','lever','mp5','uzi','sg550','akm','m82','rotation','eagle','fern'].includes(id)){
     const side=-a.side;
-    const x=side*({pistol:23,dual:23,mp:31,carbine:33,shield:24,compact:21,rifle:32,lmg:44,pump:34,lever:29,mp5:29,uzi:27,sg550:30,akm:30,m82:41,eagle:28,rotation:38}[id]);
+    const x=side*({pistol:23,dual:23,mp:31,carbine:33,shield:24,compact:21,rifle:32,lmg:44,pump:34,lever:29,mp5:29,uzi:27,sg550:30,akm:30,m82:41,fern:36,eagle:28,rotation:38}[id]);
     const port=a.port=group(body,x,12,-63);
     port.name='Patronenlager';port.visible=false;
     bevel(port,K,0,0,0,4,18,51,3);box(port,steel,side,9,0,6,2,50);
@@ -653,5 +656,6 @@ export function firearm(parent,id,side=1){
       new T.MeshBasicMaterial({color:0xff451d,transparent:true,depthWrite:false}));
     band.rotation.x=PI/2;band.name='Laufhitze';band.visible=false;body.add(band);
   }
+  kennfarben(a);
   return a;
 }

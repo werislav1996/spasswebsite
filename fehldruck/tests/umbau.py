@@ -90,6 +90,7 @@ def check(browser,url,width,height):
   p.tap('#umbauTaste')
   if width<height:p.tap('#southpaw')
   p.tap('#layoutSave');p.tap('#close');p.tap('#practice');ready()
+  p.tap('#pause');p.tap('#rangeMode');ready()
   direct='[data-key=umbau]'
   assert p.is_visible(direct)
   cdp=p.context.new_cdp_session(p)
@@ -136,6 +137,7 @@ def check(browser,url,width,height):
   assert read()['gun']['zoom']==1 and read()['shots']==0
   stop();return
  p.click('#practice');ready()
+ p.keyboard.press('Escape');p.click('#rangeMode');ready()
  p.click('#dragMouse')
  p.mouse.move(540,354)
  p.mouse.down();wait('v.shots===1');p.wait_for_timeout(600)

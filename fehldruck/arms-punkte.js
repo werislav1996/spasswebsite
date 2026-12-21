@@ -12,7 +12,12 @@ export function shieldWindow(g,aim=0){
  const gross=g.extra==='window';
  return {right:-.143-.139*aim,up:-.009+.068*aim,width:gross?.336:.308,height:gross?.110:.074};
 }
-export const suppressorLength=id=>id==='pistol'||id==='compact'?147:158;
+// Gewindefläche bis zur Austrittsöffnung. Die dicksten Ringe bleiben
+// unter den offenen Visieren und innerhalb der seitlichen Laserschienen.
+const daempfer={pistol:[147,18],compact:[147,17],revolver:[122,19],pump:[173,24],
+ rotation:[184,28],rifle:[192,21],m82:[213,32],fern:[209,24]};
+export const suppressorLength=id=>daempfer[id]?.[0]??158;
+export const suppressorRadius=id=>daempfer[id]?.[1]??20;
 export function laserOffset(g,hand='R',variant){
  const [x,y,z]=schienen[g.id]||[0,-42,65];
  const end=g.silencer?suppressorLength(g.id):variant==='kurier'?126:variant==='sturm'?52:variant==='match'?37:variant==='kurz'?-49:0;

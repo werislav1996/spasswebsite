@@ -52,7 +52,7 @@ for(const [op,karte] of Object.entries(ausgaben))for(const id of Object.keys(kar
  sichtbar(welt,id)
  assert(!kopie.parent)
  if(op==='server'){
-  const luft=sichtbar(welt,'air'),boden=grenzen(luft)
+  const luft=sichtbar(welt,'flamer'),boden=grenzen(luft)
   nahe(boden.min.y,displayPoint(s).y-.06)
   assert(!grenzen(sichtbar(welt,'sg550')).intersectsBox(boden))
  }
@@ -87,6 +87,7 @@ function pruefePaar(obj){
  const s=newGame(),g=machen('mp5')
  const [x,,z]=spots.revolver
  Object.assign(s.p,{x,z:z+1.5})
+ s.items.mp5=null // Für die Paarprobe nur das eigens abgelegte Exemplar zeigen.
  s.items.revolver=g
  fund.update(s)
  const obj=sichtbar(geschichte,g.id)
@@ -171,6 +172,7 @@ for(const [op,id,arten] of [['vault','eagle',['standard','long']],['sturm','rota
 // unverändert. Der Halter im Koffer muss trotzdem schrittweise leer werden.
 for(const [id,n] of [['bow',3],['double',2],['taser',1],['flare',1]]){
  const s=newGame(),g=makeGun(id)
+ s.items.mp5=null // Für die Paarprobe nur das eigens abgelegte Exemplar zeigen.
  s.items.revolver=g
  const [x,,z]=spots.revolver
  Object.assign(s.p,{x,z:z+1.5})

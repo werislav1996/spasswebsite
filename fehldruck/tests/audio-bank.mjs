@@ -138,26 +138,26 @@ import {installArsenal} from '../arsenalklang.js'
 import {installSpecial} from '../sonderklang.js'
 import {installNight} from '../audio/nachtsatz.js'
 const temp=new Map(),fake={createBuffer(ch,n,sr){const a=new Float32Array(n);return {getChannelData:()=>a}}}
-installSpecial(fake,temp);assert.equal(temp.size,45)
-installNight(fake,temp);assert.equal(temp.size,50)
+installSpecial(fake,temp);assert.equal(temp.size,27)
+installNight(fake,temp);assert.equal(temp.size,32)
 for(const [id,b] of temp){const a=b.getChannelData(0);assert(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&a.some(v=>Math.abs(v)>.07),id)}
-assert.equal(Object.keys(GUNS).length,31)
+assert.equal(Object.keys(GUNS).length,30)
 const special=Object.keys(GUNS).filter(id=>temp.has('frame_'+id))
-assert.equal(special.length,5)
+assert.equal(special.length,3)
 for(const id of special){
  assert(temp.has('frame_'+id))
  const series=Array.from({length:8},(_,i)=>temp.get(id+(i<4?'':'Alt')+i%4).getChannelData(0))
  for(let i=0;i<8;i++)for(let j=0;j<i;j++)assert.notDeepEqual(series[i],series[j])
 }
-installArsenal(fake,temp);assert.equal(temp.size,134)
+installArsenal(fake,temp);assert.equal(temp.size,152)
 for(const id of Object.keys(GUNS)){
  if(werk['frame_'+id])continue
  assert(temp.has('frame_'+id),id)
  for(let k=0;k<4;k++)assert(temp.has(id+k),id+k)
 }
 const classes=Object.keys(GUNS).filter(id=>werk['frame_'+id])
-const weapons=[...classes,'quiet','both','pressure','spray','heave']
-assert.equal(classes.length,15)
+const weapons=[...classes,'quiet','both','pressure','heave']
+assert.equal(classes.length,14)
 assert.equal(new Set(classes.map(id=>werk['frame_'+id]?.[0])).size,classes.length)
 for(const name of [...classes.map(id=>'frame_'+id),'scopeWarn','heavyWarn','enemyReload','swing',
   'feedBelt','lid','valve','newsstand','reverseGear','reversePulse','dockBrake','callSwitch',
@@ -165,7 +165,7 @@ for(const name of [...classes.map(id=>'frame_'+id),'scopeWarn','heavyWarn','enem
   assert(fx[name]?.length>sr*.08,name)
 }
 assert(fx.belt.length>2*sr&&fx.feedBelt.length<sr*.4)
-for(const kind of ['gunDrop','barHit','paintHit','nailHit']){
+for(const kind of ['gunDrop','barHit','nailHit']){
   for(let i=0;i<4;i++){
     assert(fx[kind+i]?.length>sr*.25)
     for(let j=0;j<i;j++)assert.notDeepEqual(fx[kind+i],fx[kind+j])

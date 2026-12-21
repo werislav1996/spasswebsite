@@ -7,9 +7,9 @@ installArsenal({createBuffer(channels,length,rate){
  const data=new Float32Array(length)
  return {getChannelData:()=>data}
 }},clips)
-const ids=['rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser']
-const quiet=['mp5','uzi','sg550','akm','mp','compact','carbine']
-assert.equal(clips.size,ids.length*5+quiet.length*4+1)
+const ids=['rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
+const quiet=['mp5','uzi','sg550','akm','mp','compact','carbine','revolver','pump','rotation','rifle','fern','m82']
+assert.equal(clips.size,ids.length*5+quiet.length*4+3)
 assert(clips.has('drumIndex'))
 const signatures=new Set()
 for(const [name,buffer] of clips){
@@ -27,5 +27,6 @@ for(const id of quiet)for(let i=0;i<4;i++){
 }
 for(const id of ids)assert(clips.has('frame_'+id))
 assert.equal(dampedKey('pistol'),'quiet')
-assert(!dampedKey('m82'))
+assert.equal(dampedKey('m82'),'m82Quiet')
+assert(!dampedKey('flamer'))
 console.log(clips.size,'eigene Impulse mit getrenntem Anschlag, Gehäuse, Dämpfer und Nachlauf geprüft.')

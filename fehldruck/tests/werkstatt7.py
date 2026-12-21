@@ -24,7 +24,7 @@ def workshop(browser, origin, mobile, shots):
         r.click("#benchOpen")
         r.visible("#benchCanvas")
         r.wait("document.querySelector('#benchAngle').textContent.includes('100 %')")
-        assert p.locator("#benchGun option").count() == 30
+        assert p.locator("#benchGun option").count() == 29
         r.shot("Werkstatt")
         before = p.locator("#benchAngle").text_content()
         x, y = r.center("#benchCanvas")
@@ -41,7 +41,7 @@ def workshop(browser, origin, mobile, shots):
         r.click("#benchHome")
         r.wait(f"document.querySelector('#benchAngle').textContent==={before!r}")
         ids = p.locator("#benchGun option").evaluate_all("opts=>opts.map(o=>o.value)")
-        werkzeuge = ["flare", "rivet", "shield", "air", "baton"]
+        werkzeuge = ["flare", "rivet", "shield", "flamer", "fern"]
         assert set(werkzeuge + ["mp5", "uzi", "sg550", "akm", "gl", "rocket", "m82", "taser", "eagle", "sechser", "rotation"]).issubset(ids)
         assert len(set(ids)) == len(ids) and "dual" not in ids
         for name in ids:
@@ -83,8 +83,8 @@ def workshop(browser, origin, mobile, shots):
         r.click("#archiveClose")
         r.click("#practice")
         r.enter()
-        for name, label, key in zip(werkzeuge, ("Leuchtfeuer", "Nietwerk", "Deckblatt", "Windstoss", "Kurzschluss"),
-                                    ("Shift+Digit8", "Digit9", "Digit0", "Shift+Digit9", "Shift+Digit0")):
+        for name, label, key in zip(werkzeuge, ("Leuchtfeuer", "Nietwerk", "Deckblatt", "Hitzesatz", "Fernsatz"),
+                                    ("Shift+Digit8", "Digit9", "Digit0", "Shift+Digit9", "Shift+Digit5")):
             if mobile:
                 r.fingers("Start", r.center('[data-key="swap"]'))
                 r.visible("#weaponWheel")
@@ -102,7 +102,7 @@ def workshop(browser, origin, mobile, shots):
             r.wait(f"document.querySelector('#ammo small').textContent.includes('{label}')")
             r.frames(3)
             r.check()
-        print("Werkstatt mit 30 Grundmodellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
+        print("Werkstatt mit 29 Grundmodellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
     except Exception:
         print("Fehler", r.errors, p.evaluate("window.touchTrail.slice(-12)"), p.locator("body").inner_text()[:300], flush=True)
         r.shot("Fehler-Werkstatt")

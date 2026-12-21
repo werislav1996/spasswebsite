@@ -1,10 +1,10 @@
-// Fünf Werkzeuge des Nachtdiensts. Alle Beschläge, Anzeigen und Verschlüsse
+// Drei Werkzeuge des Nachtdiensts. Alle Beschläge, Anzeigen und Verschlüsse
 // hängen an ihren mechanischen Achsen. Die X-Achse verläuft quer zum Lauf.
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear} from './arms-mesh.js';
 
 import {shieldWindow} from './arms-punkte.js';
 const signal=0xff4b32,honey=0xeaa32c,petrol=0x136764,
- sea=0x5addc5,indigo=0x365578,blue=0x72cdf8,voltage=0xb775f1,purple=0x5e366e;
+ sea=0x5addc5;
 const part=(g,name,...p)=>{const o=group(g,...p);o.name=name;return o;};
 function rim(g,x,y,z,r,c){
   barrel(g,coal,y,z,r+2,4,x);barrel(g,c,y,z+2,r,3,x);
@@ -138,105 +138,7 @@ function shield(a,{ironSights,feed}){
   for(let j=-3;j<=3;j++)box(wall,honey,j*40,-215,16,21,18,3,0,0,-.39);
   Object.assign(a,{front:170,height:12,sight:45,off:[-36,-74,-17],magHome:[0,-107,17],magHold:[-13,-4,0]});
 }
-function cellMarks(a,g,count,color,x,y,z,dx,dy){
-  a.cells=[];
-  for(let j=0;j<count;j++){
-    const led=part(g,'Ladeanzeige-'+j,x+j*dx,y+j*dy,z);
-    box(g,K,led.position.x,led.position.y,z-1,dx?7:27,dy?7:16,5);
-    box(led,color,0,0,2,dx?5:21,dy?5:11,3);
-    a.cells.push(led);
-  }
-}
-function air(a,{ironSights}){
-  const g=a.body;
-  bevel(g,indigo,0,-4,-61,76,56,197,11);
-  barrel(g,iron,21,-139,34,286);
-  for(const [z,r,c] of [[-40,41,indigo],[-113,40,brass],[-212,38,indigo],[-245,40,steel]]){
-    barrel(g,c,21,z,r,33);barrel(g,K,21,z-15,r+2,4);
-  }
-  const flare=a.valve=part(g,'Trichter',0,21,-260);
-  for(let j=0;j<6;j++)barrel(flare,j===5?brass:indigo,0,-12*j,37+j*6,14);
-  barrel(flare,coal,0,-68,60,4);ring(flare,nickel,0,0,-70,57,2);
-  barrel(flare,K,0,-72,48,3);
-  // Die Schlitze geben beim breiten Impuls den ganzen Trichter frei.
-  // Im Einzelbetrieb sitzt die weiche Kugel in der mittleren Führung.
-  for(const j of [-3,-2,2,3])box(flare,steel,j*13,0,-76,4,100-Math.abs(j)*12,7);
-  ring(flare,steel,0,0,-76,22,3);
-  const ball=a.foam=part(flare,'Schaumkugel',0,0,-64);
-  oval(ball,white,0,0,0,19,19,16);
-  ring(ball,blue,0,0,-8,16,2);
-  const piston=a.piston=part(g,'Druckschieber',0,21,-159);
-  barrel(piston,coal,0,0,37,57);
-  for(const i of [-1,1]){
-    barrel(piston,brass,0,i*22,38,7);
-    box(piston,steel,i*38,3,0,5,20,38);
-    box(piston,sea,i*41,4,0,3,9,26);
-  }
-  for(let j=-1;j<=1;j++)box(piston,blue,0,37,j*9,18,4,4);
-  for(const s of [-1,1]){
-    const x=s*38;
-    rod(g,brass,[x,9,10],[x,9,-188],6);
-    rod(g,brass,[x,9,-188],[s*24,0,-236],6);
-    for(let j=0;j<4;j++)box(g,K,x,-9,-30-j*13,4,16,8,-.17);
-    wear(g,x,-17,-106,66,98+s,blue,white);
-  }
-  const tank=a.cylinder=part(g,'Druckflasche',0,-34,-171);
-  cyl(tank,indigo,0,-74,0,40,127);
-  oval(tank,indigo,0,-18,0,40,24,40);oval(tank,indigo,0,-137,0,40,23,40);
-  for(let j=0;j<3;j++)cyl(tank,j===1?white:blue,0,-44-j*10,0,41,9);
-  cyl(tank,coal,0,-135,0,43,21);cyl(tank,brass,0,7,0,25,32);
-  for(let j=0;j<8;j++)cyl(tank,iron,0,j*4,0,26,2);
-  legend(tank,'PRESSLUFT',-41,-92,0,61,17,-PI/2);
-  const dial=part(g,'Manometer',-53,33,-80);
-  rod(g,brass,[-18,5,-80],[-53,33,-80],8);
-  barrel(dial,coal,0,0,32,22);barrel(dial,brass,0,11,29,7);barrel(dial,white,0,15,25,3);
-  for(let j=0;j<=10;j++){
-    const a=-2.2+j*.44;
-    rod(dial,j<2?red:coal,[17*Math.sin(a),17*Math.cos(a),17],[22*Math.sin(a),22*Math.cos(a),17],1.3);
-  }
-  const needle=a.needle=part(dial,'Zeiger',0,0,19);
-  box(needle,red,0,9,0,3,22,3);barrel(needle,K,0,0,4,5);
-  cellMarks(a,g,7,blue,-27,-5,40,9,0);
-  ironSights(g,-13,-306,93);bevel(g,coal,0,62,-13,32,39,24);
-  Object.assign(a,{front:340,height:21,sight:93,off:[-19,-77,-172]});
-}
-function baton(a){
-  const g=a.body;
-  bevel(g,purple,0,-6,-54,52,40,166,7);
-  bevel(g,K,0,17,-59,49,28,168,6);
-  for(const s of [-1,1]){
-    rod(g,coal,[s*24,-4,-101],[s*64,29,-108],9);
-    rod(g,steel,[s*64,29,-108],[s*64,29,-150],7);
-    screw(g,s*26,-6,1);screw(g,s*26,-6,-65);
-    for(let j=0;j<5;j++)box(g,voltage,s*25,16,-113+j*10,2,19,4,-.25);
-  }
-  ring(g,purple,0,20,-152,65,8);ring(g,voltage,0,20,-147,65,3);
-  barrel(g,steel,20,-184,28,118);
-  for(let j=0;j<7;j++)barrel(g,coal,20,-161-j*11,31,8);
-  const wand=a.wand=part(g,'Teleskop',0,20,-215);
-  barrel(wand,iron,0,-78,20,190);barrel(wand,coal,0,-160,26,63);
-  for(let j=0;j<3;j++)barrel(wand,voltage,0,-143-j*11,27,6);
-  for(const s of [-1,1]){
-    barrel(wand,steel,0,-214,8,62,s*15);
-    barrel(wand,brass,0,-247,10,15,s*15);
-  }
-  const sparks=a.sparks=part(wand,'Lichtbogen',0,0,-249);
-  for(let j=0;j<3;j++){
-    const z=j*4;
-    rod(sparks,blue,[-15,0,0],[-5,8-j*7,z],2);
-    rod(sparks,white,[-5,8-j*7,z],[6,-7+j*7,z-3],2);
-    rod(sparks,voltage,[6,-7+j*7,z-3],[15,0,0],2);
-  }
-  sparks.visible=false;
-  const cell=a.cylinder=part(g,'Akkupack',0,-21,-109);
-  bevel(cell,iron,0,-34,0,45,74,53,7);bevel(cell,purple,0,-64,0,53,22,64);
-  for(const s of [-1,1])cyl(cell,brass,s*12,7,0,7,21);
-  for(let j=0;j<3;j++)box(cell,voltage,0,-31-j*9,0,46,4,54);
-  cellMarks(a,g,6,voltage,0,23,31,0,-9);
-  legend(g,'K S',-26.6,-5,-42,67,16,-PI/2);
-  Object.assign(a,{front:472,height:20,sight:93,off:[-21,-62,-93]});
-}
-export const specialTools={flare,rivet,shield,air,baton};
+export const specialTools={flare,rivet,shield};
 
 const smooth=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
 const ease=(v,l,h)=>smooth((v-l)/(h-l));
@@ -284,36 +186,6 @@ export function toolPose(a,g,w,t,v){
     a.guard.rotation.set(.42-.37*cover-.134*hit,-.38+.24*cover,-.35+.34*cover+.15*hit);
     break;
   }
-  case 'air':
-  case 'baton':{
-    const air=a.id==='air',capacity=v.cap;
-    const mehr=capacity-(air?5:4);
-    a.cylinder.scale.set(1+mehr*.056,1+mehr*.12,1+mehr*.056);
-    const n=!reload||rp<.434||rp>=.73?g.mag:Math.min(capacity,reload.initial+g.reserve);
-    const pass=v.pass=pulse(rp,.16,.415,.437,.73);
-    const twist=pulse(rp,.11,.204,.701,.821);
-    const show=probe*(air?.28:.39);
-    a.body.rotation.y+=loading*.47;a.body.position.y+=loading*46;
-    a.cylinder.position.set(-106*pass,-(air?34:21)-pass*224-show*84,air?-171:-109);
-    a.cylinder.rotation.set(-.35*pass,.87*twist+.72*show,-.48*pass);
-    a.cells.forEach((m,j)=>{m.visible=j<n;});
-    if(air){
-      a.needle.rotation.z=2.2-4.4*n/capacity+.37*pulse(age,.009,.042,.088,.191);
-      const recoil=pulse(age,.01,.065,.094,.253);
-      a.foam.visible=!g.alt&&!!g.mag&&age>.177;
-      a.piston.position.z=-159+24*recoil+13*probe;
-      a.valve.position.z=-260+(g.alt?27:14)*recoil;
-      a.valve.rotation.z=(g.alt?.48:0)+.32*twist;
-    }else{
-      const extend=Math.max(view.strike?pulse(view.u,.12,.296,.45,.94):0,probe*.72);
-      a.wand.position.z=-215-72*extend;
-      a.sparks.visible=!view.reduced&&(age<.155||g.mag>0&&probe>.5);
-      a.sparks.rotation.x=Math.sin(t*73)*.57;
-      a.body.rotation.x+=.49*view.free*(1-extend)*(1-loading)*(1-(weight||0));
-      a.body.rotation.z-=.48*view.free*(1-extend)*(1-loading)*(1-(weight||0));
-    }
-    break;
-  }
   }
 }
 export function toolHands(a,off,v,track){
@@ -329,10 +201,6 @@ export function toolHands(a,off,v,track){
   case 'shield':
     track(off.g,a.guard,24,-28,88,-.046,.04,.23,(1-loading)*(1-probe));
     track(off.g,a.mag,-17,-5,7,.25,.12,.32,probe);
-    break;
-  case 'air':
-  case 'baton':
-    track(off.g,a.cylinder,-29,a.id==='air'?-93:-54,7,.03,.26,.31,Math.max(loading,probe));
     break;
   }
 }

@@ -7,12 +7,12 @@ const nurSeite=['pistol','compact','revolver','eagle','taser']
 const mp=['mp','mp5','uzi']
 const paar=['pistol','compact','revolver','eagle',...mp]
 const lang=['carbine','sg550','akm','lmg','lever']
-const fern=['rifle','m82','bow']
-const werkzeuge=['double','bar','shield','flare','air','paint','nail','rivet','baton','gl','rocket']
+const fern=['rifle','m82','bow','fern']
+const werkzeuge=['double','bar','shield','flare','flamer','nail','rivet','gl','rocket']
 const modelle=[...nurSeite,...mp,...lang,...fern,...werkzeuge,'pump','sechser','rotation']
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
 const canLaser=id=>paar.includes(id)||lang.includes(id)||['pump','rotation','nail'].includes(id)
-const muzzleMount=id=>['pistol','compact','carbine','sg550','akm',...mp].includes(id)
+const muzzleMount=id=>['pistol','compact','carbine','sg550','akm','revolver','rotation','pump','rifle','m82','fern',...mp].includes(id)
 const muzzleFixed=variant=>['match','kurier','sturm'].includes(variant)
 export const canPair=id=>paar.includes(id)
 export function fitsSlot(id,index){
@@ -41,12 +41,12 @@ function optics(id){
  if(lang.includes(id))return ['iron','dot','holo','prism']
  if(mp.includes(id)||id==='pump'||id==='rotation')return ['iron','dot','holo']
  if(id==='rifle')return ['iron','dot','prism','scope']
- if(id==='m82')return ['iron','prism','scope']
+ if(id==='m82'||id==='fern')return ['iron','prism','scope']
  if(id==='bow')return ['iron','dot','scope']
  if(id==='gl'||id==='rocket')return ['iron','ladder','dot']
  if(id==='sechser'||id==='flare')return ['iron','ladder']
  if(id==='taser')return ['iron','twin']
- return id==='baton'||id==='bar'?['iron']:['iron','dot']
+ return id==='flamer'||id==='bar'?['iron']:['iron','dot']
 }
 // Die erste Zahl ist die Seriengrösse. Varianten ändern die Mündung oder
 // den Verschluss, keine davon verändert den Magazinschacht.
@@ -56,8 +56,8 @@ const magazin={
  carbine:{standard:20,long:30},sg550:{standard:20,long:30},akm:{standard:30,long:40},
  rifle:{standard:5,long:8},m82:{standard:5,long:10},lmg:{standard:60,long:90},
  pump:{standard:5,long:7},lever:{standard:7,long:9},rotation:{standard:12,long:20,box:8},
- nail:{standard:15,long:22,light:10},rivet:{standard:4,long:6},paint:{standard:6,long:9,light:4},
- air:{standard:5,long:7,light:3},baton:{standard:4,long:6},
+ nail:{standard:15,long:22,light:10},rivet:{standard:4,long:6},fern:{standard:5,long:7},
+ flamer:{standard:80,long:120},
  revolver:{standard:6},double:{standard:2},sechser:{standard:6},bow:{standard:1},
  shield:{standard:10},gl:{standard:1},rocket:{standard:1},bar:{standard:1},
  taser:{standard:1},flare:{standard:1},dual:{standard:12}
@@ -73,7 +73,8 @@ function supports(id){
  if(mp.includes(id)||['sg550','carbine','akm','rotation'].includes(id))return ['none','vertical','angled']
  if(id==='rifle')return ['none','brace','light','bipod']
  if(id==='m82')return ['none','pad','bipod']
- if(id==='rivet')return ['none','vertical']
+ if(id==='fern')return ['none','brace','bipod']
+ if(id==='rivet'||id==='flamer')return ['none','vertical']
  if(id==='lmg')return ['none','bipod']
  if(id==='bow')return ['none','brace']
  if(['gl','sechser','rocket'].includes(id))return ['none','pad']
@@ -111,7 +112,7 @@ export function validConfig(g,variant,c){
 // Nur historisch gültige Kombinationen übernehmen. Neue IDs und Anbauten
 // können so nie über einen heruntergestuften Altstand eingeschleust werden.
 export function migrateConfig(id,variant,c,grip='factory'){
- if(!genau(c,altKeys)||['rotation','eagle','sechser'].includes(id))return null
+ if(!genau(c,altKeys)||['rotation','eagle','sechser','flamer','fern'].includes(id)||c.silencer&&['pump','m82','rifle','revolver'].includes(id))return null
  const oldSight=fern.includes(id)?c.optic==='scope':lang.includes(id)||mp.includes(id)||
   ['pistol','compact','revolver','pump'].includes(id)||c.optic==='iron'
  const neu={...config({id}),...c,grip}
@@ -165,7 +166,7 @@ export function groups(g,variant){
  if(sights.length>1)add('optic','Visier',sights.map(v=>
   o(v,v==='dot'&&nurSeite.includes(id)?'Mikro-Rotpunkt':visor[v][0],g.akimbo?'Für die Einzelwaffe gespeichert. Bei Akimbo inaktiv.':visor[v][1])))
  if(fern.includes(id)&&(g.optic??grundOptik(id))==='scope'){
-  const values=id==='m82'?['4×','8×']:id==='bow'?['1,85×','3,3×']:variant==='prisma'?['3×','6×']:['2,4×','4,8×']
+  const values=id==='fern'?['5×','10×']:id==='m82'?['4×','8×']:id==='bow'?['1,85×','3,3×']:variant==='prisma'?['3×','6×']:['2,4×','4,8×']
   add('zoom','Zoom',[
    o(0,values[0],'Weiteres Sichtfeld für den Überblick.'),
    o(1,values[1],id==='bow'?'Stärkere Vergrösserung.':'Ruhiger bei festem Stand im Visier.')])
@@ -185,11 +186,11 @@ export function groups(g,variant){
   v==='both'?'Zwei Patronen auf einmal, sofern geladen.':'Ein Schuss pro Impuls.')))
  const typen=Object.keys(magazin[id])
  if(typen.length>1){
-  const ort={rotation:'Trommel',baton:'Akku',air:'Kartusche',nail:'Kassette',rivet:'Kassette',
-   lever:'Rohr',pump:'Rohr',lmg:'Gurtkasten',paint:'Behälter'}[id]||'Magazin'
+  const ort={rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
+   lever:'Rohr',pump:'Rohr',lmg:'Gurtkasten'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
-   const name=serie?'Standard':gross?(id==='rotation'?'Grosse Trommel':'Lang'):key==='box'?'Kasten':'Leicht'
+   const name=serie?'Standard':gross?(id==='rotation'?'Grosse Trommel':id==='flamer'?'Grosstank':'Lang'):key==='box'?'Kasten':'Leicht'
    const grund=serie?'Seriengewicht und normaler Wechsel.':gross?' Plätze mehr. Anschlag und Laden dauern länger.':' Plätze weniger. Schneller im Anschlag und beim Laden.'
    return o(key,name+' · '+n,serie?grund:Math.abs(n-magazin[id].standard)+grund)
   }))
@@ -197,10 +198,10 @@ export function groups(g,variant){
  const beschlag=(feld,titel,werte,texte)=>{
   if(werte.length>1)add(feld,titel,werte.map(k=>o(k,...texte[k])))
  }
- const schlag=id==='bar'||id==='baton'
+ const schlag=id==='bar'
  beschlag('grip','Griff',grips(id),{
   factory:['Standardgriff','Gewohntes Gewicht und Tempo.'],
-  rush:[id==='baton'?'Isolierter Griff':schlag||['gl','rocket'].includes(id)?'Leichtgriff':'Sportgriff',
+  rush:[schlag||['gl','rocket'].includes(id)?'Leichtgriff':'Sportgriff',
     schlag?'Schnellere Erholung, weniger Wucht.':'Schneller im Anschlag. Unruhiger bei Schussfolgen.'],
   weight:[schlag?'Schweres Griffende':'Ausgleichsgewicht',schlag?'Mehr Wucht, langsamerer Schlag.':'Ruhigerer Anschlag, langsameres Anlegen.'],
   rubber:['Gummiert','Fängt den Rückstoss ab. Etwas schwerer im Anschlag.']

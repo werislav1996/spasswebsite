@@ -3,7 +3,7 @@ import {fahrbetrieb} from './fahrbetrieb.js'
 import {deliveryPose} from './world-maps.js'
 import {editions,tramPose} from './extras.js'
 import {face,sound,angle,clamp,obstacle,overlaps,move,eyes,clear,smokeFree} from './space.js'
-import {maxReserve,resetTrigger,cancelReload,nachtrag} from './weapons.js'
+import {specialSupply,maxReserve,resetTrigger,cancelReload,nachtrag} from './weapons.js'
 import {schichtPending,schichtZiel,schichtAktion,schichtEvents,schichtOrt} from './schicht-weg.js'
 
 export function assignmentPoint(s,k){
@@ -116,6 +116,7 @@ export function nachschub(s){
  if(!rule('ohne'))s.p.hp=Math.max(easy?78:hard?43:60,s.p.hp)
  s.p.armor=Math.max(easy?20:hard?0:10,s.p.armor)
  if(rule('spar'))return
+ for(const g of s.w.slots)if(g)specialSupply(s.w,g,false,hard?.5:1)
  for(const g of s.w.slots)if(g&&!['bar','gl','rocket','sechser'].includes(g.id)){
   const alt=g.reserve
   g.reserve=Math.max(alt,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37)))

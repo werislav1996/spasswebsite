@@ -206,12 +206,6 @@ function person(root,kind,images,job=null,grade=null,task=null){
    shape(cape,red,0,-.937,0,.135,.039,.11)
   }
  }
- const stain=ally?null:joint(head)
- if(stain){
-  shape(stain,0x00bcb3,0,.039,.245,.322,.093,.027)
-  for(let i=0;i<5;i++)shape(stain,0x15d5cd,(i-2)*.062,-.012,.249,.027,.047+i%3*.039,.017)
-  stain.visible=false
- }
  const lamp=job===posts.watch?flashlight(root):null
  if(job)wear(shape,body,head,limbs,job===posts.shield?'shield':job.id)
  // Gurtkasten rechts, weisse Splitterhülsen am Schulterriemen und
@@ -315,7 +309,7 @@ function person(root,kind,images,job=null,grade=null,task=null){
   shape(shield,ink,0,.727,.117,.61,.102,.056)
  }
  bake(root)
- return {root,body,head,limbs,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links,switchBox,lead,job,stain,lamp,grade,task,belt,plates,helmetScar,vestScar,visor}
+ return {root,body,head,limbs,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links,switchBox,lead,job,lamp,grade,task,belt,plates,helmetScar,vestScar,visor}
 }
 // Der Hängeschalter bleibt nach dem Loslassen an der Kabelrinne. Die Glocke
 // läuft erst an, wenn die Hand am roten Taster angekommen ist.
@@ -595,7 +589,7 @@ function pose(r,e,t,drop,patient,ende){
  head.rotation.z+=settle*low*.092
  if(r.eyes){
   r.eyes.scale.y=Math.max(.001,awake*(1-.87*hit+.38*swing))
-  r.eyes.visible=awake>.01&&!(e.paintUntil>t)
+  r.eyes.visible=awake>.01&&!(e.flashUntil>t)
   r.eyes.position.x=awake*Math.sin(t*1.72+e.id)*.018*(e.state==='combat'?.12:1)
  }
  for(let i=0;i<r.folds.length;i++)r.folds[i].rotation.x=.22+.13*step*Math.sin(phase+i*.56)+.23*attack
@@ -628,10 +622,6 @@ function pose(r,e,t,drop,patient,ende){
   if(wheel){mag.position.x=.127*slide;mag.position.z=-.038;mag.rotation.y=Math.PI/3*(e.attacks+slide)}
   if(job===posts.heavy){mag.rotation.z=.88*slide;mag.position.x=.146*slide}
   weapon.rotation.x-=kick*(job===posts.foreman?.43:.197)
- }
- if(r.stain){
-  r.stain.visible=e.paintUntil>t
-  if(r.stain.visible)r.stain.scale.setScalar(.58+.42*smooth((e.paintUntil-t)/.36))
  }
  if(r.lamp){
   r.lamp.visible=!dead&&e.hp>0&&e.stun<=t&&!unarmed
@@ -793,6 +783,11 @@ function pose(r,e,t,drop,patient,ende){
    const guard=smooth((e.flashUntil-t)/.31)
    head.rotation.x+=guard*.29;head.rotation.y+=guard*.37
    reach(r,limbs[1],.031,.76,.36,guard,false)
+  }
+  if(e.gasUntil>t&&!e.shield){
+   const cough=smooth((e.gasUntil-t)/.32)
+   body.rotation.x+=cough*.22;head.rotation.x+=cough*(.18+.09*Math.sin(18*t))
+   reach(r,limbs[1],.028,.63,.34,cough,false)
   }
   if(e.escapeGoal){
    body.rotation.x+=.28

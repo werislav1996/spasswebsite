@@ -52,7 +52,8 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
    const laden=structuredClone(r.g)
    assert.deepEqual(JSON.parse(JSON.stringify(laden)),laden)
    assert(weaponSpec(r.w).ads>0)
-   r.weiter(1,{pressed:true});r.weiter(40)
+   if(id==='flamer')r.weiter(13,{fire:true});else r.weiter(1,{pressed:true})
+   r.weiter(40)
    const a=r.schuesse()[0]
    assert(a,id+' fehlender Schuss')
    assert.equal(a.owner,'player')

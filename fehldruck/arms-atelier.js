@@ -1,9 +1,9 @@
 // Die Druckerei hinterlässt ihre Spuren auch an den Werkzeugen. Alle Gelenke
 // liegen im lokalen Koordinatensystem des Beschlags, der sie trägt.
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,orange,
-  group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
+  group,box,oval,cyl,barrel,rod,bevel,screw,legend,wear,streak} from './arms-mesh.js';
 
-const teal=0x36d2b9,blue=0x214063,ink=0x063333,cyan=0x08cbe8,pink=0xef1765,yellow=0xfacb32;
+const teal=0x36d2b9,blue=0x214063,yellow=0xfacb32;
 const sides=[-1,1];
 function hinge(parent,name,...pos){
   const p=group(parent,...pos);p.name=name;return p;
@@ -199,53 +199,6 @@ function compact(a,{ironSights,feed}){
   feed(a,true);
   Object.assign(a,{front:147,height:8,sight:40,off:[-28,-72,-19],magHome:[0,-107,17],magHold:[-12,-5,0]});
 }
-function paint(a,{ironSights}){
-  const g=a.body;
-  bevel(g,ink,0,-6,-22,64,71,107,12);
-  for(const side of sides){
-    box(g,teal,side*32,-2,-24,4,29,77);
-    for(let i=0;i<3;i++)box(g,[cyan,pink,yellow][i],side*34.5,1,-44+i*21,2,20,11,.13);
-    screw(g,side*33,21,-57);
-  }
-  bevel(g,iron,0,42,-127,39,17,207,6);
-  bevel(g,teal,0,47,-112,36,10,174,4);
-  for(let j=0;j<10;j++)box(g,coal,0,53,-51-j*13,26,3,5);
-  barrel(g,iron,12,-262,34,123);
-  barrel(g,ink,12,-326,35,35);
-  for(let j=0;j<3;j++)barrel(g,[yellow,pink,cyan][j],12,-302-9*j,36,5);
-  barrel(g,coal,12,-353,29,25);barrel(g,K,12,-366,23,3);
-  ring(g,cyan,0,12,-367,23,2);
-  bevel(g,ink,0,-27,-249,52,43,87,9);
-  for(let j=0;j<6;j++)box(g,teal,-26,-26,-221-11*j,3,33,5,.16);
-  const carrier=a.carrier=hinge(g,'Schwenkarm',-29,-35,-69);
-  pin(g,-35,-69,37,7);
-  rod(carrier,steel,[0,0,0],[25,14,-14],8);
-  const drum=a.drum=hinge(carrier,'Kapselrad',29,22,-66);
-  barrel(drum,coal,0,0,52,118);barrel(drum,teal,0,48,54,10);barrel(drum,iron,0,-52,54,13);
-  barrel(drum,ink,0,59,51,3);barrel(drum,nickel,0,62,12,6);
-  a.capsules=[];a.holes=[];
-  for(let n=0;n<9;n++){
-    const angle=n*PI/3,x=31*Math.sin(angle),y=31*Math.cos(angle),c=[cyan,pink,yellow][n%3];
-    const hole=hinge(drum,'Kapselplatz-'+n,x,y,60);barrel(hole,K,0,0,16,6);a.holes.push(hole);
-    const capsule=hinge(drum,'Farbkapsel-'+n,x,y,61);
-    barrel(capsule,c,0,0,13,11);barrel(capsule,white,0,5,7,4);barrel(capsule,c,0,8,4,2);
-    const panel=group(capsule);panel.rotation.z=-angle;
-    box(panel,c,0,20,-61,16,4,80);
-    a.capsules.push(capsule);
-  }
-  const loader=a.refill=hinge(carrier,'Kapselkranz',29,22,57);
-  barrel(loader,iron,0,0,44,12);barrel(loader,pink,0,5,35,7);
-  a.refills=[];
-  for(let n=0;n<9;n++){
-    const c=[cyan,pink,yellow][n%3],tube=hinge(loader,'Reserve-'+n,31*Math.sin(n*PI/3),31*Math.cos(n*PI/3),-36);
-    barrel(tube,c,0,0,11,63);barrel(tube,white,0,-14,12,5);a.refills.push(tube);
-  }
-  ironSights(g,10,-318,71);
-  box(g,ink,0,44,10,38,36,22);box(g,coal,0,49,-318,15,28,18);
-  legend(g,'BLINDDRUCK',-34.2,-21,-19,75,14,-PI/2);
-  a.paintLabels=[4,6,9].map(n=>legend(g,'0'+n,0,-2,33,33,20,0,0,'#37d9da'));
-  Object.assign(a,{front:367,height:12,sight:71,off:[-25,-51,-253]});
-}
 function nail(a,{ironSights,witness}){
   const g=a.body;
   bevel(g,yellow,0,3,-53,76,80,177,12);
@@ -320,4 +273,4 @@ function bar(a){
   legend(g,'SCHLAGZEILE',-13.42,-62,-347,124,14,-PI/2);
   Object.assign(a,{front:615,height:-62,sight:0,off:[-8,-64,-186]});
 }
-export const workshop={double,lmg,lever,compact,paint,nail,bar};
+export const workshop={double,lmg,lever,compact,nail,bar};

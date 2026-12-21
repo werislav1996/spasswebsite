@@ -1,4 +1,4 @@
-import {uebung,reihe,klassen,karte} from './trageplan.js'
+import {uebung,uebungstasten,reihe,klassen,karte} from './trageplan.js'
 import {slotIndex,slotNumber} from './ausruestung.js'
 import {maus} from './maus.js'
 import {discardInput} from './fokus.js'
@@ -92,7 +92,7 @@ function weaponWheel(getState){
    // Bei einem Übungskürzel gilt das tatsächlich vorhandene Exemplar,
    // andernfalls die Werkstattvorgabe. Die Doppel-Korrex teilt die Pistole.
    const key=id==='dual'?'pistol':id
-   const muster=gun||id&&(s.w.slots.find(q=>q?.id===key)||applyDefault(s.w,makeGun(key)))
+   const muster=gun||id&&(s.w.slots.find(q=>q?.id===key)||s.w.rack?.[key]||applyDefault(s.w,makeGun(key)))
    const count=!id?'—':id==='bar'?'∞':gun?(gun.akimbo?gun.left+' | ':'')+gun.mag+' + '+gun.reserve:
     (id==='dual'||id!=='pistol'&&muster.akimbo?'2 × ':'')+capacity(muster)
    const rotate='',scale='',fit=name.length>9?' textLength="24" lengthAdjust="spacingAndGlyphs"':''
@@ -228,7 +228,8 @@ export function input(getState,getOptions,pause){
   if(/^Digit[0-9]$/.test(e.code)){
    const s=getState(),d=Number(e.code[5]),shift=s.practice&&e.shiftKey
    const n=d>0&&d<=8?d-1+(shift?8:0):16+Number(d===0)+(shift?2:0)
-   if(s.practice||n<3)send(e,'slot',s.practice?n:slotIndex(n+1))
+   const slot=s.practice?uebung.indexOf(uebungstasten[n]):n<3?slotIndex(n+1):-1
+   if(slot>=0)send(e,'slot',slot)
   }
  })
  addEventListener('keyup',e=>{if(playing())keep(e,e.code,false)})

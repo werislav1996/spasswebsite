@@ -174,18 +174,16 @@ for(const alt of [true,false]){
 }
 for(const alt of [false,true]){
  const {s,e,q,run,fire}=fixture()
- e.z=q.z=56;q.x=19;s.placements={chair:{x:17,y:0,z:59,durability:3},bottle:{x:17.25,y:0,z:58,durability:4}}
- s.p.pitch=-.192
- fire('air',alt,alt?4:9,alt?7.5:12)
- if(!alt){
-  assert.equal(s.projectiles.length,1)
-  assert(!e.push)
-  for(let i=0;i<48&&s.projectiles.length;i++){s.t+=dt;fly(s,dt,nop)}
- }
- assert(e.push>0,'Windstoss '+alt+' kein Kontakt');assert.equal(!!q.push,alt)
- if(alt)assert(s.placements.chair.z<58.9&&s.placements.bottle.z<57.9)
+ e.z=q.z=58;q.x=18.18;s.placements={chair:{x:17,y:0,z:59,durability:3},bottle:{x:17.25,y:0,z:58,durability:4}}
+ s.p.pitch=-.14
+ fire('flamer',alt,9,alt?5.9:7.8)
+ assert.equal(s.fireWaves.length,1)
+ assert.equal(e.hp,85);assert.equal(q.hp,85)
+ for(let i=0;i<38;i++){s.t+=dt;fly(s,dt,nop)}
+ assert.equal(e.hp,76);assert.equal(q.hp,alt?76:85)
+ assert(e.burn&&e.hazardGoal);assert.equal(!!q.burn,alt)
  run(40)
- assert(e.hp>70&&e.z>55&&e.z<56&&s.placements.chair.durability===3,'Kurzes Stolpern ohne langen Flug '+e.z)
+ assert(e.z<58&&s.placements.chair.durability===3,'Wache weicht dem Strahl aus')
 }
 {
  const {s,e,fire,events}=fixture()
@@ -196,11 +194,15 @@ for(const alt of [false,true]){
  for(let i=0;i<21&&s.projectiles.length;i++){s.t+=dt;fly(s,dt,a=>events.push(a))}
  assert(e.hp===0&&e.push>8&&events.some(a=>a.action==='through'))
 }
-for(const i of [2,8])for(const alt of [false,true]){
- const {s,e,fire}=fixture(i,-1)
+for(const i of [2,8])for(const blocked of [false,true]){
+ const {s,e,fire,events,emit}=fixture(i,-1)
  s.p.z=56.75;s.p.pitch=-.28;s.enemies[0].x=12
- fire('baton',alt,alt?54:24,2.35)
- if(i===8&&!alt)assert(e.hp>0)
+ if(blocked)e.shield=[1,1]
+ fire('taser',false,0,11)
+ assert.equal(e.hp,85)
+ for(let j=0;j<20&&s.projectiles.length;j++){s.t+=dt;fly(s,dt,emit)}
+ assert.equal(events.filter(a=>a.type==='contacts').length,1)
+ if(i===8||blocked)assert(e.hp>0&&!e.ko)
  else assert(e.ko&&s.stats.kills===0&&s.stats.ko===1)
 }
 {
@@ -229,7 +231,7 @@ for(const op of ops){
  assert.deepEqual(a,roster(738));assert.notDeepEqual(a,b)
  for(const e of s.enemies)if(!e.id||rank(e,s)||e.kind!=='guard')assert.equal(a[e.id],serviceGun(e,s))
 }
-console.log('Leuchtsatz, Luftstoss, Nietwerk, Schockstab, Pistolenplatte, gewaltfreier Schluss und Dienstwechsel bestanden.')
+console.log('Leuchtsatz, Hitzesatz, Nietwerk, Distanz-Taser, Pistolenplatte, gewaltfreier Schluss und Dienstwechsel bestanden.')
 
 // Kopf und Weste nutzen eigene Gelenke. Die Zeichenvorräte für Hülsen
 // und Magazine überleben die Lebenszeit von Einschlagstaub und Rauch.
@@ -317,7 +319,7 @@ for(const op of ops){
  }
  assert(intensities[1]<intensities[0])
 }
-console.log('Zehn Flugmodelle, beide Leuchtsätze, Lichtdämpfung und Zeichenvorräte auf Desktop und im mobilen Effektmodus geprüft.')
+console.log('Acht Flugmodelle, beide Leuchtsätze, Lichtdämpfung und Zeichenvorräte auf Desktop und im mobilen Effektmodus geprüft.')
 console.log('Dellen, Duellkulissen und bleibende Auswürfe mit den echten Three.js-Modellen bestanden.')
 
 // Das rechte Bein entspricht durch die 180°-Drehung der negativen

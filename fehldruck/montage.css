@@ -110,3 +110,19 @@
 #layoutBar .layoutTools{flex-wrap:wrap}
 #layoutBar #dragHint{flex-basis:100%;text-align:center}
 @media(max-width:400px){#layoutBar input[type=range]{width:61px}#layoutBar label{font-size:12px}}
+
+#montage.munition .wahl p{color:#bdf9e6}
+#montage.munition .optionen button{min-width:0;overflow-wrap:break-word}
+#montage.munition .optionen button span{hyphens:auto}
+#montage.hoch.munition .optionen button{padding-inline:2px;font-size:clamp(12px,3.65vw,18px)}
+@media(max-height:480px) and (orientation:landscape){
+ #montage .teile button{min-height:38px;padding-block:2px}
+ #montage .teile [data-dock=oben]{top:12%}
+ #montage .wahl{width:68%;bottom:var(--fuss)}
+ #montage .wahl p{min-height:27px}
+}
+@media(max-height:730px) and (orientation:portrait){
+ #montage.hoch .teile button[data-band]{min-height:37px;height:38px}
+ #montage.hoch .teile [data-band=base]{bottom:calc(var(--fuss) + 166px + (1 - var(--reihe))*41px)}
+ #montage.hoch .teile [data-band=top]{top:calc(var(--hoch) + 50px + var(--reihe)*41px)}
+}

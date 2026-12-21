@@ -8,7 +8,7 @@ import {schirmkreis,ebene,blattwechsel} from '../zielbild.js'
 import {blickfeld} from '../blick.js'
 import {vec} from '../space.js'
 
-const ids=Object.keys(GUNS).filter(id=>!['dual','bar','baton'].includes(id))
+const ids=Object.keys(GUNS).filter(id=>!['dual','bar','flamer'].includes(id))
 const tabelle=process.argv.includes('--tabelle')
 function start(id){
  const w=createWeapons(),p={x:0,y:0,z:0,yaw:.71,pitch:.17,ground:true,speed:0}
@@ -78,9 +78,9 @@ for(const id of ids){
  let k=0
  while(!ruhe(s).ruhig&&k<600){k++;s.t=3+k/120}
  assert(k<600);near(cm(ruhe(s)),r)
- if(tabelle)console.log('| '+[a.name,['eagle','sechser','rotation'].includes(id)?'–':alt[n*.9].toFixed(1),r.toFixed(1),m.toFixed(1),h.toFixed(2),nach.toFixed(1),Math.round(k*1000/120),Math.round(a.ads*1000),(a.cap===1?'–':laden(a.cap-1))+' / '+laden(0),a.kick].join(' | ')+' |')
+ if(tabelle)console.log('| '+[a.name,['eagle','sechser','rotation','fern'].includes(id)?'–':alt[n*.9].toFixed(1),r.toFixed(1),m.toFixed(1),h.toFixed(2),nach.toFixed(1),Math.round(k*1000/120),Math.round(a.ads*1000),(a.cap===1?'–':laden(a.cap-1))+' / '+laden(0),a.kick].join(' | ')+' |')
 }
-for(const id of ['mp5','mp','uzi','akm','sg550','eagle','m82','pump','double','rotation','rifle','lmg']){
+for(const id of ['fern','mp5','mp','uzi','akm','sg550','eagle','m82','pump','double','rotation','rifle','lmg']){
  for(const config of [
   s=>s.p.speed=3.45,s=>s.p.crouch=true,s=>serie(s,1,.04),
   s=>serie(s,Math.min(8,current(s.w).mag)),s=>serie(s,1,4),

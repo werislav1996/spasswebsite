@@ -3,7 +3,7 @@ import {editions} from './extras.js'
 // Meter. X nach Osten, Z nach Süden. Höhe der Interaktionspunkte ab Werkboden.
 export const spots = {
   flare:[20.3,1.46,48.5], rivet:[54.97,1.47,11.63], shield:[96.39,5.99,23.64],
-  air:[69.55,1.45,59.05], baton:[77.36,5.99,5.15],
+  flamer:[69.55,1.45,59.05], fern:[77.36,5.99,5.15],
   newspaper:[15.9,1.05,74], call:[15,1.276,65.84],
   dual:[7,1,56], med1:[6,1,54], bottle:[15.7,1.05,76], entrance:[19.75,1.25,32.5],
   mp:[18.2,1.05,28], ammo1:[16.9,1.05,28], bow:[30,2,28], hook:[29,2.5,26],
@@ -16,7 +16,7 @@ export const spots = {
   stop:[43,1.25,33.5], swap:[51,1.28,34.12], ammo2:[37.38,1.04,46],
   bundle:[56,1.22,42.5], press:[36.8,1.1,55], start:[50.5,1.26,60],
   compact:[9.18,.1,47.66],bar:[20.71,1.196,59.78],nail:[53.27,1.486,11.67],
-  lever:[78.47,5.989,8.89],paint:[74.27,5.989,27.52],
+  lever:[78.47,5.989,8.89],mp5:[74.27,5.989,27.52],
   double:[89.5,5.989,40.51],lmg:[38.39,1.066,46.17],
   bottle2:[68.8,5.97,9], extinguisher2:[60.9,1.05,60], ammo3:[54,1,58],
 };

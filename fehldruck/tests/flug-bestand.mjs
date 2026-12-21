@@ -80,12 +80,19 @@ if(process.argv[2]){
    if(a.type!=='shot')return
    assert.equal(a.alt,alt)
    combat.shot(s,a,fromOld)
-   shot(now,structuredClone(a),fromNew)
+   if(!['paint','air'].includes(id))shot(now,structuredClone(a),fromNew)
    shots++
   })
   assert.equal(s.stats.shots,1)
   const flies=profiles.flightItem(id)&&!(id==='air'&&alt)
   assert.equal(s.projectiles.length,+flies)
+  if(['paint','air'].includes(id)){
+   const migrated=restore(JSON.stringify(s),s.op)
+   assert(migrated);assert(!migrated.projectiles.length)
+   assert(migrated.w.slots.every(g=>!g||g.id!==id))
+   if(flies)checkpoints++
+   continue
+  }
   assert.deepEqual(track(now),track(s),id+' Richtung und Ursprung')
   let checkpoint,offset
   for(let n=1;n<=480&&s.projectiles.length;n++){
@@ -113,5 +120,5 @@ if(process.argv[2]){
   }
  }
  assert.equal(shots,30);assert.equal(checkpoints,13)
- console.log('7ea30e1 · 30 identische Abzüge und Trefferfolgen aus 25 Modellen, 13 laufende Flüge im Original geladen und nochmals nach Migration geprüft.')
+ console.log('7ea30e1 · 30 frühere Abzüge, 13 Flugzustände inklusive drei ausgemusterter Geschosse bei der Übernahme geprüft.')
 }

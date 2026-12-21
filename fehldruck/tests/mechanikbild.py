@@ -67,10 +67,10 @@ RUN="""async settings=>{
   check(A.benchModel(id,{},false,true,g).children.length===1,'Fehlendes Fundmodell '+id);
   modelle++;
  }
- const bilder=['pistol','mp','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation','rifle','bow'];
+ const bilder=['pistol','mp','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation','rifle','bow','fern','flamer','revolver','pump','double'];
  for(const [typ,w,h] of [['quer',480,270],['hoch',199,430]]){
   const nx=typ==='quer'?4:8,ny=typ==='quer'?5:3;
-  for(let seite=0;seite<3;seite++){
+  for(let seite=0;seite<4;seite++){
    grid(w,h,nx,ny);
    let n=0;
    for(const id of bilder.slice(seite*5,seite*5+5)){
@@ -142,13 +142,67 @@ RUN="""async settings=>{
   check(rotor('L')===L&&rotor('R')>R+.9,'Falsche Trommel beim Einzelschuss');
  }
  {
-  const s=fresh('air'),b=body('air'),foamer=b.getObjectByName('Schaumkugel'),knob=b.getObjectByName('Druckschieber');
-  draw(s);const rest=knob.position.z;
-  check(foamer.visible,'Kugel fehlt');
-  W.updateWeapons(s,{pressed:true},dt);s.t+=.08;W.updateWeapons(s,{},dt);draw(s);
-  check(!foamer.visible&&knob.position.z>rest+20,'Druckstoss fehlt');
+  const s=fresh('flamer'),b=body('flamer'),pilot=b.getObjectByName('Zündflamme'),needle=b.getObjectByName('Tankzeiger');
+  draw(s);const rest=needle.rotation.z;
+  check(!pilot.visible,'Zündung vor Feuerbeginn');
+  W.updateWeapons(s,{pressed:true,fire:true},dt);
+  for(let i=0;i<54;i++){s.t+=dt;W.updateWeapons(s,{fire:true},dt);}
+  draw(s);check(pilot.visible&&needle.rotation.z<rest,'Tankanzeige oder Flamme fehlt');
+  W.updateWeapons(s,{},dt);draw(s);check(!pilot.visible,'Zündung läuft nach');
   s.t+=.46;W.updateWeapons(s,{alt:true},dt);draw(s);
-  check(!foamer.visible&&knob.position.z===rest,'Breitdüse fehlerhaft');
+  check(b.getObjectByName('Fächerdüse').rotation.z>.5,'Breitdüse fehlerhaft');
+ }
+ {
+  const s=fresh('fern',{optic:'scope',zoom:1}),b=body('fern');
+  s.w.aim=1;draw(s);
+  const lens=rig.scene.getObjectByName('Okular');
+  check(lens.visible&&lens.material.uniforms.kind.value===6,'Langes Glas fehlt');
+  W.updateWeapons(s,{pressed:true,aim:true},dt);s.t+=.61;W.updateWeapons(s,{aim:true},dt);draw(s);
+  const bolt=b.getObjectByName('bolt');
+  check(!lens.visible&&bolt.rotation.z>1&&bolt.parent.position.z>120,'Fernsatz repetiert nicht');
+  check(v.set(70,-25,19).applyMatrix4(bolt.matrixWorld).distanceTo(hand('R').position)<.1,'Rechte Hand verfehlt Kammerstängel');
+  s.t+=.61;W.updateWeapons(s,{aim:true},dt);draw(s);
+  check(lens.visible&&bolt.rotation.z===0&&bolt.parent.position.z===0,'Glas kehrt nicht zurück');
+ }
+ // Beide Mündungen müssen mit dem Dämpfer nach vorn wandern.
+ const {suppressorLength}=await import('./arms-punkte.js');
+ for(const id of ['revolver','pump','rotation','rifle','fern','m82']){
+  const s=fresh(id),g=W.current(s.w),hands=canPair(id)?['L','R']:['R'];
+  if(hands.length===2)Object.assign(g,{akimbo:true,leftLoaded:true,left:g.mag});
+  for(const variant of id==='rifle'?[null,'prisma']:[null]){
+   s.w.variant=variant;g.silencer=false;
+   draw(s);
+   const muzzle=h=>body(id,h).getObjectByName('Mündungslicht').position.z;
+   const start=hands.map(muzzle);
+   g.silencer=true;draw(s);
+   for(const [j,h] of hands.entries()){
+    const can=body(id,h).getObjectByName('Schalldämpfer');
+    check(can?.visible&&Math.abs(start[j]-muzzle(h)-suppressorLength(id))<.001,id+' Mündungsversatz '+h);
+    check(Math.abs(can.position.z-start[j]-7)<.01,id+' Anschluss '+h);
+   }
+   const bench=A.benchModel(id,{variant},false,false,g);
+   for(const b of bench.children)check(b.getObjectByName('Schalldämpfer'),id+' Dämpfer fehlt in der Werkstatt');
+  }
+ }
+ {
+  const s=fresh('rotation',{silencer:true,magazine:'long',selected:'dragon'}),g=W.current(s.w);
+  g.rounds=Array(g.mag).fill('dragon');
+  W.updateWeapons(s,{pressed:true},dt);draw(s);
+  check(body('rotation').getObjectByName('Mündungslicht').visible,'Dämpfer verbirgt Dragon’s Breath');
+ }
+ for(const [id,k,part] of [['bow','explosive','arrow'],['double','dragon','Schrotladung--1'],['gl','gas','Wurfpatrone'],['sechser','flash','Einzelladung'],['pump','slug','']]){
+  const s=fresh(id,{selected:k}),g=W.current(s.w),b=body(id);
+  g.reserve=0;W.updateWeapons(s,{reload:true},dt);
+  const r=s.w.reload;
+  check(r,id+' Sortenwechsel gesperrt');
+  s.t=r.start+(id==='sechser'?.74:id==='pump'?.59:r.duration*(id==='bow'?.74:.54));
+  W.updateWeapons(s,{},dt);draw(s);
+  const group=part?b.getObjectByName(part):b;
+  let gefunden=false;
+  group.traverseVisible(o=>{if(o.name==='Markierung · '+k)gefunden=true;});
+  check(gefunden,id+' falsche Markierung für '+k);
+  s.t=r.start+r.duration+.01;W.updateWeapons(s,{},dt);draw(s);
+  check(W.cartridge(s.w)===k,id+' Ladung fehlt nach dem Griff');
  }
  // Jeden Füllstand aus den sichtbaren Flächen auslesen. Ein übervoller
  // Zeichenbereich am leeren oder am längeren Magazin ist ebenfalls ein Fehler.
@@ -159,7 +213,7 @@ RUN="""async settings=>{
     const geo=o.children[0].geometry;
     check(geo.drawRange.count<=geo.index.count,'Überlange Zeichenspanne');
     n+=geo.drawRange.count/o.userData.indices;
-   }else if(/^Farbkapsel-|^Ladeanzeige-/.test(o.name))n++;
+   }
   });
   return n;
  }
@@ -189,7 +243,7 @@ RUN="""async settings=>{
    stuetzen++;
   }
  }
- for(const id of ['mp5','rotation','eagle']){
+ for(const id of ['mp5','rotation','eagle','fern','flamer']){
   const s=fresh(id),g=W.current(s.w),b=body(id),n=g.mag;
   const taste={...config(g),magazine:'long'};
   check(W.commitConfig(s.w,taste,s.t),'Umbau '+id);
@@ -267,7 +321,7 @@ RUN="""async settings=>{
  }
  for(const [w,h] of [[1366,768],[844,390],[390,844]]){
   renderer.setSize(w,h);
-  for(const [id,optic] of [['pistol','dot'],['mp5','holo'],['sg550','prism'],['m82','scope']]){
+  for(const [id,optic] of [['pistol','dot'],['mp5','holo'],['sg550','prism'],['m82','scope'],['fern','scope']]){
    for(const fov of [54,67,88]){
     const s=fresh(id,{optic});s.w.aim=1;
     Object.assign(s.p,{eye:1.55,lean:.17,pitch:.28,yaw:-.67});

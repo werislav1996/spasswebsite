@@ -1,3 +1,6 @@
+import {trainingsplatz} from './trainingsart.js'
+import {neuAntreten} from './training.js'
+import {baueHof} from './world-training.js'
 import {FREI} from './kran.js'
 import {blickfeld} from './blick.js'
 import {resetFocus,discardInput,playerBlend} from './fokus.js'
@@ -80,7 +83,7 @@ async function boot(){
  const regen=spiegelregen(scene,story,renderer,camera)
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
- let edition=null,checkpoint=null
+ let edition=null,checkpoint=null,hof=null
  const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
@@ -105,16 +108,23 @@ async function boot(){
   $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending');dialog(null)
  }
  function selectMap(){
-  story.visible=!s.op;actors.select(s)
+  const training=trainingsplatz(s)
+  if(training&&!hof)hof=baueHof(scene)
+  if(hof)hof.root.visible=training
+  story.visible=!s.op&&!training;actors.select(s)
   if(edition?.id!==s.op){
    edition?.dispose()
    edition=s.op?buildEdition(scene,s.op,images):null
   }
-  $('view').setAttribute('aria-label',s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
+  $('view').setAttribute('aria-label',training?'Freies Gefecht im Übungshof':s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
+ }
+ function trainingStart(combat){
+  begin(neuAntreten(fresh(null,combat?'combat':true),s))
  }
  function retry(){
   if(s.duel){logbook.rematch(s);return}
-  if(s.practice){const next=fresh(null,true);begin(s.drill?prepareTrial(next,s.drill.id):next);return}
+  if(s.drill){begin(prepareTrial(fresh(null,true),s.drill.id));return}
+  if(s.practice){trainingStart(trainingsplatz(s));return}
   const next=structuredClone(checkpoint||load()||fresh())
   next.focusUsed||=s.focusUsed
   next.retries=(s.retries||0)+1
@@ -152,14 +162,21 @@ async function boot(){
   clear();s=next;resetFocus(s);checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice)
   if(write&&!persist(s,{chapterStart:!s.retries}))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
-  if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'U Umbauen · Mausrad oder ⇄ halten für die Waffenauswahl'})
+  if(trainingsplatz(s))hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':(options.bulletTime?'Z Fokus   /   ':'')+'U Umbauen   /   Mausrad · Waffen',duration:3.2})
+  else if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'U Umbauen · Mausrad oder ⇄ halten für die Waffenauswahl'})
  }
  function pause(){
   if(s.mode==='montage')montage.command('back',true)
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
   flushBook();logbook.paused(s,checkpoint)
   discardInput(s);pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
-  $('checkpoint').textContent=s.duel?'Duell neu starten':s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
+  const training=trainingsplatz(s)
+  $('trainingChoice').hidden=!s.practice
+  $('rangeMode').hidden=!training&&!s.drill
+  $('combatMode').hidden=training
+  $('trainingDamage').hidden=!training
+  trainingLabel()
+  $('checkpoint').textContent=training?'Wachen neu starten':s.duel?'Duell neu starten':s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
   $('chapter').textContent=s.op?editions[s.op].name+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
   $('discretion').hidden=!!(s.practice||s.replay)
   if(!$('discretion').hidden)$('discretion').textContent=discretion(s).status
@@ -217,10 +234,25 @@ async function boot(){
  const on=(id,fn)=>$(id).addEventListener('click',fn)
  on('new',()=>launch(null,!!load()))
  on('no',keepProgress);on('yes',()=>launch(replaceOp))
- on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(fresh(null,true)))
+ on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(fresh(null,'combat')))
+ on('rangeMode',()=>trainingStart(false))
+ on('combatMode',()=>trainingStart(true))
+ function trainingLabel(){
+  const enabled=s.trainingDamage!==false
+  $('trainingDamage').textContent='Spielerschaden · '+(enabled?'Ein':'Aus')
+  $('trainingDamage').setAttribute('aria-pressed',String(enabled))
+ }
+ on('trainingDamage',()=>{s.trainingDamage=s.trainingDamage===false;trainingLabel()})
  on('again',()=>begin(s.plus?newPlus():fresh(),true))
  on('options',()=>dialog('settings'));on('pauseOpt',()=>dialog('settings'));on('close',()=>dialog(s.mode==='paused'?'escape':null))
  on('home',menu);on('pause',pause);on('resume',resume)
+ // Nach einer Blickgeste kann ein Touch-Paar ohne anschliessenden Klick
+ // eintreffen. Ein zweiter Aufruf beim regulären Klick ist im Pausenmodus inert.
+ $('pause').addEventListener('pointerup',e=>{
+  if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)===$('pause')){
+   e.preventDefault();pause()
+  }
+ })
  on('checkpoint',retry)
  on('return',()=>dialog(null));on('creditsHome',menu)
  on('more',()=>{menu();showMissions()});on('repeat',()=>launch(s.op));on('backHome',menu)
@@ -276,14 +308,19 @@ async function boot(){
   if(s.drill)trialHit(s,e)
   const reward=recordEvent(s,e)
   if(reward)hud.event(s,{type:'hint',text:reward,duration:3.5})
-  if(e.type==='cutting'){book.paper[e.id]=true;flushBook(true)}
-  if(e.type==='discovery'&&Object.hasOwn(book.found,e.id)){
-   book.found[e.id]=true
-   fitVariant(s.w,e.id,s)
-   const saved=flushBook(true)
-   hud.event(s,{type:'unlock',text:VARIANTS[e.id].name+' · '+(saved?'Umbau aktiv und im Archiv':'Umbau für diese Sitzung')})
+  if(e.type==='paperSwitch'){
+   controls.flush();pad.freeze();audio.reset();strip.reset();hud.reset();fx.reset()
+   return
   }
-  if(!s.duel&&(e.type==='extraSave'||e.type==='save')){
+  if(!s.practice&&e.type==='cutting'){book.paper[e.id]=true;flushBook(true)}
+  if(!s.practice&&e.type==='discovery'&&Object.hasOwn(book.found,e.id)){
+   book.found[e.id]=true
+   const aktiv=fitVariant(s.w,e.id,s),saved=flushBook(true)
+   const meldung=aktiv?(saved?'Umbau aktiv und im Archiv':'Umbau für diese Sitzung'):
+    (saved?'Im Archiv':'Für diese Sitzung')+' · Reserve voll, aktuelle Ladung bleibt'
+   hud.event(s,{type:'unlock',text:VARIANTS[e.id].name+' · '+meldung})
+  }
+  if(!s.practice&&!s.duel&&(e.type==='extraSave'||e.type==='save')){
    checkpoint=structuredClone(s)
    if(!persist(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})
   }
@@ -291,7 +328,7 @@ async function boot(){
    checkpoint=structuredClone(s)
    if(!persist(s,{chapterStart:false}))hud.event(s,{type:'hint',text:'Entscheidung nur in dieser Sitzung gesichert'})
   }
-  else if(e.type==='collect'){
+  else if(!s.practice&&e.type==='collect'){
    const n=collected().length,ok=collect(s.op),v=collected().length
    const reward={1:'Präzisionspistole',3:'Kurzlauf',4:'Sturm',5:'Schnellzug'}[v]
    const bonus=v>n&&reward?' · '+reward+' frei':''
@@ -351,10 +388,11 @@ async function boot(){
    camera.fov=blickfeld(umbau?{...s.w,aim:s.w.aim*Math.max(0,1-umbau.time/.14)}:s.w,ratio,options.fov)
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
+  if(hof?.root.visible)hof.update(s,options)
+  else if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
   actors.update(s,delta,options);fx.update(s,delta,options)
-  if(!edition)world.surveillance(renderer,scene,s,options)
+  if(story.visible)world.surveillance(renderer,scene,s,options)
   regen(s,options)
   renderer.render(scene,camera)
   if(title)return

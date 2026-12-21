@@ -412,9 +412,9 @@ class Run:
             ['pistol','compact','revolver','dual','eagle','taser'],
             ['mp','mp5','uzi'],
             ['carbine','sg550','akm','lever','lmg'],
-            ['rifle','m82','bow'],
+            ['rifle','fern','m82','bow'],
             ['pump','double','gl','rocket','flare','sechser','rotation'],
-            ['nail','rivet','air','paint','baton','bar','shield'],
+            ['nail','rivet','flamer','bar','shield'],
         ]
         def sector(name):
             return self.center(f'#sectors [data-weapon="{name}"] text:first-of-type')
@@ -468,8 +468,8 @@ class Run:
         self.click('[data-key="swap"]')
         self.wait("document.querySelector('#ammo small').textContent.includes('Schlussstrich') && magazine()===2")
         open_wheel(4);turn(1,5)
-        choose('baton')
-        self.wait("document.querySelector('#ammo small').textContent.includes('Kurzschluss')")
+        choose('flamer')
+        self.wait("document.querySelector('#ammo small').textContent.includes('Hitzesatz')")
         self.click('[data-key="swap"]')
         self.wait("document.querySelector('#ammo small').textContent.startsWith('MP5') && magazine()===30")
         open_wheel(1);turn(-1,0)
@@ -480,7 +480,7 @@ class Run:
             self.wait(f"document.querySelector('#ammo small').textContent.startsWith('{label}') && magazine()==={loaded}")
         assert not p.locator('#ammo em').count()
         self.check()
-        print(f"{self.width}×{self.height} · 6 Klassen, 31 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
+        print(f"{self.width}×{self.height} · 6 Klassen, 30 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
 
     def run(self):
         p=self.page
@@ -490,6 +490,9 @@ class Run:
             self.shot("Menü")
             self.options()
             self.click("#practice")
+            self.enter()
+            self.pause()
+            self.click("#rangeMode")
             self.enter()
             if self.mobile:
                 self.touch()

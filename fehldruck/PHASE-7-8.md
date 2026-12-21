@@ -1,5 +1,7 @@
 # FEHLDRUCK · Nacht- und Frühschicht
 
+Historischer Aufgabenstand dieser Phase. Das [aktuelle Arsenal](ARSENAL.md) und die [Trainingsarten](TRAINING.md) beschreiben die heute spielbare Fassung.
+
 Ausgangspunkt ist [Phase 6](https://github.com/werislav1996/spasswebsite/commit/fdde88810b833a1c7ba2f80459ce9c17e28b202f). Diese Liste begleitet Umsetzung und Abnahme. Für einen Gerätetest zählen nur physische Telefone. Die Nachweise stehen in [ABNAHME.md](ABNAHME.md). Die [Anleitung](README.md) führt zu den neuen Räumen, zur Werkstatt und zur Datensicherung.
 
 ## 7A · Spielstände und Balance

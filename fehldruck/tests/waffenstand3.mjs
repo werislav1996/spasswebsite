@@ -26,6 +26,11 @@ function start(op){
  }
  const s=newGame(false,op)
  s.waffenstand=2
+ const altIds={fern:'baton',flamer:'air',mp5:'paint'}
+ for(const [key,g] of Object.entries(s.items))if((!op||key==='bonus5')&&altIds[g?.id]){
+  g.id=altIds[g.id];g.mag=4
+  if(!op){delete s.items[key];s.items[g.id]=g}
+ }
  if(funde[op])delete s.items[funde[op]]
  for(const g of [...s.w.slots,...Object.values(s.items)])if(g){
   for(const key of ['magazine','grip','support','extra'])delete g[key]
@@ -36,7 +41,7 @@ function upgrade(s){
  const raw=JSON.stringify(s)
  if(laden)assert(laden(raw,s.op),'Original abgewiesen: '+s.op)
  const v=restore(raw,s.op)
- assert.equal(v?.waffenstand,3,s.op+' erneut lesen')
+ assert.equal(v?.waffenstand,4,s.op+' erneut lesen')
  assert.equal(v.armory,s.armory)
  assert.equal(v.w.slot,s.w.slot)
  assert.deepEqual(v.stats,s.stats)
@@ -62,13 +67,14 @@ for(const op of orte){
  assert(!Object.hasOwn(v.w.mods[g.id],'grip'))
  assert.equal(v.w.mods[g.id].config.grip,'weight')
  for(const [k,g] of Object.entries(s.items))if(g){
+  if(['paint','air','baton'].includes(g.id)){assert.equal(v.items[({paint:'mp5',air:'flamer',baton:'fern'})[k]??k],null);continue}
   const q=v.items[k]
   assert.equal(q.id,g.id)
   for(const key of ['mag','left','reserve','optic','zoom'])assert.equal(q[key],g[key])
  }
- const delta=Object.keys(v.items).filter(k=>!(k in s.items))
+ const delta=Object.keys(v.items).filter(k=>!(k in s.items)&&!(k in {mp5:1,fern:1,flamer:1}&&!op))
  assert.deepEqual(delta,funde[op]?[funde[op]]:[])
- if(funde[op])assert.deepEqual(v.items[funde[op]],makeGun(funde[op]))
+ if(funde[op]){const expected=makeGun(funde[op]);for(const k in expected.stock)expected.stock[k]=0;assert.deepEqual(v.items[funde[op]],expected)}
 }
 {
  const s=start(null),bogen=s.items.bow
@@ -152,8 +158,7 @@ if(alt){
  assert.deepEqual([q.mag,q.reserve],[5,9])
  assert(restore(JSON.stringify(v),v.op))
 }
-// Beim Laden fällt ein offener Schlag wie bisher fort. Erst ein neuer
-// Impuls löst den Kontakt mit dem jetzt wirksamen schweren Griff aus.
+// Ein ausgemusterter Kontakt darf weder zuschlagen noch den Stand verwerfen.
 {
  const s=start('hotel'),w=s.w
  w.mods={baton:{grip:'weight'}}
@@ -161,17 +166,14 @@ if(alt){
  s.items.bonus5=w.slots[1];w.slots[1]=g;w.slot=1
  s.t=3
  if(waffen)waffen.updateWeapons(s,{pressed:true},dt)
- else {
-  w.contact={start:s.t,duration:.43,alt:false,hit:false}
-  g.fireAt=s.t+.43
- }
- const v=upgrade(s),q=current(v.w)
- assert(!v.w.contact)
+ else {w.contact={start:s.t,duration:.43,alt:false,hit:false};g.fireAt=s.t+.43}
+ const v=restore(JSON.stringify(s),s.op)
+ assert(v&&!v.w.contact&&!v.w.mods.baton)
+ assert.equal(v.w.slot,0);assert.equal(v.w.slots[1],null)
+ assert.equal(v.items.bonus5.id,s.items.bonus5.id)
  const ereignisse=[]
- for(let j=0;j<120;j++){v.t+=dt;updateWeapons(v,{pressed:j===80},dt,e=>ereignisse.push(e))}
- assert.equal(ereignisse.filter(e=>e.type==='shot').length,1)
- assert.equal(v.w.contact.duration,.43*1.14)
- assert.equal(q.mag,3)
+ for(let j=0;j<120;j++){v.t+=dt;updateWeapons(v,{},dt,e=>ereignisse.push(e))}
+ assert.equal(ereignisse.filter(e=>e.type==='shot').length,0)
  assert(restore(JSON.stringify(v),v.op))
 }
 for(const falsch of [s=>current(s.w).magazine='long',s=>current(s.w).optic='iron',

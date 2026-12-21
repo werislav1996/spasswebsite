@@ -217,7 +217,19 @@ function carry(s,id){
  s.w.slot=side?0:1
  return current(s.w)
 }
-for(const id of Object.keys(GUNS).filter(id=>!['bar','baton','dual'].includes(id))){
+// Hitzesatz zündet erst nach 100 ms Weltzeit. Front und Verbrauch hängen
+// an derselben Uhr. Der Fokus darf aus einem Tank keine Zusatztreffer machen.
+{
+ const s=fresh(),g=carry(s,'flamer')
+ press(s)
+ for(let i=0;i<60&&!s.fireWaves?.length;i++)step(s,{fire:true,pressed:i===0},dt)
+ assert.equal(s.stats.shots,1);assert.equal(g.mag,79);assert.equal(s.projectiles.length,0)
+ assert.equal(s.fireWaves.length,1)
+ const copy=restore(JSON.stringify(s),s.op)
+ assert(copy);assert.deepEqual(copy.fireWaves,s.fireWaves)
+ copy.fireWaves[0].stops[1]=20;assert(!validProjectiles(copy))
+}
+for(const id of Object.keys(GUNS).filter(id=>!['bar','flamer','dual'].includes(id))){
  const s=fresh(),g=carry(s,id)
  press(s)
  step(s,{fire:true,pressed:true},dt)
@@ -323,7 +335,7 @@ for(const load of ['hard','soft']){
 }
 // Identische Waffenhaltung und mechanische Zeit liefern dieselbe gezogene
 // Richtung, unabhängig vom Fokus. Die Profile behalten zusätzlich ihren Fall.
-for(const id of Object.keys(flightProfiles))for(const alt of ['nail','paint','flare','rivet','air'].includes(id)?[false,true]:[false]){
+for(const id of Object.keys(flightProfiles))for(const alt of ['nail','flare','rivet'].includes(id)?[false,true]:[false]){
  const trajectories=[]
  for(const slow of [false,true]){
   const s=fresh(),g=carry(s,id),out=[],emit=a=>out.push(a)
@@ -332,10 +344,6 @@ for(const id of Object.keys(flightProfiles))for(const alt of ['nail','paint','fl
   updateWeapons(s,{fire:true,pressed:true,aim:true},dt,a=>a.type==='shot'?shot(s,a,emit):emit(a))
   const a=out.find(e=>e.type==='shot'),q=s.projectiles[0]
   assert(a&&a.kreis&&a.alt===alt)
-  if(id==='air'&&alt){
-   assert(!q&&out.some(a=>a.type==='puff'&&a.wide))
-   continue
-  }
   assert(q&&q.item===id&&q.alt===alt)
   trajectories.push([a.kreis,a.seed,a.yaw,a.pitch,q.origin,q.direction,q.vx,q.vy,q.vz,q.damage])
  }

@@ -1,3 +1,5 @@
+import {trainingsplatz} from './trainingsart.js'
+import {hof} from './trainingshof.js'
 import {unterbau} from './arbeitsplatz.js'
 import {schichtBoden} from './schicht-ausbau.js'
 import {kippt,klappKoerper} from './einrichtung.js'
@@ -124,8 +126,10 @@ function collisionMap({solids,decks,ramps,rails}){
  return {all,grid,groups,shortRays,movingParts}
 }
 const original=collisionMap({solids,decks,ramps,rails})
+const uebungshof=collisionMap(hof)
 const extraMaps=new Map()
 function geometry(s){
+ if(trainingsplatz(s))return uebungshof
  if(!s.op)return original
  if(!extraMaps.has(s.op))extraMaps.set(s.op,collisionMap(editions[s.op]))
  return extraMaps.get(s.op)
@@ -193,7 +197,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
     (b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
  }
  if(s.command&&overlaps(tacticSolid(s),x,y,z,r,h))return false
- if(s.op)return true
+ if(s.op||trainingsplatz(s))return true
  if(z>18&&z<23||z>48&&z<52){
   const boxes=machineBoxes(s)
   if(overlaps(z<24?boxes.roll:boxes.conveyor,x,y,z,r,h))return false
@@ -247,7 +251,7 @@ export function flightObstacles(s,state){
   const q=obstacle(s,b)
   if(q)before.set(b,q)
  }
- if(!s.op){state.truck=truckBox(s);state.machine=machineBoxes(s)}
+ if(!s.op&&!trainingsplatz(s)){state.truck=truckBox(s);state.machine=machineBoxes(s)}
  state.panel=s.command?tacticSolid(s):null
 }
 // Die beiden Flächen jeder Achse können sich unterschiedlich schnell
@@ -283,7 +287,7 @@ export function wall(s,p,v,range=80,previous){
  }
  const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+64*Math.floor(p.z/4))||empty:all
  for(const base of parts){const b=obstacle(s,base);if(b)check(b,previous?.boxes.get(base))}
- if(!s.op){
+ if(!s.op&&!trainingsplatz(s)){
   const boxes=machineBoxes(s),old=previous?.machine
   check(boxes.roll,old?.roll);check(boxes.conveyor,old?.conveyor);if(boxes.bundle)check(boxes.bundle,old?.bundle)
   check(truckBox(s),previous?.truck)

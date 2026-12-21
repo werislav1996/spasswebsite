@@ -20,7 +20,7 @@ SETUP="""async key=>{
  const dx=Math.atan2(-3,10),dy=Math.atan2(1.29-1.65,Math.hypot(3,10))-.015
  const first=f.bild({id,dx,dy},104)
  if(first.id!==id)throw Error('Auswahl '+id+' '+first.id)
- if(prisma)await f.variante('prisma')
+ if(prisma){await f.variante('prisma');f.bild({},430)}
  const glas=first.tool==='scope'
  if(glas){
    f.oeffnen()
@@ -43,11 +43,19 @@ SETUP="""async key=>{
 }"""
 SHOT="""key=>{
  const f=window.satzprobe,ammo=f.zustand().gun.mag
+ if(key==='flamer'){
+   // Das unbewegte Ziel liegt ausserhalb der Reichweite des Brenners.
+   const started=f.bild({aim:true,tap:true,fire:true},1)
+   const fired=f.bild({aim:true,fire:true},13)
+   const after=f.bild({aim:true},129)
+   if(started.loaded!==ammo||fired.loaded!==ammo-1||after.loaded!==fired.loaded||f.log.filter(e=>e[0]==='shot').length!==1)throw Error('Zündfolge')
+   return {hp:after.hp,ko:after.ko,shortRange:true}
+ }
  const fired=f.bild({aim:true,tap:true},1)
  const after=f.bild({aim:true},129)
  if(f.log.filter(e=>e[0]==='shot').length!==1||fired.loaded!==ammo-1)throw Error('Kein Einzelschuss '+after.id)
  const result={hp:after.hp,ko:after.ko,kills:after.kills,signal:f.log.some(e=>e[0]==='signalHit')}
- if(['m82','rifle','bow'].includes(after.id)){
+ if(['m82','rifle','bow','fern'].includes(after.id)){
    f.bild({reload:true},505)
    f.bild({aim:true},127)
    if(f.optisch(67).maske||f.zustand().gun.optic!=='iron')throw Error('Glas nach Nachladen '+after.id)
@@ -66,7 +74,7 @@ def pruefen(page,base,args):
     page.goto(base+'/fehldruck/')
     page.click('#practice')
     page.wait_for_selector('#game:visible')
-    ids=page.evaluate("""async()=>Object.keys((await import('./weapons.js')).GUNS).filter(id=>!['bar','baton','dual'].includes(id))""")
+    ids=page.evaluate("""async()=>Object.keys((await import('./weapons.js')).GUNS).filter(id=>!['bar','dual'].includes(id))""")
     assert len(ids)==28
     errors=[]
     for id in [*ids,'prisma']:
@@ -81,7 +89,10 @@ def pruefen(page,base,args):
             args.bilder.mkdir(exist_ok=True,parents=True)
             page.screenshot(path=args.bilder/f'{args.format}-{id}.jpg',type='jpeg',quality=91)
         after=page.evaluate(SHOT,id)
-        assert after['hp']<85 or after['ko'] or after['signal'],(id,after)
+        if id=='flamer':
+            assert after['shortRange'] and after['hp']==85,(id,after)
+        else:
+            assert after['hp']<85 or after['ko'] or after['signal'],(id,after)
         print(id,states[-1]['frei'],after,flush=True)
     if errors:
         for id,fov,view in errors:

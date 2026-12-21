@@ -53,6 +53,7 @@ if missing:print("Git-Historie fehlt, Migration dieser Stände nicht geprüft.",
 GUARDS="""
 import {newGame as dienstbeginn} from 'GAME/mission.js'
 function pruefeExemplar(g,alt,quelle=false){
+ if(['paint','air','baton'].includes(alt?.id))return assert(g==null)
  if(!alt)return assert.deepEqual(g,alt)
  assert(g)
  for(const [key,value] of Object.entries(alt)){
@@ -67,7 +68,7 @@ function pruefeExemplar(g,alt,quelle=false){
  }
 }
 function pruefeSlots(s,old){
- assert.equal(s.w.slot,old.w.slot)
+ assert.equal(s.w.slot,['paint','air','baton'].includes(old.w.slots[old.w.slot].id)?0:old.w.slot)
  for(const [j,g] of old.w.slots.entries())pruefeExemplar(s.w.slots[j],g)
  for(const [j,e] of old.enemies.entries())if(e.rearm){
   assert.equal(s.enemies[j].rearm.from,e.rearm.from)
@@ -148,8 +149,8 @@ for(raw of history){
  pruefeAltdienst(old,s)
  assert.equal(s.energy,old.energy??200);assert.equal(s.focusUsed,old.focusUsed??false)
  for(const field of ['checkpoint','t','stats'])assert.deepEqual(s[field],old[field])
- for(const [key,item] of Object.entries(old.items))pruefeExemplar(s.items[key],item,true)
- for(const k of Object.keys(s.items))if(!Object.hasOwn(old.items,k))assert(['flare','rivet','air','shield','baton'].includes(k))
+ for(const [key,item] of Object.entries(old.items))pruefeExemplar(s.items[({air:'flamer',paint:'mp5',baton:'fern'})[key]??key],item,true)
+ for(const k of Object.keys(s.items))if(!Object.hasOwn(old.items,k))assert(['flare','rivet','mp5','shield','fern','flamer'].includes(k))
  pruefeSlots(s,old)
  assert.deepEqual(s.marks,old.marks??[]);assert.deepEqual(s.damage,old.damage??{})
  if(s.checkpoint>=5)assert(Number.isFinite(s.dispatchLift))

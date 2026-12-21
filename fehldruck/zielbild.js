@@ -1,3 +1,6 @@
+import {papierRuhe} from './training.js'
+import {flameAngle} from './wirkung.js'
+import {loadName} from './munition.js'
 import {vec} from './space.js'
 import {naechste,richtungen} from './streuung.js'
 import {current,weaponSpec} from './weapons.js'
@@ -33,7 +36,7 @@ export function fadenkreuz(c,s,camera,h,aim){
   const {x,y,A,B,winkel}=schirmkreis(a,-camera.rotation.y,camera.rotation.x,camera.fov,h)
   c.save();c.translate(x,y)
   if(!g.akimbo)c.globalAlpha=Math.min(1,(.77-aim)/.44)
-  const r=Math.max(4,A),flinte=a.kreis.korn>0
+  const r=id==='flamer'?h*.5*Math.tan(flameAngle(g.alt))/Math.tan(camera.fov*Math.PI/360):Math.max(4,A),flinte=a.kreis.korn>0
   c.beginPath()
   if(g.akimbo){
    const side=a.hand==='L'?Math.PI:0
@@ -47,7 +50,7 @@ export function fadenkreuz(c,s,camera,h,aim){
    }
   }else if(id==='taser'){
    for(const d of [-1,1]){c.moveTo(r*d,-3);c.lineTo(r*d,3)}
-  }else if(id==='air'&&g.alt){
+  }else if(id==='flamer'){
    c.arc(0,0,r+7,-2.37,-.77)
    for(const d of [-1,0,1]){c.moveTo(2*d,-2);c.lineTo((r+3)*d*.62,-r-2)}
   }else{
@@ -72,12 +75,13 @@ export function blattwechsel(s,neu=false){
   s.papier={vorher:b?.serie.length?b:b?.vorher,serie:[]}
   if(s.papier.vorher)delete s.papier.vorher.vorher
  }else delete s.papier
+ if(!b||!s.papier)papierRuhe(s)
 }
 export function papierSchuss(s,a){
  const b=s.papier
- if(!b||!a.kreis||a.id==='bar'||a.id==='baton')return
+ if(!b||!a.kreis||a.id==='bar')return
  const g=current(s.w),p=s.p
- const name=weaponSpec(s.w,g).name
+ const name=weaponSpec(s.w,g).name+(a.load&&a.load!=='normal'?' · '+loadName(g.id,a.load):'')
  const teile=groups(g,a.variant).filter(r=>['grip','support','fireMode'].includes(r.key)&&
   !['none','factory'].includes(g[r.key])&&(r.key!=='support'||!g.akimbo)).map(r=>r.options.find(o=>o.value===g[r.key])?.label)
  const art=(g.akimbo?'Paar':'Einzel')+(teile.length?' · '+teile.join(' · '):'')
@@ -88,18 +92,26 @@ export function papierSchuss(s,a){
  b.serie.push({hand:a.hand,punkte:richtungen(a).map(ebene(p.yaw,p.pitch,12))})
  if(b.serie.length>90)b.serie.shift()
 }
-export function vergleich(c,s,w,h){
+export function vergleich(c,s,w,h,mobile=false,links=false){
  const b=s.papier
  const items=b.vorher?[b.vorher,b]:[b]
  const hoch=w/h<.85
- const side=Math.floor(Math.min(323,h*(hoch?.31:.48),w*(hoch?.65:.39)))
+ // In der schmalen Ansicht bleibt Platz für die beiden Lehntasten,
+ // die Zahlen oben und den rechten Daumen. Gespiegelt gilt derselbe Rand.
+ const doppelt=mobile&&items.length===2
+ const platz=!doppelt?Infinity:hoch?Math.max(130,(h-263)/2):Math.max(116,(w-286)/2)
+ const side=Math.floor(Math.min(323,h*(hoch?.31:.48),w*(hoch?.65:.39),platz))
+ const rand=hoch?(w-side)/2:w/2-side-6
+ const versatz=!doppelt?0:hoch?Math.min(Math.max(0,106-rand),rand-7):Math.min(0,rand-166)
+ const mitte=w/2+(links?-versatz:versatz)
+ const hoehe=doppelt&&hoch?Math.min(h*.445,h-193-side):h*.445
  let limit=.32
  for(const blatt of items)for(const gruppe of blatt.serie)for(const p of gruppe.punkte)limit=Math.max(limit,Math.abs(p.x),Math.abs(p.y))
  const cm=Math.ceil(limit*10)*10,scale=side*.355*100/cm
  const dy=hoch?side*.5+6:0,dx=hoch?0:side*.5+6
  items.forEach((q,i)=>{
   const d=items.length===1?0:i*2-1
-  c.save();c.translate(w/2+dx*d,h*.445+dy*d);c.scale(side/300,side/300)
+  c.save();c.translate(mitte+dx*d,hoehe+dy*d);c.scale(side/300,side/300)
   const rot='#b42d21',schwarz='#171c1b'
   c.fillStyle='#0b0e11b8';c.fillRect(-146,-144,300,300)
   c.fillStyle='#f3ecd9';c.fillRect(-150,-150,300,300)

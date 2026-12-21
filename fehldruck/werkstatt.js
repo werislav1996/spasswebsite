@@ -5,6 +5,7 @@ import {makeGun,profilwert,applyDefault} from './weapons.js'
 import {schussbild} from './streuung.js'
 import {benchModel} from './arms.js'
 import {plateLight} from './arms-mesh.js'
+import {loadTypes,loadName,effectOf} from './munition.js'
 import {GUNS,VARIANTS,weaponSpec,variantFor,loads,takesLoad,cartridge,usesMagazine} from './weapons.js'
 import {profiles,saveProfiles} from './werkstatt-profil.js'
 import {freigegeben,preferred,variants} from './progress.js'
@@ -49,7 +50,7 @@ function printStats(id,spec,g){
   const probe={t:10,p:{yaw:0,pitch:0,speed:0,ground:true},w:{slots:[gun],slot:0,aim:0,last:-10}}
   return Math.tan(schussbild(probe,gun,werte).kreis.radius)*1200
  }
- const melee=id==='bar'||id==='baton',base=GUNS[id]
+ const melee=id==='bar',base=GUNS[id]
  const value=n=>String(round(n)).replace('.',',')
  const damage=n=>base.pellets===1?value(n):base.pellets+' × '+value(n)
  const action=id==='flare'?stat('Leuchtzeit',n=>value(n)+' s',7.25,7.25):stat('Schaden',damage,base.damage,spec.damage)
@@ -194,23 +195,24 @@ export function attachBench(onclose){
   variant.value=p.variant??'auto'
   variant.parentElement.hidden=!count
   load.parentElement.hidden=!takesLoad(id)
-  load.replaceChildren(new Option('Vorgabe · '+loads[book.load][0],'auto'))
-  for(const [key,[name]] of Object.entries(loads))load.add(new Option(name,key))
+  const options=loadTypes(id,active)
+  load.replaceChildren()
+  if(active!=='prisma')load.add(new Option('Vorgabe · '+loadName(id,options.includes(book.load)?book.load:options[0]),'auto'))
+  for(const key of options)load.add(new Option(loadName(id,key)+(active==='prisma'?' · fest':''),key))
   load.value=active==='prisma'?'hard':profilwert(w,g,'load')||'auto'
   load.disabled=active==='prisma'
-  const close=id==='bar'||id==='baton'
+  const close=id==='bar'
   const gripHelp=griff==='weight'?(close?'Mehr Schaden, kürzere Reichweite.':'Ruhigerer Lauf, langsamer im Anschlag.'):
    griff==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
-  el('Note').textContent=[griff==='rubber'?'Gedämpfter Rücklauf, etwas langsamer im Anschlag.':gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?loads[cartridge(w,g)][1]:''].filter(Boolean).join(' ')
+  el('Note').textContent=[griff==='rubber'?'Gedämpfter Rücklauf, etwas langsamer im Anschlag.':gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?effectOf(id,cartridge(w,g)):''].filter(Boolean).join(' ')
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
   el('Action').textContent=GUNS[id].hint
   el('Handling').textContent=usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
    ({flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
-    baton:spec.cap+' Zellen. Die Kontrollleuchten zeigen die Restladung.',
-    air:spec.cap+' Stösse pro Flasche. Der Zeiger zeigt den Restdruck.',
+    fern:'Nach dem Auswurf schliesst die Hand den Verschluss. B wechselt zwischen 5× und 10×.',
+    flamer:spec.cap+' Einheiten. B verbreitert die Front bei doppeltem Verbrauch.',
     bar:'Der schwere Schlag reicht weiter und braucht mehr Zeit zum Ausholen.',
     bow:'Nach jedem Schuss spannt die Stützhand die Sehne.',
-    paint:spec.cap+' Farbkapseln sitzen im ausschwenkbaren Kapselrad.',
     nail:'Ein verstärkter Schuss verbraucht zwei Nägel.',
     pump:'Du kannst das Befüllen mit einem Schuss unterbrechen.',
     lever:'Beim Laden kannst du nach der ersten Patrone wieder schiessen.',
@@ -233,6 +235,7 @@ export function attachBench(onclose){
   if(key==='variant'&&select.value!=='auto'&&select.value&&!freigegeben(select.value)){refresh();return}
   if(id==='pistol'&&mods.dual&&key!=='variant')delete mods.dual[key]
   if(select.value==='auto'||select.value==='factory')delete p[key];else p[key]=select.value
+  if(key==='variant'&&variantFor({mods,variant:preferred().variant},{id})==='prisma')delete p.load
   if(p.config){
    const v=variantFor({mods,variant:preferred().variant},{id})
    if(id==='rifle'&&v!=='prisma')p.config.extra='none'

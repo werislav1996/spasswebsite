@@ -4,7 +4,8 @@ import {solids} from './layout.js'
 import {allEditions} from './extras.js'
 import {config,validConfig,migrateConfig} from './ausruestung.js'
 import {FOKUS} from './fokus.js'
-import {GUNS,VARIANTS,takesLoad} from './weapons.js'
+import {validLoad,loadedSpec} from './weapons.js'
+import {validEffects} from './wirkung.js'
 
 const profile=(speed,gravity,lift,maxRange,maxDamage)=>Object.freeze({speed,gravity,lift,maxRange,maxDamage})
 export const flightProfiles=Object.freeze({
@@ -12,13 +13,13 @@ export const flightProfiles=Object.freeze({
  nail:profile(69,6.9,.45,38,97),
  rivet:profile(45,8.1,.84,56,157),
  flare:profile(26,4.2,.51,38,28),
- paint:profile(32,4.4,.44,42,34),
- air:profile(26,5,.28,12,9),
  taser:profile(34,1.7,.09,11,0),
  gl:profile(24,12,1.43,65,135),
  sechser:profile(24,12,1.43,65,135),
  rocket:profile(56,.51,.06,110,190)
 })
+const heavyBolt=profile(35,8.5,.59,90,140)
+export const flightProfile=(id,load)=>id==='bow'&&load==='explosive'?heavyBolt:flightProfiles[id]
 export const flightItem=id=>typeof id==='string'&&Object.hasOwn(flightProfiles,id)
 const envelopes=new Map()
 // Die ursprüngliche Grenze von 95 m schnitt den erweiterten Kai, den
@@ -51,20 +52,21 @@ const bool=x=>typeof x==='boolean'
 const axis=n=>point(n)&&[n.x,n.y,n.z].every(a=>[0,1,-1].includes(a))&&size(n)===1
 
 export function launchBolt(s,a,origin,target){
- const {speed,lift}=flightProfiles[a.id]
+ const {speed,lift}=flightProfile(a.id,a.load)
  const len=distance(origin,target)
  if(!(len>1e-7))return false
  const v={x:(target.x-origin.x)/len,y:(target.y-origin.y)/len,z:(target.z-origin.z)/len}
  const {x,y,z}=origin
  s.projectiles.push({item:a.id,x,y,z,origin:{x,y,z},vx:v.x*speed,vy:v.y*speed+lift,vz:v.z*speed,
    born:s.t,age:0,damage:a.damage,owner:'player',alt:!!a.alt,range:a.range,
-   flight:1,hand:a.hand||'R',direction:v,setup:config(a),variant:a.variant??null,load:a.load??'normal'})
+   flight:1,serial:a.serial??0,hand:a.hand||'R',direction:v,setup:config(a),variant:a.variant??null,load:a.load??'normal'})
  return true
 }
 function intact(s,q){
- const id=q.item,p=flightProfiles[id]
+ const id=q.item,p=flightProfile(id,q.load)
  if(q.owner!=null&&q.owner!=='player'||id!=='bow'&&q.owner!=='player')return false
- if(!inside(q.damage,0,1000)||id!=='taser'&&!q.damage||id==='taser'&&q.damage!==0)return false
+ const status=q.load==='gas'||q.load==='flash'
+ if(!inside(q.damage,0,1000)||id!=='taser'&&!status&&!q.damage||id==='taser'&&q.damage!==0)return false
  if(q.range!=null&&!inside(q.range,1e-9,120))return false
  if(q.origin!=null&&(!point(q.origin)||!inMap(s,q.origin)))return false
  if(['alt','glass','through'].some(k=>q[k]!=null&&!bool(q[k])))return false
@@ -78,9 +80,9 @@ function intact(s,q){
  if(id!=='bow'&&(!q.origin||q.range==null||!bool(q.alt)))return false
  // Alte Pfeile konnten ausserdem ohne Besitzer, Startpunkt und Restweg
  // unterwegs sein. Keine nachträgliche Gutschrift für unbekannte Herkunft.
- if(q.flight===undefined)return old.has(id)&&q.setup==null&&q.direction==null&&(q.age==null||inside(q.age,0,4))
+ if(q.flight===undefined)return old.has(id)&&q.setup==null&&q.direction==null&&(q.load==null||q.load==='normal')&&(q.age==null||inside(q.age,0,4))
  if(q.flight!==1||q.owner!=='player'||!q.origin||!q.range||!bool(q.alt)||q.hand!=='R'||
-    q.load!=='normal'||!validConfig({id},q.variant,q.setup)||!point(q.direction)||
+    !validConfig({id},q.variant,q.setup)||!validLoad(id,q.variant,q.load)||!point(q.direction)||
     Math.abs(size(q.direction)-1)>1e-6||!validClock(s,q,4))return false
  const d=q.direction,age=q.age
  // Ein Schuss darf im selben Schritt wie sein Entstehen schon bewegt
@@ -90,9 +92,10 @@ function intact(s,q){
     Math.abs(q.vy-(d.y*p.speed+p.lift-age*p.gravity))>p.gravity/60+.001||
     distance(q.origin,q)>span*(p.speed+p.lift+p.gravity*span/2)+.08)return false
  if(q.range>p.maxRange+.001||q.damage>p.maxDamage)return false
- if(!old.has(id)){
-  if(q.alt&&id!=='paint'&&id!=='flare')return false
-  if(q.damage!==(id==='paint'&&q.alt?21:p.maxDamage))return false
+ if(!old.has(id)||id==='bow'&&q.load!=='normal'){
+  if(q.alt&&id!=='flare'&&id!=='bow')return false
+  const spec=loadedSpec(id,q.variant,q.load)
+  if(q.damage!==spec.damage||q.range>spec.range+.001||q.glass)return false
  }
  // Seitlicher Versatz ist auch nach einem Durchschuss unzulässig.
  const dx=q.x-q.origin.x,dz=q.z-q.origin.z
@@ -101,10 +104,11 @@ function intact(s,q){
 }
 // Übernahme nur auf der eingelesenen Kopie und vor der normalen Prüfung.
 // Pfeile der ältesten Ausgabe können weder Ursprung noch Besitzer belegen.
-export function migrateFlights(s){
+export function migrateFlights(s,version){
  if(!Array.isArray(s.projectiles))return false
+ s.projectiles=s.projectiles.filter(q=>!['paint','air','baton'].includes(q?.item))
  for(const q of s.projectiles){
-  if(!q||!flightItem(q.item)||q.flight!==1)continue
+  if(!q||!flightItem(q.item)||q.flight!==1||version===3)continue
   if(q.age==null)q.age=Math.max(0,s.t-q.born)
   if(!validConfig({id:q.item},q.variant,q.setup)){
    const c=migrateConfig(q.item,q.variant,q.setup)
@@ -123,7 +127,7 @@ function validClock(s,q,max){
 }
 export const bulletSpeed=120
 export const instant=new Set(['pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
- 'lmg','rifle','m82','lever','double','pump','rotation','shield'])
+ 'lmg','rifle','fern','m82','lever','double','pump','rotation','shield'])
 const service=new Set(['pistol','mp','compact','carbine','revolver','lever','lmg','rifle','pump','double'])
 const position=({x,y,z})=>({x,y,z})
 // Eine Patrone belegt genau einen Platz in der Simulation. Schrotkörner
@@ -135,14 +139,14 @@ export function launchSalvo(s,a,vectors,guard){
  const q={flight:2,item:a.id,origin,born:s.t,age:0,range:a.range,damage:a.damage,
   owner:guard?'guard':'player',hand:a.hand||'R',rays}
  if(guard)Object.assign(q,{shooter:guard.id,boss:guard.kind==='boss',passed:false})
- else Object.assign(q,{alt:!!a.alt,setup:config(a.variant==='kurier'?{...a,silencer:false}:a),variant:a.variant??null,load:a.load||'normal',
+ else Object.assign(q,{serial:a.serial??0,alt:!!a.alt,setup:config(a.variant==='kurier'?{...a,silencer:false}:a),variant:a.variant??null,load:a.load||'normal',
   silent:!!a.silent,ruhig:!!a.ruhig})
  s.projectiles.push(q)
  return q
 }
 function validSalvo(s,q){
- if(!point(q.origin)||!inMap(s,q.origin)||!finite(q.born)||!validClock(s,q,145/bulletSpeed)||
-    !inside(q.range,.001,145)||q.age*bulletSpeed>=q.range+.001||
+ if(!point(q.origin)||!inMap(s,q.origin)||!finite(q.born)||!validClock(s,q,152/bulletSpeed)||
+    !inside(q.range,.001,152)||q.age*bulletSpeed>=q.range+.001||
     !Array.isArray(q.rays)||!q.rays.length||!instant.has(q.item))return false
  const id=q.item,guard=q.owner==='guard'
  let count
@@ -154,21 +158,21 @@ function validSalvo(s,q){
  }else{
   if(q.owner!=='player'||q.shooter!=null||!validConfig({id},q.variant,q.setup)||
      !bool(q.alt)||!bool(q.silent)||!bool(q.ruhig)||!['R','L'].includes(q.hand)||
-     q.hand==='L'&&!q.setup.akimbo||!['normal','hard','soft'].includes(q.load)||
-     q.load!=='normal'&&!takesLoad(id))return false
-  const spec=VARIANTS[q.variant]||GUNS[id],soft=q.load==='soft'
-  if(!spec||q.range>spec.range*(soft?.78:1)+.001||q.damage!==(soft?Math.ceil(spec.damage*.71):spec.damage))return false
+     q.hand==='L'&&!q.setup.akimbo||!validLoad(id,q.variant,q.load))return false
+  const spec=loadedSpec(id,q.variant,q.load)
+  if(!spec||q.range>spec.range+.001||q.damage!==spec.damage)return false
   count=spec.pellets*(id==='double'&&q.alt?2:1)
  }
+ const penetrates=q.load==='hard'||q.load==='normal'&&['rifle','fern','lever','m82'].includes(id)
  let prior=-1
  return q.rays.length<=count&&q.rays.every(r=>{
   if(!point(r)||!inMap(s,r)||!point(r.direction)||Math.abs(size(r.direction)-1)>1e-6||
     !Number.isInteger(r.index)||r.index<=prior||r.index>=count||!inside(r.damage,1,q.damage))return false
   prior=r.index
-  if(r.through!==undefined&&(guard||r.through!==true||!takesLoad(id))||!r.through&&r.damage!==q.damage)return false
+  if(r.through!==undefined&&(guard||r.through!==true||!penetrates)||!r.through&&r.damage!==q.damage)return false
   if(r.sheet!=null){
    const a=r.sheet
-   if(guard||r.through||!takesLoad(id)||!point(a.exit)||!axis(a.normal)||!bool(a.mark)||
+   if(guard||r.through||!penetrates||!point(a.exit)||!axis(a.normal)||!bool(a.mark)||
       !['paper','wood'].includes(a.mat)||!inside(a.left,.000001,1.125)||
       !inside(a.damage,1,r.damage)||!inside(a.range,0,q.range))return false
    for(const k of ['x','y','z'])if(Math.abs(a.exit[k]-r[k]-r.direction[k]*(a.left-.004))>.001)return false
@@ -180,12 +184,13 @@ function validSalvo(s,q){
 // Maximal ein Wurfbestand von 24, dazu Schüsse aus zwei Händen bei
 // kürzestem MP-Intervall und je ein voller Fünferstoss pro Wachposten.
 // Die Grenzen betreffen Sicherungen, niemals den Effektspeicher.
-const playerLimit=2*Math.ceil(145/bulletSpeed/.045)
+const playerLimit=2*Math.ceil(152/bulletSpeed/.045)
 export function validProjectiles(s,xyz){
- if(!Array.isArray(s.enemies)||!Array.isArray(s.projectiles)||s.projectiles.length>24+playerLimit+6*s.enemies.length)return false
+ if(!Array.isArray(s.enemies)||!validEffects(s,inMap,validLoad)||!Array.isArray(s.projectiles)||s.projectiles.length>24+playerLimit+6*s.enemies.length)return false
  const guards=new Map()
  let thrownCount=0,own=0
  return s.projectiles.every(q=>{
+  if(q?.serial!==undefined&&(!Number.isSafeInteger(q.serial)||q.serial<0))return false
   if(q?.flight===2){
    if(!validSalvo(s,q))return false
    if(q.owner==='player')return ++own<=playerLimit
@@ -195,7 +200,7 @@ export function validProjectiles(s,xyz){
   }
   if(!point(q)||![q.vx,q.vy,q.vz,q.born].every(finite)||q.born>s.t+.001)return false
   if(flightItem(q.item)){
-   const p=flightProfiles[q.item]
+   const p=flightProfile(q.item,q.load)
    const maximum=q.flight?p.speed+p.lift+p.gravity*(q.age+.018):120
    return ++own<=playerLimit&&size({x:q.vx,y:q.vy,z:q.vz})<=maximum+.001&&inMap(s,q)&&intact(s,q)
   }

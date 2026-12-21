@@ -2,7 +2,7 @@
 
 [Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
 
-Die 3D-Werkstatt führt **30 Grundmodelle**. Der Schiessstand hat **31 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
+Die 3D-Werkstatt führt **29 Grundmodelle**. Der Schiessstand hat **30 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
 
 ## So liest du die Tabellen
 
@@ -19,7 +19,7 @@ Die 3D-Werkstatt führt **30 Grundmodelle**. Der Schiessstand hat **31 Einträge
 | Korrex 9 (`pistol`) | 12 → 17 | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | B schraubt den Dämpfer an oder ab. Laser | Startwaffe im Druckhaus |
 | Doppel-Korrex (`dual`) | 12 → 17 je Hand | 3 | Paar | Gummiert | Wie Korrex, im Paar inaktiv | Gemeinsame Reserve, abwechselnde Schüsse. Im Archiv unter Korrex 9 → Führung | Direkteinstieg im Schiessstand. In der Loge D1 (7/56) liegt ein Reservemagazin mit 12 Patronen |
 | Kleingedrucktes (`compact`) | 9 → 12 | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | Einzel- oder Doppelschuss, Laser und Dämpfer | D1 (9/48), Hochhaus (10/24) |
-| Setzer .44 (`revolver`) | 6 Kammern | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | B spannt den Hahn. Schnelllader, Laser | D3 (73/15) beim Stromschalter |
+| Setzer .44 (`revolver`) | 6 Kammern | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | B spannt den Hahn. Schnelllader, Laser und Dämpfer | D3 (73/15) beim Stromschalter |
 | Desert Eagle (`eagle`) | 7 → 9 | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | Halbautomatisch, kräftiger Hochschlag, Laser. Für die Bilanz zählen sechs beruhigte Einzeltreffer | Banktresor (38,52/79,37), gesicherter Personalbereich |
 | Distanz-Taser (`taser`) | 1 Kartusche | 3 | Nein | Gummiert | Offen, Doppelpunkt | Zwei Kontakte und Drähte, bis 11 m. Ersatzkartuschenhalter für schnelleres Laden | Seehotel (14/7), Sicherheitsbüro |
 
@@ -28,7 +28,7 @@ Die 3D-Werkstatt führt **30 Grundmodelle**. Der Schiessstand hat **31 Einträge
 | Modell im Spiel | Kapazität | Platz | Akimbo | Zusätzliche Griffe und Auflagen | Visier | Funktion und Zubehör | Fundort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Lettern 36 (`mp`) | 30 → 40 | 1–3 | Ja | Gummiert, senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer, Dreiersalve, Laser, Dämpfer | D2 (18/28) an der Munitionskiste |
-| MP5 (`mp5`) | 30 → 40 | 1–3 | Ja | Gummiert, senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer, Dreiersalve, Einzel, Laser, Dämpfer | Hochhaus (47/52), Sicherheit |
+| MP5 (`mp5`) | 30 → 40 | 1–3 | Ja | Gummiert, senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer, Dreiersalve, Einzel, Laser, Dämpfer | Hochhaus (47/52), Sicherheit. Auch D3 (74/28) und Tresor (42/79) |
 | Mini-Uzi (`uzi`) | 32 → 40 | 1–3 | Ja | Gummiert, senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer, Einzel, Laser, Dämpfer | Tramdepot (11/72), Werksschutz |
 | Spalte 5 (`carbine`) | 20 → 30 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo, Prisma 4× | Einzel, Dauerfeuer, Laser, Dämpfer | D2 (49/19) auf dem Steg |
 | SG 550 (`sg550`) | 20 → 30 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo, Prisma 4× | Dauerfeuer, Dreiersalve, Einzel, Laser, Dämpfer | Rechenzentrum (11/46), Wagen an der Wachstation |
@@ -40,17 +40,18 @@ Die 3D-Werkstatt führt **30 Grundmodelle**. Der Schiessstand hat **31 Einträge
 
 | Modell im Spiel | Kapazität | Platz | Akimbo | Zusätzliche Griffe und Auflagen | Visier | Funktion und Zubehör | Fundort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Randnotiz (`rifle`) | 5 → 8 | 1–2 | Nein | Schaftauflage, leichter Schaft, Zweibein | Offen, Rotpunkt, Prisma 4×, Glas 2,4/4,8× | Repetieren nach jedem Schuss. B wechselt den Zoom am Glas | D3 (66/14) im Obergeschoss |
-| Barrett M82 (`m82`) | 5 → 10 | 1–2 | Nein | Schulterpolster, Zweibein | Offen, Prisma 4×, Glas 4/8× | Schwerer Halbautomat. B wechselt den Zoom am Glas | Güterhafen (54/42), erhöhter Posten beim Portalkran |
+| Randnotiz (`rifle`) | 5 → 8 | 1–2 | Nein | Schaftauflage, leichter Schaft, Zweibein | Offen, Rotpunkt, Prisma 4×, Glas 2,4/4,8× | Schalldämpfer. Repetieren nach jedem Schuss. B wechselt den Zoom am Glas | D3 (66/14) im Obergeschoss |
+| Fernsatz (`fern`) | 5 → 7 | 1–2 | Nein | Schaftauflage, Zweibein | Offen, Prisma 4×, Glas 5/10× | B schaltet am Glas um. Dämpfer. Langer Verschlusshub | D3 (77/5), oberer Posten. Seehotel (38/47) |
+| Barrett M82 (`m82`) | 5 → 10 | 1–2 | Nein | Schulterpolster, Zweibein | Offen, Prisma 4×, Glas 4/8× | Schwerer Halbautomat. Dämpfer. B wechselt den Zoom am Glas | Güterhafen (54/42), erhöhter Posten beim Portalkran |
 | Falke (`bow`) | 1 Bolzen | 1–2 | Nein | Schaftauflage | Offen, Rotpunkt, Glas 1,85/3,3× | B wechselt den Zoom am Glas. Leichter Köcher, Bolzen aus Holz bergen | D2 (30/28) beim Haken |
 
 ## Flinten und Werfer
 
 | Modell im Spiel | Kapazität | Platz | Akimbo | Zusätzliche Griffe und Auflagen | Visier | Funktion und Zubehör | Fundort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Walze 12 (`pump`) | 5 → 7 im Rohr | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt, Holo | Enge Schrotladung, Vorderschaft, Laser. B stösst zurück. Einzeln nachfüllbar | D4 (78/41) beim Übergang |
+| Walze 12 (`pump`) | 5 → 7 im Rohr | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt, Holo | Enge Schrotladung, Vorderschaft, Laser und Dämpfer. B stösst zurück. Einzeln nachfüllbar | D4 (78/41) beim Übergang |
 | Schlussstrich (`double`) | 2 Läufe | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt | Ein oder beide Läufe. Patronenhalter verkürzt das Nachladen | D4 (90/41) |
-| Rotationsdruck (`rotation`) | Trommel 12 → 20, Kasten 8 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer oder Einzel, Laser. Die Trommel wird komplett gewechselt | Industriehafen (16,27/65,23), Ausrüstungsnische vor der Möwe |
+| Rotationsdruck (`rotation`) | Trommel 12 → 20, Kasten 8 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer oder Einzel, Laser und Dämpfer. Die Trommel wird komplett gewechselt | Industriehafen (16,27/65,23), Ausrüstungsnische vor der Möwe |
 | Granatwerfer (`gl`) | 1 | 1–2 | Nein | Leichtgriff, Schulterpolster | Offen, Klappvisier, Rotpunkt | Kipplauf und Bogenflug, kurzer Wechsel zum Einzellader | Tramdepot (61/81), Kiste am offenen Abschnitt |
 | Sechserdruck (`sechser`) | 6 Kammern | 1–2 | Nein | Schulterpolster | Offen, Klappvisier | Ein Geschoss pro Abzug. Jede eingesetzte Ladung zählt einzeln, auch bei Abbruch | Güterhafen (22,64/50,78), bewachter Frachtumschlag |
 | Raketenwerfer (`rocket`) | 1 | 1–2 | Nein | Leichtgriff, Schulterpolster | Offen, Klappvisier, Rotpunkt | Schwerer Schulteranschlag und schneller Flug bis zum Kontakt | Industriehafen (24/46), Wagen |
@@ -62,11 +63,9 @@ Granatwerfer, Sechserdruck und Raketenwerfer haben eigene Reserven. Normale Muni
 
 | Modell im Spiel | Kapazität | Platz | Akimbo | Zusätzliche Griffe und Auflagen | Visier | Funktion und Zubehör | Fundort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Hitzesatz (`flamer`) | Tank 80 → 120 | 1–2 | Nein | Senkrecht | Offen | B schaltet zwischen Strahl und Fächer um. Fächer verbraucht doppelt | D4 (70/59), Materiallager. Rechenzentrum (9/46), Transportwagen |
 | Locher (`nail`) | 15 → 22, kurz 10 | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt | Schnelle leise Nägel oder verstärkter Zweiersatz, Laser | D2 (53/12), Posttunnel (24/64) |
 | Nietwerk (`rivet`) | 4 → 6 | 1–2 | Nein | Schwerer Stützgriff | Offen, Rotpunkt | Einzelbolzen oder starker Zweiersatz, Durchgriff durch dünnes Material | D2 (55/12), Güterzug 40 (1/154) |
-| Blinddruck (`paint`) | 6 → 9, leicht 4 | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt | Markieren oder Sprühkapsel | D3 (74/28), Banktresor (42/79) |
-| Windstoss (`air`) | 5 → 7, leicht 3 | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt | Weiches Fluggeschoss oder kurzer Luftimpuls. Manometer zeigt den Vorrat | D4 (70/59), Rechenzentrum (9/46) |
-| Kurzschluss (`baton`) | 4 → 6 Zellen | 1–2 | Nein | Isolierter Griff, schweres Griffende | Freie Sicht | Kontaktstab, einfache oder doppelte Entladung | D3 (77/5), Seehotel (38/47) |
 | Schlagzeile (`bar`) | Keine Munition | 1–2 | Nein | Leichtgriff, schweres Griffende | Freie Sicht | Querhieb oder schwerer Schlag von oben | D1 (21/60), Tramdepot (6/72) |
 | Deckblatt (`shield`) | 10 | 1–2 | Nein | Verstärkter Schildgriff | Offen, Rotpunkt | B hebt oder senkt den Schild. Alternativ zum Griff gibt es ein breiteres Fenster mit grösserer Trefferfläche | D3 (96/24), Industriehafen (15/65) |
 
@@ -84,6 +83,29 @@ Die Namen unter **Im Einsatz** erscheinen am Exemplar und im Variantenmenü. Im 
 | Prisma 7 (`prisma`) | Versteck «Prisma» | Druckhaus (8/1) | 5 → 8 | Randnotiz mit schwerem Verschluss und fester Hartkernladung. Offen, Rotpunkt, Prisma 4× oder Glas 3/6× mit wahlweise feinem Absehen |
 
 Die **Prisma 7** bleibt auch ohne Glas eine eigene Variante. Die feste **Prisma-Optik 4×** ist ein austauschbares Visier für mehrere Modelle. Bei der präzisen Korrex, bei Sturm und beim Kurier blockiert das eingebaute Teil einen zusätzlichen Schalldämpfer.
+
+## Ladungen und Schalldämpfer
+
+Öffne mit **U** die Materialausgabe. Bei **Munition** steht die aktuell geladene Sorte links vom Pfeil und die gewählte nächste Ladung rechts davon. Die Zahl unter der Sorte ist der Vorrat ausserhalb der Waffe. **Übernehmen** beginnt den Handgriff. **Esc** verwirft die Vorschau. Mit **R** lädst du die gewählte Sorte weiter. Auf Touch funktioniert die Auswahl über **⇄ → Umbauen**, am Gamepad über langes Drücken nach oben, Steuerkreuz und **A**. Die 3D-Werkstatt legt die Ausgangsausrüstung künftiger Partien fest.
+
+| Waffe | Ladungen | Schalldämpfer |
+| --- | --- | --- |
+| Korrex 9, Doppel-Korrex, Kleingedrucktes, Lettern 36, Kurzlauf, MP5, Mini-Uzi, Spalte 5, SG 550 | Standard, Hartkern, Leuchtspur | Ja, auch im Paar |
+| Präzisions-Korrex, Sturm | Standard, Hartkern, Leuchtspur | Feste Mündungsbremse oder Kompensator |
+| Kurier 17 | Standard, Hartkern, Leuchtspur | Integriert |
+| Nachtrag, Dauerauftrag, Deckblatt | Standard, Hartkern, Leuchtspur | Nein |
+| Setzer .44, AKM, Randnotiz | Standard, Hartkern, Leuchtspur, Brand | Ja, beim Setzer auch im Paar |
+| Desert Eagle | Standard, Hartkern, Leuchtspur, Brand | Nein |
+| Prisma 7 | Hartkern fest | Ja |
+| Fernsatz | Standard, Hartkern, Brand | Ja |
+| Barrett M82 | Standard, Hartkern, Brand, Explosiv | Ja |
+| Falke, Schnellzug | Standardbolzen, Explosivbolzen, Brandbolzen | Nein |
+| Walze 12, Rotationsdruck | Schrot, Slug, Dragon’s Breath | Ja |
+| Schlussstrich | Schrot, Slug, Dragon’s Breath | Nein |
+| Granatwerfer, Sechserdruck | Spreng, Blend, Gas | Nein |
+| Hitzesatz, Leuchtfeuer, Raketenwerfer, Distanz-Taser, Locher, Nietwerk, Schlagzeile | Modellgebundene Funktion, keine Sortenwahl | Nein |
+
+Für die Vorräte und die Schusswerte gelten [munition.js](munition.js) und [weapons.js](weapons.js). Die mechanischen Teile und festen Mündungen prüft [ausruestung.js](ausruestung.js). [Tests der Munition](tests/munition.mjs) vergleichen die Montage, das tatsächlich eingelegte Geschoss, den Vorrat und den gespeicherten Zustand. [Wirkung im Raum](WIRKUNG.md) erklärt Deckung, Nachbrand und Sicht.
 
 ## Daten und Prüfungen
 

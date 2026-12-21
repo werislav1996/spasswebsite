@@ -1,5 +1,6 @@
 // Die Reserve gehört zum Spielstand. Uhr, Eingabepuffer und Anzeige gehören
 // ausschliesslich zum laufenden Versuch und werden nie mitgeladen.
+import {gefecht,wachbetrieb} from './trainingsart.js'
 export const FOKUS=Object.freeze({max:200,cost:100,kill:25,head:50,duration:3,rate:.4,enemy:.4,player:.85,flight:1,aim:1,creditTime:.78})
 const runtime=new WeakMap()
 function clock(s){
@@ -24,10 +25,10 @@ export const focusGain=s=>{
  const q=runtime.get(s)
  return q&&(s.uiTime??s.t)<q.until?q.gain:0
 }
-export const focusAllowed=s=>!s.practice&&!s.duel&&!s.drill&&!s.rules?.includes('tempo')
+export const focusAllowed=s=>wachbetrieb(s)&&!s.duel&&!s.drill&&!s.rules?.includes('tempo')
 export function focusReady(s){
  return s.mode==='play'&&s.p.hp>0&&focusAllowed(s)&&!s.transit&&s.pose?.id!=='plate'&&
-  (s.op||s.t>=1.88)&&!(s.op==='tower'&&s.flags.lift&&s.t<=s.openAt)
+  (gefecht(s)||s.op||s.t>=1.88)&&!(s.op==='tower'&&s.flags.lift&&s.t<=s.openAt)
 }
 export function creditKill(s,head){
  if(!focusAllowed(s))return
@@ -46,6 +47,7 @@ export function discardInput(s){const q=runtime.get(s);if(q){q.input=null}}
 const impulses=['pressed','grenade','melee','use','slot','wheel','order','cancel','alt','cycleFocus','reload','inspect']
 export function worldInput(s,i,dt,emit){
  const q=clock(s)
+ if(i.inputLocked||i.blocked)q.input=null
  if(q.left&&(!focusReady(s)||i.focusEnabled===false))q.left=0
  const edge=i.slowPress||i.slow&&!q.held
  q.held=!!i.slow
@@ -62,7 +64,7 @@ export function worldInput(s,i,dt,emit){
   q.left-=dt
   if(q.left<1e-8)q.left=0
   if(q.fraction<1-1e-8){
-   for(const key of impulses)if(i[key]||key==='slot'&&i[key]!==undefined)(q.input??={})[key]=i[key]
+   if(!i.inputLocked&&!i.blocked)for(const key of impulses)if(i[key]||key==='slot'&&i[key]!==undefined)(q.input??={})[key]=i[key]
    return null
   }
   q.fraction=Math.max(0,q.fraction-1)

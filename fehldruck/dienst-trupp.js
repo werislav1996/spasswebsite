@@ -1,3 +1,4 @@
+import {wachbetrieb} from './trainingsart.js'
 import {role,emptyHanded} from './dienst.js'
 import {callGuard} from './dienst-einsatz.js'
 import {detach,reserved} from './dienst-wege.js'
@@ -102,7 +103,7 @@ export function cancelTactic(s,e){
 }
 export function manoeuvre(s,e,dt,emit,order,position){
  const t=s.t,r=role(e,s),a=e.tactic
- if(s.duel||s.practice||e.kind==='boss'||e.wind||e.reload>t||e.withdrawUntil>t||e.ammo===0||emptyHanded(e)){
+ if(s.duel||!wachbetrieb(s)||e.kind==='boss'||e.wind||e.reload>t||e.withdrawUntil>t||e.ammo===0||emptyHanded(e)){
   if(a)cancelTactic(s,e)
   return false
  }

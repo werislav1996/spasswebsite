@@ -1,14 +1,20 @@
 # FEHLDRUCK · Klang der beiden Kampagnen und der fünf Sondereinsätze
 
-## Phase 7 und 8 · Druck, Distanz und Funk
+## Waffenklang und Mündungsgeräusch
 
-Der Audiokontext hält **668 Klänge**. Die 379 Aufnahmen in der Werkbank und 236 gesprochenen deutschen Zeilen kommen aus den beiden PCM-Dateien. General Ted steuert drei weitere Aufnahmen bei. Beim ersten Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 45 Puffer für die fünf neuen Waffen und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
+Der Audiokontext hält **759 Klänge**. Die Werkbank enthält 366 PCM-Aufnahmen, die Sprachbank 238 deutsche Zeilen. Dazu kommen drei Katzenlaute. Beim Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 27 Puffer für Leuchtfeuer, Nietwerk und Deckblatt, [arsenalklang.js](arsenalklang.js) weitere 120 und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
+
+**Fernsatz** hat einen langen, tiefen Nachhall. Der Verschluss meldet sich einzeln beim Anheben, Zurückziehen, Vorschieben und Schliessen. Bei **Hitzesatz** startet der Zündimpuls einmal pro Feuerstoss. Eine einzige Schleife trägt den Strahl. Beim Loslassen klingt das Ventil kurz aus. Pause und Neustart trennen die Schleife vom Audiobus. Die Wirkungstakte lösen keine weiteren Zündungen aus.
+
+Der fiktive Dämpfer des **Setzers** lässt die Trommel hörbar. **Rotationsdruck** und **M82** haben mit Dämpfer mehr Direktpegel und stärkeren Raumhall als die **MP5**. Die **Prisma 7** behält auch mit Dämpfer den metallischen Einsatz der Hartkernladung. Bei **Dragon’s Breath** klingt der Funkenfächer separat aus. Die Leuchtspur hat einen eigenen leiseren Klang ohne Dämpfer. Eine Explosion am Ziel bleibt eine separate, räumliche Quelle.
+
+## Druck, Distanz und Funk
 
 Eine nahe Explosion dämpft kurz die Höhen im Spielkanal. Stärke und Erholung hängen vom Abstand und den Hindernissen ab. Dialog und Menü bleiben verständlich. Geschlossene Tore dämpfen Pegel und Höhen. Die Ausrüstung klappert beim Sprint deutlicher als beim Gehen. In geduckter Haltung bleibt sie still. Die Werkstatt hat Metallboden, der Waschraum Fliesen, das Pausenzimmer Holz und das Büro einen mit Papier bedeckten Boden.
 
 Diana antwortet mit Blechbläsern, Lara mit gedämpften Saiten, Ted mit einem kurzen rhythmischen Motiv. Jeder der sechs Zwischengegner hat eine eigene Tonlage für seinen Befehl. In der [Zweiten Schicht](ZWEITE-SCHICHT.md) folgen sechs Partituren der jeweiligen Umgebung. Zugfahrt und Gewitter steuern auch, wann Schritte im Lärm untergehen. Die vier Schlussszenen der ersten Ausgabe haben je einen gesprochenen Nachtrag.
 
-Der Browserlauf in [audio.browser.py](tests/audio.browser.py) prüft beide Kanalbelegungen, die fünf neuen Zweitfunktionen, Gehäuse, Abstand zur Explosion und Begleitmotive. Für den Lautsprechertest auf iPhone und Android gilt [SPIELTEST.md](SPIELTEST.md).
+Der Browserlauf in [audio.browser.py](tests/audio.browser.py) prüft beide Kanalbelegungen, die Dämpfer, die Abschaltung des Hitzesatzes, Gehäuse, Abstand zur Explosion und Begleitmotive. Für den Lautsprechertest auf iPhone und Android gilt [SPIELTEST.md](SPIELTEST.md).
 
 ## Phase 6 · Raumklang, Atem und Werksschutz
 
@@ -59,7 +65,7 @@ Nach dem Einweisen rastet der Rückwärtsgang ein. Zwischen 0,41 und 4,51 Sekund
 
 ## Waffen, Beute und Warnungen
 
-Jede der 15 ursprünglichen Waffen besitzt vier eigene Aufnahmen für den Abzug oder Schlag und eine gesonderte Gehäuseresonanz. Die Hand löst zuerst den mechanischen Kontakt aus. Danach folgen Rasten, Feder und Gehäuse mit zur Waffe passender Verzögerung. Links und rechts geführte Magazine bleiben im Panorama unterscheidbar. An der näheren Seitenwand erklingt die erste Reflexion stärker. Papier dämpft sie mehr als Holz oder Beton.
+Jede Waffe besitzt vier eigene Aufnahmen für den Abzug oder Schlag und eine gesonderte Gehäuseresonanz. Die Hand löst zuerst den mechanischen Kontakt aus. Danach folgen Rasten, Feder und Gehäuse mit zur Waffe passender Verzögerung. Links und rechts geführte Magazine bleiben im Panorama unterscheidbar. An der näheren Seitenwand erklingt die erste Reflexion stärker. Papier dämpft sie mehr als Holz oder Beton.
 
 | Waffe | Erkennbarer Klang |
 | --- | --- |
@@ -67,7 +73,6 @@ Jede der 15 ursprünglichen Waffen besitzt vier eigene Aufnahmen für den Abzug 
 | MG | Kurzer tiefer Rücklauf, loses Gurtglied und Rastpunkt. Im Dauerfeuer bewegt sich ein Glied pro Schuss. Beim Einlegen läuft der ganze Gurt durch die Führung. |
 | Unterhebel | Heller Anriss, Holzresonanz und eigener Hebelweg. Der schnelle Anschlag verkürzt die Abstände für Öffnen und Schliessen. |
 | Kompaktpistole | Sehr kurzer Knall und leichter, schnell zurückkehrender Schlitten. Die beiden Schüsse der zweiten Schussart kommen einzeln aus der Simulation. |
-| Farbwerfer | Hohler Druckbehälter und kleine Flüssigkeitsimpulse. Die Sprühkapsel zischt breiter. Der nasse Treffer entsteht separat an der getroffenen Stelle. |
 | Druckluftlocher | Kurzer Kolbenschlag und Abluft. Hochdruck betont den tieferen Anschlag. Aufsetzen und metallisches Nachklingen liegen am Trefferort. |
 | Brechstange | Luftzug beim Ausholen, Nachfedern im Griff und ein eigener harter Aufschlag bei Kontakt. Der schwere Schlag hat einen längeren Luftzug. |
 
@@ -136,8 +141,8 @@ Phase 6 ergänzt 45 Aufnahmen für Geräusche, Musik und Raumantworten, 34 gespr
 
 ## Herkunft
 
-- [presswerk.py](audio/presswerk.py) erzeugt sämtliche 379 eigenen Effekt- und Instrumentenaufnahmen einschliesslich Raumtexturen. [werk.wav](audio/werk.wav) enthält PCM mit 32 kHz, 16 Bit und einem Kanal. [werk.js](audio/werk.js) verzeichnet die Samplegrenzen. Das Skript verwendet NumPy, Hüllkurven, Resonanzmodelle, Tonhöhenverläufe, gefiltertes Rauschen und deterministische Varianten. Es benötigt kein Ausgangssample.
-- Zusätzlich zu den 15 ursprünglichen Waffen haben die gedämpfte Korrex, Doppelabzug, Sprühkapsel, Hochdruck und schwerer Stangenschlag je vier eigene Aufnahmen. Die Doppel-Korrex spielt die Schüsse versetzt. Die Sehne hat eine ausklingende harmonische Reihe, die Flinte mehrere gestaffelte Rauschbänder, das Gewehr eigene verzögerte Echos. Der Aufschlag des Bolzens entsteht beim Kontakt im Spiel. Trommel, Ladegriff, Repetieren und Hülsen werden getrennt ausgelöst. Ein leeres Magazin trifft nach 380 ms auf dem Boden auf. Bei einem taktischen Wechsel hört man den Stoff der Magazintasche. Das Rollenpaar der Schnellzug-Armbrust erklingt beim Spannen und beim Abschuss. Die Mündungsbremse des Sturmkarabiners bekommt zwei kurze, leicht versetzte Druckstösse.
+- [presswerk.py](audio/presswerk.py) erzeugt sämtliche 366 eigenen Effekt- und Instrumentenaufnahmen einschliesslich Raumtexturen. [werk.wav](audio/werk.wav) enthält PCM mit 32 kHz, 16 Bit und einem Kanal. [werk.js](audio/werk.js) verzeichnet die Samplegrenzen. Das Skript verwendet NumPy, Hüllkurven, Resonanzmodelle, Tonhöhenverläufe, gefiltertes Rauschen und deterministische Varianten. Es benötigt kein Ausgangssample.
+- Die gedämpfte Korrex, Doppelabzug, Hochdruck und schwerer Stangenschlag haben je vier eigene Aufnahmen. Die Doppel-Korrex spielt die Schüsse versetzt. Die Sehne hat eine ausklingende harmonische Reihe, die Flinte mehrere gestaffelte Rauschbänder, das Gewehr eigene verzögerte Echos. Der Aufschlag des Bolzens entsteht beim Kontakt im Spiel. Trommel, Ladegriff, Repetieren und Hülsen werden getrennt ausgelöst. Ein leeres Magazin trifft nach 380 ms auf dem Boden auf. Bei einem taktischen Wechsel hört man den Stoff der Magazintasche. Das Rollenpaar der Schnellzug-Armbrust erklingt beim Spannen und beim Abschuss. Die Mündungsbremse des Sturmkarabiners bekommt zwei kurze, leicht versetzte Druckstösse.
 - [stimmen.py](audio/stimmen.py) vertont die 238 gesprochenen deutschen Zeilen aus [dialogue.js](dialogue.js) lokal mit Piper 1.9.2. Mit `--ergaenzen` übernimmt es die bereits vorhandenen Aufnahmen bei unverändertem Wortlaut. [satz.wav](audio/satz.wav) enthält Mono-PCM mit 16 kHz, [stimmen.js](audio/stimmen.js) den Index nach Rolle und Wortlaut. Die Rollenstimmen beruhen auf den Modellen de_DE-thorsten-high und de_DE-kerstin-low. Ihre lokal geprüften Modellkarten nennen [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin) mit CC0. Diana und Lara haben unterschiedliche Geschwindigkeit, Lage und Filterung. Der Korrektor hat eine tiefe Maskenresonanz, die Wache einen schmalen Funkkanal. Es wurden keine Personenstimmen nachgeahmt. Die Modelle gehören nicht zur Auslieferung.
 - Ted verwendet die lokalen Ausschnitte mew, mrr und purr von Kerzoven aus [Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow), CC0 1.0, über [clips.js](../assets/audio/clips.js). Siehe [Credits](../assets/audio/CREDITS.txt). Die übrigen Sprach- und Effektclips dieser gemeinsamen Sammlung werden nicht abgespielt.
 
@@ -148,6 +153,7 @@ Die Regler für Gesamtpegel, Musik, Effekte und Dialog wirken auf getrennte Buss
 Vom Stammverzeichnis der Spielbibliothek aus ausführen. Die Browserprüfung benötigt Python, Playwright und lokal installiertes Chrome.
 
 ~~~powershell
+node fehldruck/tests/arsenalklang.mjs
 node fehldruck/tests/audio-bank.mjs
 node fehldruck/tests/audio-fenster.mjs
 node fehldruck/tests/revier.mjs
@@ -160,9 +166,11 @@ node fehldruck/tests/audio-bank.mjs --blind "$env:TEMP\fehldruck-hoerprobe.wav"
 
 Die Torprobe setzt reproduzierbare Standplätze und taktet die Simulation bildweise. Sie gibt die Aktionen über F oder die Touch-Taste in Chrome ein. Die Blickrichtungen lassen sich mit `--shots ORDNER` festhalten. Für die Beuteprobe liegen in einer Korrex elf Patronen, fünf passen noch in die Reserve. Die Prüfung verlangt dieselbe Teilübernahme bei automatischer und manueller Aufnahme und behält die gewählte MP.
 
-Die optionale Blindprobe schreibt 15 zufällig angeordnete Schüsse und Schläge mit jeweils zwei Sekunden Platz. Der Lösungsschlüssel steht in der gleichnamigen Datei mit angehängtem .txt. Bereits bestehende Dateien werden geschützt.
+Die optionale Blindprobe schreibt 14 zufällig angeordnete Schüsse und Schläge mit jeweils zwei Sekunden Platz. Der Lösungsschlüssel steht in der gleichnamigen Datei mit angehängtem .txt. Bereits bestehende Dateien werden geschützt.
 
-Am 21. Dezember 2026 hat `tests/audio.browser.py` in Chrome 159.0.8154.108 den Stereo- und Monolauf mit jeweils 670 Puffern und 238 Sprachzeilen abgeschlossen. Alle zehn Bedienstellen, die fünf Schlussklänge und die Liftfahrt wurden erfasst. Die Hafenprobe prüfte beide Tonereignisse beim tatsächlichen 120-Hz-Fall. Zwei frühere Durchläufe meldeten Timingabweichungen bei Raumreflexionen. Der separate Lauf bestand in Stereo und Mono. Die Tramprobe nimmt die Geschwindigkeit jetzt in kurzen Schritten vor dem Halt ab. `tests/zeitlupe.py` prüfte Waffenton und Animation, einschliesslich 290 Ladeabbrüchen. Beim Fokus senkt ein Tiefpass die Umgebung mit einer Zeitkonstante von 35 ms auf 1150 Hz und öffnet in 92 ms wieder auf 21 kHz. Sprache hat einen eigenen Signalweg. Die akustische Wirkung auf Telefonlautsprechern und die Latenz der Hardware wurden nicht gemessen.
+Am 21. Dezember 2026 hat `tests/audio.browser.py` in Chrome 159.0.8154.108 den Stereo- und Monolauf mit jeweils 759 Puffern und 238 Sprachzeilen abgeschlossen. Alle zehn Bedienstellen, die fünf Schlussklänge und die Liftfahrt wurden erfasst. Die Hafenprobe prüfte beide Tonereignisse beim tatsächlichen 120-Hz-Fall. Zwei frühere Durchläufe meldeten Timingabweichungen bei Raumreflexionen. Der separate Lauf bestand in Stereo und Mono. Die Tramprobe nimmt die Geschwindigkeit jetzt in kurzen Schritten vor dem Halt ab. `tests/zeitlupe.py` prüfte Waffenton und Animation, einschliesslich 442 Ladeabbrüchen. Beim Fokus senkt ein Tiefpass die Umgebung mit einer Zeitkonstante von 35 ms auf 1150 Hz und öffnet in 92 ms wieder auf 21 kHz. Sprache hat einen eigenen Signalweg. Die akustische Wirkung auf Telefonlautsprechern und die Latenz der Hardware wurden nicht gemessen.
+
+## Archiv früherer Messungen
 
 Die technische Prüfung am 19. Dezember 2026 ergab für den untersuchten Stand folgende Resultate.
 
@@ -188,6 +196,8 @@ Die technische Prüfung am 19. Dezember 2026 ergab für den untersuchten Stand f
 | Drei Schüsse in einem Bild | Für Spieler und Gegner je 72 ms Abstand zwischen den angeforderten Startzeiten der Web-Audio-Quellen. Die erste nach Pause neu ausgelöste Quelle startete ohne aufgelaufenen Vorlauf. |
 | Verdeckung und Richtung | Der Tiefpass für denselben Metallkontakt lag mit geschlossenem Annahmetor bei rund 1,25 kHz, nach dem Öffnen bei 14,09 kHz. Beim Wechsel hinter eine Wand sank die Grenzfrequenz des laufenden Bandes von rund 15 auf unter 2 kHz. Nach Drehung um 180 Grad wechselte Teds Halsband die Stereoseite. |
 | Menschliche Blindprobe, Bewertung der Aussprache und Lautsprecher eines echten Telefons | Nicht geprüft. Pegel, Dateiunterschiede und gestartete Quellen belegen keine subjektive Verständlichkeit. |
+
+Beim Entfernen der ausgemusterten Waffen wurden nur die zugehörigen Abschnitte aus `werk.wav` geschnitten und die Positionen in `werk.js` angepasst. Die verbleibenden Aufnahmen blieben bitgenau erhalten. Eine komplette Neusynthese mit dem gekürzten Generator verwendet ab der ersten entfernten Aufnahme andere Zufallswerte für die Geräusche.
 
 Nur für eine Neuproduktion der ausgelieferten Dateien werden NumPy, Piper und beide lokalen ONNX-Modelle mit Konfigurationsdateien benötigt. Die Sprachsynthese kann bei einer erneuten Aufnahme leicht abweichen.
 

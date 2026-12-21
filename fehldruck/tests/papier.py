@@ -32,9 +32,9 @@ function messung(input){
 }
 window.probe={
  state(){const w=s.w,g=w.slots[w.slot],b=s.papier
-  return {id:g.id,n:g.count,zeit:s.t,bereit:s.mode==='play'&&s.t>w.ready&&!w.reload&&!w.install&&!w.outgoing,
+  return {id:g.id,n:g.count,zeit:s.t,bereit:s.mode==='play'&&!sperre(s),
    b:b&&[b.vorher?.serie.length||0,b.serie.length],mode:s.mode,tag:g.support,mag:g.mag,aktuell:lauf}},
- stand(j){step(s,{slot:j},dt,emit)},
+ stand(id){step(s,{slot:uebung.indexOf(id)},dt,emit)},
  ort({op,id,x,z}){
   const q=newGame(false,op),p=q.p,b=ausgabeort(q,id)
   Object.assign(p,{x,z,y:0,yaw:face({...p,x,z},b)})
@@ -62,7 +62,9 @@ class Site(Handler):
  def do_GET(self):
   if self.path!='/fehldruck/main.js':return super().do_GET()
   text=(GAME/'main.js').read_text('utf8')
-  src="""import {resumeMission,setKit} from './progress.js'
+  src="""import {sperre} from './montage.js'
+import {uebung} from './trageplan.js'
+import {resumeMission,setKit} from './progress.js'
 import {focusLeft} from './fokus.js'
 import {face} from './space.js'
 import {ausgabeort} from './beute.js'
@@ -114,8 +116,8 @@ def pruefen(b,url,mobile,tape,out):
    p.tap('#goal');wait('v.b[0]===1')
    p.tap('#goal');wait('!v.b')
    return
-  def wechseln(j,id):
-   p.evaluate('j=>probe.stand(j)',j)
+  def wechseln(id):
+   p.evaluate('id=>probe.stand(id)',id)
    wait('v.bereit&&v.id==="'+id+'"')
   def serie(n):
    a=read()['n']
@@ -123,12 +125,12 @@ def pruefen(b,url,mobile,tape,out):
    try:wait('v.n>='+str(n+a))
    finally:p.mouse.up()
   def menu(teil,wert):
-   p.keyboard.press('u');p.wait_for_selector('#montage.bereit')
+   wait('v.bereit');p.keyboard.press('u');p.wait_for_selector('#montage.bereit')
    p.click('#montage [data-part='+teil+']')
    p.click('#montage [data-value="'+wert+'"]')
    p.keyboard.press('u');wait('v.bereit')
-  for j,id,teil,wert,n in [(20,'mp5','support','vertical',13),(1,'mp','akimbo','true',11),(30,'rotation','support','vertical',5)]:
-   wechseln(j,id)
+  for id,teil,wert,n in [('mp5','support','vertical',13),('mp','akimbo','true',11),('rotation','support','vertical',5)]:
+   wechseln(id)
    p.keyboard.press('o');wait('v.b')
    serie(n);p.wait_for_timeout(380)
    p.keyboard.press('o');wait('v.b[0]>0')

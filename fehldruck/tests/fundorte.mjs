@@ -13,8 +13,8 @@ import {editions} from '../extras.js'
 const stages=[
   'call dual compact bar flare med1 bottle entrance',
   'mp ammo1 bow nail rivet hook roll ladder carbine',
-  'rifle revolver lever paint shield baton power chair ashtray lock extinguisher table plate med2 bottle2',
-  'ted shotgun double lmg air grenades med3 conveyor stop swap ammo2 extinguisher2 ammo3',
+  'rifle revolver lever mp5 shield fern power chair ashtray lock extinguisher table plate med2 bottle2',
+  'ted shotgun double lmg flamer grenades med3 conveyor stop swap ammo2 extinguisher2 ammo3',
   'bundle press start newspaper'
 ]
 const dt=1/120
@@ -152,7 +152,7 @@ for(const [op,orte] of Object.entries(ausgaben))for(const id of Object.keys(orte
 }
 // Auf dem Rollwagen dürfen weder Waffen noch Hinweise am Startpunkt
 // schweben. Nach der Fahrt muss weiterhin die korrekte F-Aktion greifen.
-for(const [op,key,id] of [['server','bonus5','air'],['server','sg550','sg550'],['sturm','rocket','rocket']]){
+for(const [op,key,id] of [['server','bonus5','flamer'],['server','sg550','sg550'],['sturm','rocket','rocket']]){
  const s=newGame(false,op),wagen=editions[op].cart
  const position=()=>key==='bonus5'?displayPoint(s):ausgabeort(s,key)
  const anfang=position()

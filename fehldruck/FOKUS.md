@@ -2,7 +2,9 @@
 
 Stand vom 21. Dezember 2026. [Zum Spiel](index.html) · [Bedienung und Karten](README.md) · [Hochhaus und Fahrzeuge](KULISSEN.md) · [Werksschutz](WERKSSCHUTZ.md) · [Zweite Schicht](ZWEITE-SCHICHT.md)
 
-Starte im Stammverzeichnis mit `python fehldruck/serve.py` und öffne [FEHLDRUCK auf diesem Rechner](http://127.0.0.1:8197/fehldruck/). Zum Ausprobieren eignet sich **Sondereinsätze → Hochhaus** auf Normal. In der Kabine kannst du das Magazin wechseln. Beim ersten Türspalt ist Fokus wieder frei. Geh hinter einen der beiden Kopierer oder am Schild vorbei. Die Anmeldung der Kabine erklärt den Empfang durch die Wachen auch bei einer lautlosen Ankunft.
+Starte im Stammverzeichnis mit `python fehldruck/serve.py` und öffne [FEHLDRUCK auf diesem Rechner](http://127.0.0.1:8197/fehldruck/). Unter **Üben → Freies Gefecht** ist die Reserve ab dem ersten Takt voll. Eine ruhige Papierprobe erreichst du direkt mit O. Die Pause öffnet den Schiessstand und die Zeitprüfungen. [Übungshof und Eingaben](TRAINING.md)
+
+In der Kampagne eignet sich zum Ausprobieren **Sondereinsätze → Hochhaus** auf Normal. In der Kabine kannst du das Magazin wechseln. Beim ersten Türspalt ist Fokus wieder frei. Geh hinter einen der beiden Kopierer oder am Schild vorbei. Die Anmeldung der Kabine erklärt den Empfang durch die Wachen auch bei einer lautlosen Ankunft.
 
 [Ausweichen nach der Schussabgabe · Film und Aufsicht](previews/arsenal/index.html) · [Streuung](STREUUNG.md) · [Empfang im Fokus, 1366 × 768](previews/fokus-lobby.jpg) · [Vier gleichzeitige Berührungen, 390 × 844](previews/fokus-touch.jpg)
 
@@ -28,7 +30,7 @@ Die Spielwerte stehen in [fokus.js](fokus.js) in `FOKUS`. Ein neuer Einsatz begi
 - `s.t` führt die Welt, `s.moveTime` die Körperbewegung. `s.uiTime`, Blick und Wertung folgen der Echtzeit. [lauf.js](lauf.js) bei `sonderbewegung` speichert die bereits absolvierte Sprung- oder Rutschzeit als `m.age`. In [main.js](main.js) interpoliert `playerBlend` die Augenposition zwischen zwei Bewegungsschritten. `worldBlend` beschreibt weiterhin den Bruchteil des Welttakts.
 - Die Materialausgabe, Pause und ein Tabwechsel halten die Uhren und laufenden Geschosse an. Beim Zurückkehren werden keine Eingaben aus dem Menü und keine versäumten Bewegungen abgespielt. Liftfahrt, Plattenwechsel, Gespräche, Rätsel, Schlussbilder und die bisher gesperrten Spielarten geben keinen freien Fokus.
 - Restdauer, Eingabepuffer und Gutschriftanzeige bleiben im Arbeitsspeicher. Der Kontrollpunkt übernimmt `energy` und `focusUsed`. Laden beginnt mit normaler Geschwindigkeit. Ein fehlendes Energiefeld erhält einmal 200, eine gespeicherte Null bleibt Null. Gebrochene, negative und zu hohe Werte werden abgelehnt. Wiederholtes Laden addiert nichts.
-- `score` führt unter `nassfutter.fehldruck.archiv.v1` die bisherigen Einträge `record` und die neue Reihe `focusRecord` getrennt nach Auftrag und Stufe. Die aktive Zeit enthält Rätsel, Lesen und bisherige Wiederholungsstrafen. Auch nach dem Tod bleibt ein begonnener Fokuslauf entsprechend markiert. Sonderregeln und Ausgabe+ behalten ihre eigene Wertung. Duell, Übung, Zeitprüfung und Eilsache sperren den Fokus.
+- `score` führt unter `nassfutter.fehldruck.archiv.v1` die bisherigen Einträge `record` und die neue Reihe `focusRecord` getrennt nach Auftrag und Stufe. Die aktive Zeit enthält Rätsel, Lesen und bisherige Wiederholungsstrafen. Auch nach dem Tod bleibt ein begonnener Fokuslauf entsprechend markiert. Sonderregeln und Ausgabe+ behalten ihre eigene Wertung. Duell, Schiessstand, Papierprobe, Zeitprüfung und Eilsache sperren den Fokus. Im freien Gefecht gelten die regulären Zeitanteile und Gutschriften. Nur ein direkter tödlicher Kopftreffer erhält den Kopfbonus. Nachbrand und Explosion geben bei eigenem Abschuss höchstens die normale Gutschrift.
 
 ## Bild und Ton
 

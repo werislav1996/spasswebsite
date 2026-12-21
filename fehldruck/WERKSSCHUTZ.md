@@ -117,8 +117,8 @@ Jede Einsatzleitung kann ihren Ortsbefehl einmal auslösen. Die Warnung lässt Z
 - **Leuchtfeuer** blendet beim Einschlag. Der zweite Modus beleuchtet den Ort und markiert Wachen in Sichtweite für gut sieben Sekunden.
 - **Nietwerk** durchdringt im schweren Modus längere Strecken in Papier und dünnem Holz. Der Impuls versetzt das Ziel nach hinten.
 - **Deckblatt** fängt Frontaltreffer mit gehobenem Schild ab. Beim Schuss, beim Wechsel und beim Nachladen ist die Deckung offen.
-- **Windstoss** bewegt Wachen, Körbe, Stühle und Flaschen. Die breite Einstellung verteilt einen schwächeren Impuls auf mehrere Ziele.
-- **Kurzschluss** schaltet eine gewöhnliche Wache aus der Nähe lautlos aus. Zwei Zellen überwinden die Weste. Die Duellleitung und der Korrektor halten mehrere Entladungen aus.
+- **Brand und Gas** bringen Wachen dazu, eine freie Route aus der Zone zu suchen. Eine Blendgranate unterbricht das Zielen je nach Abstand, Blickrichtung und Deckung.
+- **Explosivbolzen** lenken die Suche zum Einschlag. Ein Schuss mit Dämpfer kann über Verschluss, Mündungslicht oder Treffer weiterhin auffallen. [Beobachtungen im Übungshof](TRAINING.md)
 - **Ohne Todesopfer** wertet auch Stürze, Maschinen und den letzten Treffer gegen den Korrektor als K.o. Treffer erzeugen keine Blutspuren. Das Spiel zählt ausgeschaltete Wachen und Todesfälle getrennt.
 - **Diensttausch** bestimmt die regulären Waffenprofile aus dem gespeicherten Startwert und den Postennummern. Wachen mit Schlüsselfunktion, Schilden, Funkgeräten und Sonderrängen bleiben an ihrem Platz.
 

@@ -1,6 +1,6 @@
 // Die zusätzlichen Fundstücke liegen an tatsächlich begehbaren Arbeitsplätzen.
 // Auch bei einem Tausch bleibt das abgelegte Exemplar mit seinem Ladestand erhalten.
-import {maxReserve,current,pickup,weaponSpec,drain,nachtrag} from './weapons.js'
+import {current,pickup,weaponSpec,reserveOf,transfer as bergen} from './weapons.js'
 import {targetSlot,slotNumber} from './ausruestung.js'
 import {editions} from './extras.js'
 import {cartAt} from './revier.js'
@@ -29,13 +29,13 @@ function auflage(s,x,y,z){
 }
 export const ausgabeort=(s,id)=>auflage(s,...ausgaben[s.op][id])
 export const specials={
- bahnhof:['flare',19,1.018,69.32],hotel:['baton',38,1.018,47.32],server:['air',9.29,1.26,46.26],
+ bahnhof:['flare',19,1.018,69.32],hotel:['fern',38,1.018,47.32],server:['flamer',9.29,1.26,46.26],
  zug:['rivet',.88,1.018,154.32],sturm:['shield',15,1.018,65.32],villa:['lever',48,1.018,54.32],
  tower:['compact',9.85,1.018,24.34],depot:['bar',6.14,1.018,72.29],
- port:['lmg',21.1,1.26,50.71],tunnel:['nail',24.49,1.26,64.43],vault:['paint',41.74,1.018,79.45]
+ port:['lmg',21.1,1.26,50.71],tunnel:['nail',24.49,1.26,64.43],vault:['mp5',41.74,1.018,79.45]
 }
-export const specialArms=['flare','rivet','shield','air','baton']
-export const additions=['compact','bar','nail','lever','paint','double','lmg',...specialArms]
+export const specialArms=['flare','rivet','shield']
+export const additions=['compact','bar','nail','lever','mp5','double','lmg','flamer','fern',...specialArms]
 export function displayPoint(s){
  const [,x,y,z]=specials[s.op]
  return auflage(s,x,y,z)
@@ -44,13 +44,9 @@ export function compatible(w,g){
  if(g.id==='bar')return null
  return w.slots.find(q=>q?.id===(g.id==='dual'?'pistol':g.id))
 }
-function space(g){
- const max=maxReserve(g.id)
- return Math.max(0,max-g.reserve)
-}
 export function rounds(w,g){
  const mine=compatible(w,g)
- return mine?Math.min(space(mine),g.mag+g.reserve+g.left):0
+ return mine?bergen(w,mine,g,true):0
 }
 export function label(w,g){
  const mine=compatible(w,g),name=g.id==='dual'?'Doppel-Korrex · Loge':weaponSpec(w,g).name
@@ -61,14 +57,12 @@ export function label(w,g){
  if(g.id==='dual')return 'Loge · Magazin für die Korrex 9'
  const j=targetSlot(w,g.id),old=w.slots[j]
  const zum=' · Platz '+slotNumber(j)
- const patronen=g.id==='bar'?'':' · '+g.mag+(g.akimbo?' | '+g.left:'')+' + '+g.reserve
+ const patronen=g.id==='bar'?'':' · '+g.mag+(g.akimbo?' | '+g.left:'')+' + '+reserveOf(g,g.selected??'normal')
  return (old?name+' gegen '+weaponSpec(w,old).name+' tauschen':name+' nehmen')+zum+patronen
 }
 function transfer(s,g,emit,pos){
- const {w}=s,mine=compatible(w,g),n=rounds(w,g)
+ const {w}=s,mine=compatible(w,g),n=mine?bergen(w,mine,g):0
  if(!n)return 0
- mine.reserve+=drain(g,n)
- nachtrag(w,mine,n)
  s.reachAt=s.t
  sound(emit,'lootAmmo',pos,g.id)
  emit({type:'salvage',id:mine.id,amount:n})

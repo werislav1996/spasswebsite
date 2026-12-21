@@ -4,7 +4,17 @@
 
 [Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
 
-## Neu in dieser Ausgabe
+## Laden im Einsatz
+
+**U → Munition** zeigt den nächsten Schuss und den Vorrat jeder kompatiblen Sorte. Wähle die Sorte und bestätige mit U oder Eingabe. Eine Vorschau verändert die Waffe nicht. Der Austausch erfolgt beim Einrasten des Magazins, Einlegen eines Bolzens oder Einsetzen einer einzelnen Patrone. Bei einem regulären Tausch gehen entnommene Patronen in ihre eigene Reserve. Ist dort kein Platz, zeigt das Menü den Grund. Ein Schnellabwurf kostet die Restladung.
+
+Bei **Sechserdruck** bleibt die Sorte an der Kammer. Zwei neue Blendgranaten lassen sich vor die verbliebenen Sprengladungen setzen. Schiessen oder Wegstecken beendet den Ladevorgang vorzeitig. Die Kammernummer und die nächste Sorte stehen unten im Bild. **Schlussstrich** gibt in der Einstellung für beide Läufe bei zwei Slugs zwei Geschosse ab. Mit nur einer Patrone bleibt es bei einem. Im Paar führt jede Hand ihre eigenen Patronen.
+
+Der **Fernsatz** repetiert nach jedem Schuss. Beim Wechsel schliesst die Hand zuerst den Verschluss. Der **Hitzesatz** zündet nach einer Zehntelsekunde und stoppt die Tankentnahme beim Loslassen. B wechselt die Breite. Die Handgranate auf G behält ihren eigenen Vorrat.
+
+[Freies Gefecht und Papier](TRAINING.md) · [Wechsel im Hochformat](previews/gefecht/ladung-390.jpg) · [Wechsel im Querformat](previews/gefecht/ladung-844.jpg) · [Munition und Dämpfer](ARSENAL.md#ladungen-und-schalldämpfer)
+
+## Waffen aus der vorigen Ausgabe
 
 | Modell | Plätze | Laden | Einsatz |
 | --- | --- | --- | --- |
@@ -55,11 +65,11 @@ Ein Fund geht zuerst auf einen freien passenden Platz. Sind alle passenden Plät
 | Raketenwerfer · 1 | 1–2 | Industriehafen, Wagen im offenen Abschnitt | Schulteranschlag, schneller Flug, Wirkung beim Kontakt. |
 | Distanz-Taser · 1 | 3 | Seehotel, Sicherheitsbüro | Zwei Kontakte, höchstens 11 m. Nicht tödlich. |
 
-Normale Kisten füllen die Werfer nicht auf. Das Startpaket lässt sich im Archiv beliebig kombinieren, solange die Plätze passen und jedes Modell nur einmal vorkommt. Im Schiessstand bleiben **1–8**, **Umschalt + 1–8**, **9**, **0**, **Umschalt + 9** und **Umschalt + 0** an ihre bisherigen Modelle gebunden. Das Mausrad erreicht alle 31 Einträge. Auf Touch blätterst du zwischen sechs Klassen. Die 8 zieht weiterhin die Doppel-Korrex als direkten Einstieg ins Paar.
+Normale Kisten geben Werfern keine zusätzliche Sprengreserve. Die Vorräte für Blend und Gas sind getrennt. Das Startpaket lässt sich im Archiv beliebig kombinieren, solange die Plätze passen und jedes Modell nur einmal vorkommt. Im Training behalten die bisherigen Modelle ihre Tasten. **Umschalt + 5** zieht den Fernsatz, **Umschalt + 9** den Hitzesatz. **Umschalt + 0** bleibt frei. Das Mausrad erreicht alle 30 Einträge. Auf Touch blätterst du zwischen sechs Klassen. Die 8 zieht weiterhin die Doppel-Korrex als direkten Einstieg ins Paar.
 
 ## Was passt woran?
 
-Die [vollständige Übersicht](ARSENAL.md) enthält 30 Grundmodelle, die Doppel-Korrex und sechs Varianten mit Kapazität, zulässigen Griffen und Visieren, Spezialteilen, Führung und Trageplätzen. Alle 28 schiessenden Grundmodelle lassen sich über Kimme und Korn benutzen. Der offene Anschlag nähert den Blick um den Faktor 1,29 an. Schlagzeile und Kurzschluss erhalten keine optische Zielhilfe.
+Die [vollständige Übersicht](ARSENAL.md) enthält 29 Grundmodelle, die Doppel-Korrex und sechs Varianten mit Kapazität, zulässigen Griffen und Visieren, Spezialteilen, Führung und Trageplätzen. Alle 28 schiessenden Grundmodelle lassen sich über Kimme und Korn benutzen. Der offene Anschlag nähert den Blick um den Faktor 1,29 an. Schlagzeile erhält keine optische Zielhilfe.
 
 Rotpunkt und Holo vergrössern nicht. Beim Paar bleiben die Visiere montiert, beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Kurier 17 hat einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
 
@@ -94,19 +104,19 @@ Sobald du den Abzug drückst, bremst Martin auf höchstens 3,45 m/s ab. Ein kurz
 
 Jede Änderung gilt sofort als Vorgabe für neue Partien und für den Schiessstand. Der Browser speichert sie unter `nassfutter.fehldruck.werkstatt.v1`. Falls der Speicher gesperrt ist, bleibt die Auswahl für die Sitzung erhalten. «Dieses Modell zurücksetzen» entfernt nur dessen persönliche Vorgaben. Bereits gespeicherte Partien behalten ihre damalige Konfiguration.
 
-- **Griff**. Der Sportgriff verkürzt den Anschlag und erhöht Streuung und Rückstoss. Ein Ausgleichsgewicht dämpft beides und verlangsamt den Anschlag. Bei Schlagzeile und Kurzschluss ändern die Griffe Reichweite und Schaden. Die Werkstatt zeigt die Werte der aktuellen Kombination neben den durchgestrichenen Serienwerten.
+- **Griff**. Der Sportgriff verkürzt den Anschlag und erhöht Streuung und Rückstoss. Ein Ausgleichsgewicht dämpft beides und verlangsamt den Anschlag. Bei Schlagzeile ändern die Griffe Reichweite und Schaden. Die Werkstatt zeigt die Werte der aktuellen Kombination neben den durchgestrichenen Serienwerten.
 - **Umbau**. Präzisionspistole, Kurzlauf, Sturmbremse und Schnellzug öffnen sich nach einem, drei, vier und fünf Sonderdrucken. Prisma 7 und Kurier 17 werden durch ihre jeweiligen Funde freigeschaltet. Eine Waffe kann genau einen Umbau tragen. Beim Fund wird nur das passende Modell umgerüstet. Kurier und Prisma können gleichzeitig im selben Inventar aktiv sein.
-- **Ladung**. Bei kompatiblen Waffen gelten die Einstellungen Standard, Hartkern und Leuchtspur. Prisma 7 erzwingt Hartkern. Bei «Vorgabe» folgt das Modell der Einstellung im Archiv. Alte separate Griff- und Ladungswerte der Doppel-Korrex bleiben im Paar wirksam. Eine ausdrückliche Neuwahl des jeweiligen Felds oder das Zurücksetzen der Korrex im Archiv ersetzt die alte Vorgabe.
+- **Ladung** wird in der Werkstatt pro Modell vorgegeben. Prisma 7 hat einen festen Hartkernverschluss. Die allgemeine Auswahl im Archiv greift nur bei passenden Modellen. Die [vollständige Tabelle](ARSENAL.md#ladungen-und-schalldämpfer) nennt alle Sorten und Dämpfer.
 
 ## Spezialfunktionen und Geschosse
 
 - **Falke, Locher und Nietwerk** starten mit 52, 69 und 45 m/s. Verstärkte Nägel und Bolzen kosten zwei Einheiten. Nietwerk durchdringt dünne Deckung. Mit einer letzten Einheit bleibt der einfache Schuss möglich.
 - **Leuchtfeuer** blendet erst beim Kontakt oder markiert die Umgebung. Blickrichtung und Deckung zählen. Die Hülse fällt beim Öffnen heraus. Dianas Ruf am Tor bleibt unabhängig.
-- **Windstoss** bringt ein getroffenes Ziel kurz ins Stolpern. B wählt den breiten Luftimpuls für Papier, Staub und lose Gegenstände. **Blinddruck** markiert mit Farbkapseln.
-- **Kurzschluss** ist ein Kontaktstab. Zwei Zellen können eine Schutzweste überwinden. Der **Distanz-Taser** verwendet eigene Kartuschen. Abschirmung und Entfernung begrenzen die Wirkung.
+- **Hitzesatz** reicht im Strahl 7,8 m und im Fächer 5,9 m. Die Flamme folgt Schwenks mit endlicher Geschwindigkeit.
+- **Distanz-Taser** verwendet eigene Kartuschen. Abschirmung und Entfernung begrenzen die Wirkung.
 - **Deckblatt** deckt von vorn. Beim Schuss, Laden oder Wechsel gibt es eine Schutzlücke. **Schlagzeile** wechselt mit B zwischen Querhieb und schwerem Schlag.
 
-Pfeil, Nagel, Nietbolzen, Leuchtkugel, Farbkapsel, Schaumkörper, Taser, beide Werfergranaten und die Rakete fliegen auch in Normalzeit. Im [Fokus](FOKUS.md) fliegen zusätzlich Patronen und Schrot beider Seiten. Werfergranaten folgen Martins Geschosszeit. Handgranaten auf G folgen der Weltzeit. Beim Wegstecken bleiben Ursprung, Richtung und Ausstattung des abgegebenen Schusses erhalten.
+Pfeil, Nagel, Nietbolzen, Leuchtkugel, Taser, beide Werfergranaten und die Rakete fliegen auch in Normalzeit. Im [Fokus](FOKUS.md) fliegen zusätzlich Patronen und Schrot beider Seiten. Werfergranaten folgen Martins Geschosszeit. Handgranaten auf G folgen der Weltzeit. Beim Wegstecken bleiben Ursprung, Richtung und Ausstattung des abgegebenen Schusses erhalten.
 
 ## Dateien und Suchanker
 
@@ -126,15 +136,15 @@ Pfeil, Nagel, Nietbolzen, Leuchtkugel, Farbkapsel, Schaumkörper, Taser, beide W
 | Archiv und Vorgaben | `archive.js` bei `workshop` und `missions`, `werkstatt.js` bei `attachBench`, `werkstatt-profil.js` bei `decodeProfiles` und `applyWorkshop`, `progress.js` bei `kit`, `fresh`, `newPlus` und `resumeChapter`. |
 | Spielstand und Wertung | `waffen-bestand.js` bei `altbestand`, `pruefeWaffe` und `pruefeMontage`, `save.js` bei `inventory` und `restore`, `sicherung.js` bei `checkBackup` und `replaceBackup`, `bilanz.js` bei `tests` und `recordEvent`, `laufbahn.js` bei `plusNew`. |
 
-Die Waffen tragen `waffenstand: 3`. Der Dienstplan bleibt bei seinem bisherigen `armory`. Intern steht die Seitenwaffe weiter an Index 0. Die Übernahme arbeitet auf der eingelesenen Kopie und erhält die gezogene Waffe. Ladevorgänge der ersten beiden Fassungen behalten ihren früheren Ablauf, da ihre Anfangsbilanz fehlt. Neu begonnene Wechsel werden beim Laden bis zur gespeicherten Phase nachgerechnet. Alte Kompaktpistolen und Revolver dürfen bis zum ersten freiwilligen Ablegen ihren Hauptplatz behalten. `leftLoaded` unterscheidet ein leergeschossenes Magazin vom ersten Einsetzen. Eine bereits geleerte Loge bleibt leer. Bestehende Flugbahnen behalten ihre Herkunft. Für einen alten Pfeil ohne Besitzer gibt es keine nachträgliche Fokusgutschrift.
+Die Waffen tragen `waffenstand: 4`. Fassung 3 wird vor der Prüfung auf der eingelesenen Kopie umgestellt. Alte Ladungen werden aus dem damaligen Profil rekonstruiert. Ausgemusterte Waffen und ihre laufenden Aktionen entfallen. Verbleibende Waffen auf alten Tauschplätzen bleiben erhalten. Alte Meisterstücke zählen zur Freischaltung weiter. [Prüfung gegen 4746f50](tests/waffenstand4.mjs). Der Dienstplan bleibt bei seinem bisherigen `armory`. Intern steht die Seitenwaffe weiter an Index 0. Die Übernahme arbeitet auf der eingelesenen Kopie und erhält die gezogene Waffe. Ladevorgänge der ersten beiden Fassungen behalten ihren früheren Ablauf, da ihre Anfangsbilanz fehlt. Neu begonnene Wechsel werden beim Laden bis zur gespeicherten Phase nachgerechnet. Alte Kompaktpistolen und Revolver dürfen bis zum ersten freiwilligen Ablegen ihren Hauptplatz behalten. `leftLoaded` unterscheidet ein leergeschossenes Magazin vom ersten Einsetzen. Eine bereits geleerte Loge bleibt leer. Bestehende Flugbahnen behalten ihre Herkunft. Für einen alten Pfeil ohne Besitzer gibt es keine nachträgliche Fokusgutschrift.
 
-Die Werkstatt liest die bisherige Objektform sowie Profile der Versionen 2 und 3 unter demselben Speicherschlüssel. Bei der Übernahme werden Freischaltungen, zulässige Kombinationen, Felder, Ladestände und Besitz geprüft. Ein Paar der Korrex führt das frühere Konto `dual` fort. Jeder Treffer und Abschuss geht nur an ein Waffenkonto. Die anderen Paare verwenden ihr Grundmodell.
+Die Werkstatt liest die bisherige Objektform sowie Profile der Versionen 2, 3 und 4 unter demselben Speicherschlüssel. Bei der Übernahme werden Freischaltungen, zulässige Kombinationen, Felder, Ladestände und Besitz geprüft. Ein Paar der Korrex führt das frühere Konto `dual` fort. Jeder Treffer und Abschuss geht nur an ein Waffenkonto. Die anderen Paare verwenden ihr Grundmodell.
 
 ## Abnahme des Arsenal-Updates
 
 - [A–C](tests/arsenal.mjs) prüft die obigen Bilanzen, den Überlauf, den Tausch, abgebrochene Wechsel, beide Seiten der Verriegelung, ausgeschaltete Aufnahme, acht echte Werferabgänge mit acht Explosionen und alle drei Schrotmagazine.
-- [Ladefolge](tests/ladefolge.mjs) prüft 158 Abläufe in 1 400 Phasen. [Version 3](tests/waffenstand3.mjs) und [Flugbestand](tests/flug-bestand.mjs) nehmen optional den Pfad zum ursprünglichen Spielverzeichnis von 7ea30e1 an. Auf allen zwölf Karten blieben alte Vorgaben und Handzustände erhalten. 30 alte Abzüge und 13 angefangene Flugbahnen wurden gegen den Ausgangsstand bis zum Kontakt verglichen.
-- [D](tests/kimme.py) prüft alle 28 schiessenden Grundmodelle in drei Formaten bei 54°, 67° und 88°. Mit Prisma 7 ergeben sich 261 Prüfungen der offenen Sichtlinie und 87 Schussproben. Dazu kommen die drei Fernwaffen mit Glas, offenem Anschlag, Nachladen und Rückkehr zum vorherigen Zoom. [Bilder und Kommandos](BEWEGUNGEN.md)
+- [Ladefolge](tests/ladefolge.mjs) prüft die Handgriffe in 1 334 gespeicherten Phasen. [Version 3](tests/waffenstand3.mjs) und [Flugbestand](tests/flug-bestand.mjs) nehmen optional den Pfad zum ursprünglichen Spielverzeichnis von 7ea30e1 an. Auf allen zwölf Karten blieben alte Vorgaben und Handzustände erhalten. 30 alte Abzüge und 13 angefangene Flugbahnen wurden gegen den Ausgangsstand bis zum Kontakt verglichen.
+- [D](tests/kimme.py) prüft alle 28 schiessenden Grundmodelle in drei Formaten bei 54°, 67° und 88°. Mit Prisma 7 ergeben sich 261 Prüfungen der offenen Sichtlinie und 87 Schussproben. Dazu kommen die Fernwaffen mit Glas, offenem Anschlag, Nachladen und Rückkehr zum vorherigen Zoom. [Bilder und Kommandos](BEWEGUNGEN.md)
 - [E](STREUUNG.md) enthält die Messreihe, den Vergleich mit der alten Verteilung und die praktischen Abwägungen. [F](FOKUS.md) beschreibt die aktiven Gegner, Kontrollpunkte, die Kranfahrt, Film und Bildzeiten.
 - `python -B tests/altstaende.py` lud 954 historische Sicherungen und setzte sie fort. Davon entfallen 330 auf die Kampagne, 383 auf Sondereinsätze und 241 auf die Zweite Schicht. Die neue Übernahme fügt fehlende Ausgaben an ihren Weltorten hinzu. Ausrüstung, alte Reservebestände und entwaffnete Gegner bleiben erhalten.
 - Eine beim Ausklinken der Kranlast offene Ladung konnte in der Szene überfällig werden. Der Kran beendet den Handgriff beim Übergang, eingerastete Patronen bleiben erhalten. [Kranprobe](tests/kran.mjs) und [Übernahme aus 7ea30e1](tests/waffenstand3.mjs) prüfen auch den alten Ablauf.

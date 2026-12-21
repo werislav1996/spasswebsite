@@ -6,7 +6,7 @@ import {restore,save} from './save.js'
 import {editions} from './extras.js'
 import {haupt,seite,vorschlag} from './trageplan.js'
 import {setConfig,config,validConfig} from './ausruestung.js'
-import {makeGun,applyDefault,variantFor} from './weapons.js'
+import {makeGun,applyDefault,variantFor,fitVariant} from './weapons.js'
 import {newGame} from './mission.js'
 
 export const levels={easy:'Leicht',normal:'Normal',hard:'Schwer'}
@@ -71,6 +71,7 @@ function ausgabe(s,pair,choice){
 export function fresh(op=null,practice=false,rules){
  const s=newGame(practice,op),p=preferred()
  s.difficulty=p.difficulty
+ s.w.load=book.load
  if(p.variant)s.w.variant=p.variant
  applyWorkshop(s.w,freigegeben)
  if(op)ausgabe(s,outfitFor(op),kit())
@@ -150,6 +151,11 @@ export function resumeChapter(n,d){
  s.replay=true
  s.w.variant=preferred().variant
  applyWorkshop(s.w,freigegeben)
+ if(variantFor(s.w,{id:'rifle'})==='prisma'&&!fitVariant(s.w,'prisma',s)){
+  // Volle Reserve im früheren Kapitel. Die alte Ladung hat Vorrang.
+  if(s.w.variant==='prisma')s.w.variant=null
+  if(s.w.mods?.rifle?.variant==='prisma')delete s.w.mods.rifle.variant
+ }
  // In der Kapitelwahl gilt die gewählte Variante auch für frühere Fundstücke.
  // Alle passenden Einzelteile und der Ladestand bleiben erhalten.
  for(const g of [...s.w.slots,...Object.values(s.items),...s.enemies.flatMap(e=>[e.drop?.gun,e.rearm?.gun])]){

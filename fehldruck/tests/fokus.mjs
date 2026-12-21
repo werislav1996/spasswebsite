@@ -1,6 +1,7 @@
 // node fehldruck/tests/fokus.mjs
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
+import {prepareTrial} from '../bilanz.js'
 import {injure,shot,hurt,fly} from '../combat.js'
 import {eyes} from '../space.js'
 import {timeline} from '../controls.js'
@@ -97,10 +98,31 @@ for(const energy of [0,25,99,100,125,175,200]){
  hurt(s,1000,s.enemies[0],()=>{});step(s,{},dt)
  assert.equal(s.mode,'dead');assert.equal(focusLeft(s),0)
 }
-for(const state of [{mode:'paused'},{mode:'title'},{mode:'table',reading:'nachtrag'},{mode:'lock'},{mode:'crane'},{mode:'dead'},{mode:'report'},{mode:'ending'},{mode:'finale'},{rules:['tempo']},{duel:true},{practice:true}]){
+for(const state of [{mode:'paused'},{mode:'title'},{mode:'table',reading:'nachtrag'},{mode:'lock'},{mode:'crane'},{mode:'dead'},{mode:'report'},{mode:'ending'},{mode:'finale'},{rules:['tempo']},{duel:true}]){
  const s=Object.assign(scene(200),state)
  step(s,{slowPress:true},dt)
  assert.equal(s.energy,200);assert.equal(focusLeft(s),0)
+}
+// Die drei Trainingsarten sind getrennt. Das Gefecht kennt keine Intro-Sperre.
+for(const s of [newGame(true),prepareTrial(newGame(true),'kopf'),newGame('combat')]){
+ if(s.training==='combat')step(s,{guide:true},dt)
+ step(s,{slowPress:true},dt)
+ assert.equal(s.energy,FOKUS.max);assert.equal(focusLeft(s),0)
+}
+{
+ const s=newGame('combat')
+ assert.equal(s.t,0)
+ step(s,{slowPress:true,focusEnabled:false},dt);assert.equal(s.energy,FOKUS.max)
+ step(s,{slowPress:true},dt)
+ assert.equal(s.energy,FOKUS.max-FOKUS.cost);assert(focusLeft(s)>0)
+ hit(s,0,false);assert.equal(s.energy,125)
+ hit(s,0,false);assert.equal(s.energy,125)
+ hit(s,1,true);assert.equal(s.energy,175)
+ hit(s,2,true);assert.equal(s.energy,FOKUS.max)
+ step(s,{guide:true},dt)
+ assert(s.papier);assert.equal(focusLeft(s),0)
+ step(s,{guide:true},dt);assert(!s.papier)
+ step(s,{slowPress:true},dt);assert.equal(s.energy,100)
 }
 for(const input of [{inputLocked:true},{focusEnabled:false},{blocked:true},{use:true}]){
  const s=scene(200);step(s,{slowPress:true,...input},dt)

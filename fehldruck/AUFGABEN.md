@@ -1,5 +1,7 @@
 # FEHLDRUCK · Aufgaben und Veröffentlichung
 
+Historischer Aufgabenstand dieser Phase. Das [aktuelle Arsenal](ARSENAL.md) und die [Trainingsarten](TRAINING.md) beschreiben die heute spielbare Fassung.
+
 ## Phase 7 und 8 · Nacht- und Frühschicht
 
 [Aufgabenliste](PHASE-7-8.md) · [Prüfprotokoll](ABNAHME.md) · [Sechs neue Kapitel](ZWEITE-SCHICHT.md) · [Werksschutz](WERKSSCHUTZ.md) · [20 Waffen](WAFFEN.md)

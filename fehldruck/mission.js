@@ -1,3 +1,5 @@
+import {wachwechsel,nachbesetzen} from './training.js'
+import {gefecht,wachbetrieb,trainingsplatz} from './trainingsart.js'
 import {sprungEingabe,sonderbewegung,vaultFree,vaultPoint,landung} from './lauf.js'
 import {druckEreignisse} from './druck-ereignisse.js'
 import {wegHinweis} from './wegweiser.js'
@@ -39,9 +41,9 @@ export function newGame(practice=false,op=null,plan=2){
  const w=createWeapons(),foes=enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
- const s={version:2,armory:5,waffenstand:3,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ const s={version:2,armory:5,waffenstand:4,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
- vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice}
+ vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice:!!practice}
  if(op){
   if(op==='depot')s.shuntTime=0
   const m=editions[op],[x,y,z,yaw]=m.spawn
@@ -60,7 +62,9 @@ export function newGame(practice=false,op=null,plan=2){
  if(op==='zug')s.wagenplan=1
  schutzplan(s,plan)
  if(practice){
+  s.training='range'
   Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2
+  if(practice==='combat')return wachwechsel(s,enemies)
   for(let i=0;i<3;i++)Object.assign(foes[i],{x:[15,23,20][i],z:[54,51,56][i],yaw:Math.PI,kind:'guard'})
  }
  return s
@@ -69,6 +73,7 @@ export function objective(s){
  const f=s.flags,p=s.p
  if(s.duel)return [s.duelName+' · '+Math.max(0,Math.ceil(90-s.t))+' s',null]
  if(s.op)return assignment(s)
+ if(trainingsplatz(s))return [s.papier?'Papierprobe':'Freies Gefecht · Übungshof',null]
  if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+uebung.length+' Waffen',null]
  if(!f.call)return ['Rufknopf · Diana einweisen','call']
  if(!f.entry){
@@ -147,7 +152,13 @@ function putDown(s){
 }
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
- if(s.practice||s.p.motion||s.transit?.kind==='lift')return null
+ if(s.p.motion||s.transit?.kind==='lift')return null
+ if(s.practice){
+  if(!gefecht(s)||!s.w.slots.some(g=>g?.id==='bow'))return null
+  const eye=eyes(s.p)
+  const i=s.bolts.findIndex(b=>len(eye,b)<2.45&&clear(s,eye,b,.09))
+  return i<0?null:{key:'bolt',extra:i,pos:s.bolts[i],text:labels.bolt,count:1,index:1}
+ }
  const p=s.p,a=eyes(p),dir=vec(p.yaw,p.pitch)
  let best=null,lowest=Infinity
  const choices=[]
@@ -317,7 +328,7 @@ function use(s,target,emit){
   injure(s,s.enemies.at(-1),999,pos,'press',emit,{environment:true,owner:'player'});sound(emit,'press',pos);return
  case 'start':f.started=true;f.stopped=false;s.printAt=t;emit({type:'say',key:endings[outcome(s)].run,interrupt:true});sound(emit,'press',pos);break
  case 'newspaper':s.mode='ending';s.endAt=t;s.elapsed=s.uiTime??t;speak(emit,'end');sound(emit,'purr',pos);emit({type:'ending'});return
- case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g||g.reserve>=maxReserve(g.id))return;g.reserve++;nachtrag(w,g,1);s.bolts.splice(extra,1);break}
+ case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;if(g.reserve<maxReserve(g.id)){g.reserve++;nachtrag(w,g,1)}else if(!s.practice)return;s.bolts.splice(extra,1);break}
  }
  action(s,'use',.34);sound(emit,'pickup',pos)
 }
@@ -508,8 +519,8 @@ function locomotion(s,i,dt,emit){
   const noise=s.op?noiseAt(s,p):0
   const quiet=p.crouch||masked&&!i.sprint||noise>.67
   sound(emit,'step',p,{surface,quiet,own:true,sprint:!!i.sprint})
-  if(!s.op)trackInk(s)
-  if(!s.practice)notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true)
+  if(!s.op&&!s.practice)trackInk(s)
+  if(wachbetrieb(s))notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true)
  }
 }
 export function step(s,i,dt,emit=()=>{}){
@@ -521,7 +532,7 @@ export function step(s,i,dt,emit=()=>{}){
  })
  if(s.mode==='dead'){s.p.motion=null;s.p.sprinting=false;resetTrigger(s.w)}
  if(s.mode!=='paused'&&focusLeft(s)&&!focusReady(s))resetFocus(s)
- if(write&&s.mode==='play')emit(write)
+ if(write&&!s.practice&&s.mode==='play')emit(write)
 }
 function tick(s,i,dt,emit){
  if(!['play','table','lock','crane','dead','ending','finale'].includes(s.mode))return
@@ -572,7 +583,12 @@ function tick(s,i,dt,emit){
  // Die Aussenwelt läuft ausschliesslich in ganzen 1/120-s-Schritten.
  s.p.yaw=angle(s.p.yaw+(i.dx||0));s.p.pitch=clamp(s.p.pitch+(i.dy||0),-1.47,1.47)
  if(!s.practice)s.stats.seconds[s.stage-1]+=dt
- if(s.practice&&!i.inputLocked&&(i.guide||i.newSheet))blattwechsel(s,i.newSheet)
+ if(s.practice&&!s.drill&&!i.inputLocked&&(i.guide||i.newSheet)){
+  const offen=!!s.papier
+  blattwechsel(s,i.newSheet)
+  if(offen!==!!s.papier){emit({type:'paperSwitch'});return}
+ }
+ if(s.papier)i={...i,grenade:false,melee:false,use:false}
  if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:wegHinweis(s),duration:4.2})
  const bewegung={...sprungEingabe(s,i)}
  i=worldInput(s,bewegung,dt,emit)
@@ -593,16 +609,19 @@ function tick(s,i,dt,emit){
  if(i.order)command(s,i.order,emit)
  const {p,w,t,flags:f}=s
  if(s.practice){
-  for(const e of s.enemies.slice(0,3))if(e.hp<=0&&t-e.dead>1.45)Object.assign(e,{hp:85,dead:-1,state:'patrol',push:0})
+  if(trainingsplatz(s))nachbesetzen(s,enemies)
+  else if(!s.papier)for(const e of s.enemies.slice(0,3))if(e.hp<=0&&t-e.dead>1.45)Object.assign(e,{hp:85,dead:-1,state:'patrol',push:0})
   supplies(w,true);w.grenades=2
  }
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
  if(s.op==='depot')shunt(s,dt)
  if(s.op&&s.cartTarget!=null)driveCart(s,editions[s.op].cart,dt,emit)
- if(!s.duel)updateEinrichtung(s,dt,emit)
+ if(!s.duel&&!s.practice)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
  i={...i}
- locomotion(s,i,takt.move,emit);advanceGate(s,dt,emit);events(s,emit)
+ locomotion(s,i,takt.move,emit)
+ if(!s.practice)advanceGate(s,dt,emit)
+ if(!s.papier)events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
  if(s.transit?.kind==='lift')i={reload:i.reload,slot:i.slot,wheel:i.wheel}
@@ -623,7 +642,13 @@ function tick(s,i,dt,emit){
   else if(i.slot!==undefined){
    if(s.practice&&typeof i.slot==='number'){
     const id=uebung[i.slot]
-    if(id)pickup(w,id,t)
+    if(id){
+     const abgelegt=pickup(w,id,t)
+     if(w.rack){
+      delete w.rack[current(w).id]
+      if(abgelegt)w.rack[abgelegt.id]=abgelegt
+     }
+    }
    }else select(w,i.slot,t)
   }else if(i.wheel){
    const list=reihe.filter(j=>w.slots[j])
@@ -664,6 +689,7 @@ function tick(s,i,dt,emit){
   else if(e.type==='melee'){action(s,'punch',.43);s.pose.force=2}
   else emit(e)
  })
+ if(s.papier)return
  fly(s,takt.world,emit,takt.flight)
  if(s.transit?.kind!=='lift')ai(s,dt,emit)
 }

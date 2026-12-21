@@ -1,3 +1,4 @@
+import {behalten,menge} from './arms-ladung.js';
 // Von denselben Zeitmarken wie Nachladen, Hülsenauswurf und Schlag abgeleitet.
 // Keine Delta-Akkumulatoren an den Teilen. Pause und Wiederaufnahme sind verlustfrei.
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -30,13 +31,13 @@ export function workPose(a,g,w,t,v){
     body.position.z-=43*open;
     a.break.rotation.x=-.81*open;
     a.release.rotation.y=.63*Math.max(pulse(rp,.07,.153,.785,.896),weight*pulse(u,.193,.302,.618,.75));
-    const load=pulse(rp,.368,.68,.68,.844);
+    const load=pulse(rp,.368,.68,.68,.844),start=behalten(reload);
     for(let i=0;i<2;i++){
       const {shell,primer}=a.shells[i],fresh=a.incoming[i];
-      shell.visible=i<g.mag+g.spent;
+      shell.visible=i<g.mag+g.spent&&!(reload&&start<reload.initial&&rp>=.32&&rp<.68);
       primer.visible=i>=g.mag;
       shell.position.z=35+(i>=g.mag?21:4)*open;
-      fresh.visible=!!reload&&rp>.36&&rp<.68&&i>=reload.initial&&i<reload.initial+g.reserve;
+      fresh.visible=!!reload&&rp>.36&&rp<.68&&i>=start&&i<start+menge(g);
       fresh.position.set((i?16:-16)-76*(1-load),31+42*(1-load),-21+151*(1-load));
       fresh.rotation.x=.24*(1-load);
     }
@@ -59,7 +60,7 @@ export function workPose(a,g,w,t,v){
     a.bin.rotation.y=.41*out;
     const feed=v.feed=pulse(rp,.217,.333,.555,.635);
     const fresh=reload&&rp>.389&&rp<.76;
-    const n=fresh?Math.min(cap,reload.initial+g.reserve):g.mag;
+    const n=fresh?Math.min(cap,behalten(reload)+menge(g)):g.mag;
     fill(a.links,n);
     const travel=1-ease(age,.012,.062);
     a.feed.position.x=-22-91*feed;
@@ -98,35 +99,6 @@ export function workPose(a,g,w,t,v){
     body.rotation.z+=.075*weight*cycle(u,.23,.65);
     if(g.mag)a.slide.position.z+=7*weight*pulse(u,.247,.327,.342,.37);
     break;
-  case 'paint':{
-    const open=v.open=Math.max(pulse(rp,.118,.262,.714,.85),weight*pulse(u,.241,.389,.561,.696));
-    a.carrier.rotation.z=1.848*open;
-    const at=reload&&rp<.7?reload.initial:g.mag;
-    const rot=(cap-at-(mostRecent?1-ease(age,.048,.145):0))*Math.PI*2/cap;
-    const scale=cap===9?1.35:cap===4?.84:1;
-    a.drum.scale.set(scale,scale,1);a.refill.scale.set(scale,scale,1);
-    a.drum.position.y=a.refill.position.y=22-(scale-1)*33;
-    a.paintLabels.forEach((l,i)=>{l.visible=[4,6,9][i]===cap;});
-    a.drum.rotation.z=rot+weight*1.047*cycle(u,.36,.676);
-    const put=v.put=ease(rp,.404,.663)*(1-ease(rp,.707,.817));
-    a.refill.visible=!!reload&&rp>.36&&rp<.816;
-    a.refill.position.set(29-135*(1-put),a.drum.position.y-35*(1-put),-4+152*(1-put));
-    a.refill.rotation.z=rot;
-    for(let i=0;i<a.capsules.length;i++){
-      const alpha=2*i*Math.PI/cap;
-      for(const obj of [a.holes[i],a.capsules[i],a.refills[i]]){
-        obj.position.x=31*Math.sin(alpha);
-        obj.position.y=31*Math.cos(alpha);
-        obj.scale.x=obj.scale.y=1/scale;
-      }
-      a.holes[i].visible=i<cap;
-      a.capsules[i].visible=i<cap&&i<at;
-      a.capsules[i].children[0].rotation.z=-alpha;
-      a.refills[i].visible=i<cap&&!!reload&&rp<.7&&i>=reload.initial&&i<reload.initial+g.reserve;
-    }
-    body.rotation.z-=.54*open;
-    break;
-  }
   case 'nail':{
     const lift=v.lift=pulse(rp,.187,.375,.404,.681);
     const size=1+(cap-15)*.049;
@@ -167,7 +139,7 @@ export function workHands(a,main,off,v,track){
     track(off.g,a.break,-23,-19,-108,.05,.18,1.29);
     main.thumb.rotation.z-=.74*v.open;
     const insert=pulse(rp,.265,.412,.68,.816);
-    track(off.g,a.incoming[reload?.initial?1:0],-61,-39,18,.48,-.58,-.29,insert);
+    track(off.g,a.incoming[behalten(reload)?1:0],-61,-39,18,.48,-.58,-.29,insert);
     track(off.g,a.break,-23,-25,-11,-.09,.38,1.12,weight*pulse(u,.35,.47,.56,.68));
     break;
   }
@@ -185,10 +157,6 @@ export function workHands(a,main,off,v,track){
     break;
   case 'compact':
     track(off.g,a.mag,-14,-7,4,.08,-.02,.19,probe);
-    break;
-  case 'paint':
-    track(off.g,a.body,-85,-77,-161,.28,.19,1.24,Math.max(v.open,probe));
-    track(off.g,a.refill,-19,-24,21,.03,.2,.81,pulse(rp,.305,.42,.703,.824));
     break;
   case 'nail':
     track(off.g,a.rail,-22,-25,-7,.012,.04,.23,pulse(rp,.04,.164,.647,.755));

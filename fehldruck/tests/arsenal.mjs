@@ -289,7 +289,7 @@ for(const schnell of [true,false]){
 // Kassette gehören zum Startmagazin. Sparauflagen kürzen nur die Reserve.
 {
  book.totals.editions=1
- for(const [id,n] of [['nail',10],['paint',4],['air',3]]){
+ for(const [id,n] of [['nail',10]]){
   assert(setKit('rotation',id,false,'eagle'))
   assert(saveProfiles({
    rotation:{config:config({id:'rotation',magazine:'box'})},
@@ -343,20 +343,21 @@ for(const id of Object.keys(GUNS).filter(id=>id!=='dual')){
  const g=makeGun(id),w=createWeapons(),s={t:0,w,p:{x:0,y:0,z:0,eye:1.65,yaw:0,pitch:0,ground:true,speed:0}}
  w.slots[0]=g
  const offen=groups(g,null).find(k=>k.key==='optic')?.options.some(q=>q.value==='iron')
- if(['bar','baton'].includes(id)){assert(!offen);continue}
+ if(id==='bar'){assert(!offen);continue}
+ if(id==='flamer')assert.deepEqual(g.optic,'iron');else
  assert(offen,id)
  setConfig(g,{...config(g),optic:'iron'})
  const schuesse=[]
  for(let j=0;j<135;j++){
-  s.t+=dt;updateWeapons(s,{aim:true,pressed:j===130},dt,e=>{if(e.type==='shot')schuesse.push(e)})
+  s.t+=dt;updateWeapons(s,{aim:true,pressed:j===130,fire:id==='flamer'&&j>=118},dt,e=>{if(e.type==='shot')schuesse.push(e)})
  }
  assert.equal(zoom(w),1.29,id)
  assert.equal(schuesse.length,1,id)
  assert.equal(schuesse[0].optic,'iron')
 }
-for(const [id,variant,faktor] of [['rifle',null,4.8],['rifle','prisma',6],['m82',null,8],['bow',null,3.3]]){
+for(const [id,variant,faktor] of [['rifle',null,4.8],['rifle','prisma',6],['m82',null,8],['fern',null,10],['bow',null,3.3]]){
  let s=start(id)
- if(variant)assert(fitVariant(s.w,variant,s))
+ if(variant){assert(fitVariant(s.w,variant,s));lauf(s,1);bis(s,()=>!s.w.reload)}
  lauf(s,1,{alt:true});lauf(s,100,{aim:true})
  assert.equal(zoom(s.w),faktor)
  montieren(s,{optic:'iron'})

@@ -1,7 +1,7 @@
 // Die Ziffern sind Bedienung. Intern bleibt die bisherige Reihenfolge
 // [Seite, Hauptwaffe A, Hauptwaffe B] über alle Generationen hinweg erhalten.
 import {fitsSlot,slotIndex,slotNumber,groups,config} from './ausruestung.js'
-import {GUNS,weaponSpec,variantFor} from './weapons.js'
+import {GUNS,weaponSpec,variantFor,reserveOf} from './weapons.js'
 
 export const reihe=[1,2,3].map(slotIndex)
 export const platznamen=['Seitenwaffe','Hauptwaffe A','Hauptwaffe B']
@@ -11,15 +11,16 @@ export const klassen=[
  ['Kurzwaffen',['pistol','compact','revolver','dual','eagle','taser']],
  ['Maschinenpistolen',['mp','mp5','uzi']],
  ['Gewehre',['carbine','sg550','akm','lever','lmg']],
- ['Präzision',['rifle','m82','bow']],
+ ['Präzision',['rifle','fern','m82','bow']],
  ['Flinten und Werfer',['pump','double','gl','rocket','flare','sechser','rotation']],
- ['Werkzeuge',['nail','rivet','air','paint','baton','bar','shield']]
+ ['Werkzeuge',['nail','rivet','flamer','bar','shield']]
 ]
 // Tastenfolge der früheren Ausgaben. Die Reihenfolge der Klassen und
 // spätere Ergänzungen im Verzeichnis ändern keine Übungstaste.
-export const uebung=['pistol','mp','bow','revolver','rifle','pump','carbine','dual',
- 'double','lmg','lever','compact','paint','nail','bar','flare','rivet','shield','air','baton',
+export const uebungstasten=['pistol','mp','bow','revolver','rifle','pump','carbine','dual',
+ 'double','lmg','lever','compact','fern','nail','bar','flare','rivet','shield','flamer',null,
  'mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation']
+export const uebung=uebungstasten.filter(Boolean)
 export function vorschlag(guns,a='',b='',side='pistol'){
  const kandidaten=[...guns,'mp','pump','carbine','lever']
  const frei=(id,belegt)=>haupt.includes(id)&&id!==side&&id!==belegt
@@ -41,7 +42,7 @@ export function karte(w,j){
  const g=w.slots[j]
  if(!g)return {nummer:slotNumber(j),art:platznamen[j],name:'Leer',stand:'',info:''}
  const name=weaponSpec(w,g).name
- return {nummer:slotNumber(j),art:platznamen[j],name,stand:g.id==='bar'?'':(g.akimbo?g.left+' | ':'')+g.mag+' + '+g.reserve,info:ausstattung(w,g)}
+ return {nummer:slotNumber(j),art:platznamen[j],name,stand:g.id==='bar'?'':(g.akimbo?g.left+' | ':'')+g.mag+' + '+reserveOf(g,g.selected??'normal'),info:ausstattung(w,g)}
 }
 
 export function uebersicht(w,wahl){

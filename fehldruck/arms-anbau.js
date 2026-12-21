@@ -1,6 +1,8 @@
 // Beschläge montierter Exemplare. Das Grundmodell und seine Varianten
 // teilen die Aufnahme. Die zweite Hand besitzt eigene bewegliche Teile.
 import {PI,K,coal,iron,steel,nickel,white,brass,red,leather,group,box,barrel,bevel,ring,oval,rod,cyl,screw,legend} from './arms-mesh.js';
+import {tank} from './arms-posten.js';
+import {reserveOf} from './munition.js';
 import {drum} from './arms-arsenal.js';
 import {groups,capacity} from './ausruestung.js';
 const seiten=[-1,1],mint=0x77d6c7,rot=0xdf4032,gummi=0x323a3d;
@@ -10,7 +12,7 @@ function teil(parent,name,...point){const g=group(parent,...point);g.name=name;r
 const form={
  mp:[227,.107,52,17],mp5:[231,.505,43,17],uzi:[225,-.073,37,17],
  carbine:[204,.36,58,18],sg550:[215,.35,60,18],akm:[249,.851,67,18],
- m82:[212,.023,112,24],rifle:[128,.014,69,18],rivet:[159,0,82,19],rotation:[153,.041,73,21]
+ fern:[136,.021,83,21],m82:[212,.023,112,24],rifle:[128,.014,69,18],rivet:[159,0,82,19],rotation:[153,.041,73,21]
 };
 function lang(g,a,n,witness){
  const {id,side}=a,pistole=!form[id];
@@ -49,13 +51,14 @@ function magazine(a,witness,types){
   const n=capacity({id:a.id,magazine:k});
   if(a.id==='rotation'&&k==='long'){
    drum(part,n);a.holds[k]=[-76,-124,11];
-  }else a.holds[k]=lang(part,a,n,witness);
+  }else if(a.id==='flamer')a.holds[k]=tank(part,n);
+  else a.holds[k]=lang(part,a,n,witness);
   part.visible=false;
  }
 }
-const schiene={mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
+const schiene={flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
  akm:[-30,-303],rotation:[-42,-343],rivet:[-31,-285]};
-const ende={m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
+const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
 function stuetze(a,k){
  const {id,body}=a,[y,z]=schiene[id]||[-36,-322];
  if(k==='vertical'||k==='angled'){
@@ -75,7 +78,7 @@ function stuetze(a,k){
   if(a.bipod){for(const foot of a.bipod)pos.add(foot);return pos;}
   a.bipod=[];
   for(const i of seiten){
-   const f=teil(pos,'Stützfuss',26*i,-17,id==='rifle'?-379:-412);
+   const f=teil(pos,'Stützfuss',26*i,-17,id==='rifle'?-379:id==='fern'?-467:-412);
    rod(f,coal,[0,0,0],[6*i,0,-159],8);rod(f,steel,[6*i,0,-120],[8*i,0,-221],5);
    box(f,coal,8*i,0,-220,23,16,24);screw(f,8*i,0,-3,7);a.bipod.push(f);
   }
@@ -195,7 +198,7 @@ export function ausstatten(a,g,w){
  if(a.quick)a.quick.visible=extra==='speedloader';
  for(const k in a.supports)a.supports[k].visible=support===k;
  for(const k in a.extras)a.extras[k].visible=extra===k;
- if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<g.reserve;
+ if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<reserveOf(g,g.selected??'normal');
  if(a.bipod)for(const [i,f] of a.bipod.entries()){
   const amount=w.brace||0;
   f.rotation.x=-1.21*amount;f.rotation.y=(i?.35:-.35)*amount;
@@ -206,12 +209,16 @@ export function ausstatten(a,g,w){
   const [x,y,d]=a.magHold;
   p.magazine.position.set(x,a.magHome[1]+y,a.magHome[2]+d);
  }else{
-  const ort={air:[-31,-131,-171],baton:[-19,-72,-109],lmg:[-83,-112,-125],pump:[-13,-28,-452],
-   lever:[-13,-15,-482],paint:[-54,-11,-138],nail:[-23,-112,-167]};
+  const ort={lmg:[-83,-112,-125],pump:[-13,-28,-452],
+   lever:[-13,-15,-482],nail:[-23,-112,-167]};
   p.magazine.position.set(...(ort[id]||[0,-52,-87]));
  }
+ const ladung={sechser:[-68,-23,-175],bow:[-12,28,-245],double:[-16,21,-133],
+  gl:[-28,6,-128],pump:[-24,-31,-161],lever:[-16,-11,-103],revolver:[-37,7,-94]};
+ if(ladung[id])p.load.position.set(...ladung[id]);
+ else p.load.position.copy(p.magazine.position);
  const pad=['pad','light','brace'].includes(support)||support==='none'&&ende[id];
- p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?(id==='m82'?-528:-376):z);
+ p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?(id==='m82'?-528:id==='fern'?-481:-376):z);
  const anchor=a.extras[extra]||Object.values(a.extras)[0];
  if(anchor&&anchor.parent===a.body)p.extra.position.copy(anchor.position);
  else p.extra.position.set(-28,id==='rifle'?110:-45,id==='shield'?-224:id==='rifle'?-154:-6);
