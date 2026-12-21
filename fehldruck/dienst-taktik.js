@@ -1,3 +1,4 @@
+import {detach} from './dienst-wege.js'
 import {armor,duty,emptyHanded,heldDuty,rank} from './dienst.js'
 import {add,angle,clamp,clear,dist,eyes,face,path,smokeFree,sound,stand,vec} from './space.js'
 import {breakables,floorAt} from './layout.js'
@@ -72,16 +73,17 @@ export function reloadRecovered(e,job){
 // Laufsteg noch durch das Schussfeld des Angreifers. Die Suche läuft
 // nur beim Verwunden, nicht in der Denk- oder Zeichenschleife.
 export function retreat(s,e,position){
- const d=dist(e,s.p),from=eyes(s.p),away=face(s.p,e)
+ const threat=e.visible||!e.goal?s.p:e.goal
+ const d=dist(e,threat),from=eyes({yaw:0,...threat}),away=face(threat,e)
  const direct=position(s,e,true,true)||position(s,e,true)
- if(direct&&dist(s.p,direct)>d-.58)return {goal:direct,route:[]}
+ if(direct&&dist(threat,direct)>d-.58)return {goal:direct,route:[]}
  if(s.armory===5){
   for(const side of [e.direction,-e.direction])for(const turn of [.59,1.23]){
    const goal=add(e,vec(away+turn*side),3.27)
    if(!stand(s,goal.x,e.y,goal.z)||Math.abs(floorAt(goal.x,goal.z,e.y,s)-e.y)>.23||
       clear(s,from,{...goal,y:goal.y+1.1})||s.enemies.some(q=>q!==e&&q.hp>0&&dist(q.cover||q,goal)<1.2))continue
    const route=path(s,e,goal,52),end=route.at(-1)
-   if(end&&dist(end,goal)<.78&&route.length<6&&route.every(q=>dist(s.p,q)>=d-.48&&Math.abs(q.y-e.y)<.33))
+   if(end&&dist(end,goal)<.78&&route.length<6&&route.every(q=>dist(threat,q)>=d-.48&&Math.abs(q.y-e.y)<.33))
     return {goal,route}
   }
  }
@@ -94,6 +96,9 @@ export function cover(s,e,emit){
  if(s.armory!==5||e.coverAt>s.t-2.4)return
  e.coverAt=s.t;delete e.support
  report(s,e,emit,'retreat')
+ if(dist(s.p,e)<17&&s.nextBark<s.t){
+  emit({type:'say',speaker:'Wache',text:'Ich gehe zurück!',pos:copy(e),actor:e.id,ambient:true});s.nextBark=s.t+2.3
+ }
  let best=14,pair
  for(const q of s.enemies){
   if(q===e||q.group!==e.group||q.hp<=0||q.state!=='combat'||q.stun>s.t||q.reload>s.t||
@@ -105,7 +110,7 @@ export function cover(s,e,emit){
   best=d;pair=q
  }
  if(!pair)return
- pair.support={...copy(pair),id:e.id,until:e.withdrawUntil+.19}
+ detach(s,pair);pair.support={...copy(pair),id:e.id,until:e.withdrawUntil+.19}
  pair.flank=null;pair.route=[];pair.think=0
  if(!pair.wind)pair.shot=Math.min(pair.shot,s.t+.27)
  report(s,e,emit,'cover','crossfire',{partner:pair.id})

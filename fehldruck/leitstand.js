@@ -162,7 +162,7 @@ export function leitstand(state,pause,resume,dialog,emit,options){
   const turn=3.34*dt*options.sensitivity/Math.sqrt(zoom(s.w))
   i.z=(i.z||0)-y;i.dx=(i.dx||0)+(axes[2]||0)*turn
   i.dy=(i.dy||0)+(axes[3]||0)*turn*(options.invert?.76:-.76)
-  for(const [button,name] of [[0,'use'],[1,'crouch'],[2,'reload'],[4,'jump'],[5,'alt'],[7,'pressed'],[11,'melee'],[12,'inspect'],[13,'grenade']])if(once(button))i[name]=true
+  for(const [button,name] of [[0,'use'],[1,'crouch'],[2,'reload'],[4,'jump'],[5,'alt'],[7,'pressed'],[11,'melee'],[12,v[6]?'guide':'inspect'],[13,'grenade']])if(once(button))i[name]=true
   if(v[6]){i.aim=true;i.assist=options.assist}
   if(v[7])i.fire=true
   if(v[0])i.hold=true
@@ -170,7 +170,7 @@ export function leitstand(state,pause,resume,dialog,emit,options){
   if(v[6]&&(v[14]||v[15]))i.lean=v[14]?-1:1
   else if(once(14)||once(15)){
    if(once(14))i.cycleFocus=true
-   else i.alt=true
+   else i.slowPress=true
   }
   if(once(3)){
    const list=weaponChoices(s),k=list.findIndex(g=>g.id===current(s.w).id)

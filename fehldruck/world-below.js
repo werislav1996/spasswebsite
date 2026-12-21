@@ -159,17 +159,6 @@ export function special(k,b,moving,id){
  return false
 }
 
-function valve(k,moving,x,z,key){
- const {box,cyl,wire,halo,begin,end}=k
- wire(x,1.83,z-.89,x,7.17,z-.89,.38,copper)
- wire(x,1.83,z-.89,x,1.83,z-.363,.29,steel)
- const g=begin(x,1.83,z-.27)
- halo(x,1.83,z-.27,1.346,1.346,.72,red)
- for(let j=0;j<6;j++)wire(x,1.83,z-.27,x+Math.sin(j*P/3)*.59,1.83+Math.cos(j*P/3)*.59,z-.27,.057,red)
- cyl(x,1.83,z-.27,.253,.24,.253,steel,0,R)
- box(x,2.399,z-.167,.089,.192,.119,white)
- end();moving.push(s=>g.rotation.z=progress(s,key,1.21)*P*2.33)
-}
 export function post(k,moving){
  const {box,cyl,ell,wire,halo,sign,flat,begin,end}=k
  box(56,11.15,40,112,.3,80,charcoal,2)
@@ -203,9 +192,7 @@ export function post(k,moving){
   sign('GLEIS 0'+(x===14?'1':'2'),x,7.67,.82,5.73,.89,0,black,postal)
  }
  for(const j of [-1,1]){
-  const b=begin(14+1.33*j,.168,4.5)
   wire(14+1.33*j,.166,4.5,14+1.33*j,.166,9.1,.132,postal,'beam')
-  end();moving.push(s=>b.rotation.y=progress(s,'points')*.26)
  }
  for(const z of [44.5,67.5])for(let i=0;i<11;i++)flat(2+i*4,.015,z,2.23,.153,postal)
  for(const j of [-1,1]){
@@ -213,14 +200,14 @@ export function post(k,moving){
   box(x,.041,28,.177,.058,28,postal,11)
   box(47,.048,19+j*2.73,6,.068,.169,postal,11)
  }
- for(const [x,z,t] of [[11.76,65.5,'A  /  SÄCKE'],[34.1,65.5,'B  /  STEMPEL'],[79,42.5,'ROHRPOST'],[77,78.74,'ZIEL R 17   /   BANK']]){
+ for(const [x,z,t] of [[11.76,65.5,'↑  POSTBAHN'],[34.1,65.5,'←  WAGEN  R 17'],[79,42.5,'ROHRPOST'],[77,78.74,'ZIEL R 17   /   BANK']]){
   for(const a of [-1,1])wire(x+a*2,5.77,z,x+a*2,10.75,z,.048,black)
   box(x,5.31,z,6.83,1.04,.129,black)
   for(const a of [-1,1])sign(t,x,5.31,z+a*.077,6.58,.88,a<0?P:0,black,postal)
  }
- // Manometer mit Zeiger, Kupferstränge und Absperrschieber.
- for(const [x,z,key] of [[61,7,'valveWest'],[106,12,'valveEast']]){
-  valve(k,moving,x,z,key)
+ // Die Druckluft speist die Rohrpost bereits beim Betreten der Halle.
+ for(const [x,z] of [[61,7],[106,12]]){
+  wire(x,7.17,z-.89,x,10.93,z-.89,.37,copper)
   wire(x,7.17,z-.89,x,7.17,27,.37,copper)
   wire(x,7.17,27,83,7.17,27,.37,copper)
   for(let q=8;q<27;q+=2.22)cyl(x,7.17,q,.496,.144,.496,black,0,R)
@@ -231,7 +218,7 @@ export function post(k,moving){
   cyl(x,6.97,z+.087,.721,.113,.721,paper,0,R)
   const g=begin(x,6.97,z+.17)
   wire(x,6.97,z+.17,x-.267,7.08,z+.17,.04,red)
-  end();moving.push(s=>g.rotation.z=-(i===0?progress(s,'valveWest'):i===2?progress(s,'valveEast'):progress(s,'pressure'))*1.93)
+  end();moving.push((s,_,u)=>g.rotation.z=-1.45+i*.31+Math.sin(s.t*1.96+i)*.035+Math.sin(u*P)*.85)
  }
  for(const [x,z] of [[83,29.3],[61,15],[98,26]]){
   for(const j of [-1,1])wire(x+j*1.23,x===83?5:4.7,z,x+j*1.23,10.93,z,.112,slate)
@@ -338,17 +325,14 @@ export function bank(k,moving){
   box(x,5.88,z,4.57,.951,.161,bottle)
   for(const j of [-1,1])sign(t,x,5.88,z+j*.084,4.39,.79,j<0?P:0,brass,bottle)
  }
- // Die Dose aus dem Massengutgang landet hier. Beim Entnehmen hebt sich
- // die Bajonettfassung, der rote Körper verschwindet in Martins Tasche.
+ // Die Kapsel aus der Sihlpost liegt hinter dem Glas der Empfangsstelle.
  wire(5,1.25,79,5,10.13,79,.861,mint,'tube',8)
  wire(5,10.13,79,.13,10.13,79,.842,copper)
  for(const h of [2.96,5.62,7.43,10])cyl(5,h,79,.98,.17,.98,brass)
- const tube=begin(5,1.84,79)
  cyl(5,1.84,79,.577,1.095,.577,red)
  cyl(5,1.84,79,.596,.49,.596,paper)
  sign('R 17',5.303,1.84,79,.507,.24,R,black,paper)
  for(const i of [-1,1])cyl(5,1.84+i*.494,79,.712,.141,.712,charcoal)
- end();moving.push(s=>{const u=progress(s,'receipt',.451);tube.visible=u<.995;tube.position.x=5+u*.57;tube.scale.setScalar(1-u*.81)})
  for(const [x,z,txt] of [[6,29,'4 820.–'],[46,54,'1 820.–'],[24,28,'3 000.–']]){
   const a=z===54?P:0,i=a===0?1:-1
   box(x,1.728,z-i*.36,1.97,1.07,.116,bottle)
@@ -380,7 +364,41 @@ export function bank(k,moving){
  for(const i of [-1,1])sign(i<0?'4 820.–':'1 820.–',77-i*5.23,6.1,84.616,8.65,1.731,P,black,paper)
  sign('3 000.–    AN    MORGENROT',77,3.937,84.698,20.82,1.516,P,white,red)
  end()
+ // Dokumentenkamera mit Schwanenhals und Kontrollleuchte.
+ wire(77.56,1.11,69.39,77.56,2.21,69.39,.071,charcoal)
+ wire(77.56,2.21,69.39,77,2.23,69,.082,charcoal)
+ box(77,2.23,69,.43,.13,.33,black)
+ cyl(77,2.12,69,.162,.12,.162,steel)
+ cyl(77,2.047,69,.096,.024,.096,petrol,12)
+ // Hinter dem Schalter richten sich die ersten Kunden auf und zeigen auf die Projektion.
+ for(let i=0;i<8;i++){
+  const x=69+i*2.25,z=79.36+Math.sin(i*2.3)*.54
+  const skin=[0x9c6445,0xd69c73,0xc69172,0xf3c890][i%4]
+  const coat=[bottle,ox,slate,brass][i%4],person=begin(x,.1,z)
+  box(x,1.12,z,.51,.79,.39,coat,17)
+  for(const a of [-1,1]){
+   box(x+a*.126,.49,z,.192,.89,.228,charcoal)
+   box(x+a*.126,.108,z+.054,.207,.171,.364,black)
+  }
+  k.ell(x,1.67,z,.367,.41,.393,skin)
+  k.ell(x,1.79,z-.043,.393,.265,.371,i%3?charcoal:light)
+  box(x,1.63,z-.17,.28,.115,.103,i%3?charcoal:light)
+  wire(x-.29,1.39,z,x-.33,.88,z+.08,.147,coat)
+  end()
+  const arm=begin(x+.28,1.41,z)
+  wire(x+.28,1.41,z,x+.34,.91,z,.154,coat)
+  box(x+.34,.84,z,.145,.19,.138,skin)
+  end();person.add(arm);arm.position.set(.28,1.31,0)
+  moving.push((s,_,u)=>{
+   person.visible=u>.24
+   const v=ease((u-.31-i*.033)/.21)
+   person.rotation.y=(i<4?1:-1)*(.08+v*.35)
+   person.scale.y=.85+.16*v
+   arm.rotation.x=-v*(i%3===0?2.34:1.18)
+  })
+ }
  const receipt=begin(77,1.36,69)
+ box(77,1.34,69,.87,.031,.97,ox)
  box(77,1.36,69,.725,.021,.815,paper)
  sign('R 17   /   BELEG',77,1.376,69.242,.638,.134,P,white,ox,0,-R)
  sign('4 820.–',77,1.378,69.069,.537,.147,P,black,paper,0,-R)
@@ -388,10 +406,10 @@ export function bank(k,moving){
  sign('3 000.–',77,1.378,68.731,.619,.17,P,white,red,0,-R)
  end()
  moving.push((s,_,u)=>{
-  const open=Math.max(progress(s,'screen',1.1),u>0?1:0)
+  const open=ease(u/.17)
   screen.visible=open>.003;screen.scale.y=Math.max(.006,open)
   report.visible=u>.236||s.flags.publish&&s.mode!=='finale'
-  receipt.visible=!!s.flags.secure||u>0;receipt.position.z=69+ease(u/.26)*.21;receipt.position.y=1.174+ease(u/.064)*.292
+  receipt.visible=!!s.flags.publish||u>0;receipt.position.z=69+ease(u/.26)*.21;receipt.position.y=1.174+ease(u/.064)*.292
   receipt.rotation.x=-ease(u/.19)*.94
  })
  return (cam,s,u)=>{
@@ -400,7 +418,8 @@ export function bank(k,moving){
    lens(cam,[76.74+t*.39,2.271-t*.398,68.33-t*.133],[77,1.33+.137*t,69.08])
   }else{
    const t=ease((u-.249)/.751)
-   lens(cam,[78.72-2.41*t,5.39+1.156*t,73.18-t*5.26],[77,6.41,85])
+   // Die obere Perspektive trennt die Kunden vom Gefecht vor dem Schalter.
+   lens(cam,[78.72-2.41*t,4.89+.62*t,72.72-t*2.86],[77,4.91+t*1.25,85])
   }
  }
 }

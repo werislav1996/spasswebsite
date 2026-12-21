@@ -1,5 +1,6 @@
 import {machinery} from './dienst-zeichen.js'
-import {emptyHanded,heldDuty,posts} from './dienst.js'
+import {focusLeft} from './fokus.js'
+import {deployed,emptyHanded,heldDuty,posts} from './dienst.js'
 import {processColors} from './druckspur.js'
 import {valves} from './revier.js'
 import {allEditions as editions} from './extras.js'
@@ -122,6 +123,19 @@ function stencil(){
     }
     c.beginPath();c.ellipse(0,0,21,17,.14,0,P*2);c.fill();
   });
+  // Stiefel und langsam einsickernde Druckfarbe belegen eigene Felder.
+  cell(23,c=>{
+    c.beginPath();c.moveTo(-35,-104);c.lineTo(38,-108);c.lineTo(28,43);
+    c.lineTo(97,77);c.lineTo(95,102);c.lineTo(-39,99);c.closePath();c.fill();
+    c.fillStyle='#26272a';c.fillRect(-39,31,67,61);c.fillRect(-39,86,133,17);
+    c.fillStyle='#ad1220';c.fillRect(-32,-104,65,11);
+  });
+  cell(24,c=>{
+    for(let j=0;j<17;j++){
+      const a=j*2.4,r=j?67:0;
+      c.beginPath();c.ellipse(r*Math.sin(a),r*.61*Math.cos(a),j?16+j%7*4:84,j?11+j%5*3:51,-.17,0,P*2);c.fill();
+    }
+  });
   const texture=new T.CanvasTexture(cv);texture.colorSpace=T.SRGBColorSpace;
   return texture;
 }
@@ -170,6 +184,8 @@ export function createFX(scene){
   const blob=pool(new T.IcosahedronGeometry(.5,1),66);
   const shadow=pool(new T.CircleGeometry(.5,10),94,.45);
   const particles=Array.from({length:240},()=>({life:0}));
+  let previousGore,inkTip=0;
+  const inkDrops=Array.from({length:96},()=>({life:0}));
   const decals=Array.from({length:54},()=>({life:0}));
   const traces=Array.from({length:19},()=>({life:0}));
   const impacts=new Map(),tears=new Map(),fixtures=new Map();
@@ -195,13 +211,14 @@ export function createFX(scene){
     put(flat?bits:reeds,(a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5,width,d,width,c,0,0,0,-1,rot);
   }
   function toss(kind,p,dx,dy,dz,size,c,life,payload=0) {
-    const a=kind==='case'?casings[brassTip++%casings.length]:kind==='magazine'?magazines[magTip++%magazines.length]:particles[tip++%particles.length];
-    Object.assign(a,{kind,x:p.x,y:p.y,z:p.z,dx,dy,dz,size,c,life,full:life,age:0,bounces:0,angle:random()*6.2,turn:signed()*16,payload});
+    const a=kind==='drop'?inkDrops[inkTip++%inkDrops.length]:kind==='case'?casings[brassTip++%casings.length]:kind==='magazine'?magazines[magTip++%magazines.length]:particles[tip++%particles.length];
+    Object.assign(a,{kind,x:p.x,y:p.y,z:p.z,dx,dy,dz,size,c,life,full:life,age:0,bounces:0,angle:random()*6.2,turn:signed()*16,payload,bloody:false});
     return a;
   }
   function mark(p,c,scale,st,rx,ry,life=6,roll=random()*P) {
     const a=decals[clip++%decals.length];
-    Object.assign(a,{x:p.x,y:p.y,z:p.z,c,scale,st,rx,ry,life,roll,age:0});
+    Object.assign(a,{x:p.x,y:p.y,z:p.z,c,scale,st,rx,ry,life,roll,age:0,bloody:false,damageId:null});
+    return a;
   }
   function lay(s,p,c,scale,st,life=5) {
     const floor=floorAt(p.x,p.z,p.y+.1,s);if(floor<-.5)return;
@@ -336,25 +353,85 @@ export function createFX(scene){
       for(let j=0;j<16;j++)toss('spark',p,signed()*2.4,-1-random()*3,signed()*2.4,.11,brass,.16+random()*.31);
     }
   }
-  function spray(s,e,options) {
-    const full=options.gore==='full',dry=options.gore==='off',point=e.at;
-    const narrow=e.id==='bow'||e.id==='nail',burst=e.id==='mp'||e.id==='lmg',fan=e.id==='pump'||e.id==='double';
-    const lots=fan?12:e.heavy?17:narrow?5:burst?4:8;
-    const width=narrow?.09:fan?1.17:burst?.24:.64;
-    const weight=e.heavy?1.5:1;
-    for(let i=0;i<lots;i++){
-      const a=e.dir+signed()*width,v=(1.6+random()*3.3)*weight,tint=dry?paperCuts[i%4]:i%4?red:ox;
-      toss(dry?'dust':full?'drop':'paper',point,Math.sin(a)*v,(.4+random()*3.8)*weight,-Math.cos(a)*v,
-        (narrow?.034:burst?.052:.083)*(1+random()*.63),tint,dry?.47:.54+random()*.41,burst?1:narrow?2:0);
+  // Nur an der ersten tatsächlich getroffenen Fläche drucken. Aufzüge,
+  // dünne Geländer und bewegte Lasten tragen keine schwebenden Abziehbilder.
+  function transfer(s,hit,level,size,life,pool=false){
+    const {body:b,at:p}=hit;
+    if(!b||b.dynamic||b.gate||b.track||b.kind==='roll'||b.requires)return;
+    let spot;
+    if(b.floor){
+      const y=floorAt(p.x,p.z,p.y+.07,s);
+      if(y<0||Math.abs(y-level)>.32||Math.abs(y-p.y)>.08)return;
+      // Auch der Rand der Lache muss auf derselben Ebene aufliegen.
+      for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        if(Math.abs(floorAt(p.x+dx*size*.46,p.z+dz*size*.46,y,s)-y)>.035)return;
+      }
+      spot=mark({...p,y:y+.012},pool?0x7d0b1c:ox,size,pool?24:0,-R,0,life);
+    }else{
+      if(pool||!b.kind||p.y<level||p.y>level+3.6)return;
+      for(const [axis,k,n,rx,ry] of [['x','left',-1,0,-R],['x','right',1,0,R],
+        ['z','back',-1,0,P],['z','front',1,0,0],['y','high',1,-R,0]]){
+        if(Math.abs(p[axis]-b[k])>.002)continue;
+        const x=Math.min(p.x-b.left,b.right-p.x),y=Math.min(p.y-b.low,b.high-p.y),z=Math.min(p.z-b.back,b.front-p.z);
+        const span=2*Math.min(axis==='x'?y:x,axis==='z'?y:z);
+        if(!(span>.08))return;
+        spot=mark({...p,[axis]:p[axis]+n*.011},ox,Math.min(size,span),0,rx,ry,life);
+        break;
+      }
     }
-    if(!dry){
-      const q=wall(s,point,vec(e.dir,signed()*.21),e.heavy?4.6:2);
-      if(q.body)scar(s,q.at,red,e.heavy?1.65:.77,full?0:1,5.4);
-      lay(s,point,red,e.heavy?1.31:.66,full?0:1,4.55);
+    if(spot){spot.bloody=true;spot.damageId=b.damageId}
+  }
+  function spray(s,e,options){
+    const full=options.gore==='full',low=options.low,hit=e.at;
+    const head=e.lethal&&e.zone==='head',burst=e.pellets>1&&e.distance<=6;
+    const weight=clamp(e.weight??(e.heavy?.9:.3)),impact=full?1+.43*weight+(burst?.28:0)+(head?.43:0):.63;
+    const v=e.velocity||vec(e.dir),level=s.enemies[e.target]?.y??floorAt(hit.x,hit.z,hit.y,s);
+    if(e.visorBroken)for(let j=0;j<(low?2:5);j++)toss('shard',hit,signed()*2,1+random()*2,signed()*2,.091,grey,.58);
+    if(options.gore==='off'||e.ko||e.neutral)return;
+    const lots=full?Math.round((6+weight*6+(head?11:0)+(burst?5:0)+(focusLeft(s)?3:0))*(low?.52:1)):low?1:3;
+    const angle=Math.atan2(v.x,-v.z),width=full?(head?.89:burst?.71:.39):.28;
+    for(let i=0;i<lots;i++){
+      const a=angle+(i?width*signed():0),speed=(1.27+random()*2.13)*impact;
+      const dark=full&&head&&i%6===4,big=full&&(i===0||head&&i%5===2);
+      const q=toss('drop',hit,Math.sin(a)*speed,v.y*speed+(.24+random()*(head?2.28:1.46))*impact,-Math.cos(a)*speed,
+        (big?.097:.036+random()*.026)*impact,dark?black:head&&i%3===1?red:ox,
+        (low?.34:.52)*(full?1.16:.58)+random()*.17,dark?2:1);
+      q.level=level;q.bloody=true;q.print=full&&(i===0||i%4===2)&&!dark;
+    }
+    if(!full)return;
+    const reach=head||burst||e.heavy?4.4:2.1;
+    transfer(s,wall(s,hit,v,reach),level,impact*.62,low?2.8:6.8);
+    if(e.lethal){
+      const victim=s.enemies[e.target];
+      if(victim)transfer(s,wall(s,{x:victim.x,y:victim.y+.34,z:victim.z},{x:0,y:-1,z:0},.48),level,
+        (head?1.19:.89)+(burst?.19:0),low?5:11,true);
+      if(e.sever){
+        const fling=vec(angle+e.sever.side*.49);
+        const q=toss('cut',hit,fling.x*3.27,2.78,fling.z*3.27,.83,white,low?1.28:2.12,e.sever.limb==='leg'?23:2);
+        q.bloody=true;q.level=level;
+      }
     }
   }
+  function changeInk(gore){
+    if(previousGore&&previousGore!==gore){
+      for(const list of [particles,decals,inkDrops])for(const q of list)if(q.bloody)q.life=0;
+    }
+    previousGore=gore;
+  }
   function event(s,e,options={},emit=()=>{}) {
-    report=emit;
+    if(options.mobile&&!options.low)options={...options,low:true};
+    report=emit;changeInk(options.gore);
+    if(e.type==='focusStart'){
+      if(!options.motion){
+        const eye=eyes(s.p);
+        for(let j=0;j<(options.low?4:10);j++){
+          const side=j%2?1:-1,offset=vec(s.p.yaw+side*(.42+random()*.32),s.p.pitch+signed()*.27);
+          const q=add(eye,offset,.62+random()*.39);
+          toss(j%3?'dust':'paper',q,offset.x*.42,.18+random()*.39,offset.z*.42,.023+random()*.025,white,.47+random()*.35);
+        }
+      }
+      return;
+    }
     if(e.type==='damage'){fracture(s,e,options);return;}
     if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
@@ -414,7 +491,7 @@ export function createFX(scene){
       if(e.id==='paint'||e.kind==='bin')return;
       const p=e.pos,hard=e.mat==='metal',glass=e.mat==='glass',wood=e.mat==='wood',paper=e.mat==='paper';
       const normal=e.normal,kind=hard?'spark':glass?'shard':wood?'chip':paper?'paper':'stone';
-      const n=Math.min(18,(e.force||2)*(hard?2:1)+2);
+      const n=Math.min(options.low?7:18,(e.force||2)*(hard?2:1)+2);
       for(let i=0;i<n;i++) {
         const c=glass?i%2?white:grey:hard?i%2?brass:white:wood?i%2?0x9b6840:0xd8ac75:paper?paperCuts[i%4]:i%2?0xe4dfd2:grey;
         const out=normal?(e.exit?2.54:1.26)+random()*(hard?4.16:2.7):0;
@@ -422,7 +499,7 @@ export function createFX(scene){
         const y=random()*3.35+out*(normal?.y||0),size=(wood?.128:.054)+random()*.086;
         toss(kind,p,x,y,z,size,c,hard?.19+random()*.16:wood?.96:.73);
       }
-      if(!glass&&!hard)for(let j=0;j<(paper?2:5);j++)toss('dust',p,signed()*.82,random()*.73,signed()*.82,.13,wood?0xad896d:grey,.31);
+      if(!glass&&!hard)for(let j=0;j<(options.low?1:paper?2:5);j++)toss('dust',p,signed()*.82,random()*.73,signed()*.82,.13,wood?0xad896d:grey,.31);
       if(!normal&&!e.damageId&&e.kind!=='plate')scar(s,p,black,glass?.45:.16,glass?0:4,9);
       return;
     }
@@ -440,19 +517,12 @@ export function createFX(scene){
     if(e.press){
       const obj=toss('edition',{x:37.24,y:1.28,z:55},3.18,3.25,signed(),1.35,white,6.2);
       obj.turn=3.9;
-      for(let i=0;i<18;i++)toss('paper',obj,2+random()*2,random()*4,signed()*3,.34,i%2||options.gore==='off'?white:red,.84+random());
+      for(let i=0;i<18;i++)toss('paper',obj,2+random()*2,random()*4,signed()*3,.34,i%2?white:charcoal,.84+random());
     }
-    if(!e.heavy&&!e.head&&!e.boss)return;
-    for(let i=0;i<7;i++){
-      const c=options.gore==='off'?paperCuts[i%4]:i%2?black:red;
-      toss('letter',e.at,signed()*3,2+random()*4,signed()*3,.18+random()*.22,c,.69+random()*.5,6+Math.floor(random()*word.length));
-    }
-    if(options.gore==='full'&&e.heavy){
-      const v=vec(e.dir+signed()*.8);
-      toss('cut',e.at,v.x*3.5,3.7+random(),v.z*3.5,.91,white,2.61);
-      for(let i=0;i<12;i++)toss('drop',e.at,signed()*2.1,4+random()*3,signed()*2.1,.085,red,.61+random()*.55);
-    }else{
-      for(let i=0;i<8;i++)toss('paper',e.at,signed()*3,1+random()*3,signed()*3,.15,paperCuts[i%4],1.23);
+    // Der Fächer stammt ausschliesslich aus blood, auch bei Schrot.
+    if(!e.neutral&&(e.heavy||e.head||e.boss)){
+      for(let i=0;i<(options.low?2:4);i++)
+        toss('letter',e.at,signed()*2,1+random()*2,signed()*2,.15+random()*.12,i%2?black:white,.58+random()*.28,6+Math.floor(random()*word.length));
     }
   }
 
@@ -461,7 +531,7 @@ export function createFX(scene){
     if(a.life<=0)return;
     const {kind,c,size}=a;
     a.age+=dt;a.life-=dt;
-    if(a.life<=0 || (kind==='cut'||kind==='drop')&&options.gore!=='full'){a.life=0;return;}
+    if(a.life<=0 || a.bloody&&options.gore==='off'||kind==='cut'&&options.gore!=='full'){a.life=0;return;}
     const gravity=kind==='dust'?2:kind==='smoke'?-.2:kind==='flash'?0:kind==='paper'?7:14.5;
     const steps=Math.min(6,Math.max(1,Math.ceil(dt*66))),h=dt/steps;
     const hard=kind==='case'||kind==='magazine';
@@ -472,6 +542,15 @@ export function createFX(scene){
         if(edge.body){a.dx*=-.32;a.dz*=-.32;a.turn*=-.48}
       }
       a.dy-=gravity*h;
+      if(a.bloody&&h>0){
+        const v=Math.hypot(a.dx,a.dy,a.dz)||1;
+        const hit=wall(s,a,{x:a.dx/v,y:a.dy/v,z:a.dz/v},v*h+.002);
+        if(hit.body){
+          if(a.print)transfer(s,hit,a.level,.18+a.size,options.low?1.71:3.17);
+          a.life=0;return;
+        }
+        if(a.y<a.level-.08||a.y>a.level+3.72){a.life=0;return}
+      }
       a.x+=a.dx*h;a.y+=a.dy*h;a.z+=a.dz*h;a.angle+=a.turn*h;
       if(kind==='smoke'||kind==='flash'||kind==='dust')continue;
       const floor=floorAt(a.x,a.z,a.y+.27,s);
@@ -479,7 +558,7 @@ export function createFX(scene){
       if(a.y<=stop){
         a.y=stop;
         if(kind==='drop'){
-          if(a.size>.079&&random()<.4)lay(s,a,a.c,.23+random()*.21,0,3.15);
+          if(a.print)transfer(s,{body:{floor:true},at:a},a.level,.23+a.size,options.low?1.71:3.17);
           a.life=0;return;
         }
         const bounce=(kind==='case'&&a.bounces<3||kind==='magazine'&&!a.bounces||kind==='shard'&&!a.bounces)&&a.dy<-.61;
@@ -545,7 +624,7 @@ export function createFX(scene){
       put(glows,x,y,z,r,r,r,c,angle);
       put(blob,x,y,z,r*.53,r*.53,r*.53,c,angle);
     }else{
-      const flat=a.bounces>2,st=kind==='cut'?2:kind==='edition'?3:a.payload;
+      const flat=a.bounces>2,st=kind==='edition'?3:a.payload;
       put(spots,x,y,z,sizeNow,sizeNow,1,c,flat?-R:s.p.pitch,yaw,kind==='edition'?-.15:angle,st);
     }
   }
@@ -580,7 +659,7 @@ export function createFX(scene){
   function warnings(s){
     const p=s.p;
     for(const e of s.enemies){
-      if(e.hp<=0||e.group>s.stage||e.drillAbsent||e.onCall||e.resigned||e.escaped||dist(e,p)>46)continue;
+      if(e.hp<=0||!deployed(s,e)||e.drillAbsent||e.onCall||e.resigned||e.escaped||dist(e,p)>46)continue;
       if(e.wind>s.t&&e.aim&&s.armory===5&&!emptyHanded(e)&&heldDuty(e,s)===posts.sniper){
         const src=eyes(e),target=e.aim,d=len(src,target)
         const v={x:(target.x-src.x)/(d||1),y:(target.y-src.y)/(d||1),z:(target.z-src.z)/(d||1)}
@@ -657,7 +736,9 @@ export function createFX(scene){
     }
   }
   function update(s,dt=0,options={}) {
+    if(options.mobile&&!options.low)options={...options,low:true};
     if(s.t<t-.02)reset();
+    changeInk(options.gore);
     if(s.mode==='table'||s.mode==='lock'||s.mode==='crane')return;
     t=s.t;optionsGore=options.gore!=='off';
     loosePaper(s);
@@ -679,13 +760,17 @@ export function createFX(scene){
       const q=e.stain;
       if(!q||s.t-q.at>=10||s.t<q.at||dist(s.p,q)>23)continue;
       const scale=.45*clamp((10-s.t+q.at)/.91);
-      put(spots,q.x,q.y,q.z,scale,scale*.74,1,optionsGore?ox:charcoal,-R,0,e.id*.937,0);
+      const ground=floorAt(q.x,q.z,q.y,s);
+      if(ground<0||Math.abs(ground-q.y)>.12)continue;
+      put(spots,q.x,ground+.023,q.z,scale,scale*.74,1,optionsGore?ox:charcoal,-R,0,e.id*.937,0);
     }
+    for(const a of inkDrops)animate(s,a,dt,options);
     for(const a of particles)animate(s,a,dt,options);
     for(const list of [casings,magazines])for(const a of list)if(a.life&&(!a.bounces||a.bounces<4||dist(a,s.p)<16))animate(s,a,dt,options);
     for(const a of decals)if(a.life>0){
-      a.life-=dt;if(a.life<=0||!optionsGore&&(a.c===red||a.c===ox))continue;
-      const size=a.scale*clamp(a.life/.42);
+      a.life-=dt;a.age+=dt;
+      if(a.life<=0||a.damageId&&s.damage?.[a.damageId]?.level)continue;
+      const size=a.scale*clamp(a.life/.42)*(a.st===24?.17+.83*clamp(a.age/1.42):1);
       put(spots,a.x,a.y,a.z,size,size,1,a.c,a.rx,a.ry,a.roll,a.st);
     }
     for(const a of traces)if(a.life>0){
@@ -716,8 +801,8 @@ export function createFX(scene){
     }
   }
   function reset() {
-    beaconLight.visible=false;brassTip=magTip=0;
-    for(const list of [particles,traces,decals,casings,magazines])for(const a of list)a.life=0;
+    beaconLight.visible=false;brassTip=magTip=inkTip=0;
+    for(const list of [particles,inkDrops,traces,decals,casings,magazines])for(const a of list)a.life=0;
     for(const batch of pools){batch.visible=false;batch.count=0;}
     impacts.clear();tears.clear();t=tip=clip=shot=0;lastCloud=-12;warningAt=-9;seed=29412;report=null;
   }

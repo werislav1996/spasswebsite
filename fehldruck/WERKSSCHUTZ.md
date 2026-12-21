@@ -6,7 +6,29 @@ Eine Wache, die einen Kollegen am Boden findet, ruft Hilfe, geht zum Fundort und
 
 Kritisch verwundete Wachen können einen Kameraden zum Helfen bewegen. Er läuft zum Verletzten und zieht ihn rückwärts in Richtung Deckung. Ein Treffer, eine Kante oder ein Hindernis kann den Griff lösen. Bereits ausgeschaltete Figuren werden dabei nie wieder aufgerichtet. Ein Schildträger kann sich vor einen nachrückenden Kollegen stellen. Treffer werden direkt an seiner ausgerichteten Schildfläche geprüft.
 
-Ein Treffer in den Waffenarm kann die Wache entwaffnen. Ein Treffer am anderen Arm unterbricht das Zielen. Am Bein getroffene Wachen hinken, eine angeschlagene Schulter verzögert den nächsten Schuss. Helm und Weste behalten sichtbare Dellen. Wer verwundet und auf sich gestellt ist, kann die Waffe niederlegen oder die Flucht versuchen. Fliehende verschwinden erst ausser Sicht oder in sicherer Entfernung. Bleibt der Weg versperrt, heben sie die Hände. Die erste Schlüsselwache und die Einsatzleitung bleiben am Posten.
+Ein Treffer in den Waffenarm kann die Wache entwaffnen. Ein Treffer am anderen Arm unterbricht das Zielen. Am Bein getroffene Wachen hinken, eine angeschlagene Schulter verzögert den nächsten Schuss. Helm und Weste behalten sichtbare Dellen. Wer verwundet und auf sich gestellt ist, kann die Waffe niederlegen oder die Flucht versuchen. Fliehende verschwinden erst ausser Sicht oder in sicherer Entfernung. Bleibt der Weg versperrt, heben sie die Hände. Die Torwache und die Einsatzleitung bleiben am Posten.
+
+## Sicherung der Räume
+
+Auf 18 hält die Streife den Empfang, während der zweite Schütze durch die Loge oder die Technik kommt. Auf 19 kann er im Gang zwischen den Regalen verschwinden. Gegenüber der Kabine auf 20 stehen ein Schild und zwei Schützen bereits hinter der geschlossenen Tür. Die ersten beiden Schüsse treffen den Rahmen. Bis 0,9 Sekunden Weltzeit nach dem begehbaren Türspalt bleibt Zeit zum Schritt hinter einen Kopierer. Wer den Funker in der Direktion unterbricht, verhindert die Verlegung der Reserve. Kommt sein Ruf durch, läuft die vorhandene Wache um das Regal zum Ostaufgang. Der Westaufgang bleibt frei von dieser Verstärkung. Die Posten am Lift zählen weiterhin nicht als Entdeckung.
+
+In den fünf Sondereinsätzen und der zweiten Schicht hängen die Posten vom Raum ab. Die Gruppen im Archiv des Verlagsturms sind schon beim Eintritt in die Lobby aktiv. Erst nach der Ankunft des Lifts beginnt der Dienst auf 20 und 21. In der Druckerei stehen die Wachen in der Rotation beim Öffnen des Rolltors bereit. Entriegelt Ted das Tor aus der Ferne, sieht Martin die Posten schon vor dem Überqueren der Schwelle. Die späteren Posten folgen weiterhin den Abschnittsgrenzen. Der Dienstplan in `dienst-wege.js` umfasst 102 Sicherungsbereiche für 246 Posten auf zwölf Karten. Die vier Punkte je Bereich bezeichnen Deckung, Zugang, Austritt und Rückzug. Vor dem Aufbruch prüft die Wache den Weg auf ihrer Etage. Auch belegte Deckungen, ein laufender Rettungsgriff und der Weg eines Partners sperren den Zielplatz. Bleibt ein Durchgang blockiert, sucht sie einen Weg direkt zum Austritt oder gibt die Flanke frei.
+
+Hörst du «Ich nehme den Nebenweg!», hält der Partner die letzte bekannte Ecke. Richtungsuntertitel und Schritte folgen den beiden Figuren. Es gibt gleichzeitig höchstens eine koordinierte Flanke. Ein einzelner Scharfschütze darf unabhängig davon rückwärts ausweichen. Geräusche hinter einer Wand lenken die Suche bis zur hörbaren Seite des Hindernisses. Zurufe setzen eine freie Verbindung voraus. Beim Funk erfährt die Reserve erst nach Ende des Meldefensters von der Sichtung. Nach einer erfolglosen Suche kehren die Wachen an ihren Posten zurück.
+
+| Einstellung | Leicht | Normal | Schwer |
+| --- | --- | --- | --- |
+| Mindestabstand zwischen angesetzten ersten Schüssen zweier Wachen | 310 ms | 185 ms | 105 ms |
+| Suche nach verlorenem Sichtkontakt | 3 s | 5 s | 7,4 s |
+| Mindestpause nach der geplanten Flanke | keine reguläre Flanke | 2,3 s | 0,65 s |
+
+Die Werte beziehen sich auf die Weltzeit. Die Schüsse einer laufenden Salve folgen der Waffe. In Deckung senken Wachen beim Nachladen Knie, Oberkörper, Augen und Trefferfläche um bis zu 23 cm. Im Fokus läuft die Bewegung mit der Welt weiter.
+
+## Treffer und Druckfarbe
+
+`combat.js` entscheidet bei jedem Treffer über Schild, Rüstung, Trefferzone und verbleibende Lebenspunkte. Nur der Wechsel von lebend zu tot mit Spieler als Verursacher ruft `creditKill` auf. Geschosse und Würfe führen die Herkunft mit. Auch ein Sturz nach einem Stoss behält den Verursacher bis zum Aufprall. Ein Aufprall am Kopf durch die Umgebung erhält nur die normale Gutschrift. Unklare Herkunft, Aufgabe und K. o. ergeben keine Punkte.
+
+Ein Schrotfächer wertet die Strahlen bis zum entscheidenden Treffer einzeln aus. Pro Opfer kommen eine gemeinsame Trefferreaktion und ein Trefferton bei Bild und Ton an. `bilanz.js` zählt weiterhin die einzelnen Treffer für die Waffenmeisterschaft. Auf **Voll** können schwere direkte Treffer an Arm, Schulter oder Bein genau das getroffene Glied lösen. Bei Schrot gilt dafür eine Entfernung von höchstens sechs Metern und mindestens zwei treffende Körner derselben Ladung. Wechselt die Darstellung, setzt `actors.js` die Sichtbarkeit aller vier Gliedmassen neu. Reine Schildtreffer erzeugen einen Metalleffekt. Nur der tatsächliche Bruch des zweiteiligen Duellvisiers löst dessen Splitter aus.
 
 ## Die sechs Ortsaktionen
 
@@ -36,6 +58,7 @@ Jede Einsatzleitung kann ihren Ortsbefehl einmal auslösen. Die Warnung lässt Z
 | Datei | Aufgabe |
 | --- | --- |
 | `combat.js`, `dienst.js`, `dienst-taktik.js` | Sicht, Hörweite, Bewaffnung, Trefferzonen, Feuerschutz, Rückzug und Schussabgabe |
+| `dienst-wege.js` | Handgesetzte Wege, Platzreservierungen, koordinierte Flanke und Verlegung zum Dachaufgang |
 | `dienst-hilfe.js` | Untersuchung, gemeinsame Suche, Rettungsgriff, Schilddeckung, Flucht, Aufgabe und Ablenkung |
 | `dienst-einsatz.js` | `setDuel`, `runCommand`, `counterTarget`, `stopCommand` und Prüfung der gespeicherten Zustände in `validDuty` |
 | `dienst-raum.js`, `space.js`, `extras.js` | Gemeinsame Positionen für den Wagen, die Kranlast und das Gitter. Die Positionen gelten für Wachen, Spieler, Sicht und Schüsse. |
@@ -55,6 +78,8 @@ Aus dem Ordner `fehldruck` ausführen.
 
 ```text
 node tests/werksschutz.mjs
+node tests/dienst-wege.mjs
+node tests/fokus.mjs
 node tests/dienst.mjs
 node tests/dienst6.mjs
 node tests/taktik.mjs
@@ -71,5 +96,9 @@ python -B -X utf8 tests/spiegelregen.py
 Die Duellprüfung lässt die sechs Manöver anlaufen und beendet jedes Gefecht über reguläre Eingaben mit der MP. In zwölf weiteren Durchgängen werden die Pulte per Benutzen und per Schuss gestoppt. Hinzu kommen unter anderem eine unterbrochene Rettung, ein beschädigter Spielstand, Lichtschranken, die fünf Spezialwaffen und die Auswurfmodelle.
 
 Der Test in `duelle.py` wählt die sechs Karten im Laufbahnmenü von Chrome aus. Er führt die Simulationsschritte mit vorgegebenen Zieleingaben aus und prüft die sichtbare Wertung und die Rückkehr zur Auswahl. Mit `--shots <Ordner>` schreibt er eine Ansicht pro Duell.
+
+Die Zusatzprüfung in `dienst-wege.mjs` geht alle Sicherungsbereiche auf der jeweiligen Karte durch. Sie prüft die Erreichbarkeit des Austritts vom Zugang, einen nachträglich gesperrten Weg, die Schussstaffelung am Empfang, den unterbrochenen und den bestätigten Funkspruch sowie die tatsächliche Bewegung der Reserve. Hinzu kommen der Magazinwechsel hinter Deckung und ein gespeicherter Pfeil mit und ohne bekannte Herkunft. `physik.mjs` prüft die Gutschrift bei einem Sturz und beim Einsatz beweglicher Maschinen. `werksschutz.mjs` prüft die Körperseiten am wiederverwendeten Three.js-Modell beim Wechsel der Gewaltdarstellung.
+
+Am 21. Dezember 2026 erreichten im lokalen Chrome-Test mit Playwright und SwiftShader alle sechs Duelle die Wertung. Die gesteuerten Eingaben brauchten jeweils sechs Schüsse und 4,842 Sekunden Simulationszeit. Der zusätzliche Tastendruck für Fokus blieb ohne Wirkung und ohne Energiekosten. Die Messung sagt nichts über Eingabeverzögerung, Bildrate oder Spielzeit eines Menschen aus.
 
 Die Stufenmatrix umfasst 84 Fahrten in der Hauptgeschichte und den fünf ursprünglichen Sondereinsätzen. Sie kombiniert drei Schwierigkeitsgrade mit präzisen und ungenauen Eingaben. Der separate Browserlauf nutzt Chrome und Playwright mit WebGL. Er prüft das Spiegelziel, den Blickwechsel, die reduzierte Darstellung und eine zerbrochene Scheibe. Für die Sichtprüfung schreibt `--shots <Ordner>` zwei Bilder. Aussagen über die Bildrate oder den Klang auf echten Telefonen erfordern eigene Gerätetests.

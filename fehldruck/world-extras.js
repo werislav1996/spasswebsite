@@ -4,6 +4,7 @@ import {special,bank,post} from './world-below.js'
 import {damagePiece,lighting,secretRoom,printLight,progress,rooftop} from './world-night.js'
 import {tramway,harbour} from './world-transport.js'
 import {editions,extraPose} from './extras.js'
+import {deliveryPose} from './world-maps.js'
 import {pending} from './assignments.js'
 import {stairwork} from './world.js'
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
@@ -43,6 +44,7 @@ export function buildEdition(scene,id,images){
  }
  function structure(b){
   const {x,y,z,w,h,d,kind,key}=b,lo=y-h/2,hi=y+h/2,wide=w>d,L=Math.max(w,d)
+  if(kind==='courier')return
   if(b.track||key==='tram'||kind==='freight'||kind==='gantry')return
   if(m.chronik&&shiftPiece(k,b,moving,m))return
   if(damagePiece(k,b,moving)||special(k,b,moving,id))return
@@ -71,6 +73,34 @@ export function buildEdition(scene,id,images){
     for(let u=-L/2;u<L/2;u+=2)box(x+(wide?u:0),7,z+(wide?0:u),.54,3,.54,black)
    }
    break
+  case 'screen':case 'duct':{
+   const duct=kind==='duct'
+   box(x,y,z,w,h,d,duct?slate:charcoal,6)
+   for(const a of [-1,1])edge(y+a*(h*.5-.067),.11,L,.05,steel,(wide?d:w)*.5+.019)
+   for(let n=.37;n<L;n+=1.35){
+    const X=wide?x+n-L/2:x,Z=wide?z:z+n-L/2
+    box(X,y,Z,wide?.071:w+.05,h+.01,wide?d+.05:.071,steel)
+    if(duct)for(let v=0;v<5;v++)box(X+(wide?.29:0),lo+.27+v*.12,Z+(wide?0:.29),wide?.47:w+.014,.052,wide?d+.014:.47,black)
+   }
+   if(!duct)edge(hi-.25,.085,L,(wide?d:w)+.04,red)
+   break
+  }
+  case 'copier':{
+   box(x,y,z,w-.1,h-.11,d-.08,light,3)
+   box(x,hi-.26,z,w,.31,d,charcoal,6)
+   box(x,hi-.09,z,w-.2,.18,d-.15,paper)
+   box(x+.28,hi-.21,z-.99,1.04,.18,.14,black)
+   box(x+.32,hi-.21,z-1.07,.47,.1,.04,petrol,12)
+   for(const a of [-1,1]){
+    for(let i=0;i<3;i++){
+     const y=lo+.28+i*.35
+     box(x,y,z+.967*a,1.7,.306,.054,steel)
+     box(x,y+.08,z+1.003*a,.41,.065,.03,black)
+    }
+    sign('KOPIE   /   20',x,hi-.47,z+.982*a,1.42,.2,a===1?0:P,black,paper)
+   }
+   break
+  }
   case 'desk':
    box(x,y,z,w-.24,h,d-.2,slate,17);box(x,hi-.05,z,w,.1,d,paper)
    for(const u of [-1,1]){
@@ -128,7 +158,10 @@ export function buildEdition(scene,id,images){
    }
    const g=begin(x,hi,z)
    box(x,hi+.07,z,.95,.1,.72,petrol,12)
-   if(['buch','fracht','brief','ausgabe','satz','post','billet','orders','print','bill','manifest','index','proofBox','pass','bag','postmark','routeCard','carriage','sealBook','ledger','duplicate','compare','witness','secure','publish'].includes(key)){
+   if(key==='air'||key==='publish'){
+    // Masthebel und Dokumentenkamera sind fest montiert.
+    for(const j of [-1,1])box(x+j*.39,hi+.13,z,.035,.02,.53,gold,12)
+   }else if(['buch','fracht','brief','ausgabe','satz','post','billet'].includes(key)){
     for(let i=0;i<4;i++)box(x,hi+.15+.034*i,z,.52,.033,.38,paper,0,0,i*.095)
     box(x,hi+.289,z,.42,.02,.07,red)
    }else if(['bankrot','linse','original','reel'].includes(key)){
@@ -137,9 +170,9 @@ export function buildEdition(scene,id,images){
      cyl(x+j*.205,hi+.28,z,.36,.05,.36,light)
      cyl(x+j*.205,hi+.32,z,.1,.06,.1,ox)
     }
-   }else if(['stromkai','ketteA','ketteB','weiche','bremse','kaltA','kaltB','strom','a','b','winch','crane','brake','couple','points','pressure','address','relay','screen'].includes(key)){
+   }else if(['stromkai','ketteA','ketteB','weiche','bremse','kaltA','kaltB','crane','signal'].includes(key)){
     wire(x,hi+.08,z,x+.26,hi+.58,z,.07,black);cyl(x+.26,hi+.58,z,.12,.36,.12,red,0,R)
-   }else if(['seefunk','antenne','loge','air','radio','studio'].includes(key)){
+   }else if(['seefunk','antenne','loge','radio','studio'].includes(key)){
     cyl(x,hi+.36,z,.05,.54,.05,slate)
     ell(x,hi+.68,z,.26,.35,.26,black)
     box(x,hi+.47,z,.39,.17,.38,red)
@@ -192,7 +225,21 @@ export function buildEdition(scene,id,images){
   }
  }
  if(tower||port)city()
- if(!port&&!m.chronik)box(w/2,-.18,d/2,w,.36,d,tower?light:vault?0xc9bda3:tunnel?0x716f67:steel,tower||vault?3:5)
+ if(depot){
+  // Unter dem tragfähigen Gitter bleibt der Wartungsschacht sichtbar.
+  for(const [x,z,width,depth] of [[24,44,48,88],[72.75,44,42.5,88],[49.75,29.5,3.5,59],[49.75,82,3.5,12]]){
+   box(x,-.18,z,width,.36,depth,steel,5)
+  }
+  box(49.75,-1.72,67.5,3.5,.26,17,black)
+  for(const x of [48,51.5]){
+   box(x,-.84,67.5,.16,1.68,17,charcoal)
+   box(x,-.36,67.5,.22,.14,17,gold,12)
+   flat(x,.017,67.5,.25,17,gold,11)
+  }
+  for(let z=59;z<=76;z+=.21)box(49.75,-.055,z,3.5,.12,.105,slate,7)
+  for(const x of [48.86,49.75,50.64])box(x,-.09,67.5,.12,.17,17,black)
+ }
+ if(!depot&&!port&&!m.chronik)box(w/2,-.18,d/2,w,.36,d,tower?light:vault?0xc9bda3:tunnel?0x716f67:steel,tower||vault?3:5)
  for(const [a,b,c,d,y] of m.decks)if(!(id==='hotel'&&a===21&&c===0))box((a+b)/2,y-.12,(c+d)/2,b-a,.24,d-c,tower?y===15?slate:light:steel,tower?3:7)
  for(const b of m.solids)if(b.kind!=='steamPipe'&&b!==m.cart)structure(b)
  industry(k,id,m,moving,structure)
@@ -222,7 +269,7 @@ export function buildEdition(scene,id,images){
    const dish=begin(x,18,5)
    ell(x,18,5,3.6,3.6,.58,light,3,-.52)
    wire(x,18,5,x,18.77,6.3,.12,red)
-   end();moving.push(s=>dish.rotation.y=j*1.2*(1-progress(s,j<0?'west':'east',1.25)))
+   end();moving.push(s=>dish.rotation.y=j*1.2*(1-progress(s,'air',1.25)))
   }
   // Offene Glasrückwand mit Aussicht, gerahmte Kabine und mitfahrende Bedieneinheit.
   const car=begin(29,5,2.5)
@@ -238,11 +285,24 @@ export function buildEdition(scene,id,images){
   box(29,6.36,.42,.72,1.21,.15,black)
   sign('20 ↑',29,6.62,.51,.68,.41,0,petrol,black)
   cyl(29,6.18,.52,.21,.08,.21,red,12,R)
-  sign('AUSGANG',29,7.94,4.76,2.16,.34,P,black,petrol)
+  sign('20   /   WACHPOSTEN INFORMIERT',29,7.74,4.76,4.58,.46,P,black,gold)
+  sign('ZIELMELDUNG AN WERKSCHUTZ',29,7.45,.51,3.92,.32,0,black,gold)
   end()
   moving.push(s=>car.position.y=s.flags.lift?10:s.transit?.kind==='lift'?s.p.y:5)
  }
  if(depot){
+  // Linienplan in der Dienstnische. Beide Wege führen ans mittlere Gleis.
+  box(7,1.81,82.13,3.51,1.37,.07,charcoal,6)
+  box(7,1.81,82.17,3.34,.42,.007,paper)
+  wire(5.74,1.82,82.182,8.26,1.82,82.182,.048,blue,'beam')
+  for(let j=-3;j<=3;j++){
+   const x=7+j*.42
+   cyl(x,1.82,82.187,j?.094:.22,.021,j?.094:.22,j?blue:red,0,R)
+   cyl(x,1.82,82.202,j?.046:.103,.017,j?.046:.103,paper,0,R)
+  }
+  for(const x of [5.31,8.69])box(x,1.81,82.172,.047,1.31,.016,gold)
+  box(7,2.58,82.22,2.03,.11,.21,black)
+  box(7,2.52,82.22,1.94,.029,.19,white,12)
   box(47,11.18,44,94,.36,88,slate,6)
   for(let z=6;z<88;z+=11){
    box(47,9.6,z,94,.44,.31,charcoal)
@@ -259,12 +319,6 @@ export function buildEdition(scene,id,images){
    }
   }
   for(const x of [20,74])for(const z of [37,43])sign('↑ STELLWERK',x,7.54,z,4.1,.77,z===37?P:0,black,gold)
-  for(const [x,z,key] of [[6,8,'a'],[88,11,'b']]){
-   cyl(x,1.82,z-1,.11,3.64,.11,steel)
-   const arm=begin(x,3.41,z-1)
-   box(x+.66,3.41,z-1,1.5,.31,.14,red,11)
-   end();moving.push(s=>arm.rotation.z=progress(s,key,.76)*1.12)
-  }
  }
  if(port){
   for(const z of [17,41,72])for(const x of [59,65])flat(x,.032,z,.38,5.95,gold,11)
@@ -279,6 +333,45 @@ export function buildEdition(scene,id,images){
   }
   for(const x of [75,87])box(x,1.94,89.1,.14,3.88,.14,black)
   sign('MS  MORGENROT',81,3.3,89,12,1.16,P,black,gold)
+ }
+ if(m.delivery){
+  const {key,route}=m.delivery
+  for(const {x,z,X,Z} of route){
+   const length=Math.hypot(X-x,Z-z)
+   for(const d of [-.46,.46]){
+    const dx=z===Z?0:d,dz=z===Z?d:0
+    wire(x+dx,.054,z+dz,X+dx,.054,Z+dz,.054,black,'beam')
+   }
+   for(let q=0;q<length-1;q+=3.54)flat(x+(X-x)*(q+.48)/length,.056,z+(Z-z)*(q+.48)/length,
+    z===Z?.95:.13,z===Z?.13:.95,tunnel?red:gold)
+  }
+  const car=begin()
+  box(0,.45,0,1.27,.41,1.27,tunnel?ox:charcoal,6)
+  box(0,.86,0,1.17,.43,1.17,tunnel?gold:sea,11)
+  for(const a of [-1,1]){
+   for(const b of [-1,1])cyl(a*.49,.22,b*.48,.38,.17,.38,black,0,0,0,R)
+   sign(m.tasks[key].tag,0,.82,a*.601,1.12,.33,a>0?0:P,paper,black)
+   sign(m.tasks[key].tag,a*.601,.82,0,1.12,.33,a*R,paper,black)
+  }
+  end()
+  const proof=begin()
+  if(tunnel){
+   cyl(0,1.31,0,.44,1.03,.44,red,0,0,0,R)
+   cyl(0,1.31,0,.46,.57,.46,paper,0,0,0,R)
+   for(const a of [-1,1])cyl(a*.48,1.31,0,.51,.07,.51,black,0,0,0,R)
+  }else{
+   box(0,1.18,0,.86,.22,.99,ox)
+   box(.02,1.19,0,.829,.147,.96,paper)
+   box(0,1.319,0,.86,.043,.99,ox)
+   sign('R 17',0,1.35,0,.62,.43,0,gold,ox,0,-R)
+  }
+  halo(0,1.77,0,.53,.53,.53,petrol,12)
+  end()
+  moving.push(s=>{
+   const {x,z}=deliveryPose(m,s)
+   car.position.set(x,0,z);proof.position.copy(car.position)
+   proof.visible=!s.flags[key]
+  })
  }
  const dock=port?harbour(root,k,m,moving,images):null
  const cameraWork=m.chronik?shiftSet(k,m,moving):tower?rooftop(k,moving):port?dock.finale:depot?tramway(k,m,moving):tunnel?post(k,moving):bank(k,moving)

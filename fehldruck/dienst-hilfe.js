@@ -1,3 +1,4 @@
+import {reserved,detach} from './dienst-wege.js'
 import {rank,emptyHanded} from './dienst.js'
 import {callGuard} from './dienst-einsatz.js'
 import {angle,vec,add,clamp,dist,eyes,face,clear,move,stand,wall,smokeFree,sound} from './space.js'
@@ -20,11 +21,12 @@ export function releasePair(s,e){
 }
 function refuge(s,b){
  let best=-Infinity,p=null
+ const threat=b.visible||!b.goal?s.p:b.goal
  for(const turn of [0,.61,-.61,1.28,-1.28,1.53,-1.53])for(const d of [3.25,2.14]){
-  const q=add(b,vec(face(s.p,b)+turn),d)
-  if(!free(s,q)||!clear(s,{...b,y:b.y+.4},{...q,y:q.y+.4}))continue
-  const safe=!clear(s,eyes(s.p),{...q,y:q.y+.88})
-  const score=(safe?12:0)+dist(q,s.p)-Math.abs(turn)+(b.cover?-.3*dist(b.cover,q):0)
+  const q=add(b,vec(face(threat,b)+turn),d)
+  if(!free(s,q)||reserved(s,b,q)||!clear(s,{...b,y:b.y+.4},{...q,y:q.y+.4}))continue
+  const safe=!clear(s,eyes({yaw:0,...threat}),{...q,y:q.y+.88})
+  const score=(safe?12:0)+dist(q,threat)-Math.abs(turn)+(b.cover?-.3*dist(b.cover,q):0)
   if(score>best){best=score;p=q}
  }
  return p
@@ -43,6 +45,7 @@ export function startAid(s,b,emit){
  if(!a)return
  const destination=refuge(s,b)
  if(!destination)return
+ detach(s,a);detach(s,b)
  b.aidAt=s.t;b.rescuedBy=a.id;b.wind=0;b.burstLeft=0;b.walk=0
  a.assisting=b.id;a.aidGoal=destination;a.aidUntil=s.t+4.6;a.route=[];a.think=0
  a.signalAt=s.t;a.state='combat';a.lastSeen=s.t;a.goal=copy(b.goal||b)
@@ -78,7 +81,7 @@ export function rescue(s,a,dt,emit,order){
 }
 
 // Eine verletzte Wache ohne Rückhalt kann die Waffe ablegen. Die erste
-// Schlüsselwache, die Führung und alle Einsatzträger bleiben am Posten.
+// Torwache, die Führung und alle Einsatzträger bleiben am Posten.
 export function morale(s,e,emit,disarm){
  if(s.armory!==5||!e.id||e.kind!=='guard'||rank(e,s)||e.resigned||e.hp>21||e.hp<=0||e.wind||e.fetch||
    e.assisting!=null||e.rescuedBy!=null||e.hit<0||s.t-e.hit<.66||!e.visible||e.fleeUntil!=null||s.duel)return false

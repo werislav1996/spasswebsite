@@ -30,7 +30,7 @@ function record(key){
 const tier=s=>s.difficulty??'normal'
 const file=(op,d)=>'mission.'+op+'.'+d
 const chapter=(n,d)=>'chapter.'+n+'.'+d
-const results=(op,d)=>'record.'+(op||'story')+'.'+d
+const results=(op,d,used=false)=>(used?'focusRecord.':'record.')+(op||'story')+'.'+d
 export const collected=()=>Object.keys(editions).filter(id=>read('find.'+id)==='1')
 export function collect(op){return Object.hasOwn(editions,op)&&write('find.'+op,'1')}
 export function preferred(){
@@ -72,7 +72,7 @@ export function fresh(op=null,practice=false,rules){
 }
 // Der zusätzliche Durchgang läuft in einer eigenen Spur. Weder der
 // ursprüngliche Kontrollpunkt noch die Kapitelwahl werden überschrieben.
-export const plusReady=()=>!!(book.totals.editions||Object.keys(levels).some(d=>best(null,d))||
+export const plusReady=()=>!!(book.totals.editions||Object.keys(levels).some(d=>best(null,d)||best(null,d,true))||
  Object.keys(endings).some(id=>clipping(id)))
 export function newPlus(){
  if(!plusReady())return null
@@ -170,8 +170,8 @@ export function fileEdition(s){
  if(clipping(id))return !localOnly.has(key)||write(key,cache.get(key))
  return write(key,JSON.stringify(issue))
 }
-export function best(op,d){
- const v=record(results(op,d))
+export function best(op,d,used=false){
+ const v=record(results(op,d,used))
  return Number.isInteger(v.stamps)&&v.stamps>=1&&v.stamps<=3&&Number.isFinite(v.time)&&v.time>0&&v.time<=1e9?v:null
 }
 export const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0')+'.'+Math.floor(t*10)%10
@@ -189,12 +189,12 @@ export function score(s){
  const covert=discretion(s).pass
  const stamps=1+Number(!s.retries)+Number(covert)
  const extra=!!s.plus||!!s.rules?.length
- const prev=extra?null:best(s.op,tier(s)),valid=!s.practice&&!s.replay
+ const prev=extra?null:best(s.op,tier(s),s.focusUsed),valid=!s.practice&&!s.replay
  if(valid&&!s.op&&s.mode==='ending')write('carry',JSON.stringify(s.w.slots.slice(1).map(q=>q?.id||'')))
  const result={time:Math.min(time,prev?.time??Infinity),stamps:Math.max(stamps,prev?.stamps??0)}
- const ok=!valid||extra||write(results(s.op,tier(s)),JSON.stringify(result))
+ const ok=!valid||extra||write(results(s.op,tier(s),s.focusUsed),JSON.stringify(result))
  const note=s.replay?' · Kapitelwiederholung':!ok?' · Nur Sitzung':extra?s.plus?' · Neue Ausgabe+':' · Sonderregeln':!prev||prev.time>time?' · Neue Bestzeit':''
- return levels[tier(s)]+' · '+clock(time)+' · '+stamps+'/3 Stempel'+note+
+ return levels[tier(s)]+' · '+clock(time)+' · '+stamps+'/3 Stempel'+(s.focusUsed?' · mit Fokus':'')+note+
   '\n'+[count(s.stats.kills,'Abschuss','Abschüsse'),count(s.stats.ko,'Griff','Griffe'),
    count(seen,'Entdeckung','Entdeckungen'),count(s.stats.alarms,'Alarm','Alarme'),count(s.retries||0,'Neustart','Neustarts')].join(' · ')
 }

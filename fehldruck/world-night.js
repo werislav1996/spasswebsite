@@ -76,14 +76,11 @@ export function lighting(k,id,m,move){
   end()
   move.push(s=>{
    h.visible=!!s.damage?.[damageId]?.level
-   g.visible=!h.visible&&!(id==='tower'&&s.flags.pass&&!s.flags.current)&&!zones[id].some((q,j)=>q.index===i&&s.flags['circuit'+j])
+   g.visible=!h.visible&&!zones[id].some((q,j)=>q.index===i&&s.flags['circuit'+j])
    uniforms.fixture.value[i].w=g.visible?radius:-radius
   })
  })
- if(id==='tower')move.push(s=>{
-  const darkness=progress(s,'pass',.19)*(1-progress(s,'current',.67))
-  uniforms.blackout.value=darkness
- })
+
 }
 // Die Druckhalle hat feste Lichtzonen. In den Nebenaufträgen kann ein
 // schwebender Steg eine andere Lichtquelle als der Boden darunter haben.
@@ -102,14 +99,6 @@ export function printLight(root,k,id){
         if(delta.y<.45 && delta.y> -4.6 && ds<best){f=fixture[i];best=ds;}
       }
       `+shader.slice(end)
-  if(id==='tower')mat.fragmentShader=mat.fragmentShader.replace('c*=light;',`
-     float room=step(-.01,world.x)*step(world.x,58.01)*step(-.01,world.z)*step(world.z,48.01)*step(world.y,14.97);
-     if(mode!=1.&&mode!=8.&&mode!=9.){
-       float dim=room*blackout;
-       light*=1.-dim*(mode==12.||mode==13.?.98:.66);
-       c=mix(c,c*vec3(.69,.77,1.11),dim);
-     }
-     c*=light;`)
   if(id==='tunnel')mat.fragmentShader=mat.fragmentShader.replace('vec3(.57,.578,.565),fog*.82','vec3(.127,.205,.218),fog*.87')
   if(id==='vault')mat.fragmentShader=mat.fragmentShader.replace('vec3(.57,.578,.565),fog*.82','vec3(.366,.365,.296),fog*.76')
  }
@@ -146,10 +135,7 @@ export function rooftop(k,moving){
  for(const [x,z,yaw] of [[6,26,0],[52,9,0],[8,41,P],[47,39,P]]){
   for(const i of [-1,1])wire(x+i*1.43,2.44,z,x+i*1.43,4.82,z,.037,black)
   box(x,2.24,z,3.27,.54,.074,black)
-  const lit=begin(x,2.24,z)
-  sign(x>40?'NOTSTROM  ↑':'TECHNIK  →',x,2.24,z+(yaw===P?-.043:.043),3.2,.47,yaw,black,gold)
-  end()
-  moving.push(s=>lit.visible=!!s.flags.pass&&!s.flags.current)
+  sign(x>40?'TREPPEN  ↑':'ARCHIV  ↑',x,2.24,z+(yaw===P?-.043:.043),3.2,.47,yaw,black,gold)
  }
  // Auf dem Dach laufen Windstösse in der Tuchbahn bis zur ausgefransten Kante.
  for(const [x,z] of [[9,30],[47,12],[34,43]]){
@@ -178,30 +164,29 @@ export function rooftop(k,moving){
    g.rotation.set(1.35*t+i*.8,t*2.1+i*2.74,Math.cos(t*2.8+i))
   })
  }
- // Das echte Spulenpaar gelangt zum Sendetisch. Der Pegel folgt dem Bandlauf.
- box(29,16.47,42.49,2.57,1.48,.22,black)
- sign('TONARCHIV  /  ORIGINAL',29,17.06,42.365,2.38,.22,P,paper,ox)
- for(const x of [28.39,29.61]){
-  const reel=begin(x,16.51,42.33)
-  cyl(x,16.51,42.33,.82,.09,.82,steel,0,R)
-  for(let i=0;i<3;i++){
-   const a=i*P*2/3
-   cyl(x+.229*Math.sin(a),16.51+.229*Math.cos(a),42.261,.223,.059,.223,black,0,R)
-  }
-  cyl(x,16.51,42.253,.106,.09,.106,paper,0,R);end()
-  moving.push((s,_,u)=>{reel.visible=!!s.flags.original;reel.rotation.z=u*37})
+ // Das Empfangsmodul sitzt direkt am Mast. Nach dem Umschalten pulsiert der Pegel.
+ box(29,16.45,8.54,2.62,1.64,.34,charcoal,6)
+ for(const x of [28.06,29.94]){
+  cyl(x,16.59,8.75,.52,.15,.52,black,0,R)
+  for(let i=0;i<4;i++)box(x,16.46+i*.086,8.838,.408,.022,.018,steel)
  }
- const board=begin(29,18.58,42.55)
- box(29,18.58,42.55,7.88,2.55,.36,charcoal,6)
+ sign('A  /  STUDIO',29,16.98,8.73,1.21,.23,0,paper,ox)
+ sign('B  /  RESERVE',29,16.22,8.73,1.23,.24,0,black,petrol)
+ const arm=begin(29,16.59,8.75)
+ wire(29,16.59,8.75,29,16.8,9.03,.074,paper)
+ box(29,16.8,9.03,.38,.09,.1,red)
+ end();moving.push((s,_,u)=>arm.rotation.x=1.33*ease(u/.095))
+ const board=begin(29,18.58,8.57)
+ box(29,18.58,8.57,7.88,2.55,.36,charcoal,6)
  for(const f of [-1,1]){
-  sign('ORIGINAL  •  AUF SENDUNG',29,19.02,42.55+f*.196,7.54,.99,f<0?P:0,white,red)
-  sign('ZÜRICH     /     91,7   MHz',29,17.98,42.55+f*.196,7.49,.62,f<0?P:0,white,black)
+  sign('ORIGINAL  •  AUF SENDUNG',29,19.02,8.57+f*.196,7.54,.99,f<0?P:0,white,red)
+  sign('ZÜRICH     /     91,7   MHz',29,17.98,8.57+f*.196,7.49,.62,f<0?P:0,white,black)
  }
  end();moving.push((s,_,u)=>board.visible=u>.031||!!s.flags.air)
- for(const a of [-1,1])wire(29+a*1.24,15,42.59,29+a*1.24,17.33,42.59,.104,black)
+ for(const a of [-1,1])wire(29+a*1.24,15,8.59,29+a*1.24,17.33,8.59,.104,black)
  for(let i=0;i<12;i++){
-  const x=27.45+i*.282,g=begin(x,15.37,42.262)
-  box(x,15.59,42.262,.221,.44,.055,i>9?red:petrol,12)
+  const x=27.45+i*.282,g=begin(x,15.37,8.78)
+  box(x,15.59,8.78,.221,.44,.055,i>9?red:petrol,12)
   end()
   moving.push((s,_,u)=>{g.visible=u>0;g.scale.y=.17+.89*Math.abs(Math.sin(53*u+i*4)*Math.sin(83*u+i))})
  }
@@ -221,7 +206,7 @@ export function rooftop(k,moving){
  return (cam,s,u)=>{
   if(u<.43){
    const f=ease(u/.43)
-   lens(cam,[27.37+f*1.88,16.98+f*.94,39.61-f*2.52],[29,16.83+f*.93,42.45])
+   lens(cam,[27.37+f*1.88,16.98+f*.94,11.96+f*3.03],[29,16.83+f*.93,8.53])
   }else{
    const f=ease((u-.43)/.57),a=-.86+f*1.16
    lens(cam,[29+Math.sin(a)*(13+f*13),23.87+f*14,7+Math.cos(a)*(13+f*13)],[29,25.82-f*2.9,7])

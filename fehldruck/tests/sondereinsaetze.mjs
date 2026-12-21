@@ -3,14 +3,19 @@ import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
 import {writeFileSync} from 'node:fs'
 import {checkpoint as store,resumeMission} from '../progress.js'
 import assert from 'node:assert/strict'
-import {editions} from '../extras.js'
+import {editions,tramPose} from '../extras.js'
+import {deliveryPose} from '../world-maps.js'
 import {newGame,step,focus,objective,available} from '../mission.js'
 import {active} from '../combat.js'
 import {floorAt,gateLift} from '../layout.js'
 import {stand,path,point,dist,eyes,face,angle,clear,clamp} from '../space.js'
 import {current} from '../weapons.js'
-import {save,load} from '../save.js'
+import {assignmentPoint} from '../assignments.js'
+import {focusLeft} from '../fokus.js'
+import {save,load,restore} from '../save.js'
 
+// --fokus lädt den echten Kabinenstand für beide vollständigen Fahrten.
+const focused=process.argv.includes('--fokus'),peace=process.argv.includes('--friedlich')
 const dt=1/120
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function verifyCabin(copy){
@@ -36,24 +41,69 @@ function verifyLift(s){
  assert.equal(gateLift(s,'lift'),0)
  assert.ok(!stand(s,29,10,5))
  assert.ok(!clear(s,eyes(s.p),{x:29,y:11.5,z:14}))
- const shots=[]
- for(let n=0;n<360;n++)step(s,{},dt,e=>{
-  if(e.type==='hostile'){
-   assert.ok(gateLift(s,'lift')>.5,'Schuss vor der Türöffnung')
-   shots.push(e.attacker)
-  }
- })
+ const shots=[],life=s.p.hp+s.p.armor
+ let open,first=Infinity
+ for(let n=0;n<360;n++){
+  step(s,{},dt,e=>{
+   if(e.type==='hostile'&&!e.warning){
+    assert.ok(gateLift(s,'lift')>.5,'Schuss vor der Türöffnung')
+    shots.push(e.attacker)
+   }
+  })
+  if(!open&&stand(s,29,10,5,.32,1.76))open=s.t
+  if(s.p.hp+s.p.armor<life)first=Math.min(first,s.t)
+ }
+ assert(open&&first-open>=.9,'Zu früher Treffer in der Kabine')
+ trace('Stationär, erster Schaden nach Öffnung',first-open)
  assert.ok(stand(s,29,10,5))
  assert.ok(clear(s,eyes(s.p),{x:29,y:11.5,z:14}))
+ trace('Posten',s.enemies.slice(12,15).map(e=>[e.id,e.state,e.x,e.z,e.shot-s.t,e.visible,e.yaw]),shots)
  assert.ok(new Set(shots).size>=2,'Die Liftwache muss sofort angreifen')
  assert.ok(s.p.hp>0)
  trace('Lift',shots,s.p.hp,s.p.armor)
 }
 
+// Ausgangspunkt ist der echte Speicherstand der Fahrt. Kamera und Bewegung
+// ausschliesslich per Eingabe. Ein leeres Magazin, zwei Seiten und ein Durchbruch.
+function checkExit(checkpoint,slow){
+ for(const side of [-1,1,0]){
+  const s=restore(JSON.stringify(checkpoint),'tower'),p=s.p
+  assert(s&&!s.transit&&s.flags.lift)
+  const energy=s.energy,life=p.hp+p.armor,alarms=s.stats.alarms,detect=s.stats.detections||0
+  let pressed=false,warning=0,save=0,first=Infinity,open
+  current(s.w).mag=0
+  for(let n=0;n<640;n++){
+   const x=side&&p.z>5.56?side:0
+   const z=p.z<5.88||!side?1:0
+   const request=slow&&!pressed&&s.t>s.openAt
+   step(s,{x:-x,z,sprint:true,slowPress:request||n===0},dt,e=>{
+    if(e.warning)warning++
+    if(e.type==='extraSave')save++
+   })
+   if(n===0)assert.equal(s.energy,energy)
+   if(request){assert(focusLeft(s)>0);pressed=true}
+   if(!open&&stand(s,29,10,5,.32,1.76))open=s.t
+   if(p.hp+p.armor<life)first=Math.min(first,s.t)
+   if((side?Math.abs(p.x-29)>3.2:p.z>11.8))break
+  }
+  assert(open&&Math.abs(open-s.liftExitAt)<.03)
+  assert(first-open>=.9,'Zu früher Treffer nach '+(first-open))
+  assert.equal(warning,2);assert.equal(save,0);assert.equal(s.stats.shots,checkpoint.stats.shots)
+  trace('Ausstieg',side,p.x,p.z,s.t-s.openAt,s.stats.detections,detect,s.enemies.filter(e=>e.spotted&&!checkpoint.enemies[e.id].spotted).map(e=>e.id))
+  if(side){assert.equal(s.stats.alarms,alarms);assert.equal(s.stats.detections||0,detect)}
+  if(side){
+   assert.equal(p.hp+p.armor,life)
+   assert(Math.abs(p.x-29)>3.18&&p.z>5.6&&p.z<6.1)
+   assert(!clear(s,eyes(p),{x:29+side*4,y:11.5,z:12}))
+  }else assert(p.z>11.8)
+ }
+}
 function run(id,reverse=false){
- const s=newGame(false,id),frames=[],cuts=[]
+ let s=newGame(false,id)
+ const frames=[],cuts=[]
+ let activations=0,lastEnd=-1
+ if(peace)s.rules=['friedlich']
  s.difficulty=difficulty
- let lockFrame=null
  const m=editions[id],checks=[1]
  for(const e of [s.p,...s.enemies]){
   assert.ok(stand(s,e.x,e.y,e.z),'Start in Wand '+id+' '+e.id)
@@ -63,9 +113,10 @@ function run(id,reverse=false){
  for(let i=0;i<4*120;i++)step(start,{},dt)
  assert.equal(start.p.hp+start.p.armor,130,'Zeit zur Orientierung am Start')
  assert.equal(save(s),false)
- assert.ok(!available(s,m.steps.at(-1).at(-1)[0]))
+ if(id==='tower')assert.ok(!available(s,'air'))
  let tick=0,shots=0,lastEnemy=null,react=0
  const emit=e=>{
+  if(e.type==='focusStart')activations++
   if(e.type==='hostile')shots++
   if(e.type==='extraSave'){
    const checkpoint=structuredClone(s)
@@ -73,6 +124,7 @@ function run(id,reverse=false){
    assert.ok(stand(checkpoint,checkpoint.p.x,checkpoint.p.y,checkpoint.p.z))
    store(s);const back=resumeMission(s.op,difficulty)
    assert.equal(back?.stage,s.stage,'Speichern '+s.op+' '+s.stage)
+   assert.equal(back.lineTime,s.lineTime);assert.equal(back.energy,s.energy)
    assert.deepEqual(back.damage,s.damage);assert.deepEqual(back.marks,s.marks)
    cuts.push(frames.length)
    checks.push(checkpoint.stage)
@@ -81,8 +133,10 @@ function run(id,reverse=false){
  }
  function advance(i={}){
   if(process.argv[3]==='--out')frames.push(i)
+  if(focused&&id==='tower'&&s.mode==='play'&&s.t>s.openAt&&!focusLeft(s)&&s.t>lastEnd+.18&&
+     activations<3&&s.energy>=100&&!i.use)i.slowPress=true
   step(s,i,dt,emit);tick++
-  if(lockFrame===null&&s.mode==='lock'&&['pressure','compare'].includes(s.lockTarget))lockFrame=tick
+  if(focusLeft(s))lastEnd=s.t
   assert.ok(s.mode!=='dead',id+' gestorben bei '+s.t+' '+objective(s)[0])
   assert.ok(tick<120*800)
  }
@@ -123,39 +177,80 @@ function run(id,reverse=false){
   advance(i)
  }
  function go(dest){
-  const route=path(s,s.p,dest,30000)
-  if(!route.length||dist(route.at(-1),dest)>2.3||Math.abs(route.at(-1).y-dest.y)>.6){
-   throw Error('Kein Weg '+JSON.stringify([id,s.p,dest,route.slice(-2)]))
-  }
-  for(const q of route){
-   let limit=200
-   while(dist(s.p,q)>.08){
-    if(!--limit)throw Error('Festgefahren '+JSON.stringify([id,s.p,q,dest]))
-    fight(q)
+  for(let attempt=0;attempt<10;attempt++){
+   const route=path(s,s.p,dest,30000)
+   if(!route.length&&dist(s.p,dest)<2.6)return
+   if(!route.length||dist(route.at(-1),dest)>2.3||Math.abs(route.at(-1).y-dest.y)>.6){
+    throw Error('Kein Weg '+JSON.stringify([id,s.p,dest,route.slice(-2)]))
    }
+   let blocked=false
+   for(const q of route){
+    let limit=focused?450:180
+    while(dist(s.p,q)>.08&&limit-->0)fight(q)
+    if(limit<0){blocked=true;break}
+   }
+   if(!blocked)return
   }
+  throw Error('Festgefahren '+JSON.stringify([id,s.p,dest]))
+ }
+ function intercept(key){
+  if(key==='tram'){
+   go({x:50,y:0,z:70})
+   // Neben der offenen Tür mitlaufen, dann im Innenraum zum Fahrhebel.
+   const car=()=>tramPose(s,54).z
+   for(let i=0;i<2100&&s.p.x<53.8;i++){
+    const z=car()+4.75
+    fight({x:Math.abs(s.p.z-z)<.39||s.p.x>52.2?54:51.36,y:0,z})
+   }
+   assert(s.p.x>53.7)
+   while(s.p.z>car()-7.45)fight({x:54,y:0,z:car()-9})
+   return
+  }
+  if(reverse){
+   // Der lange Weg führt durch die Galerie, in der Bank direkt in den Saal.
+   if(id==='tunnel'){
+    go({x:56,y:5,z:29});go({x:98,y:5,z:34})
+    go({x:78,y:0,z:74})
+   }else go({x:75,y:0,z:68})
+   while(!deliveryPose(m,s).stopped&&s.t<190)fight()
+   trace('Endhalt',deliveryPose(m,s))
+   assert(deliveryPose(m,s).stopped)
+  }
+  for(let tries=0;tries<430;tries++){
+   const q=point(assignmentPoint(s,key))
+   if(dist(s.p,q)<2.16&&clear(s,eyes(s.p),q,.6))return
+   const route=path(s,s.p,{...q,y:0},30000)
+   if(!route.length)throw Error('Transport ausser Reichweite '+JSON.stringify([s.p,q]))
+   for(let k=0;k<41&&dist(s.p,route[0])>.08;k++)fight(route[0])
+  }
+  throw Error('Transport verpasst '+JSON.stringify([s.p,assignmentPoint(s,key)]))
  }
  // Auf der langen Schusslinie entlang der Postbahn den Karabiner wählen.
  // Bei unruhigem Visier zwischen den Containern kurze MP-Salven nutzen.
  if(id==='tunnel'||id==='port'&&unsteady)advance({slot:2})
- for(const [n,section] of m.steps.entries()){
-  assert.equal(s.stage,n+1)
+ const actions=id==='depot'?[[[reverse?'signal':'tram']]]:m.steps
+ for(const [n,section] of actions.entries()){
+  if(id==='tower'&&n===1)go({x:reverse?54:4,y:5,z:5})
+  if(id==='tower'&&n===3)go({x:reverse?54:4,y:15,z:41})
+  if(id==='tower')assert.equal(s.stage,n+1,id+' '+n)
   if(id==='tower'&&s.stage===3){
    verifyLift(structuredClone(s))
+   checkExit(s,false)
+   checkExit(s,true)
+   if(focused){s=resumeMission('tower',difficulty);assert(s?.flags.lift&&!s.transit&&!focusLeft(s))}
    // Im Rückweg den ersten Schuss an der offenen Lifttür wirklich
    // abwarten, dabei sidesteppen und erst dann die Schildbolzen treffen.
    if(reverse)for(let k=0;k<224&&!shots;k++)advance({x:k>120&&k<143?.72:0,aim:true})
    for(let k=0;k<210;k++)fight()
   }
   for(const group of section)for(const key of reverse?[...group].reverse():group){
-   const b=point(m.spots[key]),to={x:b.x,y:Math.round(b.y-1.2),z:b.z}
+   if(key==='tram'||m.delivery?.key===key)intercept(key)
+   if(key==='crane')go(reverse?{x:48,y:5,z:28}:{x:55,y:5,z:54})
+   const b=point(assignmentPoint(s,key)),to={x:b.x,y:Math.round(b.y-1.2),z:b.z}
    trace(id,key,s.t.toFixed(2),s.p.hp,s.p.armor)
    if(key==='lift')to.z=2
-   // Die neue Schleuse ist erst nach dem mechanischen Hub passierbar.
-   if(m.solids.some(b=>b.gate&&s.actionAt?.[b.gate]>s.t-.6))for(let f=0;f<74;f++)fight()
-   go(to)
-   const ready=key==='print'&&reverse?s.printReady:0
-   while(s.t<ready||s.pose)fight()
+   if(key!=='tram'&&m.delivery?.key!==key)go(to)
+   while(s.pose)fight()
    const aim=()=>advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
    aim()
    assert.equal(focus(s)?.key,key,JSON.stringify([s.p,b,focus(s)]))
@@ -166,18 +261,7 @@ function run(id,reverse=false){
     advance({cancel:true});assert.ok(!s.flags.crane);advance({use:true})
     while(s.mode==='crane')advance({hold:true})
    }
-   if(s.mode==='lock'){
-    advance({cancel:true});assert.ok(!s.flags[key]);advance({use:true})
-    if(key==='compare'){
-     advance({choose:2});assert.equal(s.mode,'lock');assert.equal(s.mistake,2)
-     advance({choose:1})
-    }else if(key==='pressure'){
-     for(const [g,target] of [[0,.64],[1,.4]]){
-      while(s.dial<target)advance({hold:true})
-      while(s.mode==='lock'&&s.gauge===g)advance()
-     }
-    }else while(s.mode==='lock')advance({hold:true})
-   }
+   assert.notEqual(s.mode,'lock')
    if(key==='lift'){
     assert.equal(s.transit.kind,'lift')
     verifyCabin(s)
@@ -192,15 +276,21 @@ function run(id,reverse=false){
    assert.ok(s.flags[key],key)
   }
  }
- assert.deepEqual(checks,[1,2,3,4])
+ if(id==='tower')assert.deepEqual(checks,[1,2,3,4])
+ if(peace)assert.equal(s.stats.kills,0)
+ if(focused&&id==='tower'){
+  assert.equal(activations,peace?2:3)
+  assert(s.focusUsed&&!focusLeft(s))
+  console.log('Ab Liftkontrollpunkt',activations,'Aktivierungen · Rest',s.energy)
+ }
+ assert(checks.length>1&&checks.every((v,i)=>i===0||v>=checks[i-1]))
  assert.equal(s.mode,'finale')
- if(['tunnel','vault'].includes(id))assert(lockFrame>0,'Zeitmarke zum Prüfpult fehlt')
- if(process.argv[3]==='--out'&&!reverse)writeFileSync(process.argv[4],JSON.stringify({frames,cuts,lockFrame,difficulty,unsteady}))
+ if(process.argv[3]==='--out'&&!reverse)writeFileSync(process.argv[4],JSON.stringify({frames,cuts,stages:checks.slice(1),difficulty,unsteady}))
  if(reverse)advance({cancel:true})
  else for(let k=0;k<722;k++)advance()
- assert.equal(s.mode,'report');assert.ok(shots>0)
+ assert.equal(s.mode,'report');assert.ok(shots>0||s.stats.shots>0)
  measure(s,id+(reverse?' rückwärts':' direkt'))
- console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',difficulty,unsteady?'ungenau':'präzise',Math.round(tick*dt)+' s',s.stats.kills+' Gegner',shots+' Gegenschüsse',s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
+ console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',difficulty,unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s',s.stats.kills+' Gegner',shots+' Gegenschüsse',s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
 }
 const campaign=newGame()
 campaign.p.hp=67

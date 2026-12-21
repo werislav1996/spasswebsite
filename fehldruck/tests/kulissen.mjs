@@ -1,8 +1,10 @@
 // node tests/kulissen.mjs – physische Requisiten und Wege, unabhängig vom Rendergerät
 import assert from 'node:assert/strict'
 import {editions,extraPose,boatPose,tramPose,tubePose,tubePath} from '../extras.js'
-import {newGame} from '../mission.js'
-import {shunt} from '../assignments.js'
+import {newGame,step} from '../mission.js'
+import {restore} from '../save.js'
+import {deliveryPose} from '../world-maps.js'
+import {shunt,extraEvents,assignmentPoint,pending} from '../assignments.js'
 import {floorAt,damageScale} from '../layout.js'
 import {dist,stand,path,obstacle,move} from '../space.js'
 const near=(a,b,msg)=>assert.ok(Math.abs(a-b)<.00001,msg||a+' ≠ '+b)
@@ -22,6 +24,52 @@ for(let n=0;n<200;n++){
  near(floorAt(top.p.x,top.p.z,top.p.y,top),15)
 }
 near(top.p.x,24)
+// Kontrollpunkte nur einmal versorgen. Auch nach dem Laden und beim
+// Zurücklaufen darf das Archiv weder Energie noch Munition erzeugen.
+{
+ const s=newGame(false,'tower'),events=[]
+ Object.assign(s.p,{x:4,y:5,z:5,ground:true,hp:20});s.energy=75
+ for(const g of s.w.slots)if(g)g.reserve=0
+ extraEvents(s,e=>events.push(e))
+ assert.equal(s.stage,2);assert.equal(s.energy,75);assert(s.p.hp>20)
+ assert.equal(events.filter(e=>e.type==='extraSave').length,1)
+ const back=restore(JSON.stringify(s),'tower')
+ assert.equal(back.energy,75)
+ back.p.hp=19
+ for(const g of back.w.slots)if(g)g.reserve=0
+ for(const y of [0,5,0,5]){
+  back.p.y=y
+  extraEvents(back,e=>assert.notEqual(e.type,'extraSave'))
+ }
+ assert.equal(back.p.hp,19);assert.equal(back.energy,75)
+ assert(back.w.slots.every(g=>!g||!g.reserve))
+ assert.deepEqual(pending(back),['lift'])
+}
+// Bei beweglichen Zielen müssen sichtbare Fracht, Kollisionskörper und
+// F-Hinweis der Fahrt folgen. Auch in der Kurve bleibt die Spur frei.
+for(const id of ['depot','port','tunnel','vault']){
+ const s=newGame(false,id),m=editions[id]
+ assert(stand(s,s.p.x,s.p.y,s.p.z))
+ const mobile=m.solids.filter(b=>b.dynamic==='courier'||b.dynamic==='freight'||b.track===54)
+ assert(mobile.length)
+ const fixed=m.solids.filter(v=>!mobile.includes(v)&&!v.dynamic)
+ for(let i=0;i<=400;i++){
+  s.lineTime=i/400*(m.delivery?.duration||46/.78);s.hoist=i/400
+  for(const b of mobile){
+   const body=obstacle(s,b)
+   if(!body)continue
+   for(const v of fixed){
+    if(body.high<=v.low||body.low>=v.high||body.left>=v.right||body.right<=v.left||body.back>=v.front||body.front<=v.back)continue
+    assert.fail(id+' bei '+i+' in '+v.kind+' '+[v.x,v.z])
+   }
+   if(m.delivery){
+    const q=deliveryPose(m,s),[x,,z]=assignmentPoint(s,m.delivery.key)
+    near(x,body.x);near(z,body.z);near(q.x,x);near(q.z,z)
+    assert.equal(q.stopped,i===400)
+   }
+  }
+ }
+}
 const seen=new Set()
 for(const [op,m] of Object.entries(editions)){
  const s={op,t:0,flags:{},damage:{},p:{x:m.spawn[0],y:0,z:m.spawn[2]}}
@@ -95,8 +143,27 @@ for(const [op,m] of Object.entries(editions)){
   for(let i=0;i<430;i++){s.t+=1/120;shunt(s,1/120)}
   assert.ok(s.shuntTime>4.5)
  }
+ s.lineTime=14
+ near(tramPose(s,54).z,64-14*.78)
+ s.lineTime=46/.78
  const end=tramPose(s,54,1)
- near(end.x,47);near(end.z,18);near(end.yaw,0)
+ near(end.x,54);near(end.z,18);near(end.yaw,0)
+}
+{
+ // Eine Wache kann während eines abgebrochenen Hubs unter das Joch laufen.
+ for(const [x,z,dir] of [[48,72.1,1],[71,75.3,-1]]){
+  const s=newGame(false,'port'),guard=s.enemies[22],hp=guard.hp
+  Object.assign(guard,{x,y:0,z})
+  Object.assign(s,{mode:'crane',hoist:.5,energy:75})
+  for(let j=0;j<280&&s.hoist>0&&s.hoist<1;j++){
+   assert(stand(s,guard.x,0,z,.33))
+   const before=guard.x
+   step(s,{drag:dir},1/120)
+   assert(Math.abs(guard.x-before)<.023)
+  }
+  assert(stand(s,guard.x,0,z,.33))
+  assert.equal(s.hoist,dir>0?1:0);assert.equal(guard.hp,hp);assert.equal(s.energy,75)
+ }
 }
 {
  const s={op:'port',flags:{radio:true},actionAt:{radio:0},t:7}
@@ -104,11 +171,15 @@ for(const [op,m] of Object.entries(editions)){
   let swing=0
   for(let i=0;i<=100;i++){
    s.hoist=i/100
-   const q=obstacle(s,b);near(q.low,9*s.hoist)
+   const q=obstacle(s,b)
+   assert(q.low>=0&&q.low<=9)
+   if(i===0){near(q.x,71);near(q.low,0)}
+   if(i===50){near(q.low,9);near(q.x,59.5)}
+   if(i===100){near(q.x,48);near(q.low,0)}
    swing=Math.max(swing,Math.abs(q.x-b.x))
    for(const support of editions.port.solids.filter(o=>o.kind==='gantry'))assert.ok(q.left>support.right||q.right<support.left||q.front<support.back||q.back>support.front)
   }
-  assert.ok(swing>.23&&swing<.58)
+  near(swing,23)
  }
  near(boatPose(s,0).x,100);near(boatPose(s,0).z,86);assert.ok(boatPose(s,1).z<55)
 }

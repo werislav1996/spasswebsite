@@ -1,0 +1,70 @@
+// Die Reserve gehört zum Spielstand. Uhr, Eingabepuffer und Anzeige gehören
+// ausschliesslich zum laufenden Versuch und werden nie mitgeladen.
+export const FOKUS=Object.freeze({max:200,cost:100,kill:25,head:50,duration:3,rate:.4,creditTime:.78})
+const runtime=new WeakMap()
+function clock(s){
+ let data=runtime.get(s)
+ if(!data){data={left:0,fraction:0,input:null,gain:0,until:0};runtime.set(s,data)}
+ return data
+}
+export const focusLeft=s=>runtime.get(s)?.left||0
+// Zwischen zwei Weltschritten schreitet nur die interpolierte Position fort.
+// Blick und Eingaben bleiben auf der ungebremsten Uhr.
+export function worldBlend(s,realFraction){
+ const q=runtime.get(s)
+ return q?.left?q.fraction+realFraction*FOKUS.rate:realFraction
+}
+export const focusGain=s=>{
+ const q=runtime.get(s)
+ return q&&(s.uiTime??s.t)<q.until?q.gain:0
+}
+export const focusAllowed=s=>!s.practice&&!s.duel&&!s.drill&&!s.rules?.includes('tempo')
+export function focusReady(s){
+ return s.mode==='play'&&s.p.hp>0&&focusAllowed(s)&&!s.transit&&s.pose?.id!=='plate'&&
+  (s.op||s.t>=1.88)&&!(s.op==='tower'&&s.flags.lift&&s.t<=s.openAt)
+}
+export function creditKill(s,head){
+ if(!focusAllowed(s))return
+ const value=Math.min(FOKUS.max-s.energy,head?FOKUS.head:FOKUS.kill)
+ if(!(value>0))return
+ s.energy+=value
+ const q=clock(s),now=s.uiTime??s.t
+ q.gain=(now<q.until-FOKUS.creditTime+.09?q.gain:0)+value
+ q.until=now+FOKUS.creditTime
+}
+export function resetFocus(s){runtime.delete(s)}
+export function discardInput(s){const q=runtime.get(s);if(q){q.input=null;q.aimTime=0}}
+
+// Maus und Stick drehen in jedem Echtzeittakt. Auch das kurze Antippen
+// zwischen zwei Welttakten muss genau einen Abzugsimpuls ergeben.
+const impulses=['pressed','jump','grenade','melee','use','crouch','slot','wheel','order','cancel','alt','cycleFocus','reload','inspect']
+export function worldInput(s,i,dt,emit){
+ const q=clock(s)
+ if(q.left&&(!focusReady(s)||i.focusEnabled===false))q.left=0
+ const edge=i.slowPress||i.slow&&!q.held
+ q.held=!!i.slow
+ if(edge&&!i.inputLocked&&!i.use&&!i.blocked&&i.focusEnabled!==false&&focusReady(s)){
+  if(q.left)q.left=0
+  else if(s.energy>=FOKUS.cost){
+   s.energy-=FOKUS.cost;s.focusUsed=true;q.left=FOKUS.duration
+   emit({type:'focusStart'})
+  }
+ }
+ if(q.left){
+  q.fraction+=FOKUS.rate
+  q.left-=dt
+  if(q.left<1e-8)q.left=0
+  if(q.fraction<1-1e-8){
+   q.aimTime=(q.aimTime||0)+dt
+   for(const key of impulses)if(i[key]||key==='slot'&&i[key]!==undefined)(q.input??={})[key]=i[key]
+   return null
+  }
+  q.fraction=Math.max(0,q.fraction-1)
+ }
+ if(!q.input&&!q.aimTime)return i
+ const out={...i,aimDt:dt+(q.aimTime||0)}
+ q.aimTime=0
+ for(const [key,value] of Object.entries(q.input||{}))if(key==='slot'?out.slot===undefined:!out[key])out[key]=value
+ q.input=null
+ return out
+}

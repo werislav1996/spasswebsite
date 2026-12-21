@@ -146,7 +146,7 @@ export function input(getState,getOptions,pause){
   const o=getOptions(),n=(e.pointerType==='mouse'?.0021:.0046)*o.sensitivity
   send(e,'dx',x*n);send(e,'dy',y*n*(o.invert?1:-1))
  }
- const bindings={KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
+ const bindings={KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
  addEventListener('keydown',e=>{
   if(!playing()||e.isComposing||e.code==='KeyI'&&(e.altKey||e.metaKey||e.ctrlKey))return
   if(e.repeat){if(bindings[e.code]||e.code==='Escape')e.preventDefault();return}
@@ -154,8 +154,8 @@ export function input(getState,getOptions,pause){
    e.preventDefault();if(wheel.open())wheel.close();else if(puzzle())send(e,'cancel');else pause();return
   }
   if(e.ctrlKey&&e.code!=='ControlLeft'&&e.code!=='ControlRight')e.preventDefault()
-  if(puzzle()&&(getState().conversation||getState().lockTarget==='compare')){
-   if(/^Digit[1-3]$/.test(e.code))send(e,'choose',Number(e.code.slice(-1))-1)
+  if(puzzle()&&getState().conversation){
+   if(/^Digit[12]$/.test(e.code))send(e,'choose',Number(e.code.slice(-1))-1)
    else if(e.code==='KeyF'||e.code==='Enter')send(e,'use')
    else if(['ArrowUp','KeyW','ArrowLeft'].includes(e.code))send(e,'row',-1)
    else if(['ArrowDown','KeyS','ArrowRight'].includes(e.code))send(e,'row',1)
@@ -163,7 +163,9 @@ export function input(getState,getOptions,pause){
   }
   if(puzzle()&&!['KeyF','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))return
   keep(e,e.code,true)
-  if(bindings[e.code]){e.preventDefault();send(e,bindings[e.code])}
+  // Auf Schweizer QWERTZ meldet die mit Z bedruckte Taste den Code KeyY.
+  const action=e.key?.toLowerCase()==='z'?'slowPress':bindings[e.code]
+  if(action){e.preventDefault();send(e,action)}
   if(/^Digit[0-9]$/.test(e.code)){
    const s=getState(),d=Number(e.code[5]),shift=s.practice&&e.shiftKey
    const n=d>0&&d<=8?d-1+(shift?8:0):16+Number(d===0)+(shift?2:0)
@@ -191,13 +193,15 @@ export function input(getState,getOptions,pause){
   if(puzzle()){
    e.preventDefault()
    if(e.target.closest('#cancel,#defer')){send(e,'cancel');return}
-   const entry=e.target.closest('[data-entry],[data-reply]')
-   if(entry){send(e,'choose',Number(entry.dataset.entry??entry.dataset.reply));return}
+   const entry=e.target.closest('[data-reply]')
+   if(entry){send(e,'choose',Number(entry.dataset.reply));return}
    const hold=!!e.target.closest('#hold')
    if(hold)keep(e,'hold',true)
    pointers.set(id,{x,y,kind:hold?'hold':'drag',target:e.target})
    e.target.setPointerCapture(id);return
   }
+  if(e.target.closest('#reserve')){e.preventDefault();send(e,'slowPress');return}
+  if(e.target.closest('#goal')){e.preventDefault();send(e,'guide');return}
   if(e.target.closest('#cyclePrompt')){e.preventDefault();send(e,'cycleFocus');return}
   if(e.target.closest('#pause,#radio7'))return
   const button=e.target.closest('[data-key]')
@@ -299,6 +303,8 @@ export function input(getState,getOptions,pause){
    i.slot=list[((k+i.wheel)%n+n)%n].slot
    delete i.wheel
   }
+  i.inputLocked=wheel.open()
+  i.focusEnabled=o.bulletTime!==false
   i.autoAmmo=o.autoAmmo!==false
   i.motion=o.motion;i.impulse=o.impulse;i.assist=mobile?o.assist:0
   return i

@@ -7,10 +7,10 @@ import {spots,floorAt} from '../layout.js'
 import {current,GUNS} from '../weapons.js'
 
 const stages=[
-  'call card dual compact bar flare med1 bottle entrance',
+  'call dual compact bar flare med1 bottle entrance',
   'mp ammo1 bow nail rivet hook roll ladder carbine',
   'rifle revolver lever paint shield baton power chair ashtray lock extinguisher table plate med2 bottle2',
-  'ted shotgun double lmg air grenades med3 conveyor jam bypass stop swap ammo2 extinguisher2 ammo3',
+  'ted shotgun double lmg air grenades med3 conveyor stop swap ammo2 extinguisher2 ammo3',
   'bundle press start newspaper'
 ]
 const dt=1/120
@@ -19,11 +19,10 @@ function setup(key){
   s.t=30
   s.stage=stages.findIndex(keys=>keys.split(' ').includes(key))+1
   assert.ok(s.stage,key+' fehlt in der Abschnittsliste')
-  if(s.stage>1||key==='entrance')Object.assign(f,{call:true,card:true})
+  if(s.stage>1||key==='entrance')Object.assign(f,{call:true})
   if(s.stage>1){f.entry=true;s.vanAt=1}
   if(s.stage>3||key==='plate')f.proof=true
   if(s.stage>3)f.plate=true
-  if(s.stage===5||['stop','swap'].includes(key))f.jam=true
   if(s.stage===5||key==='swap')f.stopped=true
   if(s.stage===5)f.swap=true
   if(key==='press')Object.assign(s.enemies.at(-1),{x:38.6,y:0,z:55,hp:70,shield:null})
@@ -70,7 +69,6 @@ function verify(s,key){
     case 'start':return f.started
     case 'stop':return f.stopped
     case 'entrance':return f.entry
-    case 'bypass':return f.jam
     case 'newspaper':return s.mode==='ending'
     default:return f[key]
   }
@@ -98,10 +96,8 @@ assert.deepEqual([...seen].sort(),Object.keys(GUNS).sort())
 {
   const s=setup('call'),guard=s.enemies[0]
   approach(s,'grip',eyes(guard),0)
-  assert.ok(guard.ko&&s.dropCard)
-  for(let n=0;n<80;n++)step(s,{},dt)
-  approach(s,'card',s.dropCard,0)
-  assert.ok(s.flags.card&&!s.dropCard)
+  assert.ok(guard.ko&&!s.dropCard)
+  assert(!spots.card&&!spots.jam&&!spots.bypass)
 }
 {
   const s=setup('bow'),bow=s.items.bow,before=bow.reserve
@@ -111,4 +107,4 @@ assert.deepEqual([...seen].sort(),Object.keys(GUNS).sort())
   assert.equal(bow.reserve,before+1)
   assert.equal(s.bolts.length,0)
 }
-console.log(Object.keys(spots).length,'Fundorte und Schalter, alle Waffen einschliesslich Doppel-Korrex, Griff, zweite Karte, Bolzen')
+console.log(Object.keys(spots).length,'Fundorte und Schalter, alle Waffen einschliesslich Doppel-Korrex, Griff ohne Kartenpflicht, Bolzen')

@@ -40,7 +40,7 @@ export function orchestrate(n,s,level,play,at){
       if(n%64===9)at('copy',[72.9,6.2,15.3],.4,1.05,17)
       if([0,1,3,4,6,11].includes(k)&&bar%2)at('key',[81,6,14],.24,.91+k*.023,12)
     }
-    if(s.stage===4&&!f.jam&&n%16===7)at('paper2',[60,1.15,49],.54,.74,11)
+    if(s.stage===4&&!f.stopped&&n%16===7)at('paper2',[60,1.15,49],.54,.74,11)
   }
   // Stille nach dem Maschinenstopp. Nur das Bossmotiv darf die Pause durchbrechen.
   if(!level||s.practice||finale||f.stopped||s.stage===5&&!f.started)return

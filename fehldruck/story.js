@@ -38,7 +38,7 @@ export function suggestion(s){
  if(f.list||f.postTed)return 'Durchschlag gesichert · Vor dem Druck im Versand abstempeln.'
  if(f.foto)return 'Laras Bildzeile ist freigegeben.'
  if(!f.call)return 'Diana wartet vor der Einfahrt. Gib ihr am Knopf das Zeichen.'
- if(!f.entry)return f.card?'Werkskarte dabei · Jetzt zur Rollenannahme.':'Werkskarte in der Loge oder beim Pförtner.'
+ if(!f.entry)return f.remoteEntry?'Ted hat das Rolltor geöffnet.':'Rollenannahme hinter der Rampe · F am Tor oder Ted über Funk rufen.'
  if(!f.plate)return 'Lara wartet im Fotolabor. Achte auf ihren Rotstift.'
  return ''
 }

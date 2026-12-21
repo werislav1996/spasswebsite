@@ -63,6 +63,18 @@ function command(s,input){
  step(s,input,dt,e=>events.push(e))
  return events
 }
+// Allein der Registerauszug enthält die Kostenstelle. Sonstige Fundstücke
+// haben auf den Zugang zur Wartungstür keinen Einfluss.
+for(const gelesen of [false,true]){
+ const s=before(3),q=point(spots.plate),p=Object.assign(s.p,{x:88.8,y:5,z:27.55})
+ s.flags.archiv=gelesen
+ p.yaw=face(p,q);p.pitch=Math.atan2(q.y-eyes(p).y,dist(p,q))
+ assert.equal(focus(s)?.key,'plate')
+ command(s,{use:true})
+ assert(s.flags.plate&&!s.flags.caseClosed)
+ assert.equal(!!s.flags.service,gelesen)
+ assert(parse(s))
+}
 function open(s,id){
  assert(offered(s,id))
  const events=command(s,{use:true})

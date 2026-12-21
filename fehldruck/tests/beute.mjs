@@ -81,12 +81,12 @@ for(const [key,x,y,z] of [['bow',31.9,0,28],['swap',52.5,0,34.75]]){
 {
  const s=start();equip(s,'mp')
  const e=down(s,0),q=e.drop
- assert.equal(focus(s)?.key,'card')
+ assert(!s.dropCard);assert.equal(focus(s)?.key,'loot')
  const n=q.gun.mag+q.gun.reserve
- step(s,{use:true},dt);assert(s.flags.card)
+ s.pose={id:'use',start:s.t,duration:.34}
  Object.assign(s.p,{x:q.x,z:q.z})
  assert.equal(focus(s)?.key,'loot')
- // Das Aufheben der Karte belegt die Hand. Ein zweiter Griff kurz vor
+ // Eine laufende Aktion belegt die Hand. Ein zweiter Griff kurz vor
  // Ende der Bewegung wird nur am selben Fundstück nachgeholt.
  for(let n=0;n<26;n++)step(s,{autoAmmo:false},dt)
  step(s,{use:true,autoAmmo:false},dt)
@@ -171,4 +171,4 @@ for(const b of [...screens,...inkCans]){
   assert.deepEqual(saved(s).tracks,s.tracks)
  }
 }
-console.log('10 frontale Positionen, 93 Rufzeiten, Wagen, Schacht, Beute, Kartenvorrang, Magazingrenze, volle Kiste, Wand, Stockwerk, Archiv, '+Object.keys(specials).length+' Tauschplätze, '+screens.length+' Bildschirme und drei Druckfarben bestanden.')
+console.log('10 frontale Positionen, 93 Rufzeiten, Wagen, Schacht, Beute, Pförtner ohne Kartendrop, Magazingrenze, volle Kiste, Wand, Stockwerk, Archiv, '+Object.keys(specials).length+' Tauschplätze, '+screens.length+' Bildschirme und drei Druckfarben bestanden.')

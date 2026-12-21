@@ -38,7 +38,7 @@ export function industry(k,id,m,moving,structure){
   moving.push(s=>{
    const off=s.flags['circuit'+i]
    latch.rotation.x=off?.72:-.72
-   led.visible=!off&&!s.damage?.[m.lamps[q.index].damageId]?.level&&!(id==='tower'&&s.flags.pass&&!s.flags.current)
+   led.visible=!off&&!s.damage?.[m.lamps[q.index].damageId]?.level
   })
  }
  const [vx,vy,vz,a]=valves[id]

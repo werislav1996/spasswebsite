@@ -1,3 +1,4 @@
+import {focusLeft} from './fokus.js'
 // FEHLDRUCK · Ein Kontext für Motoren, Handlung und Partitur. Keine laufenden Timer.
 import {reverberator,speakerEQ} from './audio/raum.js'
 import {createPulse,intensity,vitals,pressureNotes} from './audio/puls.js'
@@ -78,7 +79,7 @@ function choose(counters,name) {
 export function createAudio() {
   const clips=new Map(),live=new Set(),beds=new Map(),counters=new Map()
   const mix={master:.82,music:.62,effects:.91,dialog:1},bus={},pending=[]
-  let EQ,hall,phoneMix=false,pulse=createPulse(),passes=0
+  let damped=false,EQ,hall,phoneMix=false,pulse=createPulse(),passes=0
   let ctx,ready=false,paused=false,setup,failed=false,state,place='street',listener
   let beat=0,next=0,lastTime=-1,release=0,warningUntil=0,announced=false,oldCombat=false
   let nextTick=0,nextCollar=0,lastStamp=0,scoreTime=0,onlyRain=false,engine=false
@@ -127,7 +128,9 @@ export function createAudio() {
       bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
       bus.ear.connect(bus.effects)
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
-      bus.score=gain(bus.instruments);bus.space=gain(bus.game);bus.foley=gain(bus.game)
+      bus.ambience=ctx.createBiquadFilter();bus.ambience.type='lowpass';bus.ambience.frequency.value=21000
+      bus.ambience.connect(bus.game)
+      bus.score=gain(bus.instruments);bus.space=gain(bus.ambience);bus.foley=gain(bus.game)
       hall=reverberator(ctx,clips,bus.space)
       const cats=['mew','mrr','purr'].map(async name=>{
         const b64=globalThis.TED_SOUNDS?.[name]
@@ -172,6 +175,8 @@ export function createAudio() {
     next=beat=nextTick=nextCollar=release=lastStamp=scoreTime=lastBed=0
     oldZone='';place='street';lastTime=-1;onlyRain=engine=announced=oldCombat=false
     ownShots=dropped=stolen=voiceCount=stepCount=highWater=0;lastShot=null
+    damped=false
+    if(ctx){bus.ambience.frequency.cancelScheduledValues(ctx.currentTime);bus.ambience.frequency.value=21000}
     if(ctx){bus.ear.frequency.cancelScheduledValues(ctx.currentTime);bus.ear.frequency.value=21000}
     if(ctx)for(const g of [bus.score,bus.space,bus.foley,bus.game,bus.instruments]){
       g.gain.cancelScheduledValues(ctx.currentTime);g.gain.value=1
@@ -316,6 +321,10 @@ export function createAudio() {
   }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
+    if(name==='focusStart'){
+      sound('latch','ui',.48,8,ctx.currentTime,.77)
+      return !!sound('lock','ui',.31,7,ctx.currentTime+.041,.62)
+    }
     name=aliases[name]||name
     if(!pos&&controls.has(name)){
       const key=name==='paper'?choose(counters,name):name
@@ -617,25 +626,20 @@ export function createAudio() {
     const a=spatial(pos,range)
     loop(key,a.volume*level,a.pan,slew,a.lp,rate,id)
   }
-  // Die Handkurbel und das Kranrad gehören zur Bedienung. Ihr Weg folgt
-  // der Hand statt der eingefrorenen Simulationszeit oder der Bildfrequenz.
+  // Die Kette folgt dem tatsächlichen Hebelweg. Die Spieluhr steht am Kran.
   function controlsAt(s){
-    const crane=s.mode==='crane',progress=crane?s.hoist:s.dial
-    if(!Number.isFinite(progress)||!s.op||s.mode==='table')return
-    const count=Math.floor(progress*(crane?10:14))
-    const previous=handle
+    if(s.mode!=='crane'||!Number.isFinite(s.hoist))return
+    const progress=s.hoist,count=Math.floor(progress*10),previous=handle
     handle={count,progress,t:s.uiTime,last:previous?.last??-1}
     if(!previous)return
     if(count!==previous.count){
-      const key=crane?'chainLoad':s.lockTarget==='print'?'roller':s.lockTarget==='pressure'?'hiss':'key'
-      sound(key,'ui',crane?.34:.245,5,0,.8+.42*progress+(count%2?.08:0),crane?-.16:.1)
+      const key=progress>.24&&progress<.76?'chainRun':'chainLoad'
+      sound(key,'ui',.34,5,0,.8+.42*progress+(count%2?.08:0),.31-.67*progress)
     }
-    if(crane){
-      const delta=Math.abs(progress-previous.progress)
-      if(delta>.00001)handle.last=s.uiTime
-      const speed=clamp(delta/Math.max(.005,s.uiTime-previous.t)*2)
-      loop('winchWheel',s.uiTime-handle.last<.083?.294:0,.17,.04,11400,.74+.47*speed,'winchWheel','ui')
-    }
+    const delta=Math.abs(progress-previous.progress)
+    if(delta>.00001)handle.last=s.uiTime
+    const speed=clamp(delta/Math.max(.005,s.uiTime-previous.t)*2)
+    loop('winchWheel',s.uiTime-handle.last<.083?.294:0,.17,.04,11400,.74+.47*speed,'winchWheel','ui')
   }
   function machinery(s,now){
     for(const key of ['roll','conveyor','bundle']){
@@ -745,6 +749,10 @@ export function createAudio() {
     place=s.op?soundRoom(s):room(s.p)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
+    if(damped!==!!focusLeft(s)){
+      damped=!damped
+      target(bus.ambience.frequency,damped?1150:21000,damped?.035:.092)
+    }
     if(reading(s)){
       if(readAt===null){
         readAt=now;clocks.clear();hall.clear()

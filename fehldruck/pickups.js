@@ -65,16 +65,6 @@ function weaponStand(g,id,alt){
   box(plaque,white,0,0,0,width*.43,5,62);
   legend(plaque,GUNS[id].name.toUpperCase(),0,3.5,0,width*.39,48,0,-PI/2,'#151619');
 }
-function card(g){
-  box(g,coal,0,0,0,179,256,11);
-  box(g,white,0,0,7,164,241,7);
-  box(g,red,0,88,12,165,38,4);box(g,petrol,0,-92,12,164,44,4);
-  box(g,K,0,-119,12,165,11,4);
-  legend(g,'WERK',0,87,15,132,34);
-  legend(g,'02',5,1,15,108,102,0,0,'#161818');
-  for(let i=0;i<14;i++)box(g,K,-60+i*9,-95,15,3+i%4,25,3);
-  ring(g,iron,0,148,1,28,6);
-}
 function supply(g,health){
   bevel(g,health?white:coal,0,145,0,390,253,193,18);
   for(const side of [-1,1]){
@@ -99,8 +89,7 @@ function supply(g,health){
   }
 }
 function ordinary(g,id){
-  if(id==='card')card(g);
-  else if(id.startsWith('med')||id.startsWith('ammo'))supply(g,id.startsWith('med'));
+  if(id.startsWith('med')||id.startsWith('ammo'))supply(g,id.startsWith('med'));
   else if(id.startsWith('extinguisher')){
     cyl(g,K,0,36,0,176,64);cyl(g,petrol,0,55,0,177,16);
     box(g,coal,0,446,-108,67,823,65);
@@ -175,9 +164,8 @@ export function createPickups(scene,world=scene){
   };
   const records=[];
   for(const [key,[x,y,z]] of Object.entries(spots)){
-    if(!(key in heights)&&key!=='card')continue;
+    if(!(key in heights))continue;
     const root=group(scene,x,heights[key]??y,z);
-    if(key==='card'){root.position.x+=.077;root.rotation.y=PI/2;}
     if(key==='chair')root.rotation.y=-.31;
     if(key==='dual'||key==='med1'||key==='bottle'||key==='extinguisher2')root.rotation.y=PI/2;
     if(key==='med2'||key==='med3')root.rotation.y=-.67;
@@ -188,7 +176,6 @@ export function createPickups(scene,world=scene){
   }
   const locker=group(world);locker.name='Einsatzreserve';
   let lockerModel;
-  const dropped=make('card');scene.add(dropped);
   const bolt=group();
   barrel(bolt,nickel,0,198,5,400);
   barrel(bolt,coal,0,12,8,34);
@@ -224,12 +211,6 @@ export function createPickups(scene,world=scene){
       const gun=s.items[key],alt=gun.id==='pistol'&&gun.alt;
       const model=gun.id+Number(alt);
       if(row.model!==model){root.clear();root.add(make(gun.id,alt));row.model=model;}
-    }
-    dropped.visible=!!s.dropCard&&!s.flags.card;
-    if(dropped.visible){
-      dropped.position.copy(s.dropCard);
-      dropped.position.y=Math.max(0,s.dropCard.y-.23)+.02;
-      dropped.rotation.set(-PI/2,0,.42);
     }
   }};
 }

@@ -13,10 +13,8 @@ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
 }})
 function scene(op){
  const s=newGame(false,op)
- // Der Tresor und die Druckkammer werden nach dem zweiten Kontrollpunkt zugänglich.
- const stage=op==='vault'||op==='tunnel'?3:1
- s.t=9;s.stage=s.checkpoint=stage
- for(const k of editions[op].steps.slice(0,stage-1).flat(2))s.flags[k]=true
+ // Schon vor dem ersten Kontrollpunkt sind alle Technikräume frei zugänglich.
+ s.t=9
  for(const e of s.enemies)Object.assign(e,{hp:0,state:'ko'})
  s.w.slot=0
  return s
@@ -147,10 +145,9 @@ function cart(op,guard){
  const stop={x:b.x+Math.sign(b.dx)*b.w/2+b.dx*.58,y:0,z:b.z+Math.sign(b.dz)*b.d/2+b.dz*.58}
  assert(stand(s,stop.x,0,stop.z))
  if(guard){
-  // Eine spätere Wache steht im Fahrweg. Ihre Patrouille ist noch nicht aktiv.
+  // Das Prüfobjekt bleibt auf der Spur stehen, unabhängig vom Dienstplan.
   const last=newGame(false,op).enemies.at(-1)
-  assert(last.group>s.stage)
-  s.enemies[last.id]=Object.assign(last,stop)
+  s.enemies[last.id]=Object.assign(last,stop,{stun:100})
  }else Object.assign(s.p,stop)
  advance(s,240,events)
  assert(s.cartHeld&&s.cartProgress>0&&s.cartProgress<1,op+' Halt vor '+(guard?'Wache':'Spieler'))

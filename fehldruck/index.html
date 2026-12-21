@@ -27,7 +27,7 @@
  <div class="locator">ZÜRICH-WEST &nbsp; / &nbsp; NACHTVERKAUF</div>
 </section>
 <div id="game" hidden>
- <canvas id="overlay"></canvas>
+ <div id="screenDots" hidden></div><canvas id="overlay"></canvas>
  <button id="skip" hidden>Überspringen ↗</button>
  <div id="layoutBar" hidden>
   <div class="layoutTools"><strong id="dragHint">Tasten verschieben</strong>
@@ -36,14 +36,18 @@
   </div>
   <div class="row"><button id="layoutCancel">Zurück</button><button id="layoutReset">Standard</button><button id="layoutSave" class="red">Speichern</button></div>
  </div>
- <div id="goal"><strong></strong><span></span></div>
+ <div id="goal" title="Weghinweis abrufen"><strong></strong><span></span></div>
  <div id="alarm"></div><button id="radio7" aria-label="Funk öffnen" title="Funk · T">Funk</button><button id="pause" aria-label="Pause">Ⅱ</button>
  <div id="strip" hidden></div>
- <div id="health"></div><div id="ammo"></div><div id="salvage" role="status" hidden></div>
+ <div id="health"></div><div id="armament">
+  <div id="reserve" hidden><b></b><span class="inkGauge"><i></i><i></i></span><output></output></div>
+  <div id="ammo"></div>
+ </div><div id="salvage" role="status" hidden></div>
  <div id="bubble" hidden><img alt=""><div><b></b><span></span></div></div>
  <div id="choices"><button id="cyclePrompt" hidden aria-label="Anderes Ziel wählen"></button><div id="prompt" hidden></div></div><div id="hint" hidden></div>
  <div id="touch" hidden>
   <div id="stick"><i></i></div>
+  <button data-key="slowPress" id="timeKey" aria-label="Fokus ein- oder ausschalten" hidden><b>Fokus</b><span class="inkGauge"><i></i><i></i></span></button>
   <button data-key="aim" aria-label="Zielen">◎</button>
   <button data-key="fire" aria-label="Feuern">✛</button>
   <button data-key="reload" aria-label="Nachladen">↻</button>
@@ -81,15 +85,6 @@
    </div>
    <small class="keys">Antwort antippen · 1 / 2 oder Pfeiltasten und F · Esc zum Vertagen</small>
   </section>
-  <div id="compareBook" hidden>
-   <small>RENTENBANK  /  SICHERUNGSKOPIE  ·  04:47</small>
-   <h3>Welche Buchung wurde verändert?</h3>
-   <div><span>Konto</span><span>Register</span><span>Doppelbuch</span></div>
-   <button data-entry="0"><span>1 · R 16</span><span>3 280.–</span><span>3 280.–</span></button>
-   <button data-entry="1"><span>2 · R 17</span><span>4 820.–</span><span>1 820.–</span></button>
-   <button data-entry="2"><span>3 · R 18</span><span>4 280.–</span><span>4 280.–</span></button>
-   <p id="bookNote" role="status"></p>
-  </div>
   <div id="negative"></div><div class="puzzleLine"><button id="cancel">Abbrechen</button><span></span><button id="hold">Halten →</button></div>
  </div>
  <div id="death" class="veil" hidden><strong>FEHLDRUCK</strong><span>Der letzte Kontrollpunkt wird geladen.</span></div>
@@ -161,9 +156,10 @@
   <div id="prefs"></div>
   <button id="editLayout">Touch-Tasten verschieben ↗</button>
   <small id="layoutStatus" role="status"></small>
-  <h3>Bedienung</h3><p id="keys">WASD bewegen · Maus blicken · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · X bei mehreren Zielen · T Funk · R nachladen · I Waffe prüfen · V stossen · B Waffenfunktion · G Granate · 1–3 oder Mausrad wechseln · Esc Pause</p>
+  <h3>Bedienung</h3><p id="keys">WASD bewegen · Maus blicken · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · Z Fokus ein/aus · H Weghinweis · X bei mehreren Zielen · T Funk · R nachladen · I Waffe prüfen · V stossen · B Waffenfunktion · G Granate · 1–3 oder Mausrad wechseln · Esc Pause</p>
   <p><strong>Funk</strong> mit T, der Schaltfläche oben rechts oder der Ansichtstaste am Controller öffnen. Wähle eine Nummer oder tippe auf den Befehl. Im Druckhaus musst du zuerst Diana am Hoftor rufen. Der Personalgang mit Werkstatt und Kameras liegt im Osten des Versands.</p>
-  <p><strong>Controller</strong> · linker Stick laufen, drücken zum Sprinten · rechter Stick blicken, drücken für Nahkampf · LT zielen · RT feuern · A benutzen · B ducken oder abbrechen · X nachladen · Y wechseln · LB springen · RB Waffenfunktion · Steuerkreuz oben prüfen, unten Granate, links Ziel wechseln, beim Zielen seitlich lehnen · Menü für Pause.</p>
+  <p><strong>Controller</strong> · linker Stick laufen, drücken zum Sprinten · rechter Stick blicken, drücken für Nahkampf · LT zielen · RT feuern · A benutzen · B ducken oder abbrechen · X nachladen · Y wechseln · LB springen · RB Waffenfunktion · Steuerkreuz oben prüfen, LT + oben Weghinweis, unten Granate, links Ziel wechseln, rechts Fokus, beim Zielen seitlich lehnen · Menü für Pause.</p>
+  <p><strong>Fokus</strong> · Z, Steuerkreuz rechts ohne LT oder die Fokus-Taste. Tippe für einen Weghinweis auf den Auftrag oben links. Pro Ladung drei Sekunden bei 40 % Tempo. Erneut drücken beendet die Zeitlupe. Ein Abschuss füllt ein Viertel, ein tödlicher direkter Kopfschuss die Hälfte einer Ladung. In Übung, Duell und Eilsache bleibt die Uhr unverändert.</p>
   <p>Touch links laufen, aussen sprinten. Rechts ziehen zum Blicken, auch auf der Feuertaste. ◎ schaltet das Visier um. ⇄ kurz antippen, um weiterzuschalten. Für das Waffenrad gedrückt halten, zur Waffe ziehen und loslassen oder danach ein Feld antippen. «Prüfen» zeigt die Waffe in deiner Hand. Die Mitte schliesst das Rad. F benutzt Gegenstände. B aktiviert die Waffenfunktion. Stehen mehrere Dinge zur Auswahl, tippe auf den Zähler neben der Aktion oder drücke X. In «Laufbahn» findest du Aufträge, Zeitprüfungen und Neue Ausgabe+. Im Archiv wählst du die Munition für die nächste Partie. Unter «Üben» wählst du die ersten acht Waffen mit 1–8, die nächsten sieben mit Umschalt + 1–7. Die fünf Spezialwaffen liegen auf Umschalt + 8, 9, 0, Umschalt + 9 und Umschalt + 0. Munition für deine Waffen nimmst du im Vorbeigehen auf. Du kannst das oben ausschalten. Zum Tauschen wähle zuerst die abzugebende Waffe und dann F.</p>
  </div>
 </div>

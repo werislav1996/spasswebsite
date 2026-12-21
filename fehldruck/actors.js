@@ -1,5 +1,5 @@
 import {uniforms,wear,hardware} from './dienst-modelle.js'
-import {duty,posts,sweep,rank,gunProfile,emptyHanded} from './dienst.js'
+import {duty,posts,sweep,rank,gunProfile,emptyHanded,deployed} from './dienst.js'
 import {clamp,dist,face,truck,angle,wall,vec,eyes} from './space.js'
 import {labGlass,laraWalk,labPose} from './labor.js'
 import {tedPosition,DEPART_AT} from './layout.js'
@@ -476,13 +476,14 @@ function pose(r,e,t,drop,patient){
   sh.scale.y=.65+1.27*dead;sh.visible=!e.vy
  }
  body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.008*awake*Math.sin(t*2.6+e.id)-.108*attack-.201*legHit
- body.position.y-=.083*brace+.097*retreat+.319*bend+.348*collect
+ const tucked=(e.duck||0)*awake/.23
+ body.position.y-=.083*brace+.097*retreat+.319*bend+.348*collect+.23*tucked
  body.position.y-=.071*limp*(.61+.39*Math.cos(phase)*step*(e.limpSide||1))
  body.position.x=.075*flinchSide*(armHit-legHit-.68*shoulderHit)
  body.position.z=.193*attack-.068*chest+.159*recoil*forward
  body.position.x+=.159*recoil*lateral
  body.rotation.set(.13*step-.39*chest+.422*attack+.256*legHit,(.37*chest+.42*armHit)*flinchSide-.174*swing,(.19*chest+.232*legHit)*flinchSide-.104*planted)
- body.rotation.x+=.51*recoil*forward+.147*retreat+.38*bend+.91*collect
+ body.rotation.x+=.51*recoil*forward+.147*retreat+.38*bend+.91*collect+.38*tucked
  body.rotation.y+=.21*collect
  if(style){
   const turn=style==='side'?.47:style==='grip'?-.29:style==='slide'?.6:.14
@@ -552,7 +553,7 @@ function pose(r,e,t,drop,patient){
   leg.rotation.x=q*.51-.22*attack-legHit*(.41+.52*struck);leg.rotation.z=side*(.085+legHit*.124)
   knee.rotation.x=Math.max(0,-Math.cos(phase)*side)*step*.73+.41*attack+legHit*(.72+.81*struck)
   const plant=(.51+.37*side*lateral)*brace+.37*retreat
-  const squat=bend+collect*(side<0?.97:.81)
+  const squat=bend+collect*(side<0?.97:.81)+tucked*.66
   leg.position.y-=.09*plant+.348*squat
   leg.rotation.x-=1.04*squat
   knee.rotation.x+=1.96*squat
@@ -900,9 +901,17 @@ export function cast(scene,images,s,stage=scene){
   for(const e of s.enemies){
    const r=rigs[e.id]
    floorWeapon(r,e,p,t)
-   r.root.visible=!e.drillAbsent&&!e.onCall&&!e.escaped&&e.group<=s.stage&&dist(p,e)<48&&(!f.bossDead||e.hp<=0||t-s.victoryAt<5)
+   r.root.visible=!e.drillAbsent&&!e.escaped&&deployed(s,e)&&dist(p,e)<82&&(!f.bossDead||e.hp<=0||t-s.victoryAt<5)
    if(r.root.visible){
-    pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting]);aimLight(r,s);r.limbs[0].arm.visible=!(e.sever&&options.gore==='full'&&e.dead>=0)
+    pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting]);aimLight(r,s)
+    // Das Modell blickt nach +Z, daher liegt seine rechte Hand links im Rig.
+    // Bei einem Wechsel der Darstellung auch alte Pool-Instanzen zurücksetzen.
+    const cut=options.gore==='full'&&e.dead>=0&&!e.ko&&e.sever
+    for(const part of r.limbs){
+     const struck=cut&&part.side===-cut.side
+     part.arm.visible=!(struck&&cut.limb==='arm')
+     part.leg.visible=!(struck&&cut.limb==='leg')
+    }
     if(e.kind==='boss'&&f.crushed&&t-e.dead>.25)r.root.visible=false
    }
   }

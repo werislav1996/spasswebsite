@@ -83,3 +83,13 @@ export function rank(e,s){
  return d&&(!d.advance||veteran(s))?d:null
 }
 export const armor=(r,s)=>(r.leader?46:23)+(veteran(s)?18:0)
+
+// Der Dienstplan ist unabhängig vom letzten Speicherpunkt. Auf den beiden oberen
+// Stockwerken beginnt der Dienst mit der Ankunft der geschlossenen Liftkabine.
+export function deployed(s,e){
+ // Bei Teds Fernöffnung ist die Rotation vor dem nächsten Kontrollpunkt sichtbar.
+ if(!s.op&&s.flags.remoteEntry&&e.group===2)return true
+ if(!s.op||s.practice||s.duel)return e.group<=s.stage&&(e.group!==5||s.flags.swap)
+ if(s.op!=='tower'||e.group<3)return true
+ return !!s.flags.lift&&(!(e.group===3&&e.home.z<16)||s.t>=s.openAt)
+}

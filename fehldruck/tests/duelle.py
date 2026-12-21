@@ -10,16 +10,18 @@ from browser import GAME, Handler
 PROBE = r"""
  window.duelRun=async (shoot)=>{
   if(!s.duel)throw Error('Duellstart fehlt')
-  const leader=s.enemies[s.duelId]
+  const leader=s.enemies[s.duelId],energy=s.energy
+  const {focusLeft}=await import('./fokus.js')
   const {face,dist}=await import('./space.js')
   for(let n=0;n<(shoot?1450:516);n++){
-   const i={}
+   const i={slowPress:n===0}
    if(shoot&&leader.hp>0){
     s.p.yaw=face(s.p,leader)
     s.p.pitch=Math.atan2(leader.y+1.66-s.p.y-s.p.eye,dist(s.p,leader))
     Object.assign(i,{aim:true,fire:n%45<24,pressed:n%45===0,reload:s.w.slots[1].mag===0})
    }
    step(s,i,dt,emit)
+   if(focusLeft(s)||s.energy!==energy)throw Error('Fokus im Duell aktiv')
    if(n%5===4)fx.update(s,dt*5,options)
    if(logbook.finished(s)){
     trialReport()

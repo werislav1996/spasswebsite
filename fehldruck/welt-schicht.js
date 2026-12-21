@@ -2,6 +2,7 @@
 // ausschliesslich an der Spieluhr und laufen nach dem Laden im selben Takt.
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {lens,ease,progress} from './world-night.js'
+import {gepaeckZ} from './schicht-orte.js'
 import {gateLift} from './layout.js'
 import {bahnfahrt,tunnelBand} from './soundscape.js'
 const P=Math.PI,R=P/2,gold=0xe1ad52,blue=0x124573,brass=0xbc8242,sea=0x205769,green=0x234b42,walnut=0x75412e
@@ -18,7 +19,74 @@ function licht(k,x,y,z,w){
 export function shiftPiece(k,b,moving,m){
  const {x,y,z,w,d,h,kind}=b,{box,cyl,halo,sign,wire,begin,end,shade,flat,ell}=k
  const lo=y-h/2,hi=y+h/2,[coat,trim]=palette[m.id],wide=w>d
- if(kind==='wall'){
+ if(kind==='console'&&b.key==='praege'){
+  box(x,lo+.57,z,w,1.14,d,charcoal,6)
+  box(x,lo+.91,z+.46,1.07,.39,.06,ox)
+  sign('NOT-AUS',x,lo+.91,z+.497,.94,.21,0,paper,ox)
+  cyl(x+.37,lo+1.22,z+.28,.19,.2,.19,red,12)
+  const teeth=[]
+  for(const j of [-1,1]){
+   const roller=begin(x,lo+1.2,z+j*.13)
+   cyl(x,lo+1.2,z+j*.13,.23,.91,.23,steel,6,0,0,R)
+   for(let i=-3;i<=3;i++)box(x+i*.117,lo+1.2,z+j*.13,.054,.26,.092,black)
+   end();teeth.push(roller)
+  }
+  // Papierführung hinter dem Einzug. Der Bogen kippt nach dem Rücklauf auf die Ablage.
+  box(x,lo+1.283,z-.679,.85,.048,.95,steel)
+  for(const j of [-1,1])wire(x+j*.39,lo+.63,z-.29,x+j*.39,lo+1.267,z-1.12,.048,slate)
+  const original=begin(x,lo+1.34,z)
+  box(x,lo+1.68,z,.67,.86,.028,paper)
+  for(let i=0;i<7;i++)box(x,lo+1.93-i*.049,z+.02,.52,.016,.011,black)
+  cyl(x-.16,lo+1.47,z+.04,.185,.034,.185,brass,0,R)
+  end()
+  moving.push((s,_,u)=>{
+   const rescued=s.flags.praege||s.flags.seefunk
+   const t=s.finalAt??s.t,v=Math.min(1,4*u)
+   teeth[0].rotation.x=t*6-(s.flags.seefunk?v*11:0);teeth[1].rotation.x=-teeth[0].rotation.x
+   // Der Prägestempel ist zu dick für die Walzen. Sie greifen immer wieder daneben.
+   const free=ease(Math.min(1,3*v)),fall=ease(Math.max(0,(v-.33)/.67))
+   original.position.y=lo+1.34-.069*Math.abs(Math.sin(t*4))*(1-free)+.31*Math.sin(v*P)
+   original.position.z=z-.27*fall
+   original.rotation.x=rescued?-R*fall:.034*Math.sin(t*11)
+  })
+ }else if(kind==='console'&&b.key==='bankrot'){
+  box(x,y,z,w,h,d,charcoal,6);box(x,hi+.07,z,w,.15,d,black)
+  for(const j of [-1,1])sign('04  •  BAND',x,hi-.24,z+j*.46,.94,.26,j<0?P:0,white,red)
+ }else if(kind==='koffer'){
+  const trolley=begin(x,0,z)
+  box(x,.29,z,1.06,.16,1.46,blue,6)
+  for(const a of [-1,1])for(const b of [-1,1])cyl(x+a*.43,.15,z+b*.55,.29,.12,.29,black,0,0,0,R)
+  for(const j of [-1,1])wire(x+j*.44,.29,z+.61,x+j*.44,1.16,z+.61,.052,steel)
+  wire(x-.44,1.16,z+.61,x+.44,1.16,z+.61,.067,black)
+  end()
+  const bag=begin(x,0,z)
+  box(x,.56,z,.96,.39,1.09,red,14)
+  for(const j of [-1,1]){
+   box(x,.56,z+j*.34,.99,.41,.079,walnut)
+   box(x+.493,.68,z+j*.34,.036,.12,.094,gold)
+   sign('E. KELLER  •  17',x,.57,z+j*.551,.78,.21,j===1?0:P,black,paper)
+  }
+  box(x,.776,z,.85,.035,1.01,ox)
+  box(x,.8,z,.68,.019,.81,paper)
+  sign('SEEHOTEL',x,.814,z-.24,.61,.134,0,ox,paper,0,-R)
+  sign('ZIMMER  107',x,.815,z-.066,.57,.089,0,black,paper,0,-R)
+  for(let n=0;n<4;n++)box(x,.816,z+.053+n*.066,.48,.007,.017,walnut)
+  end()
+  const lid=begin(x,.805,z-.54)
+  box(x,.88,z,.96,.156,1.09,red,14)
+  box(x,.797,z,.84,.015,.96,walnut)
+  for(const j of [-1,1])box(x,.88,z+j*.34,.99,.177,.079,walnut)
+  box(x,1.016,z,.42,.095,.12,black)
+  end()
+  const ring=begin(x,1.44,z)
+  halo(x,1.44,z,.39,.39,.16,gold,12)
+  end()
+  moving.push((s,_,u)=>{
+   trolley.position.z=bag.position.z=ring.position.z=gepaeckZ(s)
+   lid.position.z=trolley.position.z-.54;lid.rotation.x=-ease(Math.min(1,3*u))*1.89
+   ring.visible=!s.flags.gepaeck
+  })
+ }else if(kind==='wall'){
   const oak=m.id==='villa'||m.id==='hotel',panel=(at,H,c,margin=.09)=>box(x,at,z,w+(wide?0:margin),H,d+(wide?margin:0),c)
   box(x,y,z,w,h,d,coat,oak?17:6)
   panel(lo+.64,1.28,trim);panel(lo+1.32,.088,oak?gold:paper,.115)
@@ -214,7 +282,12 @@ function bahnhof(k,m,moving){
   sign(text,26,4.76,z,13,1.29,0,white,blue)
   for(const x of [20,32])wire(x,5.37,z,x,14,z,.074,black)
  }
- return (camera,s,u,o)=>lauf(k,camera,[19,4,17],[10,2.3,11],[-3,2.2,12],u,o)
+ for(const x of [8.98,10.32])flat(x,.029,28.5,.071,46,gold,11)
+ sign('GEPÄCK   /   2',9.65,2.98,5.16,4.27,.67,0,paper,blue)
+ return (camera,s,u,o)=>{
+  const z=gepaeckZ(s)
+  lauf(k,camera,[11.3,2.79,z+2.52],[9.68,2.01,z+.35],[9.65,.84,z],Math.min(1,u*1.31),o)
+ }
 }
 function hotel(k,m,moving){
  const {box,wire,cyl,flat,sign,ell,begin,end}=k
@@ -242,6 +315,19 @@ function hotel(k,m,moving){
    for(const a of [-1,1])cyl(x+a*3,y+.71,z,.23,1.42,.23,green)
   }
  }
+ // Die dicke rote Leitung steigt neben der Kabine bis zur Kamera.
+ function kabel(...punkte){
+  for(let j=1;j<punkte.length;j++)wire(...punkte[j-1],...punkte[j],.115,red,'tube',12)
+ }
+ kabel([20.73,2.65,6],[20.73,8.28,6],[6,8.28,6],[6,8.28,26],[6,7.85,26])
+ kabel([6,7.85,26],[6,8.28,41],[5,8.28,41],[5,10.17,37],[5,10.17,6],[6,10.17,6])
+ kabel([6,8.28,6],[41.5,8.28,6],[41.5,8.28,25],[41.5,11.09,11],[41.5,11.09,5],[6,11.09,5])
+ box(6,7.68,26,.56,.46,.86,charcoal)
+ cyl(6,7.69,26.51,.31,.33,.31,black,0,R)
+ cyl(6,7.69,26.69,.21,.027,.21,red,12,R)
+ sign('KAMERA  •  107',6,7.27,26.52,2.43,.39,0,paper,ox)
+ sign('↑  DACH',41.5,8.56,25.33,3,.55,P,paper,ox)
+ sign('↑  DACH',5,8.56,50.72,3,.55,0,paper,ox)
  // Geschosshoch verglaste Loggia und mitfahrender Kabinenspiegel.
  const car=begin(24,0,2.5)
  box(24,-.104,2.51,5.98,.22,5.02,walnut,14)
@@ -301,8 +387,25 @@ function server(k,m,moving){
  const emergency=begin()
  for(const x of [4,22,41,59])for(let z=4;z<63;z+=5)box(x,.31,z,.09,.09,1.93,red,12)
  end();moving.push(s=>emergency.visible=!!s.flags.strom)
- for(const x of [11,35,57])sign('↑  VERLAD   /   04',x,7.5,10.41,6,.78,0,white,blue)
- return (camera,s,u,o)=>lauf(k,camera,[16,7.4,12],[10,6.9,10],[8,6.12,8],u,o)
+ for(const z of [11,56]){
+  flat(33,.031,z,39,.19,z===11?blue:petrol,12)
+  for(const x of [21,40])sign('04  →',x,3.53,z,3.74,.68,-R,white,blue)
+ }
+ flat(52,.027,33,.23,46,red,12)
+ flat(54,.031,42,4,.18,red,12)
+ for(const x of [55.43,56.57])wire(x,1.03,41.65,x,2.43,41.65,.058,steel)
+ sign('04   |   ORIGINAL',56,2.31,41.72,1.51,.26,0,paper,red)
+ const tape=begin(56,1.44,42)
+ box(56,1.34,42,1.03,.088,.72,steel)
+ box(56,1.391,42,.96,.036,.65,charcoal)
+ box(56,1.462,42.185,.474,.063,.025,red)
+ sign('04',56,1.344,42.37,.25,.081,0,white,ox)
+ for(const x of [55.77,56.23]){
+  cyl(x,1.44,42,.41,.12,.41,red)
+  cyl(x,1.52,42,.13,.07,.13,paper)
+ }
+ end();moving.push((s,_,u)=>{tape.position.z=42+(s.flags.bandBereit?1:ease(Math.min(1,4*u)))*.46})
+ return (camera,s,u,o)=>lauf(k,camera,[57.2,2.41,44.75],[56.34,2.23,43.69],[56,1.58,42.3],u,o)
 }
 function zug(k,m,moving){
  const {box,wire,begin,end,sign,flat}=k
@@ -354,6 +457,14 @@ function zug(k,m,moving){
  }
  sign('WAGEN 04    |    BAHNPOST',6,3.31,61.42,6,.73,0,black,gold)
  sign('↑  DACH',6,3.11,55,4,.64,0,black,gold)
+ for(const x of [1.4,10.6]){
+  flat(x,.031,33.5,.13,24,gold,12)
+  for(const z of [27,34,40])licht(k,x,4.51,z,1.96)
+ }
+ sign('ZUGLEITUNG  ↑',7,3.46,10.11,4.4,.58,0,black,gold)
+ box(6,1.64,1.68,1.14,.81,.47,charcoal)
+ sign('MS MÖWE   /   40',6,1.75,1.93,1.06,.28,0,black,gold)
+ for(let i=0;i<8;i++)box(5.62+.113*i,1.44,1.93,.072,.057,.023,i<5?petrol:gold,12)
  return (camera,s,u,o)=>lauf(k,camera,[3,3.4,9],[7,2.4,5],[6,1.44,2],u,o)
 }
 function sturm(k,m,moving){
@@ -414,7 +525,7 @@ function sturm(k,m,moving){
   wire(a,12+j*2,-6,x,14+j*2,-6,.17,white,'beam',12);a=x
  }
  end();moving.push((s,_,u,o)=>{bolt.visible=!o.flash&&Math.abs(s.t%13-3)<.14})
- return (camera,s,u,o)=>lauf(k,camera,[76,15,39],[81,24,19],[36,8,36],u,o)
+ return (camera,s,u,o)=>lauf(k,camera,[59.36,7.63,36.75],[60.53,7.45,36.56],[61,6.31,35],u,o)
 }
 function villa(k,m,moving){
  const {box,wire,cyl,flat,sign,begin,end,ell,halo}=k
@@ -447,6 +558,10 @@ function villa(k,m,moving){
   cyl(x,5.48,55,1.27,.23,1.27,brass)
   ell(x,5.98,55,1.02,1.21,1.06,0xffe496,12)
  }
+ for(const [x,z,w,d] of [[39,12,21,.12],[49.5,19,.12,14],[45.5,26,8,.12],[41.5,30,.12,8],[40.2,34,2.6,.12],[47,42,.12,12],[43.5,36,7,.12]])
+  flat(x,.031,z,w,d,petrol,12)
+ sign('BIBLIOTHEK  →',16,3.19,35.34,4.49,.53,0,paper,green)
+ sign('PRIVATDRUCK  ↑',51,3.48,23.65,4.3,.54,P,paper,green)
  const door=begin(56,2,6)
  box(56,2,6,5,4,.53,green,6)
  for(const r of [2.6,1.86,.53])halo(56,2,6.33,r,r,.57,brass)

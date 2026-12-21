@@ -16,7 +16,7 @@ window.prepare=key=>{
  s.w.grenades=2;s.w.slots[0].mag=5
 }
 window.statusNow=()=>({mode:s.mode,frozen:s.t,ui:s.uiTime,count:s.projectiles.length,
- shots:s.stats.shots,reload:s.w.reload?.at,reading:audio.stats().reading,
+ shots:s.stats.shots,throwing:s.pose?.id==='throw',reload:s.w.reload?.at,reading:audio.stats().reading,
  text:document.querySelector('#bubble span').textContent,voice:audio.stats().voiceCount})
 resize();menu()
 """
@@ -50,8 +50,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Reading,directory=GAME.parent))
             p.locator('#new').click()
             p.evaluate('prepare',key)
             p.keyboard.press('g')
-            p.wait_for_function('statusNow().count===1')
-            p.wait_for_timeout(280)
+            # Beim Software-Rendering kann ein Bild länger als die restliche Wurfpose dauern.
+            p.wait_for_function('statusNow().count===1 && !statusNow().throwing')
             p.keyboard.press('r')
             p.wait_for_function('statusNow().reload!==undefined')
             p.wait_for_selector('#prompt:visible',timeout=4000)
@@ -62,7 +62,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Reading,directory=GAME.parent))
             assert start['count']==1 and start['mode']==('lock' if key=='lock' else 'table'),start
             p.keyboard.down('i')
             p.mouse.down()
-            p.wait_for_timeout(2550)
+            p.wait_for_function('ui=>statusNow().ui>=ui+1.2',arg=start['ui'])
             after=p.evaluate('statusNow()')
             assert after['frozen']==start['frozen'] and after['ui']>start['ui']+1
             assert after['count']==1 and after['reload']==start['reload']

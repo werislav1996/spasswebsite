@@ -37,19 +37,19 @@ for(const gap of [false,true]){
  const e=s.enemies[3],x=gap?31:42
  Object.assign(s.p,{x,y:5,z:18.1,yaw:Math.PI})
  Object.assign(e,{x,y:5,z:19.32,hp:85})
- push(s,emit);assert.equal(e.hp,52);assert(e.z<19.4)
+ s.energy=0;push(s,emit);assert.equal(e.hp,52);assert(e.z<19.4)
  run(46,true)
  assert(gap?e.y<4.87&&e.y>0:e.y===5)
  run(114,true)
  if(gap){
-  assert.equal(e.y,0);assert.equal(e.fallFrom,5);assert.equal(e.hp,0)
+  assert.equal(e.y,0);assert.equal(e.fallFrom,5);assert.equal(e.hp,0);assert.equal(s.energy,25)
   assert.equal(events.filter(a=>a.type==='kill'&&a.id==='fall'&&a.fall).length,1)
- }else{assert(e.z<20);assert(e.hp>0)}
+ }else{assert(e.z<20);assert(e.hp>0);assert.equal(s.energy,0)}
 }
 for(const [k,x,z,ex,ez,stage] of [['roll',15.6,23.52,20,20.5,2],['conveyor',72.3,52.85,70.4,51.26,4]]){
  const {s,events,emit,run}=scene(stage),e=s.enemies[3],r=k==='roll'
  Object.assign(s.p,{x,z});Object.assign(e,{x:ex,z:ez,hp:85,stun:40})
- use(s,emit,k)
+ s.energy=0;use(s,emit,k)
  assert.equal(e.hp,85);assert(events.some(v=>v.name==='unlatch'))
  assert(!events.some(v=>v.name==='crash'))
  run(r?72:66)
@@ -61,7 +61,7 @@ for(const [k,x,z,ex,ez,stage] of [['roll',15.6,23.52,20,20.5,2],['conveyor',72.3
  assert(clear(s,{x:r?14:77,y:1.38,z:mid+2.3},{x:r?14:77,y:1.38,z:mid-2.3}))
  run(120)
  const k0=events.find(q=>q.type==='kill'),end=events.filter(q=>q.name==='crash')
- assert.equal(e.hp,0);assert.equal(k0.id,k);assert.equal(end.length,1)
+ assert.equal(e.hp,0);assert.equal(s.energy,25);assert.equal(k0.id,k);assert.equal(end.length,1)
  assert(k0.when>s[k+'At']+.45&&k0.when<end[0].when)
 }
 for(const [x,y,z,hit] of [[51,5,38.05,true],[51,0,38.05,false],[71,5,38.05,false]]){

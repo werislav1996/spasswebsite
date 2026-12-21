@@ -19,14 +19,14 @@ function run(s,n=1){
 }
 const at=(x,z,y=0)=>({x,y,z})
 
-// Sicht bei Stromausfall und nach der Reparatur.
+// Sicht bei abgeschaltetem und wieder eingeschaltetem Licht in der Loge.
 {
  const s=setup('tower'),e=s.enemies[0]
- Object.assign(s.p,at(23,17));e.yaw=0
+ Object.assign(s.p,at(8,28));Object.assign(e,at(8,16));e.yaw=Math.PI
  assert(clear(s,eyes(e),eyes(s.p)))
- s.flags.pass=true;run(s,80)
+ s.flags.circuit0=true;run(s,1)
  assert(!e.visible&&!s.stats.detections)
- s.flags.current=true;run(s,80)
+ s.flags.circuit0=false;e.check=0;run(s,80)
  assert(e.visible&&e.spotted);assert.equal(s.stats.detections,1)
  run(s,60);assert.equal(s.stats.detections,1)
 }

@@ -67,10 +67,10 @@ export function tramway(k,m,moving){
   }
   wire(x-1.15,high,z,x+1.15,high,z,.104,black)
   if(x===54){
-   box(x,.6,72,1.16,1.14,.89,blue,6)
-   box(x,1.152,72,1.23,.15,1,steel)
-   sign('09',x,.72,71.54,.78,.47,P,white,black)
-   cyl(x,1.32,72,.61,.099,.61,charcoal);cyl(x+.21,1.47,72,.092,.25,.092,gold)
+   box(x,.6,54.93,1.16,1.14,.89,blue,6)
+   box(x,1.152,54.93,1.23,.15,1,steel)
+   sign('BREMSE',x,.72,55.4,1.11,.4,0,white,red)
+   cyl(x,1.32,54.93,.61,.099,.61,charcoal);cyl(x+.21,1.47,54.93,.092,.25,.092,red,12)
   }
   end()
   const leaves=[]
@@ -107,57 +107,19 @@ export function tramway(k,m,moving){
   }
   for(const a of [-1,1])box(x+.82*a,.058,44,.109,.076,88,slate)
  }
- // Befahrener Bogen der Neun. Der Fahrdraht läuft genau über der Zunge.
- for(let i=0;i<20;i++){
-  const a=i/20,b=(i+1)/20,x=54-7*ease(a),X=54-7*ease(b),z=43-21*a,Z=43-21*b
-  for(const j of [-1,1])wire(x+j*.82,.082,z,X+j*.82,.082,Z,.115,steel,'beam')
-  wire(x,4.56,z,X,4.56,Z,.049,black)
-  if(i%2===0)box(x,.038,z,2.92,.053,.16,black)
- }
- for(const [x,a,b] of [[54,43,88],[47,0,22]]){
-  wire(x,4.56,a,x,4.56,b,.049,black)
-  if(x===47)for(const j of [-1,1])box(x+j*.82,.058,11,.102,.086,22,steel)
- }
- for(const [key,x,z] of [['a',10,8],['b',84,11]]){
-  const side=x===10?1:-1
-  for(const j of [-1,1]){
-   wire(x+j*.82,.072,z+10,x+j*.82+side*4.2,.072,.23,.124,steel,'beam')
-   const blade=begin(x+j*.82,.13,z+10)
-   wire(x+j*.82,.126,z+10,x+j*.82,.126,z+3,.148,gold,'beam')
-   end();moving.push(s=>blade.rotation.y=-side*.22*progress(s,key,.81))
-  }
-  box(x+side*2.04,.21,z+3,1.048,.42,.68,black)
-  wire(x,.161,z+3,x+side*2.04,.161,z+3,.093,steel)
- }
- const blade=begin(54,.12,43)
- for(const j of [-1,1])box(54+j*.82,.128,39.47,.145,.127,7.06,gold)
- end();moving.push(s=>blade.rotation.y=.24*Math.min(progress(s,'a'),progress(s,'b')))
- for(const x of [45.44,48.56])box(x,1.72,4,.129,3.44,.129,black)
- box(47,.71,4,3.4,.33,.36,red,11)
- sign('09  /  ABSTELLGLEIS',47,3.025,4.14,5.5,.84,0,black,gold)
- const stop=begin(47,1.97,4.18)
- sign('HALT',47,1.97,4.18,2.3,.74,0,white,red)
- end();moving.push(s=>stop.visible=!!s.flags.signal)
- // Die bewegliche Zunge ordnet sich in die Nachbarweiche ein. Eine
- // Scheibe im Stellwerk quittiert die verriegelte Ausfahrt.
- for(const [i,key] of ['a','b','signal'].entries()){
-  const x=44+i*3
-  box(x,7.41,32.33,2.5,.94,.13,black)
-  sign(['W  /  A','W  /  B','HALT'][i],x,7.42,32.408,1.62,.57)
-  const lit=begin(x,7.37,32.49)
-  cyl(x+.991,7.37,32.49,.292,.072,.292,i===2?red:petrol,12,R)
-  end();moving.push(s=>lit.visible=!!s.flags[key])
- }
+ wire(54,4.56,0,54,4.56,88,.051,black)
+ for(const x of [51.5,56.5])box(x,2.5,4,.129,5,.129,black)
+ box(54,4.75,4,5.03,.73,.37,charcoal)
+ sign('09  /  AUSFAHRT',54,4.77,4.21,4.74,.61,0,black,gold)
+ const stop=begin(54,3.6,4)
+ sign('HALT',54,3.62,4.16,3.89,.84,0,white,red)
+ end();moving.push(s=>stop.visible=!!s.flags.signal||!!s.flags.tram)
+ const lit=begin(44,6.4,34)
+ cyl(44,6.4,34,.39,.15,.39,red,12,R)
+ end();moving.push(s=>lit.visible=!!s.flags.signal)
  return (cam,s,u)=>{
-  const q=tramPose(s,54,u)
-  if(u<.118)lens(cam,[50.2,1.44+u*4,58.6],[52.18,1.77,59.27])
-  else if(u<.593){
-   const t=ease((u-.118)/.475)
-   lens(cam,[q.x+4.9-t*1.29,1.49+t*1.73,q.z-16.3],[q.x,2.18,q.z-10.93])
-  }else{
-   const t=ease((u-.593)/.407)
-   lens(cam,[50.23+t*1.88,3.91-t*2.42,5.18-t*2.66],[q.x,1.95,q.z-10.85])
-  }
+  const q=tramPose(s,54,u),t=ease(u)
+  lens(cam,[q.x+4.79-t*3.54,1.24+t*1.85,q.z-15.75],[q.x,1.87+t, q.z-11.13])
  }
 }
 
@@ -343,19 +305,22 @@ export function harbour(root,k,m,moving,images){
   cyl(95.5,.57,z,.59,.094,.59,steel)
   halo(96.17,-.135,z,1.2,1.2,1.2,black,0,0,R)
  }
- // Leichte Diagonalstreben halten die beiden Längsträger von den Kisten fern.
- for(const b of m.solids.filter(o=>o.kind==='freight')){
-  const {x,y,z,w,h,d,serial}=b
-  box(x,14.33,45,1.04,1.1,86,gold,6)
-  box(x,13.64,z,3.81,.79,1.66,slate)
-  for(const i of [-1,1]){
-   const t=x+i*3.92
-   wire(t,13.9,z,x,14.29,z,.41,gold,'beam')
-   wire(t,11,z,x,14.29,z,.17,gold,'beam')
-   cyl(x+i*1.25,13.69,z,1.08,.41,1.08,black,0,R)
-   cyl(x+i*1.25,13.69,z+.21,.747,.081,.747,gold,0,R)
-   box(t,7,z,.78,14,.77,gold,11)
+ // Beide Anschlagpunkte sitzen auf derselben quer fahrenden Laufkatze.
+ const loads=m.solids.filter(o=>o.kind==='freight')
+ for(const z of [70,79]){
+  box(59.5,14.33,z,32,.91,.82,gold,11)
+  for(const x of [44,75]){
+   box(x,7,z,.78,14,.77,gold,11)
+   wire(x,10.72,z,x+(x<60?3:-3),14.12,z,.41,gold,'beam')
   }
+ }
+ const trolley=begin(71,13.6,73.7)
+ box(71,13.84,74.5,3.96,.52,9.6,slate,6)
+ for(const a of [-1,1])cyl(71+a*1.25,13.57,73.7,.55,6.4,.55,black,0,R)
+ end()
+ moving.push(s=>trolley.position.x=71+extraPose(s,loads[0]).dx)
+ for(const b of loads){
+  const {x,y,z,w,h,d,serial}=b
   const load=begin(x,0,z);load.name='cargo-'+serial
   box(x,y,z,w,h,d,ox,6)
   for(const i of [-1,1]){
@@ -367,9 +332,6 @@ export function harbour(root,k,m,moving,images){
   }
   box(x,h+.485,z,3.34,.217,.428,gold,11)
   end()
-  const transmitter=begin(x,y,z)
-  cyl(x,h+.176,z,.21,.289,.21,petrol,12)
-  end();load.add(transmitter);transmitter.position.set(0,y,0)
   const ropes=begin(x,13.55,z)
   for(const i of [-1,1])for(const j of [-1,1])wire(x+1.25*i,h+.481,z+j*.07,x+1.25*i,13.55,z+j*.07,.071,black)
   end()
@@ -377,11 +339,10 @@ export function harbour(root,k,m,moving,images){
   moving.push(s=>{
    const {dx,dy,dz}=extraPose(s,b)
    load.position.set(x+dx,dy,z+dz)
-   transmitter.visible=!!s.flags[serial==='17'?'bow':'stern']
    // Scherung bewegt den unteren Seilendpunkt horizontal ohne die
    // Trommel oben vom Träger zu lösen.
    ropes.matrixAutoUpdate=false
-   ropes.matrix.set(1,-dx/length,0,x,0,1-dy/length,0,13.55,0,-dz/length,1,z,0,0,0,1)
+   ropes.matrix.set(1,0,0,x+dx,0,1-dy/length,0,13.55,0,-dz/length,1,z,0,0,0,1)
    ropes.matrixWorldNeedsUpdate=true
   })
  }
@@ -397,8 +358,8 @@ export function harbour(root,k,m,moving,images){
  box(96,1.548,86,1.38,.18,2.18,gold,11)
  return {
   crane(cam,s){
-   const a=cut(s.hoist||0),north=a<.5,x=north?85:72,z=north?3.7:85.3,j=north?1:-1
-   lens(cam,[x-4.64,4.12+a*7.5,z+j*8.4],[x,1.54+a*9,z])
+   const q=extraPose(s,loads[0]),x=71+q.dx,z=73.7+q.dz
+   lens(cam,[x-6.3,6.2+q.dy*.63,z-11.4],[x,1.87+q.dy,z])
   },
   finale(cam,s,u){
    const b=boatPose(s,u)

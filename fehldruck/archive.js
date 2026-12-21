@@ -1,7 +1,7 @@
 import {attachBench} from './werkstatt.js'
 import {book} from './bilanz.js'
 import {margins} from './revier.js'
-import {editions} from './extras.js'
+import {editions,allEditions} from './extras.js'
 import {names} from './mission.js'
 import {GUNS,VARIANTS} from './weapons.js'
 import {limits,preferred,prefer,variants,kit,setKit,arms,outfitFor,levels,resumeMission,resumeChapter,collected,best,clock,fresh} from './progress.js'
@@ -60,10 +60,17 @@ export function archive(dialog,begin,launch,refreshIssues){
    b.onclick=()=>{const s=state||fresh();s.replay=true;begin(s)}
    $('chapters').append(b)
   }
-  for(const op of [null,...Object.keys(editions)]){
-   const r=best(op,d),row=node('div',op?editions[op].name:'Druckhaus')
+  for(const op of [null,...Object.keys(allEditions)]){
+   const r=best(op,d),assisted=best(op,d,true)
+   if(allEditions[op]?.chronik&&!r&&!assisted)continue
+   const row=node('div',op?editions[op].name:'Druckhaus')
    row.append(node('b',r?clock(r.time)+'  ·  '+r.stamps+'/3':'—'))
    $('records').append(row)
+   if(assisted){
+    const extra=node('div',(op?editions[op].name:'Druckhaus')+' · Fokus')
+    extra.append(node('b',clock(assisted.time)+'  ·  '+assisted.stamps+'/3'))
+    $('records').append(extra)
+   }
   }
  }
  function missions(){

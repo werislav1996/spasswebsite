@@ -1,7 +1,9 @@
 // Kapitelzugänge, Archiv, Partituren und Nachschub. Die eigentlichen
 // Laufwege und Gefechte prüft zweite-schicht.mjs im regulären Spieltakt.
 import assert from 'node:assert/strict'
-import {folge} from '../schicht-orte.js'
+import {folge,gepaeckZ} from '../schicht-orte.js'
+import {schichtZiel,schichtEvents,schichtPending,schichtAktion} from '../schicht-weg.js'
+import {restore} from '../save.js'
 import {editions,allEditions} from '../extras.js'
 import {fresh,checkpoint,resumeMission} from '../progress.js'
 import {startKapitel,validShift,summe} from '../zweite-schicht.js'
@@ -26,11 +28,14 @@ const valid=b=>validShift(JSON.stringify(b),'normal')
 const full=act(6)
 assert.ok(valid(full))
 const total=summe(full)
+assert.equal(total.focusUsed,false)
+full.chapters[1].focusUsed=true
+assert(valid(full)&&summe(full).focusUsed);delete full.chapters[1].focusUsed
 assert.equal(total.op,'zweite');assert.equal(total.runId,'kapitel-5')
 assert.deepEqual(total.personal.pistol,{hits:30,kills:18,heads:12})
 assert.deepEqual([total.elapsed,total.penalty,total.retries,total.stats.shots,total.stats.alarms],[450,12,6,72,6])
 for(const change of [
- b=>b.source='fremd',b=>b.chapters[3].elapsed=-1,b=>b.chapters[2].op='villa',b=>b.difficulty='hard',
+ b=>b.chapters[3].focusUsed=1,b=>b.source='fremd',b=>b.chapters[3].elapsed=-1,b=>b.chapters[2].op='villa',b=>b.difficulty='hard',
  b=>b.chapters[3].runId=b.chapters[1].runId,b=>b.chapters[4].stats.shots=.5,b=>b.decision='fremd',
  b=>b.chapters[3].personal.unbekannt={hits:2,kills:1,heads:0},b=>b.rules.push('spar'),b=>b.route=null
 ]){
@@ -56,6 +61,63 @@ for(const id of Object.keys(allEditions))for(const rules of [['spar'],['ueberleb
  assert.equal(s.p.hp,survival||rules.includes('ohne')?13:60)
  assert.equal(s.p.armor,survival?0:10)
  assert.equal(s.w.slots[0].reserve===0,survival||rules.includes('spar'))
+}
+// Ein offenes Archiv lässt die Bücherwand weiter bedienbar. Über die
+// Seitentür kann der Lauf direkt von der Loge in den Drucksaal wechseln.
+{
+ const s=startKapitel(act(5,'bund','offen')),events=[],emit=e=>events.push(e)
+ assert.deepEqual(schichtPending(s),['buchwand','ausgabe'])
+ Object.assign(s.p,{x:47,z:46,hp:13,armor:0})
+ s.energy=75
+ schichtEvents(s,emit)
+ assert.equal(s.stage,4);assert.equal(s.p.hp,60)
+ assert.equal(events.filter(e=>e.type==='extraSave').length,1)
+ assert.equal(schichtZiel(s)[1],editions.villa.spots.ausgabe)
+ checkpoint(s)
+ const copy=resumeMission(s.op,'normal')
+ assert(copy&&!copy.flags.buchwand&&copy.flags.presseWeg)
+ assert.equal(copy.energy,75)
+ copy.p.hp=11;copy.p.z=50;schichtEvents(copy,emit)
+ copy.p.z=46;schichtEvents(copy,emit)
+ assert.equal(copy.p.hp,11);assert.equal(copy.energy,75)
+ assert.equal(events.filter(e=>e.type==='extraSave').length,1)
+}
+// Ein früh abgefangener Wagen löst sofort das Finale aus. Beim Warten
+// stehen Räder, Kollision und Zielmarke an derselben Position.
+{
+ const s=fresh('bahnhof',false,[]),emit=()=>{}
+ s.t=12;s.rollerAt=12;s.gepaeckZeit=12
+ const z=gepaeckZ(s)
+ Object.assign(s.p,{x:9.65,z:z-1.08})
+ s.t+=1/120;schichtEvents(s,emit)
+ assert(s.gepaeckHalt);assert.equal(gepaeckZ(s),z)
+ s.p.x=11;s.t+=1/120;schichtEvents(s,emit)
+ assert(!s.gepaeckHalt&&gepaeckZ(s)<z)
+ assert.equal(s.stage,2)
+ const vorSprung=gepaeckZ(s)
+ s.transit={kind:'vault'};s.t+=1/120;schichtEvents(s,emit)
+ assert(gepaeckZ(s)<vorSprung)
+ delete s.transit
+ assert.equal(schichtZiel(s)[1][2],gepaeckZ(s))
+ assert(!stand(s,9.65,0,gepaeckZ(s)))
+ assert(restore(JSON.stringify(s),s.op))
+ assert(!restore(JSON.stringify({...s,gepaeckZeit:s.t+10}),s.op))
+ schichtAktion(s,'gepaeck',emit)
+ assert.equal(s.mode,'finale');assert.deepEqual(schichtPending(s),[])
+}
+// In einem früheren Abschnitt 4 war das Band bereits ausgeworfen.
+// Beim zweiten Laden bleibt es draussen, auch mit leerer Fokusreserve.
+{
+ const s=fresh('server',false,[])
+ s.stage=s.checkpoint=4;s.t=90;s.energy=0
+ delete s.schichtWeg
+ Object.assign(s.flags,{strom:true,kaltA:true,kaltB:true,bankrot:true})
+ s.actionAt={strom:5,kaltA:20,kaltB:50,bankrot:90}
+ const copy=restore(JSON.stringify(s),s.op)
+ assert(copy&&copy.flags.bandBereit&&!copy.flags.bankrot)
+ assert.match(schichtZiel(copy)[0],/Ausgeworfenes Band/)
+ const back=restore(JSON.stringify(copy),s.op)
+ assert(back&&back.flags.bandBereit&&back.energy===0)
 }
 // Für das Ohr der Wachen zählt der gerenderte Zug im selben Abschnitt.
 const platform=fresh('bahnhof',false,[])

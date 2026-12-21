@@ -1,5 +1,5 @@
 // Kampagne ausschliesslich mit Spielereingaben, einschliesslich Abbrechen und Wiederholen.
-// Start: node fehldruck/tests/route.mjs [leise|direkt|erkunden|einsatz] [--plus]
+// Start: node fehldruck/tests/route.mjs [leise|direkt|erkunden|einsatz] [--plus|--friedlich]
 import {difficulty,unsteady,delay,drift,measure} from './stufen.mjs'
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -13,7 +13,8 @@ import {current,makeGun} from '../weapons.js'
 import {rounds,compatible} from '../beute.js'
 import {save as storeCheckpoint,load,restore} from '../save.js'
 
-const plus=process.argv.includes('--plus')
+const plus=process.argv.includes('--plus'),friedlich=process.argv.includes('--friedlich')
+assert(!plus||!friedlich)
 function checkpoint(s){
  if(!plus){storeCheckpoint(s);return load()}
  // Den regulären Speicherplatz beim Prüfen der Neuen Ausgabe nie berühren.
@@ -40,6 +41,7 @@ function play(quiet,explore=false,field=false){
     s.w.slots=[s.w.slots[0],...s.startGuns.map(makeGun)]
     recording.plus=true
   }
+  if(friedlich)s.rules=['friedlich']
   s.difficulty=difficulty
   const combat={hostile:0,damage:0,bossShots:0,stamps:0,missed:0,broken:null}
   const where=q=>[q.x,q.y,q.z].map(n=>n.toFixed(2)).join('/')
@@ -261,13 +263,16 @@ function play(quiet,explore=false,field=false){
   // Von hier ist der Funker durch die Öffnung der Loge zu erreichen.
   if(quiet&&unsteady)go(18.65,70.25)
   go(16.1,65.2);use('call')
-  via([16.5,61],[9.5,60])
+  go(16.5,61)
+  if(explore||issue&&issue!=='ted')go(9.5,60)
   if(explore){via([9.5,57.7],[7.6,57.66]);examine('dual');go(9.5,57.7)}
   if(issue&&issue!=='ted'){
     via([9.5,55],[8.74,54.94]);choose('list',issue==='original'?1:0);go(9.5,55)
   }
-  via([9.5,51],[7.3,50]);use('card')
-  via([10,52],[16.9,52],[18.1,46],[18,38],[20.7,34]);use('entrance')
+  if(explore||issue&&issue!=='ted')via([9.5,52],[10,52])
+  if(quiet)advance({order:'getCard'})
+  via([16.9,52],[18.1,46],[18,38],[20.7,34]);if(!quiet)use('entrance')
+  else assert(s.flags.remoteEntry&&!s.flags.entry)
   go(22.3,30)
   if(explore){
     go(18.2,29.55);examine('mp');go(16.9,29.55);examine('ammo1')
@@ -313,7 +318,7 @@ function play(quiet,explore=false,field=false){
     go(66.2,38.2);while(!s.flags.ted)drive()
     via([62,38.1],[49,38],[36.4,38],[36.4,42.2],[42,42.2],[50,42.1],[53,45.7],[55.2,46.5])
     assert.equal(s.p.y,0)
-    use('bypass')
+    assert(!s.flags.jam)
   }else{
     via([94,35],[94,44],[94,59],[90,58.7])
     // Vor dem bewusst ausgespielten Schlusskampf die Weste beim Verbandskasten auffüllen.
@@ -323,7 +328,7 @@ function play(quiet,explore=false,field=false){
     if(explore){go(72.3,52.6);examine('conveyor');go(71,54)}
     via([64,54],[62,51.7],[60,51])
     assert.equal(s.p.y,0)
-    use('jam')
+    assert(!s.flags.jam)
     via([52,52],[51,46])
   }
   via([50.3,44],[49.9,40.9],[46,40.9],[46,35.3],[43,35]);use('stop')
@@ -338,7 +343,8 @@ function play(quiet,explore=false,field=false){
     for(let j=0;j<120*18&&!(b.hp<=115&&dist(b,point(spots.press))<4.55);j++)drive()
     if(b.hp>115||dist(b,point(spots.press))>=4.55)fail('Korrektor nicht an der Presse')
     use('press')
-    assert.equal(s.flags.crushed,true)
+    assert.equal(s.flags.crushed,!friedlich)
+    if(friedlich)assert(b.ko)
     via([39.5,58.5],[48.8,58.2])
   }else {
     for(let j=0;j<120*15&&!s.flags.bossDead;j++)drive()
@@ -347,10 +353,11 @@ function play(quiet,explore=false,field=false){
     go(50.8,57.4)
   }
   assert.equal(s.flags.bossDead,true)
+  if(friedlich){assert.equal(s.stats.kills,0);assert(s.stats.ko>0);assert.equal(s.energy,200);assert(!s.focusUsed)}
   assert(combat.broken>0)
-  // Die gedämpfte leichte Route kann die letzte Wache vor dem ersten Gegenschuss treffen.
-  if(quiet&&difficulty==='easy'&&!combat.hostile)assert(!s.stats.alarms&&!combat.damage&&s.flags.crushed)
-  else assert(combat.hostile>=1)
+  // Eine saubere Linie kann vor dem ersten Gegenschuss enden. Die Einsatzfahrt
+  // wartet explizit auf den Gegenangriff und prüft dessen Wirkung.
+  if(!combat.hostile)assert(!combat.damage&&s.stats.hits>0&&!field)
   if(field)assert(combat.bossShots&&combat.stamps&&combat.damage>0,'Aktiver Endkampf')
   if(issue&&issue!=='original'){
     if(issue==='ted')assert(s.flags.postTed&&!s.flags.list)
@@ -377,7 +384,7 @@ function play(quiet,explore=false,field=false){
   const restart=newGame()
   assert.equal(restart.checkpoint,1);assert.equal(restart.stats.shots,0);assert(!restart.flags.started)
   measure(s,recording.route)
-  console.log(plus?'Neue Ausgabe+':field?'Einsatz':explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({difficulty,unsteady,detections:s.stats.detections||0,active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
+  console.log(plus?'Neue Ausgabe+':field?'Einsatz':explore?'Erkundung':quiet?'Leise':'Direkt',JSON.stringify({difficulty,unsteady,detections:s.stats.detections||0,elapsed:+s.elapsed.toFixed(2),active:+s.t.toFixed(2),sections:s.stats.seconds.map(n=>+n.toFixed(2)),
     combat,bossDuration:+(s.victoryAt-s.bossAt).toFixed(2),checkpoints,used,health:s.p.hp,shots:s.stats.shots,kills:s.stats.kills,alarms:s.stats.alarms,press:s.flags.crushed}))
 }
 if(process.argv[2]==='einsatz')play(false,false,true)

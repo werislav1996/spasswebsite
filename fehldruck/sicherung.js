@@ -30,7 +30,7 @@ function valid(key,raw){
   Object.values(v.guns).every(g=>object(g)&&Object.values(g).every(number))&&
   Array.isArray(v.chosen)&&v.chosen.every(k=>known(jobs,k))&&(!v.completed||Array.isArray(v.completed)&&v.completed.every(validRun))
  case 'touch.v1':return Object.values(v).every(row=>object(row)&&Object.entries(row).every(([k,p])=>k==='mirror'?typeof p==='boolean':k==='size'?number(p)&&p>=85&&p<=125:Array.isArray(p)&&p.length===2&&p.every(n=>number(n)&&n<=1)))
- case 'options.v1':return Object.values(v).every(n=>typeof n==='boolean'||number(n)&&n<=10||['compact','full','low','reduced','off','short','soft','less','mild','clean'].includes(n))
+ case 'options.v1':return Object.values(v).every(n=>typeof n==='boolean'||number(n)&&n<=10||['compact','full','low','reduced','off','auto','ultra','short','soft','less','mild','clean'].includes(n))
  case 'archiv.v1.options':return known(levels,v.difficulty)&&(!v.variant||known(VARIANTS,v.variant))
  case 'archiv.v1.kit':return [v.primary,v.secondary].every(g=>!g||arms.includes(g))&&typeof v.quiet==='boolean'
  }
@@ -46,7 +46,7 @@ function valid(key,raw){
  if(parts.length!==5||!known(levels,d))return false
  if(type==='chapter')return /^[1-6]$/.test(id)&&v.checkpoint===Number(id)&&(v.difficulty||'normal')===d&&!!restore(raw)
  if(id!=='story'&&!known(allEditions,id))return false
- if(type==='record')return Number.isInteger(v.stamps)&&v.stamps>=1&&v.stamps<=3&&number(v.time)&&v.time>0
+ if(type==='record'||type==='focusRecord')return Number.isInteger(v.stamps)&&v.stamps>=1&&v.stamps<=3&&number(v.time)&&v.time>0
  return (type==='previous'||type==='mission'&&id!=='story')&&(v.difficulty||'normal')===d&&!!restore(raw,id==='story'?null:id)
 }
 const pattern=/^(v2|laufbahn\.v1|werkstatt\.v1|options\.v1|touch\.v1|archiv\.v1\..+)$/

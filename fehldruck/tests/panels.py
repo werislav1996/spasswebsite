@@ -279,7 +279,7 @@ window.panelProbe=async mini=>{
   render(.016)
   expect(scars.count===2&&Math.abs(centre(scars,1).y-place.y-.016)<.0001,'falsche Höhe des Tischabdrucks')
   checks.push('stamp')
-  const bits=scene.getObjectByName('Druckfarbe und Hülsen').children.find(m=>m.geometry.type==='BoxGeometry')
+  const bits=scene.getObjectByName('Druckfarbe und Hülsen').children.find(m=>m.geometry?.type==='BoxGeometry')
   fx.reset();render(0)
   const before=bits.count
   s.flags.swap=true;s.bossAt=s.t;log.length=0

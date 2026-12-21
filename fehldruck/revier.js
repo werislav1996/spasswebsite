@@ -30,7 +30,6 @@ export function outfit(id,m){
 }
 export function darkAt(s,p){
  if(!s.op)return false
- if(s.op==='tower'&&s.flags.pass&&!s.flags.current&&p.y<14.95)return true
  return zones[s.op].some((q,i)=>s.flags['circuit'+i]&&Math.abs(p.y-q.light[1])<2.8&&
   (p.x-q.light[0])**2+(p.z-q.light[2])**2<q.radius**2)
 }

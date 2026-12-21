@@ -1,16 +1,11 @@
-// Ein ganzer Hochhauslauf mit der Werkstattoption „Leiser Start“.
-// Im Takt des Browsers auf Leicht durch alle vier Stockwerke. Der Ausweis
-// verdunkelt den Empfang, Schrankreihen decken den Rückweg. Statt gegen die
-// Liftwachen zu kämpfen, läuft Martin durch die Lücke zum Tresor. Auf dem Dach
-// schaltet er den Funker aus, bevor er die Antennen bedient.
-// Keine Wiederaufnahme, keine gesetzten Gegnerzustände, ausschliesslich Eingaben an step.
+// Eingabefahrt über beide Westtreppen. Keine Feind- oder Spielerposition wird gesetzt.
 import assert from 'node:assert/strict'
 import {step,focus} from '../mission.js'
 import {prefer,setKit,fresh,score,best} from '../progress.js'
 import {point,eyes,face,angle,dist,clear,path} from '../space.js'
 import {editions} from '../extras.js'
 
-prefer('easy')
+prefer(process.env.STUFE||'normal')
 setKit('','',true)
 const s=fresh('tower'),p=s.p,m=editions[s.op],dt=1/120
 const checkpoints=[1]
@@ -22,7 +17,7 @@ function advance(input={}){
   if(e.type==='extraSave')checkpoints.push(s.stage)
   if(e.type==='shot')assert(e.silent)
  })
- if(s.stats.detections>seen)trace('Entdeckt',s.enemies.filter(e=>e.spotted).map(e=>e.id))
+ if(s.stats.detections>seen)trace('Entdeckt',s.enemies.filter(e=>e.spotted&&e.visible).map(e=>[e.id,e.x,e.y,e.z]),p.y)
  assert.notEqual(s.mode,'dead','Gestorben bei '+s.t)
  assert(s.uiTime<480,'Zeitlimit')
 }
@@ -59,51 +54,21 @@ function use(key){
  while(s.mode==='lock')advance({hold:true})
  trace(key,s.mode)
 }
-function shoot(id){
- const e=s.enemies[id]
- while(s.pose)advance()
- const ticks=Math.round(.367/dt)
- for(let j=0;j<=ticks;j++)advance({...aim({...e,y:e.y+1.72}),aim:true,pressed:j===ticks,fire:j===ticks})
- assert.equal(e.hp,0,'Verfehlt '+id)
-}
-function grip(id){
- const e=s.enemies[id]
- while(s.pose)advance()
- advance(aim(eyes(e)));assert.equal(focus(s)?.key,'grip')
- advance({use:true});assert(e.ko)
-}
-
-// Hinter den Pflanzkübeln zur Loge, dann im Dunkeln an der Nordwand entlang.
+// Die Rückwand der Loge führt von der Westtreppe hinter die Archivschränke.
 advance({crouch:true})
-sneak([29,47],[2,47],[2,38]);wait(1);go(2,34);shoot(2)
-sneak([6,30],[9.1,30]);grip(3);use('pass')
-sneak([12,29.3],[12.45,3],[47,3],[53.5,4.9],[53.1,6.2]);use('current')
-assert(!s.stats.detections)
-
-// Die Regale östlich umgehen. Die Südwand schirmt den Weg zur Kartei ab.
-sneak([56.6,5.2],[56.6,20],[54,20],[54,5],[57.05,5],[57.05,27]);use('reel')
-wait(3);sneak([57,26],[57,32],[57,46.8],[35,46.8]);shoot(9)
-go(14,46.8);use('index')
-sneak([3,42.4],[1,42.5],[1,27]);shoot(7);go(1,19);shoot(6)
-sneak([1,1],[25,1],[25,7],[29,7],[29,2]);use('lift');wait(4.64)
-
-// Am Überfall vorbei zum Tresor. Auf dem Rückweg hinter der Schachtwand bleiben.
+sneak([29,47],[1,47],[1,20],[2.5,20],[2.5,5],[1,5],[1,1],[25,1],[25,7],[29,7],[29,2]);use('lift');wait(4.64)
 assert.equal(s.stage,3)
-run([29,5.9],[24,5.97],[22,2],[7,2]);use('original')
-run([7,1],[23,1],[25,5.75],[33,5.75],[35,1],[55,1])
-sneak([56.7,1],[56.7,44]);use('studio')
-
-// Erst die Ostantenne. Über dem Liftschacht zur Westantenne, dann zum Sender.
-sneak([56.75,44],[56.75,26],[54,26],[54,40]);shoot(20)
-sneak([57,40],[57,25.5]);shoot(23);go(57,12.8);shoot(24)
-run([53.6,7]);use('east')
-sneak([53,1],[31,1]);assert.equal(p.y,15);shoot(22)
-go(5,1);use('west')
-sneak([1,8],[1,24]);run([1,45],[29,45]);use('air')
+run([29,5.85],[24,5.85]);sneak([22,2],[7,2])
+sneak([1,2],[1,26])
+// Auf Schwer dreht sich der Posten vor der Dachtreppe früher um.
+if(s.difficulty==='hard'){sneak([2.5,26]);run([2.5,40])}
+else sneak([4,26],[4,40])
+sneak([1,40],[1,1],[27,1],[27,9.3]);use('air')
 assert.equal(s.mode,'finale');wait(6.2)
 assert.equal(s.mode,'report');assert.deepEqual(checkpoints,[1,2,3,4])
 assert(!s.retries&&!s.stats.alarms)
-assert(s.stats.ko>=1&&s.stats.kills<=8&&s.stats.detections<=8)
+assert.equal(s.stats.kills,0)
+assert.equal(s.stats.detections||0,0)
 const result=score(s)
 assert.match(result,/3\/3 Stempel/)
 assert.equal(best(s.op,s.difficulty)?.stamps,3)

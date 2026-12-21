@@ -7,7 +7,7 @@ import {book,jobs,fileRun,format,grade,limitFor,timeUsed,validRun} from './bilan
 const key='nassfutter.fehldruck.archiv.v1.zweite.',memory=new Map()
 const counters=['shots','hits','kills','heads','ko','detections','alarms']
 const starts={
- original:'Emil hat seinen Koffer am Hauptbahnhof vergessen. Niemand weiss, wer das Gepäck aufgegeben hat.',
+ original:'Emils Koffer rollt zum Nachtzug. Die öffentliche Halle ist offen.',
  tour:'Emil erinnert sich an die Auslieferung und öffnet den kurzen Dienstweg in der Gepäckhalle.',
  foto:'Laras Bildserie hat den Hotelportier überzeugt. Er entriegelt für dich den Westbalkon.',
  bund:'Emil öffnet den Dienstweg im HB. Lara hält im Hotel die Tür zum Westbalkon frei.'
@@ -15,7 +15,7 @@ const starts={
 const valid=n=>Number.isFinite(n)&&n>=0&&n<1e9
 const counterTable=o=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.values(o).every(n=>valid(n)&&Number.isInteger(n))
 function validChapter(c,i){
- return c&&c.op===folge[i]&&validRun(c.runId)&&[c.elapsed,c.penalty,c.retries].every(valid)&&Number.isInteger(c.retries)&&counterTable(c.stats)&&
+ return c&&(c.focusUsed===undefined||typeof c.focusUsed==='boolean')&&c.op===folge[i]&&validRun(c.runId)&&[c.elapsed,c.penalty,c.retries].every(valid)&&Number.isInteger(c.retries)&&counterTable(c.stats)&&
   counters.every(k=>valid(c.stats[k]))&&Object.keys(c.stats).length===counters.length&&
   c.personal&&typeof c.personal==='object'&&!Array.isArray(c.personal)&&Object.entries(c.personal).every(([id,v])=>
    Object.hasOwn(book.guns,id)&&counterTable(v)&&Object.keys(v).length===3&&['hits','kills','heads'].every(k=>valid(v[k])))
@@ -53,11 +53,11 @@ function read(difficulty){
 function chapter(s){
  const stats=Object.fromEntries(counters.map(k=>[k,s.stats[k]||0]))
  const personal=Object.fromEntries(Object.entries(s.personal||{}).map(([k,v])=>[k,{kills:v.kills||0,hits:v.hits||0,heads:v.heads||0}]))
- return {op:s.op,runId:s.runId,elapsed:s.elapsed??s.uiTime??s.t,retries:s.retries||0,penalty:s.penalty||0,stats,personal}
+ return {op:s.op,runId:s.runId,focusUsed:!!s.focusUsed,elapsed:s.elapsed??s.uiTime??s.t,retries:s.retries||0,penalty:s.penalty||0,stats,personal}
 }
 function add(to,from){for(const [key,n] of Object.entries(from))to[key]=(to[key]||0)+n}
 export function summe(b){
- const s={op:'zweite',difficulty:b.difficulty,rules:b.rules,elapsed:0,retries:0,penalty:0,stats:{},personal:{},runId:b.chapters.at(-1)?.runId}
+ const s={op:'zweite',focusUsed:b.chapters.some(c=>c.focusUsed),difficulty:b.difficulty,rules:b.rules,elapsed:0,retries:0,penalty:0,stats:{},personal:{},runId:b.chapters.at(-1)?.runId}
  for(const c of b.chapters){
   s.elapsed+=c.elapsed;s.retries+=c.retries;s.penalty+=c.penalty;add(s.stats,c.stats)
   for(const [gun,values] of Object.entries(c.personal))if(Object.hasOwn(book.guns,gun))add(s.personal[gun]??={},values)
@@ -160,7 +160,7 @@ export function secondShift({begin,menu,dialog}){
  function band(){
   page('Nach dem dritten Kapitel   /   Magnetband 04','Wer bekommt die Namen?')
   make('p','Lara hört nur ein Summen, dann liest eine Stimme die Liste vor. Zwölf Menschen haben für die Druckerei gebürgt. Niemand hat ihnen den Vertrag gezeigt.')
-  make('p','Gib die Namen der Redaktion und ein ehemaliger Setzer öffnet den kurzen Weg zum Tresor. Oder versiegel das Band. Dann können die zwölf selbst entscheiden, ob sie sich melden.')
+  make('p','Gib die Namen der Redaktion und ein ehemaliger Setzer öffnet den direkten Zugang zur Privatdruckerei. Oder versiegel das Band. Dann können die zwölf selbst entscheiden, ob sie sich melden.')
   for(const [id,name] of [['schutz','Band versiegeln'],['offen','Redaktion informieren']])button('band-'+id,name,()=>{data.route=id;keep(data);overview()})
   home()
  }

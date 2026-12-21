@@ -97,10 +97,10 @@ function collisionMap({solids,decks,ramps,rails}){
  for(const b of [...all,...barriers]){
   b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
   // Kurze Strahlen für Mündung und Wandabstand brauchen nur die Nachbarschaft.
-  // Der Rand deckt auch die volle Verschiebung einer ausfahrenden Tramtür ab.
+  // Für fahrende Körper gehört der ganze Fahrweg in die Nachbarschaft.
   const margin=b.dynamic?5.2:1.55
-  for(let i=Math.floor((b.left-margin)/4);i<=Math.floor((b.right+margin)/4);i++)
-  for(let j=Math.floor((b.back-margin)/4);j<=Math.floor((b.front+margin)/4);j++){
+  for(let i=Math.floor((b.left-margin-(b.sweepX||0))/4);i<=Math.floor((b.right+margin+(b.sweepX||0))/4);i++)
+  for(let j=Math.floor((b.back-margin-(b.sweepZ||0))/4);j<=Math.floor((b.front+margin+(b.sweepZ||0))/4);j++){
     const id=i+j*64;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
     if(b.kind||b.floor||b.mat){if(!shortRays.has(id))shortRays.set(id,[]);shortRays.get(id).push(b)}
   }
@@ -147,7 +147,7 @@ export function obstacle(s,b){
   return {...b,x:b.x+dx,y:b.y+dy,z:b.z+dz,left:b.left+dx,right:b.right+dx,
    low:b.low+dy,high:b.high+dy,back:b.back+dz,front:b.front+dz}
  }
- if((b.kind==='gate'||b.kind==='shutter'||b.kind==='freight')&&(b.gate==='dispatch'||s.flags[b.gate])){
+ if((b.kind==='gate'||b.kind==='shutter'||b.kind==='freight')&&(b.gate==='dispatch'||b.gate==='entry'&&s.flags.remoteEntry||s.flags[b.gate])){
   const fraction=gateLift(s,b.gate)
   if(!b.travel&&fraction>=.994)return null
   const rise=(b.travel??b.h)*fraction
