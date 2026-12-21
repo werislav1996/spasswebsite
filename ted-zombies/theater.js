@@ -3014,7 +3014,7 @@ function propModel(camera){
     [-.008,.041,-.04],[.014,.032,.17],[-.072,.04,-.11],[.063,-.04,.15],
     [.047,.068,-.14],[-.07,-.022,-.19]
   ];
-  const palm=new T.Vector3(),station=new T.Vector3();
+  const palm=new T.Vector3(),station=new T.Vector3(),noGesture=()=>0;
   function coltPose(v,m,aspect,f,path,smooth){
     const {release,seat,rack,close}=R.loadMarks;
     const {mag,hand}=v.classic,{cell,spent}=v;
@@ -3096,7 +3096,11 @@ function propModel(camera){
     rig.rotation.x-=.038*snap;
     rig.rotation.z+=((top?-.19:belt?.21:hook?.34:.23)-rig.rotation.z)*pose;
     rig.position.x+=((aspect<1?.04:.11)-rig.position.x)*pose;
-    if(aspect<1)rig.position.z-=.117*pose;
+    // Leave space for the bottom of the long STANAG body and the belt box.
+    // For a top feed, open the space on the left of the optical axis.
+    rig.position.z-=((aspect<1?.117:0)+(belt?.117:top?.04:hook?.022:.076))*pose;
+    rig.position.x-=(top?.072*out:belt?.066*lid:0);
+    rig.position.y+=(belt?.013:top?0:.018)*lift;
   }
   const view=(m,t,pending,aspect,dt,opts)=>{
     const a=m.item,p=m.player;
@@ -3158,7 +3162,7 @@ function propModel(camera){
     const smooth=x=>{x=R.clamp(x,0,1);return x*x*(3-2*x)};
     const path=(inAt,peak,hold,outAt)=>smooth((f-inAt)/(peak-inAt))*(1-smooth((f-hold)/(outAt-hold)));
     const colt=current===18;
-    const generic=colt?()=>0:path;
+    const generic=colt?noGesture:path;
     const tilt=generic(0,.26,.69,1),draw=generic(.14,.41,.48,.76);
     const arc=generic(.19,.38,.48,.61),reach=generic(.52,.63,.68,.81);
     const wind=generic(.06,.29,.31,.52),windBack=generic(.53,.67,.72,.96);
