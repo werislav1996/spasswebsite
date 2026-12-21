@@ -2597,8 +2597,9 @@ function flareArt(id,level){
     if(!cutouts[id]){
       const rays=4+id%7;
       for(let i=0;i<rays;i++){
-        const a=tau*i/rays+id*.31,r=i%2?38:61;
-        path.moveTo(14*Math.cos(a),14*Math.sin(a));path.lineTo(r*Math.cos(a),r*Math.sin(a));
+        const a=tau*i/rays+id*.31+.13*Math.sin(5*i),r=43+22*Math.cos(4*i+id);
+        path.moveTo(9*Math.cos(a-.23),9*Math.sin(a-.23));path.lineTo(r*Math.cos(a),r*Math.sin(a));
+        path.lineTo(12*Math.cos(a+.14),12*Math.sin(a+.14));
       }
     }
     g.lineJoin=g.lineCap='round';g.strokeStyle=color;
@@ -3106,6 +3107,7 @@ function propModel(camera){
       revealAt=pickup?.id===current?t:seen.has(current)||t<.7?-10:t;seen.add(current);
     }
     const v=designs[current]??=design(current);
+    view.model=v.classic;
     const dual=a.id===0&&a.plus;
     for(const sleeve of sleeves)sleeve.visible=!!v.classic;
     const small=gear[current].family===0&&!!v.classic;
@@ -3146,8 +3148,10 @@ function propModel(camera){
     if(plume.visible){
       const parent=motion.latest.left?mirrored:rig;
       if(plume.parent!==parent)parent.add(plume);
-      plume.position.set(.028*Math.sin(3*puff),.025+.154*puff,-v.d-.08*puff);
-      plume.scale.setScalar(.043+.122*puff);smokeMat.opacity=(1-puff)*.21*Math.min(1,puff*8);
+      const pressure=Math.min(1,(motion.history.length-1)*.14+(a.heat||0)*.4);
+      plume.position.set(.028*Math.sin(3*puff),.025+(.154+.084*pressure)*puff,-v.d-.08*puff);
+      plume.scale.setScalar(.043+(.122+.11*pressure)*puff);
+      smokeMat.opacity=(1-puff)*(.19+.12*pressure)*Math.min(1,puff*8);
     }
     const smooth=x=>{x=R.clamp(x,0,1);return x*x*(3-2*x)};
     const path=(inAt,peak,hold,outAt)=>smooth((f-inAt)/(peak-inAt))*(1-smooth((f-hold)/(outAt-hold)));
@@ -3489,11 +3493,13 @@ function propModel(camera){
   function muzzle(flash,spark,h,a,scope){
     flash.visible=spark.visible=h.core>0;
     if(!flash.visible)return;
-    const size=(.158-.05*scope)*(1+.045*a.level)*(a.special?1.09:1)*(.67+.33*h.core);
+    const family=gear[a.id].family,energy=gear[a.id].classic?([.71,.81,1,1.14,1.06][family]??1.13):1;
+    const size=(.158-.05*scope)*energy*(1+.045*a.level)*(a.special?1.09:1)*(.67+.33*h.core);
     flash.material=fade(a.plus?boosted:'#ffae4a',.78);
     flash.scale.set(2*size,1.52*size,1);
     spark.material=flareArt(a.id,a.level);
-    spark.scale.set(size,size,1);
+    if(gear[a.id].classic)spark.material.rotation=(motion.latest?.serial||0)*2.4;
+    spark.scale.set(size,size*.93,1);
   }
   view.motion=motion;
   view.drink=(id,t)=>{
@@ -3777,6 +3783,14 @@ class Theater{
     atmosphere(this,scene);
     ren.shadowMap.enabled=this.keyLight.castShadow;ren.shadowMap.type=T.PCFShadowMap;
 
+    // A fixed number of shared-geometry cases, also on the low mobile tier.
+    this.casings=Array.from({length:20},()=>{
+      const obj=new T.Group();
+      const hull=drum(obj,0,0,0,1,1,brass);
+      drum(obj,0,-.46,0,1.11,.11,'#f5cf78');
+      drum(obj,0,.506,0,.81,.01,'#36251b');
+      return {casing:true,obj,hull,speed:new T.Vector3(),spin:new T.Vector3(),start:new T.Vector3()};
+    });
     this.fragments=[];this.actors=[];this.fallen=[];this.tracers=[];this.spectral=spectralCast(scene);
     this.waveCircle=new T.TorusGeometry(1,.016,5,48);
     this.moonMark=group(scene);
@@ -3885,6 +3899,7 @@ class Theater{
     q.obj.removeFromParent();
     if(q.fragment)this.fragments.push(q);
     if(q.tracer)this.tracers.push(q);
+    if(q.casing)this.casings.push(q);
   }
   contact(hit,serial){
     const {crit,lethal,x,y,z}=hit;
@@ -3932,6 +3947,52 @@ class Theater{
     const pitch=this.reduced?m.player.pitch:shot.sightPitch??m.player.pitch;
     point.set(x*h*this.camera.aspect,y*h,-depth).applyEuler(new T.Euler(pitch,-yaw,0,'YXZ')).add(origin);
     return {x:point.x,y:point.y,z:point.z};
+  }
+  eject(e,flash,m){
+    const model=this.prop.model;
+    if(!model||!flash||this.reduced||!this.casings.length)return;
+    const g=gear[e.id],down=e.id===33,shell=g.family===3;
+    // Pump, lever and manual bolt do not extract the last round before reloading.
+    if(g.cycle&&e.last)return;
+    const q=this.casings.pop(),{obj,start,speed,spin,hull}=q;
+    const port=model.contacts;
+    if(port)start.fromArray(port,3);
+    else start.set(model.w*.54,g.family===0?.007:.013,g.family===0?-.043:-.068);
+    flash.parent.localToWorld(start);
+    this.handCam.worldToLocal(start);
+    const ratio=Math.tan(this.camera.fov*pi/360)/Math.tan(this.handCam.fov*pi/360);
+    const half=-start.z*Math.tan(this.camera.fov*pi/360);
+    start.x=start.x*ratio+this.aimOffset.x*half*this.camera.aspect;
+    start.y=start.y*ratio+this.aimOffset.y*half;
+    start.applyMatrix4(this.camera.matrixWorld);
+    const r=shell?.0095:g.family===0?.005:.006,variation=(e.serial%7)/7;
+    obj.scale.set(r,shell?.056:g.family===0?.021:g.family===7?.052:g.family===1?.024:.039,r);
+    hull.material=mat(shell?'#b83523':'#e7b962');
+    speed.set(down?-.19:1.08+.44*variation,down?-1.67:.73+.46*variation,-.26).applyQuaternion(this.camera.quaternion);
+    spin.set(14+variation*17,6+e.serial%5,down?-11:8+variation*21);
+    q.id=e.id;q.serial=e.serial;q.drawId=m.drawId;q.floor=altitude(m.player)+r;
+    q.at=e.at+(g.cycle?.[0]??R.ShotMotion.actionAt(e.id));
+    q.bounced=false;q.drawn=false;q.t=1.5;obj.visible=false;
+    this.scene.add(obj);this.fx.push(q);
+  }
+  flyCase(q,m){
+    const age=m.time-q.at;
+    if(this.reduced||age<0&&m.drawId!==q.drawId){q.t=0;return}
+    if(age<0)return;
+    const {obj,start,speed,spin}=q;
+    obj.visible=true;obj.position.copy(start).addScaledVector(speed,age);
+    obj.position.y-=4.905*age*age;
+    obj.rotation.set(.92+spin.x*age,.3+spin.y*age,.64+spin.z*age);
+    if(obj.position.y<=q.floor){
+      if(!q.bounced){
+        q.bounced=true;q.hitAt=m.time;
+        this.caseSound?.(q.id,R.floor.threshold(m).material);
+      }
+      const t=m.time-q.hitAt;
+      obj.position.y=q.floor+Math.max(0,.67*t-4.905*t*t);
+      obj.rotation.x=pi/2;
+      if(t>.15)q.t=0;
+    }
   }
   tracer(e,start,end){
     const family=gear[e.id].family;
@@ -4264,7 +4325,11 @@ class Theater{
     }
     this.flare.color.set(this.kickColor||'#ffba76');
     this.flare.intensity=impulse.light*2.65;
-    this.flare.position.x=impulse.latest?.left?-.1:.1;
+    const lightTip=impulse.latest?.left?this.prop.left:this.prop.right;
+    if(lightTip&&impulse.light>0){
+      lightTip.getWorldPosition(this.flare.position);
+      this.flare.position.z+=.06;
+    }
     this.handCam.aspect=cam.aspect;cam.fov=this.prop.worldFov;
     cam.updateProjectionMatrix();this.handCam.updateProjectionMatrix();
     // Reduced motion holds the room steady. Project the unchanged game ray
@@ -4280,7 +4345,9 @@ class Theater{
     if(!m.recovery)this.fan?.update(dt);
     for(const {match,shot} of this.pendingShots){
       if(match!==m||shot.id!==m.item.id||shot.level!==m.item.level||shot.drawId!==m.drawId||shot.id===15||shot.id===17)continue;
-      this.launch(shot,m,shot.left?this.prop.left:this.prop.right);
+      const flash=shot.left?this.prop.left:this.prop.right;
+      if(gear[shot.id].classic)this.eject(shot,flash,m);
+      this.launch(shot,m,flash);
     }
     this.pendingShots.length=0;
     while(this.actors.length<m.enemies.length){const a=actor();this.actors.push(a);this.scene.add(a.p)}
@@ -4334,6 +4401,7 @@ class Theater{
       // Every short tracer must survive its first render, even on slower devices.
       if(m.recovery)continue;
       if(a.drawn)a.t-=dt;else a.drawn=true;
+      if(a.casing)this.flyCase(a,m);
       if(a.tracer)updateTracer(a);
       if(a.bolt){
         const u=1-R.clamp(a.t/a.duration,0,1);
