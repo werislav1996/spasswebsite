@@ -100,7 +100,8 @@ window.boardingScenery=function({T,scene,camera,calm,floorAt}){
   const scar=new T.Vector3(),burst=new T.Vector3();
   let active='',stage=-1,clock=0,tier=1,lastBurst=-10,origin='',lastDamage=-10;
   let distance=0;
-  function impact(ray,maxDistance=Infinity){
+  const normal=new T.Vector3();
+  function impact(ray,maxDistance=Infinity,fx){
     if(stage<2||stage>7)return null;
     let chosen,dist=Infinity;
     const o=ray.origin,d=ray.direction;
@@ -120,6 +121,7 @@ window.boardingScenery=function({T,scene,camera,calm,floorAt}){
     const p=chosen,entry=faces[p.type],mesh=entry.group,index=entry.cursor;
     distance=dist;ray.at(dist,scar);
     const front=ray.direction.x*p.nx+ray.direction.z*p.nz<0?1:-1;
+    normal.set(front*p.nx,0,front*p.nz);
     if(!p.type&&clock-lastDamage<.108&&burst.distanceToSquared(scar)<.12)return null;
     lastDamage=clock;burst.copy(scar);origin=active;
     if(p.type){p.broken=true;scar.set(p.x,p.y,p.z);}
@@ -130,11 +132,14 @@ window.boardingScenery=function({T,scene,camera,calm,floorAt}){
       scar.x=p.x+off*p.nz;scar.z=p.z-off*p.nx;
       scar.y=Math.max(p.y-p.h/2+span,Math.min(p.y+p.h/2-span,scar.y));
     }
+    // Broken screens communicate persistent damage. Optional surface
+    // scratches on intact panes follow the bullet-mark setting.
+    if(!p.type&&fx?.marks===false)return entry.kind;
     const size=Math.min(p.w,p.h,1.04);
     place(mesh,index,scar.x+front*p.nx*.014,scar.y,scar.z+front*p.nz*.014,
       p.type?p.w:size,p.type?p.h:size,1,0,p.angle,p.type?0:rand()*turn);
     entry.cursor=(index+1)%18;show(mesh,Math.min(18,mesh.count+1));
-    if(!calm&&tier>0)lastBurst=clock;
+    if(!calm&&tier>0&&fx?.particles!==false&&!fx?.softFlash)lastBurst=clock;
     return entry.kind;
   }
   function fragments(t){
@@ -260,5 +265,5 @@ window.boardingScenery=function({T,scene,camera,calm,floorAt}){
     dust.visible=chips.visible=sheets.visible=plumes.visible=bot.visible=false;origin='';
     lastDamage=lastBurst=-10;
   }
-  return {tick,impact,reset,get distance(){return distance;}};
+  return {tick,impact,reset,normal,get distance(){return distance;}};
 };

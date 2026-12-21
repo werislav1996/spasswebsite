@@ -353,7 +353,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait,contacts)
     jawBone.scale.setScalar(.001);
     for(const lid of lids)lid.scale.setScalar(.001);
     let walkMix=0,previous=-1,cycle=phase,expression=0,attention=0;
-    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null,zone='torso',reload=0,groundAt=null,compact=false,entrance=10,reach=0,reaction=10,reactSide=1,health=1,listen=false,flinchTeam=0,recover=0})=>{
+    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,softFlash=calm,showFlame=true,talking=false,brain=null,zone='torso',reload=0,groundAt=null,compact=false,entrance=10,reach=0,reaction=10,reactSide=1,health=1,listen=false,flinchTeam=0,recover=0})=>{
       const delta=Math.min(.16,Math.max(0,time-previous));
       walkMix=previous<0||time<previous?move:walkMix+(move-walkMix)*(1-Math.exp(-delta*12));
       if(previous<0||time<previous||time-previous>.6){cycle=phase;attention=expression=0;}
@@ -567,10 +567,11 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait,contacts)
         }
         h.position.y+=up/group.scale.y;
       }
-      flash.visible=!worn?.silenced&&shot>.42&&!calm&&drop===0;
+      flash.visible=showFlame&&!softFlash&&!worn?.silenced&&shot>.42&&!calm&&drop===0;
       if(flash.visible){const pulse=shot*(.98+.2*Math.sin(time*103));
         flash.scale.set(.122*pulse,.17*pulse,.239*pulse);flash.rotation.z=time*71;}
-      material.emissive.setRGB(hit*.52+shot*.065,hit*.058+shot*.03,hit*.018);
+      if(softFlash)material.emissive.setRGB(0,0,0);
+      else material.emissive.setRGB(hit*.52+shot*.065,hit*.058+shot*.03,hit*.018);
     };
     return group;
   };

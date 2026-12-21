@@ -59,6 +59,9 @@ window.boardingFoundry=function(T,batch){
     // The casting, moving breech and spent brass share one station. Bullpup
     // chambers sit by the rear magazine. The PAW-90 vents through its base.
     const portU=bull?feed+58:pistol?id===14?12:28:id===21?-34:18;
+    // Bullpup ports are behind the cheek in first person. An exposed
+    // forward link on the left operates the same carrier, on a fixed runner.
+    const runner=bull?({16:165,19:187,22:131,24:157})[id]:null;
     const port=id===5?new T.Vector3(0,-.348,.223):
       new T.Vector3((w+12)*.001,pistol?-.122:-.137,-portU*.001);
     const rail=(a,z,v=-63)=>{
@@ -113,7 +116,7 @@ window.boardingFoundry=function(T,batch){
       plate([u-56,-10,u-3,-90,u+14,-90,u+25,-6],30,iron,2,0,[u-29,-21,u+6,-23,u,-62]);
       collar(u);
     }
-    // Lower frame, inset grip panels, curved guard and trigger. Sliders are separate.
+    // Lower frame and inset grip panels. The trigger pivots independently in the rig.
     if(pistol){
       const back=id===8?182:id===14?194:156;
       plate([-back,-9,nose,-9,nose,36,129,43,99,60,-57,69,-back,43],w*1.82,d,5);
@@ -328,12 +331,16 @@ window.boardingFoundry=function(T,batch){
     if(![5,16,19,24,27].includes(id)){
       plate([-76,37,79,37,83,97,54,119,-70,116],39,iron,3,0,[-55,53,-54,103,49,104,66,90,61,51]);
     }
-    if(id!==5)plate([-23,35,8,37,-9,79,4,96,-16,92,-26,77],19,t,1);
     // Dorsal seat, ejection port, serial punch and enamel paw with three toes.
     if(!pistol&&id!==5)bar(0,-54,144,36,69,iron,3);
-    if(mag==='belt'||mag==='pouch'){
+    if(mag==='belt'||mag==='pouch'||mag==='pan'){
       bar(feed,-37,214,15,75,iron,3,-87);
       stud(feed+106,-52,-120,11,steel,12);
+    }
+    if(runner){
+      bar(runner-31,-43,199,32,18,black,4,-w-4);
+      bar(runner-31,-57,191,4,19,edge,1,-w-5);
+      bar(runner-31,-30,192,4,19,steel,1,-w-5);
     }
     if(id===9)bar(-176,-49,36,65,91,steel,3);
     if(id===17)ribs(315,786,-36,25,47,46,-.1,black);
@@ -368,7 +375,7 @@ window.boardingFoundry=function(T,batch){
     }
     const geo=b.seal();geo.computeBoundingBox();
     const packY=mag==='heel'?-.36:mag==='top'?-.079:mag==='tube'?-.203:mag==='vector'?-.309:-.205;
-    return cache[id]={id,kind,geo,pistol,short,heavy,tower,cargo,double,smg,wood,mag,packY,bull,port,portU,
+    return cache[id]={id,kind,geo,runner,pistol,short,heavy,tower,cargo,double,smg,wood,mag,packY,bull,port,portU,
       anchor:-feed*.001,reach:reach*.001,sweep:travel*.001,end:-end*.001,front:-nose*.001,
       width:pistol?.103:smg?.119:heavy?.139:.128,panel:w*.001,shell:s,shade:d,trim:t,heel:heel*.001};
   }
@@ -496,12 +503,19 @@ window.boardingFoundry=function(T,batch){
         bar(portU+21,-17,58,3,9,edge,0,x);
         stud(portU-28,-11,x+side*7,11,trim,8);
         // Broad serrated carrier on the heavy receivers, short tab otherwise.
-        if(id!==2&&id!==9&&id!==27&&side<0){
+        if(!d.runner&&id!==2&&id!==9&&id!==27&&side<0){
           const r=d.cargo?33:19;
           bar(portU-29,-12,17,15,r,iron,2,x-r*.5);
           bar(portU-35,-12,d.cargo?41:25,22,11,steel,3,x-r);
           for(let j=-1;j<=1;j++)bar(portU-35+j*7,-12,3,15,4,black,0,x-r-6);
         }
+      }
+      if(d.runner){
+        const u=d.runner,x=-panel*1000;
+        bar(u+2,-44,99,20,9,edge,2,x-15);
+        bar(u,-44,25,20,38,steel,3,x-31);
+        bar(u,-46,58,32,19,shade,5,x-46);
+        for(let j=-2;j<=2;j++)bar(u+j*10,-47,5,34,21,j===-2?trim:edge,1,x-46);
       }
       if(id===9){
         for(const x of [-49,49])bar(194,38,418,16,12,edge,2,x);

@@ -1,0 +1,24 @@
+{
+  "gpu": "ANGLE (AMD, AMD Radeon 740M Graphics (0x00001901) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "preference": "1",
+  "mobile": true,
+  "before": {
+    "geometries": 243,
+    "textures": 122,
+    "programs": 46,
+    "heapMiB": 89
+  },
+  "after": {
+    "geometries": 243,
+    "textures": 122,
+    "programs": 47,
+    "heapMiB": 90
+  },
+  "shots": 84,
+  "frames": 720,
+  "elapsedMs": 12016.199999999999,
+  "fps": 59.91910920257653,
+  "medianMs": 16.69999999999891,
+  "p95Ms": 16.900000000001455,
+  "chrome": "159.0.8154.108"
+}

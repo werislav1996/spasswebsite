@@ -36,40 +36,40 @@
   ];
   // Profile rows follow the stable save IDs. Spring speed is in radians/s,
   // damping is a ratio, ADS/draw/action times are seconds. Other values
-  // scale the neutral pose, impulse, flash diameter and case velocity.
+  // scale the neutral pose, impulse, flash diameter, case velocity and smoke volume.
   const handling=[
-    // kick rise side  speed damp inertia walk sprint ads  draw cycle flash eject
-    [1.00, .94, .82, 28, .71, 1.00, .94, .96, .164,.196,.103,1.00,1.00], // TED-AR
-    [ .72, .66, .91, 34, .77,  .78,1.10, .82, .122,.152,.083, .84, .91], // MIAU-7
-    [1.25,1.11, .65, 21, .77, 1.23, .80,1.16, .213,.284,.768,1.14, .86], // TED-VENTION
-    [1.43,1.29, .79, 19, .68, 1.34, .77,1.21, .251,.312,.156,1.28,1.28], // BARRETTED
-    [1.15,1.21,1.32, 24, .61, 1.07,1.04,1.06, .183,.232,.128,1.16,1.14], // CAT-47
-    [ .61, .55, .62, 35, .82,  .81, .88, .77, .130,.165,.074, .79, .79], // PAW-90
-    [1.06,1.22, .83, 30, .63,  .71,1.19, .75, .104,.132,.118,1.06, .98], // TED-45
-    [ .93, .82, .63, 31, .74,  .94, .87, .90, .149,.179,.096,1.07,1.08], // GOLDEN TED
-    [ .79, .92, .73, 33, .73,  .74,1.12, .72, .111,.145,.098, .89, .89], // SAMT-9
-    [1.32,1.26,1.07, 22, .65, 1.18,1.02,1.13, .206,.251,.665,1.19, .85], // DONNERPFOTE
-    [1.12,1.04, .95, 24, .75, 1.12, .95,1.09, .194,.237,.143,1.05,1.06], // KATER 12
-    [1.09, .86,1.06, 21, .81, 1.29, .74,1.24, .248,.317,.118,1.09,1.21], // ATLAS B7
-    [1.18,1.05,1.18, 20, .74, 1.37, .82,1.27, .259,.331,.138,1.17,1.16], // FELIX MAX
-    [ .69, .51, .79, 32, .81,  .84, .98, .87, .136,.169,.087, .87,1.02], // LYNX 3
-    [1.37,1.41,1.14, 23, .57,  .99,1.07, .92, .158,.196,.155,1.37,1.25], // DESERT EAGLE
-    [ .86, .79, .75, 30, .76,  .93, .92, .93, .155,.188,.101, .93, .96], // AERO-C
-    [ .77, .84,1.04, 32, .68,  .96, .87, .88, .153,.202,.071, .94,1.13], // FÉLIN F1
-    [ .89, .97, .72, 29, .70, 1.05, .97,1.02, .177,.213,.084,1.02,1.05], // GATE-16
-    [1.21,1.16,1.11, 23, .64, 1.14,1.02,1.12, .195,.245,.129,1.14,1.12], // FALKE
-    [ .88, .75, .92, 30, .73,  .89, .86, .83, .146,.184,.094, .98, .94], // TATZE-21
-    [ .98,1.03, .94, 28, .66,  .92,1.04, .91, .144,.181,.108,1.03, .97], // UMPF-45
-    [ .64, .89,1.36, 36, .60,  .67,1.23, .68, .099,.124,.065, .97,1.09], // MINI MIEZ
-    [1.08, .88, .68, 23, .83, 1.25, .75,1.05, .224,.273,.141, .97, .91], // WACHT-2K
-    [1.02,1.07, .82, 25, .69, 1.11, .93,1.08, .192,.239,.124,1.03,1.03], // MOND-21
-    [ .91, .78, .87, 26, .76, 1.12, .81,1.02, .202,.248,.109, .96,1.04], // AUGE H
-    [1.03, .93,1.15, 23, .78, 1.26, .78,1.19, .237,.304,.105,1.06,1.26], // MOGGI 4
-    [1.16,1.14, .92, 25, .70, 1.08, .98,1.04, .181,.225,.134,1.10, .99], // MURR-14
-    [1.26,1.36,1.19, 21, .59, 1.03,1.11,1.01, .174,.218,.721,1.24, .77], // WESTERN 87
-    [ .71, .93,1.19, 34, .65,  .70,1.15, .71, .108,.137,.076, .91,1.07]  // GLÖCKLI
-  ].map(([kick,rise,side,returnSpeed,damping,inertia,walk,sprint,ads,draw,cycle,flash,eject],voice)=>
-    Object.freeze({kick,rise,side,returnSpeed,damping,inertia,walk,sprint,ads,draw,cycle,flash,eject,voice}));
+    // kick rise side  speed damp inertia walk sprint ads  draw cycle flash eject smoke
+    [1.00, .94, .82, 28, .71, 1.00, .94, .96, .164,.196,.103,1.00,1.00,1.00], // TED-AR
+    [ .72, .66, .91, 34, .77,  .78,1.10, .82, .122,.152,.083, .84, .91,0.79], // MIAU-7
+    [1.25,1.11, .65, 21, .77, 1.23, .80,1.16, .213,.284,.768,1.14, .86,1.16], // TED-VENTION
+    [1.43,1.29, .79, 19, .68, 1.34, .77,1.21, .251,.312,.156,1.28,1.28,1.34], // BARRETTED
+    [1.15,1.21,1.32, 24, .61, 1.07,1.04,1.06, .183,.232,.128,1.16,1.14,1.19], // CAT-47
+    [ .61, .55, .62, 35, .82,  .81, .88, .77, .130,.165,.074, .79, .79,0.68], // PAW-90
+    [1.06,1.22, .83, 30, .63,  .71,1.19, .75, .104,.132,.118,1.06, .98,0.81], // TED-45
+    [ .93, .82, .63, 31, .74,  .94, .87, .90, .149,.179,.096,1.07,1.08,1.06], // GOLDEN TED
+    [ .79, .92, .73, 33, .73,  .74,1.12, .72, .111,.145,.098, .89, .89,0.74], // SAMT-9
+    [1.32,1.26,1.07, 22, .65, 1.18,1.02,1.13, .206,.251,.665,1.19, .85,1.51], // DONNERPFOTE
+    [1.12,1.04, .95, 24, .75, 1.12, .95,1.09, .194,.237,.143,1.05,1.06,1.36], // KATER 12
+    [1.09, .86,1.06, 21, .81, 1.29, .74,1.24, .248,.317,.118,1.09,1.21,1.22], // ATLAS B7
+    [1.18,1.05,1.18, 20, .74, 1.37, .82,1.27, .259,.331,.138,1.17,1.16,1.29], // FELIX MAX
+    [ .69, .51, .79, 32, .81,  .84, .98, .87, .136,.169,.087, .87,1.02,0.81], // LYNX 3
+    [1.37,1.41,1.14, 23, .57,  .99,1.07, .92, .158,.196,.155,1.37,1.25,1.21], // DESERT EAGLE
+    [ .86, .79, .75, 30, .76,  .93, .92, .93, .155,.188,.101, .93, .96,0.94], // AERO-C
+    [ .77, .84,1.04, 32, .68,  .96, .87, .88, .153,.202,.071, .94,1.13,0.92], // FÉLIN F1
+    [ .89, .97, .72, 29, .70, 1.05, .97,1.02, .177,.213,.084,1.02,1.05,1.01], // GATE-16
+    [1.21,1.16,1.11, 23, .64, 1.14,1.02,1.12, .195,.245,.129,1.14,1.12,1.13], // FALKE
+    [ .88, .75, .92, 30, .73,  .89, .86, .83, .146,.184,.094, .98, .94,0.88], // TATZE-21
+    [ .98,1.03, .94, 28, .66,  .92,1.04, .91, .144,.181,.108,1.03, .97,0.91], // UMPF-45
+    [ .64, .89,1.36, 36, .60,  .67,1.23, .68, .099,.124,.065, .97,1.09,1.26], // MINI MIEZ
+    [1.08, .88, .68, 23, .83, 1.25, .75,1.05, .224,.273,.141, .97, .91,0.89], // WACHT-2K
+    [1.02,1.07, .82, 25, .69, 1.11, .93,1.08, .192,.239,.124,1.03,1.03,1.03], // MOND-21
+    [ .91, .78, .87, 26, .76, 1.12, .81,1.02, .202,.248,.109, .96,1.04,0.97], // AUGE H
+    [1.03, .93,1.15, 23, .78, 1.26, .78,1.19, .237,.304,.105,1.06,1.26,1.25], // MOGGI 4
+    [1.16,1.14, .92, 25, .70, 1.08, .98,1.04, .181,.225,.134,1.10, .99,1.46], // MURR-14
+    [1.26,1.36,1.19, 21, .59, 1.03,1.11,1.01, .174,.218,.721,1.24, .77,1.54], // WESTERN 87
+    [ .71, .93,1.19, 34, .65,  .70,1.15, .71, .108,.137,.076, .91,1.07,0.76]  // GLÖCKLI
+  ].map(([kick,rise,side,returnSpeed,damping,inertia,walk,sprint,ads,draw,cycle,flash,eject,smoke],voice)=>
+    Object.freeze({kick,rise,side,returnSpeed,damping,inertia,walk,sprint,ads,draw,cycle,flash,eject,smoke,voice}));
   const modes={auto:'Automatik',semi:'Einzelfeuer',burst:'3er-Serie',bolt:'Repetierer',pump:'Vorderschaft',lever:'Unterhebel'};
   const types=window.boardingGear=catalog.map(([id,name,model,kind,mode,capacity,delay,duration,weight,power,finish,source,shell,shade,trim],index)=>{
     if(id!==index)throw Error('Waffen-ID '+id);
@@ -153,14 +153,14 @@
     lock:'M6 10h12v10H6z M8 10V7a4 4 0 1 1 8 0v3',
     apply:'M4 12l5 5L20 6',reset:'M4 5v6h6 M4 11a8 8 0 1 1 2.3 6.7'
   };
-  // The inventory uses the mission prop. Render on demand, and limit animation to 30 Hz.
-  function preview(frame){
+  // The inventory uses the mission prop. Render on demand. Idle rotation is capped at 30 Hz, demos follow the display clock.
+  function preview(frame,prefs){
     const canvas=frame.querySelector('canvas'),T=window.THREE,modal=frame.closest('dialog');
-    const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const motionPreference=matchMedia('(prefers-reduced-motion:reduce)');
     const spin=frame.querySelector('#gearSpin'),percent=frame.querySelector('#gearZoom');
     const fingers=new Map(),center=new T.Vector3(),extent=new T.Vector3();
     let renderer,scene,camera,prop,angle=1.36,pitch=.075,zoom=1,auto=false;
-    let plume,emitter,muzzle,kit;
+    let plume,emitter,muzzle,kit,spent,glow,serial=0;
     let current=-1,key='',raf=0,last=0,demo=null,failed=false,pinch=0;
     function init(){
       try{
@@ -173,6 +173,9 @@
       plume=window.boardingPlume(T,emitter,true);
       camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
       camera.position.set(0,.06,4);camera.lookAt(0,0,0);
+      spent=window.boardingSpent(T,scene,camera,{preview:true});
+      glow=new T.PointLight(0xffad55,0,2.4,2);
+      scene.add(glow);
       const key=new T.DirectionalLight(0xffead0,2.66);key.position.set(1,3,2);
       const rim=new T.DirectionalLight(0xd3e6f2,3.6);rim.position.set(-2,2,-3);
       const fill=new T.DirectionalLight(0xb6d3ed,.83);fill.position.set(-2,-1,3);
@@ -189,11 +192,13 @@
       const action=demo?.action;
       const reload=action==='reload'||action==='empty'?progress:0;
       const inspect=action==='inspect'?progress:0;
-      const shotTime=!calm&&action==='shot'?Math.max(0,(ms-demo.at)/1000):Infinity;
+      const calm=motionPreference.matches;
+      const shotTime=action==='shot'?Math.max(0,(ms-demo.at)/1000):Infinity;
+      const fx=demo?.fx;
       const response=types[muzzle.id].handling;
-      const kick=Math.max(0,1-shotTime*response.returnSpeed/5.6);
+      const kick=fx?.weaponKick?Math.max(0,1-shotTime*response.returnSpeed/5.6)*Math.sqrt(fx.weaponMotion):0;
       const turn=calm?0:Math.sin(inspect*Math.PI),tilt=calm?0:Math.sin(reload*Math.PI);
-      prop.userData.animate?.({reload,empty:action==='empty',rounds:demo?.rounds,inspect,shotTime});
+      prop.userData.animate?.({reload,empty:action==='empty',rounds:demo?.rounds,inspect,shotTime,calm});
       const depth=extent.z*Math.abs(Math.sin(pitch))*.42;
       const clearance=aspect<2.4&&h<210?.69:.56;
       const radius=Math.max(.17,extent.z*.56/aspect,(extent.y+depth)*(clearance+turn*.14+tilt*.19))/zoom;
@@ -202,19 +207,30 @@
       prop.rotation.set(pitch+.28*turn+.14*tilt,angle+turn*2.88,.031+.13*tilt+.1*turn+(calm?0:kick*kick*.047*response.rise),'XYZ');
       prop.position.copy(center).applyQuaternion(prop.quaternion).multiplyScalar(-1);
       prop.position.y+=tilt*extent.y*.1;
-      if(action==='shot'&&!calm){
+      if(action==='shot'){
         // Keep the same local muzzle and moving mechanism at every turntable angle.
         prop.position.addScaledVector(muzzle.axis.set(0,0,1).applyQuaternion(prop.quaternion),.07*kick*kick*response.kick);
         emitter.position.copy(prop.position);emitter.quaternion.copy(prop.quaternion);
-        if(!demo.fired){demo.fired=true;plume.shot();}
-        plume.update(Math.max(0,(ms-demo.last)/1000),muzzle,kit,0,aspect,1,progress>=1);
+        if(!demo.fired){demo.fired=true;plume.shot(0,++serial);}
+        const dt=Math.max(0,(ms-demo.last)/1000);
+        const warmth=plume.update(dt,muzzle,kit,0,aspect,2,progress>=1,fx);
+        glow.intensity=fx.light?warmth*1.35:0;
+        if(glow.intensity)prop.localToWorld(glow.position.copy(muzzle.muzzle));
+        const budget=fx.cases?(fx.level===1?1:2):0;
+        spent.tick(dt,budget,calm);
+        if(budget&&!demo.ejected&&shotTime>=response.cycle*(types[muzzle.id].manual?.44:.25)){
+          demo.ejected=true;
+          spent.eject(muzzle,prop,budget);
+          spent.tick(0,budget,calm);
+        }
         demo.last=ms;
       }
       renderer.render(scene,camera);
       if(progress===1)endDemo();
     }
     function endDemo(){
-      plume?.clear();demo?.button.classList.remove('playing');demo=null;
+      plume?.clear();spent?.clear();if(glow)glow.intensity=0;
+      demo?.button.classList.remove('playing');demo=null;
     }
     function schedule(){
       if(!raf&&!failed&&modal.open&&!document.hidden&&(demo||auto))raf=requestAnimationFrame(animate);
@@ -222,7 +238,7 @@
     function animate(ms){
       raf=0;
       if(!modal.open||document.hidden||(!auto&&!demo))return;
-      if(ms-last>=31){
+      if(ms-last>=(demo?7.5:31)){
         if(auto&&!demo)angle+=Math.min(.065,(ms-last)/1000)*.46;
         last=ms;draw(ms);
       }
@@ -274,6 +290,9 @@
       draw();
     };
     const resize=new ResizeObserver(()=>draw());resize.observe(canvas);
+    motionPreference.addEventListener('change',()=>{
+      endDemo();if(motionPreference.matches)spinMode(false);draw();
+    });
     document.addEventListener('visibilitychange',schedule);
     return {
       show(id,mods){
@@ -284,7 +303,8 @@
           endDemo();
           if(prop)scene.remove(prop);
           prop=window.createGearProp(T,id,mods);scene.add(prop);kit=mods;
-          muzzle={id,kind:types[id].kind,muzzle:prop.userData.muzzle,axis:new T.Vector3()};
+          muzzle={id,kind:types[id].kind,pistol:types[id].kind==='pistol',
+            muzzle:prop.userData.muzzle,port:prop.userData.port,axis:new T.Vector3()};
           prop.updateMatrixWorld(true);
           const bounds=new T.Box3().setFromObject(prop);
           bounds.getCenter(center);bounds.getSize(extent);
@@ -297,7 +317,7 @@
         if(!prop)return;
         endDemo();spinMode(false);
         const at=performance.now();
-        demo={button,action,rounds,at,last:at,length:duration*1000};
+        demo={button,action,rounds,at,last:at,length:duration*1000,fx:window.boardingWeaponFX(prefs,motionPreference.matches)};
         button.classList.add('playing');draw(at);schedule();
       },
       stop(){if(prop){scene.remove(prop);prop=null;renderer.renderLists.dispose();}cancelAnimationFrame(raf);raf=0;fingers.clear();spinMode(false);endDemo();current=-1;key='';}
@@ -381,7 +401,7 @@
     const buttons=[...modal.querySelectorAll('.gear-slots button')],apply=find('#gearApply');
     find('#gearSpin').innerHTML=symbol(icons.rotate);
     find('#gearReset').innerHTML=symbol(icons.reset)+'Standard';
-    const previewer=preview(find('.gear-showcase'));
+    const previewer=preview(find('.gear-showcase'),book.prefs);
     let active=preferred===1?1:0,slot,selected,draft,mods,last;
     const edited=new Set();
     const available=id=>unlocked().includes(id);

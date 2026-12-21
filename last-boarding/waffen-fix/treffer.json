@@ -1,0 +1,698 @@
+[
+  {
+    "id": 0,
+    "name": "TED-AR",
+    "metres": 3.0000689924248882,
+    "marks": 24,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 11
+      },
+      {
+        "ms": 100,
+        "impact": 26
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "name": "MIAU-7",
+    "metres": 3.000049748434756,
+    "marks": 24,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 8
+      },
+      {
+        "ms": 100,
+        "impact": 20
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "TED-VENTION",
+    "metres": 3.000233482347285,
+    "marks": 27,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 15
+      },
+      {
+        "ms": 100,
+        "impact": 11
+      },
+      {
+        "ms": 220,
+        "impact": 3
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "BARRETTED",
+    "metres": 3.0002661250712968,
+    "marks": 24,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 5
+      },
+      {
+        "ms": 100,
+        "impact": 11
+      },
+      {
+        "ms": 220,
+        "impact": 3
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "CAT-47",
+    "metres": 3.000027176169107,
+    "marks": 26,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 11
+      },
+      {
+        "ms": 100,
+        "impact": 19
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "PAW-90",
+    "metres": 3.0001577146384215,
+    "marks": 28,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 14
+      },
+      {
+        "ms": 100,
+        "impact": 16
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "TED-45",
+    "metres": 3.000007046125455,
+    "marks": 26,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 7
+      },
+      {
+        "ms": 100,
+        "impact": 21
+      },
+      {
+        "ms": 220,
+        "impact": 3
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "name": "GOLDEN TED",
+    "metres": 3.000054081871483,
+    "marks": 27,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 13
+      },
+      {
+        "ms": 100,
+        "impact": 15
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "name": "SAMT-9",
+    "metres": 3.0000370234427134,
+    "marks": 27,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 9
+      },
+      {
+        "ms": 100,
+        "impact": 18
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "name": "DONNERPFOTE",
+    "metres": 3.0042356064201075,
+    "marks": 232,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 45
+      },
+      {
+        "ms": 100,
+        "impact": 153
+      },
+      {
+        "ms": 220,
+        "impact": 23
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "name": "KATER 12",
+    "metres": 3.005666827476162,
+    "marks": 203,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 51
+      },
+      {
+        "ms": 100,
+        "impact": 139
+      },
+      {
+        "ms": 220,
+        "impact": 26
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "name": "ATLAS B7",
+    "metres": 3.000172426105311,
+    "marks": 25,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 11
+      },
+      {
+        "ms": 100,
+        "impact": 17
+      },
+      {
+        "ms": 220,
+        "impact": 2
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "name": "FELIX MAX",
+    "metres": 3.000002256182503,
+    "marks": 26,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 9
+      },
+      {
+        "ms": 100,
+        "impact": 14
+      },
+      {
+        "ms": 220,
+        "impact": 3
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "name": "LYNX 3",
+    "metres": 3.0000129857084263,
+    "marks": 27,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 15
+      },
+      {
+        "ms": 100,
+        "impact": 16
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "name": "DESERT EAGLE · GOLD",
+    "metres": 3.000055211392132,
+    "marks": 25,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 10
+      },
+      {
+        "ms": 100,
+        "impact": 22
+      },
+      {
+        "ms": 220,
+        "impact": 3
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "name": "AERO-C",
+    "metres": 3.0000190643782183,
+    "marks": 26,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 8
+      },
+      {
+        "ms": 100,
+        "impact": 23
+      },
+      {
+        "ms": 220,
+        "impact": 5
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "name": "FÉLIN F1",
+    "metres": 3.000053180147851,
+    "marks": 77,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 14
+      },
+      {
+        "ms": 100,
+        "impact": 36
+      },
+      {
+        "ms": 220,
+        "impact": 37
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "name": "GATE-16",
+    "metres": 3.0000644752835184,
+    "marks": 44,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 1
+      },
+      {
+        "ms": 100,
+        "impact": 14
+      },
+      {
+        "ms": 220,
+        "impact": 12
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "name": "FALKE",
+    "metres": 3.000048868536529,
+    "marks": 23,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 6
+      },
+      {
+        "ms": 100,
+        "impact": 19
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "name": "TATZE-21",
+    "metres": 3.0000712252408737,
+    "marks": 27,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 9
+      },
+      {
+        "ms": 100,
+        "impact": 18
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "name": "UMPF-45",
+    "metres": 3.000032578964712,
+    "marks": 26,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 14
+      },
+      {
+        "ms": 100,
+        "impact": 18
+      },
+      {
+        "ms": 220,
+        "impact": 3
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "name": "MINI MIEZ",
+    "metres": 3.000048129273666,
+    "marks": 27,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 9
+      },
+      {
+        "ms": 100,
+        "impact": 19
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "name": "WACHT-2K",
+    "metres": 3.0004621914449747,
+    "marks": 26,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 14
+      },
+      {
+        "ms": 100,
+        "impact": 19
+      },
+      {
+        "ms": 220,
+        "impact": 3
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "name": "MOND-21",
+    "metres": 3.0001432868839006,
+    "marks": 26,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 14
+      },
+      {
+        "ms": 100,
+        "impact": 22
+      },
+      {
+        "ms": 220,
+        "impact": 3
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "name": "AUGE H",
+    "metres": 3.0002805354030038,
+    "marks": 24,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 8
+      },
+      {
+        "ms": 100,
+        "impact": 19
+      },
+      {
+        "ms": 220,
+        "impact": 4
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "name": "MOGGI 4",
+    "metres": 3.0000994971468335,
+    "marks": 25,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 11
+      },
+      {
+        "ms": 100,
+        "impact": 20
+      },
+      {
+        "ms": 220,
+        "impact": 6
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "name": "MURR-14",
+    "metres": 3.0043509873308345,
+    "marks": 199,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 61
+      },
+      {
+        "ms": 100,
+        "impact": 146
+      },
+      {
+        "ms": 220,
+        "impact": 21
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "name": "WESTERN 87",
+    "metres": 3.002750143985733,
+    "marks": 181,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 48
+      },
+      {
+        "ms": 100,
+        "impact": 118
+      },
+      {
+        "ms": 220,
+        "impact": 17
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "name": "GLÖCKLI",
+    "metres": 3.0000638608284578,
+    "marks": 24,
+    "frames": [
+      {
+        "ms": 16,
+        "impact": 14
+      },
+      {
+        "ms": 100,
+        "impact": 17
+      },
+      {
+        "ms": 220,
+        "impact": 2
+      },
+      {
+        "ms": 620,
+        "impact": 0
+      }
+    ]
+  }
+]
