@@ -1,0 +1,93 @@
+// Winkel in Radiant. Auf der Ebene senkrecht zur mittleren Schussrichtung
+// addieren sich die Varianzen von Ladungsmitte und einzelnem Korn.
+import {vec} from './space.js'
+import {breath,weaponKick,weaponSpec,current,muzzleBlocked} from './weapons.js'
+
+const q90=Math.sqrt(2*Math.log(10))
+const paar={pistol:1.5,compact:1.53,revolver:1.59,eagle:1.9,mp:1.69,mp5:1.65,uzi:1.8}
+const folge={pistol:.25,compact:.38,eagle:1.42,revolver:.39,mp:.47,mp5:.32,uzi:.77,sg550:.34,akm:.85,carbine:.56,lmg:.65,rotation:1.16}
+const clamp=x=>Math.min(1,Math.max(0,x))
+const smooth=x=>clamp(x)**2*(3-2*clamp(x))
+// Nur lesen. Derselbe Zustand wird vor dem Schuss, beim Zeichnen und auf
+// dem Vergleichsblatt benutzt. Keine Bindung an die Zahl gerenderter Bilder.
+export function schussbild(s,g,spec,hand='R',time=s.t){
+ const {p,w}=s,id=g.id,a=w.aim||0,pair=!!g.akimbo
+ const stock=pair?'none':g.support
+ const braced=(w.brace||0)>.65&&p.ground!==false&&!p.motion&&p.speed<.36&&!pair
+ const knee=id==='lmg'&&p.crouch&&p.ground!==false&&p.speed<.36&&!p.motion
+ const packets=w.pulses||[]
+ const settle=spec.settle*(stock==='angled'?.77:stock==='pad'?.82:1)
+ const pause=settle*1.25+spec.rate*.47
+ let heat=0,last=-Infinity
+ for(let i=packets.length-1;i>=0;i--){
+  const q=packets[i]
+  if(q.hand!==hand)continue
+  const age=Math.max(0,time-q.time)
+  if(age>pause*2.5)break
+  if(last===-Infinity)last=q.time
+  heat+=1-smooth(age/(pause*2.5))
+ }
+ const ruhig=time-last>=pause*2.5&&p.speed<.36&&!p.motion&&p.ground!==false
+ const shock=1-smooth((time-last)/pause)
+ const chain=clamp((heat-1)/3.6)
+ const rush=g.grip==='rush',weight=g.grip==='weight'
+ const factor=(braced?(stock==='bipod'?.29:stock==='brace'?.37:.48):knee?.50:p.crouch?.73:1)*
+   (1+Math.min(1,(p.speed||0)*.15))*(p.ground===false||p.motion?1.19:1)*
+   (g.laser==='on'?1-.24*(1-a):1)*(pair?paar[id]||1.6:1)*(weight?.83:rush?1.08:1)
+ const sequence=(folge[id]??.36)*(rush?1.19:1)*(g.fireMode==='burst'?.89:1)*
+   (stock==='vertical'?.62:stock==='angled'?.9:1)*(braced||knee?.39:1)
+ const sustained=sequence*chain
+ const plume=sequence*(.73*shock+1.91*chain)
+ const cocked=id==='revolver'&&g.alt,precision=id==='rifle'||id==='m82'
+ const aim=(1-(pair?.32:id==='lmg'?.61:.93)*a)*(precision?1-.78*smooth(w.focus||0):1)
+ const charge=spec.pellets>1
+ const base=spec.spread*.515
+ const cone=charge?base*(id==='pump'?.86:id==='double'&&g.fireMode==='both'&&g.mag>=2?1.13:1)*(1-.16*a):0
+ const center=charge?base*(.20+plume*.8)*factor*(1-.46*a):
+   cocked?0:base*aim*factor*(1+plume)*(precision?1+2.65*(1-a):1)*(id==='lever'&&g.alt?2.15:1)
+ const sigma=Math.hypot(cone,center)
+ const drift=breath(s,false)
+ const recoil=weaponKick(s,.5,false)
+ return {yaw:p.yaw+drift.yaw+sustained*.011,pitch:p.pitch+drift.pitch+recoil+sustained*.018,
+  spread:sigma/.515,kreis:{mitte:center,korn:cone,radius:Math.atan(q90*sigma)},ruhig}
+}
+export function naechste(s){
+ const w=s.w,g=current(w),spec=weaponSpec(w,g)
+ if(g.id==='bar'||g.id==='baton')return []
+ const set=[]
+ for(const hand of g.akimbo?[g.turn,g.turn==='L'?'R':'L']:['R']){
+  const l=hand==='L'
+  if(g.akimbo&&(!(l?g.left:g.mag)||muzzleBlocked(s,hand)))continue
+  const frei=Math.max(s.t,w.ready||0,w.lowerUntil||0,g.akimbo?g.nextAt||0:0,(l?g.leftFireAt:g.fireAt)||0)
+  // Eine bereits laufende Salve löst an der Verschlussgrenze aus.
+  // Ohne vorgemerkten Abzug bleibt der Erholungsverlauf direkt ablesbar.
+  const zeit=w.burst>0||w.buffer>=frei?frei:s.t
+  set.push({hand,frei,...schussbild(s,g,spec,hand,zeit)})
+ }
+ if(set.length>1&&set[0].frei>set[1].frei)set.reverse()
+ return set
+}
+// Die Abweichung der Ladungsmitte wird pro Abzug genau einmal gezogen.
+// Zwei Normalverteilungen ergeben eine kreissymmetrische Verteilung. Der
+// Abstand in der Tangentialebene folgt somit einer Rayleigh-Verteilung.
+export function richtungen(a){
+ let seed=a.seed>>>0
+ const offset=a.kreis?.5:0
+ const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)+offset)/4294967296
+ if(!a.kreis)return Array.from({length:a.pellets},()=>vec(a.yaw+(a.spread||0)*(rng()*2-1),a.pitch+(a.spread||0)*(rng()*2-1)))
+ // Nachbar-Seeds aus der Serie vor der ersten Ziehung mischen.
+ seed=Math.imul(seed^(seed>>>16),0x45d9f3b)
+ seed=Math.imul(seed^(seed>>>16),0x45d9f3b)
+ seed^=seed>>>16
+ const normal=k=>{
+  const r=k*Math.sqrt(-2*Math.log(rng())),t=2*Math.PI*rng()
+  return [r*Math.cos(t),r*Math.sin(t)]
+ }
+ const [u,v]=normal(a.kreis.mitte),d=vec(a.yaw,a.pitch)
+ const co=Math.cos(a.yaw),si=Math.sin(a.yaw),cp=Math.cos(a.pitch),sp=Math.sin(a.pitch)
+ return Array.from({length:a.pellets},()=>{
+  const k=a.kreis.korn?normal(a.kreis.korn):[0,0]
+  const x=u+k[0],y=v+k[1],n=1/Math.sqrt(1+x*x+y*y)
+  return {x:(d.x+co*x-si*sp*y)*n,y:(d.y+cp*y)*n,z:(d.z+si*x+co*sp*y)*n}
+ })
+}

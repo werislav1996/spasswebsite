@@ -3,7 +3,7 @@ import {fahrbetrieb} from './fahrbetrieb.js'
 import {deliveryPose} from './world-maps.js'
 import {editions,tramPose} from './extras.js'
 import {face,sound,angle,clamp,obstacle,overlaps,move,eyes,clear,smokeFree} from './space.js'
-import {maxReserve,resetTrigger} from './weapons.js'
+import {maxReserve,resetTrigger,cancelReload,nachtrag} from './weapons.js'
 import {schichtPending,schichtZiel,schichtAktion,schichtEvents,schichtOrt} from './schicht-weg.js'
 
 export function assignmentPoint(s,k){
@@ -116,7 +116,11 @@ export function nachschub(s){
  if(!rule('ohne'))s.p.hp=Math.max(easy?78:hard?43:60,s.p.hp)
  s.p.armor=Math.max(easy?20:hard?0:10,s.p.armor)
  if(rule('spar'))return
- for(const g of s.w.slots)if(g&&!['bar','gl','rocket'].includes(g.id))g.reserve=Math.max(g.reserve,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37)))
+ for(const g of s.w.slots)if(g&&!['bar','gl','rocket','sechser'].includes(g.id)){
+  const alt=g.reserve
+  g.reserve=Math.max(alt,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37)))
+  nachtrag(s.w,g,g.reserve-alt)
+ }
 }
 // Abschnitte sind Rücksetzpunkte. Jeder wird höchstens einmal versorgt.
 // Der nächste Handgriff hängt ausschliesslich vom Zustand des Geräts ab.
@@ -137,7 +141,9 @@ export function perform(s,key,emit){
  if(m.chronik)return schichtAktion(s,key,emit)
  if(!pending(s).includes(key)||s.transit||s.mode!=='play')return
  if(key==='crane'){
-  if(p.ground)ausklinken(s,emit)
+  // Martin braucht die Hände für die Kransteuerung. Während des Falls
+  // läuft die Weltuhr weiter, der abgelegte Ladevorgang aber nicht.
+  if(p.ground){cancelReload(s.w);ausklinken(s,emit)}
   return
  }
  if(key==='lift'){

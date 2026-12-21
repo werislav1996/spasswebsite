@@ -1,7 +1,10 @@
-// Die acht Gehäuse und ihre Resonanzen. Alle Signale entstehen einmal beim
+// Die elf Gehäuse und ihre Resonanzen. Alle Signale entstehen einmal beim
 // Öffnen des Audiogeräts. Die Schussfolge hat danach nur noch Lesekosten.
 // Ausklang in s, tiefer Körper, oberer Anschlag, Feder, 2. Rastung in s.
 const voice={
+ eagle:[.547,81,1867,463,.119],
+ rotation:[.318,64,1624,356,.084],
+ sechser:[.572,84,842,214,.137],
  mp5:[.24,119,2830,649,.071],
  uzi:[.158,182,3960,993,.038],
  sg550:[.356,101,2027,532,.078],
@@ -52,7 +55,7 @@ function sample(id,take,quiet,mechanic){
    v+=trail*(1.53*low+.43*air+.14*tone(high,t*(1-.36*t)))+.28*frame
   }else{
    const kick=tone(bass,t+.014*(1-Math.exp(-t*94)))
-   const plosive=id==='gl',heavy=id==='m82'
+   const plosive=id==='gl'||id==='sechser',heavy=id==='m82'
    const decay=(heavy?8.4:plosive?16:8.1/length)*(quiet?1.49:1)
    const body=.84*kick+(heavy?1.69:1.24)*low+.28*tone(bass*1.486,t)
    const metal=(quiet?.092:plosive?.116:.58)*air*Math.exp(-t*(quiet?184:99))
@@ -61,6 +64,9 @@ function sample(id,take,quiet,mechanic){
    v+=(quiet?.22:plosive?.09:.27)*frame+.16*catchTone
    if(!quiet&&!plosive)v+=.24*latch(t-.003,high,83)
    if(heavy)v+=.39*low*Math.exp(-3.9*t)+.28*latch(t-.074,104,11)
+   if(id==='eagle')v+=.45*latch(t-.018,271,28)+.32*latch(t-.073,647,76)
+   if(id==='rotation')v+=.79*(air+middle)*Math.exp(-t*45)+.34*latch(t-.032,148,42)
+   if(id==='sechser')v+=.31*latch(t-.019,340,41)+.26*latch(t-.077,189,33)
    if(id==='akm')v+=.21*latch(t-.027,184,56)
    if(id==='sg550')v+=.17*latch(t-.011,819,48)
   }
@@ -73,6 +79,15 @@ export function installArsenal(ctx,clips){
   const b=ctx.createBuffer(1,data.length,hz)
   b.getChannelData(0).set(data);clips.set(name,b)
  }
+ // Die Sperrklinke streicht über drei Zähne und rastet hörbar ein.
+ const pawl=sample('sechser',2,false,true)
+ for(let i=0;i<pawl.length;i++){
+  const t=i/hz
+  for(const [n,f] of [[.027,1720],[.054,1310],[.082,860]]){
+   if(t>=n)pawl[i]=Math.tanh(pawl[i]+.46*Math.cos((t-n)*tau*f)*Math.exp(-(t-n)*112))
+  }
+ }
+ add('drumIndex',pawl)
  for(const id of Object.keys(voice)){
   add('frame_'+id,sample(id,0,false,true))
   for(let k=0;k<4;k++)add(id+k,sample(id,k,false,false))

@@ -15,15 +15,14 @@
 #montage.bereit .teile,#montage.bereit .faden,#montage.bereit .wahl{opacity:1}
 #montage button{border-radius:0;outline-offset:3px;touch-action:manipulation}
 #montage .teile button{position:absolute;display:flex;align-items:center;gap:.47em;padding:.48em .65em;min-height:52px;width:var(--schild);background:var(--druck);box-shadow:inset 3px 0 #f4f0dfaa;border-block:1px solid #f4f0df3d;text-align:left;font:clamp(16px,1.36vw,23px)/1.04 Block,sans-serif}
-#montage .teile [data-part=optic],#montage .teile [data-part=zoom]{top:14%;left:50%;translate:-50%}
-#montage [data-part=laser],#montage [data-part=silencer]{left:var(--rand)}
-#montage [data-part=akimbo],#montage [data-part=fireMode]{right:var(--rand)}
-#montage.links [data-part=laser],#montage.links [data-part=silencer]{right:var(--rand);left:auto}
-#montage.links [data-part=akimbo],#montage.links [data-part=fireMode]{left:var(--rand);right:auto}
-#montage [data-part=silencer]{top:29%}
-#montage [data-part=laser]{top:54%}
-#montage [data-part=fireMode]{top:32%}
-#montage [data-part=akimbo]{top:57%}
+#montage output small{display:block;text-align:right;font-size:.58em;letter-spacing:0;color:var(--mint)}
+#montage .wahl.fehler p{background:#781f16;padding:.26em}
+#montage .teile [data-dock=oben]{top:11%;left:calc(50% + (var(--i) - (var(--n) - 1)*.5)*(var(--schild) + 8px));translate:-50%}
+#montage .teile :is([data-dock=vorn],[data-dock=hinten]){top:calc(44% + (var(--i) - (var(--n) - 1)*.5)*clamp(60px,11vh,98px));translate:0 -50%}
+#montage:not(.links) [data-dock=vorn],#montage.links [data-dock=hinten]{left:var(--rand)}
+#montage:not(.links) [data-dock=hinten],#montage.links [data-dock=vorn]{right:var(--rand)}
+#montage .teile span{min-width:0}
+#montage .teile strong,#montage .teile small{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
 #montage .teile svg{width:1.45em;height:1.45em;flex:none;stroke:currentColor;fill:none;stroke-width:1.55}
 #montage .teile strong{font-weight:400}
 #montage button small{display:block;font-size:clamp(10px,.87vw,13px);letter-spacing:.08em;line-height:1.4}
@@ -42,13 +41,14 @@
 #montage footer kbd{font:bold .7em/1.2 monospace;padding:.1em .28em;border:1px solid}
 #montage footer span{font-size:clamp(11px,1vw,15px)}
 #montage.hoch{--rand:max(12px,env(safe-area-inset-left));--schild:calc(50% - var(--rand) - 3px)}
-#montage.hoch output{font-size:clamp(18px,6.2vw,32px)}
+#montage.hoch output{font-size:clamp(16px,5.35vw,29px)}
 #montage.hoch header small{letter-spacing:0;font-size:10px}
 #montage.hoch h2{font-size:clamp(19px,7vw,36px)}
 #montage.hoch .teile button{font-size:clamp(14px,4.1vw,20px);min-height:46px;gap:6px;padding:.3em .46em}
-#montage.hoch .teile [data-part=optic],#montage.hoch .teile [data-part=zoom]{top:15%;width:min(50%,210px)}
-#montage.hoch [data-part=silencer],#montage.hoch [data-part=fireMode]{top:24%}
-#montage.hoch [data-part=laser],#montage.hoch [data-part=akimbo]{top:59%}
+#montage.hoch .teile button[data-band]{translate:none;right:auto;left:calc(var(--rand) + var(--spalte)*(var(--schild) + 6px));height:46px}
+#montage.hoch .teile [data-band=top]{top:calc(var(--hoch) + 62px + var(--reihe)*51px)}
+#montage.hoch .teile [data-band=base]{top:auto;bottom:calc(var(--fuss) + 172px + (1 - var(--reihe))*51px)}
+#montage.hoch output small{display:block;font-size:.66em}
 #montage.hoch .wahl{width:calc(100% - var(--rand)*2);bottom:calc(var(--fuss) + 62px)}
 #montage.hoch .optionen button{padding:.4em .38em;font-size:clamp(14px,3.9vw,19px);text-align:center;overflow-wrap:anywhere}
 #montage.hoch .optionen small{font-size:9px;letter-spacing:0}
@@ -59,7 +59,9 @@
  #montage{--rand:max(14px,2vw,env(safe-area-inset-left),env(safe-area-inset-right));--hoch:max(8px,env(safe-area-inset-top));--fuss:max(6px,env(safe-area-inset-bottom));--schild:clamp(122px,17vw,180px)}
  #montage .teile button{font-size:15px;gap:5px;padding:.35em .5em;min-height:43px}
  #montage .teile svg{width:1.16em}
- #montage .teile [data-part=optic],#montage .teile [data-part=zoom]{top:5%}
+ #montage .teile [data-dock=oben]{top:3%}
+ #montage .teile :is([data-dock=vorn],[data-dock=hinten]){top:calc(47% + (var(--i) - (var(--n) - 1)*.5)*clamp(47px,13vh,70px))}
+ #montage output small{display:block;font-size:.66em}
  #montage .wahl{bottom:var(--fuss);width:min(62%,640px)}
  #montage .optionen button{padding:.28em .44em;font-size:15px;text-align:center;min-height:43px}
  #montage .optionen small{font-size:9px;letter-spacing:0}
@@ -67,13 +69,12 @@
  #montage footer{border:0;padding:0;pointer-events:none}
  #montage footer button{padding:.4em .7em;font-size:16px;pointer-events:auto}
  #montage footer span,#montage footer kbd{display:none}
- #montage [data-part=akimbo]{top:56%}
  #montage h2{font-size:24px}
 }
 @media(max-height:695px) and (max-aspect-ratio:91/100){
- #montage.hoch .teile [data-part=optic]{top:12%}
- #montage.hoch [data-part=silencer],#montage.hoch [data-part=fireMode]{top:21%}
- #montage.hoch [data-part=laser],#montage.hoch [data-part=akimbo]{top:55%}
+ #montage.hoch .teile [data-band=top]{top:calc(var(--hoch) + 52px + var(--reihe)*48px)}
+ #montage.hoch .teile [data-band=base]{bottom:calc(var(--fuss) + 154px + (1 - var(--reihe))*48px)}
+ #montage.hoch .optionen button{min-height:44px;padding:.2em;font-size:13px}
  #montage footer kbd{display:none}
  #montage.hoch .wahl p{font-size:11px}
 }
@@ -109,8 +110,3 @@
 #layoutBar .layoutTools{flex-wrap:wrap}
 #layoutBar #dragHint{flex-basis:100%;text-align:center}
 @media(max-width:400px){#layoutBar input[type=range]{width:61px}#layoutBar label{font-size:12px}}
-@media(min-height:696px){
- #montage.hoch.paar .teile [data-part=optic]{top:12%}
- #montage.hoch.paar [data-part=silencer],#montage.hoch.paar [data-part=fireMode]{top:20%}
- #montage.hoch.paar [data-part=laser],#montage.hoch.paar [data-part=akimbo]{top:62%}
-}

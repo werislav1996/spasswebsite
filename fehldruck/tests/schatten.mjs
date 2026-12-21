@@ -1,5 +1,6 @@
 // Eingabefahrt über beide Westtreppen. Keine Feind- oder Spielerposition wird gesetzt.
 import assert from 'node:assert/strict'
+import {requirements} from '../bilanz.js'
 import {step,focus} from '../mission.js'
 import {prefer,setKit,fresh,score,best} from '../progress.js'
 import {point,eyes,face,angle,dist,clear,path} from '../space.js'
@@ -7,7 +8,8 @@ import {editions} from '../extras.js'
 
 prefer(process.env.STUFE||'normal')
 setKit('','',true)
-const s=fresh('tower'),p=s.p,m=editions[s.op],dt=1/120
+const geist=process.argv.includes('--geist')
+const s=fresh('tower',false,geist?['geist']:[]),p=s.p,m=editions[s.op],dt=1/120
 const checkpoints=[1]
 assert(s.w.slots[0].silencer&&s.w.slot===0)
 const trace=(...args)=>{if(process.env.TRACE)console.log(s.t.toFixed(2),p.x.toFixed(1),p.z.toFixed(1),...args)}
@@ -59,6 +61,7 @@ advance({crouch:true})
 sneak([29,47],[1,47],[1,20],[2.5,20],[2.5,5],[1,5],[1,1],[25,1],[25,7],[29,7],[29,2]);use('lift');wait(4.64)
 assert.equal(s.stage,3)
 run([29,5.85],[24,5.85]);sneak([22,2],[7,2])
+if(geist){advance({slowPress:true});assert(s.focusUsed)}
 sneak([1,2],[1,26])
 // Auf Schwer dreht sich der Posten vor der Dachtreppe früher um.
 if(s.difficulty==='hard'){sneak([2.5,26]);run([2.5,40])}
@@ -71,5 +74,6 @@ assert.equal(s.stats.kills,0)
 assert.equal(s.stats.detections||0,0)
 const result=score(s)
 assert.match(result,/3\/3 Stempel/)
-assert.equal(best(s.op,s.difficulty)?.stamps,3)
+if(geist)assert(requirements(s).find(j=>j.id==='geist')?.pass)
+else assert.equal(best(s.op,s.difficulty)?.stamps,3)
 console.log('Hochhaus · leiser Start · '+s.p.hp+' LP\n'+result)

@@ -1,6 +1,20 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
-[Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
+[Neue Filme und Trefferbilder](previews/arsenal/index.html) · [Modelltabelle mit Kapazitäten, Teilen und Fundorten](ARSENAL.md) · [Messwerte aller Modelle](STREUUNG.md)
+
+[Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
+
+## Neu in dieser Ausgabe
+
+| Modell | Plätze | Laden | Einsatz |
+| --- | --- | --- | --- |
+| Desert Eagle | 3 | 7 oder 9 pro Hand | Auf dem Personalpult der Bank. Die erste ruhige Kugel ist präzise. Die Bilanz verlangt sechs vollständig beruhigte Einzeltreffer ohne Akimbo. |
+| Sechserdruck | 1 oder 2 | Sechs getrennte Kammern | Auf der Kiste beim Frachtumschlag im Güterhafen. Nach vier Schüssen und zwei einzeln eingesetzten Ladungen sind wieder vier Kammern schussbereit. Unterbrechen und wegstecken erhält die Kammerfolge. |
+| Rotationsdruck | 1 oder 2 | 12er- oder 20er-Trommel, alternativ 8er-Kasten | Neben Deckblatt am Kai West vor dem Steg zur Möwe. Ein Abzug im Einzelmodus verbraucht eine Patrone und erzeugt neun Körner. Im Automatikmodus genügt Halten. |
+
+**Zwei Serien auf Papier.** Öffne im freien Schiessstand mit **O**, **LT + oben** oder einem Tipp auf den Auftrag den Vergleich. Schiesse, öffne die zweite Seite mit derselben Taste und wechsle mit U den Griff oder die Führung. Beide Blätter zeigen die letzten 90 Schüsse ihrer Serie, denselben Massstab und dieselbe Bezugsebene bei 12 m. Ein weiterer Druck schliesst den Vergleich. **N** behält die letzte Serie als neue Referenz. Das Blatt misst Abgangsrichtungen ohne Fall oder Mündungsversatz. Die echten Ziele im Stand prüfen den Flug. Keine der beiden Übungen verändert die Laufbahn.
+
+**Trefferbereich.** Der freie Abstand entspricht ungefähr neun von zehn Schussrichtungen. Türkis bezeichnet die nächste Hand, die schiessen kann. Eine blockierte oder leere Hand entfällt. Bei Schrot umfasst der Ring sowohl den Versatz der Ladung als auch die Streuung der einzelnen Körner. Das Trefferkreuz ist davon unabhängig. Für die offene Visierung das Glas im U-Menü abnehmen. Die Zoomgruppe verschwindet und die letzte Stufe kehrt beim Wiederanbau zurück.
 
 ## Von der Korrex zur MP5
 
@@ -41,24 +55,28 @@ Ein Fund geht zuerst auf einen freien passenden Platz. Sind alle passenden Plät
 | Raketenwerfer · 1 | 1–2 | Industriehafen, Wagen im offenen Abschnitt | Schulteranschlag, schneller Flug, Wirkung beim Kontakt. |
 | Distanz-Taser · 1 | 3 | Seehotel, Sicherheitsbüro | Zwei Kontakte, höchstens 11 m. Nicht tödlich. |
 
-Normale Kisten füllen die Werfer nicht auf. Das Startpaket lässt sich im Archiv beliebig kombinieren, solange die Plätze passen und jedes Modell nur einmal vorkommt. Im Schiessstand bleiben **1–8**, **Umschalt + 1–8**, **9**, **0**, **Umschalt + 9** und **Umschalt + 0** an ihre bisherigen Modelle gebunden. Das Mausrad erreicht alle 28 Einträge. Auf Touch blätterst du zwischen sechs Klassen. Der 28. Eintrag ist die Doppel-Korrex als direkter Einstieg ins Paar.
+Normale Kisten füllen die Werfer nicht auf. Das Startpaket lässt sich im Archiv beliebig kombinieren, solange die Plätze passen und jedes Modell nur einmal vorkommt. Im Schiessstand bleiben **1–8**, **Umschalt + 1–8**, **9**, **0**, **Umschalt + 9** und **Umschalt + 0** an ihre bisherigen Modelle gebunden. Das Mausrad erreicht alle 31 Einträge. Auf Touch blätterst du zwischen sechs Klassen. Die 8 zieht weiterhin die Doppel-Korrex als direkten Einstieg ins Paar.
 
 ## Was passt woran?
 
-| Modelle | Visier | Zubehör und Funktion |
-| --- | --- | --- |
-| Korrex 9, Kleingedrucktes | Offen, Mikro-Rotpunkt | Laser, Dämpfer, Akimbo. B schaltet bei der Korrex den Dämpfer, beim Kleingedruckten den Doppelschuss. |
-| Setzer .44 | Offen, Mikro-Rotpunkt | Laser und Akimbo, getrennte Trommeln. B spannt den Hahn. |
-| Lettern 36, MP5, Mini-Uzi | Offen, Rotpunkt, Holo | Laser, Dämpfer, Akimbo. Lettern mit Dauerfeuer und Dreiersalve. |
-| Spalte 5, SG 550, AKM | Offen, Rotpunkt, Holo, Prisma 4× | Laser, Dämpfer. Spalte mit Einzel- und Dauerfeuer. |
-| Nachtrag und Dauerauftrag | Offen, Rotpunkt, Holo, Prisma 4× | Laser. Nachtrag mit Unterhebel, Dauerauftrag mit Auflage, Dauerfeuer und Fünfersalve. |
-| Walze 12 und Schlussstrich | Walze offen, Rotpunkt oder Holo. Schlussstrich offen | Walze mit Laser und einzeln geladenen Patronen. Schlussstrich mit einem oder beiden Läufen. |
-| Randnotiz, Prisma 7, M82, Falke | 2,4/4,8×, 3/6×, 4/8×, 1,85/3,3× | B wechselt die Vergrösserung. Die Modelle behalten ihre eigene Optik. |
-| Werkzeuge, Schild und Werfer | Geräteeigene Sichtlinie | Die Inspektion bleibt auch bei fester Ausstattung verfügbar. |
+Die [vollständige Übersicht](ARSENAL.md) enthält 30 Grundmodelle, die Doppel-Korrex und sechs Varianten mit Kapazität, zulässigen Griffen und Visieren, Spezialteilen, Führung und Trageplätzen. Alle 28 schiessenden Grundmodelle lassen sich über Kimme und Korn benutzen. Der offene Anschlag nähert den Blick um den Faktor 1,29 an. Schlagzeile und Kurzschluss erhalten keine optische Zielhilfe.
 
 Rotpunkt und Holo vergrössern nicht. Beim Paar bleiben die Visiere montiert, beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Kurier 17 hat einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
 
 ## Laden, Auflegen und Wechseln
+
+Die Materialausgabe trennt Kapazität, Ladung und Reserve. Im Paar steht wie im HUD links die linke und rechts die rechte Waffe. Ein leeres oder geholstertes zweites Magazin wird beim Verkleinern mitgerechnet. Die Zeit bei **R** ist die Dauer des möglichen nächsten Wechsels mit dem angezeigten Vorrat. Ein Strich bedeutet, dass dieser Wechsel zurzeit entfällt.
+
+| MP5 | Rechts | Links | Reserve | Gesamt |
+| --- | ---: | ---: | ---: | ---: |
+| Serie vor dem Umbau | 17 | 0 | 60 | 77 |
+| Langmagazin montiert | 17 | 0 | 60 | 77 |
+| Nach R | 40 | 0 | 37 | 77 |
+| Wieder Standard, auch nach Tausch und Laden | 30 | 0 | 47 | 77 |
+| Andere MP5 mit zwei Langmagazinen | 37 | 33 | 20 | 90 |
+| Beide verkleinert, auch bei geholsterter linker Waffe | 30 | 30 | 30 | 90 |
+
+Fehlt Platz in der Reserve, nennt die Vorschau die Anzahl fehlender Plätze. Die Übernahme bleibt gesperrt. Die Verriegelung nach 69 Prozent der Montagedauer prüft die Bilanz nochmals, weil Martin inzwischen einen Vorrat aufgenommen haben kann. Bis dahin bleibt die alte Konfiguration wirksam. Ein bewusster Wechsel auf einen anderen Platz unterbricht die Montage. Grössere Magazine erhöhen die Anschlagzeit um 7,5 Prozent und die Wechselzeit gewöhnlicher Magazine um 11,5 Prozent. Bei der grossen Schrottrommel sind es 13 und 18 Prozent. Einzeln gefüllte Rohre rechnen pro Patrone. Alle Seriengrössen und Erweiterungen entsprechen den vorgeschlagenen Werten.
 
 Mit **R** wechselst du taktisch und behältst Restmunition. Ein zweiter Druck in den ersten 270 ms vor dem Entriegeln beschleunigt geeignete Magazinwechsel. Dabei verlierst du den Inhalt des abgeworfenen Magazins. Im Paar lädt Martin die leere Waffe zuerst. Beim Abbruch zählt, was bis dahin eingerastet ist. Mit einer Korrex und 7 rechts, 0 links und 17 in Reserve sind es nach dem ersten Einsetzen 7, 12 und 5. Drei abwechselnde Schüsse ergeben 5, 11 und 5. Ein Wechsel der Führung allein lässt die Summe von 21 unverändert.
 
@@ -88,12 +106,15 @@ Jede Änderung gilt sofort als Vorgabe für neue Partien und für den Schiesssta
 - **Kurzschluss** ist ein Kontaktstab. Zwei Zellen können eine Schutzweste überwinden. Der **Distanz-Taser** verwendet eigene Kartuschen. Abschirmung und Entfernung begrenzen die Wirkung.
 - **Deckblatt** deckt von vorn. Beim Schuss, Laden oder Wechsel gibt es eine Schutzlücke. **Schlagzeile** wechselt mit B zwischen Querhieb und schwerem Schlag.
 
-Pfeil, Nagel, Nietbolzen, Leuchtkugel, Farbkapsel, Schaumkörper, Taser, Granate aus dem Werfer und Rakete fliegen auf der Spieluhr. Beim Waffenwechsel behalten sie Ursprung, Richtung und Ausstattung. Die übrigen Schusswaffen werten die Linie beim Abdrücken aus.
+Pfeil, Nagel, Nietbolzen, Leuchtkugel, Farbkapsel, Schaumkörper, Taser, beide Werfergranaten und die Rakete fliegen auch in Normalzeit. Im [Fokus](FOKUS.md) fliegen zusätzlich Patronen und Schrot beider Seiten. Werfergranaten folgen Martins Geschosszeit. Handgranaten auf G folgen der Weltzeit. Beim Wegstecken bleiben Ursprung, Richtung und Ausstattung des abgegebenen Schusses erhalten.
 
 ## Dateien und Suchanker
 
 | Bereich | Einstieg in den Code |
 | --- | --- |
+| Beladung und Vorschau | [ausruestung.js](ausruestung.js) bei `capacity` und `validConfig`, [weapons.js](weapons.js) bei `planGun`, `ladezeit`, `processInstall`, `drumReload` und `nachtrag`, [montage.js](montage.js) bei `draw` und `lines`. |
+| Ziel und Papier | [streuung.js](streuung.js) bei `schussbild`, `richtungen` und `naechste`, [zielbild.js](zielbild.js) bei `schirmkreis`, `papierSchuss` und `vergleich`, [hud.js](hud.js) bei `fadenkreuz`. |
+| Exemplar und Archiv | [waffen-bestand.js](waffen-bestand.js) bei `zweiteAusgabe`, [werkstatt-profil.js](werkstatt-profil.js) bei `migrateMods`, [werkstatt.js](werkstatt.js) bei `printStats`, [sicherung.js](sicherung.js) bei `checkBackup`. |
 | Kompatibilität, Platznummern, Übungsbelegung | `ausruestung.js` bei `slotIndex`, `targetSlot`, `validConfig`, `groups` und `upgradeGun`. `trageplan.js` bei `uebung`, `klassen`, `karte` und `uebersicht`. |
 | Materialausgabe und ruhende Spieluhr | `montage.js` bei `materialausgabe`, `sperre`, `command` und `lines`. `main.js` bei `animate` und `montage.view`. `montage.css` bei `#montage`. |
 | Eingabe und Anzeige | `controls.js` bei `weaponWheel`, `KeyU` und `flush`. `leitstand.js` bei `upSince` und `freeze`. `touch-layout.js` bei `umbauTaste`, `index.html` bei `kit` und `keys`, `hud.js` bei `update('ammo'`. |
@@ -105,11 +126,24 @@ Pfeil, Nagel, Nietbolzen, Leuchtkugel, Farbkapsel, Schaumkörper, Taser, Granate
 | Archiv und Vorgaben | `archive.js` bei `workshop` und `missions`, `werkstatt.js` bei `attachBench`, `werkstatt-profil.js` bei `decodeProfiles` und `applyWorkshop`, `progress.js` bei `kit`, `fresh`, `newPlus` und `resumeChapter`. |
 | Spielstand und Wertung | `waffen-bestand.js` bei `altbestand`, `pruefeWaffe` und `pruefeMontage`, `save.js` bei `inventory` und `restore`, `sicherung.js` bei `checkBackup` und `replaceBackup`, `bilanz.js` bei `tests` und `recordEvent`, `laufbahn.js` bei `plusNew`. |
 
-Die Waffen tragen `waffenstand: 2`. Der Dienstplan bleibt bei seinem bisherigen `armory`. Intern steht die Seitenwaffe weiter an Index 0. Die Übernahme arbeitet auf der eingelesenen Kopie und erhält die gezogene Waffe. Alte Kompaktpistolen und Revolver dürfen bis zum ersten freiwilligen Ablegen ihren Hauptplatz behalten. `leftLoaded` unterscheidet ein leergeschossenes Magazin vom ersten Einsetzen. Eine bereits geleerte Loge bleibt leer. Bestehende Flugbahnen behalten ihre Herkunft. Für einen alten Pfeil ohne Besitzer gibt es keine nachträgliche Fokusgutschrift.
+Die Waffen tragen `waffenstand: 3`. Der Dienstplan bleibt bei seinem bisherigen `armory`. Intern steht die Seitenwaffe weiter an Index 0. Die Übernahme arbeitet auf der eingelesenen Kopie und erhält die gezogene Waffe. Ladevorgänge der ersten beiden Fassungen behalten ihren früheren Ablauf, da ihre Anfangsbilanz fehlt. Neu begonnene Wechsel werden beim Laden bis zur gespeicherten Phase nachgerechnet. Alte Kompaktpistolen und Revolver dürfen bis zum ersten freiwilligen Ablegen ihren Hauptplatz behalten. `leftLoaded` unterscheidet ein leergeschossenes Magazin vom ersten Einsetzen. Eine bereits geleerte Loge bleibt leer. Bestehende Flugbahnen behalten ihre Herkunft. Für einen alten Pfeil ohne Besitzer gibt es keine nachträgliche Fokusgutschrift.
 
-Die Werkstatt liest die bisherige Objektform sowie `{version: 2, mods}` unter demselben Speicherschlüssel. Bei der Übernahme werden Freischaltungen, zulässige Kombinationen, Felder, Ladestände und Besitz geprüft. Ein Paar der Korrex führt das frühere Konto `dual` fort. Jeder Treffer und Abschuss geht nur an ein Waffenkonto. Die anderen Paare verwenden ihr Grundmodell.
+Die Werkstatt liest die bisherige Objektform sowie Profile der Versionen 2 und 3 unter demselben Speicherschlüssel. Bei der Übernahme werden Freischaltungen, zulässige Kombinationen, Felder, Ladestände und Besitz geprüft. Ein Paar der Korrex führt das frühere Konto `dual` fort. Jeder Treffer und Abschuss geht nur an ein Waffenkonto. Die anderen Paare verwenden ihr Grundmodell.
 
-## Abnahme und Grenzen
+## Abnahme des Arsenal-Updates
+
+- [A–C](tests/arsenal.mjs) prüft die obigen Bilanzen, den Überlauf, den Tausch, abgebrochene Wechsel, beide Seiten der Verriegelung, ausgeschaltete Aufnahme, acht echte Werferabgänge mit acht Explosionen und alle drei Schrotmagazine.
+- [Ladefolge](tests/ladefolge.mjs) prüft 158 Abläufe in 1 400 Phasen. [Version 3](tests/waffenstand3.mjs) und [Flugbestand](tests/flug-bestand.mjs) nehmen optional den Pfad zum ursprünglichen Spielverzeichnis von 7ea30e1 an. Auf allen zwölf Karten blieben alte Vorgaben und Handzustände erhalten. 30 alte Abzüge und 13 angefangene Flugbahnen wurden gegen den Ausgangsstand bis zum Kontakt verglichen.
+- [D](tests/kimme.py) prüft alle 28 schiessenden Grundmodelle in drei Formaten bei 54°, 67° und 88°. Mit Prisma 7 ergeben sich 261 Prüfungen der offenen Sichtlinie und 87 Schussproben. Dazu kommen die drei Fernwaffen mit Glas, offenem Anschlag, Nachladen und Rückkehr zum vorherigen Zoom. [Bilder und Kommandos](BEWEGUNGEN.md)
+- [E](STREUUNG.md) enthält die Messreihe, den Vergleich mit der alten Verteilung und die praktischen Abwägungen. [F](FOKUS.md) beschreibt die aktiven Gegner, Kontrollpunkte, die Kranfahrt, Film und Bildzeiten.
+- `python -B tests/altstaende.py` lud 954 historische Sicherungen und setzte sie fort. Davon entfallen 330 auf die Kampagne, 383 auf Sondereinsätze und 241 auf die Zweite Schicht. Die neue Übernahme fügt fehlende Ausgaben an ihren Weltorten hinzu. Ausrüstung, alte Reservebestände und entwaffnete Gegner bleiben erhalten.
+- Eine beim Ausklinken der Kranlast offene Ladung konnte in der Szene überfällig werden. Der Kran beendet den Handgriff beim Übergang, eingerastete Patronen bleiben erhalten. [Kranprobe](tests/kran.mjs) und [Übernahme aus 7ea30e1](tests/waffenstand3.mjs) prüfen auch den alten Ablauf.
+- Die Browserproben `tests/umbau.py`, `tests/montagefahrt.py`, `tests/steuerung.py`, `tests/browser.py --gpu` und `tests/werkstatt7.py --gpu` bestanden. Getestet wurden auch lange Texte, wechselnde Zoomgruppen und die gespiegelte Belegung. 30 Wiederholungen hielten die Anzahl der registrierten Listener und der GPU-Ressourcen konstant. Touch, Gyro und Standardcontroller wurden emuliert.
+- Beim ersten Lauf verdeckte eine lokale Variable die Kollisionsprüfung beim Laden. Die alte Hockprüfung des Dauerauftrags ergab 36,38 Prozent der stehenden Streuung. Der Faktor für stabiles Knien wurde von 0,53 auf 0,50 korrigiert, damit sind es 34,32 Prozent. Escape konnte nach einer neuen Griffwahl beide Archivfenster schliessen. Diese Fehler sind korrigiert. Prüfungen mit festen Modelllisten und die Folge nach dem Taser wurden an die drei zusätzlichen Einträge angepasst.
+
+## Frühere Abnahme der Materialausgabe bei 7ea30e1
+
+Die folgenden Zahlen und Aufnahmen gehören zur damaligen Revision.
 
 Die beiden [Spieldurchläufe im Depot](tests/montagefahrt.py) benutzen die Spieloberfläche, die normale Bewegung und die Kontrollpunktlogik. Der Durchlauf ohne Film prüft zusätzlich den Abbruch einer Vorschau mit Rotpunkt, Laser und Dämpfer während des Fokus. Die Bildfolge für den 22,85 Sekunden langen Film läuft mit sechs Simulationsschritten pro aufgenommenem Bild. Die Bilder der Funde zeigen gezielt gewählte Blickpositionen. Der Weg dorthin wird separat über Eingaben geprüft. Die sechs WebM-Dateien sind stumm. Tonprüfungen erfolgen über Web Audio und Signalvergleiche.
 

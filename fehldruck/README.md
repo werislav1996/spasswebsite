@@ -2,7 +2,7 @@
 
 Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss die Beweise aus dem Verlag holen und die Schlagzeile ändern, bevor die Zeitung ausgeliefert wird. Die Werksuhr rückt mit der Geschichte vor. Es gibt keinen Countdown. Einzelspieler, fünf zusammenhängende Abschnitte, für Erwachsene. Die Stärke der Comicgewalt lässt sich vor dem Start einstellen.
 
-[Spiel starten](index.html) · [Waffenumbau im Tramdepot ansehen](previews/umbau/index.html) · [Handgriffe](BEWEGUNGEN.md) · [Kranfahrt und Flucht](previews/kran/index.html) · [Drei Wege im Seehotel](previews/grundrisse/hotel-wege/index.html) · [Neue Wege und Prüfung](AUSBAU.md) · [Zwölf Werkpläne](previews/grundrisse/index.html) · [Neue Maussteuerung](MAUS.md) · [Wachdienst an zwölf Orten](WACHDIENST.md) · [Vorher und nachher](previews/wachdienst/index.html) · [Gameplay, Aufnahmen und Messwerte](GAMEPLAY.md) · [Fokus](FOKUS.md) · [Aufgaben und Prüfstand](AUFGABEN.md) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
+[Spiel starten](index.html) · [Arsenal und Ausweichen im Film](previews/arsenal/index.html) · [Modelltabelle](ARSENAL.md) · [Waffenumbau im Tramdepot ansehen](previews/umbau/index.html) · [Handgriffe](BEWEGUNGEN.md) · [Kranfahrt und Flucht](previews/kran/index.html) · [Drei Wege im Seehotel](previews/grundrisse/hotel-wege/index.html) · [Neue Wege und Prüfung](AUSBAU.md) · [Zwölf Werkpläne](previews/grundrisse/index.html) · [Neue Maussteuerung](MAUS.md) · [Wachdienst an zwölf Orten](WACHDIENST.md) · [Vorher und nachher](previews/wachdienst/index.html) · [Gameplay, Aufnahmen und Messwerte](GAMEPLAY.md) · [Fokus](FOKUS.md) · [Aufgaben und Prüfstand](AUFGABEN.md) · [Mitschnitt mit Spielton](previews/nachtschicht.webm) · [Prüfprotokoll](ABNAHME.md) · [Erstspiel mit lokalem Testbericht](SPIELTEST.md) · [Ton und Quellen](TON.md)
 
 ![Kiosk im Regen](../assets/thumbnails/720/fehldruck.webp)
 
@@ -32,7 +32,7 @@ Unter **Sammlung** kannst du eine JSON-Datei mit den gespeicherten Partien, Ausg
 
 - **Nach dem Abspann** findest du unter **Bilanz → Neue Ausgabe+** die Gegenschicht. Du startest mit zwei Hauptwaffen aus der letzten Ausgabe oder der Werkstatt und einer Seitenwaffe. Dein normaler Kontrollpunkt bleibt erhalten. Zum Weiterspielen wähle dieselbe Stufe im Archiv und gehe zurück zu **Bilanz → Ausgabe+ fortsetzen**.
 - **Aufträge** lassen sich kombinieren. Spiele ohne Funkalarm, unter Zeitdruck oder mit einem Drittel der Startreserve. Jeder Abschluss, jedes Meisterstück und jede erstmals bestandene Zeitprüfung bringen einen Freischaltpunkt. Mit einem, zwei und drei Punkten kommen «Nach Augenmass», «Ohne Sanität» und «Gegenschicht» dazu. Die Auswahl gilt ab der nächsten Partie. Sonderregeln und Ausgabe+ haben keinen Einfluss auf reguläre Bestzeiten.
-- **Waffen** zeigt dir Aufgaben für 27 Grundmodelle und die Doppel-Korrex. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
+- **Waffen** zeigt dir Aufgaben für 30 Grundmodelle und die Doppel-Korrex. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
 - **Duelle** starten sechs Prüfungen von je 90 Sekunden gegen die Wachleitung und ihre Begleitung. Es gilt die im Archiv gewählte Stufe. Bestzeiten zählen je Gegner und Stufe.
 - **Geist**, **Ohne Todesopfer**, **Überleben** und **Diensttausch** ergänzen die Aufträge. «Überleben» halbiert Gesundheit und Startreserve, streicht die Weste und die automatische Versorgung. «Letzte Reserve» gewährt einmal pro Abschnitt drei Notpatronen.
 - **Zeitprüfung** beginnt nach zwei Sekunden Vorlauf. «Blitzlicht» verlangt sechs Abschüsse in 20 Sekunden, «Punktlandung» fünf abschliessende Kopftreffer in 30 Sekunden. Bei «Setzkasten» hast du 35 Sekunden für sieben Ziele in der angezeigten Reihenfolge.
@@ -57,7 +57,7 @@ Diana wartet vor der Einfahrt auf dein Signal. Geh zum türkisfarbenen Knopf an 
 
 Bei einem **neuen Spiel** triffst du in der Nachtschicht und in den fünf Sondereinsätzen auf zwölf verschiedene Posten sowie auf die Werkselite und einen eigenen Zwischengegner pro Schauplatz. Die Nachtwache sucht mit der Lampe. Der Funker meldet dich, die Streife feuert kurze Salven. Beim Deckungsschützen kannst du nach dem fünften Schuss die Stellung wechseln. Der Türbrecher muss nach zwei Schüssen nachladen. Achte auf das gelbe Visier des Scharfschützen. Am Kiosk bleibt die Wahl zwischen vier Ausgaben.
 
-**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 27 Grundmodelle und die Doppel-Korrex ausprobieren, ohne einen laufenden Spielstand anzutasten.
+**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 30 Grundmodelle und die Doppel-Korrex ausprobieren, ohne einen laufenden Spielstand anzutasten.
 
 [Signal am Tor](previews/tor-signal.jpg) · [Dianas Einfahrt](previews/tor-einfahrt.jpg) · [Waffen im Hochformat](previews/waffen-3.png) · [Waffenrad](previews/waffenrad-touch.jpg)
 
@@ -101,6 +101,8 @@ python fehldruck/serve.py
 
 ## Bedienung
 
+**Trefferbilder vergleichen.** Im freien Üben öffnet **O** die Papierprobe. Am Controller geht das mit **LT + oben**, auf Touch mit einem Tipp auf den Auftrag. Gib eine erste Serie ab, drücke erneut, baue mit **U** um und schiesse die zweite Serie. Ein weiterer Druck beendet den Vergleich. **N** übernimmt die jüngste Serie als Referenz. Beide Blätter haben denselben Massstab und zeigen die Abgangsrichtung bei 12 m ohne Geschossfall. Im Einsatz zeigen die inneren Enden des Fadenkreuzes ungefähr den 90-Prozent-Bereich. Türkis markiert beim Paar die nächste Hand. Zielst du über Kimme und Korn oder durch Glas, übernimmt das Visier.
+
 | Handlung | Tastatur und Maus | Touch |
 | --- | --- | --- |
 | Gehen und sprinten | WASD, Umschalt | Links aufsetzen und ziehen, für Sprint über den Ring hinaus |
@@ -121,9 +123,9 @@ python fehldruck/serve.py
 | Weghinweis anfordern | H | Auftrag oben links antippen |
 | Pause | Esc oder P | Ⅱ |
 
-**Manueller Fokus** kostet 100 der maximal 200 Punkte. Für drei aktive Sekunden läuft die Welt mit 40 Prozent Geschwindigkeit. Drücke erneut, um vorzeitig abzubrechen. Ein Abschuss bringt 25 Punkte, ein direkter tödlicher Kopfschuss insgesamt 50. Die kleine Zahl zeigt die tatsächliche Gutschrift. «Optionen → Manueller Fokus» schaltet die Funktion ab. In Übung, Duell und Eilsache ist sie gesperrt.
+**Manueller Fokus** kostet 100 der maximal 200 Punkte. Für drei aktive Sekunden laufen Welt, Gegner, gegnerische Geschosse und Waffenmechanik mit 40 Prozent Geschwindigkeit. Martin bewegt sich mit 85 Prozent, eigene Geschosse fliegen mit 100 Prozent. Du kannst nach dem Mündungsfeuer noch ausweichen. Drücke erneut, um vorzeitig abzubrechen. Ein Abschuss bringt 25 Punkte, ein direkter tödlicher Kopfschuss insgesamt 50. Die kleine Zahl zeigt die tatsächliche Gutschrift. «Optionen → Manueller Fokus» schaltet die Funktion ab. In Übung, Duell und Eilsache ist sie gesperrt.
 
-Mit I oder «Prüfen» zeigt Martin die Mechanik der aktuellen Waffe. Schuss, Visier und Wechsel beenden den Handgriff. Nach 230 ms öffnet sich das Waffenrad. Loslassen in der Mitte bricht die Auswahl ab. In der Kampagne erscheinen nur mitgeführte Waffen. Das Repetieren läuft beim Wechsel zu Ende. Beim Gewehr dämpft B den Atem im Visier. Granaten, Flaschen und Aschenbecher verlassen die Hand in der Vorwärtsbewegung. Die Wurfrichtung lässt sich bis dahin korrigieren.
+Mit I oder «Prüfen» zeigt Martin die Mechanik der aktuellen Waffe. Schuss, Visier und Wechsel beenden den Handgriff. Nach 230 ms öffnet sich das Waffenrad. Loslassen in der Mitte bricht die Auswahl ab. In der Kampagne erscheinen nur mitgeführte Waffen. Das Repetieren läuft beim Wechsel zu Ende. Bei montiertem Zielfernrohr wechselt B die Vergrösserung. Die offene Visierung behält ihr eigenes Sichtfeld. Granaten, Flaschen und Aschenbecher verlassen die Hand in der Vorwärtsbewegung. Die Wurfrichtung lässt sich bis dahin korrigieren.
 
 **1 und 2** ziehen die Hauptwaffen, **3** die Seitenwaffe. Du beginnst im Druckhaus mit der Korrex auf 3. MPs passen auf alle drei Plätze. Bei voller Belegung wähle zuerst die passende Waffe, die du abgeben möchtest. Der Hinweis vor F nennt das Tauschpaar und die Nummer. Die abgelegte Waffe bleibt mit beiden Magazinen am Ort. Die Loge liefert ein Magazin für die Korrex.
 
@@ -151,7 +153,7 @@ Beim Üben wählen **1–8** die sieben Waffen und die Doppel-Korrex in dieser R
 | 6 | Locher · Druckluftgerät | Papierstapel unter dem Steg | Leiser Einzelnagel oder Hochdruck für zwei Nägel |
 | 7 | Schlagzeile · Brechstange | Papierstapel im Hof | Querhieb oder schwerer Schlag. Mit F das Archiv laut aufhebeln |
 
-Für die fünf Spezialwerkzeuge stehen **Umschalt + 8**, **9**, **0**, **Umschalt + 9** und **Umschalt + 0** zur Verfügung. Mit dem Mausrad oder über die sechs Klassen im Touch-Rad erreichst du zusätzlich MP5, Mini-Uzi, SG 550, AKM, Barrett M82, Granatwerfer, Raketenwerfer und Distanz-Taser. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
+Für die fünf Spezialwerkzeuge stehen **Umschalt + 8**, **9**, **0**, **Umschalt + 9** und **Umschalt + 0** zur Verfügung. Mit dem Mausrad oder über die sechs Klassen im Touch-Rad erreichst du zusätzlich MP5, Mini-Uzi, SG 550, AKM, Barrett M82, Granatwerfer, Raketenwerfer, Distanz-Taser, Desert Eagle, Sechserdruck und Rotationsdruck. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
 
 [Schlussstrich bis Kleingedrucktes](previews/waffen-1.png) · [Blinddruck, Locher, Schlagzeile und Walze 12](previews/waffen-2.png)
 
@@ -215,7 +217,7 @@ Das Archiv führt Läufe mit Fokus in einer eigenen Zeile. Pro Stufe und Auftrag
 
 In jedem Sondereinsatz ist ein gesiegelter Sonderdruck in einem begehbaren Nebenraum verborgen. Mit F sicherst du ihn sofort. Wiederholte Funde im selben Raum zählen einmal. Nach einem Fund lässt sich die präzisere, langsamere Korrex wählen, nach drei Funden die kurze MP. Sie kommt schneller ins Visier und streut stärker. Der vierte Fund schaltet den ruhigeren Karabiner «Sturm» frei. Er geht langsamer in den Anschlag. Mit fünf Funden gibt es für die Falke den «Schnellzug», der beim Spannen Zeit spart und dafür weniger Schaden verursacht. Du erkennst die gewählte Variante am Namen im HUD. Im Archiv liegen zu deinen Funden persönliche **Notizen am Rand**.
 
-Im **Archiv** wählst du für neue Einsätze beide Hauptwaffen und eine Seitenwaffe. In der 3D-Werkstatt legst du auch Optik, Laser, Mündung, Feuerart, Zoom und Führung als Vorgaben fest, soweit das Modell sie unterstützt. «Nach Einsatz» übernimmt den Vorschlag der Karte. Bei **Fortsetzen** gilt die Ausrüstung am Kontrollpunkt. Prüfe die Waffe mit I oder im Waffenrad, um den Ladestand zu sehen. Wer vor dem letzten Schuss wechselt, spart je nach Waffe einen Handgriff. An einer Wand zieht Martin die Mündung zur freien Seite.
+Im **Archiv** wählst du für neue Einsätze beide Hauptwaffen und eine Seitenwaffe. In der 3D-Werkstatt legst du auch Visier, Laser, Mündung, Feuerart, Zoom, Magazin, Griff, Auflage, Spezialteile und Führung als Vorgaben fest, soweit das Modell sie unterstützt. «Nach Einsatz» übernimmt den Vorschlag der Karte. Bei **Fortsetzen** gilt die Ausrüstung am Kontrollpunkt. Prüfe die Waffe mit I oder im Waffenrad, um den Ladestand zu sehen. Wer vor dem letzten Schuss wechselt, spart je nach Waffe einen Handgriff. An einer Wand zieht Martin die Mündung zur freien Seite.
 
 **Beute** liegt neben der entwaffneten oder gefallenen Wache. Gehst du nahe genug heran, wandern Patronen für eine bereits mitgeführte Waffe in deine Reserve. Die Anzeige addiert rasch nacheinander geborgene Patronen pro Waffe. Die Reserve der Korrex 9 fasst 60 Patronen. Dein aktives Magazin und der gewählte Platz bleiben erhalten. Den Rest kannst du später holen. Über **Optionen → Munition automatisch nehmen** stellst du auf manuelles Aufheben mit F oder der Aktionstaste um. Deine eigenen abgelegten Waffen werden nie automatisch geleert.
 

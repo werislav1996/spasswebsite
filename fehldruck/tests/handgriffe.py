@@ -29,6 +29,41 @@ START="""
    el.click();render(0)
   },
   ansehen(){render(0)},
+  zustand(){return {gun:s.w.slots[s.w.slot],aim:s.w.aim,mode:s.mode,variant:s.w.variant}},
+  async variante(k){return (await import('./weapons.js')).fitVariant(s.w,k,s)},
+  zentrieren(){
+   const ziel=s.enemies[0],p=camera.position
+   const dx=Math.atan2(ziel.x-p.x,p.z-ziel.z)+camera.rotation.y
+   const dy=Math.atan2(1.29-p.y,Math.hypot(ziel.x-p.x,p.z-ziel.z))-camera.rotation.x
+   return this.bild({dx,dy,aim:true},1)
+  },
+  optisch(fov){
+   options.fov=fov
+   const gl=renderer.getContext(),measure=()=>{
+    const row=new Uint8Array(4*4)
+    gl.readPixels(Math.floor(gl.drawingBufferWidth/2)-1,Math.floor(gl.drawingBufferHeight/2),2,2,gl.RGBA,gl.UNSIGNED_BYTE,row)
+    return [...row]
+   }
+   const original=arms.render
+   let welt
+   arms.render=(...args)=>{welt=measure();return original(...args)}
+   try{render(0)}finally{arms.render=original}
+   const farbe=measure()
+   const g=s.w.slots[s.w.slot],body=arms.scene.getObjectByName(g.id+'-R')
+   const ort=k=>{
+    const o=body.getObjectByName(k)
+    if(!o)return null
+    for(let p=o;p;p=p.parent)if(!p.visible)return null
+    const v=new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).project(arms.camera)
+    return [v.x,v.y]
+   }
+   const ziel=s.enemies[0],p=new THREE.Vector3(ziel.x,1.29,ziel.z).project(camera)
+   const visible=[]
+   body.traverseVisible(o=>{if(['Visierglas','Fernrohr','Klapprahmen'].includes(o.name))visible.push(o.name)})
+   const okular=arms.scene.getObjectByName('Okular')
+   return {kimme:ort('Kimme'),korn:ort('Korn'),maske:okular.visible,absehen:okular.material.uniforms.kind.value,frei:welt.every((v,i)=>v===farbe[i]),
+    optic:g.optic,visible,aim:s.w.aim,ziel:[p.x,p.y],wand:s.w.near,fov:camera.fov}
+  },
   bestaetigen(){
    montage.command('ok',true)
    if(!s.w.install)throw Error('Griff fehlt')
@@ -38,7 +73,7 @@ START="""
    const slot=id?uebung.indexOf(id):undefined
    if(slot===-1)throw Error('Unbekannte Waffe')
    const tell=e=>{
-    if(['kill','shot','explosion','impact','mechanic','case'].includes(e.type))this.log.push([e.type,e.id,e.action,e.hand,+s.t.toFixed(3)])
+    if(['kill','shot','explosion','impact','mechanic','case','signalHit'].includes(e.type))this.log.push([e.type,e.id,e.action,e.hand,+s.t.toFixed(3)])
     emit(e)
    }
    for(let j=0;j<n;j++){
@@ -50,7 +85,8 @@ START="""
    const g=s.w.slots[s.w.slot]
    this.cost.push(performance.now()-start)
    return {id:g.id,loaded:g.mag,left:g.left,pair:g.akimbo,tool:g.optic,silent:g.silencer,
-    shots:s.stats.shots,spent:g.spent,flight:s.projectiles.map(p=>p.item),loading:!!s.w.reload,
+    shots:s.stats.shots,spent:g.spent,magazine:g.magazine,support:g.support,grip:g.grip,chambers:g.chambers,
+    chamber:g.chamber,zoom:g.zoom,flight:s.projectiles.map(p=>p.item),loading:!!s.w.reload,
     sec:s.t,hp:s.enemies[0].hp,ko:s.stats.ko,kills:s.stats.kills}
   }
  }
@@ -116,7 +152,79 @@ def clips(p,args):
         # Der erste Posten im Schiessstand steht zehn Meter vor dem Tor.
         # Die Drehung richtet den Blick aus der Startposition auf den Posten.
         bild(8,dx=-.03643,dy=-.0062)
-        if k=='wechsel':
+        if k=='magazin':
+            bild(15,id='mp5')
+            bild(20,tap=True,fire=True)
+            assert bild(7)['loaded']==17,last
+            konfig(magazine='long',support='vertical',grip='rush')
+            bild(21)
+            assert last['support']=='vertical' and last['magazine']=='long' and last['loaded']==17,last
+            bild(14,reload=True)
+            kopf()
+            assert bild(23)['loaded']==40,last
+            bild(14,tap=True,fire=True)
+            bild(9)
+            assert 30<=last['loaded']<40,last
+        elif k=='eagle':
+            bild(16,id='eagle')
+            konfig(magazine='long',grip='rubber',akimbo=True)
+            bild(20)
+            assert last['loaded']==7 and last['left']==9 and last['pair'],last
+            bild(9,tap=True)
+            bild(3,tap=True)
+            kopf()
+            bild(6)
+            for _ in range(4):bild(7,tap=True)
+            assert last['loaded']==4 and last['left']==6,last
+            bild(64,reload=True)
+            assert last['loaded']==last['left']==9 and not last['loading'],last
+            bild(9)
+        elif k=='sechser':
+            bild(18,id='sechser')
+            for j in range(4):
+                bild(17,tap=True,dx=.006 if j==2 else 0)
+                assert last['loaded']==5-j,last
+            assert last['chambers'].count('spent')==4
+            bild(18,reload=True)
+            assert last['loaded']==3,last
+            bild(7)
+            kopf()
+            bild(6)
+            assert last['loaded']==4,last
+            bild(36)
+            assert last['loaded']==6 and last['chambers']==['live']*6 and not last['loading'],last
+        elif k=='rotation':
+            bild(17,id='rotation')
+            konfig(fireMode='auto',magazine='long',support='angled')
+            bild(22)
+            assert last['loaded']==12 and last['magazine']=='long',last
+            bild(20,reload=True)
+            kopf()
+            bild(37)
+            assert last['loaded']==20 and not last['loading'],last
+            bild(22,tap=True,fire=True)
+            bild(11)
+            konfig(magazine='box')
+            bild(25)
+            assert last['magazine']=='box' and last['loaded']==8,last
+            bild(31,fire=True,tap=True)
+            assert last['loaded']==0,last
+            bild(56,reload=True)
+            assert last['loaded']==8 and not last['loading'],last
+        elif k=='offen':
+            bild(18,id='m82')
+            bild(21,aim=True)
+            konfig(optic='iron')
+            bild(14)
+            assert last['tool']=='iron'
+            bild(20,aim=True)
+            kopf()
+            bild(10,aim=True,tap=True)
+            bild(12)
+            bild(54,reload=True)
+            assert not last['loading'] and last['tool']=='iron' and last['loaded']==5,last
+            bild(17,aim=True)
+        elif k=='wechsel':
             bild(13,id='mp5')
             bild(4,tap=True,fire=True)
             assert 0<bild(6)['loaded']<30
@@ -189,13 +297,18 @@ def clips(p,args):
             assert encoder.wait()==0
             encoder=None
         log=p.evaluate("satzprobe.log.filter(r=>r[0]==='shot')")
+        if k=='eagle':assert [v[3] for v in log]==['R','L','R','L','R','L'],log
         if k=='paar':assert [v[3] for v in log][-5:]==['R','L','R','L','R'],log
         costs=sorted(p.evaluate('satzprobe.cost').copy()[3:])
         ms=[round(costs[int((len(costs)-1)*q)],2) for q in (.5,.95)]
         print(k,frames/20,'s',len(log),'Schüsse',flight,'CPU ms Median/P95',ms,last,flush=True)
     encoder=None
     try:
-        for key in args.nur:run(key)
+        regular=['wechsel','paar','signal','werfer','gewehre']
+        neu=['magazin','eagle','sechser','rotation','offen']
+        for key in args.nur or (neu if args.arsenal else regular):
+            assert key in regular+neu,key
+            run(key)
     finally:
         if encoder:
             encoder.stdin.close()
@@ -205,10 +318,12 @@ if __name__=='__main__':
     cli=ArgumentParser(description=__doc__)
     cli.add_argument('--gpu',action='store_true')
     cli.add_argument('--film',type=Path)
-    cli.add_argument('--ordner',type=Path,default=GAME/'previews/umbau/technik')
-    cli.add_argument('--nur',nargs='+',default=['wechsel','paar','signal','werfer','gewehre'])
+    cli.add_argument('--arsenal',action='store_true',help='Neue Magazine, Auflagen, Trommeln und offene M82')
+    cli.add_argument('--ordner',type=Path)
+    cli.add_argument('--nur',nargs='+')
     cli.add_argument('--format',choices=['desktop','hoch','quer'],default='desktop')
     args=cli.parse_args()
+    if args.ordner is None:args.ordner=GAME/'previews'/('arsenal' if args.arsenal else 'umbau')/'technik'
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Site,directory=str(GAME.parent))) as server,sync_playwright() as pw:
         Thread(target=server.serve_forever,daemon=True).start()
         b=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else ['--use-angle=swiftshader','--enable-unsafe-swiftshader'])

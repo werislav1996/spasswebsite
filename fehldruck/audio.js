@@ -27,10 +27,10 @@ const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76
   secretOpen:.83,rearmGun:.77,throughWood:.69,throughPaper:.54}
 const impacts=new Set(['gunDrop','paintHit','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
-const softShots={gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,air:.19,shield:.31,baton:.21,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
+const softShots={sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,air:.19,shield:.31,baton:.21,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,paint:.4,spray:.54}
 const alternate={flare:'flareAlt',rivet:'rivetAlt',air:'airAlt',shield:'shieldAlt',baton:'batonAlt',double:'both',nail:'pressure',paint:'spray',bar:'heave'}
-const frameRates={switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
-const frameBass={gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
+const frameRates={index:.92,eject:1.31,switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
+const frameBass={sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
 const frameRate=id=>frameBass[id]??1
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
@@ -551,7 +551,7 @@ export function createAudio() {
     if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
     const {action,hand,variant,empty,id}=event
     const pan=hand==='L'?-.31:.31
-    const key=action==='shell'?'shellIn':action==='belt'?'feedBelt':action
+    const key=action==='index'?'drumIndex':action==='eject'?'shell':action==='shell'?'shellIn':action==='belt'?'feedBelt':action
     // Beim Feuern läuft genau ein Kettenglied bzw. ein kurzer Luftstoss.
     // Der ganze Aufnahmeweg gehört allein zum Laden und Inspizieren.
     if(!event.inspection&&empty===undefined&&(action==='belt'||action==='valve')){

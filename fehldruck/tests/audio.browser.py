@@ -141,8 +141,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           a.set({master:mono?.09:.83,effects:1,dialog:.95,music:.48})
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=window.gunKeys
-          const additions=['mp5','uzi','sg550','akm','m82','gl','rocket','taser']
-          ok(additions.every(id=>keys.includes(id))&&keys.length===28,'Waffenliste')
+          const additions=['rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser']
+          ok(additions.every(id=>keys.includes(id))&&keys.length===31,'Waffenliste')
+          a.reset();starts.length=0
+          ok(a.mechanic({id:'sechser',action:'index'})&&starts.some(v=>v.name==='drumIndex'),'Trommel rastet nicht ein')
           for(const role of ['Lara','Ted','Diana']){
             a.reset();starts.length=0;a.motif(role)
             ok(starts.length>=4&&starts.at(-1).when>starts[0].when+.19,'Musikmotiv '+role)
@@ -414,9 +416,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             checkedLines.add(key)
           }
           ok(checkedLines.size===Object.keys(speechIndex).length,'Unbenutzte Sprachaufnahme')
-          // Acht neue Serien mit je vier Schussvarianten und Gehäuse,
-          // sieben neue Dämpferserien. Die Korrex behält den alten Clip.
-          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+53+8*5+7*4,'Unvollständige Tonbank')
+          // Elf Serien mit je vier Schussvarianten und Gehäuse, die Sperrklinke und
+          // sieben Dämpferserien. Die Korrex behält den alten Clip.
+          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+53+additions.length*5+7*4+1,'Unvollständige Tonbank')
           // Bei einer frühen Auswahl muss die Frage verstummen und die
           // jeweilige Antwort sofort mit der richtigen Stimme einsetzen.
           const replies=[]

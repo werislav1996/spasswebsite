@@ -286,6 +286,9 @@ MEASURE = r"""async()=>{
    case 'air':assert(part('Druckflasche').rotation.y>.19,'Kupplung unbeweglich');break;
    case 'baton':assert(part('Teleskop').position.z<-261,'Prüfhub fehlt');break;
    case 'bar':assert(hand.position.distanceTo(gun.position)>390,'Klaue nicht geprüft');break;
+   case 'eagle':assert(part('slide').position.z>15,'Schwerer Schlitten starr');break;
+   case 'sechser':assert(part('Trommelarm').rotation.z>1.8,'Werfertrommel öffnet nicht');break;
+   case 'rotation':assert(part('slide').position.z>21,'Keine Verschlussprobe an der Automatikflinte');break;
    case 'mp5':assert(part('Spannhebel').position.z>40,'Keine MP5-Spannprobe');break;
    case 'sg550':case 'akm':case 'uzi':assert(part('slide').position.z>8,'Verschluss nicht geprüft '+id);break;
    case 'm82':assert(part('knob').rotation.y>.45,'Fehlende M82-Optikprobe');break;
@@ -357,10 +360,15 @@ MEASURE = r"""async()=>{
      g.mag=n;
      if(id==='dual')g.left=12-n;
      if(id==='revolver')g.spent=6-n;
+     if(id==='sechser')g.chambers=g.chambers.map((v,i)=>i<n?'live':'spent');
      readPose(s);
      if(id==='revolver'){
        const primers=Array.from({length:6},(_,i)=>body.getObjectByName('Zündhütchen-'+i));
        assert(primers.every(o=>o.parent.visible)&&primers.filter(o=>o.visible).length===n,'Scharfe und leere Kammern');
+     }else if(id==='sechser'){
+       const slots=Array.from({length:6},(_,i)=>body.getObjectByName('Kammer '+(i+1)));
+       assert(slots.filter(o=>o.getObjectByName('Geladen').visible).length===n,'Falscher Trommelstand');
+       assert(slots.every(o=>o.getObjectByName('Hülsenboden').visible),'Leere Hülse fehlt');
      }else if(id==='double'){
        assert([-1,1].filter(k=>body.getObjectByName('Patrone-'+k).visible).length===n,'Flintenläufe');
      }else if(id==='paint'){
@@ -400,8 +408,9 @@ MEASURE = r"""async()=>{
    assert(body.getObjectByName('slide').position.z===0,id+' durchgeladen trotz Restpatrone');
    at(.89);assert(!spare.visible,id+' Restmagazin bleibt an der Hand');
  }
- {
-   const s=fresh('carbine'),body=rig.scene.getObjectByName('carbine-R');
+ for(const id of ['carbine','rifle','m82','bow','sechser','rotation']){
+   const s=fresh(id),body=koerper(id);
+   W.current(s.w).optic='iron';
    const hand=rig.scene.getObjectByName('Hand-R');
    const wall=(side,near)=>{
      s.w.wallSide=side;s.w.near=near;readPose(s);
@@ -416,6 +425,10 @@ MEASURE = r"""async()=>{
  {
    const s=fresh('mp'),g=W.current(s.w),body=rig.scene.getObjectByName('mp-R');
    s.w.mods={mp:{grip:'rush'},pistol:{grip:'weight'}};
+   W.applyDefault(s.w,g);
+   assert(g.grip==='rush','Altes Griffprofil der MP nicht übernommen');
+   // Eine Änderung am Profil für den nächsten Einsatz lässt dieses Exemplar in Ruhe.
+   s.w.mods.mp.grip='weight';
    readPose(s);
    assert(body.getObjectByName('Sportgriff').visible&&!body.getObjectByName('Ausgleichsgewicht').visible,'Griff des falschen Modells');
    const clean=r.domElement.toDataURL();
@@ -523,6 +536,7 @@ MEASURE = r"""async()=>{
      const s=fresh(id),g=W.current(s.w);
      g.mag=0;g.left=0;
      if(id==='revolver')g.spent=6;
+     if(id==='sechser'){g.chambers.fill('spent');g.spent=6;}
      W.updateWeapons(s,{reload:true},dt);
      return s;
    }

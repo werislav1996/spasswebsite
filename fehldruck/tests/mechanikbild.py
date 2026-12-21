@@ -43,7 +43,7 @@ RUN="""async settings=>{
    }
   }
  }
- let modelle=0,schienen=0,griffe=0,durchblick=0,partner=0;
+ let modelle=0,schienen=0,griffe=0,durchblick=0,partner=0,ladungen=0,stuetzen=0,kammern=0,halter=0;
  const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d');
  function grid(w,h,x,y){
   renderer.setSize(w,h);sheet.width=x*w;sheet.height=y*h;
@@ -67,22 +67,28 @@ RUN="""async settings=>{
   check(A.benchModel(id,{},false,true,g).children.length===1,'Fehlendes Fundmodell '+id);
   modelle++;
  }
- const bilder=['pistol','mp','mp5','uzi','sg550','akm','m82','gl','rocket','taser'];
+ const bilder=['pistol','mp','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation','rifle','bow'];
  for(const [typ,w,h] of [['quer',480,270],['hoch',199,430]]){
   const nx=typ==='quer'?4:8,ny=typ==='quer'?5:3;
-  for(let seite=0;seite<2;seite++){
+  for(let seite=0;seite<3;seite++){
    grid(w,h,nx,ny);
    let n=0;
    for(const id of bilder.slice(seite*5,seite*5+5)){
     for(const phase of ['Ruhe','Umbau','Ziel','Laden']){
      const s=fresh(id),g=W.current(s.w);
      if(phase==='Laden'){
+      if(g.chambers){g.chambers.fill('spent');g.spent=6;}
       g.mag=0;W.updateWeapons(s,{reload:true},dt);
       check(s.w.reload,id+' Ladebeginn');
       s.t+=s.w.reload.duration*.53;W.updateWeapons(s,{},dt);
      }else if(phase!=='Ruhe'){
       const opts=groups(g),field=k=>opts.find(o=>o.key===k);
-      if(field('optic'))g.optic=field('optic').options.some(o=>o.value==='holo')?'holo':'dot';
+      if(field('optic')){
+       const choices=field('optic').options.map(o=>o.value);
+       g.optic=['holo','dot','ladder','twin','prism'].find(k=>choices.includes(k))||'iron';
+      }
+      if(field('magazine'))g.magazine='long';
+      if(field('support'))g.support=field('support').options[1].value;
       if(field('laser'))g.laser='on';
       if(field('silencer'))g.silencer=true;
       if(phase==='Umbau')s.montage={gun:g,time:.43,left:false,narrow:typ==='hoch'};
@@ -94,7 +100,7 @@ RUN="""async settings=>{
    save(typ+seite);
   }
  }
- grid(436,245,4,6);
+ grid(436,245,4,ids.filter(canPair).length);
  for(const [row,id] of ids.filter(canPair).entries()){
   const s=fresh(id,{akimbo:true,left:2,mag:3,leftLoaded:true}),g=W.current(s.w);
   draw(s);copy(0,row,id+' Paar');
@@ -144,6 +150,121 @@ RUN="""async settings=>{
   s.t+=.46;W.updateWeapons(s,{alt:true},dt);draw(s);
   check(!foamer.visible&&knob.position.z===rest,'Breitdüse fehlerhaft');
  }
+ // Jeden Füllstand aus den sichtbaren Flächen auslesen. Ein übervoller
+ // Zeichenbereich am leeren oder am längeren Magazin ist ebenfalls ein Fehler.
+ function anzahl(b){
+  let n=0;
+  b.traverseVisible(o=>{
+   if(o.name==='Sichtpatronen'){
+    const geo=o.children[0].geometry;
+    check(geo.drawRange.count<=geo.index.count,'Überlange Zeichenspanne');
+    n+=geo.drawRange.count/o.userData.indices;
+   }else if(/^Farbkapsel-|^Ladeanzeige-/.test(o.name))n++;
+  });
+  return n;
+ }
+ for(const id of ids){
+  const s=fresh(id),g=W.current(s.w),b=body(id),rows=groups(g);
+  const vals=k=>rows.find(o=>o.key===k)?.options.map(o=>o.value)||[];
+  for(const typ of vals('magazine')){
+   g.magazine=typ;
+   const cap=W.capacity(g);
+   for(const n of [0,1,cap-1,cap]){
+    g.mag=n;draw(s);
+    check(anzahl(b)===n,id+' '+typ+' sichtbar '+anzahl(b)+' statt '+n);ladungen++;
+   }
+  }
+  for(const k of vals('support').slice(1)){
+   g.support=k;draw(s);
+   if(k==='vertical'||k==='angled'){
+    const part=b.getObjectByName(k==='vertical'?'Vordergriff':'Handstopp');
+    const h=part.getObjectByName('Stützhand');
+    check(part.visible&&v.set(-17,k==='angled'?-38:-55,-4).applyMatrix4(h.matrixWorld).distanceTo(hand('L').position)<.1,id+' Griffpunkt '+k);
+   }
+   if(k==='bipod'){
+    const foot=b.getObjectByName('Stützfuss');
+    s.w.brace=1;draw(s);check(foot.rotation.x< -1,id+' kein Kontakt mit Auflage');
+    s.w.brace=0;draw(s);check(!foot.rotation.x,id+' Zweibein bleibt aufgestellt');
+   }
+   stuetzen++;
+  }
+ }
+ for(const id of ['mp5','rotation','eagle']){
+  const s=fresh(id),g=W.current(s.w),b=body(id),n=g.mag;
+  const taste={...config(g),magazine:'long'};
+  check(W.commitConfig(s.w,taste,s.t),'Umbau '+id);
+  const r=s.w.install;
+  for(const u of [.45,.6899,.6901,.99]){
+   s.t=r.start+u*r.duration;W.updateWeapons(s,{},dt);draw(s);
+   const key=u<.69?'Ersatzmagazin':'mag',visible=b.getObjectByName(key);
+   check(g.mag===n&&(g.magazine==='long')===(u>=.69),id+' vorzeitiger Umbau');
+   check(visible.visible&&visible.getObjectByName('Magazin · long').visible&&anzahl(visible)===n,id+' falsche sichtbare Ladung im Umbau');
+  }
+ }
+ {
+  const s=fresh('sechser'),g=W.current(s.w),b=body('sechser');
+  const rotor=b.getObjectByName('Sechsertrommel');
+  const pruefen=()=>{
+   draw(s);
+   const counts=['empty','spent','live'].map(k=>g.chambers.filter(x=>x===k).length);
+   for(let i=0;i<6;i++){
+    const c=b.getObjectByName('Kammer '+(i+1));
+    const art=c.getObjectByName('Hülsenboden').visible?(c.getObjectByName('Geladen').visible?'live':'spent'):'empty';
+    check(g.chambers[i]===art,'Falsche Kammer '+i+' bei '+s.t);
+   }
+   check(g.mag===counts[2],'Falsche Anzahl scharfer Ladungen');kammern++;
+  };
+  for(let i=0;i<4;i++){
+   W.updateWeapons(s,{pressed:true},dt);pruefen();const vor=rotor.rotation.z;
+   s.t+=.17;W.updateWeapons(s,{},dt);pruefen();
+   check(Math.abs(Math.cos(rotor.rotation.z-vor)-.5)<.001,'Trommelschaltung');
+   s.t+=.71;W.updateWeapons(s,{},dt);
+  }
+  W.updateWeapons(s,{reload:true},dt);const r=s.w.reload;
+  for(const [t,act] of r.marks)if(act==='eject'||act==='shell'){
+   for(const delta of [-.0001,.0001]){
+    s.t=r.start+t+delta;W.updateWeapons(s,{},dt);pruefen();
+    if(act==='shell')check(b.getObjectByName('Einzelladung').visible===(delta<0),'Wurfpatrone bleibt in der Hand');
+   }
+  }
+ }
+ {
+  const s=fresh('rifle'),g=W.current(s.w),b=body('rifle');
+  for(const k of ['none','light','brace','bipod']){
+   g.support=k;draw(s);
+   check(b.getObjectByName('Holzschaft').visible===(k!=='light')&&b.getObjectByName('Leichtschaft').visible===(k==='light'),'Schaft nicht ersetzt');
+  }
+ }
+ {
+  const s=fresh('eagle'),b=body('eagle'),g=W.current(s.w);
+  draw(s);
+  const ort=k=>b.worldToLocal(b.getObjectByName(k).getWorldPosition(new THREE.Vector3()));
+  const vorn=ort('Korn'),hinten=ort('Kimme');
+  W.updateWeapons(s,{pressed:true},dt);s.t+=.04;W.updateWeapons(s,{},dt);draw(s);
+  check(ort('Korn').distanceTo(vorn)<.01&&ort('Kimme').z>hinten.z+50,'Kimme und Korn der Eagle verschieben sich zusammen');
+  g.optic='dot';draw(s);
+  check(!b.getObjectByName('Korn').parent.visible&&!b.getObjectByName('Kimme').parent.visible,'Eagle mit doppelter Visierung');
+ }
+ for(const [id,start,extra] of [['flare',.355,'holder'],['double',.36,'holder'],['taser',.455,'holder'],['bow',.76/W.GUNS.bow.empty,'quiver']]){
+  const n=id==='double'?2:1;
+  const s=fresh(id,{extra,mag:0,reserve:n,spent:id==='double'||id==='flare'?n:0}),g=W.current(s.w),b=body(id);
+  W.updateWeapons(s,{reload:true},dt);const r=s.w.reload;
+  check(r,id+' Nachladen mit Reservehalter startet nicht');
+  const platz=b.getObjectByName('Reserve 1');
+  const z=b.getObjectByName(({flare:'Signalpatrone',taser:'Doppelkartusche',double:'Schrotladung--1'})[id]||'arrow');
+  for(const d of [-.001,.001]){
+   s.t=r.start+r.duration*(start+d);W.updateWeapons(s,{},dt);draw(s);
+   check(platz.visible===(d<0)&&g.reserve===n&&!g.mag,id+' Vorrat vor dem Einrasten');
+   check(platz.getWorldPosition(v).distanceTo(hand('L').position)<40,id+' Hand greift neben den Reservehalter');
+   check(z,id+' Ladeobjekt fehlt');
+   if(d>0){
+    const p=v.set(0,0,({flare:-39,double:27,bow:-345,taser:0})[id]).applyMatrix4(z.matrixWorld);
+    check(z.visible&&p.distanceTo(platz.getWorldPosition(new THREE.Vector3()))<3,id+' Sprung beim Entnehmen');
+   }
+  }
+  s.t=r.start+r.duration+.01;W.updateWeapons(s,{},dt);draw(s);
+  check(!platz.visible&&!g.reserve&&g.mag===n,id+' Halter oder Ladestand nach dem Einrasten falsch');halter++;
+ }
  for(const [w,h] of [[1366,768],[844,390],[390,844]]){
   renderer.setSize(w,h);
   for(const [id,optic] of [['pistol','dot'],['mp5','holo'],['sg550','prism'],['m82','scope']]){
@@ -170,7 +291,7 @@ RUN="""async settings=>{
      s.montage={gun:g,time:.28,left,narrow:w<h};draw(s);schienen++;
     }
     delete s.montage;s.w.aim=1;draw(s);
-    const b=body(id),lens=b.getObjectByName(o.value==='holo'?'Holo':canPair(id)&&!['mp','mp5','uzi'].includes(id)?'Mikro-Rotpunkt':'Rotpunkt');
+    const b=body(id),lens=b.getObjectByName(o.value==='holo'?'Holo':['eagle','pistol','compact','revolver','shield','taser'].includes(id)?'Mikro-Rotpunkt':'Rotpunkt');
     if(['holo','dot'].includes(o.value)){
      check(lens?.visible,id+' Visierung nicht sichtbar');
      const p=v.setFromMatrixPosition(lens.getObjectByName('Visierglas').matrixWorld).project(rig.camera);
@@ -180,7 +301,7 @@ RUN="""async settings=>{
    }
   }
  }
- return {modelle,schienen,griffe,partner,durchblick,geometrien:renderer.info.memory.geometries};
+ return {modelle,schienen,griffe,partner,durchblick,ladungen,stuetzen,kammern,halter,geometrien:renderer.info.memory.geometries};
 }"""
 
 def main():

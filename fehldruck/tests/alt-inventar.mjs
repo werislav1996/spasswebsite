@@ -116,7 +116,7 @@ function frueher(slot){
   delete s.waffenstand;s.w.dual=false
   for(const id of Object.keys(ausgaben.port))delete s.items[id]
   for(const g of [...s.w.slots,...Object.values(s.items)])
-   for(const k of ['akimbo','optic','laser','fireMode','zoom','leftLoaded','leftFireAt','leftSpent','nextAt'])delete g[k]
+   for(const k of ['magazine','support','extra','grip','akimbo','optic','laser','fireMode','zoom','leftLoaded','leftFireAt','leftSpent','nextAt'])delete g[k]
  }else assert(altSpeicher.restore(JSON.stringify(s),s.op),'Referenzstand ist nicht ladbar')
  return s
 }
@@ -124,13 +124,13 @@ for(const slot of [1,2]){
  const vorher=frueher(slot),id=vorher.w.slots[slot].id
  const laden=s=>restore(JSON.stringify(s),s.op)
  const s=laden(vorher)
- assert(s&&s.altbestand&&s.waffenstand===2)
+ assert(s&&s.altbestand&&s.waffenstand===3)
  assert.equal(s.armory,vorher.armory)
  assert.equal(s.w.slot,slot)
  assert.deepEqual(s.w.slots.map(g=>g.id),['pistol','compact','revolver'])
  assert.equal(current(s.w).altPlatz,slot)
  assert.deepEqual([current(s.w).mag,current(s.w).reserve],[2,7])
- assert.deepEqual(Object.keys(s.items).sort(),['akm','bonus5','m82'])
+ assert.deepEqual(Object.keys(s.items).sort(),['akm','bonus5','m82','sechser'])
  assert.deepEqual(laden(s).w.slots,s.w.slots)
  const altNummer=slot===1?2:1
  assert(select(s.w,altNummer,.1))

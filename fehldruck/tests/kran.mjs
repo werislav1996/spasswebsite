@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {newGame,step,focus} from '../mission.js'
 import {perform,pending} from '../assignments.js'
 import {restore} from '../save.js'
+import {current} from '../weapons.js'
 import {ENDE,KONTAKT,FREI,fracht} from '../kran.js'
 import {beruehrt} from '../kran-szene.js'
 import {boatPose} from '../extras.js'
@@ -61,6 +62,32 @@ function fahrt(s,skip=-1,d=dt){
  for(let n=0;n<60&&!s.p.ground;n++)step(s,{},dt,()=>{})
  assert.equal(focus(s)?.key,'crane')
  fahrt(s)
+}
+// Vom Pult an brauchen beide Hände die Steuerung. Die Zeit für den
+// Lastabwurf darf keinen überfälligen Ladeschritt im Kontrollpunkt erzeugen.
+for(const nachLock of [false,true])for(const regeln of [[],['friedlich']]){
+ const s=pult(regeln),g=current(s.w)
+ assert.equal(g.id,'rifle')
+ g.mag=4;g.reserve=8
+ step(s,{reload:true},dt)
+ const r=s.w.reload
+ assert(r)
+ const ziel=r.marks.findIndex(m=>m[1]==='lock')
+ while(r.at<(nachLock?ziel+1:1))step(s,{},dt)
+ assert.equal(s.w.reload,r)
+ const mag=nachLock?5:4
+ assert.equal(g.mag,mag)
+ assert.equal(g.reserve,nachLock?7:8)
+ assert(restore(JSON.stringify(s),'port')?.w.reload)
+ fahrt(s,nachLock?0:-1)
+ assert(!s.w.reload)
+ const v=restore(JSON.stringify(s),'port')
+ assert.equal(v?.stage,4)
+ assert.equal(current(v.w).mag,mag)
+ assert.equal(current(v.w).reserve,10,'Nachschub am Kontrollpunkt')
+ step(v,{},dt)
+ assert.equal(current(v.w).mag,mag,'Keine verspätete Verriegelung')
+ assert.equal(current(v.w).reserve,10)
 }
 {
  const a=pult()

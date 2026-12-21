@@ -120,7 +120,8 @@ function collisionMap({solids,decks,ramps,rails}){
     if(b.kind||b.floor||b.mat){if(!shortRays.has(id))shortRays.set(id,[]);shortRays.get(id).push(b)}
   }
  }
- return {all,grid,groups,shortRays}
+ const movingParts=all.filter(b=>b.dynamic||b.gate||b.kind==='serviceDoor'||b.kind==='fuellung'||kippt(b))
+ return {all,grid,groups,shortRays,movingParts}
 }
 const original=collisionMap({solids,decks,ramps,rails})
 const extraMaps=new Map()
@@ -237,12 +238,42 @@ export function yardLight(s){
  const ray={x:1/(x-lamp.x),y:-1/lamp.y,z:1/(z-lamp.z)}
  return {x,z,blocked:s.crew?.blindUntil>s.t||slab(lamp,ray,truckBox(s),1)<1}
 }
-export function wall(s,p,v,range=80){
+// Nur die beweglichen Hüllen müssen zu Beginn eines Geschossschritts
+// zwischengespeichert werden. Raumgitter und feste Bauteile bleiben geteilt.
+export function flightObstacles(s,state){
+ const before=state.boxes??=new Map()
+ before.clear()
+ for(const b of geometry(s).movingParts){
+  const q=obstacle(s,b)
+  if(q)before.set(b,q)
+ }
+ if(!s.op){state.truck=truckBox(s);state.machine=machineBoxes(s)}
+ state.panel=s.command?tacticSolid(s):null
+}
+// Die beiden Flächen jeder Achse können sich unterschiedlich schnell
+// bewegen, etwa bei einem einfahrenden Tor oder einer schwenkenden Last.
+function movingSlab(p,v,old,b,span,max){
+ let lo=0,hi=max
+ for(const [axis,min,end] of planes){
+  const a=v[axis]-(b[min]-old[min])/span,z=v[axis]-(b[end]-old[end])/span
+  const from=old[min]-p[axis],to=old[end]-p[axis]
+  if(a>0)lo=Math.max(lo,from/a)
+  else if(a<0)hi=Math.min(hi,from/a)
+  else if(from>0)return max
+  if(z>0)hi=Math.min(hi,to/z)
+  else if(z<0)lo=Math.max(lo,to/z)
+  else if(to<0)return max
+  if(lo>hi)return max
+ }
+ return lo
+}
+const planes=[['x','left','right'],['y','low','high'],['z','back','front']]
+export function wall(s,p,v,range=80,previous){
  const {all,groups,shortRays}=geometry(s)
  let limit=range,body=null
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
- function check(b){
-  const d=slab(p,q,b,limit)
+ function check(b,old){
+  const d=old&&old!==b&&range>0?movingSlab(p,v,old,b,range,limit):slab(p,q,b,limit)
   if(d>=limit)return
   if(!b.innen){body=b;limit=d;return}
   for(const teil of b.innen){
@@ -251,13 +282,13 @@ export function wall(s,p,v,range=80){
   }
  }
  const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+64*Math.floor(p.z/4))||empty:all
- for(const base of parts){const b=obstacle(s,base);if(b)check(b)}
+ for(const base of parts){const b=obstacle(s,base);if(b)check(b,previous?.boxes.get(base))}
  if(!s.op){
-  const boxes=machineBoxes(s)
-  check(boxes.roll);check(boxes.conveyor);if(boxes.bundle)check(boxes.bundle)
-  check(truckBox(s))
+  const boxes=machineBoxes(s),old=previous?.machine
+  check(boxes.roll,old?.roll);check(boxes.conveyor,old?.conveyor);if(boxes.bundle)check(boxes.bundle,old?.bundle)
+  check(truckBox(s),previous?.truck)
  }
- if(s.command){const panel=tacticSolid(s);if(panel)check(panel)}
+ if(s.command){const panel=tacticSolid(s);if(panel)check(panel,previous?.panel)}
  for(const group of groups){
   if(slab(p,q,group.bounds,limit)>=limit)continue
   for(const part of group.parts)check(part)

@@ -69,7 +69,9 @@ export function sonderbewegung(s,i,dt,emit){
   }
   return false
  }
- const u=clamp((t-m.start+dt)/m.duration)
+ // In einem Welttakt können mehrere Bewegungsschritte liegen.
+ m.age=(m.age??Math.max(0,t-m.start))+dt
+ const u=clamp(m.age/m.duration)
  p.lean*=Math.exp(-dt*26)
  p.eye=1.01+.64*Math.max(0,1-u*4)
  if(m.kind==='dive'){

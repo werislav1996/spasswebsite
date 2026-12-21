@@ -1,6 +1,6 @@
 import {FREI} from './kran.js'
 import {blickfeld} from './blick.js'
-import {resetFocus,discardInput,worldBlend} from './fokus.js'
+import {resetFocus,discardInput,playerBlend} from './fokus.js'
 import {leitstand} from './leitstand.js'
 import {career} from './laufbahn.js'
 import {book,flushBook,recordEvent,countTime,trialHit,finishTrial,prepareTrial,fileRun} from './bilanz.js'
@@ -231,7 +231,7 @@ async function boot(){
  }
  on('skip',skip)
  addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.repeat||$('issueReader').open)return
+  if(e.defaultPrevented||e.repeat||$('issueReader').open||$('bench')?.open)return
   if(['ending','finale'].includes(s.mode)&&['Space','Escape','KeyF'].includes(e.code)){
    e.preventDefault();skip();return
   }
@@ -342,7 +342,7 @@ async function boot(){
     camera.position.set(...start.map((v,i)=>v+pan[i]*d));camera.lookAt(...target)
    }
   }else{
-   const eye=eyes(p),a=clamp(worldBlend(s,lag/dt))
+   const eye=eyes(p),a=clamp(playerBlend(s,lag/dt))
    if(previous){eye.x+=(previous.x-eye.x)*(1-a);eye.y+=(previous.y-eye.y)*(1-a);eye.z+=(previous.z-eye.z)*(1-a)}
    camera.position.copy(eye)
    const kick=weaponKick(s,options.impulse,options.motion),drift=breath(s)
@@ -389,7 +389,7 @@ async function boot(){
    if(input.umbau&&mode==='play'&&!input.inputLocked&&montage.open()){render(0);return}
    playtest?.sample(s);countTime(s)
    step(s,input,dt,emit);controls.applied(s,input);lag-=dt
-   if(s.t!==time)previous=before
+   if(mode==='play'||s.t!==time)previous=before
    if(s.duel&&logbook.finished(s)){trialReport();return}
    if(s.drill&&finishTrial(s)){trialReport();return}
    if(mode!==s.mode){

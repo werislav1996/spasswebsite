@@ -353,7 +353,8 @@ function closeDispatch(r,e,t){
 export function modellnummer(w,g){
  const mod=w.mods?.[g.id]
  return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.silencer,
-  g.optic,g.laser,g.fireMode,g.akimbo,g.zoom].join('|')
+  g.optic,g.laser,g.fireMode,g.akimbo,g.zoom,g.magazine,g.grip,g.support,g.extra,
+  g.extra==='quiver'||g.extra==='holder'?Math.min(3,g.reserve):0,g.chamber,g.chambers?.join(',')].join('|')
 }
 export function abgelegt(w,g){
  const mods={...w.mods?.[g.id],variant:variantFor(w,g)}

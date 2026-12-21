@@ -106,7 +106,7 @@ assert.equal(newPlus(),null)
  }
  for(const [id,[field,goal]] of Object.entries(tests)){
   assert(!mastered(book,id))
-  for(let n=0;n<goal;n++)recordEvent(s,{type:field==='hits'?'blood':'kill',head:field==='heads',id})
+  for(let n=0;n<goal;n++)recordEvent(s,{type:['hits','ruhig'].includes(field)?'blood':'kill',ruhig:field==='ruhig',head:field==='heads',id})
   assert(mastered(book,id))
  }
  book.chosen=['spar','visier','ohne','veteran'];book.load='soft'

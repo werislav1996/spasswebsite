@@ -1,7 +1,8 @@
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
-import {GUNS,makeGun,variantFor} from './weapons.js'
-import {canPair,upgradeGun,validConfig,config,fitsSlot,setConfig} from './ausruestung.js'
+import {GUNS,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
+import {canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
+import {migrateMods} from './werkstatt-profil.js'
 import {ausgaben} from './beute.js'
 import {editions} from './extras.js'
 const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v)
@@ -10,21 +11,22 @@ const zeit=(t,max)=>Number.isFinite(t)&&t>=0&&t<=max
 const bool=v=>typeof v==='boolean'
 const frueher=id=>['revolver','compact'].includes(id)
 function basis(g){
- return obj(g)&&typeof g.id==='string'&&Object.hasOwn(GUNS,g.id)&&zahl(g.mag,GUNS[g.id].cap)&&
+ return obj(g)&&typeof g.id==='string'&&Object.hasOwn(GUNS,g.id)&&zahl(g.mag,capacity(g))&&
   zahl(g.reserve,2048)&&zahl(g.count,1e8)&&zahl(g.spent,6)&&bool(g.alt)&&bool(g.silencer)&&
   ['L','R'].includes(g.turn)&&Number.isFinite(g.fireAt)
 }
-export function altbestand(s){
- if(s.waffenstand!==undefined)return s.waffenstand===2
+function ersteAusgabe(s){
  const w=s.w
  if(!obj(w)||!obj(s.items)||!Array.isArray(w.slots)||w.slots.length!==3||!bool(w.dual)||
     !['pistol','dual'].includes(w.slots[0]?.id)||w.dual&&s.op||!w.dual&&(w.slots[0].left||w.slots[0].id==='dual')||
     !Array.isArray(s.enemies)||s.startSide!=null||s.altbestand!=null)return false
  if(!s.op&&w.dual!==(s.items.dual===null))return false
  const portiere=(g,quelle=false,links=false)=>{
-  if(!basis(g)||!zahl(g.left,12)||g.akimbo!==undefined||g.optic!==undefined||
+  if(!basis(g)||!zahl(g.left,12)||!altmodell(g)||g.akimbo!==undefined||g.optic!==undefined||
     g.altPlatz!==undefined||g.left&&!['pistol','dual'].includes(g.id))return false
   upgradeGun(g,quelle,links)
+  erhalteBolzen(g)
+  if(g.id!=='dual')g.grip=alterGriff(w,g)
   if(g.id==='pistol'&&variantFor(w,g)==='match'&&g.silencer)setConfig(g,{...config(g),silencer:false})
   return true
  }
@@ -51,18 +53,108 @@ export function altbestand(s){
  }
  if(w.dual)s.logeLeer=true
  delete w.dual
- s.altbestand=true;s.waffenstand=2
+ s.altbestand=true;s.waffenstand=3
  return true
 }
+const neu=['eagle','sechser','rotation']
+function erhalteBolzen(g){
+ if(g.id==='bow'&&g.reserve>maxReserve('bow'))g.altReserve=g.reserve
+}
+const altmodell=g=>!neu.includes(g.id)&&['magazine','grip','support','extra','chambers','chamber','altReserve'].every(k=>!Object.hasOwn(g,k))
+const alterGriff=(w,g)=>g.id==='pistol'&&g.akimbo&&w.mods?.dual?.grip||w.mods?.[g.id]?.config?.grip||'factory'
+const gleich=(a,b)=>Object.entries(a).every(([k,v])=>b?.[k]===v)
+const reihe=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+function zweiteAusgabe(s){
+ const {w}=s
+ if(!Array.isArray(w.slots)||w.slots.length!==3||!obj(s.items)||!Array.isArray(s.enemies))return false
+ const portiere=g=>{
+  if(!basis(g)||!altmodell(g))return false
+  erhalteBolzen(g)
+  const {optic,silencer,laser,fireMode,zoom,akimbo}=g
+  const alt={optic,silencer,laser,fireMode,zoom,akimbo}
+  if(g.id==='dual'){
+   const c=config(g)
+   if(!gleich(alt,config({id:'dual'})))return false
+   Object.assign(g,c)
+   return true
+  }
+  const c=migrateConfig(g.id,variantFor(w,g),alt,alterGriff(w,g))
+  if(!c)return false
+  setConfig(g,c)
+  return true
+ }
+ if(w.slots.some(g=>g!==null&&!portiere(g))||w.outgoing&&!portiere(w.outgoing.gun))return false
+ for(const g of Object.values(s.items))if(g!==null&&!portiere(g))return false
+ for(const e of s.enemies)if(!obj(e)||e.drop&&!portiere(e.drop.gun)||e.rearm&&!portiere(e.rearm.gun))return false
+ const a=w.install
+ if(a!=null){
+  const g=w.slots[w.slot]
+  if(!obj(a)||!g||!bool(a.locked)||!bool(a.loadLeft))return false
+  const v=variantFor(w,g)
+  for(const k of ['before','after']){
+   a[k]=migrateConfig(g.id,v,a[k],alterGriff(w,{id:g.id,akimbo:a[k]?.akimbo}))
+   if(!a[k])return false
+  }
+  // Version 2 stellte die Teile sofort um, die linke Ladung erst am
+  // Einrastpunkt. Eine offene Montage läuft unter der neuen Regel weiter.
+  if(!gleich(a.after,g)||a.loadLeft&&g.leftLoaded!==a.locked)return false
+  if(!a.locked)setConfig(g,a.before)
+  a.initial=g.mag
+  a.initialLeft=a.loadLeft?0:g.left
+  a.initialReserve=g.reserve+(a.loadLeft&&a.locked?g.left:0)
+  a.wasLoaded=!a.loadLeft&&g.leftLoaded
+ }
+ for(const id of Object.keys(ausgaben[s.op]||{}))if(neu.includes(id)){
+  if(Object.hasOwn(s.items,id))return false
+  s.items[id]=makeGun(id)
+ }
+ s.waffenstand=3
+ return true
+}
+export function altbestand(s){
+ if(s.waffenstand===3)return true
+ if(!obj(s.w))return false
+ // Vor dem Zurücksetzen der Eingaben prüft die Werkstatt auch offene
+ // Kontakte. Alte Stände hatten für alle Griffe die gleiche Schlagdauer.
+ if(s.w.contact!=null){
+  if(!obj(s.w.contact)||s.w.contact.serie!==undefined)return false
+  s.w.contact.serie=true
+ }
+ // Bei älteren Wechseln fehlen die Anfangsbestände. Sie müssen ihren
+ // bereits gespeicherten Ablauf beenden, ohne die Reserve zu schätzen.
+ if(s.w.reload!=null){
+  const r=s.w.reload
+  if(!obj(r)||r.altPlan!==undefined||r.initialReserve!==undefined||r.zugang!==undefined)return false
+  r.altPlan=true
+ }
+ if(s.w.mods!==undefined){
+  const mods=migrateMods(s.w.mods)
+  if(!mods)return false
+  s.w.mods=mods
+ }
+ if(s.waffenstand===2)return zweiteAusgabe(s)
+ return s.waffenstand===undefined&&ersteAusgabe(s)
+}
+function trommel(kammern,index,mag){
+ return Array.isArray(kammern)&&kammern.length===6&&zahl(index,5)&&
+  kammern.every(v=>['live','empty','spent'].includes(v))&&
+  kammern.filter(k=>k==='live').length===mag&&(!mag||kammern[index]==='live')
+}
 export function pruefeWaffe(g,s,platz=-1){
- if(!basis(g)||!zahl(g.left,GUNS[g.id].cap)||!bool(g.leftLoaded)||
-    !zahl(g.leftSpent,g.id==='revolver'?6:0)||!g.leftLoaded&&(g.left||g.leftSpent)||
+ if(!basis(g)||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
+    !zahl(g.leftSpent,g.id==='revolver'?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
+ if(g.id==='sechser'){
+  if(!trommel(g.chambers,g.chamber,g.mag)||g.chambers.filter(k=>k==='spent').length!==g.spent)return false
+ }else if(g.chambers!==undefined||g.chamber!==undefined)return false
+ if(g.altReserve!==undefined&&(g.id!=='bow'||!zahl(g.altReserve,2048)||g.altReserve<=maxReserve(g.id)))return false
+ if(g.reserve>(g.altReserve??maxReserve(g.id)))return false
+ if(g.spent&&(!['revolver','double','gl','flare','sechser'].includes(g.id)||g.mag+g.spent>capacity(g)))return false
  if(g.id==='dual')return platz===-1&&!s.op&&g.mag===0&&g.reserve===0&&g.leftLoaded&&
   !g.akimbo&&Object.entries(config({id:'dual'})).every(([k,v])=>g[k]===v)
  const c=config(g),v=variantFor(s.w,g)
- if(!validConfig(g,v,c)||!Object.keys(c).every(k=>g[k]===c[k])||!canPair(g.id)&&
+ if(!validConfig(g,v,c)||!Object.keys(c).every(k=>g[k]===c[k])||setConfig({...g},c).alt!==g.alt||!canPair(g.id)&&
     (g.left||g.leftLoaded||g.leftFireAt||g.leftSpent)||g.id==='revolver'&&g.leftSpent+g.left>6)return false
  if(g.altPlatz!==undefined&&(!s.altbestand||!frueher(g.id)||![1,2].includes(g.altPlatz)||platz!==-2&&g.altPlatz!==platz))return false
  return platz<0||fitsSlot(g.id,platz)||g.altPlatz===platz
@@ -73,11 +165,48 @@ export function pruefeMontage(s){
    (s.logeLeer!==true||s.op||s.items.dual!==null))return false
  if(r?.hands!==undefined&&(!g.akimbo||!Array.isArray(r.hands)||!r.hands.length||
     new Set(r.hands).size!==r.hands.length||!r.hands.every(h=>h==='R'||h==='L')))return false
+ if(r&&(!obj(r)||r.id!==g.id))return false
+ if(r?.altPlan!==undefined){
+  if(r.altPlan!==true||neu.includes(g.id)||g.magazine!=='standard'||g.extra!=='none'||
+     g.support!=='none'||g.grip==='rubber'||r.initialReserve!==undefined||r.zugang!==undefined)return false
+ }else if(r&&g.id!=='sechser'&&!pruefeWechsel(w,g,s.t))return false
+ if(r?.id==='sechser'){
+  if(g.id!=='sechser'||!trommel(r.chambers,r.chamber,r.initial)||!zahl(r.initialReserve,maxReserve(g.id))||
+    !r.initialReserve||r.initial===6||!zeit(r.start,s.t)||r.closing!==false||r.empty!==!r.initial||
+    r.initialLeft!==0||r.fast!==undefined)return false
+  const basis={id:g.id,mag:r.initial,chamber:r.chamber,chambers:r.chambers,reserve:r.initialReserve}
+  const plan=drumReload(basis,r.start),stand=[...r.chambers]
+  if(!reihe(r.marks,plan.marks)||!reihe(r.order,plan.order)||plan.duration!==r.duration||
+     !zahl(r.at,plan.marks.length-1))return false
+  let mag=r.initial,kammer=r.chamber
+  for(const [index,[offset,aktion,,j]] of plan.marks.entries()){
+   if(index>=r.at){
+    if(s.t>r.start+offset+1/120+1e-7)return false
+    break
+   }
+   if(r.start+offset>s.t+1e-7)return false
+   if(aktion==='eject')for(let k=0;k<6;k++)if(stand[k]==='spent')stand[k]='empty'
+   if(aktion==='shell'){
+    if(!mag)kammer=j
+    stand[j]='live';mag++
+   }
+  }
+  if(g.mag!==mag||g.chamber!==kammer||!reihe(g.chambers,stand)||!zahl(r.bonus??0,maxReserve(g.id)+6)||g.reserve!==r.initialReserve+r.initial-mag+(r.bonus??0))return false
+ }
  if(a==null)return true
  const v=variantFor(w,g)
  if(!obj(a)||a.id!==g.id||w.reload||w.outgoing||w.mode||!zeit(a.start,s.t)||
     !bool(a.loadLeft)||!bool(a.locked)||!validConfig(g,v,a.before)||!validConfig(g,v,a.after)||
-    !Object.entries(a.after).every(([k,val])=>g[k]===val))return false
- const d=a.loadLeft?(g.id==='revolver'?1.18:.84):a.before.akimbo!==a.after.akimbo?.49:.425
- return a.duration===d&&s.t<=a.start+d+.01&&(!a.loadLeft||g.akimbo&&g.leftLoaded===a.locked)
+    !zahl(a.bonus??0,maxReserve(g.id))||!bool(a.wasLoaded)||a.loadLeft!==(a.after.akimbo&&!a.wasLoaded))return false
+ const original={...g,...a.before,mag:a.initial,left:a.initialLeft,reserve:a.initialReserve,leftLoaded:a.wasLoaded}
+ if(!zahl(a.initial,capacity(original,v))||!zahl(a.initialLeft,capacity(original,v))||
+    !a.wasLoaded&&a.initialLeft||!zahl(a.initialReserve,g.id==='bow'?2048:maxReserve(g.id)))return false
+ const d=installDuration(g.id,a.before,a.after,a.loadLeft),zeitpunkt=a.start+.69*d
+ if(a.duration!==d||s.t>a.start+d+1/120||a.locked&&s.t+1e-7<zeitpunkt||
+    !a.locked&&s.t>zeitpunkt+1/120+1e-7)return false
+ const plan=planGun(original,v,a.after)
+ if(!plan.ok)return false
+ const erwartet=a.locked?plan.gun:original
+ return gleich(config(erwartet),g)&&g.mag===erwartet.mag&&g.left===erwartet.left&&
+  g.leftLoaded===erwartet.leftLoaded&&g.reserve===erwartet.reserve+(a.bonus??0)
 }

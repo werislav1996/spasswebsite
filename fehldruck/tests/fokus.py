@@ -32,7 +32,7 @@ class Site(Handler):
 
 MATRIX = """async()=>{
  const {createFX}=await import('./fx.js'),{newGame,step}=await import('./mission.js')
- const {injure,shot}=await import('./combat.js'),{eyes}=await import('./space.js')
+ const {injure,shot,fly}=await import('./combat.js'),{eyes}=await import('./space.js')
  const scene=new THREE.Scene(),fx=createFX(scene),active=q=>q.life>0
  const check=(yes,msg)=>{if(!yes)throw Error(msg)}
  const inks=()=>fx.inkDrops.filter(active)
@@ -61,6 +61,10 @@ MATRIX = """async()=>{
       fx.update(s,.012,options)
      }
     }else injure(s,q,which==='wound'?15:800,pos,['arm','leg'].includes(which)?'revolver':'pistol',emit,player)
+    if(which==='pump'&&slow){
+     check(s.projectiles.length===1&&q.hp===85,'Sofortschaden durch Schrot')
+     for(let i=0;i<8;i++)fly(s,0,emit,1/120)
+    }
     fx.update(s,.008,options)
     const id=which+slow+low, count=inks().length
     const signature=JSON.stringify([s.energy,s.stats,q.hp,q.zone,q.sever,q.stain])

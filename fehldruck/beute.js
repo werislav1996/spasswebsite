@@ -1,6 +1,6 @@
 // Die zusätzlichen Fundstücke liegen an tatsächlich begehbaren Arbeitsplätzen.
 // Auch bei einem Tausch bleibt das abgelegte Exemplar mit seinem Ladestand erhalten.
-import {maxReserve,current,pickup,weaponSpec} from './weapons.js'
+import {maxReserve,current,pickup,weaponSpec,drain,nachtrag} from './weapons.js'
 import {targetSlot,slotNumber} from './ausruestung.js'
 import {editions} from './extras.js'
 import {cartAt} from './revier.js'
@@ -12,8 +12,9 @@ export const ausgaben={
  tower:{mp5:[47.45,.91,52.18]},
  depot:{uzi:[10.74,1.018,72.34],gl:[60.84,1.26,80.82]},
  server:{sg550:[10.71,1.26,46.26]},
- port:{akm:[24.35,1.018,72.694],m82:[54,6.39,41.72]},
- sturm:{rocket:[24,1.26,46.32]},
+ vault:{eagle:[38.52,1.018,79.37]},
+ port:{sechser:[22.64,1.26,50.78],akm:[24.35,1.018,72.694],m82:[54,6.39,41.72]},
+ sturm:{rotation:[16.27,1.018,65.23],rocket:[24,1.26,46.32]},
  hotel:{taser:[14.12,.89,7.08]}
 }
 // Beide Koffer im Kühlring und der Werfer am Kai fahren mit dem Wagen.
@@ -66,9 +67,8 @@ export function label(w,g){
 function transfer(s,g,emit,pos){
  const {w}=s,mine=compatible(w,g),n=rounds(w,g)
  if(!n)return 0
- const fromReserve=Math.min(n,g.reserve)
- const fromRight=Math.min(n-fromReserve,g.mag)
- mine.reserve+=n;g.reserve-=fromReserve;g.mag-=fromRight;g.left-=n-fromReserve-fromRight
+ mine.reserve+=drain(g,n)
+ nachtrag(w,mine,n)
  s.reachAt=s.t
  sound(emit,'lootAmmo',pos,g.id)
  emit({type:'salvage',id:mine.id,amount:n})

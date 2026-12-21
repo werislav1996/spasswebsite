@@ -119,6 +119,21 @@ def check(browser,url,width,height):
   g=read()['gun']
   assert g['optic']=='holo' and g['silencer'] and g['laser']=='on' and g['akimbo'] and g['fireMode']=='burst'
   assert read()['shots']==0
+  # Erst das Glas mit zwei getrennten Ankern. Dann derselbe Dialog nach
+  # dem Abnehmen und Wiedereinsetzen mit wiederhergestellter Zoomgruppe.
+  p.keyboard.press('5');wait("v.gun.id==='rifle'");ready();openmenu()
+  bounds()
+  for optic in ['iron','scope','dot','scope']:
+   p.tap('#montage [data-part=optic]')
+   p.tap('#montage [data-value='+optic+']')
+   bounds()
+   assert p.locator('#montage [data-part=zoom]').count()==int(optic=='scope')
+   assert p.locator('#montage .teile button').count()==p.locator('#montage .faden g').count()
+   if optic=='scope':
+    p.tap('#montage [data-part=zoom]');bounds()
+    p.tap('#montage [data-value="1"]')
+  p.tap('#montage [data-action=ok]');ready()
+  assert read()['gun']['zoom']==1 and read()['shots']==0
   stop();return
  p.click('#practice');ready()
  p.click('#dragMouse')

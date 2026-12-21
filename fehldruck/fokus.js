@@ -1,15 +1,21 @@
 // Die Reserve gehört zum Spielstand. Uhr, Eingabepuffer und Anzeige gehören
 // ausschliesslich zum laufenden Versuch und werden nie mitgeladen.
-export const FOKUS=Object.freeze({max:200,cost:100,kill:25,head:50,duration:3,rate:.4,creditTime:.78})
+export const FOKUS=Object.freeze({max:200,cost:100,kill:25,head:50,duration:3,rate:.4,enemy:.4,player:.85,flight:1,aim:1,creditTime:.78})
 const runtime=new WeakMap()
 function clock(s){
  let data=runtime.get(s)
  if(!data){data={left:0,fraction:0,input:null,gain:0,until:0};runtime.set(s,data)}
  return data
 }
+export const focusTick=s=>!!runtime.get(s)?.active
 export const focusLeft=s=>runtime.get(s)?.left||0
-// Zwischen zwei Weltschritten schreitet nur die interpolierte Position fort.
-// Blick und Eingaben bleiben auf der ungebremsten Uhr.
+// Weltobjekte behalten den bisherigen Teilschritt. Martins Position hat
+// in jedem Eingabetakt einen eigenen neuen Wert, auch zwischen Welttakten.
+export const playerBlend=(_s,frac)=>frac
+export function zeitanteile(s,dt,world){
+ const aktiv=focusTick(s)
+ return {world:world?dt:0,move:dt*(aktiv?FOKUS.player:1),flight:dt*(aktiv?FOKUS.flight:1),aim:dt*(aktiv?FOKUS.aim:1)}
+}
 export function worldBlend(s,realFraction){
  const q=runtime.get(s)
  return q?.left?q.fraction+realFraction*FOKUS.rate:realFraction
@@ -33,11 +39,11 @@ export function creditKill(s,head){
  q.until=now+FOKUS.creditTime
 }
 export function resetFocus(s){runtime.delete(s)}
-export function discardInput(s){const q=runtime.get(s);if(q){q.input=null;q.aimTime=0}}
+export function discardInput(s){const q=runtime.get(s);if(q){q.input=null}}
 
 // Maus und Stick drehen in jedem Echtzeittakt. Auch das kurze Antippen
 // zwischen zwei Welttakten muss genau einen Abzugsimpuls ergeben.
-const impulses=['divePlan','pressed','jump','grenade','melee','use','crouch','slot','wheel','order','cancel','alt','cycleFocus','reload','inspect']
+const impulses=['pressed','grenade','melee','use','slot','wheel','order','cancel','alt','cycleFocus','reload','inspect']
 export function worldInput(s,i,dt,emit){
  const q=clock(s)
  if(q.left&&(!focusReady(s)||i.focusEnabled===false))q.left=0
@@ -50,20 +56,19 @@ export function worldInput(s,i,dt,emit){
    emit({type:'focusStart'})
   }
  }
- if(q.left){
+ q.active=q.left>0
+ if(q.active){
   q.fraction+=FOKUS.rate
   q.left-=dt
   if(q.left<1e-8)q.left=0
   if(q.fraction<1-1e-8){
-   q.aimTime=(q.aimTime||0)+dt
    for(const key of impulses)if(i[key]||key==='slot'&&i[key]!==undefined)(q.input??={})[key]=i[key]
    return null
   }
   q.fraction=Math.max(0,q.fraction-1)
  }
- if(!q.input&&!q.aimTime)return i
- const out={...i,aimDt:dt+(q.aimTime||0)}
- q.aimTime=0
+ if(!q.input)return i
+ const out={...i}
  for(const [key,value] of Object.entries(q.input||{}))if(key==='slot'?out.slot===undefined:!out[key])out[key]=value
  q.input=null
  return out

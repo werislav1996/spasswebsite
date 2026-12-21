@@ -61,7 +61,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(!paint&&pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
  if(kind==='steamPipe'&&!paint)vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
- const heavy=['pump','double','rifle','lmg','lever','revolver','grenade','m82'].includes(a.id)||a.id==='bar'&&a.alt
+ const heavy=['pump','double','rotation','eagle','rifle','lmg','lever','revolver','grenade','m82'].includes(a.id)||a.id==='bar'&&a.alt
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
  const furniture=kippt(b)
  const canTip=!furniture||(heavy||a.id==='tip')&&!occupiedSweep(s,b)

@@ -102,6 +102,8 @@ function darstellung(a,{witness,ironSights}){
   barrel(g,steel,28,-281,13,23);lauf(g,6,292,374,13);
   const diopter=a.mechanik=group(g);diopter.name='Trommelvisier';
   box(diopter,coal,0,28,-304,14,39,21);
+  group(diopter,0,57,-303).name='Korn';
+  group(diopter,0,57,22).name='Kimme';
   lochkranz(diopter,57,-303,3,14);box(diopter,red,0,47,-304,4,13,5);
   bevel(diopter,iron,0,36,14,36,24,26,5);lochkranz(diopter,57,22,4,12);
   schlitten(a,25,13,-86,68);
@@ -144,6 +146,7 @@ function lang(a,{witness,ironSights}){
   for(let j=0;j<5;j++)barrel(g,coal,7,-len+12+j*9,18,6);
   for(let j=0;j<15;j++)box(g,steel,0,41,30-j*13,34,6,8);
   const diopter=a.mechanik=group(g);diopter.name='Klappdiopter';
+  group(diopter,0,67,-451).name='Korn';group(diopter,0,67,33).name='Kimme';
   box(diopter,coal,0,34,-451,20,46,23);lochkranz(diopter,67,-451,2,12);
   box(diopter,iron,0,43,26,32,28,24);lochkranz(diopter,67,33,3,13);
   for(const i of signs)box(diopter,white,i*13,67,37,4,6,2);
@@ -170,11 +173,20 @@ function lang(a,{witness,ironSights}){
  schlitten(a,29,7,-73,83);
  Object.assign(a,{front:len,height:7,sight:swiss?67:62,off:[-18,-36,swiss?-332:-288]});
 }
-function schwer(a,{witness,scope}){
+function schwer(a,{witness,scope,ironSights}){
  const g=a.body,rail=a.returning=group(g);rail.name='Rücklauf';
  bevel(g,0x514d44,0,-1,-117,78,90,405,15);
  bevel(g,blau,0,-7,173,71,83,216,14);bevel(g,K,0,-23,286,78,128,36,13);
  bevel(g,iron,0,28,184,61,42,153,7);
+ // Sichtbare Wangenauflage, wenn die hohe Optik abgenommen ist.
+ bevel(g,coal,0,49,192,54,6,112,3);
+ for(let j=0;j<9;j++){
+  const z=148+j*10;
+  box(g,iron,0,53,z,49,2,5);
+  for(const i of signs)box(g,steel,i*25,51,z,3,3,5);
+ }
+ for(const i of signs)box(g,brass,18*i,51,123,4,3,26);
+ box(g,K,0,51,121,27,4,17);box(g,steel,0,54,121,14,1.5,3);
  for(let i=0;i<22;i++)box(g,coal,0,49,66-i*16,43,8,10);
  for(const i of signs){
   box(g,steel,39*i,18,-97,3,4,351);
@@ -200,9 +212,18 @@ function schwer(a,{witness,scope}){
  for(const k of [-842,-928])bevel(rail,coal,0,6,k,81,62,13,11);
  barrel(rail,K,6,-936,18,4);
  schlitten(a,40,5,-57,129);
- for(const z of [31,-149])bevel(g,K,0,60,z,41,25,26,5);
- a.knob=scope(g,101,-57,257);
- for(let i=0;i<4;i++)ring(g,i?iron:brass,0,101,-188-i*8,37,6);
+ const optic=a.scope=group(g);optic.name='Fernrohr';
+ for(const z of [31,-149])bevel(optic,K,0,60,z,41,25,26,5);
+ a.knob=scope(optic,101,-57,257);
+ for(let i=0;i<4;i++)ring(optic,i?iron:brass,0,101,-188-i*8,37,6);
+ const mech=a.mechanik=group(g);mech.name='Klappleiter';
+ bevel(mech,iron,0,57,-28,38,23,12,5);
+ bevel(mech,iron,0,40,-578,20,67,18,4);
+ for(const k of signs){
+  box(mech,steel,15*k,72,-578,4,24,19);
+  screw(mech,20*k,56,-28,4);
+ }
+ ironSights(mech,-28,-578,81);
  magazin(a,witness,5,-126,141,115,.025,0x5b5649);
  schild(a,'M82   /   05',40,3,-141,111,18,'#ffdf9b');
  Object.assign(a,{front:937,height:6,sight:101,off:[-22,-56,-361]});
@@ -218,11 +239,7 @@ function granul(a,{ironSights,stock}){
  const latch=a.release=group(g,0,24,-48);latch.name='Entriegelung';
  rod(latch,iron,[0,0,0],[-44,9,0],7);
  bevel(g,coal,0,45,21,32,34,16,6);ironSights(g,24,-366,76);
- for(const i of signs)box(h,blau,22*i,116,-215,5,93,7);
- for(let j=0;j<5;j++){
-  box(h,steel,0,76+j*19,-215,50,2,6);
-  box(h,j===1?red:white,0,78+j*19,-211,4,3,4);
- }
+ bevel(h,iron,0,82,-218,16,28,17,4);
  a.payload=group(h);a.payload.name='Wurfpatrone';
  barrel(a.payload,brass,0,0,26,69);barrel(a.payload,nickel,0,37,28,6);barrel(a.payload,rot,0,-44,23,23);
  barrel(a.payload,K,0,41,9,2);
@@ -231,7 +248,7 @@ function granul(a,{ironSights,stock}){
  schild(a,'SATZ   /   40',34.5,3,-44,88,16);
  Object.assign(a,{front:440,height:7,sight:76,off:[-24,-43,-286]});
 }
-function rohr(a){
+function rohr(a,{ironSights}){
  const g=a.body;
  barrel(g,lack,25,-82,62,943);
  for(const z of [-548,-512,-408,-171,44,134,267,389]){
@@ -249,8 +266,10 @@ function rohr(a){
  bevel(g,coal,0,99,-44,75,13,67,5);
  for(const i of signs)box(g,blau,39*i,133,-36,8,67,34);
  box(g,coal,0,168,-36,84,9,37);box(g,steel,0,170,-38,86,4,42);
- ring(g,gelb,0,134,-52,17,1);box(g,white,0,134,-52,3,3,4);
- for(const i of signs)box(g,white,24*i,134,-52,12,2,2);
+ const notch=a.mechanik=group(g);notch.name='Sichtfenster';
+ ironSights(notch,-36,-427,134);
+ bevel(notch,iron,0,108,-427,14,37,19,4);
+ bevel(notch,iron,0,111,-36,32,20,19,4);
  const cartridge=a.payload=group(g);cartridge.name='Ladekörper';
  barrel(cartridge,haut,0,0,49,243);barrel(cartridge,gelb,0,90,52,22);barrel(cartridge,iron,0,-108,52,22);
  barrel(cartridge,K,0,125,48,13);oval(cartridge,blau,0,0,-118,36,36,44);

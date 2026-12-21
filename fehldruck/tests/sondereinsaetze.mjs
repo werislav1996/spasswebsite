@@ -15,12 +15,14 @@ import {stand,path,point,dist,eyes,face,angle,clear,clamp} from '../space.js'
 import {current,GUNS} from '../weapons.js'
 import {sperre} from '../montage.js'
 import {assignmentPoint} from '../assignments.js'
+import {requirements} from '../bilanz.js'
 import {focusLeft} from '../fokus.js'
 import {save,load,restore} from '../save.js'
 
 // --fokus lädt den echten Kabinenstand für beide vollständigen Fahrten.
 const missed=process.argv.includes('--verpasst'),late=missed||process.argv.includes('--spaet')
 const through=process.argv.includes('--durchbruch'),fluegel=process.argv.includes('--fluegel')
+const mehrfach=process.argv.includes('--sechser')
 const glassRoute=process.argv.includes('--glas')
 const focused=process.argv.includes('--fokus'),peace=process.argv.includes('--friedlich')
 const liftwaffen=process.argv.includes('--lift-waffen')
@@ -168,8 +170,11 @@ function pruefeLiftwaffen(eingaben){
   assert.equal(start.stage,2)
   assert.equal(current(start.w).id,'mp')
   const knopf=point(assignmentPoint(start,'lift'))
-  const schritt=i=>step(start,i||{},dt)
-  schritt({slot:2,dx:angle(Math.PI-p.yaw),dy:.1-p.pitch})
+  const treffer=[]
+  const schritt=i=>step(start,i||{},dt,e=>{if(e.type==='boom')treffer.push(e.pos)})
+  // Waagrecht in die leere Halle. Der frühere Aufwärtswinkel von 0,1 rad
+  // traf mit der Rakete die Geschossdecke direkt unter der Schildwache.
+  schritt({slot:2,dx:angle(Math.PI-p.yaw),dy:-p.pitch})
   const g=current(start.w),vorher=start.stats.shots
   assert.equal(g.id,id)
   assert.equal(g.mag,GUNS[id].cap)
@@ -182,6 +187,12 @@ function pruefeLiftwaffen(eingaben){
   assert.equal(start.stats.shots-vorher,GUNS[id].cap)
   for(let k=0;k<280;k++)schritt()
   assert.equal(p.hp+p.armor,lp,id+' freies Schussfeld vor der Kabine')
+  if(id==='gl'||id==='rocket'){
+   assert.equal(treffer.length,1,id+' genau ein Einschlag')
+   assert(treffer[0].y<9&&treffer[0].z>20,id+' Schussfeld frei von der Liftwache')
+  }
+  const schild=liftwache(start).find(e=>e.posten==='tower/Liftschild')
+  assert.deepEqual([schild.x,schild.y,schild.z,schild.hp],[29,10,14,118],id+' Schild vor der Fahrt')
   schritt({dx:angle(face(p,knopf)-p.yaw),dy:Math.atan2(knopf.y-eyes(p).y,dist(p,knopf))-p.pitch})
   assert.equal(focus(start)?.key,'lift')
   schritt({use:true})
@@ -267,6 +278,16 @@ function aussteigen(s,art,seite){
 
 function run(id,reverse=false){
  let s=newGame(false,id)
+ let abgaenge=0
+ if(mehrfach){
+  assert.equal(id,'port')
+  assert(setKit('sechser','mp',false,'pistol'))
+  s=fresh(id,false,['spar','geist'])
+  assert.equal(s.w.slots[1].id,'sechser')
+  assert(s.rules.includes('spar')&&s.rules.includes('geist'))
+  assert(s.w.slots[1].reserve<6)
+  assert(requirements(s).find(job=>job.id==='geist').pass)
+ }
  const frames=[],cuts=[]
  let activations=0,lastEnd=-1
  if(peace)s.rules=['friedlich']
@@ -285,6 +306,7 @@ function run(id,reverse=false){
  let tick=0,shots=0,lastEnemy=null,react=0
  const emit=e=>{
   if(e.type==='focusStart')activations++
+  if(e.type==='shot'&&e.id==='sechser')abgaenge++
   drive.event(s,e)
   if(e.type==='hostile'&&!e.warning){
    shots++
@@ -358,6 +380,10 @@ function run(id,reverse=false){
   }
   if(!s.w.reload&&g.mag<(aim?1:5)&&g.reserve)i.reload=true
   if(!g.mag&&!g.reserve)i.slot=0
+  if(mehrfach&&g.id==='sechser'){
+   if(!aim||dist(a,aim)<8||dist(a,aim)>24||abgaenge){delete i.fire;delete i.pressed}
+   if(abgaenge||aim&&dist(a,aim)<8)i.slot=2
+  }
   if(dest){
    const ang=face(p,dest)-p.yaw-i.dx
    i.z=Math.cos(ang);i.x=Math.sin(ang)
@@ -574,6 +600,12 @@ function run(id,reverse=false){
   }
  }
  if(id==='tower')assert.deepEqual(checks,[1,2,3,4])
+ if(mehrfach){
+  assert(abgaenge>0&&s.flags.crane)
+  const wertung=requirements(s).find(job=>job.id==='geist')
+  assert.equal(wertung.pass,!s.stats.detections&&!s.stats.alarms)
+  console.log('Sechserdruck ·',abgaenge,'Schuss · Kran und Hafen abgeschlossen · Geist',wertung.pass)
+ }
  if(peace)assert.equal(s.stats.kills,0)
  if(focused&&id==='tower'){
   assert.equal(activations,peace?2:3)
@@ -589,7 +621,7 @@ function run(id,reverse=false){
  measure(s,id+(reverse?' rückwärts':' direkt'))
  console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',difficulty,restricted?'Sichtprofil':unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s',s.stats.kills+' Gegner',drive.report(s),s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
 }
-if(liftwaffen){
+if(liftwaffen||mehrfach){
  const speicher=new Map()
  globalThis.localStorage={getItem:key=>speicher.get(key)??null,setItem:(key,v)=>speicher.set(key,v)}
  assert(prefer(difficulty))

@@ -1,7 +1,8 @@
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
 // einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
 import {config,setConfig,groups,validConfig} from './ausruestung.js'
-import {makeGun,profilwert} from './weapons.js'
+import {makeGun,profilwert,applyDefault} from './weapons.js'
+import {schussbild} from './streuung.js'
 import {benchModel} from './arms.js'
 import {plateLight} from './arms-mesh.js'
 import {GUNS,VARIANTS,weaponSpec,variantFor,loads,takesLoad,cartridge,usesMagazine} from './weapons.js'
@@ -30,11 +31,6 @@ const html=`
   <div class="benchForm">
    <label>Modell<select id="benchGun"></select></label>
    <p id="benchAction"></p>
-   <label>Griff<select id="benchGrip">
-     <option value="factory">Werksgriff</option>
-     <option value="rush">Sportgriff</option>
-     <option value="weight">Ausgleichsgewicht</option>
-   </select></label>
    <label>Umbau<select id="benchVariant"></select></label>
    <label>Ladung<select id="benchLoad"></select></label>
    <div id="benchParts"></div>
@@ -48,15 +44,20 @@ const stat=(name,format,before,after)=>{
  const changed=format(before)!==format(after)
  return '<div><dt>'+name+'</dt><dd>'+(changed?'<del>'+format(before)+'</del> ':'')+format(after)+'</dd></div>'
 }
-function printStats(id,spec){
+function printStats(id,spec,g){
+ const radius=(gun,werte)=>{
+  const probe={t:10,p:{yaw:0,pitch:0,speed:0,ground:true},w:{slots:[gun],slot:0,aim:0,last:-10}}
+  return Math.tan(schussbild(probe,gun,werte).kreis.radius)*1200
+ }
  const melee=id==='bar'||id==='baton',base=GUNS[id]
  const value=n=>String(round(n)).replace('.',',')
  const damage=n=>base.pellets===1?value(n):base.pellets+' × '+value(n)
  const action=id==='flare'?stat('Leuchtzeit',n=>value(n)+' s',7.25,7.25):stat('Schaden',damage,base.damage,spec.damage)
  return action+
+  (id==='bar'?'':stat('Kapazität',value,base.cap,spec.cap))+
   stat('Reichweite',n=>value(n)+' m',base.range,spec.range)+
   (melee?'':stat('Rückstoss',n=>value(n)+'°',base.kick,spec.kick)+
-   stat('Streuung',n=>value(n*1000)+' mrad',base.spread,spec.spread))+
+   stat('90 % · Hüfte, 12 m',n=>value(n)+' cm',radius(makeGun(id),base),radius(g,spec)))+
   (melee||id==='dual'?'':stat('Anschlag',n=>Math.round(n*1000)+' ms',base.ads,spec.ads))+
   stat('Takt',n=>Math.round(n*1000)+' ms',base.rate,spec.rate)
 }
@@ -147,7 +148,7 @@ export function attachBench(onclose){
  box.id='bench';box.setAttribute('aria-labelledby','benchTitle');box.innerHTML=html
  document.body.append(box)
  const el=name=>box.querySelector('#bench'+name)
- const gun=el('Gun'),grip=el('Grip'),variant=el('Variant'),load=el('Load'),status=el('Saved')
+ const gun=el('Gun'),variant=el('Variant'),load=el('Load'),status=el('Saved')
  const table=turntable(el('Canvas'),el('Zoom'),el('Home'),el('Angle'))
  for(const id of ids)gun.add(new Option(GUNS[id].name,id))
  let mods={}
@@ -155,12 +156,13 @@ export function attachBench(onclose){
   const id=gun.value,g=makeGun(id),p=mods[id]||{},global=preferred().variant
   const w={mods,variant:global,load:book.load}
   const active=variantFor(w,g)
-  if(p.config)setConfig(g,validConfig(g,active,p.config)?p.config:{...p.config,silencer:false})
+  applyDefault(w,g)
   const spec=weaponSpec(w,g)
   el('Parts').replaceChildren()
   for(const row of groups(g,active)){
    const lab=document.createElement('label'),sel=document.createElement('select')
    lab.textContent=row.label;sel.dataset.part=row.key
+   if(row.key==='grip')sel.id='benchGrip'
    for(const o of row.options){
     const option=new Option(o.label+(o.disabled?' · '+o.disabled:''),String(o.value))
     option.disabled=!!o.disabled;sel.add(option)
@@ -171,13 +173,13 @@ export function attachBench(onclose){
     if(!value)return
     const c={...config(g),[row.key]:value.value}
     if(!validConfig(g,active,c))return
+    if(id==='pistol'&&row.key==='grip'&&mods.dual)delete mods.dual.grip
     ;(mods[id]??={}).config=c
     store()
     el('Parts').querySelector('[data-part='+row.key+']')?.focus({preventScroll:true})
    }
   }
   const griff=profilwert(w,g,'grip')
-  grip.value=griff||'factory'
   variant.replaceChildren()
   const inherited=VARIANTS[global]?.id===id?VARIANTS[global].name:'Serie'
   variant.add(new Option('Vorgabe · '+inherited,'auto'))
@@ -199,24 +201,25 @@ export function attachBench(onclose){
   const close=id==='bar'||id==='baton'
   const gripHelp=griff==='weight'?(close?'Mehr Schaden, kürzere Reichweite.':'Ruhigerer Lauf, langsamer im Anschlag.'):
    griff==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
-  el('Note').textContent=[gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?loads[cartridge(w,g)][1]:''].filter(Boolean).join(' ')
+  el('Note').textContent=[griff==='rubber'?'Gedämpfter Rücklauf, etwas langsamer im Anschlag.':gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?loads[cartridge(w,g)][1]:''].filter(Boolean).join(' ')
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
   el('Action').textContent=GUNS[id].hint
   el('Handling').textContent=usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
    ({flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
-    baton:'Vier Zellen. Die Kontrollleuchten zeigen die Restladung.',
-    air:'Fünf Stösse pro Flasche. Der Zeiger zeigt den Restdruck.',
+    baton:spec.cap+' Zellen. Die Kontrollleuchten zeigen die Restladung.',
+    air:spec.cap+' Stösse pro Flasche. Der Zeiger zeigt den Restdruck.',
     bar:'Der schwere Schlag reicht weiter und braucht mehr Zeit zum Ausholen.',
     bow:'Nach jedem Schuss spannt die Stützhand die Sehne.',
-    paint:'Sechs Farbkapseln sitzen im ausschwenkbaren Kapselrad.',
+    paint:spec.cap+' Farbkapseln sitzen im ausschwenkbaren Kapselrad.',
     nail:'Ein verstärkter Schuss verbraucht zwei Nägel.',
     pump:'Du kannst das Befüllen mit einem Schuss unterbrechen.',
     lever:'Beim Laden kannst du nach der ersten Patrone wieder schiessen.',
     revolver:'Sechs Kammern. Der Auswerferstern hebt die leeren Hülsen aus der Trommel.',
     double:'Zwei Patronen. Bei nur einer Ladung feuert auch im Doppelmodus ein einzelner Lauf.',
     gl:'Beim Aufklappen wird die leere Hülse ausgeworfen.',rocket:'Schulterwerfer mit eigener Reserve.',taser:'Eine Kartusche verschiesst zwei Kontakte.',
-    lmg:'Der Gurt führt 60 Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]
-  el('Stats').innerHTML=printStats(id,spec)
+    sechser:'Sechs Kammern. Jede Ladung rastet einzeln ein. Schiessen unterbricht den Wechsel.',
+    lmg:'Der Gurt führt '+spec.cap+' Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]
+  el('Stats').innerHTML=printStats(id,spec,g)
   el('Reset').disabled=!mods[id]&&!(id==='pistol'&&mods.dual)
   table.show(id,{...p,grip:griff,variant:active||''},fresh,g)
  }
@@ -225,12 +228,16 @@ export function attachBench(onclose){
   status.textContent=ok?'Gespeichert':'Nur für diese Sitzung'
   refresh()
  }
- for(const [select,key] of [[variant,'variant'],[grip,'grip'],[load,'load']])select.onchange=()=>{
+ for(const [select,key] of [[variant,'variant'],[load,'load']])select.onchange=()=>{
   const id=gun.value,p=(mods[id]??={})
   if(key==='variant'&&select.value!=='auto'&&select.value&&!freigegeben(select.value)){refresh();return}
   if(id==='pistol'&&mods.dual&&key!=='variant')delete mods.dual[key]
   if(select.value==='auto'||select.value==='factory')delete p[key];else p[key]=select.value
-  if(p.config&&!validConfig({id},variantFor({mods,variant:preferred().variant},{id}),p.config))p.config.silencer=false
+  if(p.config){
+   const v=variantFor({mods,variant:preferred().variant},{id})
+   if(id==='rifle'&&v!=='prisma')p.config.extra='none'
+   if(!validConfig({id},v,p.config))p.config.silencer=false
+  }
   if(!Object.keys(p).length)delete mods[id]
   store()
  }

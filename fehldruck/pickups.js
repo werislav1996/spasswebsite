@@ -29,7 +29,7 @@ function loge(g){
   }
 }
 function koffer(tray,id,paar){
-  const klein=['pistol','compact','revolver','taser','flare','paint','nail','air','baton','uzi'].includes(id);
+  const klein=['pistol','compact','revolver','eagle','taser','flare','paint','nail','air','baton','uzi'].includes(id);
   const w=klein?(paar?778:646):id==='m82'?1370:id==='mp'||id==='mp5'?976:1164;
   const d=id==='bow'?746:paar?(['mp','mp5','uzi'].includes(id)?742:562):id==='shield'?502:432;
   box(tray,K,0,17,0,w,34,d);

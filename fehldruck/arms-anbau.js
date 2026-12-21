@@ -1,0 +1,226 @@
+// Beschläge montierter Exemplare. Das Grundmodell und seine Varianten
+// teilen die Aufnahme. Die zweite Hand besitzt eigene bewegliche Teile.
+import {PI,K,coal,iron,steel,nickel,white,brass,red,leather,group,box,barrel,bevel,ring,oval,rod,cyl,screw,legend} from './arms-mesh.js';
+import {drum} from './arms-arsenal.js';
+import {groups,capacity} from './ausruestung.js';
+const seiten=[-1,1],mint=0x77d6c7,rot=0xdf4032,gummi=0x323a3d;
+function teil(parent,name,...point){const g=group(parent,...point);g.name=name;return g;}
+// Tiefe, Krümmung, Breite und Wandstärke der längeren Magazine.
+// Der obere Anfang der Kurve bleibt am bisherigen Magazinschacht.
+const form={
+ mp:[227,.107,52,17],mp5:[231,.505,43,17],uzi:[225,-.073,37,17],
+ carbine:[204,.36,58,18],sg550:[215,.35,60,18],akm:[249,.851,67,18],
+ m82:[212,.023,112,24],rifle:[128,.014,69,18],rivet:[159,0,82,19],rotation:[153,.041,73,21]
+};
+function lang(g,a,n,witness){
+ const {id,side}=a,pistole=!form[id];
+ const [h,arc,d,w]=form[id]||[id==='eagle'?144:id==='compact'?128:149,0,id==='eagle'?46:39,id==='eagle'?16:14];
+ const top=pistole?id==='eagle'?96:91:0;
+ const z=t=>arc?-(1-Math.cos(t*arc))*h/arc:0;
+ const y=t=>top-(arc?Math.sin(t*arc)*h/arc:t*h);
+ for(let j=0;j<8;j++){
+  const t=(j+.5)/8;
+  box(g,id==='eagle'?steel:iron,0,y(t),z(t),w*2,h/8+3,d,t*arc);
+  for(const k of seiten)for(const v of [-.37,.37])box(g,coal,k*w,y(t),z(t)+v*d,3,h/8+3,3.5,t*arc);
+ }
+ box(g,coal,0,y(1),z(1),w*2+9,14,d+9,arc);
+ box(g,id==='rotation'?rot:mint,0,y(1)+8,z(1),w*2+6,6,d+6,arc);
+ const lippe=teil(g,'Zubringerpatrone',0,top+5,0);
+ barrel(lippe,id==='rotation'?rot:brass,0,0,6,d-9);barrel(lippe,nickel,0,d/2-3,6.8,4);
+ oval(lippe,rot,0,0,-d/2+6,6,6,11);
+ const slot=group(g,0,y(.5),z(.5));slot.rotation.x=arc*.5;
+ witness(slot,n,-side*(w+1.4),h*.375,0,h*.75,Math.min(21,d*.51),id==='rivet');
+ for(const k of seiten){
+  const plate=group(g,(w+1.1)*k,y(.92),z(.92));plate.rotation.x=arc*.92;
+  box(plate,K,0,0,0,3,14,d-8);
+  legend(plate,String(n),k*1.7,0,0,Math.min(d-12,27),11,k*PI/2);
+ }
+ return [-side*(w+2),pistole?y(1):y(.62),z(.62)];
+}
+function magazine(a,witness,types){
+ if(!a.mag)return;
+ const base=a.mag;
+ const g=a.mag=group(a.body,...a.magHome);
+ g.add(base);base.position.set(0,0,0);base.name='Magazin · standard';base.userData.magazine='standard';
+ a.holds={standard:a.magHold};
+ if(a.id==='rotation')drum(base,capacity({id:a.id}));
+ for(const k of types)if(k!=='standard'){
+  const part=teil(g,'Magazin · '+k);part.userData.magazine=k;
+  const n=capacity({id:a.id,magazine:k});
+  if(a.id==='rotation'&&k==='long'){
+   drum(part,n);a.holds[k]=[-76,-124,11];
+  }else a.holds[k]=lang(part,a,n,witness);
+  part.visible=false;
+ }
+}
+const schiene={mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
+ akm:[-30,-303],rotation:[-42,-343],rivet:[-31,-285]};
+const ende={m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
+function stuetze(a,k){
+ const {id,body}=a,[y,z]=schiene[id]||[-36,-322];
+ if(k==='vertical'||k==='angled'){
+  const f=teil(body,k==='vertical'?'Vordergriff':'Handstopp',0,y,z),flach=k==='angled';
+  bevel(f,coal,0,-1,0,43,19,flach?119:62,5);
+  const h=teil(f,'Stützhand',0,-7,flach?-33:0);h.rotation.x=flach?-.92:-.09;
+  const len=flach?81:97;
+  bevel(h,iron,0,-len*.51,0,33,len,43,7);
+  for(let j=1;j<=6;j++)bevel(h,j===1?mint:coal,0,-12-j*10,0,39,5,47,6);
+  bevel(h,coal,0,-len,0,46,11,54,5);
+  for(const i of seiten)screw(f,i*22,-3,11,4);
+  if(flach)rod(f,steel,[0,-8,49],[0,-56,28],6);
+  a.hands[k]=h;return f;
+ }
+ if(k==='bipod'){
+  const pos=teil(body,'Zweibein');
+  if(a.bipod){for(const foot of a.bipod)pos.add(foot);return pos;}
+  a.bipod=[];
+  for(const i of seiten){
+   const f=teil(pos,'Stützfuss',26*i,-17,id==='rifle'?-379:-412);
+   rod(f,coal,[0,0,0],[6*i,0,-159],8);rod(f,steel,[6*i,0,-120],[8*i,0,-221],5);
+   box(f,coal,8*i,0,-220,23,16,24);screw(f,8*i,0,-3,7);a.bipod.push(f);
+  }
+  return pos;
+ }
+ const p=teil(body,k==='pad'?'Schulterpolster':k==='light'?'Leichtschaft':'Schaftauflage',0,-32,ende[id]||238);
+ if(k==='pad'){
+  if(id==='rocket'){
+   bevel(p,gummi,0,-30,-75,105,21,143,10);
+   for(let j=0;j<9;j++)box(p,j===1?mint:iron,0,-43,-13-j*16,97,6,10);
+  }else{
+   bevel(p,gummi,0,-6,7,70,126,32,12);
+   for(let j=0;j<10;j++)box(p,j===2?mint:coal,0,44-j*11,24,60,6,7);
+   bevel(p,leather,0,54,-65,63,21,142,8);
+  }
+ }else if(k==='light'){
+  // Die zwei Streben ersetzen den Holzschaft bis zur hinteren Kappe.
+  bevel(p,coal,0,14,-201,62,47,51,8);
+  bevel(p,gummi,0,0,-4,68,89,24,8);
+  bevel(p,iron,0,27,-71,49,11,105,4);
+  for(const j of [-26,-8,10,28])box(p,iron,0,j,9,56,7,5);
+  for(const i of seiten){
+   rod(p,iron,[i*29,4,-178],[i*29,23,-10],8);
+   rod(p,steel,[i*29,4,-178],[i*29,-32,-10],6);
+   box(p,mint,i*30,-7,-5,7,81,16);
+  }
+ }else{
+  bevel(p,gummi,0,48,-87,65,32,153,9);
+  for(const i of seiten){
+   box(p,leather,i*29,28,-97,10,28,98);
+   for(const j of [-124,-63])screw(p,34*i,25,j,6);
+  }
+  bevel(p,iron,0,-44,-52,68,21,104,5);
+ }
+ return p;
+}
+function ausbau(a,k){
+ const {id,body}=a;
+ if(k==='fine'){
+  const p=teil(a.scope,'Feinabsehen',0,75,-97);ring(p,mint,0,0,0,36,3);ring(p,mint,0,0,8,36,2);
+  return p;
+ }
+ if(k==='guard'||k==='window'){
+  const p=teil(a.guard,k==='guard'?'Schildgriff':'Fensterrahmen');
+  if(k==='guard'){
+   bevel(p,iron,30,-26,47,62,156,36,9);
+   for(let j=0;j<10;j++)cyl(p,j===2?mint:coal,30,20-j*11,86,18,9);
+  }else for(const i of seiten){
+   box(p,mint,i*166,123,20,4,109,6);
+   box(p,steel,0,122+i*55,21,341,4,5);
+  }
+  return p;
+ }
+ if(k==='lever'){
+  const p=teil(a.loop,'Leichthebel');rod(p,mint,[0,-104,67],[0,-100,111],10);
+  for(let j=0;j<6;j++)barrel(p,iron,-102,73+j*7,11,3);
+  return p;
+ }
+ if(k==='speedloader'){
+  const p=teil(body,'Schnellladerhalter',-26,-48,-69);
+  bevel(p,leather,0,0,0,16,31,59,5);box(p,brass,-8,2,0,5,11,39);
+  for(const z of [-19,19])screw(p,-10,0,z);
+  a.quick=teil(a.loader,'Griff Schnelllader');barrel(a.quick,mint,0,15,22,13);
+  for(let j=0;j<4;j++)barrel(a.quick,coal,0,19+j*5,15,3);
+  return p;
+ }
+ const bow=id==='bow',small=id==='taser',double=id==='double';
+ const p=teil(body,bow?'Köcher':'Reservehalter',...(bow?[-53,-44,-275]:double?[-36,-21,145]:small?[-42,1,-74]:[-46,-6,-56]));
+ const n=bow?3:double?2:1;
+ a.rack=[];
+ for(let j=0;j<n;j++){
+  const round=teil(p,'Reserve '+(j+1),0,0,0);a.rack.push(round);
+  if(bow){
+   round.position.y=j*14;barrel(round,nickel,0,0,4,350);oval(round,iron,0,-174,6,6,16);
+   for(let i=0;i<2;i++)box(round,red,0,i?4:-4,148,5,9,36);
+   for(const z of [-78,86])box(p,coal,12,9,z,48,61,14);
+  }else if(small){
+   bevel(round,coal,0,0,0,23,47,49,5);box(round,0xffc933,0,0,11,26,38,19);
+   bevel(p,iron,9,-16,2,32,15,60,4);
+  }else{
+   round.position.z=j*34;round.rotation.x=PI/2;
+   barrel(round,red,0,0,12,66);barrel(round,brass,0,34,13,11);barrel(round,white,0,-21,12.5,7);
+   cyl(p,coal,0,-10,j*34,15,21);
+   box(p,leather,10,-13,j*34,28,26,29);
+  }
+ }
+ return p;
+}
+export function beschlaege(a,witness){
+ const {id,body}=a,choices=groups({id},id==='rifle'?'prisma':null);
+ const liste=key=>choices.find(g=>g.key===key)?.options.map(o=>o.value)||[];
+ magazine(a,witness,liste('magazine'));
+ a.hands={};a.supports={};a.extras={};
+ for(const k of liste('support'))if(k!=='none')a.supports[k]=stuetze(a,k);
+ for(const k of liste('extra'))if(k!=='none')a.extras[k]=ausbau(a,k);
+ if(liste('grip').includes('rubber')){
+  const p=a.rubber=teil(body,'Gummigriff');
+  for(const i of seiten){
+   bevel(p,gummi,23*i,-65,10,9,81,51,4);
+   for(let j=0;j<8;j++)box(p,j===6?mint:iron,28*i,-36-j*9,7+j,3,4,40,-.24);
+  }
+  bevel(p,coal,0,-102,19,55,12,55,5);
+ }
+ if(id==='pump'||id==='lever'){
+  const p=a.tubeEnd=teil(body,'Rohrverlängerung');
+  const y=id==='pump'?-28:-15,z=id==='pump'?-540:-597;
+  barrel(p,iron,y,z,16,77);
+  for(let i=0;i<4;i++)barrel(p,i===2?mint:coal,y,z-34+i*9,17,5);
+ }
+}
+export function ausstatten(a,g,w){
+ const {id,support='none',extra='none',magazine='standard'}=g;
+ if(a.holds)a.magHold=a.holds[magazine]||a.holds.standard;
+ if(a.rubber)a.rubber.visible=g.grip==='rubber';
+ if(a.holzschaft)a.holzschaft.visible=support!=='light';
+ if(a.tubeEnd)a.tubeEnd.visible=magazine==='long';
+ if(a.quick)a.quick.visible=extra==='speedloader';
+ for(const k in a.supports)a.supports[k].visible=support===k;
+ for(const k in a.extras)a.extras[k].visible=extra===k;
+ if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<g.reserve;
+ if(a.bipod)for(const [i,f] of a.bipod.entries()){
+  const amount=w.brace||0;
+  f.rotation.x=-1.21*amount;f.rotation.y=(i?.35:-.35)*amount;
+ }
+ const z=schiene[id]?.[1]??-316;
+ const p=a.points;
+ if(a.mag){
+  const [x,y,d]=a.magHold;
+  p.magazine.position.set(x,a.magHome[1]+y,a.magHome[2]+d);
+ }else{
+  const ort={air:[-31,-131,-171],baton:[-19,-72,-109],lmg:[-83,-112,-125],pump:[-13,-28,-452],
+   lever:[-13,-15,-482],paint:[-54,-11,-138],nail:[-23,-112,-167]};
+  p.magazine.position.set(...(ort[id]||[0,-52,-87]));
+ }
+ const pad=['pad','light','brace'].includes(support)||support==='none'&&ende[id];
+ p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?(id==='m82'?-528:-376):z);
+ const anchor=a.extras[extra]||Object.values(a.extras)[0];
+ if(anchor&&anchor.parent===a.body)p.extra.position.copy(anchor.position);
+ else p.extra.position.set(-28,id==='rifle'?110:-45,id==='shield'?-224:id==='rifle'?-154:-6);
+}
+export function stuetzhand(a,g,hand,track){
+ const f=a.hands[g.support];
+ if(!f)return false;
+ const schraeg=g.support==='angled';
+ track(hand.g,f,-17,schraeg?-38:-55,-4,-.14,.11,schraeg?1.1:.26);
+ hand.thumb.rotation.z-=.27;
+ return true;
+}

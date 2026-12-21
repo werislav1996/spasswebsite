@@ -7,9 +7,10 @@ installArsenal({createBuffer(channels,length,rate){
  const data=new Float32Array(length)
  return {getChannelData:()=>data}
 }},clips)
-const ids=['mp5','uzi','sg550','akm','m82','gl','rocket','taser']
+const ids=['rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser']
 const quiet=['mp5','uzi','sg550','akm','mp','compact','carbine']
-assert.equal(clips.size,ids.length*5+quiet.length*4)
+assert.equal(clips.size,ids.length*5+quiet.length*4+1)
+assert(clips.has('drumIndex'))
 const signatures=new Set()
 for(const [name,buffer] of clips){
  const x=buffer.getChannelData(0)

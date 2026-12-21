@@ -1,7 +1,7 @@
 import {sprungEingabe,sonderbewegung,vaultFree,vaultPoint,landung} from './lauf.js'
 import {druckEreignisse} from './druck-ereignisse.js'
 import {wegHinweis} from './wegweiser.js'
-import {FOKUS,worldInput,focusReady,focusLeft,resetFocus} from './fokus.js'
+import {FOKUS,worldInput,zeitanteile,focusReady,focusLeft,resetFocus} from './fokus.js'
 import {counterTarget,stopCommand} from './dienst-einsatz.js'
 import {tickRadio,command} from './nachtfunk.js'
 import {trialText} from './bilanz.js'
@@ -13,6 +13,7 @@ import {ausgaben,ausgabeort,specials,additions,displayPoint,label as offer,take,
 import {desks,optionsAt,offered,decide,endings,outcome} from './story.js'
 import {noiseAt,floorGain} from './soundscape.js'
 import {fittings,interact,driveCart} from './revier.js'
+import {blattwechsel,papierSchuss} from './zielbild.js'
 import {einrichtungZiele,bedieneEinrichtung,updateEinrichtung,prepareGate,advanceGate,moveBolts} from './environment.js'
 import {editions} from './extras.js'
 import {fall} from './kran-szene.js'
@@ -22,8 +23,8 @@ import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps,truck} from './space.js'
 import {redaktionBetreten,amFalzwerk} from './werksausbau.js'
 import {schutzplan} from './dienstplan.js'
-import {enemies,active,notice,ai,injure,hurt,push,shot,fly,toss,pullToCover} from './combat.js'
-import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,resetTrigger,GUNS,weaponSpec} from './weapons.js'
+import {enemies,active,notice,ai,injure,hurt,push,shot,fly,beginFlight,toss,pullToCover} from './combat.js'
+import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,zielSchritt,resetTrigger,capacity,maxReserve,nachtrag,GUNS,weaponSpec} from './weapons.js'
 export const names=['','Der eigene Nachruf','Die Rotation','Der Rand des Bildes','Spätausgabe','Redaktionsschluss','Die echte Ausgabe']
 export const labels={
  call:'Diana das Einfahrtsignal geben',entrance:'Rollenannahme öffnen',newspaper:'Echte Ausgabe nehmen',
@@ -38,7 +39,7 @@ export function newGame(practice=false,op=null,plan=2){
  const w=createWeapons(),foes=enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
- const s={version:2,armory:5,waffenstand:2,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ const s={version:2,armory:5,waffenstand:3,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice}
  if(op){
@@ -200,7 +201,7 @@ export function focus(s,cycle=false){
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of staffWays(s))consider(key,pos,label,null,range)
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of ways(s))consider(key,pos,label,null,range)
  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<2.5)consider('loot',e.drop,offer(s.w,e.drop.gun),e.id,2.46)
- s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
+ if(s.w.slots.some(g=>g?.id==='bow'&&g.reserve<maxReserve('bow')))s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
  for(const e of s.enemies)if(active(s,e)&&e.kind!=='boss'&&Math.abs(angle(face(e,p)-e.yaw))>1.87)
   consider('grip',eyes(e),labels.grip,e.id,1.93)
  if(best){
@@ -261,9 +262,8 @@ function use(s,target,emit){
  }
  if(k.startsWith('ammo')){
   const count=()=>w.slots.reduce((n,g)=>n+(g?.reserve||0),0),before=count()
-  const prior=w.slots.map(g=>g?.reserve),factor=(s.difficulty==='hard'?.74:1)*(s.rules?.includes('spar')?.33:1)*(s.rules?.includes('ueberleben')?.5:1)
-  supplies(w)
-  if(factor<1)w.slots.forEach((g,j)=>{if(g)g.reserve=prior[j]+Math.ceil((g.reserve-prior[j])*factor)})
+  const factor=(s.difficulty==='hard'?.74:1)*(s.rules?.includes('spar')?.33:1)*(s.rules?.includes('ueberleben')?.5:1)
+  supplies(w,false,factor)
   if(count()===before){hint(emit,'Reserve voll · Kiste bleibt hier');sound(emit,'lootFull',pos);return}
   s.reachAt=t;sound(emit,'ammoBox',pos);hint(emit,'Reserve +'+(count()-before));f[k]=true;return
  }
@@ -317,7 +317,7 @@ function use(s,target,emit){
   injure(s,s.enemies.at(-1),999,pos,'press',emit,{environment:true,owner:'player'});sound(emit,'press',pos);return
  case 'start':f.started=true;f.stopped=false;s.printAt=t;emit({type:'say',key:endings[outcome(s)].run,interrupt:true});sound(emit,'press',pos);break
  case 'newspaper':s.mode='ending';s.endAt=t;s.elapsed=s.uiTime??t;speak(emit,'end');sound(emit,'purr',pos);emit({type:'ending'});return
- case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;g.reserve++;s.bolts.splice(extra,1);break}
+ case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g||g.reserve>=maxReserve(g.id))return;g.reserve++;nachtrag(w,g,1);s.bolts.splice(extra,1);break}
  }
  action(s,'use',.34);sound(emit,'pickup',pos)
 }
@@ -572,10 +572,24 @@ function tick(s,i,dt,emit){
  // Die Aussenwelt läuft ausschliesslich in ganzen 1/120-s-Schritten.
  s.p.yaw=angle(s.p.yaw+(i.dx||0));s.p.pitch=clamp(s.p.pitch+(i.dy||0),-1.47,1.47)
  if(!s.practice)s.stats.seconds[s.stage-1]+=dt
+ if(s.practice&&!i.inputLocked&&(i.guide||i.newSheet))blattwechsel(s,i.newSheet)
  if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:wegHinweis(s),duration:4.2})
- i=worldInput(s,sprungEingabe(s,i),dt,emit)
- if(!i)return
- s.t+=dt
+ const bewegung={...sprungEingabe(s,i)}
+ i=worldInput(s,bewegung,dt,emit)
+ const takt=zeitanteile(s,dt,i)
+ beginFlight(s)
+ s.moveTime=Math.max(s.moveTime??0,s.t)+takt.move
+ // Erholfristen werden weiterhin relativ zur Weltuhr gespeichert. Verstreichen
+ // soll nur der seit dem letzten Schritt zurückgelegte Bewegungsanteil.
+ for(const k of ['recover','bumpUntil'])if(s.p[k]>s.t)
+  s.p[k]=Math.max(s.t+takt.world,s.p[k]+takt.world-takt.move)
+ if(!i){
+  locomotion(s,bewegung,takt.move,emit)
+  zielSchritt(s,bewegung,takt.aim)
+  fly(s,0,emit,takt.flight)
+  return
+ }
+ s.t+=takt.world
  if(i.order)command(s,i.order,emit)
  const {p,w,t,flags:f}=s
  if(s.practice){
@@ -588,11 +602,11 @@ function tick(s,i,dt,emit){
  if(!s.duel)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
  i={...i}
- locomotion(s,i,dt,emit);advanceGate(s,dt,emit);events(s,emit)
+ locomotion(s,i,takt.move,emit);advanceGate(s,dt,emit);events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
  if(s.transit?.kind==='lift')i={reload:i.reload,slot:i.slot,wheel:i.wheel}
- if(w.install)i={...i,use:false,grenade:false,melee:false,slot:undefined,wheel:0,pressed:false,fire:false}
+ if(w.install)i={...i,use:false,grenade:false,melee:false,pressed:false,fire:false}
  if(i.cycleFocus&&!s.pose)focus(s,true)
  if(i.use&&s.pose&&s.pose.id!=='plate'){
   const target=focus(s)
@@ -623,9 +637,9 @@ function tick(s,i,dt,emit){
  if(!i.use&&!i.cycleFocus&&i.autoAmmo!==false)gather(s,emit)
  const sidearm=w.slots[0],scarce=s.rules?.includes('spar')
  if(sidearm&&!sidearm.mag&&!sidearm.reserve&&!sidearm.left&&!s.rules?.includes('ueberleben')&&(!scarce||s.emergencyAt!==s.stage)){
-  const n=Math.min(GUNS[sidearm.id].cap,scarce?3:12)
+  const n=Math.min(capacity(sidearm),scarce?3:12)
   if(scarce)s.emergencyAt=s.stage
-  sidearm.reserve=n;hint(emit,'Notreserve · '+n+' Patronen')
+  sidearm.reserve=n;nachtrag(w,sidearm,n);hint(emit,'Notreserve · '+n+' Patronen')
  }
  const eye=eyes(p),d=wall(s,eye,vec(p.yaw,p.pitch),1.38).d
  let side=0
@@ -645,11 +659,11 @@ function tick(s,i,dt,emit){
   }
   if(turn!==undefined){const r=dt*4*i.assist;p.yaw+=turn*r;p.pitch+=tilt*r}
  }
- updateWeapons(s,{...i,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.practice&&!s.op&&!s.duel,near:clamp((1.14-d)*1.6)},dt,e=>{
-  if(e.type==='shot')shot(s,e,emit)
+ updateWeapons(s,{...i,aimDt:takt.aim,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.practice&&!s.op&&!s.duel,near:clamp((1.14-d)*1.6)},dt,e=>{
+  if(e.type==='shot'){if(s.papier)papierSchuss(s,e);shot(s,e,emit)}
   else if(e.type==='melee'){action(s,'punch',.43);s.pose.force=2}
   else emit(e)
  })
- fly(s,dt,emit)
+ fly(s,takt.world,emit,takt.flight)
  if(s.transit?.kind!=='lift')ai(s,dt,emit)
 }

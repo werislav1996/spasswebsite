@@ -1,29 +1,53 @@
-// Ein Rahmen pro Waffenfamilie. Die geladene Munition und die Nummern der
-// Trageplätze gehören weiter dem Spielstand, die Vorgabe gilt nur für neue Spiele.
-import {validConfig} from './ausruestung.js'
-import {GUNS,VARIANTS,loads,takesLoad} from './weapons.js'
+// Werkstattprofile enthalten ausschliesslich Vorgaben. Patronen und die
+// eingebauten Teile eines laufenden Einsatzes gehören dem Exemplar.
+import {validConfig,config,migrateConfig} from './ausruestung.js'
+import {GUNS,VARIANTS,loads,takesLoad,kontaktDauer} from './weapons.js'
 const key='nassfutter.fehldruck.werkstatt.v1'
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
 const fraction=x=>x==null||Number.isFinite(x)&&x>=0&&x<=1
-export function validWorkshop(w){
- if(!fraction(w.brace)||!fraction(w.dust)||!fraction(w.rain)||!fraction(w.inkStain))return false
- if(w.contact!=null){
-  const a=w.contact
-  if(!object(a)||w.slots?.[w.slot]?.id!=='baton'||!Number.isFinite(a.start)||a.start<0||
-    ![.43,.62].includes(a.duration)||typeof a.hit!=='boolean'||typeof a.alt!=='boolean')return false
- }
- if(w.slots?.some(g=>g&&(!fraction(g.heat)||g.heatedAt!=null&&(!Number.isFinite(g.heatedAt)||g.heatedAt<0))))return false
- if(w.mods===undefined)return true
- return object(w.mods)&&Object.entries(w.mods).every(([id,q])=>Object.hasOwn(GUNS,id)&&object(q)&&
+const alterGriff=v=>['factory','rush','weight'].includes(v)
+function validMods(mods){
+ return object(mods)&&Object.entries(mods).every(([id,q])=>Object.hasOwn(GUNS,id)&&object(q)&&
   Object.entries(q).every(([field,v])=>field==='config'?validConfig({id},q.variant||null,v):typeof v==='string'&&(
    field==='variant'?v===''||Object.hasOwn(VARIANTS,v)&&VARIANTS[v].id===id:
    field==='load'?takesLoad(id)&&Object.hasOwn(loads,v):
-   field==='grip'&&['factory','rush','weight'].includes(v))))
+   field==='grip'&&id==='dual'&&alterGriff(v))))
+}
+export function validWorkshop(w){
+ if(!fraction(w.brace)||!fraction(w.dust)||!fraction(w.rain)||!fraction(w.inkStain))return false
+ if(w.contact!=null){
+  const a=w.contact,g=w.slots?.[w.slot]
+  if(!object(a)||g?.id!=='baton'||!Number.isFinite(a.start)||a.start<0||
+    a.serie!==undefined&&a.serie!==true||a.duration!==kontaktDauer(a.serie?{id:g.id}:g,a.alt)||typeof a.hit!=='boolean'||typeof a.alt!=='boolean')return false
+ }
+ if(w.slots?.some(g=>g&&(!fraction(g.heat)||g.heatedAt!=null&&(!Number.isFinite(g.heatedAt)||g.heatedAt<0))))return false
+ return w.mods===undefined||validMods(w.mods)
+}
+// Alte Griffe genau einmal übernehmen. Die Doppel-Korrex behält ihr
+// separates historisches Griffkonto bis zur nächsten ausdrücklichen Wahl.
+export function migrateMods(input){
+ if(!object(input))return null
+ const mods=structuredClone(input)
+ for(const [id,q] of Object.entries(mods)){
+  if(!Object.hasOwn(GUNS,id)||!object(q)||['eagle','rotation','sechser'].includes(id)||
+     Object.hasOwn(q,'grip')&&!alterGriff(q.grip))return null
+  if(id==='dual')continue
+  if(Object.hasOwn(q,'config')){
+   const c=migrateConfig(id,q.variant||null,q.config,q.grip)
+   if(!c)return null
+   q.config=c
+  }else if(q.grip)q.config=config({id,grip:q.grip})
+  delete q.grip
+ }
+ return validMods(mods)?mods:null
 }
 let memory
 export function profiles(allowed){
  const filter=mods=>{
-  if(allowed)for(const q of Object.values(mods))if(q.variant&&!allowed(q.variant))delete q.variant
+  if(allowed)for(const q of Object.values(mods))if(q.variant&&!allowed(q.variant)){
+   delete q.variant
+   if(q.config?.extra==='fine')q.config.extra='none'
+  }
   return mods
  }
  if(memory)return filter(structuredClone(memory))
@@ -36,14 +60,17 @@ export function profiles(allowed){
 }
 export function decodeProfiles(data){
  if(!object(data))return null
- const mods=data.version===2&&Object.keys(data).length===2?data.mods:data
- return object(mods)&&validWorkshop({mods})?mods:null
+ if(!Object.hasOwn(data,'version'))return migrateMods(data)
+ if(Object.keys(data).length!==2||!object(data.mods))return null
+ if(data.version===2)return migrateMods(data.mods)
+ return data.version===3&&validMods(data.mods)?structuredClone(data.mods):null
 }
 export function saveProfiles(mods){
- if(!validWorkshop({mods}))return false
- memory=structuredClone(mods)
+ const neu=validMods(mods)?structuredClone(mods):migrateMods(mods)
+ if(!neu)return false
+ memory=neu
  try{
-  const raw=JSON.stringify({version:2,mods})
+  const raw=JSON.stringify({version:3,mods:neu})
   globalThis.localStorage.setItem(key,raw)
   if(globalThis.localStorage.getItem(key)===raw){memory=undefined;return true}
  }catch{}

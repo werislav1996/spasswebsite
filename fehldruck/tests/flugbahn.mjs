@@ -11,7 +11,7 @@ import {setConfig,config} from '../ausruestung.js'
 import {rank} from '../dienst.js'
 import {eyes,vec} from '../space.js'
 
-const dt=1/120,ids=Object.keys(flightProfiles),explosive=id=>id==='gl'||id==='rocket'
+const dt=1/120,ids=Object.keys(flightProfiles),explosive=id=>id==='gl'||id==='sechser'||id==='rocket'
 function scene(op=null){
  const s=newGame(false,op),events=[],emit=a=>events.push(a)
  s.t=10;s.energy=0
@@ -67,7 +67,7 @@ for(const id of ids){
  assert(saved,id+' Speicherpunkt')
  assert.deepEqual(saved.projectiles,s.projectiles)
  for(const change of [{owner:'guard'},{owner:null},{x:q.x+.1},{item:'bad'},{range:999},{hand:'L'},{vx:154},{damage:-1},
-   {vz:10},{origin:{x:130,y:40,z:0}},{direction:null},{setup:{...q.setup,laser:'on'}},{born:s.t+.1}]){
+   {vz:10},{origin:{x:130,y:40,z:0}},{direction:null},{setup:{...q.setup,laser:id==='nail'?'kaputt':'on'}},{born:s.t+.1},{age:-1},{age:7},{age:null}]){
   const spoiled=JSON.parse(raw);Object.assign(spoiled.projectiles[0],change)
   assert(!restore(JSON.stringify(spoiled),s.op),id+' '+JSON.stringify(change))
  }
@@ -104,7 +104,7 @@ const checks=[
  ['Tor',null,[22,0,34,0,0],[22,0,30.8],'metal'],
  ['Glasscheibe','tower',[25.4,10,6,-Math.PI/2,0],[22.2,10,6],'glass']
 ]
-const contactType={flare:'flash',air:'puff',paint:'splash',taser:'contacts',gl:'boom',rocket:'boom'}
+const contactType={flare:'flash',air:'puff',paint:'splash',taser:'contacts',gl:'boom',sechser:'boom',rocket:'boom'}
 for(const [label,op,[x,y,z,yaw,pitch],[ex,ey,ez],mat] of checks)for(const id of ids){
  const {s,e,events,emit}=scene(op)
  Object.assign(s.p,{x,y,z,yaw,pitch})
@@ -157,7 +157,7 @@ for(const id of ids){
 }
 // An der Mündung abgeschirmt. Kein Geschoss hinter dem Tor, Eigenschaden
 // bleibt auf der Seite des Spielers möglich.
-for(const id of ['rocket','gl','air','flare']){
+for(const id of ['rocket','gl','sechser','air','flare']){
  const {s,e,emit,events}=scene()
  Object.assign(s.p,{x:22,z:34,pitch:0,yaw:0})
  Object.assign(e,{x:22,z:30.8})
@@ -172,7 +172,7 @@ for(const id of ['rocket','gl','air','flare']){
 }
 // Das Rolltor fährt im Flug hoch. Ein beim Schuss gespeichertes Ziel
 // wäre schon veraltet, wenn das Geschoss dort ankommt.
-for(const id of ['rocket','rivet','taser','gl']){
+for(const id of ['rocket','rivet','taser','gl','sechser']){
  const {s,e,emit,events}=scene()
  Object.assign(s.p,{x:22,z:35,pitch:-.072,yaw:0})
  Object.assign(e,{x:22,z:30.8})
@@ -211,7 +211,7 @@ for(const condition of ['frei','Schild','Weste','Korrektor','Duell','zu weit']){
  assert.equal(events.filter(a=>a.type==='contacts').length,condition==='zu weit'?0:1,condition)
  assert.equal(s.stats.ko,+(condition==='frei'))
 }
-for(const id of ['gl','rocket'])for(const peace of [true,false]){
+for(const id of ['gl','sechser','rocket'])for(const peace of [true,false]){
  const {s,e,emit,events}=scene()
  if(peace)s.rules=['friedlich']
  Object.assign(s.p,{x:17,z:63,yaw:0,pitch:-.07})

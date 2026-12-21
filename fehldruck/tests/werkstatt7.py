@@ -24,7 +24,7 @@ def workshop(browser, origin, mobile, shots):
         r.click("#benchOpen")
         r.visible("#benchCanvas")
         r.wait("document.querySelector('#benchAngle').textContent.includes('100 %')")
-        assert p.locator("#benchGun option").count() == 27
+        assert p.locator("#benchGun option").count() == 30
         r.shot("Werkstatt")
         before = p.locator("#benchAngle").text_content()
         x, y = r.center("#benchCanvas")
@@ -42,7 +42,7 @@ def workshop(browser, origin, mobile, shots):
         r.wait(f"document.querySelector('#benchAngle').textContent==={before!r}")
         ids = p.locator("#benchGun option").evaluate_all("opts=>opts.map(o=>o.value)")
         werkzeuge = ["flare", "rivet", "shield", "air", "baton"]
-        assert set(werkzeuge + ["mp5", "uzi", "sg550", "akm", "gl", "rocket", "m82", "taser"]).issubset(ids)
+        assert set(werkzeuge + ["mp5", "uzi", "sg550", "akm", "gl", "rocket", "m82", "taser", "eagle", "sechser", "rotation"]).issubset(ids)
         assert len(set(ids)) == len(ids) and "dual" not in ids
         for name in ids:
             p.select_option("#benchGun", name)
@@ -102,7 +102,7 @@ def workshop(browser, origin, mobile, shots):
             r.wait(f"document.querySelector('#ammo small').textContent.includes('{label}')")
             r.frames(3)
             r.check()
-        print("Werkstatt mit 27 Grundmodellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
+        print("Werkstatt mit 30 Grundmodellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
     except Exception:
         print("Fehler", r.errors, p.evaluate("window.touchTrail.slice(-12)"), p.locator("body").inner_text()[:300], flush=True)
         r.shot("Fehler-Werkstatt")

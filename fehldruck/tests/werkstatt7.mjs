@@ -1,8 +1,8 @@
 // Getrennte Umbauten, Reserve und mechanische Vorgänge direkt auf der Spieluhr.
 import assert from 'node:assert/strict'
 import {GUNS,createWeapons,variantFor,fitVariant,weaponSpec,cartridge,current,
- pickup,select,updateWeapons,heatAt,support,cancelReload,commitConfig} from '../weapons.js'
-import {applyWorkshop,validWorkshop,saveProfiles,profiles} from '../werkstatt-profil.js'
+ pickup,select,applyDefault,updateWeapons,heatAt,support,cancelReload,commitConfig} from '../weapons.js'
+import {applyWorkshop,validWorkshop,saveProfiles,profiles,decodeProfiles} from '../werkstatt-profil.js'
 import {newGame} from '../mission.js'
 import {fresh,collect} from '../progress.js'
 import {restore} from '../save.js'
@@ -35,12 +35,16 @@ assert(!validWorkshop({slots:[{id:'flare',heat:1.2}]}))
 assert(!validWorkshop({contact:{start:2,duration:.43,hit:false,alt:false},slots:[{id:'pistol'}],slot:0}))
 {
  const w=createWeapons(),g=current(w)
- w.mods={dual:{load:'soft',grip:'rush'},pistol:{load:'hard',grip:'weight'}}
+ w.mods=decodeProfiles({dual:{load:'soft',grip:'rush'},pistol:{load:'hard',grip:'weight'}})
+ applyDefault(w,g)
  assert.equal(cartridge(w),'hard')
  const einzel=weaponSpec(w)
- g.akimbo=true
+ w.mods.pistol.config.akimbo=true
+ applyDefault(w,g)
  assert.equal(cartridge(w),'soft')
  assert(weaponSpec(w).ads<einzel.ads)
+ g.grip='weight'
+ assert(weaponSpec(w).ads>einzel.ads,'Bestätigter Griff verdrängt alten Doppelgriff')
  g.akimbo=false
  assert.equal(cartridge(w),'hard')
 }
@@ -49,10 +53,14 @@ const mods={
  mp:{load:'hard',variant:'kurz'},rifle:{grip:'weight'},shield:{load:'normal'}
 }
 assert(saveProfiles(mods))
+const migriert=decodeProfiles({version:2,mods})
+assert.equal(migriert.pistol.config.grip,'rush')
+assert.equal(migriert.rifle.config.grip,'weight')
 assert.equal(variantFor(fresh().w),null,'Gesperrte Varianten bleiben im Archiv')
 for(const op of ['tower','port','depot'])assert(collect(op))
 for(const w of [applyWorkshop(createWeapons()),fresh().w,fresh(null,true).w]){
- assert.deepEqual(w.mods,mods)
+ assert.deepEqual(w.mods,migriert)
+ applyDefault(w,current(w))
  w.load='hard'
  assert.equal(cartridge(w),'soft')
  assert.equal(cartridge(w,{id:'shield'}),'normal')
@@ -65,7 +73,7 @@ for(const w of [applyWorkshop(createWeapons()),fresh().w,fresh(null,true).w]){
  assert.equal(variantFor(w,{id:'rifle'}),'prisma')
  assert.equal(variantFor(w),'match')
  assert.equal(w.mods.mp.load,'hard')
- assert.deepEqual(profiles(),mods)
+ assert.deepEqual(profiles(),migriert)
 }
 const old=createWeapons()
 old.variant='match';fitVariant(old,'kurier')
@@ -100,7 +108,7 @@ for(const id of specialArms){
  if(id==='flare')assert.equal(events.filter(e=>e.type==='case').length,1)
  if(['air','rivet','baton'].includes(id))assert(!events.some(e=>e.type==='case'))
 }
-const magazine=['pistol','mp','compact','dual','carbine','rifle','rivet','shield','mp5','uzi','sg550','akm','m82']
+const magazine=['pistol','mp','compact','dual','carbine','rifle','rivet','shield','mp5','uzi','sg550','akm','m82','rotation','eagle']
 for(const id of magazine){
  for(const fast of [true,false]){
   const {s,w,g,advance,events}=operator(id)

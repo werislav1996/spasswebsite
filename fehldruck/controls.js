@@ -2,7 +2,7 @@ import {uebung,reihe,klassen,karte} from './trageplan.js'
 import {slotIndex,slotNumber} from './ausruestung.js'
 import {maus} from './maus.js'
 import {discardInput} from './fokus.js'
-import {GUNS,current,zoom,resetTrigger} from './weapons.js'
+import {GUNS,current,zoom,resetTrigger,applyDefault,makeGun,capacity} from './weapons.js'
 const $=id=>document.getElementById(id)
 const ids=uebung,holdMs=230
 function at(e){
@@ -89,7 +89,12 @@ function weaponWheel(getState){
      ' A21,21 0 '+big+' 0 '+xy(start,21)+' Z'
    const [x,y]=xy(a,35),gun=s.practice?(active===id?g:null):s.w.slots[slot]
    const name=id?(s.practice?GUNS[id].name:slotNumber(slot)+' · '+karte(s.w,slot).name):slotNumber(slot)+' · Leer'
-   const count=!id?'—':id==='bar'?'∞':gun?gun.mag+(gun.akimbo?' | '+gun.left:'')+' + '+gun.reserve:GUNS[id].cap
+   // Bei einem Übungskürzel gilt das tatsächlich vorhandene Exemplar,
+   // andernfalls die Werkstattvorgabe. Die Doppel-Korrex teilt die Pistole.
+   const key=id==='dual'?'pistol':id
+   const muster=gun||id&&(s.w.slots.find(q=>q?.id===key)||applyDefault(s.w,makeGun(key)))
+   const count=!id?'—':id==='bar'?'∞':gun?(gun.akimbo?gun.left+' | ':'')+gun.mag+' + '+gun.reserve:
+    (id==='dual'||id!=='pistol'&&muster.akimbo?'2 × ':'')+capacity(muster)
    const rotate='',scale='',fit=name.length>9?' textLength="24" lengthAdjust="spacingAndGlyphs"':''
    const html='<g data-weapon="'+id+'" class="'+(id===active?'equipped':'')+'"><path d="'+path+'"/>'+
      '<text'+scale+rotate+fit+' x="'+x+'" y="'+(y-.35)+'">'+name+'</text><text'+rotate+' class="count" x="'+x+'" y="'+(y+4)+'">'+count+'</text></g>'
@@ -218,7 +223,7 @@ export function input(getState,getOptions,pause){
   if(puzzle()&&!['KeyF','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))return
   keep(e,e.code,true)
   // Auf Schweizer QWERTZ meldet die mit Z bedruckte Taste den Code KeyY.
-  const action=e.key?.toLowerCase()==='z'?'slowPress':bindings[e.code]
+  const action=getState().practice&&e.code==='KeyO'?'guide':getState().practice&&e.code==='KeyN'?'newSheet':e.key?.toLowerCase()==='z'?'slowPress':bindings[e.code]
   if(action){e.preventDefault();send(e,action)}
   if(/^Digit[0-9]$/.test(e.code)){
    const s=getState(),d=Number(e.code[5]),shift=s.practice&&e.shiftKey

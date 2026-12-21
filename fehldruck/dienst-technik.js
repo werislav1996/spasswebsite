@@ -1,17 +1,41 @@
+import {shieldWindow} from './arms-punkte.js'
 import {rank} from './dienst.js'
 import {spots,solids,floorAt} from './layout.js'
 import {allEditions} from './extras.js'
 import {impact} from './environment.js'
 import {eyes,vec,add,face,angle,len,dist,move,point,clear,sound} from './space.js'
 
-export function intercept(s,src,emit){
- const g=s.w.slots[s.w.slot],p=s.p
- if(g?.id!=='shield'||!g.alt||g.fireAt>s.t||s.w.reload||s.w.inspect||s.w.outgoing||s.w.mode||s.held||
-   !Number.isInteger(src?.id)||src!==s.enemies[src.id]||Math.abs(angle(face(p,src)-p.yaw))>.92||src.y>p.y+dist(p,src))return false
- const pos=add(eyes(p),vec(p.yaw),.52)
- pos.y-=.21
+function covered(s){
+ const w=s.w,g=w.slots[w.slot]
+ return g?.id==='shield'&&g.alt&&g.fireAt<=s.t+(g.extra==='guard'?.09:0)&&
+   !w.reload&&!w.inspect&&!w.outgoing&&!w.mode&&!w.install&&!s.held
+}
+export function shieldImpact(s,pos,emit){
  s.w.guardHit=s.t
  sound(emit,'shield',pos);emit({type:'impact',mat:'metal',pos,force:6})
+}
+// Das Visier liegt 52 cm vor den Augen. Die Masse der Öffnung kommen
+// vom selben Bauteil wie das Modell in Martins Hand.
+export function guardPlane(s,start,v,d,eye){
+ if(!covered(s))return
+ const p=s.p,normal=vec(p.yaw),speed=normal.x*v.x+normal.z*v.z
+ if(speed>=-.28)return
+ const x=start.x-eye.x,z=start.z-eye.z
+ const t=(.52-x*normal.x-z*normal.z)/speed
+ if(t<0||t>d)return
+ const right=(x+v.x*t)*Math.cos(p.yaw)+(z+v.z*t)*Math.sin(p.yaw)
+ const up=start.y+v.y*t-eye.y-.52*Math.tan(p.pitch)
+ if(right<-.57||right>.31||up>.22||up< -1.38)return
+ const r=shieldWindow(s.w.slots[s.w.slot],s.w.aim)
+ if(Math.abs(right-r.right)<r.width/2&&Math.abs(up-r.up)<r.height/2)return
+ return t
+}
+export function intercept(s,src,emit){
+ const p=s.p
+ if(!covered(s)||!Number.isInteger(src?.id)||src!==s.enemies[src.id]||
+    Math.abs(angle(face(p,src)-p.yaw))>.92||src.y>p.y+dist(p,src))return false
+ const pos=add(eyes(p),vec(p.yaw),.52)
+ pos.y-=.21;shieldImpact(s,pos,emit)
  return true
 }
 export function flash(s,a,hit,emit,active){

@@ -467,7 +467,7 @@ export function createFX(scene){
         }
       }
       const origin=e.origin;
-      if(!e.silent && (s.w.chain>=4||['pump','double','lmg','lever','revolver','rifle','m82','rocket','gl'].includes(e.id))&&s.t-lastCloud>.074){
+      if(!e.silent && (s.w.chain>=4||['pump','double','rotation','lmg','lever','revolver','eagle','rifle','m82','rocket','gl','sechser'].includes(e.id))&&s.t-lastCloud>.074){
         lastCloud=s.t;
         for(let j=0;j<3;j++)toss('smoke',origin,signed()*.38,.26+random()*.32,signed()*.36,.104,grey,.42+random()*.08);
       }
@@ -503,17 +503,17 @@ export function createFX(scene){
     }
     if(e.type==='case'){
       const v=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),left=e.hand==='L'?-1:1;
-      const cartridge=['pump','double','gl','flare'].includes(e.id),long=['rifle','lmg','lever','m82','akm','sg550'].includes(e.id);
+      const cartridge=['pump','double','rotation','gl','sechser','flare'].includes(e.id),long=['rifle','lmg','lever','m82','akm','sg550'].includes(e.id);
       const p=add(muzzle(s,e.hand),v,cartridge||long?-.49:-.225);
       const vel=left*(1.7+random()*1.25);
       toss('case',p,side.x*vel-v.x*.8,1.7+random()*.6,side.z*vel-v.z*.8,
-        e.id==='gl'?.165:cartridge?.116:e.id==='m82'?.13:long?.099:.071,cartridge?ox:brass,Infinity);
+        (e.id==='gl'||e.id==='sechser')?.165:cartridge?.116:e.id==='m82'?.13:long?.099:.071,cartridge?ox:brass,Infinity);
       return;
     }
     if(e.type==='trace'){trace(e.start,e.end,e.id==='paint'?teal:e.id==='nail'?steelColor:white,e.id==='paint'?.045:.016,.075);return;}
     if(e.type==='hostile'){
       if(e.pellets)for(const end of e.pellets)trace(e.pos,end,brass,.012,.08)
-      else trace(e.pos,e.end,e.id==='rifle'?red:e.id==='lmg'?brass:white,e.id==='rifle'?.038:.018,.111);
+      else if(!e.flight&&e.end)trace(e.pos,e.end,e.id==='rifle'?red:e.id==='lmg'?brass:white,e.id==='rifle'?.038:.018,.111);
       if(!options.flash)toss('flash',e.pos,0,0,0,.35,white,.09);
       return;
     }
@@ -718,6 +718,27 @@ export function createFX(scene){
   }
   function missile(s,q,options){
     const {x,y,z,item}=q;
+    if(q.flight===2){
+      // Nur der bereits zurückgelegte Weg ist sichtbar. Auch im sparsamen
+      // Modus behält jedes Korn eine Spitze, nur das Nachglühen entfällt.
+      const incoming=q.owner==='guard',pellet=q.rays.length>1;
+      for(const r of q.rays){
+        if(r.sheet)continue;
+        const size=pellet?.028:incoming?.051:.043;
+        const shade=incoming?0xff8b2a:0x85eeff;
+        const d=Math.min(len(q.origin,r),pellet?.32:incoming?.87:.65);
+        const tail=add(r,r.direction,-d),mid=add(r,r.direction,-d*.31);
+        line(tail,mid,size*.38,shade);
+        line(mid,r,size*.68,white);
+        put(blob,r.x,r.y,r.z,size,size,size,white);
+        if(!pellet){
+          const halo=size*(options.flash?1.7:3.4);
+          put(glows,r.x,r.y,r.z,halo,halo,halo,shade);
+          if(!options.low)line(r,tail,size*.16,white);
+        }
+      }
+      return;
+    }
     if(item==='taser'){wires(q.origin,q);return}
     if(item==='paint'||item==='air'){
       const ink=item==='paint',d=ink?.129:.177;
@@ -727,7 +748,7 @@ export function createFX(scene){
       put(glows,x,y,z,d*1.47,d*1.47,d*1.47,ink?teal:white);
       return;
     }
-    if(item==='gl'||item==='rocket'||item==='flare'){
+    if(item==='gl'||item==='sechser'||item==='rocket'||item==='flare'){
       const speed=Math.hypot(q.vx,q.vy,q.vz)||1;
       const back={x:-q.vx/speed,y:-q.vy/speed,z:-q.vz/speed};
       const tail=d=>add(q,back,d),flare=item==='flare',rocket=item==='rocket';
@@ -735,6 +756,15 @@ export function createFX(scene){
       line(q,tail(rear),rocket?.129:flare?.069:.116,rocket?0x49584c:flare?brass:charcoal);
       line(q,tail(rear*.31),rocket?.134:.121,rocket?ox:flare?white:brass);
       line(tail(rear*.74),tail(rear*.92),rocket?.154:.143,brass);
+      if(item==='sechser'||item==='gl'){
+        line(tail(rear*.42),tail(rear*.66),.124,item==='sechser'?0xefa047:teal);
+        const run=Math.min(len(q.origin,q)-rear,1.2);
+        const steps=options.low?3:6;
+        if(run>0)for(let j=0;j<steps;j++){
+          const u=j/steps,p=tail(rear+u*run),r=.069+.062*u;
+          put(dust,p.x+Math.sin(j)*.022,p.y+u*u*.086,p.z,r,r*1.17,r,grey,j);
+        }
+      }
       if(rocket||flare){
         const heat=tail(rear);
         const radius=options.flash?.22:rocket?.39:.63;
@@ -757,7 +787,7 @@ export function createFX(scene){
       const back=tail(nail?.15:.24)
       line(back,q,nail?.024:.043,steelColor)
       put(blob,x,y,z,.054,.054,.054,nail?white:brass)
-      if(focusLeft(s)&&speed>28&&s.t-q.born>.014){
+      if(focusLeft(s)&&speed>28&&(q.age??s.t-q.born)>.014){
         const p=tail(.32)
         put(dust,p.x,p.y,p.z,.052,.048,.052,grey)
       }

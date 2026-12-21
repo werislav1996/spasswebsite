@@ -2,6 +2,7 @@
 // hängen an ihren mechanischen Achsen. Die X-Achse verläuft quer zum Lauf.
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear} from './arms-mesh.js';
 
+import {shieldWindow} from './arms-punkte.js';
 const signal=0xff4b32,honey=0xeaa32c,petrol=0x136764,
  sea=0x5addc5,indigo=0x365578,blue=0x72cdf8,voltage=0xb775f1,purple=0x5e366e;
 const part=(g,name,...p)=>{const o=group(g,...p);o.name=name;return o;};
@@ -103,24 +104,27 @@ function shield(a,{ironSights,feed}){
   // Das Sichtfenster bleibt in der Deckung frei. Plexikante und Nieten
   // folgen der linken Hand, die rechte führt die Waffe neben der Platte.
   const wall=a.guard=part(g,'Schutzplatte',-286,-67,-220);
-  bevel(wall,petrol,0,-73,0,384,302,26,15);
+  bevel(wall,petrol,0,-82,0,384,284,26,15);
   bevel(wall,K,0,-78,15,354,256,14,12);
   bevel(wall,iron,0,-76,22,311,218,9,12);
+  a.bars=[];a.wings=[];
   for(const y of [68,176]){
-    bevel(wall,K,0,y,0,384,34,34,8);box(wall,steel,0,y,18,355,5,5);
-    box(wall,sea,0,y-7,19,330,3,3);
+    const bar=part(wall,'Fensterkante',0,y,0);
+    bevel(bar,K,0,0,0,384,34,34,8);box(bar,steel,0,0,18,355,5,5);
+    box(bar,sea,0,-7,19,330,3,3);a.bars.push(bar);
   }
   for(const s of [-1,1]){
-    bevel(wall,coal,173*s,119,0,38,103,32);
+    const rail=part(wall,'Fenstersteg',173*s,122,0);
+    bevel(rail,coal,0,0,0,38,129,32);a.wings.push(rail);
     bevel(wall,K,186*s,-78,0,16,284,36);
-    box(wall,sea,s*149,121,0,7,76,9);
+    box(rail,sea,s*-14,0,16,7,76,9);
     for(let i=0;i<6;i++)barrel(wall,nickel,141-i*67,20,5,8,s*174);
     for(const y of [24,-87])barrel(wall,steel,y,54,9,64,s*30);
     cyl(wall,coal,s*30,-32,86,13,126);
     for(let j=0;j<9;j++)cyl(wall,leather,s*30,17-j*12,86,14,7);
   }
   // Die Aussenseite ist von der Werkbank und am Fundort zu sehen.
-  bevel(wall,coal,0,-61,-14,342,226,8,6);
+  bevel(wall,coal,0,-63,-14,342,223,8,6);
   bevel(wall,petrol,0,-66,-21,327,200,8);
   for(const s of [-1,1]){
     for(let j=0;j<5;j++)barrel(wall,steel,25-j*49,-27,5,4,149*s);
@@ -192,7 +196,7 @@ function air(a,{ironSights}){
   }
   const needle=a.needle=part(dial,'Zeiger',0,0,19);
   box(needle,red,0,9,0,3,22,3);barrel(needle,K,0,0,4,5);
-  cellMarks(a,g,5,blue,-20,-5,40,10,0);
+  cellMarks(a,g,7,blue,-27,-5,40,9,0);
   ironSights(g,-13,-306,93);bevel(g,coal,0,62,-13,32,39,24);
   Object.assign(a,{front:340,height:21,sight:93,off:[-19,-77,-172]});
 }
@@ -228,8 +232,8 @@ function baton(a){
   bevel(cell,iron,0,-34,0,45,74,53,7);bevel(cell,purple,0,-64,0,53,22,64);
   for(const s of [-1,1])cyl(cell,brass,s*12,7,0,7,21);
   for(let j=0;j<3;j++)box(cell,voltage,0,-31-j*9,0,46,4,54);
-  cellMarks(a,g,4,voltage,0,23,31,0,-10);
-  legend(g,'KS  /  04',-26.6,-5,-42,67,16,-PI/2);
+  cellMarks(a,g,6,voltage,0,23,31,0,-9);
+  legend(g,'K S',-26.6,-5,-42,67,16,-PI/2);
   Object.assign(a,{front:472,height:20,sight:93,off:[-21,-62,-93]});
 }
 export const specialTools={flare,rivet,shield,air,baton};
@@ -265,7 +269,13 @@ export function toolPose(a,g,w,t,v){
   }
   case 'shield':{
     const mode=w.mode?ease((t-w.mode.start)/w.mode.duration,.08,.91):1;
-    const open=1-pulse(age,0,.043,.163,.27);
+    const window=shieldWindow(g,v.aim);
+    for(let i=0;i<2;i++){
+      const side=i*2-1;
+      a.bars[i].position.y=122+side*(window.height*500+17);
+      a.wings[i].position.x=side*(window.width*500+19);
+    }
+    const open=1-pulse(age,0,.043,.163,g.extra==='guard'?.219:.27);
     const cover=(g.alt?mode:1-mode)*open*(1-loading)*(1-probe);
     const hit=pulse(t-(w.guardHit??-2),0,.04,.063,.251)*view.amount;
     const stow=Math.max(loading,weight*pulse(u,0,.177,.744,.97));
@@ -276,7 +286,9 @@ export function toolPose(a,g,w,t,v){
   }
   case 'air':
   case 'baton':{
-    const air=a.id==='air',capacity=air?5:4;
+    const air=a.id==='air',capacity=v.cap;
+    const mehr=capacity-(air?5:4);
+    a.cylinder.scale.set(1+mehr*.056,1+mehr*.12,1+mehr*.056);
     const n=!reload||rp<.434||rp>=.73?g.mag:Math.min(capacity,reload.initial+g.reserve);
     const pass=v.pass=pulse(rp,.16,.415,.437,.73);
     const twist=pulse(rp,.11,.204,.701,.821);
@@ -315,7 +327,7 @@ export function toolHands(a,off,v,track){
     track(off.g,a.slide,-74,25,-119,.13,.03,.79,Math.max(probe,v.reload?.empty?pulse(rp,.7,.772,.851,.958):0));
     break;
   case 'shield':
-    track(off.g,a.guard,20,-28,88,-.046,.04,.23,(1-loading)*(1-probe));
+    track(off.g,a.guard,24,-28,88,-.046,.04,.23,(1-loading)*(1-probe));
     track(off.g,a.mag,-17,-5,7,.25,.12,.32,probe);
     break;
   case 'air':

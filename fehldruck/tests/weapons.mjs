@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
-import {commitConfig} from '../weapons.js';
 import {config,setConfig} from '../ausruestung.js';
 import {uebung} from '../trageplan.js';
-import { VARIANTS, weaponSpec, GUNS, current, createWeapons, pickup, resetTrigger, select, cancelReload, updateWeapons, zoom, muzzle, breath, weaponKick, weaponView, supplies } from '../weapons.js';
+import { commitConfig, VARIANTS, weaponSpec, GUNS, current, createWeapons, pickup, resetTrigger, select, cancelReload, updateWeapons, zoom, muzzle, breath, weaponKick, weaponView, supplies } from '../weapons.js';
 import { timeline,weaponChoices } from '../controls.js';
 import { newGame,step } from '../mission.js';
 const dt = 1/120;
 function testRig(id){
-  const state={t:0,p:{x:0,y:0,z:0,eye:1.65,yaw:0,pitch:0},w:createWeapons()};
+  const state={t:0,p:{x:0,y:0,z:0,eye:1.65,yaw:0,pitch:0,speed:0,ground:true},w:createWeapons()};
   if(id!=='pistol')pickup(state.w,id,-.5);
   if(id==='dual'){
     // Die Paarfolge selbst wird in paar.mjs ab dem ersten Einsetzen gespielt.
@@ -21,6 +20,13 @@ function testRig(id){
   }
   function advance(frames,input){for(let i=0;i<frames;i++)tick(input);}
   return {state,w:state.w,g:current(state.w),events,tick,advance,shots:()=>events.filter(e=>e.type==='shot')};
+}
+function laden(g,mag){
+  g.mag=mag;g.left=0;
+  if(g.id==='sechser'){
+    g.chambers=g.chambers.map((_,j)=>j<mag?'live':'empty');
+    g.chamber=0;
+  }
 }
 function passage(id,fps){
   const {state,tick,events}=testRig(id);
@@ -54,12 +60,12 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   // Die Ladeanimation an beiden Seiten jeder Marke unterbrechen und serialisieren.
   for(const rounds of [0,Math.floor(GUNS[id].cap/2)]){
     const first=testRig(id);
-    first.g.mag=rounds;first.g.left=0;
+    laden(first.g,rounds);
     first.tick({reload:true});
     const marks=first.w.reload.marks;
     for(const [delay] of marks)for(const offset of [-1,1]){
       const {g,tick,advance,w}=testRig(id);
-      g.mag=rounds;g.left=0;
+      laden(g,rounds);
       const total=g.mag+g.reserve;
       tick({reload:true});
       advance(Math.floor(delay*120)+offset);
@@ -70,7 +76,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
       const saved=g.mag;
       advance(200);
       assert.equal(g.mag,saved);
-      tick({reload:true}); advance(420);
+      tick({reload:true}); advance(id==='sechser'?517:420);
       assert.equal(g.mag,GUNS[id].cap);
       assert.equal(g.mag+g.left+g.reserve,total);
     }
@@ -323,7 +329,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
     const delay=Math.floor((mark.time-check.start)/dt)+delta;
     for(const stop of ['fire','aim','switch','repeat','pause','blocked','reload']){
       const r=testRig(id);
-      if(stop==='reload'&&id!=='bar')r.g.mag--;
+      if(stop==='reload'&&id!=='bar')laden(r.g,r.g.mag-1);
       const before=structuredClone(r.g);
       r.tick({inspect:true});r.advance(delay);
       const heard=r.events.filter(e=>e.inspection).length;
@@ -338,7 +344,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
         r.tick({inspect:true});assert.deepEqual(r.w.reload,reload);
         cancelReload(r.w);
       }
-      if(stop==='aim'&&id!=='dual'&&id!=='bar')assert.ok(r.w.aim>0);
+      if(stop==='aim'&&!['dual','bar','baton'].includes(id))assert.ok(r.w.aim>0);
       if(stop==='fire'){
         if(id==='bar'||id==='baton'){assert.ok(id==='bar'?r.w.swing:r.w.contact);assert.equal(r.shots().length,0);}
         else{
@@ -362,7 +368,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   r.tick({inspect:true,pressed:true});if(id==='bar'||id==='baton')r.advance(id==='bar'?17:18);
   assert.equal(r.shots().length,1);assert.ok(!r.w.inspect);
   const empty=testRig(id);
-  empty.g.mag=empty.g.left=0;
+  laden(empty.g,0);
   if(id==='revolver')empty.g.spent=6;
   const saved=structuredClone(empty.g);
   empty.tick({inspect:true});empty.advance(350);assert.deepEqual(empty.g,saved);

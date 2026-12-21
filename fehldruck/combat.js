@@ -1,14 +1,15 @@
 import {postenDienst} from './dienstplan.js'
 import {bodyStep,dropGun,fallBudget,weaponStep} from './dienst-sturz.js'
 import {sperrweg} from './kran-szene.js'
-import {creditKill} from './fokus.js'
+import {creditKill,focusTick,FOKUS} from './fokus.js'
+import {richtungen} from './streuung.js'
 import {LIFT} from './assignments.js'
 import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVilla} from './dienst-wege.js'
 import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatSmoke,startDuty} from './dienst-trupp.js'
 import {releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
 import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
-import {flightProfiles,flightItem,launchBolt,inMap} from './flugbahn.js'
-import {pressure,flash,discharge,intercept,stumble,tase} from './dienst-technik.js'
+import {flightProfiles,flightItem,launchBolt,inMap,instant,launchSalvo,bulletSpeed} from './flugbahn.js'
+import {pressure,flash,discharge,intercept,stumble,tase,guardPlane,shieldImpact} from './dienst-technik.js'
 import {duty,deployed,posts,serviceGun,sweep,rank,emptyHanded,heldDuty,veteran} from './dienst.js'
 import {recover,reloadRecovered,retreat,cover,guarding,plate,rally,challenge,investigateTrace,checkFixture} from './dienst-taktik.js'
 import {emergency} from './nebenwege.js'
@@ -19,7 +20,7 @@ import {makeGun,takesLoad} from './weapons.js'
 import {allEditions as editions} from './extras.js'
 import {impact,blastDamage} from './environment.js'
 import {patrols,spots,floorAt,lamps,solids,gateLift} from './layout.js'
-import {point,dist,len,face,angle,vec,eyes,clear,wall,smokeFree,add,move,clamp,path,ground,sound,stand,yardLight} from './space.js'
+import {point,dist,len,face,angle,vec,eyes,clear,wall,smokeFree,add,move,clamp,path,ground,flightObstacles,sound,stand,yardLight} from './space.js'
 
 const copy=({x,y,z})=>({x,y,z})
 export function enemies(groups=patrols){
@@ -130,7 +131,7 @@ function breakShield(s,e,emit){
 }
 // Ausschliesslich ein direkter Schuss bzw. ein Bolzen kann den Kopfbonus
 // auslösen. Ein hoher Aufschlag der Presse oder einer Flasche zählt regulär.
-const ballistic=new Set(['mp5','uzi','sg550','akm','m82','pistol','dual','bow','revolver','mp','carbine','rifle','pump','double','lmg','lever','compact','nail','rivet','shield'])
+const ballistic=new Set(['rotation','eagle','mp5','uzi','sg550','akm','m82','pistol','dual','bow','revolver','mp','carbine','rifle','pump','double','lmg','lever','compact','nail','rivet','shield'])
 function flushHit(emit,info){
  emit({type:'blood',...info})
  sound(emit,info.neutral?'punch':'flesh',info.at)
@@ -139,9 +140,9 @@ export function injure(s,e,amount,at,id,emit,options={}){
  if(!active(s,e))return
  const p=s.p,front=Math.abs(angle(face(e,options.source||p)-e.yaw))<1.23
  const height=at.y-e.y+(e.duck||0)
- const head=height>1.48&&!['bar','paint','air','taser','gl','rocket'].includes(id)
+ const head=height>1.48&&!['bar','paint','air','taser','gl','sechser','rocket'].includes(id)
  const peace=s.rules?.includes('friedlich')
- const heavy=id==='rivet'&&options.alt||['pump','double','rifle','m82','lever','revolver','grenade','gl','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
+ const heavy=id==='rivet'&&options.alt||['pump','double','rotation','eagle','rifle','m82','lever','revolver','grenade','gl','sechser','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
  const boss=e.kind==='boss',player=options.owner==='player'
  const direct=options.direct===true&&ballistic.has(id)&&!options.environment
  const wasProtected=e.visor>0
@@ -151,7 +152,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
   if(!front||id==='bundle'||id==='roll'||id==='fall'||heavy&&!boss)breakShield(s,e,emit)
   else{
    if(hinge)e.shield[offset<0?0:1]=0
-   if(['grenade','gl','rocket'].includes(id))e.shield=[0,0]
+   if(['grenade','gl','sechser','rocket'].includes(id))e.shield=[0,0]
    if(!e.shield.some(Boolean))breakShield(s,e,emit)
    else{sound(emit,'metal',at);emit({type:'impact',mat:'metal',pos:at,force:4})
     if(boss&&s.t>(e.helpAt??0)){emit({type:'hint',text:hinge?'Noch ein helles Scharnier.':'Helle Scharniere treffen oder flankieren.'});e.helpAt=s.t+2.4}}
@@ -169,7 +170,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  // ist kürzer als ein gezielter Stoss und bewegt nie durch eine Wand.
  const distance=options.distance??len(eyes(p),at)
  const previous=options.group?.get(e.id),pellets=1+(previous?.pellets??0)
- const close=(id==='pump'||id==='double')&&distance<=6
+ const close=(id==='pump'||id==='double'||id==='rotation')&&distance<=6
  e.impactWeight=clamp((amount/94+(heavy?.21:.03)+(close?.18:.08)*(pellets-1))*(boss?.44:1),.11,1)
  e.impactYaw=face(options.source||p,e)
  e.hit=s.t;e.zone=head?'head':height<.77?'leg':shoulder?'shoulder':Math.abs(side)>.235?'arm':'torso'
@@ -254,7 +255,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  const limb=e.zone==='leg'&&Math.abs(side)>.05?'leg':['arm','shoulder'].includes(e.zone)?'arm':null
  const sever=!e.hp&&!boss&&!neutral&&limb&&direct&&heavy&&
    (close&&pellets>=2||['rifle','lever','revolver','rivet'].includes(id))?{limb,side:Math.sign(side)}:null
- const info={id,head,heavy,ko,boss,hand:options.hand,akimbo:!!options.akimbo,at:copy(at),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
+ const info={id,head,heavy,ko,boss,ruhig:!!options.ruhig,hand:options.hand,akimbo:!!options.akimbo,at:copy(at),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
   weight:e.impactWeight,zone:e.zone,side:e.direction,velocity:options.velocity||vec(e.impactYaw),
   distance,lethal:!e.hp&&!ko,neutral,pellets,sever,visorBroken:wasProtected&&e.visor===0}
  // Nur die Grafik und der Trefferton werden gebündelt. Die Simulation
@@ -299,23 +300,48 @@ function cylinder(x,y,z,v,flat,r,lo,hi,limit){
  near=Math.max(near,(-dot-span)/flat)
  return near<=Math.min(far,(-dot+span)/flat)?near:limit
 }
-export function aimHit(s,start,v,range){
- const stop=wall(s,start,v,range)
+// Bewegte Figuren werden im mitbewegten Koordinatensystem geschnitten.
+// Die KI läuft nach fly. Der gerade beendete Schritt liefert für den
+// nächsten Schnitt den Startpunkt der Wachen, auch zwischen Welttakten.
+const paths=new WeakMap()
+function rememberGuards(s,state){
+ for(let k=0;k<s.enemies.length;k++){
+  const e=s.enemies[k],p=state.foes[k]??={}
+  p.x=e.x;p.y=e.y;p.z=e.z;p.duck=e.duck||0
+ }
+}
+export function beginFlight(s){
+ if(!s.projectiles.length){paths.delete(s);return}
+ let state=paths.get(s)
+ if(!state){
+  state={foes:[]};paths.set(s,state)
+  rememberGuards(s,state)
+ }
+ state.p=eyes(s.p);state.p.floor=s.p.y
+ state.count=s.projectiles.length
+ flightObstacles(s,state)
+}
+function relative(v,a,b,d){
+ if(a===b||!d)return v
+ return {x:v.x-(b.x-a.x)/d,y:v.y-(b.y-a.y)/d,z:v.z-(b.z-a.z)/d}
+}
+export function aimHit(s,start,v,range,previous){
+ const stop=wall(s,start,v,range,previous)
  let d=stop.d,victim=null
  for(const e of s.enemies){
   if(!active(s,e))continue
+  const at=previous?.foes[e.id]||e,ray=relative(v,at,e,range)
   if(e.shield){
-   // Die Scharnierposition liegt in der Ebene des Schilds, vor dem Körper.
-   const normal=vec(e.yaw),dot=v.x*normal.x+v.z*normal.z,arm=e.kind==='boss'?.70:.613
-   const plane=((e.x-start.x)*normal.x+(e.z-start.z)*normal.z+arm)/dot
+   const normal=vec(e.yaw),dot=ray.x*normal.x+ray.z*normal.z,arm=e.kind==='boss'?.70:.613
+   const plane=((at.x-start.x)*normal.x+(at.z-start.z)*normal.z+arm)/dot
    if(dot<-.28&&plane>=0&&plane<d){
-    const q=add(start,v,plane),offset=(q.x-e.x)*Math.cos(e.yaw)+(q.z-e.z)*Math.sin(e.yaw)
-    if(Math.abs(offset)<arm+.09&&q.y-e.y>.27&&q.y-e.y<(e.kind==='boss'?2.14:1.89)){d=plane;victim=e;continue}
+    const q=add(start,ray,plane),offset=(q.x-at.x)*Math.cos(e.yaw)+(q.z-at.z)*Math.sin(e.yaw)
+    if(Math.abs(offset)<arm+.09&&q.y-at.y>.27&&q.y-at.y<(e.kind==='boss'?2.14:1.89)){d=plane;victim=e;continue}
    }
   }
-  const x=start.x-e.x,y=start.y-e.y,z=start.z-e.z,duck=e.duck||0,flat=v.x*v.x+v.z*v.z
-  const near=e.kind==='boss'?cylinder(x,y,z,v,flat,.47,-.025,2.12,d):
-   Math.min(cylinder(x,y,z,v,flat,.36,-.025,1.5-duck,d),cylinder(x,y,z,v,flat,.245,1.5-duck,1.92-duck,d))
+  const x=start.x-at.x,y=start.y-at.y,z=start.z-at.z,duck=at.duck||0,flat=ray.x*ray.x+ray.z*ray.z
+  const near=e.kind==='boss'?cylinder(x,y,z,ray,flat,.47,-.025,2.12,d):
+   Math.min(cylinder(x,y,z,ray,flat,.36,-.025,1.5-duck,d),cylinder(x,y,z,ray,flat,.245,1.5-duck,1.92-duck,d))
   if(near<d){victim=e;d=near}
  }
  return {at:add(start,v,d),d,victim,body:victim?null:stop.body}
@@ -380,7 +406,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   emit({type:'puff',pos:at,dir:velocity||vec(a.yaw,a.pitch)})
   return
  }
- if(a.id==='rocket'||a.id==='gl'){
+ if(a.id==='rocket'||a.id==='gl'||a.id==='sechser'){
   explode(s,a,at,hit.side||at,emit)
   return
  }
@@ -399,7 +425,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
    notice(s,at,hit.body.mat==='glass'?12:hit.body.mat==='metal'?5:2.6,true)
   return
  }
- injure(s,e,a.damage,at,a.id,emit,{owner:flight?flight.owner:'player',source:flight?.origin,distance:flight?len(flight.origin||s.p,at):undefined,direct:true,hand:a.hand,akimbo:a.akimbo,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
+ injure(s,e,a.damage,at,a.id,emit,{owner:flight?flight.owner:'player',source:flight?.origin,distance:flight?len(flight.origin||s.p,at):undefined,direct:true,hand:a.hand,akimbo:a.akimbo,ruhig:a.ruhig,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
  if(s.armory===5&&a.load==='soft'&&takesLoad(a.id)&&e.hp)e.markUntil=s.t+6
  if(!e.shield&&['bar','nail','rivet'].includes(a.id)){
   const force=a.id==='rivet'?a.alt?10.6:3.7:a.id==='bar'?a.alt?6.3:3.9:a.alt?4.81:1.1
@@ -464,21 +490,22 @@ function explode(s,a,at,source,emit){
   hurt(s,Math.round(a.damage*.62*effect(d)),src,emit)
  blastDamage(s,src,emit,reach)
 }
-function flightContact(s,q,v,remaining){
- const hit=aimHit(s,q,v,remaining)
+function flightContact(s,q,v,remaining,previous){
+ const hit=aimHit(s,q,v,remaining,previous)
  if(q.item!=='taser')return hit
  // Auch am Türrahmen müssen beide Kontakte frei sein. Die beiden
  // Drähte enden zusammen, sobald ein Stift vor dem Körper hängenbleibt.
  const side=vec(Math.atan2(v.x,-v.z)+Math.PI/2)
  const gap=.014+.039*clamp(len(q,q.origin)/5)
  for(const k of [-1,1]){
-  const edge=add(q,side,k*gap),stop=wall(s,edge,v,hit.d)
+  const edge=add(q,side,k*gap),stop=wall(s,edge,v,hit.d,previous)
   if(stop.body)return stop
  }
  if(!clear(s,q.origin,q,0))return {at:copy(q),d:0,body:{mat:'metal'}}
  return hit
 }
-function flyBolt(s,q,dt,emit){
+function flyBolt(s,q,dt,emit,previous){
+ q.age=(q.age??Math.max(0,s.t-q.born-dt))+dt
  // Im Material bleibt ein Teil des Weges gebunden. Bei 120 Hz kann
  // ein Bolzen mehrere Schritte brauchen, bis er auf der Rückseite austritt.
  const gravity=flightProfiles[q.item].gravity,vy=q.vy-gravity*dt*.5
@@ -495,10 +522,10 @@ function flyBolt(s,q,dt,emit){
    q.damage=sheet.damage;q.through=true;delete q.sheet
    continue
   }
-  const hit=flightContact(s,q,v,remaining),b=hit.body
+  const hit=flightContact(s,q,v,remaining,previous),b=hit.body
   const panel=!['taser','paint','air'].includes(q.item)&&hitPanel(s,q,v,hit.d,emit)
   if(panel){
-   if(['flare','gl','rocket'].includes(q.item))
+   if(['flare','gl','sechser','rocket'].includes(q.item))
     contactHit(s,{at:panel,side:copy(q)},{id:q.item,damage:q.damage,alt:q.alt},emit,true,v,null,q)
    return false
   }
@@ -522,15 +549,14 @@ function flyBolt(s,q,dt,emit){
  }
  // Ein Bolzen jenseits der äusseren Kartenhülle kann nichts mehr
  // erreichen und darf einen gleichzeitig ausgelösten Spielstand nicht sperren.
- return q.range>.000001&&s.t-q.born<4&&inMap(s,q)
+ return q.range>.000001&&q.age<4&&inMap(s,q)
 }
 export function shot(s,a,emit){
  const p=s.p,start=eyes(p),origin=a.origin
  emit(a);s.stats.shots++
+ if(s.practice&&s.papier)return
  const mask=noiseAt(s,p)
  notice(s,p,a.silent?3.5*(1-.81*mask):38*(1-.72*mask))
- let seed=a.seed
- const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296-.5)*2
  if(!clear(s,start,origin,0)){
   const d=len(start,origin),dir={x:(origin.x-start.x)/d,y:(origin.y-start.y)/d,z:(origin.z-start.z)/d}
   const q=wall(s,start,dir,d)
@@ -541,9 +567,19 @@ export function shot(s,a,emit){
   return
  }
  if(a.id==='air'&&a.alt){pressure(s,a,vec(a.yaw,a.pitch),emit,active,injure);return}
+ const directions=richtungen(a)
+ if(focusTick(s)&&instant.has(a.id)){
+  // Genau eine Peilung von der tatsächlichen Mündung. Ziel und Hindernis
+  // können sich im Flug bewegen, die gespeicherte Richtung bleibt gleich.
+  launchSalvo(s,a,directions.map(dir=>{
+   const end=aimHit(s,start,dir,a.range).at,d=len(origin,end)
+   return d<.00001?dir:{x:(end.x-origin.x)/d,y:(end.y-origin.y)/d,z:(end.z-origin.z)/d}
+  }))
+  return
+ }
  const group=a.pellets>1?new Map():null
- for(let i=0;i<a.pellets;i++){
-  const dir=vec(a.yaw+a.spread*random(),a.pitch+a.spread*random()),hit=aimHit(s,start,dir,a.range),target=hit.at
+ for(const [i,dir] of directions.entries()){
+  const hit=aimHit(s,start,dir,a.range),target=hit.at
   if(flightItem(a.id)){
    if(!launchBolt(s,a,origin,target)&&(hit.body||hit.victim))contactHit(s,hit,a,emit,true,dir)
    continue
@@ -571,10 +607,90 @@ export function toss(s,item,high,emit){
  s.projectiles.push({...from,vx:v.x*speed,vy:v.y*speed+1,vz:v.z*speed,born:s.t,bounces:0,item,owner:'player'})
  sound(emit,'throw')
 }
+// Beim Vorbeiflug zählt der tatsächlich passierte Punkt. Befindet sich die
+// Mündung hinter einem Hindernis, bleibt selbst ein späterer Nahschuss stumm.
+function passing(s,q,r,v,eye,limit,emit){
+ if(q.passed||r.index||s.armory!==5)return
+ const t=(eye.x-r.x)*v.x+(eye.y-r.y)*v.y+(eye.z-r.z)*v.z
+ if(t<0||t>limit)return
+ q.passed=true
+ const at=add(r,v,t),miss=len(eye,at)
+ if(miss>=2.2)return
+ const side=(at.x-eye.x)*Math.cos(s.p.yaw)+(at.z-eye.z)*Math.sin(s.p.yaw)<0?-1:1
+ sound(emit,'whiz',at,{id:q.item,miss,side})
+}
+function incoming(s,q,r,span,previous,emit){
+ const v=r.direction,stop=wall(s,r,v,span+1e-8,previous)
+ const eye=eyes(s.p),p=previous?.p||eye,ray=relative(v,p,eye,span)
+ const plate=guardPlane(s,r,ray,stop.d,p)
+ if(plate!=null){
+  shieldImpact(s,add(r,v,plate),emit)
+  return 'stop'
+ }
+ const x=r.x-p.x,y=r.y-p.y,z=r.z-p.z,flat=ray.x**2+ray.z**2
+ const low=(p.floor??s.p.y)-p.y
+ const d=Math.min(cylinder(x,y,z,ray,flat,q.boss?.48:.34,low,-.14,stop.d),
+   cylinder(x,y,z,ray,flat,q.boss?.48:.245,-.14,.24,stop.d))
+ if(d<stop.d)return 'hit'
+ passing(s,q,r,v,eye,stop.d,emit)
+ if(stop.body){
+  impact(s,stop,{id:q.item},emit,r.index<2)
+  return 'stop'
+ }
+ Object.assign(r,add(r,v,span))
+ return inMap(s,r)?'continue':'stop'
+}
+function outgoing(s,q,r,span,previous,group,emit){
+ const v=r.direction
+ let left=span
+ for(let n=0;left>1e-7&&n<3;n++){
+  if(r.sheet){
+   const sheet=r.sheet,d=Math.min(left,sheet.left)
+   Object.assign(r,add(r,v,d));left-=d;sheet.left-=d
+   if(sheet.left>1e-7)break
+   exitImpact(s,sheet,q.item,emit);r.damage=sheet.damage;r.through=true;delete r.sheet
+   continue
+  }
+  const hit=aimHit(s,r,v,left+1e-8,previous)
+  if(hitPanel(s,r,v,hit.d,emit))return false
+  if(!hit.victim&&!hit.body){Object.assign(r,add(r,v,left));break}
+  const a={id:q.item,damage:r.damage,hand:q.hand,alt:q.alt,load:q.load,silent:q.silent,
+   ruhig:q.ruhig,akimbo:q.setup.akimbo,range:q.range-q.age*bulletSpeed+left}
+  contactHit(s,hit,a,emit,r.index<4,v,group,q)
+  if(hit.victim||r.through||!hit.body.penetrable)return false
+  const sheet=passageThrough(s,hit,v,a)
+  if(!sheet)return false
+  Object.assign(r,hit.at);r.sheet=sheet;left-=hit.d
+ }
+ return inMap(s,r)
+}
+function flySalvo(s,q,dt,previous,emit){
+ const length=Math.min(q.range-q.age*bulletSpeed,dt*bulletSpeed)
+ if(!(length>0))return false
+ q.age+=length/bulletSpeed
+ const hostile=q.owner==='guard'
+ let strikes=0
+ const group=!hostile&&q.rays.length>1?new Map():null
+ q.rays=q.rays.filter(r=>{
+  if(!hostile)return outgoing(s,q,r,length,previous,group,emit)
+  const result=incoming(s,q,r,length,previous,emit)
+  if(result==='hit')strikes++
+  return result==='continue'
+ })
+ if(strikes)hurt(s,strikes*q.damage,{...q.origin,kind:'round',shooter:q.shooter},emit)
+ if(group)for(const info of group.values())flushHit(emit,info)
+ return !!q.rays.length&&q.age*bulletSpeed<q.range-1e-7
+}
 const warnedAfterLoad=new WeakSet()
-export function fly(s,dt,emit){
- s.projectiles=s.projectiles.filter(q=>{
-  if(flightItem(q.item))return flyBolt(s,q,dt,emit)
+export function fly(s,dt,emit,own=dt){
+ if(!(own>0||dt>0))return
+ // zeitanteile liefert Martins Flugschritt bereits fertig skaliert.
+ const frame=paths.get(s),enemy=own*(focusTick(s)?FOKUS.enemy/FOKUS.flight:1)
+ s.projectiles=s.projectiles.filter((q,index)=>{
+  const previous=frame&&index<frame.count?frame:null
+  if(q.flight===2)return flySalvo(s,q,q.owner==='guard'?enemy:own,previous,emit)
+  if(flightItem(q.item))return flyBolt(s,q,own,emit,previous)
+  if(!dt)return true
   const age=s.t-q.born,guard=q.item==='guardGrenade',bomb=q.item==='grenade'||guard
   if(age<=0)return true
   q.vy-=15*dt
@@ -626,7 +742,11 @@ export function fly(s,dt,emit){
   }
   return age<4
  })
- s.clouds=s.clouds.filter(q=>q.until>s.t)
+ if(frame){
+  if(s.projectiles.length){rememberGuards(s,frame);frame.count=0}
+  else paths.delete(s)
+ }
+ if(dt)s.clouds=s.clouds.filter(q=>q.until>s.t)
 }
 
 export function order(s,e,dest,speed,dt,emit){
@@ -841,14 +961,14 @@ function track(e,p,delay){
  goal.x+=time*(e.leadX||0);goal.z+=time*(e.leadZ||0)
  return goal
 }
-function fireBack(s,e,src,aim,boss,emit,job){
+export function fireBack(s,e,src,aim,boss,emit,job){
  const p=eyes(s.p),d=len(src,aim),id=job?.id||serviceGun(e,s)
  const first={x:(aim.x-src.x)/(d||1),y:(aim.y-src.y)/(d||1),z:(aim.z-src.z)/(d||1)}
  const pellet=id==='double'||id==='pump',rays=pellet?(id==='double'?7:5):1
  const scatter=job?.spread||0,side=vec(e.yaw+Math.PI/2)
  const visible=smokeFree(s,src,p)&&clear(s,src,p)
  const limit=job?Math.min(job.range,Math.max(d+6,12)):Math.max(d+6,12)
- const ends=[]
+ const ends=[],raysInFlight=focusTick(s),damage=job?.damage??(boss?22:e.kind==='sniper'?13:7)
  let strikes=0,whiz
  for(let i=0;i<rays;i++){
   // Fester Schrotfächer und steigende Salve. Folgegeschosse fliegen zur
@@ -861,8 +981,14 @@ function fireBack(s,e,src,aim,boss,emit,job){
    const m=Math.hypot(q.x,q.y,q.z)||1
    v={x:q.x/m,y:q.y/m,z:q.z/m}
   }
+  if(raysInFlight){ends.push(v);continue}
   const hit=wall(s,src,v,limit),delta=clamp((p.x-src.x)*v.x+(p.y-src.y)*v.y+(p.z-src.z)*v.z,0,hit.d)
   const at=add(src,v,delta),caught=visible&&dist(at,p)<(boss?.48:.34)&&at.y>p.y-s.p.eye&&at.y<p.y+.24
+  const plate=guardPlane(s,src,v,hit.d,p)
+  if(plate!=null){
+   const blocked=add(src,v,plate)
+   ends.push(blocked);shieldImpact(s,blocked,emit);continue
+  }
   ends.push(caught?at:hit.at)
   if(caught)strikes++
   else{
@@ -876,9 +1002,14 @@ function fireBack(s,e,src,aim,boss,emit,job){
    if(hit.body)impact(s,hit,{id},emit,i<2)
   }
  }
+ if(raysInFlight){
+  launchSalvo(s,{id,damage,range:limit,origin:src},ends,e)
+  emit({type:'hostile',pos:src,flight:true,id,time:s.t,attacker:e.id,...(e.suppressing?{suppressing:true}:{})})
+  return
+ }
  emit({type:'hostile',pos:src,end:ends[0],...(pellet?{pellets:ends}:{}),id,time:s.t,attacker:e.id,...(e.suppressing?{suppressing:true}:{})})
  if(whiz&&!strikes)sound(emit,'whiz',whiz.at,whiz.detail)
- if(strikes)hurt(s,strikes*(job?.damage??(boss?22:e.kind==='sniper'?13:7)),e,emit)
+ if(strikes)hurt(s,strikes*damage,{...src,kind:'round',shooter:e.id},emit)
 }
 function partnerOf(s,e){
  let nearest=null,best=15

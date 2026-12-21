@@ -10,7 +10,7 @@ const dt=1/120
 const anzahl=g=>g.mag+g.left+g.reserve
 const schuss=e=>e.type==='shot'
 function pruefstand(id='pistol',welt=false){
- const s=welt?newGame():{p:{x:0,y:0,z:0,pitch:0,yaw:0,eye:1.65},w:createWeapons()}
+ const s=welt?newGame():{p:{x:0,y:0,z:0,pitch:0,yaw:0,eye:1.65,speed:0,ground:true},w:createWeapons()}
  s.t=s.uiTime=3
  const {w}=s
  if(id!=='pistol')pickup(w,makeGun(id),2)
@@ -61,7 +61,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
    assert(Math.abs(Math.hypot(...Object.values(a.direction))-1)<1e-7)
    kombinationen++
   }
-  for(const bad of [{laser:'ja'},{silencer:0},{akimbo:0},{grip:'weight'},{fireMode:'Dauer'},{optic:'dot2'},{zoom:2}]){
+  for(const bad of [{laser:'ja'},{silencer:0},{akimbo:0},{grip:'invalid'},{magazine:7},{support:'soft'},{extra:1},{fireMode:'Dauer'},{optic:'dot2'},{zoom:2}]){
    const c={...config(g),...bad}
    assert(!validConfig(g,v,c))
    const w=createWeapons()
@@ -89,9 +89,9 @@ assert(!validConfig({id:'mp'},'constructor',config({id:'mp'})))
 assert(!validConfig({id:'mp'},['kurier'],config({id:'mp',silencer:true})))
 assert(!validConfig({id:'dual'},null,config({id:'dual'})))
 for(const id of Object.keys(GUNS)){
- assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi'].includes(id))
+ assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi','eagle'].includes(id))
  assert.equal(fitsSlot(id,0),canPair(id)||id==='taser')
- assert.equal(fitsSlot(id,2),!['pistol','dual','compact','taser','revolver'].includes(id))
+ assert.equal(fitsSlot(id,2),!['pistol','dual','compact','taser','revolver','eagle'].includes(id))
  assert.equal(fitsSlot(id,1),fitsSlot(id,2))
  assert(!fitsSlot(id,3))
 }
@@ -112,7 +112,7 @@ assert(!fitsSlot('unknown',1))
 
 // Bei 69 Prozent des Montagegriffs rastet links das echte Magazin ein.
 // Die verschiedenen Ladevarianten sind auch beim Rücktausch unterscheidbar.
-for(const id of ['pistol','mp','mp5','uzi','compact','revolver']){
+for(const id of ['pistol','mp','mp5','uzi','compact','revolver','eagle']){
  const r=pruefstand(id,id==='pistol'),{g,w}=r,cap=GUNS[id].cap
  Object.assign(g,{mag:Math.min(cap,7),reserve:cap+5})
  const rechts=g.mag
@@ -155,7 +155,7 @@ for(const id of ['pistol','mp','mp5','uzi','compact','revolver']){
  assert(select(w,ziel,r.s.t))
  assert.deepEqual(current(w),vor)
 }
-for(const id of ['pistol','mp5','revolver']){
+for(const id of ['pistol','mp5','revolver','eagle']){
  const r=pruefstand(id),{g,w}=r
  g.mag=0;g.reserve=1
  r.montieren({akimbo:true})
@@ -249,7 +249,7 @@ for(const id of ['carbine','sg550','akm']){
 // Bei Doppelführung jede Entnahme, jeden Auswurf und beide Ladesperren
 // einzeln unterbrechen. Zählen dürfen nur bereits verriegelte Magazine.
 let schnitte=0
-for(const id of ['pistol','mp','mp5','uzi','compact','revolver']){
+for(const id of ['pistol','mp','mp5','uzi','compact','revolver','eagle']){
  for(const [rechts,links] of [[0,1],[1,0],[1,2],[0,0],[GUNS[id].cap,0]]){
   function start(){
    const r=pruefstand(id)
@@ -283,7 +283,7 @@ for(const id of ['pistol','mp','mp5','uzi','compact','revolver']){
 // Identische Impulse pro Weltschritt, einschliesslich 144 Bildern und leerer
 // Reserve. Schuss, Auswurf, Streuung und Kontaktpunkte sind bildratenunabhängig.
 let folgen=0
-for(const id of ['pistol','compact','revolver','mp','mp5','uzi'])for(const mode of groups(makeGun(id),null).find(a=>a.key==='fireMode')?.options.map(q=>q.value)||['single']){
+for(const id of ['pistol','compact','revolver','mp','mp5','uzi','eagle'])for(const mode of groups(makeGun(id),null).find(a=>a.key==='fireMode')?.options.map(q=>q.value)||['single']){
  function folge(fps){
   const r=pruefstand(id)
   r.montieren({akimbo:true,fireMode:mode})

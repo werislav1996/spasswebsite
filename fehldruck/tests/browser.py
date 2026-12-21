@@ -409,11 +409,11 @@ class Run:
         self.fingers("Start",swap)
         self.visible("#weaponWheel")
         pages=[
-            ['pistol','compact','revolver','dual','taser'],
+            ['pistol','compact','revolver','dual','eagle','taser'],
             ['mp','mp5','uzi'],
             ['carbine','sg550','akm','lever','lmg'],
             ['rifle','m82','bow'],
-            ['pump','double','gl','rocket','flare'],
+            ['pump','double','gl','rocket','flare','sechser','rotation'],
             ['nail','rivet','air','paint','baton','bar','shield'],
         ]
         def sector(name):
@@ -475,11 +475,12 @@ class Run:
         open_wheel(1);turn(-1,0)
         choose('taser')
         self.wait("document.querySelector('#ammo small').textContent.includes('Distanz-Taser') && magazine()===1")
-        self.click('[data-key="swap"]')
-        self.wait("document.querySelector('#ammo small').textContent.startsWith('Korrex 9') && magazine()===12")
+        for label,loaded in [('Desert Eagle',7),('Sechserdruck',6),('Rotationsdruck',12),('Korrex 9',12)]:
+            self.click('[data-key="swap"]')
+            self.wait(f"document.querySelector('#ammo small').textContent.startsWith('{label}') && magazine()==={loaded}")
         assert not p.locator('#ammo em').count()
         self.check()
-        print(f"{self.width}×{self.height} · 6 Klassen, 28 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
+        print(f"{self.width}×{self.height} · 6 Klassen, 31 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
 
     def run(self):
         p=self.page

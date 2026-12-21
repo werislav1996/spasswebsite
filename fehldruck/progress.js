@@ -89,7 +89,7 @@ export function newPlus(){
  s.plus=true
  s.rules=Array.from(new Set([...(s.rules||[]),'veteran']))
  ausgabe(s,pair,choice)
- for(const g of s.w.slots)g.reserve=initialReserve(s,g.reserve)
+ for(const g of s.w.slots)g.reserve=initialReserve(s,g)
  return s
 }
 export function resumePlus(d=preferred().difficulty){

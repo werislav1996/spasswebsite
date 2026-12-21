@@ -9,7 +9,7 @@ import {validWorkshop} from './werkstatt-profil.js'
 import {validRun,jobs} from './bilanz.js'
 import {serviceGun} from './dienst.js'
 import {altbestand,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
-import {validProjectiles} from './flugbahn.js'
+import {validProjectiles,migrateFlights} from './flugbahn.js'
 import {fitsSlot} from './ausruestung.js'
 import {additions} from './beute.js'
 import {newGame} from './mission.js'
@@ -324,7 +324,8 @@ export function restore(raw,op=null){
   }
   if(op==='hotel'&&!alterSeefluegel(s,initial))return null
   if(op==='zug'?!alterZug(s,initial):s.wagenplan!=null)return null
-  if(!altbestand(s))return null
+  const versionVorUpgrade=s.waffenstand
+  if(!altbestand(s)||versionVorUpgrade!==3&&!migrateFlights(s))return null
   if(s.armory===4)for(const key of [...additions,'bonus5'])delete initial.items[key]
   // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten
   // Laden eines 5er-Stands tauchen neue, noch unberührte Fundorte auf.
@@ -357,15 +358,18 @@ export function restore(raw,op=null){
   if(s.held!==null&&(!['chair','bottle','ashtray'].includes(s.held)||!s.flags[s.heldKey]||!integer(s.durability,4)))return null
   // Abgespeicherte Bahnen dürfen weder Teleports noch Dauerbeschleunigung erlauben.
   const m=s.p.motion
+  if(s.moveTime!=null&&!between(s.moveTime,0,Math.max(s.t,s.t*FOKUS.player/FOKUS.rate)+.05))return null
   if(s.w.lowerUntil!=null&&!between(s.w.lowerUntil,0,s.t+.24)||
      s.p.sprinting!=null&&!bool(s.p.sprinting)||
      ['recover','bumpUntil'].some(k=>s.p[k]!=null&&!between(s.p[k],0,s.t+.4)))return null
   if(m!=null){
    if(!record(m)||s.transit||!s.p.crouch||!between(m.start,0,s.t)||s.t-m.start>=m.duration)return null
+   if(m.age==null)m.age=s.t-m.start+1/120
+   if(!between(m.age,0,m.duration)||m.age+1e-6<s.t-m.start||m.age>(s.t-m.start+1/60)*FOKUS.player/FOKUS.rate+.001)return null
    if(m.kind==='dive'){
     if(!xyz(m)||m.duration!==.68||![-1,1].includes(m.side)||!finite(m.dx)||!finite(m.dz)||
       Math.abs(Math.hypot(m.dx,m.dz)-4)>1e-5)return null
-    const u=(s.t-m.start+1/120)/m.duration
+    const u=m.age/m.duration
     if(Math.hypot(s.p.x-m.x-m.dx*u,s.p.z-m.z-m.dz*u,s.p.y-m.y-2.64*u*(1-u))>.002)return null
    }else if(m.kind!=='slide'||m.duration!==.6||!between(m.initial,4.6,5.82)||!finite(m.a))return null
   }

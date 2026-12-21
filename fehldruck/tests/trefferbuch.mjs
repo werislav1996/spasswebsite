@@ -68,7 +68,7 @@ assert(mastered(book,'dual'))
  assert.equal(s.energy,0)
  assert(restore(JSON.stringify(s),s.op),'Taser nach dem Zusammenbrechen')
 }
-for(const id of ['gl','rocket']){
+for(const id of ['gl','sechser','rocket']){
  const {s,fire,advance,events}=exercise(id)
  for(const [k,x] of [29,30.1,27.6].entries())Object.assign(s.enemies[k],{x,z:37,hp:60})
  advance(66,{aim:true});fire()
@@ -100,4 +100,4 @@ for(let pass=0;pass<2;pass++){
  assert.equal(fresh.book.guns.pistol.kills,0)
  assert(fresh.flushBook(true))
 }
-console.log('Laufbahn · Korrex-Paar und MP5 rechts/links, Taser-K.o., beide Werfer mit drei Zielen, Signal und doppelte Wiederaufnahme geprüft.')
+console.log('Laufbahn · Korrex-Paar und MP5 rechts/links, Taser-K.o., alle drei Werfer mit drei Zielen, Signal und doppelte Wiederaufnahme geprüft.')

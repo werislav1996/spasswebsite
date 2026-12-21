@@ -1,0 +1,97 @@
+# FEHLDRUCK · Modelle, Ausbauten und Fundorte
+
+[Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
+
+Die 3D-Werkstatt führt **30 Grundmodelle**. Der Schiessstand hat **31 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
+
+## So liest du die Tabellen
+
+- **Platz 1 oder 2** ist ein Hauptplatz. **3** ist der Seitenplatz. Eine MP passt auf alle drei. Auch ein Paar braucht nur einen Platz.
+- **Kapazität** gilt pro Hand. Der erste Wert steht für die Serienausführung. Beim Wechsel auf ein grösseres Magazin bleibt die Patronenzahl gleich, bis du mit **R** nachlädst. Beim Verkleinern geht überschüssige Munition aus beiden Magazinen in die Reserve, auch aus dem Holster. Fehlt dort Platz, bleibt die bisherige Ausführung montiert.
+- **Griffe** gibt es bei allen Modellen in drei Ausführungen. Der Standardgriff behält das Serienverhalten. Sport- und Leichtgriffe beschleunigen den Anschlag, das Ausgleichsgewicht beruhigt die Waffe. Die Tabellen nennen zusätzlich erhältliche Griffschalen und Auflagen. Bei Nahkampfgeräten ändern leichte und schwere Griffe die Schlagdauer und Wucht. Im Paar entfällt die Wirkung eines unbenutzten Vordergriffs.
+- **Offen** bedeutet Kimme und Korn. Die einheitliche Annäherung beim Anlegen beträgt 1,29×. Rotpunkt und Holo haben keine Vergrösserung. Ein abgenommenes Fernrohr behält seine Zoomstufe. Im Paar bleibt die Visierwahl für die Einzelwaffe gespeichert.
+- **Fundorte** nennen die Karte oder den Abschnitt der Druckhauskampagne. Die Ziffern D1 bis D4 stehen für «Der eigene Nachruf», «Die Rotation», «Der Rand des Bildes» und «Spätausgabe». Die teils gerundeten Werte in Klammern sind X und Z am ursprünglichen Ablageort in Spielmetern. Auf einem fahrenden Wagen wandert die Ablage mit. Im Archiv stehen alle Grundmodelle auch als Startausrüstung für Einsätze und Neue Ausgabe+ zur Wahl.
+
+## Kurzwaffen
+
+| Modell im Spiel | Kapazität | Platz | Akimbo | Zusätzliche Griffe | Visier | Funktion und Zubehör | Fundort |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Korrex 9 (`pistol`) | 12 → 17 | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | B schraubt den Dämpfer an oder ab. Laser | Startwaffe im Druckhaus |
+| Doppel-Korrex (`dual`) | 12 → 17 je Hand | 3 | Paar | Gummiert | Wie Korrex, im Paar inaktiv | Gemeinsame Reserve, abwechselnde Schüsse. Im Archiv unter Korrex 9 → Führung | Direkteinstieg im Schiessstand. In der Loge D1 (7/56) liegt ein Reservemagazin mit 12 Patronen |
+| Kleingedrucktes (`compact`) | 9 → 12 | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | Einzel- oder Doppelschuss, Laser und Dämpfer | D1 (9/48), Hochhaus (10/24) |
+| Setzer .44 (`revolver`) | 6 Kammern | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | B spannt den Hahn. Schnelllader, Laser | D3 (73/15) beim Stromschalter |
+| Desert Eagle (`eagle`) | 7 → 9 | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | Halbautomatisch, kräftiger Hochschlag, Laser. Für die Bilanz zählen sechs beruhigte Einzeltreffer | Banktresor (38,52/79,37), gesicherter Personalbereich |
+| Distanz-Taser (`taser`) | 1 Kartusche | 3 | Nein | Gummiert | Offen, Doppelpunkt | Zwei Kontakte und Drähte, bis 11 m. Ersatzkartuschenhalter für schnelleres Laden | Seehotel (14/7), Sicherheitsbüro |
+
+## Maschinenpistolen und Gewehre
+
+| Modell im Spiel | Kapazität | Platz | Akimbo | Zusätzliche Griffe und Auflagen | Visier | Funktion und Zubehör | Fundort |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lettern 36 (`mp`) | 30 → 40 | 1–3 | Ja | Gummiert, senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer, Dreiersalve, Laser, Dämpfer | D2 (18/28) an der Munitionskiste |
+| MP5 (`mp5`) | 30 → 40 | 1–3 | Ja | Gummiert, senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer, Dreiersalve, Einzel, Laser, Dämpfer | Hochhaus (47/52), Sicherheit |
+| Mini-Uzi (`uzi`) | 32 → 40 | 1–3 | Ja | Gummiert, senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer, Einzel, Laser, Dämpfer | Tramdepot (11/72), Werksschutz |
+| Spalte 5 (`carbine`) | 20 → 30 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo, Prisma 4× | Einzel, Dauerfeuer, Laser, Dämpfer | D2 (49/19) auf dem Steg |
+| SG 550 (`sg550`) | 20 → 30 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo, Prisma 4× | Dauerfeuer, Dreiersalve, Einzel, Laser, Dämpfer | Rechenzentrum (11/46), Wagen an der Wachstation |
+| AKM (`akm`) | 30 → 40 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo, Prisma 4× | Dauerfeuer, Einzel, Laser, Dämpfer | Güterhafen (24/73), Frachtschutz |
+| Nachtrag (`lever`) | 7 → 9 im Rohr | 1–2 | Nein | Leichter Hebel | Offen, Rotpunkt, Holo, Prisma 4× | Gezielt einzeln oder schnell aus der Hüfte, Laser. Patronen einzeln einschieben | D3 (78/9) beim Aschenbecher, Villa am Zürichberg (48/54) |
+| Dauerauftrag (`lmg`) | 60 → 90 im Gurtkasten | 1–2 | Nein | Zweibein | Offen, Rotpunkt, Holo, Prisma 4× | Dauerfeuer, Fünfersalve, Laser. Am ruhigsten an einer geeigneten Kante | D4 (38/46), Güterhafen (21/51) |
+
+## Präzision
+
+| Modell im Spiel | Kapazität | Platz | Akimbo | Zusätzliche Griffe und Auflagen | Visier | Funktion und Zubehör | Fundort |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Randnotiz (`rifle`) | 5 → 8 | 1–2 | Nein | Schaftauflage, leichter Schaft, Zweibein | Offen, Rotpunkt, Prisma 4×, Glas 2,4/4,8× | Repetieren nach jedem Schuss. B wechselt den Zoom am Glas | D3 (66/14) im Obergeschoss |
+| Barrett M82 (`m82`) | 5 → 10 | 1–2 | Nein | Schulterpolster, Zweibein | Offen, Prisma 4×, Glas 4/8× | Schwerer Halbautomat. B wechselt den Zoom am Glas | Güterhafen (54/42), erhöhter Posten beim Portalkran |
+| Falke (`bow`) | 1 Bolzen | 1–2 | Nein | Schaftauflage | Offen, Rotpunkt, Glas 1,85/3,3× | B wechselt den Zoom am Glas. Leichter Köcher, Bolzen aus Holz bergen | D2 (30/28) beim Haken |
+
+## Flinten und Werfer
+
+| Modell im Spiel | Kapazität | Platz | Akimbo | Zusätzliche Griffe und Auflagen | Visier | Funktion und Zubehör | Fundort |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Walze 12 (`pump`) | 5 → 7 im Rohr | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt, Holo | Enge Schrotladung, Vorderschaft, Laser. B stösst zurück. Einzeln nachfüllbar | D4 (78/41) beim Übergang |
+| Schlussstrich (`double`) | 2 Läufe | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt | Ein oder beide Läufe. Patronenhalter verkürzt das Nachladen | D4 (90/41) |
+| Rotationsdruck (`rotation`) | Trommel 12 → 20, Kasten 8 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer oder Einzel, Laser. Die Trommel wird komplett gewechselt | Industriehafen (16,27/65,23), Ausrüstungsnische vor der Möwe |
+| Granatwerfer (`gl`) | 1 | 1–2 | Nein | Leichtgriff, Schulterpolster | Offen, Klappvisier, Rotpunkt | Kipplauf und Bogenflug, kurzer Wechsel zum Einzellader | Tramdepot (61/81), Kiste am offenen Abschnitt |
+| Sechserdruck (`sechser`) | 6 Kammern | 1–2 | Nein | Schulterpolster | Offen, Klappvisier | Ein Geschoss pro Abzug. Jede eingesetzte Ladung zählt einzeln, auch bei Abbruch | Güterhafen (22,64/50,78), bewachter Frachtumschlag |
+| Raketenwerfer (`rocket`) | 1 | 1–2 | Nein | Leichtgriff, Schulterpolster | Offen, Klappvisier, Rotpunkt | Schwerer Schulteranschlag und schneller Flug bis zum Kontakt | Industriehafen (24/46), Wagen |
+| Leuchtfeuer (`flare`) | 1 | 1–2 | Nein | Serienauswahl | Offen, Klappvisier | B wechselt zwischen Blend- und Leuchtsatz. Patronenhalter | D1 (20/49), Zürich HB (19/69) |
+
+Granatwerfer, Sechserdruck und Raketenwerfer haben eigene Reserven. Normale Munitionskisten und Handgranaten auf **G** versorgen diese drei Modelle nicht. Halter an Einzelladern oder Flinten beschleunigen den Wechsel nur mit einer vorhandenen Ersatzladung.
+
+## Werkzeuge und Schild
+
+| Modell im Spiel | Kapazität | Platz | Akimbo | Zusätzliche Griffe und Auflagen | Visier | Funktion und Zubehör | Fundort |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Locher (`nail`) | 15 → 22, kurz 10 | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt | Schnelle leise Nägel oder verstärkter Zweiersatz, Laser | D2 (53/12), Posttunnel (24/64) |
+| Nietwerk (`rivet`) | 4 → 6 | 1–2 | Nein | Schwerer Stützgriff | Offen, Rotpunkt | Einzelbolzen oder starker Zweiersatz, Durchgriff durch dünnes Material | D2 (55/12), Güterzug 40 (1/154) |
+| Blinddruck (`paint`) | 6 → 9, leicht 4 | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt | Markieren oder Sprühkapsel | D3 (74/28), Banktresor (42/79) |
+| Windstoss (`air`) | 5 → 7, leicht 3 | 1–2 | Nein | Serienauswahl | Offen, Rotpunkt | Weiches Fluggeschoss oder kurzer Luftimpuls. Manometer zeigt den Vorrat | D4 (70/59), Rechenzentrum (9/46) |
+| Kurzschluss (`baton`) | 4 → 6 Zellen | 1–2 | Nein | Isolierter Griff, schweres Griffende | Freie Sicht | Kontaktstab, einfache oder doppelte Entladung | D3 (77/5), Seehotel (38/47) |
+| Schlagzeile (`bar`) | Keine Munition | 1–2 | Nein | Leichtgriff, schweres Griffende | Freie Sicht | Querhieb oder schwerer Schlag von oben | D1 (21/60), Tramdepot (6/72) |
+| Deckblatt (`shield`) | 10 | 1–2 | Nein | Verstärkter Schildgriff | Offen, Rotpunkt | B hebt oder senkt den Schild. Alternativ zum Griff gibt es ein breiteres Fenster mit grösserer Trefferfläche | D3 (96/24), Industriehafen (15/65) |
+
+## Varianten und ihre Freischaltung
+
+Die Namen unter **Im Einsatz** erscheinen am Exemplar und im Variantenmenü. Im Archiv nennen die Fundmeldungen den kurzen Namen. Das Druckhaus hat zwei eigene Verstecke. Eine Variante behält Trageplätze, Griffe, Paarfähigkeit und Anbauten ihres Grundmodells mit den hier genannten Änderungen.
+
+| Im Einsatz | Archiv oder Versteck | Freischaltung | Kapazität | Besondere Ausstattung |
+| --- | --- | --- | --- | --- |
+| Korrex 9 · Präzision (`match`) | Präzisionspistole | 1 Sonderdruck | 12 → 17 | Fester Kompensator, ruhiger, längerer Schussabstand. Mündung belegt |
+| Lettern 36 · Kurzlauf (`kurz`) | Kurzlauf | 3 Sonderdrucke | 30 → 40 | Kürzerer Lauf, schneller im Anschlag, mehr Streuung |
+| Spalte 5 · Sturm (`sturm`) | Sturm | 4 Sonderdrucke | 20 → 30 | Feste Mündungsbremse und Schulterpolster. Ruhigere Salven, langsameres Anlegen |
+| Falke · Schnellzug (`sehne`) | Schnellzug | 5 Sonderdrucke | 1 Bolzen | Hebelspanner, schneller gespannt, weniger Schaden |
+| Kurier 17 (`kurier`) | Versteck «Kurier» | Druckhaus (1/52) | 30 → 40 | Lettern 36 mit integriertem Dämpfer. Leisere Salven, weniger Schaden pro Treffer |
+| Prisma 7 (`prisma`) | Versteck «Prisma» | Druckhaus (8/1) | 5 → 8 | Randnotiz mit schwerem Verschluss und fester Hartkernladung. Offen, Rotpunkt, Prisma 4× oder Glas 3/6× mit wahlweise feinem Absehen |
+
+Die **Prisma 7** bleibt auch ohne Glas eine eigene Variante. Die feste **Prisma-Optik 4×** ist ein austauschbares Visier für mehrere Modelle. Bei der präzisen Korrex, bei Sturm und beim Kurier blockiert das eingebaute Teil einen zusätzlichen Schalldämpfer.
+
+## Daten und Prüfungen
+
+| Nachschlagen | Quelldatei und Suchbegriff |
+| --- | --- |
+| Kapazitäten, zulässige Teile, Trageplätze | [ausruestung.js](ausruestung.js) · `magazin`, `groups`, `validConfig`, `fitsSlot` |
+| Spielnamen, Varianten, Ladestand und Reserve | [weapons.js](weapons.js) · `GUNS`, `VARIANTS`, `planGun`, `drumReload`, `maxReserve` |
+| Übungskürzel und Reihenfolge | [trageplan.js](trageplan.js) · `klassen`, `uebung` |
+| Feste Funde, bewegliche Wagen und Verstecke | [layout.js](layout.js) · `spots`, [beute.js](beute.js) · `ausgaben`, `specials`, [nebenwege.js](nebenwege.js) · `finds` |
+| Archivfreigaben und Bilanz | [progress.js](progress.js) · `variants`, `freigegeben`, [bilanz.js](bilanz.js) · `tests` |
+| Magazinwechsel, Kammerstände und alte Stände | [tests/arsenal.mjs](tests/arsenal.mjs), [tests/ladefolge.mjs](tests/ladefolge.mjs), [tests/waffenstand3.mjs](tests/waffenstand3.mjs), [tests/waffenablage.mjs](tests/waffenablage.mjs) |

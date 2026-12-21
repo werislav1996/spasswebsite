@@ -10,8 +10,9 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--neu',action='store_true',help='Nur den letzten Stand vor dem Waffenumbau prüfen.')
 parser.add_argument('--main',action='store_true',help='Nur die letzten Stände vor Werksschutz und Ausbau prüfen.')
 parser.add_argument('--side',action='store_true',help='Nur Einsätze und Zweite Schicht prüfen.')
-parser.add_argument('--schicht',action='store_true',help='Nur die fünf Generationen der Zweiten Schicht prüfen.')
+parser.add_argument('--schicht',action='store_true',help='Nur die bisherigen Generationen der Zweiten Schicht prüfen.')
 args=parser.parse_args()
+MONTAGE='7ea30e146db381c576fe03f09f8ec673e7578f2c'
 VOR_UMBAU='2651977d262ccc5db3a16cbbcca8be9bddf6413d'
 VOR_AUSBAU='18cd5fd2912d5d2a5690ef297d275b13b02ef940'
 MAIN='19b7547c0e8ef783c89559ee5edd7c4b3e2e1abd'
@@ -23,6 +24,7 @@ PHASE4='79e31203da433a6a3903e48e17386c7167f3f244'
 PHASE5='9ec421ea2aef857556b6bb6162ee24b17b975d8a'
 PHASE6='b3bf9b69085a29c5d123988a6210b614f531c864'
 VERSIONS=[
+    (MONTAGE,['direkt','leise','erkunden','einsatz']),
     (VOR_UMBAU,['direkt','leise','erkunden','einsatz']),
     (VOR_AUSBAU,['direkt','leise','erkunden','einsatz']),
     (MAIN,['direkt','leise','erkunden','einsatz']),
@@ -39,10 +41,10 @@ VERSIONS=[
 ]
 # Ein fehlender Commit ist eine Lücke des lokalen Klons. Das Laden eines
 # existierenden Stands wird davon unabhängig geprüft.
-SCHICHT=[VOR_UMBAU,VOR_AUSBAU,MAIN,FOKUS,VOR_FOKUS]
+SCHICHT=[MONTAGE,VOR_UMBAU,VOR_AUSBAU,MAIN,FOKUS,VOR_FOKUS]
 SIDE_VERSIONS=[*SCHICHT,'bffb6f5893d74da9508856853f08719deafb79a6',LATEST,PHASE4,PHASE5,PHASE6]
-if args.neu:wanted=[VOR_UMBAU]
-elif args.main:wanted=[VOR_UMBAU,VOR_AUSBAU,MAIN]
+if args.neu:wanted=[MONTAGE]
+elif args.main:wanted=[MONTAGE,VOR_UMBAU,VOR_AUSBAU,MAIN]
 elif args.schicht:wanted=SCHICHT
 else:wanted=list(dict.fromkeys(SIDE_VERSIONS+([] if args.side else [c for c,_ in VERSIONS])))
 missing=[c for c in wanted if subprocess.run(['git','cat-file','-e',c+':fehldruck/mission.js'],cwd=GAME.parent,stderr=subprocess.DEVNULL).returncode]
@@ -282,8 +284,8 @@ for commit in SIDE_VERSIONS:
         (target/'vergleich.mjs').write_text(SIDE.replace('GAME/',GAME.as_uri()+'/'),encoding='utf-8')
         if not args.schicht:
             print('Sondereinsätze aus',commit[:7],flush=True)
-            subprocess.run(['node','vergleich.mjs']+(['--ausbau'] if commit==VOR_UMBAU else []),cwd=target,check=True)
+            subprocess.run(['node','vergleich.mjs']+(['--ausbau'] if commit in (MONTAGE,VOR_UMBAU) else []),cwd=target,check=True)
         if commit in SCHICHT:
             print('Zweite Schicht aus',commit[:7],flush=True)
-            subprocess.run(['node','vergleich.mjs','--schicht']+(['--vierzigplus'] if commit in (MAIN,VOR_AUSBAU,VOR_UMBAU) else [])+(['--ausbau'] if commit==VOR_UMBAU else []),cwd=target,check=True)
+            subprocess.run(['node','vergleich.mjs','--schicht']+(['--vierzigplus'] if commit in (MAIN,VOR_AUSBAU,VOR_UMBAU,MONTAGE) else [])+(['--ausbau'] if commit in (MONTAGE,VOR_UMBAU) else []),cwd=target,check=True)
 if missing:raise SystemExit('Unvollständige Git-Historie. Die übrigen Stände bestanden.')

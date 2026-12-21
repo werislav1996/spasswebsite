@@ -317,7 +317,7 @@ for(const op of ops){
  }
  assert(intensities[1]<intensities[0])
 }
-console.log('Neun Flugmodelle, beide Leuchtsätze, Lichtdämpfung und Zeichenvorräte auf Desktop und im mobilen Effektmodus geprüft.')
+console.log('Zehn Flugmodelle, beide Leuchtsätze, Lichtdämpfung und Zeichenvorräte auf Desktop und im mobilen Effektmodus geprüft.')
 console.log('Dellen, Duellkulissen und bleibende Auswürfe mit den echten Three.js-Modellen bestanden.')
 
 // Das rechte Bein entspricht durch die 180°-Drehung der negativen

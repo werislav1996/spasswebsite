@@ -1,6 +1,6 @@
 // Getrennt vom Kontrollpunkt zählen die tatsächlich gespielten Versuche.
 // Lesezeit, Tod und erneutes Laden setzen Laufbahnwerte nie zurück.
-import {GUNS,makeGun} from './weapons.js'
+import {GUNS,makeGun,capacity} from './weapons.js'
 
 const key='nassfutter.fehldruck.laufbahn.v1'
 export const jobs={
@@ -27,9 +27,10 @@ export const tests={
  paint:['hits',15],nail:['kills',7],bar:['kills',4],
  flare:['hits',5],rivet:['hits',10],shield:['hits',12],air:['hits',7],baton:['hits',6],
  mp5:['hits',30],uzi:['kills',10],sg550:['heads',6],akm:['kills',12],
- m82:['heads',4],gl:['kills',4],rocket:['kills',4],taser:['hits',6]
+ m82:['heads',4],gl:['kills',4],rocket:['kills',4],taser:['hits',6],
+ eagle:['ruhig',6],sechser:['kills',5],rotation:['kills',10]
 }
-export const terms={heads:'Kopftreffer mit Abschluss',kills:'Abschüsse',hits:'Treffer'}
+export const terms={ruhig:'Kontrollierte Einzeltreffer',heads:'Kopftreffer mit Abschluss',kills:'Abschüsse',hits:'Treffer'}
 export const limits={story:330,tower:245,depot:240,port:285,tunnel:240,vault:225,bahnhof:180,hotel:180,server:180,zug:180,sturm:180,villa:180,zweite:1080}
 export const timeUsed=s=>(s.elapsed??s.uiTime??s.t)+(s.penalty||0)
 export const limitFor=s=>limits[s.op||'story']
@@ -44,6 +45,7 @@ function restoreBook(){
  for(const k of fields)b.totals[k]=bounded(data?.totals?.[k])
  for(const id of Object.keys(GUNS)){
   const g=b.guns[id]=empty()
+  if(id==='eagle')g.ruhig=0
   for(const k of Object.keys(g))g[k]=bounded(data?.guns?.[id]?.[k])
  }
  for(const id of Object.keys(drills)){
@@ -95,12 +97,16 @@ export function gear(s,chosen=book.chosen){
  if(!s.practice&&chosen.length)s.rules=[...chosen]
  if(s.rules?.includes('wechsel'))s.rosterSeed=1+Math.floor(Math.random()*2147483646)
  if(s.rules?.includes('ueberleben')){s.p.hp=50;s.p.armor=0}
- for(const g of s.w.slots)if(g)g.reserve=initialReserve(s,g.reserve)
+ for(const g of s.w.slots)if(g)g.reserve=initialReserve(s,g)
  return s
 }
-export function initialReserve(s,n){
+export function initialReserve(s,g){
+ // Nur der Vorrat wird gekürzt. Ausgelagerte Patronen eines kürzeren
+ // Startmagazins bleiben auch bei «Letzte Reserve» vollständig erhalten.
+ const rest=Math.max(0,GUNS[g.id].cap-capacity(g))
+ const n=g.reserve-rest
  const divisor=(s.rules?.includes('spar')?3:1)*(s.rules?.includes('ueberleben')?2:1)
- return Math.floor(n/divisor)
+ return rest+Math.floor(n/divisor)
 }
 export function requirements(s){
  const stats=s.stats,time=timeUsed(s)
@@ -169,7 +175,10 @@ export function recordEvent(s,e){
   }
   const before=mastered(book,id)
   if(e.type==='shot')g.shots++
-  else if(treffer)g.hits+=e.pellets??1
+  else if(treffer){
+   g.hits+=e.pellets??1
+   if(id==='eagle'&&e.ruhig&&!e.akimbo)g.ruhig++
+  }
   else if(e.type==='kill'&&!e.ko){g.kills++;if(e.head)g.heads++}
   else return
   dirty=true

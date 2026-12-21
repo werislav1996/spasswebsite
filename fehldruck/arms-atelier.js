@@ -29,7 +29,7 @@ function walnut(g,y,z,length,w){
     wear(g,x,y+9,z,length*.81,27+side,0xc87b47,0xf2c188);
   }
 }
-function double(a,{stock}){
+function double(a,{stock,ironSights}){
   const g=a.body;
   stock(g,'pump');
   bevel(g,steel,0,-3,-13,69,58,106,10);
@@ -77,7 +77,9 @@ function double(a,{stock}){
   cyl(a.release,brass,0,0,0,10,7);bevel(a.release,coal,0,2,24,14,6,51,2);
   for(let i=0;i<5;i++)box(a.release,steel,0,6,25+i*5,15,2,2);
   legend(tubes,'SCHLUSSSTRICH   /   12',-32.34,29,-15,85,12,-PI/2);
-  Object.assign(a,{sight:36,front:539,height:7,off:[-24,-45,-256]});
+  ironSights(g,6,-521,47);
+  box(g,coal,0,31,-519,13,16,18);
+  Object.assign(a,{sight:47,front:539,height:7,off:[-24,-45,-256]});
 }
 function lmg(a,{stock,ironSights,witness}){
   const g=a.body,olive=0x53644b;
@@ -116,8 +118,8 @@ function lmg(a,{stock,ironSights,witness}){
   for(const k of [-49,48])bevel(boxMag,coal,0,k,0,99,12,109,4);
   for(const k of [-36,-14,9,32])box(boxMag,iron,-47,0,k,4,88,8);
   box(boxMag,coal,0,3,53,75,80,4);
-  legend(boxMag,'60',12,16,56,34,32,0,0,'#efcd65');
-  a.links=witness(boxMag,60,-48,39,18,80,15);
+  a.binLabels=[60,90].map(n=>legend(boxMag,String(n),12,16,56,34,32,0,0,'#efcd65'));
+  a.links=witness(boxMag,90,-48,39,18,80,15);
   a.links.parent.rotation.y=PI/2;a.links.parent.position.set(-19,39,56);
   a.feed=hinge(g,'Gurtzuführung',-22,20,-123);
   a.belt=[];
@@ -165,7 +167,7 @@ function lever(a,{stock,ironSights,witness}){
   const round=a.cartridge=hinge(g,'Gewehrpatrone');
   barrel(round,brass,0,0,6.7,43);caseEnd(round,0,0,21,7);oval(round,0xd37835,0,0,-25,6,6,11);
   const gauge=group(g,0,-14,-462);gauge.rotation.x=PI/2;
-  a.stockRounds=witness(gauge,7,-12,43,0,86,12);
+  a.stockRounds=witness(gauge,9,-12,43,0,86,12);
   legend(g,'NACHTRAG',-25,-6,-254,119,17,-PI/2);
   ironSights(g,-13,-563,48);box(g,coal,0,30,-563,10,17,21);
   Object.assign(a,{front:590,height:14,sight:48,off:[-18,-42,-269]});
@@ -221,10 +223,10 @@ function paint(a,{ironSights}){
   const drum=a.drum=hinge(carrier,'Kapselrad',29,22,-66);
   barrel(drum,coal,0,0,52,118);barrel(drum,teal,0,48,54,10);barrel(drum,iron,0,-52,54,13);
   barrel(drum,ink,0,59,51,3);barrel(drum,nickel,0,62,12,6);
-  a.capsules=[];
-  for(let n=0;n<6;n++){
+  a.capsules=[];a.holes=[];
+  for(let n=0;n<9;n++){
     const angle=n*PI/3,x=31*Math.sin(angle),y=31*Math.cos(angle),c=[cyan,pink,yellow][n%3];
-    barrel(drum,K,y,60,16,6,x);
+    const hole=hinge(drum,'Kapselplatz-'+n,x,y,60);barrel(hole,K,0,0,16,6);a.holes.push(hole);
     const capsule=hinge(drum,'Farbkapsel-'+n,x,y,61);
     barrel(capsule,c,0,0,13,11);barrel(capsule,white,0,5,7,4);barrel(capsule,c,0,8,4,2);
     const panel=group(capsule);panel.rotation.z=-angle;
@@ -234,14 +236,14 @@ function paint(a,{ironSights}){
   const loader=a.refill=hinge(carrier,'Kapselkranz',29,22,57);
   barrel(loader,iron,0,0,44,12);barrel(loader,pink,0,5,35,7);
   a.refills=[];
-  for(let n=0;n<6;n++){
+  for(let n=0;n<9;n++){
     const c=[cyan,pink,yellow][n%3],tube=hinge(loader,'Reserve-'+n,31*Math.sin(n*PI/3),31*Math.cos(n*PI/3),-36);
     barrel(tube,c,0,0,11,63);barrel(tube,white,0,-14,12,5);a.refills.push(tube);
   }
   ironSights(g,10,-318,71);
   box(g,ink,0,44,10,38,36,22);box(g,coal,0,49,-318,15,28,18);
   legend(g,'BLINDDRUCK',-34.2,-21,-19,75,14,-PI/2);
-  legend(g,'06',0,-2,33,33,20,0,0,'#37d9da');
+  a.paintLabels=[4,6,9].map(n=>legend(g,'0'+n,0,-2,33,33,20,0,0,'#37d9da'));
   Object.assign(a,{front:367,height:12,sight:71,off:[-25,-51,-253]});
 }
 function nail(a,{ironSights,witness}){
@@ -264,7 +266,7 @@ function nail(a,{ironSights,witness}){
   bevel(rail,steel,0,0,0,37,128,88,6);
   bevel(rail,coal,0,-65,0,43,16,93,5);
   box(rail,yellow,-20,-53,0,3,11,77);
-  a.nails=witness(rail,15,-19,53,0,96,53,true);
+  a.nails=witness(rail,22,-19,53,0,96,53,true);
   const catchPart=a.catch=hinge(rail,'Vorschub',-24,-48,34);
   bevel(catchPart,orange,0,0,0,16,17,14,3);
   const dial=hinge(g,'Manometer',-30,20,36);

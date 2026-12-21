@@ -5,7 +5,7 @@ const nn=new T.Vector3(),pivot=new T.Vector3(),angles=new T.Euler(),turn=new T.Q
 const clamp=v=>Math.max(0,Math.min(1,v));
 const ramp=(v,a,b)=>{const u=clamp((v-a)/(b-a));return u*u*(3-2*u)};
 const pulse=(v,a,b,c,d)=>ramp(v,a,b)*(1-ramp(v,c,d));
-const hinten={pistol:43,compact:39,revolver:54,mp:166,mp5:218,uzi:72,akm:284,sg550:281,
+const hinten={eagle:64,sechser:267,rotation:267,shield:46,bar:74,air:53,baton:66,pistol:43,compact:39,revolver:54,mp:166,mp5:218,uzi:72,akm:284,sg550:281,
   rifle:264,m82:306,bow:267,carbine:287,lever:265,pump:264,lmg:265,double:279,rocket:418,gl:271};
 export function seitenlage(a,g,view,front){
  const {menu,install,ratio,fov}=view;
@@ -13,11 +13,21 @@ export function seitenlage(a,g,view,front){
  const {body,side}=a,mirror=view.left?-1:1;
  const blend=menu?ramp(menu.time,0,.256):1-ramp(install.phase,.12,1);
  if(!blend)return;
+ if(a.guard){
+  // Die Schutzplatte mit der linken Hand neben die Pistole drehen.
+  // So sind Griff, Fenster und die separate Pistolenschiene sichtbar.
+  front=536;
+  a.guard.position.lerp(nn.set(-72,-19,-321),blend);
+  turn.setFromEuler(angles.set(-.01,-1.49*mirror,-.061,'YXZ'));
+  a.guard.quaternion.slerp(turn,blend);
+  a.guard.updateMatrix();
+  a.points.extra.position.set(0,g.extra==='guard'?-25:122,22).applyMatrix4(a.guard.matrix);
+ }
  const paar=g.akimbo,z=hinten[g.id]||50,l=front+z;
  const radius=(front-z)*.5;
  const schmal=ratio<.91,bildweite=schmal?(paar?.704:.825):ratio>2?.495:.56;
  const scale=Math.tan(fov*Math.PI/360),width=scale*ratio;
- const tiefe=Math.max(l*.923/(2*width*bildweite),.5*l*.283+(paar?410:g.id==='uzi'?332:276)/scale*.645);
+ const tiefe=Math.max(l*.923/(2*width*bildweite),.5*l*.283+(paar?(g.magazine==='long'?490:426):g.id==='uzi'||g.id==='rotation'?364:g.id==='shield'?420:286)/scale*.645);
  const d=tiefe+l*.078;
  // Eine leichte Verkürzung gibt dem Gehäuse in der Seitenansicht Tiefe.
  // Auch die kurze Version bleibt mit langem Dämpfer vollständig im Bild.
@@ -27,7 +37,7 @@ export function seitenlage(a,g,view,front){
  const ang=1.305-(schmal?.09:0),versatz=paar?(oben?1:-1)*(schmal?.075:.118):0;
  turn.setFromEuler(angles.set(.175,mirror*ang,mirror*-.083,'YXZ'));
  pivot.set(0,-13,-radius).applyQuaternion(turn);
- const centre=(schmal?.12:g.id==='uzi'?.105:.032)+(menu?.shift||0);
+ const centre=(schmal?.12:g.id==='uzi'||g.magazine==='long'?.115:.032)+(menu?.shift||0);
  nn.set((-.046*mirror+(paar?side*(schmal?.088:.114):0))*width*d,
    (centre+versatz*2.2)*d*scale,-d*(paar&&(schmal||view.left?oben:!oben)?1.064:1)).sub(pivot);
  body.position.lerp(nn,blend);
@@ -62,7 +72,54 @@ export function ladespur(w,g,t,hand){
 export function ausgabePose(a,g,w,t,v){
  const {id,body}=a,{age,rp,weight,u,loading,reload,view,aim}=v;
  const probe=weight*pulse(u,.22,.402,.642,.79),empty=reload&&!(a.side<0?reload.initialLeft:reload.initial);
- if(id==='mp5'){
+ if(id==='eagle'){
+  const last=!(a.side<0?g.left:g.mag),bolt=age<.14?pulse(age,.005,.036,.054,.14):0;
+  const slide=empty?1-ramp(rp,.822,.878):last&&!v.mostRecent?1:last?ramp(age,.005,.036):0;
+  a.slide.position.z=Math.max(66*bolt,62*slide,18*probe);
+  a.dog.rotation.x=-.53*pulse(age,.008,.032,.075,.166);
+  body.rotation.z+=a.side*(.18*pulse(age,.002,.057,.112,.386)*view.amount-.1*loading);
+  body.position.z-=63*loading;
+ }else if(id==='sechser'){
+  const {elapsed,mostRecent}=v;
+  const offen=v.offen=reload?pulse(elapsed,.075,.26,reload.duration-.32,reload.duration-.14):probe;
+  const stufe=Math.PI/3,position=g.chamber,vorher=mostRecent?.fromChamber??(position+5)%6;
+  const weiter=(position+6-vorher)%6;
+  a.release.rotation.y=.71*offen;
+  a.swingArm.rotation.z=2.041*offen;
+  a.trommel.position.x=28+55*offen;
+  a.trommel.rotation.z=(position-weiter*(1-ramp(age,.058,.153)))*stufe+.29*probe;
+  const auszug=pulse(elapsed,.317,.417,.421,.49);
+  for(const [i,slot] of a.slots.entries()){
+   const state=g.chambers[i];
+   slot.shell.visible=state!=='empty';
+   slot.live.visible=slot.mark.visible=state==='live';
+   slot.shell.position.z=77+auszug*(state==='spent'?44:4);
+  }
+  const ndx=reload?.order.findIndex(i=>g.chambers[i]!=='live')??-1;
+  const ladung=a.wurf;ladung.visible=false;v.greift=0;
+  if(ndx>=0){
+   const j=reload.order[ndx],k=reload.marks.find(m=>m[1]==='shell'&&m[3]===j);
+   const seit=elapsed-k[0],bringen=1-ramp(seit,-.48,-.187),schieben=1-ramp(seit,-.21,0);
+   const ort=a.slots[j].p.position;
+   ladung.visible=seit>=-.49&&seit<0;
+   ladung.position.set(ort.x-88*bringen,ort.y-147*bringen,37+124*schieben);
+   ladung.rotation.x=-bringen*.6;
+   v.greift=pulse(seit,-.51,-.38,-.052,.04);
+  }
+  body.rotation.y+=.4*loading;body.rotation.z-=.46*loading;
+  body.position.y+=58*loading;body.position.z-=104*loading;
+ }else if(id==='rotation'){
+  const gross=g.magazine!=='box',schub=pulse(age,0,.029,.05,.121);
+  const offen=empty?1-ramp(rp,.808,.873):g.mag?0:ramp(age,.005,.031);
+  a.slide.position.z=Math.max(schub*77,offen*72,24*probe);
+  body.position.z-=(gross?121:84)*loading;body.rotation.y+=.227*loading;
+  if(gross){
+   body.rotation.z-=.24*loading;
+   const ab=pulse(rp,.18,.38,.423,.562),auf=pulse(rp,.396,.461,.523,.674);
+   a.mag.rotation.y+=.71*ab;a.mag.position.x-=44*ab;
+   a.spare.rotation.y+=.87*auf;a.spare.position.x-=57*auf;
+  }
+ }else if(id==='mp5'){
   const cock=v.cock=Math.max(empty?pulse(rp,.095,.18,.812,.854):0,probe*.63);
   a.charger.position.z=72*cock;a.charger.rotation.z=empty?-.55*pulse(rp,.172,.216,.782,.831):0;
   body.rotation.z+=.173*cock;body.rotation.y+=.13*loading;
@@ -96,9 +153,7 @@ export function ausgabePose(a,g,w,t,v){
   a.knob.rotation.y=.56*probe+.83*(w.optic||0);
   body.rotation.z-=.092*loading;
   body.position.z-=149*loading;body.position.y-=34*loading;
-  for(const [i,foot] of a.bipod.entries()){
-   foot.rotation.x=-1.21*(w.brace||0);foot.rotation.y=(i?.35:-.35)*(w.brace||0);
-  }
+
  }else if(id==='gl'){
   const open=Math.max(pulse(rp,.08,.211,.702,.859),probe);
   a.hinge.rotation.x=-.85*open;a.release.rotation.y=.74*open;
@@ -131,8 +186,8 @@ export function ausgabePose(a,g,w,t,v){
   a.probe.visible=!!g.mag||!!reload&&!out;
   a.charge.visible=!!g.mag;
  }
- if(['mp5','uzi','sg550','akm','m82','rocket','gl'].includes(id)){
-  const mass=({mp5:.65,uzi:.4,akm:.83,sg550:.91,m82:1.35,rocket:1.26,gl:.78})[id];
+ if(['mp5','uzi','sg550','akm','m82','rocket','gl','sechser','rotation'].includes(id)){
+  const mass=({mp5:.65,uzi:.4,akm:.83,sg550:.91,m82:1.35,rocket:1.26,gl:.78,sechser:1.17,rotation:1.13})[id];
   const sway=mass*(view.amount*.73+.27);
   body.position.z-=sway*view.run*63;
   body.rotation.y+=a.side*sway*.065*view.run;
@@ -146,25 +201,90 @@ export function ausgabePose(a,g,w,t,v){
  if(a.selector&&['mp5','sg550'].includes(id)){
   a.selector.rotation.x+=g.fireMode==='single'?.58:0;
  }
- if(view.install&&a.side>0){
+ if(a.rack&&reload&&a.extras[g.extra]?.visible)entnehmen(a,g,v);
+ if(view.install){
   const p=view.install.phase,before=w.install.before,after=w.install.after;
-  if(a.optik&&before.optic!==after.optic){
-   a.optik.position.y=41*(1-ramp(p,.212,.682));a.optik.rotation.z=.23*(1-ramp(p,.22,.64));
+  if(a.optik&&before.optic!==after.optic&&p<.69){
+   // Das alte Visier wird erst angehoben und zur Seite genommen.
+   // Bis zur Verriegelung hat das neue Glas noch kein Leuchtbild.
+   const aus=before.optic!=='iron',ein=after.optic!=='iron',tausch=aus&&ein;
+   const ab=aus&&(!tausch||p<.405);
+   const pfad=ab?ramp(p,.108,tausch?.403:.618):1-ramp(p,tausch?.405:.178,.69);
+   const werk=a.sights[ab?before.optic:after.optic];
+   if(werk){
+    if(!ab){
+     for(const glas of Object.values(a.sights))glas.g.visible=glas===werk;
+     if(werk.lens)werk.lens.material.uniforms.lit.value=0;
+    }
+    if(pfad===1)werk.g.visible=false;
+    const seitlich=pfad*pfad;
+    a.optik.position.x=-143*seitlich;
+    a.optik.position.y=94*pfad;
+    a.optik.rotation.z=.48*seitlich;
+    a.points.optic.position.x=a.optik.position.x;
+    a.points.optic.position.y=werk.y+a.optik.position.y;
+   }
   }
   if(a.laser&&before.laser!==after.laser){
    a.laser.rotation.x=-.32*pulse(p,.032,.245,.36,.604);
   }
  }
 }
+// Zeitpunkt der Übergabe, Ende des Herausziehens und axialer Abstand
+// zwischen Patronenmitte und Ursprung des beweglichen Modells.
+const griffweg={flare:[.355,.497,-39],double:[.36,.524,27],taser:[.455,.581,0],bow:[.76,.92,-345]};
+const ort=new T.Vector3(),weg=new T.Vector3();
+function entnehmen(a,g,v){
+ const {rp,reload}=v,[start,ende,mitte]=griffweg[a.id],u=v.drawTime??rp;
+ // Das Magazin wird erst an der Lademarke geändert. Im Bild wandert
+ // dieselbe Patrone bereits vorher vom Halter in die Hand.
+ const anfang=g.reserve+g.mag-reload.initial;
+ const n=Math.min(anfang,a.rack.length),take=Math.min(n,v.cap-reload.initial);
+ if(!take||rp>=.93)return;
+ const bei=n-take;
+ v.halter=a.rack[bei];
+ v.griff=pulse(u,start-.107,start-.021,start+.009,ende);
+ if(u<=start)return;
+ for(let i=bei;i<n;i++)a.rack[i].visible=false;
+ if(u>=ende)return;
+ const k=ramp(u,start,ende),bogen=Math.sin(k*Math.PI);
+ for(let i=0;i<take;i++){
+  const quelle=a.rack[bei+i];
+  const ladung=a.incoming?.[reload.initial+i]||a.payload||a.signalRound||a.arrow;
+  if(!ladung.visible)continue;
+  quelle.getWorldPosition(ort);
+  ladung.parent.worldToLocal(ort);
+  if(a.id==='double'||a.id==='flare'){
+   const scharnier=(a.break||a.hinge).rotation.x;
+   ladung.rotation.x+=(Math.PI/2-scharnier-ladung.rotation.x)*(1-k);
+  }
+  ort.add(weg.set(0,0,-mitte).applyQuaternion(ladung.quaternion));
+  ladung.position.lerp(ort,1-k);
+  ladung.position.x-=bogen*38;ladung.position.y+=bogen*47;
+ }
+}
 export function ausgabeHands(a,g,v,main,off,track){
  const {id}=a,{rp,weight,u,loading,view,probe,reload}=v;
  const probeGriff=weight*pulse(u,.182,.36,.61,.772);
- if(id==='mp5'){
+ if(id==='sechser'){
+  track(off.g,a.trommel,-43,-68,5,.35,.36,.93,v.offen);
+  track(off.g,a.wurf,-26,-19,32,.46,.08,.57,v.greift);
+  track(off.g,a.release,-12,-15,-39,.18,.13,1.32,Math.max(pulse(v.elapsed,.025,.12,.178,.289),reload?pulse(v.elapsed,reload.duration-.33,reload.duration-.21,reload.duration-.13,reload.duration-.01):0));
+ }else if(id==='rotation'){
+  const drum=g.magazine!=='box';
+  const [x,y,z]=a.magHold;
+  track(off.g,a.mag,x,y,z,.27,.47,1.17,probeGriff);
+  if(drum&&reload){
+   track(off.g,a.mag,x,y,z,.13,.62,.79,pulse(rp,.08,.187,.257,.38));
+   track(off.g,a.spare,x,y,z,.32,.19,1.13,pulse(rp,.36,.467,.62,.706));
+   track(off.g,a.mag,x,y,z,.23,.21,1.16,pulse(rp,.65,.688,.719,.79));
+  }
+ }else if(id==='mp5'){
   track(off.g,a.charger,-56,13,-218,.01,.28,1.1,Math.max(probeGriff,reload?.empty?Math.max(pulse(rp,.01,.11,.194,.252),pulse(rp,.69,.757,.854,.933)):0));
  }else if(id==='sg550'||id==='akm'||id==='m82'){
   const heben=reload?.empty?pulse(rp,.695,.781,.857,.958):0;
   track(off.g,a.slide,24,2,id==='m82'?-107:-98,.12,.56,.89,heben);
-  track(off.g,id==='m82'?a.knob:a.mag,...(id==='m82'?[-17,-3,0]:[-19,-91,-17]),.12,.43,.86,probeGriff);
+  track(off.g,id==='m82'&&a.scope.visible?a.knob:a.mag,...(id==='m82'&&a.scope.visible?[-17,-3,0]:[-19,-91,-17]),.12,.43,.86,probeGriff);
  }else if(id==='uzi'){
   track(off.g,a.mag,-15,-140,12,.09,.2,.36,probeGriff);
  }else if(id==='gl'){
@@ -175,6 +295,7 @@ export function ausgabeHands(a,g,v,main,off,track){
   track(off.g,a.payload,range?-53:-19,range?-26:-18,11,.07,.28,1.09,Math.max(range?pulse(rp,.204,.336,.739,.815):pulse(rp,.085,.19,.692,.88),probeGriff));
   if(range)track(off.g,a.hatch,-32,-8,79,.21,.44,.88,Math.max(pulse(rp,.026,.13,.183,.302),pulse(rp,.728,.776,.911,.98)));
  }
+ if(v.griff)track(off.g,v.halter,-24,-11,3,.19,.26,.61,v.griff);
  if(view.menu||view.install){
   const seq=view.install?.phase??0,now=view.install;
   const raised=view.menu?ramp(view.menu.time,.018,.238):1-ramp(seq,.57,.98);
@@ -185,11 +306,16 @@ export function ausgabeHands(a,g,v,main,off,track){
    track(off.g,a.body,-25,-49,-Math.min(312,a.front*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
-    const start=before.silencer!==after.silencer?'silencer':before.laser!==after.laser?'laser':before.optic!==after.optic?'optic':before.zoom!==after.zoom?'zoom':'fireMode';
-    const end=before.optic!==after.optic?'optic':before.fireMode!==after.fireMode?'fireMode':start;
+    const teile=['magazine','silencer','laser','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
+    const start=teile[0]||'akimbo',end=teile.at(-1)||start;
     const thump=pulse(seq,.018,.24,.46,.618),snap=pulse(seq,.36,.575,.699,.883);
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);
     track(off.g,a.points[end],-20,2,-4,.12,.19,.55,snap);
+    if(before.magazine!==after.magazine&&a.spare){
+     const hold=a.holds[after.magazine];
+     track(off.g,a.spare,...hold,.16,.21,.74,pulse(seq,.26,.384,.59,.69));
+     track(off.g,a.mag,...hold,.18,.21,.66,pulse(seq,.66,.692,.734,.85));
+    }
     off.thumb.rotation.y-=.56*snap;
    }
   }
