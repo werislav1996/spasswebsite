@@ -3069,7 +3069,7 @@ function propModel(camera){
     const right=motion.right,otherHand=motion.left;
     if(current!==a.id){
       if(current>=0)designs[current].root.visible=false;
-      current=a.id;swap=pickup?.box?1.23:1;lastYaw=p.yaw;lastPitch=p.pitch;
+      current=a.id;lastYaw=p.yaw;lastPitch=p.pitch;
       revealAt=pickup?.id===current?t:seen.has(current)||t<.7?-10:t;seen.add(current);
     }
     const v=designs[current]??=design(current);
@@ -3147,15 +3147,22 @@ function propModel(camera){
       drink.rotation.set(.06+smooth(sip/.62)*raise*.95,-.12,-.59*raise);
     }
     // A short critically damped follow-through gives the heavy props more inertia.
-    const weightFactor=motion.profile.mass;
-    const previous=blend;blend+=((m.running&&!still?1:0)-blend)*ease;
+    const weightFactor=motion.profile.mass,feel=gear[current].feel;
+    const heft=R.clamp(feel.aimMs/170,.63,1.75);
+    const sprint=m.running&&!m.focus&&!m.reload&&!still&&
+      Math.min(right.age,otherHand.age)>R.clamp(feel.rest*.63,.12,.29);
+    const previous=blend;blend+=((sprint?1:0)-blend)*ease;
     spring+=(blend-previous)*.14;spring*=Math.exp(-dt*9);
     const drift=still?0:Math.sin(t*2.42)*.0035*weightFactor;
-    swap=Math.max(0,swap-dt*4.7/weightFactor);
-    scope+=((m.focus&&!m.reload&&!swap?1:0)-scope)*ease;
-    run+=((m.running&&!m.focus&&!m.reload&&!still?1:0)-run)*ease;
-    swayX+=(R.clamp(p.yaw-lastYaw,-.1,.1)-swayX)*ease;
-    swayY+=(R.clamp(p.pitch-lastPitch,-.1,.1)-swayY)*ease;lastYaw=p.yaw;lastPitch=p.pitch;
+    // The draw ends at the existing fire gate. The simulation, sight, FOV and
+    // spread all share one ADS clock. Sway follows angular speed, not frame count.
+    swap=smooth(m.drawLeft)**(1.18/heft);
+    scope=m.aim*(1-swap);
+    run=motion.fresh?0:run+((sprint?1:0)-run)*(1-Math.exp(-dt*18/heft));
+    const followRate=1-Math.exp(-dt*17/heft),step=Math.max(dt,.001);
+    swayX+=(R.clamp((p.yaw-lastYaw)/step,-6,6)/60-swayX)*followRate;
+    swayY+=(R.clamp((p.pitch-lastPitch)/step,-6,6)/60-swayY)*followRate;
+    lastYaw=p.yaw;lastPitch=p.pitch;
     const bob=still?0:(1-scope*.8),stride=m.stride;
     const kick=right.press,bolt=right.bolt,scale=aspect<1?.76:1;
     const focusY=(standard?standard.line+.013:dual?.156:current>=12?.183:[2,3,4,7,8,9,10,11].includes(current)?.119:.076)*scale;
@@ -3195,8 +3202,8 @@ function propModel(camera){
     }
     rig.rotation.x+=.06*settle-.12*arc;
     rig.rotation.y+=.08*run*Math.sin(stride)-.15*arc;
-    if(!still&&t-interruptedAt<.26){
-      const catchUp=1-smooth((t-interruptedAt)/.26);
+    if(!still&&t-interruptedAt<m.drawDuration){
+      const catchUp=1-smooth((t-interruptedAt)/m.drawDuration);
       rig.rotation.z+=.49*catchUp;rig.position.x-=.093*catchUp;
       rig.position.z-=.075*catchUp;
     }
@@ -3393,6 +3400,17 @@ function propModel(camera){
       recoil(mirrored,otherHand,current,-1,scope);
     }
     recoil(rig,right,current,1,scope);
+    if(standard&&!m.recovery&&!m.outro){
+      // Lock *after* the mechanical stroke. Travel and roll about the optical
+      // axis remain visible even when front and rear sights are fully aligned.
+      const lock=smooth((scope-.74)/.19)*(1-tilt)*(1-present)*(1-press)*(1-raise);
+      if(lock>0){
+        rig.rotation.x*=1-lock;rig.rotation.y*=1-lock;
+        const y=standard.line*scale;
+        rig.position.x+=(Math.sin(rig.rotation.z)*y-rig.position.x)*lock;
+        rig.position.y+=(-Math.cos(rig.rotation.z)*y-rig.position.y)*lock;
+      }
+    }
     alignSleeves();
     const powerGrip=m.power&&t-m.powerAt<.28?(t-m.powerAt)/.28:0;
     const fix=!m.recovery&&m.status==='play'?m.repair||powerGrip:0;
@@ -3403,7 +3421,7 @@ function propModel(camera){
       repairHand.rotation.set(.12,-.32,.47*reach)
     }
     view.worldFov=70-(gear[current].family===7?34:standard?.optic?21:12)*scope+3*run;
-    view.sighted=!!standard&&scope>.93;
+    view.scope=scope;view.sighted=!!standard&&scope>.93;
     camera.fov=view.worldFov+(standard?(1-scope)*(aspect<1?3:-3):0);
     camera.updateProjectionMatrix();
     return motion.latest?.left?view.left:view.right;
@@ -3745,6 +3763,7 @@ class Theater{
     const rimLight=new T.DirectionalLight('#93bfe5',2.4);rimLight.position.set(1.4,2,-3.2);this.hands.add(rimLight);
     this.flare=new T.PointLight('#ffac59',0,1.7,1);this.hands.add(this.flare);
     this.flare.position.set(.1,.034,-.78);
+    this.aimOffset=new T.Vector3();this.aimInverse=new T.Quaternion();
     this.prop=R.collection().prop;this.tick=0;this.quality=this.autoQuality=.92;this.ultra=false;
     this.visibleRooms=new Set();this.visibleGates=new Set();this.links=rooms.map((_,r)=>gates.filter(g=>g.r===r));
     this.halls=rooms.map((_,i)=>buildRoom(this,i));
@@ -4132,9 +4151,10 @@ class Theater{
     const impulse=this.prop.motion;
     this.lamp.position.set(p.x,altitude(p)+2,p.z);
     this.lamp.intensity=(5.6+(m.power?2.4*ease((t-(m.powerAt??-10))/1.8):0))*this.blackout+(opts.reduce?0:5.2*impulse.light+.33*Math.sin(t*16));
-    const bounce=opts.reduce?0:Math.sin(m.stride*2)*.032;
-    cam.position.set(p.x,altitude(p)+1.56+bounce,p.z);
-    cam.rotation.set(p.pitch+impulse.pitch,-p.yaw+impulse.yaw,0,'YXZ');
+    // Footfall remains on the model. The eye must stay on the ray origin,
+    // especially when looking over low cover.
+    cam.position.set(p.x,altitude(p)+1.56,p.z);
+    cam.rotation.set(opts.reduce?p.pitch:m.sightPitch,opts.reduce?-p.yaw:-m.sightYaw,0,'YXZ');
     // Rescue and closing shot move the camera without moving the player.
     const smooth=v=>{v=R.clamp(v,0,1);return v*v*(3-2*v)};
     const age=R.revivalTime-m.recovery;
@@ -4153,6 +4173,16 @@ class Theater{
     this.flare.position.x=impulse.latest?.left?-.1:.1;
     this.handCam.aspect=cam.aspect;cam.fov=this.prop.worldFov;
     cam.updateProjectionMatrix();this.handCam.updateProjectionMatrix();
+    // Reduced motion holds the room steady. Project the unchanged game ray
+    // into both the hand camera and the HUD instead of disabling recoil.
+    const offset=this.aimOffset.set(0,0,0);
+    if(opts.reduce&&!down&&!curtain&&(m.recoil.yaw||m.recoil.pitch)){
+      offset.set(Math.sin(m.sightYaw),Math.tan(m.sightPitch),-Math.cos(m.sightYaw))
+        .applyQuaternion(this.aimInverse.copy(cam.quaternion).invert()).applyMatrix4(cam.projectionMatrix);
+      const matrix=this.handCam.projectionMatrix;
+      matrix.elements[8]-=offset.x;matrix.elements[9]-=offset.y;
+      this.handCam.projectionMatrixInverse.copy(matrix).invert();
+    }
     if(!m.recovery)this.fan?.update(dt);
     for(const {match,shot} of this.pendingShots){
       if(match!==m||shot.id!==m.item.id||shot.level!==m.item.level||shot.id===15||shot.id===17)continue;

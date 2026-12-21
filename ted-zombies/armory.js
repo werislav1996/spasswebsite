@@ -719,18 +719,20 @@ class ShotMotion{
     const a=m.item;
     // During a rescue or the final shot the match clock is frozen.
     if(m.recovery||m.outro){this.reset();pending=[]}
-    if(this.item!==a||this.level!==a.level){
-      this.reset();this.item=a;this.level=a.level;
+    if(this.item!==a||this.level!==a.level||this.drawId!==m.drawId){
+      this.reset();this.item=a;this.level=a.level;this.drawId=m.drawId;
     }
     const q=this.profile=motion[a.id];
     this.fresh=false;
     for(const {match,shot} of pending){
-      if(match!==m||shot.id!==a.id||shot.level!==a.level)continue;
-      const {serial,at,left,interval,special,beat}=shot;
-      this.latest={serial,at,left,interval,special,beat,unseen:true};
+      if(match!==m||shot.id!==a.id||shot.level!==a.level||shot.drawId!==m.drawId)continue;
+      const {serial,at,left,interval,special,beat,stroke}=shot;
+      this.latest={serial,at,left,interval,special,beat,stroke,unseen:true};
       this.history.push(this.latest);this.fresh=true;
     }
     rest(this.right);rest(this.left);
+    // These are local receiver angles only. The world camera reads Match's
+    // firing axis, so no second pitch or yaw can enter the next ray.
     this.pitch=this.yaw=this.light=0;
     const ads=m.aim,weight=q.power/Math.sqrt(q.mass);
     let n=0;
@@ -739,7 +741,7 @@ class ShotMotion{
       if(age>.56&&!e.unseen)continue;
       this.history[n++]=e;h.age=age;
       const duration=Math.min(q.core,e.interval*.4);
-      const strength=weight*(e.special?1.1:1);
+      const strength=weight*(e.special?1.1:1)*e.stroke.drive;
       if(!still){
         h.core=e.unseen?1:1-ramp((age/duration-.42)/.58);
         const reflection=1-ramp(age/Math.min(.084,e.interval*.74));
@@ -748,14 +750,14 @@ class ShotMotion{
       e.unseen=false;
       const u=age/q.settle;
       if(u>=1)continue;
-      const sign=(a.id===22||a.id===27)&&e.beat===2?-1:1;
+      const sign=e.stroke.side||1;
       const push=(.68+.32*ramp(age/.014))*(1-ramp((u-.07)/.57));
       const catchUp=Math.sin(Math.PI*R.clamp((u-.55)/.45,0,1))**2;
       const rise=(.12+.88*ramp(u/.18))*(1-ramp((u-.18)/.56))-.105*catchUp;
       const amp=strength*(still?.19:1);
       h.press+=q.travel*amp*(push-.07*catchUp)*(1-.56*ads);
-      h.lift+=q.lift*amp*rise*(1-.82*ads);
-      h.side+=sign*q.side*amp*rise*(1-.85*ads);
+      h.lift+=(e.stroke.up<0?-1:1)*q.lift*amp*rise*(1-.82*ads);
+      h.side-=sign*Math.abs(q.side)*amp*rise*(1-.85*ads);
       h.roll+=sign*q.roll*amp*rise*(1-.73*ads);
       h.brace+=amp*ramp(u/.31)*(1-ramp((u-.31)/.65))*(1-.55*ads);
       h.follow+=amp*Math.sin(u*6.7)*(1-u)**2;

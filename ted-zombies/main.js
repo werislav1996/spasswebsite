@@ -395,6 +395,9 @@ function hud(force=false){
   reticle.className=g.reticle;
   reticle.style.setProperty('--gap',gap.toFixed(2)+'px');
   reticle.style.visibility=m.inspection||world?.prop.sighted?'hidden':'';
+  const offset=world?.aimOffset;
+  const shift=offset&&(offset.x||offset.y)?(offset.x*innerWidth/2)+'px '+(-offset.y*innerHeight/2)+'px':'';
+  reticle.style.translate=$('hit').style.translate=shift;
   $('hit').style.opacity=t<hitAt&&!m.inspection?1:0;
   if(!force&&uiAt>t)return;uiAt=t+.047;
   const alert=warnings(m);
