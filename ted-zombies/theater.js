@@ -1576,7 +1576,9 @@ function customTrim(root,id,w,d,accent,tin,edge,rubber){
     }
   }else if(id===1){
     // Popcorn hopper with pleated paper sides, sitting left of the bore.
-    const tub=group(mount,-.084,.031,-.043);
+    const tub=group(mount,-.126,.001,-.043);
+    tub.scale.setScalar(.83);
+    box(mount,-.072,-.032,-.043,.098,.024,.068,tin);
     mesh(tub,new T.CylinderGeometry(.073,.049,.124,14),cream,0,0,0,1,1,1);
     for(let i=0;i<7;i++){
       const a=tau*i/7,strip=group(tub,0,0,0,a);
@@ -3423,7 +3425,12 @@ function propModel(camera){
       }
       if(current===14)v.charm.rotation.y+=Math.sin(t*2.2)*.31+kick*.86;
       else if(current===12||current===17)v.charm.rotation.z=t*.85+f*tau;
-      else if(current===16)v.charm.rotation.y=t*1.65+f*tau;
+      else if(current===16){
+        // Keep the launch ring empty until the thrown burger clears the sight.
+        const next=a.ammo?smooth((t-(a.firedAt??-1)-.28)/.22):smooth((f-.56)/.18);
+        v.charm.scale.setScalar(next);
+        v.charm.rotation.y=t*1.65+f*tau;
+      }
       else if(current>=8)v.charm.rotation.x=.078*Math.sin(t*3)+.32*draw+.4*kick;
     }
     if(m.recovery||m.outro){
@@ -3712,7 +3719,9 @@ class PelletFan{
 }
 const traceLine=new T.BufferGeometry().setFromPoints([new T.Vector3(0,0,-.5),new T.Vector3(0,0,.5)]);
 function updateTracer(q){
-  const u=1-R.clamp(q.t/q.duration,0,1),head=.14+.86*u,span=.14*(1-.3*u);
+  // At the near plane even 14% of a 20 m path can fill most of its screen
+  // projection. Leave the first metres to the flash and expose a later slice.
+  const u=1-R.clamp(q.t/q.duration,0,1),head=.31+.69*u,span=.13*(1-.22*u);
   q.obj.position.lerpVectors(q.start,q.end,head-span/2);
   q.obj.scale.z=span*q.length;
   q.obj.material.opacity=q.alpha*(1-u);
