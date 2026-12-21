@@ -219,6 +219,7 @@ function start(testing=rangeURL){
     updateQuality();
     $('pointsPop').replaceChildren();show('curtain',false);
     match=testing?new R.RangeMatch():new R.Match();
+    world.begin(match,opts);
     booth.activate(testing);shotSerial=0;previousWave=-1;prevZone=-1;trackError=false;director.reset();
     messageAt=captionAt=bannerAt=hitAt=0;uiAt=0;
     $('avatar').src=art[opts.hero];txt('who',R.names[opts.hero]);

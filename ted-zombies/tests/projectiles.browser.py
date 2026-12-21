@@ -22,7 +22,7 @@ SETUP = """
   const V=v=>new THREE.Vector3().copy(v);
   const render=dt=>{m.time+=dt;w.update(m,dt,m.time,opts)};
   const ready=(id,low=false,reduced=false)=>{
-    Object.assign(m,{time:m.time+2,random:()=>0,countdown:99,safe:99,focus:false,aim:0,stride:0});
+    Object.assign(m,{time:m.time+2,random:()=>0,countdown:99,safe:99,focus:false,aim:0,stride:0,inspection:null,running:false,reload:0});
     Object.assign(p,{x:0,z:24.5,pitch:0,yaw:0});
     m.enemies=[];m.burgers=[];m.projectiles=[];m.ghosts=[];m.events=[];
     m.give(id);m.cool=0;m.open.add(4);m.power=true;
@@ -121,7 +121,41 @@ SCAN = """
     check(!!q===(d>=3),'near cut-off '+d);
     check(shot.contacts.length===1&&V(shot.contacts[0]).distanceTo(shot.ends[0])<1e-8,'contact '+d);
   }
-  return {error,tracers,fans,paths};
+  // A presentation pose can put the barrel outside the target camera.
+  // The trace must use the newly prepared muzzle, before recoil starts.
+  const transitions=[];
+  for(const id of [1,16,18,23,44])for(const mode of ['sprint','inspection']){
+    ready(id);
+    if(mode==='inspection')m.inspection={item:m.item,start:m.time-.6,shots:m.shots};
+    else m.running=true;
+    render(.3);
+    check(w.prop.needsReady,'presentation '+[id,mode]);
+    m.fire();
+    const shot=m.events.find(e=>e.type==='shot');
+    check(shot&&!m.inspection&&!w.prop.needsReady,'prepare '+[id,mode]);
+    const bore=w.prop.right.getWorldPosition(new THREE.Vector3()).project(w.handCam);
+    const actual=V(shot.muzzle).project(w.camera);
+    const px=Math.hypot((bore.x-actual.x)*innerWidth/2,(bore.y-actual.y)*innerHeight/2);
+    check(px<.001,'resampled barrel '+[id,mode,px]);
+    transitions.push({id,mode,px});
+  }
+  const extracted=[];
+  for(const g of Rex.gear.filter(g=>g.cycle)){
+    ready(g.id);m.item.ammo=1;
+    const {shot}=fire();
+    const cases=()=>w.fx.filter(q=>q.casing&&q.serial===shot.serial);
+    const rack=m.loadPlan.beats.find(b=>b.action==='rack');
+    check(!cases().length&&rack,'premature extraction '+g.id);
+    while(m.time<rack.at+.04){
+      m.tick(1/60);
+      for(const e of m.events.splice(0))w.event(e,m);
+      w.update(m,1/60,m.time,{reduce:false});
+      check(cases().length===Number(m.time+1e-9>=rack.at),'extraction '+g.id);
+    }
+    check(Math.abs(cases()[0].at-rack.at)<1e-8,'rack clock '+g.id);
+    extracted.push(g.id);
+  }
+  return {error,tracers,fans,paths,transitions,extracted};
 }
 """
 

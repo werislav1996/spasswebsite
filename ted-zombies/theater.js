@@ -3135,7 +3135,7 @@ function propModel(camera){
     rig.position.x-=(top?.072*out:belt?.066*lid:0);
     rig.position.y+=(belt?.013:top?0:.018)*lift;
   }
-  const view=(m,t,pending,aspect,dt,opts)=>{
+  const view=(m,t,pending,aspect,dt,opts,preparing=false)=>{
     const a=m.item,p=m.player;
     const ease=1-Math.exp(-dt*12),still=opts.reduce;
     motion.sample(m,t,pending,still);
@@ -3180,7 +3180,7 @@ function propModel(camera){
         other.visible=q.visible;other.scale.y=q.scale.y;
       }
     });
-    if(motion.fresh||m.focus||m.reload||m.inspection){revealAt=boostAt=sipAt=-10}
+    if(preparing||motion.fresh||m.focus||m.reload||m.inspection){revealAt=boostAt=sipAt=-10}
     const age=right.age,follow=right.follow;
     const puff=R.clamp((Math.min(age,otherHand.age)-.022)/.374,0,1);
     plume.visible=!still&&puff>0&&puff<1;
@@ -3234,7 +3234,7 @@ function propModel(camera){
     // spread all share one ADS clock. Sway follows angular speed, not frame count.
     swap=smooth(m.drawLeft)**(1.18/heft);
     scope=m.aim*(1-swap);
-    run=motion.fresh?0:run+((sprint?1:0)-run)*(1-Math.exp(-dt*18/heft));
+    run=preparing||motion.fresh?0:run+((sprint?1:0)-run)*(1-Math.exp(-dt*18/heft));
     const followRate=1-Math.exp(-dt*17/heft),step=Math.max(dt,.001);
     swayX+=(R.clamp((p.yaw-lastYaw)/step,-6,6)/60-swayX)*followRate;
     swayY+=(R.clamp((p.pitch-lastPitch)/step,-6,6)/60-swayY)*followRate;
@@ -3267,6 +3267,7 @@ function propModel(camera){
       rig.position.z-=reveal*.18;rig.rotation.z-=reveal*.21;
     }
     const present=Math.max(reveal*(pickup?.box ? .63 : .42),upgrade*.65,inspecting);
+    view.needsReady=present>.00001||raise>0||run>.00001||swap>0||m.reload>0;
     if(present>0){
       const turn=1.37+(still?0:(.14+.045*twist)*Math.sin(focusTime*2.83*tempo));
       const zoom=scale*Math.min(1.18,aspect*1.06,standard?1.24*aspect/(v.d+standard.rear):2);
@@ -3838,7 +3839,7 @@ class Theater{
     const moon=new T.DirectionalLight('#9fc3dc',1.08);moon.position.set(-6,11,4);scene.add(moon);
     this.lamp=new T.PointLight('#ffe0a6',11,12,1.53);scene.add(this.lamp);
     this.trapViews=[];this.phones=[];this.soda=[];this.bulbs=[];this.planks=[];this.doors=[];this.boxes=[];this.reels=[];this.fx=[];
-    this.pendingShots=[];this.neons=[];this.steam=[];this.valley=[];this.marks=[];this.markIndex=0;
+    this.pendingExtraction=new WeakMap();this.pendingShots=[];this.neons=[];this.steam=[];this.valley=[];this.marks=[];this.markIndex=0;
     this.aux=[];this.chalk=[];this.footlights=[];
     atmosphere(this,scene);
     ren.shadowMap.enabled=this.keyLight.castShadow;ren.shadowMap.type=T.PCFShadowMap;
@@ -3996,8 +3997,17 @@ class Theater{
   // Reproject the muzzle visible at trigger time into the world camera. Its
   // NDC already includes the offset used by the reduced-motion hand camera.
   shotMuzzle(m,shot,origin){
+    // Leaving the sprint or an inspection can move the bore by hundreds of
+    // pixels. Sample the ready pose with no kick or elapsed time before tracing.
+    if(this.drawnItem!==m.item||this.prop.needsReady){
+      this.handCam.aspect=this.camera.aspect;
+      this.prop(m,m.time,[],this.camera.aspect,0,{reduce:this.reduced},true);
+      this.drawnItem=m.item;
+      this.camera.fov=this.prop.worldFov;
+      this.camera.updateProjectionMatrix();
+    }
     const flash=shot.left?this.prop.left:this.prop.right;
-    if(!flash||this.drawnItem!==m.item)return origin;
+    if(!flash)return origin;
     const point=flash.getWorldPosition(new T.Vector3());
     this.handCam.updateWorldMatrix(true,false);
     const depth=-point.clone().applyMatrix4(this.handCam.matrixWorldInverse).z;
@@ -4012,8 +4022,8 @@ class Theater{
     const model=this.prop.model;
     if(!model||!flash||this.reduced||!this.casings.length)return;
     const g=gear[e.id],down=e.id===33,shell=g.family===3;
-    // Pump, lever and manual bolt do not extract the last round before reloading.
-    if(g.cycle&&e.last)return;
+    // The last manual case stays behind until the reload's actual rack stop.
+    if(g.cycle&&e.last){this.pendingExtraction.set(m.item,e.serial);return}
     const q=this.casings.pop(),{obj,start,speed,spin,hull}=q;
     const port=model.contacts;
     if(port)start.fromArray(port,3);
@@ -4032,7 +4042,7 @@ class Theater{
     spin.set(14+variation*17,6+e.serial%5,down?-11:8+variation*21);
     q.id=e.id;q.serial=e.serial;q.drawId=m.drawId;q.floor=altitude(m.player)+r;
     q.ground=R.floor.threshold(m).material;
-    q.at=e.at+(g.cycle?.[0]??R.ShotMotion.actionAt(e.id));
+    q.at=e.at+(e.extract?0:g.cycle?.[0]??R.ShotMotion.actionAt(e.id));
     q.bounced=false;q.drawn=false;q.t=1.5;obj.visible=false;
     this.scene.add(obj);this.fx.push(q);
   }
@@ -4072,8 +4082,6 @@ class Theater{
   launch(e,m,flash){
     if(e.id===1||e.id===16||e.id===15||e.id===17)return;
     this.camera.updateWorldMatrix(true,false);
-    // Before the first painted frame only the eye is available to the model.
-    if(e.muzzle===e.origin&&flash)e.muzzle=this.shotMuzzle(m,e,e.origin);
     if(gear[e.id].classic){
       if(this.reduced)return;
       if(gear[e.id].pellets>1){
@@ -4141,6 +4149,10 @@ class Theater{
     }
   }
   event(e,m){
+    if(e.type==='loadBeat'&&e.action==='rack'&&e.empty&&this.pendingExtraction.has(m.item)){
+      this.extract={id:e.id,drawId:m.drawId,serial:this.pendingExtraction.get(m.item),at:e.at,extract:true};
+      this.pendingExtraction.delete(m.item);
+    }
     if(e.type==='drop'&&e.kind===2){
       for(const q of this.planks)for(const b of q.boards)b.broken=-10
     }
@@ -4264,7 +4276,7 @@ class Theater{
       for(const q of this.phones)q.ring=-10;
       for(const q of this.boxes)q.lid.rotation.x=0;
       this.pendingShots.length=0;this.ver=-1;this.match=m;this.prop.reset();
-      this.fan?.clear();this.drawnItem=null;
+      this.fan?.clear();this.drawnItem=this.extract=null;this.pendingExtraction=new WeakMap();
       m.projectMuzzle=(shot,origin)=>this.shotMuzzle(m,shot,origin);
       for(const q of this.fallen){q.enemy=null;q.p.visible=false}
       for(const q of this.fx)this.retire(q);this.fx=[];
@@ -4418,6 +4430,10 @@ class Theater{
       this.launch(shot,m,flash);
     }
     this.pendingShots.length=0;
+    if(this.extract){
+      if(this.extract.drawId===m.drawId&&this.extract.id===m.item.id)this.eject(this.extract,this.prop.right,m);
+      this.extract=null;
+    }
     while(this.actors.length<m.enemies.length){const a=actor();this.actors.push(a);this.scene.add(a.p)}
     this.actors.forEach((a,i)=>{
       const e=m.enemies[i];

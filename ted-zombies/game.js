@@ -1130,6 +1130,7 @@ class Match{
       else if(this.hintWait<=0){this.event('dry',{id:a.id});this.hintWait=2;this.say('Leer · Wechseln oder an der Kasse auffüllen')}
       return;
     }
+    this.inspection=null;
     // All pellets, spells and hit tests see only the previous impulses.
     this.recoil.sample(at);
     const sightYaw=this.sightYaw,sightPitch=this.sightPitch;

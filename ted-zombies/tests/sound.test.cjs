@@ -141,3 +141,24 @@ test('A crowded front leaves voices for footsteps behind the player',()=>{
   assert.deepEqual(played,[m.enemies[1]]);
   assert.ok(sound.warningUntil>sound.c.currentTime);
 });
+
+test('Material accents distinguish cover, frozen ground and cartridge landings',()=>{
+  const accents=new Set();
+  for(const surface of ['metal','wood','plaster','concrete','glass','snow','ice']){
+    const {sound,calls}=probe();
+    sound.cue({...shot(18,1,1),ends:[{surface}]});
+    accents.add(JSON.stringify(calls));
+  }
+  assert.equal(accents.size,7);
+  const landing=(id,material,warning=false)=>{
+    const {sound,calls}=probe();
+    if(warning)sound.warningUntil=11;
+    sound.cue({type:'casing',id,material,at:1});
+    return calls;
+  };
+  assert.deepEqual(landing(18,'snow').map(c=>c[0]),['noise']);
+  assert.equal(landing(18,'metal')[1][1],3700);
+  assert.equal(landing(19,'metal')[1][1],960);
+  assert.equal(landing(18,'concrete')[1][1],2470);
+  assert.deepEqual(landing(18,'metal',true),[]);
+});
