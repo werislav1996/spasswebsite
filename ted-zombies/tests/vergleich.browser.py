@@ -28,11 +28,19 @@ setup = """
   window.arm=(id,load=true)=>{
     m.give(id);m.cool=0;m.reload=0;
     for(let i=0;i<6;i++)step(.1);
-    if(load){m.item.ammo=0;m.fill()}
+    if(load){
+      // Let the HUD refresh the empty magazine before the first still.
+      m.time+=.06;m.item.ammo=0;m.fill();
+    }
   };
   window.pose=f=>{
-    m.reload=m.reloadDuration*(1-f**(1/Rex.gear[m.item.id].reloadPhase));
-    step(.00001);
+    const left=m.reloadDuration*(1-f**(1/Rex.gear[m.item.id].reloadPhase));
+    let delta=Math.max(.00001,m.reload-left);
+    while(delta>1e-8){
+      const dt=Math.min(.05,delta);
+      step(dt);delta-=dt;
+    }
+    if(Math.abs(m.reload-left)>.0001)throw Error('phase '+[f,left,m.reload]);
   };
   step();
   const gl=w.renderer.getContext();
