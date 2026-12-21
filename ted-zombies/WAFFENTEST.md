@@ -2,6 +2,8 @@
 
 Im [Hauptmenü](index.html) **Waffentest** wählen. Über [die Vorschau](index.html?waffentest) steht der Waffentest an erster Stelle, die normale Solopartie bleibt verfügbar. Die Testvorstellung beginnt mit P90, M4A1, AK-47 und MG4 im Kinosaal.
 
+[Schiessstand im Film](abnahme/v2/schiessstand.webm) · [Vergleich zweier Messreihen](abnahme/v2/schiessstand-vergleich.jpg) · [Touch-Hochformat](abnahme/v2/teststand-hoch.png) · [Alle Prüfungen](WAFFEN-UPGRADE.md)
+
 ## Bedienung
 
 | Aktion | Maus und Tastatur | Touch |
@@ -29,7 +31,7 @@ Die Reserve ist unbegrenzt. Zum taktischen Nachladen einige Schüsse abgeben und
 
 Die Trefferquote zählt bestätigte Schüsse. Ein Schrotfächer oder ein Durchschuss liefert höchstens eine Bestätigung. Verspätete Treffer werden der ursprünglichen Waffe und Stufe zugeordnet. Die Kopfzahl zählt Schüsse mit mindestens einer bestätigten Kopfzone. Der angegebene Winkel ist der grösste gemessene Ausschlag des Rückstosses.
 
-Das linke Diagramm zeigt die letzten 180 Messpunkte des Rückstosses. Das rechte zeigt bis zu 80 tatsächliche direkte Kontakte relativ zur Blickrichtung der Spielereingabe im Schussmoment. Für einen reinen Flächen- oder Geistereffekt wird kein Kontakt erfunden. Deswegen kann die Zahl der Punkte von der Trefferzahl abweichen.
+Das linke Diagramm zeigt die letzten 180 Messpunkte des Rückstosses. Das rechte zeigt bis zu 80 tatsächliche direkte Kontakte relativ zur Blickrichtung der Spielereingabe im Schussmoment. Für einen reinen Flächen- oder Geistereffekt wird kein Kontakt erfunden. Deswegen kann die Zahl der Punkte von der Trefferzahl abweichen. Bei der Glocke und dem Verwandlungszauber markiert das Bild einen direkten Kontakt oder, wenn dieser fehlt, die Mitte der Wirkung. Der vom Spieler ausgehende Impuls erzeugt keine künstliche Wandmarkierung.
 
 ## Trennung vom Solospiel
 
