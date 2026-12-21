@@ -1,7 +1,31 @@
 'use strict';
+// Visual feedback is independent of the world detail tier and the sound bus.
+// Resolve protection at use time, without overwriting the player's choices.
+const weaponDefaults={weaponFX:2,flame:true,light:true,smoke:true,cases:true,marks:true,particles:true,
+  weaponKick:true,cameraKick:true,softFlash:false,weaponMotion:100};
+function weaponPreference(key,value,fallback){
+  if(key==='weaponFX')return Number.isInteger(value)&&value>=0&&value<=3?value:fallback;
+  if(key==='weaponMotion'||key==='cameraMotion'){
+    return Number.isFinite(value)?Math.max(0,Math.min(100,value)):fallback;
+  }
+  return typeof value===typeof fallback?value:fallback;
+}
+window.boardingWeaponFX=function(prefs={},calm=false){
+  const selected=weaponPreference('weaponFX',prefs.weaponFX,2);
+  const level=calm?Math.min(1,selected):selected;
+  const on=key=>level>0&&prefs[key]!==false;
+  const softFlash=calm||prefs.softFlash===true;
+  return {
+    level,calm,softFlash,flame:!softFlash&&on('flame'),light:!softFlash&&on('light'),
+    smoke:on('smoke'),cases:on('cases'),marks:on('marks'),particles:on('particles'),
+    weaponKick:on('weaponKick')&&!calm,cameraKick:on('cameraKick')&&!calm,
+    weaponMotion:calm?0:weaponPreference('weaponMotion',prefs.weaponMotion,100)/100,
+    cameraMotion:calm?0:weaponPreference('cameraMotion',prefs.cameraMotion,70)/100
+  };
+};
 window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
   const key='ted.boarding.profile.2',dialog=$('logbook');
-  const defaults={leftHanded:false,showFPS:false,touchAlpha:75,cameraMotion:70,immersive:false,keepTask:false,dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
+  const defaults={...weaponDefaults,leftHanded:false,showFPS:false,touchAlpha:75,cameraMotion:70,immersive:false,keepTask:false,dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
   const issued=window.boardingKit?.available||[0,1];
   const data={revision:6,trial:null,trialBest:[0,0,0],combined:[],career:{wins:0,seconds:0,rescues:0,finds:0,oldTimes:[],finish:0},prefs:{},best:[0,0,0],medals:[],slots:[],won:false,run:null,unlocked:[...issued],mods:[],presets:[null,null,null],kit:[0,1],preferred:0,legacyBest:[]};
   let writable=true;
@@ -105,7 +129,7 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
       if(Array.isArray(raw.legacyBest))data.legacyBest=raw.legacyBest.filter(Number.isFinite);
       for(const name in defaults){
         const value=raw.prefs?.[name];
-        if(typeof defaults[name]===typeof value)data.prefs[name]=value;
+        data.prefs[name]=weaponPreference(name,value,defaults[name]);
       }
     }
   }catch{}
@@ -128,7 +152,8 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     if(el.type==='checkbox')el.checked=value;
     else el.value=String(value);
     const update=()=>{
-      prefs[key]=el.type==='checkbox'?el.checked:Number(el.value||0);
+      const value=el.type==='checkbox'?el.checked:el.value===''?undefined:Number(el.value);
+      prefs[key]=weaponPreference(key,value,defaults[key]);
       if(el.type==='range')el.nextElementSibling.textContent=el.value+'%';
     };
     update();

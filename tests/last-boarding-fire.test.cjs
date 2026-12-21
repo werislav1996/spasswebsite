@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const vm=require('node:vm'),path=require('node:path'),fs=require('node:fs');
 const win={},sandbox=vm.createContext({window:win,console,AbortController,URL,TextDecoder,TextEncoder});
-for(const file of ['../assets/cast/three.min.js','gear.js','foundry.js','view.js','effects96.js','feedback.js']){
+for(const file of ['../assets/cast/three.min.js','contacts.js','gear.js','foundry.js','view.js','effects96.js','feedback.js']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../last-boarding',file),'utf8'),sandbox,{filename:file});
 }
 const T=win.THREE;
@@ -42,7 +42,7 @@ test('all pistol slides lock on the empty magazine and close after the fresh one
     assert.ok(moving.position.z<.001);
   }
 });
-test('trigger, reset, attachment switch and reduced motion cannot leave a stale flash or smoke',()=>{
+test('attachment changes and resets clear stale effects, reduced motion retains a modest puff',()=>{
   const {scene,view,frame}=range();
   const mods={...win.boardingKit.defaults(0),silenced:true};
   const visible=name=>scene.getObjectByName(name).visible;
@@ -56,7 +56,10 @@ test('trigger, reset, attachment switch and reduced motion cannot leave a stale 
   view.shot();frame(0,{mods});assert.ok(visible('Dämpferfunken'));
   view.clearFX();assert.ok(!visible('Rauch')&&!visible('Dämpferfahne')&&!visible('Dämpferfunken'));
   view.shot();frame(0,{mods,calm:true});
-  assert.ok(!visible('Rauch')&&!visible('Dämpferfahne')&&!visible('Dämpferfunken'));
+  assert.ok(visible('Rauch')&&!visible('Dämpferfahne')&&!visible('Dämpferfunken'));
+  assert.ok(!visible('Feuerstrahl')&&!visible('Lichtschein')&&!visible('Pulverfunken'));
+  for(let i=0;i<40;i++)frame(0,{mods,calm:true});
+  assert.ok(!visible('Rauch'));
   view.shot();view.reset();frame(0);
   assert.ok(!visible('Feuerstrahl'));
 });
@@ -88,6 +91,100 @@ test('automatic bursts have a dark interval and a capped pool, even at the faste
     fx.shot();assert.ok(fx.update(.01,model,{},.8,1.78,2,false)>0);
     assert.equal(fx.update(gun.delay-.01,model,{},.8,1.78,2,false),0);
   }
+});
+test('a late ignition produces a first sample on every tier and preserves independent light and flame settings',()=>{
+  const parent=new T.Group(),plume=win.boardingPlume(T,parent);
+  const model={...win.boardingGear[21],muzzle:new T.Vector3(.02,-.15,-.9)};
+  const jet=parent.getObjectByName('Feuerstrahl'),cloud=parent.getObjectByName('Rauch');
+  const frame=(dt,quality,fx)=>plume.update(dt,model,{},.75,16/9,quality,false,fx);
+  for(const hz of [20,30,60,120])for(const quality of [0,1,2,3]){
+    plume.clear();plume.shot(1/hz,54);
+    assert.ok(frame(1/hz,quality,{level:2})>0);
+    assert.ok(jet.visible&&jet.position.equals(model.muzzle));
+    assert.equal(frame(model.delay,quality,{level:2}),0);
+    assert.ok(!jet.visible&&cloud.visible);
+  }
+  plume.shot();assert.ok(frame(.01,0,{level:2,flame:false,light:true})>0);
+  assert.ok(!jet.visible);
+  plume.shot();assert.equal(frame(.01,0,{level:2,flame:true,light:false,smoke:false}),0);
+  assert.ok(jet.visible&&!cloud.visible);
+  plume.shot();assert.equal(frame(.01,3,{level:3,flame:true,light:true,softFlash:true}),0);
+  assert.ok(!jet.visible&&cloud.visible);
+  plume.shot();assert.equal(frame(.01,3,{level:0}),0);
+  assert.ok(parent.children.every(node=>!node.visible));
+});
+test('smoke leaves the muzzle in world space and keeps its own budget through quality changes',()=>{
+  const parent=new T.Group(),plume=win.boardingPlume(T,parent),cloud=parent.getObjectByName('Rauch');
+  const model={...win.boardingGear[0],muzzle:new T.Vector3(.02,-.15,-.9)};
+  const frame=(dt,quality,level)=>plume.update(dt,model,{},0,1,quality,false,{level});
+  for(const [level,cap] of [[1,2],[2,5],[3,8]]){
+    plume.clear();
+    for(let i=0;i<16;i++){plume.shot(0,i);frame(.01,i%4,level);}
+    assert.equal(cloud.count,cap);
+  }
+  const m=new T.Matrix4(),at=()=>{
+    cloud.getMatrixAt(0,m);
+    return new T.Vector3().setFromMatrixPosition(m).applyMatrix4(parent.matrixWorld);
+  };
+  plume.clear();plume.shot();frame(0,0,2);
+  assert.ok(at().distanceTo(model.muzzle)<1e-6);
+  frame(.17,0,2);
+  const start=at();
+  parent.position.x+=.51;parent.rotation.y=.24;frame(.02,3,2);
+  assert.ok(at().distanceTo(start)<.05&&at().y>start.y);
+});
+test('scuffs align with tilted collision faces, skip moving panes and reset on changing scene',()=>{
+  const world=win.boardingContacts(T),scene=new T.Scene(),other=new T.Scene();
+  const panel=new T.Matrix4().makeRotationY(.4).scale(new T.Vector3(2,2,.35)).setPosition(0,0,-3);
+  world.add(panel,'box',null,'wood');world.seal();
+  const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,0,-1)),max=world.trace(ray,10);
+  const at=ray.at(max,new T.Vector3()),n=new T.Vector3(Math.sin(.4),0,Math.cos(.4));
+  const residue=win.boardingResidue(T,scene,false,world),fx={level:2};
+  assert.equal(residue.mark(ray,max,fx),'wood');
+  assert.ok(residue.normal.distanceTo(n)<1e-6);
+  residue.impact(at,'wood',fx,residue.normal);residue.tick(.01,fx);
+  const marks=scene.getObjectByName('Einschussmarken'),m=new T.Matrix4();
+  marks.getMatrixAt(0,m);
+  assert.ok(new T.Vector3(0,0,1).transformDirection(m).distanceTo(n)<1e-6);
+  assert.ok(new T.Vector3().setFromMatrixPosition(m).distanceTo(at)<.004);
+  assert.ok(scene.getObjectByName('Einschlagstaub').count&&scene.getObjectByName('Trefferpartikel').count);
+  assert.equal(residue.mark(ray,max-.4,fx),undefined);assert.equal(residue.normal,null);
+  const pane=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true}));
+  pane.position.z=-1;scene.add(pane);world.track(pane);
+  assert.equal(residue.mark(ray,world.trace(ray,10),fx),'glass');
+  residue.tick(.01,fx);assert.equal(marks.count,1);
+  residue.host(other);assert.equal(marks.parent,other);
+  assert.ok(other.children.every(mesh=>!mesh.visible&&!mesh.count));
+});
+test('impact recipes and case clinks follow the surface, independent of the marks switch',()=>{
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(),gun=new T.Group(),contacts=win.boardingContacts(T);
+  scene.add(camera);camera.add(gun);camera.position.y=1.6;gun.position.z=-.6;
+  contacts.add(new T.Matrix4().makeScale(.05,3,3).setPosition(.47,1.5,-.6),'box',null,'metal');contacts.seal();
+  const events=[],spent=win.boardingSpent(T,scene,camera,{contacts,floorAt:()=>0,caseSound:(...args)=>events.push(args)});
+  const port=new T.Vector3(.083,-.15,.03),m=new T.Matrix4(),cases=scene.getObjectByName('Patronenhülsen');
+  spent.eject({kind:'shotgun',port},gun,1);spent.tick(0,1,false);cases.getMatrixAt(0,m);
+  assert.ok(new T.Vector3().setFromMatrixPosition(m).distanceTo(gun.localToWorld(port.clone()))<1e-6);
+  for(let i=0;i<90;i++)spent.tick(1/60,1,false);
+  assert.equal(events[0][0],'metal');assert.ok(events.some(([material])=>material==='tile'));
+  assert.ok(events.every(([,power,magazine])=>power>0&&power<=1&&!magazine));
+  for(let i=0;i<24;i++)spent.eject({kind:'ar',port},gun,2);
+  spent.tick(0,2,false);assert.equal(cases.count,20);
+  spent.tick(0,1,false);assert.equal(cases.count,9);
+  spent.tick(.01,0,false);assert.equal(cases.count,0);
+  const residue=win.boardingResidue(T,scene,false,contacts),chips=scene.getObjectByName('Trefferpartikel');
+  const fx={level:2,marks:false},colours=new Set();
+  for(const material of ['metal','wood','tile','glass','plastic']){
+    residue.reset();residue.impact(port,material,fx);residue.tick(.01,fx);
+    assert.ok(chips.count>0);const rgb=new T.Color();chips.getColorAt(0,rgb);colours.add(rgb.getHex());
+  }
+  assert.equal(colours.size,5);
+  residue.tick(.01,{...fx,particles:false});assert.equal(chips.count,0);
+  residue.impact(port,'metal',fx);residue.tick(0,fx);
+  const hot=new T.Color(),cool=new T.Color();chips.getColorAt(0,hot);
+  residue.tick(0,{...fx,softFlash:true});chips.getColorAt(0,cool);
+  assert.ok(cool.r<hot.r*.4);
+  residue.tick(.01,{...fx,calm:true});assert.equal(chips.count,0);
+  residue.impact(port,'metal',fx);residue.tick(.01,{...fx,calm:false});assert.ok(chips.count);
 });
 test('short original confirmation clips distinguish hits, incapacitations and critical hits',()=>{
   const ctx={sampleRate:48000,createBuffer:(_,n)=>{const wave=new Float32Array(n);return {getChannelData:()=>wave};}};

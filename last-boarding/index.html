@@ -139,7 +139,7 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 #brief.victory #help,#brief.victory .settings{display:none}
 @media(orientation:portrait){#brief.victory{background:linear-gradient(0deg,#07151df5,#0b1c28e8 50%,transparent 77%)}#brief.victory h1{font-size:clamp(27px,4.5vh,45px);margin:8px 0}#brief.victory #intro{margin:6px 0;font-size:14px}#brief.victory #report{margin:7px 0}#brief.victory #go{min-height:40px;padding:10px 16px}}
 </style>
-<link rel="stylesheet" href="boarding.css?v=9.4">
+<link rel="stylesheet" href="boarding.css?v=21.1">
 <link rel="stylesheet" href="campaign.css?v=9.6">
 <link rel="stylesheet" href="gear.css?v=13">
 <link rel="stylesheet" href="flight.css?v=9.4">
@@ -280,6 +280,24 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <button id="audio" aria-pressed="true">Ton an</button><button id="voice" aria-pressed="true">Funk an</button></div>
 
 <button id="full">Vollbild</button>
+<section id="weaponOptions" aria-labelledby="weaponOptionsTitle">
+<h3 id="weaponOptionsTitle">Waffen &amp; Effekte</h3>
+<label>Visuelle Waffeneffekte <select id="weaponFX" aria-describedby="weaponHint"><option value="0">Aus</option><option value="1">Reduziert</option><option value="2">Normal</option><option value="3">Hoch</option></select></label>
+<p id="weaponHint" role="status"></p>
+<div class="weapon-switches">
+<label>Mündungsfeuer <input type="checkbox" id="flame"></label>
+<label>Dynamische Waffenbeleuchtung <input type="checkbox" id="light"></label>
+<label>Rauchentwicklung <input type="checkbox" id="smoke"></label>
+<label>Hülsenauswurf <input type="checkbox" id="cases"></label>
+<label>Einschussmarkierungen <input type="checkbox" id="marks"></label>
+<label>Trefferpartikel <input type="checkbox" id="particles"></label>
+<label>Waffenrückstoss <input type="checkbox" id="weaponKick"></label>
+<label>Kamerarückstoss <input type="checkbox" id="cameraKick"></label>
+</div>
+<label>Lichtblitze reduzieren <input type="checkbox" id="softFlash"></label>
+<label>Waffenbewegung <input type="range" id="weaponMotion" min="0" max="100" step="5"><output></output></label>
+<label>Kamerabewegung <input type="range" id="cameraMotion" min="0" max="100" step="10"><output></output></label>
+</section>
 <h3>Spiel &amp; Bedienung</h3>
 <label>Dynamischer Joystick <input type="checkbox" id="dynamicStick"></label>
 <p>Der dynamische Joystick folgt dem ersten Kontakt links. Am PC bewegst du dich mit WASD, sprintest mit Shift und springst mit der Leertaste. Vor gelb markierten Barrieren kletterst du damit hinüber. Zum Lehnen V und A oder D halten. Auf Touch die Zielen-Taste seitlich ziehen.</p>
@@ -289,7 +307,6 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <label>Beim Zielen <input id="focusSpeed" type="range" min="25" max="110" step="5"><output></output></label>
 <label>Touch-Tasten <input id="buttons" type="range" min="80" max="115" step="5"><output></output></label>
 <label>Deckkraft der Touch-Tasten <input type="range" id="touchAlpha" min="35" max="100" step="5"><output></output></label>
-<label>Kamerabewegung <input type="range" id="cameraMotion" min="0" max="100" step="10"><output></output></label>
 <label>FPS anzeigen <input type="checkbox" id="showFPS"></label>
 <label>Linkshänder-Modus <input type="checkbox" id="leftHanded"></label>
 <label>Immersionsmodus <input id="immersive" type="checkbox" aria-describedby="immersiveHint"></label>
@@ -300,7 +317,7 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <h3>Lautstärke</h3>
 <p id="musicName">Modern Warfare 2 · Theme</p>
 <label>Musik <input id="music" type="range"><output></output></label>
-<label>Effekte <input id="fxLevel" type="range"><output></output></label>
+<label>Soundeffekte <input id="fxLevel" type="range"><output></output></label>
 <label>Dialoge <input id="dialogue" type="range"><output></output></label>
 <p id="saveHint"></p>
 </dialog>
@@ -322,11 +339,11 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 })();
 </script>
 <script src="../assets/cast/three.min.js"></script>
-<script src="effects96.js?v=18"></script>
-<script src="foundry.js?v=18"></script>
-<script src="view.js?v=20"></script>
-<script src="contacts.js?v=13"></script>
-<script src="cast.js?v=14"></script>
+<script src="effects96.js?v=21.1"></script>
+<script src="foundry.js?v=21.1"></script>
+<script src="view.js?v=21.1"></script>
+<script src="contacts.js?v=21.1"></script>
+<script src="cast.js?v=21.1"></script>
 <script src="lobby.js?v=18"></script>
 <script src="apron.js?v=9.4"></script>
 <script src="concourse.js?v=13"></script>
@@ -341,7 +358,7 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <script src="general.js?v=14"></script>
 <script src="atmosphere.js?v=14"></script>
 <script src="airport.js?v=18"></script>
-<script src="flightbook.js?v=14"></script>
+<script src="flightbook.js?v=21.1"></script>
 <script src="departure.js?v=9.4"></script>
 <script src="field-radio.js?v=10.0"></script>
 <script src="radio.js?v=17"></script>
@@ -349,7 +366,7 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <script src="soundtrack.js?v=17"></script>
 <script src="outlines.js?v=18"></script>
 <script src="ballistics.js?v=17"></script>
-<script src="gear.js?v=17"></script>
+<script src="gear.js?v=21.1"></script>
 <script src="pickups.js?v=13"></script>
 <script src="annex.js?v=13"></script>
 <script src="operation.js?v=10.0"></script>
@@ -374,11 +391,11 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <script src="team-radio.js?v=9.4"></script>
 <script src="presence.js?v=14"></script>
 <script src="arcade.js?v=9.4"></script>
-<script src="training.js?v=17"></script>
+<script src="training.js?v=21.1"></script>
 <script src="feedback.js?v=17"></script>
-<script src="scenery94.js?v=13"></script>
+<script src="scenery94.js?v=21.1"></script>
 <script src="maneuvers.js?v=18"></script>
-<script src="fixtures.js?v=14"></script>
+<script src="fixtures.js?v=21.1"></script>
 <script src="immersion.js?v=14"></script>
-<script src="mission.js?v=20"></script>
+<script src="mission.js?v=21.1"></script>
 </body></html>

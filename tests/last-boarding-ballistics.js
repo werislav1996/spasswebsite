@@ -162,7 +162,7 @@ window.inputRun=(()=>{
     frames(n){
       for(let i=0;i<n;i++){
         step(.01);poseView(.01,false,.7);
-        const model=camera.getObjectByName('Lichtschein').parent;
+        const model=camera.getObjectByName('Waffenhaltung');
         const hands=model.children.filter(c=>c.userData.poseFingers);
         verify(hands.length===2,'two hand poses');
         [model,...hands].forEach((o,j)=>{

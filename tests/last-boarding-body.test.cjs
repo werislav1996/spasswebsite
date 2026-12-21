@@ -66,15 +66,17 @@ test('empty detachable packs drop only once, partial reloads and tubes keep thei
     view.clearFX();assert.ok(dropped.every(m=>!m.visible));
   }
 });
-test('manual actions wait for cycling and quality changes clear world effects',()=>{
+test('manual cases survive world detail changes and respect an explicit opt-out',()=>{
   const {scene,camera,world,contacts}=setup();contacts.seal();
   const view=window.createTerminalView(T,scene,camera,false,world),args=frame(9);
   const brass=scene.getObjectByName('Patronenhülsen');
   view.update(args);view.shot();view.update({...args,kick:1});assert.equal(brass.count,0);
   view.update({...args,kick:.49});assert.equal(brass.count,1);
   view.update({...args,kick:.2});assert.equal(brass.count,1);
-  view.update({...args,quality:0});assert.equal(brass.count,0);
-  view.shot();view.update({...args,calm:true});assert.equal(brass.count,0);
+  view.update({...args,quality:0});assert.equal(brass.count,1);
+  view.update({...args,quality:0,fx:{level:2,cases:false}});assert.equal(brass.count,0);
+  view.shot();view.update({...args,quality:0,kick:.45,calm:true});assert.equal(brass.count,1);
+  view.update({...args,fx:{level:0}});assert.equal(brass.count,0);
 });
 test('both shoes meet a sloping floor and the body disappears in a cinematic',()=>{
   const scene=new T.Scene(),floor=(z,x)=>1-.3*z;

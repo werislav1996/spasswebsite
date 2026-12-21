@@ -138,7 +138,7 @@ window.boardingFixtures=function(T,scene,contacts){
   }
   // The nearest solid has already been found by the main shot trace. Match
   // only a surface at that point, never an object farther down the same ray.
-  function hit(ray,distance,time,story){
+  function hit(ray,distance,time,story,marks=true){
     if(!Number.isFinite(distance)||distance<=0||distance>=64)return;
     ray.at(distance,hitPoint);
     for(const item of props){
@@ -151,7 +151,7 @@ window.boardingFixtures=function(T,scene,contacts){
         if(item.kind==='screen'&&local.z>.5&&local.z<=1.04)local.z=.5;
         if(Math.max(Math.abs(local.x),Math.abs(local.y),Math.abs(local.z))>.502)continue;
         if(part.form==='cylinder'&&local.x**2+local.z**2>.252)continue;
-        if(item.kind!=='glass'&&item.kind!=='lamp'&&item.kind!=='screen')scar(item,part);
+        if(marks&&item.kind!=='glass'&&item.kind!=='lamp'&&item.kind!=='screen')scar(item,part);
         if(!item.state||item.kind==='glass'&&item.state===1){
           if(item.kind!=='fixed'){
             item.state++;item.start=time;

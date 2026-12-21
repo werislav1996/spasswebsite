@@ -51,10 +51,22 @@ window.boardingContacts=function(T){
   // Split static geometry once. A query only visits intersected branches.
   let pending=[],root;
   const moving=[];
-  function add(m,form='box',parent){
+  // Paint is supplied once, when static batches are built. Explicit fixture
+  // materials take precedence. Do not inspect or raycast rendered triangles.
+  function surfaceOf(paint,form){
+    if(typeof paint==='string')return paint;
+    switch(paint){
+      case 0xb2c0be:case 0xc1ceca:case 0x8c999c:case 0xf7f1df:return 'tile';
+      case 0x142c44:case 0x1d5368:case 0x233c50:case 0x286072:case 0x303d42:return 'plastic';
+      case 0x713622:case 0xb5623e:case 0x452f27:return 'wood';
+      case 0x536877:case 0xfff9da:return 'metal';
+    }
+    return form==='box'?'tile':'metal';
+  }
+  function add(m,form='box',parent,paint){
     if(parent)matrix.multiplyMatrices(parent,m);else matrix.copy(m);
     if(Math.abs(matrix.determinant())<1e-10)return;
-    pending.push({box:unit.clone().applyMatrix4(matrix),inv:matrix.clone().invert(),form});
+    pending.push({box:unit.clone().applyMatrix4(matrix),inv:matrix.clone().invert(),form,material:surfaceOf(paint,form)});
   }
   function split(items){
     const box=new T.Box3();
@@ -69,11 +81,15 @@ window.boardingContacts=function(T){
   function near(ray,box,limit){
     return box.containsPoint(ray.origin)||ray.intersectBox(box,point)&&point.distanceToSquared(ray.origin)<limit*limit;
   }
-  function query(ray,node,best){
+  // Only weapon effects request the struck surface. Visibility, movement
+  // and projectile queries retain their existing distance-only contract.
+  function query(ray,node,best,hit){
     if(!near(ray,node.box,best))return best;
-    if(!node.items)return query(ray,node.right,query(ray,node.left,best));
+    if(!node.items)return query(ray,node.right,query(ray,node.left,best,hit),hit);
     for(const item of node.items){
-      if(near(ray,item.box,best))best=Math.min(best,enter(ray,item.inv,item.form));
+      if(!near(ray,item.box,best))continue;
+      const t=enter(ray,item.inv,item.form);
+      if(t<best){best=t;if(hit)hit.item=item;}
     }
     return best;
   }
@@ -88,7 +104,8 @@ window.boardingContacts=function(T){
       // The local diameter is normalised to one, even after a pot has tipped.
       form=(radiusTop-radiusBottom)/(2*Math.max(radiusTop,radiusBottom));
     }
-    moving.push({mesh,indices,size,form,parts:[],box:new T.Box3(),
+    const material=mesh.userData.surface||(geo.type==='PlaneGeometry'&&mesh.material.transparent?'glass':'metal');
+    moving.push({mesh,indices,size,form,material,parts:[],box:new T.Box3(),
       cache:cacheInstances?{matrix:new T.Matrix4(),version:-1}:null});
     dirty=true;
   }
@@ -118,7 +135,7 @@ window.boardingContacts=function(T){
         }else world.copy(mesh.matrixWorld);
         world.scale(size);
         if(Math.abs(world.determinant())<1e-10)continue;
-        const part=parts[entry.count]??={box:new T.Box3(),inv:new T.Matrix4()};
+        const part=parts[entry.count]??={box:new T.Box3(),inv:new T.Matrix4(),moving:true,form:entry.form,material:entry.material};
         entry.count++;
         part.inv.copy(world).invert();
         // Exact axis-aligned extent of the transformed unit cube. Avoid
@@ -134,16 +151,38 @@ window.boardingContacts=function(T){
     }
     dirty=false;
   }
-  function trace(ray,limit){
+  const surfaceMatrix=new T.Matrix4();
+  function describe(ray,distance,hit){
+    const {inv,form,material,moving}=hit.item,n=hit.normal;
+    ray.at(distance,point).applyMatrix4(inv);
+    const {x,y,z}=point;
+    if(form==='sphere')n.copy(point);
+    else if(form!=='box'&&Math.abs(y)<.49999){
+      const slope=typeof form==='number'?form:form==='taper'?.12:0;
+      n.set(x,-slope*Math.hypot(x,z),z);
+    }else if(form!=='box'||Math.abs(y)>=Math.max(Math.abs(x),Math.abs(z)))n.set(0,Math.sign(y),0);
+    else if(Math.abs(x)>Math.abs(z))n.set(Math.sign(x),0,0);
+    else n.set(0,0,Math.sign(z));
+    // Inverse transpose is required for rotated, non-uniformly scaled panels.
+    n.transformDirection(surfaceMatrix.copy(inv).transpose());
+    if(!n.lengthSq())n.copy(ray.direction).negate();
+    else if(n.dot(ray.direction)>0)n.negate();
+    hit.material=material;hit.moving=!!moving;hit.item=null;
+  }
+  function trace(ray,limit,hit){
     if(dirty)refresh();
-    let best=query(ray,root,limit);
+    if(hit){hit.item=null;hit.material=null;hit.moving=false;}
+    let best=query(ray,root,limit,hit);
     for(const entry of moving){
       if(!entry.count||!near(ray,entry.box,best))continue;
       for(let i=0;i<entry.count;i++){
         const item=entry.parts[i];
-        if(near(ray,item.box,best))best=Math.min(best,enter(ray,item.inv,entry.form));
+        if(!near(ray,item.box,best))continue;
+        const t=enter(ray,item.inv,entry.form);
+        if(t<best){best=t;if(hit)hit.item=item;}
       }
     }
+    if(hit?.item)describe(ray,best,hit);
     return best;
   }
   // Cast solids are recorded in bind space while the skinned mesh is assembled.

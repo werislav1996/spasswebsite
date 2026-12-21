@@ -57,7 +57,8 @@ function createParts(T){
     }
     return {add,box,tube,ell,seal};
   }
-  // Two linked segments per finger, ten instances in a single draw for each glove.
+  // The firing index has its own distal joint. Its pad follows the curved shoe,
+  // even while the wrist tilts. All segments of a glove still share a draw.
   function fingers(parent,sign,paint){
     const joint=batch();
     joint.ell(0,.023,0,.020,.033,.019,rubber);
@@ -65,7 +66,8 @@ function createParts(T){
     joint.box(sign*.013,.026,0,.019,.029,.029,olive,.005);
     joint.box(sign*.019,.032,0,.008,.004,.023,seam,.001);
     joint.box(sign*.02,.015,0,.006,.007,.025,0x21251f,.001);
-    const points=new T.InstancedMesh(joint.seal(),paint,10);
+    const points=new T.InstancedMesh(joint.seal(),paint,sign>0?11:10);
+    points.name=sign>0?'Abzugsfinger und Griff':'Stützfinger';
     points.instanceMatrix.setUsage(T.DynamicDrawUsage);
     points.frustumCulled=false;points.renderOrder=901;parent.add(points);
     const at=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3(),matrix=new T.Matrix4();
@@ -77,11 +79,38 @@ function createParts(T){
       points.setMatrixAt(i,matrix);
       at.add(offset.set(0,.045*size,0).applyQuaternion(q));
     }
-    return (open,ripple,thumb)=>{
+    const up=new T.Vector3(0,1,0),tip=new T.Vector3(),bend=new T.Vector3(),mid=new T.Vector3();
+    const inv=new T.Quaternion();
+    function link(index,to){
+      offset.subVectors(to,at);
+      const span=offset.length();
+      if(span>.00001)q.setFromUnitVectors(up,offset.divideScalar(span));
+      matrix.compose(at,q,scale.set(.87,span/.045,.87));
+      points.setMatrixAt(index,matrix);
+      at.copy(to);
+    }
+    return (open,ripple,thumb,contact,release=0)=>{
       for(let i=0;i<4;i++){
         const amount=clamp(open+(i-1.5)*ripple),curve=1-amount;
         const fan=(i-1.8)*(.065+.19*amount);
         at.set(sign*(.064+.005*Math.sin(i)),.002,-.069+i*.037);
+        if(!i&&sign>0){
+          // Curl back onto the firing grip when this hand works the lever.
+          // Both pivots are kept on the outer side of the trigger guard.
+          inv.copy(parent.quaternion).invert();
+          if(contact)tip.copy(contact).sub(parent.position).applyQuaternion(inv);
+          else tip.set(-.026,.059,-.067);
+          mid.set(-.026,.059,-.067);
+          tip.lerp(mid,release);
+          at.set(.053,.017,-.077);
+          bend.set(.044,.061,-.111).lerp(mid.set(.059,.052,-.074),release);
+          link(0,bend);
+          mid.lerpVectors(at,tip,.53);
+          mid.y+=.013*(1-release);
+          mid.z-=.009*(1-release);
+          link(1,mid);link(10,tip);
+          continue;
+        }
         segment(i*2,fan-.06,-sign*.07,sign*(.43*curve-.38*amount),length[i]+.23*amount,1);
         segment(i*2+1,fan-.12*amount,0,sign*(1.35*curve-.20*amount),length[i]*.85+.17*amount,.97);
       }
@@ -123,6 +152,40 @@ function createParts(T){
     lmg:    {arc:.196,lean:.55,lift:.35,pitch:.08,roll:.58,turn:.89,tempo:.74,run:.18,bob:.0038},
     sniper: {arc:.099,lean:.24,lift:.328,pitch:.28,roll:.39,turn:.76,tempo:.84,run:.14,bob:.0033}
   };
+  // Stable gear IDs. Breath amplitude, seconds per relaxed breath, exchange
+  // cant, shift towards centre and support-hand offset along the fore-end (mm).
+  // The timings of the latch, shell feeds and seat remain on the audio clock.
+  const gestures=[
+    [1.00,3.18,.97, .053,  0], // TED-AR
+    [1.07,2.96,.92, .034,  0], // MIAU-7
+    [ .68,3.76,.73, .072, -9], // TED-VENTION
+    [ .61,3.95,.64, .081,-12], // BARRETTED
+    [ .96,3.42,1.12,.061, 12], // CAT-47
+    [1.02,3.06,.79, .031,  7], // PAW-90
+    [1.19,2.84,.78, .057,  0], // TED-45
+    [ .92,3.17,.89, .05,  -5], // GOLDEN TED
+    [1.13,2.88,.84, .049,  0], // SAMT-9
+    [ .88,3.44,.92, .065,  0], // DONNERPFOTE
+    [ .90,3.53,1.09,.074, -8], // KATER 12
+    [ .64,3.83,.85, .071,-18], // ATLAS B7
+    [ .59,3.93,1.02,.085,-16], // FELIX MAX
+    [1.08,2.99,.91, .043,  6], // LYNX 3
+    [ .93,3.23,.95, .068,  0], // DESERT EAGLE
+    [ .97,3.22,.94, .055, -7], // AERO-C
+    [ .86,3.28,.72, .039, 11], // FÉLIN F1
+    [ .82,3.49,.88, .058, -8], // GATE-16
+    [ .79,3.58,1.04,.068,-12], // FALKE
+    [ .93,3.34,.75, .041,  8], // TATZE-21
+    [1.03,3.13,1.01,.05,   3], // UMPF-45
+    [1.24,2.67,.87, .035,  6], // MINI MIEZ
+    [ .65,3.87,.63, .057,  7], // WACHT-2K
+    [ .76,3.67,.81, .064, 10], // MOND-21
+    [ .72,3.65,.76, .045,  0], // AUGE H
+    [ .69,3.79,.82, .078,-14], // MOGGI 4
+    [ .91,3.36,.83, .062, 12], // MURR-14
+    [1.01,3.31,.96, .069,  9], // WESTERN 87
+    [1.17,2.79,.85, .049,  0]  // GLÖCKLI
+  ].map(([breath,period,cant,centre,support])=>({breath,period,cant,centre,support:support*.001}));
   const enamel=new T.MeshPhongMaterial({vertexColors:true,specular:0x495355,shininess:32});
   enamel.onBeforeCompile=finishShader;
   // Keep the painted shell separate from the gloves and glass. One material per
@@ -316,6 +379,24 @@ function createParts(T){
       box(0,-.214,-d.reach,.086,.052,.119,steel,.008);
       box(0,-.294,-d.reach,.067,.146,.077,rubber,.015,-.11);
       for(let i=0;i<7;i++)box(0,-.247-i*.017,-d.reach+i*.0018,.072,.008,.08,i===6?trim:shade,.002,-.11);
+    }else if(type==='trigger'){
+      // Model in pivot space. The contact used by the finger is on the
+      // concave front face, not at the centre of the trigger guard.
+      box(0,-.014,.004,.02,.033,.015,steel,.003,-.27);
+      box(0,-.038,.006,.019,.024,.014,trim,.003,.29);
+      box(0,-.05,-.002,.019,.011,.021,shade,.003,.28);
+    }else if(type==='belt'){
+      // A separate run of linked rounds travels across the side tray.
+      // The outer links hang clear of the lid and curl back into the box.
+      const path=[[28,0],[51,0],[74,0],[97,0],[120,0],[143,3],[162,15],
+        [174,34],[177,57],[172,79],[157,96],[135,103],[112,104],[89,103]];
+      for(let j=0;j<path.length;j++){
+        const x=-path[j][0]*.001,y=-path[j][1]*.001;
+        tube(x,y,0,.0105,.102,0xb98140,10);
+        tube(x,y,.047,.0115,.007,trim,10);
+        tube(x,y,-.056,.0065,.023,0xd7a564,8);
+        box(x,y,.017,.024,.026,.012,steel,.002);
+      }
     }else if(type==='lid'){
       // Side feed, hinged at the front edge of the tray. The fixed
       // sight rail stays clear throughout the rotation.
@@ -369,8 +450,12 @@ function createParts(T){
     const spare=place(tubeFeed?module(d,'shell'):pack.geometry,sy,d.anchor);
     pack.name='Magazin A';spare.name='Magazin B';
     if(tubeFeed)spare.name='Ladepatrone';
-    const lid=d.mag==='belt'||d.mag==='pouch'?place(module(d,'lid'),-.098,d.anchor-.106):null;
+    const lid=['belt','pouch','pan'].includes(d.mag)?place(module(d,'lid'),-.098,d.anchor-.106):null;
     if(lid)lid.name='Gurtdeckel';
+    const belt=lid?place(module(d,'belt'),-.128,d.anchor):null;
+    if(belt)belt.name='Gurtzuführung';
+    const trigger=place(module(d,'trigger'),-.192,id===5?.042:.009);
+    trigger.name='Abzug';
     let activePack=pack;
     const latch=place(module(d,'latch'));
     latch.name='Verschluss';
@@ -384,21 +469,23 @@ function createParts(T){
     const muzzleZ=d.end-(mods.silenced?suppressorLength(d)+.0195:.003);
     data.muzzle=new T.Vector3(0,-.15,muzzleZ).add(origin);
     data.port=d.port.clone().add(origin);
-    const gripPoint=data.gripPoint=new T.Vector3();
+    const gripPoint=data.gripPoint=new T.Vector3(),triggerPoint=data.triggerPoint=new T.Vector3();
+    const pose=gestures[id],holdOpen=[0,3,7,15,17,18,20,23].includes(id);
+    data.gesture=pose;
     const lidGrip=data.lidGrip=lid?new T.Vector3():null;
-    data.animate=({reload=0,empty=false,inspect=0,kick=0,shotTime,locked=false,rounds=3}={})=>{
+    data.animate=({reload=0,empty=false,inspect=0,kick=0,shotTime,locked=false,rounds=3,calm=false}={})=>{
       const outgoing=reload<.436;
       const lift=outgoing?smooth((reload-.204)/.149):smooth((.65-reload)/.15);
       const handoff=outgoing?smooth((reload-.346)/.09):smooth((.519-reload)/.083);
       const check=smooth(inspect/.26)*smooth((1-inspect)/.235);
       const rackAt=lid?.782:.725;
-      const slide=d.pistol&&(locked||empty)?smooth((.866-reload)/.052):
+      const slide=(d.pistol&&(locked||empty)||locked&&holdOpen)?smooth((.866-reload)/.052):
         empty?smooth((reload-rackAt)/(.816-rackAt))*smooth((.899-reload)/.069):0;
       const bounce=reload>.65&&reload<.706?Math.sin(PI*(reload-.65)/.056):0;
       // Clear the well before turning. The removed and replacement packs
       // share the same off-screen hand position at the changeover.
       const loose=smooth((lift-.4)/.6),swirl=Math.sin(reload*PI*2)*loose;
-      const turn=loose*(style.arc+.047),offset=lift*style.lift;
+      const turn=loose*(style.arc+.047)*pose.cant,offset=lift*style.lift;
       activePack=outgoing?pack:spare;
       pack.visible=outgoing;spare.visible=!outgoing;
       coating.glow.value=id===14&&check?.35-1.72*inspect:-2;
@@ -445,7 +532,7 @@ function createParts(T){
       if(!tubeFeed&&handoff){
         const p=activePack.position;
         p.x+=(origin.x-.323-p.x)*handoff;
-        p.y+=(origin.y-(centered?.52:1.21)-p.y)*handoff;
+        p.y+=(origin.y-(centered?.52:.84)-p.y)*handoff;
         p.z+=(origin.z+.017-p.z)*handoff;
         activePack.rotation.set(activePack.rotation.x*(1-handoff),activePack.rotation.y*(1-handoff),
           activePack.rotation.z*(1-handoff));
@@ -455,7 +542,21 @@ function createParts(T){
         lidGrip.set(-.139,-.04,.186).applyQuaternion(lid.quaternion).add(lid.position);
       }
       const stroke=shotTime===undefined?clamp(kick):strokeAt(id,shotTime);
-      const motion=Math.max(stroke,slide);
+      // A quiet pose shortens free travel without concealing the action.
+      // Open slides and reload contacts must still reach the mechanical stops.
+      const motion=Math.max(stroke*(calm?.66:1),slide);
+      const pullTime=Math.min(.104,window.boardingGear[id].delay*.81);
+      const squeeze=shotTime===undefined?clamp(kick):smooth((pullTime-shotTime)/(pullTime*.75));
+      trigger.rotation.x=-squeeze*(calm?.21:d.pistol?.37:.32);
+      triggerPoint.set(.005,-.037,-.018).applyQuaternion(trigger.quaternion).add(trigger.position);
+      if(belt){
+        const drop=smooth((reload-.156)/.048)*smooth((.661-reload)/.079);
+        const pitch=smooth((stroke-.22)/.7);
+        belt.visible=drop<.99&&(!locked||reload>.6);
+        belt.position.x+=.014*pitch-.044*drop;
+        belt.position.y+=.008*pitch-.06*drop;
+        belt.rotation.z=.47*drop;
+      }
       latch.position.z+=motion*d.sweep;
       if(handle){
         const f=shotTime/window.boardingGear[id].handling.cycle;
@@ -494,7 +595,7 @@ function createParts(T){
       }
     };
     data.animate();
-    return {group,get pack(){return activePack;},coating,bounds,model:{...d,muzzle:data.muzzle,port:data.port,style,frame,w:frame.w,h:frame.h,scope:frame.scope,open:frame.open}};
+    return {group,get pack(){return activePack;},coating,bounds,model:{...d,pose,muzzle:data.muzzle,port:data.port,style,frame,w:frame.w,h:frame.h,scope:frame.scope,open:frame.open}};
   }
   function prop(id,mods){
     if(mods)return rig(id,mods).group;
@@ -559,8 +660,21 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   const paint=foreground(new T.MeshPhongMaterial({vertexColors:true,specular:0x1a2023,shininess:28}));
   // Fine mottling follows each rigid part instead of swimming over the view.
   const depthShader=paint.onBeforeCompile;
+  const muzzleHeat={value:0},flashOrigin={value:new T.Vector3()};
   paint.onBeforeCompile=shader=>{
     depthShader(shader);finishShader(shader);
+    // A view-space gradient also works with the world light disabled. All
+    // parts share its uniforms, including the stitched sleeves and gloves.
+    shader.uniforms.muzzleHeat=muzzleHeat;shader.uniforms.flashOrigin=flashOrigin;
+    shader.fragmentShader='uniform float muzzleHeat; uniform vec3 flashOrigin;\n'+shader.fragmentShader
+      .replace('#include <opaque_fragment>',`
+        if(muzzleHeat>.0001){
+          vec3 toFlash=flashOrigin+vViewPosition;
+          float dist2=dot(toFlash,toFlash);
+          float facing=max(0.,dot(normal,toFlash)*inversesqrt(max(dist2,.001)));
+          outgoingLight+=vec3(1.,.39,.095)*muzzleHeat*(.18+.82*facing)*(.14+diffuseColor.rgb)/(1.+2.1*dist2);
+        }
+        #include <opaque_fragment>`);
     shader.vertexShader='varying vec3 propPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n propPoint=position;');
     shader.fragmentShader='varying vec3 propPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
@@ -577,13 +691,21 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   let visual;
   const lens=new T.Mesh(new T.PlaneGeometry(1,1),glass);
   lens.renderOrder=902;structure.add(lens);
-  const plume=window.boardingPlume(T,structure);
+  // The scope hides the gun, but its gas remains at the same physical bore.
+  // A sibling with the identical local matrix survives the scope transition.
+  const emitter=new T.Group();emitter.name='Laufende';emitter.renderOrder=900;
+  emitter.matrixAutoUpdate=false;camera.add(emitter);
+  const plume=window.boardingPlume(T,emitter);
+  const defaults={level:2,light:true,flame:true,smoke:true,cases:true,weaponKick:true,softFlash:false};
+  const quiet={};
+  const caseBudget=fx=>!fx.level||fx.cases===false?0:fx.level===1?1:2;
   // Allocate once on first use. Only a profile change may vary the light
   // count, never an individual shot or a change of weapon.
   let bounce;
   function setLocalLight(enabled){
     if(enabled&&!bounce){
       bounce=new T.PointLight(0xffad55,0,3.8,2);
+      bounce.name='Mündungslicht';
       bounce.position.set(.13,-.21,-.54);camera.add(bounce);
     }
     if(bounce){bounce.visible=enabled;if(!enabled)bounce.intensity=0;}
@@ -598,14 +720,20 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   function clearShots(){
     for(const p of impulses)p.active=false;
   }
-  function endFlash(){plume.clear();if(bounce)bounce.intensity=0;}
+  function endFlash(){plume.clear();muzzleHeat.value=0;if(bounce)bounce.intensity=0;}
   function clearFX(){endFlash();clearShots();spent?.clear();releasePhase=stowPhase=0;wall=0;}
   function shot(event){
+    const previous=impulses[(cursor+impulses.length-1)%impulses.length];
     const p=impulses[cursor++%impulses.length];
-    p.weapon=event?.weapon??equippedId;
+    p.weapon=event?.weapon??equippedId;p.seed=event?.id??cursor;
     p.side=event?.side??Math.sin(cursor*2.39996);
-    p.power=event?.power??1;
     p.at=event?.time;p.age=event?.age??0;
+    const spec=window.boardingGear[p.weapon],interval=p.at-previous.at;
+    // Build up a little shoulder travel across an uninterrupted string.
+    // The simulation owns the shot direction and never reads this gain.
+    p.burst=previous.active&&previous.weapon===p.weapon&&interval>0&&interval<=spec.delay*1.4?
+      Math.min(6,previous.burst+1):0;
+    p.power=(event?.power??1)*(1+p.burst*(spec?.kind==='lmg'?.024:spec?.kind==='ar'?.016:0));
     p.active=p.fresh=true;p.ejected=false;p.legacy=!event;
   }
   // Closed-form response to a velocity impulse. Independent axes let the
@@ -615,10 +743,10 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     const phase=t*frequency;
     return 2.16*Math.exp(-damping*phase)*Math.sin(oscillation*phase)/oscillation;
   }
-  function lower(dt,quality,calm){
+  function lower(dt,quality,calm,fx=defaults){
     // Looking at the ground hides the near weapon only. The ejected
     // ammunition must still finish its bounce in the world.
-    scopeBlend=0;root.visible=false;endFlash();clearShots();spent?.tick(dt,quality,calm);
+    scopeBlend=0;root.visible=false;endFlash();clearShots();spent?.tick(dt,caseBudget(fx),calm);
     raise=1;wall=0;
   }
   const left=new T.Group(),right=new T.Group();structure.add(left,right);
@@ -694,7 +822,12 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   }
   function reset(){clearFX();scopeBlend=0;root.visible=false;raise=1;inspectTail=0;lowering=carry=tiltSide=floatPose=lowPose=rhythm=pendulum=velocity=0;}
   reset();
-  function update({dt=.016,time=0,training=false,vault=0,crossing=null,bracing=false,weapon=0,aim=0,kick=0,recoil=1,locked=false,rounds=3,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2}){
+  function update({dt=.016,time=0,training=false,vault=0,crossing=null,bracing=false,weapon=0,aim=0,kick=0,recoil=1,locked=false,rounds=3,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2,fx=defaults}){
+    if(calm)fx=Object.assign(quiet,defaults,fx,{level:Math.min(1,fx.level??2),calm:true,
+      light:false,flame:false,softFlash:true,weaponKick:false,weaponMotion:0});
+    motion=clamp(fx.weaponMotion??motion);
+    const budget=caseBudget(fx);
+    const kickMotion=fx.level===0||fx.weaponKick===false?0:motion;
     equip(weapon,mods||undefined);
     // An interrupted exchange leaves the frame in the hand. Do not teleport
     // a detached magazine through the support hand when stowing the weapon.
@@ -703,7 +836,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     }else{
       stowPhase=reload;stowEmpty=empty;stowRounds=rounds;
     }
-    const {short,heavy,tower,style}=model;
+    const {short,heavy,tower,style,pose}=model;
     if(spent)spent.host(training);
     const {manual,handling:h}=window.boardingGear[weapon];
     const w=h.returnSpeed,damping=h.damping,oscillation=Math.sqrt(1-damping*damping);
@@ -711,24 +844,28 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     let shotTime=Infinity,back=0,rise=0,side=0,cases=0,lockSlide=locked,fresh=0;
     for(const p of impulses){
       if(!p.active)continue;
-      if(calm||p.weapon>=0&&p.weapon!==weapon){p.active=false;continue;}
+      if(p.weapon>=0&&p.weapon!==weapon){p.active=false;continue;}
       const age=p.age=p.fresh?Math.max(p.age,time-(p.at??time)):p.age+dt;
       if(age>=.9-1e-9){p.active=false;continue;}
-      if(p.fresh){plume.shot(age);fresh++;}
+      if(p.fresh){plume.shot(age,p.seed);fresh++;}
       // A long frame may have crossed the entire first stroke. Still show
       // the opening on its first frame, without shifting the next impulse.
-      const visibleAge=p.fresh?Math.min(age,.32*h.cycle):age;
+      // The shortest carrier completes in 65 ms. Sample a visible opening
+      // on its first submitted frame, without advancing the ejection clock.
+      const visibleAge=p.fresh?Math.min(Math.max(age,manual?0:.145*h.cycle),.32*h.cycle):age;
       shotTime=Math.min(shotTime,visibleAge);
       if(!p.legacy&&age<h.cycle*.25)lockSlide=false;
       if(!p.ejected&&(age>=ejectAt||p.legacy&&manual&&kick>0&&kick<.53)){
         p.ejected=true;
-        if(quality)cases++;
+        if(budget)cases++;
       }
       p.fresh=false;
       back+=p.power*response(age+.006,w*1.58,damping,oscillation);
       rise+=p.power*response(age+.002,w,damping,oscillation);
       side+=p.side*p.power*response(age+.003,w*.91,damping,oscillation);
     }
+    // The receiver absorbs consecutive impacts while the sight stays coaxial.
+    back*=kickMotion;rise*=kickMotion;side*=kickMotion;
     const f=shotTime/h.cycle;
     const lidGrip=visual.group.userData.lidGrip;
     // Keep the palm on the cover through its latch at 73%, then rack.
@@ -771,7 +908,8 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     const run=carry*active*h.sprint*(1-.35*floatPose),bump=clamp(back),drop=ease(Math.max(raise*free,swap))*unseat;
     const throwPose=ease(toss/.27)*ease((1-toss)/.43),arc=ease((toss-.22)/.24)*ease((.82-toss)/.30);
     const phase=clamp(reload),smooth=ease;
-    const load=smooth(phase/.29)*smooth((1-phase)/.38),tilt=load*(calm?.21:1)*(1-drop)*unseat;
+    const load=smooth(phase/.29)*smooth((1-phase)/.38);
+    const tilt=load*(.21+.79*motion)*(1-drop)*unseat;
     // Single-pass viewmodel projection. Cancel the world FOV equally on
     // both screen axes. Hands, muzzle light and case origins inherit it.
     const portrait=ease((.99-camera.aspect)/.56);
@@ -780,40 +918,47 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     root.scale.set(scale,scale,1);
     const bob=walk*style.bob,swing=Math.sin(cycle);
     const feed=clamp((phase-.18)/.5)*rounds,feedPhase=feed-Math.floor(feed);
-    const seat=calm?0:model.mag==='tube'?.45*Math.exp(-((feedPhase-.83)**2)/.009)*load:
+    const seat=!motion?0:model.mag==='tube'?.45*Math.exp(-((feedPhase-.83)**2)/.009)*load:
       Math.exp(-((phase-.662)**2)/.00056)*load;
-    const reach=model.reach;
+    const reach=model.reach+(mods?.grip?0:pose.support);
     const look=smooth(clamp(inspect/.24))*smooth(clamp((1-inspect)/.245))*free*(1-drop)*(1-load)*(calm?.42:1);
-    visual.group.userData.animate({reload:phase,empty,inspect,shotTime,locked:lockSlide,rounds});
+    visual.group.userData.animate({reload:phase,empty,inspect,shotTime,locked:lockSlide,rounds,calm});
     const stroke=visual.group.userData.stroke;
-    const travel=calm?0:load*Math.sin(PI*phase*2);
-    const recoilScale=(.72+.28*recoil)*(mods?.grip?.84:1)*(.52+.48*motion);
+    const travel=motion*load*Math.sin(PI*phase*2);
+    // The simulation already includes the fitted grip in recoil.
+    const recoilScale=.72+.28*recoil;
     const push=back*h.kick*recoilScale*.061*(1-.43*ads);
     const climb=rise*h.rise*recoilScale*(model.pistol?.136:tower?.092:.083);
-    const liftMuzzle=climb*free;
+    const liftMuzzle=climb*free*(tower?.65:1);
     const hinge=scoped?0:climb*ads*.055;
-    const breath=time*(1.82+.19*style.tempo)+weapon*.24;
-    const settle=(Math.sin(breath)*.0048+Math.sin(breath*2)*.0013)*active;
-    const lateral=(model.pistol?.165:tower?.196:model.bull?.209:heavy?.19:.178)*(1-.34*portrait);
-    const hipDepth=stance.hip+.072*portrait+(scoped?.082:0);
+    const breath=time*(2*PI/pose.period)+weapon*.24;
+    const settle=(Math.sin(breath)*.0048+Math.sin(breath*2)*.0013)*active*pose.breath;
+    // Leave room below the PAW cassette and behind the bullpup receiver.
+    // Move the actual rig instead of teleporting a case away from its port.
+    const bottomPort=model.mag==='top';
+    const lateral=(model.pistol?.165:model.bull?.179:tower?.196:heavy?.19:.178)*(1-.34*portrait);
+    const portRoom=bottomPort?.446:model.bull?.127+.041*portrait:0;
+    const hipDepth=stance.hip+.072*portrait+(scoped?.082:0)+portRoom;
     const eyeDepth=eye+rear+.021*portrait;
     if(scoped){
       // Match the mask to the projected eyepiece, then open to 94 vmin.
       const start=model.w*framing/(1.332*(eyeDepth-rear)*Math.min(1,camera.aspect));
       scopeSize=start+(.94-start)*scopeBlend;
     }
-    const hipY=(model.pistol?-.113:tower?-.19:short?-.17:-.167)-.019*portrait;
-    structure.position.set(free*lateral+swing*bob+.021*tilt+.065*run+.065*drop+.118*throwPose,
-      free*hipY-axis*ads-Math.cos(cycle*2)*bob-(calm?.34:.65)*drop+(model.pistol?.364:.324)*tilt-.104*run+push*.43*free+settle-.082*throwPose-.036*fly+.021*low,
+    const hipY=(bottomPort?-.094:model.pistol?-.113:tower?-.207:short?-.17:-.167)-.019*portrait;
+    // A rear magazine is closer to the lower edge during the exchange.
+    const exchangeHeight=model.pistol?.364:model.bull?.416:weapon===21?.382:.324;
+    structure.position.set(free*lateral+swing*bob-pose.centre*tilt+.065*run+.065*drop+.118*throwPose,
+      free*hipY-axis*ads-Math.cos(cycle*2)*bob-(calm?.34:.65)*drop+exchangeHeight*tilt-.104*run+push*.43*free+settle-.082*throwPose-.036*fly+.021*low,
       -hipDepth+ads*(hipDepth-eyeDepth)+push-.05*drop+.024*run-.316*tilt-.027*low-.04*fly);
     structure.rotation.set(.105*free+liftMuzzle-.28*drop+.094*tilt-.083*run+.047*fly-.02*low+stance.lift*shoulderArc,
-      (model.pistol?.247:model.bull?.267:tower?.14:short?.233:.183)*free*(1-.29*portrait)+(.26+.38*style.lean)*tilt+style.run*run+style.arc*drop+.057*fly,
-      -.012*free-(.17+.66*style.roll)*tilt-(.09+style.lean*.19)*run+swing*bob*.95+.053*travel-(.12+style.roll*.28)*drop-.044*low+.06*fly-stance.roll*shoulderArc,'YXZ');
-    if(!calm){
+      (model.pistol?.247:model.bull?.267:tower?.14:short?.233:.183)*free*(1-.29*portrait)+(.26+.38*style.lean)*tilt*pose.cant+style.run*run+style.arc*drop+.057*fly,
+      -.012*free-(.17+.66*style.roll)*tilt*pose.cant-(.09+style.lean*.19)*run+swing*bob*.95+.053*travel-(.12+style.roll*.28)*drop-.044*low+.06*fly-stance.roll*shoulderArc,'YXZ');
+    if(motion){
       // Weight in the support arm, muzzle rise, then a short counter-movement.
       // In ADS most of the travel is along the sight axis.
       const twist=side*h.side*recoilScale*(free+(scoped?0:.19*ads));
-      structure.position.x+=twist*.012*free+Math.sin(breath*.91)*.0036*active;
+      structure.position.x+=twist*.012*free+Math.sin(breath*.91)*.0036*active*pose.breath;
       structure.position.y+=.013*rise*free;
       structure.rotation.z+=twist*(model.pistol?.073:.046)+.009*active*Math.sin(breath*1.21);
       // Let the receiver roll and rise around the eye-side aperture.
@@ -832,7 +977,9 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     // Keep the exchange above the thumb controls on narrow displays.
     const fitExchange=tilt*ease((1.02-camera.aspect)/.58);
     structure.position.z-=.46*fitExchange;
-    structure.position.x+=.064*fitExchange;
+    // Wide drums and curved magazines swing farther out of the well.
+    const clearance=model.mag==='drum'||model.mag==='pan'?.216:model.cargo||model.mag==='banana'?.11:.064;
+    structure.position.x+=clearance*fitExchange;
     structure.position.y+=.061*fitExchange;
     const vertical=mods?.grip||weapon===1||weapon===24;
     const supportY=vertical?-.303:model.pistol?-.31:model.double?-.265:model.bull?-.251:-.233;
@@ -842,7 +989,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     right.position.set(.038,-.305-.01*load,model.heel-.022);
     right.rotation.set(0,0,-.08*tilt);
     if(manualGrip){
-      const grip=manualGrip*free;
+      const grip=manualGrip*free*motion;
       if(weapon===2){
         // Use the same pivot as the knob. The wrist lifts before it pulls.
         right.position.lerp(visual.group.userData.gripPoint,manualGrip);
@@ -855,13 +1002,13 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
       }else if(weapon===9){
         left.rotation.x+=.29*stroke;
         structure.rotation.z+=.105*grip;
-        structure.position.z+=.043*stroke*(1-.7*ads);
-        structure.rotation.x-=.06*stroke*free;
+        structure.position.z+=.043*stroke*(1-.7*ads)*motion;
+        structure.rotation.x-=.06*stroke*free*motion;
       }else if(weapon===27){
         right.position.lerp(visual.group.userData.gripPoint,manualGrip);
         right.rotation.x+=.67*stroke;
         structure.rotation.z-=.12*grip;
-        structure.rotation.x+=.068*stroke*free;
+        structure.rotation.x+=.068*stroke*free*motion;
       }
     }
     if(model.mag==='top'){
@@ -907,7 +1054,8 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
       if(operate&&!manual){
         // Empty rifle: draw the left-side tab. Empty pistol: thumb release.
         // Tactical reloads keep the chamber closed.
-        wrist.set(-model.panel-.042,model.pistol?-.231:-.179,
+        if(model.runner)wrist.set(-model.panel-.054,-.157,-model.runner*.001+model.sweep*stroke);
+        else wrist.set(-model.panel-.042,model.pistol?-.231:-.179,
           model.pistol?.102:-model.portU*.001+.035+model.sweep*stroke);
         left.position.lerp(wrist,operate);
         left.position.x-=.071*Math.sin(operate*PI);
@@ -928,16 +1076,16 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
       }
       right.rotation.z+=.048*lift;
     }
-    if(!calm){
+    if(motion){
       const weight=feel.weight*h.inertia;
-      structure.rotation.x-=seat*.022;
-      structure.position.z-=seat*.016;
-      structure.position.x+=feel.x*free;
-      structure.position.y+=(feel.y+.015*feel.shock)*free;
-      structure.rotation.y+=feel.x*.62*free;
-      structure.rotation.z+=(feel.roll*2.1-.043*feel.shock)*free;
-      structure.rotation.x+=feel.y*.81*free;
-      const drag=free*weight;
+      structure.rotation.x-=seat*.022*motion;
+      structure.position.z-=seat*.016*motion;
+      structure.position.x+=feel.x*active;
+      structure.position.y+=(feel.y+.015*feel.shock)*active;
+      structure.rotation.y+=feel.x*.62*active;
+      structure.rotation.z+=(feel.roll*2.1-.043*feel.shock)*active;
+      structure.rotation.x+=feel.y*.81*active;
+      const drag=active*weight;
       structure.position.x+=active*weight*(tiltSide*.012+.012*run*Math.cos(cycle));
       structure.position.y-=drag*(.17*lowering+.032*landing+.016*run*Math.cos(2*cycle));
       structure.rotation.x-=drag*(lowering*.21+landing*.046);
@@ -1020,30 +1168,37 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     left.userData.poseFingers(relax*(1-.82*curl)+reachOut+.89*release,.077*relax+.07*release+.09*travel,
       relax*(1-.55*curl)+reachOut+.83*release);
     const reachBolt=weapon===2?manualGrip:0;
-    right.userData.poseFingers(.088*relax+.14*bump+.27*reachBolt,.029*look+.08*bump,.24*relax+.41*reachBolt);
+    const offTrigger=Math.max(weapon===2||weapon===27?manualGrip:0,look,drop,load);
+    right.userData.poseFingers(.088*relax+.14*bump+.27*reachBolt,.029*look+.08*bump,.24*relax+.41*reachBolt,
+      visual.group.userData.triggerPoint,offTrigger);
     leftArm();rightArm();
     // At 30 Hz the first legal reload or stow step can share the shot frame.
-    const warm=plume.update(dt,model,mods||{},aim,camera.aspect,quality,calm||!fresh&&!!(swap||reload||inspect||toss));
+    root.updateMatrix();structure.updateMatrix();
+    emitter.matrix.multiplyMatrices(root.matrix,structure.matrix);
+    emitter.matrixWorldNeedsUpdate=true;
+    const hot=plume.update(dt,model,mods||{},aim,camera.aspect,quality,
+      !fresh&&!!(swap||reload||inspect||toss),fx);
+    const warm=fx.light&&!fx.softFlash?hot:0;
+    if(warm)flashOrigin.value.copy(model.muzzle).applyMatrix4(emitter.matrix);
     if(bounce){
-      bounce.intensity=bounce.visible&&quality===2?warm*1.72:0;
-      if(warm)bounce.position.copy(model.muzzle).applyQuaternion(structure.quaternion)
-        .add(structure.position).multiply(root.scale);
+      bounce.intensity=bounce.visible?warm*1.72:0;
+      if(warm)bounce.position.copy(flashOrigin.value);
     }
-    paint.emissive.r+=.29*warm;paint.emissive.g+=.096*warm;paint.emissive.b+=.018*warm;
+    muzzleHeat.value=warm*(bounce?.visible?.92:2.35);
     visual.coating.material.color.copy(paint.color);
     visual.coating.material.emissive.copy(paint.emissive);
     // There is a separate support hand on the rail during the crossing.
     if(bracing){left.visible=false;leftArm.hide();}
     else left.visible=true;
     if(spent){
-      const detachable=model.mag!=='tube'&&model.mag!=='belt'&&model.mag!=='pouch';
-      if(!calm&&quality>0&&empty&&detachable&&phase>=.36&&phase<.436){
+      const detachable=model.mag!=='tube'&&!lidGrip;
+      if(!calm&&budget&&empty&&detachable&&phase>=.36&&phase<.436){
         if(releasePhase<.36)spent.release(visual.pack);
         visual.pack.visible=false;
       }
       releasePhase=phase;
-      for(let i=0;i<cases;i++)spent.eject(model,visual.group,quality);
-      spent.tick(dt,quality,calm);
+      for(let i=0;i<cases;i++)spent.eject(model,visual.group,budget,calm);
+      spent.tick(dt,budget,calm);
     }
     const tick=clamp(dt*24)/24;
     const drive=swing*walk*.32+tilt*.55+push*6-drop*.42;
@@ -1052,7 +1207,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     charm.rotation.set(calm?0:.14*Math.sin(cycle*.33)*walk,.24,calm?0:pendulum);
     charm.visible=free>.18&&!model.pistol;
     pulse.scale.x=reload?Math.max(.04,reload):1;
-    stripe.opacity=opacity*(calm?1:.62+.25*Math.sin(time*3)+bump*.12);
+    stripe.opacity=opacity*(calm?1:.62+.25*Math.sin(time*3)+(fx.softFlash?0:bump*.12));
   }
   function muzzle(out){
     if(!visual||!structure.visible)return false;
